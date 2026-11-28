@@ -85,6 +85,7 @@
   padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right))
     max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
 }
+#modal-tutorial.aberto { z-index: 200 !important; }
 .modal-card {
   width: min(620px, 100%);
   max-width: 100%;

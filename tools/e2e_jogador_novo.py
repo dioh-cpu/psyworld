@@ -554,6 +554,9 @@ def run_viewport(base_url: str, vp_name: str, vp_cfg: dict[str, Any]) -> dict[st
         boot_ms = round((time.perf_counter() - t_open) * 1000)
         audit_and_shot(page, vp_name, "01", "site-conta", "Site / Conta ou Convidado", True, issues, shots)
         rec("01. Site -> Conta/Convidado", True, f"url={page.url.replace(base_url, '')}, boot={boot_ms}ms")
+        if page.locator("#modal-tutorial.aberto #btn-tut-pular").first.is_visible():
+            page.locator("#modal-tutorial.aberto #btn-tut-pular").first.click()
+            page.wait_for_timeout(200)
 
         # 02. Convidado -> Escolha do Inicial
         page.locator('#conta-gate [data-acao="local"]').first.click()
@@ -579,9 +582,6 @@ def run_viewport(base_url: str, vp_name: str, vp_cfg: dict[str, Any]) -> dict[st
         # 04. Campanha -> 1ª batalha + Recompensas
         page.locator('#modal-exp [data-desc-ir="campanha"]').first.click()
         page.wait_for_timeout(350)
-        if page.locator("#modal-tutorial.aberto #btn-tut-pular").first.is_visible():
-            page.locator("#modal-tutorial.aberto #btn-tut-pular").first.click()
-            page.wait_for_timeout(200)
         audit_and_shot(page, vp_name, "04", "campanha-mapa", "Campanha (Mapa 3D)", False, issues, shots)
         page.evaluate("async () => { await window.regiao1.irPara('E1'); }")
         page.wait_for_function("() => (window.regiao1?.selvagensInfo?.()?.length || 0) > 0", timeout=10000)
