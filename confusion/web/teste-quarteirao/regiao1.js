@@ -1190,10 +1190,8 @@ function iniciarBatalha(tipo, entidade, { autoFormar = false } = {}) {
     inimigos = [entidade, ...outros].map((m) => [m.especie, m.nivel, m.elemento, { forma: m.forma, arte: m.arteForma }]);
     inimigosDrop = [entidade, ...outros].map((m) => ({ especie: m.especie, elemento: m.elementoDrop || m.elemento }));
   }
-  // Ligação da formação automática (regra #208) à Campanha principal
-  const vagasPreenchidas = membrosFormacao(idle).length;
-  const maxPossivel = Math.min(4, (idle.equipe || []).length);
-  if (autoFormar || idle.autoFormarCampanha || vagasPreenchidas < maxPossivel) {
+  // Ligação da formação automática (regra #208) à Campanha principal: só altera quando o jogador acionar ou ativar a opção
+  if (autoFormar || idle.autoFormarCampanha) {
     autoFormarParaFase(save, inimigos, { aplicar: true });
   }
   // formação da aba Equipes: cada Onírico na sua vaga, com o próprio nível e a arte do seu tier
