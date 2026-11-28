@@ -115,16 +115,6 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     #modal-exp .exp-card:not(.modo-cena) > .exp-corpo { max-width: 980px; width: 100%; margin-left: auto; margin-right: auto; box-sizing: border-box; }
     #modal-exp .modal-head { position: static; min-height: 0; margin-bottom: 4px; padding: 4px 2px; align-items: center; gap: 6px; flex-shrink: 0; } #modal-exp .modal-head h3 { flex: 1; margin: 0; font-size: clamp(16px, 3vw, 22px); color: #fde68a; text-shadow: 0 1px 3px rgba(0,0,0,.88); }
     #modal-exp .exp-abas { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 6px; flex-shrink: 0; } #modal-exp .exp-abas button[aria-selected="true"] { background: #f3a458; color: #21110c; font-weight: 700; }
-    @media (max-width: 880px) {
-      #modal-exp .cal-filtros, #modal-exp .cal-seletores { flex-wrap: nowrap !important; overflow-x: auto; overscroll-behavior-x: contain; padding-bottom: 5px; }
-      #modal-exp .cal-filtros button, #modal-exp .cal-seletores button { flex: 0 0 auto; min-height: 40px; }
-      #modal-exp .cal-detalhe > div:first-child > div:last-child { order: -1; }
-      #modal-exp .cal-detalhe [data-cal-lutar] { order: -1; min-height: 44px; }
-    }
-    @media (orientation: landscape) and (max-height: 500px) {
-      #modal-exp .calaboucos-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px; }
-      #modal-exp .calaboucos-layout > .bl:last-child { grid-column: 1 / -1; }
-    }
     #modal-exp .exp-corpo { flex: 1 1 auto; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px)); }
     #modal-exp .inv-v1, #modal-exp .inv-extra { max-width: 1080px; width: 100%; margin-left: auto; margin-right: auto; box-sizing: border-box; }
     #modal-exp .inv-carta-res { border: 2px solid var(--cor-tier, #9ca3af); background: linear-gradient(180deg, rgba(36,22,43,.95), rgba(18,10,28,.98)); animation: invPop .32s ease-out both; }
@@ -145,6 +135,16 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     #modal-exp .card-mold.m5 { box-shadow: 0 0 12px #fbbf2488; animation: expnovo 1.8s ease-in-out infinite; }
     #modal-exp .card-mold img.sp { width: 82%; height: 82%; object-fit: contain; z-index: 1; }
     #modal-exp .card-mold img.ov { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; pointer-events: none; z-index: 2; }
+    @media (max-width: 880px) {
+      #modal-exp .cal-filtros, #modal-exp .cal-seletores { flex-wrap: nowrap !important; overflow-x: auto; overscroll-behavior-x: contain; padding-bottom: 5px; }
+      #modal-exp .cal-filtros button, #modal-exp .cal-seletores button { flex: 0 0 auto; min-height: 40px; }
+      #modal-exp .cal-detalhe > div:first-child > div:last-child { order: -1; }
+      #modal-exp .cal-detalhe [data-cal-lutar] { order: -1; min-height: 44px; }
+    }
+    @media (orientation: landscape) and (max-height: 500px) {
+      #modal-exp .calaboucos-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px; }
+      #modal-exp .calaboucos-layout > .bl:last-child { grid-column: 1 / -1; }
+    }
     #modal-exp .cal-capa, #modal-exp .hv-capa { width: 100%; max-height: 112px; object-fit: cover; border-radius: 8px; display: block; margin-bottom: 6px; }
     #modal-exp .cal-sala { display: flex; gap: 10px; align-items: center; } #modal-exp .cal-carta { width: 64px; height: 64px; flex: 0 0 64px; border-radius: 8px; object-fit: cover; border: 1px solid #6b4a52; }
     #modal-exp .hp-eq { height: 10px; background: #12091a; border-radius: 5px; overflow: hidden; margin: 3px 0; } #modal-exp .hp-eq i { display: block; height: 100%; background: linear-gradient(90deg, #10b981, #6ee7b7); transition: width .3s; }
