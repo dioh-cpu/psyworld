@@ -2,7 +2,7 @@
 
 Originais recebidos em quatro ZIPs e no idle final do Cobrabúfalo. Os MP4 foram extraídos byte a byte, sem recorte, conversão, recompressão ou renomeação. A espécie/forma foi identificada pela comparação visual dos frames com os PNGs individuais oficiais do banner. A forma fica marcada como confirmada; nenhum vídeo foi processado neste lote.
 
-Total: **38 arquivos** — 19 idles e 19 caminhadas, cobrindo os 19 Oníricos pendentes do banner permanente. O `.vercelignore` da `main` já ignora `assets/confusion/animacoes/_entrada/`.
+Vídeos: **38 arquivos** — 19 idles e 19 caminhadas. Vistas frontais: **19 PNGs individuais**, uma por cada Onírico do lote, preservadas byte a byte do ZIP e organizadas ao lado dos vídeos em `frente/`. O total de mídias deste lote é 57 arquivos. O `.vercelignore` da `main` já ignora `assets/confusion/animacoes/_entrada/`.
 
 | Espécie | Forma | Ação | Arquivo original | Tamanho | Resolução | Duração | SHA-256 |
 |---|---:|---|---|---:|---:|---:|---|
@@ -48,3 +48,30 @@ Total: **38 arquivos** — 19 idles e 19 caminhadas, cobrindo os 19 Oníricos pe
 ## Escopo restante de animação
 
 Conforme o status informado pelo usuário, após este lote ficam pendentes somente as evoluções do Noctar F1–F3 e do Solinho F2–F3.
+
+
+## Vistas frontais recebidas
+
+Os PNGs abaixo foram identificados visualmente com as mesmas espécies e formas dos vídeos. Os arquivos foram copiados sem alteração; nomes originais do ZIP preservados.
+
+| Espécie | Forma | Arquivo original | Tamanho | Resolução | SHA-256 |
+|---|---:|---|---:|---:|---|
+| Âmbarasa | F2 | `exec-5206d805-f29e-49ef-8ea2-f4b713f3e380.png` | 1291001 bytes | 1295×1214 | `0dacd0af6c7a091e4ddd446be66d39cb2e4785cc1890fa9135eb0161de7c3cba` |
+| Bronzelo | F2 | `exec-1ef958d2-b245-43f6-8ec0-35317ee91ccf.png` | 1213572 bytes | 1312×1199 | `f0144c1eca8413de880d006cc9a8b3593c3b944d875cd1778128a316d74beef2` |
+| Calquelon | F2 | `exec-000620dd-54b0-490d-b4b8-c95b2e258b25.png` | 1323905 bytes | 1374×1145 | `e0541807001ce712afa315307a6280d68a4cbe6c3a2218920e1f75e2fe69b122` |
+| Cobrabúfalo | F2 | `exec-37ac8fd1-d610-44f4-ab96-cf8eb9982c4f.png` | 1231598 bytes | 1178×1335 | `3f5e52739b8f4f1aca6545291f235b1ce3312cf0271330210a281642993da595` |
+| Colmeiro | F2 | `exec-ace29bc8-efc2-446a-b708-7ff1c6f82422.png` | 1438758 bytes | 1312×1199 | `e31d8f7807ce7a51837dc432276f5ec1e38b56cf1e7183a26811af2ed1cd3df5` |
+| Falesário | F2 | `exec-6710cc4c-d5c8-4222-b84b-540b2566868f.png` | 1274454 bytes | 1312×1199 | `3a30e7b3fe9b2e5c547b4ab96a424ee9c54137070fa05c1ed671fb9acdf25b2b` |
+| Florivel | F3 | `exec-4311b97a-2861-4709-87f0-428099f462d6.png` | 1462195 bytes | 1159×1357 | `07a10f0cf2d134f62a548fb169411368555413e0485975a6cacc0d29214acd04` |
+| Ignaraz | F3 | `exec-fb88801f-10db-454c-95d0-9fc4fd6146ae.png` | 1108772 bytes | 1264×1244 | `353c82e5eb6adc8022e7a5ed7c77f1fe5d3f0df40586051879bb06eae4dd7b3c` |
+| Ignavor | F2 | `exec-df1213b8-0c19-451d-a61c-badd8c099220.png` | 1349966 bytes | 1274×1235 | `70403cb8789262bc2b1745de0da7b8c76834c6db43e571ab86543160fff01e03` |
+| Latonhorn | F2 | `exec-ca250e5a-b4f5-4a5d-b366-ce97c59cb687.png` | 989679 bytes | 1312×1199 | `34e3f3a80f5244583be87b0a9ed85d26c226cdc3a410d60a7096666d3abd2445` |
+| Lavândria | F2 | `exec-1947fcd3-19b2-4c8a-9df7-060ef0036fc9.png` | 2162215 bytes | 1536×1024 | `0f91cd0955be880d684ed8efb4500a137a54c0e240d01964b22e994510ab097c` |
+| Melifalcão | F2 | `exec-f0c7a977-bbc7-45f1-a674-3f2be685f5fa.png` | 2009261 bytes | 1536×1024 | `78c0af27dcc33f47dce148ed0b9cb537a96a33c8d06e11c7204911eaa1dc8fd7` |
+| Tatuveludo | F2 | `exec-4cbd3f3b-37e6-413c-bb38-a24dc62a19fa.png` | 1408504 bytes | 1312×1199 | `62f784da60e57eafad14528c634e3ff1fdfe11d63f2fde4758b57ccdb7e18cca` |
+| Trovoresta | F2 | `exec-6bfeaff3-07dd-4ac9-a9b9-e9b7caeae931.png` | 2137331 bytes | 1024×1536 | `3a26a8105ce019715383f79a0287788ea7c0cff20eda9dc089869e44e8aabc60` |
+| Vaelirion | F3 | `exec-9c08d169-3b24-4b0c-88af-711e5d159b24.png` | 1499575 bytes | 1286×1223 | `4d520a48b8ea19d9e750ddc94c287478edc8a954582ce07018d2a1d5f52a1324` |
+| Ventassol | F2 | `exec-33050334-1a93-4484-a40d-9c631e93053f.png` | 779254 bytes | 1774×887 | `1d3a64314a32ded21a2be47d2965c799b04b8138a525c87b40b85ba6566ef19d` |
+| Vesprata | F2 | `exec-5d42fd7a-4d36-4d2f-881e-21f21562ced3.png` | 1405120 bytes | 1774×887 | `dd9984981f02d897d72f2cea104382bd7c743afb129d449b289576ae28849d0d` |
+| Voltabelha | F2 | `exec-9a772796-f650-4920-a0c1-bda34b3d85eb.png` | 1428447 bytes | 1369×1149 | `1222392fa8fa821e6e1a235e82f735ceee77619450db4684dfa500fb93f2a53e` |
+| Zunifaisca | F2 | `exec-c13c1b8a-cbf3-43cc-b2f3-a69f31e42b06.png` | 912828 bytes | 1166×1349 | `ca4150d2cc7af4988e6c16054ea296f04509638d679741e23ab0ebb62524771d` |
