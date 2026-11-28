@@ -24,12 +24,16 @@ import {
 } from './regiao1-torres-regras.js';
 import { NOME_ELEMENTO } from '../core.js';
 import { mostrarResultadoBatalha } from './regiao1-resultado-ui.js';
+import * as regrasExpansao from './regiao1-exp-regras.js';
 
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const ARENA_FALLBACK = 'assets/confusion/interface/estrategia/reinos/01/arena-chefe.webp';
 const ELEMENTOS_18 = ['fogo', 'agua', 'planta', 'terra', 'luz', 'trevas', 'lutador', 'voador', 'veneno', 'psiquico', 'inseto', 'pedra', 'fantasma', 'eletrico', 'gelo', 'dragao', 'aco', 'fada'];
 const icoEl = (el) => `../../../assets/confusion/interface/feedback-rodada/elementos-glamour/individuais/${el === 'sombra' ? 'trevas' : el}.png`;
 const FACHADA_TORRE = (idx) => `../../../assets/confusion/interface/estrategia/reinos/${String(((idx % 12) + 1)).padStart(2, '0')}/cidade-conceito.webp`;
+
+const botaoAutoFormar = (tipo, id, andar) => typeof regrasExpansao.autoFormarParaFase === 'function'
+  ? `<button class="btn-sec" data-tor-auto-formar="${esc(tipo)}:${esc(id)}:${andar}" aria-label="Auto formar com melhores Oníricos para este andar">✨ Auto formar</button>` : '';
 
 export function renderizarPainelTorres(save, aba, st) {
   const t = torresDe(save);
@@ -110,7 +114,8 @@ export function renderizarPainelTorres(save, aba, st) {
         </div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
           <button class="btn-sec" data-tor-treino="${esc(torre.id)}:${andarSel}" ${andarSel <= maior && treinos > 0 ? '' : 'disabled'} title="Custo: Grátis · Recompensa: Essência do elemento · Limite: ${treinos}/${TORRES_CFG.treinosDiariosMax} hoje">💠 Treino (Essência · Grátis · ${treinos}/${TORRES_CFG.treinosDiariosMax}/dia)</button>
-          <button class="btn-pri" data-tor-lutar-el="${esc(torre.id)}:${andarSel}" ${desbl ? '' : 'disabled'}>⚔️ Lutar Andar ${andarSel}</button>
+          ${botaoAutoFormar('el', torre.id, andarSel)}
+        <button class="btn-pri" data-tor-lutar-el="${esc(torre.id)}:${andarSel}" ${desbl ? '' : 'disabled'}>⚔️ Lutar Andar ${andarSel}</button>
         </div>
       </div>
       <div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:10px;align-items:center">
@@ -157,6 +162,7 @@ export function renderizarPainelTorres(save, aba, st) {
         <div style="width:${pctSaz}%;height:100%;background:linear-gradient(90deg,#38bdf8,#fde047)"></div>
       </div>
       <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:8px">
+        ${botaoAutoFormar('saz', est.id, andarSaz)}
         <button class="btn-pri" data-tor-lutar-saz="${esc(est.id)}:${andarSaz}" ${desblSaz ? '' : 'disabled'}>${desblSaz ? `⚔️ Lutar Andar ${andarSaz}` : '🔒 Bloqueado'}</button>
       </div>
       <div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:10px;align-items:center">
@@ -221,7 +227,8 @@ export function renderizarPainelTorres(save, aba, st) {
         </div>
         <div style="font-size:11.5px;color:#fef08a;margin-top:4px;text-shadow:0 1px 2px rgba(0,0,0,.85)">Nível ${andarDef.nivel} · Prêmio: 1 Fragmento de Arma Única (ou 1 Pó Único se ainda não possui a linhagem)${rpTxt}</div>
       </div>
-      <button class="btn-pri" data-tor-lutar-un="${esc(torre.id)}:${andarSel}" ${desbl && podeHoje ? '' : 'disabled'}>${!desbl ? '🔒 Bloqueado' : !podeHoje ? '✓ Feito hoje' : `⚔️ Lutar Andar ${andarSel}`}</button>
+      ${botaoAutoFormar('un', torre.id, andarSel)}
+        <button class="btn-pri" data-tor-lutar-un="${esc(torre.id)}:${andarSel}" ${desbl && podeHoje ? '' : 'disabled'}>${!desbl ? '🔒 Bloqueado' : !podeHoje ? '✓ Feito hoje' : `⚔️ Lutar Andar ${andarSel}`}</button>
     </div>
     <div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:10px;align-items:center">
       <button class="btn-sec" data-tor-andar-un="${Math.max(1, andarSel - 10)}" style="padding:4px 7px;font-size:11px">« -10</button>
@@ -244,6 +251,19 @@ export function renderizarPainelTorres(save, aba, st) {
 }
 
 export function tratarCliqueTorres(d, { save, salvar, mostrarToast, render, tela, batalhaBloqueando, aliadosDoSave, st }) {
+  if (d.torAutoFormar) {
+    const [tipo, id, numero] = d.torAutoFormar.split(':');
+    const andar = Number(numero);
+    const fase = tipo === 'el' ? TORRES_ELEMENTAIS_POR_ID[id]?.andares?.[andar - 1]
+      : tipo === 'un' ? TORRES_UNICAS_POR_ID[id]?.andares?.[andar - 1]
+      : tipo === 'saz' ? estadoTorreSazonal(save, id)?.andares?.[andar - 1] : null;
+    if (!fase || typeof regrasExpansao.autoFormarParaFase !== 'function') return true;
+    const resultado = regrasExpansao.autoFormarParaFase(save, fase);
+    if (resultado.ok) { salvar(); mostrarToast('Formação ajustada para este andar.'); }
+    else mostrarToast(resultado.motivo || 'Não foi possível formar a equipe.');
+    render();
+    return true;
+  }
   if (d.torSub) {
     st.subTorre = d.torSub;
     render();
