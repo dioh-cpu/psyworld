@@ -19,6 +19,7 @@ import { NOME_ELEMENTO } from '../core.js';
 import { mostrarResultadoBatalha, fecharResultadoBatalha } from './regiao1-resultado-ui.js';
 import { renderBalaoTutorialModo, tratarCliqueTutorialModo } from './regiao1-tutoriais-modos.js';
 import { aplicarFundoTelaSobDemanda } from './regiao1-perf-mobile.js';
+import { avancarTutorialInterativo, etapaTutorialInterativo } from './regiao1-tutorial-interativo.js';
 
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const pad2 = (n) => String(n).padStart(2, '0');
@@ -505,6 +506,14 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
   });
 
   function abrir(capitulo = null) {
+    if (etapaTutorialInterativo(getSave()) === 'invocacao') {
+      mostrarToast?.('Faça uma invocação de 10 primeiro.');
+      return;
+    }
+    if (avancarTutorialInterativo(getSave(), 'campanha')) {
+      salvar?.();
+      mostrarToast?.('Escolha uma fase e prepare sua equipe para a aventura.');
+    }
     if (capitulo && statusCapitulo(getSave(), capitulo)?.desbloqueado) {
       capAtual = capitulo;
       visao = 'mapa';
