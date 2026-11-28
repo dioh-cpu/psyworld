@@ -142,8 +142,8 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       #modal-exp .cal-detalhe [data-cal-lutar] { order: -1; min-height: 44px; }
     }
     @media (orientation: landscape) and (max-height: 500px) {
-      #modal-exp .calaboucos-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px; }
-      #modal-exp .calaboucos-layout > .bl:last-child { grid-column: 1 / -1; }
+      #modal-exp[data-tela="calaboucos"] .exp-corpo:has(.cal-lista) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px; }
+      #modal-exp[data-tela="calaboucos"] .exp-corpo:has(.cal-lista) > .bl:last-child, #modal-exp[data-tela="calaboucos"] .exp-corpo:has(.cal-lista) > .cw-tut-balao { grid-column: 1 / -1; }
     }
     #modal-exp .cal-capa, #modal-exp .hv-capa { width: 100%; max-height: 112px; object-fit: cover; border-radius: 8px; display: block; margin-bottom: 6px; }
     #modal-exp .cal-sala { display: flex; gap: 10px; align-items: center; } #modal-exp .cal-carta { width: 64px; height: 64px; flex: 0 0 64px; border-radius: 8px; object-fit: cover; border: 1px solid #6b4a52; }
@@ -1035,7 +1035,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     if (painel === 'missoes') h += renderBalaoTutorialModo(save(), 'missoes') + renderizarPainelMissoes(save(), aba, { capParalela, st: missoesUi });
     if (painel === 'campanhaMini') h += `${renderBalaoTutorialModo(save(), 'campanha_mini')}<div class="bl"><h4>🗺️ Campanha Mini (12 Capítulos)</h4><p>10 fases por capítulo + fase escondida ao chegar a 30★. Jogue livremente no seu ritmo.</p><div class="ln"><button class="btn-pri" data-desc-ir="descanso">← Voltar ao Refúgio</button></div></div>`;
     if (painel === 'torres') h += renderBalaoTutorialModo(save(), 'torres') + renderizarPainelTorres(save(), aba, torresUi);
-    if (painel === 'calaboucos') h += renderBalaoTutorialModo(save(), 'calaboucos_rel') + `<div class="calaboucos-layout">${renderizarPainelCalaboucos(save(), calaboucosUi)}</div>`;
+    if (painel === 'calaboucos') h += renderBalaoTutorialModo(save(), 'calaboucos_rel') + renderizarPainelCalaboucos(save(), calaboucosUi);
     if (painel === 'reliquias') h += renderBalaoTutorialModo(save(), 'reliquias') + renderizarPainelReliquias(save(), aba, reliquiasUi);
     if (painel === 'equipe') h += aba === 1 ? (renderBalaoTutorialModo(save(), 'domadores') + renderizarPainelDomadores(save())) : (resumoDomadorAtivoHtml(save()) + abaEquipe());
     if (painel === 'oniricos') h += abaBanner();
