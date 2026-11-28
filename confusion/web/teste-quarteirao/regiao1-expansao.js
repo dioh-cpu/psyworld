@@ -23,6 +23,7 @@ import { renderizarPainelCalaboucos, tratarCliqueCalaboucos } from './regiao1-ca
 import { renderizarPainelReliquias, tratarCliqueReliquias } from './regiao1-reliquias-ui.js';
 import { resumoDomadorAtivoHtml, renderizarPainelDomadores, tratarCliqueDomadores } from './regiao1-domadores-ui.js';
 import { renderBalaoTutorialModo, renderGuiaJogadorNovo, tratarCliqueTutorialModo } from './regiao1-tutoriais-modos.js';
+import { avancarTutorialInterativo, etapaTutorialInterativo, renderTutorialInterativo } from './regiao1-tutorial-interativo.js';
 import { aplicarFundoTelaSobDemanda } from './regiao1-perf-mobile.js';
 import { aplicarCamadasTela } from './regiao1-skins-v2.js';
 
@@ -164,6 +165,18 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     #modal-exp .inv-carta-res.tier-5 { box-shadow: 0 0 16px rgba(251,191,36,.65); }
     #modal-exp .inv-tier-sel { display: inline-block; padding: 1px 6px; border-radius: 99px; font-size: 9.5px; font-weight: 800; color: #12091a; background: var(--cor-tier, #9ca3af); margin-bottom: 2px; }
     @keyframes invPop { from { opacity: 0; transform: translateY(8px) scale(.92); } to { opacity: 1; transform: none; } }
+    #modal-exp .trilha-interativa { position: absolute; z-index: 10; top: 120px; inset-inline: 10px; margin-inline: auto; max-width: 460px; display: flex; align-items: center; gap: 8px; padding: 8px; border: 1px solid #facc15; border-radius: 10px; background: #142033; }
+    #modal-exp .trilha-interativa p { margin: 2px 0 0; font-size: 12px; }
+    #modal-exp .trilha-interativa button { flex: 0 0 auto; }
+    #modal-exp .inv-tutorial .inv-bar { order: -1; }
+    #modal-exp .inv-tutorial .inv-acoes { order: -1; }
+    #modal-exp .inv-tutorial .inv-acoes span { flex-basis: 100%; }
+    @media (orientation: portrait) and (max-width: 600px) {
+      #modal-exp .inv-tutorial .inv-grid { grid-template-columns: minmax(0, 1fr); }
+      #modal-exp .inv-tutorial .inv-rail { flex-direction: row; }
+      #modal-exp .inv-tutorial .inv-thumb { flex: 1 1 0; height: 52px; }
+    }
+    @media (max-height: 500px) { #modal-exp .trilha-interativa { top: 104px; max-width: min(380px, 54vw); } }
     #modal-exp .ref-dock.bloqueado { opacity: .55; }
     #modal-exp .bl { background: rgba(20,12,32,.92); border: 1.5px solid rgba(243,194,122,.34); border-radius: 10px; padding: 9px 11px; margin-bottom: 8px; font-size: 12.5px; line-height: 1.45; color: #fff3e7; text-shadow: 0 1px 2px rgba(0,0,0,.78); } #modal-exp .bl h4 { margin: 0 0 4px; font-size: 13.5px; color: #fde68a; text-shadow: 0 1px 3px rgba(0,0,0,.85); } #modal-exp .bl p { margin: 2px 0; color: #d6dbe4; }
     #modal-exp .tut { border-color: #7dd3fc; background: #14304a; } #modal-exp .tut-destaque { outline: 2px solid #f3a458; box-shadow: 0 0 0 4px #f3a45844; animation: expnovo 1.4s ease-in-out infinite; }
@@ -535,7 +548,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
         </div>
       </div>
       <div class="ref-titulo"><small>${esc(mapaAtual)}</small><h4>Refúgio do Farol</h4></div>
-      ${renderGuiaJogadorNovo(s)}
+      ${s.idle?.exp?.tut?.trilha_interativa ? renderTutorialInterativo(s) : renderGuiaJogadorNovo(s)}
       <div class="ref-lado">
         <button class="destaque-modo" data-desc-ir="campanhaMini"><img src="${DESCANSO_V1('icones/campanha.png')}" alt=""><span>Campanha Mini</span></button>
         <button data-desc-ir="torres"><img src="${DESCANSO_V1('icones/torre.png')}" alt=""><span>Torres</span></button>
@@ -569,6 +582,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
   }
   function abaBanner() {
     const s = save(), e = exp(), pool = R.poolBanner(), gInv = R.invocacoesGratisDe(s);
+    const invocacaoTutorial = etapaTutorialInterativo(s) === 'invocacao';
     const ate10 = 10 - ((e.pulls || 0) % 10);
     const gold = Number(s.recompensas?.gold || 0).toLocaleString('pt-BR');
     const diamantes = Number(s.recompensas?.diamantes || 0).toLocaleString('pt-BR');
@@ -584,7 +598,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       ...pool.filter((p) => p.raridade === 'comum').slice(0, 1),
     ].slice(0, 5);
 
-    let h = `<div class="inv-v1">
+    let h = `<div class="inv-v1 ${invocacaoTutorial ? 'inv-tutorial' : ''}">
       <div class="inv-topo">
         <div class="inv-topo-esq">
           <button class="btn-sec" data-desc-ir="descanso">← Refúgio</button>
@@ -622,7 +636,8 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
               <span class="inv-marco">Total: <b>${e.pulls || 0}</b></span>
             </div>
             <div class="inv-acoes">
-              <button class="btn-sec" data-invocar="1" ${gInv.saldo + e.tickets >= 1 ? '' : 'disabled'}>Invocar ×1${gInv.saldo >= 1 ? ' (grátis)' : ''}</button>
+              ${invocacaoTutorial ? '<span>Toque em Invocar 10x para conhecer seus novos Oníricos.</span>' : ''}
+              <button class="btn-sec" data-invocar="1" ${!invocacaoTutorial && gInv.saldo + e.tickets >= 1 ? '' : 'disabled'}>Invocar ×1${gInv.saldo >= 1 ? ' (grátis)' : ''}</button>
               <button class="btn-pri" data-invocar="10" ${gInv.saldo + e.tickets >= 10 ? '' : 'disabled'}>Invocar ×10${gInv.saldo >= 10 ? ' (grátis)' : ''}</button>
             </div>
           </div>
@@ -793,7 +808,10 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       if (idx < 0 || !Object.hasOwn(POCOES, d.eqPocao)) return true;
       const resultado = usarPocao(save(), String(idx), d.eqPocao);
       mostrarToast(resultado.ok ? `Nível ${resultado.antes} → ${resultado.depois}` : resultado.motivo, 3000);
-      if (resultado.ok) salvar();
+      if (resultado.ok) {
+        if (avancarTutorialInterativo(save(), 'pocao')) mostrarToast('Pronto! Seu Onírico recebeu XP. Continue sua aventura.', 3500);
+        salvar();
+      }
       return true;
     }
     if (d.fichaFechar) { fichaUid = null; $('#exp-corpo').scrollTop = 0; return true; }
@@ -1124,7 +1142,11 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     $('#exp-abas').innerHTML = P.abas.length > 1 ? P.abas.map((a, i) => `<button class="btn-sec" role="tab" aria-selected="${i === aba}" data-aba="${i}">${esc(a)}</button>`).join('') : '';
     const tid = tutDaAba(painel, aba); const vis = tid && TUTS[tid];
     $('#exp-rever').hidden = ehCena || !(vis && exp().tut[tid] && revendo !== tid); $('#exp-rever').dataset.tut = tid || '';
-    let h = tid ? cartaoTut(tid) : '';
+    const etapaTutorial = etapaTutorialInterativo(save());
+    let h = tid && !(painel === 'oniricos' && etapaTutorial === 'invocacao') ? cartaoTut(tid) : '';
+    if (painel === 'equipe' && aba === 0 && etapaTutorial === 'pocao') {
+      h += '<p class="bl">Selecione o Onírico que você quer fortalecer e use uma poção de XP na ficha.</p>';
+    }
     if (painel === 'descanso') h += abaDescanso();
     if (painel === 'missoes') h += renderBalaoTutorialModo(save(), 'missoes') + renderizarPainelMissoes(save(), aba, { capParalela, st: missoesUi });
     if (painel === 'campanhaMini') h += `${renderBalaoTutorialModo(save(), 'campanha_mini')}<div class="bl"><h4>🗺️ Campanha Mini (12 Capítulos)</h4><p>10 fases por capítulo + fase escondida ao chegar a 30★. Jogue livremente no seu ritmo.</p><div class="ln"><button class="btn-pri" data-desc-ir="descanso">← Voltar ao Refúgio</button></div></div>`;
@@ -1165,6 +1187,19 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
 
   modal.addEventListener('click', (e) => {
     const t = e.target.closest('button'); if (!t) return; const d = t.dataset;
+    const etapa = etapaTutorialInterativo(save());
+    if (painel === 'descanso' && etapa && (d.descIr || d.descPop !== undefined || d.descFicha)) {
+      const destino = { invocacao: 'oniricos', campanha: 'campanhaMini', pocao: 'equipe' }[etapa];
+      if (d.descIr !== destino) {
+        const instrucao = {
+          invocacao: 'Abra a Invocação e faça uma invocação de 10.',
+          campanha: 'Abra a Campanha Mini para continuar.',
+          pocao: 'Abra Equipe e use a poção em um Onírico à sua escolha.',
+        }[etapa];
+        mostrarToast(instrucao);
+        return;
+      }
+    }
     const aliadosAtuais = () => R.membrosFormacao(save().idle).map(({ m: x, vaga }) => ({
       uid: x.uid, especie: x.especie, nivel: x.nivel || 1, vaga, arte: x.arte || arteDoIndividuo(x), bonus: bonusCombateMembro(x),
     }));
@@ -1261,12 +1296,19 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     }
     if (d.invocar) {
       const qtd = Number(d.invocar) === 10 ? 10 : 1;
+      if (etapa === 'invocacao' && qtd !== 10) return;
       const r = R.invocarMultiplo(save(), qtd);
       if (r.ok) {
         ultimasInvocacoes = r.resultados;
+        const concluiuEtapa = qtd === 10 && avancarTutorialInterativo(save(), 'invocacao');
         salvar();
         const cartas = r.resultados.map((c) => ({ especie: c.especie, tier: MOLDURAS_BANNER[c.raridade] || c.tier || 1, arte: ARTE_DA_ESPECIE[c.especie] || '', elemento: c.elemento }));
-        revelarInvocacao({ titulo: 'Banner de Oníricos', cartas }).then(() => render());
+        revelarInvocacao({ titulo: 'Banner de Oníricos', cartas }).then(() => {
+          if (concluiuEtapa) {
+            mostrarToast('Sua equipe está crescendo! Agora vamos conhecer a Campanha Mini.');
+            abrir('descanso');
+          } else render();
+        });
       } else {
         mostrarToast(r.motivo, 2800);
       }

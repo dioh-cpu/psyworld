@@ -2,6 +2,7 @@
 // Conta nova: inicial escolhido entre as cinco linhas iniciais (forma base, nível 5, Tier 4) na primeira vaga, 20.000 diamantes e
 // 10 dias de VIP, uma única vez. Os exclusivos de Halloween NÃO são iniciais: só saem no Banner Mensal.
 // O save da Região 1 vai para a nuvem junto com o que a conta já tinha (contas antigas são preservadas).
+import { iniciarTutorialInterativo, etapaTutorialInterativo } from './regiao1-tutorial-interativo.js';
 import * as A from '../account.js';
 import { ARTE_DA_ESPECIE, LINHAS, ELEMENTO_DA_ESPECIE } from '../species.js';
 import { xpTotal, estrelasIniciais, infoClasse } from './regiao1-progressao.js';
@@ -153,7 +154,9 @@ export function iniciarConta({ getSave, salvar, mostrarToast, chaveSave, resetar
   }
   document.addEventListener('keydown', (e) => { if (e.code === 'Escape' && document.body.classList.contains('cw-primeira-entrada')) e.stopImmediatePropagation(); }, true);
   document.addEventListener('click', (e) => {
-    if (!e.target.closest?.('[data-desc-ir="campanha"]')) return;
+    const destino = e.target.closest?.('[data-desc-ir]')?.dataset.descIr;
+    const etapa = etapaTutorialInterativo(getSave());
+    if (!(destino === 'campanhaMini' && etapa === 'campanha') && !(destino === 'campanha' && !etapa)) return;
     document.body.classList.remove('cw-primeira-entrada'); try { localStorage.removeItem(REFUGIO_PENDENTE); } catch {}
   }, true);
   function liberarJogo() { gate.classList.remove('vis'); try { sessionStorage.setItem(LIBERADO, '1'); } catch {} limparUrl(); }
@@ -175,8 +178,10 @@ export function iniciarConta({ getSave, salvar, mostrarToast, chaveSave, resetar
       const inicial = (!dec.resetarLocal && local?.conta?.inicial) || u.user_metadata?.inicial || localStorage.getItem(PENDENTE) || escolhido;
       if (!inicial) { aba = 'criar'; escolhido = null; gate.querySelector('.cg').innerHTML = `<h1>Escolha seu inicial</h1><p class="sub">Ele ocupa a primeira vaga da sua equipe.</p>${cartoes()}<div class="ln"><button class="btn-pri" data-acao="confirmar-inicial">Começar</button></div><p class="msg"></p>`; return; }
       if (dec.resetarLocal) resetarSave();
+      const primeiraEntrada = Boolean(dec.novo && saveNovo(getSave()));
       const tinhaBonus = Boolean(getSave().conta?.bonusEm);
       const s = prepararContaNova(getSave(), { userId: u.id, inicial, novo: dec.novo });
+      if (primeiraEntrada) iniciarTutorialInterativo(s);
       if (!tinhaBonus && s.conta?.bonusEm) {
         try { sessionStorage.setItem(BONUS_TOAST_PENDENTE, '1'); } catch {}
         mostrarToast?.(MENSAGEM_BONUS_BOAS_VINDAS, 6000);
@@ -206,7 +211,7 @@ export function iniciarConta({ getSave, salvar, mostrarToast, chaveSave, resetar
     if (a === 'local') { entrarLocal(); return; }
     if (a === 'comecar-local') {
       if (!escolhido) { msg('Escolha um inicial.'); return; }
-      if (saveNovo(getSave())) { prepararInicialLocal(getSave(), escolhido); salvar(); try { localStorage.setItem(REFUGIO_PENDENTE, '1'); } catch {} }
+      if (saveNovo(getSave())) { prepararInicialLocal(getSave(), escolhido); iniciarTutorialInterativo(getSave()); salvar(); try { localStorage.setItem(REFUGIO_PENDENTE, '1'); } catch {} }
       liberarJogo(); abrirRefugioPrimeiro(); return;
     }
     if (a === 'sair') { await A.signOut(); logado = false; desenhar(); return; }
@@ -244,7 +249,7 @@ export function iniciarConta({ getSave, salvar, mostrarToast, chaveSave, resetar
       if (consumirToastBonusBoasVindas(typeof sessionStorage !== 'undefined' ? sessionStorage : null)) {
         setTimeout(() => mostrarToast?.(MENSAGEM_BONUS_BOAS_VINDAS, 6000), 250);
       }
-      try { if (localStorage.getItem(REFUGIO_PENDENTE)) abrirRefugioPrimeiro(); } catch {}
+      try { if (localStorage.getItem(REFUGIO_PENDENTE) || ['invocacao', 'campanha'].includes(etapaTutorialInterativo(getSave()))) abrirRefugioPrimeiro(); } catch {}
       return;
     }
     // voltou da confirmação de e-mail: já tem sessão, então entra direto
