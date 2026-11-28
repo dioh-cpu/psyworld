@@ -1,4 +1,4 @@
-# Molduras premium — primeira entrega
+# Molduras premium
 
 PNGs RGBA com centro e canto superior esquerdo transparentes, conferidos por leitura do canal alfa. As bases são compartilháveis; a integração deve validar recorte, legibilidade e escala em cada tela antes de usar. Não são mockups completos.
 
@@ -9,7 +9,7 @@ PNGs RGBA com centro e canto superior esquerdo transparentes, conferidos por lei
 | moldura-faixa.png | 2172 × 724 | Faixa de cabeçalho ou painel largo |
 | moldura-botao.png | 2172 × 724 | Referência ornamental para botão; verificar legibilidade em tamanho pequeno |
 
-O brilho é estático nos PNGs. Camada de reflexo animável, versões específicas de menus, estados do botão, testes em tela e validação da transparência em todo o contorno ainda pendem. Não esticar sem conferir deformação; o centro precisa permanecer livre para o conteúdo.
+O brilho é estático nos PNGs. Estados do botão e aplicação do reflexo animado ficam com a integração. Preserve as proporções dos ornamentos e mantenha o centro livre para o conteúdo.
 
 `reflexo-dourado.png` é uma camada estática com alfa para a equipe de interface experimentar um reflexo suave. O movimento ainda precisa ser implementado e testado; reduzir a intensidade se necessário. Na área central de 30% × 30% das molduras de botão e faixa, respectivamente 1,06% e 2,08% dos pixels têm alfa acima de 16 por causa dos ornamentos. Os quatro limites externos não apresentam pixels com alfa acima de 16.
 
@@ -49,3 +49,24 @@ Centro e canto superior esquerdo destes dois PNGs têm alfa zero; a checagem int
 - `moldura-missoes.png`: 1536 × 1024, livro, pergaminhos e pena.
 - `moldura-colecao.png`: 1672 × 941, biblioteca e vitrines de espécimes.
 - `moldura-passe-dinossauros.png`: 1672 × 941, fósseis, âmbar e vegetação.
+
+### Molduras adicionais por painel
+
+| Arquivo | Dimensão | Uso e motivo |
+|---|---:|---|
+| moldura-refugio.png | 782 × 419 | Painel principal do Refúgio, com madeira lavrada e lanternas de âmbar |
+| moldura-batalha.png | 796 × 444 | Contêiner do painel de batalha, com aço gravado e escudos azulados |
+| moldura-resultado-vitoria.png | 810 × 412 | Painel de vitória, com louros dourados |
+| moldura-resultado-derrota.png | 793 × 434 | Painel de derrota, com brasões rachados e pedras vermelhas |
+| moldura-campanha-mini.png | 796 × 450 | Painel de seleção de capítulos e fases da Campanha Mini, com mapas e bússola |
+| moldura-essencias.png | 795 × 445 | Painel de Essências, com frascos e cristais em prata escura |
+| moldura-ficha-onirico.png | 797 × 438 | Ficha detalhada do Onírico, com caderno de campo, rastros e folhas |
+| moldura-domador-perfil.png | 799 × 437 | Painel de perfil do Domador, com esmalte azul e brasões de latão |
+| moldura-mundo.png | 793 × 435 | Painel de Mundo, com mapas celestes e globos de navegação |
+| moldura-login-7-dias.png | 791 × 435 | Painel de recompensas de Login, com cerejeira e selos de cera |
+| moldura-configuracoes.png | 791 × 430 | Painel de Configurações, com engrenagens e prata escovada |
+| moldura-eventos.png | 794 × 431 | Painel de Eventos, com lanternas e guirlandas de festival |
+
+As 12 molduras adicionais são PNGs RGBA com 8 px de respiro externo transparente e alfa zero no miolo central (60% da largura × 40% da altura). Os quatro trechos centrais das bordas têm continuidade em toda a extensão verificada.
+
+Aplique cada PNG no retângulo do painel correspondente. Em painéis com formato diferente da origem, preserve os cantos e ajuste o comprimento das laterais. Em cards e botões pequenos, use os ornamentos em tamanho que deixe livre o rótulo. O arquivo `reflexo-dourado.png` serve de camada opcional para um brilho breve na borda. A aplicação e a checagem nas três resoluções dependem da integração na interface.
