@@ -143,11 +143,11 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       #modal-exp[data-tela="torres"] .cw-tut-balao-tit { margin-right: 6px; }
       #modal-exp .torres-arte:has(.torres-unicas-lista) { padding: 3px; gap: 3px; }
       #modal-exp .torres-arte:has(.torres-unicas-lista) > .torres-subabas { margin-bottom: 0 !important; }
-      #modal-exp .torres-arte .torres-unicas-lista, #modal-exp .torres-arte .torres-unicas-detalhe { padding-top: 29px !important; }
+      #modal-exp .torres-arte > :is(.torres-unicas-lista, .torres-unicas-detalhe) { border-width: 8px; border-image-width: 17px 8px 8px !important; padding: 19px 8px 7px !important; }
       #modal-exp .torres-unicas-lista > div:first-child { gap: 2px !important; margin-bottom: 2px !important; }
       #modal-exp .torres-unicas-lista > div:first-child b, #modal-exp .torres-unicas-lista > div:first-child .tag { font-size: 10px; line-height: 1.1; }
       #modal-exp .torres-unicas-lista .torre-seletores { overflow-x: visible; }
-      #modal-exp .torres-unicas-lista .torre-seletores .torre-card { flex: 1 1 0 !important; min-width: 0 !important; font-size: 10px !important; padding-left: 7px !important; padding-right: 7px !important; }
+      #modal-exp .torres-unicas-lista .torre-seletores .torre-card { flex: 1 1 0 !important; min-width: 0 !important; font-size: 10px !important; padding: 12px 7px 5px !important; }
       #modal-exp .torres-unicas-lista .torre-card small { padding: 1px 3px !important; }
       #modal-exp .torres-unicas-detalhe > div:first-child > [data-tor-lutar-un] { order: -1; }
       #modal-exp .torres-arte .torre-filtros, #modal-exp .torres-arte .torre-seletores { flex-wrap: nowrap !important; overflow-x: auto; overscroll-behavior-x: contain; padding-bottom: 4px; }
