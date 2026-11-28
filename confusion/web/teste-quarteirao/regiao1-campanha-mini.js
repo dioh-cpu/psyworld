@@ -13,6 +13,7 @@ import {
 } from './regiao1-campanha-mini-regras.js';
 import { garantirEstadoIdle } from './regiao1-idle.js';
 import { membrosFormacao } from './regiao1-exp-regras.js';
+import * as regrasExpansao from './regiao1-exp-regras.js';
 import { bonusDoMembro } from './regiao1-halloween-regras.js';
 import { arteDoIndividuo } from './regiao1-halloween-dados.js';
 import { NOME_ELEMENTO } from '../core.js';
@@ -101,6 +102,8 @@ const CSS_CM = `
 .cm-conds li.ok{color:#fde047;font-weight:700}
 .cm-acoes{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding-top:6px;border-top:1px solid rgba(243,194,122,.22);flex-shrink:0}
 .cm-acoes .cm-btn.full{grid-column:1 / -1}
+.cm-acoes .cm-btn{background-image:none!important;background-color:#28172f}
+.cm-acoes .cm-btn.pri{background-color:#8a4b20}
 .cm-res-bg{position:fixed;inset:0;background:rgba(2,6,23,.84);z-index:75;display:flex;align-items:center;justify-content:center;padding:12px}
 .cm-res-card{width:min(450px,96vw);max-height:92dvh;overflow-y:auto;background:linear-gradient(180deg,#1a1230,#0c0818);border:2px solid #fde68a;border-radius:16px;padding:16px;text-align:center;display:flex;flex-direction:column;gap:10px;box-shadow:0 16px 40px rgba(0,0,0,.65);color:#fff3e7}
 .cm-res-estrelas{display:flex;justify-content:center;gap:10px;font-size:34px;line-height:1}
@@ -132,6 +135,9 @@ const CSS_CM = `
   .cm-box{padding:5px 7px;font-size:10.5px}
   .cm-btn{padding:5px 8px;font-size:11px}
 }
+.cm-acoes:has([data-cm-auto-formar]){grid-template-columns:repeat(4,minmax(0,1fr))}
+.cm-acoes:has([data-cm-auto-formar]) .cm-btn.full{grid-column:auto}
+.cm-acoes:has([data-cm-auto-formar]) .cm-btn{min-width:0;white-space:normal;line-height:1.1}
 @media (orientation:landscape) and (max-height:500px){
   .cm-acoes{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
   .cm-acoes .cm-btn.full{grid-column:auto}
@@ -367,6 +373,7 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
         <div class="cm-acoes">
           <button class="cm-btn" data-cm-formacao="1">🛡️ Formação</button>
           <button class="cm-btn" data-cm-rapida="${faseSel.id}" ${podeRapida ? '' : 'disabled'} title="${podeRapida ? 'Concluir instantaneamente (já tem 3★)' : 'Libera ao atingir 3★ nesta fase'}">⏩ Batalha rápida</button>
+          ${typeof regrasExpansao.autoFormarParaFase === 'function' ? `<button class="cm-btn" data-cm-auto-formar="${faseSel.id}" aria-label="Auto formar com melhores Oníricos para essa fase" title="Auto formar com melhores Oníricos para essa fase">✨ Auto formar</button>` : ''}
           <button class="cm-btn pri full" data-cm-lutar="${faseSel.id}" ${faseSel.desbloqueada ? '' : 'disabled'}>⚔️ Lutar</button>
         </div>
       </div>
@@ -495,6 +502,15 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
     if (t.dataset.cmFormacao) {
       fecharModal('modal-campanha-mini');
       window.regiaoExp?.abrir('equipe');
+      return;
+    }
+    if (t.dataset.cmAutoFormar) {
+      const fase = FASES_CAMPANHA_POR_ID[t.dataset.cmAutoFormar];
+      if (!fase || typeof regrasExpansao.autoFormarParaFase !== 'function') return;
+      const resultado = regrasExpansao.autoFormarParaFase(getSave(), fase);
+      if (resultado.ok) { salvar?.(); mostrarToast?.('Formação ajustada para esta fase.'); }
+      else mostrarToast?.(resultado.motivo || 'Não foi possível formar a equipe.');
+      renderMapa();
       return;
     }
     if (t.dataset.cmLutar) {
