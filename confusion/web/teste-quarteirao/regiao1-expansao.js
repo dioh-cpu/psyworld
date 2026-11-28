@@ -170,6 +170,12 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     #modal-exp .ln { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 6px; } #modal-exp .ok { color: #4ade80; } #modal-exp .ruim { color: #fb7185; } #modal-exp .mut { color: #d6dbe4; opacity: 1; }
     #modal-exp .exp-est { color: var(--cor-est, #facc15); font-weight: 600; }
     #modal-exp .exp-est.arco { background: linear-gradient(90deg, #facc15, #f472b6, #c084fc, #38bdf8, #4ade80); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    @media (orientation: portrait) and (max-width: 600px) {
+      #modal-exp .rel-equip-grade { grid-template-columns: minmax(0,1fr) minmax(56px,.6fr) minmax(0,1fr) !important; gap: 4px !important; }
+      #modal-exp .rel-equip-grade > div { min-width: 0; overflow-wrap: anywhere; }
+      #modal-exp .rel-equip-grade > div:nth-child(2) { padding: 4px !important; }
+      #modal-exp .rel-equip-grade > div:nth-child(2) img { max-width: 100%; height: auto !important; }
+    }
     #modal-exp .ficha-on { display: grid; grid-template-columns: 104px 1fr; gap: 10px; align-items: center; } #modal-exp .ficha-on img { width: 104px; height: 104px; object-fit: contain; background: #24162b; border-radius: 8px; padding: 4px; }
     #modal-exp .exp-ico { width: 18px; height: 18px; object-fit: contain; vertical-align: -3px; margin-right: 2px; }
     #modal-exp .card-on { display: flex; gap: 12px; align-items: center; }
