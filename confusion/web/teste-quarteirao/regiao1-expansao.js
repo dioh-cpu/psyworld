@@ -177,6 +177,16 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     #modal-exp .card-mold.m5 { box-shadow: 0 0 12px #fbbf2488; animation: expnovo 1.8s ease-in-out infinite; }
     #modal-exp .card-mold img.sp { width: 82%; height: 82%; object-fit: contain; z-index: 1; }
     #modal-exp .card-mold img.ov { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; pointer-events: none; z-index: 2; }
+    @media (max-width: 880px) {
+      #modal-exp .cal-filtros, #modal-exp .cal-seletores { flex-wrap: nowrap !important; overflow-x: auto; overscroll-behavior-x: contain; padding-bottom: 5px; }
+      #modal-exp .cal-filtros button, #modal-exp .cal-seletores button { flex: 0 0 auto; min-height: 40px; }
+      #modal-exp .cal-detalhe > div:first-child > div:last-child { order: -1; }
+      #modal-exp .cal-detalhe [data-cal-lutar] { order: -1; min-height: 44px; }
+    }
+    @media (orientation: landscape) and (max-height: 500px) {
+      #modal-exp[data-tela="calaboucos"] .exp-corpo:has(.cal-lista) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px; }
+      #modal-exp[data-tela="calaboucos"] .exp-corpo:has(.cal-lista) > .bl:last-child, #modal-exp[data-tela="calaboucos"] .exp-corpo:has(.cal-lista) > .cw-tut-balao { grid-column: 1 / -1; }
+    }
     #modal-exp .cal-capa, #modal-exp .hv-capa { width: 100%; max-height: 112px; object-fit: cover; border-radius: 8px; display: block; margin-bottom: 6px; }
     #modal-exp .cal-sala { display: flex; gap: 10px; align-items: center; } #modal-exp .cal-carta { width: 64px; height: 64px; flex: 0 0 64px; border-radius: 8px; object-fit: cover; border: 1px solid #6b4a52; }
     #modal-exp .hp-eq { height: 10px; background: #12091a; border-radius: 5px; overflow: hidden; margin: 3px 0; } #modal-exp .hp-eq i { display: block; height: 100%; background: linear-gradient(90deg, #10b981, #6ee7b7); transition: width .3s; }
