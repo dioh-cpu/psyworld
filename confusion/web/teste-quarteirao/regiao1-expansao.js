@@ -126,6 +126,41 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     #modal-exp .torres-arte > .bl { border: 14px solid transparent; border-image: url('../../../assets/confusion/interface/feedback-rodada/painel-horizontal.png') 150 70 60 fill / 28px 14px 14px stretch !important; padding: 36px 14px 14px !important; }
     #modal-exp .torres-arte .torre-card { border-image: url('../../../assets/confusion/interface/feedback-rodada/painel-horizontal.png') 150 70 60 fill / 14px 8px 8px stretch !important; padding: 16px 10px 8px !important; }
     #modal-exp .torres-arte .torre-card.btn-pri { outline: 2px solid #fff0a5; outline-offset: -3px; }
+    #modal-exp[data-tela="descanso"] { --moldura-menu: url('../../../assets/confusion/interface/feedback-rodada/molduras/moldura-refugio.png'); --reflexo-menu: rgba(255,190,92,.26); }
+    #modal-exp[data-tela="torres"] { --moldura-menu: url('../../../assets/confusion/interface/feedback-rodada/molduras/moldura-torres.png'); --reflexo-menu: rgba(250,185,65,.28); }
+    #modal-exp[data-tela="calaboucos"] { --moldura-menu: url('../../../assets/confusion/interface/feedback-rodada/molduras/moldura-calaboucos.png'); --reflexo-menu: rgba(148,163,184,.24); }
+    #modal-exp[data-tela="campanha-mini"] { --moldura-menu: url('../../../assets/confusion/interface/feedback-rodada/molduras/moldura-campanha-mini.png'); --reflexo-menu: rgba(238,177,85,.25); }
+    #modal-exp[data-tela="missoes"] { --moldura-menu: url('../../../assets/confusion/interface/feedback-rodada/molduras/moldura-missoes.png'); --reflexo-menu: rgba(222,178,115,.22); }
+    #modal-exp[data-tela="invocacao"] { --moldura-menu: url('../../../assets/confusion/interface/feedback-rodada/molduras/moldura-invocacao.png'); --reflexo-menu: rgba(129,199,255,.25); }
+    #modal-exp[data-tela="equipe"] { --moldura-menu: url('../../../assets/confusion/interface/feedback-rodada/molduras/moldura-equipe.png'); --reflexo-menu: rgba(232,188,115,.24); }
+    #modal-exp[data-tela="colecao"] { --moldura-menu: url('../../../assets/confusion/interface/feedback-rodada/molduras/moldura-colecao.png'); --reflexo-menu: rgba(141,180,121,.23); }
+    #modal-exp[data-tela="mundo"] { --moldura-menu: url('../../../assets/confusion/interface/feedback-rodada/molduras/moldura-mundo.png'); --reflexo-menu: rgba(94,163,255,.24); }
+    #modal-exp[data-tela="login"] { --moldura-menu: url('../../../assets/confusion/interface/feedback-rodada/molduras/moldura-login-7-dias.png'); --reflexo-menu: rgba(255,179,87,.25); }
+    #modal-exp[data-tela="configuracoes"] { --moldura-menu: url('../../../assets/confusion/interface/feedback-rodada/molduras/moldura-configuracoes.png'); --reflexo-menu: rgba(119,210,230,.22); }
+    #modal-exp[data-tela="eventos"] { --moldura-menu: url('../../../assets/confusion/interface/feedback-rodada/molduras/moldura-eventos.png'); --reflexo-menu: rgba(227,133,179,.24); }
+    #modal-exp[data-tela="reliquias"] { --moldura-menu: url('../../../assets/confusion/interface/feedback-rodada/molduras/moldura-reliquias.png'); --reflexo-menu: rgba(192,132,252,.25); }
+    #modal-exp[data-tela="batalhas"] { --moldura-menu: url('../../../assets/confusion/interface/feedback-rodada/molduras/moldura-batalha.png'); --reflexo-menu: rgba(94,205,221,.22); }
+    #modal-exp[data-tela="guilda"] { --moldura-menu: url('../../../assets/confusion/interface/feedback-rodada/molduras/moldura-painel-luxo.png'); --reflexo-menu: rgba(245,185,91,.22); }
+    #modal-exp[data-tela="domadores"] { --moldura-menu: url('../../../assets/confusion/interface/feedback-rodada/molduras/moldura-domador-perfil.png'); --reflexo-menu: rgba(95,195,190,.24); }
+    #modal-exp[data-tela] .exp-corpo > .bl:not(.cw-tut-balao) {
+      border: 18px solid transparent;
+      border-image: var(--moldura-menu, url('../../../assets/confusion/interface/feedback-rodada/molduras/moldura-desktop.png')) 100 100 fill / 24px 24px / 0 stretch;
+      border-radius: 0;
+      background-color: rgba(20,12,32,.72);
+      animation: moldura-reflexo 8s ease-in-out infinite;
+    }
+    #modal-exp .torres-arte > .bl {
+      border-image: url('../../../assets/confusion/interface/feedback-rodada/molduras/moldura-torres.png') 100 100 fill / 24px 24px / 0 stretch !important;
+      padding: 30px 14px 14px !important;
+    }
+    @keyframes moldura-reflexo {
+      0%, 72%, 100% { filter: drop-shadow(0 0 1px transparent); }
+      84% { filter: drop-shadow(0 0 5px var(--reflexo-menu, rgba(255,210,130,.28))); }
+      92% { filter: drop-shadow(0 0 2px var(--reflexo-menu, rgba(255,210,130,.18))); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      #modal-exp[data-tela] .exp-corpo > .bl:not(.cw-tut-balao) { animation: none; }
+    }
     @media (orientation: portrait) and (max-width: 600px) {
       #modal-exp .torres-arte { padding: 4px; }
       #modal-exp .torres-arte .torre-filtros, #modal-exp .torres-arte .torre-seletores { flex-wrap: nowrap !important; overflow-x: auto; overscroll-behavior-x: contain; padding-bottom: 6px; }

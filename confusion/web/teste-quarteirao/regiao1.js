@@ -803,6 +803,13 @@ function abrirModal(id) {
   el.style.zIndex = String(40 + pilhaModais.length * 2);
   garantirBotaoRefugioNoModal(el);
   el.classList.add('aberto');
+  const tutorialAberto = pilhaModais.indexOf('modal-tutorial');
+  if (id !== 'modal-tutorial' && tutorialAberto >= 0) {
+    pilhaModais.splice(tutorialAberto, 1);
+    pilhaModais.push('modal-tutorial');
+    const tutorial = document.getElementById('modal-tutorial');
+    if (tutorial) tutorial.style.zIndex = String(40 + pilhaModais.length * 2);
+  }
 }
 
 function fecharModal(id) {
