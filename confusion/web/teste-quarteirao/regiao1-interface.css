@@ -509,3 +509,9 @@ input:not([type="checkbox"]):not([type="range"]), select {
   .mochila-atalhos button { min-height: 32px !important; padding: 3px 8px; font-size: 11.5px; }
   #modal-temporada .btn-pri, #modal-temporada .btn-sec { min-height: 32px !important; padding: 4px 9px; font-size: 11.5px; }
 }
+
+/* Ações do Passe organizadas da esquerda para a direita em retrato. */
+@media (orientation: portrait) and (max-width: 600px) {
+  #modal-temporada .passe-acoes { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px !important; }
+  #modal-temporada .passe-acoes button { min-width: 0; min-height: 44px; padding: 4px; white-space: normal; overflow-wrap: anywhere; line-height: 1.15; }
+}
