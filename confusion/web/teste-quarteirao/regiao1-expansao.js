@@ -133,6 +133,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       #modal-exp .torres-arte button[data-tor-lutar-el], #modal-exp .torres-arte button[data-tor-lutar-un], #modal-exp .torres-arte button[data-tor-lutar-saz] { min-height: 44px; }
       #modal-exp .torres-detalhe > div:first-child > div:last-child { order: -1; }
       #modal-exp .torres-detalhe [data-tor-lutar-el] { order: -1; }
+      #modal-exp .torres-detalhe [data-tor-auto-formar] { order: -2; }
     }
     @media (orientation: landscape) and (max-height: 500px) {
       #modal-exp .torres-arte:has(.torres-lista), #modal-exp .torres-arte:has(.torres-unicas-lista) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px; }
@@ -154,6 +155,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       #modal-exp .torres-arte .torre-seletores button { flex: 0 0 142px !important; }
       #modal-exp .torres-detalhe > div:first-child > div:last-child { order: -1; }
       #modal-exp .torres-detalhe [data-tor-lutar-el] { order: -1; }
+      #modal-exp .torres-detalhe [data-tor-auto-formar] { order: -2; }
     }
     #modal-exp .exp-corpo { flex: 1 1 auto; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px)); }
     #modal-exp .inv-v1, #modal-exp .inv-extra { max-width: 1080px; width: 100%; margin-left: auto; margin-right: auto; box-sizing: border-box; }
