@@ -370,6 +370,7 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
     const proxId = !fase.escondida && fase.numero < 10 ? `${fase.capitulo}-${fase.numero + 1}` : null;
     const stCap = statusCapitulo(getSave(), fase.capitulo);
     const proxDesbl = Boolean(proxId && stCap?.fasesStatus?.some((f) => f.id === proxId && f.desbloqueada));
+    const ensinarPocao = etapaTutorialInterativo(getSave()) === 'pocao';
     const estrelas = res.rapida ? 3 : (res.estrelas || 0);
     const destaqueBanner = res.premios?.ticketsPermanentes
       ? `🎉 Capítulo ${fase.capitulo} concluído! +${res.premios.ticketsPermanentes} Tickets Permanentes${res.premios.ticketsSemanais ? ` + ${res.premios.ticketsSemanais} Tickets Semanais!` : '!'}`
@@ -386,13 +387,18 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
       save: getSave(),
       xpPorOnirico: res.premios?.xpFormacao || 0,
       premios: res.premios,
-      podeProxima: proxDesbl,
+      podeProxima: proxDesbl && !ensinarPocao,
       rotuloProxima: 'Próxima fase →',
       onProxima: () => { faseSelId = proxId; renderMapa(); },
-      podeRepetir: true,
+      podeRepetir: !ensinarPocao,
       onRepetir: () => iniciarLuta(fase.id),
-      rotuloVoltar: '🗺️ Mapa',
-      onVoltar: () => renderMapa(),
+      rotuloVoltar: ensinarPocao ? 'Abrir Equipe' : '🗺️ Mapa',
+      onVoltar: () => {
+        if (!ensinarPocao) { renderMapa(); return; }
+        fecharModal('modal-campanha-mini');
+        window.regiaoExp?.abrir('equipe', 0, 'descanso');
+        mostrarToast?.('Você recebeu uma poção de XP! Escolha um Onírico e use a poção nele.');
+      },
     });
   }
 
