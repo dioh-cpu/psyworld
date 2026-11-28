@@ -101,15 +101,21 @@ test('A. Torres: todas com 100 andares, 10 diamantes fixo, doces 1..20, tickets 
   assert.ok(saldoFragmentoSonho(s2, 'fogo') >= 1, 'Andar chefe da Torre Elemental deve entregar Fragmento de Evolução');
 });
 
-test('B. Doces: 1-2 doces, 5% base vs 2,5% Idle/AFK/Auto, bônus 200%->5% e teto 10% nos dois casos', () => {
+test('B. Doces: 1-2 doces, 5%->10% Campanha manual, 5%+1%/onírico até 15% Campanha Mini, 2,5%->5% Idle/AFK/Auto ON', () => {
   assert.equal(chanceDropDoce({ modo: 'campanha', bonusDropPct: 0 }), 0.05);
+  assert.equal(chanceDropDoce({ modo: 'campanha', bonusDropPct: 200 }), 0.10);
+  assert.equal(chanceDropDoce({ modo: 'campanha', bonusDropPct: 500 }), 0.10);
+
+  assert.equal(chanceDropDoce({ modo: 'campanha_mini', bonusDropPct: 0, qtdOniricosFase: 0 }), 0.05);
+  assert.equal(chanceDropDoce({ modo: 'campanha_mini', bonusDropPct: 0, qtdOniricosFase: 4 }), 0.09);
+  assert.equal(chanceDropDoce({ modo: 'campanha_mini', bonusDropPct: 200, qtdOniricosFase: 5 }), 0.15);
+  assert.equal(chanceDropDoce({ modo: 'campanha_mini', bonusDropPct: 500, qtdOniricosFase: 10 }), 0.15);
+
   assert.equal(chanceDropDoce({ modo: 'idle', bonusDropPct: 0 }), 0.025);
   assert.equal(chanceDropDoce({ modo: 'afk', bonusDropPct: 0 }), 0.025);
   assert.equal(chanceDropDoce({ modo: 'auto', bonusDropPct: 0 }), 0.025);
   assert.equal(chanceDropDoce({ modo: 'idle', bonusDropPct: 200 }), 0.05);
-  assert.equal(chanceDropDoce({ modo: 'campanha', bonusDropPct: 200 }), 0.10);
-  assert.equal(chanceDropDoce({ modo: 'idle', bonusDropPct: 500 }), 0.10);
-  assert.equal(chanceDropDoce({ modo: 'campanha', bonusDropPct: 500 }), 0.10);
+  assert.equal(chanceDropDoce({ modo: 'idle', bonusDropPct: 500 }), 0.05);
 
   const s = saveTeste();
   const dataEvento = new Date('2026-10-15T12:00:00');

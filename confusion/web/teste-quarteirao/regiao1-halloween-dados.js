@@ -34,9 +34,13 @@ export const formaDoTier = (t) => (t >= 5 ? 2 : t >= 3 ? 1 : 0);
 // Doces de Halloween: evolução de tier e moeda da Loja da Torre
 export const DOCES = {
   custos: [1, 2, 3, 5],
-  chanceBase: 0.05,      // 5% por Onírico derrotado (Campanha, Torre, Calabouço, batalhas)
-  chanceIdle: 0.025,     // 2,5% no Idle, AFK e Auto ON
-  tetoChance: 0.10,      // teto de 10% (Campanha e Idle/AFK/Auto)
+  chanceBase: 0.05,                // 5% por Onírico derrotado (Campanha manual, Torre, Calabouço, batalhas)
+  chanceIdle: 0.025,               // 2,5% no Idle, AFK e Auto ON
+  bonusPorOniricoCampanhaMini: 0.01, // +1% por Onírico dentro das fases da Campanha Mini
+  tetoCampanha: 0.10,              // teto máximo de 10% na Campanha (batalha manual)
+  tetoCampanhaMini: 0.15,          // teto máximo de 15% na Campanha Mini
+  tetoIdle: 0.05,                  // teto máximo de 5% no Idle, AFK e Auto ON
+  tetoChance: 0.10,                // alias compatível
   qtdMin: 1,
   qtdMax: 2,
   chanceAbate: 0.05,

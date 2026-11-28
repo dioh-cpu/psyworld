@@ -646,7 +646,7 @@ export function concluirFaseCampanhaMini(save, faseId, batalhaOuResumo, { batalh
   const premios = { ouro: 0, diamantes: 0, doces: 0, xpFormacao: 0, pocoes: {}, essencias: {}, reliquias: [], ticketsPermanentes: 0, ticketsSemanais: 0 };
   const totalInimigosFase = (fase.ondas || []).reduce((acc, onda) => acc + (onda?.length || 0), 0) || (fase.inimigos?.length || 1);
   for (let i = 0; i < totalInimigosFase; i++) {
-    premios.doces += talvezDoce(save, 'campanha', rng, new Date(agoraMs));
+    premios.doces += talvezDoce(save, 'campanha_mini', rng, new Date(agoraMs), { qtdOniricosFase: totalInimigosFase });
   }
 
   const fatorOndasXp = (fase.ondas?.length || 2) >= 3 ? 1.35 : 1.15;

@@ -75,18 +75,25 @@ export function evoluirHW(save, idx) {
   if (h.doces < inf.custo) return { ok: false, motivo: `Faltam doces (${inf.custo}🍬).` };
   h.doces -= inf.custo; m.tierHW = inf.para; m.tier = inf.para; m.raridade = inf.para; return { ok: true, ...inf };
 }
-// Chance de drop de doce: 5% normal, 2,5% em Idle/AFK/Auto ON. Com 200% de bônus dobra (2,5%→5%; 5%→10%). Teto de 10% em ambos.
-export function chanceDropDoce({ modo = 'campanha', bonusDropPct = 0 } = {}) {
+// Chance de drop de doce confirmada:
+// - Campanha manual / batalhas: base 5% sem buffs, teto 10%.
+// - Campanha Mini: base 5% sem buffs + 1% por Onírico dentro da fase, teto 15%.
+// - Idle / AFK / Auto ON: base 2,5% sem buffs, teto 5%.
+export function chanceDropDoce({ modo = 'campanha', bonusDropPct = 0, qtdOniricosFase = 0 } = {}) {
   const m = String(modo || 'campanha').toLowerCase();
-  const base = (m === 'idle' || m === 'afk' || m === 'auto') ? DOCES.chanceIdle : DOCES.chanceBase;
+  const ehIdle = m === 'idle' || m === 'afk' || m === 'auto';
+  const ehMini = m === 'campanha_mini' || m === 'mini';
+  const base = ehIdle ? DOCES.chanceIdle : DOCES.chanceBase;
+  const teto = ehIdle ? DOCES.tetoIdle : ehMini ? DOCES.tetoCampanhaMini : DOCES.tetoCampanha;
   const b = Math.max(0, Number(bonusDropPct) || 0);
   const mult = b >= 100 ? b / 100 : 1 + b / 100;
-  return Math.min(DOCES.tetoChance, Number((base * mult).toFixed(6)));
+  const extraMini = ehMini ? Math.max(0, Math.floor(Number(qtdOniricosFase) || 0)) * DOCES.bonusPorOniricoCampanhaMini : 0;
+  return Math.min(teto, Number((base * mult + extraMini).toFixed(6)));
 }
 // Drop de doce (1 ou 2 doces por Onírico derrotado em qualquer recurso de batalha).
-export function talvezDoce(save, origem = 'campanha', rng = Math.random, agora = new Date(), { bonusDropPct = 0 } = {}) {
+export function talvezDoce(save, origem = 'campanha', rng = Math.random, agora = new Date(), { bonusDropPct = 0, qtdOniricosFase = 0 } = {}) {
   if (!eventoAtivo(agora)) return 0;
-  const p = chanceDropDoce({ modo: origem, bonusDropPct });
+  const p = chanceDropDoce({ modo: origem, bonusDropPct, qtdOniricosFase });
   if (rng() < p) {
     const qtd = rng() < 0.5 ? DOCES.qtdMin : DOCES.qtdMax;
     hwDe(save).doces += qtd;
