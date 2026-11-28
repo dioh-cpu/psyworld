@@ -128,6 +128,12 @@ Preparada em `confusion/web/teste-quarteirao/regiao1-batalha-habilidades.js` sem
   3. Em `tocarClipe` (`regiao1-vfx.js`), caso `MORTALIO_VIOLETA_CFG.alvo` seja definido como `'aliados'`, ancorar o clipe no centro da formação aliada (ou iterar `ev.alvos`) além de `ctx.no(ev.alvo)`.
 
 
+## Divisão provisória da UI (vigente)
+
+Enquanto a Bia estiver sem disponibilidade, Luna assume a conclusão dos PRs de UI já abertos #204 e #211–#217; não inicia telas novas. Quando a Bia retornar, a divisão proposta é: Luna em Torres (#204), Equipe (#211), Refúgio (#212) e Campanha Mini (#213); Bia em Mochila (#215), Calabouços (#216), Relíquias (#217) e contador de ondas (#214). O usuário pode ajustar essa divisão. Um responsável por tela de cada vez.
+
+As entregas aprovadas seguem para `lab`; nenhum agente faz merge na `main`. Antes de cada commit, `npm test` deve passar e, para telas, também E2E em 1280×720, 844×390 e 740×360. Merge na `lab` é feito pelo coordenador após os critérios, incluindo celular real em retrato e paisagem com prints; não fazer merge por conta própria. As orientações históricas abaixo que divergirem ficam substituídas por esta seção.
+
 ## Regra de merge e ordem de trabalho (vigente)
 
 **Nada entra na `main` até o usuário liberar** o conjunto de artes de todos os menus que ele quer. Até lá:
