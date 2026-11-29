@@ -807,3 +807,23 @@ input:not([type="checkbox"]):not([type="range"]), select {
   #tela-batalha.arena .tb-hab button i { font-size: 16px; }
   #tela-batalha.arena .tb-hab button small { font-size: 9px; }
 }
+
+#btn-tela-cheia-global:focus-visible { outline: 2px solid #fde68a; outline-offset: 2px; }
+#btn-tela-cheia-global {
+  position: fixed;
+  inset-inline-end: max(6px, env(safe-area-inset-right));
+  inset-block-start: 50%;
+  translate: 0 -50%;
+  z-index: 260;
+  inline-size: 44px;
+  block-size: 44px;
+  border: 1px solid #f3a458aa;
+  border-radius: 10px;
+  background: #190e22ed;
+  color: #fff3e7;
+  font: 22px/1 system-ui;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+#btn-tela-cheia-global[aria-pressed="true"] { border-color: #facc15; color: #fde68a; }
+#estado-tela-cheia { position: fixed; inset-inline-end: 56px; inset-block-start: 50%; z-index: 260; max-width: min(245px, 65vw); padding: 7px 9px; background: #190e22; border-radius: 7px; color: #fff3e7; font: 12px system-ui; pointer-events: none; }

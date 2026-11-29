@@ -376,6 +376,8 @@
 <script type="importmap">{"imports": {"three": "../vendor/three.module.min.js"}}</script>
 </head>
 <body>
+<button id="btn-tela-cheia-global" type="button" aria-label="Entrar em tela cheia" aria-pressed="false" title="Entrar em tela cheia">⛶</button>
+<div id="estado-tela-cheia" role="status" hidden></div>
 <div id="aviso-girar">
   <div style="font-size:40px;line-height:1">📱↻</div>
   <b style="color:#facc15;font-size:17px">Modo Paisagem ou Retrato Calibrado</b>
@@ -771,5 +773,6 @@
   document.getElementById('btn-continuar-pe').onclick = fecharAvisoGiro;
 </script>
 <script type="module" src="./regiao1.js"></script>
+<script type="module" src="./regiao1-tela-cheia.js"></script>
 </body>
 </html>
