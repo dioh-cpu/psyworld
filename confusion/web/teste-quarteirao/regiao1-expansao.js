@@ -376,6 +376,9 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     #modal-exp .eq-vaga.vazia { min-height: 112px; justify-content: center; border: none; background: url('../../../assets/confusion/interface/menus-v1/equipe/vaga-vazia.png') center / 100% 100% no-repeat; }
     #modal-exp .eq-vaga.sel { border: none; background: url('../../../assets/confusion/interface/menus-v1/equipe/vaga-selecionada.png') center / 100% 100% no-repeat; }
     #modal-exp .eq-col.sel { outline: 3px solid #fb923c; border-style: solid; }
+    #modal-exp .equipe-pocoes { margin-top: 8px; padding: 8px; border: 1px solid rgba(125,211,252,.4); border-radius: 9px; background: rgba(12,18,36,.82); }
+    #modal-exp .equipe-pocoes h5 { margin: 0 0 4px; color: #fde68a; font-size: 12px; }
+    #modal-exp .equipe-pocoes p { margin: 0 0 6px; font-size: 11px; }
     @media (orientation: landscape) and (max-height: 500px) {
       #modal-exp[data-tela="equipe"] .equipe-layout:has(.equipe-formacao) { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 5px; align-items: start; }
       #modal-exp[data-tela="equipe"] .equipe-layout > .bl:first-child { grid-column: 1 / -1; padding: 4px 8px; margin: 0; }
@@ -794,12 +797,6 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
           </div>
         </div>
       </div>
-      <div class="ln" aria-label="Poções de XP para ${esc(f.especie)}">
-        ${Object.entries(POCOES).map(([id, p]) => {
-          const qtd = hwDe(save()).pocoes[id] || 0;
-          return `<button class="btn-sec" data-eq-pocao="${esc(id)}" ${qtd ? '' : 'disabled'} title="${esc(p.nome)} · +${p.xp} XP">🧪 ${esc(p.nome)} ×${qtd}</button>`;
-        }).join('')}
-      </div>
       <div style="margin-top:6px"><b>Habilidades (${f.habilidades.length})</b>${f.habilidades.map((hb) => `
         <div class="hab-item">
           <b>${hb.icone} ${esc(hb.nome)}</b> · <span class="mut">Recarga: ${hb.recarga} turno${hb.recarga > 1 ? 's' : ''}</span>
@@ -825,10 +822,23 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       })()}
     </div>`;
   }
+  function renderPocoesEquipe(uid) {
+    const m = (save().idle.equipe || []).find((o) => o.uid === uid);
+    if (!m) return '';
+    const pocoes = hwDe(save()).pocoes || {};
+    return `<section class="equipe-pocoes" aria-label="Poções de XP para ${esc(m.especie)}">
+      <h5>🧪 Poções de XP · ${esc(m.especie)}</h5>
+      <p class="mut">Escolha uma poção para usar neste Onírico, direto pela Equipe.</p>
+      <div class="ln">${Object.entries(POCOES).map(([id, p]) => {
+        const qtd = pocoes[id] || 0;
+        return `<button class="btn-sec" data-eq-pocao="${esc(id)}" data-eq-pocao-alvo="${esc(m.uid)}" ${qtd ? '' : 'disabled'} title="${esc(p.nome)} · +${p.xp} XP">🧪 ${esc(p.nome)} ×${qtd}</button>`;
+      }).join('')}</div>
+    </section>`;
+  }
   function abaEquipe() {
     const idle = save().idle, eq = idle.equipe || [], f = R.formacaoDe(idle);
     if (fichaUid && eq.some((o) => o.uid === fichaUid)) {
-      return renderFichaOnirico(eq, fichaUid);
+      return `${renderPocoesEquipe(fichaUid)}${renderFichaOnirico(eq, fichaUid)}`;
     }
     const vagas = [0, 1, 2, 3].map((v) => {
       const m = eq.find((o) => o.uid === f[v]); const sel = selEq?.tipo === 'vaga' && selEq.vaga === v;
@@ -848,7 +858,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
         <b>${esc(m.especie)}</b><br>Nv.${m.nivel || 1} · <span style="color:${COR_TIER[tier] || '#cbd5e1'}">T${tier}</span> (${esc(rar)})<br>${badgeEstrelas(est, true)} · <span class="mut">${cls.icone} ${esc(cls.nome)}</span>${na >= 0 ? `<br><span class="ok">Posição ${na + 1}</span>` : ''}
       </button>`;
     }).join('');
-    const dica = selEq ? (selEq.tipo === 'col' ? 'Toque numa posição acima para escalar este Onírico ou toque em "Abrir Ficha".' : 'Toque noutra posição para trocar, num Onírico da coleção para substituir, ou abra a Ficha.') : 'Toque em uma vaga ou Onírico para escalar/reorganizar ou abrir a Ficha completa.';
+    const dica = selEq ? (selEq.tipo === 'col' ? 'Toque numa posição acima para escalar este Onírico ou toque em "Abrir Ficha".' : 'Toque noutra posição para trocar, num Onírico da coleção para substituir, ou abra a Ficha.') : 'Selecione uma posição ocupada para usar poções de XP direto pela Equipe. Toque em vagas ou Oníricos para organizar ou abrir a Ficha.';
     const uidFoco = selEq?.tipo === 'col' ? selEq.uid : selEq?.tipo === 'vaga' ? f[selEq.vaga] : null;
     return `<div class="bl equipe-formacao"><h4>Formação (${f.filter(Boolean).length}/4)</h4><p class="mut">${dica}</p>
       <div class="eq-arena" style="background-image:linear-gradient(rgba(14,8,22,.45), rgba(14,8,22,.65)), url('${MV1('equipe/fundo.webp')}')">${vagas}</div>
@@ -857,13 +867,15 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
         ${selEq?.tipo === 'vaga' && f[selEq.vaga] ? `<button class="btn-sec" data-eq-tirar="${selEq.vaga}">Retirar da posição ${selEq.vaga + 1}</button>` : ''}
         ${selEq ? '<button class="btn-sec" data-eq-cancelar="1">Cancelar seleção</button>' : ''}
       </div>
+      ${renderPocoesEquipe(uidFoco)}
       <p class="mut">A formação vale na Campanha, Idle, Torre, Revanches de Chefes, expedições e Herói × Vilão.</p></div>
       <div class="bl equipe-colecao"><h4>Coleção (${eq.length})</h4><div class="grade">${col}</div></div>`;
   }
   function tocarEquipe(d) {
     const idle = save().idle;
     if (d.eqPocao) {
-      const idx = (idle.equipe || []).findIndex((m) => m.uid === fichaUid);
+      const alvo = String(d.eqPocaoAlvo || fichaUid || '');
+      const idx = (idle.equipe || []).findIndex((m) => m.uid === alvo);
       if (idx < 0 || !Object.hasOwn(POCOES, d.eqPocao)) return true;
       const resultado = usarPocao(save(), String(idx), d.eqPocao);
       mostrarToast(resultado.ok ? `Nível ${resultado.antes} → ${resultado.depois}` : resultado.motivo, 3000);
@@ -1204,7 +1216,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     const etapaTutorial = etapaTutorialInterativo(save());
     let h = tid && !(painel === 'oniricos' && etapaTutorial === 'invocacao') ? cartaoTut(tid) : '';
     if (painel === 'equipe' && aba === 0 && etapaTutorial === 'pocao') {
-      h += '<p class="bl">Selecione o Onírico que você quer fortalecer e use uma poção de XP na ficha.</p>';
+      h += '<p class="bl">Selecione o Onírico que você quer fortalecer e use uma poção de XP na Equipe.</p>';
     }
     if (painel === 'descanso') h += abaDescanso();
     if (painel === 'missoes') h += renderBalaoTutorialModo(save(), 'missoes') + renderizarPainelMissoes(save(), aba, { capParalela, st: missoesUi });
