@@ -149,6 +149,10 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       background-color: rgba(20,12,32,.72);
       animation: moldura-reflexo 8s ease-in-out infinite;
     }
+    #modal-exp[data-tela="calaboucos"] .exp-corpo > .bl:not(.cw-tut-balao) {
+      border-image-width: 18px 18px !important;
+      padding: 24px 18px 16px !important;
+    }
     #modal-exp .torres-arte > .bl {
       border-image: url('../../../assets/confusion/interface/feedback-rodada/molduras/moldura-torres.png') 100 100 fill / 24px 24px / 0 stretch !important;
       padding: 30px 14px 14px !important;
