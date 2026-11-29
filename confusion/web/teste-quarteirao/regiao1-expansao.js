@@ -492,6 +492,12 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     if (ELENCO_INV_V1.has(sl)) return INV_V1(`elenco/${sl}.webp`);
     return artePequena(esp);
   }
+  // O palco, elenco e resultado do Banner Permanente usam a vista frontal fornecida para os dois especiais com arte de lista antiga.
+  // Mantém `arteElencoInv` intacta para as aparições de repouso fora do Banner.
+  function arteBannerInv(esp) {
+    const sl = slugArt(esp);
+    return ['cobrabufalo', 'tatuveludo'].includes(sl) ? artePequena(esp) : arteElencoInv(esp);
+  }
   function arteRepouso(m) {
     const sl = slugArt(m?.especie);
     if (INICIAIS_REPOUSO.has(sl)) return DESCANSO_V1(`iniciais/${sl}.webp`);
@@ -665,7 +671,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
               : `<div class="inv-stage-head"><div><small>Banner Permanente · ${pool.length} espécies</small><b>Adventurer</b></div></div>
                  <div class="inv-elenco">${elencoPalco.map((p, idx) => `
                    <div class="inv-ator ${idx === 2 ? 'centro' : ''}">
-                     <img src="${arteElencoInv(p.especie)}" alt="${esc(p.especie)}">
+                     <img src="${arteBannerInv(p.especie)}" alt="${esc(p.especie)}">
                      <div class="inv-ator-info"><b>${esc(p.especie)}</b><span style="color:${RARO[p.raridade]}">T${p.tier} · ${esc(p.elemento)}</span></div>
                    </div>`).join('')}</div>`}
           </div>
@@ -692,14 +698,14 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
         const tierN = r.tier || mN;
         const cor = COR_TIER[tierN] || RARO[r.raridade] || '#9ca3af';
         const cls = infoClasse(r.especie);
-        return `<div class="mini inv-carta-res tier-${tierN}" style="--cor-tier:${cor};animation-delay:${(idx * 0.05).toFixed(2)}s"><div class="mini-mold"><img class="sp" src="${arteElencoInv(r.especie)}" alt="${esc(r.especie)}"><img class="ov" src="${molduraKitV2(tierN)}" alt="" onerror="this.src='${IMG(arteMoldura(mN))}'"></div><span class="inv-tier-sel">T${tierN}</span><br><b>${esc(r.especie)}</b><br><span style="color:${cor}">${esc(r.raridade)}</span><br><span class="mut">${cls.icone} ${esc(cls.nome)}</span></div>`;
+        return `<div class="mini inv-carta-res tier-${tierN}" style="--cor-tier:${cor};animation-delay:${(idx * 0.05).toFixed(2)}s"><div class="mini-mold"><img class="sp" src="${arteBannerInv(r.especie)}" alt="${esc(r.especie)}"><img class="ov" src="${molduraKitV2(tierN)}" alt="" onerror="this.src='${IMG(arteMoldura(mN))}'"></div><span class="inv-tier-sel">T${tierN}</span><br><b>${esc(r.especie)}</b><br><span style="color:${cor}">${esc(r.raridade)}</span><br><span class="mut">${cls.icone} ${esc(cls.nome)}</span></div>`;
       }).join('')}</div></div>`;
     }
     h += `<div class="bl"><h4>Elenco completo no Banner (${pool.length}) · Comum 68% · Rara (T3) 22% · Épica (T4) 7% · Lendária (T5) 3% · garantias 10/30/50</h4><div class="grade">${pool.map((p) => {
       const mN = MOLDURAS_BANNER[p.raridade] || p.tier || 1;
       const tierN = p.tier || mN;
       const cls = infoClasse(p.especie);
-      return `<div class="mini"><div class="mini-mold"><img class="sp" src="${arteElencoInv(p.especie)}" alt="" loading="lazy"><img class="ov" src="${molduraKitV2(tierN)}" alt="" onerror="this.src='${IMG(arteMoldura(mN))}'"></div>${esc(p.especie)}<br><span style="color:${RARO[p.raridade]}">T${tierN} · ${p.raridade}</span><br><span class="mut">${cls.icone} ${esc(cls.nome)}</span></div>`;
+      return `<div class="mini"><div class="mini-mold"><img class="sp" src="${arteBannerInv(p.especie)}" alt="" loading="lazy"><img class="ov" src="${molduraKitV2(tierN)}" alt="" onerror="this.src='${IMG(arteMoldura(mN))}'"></div>${esc(p.especie)}<br><span style="color:${RARO[p.raridade]}">T${tierN} · ${p.raridade}</span><br><span class="mut">${cls.icone} ${esc(cls.nome)}</span></div>`;
     }).join('')}</div></div></div>`;
     return h;
   }
