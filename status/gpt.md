@@ -13,6 +13,8 @@ Atualizado em 29/11/2026 na branch `coordenacao`.
 | 29/11/2026 | Auditoria visual das molduras em retrato e paisagem | FEITO | PR #230 aberto, relatório e prints publicados; comentário “pronto para merge na lab” já enviado | **Coordenador:** decidir merge ou fechamento, pois o #227 do DIOH292 também contém auditoria visual e já foi mesclado. GPT não precisa repetir a auditoria. |
 | 29/11/2026 | Amostras de Campanha Mini e Relíquias/Gotalume em pé | BLOQUEADO | PRs #164 e #192 em rascunho contra `lab` | Aguardar aprovação visual explícita do usuário antes de expandir os lotes ou integrar. |
 
+| 29/11/2026 | Atlas Onírico tipo Pokédex, aberto ao clicar no retrato do card | HANDOFF | Branch limpa `codex/atlas-oniricos`, criada sobre `lab` `f6b9ba6c`, worktree `/tmp/psyworld-atlas-oniricos`; sem alterações de código | Implementação não iniciada. Próximo agente deve conectar os cards de resultado do Banner Permanente/Halloween a uma ficha do Atlas com seleção direta da espécie. Reutilizar `confusion/web/species.js`, `regiao1-halloween-dados.js` e `regiao1-batalha-habilidades.js`. O `Codex Onírico` atual limita-se a abates e 12 espécies. |
+
 ## Dependências para a próxima rodada
 
 - **DIOH292:** concluir o #237 sobre a `lab` atual e validar a moldura de Relíquias; as margens PNG do #232 já estão na `lab`.
