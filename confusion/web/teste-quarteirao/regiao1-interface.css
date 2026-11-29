@@ -41,6 +41,43 @@
   border: 1px solid var(--line);
   box-shadow: 0 4px 18px #06080ac0, inset 0 1px rgb(255 255 255 / .07);
 }
+
+/* A arte de cada sistema fica no contorno dos painéis completos. */
+.modal-bg[data-tela] { --moldura-painel: url('../../../assets/confusion/interface/feedback-rodada/molduras/moldura-painel-luxo.png'); }
+#modal-mochila { --moldura-painel: url('../../../assets/confusion/interface/feedback-rodada/molduras/moldura-mochila.png'); }
+#modal-diario { --moldura-painel: url('../../../assets/confusion/interface/feedback-rodada/molduras/moldura-missoes.png'); }
+#modal-codex { --moldura-painel: url('../../../assets/confusion/interface/feedback-rodada/molduras/moldura-colecao.png'); }
+#modal-temporada { --moldura-painel: url('../../../assets/confusion/interface/feedback-rodada/molduras/moldura-passe-dinossauros.png'); }
+#modal-config, #modal-autocaca { --moldura-painel: url('../../../assets/confusion/interface/feedback-rodada/molduras/moldura-configuracoes.png'); }
+#modal-campanha-mini { --moldura-painel: url('../../../assets/confusion/interface/feedback-rodada/molduras/moldura-campanha-mini.png'); }
+#modal-hw { --moldura-painel: url('../../../assets/confusion/interface/feedback-rodada/molduras/moldura-eventos.png'); }
+#modal-mundo, #modal-regioes, #modal-reinos, #modal-mapa, #modal-atlas { --moldura-painel: url('../../../assets/confusion/interface/feedback-rodada/molduras/moldura-mundo.png'); }
+#modal-exp .ref-cena { --moldura-painel: url('../../../assets/confusion/interface/feedback-rodada/molduras/moldura-refugio.png'); }
+#modal-exp :is(.equipe-formacao, .equipe-colecao) { --moldura-painel: url('../../../assets/confusion/interface/feedback-rodada/molduras/moldura-equipe.png'); }
+#modal-exp #ficha-onirico { --moldura-painel: url('../../../assets/confusion/interface/feedback-rodada/molduras/moldura-ficha-onirico.png'); }
+#modal-exp :is(.inv-stage, .inv-extra > .bl) { --moldura-painel: url('../../../assets/confusion/interface/feedback-rodada/molduras/moldura-invocacao.png'); }
+#modal-exp .torre-filtros { --moldura-painel: url('../../../assets/confusion/interface/feedback-rodada/molduras/moldura-torres.png'); }
+
+:is(.modal-bg[data-tela]:not(#modal-exp, #modal-hw) > .modal-card, #modal-hw .bl, #modal-exp .inv-extra > .bl,
+  #modal-exp .equipe-formacao, #modal-exp .equipe-colecao, #modal-exp #ficha-onirico, #modal-exp .torre-filtros) { position: relative; }
+:is(.modal-bg[data-tela]:not(#modal-exp, #modal-hw) > .modal-card, #modal-hw .bl, #modal-hw .hw-stage,
+  #modal-exp .ref-cena, #modal-exp .equipe-formacao, #modal-exp .equipe-colecao, #modal-exp #ficha-onirico,
+  #modal-exp .inv-stage, #modal-exp .inv-extra > .bl, #modal-exp .torre-filtros, #modal-campanha-mini .cm-shell)::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+  border: 9px solid transparent;
+  border-image: var(--moldura-painel) 108 / 9px stretch;
+}
+#modal-campanha-mini .cm-shell { position: relative; }
+#modal-exp :is(.equipe-formacao, .equipe-colecao, #ficha-onirico) { padding: 13px 14px; }
+#modal-exp .torre-filtros { padding: 5px 8px !important; }
+#modal-exp .torre-filtros::after { border-width: 6px; border-image-width: 6px; }
+:is(#modal-exp .exp-abas, #modal-exp .torres-subabas, .mochila-atalhos, #modal-hw .abas) button {
+  background-image: none !important;
+}
 .hud-card { padding: 8px; border-radius: 8px; }
 #jog-avatar { width: 40px; height: 40px; background: #1b2930; border-color: var(--border); }
 #jog-nome { color: var(--gold) !important; }
