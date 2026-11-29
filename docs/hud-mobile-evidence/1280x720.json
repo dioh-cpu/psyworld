@@ -26,9 +26,9 @@
         "bottom": 206
       },
       "exp-nav": {
-        "left": 379,
+        "left": 380,
         "top": 678,
-        "right": 1109,
+        "right": 1111,
         "bottom": 712
       },
       "minilog-box": {
@@ -38,8 +38,8 @@
         "bottom": 712
       },
       "controles-dir": {
-        "left": 1115,
-        "top": 673,
+        "left": 1117,
+        "top": 675,
         "right": 1272,
         "bottom": 712
       }
@@ -73,9 +73,9 @@
         "bottom": 206
       },
       "exp-nav": {
-        "left": 379,
+        "left": 380,
         "top": 678,
-        "right": 1109,
+        "right": 1111,
         "bottom": 712
       },
       "minilog-box": {
@@ -85,8 +85,8 @@
         "bottom": 712
       },
       "controles-dir": {
-        "left": 1115,
-        "top": 673,
+        "left": 1117,
+        "top": 675,
         "right": 1272,
         "bottom": 712
       }

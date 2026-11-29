@@ -26,19 +26,19 @@
         "bottom": 206
       },
       "exp-nav": {
-        "left": 231,
+        "left": 232,
         "top": 348,
-        "right": 665,
+        "right": 667,
         "bottom": 382
       },
       "minilog-box": {
         "left": 8,
         "top": 331,
-        "right": 225,
+        "right": 226,
         "bottom": 382
       },
       "controles-dir": {
-        "left": 671,
+        "left": 673,
         "top": 338,
         "right": 836,
         "bottom": 382
@@ -73,19 +73,19 @@
         "bottom": 206
       },
       "exp-nav": {
-        "left": 231,
+        "left": 232,
         "top": 348,
-        "right": 665,
+        "right": 667,
         "bottom": 382
       },
       "minilog-box": {
         "left": 8,
         "top": 355,
-        "right": 225,
+        "right": 226,
         "bottom": 382
       },
       "controles-dir": {
-        "left": 671,
+        "left": 673,
         "top": 338,
         "right": 836,
         "bottom": 382
