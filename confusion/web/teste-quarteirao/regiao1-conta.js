@@ -107,7 +107,6 @@ export function prepararInicialLocal(s, inicial, agora = Date.now()) {
   garantirBonusBoasVindasTodos(s, agora);
   return s;
 }
-const REFUGIO_PENDENTE = 'cw-refugio-primeiro';
 
 // ---------- interface ----------
 export function iniciarConta({ getSave, salvar, mostrarToast, chaveSave, resetarSave, serializar }) {
@@ -162,8 +161,13 @@ export function iniciarConta({ getSave, salvar, mostrarToast, chaveSave, resetar
   }
   function entrarLocal() { if (saveNovo(getSave())) escolherInicialLocal(); else liberarJogo(); }
   function abrirRefugioPrimeiro() {
-    document.body.classList.add('cw-primeira-entrada');
-    let n = 0; const tentar = () => { if (window.regiaoExp?.abrir) window.regiaoExp.abrir('descanso'); else if (n++ < 50) setTimeout(tentar, 100); };
+    const etapa = etapaTutorialInterativo(getSave());
+    if (etapa === 'invocacao' || etapa === 'campanha') document.body.classList.add('cw-primeira-entrada');
+    let n = 0;
+    const tentar = () => {
+      if (window.regiaoExp?.abrir) window.regiaoExp.abrir('descanso');
+      else if (n++ < 50) setTimeout(tentar, 100);
+    };
     tentar();
   }
   document.addEventListener('keydown', (e) => { if (e.code === 'Escape' && document.body.classList.contains('cw-primeira-entrada')) e.stopImmediatePropagation(); }, true);
@@ -171,9 +175,9 @@ export function iniciarConta({ getSave, salvar, mostrarToast, chaveSave, resetar
     const destino = e.target.closest?.('[data-desc-ir]')?.dataset.descIr;
     const etapa = etapaTutorialInterativo(getSave());
     if (!(destino === 'campanhaMini' && etapa === 'campanha') && !(destino === 'campanha' && !etapa)) return;
-    document.body.classList.remove('cw-primeira-entrada'); try { localStorage.removeItem(REFUGIO_PENDENTE); } catch {}
+    document.body.classList.remove('cw-primeira-entrada');
   }, true);
-  function liberarJogo() { gate.classList.remove('vis'); try { sessionStorage.setItem(LIBERADO, '1'); } catch {} limparUrl(); }
+  function liberarJogo() { gate.classList.remove('vis'); try { sessionStorage.setItem(LIBERADO, '1'); } catch {} limparUrl(); abrirRefugioPrimeiro(); }
   function trocarSave(obj) { localStorage.setItem(chaveSave, typeof obj === 'string' ? obj : JSON.stringify(obj)); try { sessionStorage.setItem(LIBERADO, '1'); } catch {} location.replace(location.pathname.startsWith('/jogar') ? '/jogar' : location.pathname); }
 
   // Decide o save ao entrar: nuvem (se mais recente ou de outro aparelho), save local da mesma conta, ou conta elegível ao bônus único
@@ -243,8 +247,8 @@ export function iniciarConta({ getSave, salvar, mostrarToast, chaveSave, resetar
     if (a === 'local') { entrarLocal(); return; }
     if (a === 'comecar-local') {
       if (!escolhido) { msg('Escolha um inicial.'); return; }
-      if (saveNovo(getSave())) { prepararInicialLocal(getSave(), escolhido); iniciarTutorialInterativo(getSave()); salvar(); try { localStorage.setItem(REFUGIO_PENDENTE, '1'); } catch {} }
-      liberarJogo(); abrirRefugioPrimeiro(); return;
+      if (saveNovo(getSave())) { prepararInicialLocal(getSave(), escolhido); iniciarTutorialInterativo(getSave()); salvar(); }
+      liberarJogo(); return;
     }
     if (a === 'sair') { await A.signOut(); logado = false; desenhar(); return; }
     if (a === 'continuar') { await sincronizarAoEntrar(); return; }
@@ -281,7 +285,7 @@ export function iniciarConta({ getSave, salvar, mostrarToast, chaveSave, resetar
       if (consumirToastBonusBoasVindas(typeof sessionStorage !== 'undefined' ? sessionStorage : null)) {
         setTimeout(() => mostrarToast?.(MENSAGEM_BONUS_BOAS_VINDAS, 6000), 250);
       }
-      try { if (localStorage.getItem(REFUGIO_PENDENTE) || ['invocacao', 'campanha'].includes(etapaTutorialInterativo(getSave()))) abrirRefugioPrimeiro(); } catch {}
+      abrirRefugioPrimeiro();
       return;
     }
     // voltou da confirmação de e-mail: já tem sessão, então entra direto

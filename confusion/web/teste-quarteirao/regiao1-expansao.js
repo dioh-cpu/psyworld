@@ -211,7 +211,8 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     #modal-exp .trilha-interativa button { flex: 0 0 auto; }
     #modal-exp .inv-tutorial .inv-bar { order: -1; }
     #modal-exp .inv-tutorial .inv-acoes { order: -1; }
-    #modal-exp .inv-tutorial .inv-acoes span { flex-basis: 100%; }
+    #modal-exp .inv-tutorial-acao { position: sticky; top: 42px; z-index: 20; display: flex; align-items: center; justify-content: space-between; gap: 8px; max-width: 1080px; margin: 6px auto; padding: 6px 8px; box-sizing: border-box; background: #142033; border: 1px solid #facc15; border-radius: 9px; font-size: 12px; }
+    #modal-exp .inv-tutorial-acao button { flex-shrink: 0; min-height: 44px; }
     @media (orientation: portrait) and (max-width: 600px) {
       #modal-exp .inv-tutorial .inv-grid { grid-template-columns: minmax(0, 1fr); }
       #modal-exp .inv-tutorial .inv-rail { flex-direction: row; }
@@ -639,7 +640,11 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       ...pool.filter((p) => p.raridade === 'comum').slice(0, 1),
     ].slice(0, 5);
 
-    let h = `<div class="inv-v1 ${invocacaoTutorial ? 'inv-tutorial' : ''}">
+    let h = invocacaoTutorial ? `<div class="inv-tutorial"><aside class="inv-tutorial-acao" aria-label="Tutorial de invocação">
+      <span>Faça uma invocação de 10 para abrir a Campanha Mini.</span>
+      <button class="btn-pri" data-invocar="10" ${gInv.saldo + e.tickets >= 10 ? '' : 'disabled'}>Invocar ×10</button>
+    </aside>` : '';
+    h += `<div class="inv-v1">
       <div class="inv-topo">
         <div class="inv-topo-esq">
           <button class="btn-sec" data-desc-ir="descanso">← Refúgio</button>
@@ -677,9 +682,8 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
               <span class="inv-marco">Total: <b>${e.pulls || 0}</b></span>
             </div>
             <div class="inv-acoes">
-              ${invocacaoTutorial ? '<span>Toque em Invocar 10x para conhecer seus novos Oníricos.</span>' : ''}
               <button class="btn-sec" data-invocar="1" ${!invocacaoTutorial && gInv.saldo + e.tickets >= 1 ? '' : 'disabled'}>Invocar ×1${gInv.saldo >= 1 ? ' (grátis)' : ''}</button>
-              <button class="btn-pri" data-invocar="10" ${gInv.saldo + e.tickets >= 10 ? '' : 'disabled'}>Invocar ×10${gInv.saldo >= 10 ? ' (grátis)' : ''}</button>
+              ${invocacaoTutorial ? '' : `<button class="btn-pri" data-invocar="10" ${gInv.saldo + e.tickets >= 10 ? '' : 'disabled'}>Invocar ×10${gInv.saldo >= 10 ? ' (grátis)' : ''}</button>`}
             </div>
           </div>
         </div>
@@ -701,6 +705,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       const cls = infoClasse(p.especie);
       return `<div class="mini"><div class="mini-mold"><img class="sp" src="${arteElencoInv(p.especie)}" alt="" loading="lazy"><img class="ov" src="${molduraKitV2(tierN)}" alt="" onerror="this.src='${IMG(arteMoldura(mN))}'"></div>${esc(p.especie)}<br><span style="color:${RARO[p.raridade]}">T${tierN} · ${p.raridade}</span><br><span class="mut">${cls.icone} ${esc(cls.nome)}</span></div>`;
     }).join('')}</div></div></div>`;
+    if (invocacaoTutorial) h += '</div>';
     return h;
   }
 
@@ -1238,6 +1243,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
           pocao: 'Abra Equipe e use a poção em um Onírico à sua escolha.',
         }[etapa];
         mostrarToast(instrucao);
+        modal.querySelector('.trilha-interativa button')?.focus();
         return;
       }
     }

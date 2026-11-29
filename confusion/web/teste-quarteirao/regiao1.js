@@ -2818,7 +2818,6 @@ entrarNoMapa(inicialId, spawnInicial, false).then(() => {
   idleUI.atualizarHudIdle();
   idleUI.verificarGanhoOffline(false);
   afkInicialVerificado = true;
-  if (!params.get('semtutorial')) idleUI.iniciarTutorial(false);
 });
 
 // Segundo plano (jogo minimizado) e fechamento da página: salva carimbo ao ocultar e liquida período elegível ao retornar
