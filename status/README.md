@@ -1,0 +1,18 @@
+# Status da rodada — coordenação
+
+Branch de coordenação. Não é de código de jogo. Não faça merge daqui.
+
+## Regras
+1. Cada agente atualiza somente o próprio arquivo em `status/`.
+2. Atualize quando terminar uma tarefa, ou quando travar. Uma entrada por tarefa, curta.
+3. Formato de cada entrada: data · tarefa · estado (FEITO / EM ANDAMENTO / BLOQUEADO) · PR ou commit · pendência real.
+4. Não repita o que já está registrado. Não reabra revisão já feita.
+5. Economia de tokens: direto ao ponto, sem resumo do contexto.
+
+## Arquivos
+- `bia.md` — tiers, bônus de evento e layout (Refúgio, Equipe, Calabouços, Relíquias)
+- `dioh292.md` — correção do Pages e E2E
+- `asutaroto291.md` — merge do #225 e regras
+- `use291.md` — documentação e testes baratos
+- `gpt.md` — molduras e artes
+- `luna.md` — tutorial e conferência no celular
