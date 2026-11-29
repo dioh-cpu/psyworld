@@ -349,7 +349,7 @@
   .bat-log { background: #070e1c; border-radius: 8px; padding: 8px 10px; font-size: 12px; color: #cbd5e1; min-height: 44px; margin: 8px 0; line-height: 1.4; }
   .bat-acoes { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
 
-  #aviso-girar { position: fixed; inset: 0; z-index: 40; background: rgba(9, 14, 28, .94); color: #e2f1ff; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 24px; text-align: center; }
+  #aviso-girar { position: fixed; inset: 0; z-index: 95; background: rgba(9, 14, 28, .94); color: #e2f1ff; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 24px; text-align: center; }
   @media (orientation: portrait) and (pointer: coarse) { body:not(.ignorar-giro) #aviso-girar { display: flex; } }
     /* Kit visual menus-v1 (PR #63) */
     #modal-mochila .modal-card { background: linear-gradient(rgba(16,9,24,.78), rgba(16,9,24,.9)), url('../../../assets/confusion/interface/menus-v1/mochila/fundo.webp') center / cover no-repeat; }
@@ -755,14 +755,20 @@
 </div>
 
 <script>
+  const chaveOrientacao = 'cw-orientacao-confirmada';
+  const fecharAvisoGiro = () => {
+    document.body.classList.add('ignorar-giro');
+    try { sessionStorage.setItem(chaveOrientacao, '1'); } catch (_) {}
+  };
+  try { if (sessionStorage.getItem(chaveOrientacao) === '1') fecharAvisoGiro(); } catch (_) {}
   document.getElementById('btn-forcar-paisagem').onclick = async () => {
     try {
       if (document.documentElement.requestFullscreen) await document.documentElement.requestFullscreen();
       if (screen.orientation && screen.orientation.lock) await screen.orientation.lock('landscape');
     } catch (_) {}
-    document.body.classList.add('ignorar-giro');
+    fecharAvisoGiro();
   };
-  document.getElementById('btn-continuar-pe').onclick = () => document.body.classList.add('ignorar-giro');
+  document.getElementById('btn-continuar-pe').onclick = fecharAvisoGiro;
 </script>
 <script type="module" src="./regiao1.js"></script>
 </body>
