@@ -53,6 +53,7 @@ import { ARTE_DA_ESPECIE } from '../species.js';
 import { POCOES } from './regiao1-progressao.js';
 
 const CAMINHOS_POCAO_XP = '../../../assets/confusion/interface/eventos/halloween/itens';
+const escMochila = (valor) => String(valor ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const ICONE_ALVO_POCAO_XP = {
   domador: '../../../assets/confusion/interface/descanso-v1/avatar-azazel.webp',
   onirico: '../../../assets/confusion/interface/descanso-v1/icones/equipe.png',
@@ -529,7 +530,7 @@ export function criarControladorIdleUI(ctx) {
       ${icone ? (iconeAlvo
         ? `<span class="mv1-item-icone detalhe"><img src="${icone}" alt=""><img class="mv1-item-alvo" src="${iconeAlvo}" alt=""></span>`
         : `<img src="${icone}" alt="" style="width:36px;height:36px;object-fit:contain">`) : ''}
-      <div><b>${nome}</b> <span class="tag">${categoria}</span> <b style="color:#facc15">×${qtd}</b><div class="sub">${desc}</div></div>
+      <div><b>${escMochila(nome)}</b> <span class="tag">${escMochila(categoria)}</span> <b style="color:#facc15">×${escMochila(qtd)}</b><div class="sub">${escMochila(desc)}</div></div>
     </div>`;
   }
   $('hud-card-domador')?.addEventListener('click', () => abrirMochila('domador'));
@@ -920,11 +921,11 @@ export function criarControladorIdleUI(ctx) {
       ];
       const listaItens = [...tickets, ...mats, ...itensOf, ...pocoes];
       itensEl.innerHTML = `${pocoes.length ? '<p class="sub mochila-pocoes-info">As categorias Domador e Onírico usam o mesmo estoque de poções do save.</p>' : ''}<div class="mv1-grade">${listaItens.map((it) => `
-        <button type="button" class="mv1-slot" data-item-nome="${esc(it.nome)}" data-item-cat="${esc(it.cat)}" data-item-qtd="${it.qtd}" data-item-ic="${esc(it.ic || '')}" data-item-icone-alvo="${esc(it.icAlvo || '')}" data-item-alvo="${esc(it.alvo || '')}" data-item-desc="${esc(it.desc)}">
+        <button type="button" class="mv1-slot" data-item-nome="${escMochila(it.nome)}" data-item-cat="${escMochila(it.cat)}" data-item-qtd="${escMochila(it.qtd)}" data-item-ic="${escMochila(it.ic || '')}" data-item-icone-alvo="${escMochila(it.icAlvo || '')}" data-item-alvo="${escMochila(it.alvo || '')}" data-item-desc="${escMochila(it.desc)}">
           ${it.ic ? (it.icAlvo
             ? `<span class="mv1-item-icone"><img src="${it.ic}" alt=""><img class="mv1-item-alvo" src="${it.icAlvo}" alt=""></span>`
             : `<img src="${it.ic}" alt="" onerror="this.style.display='none'">`) : '<span style="font-size:22px;line-height:32px">📦</span>'}
-          <b>${esc(it.nome)}</b>
+          <b>${escMochila(it.nome)}</b>
           <span style="color:#fde68a">×${it.qtd}</span>
         </button>
       `).join('')}</div>`;
