@@ -4,7 +4,7 @@ Atualizado em 29/11/2026 na branch `coordenacao`.
 
 | Data | Tarefa | Estado | PR/commit | Pendência real / dependência |
 |---|---|---|---|---|
-| 29/11/2026 | Saldo de diamantes e novas revelações consecutivas do Banner Halloween | FEITO | PR #241; commit `a91fba4d`; `npm test`: 469 JS + 75 Python PASS; E2E regressivo em 1280×720, 844×390 e 740×360 | Atualiza o HUD após gastos em diamantes e reseta as cartas ao iniciar um lote novo. PR aberto e marcado pronto para merge; coordenador integra na `lab`. |
+| 29/11/2026 | Saldo de diamantes e novas revelações consecutivas do Banner Halloween | FEITO | PR #241; commit `a91fba4d`; `npm test`: 469 JS + 75 Python PASS; E2E regressivo em 1280×720, 844×390 e 740×360 | Atualiza o HUD após gastos em diamantes e reseta as cartas ao iniciar um lote novo. Integrado na `lab` em `a241b19d`. |
 | 29/11/2026 | Margem interna das molduras PNG de Calabouços e Relíquias | FEITO | PR #232; merge `44113aa8` na `lab`; `npm test`: 461 JS + 75 Python PASS | **DIOH292:** #234 (Calabouços) já foi mesclado; #237 (Relíquias) continua aberto e precisa ser atualizado para a `lab` atual e resolver conflito. Conferir os prints finais; pedir novo PNG ao GPT só se ainda houver colisão visual. |
 | 29/11/2026 | Fachadas das 9 Torres Elementais, 9 Calabouços e ovo T3 de Halloween | FEITO | PR #228; merge `250bec94` na `lab` | Entregue. Bia registrou que não precisa revisar as fachadas. |
 | 29/11/2026 | Fachadas das Torres Únicas Ascensão, Abismo e Eclipse | FEITO | PR #229; merge `f6b9ba6c` na `lab` | Entregue. Bia registrou que não precisa revisar as fachadas. |
