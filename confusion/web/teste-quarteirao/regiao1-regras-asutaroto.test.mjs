@@ -393,13 +393,13 @@ test('Revanche de chefe: cooldown 10 min reais independente de ×2/×3, sem conc
 
 test('Comparação de poder: bônus de categoria soma ao tier, e exclusivo de evento prevalece sobre chefe recrutado', () => {
   const cmp = compararPoderEquivalente({ nivel: 40, forma: 2, estrelas: 5, papel: 'ataque' });
-  const base = 1 + 0.8 + 0.05 + 0.1; // T5 + forma + estrelas
-  assert.ok(Math.abs(cmp.razoes.chefeVsComum.hp - (base + 0.2) / base) < 0.02);
-  assert.ok(Math.abs(cmp.razoes.chefeVsComum.atk - (base + 0.2) / base) < 0.02);
-  assert.ok(Math.abs(cmp.razoes.chefeVsComum.def - (base + 0.2) / base) < 0.02);
-  assert.ok(Math.abs(cmp.razoes.bannerVsComum.hp - (base + 0.3) / base) < 0.02);
-  assert.ok(Math.abs(cmp.razoes.bannerVsComum.atk - (base + 0.3) / base) < 0.02);
-  assert.ok(Math.abs(cmp.razoes.bannerVsComum.def - (base + 0.3) / base) < 0.02);
+  const forma = { hp: 0.12, atk: 0.12, def: 0.10 };
+  const estrelas = { hp: 0.20, atk: 0.20, def: 0.16 };
+  for (const atributo of ['hp', 'atk', 'def']) {
+    const base = 1 + 0.8 + forma[atributo] + estrelas[atributo];
+    assert.ok(Math.abs(cmp.razoes.chefeVsComum[atributo] - (base + 0.2) / base) < 0.02);
+    assert.ok(Math.abs(cmp.razoes.bannerVsComum[atributo] - (base + 0.3) / base) < 0.02);
+  }
 
   // O exclusivo mantém só o bônus da cadência, sem somar o bônus de chefe.
   const duplo = bonusCategoriaPoder({ especie: 'Abyssar', chefeRecrutado: true, exclusivoBanner: true });

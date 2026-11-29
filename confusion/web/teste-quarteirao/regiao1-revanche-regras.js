@@ -3,7 +3,7 @@ import { BOSSES_REGIAO1 } from './regiao1-estado.js';
 import { statsDoNivel } from './regiao1-estrategia-regras.js';
 import { PODER_EXCLUSIVO, PAPEL_PADRAO } from './regiao1-batalha-habilidades.js';
 import { reforcosDoChefe } from './regiao1-encontros-regras.js';
-import { bonusTier } from './regiao1-progressao.js';
+import { bonusTier, bonusForma, bonusEstrelas } from './regiao1-progressao.js';
 
 export const REVANCHE_CFG = {
   cooldownMs: 10 * 60 * 1000, // 10 minutos reais por chefe; velocidade ×2/×3 NÃO acelera
@@ -139,20 +139,20 @@ export function calcularAtributosComparaveis({
 
   const s = statsDoNivel(nv, pap);
   const bt = bonusTier(tr);
-  const bonusForma = 0.05 * (f - 1);
-  const bonusEstrelas = 0.025 * (est - 1);
+  const bf = bonusForma(f);
+  const be = bonusEstrelas(est);
 
   const baseT5Comum = {
-    hp: Math.round(s.hp * (1 + bt.hp + bonusForma + bonusEstrelas)),
-    atk: Math.round(s.atk * (1 + bt.atk + bonusForma + bonusEstrelas)),
-    def: Math.round(s.def * (1 + bt.def + bonusForma + bonusEstrelas)),
+    hp: Math.round(s.hp * (1 + bt.hp + bf.hp + be.hp)),
+    atk: Math.round(s.atk * (1 + bt.atk + bf.atk + be.atk)),
+    def: Math.round(s.def * (1 + bt.def + bf.def + be.def)),
   };
 
   const cat = bonusCategoriaPoder({ especie, categoriaPoder, chefeRecrutado, exclusivoBanner, cadencia });
   return {
-    hp: Math.round(s.hp * (1 + bt.hp + bonusForma + bonusEstrelas + cat.hp)),
-    atk: Math.round(s.atk * (1 + bt.atk + bonusForma + bonusEstrelas + cat.atk)),
-    def: Math.round(s.def * (1 + bt.def + bonusForma + bonusEstrelas + cat.def)),
+    hp: Math.round(s.hp * (1 + bt.hp + bf.hp + be.hp + cat.hp)),
+    atk: Math.round(s.atk * (1 + bt.atk + bf.atk + be.atk + cat.atk)),
+    def: Math.round(s.def * (1 + bt.def + bf.def + be.def + cat.def)),
     baseT5Comum,
     coeficientes: { hp: cat.hp, atk: cat.atk, def: cat.def },
     categoria: cat.categoria,
