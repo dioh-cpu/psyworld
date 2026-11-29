@@ -790,6 +790,27 @@ input:not([type="checkbox"]):not([type="range"]), select {
 #tela-batalha.arena .tb-tit b,
 #tela-batalha.arena .tb-tit small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
+/* Em retrato, a arena deixa de ser uma faixa 20:9: dá espaço para as duas fileiras
+   de Oníricos sem empurrar a dica ou as ações para cima dos sprites. */
+@media (orientation: portrait) {
+  #tela-batalha.arena { --espaco-rodape: clamp(152px, 20vh, 180px); --espaco-dica: 0px; }
+  #tela-batalha.arena:has(.tb-tut-dom) { --espaco-dica: 76px; }
+  #tela-batalha.arena .tb-campo {
+    top: calc(var(--altura-topo-campo) + (100% - var(--altura-topo-campo) - var(--espaco-rodape) - var(--espaco-dica, 0px)) / 2);
+    width: min(calc(100% - 12px), 46vh);
+    height: min(calc(100% - var(--altura-topo-campo) - var(--espaco-rodape) - var(--espaco-dica, 0px) - 12px), 46vh);
+    aspect-ratio: 1 / 1;
+  }
+  #tela-batalha.arena .tb-campo > .un {
+    /* O próprio campo já termina antes da dica e do rodapé; coordenadas internas não devem ser limitadas pela altura da tela. */
+    top: min(var(--posicao-y-retrato), calc(100% - 6px));
+    --largura-vaga: clamp(62px, 22vw, 108px);
+    --altura-base-sprite: clamp(66px, 22vw, 110px);
+  }
+  #tela-batalha.arena .tb-campo > .un.frente { --altura-base-sprite: clamp(72px, 25vw, 118px); }
+  #tela-batalha.arena .tb-campo > .un .un-hud { min-width: clamp(52px, 19vw, 74px); }
+}
+
 /* Em retrato, os controles de ação ganham três colunas e duas linhas. */
 @media (orientation: portrait) and (max-width: 600px) {
   #tela-batalha.arena {

@@ -47,6 +47,10 @@ export const POSICOES = {
   a: [[42.1, 55.2], [29.4, 82.4], [19.5, 56.2], [8.8, 78.1]],
   i: [[64, 54.8], [74.7, 82.4], [85.9, 52.4], [92, 79.5]],
 };
+const POSICOES_RETRATO = {
+  a: [[36, 53], [35, 80], [14, 52], [14, 78]],
+  i: [[64, 53], [65, 80], [86, 52], [86, 78]],
+};
 const COR_ELEMENTO = {
   fogo: '#ffa478', agua: '#83cfff', planta: '#a0e38a', terra: '#e5ba87', luz: '#ffe395',
   trevas: '#c6a9ff', neutro: '#e2d6de', lutador: '#ff9d9c', voador: '#a9cbff',
@@ -197,7 +201,47 @@ const CSS = `
 .arena .tb-domador-tit { font-size: clamp(10px, 2.5vh, 12px); font-weight: 800; color: #fff3e7; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .arena .tb-domador-bar { height: 6px; margin-top: 3px; border-radius: 999px; background: rgba(255,255,255,.16); overflow: hidden; }
 .arena .tb-domador-bar i { display: block; height: 100%; background: linear-gradient(90deg, #38bdf8, #facc15); transition: width .28s ease; }
-.arena .tb-domador-hab { margin-top: 3px; font-size: clamp(9.5px, 2.2vh, 11px); font-weight: 700; color: #fde047; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }`;
+.arena .tb-domador-hab { margin-top: 3px; font-size: clamp(9.5px, 2.2vh, 11px); font-weight: 700; color: #fde047; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.arena .un { left: var(--posicao-x); }
+.arena .tb-ordem { position: static; transform: none; margin-inline: auto; flex: none; }
+.arena .tb-tit { flex: 1 1 30%; }
+.arena .tb-btns { flex: 1 1 30%; }
+.arena .tb-tut-dom { position: absolute; left: 50%; bottom: calc(var(--espaco-rodape, 76px) + 10px); transform: translateX(-50%); z-index: 55; width: min(460px, 92vw); }
+@media (orientation: landscape) and (max-height: 500px) {
+  .arena .un { --largura-vaga: clamp(65px, 13vw, 126px); }
+  .arena .tb-topo { column-gap: 10px; }
+  .arena .tb-ordem { gap: 4px; }
+  .arena .tb-base { gap: 6px; }
+  .arena .tb-ativo { flex-basis: 22%; }
+  .arena .tb-tut-dom { bottom: var(--espaco-rodape); width: min(760px, 94vw); }
+  .arena .tb-tut-dom .cw-tut-balao { padding: 3px 7px; margin: 0; font-size: 9px; line-height: 1.1; gap: 6px; }
+  .arena .tb-tut-dom .cw-tut-balao-tit { font-size: 10px; margin-bottom: 0; }
+  .arena .tb-tut-dom .cw-tut-balao-btn { padding: 3px 7px; font-size: 9px; }
+}
+@media (orientation: portrait) and (max-width: 600px) {
+  .arena { --altura-botao: 44px; --espaco-rodape: calc(100px + env(safe-area-inset-bottom, 0px)); --espaco-dica: 0px; }
+  .arena:has(.tb-tut-dom) { --espaco-dica: 76px; }
+  .arena .tb-topo { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px; padding: 6px 8px; }
+  .arena .tb-tit b { font-size: 16px; }
+  .arena .tb-btns { grid-column: 2; grid-row: 1; flex-wrap: nowrap; gap: 3px; }
+  .arena .tb-btns button { min-height: 38px; padding-inline: 7px; font-size: 11px; }
+  .arena .tb-ordem { grid-column: 1 / -1; grid-row: 2; gap: 8px; padding: 4px; }
+  .arena .tb-ordem span { width: 26px; height: 26px; }
+  .arena .tb-domador { top: 95px; left: 8px; min-width: 0; padding: 3px; border-width: 5px; }
+  .arena .tb-domador img { width: 25px; height: 25px; }
+  .arena .tb-fila { transform: none; left: auto; right: 8px; top: 95px; max-width: 46vw; }
+  .arena .tb-fila img { width: 24px; height: 24px; }
+  .arena .un { left: var(--posicao-x-retrato); top: min(var(--posicao-y-retrato), calc(100% - var(--espaco-rodape) - var(--espaco-dica) - 6px)); --largura-vaga: clamp(46px, 19vw, 100px); --altura-base-sprite: clamp(40px, 12vh, 96px); }
+  .arena .un-hud { min-width: min(62px, 100%); }
+  .arena .tb-base { flex-wrap: wrap; gap: 4px; padding-inline: 6px; }
+  .arena .tb-ativo { flex: 0 1 auto; }
+  .arena .tb-ativo img { width: 32px; height: 32px; }
+  .arena .tb-hab { flex: 1 1 100%; gap: 3px; }
+  .arena .tb-hab button { flex: 1 1 0; min-width: 0; padding-inline: 2px; font-size: 9px; overflow-wrap: anywhere; }
+  .arena .tb-hab button i { font-size: 14px; }
+  .arena .tb-hab button small { font-size: 8px; }
+  .arena .tb-tut-dom .cw-tut-balao { padding: 4px 7px; font-size: 10px; }
+}`;
 let cssOk = false;
 const injetar = () => { if (cssOk) return; cssOk = true; const s = document.createElement('style'); s.textContent = CSS + CSS_AURA; document.head.append(s); };
 const arteRaiz = (esp, arte) => arte?.[esp] || ARTE_DA_ESPECIE[esp] || ARTE_CHEFE_REINO[esp] || `assets/monsters/${String(esp).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')}/sprite-front.png`;
@@ -302,15 +346,17 @@ export function criarArena(host, { artes = {} } = {}) {
   function criarNo(u, entrando) {
     const vaga = vagaDe(u);
     const [x, altura] = POSICOES[u.lado][vaga];
+    const [xRetrato, alturaRetrato] = POSICOES_RETRATO[u.lado][vaga];
     const frente = vaga % 2 === 1;
     const sprite = spriteNoCampo(u, opArt);
     const elemento = Object.hasOwn(NOME_ELEMENTO, u.elemento) ? u.elemento : 'neutro';
     const el = document.createElement('button'); el.className = `un ${u.lado}${frente ? ' frente' : ''}${entrando ? ' entrando' : ''}`; el.dataset.un = u.id; el.dataset.especie = u.especie; if (sprite.srcRetrato) el.dataset.poseRetrato = '1'; if (u.chefe) { el.dataset.chefe = '1'; el.dataset.elemento = elemento; }
-    el.style.left = `${x.toFixed(1)}%`;
+    el.style.setProperty('--posicao-x', `${x.toFixed(1)}%`);
+    el.style.setProperty('--posicao-x-retrato', `${xRetrato}%`);
+    el.style.setProperty('--posicao-y-retrato', `${alturaRetrato}%`);
     el.style.setProperty('--posicao-y', `${altura}%`);
     if (sprite.escalaAltura !== 1) el.style.setProperty('--escala-altura-sprite', sprite.escalaAltura);
     if (sprite.zoom !== 1) el.style.setProperty('--zoom-sprite', sprite.zoom); // o HUD sobe junto com a arte ampliada (não cobre o rosto)
-    if (sprite.zoom !== 1) el.style.setProperty('--zoom-sprite', sprite.zoom);
     const imgStyle = sprite.escalaX === 1 && sprite.zoom === 1 ? '' : `style="transform:scale(${sprite.escalaX * sprite.zoom}, ${sprite.zoom});transform-origin:50% 100%"`;
     const imgMarkup = `<img src="${sprite.src}" ${imgStyle} alt="${esc(u.especie)}">`;
     const picture = sprite.srcRetrato ? `<picture><source media="(orientation: portrait)" srcset="${sprite.srcRetrato}">${imgMarkup}</picture>` : imgMarkup;
@@ -562,7 +608,6 @@ export function criarTelaBatalha() {
       if (tutHtml) {
         const box = document.createElement('div');
         box.className = 'tb-tut-dom';
-        box.style.cssText = 'position:absolute;left:50%;bottom:calc(var(--espaco-rodape, 76px) + 10px);transform:translateX(-50%);z-index:55;width:min(460px,92vw)';
         box.innerHTML = tutHtml;
         box.addEventListener('click', (ev) => {
           const btn = ev.target.closest('button');
