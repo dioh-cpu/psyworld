@@ -68,7 +68,7 @@ export function renderizarPainelTorres(save, aba, st) {
         const pCard = Math.min(100, Math.round((m / Math.max(1, x.totalAndares)) * 100));
         const elsHtml = x.elementos.map((e) => `<span style="display:inline-flex;align-items:center;gap:2px"><img src="${icoEl(e)}" alt="" style="width:12px;height:12px;object-fit:contain" onerror="this.style.display='none'">${esc(NOME_ELEMENTO[e] || e)}</span>`).join(' · ');
         const ativo = x.id === torre.id;
-        return `<button class="torre-card ${ativo ? 'btn-pri' : 'btn-sec'}" data-tor-el="${esc(x.id)}" data-torre="${esc(x.id)}" style="padding:7px 10px;font-size:11.5px;text-align:left;min-width:142px;flex:1 1 142px;display:flex;flex-direction:column;gap:3px;border:${ativo ? '2px solid #fde68a' : '1px solid rgba(243,194,122,.28)'};${ativo ? 'background:#2a1840;color:#fff3e7' : ''}">
+        return `<button class="torre-card ${ativo ? 'btn-pri ativo' : 'btn-sec'}" aria-pressed="${ativo ? 'true' : 'false'}" data-tor-el="${esc(x.id)}" data-torre="${esc(x.id)}" style="padding:7px 10px;font-size:11.5px;text-align:left;min-width:142px;flex:1 1 142px;display:flex;flex-direction:column;gap:3px;border:${ativo ? '2px solid #fde68a' : '1px solid rgba(243,194,122,.28)'};${ativo ? 'background:#2a1840;color:#fff3e7' : ''}">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;width:100%"><b>🗼 ${esc(x.nome)}</b><small style="background:#160c24;color:#fff3e7;padding:1px 7px;border-radius:999px">${m}/${x.totalAndares}</small></div>
           <div style="font-size:10px;color:#d6dbe4;display:flex;gap:4px;flex-wrap:wrap">${elsHtml}</div>
           <div style="width:100%;height:5px;border-radius:999px;background:rgba(0,0,0,.45);overflow:hidden;margin-top:2px"><div style="width:${pCard}%;height:100%;background:linear-gradient(90deg,#f59e0b,#fde047)"></div></div>
@@ -89,7 +89,7 @@ export function renderizarPainelTorres(save, aba, st) {
     const elsBadges = torre.elementos.map((e) => `<span class="tag" style="display:inline-flex;align-items:center;gap:4px;background:rgba(12,8,24,.82);color:#fff3e7;border-color:rgba(243,194,122,.45)"><img src="${icoEl(e)}" alt="" style="width:14px;height:14px;object-fit:contain" onerror="this.style.display='none'">${esc(NOME_ELEMENTO[e] || e)}</span>`).join('');
     return `<div class="bl torres-lista">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px">
-        <b style="color:#fde68a">🗼 Torres Elementais (${TORRES_ELEMENTAIS_CATALOGO.length} × 50 andares · 18 elementos)</b>
+        <b style="color:#fde68a">🗼 Torres Elementais (${TORRES_ELEMENTAIS_CATALOGO.length} × ${torre.totalAndares} andares · 18 elementos)</b>
         <span class="tag">💠 Treino diário de Essência: ${treinos}/${TORRES_CFG.treinosDiariosMax}</span>
       </div>
       <div class="torre-filtros" style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:7px">${filtrosEl}</div>

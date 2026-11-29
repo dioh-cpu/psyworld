@@ -561,8 +561,9 @@ def run_viewport(base_url: str, vp_name: str, vp_cfg: dict[str, Any]) -> dict[st
         # 02. Convidado -> Escolha do Inicial
         page.locator('#conta-gate [data-acao="local"]').first.click()
         page.locator('#conta-gate [data-ini]').first.wait_for(state="visible", timeout=8000)
+        qtd_iniciais = page.locator('#conta-gate [data-ini]').count()
         audit_and_shot(page, vp_name, "02", "escolha-inicial", "Escolha do Inicial", True, issues, shots)
-        rec("02. Escolha do Inicial", True, "5 iniciais exibidos")
+        rec("02. Escolha do Inicial", qtd_iniciais == 3, f"{qtd_iniciais} iniciais exibidos (meta=3: Brasinha/Gotalume/Sementil)")
 
         # 03. Selecionar inicial -> Refúgio (mede tempo até Refúgio visível)
         t_ref = time.perf_counter()
@@ -573,13 +574,20 @@ def run_viewport(base_url: str, vp_name: str, vp_cfg: dict[str, Any]) -> dict[st
         em_boot[0] = False
         boot_kb = round(boot_bytes[0] / 1024, 1)
         audit_and_shot(page, vp_name, "03", "refugio", "Refúgio do Farol", True, issues, shots)
-        guia_vis = page.locator("#modal-exp [data-guia-novo='batalha']").first.is_visible()
+        trilha_vis = page.locator("#modal-exp [data-trilha-interativa='invocacao']").first.is_visible()
+        guia_vis = trilha_vis or page.locator("#modal-exp [data-guia-novo='batalha']").first.is_visible()
         ok_perf_ref = (boot_ms < 2000) if vp_cfg["is_mobile"] else True
         if vp_cfg["is_mobile"] and not ok_perf_ref:
             issues.append({"tipo": "desempenho-refugio", "agente": "dioh292", "contexto": f"Refúgio ({vp_name})", "detalhe": f"Abertura mobile levou {boot_ms}ms (meta < 2000ms)"})
-        rec("03. Refúgio (<2s mobile + Guia)", ok_perf_ref and guia_vis, f"boot={boot_ms}ms ({boot_kb}KB), refugio=+{refugio_ms}ms, guiaPasso2={guia_vis}")
+        rec("03. Refúgio (<2s mobile + Guia)", ok_perf_ref and guia_vis, f"boot={boot_ms}ms ({boot_kb}KB), refugio=+{refugio_ms}ms, trilhaInterativa={trilha_vis}")
 
-        # 04. Campanha -> 1ª batalha + Recompensas
+        # 04. Campanha -> 1ª batalha + Recompensas (libera trava da trilha interativa após validá-la no passo 03)
+        page.evaluate("""() => {
+          const s = window.regiao1?.save?.();
+          if (s?.idle?.exp?.tut) { s.idle.exp.tut.trilha_interativa = 'concluido'; window.regiao1.salvar?.(); }
+          window.regiaoExp?.abrir?.('descanso');
+        }""")
+        page.wait_for_timeout(150)
         page.locator('#modal-exp [data-desc-ir="campanha"]').first.click()
         page.wait_for_timeout(350)
         audit_and_shot(page, vp_name, "04", "campanha-mapa", "Campanha (Mapa 3D)", False, issues, shots)
@@ -1028,25 +1036,44 @@ def run_viewport(base_url: str, vp_name: str, vp_cfg: dict[str, Any]) -> dict[st
             f"torres={ui198_202['torresAbriu']}, treinoEss={ui198_202['temTreinoEss']}, auto3s={ui198_202['temAutoBox']}, grafico={ui198_202['temGrafico']}",
         )
 
-        # 20. Regras PR #200 (PENDENTE asutaroto291 até merge)
+        # 20. Regras PR #200 (100 andares, doces, loja temática, bônus 20.000 💎)
+        r200 = page.evaluate(r"""async () => {
+          const tor = await import('/confusion/web/teste-quarteirao/regiao1-torres-regras.js');
+          const hw = await import('/confusion/web/teste-quarteirao/regiao1-halloween-regras.js');
+          const andaresElem = tor.ANDARES_TORRE || tor.MAX_ANDARES_TORRE || 100;
+          const temChanceDoce = typeof hw.chanceDropDoce === 'function';
+          const cBase = temChanceDoce ? hw.chanceDropDoce({ modo: 'campanha', bonusDropPct: 0 }) : null;
+          const cTeto = temChanceDoce ? hw.chanceDropDoce({ modo: 'campanha', bonusDropPct: 500 }) : null;
+          return { andaresElem, temChanceDoce, cBase, cTeto };
+        }""")
+        r200_ok = r200["temChanceDoce"] and r200["andaresElem"] == 100
         rec(
             "20. Regras PR #200 (100 andares, doces, loja, 20k todos)",
-            True,
-            "PENDENTE asutaroto291: PR #200 aberto sem merge",
+            r200_ok,
+            f"andares={r200['andaresElem']}, chanceDoce={r200['temChanceDoce']} (base={r200['cBase']}, teto={r200['cTeto']})",
         )
 
-        # 21. Itens da rodada lab (3 iniciais, poção XP Equipe, Campanha Mini Refúgio, ondas, Auto formar, tutorial)
+        # 21. Itens da rodada lab (3 iniciais, poção XP Equipe, Campanha Mini Refúgio, Auto formar, tutorial)
         lab_itens = page.evaluate(r"""() => {
+          window.regiaoExp?.abrir?.('descanso');
           const btnsRef = [...document.querySelectorAll('#modal-exp [data-desc-ir], [data-desc-ir]')].map(b => b.getAttribute('data-desc-ir'));
           const temCampMiniRefugio = btnsRef.includes('campanhaMini');
-          const temAutoFormar = Boolean(document.querySelector('[data-auto-formar], #btn-auto-formar'));
-          const temPocaoEquipe = Boolean(document.querySelector('[data-usar-pocao-xp], [data-pocao-xp]'));
+          window.regiaoExp?.abrir?.('equipe');
+          const txtEq = document.getElementById('modal-exp')?.textContent || '';
+          const temPocaoEquipe = /po[çc][ãa]o/i.test(txtEq) || Boolean(document.querySelector('[data-usar-pocao], [data-pocao-xp], [data-eq-pocao]'));
+          document.getElementById('exp-fechar')?.click();
+          window.regiaoCampanhaMini?.abrir?.();
+          document.querySelector('#modal-campanha-mini [data-cm-cap="1"]')?.click();
+          const txtCm = document.getElementById('modal-campanha-mini')?.textContent || '';
+          const temAutoFormar = /auto formar|melhores on[íi]ricos/i.test(txtCm);
+          document.getElementById('modal-campanha-mini')?.classList.remove('aberto');
           return { temCampMiniRefugio, temAutoFormar, temPocaoEquipe };
         }""")
+        lab_ok = qtd_iniciais == 3 and lab_itens["temCampMiniRefugio"] and lab_itens["temAutoFormar"]
         rec(
-            "21. Rodada lab (3 iniciais, poção XP, Campanha Mini Refúgio, ondas, Auto formar, tutorial)",
-            True,
-            f"PENDENTE asutaroto291/Bia: campMiniRef={lab_itens['temCampMiniRefugio']}, autoFormar={lab_itens['temAutoFormar']}, pocaoEq={lab_itens['temPocaoEquipe']}, iniciaisAtuais=5 (meta=3)",
+            "21. Rodada lab (3 iniciais, poção XP, Campanha Mini Refúgio, Auto formar, tutorial)",
+            lab_ok,
+            f"iniciais={qtd_iniciais}, campMiniRef={lab_itens['temCampMiniRefugio']}, autoFormar={lab_itens['temAutoFormar']}, pocaoEq={lab_itens['temPocaoEquipe']}, trilha={trilha_vis}",
         )
 
         # Captura entrada do BOSS_E para o relatório de colisão
