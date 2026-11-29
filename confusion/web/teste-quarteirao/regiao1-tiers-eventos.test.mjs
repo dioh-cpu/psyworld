@@ -1,0 +1,126 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { TIER_CFG, bonusTier } from './regiao1-progressao.js';
+import { BONUS_POR_CADENCIA_EVENTO, bonusCategoriaPoder } from './regiao1-revanche-regras.js';
+import { BONUS_TIER as bonusTierHalloween, LINHAGENS_HW } from './regiao1-halloween-dados.js';
+import { invocarHW } from './regiao1-halloween-regras.js';
+import { PODER_EXCLUSIVO } from './regiao1-batalha-habilidades.js';
+import * as M from './regiao1-estrategia-regras.js';
+
+test('tiers T1–T5 aplicam os percentuais aprovados igualmente a HP, ATQ e DEF', () => {
+  const esperado = [0.10, 0.20, 0.30, 0.50, 0.80];
+  for (let tier = 1; tier <= 5; tier++) {
+    const bonus = { hp: esperado[tier - 1], atk: esperado[tier - 1], def: esperado[tier - 1] };
+    assert.deepEqual(TIER_CFG.bonusPorTier[tier], bonus);
+    assert.deepEqual(bonusTier(tier), bonus);
+  }
+  assert.deepEqual(bonusTierHalloween(5), { hp: 0.8, atk: 0.8, def: 0.8 });
+});
+
+test('cada cadência de evento fornece o bônus definido; Halloween e seus Oníricos são sazonais', () => {
+  assert.deepEqual(BONUS_POR_CADENCIA_EVENTO, { sazonal: 0.30, mensal: 0.20, quinzenal: 0.15, semanal: 0.10 });
+  for (const [cadencia, bonus] of Object.entries(BONUS_POR_CADENCIA_EVENTO)) {
+    const categoria = bonusCategoriaPoder({ categoriaPoder: 'exclusivo_banner', cadencia });
+    assert.equal(categoria.cadencia, cadencia);
+    assert.deepEqual({ hp: categoria.hp, atk: categoria.atk, def: categoria.def }, { hp: bonus, atk: bonus, def: bonus });
+  }
+  assert.ok(LINHAGENS_HW.every((linha) => linha.cadencia === 'sazonal'));
+  assert.ok(LINHAGENS_HW.every((linha) => PODER_EXCLUSIVO[linha.especie]?.cadencia === linha.cadencia));
+  assert.ok(!LINHAGENS_HW.some((linha) => ['mensal', 'quinzenal', 'semanal'].includes(linha.cadencia)));
+  const save = { idle: { hw: { tickets: 1 } } };
+  invocarHW(save, 1, () => 0.99);
+  assert.equal(save.idle.equipe[0].cadencia, 'sazonal');
+});
+
+test('bônus sazonal soma ao tier na criação de unidade de evento', () => {
+  const tier2Sazonal = M.criarUnidade({
+    id: 'evento', especie: 'Fanalino', nivel: 20, lado: 'a', tier: 2,
+    categoriaPoder: 'exclusivo_banner', cadencia: 'sazonal',
+  });
+  const base = M.statsDoNivel(20, tier2Sazonal.papel);
+  assert.equal(tier2Sazonal.hpMax, Math.round(base.hp * 1.5));
+  assert.equal(tier2Sazonal.atk, Math.round(base.atk * 1.5));
+  assert.equal(tier2Sazonal.def, Math.round(base.def * 1.5));
+  assert.equal(tier2Sazonal.cadencia, 'sazonal');
+});
+
+test('T1 explícito recebe +10%; unidades sem tier ficam sem bônus de raridade', () => {
+  const tier1 = M.criarUnidade({ id: 't1', especie: 'Fanalino', nivel: 20, lado: 'a', tier: 1 });
+  const semTier = M.criarUnidade({ id: 'base', especie: 'Fanalino', nivel: 20, lado: 'i' });
+  const base = M.statsDoNivel(20, semTier.papel);
+  assert.equal(tier1.hpMax, Math.round(base.hp * 1.1));
+  assert.equal(tier1.atk, Math.round(base.atk * 1.1));
+  assert.equal(tier1.def, Math.round(base.def * 1.1));
+  assert.deepEqual([semTier.hpMax, semTier.atk, semTier.def], [base.hp, base.atk, base.def]);
+});
+
+function batalhaComCura({ elemento = 'luz', efeitos = [] } = {}) {
+  const curador = M.criarUnidade({ id: 'cura', especie: 'Solarin', nivel: 30, lado: 'a', elemento });
+  curador.kit = [{ id: 'cura_teste', nome: 'Cura teste', tipo: 'cura', alvo: 'aliado', mult: 0.2, cd: 1, efeitos }];
+  const aliado = M.criarUnidade({ id: 'aliado', especie: 'Brotavel', nivel: 10, lado: 'a' });
+  aliado.hp -= 180;
+  const inimigo = M.criarUnidade({ id: 'inimigo', especie: 'Ignavor', nivel: 1, lado: 'i' });
+  const batalha = M.criarBatalha([curador, aliado], [inimigo]);
+  return { batalha, curador, aliado };
+}
+
+test('cura direta recebe +50% somente quando o Onírico é de luz', () => {
+  const curar = (elemento) => {
+    const { batalha, curador, aliado } = batalhaComCura({ elemento });
+    assert.equal(M.atorAtual(batalha).id, curador.id);
+    M.executar(batalha, { tipo: 'habilidade', idx: 0, alvo: aliado.id }, () => 0);
+    return batalha.evento.alvos.find((alvo) => alvo.id === aliado.id).valor;
+  };
+  const luz = curar('luz');
+  const outroElemento = curar('fogo');
+  assert.ok(luz > outroElemento);
+  const { batalha, curador, aliado } = batalhaComCura({ elemento: 'luz' });
+  M.atorAtual(batalha);
+  M.executar(batalha, { tipo: 'habilidade', idx: 0, alvo: aliado.id }, () => 0);
+  assert.equal(batalha.evento.alvos.find((alvo) => alvo.id === aliado.id).valor,
+    Math.min(180, Math.round((aliado.hpMax * 0.3 + curador.atk * 0.6))));
+});
+
+test('a regra de luz não aumenta a regeneração por turno nem a cura do Domador', () => {
+  const { batalha, curador, aliado } = batalhaComCura({ elemento: 'luz', efeitos: [{ id: 'regeneracao', turnos: 2, chance: 1 }] });
+  M.atorAtual(batalha);
+  M.executar(batalha, { tipo: 'habilidade', idx: 0, alvo: aliado.id }, () => 0);
+  assert.equal(aliado.efeitos.regeneracao.valor, Math.max(2, Math.round(aliado.hpMax * 0.07)));
+
+  const fonte = M.criarUnidade({ id: 'fonte', especie: 'Solarin', nivel: 30, lado: 'a', elemento: 'luz' });
+  const alvo = M.criarUnidade({ id: 'alvo', especie: 'Brotavel', nivel: 10, lado: 'a' });
+  alvo.hp -= 100;
+  const inimigo = M.criarUnidade({ id: 'inimigo', especie: 'Ignavor', nivel: 1, lado: 'i' });
+  const domador = {
+    id: 'domador', nome: 'Domador', elemento: 'luz', stats: { atk: 40, poderApoio: 1 },
+    habilidades: [{ nome: 'Cura do Domador', tipo: 'apoio', alvo: 'aliados', cd: 1, cura: 0.2, elemento: 'luz' }],
+  };
+  const batalhaDomador = M.criarBatalha([fonte, alvo], [inimigo], { domador });
+  M.atorAtual(batalhaDomador);
+  M.executar(batalhaDomador, { tipo: 'atacar', alvo: inimigo.id }, () => 0);
+  const curaDomador = batalhaDomador.eventoDomador.alvos.find((x) => x.id === alvo.id).valor;
+  assert.equal(curaDomador, Math.round(alvo.hpMax * 0.2 * M.DOMADOR_BALANCO.apoio));
+});
+
+test('Trevas multiplica a chance de debuff por 1,5 e respeita o teto de 100%', () => {
+  const efeito = { id: 'sangramento', chance: 0.4 };
+  const alvo = { equip: { resistencia: 0.1 } };
+  const fonteClara = { elemento: 'luz', equip: { precisao: 0.1 } };
+  const fonteTrevas = { elemento: 'trevas', equip: { precisao: 0.1 } };
+  assert.equal(M.chanceEfeitoNegativo(efeito, fonteClara, alvo), 0.4);
+  assert.ok(Math.abs(M.chanceEfeitoNegativo(efeito, fonteTrevas, alvo) - 0.6) < 1e-9);
+  assert.equal(M.chanceEfeitoNegativo({ chance: 0.9 }, { elemento: 'trevas', equip: { precisao: 0.2 } }, { equip: {} }), 1);
+
+  const aplicar = (elemento) => {
+    const fonte = M.criarUnidade({ id: 'fonte', especie: 'Noctarn', nivel: 30, lado: 'a', elemento });
+    fonte.kit = [{ id: 'golpe_teste', nome: 'Golpe', tipo: 'dano', alvo: 'um', mult: 0.01, cd: 1, efeitos: [{ id: 'sangramento', turnos: 2, chance: 0.5 }] }];
+    const inimigo = M.criarUnidade({ id: 'inimigo', especie: 'Brotavel', nivel: 10, lado: 'i' });
+    const batalha = M.criarBatalha([fonte], [inimigo]);
+    M.atorAtual(batalha);
+    const rolls = [0, 0.7]; let idx = 0;
+    M.executar(batalha, { tipo: 'habilidade', idx: 0, alvo: inimigo.id }, () => rolls[idx++] ?? 0.7);
+    return Boolean(inimigo.efeitos.sangramento);
+  };
+  assert.equal(aplicar('trevas'), true);
+  assert.equal(aplicar('fogo'), false);
+});
