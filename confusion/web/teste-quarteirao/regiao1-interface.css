@@ -516,3 +516,38 @@ input:not([type="checkbox"]):not([type="range"]), select {
   #modal-mochila .mochila-atalhos { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 3px; }
   #modal-mochila .mochila-atalhos button { min-width: 0; min-height: 44px; padding: 3px 2px; white-space: normal; overflow-wrap: anywhere; font-size: 10px; line-height: 1.1; background-image: none; }
 }
+
+/* Molduras específicas para Invocação e filtros das Torres. */
+#modal-exp[data-tela="invocacao"] :is(.inv-stage, .inv-extra > .bl) {
+  position: relative;
+}
+#modal-exp[data-tela="invocacao"] .inv-topo-esq > [data-desc-ir="descanso"] {
+  display: none;
+}
+#modal-exp[data-tela="invocacao"] :is(.inv-stage, .inv-extra > .bl)::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+  border: 9px solid transparent;
+  border-image: url('../../../assets/confusion/interface/feedback-rodada/molduras/moldura-invocacao.png') 108 / 9px stretch;
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  #modal-exp[data-tela="invocacao"] .inv-topo {
+    padding-right: 96px;
+  }
+}
+#modal-exp[data-tela="torres"] :is(.torre-filtros, .torres-subabas) {
+  position: relative;
+  padding: 6px 8px !important;
+}
+#modal-exp[data-tela="torres"] :is(.torre-filtros, .torres-subabas)::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+  border: 6px solid transparent;
+  border-image: url('../../../assets/confusion/interface/feedback-rodada/molduras/moldura-torres.png') 108 / 6px stretch;
+}
