@@ -274,7 +274,7 @@ export function criarControladorIdleUI(ctx) {
     const filtrados = logSessao.filter((l) => abaLogAtiva === 'todos' || l.tipo === abaLogAtiva);
     corpo.innerHTML = filtrados.length
       ? filtrados.map((l) => `<div class="ml-ln">${l.texto}</div>`).join('')
-      : '<div class="ml-ln" style="color:#64748b">Ligue Auto · ON ou cace monstros para ver o registro.</div>';
+      : '<div class="ml-ln" style="color:#cbd5e1">Ligue Auto · ON ou cace monstros para ver o registro.</div>';
     corpo.scrollTop = corpo.scrollHeight;
   }
 
@@ -812,7 +812,7 @@ export function criarControladorIdleUI(ctx) {
       const fragsSonho = fragmentosSonhoDe(save);
       const totalSonho = Object.values(fragsSonho).reduce((a, b) => a + (Number(b) || 0), 0);
       const sonhoHtml = Object.entries(fragsSonho).map(([el, qtd]) => {
-        const ic = MV1(`ficha/sonho-${slugSonho(el)}.png`);
+        const ic = `../../../assets/confusion/interface/feedback-rodada/elementos-glamour/individuais/${slugSonho(el)}.png`;
         const fontes = ONDE_CONSEGUIR_FRAGMENTOS[el]?.fontes || [];
         const ondeTxt = fontes.length
           ? ` Onde conseguir: ${fontes.map((f) => `${f.modo} (${f.local})`).join(' · ')}.`

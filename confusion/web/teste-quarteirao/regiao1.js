@@ -785,7 +785,8 @@ function garantirBotaoRefugioNoModal(el) {
     if (!rec) {
       rec = document.createElement('span');
       rec.className = 'modal-recursos';
-      head.insertBefore(rec, btn);
+      const ancoraAcoes = btn.parentElement !== head && btn.parentElement?.parentElement === head ? btn.parentElement : btn;
+      head.insertBefore(rec, ancoraAcoes);
     }
     const gold = Number(save.recompensas?.gold || 0).toLocaleString('pt-BR');
     const diam = Number(save.recompensas?.diamantes || 0).toLocaleString('pt-BR');
