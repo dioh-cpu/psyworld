@@ -910,6 +910,13 @@ export function criarControladorIdleUI(ctx) {
     'icone-veloxar': 'icones/veloxar.png',
     'icone-pteronox': 'icones/pteronox.png',
   };
+  // Associa as quatro artes novas às recompensas premium existentes pelos motivos visuais; IDs e níveis vêm das regras.
+  const moldurasPremioPasse = {
+    'ambar-fossil': 'molduras/asas-de-ambar.png',
+    'ossada-antiga': 'molduras/coroa-primeva.png',
+    'pegadas-no-barro': 'molduras/samambaia-real.png',
+    'vulcao-adormecido': 'molduras/crista-de-obsidiana.png',
+  };
   function artePremioPasse(premio) {
     if (!premio) return '';
     if (premio.tipo === 'ovoT5') return PASSE_V2_P('ovo-t5-dinossauro.png');
@@ -925,6 +932,7 @@ export function criarControladorIdleUI(ctx) {
     if (!premio) return '';
     if (premio.tipo === 'ovoT5Temporada') return PASSE_V2_P('ovo-t5-dinossauro.png');
     if (premio.tipo === 'iconePerfil' && iconesPremioPasse[premio.id]) return PASSE_V2_P(iconesPremioPasse[premio.id]);
+    if (premio.tipo === 'molduraPerfil' && moldurasPremioPasse[premio.id]) return PASSE_V2_P(moldurasPremioPasse[premio.id]);
     return '';
   }
 
@@ -970,6 +978,7 @@ export function criarControladorIdleUI(ctx) {
     trilhaEl.innerHTML = itens.slice(ini - 1, fim).map((it) => {
       const arte = artePremioPasse(it.premio);
       const artePremium = artePremioPremiumPasse(it.premioPremium);
+      const artePremiumMoldura = it.premioPremium?.tipo === 'molduraPerfil';
       return `<div class="passe-col-dupla">
         <div class="mv1-passe-card" style="background-image:url('${bgEst(it)}')">
           <span class="mv1-passe-tag gratis">Grátis · Nv.${it.nivel}</span>
@@ -979,7 +988,7 @@ export function criarControladorIdleUI(ctx) {
         </div>
         <div class="mv1-passe-card premium ${premiumAtivo ? '' : 'bloq'}" title="${premiumAtivo ? 'Trilha Premium ativa' : 'Passe Premium Dinossauros (5.000 💎)'}">
           <span class="mv1-passe-tag prem">👑 Premium</span>
-          ${artePremium ? `<img class="prem" src="${artePremium}" alt="Arte da recompensa Premium: ${it.premioPremium.texto}">` : ''}
+          ${artePremium ? `<img class="prem${artePremiumMoldura ? ' moldura' : ''}" src="${artePremium}" alt="Arte da recompensa Premium: ${it.premioPremium.texto}">` : ''}
           <div style="min-height:30px;line-height:1.25;margin:4px 0;color:#fde68a">${premioPremiumTexto(it)}</div>
           <span style="color:${premiumAtivo ? '#fde68a' : '#cbd5e1'};font-size:10px">${premiumAtivo ? (it.estado === 'coletado' ? '✓ Liberado' : rotEst[it.estado]) : '🔒 5.000 💎'}</span>
         </div>

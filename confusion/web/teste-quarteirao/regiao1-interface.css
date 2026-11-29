@@ -257,6 +257,7 @@ input:not([type="checkbox"]):not([type="range"]), select {
 }
 #modal-temporada .passe-col-dupla { flex-basis: clamp(116px, 32vw, 132px); }
 #modal-temporada .mv1-passe-card img.prem { width: 38px; height: 38px; }
+#modal-temporada .mv1-passe-card img.prem.moldura { width: 60px; height: 60px; margin: 0; }
 #modal-temporada .mv1-passe-card.premium { background-color: rgba(38, 23, 16, .78); }
 #modal-temporada .mv1-passe-card:not(.premium) { background-color: rgba(15, 28, 36, .76); }
 #modal-temporada .passe-acoes {
