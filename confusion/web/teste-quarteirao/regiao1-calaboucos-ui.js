@@ -13,6 +13,7 @@ import {
 } from './regiao1-calaboucos-regras.js';
 import { NOME_ELEMENTO } from '../core.js';
 import { mostrarResultadoBatalha } from './regiao1-resultado-ui.js';
+import * as regrasExpansao from './regiao1-exp-regras.js';
 
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const ARENA_FALLBACK = 'assets/confusion/interface/estrategia/reinos/01/arena-chefe.webp';
@@ -64,15 +65,15 @@ export function renderizarPainelCalaboucos(save, st) {
 
   const lojaBtns = cal.conjuntos.map((conj) => `<button class="btn-sec" data-cal-comprar="${esc(cal.id)}:${esc(conj)}" ${c.moedas >= CALABOUCOS_CFG.custoLojaReliquia ? '' : 'disabled'}>🏺 ${esc(conj)} (${CALABOUCOS_CFG.custoLojaReliquia} moedas)</button>`).join('');
 
-  return `<div class="bl">
+  return `<div class="bl cal-lista">
     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px">
       <b>🏰 Calabouços de Relíquias (${CALABOUCOS_CATALOGO.length} × ${CALABOUCOS_CFG.maxNiveis} níveis · 18 elementos)</b>
       <span class="tag">🪙 Moedas de Calabouço: ${c.moedas}</span>
     </div>
-    <div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:7px">${filtrosEl}</div>
-    <div style="display:flex;gap:6px;flex-wrap:wrap">${seletores}</div>
+    <div class="cal-filtros" style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:7px">${filtrosEl}</div>
+    <div class="cal-seletores" style="display:flex;gap:6px;flex-wrap:wrap">${seletores}</div>
   </div>
-  <div class="bl">
+  <div class="bl cal-detalhe">
     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
       <div>
         <h4 style="margin:0;color:#fde68a">${esc(cal.nome)} · Nível ${nvSel}/${CALABOUCOS_CFG.maxNiveis}</h4>
@@ -81,6 +82,7 @@ export function renderizarPainelCalaboucos(save, st) {
       </div>
       <div style="display:flex;gap:6px;flex-wrap:wrap">
         <button class="btn-sec" data-cal-rapida="${esc(cal.id)}:${nvSel}" ${rapidaOk ? '' : 'disabled'} title="${rapidaOk ? 'Concluir instantaneamente' : 'Vença este nível com todos vivos para liberar'}">⏩ Rápida</button>
+        ${typeof regrasExpansao.autoFormarParaFase === 'function' ? `<button class="btn-sec" data-cal-auto-formar="${esc(cal.id)}:${nvSel}" aria-label="Auto formar com melhores Oníricos para esta fase">✨ Auto formar</button>` : ''}
         <button class="btn-pri" data-cal-lutar="${esc(cal.id)}:${nvSel}" ${desbl ? '' : 'disabled'}>⚔️ Lutar Nv.${nvSel}</button>
       </div>
     </div>
@@ -146,6 +148,16 @@ export function tratarCliqueCalaboucos(d, { save, salvar, mostrarToast, render, 
         rotuloVoltar: '🏰 Voltar',
       });
     } else mostrarToast(r.motivo || 'Batalha rápida indisponível.');
+    return true;
+  }
+  if (d.calAutoFormar) {
+    const [cid, nvStr] = d.calAutoFormar.split(':');
+    const nivel = CALABOUCOS_POR_ID[cid]?.niveis?.[Number(nvStr) - 1];
+    if (!nivel || typeof regrasExpansao.autoFormarParaFase !== 'function') return true;
+    const resultado = regrasExpansao.autoFormarParaFase(save, nivel);
+    if (resultado.ok) { salvar(); mostrarToast('Formação ajustada para este nível.'); }
+    else mostrarToast(resultado.motivo || 'Não foi possível formar a equipe.');
+    render();
     return true;
   }
   if (d.calLutar) {

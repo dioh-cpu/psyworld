@@ -3,6 +3,7 @@
 
 import { LINHAGENS_REINOS, PAPEL_DA_CLASSE, CHEFES_REINOS, CHEFES_REGIAO } from './regiao1-kits-reinos.js';
 import { FORMAS_LINHAGENS_REINOS } from '../formas-reinos.js';
+import { LINHAGENS_HW } from './regiao1-halloween-dados.js';
 // Efeitos de status. dot: dano a cada turno; cc: perde o turno; debuff: removido por purificação.
 export const EFEITOS = {
   sangramento: { nome: 'Sangramento', icone: '🩸', debuff: true, dot: true, cor: '#ef4444' },
@@ -52,7 +53,7 @@ export const KITS = {
     { id: 'chama_solar', nome: 'Chama Solar', icone: '🔆', tipo: 'cura', alvo: 'aliado', mult: 0.3, cd: 3, elemento: 'luz', efeitos: [ef('ataque_alto', 2)] },
     { id: 'aurora', nome: 'Aurora', icone: '🌅', tipo: 'cura', alvo: 'aliados', mult: 0.25, cd: 5, elemento: 'luz', limpa: true, efeitos: [ef('regeneracao', 2)] },
   ],
-  // ---- Exclusivos do Banner Mensal de Halloween ----
+  // ---- Exclusivos do evento sazonal de Halloween ----
   'Abobrisco': [
     { id: 'pancada_abobora', nome: 'Pancada de Abóbora', icone: '🎃', tipo: 'dano', alvo: 'um', mult: 1.1, cd: 1, elemento: 'planta', efeitos: [ef('provocacao', 2)] },
     { id: 'casca_encantada', nome: 'Casca Encantada', icone: '🔰', tipo: 'apoio', alvo: 'aliados', cd: 3, elemento: 'planta', escudo: 0.15, efeitos: [ef('defesa_alta', 2)] },
@@ -94,9 +95,9 @@ export const KITS = {
 };
 
 // Papel padrão de espécies que não dependem dos dados de uma região
-// Exclusivos de banner pago (Halloween): poder base +30% sobre T5 comum equivalente (HP/ATQ/DEF)
+// Exclusivos de evento. O bônus de força é resolvido pela cadência em regiao1-revanche-regras.js.
 export { CLASSES_ONIRICOS, CLASSE_DA_ESPECIE, classeDaEspecie, infoClasse } from './regiao1-progressao.js';
-export const PODER_EXCLUSIVO = { 'Abobrisco': { hp: 0.3, atk: 0.3, def: 0.3 }, 'Velalume': { hp: 0.3, atk: 0.3, def: 0.3 }, 'Mortálio': { hp: 0.3, atk: 0.3, def: 0.3 }, 'Vitrarco': { hp: 0.3, atk: 0.3, def: 0.3 }, Abyssar: { hp: 0.3, atk: 0.3, def: 0.3 } };
+export const PODER_EXCLUSIVO = Object.fromEntries(LINHAGENS_HW.map(({ especie, cadencia }) => [especie, { cadencia }]));
 export const PAPEL_PADRAO = { Penumbrio: 'ataque', Brasinha: 'ataque', Gotalume: 'suporte', Sementil: 'defesa', Solinho: 'suporte', Noctarn: 'ataque', Ignavor: 'ataque', Vaelith: 'suporte', Brotavel: 'defesa', Solarin: 'suporte', 'Abobrisco': 'defesa', 'Velalume': 'suporte', 'Mortálio': 'suporte', 'Vitrarco': 'defesa', Abyssar: 'ataque' };
 
 // Habilidade rara preparada para o VFX violeta do Mortálio:

@@ -1,10 +1,30 @@
-// Progressão sem teto (Domador e Oníricos). Até o nível 20 a curva é idêntica à do núcleo, então os saves antigos ficam no mesmo nível.
-// Depois do 20 a curva continua crescendo de forma linear, sem limite. O nível 300 é a referência do último andar da Torre.
-export const xpPara = (n) => 30 + 10 * n;                                   // XP entre o nível n e o seguinte
-export const xpTotal = (n) => (n <= 1 ? 0 : 30 * (n - 1) + 5 * (n - 1) * n);  // soma fechada de xpPara(1..n-1)
-export function nivelDe(xp) {                                               // inverso de xpTotal (sem laço longo)
-  const x = Math.max(0, xp || 0); let n = Math.max(1, Math.floor((-25 + Math.sqrt(625 + 20 * x)) / 10) + 1);
-  while (xpTotal(n + 1) <= x) n++; while (n > 1 && xpTotal(n) > x) n--; return n;
+// Progressão sem teto (Domador e Oníricos). Até o nível 20 a curva é idêntica à do núcleo (saves antigos no mesmo nível).
+// A partir do nível 21 cresce de forma quadrática (+8*(n-20)^2) para evitar saltos rápidos (50 níveis em 10 min) e manter 150+ lento.
+export const xpPara = (n) => {
+  const lv = Math.max(1, Math.floor(Number(n) || 1));
+  if (lv <= 20) return 30 + 10 * lv;
+  const k = lv - 20;
+  return 30 + 10 * lv + 8 * k * k;
+};
+export function xpTotal(n) {
+  const lv = Math.max(1, Math.floor(Number(n) || 1));
+  if (lv <= 1) return 0;
+  const linear = 30 * (lv - 1) + 5 * (lv - 1) * lv;
+  if (lv <= 21) return linear;
+  const m = lv - 21; // soma de 8 * k^2 para k = 1..m
+  return linear + (8 * m * (m + 1) * (2 * m + 1)) / 6;
+}
+export function nivelDe(xp) {                                               // inverso exato de xpTotal via busca binária
+  const x = Math.max(0, Number(xp) || 0);
+  let lo = 1;
+  let hi = 1;
+  while (xpTotal(hi) <= x) hi *= 2;
+  while (lo + 1 < hi) {
+    const mid = Math.floor((lo + hi) / 2);
+    if (xpTotal(mid) <= x) lo = mid;
+    else hi = mid;
+  }
+  return lo;
 }
 // Soma XP preservando o excedente: sobe quantos níveis couberem e guarda o resto
 export function aplicarXp(obj, xp) {
@@ -45,6 +65,14 @@ export const POCOES = {
   pocao_xp_p: { nome: 'Poção de XP pequena', icone: '🧪', xp: 1500 },
   pocao_xp_m: { nome: 'Poção de XP média', icone: '⚗️', xp: 12000 },
   pocao_xp_g: { nome: 'Poção de XP grande', icone: '🍶', xp: 90000 },
+};
+// Regra oficial de uso das Poções de XP: sem limite diário (limitado pelo saldo), elegível para qualquer Onírico possuído (equipe/banco) ou Domador.
+export const POCOES_XP_CFG = {
+  usosPorDia: null,
+  maxPorClique: 50,
+  alvosElegiveis: 'qualquer_onirico_ou_domador',
+  preservaExcedente: true,
+  pocoes: POCOES,
 };
 // Faixas de nível das 12 regiões planejadas (configuráveis): cada região aumenta a dificuldade
 export const REGIOES = [[1, 25], [20, 45], [40, 70], [65, 95], [90, 120], [115, 150], [145, 180], [175, 210], [205, 240], [235, 265], [260, 285], [280, 300]];
@@ -102,7 +130,7 @@ export function classeDaEspecie(especie) {
 }
 export const infoClasse = (classeOuEspecie) => CLASSES_ONIRICOS[classeOuEspecie] || CLASSES_ONIRICOS[classeDaEspecie(classeOuEspecie)];
 
-// ---------- Tier (1 a 5) preservando os bônus atuais ----------
+// ---------- Tier (1 a 5): bônus direto sobre os atributos ----------
 const clampInt = (v, min, max) => Math.max(min, Math.min(max, Math.floor(Number(v) || min)));
 const r4 = (x) => Math.round(x * 10000) / 10000;
 
@@ -112,13 +140,13 @@ export const TIER_CFG = {
   min: TIER_MIN,
   max: TIER_MAX,
   ganhoPorTier: { hp: 0.15, atk: 0.15, def: 0.12 }, // mantido para compatibilidade
-  // Curva crescente de poder por Tier: T5 Lendário tem salto nítido (+85% vs +50% do T4 = +23,3% real)
+  // Bônus percentuais sobre HP, ATQ e DEF. Bônus de evento são somados a estes valores.
   bonusPorTier: {
-    1: { hp: 0.00, atk: 0.00, def: 0.00 },
-    2: { hp: 0.12, atk: 0.12, def: 0.10 },
-    3: { hp: 0.28, atk: 0.28, def: 0.24 },
-    4: { hp: 0.50, atk: 0.50, def: 0.42 },
-    5: { hp: 0.85, atk: 0.85, def: 0.70 },
+    1: { hp: 0.10, atk: 0.10, def: 0.10 },
+    2: { hp: 0.20, atk: 0.20, def: 0.20 },
+    3: { hp: 0.30, atk: 0.30, def: 0.30 },
+    4: { hp: 0.50, atk: 0.50, def: 0.50 },
+    5: { hp: 0.80, atk: 0.80, def: 0.80 },
   },
 };
 
@@ -231,6 +259,7 @@ export function bonusCombateIndividuo(m, cfgEstrelas = ESTRELAS_CFG, cfgTier = T
     def: r4(bt.def + be.def),
     _tier: tier,
     _estrelas: estrelas,
+    _cadencia: m.cadencia || null,
     _jaTemTier: true,
     _jaTemEstrelas: true,
   };

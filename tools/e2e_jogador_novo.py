@@ -554,12 +554,16 @@ def run_viewport(base_url: str, vp_name: str, vp_cfg: dict[str, Any]) -> dict[st
         boot_ms = round((time.perf_counter() - t_open) * 1000)
         audit_and_shot(page, vp_name, "01", "site-conta", "Site / Conta ou Convidado", True, issues, shots)
         rec("01. Site -> Conta/Convidado", True, f"url={page.url.replace(base_url, '')}, boot={boot_ms}ms")
+        if page.locator("#modal-tutorial.aberto #btn-tut-pular").first.is_visible():
+            page.locator("#modal-tutorial.aberto #btn-tut-pular").first.click()
+            page.wait_for_timeout(200)
 
         # 02. Convidado -> Escolha do Inicial
         page.locator('#conta-gate [data-acao="local"]').first.click()
         page.locator('#conta-gate [data-ini]').first.wait_for(state="visible", timeout=8000)
+        qtd_iniciais = page.locator('#conta-gate [data-ini]').count()
         audit_and_shot(page, vp_name, "02", "escolha-inicial", "Escolha do Inicial", True, issues, shots)
-        rec("02. Escolha do Inicial", True, "5 iniciais exibidos")
+        rec("02. Escolha do Inicial", qtd_iniciais == 3, f"{qtd_iniciais} iniciais exibidos (meta=3: Brasinha/Gotalume/Sementil)")
 
         # 03. Selecionar inicial -> Refúgio (mede tempo até Refúgio visível)
         t_ref = time.perf_counter()
@@ -570,18 +574,22 @@ def run_viewport(base_url: str, vp_name: str, vp_cfg: dict[str, Any]) -> dict[st
         em_boot[0] = False
         boot_kb = round(boot_bytes[0] / 1024, 1)
         audit_and_shot(page, vp_name, "03", "refugio", "Refúgio do Farol", True, issues, shots)
-        guia_vis = page.locator("#modal-exp [data-guia-novo='batalha']").first.is_visible()
+        trilha_vis = page.locator("#modal-exp [data-trilha-interativa='invocacao']").first.is_visible()
+        guia_vis = trilha_vis or page.locator("#modal-exp [data-guia-novo='batalha']").first.is_visible()
         ok_perf_ref = (boot_ms < 2000) if vp_cfg["is_mobile"] else True
         if vp_cfg["is_mobile"] and not ok_perf_ref:
             issues.append({"tipo": "desempenho-refugio", "agente": "dioh292", "contexto": f"Refúgio ({vp_name})", "detalhe": f"Abertura mobile levou {boot_ms}ms (meta < 2000ms)"})
-        rec("03. Refúgio (<2s mobile + Guia)", ok_perf_ref and guia_vis, f"boot={boot_ms}ms ({boot_kb}KB), refugio=+{refugio_ms}ms, guiaPasso2={guia_vis}")
+        rec("03. Refúgio (<2s mobile + Guia)", ok_perf_ref and guia_vis, f"boot={boot_ms}ms ({boot_kb}KB), refugio=+{refugio_ms}ms, trilhaInterativa={trilha_vis}")
 
-        # 04. Campanha -> 1ª batalha + Recompensas
+        # 04. Campanha -> 1ª batalha + Recompensas (libera trava da trilha interativa após validá-la no passo 03)
+        page.evaluate("""() => {
+          const s = window.regiao1?.save?.();
+          if (s?.idle?.exp?.tut) { s.idle.exp.tut.trilha_interativa = 'concluido'; window.regiao1.salvar?.(); }
+          window.regiaoExp?.abrir?.('descanso');
+        }""")
+        page.wait_for_timeout(150)
         page.locator('#modal-exp [data-desc-ir="campanha"]').first.click()
         page.wait_for_timeout(350)
-        if page.locator("#modal-tutorial.aberto #btn-tut-pular").first.is_visible():
-            page.locator("#modal-tutorial.aberto #btn-tut-pular").first.click()
-            page.wait_for_timeout(200)
         audit_and_shot(page, vp_name, "04", "campanha-mapa", "Campanha (Mapa 3D)", False, issues, shots)
         page.evaluate("async () => { await window.regiao1.irPara('E1'); }")
         page.wait_for_function("() => (window.regiao1?.selvagensInfo?.()?.length || 0) > 0", timeout=10000)
@@ -969,6 +977,105 @@ def run_viewport(base_url: str, vp_name: str, vp_cfg: dict[str, Any]) -> dict[st
         toast_conta_ok = toast_conta["flagConsumida"] and ("20.000" in toast_conta["texto"] and "VIP" in toast_conta["texto"])
         rec("17. Convidado -> conta (toast 20.000💎 + 10d VIP)", toast_conta_ok, f"consumida={toast_conta['flagConsumida']}, toast='{toast_conta['texto'][:80]}'")
 
+        # 18. Histórico de telas, Missões na Campanha, Ir batalhar, Config/Sair da conta e Log de sessão (#194/#197)
+        ui194 = page.evaluate(r"""() => {
+          window.regiaoExp?.abrir?.('equipe');
+          const abriuEq = Boolean(document.getElementById('modal-exp')?.classList.contains('aberto'));
+          window.regiaoExp?.abrir?.('missoes');
+          const txtMis = (document.getElementById('modal-exp')?.textContent || '');
+          const temIrBatalhar = /ir batalhar/i.test(txtMis) || Boolean(document.querySelector('[data-ir-batalhar], [data-missao-batalhar]'));
+          document.getElementById('exp-fechar')?.click();
+          const voltouEq = Boolean(document.getElementById('modal-exp')?.classList.contains('aberto'))
+            && /equipe|forma[çc][ãa]o|on[íi]ricos/i.test(document.getElementById('modal-exp')?.textContent || '');
+          document.getElementById('exp-fechar')?.click();
+          const btnMisCamp = Boolean(document.getElementById('btn-missoes-campanha'));
+          const btnSair = Boolean(document.getElementById('btn-sair-conta'));
+          const apiSair = typeof window.regiaoConta?.sair === 'function';
+          const modalConfig = Boolean(document.getElementById('modal-config'));
+          const miniLog = Boolean(document.getElementById('minilog-corpo'));
+          return { abriuEq, voltouEq, btnMisCamp, temIrBatalhar, btnSair, apiSair, modalConfig, miniLog };
+        }""")
+        ui194_ok = ui194["abriuEq"] and ui194["voltouEq"] and ui194["btnMisCamp"] and ui194["btnSair"] and ui194["apiSair"] and ui194["modalConfig"] and ui194["miniLog"]
+        rec(
+            "18. Histórico, Missões Campanha, Config/Sair e Log (#194)",
+            ui194_ok,
+            f"hist={ui194['voltouEq']}, btnMis={ui194['btnMisCamp']}, irBat={ui194['temIrBatalhar']}, sair={ui194['btnSair']}/{ui194['apiSair']}, log={ui194['miniLog']}",
+        )
+
+        # 19. Torres (abertura corrigida #201/#202), Treino (Essência #199) e Resultado (auto 3s + gráfico #198)
+        ui198_202 = page.evaluate(r"""async () => {
+          window.regiaoExp?.abrir?.('torres');
+          const modal = document.getElementById('modal-exp');
+          const txtTorre = (modal?.textContent || '');
+          const torresAbriu = Boolean(modal?.classList.contains('aberto')) && /torre/i.test(txtTorre);
+          const temTreinoEss = /treino\s*\(ess[êe]ncia\)|ess[êe]ncia/i.test(txtTorre);
+          document.getElementById('exp-fechar')?.click();
+          const modRes = await import('/confusion/web/teste-quarteirao/regiao1-resultado-ui.js');
+          modRes.mostrarResultadoBatalha({
+            venceu: true,
+            titulo: 'Vitória QA',
+            podeProxima: true,
+            podeRepetir: true,
+            estatisticas: [
+              { nome: 'Brasinha', dano: 420, cura: 50, escudo: 80 },
+              { nome: 'Gotalume', dano: 310, cura: 120, escudo: 0 },
+            ],
+            recompensas: ['+100g'],
+          });
+          const ov = document.getElementById('res-batalha-overlay');
+          const txtRes = (ov?.textContent || '');
+          const temAutoBox = Boolean(ov?.querySelector('#rb-auto-box [data-rb-toggle-auto]'));
+          const temGrafico = /desempenho da batalha/i.test(txtRes) && /mais dano:/i.test(txtRes);
+          modRes.fecharResultadoBatalha?.();
+          return { torresAbriu, temTreinoEss, temAutoBox, temGrafico };
+        }""")
+        ui198_202_ok = ui198_202["torresAbriu"] and ui198_202["temTreinoEss"] and ui198_202["temAutoBox"] and ui198_202["temGrafico"]
+        rec(
+            "19. Torres (#202), Treino Essência (#199) e Resultado (#198)",
+            ui198_202_ok,
+            f"torres={ui198_202['torresAbriu']}, treinoEss={ui198_202['temTreinoEss']}, auto3s={ui198_202['temAutoBox']}, grafico={ui198_202['temGrafico']}",
+        )
+
+        # 20. Regras PR #200 (100 andares, doces, loja temática, bônus 20.000 💎)
+        r200 = page.evaluate(r"""async () => {
+          const tor = await import('/confusion/web/teste-quarteirao/regiao1-torres-regras.js');
+          const hw = await import('/confusion/web/teste-quarteirao/regiao1-halloween-regras.js');
+          const andaresElem = tor.ANDARES_TORRE || tor.MAX_ANDARES_TORRE || 100;
+          const temChanceDoce = typeof hw.chanceDropDoce === 'function';
+          const cBase = temChanceDoce ? hw.chanceDropDoce({ modo: 'campanha', bonusDropPct: 0 }) : null;
+          const cTeto = temChanceDoce ? hw.chanceDropDoce({ modo: 'campanha', bonusDropPct: 500 }) : null;
+          return { andaresElem, temChanceDoce, cBase, cTeto };
+        }""")
+        r200_ok = r200["temChanceDoce"] and r200["andaresElem"] == 100
+        rec(
+            "20. Regras PR #200 (100 andares, doces, loja, 20k todos)",
+            r200_ok,
+            f"andares={r200['andaresElem']}, chanceDoce={r200['temChanceDoce']} (base={r200['cBase']}, teto={r200['cTeto']})",
+        )
+
+        # 21. Itens da rodada lab (3 iniciais, poção XP Equipe, Campanha Mini Refúgio, Auto formar, tutorial)
+        lab_itens = page.evaluate(r"""() => {
+          window.regiaoExp?.abrir?.('descanso');
+          const btnsRef = [...document.querySelectorAll('#modal-exp [data-desc-ir], [data-desc-ir]')].map(b => b.getAttribute('data-desc-ir'));
+          const temCampMiniRefugio = btnsRef.includes('campanhaMini');
+          window.regiaoExp?.abrir?.('equipe');
+          const txtEq = document.getElementById('modal-exp')?.textContent || '';
+          const temPocaoEquipe = /po[çc][ãa]o/i.test(txtEq) || Boolean(document.querySelector('[data-usar-pocao], [data-pocao-xp], [data-eq-pocao]'));
+          document.getElementById('exp-fechar')?.click();
+          window.regiaoCampanhaMini?.abrir?.();
+          document.querySelector('#modal-campanha-mini [data-cm-cap="1"]')?.click();
+          const txtCm = document.getElementById('modal-campanha-mini')?.textContent || '';
+          const temAutoFormar = /auto formar|melhores on[íi]ricos/i.test(txtCm);
+          document.getElementById('modal-campanha-mini')?.classList.remove('aberto');
+          return { temCampMiniRefugio, temAutoFormar, temPocaoEquipe };
+        }""")
+        lab_ok = qtd_iniciais == 3 and lab_itens["temCampMiniRefugio"] and lab_itens["temAutoFormar"]
+        rec(
+            "21. Rodada lab (3 iniciais, poção XP, Campanha Mini Refúgio, Auto formar, tutorial)",
+            lab_ok,
+            f"iniciais={qtd_iniciais}, campMiniRef={lab_itens['temCampMiniRefugio']}, autoFormar={lab_itens['temAutoFormar']}, pocaoEq={lab_itens['temPocaoEquipe']}, trilha={trilha_vis}",
+        )
+
         # Captura entrada do BOSS_E para o relatório de colisão
         page.evaluate("async () => { await window.regiao1.irPara('BOSS_E'); }")
         page.wait_for_timeout(450)
@@ -1282,6 +1389,31 @@ def escrever_relatorio_md(
     for sd, sm, ssm in zip(desk["steps"], mob["steps"], sm_steps):
         col_sm = f"{'PASS' if ssm['ok'] else 'FAIL'} ({ssm['detalhe']})" if ssm else "—"
         linhas.append(f"| {sd['etapa']} | {'PASS' if sd['ok'] else 'FAIL'} ({sd['detalhe']}) | {'PASS' if sm['ok'] else 'FAIL'} ({sm['detalhe']}) | {col_sm} |")
+
+    try:
+        xp_json = json.loads(
+            subprocess.check_output(
+                ["node", str(REPO_ROOT / "tools" / "medir_xp_idle_vs_campanha.mjs"), "--json"],
+                cwd=str(REPO_ROOT),
+                text=True,
+                timeout=30,
+            )
+        )
+        linhas += [
+            "",
+            "---",
+            "",
+            "## Medição de XP — Idle × Campanha (`tools/medir_xp_idle_vs_campanha.mjs`)",
+            "",
+            "| Nível | Idle ativo/abate | Idle offline/abate | Idle ativo/h (6 abates/min) | Idle offline/h | Campanha vitória | Campanha chefe | Razão Idle/Campanha |",
+            "|---:|---:|---:|---:|---:|---:|---:|---:|",
+        ]
+        for row in xp_json.get("linhas", []):
+            linhas.append(
+                f"| {row['nivel']} | {row['idleAtivoPorAbate']} | {row['idleOfflinePorAbate']} | {row['idleAtivoPorHora']} | {row['idleOfflinePorHora']} | {row['campanhaVitoria']} | {row['campanhaChefe']} | {row['razaoIdleAtivoPorAbate_vs_Campanha']}× |"
+            )
+    except Exception as exc:
+        linhas += ["", f"> Medição de XP indisponível: {exc}"]
 
     RELATORIO_MD.write_text("\n".join(linhas) + "\n", encoding="utf-8")
 

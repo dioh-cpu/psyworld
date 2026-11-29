@@ -263,6 +263,9 @@ def run_viewport_e2e(base_url: str, vp_name: str, vp_cfg: dict[str, Any]) -> dic
         # ---- 1. Conta nova sem conta ----
         try:
             audit_layout(page, "conta-gate", layout_issues)
+            if page.locator("#modal-tutorial.aberto #btn-tut-pular").first.is_visible():
+                page.locator("#modal-tutorial.aberto #btn-tut-pular").first.click()
+                page.wait_for_timeout(200)
             btn_local = page.locator('#conta-gate [data-acao="local"]').first
             btn_local.wait_for(state="visible", timeout=10000)
             btn_local.click()
@@ -302,6 +305,12 @@ def run_viewport_e2e(base_url: str, vp_name: str, vp_cfg: dict[str, Any]) -> dic
 
         # ---- 4. Campanha → primeira batalha ----
         try:
+            page.evaluate("""() => {
+              const s = window.regiao1?.save?.();
+              if (s?.idle?.exp?.tut) { s.idle.exp.tut.trilha_interativa = 'concluido'; window.regiao1.salvar?.(); }
+              window.regiaoExp?.abrir?.('descanso');
+            }""")
+            page.wait_for_timeout(150)
             page.locator('#modal-exp [data-desc-ir="campanha"]').first.click()
             page.wait_for_timeout(450)
             # Primeira entrada na Campanha abre o tutorial curto (#modal-tutorial)
@@ -656,7 +665,7 @@ def main() -> int:
                     tmp_j = Path("/tmp") / f"e2e_fluxo_{name}_{os.getpid()}.json"
                     print(f"  [{name}] Isolando resolução em processo separado após crashes do Chromium...", flush=True)
                     try:
-                        subprocess.run([sys.executable, "-u", str(Path(__file__).resolve()), "--viewport", name, "--json-out", str(tmp_j)], check=True, timeout=420)
+                        subprocess.run([sys.executable, "-u", str(Path(__file__).resolve()), "--only", name, "--json-out", str(tmp_j)], check=True, timeout=420)
                         results.extend(json.loads(tmp_j.read_text(encoding="utf-8")))
                     finally:
                         tmp_j.unlink(missing_ok=True)

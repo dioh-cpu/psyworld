@@ -1,5 +1,6 @@
-// Evento mensal de Halloween (dados). Números e textos configuráveis. Artes das linhagens pendentes: o caminho esperado fica em `arte`.
-export const EDICAO = { id: 'halloween-2026', nome: 'Banner Mensal de Halloween', inicio: '2026-10-01', fim: '2026-11-30' };
+// Dados do evento sazonal de Halloween. Números e textos configuráveis. Artes das linhagens pendentes: o caminho esperado fica em `arte`.
+import { bonusTier } from './regiao1-progressao.js';
+export const EDICAO = { id: 'halloween-2026', nome: 'Banner Sazonal de Halloween', inicio: '2026-10-01', fim: '2026-11-30' };
 export const BANNER_HW = {
   chances: { 1: 0.48, 2: 0.28, 3: 0.15, 4: 0.06, 5: 0.03 }, // T5 também pode sair por sorte (3%); ao sair, o contador reinicia
   garantia10: { 3: 0.8, 4: 0.2 },   // múltiplos de 10 (que não são de 50 nem de 100)
@@ -17,13 +18,13 @@ export const ARTES_HW = {
   pocao_xp_p: 'assets/confusion/interface/eventos/halloween/itens/pocao_xp_p.webp', pocao_xp_m: 'assets/confusion/interface/eventos/halloween/itens/pocao_xp_m.webp', pocao_xp_g: 'assets/confusion/interface/eventos/halloween/itens/pocao_xp_g.webp',
   arenas: [1, 2, 3, 4].map((n) => `assets/confusion/interface/eventos/halloween/arenas/0${n}.webp`),
 };
-// Cinco exclusivos do Banner Mensal, um por tier inicial (catalogo.json). Também são as cinco opções de inicial no cadastro (T1, nível 5).
+// Cinco exclusivos do evento sazonal, um por tier inicial. Também são as cinco opções de inicial no cadastro (T1, nível 5).
 export const LINHAGENS_HW = [
-  { especie: 'Abobrisco', slug: 'abobrisco', tier: 1, classe: 'tanque', papel: 'defesa', elemento: 'planta', resumo: 'Vanguarda: provoca e protege com escudos.', arte: arte('abobrisco') },
-  { especie: 'Velalume', slug: 'velalume', tier: 2, classe: 'suporte', papel: 'suporte', elemento: 'luz', resumo: 'Cura contínua no início do turno de cada aliado.', arte: arte('velalume') },
-  { especie: 'Mortálio', slug: 'mortalio', tier: 3, classe: 'mago', papel: 'suporte', elemento: 'fantasma', resumo: 'Traz de volta um aliado caído, na vaga dele.', arte: arte('mortalio') },
-  { especie: 'Vitrarco', slug: 'vitrarco', tier: 4, classe: 'guerreiro', papel: 'defesa', elemento: 'trevas', resumo: 'Concede invencibilidade temporária.', arte: arte('vitrarco') },
-  { especie: 'Abyssar', slug: 'abyssar', tier: 5, classe: 'assassino', papel: 'ataque', elemento: 'trevas', resumo: 'Finalizador: facada que sangra, perseguição em cadeia e modo de pânico.', arte: arte('abyssar').map(() => `${PASTA}/abyssar/03-capa.png`) /* a forma de quatro patas saiu: o Abyssar é sempre o demônio do banner */ },
+  { especie: 'Abobrisco', slug: 'abobrisco', tier: 1, cadencia: 'sazonal', classe: 'tanque', papel: 'defesa', elemento: 'planta', resumo: 'Vanguarda: provoca e protege com escudos.', arte: arte('abobrisco') },
+  { especie: 'Velalume', slug: 'velalume', tier: 2, cadencia: 'sazonal', classe: 'suporte', papel: 'suporte', elemento: 'luz', resumo: 'Cura contínua no início do turno de cada aliado.', arte: arte('velalume') },
+  { especie: 'Mortálio', slug: 'mortalio', tier: 3, cadencia: 'sazonal', classe: 'mago', papel: 'suporte', elemento: 'fantasma', resumo: 'Traz de volta um aliado caído, na vaga dele.', arte: arte('mortalio') },
+  { especie: 'Vitrarco', slug: 'vitrarco', tier: 4, cadencia: 'sazonal', classe: 'guerreiro', papel: 'defesa', elemento: 'trevas', resumo: 'Concede invencibilidade temporária.', arte: arte('vitrarco') },
+  { especie: 'Abyssar', slug: 'abyssar', tier: 5, cadencia: 'sazonal', classe: 'assassino', papel: 'ataque', elemento: 'trevas', resumo: 'Finalizador: facada que sangra, perseguição em cadeia e modo de pânico.', arte: arte('abyssar').map(() => `${PASTA}/abyssar/03-capa.png`) /* a forma de quatro patas saiu: o Abyssar é sempre o demônio do banner */ },
 ];
 // Nomes provisórios de versões anteriores → definitivos (preserva tier, XP e evolução dos já adquiridos)
 export const RENOMEAR_HW = { 'Abóborgo': 'Abobrisco', 'Candelúmia': 'Velalume', 'Almaterna': 'Mortálio', 'Sentinoite': 'Vitrarco', 'Ceifalume': 'Abyssar' };
@@ -32,20 +33,49 @@ const formaDoTierLocal = (t) => (t >= 5 ? 2 : t >= 3 ? 1 : 0);
 // Forma pela faixa de tier: base (1–2), segunda (3–4), final (5)
 export const formaDoTier = (t) => (t >= 5 ? 2 : t >= 3 ? 1 : 0);
 // Doces de Halloween: evolução de tier e moeda da Loja da Torre
-export const DOCES = { custos: [1, 2, 3, 5], chanceAbate: 0.001, chanceAndar: 0.01 };
-// Ganho por tier (somado ao poder base dos exclusivos, que já é maior que o dos Oníricos comuns: ver PODER_EXCLUSIVO)
-export const BONUS_TIER = (t) => ({ hp: 0.15 * (t - 1), atk: 0.15 * (t - 1), def: 0.12 * (t - 1) });
+export const DOCES = {
+  custos: [1, 2, 3, 5],
+  chanceBase: 0.05,                // 5% por Onírico derrotado (Campanha manual, Torre, Calabouço, batalhas)
+  chanceIdle: 0.025,               // 2,5% no Idle, AFK e Auto ON
+  bonusPorOniricoCampanhaMini: 0.01, // +1% por Onírico dentro das fases da Campanha Mini
+  tetoCampanha: 0.10,              // teto máximo de 10% na Campanha (batalha manual)
+  tetoCampanhaMini: 0.15,          // teto máximo de 15% na Campanha Mini
+  tetoIdle: 0.05,                  // teto máximo de 5% no Idle, AFK e Auto ON
+  tetoChance: 0.10,                // alias compatível
+  qtdMin: 1,
+  qtdMax: 2,
+  chanceAbate: 0.05,
+  chanceAndar: 0.05,
+};
+// Mantém a compatibilidade com a tela da Torre; os valores vêm da configuração comum de progressão.
+export const BONUS_TIER = bonusTier;
 export const LOJA_TORRE = [
-  { id: 'pocao_xp_p', nome: 'Poção de XP pequena', custo: 1, tipo: 'pocao' },
-  { id: 'pocao_xp_m', nome: 'Poção de XP média', custo: 3, tipo: 'pocao' },
-  { id: 'pocao_xp_g', nome: 'Poção de XP grande', custo: 8, tipo: 'pocao' },
-  { id: 'acelerador', nome: 'Acelerador de obra (15 min)', custo: 2, tipo: 'acelerador' },
-  { id: 'materiais', nome: 'Caixa de materiais (20 madeira + 20 pedra)', custo: 2, tipo: 'materiais' },
+  { id: 'ouro_50k', nome: '50.000 de Ouro', custo: 10, moeda: 'doces', tipo: 'ouro', qtd: 50000 },
+  { id: 'buff_xp_20', nome: 'Buff +20% XP (temporário)', custo: 50, moeda: 'doces', tipo: 'buff', efeito: 'xp', bonusPct: 20, duracaoMs: 3600000 },
+  { id: 'buff_drop_20', nome: 'Buff +20% Drop/Loot (temporário)', custo: 50, moeda: 'doces', tipo: 'buff', efeito: 'drop', bonusPct: 20, duracaoMs: 3600000 },
+  { id: 'buff_ouro_20', nome: 'Buff +20% Ouro (temporário)', custo: 50, moeda: 'doces', tipo: 'buff', efeito: 'ouro', bonusPct: 20, duracaoMs: 3600000 },
+  { id: 'icone_evento', nome: 'Ícone temático do evento', custo: 100, moeda: 'doces', tipo: 'cosmetico', subtipo: 'icone' },
+  { id: 'moldura_evento', nome: 'Moldura temática do evento', custo: 100, moeda: 'doces', tipo: 'cosmetico', subtipo: 'moldura' },
+  { id: 'ovo_t1', nome: 'Ovo T1 do evento', custo: 200, moeda: 'doces', tipo: 'ovo', tier: 1 },
+  { id: 'ovo_t2', nome: 'Ovo T2 do evento', custo: 400, moeda: 'doces', tipo: 'ovo', tier: 2 },
+  { id: 'ovo_t4', nome: 'Ovo T4 do evento', custo: 800, moeda: 'doces', tipo: 'ovo', tier: 4, limiteConta: 1 },
+  { id: 'ovo_t5', nome: 'Ovo T5 do evento', custo: 1600, moeda: 'doces', tipo: 'ovo', tier: 5, limiteConta: 1 },
+  { id: 'ticket_torre_diario', nome: 'Ticket diário da Torre', custo: 100, moeda: 'diamantes', tipo: 'ticket_torre', qtd: 1, limiteDiario: 10 },
+  { id: 'pocao_xp_p', nome: 'Poção de XP pequena', custo: 1, moeda: 'doces', tipo: 'pocao' },
+  { id: 'pocao_xp_m', nome: 'Poção de XP média', custo: 3, moeda: 'doces', tipo: 'pocao' },
+  { id: 'pocao_xp_g', nome: 'Poção de XP grande', custo: 8, moeda: 'doces', tipo: 'pocao' },
+  { id: 'acelerador', nome: 'Acelerador de obra (15 min)', custo: 2, moeda: 'doces', tipo: 'acelerador' },
+  { id: 'materiais', nome: 'Caixa de materiais (20 madeira + 20 pedra)', custo: 2, moeda: 'doces', tipo: 'materiais' },
 ];
 // Torre de Halloween: 4 dificuldades de 100 andares
 export const TORRE = {
   marco: 'q_mare_devolveu', // compatível com uma equipe de nível 5
   dificuldades: [{ nivel: [5, 70] }, { nivel: [70, 150] }, { nivel: [150, 220] }, { nivel: [220, 300] }],
-  ticketsPorMarco: 5, chancePocao: 0.04,
+  totalAndares: 100,
+  diamantesPorAndar: 10,
+  ticketsPorMarco: 3, // 3 tickets do evento a cada 10 andares (30 no total)
+  limiteTicketsDiarios: 10,
+  precoTicketDiamantes: 100,
+  chancePocao: 0.04,
   arenas: [1, 2, 3, 4].map((n) => `assets/confusion/interface/eventos/halloween/arenas/0${n}.webp`), // uma arena própria por dificuldade
 };

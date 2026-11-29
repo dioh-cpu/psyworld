@@ -22,14 +22,16 @@ export const statsDoNivel = (nivel, papel) => {
   if (papel === 'suporte') return { hp: Math.round(base.hp * 0.95), atk: Math.round(base.atk * 0.8), def: Math.round(base.def * 1.0) };
   return { hp: Math.round(base.hp), atk: Math.round(base.atk * 1.15), def: Math.round(base.def) };
 };
-export function criarUnidade({ id, especie, nivel, lado, papeis = {}, bonus = {}, tier, estrelas, classe, cfgEstrelas = ESTRELAS_CFG, cfgTier = TIER_CFG, elemento = ELEMENTO_DA_ESPECIE[especie] || 'neutro', categoriaPoder = null, chefeRecrutado = false, exclusivoBanner = false, equip = null }) {
+export function criarUnidade({ id, especie, nivel, lado, papeis = {}, bonus = {}, tier, estrelas, classe, cfgEstrelas = ESTRELAS_CFG, cfgTier = TIER_CFG, elemento = ELEMENTO_DA_ESPECIE[especie] || 'neutro', categoriaPoder = null, chefeRecrutado = false, exclusivoBanner = false, cadencia = null, equip = null }) {
   const papel = papeis[especie] || PAPEL_PADRAO[especie] || 'ataque';
   const cls = classe || classeDaEspecie(especie);
+  const temTierInformado = tier !== undefined || bonus._tier !== undefined;
   const tEfetivo = tier !== undefined ? tierDe({ tier }, cfgTier) : (bonus._tier ?? 1);
   const estEfetivas = estrelas !== undefined ? estrelasDe({ estrelas }, cfgEstrelas) : (bonus._estrelas ?? 1);
-  const bt = bonus._jaTemTier ? { hp: 0, atk: 0, def: 0 } : bonusTier(tEfetivo, cfgTier);
+  const bt = bonus._jaTemTier || !temTierInformado ? { hp: 0, atk: 0, def: 0 } : bonusTier(tEfetivo, cfgTier);
   const be = bonus._jaTemEstrelas ? { hp: 0, atk: 0, def: 0 } : bonusEstrelas(estEfetivas, cfgEstrelas);
-  const cat = bonusCategoriaPoder({ especie, categoriaPoder, chefeRecrutado, exclusivoBanner });
+  const cadenciaEfetiva = cadencia || bonus._cadencia || null;
+  const cat = bonusCategoriaPoder({ especie, categoriaPoder, chefeRecrutado, exclusivoBanner, cadencia: cadenciaEfetiva });
   const bTotal = {
     hp: (bonus.hp || 0) + bt.hp + be.hp + cat.hp,
     atk: (bonus.atk || 0) + bt.atk + be.atk + cat.atk,
@@ -38,7 +40,7 @@ export function criarUnidade({ id, especie, nivel, lado, papeis = {}, bonus = {}
   const s = statsDoNivel(nivel, papel);
   const hpMax = Math.round(s.hp * (1 + bTotal.hp));
   return {
-    id, especie, nivel, lado, papel, classe: cls, tier: tEfetivo, estrelas: estEfetivas, elemento, categoriaPoder: cat.categoria,
+    id, especie, nivel, lado, papel, classe: cls, tier: tEfetivo, estrelas: estEfetivas, elemento, cadencia: cat.cadencia || cadenciaEfetiva, categoriaPoder: cat.categoria,
     habilidades: HABILIDADES_DA_ESPECIE[especie] || ['Golpe'],
     kit: kitDe(especie, papel, elemento, HABILIDADES_DA_ESPECIE[especie] || []), cd: [0, 0, 0], efeitos: {},
     hpMax, hp: hpMax, atk: Math.round(s.atk * (1 + bTotal.atk)), def: Math.round(s.def * (1 + bTotal.def)),
@@ -148,7 +150,7 @@ function aplicarEfeito(alvo, fonte, e, rng) {
   const def = EFEITOS[e.id]; if (!def) return null;
   if (def.debuff && alvo !== fonte) {
     if (alvo.equip?.imunidadeTurnos && (alvo.turnosJogados || 0) < alvo.equip.imunidadeTurnos) return null;
-    if (rng() > Math.max(0.05, (e.chance ?? 1) + (fonte.equip?.precisao || 0) - (alvo.equip?.resistencia || 0))) return null;
+    if (rng() > chanceEfeitoNegativo(e, fonte, alvo)) return null;
   } else if (rng() > (e.chance ?? 1)) return null;
   let valor = 0;
   if (e.id === 'sangramento') valor = Math.max(2, Math.round(fonte.atk * (e.valorMult || 0.45)));
@@ -165,6 +167,11 @@ function aplicarEfeito(alvo, fonte, e, rng) {
     alvo.recarga = Math.max(...alvo.cd);
   }
   return e.id;
+}
+export function chanceEfeitoNegativo(e, fonte, alvo) {
+  const chanceBase = Math.max(0.05, (e.chance ?? 1) + (fonte.equip?.precisao || 0) - (alvo.equip?.resistencia || 0));
+  const multiplicadorTrevas = fonte.elemento === 'trevas' ? 1.5 : 1;
+  return Math.min(1, chanceBase * multiplicadorTrevas);
 }
 const limpar = (alvo) => { const tirados = []; for (const id of Object.keys(alvo.efeitos || {})) if (EFEITOS[id]?.debuff) { delete alvo.efeitos[id]; tirados.push(id); } return tirados; };
 // Início do turno: energia, dano e cura por turno. Quem está sob controle perde o turno.
@@ -351,7 +358,9 @@ export function executar(b, acao, rng) {
     for (const a of quem) {
       const r = { id: a.id, valor: 0, efeitos: [], limpos: [] };
       const pct = hab.tipo === 'cura' ? hab.mult : (hab.cura || 0);
-      if (pct) { const c = Math.min(a.hpMax - a.hp, Math.round((a.hpMax * pct + u.atk * 0.6) * (1 + bCura))); a.hp += c; r.valor = c; }
+      const multiplicadorCuraLuz = u.elemento === 'luz' && (hab.tipo === 'cura' || (hab.tipo === 'apoio' && hab.cura > 0)) ? 1.5 : 1;
+      const curaBase = a.hpMax * pct + u.atk * 0.6;
+      if (pct) { const c = Math.min(a.hpMax - a.hp, Math.round(curaBase * multiplicadorCuraLuz * (1 + bCura))); a.hp += c; r.valor = c; }
       if (hab.limpa) r.limpos = limpar(a);
       else if (armaDe(u, idx, 'purificar_aliados')) { const id = Object.keys(a.efeitos || {}).find((k) => EFEITOS[k]?.debuff); if (id) { delete a.efeitos[id]; r.limpos.push(id); } }
       if (hab.escudo) { a.efeitos ||= {}; a.efeitos.escudo = { turnos: (hab.escudoTurnos || 3) + (a === u ? 1 : 0), valor: Math.round(a.hpMax * hab.escudo * (1 + bCura)), fonte: u.id }; r.efeitos.push('escudo'); }
@@ -533,7 +542,7 @@ export function bonusDaCidade(estado, regiao) {
 // ---------- dificuldade mostrada antes de iniciar ----------
 export const poderDaUnidade = (u) => u.hpMax * 0.25 + u.atk * 3 + u.def * 2;
 export function dificuldadeDaFase(fase, equipe, papeis) {
-  const me = equipe.reduce((s, m) => s + poderDaUnidade(criarUnidade({ id: 'x', especie: m.especie, nivel: m.nivel, lado: 'a', papeis })), 0);
+  const me = equipe.reduce((s, m) => s + poderDaUnidade(criarUnidade({ id: 'x', especie: m.especie, nivel: m.nivel, lado: 'a', papeis, tier: m.tier ?? m.tierHW ?? m.raridade, estrelas: m.estrelas ?? m.stars ?? m.star, cadencia: m.cadencia, categoriaPoder: m.categoriaPoder, chefeRecrutado: m.chefeRecrutado, exclusivoBanner: m.exclusivoBanner })), 0);
   const nm = (fase.inimigos[0] + fase.inimigos[1]) / 2, lv = (fase.nivel[0] + fase.nivel[1]) / 2;
   const inim = nm * poderDaUnidade(criarUnidade({ id: 'y', especie: fase.especies[0], nivel: lv, lado: 'i', papeis }));
   const r = inim ? me / inim : 9;

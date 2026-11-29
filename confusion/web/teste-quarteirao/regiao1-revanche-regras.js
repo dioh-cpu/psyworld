@@ -1,8 +1,9 @@
-// Regras puras de Revanche de Chefes (cooldown 10 min reais, craft 10 fragmentos) e comparação de poder (T5 comum vs Chefe +20% vs Banner +30%).
+// Regras puras de Revanche de Chefes (cooldown 10 min reais, craft 10 fragmentos) e categorias de bônus somadas ao tier.
 import { BOSSES_REGIAO1 } from './regiao1-estado.js';
 import { statsDoNivel } from './regiao1-estrategia-regras.js';
 import { PODER_EXCLUSIVO, PAPEL_PADRAO } from './regiao1-batalha-habilidades.js';
 import { reforcosDoChefe } from './regiao1-encontros-regras.js';
+import { bonusTier } from './regiao1-progressao.js';
 
 export const REVANCHE_CFG = {
   cooldownMs: 10 * 60 * 1000, // 10 minutos reais por chefe; velocidade ×2/×3 NÃO acelera
@@ -18,8 +19,10 @@ export const REVANCHE_CFG = {
 export const PODER_CATEGORIAS = {
   comum_t5: { id: 'comum_t5', rotulo: 'T5 Comum', hp: 0, atk: 0, def: 0 },
   chefe_recrutado: { id: 'chefe_recrutado', rotulo: 'Chefe Recrutado', hp: 0.20, atk: 0.20, def: 0.20 },
-  exclusivo_banner: { id: 'exclusivo_banner', rotulo: 'Exclusivo de Banner', hp: 0.30, atk: 0.30, def: 0.30 },
+  exclusivo_banner: { id: 'exclusivo_banner', rotulo: 'Exclusivo de Banner' },
 };
+
+export const BONUS_POR_CADENCIA_EVENTO = Object.freeze({ sazonal: 0.30, mensal: 0.20, quinzenal: 0.15, semanal: 0.10 });
 
 export const CHEFES_REVANCHE_CATALOGO = {
   BOSS_E: {
@@ -76,13 +79,17 @@ export const CHEFES_REVANCHE_CATALOGO = {
   },
 };
 
-// Regra de não-empilhamento: chefe recrutado (+20%) e exclusivo de banner (+30%) nunca somam (+50%).
-export function bonusCategoriaPoder(unidade) {
+// Um Onírico de evento usa o bônus da própria cadência; ele prevalece sobre o bônus de chefe recrutado.
+export function bonusCategoriaPoder(unidade = {}) {
+  const cadastroExclusivo = PODER_EXCLUSIVO[unidade?.especie];
+  const cadencia = unidade?.cadencia || cadastroExclusivo?.cadencia || null;
+  const bonusEvento = BONUS_POR_CADENCIA_EVENTO[cadencia] || 0;
   const ehExclusivo = Boolean(
     unidade?.exclusivoBanner ||
     unidade?.categoriaPoder === 'exclusivo_banner' ||
     unidade?.tierHW ||
-    PODER_EXCLUSIVO[unidade?.especie],
+    cadastroExclusivo ||
+    bonusEvento,
   );
   const ehChefe = Boolean(
     unidade?.chefeRecrutado ||
@@ -92,9 +99,10 @@ export function bonusCategoriaPoder(unidade) {
   if (ehExclusivo) {
     return {
       categoria: 'exclusivo_banner',
-      hp: PODER_CATEGORIAS.exclusivo_banner.hp,
-      atk: PODER_CATEGORIAS.exclusivo_banner.atk,
-      def: PODER_CATEGORIAS.exclusivo_banner.def,
+      hp: bonusEvento,
+      atk: bonusEvento,
+      def: bonusEvento,
+      cadencia,
       empilhamentoBloqueado: ehChefe,
     };
   }
@@ -121,6 +129,7 @@ export function calcularAtributosComparaveis({
   categoriaPoder = null,
   chefeRecrutado = false,
   exclusivoBanner = false,
+  cadencia = null,
 } = {}) {
   const pap = papel || PAPEL_PADRAO[especie] || 'ataque';
   const nv = Math.max(1, Math.floor(Number(nivel) || 1));
@@ -129,22 +138,21 @@ export function calcularAtributosComparaveis({
   const tr = Math.max(1, Math.min(5, Math.floor(Number(tier) || 5)));
 
   const s = statsDoNivel(nv, pap);
-  const multTier = 1 + 0.15 * (tr - 1);
-  const multForma = 1 + 0.05 * (f - 1);
-  const multEstrelas = 1 + 0.025 * (est - 1);
-  const escala = multTier * multForma * multEstrelas;
+  const bt = bonusTier(tr);
+  const bonusForma = 0.05 * (f - 1);
+  const bonusEstrelas = 0.025 * (est - 1);
 
   const baseT5Comum = {
-    hp: Math.round(s.hp * escala),
-    atk: Math.round(s.atk * escala),
-    def: Math.round(s.def * escala),
+    hp: Math.round(s.hp * (1 + bt.hp + bonusForma + bonusEstrelas)),
+    atk: Math.round(s.atk * (1 + bt.atk + bonusForma + bonusEstrelas)),
+    def: Math.round(s.def * (1 + bt.def + bonusForma + bonusEstrelas)),
   };
 
-  const cat = bonusCategoriaPoder({ especie, categoriaPoder, chefeRecrutado, exclusivoBanner });
+  const cat = bonusCategoriaPoder({ especie, categoriaPoder, chefeRecrutado, exclusivoBanner, cadencia });
   return {
-    hp: Math.round(baseT5Comum.hp * (1 + cat.hp)),
-    atk: Math.round(baseT5Comum.atk * (1 + cat.atk)),
-    def: Math.round(baseT5Comum.def * (1 + cat.def)),
+    hp: Math.round(s.hp * (1 + bt.hp + bonusForma + bonusEstrelas + cat.hp)),
+    atk: Math.round(s.atk * (1 + bt.atk + bonusForma + bonusEstrelas + cat.atk)),
+    def: Math.round(s.def * (1 + bt.def + bonusForma + bonusEstrelas + cat.def)),
     baseT5Comum,
     coeficientes: { hp: cat.hp, atk: cat.atk, def: cat.def },
     categoria: cat.categoria,
@@ -156,7 +164,7 @@ export function calcularAtributosComparaveis({
 export function compararPoderEquivalente({ nivel = 30, forma = 2, estrelas = 5, papel = 'ataque' } = {}) {
   const comumT5 = calcularAtributosComparaveis({ especie: 'Comparavel', nivel, forma, estrelas, tier: 5, papel, categoriaPoder: 'comum_t5' });
   const chefeRecrutado = calcularAtributosComparaveis({ especie: 'Comparavel', nivel, forma, estrelas, tier: 5, papel, categoriaPoder: 'chefe_recrutado', chefeRecrutado: true });
-  const exclusivoBanner = calcularAtributosComparaveis({ especie: 'Comparavel', nivel, forma, estrelas, tier: 5, papel, categoriaPoder: 'exclusivo_banner', exclusivoBanner: true });
+  const exclusivoBanner = calcularAtributosComparaveis({ especie: 'Comparavel', nivel, forma, estrelas, tier: 5, papel, categoriaPoder: 'exclusivo_banner', exclusivoBanner: true, cadencia: 'sazonal' });
   return {
     comumT5,
     chefeRecrutado,
