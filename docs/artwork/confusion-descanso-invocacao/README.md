@@ -26,13 +26,19 @@ Use `assets/confusion/interface/descanso-v1/sala.webp` como fundo de 1920 × 108
 
 Os ícones transparentes estão em `descanso-v1/icones/`. Os arquivos do inicial representam Penumbrio, Brasinha, Gotalume, Sementil e Solinho em suas formas base.
 
-## Direções e animações dos Oníricos
+## Arte de batalha para celular
 
-Os cinco `iniciais/*.webp` são as poses originais de repouso em três quartos. As vistas ortográficas para animação ficam em `iniciais/direcoes/<especie>/` como `frente.webp`, `costas.webp` e `perfil-esquerdo.webp`. Os novos vídeos esperados são frente caminhando, costas em repouso e caminhando, e perfil em repouso. Confira as tomadas de repouso frontal e caminhada lateral disponíveis para aproveitar os ciclos completos.
+O palco precisa ter uma composição própria para cada orientação. Gere o mesmo cenário em **paisagem 16:9 (2560×1440)** e **retrato 9:16 (1440×2560)**. Preserve ambiente, perspectiva, iluminação e paleta; adapte a composição para a tela em vez de esticar ou cortar a outra versão. As duas versões devem deixar uma área de chão contínua para até quatro aliados e quatro inimigos. Mantenha livres as áreas superiores e inferiores usadas pela ordem dos turnos e pelas ações de batalha.
 
-Para o Flow em 720p, use as duas folhas de dez células. Na referência reduzida para 720p, cada criatura ocupa de 201 a 233 px de altura com essas folhas. A folha de vinte tem cerca de 123 px por criatura em 720p e permite testar os quatro movimentos em uma geração. [Caminhadas](flow/02-caminhadas-10.png) · [Repousos](flow/03-repousos-10.png) · [Folha completa](flow/01-folha-completa-20.png) · [Prompts](flow/Prompts-Flow-Direcoes.txt) · [Grade para recorte](flow/recortes.json)
+Não inclua Oníricos, retratos, HUD, barras de vida, textos, botões ou sombras de personagem no fundo. O jogo desenha os sprites, indicadores e sombras em camadas próprias. Evite detalhes contrastados atrás dos pontos de formação. Preserve a mesma linha do chão e áreas de apoio legíveis nas duas orientações, para que as âncoras dos sprites continuem relacionadas ao cenário ao girar o celular. O aplicativo ajusta o palco proporcionalmente; não distorça os personagens para caber.
 
-Ao criar novos Oníricos, projete armaduras, adornos, asas, chifres e marcas em pares ou no eixo central. A cauda tem uma única raiz central e pode balançar. Use a mesma silhueta, cores, escala e linha dos apoios da arte em movimento e parada. Produza um perfil só e espelhe horizontalmente a animação para o lado oposto. Confira os dois lados antes de aprovar a arte, especialmente as peças pequenas e as marcas.
+## Animações dos Oníricos em batalha
+
+Para os próximos lotes, use **uma única pose 3/4 lateral voltada para a direita** por Onírico. A batalha pode espelhá-la para o lado oposto. Não é necessário gerar vistas separadas de frente, costas ou de cada lado para esse uso. As vistas em `iniciais/direcoes/<especie>/` e as folhas em `flow/` ficam como referências dos lotes antigos e de usos que ainda as exijam.
+
+Inclua no mesmo vídeo dois trechos fáceis de recortar: **idle** (repouso com respiração sutil) e **walk** (caminhada no lugar, com pelo menos um ciclo completo). Mantenha o personagem voltado na mesma direção durante todo o clipe. Use câmera fixa, corpo inteiro, mesma escala e mesma linha de apoio; sem zoom, panorâmica, deslocamento pelo quadro, transição de forma, duplicatas, montagem em grade ou mudança de ângulo. Preserve silhueta, cores e todos os detalhes da referência. A pose de caminhada não deve cortar asas, caudas, chifres ou acessórios.
+
+Mantenha um único tamanho de tela por clipe e espaço transparente ao redor do corpo, sem cortar extremidades. Nos arquivos finais, recorte os trechos idle e walk para animações separadas, mas mantenha em ambos a mesma tela, escala, centro horizontal e apoio dos pés. Remova o fundo de chroma e exporte com transparência; não carregue sombra pintada no chão, pois o jogo a desenha. O mesmo par de animações deve servir em retrato e paisagem; a interface controla a escala visual.
 
 ## Invocação
 
