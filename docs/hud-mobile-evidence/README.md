@@ -2,7 +2,7 @@
 
 E2E local reproduzível: `python3 tools/e2e_hud_mobile.py`.
 
-Resultado na branch `bia/hud-sem-sobreposicao` baseada na `lab` atual:
+Resultado na branch `bia/hud-sem-sobreposicao` baseada na `lab` `c4059fd`:
 
 | Viewport | Log aberto | Log recolhido | Capturas |
 |---|---|---|---|
@@ -13,4 +13,4 @@ Resultado na branch `bia/hud-sem-sobreposicao` baseada na `lab` atual:
 
 O teste compara os retângulos da HUD superior, faixa de missão, buffs, atalhos, minilog e controles. Também verifica `scrollWidth` do documento. Em retrato, aplica `body.ignorar-giro` para inspecionar o mapa; o fluxo de rotação/tela cheia não faz parte deste teste.
 
-`npm test`: 475 testes JavaScript e 75 Python passaram antes da captura E2E.
+`npm test` após o rebase: 475 testes JavaScript e 75 Python passaram. E2E executado após o rebase em `c4059fd` nos quatro viewports da tabela.
