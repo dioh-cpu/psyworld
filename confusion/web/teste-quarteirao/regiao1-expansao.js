@@ -36,6 +36,7 @@ const KIT_V2 = (p) => IMG(`assets/confusion/interface/kit-v2/${p}`);
 const molduraKitV2 = (tier) => KIT_V2(`moldura-t${Math.max(1, Math.min(5, Number(tier) || 1))}.png`);
 const BANNERS_V2_ATIVO = true;
 const BANNERS_V2 = (p) => IMG(`assets/confusion/interface/banners-v2/${p}`);
+const ARTE_BANNER_CADENCIA = (id) => IMG(`assets/confusion/interface/feedback-rodada/eventos/banner-${id}.png`);
 const CAPAS_BANNER_V1 = { adventurer: 'capas/adventurer.webp', halloween: 'capas/halloween.webp' };
 const MINIATURAS_BANNER_V1 = { adventurer: 'miniaturas/adventurer.webp', halloween: 'miniaturas/halloween.webp' };
 const capaBannerAtual = (id) => (BANNERS_V2_ATIVO ? BANNERS_V2(`${id}.webp`) : INV_V1(CAPAS_BANNER_V1[id] || `capas/${id}.webp`));
@@ -218,6 +219,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       #modal-exp .inv-tutorial .inv-grid { grid-template-columns: minmax(0, 1fr); }
       #modal-exp .inv-tutorial .inv-rail { flex-direction: row; }
       #modal-exp .inv-tutorial .inv-thumb { flex: 1 1 0; height: 52px; }
+      #modal-exp .inv-cadencia-grade { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
     @media (max-height: 500px) { #modal-exp .trilha-interativa { top: 104px; max-width: min(380px, 54vw); } }
     #modal-exp .ref-dock.bloqueado { opacity: .55; }
@@ -357,6 +359,12 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     #modal-exp .inv-stage-head { position: relative; z-index: 3; display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
     #modal-exp .inv-stage-head small { display: block; font-size: 10.5px; color: #fde68a; opacity: .9; }
     #modal-exp .inv-stage-head b { font-size: clamp(16px, 2.2vw, 22px); color: #fff7ed; font-family: Georgia, serif; text-shadow: 0 2px 8px #000; }
+    #modal-exp .inv-cadencias { padding: 7px 8px 8px; border: 1px solid rgba(243,194,122,.32); border-radius: 10px; background: rgba(20,12,32,.82); }
+    #modal-exp .inv-cadencias h5 { margin: 0 0 6px; color: #fde68a; font-size: 12px; }
+    #modal-exp .inv-cadencia-grade { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; }
+    #modal-exp .inv-cadencia-arte { min-width: 0; overflow: hidden; margin: 0; border: 1px solid rgba(243,194,122,.36); border-radius: 8px; background: #170e22; }
+    #modal-exp .inv-cadencia-arte img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
+    #modal-exp .inv-cadencia-arte figcaption { padding: 4px 6px; color: #fff3e7; font-size: 10.5px; font-weight: 700; line-height: 1.2; text-align: center; }
     #modal-exp .inv-elenco { position: relative; z-index: 3; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; align-items: end; margin-top: auto; padding-top: 6px; }
     #modal-exp .inv-ator { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; min-width: 0; }
     #modal-exp .inv-ator img { width: 100%; height: 158px; object-fit: contain; object-position: center bottom; filter: drop-shadow(0 6px 8px rgba(0,0,0,.72)); }
@@ -701,6 +709,15 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
           </div>
         </div>
       </div>
+      <section class="inv-cadencias" aria-labelledby="inv-cadencias-titulo">
+        <h5 id="inv-cadencias-titulo">Artes dos banners por cadência</h5>
+        <div class="inv-cadencia-grade">
+          <figure class="inv-cadencia-arte" data-cadencia-banner="semanal"><img src="${ARTE_BANNER_CADENCIA('semanal')}" alt="Paisagem do Banner Semanal" loading="lazy" decoding="async"><figcaption>Semanal</figcaption></figure>
+          <figure class="inv-cadencia-arte" data-cadencia-banner="quinzenal"><img src="${ARTE_BANNER_CADENCIA('quinzenal')}" alt="Paisagem do Banner Quinzenal" loading="lazy" decoding="async"><figcaption>Quinzenal</figcaption></figure>
+          <figure class="inv-cadencia-arte" data-cadencia-banner="mensal"><img src="${ARTE_BANNER_CADENCIA('mensal')}" alt="Paisagem do Banner Mensal" loading="lazy" decoding="async"><figcaption>Mensal · Passe</figcaption></figure>
+          <figure class="inv-cadencia-arte" data-cadencia-banner="halloween"><img src="${ARTE_BANNER_CADENCIA('halloween')}" alt="Paisagem do Banner de Halloween" loading="lazy" decoding="async"><figcaption>Temático · Halloween</figcaption></figure>
+        </div>
+      </section>
     </div>`;
     h += '<div class="inv-extra">';
     if (ultimasInvocacoes.length) {

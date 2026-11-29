@@ -38,7 +38,7 @@ export function iniciarHalloween({ getSave, salvar, mostrarToast, abrirModal, fe
     #modal-hw .hw-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
     #modal-hw .hw-thumb span { position: absolute; left: 0; right: 0; bottom: 0; padding: 3px 7px; font-size: 11px; font-weight: 700; background: linear-gradient(transparent, rgba(16,8,24,.92)); }
     #modal-hw .hw-main { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-    #modal-hw .hw-stage { position: relative; border-radius: 11px; border: 1.5px solid #c26a3c; overflow: hidden; background: #140a1d url('../../../assets/confusion/interface/invocacao-v1/palco-halloween.webp') center 35% / cover no-repeat; min-height: 280px; display: flex; flex-direction: column; justify-content: space-between; padding: 9px 11px 8px; }
+    #modal-hw .hw-stage { position: relative; border-radius: 11px; border: 1.5px solid #c26a3c; overflow: hidden; background: #140a1d url('../../../assets/confusion/interface/feedback-rodada/eventos/banner-halloween.png') center 35% / cover no-repeat; min-height: 280px; display: flex; flex-direction: column; justify-content: space-between; padding: 9px 11px 8px; }
     #modal-hw .hw-stage.capa-modo { background-image: none; background-color: #100818; padding: 6px; justify-content: center; align-items: center; }
     #modal-hw .hw-stage::before { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(16,8,24,.68) 0%, rgba(16,8,24,0) 32%, rgba(16,8,24,.18) 72%, rgba(14,7,22,.84) 100%); pointer-events: none; z-index: 1; }
     #modal-hw .hw-stage.capa-modo::before { display: none; }
