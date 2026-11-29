@@ -1,15 +1,15 @@
 # DIOH292 — status
 
-## Feito
-- PR #210 (QA da lab) mesclado. Corpo atualizado com o resultado real.
-- Diagnóstico do Pages: o mapa abre no lugar do Refúgio; causa provável no <base> de regiao1.html (linha 5). Registrado no #210.
-- E2E do #225 (b989402): 1280×720 e 740×360 com 23/23 PASS; 844×390 com 20/23 (falhas em cascata do RNG da fase 1-1 solo). Registrado no #225.
+## Registro (data · tarefa · status · PR/commit · pendência real)
+- 2026-11-28 · QA/E2E completo da lab + validação visual 11 telas × 3 orientações (33 prints) + fix Torres 740×360 · **FEITO** · PR #210 (mesclado) e PR #227 (`pronto para merge na lab`) · Aguarda merge do #227 na `lab` (coordenador).
+- 2026-11-29 · Correção do `<base>` dinâmico em `regiao1.html` para GitHub Pages (`/psyworld/`) e servidor local (0 erros 404, Refúgio abre nas 2 URLs, `npm test` 461 JS + 75 Py OK) · **FEITO** · PR #231 (`pronto para merge na lab`) · Aguarda merge do #231 na `lab` (coordenador) para liberar o teste do usuário no Pages.
+- 2026-11-29 · Reexecução do E2E do PR #225 (`b989402`) em `844×390`: 23/23 PASS, 0 FAIL (3 resoluções 69/69 PASS) · **FEITO** · PR #225 (`#issuecomment-7256000418`) · Liberado pelo QA; aguarda `asutaroto291` comentar `pronto para merge na lab` e coordenador mesclar.
+- 2026-11-29 · Layout Calabouços (CSS da moldura `#224` sem tocar títulos, prints depois + `npm test` + E2E 69/69 nas 3 resoluções) · **FEITO** · PR #234 (`pronto para merge na lab`) · Aguarda merge do #234 na `lab` (coordenador).
+- 2026-11-29 · Layout Relíquias (CSS da moldura `#224` sem tocar títulos, prints depois + `npm test` + E2E 69/69 nas 3 resoluções) · **FEITO** · PR #237 (`pronto para merge na lab`) · Aguarda merge do #237 na `lab` (coordenador).
+- 2026-11-29 · Conferir nas 3 resoluções os PRs de layout da Bia (Refúgio `390×844` e Equipe/poção) quando marcados `pronto` · **BLOQUEADO** · — · Depende de: **Bia** abrir e marcar os PRs de Refúgio e Equipe como prontos.
 
-## Precisa (sua parte)
-1. Corrigir o caminho do Pages (<base> de regiao1.html). PR contra lab, testar a URL do Pages e a do servidor local. Depende de: nada. Prioridade: alta — é o que trava o teste do usuário.
-2. Repetir o E2E do #225 em 844×390 e registrar o resultado. Depende de: nada.
-3. Layout Calabouços e Relíquias: cantos da moldura do #224 tocando os títulos (CSS). Um PR por tela. Depende de: GPT (margem do PNG), se o CSS não bastar.
-4. Conferir nas 3 resoluções os PRs de layout da Bia quando forem marcados "pronto". Depende de: Bia.
-
-## Depende de você
-- Nada, exceto a correção do Pages (item 1).
+## Pendências que dependem de outros agentes
+- **Coordenador (Claude):** mesclar na `lab` os PRs já marcados `pronto para merge na lab`: **#231** (Pages — prioridade máxima para liberar teste do usuário), **#227** (auditoria visual + Torres 740×360 + E2E), **#234** (CSS moldura Calabouços) e **#237** (CSS moldura Relíquias).
+- **asutaroto291:** comentar `pronto para merge na lab` no **#225** (E2E 69/69 PASS nas 3 resoluções já registrado).
+- **Bia:** abrir os PRs de layout de **Refúgio (`390×844`)** (atalhos sobre o Onírico + card do Passe encostando no ícone) e **Equipe** (mover botão de poção da Ficha para a Equipe) e marcar `pronto` para eu rodar o E2E nas 3 resoluções.
+- **GPT:** opcionalmente aumentar margem interna nos PNGs das molduras de Calabouços e Relíquias (o CSS de #234 e #237 já resolve o corte visual na tela).
