@@ -1,13 +1,21 @@
-# asutaroto291 — status
+# status/asutaroto291.md — regras, economia, motor (sem UI/CSS/arte)
+Atualizado: 2025-11-29
 
-## Feito
-- PR #208 (3 iniciais, poção XP, Auto formar — regras) mesclado na lab.
-- PR #200 (torres, doces, loja, bônus, elementos, regra de drop) mesclado na lab.
-- PR #225 (Auto formar na Campanha principal): gatilho automático removido (commit b989402). Aguarda E2E.
+## FEITO (na lab)
+- 2025-11-29 · PR #200 · FEITO · torres 100 andares, 10💎/andar, doces graduais, tickets, XP ≤10%, drop de doces (Campanha 5→10%, Mini 5%+1%/Onírico até 15%, Idle/AFK/Auto 2,5→5%), bônus 20.000💎, auditoria de elementos
+- 2025-11-29 · PR #208 · FEITO · 3 iniciais, poção de XP (regras), autoFormarParaFase (regra pura)
+- 2025-11-29 · PR #225 · FEITO (aguarda merge) · autoFormarParaFase ligado em iniciarBatalha; só age com autoFormar:true ou idle.autoFormarCampanha. npm test 461 JS + 75 Py; E2E 69/69 (3 resoluções, dioh292) · b989402
 
-## Precisa (sua parte)
-1. Quando o E2E do #225 em 844×390 estiver registrado, decidir: comentar "pronto para merge na lab" ou corrigir o que o E2E apontar. Depende de: DIOH292 (E2E 844×390).
-2. Não mexer em curva de XP nem em chefes (adiados).
+## PENDÊNCIAS QUE DEPENDEM DE OUTROS
+- Coordenador: mesclar #225 na lab (já comentado "pronto para merge na lab").
+- Bia: tiers/cadência/luz/trevas (TIERCFG em regiao1-progressao.js, aplicarEfeito, bonusCategoriaPoder) — não conflita com meus arquivos de regras se ela partir da lab com #225.
+- UI (dioh291/Bia): botão "Auto formar" e toggle idle.autoFormarCampanha ainda NÃO têm interface; a lógica expõe window.autoFormarCampanhaPrincipal.
 
-## Depende de você
-- Nada além do item 1.
+## O QUE EU PRECISO DE OUTROS
+- Nada bloqueante. Se o E2E ou o celular mostrar bug de regra, abrir issue/comentário no PR citando asutaroto291.
+
+## ADIADO PELO USUÁRIO (não mexer)
+- Curva de XP e balanceamento de chefes (chefe 1-10 = 5,3%).
+
+## PRÓXIMA AÇÃO MINHA
+- Corrigir qualquer bug de regra reportado; do contrário, aguardar novas tarefas.
