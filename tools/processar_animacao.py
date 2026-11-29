@@ -11,11 +11,11 @@ Recursos:
   - Remoção de chroma (magenta ou verde) com despill fiel a tools/recortar_folha.py (sem manchar marrons/vermelhos)
     e suavização de borda para eliminar franja.
   - Recorte estável das 3 vistas usando a caixa envolvente unificada de todos os frames (sem pulo de câmera).
-  - Espelhamento automático de direita -> esquerda.
+  - Espelhamento opcional de direita -> esquerda (desative com --sem-espelhar para espécies assimétricas).
   - Padronização de canvas, escala compartilhada entre idle e andar (via meta.json) e alinhamento da linha dos pés.
   - Controle automático de peso: meta < 600 KB por loop no celular (ajusta CRF/qualidade se necessário).
   - Modo de conferência (--validar): checa peso < 600 KB, loop sem pulo, ausência de franja de chroma,
-    escala/linha dos pés entre idle e andar e espelhamento direita/esquerda.
+    escala/linha dos pés entre idle e andar e espelhamento direita/esquerda, respeitando `temEsquerda: false`.
 
 Uso:
   python3 tools/processar_animacao.py --entrada video.mp4 --especie cervomusgo --acao idle [--chroma magenta|verde] [--fps 12] [--tamanho 256]
@@ -55,7 +55,9 @@ def remover_chroma_rgba(img: Image.Image, chroma: str = "magenta") -> Image.Imag
             r, g, b = src[i], src[i + 1], src[i + 2]
             mx = r if r >= b else b
             fundo = g - mx
-            a = 255 - (fundo - 40) * 4
+            # O Flow comprime #00B140 para tons próximos de #0AA65A; tolerância 40
+            # deixava um retângulo esverdeado semitransparente atrás das animações.
+            a = 255 - (fundo - 12) * 4
             if a < 0:
                 a = 0
             elif a > 255:
@@ -313,8 +315,52 @@ def regioes_lateral_topo(frames_rgba: list[Image.Image], lateral: str) -> dict[s
         else:
             ini = None
     corte = melhor[1] + melhor[0] // 2 if melhor[0] >= 4 and melhor[1] is not None else round(h * ALTURA_TOPO_REF)
+    # As vistas inferiores podem avançar alguns pixels para a faixa de cima durante a animação.
+    # Isola a maior silhueta central da faixa superior e limita o recorte lateral ao seu envelope,
+    # evitando que pontas da frente/costas apareçam no vídeo de perfil.
+    escala_mascara = 4
+    x_min, x_max = w, 0
+    for fr in frames_rgba:
+        alfa = fr.crop((0, 0, w, corte)).getchannel("A").point(lambda v: 255 if v > 128 else 0)
+        mw = max(1, (w + escala_mascara - 1) // escala_mascara)
+        mh = max(1, (corte + escala_mascara - 1) // escala_mascara)
+        mascara = alfa.resize((mw, mh), Image.Resampling.NEAREST).tobytes()
+        vistos = bytearray(mw * mh)
+        melhor_area = 0
+        melhor_box = None
+        for inicio, visivel in enumerate(mascara):
+            if not visivel or vistos[inicio]:
+                continue
+            pilha = [inicio]
+            vistos[inicio] = 1
+            area = 0
+            bx0 = bx1 = inicio % mw
+            by0 = by1 = inicio // mw
+            while pilha:
+                idx = pilha.pop()
+                x, y = idx % mw, idx // mw
+                area += 1
+                bx0, bx1 = min(bx0, x), max(bx1, x)
+                by0, by1 = min(by0, y), max(by1, y)
+                for vizinho in (idx - 1 if x else -1, idx + 1 if x + 1 < mw else -1, idx - mw if y else -1, idx + mw if y + 1 < mh else -1):
+                    if vizinho >= 0 and mascara[vizinho] and not vistos[vizinho]:
+                        vistos[vizinho] = 1
+                        pilha.append(vizinho)
+            centro_x = (bx0 + bx1) / 2
+            melhor_centro = (melhor_box[0] + melhor_box[2]) / 2 if melhor_box else float("inf")
+            if area > melhor_area or (area == melhor_area and abs(centro_x - mw / 2) < abs(melhor_centro - mw / 2)):
+                melhor_area = area
+                melhor_box = (bx0, by0, bx1, by1)
+        if melhor_box and melhor_area >= 4:
+            x_min = min(x_min, melhor_box[0] * escala_mascara)
+            x_max = max(x_max, min(w, (melhor_box[2] + 1) * escala_mascara))
+    if x_min < x_max:
+        margem_x = max(8, round(w * 0.05))
+        lateral_x0, lateral_x1 = max(0, x_min - margem_x), min(w, x_max + margem_x)
+    else:
+        lateral_x0, lateral_x1 = 0, w
     meio = w // 2
-    return {lateral: (0, 0, w, corte), "frente": (0, corte, meio, h), "costas": (meio, corte, w, h)}
+    return {lateral: (lateral_x0, 0, lateral_x1, corte), "frente": (0, corte, meio, h), "costas": (meio, corte, w, h)}
 
 
 def detectar_direcao_cabeca(frames_rgba: list[Image.Image], regiao: tuple[int, int, int, int]) -> tuple[str | None, float]:
@@ -428,6 +474,7 @@ def processar_animacao(
 
         # DIREÇÃO: a arte oficial aponta para a direita; vira a lateral que veio para o lado errado
         inversoes: dict[str, Any] = {}
+        direcoes_laterais: dict[str, Any] = {}
         viradas: set[str] = set()
         for nome in lista_vistas:
             if nome not in LATERAIS:
@@ -436,6 +483,13 @@ def processar_animacao(
                 aponta, conf, fonte = lateral_aponta, None, "forcada"
             else:
                 aponta, conf = detectar_direcao_cabeca(rgba, regioes[nome]); fonte = "detectada"
+            direcoes_laterais[nome] = {
+                "apontavaPara": aponta,
+                "esperado": nome,
+                "fonte": fonte,
+                "confianca": None if conf is None else round(conf, 2),
+                "invertida": aponta is not None and aponta != nome,
+            }
             if aponta is not None and aponta != nome:
                 viradas.add(nome)
                 inversoes[nome] = {"apontavaPara": aponta, "esperado": nome, "fonte": fonte, "confianca": None if conf is None else round(conf, 2)}
@@ -509,7 +563,7 @@ def processar_animacao(
             _d["trecho"] = [trecho[0], trecho[1]]
         acoes_prev[acao] = {**(acoes_prev.get(acao) or {}), **gerados}
         pipeline_prev = dict(meta_existente.get("pipeline") or {})
-        pipeline_prev[acao] = {"layout": layout, "inversoes": inversoes, "fatorEscala": {n: round(f, 3) for n, f in fator.items()}, "trecho": [trecho[0], trecho[1]]}
+        pipeline_prev[acao] = {"layout": layout, "inversoes": inversoes, "direcoesLaterais": direcoes_laterais, "fatorEscala": {n: round(f, 3) for n, f in fator.items()}, "trecho": [trecho[0], trecho[1]]}
         meta_novo = {
             **meta_existente,
             "especie": slug,
@@ -583,6 +637,9 @@ def validar_pasta_especie(pasta: Path, limite_kb: int = LIMITE_KB_CELULAR) -> di
     for ac in acoes_encontradas:
         metricas[ac] = {}
         for d in TODAS_DIRECOES:
+            if d == "esquerda" and meta.get("temEsquerda") is False:
+                # Sem vista esquerda de origem: o runtime espelha a direita apenas para espécies simétricas.
+                continue
             p_webp = pasta / f"{ac}-{d}.webp"
             p_webm = pasta / f"{ac}-{d}.webm"
             if not p_webp.exists() and not p_webm.exists():

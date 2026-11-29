@@ -1,0 +1,154 @@
+{
+  "temEsquerda": false,
+  "simetrica": true,
+  "especie": "trovoresta-f2",
+  "tamanho": 256,
+  "fps": 12,
+  "chroma": "magenta",
+  "margemPesPx": 15,
+  "escalaReferencia": 0.769231,
+  "acoes": {
+    "idle": {
+      "frente": {
+        "webpKB": 228.4,
+        "webmKB": 40.6,
+        "frames": 42,
+        "origem": "direta",
+        "trecho": [
+          1,
+          43
+        ]
+      },
+      "direita": {
+        "webpKB": 409.6,
+        "webmKB": 80.0,
+        "frames": 42,
+        "origem": "direta",
+        "trecho": [
+          1,
+          43
+        ]
+      },
+      "costas": {
+        "webpKB": 209.9,
+        "webmKB": 44.0,
+        "frames": 42,
+        "origem": "direta",
+        "trecho": [
+          1,
+          43
+        ]
+      }
+    },
+    "andar": {
+      "frente": {
+        "webpKB": 126.5,
+        "webmKB": 48.0,
+        "frames": 30,
+        "origem": "direta",
+        "trecho": [
+          15,
+          45
+        ]
+      },
+      "direita": {
+        "webpKB": 264.9,
+        "webmKB": 100.7,
+        "frames": 30,
+        "origem": "direta",
+        "trecho": [
+          15,
+          45
+        ]
+      },
+      "costas": {
+        "webpKB": 112.9,
+        "webmKB": 46.4,
+        "frames": 30,
+        "origem": "direta",
+        "trecho": [
+          15,
+          45
+        ]
+      }
+    }
+  },
+  "pipeline": {
+    "idle": {
+      "layout": "lado-a-lado",
+      "inversoes": {},
+      "direcoesLaterais": {
+        "direita": {
+          "apontavaPara": "direita",
+          "esperado": "direita",
+          "fonte": "detectada",
+          "confianca": 2.68,
+          "invertida": false
+        }
+      },
+      "fatorEscala": {
+        "frente": 0.991,
+        "direita": 1.0,
+        "costas": 1.014
+      },
+      "trecho": [
+        1,
+        43
+      ]
+    },
+    "andar": {
+      "layout": "lado-a-lado",
+      "inversoes": {},
+      "direcoesLaterais": {
+        "direita": {
+          "apontavaPara": "direita",
+          "esperado": "direita",
+          "fonte": "detectada",
+          "confianca": 3.12,
+          "invertida": false
+        }
+      },
+      "fatorEscala": {
+        "frente": 0.982,
+        "direita": 1.0,
+        "costas": 0.977
+      },
+      "trecho": [
+        15,
+        45
+      ]
+    }
+  },
+  "fontesFlow": {
+    "idle": {
+      "branch": "origin/codex/banner-permanente-animacoes",
+      "commit": "d44cdca3c46b282f564d86a53d7f942d6215b4a1",
+      "path": "assets/confusion/animacoes/_entrada/banner-permanente-2026-11-28/trovoresta/forma-2/idle/Animate_creature_image_idle_loop_2de0059e_1080p.mp4",
+      "sha256": "47caa802eae0f7bc03a6bb631a0f3a8183b431e0eee9aeec2cf52d2d6cba7d2e",
+      "resolucao": "1920x1080",
+      "duracaoSegundos": 3.92,
+      "preservadoSemAlteracao": true,
+      "preprocessamentoTemporario": "768x432, Lanczos, 12 fps; MP4 de origem intacto"
+    },
+    "andar": {
+      "branch": "origin/codex/banner-permanente-animacoes",
+      "commit": "d44cdca3c46b282f564d86a53d7f942d6215b4a1",
+      "path": "assets/confusion/animacoes/_entrada/banner-permanente-2026-11-28/trovoresta/forma-2/walk/Animate_creature_walking_in_place_8372bfad_1080p.mp4",
+      "sha256": "f679e6eeb7ad39b2bf390372bb37d47dfc76c9569b7adf8829c0162b13a78089",
+      "resolucao": "1920x1080",
+      "duracaoSegundos": 3.92,
+      "preservadoSemAlteracao": true,
+      "preprocessamentoTemporario": "768x432, Lanczos, 12 fps; MP4 de origem intacto"
+    }
+  },
+  "layoutEntrada": "lado-a-lado",
+  "vistasEntrada": [
+    "frente",
+    "direita",
+    "costas"
+  ],
+  "referenciaFrontal": {
+    "arquivo": "exec-6bfeaff3-07dd-4ac9-a9b9-e9b7caeae931.png",
+    "sha256": "3a26a8105ce019715383f79a0287788ea7c0cff20eda9dc089869e44e8aabc60"
+  }
+}

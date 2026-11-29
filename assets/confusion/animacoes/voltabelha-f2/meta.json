@@ -1,0 +1,168 @@
+{
+  "temEsquerda": false,
+  "simetrica": true,
+  "especie": "voltabelha-f2",
+  "tamanho": 256,
+  "fps": 12,
+  "chroma": "magenta",
+  "margemPesPx": 15,
+  "escalaReferencia": 0.530093,
+  "acoes": {
+    "idle": {
+      "frente": {
+        "webpKB": 169.9,
+        "webmKB": 41.7,
+        "frames": 44,
+        "origem": "direta",
+        "trecho": [
+          2,
+          46
+        ]
+      },
+      "direita": {
+        "webpKB": 139.8,
+        "webmKB": 35.3,
+        "frames": 44,
+        "origem": "invertida",
+        "trecho": [
+          2,
+          46
+        ]
+      },
+      "costas": {
+        "webpKB": 164.9,
+        "webmKB": 39.6,
+        "frames": 44,
+        "origem": "direta",
+        "trecho": [
+          2,
+          46
+        ]
+      }
+    },
+    "andar": {
+      "frente": {
+        "webpKB": 102.8,
+        "webmKB": 36.8,
+        "frames": 28,
+        "origem": "direta",
+        "trecho": [
+          15,
+          43
+        ]
+      },
+      "direita": {
+        "webpKB": 92.7,
+        "webmKB": 38.6,
+        "frames": 28,
+        "origem": "invertida",
+        "trecho": [
+          15,
+          43
+        ]
+      },
+      "costas": {
+        "webpKB": 103.8,
+        "webmKB": 37.0,
+        "frames": 28,
+        "origem": "direta",
+        "trecho": [
+          15,
+          43
+        ]
+      }
+    }
+  },
+  "pipeline": {
+    "idle": {
+      "layout": "lado-a-lado",
+      "inversoes": {
+        "direita": {
+          "apontavaPara": "esquerda",
+          "esperado": "direita",
+          "fonte": "detectada",
+          "confianca": 1.5
+        }
+      },
+      "direcoesLaterais": {
+        "direita": {
+          "apontavaPara": "esquerda",
+          "esperado": "direita",
+          "fonte": "detectada",
+          "confianca": 1.5,
+          "invertida": true
+        }
+      },
+      "fatorEscala": {
+        "frente": 1.0,
+        "direita": 1.0,
+        "costas": 1.0
+      },
+      "trecho": [
+        2,
+        46
+      ]
+    },
+    "andar": {
+      "layout": "lado-a-lado",
+      "inversoes": {
+        "direita": {
+          "apontavaPara": "esquerda",
+          "esperado": "direita",
+          "fonte": "detectada",
+          "confianca": 2.14
+        }
+      },
+      "direcoesLaterais": {
+        "direita": {
+          "apontavaPara": "esquerda",
+          "esperado": "direita",
+          "fonte": "detectada",
+          "confianca": 2.14,
+          "invertida": true
+        }
+      },
+      "fatorEscala": {
+        "frente": 0.993,
+        "direita": 1.0,
+        "costas": 0.98
+      },
+      "trecho": [
+        15,
+        43
+      ]
+    }
+  },
+  "fontesFlow": {
+    "idle": {
+      "branch": "origin/codex/banner-permanente-animacoes",
+      "commit": "d44cdca3c46b282f564d86a53d7f942d6215b4a1",
+      "path": "assets/confusion/animacoes/_entrada/banner-permanente-2026-11-28/voltabelha/forma-2/idle/Animate_creature_idle_loop_e6bfdc8e_1080p.mp4",
+      "sha256": "343203418b2650f8e1f50d06aa3f8a0391e4d0764c29bf284b17f7d99c271388",
+      "resolucao": "1920x1080",
+      "duracaoSegundos": 3.92,
+      "preservadoSemAlteracao": true,
+      "preprocessamentoTemporario": "768x432, Lanczos, 12 fps; MP4 de origem intacto"
+    },
+    "andar": {
+      "branch": "origin/codex/banner-permanente-animacoes",
+      "commit": "d44cdca3c46b282f564d86a53d7f942d6215b4a1",
+      "path": "assets/confusion/animacoes/_entrada/banner-permanente-2026-11-28/voltabelha/forma-2/walk/Animate_creature_walking_in_place_405b5e6a_1080p.mp4",
+      "sha256": "778aa6cead5c8c8ae71b4dfe8a3de48effda3c8554c3f756c1eed23b4e87d06c",
+      "resolucao": "1920x1080",
+      "duracaoSegundos": 3.92,
+      "preservadoSemAlteracao": true,
+      "preprocessamentoTemporario": "768x432, Lanczos, 12 fps; MP4 de origem intacto"
+    }
+  },
+  "layoutEntrada": "lado-a-lado",
+  "vistasEntrada": [
+    "frente",
+    "direita",
+    "costas"
+  ],
+  "referenciaFrontal": {
+    "arquivo": "exec-9a772796-f650-4920-a0c1-bda34b3d85eb.png",
+    "sha256": "1222392fa8fa821e6e1a235e82f735ceee77619450db4684dfa500fb93f2a53e"
+  }
+}

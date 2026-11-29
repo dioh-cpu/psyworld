@@ -1,0 +1,155 @@
+{
+  "temEsquerda": false,
+  "simetrica": false,
+  "especie": "cobrabufalo-f2",
+  "tamanho": 256,
+  "fps": 12,
+  "chroma": "magenta",
+  "margemPesPx": 15,
+  "escalaReferencia": 0.895522,
+  "acoes": {
+    "idle": {
+      "frente": {
+        "webpKB": 241.0,
+        "webmKB": 59.9,
+        "frames": 37,
+        "origem": "direta",
+        "trecho": [
+          0,
+          37
+        ]
+      },
+      "direita": {
+        "webpKB": 409.7,
+        "webmKB": 101.6,
+        "frames": 37,
+        "origem": "direta",
+        "trecho": [
+          0,
+          37
+        ]
+      },
+      "costas": {
+        "webpKB": 220.7,
+        "webmKB": 63.6,
+        "frames": 37,
+        "origem": "direta",
+        "trecho": [
+          0,
+          37
+        ]
+      }
+    },
+    "andar": {
+      "frente": {
+        "webpKB": 130.2,
+        "webmKB": 48.7,
+        "frames": 34,
+        "origem": "direta",
+        "trecho": [
+          12,
+          46
+        ]
+      },
+      "direita": {
+        "webpKB": 373.7,
+        "webmKB": 136.1,
+        "frames": 34,
+        "origem": "direta",
+        "trecho": [
+          12,
+          46
+        ]
+      },
+      "costas": {
+        "webpKB": 193.7,
+        "webmKB": 74.6,
+        "frames": 34,
+        "origem": "direta",
+        "trecho": [
+          12,
+          46
+        ]
+      }
+    }
+  },
+  "pipeline": {
+    "idle": {
+      "layout": "lado-a-lado",
+      "inversoes": {},
+      "direcoesLaterais": {
+        "direita": {
+          "apontavaPara": "direita",
+          "esperado": "direita",
+          "fonte": "detectada",
+          "confianca": 1.68,
+          "invertida": false
+        }
+      },
+      "fatorEscala": {
+        "frente": 0.977,
+        "direita": 1.0,
+        "costas": 0.955
+      },
+      "trecho": [
+        0,
+        37
+      ]
+    },
+    "andar": {
+      "layout": "lado-a-lado",
+      "inversoes": {},
+      "direcoesLaterais": {
+        "direita": {
+          "apontavaPara": "direita",
+          "esperado": "direita",
+          "fonte": "detectada",
+          "confianca": 1.56,
+          "invertida": false
+        }
+      },
+      "fatorEscala": {
+        "frente": 0.7,
+        "direita": 1.0,
+        "costas": 0.944
+      },
+      "trecho": [
+        12,
+        46
+      ]
+    }
+  },
+  "fontesFlow": {
+    "idle": {
+      "branch": "origin/codex/banner-permanente-animacoes",
+      "commit": "d44cdca3c46b282f564d86a53d7f942d6215b4a1",
+      "path": "assets/confusion/animacoes/_entrada/banner-permanente-2026-11-28/cobrabufalo/forma-2/idle/Animate_creature_calm_idle_loop_5f9990b5_1080p.mp4",
+      "sha256": "1f31b2751c1733fdd3d97a8fa781085a62d431607b0d15a1349a20ea726740f6",
+      "resolucao": "1920x1080",
+      "duracaoSegundos": 3.92,
+      "preservadoSemAlteracao": true,
+      "preprocessamentoTemporario": "768x432, Lanczos, 12 fps; MP4 de origem intacto"
+    },
+    "andar": {
+      "branch": "origin/codex/banner-permanente-animacoes",
+      "commit": "d44cdca3c46b282f564d86a53d7f942d6215b4a1",
+      "path": "assets/confusion/animacoes/_entrada/banner-permanente-2026-11-28/cobrabufalo/forma-2/walk/Creature_walking_in_place_e4711c7a_1080p.mp4",
+      "sha256": "d84d758a430b45c319d1774cd3fec24a564cec88747958f0a49be2f13b78ab2d",
+      "resolucao": "1920x1080",
+      "duracaoSegundos": 3.92,
+      "preservadoSemAlteracao": true,
+      "preprocessamentoTemporario": "768x432, Lanczos, 12 fps; MP4 de origem intacto"
+    }
+  },
+  "layoutEntrada": "lado-a-lado",
+  "vistasEntrada": [
+    "frente",
+    "direita",
+    "costas"
+  ],
+  "referenciaFrontal": {
+    "arquivo": "exec-37ac8fd1-d610-44f4-ab96-cf8eb9982c4f.png",
+    "sha256": "3f5e52739b8f4f1aca6545291f235b1ce3312cf0271330210a281642993da595"
+  },
+  "motivoSemEspelhamento": "folhagem ornamental de um lado"
+}

@@ -80,9 +80,36 @@ export function criarPose({ fig, base, src, lado, escalaX = 1, zoom = 1, bbox, e
 // - Mesma escala e linha dos pés (bottom:0 / object-position:center bottom) entre `idle` e `andar`.
 // Espécies sem vídeo publicado mantêm a arte parada + pose de ataque sem disparar 404.
 // Por forma: '<slug>-f1'/'-f2'/'-f3' (cada evolução tem o próprio loop); '<slug>' sozinho vale para todas as formas
-export const ANIMACOES_V2_ESPECIES = new Set(['cervomusgo-f1', 'cervomusgo-f2', 'cervomusgo-f3']);
+export const ANIMACOES_V2_ESPECIES = new Set([
+  'cervomusgo-f1', 'cervomusgo-f2', 'cervomusgo-f3',
+  'ambarasa-f2', 'bronzelo-f2', 'calquelon-f2', 'cobrabufalo-f2', 'colmeiro-f2', 'falesario-f2',
+  'florivel-f3', 'ignaraz-f3', 'ignavor-f2', 'latonhorn-f2', 'lavandria-f2', 'melifalcao-f2',
+  'tatuveludo-f2', 'trovoresta-f2', 'vaelirion-f3', 'ventassol-f2', 'vesprata-f2', 'voltabelha-f2', 'zunifaisca-f2',
+]);
 // Metadados por slug: { temEsquerda?: boolean, simetrica?: boolean } (padrão: temEsquerda=true, simetrica=true)
-export const ANIMACOES_V2_META = new Map();
+// Este lote tem três vistas (lateral direita, frente e costas), sem uma lateral esquerda original.
+// O runtime só espelha a lateral para espécies com silhueta bilateralmente simétrica; detalhes de um lado ficam estáticos até existir vídeo próprio.
+export const ANIMACOES_V2_META = new Map([
+  ['ambarasa-f2', { temEsquerda: false, simetrica: true }],
+  ['bronzelo-f2', { temEsquerda: false, simetrica: false }], // concha espiralada é assimétrica
+  ['calquelon-f2', { temEsquerda: false, simetrica: true }],
+  ['cobrabufalo-f2', { temEsquerda: false, simetrica: false }], // folhagem ornamental aparece de modo assimétrico na referência frontal
+  ['colmeiro-f2', { temEsquerda: false, simetrica: true }],
+  ['falesario-f2', { temEsquerda: false, simetrica: true }],
+  ['florivel-f3', { temEsquerda: false, simetrica: false }], // galhos e flores da árvore têm distribuição assimétrica
+  ['ignaraz-f3', { temEsquerda: false, simetrica: true }],
+  ['ignavor-f2', { temEsquerda: false, simetrica: false }], // chama/ornamento lateral aparece apenas de um lado
+  ['latonhorn-f2', { temEsquerda: false, simetrica: true }],
+  ['lavandria-f2', { temEsquerda: false, simetrica: true }],
+  ['melifalcao-f2', { temEsquerda: false, simetrica: true }],
+  ['tatuveludo-f2', { temEsquerda: false, simetrica: true }],
+  ['trovoresta-f2', { temEsquerda: false, simetrica: true }],
+  ['vaelirion-f3', { temEsquerda: false, simetrica: true }],
+  ['ventassol-f2', { temEsquerda: false, simetrica: true }],
+  ['vesprata-f2', { temEsquerda: false, simetrica: true }],
+  ['voltabelha-f2', { temEsquerda: false, simetrica: true }],
+  ['zunifaisca-f2', { temEsquerda: false, simetrica: false }], // cauda curva visivelmente para um lado na referência frontal
+]);
 
 const slugAnim = (esp) => String(esp || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 

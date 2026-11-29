@@ -1,0 +1,168 @@
+{
+  "temEsquerda": false,
+  "simetrica": true,
+  "especie": "vesprata-f2",
+  "tamanho": 256,
+  "fps": 12,
+  "chroma": "verde",
+  "margemPesPx": 15,
+  "escalaReferencia": 0.3125,
+  "acoes": {
+    "idle": {
+      "direita": {
+        "webpKB": 179.0,
+        "webmKB": 27.3,
+        "frames": 41,
+        "origem": "invertida",
+        "trecho": [
+          1,
+          42
+        ]
+      },
+      "frente": {
+        "webpKB": 125.8,
+        "webmKB": 21.4,
+        "frames": 41,
+        "origem": "direta",
+        "trecho": [
+          1,
+          42
+        ]
+      },
+      "costas": {
+        "webpKB": 121.3,
+        "webmKB": 20.2,
+        "frames": 41,
+        "origem": "direta",
+        "trecho": [
+          1,
+          42
+        ]
+      }
+    },
+    "andar": {
+      "direita": {
+        "webpKB": 114.2,
+        "webmKB": 26.9,
+        "frames": 27,
+        "origem": "invertida",
+        "trecho": [
+          12,
+          39
+        ]
+      },
+      "frente": {
+        "webpKB": 83.7,
+        "webmKB": 22.2,
+        "frames": 27,
+        "origem": "direta",
+        "trecho": [
+          12,
+          39
+        ]
+      },
+      "costas": {
+        "webpKB": 82.1,
+        "webmKB": 20.5,
+        "frames": 27,
+        "origem": "direta",
+        "trecho": [
+          12,
+          39
+        ]
+      }
+    }
+  },
+  "pipeline": {
+    "idle": {
+      "layout": "lateral-topo",
+      "inversoes": {
+        "direita": {
+          "apontavaPara": "esquerda",
+          "esperado": "direita",
+          "fonte": "detectada",
+          "confianca": 3.8
+        }
+      },
+      "direcoesLaterais": {
+        "direita": {
+          "apontavaPara": "esquerda",
+          "esperado": "direita",
+          "fonte": "detectada",
+          "confianca": 3.8,
+          "invertida": true
+        }
+      },
+      "fatorEscala": {
+        "direita": 1.0,
+        "frente": 0.846,
+        "costas": 0.846
+      },
+      "trecho": [
+        1,
+        42
+      ]
+    },
+    "andar": {
+      "layout": "lateral-topo",
+      "inversoes": {
+        "direita": {
+          "apontavaPara": "esquerda",
+          "esperado": "direita",
+          "fonte": "detectada",
+          "confianca": 1.93
+        }
+      },
+      "direcoesLaterais": {
+        "direita": {
+          "apontavaPara": "esquerda",
+          "esperado": "direita",
+          "fonte": "detectada",
+          "confianca": 1.93,
+          "invertida": true
+        }
+      },
+      "fatorEscala": {
+        "direita": 1.0,
+        "frente": 0.895,
+        "costas": 0.895
+      },
+      "trecho": [
+        12,
+        39
+      ]
+    }
+  },
+  "fontesFlow": {
+    "idle": {
+      "branch": "origin/codex/banner-permanente-animacoes",
+      "commit": "d44cdca3c46b282f564d86a53d7f942d6215b4a1",
+      "path": "assets/confusion/animacoes/_entrada/banner-permanente-2026-11-28/vesprata/forma-2/idle/Animate_creature_idle_loop_7023b7d5_1080p.mp4",
+      "sha256": "da5ee5e3a6cd881f29560f389137e9b51c338a797ca537e708d89168ec124ead",
+      "resolucao": "1920x1080",
+      "duracaoSegundos": 3.92,
+      "preservadoSemAlteracao": true,
+      "preprocessamentoTemporario": "768x432, Lanczos, 12 fps; MP4 de origem intacto"
+    },
+    "andar": {
+      "branch": "origin/codex/banner-permanente-animacoes",
+      "commit": "d44cdca3c46b282f564d86a53d7f942d6215b4a1",
+      "path": "assets/confusion/animacoes/_entrada/banner-permanente-2026-11-28/vesprata/forma-2/walk/Creature_walking_in_place_416160b5_1080p.mp4",
+      "sha256": "777c1b0d1561431561a8d5fdc6f057bce4d2c8da65891f14cbc23348ed76b6ba",
+      "resolucao": "1920x1080",
+      "duracaoSegundos": 3.92,
+      "preservadoSemAlteracao": true,
+      "preprocessamentoTemporario": "768x432, Lanczos, 12 fps; MP4 de origem intacto"
+    }
+  },
+  "layoutEntrada": "lateral-topo",
+  "vistasEntrada": [
+    "direita",
+    "frente",
+    "costas"
+  ],
+  "referenciaFrontal": {
+    "arquivo": "exec-5d42fd7a-4d36-4d2f-881e-21f21562ced3.png",
+    "sha256": "dd9984981f02d897d72f2cea104382bd7c743afb129d449b289576ae28849d0d"
+  }
+}

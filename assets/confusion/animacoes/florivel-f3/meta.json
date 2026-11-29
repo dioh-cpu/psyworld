@@ -1,0 +1,169 @@
+{
+  "temEsquerda": false,
+  "simetrica": false,
+  "especie": "florivel-f3",
+  "tamanho": 256,
+  "fps": 12,
+  "chroma": "magenta",
+  "margemPesPx": 15,
+  "escalaReferencia": 1.043478,
+  "acoes": {
+    "idle": {
+      "frente": {
+        "webpKB": 518.6,
+        "webmKB": 100.8,
+        "frames": 46,
+        "origem": "direta",
+        "trecho": [
+          0,
+          46
+        ]
+      },
+      "direita": {
+        "webpKB": 595.1,
+        "webmKB": 159.5,
+        "frames": 46,
+        "origem": "invertida",
+        "trecho": [
+          0,
+          46
+        ]
+      },
+      "costas": {
+        "webpKB": 538.3,
+        "webmKB": 111.2,
+        "frames": 46,
+        "origem": "direta",
+        "trecho": [
+          0,
+          46
+        ]
+      }
+    },
+    "andar": {
+      "frente": {
+        "webpKB": 293.2,
+        "webmKB": 99.2,
+        "frames": 25,
+        "origem": "direta",
+        "trecho": [
+          15,
+          40
+        ]
+      },
+      "direita": {
+        "webpKB": 308.0,
+        "webmKB": 114.8,
+        "frames": 25,
+        "origem": "invertida",
+        "trecho": [
+          15,
+          40
+        ]
+      },
+      "costas": {
+        "webpKB": 285.7,
+        "webmKB": 97.1,
+        "frames": 25,
+        "origem": "direta",
+        "trecho": [
+          15,
+          40
+        ]
+      }
+    }
+  },
+  "pipeline": {
+    "idle": {
+      "layout": "lado-a-lado",
+      "inversoes": {
+        "direita": {
+          "apontavaPara": "esquerda",
+          "esperado": "direita",
+          "fonte": "detectada",
+          "confianca": 1.44
+        }
+      },
+      "direcoesLaterais": {
+        "direita": {
+          "apontavaPara": "esquerda",
+          "esperado": "direita",
+          "fonte": "detectada",
+          "confianca": 1.44,
+          "invertida": true
+        }
+      },
+      "fatorEscala": {
+        "frente": 0.942,
+        "direita": 1.0,
+        "costas": 0.989
+      },
+      "trecho": [
+        0,
+        46
+      ]
+    },
+    "andar": {
+      "layout": "lado-a-lado",
+      "inversoes": {
+        "direita": {
+          "apontavaPara": "esquerda",
+          "esperado": "direita",
+          "fonte": "detectada",
+          "confianca": 1.28
+        }
+      },
+      "direcoesLaterais": {
+        "direita": {
+          "apontavaPara": "esquerda",
+          "esperado": "direita",
+          "fonte": "detectada",
+          "confianca": 1.28,
+          "invertida": true
+        }
+      },
+      "fatorEscala": {
+        "frente": 0.978,
+        "direita": 1.0,
+        "costas": 0.984
+      },
+      "trecho": [
+        15,
+        40
+      ]
+    }
+  },
+  "fontesFlow": {
+    "idle": {
+      "branch": "origin/codex/banner-permanente-animacoes",
+      "commit": "d44cdca3c46b282f564d86a53d7f942d6215b4a1",
+      "path": "assets/confusion/animacoes/_entrada/banner-permanente-2026-11-28/florivel/forma-3/idle/Animate_creature_idle_loop_1725dcdf_1080p.mp4",
+      "sha256": "544e6f1492d8434df1ce64b14b34b50c7467e065408c8ba20a12b6ffdef030fa",
+      "resolucao": "1920x1080",
+      "duracaoSegundos": 3.92,
+      "preservadoSemAlteracao": true,
+      "preprocessamentoTemporario": "768x432, Lanczos, 12 fps; MP4 de origem intacto"
+    },
+    "andar": {
+      "branch": "origin/codex/banner-permanente-animacoes",
+      "commit": "d44cdca3c46b282f564d86a53d7f942d6215b4a1",
+      "path": "assets/confusion/animacoes/_entrada/banner-permanente-2026-11-28/florivel/forma-3/walk/Creature_performing_walking_anim…_1cc924fc_1080p.mp4",
+      "sha256": "b2c7009c4dad2ed86b1a75aa8f493fde6625a6c3a5e19e19c0de432cbac79f40",
+      "resolucao": "1920x1080",
+      "duracaoSegundos": 3.92,
+      "preservadoSemAlteracao": true,
+      "preprocessamentoTemporario": "768x432, Lanczos, 12 fps; MP4 de origem intacto"
+    }
+  },
+  "layoutEntrada": "lado-a-lado",
+  "vistasEntrada": [
+    "frente",
+    "direita",
+    "costas"
+  ],
+  "referenciaFrontal": {
+    "arquivo": "exec-4311b97a-2861-4709-87f0-428099f462d6.png",
+    "sha256": "07a10f0cf2d134f62a548fb169411368555413e0485975a6cacc0d29214acd04"
+  },
+  "motivoSemEspelhamento": "galhos e flores distribuídos de modo assimétrico"
+}
