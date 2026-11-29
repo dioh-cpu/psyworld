@@ -2,7 +2,15 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<base href="/confusion/web/teste-quarteirao/">
+<script>
+(function () {
+  var seg = '/confusion/web/teste-quarteirao/';
+  var i = location.pathname.indexOf(seg);
+  var b = document.createElement('base');
+  b.href = i >= 0 ? location.pathname.slice(0, i + seg.length) : seg;
+  document.head.appendChild(b);
+})();
+</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Confusion Waves : Double Perspective - Idle Game</title>
 <meta name="theme-color" content="#24152d">
