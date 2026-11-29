@@ -325,12 +325,15 @@ function spriteNoCampo(u, artes) {
   const desejada = u.lado === 'a' ? 'direita' : 'esquerda';
   const sentido = direcao !== 'frente' && direcao !== desejada ? -1 : 1;
   const pose = POSES_BATALHA[original];
+  const tier = Math.max(1, Math.min(5, Number(u.tier ?? u.raridade) || 3));
+  // Mantém o porte da arte e deixa a diferença de tier legível sem empurrar a unidade para fora da vaga.
+  const escalaTier = [0.92, 0.96, 1, 1.06, 1.12][tier - 1];
   return {
     src: `../../../${pose?.horizontal ?? perfil?.arquivo ?? original}`,
     srcRetrato: pose?.retrato ? `../../../${pose.retrato}` : null,
     escalaX: sentido * (perfil?.largura ?? 1),
     escalaAltura: perfil?.altura ?? 1,
-    zoom: perfil?.zoom ?? 1,
+    zoom: perfil?.zoom && perfil.zoom !== 1 ? perfil.zoom : escalaTier,
   };
 }
 
