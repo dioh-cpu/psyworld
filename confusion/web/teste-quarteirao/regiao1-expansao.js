@@ -225,6 +225,9 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     @media (max-height: 500px) { #modal-exp .trilha-interativa { top: 104px; max-width: min(380px, 54vw); } }
     #modal-exp .ref-dock.bloqueado { opacity: .55; }
     #modal-exp .bl { background: rgba(20,12,32,.92); border: 1.5px solid rgba(243,194,122,.34); border-radius: 10px; padding: 9px 11px; margin-bottom: 8px; font-size: 12.5px; line-height: 1.45; color: #fff3e7; text-shadow: 0 1px 2px rgba(0,0,0,.78); } #modal-exp .bl h4 { margin: 0 0 4px; font-size: 13.5px; color: #fde68a; text-shadow: 0 1px 3px rgba(0,0,0,.85); } #modal-exp .bl p { margin: 2px 0; color: #f1e7dd; }
+    #modal-exp[data-tela="guilda"] .exp-corpo > .bl:not(.cw-tut-balao) { border: 1px solid rgba(243,194,122,.58) !important; border-image: none !important; border-radius: 11px; padding: 13px 15px !important; background: linear-gradient(145deg, rgba(24,14,34,.97), rgba(38,23,49,.96)) !important; animation: none !important; box-shadow: 0 4px 14px rgba(0,0,0,.32); }
+    #modal-exp[data-tela="guilda"] .exp-corpo > .bl:not(.cw-tut-balao) h4 { margin: 0 0 7px; font-size: 15px; line-height: 1.25; color: #ffe08a; }
+    #modal-exp[data-tela="guilda"] .exp-corpo > .bl:not(.cw-tut-balao) p { margin: 4px 0; font-size: 14px; line-height: 1.45; color: #fff3e7; }
     #modal-exp .tut { border-color: #7dd3fc; background: #14304a; } #modal-exp .tut-destaque { outline: 2px solid #f3a458; box-shadow: 0 0 0 4px #f3a45844; animation: expnovo 1.4s ease-in-out infinite; }
     #modal-exp .ln { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 6px; } #modal-exp .ok { color: #4ade80; } #modal-exp .ruim { color: #fb7185; } #modal-exp .mut { color: #f1e7dd; opacity: 1; }
     #modal-exp .exp-est { color: var(--cor-est, #facc15); font-weight: 600; }

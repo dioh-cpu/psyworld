@@ -876,3 +876,6 @@ input:not([type="checkbox"]):not([type="range"]), select {
 }
 #btn-tela-cheia-global[aria-pressed="true"] { border-color: #facc15; color: #fde68a; }
 #estado-tela-cheia { position: fixed; inset-inline-end: 56px; inset-block-start: 50%; z-index: 260; max-width: min(245px, 65vw); padding: 7px 9px; background: #190e22; border-radius: 7px; color: #fff3e7; font: 12px system-ui; pointer-events: none; }
+@media (max-width: 900px) {
+  body:has(#modal-exp.aberto) #btn-tela-cheia-global { inset-block-start: clamp(50px, 16vh, 112px); translate: none; inline-size: 38px; block-size: 38px; }
+}

@@ -1,0 +1,165 @@
+{
+  "viewport": "390x844",
+  "passou": true,
+  "captura": "docs/qa/guilda-moldura/after/after-390x844.png",
+  "layout": {
+    "viewport": {
+      "w": 390,
+      "h": 844
+    },
+    "fullscreen": {
+      "x": 346,
+      "y": 112,
+      "w": 38,
+      "h": 38,
+      "right": 384,
+      "bottom": 150
+    },
+    "fullscreenOverlapsText": [],
+    "cards": [
+      {
+        "rect": {
+          "x": 12,
+          "y": 159.78125,
+          "w": 366,
+          "h": 213.234375,
+          "right": 378,
+          "bottom": 373.015625
+        },
+        "title": {
+          "x": 28,
+          "y": 173.78125,
+          "w": 334,
+          "h": 18.75,
+          "right": 362,
+          "bottom": 192.53125
+        },
+        "paragraph": {
+          "x": 28,
+          "y": 199.53125,
+          "w": 334,
+          "h": 40.59375,
+          "right": 362,
+          "bottom": 240.125
+        },
+        "text": "📘 Guilda dos Aventureiros\n\n1. Aqui você aceita contratos, busca o que pedem e volta para entregar.\n\n2. O primeiro contrato pede fibras de uma Caçada. Toque em Aceitar para começar.\n\n3. A Guilda conduz você à Fazenda e à Oficina.\n\nEntendi"
+      },
+      {
+        "rect": {
+          "x": 12,
+          "y": 381.015625,
+          "w": 366,
+          "h": 188.9375,
+          "right": 378,
+          "bottom": 569.953125
+        },
+        "title": {
+          "x": 28,
+          "y": 395.015625,
+          "w": 334,
+          "h": 18.75,
+          "right": 362,
+          "bottom": 413.765625
+        },
+        "paragraph": {
+          "x": 28,
+          "y": 420.765625,
+          "w": 334,
+          "h": 60.890625,
+          "right": 362,
+          "bottom": 481.65625
+        },
+        "text": "Fibras para o balcão\n\nA Guilda precisa de fibras para consertar o curral abandonado. Aceite, ligue o Auto-Caça na Clareira de Fibras (menu Caçadas) e volte com 6 fibras.\n\nPede: 🌿 6 Fibra · Recompensa: 120g, 5💎\n\nAceitar"
+      },
+      {
+        "rect": {
+          "x": 12,
+          "y": 577.953125,
+          "w": 366,
+          "h": 78.046875,
+          "right": 378,
+          "bottom": 656
+        },
+        "title": {
+          "x": 28,
+          "y": 591.953125,
+          "w": 334,
+          "h": 18.75,
+          "right": 362,
+          "bottom": 610.703125
+        },
+        "paragraph": {
+          "x": 28,
+          "y": 617.703125,
+          "w": 334,
+          "h": 20.296875,
+          "right": 362,
+          "bottom": 638
+        },
+        "text": "🔒 Leite fresco\n\nConclua o contrato anterior."
+      },
+      {
+        "rect": {
+          "x": 12,
+          "y": 664,
+          "w": 366,
+          "h": 78.046875,
+          "right": 378,
+          "bottom": 742.046875
+        },
+        "title": {
+          "x": 28,
+          "y": 678,
+          "w": 334,
+          "h": 18.75,
+          "right": 362,
+          "bottom": 696.75
+        },
+        "paragraph": {
+          "x": 28,
+          "y": 703.75,
+          "w": 334,
+          "h": 20.296875,
+          "right": 362,
+          "bottom": 724.046875
+        },
+        "text": "🔒 Tônico para a descida\n\nConclua o contrato anterior."
+      },
+      {
+        "rect": {
+          "x": 12,
+          "y": 750.046875,
+          "w": 366,
+          "h": 118.640625,
+          "right": 378,
+          "bottom": 868.6875
+        },
+        "title": {
+          "x": 28,
+          "y": 764.046875,
+          "w": 334,
+          "h": 18.75,
+          "right": 362,
+          "bottom": 782.796875
+        },
+        "paragraph": {
+          "x": 28,
+          "y": 789.796875,
+          "w": 334,
+          "h": 60.890625,
+          "right": 362,
+          "bottom": 850.6875
+        },
+        "text": "🔒 Contratos Diários da Guilda\n\nConclua o contrato \"Tônico para a descida\" para desbloquear 3 contratos por dia (ouro, diamantes e Tickets), renovados à meia-noite."
+      }
+    ],
+    "scroll": {
+      "height": 727,
+      "client": 676
+    },
+    "semSobreposicao": true,
+    "passou": true
+  },
+  "errosPagina": [],
+  "errosHttp": []
+}

@@ -1,0 +1,155 @@
+{
+  "viewport": "844x390",
+  "passou": true,
+  "captura": "docs/qa/guilda-moldura/before-844x390.png",
+  "layout": {
+    "viewport": {
+      "w": 844,
+      "h": 390
+    },
+    "cards": [
+      {
+        "rect": {
+          "x": 10,
+          "y": 127,
+          "w": 824,
+          "h": 172.640625,
+          "right": 834,
+          "bottom": 299.640625
+        },
+        "title": {
+          "x": 26,
+          "y": 141,
+          "w": 792,
+          "h": 18.75,
+          "right": 818,
+          "bottom": 159.75
+        },
+        "paragraph": {
+          "x": 26,
+          "y": 166.75,
+          "w": 792,
+          "h": 20.296875,
+          "right": 818,
+          "bottom": 187.046875
+        },
+        "text": "📘 Guilda dos Aventureiros\n\n1. Aqui você aceita contratos, busca o que pedem e volta para entregar.\n\n2. O primeiro contrato pede fibras de uma Caçada. Toque em Aceitar para começar.\n\n3. A Guilda conduz você à Fazenda e à Oficina.\n\nEntendi"
+      },
+      {
+        "rect": {
+          "x": 10,
+          "y": 307.640625,
+          "w": 824,
+          "h": 168.640625,
+          "right": 834,
+          "bottom": 476.28125
+        },
+        "title": {
+          "x": 26,
+          "y": 321.640625,
+          "w": 792,
+          "h": 18.75,
+          "right": 818,
+          "bottom": 340.390625
+        },
+        "paragraph": {
+          "x": 26,
+          "y": 347.390625,
+          "w": 792,
+          "h": 40.59375,
+          "right": 818,
+          "bottom": 387.984375
+        },
+        "text": "Fibras para o balcão\n\nA Guilda precisa de fibras para consertar o curral abandonado. Aceite, ligue o Auto-Caça na Clareira de Fibras (menu Caçadas) e volte com 6 fibras.\n\nPede: 🌿 6 Fibra · Recompensa: 120g, 5💎\n\nAceitar"
+      },
+      {
+        "rect": {
+          "x": 10,
+          "y": 484.28125,
+          "w": 824,
+          "h": 78.046875,
+          "right": 834,
+          "bottom": 562.328125
+        },
+        "title": {
+          "x": 26,
+          "y": 498.28125,
+          "w": 792,
+          "h": 18.75,
+          "right": 818,
+          "bottom": 517.03125
+        },
+        "paragraph": {
+          "x": 26,
+          "y": 524.03125,
+          "w": 792,
+          "h": 20.296875,
+          "right": 818,
+          "bottom": 544.328125
+        },
+        "text": "🔒 Leite fresco\n\nConclua o contrato anterior."
+      },
+      {
+        "rect": {
+          "x": 10,
+          "y": 570.328125,
+          "w": 824,
+          "h": 78.046875,
+          "right": 834,
+          "bottom": 648.375
+        },
+        "title": {
+          "x": 26,
+          "y": 584.328125,
+          "w": 792,
+          "h": 18.75,
+          "right": 818,
+          "bottom": 603.078125
+        },
+        "paragraph": {
+          "x": 26,
+          "y": 610.078125,
+          "w": 792,
+          "h": 20.296875,
+          "right": 818,
+          "bottom": 630.375
+        },
+        "text": "🔒 Tônico para a descida\n\nConclua o contrato anterior."
+      },
+      {
+        "rect": {
+          "x": 10,
+          "y": 656.375,
+          "w": 824,
+          "h": 98.34375,
+          "right": 834,
+          "bottom": 754.71875
+        },
+        "title": {
+          "x": 26,
+          "y": 670.375,
+          "w": 792,
+          "h": 18.75,
+          "right": 818,
+          "bottom": 689.125
+        },
+        "paragraph": {
+          "x": 26,
+          "y": 696.125,
+          "w": 792,
+          "h": 40.59375,
+          "right": 818,
+          "bottom": 736.71875
+        },
+        "text": "🔒 Contratos Diários da Guilda\n\nConclua o contrato \"Tônico para a descida\" para desbloquear 3 contratos por dia (ouro, diamantes e Tickets), renovados à meia-noite."
+      }
+    ],
+    "scroll": {
+      "height": 646,
+      "client": 257
+    },
+    "passou": true
+  },
+  "errosPagina": [],
+  "errosHttp": []
+}
