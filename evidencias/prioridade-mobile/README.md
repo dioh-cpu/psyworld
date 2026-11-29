@@ -23,7 +23,6 @@ As capturas originais abaixo foram enviadas como imagens embutidas na conversa. 
 | 13 | Mochila, retrato | Separar e identificar as poções de XP de Domador e de Onírico em Itens. |
 | 14 | Arena da Torre da Maré, retrato | Ordem dos turnos sobre título e botões. Unidades nas bordas e dica sobre a parte inferior do campo. |
 | 15 | Arena da Torre da Maré, paisagem | Melhorar o espaço entre unidades, barras e ações. O usuário também pediu o botão global de tela cheia. |
-
 | 16 | Resultado da Torre da Maré, retrato | Vitória com todas as barras de dano zeradas. Corrigir o fluxo de métricas e reorganizar loot, XP e ouro. |
 
 ## Prints de validação reproduzidos
