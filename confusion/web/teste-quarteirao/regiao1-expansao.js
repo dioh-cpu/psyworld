@@ -474,7 +474,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     #exp-crise .cr-etapas { display: flex; gap: 4px; margin-bottom: 6px; } #exp-crise .cr-etapas span { flex: 1; text-align: center; padding: 3px 0; font-size: 10.5px; border-radius: 6px; background: #2b1a36; } #exp-crise .cr-etapas span.on { background: #f3a458; color: #21110c; font-weight: 700; } #exp-crise .cr-etapas span.feito { background: #3f6b4a; }`;
   document.head.append(css);
 
-  const nav = document.createElement('div'); nav.id = 'exp-nav'; document.body.append(nav);
+  const nav = document.createElement('div'); nav.id = 'exp-nav'; (document.getElementById('hud-rodape') || document.body).append(nav);
   const sair = document.createElement('button'); sair.id = 'exp-sair-cacada'; sair.className = 'btn-pri'; sair.textContent = '↩ Sair da Caçada'; document.body.append(sair);
   const modal = document.createElement('div'); modal.id = 'modal-exp'; modal.className = 'modal-bg';
   modal.innerHTML = '<div class="modal-card exp-card" role="dialog" aria-modal="true"><header class="modal-head"><h3 id="exp-titulo"></h3><span id="exp-recursos" class="modal-recursos" hidden></span><button class="btn-sec" id="exp-rever" hidden>Rever tutorial</button><button class="btn-fechar" id="exp-fechar" aria-label="Fechar">✕</button></header><nav class="exp-abas" id="exp-abas"></nav><div class="exp-corpo" id="exp-corpo"></div></div>';
