@@ -1,0 +1,97 @@
+{
+  "viewport": "844x390",
+  "expanded": {
+    "viewport": [
+      844,
+      390
+    ],
+    "documentOverflow": 0,
+    "rects": {
+      "hud": {
+        "left": 12,
+        "top": 12,
+        "right": 832,
+        "bottom": 86
+      },
+      "quest-banner": {
+        "left": 8,
+        "top": 92,
+        "right": 293,
+        "bottom": 140
+      },
+      "barra-buffs": {
+        "left": 8,
+        "top": 146,
+        "right": 137,
+        "bottom": 206
+      },
+      "exp-nav": {
+        "left": 232,
+        "top": 348,
+        "right": 667,
+        "bottom": 382
+      },
+      "minilog-box": {
+        "left": 8,
+        "top": 331,
+        "right": 226,
+        "bottom": 382
+      },
+      "controles-dir": {
+        "left": 673,
+        "top": 338,
+        "right": 836,
+        "bottom": 382
+      }
+    },
+    "overlaps": [],
+    "logCollapsed": false
+  },
+  "collapsed": {
+    "viewport": [
+      844,
+      390
+    ],
+    "documentOverflow": 0,
+    "rects": {
+      "hud": {
+        "left": 12,
+        "top": 12,
+        "right": 832,
+        "bottom": 86
+      },
+      "quest-banner": {
+        "left": 8,
+        "top": 92,
+        "right": 293,
+        "bottom": 140
+      },
+      "barra-buffs": {
+        "left": 8,
+        "top": 146,
+        "right": 137,
+        "bottom": 206
+      },
+      "exp-nav": {
+        "left": 232,
+        "top": 348,
+        "right": 667,
+        "bottom": 382
+      },
+      "minilog-box": {
+        "left": 8,
+        "top": 355,
+        "right": 226,
+        "bottom": 382
+      },
+      "controles-dir": {
+        "left": 673,
+        "top": 338,
+        "right": 836,
+        "bottom": 382
+      }
+    },
+    "overlaps": [],
+    "logCollapsed": true
+  }
+}

@@ -63,7 +63,6 @@
 #minilog-box { bottom: max(10px, env(safe-area-inset-bottom)); }
 #minilog-box .ml-tabs button.ativo { background: #3e3124; color: var(--gold); }
 #controles-dir { right: max(12px, env(safe-area-inset-right)); bottom: max(14px, env(safe-area-inset-bottom)); }
-
 /* Molduras entregues pelo GPT para Refúgio, Equipe, Coleção e Ficha do Onírico. */
 #modal-exp .ref-cena {
   --moldura-painel: url('../../../assets/confusion/interface/feedback-rodada/molduras/moldura-refugio.png');
@@ -85,6 +84,35 @@
   pointer-events: none;
   border: 9px solid transparent;
   border-image: var(--moldura-painel) 108 / 9px stretch;
+}
+#hud-rodape {
+  position: fixed;
+  inset-inline: max(8px, env(safe-area-inset-left)) max(8px, env(safe-area-inset-right));
+  bottom: max(8px, env(safe-area-inset-bottom));
+  z-index: 7;
+  display: grid;
+  grid-template: "logs atalhos controles" / minmax(110px, 1fr) minmax(0, 2fr) max-content;
+  gap: 6px;
+  align-items: end;
+  pointer-events: none;
+}
+#hud-rodape > * { min-width: 0; pointer-events: auto; }
+#hud-rodape > #minilog-box,
+#hud-rodape > #controles-dir,
+#hud-rodape > #exp-nav {
+  position: static !important;
+  inset: auto !important;
+  transform: none !important;
+  align-self: end;
+  min-width: 0;
+}
+#hud-rodape > #minilog-box { grid-area: logs; width: min(100%, 280px); box-sizing: border-box; }
+#hud-rodape > #controles-dir { grid-area: controles; }
+#hud-rodape > #exp-nav { grid-area: atalhos; width: 100%; max-width: none; justify-content: center; }
+@media (orientation: portrait) and (max-width: 600px) {
+  #hud-rodape { grid-template: "atalhos atalhos" "logs controles" / minmax(0, 1fr) max-content; }
+  #hud-rodape > #exp-nav { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
+  #hud-rodape > #exp-nav > button { min-width: 0; padding: 4px 3px; font-size: 10px; line-height: 1.1; }
 }
 #btn-autocaca, #btn-autocaca-cfg, #btn-transformar, #btn-interagir {
   background: var(--panel);
