@@ -213,6 +213,10 @@ const CSS = `
   .arena .tb-ordem { gap: 4px; }
   .arena .tb-base { gap: 6px; }
   .arena .tb-ativo { flex-basis: 22%; }
+  .arena .tb-tut-dom { bottom: var(--espaco-rodape); width: min(760px, 94vw); }
+  .arena .tb-tut-dom .cw-tut-balao { padding: 3px 7px; margin: 0; font-size: 9px; line-height: 1.1; gap: 6px; }
+  .arena .tb-tut-dom .cw-tut-balao-tit { font-size: 10px; margin-bottom: 0; }
+  .arena .tb-tut-dom .cw-tut-balao-btn { padding: 3px 7px; font-size: 9px; }
 }
 @media (orientation: portrait) and (max-width: 600px) {
   .arena { --altura-botao: 44px; --espaco-rodape: calc(100px + env(safe-area-inset-bottom, 0px)); --espaco-dica: 0px; }

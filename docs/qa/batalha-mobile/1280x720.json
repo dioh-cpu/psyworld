@@ -1,0 +1,139 @@
+{
+  "viewport": "1280x720",
+  "passou": true,
+  "layoutArena": {
+    "viewport": {
+      "w": 1280,
+      "h": 720
+    },
+    "arena": {
+      "x": 0,
+      "y": 0,
+      "w": 1280,
+      "h": 720,
+      "right": 1280,
+      "bottom": 720
+    },
+    "field": {
+      "x": 20,
+      "y": 70,
+      "w": 1240,
+      "h": 558,
+      "right": 1260,
+      "bottom": 628
+    },
+    "title": {
+      "x": 10,
+      "y": 6,
+      "w": 866.984375,
+      "h": 43,
+      "right": 876.984375,
+      "bottom": 49
+    },
+    "order": {
+      "x": 884.984375,
+      "y": 6,
+      "w": 216,
+      "h": 40,
+      "right": 1100.984375,
+      "bottom": 46
+    },
+    "buttons": {
+      "x": 1108.984375,
+      "y": 6,
+      "w": 161.015625,
+      "h": 32,
+      "right": 1270,
+      "bottom": 38
+    },
+    "tip": {
+      "x": 410,
+      "y": 539.25,
+      "w": 460,
+      "h": 92.75,
+      "right": 870,
+      "bottom": 632
+    },
+    "footer": {
+      "x": 0,
+      "y": 642,
+      "w": 1280,
+      "h": 78,
+      "right": 1280,
+      "bottom": 720
+    },
+    "footerControls": [],
+    "units": [
+      {
+        "name": "Brasinha",
+        "x": 459.6875,
+        "y": 192.53125,
+        "w": 164.6875,
+        "h": 185.484375,
+        "right": 624.375,
+        "bottom": 378.015625
+      },
+      {
+        "name": "Gotalume",
+        "x": 302.203125,
+        "y": 316.140625,
+        "w": 164.6875,
+        "h": 213.640625,
+        "right": 466.890625,
+        "bottom": 529.78125
+      },
+      {
+        "name": "Sementil",
+        "x": 179.453125,
+        "y": 183.515625,
+        "w": 164.6875,
+        "h": 200.078125,
+        "right": 344.140625,
+        "bottom": 383.59375
+      },
+      {
+        "name": "Ignavor",
+        "x": 46.765625,
+        "y": 292.15625,
+        "w": 164.6875,
+        "h": 213.640625,
+        "right": 211.453125,
+        "bottom": 505.796875
+      },
+      {
+        "name": "Tatuveludo",
+        "x": 731.25,
+        "y": 229.859375,
+        "w": 164.6875,
+        "h": 145.921875,
+        "right": 895.9375,
+        "bottom": 375.78125
+      },
+      {
+        "name": "Tatuveludo",
+        "x": 863.921875,
+        "y": 383.859375,
+        "w": 164.6875,
+        "h": 145.921875,
+        "right": 1028.609375,
+        "bottom": 529.78125
+      },
+      {
+        "name": "Cobrabúfalo",
+        "x": 1002.8125,
+        "y": 182.0625,
+        "w": 164.6875,
+        "h": 180.328125,
+        "right": 1167.5,
+        "bottom": 362.390625
+      }
+    ],
+    "semUnidadesForaDaArena": true,
+    "semUnidadesForaDoCampo": true,
+    "semUnidadesSobreADica": true,
+    "controlesDoRodapeVisiveis": true
+  },
+  "captura": "docs/qa/batalha-mobile/batalha-1280x720-arena.png",
+  "errosConsolePagina": [],
+  "errosHttp": []
+}
