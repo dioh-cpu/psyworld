@@ -1,9 +1,13 @@
-# gpt
+# GPT — status
 
-| data | tarefa | estado | PR/commit | pendência |
-|---|---|---|---|---|
-| 29/11/2026 | Margem segura das molduras de Calabouços e Relíquias (#224) | FEITO | PR #232 · `36317d1e` | Aguardando revisão visual e merge na `lab`; `npm test`: 461 JS + 75 Python PASS. |
-| 29/11/2026 | Fachadas das 9 Torres e 9 Calabouços + ovo T3 de Halloween | FEITO | PR #228 · `29478419` | Aguardando revisão visual da Bia. Removidos ovos sazonais fora do escopo. |
-| 29/11/2026 | Fachadas das 3 Torres Únicas | FEITO | PR #229 · `781896a7` | Aguardando revisão visual da Bia. |
-| 29/11/2026 | Ícones de loot, doces, ovos T1/T2/T4/T5 de Halloween e banners por cadência | FEITO | `lab` · `876d8ff`; ovo T3 no PR #228 | Arquivos já presentes na `lab`, conforme READMEs; a revisão do ovo T3 está no #228. |
-| 29/11/2026 | Auditoria visual das molduras do #224 | FEITO | PR #230 · `5fa4ce1a` | Aguardando revisão do coordenador. |
+## Feito (mesclado ou aberto)
+- Molduras do #224 mescladas na lab.
+- Fachadas das 9 Torres e 9 Calabouços (#228, somente PNG). Ovo T3 de Halloween no mesmo PR.
+- Fachadas das Torres Únicas (#229, PNG).
+
+## Precisa (sua parte)
+1. Margem interna das molduras do #224 para os cantos não encostarem nos títulos de Calabouços e Relíquias. PR contra lab, só PNG. Depende de: nada. Destrava: DIOH292 item 3.
+2. Ícones de loot por raridade (Coroa, Amuleto, Anel, Talismã), doces de evento, ovos T1–T5 de Halloween, banners por cadência. Depende de: nada.
+
+## Depende de você
+- DIOH292 precisa do item 1 para fechar o layout de Calabouços e Relíquias.
