@@ -416,7 +416,11 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
       premios: res.premios,
       podeProxima: proxDesbl && !ensinarPocao,
       rotuloProxima: 'Próxima fase →',
-      onProxima: () => { faseSelId = proxId; renderMapa(); },
+      onProxima: () => {
+        faseSelId = proxId;
+        renderMapa();
+        iniciarLuta(proxId);
+      },
       podeRepetir: !ensinarPocao,
       onRepetir: () => iniciarLuta(fase.id),
       rotuloVoltar: ensinarPocao ? 'Abrir Equipe' : '🗺️ Mapa',
