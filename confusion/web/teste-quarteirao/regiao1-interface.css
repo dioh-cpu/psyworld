@@ -649,6 +649,29 @@ input:not([type="checkbox"]):not([type="range"]), select {
 }
 
 /* Batalha: mantém o título, a ordem dos turnos e os controles em áreas distintas. */
+#tela-batalha.arena { --altura-topo-campo: clamp(46px, 8vh, 56px); }
+#tela-batalha.arena .tb-campo {
+  inset: auto;
+  left: 50%;
+  top: calc(50% + (var(--altura-topo-campo) - var(--espaco-rodape)) / 2);
+  width: auto;
+  height: min(calc(100% - var(--altura-topo-campo) - var(--espaco-rodape)), 45vw, calc((100vw - 40px) * 9 / 20));
+  aspect-ratio: 20 / 9;
+  translate: -50% -50%;
+  container-type: size;
+}
+#tela-batalha.arena .tb-campo > .un {
+  top: var(--posicao-y);
+  --largura-vaga: 13.28125cqw;
+  --altura-base-sprite: 12.1875cqw;
+}
+#tela-batalha.arena .tb-campo > .un.frente { --altura-base-sprite: 13.28125cqw; }
+#tela-batalha.arena .tb-campo > .un .un-hud { min-width: clamp(44px, 5.78125cqw, 74px); }
+#tela-batalha.arena .tb-campo > .un .un-nv { font-size: clamp(8px, .859375cqw, 11px); }
+#tela-batalha.arena .tb-campo > .un .un-hp { height: clamp(4px, .546875cqw, 7px); }
+#tela-batalha.arena .tb-campo > .un .un-elemento { padding-inline: clamp(3px, .46875cqw, 6px); font-size: clamp(8px, .9375cqw, 12px); }
+#tela-batalha.arena .tb-campo > .un .un-efs { min-height: clamp(8px, 1.015625cqw, 13px); font-size: clamp(8px, .859375cqw, 11px); }
+#tela-batalha.arena .tb-campo > .un .un-efs span { line-height: clamp(8px, 1.015625cqw, 13px); }
 #tela-batalha.arena .tb-topo {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto auto;
@@ -670,6 +693,7 @@ input:not([type="checkbox"]):not([type="range"]), select {
 /* Em retrato, os controles de ação ganham três colunas e duas linhas. */
 @media (orientation: portrait) and (max-width: 600px) {
   #tela-batalha.arena {
+    --altura-topo-campo: 102px;
     --espaco-rodape: calc(clamp(164px, 20vh, 180px) + env(safe-area-inset-bottom, 0px));
   }
   #tela-batalha.arena .tb-topo {
