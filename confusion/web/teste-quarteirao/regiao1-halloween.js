@@ -46,10 +46,10 @@ export function iniciarHalloween({ getSave, salvar, mostrarToast, abrirModal, fe
     #modal-hw .hw-stage-head { position: relative; z-index: 3; display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; flex-wrap: wrap; }
     #modal-hw .hw-stage-head small { display: block; font-size: 10.5px; color: #fdba74; opacity: .92; }
     #modal-hw .hw-stage-head b { font-size: clamp(15px, 2.2vw, 22px); color: #fff7ed; font-family: Georgia, serif; text-shadow: 0 2px 8px #000; }
-    #modal-hw .hw-elenco { position: relative; z-index: 3; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; align-items: end; margin-top: auto; padding-top: 4px; }
+    #modal-hw .hw-elenco { position: relative; z-index: 3; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)) minmax(0, 1.65fr) repeat(2, minmax(0, 1fr)); gap: 6px; align-items: end; margin-top: auto; padding-top: 4px; }
     #modal-hw .hw-ator { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; min-width: 0; }
     #modal-hw .hw-ator img { width: 100%; height: 150px; object-fit: contain; object-position: center bottom; filter: drop-shadow(0 6px 9px rgba(0,0,0,.78)); }
-    #modal-hw .hw-ator.hw-hero-fig img { height: 184px; }
+    #modal-hw .hw-ator.hw-hero-fig img { height: 214px; }
     #modal-hw .hw-ator-info { width: 100%; text-align: center; background: rgba(20,10,28,.84); border: 1px solid rgba(251,146,60,.3); border-radius: 7px; padding: 3px 4px; margin-top: 2px; line-height: 1.18; }
     #modal-hw .hw-ator-info b { display: block; font-size: 11px; color: #fff7ed; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     #modal-hw .hw-ator-info span { font-size: 9.5px; }
@@ -75,7 +75,7 @@ export function iniciarHalloween({ getSave, salvar, mostrarToast, abrirModal, fe
       #modal-hw .hw-stage-head b { font-size: 13.5px; }
       #modal-hw .hw-stage-head small { font-size: 9px; }
       #modal-hw .hw-ator img { height: 78px; }
-      #modal-hw .hw-ator.hw-hero-fig img { height: 96px; }
+      #modal-hw .hw-ator.hw-hero-fig img { height: 120px; }
       #modal-hw .hw-ator-info { padding: 1px 3px; }
       #modal-hw .hw-ator-info b { font-size: 9.5px; }
       #modal-hw .hw-ator-info span { font-size: 8.5px; }
@@ -84,6 +84,13 @@ export function iniciarHalloween({ getSave, salvar, mostrarToast, abrirModal, fe
       #modal-hw .hw-acoes button { min-height: 28px; padding: 3px 8px; font-size: 11px; }
     }
     @media (max-width: 560px) { #modal-hw .hw-grid { grid-template-columns: 1fr; } #modal-hw .hw-rail { flex-direction: row; } #modal-hw .hw-thumb { height: 54px; } }
+    @media (orientation: portrait) and (max-width: 600px) {
+      #modal-hw .hw-elenco { grid-template-columns: repeat(2, minmax(0, 1fr)) minmax(0, 2.25fr) repeat(2, minmax(0, 1fr)); gap: 3px; }
+      #modal-hw .hw-ator img { height: clamp(56px, 18vw, 108px); }
+      #modal-hw .hw-ator.hw-hero-fig img { height: clamp(92px, 32vw, 185px); }
+      #modal-hw .hw-ator-info { box-sizing: border-box; padding-inline: 2px; }
+      #modal-hw .hw-ator-info b { white-space: normal; overflow-wrap: anywhere; font-size: clamp(8px, 2.6vw, 11px); }
+    }
     #modal-hw .grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(145px, 1fr)); gap: 7px; } #modal-hw .lin { background: #24112a; border: 1px solid #5a3466; border-radius: 8px; padding: 7px; font-size: 11.5px; } #modal-hw .lin .ph { font-size: 34px; text-align: center; }
     #modal-hw .res { display: flex; flex-wrap: wrap; gap: 8px; }
     #modal-hw .res-card { width: 96px; text-align: center; font-size: 10.5px; line-height: 1.25; }
@@ -137,7 +144,7 @@ export function iniciarHalloween({ getSave, salvar, mostrarToast, abrirModal, fe
               : `<div class="hw-stage-head"><div><small>Evento · ${EDICAO.inicio} a ${EDICAO.fim}</small><b>${esc(EDICAO.nome)}</b></div></div>
                  <div class="hw-elenco">${elencoHW.map((l) => `
                    <div class="hw-ator ${l.slug === 'abyssar' ? 'hw-hero-fig' : ''}">
-                     <img src="${INV_HW(`elenco/${l.slug}.webp`)}" alt="${esc(l.especie)}" onerror="this.src='../../../${l.arte[l.tier >= 5 ? 2 : 0]}'">
+                     <img src="${l.slug === 'abyssar' ? `../../../${l.arte[2]}` : INV_HW(`elenco/${l.slug}.webp`)}" alt="${esc(l.especie)}" onerror="this.onerror=null;this.src='../../../${l.arte[l.tier >= 5 ? 2 : 0]}'">
                      <div class="hw-ator-info"><b>${esc(l.especie)}</b><span style="color:${COR[l.tier]}">T${l.tier} · ${esc(l.elemento)}</span></div>
                    </div>`).join('')}</div>`}
           </div>
