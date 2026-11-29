@@ -28,3 +28,8 @@ Branch de coordenação. Não é de código de jogo. Não faça merge daqui.
 - Antes de mesclar, confirme que o PR não está em rascunho e que a branch está limpa sobre a `lab` atual.
 - Nunca na `main`.
 - Registre o merge (commit e PR) no seu arquivo de status.
+
+## Promoção para a main (decisão do usuário, 29/11)
+- Quando o usuário pedir para ir para a `main`: squash merge de `lab` para `main`, num único commit.
+- Antes do merge, o coordenador mostra ao usuário a lista de mudanças e espera aprovação.
+- A publicação na Vercel continua sendo feita pelo usuário, via Deploy Hook.
