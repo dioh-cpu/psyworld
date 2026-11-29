@@ -30,6 +30,7 @@ import { aplicarCamadasTela } from './regiao1-skins-v2.js';
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const IMG = (p) => `../../../${p}`;
 const MV1 = (p) => IMG(`assets/confusion/interface/menus-v1/${p}`);
+const ICO_EL_GLAMOUR = (el) => IMG(`assets/confusion/interface/feedback-rodada/elementos-glamour/individuais/${slugSonho(el)}.png`);
 const DESCANSO_V1 = (p) => IMG(`assets/confusion/interface/descanso-v1/${p}`);
 const INV_V1 = (p) => IMG(`assets/confusion/interface/invocacao-v1/${p}`);
 const KIT_V2 = (p) => IMG(`assets/confusion/interface/kit-v2/${p}`);
@@ -223,9 +224,9 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     }
     @media (max-height: 500px) { #modal-exp .trilha-interativa { top: 104px; max-width: min(380px, 54vw); } }
     #modal-exp .ref-dock.bloqueado { opacity: .55; }
-    #modal-exp .bl { background: rgba(20,12,32,.92); border: 1.5px solid rgba(243,194,122,.34); border-radius: 10px; padding: 9px 11px; margin-bottom: 8px; font-size: 12.5px; line-height: 1.45; color: #fff3e7; text-shadow: 0 1px 2px rgba(0,0,0,.78); } #modal-exp .bl h4 { margin: 0 0 4px; font-size: 13.5px; color: #fde68a; text-shadow: 0 1px 3px rgba(0,0,0,.85); } #modal-exp .bl p { margin: 2px 0; color: #d6dbe4; }
+    #modal-exp .bl { background: rgba(20,12,32,.92); border: 1.5px solid rgba(243,194,122,.34); border-radius: 10px; padding: 9px 11px; margin-bottom: 8px; font-size: 12.5px; line-height: 1.45; color: #fff3e7; text-shadow: 0 1px 2px rgba(0,0,0,.78); } #modal-exp .bl h4 { margin: 0 0 4px; font-size: 13.5px; color: #fde68a; text-shadow: 0 1px 3px rgba(0,0,0,.85); } #modal-exp .bl p { margin: 2px 0; color: #f1e7dd; }
     #modal-exp .tut { border-color: #7dd3fc; background: #14304a; } #modal-exp .tut-destaque { outline: 2px solid #f3a458; box-shadow: 0 0 0 4px #f3a45844; animation: expnovo 1.4s ease-in-out infinite; }
-    #modal-exp .ln { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 6px; } #modal-exp .ok { color: #4ade80; } #modal-exp .ruim { color: #fb7185; } #modal-exp .mut { color: #d6dbe4; opacity: 1; }
+    #modal-exp .ln { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 6px; } #modal-exp .ok { color: #4ade80; } #modal-exp .ruim { color: #fb7185; } #modal-exp .mut { color: #f1e7dd; opacity: 1; }
     #modal-exp .exp-est { color: var(--cor-est, #facc15); font-weight: 600; }
     #modal-exp .exp-est.arco { background: linear-gradient(90deg, #facc15, #f472b6, #c084fc, #38bdf8, #4ade80); -webkit-background-clip: text; background-clip: text; color: transparent; }
     @media (orientation: portrait) and (max-width: 600px) {
@@ -780,7 +781,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
             ? `<p class="ruim"><img class="exp-ico" src="${MV1('comum/icone-cadeado.png')}" alt="">${esc(arv.motivoBloqueio || 'Evolução bloqueada.')}</p>`
             : arv.proxima
               ? `<div class="ln" style="flex-direction:column;align-items:flex-start;gap:6px">
-                  <div><img class="exp-ico" src="${MV1(`ficha/sonho-${slugSonho(arv.proxima.elemento)}.png`)}" alt="" onerror="this.src='${MV1('ficha/sonho-neutro.png')}'">Próxima: <b>${esc(arv.proxima.para)}</b> · Fragmentos (${esc(arv.proxima.elemento)}): <b style="color:${arv.proxima.saldo >= arv.proxima.custo ? '#86efac' : '#fca5a5'}">${arv.proxima.saldo}/${arv.proxima.custo}</b></div>
+                  <div><img class="exp-ico" src="${ICO_EL_GLAMOUR(arv.proxima.elemento)}" alt="" onerror="this.src='${MV1('ficha/sonho-neutro.png')}'">Próxima: <b>${esc(arv.proxima.para)}</b> · Fragmentos (${esc(arv.proxima.elemento)}): <b style="color:${arv.proxima.saldo >= arv.proxima.custo ? '#86efac' : '#fca5a5'}">${arv.proxima.saldo}/${arv.proxima.custo}</b></div>
                   ${essHtml ? `<div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center">${essHtml}</div>` : ''}
                   <div style="display:flex;gap:6px;flex-wrap:wrap">
                     <button class="btn-pri" data-evo-forma="${idx}" ${evo.podeEvoluir ? '' : 'disabled'}>✨ Evoluir</button>
@@ -831,7 +832,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
         const linEss = infoEss?.fontes?.length ? `<div><b style="color:#fde68a">💠 ${esc(infoEss.nome)}:</b> ${infoEss.fontes.map((x) => `${esc(x.modo)} (${esc(x.local)})`).join(' · ')}</div>` : '';
         const linArma = fontesArma.length ? `<div><b style="color:#fde68a">⚔️ Arma Única:</b> ${fontesArma.map((x) => `${esc(x.modo)} (${esc(x.local)})`).join(' · ')}</div>` : '';
         return (linFrag || linEss || linArma)
-          ? `<div style="margin-top:8px;padding:7px 9px;border-radius:9px;background:rgba(12,18,36,.88);border:1px solid rgba(125,211,252,.38);font-size:11px;color:#d6dbe4;line-height:1.45">
+          ? `<div style="margin-top:8px;padding:7px 9px;border-radius:9px;background:rgba(12,18,36,.88);border:1px solid rgba(125,211,252,.38);font-size:11px;color:#f1e7dd;line-height:1.45">
               <div style="font-weight:700;color:#7dd3fc;margin-bottom:3px">🗺️ Onde conseguir recursos de evolução e equipamento</div>
               ${linFrag}${linEss}${linArma}
             </div>`

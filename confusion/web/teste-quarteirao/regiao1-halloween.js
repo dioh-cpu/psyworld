@@ -28,7 +28,7 @@ export function iniciarHalloween({ getSave, salvar, mostrarToast, abrirModal, fe
     #modal-hw .modal-head { position: static; min-height: 0; margin-bottom: 4px; padding: 2px 2px; align-items: center; gap: 8px; } #modal-hw .modal-head h3 { flex: 1; margin: 0; font-size: clamp(15px, 2.6vw, 21px); color: #fb923c; }
     #modal-hw .abas { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 6px; flex-shrink: 0; } #modal-hw .abas button[aria-selected="true"] { background: #fb923c; color: #21110c; font-weight: 700; }
     #modal-hw .corpo { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; } #modal-hw .bl { background: #3a1f3f; border: 1px solid #7c4a5a; border-radius: 8px; padding: 9px; margin-bottom: 7px; font-size: 12.5px; line-height: 1.45; } #modal-hw .bl h4 { margin: 0 0 4px; color: #fdba74; font-size: 13.5px; } #modal-hw .bl p { margin: 2px 0; }
-    #modal-hw .ln { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 6px; } #modal-hw .mut { opacity: .78; } #modal-hw .ok { color: #4ade80; } #modal-hw .ruim { color: #fb7185; }
+    #modal-hw .ln { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 6px; } #modal-hw .mut { color: #f1e7dd; opacity: 1; font-weight: 500; } #modal-hw .ok { color: #4ade80; } #modal-hw .ruim { color: #fb7185; }
     #modal-hw .hw-est { color: var(--cor-est, #facc15); font-weight: 600; }
     #modal-hw .hw-est.arco { background: linear-gradient(90deg, #facc15, #f472b6, #c084fc, #38bdf8, #4ade80); -webkit-background-clip: text; background-clip: text; color: transparent; }
     #modal-hw .hw-hero { display: flex; flex-direction: column; gap: 7px; margin-bottom: 8px; }

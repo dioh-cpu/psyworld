@@ -33,7 +33,7 @@ import { ELEMENTO_DA_ESPECIE } from '../species.js';
 import { NOME_ELEMENTO } from '../core.js';
 
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-const icoEl = (el) => `../../../assets/confusion/interface/menus-v1/ficha/sonho-${el === 'sombra' ? 'trevas' : el}.png`;
+const icoEl = (el) => `../../../assets/confusion/interface/feedback-rodada/elementos-glamour/individuais/${el === 'sombra' ? 'trevas' : el}.png`;
 const IMG = (p) => `../../../${p}`;
 
 const ICO_PARTE = { coroa: '👑', amuleto: '📿', anel: '💍', talisma: '🔮' };
@@ -91,7 +91,7 @@ function painelComoFuncionaHtml() {
       <b style="color:#fde68a;font-size:13px">📖 ${esc(GUIA_SISTEMA_RELIQUIAS?.titulo || 'Como funcionam as Relíquias e a Arma Única')}</b>
       <button class="btn-sec" data-rel-toggle-guia="1" style="padding:2px 8px;font-size:11px">Fechar</button>
     </div>
-    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;font-size:11.5px;color:#d6dbe4;line-height:1.45">
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;font-size:11.5px;color:#f1e7dd;line-height:1.45">
       <div style="background:rgba(10,6,20,.78);border:1px solid rgba(255,255,255,.14);border-radius:8px;padding:7px 9px">
         <b style="color:#fff3e7">1. 4 Relíquias + 1 Arma Única</b><br>
         ${esc(topicos[0] || 'Cada Onírico equipa 4 Relíquias (Coroa, Amuleto, Anel, Talismã) do mesmo elemento + 1 Arma Única exclusiva.')}
@@ -120,7 +120,7 @@ function painelOndeConseguirHtml(elMembro) {
       <b style="color:#7dd3fc;font-size:13px">🗺️ Onde conseguir Relíquias, Armas Únicas e Pó de Reforço</b>
       <button class="btn-sec" data-rel-toggle-fontes="1" style="padding:2px 8px;font-size:11px">Fechar</button>
     </div>
-    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px;font-size:11.5px;color:#d6dbe4;line-height:1.45">
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px;font-size:11.5px;color:#f1e7dd;line-height:1.45">
       <div style="background:rgba(10,6,20,.78);border:1px solid rgba(255,255,255,.14);border-radius:8px;padding:7px 9px">
         <b style="color:#fde68a">🏺 Relíquias (${esc(nomeEl)})</b><br>
         ${renderListaFontes(fontesRel)}
@@ -154,7 +154,7 @@ export function renderizarPainelReliquias(save, aba, st) {
         </div>
         <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px">
           <div style="background:rgba(10,6,20,.85);border:1px solid rgba(203,213,225,.28);border-radius:8px;padding:6px;text-align:center">
-            <div style="font-size:10.5px;color:#d6dbe4">${iconeEssencia('menor')} Menor</div>
+            <div style="font-size:10.5px;color:#f1e7dd">${iconeEssencia('menor')} Menor</div>
             <div style="font-size:16px;font-weight:800;color:#fff3e7">${s.menor}</div>
           </div>
           <div style="background:rgba(10,6,20,.85);border:1px solid rgba(56,189,248,.38);border-radius:8px;padding:6px;text-align:center">
@@ -166,7 +166,7 @@ export function renderizarPainelReliquias(save, aba, st) {
             <div style="font-size:16px;font-weight:800;color:#fde047">${s.maior}</div>
           </div>
         </div>
-        <div style="font-size:11px;color:#d6dbe4;border-top:1px solid rgba(255,255,255,.1);padding-top:6px;line-height:1.45">
+        <div style="font-size:11px;color:#f1e7dd;border-top:1px solid rgba(255,255,255,.1);padding-top:6px;line-height:1.45">
           <b style="color:#7dd3fc">🗺️ Onde conseguir:</b><br>${fontesTxt}
         </div>
       </div>`;
@@ -205,15 +205,15 @@ export function renderizarPainelReliquias(save, aba, st) {
       return `<div style="background:linear-gradient(160deg,rgba(16,12,30,.94),rgba(9,7,18,.98));border:1.5px solid ${cor};border-radius:10px;padding:7px 9px;font-size:11px;min-height:74px;display:flex;flex-direction:column;justify-content:space-between;box-shadow:${item ? `0 0 12px ${cor}26` : 'none'}">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:4px">
           <span style="font-weight:700;color:#fff3e7">${iconeReliquia(p.id, item?.raridade)} ${esc(p.nome)}</span>
-          ${item ? `<span style="font-size:10px;font-weight:800;color:${cor}">${esc(NOME_RAR[item.raridade] || item.raridade)} +${item.reforco || 0}</span>` : '<span style="font-size:10px;color:#d6dbe4">Vazio</span>'}
+          ${item ? `<span style="font-size:10px;font-weight:800;color:${cor}">${esc(NOME_RAR[item.raridade] || item.raridade)} +${item.reforco || 0}</span>` : '<span style="font-size:10px;color:#f1e7dd">Vazio</span>'}
         </div>
         ${item
           ? `<div style="color:#fde68a;font-weight:700;margin-top:2px">${esc(fmtAttr(item.principal?.attr, item.principal?.valor))}</div>
              <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;margin-top:3px">
-               <span style="font-size:10px;color:#d6dbe4">${esc(CONJUNTOS_RELIQUIAS[item.conjunto]?.nome || item.conjunto)}</span>
+               <span style="font-size:10px;color:#f1e7dd">${esc(CONJUNTOS_RELIQUIAS[item.conjunto]?.nome || item.conjunto)}</span>
                <button class="btn-sec" data-rel-deseq="${esc(membro.uid)}:${esc(p.id)}" style="padding:1px 6px;font-size:10px">Tirar</button>
              </div>`
-          : `<div style="font-size:10.5px;color:#d6dbe4;opacity:.85">Toque em uma relíquia abaixo para equipar</div>`}
+          : `<div style="font-size:10.5px;color:#f1e7dd;opacity:.85">Toque em uma relíquia abaixo para equipar</div>`}
       </div>`;
     };
 
@@ -229,8 +229,8 @@ export function renderizarPainelReliquias(save, aba, st) {
     const armaEquipada = armas.equipadas?.[membro.uid] === armaKey;
     const armaHtml = armaDef ? `<div style="margin-top:8px;padding:8px 10px;border-radius:10px;background:linear-gradient(135deg,rgba(44,24,62,.88),rgba(16,10,28,.95));border:1.5px solid ${armaEquipada ? '#fde047' : 'rgba(243,194,122,.38)'};display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:11.5px">
       <div>
-        <b style="color:#fde68a">⚔️ Arma Única (5º espaço exclusivo):</b> <b style="color:#fff3e7">${esc(armaDef.nome)}</b> ${armaPos ? `<span class="tag">+${armaPos.reforco || 0}</span>` : '<span style="color:#d6dbe4">(não forjada)</span>'}
-        <div style="font-size:11px;color:#d6dbe4;margin-top:2px">Fragmentos: <b style="color:#fff3e7">${frags}/10</b> · Obtidos nas Torres Únicas</div>
+        <b style="color:#fde68a">⚔️ Arma Única (5º espaço exclusivo):</b> <b style="color:#fff3e7">${esc(armaDef.nome)}</b> ${armaPos ? `<span class="tag">+${armaPos.reforco || 0}</span>` : '<span style="color:#f1e7dd">(não forjada)</span>'}
+        <div style="font-size:11px;color:#f1e7dd;margin-top:2px">Fragmentos: <b style="color:#fff3e7">${frags}/10</b> · Obtidos nas Torres Únicas</div>
       </div>
       <div style="display:flex;gap:5px;flex-wrap:wrap">
         ${!armaPos ? `<button class="btn-pri" data-rel-criar-arma="${esc(membro.especie)}" ${frags >= 10 ? '' : 'disabled'}>🔨 Forjar (10 frags)</button>` : `
@@ -258,7 +258,7 @@ export function renderizarPainelReliquias(save, aba, st) {
         <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 45%,rgba(168,85,247,.25),rgba(10,6,20,.88));border:1.5px solid rgba(243,194,122,.4);border-radius:12px;padding:8px;min-height:156px;text-align:center">
           ${retratoUrl ? `<img src="${retratoUrl}" alt="${esc(membro.especie)}" style="width:96px;height:96px;object-fit:contain;filter:drop-shadow(0 6px 10px rgba(0,0,0,.7))" onerror="this.style.display='none'">` : '<div style="font-size:42px;line-height:96px">🐾</div>'}
           <div style="font-size:11px;font-weight:700;color:#fff3e7;margin-top:4px">${esc(membro.especie)} · Nv.${membro.nivel || 1}</div>
-          <div style="font-size:10px;color:#d6dbe4">4 Relíquias + 1 Arma</div>
+          <div style="font-size:10px;color:#f1e7dd">4 Relíquias + 1 Arma</div>
         </div>
         <div style="display:flex;flex-direction:column;gap:8px">${dirSlots}</div>
       </div>
@@ -293,8 +293,8 @@ export function renderizarPainelReliquias(save, aba, st) {
         <b style="color:#fff3e7">${iconeReliquia(it.parte, it.raridade)} ${esc(PARTES_RELIQUIA[it.parte]?.nome || it.parte)} +${it.reforco || 0}</b>
         · <span class="tag" style="color:${cor};border-color:${cor}">${esc(NOME_RAR[it.raridade] || it.raridade)}</span>
         · <span class="tag">${esc(NOME_ELEMENTO[it.elemento] || it.elemento)}</span>
-        · <span style="color:#d6dbe4">${esc(CONJUNTOS_RELIQUIAS[it.conjunto]?.nome || it.conjunto)}</span>${donoUid ? ' · <span style="color:#4ade80;font-weight:700">✓ Equipada</span>' : ''}
-        <div style="color:#fde68a;font-weight:700;margin-top:3px">${esc(fmtAttr(it.principal?.attr, it.principal?.valor))}${secs ? ` <span style="color:#d6dbe4;font-weight:400">| ${esc(secs)}</span>` : ''}</div>
+        · <span style="color:#f1e7dd">${esc(CONJUNTOS_RELIQUIAS[it.conjunto]?.nome || it.conjunto)}</span>${donoUid ? ' · <span style="color:#4ade80;font-weight:700">✓ Equipada</span>' : ''}
+        <div style="color:#fde68a;font-weight:700;margin-top:3px">${esc(fmtAttr(it.principal?.attr, it.principal?.valor))}${secs ? ` <span style="color:#f1e7dd;font-weight:400">| ${esc(secs)}</span>` : ''}</div>
       </div>
       <div style="display:flex;gap:5px;flex-wrap:wrap">
         <button class="btn-pri" data-rel-eq="${esc(it.id)}" ${podeEq ? '' : 'disabled'} title="${equipadaNoAtual ? 'Já equipada neste Onírico' : podeEq ? 'Equipar no Onírico selecionado' : 'Só equipa em Onírico do mesmo elemento'}">${equipadaNoAtual ? '✓ Equipada' : 'Equipar'}</button>
@@ -319,9 +319,9 @@ export function renderizarPainelReliquias(save, aba, st) {
   ${st.fontesAberto ? painelOndeConseguirHtml(elMembro) : ''}
   ${equipHtml}
   <div class="bl">
-    <div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:6px;align-items:center"><span style="font-size:11px;color:#d6dbe4;font-weight:700">Parte:</span>${filtrosParte}</div>
-    <div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:6px;align-items:center"><span style="font-size:11px;color:#d6dbe4;font-weight:700">Raridade:</span>${filtrosRar}</div>
-    ${listaHtml || '<p style="color:#d6dbe4;font-size:12px">Nenhuma relíquia encontrada com este filtro. Toque em <b>🗺️ Onde conseguir</b> para ver os Calabouços e fases da Campanha Mini!</p>'}
+    <div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:6px;align-items:center"><span style="font-size:11px;color:#f1e7dd;font-weight:700">Parte:</span>${filtrosParte}</div>
+    <div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:6px;align-items:center"><span style="font-size:11px;color:#f1e7dd;font-weight:700">Raridade:</span>${filtrosRar}</div>
+    ${listaHtml || '<p style="color:#f1e7dd;font-size:12px">Nenhuma relíquia encontrada com este filtro. Toque em <b>🗺️ Onde conseguir</b> para ver os Calabouços e fases da Campanha Mini!</p>'}
   </div>`;
 }
 
