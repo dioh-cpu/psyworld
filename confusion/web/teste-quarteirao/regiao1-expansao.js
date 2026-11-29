@@ -679,6 +679,15 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
           <button class="btn-sec" data-inv-capa="1" style="padding:4px 8px;font-size:11px">${verCapaInv ? 'Ver Elenco' : 'Ver Capa'}</button>
         </div>
       </div>
+      <section class="inv-cadencias" aria-labelledby="inv-cadencias-titulo">
+        <h5 id="inv-cadencias-titulo">Artes dos banners por cadência</h5>
+        <div class="inv-cadencia-grade">
+          <figure class="inv-cadencia-arte" data-cadencia-banner="semanal"><img src="${ARTE_BANNER_CADENCIA('semanal')}" alt="Paisagem do Banner Semanal" loading="lazy" decoding="async"><figcaption>Semanal</figcaption></figure>
+          <figure class="inv-cadencia-arte" data-cadencia-banner="quinzenal"><img src="${ARTE_BANNER_CADENCIA('quinzenal')}" alt="Paisagem do Banner Quinzenal" loading="lazy" decoding="async"><figcaption>Quinzenal</figcaption></figure>
+          <figure class="inv-cadencia-arte" data-cadencia-banner="mensal"><img src="${ARTE_BANNER_CADENCIA('mensal')}" alt="Paisagem do Banner Mensal" loading="lazy" decoding="async"><figcaption>Mensal · Passe</figcaption></figure>
+          <figure class="inv-cadencia-arte" data-cadencia-banner="halloween"><img src="${ARTE_BANNER_CADENCIA('halloween')}" alt="Paisagem do Banner de Halloween" loading="lazy" decoding="async"><figcaption>Temático · Halloween</figcaption></figure>
+        </div>
+      </section>
       <div class="inv-grid">
         <div class="inv-rail" role="tablist" aria-label="Banners disponíveis">
           ${hwOn ? `<button class="inv-thumb" data-desc-ir="halloween"><img src="${miniaturaBannerAtual('halloween')}" alt="Banner de Halloween"><span>Halloween</span></button>` : ''}
@@ -709,15 +718,6 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
           </div>
         </div>
       </div>
-      <section class="inv-cadencias" aria-labelledby="inv-cadencias-titulo">
-        <h5 id="inv-cadencias-titulo">Artes dos banners por cadência</h5>
-        <div class="inv-cadencia-grade">
-          <figure class="inv-cadencia-arte" data-cadencia-banner="semanal"><img src="${ARTE_BANNER_CADENCIA('semanal')}" alt="Paisagem do Banner Semanal" loading="lazy" decoding="async"><figcaption>Semanal</figcaption></figure>
-          <figure class="inv-cadencia-arte" data-cadencia-banner="quinzenal"><img src="${ARTE_BANNER_CADENCIA('quinzenal')}" alt="Paisagem do Banner Quinzenal" loading="lazy" decoding="async"><figcaption>Quinzenal</figcaption></figure>
-          <figure class="inv-cadencia-arte" data-cadencia-banner="mensal"><img src="${ARTE_BANNER_CADENCIA('mensal')}" alt="Paisagem do Banner Mensal" loading="lazy" decoding="async"><figcaption>Mensal · Passe</figcaption></figure>
-          <figure class="inv-cadencia-arte" data-cadencia-banner="halloween"><img src="${ARTE_BANNER_CADENCIA('halloween')}" alt="Paisagem do Banner de Halloween" loading="lazy" decoding="async"><figcaption>Temático · Halloween</figcaption></figure>
-        </div>
-      </section>
     </div>`;
     h += '<div class="inv-extra">';
     if (ultimasInvocacoes.length) {
