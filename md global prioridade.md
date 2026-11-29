@@ -2,6 +2,8 @@
 
 Atualizado em 29/11/2026. Repositório `dioh-cpu/psyworld`. Consulte primeiro este arquivo e depois o [status da Bia](status/bia.md) para retomar. [Link público de teste](https://dioh-cpu.github.io/psyworld/confusion/web/teste-quarteirao/regiao1.html).
 
+[Evidências e índice das 15 capturas da conversa](evidencias/prioridade-mobile/README.md). Os prints de testes estão na pasta `reproduzidas/`.
+
 ## Prioridade 0 — liberar o teste
 
 | Responsável | Tarefa | Estado e próximo passo |
