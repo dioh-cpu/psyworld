@@ -1,19 +1,17 @@
 # QA visual — Login de 7 Dias
 
-Chromium local, conta convidada, painel aberto pela Temporada. A API de configuração foi simulada no servidor de teste com `{"enabled":false}`; nenhuma alteração no jogo foi feita para o mock.
+Revalidação em 29/11/2026 na branch atualizada sobre a `lab` `97d571c`. Chromium local, save isolado de convidado; concluí o tutorial no save de teste e abri Temporada → Login de 7 Dias.
 
-- `1280×720`: 7/7 dias visíveis, moldura carregada e botão de coleta dentro da tela.
-- `844×390`: 7/7 dias renderizados; o Dia 7 fica inteiro acessível pela rolagem interna, com o botão de coleta visível.
-- `740×360`: 7/7 dias renderizados; espaçamento vertical compacto permite mostrar o Dia 7 inteiro na rolagem interna, com o botão de coleta visível.
-- Os pedidos de tela não tiveram erro HTTP nem erro de console; a moldura `moldura-login-7-dias.png` carregou.
-- `npm test` não foi repetido: a alteração é CSS, e o resultado já registrado no PR #222 segue sendo a referência.
+- `npm test`: **475 testes JavaScript e 75 Python passaram**.
+- `1280×720`: 7/7 dias visíveis sem rolagem; coleta e moldura visíveis.
+- `844×390`: 7/7 dias renderizados; após rolar a grade, o Dia 7 fica inteiro dentro dela e o botão de coleta permanece visível.
+- `740×360`: 7/7 dias renderizados; após rolar a grade, o Dia 7 fica inteiro dentro dela e o botão de coleta permanece visível.
+- As três resoluções terminaram sem erros HTTP nem erros de página; a moldura carregou.
+- Pendência: o usuário ainda fará a conferência em celular físico, em retrato e paisagem.
 
-Capturas do estado inicial:
+Capturas revalidadas:
 
 - [1280×720](1280x720.png)
 - [844×390](844x390.png)
 - [740×360](740x360.png)
-
-Captura após rolar até os últimos dias:
-
-- [740×360 — Dia 7](740x360-dia7-rolado.png)
+- [740×360 — Dia 7 após rolagem](740x360-dia7-rolado.png)
