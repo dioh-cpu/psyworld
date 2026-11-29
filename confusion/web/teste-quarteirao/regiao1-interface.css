@@ -318,6 +318,29 @@ input:not([type="checkbox"]):not([type="range"]), select {
   overscroll-behavior: contain;
 }
 #painel-login-7d > div:last-child { flex: 0 0 auto; }
+#painel-login-7d[style*="display: block"] {
+  isolation: isolate;
+  padding: clamp(38px, 4.5vw, 58px) clamp(34px, 4vw, 54px) clamp(36px, 4vw, 54px) !important;
+}
+#painel-login-7d[style*="display: block"]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: clamp(30px, 3.5vw, 46px) solid transparent;
+  border-image: url("../../../assets/confusion/interface/feedback-rodada/molduras/moldura-login-7-dias.png") 72 78 fill / clamp(30px, 3.5vw, 46px) / 0 stretch;
+  pointer-events: none;
+  z-index: 0;
+}
+#painel-login-7d[style*="display: block"] > * {
+  position: relative;
+  z-index: 1;
+}
+@media (orientation: landscape) and (max-height: 370px) {
+  #painel-login-7d[style*="display: block"] .mv1-login-card {
+    padding: 5px 4px;
+    gap: 2px;
+  }
+}
 
 
 .dialogo-corpo {
