@@ -24,6 +24,8 @@ As capturas originais abaixo foram enviadas como imagens embutidas na conversa. 
 | 14 | Arena da Torre da Maré, retrato | Ordem dos turnos sobre título e botões. Unidades nas bordas e dica sobre a parte inferior do campo. |
 | 15 | Arena da Torre da Maré, paisagem | Melhorar o espaço entre unidades, barras e ações. O usuário também pediu o botão global de tela cheia. |
 
+| 16 | Resultado da Torre da Maré, retrato | Vitória com todas as barras de dano zeradas. Corrigir o fluxo de métricas e reorganizar loot, XP e ouro. |
+
 ## Prints de validação reproduzidos
 
 | Tela | Retrato | Paisagem |
@@ -31,3 +33,4 @@ As capturas originais abaixo foram enviadas como imagens embutidas na conversa. 
 | Refúgio com quatro e proporção do Vaelirion | [390×844](reproduzidas/refugio-equipe-4-390x844.png) | [740×360](reproduzidas/refugio-equipe-4-740x360.png) |
 | Tutorial com a ação visível ao final da rolagem | [390×844](reproduzidas/tutorial-invocacao-390x844.png) | [740×360](reproduzidas/tutorial-invocacao-740x360.png) |
 | Abyssar com a capa aberta | [390×844](reproduzidas/abyssar-capa-390x844.png) | [740×360](reproduzidas/abyssar-capa-740x360.png) |
+| Revelação de dez cartas ampliadas | [390×844](reproduzidas/revelacao-10-390x844.png) | [740×360](reproduzidas/revelacao-10-740x360.png) |
