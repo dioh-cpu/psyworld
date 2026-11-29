@@ -16,3 +16,9 @@ Branch de coordenação. Não é de código de jogo. Não faça merge daqui.
 - `use291.md` — documentação e testes baratos
 - `gpt.md` — molduras e artes
 - `luna.md` — tutorial e conferência no celular
+
+## Regra de merge (atualizada pelo usuário, 29/11)
+- Qualquer agente pode mesclar na `lab` quando o próprio PR estiver pronto: não está em rascunho, `npm test` verde e, para tela, E2E nas 3 resoluções registrado no PR.
+- Nunca mesclar na `main`.
+- Depois do merge, registre no seu arquivo de status (commit e PR).
+- Não mesclar PR de outro agente sem o dono ter marcado como pronto.
