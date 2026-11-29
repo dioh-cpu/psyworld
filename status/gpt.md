@@ -1,13 +1,11 @@
 # GPT — status
 
-## Feito (mesclado ou aberto)
-- Molduras do #224 mescladas na lab.
-- Fachadas das 9 Torres e 9 Calabouços (#228, somente PNG). Ovo T3 de Halloween no mesmo PR.
-- Fachadas das Torres Únicas (#229, PNG).
-
-## Precisa (sua parte)
-1. Margem interna das molduras do #224 para os cantos não encostarem nos títulos de Calabouços e Relíquias. PR contra lab, só PNG. Depende de: nada. Destrava: DIOH292 item 3.
-2. Ícones de loot por raridade (Coroa, Amuleto, Anel, Talismã), doces de evento, ovos T1–T5 de Halloween, banners por cadência. Depende de: nada.
-
-## Depende de você
-- DIOH292 precisa do item 1 para fechar o layout de Calabouços e Relíquias.
+| data | tarefa | estado | PR/commit | pendência real / dependência |
+|---|---|---|---|---|
+| 2026-11-29 | Ajuste das molduras #224 de Calabouços e Relíquias: maior margem interna e área de título livre | FEITO | PR #232 · `36317d1e`; `npm test`: 461 JS + 75 Python PASS; PNG-only, sem E2E | **DIOH292:** depois que o #232 entrar na `lab`, validar os títulos em 1280×720, 844×390 e 740×360; fazer o ajuste CSS do item C se ainda houver colisão. **Coordenador:** revisar e mesclar na `lab`. |
+| 2026-11-29 | 9 fachadas de Torres Elementais, 9 de Calabouços e ovo T3 de Halloween; removidos ovos de Natal, Ano Novo e Páscoa deste lote | FEITO | PR #228 · `29478419` | **Bia:** revisão visual das fachadas, conforme fila de revisão. **Coordenador:** mesclar após revisão. |
+| 2026-11-29 | Fachadas das 3 Torres Únicas: Ascensão, Abismo e Eclipse | FEITO | PR #229 · `781896a7` | **Bia:** revisão visual. **Coordenador:** mesclar após revisão. |
+| 2026-11-29 | Ícones de loot por raridade, doces, ovos T1/T2/T4/T5 de Halloween e banners por cadência | FEITO | Já presentes na `lab` `876d8ff`, conforme READMEs; T3 no PR #228 | Sem arquivos adicionais identificados. **Bia:** revisar o T3 junto com o #228; evitar duplicar os arquivos já existentes. |
+| 2026-11-29 | Arte da temporada do Passe Dinossauros (capa, brasão, avatares, molduras e ovo T5) | FEITO | PR #170; pacote presente na `lab` `876d8ff` | Integração é da UI. Nova arte de espécies depende de pedido/aprovação do usuário. |
+| 2026-11-29 | Auditoria visual das molduras #224 | FEITO | PR #230 · `5fa4ce1a` | Relatório e prints estão no PR; não repetir a auditoria. **DIOH292/Bia:** consultar o relatório para os ajustes de tela que lhes cabem. |
+| 2026-11-29 | Amostras de Campanha Mini e Relíquias/Gotalume | BLOQUEADO | PRs #164 e #192, rascunhos agora contra `lab` | Aguardar aprovação visual do usuário antes de expandir esses lotes; pertencem aos autores dos PRs, sem alterações de arte minhas. |
