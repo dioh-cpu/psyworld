@@ -4,6 +4,7 @@ import * as R from './regiao1-exp-regras.js';
 import { MARCOS, CACADAS, POS_CACADA, FAB, PROFISSOES, CONTRATOS, ICONE_CONTRATO, CALABOUCO, CRISE, HV, MOLDURAS_BANNER, arteMoldura } from './regiao1-exp-dados.js';
 import { coletarTudo, prontoParaColetar, candidatasObra, enfileirarObras, previsaoLote, fabricarLote, repetirUltimoLote, gestaoDe, capacidade, bonusProfissao } from './regiao1-gestao-regras.js';
 import { ARTE_DA_ESPECIE, ELEMENTO_DA_ESPECIE, linhaDaEspecie } from '../species.js';
+import { NOME_ELEMENTO } from '../core.js';
 import { LIMITE_ALIADOS, criarUnidade } from './regiao1-estrategia-regras.js';
 import { arteDoIndividuo } from './regiao1-halloween-dados.js';
 import { hwDe, bonusDoMembro, usarPocao } from './regiao1-halloween-regras.js';
@@ -363,6 +364,9 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     #modal-exp .eq-vaga.vazia { min-height: 112px; justify-content: center; border: none; background: url('../../../assets/confusion/interface/menus-v1/equipe/vaga-vazia.png') center / 100% 100% no-repeat; }
     #modal-exp .eq-vaga.sel { border: none; background: url('../../../assets/confusion/interface/menus-v1/equipe/vaga-selecionada.png') center / 100% 100% no-repeat; }
     #modal-exp .eq-col.sel { outline: 3px solid #fb923c; border-style: solid; }
+    #modal-exp .eq-filtros { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 6px; margin-bottom: 7px; }
+    #modal-exp .eq-filtros label { display: grid; gap: 2px; min-width: 0; font-size: 10.5px; }
+    #modal-exp .eq-filtros select { width: 100%; min-width: 0; min-height: 36px; padding: 4px; background: #251633; color: #fff3e7; border: 1px solid #82674e; border-radius: 6px; }
     @media (orientation: landscape) and (max-height: 500px) {
       #modal-exp[data-tela="equipe"] .equipe-layout:has(.equipe-formacao) { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 5px; align-items: start; }
       #modal-exp[data-tela="equipe"] .equipe-layout > .bl:first-child { grid-column: 1 / -1; padding: 4px 8px; margin: 0; }
@@ -707,6 +711,27 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
   // Equipe: menu próprio com até 4 vagas sem sobreposição + cartões com nível, tier, raridade, moldura, classe e estrelas.
   // Tocar num Onírico abre a ficha completa diretamente visível no topo (com stats, até 3 habilidades e árvore conectada das 3 formas).
   let selEq = null; // { tipo: 'col' | 'vaga', uid?, vaga? }
+  const filtrosEquipe = { tier: '', elemento: '', classe: '', estrelas: '' };
+  const atributosFiltroEquipe = (m) => ({
+    tier: String(tierDaUnidade(m)),
+    elemento: m.elemento || ELEMENTO_DA_ESPECIE[m.especie] || 'neutro',
+    classe: infoClasse(m.especie).nome,
+    estrelas: String(estrelasDaUnidade(m)),
+  });
+  function renderFiltrosEquipe(atributos) {
+    const campos = [
+      ['tier', 'Tier', (n) => `T${n}`],
+      ['elemento', 'Elemento', (id) => NOME_ELEMENTO[id] || id],
+      ['classe', 'Classe', (nome) => nome],
+      ['estrelas', 'Estrelas', (n) => `${n}★`],
+    ];
+    return `<div class="eq-filtros">${campos.map(([id, nome, formatar]) => {
+      const valores = new Set(atributos.map((m) => m[id]));
+      if (filtrosEquipe[id]) valores.add(filtrosEquipe[id]);
+      const opcoes = [...valores].sort((a, b) => formatar(a).localeCompare(formatar(b), 'pt-BR', { numeric: true }));
+      return `<label>${nome}<select data-eq-filtro="${id}"><option value="">Todos</option>${opcoes.map((v) => `<option value="${esc(v)}" ${v === filtrosEquipe[id] ? 'selected' : ''}>${esc(formatar(v))}</option>`).join('')}</select></label>`;
+    }).join('')}</div>`;
+  }
   const arteDe = (m) => (m?.arte ? IMG(m.arte) : arteDoIndividuo(m) ? `../../../${arteDoIndividuo(m)}` : artePequena(m.especie));
   function renderFichaOnirico(eq, uid) {
     const idx = eq.findIndex((o) => o.uid === uid);
@@ -822,7 +847,9 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
         <small>T${tier} · ${esc(rar)} · ${badgeEstrelas(est, true)}</small>
       </button>`;
     }).join('');
-    const col = eq.map((m) => {
+    const atributos = eq.map(atributosFiltroEquipe);
+    const visiveis = eq.filter((_, i) => Object.entries(filtrosEquipe).every(([chave, valor]) => !valor || atributos[i][chave] === valor));
+    const col = visiveis.map((m) => {
       const na = f.indexOf(m.uid); const sel = selEq?.tipo === 'col' && selEq.uid === m.uid;
       const tier = tierDaUnidade(m), est = estrelasDaUnidade(m), rar = raridadeRotulo(tier), cls = infoClasse(m.especie);
       return `<button class="mini eq-col ${sel ? 'sel' : ''}" data-eq-col="${m.uid}">
@@ -840,7 +867,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
         ${selEq ? '<button class="btn-sec" data-eq-cancelar="1">Cancelar seleção</button>' : ''}
       </div>
       <p class="mut">A formação vale na Campanha, Idle, Torre, Revanches de Chefes, expedições e Herói × Vilão.</p></div>
-      <div class="bl equipe-colecao"><h4>Coleção (${eq.length})</h4><div class="grade">${col}</div></div>`;
+      <div class="bl equipe-colecao"><h4>Coleção (${visiveis.length === eq.length ? eq.length : `${visiveis.length}/${eq.length}`})</h4>${renderFiltrosEquipe(atributos)}${col ? `<div class="grade">${col}</div>` : '<p>Nenhum Onírico corresponde aos filtros.</p>'}</div>`;
   }
   function tocarEquipe(d) {
     const idle = save().idle;
@@ -1226,6 +1253,14 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     abrirModal('modal-exp');
   }
 
+  modal.addEventListener('change', (e) => {
+    const filtro = e.target.closest?.('select[data-eq-filtro]');
+    const chave = filtro?.dataset.eqFiltro;
+    if (!chave || !Object.hasOwn(filtrosEquipe, chave)) return;
+    filtrosEquipe[chave] = filtro.value;
+    render();
+    modal.querySelector(`[data-eq-filtro="${chave}"]`)?.focus({ preventScroll: true });
+  });
   modal.addEventListener('click', (e) => {
     const t = e.target.closest('button'); if (!t) return; const d = t.dataset;
     const etapa = etapaTutorialInterativo(save());
