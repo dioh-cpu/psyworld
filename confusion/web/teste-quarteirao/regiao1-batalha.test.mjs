@@ -159,6 +159,20 @@ test('resumoBatalha: todos vivos no fim (reviver conta), classes, elementos e su
   M.executar(b2, { tipo: 'habilidade', idx: 2 }, rng);
   assert.equal(M.resumoBatalha(b2).supremasUsadas, 1);
 });
+test('resumoBatalha: registra dano real por Onírico e limita overkill à vida restante', () => {
+  const aliado = u('a0', 'Ignavor', 'a', 40), inimigo = u('i0', 'Brotavel', 'i', 1);
+  aliado.atk = 1000;
+  const hpInicial = inimigo.hp;
+  const b = M.criarBatalha([aliado], [inimigo]);
+  assert.equal(M.atorAtual(b).id, aliado.id);
+  M.executar(b, { tipo: 'atacar', alvo: inimigo.id }, () => 0);
+  const resumo = M.resumoBatalha(b);
+  assert.equal(resumo.estatisticas.length, 1);
+  assert.equal(resumo.estatisticas[0].id, 'a0');
+  assert.equal(resumo.estatisticas[0].nome, 'Ignavor');
+  assert.equal(resumo.estatisticas[0].dano, hpInicial);
+  assert.equal(resumo.estatisticas[0].cura, 0);
+});
 test('chefes da Região 2 com elementos do Reino 2 e kits próprios', async () => {
   const H = await import('./regiao1-batalha-habilidades.js');
   const { CHEFES_REGIAO, CHEFE_POR_NOME, specChefeReino } = await import('./regiao1-kits-reinos.js');
