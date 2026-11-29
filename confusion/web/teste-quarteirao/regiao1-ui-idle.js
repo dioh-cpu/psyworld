@@ -903,15 +903,28 @@ export function criarControladorIdleUI(ctx) {
   let trilhaFaixa = 0; // 0: 1..25, 1: 26..50, 2: 51..75, 3: 76..100
   let trilhaScrollSalvo = 0;
   const MV1_P = (p) => `../../../assets/confusion/interface/menus-v1/${p}`;
+  const PASSE_V2_P = (p) => `../../../assets/confusion/interface/passe-dinossauros-v2/${p}`;
+  const iconesPremioPasse = {
+    'icone-tiranox': 'icones/tiranox.png',
+    'icone-tricerax': 'icones/tricerax.png',
+    'icone-veloxar': 'icones/veloxar.png',
+    'icone-pteronox': 'icones/pteronox.png',
+  };
   function artePremioPasse(premio) {
     if (!premio) return '';
-    if (premio.tipo === 'ovoT5') return MV1_P('passe/ovo-t5.png');
+    if (premio.tipo === 'ovoT5') return PASSE_V2_P('ovo-t5-dinossauro.png');
     if (premio.tipo === 'ovo') return MV1_P(`passe/ovo-t${Math.max(1, Math.min(5, Number(premio.tier) || 2))}.png`);
     if (premio.tipo === 'tickets') return MV1_P('passe/ticket-dinossauros.png');
     if (premio.tipo === 'moldura') return MV1_P('passe/moldura-garras-de-ambar.png');
     if (premio.tipo === 'acessorio') return MV1_P('passe/colar-dente-fossil.png');
     if (premio.tipo === 'casa') return MV1_P('passe/samambaia-jurassica.png');
     if (premio.tipo === 'montaria') return MV1_P('passe/fossil-de-ambar.png');
+    return '';
+  }
+  function artePremioPremiumPasse(premio) {
+    if (!premio) return '';
+    if (premio.tipo === 'ovoT5Temporada') return PASSE_V2_P('ovo-t5-dinossauro.png');
+    if (premio.tipo === 'iconePerfil' && iconesPremioPasse[premio.id]) return PASSE_V2_P(iconesPremioPasse[premio.id]);
     return '';
   }
 
@@ -956,6 +969,7 @@ export function criarControladorIdleUI(ctx) {
     };
     trilhaEl.innerHTML = itens.slice(ini - 1, fim).map((it) => {
       const arte = artePremioPasse(it.premio);
+      const artePremium = artePremioPremiumPasse(it.premioPremium);
       return `<div class="passe-col-dupla">
         <div class="mv1-passe-card" style="background-image:url('${bgEst(it)}')">
           <span class="mv1-passe-tag gratis">Grátis · Nv.${it.nivel}</span>
@@ -965,6 +979,7 @@ export function criarControladorIdleUI(ctx) {
         </div>
         <div class="mv1-passe-card premium ${premiumAtivo ? '' : 'bloq'}" title="${premiumAtivo ? 'Trilha Premium ativa' : 'Passe Premium Dinossauros (5.000 💎)'}">
           <span class="mv1-passe-tag prem">👑 Premium</span>
+          ${artePremium ? `<img class="prem" src="${artePremium}" alt="Arte da recompensa Premium: ${it.premioPremium.texto}">` : ''}
           <div style="min-height:30px;line-height:1.25;margin:4px 0;color:#fde68a">${premioPremiumTexto(it)}</div>
           <span style="color:${premiumAtivo ? '#fde68a' : '#cbd5e1'};font-size:10px">${premiumAtivo ? (it.estado === 'coletado' ? '✓ Liberado' : rotEst[it.estado]) : '🔒 5.000 💎'}</span>
         </div>
@@ -1107,7 +1122,7 @@ export function criarControladorIdleUI(ctx) {
     if (btnPrem) {
       const ativoPrem = Boolean(info.premium);
       btnPrem.disabled = ativoPrem;
-      btnPrem.textContent = ativoPrem ? '👑 Passe Premium Ativo' : `👑 Ativar Premium (${(PASSE_CFG.custoPremium || 5000).toLocaleString('pt-BR')} 💎)`;
+      btnPrem.textContent = ativoPrem ? 'Passe Premium Ativo' : `Ativar Premium (${(PASSE_CFG.custoPremium || 5000).toLocaleString('pt-BR')} 💎)`;
     }
     const tempCorpo = $('temp-corpo');
     if (!preservarPosicao && tempCorpo) tempCorpo.scrollTop = 0;
