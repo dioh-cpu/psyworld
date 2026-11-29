@@ -309,8 +309,12 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       #modal-exp .ref-grupo { width: 100%; box-sizing: border-box; gap: 2px; padding: 2px; }
       #modal-exp .ref-dock { flex: 1 1 0; min-width: 0; min-height: 44px; padding: 4px 1px; font-size: 9px; }
       #modal-exp .ref-dock img { width: 19px; height: 19px; }
-      #modal-exp .ref-lado { left: 8px; grid-template-columns: repeat(3, 64px); gap: 4px; }
+      #modal-exp .ref-lado { left: 8px; top: 112px; transform: none; grid-template-columns: repeat(3, 64px); gap: 4px; }
       #modal-exp .ref-lado button { width: 64px; min-height: 44px; padding: 4px 2px; }
+      #modal-exp .ref-passe { top: 112px; right: 8px; width: 148px; padding: 6px 8px; }
+      #modal-exp .ref-passe b { font-size: 11.5px; }
+      #modal-exp .cw-guia-novo, #modal-exp .trilha-interativa { top: 228px; }
+      #modal-exp .cw-guia-novo { max-width: calc(100% - 24px); }
     }
 
     #modal-exp .ref-pop { position: absolute; right: 12px; bottom: 72px; z-index: 15; width: min(310px, calc(100% - 24px)); background: rgba(24,13,34,.96); border: 1.5px solid #f3a458; border-radius: 12px; padding: 9px; box-shadow: 0 8px 24px rgba(0,0,0,.72); }
@@ -409,7 +413,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       #modal-exp .ref-lado { left: 8px; top: 53%; gap: 4px; }
       #modal-exp .ref-lado button { width: 52px; padding: 5px 2px; font-size: 9.5px; }
       #modal-exp .ref-lado img { width: 18px; height: 18px; }
-      #modal-exp .ref-passe { top: 44px; right: 10px; width: 148px; padding: 6px 8px; }
+      #modal-exp .ref-passe { top: 52px; right: 10px; width: 148px; padding: 6px 8px; }
       #modal-exp .ref-passe b { font-size: 11.5px; }
       #modal-exp .ref-tag { padding: 1px 6px; }
       #modal-exp .ref-tag b { font-size: 10px; }
