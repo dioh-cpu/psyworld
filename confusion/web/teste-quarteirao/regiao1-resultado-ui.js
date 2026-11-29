@@ -30,10 +30,22 @@ const CSS_RES = `
 .rb-xp-card{background:#0f203b;border:1px solid #26466d;border-radius:8px;padding:5px 7px;font-size:11px;display:flex;flex-direction:column;gap:2px}
 .rb-xp-card b{color:#f8fafc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rb-xp-val{color:#86efac;font-weight:800}
-.rb-premios{display:flex;flex-wrap:wrap;gap:6px}
+.rb-top-rewards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:2px auto 0;width:min(350px,100%)}
+.rb-top-reward{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:6px 10px;border:1px solid rgba(253,230,138,.5);border-radius:10px;background:linear-gradient(135deg,rgba(60,38,24,.92),rgba(18,26,50,.94));box-shadow:inset 0 1px rgba(255,255,255,.08),0 4px 12px rgba(0,0,0,.22);text-align:left}
+.rb-top-reward img{width:30px;height:30px;object-fit:contain;filter:drop-shadow(0 2px 4px rgba(0,0,0,.55))}
+.rb-top-reward span{display:flex;flex-direction:column;gap:1px;min-width:0}
+.rb-top-reward small{font-size:9px;text-transform:uppercase;letter-spacing:.4px;color:#cbd5e1}
+.rb-top-reward b{font-size:15px;color:#fef3c7;white-space:nowrap}
+.rb-premios{display:grid;grid-template-columns:repeat(auto-fill,minmax(68px,1fr));gap:7px;justify-items:stretch}
+.rb-loot-card{aspect-ratio:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:5px;border:1px solid rgba(148,163,184,.42);border-radius:10px;background:linear-gradient(155deg,rgba(34,49,77,.96),rgba(12,20,39,.98));box-shadow:inset 0 1px rgba(255,255,255,.07),0 4px 9px rgba(0,0,0,.2)}
+.rb-loot-card img{width:38px;height:38px;object-fit:contain;filter:drop-shadow(0 2px 3px rgba(0,0,0,.45))}
+.rb-loot-emoji{height:38px;display:flex;align-items:center;justify-content:center;font-size:26px}
+.rb-loot-card b{font-size:11px;color:#fef3c7;line-height:1.1}
+.rb-loot-card small{max-width:100%;font-size:8.5px;color:#d6dbe4;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rb-chip{display:inline-flex;align-items:center;gap:4px;padding:4px 8px;border-radius:8px;background:#132645;border:1px solid #335c8a;font-size:11.5px;font-weight:700;color:#f8fafc}
-.rb-rel-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(135px,1fr));gap:6px;margin-top:6px}
-.rb-rel{border-radius:9px;padding:6px 8px;background:#0d1c36;border:2px solid var(--cor-rar,#94a3b8);box-shadow:0 0 10px color-mix(in srgb,var(--cor-rar,#94a3b8) 28%,transparent);font-size:11px;text-align:left}
+.rb-rel-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:7px;margin-top:7px}
+.rb-rel{aspect-ratio:1;border-radius:10px;padding:6px;background:linear-gradient(155deg,#172944,#0d1c36);border:2px solid var(--cor-rar,#94a3b8);box-shadow:0 0 10px color-mix(in srgb,var(--cor-rar,#94a3b8) 28%,transparent);font-size:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;overflow:hidden;text-align:center}
+.rb-rel img{width:42px;height:42px;object-fit:contain;filter:drop-shadow(0 2px 4px rgba(0,0,0,.45))}
 .rb-rel-rar{font-size:10px;font-weight:800;text-transform:uppercase;color:var(--cor-rar,#94a3b8)}
 .rb-destaque{background:linear-gradient(135deg,rgba(180,83,9,.55),rgba(146,64,14,.35));border:1px solid #fde047;border-radius:10px;padding:7px 10px;color:#fef08a;font-size:12px;font-weight:700}
 .rb-bts{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:2px}
@@ -65,26 +77,48 @@ export function mostrarResultadoBatalha(op = {}) {
 
   const venceu = op.venceu !== false;
   const premios = op.premios || {};
-  const chips = [];
-  if (premios.ouro) chips.push(`🪙 +${premios.ouro} Ouro`);
-  if (premios.diamantes) chips.push(`💎 +${premios.diamantes} Diamantes`);
-  if (premios.moedas) chips.push(`🪙 +${premios.moedas} Moedas`);
-  if (premios.ticketsPermanentes) chips.push(`🎟️ +${premios.ticketsPermanentes} Tickets`);
-  if (premios.ticketsSemanais) chips.push(`🎫 +${premios.ticketsSemanais} Semanais`);
-  if (premios.fragmentos) chips.push(`⚔️ +${premios.fragmentos} Frag. ${premios.linhagemSorteada || 'Único'}`);
-  if (premios.poUnico) chips.push(`✨ +${premios.poUnico} Pó Único`);
-  if (premios.essencia) chips.push(`💠 Essência ${premios.essencia.tamanho} ×${premios.essencia.qtd}`);
-  if (premios.essencias?.menor) chips.push(`💠 Essência Menor ×${premios.essencias.menor}`);
-  if (premios.essencias?.media) chips.push(`💠 Essência Média ×${premios.essencias.media}`);
-  if (premios.essencias?.maior) chips.push(`💠 Essência Maior ×${premios.essencias.maior}`);
+  const xpVal = Number(op.xpPorOnirico ?? premios.xpFormacao ?? 0) || 0;
+  const ouroVal = Math.max(0, Number(premios.ouro) || 0);
+  const asset = (p) => `../../../assets/confusion/interface/${p}`;
+  const resumoTopoHtml = xpVal > 0 || ouroVal > 0
+    ? `<div class="rb-top-rewards" aria-label="Recompensas principais">
+        ${xpVal > 0 ? `<div class="rb-top-reward"><img src="${asset('eventos/halloween/itens/pocao_xp_g.webp')}" alt=""><span><small>XP por Onírico</small><b>+${xpVal} XP</b></span></div>` : ''}
+        ${ouroVal > 0 ? `<div class="rb-top-reward"><img src="${asset('kit-v2/recursos/ouro.png')}" alt=""><span><small>Ouro</small><b>+${ouroVal}</b></span></div>` : ''}
+      </div>`
+    : '';
+  const lootCards = [];
+  const addLoot = (nome, qtd, caminho, emoji = '🎁') => {
+    const n = Number(qtd) || 0;
+    if (n <= 0) return;
+    const icon = caminho ? `<img src="${asset(caminho)}" alt="" onerror="this.remove()">` : `<span class="rb-loot-emoji" aria-hidden="true">${emoji}</span>`;
+    lootCards.push(`<div class="rb-loot-card" title="${esc(nome)} ×${n}">${icon}<b>×${n}</b><small>${esc(nome)}</small></div>`);
+  };
+  const qtdDoLoot = (item) => item && typeof item === 'object' ? (item.qtd ?? item.quantidade ?? 1) : item;
+  if (premios.diamantes) addLoot('Diamantes', premios.diamantes, 'kit-v2/recursos/diamante.png');
+  if (premios.moedas) addLoot('Moedas', premios.moedas, 'kit-v2/recursos/ouro.png');
+  if (premios.ticketsPermanentes) addLoot('Tickets', premios.ticketsPermanentes, 'kit-v2/recursos/ticket.png');
+  if (premios.ticketsSemanais) addLoot('Tickets semanais', premios.ticketsSemanais, 'kit-v2/recursos/ticket.png');
+  if (premios.ticketsEvento) addLoot('Tickets de evento', premios.ticketsEvento, 'eventos/halloween/itens/ticket.webp');
+  if (premios.doces) addLoot('Doces de evento', premios.doces, 'eventos/halloween/itens/doce.webp');
+  if (premios.fragmentos) addLoot(`Fragmento ${premios.linhagemSorteada || 'Único'}`, premios.fragmentos, 'feedback-rodada/icones-loot/fragmento-base.png');
+  if (premios.fragmentoArma) addLoot('Fragmento de Arma Única', qtdDoLoot(premios.fragmentoArma), 'feedback-rodada/icones-loot/arma-unica-base.png');
+  if (premios.escolhaFragmento) addLoot('Escolha de fragmento', premios.escolhaFragmento, 'feedback-rodada/icones-loot/fragmento-base.png');
+  if (premios.fragmentoSonho) addLoot('Fragmento de sonho', qtdDoLoot(premios.fragmentoSonho), 'kit-v2/recursos/fragmento-de-sonho.png');
+  if (premios.fragmentosSonho) for (const [elemento, qtd] of Object.entries(premios.fragmentosSonho)) addLoot(`Fragmento ${NOME_ELEMENTO[elemento] || elemento}`, qtd, 'kit-v2/recursos/fragmento-de-sonho.png');
+  if (premios.poUnico) addLoot('Pó Único', premios.poUnico, 'kit-v2/recursos/po-unico.png');
+  const iconeEssencia = (tamanho) => {
+    const t = String(tamanho || '').toLowerCase();
+    return t.includes('maior') || t === 'g' ? 'essencia-maior.png' : t.includes('media') || t.includes('média') || t === 'm' ? 'essencia-media.png' : 'essencia-menor.png';
+  };
+  if (premios.essencia) addLoot(`Essência ${premios.essencia.tamanho || ''}`, premios.essencia.qtd, `kit-v2/recursos/${iconeEssencia(premios.essencia.tamanho)}`);
+  for (const [tamanho, qtd] of Object.entries(premios.essencias || {})) addLoot(`Essência ${tamanho}`, qtd, `kit-v2/recursos/${iconeEssencia(tamanho)}`);
   if (premios.pocoes) {
     for (const [id, q] of Object.entries(premios.pocoes)) {
-      if (q > 0) chips.push(`🧪 ${id.replace('pocao_xp_', 'XP ').toUpperCase()} ×${q}`);
+      if (q > 0) addLoot(id.replace('pocao_xp_', 'Poção XP ').toUpperCase(), q, `eventos/halloween/itens/${id}.webp`);
     }
   }
-  if (Array.isArray(premios.extras)) {
-    for (const txt of premios.extras) if (txt) chips.push(txt);
-  }
+  const extrasHtml = Array.isArray(premios.extras) ? premios.extras.filter(Boolean).map((txt) => `<span class="rb-chip">${esc(txt)}</span>`).join('') : '';
+  const lootHtml = lootCards.length || extrasHtml ? `${lootCards.join('')}${extrasHtml}` : '<span style="font-size:11.5px;color:#d6dbe4">Sem recompensas extras.</span>';
 
   const reliquias = Array.isArray(premios.reliquias) ? premios.reliquias : [];
   const relHtml = reliquias.length
@@ -94,11 +128,15 @@ export function mostrarResultadoBatalha(op = {}) {
         const elNome = NOME_ELEMENTO[r.elemento] || r.elemento || '';
         const fontesR = fontesDeReliquia(r.conjunto || r.parte || 'coroa');
         const ondeR = fontesR.length ? fontesR[0].local : 'Calabouços e Campanha Mini';
+        const slug = (valor) => String(valor || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+        const parteSlug = slug(r.parte);
+        const tipo = ['coroa', 'amuleto', 'anel', 'talisma'].includes(parteSlug) ? parteSlug : 'coroa';
+        const raridadeSlug = slug(r.raridade || 'comum');
         return `<div class="rb-rel" style="--cor-rar:${cor}" title="${esc(fontesR.map((f) => `${f.modo}: ${f.local}`).join(' · '))}">
+          <img src="${asset(`feedback-rodada/icones-loot/raridades/${tipo}-${raridadeSlug}.png`)}" alt="" onerror="this.src='${asset(`feedback-rodada/icones-loot/${tipo}-base.png`)}'">
           <div class="rb-rel-rar">${esc(r.raridade || 'comum')} · ${esc(elNome)}</div>
-          <div><b>🏺 ${esc(parte)}</b></div>
-          <div style="color:#d6dbe4;font-size:10.5px">Conjunto: ${esc(r.conjunto || '—')}</div>
-          <div style="color:#7dd3fc;font-size:10px;margin-top:2px">🗺️ ${esc(ondeR)}</div>
+          <div><b>${esc(parte)}</b></div>
+          <div style="color:#d6dbe4;font-size:9px;line-height:1.2">${esc(r.conjunto || ondeR)}</div>
         </div>`;
       }).join('')}</div>`
     : '';
@@ -123,7 +161,6 @@ export function mostrarResultadoBatalha(op = {}) {
     : '';
 
   // XP por Onírico da formação
-  const xpVal = Number(op.xpPorOnirico ?? premios.xpFormacao ?? 0) || 0;
   const formacao = op.save?.idle ? membrosFormacao(op.save.idle) : [];
   const xpHtml = formacao.length && xpVal > 0
     ? `<div class="rb-sec">
@@ -196,6 +233,7 @@ export function mostrarResultadoBatalha(op = {}) {
   el.innerHTML = `<div class="rb-card ${venceu ? '' : 'derrota'}">
     <h3 style="margin:0;color:${venceu ? '#fde047' : '#fca5a5'}">${esc(op.titulo || (venceu ? '🏆 Vitória!' : '💀 Derrota'))}</h3>
     ${op.subtitulo ? `<div style="font-size:12px;color:#93c5fd">${esc(op.subtitulo)}</div>` : ''}
+    ${resumoTopoHtml}
     ${estrelasHtml}
     ${condsHtml}
     ${op.destaqueBanner ? `<div class="rb-destaque">${esc(op.destaqueBanner)}</div>` : ''}
@@ -204,7 +242,7 @@ export function mostrarResultadoBatalha(op = {}) {
     ${statsHtml}
     <div class="rb-sec">
       <div class="rb-sec-tit">🎁 Recompensas &amp; Relíquias</div>
-      <div class="rb-premios">${chips.length ? chips.map((c) => `<span class="rb-chip">${esc(c)}</span>`).join('') : '<span style="font-size:11.5px;color:#d6dbe4">Sem recompensas extras.</span>'}</div>
+      <div class="rb-premios">${lootHtml}</div>
       ${relHtml}
       ${fontesResumoHtml}
     </div>
