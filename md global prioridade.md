@@ -10,8 +10,8 @@ Atualizado em 29/11/2026. Repositório `dioh-cpu/psyworld`; base de trabalho ori
 |---|---|---|
 | Bia / agente de interface | **Fonte global e remoção das bordas** | Branch `bia/fonte-sem-bordas` criada a partir da `lab` (`ce9a8d7`). Inventariar estilos espalhados, padronizar fonte legível e retirar as bordas/molduras do jogo. O usuário aprovou o texto mais legível e pediu o jogo sem bordas. Validar telas em retrato e paisagem; PR ainda não aberto. |
 | Bia / agente de interface | **Equipe: filtros e ícones** | Reorganizar a Equipe como ficha detalhada: Onírico selecionado de corpo inteiro, dados/atributos, 4 slots reais de Relíquias (coroa, amuleto, anel e talismã) + Arma Única e elenco lateral; adaptar portrait/landscape. Reusar filtros combináveis por elemento/tier/estrelas e símbolo elemental. Aumentar retratos e reduzir quantidade de cards por tela. Verificar se o jogo possui equipamento real compatível antes de criar slots; não inventar funcionalidade. Inspirar-se na organização do exemplo Epic Seven, sem copiar estilo/assets. |
-| Bia / agente de arte/UI | **Refúgio retrato e porte dos Oníricos** | O screenshot enviado mostra as criaturas grandes demais e sem boa ancoragem visual. Preparar arte vertical própria para o Refúgio, com plano de chão/perspectiva para os sprites; ajustar escala por criatura e assentar pés no chão. Preservar composição de paisagem já aceita. |
-| Bia / agente de arte/UI | **Animações no Refúgio e batalha** | Localizar animações já enviadas ao GitHub e compatíveis com o runtime; integrar e validar idle/movimento no Refúgio e na batalha, sem distorcer proporções. |
+| Bia / agente de arte/UI | **Refúgio retrato e porte dos Oníricos** | Integrado na `lab` pelo [#260](https://github.com/dioh-cpu/psyworld/pull/260), merge `c820223`: arte vertical própria, escalas calibradas e sprites no chão. E2E em 390×844 e 844×390; 4 criaturas visíveis. Revalidar quando entrarem fontes/sem bordas. |
+| Bia / agente de arte/UI | **Animações no Refúgio e batalha** | PR #260 integrou loops Cervomusgo F1–F3 no Refúgio e comportamento de repouso/marcha na batalha. Ainda falta reprocessar e validar as 19 formas (38 vídeos) publicadas na branch de banner; ver `status/animacoes_banner.md` para recortes/escala e 7 direções ambíguas. |
 
 ## Prioridade 0 — liberar o teste
 
@@ -55,7 +55,7 @@ Atualizado em 29/11/2026. Repositório `dioh-cpu/psyworld`; base de trabalho ori
 
 ## Handoff para o próximo agente
 
-- **Integrados na lab:** #241 (banner), #242 (resultado), #243 (poções), #244 (Passe Premium), #256 (tela cheia), #257 (HUD), #258 (arena mobile) e #259 (tipografia da Guilda).
+- **Integrados na lab:** #241 (banner), #242 (resultado), #243 (poções), #244 (Passe Premium), #256 (tela cheia), #257 (HUD), #258 (arena mobile), #259 (tipografia da Guilda) e #260 (fundo portrait, porte/animações do Refúgio e batalha).
 - **Atribuir pontos no Domador:** verificar na lab se o botão ainda faz a lista voltar ao topo. Se ocorrer, manter a posição de rolagem após atribuir o ponto.
 - **Fusão sazonal:** branch `codex/fusao-estrelas-halloween` sobre `lab`; regras completas acima. O agente parou um patch local parcial e vai entregar a branch limpa para retomada.
 - **Animações Banner Permanente:** [branch de retomada](https://github.com/dioh-cpu/psyworld/tree/codex/banner-permanente-integracao), commit preliminar `9b66589b`. Recalcular escala, confirmar sete direções, revisar os recortes e validar a integração. Ver [status](status/animacoes_banner.md).
