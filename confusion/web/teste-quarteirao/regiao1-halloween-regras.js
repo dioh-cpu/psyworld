@@ -1,4 +1,4 @@
-// Regras do evento de Halloween: banner mensal com contador e garantias, tickets separados, doces e evolução de tier, Torre de 4
+// Regras do evento sazonal de Halloween: banner com contador e garantias, tickets separados, doces e evolução de tier, Torre de 4
 // dificuldades × 100 andares com marcos pagos uma única vez, loja da Torre e poções de XP. Estado em save.idle.hw.
 import { EDICAO, BANNER_HW, LINHAGENS_HW, DOCES, LOJA_TORRE, TORRE, formaDoTier, RENOMEAR_HW } from './regiao1-halloween-dados.js';
 import { aplicarXp, previsaoXp, POCOES, nivelDe, xpTotal, migrarProgressaoOniricos, bonusCombateIndividuo, estrelasIniciais } from './regiao1-progressao.js';
@@ -54,7 +54,7 @@ export function invocarHW(save, quantos = 1, rng = Math.random, ed = EDICAO) {
     if (tier === 5) h.contador[ed.id] = 0; // Tier 5 (sorte ou garantia) reinicia a contagem
     const lin = LINHAGENS_HW.find((l) => l.tier === tier);
     const estrelas = estrelasIniciais('bannerHW');
-    const novo = { especie: lin.especie, nivel: 1, xp: 0, tier, raridade: tier, estrelas, forma: 'natural', tierHW: tier, evento: ed.id, origem: 'banner', fonteBanner: ed.id, uid: `h${ed.id.slice(-4)}${h.total || 0}_${i}` };
+    const novo = { especie: lin.especie, nivel: 1, xp: 0, tier, raridade: tier, estrelas, forma: 'natural', tierHW: tier, evento: ed.id, cadencia: lin.cadencia, origem: 'banner', fonteBanner: ed.id, uid: `h${ed.id.slice(-4)}${h.total || 0}_${i}` };
     (save.idle.equipe ||= []).push(novo);
     resultados.push({ pos, tier, estrelas, garantia, especie: lin.especie });
   }

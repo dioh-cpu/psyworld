@@ -391,16 +391,17 @@ test('Revanche de chefe: cooldown 10 min reais independente de ×2/×3, sem conc
   assert.ok(CHEFES_REVANCHE_CATALOGO.BOSS_C);
 });
 
-test('Comparação de poder: chefe recrutado +20% e exclusivo de banner +30% sobre T5 comum equivalente, sem empilhar', () => {
+test('Comparação de poder: bônus de categoria soma ao tier, e exclusivo de evento prevalece sobre chefe recrutado', () => {
   const cmp = compararPoderEquivalente({ nivel: 40, forma: 2, estrelas: 5, papel: 'ataque' });
-  assert.ok(Math.abs(cmp.razoes.chefeVsComum.hp - 1.2) < 0.02);
-  assert.ok(Math.abs(cmp.razoes.chefeVsComum.atk - 1.2) < 0.02);
-  assert.ok(Math.abs(cmp.razoes.chefeVsComum.def - 1.2) < 0.02);
-  assert.ok(Math.abs(cmp.razoes.bannerVsComum.hp - 1.3) < 0.02);
-  assert.ok(Math.abs(cmp.razoes.bannerVsComum.atk - 1.3) < 0.02);
-  assert.ok(Math.abs(cmp.razoes.bannerVsComum.def - 1.3) < 0.02);
+  const base = 1 + 0.8 + 0.05 + 0.1; // T5 + forma + estrelas
+  assert.ok(Math.abs(cmp.razoes.chefeVsComum.hp - (base + 0.2) / base) < 0.02);
+  assert.ok(Math.abs(cmp.razoes.chefeVsComum.atk - (base + 0.2) / base) < 0.02);
+  assert.ok(Math.abs(cmp.razoes.chefeVsComum.def - (base + 0.2) / base) < 0.02);
+  assert.ok(Math.abs(cmp.razoes.bannerVsComum.hp - (base + 0.3) / base) < 0.02);
+  assert.ok(Math.abs(cmp.razoes.bannerVsComum.atk - (base + 0.3) / base) < 0.02);
+  assert.ok(Math.abs(cmp.razoes.bannerVsComum.def - (base + 0.3) / base) < 0.02);
 
-  // Não empilha os dois bônus (+20% + +30% = +50% proibido)
+  // O exclusivo mantém só o bônus da cadência, sem somar o bônus de chefe.
   const duplo = bonusCategoriaPoder({ especie: 'Abyssar', chefeRecrutado: true, exclusivoBanner: true });
   assert.equal(duplo.hp, 0.3);
   assert.equal(duplo.atk, 0.3);

@@ -130,7 +130,7 @@ export function classeDaEspecie(especie) {
 }
 export const infoClasse = (classeOuEspecie) => CLASSES_ONIRICOS[classeOuEspecie] || CLASSES_ONIRICOS[classeDaEspecie(classeOuEspecie)];
 
-// ---------- Tier (1 a 5) preservando os bônus atuais ----------
+// ---------- Tier (1 a 5): bônus direto sobre os atributos ----------
 const clampInt = (v, min, max) => Math.max(min, Math.min(max, Math.floor(Number(v) || min)));
 const r4 = (x) => Math.round(x * 10000) / 10000;
 
@@ -140,13 +140,13 @@ export const TIER_CFG = {
   min: TIER_MIN,
   max: TIER_MAX,
   ganhoPorTier: { hp: 0.15, atk: 0.15, def: 0.12 }, // mantido para compatibilidade
-  // Curva crescente de poder por Tier: T5 Lendário tem salto nítido (+85% vs +50% do T4 = +23,3% real)
+  // Bônus percentuais sobre HP, ATQ e DEF. Bônus de evento são somados a estes valores.
   bonusPorTier: {
-    1: { hp: 0.00, atk: 0.00, def: 0.00 },
-    2: { hp: 0.12, atk: 0.12, def: 0.10 },
-    3: { hp: 0.28, atk: 0.28, def: 0.24 },
-    4: { hp: 0.50, atk: 0.50, def: 0.42 },
-    5: { hp: 0.85, atk: 0.85, def: 0.70 },
+    1: { hp: 0.10, atk: 0.10, def: 0.10 },
+    2: { hp: 0.20, atk: 0.20, def: 0.20 },
+    3: { hp: 0.30, atk: 0.30, def: 0.30 },
+    4: { hp: 0.50, atk: 0.50, def: 0.50 },
+    5: { hp: 0.80, atk: 0.80, def: 0.80 },
   },
 };
 
@@ -259,6 +259,7 @@ export function bonusCombateIndividuo(m, cfgEstrelas = ESTRELAS_CFG, cfgTier = T
     def: r4(bt.def + be.def),
     _tier: tier,
     _estrelas: estrelas,
+    _cadencia: m.cadencia || null,
     _jaTemTier: true,
     _jaTemEstrelas: true,
   };
