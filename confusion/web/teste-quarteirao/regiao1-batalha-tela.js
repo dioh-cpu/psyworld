@@ -451,11 +451,25 @@ export function criarTelaBatalha() {
   }
   function voltarDoFundo() { if (!emFundoAntes) return; emFundoAntes = false; avancarFundo(); if (!minimizada && arena) { arena.montar(b); render(); if (b.fim) terminar(); } }
   document.addEventListener('visibilitychange', () => { if (!b) return; if (document.hidden) agendar(400); else { if (!minimizada) voltarDoFundo(); agendar(250); } });
-  const ind = document.createElement('div'); ind.id = 'tela-ind'; ind.style.cssText = 'position:fixed;left:50%;top:50px;transform:translateX(-50%);z-index:9;display:none;align-items:center;gap:8px;background:rgba(33,19,41,.95);border:1px solid #c59c67;color:#fff3e7;border-radius:99px;padding:5px 8px 5px 12px;font:600 12px system-ui'; document.body.append(ind);
+  const ind = document.createElement('div'); ind.id = 'tela-ind'; ind.style.cssText = 'position:fixed;left:50%;top:50px;transform:translateX(-50%);z-index:64;display:none;align-items:center;gap:8px;background:rgba(33,19,41,.95);border:1px solid #c59c67;color:#fff3e7;border-radius:99px;padding:5px 8px 5px 12px;font:600 12px system-ui;pointer-events:auto'; document.body.append(ind);
   const extra = () => (typeof cfg.extraTopo === 'function' ? cfg.extraTopo() : cfg.extraTopo) ?? '<button data-fugir="1">Fugir</button>';
   const titulo = () => ({ titulo: typeof cfg.titulo === 'function' ? cfg.titulo() : cfg.titulo, sub: (typeof cfg.sub === 'function' ? cfg.sub() : cfg.sub) || '', auto, extraTopo: extra(), arena: cfg.arena, artes: cfg.artes });
   function render() { if (minimizada) { desenharInd(); return 0; } return arena.atualizar(b, titulo()); }
-  function desenharInd() { ind.style.display = minimizada && b ? 'flex' : 'none'; if (minimizada && b) ind.innerHTML = `<span>${cfg.indicador ? cfg.indicador(b) : b.fim ? (b.fim === 'vitoria' ? '🏆 Vitória concluída' : '💀 Derrota') : `Combate em segundo plano · turno ${b.rodada}`}</span><button class="btn-pri" data-ind-abrir="1">${b.fim ? 'Ver resultado' : 'Abrir'}</button>`; }
+  function desenharInd() {
+    ind.style.display = minimizada && b ? 'flex' : 'none';
+    if (!minimizada || !b) return;
+    const texto = cfg.indicador ? cfg.indicador(b) : b.fim ? (b.fim === 'vitoria' ? '🏆 Vitória concluída' : '💀 Derrota') : `Combate em segundo plano · turno ${b.rodada}`;
+    let label = ind.querySelector('[data-ind-label]');
+    let abrir = ind.querySelector('[data-ind-abrir]');
+    if (!label || !abrir) {
+      ind.innerHTML = '<span data-ind-label></span><button type="button" class="btn-pri" data-ind-abrir="1"></button>';
+      label = ind.querySelector('[data-ind-label]');
+      abrir = ind.querySelector('[data-ind-abrir]');
+    }
+    if (label.textContent !== texto) label.textContent = texto;
+    const acao = b.fim ? 'Ver resultado' : 'Abrir';
+    if (abrir.textContent !== acao) abrir.textContent = acao;
+  }
   function minimizar() { if (!b) return; minimizada = true; el.style.display = 'none'; desenharInd(); agendar(200); }
   function restaurar() { if (!b) return; avancarFundo(); emFundoAntes = false; minimizada = false; el.style.display = 'block'; arena = criarArena(el, { artes: cfg.artes }); arena.montar(b); render(); if (b.fim) terminar(); desenharInd(); agendar(300); }
   ind.addEventListener('click', (e) => { if (e.target.closest('[data-ind-abrir]')) restaurar(); });

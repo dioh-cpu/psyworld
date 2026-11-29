@@ -16,6 +16,10 @@ const htmlEstrelas = (n) => {
   return `<span class="hw-est ${f.arcoIris ? 'arco' : ''}" style="--cor-est:${f.cor}">${'★'.repeat(f.nivelNaFaixa)}${'☆'.repeat(6 - f.nivelNaFaixa)} <b>${f.estrelas}★</b> (${esc(f.nome)})</span>`;
 };
 
+export function proximoAndarAutomatico(venceu, autoAvancar, andar) {
+  return venceu && autoAvancar && andar < TORRE.totalAndares ? andar + 1 : null;
+}
+
 export function iniciarHalloween({ getSave, salvar, mostrarToast, abrirModal, fecharModal, tela, batalhaBloqueando, questFeita, atualizarHud = () => {} }) {
   const save = () => getSave(), hw = () => H.hwDe(save());
   const css = document.createElement('style');
@@ -253,7 +257,8 @@ export function iniciarHalloween({ getSave, salvar, mostrarToast, abrirModal, fe
         salvar();
         const msg = [`Andar ${n} vencido!`, r.tickets ? `+${r.tickets} 🎫` : '', r.doce + doces ? `+${r.doce + doces} 🍬` : '', r.pocao ? `+1 ${POCOES[r.pocao].nome}` : '', r.liberou ? `Dificuldade ${r.liberou} liberada!` : ''].filter(Boolean).join(' · ');
         mostrarToast(msg, 3800);
-        if (autoAvancar && n < 100) setTimeout(() => lutar(d, n + 1, Boolean(mini)), 600); else { emTorre = null; abrir(2); }
+        const proximo = proximoAndarAutomatico(venceu, autoAvancar, n);
+        if (proximo) lutar(d, proximo, Boolean(mini)); else { emTorre = null; abrir(2); }
       },
     });
   }
