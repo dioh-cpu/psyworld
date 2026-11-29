@@ -8,7 +8,7 @@ import { LIMITE_ALIADOS, criarUnidade } from './regiao1-estrategia-regras.js';
 import { arteDoIndividuo } from './regiao1-halloween-dados.js';
 import { hwDe, bonusDoMembro, usarPocao } from './regiao1-halloween-regras.js';
 import { tierDe, estrelasDe, faixaEstrela, bonusTier, bonusEstrelas, infoClasse, custoEvoluirEstrela, nivelDe, POCOES } from './regiao1-progressao.js';
-import { POSICOES } from './regiao1-batalha-tela.js';
+import { medirSilhuetaDaArte, POSICOES } from './regiao1-batalha-tela.js';
 import { ganharXpPasse, infoPasse } from './regiao1-passe-regras.js';
 import { fichaOnirico, evoluirFormaOnirico, tierDaUnidade, estrelasDaUnidade, raridadeRotulo, molduraDoTier } from './regiao1-criacao-regras.js';
 import { revelarInvocacao } from './regiao1-revelacao.js';
@@ -296,11 +296,11 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     #modal-exp .ref-passe b { display: block; font-size: 13px; line-height: 1.2; margin: 1px 0; font-family: Georgia, serif; }
     #modal-exp .ref-passe span { font-size: 10px; opacity: .86; }
     #modal-exp .ref-palco { position: absolute; inset: 0; z-index: 4; pointer-events: none; }
-    #modal-exp .ref-onirico { position: absolute; transform: translate(-50%, -100%); display: flex; flex-direction: column; align-items: center; justify-content: flex-end; background: transparent; border: 0; padding: 0; cursor: pointer; pointer-events: auto; }
-    #modal-exp .ref-onirico img.ref-sprite { height: 100%; width: auto; max-width: 240px; object-fit: contain; object-position: center bottom; filter: drop-shadow(0 8px 10px rgba(0,0,0,.7)); animation: refugio-respirar 3.4s ease-in-out infinite; transform-origin: center bottom; }
+    #modal-exp .ref-onirico { position: absolute; left: var(--ref-x); top: var(--ref-y); height: 35%; transform: translate(-50%, -100%); display: flex; flex-direction: column; align-items: center; justify-content: flex-end; background: transparent; border: 0; padding: 0; cursor: pointer; pointer-events: auto; }
+    #modal-exp .ref-onirico img.ref-sprite { height: calc((100% - 30px) * var(--ref-porte)); width: calc(min(23vw, 260px) * var(--ref-porte)); min-height: 0; object-fit: contain; object-position: center bottom; filter: drop-shadow(0 8px 10px rgba(0,0,0,.7)); animation: refugio-respirar 3.4s ease-in-out infinite; transform-origin: center bottom; }
     @keyframes refugio-respirar { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(1.028); } }
-    #modal-exp .ref-tag { margin-top: 2px; padding: 2px 9px; border-radius: 7px; background: rgba(20,11,28,.82); border: 1px solid rgba(243,194,122,.4); color: #fff7ed; text-align: center; line-height: 1.15; white-space: nowrap; }
-    #modal-exp .ref-tag b { display: block; font-size: 11.5px; }
+    #modal-exp .ref-tag { margin-top: 2px; padding: 2px 9px; max-width: 100%; box-sizing: border-box; border-radius: 7px; background: rgba(20,11,28,.82); border: 1px solid rgba(243,194,122,.4); color: #fff7ed; text-align: center; line-height: 1.15; white-space: nowrap; }
+    #modal-exp .ref-tag b { display: block; font-size: 11.5px; overflow: hidden; text-overflow: ellipsis; }
     #modal-exp .ref-tag small { display: block; font-size: 9.5px; color: #fde68a; }
     #modal-exp .ref-rodape { position: relative; z-index: 9; display: flex; justify-content: space-between; align-items: flex-end; gap: 8px; padding: 6px 12px calc(9px + env(safe-area-inset-bottom, 0px)); }
     #modal-exp .ref-grupo { display: flex; align-items: stretch; gap: 4px; background: rgba(22,12,32,.86); border: 1px solid rgba(243,194,122,.32); border-radius: 12px; padding: 4px; backdrop-filter: blur(4px); }
@@ -311,12 +311,23 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     #modal-exp .ref-dock.ativo-on { border-color: #4ade80; color: #86efac; }
     #modal-exp .ref-dock[disabled] { opacity: .45; cursor: not-allowed; }
     @media (orientation: portrait) and (max-width: 600px) {
-      #modal-exp .ref-rodape { flex-direction: column; align-items: stretch; gap: 3px; padding: 4px 8px calc(6px + env(safe-area-inset-bottom, 0px)); }
+      #modal-exp .ref-cena { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); grid-template-rows: auto auto auto auto minmax(0, 1fr) auto; gap: 5px 6px; }
+      #modal-exp .ref-topo { grid-area: 1 / 1 / 2 / -1; padding-bottom: 0; }
+      #modal-exp .ref-titulo { position: relative; inset: auto; grid-area: 2 / 1 / 3 / -1; margin-inline: 8px; }
+      #modal-exp .ref-rodape { grid-area: 6 / 1 / 7 / -1; flex-direction: column; align-items: stretch; gap: 3px; padding: 4px 8px calc(6px + env(safe-area-inset-bottom, 0px)); }
       #modal-exp .ref-grupo { width: 100%; box-sizing: border-box; gap: 2px; padding: 2px; }
       #modal-exp .ref-dock { flex: 1 1 0; min-width: 0; min-height: 44px; padding: 4px 1px; font-size: 9px; }
       #modal-exp .ref-dock img { width: 19px; height: 19px; }
-      #modal-exp .ref-lado { left: 8px; grid-template-columns: repeat(3, 64px); gap: 4px; }
-      #modal-exp .ref-lado button { width: 64px; min-height: 44px; padding: 4px 2px; }
+      #modal-exp .ref-lado { position: relative; inset: auto; transform: none; grid-area: 3 / 1; margin-left: 8px; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
+      #modal-exp .ref-lado button { width: 100%; min-height: 44px; padding: 4px 2px; }
+      #modal-exp .ref-passe { position: relative; inset: auto; grid-area: 3 / 2; align-self: start; width: auto; margin-right: 8px; padding: 6px 8px; }
+      #modal-exp .ref-passe b { font-size: 11.5px; }
+      #modal-exp .ref-cena > :is(.cw-guia-novo, .trilha-interativa) { position: relative; inset: auto; transform: none; grid-area: 4 / 1 / 5 / -1; max-width: none; margin-inline: 8px; }
+      #modal-exp .ref-palco { position: relative; inset: auto; grid-area: 5 / 1 / 6 / -1; display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; padding-inline: 8px; gap: 6px; }
+      #modal-exp .ref-palco:has(> :nth-child(2)) { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); }
+      #modal-exp .ref-palco .ref-onirico:last-child:nth-child(odd) { grid-column: 1 / -1; }
+      #modal-exp .ref-palco .ref-onirico { position: static; transform: none; width: min(100%, 240px); height: min(100%, 270px); min-height: 0; }
+      #modal-exp .ref-palco .ref-onirico img.ref-sprite { width: calc(100% * var(--ref-porte)); }
     }
 
     #modal-exp .ref-pop { position: absolute; right: 12px; bottom: 72px; z-index: 15; width: min(310px, calc(100% - 24px)); background: rgba(24,13,34,.96); border: 1.5px solid #f3a458; border-radius: 12px; padding: 9px; box-shadow: 0 8px 24px rgba(0,0,0,.72); }
@@ -415,7 +426,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       #modal-exp .ref-lado { left: 8px; top: 53%; gap: 4px; }
       #modal-exp .ref-lado button { width: 52px; padding: 5px 2px; font-size: 9.5px; }
       #modal-exp .ref-lado img { width: 18px; height: 18px; }
-      #modal-exp .ref-passe { top: 44px; right: 10px; width: 148px; padding: 6px 8px; }
+      #modal-exp .ref-passe { top: 52px; right: 10px; width: 148px; padding: 6px 8px; }
       #modal-exp .ref-passe b { font-size: 11.5px; }
       #modal-exp .ref-tag { padding: 1px 6px; }
       #modal-exp .ref-tag b { font-size: 10px; }
@@ -531,17 +542,18 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     const reinosOn = R.aberto(s, 'reinos');
 
     const ancoras = listaEq.length <= 1
-      ? [{ x: 50, y: 78, h: 35, z: 4 }]
+      ? [{ x: 50, y: 78, z: 4 }]
       : listaEq.length === 2
-        ? [{ x: 42, y: 79, h: 34, z: 4 }, { x: 63, y: 76, h: 29, z: 3 }]
+        ? [{ x: 42, y: 79, z: 4 }, { x: 63, y: 76, z: 3 }]
         : listaEq.length === 3
-          ? [{ x: 45, y: 79, h: 34, z: 4 }, { x: 66, y: 75, h: 28, z: 3 }, { x: 26, y: 71, h: 26, z: 2 }]
-          : [{ x: 43, y: 79, h: 34, z: 4 }, { x: 63, y: 77, h: 29, z: 3 }, { x: 27, y: 70, h: 25, z: 2 }, { x: 75, y: 68, h: 25, z: 2 }];
+          ? [{ x: 45, y: 79, z: 4 }, { x: 66, y: 75, z: 3 }, { x: 26, y: 71, z: 2 }]
+          : [{ x: 43, y: 79, z: 4 }, { x: 63, y: 77, z: 3 }, { x: 27, y: 70, z: 2 }, { x: 75, y: 68, z: 2 }];
 
     const palcoHtml = listaEq.map((m, i) => {
       const p = ancoras[i] || ancoras[ancoras.length - 1];
       const tier = tierDaUnidade(m);
-      return `<button class="ref-onirico" data-desc-ficha="${m.uid}" style="left:${p.x}%;top:${p.y}%;height:${p.h}%;z-index:${p.z}" title="Abrir ficha de ${esc(m.especie)}">
+      const porte = listaEq.length === 1 ? 1 : ([0.58, 0.65, 0.72, 0.82, 1][tier - 1] ?? 0.72);
+      return `<button class="ref-onirico" data-desc-ficha="${m.uid}" style="--ref-x:${p.x}%;--ref-y:${p.y}%;--ref-porte:${porte};z-index:${p.z}" title="Abrir ficha de ${esc(m.especie)}">
         <img class="ref-sprite" style="animation-delay:${(i * 0.45).toFixed(2)}s" src="${arteRepouso(m)}" alt="${esc(m.especie)}">
         <span class="ref-tag"><b>${esc(m.especie)}</b><small>Nv.${m.nivel || 1} · T${tier}</small></span>
       </button>`;
@@ -1200,6 +1212,12 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     if (painel === 'guilda') h += [abaContratos, abaFazenda, abaOficina, abaReinosGuilda][aba]();
     if (painel === 'cronicas') h += aba === 0 ? abaCrise() : abaHV();
     $('#exp-corpo').innerHTML = h;
+    if (painel === 'descanso') {
+      for (const img of modal.querySelectorAll('.ref-sprite')) {
+        if (img.complete) medirSilhuetaDaArte(img);
+        else img.addEventListener('load', () => medirSilhuetaDaArte(img), { once: true });
+      }
+    }
     const btnVoltarRef = modal.querySelector('.btn-voltar-refugio');
     if (btnVoltarRef) btnVoltarRef.hidden = (painel === 'descanso');
     if (zerarScroll) $('#exp-corpo').scrollTop = 0;
