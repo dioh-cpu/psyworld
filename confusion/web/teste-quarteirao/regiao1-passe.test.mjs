@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { criarEstadoInicial, serializarEstado, desserializarEstado } from './regiao1-estado.js';
 import {
   PASSE_CFG, cotaDia, edicaoDe, cotaLiberada, nivelPasse, premioNivel,
-  passeDe, ganharXpPasse, resgatarPasse, comprarNivelPasse, infoPasse, trilhaPasse, infoLogin7Dias,
+  passeDe, ganharXpPasse, resgatarPasse, comprarNivelPasse, comprarPassePremium, infoPasse, trilhaPasse, infoLogin7Dias,
 } from './regiao1-passe-regras.js';
 import { garantirEstadoIdle, resolverAbateAuto, calcularGanhoOffline, aplicarGanhoOffline, liquidarPeriodoIdle, resgatarDiaria, resgatarLoginDiario, chocarPrimeiroOvo } from './regiao1-idle.js';
 import { darXpCampanha, iniciarCalabouco, avancarSala, resolverLutaCalabouco, aceitarContrato, entregarContrato, fabEstado, concluirMissaoHV, acaoCrise } from './regiao1-exp-regras.js';
@@ -69,6 +69,38 @@ test('Passe: compra por 150 diamantes respeita o teto do calendário e infoPasse
   assert.ok(inf.proximo.premio.texto.length > 0);
   assert.equal(inf.proximaFaixa.ate, 25);
   assert.equal(inf.proximaFaixa.dia, 7);
+});
+
+test('Passe: Premium libera a trilha, mas só nível ganho e não resgatado fica disponível', () => {
+  const s = criarEstadoInicial();
+  const d1 = dia(2026, 11, 1); // Calendário permite até Nv.3, sem XP não há nível ganho.
+  garantirEstadoIdle(s, d1.getTime());
+  s.recompensas.diamantes = 5000;
+
+  const compra = comprarPassePremium(s, d1);
+  assert.equal(compra.ok, true);
+  assert.equal(s.idle.passe.xp, 0, 'ativar Premium não concede XP');
+  let trilha = trilhaPasse(s, d1);
+  assert.equal(trilha[0].estado, 'liberado');
+  assert.equal(trilha[0].estadoPremium, 'liberado');
+  assert.equal(trilha[3].estado, 'bloqueado');
+  assert.equal(trilha[3].estadoPremium, 'bloqueado');
+
+  ganharXpPasse(s, 'manual', 1000, d1);
+  trilha = trilhaPasse(s, d1);
+  assert.equal(trilha[0].estado, 'pronto');
+  assert.equal(trilha[0].estadoPremium, 'pronto');
+  assert.equal(trilha[1].estado, 'liberado');
+  assert.equal(trilha[1].estadoPremium, 'liberado');
+
+  const resgate = resgatarPasse(s, d1);
+  assert.equal(resgate.pagos.length, 1);
+  assert.equal(resgate.pagosPremium.length, 1);
+  trilha = trilhaPasse(s, d1);
+  assert.equal(trilha[0].estado, 'coletado');
+  assert.equal(trilha[0].estadoPremium, 'coletado');
+  assert.equal(trilha[1].estado, 'liberado');
+  assert.equal(trilha[1].estadoPremium, 'liberado');
 });
 
 test('Passe: ovo temático T5 do nível 100 é pago uma única vez, mesmo recarregando o save', () => {

@@ -993,20 +993,23 @@ export function criarControladorIdleUI(ctx) {
       b.onclick = () => { trilhaFaixa = Number(b.dataset.faixa); trilhaScrollSalvo = 0; renderizarTrilhaPasse(save); };
     });
     const [ini, fim] = faixas[trilhaFaixa] || [1, 25];
-    const corEst = { coletado: '#4ade80', pronto: '#fbbf24', liberado: '#7dd3fc', bloqueado: '#cbd5e1' };
-    const bgEst = (it) => (it.nivel === 100
+    const corEst = { coletado: '#4ade80', pronto: '#fbbf24', liberado: '#cbd5e1', bloqueado: '#cbd5e1' };
+    const bgEst = (it, estado = it.estado) => ((estado === 'pronto' || estado === 'coletado') && it.nivel === 100
       ? MV1_P('passe/recompensa-grande-premio.png')
-      : it.estado === 'coletado'
+      : estado === 'coletado'
         ? MV1_P('passe/recompensa-resgatado.png')
-        : it.estado === 'bloqueado'
-          ? MV1_P('passe/recompensa-bloqueado.png')
-          : MV1_P('passe/recompensa-disponivel.png'));
+        : estado === 'pronto'
+          ? MV1_P('passe/recompensa-disponivel.png')
+          : MV1_P('passe/recompensa-bloqueado.png'));
     const rotEst = {
       coletado: `<img class="mv1-ico" src="${MV1_P('comum/icone-resgatado.png')}" alt=""> Coletado`,
-      pronto: '★ Resgatar',
-      liberado: 'Disponível',
+      pronto: '★ Disponível',
+      liberado: '⌛ Aguardando XP',
       bloqueado: 'Calendário',
     };
+    const statusPasse = (it, estado) => estado === 'bloqueado'
+      ? `<img class="mv1-ico" src="${MV1_P('comum/icone-cadeado.png')}" alt=""> Dia ${it.diaAbertura}`
+      : rotEst[estado] || 'Aguardando XP';
     const premiumAtivo = Boolean(save.idle?.passe?.premium || save.passe?.premium);
     const premioPremiumTexto = (it) => {
       if (it.premioPremium?.texto) return it.premioPremium.texto;
@@ -1027,13 +1030,13 @@ export function criarControladorIdleUI(ctx) {
           <span class="mv1-passe-tag gratis">Grátis · Nv.${it.nivel}</span>
           ${arte ? `<img class="prem" src="${arte}" alt="">` : ''}
           <div style="min-height:24px;line-height:1.25">${it.premio.texto}</div>
-          <span style="color:${corEst[it.estado]};font-size:10px">${it.estado === 'bloqueado' ? `<img class="mv1-ico" src="${MV1_P('comum/icone-cadeado.png')}" alt=""> Dia ${it.diaAbertura}` : rotEst[it.estado]}</span>
+          <span style="color:${corEst[it.estado] || '#cbd5e1'};font-size:10px">${statusPasse(it, it.estado)}</span>
         </div>
         <div class="mv1-passe-card premium ${premiumAtivo ? '' : 'bloq'}" title="${premiumAtivo ? 'Trilha Premium ativa' : 'Passe Premium Dinossauros (5.000 💎)'}">
           <span class="mv1-passe-tag prem">👑 Premium</span>
           ${artePremium ? `<img class="prem${artePremiumMoldura ? ' moldura' : ''}" src="${artePremium}" alt="Arte da recompensa Premium: ${it.premioPremium.texto}">` : ''}
           <div style="min-height:30px;line-height:1.25;margin:4px 0;color:#fde68a">${premioPremiumTexto(it)}</div>
-          <span style="color:${premiumAtivo ? '#fde68a' : '#cbd5e1'};font-size:10px">${premiumAtivo ? (it.estado === 'coletado' ? '✓ Liberado' : rotEst[it.estado]) : '🔒 5.000 💎'}</span>
+          <span style="color:${premiumAtivo ? (corEst[it.estadoPremium] || '#fde68a') : '#cbd5e1'};font-size:10px">${premiumAtivo ? statusPasse(it, it.estadoPremium) : '🔒 5.000 💎'}</span>
         </div>
       </div>`;
     }).join('');

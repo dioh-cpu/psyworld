@@ -1,0 +1,86 @@
+[
+  {
+    "viewport": "1280x720",
+    "antes": {
+      "gratis": "⌛ Aguardando XP",
+      "premium": "🔒 5.000 💎",
+      "gratisNv2": "⌛ Aguardando XP",
+      "premiumNv2": "🔒 5.000 💎"
+    },
+    "sem_xp_premium": {
+      "gratis": "⌛ Aguardando XP",
+      "premium": "⌛ Aguardando XP",
+      "gratisNv2": "⌛ Aguardando XP",
+      "premiumNv2": "⌛ Aguardando XP"
+    },
+    "nivel_ganho": {
+      "gratis": "★ Disponível",
+      "premium": "★ Disponível",
+      "gratisNv2": "⌛ Aguardando XP",
+      "premiumNv2": "⌛ Aguardando XP"
+    },
+    "resgatado": {
+      "gratis": "Coletado",
+      "premium": "Coletado",
+      "gratisNv2": "⌛ Aguardando XP",
+      "premiumNv2": "⌛ Aguardando XP"
+    },
+    "page_errors": []
+  },
+  {
+    "viewport": "844x390",
+    "antes": {
+      "gratis": "⌛ Aguardando XP",
+      "premium": "🔒 5.000 💎",
+      "gratisNv2": "⌛ Aguardando XP",
+      "premiumNv2": "🔒 5.000 💎"
+    },
+    "sem_xp_premium": {
+      "gratis": "⌛ Aguardando XP",
+      "premium": "⌛ Aguardando XP",
+      "gratisNv2": "⌛ Aguardando XP",
+      "premiumNv2": "⌛ Aguardando XP"
+    },
+    "nivel_ganho": {
+      "gratis": "★ Disponível",
+      "premium": "★ Disponível",
+      "gratisNv2": "⌛ Aguardando XP",
+      "premiumNv2": "⌛ Aguardando XP"
+    },
+    "resgatado": {
+      "gratis": "Coletado",
+      "premium": "Coletado",
+      "gratisNv2": "⌛ Aguardando XP",
+      "premiumNv2": "⌛ Aguardando XP"
+    },
+    "page_errors": []
+  },
+  {
+    "viewport": "740x360",
+    "antes": {
+      "gratis": "⌛ Aguardando XP",
+      "premium": "🔒 5.000 💎",
+      "gratisNv2": "⌛ Aguardando XP",
+      "premiumNv2": "🔒 5.000 💎"
+    },
+    "sem_xp_premium": {
+      "gratis": "⌛ Aguardando XP",
+      "premium": "⌛ Aguardando XP",
+      "gratisNv2": "⌛ Aguardando XP",
+      "premiumNv2": "⌛ Aguardando XP"
+    },
+    "nivel_ganho": {
+      "gratis": "★ Disponível",
+      "premium": "★ Disponível",
+      "gratisNv2": "⌛ Aguardando XP",
+      "premiumNv2": "⌛ Aguardando XP"
+    },
+    "resgatado": {
+      "gratis": "Coletado",
+      "premium": "Coletado",
+      "gratisNv2": "⌛ Aguardando XP",
+      "premiumNv2": "⌛ Aguardando XP"
+    },
+    "page_errors": []
+  }
+]
