@@ -53,7 +53,7 @@ export const KITS = {
     { id: 'chama_solar', nome: 'Chama Solar', icone: '🔆', tipo: 'cura', alvo: 'aliado', mult: 0.3, cd: 3, elemento: 'luz', efeitos: [ef('ataque_alto', 2)] },
     { id: 'aurora', nome: 'Aurora', icone: '🌅', tipo: 'cura', alvo: 'aliados', mult: 0.25, cd: 5, elemento: 'luz', limpa: true, efeitos: [ef('regeneracao', 2)] },
   ],
-  // ---- Exclusivos do Banner Mensal de Halloween ----
+  // ---- Exclusivos do evento sazonal de Halloween ----
   'Abobrisco': [
     { id: 'pancada_abobora', nome: 'Pancada de Abóbora', icone: '🎃', tipo: 'dano', alvo: 'um', mult: 1.1, cd: 1, elemento: 'planta', efeitos: [ef('provocacao', 2)] },
     { id: 'casca_encantada', nome: 'Casca Encantada', icone: '🔰', tipo: 'apoio', alvo: 'aliados', cd: 3, elemento: 'planta', escudo: 0.15, efeitos: [ef('defesa_alta', 2)] },

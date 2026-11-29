@@ -1,4 +1,4 @@
-// Regras do evento de Halloween: banner mensal com contador e garantias, tickets separados, doces e evolução de tier, Torre de 4
+// Regras do evento sazonal de Halloween: banner com contador e garantias, tickets separados, doces e evolução de tier, Torre de 4
 // dificuldades × 100 andares com marcos pagos uma única vez, loja da Torre e poções de XP. Estado em save.idle.hw.
 import { EDICAO, BANNER_HW, LINHAGENS_HW, DOCES, LOJA_TORRE, TORRE, formaDoTier, RENOMEAR_HW } from './regiao1-halloween-dados.js';
 import { aplicarXp, previsaoXp, POCOES, nivelDe, xpTotal, migrarProgressaoOniricos, bonusCombateIndividuo, estrelasIniciais } from './regiao1-progressao.js';

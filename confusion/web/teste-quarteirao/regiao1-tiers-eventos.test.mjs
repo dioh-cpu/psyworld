@@ -2,8 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { TIER_CFG, bonusTier } from './regiao1-progressao.js';
 import { BONUS_POR_CADENCIA_EVENTO, bonusCategoriaPoder } from './regiao1-revanche-regras.js';
-import { BONUS_TIER as bonusTierHalloween, LINHAGENS_HW } from './regiao1-halloween-dados.js';
-import { invocarHW } from './regiao1-halloween-regras.js';
+import { BONUS_TIER as bonusTierHalloween, EDICAO, LINHAGENS_HW } from './regiao1-halloween-dados.js';
+import { bonusDoMembro, invocarHW } from './regiao1-halloween-regras.js';
 import { PODER_EXCLUSIVO } from './regiao1-batalha-habilidades.js';
 import * as M from './regiao1-estrategia-regras.js';
 
@@ -25,6 +25,7 @@ test('cada cadência de evento fornece o bônus definido; Halloween e seus Onír
     assert.deepEqual({ hp: categoria.hp, atk: categoria.atk, def: categoria.def }, { hp: bonus, atk: bonus, def: bonus });
   }
   assert.ok(LINHAGENS_HW.every((linha) => linha.cadencia === 'sazonal'));
+  assert.match(EDICAO.nome, /sazonal/i);
   assert.ok(LINHAGENS_HW.every((linha) => PODER_EXCLUSIVO[linha.especie]?.cadencia === linha.cadencia));
   assert.ok(!LINHAGENS_HW.some((linha) => ['mensal', 'quinzenal', 'semanal'].includes(linha.cadencia)));
   const save = { idle: { hw: { tickets: 1 } } };
@@ -44,6 +45,19 @@ test('bônus sazonal soma ao tier na criação de unidade de evento', () => {
   assert.equal(tier2Sazonal.cadencia, 'sazonal');
 });
 
+test('cadência salva no membro chega ao combate pelos bônus normais da equipe', () => {
+  const membro = { especie: 'EventoMensalFuturo', nivel: 20, tier: 2, estrelas: 1, cadencia: 'mensal' };
+  const unidade = M.criarUnidade({
+    id: 'evento-mensal', especie: membro.especie, nivel: membro.nivel, lado: 'a', tier: membro.tier,
+    bonus: bonusDoMembro(membro),
+  });
+  const base = M.statsDoNivel(membro.nivel, unidade.papel);
+  assert.equal(unidade.hpMax, Math.round(base.hp * 1.4));
+  assert.equal(unidade.atk, Math.round(base.atk * 1.4));
+  assert.equal(unidade.def, Math.round(base.def * 1.4));
+  assert.equal(unidade.cadencia, 'mensal');
+});
+
 test('T1 explícito recebe +10%; unidades sem tier ficam sem bônus de raridade', () => {
   const tier1 = M.criarUnidade({ id: 't1', especie: 'Fanalino', nivel: 20, lado: 'a', tier: 1 });
   const semTier = M.criarUnidade({ id: 'base', especie: 'Fanalino', nivel: 20, lado: 'i' });
@@ -58,27 +72,26 @@ function batalhaComCura({ elemento = 'luz', efeitos = [] } = {}) {
   const curador = M.criarUnidade({ id: 'cura', especie: 'Solarin', nivel: 30, lado: 'a', elemento });
   curador.kit = [{ id: 'cura_teste', nome: 'Cura teste', tipo: 'cura', alvo: 'aliado', mult: 0.2, cd: 1, efeitos }];
   const aliado = M.criarUnidade({ id: 'aliado', especie: 'Brotavel', nivel: 10, lado: 'a' });
-  aliado.hp -= 180;
+  aliado.hp = 1;
   const inimigo = M.criarUnidade({ id: 'inimigo', especie: 'Ignavor', nivel: 1, lado: 'i' });
   const batalha = M.criarBatalha([curador, aliado], [inimigo]);
   return { batalha, curador, aliado };
 }
 
-test('cura direta recebe +50% somente quando o Onírico é de luz', () => {
-  const curar = (elemento) => {
+test('habilidades que curam recebem +50% somente quando o Onírico é de luz', () => {
+  const curar = (elemento, habilidade = {}) => {
     const { batalha, curador, aliado } = batalhaComCura({ elemento });
     assert.equal(M.atorAtual(batalha).id, curador.id);
+    curador.kit[0] = { ...curador.kit[0], ...habilidade };
     M.executar(batalha, { tipo: 'habilidade', idx: 0, alvo: aliado.id }, () => 0);
     return batalha.evento.alvos.find((alvo) => alvo.id === aliado.id).valor;
   };
   const luz = curar('luz');
   const outroElemento = curar('fogo');
-  assert.ok(luz > outroElemento);
-  const { batalha, curador, aliado } = batalhaComCura({ elemento: 'luz' });
-  M.atorAtual(batalha);
-  M.executar(batalha, { tipo: 'habilidade', idx: 0, alvo: aliado.id }, () => 0);
-  assert.equal(batalha.evento.alvos.find((alvo) => alvo.id === aliado.id).valor,
-    Math.min(180, Math.round((aliado.hpMax * 0.3 + curador.atk * 0.6))));
+  const curaBase = M.statsDoNivel(10, 'defesa').hp * 0.2 + M.statsDoNivel(30, 'suporte').atk * 0.6;
+  assert.equal(luz, Math.round(curaBase * 1.5));
+  assert.equal(outroElemento, Math.round(curaBase));
+  assert.equal(curar('luz', { tipo: 'apoio', mult: undefined, cura: 0.2 }), luz);
 });
 
 test('a regra de luz não aumenta a regeneração por turno nem a cura do Domador', () => {

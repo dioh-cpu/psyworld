@@ -30,7 +30,8 @@ export function criarUnidade({ id, especie, nivel, lado, papeis = {}, bonus = {}
   const estEfetivas = estrelas !== undefined ? estrelasDe({ estrelas }, cfgEstrelas) : (bonus._estrelas ?? 1);
   const bt = bonus._jaTemTier || !temTierInformado ? { hp: 0, atk: 0, def: 0 } : bonusTier(tEfetivo, cfgTier);
   const be = bonus._jaTemEstrelas ? { hp: 0, atk: 0, def: 0 } : bonusEstrelas(estEfetivas, cfgEstrelas);
-  const cat = bonusCategoriaPoder({ especie, categoriaPoder, chefeRecrutado, exclusivoBanner, cadencia });
+  const cadenciaEfetiva = cadencia || bonus._cadencia || null;
+  const cat = bonusCategoriaPoder({ especie, categoriaPoder, chefeRecrutado, exclusivoBanner, cadencia: cadenciaEfetiva });
   const bTotal = {
     hp: (bonus.hp || 0) + bt.hp + be.hp + cat.hp,
     atk: (bonus.atk || 0) + bt.atk + be.atk + cat.atk,
@@ -39,7 +40,7 @@ export function criarUnidade({ id, especie, nivel, lado, papeis = {}, bonus = {}
   const s = statsDoNivel(nivel, papel);
   const hpMax = Math.round(s.hp * (1 + bTotal.hp));
   return {
-    id, especie, nivel, lado, papel, classe: cls, tier: tEfetivo, estrelas: estEfetivas, elemento, cadencia: cat.cadencia || cadencia || null, categoriaPoder: cat.categoria,
+    id, especie, nivel, lado, papel, classe: cls, tier: tEfetivo, estrelas: estEfetivas, elemento, cadencia: cat.cadencia || cadenciaEfetiva, categoriaPoder: cat.categoria,
     habilidades: HABILIDADES_DA_ESPECIE[especie] || ['Golpe'],
     kit: kitDe(especie, papel, elemento, HABILIDADES_DA_ESPECIE[especie] || []), cd: [0, 0, 0], efeitos: {},
     hpMax, hp: hpMax, atk: Math.round(s.atk * (1 + bTotal.atk)), def: Math.round(s.def * (1 + bTotal.def)),
@@ -356,9 +357,10 @@ export function executar(b, acao, rng) {
     const quem = caido ? [] : hab.alvo === 'si' ? [u] : hab.alvo === 'aliados' ? aliados : [alvoPorId(acao.alvo, aliados) || [...aliados].sort((x, y) => x.hp / x.hpMax - y.hp / y.hpMax)[0]];
     for (const a of quem) {
       const r = { id: a.id, valor: 0, efeitos: [], limpos: [] };
-      const multiplicadorCuraLuz = u.elemento === 'luz' && hab.tipo === 'cura' ? 1.5 : 1;
-      const pct = (hab.tipo === 'cura' ? hab.mult : (hab.cura || 0)) * multiplicadorCuraLuz;
-      if (pct) { const c = Math.min(a.hpMax - a.hp, Math.round((a.hpMax * pct + u.atk * 0.6) * (1 + bCura))); a.hp += c; r.valor = c; }
+      const pct = hab.tipo === 'cura' ? hab.mult : (hab.cura || 0);
+      const multiplicadorCuraLuz = u.elemento === 'luz' && (hab.tipo === 'cura' || (hab.tipo === 'apoio' && hab.cura > 0)) ? 1.5 : 1;
+      const curaBase = a.hpMax * pct + u.atk * 0.6;
+      if (pct) { const c = Math.min(a.hpMax - a.hp, Math.round(curaBase * multiplicadorCuraLuz * (1 + bCura))); a.hp += c; r.valor = c; }
       if (hab.limpa) r.limpos = limpar(a);
       else if (armaDe(u, idx, 'purificar_aliados')) { const id = Object.keys(a.efeitos || {}).find((k) => EFEITOS[k]?.debuff); if (id) { delete a.efeitos[id]; r.limpos.push(id); } }
       if (hab.escudo) { a.efeitos ||= {}; a.efeitos.escudo = { turnos: (hab.escudoTurnos || 3) + (a === u ? 1 : 0), valor: Math.round(a.hpMax * hab.escudo * (1 + bCura)), fonte: u.id }; r.efeitos.push('escudo'); }

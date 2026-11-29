@@ -259,6 +259,7 @@ export function bonusCombateIndividuo(m, cfgEstrelas = ESTRELAS_CFG, cfgTier = T
     def: r4(bt.def + be.def),
     _tier: tier,
     _estrelas: estrelas,
+    _cadencia: m.cadencia || null,
     _jaTemTier: true,
     _jaTemEstrelas: true,
   };
