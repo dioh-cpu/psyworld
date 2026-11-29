@@ -149,7 +149,8 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       background-color: rgba(20,12,32,.72);
       animation: moldura-reflexo 8s ease-in-out infinite;
     }
-    #modal-exp[data-tela="calaboucos"] .exp-corpo > .bl:not(.cw-tut-balao) {
+    #modal-exp[data-tela="calaboucos"] .exp-corpo > .bl:not(.cw-tut-balao),
+    #modal-exp[data-tela="reliquias"] .exp-corpo > .bl:not(.cw-tut-balao) {
       border-image-width: 18px 18px !important;
       padding: 24px 18px 16px !important;
     }
