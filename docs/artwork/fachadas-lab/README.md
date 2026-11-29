@@ -1,27 +1,30 @@
-# Fachadas de Torres e Calabouços — amostra Lab
+# Fachadas de Torres e Calabouços — Lab
 
-Arte em PNG com canal alfa, separada dos atlas de origem. Os nomes dos arquivos usam os IDs definidos em `regiao1-torres-regras.js` e `regiao1-calaboucos-regras.js`.
+## Pré-visualizações
+
+- [As nove Torres](previews/torres.webp)
+- [Os nove Calabouços](previews/calaboucos.webp)
+- [Ovos T3 por evento](previews/ovos-t3.webp)
+
+As artes estão em PNG individual de alta resolução, com alfa transparente. Cada fachada foi refinada como imagem própria — não é só um recorte ampliado do atlas inicial. Os nomes correspondem aos IDs de `regiao1-torres-regras.js` e `regiao1-calaboucos-regras.js`.
 
 ## Torres (9)
 
-Arquivos em `assets/confusion/interface/expansao1/fachadas/torres/`: `chama.png`, `mare.png`, `raiz.png`, `rocha.png`, `aurora.png`, `umbra.png`, `geada.png`, `draco.png`, `eterea.png`.
+Em `assets/confusion/interface/expansao1/fachadas/torres/`: `chama.png`, `mare.png`, `raiz.png`, `rocha.png`, `aurora.png`, `umbra.png`, `geada.png`, `draco.png` e `eterea.png`.
 
 ## Calabouços (9)
 
-Arquivos em `assets/confusion/interface/expansao1/fachadas/calaboucos/`: `forja-rubra.png`, `gruta-mares.png`, `bosque-cativo.png`, `mina-profunda.png`, `templo-alvorecer.png`, `cripta-velada.png`, `pico-glacial.png`, `arena-draconica.png`, `santuario-arcano.png`.
+Em `assets/confusion/interface/expansao1/fachadas/calaboucos/`: `forja-rubra.png`, `gruta-mares.png`, `bosque-cativo.png`, `mina-profunda.png`, `templo-alvorecer.png`, `cripta-velada.png`, `pico-glacial.png`, `arena-draconica.png` e `santuario-arcano.png`.
 
-## Ovos T3 que faltavam
+## Ovos T3
 
-No padrão existente de ovos individuais: `assets/confusion/interface/feedback-rodada/eventos/ovos-individuais/<tema>/t3.png` para `halloween`, `natal`, `ano-novo` e `pascoa`.
+Completam os quatro arquivos que faltavam, no padrão existente `assets/confusion/interface/feedback-rodada/eventos/ovos-individuais/<tema>/t3.png`: `halloween`, `natal`, `ano-novo` e `pascoa`.
 
-## Fontes e validação
+Ícones de loot e doces e banners de cadência já existiam na Lab e não foram duplicados.
 
-Os PNGs individuais mantêm transparência real e a resolução original do atlas; não foram ligados a telas nem alterados arquivos de runtime. São ativos para revisão e integração na Lab.
+## Estado e validação
 
-Os ícones de loot e doces e os banners de cadência já existiam na Lab; não foram duplicados.
-
-## Verificações
-
-- `npm test`: 461 testes JavaScript e 75 Python passaram (0 falhas) na branch de arte sobre a Lab `876d8ff`.
-- Não rodei E2E: os arquivos ainda não são referenciados pelo runtime e nenhuma tela foi alterada neste PR.
-- PNGs conferidos com canal alfa e abertura individual; esta entrega pede revisão visual antes de qualquer integração.
+- Os PNGs individuais foram inspecionados: dimensões altas, canal alfa presente e fundo externo transparente.
+- `npm test`: 461 testes JavaScript e 75 Python passaram (0 falhas) na base Lab `876d8ff`.
+- Não rodei E2E: nenhuma tela ou arquivo de runtime foi alterado, e estes ativos ainda não estão conectados ao jogo.
+- Nenhuma integração visual, merge ou publicação foi feita. A arte está aberta para revisão no PR em rascunho.
