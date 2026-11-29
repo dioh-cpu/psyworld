@@ -24,6 +24,11 @@ Atualizado em 29/11/2026 na branch `coordenacao`.
 | 29/11/2026 | Resultado da batalha, dano e loot | FEITO | [#242](https://github.com/dioh-cpu/psyworld/pull/242) · merge `5d1ef08` | Integrado à `lab` conforme o registro de QA: dano real por Onírico, XP e ouro no topo e loot em cards. `npm test`: 470 JS + 75 Python; E2E nas três resoluções passou. |
 | 29/11/2026 | Tipografia e cartões de contratos da Guilda | FEITO | [#259](https://github.com/dioh-cpu/psyworld/pull/259) · merge `ce9a8d7` | Integrado à `lab` com autorização do usuário. Contraste/tamanho/posição da fonte melhorados, cartões retangulares limpos e botão fullscreen movido para não cobrir texto. E2E 1280×720, 844×390, 740×360 e 390×844 passou; zero sobreposição/erros. `npm test`: 475 JS + 75 Python. Capturas before/after em `docs/qa/guilda-moldura/`. |
 
+| 29/11/2026 | Tipografia global e remoção de bordas | EM ANDAMENTO | branch `bia/fonte-sem-bordas` | Aplicar legibilidade consistente em todas as telas e retirar molduras/bordas decorativas do jogo sem reintroduzi-las. Validar tipografia, contraste e layout em retrato/paisagem; nenhuma integração ainda. |
+| 29/11/2026 | Equipe: filtros e símbolos elementais | EM ANDAMENTO | revisão da branch `bia/equipe-filtros-fusao` | Conferir filtros combináveis de elemento, tier e estrelas; adicionar símbolo elemental no topo de cada card da coleção. Não repetir filtros já existentes. |
+| 29/11/2026 | Refúgio retrato: arte, proporções e ancoragem | EM ANDAMENTO | branch de trabalho do agente de Oníricos | Criar/usar fundo próprio em composição vertical; reduzir escala atual que ficou grande demais e assentar cada Onírico no plano do chão. Verificar porte relativo por espécie/tier, retrato e paisagem. |
+| 29/11/2026 | Animações de Oníricos no Refúgio e batalha | EM ANDAMENTO | mesma frente de Oníricos | Inventariar as animações já disponíveis no repositório e ativar apenas as artes compatíveis no Refúgio e na batalha; validar sem distorcer escala/alinhamento. |
+
 Fila geral no [md global prioridade](../md%20global%20prioridade.md).
 
 ## Dependências dos demais

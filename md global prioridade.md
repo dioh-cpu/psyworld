@@ -4,6 +4,15 @@ Atualizado em 29/11/2026. Repositório `dioh-cpu/psyworld`; base de trabalho ori
 
 [Evidências e índice das 16 capturas da conversa](evidencias/prioridade-mobile/README.md). Os prints de testes estão na pasta `reproduzidas/`.
 
+## Frente iniciada agora — visual e Oníricos
+
+| Responsável | Tarefa | Próximo passo |
+|---|---|---|
+| Bia / agente de interface | **Fonte global e remoção das bordas** | Branch `bia/fonte-sem-bordas` criada a partir da `lab` (`ce9a8d7`). Inventariar estilos espalhados, padronizar fonte legível e retirar as bordas/molduras do jogo. O usuário aprovou o texto mais legível e pediu o jogo sem bordas. Validar telas em retrato e paisagem; PR ainda não aberto. |
+| Bia / agente de interface | **Equipe: filtros e ícones** | Aproveitar o que já existir em `bia/equipe-filtros-fusao`; garantir filtros combináveis por elemento, tier e estrelas e símbolo elemental no topo de cada card. Registrar se algo já estava implementado. |
+| Bia / agente de arte/UI | **Refúgio retrato e porte dos Oníricos** | O screenshot enviado mostra as criaturas grandes demais e sem boa ancoragem visual. Preparar arte vertical própria para o Refúgio, com plano de chão/perspectiva para os sprites; ajustar escala por criatura e assentar pés no chão. Preservar composição de paisagem já aceita. |
+| Bia / agente de arte/UI | **Animações no Refúgio e batalha** | Localizar animações já enviadas ao GitHub e compatíveis com o runtime; integrar e validar idle/movimento no Refúgio e na batalha, sem distorcer proporções. |
+
 ## Prioridade 0 — liberar o teste
 
 | Responsável | Tarefa | Estado e próximo passo |
