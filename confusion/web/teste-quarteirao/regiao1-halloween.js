@@ -16,7 +16,7 @@ const htmlEstrelas = (n) => {
   return `<span class="hw-est ${f.arcoIris ? 'arco' : ''}" style="--cor-est:${f.cor}">${'★'.repeat(f.nivelNaFaixa)}${'☆'.repeat(6 - f.nivelNaFaixa)} <b>${f.estrelas}★</b> (${esc(f.nome)})</span>`;
 };
 
-export function iniciarHalloween({ getSave, salvar, mostrarToast, abrirModal, fecharModal, tela, batalhaBloqueando, questFeita }) {
+export function iniciarHalloween({ getSave, salvar, mostrarToast, abrirModal, fecharModal, tela, batalhaBloqueando, questFeita, atualizarHud = () => {} }) {
   const save = () => getSave(), hw = () => H.hwDe(save());
   const css = document.createElement('style');
   css.textContent = `
@@ -273,16 +273,28 @@ export function iniciarHalloween({ getSave, salvar, mostrarToast, abrirModal, fe
     if (d.hwCapa) { verCapaHW = !verCapaHW; render(); return; }
     if (d.aba !== undefined) { aba = Number(d.aba); confirmar = null; render(true); return; }
     if (d.cancelar) { confirmar = null; render(); return; }
-    if (d.inv) { const r = H.invocarHW(save(), Number(d.inv)); if (!r.ok) mostrarToast(r.motivo, 2800); else { ultimos = r.resultados; salvar(); revelarHW(); } render(); return; }
+    if (d.inv) {
+      const r = H.invocarHW(save(), Number(d.inv));
+      if (!r.ok) mostrarToast(r.motivo, 2800);
+      else {
+        ultimos = r.resultados;
+        // Cada lote novo precisa começar com as cartas fechadas; o estado anterior
+        // só vale para rever o mesmo resultado.
+        reveladosHW = ultimos.map(() => false);
+        salvar();
+        revelarHW();
+      }
+      render(); return;
+    }
     if (d.reverHw) { revelarHW(); return; }
     if (d.pacote) { confirmar = 'pacote'; render(); return; }
-    if (d.pacoteOk) { const r = H.comprarPacote(save(), true); mostrarToast(r.ok ? `+${BANNER_HW.pacote.tickets} Tickets de Halloween.` : r.motivo, 2800); confirmar = null; salvar(); render(); return; }
+    if (d.pacoteOk) { const r = H.comprarPacote(save(), true); mostrarToast(r.ok ? `+${BANNER_HW.pacote.tickets} Tickets de Halloween.` : r.motivo, 2800); confirmar = null; salvar(); if (r.ok) atualizarHud(); render(); return; }
     if (d.evo) { confirmar = `evo:${d.evo}`; render(); return; }
     if (d.evoOk) { const r = H.evoluirHW(save(), Number(d.evoOk)); mostrarToast(r.ok ? `Evoluiu para T${r.para}!` : r.motivo, 2800); confirmar = null; salvar(); render(); return; }
     if (d.dif) { dif = Number(d.dif); render(); return; }
     if (t.id === 'hw-auto') { autoAvancar = t.checked; return; }
     if (d.entrar) { entrarAndar(dif, Number(d.entrar)); return; }
-    if (d.loja) { const r = H.comprarLoja(save(), d.loja, { acelerador: () => { save().idle.aceleradores = (save().idle.aceleradores || 0) + 1; }, materiais: () => { const st = save().idle.estrategia?.r1; if (st) { st.materiais.madeira = (st.materiais.madeira || 0) + 20; st.materiais.pedra = (st.materiais.pedra || 0) + 20; } } }); mostrarToast(r.ok ? `Comprado: ${r.item.nome}` : r.motivo, 2600); salvar(); render(); return; }
+    if (d.loja) { const r = H.comprarLoja(save(), d.loja, { acelerador: () => { save().idle.aceleradores = (save().idle.aceleradores || 0) + 1; }, materiais: () => { const st = save().idle.estrategia?.r1; if (st) { st.materiais.madeira = (st.materiais.madeira || 0) + 20; st.materiais.pedra = (st.materiais.pedra || 0) + 20; } } }); mostrarToast(r.ok ? `Comprado: ${r.item.nome}` : r.motivo, 2600); salvar(); if (r.ok && r.item?.moeda === 'diamantes') atualizarHud(); render(); return; }
     if (d.pocao) { const r = H.usarPocao(save(), alvoPocao, d.pocao); mostrarToast(r.ok ? `Nível ${r.antes} → ${r.depois} (sobra ${r.sobra} XP)` : r.motivo, 3000); salvar(); render(); }
   });
   modal.addEventListener('change', (e) => { if (e.target.id === 'hw-alvo') { alvoPocao = e.target.value; render(); } });
