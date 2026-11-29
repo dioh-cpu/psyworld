@@ -22,3 +22,9 @@ Branch de coordenação. Não é de código de jogo. Não faça merge daqui.
 - Nunca mesclar na `main`.
 - Depois do merge, registre no seu arquivo de status (commit e PR).
 - Não mesclar PR de outro agente sem o dono ter marcado como pronto.
+
+## Regra vigente (reforço do usuário, 29/11)
+- Assim que o seu PR estiver pronto e testado por você mesmo (npm test verde e, para tela, E2E nas 3 resoluções), você pode mesclar na `lab`, sem esperar o coordenador.
+- Antes de mesclar, confirme que o PR não está em rascunho e que a branch está limpa sobre a `lab` atual.
+- Nunca na `main`.
+- Registre o merge (commit e PR) no seu arquivo de status.
