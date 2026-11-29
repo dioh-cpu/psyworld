@@ -149,6 +149,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       background-color: rgba(20,12,32,.72);
       animation: moldura-reflexo 8s ease-in-out infinite;
     }
+    #modal-exp[data-tela="calaboucos"] .exp-corpo > .bl:not(.cw-tut-balao),
     #modal-exp[data-tela="reliquias"] .exp-corpo > .bl:not(.cw-tut-balao) {
       border-image-width: 18px 18px !important;
       padding: 24px 18px 16px !important;
@@ -183,16 +184,18 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       #modal-exp[data-tela="torres"] .cw-tut-balao-tit { margin-right: 6px; }
       #modal-exp .torres-arte:has(.torres-unicas-lista) { padding: 3px; gap: 3px; }
       #modal-exp .torres-arte:has(.torres-unicas-lista) > .torres-subabas { margin-bottom: 0 !important; }
-      #modal-exp .torres-arte > :is(.torres-unicas-lista, .torres-unicas-detalhe) { border-width: 8px; border-image-width: 17px 8px 8px !important; padding: 19px 8px 7px !important; }
-      #modal-exp .torres-unicas-lista > div:first-child { gap: 2px !important; margin-bottom: 2px !important; }
-      #modal-exp .torres-unicas-lista > div:first-child b, #modal-exp .torres-unicas-lista > div:first-child .tag { font-size: 10px; line-height: 1.1; }
+      #modal-exp .torres-arte > :is(.torres-lista, .torres-detalhe, .torres-unicas-lista, .torres-unicas-detalhe) { border-width: 8px; border-image-width: 14px 8px 8px !important; padding: 14px 8px 7px !important; }
+      #modal-exp .torres-lista > div:first-child, #modal-exp .torres-unicas-lista > div:first-child { gap: 2px !important; margin-bottom: 2px !important; }
+      #modal-exp .torres-lista > div:first-child b, #modal-exp .torres-lista > div:first-child .tag, #modal-exp .torres-unicas-lista > div:first-child b, #modal-exp .torres-unicas-lista > div:first-child .tag { font-size: 10px; line-height: 1.1; }
+      #modal-exp .torres-arte .torre-filtros button { padding: 3px 7px !important; font-size: 10px !important; min-height: 26px !important; }
+      #modal-exp .torres-arte .torre-card.btn-pri { outline: 2px solid #fff0a5 !important; box-shadow: 0 0 0 2px #fde68a, 0 0 12px rgba(253,230,138,.55) !important; }
       #modal-exp .torres-unicas-lista .torre-seletores { overflow-x: visible; }
       #modal-exp .torres-unicas-lista .torre-seletores .torre-card { flex: 1 1 0 !important; min-width: 0 !important; font-size: 10px !important; padding: 12px 7px 5px !important; }
       #modal-exp .torres-unicas-lista .torre-card small { padding: 1px 3px !important; }
       #modal-exp .torres-unicas-detalhe > div:first-child > [data-tor-lutar-un] { order: -1; }
       #modal-exp .torres-arte .torre-filtros, #modal-exp .torres-arte .torre-seletores { flex-wrap: nowrap !important; overflow-x: auto; overscroll-behavior-x: contain; padding-bottom: 4px; }
       #modal-exp .torres-arte .torre-filtros button { flex: 0 0 auto; }
-      #modal-exp .torres-arte .torre-seletores button { flex: 0 0 142px !important; }
+      #modal-exp .torres-arte .torre-seletores button { flex: 0 0 142px !important; padding: 10px 8px 6px !important; }
       #modal-exp .torres-detalhe > div:first-child > div:last-child { order: -1; }
       #modal-exp .torres-detalhe [data-tor-lutar-el] { order: -1; }
       #modal-exp .torres-detalhe [data-tor-auto-formar] { order: -2; }

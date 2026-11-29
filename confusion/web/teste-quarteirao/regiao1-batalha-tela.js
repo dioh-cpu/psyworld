@@ -477,7 +477,7 @@ export function criarTelaBatalha() {
     if (arena && c.artes) arena = criarArena(el, { artes: c.artes });
     const al = c.aliados.slice(0, LIMITE_ALIADOS).map((m, i) => {
       const equip = m.equip || (c.save && m.uid ? perfilCombateEquipamento(c.save, m.uid, statsDoNivel(m.nivel || 1, papeis[m.especie])) : null);
-      const u = criarUnidade({ id: `a${i}`, especie: m.especie, nivel: m.nivel || 1, lado: 'a', papeis, bonus: { ...(c.bonus || {}), ...(m.bonus || {}) }, equip });
+      const u = criarUnidade({ id: `a${i}`, especie: m.especie, nivel: m.nivel || 1, lado: 'a', papeis, tier: m.tier ?? m.tierHW ?? m.raridade, estrelas: m.estrelas ?? m.stars ?? m.star, cadencia: m.cadencia, categoriaPoder: m.categoriaPoder, chefeRecrutado: m.chefeRecrutado, exclusivoBanner: m.exclusivoBanner, bonus: { ...(c.bonus || {}), ...(m.bonus || {}) }, equip });
       if (Number.isInteger(m.vaga)) u.vaga = m.vaga;
       return u;
     });
