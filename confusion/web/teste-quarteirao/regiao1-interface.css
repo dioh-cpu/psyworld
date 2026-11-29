@@ -63,6 +63,18 @@
 #minilog-box { bottom: max(10px, env(safe-area-inset-bottom)); }
 #minilog-box .ml-tabs button.ativo { background: #3e3124; color: var(--gold); }
 #controles-dir { right: max(12px, env(safe-area-inset-right)); bottom: max(14px, env(safe-area-inset-bottom)); }
+
+/* Moldura entregue pelo GPT para a cena do Refúgio. */
+#modal-exp .ref-cena { --moldura-painel: url('../../../assets/confusion/interface/feedback-rodada/molduras/moldura-refugio.png'); }
+#modal-exp .ref-cena::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+  border: 9px solid transparent;
+  border-image: var(--moldura-painel) 108 / 9px stretch;
+}
 #btn-autocaca, #btn-autocaca-cfg, #btn-transformar, #btn-interagir {
   background: var(--panel);
   border: 1px solid var(--border);
