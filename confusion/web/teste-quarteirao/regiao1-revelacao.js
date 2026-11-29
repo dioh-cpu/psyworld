@@ -41,7 +41,10 @@ const CSS = `
 .rv button{font:inherit;color:#fff7ed;background:rgba(20,10,30,.75);border:1px solid rgba(255,255,255,.28);border-radius:8px;padding:6px 10px;cursor:pointer;min-height:34px}
 .rv button.pri{background:linear-gradient(#f3a458,#c2410c);border-color:#fde68a;color:#1b0b05;font-weight:800}
 .rv-mesa{position:relative;flex:1;display:flex;align-items:center;justify-content:center;z-index:3}
+.rv-mesa-cartas{min-height:0;min-width:0;padding:0 12px var(--rv-aviso,24px)}
 .rv-grade{display:grid;gap:var(--gap,10px);grid-template-columns:repeat(var(--cols,5),var(--w));justify-content:center}
+.rv-grade-invocacao{display:flex;flex-wrap:wrap;width:calc(var(--cols)*var(--w) + (var(--cols) - 1)*var(--gap))}
+.rv-grade-invocacao .rv-carta{flex:none}
 .rv-carta{position:relative;width:var(--w);height:calc(var(--w)*1.25);perspective:900px;cursor:pointer}
 .rv-gira{position:absolute;inset:0;transform-style:preserve-3d}
 .rv-carta.aberta .rv-gira{transform:rotateY(180deg)}
@@ -50,6 +53,8 @@ const CSS = `
 .rv-frente{transform:rotateY(180deg)}
 .rv-fundo{position:absolute;inset:6%;border-radius:4%}
 .rv-arte{position:absolute;left:5%;top:13%;width:90%;height:70%;object-fit:contain;filter:drop-shadow(0 0 5px rgba(255,255,255,.35)) drop-shadow(0 6px 6px rgba(0,0,0,.6))}
+.rv-grade-invocacao .rv-arte{left:7%;top:10%;width:86%;height:77%}
+.rv-grade-invocacao .rv-nome{font-size:clamp(10px,calc(var(--w)*.11),19px)}
 .rv-moldura{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .rv-nome{position:absolute;left:8%;right:8%;bottom:7%;text-align:center;font-weight:800;font-size:calc(var(--w)*.095);line-height:1.1;text-shadow:0 1px 2px #000,0 0 8px #000;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rv-tier{position:absolute;left:50%;top:10.5%;translate:-50% 0;padding:0 .5em;border-radius:1em;background:rgba(10,5,16,.78);border:1px solid var(--tc);color:var(--tc);font-weight:900;font-size:calc(var(--w)*.075);white-space:nowrap;text-shadow:0 0 6px var(--tc)}
@@ -151,13 +156,36 @@ async function virar(P, el, carta, ed, i, rapido = false) {
 const abrirSemEfeito = (el, carta, P, i) => { if (el.classList.contains('aberta')) return; el.classList.add('aberta'); if (carta.extra) { const x = el.querySelector('.rv-extra'); x.style.opacity = '1'; x.style.transform = 'scale(1) rotate(4deg)'; } P.aoRevelar?.(i); };
 
 // ---------- invocação ----------
+function ajustarGradeInvocacao(P, grade, total) {
+  if (!total) return;
+  const gap = 8;
+  const aviso = Math.max(24, Math.ceil(P.el.clientHeight * .04) + 14);
+  const largura = P.mesa.clientWidth - 24;
+  const altura = P.mesa.clientHeight - aviso - 8;
+  let cols = 1, tamanho = 1;
+  for (let c = 1; c <= total; c++) {
+    const linhas = Math.ceil(total / c);
+    const porLargura = (largura - (c - 1) * gap) / c;
+    const porAltura = (altura - (linhas - 1) * gap) / (linhas * 1.25);
+    const w = Math.floor(Math.min(porLargura, porAltura, total === 1 ? 280 : 240));
+    if (w > tamanho) { cols = c; tamanho = w; }
+  }
+  P.mesa.style.setProperty('--rv-aviso', `${aviso}px`);
+  grade.style.setProperty('--cols', cols);
+  grade.style.setProperty('--w', `${tamanho}px`);
+  grade.style.setProperty('--gap', `${gap}px`);
+}
+
 // cartas: [{ especie, nome?, tier 1–5, arte, elemento?, lado? ('luz'|'sombra'), extra?: { nome, arte } }]
 export function revelarInvocacao({ edicao = 'padrao', titulo, cartas = [], revelados = [], aoRevelar, raiz = '../../../' } = {}) {
   return new Promise((fim) => {
     const P = criarPalco({ titulo: titulo || `Invocação · ${(EDICOES[edicao] || EDICOES.padrao).nome}`, ed: edicao, raiz }); P.aoRevelar = aoRevelar;
-    const n = cartas.length, cols = n <= 1 ? 1 : n <= 5 ? n : Math.ceil(n / 2);
-    const vw = innerWidth, vh = innerHeight, w = n <= 1 ? Math.min((vh - 120) / 1.25, vw * 0.4) : Math.min((vw - 40) / (cols + 0.6), (vh - 120) / (Math.ceil(n / cols) * 1.25 + 0.3));
-    P.mesa.innerHTML = `<div class="rv-grade" style="--cols:${cols};--w:${Math.round(w)}px;--gap:${Math.round(w * 0.12)}px">${cartas.map((c, i) => htmlCarta(P, c, i, edicao)).join('')}</div>`;
+    const n = cartas.length;
+    P.mesa.classList.add('rv-mesa-cartas');
+    P.mesa.innerHTML = `<div class="rv-grade rv-grade-invocacao">${cartas.map((c, i) => htmlCarta(P, c, i, edicao)).join('')}</div>`;
+    const grade = P.mesa.querySelector('.rv-grade-invocacao');
+    const ajustarGrade = () => ajustarGradeInvocacao(P, grade, n);
+    const resize = new ResizeObserver(ajustarGrade);
     const els = [...P.mesa.querySelectorAll('.rv-carta')];
     revelados.forEach((v, i) => { if (v && els[i]) abrirSemEfeito(els[i], cartas[i], { aoRevelar: null }, i); });
     const topo = P.el.querySelector('.rv-topo');
@@ -175,7 +203,7 @@ export function revelarInvocacao({ edicao = 'padrao', titulo, cartas = [], revel
       ocupado = false; atualizar();
     }
     P.el.addEventListener('click', async (e) => {
-      if (e.target.closest('[data-fim]')) { P.el.remove(); fim({ revelados: els.map((x) => x.classList.contains('aberta')) }); return; }
+      if (e.target.closest('[data-fim]')) { resize.disconnect(); P.el.remove(); fim({ revelados: els.map((x) => x.classList.contains('aberta')) }); return; }
       if (e.target.closest('[data-pular]')) { els.forEach((x, i) => abrirSemEfeito(x, cartas[i], P, i)); atualizar(); return; }
       if (e.target.closest('[data-tudo]')) { tudo(); return; }
       const c = e.target.closest('.rv-carta'); if (!c || ocupado || c.classList.contains('aberta')) return;
@@ -183,6 +211,8 @@ export function revelarInvocacao({ edicao = 'padrao', titulo, cartas = [], revel
     });
     if (pref.pular) els.forEach((x, i) => abrirSemEfeito(x, cartas[i], P, i));
     atualizar();
+    ajustarGrade();
+    resize.observe(P.mesa, { box: 'border-box' });
   });
 }
 

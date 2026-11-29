@@ -63,6 +63,29 @@
 #minilog-box { bottom: max(10px, env(safe-area-inset-bottom)); }
 #minilog-box .ml-tabs button.ativo { background: #3e3124; color: var(--gold); }
 #controles-dir { right: max(12px, env(safe-area-inset-right)); bottom: max(14px, env(safe-area-inset-bottom)); }
+
+/* Molduras entregues pelo GPT para Refúgio, Equipe, Coleção e Ficha do Onírico. */
+#modal-exp .ref-cena {
+  --moldura-painel: url('../../../assets/confusion/interface/feedback-rodada/molduras/moldura-refugio.png');
+}
+#modal-exp :is(.equipe-formacao, .equipe-colecao) {
+  --moldura-painel: url('../../../assets/confusion/interface/feedback-rodada/molduras/moldura-equipe.png');
+  position: relative;
+}
+#modal-exp #ficha-onirico {
+  --moldura-painel: url('../../../assets/confusion/interface/feedback-rodada/molduras/moldura-ficha-onirico.png');
+  position: relative;
+}
+#modal-exp .ref-cena::after,
+#modal-exp :is(.equipe-formacao, .equipe-colecao, #ficha-onirico)::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+  border: 9px solid transparent;
+  border-image: var(--moldura-painel) 108 / 9px stretch;
+}
 #btn-autocaca, #btn-autocaca-cfg, #btn-transformar, #btn-interagir {
   background: var(--panel);
   border: 1px solid var(--border);
@@ -236,6 +259,45 @@ input:not([type="checkbox"]):not([type="range"]), select {
 .menu-preferencias { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 11px; }
 .menu-preferencias .chk-pill { margin: 0; min-height: 33px; }
 #btn-passe-coletar { color: white; border-color: #62a69b; }
+#modal-temporada .passe-cabecalho {
+  background-image: linear-gradient(90deg, rgba(20, 11, 28, .95), rgba(20, 11, 28, .66) 58%, rgba(20, 11, 28, .18)),
+    url('../../../assets/confusion/interface/passe-dinossauros-v2/capa.webp');
+  background-position: center 45%;
+  background-size: cover;
+  border-color: rgba(214, 154, 68, .65);
+}
+#btn-passe-premium {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+#btn-passe-premium::before {
+  content: '';
+  flex: 0 0 22px;
+  width: 22px;
+  height: 22px;
+  background: url('../../../assets/confusion/interface/passe-dinossauros-v2/brasao-premium.png') center / contain no-repeat;
+}
+#modal-temporada .passe-col-dupla { flex-basis: clamp(116px, 32vw, 132px); }
+#modal-temporada .mv1-passe-card img.prem { width: 38px; height: 38px; }
+#modal-temporada .mv1-passe-card img.prem.moldura { width: 60px; height: 60px; margin: 0; }
+#modal-temporada .mv1-passe-card.premium { background-color: rgba(38, 23, 16, .78); }
+#modal-temporada .mv1-passe-card:not(.premium) { background-color: rgba(15, 28, 36, .76); }
+#modal-temporada .passe-acoes {
+  display: grid !important;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 6px !important;
+}
+#modal-temporada .passe-acoes button {
+  min-width: 0;
+  min-height: 44px;
+  padding: 5px 7px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.15;
+}
 
 @media (pointer: coarse) {
   .btn-fechar, .btn-pri, .btn-sec, .btn-danger, .tp-card { min-height: 44px; }
@@ -533,6 +595,15 @@ input:not([type="checkbox"]):not([type="range"]), select {
   font-weight: 700;
   border-color: #ffc78c;
 }
+/* Ações do Passe organizadas da esquerda para a direita em retrato. */
+@media (orientation: portrait) and (max-width: 600px) {
+  #modal-temporada .passe-acoes { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px !important; }
+  #modal-temporada .passe-acoes button { min-width: 0; min-height: 44px; padding: 4px; white-space: normal; overflow-wrap: anywhere; line-height: 1.15; }
+  #modal-temporada .modal-head.modal-head-fixo { min-height: 56px !important; }
+  #modal-temporada .passe-col-dupla { flex-basis: min(126px, 36vw); }
+}
+
+
 .mv1-slot {
   cursor: pointer;
   border: 1px solid transparent;
@@ -543,16 +614,175 @@ input:not([type="checkbox"]):not([type="range"]), select {
   border-color: #fbbf24;
   box-shadow: 0 0 0 2px #fbbf2444;
 }
+.mv1-item-icone {
+  position: relative;
+  display: inline-grid;
+  width: 38px;
+  height: 38px;
+  flex: 0 0 38px;
+  place-items: center;
+}
+.mv1-item-icone > img:first-child {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.mv1-item-icone > img.mv1-item-alvo {
+  position: absolute;
+  right: -4px;
+  bottom: -3px;
+  width: 17px;
+  height: 17px;
+  border: 1px solid #f5c879;
+  border-radius: 50%;
+  background: #21152a;
+  object-fit: cover;
+}
+.mv1-item-icone.detalhe {
+  width: 42px;
+  height: 42px;
+  flex-basis: 42px;
+}
+.mochila-pocoes-info {
+  margin: 0 0 7px;
+  padding: 6px 8px;
+  border-left: 2px solid #f3a458;
+  background: rgba(243, 164, 88, .08);
+}
 @media (orientation: landscape) and (max-height: 500px) {
   .modal-card.modal-flex { padding: 7px 10px; }
   .modal-bg .modal-head.modal-head-fixo { padding: 4px 8px !important; margin-bottom: 4px !important; }
   .mochila-atalhos { gap: 4px; margin-bottom: 4px; }
   .mochila-atalhos button { min-height: 32px !important; padding: 3px 8px; font-size: 11.5px; }
   #modal-temporada .btn-pri, #modal-temporada .btn-sec { min-height: 32px !important; padding: 4px 9px; font-size: 11.5px; }
+  #modal-temporada .passe-acoes button { min-height: 44px !important; padding: 4px 6px; }
 }
 
 /* Mochila: todas as categorias ficam acessíveis em uma linha no celular em pé. */
 @media (orientation: portrait) and (max-width: 600px) {
   #modal-mochila .mochila-atalhos { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 3px; }
   #modal-mochila .mochila-atalhos button { min-width: 0; min-height: 44px; padding: 3px 2px; white-space: normal; overflow-wrap: anywhere; font-size: 10px; line-height: 1.1; background-image: none; }
+}
+
+/* Molduras específicas para Invocação e filtros das Torres. */
+#modal-exp[data-tela="invocacao"] :is(.inv-stage, .inv-extra > .bl) {
+  position: relative;
+}
+#modal-exp[data-tela="invocacao"] .inv-topo-esq > [data-desc-ir="descanso"] {
+  display: none;
+}
+#modal-exp[data-tela="invocacao"] :is(.inv-stage, .inv-extra > .bl)::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+  border: 9px solid transparent;
+  border-image: url('../../../assets/confusion/interface/feedback-rodada/molduras/moldura-invocacao.png') 108 / 9px stretch;
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  #modal-exp[data-tela="invocacao"] .inv-topo {
+    padding-right: 96px;
+  }
+}
+#modal-exp[data-tela="torres"] :is(.torre-filtros, .torres-subabas) {
+  position: relative;
+  padding: 6px 8px !important;
+}
+#modal-exp[data-tela="torres"] :is(.torre-filtros, .torres-subabas)::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+  border: 6px solid transparent;
+  border-image: url('../../../assets/confusion/interface/feedback-rodada/molduras/moldura-torres.png') 108 / 6px stretch;
+}
+
+/* Batalha: mantém o título, a ordem dos turnos e os controles em áreas distintas. */
+#tela-batalha.arena { --altura-topo-campo: clamp(46px, 8vh, 56px); }
+#tela-batalha.arena .tb-campo {
+  inset: auto;
+  left: 50%;
+  top: calc(50% + (var(--altura-topo-campo) - var(--espaco-rodape)) / 2);
+  width: auto;
+  height: min(calc(100% - var(--altura-topo-campo) - var(--espaco-rodape)), 45vw, calc((100vw - 40px) * 9 / 20));
+  aspect-ratio: 20 / 9;
+  translate: -50% -50%;
+  container-type: size;
+}
+#tela-batalha.arena .tb-campo > .un {
+  top: var(--posicao-y);
+  --largura-vaga: 13.28125cqw;
+  --altura-base-sprite: 12.1875cqw;
+}
+#tela-batalha.arena .tb-campo > .un.frente { --altura-base-sprite: 13.28125cqw; }
+#tela-batalha.arena .tb-campo > .un .un-hud { min-width: clamp(44px, 5.78125cqw, 74px); }
+#tela-batalha.arena .tb-campo > .un .un-nv { font-size: clamp(8px, .859375cqw, 11px); }
+#tela-batalha.arena .tb-campo > .un .un-hp { height: clamp(4px, .546875cqw, 7px); }
+#tela-batalha.arena .tb-campo > .un .un-elemento { padding-inline: clamp(3px, .46875cqw, 6px); font-size: clamp(8px, .9375cqw, 12px); }
+#tela-batalha.arena .tb-campo > .un .un-efs { min-height: clamp(8px, 1.015625cqw, 13px); font-size: clamp(8px, .859375cqw, 11px); }
+#tela-batalha.arena .tb-campo > .un .un-efs span { line-height: clamp(8px, 1.015625cqw, 13px); }
+#tela-batalha.arena .tb-topo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: start;
+  gap: 8px;
+}
+#tela-batalha.arena .tb-tit { grid-column: 1; min-width: 0; }
+#tela-batalha.arena .tb-ordem {
+  position: static;
+  grid-column: 2;
+  grid-row: 1;
+  transform: none;
+  justify-self: center;
+}
+#tela-batalha.arena .tb-btns { grid-column: 3; grid-row: 1; }
+#tela-batalha.arena .tb-tit b,
+#tela-batalha.arena .tb-tit small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Em retrato, os controles de ação ganham três colunas e duas linhas. */
+@media (orientation: portrait) and (max-width: 600px) {
+  #tela-batalha.arena {
+    --altura-topo-campo: 102px;
+    --espaco-rodape: calc(clamp(164px, 20vh, 180px) + env(safe-area-inset-bottom, 0px));
+  }
+  #tela-batalha.arena .tb-topo {
+    grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: 7px;
+  }
+  #tela-batalha.arena .tb-tit { grid-column: 1; grid-row: 1; }
+  #tela-batalha.arena .tb-ordem {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    justify-self: center;
+  }
+  #tela-batalha.arena .tb-btns { grid-column: 2; grid-row: 1; flex-wrap: nowrap; }
+  #tela-batalha.arena .tb-btns button { min-height: 34px; padding: 3px 8px; }
+  #tela-batalha.arena .tb-base {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: end;
+    gap: 4px;
+  }
+  #tela-batalha.arena .tb-ativo { flex: none; gap: 6px; min-height: 36px; }
+  #tela-batalha.arena .tb-ativo img { width: 36px; height: 36px; }
+  #tela-batalha.arena .tb-ativo b { font-size: 14px; }
+  #tela-batalha.arena .tb-hab {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4px;
+    width: 100%;
+  }
+  #tela-batalha.arena .tb-hab button,
+  #tela-batalha.arena .tb-hab button.basico {
+    min-width: 0;
+    min-height: 54px;
+    flex: initial;
+    padding: 3px 2px;
+    font-size: 11px;
+  }
+  #tela-batalha.arena .tb-hab:has(> button:nth-child(5):last-child) > button:nth-child(4) { grid-column: 2; }
+  #tela-batalha.arena .tb-hab button i { font-size: 16px; }
+  #tela-batalha.arena .tb-hab button small { font-size: 9px; }
 }

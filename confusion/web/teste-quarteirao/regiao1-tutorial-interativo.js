@@ -30,7 +30,9 @@ export function iniciarTutorialInterativo(save) {
 
 export function etapaTutorialInterativo(save) {
   const etapa = save?.idle?.exp?.tut?.trilha_interativa;
-  if (etapa === 'pocao' && !Object.keys(POCOES).some((id) => save.idle.hw?.pocoes?.[id] > 0)) return null;
+  if (etapa === 'pocao' && !Object.keys(POCOES).some((id) => save.idle.hw?.pocoes?.[id] > 0)) {
+    return save.idle.campanhaMini?.fases?.['1-1']?.vencida ? null : 'campanha';
+  }
   return Object.hasOwn(ETAPAS, etapa) ? etapa : null;
 }
 

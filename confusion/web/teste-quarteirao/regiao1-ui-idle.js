@@ -50,6 +50,47 @@ import { NOME_ELEMENTO } from '../core.js';
 import { CHEFES_REVANCHE_CATALOGO, saldoFragmentosChefe } from './regiao1-revanche-regras.js';
 import { revelarOvo, mostrarRecompensas } from './regiao1-revelacao.js';
 import { ARTE_DA_ESPECIE } from '../species.js';
+import { POCOES } from './regiao1-progressao.js';
+
+const CAMINHOS_POCAO_XP = '../../../assets/confusion/interface/eventos/halloween/itens';
+const escMochila = (valor) => String(valor ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const ICONE_ALVO_POCAO_XP = {
+  domador: '../../../assets/confusion/interface/descanso-v1/avatar-azazel.webp',
+  onirico: '../../../assets/confusion/interface/descanso-v1/icones/equipe.png',
+};
+
+// O save antigo já guarda um único estoque em idle.hw.pocoes. A mochila mostra
+// as duas formas de uso sem duplicar nem migrar esse saldo compartilhado.
+export function itensPocoesXpParaMochila(pocoes = {}) {
+  return Object.entries(POCOES).flatMap(([id, def]) => {
+    const qtd = Math.max(0, Math.floor(Number(pocoes?.[id]) || 0));
+    if (!qtd) return [];
+    const porte = id.slice('pocao_xp_'.length);
+    const ic = `${CAMINHOS_POCAO_XP}/pocao_xp_${porte}.webp`;
+    return [
+      {
+        id,
+        nome: `${def.nome} · Domador`,
+        cat: 'XP Domador',
+        qtd,
+        alvo: 'domador',
+        ic,
+        icAlvo: ICONE_ALVO_POCAO_XP.domador,
+        desc: `${def.nome} (+${def.xp.toLocaleString('pt-BR')} XP) para o Domador. Saldo compartilhado com as poções que podem ser usadas nos Oníricos.`,
+      },
+      {
+        id,
+        nome: `${def.nome} · Onírico`,
+        cat: 'XP Onírico',
+        qtd,
+        alvo: 'onirico',
+        ic,
+        icAlvo: ICONE_ALVO_POCAO_XP.onirico,
+        desc: `${def.nome} (+${def.xp.toLocaleString('pt-BR')} XP) para um Onírico. Saldo compartilhado com as poções que podem ser usadas no Domador.`,
+      },
+    ];
+  });
+}
 
 export function criarControladorIdleUI(ctx) {
   let promptPwa = null;
@@ -481,13 +522,15 @@ export function criarControladorIdleUI(ctx) {
     const corpo = $('mochila-corpo');
     if (corpo) corpo.scrollTop = 0;
   }
-  function mostrarDetalheMochila({ nome, categoria, qtd, desc, icone }) {
+  function mostrarDetalheMochila({ nome, categoria, qtd, desc, icone, iconeAlvo }) {
     const det = $('mochila-detalhe');
     if (!det) return;
     det.style.display = 'flex';
     det.innerHTML = `<div style="display:flex;align-items:center;gap:10px">
-      ${icone ? `<img src="${icone}" alt="" style="width:36px;height:36px;object-fit:contain">` : ''}
-      <div><b>${nome}</b> <span class="tag">${categoria}</span> <b style="color:#facc15">×${qtd}</b><div class="sub">${desc}</div></div>
+      ${icone ? (iconeAlvo
+        ? `<span class="mv1-item-icone detalhe"><img src="${icone}" alt=""><img class="mv1-item-alvo" src="${iconeAlvo}" alt=""></span>`
+        : `<img src="${icone}" alt="" style="width:36px;height:36px;object-fit:contain">`) : ''}
+      <div><b>${escMochila(nome)}</b> <span class="tag">${escMochila(categoria)}</span> <b style="color:#facc15">×${escMochila(qtd)}</b><div class="sub">${escMochila(desc)}</div></div>
     </div>`;
   }
   $('hud-card-domador')?.addEventListener('click', () => abrirMochila('domador'));
@@ -870,19 +913,19 @@ export function criarControladorIdleUI(ctx) {
       const itensOf = Object.entries(fab.gestao?.itens || {}).filter(([, q]) => q > 0).map(([k, q]) => ({
         nome: k.replace(/_/g, ' '), cat: 'Oficina', qtd: q, desc: 'Consumível produzido na Oficina para Calabouço, Crise ou contratos.', ic: '',
       }));
-      const pocoes = Object.entries(idle.hw?.pocoes || {}).filter(([, q]) => q > 0).map(([k, q]) => ({
-        nome: k.replace(/_/g, ' '), cat: 'Poção XP', qtd: q, desc: 'Poção de experiência aplicável ao Domador ou a qualquer Onírico em Halloween → Poções.', ic: '',
-      }));
+      const pocoes = itensPocoesXpParaMochila(idle.hw?.pocoes || {});
       const tickets = [
         { nome: 'Tickets de Invocação', cat: 'Banner', qtd: idle.exp?.tickets || 0, desc: 'Usados no Banner de Invocação (×1 ou ×10).', ic: MV1('passe/ticket-dinossauros.png') },
         { nome: 'Tickets de Halloween', cat: 'Evento', qtd: idle.hw?.tickets || 0, desc: 'Saldo separado usado no Banner Sazonal de Halloween.', ic: '../../../assets/confusion/interface/eventos/halloween/itens/ticket.webp' },
         { nome: 'Doces de Halloween', cat: 'Evento', qtd: idle.hw?.doces || 0, desc: 'Evoluem exclusivos de Halloween ou compram itens na Loja da Torre.', ic: '../../../assets/confusion/interface/eventos/halloween/itens/doce.webp' },
       ];
       const listaItens = [...tickets, ...mats, ...itensOf, ...pocoes];
-      itensEl.innerHTML = `<div class="mv1-grade">${listaItens.map((it) => `
-        <button type="button" class="mv1-slot" data-item-nome="${it.nome}" data-item-cat="${it.cat}" data-item-qtd="${it.qtd}" data-item-ic="${it.ic}" data-item-desc="${it.desc}">
-          ${it.ic ? `<img src="${it.ic}" alt="" onerror="this.style.display='none'">` : '<span style="font-size:22px;line-height:32px">📦</span>'}
-          <b>${it.nome}</b>
+      itensEl.innerHTML = `${pocoes.length ? '<p class="sub mochila-pocoes-info">As categorias Domador e Onírico usam o mesmo estoque de poções do save.</p>' : ''}<div class="mv1-grade">${listaItens.map((it) => `
+        <button type="button" class="mv1-slot" data-item-nome="${escMochila(it.nome)}" data-item-cat="${escMochila(it.cat)}" data-item-qtd="${escMochila(it.qtd)}" data-item-ic="${escMochila(it.ic || '')}" data-item-icone-alvo="${escMochila(it.icAlvo || '')}" data-item-alvo="${escMochila(it.alvo || '')}" data-item-desc="${escMochila(it.desc)}">
+          ${it.ic ? (it.icAlvo
+            ? `<span class="mv1-item-icone"><img src="${it.ic}" alt=""><img class="mv1-item-alvo" src="${it.icAlvo}" alt=""></span>`
+            : `<img src="${it.ic}" alt="" onerror="this.style.display='none'">`) : '<span style="font-size:22px;line-height:32px">📦</span>'}
+          <b>${escMochila(it.nome)}</b>
           <span style="color:#fde68a">×${it.qtd}</span>
         </button>
       `).join('')}</div>`;
@@ -890,7 +933,7 @@ export function criarControladorIdleUI(ctx) {
         btn.onclick = () => {
           itensEl.querySelectorAll('.mv1-slot').forEach((x) => x.classList.remove('ativo'));
           btn.classList.add('ativo');
-          mostrarDetalheMochila({ nome: btn.dataset.itemNome, categoria: btn.dataset.itemCat, qtd: btn.dataset.itemQtd, desc: btn.dataset.itemDesc, icone: btn.dataset.itemIc });
+          mostrarDetalheMochila({ nome: btn.dataset.itemNome, categoria: btn.dataset.itemCat, qtd: btn.dataset.itemQtd, desc: btn.dataset.itemDesc, icone: btn.dataset.itemIc, iconeAlvo: btn.dataset.itemIconeAlvo });
         };
       });
     }
@@ -903,15 +946,36 @@ export function criarControladorIdleUI(ctx) {
   let trilhaFaixa = 0; // 0: 1..25, 1: 26..50, 2: 51..75, 3: 76..100
   let trilhaScrollSalvo = 0;
   const MV1_P = (p) => `../../../assets/confusion/interface/menus-v1/${p}`;
+  const PASSE_V2_P = (p) => `../../../assets/confusion/interface/passe-dinossauros-v2/${p}`;
+  const iconesPremioPasse = {
+    'icone-tiranox': 'icones/tiranox.png',
+    'icone-tricerax': 'icones/tricerax.png',
+    'icone-veloxar': 'icones/veloxar.png',
+    'icone-pteronox': 'icones/pteronox.png',
+  };
+  // Associa as quatro artes novas às recompensas premium existentes pelos motivos visuais; IDs e níveis vêm das regras.
+  const moldurasPremioPasse = {
+    'ambar-fossil': 'molduras/asas-de-ambar.png',
+    'ossada-antiga': 'molduras/coroa-primeva.png',
+    'pegadas-no-barro': 'molduras/samambaia-real.png',
+    'vulcao-adormecido': 'molduras/crista-de-obsidiana.png',
+  };
   function artePremioPasse(premio) {
     if (!premio) return '';
-    if (premio.tipo === 'ovoT5') return MV1_P('passe/ovo-t5.png');
+    if (premio.tipo === 'ovoT5') return PASSE_V2_P('ovo-t5-dinossauro.png');
     if (premio.tipo === 'ovo') return MV1_P(`passe/ovo-t${Math.max(1, Math.min(5, Number(premio.tier) || 2))}.png`);
     if (premio.tipo === 'tickets') return MV1_P('passe/ticket-dinossauros.png');
     if (premio.tipo === 'moldura') return MV1_P('passe/moldura-garras-de-ambar.png');
     if (premio.tipo === 'acessorio') return MV1_P('passe/colar-dente-fossil.png');
     if (premio.tipo === 'casa') return MV1_P('passe/samambaia-jurassica.png');
     if (premio.tipo === 'montaria') return MV1_P('passe/fossil-de-ambar.png');
+    return '';
+  }
+  function artePremioPremiumPasse(premio) {
+    if (!premio) return '';
+    if (premio.tipo === 'ovoT5Temporada') return PASSE_V2_P('ovo-t5-dinossauro.png');
+    if (premio.tipo === 'iconePerfil' && iconesPremioPasse[premio.id]) return PASSE_V2_P(iconesPremioPasse[premio.id]);
+    if (premio.tipo === 'molduraPerfil' && moldurasPremioPasse[premio.id]) return PASSE_V2_P(moldurasPremioPasse[premio.id]);
     return '';
   }
 
@@ -929,20 +993,23 @@ export function criarControladorIdleUI(ctx) {
       b.onclick = () => { trilhaFaixa = Number(b.dataset.faixa); trilhaScrollSalvo = 0; renderizarTrilhaPasse(save); };
     });
     const [ini, fim] = faixas[trilhaFaixa] || [1, 25];
-    const corEst = { coletado: '#4ade80', pronto: '#fbbf24', liberado: '#7dd3fc', bloqueado: '#cbd5e1' };
-    const bgEst = (it) => (it.nivel === 100
+    const corEst = { coletado: '#4ade80', pronto: '#fbbf24', liberado: '#cbd5e1', bloqueado: '#cbd5e1' };
+    const bgEst = (it, estado = it.estado) => ((estado === 'pronto' || estado === 'coletado') && it.nivel === 100
       ? MV1_P('passe/recompensa-grande-premio.png')
-      : it.estado === 'coletado'
+      : estado === 'coletado'
         ? MV1_P('passe/recompensa-resgatado.png')
-        : it.estado === 'bloqueado'
-          ? MV1_P('passe/recompensa-bloqueado.png')
-          : MV1_P('passe/recompensa-disponivel.png'));
+        : estado === 'pronto'
+          ? MV1_P('passe/recompensa-disponivel.png')
+          : MV1_P('passe/recompensa-bloqueado.png'));
     const rotEst = {
       coletado: `<img class="mv1-ico" src="${MV1_P('comum/icone-resgatado.png')}" alt=""> Coletado`,
-      pronto: '★ Resgatar',
-      liberado: 'Disponível',
+      pronto: '★ Disponível',
+      liberado: '⌛ Aguardando XP',
       bloqueado: 'Calendário',
     };
+    const statusPasse = (it, estado) => estado === 'bloqueado'
+      ? `<img class="mv1-ico" src="${MV1_P('comum/icone-cadeado.png')}" alt=""> Dia ${it.diaAbertura}`
+      : rotEst[estado] || 'Aguardando XP';
     const premiumAtivo = Boolean(save.idle?.passe?.premium || save.passe?.premium);
     const premioPremiumTexto = (it) => {
       if (it.premioPremium?.texto) return it.premioPremium.texto;
@@ -956,17 +1023,20 @@ export function criarControladorIdleUI(ctx) {
     };
     trilhaEl.innerHTML = itens.slice(ini - 1, fim).map((it) => {
       const arte = artePremioPasse(it.premio);
+      const artePremium = artePremioPremiumPasse(it.premioPremium);
+      const artePremiumMoldura = it.premioPremium?.tipo === 'molduraPerfil';
       return `<div class="passe-col-dupla">
         <div class="mv1-passe-card" style="background-image:url('${bgEst(it)}')">
           <span class="mv1-passe-tag gratis">Grátis · Nv.${it.nivel}</span>
           ${arte ? `<img class="prem" src="${arte}" alt="">` : ''}
           <div style="min-height:24px;line-height:1.25">${it.premio.texto}</div>
-          <span style="color:${corEst[it.estado]};font-size:10px">${it.estado === 'bloqueado' ? `<img class="mv1-ico" src="${MV1_P('comum/icone-cadeado.png')}" alt=""> Dia ${it.diaAbertura}` : rotEst[it.estado]}</span>
+          <span style="color:${corEst[it.estado] || '#cbd5e1'};font-size:10px">${statusPasse(it, it.estado)}</span>
         </div>
         <div class="mv1-passe-card premium ${premiumAtivo ? '' : 'bloq'}" title="${premiumAtivo ? 'Trilha Premium ativa' : 'Passe Premium Dinossauros (5.000 💎)'}">
           <span class="mv1-passe-tag prem">👑 Premium</span>
+          ${artePremium ? `<img class="prem${artePremiumMoldura ? ' moldura' : ''}" src="${artePremium}" alt="Arte da recompensa Premium: ${it.premioPremium.texto}">` : ''}
           <div style="min-height:30px;line-height:1.25;margin:4px 0;color:#fde68a">${premioPremiumTexto(it)}</div>
-          <span style="color:${premiumAtivo ? '#fde68a' : '#cbd5e1'};font-size:10px">${premiumAtivo ? (it.estado === 'coletado' ? '✓ Liberado' : rotEst[it.estado]) : '🔒 5.000 💎'}</span>
+          <span style="color:${premiumAtivo ? (corEst[it.estadoPremium] || '#fde68a') : '#cbd5e1'};font-size:10px">${premiumAtivo ? statusPasse(it, it.estadoPremium) : '🔒 5.000 💎'}</span>
         </div>
       </div>`;
     }).join('');
@@ -1107,7 +1177,7 @@ export function criarControladorIdleUI(ctx) {
     if (btnPrem) {
       const ativoPrem = Boolean(info.premium);
       btnPrem.disabled = ativoPrem;
-      btnPrem.textContent = ativoPrem ? '👑 Passe Premium Ativo' : `👑 Ativar Premium (${(PASSE_CFG.custoPremium || 5000).toLocaleString('pt-BR')} 💎)`;
+      btnPrem.textContent = ativoPrem ? 'Passe Premium Ativo' : `Ativar Premium (${(PASSE_CFG.custoPremium || 5000).toLocaleString('pt-BR')} 💎)`;
     }
     const tempCorpo = $('temp-corpo');
     if (!preservarPosicao && tempCorpo) tempCorpo.scrollTop = 0;

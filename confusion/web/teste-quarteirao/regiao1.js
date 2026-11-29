@@ -2749,7 +2749,7 @@ window.regiaoReinos = iniciarReinos({
 });
 window.regiaoEstrategia.aoSair = () => window.regiaoReinos.voltar();
 window.regiaoConta = iniciarConta({ getSave: () => save, salvar: salvarEstado, mostrarToast, chaveSave: SAVE_KEY_REGIAO1, resetarSave: () => { save = criarEstadoInicial(); garantirEstadoIdle(save); migrarHW(save); }, serializar: (s) => serializarEstado(s) });
-window.regiaoHW = iniciarHalloween({ getSave: () => save, salvar: salvarEstado, mostrarToast, abrirModal, fecharModal, tela: telaBatalha, batalhaBloqueando, questFeita: (q) => save.quests?.[q] === 'concluida' });
+window.regiaoHW = iniciarHalloween({ getSave: () => save, salvar: salvarEstado, mostrarToast, abrirModal, fecharModal, tela: telaBatalha, batalhaBloqueando, atualizarHud: atualizarHudEstado, questFeita: (q) => save.quests?.[q] === 'concluida' });
 const voltarAoPonto = async (r) => { if (mapaAtual?.id !== r.mapa) await entrarNoMapa(r.mapa, [r.px, r.py], false); const w = P(r.px, r.py); estado.x = w.x; estado.z = w.z; primeiroQuadro = true; };
 // Expansão 1: banner, caçadas, guilda, fazenda, oficina, calabouço, crises e herói × vilão (regras em regiao1-exp-regras.js)
 window.regiaoExp = iniciarExpansao({
@@ -2818,7 +2818,6 @@ entrarNoMapa(inicialId, spawnInicial, false).then(() => {
   idleUI.atualizarHudIdle();
   idleUI.verificarGanhoOffline(false);
   afkInicialVerificado = true;
-  if (!params.get('semtutorial')) idleUI.iniciarTutorial(false);
 });
 
 // Segundo plano (jogo minimizado) e fechamento da página: salva carimbo ao ocultar e liquida período elegível ao retornar

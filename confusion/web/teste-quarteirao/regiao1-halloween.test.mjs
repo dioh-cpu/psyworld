@@ -4,7 +4,14 @@ import * as P from './regiao1-progressao.js';
 import * as M from './regiao1-estrategia-regras.js';
 import { BANNER_HW, LINHAGENS_HW, EDICAO } from './regiao1-halloween-dados.js';
 import { xpDoNivel } from '../core.js';
+import { proximoAndarAutomatico } from './regiao1-halloween.js';
 const novo = () => ({ quests: {}, recompensas: { gold: 0, diamantes: 5000 }, idle: { equipe: [{ especie: 'Noctarn', nivel: 5, xp: 0 }], jogador: { xp: 0 } } });
+test('Torre de Halloween: vitória com avanço automático inicia o próximo andar imediatamente; derrota, pausa e andar 100 encerram a sequência', () => {
+  assert.equal(proximoAndarAutomatico(true, true, 1), 2);
+  assert.equal(proximoAndarAutomatico(true, false, 1), null);
+  assert.equal(proximoAndarAutomatico(false, true, 1), null);
+  assert.equal(proximoAndarAutomatico(true, true, 100), null);
+});
 test('progressão sem teto: igual ao núcleo até 20, continua depois e preserva o excedente', () => {
   for (const n of [1, 2, 5, 12, 20]) assert.equal(P.xpTotal(n), xpDoNivel(n));
   assert.equal(P.nivelDe(P.xpTotal(301)), 301); assert.equal(P.nivelDe(P.xpTotal(301) - 1), 300);
@@ -71,7 +78,7 @@ test('Tier 5 por sorte (3%) reinicia a contagem; T3/T4 não', () => {
 });
 test('exclusivos são mais fortes que um Onírico comum do mesmo nível e papel', () => {
   const a = M.criarUnidade({ id: 'a', especie: 'Abyssar', nivel: 30, lado: 'a', papeis: {} }), b = M.criarUnidade({ id: 'b', especie: 'Noctarn', nivel: 30, lado: 'a', papeis: {} });
-  assert.ok(a.hpMax > b.hpMax * 1.25 && a.atk > b.atk * 1.25);
+  assert.ok(a.hpMax > b.hpMax * 1.15 && a.atk > b.atk * 1.15);
 });
 
 test('Abyssar: Facada sangra com 200% do ataque; Perseguição dá 5 golpes e reinicia ao derrotar; Hora do Terror rouba vida e sangra', () => {

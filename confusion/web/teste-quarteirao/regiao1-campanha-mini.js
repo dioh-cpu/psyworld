@@ -53,6 +53,7 @@ const CSS_CM = `
 .cm-top h3{margin:0;font-size:15px;color:#fde68a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 3px rgba(0,0,0,.85)}
 .cm-top .cm-sub{font-size:11.5px;color:#d6dbe4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 2px rgba(0,0,0,.8)}
 .cm-top .cm-dir{margin-left:auto;display:flex;align-items:center;gap:6px;flex-shrink:0}
+.cm-guia-interativo{flex:none;padding:5px 12px;background:#142033;border-bottom:1px solid #facc15;font-size:12px;color:#fff3e7}
 .cm-btn{background:url('../../../assets/confusion/interface/kit-v2/botao-secundario-normal.png') center / 100% 100% no-repeat,#221836;border:1px solid rgba(243,194,122,.28);color:#fff3e7;border-radius:8px;padding:6px 12px;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap;text-shadow:0 1px 2px rgba(0,0,0,.85)}
 .cm-btn:hover:not(:disabled){background-image:url('../../../assets/confusion/interface/kit-v2/botao-secundario-hover.png');border-color:#fde68a}
 .cm-btn.pri{background:url('../../../assets/confusion/interface/kit-v2/botao-principal-normal.png') center / 100% 100% no-repeat,linear-gradient(135deg,#c9863f,#8a4f21);border-color:#fde68a;color:#fff7ed}
@@ -177,6 +178,7 @@ function garantirModal() {
         <span id="cm-recursos" class="modal-recursos"></span>
       </div>
     </div>
+    <div class="cm-guia-interativo" id="cm-guia-interativo" role="status" hidden></div>
     <div class="cm-body" id="cm-body"></div>
   </div>`;
   document.body.appendChild(m);
@@ -214,6 +216,7 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
   const subEl = modal.querySelector('#cm-sub');
   const recEl = modal.querySelector('#cm-recursos');
   const body = modal.querySelector('#cm-body');
+  const guiaEl = modal.querySelector('#cm-guia-interativo');
   const voltarBtn = modal.querySelector('[data-cm-voltar]');
 
   let visao = 'capitulos'; // 'capitulos' | 'mapa'
@@ -240,6 +243,7 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
 
   function renderCapitulos() {
     const save = getSave();
+    orientarPrimeiraBatalha(save, 'Abra o Capítulo 1 e vença a fase 1-1 para ganhar sua primeira poção de XP.');
     voltarBtn.textContent = '← Refúgio';
     titEl.textContent = '🗺️ Campanha Mini';
     subEl.textContent = '12 capítulos · 10 fases + fase escondida aos 30★';
@@ -270,6 +274,7 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
 
   function renderMapa() {
     const save = getSave();
+    orientarPrimeiraBatalha(save, 'Selecione a fase 1-1 e toque em Lutar. A primeira vitória rende uma poção de XP.');
     const st = statusCapitulo(save, capAtual);
     if (!st) { visao = 'capitulos'; renderCapitulos(); return; }
     voltarBtn.textContent = '← Capítulos';
@@ -381,6 +386,13 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
     </div>`;
   }
 
+  function orientarPrimeiraBatalha(save, instrucao) {
+    const primeiraFase = statusCapitulo(save, 1)?.fasesStatus[0];
+    const mostrar = save.idle?.exp?.tut?.trilha_interativa === 'pocao' && !primeiraFase?.vencida;
+    guiaEl.hidden = !mostrar;
+    guiaEl.textContent = mostrar ? instrucao : '';
+  }
+
   function mostrarResultado(fase, res) {
     const proxId = !fase.escondida && fase.numero < 10 ? `${fase.capitulo}-${fase.numero + 1}` : null;
     const stCap = statusCapitulo(getSave(), fase.capitulo);
@@ -404,7 +416,11 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
       premios: res.premios,
       podeProxima: proxDesbl && !ensinarPocao,
       rotuloProxima: 'Próxima fase →',
-      onProxima: () => { faseSelId = proxId; renderMapa(); },
+      onProxima: () => {
+        faseSelId = proxId;
+        renderMapa();
+        iniciarLuta(proxId);
+      },
       podeRepetir: !ensinarPocao,
       onRepetir: () => iniciarLuta(fase.id),
       rotuloVoltar: ensinarPocao ? 'Abrir Equipe' : '🗺️ Mapa',

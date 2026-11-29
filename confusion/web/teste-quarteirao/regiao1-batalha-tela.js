@@ -56,19 +56,17 @@ const COR_ELEMENTO = {
 };
 // Mede a silhueta visível para encaixá-la na vaga com a proporção da arte.
 const bboxCache = new Map();
-function recortar(img) {
-  const fig = img.closest?.('.un-fig');
-  if (!fig || (fig.dataset.animAtivo !== '1' && fig.dataset.poseAtiva !== '1')) {
-    img.style.visibility = 'visible';
-  }
+export function medirSilhuetaDaArte(img) {
   const src = img.currentSrc || img.src;
   let b = bboxCache.get(src);
   if (!b) {
     const { naturalWidth, naturalHeight } = img;
+    if (!naturalWidth || !naturalHeight) return;
     const w = 96, h = Math.max(8, Math.round(w * naturalHeight / naturalWidth));
     const c = document.createElement('canvas');
     c.width = w; c.height = h;
     const ctx = c.getContext('2d', { willReadFrequently: true });
+    if (!ctx) return;
     ctx.drawImage(img, 0, 0, w, h);
     let pixels;
     try { pixels = ctx.getImageData(0, 0, w, h).data; } catch { return; }
@@ -85,6 +83,15 @@ function recortar(img) {
     bboxCache.set(src, b);
   }
   img.style.objectViewBox = `inset(${b.y0 * 100}% ${(1 - b.x1) * 100}% ${(1 - b.y1) * 100}% ${b.x0 * 100}%)`;
+  return b;
+}
+function recortar(img) {
+  const fig = img.closest?.('.un-fig');
+  if (!fig || (fig.dataset.animAtivo !== '1' && fig.dataset.poseAtiva !== '1')) {
+    img.style.visibility = 'visible';
+  }
+  const b = medirSilhuetaDaArte(img);
+  if (!b) return;
   img.closest('.un')?.style.setProperty('--proporcao-sprite', b.r);
 }
 // Perfis de batalha associados à arte original, inclusive quando ela vem de uma fase ou chefe.
@@ -149,9 +156,10 @@ const CSS = `
 .arena .un .un-hud { z-index: 6; translate: 0 calc((1 - var(--zoom-sprite, 1)) * var(--largura-sprite) / var(--proporcao-sprite, 1)); }
 .arena .un { position: absolute; top: min(var(--posicao-y), calc(100% - var(--espaco-rodape) - 3px)); z-index: 49; width: var(--largura-vaga); display: flex; flex-direction: column; align-items: center; translate: -50% -100%; background: none; border: 0; padding: 0; color: inherit; cursor: default; transition: opacity .5s; --largura-vaga: clamp(80px, 14vw, 170px); --altura-base-sprite: clamp(55px, 22vh, 156px); --altura-sprite: calc(var(--altura-base-sprite) * var(--escala-altura-sprite, 1)); --largura-sprite: min(var(--largura-vaga), calc(var(--altura-sprite) * var(--proporcao-sprite, 1))); }
 .arena .un.frente { z-index: 79; --altura-base-sprite: clamp(58px, 24vh, 170px); }
-.arena .un-fig { position: relative; display: flex; justify-content: center; align-items: flex-end; width: 100%; order: 2; } .arena .un-fig img { width: var(--largura-sprite); height: calc(var(--largura-sprite) / var(--proporcao-sprite, 1)); object-fit: contain; visibility: hidden; filter: drop-shadow(0 4px 3px rgba(0,0,0,.55)); }
-.arena .un-fig[data-anim-ativo="1"] > img { visibility: hidden !important; opacity: 0 !important; }
-.arena .un-fig[data-pose-ativa="1"] > img:not(.pose-ataque), .arena .un-fig[data-pose-ativa="1"] > video.anim-loop { visibility: hidden !important; opacity: 0 !important; }
+.arena .un-fig { position: relative; display: flex; justify-content: center; align-items: flex-end; width: 100%; order: 2; } .arena .un-fig picture { display: flex; justify-content: center; align-items: flex-end; width: 100%; } .arena .un-fig img { translate: 50% 0; width: var(--largura-sprite); height: calc(var(--largura-sprite) / var(--proporcao-sprite, 1)); object-fit: contain; visibility: hidden; filter: drop-shadow(0 4px 3px rgba(0,0,0,.55)); }
+@media (orientation: portrait) { .arena .un[data-pose-retrato="1"] .un-fig img { transform: scale(var(--zoom-sprite, 1)) !important; transform-origin: 50% 100% !important; } }
+.arena .un-fig[data-anim-ativo="1"] img { visibility: hidden !important; opacity: 0 !important; }
+.arena .un-fig[data-pose-ativa="1"] img:not(.pose-ataque), .arena .un-fig[data-pose-ativa="1"] > video.anim-loop { visibility: hidden !important; opacity: 0 !important; }
 .arena .un-sombra { position: absolute; left: 50%; bottom: -3%; width: calc(var(--largura-sprite) * .76); height: 9%; transform: translateX(-50%); border-radius: 50%; background: radial-gradient(closest-side, rgba(0,0,0,.55), transparent); }
 .arena .un.vez .un-sombra { background: radial-gradient(closest-side, rgba(255,214,140,.0) 60%, #ffd58c 64%, transparent 70%); border: 2px solid #ffd58c; box-shadow: 0 0 10px #ffd58c88; }
 .arena .un.alvo .un-sombra { border: 2px solid #fb7185; background: radial-gradient(closest-side, transparent 60%, #fb7185 64%, transparent 70%); }
@@ -195,6 +203,36 @@ const injetar = () => { if (cssOk) return; cssOk = true; const s = document.crea
 const arteRaiz = (esp, arte) => arte?.[esp] || ARTE_DA_ESPECIE[esp] || ARTE_CHEFE_REINO[esp] || `assets/monsters/${String(esp).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')}/sprite-front.png`;
 const caminho = (esp, arte) => `../../../${arteRaiz(esp, arte)}`;
 const caminhoU = (u, arte) => (u.arte ? `../../../${u.arte}` : caminho(u.especie, arte)); // a forma do encontro vale para sprite, retrato e ordem
+
+// PR #245 guarda os fronts nos caminhos de forma; os lados antigos foram preservados em /batalha/poses.
+const POSES_BATALHA = Object.fromEntries([
+  ['assets/confusion/interface/estrategia/reinos/02/oniricos/ambarasa/02.png', 'ambarasa'],
+  ['assets/confusion/interface/estrategia/reinos/02/oniricos/bronzelo/02.png', 'bronzelo'],
+  ['assets/confusion/interface/estrategia/reinos/02/oniricos/calquelon/02.png', 'calquelon'],
+  ['assets/confusion/interface/estrategia/reinos/01/oniricos/cobrabufalo/02.png', 'cobrabufalo'],
+  ['assets/confusion/interface/estrategia/reinos/02/oniricos/colmeiro/02.png', 'colmeiro'],
+  ['assets/confusion/interface/estrategia/reinos/02/oniricos/falesario/02.png', 'falesario'],
+  ['assets/confusion/interface/estrategia/reinos/existentes/brotavel/03-florivel.png', 'florivel'],
+  ['assets/confusion/interface/estrategia/reinos/existentes/ignavor/03-ignaraz.png', 'ignaraz'],
+  ['assets/monsters/ignavor/sprite-front.png', 'ignavor'],
+  ['assets/confusion/interface/estrategia/reinos/02/oniricos/latonhorn/02.png', 'latonhorn'],
+  ['assets/confusion/interface/estrategia/reinos/02/oniricos/lavandria/02.png', 'lavandria'],
+  ['assets/confusion/interface/estrategia/reinos/02/oniricos/melifalcao/02.png', 'melifalcao'],
+  ['assets/confusion/interface/estrategia/reinos/01/oniricos/tatuveludo/02.png', 'tatuveludo'],
+  ['assets/confusion/interface/estrategia/reinos/02/oniricos/trovoresta/02.png', 'trovoresta'],
+  ['assets/confusion/interface/estrategia/reinos/existentes/vaelith/03-vaelirion.png', 'vaelirion'],
+  ['assets/confusion/interface/estrategia/reinos/02/oniricos/ventassol/02.png', 'ventassol'],
+  ['assets/confusion/interface/estrategia/reinos/02/oniricos/vesprata/02.png', 'vesprata'],
+  ['assets/confusion/interface/estrategia/reinos/02/oniricos/voltabelha/02.png', 'voltabelha'],
+  ['assets/confusion/interface/estrategia/reinos/02/oniricos/zunifaisca/02.png', 'zunifaisca'],
+].map(([retrato, slug]) => [retrato, {
+  horizontal: `assets/confusion/interface/batalha/poses/${slug}/horizontal.png`,
+  retrato,
+}]));
+POSES_BATALHA['assets/confusion/interface/estrategia/reinos/existentes/vaelith/01-gotalume.png'] = {
+  horizontal: 'assets/confusion/interface/batalha/poses/gotalume/horizontal.png',
+  retrato: 'assets/confusion/interface/premium-v3/oniricos/vaelith/01-gotalume-em-pe.png',
+};
 
 // ---------- forma do encontro ----------
 // O encontro define a forma (op.forma: 1–3 ou 'inicial'|'atual'|'evolucao', ou op.arte pronta). Regras dos cinco iniciais:
@@ -242,8 +280,10 @@ function spriteNoCampo(u, artes) {
   const direcao = perfil?.direcao ?? olhaDe(u.especie);
   const desejada = u.lado === 'a' ? 'direita' : 'esquerda';
   const sentido = direcao !== 'frente' && direcao !== desejada ? -1 : 1;
+  const pose = POSES_BATALHA[original];
   return {
-    src: `../../../${perfil?.arquivo ?? original}`,
+    src: `../../../${pose?.horizontal ?? perfil?.arquivo ?? original}`,
+    srcRetrato: pose?.retrato ? `../../../${pose.retrato}` : null,
     escalaX: sentido * (perfil?.largura ?? 1),
     escalaAltura: perfil?.altura ?? 1,
     zoom: perfil?.zoom ?? 1,
@@ -255,7 +295,7 @@ export function criarArena(host, { artes = {} } = {}) {
   host.innerHTML = '<div class="tb-campo"></div><div class="tb-topo"><div class="tb-tit"></div><div class="tb-ordem"></div><div class="tb-btns"></div></div><div class="tb-domador" hidden></div><div class="tb-fila"></div><div class="tb-base"></div><div class="tb-sobre"></div>';
   const campo = host.querySelector('.tb-campo'), q = (s) => host.querySelector(s);
   let b = null, nos = new Map(), hpVis = new Map(), pend = new Set(), alvoSel = null;
-  let animacao = null, ultimaOp = {}, opArt = artes;
+  let animacao = null, ultimaOp = {}, opArt = artes, extraTopoHtml = null;
   const no = (id) => nos.get(id)?.el;
   const reforcosPendentes = () => b.inimigos.filter(u => !nos.has(u.id));
   function vagaDe(u) { if (Number.isInteger(u.vaga)) return u.vaga; const lista = u.lado === 'a' ? b.aliados : b.inimigos; return Math.max(0, lista.indexOf(u)); }
@@ -265,15 +305,18 @@ export function criarArena(host, { artes = {} } = {}) {
     const frente = vaga % 2 === 1;
     const sprite = spriteNoCampo(u, opArt);
     const elemento = Object.hasOwn(NOME_ELEMENTO, u.elemento) ? u.elemento : 'neutro';
-    const el = document.createElement('button'); el.className = `un ${u.lado}${frente ? ' frente' : ''}${entrando ? ' entrando' : ''}`; el.dataset.un = u.id; el.dataset.especie = u.especie; if (u.chefe) { el.dataset.chefe = '1'; el.dataset.elemento = elemento; }
+    const el = document.createElement('button'); el.className = `un ${u.lado}${frente ? ' frente' : ''}${entrando ? ' entrando' : ''}`; el.dataset.un = u.id; el.dataset.especie = u.especie; if (sprite.srcRetrato) el.dataset.poseRetrato = '1'; if (u.chefe) { el.dataset.chefe = '1'; el.dataset.elemento = elemento; }
     el.style.left = `${x.toFixed(1)}%`;
     el.style.setProperty('--posicao-y', `${altura}%`);
     if (sprite.escalaAltura !== 1) el.style.setProperty('--escala-altura-sprite', sprite.escalaAltura);
     if (sprite.zoom !== 1) el.style.setProperty('--zoom-sprite', sprite.zoom); // o HUD sobe junto com a arte ampliada (não cobre o rosto)
     if (sprite.zoom !== 1) el.style.setProperty('--zoom-sprite', sprite.zoom);
-    el.innerHTML = `<span class="un-sombra"></span><span class="un-fig"><img src="${sprite.src}" ${sprite.escalaX === 1 && sprite.zoom === 1 ? '' : `style="transform:scale(${sprite.escalaX * sprite.zoom}, ${sprite.zoom});transform-origin:50% 100%"`} alt="${esc(u.especie)}"></span><span class="un-hud"><span class="un-lin"><b class="un-nv">${u.nivel}</b><span class="un-hp"><i style="width:100%"></i></span></span><span class="un-elemento" style="--cor-elemento:${COR_ELEMENTO[elemento]}">${NOME_ELEMENTO[elemento]}</span><span class="un-efs"></span></span>`;
+    const imgStyle = sprite.escalaX === 1 && sprite.zoom === 1 ? '' : `style="transform:scale(${sprite.escalaX * sprite.zoom}, ${sprite.zoom});transform-origin:50% 100%"`;
+    const imgMarkup = `<img src="${sprite.src}" ${imgStyle} alt="${esc(u.especie)}">`;
+    const picture = sprite.srcRetrato ? `<picture><source media="(orientation: portrait)" srcset="${sprite.srcRetrato}">${imgMarkup}</picture>` : imgMarkup;
+    el.innerHTML = `<span class="un-sombra"></span><span class="un-fig">${picture}</span><span class="un-hud"><span class="un-lin"><b class="un-nv">${u.nivel}</b><span class="un-hp"><i style="width:100%"></i></span></span><span class="un-elemento" style="--cor-elemento:${COR_ELEMENTO[elemento]}">${NOME_ELEMENTO[elemento]}</span><span class="un-efs"></span></span>`;
     const imagem = el.querySelector('.un-fig img');
-    imagem.addEventListener('load', () => recortar(imagem), { once: true });
+    imagem.addEventListener('load', () => recortar(imagem));
     // pose de ataque da forma em uso (voltada para a direita; inimigos espelhados), pronta para o momento do golpe
     const srcAtaque = arteAtaque(u.especie, u.arte || arteRaiz(u.especie, opArt));
     if (srcAtaque) { el._pose = criarPose({ fig: el.querySelector('.un-fig'), base: imagem, src: srcAtaque, lado: u.lado, escalaX: sprite.escalaX, zoom: sprite.zoom, bbox: () => bboxCache.get(imagem.currentSrc || imagem.src), especie: u.especie }); imagem.addEventListener('load', () => el._pose.preparar(), { once: true }); }
@@ -388,7 +431,18 @@ export function criarArena(host, { artes = {} } = {}) {
   function desenharTopo(op) {
     const ondas = b.totalOndas > 1 ? ` · Onda ${Number(b.onda) || 1}/${Number(b.totalOndas)}` : '';
     q('.tb-tit').innerHTML = `<b>${esc(op.titulo || '')}</b><small>${esc(op.sub || '')}${op.sub ? ' · ' : ''}Turno ${b.rodada}${ondas}</small>`;
-    q('.tb-btns').innerHTML = `<button data-vel="1" title="Velocidade">×${pref.velocidade}</button><button data-auto="1" class="${op.auto ? 'on' : ''}">Auto</button>${op.extraTopo || ''}`;
+    const topo = q('.tb-btns');
+    let velocidade = topo.querySelector('[data-vel]'), autoBtn = topo.querySelector('[data-auto]'), extra = topo.querySelector('[data-extra-topo]');
+    if (!velocidade || !autoBtn || !extra) {
+      topo.innerHTML = '<button type="button" data-vel="1" title="Velocidade"></button><button type="button" data-auto="1">Auto</button><span data-extra-topo style="display:contents"></span>';
+      velocidade = topo.querySelector('[data-vel]'); autoBtn = topo.querySelector('[data-auto]'); extra = topo.querySelector('[data-extra-topo]');
+      extraTopoHtml = null;
+    }
+    const novoExtra = op.extraTopo || '';
+    if (extraTopoHtml !== novoExtra) { extra.innerHTML = novoExtra; extraTopoHtml = novoExtra; }
+    const textoVelocidade = `×${pref.velocidade}`;
+    if (velocidade.textContent !== textoVelocidade) velocidade.textContent = textoVelocidade;
+    autoBtn.classList.toggle('on', Boolean(op.auto));
     const prox = [...b.fila].map((id) => b.ordem.find((x) => x.id === id)).filter((u) => u && nos.has(u.id) && u.hp > 0).slice(0, 5);
     q('.tb-ordem').innerHTML = prox.map((u, i) => `<span class="${u.lado === 'a' ? '' : 'i'} ${i === 0 ? 'cur' : ''}"><img src="${caminhoU(u, opArt)}" alt=""></span>`).join('');
     const fila = [...reforcosPendentes(), ...b.esperaI];
@@ -444,11 +498,25 @@ export function criarTelaBatalha() {
   }
   function voltarDoFundo() { if (!emFundoAntes) return; emFundoAntes = false; avancarFundo(); if (!minimizada && arena) { arena.montar(b); render(); if (b.fim) terminar(); } }
   document.addEventListener('visibilitychange', () => { if (!b) return; if (document.hidden) agendar(400); else { if (!minimizada) voltarDoFundo(); agendar(250); } });
-  const ind = document.createElement('div'); ind.id = 'tela-ind'; ind.style.cssText = 'position:fixed;left:50%;top:50px;transform:translateX(-50%);z-index:9;display:none;align-items:center;gap:8px;background:rgba(33,19,41,.95);border:1px solid #c59c67;color:#fff3e7;border-radius:99px;padding:5px 8px 5px 12px;font:600 12px system-ui'; document.body.append(ind);
+  const ind = document.createElement('div'); ind.id = 'tela-ind'; ind.style.cssText = 'position:fixed;left:50%;top:50px;transform:translateX(-50%);z-index:64;display:none;align-items:center;gap:8px;background:rgba(33,19,41,.95);border:1px solid #c59c67;color:#fff3e7;border-radius:99px;padding:5px 8px 5px 12px;font:600 12px system-ui;pointer-events:auto'; document.body.append(ind);
   const extra = () => (typeof cfg.extraTopo === 'function' ? cfg.extraTopo() : cfg.extraTopo) ?? '<button data-fugir="1">Fugir</button>';
   const titulo = () => ({ titulo: typeof cfg.titulo === 'function' ? cfg.titulo() : cfg.titulo, sub: (typeof cfg.sub === 'function' ? cfg.sub() : cfg.sub) || '', auto, extraTopo: extra(), arena: cfg.arena, artes: cfg.artes });
   function render() { if (minimizada) { desenharInd(); return 0; } return arena.atualizar(b, titulo()); }
-  function desenharInd() { ind.style.display = minimizada && b ? 'flex' : 'none'; if (minimizada && b) ind.innerHTML = `<span>${cfg.indicador ? cfg.indicador(b) : b.fim ? (b.fim === 'vitoria' ? '🏆 Vitória concluída' : '💀 Derrota') : `Combate em segundo plano · turno ${b.rodada}`}</span><button class="btn-pri" data-ind-abrir="1">${b.fim ? 'Ver resultado' : 'Abrir'}</button>`; }
+  function desenharInd() {
+    ind.style.display = minimizada && b ? 'flex' : 'none';
+    if (!minimizada || !b) return;
+    const texto = cfg.indicador ? cfg.indicador(b) : b.fim ? (b.fim === 'vitoria' ? '🏆 Vitória concluída' : '💀 Derrota') : `Combate em segundo plano · turno ${b.rodada}`;
+    let label = ind.querySelector('[data-ind-label]');
+    let abrir = ind.querySelector('[data-ind-abrir]');
+    if (!label || !abrir) {
+      ind.innerHTML = '<span data-ind-label></span><button type="button" class="btn-pri" data-ind-abrir="1"></button>';
+      label = ind.querySelector('[data-ind-label]');
+      abrir = ind.querySelector('[data-ind-abrir]');
+    }
+    if (label.textContent !== texto) label.textContent = texto;
+    const acao = b.fim ? 'Ver resultado' : 'Abrir';
+    if (abrir.textContent !== acao) abrir.textContent = acao;
+  }
   function minimizar() { if (!b) return; minimizada = true; el.style.display = 'none'; desenharInd(); agendar(200); }
   function restaurar() { if (!b) return; avancarFundo(); emFundoAntes = false; minimizada = false; el.style.display = 'block'; arena = criarArena(el, { artes: cfg.artes }); arena.montar(b); render(); if (b.fim) terminar(); desenharInd(); agendar(300); }
   ind.addEventListener('click', (e) => { if (e.target.closest('[data-ind-abrir]')) restaurar(); });
@@ -477,7 +545,7 @@ export function criarTelaBatalha() {
     if (arena && c.artes) arena = criarArena(el, { artes: c.artes });
     const al = c.aliados.slice(0, LIMITE_ALIADOS).map((m, i) => {
       const equip = m.equip || (c.save && m.uid ? perfilCombateEquipamento(c.save, m.uid, statsDoNivel(m.nivel || 1, papeis[m.especie])) : null);
-      const u = criarUnidade({ id: `a${i}`, especie: m.especie, nivel: m.nivel || 1, lado: 'a', papeis, tier: m.tier ?? m.tierHW ?? m.raridade, estrelas: m.estrelas ?? m.stars ?? m.star, cadencia: m.cadencia, categoriaPoder: m.categoriaPoder, chefeRecrutado: m.chefeRecrutado, exclusivoBanner: m.exclusivoBanner, bonus: { ...(c.bonus || {}), ...(m.bonus || {}) }, equip });
+      const u = criarUnidade({ id: `a${i}`, especie: m.especie, nivel: m.nivel || 1, lado: 'a', papeis, tier: m.tier ?? m.tierHW ?? m.raridade, estrelas: m.estrelas ?? m.stars ?? m.star, formaFase: m.formaFase, cadencia: m.cadencia, categoriaPoder: m.categoriaPoder, chefeRecrutado: m.chefeRecrutado, exclusivoBanner: m.exclusivoBanner, bonus: { ...(c.bonus || {}), ...(m.bonus || {}) }, equip });
       if (Number.isInteger(m.vaga)) u.vaga = m.vaga;
       return u;
     });

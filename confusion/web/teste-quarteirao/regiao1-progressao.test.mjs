@@ -139,6 +139,48 @@ test('combate: dois Oníricos do mesmo nível e tier com estrelas diferentes tê
   assert.ok(uAlto.hp > 0 && uBaixoViaMembro.hp === 0);
 });
 
+test('combate: bônus de forma acompanham F1→F2→F3, incluindo tier final T5, sem duplicar tiers/estrelas/cadência', () => {
+  const nivel = 40;
+  const fases = [
+    { especie: 'Penumbrio', forma: 1, tier: 4, bonusForma: { hp: 0, atk: 0, def: 0 } },
+    { especie: 'Noctarn', forma: 2, tier: 4, bonusForma: { hp: 0.12, atk: 0.12, def: 0.10 } },
+    { especie: 'Noctarion', forma: 3, tier: 5, bonusForma: { hp: 0.28, atk: 0.28, def: 0.22 } },
+  ];
+  const base = M.statsDoNivel(nivel, 'ataque');
+  const unidades = fases.map((fase, idx) => {
+    const membro = { especie: fase.especie, nivel, tier: fase.tier, estrelas: 1 };
+    const viaMembro = M.criarUnidade({ id: `f${idx + 1}`, especie: fase.especie, nivel, lado: 'a', bonus: H.bonusDoMembro(membro) });
+    const direto = M.criarUnidade({ id: `d${idx + 1}`, especie: fase.especie, nivel, lado: 'a', tier: fase.tier, estrelas: 1 });
+    const tierBonus = P.bonusTier(fase.tier);
+    for (const atributo of ['hp', 'atk', 'def']) {
+      const esperado = Math.round(base[atributo] * (1 + tierBonus[atributo] + fase.bonusForma[atributo]));
+      assert.equal(viaMembro[atributo === 'hp' ? 'hpMax' : atributo], esperado, `${fase.especie} ${atributo}`);
+      assert.equal(direto[atributo === 'hp' ? 'hpMax' : atributo], esperado, `${fase.especie} direto ${atributo}`);
+    }
+    assert.equal(viaMembro.formaFase, fase.forma);
+    return viaMembro;
+  });
+  const batalha = M.criarBatalha(unidades, [M.criarUnidade({ id: 'inimigo', especie: 'Fanalino', nivel, lado: 'i' })]);
+  assert.equal(batalha.aliados[0].formaFase, 1);
+  assert.equal(batalha.aliados[1].formaFase, 2);
+  assert.equal(batalha.aliados[2].formaFase, 3);
+  assert.ok(unidades[0].atk < unidades[1].atk && unidades[1].atk < unidades[2].atk);
+
+  // Linhagens que mantêm o mesmo nome usam a fase salva; o tier do sazonal sozinho nunca infere forma 3.
+  const reinoF2 = M.criarUnidade({ id: 'r2', especie: 'Cervomusgo', nivel, lado: 'a', papeis: { Cervomusgo: 'defesa' }, tier: 2, estrelas: 1, formaFase: 2 });
+  assert.equal(reinoF2.formaFase, 2);
+  assert.equal(reinoF2.hpMax, Math.round(M.statsDoNivel(nivel, 'defesa').hp * (1 + 0.2 + 0.12)));
+  const membroEmpilhado = { especie: 'Noctarn', nivel, tier: 4, estrelas: 5, cadencia: 'mensal', formaFase: 2 };
+  const unidadeEmpilhada = M.criarUnidade({ id: 'empilhado', especie: membroEmpilhado.especie, nivel, lado: 'a', bonus: H.bonusDoMembro(membroEmpilhado) });
+  const bonusEstrela = P.bonusEstrelas(5);
+  const baseAtaque = M.statsDoNivel(nivel, 'ataque');
+  assert.equal(unidadeEmpilhada.atk, Math.round(baseAtaque.atk * (1 + 0.5 + bonusEstrela.atk + 0.12 + 0.2)));
+  assert.equal(unidadeEmpilhada.def, Math.round(baseAtaque.def * (1 + 0.5 + bonusEstrela.def + 0.1 + 0.2)));
+  const sazonalT5 = M.criarUnidade({ id: 'hw5', especie: 'Abobrisco', nivel, lado: 'a', tier: 5, estrelas: 1, cadencia: 'sazonal' });
+  assert.equal(sazonalT5.formaFase, 1);
+  assert.equal(sazonalT5.hpMax, Math.round(M.statsDoNivel(nivel, 'defesa').hp * (1 + 0.8 + 0.3)));
+});
+
 test('classes cadastradas separadamente de elemento e tier: Velalume Suporte, Mortálio Mago, Abyssar Assassino, Abobrisco Tanque e Vitrarco Guerreiro', () => {
   const esperado = {
     Velalume: 'suporte',

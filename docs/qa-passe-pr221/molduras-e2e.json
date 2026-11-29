@@ -1,0 +1,143 @@
+[
+  {
+    "viewport": "1280x720",
+    "pass": true,
+    "metrics": {
+      "width": 1280,
+      "scrollWidth": 1280,
+      "actions": [
+        44,
+        44,
+        44,
+        44
+      ],
+      "cards": 50,
+      "bg": "url(\"../../../assets/confusion/interface/telas-v2/passe.webp\")"
+    },
+    "moldura_checks": [
+      {
+        "faixa": 0,
+        "esperada": "molduras/asas-de-ambar.png",
+        "carregada": true
+      },
+      {
+        "faixa": 1,
+        "esperada": "molduras/coroa-primeva.png",
+        "carregada": true
+      },
+      {
+        "faixa": 2,
+        "esperada": "molduras/samambaia-real.png",
+        "carregada": true
+      },
+      {
+        "faixa": 3,
+        "esperada": "molduras/crista-de-obsidiana.png",
+        "carregada": true
+      },
+      {
+        "faixa": 3,
+        "esperada": "ovo-t5-dinossauro.png",
+        "carregada": true
+      }
+    ],
+    "console_errors": [],
+    "request_failures": [],
+    "http_errors": [],
+    "screenshot": "/workspace/work/passe-art/docs/qa-passe-pr221/1280x720-molduras.png"
+  },
+  {
+    "viewport": "844x390",
+    "pass": true,
+    "metrics": {
+      "width": 844,
+      "scrollWidth": 844,
+      "actions": [
+        44,
+        44,
+        44,
+        44
+      ],
+      "cards": 50,
+      "bg": "url(\"../../../assets/confusion/interface/telas-v2/mobile/passe.webp\")"
+    },
+    "moldura_checks": [
+      {
+        "faixa": 0,
+        "esperada": "molduras/asas-de-ambar.png",
+        "carregada": true
+      },
+      {
+        "faixa": 1,
+        "esperada": "molduras/coroa-primeva.png",
+        "carregada": true
+      },
+      {
+        "faixa": 2,
+        "esperada": "molduras/samambaia-real.png",
+        "carregada": true
+      },
+      {
+        "faixa": 3,
+        "esperada": "molduras/crista-de-obsidiana.png",
+        "carregada": true
+      },
+      {
+        "faixa": 3,
+        "esperada": "ovo-t5-dinossauro.png",
+        "carregada": true
+      }
+    ],
+    "console_errors": [],
+    "request_failures": [],
+    "http_errors": [],
+    "screenshot": "/workspace/work/passe-art/docs/qa-passe-pr221/844x390-molduras.png"
+  },
+  {
+    "viewport": "740x360",
+    "pass": true,
+    "metrics": {
+      "width": 740,
+      "scrollWidth": 740,
+      "actions": [
+        44,
+        44,
+        44,
+        44
+      ],
+      "cards": 50,
+      "bg": "url(\"../../../assets/confusion/interface/telas-v2/mobile/passe.webp\")"
+    },
+    "moldura_checks": [
+      {
+        "faixa": 0,
+        "esperada": "molduras/asas-de-ambar.png",
+        "carregada": true
+      },
+      {
+        "faixa": 1,
+        "esperada": "molduras/coroa-primeva.png",
+        "carregada": true
+      },
+      {
+        "faixa": 2,
+        "esperada": "molduras/samambaia-real.png",
+        "carregada": true
+      },
+      {
+        "faixa": 3,
+        "esperada": "molduras/crista-de-obsidiana.png",
+        "carregada": true
+      },
+      {
+        "faixa": 3,
+        "esperada": "ovo-t5-dinossauro.png",
+        "carregada": true
+      }
+    ],
+    "console_errors": [],
+    "request_failures": [],
+    "http_errors": [],
+    "screenshot": "/workspace/work/passe-art/docs/qa-passe-pr221/740x360-molduras.png"
+  }
+]

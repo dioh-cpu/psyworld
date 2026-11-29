@@ -275,6 +275,10 @@ test('Integração descanso-v1 e invocacao-v1 (PR #68): artes presentes em disco
     'assets/confusion/interface/invocacao-v1/tickets/halloween.png',
     'assets/confusion/interface/invocacao-v1/elenco/abyssar.webp',
     'assets/confusion/interface/invocacao-v1/elenco/tatuveludo.webp',
+    'assets/confusion/interface/feedback-rodada/eventos/banner-halloween.png',
+    'assets/confusion/interface/feedback-rodada/eventos/banner-mensal.png',
+    'assets/confusion/interface/feedback-rodada/eventos/banner-quinzenal.png',
+    'assets/confusion/interface/feedback-rodada/eventos/banner-semanal.png',
   ];
   for (const rel of assetsEsperados) {
     assert.equal(fs.existsSync(path.join(ROOT, rel)), true, `Asset ausente: ${rel}`);
@@ -285,7 +289,11 @@ test('Integração descanso-v1 e invocacao-v1 (PR #68): artes presentes em disco
   assert.equal(exp.includes('arteRepouso'), true);
   assert.equal(exp.includes('invocacao-v1/palco-adventurer.webp'), true);
   assert.equal(exp.includes('capas/adventurer.webp'), true);
-  assert.equal(hw.includes('invocacao-v1/palco-halloween.webp'), true);
+  assert.equal(hw.includes('feedback-rodada/eventos/banner-halloween.png'), true);
+  assert.equal(exp.includes('feedback-rodada/eventos/banner-${id}.png'), true);
+  for (const id of ['semanal', 'quinzenal', 'mensal', 'halloween']) {
+    assert.equal(exp.includes(`data-cadencia-banner="${id}"`), true, `Arte de cadência ausente no Banner: ${id}`);
+  }
   assert.equal(hw.includes('capas/halloween.webp'), true);
   // Sem banners inventados (Elementais/Quinzenal/Mensal genérico fora das edições reais)
   assert.equal(exp.includes('miniaturas/quinzenal.webp'), false);

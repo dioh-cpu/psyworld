@@ -16,7 +16,11 @@ const htmlEstrelas = (n) => {
   return `<span class="hw-est ${f.arcoIris ? 'arco' : ''}" style="--cor-est:${f.cor}">${'★'.repeat(f.nivelNaFaixa)}${'☆'.repeat(6 - f.nivelNaFaixa)} <b>${f.estrelas}★</b> (${esc(f.nome)})</span>`;
 };
 
-export function iniciarHalloween({ getSave, salvar, mostrarToast, abrirModal, fecharModal, tela, batalhaBloqueando, questFeita }) {
+export function proximoAndarAutomatico(venceu, autoAvancar, andar) {
+  return venceu && autoAvancar && andar < TORRE.totalAndares ? andar + 1 : null;
+}
+
+export function iniciarHalloween({ getSave, salvar, mostrarToast, abrirModal, fecharModal, tela, batalhaBloqueando, questFeita, atualizarHud = () => {} }) {
   const save = () => getSave(), hw = () => H.hwDe(save());
   const css = document.createElement('style');
   css.textContent = `
@@ -38,7 +42,7 @@ export function iniciarHalloween({ getSave, salvar, mostrarToast, abrirModal, fe
     #modal-hw .hw-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
     #modal-hw .hw-thumb span { position: absolute; left: 0; right: 0; bottom: 0; padding: 3px 7px; font-size: 11px; font-weight: 700; background: linear-gradient(transparent, rgba(16,8,24,.92)); }
     #modal-hw .hw-main { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-    #modal-hw .hw-stage { position: relative; border-radius: 11px; border: 1.5px solid #c26a3c; overflow: hidden; background: #140a1d url('../../../assets/confusion/interface/invocacao-v1/palco-halloween.webp') center 35% / cover no-repeat; min-height: 280px; display: flex; flex-direction: column; justify-content: space-between; padding: 9px 11px 8px; }
+    #modal-hw .hw-stage { position: relative; border-radius: 11px; border: 1.5px solid #c26a3c; overflow: hidden; background: #140a1d url('../../../assets/confusion/interface/feedback-rodada/eventos/banner-halloween.png') center 35% / cover no-repeat; min-height: 280px; display: flex; flex-direction: column; justify-content: space-between; padding: 9px 11px 8px; }
     #modal-hw .hw-stage.capa-modo { background-image: none; background-color: #100818; padding: 6px; justify-content: center; align-items: center; }
     #modal-hw .hw-stage::before { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(16,8,24,.68) 0%, rgba(16,8,24,0) 32%, rgba(16,8,24,.18) 72%, rgba(14,7,22,.84) 100%); pointer-events: none; z-index: 1; }
     #modal-hw .hw-stage.capa-modo::before { display: none; }
@@ -46,10 +50,10 @@ export function iniciarHalloween({ getSave, salvar, mostrarToast, abrirModal, fe
     #modal-hw .hw-stage-head { position: relative; z-index: 3; display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; flex-wrap: wrap; }
     #modal-hw .hw-stage-head small { display: block; font-size: 10.5px; color: #fdba74; opacity: .92; }
     #modal-hw .hw-stage-head b { font-size: clamp(15px, 2.2vw, 22px); color: #fff7ed; font-family: Georgia, serif; text-shadow: 0 2px 8px #000; }
-    #modal-hw .hw-elenco { position: relative; z-index: 3; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; align-items: end; margin-top: auto; padding-top: 4px; }
+    #modal-hw .hw-elenco { position: relative; z-index: 3; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)) minmax(0, 1.65fr) repeat(2, minmax(0, 1fr)); gap: 6px; align-items: end; margin-top: auto; padding-top: 4px; }
     #modal-hw .hw-ator { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; min-width: 0; }
     #modal-hw .hw-ator img { width: 100%; height: 150px; object-fit: contain; object-position: center bottom; filter: drop-shadow(0 6px 9px rgba(0,0,0,.78)); }
-    #modal-hw .hw-ator.hw-hero-fig img { height: 184px; }
+    #modal-hw .hw-ator.hw-hero-fig img { height: 214px; }
     #modal-hw .hw-ator-info { width: 100%; text-align: center; background: rgba(20,10,28,.84); border: 1px solid rgba(251,146,60,.3); border-radius: 7px; padding: 3px 4px; margin-top: 2px; line-height: 1.18; }
     #modal-hw .hw-ator-info b { display: block; font-size: 11px; color: #fff7ed; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     #modal-hw .hw-ator-info span { font-size: 9.5px; }
@@ -75,7 +79,7 @@ export function iniciarHalloween({ getSave, salvar, mostrarToast, abrirModal, fe
       #modal-hw .hw-stage-head b { font-size: 13.5px; }
       #modal-hw .hw-stage-head small { font-size: 9px; }
       #modal-hw .hw-ator img { height: 78px; }
-      #modal-hw .hw-ator.hw-hero-fig img { height: 96px; }
+      #modal-hw .hw-ator.hw-hero-fig img { height: 120px; }
       #modal-hw .hw-ator-info { padding: 1px 3px; }
       #modal-hw .hw-ator-info b { font-size: 9.5px; }
       #modal-hw .hw-ator-info span { font-size: 8.5px; }
@@ -84,6 +88,13 @@ export function iniciarHalloween({ getSave, salvar, mostrarToast, abrirModal, fe
       #modal-hw .hw-acoes button { min-height: 28px; padding: 3px 8px; font-size: 11px; }
     }
     @media (max-width: 560px) { #modal-hw .hw-grid { grid-template-columns: 1fr; } #modal-hw .hw-rail { flex-direction: row; } #modal-hw .hw-thumb { height: 54px; } }
+    @media (orientation: portrait) and (max-width: 600px) {
+      #modal-hw .hw-elenco { grid-template-columns: repeat(2, minmax(0, 1fr)) minmax(0, 2.25fr) repeat(2, minmax(0, 1fr)); gap: 3px; }
+      #modal-hw .hw-ator img { height: clamp(56px, 18vw, 108px); }
+      #modal-hw .hw-ator.hw-hero-fig img { height: clamp(92px, 32vw, 185px); }
+      #modal-hw .hw-ator-info { box-sizing: border-box; padding-inline: 2px; }
+      #modal-hw .hw-ator-info b { white-space: normal; overflow-wrap: anywhere; font-size: clamp(8px, 2.6vw, 11px); }
+    }
     #modal-hw .grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(145px, 1fr)); gap: 7px; } #modal-hw .lin { background: #24112a; border: 1px solid #5a3466; border-radius: 8px; padding: 7px; font-size: 11.5px; } #modal-hw .lin .ph { font-size: 34px; text-align: center; }
     #modal-hw .res { display: flex; flex-wrap: wrap; gap: 8px; }
     #modal-hw .res-card { width: 96px; text-align: center; font-size: 10.5px; line-height: 1.25; }
@@ -137,7 +148,7 @@ export function iniciarHalloween({ getSave, salvar, mostrarToast, abrirModal, fe
               : `<div class="hw-stage-head"><div><small>Evento · ${EDICAO.inicio} a ${EDICAO.fim}</small><b>${esc(EDICAO.nome)}</b></div></div>
                  <div class="hw-elenco">${elencoHW.map((l) => `
                    <div class="hw-ator ${l.slug === 'abyssar' ? 'hw-hero-fig' : ''}">
-                     <img src="${INV_HW(`elenco/${l.slug}.webp`)}" alt="${esc(l.especie)}" onerror="this.src='../../../${l.arte[l.tier >= 5 ? 2 : 0]}'">
+                     <img src="${l.slug === 'abyssar' ? `../../../${l.arte[2]}` : INV_HW(`elenco/${l.slug}.webp`)}" alt="${esc(l.especie)}" onerror="this.onerror=null;this.src='../../../${l.arte[l.tier >= 5 ? 2 : 0]}'">
                      <div class="hw-ator-info"><b>${esc(l.especie)}</b><span style="color:${COR[l.tier]}">T${l.tier} · ${esc(l.elemento)}</span></div>
                    </div>`).join('')}</div>`}
           </div>
@@ -246,7 +257,8 @@ export function iniciarHalloween({ getSave, salvar, mostrarToast, abrirModal, fe
         salvar();
         const msg = [`Andar ${n} vencido!`, r.tickets ? `+${r.tickets} 🎫` : '', r.doce + doces ? `+${r.doce + doces} 🍬` : '', r.pocao ? `+1 ${POCOES[r.pocao].nome}` : '', r.liberou ? `Dificuldade ${r.liberou} liberada!` : ''].filter(Boolean).join(' · ');
         mostrarToast(msg, 3800);
-        if (autoAvancar && n < 100) setTimeout(() => lutar(d, n + 1, Boolean(mini)), 600); else { emTorre = null; abrir(2); }
+        const proximo = proximoAndarAutomatico(venceu, autoAvancar, n);
+        if (proximo) lutar(d, proximo, Boolean(mini)); else { emTorre = null; abrir(2); }
       },
     });
   }
@@ -266,16 +278,28 @@ export function iniciarHalloween({ getSave, salvar, mostrarToast, abrirModal, fe
     if (d.hwCapa) { verCapaHW = !verCapaHW; render(); return; }
     if (d.aba !== undefined) { aba = Number(d.aba); confirmar = null; render(true); return; }
     if (d.cancelar) { confirmar = null; render(); return; }
-    if (d.inv) { const r = H.invocarHW(save(), Number(d.inv)); if (!r.ok) mostrarToast(r.motivo, 2800); else { ultimos = r.resultados; salvar(); revelarHW(); } render(); return; }
+    if (d.inv) {
+      const r = H.invocarHW(save(), Number(d.inv));
+      if (!r.ok) mostrarToast(r.motivo, 2800);
+      else {
+        ultimos = r.resultados;
+        // Cada lote novo precisa começar com as cartas fechadas; o estado anterior
+        // só vale para rever o mesmo resultado.
+        reveladosHW = ultimos.map(() => false);
+        salvar();
+        revelarHW();
+      }
+      render(); return;
+    }
     if (d.reverHw) { revelarHW(); return; }
     if (d.pacote) { confirmar = 'pacote'; render(); return; }
-    if (d.pacoteOk) { const r = H.comprarPacote(save(), true); mostrarToast(r.ok ? `+${BANNER_HW.pacote.tickets} Tickets de Halloween.` : r.motivo, 2800); confirmar = null; salvar(); render(); return; }
+    if (d.pacoteOk) { const r = H.comprarPacote(save(), true); mostrarToast(r.ok ? `+${BANNER_HW.pacote.tickets} Tickets de Halloween.` : r.motivo, 2800); confirmar = null; salvar(); if (r.ok) atualizarHud(); render(); return; }
     if (d.evo) { confirmar = `evo:${d.evo}`; render(); return; }
     if (d.evoOk) { const r = H.evoluirHW(save(), Number(d.evoOk)); mostrarToast(r.ok ? `Evoluiu para T${r.para}!` : r.motivo, 2800); confirmar = null; salvar(); render(); return; }
     if (d.dif) { dif = Number(d.dif); render(); return; }
     if (t.id === 'hw-auto') { autoAvancar = t.checked; return; }
     if (d.entrar) { entrarAndar(dif, Number(d.entrar)); return; }
-    if (d.loja) { const r = H.comprarLoja(save(), d.loja, { acelerador: () => { save().idle.aceleradores = (save().idle.aceleradores || 0) + 1; }, materiais: () => { const st = save().idle.estrategia?.r1; if (st) { st.materiais.madeira = (st.materiais.madeira || 0) + 20; st.materiais.pedra = (st.materiais.pedra || 0) + 20; } } }); mostrarToast(r.ok ? `Comprado: ${r.item.nome}` : r.motivo, 2600); salvar(); render(); return; }
+    if (d.loja) { const r = H.comprarLoja(save(), d.loja, { acelerador: () => { save().idle.aceleradores = (save().idle.aceleradores || 0) + 1; }, materiais: () => { const st = save().idle.estrategia?.r1; if (st) { st.materiais.madeira = (st.materiais.madeira || 0) + 20; st.materiais.pedra = (st.materiais.pedra || 0) + 20; } } }); mostrarToast(r.ok ? `Comprado: ${r.item.nome}` : r.motivo, 2600); salvar(); if (r.ok && r.item?.moeda === 'diamantes') atualizarHud(); render(); return; }
     if (d.pocao) { const r = H.usarPocao(save(), alvoPocao, d.pocao); mostrarToast(r.ok ? `Nível ${r.antes} → ${r.depois} (sobra ${r.sobra} XP)` : r.motivo, 3000); salvar(); render(); }
   });
   modal.addEventListener('change', (e) => { if (e.target.id === 'hw-alvo') { alvoPocao = e.target.value; render(); } });

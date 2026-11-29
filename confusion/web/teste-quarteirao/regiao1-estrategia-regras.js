@@ -7,7 +7,7 @@ import { multElemento } from '../core.js';
 import { EFEITOS, kitDe, PAPEL_PADRAO } from './regiao1-batalha-habilidades.js';
 import { CHEFE_POR_NOME } from './regiao1-kits-reinos.js';
 import { bonusCategoriaPoder } from './regiao1-revanche-regras.js';
-import { bonusTier, bonusEstrelas, classeDaEspecie, tierDe, estrelasDe, ESTRELAS_CFG, TIER_CFG } from './regiao1-progressao.js';
+import { bonusTier, bonusEstrelas, bonusForma, formaEfetiva, classeDaEspecie, tierDe, estrelasDe, ESTRELAS_CFG, TIER_CFG } from './regiao1-progressao.js';
 export { KITS, kitDe, EFEITOS, temKitProprio, MORTALIO_VIOLETA_CFG, habilidadeVioletaMortalio, kitMortalio } from './regiao1-batalha-habilidades.js';
 
 const lcg = (s) => () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; };
@@ -22,7 +22,7 @@ export const statsDoNivel = (nivel, papel) => {
   if (papel === 'suporte') return { hp: Math.round(base.hp * 0.95), atk: Math.round(base.atk * 0.8), def: Math.round(base.def * 1.0) };
   return { hp: Math.round(base.hp), atk: Math.round(base.atk * 1.15), def: Math.round(base.def) };
 };
-export function criarUnidade({ id, especie, nivel, lado, papeis = {}, bonus = {}, tier, estrelas, classe, cfgEstrelas = ESTRELAS_CFG, cfgTier = TIER_CFG, elemento = ELEMENTO_DA_ESPECIE[especie] || 'neutro', categoriaPoder = null, chefeRecrutado = false, exclusivoBanner = false, cadencia = null, equip = null }) {
+export function criarUnidade({ id, especie, nivel, lado, papeis = {}, bonus = {}, tier, estrelas, formaFase = null, classe, cfgEstrelas = ESTRELAS_CFG, cfgTier = TIER_CFG, elemento = ELEMENTO_DA_ESPECIE[especie] || 'neutro', categoriaPoder = null, chefeRecrutado = false, exclusivoBanner = false, cadencia = null, equip = null }) {
   const papel = papeis[especie] || PAPEL_PADRAO[especie] || 'ataque';
   const cls = classe || classeDaEspecie(especie);
   const temTierInformado = tier !== undefined || bonus._tier !== undefined;
@@ -30,17 +30,19 @@ export function criarUnidade({ id, especie, nivel, lado, papeis = {}, bonus = {}
   const estEfetivas = estrelas !== undefined ? estrelasDe({ estrelas }, cfgEstrelas) : (bonus._estrelas ?? 1);
   const bt = bonus._jaTemTier || !temTierInformado ? { hp: 0, atk: 0, def: 0 } : bonusTier(tEfetivo, cfgTier);
   const be = bonus._jaTemEstrelas ? { hp: 0, atk: 0, def: 0 } : bonusEstrelas(estEfetivas, cfgEstrelas);
+  const formaEfetivaUnidade = formaEfetiva(especie, formaFase ?? bonus._formaFase);
+  const bf = bonusForma(formaEfetivaUnidade);
   const cadenciaEfetiva = cadencia || bonus._cadencia || null;
   const cat = bonusCategoriaPoder({ especie, categoriaPoder, chefeRecrutado, exclusivoBanner, cadencia: cadenciaEfetiva });
   const bTotal = {
-    hp: (bonus.hp || 0) + bt.hp + be.hp + cat.hp,
-    atk: (bonus.atk || 0) + bt.atk + be.atk + cat.atk,
-    def: (bonus.def || 0) + bt.def + be.def + cat.def,
+    hp: (bonus.hp || 0) + bt.hp + be.hp + bf.hp + cat.hp,
+    atk: (bonus.atk || 0) + bt.atk + be.atk + bf.atk + cat.atk,
+    def: (bonus.def || 0) + bt.def + be.def + bf.def + cat.def,
   };
   const s = statsDoNivel(nivel, papel);
   const hpMax = Math.round(s.hp * (1 + bTotal.hp));
   return {
-    id, especie, nivel, lado, papel, classe: cls, tier: tEfetivo, estrelas: estEfetivas, elemento, cadencia: cat.cadencia || cadenciaEfetiva, categoriaPoder: cat.categoria,
+    id, especie, nivel, lado, papel, classe: cls, tier: tEfetivo, estrelas: estEfetivas, formaFase: formaEfetivaUnidade, elemento, cadencia: cat.cadencia || cadenciaEfetiva, categoriaPoder: cat.categoria,
     habilidades: HABILIDADES_DA_ESPECIE[especie] || ['Golpe'],
     kit: kitDe(especie, papel, elemento, HABILIDADES_DA_ESPECIE[especie] || []), cd: [0, 0, 0], efeitos: {},
     hpMax, hp: hpMax, atk: Math.round(s.atk * (1 + bTotal.atk)), def: Math.round(s.def * (1 + bTotal.def)),
@@ -87,7 +89,18 @@ export function criarBatalha(aliados, inimigos, { ativos = LIMITE_ALIADOS, domad
   const vagas = Math.min(ativos, LIMITE_ALIADOS);
   const emCampoA = aliados.slice(0, vagas), emCampoI = inimigos.slice(0, vagas);
   for (const u of [...inimigos, ...aliados]) if (u.chefe && CHEFE_POR_NOME[u.especie] && u.furia == null) u.furia = CHEFE_POR_NOME[u.especie].furia;
-  return { aliados: emCampoA, inimigos: emCampoI, esperaI: inimigos.slice(vagas, vagas + 2), rodada: 1, maxRodadas: Math.max(1, Math.floor(Number(maxRodadas) || LIMITE_RODADAS_BATALHA)), fila: [], log: [], fim: null, motivoFim: null, ordem: [...emCampoA, ...emCampoI], turnos: 0, ...(domador ? { domador: prepararDomador(domador) } : {}), onda: 1, totalOndas: 1 + ondas.length, ondasRestantes: ondas.map((o) => o.slice(0, vagas)) };
+  const estatisticas = Object.fromEntries(emCampoA.map((u) => [u.id, { id: u.id, nome: u.especie, dano: 0, cura: 0, escudo: 0 }]));
+  return { aliados: emCampoA, inimigos: emCampoI, esperaI: inimigos.slice(vagas, vagas + 2), rodada: 1, maxRodadas: Math.max(1, Math.floor(Number(maxRodadas) || LIMITE_RODADAS_BATALHA)), fila: [], log: [], fim: null, motivoFim: null, ordem: [...emCampoA, ...emCampoI], turnos: 0, estatisticas, ...(domador ? { domador: prepararDomador(domador) } : {}), onda: 1, totalOndas: 1 + ondas.length, ondasRestantes: ondas.map((o) => o.slice(0, vagas)) };
+}
+function registrarEstatistica(b, fonteId, chave, valor) {
+  const stat = b.estatisticas?.[fonteId];
+  if (!stat) return;
+  stat[chave] = Math.max(0, Number(stat[chave]) || 0) + Math.max(0, Math.round(Number(valor) || 0));
+}
+function registrarDano(b, fonteId, resultado) {
+  if (!resultado || resultado.invencivel) return;
+  // Conta dano à vida e dano absorvido por escudo, sem contar excesso ou golpes anulados.
+  registrarEstatistica(b, fonteId, 'dano', (resultado.efetivo ?? resultado.perdido ?? 0) + (resultado.abs || 0));
 }
 // Fúria do chefe (uma vez por batalha): abaixo do limiar, limpa os efeitos negativos, recupera 10% da vida, ganha ataque e
 // defesa elevados por 3 turnos e o golpe especial volta pronto. O evento leva `fases` para o VFX anunciar.
@@ -126,7 +139,7 @@ function tickCampos(b) {
   for (const c of [...b.campos]) {
     const fonte = b.ordem.find((x) => x.id === c.fonte), alvos = vivos(c.lado === 'a' ? b.aliados : b.inimigos);
     if (fonte) for (const a of alvos) {
-      const r = receberDano(a, dano(b, fonte, a, c.mult, rng)); const ok = r.perdido && a.hp > 0 ? aplicarEfeito(a, fonte, { id: 'veneno', turnos: 3, chance: c.chance }, rng) : null;
+      const r = receberDano(a, dano(b, fonte, a, c.mult, rng)); registrarDano(b, fonte.id, r); const ok = r.perdido && a.hp > 0 ? aplicarEfeito(a, fonte, { id: 'veneno', turnos: 3, chance: c.chance }, rng) : null;
       antes(b, { tipo: 'dot', efeito: 'enxame', alvo: a.id, valor: r.perdido, veneno: Boolean(ok), morreu: a.hp <= 0 });
     }
     if (alvos.length) b.log.push(`${c.nome} pica ${alvos.length} alvo(s).`);
@@ -138,11 +151,12 @@ const antes = (b, e) => { (b.antes ||= []).push(e); };
 // Dano direto: o escudo absorve primeiro. Sono acaba ao apanhar.
 function receberDano(alvo, d) {
   if (alvo.efeitos?.invencivel) return { perdido: 0, abs: d, invencivel: true }; // invencibilidade anula o golpe e o dano por turno
+  const hpAntes = alvo.hp;
   let abs = 0;
   if (alvo.efeitos?.escudo) { abs = Math.min(alvo.efeitos.escudo.valor, d); alvo.efeitos.escudo.valor -= abs; if (alvo.efeitos.escudo.valor <= 0) delete alvo.efeitos.escudo; }
   const perdido = d - abs; alvo.hp = Math.max(0, alvo.hp - perdido);
   if (perdido > 0 && alvo.efeitos?.sono) delete alvo.efeitos.sono;
-  return { perdido, abs };
+  return { perdido, abs, efetivo: Math.min(perdido, hpAntes) };
 }
 // Aplica um efeito (com chance). Devolve o id aplicado, ou null.
 function aplicarEfeito(alvo, fonte, e, rng) {
@@ -177,8 +191,8 @@ const limpar = (alvo) => { const tirados = []; for (const id of Object.keys(alvo
 // Início do turno: energia, dano e cura por turno. Quem está sob controle perde o turno.
 function iniciarTurno(b, u) {
   for (const [id, e] of Object.entries(u.efeitos || {})) {
-    if (EFEITOS[id]?.dot) { const r = receberDano(u, e.valor); antes(b, { tipo: 'dot', efeito: id, alvo: u.id, valor: r.perdido }); b.log.push(`${u.especie} sofre ${EFEITOS[id].nome.toLowerCase()} (−${r.perdido}).`); }
-    else if (id === 'regeneracao') { const c = Math.min(e.valor, u.hpMax - u.hp); u.hp += c; if (c) antes(b, { tipo: 'regen', alvo: u.id, valor: c }); }
+    if (EFEITOS[id]?.dot) { const r = receberDano(u, e.valor); registrarDano(b, e.fonte, r); antes(b, { tipo: 'dot', efeito: id, alvo: u.id, valor: r.perdido }); b.log.push(`${u.especie} sofre ${EFEITOS[id].nome.toLowerCase()} (−${r.perdido}).`); }
+    else if (id === 'regeneracao') { const c = Math.min(e.valor, u.hpMax - u.hp); u.hp += c; registrarEstatistica(b, e.fonte, 'cura', c); if (c) antes(b, { tipo: 'regen', alvo: u.id, valor: c }); }
   }
 }
 function fimDoTurno(u) {
@@ -222,6 +236,7 @@ export function resumoBatalha(b) {
     venceu: b.fim === 'vitoria', derrota: b.fim === 'derrota', rodadas: b.rodada || 1, turnos: b.turnos || 0,
     todosVivos: b.fim === 'vitoria' && vivosNoFim === time.length, vivosNoFim, tamanhoTime: time.length,
     classes: conta('classe'), elementos: conta('elemento'), especies: time.map((u) => u.especie),
+    estatisticas: time.map((u) => ({ ...(b.estatisticas?.[u.id] || { id: u.id, nome: u.especie, dano: 0, cura: 0, escudo: 0 }) })),
     supremasUsadas: b.supremas?.a || 0, supremasInimigas: b.supremas?.i || 0,
   };
 }
@@ -360,10 +375,10 @@ export function executar(b, acao, rng) {
       const pct = hab.tipo === 'cura' ? hab.mult : (hab.cura || 0);
       const multiplicadorCuraLuz = u.elemento === 'luz' && (hab.tipo === 'cura' || (hab.tipo === 'apoio' && hab.cura > 0)) ? 1.5 : 1;
       const curaBase = a.hpMax * pct + u.atk * 0.6;
-      if (pct) { const c = Math.min(a.hpMax - a.hp, Math.round(curaBase * multiplicadorCuraLuz * (1 + bCura))); a.hp += c; r.valor = c; }
+      if (pct) { const c = Math.min(a.hpMax - a.hp, Math.round(curaBase * multiplicadorCuraLuz * (1 + bCura))); a.hp += c; r.valor = c; registrarEstatistica(b, u.id, 'cura', c); }
       if (hab.limpa) r.limpos = limpar(a);
       else if (armaDe(u, idx, 'purificar_aliados')) { const id = Object.keys(a.efeitos || {}).find((k) => EFEITOS[k]?.debuff); if (id) { delete a.efeitos[id]; r.limpos.push(id); } }
-      if (hab.escudo) { a.efeitos ||= {}; a.efeitos.escudo = { turnos: (hab.escudoTurnos || 3) + (a === u ? 1 : 0), valor: Math.round(a.hpMax * hab.escudo * (1 + bCura)), fonte: u.id }; r.efeitos.push('escudo'); }
+      if (hab.escudo) { const valorEscudo = Math.round(a.hpMax * hab.escudo * (1 + bCura)); a.efeitos ||= {}; a.efeitos.escudo = { turnos: (hab.escudoTurnos || 3) + (a === u ? 1 : 0), valor: valorEscudo, fonte: u.id }; registrarEstatistica(b, u.id, 'escudo', valorEscudo); r.efeitos.push('escudo'); }
       for (const e of hab.efeitos || []) { const ok = aplicarEfeito(a, u, e, rng); if (ok) { r.efeitos.push(ok); estender(a, ok); } }
       ev.alvos.push(r);
     }
@@ -384,6 +399,7 @@ export function executar(b, acao, rng) {
       let d = dano(b, u, a, mult, rng, { info, ignorarDef: armaPen?.valor || 0 });
       if (hab?.pctVidaMax) { let extra = Math.round(a.hpMax * hab.pctVidaMax); if (a.chefe) extra = Math.min(extra, Math.round(u.atk * (hab.limiteChefe || 4))); d += extra; }
       const r = receberDano(a, d);
+      registrarDano(b, u.id, r);
       const rr = { id: a.id, valor: r.perdido, absorvido: r.abs, morreu: a.hp <= 0, chefe: Boolean(a.chefe), efeitos: [], limpos: [], ...(info.critico ? { critico: true } : {}) };
       if (a.hp > 0) for (const e of hab?.efeitos || []) { const ok = aplicarEfeito(a, u, e, rng); if (ok) { rr.efeitos.push(ok); if (ok === 'queimadura' && armaDe(u, idx, 'queimadura_extra')) a.efeitos.queimadura.valor = Math.round(a.efeitos.queimadura.valor * 1.5); } }
       // Roubo de vida do equipamento
@@ -424,7 +440,7 @@ export function executar(b, acao, rng) {
       for (const a of alvos) golpear(a, hab ? hab.mult : 1);
     }
     for (const e of hab?.efeitosSi || []) aplicarEfeito(u, u, e, rng);
-    const esc = armaDe(u, idx, 'escudo_proprio'); if (esc && u.hp > 0) { u.efeitos.escudo = { turnos: 3, valor: Math.round(u.hpMax * esc.valor * (1 + (u.equip?.bonusCura || 0))), fonte: u.id }; ev.escudoProprio = true; }
+    const esc = armaDe(u, idx, 'escudo_proprio'); if (esc && u.hp > 0) { const valorEscudo = Math.round(u.hpMax * esc.valor * (1 + (u.equip?.bonusCura || 0))); u.efeitos.escudo = { turnos: 3, valor: valorEscudo, fonte: u.id }; registrarEstatistica(b, u.id, 'escudo', valorEscudo); ev.escudoProprio = true; }
     // Enxame: fica sobre o time alvo e causa dano em todos no começo de cada rodada seguinte, com chance de veneno
     if (hab?.enxame) { const id = `enx${b.turnos}_${u.id}`; (b.campos ||= []).push({ id, lado: u.lado === 'a' ? 'i' : 'a', fonte: u.id, turnos: hab.enxame.turnos, mult: hab.enxame.mult, chance: hab.enxame.chance, nome: hab.nome }); ev.enxame = { id, lado: u.lado === 'a' ? 'i' : 'a' }; }
     ev.alvo = ev.alvos[0]?.id || principal.id; ev.valor = ev.alvos[0]?.valor || 0; ev.morreu = ev.alvos[0]?.morreu;
