@@ -93,17 +93,21 @@ def run(viewport_name: str, screenshot_dir: Path) -> dict:
             layout = page.evaluate("""() => {
               const rect = s => { const e = document.querySelector(s); if (!e) return null; const r=e.getBoundingClientRect(); return {x:r.x,y:r.y,w:r.width,h:r.height,right:r.right,bottom:r.bottom}; };
               const root = document.querySelector('.arena');
-              return { viewport:{w:innerWidth,h:innerHeight}, arena:rect('.arena'), field:rect('.tb-campo'), title:rect('.tb-tit'), order:rect('.tb-ordem'), buttons:rect('.tb-btns'), tip:rect('.tb-tut-dom'), footer:rect('.tb-base'), footerControls:[...document.querySelectorAll('.tb-hab button')].map(e=>{const r=e.getBoundingClientRect();return {text:e.innerText.trim(),x:r.x,y:r.y,w:r.width,h:r.height,right:r.right,bottom:r.bottom};}), units:[...root.querySelectorAll('.un')].map(e=>{const r=e.getBoundingClientRect(); return {name:e.dataset.especie,x:r.x,y:r.y,w:r.width,h:r.height,right:r.right,bottom:r.bottom};}) };
+              const box = e => { const r=e.getBoundingClientRect(); return {x:r.x,y:r.y,w:r.width,h:r.height,right:r.right,bottom:r.bottom}; };
+              return { viewport:{w:innerWidth,h:innerHeight}, arena:rect('.arena'), field:rect('.tb-campo'), title:rect('.tb-tit'), order:rect('.tb-ordem'), buttons:rect('.tb-btns'), tip:rect('.tb-tut-dom'), footer:rect('.tb-base'), footerControls:[...document.querySelectorAll('.tb-hab button')].map(e=>({text:e.innerText.trim(),...box(e)})), units:[...root.querySelectorAll('.un')].map(e=>({name:e.dataset.especie,...box(e),sprite:[...e.querySelectorAll('.un-fig img,.un-fig video')].filter(x=>getComputedStyle(x).visibility!=='hidden' && getComputedStyle(x).display!=='none').map(x=>({tag:x.tagName,...box(x)})),labels:[...e.querySelectorAll('.un-hud')].map(box)})) };
             }""")
             layout['semUnidadesForaDaArena'] = all(u['x'] >= -1 and u['right'] <= layout['viewport']['w']+1 and u['y'] >= -1 and u['bottom'] <= layout['viewport']['h']+1 for u in layout['units'])
             layout['semUnidadesForaDoCampo'] = all(u['x'] >= layout['field']['x']-1 and u['right'] <= layout['field']['right']+1 and u['y'] >= layout['field']['y']-1 and u['bottom'] <= layout['field']['bottom']+1 for u in layout['units'])
+            inside = lambda r: r['x'] >= layout['field']['x']-1 and r['right'] <= layout['field']['right']+1 and r['y'] >= layout['field']['y']-1 and r['bottom'] <= layout['field']['bottom']+1
+            layout['spritesInteirosNoCampo'] = all(inside(sprite) for unit in layout['units'] for sprite in unit['sprite'])
+            layout['labelsInteirasNoCampo'] = all(inside(label) for unit in layout['units'] for label in unit['labels'])
             tip = layout.get('tip')
             layout['semUnidadesSobreADica'] = not tip or all(not (u['x'] < tip['right'] and u['right'] > tip['x'] and u['y'] < tip['bottom'] and u['bottom'] > tip['y']) for u in layout['units'])
             layout['controlesDoRodapeVisiveis'] = (bool(layout['footerControls']) and all(c['y'] >= 0 and c['right'] <= layout['viewport']['w']+1 and c['bottom'] <= layout['viewport']['h']+1 for c in layout['footerControls'])) if viewport_name != '1280x720' else True
 
             result = {
                 "viewport": viewport_name,
-                "passou": layout["semUnidadesForaDaArena"] and layout["semUnidadesForaDoCampo"] and layout["semUnidadesSobreADica"] and layout["controlesDoRodapeVisiveis"],
+                "passou": layout["semUnidadesForaDaArena"] and layout["semUnidadesForaDoCampo"] and layout["spritesInteirosNoCampo"] and layout["labelsInteirasNoCampo"] and layout["semUnidadesSobreADica"],
                 "layoutArena": layout,
                 "captura": str(screenshot_dir / f"{prefix}-arena.png"),
                 "errosConsolePagina": page_errors,

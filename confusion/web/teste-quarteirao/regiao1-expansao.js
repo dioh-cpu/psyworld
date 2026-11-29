@@ -26,6 +26,7 @@ import { renderBalaoTutorialModo, renderGuiaJogadorNovo, tratarCliqueTutorialMod
 import { avancarTutorialInterativo, etapaTutorialInterativo, renderTutorialInterativo } from './regiao1-tutorial-interativo.js';
 import { aplicarFundoTelaSobDemanda } from './regiao1-perf-mobile.js';
 import { aplicarCamadasTela } from './regiao1-skins-v2.js';
+import { resolverAnimacaoOnirico } from './regiao1-poses.js';
 
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const IMG = (p) => `../../../${p}`;
@@ -305,7 +306,12 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     #modal-exp .ref-passe span { font-size: 10px; opacity: .86; }
     #modal-exp .ref-palco { position: absolute; inset: 0; z-index: 4; pointer-events: none; }
     #modal-exp .ref-onirico { position: absolute; left: var(--ref-x); top: var(--ref-y); height: 35%; transform: translate(-50%, -100%); display: flex; flex-direction: column; align-items: center; justify-content: flex-end; background: transparent; border: 0; padding: 0; cursor: pointer; pointer-events: auto; }
-    #modal-exp .ref-onirico img.ref-sprite { height: calc((100% - 30px) * var(--ref-porte)); width: calc(min(23vw, 260px) * var(--ref-porte)); min-height: 0; object-fit: contain; object-position: center bottom; filter: drop-shadow(0 8px 10px rgba(0,0,0,.7)); animation: refugio-respirar 3.4s ease-in-out infinite; transform-origin: center bottom; }
+    #modal-exp .ref-sprite-wrap { position: relative; display: block; flex: 0 1 auto; width: calc(min(23vw, 260px) * var(--ref-porte)); height: calc(100% - 30px); min-height: 0; }
+    #modal-exp .ref-sprite-wrap img.ref-sprite, #modal-exp .ref-sprite-wrap video.ref-anim { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; object-position: center bottom; filter: drop-shadow(0 8px 10px rgba(0,0,0,.7)); transform-origin: center bottom; }
+    #modal-exp .ref-sprite-wrap img.ref-sprite { animation: refugio-respirar 3.4s ease-in-out infinite; }
+    #modal-exp .ref-sprite-wrap video.ref-anim { display: none; }
+    #modal-exp .ref-onirico[data-anim-ativo="1"] .ref-sprite-wrap img.ref-sprite { display: none; }
+    #modal-exp .ref-onirico[data-anim-ativo="1"] .ref-sprite-wrap video.ref-anim { display: block; }
     @keyframes refugio-respirar { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(1.028); } }
     #modal-exp .ref-tag { margin-top: 2px; padding: 2px 9px; max-width: 100%; box-sizing: border-box; border-radius: 7px; background: rgba(20,11,28,.82); border: 1px solid rgba(243,194,122,.4); color: #fff7ed; text-align: center; line-height: 1.15; white-space: nowrap; }
     #modal-exp .ref-tag b { display: block; font-size: 11.5px; overflow: hidden; text-overflow: ellipsis; }
@@ -319,6 +325,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     #modal-exp .ref-dock.ativo-on { border-color: #4ade80; color: #86efac; }
     #modal-exp .ref-dock[disabled] { opacity: .45; cursor: not-allowed; }
     @media (orientation: portrait) and (max-width: 600px) {
+      #modal-exp .ref-cena { background-image: url('../../../assets/confusion/interface/descanso-v1/sala-retrato.png'); background-position: center center; background-size: cover; }
       #modal-exp .ref-cena { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); grid-template-rows: auto auto auto auto minmax(0, 1fr) auto; gap: 5px 6px; }
       #modal-exp .ref-topo { grid-area: 1 / 1 / 2 / -1; padding-bottom: 0; }
       #modal-exp .ref-titulo { position: relative; inset: auto; grid-area: 2 / 1 / 3 / -1; margin-inline: 8px; }
@@ -334,8 +341,10 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       #modal-exp .ref-palco { position: relative; inset: auto; grid-area: 5 / 1 / 6 / -1; display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; padding-inline: 8px; gap: 6px; }
       #modal-exp .ref-palco:has(> :nth-child(2)) { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); }
       #modal-exp .ref-palco .ref-onirico:last-child:nth-child(odd) { grid-column: 1 / -1; }
-      #modal-exp .ref-palco .ref-onirico { position: static; transform: none; width: min(100%, 240px); height: min(100%, 270px); min-height: 0; }
-      #modal-exp .ref-palco .ref-onirico img.ref-sprite { width: calc(100% * var(--ref-porte)); }
+      #modal-exp .ref-palco .ref-onirico { position: static; transform: none; align-self: stretch; width: min(100%, 220px); height: 100%; min-height: 0; justify-content: flex-end; }
+      #modal-exp .ref-palco .ref-sprite-wrap { flex: 1 1 0; width: calc(100% * var(--ref-porte)); max-width: calc(100% * var(--ref-porte)); height: auto; max-height: 100%; min-height: 0; }
+      #modal-exp .ref-palco .ref-sprite-wrap img.ref-sprite, #modal-exp .ref-palco .ref-sprite-wrap video.ref-anim { width: 100%; height: 100%; }
+      #modal-exp .ref-palco .ref-tag { flex: 0 0 auto; margin-top: 0; }
     }
 
     #modal-exp .ref-pop { position: absolute; right: 12px; bottom: 72px; z-index: 15; width: min(310px, calc(100% - 24px)); background: rgba(24,13,34,.96); border: 1.5px solid #f3a458; border-radius: 12px; padding: 9px; box-shadow: 0 8px 24px rgba(0,0,0,.72); }
@@ -526,6 +535,11 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     if (ELENCO_INV_V1.has(sl)) return INV_V1(`elenco/${sl}.webp`);
     return arteDe(m);
   }
+  function formaAnimacaoRepouso(m, tier) {
+    const fase = Number(m?.formaFase);
+    if (fase >= 1 && fase <= 3) return fase;
+    return tier >= 5 ? 3 : tier >= 4 ? 2 : 1;
+  }
   function bonusCombateMembro(m) {
     const base = bonusDoMembro(m);
     const cat = bonusCategoriaPoder(m);
@@ -569,9 +583,13 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     const palcoHtml = listaEq.map((m, i) => {
       const p = ancoras[i] || ancoras[ancoras.length - 1];
       const tier = tierDaUnidade(m);
-      const porte = listaEq.length === 1 ? 1 : ([0.58, 0.65, 0.72, 0.82, 1][tier - 1] ?? 0.72);
+      const porte = listaEq.length === 1 ? 0.84 : ([0.54, 0.60, 0.67, 0.74, 0.82][tier - 1] ?? 0.67);
+      const art = arteRepouso(m);
+      const forma = formaAnimacaoRepouso(m, tier);
+      const anim = resolverAnimacaoOnirico(m.especie, 'idle', 'frente', forma);
+      const video = anim ? `<video class="ref-anim" muted loop autoplay playsinline preload="metadata" poster="${IMG(art)}" src="${anim.url}" aria-hidden="true"></video>` : '';
       return `<button class="ref-onirico" data-desc-ficha="${m.uid}" style="--ref-x:${p.x}%;--ref-y:${p.y}%;--ref-porte:${porte};z-index:${p.z}" title="Abrir ficha de ${esc(m.especie)}">
-        <img class="ref-sprite" style="animation-delay:${(i * 0.45).toFixed(2)}s" src="${arteRepouso(m)}" alt="${esc(m.especie)}">
+        <span class="ref-sprite-wrap"><img class="ref-sprite" style="animation-delay:${(i * 0.45).toFixed(2)}s" src="${IMG(art)}" alt="${esc(m.especie)}">${video}</span>
         <span class="ref-tag"><b>${esc(m.especie)}</b><small>Nv.${m.nivel || 1} · T${tier}</small></span>
       </button>`;
     }).join('');
@@ -1255,6 +1273,14 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       for (const img of modal.querySelectorAll('.ref-sprite')) {
         if (img.complete) medirSilhuetaDaArte(img);
         else img.addEventListener('load', () => medirSilhuetaDaArte(img), { once: true });
+      }
+      for (const video of modal.querySelectorAll('.ref-anim')) {
+        const sprite = video.closest('.ref-onirico');
+        const ativar = () => { if (sprite?.isConnected) sprite.dataset.animAtivo = '1'; };
+        const falhar = () => { if (sprite?.isConnected) delete sprite.dataset.animAtivo; video.remove(); };
+        video.addEventListener('playing', ativar, { once: true });
+        video.addEventListener('error', falhar, { once: true });
+        video.play().catch(falhar);
       }
     }
     const btnVoltarRef = modal.querySelector('.btn-voltar-refugio');

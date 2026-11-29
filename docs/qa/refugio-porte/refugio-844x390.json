@@ -1,0 +1,165 @@
+{
+  "viewport": {
+    "w": 844,
+    "h": 390
+  },
+  "bg": "url(\"http://127.0.0.1:42971/assets/confusion/interface/descanso-v1/sala.webp\")",
+  "stage": {
+    "x": 0,
+    "y": 0,
+    "right": 844,
+    "bottom": 390,
+    "w": 844,
+    "h": 390
+  },
+  "units": [
+    {
+      "name": "Abrir ficha de Cervomusgo",
+      "box": {
+        "x": 297.8828125,
+        "y": 171.59375,
+        "right": 427.9296875,
+        "bottom": 308.09375,
+        "w": 130.046875,
+        "h": 136.5
+      },
+      "wrap": {
+        "x": 297.8828125,
+        "y": 174.328125,
+        "right": 427.9296875,
+        "bottom": 280.828125,
+        "w": 130.046875,
+        "h": 106.5
+      },
+      "tag": {
+        "x": 325.3359375,
+        "y": 282.828125,
+        "right": 400.4609375,
+        "bottom": 308.09375,
+        "w": 75.125,
+        "h": 25.265625
+      },
+      "tier": "Nv.5 · T3",
+      "porte": "0.67",
+      "video": {
+        "readyState": 4,
+        "videoWidth": 256,
+        "paused": false,
+        "active": true
+      }
+    },
+    {
+      "name": "Abrir ficha de Brasinha",
+      "box": {
+        "x": 459.8984375,
+        "y": 163.796875,
+        "right": 603.5390625,
+        "bottom": 300.296875,
+        "w": 143.640625,
+        "h": 136.5
+      },
+      "wrap": {
+        "x": 459.8984375,
+        "y": 166.53125,
+        "right": 603.5390625,
+        "bottom": 273.03125,
+        "w": 143.640625,
+        "h": 106.5
+      },
+      "tag": {
+        "x": 503.3203125,
+        "y": 275.03125,
+        "right": 560.1171875,
+        "bottom": 300.296875,
+        "w": 56.796875,
+        "h": 25.265625
+      },
+      "tier": "Nv.5 · T4",
+      "porte": "0.74",
+      "video": null
+    },
+    {
+      "name": "Abrir ficha de Cervomusgo",
+      "box": {
+        "x": 156.0546875,
+        "y": 136.5,
+        "right": 299.6953125,
+        "bottom": 273,
+        "w": 143.640625,
+        "h": 136.5
+      },
+      "wrap": {
+        "x": 156.0546875,
+        "y": 139.234375,
+        "right": 299.6953125,
+        "bottom": 245.734375,
+        "w": 143.640625,
+        "h": 106.5
+      },
+      "tag": {
+        "x": 190.3046875,
+        "y": 247.734375,
+        "right": 265.4296875,
+        "bottom": 273,
+        "w": 75.125,
+        "h": 25.265625
+      },
+      "tier": "Nv.5 · T4",
+      "porte": "0.74",
+      "video": {
+        "readyState": 4,
+        "videoWidth": 256,
+        "paused": false,
+        "active": true
+      }
+    },
+    {
+      "name": "Abrir ficha de Cervomusgo",
+      "box": {
+        "x": 553.4140625,
+        "y": 128.6875,
+        "right": 712.5859375,
+        "bottom": 265.1875,
+        "w": 159.171875,
+        "h": 136.5
+      },
+      "wrap": {
+        "x": 553.4140625,
+        "y": 131.421875,
+        "right": 712.5859375,
+        "bottom": 237.921875,
+        "w": 159.171875,
+        "h": 106.5
+      },
+      "tag": {
+        "x": 595.4296875,
+        "y": 239.921875,
+        "right": 670.5546875,
+        "bottom": 265.1875,
+        "w": 75.125,
+        "h": 25.265625
+      },
+      "tier": "Nv.5 · T5",
+      "porte": "0.82",
+      "video": {
+        "readyState": 4,
+        "videoWidth": 256,
+        "paused": false,
+        "active": true
+      }
+    }
+  ],
+  "scrollWidth": 844,
+  "fullScreenVisible": true,
+  "spriteToGroundGapsPx": [
+    2.0,
+    2.0,
+    2.0,
+    2.0
+  ],
+  "activeVideos": 3,
+  "errors": [],
+  "httpErrors": [],
+  "screenshot": "/workspace/work/psyworld-oniricos-mobile/docs/qa/refugio-porte/refugio-844x390.png",
+  "passed": true
+}
