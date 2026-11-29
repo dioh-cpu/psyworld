@@ -1,0 +1,152 @@
+[
+  {
+    "viewport": "1280x720",
+    "invocacao": {
+      "abriu": true,
+      "tela": "invocacao",
+      "stageFrame": "url(\"http://127.0.0.1:36543/assets/confusion/interface/feedback-rodada/molduras/moldura-invocacao.png\")",
+      "rosterFrame": "url(\"http://127.0.0.1:36543/assets/confusion/interface/feedback-rodada/molduras/moldura-invocacao.png\")",
+      "botoes": [
+        "1",
+        "10"
+      ],
+      "stageBox": [
+        908,
+        300
+      ],
+      "headerOverlap": false,
+      "internalBackHidden": true,
+      "overflow": false
+    },
+    "torres_elementais": {
+      "tela": "torres",
+      "filtroAtivo": "btn-pri",
+      "filterFrame": "url(\"http://127.0.0.1:36543/assets/confusion/interface/feedback-rodada/molduras/moldura-torres.png\")",
+      "listFrame": "url(\"http://127.0.0.1:36543/assets/confusion/interface/feedback-rodada/molduras/moldura-torres.png\")",
+      "detailFrame": "url(\"http://127.0.0.1:36543/assets/confusion/interface/feedback-rodada/molduras/moldura-torres.png\")",
+      "filterBox": [
+        908,
+        88
+      ],
+      "overflow": false
+    },
+    "torres_quinzenal": {
+      "tela": "torres",
+      "subaba": "btn-pri",
+      "subtabsFrame": "url(\"http://127.0.0.1:36543/assets/confusion/interface/feedback-rodada/molduras/moldura-torres.png\")",
+      "painelText": "⚔️ Únicas\n🗓️ Quinzenal\n🌙 Mensal\n🗓️ Torre Quinzenal da Convergência · Ciclo #1385\n⏳ Tempo restante",
+      "overflow": false
+    },
+    "errors": [],
+    "httpErrors": [],
+    "frameAssetResponses": [
+      "confusion/interface/banner/moldura-4.png",
+      "confusion/interface/feedback-rodada/molduras/moldura-invocacao.png",
+      "confusion/interface/feedback-rodada/molduras/moldura-torres.png",
+      "confusion/interface/kit-v2/moldura-t1.png",
+      "confusion/interface/kit-v2/moldura-t3.png",
+      "confusion/interface/kit-v2/moldura-t4.png",
+      "confusion/interface/kit-v2/moldura-t5.png"
+    ]
+  },
+  {
+    "viewport": "844x390",
+    "invocacao": {
+      "abriu": true,
+      "tela": "invocacao",
+      "stageFrame": "url(\"http://127.0.0.1:36543/assets/confusion/interface/feedback-rodada/molduras/moldura-invocacao.png\")",
+      "rosterFrame": "url(\"http://127.0.0.1:36543/assets/confusion/interface/feedback-rodada/molduras/moldura-invocacao.png\")",
+      "botoes": [
+        "1",
+        "10"
+      ],
+      "stageBox": [
+        709,
+        225
+      ],
+      "headerOverlap": false,
+      "internalBackHidden": true,
+      "overflow": false
+    },
+    "torres_elementais": {
+      "tela": "torres",
+      "filtroAtivo": "btn-pri",
+      "filterFrame": "url(\"http://127.0.0.1:36543/assets/confusion/interface/feedback-rodada/molduras/moldura-torres.png\")",
+      "listFrame": "url(\"http://127.0.0.1:36543/assets/confusion/interface/feedback-rodada/molduras/moldura-torres.png\")",
+      "detailFrame": "url(\"http://127.0.0.1:36543/assets/confusion/interface/feedback-rodada/molduras/moldura-torres.png\")",
+      "filterBox": [
+        369,
+        38
+      ],
+      "overflow": false
+    },
+    "torres_quinzenal": {
+      "tela": "torres",
+      "subaba": "btn-pri",
+      "subtabsFrame": "url(\"http://127.0.0.1:36543/assets/confusion/interface/feedback-rodada/molduras/moldura-torres.png\")",
+      "painelText": "⚔️ Únicas\n🗓️ Quinzenal\n🌙 Mensal\n🗓️ Torre Quinzenal da Convergência · Ciclo #1385\n⏳ Tempo restante",
+      "overflow": false
+    },
+    "errors": [],
+    "httpErrors": [],
+    "frameAssetResponses": [
+      "confusion/interface/banner/moldura-4.png",
+      "confusion/interface/feedback-rodada/molduras/moldura-invocacao.png",
+      "confusion/interface/feedback-rodada/molduras/moldura-torres.png",
+      "confusion/interface/kit-v2/moldura-t1.png",
+      "confusion/interface/kit-v2/moldura-t3.png",
+      "confusion/interface/kit-v2/moldura-t4.png",
+      "confusion/interface/kit-v2/moldura-t5.png"
+    ]
+  },
+  {
+    "viewport": "740x360",
+    "invocacao": {
+      "abriu": true,
+      "tela": "invocacao",
+      "stageFrame": "url(\"http://127.0.0.1:36543/assets/confusion/interface/feedback-rodada/molduras/moldura-invocacao.png\")",
+      "rosterFrame": "url(\"http://127.0.0.1:36543/assets/confusion/interface/feedback-rodada/molduras/moldura-invocacao.png\")",
+      "botoes": [
+        "1",
+        "10"
+      ],
+      "stageBox": [
+        605,
+        225
+      ],
+      "headerOverlap": false,
+      "internalBackHidden": true,
+      "overflow": false
+    },
+    "torres_elementais": {
+      "tela": "torres",
+      "filtroAtivo": "btn-pri",
+      "filterFrame": "url(\"http://127.0.0.1:36543/assets/confusion/interface/feedback-rodada/molduras/moldura-torres.png\")",
+      "listFrame": "url(\"http://127.0.0.1:36543/assets/confusion/interface/feedback-rodada/molduras/moldura-torres.png\")",
+      "detailFrame": "url(\"http://127.0.0.1:36543/assets/confusion/interface/feedback-rodada/molduras/moldura-torres.png\")",
+      "filterBox": [
+        317,
+        38
+      ],
+      "overflow": false
+    },
+    "torres_quinzenal": {
+      "tela": "torres",
+      "subaba": "btn-pri",
+      "subtabsFrame": "url(\"http://127.0.0.1:36543/assets/confusion/interface/feedback-rodada/molduras/moldura-torres.png\")",
+      "painelText": "⚔️ Únicas\n🗓️ Quinzenal\n🌙 Mensal\n🗓️ Torre Quinzenal da Convergência · Ciclo #1385\n⏳ Tempo restante",
+      "overflow": false
+    },
+    "errors": [],
+    "httpErrors": [],
+    "frameAssetResponses": [
+      "confusion/interface/banner/moldura-4.png",
+      "confusion/interface/feedback-rodada/molduras/moldura-invocacao.png",
+      "confusion/interface/feedback-rodada/molduras/moldura-torres.png",
+      "confusion/interface/kit-v2/moldura-t1.png",
+      "confusion/interface/kit-v2/moldura-t3.png",
+      "confusion/interface/kit-v2/moldura-t4.png",
+      "confusion/interface/kit-v2/moldura-t5.png"
+    ]
+  }
+]
