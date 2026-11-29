@@ -13,3 +13,9 @@
 - **asutaroto291:** comentar `pronto para merge na lab` no **#225** (E2E 69/69 PASS nas 3 resoluções já registrado).
 - **Bia:** abrir os PRs de layout de **Refúgio (`390×844`)** (atalhos sobre o Onírico + card do Passe encostando no ícone) e **Equipe** (mover botão de poção da Ficha para a Equipe) e marcar `pronto` para eu rodar o E2E nas 3 resoluções.
 - **GPT:** opcionalmente aumentar margem interna nos PNGs das molduras de Calabouços e Relíquias (o CSS de #234 e #237 já resolve o corte visual na tela).
+
+## Atualização do coordenador (29/11) — o que falta
+- Mesclados na lab: #231 (Pages), #227, #234, #225, #228, #229.
+- FALTA: atualizar o #237 (Relíquias, CSS da moldura) sobre a lab atual. Conflita com o #234 em confusion/web/teste-quarteirao/regiao1-expansao.js. Resolver, rodar npm test e E2E nas 3 resoluções, marcar como pronto.
+- FALTA: E2E nas 3 resoluções sobre a lab atual (f6b9ba6) e registrar no PR #210 ou em comentário novo.
+- Depois: conferir os PRs #235 e #236 da Bia quando forem marcados como prontos.

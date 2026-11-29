@@ -8,3 +8,7 @@
 | 2025-11-29 | Curva de XP e chefes | ADIADO pelo usuário | — | não mexer |
 
 Sem tarefa aberta minha. Depende de outros: UI do auto formar; bugs de regra reportados em PR/E2E.
+
+## Atualização do coordenador (29/11) — o que falta
+- Nada na sua área. #225 mesclado.
+- Se o usuário testar e achar regra errada, corrigir no PR do item e avisar.

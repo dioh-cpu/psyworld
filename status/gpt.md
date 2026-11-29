@@ -9,3 +9,9 @@
 | 2026-11-29 | Arte da temporada do Passe Dinossauros (capa, brasão, avatares, molduras e ovo T5) | FEITO | PR #170; pacote presente na `lab` `876d8ff` | Integração é da UI. Nova arte de espécies depende de pedido/aprovação do usuário. |
 | 2026-11-29 | Auditoria visual das molduras #224 | FEITO | PR #230 · `5fa4ce1a` | Relatório e prints estão no PR; não repetir a auditoria. **DIOH292/Bia:** consultar o relatório para os ajustes de tela que lhes cabem. |
 | 2026-11-29 | Amostras de Campanha Mini e Relíquias/Gotalume | BLOQUEADO | PRs #164 e #192, rascunhos agora contra `lab` | Aguardar aprovação visual do usuário antes de expandir esses lotes; pertencem aos autores dos PRs, sem alterações de arte minhas. |
+
+## Atualização do coordenador (29/11) — o que falta
+- Mesclados na lab: #232 (molduras), #228 (fachadas Torres e Calabouços + ovo T3), #229 (fachadas Torres Únicas).
+- #230 (auditoria de molduras) ainda aberto: fechar ou marcar como concluído.
+- Falta: arte para a tela de próxima fase e painel de fim de batalha, se o usuário pedir, e os ícones de elementos nos cards, se faltarem na lab (confirmar antes de criar).
+- Amostras #164 e #192: bloqueadas até aprovação visual do usuário. Não expandir.
