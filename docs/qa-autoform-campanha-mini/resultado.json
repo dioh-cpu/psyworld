@@ -1,0 +1,194 @@
+[
+  {
+    "viewport": "1280x720",
+    "checks": [
+      {
+        "check": "save de teste preparado",
+        "ok": true,
+        "detail": {
+          "equipe": [
+            "u_ignavor",
+            "u_noctarn",
+            "u_solinho",
+            "u_brotavel",
+            "u_sementil",
+            "u_gotalume"
+          ],
+          "autoInicial": false
+        }
+      },
+      {
+        "check": "toggle persiste após recarregar",
+        "ok": true
+      },
+      {
+        "check": "auto-form por requisito em 1-2",
+        "fase": "1-2",
+        "formacao": [
+          "u_ignavor",
+          "u_noctarn",
+          "u_solinho",
+          "u_gotalume"
+        ],
+        "esperados": [
+          "u_gotalume"
+        ],
+        "elemento_gotalume_na_batalha": "Planta",
+        "ok": true
+      },
+      {
+        "check": "auto-form por requisito em 1-3",
+        "fase": "1-3",
+        "formacao": [
+          "u_ignavor",
+          "u_noctarn",
+          "u_gotalume",
+          "u_brotavel"
+        ],
+        "esperados": [
+          "u_brotavel",
+          "u_gotalume"
+        ],
+        "elemento_gotalume_na_batalha": "Planta",
+        "ok": true
+      }
+    ],
+    "console_errors": [],
+    "page_errors": [],
+    "http_errors": [],
+    "screenshots": [
+      "docs/qa-autoform-campanha-mini/1280x720-autoform-ativado.png",
+      "docs/qa-autoform-campanha-mini/1280x720-fase-1-2-arena.png",
+      "docs/qa-autoform-campanha-mini/1280x720-fase-1-3-arena.png"
+    ],
+    "ok": true
+  },
+  {
+    "viewport": "844x390",
+    "checks": [
+      {
+        "check": "save de teste preparado",
+        "ok": true,
+        "detail": {
+          "equipe": [
+            "u_ignavor",
+            "u_noctarn",
+            "u_solinho",
+            "u_brotavel",
+            "u_sementil",
+            "u_gotalume"
+          ],
+          "autoInicial": false
+        }
+      },
+      {
+        "check": "toggle persiste após recarregar",
+        "ok": true
+      },
+      {
+        "check": "auto-form por requisito em 1-2",
+        "fase": "1-2",
+        "formacao": [
+          "u_ignavor",
+          "u_noctarn",
+          "u_solinho",
+          "u_gotalume"
+        ],
+        "esperados": [
+          "u_gotalume"
+        ],
+        "elemento_gotalume_na_batalha": "Planta",
+        "ok": true
+      },
+      {
+        "check": "auto-form por requisito em 1-3",
+        "fase": "1-3",
+        "formacao": [
+          "u_ignavor",
+          "u_noctarn",
+          "u_gotalume",
+          "u_brotavel"
+        ],
+        "esperados": [
+          "u_brotavel",
+          "u_gotalume"
+        ],
+        "elemento_gotalume_na_batalha": "Planta",
+        "ok": true
+      }
+    ],
+    "console_errors": [],
+    "page_errors": [],
+    "http_errors": [],
+    "screenshots": [
+      "docs/qa-autoform-campanha-mini/844x390-autoform-ativado.png",
+      "docs/qa-autoform-campanha-mini/844x390-fase-1-2-arena.png",
+      "docs/qa-autoform-campanha-mini/844x390-fase-1-3-arena.png"
+    ],
+    "ok": true
+  },
+  {
+    "viewport": "740x360",
+    "checks": [
+      {
+        "check": "save de teste preparado",
+        "ok": true,
+        "detail": {
+          "equipe": [
+            "u_ignavor",
+            "u_noctarn",
+            "u_solinho",
+            "u_brotavel",
+            "u_sementil",
+            "u_gotalume"
+          ],
+          "autoInicial": false
+        }
+      },
+      {
+        "check": "toggle persiste após recarregar",
+        "ok": true
+      },
+      {
+        "check": "auto-form por requisito em 1-2",
+        "fase": "1-2",
+        "formacao": [
+          "u_ignavor",
+          "u_noctarn",
+          "u_solinho",
+          "u_gotalume"
+        ],
+        "esperados": [
+          "u_gotalume"
+        ],
+        "elemento_gotalume_na_batalha": "Planta",
+        "ok": true
+      },
+      {
+        "check": "auto-form por requisito em 1-3",
+        "fase": "1-3",
+        "formacao": [
+          "u_ignavor",
+          "u_noctarn",
+          "u_gotalume",
+          "u_brotavel"
+        ],
+        "esperados": [
+          "u_brotavel",
+          "u_gotalume"
+        ],
+        "elemento_gotalume_na_batalha": "Planta",
+        "ok": true
+      }
+    ],
+    "console_errors": [],
+    "page_errors": [],
+    "http_errors": [],
+    "screenshots": [
+      "docs/qa-autoform-campanha-mini/740x360-autoform-ativado.png",
+      "docs/qa-autoform-campanha-mini/740x360-fase-1-2-arena.png",
+      "docs/qa-autoform-campanha-mini/740x360-fase-1-3-arena.png"
+    ],
+    "ok": true
+  }
+]

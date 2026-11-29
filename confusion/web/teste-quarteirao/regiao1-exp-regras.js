@@ -630,12 +630,51 @@ export function autoFormarParaFase(save, faseOuInimigos, { aplicar = true, maxVa
     || a.idx - b.idx
   );
 
-  const escolhidos = candidatos.slice(0, Math.max(1, Math.min(4, maxVagas)));
+  const vagas = Math.max(1, Math.min(4, Math.floor(Number(maxVagas) || 4)));
+  const condicao = faseOuInimigos && !Array.isArray(faseOuInimigos)
+    ? faseOuInimigos.condicaoEstrela3
+    : null;
+  const minimoCondicao = Math.max(1, Math.floor(Number(condicao?.minimo) || (condicao?.tipo === 'elemento' ? 2 : 1)));
+  let escolhidos = candidatos.slice(0, vagas);
+  let requisitoEstrela3 = null;
+
+  if (condicao?.tipo === 'classe' || condicao?.tipo === 'elemento') {
+    const corresponde = condicao.tipo === 'classe'
+      ? (c) => classeDaEspecie(c.especie) === condicao.valor
+      : (c) => c.elemento === String(condicao.valor || '').toLowerCase();
+    const correspondentes = candidatos.filter(corresponde);
+    const obrigatorios = correspondentes.slice(0, Math.min(vagas, minimoCondicao));
+    const idsObrigatorios = new Set(obrigatorios.map((c) => c.uid));
+    escolhidos = [
+      ...obrigatorios,
+      ...candidatos.filter((c) => !idsObrigatorios.has(c.uid)).slice(0, vagas - obrigatorios.length),
+    ].sort((a, b) => candidatos.indexOf(a) - candidatos.indexOf(b));
+    requisitoEstrela3 = {
+      tipo: condicao.tipo,
+      valor: condicao.valor,
+      minimo: minimoCondicao,
+      disponiveis: correspondentes.length,
+      selecionados: escolhidos.filter(corresponde).length,
+      atendido: correspondentes.length >= minimoCondicao && escolhidos.filter(corresponde).length >= minimoCondicao,
+    };
+  } else if (condicao?.tipo === 'suprema') {
+    // A condição depende de usar a habilidade durante a batalha; a formação sozinha não a cumpre.
+    requisitoEstrela3 = {
+      tipo: condicao.tipo,
+      valor: null,
+      minimo: minimoCondicao,
+      disponiveis: escolhidos.length,
+      selecionados: escolhidos.length,
+      atendido: null,
+      acaoNecessaria: 'Usar uma suprema durante a batalha.',
+    };
+  }
+
   const formacao = escolhidos.map((c) => c.uid);
   while (formacao.length < 4) formacao.push(null);
 
   if (aplicar && idle) {
     idle.formacao = [...formacao];
   }
-  return { ok: true, elementosFase, formacao, selecionados: escolhidos };
+  return { ok: true, elementosFase, formacao, selecionados: escolhidos, requisitoEstrela3 };
 }
