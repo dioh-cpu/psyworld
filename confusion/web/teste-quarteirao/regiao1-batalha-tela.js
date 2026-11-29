@@ -262,7 +262,7 @@ export function criarArena(host, { artes = {} } = {}) {
   host.innerHTML = '<div class="tb-campo"></div><div class="tb-topo"><div class="tb-tit"></div><div class="tb-ordem"></div><div class="tb-btns"></div></div><div class="tb-domador" hidden></div><div class="tb-fila"></div><div class="tb-base"></div><div class="tb-sobre"></div>';
   const campo = host.querySelector('.tb-campo'), q = (s) => host.querySelector(s);
   let b = null, nos = new Map(), hpVis = new Map(), pend = new Set(), alvoSel = null;
-  let animacao = null, ultimaOp = {}, opArt = artes;
+  let animacao = null, ultimaOp = {}, opArt = artes, extraTopoHtml = null;
   const no = (id) => nos.get(id)?.el;
   const reforcosPendentes = () => b.inimigos.filter(u => !nos.has(u.id));
   function vagaDe(u) { if (Number.isInteger(u.vaga)) return u.vaga; const lista = u.lado === 'a' ? b.aliados : b.inimigos; return Math.max(0, lista.indexOf(u)); }
@@ -395,7 +395,18 @@ export function criarArena(host, { artes = {} } = {}) {
   function desenharTopo(op) {
     const ondas = b.totalOndas > 1 ? ` · Onda ${Number(b.onda) || 1}/${Number(b.totalOndas)}` : '';
     q('.tb-tit').innerHTML = `<b>${esc(op.titulo || '')}</b><small>${esc(op.sub || '')}${op.sub ? ' · ' : ''}Turno ${b.rodada}${ondas}</small>`;
-    q('.tb-btns').innerHTML = `<button data-vel="1" title="Velocidade">×${pref.velocidade}</button><button data-auto="1" class="${op.auto ? 'on' : ''}">Auto</button>${op.extraTopo || ''}`;
+    const topo = q('.tb-btns');
+    let velocidade = topo.querySelector('[data-vel]'), autoBtn = topo.querySelector('[data-auto]'), extra = topo.querySelector('[data-extra-topo]');
+    if (!velocidade || !autoBtn || !extra) {
+      topo.innerHTML = '<button type="button" data-vel="1" title="Velocidade"></button><button type="button" data-auto="1">Auto</button><span data-extra-topo style="display:contents"></span>';
+      velocidade = topo.querySelector('[data-vel]'); autoBtn = topo.querySelector('[data-auto]'); extra = topo.querySelector('[data-extra-topo]');
+      extraTopoHtml = null;
+    }
+    const novoExtra = op.extraTopo || '';
+    if (extraTopoHtml !== novoExtra) { extra.innerHTML = novoExtra; extraTopoHtml = novoExtra; }
+    const textoVelocidade = `×${pref.velocidade}`;
+    if (velocidade.textContent !== textoVelocidade) velocidade.textContent = textoVelocidade;
+    autoBtn.classList.toggle('on', Boolean(op.auto));
     const prox = [...b.fila].map((id) => b.ordem.find((x) => x.id === id)).filter((u) => u && nos.has(u.id) && u.hp > 0).slice(0, 5);
     q('.tb-ordem').innerHTML = prox.map((u, i) => `<span class="${u.lado === 'a' ? '' : 'i'} ${i === 0 ? 'cur' : ''}"><img src="${caminhoU(u, opArt)}" alt=""></span>`).join('');
     const fila = [...reforcosPendentes(), ...b.esperaI];
