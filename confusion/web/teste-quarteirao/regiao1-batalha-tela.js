@@ -156,9 +156,10 @@ const CSS = `
 .arena .un .un-hud { z-index: 6; translate: 0 calc((1 - var(--zoom-sprite, 1)) * var(--largura-sprite) / var(--proporcao-sprite, 1)); }
 .arena .un { position: absolute; top: min(var(--posicao-y), calc(100% - var(--espaco-rodape) - 3px)); z-index: 49; width: var(--largura-vaga); display: flex; flex-direction: column; align-items: center; translate: -50% -100%; background: none; border: 0; padding: 0; color: inherit; cursor: default; transition: opacity .5s; --largura-vaga: clamp(80px, 14vw, 170px); --altura-base-sprite: clamp(55px, 22vh, 156px); --altura-sprite: calc(var(--altura-base-sprite) * var(--escala-altura-sprite, 1)); --largura-sprite: min(var(--largura-vaga), calc(var(--altura-sprite) * var(--proporcao-sprite, 1))); }
 .arena .un.frente { z-index: 79; --altura-base-sprite: clamp(58px, 24vh, 170px); }
-.arena .un-fig { position: relative; display: flex; justify-content: center; align-items: flex-end; width: 100%; order: 2; } .arena .un-fig img { width: var(--largura-sprite); height: calc(var(--largura-sprite) / var(--proporcao-sprite, 1)); object-fit: contain; visibility: hidden; filter: drop-shadow(0 4px 3px rgba(0,0,0,.55)); }
-.arena .un-fig[data-anim-ativo="1"] > img { visibility: hidden !important; opacity: 0 !important; }
-.arena .un-fig[data-pose-ativa="1"] > img:not(.pose-ataque), .arena .un-fig[data-pose-ativa="1"] > video.anim-loop { visibility: hidden !important; opacity: 0 !important; }
+.arena .un-fig { position: relative; display: flex; justify-content: center; align-items: flex-end; width: 100%; order: 2; } .arena .un-fig picture { display: flex; justify-content: center; align-items: flex-end; width: 100%; } .arena .un-fig img { translate: 50% 0; width: var(--largura-sprite); height: calc(var(--largura-sprite) / var(--proporcao-sprite, 1)); object-fit: contain; visibility: hidden; filter: drop-shadow(0 4px 3px rgba(0,0,0,.55)); }
+@media (orientation: portrait) { .arena .un[data-pose-retrato="1"] .un-fig img { transform: scale(var(--zoom-sprite, 1)) !important; transform-origin: 50% 100% !important; } }
+.arena .un-fig[data-anim-ativo="1"] img { visibility: hidden !important; opacity: 0 !important; }
+.arena .un-fig[data-pose-ativa="1"] img:not(.pose-ataque), .arena .un-fig[data-pose-ativa="1"] > video.anim-loop { visibility: hidden !important; opacity: 0 !important; }
 .arena .un-sombra { position: absolute; left: 50%; bottom: -3%; width: calc(var(--largura-sprite) * .76); height: 9%; transform: translateX(-50%); border-radius: 50%; background: radial-gradient(closest-side, rgba(0,0,0,.55), transparent); }
 .arena .un.vez .un-sombra { background: radial-gradient(closest-side, rgba(255,214,140,.0) 60%, #ffd58c 64%, transparent 70%); border: 2px solid #ffd58c; box-shadow: 0 0 10px #ffd58c88; }
 .arena .un.alvo .un-sombra { border: 2px solid #fb7185; background: radial-gradient(closest-side, transparent 60%, #fb7185 64%, transparent 70%); }
@@ -202,6 +203,36 @@ const injetar = () => { if (cssOk) return; cssOk = true; const s = document.crea
 const arteRaiz = (esp, arte) => arte?.[esp] || ARTE_DA_ESPECIE[esp] || ARTE_CHEFE_REINO[esp] || `assets/monsters/${String(esp).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')}/sprite-front.png`;
 const caminho = (esp, arte) => `../../../${arteRaiz(esp, arte)}`;
 const caminhoU = (u, arte) => (u.arte ? `../../../${u.arte}` : caminho(u.especie, arte)); // a forma do encontro vale para sprite, retrato e ordem
+
+// PR #245 guarda os fronts nos caminhos de forma; os lados antigos foram preservados em /batalha/poses.
+const POSES_BATALHA = Object.fromEntries([
+  ['assets/confusion/interface/estrategia/reinos/02/oniricos/ambarasa/02.png', 'ambarasa'],
+  ['assets/confusion/interface/estrategia/reinos/02/oniricos/bronzelo/02.png', 'bronzelo'],
+  ['assets/confusion/interface/estrategia/reinos/02/oniricos/calquelon/02.png', 'calquelon'],
+  ['assets/confusion/interface/estrategia/reinos/01/oniricos/cobrabufalo/02.png', 'cobrabufalo'],
+  ['assets/confusion/interface/estrategia/reinos/02/oniricos/colmeiro/02.png', 'colmeiro'],
+  ['assets/confusion/interface/estrategia/reinos/02/oniricos/falesario/02.png', 'falesario'],
+  ['assets/confusion/interface/estrategia/reinos/existentes/brotavel/03-florivel.png', 'florivel'],
+  ['assets/confusion/interface/estrategia/reinos/existentes/ignavor/03-ignaraz.png', 'ignaraz'],
+  ['assets/monsters/ignavor/sprite-front.png', 'ignavor'],
+  ['assets/confusion/interface/estrategia/reinos/02/oniricos/latonhorn/02.png', 'latonhorn'],
+  ['assets/confusion/interface/estrategia/reinos/02/oniricos/lavandria/02.png', 'lavandria'],
+  ['assets/confusion/interface/estrategia/reinos/02/oniricos/melifalcao/02.png', 'melifalcao'],
+  ['assets/confusion/interface/estrategia/reinos/01/oniricos/tatuveludo/02.png', 'tatuveludo'],
+  ['assets/confusion/interface/estrategia/reinos/02/oniricos/trovoresta/02.png', 'trovoresta'],
+  ['assets/confusion/interface/estrategia/reinos/existentes/vaelith/03-vaelirion.png', 'vaelirion'],
+  ['assets/confusion/interface/estrategia/reinos/02/oniricos/ventassol/02.png', 'ventassol'],
+  ['assets/confusion/interface/estrategia/reinos/02/oniricos/vesprata/02.png', 'vesprata'],
+  ['assets/confusion/interface/estrategia/reinos/02/oniricos/voltabelha/02.png', 'voltabelha'],
+  ['assets/confusion/interface/estrategia/reinos/02/oniricos/zunifaisca/02.png', 'zunifaisca'],
+].map(([retrato, slug]) => [retrato, {
+  horizontal: `assets/confusion/interface/batalha/poses/${slug}/horizontal.png`,
+  retrato,
+}]));
+POSES_BATALHA['assets/confusion/interface/estrategia/reinos/existentes/vaelith/01-gotalume.png'] = {
+  horizontal: 'assets/confusion/interface/batalha/poses/gotalume/horizontal.png',
+  retrato: 'assets/confusion/interface/premium-v3/oniricos/vaelith/01-gotalume-em-pe.png',
+};
 
 // ---------- forma do encontro ----------
 // O encontro define a forma (op.forma: 1–3 ou 'inicial'|'atual'|'evolucao', ou op.arte pronta). Regras dos cinco iniciais:
@@ -249,8 +280,10 @@ function spriteNoCampo(u, artes) {
   const direcao = perfil?.direcao ?? olhaDe(u.especie);
   const desejada = u.lado === 'a' ? 'direita' : 'esquerda';
   const sentido = direcao !== 'frente' && direcao !== desejada ? -1 : 1;
+  const pose = POSES_BATALHA[original];
   return {
-    src: `../../../${perfil?.arquivo ?? original}`,
+    src: `../../../${pose?.horizontal ?? perfil?.arquivo ?? original}`,
+    srcRetrato: pose?.retrato ? `../../../${pose.retrato}` : null,
     escalaX: sentido * (perfil?.largura ?? 1),
     escalaAltura: perfil?.altura ?? 1,
     zoom: perfil?.zoom ?? 1,
@@ -272,15 +305,18 @@ export function criarArena(host, { artes = {} } = {}) {
     const frente = vaga % 2 === 1;
     const sprite = spriteNoCampo(u, opArt);
     const elemento = Object.hasOwn(NOME_ELEMENTO, u.elemento) ? u.elemento : 'neutro';
-    const el = document.createElement('button'); el.className = `un ${u.lado}${frente ? ' frente' : ''}${entrando ? ' entrando' : ''}`; el.dataset.un = u.id; el.dataset.especie = u.especie; if (u.chefe) { el.dataset.chefe = '1'; el.dataset.elemento = elemento; }
+    const el = document.createElement('button'); el.className = `un ${u.lado}${frente ? ' frente' : ''}${entrando ? ' entrando' : ''}`; el.dataset.un = u.id; el.dataset.especie = u.especie; if (sprite.srcRetrato) el.dataset.poseRetrato = '1'; if (u.chefe) { el.dataset.chefe = '1'; el.dataset.elemento = elemento; }
     el.style.left = `${x.toFixed(1)}%`;
     el.style.setProperty('--posicao-y', `${altura}%`);
     if (sprite.escalaAltura !== 1) el.style.setProperty('--escala-altura-sprite', sprite.escalaAltura);
     if (sprite.zoom !== 1) el.style.setProperty('--zoom-sprite', sprite.zoom); // o HUD sobe junto com a arte ampliada (não cobre o rosto)
     if (sprite.zoom !== 1) el.style.setProperty('--zoom-sprite', sprite.zoom);
-    el.innerHTML = `<span class="un-sombra"></span><span class="un-fig"><img src="${sprite.src}" ${sprite.escalaX === 1 && sprite.zoom === 1 ? '' : `style="transform:scale(${sprite.escalaX * sprite.zoom}, ${sprite.zoom});transform-origin:50% 100%"`} alt="${esc(u.especie)}"></span><span class="un-hud"><span class="un-lin"><b class="un-nv">${u.nivel}</b><span class="un-hp"><i style="width:100%"></i></span></span><span class="un-elemento" style="--cor-elemento:${COR_ELEMENTO[elemento]}">${NOME_ELEMENTO[elemento]}</span><span class="un-efs"></span></span>`;
+    const imgStyle = sprite.escalaX === 1 && sprite.zoom === 1 ? '' : `style="transform:scale(${sprite.escalaX * sprite.zoom}, ${sprite.zoom});transform-origin:50% 100%"`;
+    const imgMarkup = `<img src="${sprite.src}" ${imgStyle} alt="${esc(u.especie)}">`;
+    const picture = sprite.srcRetrato ? `<picture><source media="(orientation: portrait)" srcset="${sprite.srcRetrato}">${imgMarkup}</picture>` : imgMarkup;
+    el.innerHTML = `<span class="un-sombra"></span><span class="un-fig">${picture}</span><span class="un-hud"><span class="un-lin"><b class="un-nv">${u.nivel}</b><span class="un-hp"><i style="width:100%"></i></span></span><span class="un-elemento" style="--cor-elemento:${COR_ELEMENTO[elemento]}">${NOME_ELEMENTO[elemento]}</span><span class="un-efs"></span></span>`;
     const imagem = el.querySelector('.un-fig img');
-    imagem.addEventListener('load', () => recortar(imagem), { once: true });
+    imagem.addEventListener('load', () => recortar(imagem));
     // pose de ataque da forma em uso (voltada para a direita; inimigos espelhados), pronta para o momento do golpe
     const srcAtaque = arteAtaque(u.especie, u.arte || arteRaiz(u.especie, opArt));
     if (srcAtaque) { el._pose = criarPose({ fig: el.querySelector('.un-fig'), base: imagem, src: srcAtaque, lado: u.lado, escalaX: sprite.escalaX, zoom: sprite.zoom, bbox: () => bboxCache.get(imagem.currentSrc || imagem.src), especie: u.especie }); imagem.addEventListener('load', () => el._pose.preparar(), { once: true }); }

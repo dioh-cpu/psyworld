@@ -1,0 +1,598 @@
+[
+  {
+    "viewport": "390x844",
+    "metrics": {
+      "vp": [
+        390,
+        844
+      ],
+      "arena": {
+        "x": 0,
+        "y": 0,
+        "w": 390,
+        "h": 844,
+        "right": 390,
+        "bottom": 844
+      },
+      "base": {
+        "x": 0,
+        "y": 736,
+        "w": 390,
+        "h": 108,
+        "right": 390,
+        "bottom": 844
+      },
+      "ativo": {
+        "x": 10,
+        "y": 762,
+        "w": 46,
+        "h": 56,
+        "right": 56,
+        "bottom": 818
+      },
+      "hab": {
+        "x": 66,
+        "y": 742,
+        "w": 314,
+        "h": 96,
+        "right": 380,
+        "bottom": 838
+      },
+      "botaoRects": [
+        {
+          "x": 66,
+          "y": 742,
+          "w": 54,
+          "h": 96,
+          "right": 120,
+          "bottom": 838
+        },
+        {
+          "x": 126,
+          "y": 742,
+          "w": 50,
+          "h": 96,
+          "right": 176,
+          "bottom": 838
+        },
+        {
+          "x": 182,
+          "y": 742,
+          "w": 58,
+          "h": 96,
+          "right": 240,
+          "bottom": 838
+        },
+        {
+          "x": 246,
+          "y": 742,
+          "w": 57,
+          "h": 96,
+          "right": 304,
+          "bottom": 838
+        },
+        {
+          "x": 310,
+          "y": 742,
+          "w": 70,
+          "h": 96,
+          "right": 380,
+          "bottom": 838
+        }
+      ],
+      "topo": {
+        "x": 0,
+        "y": 0,
+        "w": 390,
+        "h": 55,
+        "right": 390,
+        "bottom": 55
+      },
+      "titulo": {
+        "x": 10,
+        "y": 6,
+        "w": 201,
+        "h": 43,
+        "right": 211,
+        "bottom": 49
+      },
+      "ordem": {
+        "x": 87,
+        "y": 6,
+        "w": 216,
+        "h": 40,
+        "right": 303,
+        "bottom": 46
+      },
+      "controles": {
+        "x": 219,
+        "y": 6,
+        "w": 161,
+        "h": 32,
+        "right": 380,
+        "bottom": 38
+      },
+      "bodyOverflow": [
+        false,
+        false
+      ],
+      "buttons": [
+        {
+          "text": "⚔️\nAtacar\nsem recarga",
+          "disabled": false,
+          "visible": true
+        },
+        {
+          "text": "🌊\nArco Ciano\n⟳ recarga 1",
+          "disabled": false,
+          "visible": true
+        },
+        {
+          "text": "❄️\nVéu Gelado\n⟳ recarga 3",
+          "disabled": false,
+          "visible": true
+        },
+        {
+          "text": "✨\nFenda Estelar\n⟳ recarga 5",
+          "disabled": false,
+          "visible": true
+        },
+        {
+          "text": "🛡️\nDefender\nsem recarga",
+          "disabled": false,
+          "visible": true
+        }
+      ],
+      "sprites": 7
+    },
+    "errors": [],
+    "httpErrors": []
+  },
+  {
+    "viewport": "844x390",
+    "metrics": {
+      "vp": [
+        844,
+        390
+      ],
+      "arena": {
+        "x": 0,
+        "y": 0,
+        "w": 844,
+        "h": 390,
+        "right": 844,
+        "bottom": 390
+      },
+      "base": {
+        "x": 0,
+        "y": 327,
+        "w": 844,
+        "h": 63,
+        "right": 844,
+        "bottom": 390
+      },
+      "ativo": {
+        "x": 10,
+        "y": 337,
+        "w": 231,
+        "h": 43,
+        "right": 241,
+        "bottom": 380
+      },
+      "hab": {
+        "x": 251,
+        "y": 333,
+        "w": 583,
+        "h": 51,
+        "right": 834,
+        "bottom": 384
+      },
+      "botaoRects": [
+        {
+          "x": 251,
+          "y": 333,
+          "w": 89,
+          "h": 51,
+          "right": 340,
+          "bottom": 384
+        },
+        {
+          "x": 346,
+          "y": 333,
+          "w": 127,
+          "h": 51,
+          "right": 473,
+          "bottom": 384
+        },
+        {
+          "x": 479,
+          "y": 333,
+          "w": 127,
+          "h": 51,
+          "right": 606,
+          "bottom": 384
+        },
+        {
+          "x": 612,
+          "y": 333,
+          "w": 127,
+          "h": 51,
+          "right": 739,
+          "bottom": 384
+        },
+        {
+          "x": 745,
+          "y": 333,
+          "w": 89,
+          "h": 51,
+          "right": 834,
+          "bottom": 384
+        }
+      ],
+      "topo": {
+        "x": 0,
+        "y": 0,
+        "w": 844,
+        "h": 46,
+        "right": 844,
+        "bottom": 46
+      },
+      "titulo": {
+        "x": 10,
+        "y": 6,
+        "w": 655,
+        "h": 34,
+        "right": 665,
+        "bottom": 40
+      },
+      "ordem": {
+        "x": 349,
+        "y": 6,
+        "w": 146,
+        "h": 26,
+        "right": 495,
+        "bottom": 32
+      },
+      "controles": {
+        "x": 673,
+        "y": 6,
+        "w": 161,
+        "h": 32,
+        "right": 834,
+        "bottom": 38
+      },
+      "bodyOverflow": [
+        false,
+        false
+      ],
+      "buttons": [
+        {
+          "text": "⚔️\nAtacar\nsem recarga",
+          "disabled": false,
+          "visible": true
+        },
+        {
+          "text": "🌊\nArco Ciano\n⟳ recarga 1",
+          "disabled": false,
+          "visible": true
+        },
+        {
+          "text": "❄️\nVéu Gelado\n⟳ recarga 3",
+          "disabled": false,
+          "visible": true
+        },
+        {
+          "text": "✨\nFenda Estelar\n⟳ recarga 5",
+          "disabled": false,
+          "visible": true
+        },
+        {
+          "text": "🛡️\nDefender\nsem recarga",
+          "disabled": false,
+          "visible": true
+        }
+      ],
+      "sprites": 7
+    },
+    "errors": [],
+    "httpErrors": []
+  },
+  {
+    "viewport": "1280x720",
+    "metrics": {
+      "vp": [
+        1280,
+        720
+      ],
+      "arena": {
+        "x": 0,
+        "y": 0,
+        "w": 1280,
+        "h": 720,
+        "right": 1280,
+        "bottom": 720
+      },
+      "base": {
+        "x": 0,
+        "y": 642,
+        "w": 1280,
+        "h": 78,
+        "right": 1280,
+        "bottom": 720
+      },
+      "ativo": {
+        "x": 10,
+        "y": 653,
+        "w": 353,
+        "h": 56,
+        "right": 363,
+        "bottom": 709
+      },
+      "hab": {
+        "x": 373,
+        "y": 650,
+        "w": 897,
+        "h": 62,
+        "right": 1270,
+        "bottom": 712
+      },
+      "botaoRects": [
+        {
+          "x": 596,
+          "y": 650,
+          "w": 100,
+          "h": 62,
+          "right": 696,
+          "bottom": 712
+        },
+        {
+          "x": 702,
+          "y": 650,
+          "w": 150,
+          "h": 62,
+          "right": 852,
+          "bottom": 712
+        },
+        {
+          "x": 858,
+          "y": 650,
+          "w": 150,
+          "h": 62,
+          "right": 1008,
+          "bottom": 712
+        },
+        {
+          "x": 1014,
+          "y": 650,
+          "w": 150,
+          "h": 62,
+          "right": 1164,
+          "bottom": 712
+        },
+        {
+          "x": 1170,
+          "y": 650,
+          "w": 100,
+          "h": 62,
+          "right": 1270,
+          "bottom": 712
+        }
+      ],
+      "topo": {
+        "x": 0,
+        "y": 0,
+        "w": 1280,
+        "h": 55,
+        "right": 1280,
+        "bottom": 55
+      },
+      "titulo": {
+        "x": 10,
+        "y": 6,
+        "w": 1091,
+        "h": 43,
+        "right": 1101,
+        "bottom": 49
+      },
+      "ordem": {
+        "x": 532,
+        "y": 6,
+        "w": 216,
+        "h": 40,
+        "right": 748,
+        "bottom": 46
+      },
+      "controles": {
+        "x": 1109,
+        "y": 6,
+        "w": 161,
+        "h": 32,
+        "right": 1270,
+        "bottom": 38
+      },
+      "bodyOverflow": [
+        false,
+        false
+      ],
+      "buttons": [
+        {
+          "text": "⚔️\nAtacar\nsem recarga",
+          "disabled": false,
+          "visible": true
+        },
+        {
+          "text": "🌊\nArco Ciano\n⟳ recarga 1",
+          "disabled": false,
+          "visible": true
+        },
+        {
+          "text": "❄️\nVéu Gelado\n⟳ recarga 3",
+          "disabled": false,
+          "visible": true
+        },
+        {
+          "text": "✨\nFenda Estelar\n⟳ recarga 5",
+          "disabled": false,
+          "visible": true
+        },
+        {
+          "text": "🛡️\nDefender\nsem recarga",
+          "disabled": false,
+          "visible": true
+        }
+      ],
+      "sprites": 7
+    },
+    "errors": [],
+    "httpErrors": []
+  },
+  {
+    "viewport": "740x360",
+    "metrics": {
+      "vp": [
+        740,
+        360
+      ],
+      "arena": {
+        "x": 0,
+        "y": 0,
+        "w": 740,
+        "h": 360,
+        "right": 740,
+        "bottom": 360
+      },
+      "base": {
+        "x": 0,
+        "y": 299,
+        "w": 740,
+        "h": 61,
+        "right": 740,
+        "bottom": 360
+      },
+      "ativo": {
+        "x": 10,
+        "y": 310,
+        "w": 202,
+        "h": 40,
+        "right": 212,
+        "bottom": 349
+      },
+      "hab": {
+        "x": 222,
+        "y": 305,
+        "w": 508,
+        "h": 49,
+        "right": 730,
+        "bottom": 354
+      },
+      "botaoRects": [
+        {
+          "x": 222,
+          "y": 305,
+          "w": 78,
+          "h": 49,
+          "right": 300,
+          "bottom": 354
+        },
+        {
+          "x": 306,
+          "y": 305,
+          "w": 110,
+          "h": 49,
+          "right": 415,
+          "bottom": 354
+        },
+        {
+          "x": 421,
+          "y": 305,
+          "w": 110,
+          "h": 49,
+          "right": 531,
+          "bottom": 354
+        },
+        {
+          "x": 537,
+          "y": 305,
+          "w": 110,
+          "h": 49,
+          "right": 646,
+          "bottom": 354
+        },
+        {
+          "x": 652,
+          "y": 305,
+          "w": 78,
+          "h": 49,
+          "right": 730,
+          "bottom": 354
+        }
+      ],
+      "topo": {
+        "x": 0,
+        "y": 0,
+        "w": 740,
+        "h": 46,
+        "right": 740,
+        "bottom": 46
+      },
+      "titulo": {
+        "x": 10,
+        "y": 6,
+        "w": 551,
+        "h": 34,
+        "right": 561,
+        "bottom": 40
+      },
+      "ordem": {
+        "x": 297,
+        "y": 6,
+        "w": 146,
+        "h": 26,
+        "right": 443,
+        "bottom": 32
+      },
+      "controles": {
+        "x": 569,
+        "y": 6,
+        "w": 161,
+        "h": 32,
+        "right": 730,
+        "bottom": 38
+      },
+      "bodyOverflow": [
+        false,
+        false
+      ],
+      "buttons": [
+        {
+          "text": "⚔️\nAtacar\nsem recarga",
+          "disabled": false,
+          "visible": true
+        },
+        {
+          "text": "🌊\nArco Ciano\n⟳ recarga 1",
+          "disabled": false,
+          "visible": true
+        },
+        {
+          "text": "❄️\nVéu Gelado\n⟳ recarga 3",
+          "disabled": false,
+          "visible": true
+        },
+        {
+          "text": "✨\nFenda Estelar\n⟳ recarga 5",
+          "disabled": false,
+          "visible": true
+        },
+        {
+          "text": "🛡️\nDefender\nsem recarga",
+          "disabled": false,
+          "visible": true
+        }
+      ],
+      "sprites": 7
+    },
+    "errors": [],
+    "httpErrors": []
+  }
+]
