@@ -103,6 +103,8 @@ const CSS_CM = `
 .cm-conds li{font-size:11.5px;color:#d6dbe4}
 .cm-conds li.ok{color:#fde047;font-weight:700}
 .cm-acoes{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding-top:6px;border-top:1px solid rgba(243,194,122,.22);flex-shrink:0}
+.cm-auto-formar-toggle{grid-column:1 / -1;display:flex;align-items:center;gap:6px;min-width:0;color:#d6dbe4;font-size:10.5px;line-height:1.25;cursor:pointer}
+.cm-auto-formar-toggle input{margin:0;flex:0 0 auto;accent-color:#fde047}
 .cm-acoes .cm-btn.full{grid-column:1 / -1}
 .cm-acoes .cm-btn{background-image:none!important;background-color:#28172f}
 .cm-acoes .cm-btn.pri{background-color:#8a4b20}
@@ -377,6 +379,7 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
           </div>
         </div>
         <div class="cm-acoes">
+          ${typeof regrasExpansao.autoFormarParaFase === 'function' ? `<label class="cm-auto-formar-toggle" title="Reavalia a equipe automaticamente ao iniciar cada fase, preservando sua formação enquanto estiver desligado"><input type="checkbox" data-cm-auto-formar-continuo ${save.idle?.autoFormarCampanhaMini ? 'checked' : ''} /> Auto formar automaticamente a cada fase</label>` : ''}
           <button class="cm-btn" data-cm-formacao="1">🛡️ Formação</button>
           <button class="cm-btn" data-cm-rapida="${faseSel.id}" ${podeRapida ? '' : 'disabled'} title="${podeRapida ? 'Concluir instantaneamente (já tem 3★)' : 'Libera ao atingir 3★ nesta fase'}">⏩ Batalha rápida</button>
           ${typeof regrasExpansao.autoFormarParaFase === 'function' ? `<button class="cm-btn" data-cm-auto-formar="${faseSel.id}" aria-label="Auto formar com melhores Oníricos para essa fase" title="Auto formar com melhores Oníricos para essa fase">✨ Auto formar</button>` : ''}
@@ -438,6 +441,19 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
     const save = getSave();
     const ini = iniciarFaseCampanhaMini(save, faseId);
     if (!ini.ok) { mostrarToast?.(ini.motivo || 'Não foi possível iniciar a fase.'); atualizarRecursosTop(); return; }
+    if (save.idle?.autoFormarCampanhaMini && typeof regrasExpansao.autoFormarParaFase === 'function') {
+      const auto = regrasExpansao.autoFormarParaFase(save, ini.fase);
+      if (auto.ok) {
+        salvar?.();
+        const requisito = auto.requisitoEstrela3;
+        if (requisito?.atendido === false) {
+          const faltam = Math.max(0, requisito.minimo - requisito.disponiveis);
+          mostrarToast?.(`Equipe ajustada; faltam ${faltam} Onírico(s) de ${requisito.valor} para a 3ª estrela.`);
+        } else if (requisito?.acaoNecessaria) {
+          mostrarToast?.('Equipe ajustada. Use uma suprema durante a batalha para a 3ª estrela.');
+        }
+      }
+    }
     salvar?.();
     atualizarRecursosTop();
     const fase = ini.fase;
@@ -446,6 +462,7 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
       uid: m.uid,
       especie: m.especie,
       nivel: m.nivel || 1,
+      ...(m.elemento ? { elemento: m.elemento } : {}),
       bonus: bonusDoMembro(m),
       vaga,
       arte: arteDoIndividuo(m),
@@ -527,7 +544,15 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
       const fase = FASES_CAMPANHA_POR_ID[t.dataset.cmAutoFormar];
       if (!fase || typeof regrasExpansao.autoFormarParaFase !== 'function') return;
       const resultado = regrasExpansao.autoFormarParaFase(getSave(), fase);
-      if (resultado.ok) { salvar?.(); mostrarToast?.('Formação ajustada para esta fase.'); }
+      if (resultado.ok) {
+        salvar?.();
+        const objetivo = resultado.requisitoEstrela3;
+        mostrarToast?.(objetivo?.atendido === false
+          ? `Formação ajustada; faltam ${Math.max(0, objetivo.minimo - objetivo.disponiveis)} Onírico(s) de ${objetivo.valor} para a 3ª estrela.`
+          : objetivo?.acaoNecessaria
+            ? 'Formação ajustada. Use uma suprema durante a batalha para a 3ª estrela.'
+            : 'Formação ajustada para esta fase.');
+      }
       else mostrarToast?.(resultado.motivo || 'Não foi possível formar a equipe.');
       renderMapa();
       return;
@@ -545,6 +570,19 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
       renderMapa();
       mostrarResultado(fase, { ...r, venceu: true });
     }
+  });
+
+  modal.addEventListener('change', (e) => {
+    const controle = e.target.closest?.('[data-cm-auto-formar-continuo]');
+    if (!controle) return;
+    const save = getSave();
+    const idle = garantirEstadoIdle(save);
+    idle.autoFormarCampanhaMini = Boolean(controle.checked);
+    salvar?.();
+    mostrarToast?.(idle.autoFormarCampanhaMini
+      ? 'Auto formar será aplicado ao iniciar cada fase.'
+      : 'Auto formar por fase desativado.');
+    renderMapa();
   });
 
   function abrir(capitulo = null) {

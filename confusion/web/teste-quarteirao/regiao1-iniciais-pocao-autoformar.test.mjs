@@ -82,3 +82,65 @@ test('3. Auto formar para fase: lê elementos das ondas/inimigos e prioriza vant
   assert.equal(auto.formacao.includes('u_fraco'), false, 'Mais fraco fica fora das 4 vagas');
   assert.deepEqual(save.idle.formacao, auto.formacao);
 });
+
+test('4. Auto formar reserva os requisitos de classe e elemento da 3ª estrela', () => {
+  const save = {
+    idle: {
+      equipe: [
+        { uid: 'u_ignavor', especie: 'Ignavor', elemento: 'fogo', nivel: 70, tier: 5, estrelas: 3 },
+        { uid: 'u_brotavel', especie: 'Brotavel', elemento: 'planta', nivel: 2, tier: 1, estrelas: 1 },
+        { uid: 'u_noctarn', especie: 'Noctarn', elemento: 'trevas', nivel: 65, tier: 5, estrelas: 3 },
+        { uid: 'u_sementil', especie: 'Sementil', elemento: 'planta', nivel: 1, tier: 1, estrelas: 1 },
+        { uid: 'u_gotalume', especie: 'Gotalume', elemento: 'agua', nivel: 3, tier: 1, estrelas: 1 },
+        { uid: 'u_solinho', especie: 'Solinho', elemento: 'luz', nivel: 60, tier: 5, estrelas: 3 },
+      ],
+      formacao: ['u_ignavor', 'u_noctarn', 'u_solinho', null],
+    },
+  };
+
+  const faseMago = { condicaoEstrela3: { tipo: 'classe', valor: 'mago', minimo: 1 } };
+  const mago = autoFormarParaFase(save, faseMago);
+  assert.equal(mago.requisitoEstrela3.atendido, true);
+  assert.equal(mago.requisitoEstrela3.selecionados, 1);
+  assert.ok(mago.formacao.includes('u_gotalume'), 'o mago entra mesmo com nível/tier inferiores aos candidatos de força bruta');
+
+  const fasePlanta = { condicaoEstrela3: { tipo: 'elemento', valor: 'planta', minimo: 2 } };
+  const planta = autoFormarParaFase(save, fasePlanta);
+  assert.equal(planta.requisitoEstrela3.atendido, true);
+  assert.equal(planta.requisitoEstrela3.selecionados, 2);
+  assert.ok(planta.formacao.includes('u_brotavel'));
+  assert.ok(planta.formacao.includes('u_sementil'));
+  assert.deepEqual(save.idle.formacao, planta.formacao, 'a fase seguinte recalcula a formação em vez de preservar o objetivo da fase anterior');
+});
+
+test('5. Auto formar informa quando o elenco não pode cumprir a composição da 3ª estrela', () => {
+  const save = {
+    idle: {
+      equipe: [{ uid: 'u_ignavor', especie: 'Ignavor', elemento: 'fogo', nivel: 20, tier: 2, estrelas: 1 }],
+      formacao: ['u_ignavor', null, null, null],
+    },
+  };
+  const resultado = autoFormarParaFase(save, {
+    condicaoEstrela3: { tipo: 'elemento', valor: 'planta', minimo: 2 },
+  });
+  assert.equal(resultado.ok, true);
+  assert.equal(resultado.requisitoEstrela3.atendido, false);
+  assert.equal(resultado.requisitoEstrela3.disponiveis, 0);
+  assert.deepEqual(resultado.formacao, ['u_ignavor', null, null, null]);
+});
+
+test('6. Condição de suprema fica identificada como ação durante a luta', () => {
+  const save = {
+    idle: {
+      equipe: [
+        { uid: 'u_ignavor', especie: 'Ignavor', elemento: 'fogo', nivel: 20, tier: 2, estrelas: 1 },
+      ],
+      formacao: ['u_ignavor', null, null, null],
+    },
+  };
+  const resultado = autoFormarParaFase(save, {
+    condicaoEstrela3: { tipo: 'suprema', minimo: 1, texto: 'Usar uma suprema' },
+  });
+  assert.equal(resultado.requisitoEstrela3.atendido, null);
+  assert.equal(resultado.requisitoEstrela3.acaoNecessaria, 'Usar uma suprema durante a batalha.');
+});
