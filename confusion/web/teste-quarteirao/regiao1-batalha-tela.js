@@ -56,19 +56,17 @@ const COR_ELEMENTO = {
 };
 // Mede a silhueta visível para encaixá-la na vaga com a proporção da arte.
 const bboxCache = new Map();
-function recortar(img) {
-  const fig = img.closest?.('.un-fig');
-  if (!fig || (fig.dataset.animAtivo !== '1' && fig.dataset.poseAtiva !== '1')) {
-    img.style.visibility = 'visible';
-  }
+export function medirSilhuetaDaArte(img) {
   const src = img.currentSrc || img.src;
   let b = bboxCache.get(src);
   if (!b) {
     const { naturalWidth, naturalHeight } = img;
+    if (!naturalWidth || !naturalHeight) return;
     const w = 96, h = Math.max(8, Math.round(w * naturalHeight / naturalWidth));
     const c = document.createElement('canvas');
     c.width = w; c.height = h;
     const ctx = c.getContext('2d', { willReadFrequently: true });
+    if (!ctx) return;
     ctx.drawImage(img, 0, 0, w, h);
     let pixels;
     try { pixels = ctx.getImageData(0, 0, w, h).data; } catch { return; }
@@ -85,6 +83,15 @@ function recortar(img) {
     bboxCache.set(src, b);
   }
   img.style.objectViewBox = `inset(${b.y0 * 100}% ${(1 - b.x1) * 100}% ${(1 - b.y1) * 100}% ${b.x0 * 100}%)`;
+  return b;
+}
+function recortar(img) {
+  const fig = img.closest?.('.un-fig');
+  if (!fig || (fig.dataset.animAtivo !== '1' && fig.dataset.poseAtiva !== '1')) {
+    img.style.visibility = 'visible';
+  }
+  const b = medirSilhuetaDaArte(img);
+  if (!b) return;
   img.closest('.un')?.style.setProperty('--proporcao-sprite', b.r);
 }
 // Perfis de batalha associados à arte original, inclusive quando ela vem de uma fase ou chefe.
