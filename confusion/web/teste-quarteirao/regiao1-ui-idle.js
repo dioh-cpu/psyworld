@@ -50,6 +50,46 @@ import { NOME_ELEMENTO } from '../core.js';
 import { CHEFES_REVANCHE_CATALOGO, saldoFragmentosChefe } from './regiao1-revanche-regras.js';
 import { revelarOvo, mostrarRecompensas } from './regiao1-revelacao.js';
 import { ARTE_DA_ESPECIE } from '../species.js';
+import { POCOES } from './regiao1-progressao.js';
+
+const CAMINHOS_POCAO_XP = '../../../assets/confusion/interface/eventos/halloween/itens';
+const ICONE_ALVO_POCAO_XP = {
+  domador: '../../../assets/confusion/interface/descanso-v1/avatar-azazel.webp',
+  onirico: '../../../assets/confusion/interface/descanso-v1/icones/equipe.png',
+};
+
+// O save antigo já guarda um único estoque em idle.hw.pocoes. A mochila mostra
+// as duas formas de uso sem duplicar nem migrar esse saldo compartilhado.
+export function itensPocoesXpParaMochila(pocoes = {}) {
+  return Object.entries(POCOES).flatMap(([id, def]) => {
+    const qtd = Math.max(0, Math.floor(Number(pocoes?.[id]) || 0));
+    if (!qtd) return [];
+    const porte = id.slice('pocao_xp_'.length);
+    const ic = `${CAMINHOS_POCAO_XP}/pocao_xp_${porte}.webp`;
+    return [
+      {
+        id,
+        nome: `${def.nome} · Domador`,
+        cat: 'XP Domador',
+        qtd,
+        alvo: 'domador',
+        ic,
+        icAlvo: ICONE_ALVO_POCAO_XP.domador,
+        desc: `${def.nome} (+${def.xp.toLocaleString('pt-BR')} XP) para o Domador. Saldo compartilhado com as poções que podem ser usadas nos Oníricos.`,
+      },
+      {
+        id,
+        nome: `${def.nome} · Onírico`,
+        cat: 'XP Onírico',
+        qtd,
+        alvo: 'onirico',
+        ic,
+        icAlvo: ICONE_ALVO_POCAO_XP.onirico,
+        desc: `${def.nome} (+${def.xp.toLocaleString('pt-BR')} XP) para um Onírico. Saldo compartilhado com as poções que podem ser usadas no Domador.`,
+      },
+    ];
+  });
+}
 
 export function criarControladorIdleUI(ctx) {
   let promptPwa = null;
@@ -481,12 +521,14 @@ export function criarControladorIdleUI(ctx) {
     const corpo = $('mochila-corpo');
     if (corpo) corpo.scrollTop = 0;
   }
-  function mostrarDetalheMochila({ nome, categoria, qtd, desc, icone }) {
+  function mostrarDetalheMochila({ nome, categoria, qtd, desc, icone, iconeAlvo }) {
     const det = $('mochila-detalhe');
     if (!det) return;
     det.style.display = 'flex';
     det.innerHTML = `<div style="display:flex;align-items:center;gap:10px">
-      ${icone ? `<img src="${icone}" alt="" style="width:36px;height:36px;object-fit:contain">` : ''}
+      ${icone ? (iconeAlvo
+        ? `<span class="mv1-item-icone detalhe"><img src="${icone}" alt=""><img class="mv1-item-alvo" src="${iconeAlvo}" alt=""></span>`
+        : `<img src="${icone}" alt="" style="width:36px;height:36px;object-fit:contain">`) : ''}
       <div><b>${nome}</b> <span class="tag">${categoria}</span> <b style="color:#facc15">×${qtd}</b><div class="sub">${desc}</div></div>
     </div>`;
   }
@@ -870,19 +912,19 @@ export function criarControladorIdleUI(ctx) {
       const itensOf = Object.entries(fab.gestao?.itens || {}).filter(([, q]) => q > 0).map(([k, q]) => ({
         nome: k.replace(/_/g, ' '), cat: 'Oficina', qtd: q, desc: 'Consumível produzido na Oficina para Calabouço, Crise ou contratos.', ic: '',
       }));
-      const pocoes = Object.entries(idle.hw?.pocoes || {}).filter(([, q]) => q > 0).map(([k, q]) => ({
-        nome: k.replace(/_/g, ' '), cat: 'Poção XP', qtd: q, desc: 'Poção de experiência aplicável ao Domador ou a qualquer Onírico em Halloween → Poções.', ic: '',
-      }));
+      const pocoes = itensPocoesXpParaMochila(idle.hw?.pocoes || {});
       const tickets = [
         { nome: 'Tickets de Invocação', cat: 'Banner', qtd: idle.exp?.tickets || 0, desc: 'Usados no Banner de Invocação (×1 ou ×10).', ic: MV1('passe/ticket-dinossauros.png') },
         { nome: 'Tickets de Halloween', cat: 'Evento', qtd: idle.hw?.tickets || 0, desc: 'Saldo separado usado no Banner Sazonal de Halloween.', ic: '../../../assets/confusion/interface/eventos/halloween/itens/ticket.webp' },
         { nome: 'Doces de Halloween', cat: 'Evento', qtd: idle.hw?.doces || 0, desc: 'Evoluem exclusivos de Halloween ou compram itens na Loja da Torre.', ic: '../../../assets/confusion/interface/eventos/halloween/itens/doce.webp' },
       ];
       const listaItens = [...tickets, ...mats, ...itensOf, ...pocoes];
-      itensEl.innerHTML = `<div class="mv1-grade">${listaItens.map((it) => `
-        <button type="button" class="mv1-slot" data-item-nome="${it.nome}" data-item-cat="${it.cat}" data-item-qtd="${it.qtd}" data-item-ic="${it.ic}" data-item-desc="${it.desc}">
-          ${it.ic ? `<img src="${it.ic}" alt="" onerror="this.style.display='none'">` : '<span style="font-size:22px;line-height:32px">📦</span>'}
-          <b>${it.nome}</b>
+      itensEl.innerHTML = `${pocoes.length ? '<p class="sub mochila-pocoes-info">As categorias Domador e Onírico usam o mesmo estoque de poções do save.</p>' : ''}<div class="mv1-grade">${listaItens.map((it) => `
+        <button type="button" class="mv1-slot" data-item-nome="${esc(it.nome)}" data-item-cat="${esc(it.cat)}" data-item-qtd="${it.qtd}" data-item-ic="${esc(it.ic || '')}" data-item-icone-alvo="${esc(it.icAlvo || '')}" data-item-alvo="${esc(it.alvo || '')}" data-item-desc="${esc(it.desc)}">
+          ${it.ic ? (it.icAlvo
+            ? `<span class="mv1-item-icone"><img src="${it.ic}" alt=""><img class="mv1-item-alvo" src="${it.icAlvo}" alt=""></span>`
+            : `<img src="${it.ic}" alt="" onerror="this.style.display='none'">`) : '<span style="font-size:22px;line-height:32px">📦</span>'}
+          <b>${esc(it.nome)}</b>
           <span style="color:#fde68a">×${it.qtd}</span>
         </button>
       `).join('')}</div>`;
@@ -890,7 +932,7 @@ export function criarControladorIdleUI(ctx) {
         btn.onclick = () => {
           itensEl.querySelectorAll('.mv1-slot').forEach((x) => x.classList.remove('ativo'));
           btn.classList.add('ativo');
-          mostrarDetalheMochila({ nome: btn.dataset.itemNome, categoria: btn.dataset.itemCat, qtd: btn.dataset.itemQtd, desc: btn.dataset.itemDesc, icone: btn.dataset.itemIc });
+          mostrarDetalheMochila({ nome: btn.dataset.itemNome, categoria: btn.dataset.itemCat, qtd: btn.dataset.itemQtd, desc: btn.dataset.itemDesc, icone: btn.dataset.itemIc, iconeAlvo: btn.dataset.itemIconeAlvo });
         };
       });
     }
