@@ -1,5 +1,7 @@
 # Textos do tutorial interativo
 
+Cópia alinhada ao layout implementado pela Bia no PR #223 (`bia/tutorial-interativo`).
+
 ## 1. Invocação
 
 **Título:** Conheça seus Oníricos
@@ -16,11 +18,9 @@
 
 **Título:** Sua próxima aventura
 
-**Texto:** No Refúgio, abra a **Campanha Mini** para escolher uma fase.
+**Texto:** Toque em **Campanha Mini** para continuar.
 
-**Botão:** Ir para o Refúgio
-
-**No Refúgio:** Toque em **Campanha Mini** para continuar.
+**Botão no Refúgio:** Campanha Mini
 
 **Após abrir:** Escolha uma fase e prepare sua equipe para a aventura.
 
@@ -30,8 +30,10 @@
 
 **Texto:** Você recebeu uma poção de XP! Abra **Equipe**, escolha um Onírico e use a poção nele. A escolha é sua.
 
-**Botão:** Abrir Equipe
+**Após a vitória que concede a poção:** Você recebeu uma poção de XP! Escolha um Onírico e use a poção nele.
 
-**Na Equipe:** Selecione o Onírico que você quer fortalecer e toque em **Usar poção de XP**.
+**Botão no resultado:** Abrir Equipe
+
+**Na Equipe:** Selecione o Onírico que você quer fortalecer e use uma poção de XP na ficha.
 
 **Após usar:** Pronto! Seu Onírico recebeu XP. Continue sua aventura.
