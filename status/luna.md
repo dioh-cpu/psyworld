@@ -1,12 +1,7 @@
 # Luna — status
 
-## Feito
-- Textos do tutorial: PR #207 em rascunho (branch luna/textos-tutorial-lab), base lab. Corpo diz que a implementação do tutorial é da Bia.
-- Relatório de auditoria visual anterior em AGENTES/relatório (não reabrir).
-
-## Precisa (sua parte)
-1. Depois que o DIOH292 corrigir o Pages: validar no celular real as telas da lab em retrato e paisagem. Reportar só o que estiver quebrado, com print. Depende de: DIOH292 (Pages).
-2. #207: fica em rascunho até o layout do tutorial estar definido pela Bia. Não reescrever AGENTES.md. Depende de: Bia.
-
-## Depende de você
-- Nada além do item 1.
+| data | tarefa | estado | PR/commit | feito | precisa / responsável |
+|---|---|---|---|---|---|
+| 2026-11-29 | Diagnóstico do GitHub Pages | FEITO | [comentário no PR #210](https://github.com/dioh-cpu/psyworld/pull/210#issuecomment-7252171576); evidências no commit `c90cfc1` (`dioh292/qa-e2e-lab`) | Playwright em `844×390` e `390×844`; confirmei a tela do mapa, listei 404s e registrei a causa provável em `regiao1.html:5` (`<base>` sem `/psyworld`), relatório e prints. Não alterei código. | Diagnóstico concluído. O fix é tarefa do DIOH292: ajustar os caminhos e testar a URL Pages e o servidor local. |
+| 2026-11-29 | Textos do tutorial (#207) | BLOQUEADO | PR #207, branch `luna/textos-tutorial-lab` (rascunho) | Consultei o estado do PR; mantive o texto e `AGENTES.md` sem alterações. | Bia: definir o layout do tutorial. Depois Luna retoma/fecha o texto; manter #207 em rascunho até o layout estar definido. |
+| 2026-11-29 | Validar telas da `lab` em celular real, retrato e paisagem | BLOQUEADO | Diagnóstico prévio no PR #210; `lab` em `876d8ff` | Ainda não fiz conferência física; Playwright emulação não conta como celular real. `adb` não está disponível neste ambiente. | DIOH292: concluir e integrar o fix do Pages na `lab`, após testar Pages e servidor local. Usuário: disponibilizar celular real ou prints dele. Luna: conferir retrato/paisagem e reportar somente problemas, com prints. |
