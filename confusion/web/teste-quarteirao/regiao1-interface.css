@@ -563,6 +563,41 @@ input:not([type="checkbox"]):not([type="range"]), select {
   border-color: #fbbf24;
   box-shadow: 0 0 0 2px #fbbf2444;
 }
+.mv1-item-icone {
+  position: relative;
+  display: inline-grid;
+  width: 38px;
+  height: 38px;
+  flex: 0 0 38px;
+  place-items: center;
+}
+.mv1-item-icone > img:first-child {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.mv1-item-icone > img.mv1-item-alvo {
+  position: absolute;
+  right: -4px;
+  bottom: -3px;
+  width: 17px;
+  height: 17px;
+  border: 1px solid #f5c879;
+  border-radius: 50%;
+  background: #21152a;
+  object-fit: cover;
+}
+.mv1-item-icone.detalhe {
+  width: 42px;
+  height: 42px;
+  flex-basis: 42px;
+}
+.mochila-pocoes-info {
+  margin: 0 0 7px;
+  padding: 6px 8px;
+  border-left: 2px solid #f3a458;
+  background: rgba(243, 164, 88, .08);
+}
 @media (orientation: landscape) and (max-height: 500px) {
   .modal-card.modal-flex { padding: 7px 10px; }
   .modal-bg .modal-head.modal-head-fixo { padding: 4px 8px !important; margin-bottom: 4px !important; }
