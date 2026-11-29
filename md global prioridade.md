@@ -11,10 +11,14 @@ Atualizado em 29/11/2026. Repositório `dioh-cpu/psyworld`; base de trabalho ori
 | Bia ou substituto | **Sempre abrir no Refúgio** após login de conta nova ou existente, entrada como convidado e recarregamento. A escolha de retrato ou tela cheia deitada só define a orientação. | **Código e testes feitos** no [PR #238](https://github.com/dioh-cpu/psyworld/pull/238), commit `a046519`. Validação registrada. Marcado pronto para merge. O coordenador integra na `lab`. O Pages ainda serve a versão integrada. |
 | Bia ou substituto | **Tutorial visível durante todo o fluxo**. No Refúgio, mostrar a próxima etapa enquanto os outros atalhos estão bloqueados. Na Invocação, manter ×10 acessível mesmo rolando o elenco. Após revelar e continuar, orientar a Campanha Mini 1-1 e a poção na Equipe. | **Código e testes feitos** no mesmo commit. Chromium como convidada em 1280×720, 844×390, 740×360, 390×844 e 360×740. Testados ambos os botões de orientação, rolagem até o fim do elenco, recarregamento no meio, vitória 1-1, poção e persistência. O nível do inicial foi elevado apenas no save de QA para acelerar a batalha. `npm test` passou com 469 JS + 75 Python. Conferência com conta real fica com o teste do usuário. |
 | Coordenador | **Refúgio com quatro Oníricos e poções da Equipe** | **PRs abertos** [#235](https://github.com/dioh-cpu/psyworld/pull/235) e [#236](https://github.com/dioh-cpu/psyworld/pull/236). No #235, revisão `d392bc6` faz duas filas em retrato, separa atalhos/Passe/guia e conserva as posições em paisagem. A escala e a área transparente da arte foram corrigidas para Vaelirion não ficar pequeno ao lado dos T4. Testes nas cinco resoluções, prints e 461 JS + 75 Python no PR. #236 move o uso da poção para a Equipe. |
-| Bia ou substituto | **HUD da Campanha principal** | E2E em paisagem passou nas 3 resoluções. Em retrato 390×844, Refúgio abriu e minilog alternou, mas o hit-test indica que `#exp-nav` intercepta o centro do botão; só a borda esquerda recebe o toque. Falta corrigir ou repassar ao dono do layout e repetir o hit-test. |
+| Bia | **HUD da Campanha principal** | Integrado na `lab` pelo [#257](https://github.com/dioh-cpu/psyworld/pull/257), merge `7aeeb9f`. E2E em 1280×720, 844×390, 740×360 e 390×844; minilog aberto/recolhido, 0 overflow/sobreposição. `npm test`: 475 JS + 75 Python. |
 | Bia ou substituto | **Tela cheia em todos os menus e na arena** | E2E passou em 1280×720, 844×390 e 740×360; no retrato testado, tela cheia liga e o HUD fica dentro do viewport. |
 | Bia ou substituto | **Enquadramento da batalha nas duas orientações** | E2E da Torre da Maré passou nas 3 resoluções de paisagem, com quatro aliados visíveis. Em 390×844, quatro aliados ficam visíveis e não houve erro de página. Prints/status da conferência em `status/validacao_ui.md`. |
 | Bia ou substituto | **Resultado da batalha: gráfico de dano e loot** | **Diagnóstico feito.** `resumoBatalha` em `regiao1-estrategia-regras.js` não retorna estatísticas por unidade. A arena entrega o resumo aos callbacks, mas `regiao1-torres-ui.js` não o passa para `mostrarResultadoBatalha`. `regiao1-resultado-ui.js` então lê os membros salvos com zero. Registrar métricas reais por batalha, propagar o resumo aos resultados, verificar barras após uma vitória na Torre da Maré. Mostrar XP e ouro como números no topo com ícones do GPT, e loot em cards quadrados com as artes de `feedback-rodada/icones-loot/`. |
+
+| Bia | **Arena de batalha mobile** | Integrada na `lab` pelo [#258](https://github.com/dioh-cpu/psyworld/pull/258), merge `5717e24`; E2E 4 aliados + 3 inimigos nas quatro resoluções, controles dentro da tela nas três móveis; `npm test`: 475 JS + 75 Python. |
+| Bia | **Botão persistente de tela cheia** | Integrado na `lab` pelo [#256](https://github.com/dioh-cpu/psyworld/pull/256), merge `c4059fd`; quatro resoluções verificadas e troca/retorno do fullscreen passou. |
+| Bia | **Guilda: tipografia/contratos** | Integrado na `lab` pelo [#259](https://github.com/dioh-cpu/psyworld/pull/259), merge `ce9a8d7`. Cartões legíveis, textos bem posicionados, botão fullscreen sem cobrir conteúdo. E2E em quatro resoluções e `npm test` (475 JS + 75 Python). Prints em `docs/qa/guilda-moldura/`. Usuária aprovou o visual e pediu para não mexer mais nas bordas. |
 
 ## Prioridade 1 — banner, revelação e visual de menu
 
@@ -42,14 +46,14 @@ Atualizado em 29/11/2026. Repositório `dioh-cpu/psyworld`; base de trabalho ori
 
 ## Handoff para o próximo agente
 
-- **Integrados na lab:** #241 (banner), #242 (resultado), #243 (poções) e #244 (Passe Premium).
+- **Integrados na lab:** #241 (banner), #242 (resultado), #243 (poções), #244 (Passe Premium), #256 (tela cheia), #257 (HUD), #258 (arena mobile) e #259 (tipografia da Guilda).
 - **Atribuir pontos no Domador:** verificar na lab se o botão ainda faz a lista voltar ao topo. Se ocorrer, manter a posição de rolagem após atribuir o ponto.
 - **Fusão sazonal:** branch `codex/fusao-estrelas-halloween` sobre `lab`; regras completas acima. O agente parou um patch local parcial e vai entregar a branch limpa para retomada.
 - **Animações Banner Permanente:** [branch de retomada](https://github.com/dioh-cpu/psyworld/tree/codex/banner-permanente-integracao), commit preliminar `9b66589b`. Recalcular escala, confirmar sete direções, revisar os recortes e validar a integração. Ver [status](status/animacoes_banner.md).
 - **QA visual:** strict E2E passou 23/23 em 1280×720 e 844×390; 740×360 teve 22/23 na execução concorrente por boot, e passou 23/23 isolado (boot 749 ms; Refúgio +478 ms). Em 390×844 o fluxo concluiu com minilog aberto/recolhido, poção, quatro aliados na Maré e fullscreen; 0 erros de página. Achado real: `#exp-nav` intercepta o centro do botão do minilog; só a borda esquerda é clicável. Sem PR de correção; ver `status/validacao_ui.md`.
 - **Atlas Onírico:** abrir a ficha da espécie ao tocar no retrato do resultado. Implementação a começar sobre a lab atual.
 - **Banner Permanente em retrato:** ampliar as criaturas em destaque e conferir a leitura dos nomes no celular. Tarefa ainda sem ajuste nesta frente.
-- **Escopo de coordenação:** não fazer merge em `lab` ou `main`; não publicar; só o usuário publica.
+- **Integração autorizada pelo usuário nesta rodada:** #256, #257, #258 e #259 foram integrados somente na `lab`. Não fazer merge em `main`; não publicar; só o usuário publica.
 
 ## Regras de progressão de evento e Torres (usuário, 29/11/2026)
 
