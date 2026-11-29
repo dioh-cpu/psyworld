@@ -96,14 +96,23 @@
   align-items: end;
   pointer-events: none;
 }
-#hud-rodape > * { position: static; min-width: 0; pointer-events: auto; }
-#hud-rodape #minilog-box { grid-area: logs; width: min(100%, 280px); box-sizing: border-box; }
-#hud-rodape #controles-dir { grid-area: controles; }
-#hud-rodape #exp-nav { grid-area: atalhos; max-width: none; transform: none; }
+#hud-rodape > * { min-width: 0; pointer-events: auto; }
+#hud-rodape > #minilog-box,
+#hud-rodape > #controles-dir,
+#hud-rodape > #exp-nav {
+  position: static !important;
+  inset: auto !important;
+  transform: none !important;
+  align-self: end;
+  min-width: 0;
+}
+#hud-rodape > #minilog-box { grid-area: logs; width: min(100%, 280px); box-sizing: border-box; }
+#hud-rodape > #controles-dir { grid-area: controles; }
+#hud-rodape > #exp-nav { grid-area: atalhos; width: 100%; max-width: none; justify-content: center; }
 @media (orientation: portrait) and (max-width: 600px) {
   #hud-rodape { grid-template: "atalhos atalhos" "logs controles" / minmax(0, 1fr) max-content; }
-  #hud-rodape #exp-nav > button { flex: 1 1 auto; min-width: 0; padding-inline: 5px; }
-}
+  #hud-rodape > #exp-nav { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
+  #hud-rodape > #exp-nav > button { min-width: 0; padding: 4px 3px; font-size: 10px; line-height: 1.1; }
 }
 #btn-autocaca, #btn-autocaca-cfg, #btn-transformar, #btn-interagir {
   background: var(--panel);
