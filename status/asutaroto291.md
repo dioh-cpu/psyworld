@@ -1,4 +1,1 @@
-# asutaroto291
-
-| data | tarefa | estado | PR/commit | pendência |
-|---|---|---|---|---|
+2025-11-29 · Auto formar Campanha principal (lógica pura, autoFormarParaFase em iniciarBatalha) · FEITO · PR #225 (b989402), E2E 69/69 em 3 resoluções, comentado 'pronto para merge na lab' · pendência: merge pelo coordenador
