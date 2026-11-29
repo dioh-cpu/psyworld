@@ -71,7 +71,7 @@ test('Tier 5 por sorte (3%) reinicia a contagem; T3/T4 não', () => {
 });
 test('exclusivos são mais fortes que um Onírico comum do mesmo nível e papel', () => {
   const a = M.criarUnidade({ id: 'a', especie: 'Abyssar', nivel: 30, lado: 'a', papeis: {} }), b = M.criarUnidade({ id: 'b', especie: 'Noctarn', nivel: 30, lado: 'a', papeis: {} });
-  assert.ok(a.hpMax > b.hpMax * 1.25 && a.atk > b.atk * 1.25);
+  assert.ok(a.hpMax > b.hpMax * 1.15 && a.atk > b.atk * 1.15);
 });
 
 test('Abyssar: Facada sangra com 200% do ataque; Perseguição dá 5 golpes e reinicia ao derrotar; Hora do Terror rouba vida e sangra', () => {

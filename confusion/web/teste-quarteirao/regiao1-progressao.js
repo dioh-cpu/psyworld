@@ -161,6 +161,28 @@ export function bonusForma(forma = 1) {
   return { ...(BONUS_FORMA_CFG[f] || BONUS_FORMA_CFG[1]) };
 }
 
+const FORMA_DA_ESPECIE = {
+  Penumbrio: 1, Noctarn: 2, Noctarion: 3,
+  Brasinha: 1, Ignavor: 2, Ignaraz: 3,
+  Gotalume: 1, Vaelith: 2, Vaelirion: 3,
+  Sementil: 1, Brotavel: 2, Florivel: 3,
+  Solinho: 1, Solarin: 2, 'Helíssio': 3,
+};
+for (const lin of LINHAGENS_REINOS) {
+  const formas = FORMAS_LINHAGENS_REINOS[lin.nome];
+  if (formas?.base) FORMA_DA_ESPECIE[formas.base] = 1;
+  FORMA_DA_ESPECIE[lin.nome] = 2;
+  if (formas?.final) FORMA_DA_ESPECIE[formas.final] = 3;
+}
+
+// formaFase salva tem precedência; formas antigas ainda são reconhecidas pelo nome da linhagem.
+// Tier sazonal não participa desta inferência: ele já determina raridade/arte do evento.
+export function formaEfetiva(especie, formaFase = null) {
+  const informada = Number(formaFase);
+  if (Number.isFinite(informada) && informada >= 1) return clampInt(informada, 1, 3);
+  return FORMA_DA_ESPECIE[especie] || 1;
+}
+
 export function tierDe(m, cfg = TIER_CFG) {
   const bruto = m?.tier ?? m?.tierHW ?? (m?.inicial ? 1 : m?.raridade) ?? cfg.min;
   return clampInt(bruto, cfg.min, cfg.max);
@@ -260,6 +282,7 @@ export function bonusCombateIndividuo(m, cfgEstrelas = ESTRELAS_CFG, cfgTier = T
     _tier: tier,
     _estrelas: estrelas,
     _cadencia: m.cadencia || null,
+    _formaFase: formaEfetiva(m.especie, m.formaFase),
     _jaTemTier: true,
     _jaTemEstrelas: true,
   };

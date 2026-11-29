@@ -7,7 +7,7 @@ import { multElemento } from '../core.js';
 import { EFEITOS, kitDe, PAPEL_PADRAO } from './regiao1-batalha-habilidades.js';
 import { CHEFE_POR_NOME } from './regiao1-kits-reinos.js';
 import { bonusCategoriaPoder } from './regiao1-revanche-regras.js';
-import { bonusTier, bonusEstrelas, classeDaEspecie, tierDe, estrelasDe, ESTRELAS_CFG, TIER_CFG } from './regiao1-progressao.js';
+import { bonusTier, bonusEstrelas, bonusForma, formaEfetiva, classeDaEspecie, tierDe, estrelasDe, ESTRELAS_CFG, TIER_CFG } from './regiao1-progressao.js';
 export { KITS, kitDe, EFEITOS, temKitProprio, MORTALIO_VIOLETA_CFG, habilidadeVioletaMortalio, kitMortalio } from './regiao1-batalha-habilidades.js';
 
 const lcg = (s) => () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; };
@@ -22,7 +22,7 @@ export const statsDoNivel = (nivel, papel) => {
   if (papel === 'suporte') return { hp: Math.round(base.hp * 0.95), atk: Math.round(base.atk * 0.8), def: Math.round(base.def * 1.0) };
   return { hp: Math.round(base.hp), atk: Math.round(base.atk * 1.15), def: Math.round(base.def) };
 };
-export function criarUnidade({ id, especie, nivel, lado, papeis = {}, bonus = {}, tier, estrelas, classe, cfgEstrelas = ESTRELAS_CFG, cfgTier = TIER_CFG, elemento = ELEMENTO_DA_ESPECIE[especie] || 'neutro', categoriaPoder = null, chefeRecrutado = false, exclusivoBanner = false, cadencia = null, equip = null }) {
+export function criarUnidade({ id, especie, nivel, lado, papeis = {}, bonus = {}, tier, estrelas, formaFase = null, classe, cfgEstrelas = ESTRELAS_CFG, cfgTier = TIER_CFG, elemento = ELEMENTO_DA_ESPECIE[especie] || 'neutro', categoriaPoder = null, chefeRecrutado = false, exclusivoBanner = false, cadencia = null, equip = null }) {
   const papel = papeis[especie] || PAPEL_PADRAO[especie] || 'ataque';
   const cls = classe || classeDaEspecie(especie);
   const temTierInformado = tier !== undefined || bonus._tier !== undefined;
@@ -30,17 +30,19 @@ export function criarUnidade({ id, especie, nivel, lado, papeis = {}, bonus = {}
   const estEfetivas = estrelas !== undefined ? estrelasDe({ estrelas }, cfgEstrelas) : (bonus._estrelas ?? 1);
   const bt = bonus._jaTemTier || !temTierInformado ? { hp: 0, atk: 0, def: 0 } : bonusTier(tEfetivo, cfgTier);
   const be = bonus._jaTemEstrelas ? { hp: 0, atk: 0, def: 0 } : bonusEstrelas(estEfetivas, cfgEstrelas);
+  const formaEfetivaUnidade = formaEfetiva(especie, formaFase ?? bonus._formaFase);
+  const bf = bonusForma(formaEfetivaUnidade);
   const cadenciaEfetiva = cadencia || bonus._cadencia || null;
   const cat = bonusCategoriaPoder({ especie, categoriaPoder, chefeRecrutado, exclusivoBanner, cadencia: cadenciaEfetiva });
   const bTotal = {
-    hp: (bonus.hp || 0) + bt.hp + be.hp + cat.hp,
-    atk: (bonus.atk || 0) + bt.atk + be.atk + cat.atk,
-    def: (bonus.def || 0) + bt.def + be.def + cat.def,
+    hp: (bonus.hp || 0) + bt.hp + be.hp + bf.hp + cat.hp,
+    atk: (bonus.atk || 0) + bt.atk + be.atk + bf.atk + cat.atk,
+    def: (bonus.def || 0) + bt.def + be.def + bf.def + cat.def,
   };
   const s = statsDoNivel(nivel, papel);
   const hpMax = Math.round(s.hp * (1 + bTotal.hp));
   return {
-    id, especie, nivel, lado, papel, classe: cls, tier: tEfetivo, estrelas: estEfetivas, elemento, cadencia: cat.cadencia || cadenciaEfetiva, categoriaPoder: cat.categoria,
+    id, especie, nivel, lado, papel, classe: cls, tier: tEfetivo, estrelas: estEfetivas, formaFase: formaEfetivaUnidade, elemento, cadencia: cat.cadencia || cadenciaEfetiva, categoriaPoder: cat.categoria,
     habilidades: HABILIDADES_DA_ESPECIE[especie] || ['Golpe'],
     kit: kitDe(especie, papel, elemento, HABILIDADES_DA_ESPECIE[especie] || []), cd: [0, 0, 0], efeitos: {},
     hpMax, hp: hpMax, atk: Math.round(s.atk * (1 + bTotal.atk)), def: Math.round(s.def * (1 + bTotal.def)),

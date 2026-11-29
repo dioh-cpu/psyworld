@@ -353,6 +353,7 @@ export function fichaOnirico(u, save = null) {
     lado: 'a',
     tier,
     estrelas,
+    formaFase: u.formaFase,
     classe: classeDaEspecie(esp),
     elemento,
     categoriaPoder: u.categoriaPoder || null,

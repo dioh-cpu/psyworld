@@ -84,14 +84,14 @@ test('habilidades que curam recebem +50% somente quando o Onírico é de luz', (
     assert.equal(M.atorAtual(batalha).id, curador.id);
     curador.kit[0] = { ...curador.kit[0], ...habilidade };
     M.executar(batalha, { tipo: 'habilidade', idx: 0, alvo: aliado.id }, () => 0);
-    return batalha.evento.alvos.find((alvo) => alvo.id === aliado.id).valor;
+    return { valor: batalha.evento.alvos.find((alvo) => alvo.id === aliado.id).valor, curador, aliado };
   };
   const luz = curar('luz');
   const outroElemento = curar('fogo');
-  const curaBase = M.statsDoNivel(10, 'defesa').hp * 0.2 + M.statsDoNivel(30, 'suporte').atk * 0.6;
-  assert.equal(luz, Math.round(curaBase * 1.5));
-  assert.equal(outroElemento, Math.round(curaBase));
-  assert.equal(curar('luz', { tipo: 'apoio', mult: undefined, cura: 0.2 }), luz);
+  const curaBase = ({ curador, aliado }) => aliado.hpMax * 0.2 + curador.atk * 0.6;
+  assert.equal(luz.valor, Math.round(curaBase(luz) * 1.5));
+  assert.equal(outroElemento.valor, Math.round(curaBase(outroElemento)));
+  assert.equal(curar('luz', { tipo: 'apoio', mult: undefined, cura: 0.2 }).valor, luz.valor);
 });
 
 test('a regra de luz não aumenta a regeneração por turno nem a cura do Domador', () => {
