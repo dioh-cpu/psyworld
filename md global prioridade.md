@@ -1,6 +1,6 @@
 # md global prioridade
 
-Atualizado em 30/11/2026. Repositório `dioh-cpu/psyworld`; base de trabalho original em `f6b9ba6c`; `lab` após as integrações #271 e #270: `4a9b2d17` (retome sempre da `lab` atual). Consulte primeiro este arquivo e depois os arquivos de `status/`. [Link público de teste](https://dioh-cpu.github.io/psyworld/confusion/web/teste-quarteirao/regiao1.html).
+Atualizado em 30/11/2026. Repositório `dioh-cpu/psyworld`; base de trabalho original em `f6b9ba6c`; `lab` após a integração #273: `924886dd` (retome sempre da `lab` atual). Consulte primeiro este arquivo e depois os arquivos de `status/`. [Link público de teste](https://dioh-cpu.github.io/psyworld/confusion/web/teste-quarteirao/regiao1.html).
 
 [Evidências e índice das 16 capturas da conversa](evidencias/prioridade-mobile/README.md). Os prints de testes estão na pasta `reproduzidas/`.
 
@@ -9,7 +9,7 @@ Atualizado em 30/11/2026. Repositório `dioh-cpu/psyworld`; base de trabalho ori
 - **Foco principal:** Idle, com áreas amplas de farm e combate em tempo real usando as habilidades do mapa.
 - **Campanha Mini:** permanece como modo secundário por turnos.
 - **Retirada de modos:** asutaroto291 prepara a remoção da Campanha principal, Mundo e Reinos, preservando a Campanha Mini. DIOH292 corrige o avanço automático entre fases nos modos mantidos e remove a faixa de habilidade que corta a sprite.
-- **Equipe:** a ficha detalhada do PR #270 foi integrada na `lab` (`4a9b2d17`), depois da dependência de animações #271 (`327ebe1c`).
+- **Equipe:** ficha #270 integrada em `4a9b2d17`; PR #273 corrigiu a qualidade do palco e integrou arte transparente original em 1536×864 (`924886dd`). O painel usa a ilustração detalhada da forma atual; não amplia o WebP de idle 256×256.
 - **Arena:** Luna mantém o PR #272 aberto, pronto e validado em três resoluções; ela cuida da integração.
 - A divisão completa e as pendências por responsável estão em [`status/luna.md`](status/luna.md).
 
