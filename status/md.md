@@ -66,3 +66,5 @@ Idle: foco principal, com áreas grandes de farm e combate em tempo real.
 | 9 | Testes E2E nas resoluções obrigatórias e simulação de balance (time de 4) | dioh292 | 3 a 8 | — |
 
 Regras para todos: branch própria a partir da `lab`; `npm test` verde; E2E nas 3 resoluções antes de merge; merge só com aprovação do usuário; nunca na `main`.
+
+> Correção ao prompt do Use 291 (30/11): os exemplos de teste são **nível** e **estrelas**, não misturados. Nível: chefe do capítulo 3 = nível 38 (teto acumulado 10 + 13 + 15). Estrelas: capítulo 2 = 39 (13 fases × 3). T5 sazonal com base 50: (50 + 500) × 1,8 = 990 HP.
