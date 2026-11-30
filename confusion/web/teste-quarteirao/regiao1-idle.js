@@ -29,7 +29,6 @@ import {
   goldEncontro,
   SPHERE_PRICE,
   captureChance,
-  dropsEgg,
 } from '../systems.js';
 import {
   PASSE_CFG,
@@ -46,6 +45,7 @@ import {
   infoLogin7Dias,
   abrirOvoPasse,
 } from './regiao1-passe-regras.js';
+import { OVOS_DROP_CFG, sortearOvo } from './regiao1-ovos-regras.js';
 import { adicionarFragmentoSonho } from './regiao1-criacao-regras.js';
 import { darPocao } from './regiao1-halloween-regras.js';
 import { ESPECIES, ELEMENTO_DA_ESPECIE, HABILIDADES_DA_ESPECIE } from '../species.js';
@@ -152,7 +152,7 @@ export const ATRIBUTOS_DOMADOR = [
   { id: 'vit', sigla: 'VIT', nome: 'Vitalidade', desc: '+15 HP Máx e +1 DEF por ponto (mais resistência em áreas difíceis)' },
   { id: 'men', sigla: 'MEN', nome: 'Mente', desc: '+2 ATK Elemental e +1% proteção mental por ponto' },
   { id: 'vin', sigla: 'VIN', nome: 'Vínculo', desc: '+3% XP ganho por ponto (fortalece o laço e acelera o progresso da equipe)' },
-  { id: 'sor', sigla: 'SOR', nome: 'Sorte', desc: '+3% Gold, +2% Drop de Ovos e +4% Fazenda por ponto' },
+  { id: 'sor', sigla: 'SOR', nome: 'Sorte', desc: '+3% Gold e +4% Fazenda por ponto' },
 ];
 
 export function criarEstadoIdle(agoraMs = Date.now()) {
@@ -402,9 +402,8 @@ export function registrarCodexEspecie(idle, especie, { abate = false, captura = 
 }
 
 // ---- Status Explicáveis (breakdown de cada bônus + pontos de Domador) ----
-// Ovos são raros: os Oníricos vêm do gacha (diamantes) e do que se choca na fazenda. Ajuste aqui depois de jogar.
-// Banner = única forma de obter Oníricos novos: ovos não caem mais. Ovos viram ingrediente da Fazenda.
-export const OVOS = { fatorDrop: 0, abatesPorOvoOffline: Infinity };
+// Auto ON e AFK têm chance fixa por Onírico derrotado; Sorte e raridade não alteram o teto.
+export const OVOS = { fatorDrop: OVOS_DROP_CFG.autoIdle };
 
 export function calcularStatusDetalhado(save) {
   const idle = garantirEstadoIdle(save);
@@ -432,7 +431,6 @@ export function calcularStatusDetalhado(save) {
   const capturaExtra = 0;
   const xpMult = 1 + (a.vin || 0) * 0.03;
   const goldMult = 1 + (a.sor || 0) * 0.03;
-  const dropOvoExtra = (a.sor || 0) * 0.02;
   const pontosDisponiveis = pontosDomadorDisponiveis(save);
 
   return {
@@ -450,12 +448,11 @@ export function calcularStatusDetalhado(save) {
     capturaExtra,
     xpMult,
     goldMult,
-    dropOvoExtra,
     fontes: [
       { nome: 'HP Máximo', total: hpMax, detalhe: `Base Nv.${nivel} (${baseHp}) + VIT (${attrHp}) + Codex (+${codex.hpPct}%)` },
       { nome: 'Ataque', total: atk, detalhe: `Base Nv.${nivel} (${baseAtk}) + FOR/MEN (${attrAtk}) + Codex (+${codex.atkPct}%)` },
       { nome: 'Defesa', total: def, detalhe: `Base Nv.${nivel} (${baseDef}) + VIT (${attrDef})` },
-      { nome: 'Multiplicadores (VIN/SOR)', total: `XP ×${xpMult.toFixed(2)} · Gold ×${goldMult.toFixed(2)}`, detalhe: `VIN (+${Math.round((xpMult - 1) * 100)}% XP) · SOR (+${Math.round((goldMult - 1) * 100)}% Gold, +${Math.round(dropOvoExtra * 100)}% Ovos)` },
+      { nome: 'Multiplicadores (VIN/SOR)', total: `XP ×${xpMult.toFixed(2)} · Gold ×${goldMult.toFixed(2)}`, detalhe: `VIN (+${Math.round((xpMult - 1) * 100)}% XP) · SOR (+${Math.round((goldMult - 1) * 100)}% Gold)` },
       { nome: 'Sanidade', total: `${idle.jogador.sanidade}/100`, detalhe: `Faixa atual: ${banda.name}` },
     ],
   };
@@ -532,7 +529,7 @@ export function resolverAbateAuto(save, monstro, rng = Math.random, agoraMs = Da
   const docesIdle = talvezDoce(save, 'idle', rng, new Date(agoraMs));
 
   let ovoDrop = false;
-  if (idle.autoCaca.coletarOvos && rng() < OVOS.fatorDrop && dropsEgg({ rarity: rar }, rng(), st.dropOvoExtra)) {
+  if (idle.autoCaca.coletarOvos && sortearOvo(rng, OVOS.fatorDrop)) {
     ovoDrop = true;
     idle.mochila.ovos.push({ especie: monstro.especie, forma: 'natural', obtidoEm: agoraMs });
     avancarDiaria(idle, 'ovos', 1);
@@ -549,7 +546,7 @@ export function resolverAbateAuto(save, monstro, rng = Math.random, agoraMs = Da
 }
 
 // ---- Recompensa Offline (AFK) ----
-export function calcularGanhoOffline(save, nivelArea = 6, agoraMs = Date.now()) {
+export function calcularGanhoOffline(save, nivelArea = 6, agoraMs = Date.now(), rng = Math.random) {
   const idle = garantirEstadoIdle(save, agoraMs);
   const diffMs = Math.max(0, agoraMs - (idle.ultimoTickMs || agoraMs));
   const minutos = Math.min(720, Math.floor(diffMs / 60000)); // teto 12h
@@ -562,7 +559,8 @@ export function calcularGanhoOffline(save, nivelArea = 6, agoraMs = Date.now()) 
   const gold = Math.round(abates * (12 + nv * 2.5));
   const xp = Math.max(1, Math.round(abates * (XP_IDLE_CFG.offlineDomadorBase + nv * XP_IDLE_CFG.offlineDomadorPorNivel) * st.xpMult));
   const xpOniricos = Math.max(1, Math.round(abates * (XP_IDLE_CFG.offlineOniricoBase + nv * XP_IDLE_CFG.offlineOniricoPorNivel) * st.xpMult));
-  const ovos = Math.floor(abates / OVOS.abatesPorOvoOffline);
+  let ovos = 0;
+  for (let i = 0; i < abates; i++) if (sortearOvo(rng, OVOS.fatorDrop)) ovos++;
   const colheitaDia = Object.values(gatherDay('minerar', 2)).reduce((a, b) => a + b, 0) || 12;
   const colheitaFazenda = save.desbloqueios?.fazenda
     ? Math.max(1, Math.round(colheitaDia * (minutos / 1440) * (1 + codex.fazendaPct / 100)))
@@ -610,7 +608,7 @@ export function aplicarGanhoOffline(save, resumo, especiePadrao = 'Fanalino', ag
 
 // Liquida automaticamente o tempo elegível em segundo plano (minimizado) ou com a página fechada.
 export function liquidarPeriodoIdle(save, { nivelArea = 6, especiePadrao = 'Fanalino', agoraMs = Date.now(), minMinutos = 1, rng = Math.random } = {}) {
-  const resumo = calcularGanhoOffline(save, nivelArea, agoraMs);
+  const resumo = calcularGanhoOffline(save, nivelArea, agoraMs, rng);
   if (!resumo || resumo.minutos < minMinutos) return null;
   return aplicarGanhoOffline(save, resumo, especiePadrao, agoraMs, rng);
 }
