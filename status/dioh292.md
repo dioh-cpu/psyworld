@@ -5,10 +5,11 @@
 - 2026-11-29 · Correção do `<base>` dinâmico em `regiao1.html` para GitHub Pages (`/psyworld/`) e servidor local · **FEITO** · PR #231 (mesclado na `lab`) · Nenhuma.
 - 2026-11-29 · E2E do PR #225 (`b989402`) nas 3 resoluções (69/69 PASS) · **FEITO** · PR #225 (mesclado na `lab`) · Nenhuma.
 - 2026-11-29 · Layout Calabouços (CSS moldura `#224`) · **FEITO** · PR #234 (mesclado na `lab`) · Nenhuma.
-- 2026-11-29 · Layout Relíquias (CSS moldura `#224`): conflito com `#234` resolvido sobre `lab` (`f6b9ba6`), `npm test` 461 JS + 75 Py OK, E2E 69/69 PASS nas 3 resoluções · **FEITO** · PR #237 (`99a01a7`, `pronto para merge na lab`) · Aguarda merge do #237 na `lab` (coordenador).
-- 2026-11-29 · E2E nas 3 resoluções sobre `lab` atual (`f6b9ba6`, após merges de #231, #227, #234, #225, #228, #229): 69/69 PASS, `npm test` verde · **FEITO** · PR #210 (`#issuecomment-7257806418`) · Nenhuma.
-- 2026-11-29 · Conferir nas 3 resoluções os PRs #235 (Refúgio) e #236 (Equipe) da Bia quando forem marcados `pronto` · **BLOQUEADO** · PRs #235 e #236 (ainda `DRAFT`) · Depende de: **Bia** tirar #235 e #236 de rascunho e marcar como prontos.
+- 2026-11-29 · Layout Relíquias (CSS moldura `#224`) · **FEITO** · PR #237 (conflito resolvido sobre `f6b9ba6`, 69/69 PASS) · Aguarda merge se ainda aberto.
+- 2026-11-29 · E2E nas 3 resoluções sobre `lab` (`f6b9ba6`, 69/69 PASS) · **FEITO** · PR #210 (`#issuecomment-7257806418`) · Nenhuma.
+- 2026-11-30 · Auto-avanço direto entre fases (Torres Elementais, Torres Únicas e Calabouços; Campanha Mini já chamava `iniciarLuta`) + remoção da faixa/cut-in de especial (`.fx-cutin` em `regiao1-vfx.js`) · **FEITO** · PR #275 (mesclado na `lab`, `034e1ce`; `npm test` 477 JS + 75 Py OK; E2E 3 resoluções `avancouAndar2=True`, `cutinSeen=False`) · Nenhuma.
 
 ## Pendências que dependem de outros agentes
-- **Coordenador (Claude):** mesclar na `lab` o **PR #237** (Relíquias CSS moldura, conflito resolvido sobre `f6b9ba6`, 69/69 PASS, comentado `pronto para merge na lab`).
-- **Bia:** tirar **#235** (Refúgio) e **#236** (Equipe) de `DRAFT` e marcar `pronto` para eu rodar o E2E nas 3 resoluções.
+- **asutaroto291:** retirada da Campanha principal, Mundo e Reinos (preservando Campanha Mini).
+- **MD:** registrar a nova direção (foco Idle em áreas grandes com combate em tempo real) no documento global.
+- **Luna:** PR #272 (arena em tela cheia) — aguarda integração na `lab`.
