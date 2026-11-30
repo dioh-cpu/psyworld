@@ -55,3 +55,22 @@ Hoje cada Onírico tem um elemento. A nova regra:
 - Tabela de liberação e regra de pool: asutaroto291 (regras) ou Use 291, depois que a remoção da Campanha principal estiver concluída.
 - Auditoria de elementos: asutaroto291 (dados), com revisão visual do usuário.
 - Banner diurno e noturno: quem fizer o banner (Bia ou dioh291, a confirmar).
+
+## 8. Atualização de T5 e pity (decisão do usuário, 30/11)
+
+- **Todos os banners com T5 liberam a partir do capítulo 5**, inclusive o permanente. Isso substitui a regra anterior de T5 só a partir do capítulo 9 no permanente.
+- Liberar **não** significa receber T5 de imediato: cada invocação tem chance própria.
+- **Chance de T5 por invocação: 3%.**
+- **Pity de T5:** garantia após 100 invocações nos banners de evento (sazonal, quinzenal, mensal, passe).
+- **Pity de T5 no banner permanente: 300 invocações.**
+- Balance: o usuário acha os aumentos de status de T5 baixos demais em relação à dificuldade de conseguir. T5 deve ser **muito mais forte** que os outros tiers. Os valores atuais estão em `TIERCFG.bonusPorTier` (`regiao1-progressao.js`): T1 +10%, T2 +20%, T3 +30%, T4 +50%, T5 +80%. Proposta a medir: subir T5 bem acima de +80%, com o valor exato a ser definido na simulação.
+
+### Tabela de tier do banner permanente (atualizada)
+
+| Capítulos concluídos | Tier máximo do permanente |
+|---|---|
+| 1 a 3 | T3 |
+| 4 | T4 |
+| 5 em diante | T5 liberado, com chance de 3% por invocação |
+
+Atenção: a tabela anterior dizia T4 nos capítulos 4 a 8 e T5 só do 9 em diante. Pela decisão mais recente, T5 vale a partir do 5. Confirmar se T4 continua de 4 a 8 (o que sobra de T4 no 5 em diante) ou se T4 vira mais restrito.
