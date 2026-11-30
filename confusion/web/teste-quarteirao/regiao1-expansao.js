@@ -11,7 +11,7 @@ import { hwDe, bonusDoMembro, usarPocao } from './regiao1-halloween-regras.js';
 import { tierDe, estrelasDe, faixaEstrela, bonusTier, bonusEstrelas, infoClasse, custoEvoluirEstrela, nivelDe, POCOES } from './regiao1-progressao.js';
 import { medirSilhuetaDaArte, POSICOES } from './regiao1-batalha-tela.js';
 import { ganharXpPasse, infoPasse } from './regiao1-passe-regras.js';
-import { fichaOnirico, evoluirFormaOnirico, tierDaUnidade, estrelasDaUnidade, raridadeRotulo, molduraDoTier } from './regiao1-criacao-regras.js';
+import { fichaOnirico, evoluirFormaOnirico, tierDaUnidade, estrelasDaUnidade, raridadeRotulo, molduraDoTier, subirTierUnidade, subirEstrela, preverSubirEstrela, TIER_CFG, ESTRELAS_CFG } from './regiao1-criacao-regras.js';
 import { revelarInvocacao } from './regiao1-revelacao.js';
 import { BOSSES_REGIAO1 } from './regiao1-estado.js';
 import { CHEFES_REVANCHE_CATALOGO, statusRevancheChefe, iniciarRevancheChefe, concluirRevancheChefe, previsaoCraftChefe, craftarChefe, bonusCategoriaPoder } from './regiao1-revanche-regras.js';
@@ -409,26 +409,39 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     #modal-exp .equipe-pocoes p { margin: 0 0 6px; font-size: 11px; }
     #modal-exp .eq-sheet { display:grid; grid-template-columns:minmax(164px, .78fr) minmax(300px, 1.55fr) minmax(220px, .92fr); gap:10px; min-height:0; height:100%; }
     #modal-exp:has(.eq-sheet) { padding:0 !important; align-items:stretch !important; justify-content:stretch !important; }
-    #modal-exp:has(.eq-sheet) > .exp-card { width:100vw !important; max-width:none !important; height:100dvh !important; max-height:100dvh !important; margin:0 !important; border-radius:0 !important; }
+    #modal-exp:has(.eq-sheet) > .exp-card { width:100vw !important; max-width:none !important; height:100dvh !important; max-height:100dvh !important; margin:0 !important; border-radius:0 !important; background:url('../../../assets/confusion/interface/menus-v1/equipe/fundo-ficha-16x9.webp') center/cover no-repeat; }
     #modal-exp .exp-card:has(.eq-sheet) > .exp-corpo { max-width:none; width:100%; min-height:0; padding:0; overflow:hidden; }
     #modal-exp .equipe-layout:has(.eq-sheet) { display:block; height:100%; min-height:0; }
     #modal-exp .equipe-layout:has(.eq-sheet) > .bl:first-child { display:none !important; }
-    #modal-exp .eq-sheet-panel { min-width:0; min-height:0; padding:10px; border:1px solid rgba(243,194,122,.48); border-radius:12px; background:linear-gradient(155deg,rgba(22,14,35,.94),rgba(9,7,20,.97)); box-shadow:0 8px 22px #0007,inset 0 0 20px #c38b3d12; }
+    #modal-exp:has(.eq-sheet) > .exp-card { border:0 !important; box-shadow:none !important; }
+    #modal-exp .eq-sheet-panel { min-width:0; min-height:0; padding:10px; border:0; border-radius:12px; background:linear-gradient(155deg,rgba(22,14,35,.94),rgba(9,7,20,.97)); box-shadow:0 8px 22px #0007; }
     #modal-exp .eq-sheet-left { overflow:auto; }
     #modal-exp .eq-sheet-left h3 { margin:0 0 2px; color:#ffe3a1; font-size:clamp(17px,2vw,25px); }
     #modal-exp .eq-sheet-left .eq-ident { color:#e8d4c2; font-size:11px; margin:0 0 8px; }
     #modal-exp .eq-sheet-stat { display:flex; justify-content:space-between; align-items:center; padding:5px 7px; margin:4px 0; border-radius:7px; background:linear-gradient(90deg,#37213dcc,#171023cc); border-left:2px solid #d7a65b; font-size:11px; }
     #modal-exp .eq-sheet-stat b { color:#fff1c9; font-variant-numeric:tabular-nums; }
     #modal-exp .eq-bonus { color:#b8e6d1; font-size:10.5px; line-height:1.35; margin-top:7px; }
-    #modal-exp .eq-sheet-stage { position:relative; display:grid; grid-template-columns:72px minmax(0,1fr) 72px; grid-template-rows:1fr auto; align-items:center; overflow:hidden; min-height:360px; background:radial-gradient(ellipse at 50% 48%,rgba(131,71,130,.45),rgba(28,16,45,.48) 46%,rgba(10,7,20,.2) 76%),url('../../../assets/confusion/interface/menus-v1/equipe/fundo.webp') center/cover; }
-    #modal-exp .eq-sheet-stage::before { content:''; position:absolute; inset:0; background:linear-gradient(90deg,#100a1a86,transparent 35%,transparent 65%,#100a1a86); pointer-events:none; }
+    #modal-exp .eq-sheet-stage { position:relative; display:grid; grid-template-columns:72px minmax(0,1fr) 72px; grid-template-rows:minmax(0,1fr) auto auto; align-items:center; overflow:hidden; min-height:360px; background:transparent; box-shadow:none; }
+    #modal-exp .eq-sheet-stage::before { content:''; position:absolute; inset:0; background:transparent; pointer-events:none; }
     #modal-exp .eq-sheet-art { z-index:1; min-width:0; height:100%; min-height:300px; display:flex; align-items:center; justify-content:center; }
-    #modal-exp .eq-sheet-art img { width:170%; height:100%; max-width:none; max-height:min(72vh,620px); object-fit:contain; object-position:center; filter:drop-shadow(0 10px 14px #000c) drop-shadow(0 0 20px #e9adff55); }
+    #modal-exp .eq-sheet-art img { width:190%; height:100%; max-width:none; max-height:min(82vh,700px); object-fit:contain; object-position:center; transform:scale(2.1); transform-origin:center bottom; filter:drop-shadow(0 10px 14px #000c) drop-shadow(0 0 20px #e9adff55); }
     #modal-exp .eq-gear-col { position:relative;z-index:2; display:flex; flex-direction:column; justify-content:space-evenly; gap:8px; height:100%; }
     #modal-exp .eq-gear { display:grid; place-items:center; gap:2px; width:68px; min-height:66px; padding:5px 3px; color:#f8ebd9; border:1px solid #b98e5e; border-radius:10px; background:linear-gradient(145deg,#352441ed,#120d1def); box-shadow:0 3px 12px #0009,inset 0 0 12px #f6d09513; font-size:9px; text-align:center; cursor:pointer; }
     #modal-exp .eq-gear img { width:28px; height:28px; object-fit:contain; filter:drop-shadow(0 2px 3px #000b); }
     #modal-exp .eq-gear b { color:#ffe3a1; font-size:10px; }
     #modal-exp .eq-gear-foot { grid-column:1/-1; display:flex; justify-content:center; gap:8px; padding:3px 0 0; z-index:2; }
+    #modal-exp .eq-gear-foot .eq-gear { width:auto; min-height:30px; display:flex; flex-direction:row; gap:5px; padding:3px 7px; font-size:8px; }
+    #modal-exp .eq-gear-foot .eq-gear img { width:18px; height:18px; }
+    #modal-exp .eq-sheet-controls { grid-column:1/-1; position:relative; z-index:4; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; align-items:stretch; padding:5px 2px 0; }
+    #modal-exp .eq-sheet-action { min-width:0; display:flex; flex-direction:column; gap:2px; text-align:center; }
+    #modal-exp .eq-sheet-action > button { min-height:35px; padding:4px 5px; border:1px solid rgba(240,198,136,.5); border-radius:8px; background:linear-gradient(145deg,#493221,#23172a); color:#fff2d8; font:700 11px system-ui; cursor:pointer; }
+    #modal-exp .eq-sheet-action > button:hover { border-color:#ffe2a5; background:linear-gradient(145deg,#66482b,#34213d); }
+    #modal-exp .eq-sheet-action small { display:block; min-height:1.2em; color:#dfd3c7; font-size:8px; line-height:1.2; overflow-wrap:anywhere; }
+    #modal-exp .eq-level-menu { position:absolute; left:2px; bottom:calc(100% + 6px); width:min(270px,100%); padding:7px; border:1px solid rgba(240,198,136,.42); border-radius:9px; background:rgba(18,12,27,.98); box-shadow:0 6px 20px #000c; }
+    #modal-exp .eq-level-menu[hidden] { display:none; }
+    #modal-exp .eq-level-menu b { display:block; margin-bottom:4px; color:#ffe3a1; font-size:10px; }
+    #modal-exp .eq-level-potions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:4px; }
+    #modal-exp .eq-level-potions button { min-width:0; padding:4px 5px; font-size:9px; white-space:normal; }
     #modal-exp .eq-sheet-roster { display:flex; flex-direction:column; }
     #modal-exp .eq-sheet-roster h4 { margin:0 0 7px; color:#ffe3a1; }
     #modal-exp .eq-sheet-roster .eq-filtros { grid-template-columns:1fr 1fr; }
@@ -449,9 +462,13 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       #modal-exp[data-tela="equipe"] .equipe-layout > .bl:first-child { display:none !important; }
       #modal-exp[data-tela="equipe"] .eq-sheet { height:100%; grid-template-columns:minmax(150px,.76fr) minmax(270px,1.45fr) minmax(205px,.92fr); gap:6px; }
       #modal-exp[data-tela="equipe"] .eq-sheet-panel { padding:6px; }
+      #modal-exp[data-tela="equipe"] .eq-sheet-controls { gap:4px; padding-top:4px; }
+      #modal-exp[data-tela="equipe"] .eq-sheet-action > button { min-height:31px; padding:3px 2px; font-size:10px; }
+      #modal-exp[data-tela="equipe"] .eq-sheet-action small { font-size:7.5px; }
+      #modal-exp[data-tela="equipe"] .eq-level-menu { width:min(240px,100%); }
       #modal-exp[data-tela="equipe"] .eq-sheet-stage { min-height:0; }
       #modal-exp[data-tela="equipe"] .eq-sheet-art { min-height:0; }
-      #modal-exp[data-tela="equipe"] .eq-sheet-art img { height:100%; max-height:calc(100dvh - 115px); }
+      #modal-exp[data-tela="equipe"] .eq-sheet-art img { height:100%; max-height:calc(100dvh - 105px); transform:scale(2.6); transform-origin:center bottom; }
       #modal-exp[data-tela="equipe"] .eq-gear { width:54px; min-height:43px; padding:2px; gap:1px; font-size:8px; }
       #modal-exp[data-tela="equipe"] .eq-gear img { width:20px; height:20px; }
       #modal-exp[data-tela="equipe"] .eq-gear b { font-size:9px; }
@@ -864,6 +881,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
   // Equipe: menu próprio com até 4 vagas sem sobreposição + cartões com nível, tier, raridade, moldura, classe e estrelas.
   // A lista escolhe o Onírico em foco; o botão Ficha abre detalhes, habilidades e evolução sem perder os controles da equipe.
   let selEq = null; // { tipo: 'col' | 'vaga', uid?, vaga? }
+  let pocoesAbertas = false;
   const filtrosEquipe = { tier: '', elemento: '', classe: '', estrelas: '', ordem: 'nivel-desc' };
   const atributosFiltroEquipe = (m) => ({
     tier: String(tierDaUnidade(m)),
@@ -992,6 +1010,43 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       }).join('')}</div>
     </section>`;
   }
+  const arteIdleFicha = (m) => resolverAnimacaoOnirico(m?.especie, 'idle', 'frente', Math.max(1, Math.min(3, Number(m?.formaFase) || 1)))?.url?.replace(/\.webm$/i, '.webp') || arteDe(m);
+  function renderAcoesFicha(eq, m) {
+    if (!m) return '';
+    const idx = eq.findIndex((u) => u.uid === m.uid);
+    if (idx < 0) return '';
+    const estoquePocoes = hwDe(save()).pocoes || {};
+    const totalPocoes = Object.values(estoquePocoes).reduce((soma, n) => soma + (Number(n) || 0), 0);
+    const tier = tierDaUnidade(m);
+    const reqTier = TIER_CFG.itensPorTier[tier];
+    const qtdTier = reqTier ? Number(save().idle?.mochila?.itensTier?.[reqTier.id] || 0) : 0;
+    const previewEstrela = preverSubirEstrela(eq, idx);
+    const copiasDisponiveis = eq.filter((u) => u.uid !== m.uid && u.especie === m.especie).length;
+    const custoEstrela = previewEstrela.custo;
+    const resumoEstrela = estrelasDaUnidade(m) >= ESTRELAS_CFG.max
+      ? `Máximo ${ESTRELAS_CFG.max}★`
+      : previewEstrela.ok
+      ? (custoEstrela > 0 ? `Cópias: ${copiasDisponiveis}/${custoEstrela}` : 'Sem cópia até 5★')
+      : (custoEstrela != null ? `Cópias: ${copiasDisponiveis}/${custoEstrela}` : 'Custo em aberto');
+    return `<div class="eq-sheet-controls">
+      <div class="eq-sheet-action">
+        <button type="button" data-eq-pocoes-toggle="1" aria-expanded="${pocoesAbertas}" title="Usar poções de XP no Onírico selecionado">🧪 Level + · ${totalPocoes}</button>
+        <small>Poções de XP</small>
+      </div>
+      <div class="eq-sheet-action">
+        <button type="button" data-eq-tier-up="${esc(m.uid)}" title="${esc(reqTier ? `${reqTier.nome}: ${qtdTier}/${reqTier.qtd}` : 'Tier máximo')}">Tier Up · T${tier}</button>
+        <small>${reqTier ? `${qtdTier}/${reqTier.qtd} · ${esc(reqTier.nome)}` : 'Tier máximo (T5)'}</small>
+      </div>
+      <div class="eq-sheet-action">
+        <button type="button" data-eq-star-up="${esc(m.uid)}" title="${esc(previewEstrela.motivo || resumoEstrela)}">Star Up · ${estrelasDaUnidade(m)}★</button>
+        <small>${esc(resumoEstrela)}</small>
+      </div>
+      <div class="eq-level-menu" ${pocoesAbertas ? '' : 'hidden'}><b>Escolha uma poção para ${esc(m.especie)}</b><div class="eq-level-potions">${Object.entries(POCOES).map(([id, p]) => {
+        const qtd = estoquePocoes[id] || 0;
+        return `<button type="button" class="btn-sec" data-eq-pocao="${esc(id)}" data-eq-pocao-alvo="${esc(m.uid)}" ${qtd ? '' : 'disabled'} title="${esc(p.nome)} · +${p.xp} XP">🧪 ${esc(p.nome)} ×${qtd}</button>`;
+      }).join('')}</div></div>
+    </div>`;
+  }
   function abaEquipe() {
     const idle = save().idle, eq = idle.equipe || [], f = R.formacaoDe(idle);
     if (fichaUid && eq.some((o) => o.uid === fichaUid)) {
@@ -1045,13 +1100,14 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
           <div class="eq-bonus"><b>Bônus aplicados</b><br>Tier T${ff.tier}: +${fmtPct(ff.bonusTier)} atributos<br>Estrelas ${ff.estrelas}★: +${fmtPct(ff.bonusEstrelas)}<br>${ff.categoriaPoder === 'exclusivo_banner' ? 'Exclusivo de banner: +30% poder' : ff.categoriaPoder === 'chefe_recrutado' ? 'Chefe recrutado: +20% poder' : 'Poder base da linhagem'}</div>` : '<h3>Equipe vazia</h3><p>Adicione Oníricos à formação para ver os atributos.</p>'}
         <div style="margin-top:9px"><b style="color:#ffe3a1;font-size:11px">FORMAÇÃO ${f.filter(Boolean).length}/4</b><div class="eq-form-compact">${formacaoCompacta}</div></div>
         ${selEq?.tipo === 'vaga' && f[selEq.vaga] ? `<button class="btn-sec" data-eq-tirar="${selEq.vaga}" style="width:100%;margin-top:4px">Retirar da posição ${selEq.vaga + 1}</button>` : ''}${selEq ? '<button class="btn-sec" data-eq-cancelar="1" style="width:100%;margin-top:4px">Cancelar seleção</button>' : ''}
-        ${uidFoco ? `<button class="btn-pri" data-ficha-abrir="${uidFoco}" style="width:100%;margin-top:6px">Ficha &amp; Evolução</button>` : ''}${renderPocoesEquipe(uidFoco)}
+        ${uidFoco ? `<button class="btn-pri" data-ficha-abrir="${uidFoco}" style="width:100%;margin-top:6px">Ficha &amp; Evolução</button>` : ''}
       </section>
       <section class="eq-sheet-panel eq-sheet-stage" aria-label="Onírico e equipamentos">
         <div class="eq-gear-col">${relItems.slice(0, 2).join('')}</div>
-        <div class="eq-sheet-art">${emFoco ? `<img src="${arteDe(emFoco)}" alt="${esc(emFoco.especie)}">` : '<span>Selecione um Onírico</span>'}</div>
+        <div class="eq-sheet-art">${emFoco ? `<img src="${arteIdleFicha(emFoco)}" data-art-fallback="${esc(arteDe(emFoco))}" alt="${esc(emFoco.especie)}" onerror="this.onerror=null;this.src=this.dataset.artFallback">` : '<span>Selecione um Onírico</span>'}</div>
         <div class="eq-gear-col">${relItems.slice(2).join('')}</div>
-        <div class="eq-gear-foot">${armaHtml}</div>
+        ${armaHtml ? `<div class="eq-gear-foot">${armaHtml}</div>` : ''}
+        ${renderAcoesFicha(eq, emFoco)}
       </section>
       <section class="eq-sheet-panel eq-sheet-roster" aria-label="Oníricos da conta"><h4>Oníricos · ${eq.length}</h4>${renderFiltrosEquipe(atributos)}<div class="eq-sheet-roster-list">${col || '<p>Nenhum Onírico corresponde aos filtros.</p>'}</div></section>
     </div>`;
@@ -1059,6 +1115,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
   function tocarEquipe(d) {
     const idle = save().idle;
     if (d.eqReliquiasUid) { reliquiasUi.uid = d.eqReliquiasUid; painel = 'reliquias'; aba = 0; return true; }
+    if (d.eqPocoesToggle !== undefined) { pocoesAbertas = !pocoesAbertas; return true; }
     if (d.eqPocao) {
       const alvo = String(d.eqPocaoAlvo || fichaUid || '');
       const idx = (idle.equipe || []).findIndex((m) => m.uid === alvo);
@@ -1069,6 +1126,26 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
         if (avancarTutorialInterativo(save(), 'pocao')) mostrarToast('Pronto! Seu Onírico recebeu XP. Continue sua aventura.', 3500);
         salvar();
       }
+      return true;
+    }
+    if (d.eqTierUp) {
+      const idx = (idle.equipe || []).findIndex((m) => m.uid === d.eqTierUp);
+      if (idx < 0) { mostrarToast('Onírico não encontrado.', 2600); return true; }
+      const resultado = subirTierUnidade(save(), idx);
+      mostrarToast(resultado.ok
+        ? `${resultado.unidade.especie}: T${resultado.de} → T${resultado.para} · consumiu ${resultado.itemConsumido.nome}`
+        : resultado.motivo, 3200);
+      if (resultado.ok) salvar();
+      return true;
+    }
+    if (d.eqStarUp) {
+      const idx = (idle.equipe || []).findIndex((m) => m.uid === d.eqStarUp);
+      if (idx < 0) { mostrarToast('Onírico não encontrado.', 2600); return true; }
+      const resultado = subirEstrela(save(), idx);
+      mostrarToast(resultado.ok
+        ? `${resultado.unidade.especie}: ${resultado.de}★ → ${resultado.para}★ · ${resultado.consumidas.length} cópia(s) consumida(s)`
+        : resultado.motivo, 3200);
+      if (resultado.ok) salvar();
       return true;
     }
     if (d.fichaFechar) { fichaUid = null; $('#exp-corpo').scrollTop = 0; return true; }
@@ -1084,7 +1161,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     if (d.eqTirar !== undefined) { if (!R.tirarDaVaga(idle, Number(d.eqTirar))) mostrarToast('Mantenha ao menos um Onírico na formação.', 2200); selEq = null; salvar(); return true; }
     if (d.eqCol) {
       if (selEq?.tipo === 'vaga') { R.colocarNaVaga(idle, d.eqCol, selEq.vaga); selEq = null; salvar(); }
-      else { fichaUid = null; selEq = { tipo: 'col', uid: d.eqCol }; }
+      else { fichaUid = null; pocoesAbertas = false; selEq = { tipo: 'col', uid: d.eqCol }; }
       return true;
     }
     if (d.eqVaga !== undefined) {

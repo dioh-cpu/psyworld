@@ -195,7 +195,7 @@ test('Interfaces da Prévia: controles de Esferas/Captura/Relíquias removidos, 
   assert.equal(uiIdle.includes('login/dia-hoje.png'), true);
   assert.equal(expansao.includes('data-rev-lutar'), true);
   assert.equal(expansao.includes('data-rev-craft'), true);
-  assert.equal(expansao.includes('equipe/fundo.webp'), true);
+  assert.equal(expansao.includes('equipe/fundo-ficha-16x9.webp'), true);
   assert.equal(expansao.includes('menus-v1/ficha/fundo.webp'), true);
   assert.equal(expansao.includes('menus-v1/chefes/fundo.webp'), true);
   assert.equal(expansao.includes('arte: rf.arteForma'), true);
