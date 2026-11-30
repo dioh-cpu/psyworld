@@ -8,3 +8,28 @@
 | 2026-11-30 | Tela da Equipe: palco e ficha | FEITO | [PR #270](https://github.com/dioh-cpu/psyworld/pull/270), merge `4a9b2d17`; correção visual [#273](https://github.com/dioh-cpu/psyworld/pull/273), merge `924886dd` | A ficha exibe arte transparente em alta resolução (1536×864) da forma atual, sem ampliar o preview de idle 256×256. Level +/Tier Up/Star Up; corpo inteiro visível. `npm test`: 477 JS + 75 Python; E2E 1280×720, 844×390 e 740×360; 0 erros de página/HTTP. Capturas em `docs/qa-equipe-arte-alta/`. | Sem pendência visual na ficha; idle animado permanece nas telas de Refúgio e batalha. |
 | 2026-11-30 | Animações em batalha e no Refúgio | FEITO | [PR #271](https://github.com/dioh-cpu/psyworld/pull/271), merge `327ebe1c` | dioh292 integrou loops WebM alfa para 19 formas do Banner Permanente e 3 iniciais. E2E em batalha e Refúgio passou nos três tamanhos; 0 erros de página/HTTP. | Fanalino, Xistolim e Cerifogo ainda não têm vídeo; podem ser acrescentados quando os assets estiverem disponíveis. |
 | 2026-11-30 | Idle frontal HD na Equipe | FEITO | [PR #276](https://github.com/dioh-cpu/psyworld/pull/276), merge `2fa36fa7` | 19 formas permanentes ganharam loops frontais WebM alpha 512×512 usando os MP4 1080p originais; inventário usa os loops HD e batalha/Refúgio mantêm os atuais. `npm test`: 477 JS + 75 Python; E2E 1280×720, 844×390 e 740×360. | Brasinha, Gotalume e Sementil não têm fontes frontais HD; arte estática até o usuário fornecer novos frames. ZIP com 25 referências PNG 256×256 entregue ao usuário. |
+
+## Direção nova (30/11, decisão do usuário)
+
+Cada tarefa tem um responsável externo. O chat não executa mais nada; os agentes de fora assumem e registram aqui.
+
+| data | tarefa | estado | PR/commit | feito | precisa / responsável |
+|---|---|---|---|---|---|
+| 2026-11-30 | Remover a Campanha principal por completo | PENDENTE | — | Some do jogo, com os menus e o fluxo ligados a ela (`regiao1-conta.js`, `abrirRefugioPrimeiro`). A Campanha Mini fica. | asutaroto291 |
+| 2026-11-30 | Remover Mundo e Reinos | PENDENTE | — | Retirar os dois do menu e do fluxo. | asutaroto291 |
+| 2026-11-30 | Autoavanço entre fases (Torre e demais modos mantidos) | PENDENTE | — | Batalha automática deve ir direto para a próxima fase; hoje não vai. | dioh292 |
+| 2026-11-30 | Remover a faixa da habilidade especial | PENDENTE | — | Sprite cortada no efeito; remover a faixa agora, nova arte fica para depois. | dioh292 |
+| 2026-11-30 | Passe: borda prata na trilha FREE e sem bordas nas missões | EM ANDAMENTO | [PR #269](https://github.com/dioh-cpu/psyworld/pull/269) (aberto, não mesclado) | Visual pedido; validação local pendente. | Bia |
+| 2026-11-30 | XP do Passe (+10 por vitória da Campanha Mini) | EM ANDAMENTO | [PR #268](https://github.com/dioh-cpu/psyworld/pull/268) (aberto, não mesclado) | Implementado; falta integrar na `lab`. | Luna |
+| 2026-11-30 | Ficha da Equipe: fundo transparente e zoom do card | PENDENTE | — | Fundo do card transparente mostrando a arte da Equipe; aumentar o zoom do centro do inventário. | Bia |
+| 2026-11-30 | Sprite correta no idle de casa | PENDENTE | — | Usar os idle novos em todos os lugares onde aparece o Onírico. | Bia |
+| 2026-11-30 | Arte do menu de ficha (mesma proporção, sem bordas de menu) | PENDENTE | — | Gerar arte idêntica em proporção à ficha atual; bordas só nos cards, indicando raridade. | GPT/Codex |
+| 2026-11-30 | Layout da batalha: proporção e tela cheia | PENDENTE | — | Arte encaixada na tela inteira, Oníricos com espaço entre si e habilidades corretas. | Luna |
+| 2026-11-30 | MP4 de todos os Oníricos do Refúgio | PENDENTE | [PR #271](https://github.com/dioh-cpu/psyworld/pull/271) (integrado, cobertura incompleta) | Verificar quais Oníricos ainda não aparecem com o vídeo; o usuário gerou o MP4 de todos do banner. | Luna |
+| 2026-11-30 | Área Idle grande com combate em tempo real | BLOQUEADO | — | Próxima fase de produto, após remoções acima. | Use 291 (depois que as remoções forem feitas) |
+| 2026-11-30 | Posições fixas e IA em tempo real | PENDENTE | branch `use291/posicoes-fixas` (sem PR) | Restaurar a asserção de espaçamento do teste (commit 9dff3c1 a removeu) e abrir PR em rascunho. | Use 291 |
+
+Integradas na `lab` neste ciclo: #261, #262, #263, #264, #265, #266, #267, #270, #271, #272, #273, #276.
+Ainda abertas, não mescladas: #268 e #269.
+Campanha Mini: mantida como modo secundário, por turnos.
+Idle: foco principal, com áreas grandes de farm e combate em tempo real.
