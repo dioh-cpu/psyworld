@@ -68,3 +68,11 @@ Idle: foco principal, com áreas grandes de farm e combate em tempo real.
 Regras para todos: branch própria a partir da `lab`; `npm test` verde; E2E nas 3 resoluções antes de merge; merge só com aprovação do usuário; nunca na `main`.
 
 > Correção ao prompt do Use 291 (30/11): os exemplos de teste são **nível** e **estrelas**, não misturados. Nível: chefe do capítulo 3 = nível 38 (teto acumulado 10 + 13 + 15). Estrelas: capítulo 2 = 39 (13 fases × 3). T5 sazonal com base 50: (50 + 500) × 1,8 = 990 HP.
+
+## Autorização (30/11, usuário)
+
+- Autorizado: **commit 1 (predicado das Torres por capítulo concluído)** e **commit 2 (fases por capítulo 10/13/15/20 com testes)**, em branch própria a partir da lab.
+- Mapa da etapa 1 (remoção de Campanha principal, Mundo e Reinos): deve ser enviado ao usuário antes de qualquer commit de remoção. Não remover antes da aprovação.
+- Predicados: Elementais, sazonal, quinzenal, mensal e passe em `cm.capitulosConcluidos[4]`; luz e trevas em `[4]`; Torre Única em `[10]`. Fase escondida fora de qualquer predicado.
+- Testes obrigatórios: capítulo 3 concluído não libera Torre; capítulo 4 libera; Torre Única só com o 10; chefe do capítulo 3 = nível 30; chefe do capítulo 10 = nível 100; estrelas do capítulo 2 = 39.
+- Calibração dos capítulos 2 a 12 precisa de revisão posterior por outro agente.
