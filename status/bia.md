@@ -64,3 +64,7 @@ Fila geral no [md global prioridade](../md%20global%20prioridade.md).
 - Vista de cima em ângulo, altura parecida com a de um Pokétibia em versão mobile.
 - Zoom + e - disponível para o jogador.
 - Aplicar na tela de batalha em tempo real e no Idle quando o Use 291 entregar a regra.
+
+## Pendências de pronto (30/11, coordenador)
+- #223 (tutorial), #220 (invocação) e #219 (missões): você termina, testa em retrato e paisagem, roda E2E nas 3 resoluções e comenta "pronto para merge na lab".
+- Batalha em tempo real e câmera: você renderiza; o Use 291 define os valores.

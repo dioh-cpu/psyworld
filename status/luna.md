@@ -48,3 +48,6 @@
 ## Passagem (30/11, do usuário)
 - Textos do tutorial (#207) passam para o Use 291. Você não precisa mais fechar o PR.
 - Conferência no celular continua sua quando houver tela nova.
+
+## Pendências de pronto (30/11, coordenador)
+- #207 (textos do tutorial): você fecha o texto, espera a confirmação de layout da Bia e comenta "pronto para merge na lab".
