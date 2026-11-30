@@ -43,3 +43,6 @@ Fila geral no [md global prioridade](../md%20global%20prioridade.md).
 
 ## Nova pendência (30/11)
 - Layout da batalha em paisagem: a escala e os badges de HP e nível estão ruins; a barra de comandos fica apertada. Corrigir a tela de batalha em retrato e paisagem (dona da UI). E2E nas 3 resoluções e marcar pronto.
+
+## Atualização (30/11)
+- Batalha em paisagem: continua com você (precisa de navegador). Pode mesclar na lab depois do E2E nas 3 resoluções registrado no PR.

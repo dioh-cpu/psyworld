@@ -12,3 +12,6 @@ Sem tarefa aberta minha; nenhum outro status cita pendência para mim.
 
 ## Nova pendência (30/11)
 - Retirar do fluxo do jogo a Campanha principal e o Reino: só Idle e Campanha Mini ficam acessíveis. Mapear o que depende dessas fases (menus, botões, rotas, kits de Reino) e registrar o que sai do fluxo, sem apagar código ainda.
+
+## Atualização (30/11)
+- A retirada de Campanha principal e Reino foi designada ao Use 291 (ver status/use291.md). Você fica só como revisor de regra, se o usuário pedir.
