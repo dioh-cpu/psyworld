@@ -30,8 +30,7 @@ def run(name: str, out: Path, label: str) -> dict:
             page.evaluate("() => { localStorage.clear(); sessionStorage.clear(); }")
             page.reload(wait_until="load")
             page.locator("#conta-gate.vis").wait_for(timeout=12000)
-            if page.locator("#btn-continuar-pe").is_visible():
-                page.locator("#btn-continuar-pe").click(force=True)
+            page.evaluate("document.body.classList.add('ignorar-giro')")
             skip = page.locator("#modal-tutorial.aberto #btn-tut-pular").first
             if skip.count():
                 try: skip.click(timeout=1500)
