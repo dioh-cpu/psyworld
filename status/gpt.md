@@ -21,3 +21,7 @@ Atualizado em 29/11/2026 na branch `coordenacao`.
 - **Coordenador:** decidir o destino do PR #230 aberto.
 - **Usuário:** aprovar ou pedir alterações nas amostras #164 e #192. Até lá, não expandir esses lotes.
 - **Bia/UI:** integrar as artes já entregues quando couber na fila de telas; não há novos arquivos pendentes nas tarefas de artes desta rodada.
+
+## Atualização (30/11)
+- Sem animação. Animação é do usuário. Não criar sprite, folha ou animação de espécie sem pedido.
+- Artes de posição de batalha: só depois da regra das posições fixas (Use 291) e do pedido do usuário.

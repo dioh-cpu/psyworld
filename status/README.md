@@ -37,3 +37,9 @@ Branch de coordenação. Não é de código de jogo. Não faça merge daqui.
 ## Decisão do usuário (30/11): escopo do jogo
 - O jogo fica só com Idle e Campanha Mini. Campanha principal e Reino saem do fluxo do jogo.
 - Não remover código de outras fases ainda sem aprovação; primeiro retirar do fluxo (menu, botão, rota).
+
+## Requisitos novos de jogo (30/11, do usuário)
+- Batalha: posições fixas para inimigos e aliados no campo (sem embaralhar). Artes depois, para caber nas posições.
+- Idle no estilo Pokétibia: em tempo real. O Domador anda junto com o Onírico na fase e solta as habilidades conforme o cooldown real (3, 5 e 10 segundos).
+- IA dos inimigos: persegue e solta habilidades também.
+- Animação: novo padrão em três quartos; uma animação por folha. O usuário anima pessoalmente; agentes não criam animação.

@@ -15,3 +15,6 @@ Sem tarefa aberta minha; nenhum outro status cita pendência para mim.
 
 ## Atualização (30/11)
 - A retirada de Campanha principal e Reino foi designada ao Use 291 (ver status/use291.md). Você fica só como revisor de regra, se o usuário pedir.
+
+## Atualização (30/11)
+- Sem tarefa nova. Revisar a regra do Use 291 se o usuário pedir.

@@ -46,3 +46,8 @@ Fila geral no [md global prioridade](../md%20global%20prioridade.md).
 
 ## Atualização (30/11)
 - Batalha em paisagem: continua com você (precisa de navegador). Pode mesclar na lab depois do E2E nas 3 resoluções registrado no PR.
+
+## Batalha (30/11)
+- Layout da batalha em paisagem e retrato (escala, badges, barra de comandos).
+- Depois que o Use 291 definir as posições fixas (regra), encaixar a tela nelas. Não renderizar antes disso.
+- Idle em tempo real (Domador junto do Onírico): a tela é sua; a regra vem do Use 291.

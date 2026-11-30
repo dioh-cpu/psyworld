@@ -13,3 +13,6 @@
 - **asutaroto291:** retirada da Campanha principal, Mundo e Reinos (preservando Campanha Mini).
 - **MD:** registrar a nova direção (foco Idle em áreas grandes com combate em tempo real) no documento global.
 - **Luna:** PR #272 (arena em tela cheia) — aguarda integração na `lab`.
+
+## E2E (30/11)
+- Ao receber um PR de tela do Use 291 (Campanha/Reino) ou da Bia (batalha, Idle), rodar E2E nas 3 resoluções e registrar no PR. É o que libera o merge.
