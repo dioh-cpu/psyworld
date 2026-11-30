@@ -1,0 +1,71 @@
+# Spec — Balance de status por tier e categoria, e modos de dificuldade
+
+Proposta de 30/11/2026, com base nas decisões do usuário. Números marcados como cálculo são aritmética sobre a base; os marcados como proposta precisam de aprovação e simulação.
+
+## 1. Base
+
+- Base do T1 da Campanha Mini: **50 HP, 20 ATK, 30 DEF**.
+- Bônus de tier da campanha: T1 +10%, T2 +20%, T3 +40%, T4 +60%, T5 +80%.
+- Bônus por categoria de banner (tabela final, `SPEC_BONUS_T5_POR_BANNER.md`, seção 6).
+
+## 2. Status resultantes (cálculo)
+
+Campanha (bônus de tier):
+
+| Tier | HP | ATK | DEF |
+|---|---|---|---|
+| T1 (+10%) | 55 | 22 | 33 |
+| T2 (+20%) | 60 | 24 | 36 |
+| T3 (+40%) | 70 | 28 | 42 |
+| T4 (+60%) | 80 | 32 | 48 |
+| T5 (+80%) | 90 | 36 | 54 |
+
+Banners, extremos (cálculo, com a tabela por categoria):
+
+| Categoria | Tier | Bônus | HP | ATK | DEF |
+|---|---|---|---|---|---|
+| Permanente | T1 | 16,4% | 58,2 | 23,3 | 34,9 |
+| Permanente | T5 | 40% | 70 | 28 | 42 |
+| Semanal | T5 | 50% | 75 | 30 | 45 |
+| Quinzenal | T5 | 60% | 80 | 32 | 48 |
+| Mensal / Passe | T5 | 70% | 85 | 34 | 51 |
+| Sazonal | T1 | 32,8% | 66,4 | 26,6 | 39,8 |
+| Sazonal | T5 | 80% | 90 | 36 | 54 |
+
+Leitura: um T5 permanente (70 HP) fica acima de um T1 sazonal (66,4 HP), e abaixo de um T4 da campanha (80 HP). Isso é o esperado: a chance de T5 no permanente é 5%, contra 1% no sazonal.
+
+## 3. Problema de balance que os números mostram
+
+- **O salto entre tiers é pequeno em termos absolutos.** De T1 a T5 da campanha, o HP vai de 55 a 90 (+64%). Com base de 50, a diferença entre tiers é de poucos pontos. Sugestão: manter a tabela de bônus, mas escalar a base por tier (T5 com multiplicador maior, como o usuário pediu: "muito mais forte que os outros").
+- **Campanha T4 supera banner T5 permanente.** Isso é aceitável se o permanente for a categoria mais fácil (ele é: 5% e pity menor). Confirmar.
+- **Dano não está definido.** Esta tabela só cobre HP, ATK e DEF. Sem a fórmula de dano, não dá para saber se um T5 realmente vence um T4. Sugestão: definir a fórmula antes de fechar os números.
+
+## 4. Modos de dificuldade (proposta)
+
+Ordem: após o capítulo 12, o jogo libera o modo seguinte, que repete os 12 capítulos com inimigos mais fortes.
+
+| Modo | Multiplicador de força dos inimigos | Multiplicador de recompensa | Observação |
+|---|---|---|---|
+| Normal | ×1,0 | ×1,0 | Os 12 capítulos |
+| Difícil | ×1,5 | ×1,5 | Libera após o Normal |
+| Infernal | ×2,2 | ×2,0 | Inimigos com um elemento a mais |
+| Modos seguintes | +0,7 por modo | +0,5 por modo | Ex.: 4º modo ×3,0 |
+
+Dentro de cada modo, a dificuldade por capítulo segue a proposta anterior: +8% por capítulo até o 5, depois +5%.
+
+Exemplo, capítulo 12 no Infernal: multiplicador de capítulo 1,67 × multiplicador do modo 2,2 = **×3,67** sobre a força base do capítulo 1.
+
+## 5. Recomendações
+
+1. Não mexer na chance de T5 por modo. A chance é do banner, não da dificuldade. Mexer na chance tornaria o pity inconsistente.
+2. Manter o pity de T5 (200 acima do permanente, 150 no permanente) em todos os modos. Cada modo novo não deve reduzir o pity.
+3. Recompensa de ticket e de ovo cresce com o modo, mas os ovos continuam limitados a T1–T3, como definido.
+4. Medir cada modo com simulador antes de liberar. Meta de vitória: Normal como hoje (fases 1–3 ~95%, 4–7 ~85%, 8–10 ~70%); Difícil com metas 10 pontos mais baixas; Infernal com metas 20 pontos mais baixas.
+5. Definir a fórmula de dano antes de publicar qualquer modo.
+
+## 6. Pontos a confirmar
+
+- Fórmula de dano e como a DEF reduz o dano.
+- Se o bônus de tier soma à base (como nos cálculos acima) ou multiplica.
+- Se o multiplicador por modo afeta só os inimigos, ou também o drop.
+- Quantos modos existem (o pedido diz "e por aí vai").
