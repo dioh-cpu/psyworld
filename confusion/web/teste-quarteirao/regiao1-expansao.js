@@ -424,7 +424,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     #modal-exp .eq-sheet-stage { position:relative; display:grid; grid-template-columns:72px minmax(0,1fr) 72px; grid-template-rows:minmax(0,1fr) auto auto; align-items:center; overflow:hidden; min-height:360px; background:transparent; box-shadow:none; }
     #modal-exp .eq-sheet-stage::before { content:''; position:absolute; inset:0; background:transparent; pointer-events:none; }
     #modal-exp .eq-sheet-art { z-index:1; min-width:0; height:100%; min-height:300px; display:flex; align-items:center; justify-content:center; }
-    #modal-exp .eq-sheet-art img { width:190%; height:100%; max-width:none; max-height:min(82vh,700px); object-fit:contain; object-position:center; transform:scale(2.1); transform-origin:center bottom; filter:drop-shadow(0 10px 14px #000c) drop-shadow(0 0 20px #e9adff55); }
+    #modal-exp .eq-sheet-art img { width:190%; height:100%; max-width:none; max-height:min(82vh,700px); object-fit:contain; object-position:center bottom; filter:drop-shadow(0 8px 12px #0009); }
     #modal-exp .eq-gear-col { position:relative;z-index:2; display:flex; flex-direction:column; justify-content:space-evenly; gap:8px; height:100%; }
     #modal-exp .eq-gear { display:grid; place-items:center; gap:2px; width:68px; min-height:66px; padding:5px 3px; color:#f8ebd9; border:1px solid #b98e5e; border-radius:10px; background:linear-gradient(145deg,#352441ed,#120d1def); box-shadow:0 3px 12px #0009,inset 0 0 12px #f6d09513; font-size:9px; text-align:center; cursor:pointer; }
     #modal-exp .eq-gear img { width:28px; height:28px; object-fit:contain; filter:drop-shadow(0 2px 3px #000b); }
@@ -468,7 +468,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       #modal-exp[data-tela="equipe"] .eq-level-menu { width:min(240px,100%); }
       #modal-exp[data-tela="equipe"] .eq-sheet-stage { min-height:0; }
       #modal-exp[data-tela="equipe"] .eq-sheet-art { min-height:0; }
-      #modal-exp[data-tela="equipe"] .eq-sheet-art img { height:100%; max-height:calc(100dvh - 105px); transform:scale(2.6); transform-origin:center bottom; }
+      #modal-exp[data-tela="equipe"] .eq-sheet-art img { height:100%; max-height:calc(100dvh - 105px); transform:scale(1.35); transform-origin:center bottom; }
       #modal-exp[data-tela="equipe"] .eq-gear { width:54px; min-height:43px; padding:2px; gap:1px; font-size:8px; }
       #modal-exp[data-tela="equipe"] .eq-gear img { width:20px; height:20px; }
       #modal-exp[data-tela="equipe"] .eq-gear b { font-size:9px; }
@@ -1010,7 +1010,8 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       }).join('')}</div>
     </section>`;
   }
-  const arteIdleFicha = (m) => resolverAnimacaoOnirico(m?.especie, 'idle', 'frente', Math.max(1, Math.min(3, Number(m?.formaFase) || 1)))?.url?.replace(/\.webm$/i, '.webp') || arteDe(m);
+  // A ficha usa a ilustração transparente em resolução completa. Os previews de idle
+  // (256×256) são sprites de jogo e não devem ser ampliados como retrato principal.
   function renderAcoesFicha(eq, m) {
     if (!m) return '';
     const idx = eq.findIndex((u) => u.uid === m.uid);
@@ -1104,7 +1105,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       </section>
       <section class="eq-sheet-panel eq-sheet-stage" aria-label="Onírico e equipamentos">
         <div class="eq-gear-col">${relItems.slice(0, 2).join('')}</div>
-        <div class="eq-sheet-art">${emFoco ? `<img src="${arteIdleFicha(emFoco)}" data-art-fallback="${esc(arteDe(emFoco))}" alt="${esc(emFoco.especie)}" onerror="this.onerror=null;this.src=this.dataset.artFallback">` : '<span>Selecione um Onírico</span>'}</div>
+        <div class="eq-sheet-art">${emFoco ? `<img src="${esc(arteDe(emFoco))}" alt="${esc(emFoco.especie)}" loading="eager">` : '<span>Selecione um Onírico</span>'}</div>
         <div class="eq-gear-col">${relItems.slice(2).join('')}</div>
         ${armaHtml ? `<div class="eq-gear-foot">${armaHtml}</div>` : ''}
         ${renderAcoesFicha(eq, emFoco)}
