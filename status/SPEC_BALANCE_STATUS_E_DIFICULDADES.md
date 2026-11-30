@@ -268,3 +268,17 @@ Ou seja, a progressão de nível termina cedo em cada capítulo. Ajuste a decidi
 - Luz: 27 − 3 = **24 formas**.
 - Trevas: **18 formas** no banner (sem as 7 de Halloween).
 - Banner de luz e trevas, total: 24 + 18 = **42 formas**.
+
+## 23. Correção: fase escondida (usuário, 30/11)
+
+- A fase escondida de cada capítulo **é a endless zone**. Não libera Torres.
+- O que libera as Torres: concluir o capítulo 1 (fases 1 a 10). A pergunta sobre a fase escondida não se aplica à liberação.
+- As referências anteriores à fase escondida como condição de liberação ficam canceladas.
+
+## 24. Poções de nível (usuário, 30/11) — em aberto
+
+- Poções: pequena, média e grande.
+- XP dado por poção proporcional à raridade (ex.: pequena < média < grande).
+- Regra de balance: um Onírico deve chegar ao chefe do capítulo sem poção no nível do chefe. Exemplo: chefe do capítulo 1 = nível 10.
+- A partir daí, deduz-se quantas poções a campanha deve dar até o chefe (ex.: nas 9 fases antes do chefe do capítulo 1).
+- **Não há curva de XP definida** (o usuário adiou a curva de XP). Sem a XP necessária por nível e a XP ganha por fase, o número de poções não fecha.
