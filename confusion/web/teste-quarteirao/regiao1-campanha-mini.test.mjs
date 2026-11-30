@@ -24,6 +24,7 @@ import { criarUnidade, criarBatalha, resumoBatalha } from './regiao1-estrategia-
 import { hwDe } from './regiao1-halloween-regras.js';
 import { expDe } from './regiao1-exp-regras.js';
 import { ENCONTROS_ALTOS_AMBAR } from './regiao2-altos-ambar.js';
+import { OVOS_DROP_CFG, sortearOvo } from './regiao1-ovos-regras.js';
 import { validateSave } from '../../../api/_lib/confusion-save-lib.js';
 
 const novoSave = () => {
@@ -199,6 +200,28 @@ test('Campanha Mini: 3 estrelas via resumoBatalha(b) (reviver conta), liberaçã
   assert.equal(expDe(s).tickets, 30); // Cap 1 + 2 + 3
   assert.equal(expDe(s).ticketsSemanais, 10); // Cap 3
   assert.equal(statusCapitulo(s, 1).estrelas, 30);
+});
+
+test('Campanha Mini: ovo tem 3% fixos por missão vencida e não duplica ao liquidar a mesma batalha', () => {
+  assert.equal(OVOS_DROP_CFG.campanhaMini, 0.03);
+  assert.equal(sortearOvo(() => 0.0299, OVOS_DROP_CFG.campanhaMini), true);
+  assert.equal(sortearOvo(() => 0.03, OVOS_DROP_CFG.campanhaMini), false);
+  const s = novoSave();
+  const bMini = { fim: 'vitoria', todosVivos: true, classes: { guerreiro: 1 }, elementos: { fogo: 1 }, supremasUsadas: 1 };
+  const ganho = concluirFaseCampanhaMini(s, '1-1', bMini, { batalhaId: 'ovo-cm-ok', agoraMs: 1234, rng: () => 0 });
+  assert.equal(ganho.premios.ovos, 1);
+  assert.equal(s.idle.mochila.ovos.length, 1);
+  assert.equal(s.idle.mochila.ovos[0].origem, 'campanha-mini');
+  assert.ok(s.idle.mochila.ovos[0].especie);
+
+  const duplicado = concluirFaseCampanhaMini(s, '1-1', bMini, { batalhaId: 'ovo-cm-ok', rng: () => 0 });
+  assert.equal(duplicado.jaPago, true);
+  assert.equal(s.idle.mochila.ovos.length, 1);
+
+  const sSemDrop = novoSave();
+  const sem = concluirFaseCampanhaMini(sSemDrop, '1-1', bMini, { batalhaId: 'ovo-cm-sem', rng: () => 1 });
+  assert.equal(sem.premios.ovos, 0);
+  assert.equal(sSemDrop.idle.mochila.ovos.length, 0);
 });
 
 test('Campanha Mini em ondas: fases 1-3 têm 2 ondas, 4-10 e escondida têm 3 ondas, sem custo de energia', async () => {

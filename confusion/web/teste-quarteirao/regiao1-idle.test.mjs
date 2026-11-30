@@ -22,6 +22,7 @@ import {
   registrarVotoPortal,
   resgatarLojaVoto,
 } from './regiao1-idle.js';
+import { OVOS_DROP_CFG, sortearOvo } from './regiao1-ovos-regras.js';
 
 test('Idle: ganho offline (AFK) respeita teto de 12h e aplica XP, Gold, Ovos e Fazenda', () => {
   const s = criarEstadoInicial();
@@ -38,6 +39,24 @@ test('Idle: ganho offline (AFK) respeita teto de 12h e aplica XP, Gold, Ovos e F
   aplicarGanhoOffline(s, ganho, 'Vaelith', t0);
   assert.ok(s.recompensas.gold >= ganho.gold);
   assert.ok(idle.jogador.abatesTotais >= ganho.abates);
+});
+
+test('Ovos no Auto ON e AFK usam chance fixa de 1%, sem bônus de Sorte', () => {
+  assert.equal(OVOS_DROP_CFG.autoIdle, 0.01);
+  assert.equal(sortearOvo(() => 0.0099, OVOS_DROP_CFG.autoIdle), true);
+  assert.equal(sortearOvo(() => 0.01, OVOS_DROP_CFG.autoIdle), false);
+
+  const s = criarEstadoInicial();
+  const idle = garantirEstadoIdle(s, 1_000);
+  idle.autoCaca.coletarOvos = true;
+  idle.jogador.atributos.sor = 99;
+  assert.equal(resolverAbateAuto(s, { especie: 'Brotavel', nivel: 6 }, () => 0).ovoDrop, true);
+
+  idle.ultimoTickMs = 1_000;
+  const off = calcularGanhoOffline(s, 6, 61_000, () => 0);
+  assert.equal(off.ovos, off.abates);
+  const sem = calcularGanhoOffline(s, 6, 61_000, () => 1);
+  assert.equal(sem.ovos, 0);
 });
 
 test('Codex Onírico concede bônus permanentes e entra no breakdown de Status', () => {
