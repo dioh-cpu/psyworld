@@ -211,4 +211,4 @@ Ou seja, a progressão de nível termina cedo em cada capítulo. Ajuste a decidi
 - **Trevas (noturno):** +30% de ATK, e +50% sobre a chance atual de causar efeito de status negativo.
 - **Luz (diurno):** +30% de HP, e +50% de cura sobre a cura das habilidades.
 - O +50% da luz vale só para habilidades de cura. O +50% das trevas é relativo: se a chance atual for 20%, passa a 30%.
-- Banner de diurno e noturno: os Oníricos de luz e trevas saem do banner permanente e entram nele. Liberação: a confirmar (o spec dizia capítulo 4; o último pedido disse capítulo 5).
+- Banner de diurno e noturno: os Oníricos de luz e trevas saem do banner permanente e entram nele. Liberação: **capítulo 5** (decisão do usuário, 30/11; substitui o capítulo 4 da seção anterior). Ao concluir o capítulo 4, o banner é liberado.
