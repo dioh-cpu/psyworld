@@ -25,7 +25,7 @@ O usuário confirmou que o +80% (sazonal) está ótimo. Os demais valem para a f
 | T4 | +60% |
 | T5 | +80% (base; varia por banner, ver tabela 1) |
 
-Substitui os valores antigos (T3 +30%, T4 +50%). Pendente de confirmação: a tabela 1 vale só para o bônus de T5, ou o bônus de T5 de cada banner substitui o +80% base?
+Substitui os valores antigos (T3 +30%, T4 +50%). O teto é 80% no T5 e reduz de 20 em 20 até 10% no T1 (80, 60, 40, 20, 10). Pendente de confirmação: a tabela 1 vale só para o bônus de T5, ou o bônus de T5 de cada banner substitui o +80% base?
 
 ## 2. Status base por tier e origem
 
