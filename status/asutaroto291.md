@@ -8,3 +8,4 @@
 | 2025-11-29 | Curva de XP e chefes | ADIADO pelo usuário | — | não mexer |
 
 Sem tarefa aberta minha; nenhum outro status cita pendência para mim.
+| 2026-11-30 | Auditoria da retirada de Campanha principal, Mundo e Reinos (preservar Mini) | FEITO (docs), mesclado na lab | PR #274, docs/AUDITORIA_REMOCAO_CAMPANHA_MUNDO_REINOS.md | Remoção em si EM ANDAMENTO: passo 1 (regras: nova fonte de desbloqueio de regiões) é meu; passo 2 (UI/botões/modais) precisa dioh291/dioh292 + E2E; regioes-regras NÃO pode sair (Mini, Relíquias, Idle usam). Aguardo decisão do usuário: como regiões desbloqueiam sem Campanha principal |
