@@ -69,3 +69,11 @@ Exemplo, capítulo 12 no Infernal: multiplicador de capítulo 1,67 × multiplica
 - Se o bônus de tier soma à base (como nos cálculos acima) ou multiplica.
 - Se o multiplicador por modo afeta só os inimigos, ou também o drop.
 - Quantos modos existem (o pedido diz "e por aí vai").
+
+## 7. Correção confirmada pelo usuário (30/11)
+
+- Os bônus 80/70/60/50/40 são **só do T5 dos banners** (sazonal, passe/mensal, quinzenal, semanal, permanente).
+- Cada tier abaixo do T5 perde 20% do valor do tier de cima.
+- **Campanha = permanente** (mesmos atributos). Usa a linha do permanente: T5 40%, T4 32%, T3 25,6%, T2 20,5%, T1 16,4%.
+- HP sobre base 50: **T5 70, T4 66, T3 62,8, T2 60,2, T1 58,2.**
+- Os valores 10/20/40/60/80 usados nas seções 2 e 1b anteriores **não valem para a campanha**. Estão obsoletos.
