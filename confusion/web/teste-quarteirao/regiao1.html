@@ -349,11 +349,14 @@
   .bat-log { background: #070e1c; border-radius: 8px; padding: 8px 10px; font-size: 12px; color: #cbd5e1; min-height: 44px; margin: 8px 0; line-height: 1.4; }
   .bat-acoes { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
 
-  #aviso-girar { position: fixed; inset: 0; z-index: 9999; background: rgba(9, 14, 28, .98); color: #e2f1ff; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: max(24px, env(safe-area-inset-top)) 24px max(24px, env(safe-area-inset-bottom)); text-align: center; }
+  #aviso-girar { position: fixed; inset: 0; z-index: 2147483647; background: rgba(9, 14, 28, .98); color: #e2f1ff; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: max(24px, env(safe-area-inset-top)) 24px max(24px, env(safe-area-inset-bottom)); text-align: center; }
   #aviso-girar h1 { margin: 0; font-size: clamp(22px, 6vw, 32px); }
   #aviso-girar p { max-width: 34rem; margin: 0; font-size: clamp(15px, 4vw, 18px); line-height: 1.45; }
   #aviso-girar .giro-status { min-height: 1.4em; color: #fbd38d; font-size: 14px; }
-  @media (orientation: portrait) and (pointer: coarse) { body:not(.ignorar-giro) #aviso-girar { display: flex; } }
+  @media (orientation: portrait) and (pointer: coarse) {
+    body:not(.ignorar-giro) #aviso-girar { display: flex; }
+    body.bloqueio-paisagem > :not(#aviso-girar) { visibility: hidden !important; pointer-events: none !important; }
+  }
     /* Kit visual menus-v1 (PR #63) */
     #modal-mochila .modal-card { background: linear-gradient(rgba(16,9,24,.78), rgba(16,9,24,.9)), url('../../../assets/confusion/interface/menus-v1/mochila/fundo.webp') center / cover no-repeat; }
     #modal-temporada .modal-card { background: linear-gradient(rgba(16,9,24,.8), rgba(16,9,24,.88)), url('../../../assets/confusion/interface/telas-v2/passe.webp') center / cover no-repeat, url('../../../assets/confusion/interface/menus-v1/passe/fundo.webp') center / cover no-repeat; }
@@ -762,15 +765,41 @@
 <script>
   const avisoGiro = document.getElementById('aviso-girar');
   const statusGiro = document.getElementById('giro-status');
+  let jogoIniciado = false;
+  const emRetratoMobile = () => matchMedia('(orientation: portrait) and (pointer: coarse)').matches && !document.body.classList.contains('ignorar-giro');
+  const carregarModulo = (src) => new Promise((resolve, reject) => {
+    const script = document.createElement('script');
+    script.type = 'module'; script.src = src; script.async = false;
+    script.onload = resolve; script.onerror = () => reject(new Error(`Falha ao iniciar ${src}`));
+    document.body.append(script);
+  });
+  async function iniciarJogoEmPaisagem() {
+    if (jogoIniciado || emRetratoMobile()) return;
+    jogoIniciado = true;
+    try {
+      await carregarModulo('./regiao1.js');
+      await carregarModulo('./regiao1-tela-cheia.js');
+    } catch (erro) {
+      jogoIniciado = false;
+      console.error(erro);
+    }
+  }
   const atualizarGiro = () => {
-    const bloquear = matchMedia('(orientation: portrait) and (pointer: coarse)').matches;
+    const bloquear = emRetratoMobile();
+    document.body.classList.toggle('bloqueio-paisagem', bloquear);
+    for (const elemento of document.body.children) {
+      if (elemento === avisoGiro || elemento.tagName === 'SCRIPT') continue;
+      elemento.toggleAttribute('inert', bloquear);
+    }
     avisoGiro.setAttribute('aria-hidden', String(!bloquear));
     statusGiro.textContent = bloquear
       ? 'Aguardando a rotação para paisagem.'
       : 'Paisagem ativa. Pode continuar jogando.';
+    if (!bloquear) iniciarJogoEmPaisagem();
   };
   matchMedia('(orientation: landscape)').addEventListener?.('change', atualizarGiro);
   addEventListener('resize', atualizarGiro);
+  addEventListener('orientationchange', atualizarGiro);
   atualizarGiro();
   document.getElementById('btn-forcar-paisagem').onclick = async () => {
     let entrouTelaCheia = false;
@@ -789,7 +818,5 @@
     }
   };
 </script>
-<script type="module" src="./regiao1.js"></script>
-<script type="module" src="./regiao1-tela-cheia.js"></script>
 </body>
 </html>
