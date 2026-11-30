@@ -41,7 +41,7 @@ Fonte de propriedade: `confusion/AGENTES.md`. Responsáveis por etapa: `status/T
 ## 4. Decisões em aberto (precisam do usuário)
 
 - **D1 — Área Idle:** tamanho dos mapas, número de zonas e o que é um "hunt". Sem isso a etapa C não tem alvo de tamanho.
-- **D2 — Pré-requisito das Torres:** o capítulo 1 conta a fase escondida? Proposta: não, só as 10 fases normais.
+- **D2 — RESOLVIDA (30/11):** a clareira secreta do capítulo 1 vira zona de ondas infinitas, liberada após concluir o capítulo 1. Ver `status/SPEC_ZONA_INFINITA_CAP1.md`. Premissas e dados em aberto estão no spec.
 - **D3 — Critério de desempenho:** os números da seção 5 do tutorial são proposta, não aprovados.
 - **D4 — Causa do 404 de `/api/confusion-config` e do Brasinha pequeno:** não confirmada. Verificar na URL da Vercel.
 
