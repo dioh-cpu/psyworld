@@ -790,22 +790,35 @@ input:not([type="checkbox"]):not([type="range"]), select {
   border-image: url('../../../assets/confusion/interface/feedback-rodada/molduras/moldura-torres.png') 108 / 6px stretch;
 }
 
-/* Batalha: mantém o título, a ordem dos turnos e os controles em áreas distintas. */
-#tela-batalha.arena { --altura-topo-campo: clamp(46px, 8vh, 56px); }
+/* O fundo cobre a tela toda; campo e formação usam sempre a referência 16:9.
+   Título/turnos e ações reservam suas bordas antes de dimensionar o campo. */
+#tela-batalha.arena {
+  --altura-topo-campo: 59px;
+  --espaco-rodape: calc(var(--altura-botao) + 16px + env(safe-area-inset-bottom, 0px));
+  --reserva-tutoria: 0px;
+  background-color: #1a0f22;
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
+}
 #tela-batalha.arena .tb-campo {
-  inset: 0;
-  width: auto;
+  inset: auto;
+  left: 50%;
+  top: calc(var(--altura-topo-campo) + 16px + (100% - var(--altura-topo-campo) - var(--espaco-rodape) - var(--reserva-tutoria) - 48px) / 2);
+  width: min(calc(100vw - 32px), calc((100dvh - var(--altura-topo-campo) - var(--espaco-rodape) - var(--reserva-tutoria) - 48px) * 16 / 9));
   height: auto;
-  aspect-ratio: auto;
-  translate: none;
+  aspect-ratio: 16 / 9;
+  translate: -50% -50%;
+  overflow: visible;
+  background: transparent !important;
   container-type: size;
 }
 #tela-batalha.arena .tb-campo > .un {
   top: var(--posicao-y);
-  --largura-vaga: clamp(64px, 10cqw, 168px);
-  --altura-base-sprite: clamp(55px, 18vh, 140px);
+  --largura-vaga: 13.28125cqw;
+  --altura-base-sprite: 12.1875cqw;
 }
-#tela-batalha.arena .tb-campo > .un.frente { --altura-base-sprite: clamp(60px, 19vh, 150px); }
+#tela-batalha.arena .tb-campo > .un.frente { --altura-base-sprite: 13.28125cqw; }
 #tela-batalha.arena .tb-campo > .un .un-hud { min-width: clamp(44px, 5.78125cqw, 74px); }
 #tela-batalha.arena .tb-campo > .un .un-nv { font-size: clamp(8px, .859375cqw, 11px); }
 #tela-batalha.arena .tb-campo > .un .un-hp { height: clamp(4px, .546875cqw, 7px); }
@@ -817,6 +830,7 @@ input:not([type="checkbox"]):not([type="range"]), select {
   grid-template-columns: minmax(0, 1fr) auto auto;
   align-items: start;
   gap: 8px;
+  padding: 16px;
 }
 #tela-batalha.arena .tb-tit { grid-column: 1; min-width: 0; }
 #tela-batalha.arena .tb-ordem {
@@ -827,24 +841,23 @@ input:not([type="checkbox"]):not([type="range"]), select {
   justify-self: center;
 }
 #tela-batalha.arena .tb-btns { grid-column: 3; grid-row: 1; }
+#tela-batalha.arena .tb-base { left: 16px; right: 16px; bottom: 16px; }
+#tela-batalha.arena .tb-tut-dom { bottom: calc(16px + var(--espaco-rodape) + 10px); }
+#tela-batalha.arena:has(.tb-tut-dom) { --reserva-tutoria: 112px; }
 #tela-batalha.arena .tb-tit b,
 #tela-batalha.arena .tb-tit small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-/* Em retrato, mantém o cenário em tela cheia e reserva o rodapé para as ações. */
+/* O gameplay é bloqueado em retrato; estas regras preservam a geometria caso
+   o viewport reporte orientação incorreta durante a rotação. */
 @media (orientation: portrait) {
-  #tela-batalha.arena { --espaco-rodape: clamp(152px, 20vh, 180px); --espaco-dica: 0px; }
-  #tela-batalha.arena:has(.tb-tut-dom) { --espaco-dica: 76px; }
-  #tela-batalha.arena .tb-campo {
-    inset: 0;
-  }
+  #tela-batalha.arena { --altura-topo-campo: 102px; --espaco-rodape: 190px; }
   #tela-batalha.arena .tb-campo > .un {
-    /* O próprio campo já termina antes da dica e do rodapé; coordenadas internas não devem ser limitadas pela altura da tela. */
-    top: min(var(--posicao-y-retrato), calc(100% - 6px));
-    --largura-vaga: clamp(62px, 22vw, 108px);
-    --altura-base-sprite: clamp(66px, 22vw, 110px);
+    top: var(--posicao-y);
   }
-  #tela-batalha.arena .tb-campo > .un.frente { --altura-base-sprite: clamp(72px, 25vw, 118px); }
-  #tela-batalha.arena .tb-campo > .un .un-hud { min-width: clamp(52px, 19vw, 74px); }
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+  #tela-batalha.arena:has(.tb-tut-dom) { --reserva-tutoria: 50px; }
 }
 
 /* Em retrato, os controles de ação ganham três colunas e duas linhas. */
@@ -891,15 +904,6 @@ input:not([type="checkbox"]):not([type="range"]), select {
   #tela-batalha.arena .tb-hab:has(> button:nth-child(5):last-child) > button:nth-child(4) { grid-column: 2; }
   #tela-batalha.arena .tb-hab button i { font-size: 16px; }
   #tela-batalha.arena .tb-hab button small { font-size: 9px; }
-}
-
-/* Em paisagem móvel, reserva a dica do domador entre a arena e as ações. */
-@media (orientation: landscape) and (max-height: 500px) {
-  #tela-batalha.arena { --espaco-dica: 0px; }
-  #tela-batalha.arena:has(.tb-tut-dom) { --espaco-dica: clamp(40px, 12vh, 54px); }
-  #tela-batalha.arena .tb-campo > .un {
-    top: min(var(--posicao-y), calc(100% - var(--espaco-rodape) - var(--espaco-dica) - 3px));
-  }
 }
 
 #btn-tela-cheia-global:focus-visible { outline: 2px solid #fde68a; outline-offset: 2px; }

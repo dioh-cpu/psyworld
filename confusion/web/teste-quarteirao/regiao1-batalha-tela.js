@@ -44,8 +44,8 @@ const ARTE_CHEFE_REINO = {
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 // Formação aprovada no editor, em porcentagem da arena.
 export const POSICOES = {
-  a: [[39, 55.2], [25, 82.4], [14, 56.2], [6, 78.1]],
-  i: [[61, 54.8], [75, 82.4], [87, 52.4], [94, 79.5]],
+  a: [[34, 55.2], [22, 82.4], [11, 56.2], [9, 78.1]],
+  i: [[66, 54.8], [78, 82.4], [89, 52.4], [91, 79.5]],
 };
 const POSICOES_RETRATO = {
   a: [[36, 53], [35, 80], [14, 52], [14, 78]],
@@ -410,7 +410,10 @@ export function criarArena(host, { artes = {} } = {}) {
     ultimaOp = op;
     opArt = op.artes || opArt;
     if (nova !== b) montar(nova);
-    if (op.arena) campo.style.backgroundImage = `url('../../../${op.arena}')`;
+    if (host.id === 'tela-batalha') {
+      host.style.backgroundImage = op.arena ? `url('../../../${op.arena}')` : 'none';
+      campo.style.backgroundImage = 'none';
+    } else if (op.arena) campo.style.backgroundImage = `url('../../../${op.arena}')`;
     const ev = proximoEfeito();
     if (ev) {
       for (const r of ev.alvos || []) pend.add(r.id);
@@ -475,9 +478,10 @@ export function criarArena(host, { artes = {} } = {}) {
     const faixa = document.createElement('div'); faixa.className = 'tb-onda'; faixa.innerHTML = `<b>Onda ${o.para}/${o.total}</b>`; host.append(faixa);
     const aliados = [...nos.values()].filter((n) => n.u.lado === 'a' && n.u.hp > 0);
     aliados.forEach((n) => { n.el.classList.add('andando'); n.el._anim?.definirAcao('andar'); });
-    const pos = (campo.style.backgroundPositionX || '0%'); const alvo = `${Math.min(100, (o.para - 1) * (100 / Math.max(1, o.total - 1)))}%`;
-    campo.animate([{ backgroundPositionX: pos }, { backgroundPositionX: alvo }], { duration: t, easing: 'ease-in-out', fill: 'forwards' });
-    campo.style.backgroundPositionX = alvo;
+    const fundo = host.id === 'tela-batalha' ? host : campo;
+    const pos = (fundo.style.backgroundPositionX || '50%'); const alvo = `${Math.min(100, (o.para - 1) * (100 / Math.max(1, o.total - 1)))}%`;
+    fundo.animate([{ backgroundPositionX: pos }, { backgroundPositionX: alvo }], { duration: t, easing: 'ease-in-out', fill: 'forwards' });
+    fundo.style.backgroundPositionX = alvo;
     await espera(t);
     aliados.forEach((n) => { n.el.classList.remove('andando'); n.el._anim?.definirAcao('idle'); });
     setTimeout(() => faixa.remove(), t);
