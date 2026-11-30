@@ -43,3 +43,8 @@ Conflito a resolver: a regra de tier do banner permanente (T5 só do capítulo 9
 - Limite de compra: **20 por dia**. Substitui o limite de 10 da especificação anterior.
 - Motivo: quem gasta muito dinheiro não sobe acima de quem joga só porque comprou tudo de uma vez.
 - Efeito no sazonal: as 60 invocações que faltam (12.000 💎) levam **3 dias** no limite de 20 por dia. Isso encaixa no intervalo de 2 a 5 dias.
+
+## 7. Liberação das Torres (usuário, 30/11) — substitui a liberação pelo capítulo 1
+
+- As Torres liberam ao concluir o **capítulo 4**, e não o capítulo 1.
+- Isso vale para as torres sazonal, quinzenal, mensal e passe. Confirmar se as torres base (Elementais e Únicas) também passam para o capítulo 4 ou ficam no capítulo 1.

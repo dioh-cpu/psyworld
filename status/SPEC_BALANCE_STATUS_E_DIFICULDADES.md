@@ -282,3 +282,7 @@ Ou seja, a progressão de nível termina cedo em cada capítulo. Ajuste a decidi
 - Regra de balance: um Onírico deve chegar ao chefe do capítulo sem poção no nível do chefe. Exemplo: chefe do capítulo 1 = nível 10.
 - A partir daí, deduz-se quantas poções a campanha deve dar até o chefe (ex.: nas 9 fases antes do chefe do capítulo 1).
 - **Não há curva de XP definida** (o usuário adiou a curva de XP). Sem a XP necessária por nível e a XP ganha por fase, o número de poções não fecha.
+
+## 25. Liberação das Torres (usuário, 30/11)
+
+- O que libera as Torres é concluir o **capítulo 4** (substitui o capítulo 1 citado na seção 23).
