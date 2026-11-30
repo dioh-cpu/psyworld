@@ -230,3 +230,19 @@ Ou seja, a progressão de nível termina cedo em cada capítulo. Ajuste a decidi
 - Resultado com C = 0,20 e 2% por nível: fases 1 e 5 de 17 a 18 s; fases 8 e 10 de 26 a 31 s.
 - Conclusão: o crescimento por nível (1,5% a 2,5%) muda o tempo em poucos segundos. Quem controla a meta de 10 a 30 s é a constante de dano C. Para a meta, C entre 0,15 e 0,20 (testado).
 - Decisão pendente: definir a fórmula de dano real do jogo e confirmar o valor de C que a torna compatível com a meta.
+
+## 19. Vantagem de tipagem e poções de nível (adendo para implementação, 30/11)
+
+### Vantagem de tipagem
+- Usar a tabela já existente em `confusion/web/core.js` (`TABELA_ELEMENTO`): 2× super efetivo, 0,5× pouco efetivo, 0× sem efeito.
+- Luz (diurno) e trevas (noturno) seguem a tabela do Pokémon, com luz e trevas dando 2× contra si mesmos e sem desvantagem contra os outros elementos.
+- Oníricos com dois elementos: o multiplicador é o produto dos dois tipos contra o alvo (ex.: 2 × 2 = 4×; 2 × 0,5 = 1×).
+- Na simulação de tempo de batalha (seção 18), a vantagem de tipagem entra como multiplicador do dano. Sem ela, a meta de 10 a 30 s não está validada.
+
+### Poções de nível
+- Jogador pode usar poções para subir o nível de um Onírico (ex.: Poção de XP, já existente como `pocao_xp_p` nos prêmios da Campanha Mini).
+- Valores de XP por poção, e o teto de uso por dia: **a definir pelo usuário**.
+- Efeito na simulação: o nível sobe de forma real, e o time mais forte pode ter um nível acima do teto do capítulo. Isso precisa de um limite (ex.: teto do capítulo + 10), a confirmar.
+
+### Impacto no balance
+- Com tipagem e poções, o tempo de batalha varia mais entre jogadores. A meta de 10 a 30 s deve ser medida em duas condições: time sem vantagem de tipagem e time com vantagem máxima.
