@@ -41,3 +41,4 @@ Idle: foco principal, com áreas grandes de farm e combate em tempo real.
 - `status/CONTEXTO_E_GUIA.md`: contexto, decisões com data, decisões em aberto (D1 a D4), estado verificado, método e erros a evitar.
 
 | 2026-11-30 | Clareira Secreta de cada capítulo (12 zonas) como zona de ondas infinitas | PENDENTE | `status/SPEC_ZONA_INFINITA_CAP1.md` | Liberada ao concluir o capítulo; batalha única; dificuldade cresce por onda; derrota fecha a zona, mostra recompensa e volta à dezena da queda. Dados de crescimento e recompensa em aberto. | Use 291, depois da remoção da Campanha principal |
+| 2026-11-30 | Recompensas por capítulo (10× banner permanente, 10 tickets, ovo T1–T4), tipagens, evoluções por nível e tiers do banner | PENDENTE | `status/SPEC_RECOMPENSAS_CAPITULOS.md` | Tipagem dos capítulos 2–4 e 6–12 e 'nível' ainda para confirmar. | Use 291 ou asutaroto291 (a confirmar) |
