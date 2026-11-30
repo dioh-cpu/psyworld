@@ -2,6 +2,7 @@
 Atualizado em 30/11/2026 na branch `coordenacao`.
 
 | Data | Tarefa | Estado | PR/commit | Pendência real / dependência |
+| 30/11/2026 | Passe FREE prateado, missões sem bordas e indicação de rolagem | FEITO | [PR #269](https://github.com/dioh-cpu/psyworld/pull/269) · merge `ae1b16bc` | 25 cards FREE com borda prata, 25 Premium preservando moldura, 4 missões diárias sem borda. Indicador `⌄ Role para ver mais` aparece se há conteúdo abaixo e some no fim. `npm test`: 489 JS + 75 Python. E2E local nos viewports landscape 1280×720, 844×390 e 740×360: sem overflow, erro JS, imagem faltando ou HTTP inválido além do 404 esperado do `/api/confusion-config` no servidor estático. Capturas e relatório em `docs/qa-passe-trilha-free/`. | Integrado à `lab`; continuar as pendências da Equipe e dos idles. |
 |---|---|---|---|---|
 | 29/11/2026 | Molduras GPT, ícones de elementos e contraste dos menus | FEITO | [PR #255](https://github.com/dioh-cpu/psyworld/pull/255) · merge `54a3ea4` | Mesclado na `lab` com autorização do usuário. Emblemas em Calabouços, Relíquias, evolução e Mochila; molduras nos menus; contraste claro; corrigido abrir Diário. `npm test`: 475 JS + 75 Python; auditoria: 24 painéis, 0 falhas; E2E de 15 menus em 1280×720, 844×390 e 740×360 (45 aberturas), 0 erros JS/overflow. Capturas em `docs/qa-menu-visual/`. |
 | 29/11/2026 | A · tiers e bônus de evento | FEITO | [#233](https://github.com/dioh-cpu/psyworld/pull/233) · merge `9bd8c0c` | Já integrado à `lab`. `npm test`: 469 JS + 75 Python. Simulador e diferenças por fase no PR. |
