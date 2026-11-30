@@ -83,3 +83,14 @@ Quanto maior o bônus da categoria, menor a chance de T5 por invocação. Regra:
 1. Escopo do pity de 200: só permanente, ou todos os banners?
 2. Valores de tickets por categoria.
 3. Verificar se o T4 semanal (40 vs. 40 do T5 permanente, na tabela anterior) fica justo com a nova chance: T5 permanente é o mais fácil de pegar, então pode ficar com o bônus menor, mantendo o equilíbrio.
+
+## 8. Pity de T5 final (decisão do usuário, 30/11)
+
+- **Banners acima do permanente** (semanal, quinzenal, mensal, passe, sazonal): **200 invocações**.
+- **Permanente:** **150 invocações**.
+- Substitui as propostas anteriores (pity 100 nos eventos e 300 no permanente).
+
+### Pontos em aberto
+
+1. **"15 capítulos já pega um T5":** a Campanha Mini tem 12 capítulos. Confirmar se é 12 ou se o usuário quer 15 (ex.: somando algum capítulo novo).
+2. **"A dificuldade vai aumentando a cada capítulo":** o que muda por capítulo? Chance de T5, bônus ou só o conteúdo dos Oníricos? Ainda não está definido no spec.
