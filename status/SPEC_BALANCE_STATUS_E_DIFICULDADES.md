@@ -246,3 +246,11 @@ Ou seja, a progressão de nível termina cedo em cada capítulo. Ajuste a decidi
 
 ### Impacto no balance
 - Com tipagem e poções, o tempo de batalha varia mais entre jogadores. A meta de 10 a 30 s deve ser medida em duas condições: time sem vantagem de tipagem e time com vantagem máxima.
+
+## 20. Crescimento por nível (decisão do usuário, 30/11)
+
+- Os valores base (50 HP, 20 ATK, 30 DEF) são somados ao cálculo por nível, não substituem.
+- Cada nível dá **2% sobre os status atuais** (crescimento composto).
+- Fórmula: valor = (base + teto) × (1 + bônus do tier) × 1,02^(nível − 1). Nível 1 = valor sem crescimento.
+- Tabela de tiers: a combinada, com máximo de 80% no T5 sazonal. A TIERCFG antiga (T1 0%, T2 12%, T3 28%, T4 50%, T5 85%) está obsoleta e sai.
+- Exemplo de teste: T5 sazonal, base 50, teto 500, nível 1 = 990 HP. No nível 10: 990 × 1,02^9 ≈ 1.210 HP.
