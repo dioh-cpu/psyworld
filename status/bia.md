@@ -55,3 +55,7 @@ Fila geral no [md global prioridade](../md%20global%20prioridade.md).
 ## Atualização do coordenador (30/11)
 - Mesclado: #272 (layout da batalha, ocupa a tela inteira). Validar no celular.
 - Seus rascunhos continuam: #223 (tutorial), #219 (missões em retrato), #220 (invocação no celular). Terminar, rodar E2E e marcar pronto; quem mescla é você ou o coordenador.
+
+## Passagem (30/11, do usuário)
+- Suas pendências de código (#223, #219, #220) passam para o Use 291. Você não precisa mais fazer isso.
+- Arte e validação visual continuam com você e com o dioh292, quando o Use 291 avisar.

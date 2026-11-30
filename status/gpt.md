@@ -25,3 +25,7 @@ Atualizado em 29/11/2026 na branch `coordenacao`.
 ## Atualização (30/11)
 - Sem animação. Animação é do usuário. Não criar sprite, folha ou animação de espécie sem pedido.
 - Artes de posição de batalha: só depois da regra das posições fixas (Use 291) e do pedido do usuário.
+
+## Passagem (30/11, do usuário)
+- Toda arte pendente fica com você. O Use 291 vai pedir PNG pela pasta feedback-rodada/ quando precisar.
+- Sem código.
