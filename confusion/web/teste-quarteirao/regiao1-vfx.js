@@ -232,8 +232,9 @@ function numero(ctx, el, txt, cor, o = {}) {
 }
 function fantasma(ctx, unEl, cor, sombra = false) { const img = unEl.querySelector('img'); if (!img) return; const b = caixa(ctx, img); const g = novo(ctx, `left:${b.x}px;top:${b.y}px;width:${b.w}px;height:${b.h}px;z-index:47;opacity:.6;transform:translate(-50%,-50%);filter:${sombra ? `brightness(0) drop-shadow(0 0 5px ${cor}) drop-shadow(0 0 2px ${cor})` : `brightness(.3) sepia(1) saturate(4) drop-shadow(0 0 8px ${cor})`}`); const c = img.cloneNode(); c.style.cssText = `width:100%;height:100%;object-fit:contain;transform:${img.style.transform || 'none'};transform-origin:50% 100%`; g.append(c); g.animate([{ opacity: 0.6 }, { opacity: 0 }], { duration: 380 * ctx.k, fill: 'forwards' }); limpa(g, 560); }
 function escurecer(ctx, cor = 'rgba(6,3,14,.62)', ms = 1400) { injetar(); const e = novo(ctx, `background:radial-gradient(ellipse at 50% 60%, transparent 0, ${cor} 70%);opacity:0`); e.className = 'fx-veu'; e.animate([{ opacity: 0 }, { opacity: 1, offset: 0.15 }, { opacity: 1, offset: 0.8 }, { opacity: 0 }], { duration: ms * ctx.k, fill: 'forwards' }); limpa(e, ms * ctx.k + 100); }
-// Cut-in de ultimate: faixa diagonal com a arte do Onírico e o nome da habilidade
-async function cutIn(ctx, A, hab, c1, c2) {
+// Cut-in de ultimate removido (faixa diagonal cortava a sprite do Onírico)
+async function cutIn() { return; }
+async function _cutInLegado(ctx, A, hab, c1, c2) {
   injetar(); const img = A.querySelector('.un-fig img'); const ini = A.classList.contains('i');
   const box = document.createElement('div'); box.className = `fx-cutin${ini ? ' ini' : ''}`; box.style.cssText = `--c1:${c1};--c2:${c2}`;
   const sx = /scale\((-?[\d.]+)/.exec(img?.style.transform || '')?.[1]; const vira = (Number(sx ?? 1) < 0 ? -1 : 1);

@@ -399,7 +399,11 @@ export function tratarCliqueTorres(d, { save, salvar, mostrarToast, render, tela
           resumo: resumo || { venceu: Boolean(venceu) },
           podeProxima: Boolean(res.venceu && andarNum < TORRES_CFG.maxAndaresElemental),
           rotuloProxima: `Andar ${andarNum + 1} →`,
-          onProxima: () => { st.andarEl = andarNum + 1; render(); },
+          onProxima: () => {
+            st.andarEl = andarNum + 1;
+            render();
+            tratarCliqueTorres({ torLutarEl: `${tid}:${andarNum + 1}` }, { save, salvar, mostrarToast, render, tela, batalhaBloqueando, aliadosDoSave, st });
+          },
           podeRepetir: true,
           onRepetir: () => tratarCliqueTorres({ torLutarEl: `${tid}:${andarNum}` }, { save, salvar, mostrarToast, render, tela, batalhaBloqueando, aliadosDoSave, st }),
           rotuloVoltar: '🗼 Voltar às Torres',
@@ -439,7 +443,11 @@ export function tratarCliqueTorres(d, { save, salvar, mostrarToast, render, tela
           resumo: resumo || { venceu: Boolean(venceu) },
           podeProxima: Boolean(res.venceu && andarNum < TORRES_CFG.maxAndaresUnica),
           rotuloProxima: `Andar ${andarNum + 1} →`,
-          onProxima: () => { st.andarUn = andarNum + 1; render(); },
+          onProxima: () => {
+            st.andarUn = andarNum + 1;
+            render();
+            tratarCliqueTorres({ torLutarUn: `${tid}:${andarNum + 1}` }, { save, salvar, mostrarToast, render, tela, batalhaBloqueando, aliadosDoSave, st });
+          },
           podeRepetir: !res.venceu,
           onRepetir: () => tratarCliqueTorres({ torLutarUn: `${tid}:${andarNum}` }, { save, salvar, mostrarToast, render, tela, batalhaBloqueando, aliadosDoSave, st }),
           rotuloVoltar: '⚔️ Voltar às Torres',

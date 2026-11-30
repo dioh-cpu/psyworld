@@ -190,7 +190,11 @@ export function tratarCliqueCalaboucos(d, { save, salvar, mostrarToast, render, 
           premios: res.premios,
           podeProxima: Boolean(res.venceu && nv < CALABOUCOS_CFG.maxNiveis),
           rotuloProxima: `Nível ${nv + 1} →`,
-          onProxima: () => { st.nivel = nv + 1; render(); },
+          onProxima: () => {
+            st.nivel = nv + 1;
+            render();
+            tratarCliqueCalaboucos({ calLutar: `${cid}:${nv + 1}` }, { save, salvar, mostrarToast, render, tela, batalhaBloqueando, aliadosDoSave, st });
+          },
           podeRepetir: true,
           onRepetir: () => tratarCliqueCalaboucos({ calLutar: `${cid}:${nv}` }, { save, salvar, mostrarToast, render, tela, batalhaBloqueando, aliadosDoSave, st }),
           rotuloVoltar: '🏰 Voltar',
