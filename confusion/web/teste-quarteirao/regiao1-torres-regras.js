@@ -56,7 +56,58 @@ export const TORRES_CFG = {
   custoPoPorFragmento: 5,
   fragmentosParaArma: 10,
   diaMs: 86_400_000,
+  // Liberação por capítulo concluído da Campanha Mini (VIGENTE_CONFUSION_WAVES.md, seção 7).
+  capituloLiberaEventos: 4,   // elementais, sazonal, quinzenal, mensal, passe e luz/trevas
+  capituloLiberaUnica: 10,    // Torre Única
 };
+
+// ---- Liberação das Torres (Campanha Mini → capítulos concluídos) ----
+// Fonte: VIGENTE_CONFUSION_WAVES.md seção 7. A fase escondida não libera nada.
+export const TIPOS_TORRE = {
+  elemental: { liberaEm: TORRES_CFG.capituloLiberaEventos, rotulo: 'Torre Elemental' },
+  sazonal: { liberaEm: TORRES_CFG.capituloLiberaEventos, rotulo: 'Torre Sazonal' },
+  quinzenal: { liberaEm: TORRES_CFG.capituloLiberaEventos, rotulo: 'Torre Quinzenal' },
+  mensal: { liberaEm: TORRES_CFG.capituloLiberaEventos, rotulo: 'Torre Mensal' },
+  passe: { liberaEm: TORRES_CFG.capituloLiberaEventos, rotulo: 'Torre do Passe' },
+  luz_trevas: { liberaEm: TORRES_CFG.capituloLiberaEventos, rotulo: 'Torres de Luz e Trevas' },
+  unica: { liberaEm: TORRES_CFG.capituloLiberaUnica, rotulo: 'Torre Única' },
+};
+
+export function capitulosConcluidosDe(save) {
+  const cm = save?.idle?.campanhaMini;
+  const mapa = cm && typeof cm === 'object' ? cm.capitulosConcluidos : null;
+  return mapa && typeof mapa === 'object' ? mapa : {};
+}
+
+export function capituloConcluido(save, capitulo) {
+  const n = Math.floor(Number(capitulo) || 0);
+  if (n <= 0) return false;
+  return Boolean(capitulosConcluidosDe(save)[n]);
+}
+
+export function liberacaoTorres(save) {
+  const concluidos = capitulosConcluidosDe(save);
+  const out = {};
+  for (const [tipo, def] of Object.entries(TIPOS_TORRE)) {
+    out[tipo] = {
+      tipo,
+      rotulo: def.rotulo,
+      liberaEm: def.liberaEm,
+      liberada: Boolean(concluidos[def.liberaEm]),
+    };
+  }
+  return out;
+}
+
+export function torreLiberada(save, tipo) {
+  const def = TIPOS_TORRE[tipo];
+  if (!def) return false;
+  return Boolean(capitulosConcluidosDe(save)[def.liberaEm]);
+}
+
+export function torresDesbloqueadas(save) {
+  return Object.keys(TIPOS_TORRE).filter((x) => torreLiberada(save, x));
+}
 
 export function nivelAndarTorreElemental(andar) {
   const a = Math.max(1, Math.min(TORRES_CFG.maxAndaresElemental, Math.floor(Number(andar) || 1)));

@@ -69,7 +69,7 @@ export const LOJA_TORRE = [
 ];
 // Torre de Halloween: 4 dificuldades de 100 andares
 export const TORRE = {
-  marco: 'q_mare_devolveu', // compatível com uma equipe de nível 5
+  // Liberação movida para liberacaoTorres() em regiao1-torres-regras.js
   dificuldades: [{ nivel: [5, 70] }, { nivel: [70, 150] }, { nivel: [150, 220] }, { nivel: [220, 300] }],
   totalAndares: 100,
   diamantesPorAndar: 10,
