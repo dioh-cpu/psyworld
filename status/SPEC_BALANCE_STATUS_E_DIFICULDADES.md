@@ -212,3 +212,11 @@ Ou seja, a progressão de nível termina cedo em cada capítulo. Ajuste a decidi
 - **Luz (diurno):** +30% de HP, e +50% de cura sobre a cura das habilidades.
 - O +50% da luz vale só para habilidades de cura. O +50% das trevas é relativo: se a chance atual for 20%, passa a 30%.
 - Banner de diurno e noturno: os Oníricos de luz e trevas saem do banner permanente e entram nele. Liberação: **capítulo 5** (decisão do usuário, 30/11; substitui o capítulo 4 da seção anterior). Ao concluir o capítulo 4, o banner é liberado.
+
+## 17. Formas de trevas e meta de batalha (decisão do usuário, 30/11)
+
+- **Banner de trevas:** 14 formas. Vêm de 21 marcadas em roxo na grade, menos 7 de Halloween.
+- O usuário vai adicionar mais formas de trevas depois do balance geral.
+- **Banner de luz e trevas, total atual:** 27 de luz + 14 de trevas = 41 formas.
+- **Meta de batalha:** entre 10 e 30 segundos no máximo por fase, na velocidade 3x. A primeira batalha, hoje, leva menos de 10 segundos.
+- O crescimento por nível (proposta de +2% por nível) ainda precisa ser testado no simulador para cumprir essa meta. Não está aprovado.
