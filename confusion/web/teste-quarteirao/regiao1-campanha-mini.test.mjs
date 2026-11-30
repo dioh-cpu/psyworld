@@ -148,12 +148,16 @@ test('Campanha Mini: 3 estrelas via resumoBatalha(b) (reviver conta), liberaçã
     if (num === 5) bFase.aliados[1].hp = 10; // todos vivos
     void aliadosFull;
 
+    const xpPasseAntes = s.idle.passe?.xp || 0;
     const fim = concluirFaseCampanhaMini(s, faseId, bFase, { batalhaId: `b_${faseId}`, agoraMs: t0 + num * 1000 });
     assert.equal(fim.ok, true);
     assert.equal(fim.estrelas, 3);
+    assert.equal(fim.premios.xpPasse, 10);
+    assert.equal(s.idle.passe.xp, xpPasseAntes + 10);
     // Repetição com mesmo batalhaId não paga novamente
     const dup = concluirFaseCampanhaMini(s, faseId, bFase, { batalhaId: `b_${faseId}` });
     assert.equal(dup.jaPago, true);
+    assert.equal(s.idle.passe.xp, xpPasseAntes + 10);
   }
 
   // Após 10 fases 3★: Cap 2 abriu, fase escondida do Cap 1 abriu, 10 tickets permanentes pagos 1×, relíquia comum da elite caiu

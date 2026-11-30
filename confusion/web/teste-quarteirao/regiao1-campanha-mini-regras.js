@@ -9,6 +9,7 @@ import { FORMAS_LINHAGENS_REINOS } from '../formas-reinos.js';
 import { resolverEncontroCatalogo } from './regiao1-encontros-regras.js';
 import { darPocao, talvezDoce } from './regiao1-halloween-regras.js';
 import { OVOS_DROP_CFG, sortearOvo } from './regiao1-ovos-regras.js';
+import { ganharXpPasse } from './regiao1-passe-regras.js';
 import { expDe, membrosFormacao } from './regiao1-exp-regras.js';
 import * as EstrategiaRegras from './regiao1-estrategia-regras.js';
 import {
@@ -645,6 +646,7 @@ export function concluirFaseCampanhaMini(save, faseId, batalhaOuResumo, { batalh
 
   save.recompensas = save.recompensas || { gold: 0, diamantes: 0, xp: 0 };
   const premios = { ouro: 0, diamantes: 0, doces: 0, ovos: 0, xpFormacao: 0, pocoes: {}, essencias: {}, reliquias: [], ticketsPermanentes: 0, ticketsSemanais: 0 };
+  premios.xpPasse = ganharXpPasse(save, 'campanhaMiniFase', 10, agoraMs).ganho;
   const totalInimigosFase = (fase.ondas || []).reduce((acc, onda) => acc + (onda?.length || 0), 0) || (fase.inimigos?.length || 1);
   for (let i = 0; i < totalInimigosFase; i++) {
     premios.doces += talvezDoce(save, 'campanha_mini', rng, new Date(agoraMs), { qtdOniricosFase: totalInimigosFase });
