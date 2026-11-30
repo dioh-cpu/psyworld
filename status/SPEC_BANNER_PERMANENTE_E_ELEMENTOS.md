@@ -90,6 +90,8 @@ Atenção: a tabela anterior dizia T4 nos capítulos 4 a 8 e T5 só do 9 em dian
 - Preço por ticket:
   - elementais: 1.500 ÷ 10 = **150 💎 por ticket**;
   - luz e trevas: 2.000 ÷ 10 = **200 💎 por ticket**.
-- **Limite de compra por dia:**
+- **Limite de compra por dia** (regra do usuário, 30/11: "sem limites. Somente nos sazonais e luz e trevas"):
   - luz e trevas: **50 tickets por dia**;
-  - elementais: não definido. Confirmar se é o mesmo limite de 20 por dia dos tickets de conclusão rápida da torre, ou outro.
+  - elementais (sem limite): sem limite de compra.
+  - sazonais: com limite diário. Valor a definir pelo usuário.
+  - Limite de 50 por dia vale para luz e trevas (ver acima).
