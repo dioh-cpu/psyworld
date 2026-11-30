@@ -349,7 +349,10 @@
   .bat-log { background: #070e1c; border-radius: 8px; padding: 8px 10px; font-size: 12px; color: #cbd5e1; min-height: 44px; margin: 8px 0; line-height: 1.4; }
   .bat-acoes { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
 
-  #aviso-girar { position: fixed; inset: 0; z-index: 95; background: rgba(9, 14, 28, .94); color: #e2f1ff; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 24px; text-align: center; }
+  #aviso-girar { position: fixed; inset: 0; z-index: 9999; background: rgba(9, 14, 28, .98); color: #e2f1ff; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: max(24px, env(safe-area-inset-top)) 24px max(24px, env(safe-area-inset-bottom)); text-align: center; }
+  #aviso-girar h1 { margin: 0; font-size: clamp(22px, 6vw, 32px); }
+  #aviso-girar p { max-width: 34rem; margin: 0; font-size: clamp(15px, 4vw, 18px); line-height: 1.45; }
+  #aviso-girar .giro-status { min-height: 1.4em; color: #fbd38d; font-size: 14px; }
   @media (orientation: portrait) and (pointer: coarse) { body:not(.ignorar-giro) #aviso-girar { display: flex; } }
     /* Kit visual menus-v1 (PR #63) */
     #modal-mochila .modal-card { background: linear-gradient(rgba(16,9,24,.78), rgba(16,9,24,.9)), url('../../../assets/confusion/interface/menus-v1/mochila/fundo.webp') center / cover no-repeat; }
@@ -379,13 +382,11 @@
 <button id="btn-tela-cheia-global" type="button" aria-label="Entrar em tela cheia" aria-pressed="false" title="Entrar em tela cheia">⛶</button>
 <div id="estado-tela-cheia" role="status" hidden></div>
 <div id="aviso-girar">
-  <div style="font-size:40px;line-height:1">📱↻</div>
-  <b style="color:#facc15;font-size:17px">Modo Paisagem ou Retrato Calibrado</b>
-  <p style="margin:0;font-size:13px;color:#b8d4f2;max-width:300px">Em paisagem a visão lateral é mais ampla; em retrato a câmera já abre espaço à frente.</p>
-  <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center">
-    <button id="btn-forcar-paisagem" class="btn-pri">Tela Cheia Deitado</button>
-    <button id="btn-continuar-pe" class="btn-sec">Jogar em Retrato</button>
-  </div>
+  <div aria-hidden="true" style="font-size:clamp(48px,14vw,88px);line-height:1">📱↻</div>
+  <h1>Gire o celular</h1>
+  <p>Este jogo foi preparado para tela horizontal. Gire o aparelho para continuar; a batalha e os menus serão ajustados à paisagem.</p>
+  <button id="btn-forcar-paisagem" class="btn-pri">Tentar tela cheia horizontal</button>
+  <p id="giro-status" class="giro-status" role="status" aria-live="polite">Aguardando a rotação para paisagem.</p>
 </div>
 
 <canvas id="cena"></canvas>
@@ -759,20 +760,34 @@
 </div>
 
 <script>
-  const chaveOrientacao = 'cw-orientacao-confirmada';
-  const fecharAvisoGiro = () => {
-    document.body.classList.add('ignorar-giro');
-    try { sessionStorage.setItem(chaveOrientacao, '1'); } catch (_) {}
+  const avisoGiro = document.getElementById('aviso-girar');
+  const statusGiro = document.getElementById('giro-status');
+  const atualizarGiro = () => {
+    const bloquear = matchMedia('(orientation: portrait) and (pointer: coarse)').matches;
+    avisoGiro.setAttribute('aria-hidden', String(!bloquear));
+    statusGiro.textContent = bloquear
+      ? 'Aguardando a rotação para paisagem.'
+      : 'Paisagem ativa. Pode continuar jogando.';
   };
-  try { if (sessionStorage.getItem(chaveOrientacao) === '1') fecharAvisoGiro(); } catch (_) {}
+  matchMedia('(orientation: landscape)').addEventListener?.('change', atualizarGiro);
+  addEventListener('resize', atualizarGiro);
+  atualizarGiro();
   document.getElementById('btn-forcar-paisagem').onclick = async () => {
+    let entrouTelaCheia = false;
     try {
-      if (document.documentElement.requestFullscreen) await document.documentElement.requestFullscreen();
-      if (screen.orientation && screen.orientation.lock) await screen.orientation.lock('landscape');
+      if (document.documentElement.requestFullscreen) {
+        await document.documentElement.requestFullscreen();
+        entrouTelaCheia = true;
+      }
     } catch (_) {}
-    fecharAvisoGiro();
+    try { if (screen.orientation?.lock) await screen.orientation.lock('landscape'); } catch (_) {}
+    atualizarGiro();
+    if (matchMedia('(orientation: portrait) and (pointer: coarse)').matches) {
+      statusGiro.textContent = entrouTelaCheia
+        ? 'A tela cheia foi ativada. Gire o aparelho para continuar.'
+        : 'Este navegador não permite girar a tela automaticamente. Gire o aparelho para continuar.';
+    }
   };
-  document.getElementById('btn-continuar-pe').onclick = fecharAvisoGiro;
 </script>
 <script type="module" src="./regiao1.js"></script>
 <script type="module" src="./regiao1-tela-cheia.js"></script>

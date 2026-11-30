@@ -46,8 +46,7 @@ def run(viewport_name: str, screenshot_dir: Path) -> dict:
             page.evaluate("() => { localStorage.clear(); sessionStorage.clear(); }")
             page.reload(wait_until="load")
             page.locator("#conta-gate.vis").wait_for(timeout=12000)
-            if page.locator("#btn-continuar-pe").is_visible():
-                page.locator("#btn-continuar-pe").click(force=True)
+            page.evaluate("document.body.classList.add('ignorar-giro')")
             skip_tutorial = page.locator("#modal-tutorial.aberto #btn-tut-pular").first
             if skip_tutorial.count():
                 try:

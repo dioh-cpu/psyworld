@@ -27,8 +27,9 @@ def run(name: str, out: Path) -> dict:
             page.evaluate("() => { localStorage.clear(); sessionStorage.clear(); }")
             page.goto(f"{base}/", wait_until="load", timeout=30000)
             page.locator("#conta-gate.vis").wait_for(timeout=15000)
-            retrato = page.locator("#btn-continuar-pe")
-            if retrato.is_visible(): retrato.click()
+            # Este E2E avalia o layout em retrato, então remove a camada que
+            # bloqueia a interação do jogador em orientação portrait.
+            page.evaluate("document.body.classList.add('ignorar-giro')")
             skip = page.locator("#modal-tutorial.aberto #btn-tut-pular").first
             if skip.is_visible(): skip.click()
             page.locator('#conta-gate [data-acao="local"]').first.click()
