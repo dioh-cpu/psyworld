@@ -100,3 +100,19 @@ Exemplo, capítulo 12 no Infernal: multiplicador de capítulo 1,67 × multiplica
 ### Conta a verificar
 
 - Com teto = 10 × capítulo, o capítulo 4 chega ao nível 40, e a segunda evolução começa em 41. Para o nível 41 aparecer exatamente no capítulo 4, o teto do capítulo N precisa ser 10 × N + 1 (11, 21, 31, 41), ou o nível 41 precisa ser liberado no início do capítulo 4. Confirmar.
+
+## 10. Nível dos inimigos por fase (decisão do usuário, 30/11)
+
+- Cada fase sobe **1 nível** em relação à anterior, começando em 1.
+- Cada capítulo tem **teto de nível = 10 × número do capítulo**: capítulo 1 até nível 10, capítulo 2 até nível 20, e assim por diante.
+- O chefe é a última fase de cada capítulo: chefe do capítulo 1 = nível 10; chefe do capítulo 2 = nível 20.
+- Capítulos podem ter mais de 10 fases (ex.: 15). As fases que passam do teto ficam no teto.
+
+### Interpretação usada
+
+Nível da fase *k* do capítulo *N* = min(*k* + 10 × (*N* − 1), 10 × *N*). Ou seja, a contagem de fases é contínua entre capítulos.
+
+### A confirmar
+
+1. "Começando todos level 1": a contagem é contínua (capítulo 2 começa em nível 11), ou cada capítulo recomeça em 1? Pelo exemplo do chefe do capítulo 2 (nível 20), a contagem é contínua.
+2. "Aumentando 5 fases por capítulo a cada capítulo passado": não entendi essa parte. É o número de fases de cada capítulo, ou outro aumento?
