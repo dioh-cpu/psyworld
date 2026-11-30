@@ -77,3 +77,16 @@ Exemplo, capítulo 12 no Infernal: multiplicador de capítulo 1,67 × multiplica
 - **Campanha = permanente** (mesmos atributos). Usa a linha do permanente: T5 40%, T4 32%, T3 25,6%, T2 20,5%, T1 16,4%.
 - HP sobre base 50: **T5 70, T4 66, T3 62,8, T2 60,2, T1 58,2.**
 - Os valores 10/20/40/60/80 usados nas seções 2 e 1b anteriores **não valem para a campanha**. Estão obsoletos.
+
+## 8. Princípio de balance (decisão do usuário, 30/11)
+
+- A diferença de poder entre categorias é grande de propósito. Sazonal T5 = 990 HP, contra 140 HP do permanente T5.
+- **Sazonal T5 deve ser muito difícil de pegar.** Quem pega cedo teve sorte, mas isso não leva ao endgame.
+- **Todo conteúdo escala com a data de liberação:** cada conteúdo nasce com níveis e atributos de inimigos proporcionais à dificuldade do momento em que libera. Isso impede que um T5 novo torne o conteúdo antigo fácil demais, e vice-versa.
+
+### Consequências a tratar
+
+1. **O inimigo escala por conteúdo e modo, não pelo poder do jogador.** Se escalasse pelo jogador, quem pegou T5 cedo tornaria o jogo mais difícil para os outros, o que o usuário não quer.
+2. **Pity do sazonal:** com 1% por invocação e pity de 200, a garantia vem em no máximo 200 invocações. Sem pity, a chance de não pegar em 200 seria de cerca de 13% (0,99^200 ≈ 0,134). O pity é o que garante o T5 no pior caso.
+3. **Custo do pity sazonal:** 200 invocações em banner de evento custam cerca de 40.000 💎 (2.000 💎 por 10 rolagens). Isso precisa ser lido junto com a monetização.
+4. **Endgame não pode depender só de poder.** Se o conteúdo de endgame for só "tenha T5", quem não pegou fica sem como avançar. O conteúdo precisa de dificuldade própria (modos e torres de 400 andares), não só de atributo.
