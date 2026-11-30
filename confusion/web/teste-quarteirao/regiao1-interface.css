@@ -289,6 +289,27 @@ input:not([type="checkbox"]):not([type="range"]), select {
 }
 .menu-ilustrado strong { text-shadow: 0 2px 8px #110819; font: 600 clamp(16px, 3.5vw, 22px)/1.1 var(--serif); }
 .menu-ilustrado small { color: #e0d4c5; font-size: 11px; line-height: 1.3; }
+
+/* Superfícies sem contorno decorativo. Controles e estados de foco/seleção mantêm seus sinais visuais. */
+:is(.hud-card, #zoom-ctrl, #minilog-box, #quest-banner, #minimapa-wrap,
+    .modal-card, .modal-head, .interface-capa, .menu-ilustrado,
+    .bat-arena, .bat-box, .bat-log, .card-row, .q-item:not(.ativa):not(.concluida)) {
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+/* As molduras artísticas já aplicadas nos painéis continuam visíveis via border-image. */
+.modal-head { border-bottom-color: transparent !important; }
+/* Painéis internos dos menus e listas criados dinamicamente por regiao1-expansao.js. */
+#modal-exp :is(.ref-grupo, .ref-pop, .inv-bar, .inv-cadencias, .inv-cadencia-arte,
+    .inv-ator-info, .equipe-pocoes, .ficha-stat, .hab-item, .mini, .ref-tag) {
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+#modal-exp :is(.torres-arte > *, .torres-lista > *, .torres-unicas-lista > *,
+    .torres-unicas-lista .torre-card) {
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
 #m-atlas, #modal-atlas, #modal-mapa { --capa: var(--capa-atlas); }
 #m-mochila, #modal-mochila { --capa: var(--capa-mochila); }
 #m-codex, #modal-codex, #modal-diario { --capa: var(--capa-codex); }
