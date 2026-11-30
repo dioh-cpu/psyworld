@@ -31,7 +31,9 @@ import { resolverAnimacaoOnirico } from './regiao1-poses.js';
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const IMG = (p) => `../../../${p}`;
 const MV1 = (p) => IMG(`assets/confusion/interface/menus-v1/${p}`);
-const ICO_EL_GLAMOUR = (el) => IMG(`assets/confusion/interface/feedback-rodada/elementos-glamour/individuais/${slugSonho(el)}.png`);
+const ICO_EL_GLAMOUR = (el) => slugSonho(el) === 'neutro'
+  ? MV1('ficha/sonho-neutro.png')
+  : IMG(`assets/confusion/interface/feedback-rodada/elementos-glamour/individuais/${slugSonho(el)}.png`);
 const DESCANSO_V1 = (p) => IMG(`assets/confusion/interface/descanso-v1/${p}`);
 const INV_V1 = (p) => IMG(`assets/confusion/interface/invocacao-v1/${p}`);
 const KIT_V2 = (p) => IMG(`assets/confusion/interface/kit-v2/${p}`);
