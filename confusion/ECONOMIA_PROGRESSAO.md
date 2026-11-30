@@ -14,34 +14,31 @@ Documento oficial da curva de dificuldade e progressão da **Campanha Mini (Cap�
 
 ---
 
-## 2. Tabela Consolidada — Capítulos 1 a 12 (`node tools/simular_iniciais_cap1.mjs --todos`)
+## 2. Tabela Consolidada — Capítulos 1 a 12 (`node tools/simular_iniciais_cap1.mjs --todos --lutas 80`)
 
-**Medição de 29/11 sobre a `lab` (`876d8ff`), reproduzida em 30/11 com `--lutas 20`.**
+Medido em **29/11**, sobre a `lab` `876d8ff`, com `--todos --lutas 80`. O chefe do Cap. 1 (5,3%) é pendência do balanceamento, adiado.
 
-> **Ressalva sobre a amostra.** A medição de referência do documento usava `--lutas 80` por fase. A reprodução abaixo usou **20 lutas por fase**, porque a execução completa de 80 nos 12 capítulos excede o limite de tempo do ambiente em que foi rodada. Com 20 lutas a margem de erro por fase é maior; os valores servem para localizar desvios, não para calibrar chefe.
->
-> **A tabela do documento anterior não corresponde a esta medição.** Os números antigos (chefe 10 do Cap. 1 em `77,3%`, fases `4–7` entre `83%` e `86%`) foram obtidos antes das mudanças de XP e de configuração que estão na `lab`. Abaixo vai o que a `lab` mede hoje, com os desvios anotados.
-
-| Cap. | Faixa Nv. | Ritmo esperado | Relíquias | Fases 1–3 (`~95%`) | Fases 4–7 (`~85%`) | Fases 8–9 (`~70%`) | Chefe 10 (`~70%`) |
+| Cap. | Faixa Nv. | Ritmo | Relíquias | Fases 1–3 (`~95%`) | Fases 4–7 (`~85%`) | Fases 8–9 (`~70%`) | Chefe 10 (`~70%`) |
 |---:|---|---|---:|---:|---:|---:|---:|
-| **1** | `1–25` | Dia 1 (0–60 min) | `+0%` | 99,3% | 76,0% | 53,0% | **2,0%** |
-| **2** | `20–45` | Dias 2–3 | `+12%` | 91,3% | 82,3% | 60,5% | 60,0% |
-| **3** | `40–70` | Dias 4–6 | `+20%` | 95,7% | 86,5% | 74,0% | 71,0% |
-| **4** | `65–95` | Dias 7–10 | `+26%` | 97,0% | 91,0% | 82,0% | 79,0% |
-| **5** | `90–120` | Dias 11–14 | `+32%` | 97,0% | 90,8% | 77,5% | 87,0% |
-| **6** | `115–150` | Semana 3 | `+36%` | 98,3% | 95,8% | 89,5% | 83,0% |
-| **7** | `145–180` | Semana 4 | `+40%` | 100,0% | 95,5% | 93,0% | 92,0% |
-| **8** | `175–210` | Semana 5 | `+44%` | 99,0% | 96,5% | 87,5% | 99,0% |
-| **9** | `205–240` | Semana 6 | `+48%` | 99,7% | 99,5% | 95,5% | 98,0% |
-| **10** | `235–265` | Semana 7 | `+52%` | 99,3% | 98,3% | 94,5% | 99,0% |
-| **11** | `260–285` | Semana 8 | `+56%` | 100,0% | 98,5% | 94,0% | 97,0% |
-| **12** | `280–300` | Endgame | `+60%` | 99,3% | 99,3% | 96,0% | 97,0% |
+| **1** | `1–25` | Dia 1 (0–60 min) | `+0%` | 99,8% | 87,1% | 71,0% | **5,3%** |
+| **2** | `20–45` | Dias 2–3 | `+12%` | 93,7% | 88,0% | 72,2% | 76,8% |
+| **3** | `40–70` | Dias 4–6 | `+20%` | 98,6% | 93,0% | 79,3% | 78,3% |
+| **4** | `65–95` | Dias 7–10 | `+26%` | 98,8% | 95,6% | 88,2% | 87,8% |
+| **5** | `90–120` | Dias 11–14 | `+32%` | 99,1% | 98,0% | 89,5% | 94,0% |
+| **6** | `115–150` | Semana 3 | `+36%` | 99,2% | 97,6% | 95,5% | 91,3% |
+| **7** | `145–180` | Semana 4 | `+40%` | 100,0% | 99,0% | 97,8% | 93,0% |
+| **8** | `175–210` | Semana 5 | `+44%` | 99,7% | 98,2% | 95,0% | 99,3% |
+| **9** | `205–240` | Semana 6 | `+48%` | 99,7% | 99,7% | 97,5% | 99,0% |
+| **10** | `235–265` | Semana 7 | `+52%` | 99,8% | 99,2% | 97,5% | 100,0% |
+| **11** | `260–285` | Semana 8 | `+56%` | 99,9% | 99,1% | 97,7% | 98,3% |
+| **12** | `280–300` | Endgame | `+60%` | 99,8% | 99,2% | 97,8% | 99,3% |
 
 ### Desvios em relação à meta
 
-- **Cap. 1 — chefe `1-10` em `2,0%` (meta `~70%`): PENDÊNCIA.** É a fase mais crítica do jogo e está muito abaixo da meta. O balanceamento de chefes está adiado por decisão do usuário; este valor fica registrado como pendência, sem ajuste.
-- **Cap. 1 — fases `8–9` em `53,0%` (meta `~70%`)** e **fases `4–7` em `76,0%` (meta `~85%`)**: abaixo da meta, mesmo efeito da curva de XP sobre o nível do time realista.
-- **Cap. 4 a 12 — fases `4–7` entre `90,8%` e `99,5%` (meta `~85%`)**: acima da meta. O jogo fica mais fácil do que o projetado no meio da campanha.
+- **Cap. 1 — chefe `1-10` em `5,3%` (meta `~70%`): PENDÊNCIA.** É a fase mais crítica do jogo e está muito abaixo da meta. O balanceamento de chefes está adiado por decisão do usuário; este valor fica registrado como pendência, sem ajuste.
+- **Cap. 1 — fases `8–9` em `71,0%`**: dentro da meta `~70%`.
+- **Cap. 1 — fases `4–7` em `87,1%`**: dentro da meta `~85%`.
+- **Cap. 4 a 12 — fases `4–7` entre `95,6%` e `99,7%` (meta `~85%`) e fases `8–9` entre `88,2%` e `97,8%` (meta `~70%`)**: acima da meta. O meio e o fim da campanha ficam mais fáceis do que o projetado.
 
 ---
 
