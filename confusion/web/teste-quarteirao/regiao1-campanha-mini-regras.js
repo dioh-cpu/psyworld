@@ -160,9 +160,24 @@ export function concederReliquiaCampanha(save, { elemento = 'planta', raridade =
 }
 
 // ---- Catálogo da Campanha Mini: 12 capítulos × 10 fases + 1 fase escondida ----
+// Fases por capítulo (VIGENTE_CONFUSION_WAVES.md, seção 2):
+// 1 = 10; 2 = 13; 3 = 15; 4 em diante = 20 (fixo).
+export const FASES_POR_CAPITULO = { 1: 10, 2: 13, 3: 15 };
+export function fasesDoCapitulo(capitulo) {
+  const n = Math.floor(Number(capitulo) || 0);
+  if (n <= 0) return 0;
+  return FASES_POR_CAPITULO[n] ?? 20;
+}
+export function ultimaFaseDoCapitulo(capitulo) {
+  return fasesDoCapitulo(capitulo);
+}
+// A fase escondida é a última da lista (endless zone; não libera Torre).
+export function numeroFaseEscondida(capitulo) {
+  return fasesDoCapitulo(capitulo) + 1;
+}
+
 export const CAMPANHA_MINI_CFG = {
   capitulos: 12,
-  fasesPorCapitulo: 10,
   energiaPorTipo: { normal: 0, elite: 0, chefe: 0, escondida: 0 },
   ticketsPorCapitulo: 10,
   ticketsSemanaisCada: 3,
@@ -411,12 +426,14 @@ export const CAPITULOS_CAMPANHA_MINI = REGIOES.map((faixa, idx) => {
   const chefeReino = CHEFES_REINOS.find((c) => c.reino === cap);
   const elemento = cap === 1 ? (regInfo?.chefe?.elemento || 'planta') : (chefeReino?.elemento || regInfo?.chefe?.elemento || 'neutro');
   const [nvMin, nvMax] = faixa;
+  const totalFases = fasesDoCapitulo(cap);
   const fases = [];
-  for (let num = 1; num <= 10; num++) {
-    const tipo = num === 5 ? 'elite' : num === 10 ? 'chefe' : 'normal';
-    const nivel = Math.round(nvMin + ((nvMax - nvMin) * (num - 1)) / 9);
+  for (let num = 1; num <= totalFases; num++) {
+    const tipo = num === 5 ? 'elite' : num === totalFases ? 'chefe' : 'normal';
+    const nivel = Math.round(nvMin + ((nvMax - nvMin) * (num - 1)) / (totalFases - 1));
     const id = `${cap}-${num}`;
-    const [x, y] = CAMPANHA_MINI_CFG.coordenadasPadrao[num - 1];
+    const coords = CAMPANHA_MINI_CFG.coordenadasPadrao;
+    const [x, y] = coords[num - 1] || coords[coords.length - 1];
     const nomeEspecialCap2 = cap === 2
       ? (num === 3 ? '2-3 · Ferroada Rubra' : num === 5 ? '2-5 · Matriarca de Resina' : num === 8 ? '2-8 · Sentinela de Geoda' : num === 10 ? '2-10 · Rainha da Colmeia Dourada' : null)
       : null;
@@ -437,21 +454,22 @@ export const CAPITULOS_CAMPANHA_MINI = REGIOES.map((faixa, idx) => {
     });
   }
   const nivelEsc = nvMax + 3;
-  const ondasEsc = montarOndasFase(cap, 11, nivelEsc, 'escondida', elemento);
+  const numEsc = numeroFaseEscondida(cap);
+  const ondasEsc = montarOndasFase(cap, numEsc, nivelEsc, 'escondida', elemento);
   const escondida = {
     id: `${cap}-escondida`,
     capitulo: cap,
-    numero: 11,
+    numero: numEsc,
     escondida: true,
     tipo: 'escondida',
     nome: `${cap}-X · Clareira Secreta de ${regInfo.nome}`,
     nivel: nivelEsc,
     energia: CAMPANHA_MINI_CFG.energiaPorTipo.escondida,
     coord: [...CAMPANHA_MINI_CFG.coordenadaEscondida],
-    requisitoEstrelas: 30,
+    requisitoEstrelas: totalFases * 3,
     ondas: ondasEsc,
     inimigos: ondasEsc[ondasEsc.length - 1],
-    condicaoEstrela3: condicaoTerceiraEstrela(cap, 11, elemento),
+    condicaoEstrela3: condicaoTerceiraEstrela(cap, numEsc, elemento),
     reliquiaGarantida: 'rara',
   };
   const capStr = String(cap).padStart(2, '0');
@@ -501,9 +519,12 @@ export function faseDesbloqueada(save, faseId) {
   const f = FASES_CAMPANHA_POR_ID[faseId];
   if (!f) return false;
   const cm = campanhaMiniDe(save);
-  if (f.escondida) return estrelasDoCapitulo(save, f.capitulo) >= 30;
+  if (f.escondida) return estrelasDoCapitulo(save, f.capitulo) >= (f.requisitoEstrelas ?? 30);
   if (f.capitulo === 1 && f.numero === 1) return true;
-  if (f.numero === 1) return Boolean(cm.fases[`${f.capitulo - 1}-10`]?.vencida);
+  if (f.numero === 1) {
+    const ant = f.capitulo - 1;
+    return Boolean(cm.fases[`${ant}-${ultimaFaseDoCapitulo(ant)}`]?.vencida);
+  }
   return Boolean(cm.fases[`${f.capitulo}-${f.numero - 1}`]?.vencida);
 }
 
@@ -512,9 +533,9 @@ export function statusCapitulo(save, capitulo) {
   if (!cap) return null;
   const cm = campanhaMiniDe(save);
   const estrelas = estrelasDoCapitulo(save, capitulo);
-  const desbloqueado = capitulo === 1 || Boolean(cm.fases[`${capitulo - 1}-10`]?.vencida);
+  const desbloqueado = capitulo === 1 || Boolean(cm.fases[`${capitulo - 1}-${ultimaFaseDoCapitulo(capitulo - 1)}`]?.vencida);
   const concluido = Boolean(cm.capitulosConcluidos[capitulo]);
-  const escondidaAberta = estrelas >= 30;
+  const escondidaAberta = estrelas >= (cap.faseEscondida?.requisitoEstrelas ?? 30);
   const baus = [10, 20, 30].map((marco) => ({
     marco,
     atingido: estrelas >= marco,
@@ -525,7 +546,7 @@ export function statusCapitulo(save, capitulo) {
     desbloqueado,
     concluido,
     estrelas,
-    estrelasMax: 30,
+    estrelasMax: cap.fases.length * 3,
     escondidaAberta,
     baus,
     fasesStatus: cap.fases.map((f) => ({
