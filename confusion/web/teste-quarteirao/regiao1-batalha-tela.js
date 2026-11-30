@@ -44,8 +44,8 @@ const ARTE_CHEFE_REINO = {
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 // Formação aprovada no editor, em porcentagem da arena.
 export const POSICOES = {
-  a: [[42.1, 55.2], [29.4, 82.4], [19.5, 56.2], [8.8, 78.1]],
-  i: [[64, 54.8], [74.7, 82.4], [85.9, 52.4], [92, 79.5]],
+  a: [[39, 55.2], [25, 82.4], [14, 56.2], [6, 78.1]],
+  i: [[61, 54.8], [75, 82.4], [87, 52.4], [94, 79.5]],
 };
 const POSICOES_RETRATO = {
   a: [[36, 53], [35, 80], [14, 52], [14, 78]],
