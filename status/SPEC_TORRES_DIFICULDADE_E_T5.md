@@ -36,3 +36,10 @@ Conflito a resolver: a regra de tier do banner permanente (T5 só do capítulo 9
 
 - Regras de torre e dificuldade: asutaroto291 (ou Use 291, conforme a remoção da Campanha).
 - Balance: medir com simulação antes de liberar.
+
+## 6. Limite de compra de tickets de conclusão rápida (decisão do usuário, 30/11)
+
+- Os tickets comprados com diamante são os **tickets de conclusão rápida** da torre.
+- Limite de compra: **20 por dia**. Substitui o limite de 10 da especificação anterior.
+- Motivo: quem gasta muito dinheiro não sobe acima de quem joga só porque comprou tudo de uma vez.
+- Efeito no sazonal: as 60 invocações que faltam (12.000 💎) levam **3 dias** no limite de 20 por dia. Isso encaixa no intervalo de 2 a 5 dias.
