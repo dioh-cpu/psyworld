@@ -40,3 +40,6 @@ Fila geral no [md global prioridade](../md%20global%20prioridade.md).
 - **Luna:** finalizar o #207 com a confirmação acima e conferir a `lab` em celular físico, em retrato e paisagem, quando houver aparelho ou prints.
 
 | 30/11/2026 | Ficha da Equipe: arte nítida, ações e escala do palco | FEITO | [#270](https://github.com/dioh-cpu/psyworld/pull/270) · merge `4a9b2d17`; correção visual [#273](https://github.com/dioh-cpu/psyworld/pull/273) · merge `924886dd` | O palco usa a ilustração transparente de alta resolução da forma atual (1536×864); não amplia os previews de idle 256×256. Level +/Tier Up/Star Up; corpo inteiro visível. `npm test`: 477 JS + 75 Python; E2E 1280×720, 844×390 e 740×360, 0 erros de página/HTTP. Capturas em `docs/qa-equipe-arte-alta/`. | Sem pendência na ficha. As animações seguem em Refúgio e batalha; o palco da Ficha usa ilustração estática detalhada. |
+
+## Nova pendência (30/11)
+- Layout da batalha em paisagem: a escala e os badges de HP e nível estão ruins; a barra de comandos fica apertada. Corrigir a tela de batalha em retrato e paisagem (dona da UI). E2E nas 3 resoluções e marcar pronto.

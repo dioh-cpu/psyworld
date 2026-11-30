@@ -33,3 +33,7 @@ Branch de coordenação. Não é de código de jogo. Não faça merge daqui.
 - Quando o usuário pedir para ir para a `main`: squash merge de `lab` para `main`, num único commit.
 - Antes do merge, o coordenador mostra ao usuário a lista de mudanças e espera aprovação.
 - A publicação na Vercel continua sendo feita pelo usuário, via Deploy Hook.
+
+## Decisão do usuário (30/11): escopo do jogo
+- O jogo fica só com Idle e Campanha Mini. Campanha principal e Reino saem do fluxo do jogo.
+- Não remover código de outras fases ainda sem aprovação; primeiro retirar do fluxo (menu, botão, rota).
