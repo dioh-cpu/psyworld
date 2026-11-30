@@ -205,3 +205,10 @@ Ou seja, a progressão de nível termina cedo em cada capítulo. Ajuste a decidi
 
 - Número de fases: 10, 13, 15 e 20 (capítulo 4 em diante). Não aumenta além de 20 por capítulo.
 - O que acumula é o nível: cada capítulo a partir do 4 soma 20 níveis ao teto anterior.
+
+## 16. Bônus de diurno (luz) e noturno (trevas) — decisão do usuário (30/11)
+
+- **Trevas (noturno):** +30% de ATK, e +50% sobre a chance atual de causar efeito de status negativo.
+- **Luz (diurno):** +30% de HP, e +50% de cura sobre a cura das habilidades.
+- O +50% da luz vale só para habilidades de cura. O +50% das trevas é relativo: se a chance atual for 20%, passa a 30%.
+- Banner de diurno e noturno: os Oníricos de luz e trevas saem do banner permanente e entram nele. Liberação: a confirmar (o spec dizia capítulo 4; o último pedido disse capítulo 5).
