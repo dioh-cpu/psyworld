@@ -632,6 +632,12 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     if (fase >= 1 && fase <= 3) return fase;
     return tier >= 5 ? 3 : tier >= 4 ? 2 : 1;
   }
+  function urlsAnimacaoRefugio(m, tier) {
+    const forma = formaAnimacaoRepouso(m, tier);
+    const idle = resolverAnimacaoOnirico(m?.especie, 'idle', 'frente', forma);
+    const andar = resolverAnimacaoOnirico(m?.especie, 'andar', 'frente', forma);
+    return idle && andar ? { idle: idle.url, andar: andar.url } : null;
+  }
   function bonusCombateMembro(m) {
     const base = bonusDoMembro(m);
     const cat = bonusCategoriaPoder(m);
@@ -677,9 +683,8 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       const tier = tierDaUnidade(m);
       const porte = listaEq.length === 1 ? 0.84 : ([0.54, 0.60, 0.67, 0.74, 0.82][tier - 1] ?? 0.67);
       const art = arteRepouso(m);
-      const forma = formaAnimacaoRepouso(m, tier);
-      const anim = resolverAnimacaoOnirico(m.especie, 'idle', 'frente', forma);
-      const video = anim ? `<video class="ref-anim" muted loop autoplay playsinline preload="metadata" poster="${IMG(art)}" src="${anim.url}" aria-hidden="true"></video>` : '';
+      const anim = urlsAnimacaoRefugio(m, tier);
+      const video = anim ? `<video class="ref-anim" muted loop autoplay playsinline preload="metadata" poster="${IMG(art)}" src="${anim.idle}" data-ref-idle="${anim.idle}" data-ref-andar="${anim.andar}" aria-hidden="true"></video>` : '';
       return `<button class="ref-onirico" data-desc-ficha="${m.uid}" style="--ref-x:${p.x}%;--ref-y:${p.y}%;--ref-porte:${porte};z-index:${p.z}" title="Abrir ficha de ${esc(m.especie)}">
         <span class="ref-sprite-wrap"><img class="ref-sprite" style="animation-delay:${(i * 0.45).toFixed(2)}s" src="${IMG(art)}" alt="${esc(m.especie)}">${video}</span>
         <span class="ref-tag"><b>${esc(m.especie)}</b><small>Nv.${m.nivel || 1} · T${tier}</small></span>
@@ -1419,9 +1424,20 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       for (const video of modal.querySelectorAll('.ref-anim')) {
         const sprite = video.closest('.ref-onirico');
         const ativar = () => { if (sprite?.isConnected) sprite.dataset.animAtivo = '1'; };
-        const falhar = () => { if (sprite?.isConnected) delete sprite.dataset.animAtivo; video.remove(); };
-        video.addEventListener('playing', ativar, { once: true });
-        video.addEventListener('error', falhar, { once: true });
+        const falhar = () => {
+          if (video.dataset.refAcao === 'andar' && video.dataset.refIdle) {
+            video.dataset.refAcao = 'idle';
+            video.setAttribute('src', video.dataset.refIdle);
+            video.load();
+            video.play().catch(() => { if (sprite?.isConnected) delete sprite.dataset.animAtivo; video.remove(); });
+            return;
+          }
+          if (sprite?.isConnected) delete sprite.dataset.animAtivo;
+          video.remove();
+        };
+        video.dataset.refAcao = 'idle';
+        video.addEventListener('playing', ativar);
+        video.addEventListener('error', falhar);
         video.play().catch(falhar);
       }
     }
@@ -1432,6 +1448,47 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
   }
   let origemPainelExp = 'campanha';
   const historicoExp = [];
+  function definirAcaoAnimacaoRefugio(botao, acao) {
+    const video = botao?.querySelector('video.ref-anim');
+    if (!video) return;
+    const url = acao === 'andar' ? video.dataset.refAndar : video.dataset.refIdle;
+    if (!url || video.dataset.refAcao === acao) return;
+    video.dataset.refAcao = acao;
+    if (video.getAttribute('src') !== url) {
+      video.setAttribute('src', url);
+      video.load();
+    }
+    video.play().catch(() => {});
+  }
+  modal.addEventListener('pointerover', (e) => {
+    if (e.pointerType !== 'mouse') return;
+    const botao = e.target.closest('.ref-onirico');
+    if (botao && !botao.contains(e.relatedTarget)) definirAcaoAnimacaoRefugio(botao, 'andar');
+  });
+  modal.addEventListener('pointerout', (e) => {
+    const botao = e.target.closest('.ref-onirico');
+    if (botao && !botao.contains(e.relatedTarget)) definirAcaoAnimacaoRefugio(botao, 'idle');
+  });
+  modal.addEventListener('pointerdown', (e) => {
+    const botao = e.target.closest('.ref-onirico');
+    if (botao) definirAcaoAnimacaoRefugio(botao, 'andar');
+  });
+  modal.addEventListener('pointerup', (e) => {
+    const botao = e.target.closest('.ref-onirico');
+    if (botao) definirAcaoAnimacaoRefugio(botao, 'idle');
+  });
+  modal.addEventListener('pointercancel', (e) => {
+    const botao = e.target.closest('.ref-onirico');
+    if (botao) definirAcaoAnimacaoRefugio(botao, 'idle');
+  });
+  modal.addEventListener('focusin', (e) => {
+    const botao = e.target.closest('.ref-onirico');
+    if (botao) definirAcaoAnimacaoRefugio(botao, 'andar');
+  });
+  modal.addEventListener('focusout', (e) => {
+    const botao = e.target.closest('.ref-onirico');
+    if (botao && !botao.contains(e.relatedTarget)) definirAcaoAnimacaoRefugio(botao, 'idle');
+  });
   function abaCrise() { const c = R.criseDe(save()); return `<div class="bl"><h4>🧟 ${esc(CRISE.cidade)}: ${esc(CRISE.nomes[c.estado])}</h4><p>Uma crise completa numa só cidade: saudável → contaminada → tomada → purificada → reconstruída. As mudanças aparecem no mapa, com zumbis nas ruas durante o surto. Estado próprio: não altera a Campanha nem os Reinos.</p><div class="ln"><button class="btn-pri" data-crise-abrir="1">Visitar a cidade</button></div></div>`; }
   function abrir(p, a = 0, origem = 'campanha') {
     if (batalhaBloqueando() || tela.aberta()) return;

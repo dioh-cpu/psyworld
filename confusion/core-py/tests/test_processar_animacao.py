@@ -36,6 +36,24 @@ def _desenhar_folha_3_vistas(w: int, h: int, desloc_y: int = 0, chroma: str = "m
 
 
 class TestProcessarAnimacao(unittest.TestCase):
+    def test_bbox_ignora_rgb_com_alfa_zero(self) -> None:
+        im = Image.new("RGBA", (100, 80), (255, 0, 255, 0))
+        ImageDraw.Draw(im).rectangle((24, 17, 63, 69), fill=(200, 120, 50, 255))
+        self.assertEqual(MOD.bbox_alfa(im), (24, 17, 64, 70))
+
+    def test_detector_usa_celulas_quando_brilhos_formam_faixas_falsas(self) -> None:
+        # Um sprite alargado conecta as duas primeiras vistas; faíscas isoladas
+        # parecem a segunda vista. O detector deve recuperar as 3 células.
+        folha = Image.new("RGBA", (1920, 1080), (0, 0, 0, 0))
+        dr = ImageDraw.Draw(folha)
+        dr.rectangle((105, 280, 1286, 800), fill=(255, 255, 255, 255))
+        dr.rectangle((1309, 300, 1350, 330), fill=(255, 255, 255, 255))
+        dr.rectangle((1375, 270, 1821, 830), fill=(255, 255, 255, 255))
+        self.assertEqual(
+            MOD.detectar_faixas_horizontais([folha]),
+            [(0, 640), (640, 1280), (1280, 1920)],
+        )
+
     def test_chroma_magenta_preserva_marrons_e_vermelhos(self) -> None:
         img = _desenhar_folha_3_vistas(360, 180, chroma="magenta")
         rgba = MOD.remover_chroma_rgba(img, chroma="magenta")

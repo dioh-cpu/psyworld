@@ -1,0 +1,132 @@
+{
+  "especie": "vaelirion-f3",
+  "tamanho": 256,
+  "fps": 12,
+  "chroma": "magenta",
+  "margemPesPx": 15,
+  "direcoesDisponiveis": [
+    "frente",
+    "direita",
+    "costas"
+  ],
+  "simetriaConfirmada": false,
+  "escalaReferencia": 0.398666,
+  "acoes": {
+    "idle": {
+      "frente": {
+        "webpKB": 397.5,
+        "webmKB": 92.1,
+        "frames": 43,
+        "origem": "direta",
+        "trecho": [
+          3,
+          46
+        ]
+      },
+      "direita": {
+        "webpKB": 369.7,
+        "webmKB": 117.0,
+        "frames": 43,
+        "origem": "invertida",
+        "trecho": [
+          3,
+          46
+        ]
+      },
+      "costas": {
+        "webpKB": 557.9,
+        "webmKB": 125.3,
+        "frames": 43,
+        "origem": "direta",
+        "trecho": [
+          3,
+          46
+        ]
+      }
+    },
+    "andar": {
+      "frente": {
+        "webpKB": 203.6,
+        "webmKB": 76.4,
+        "frames": 28,
+        "origem": "direta",
+        "trecho": [
+          14,
+          42
+        ]
+      },
+      "direita": {
+        "webpKB": 217.6,
+        "webmKB": 88.7,
+        "frames": 28,
+        "origem": "invertida",
+        "trecho": [
+          14,
+          42
+        ]
+      },
+      "costas": {
+        "webpKB": 350.4,
+        "webmKB": 133.3,
+        "frames": 28,
+        "origem": "direta",
+        "trecho": [
+          14,
+          42
+        ]
+      }
+    }
+  },
+  "pipeline": {
+    "idle": {
+      "layout": "lado-a-lado",
+      "inversoes": {
+        "direita": {
+          "apontavaPara": "esquerda",
+          "esperado": "direita",
+          "fonte": "detectada",
+          "confianca": 2.14
+        }
+      },
+      "fatorEscala": {
+        "frente": 0.981,
+        "direita": 1.0,
+        "costas": 1.089
+      },
+      "trecho": [
+        3,
+        46
+      ],
+      "escala": 0.398666,
+      "alturaReferenciaPx": 418,
+      "alturaSaidaPx": 166.64,
+      "ajusteAlturaAnimacao": 1.0
+    },
+    "andar": {
+      "layout": "lado-a-lado",
+      "inversoes": {
+        "direita": {
+          "apontavaPara": "esquerda",
+          "esperado": "direita",
+          "fonte": "detectada",
+          "confianca": 2.2
+        }
+      },
+      "fatorEscala": {
+        "frente": 0.981,
+        "direita": 1.0,
+        "costas": 1.089
+      },
+      "trecho": [
+        14,
+        42
+      ],
+      "escala": 0.390485,
+      "alturaReferenciaPx": 431,
+      "alturaSaidaPx": 166.64,
+      "ajusteAlturaAnimacao": 1.0099
+    }
+  },
+  "esquerdaMaterializada": false,
+  "espelhamentoRuntimeConfirmado": true
+}

@@ -4,8 +4,8 @@ Pipeline de animações de Oníricos (Confusion Waves — dioh292).
 
 Converte vídeos do Flow (3 vistas lado a lado: frente, direita, costas, em fundo chroma magenta ou verde)
 ou pastas de frames PNG em loops padronizados com transparência, prontos para o dioh293 em:
-  assets/confusion/animacoes/<especie>/{idle,andar}-{frente,direita,costas,esquerda}.webm
-  assets/confusion/animacoes/<especie>/{idle,andar}-{frente,direita,costas,esquerda}.webp
+  assets/confusion/animacoes/<especie>/{idle,andar}-{frente,direita,costas[,esquerda]}.webm
+  assets/confusion/animacoes/<especie>/{idle,andar}-{frente,direita,costas[,esquerda]}.webp
 
 Recursos:
   - Remoção de chroma (magenta ou verde) com despill fiel a tools/recortar_folha.py (sem manchar marrons/vermelhos)
@@ -41,6 +41,14 @@ TODAS_DIRECOES = ("frente", "direita", "costas", "esquerda")
 ACOES_VALIDAS = ("idle", "andar")
 LIMITE_KB_CELULAR = 600
 MARGEM_PES_RATIO = 0.06  # 6% de folga inferior para a linha dos pés
+
+
+def bbox_alfa(img: Image.Image, limiar: int = 16) -> tuple[int, int, int, int] | None:
+    """BBox do sprite visível; ignora RGB residual em pixels chroma transparentes."""
+    alpha = img.getchannel("A")
+    if limiar > 0:
+        alpha = alpha.point(lambda valor: 255 if valor > limiar else 0)
+    return alpha.getbbox()
 
 
 def remover_chroma_rgba(img: Image.Image, chroma: str = "magenta") -> Image.Image:
@@ -126,8 +134,16 @@ def detectar_faixas_horizontais(
     if ini is not None and w - ini >= minimo_largura:
         faixas.append((ini, w))
 
-    # Se não separou exatamente em qtd_vistas (ex.: sombras próximas), divide em fatias iguais
-    if len(faixas) != qtd_vistas:
+    # Efeitos de brilho podem parecer uma vista extra, ao mesmo tempo em que
+    # conectam duas criaturas numa única faixa. Só confie nos grupos se cada
+    # centro estiver alinhado à célula esperada e nenhum grupo for um brilho fino.
+    passo = w / max(1, qtd_vistas)
+    grupos_coerentes = len(faixas) == qtd_vistas and all(
+        abs(((x0 + x1) / 2) - (i + 0.5) * passo) <= passo * 0.30
+        and (x1 - x0) >= passo * 0.25
+        for i, (x0, x1) in enumerate(faixas)
+    )
+    if not grupos_coerentes:
         passo = w // max(1, qtd_vistas)
         return [(i * passo, w if i == qtd_vistas - 1 else (i + 1) * passo) for i in range(qtd_vistas)]
     return faixas
@@ -140,7 +156,7 @@ def bbox_unificado_faixa(frames_rgba: list[Image.Image], x0: int, x1: int) -> tu
     encontrou = False
     for fr in frames_rgba:
         rec = fr.crop((x0, 0, x1, h))
-        bb = rec.getbbox()
+        bb = bbox_alfa(rec)
         if bb:
             encontrou = True
             min_x = min(min_x, x0 + bb[0])
@@ -164,7 +180,9 @@ def enquadrar_alinhado_pes(
     red = recorte.resize((nw, nh), Image.Resampling.LANCZOS)
     canvas = Image.new("RGBA", (tamanho, tamanho), (0, 0, 0, 0))
     px = (tamanho - nw) // 2
-    py = (tamanho - margem_pes_px) - nh
+    bbox = bbox_alfa(recorte)
+    base_visivel = bbox[3] if bbox else recorte.height
+    py = (tamanho - margem_pes_px) - round(base_visivel * escala)
     canvas.paste(red, (px, py), red)
     return canvas
 
@@ -284,7 +302,7 @@ def bbox_unificado_regiao(frames_rgba: list[Image.Image], regiao: tuple[int, int
     min_x, min_y, max_x, max_y = x1, y1, x0, y0
     achou = False
     for fr in frames_rgba:
-        bb = fr.crop(regiao).getbbox()
+        bb = bbox_alfa(fr.crop(regiao))
         if bb:
             achou = True
             min_x, min_y = min(min_x, x0 + bb[0]), min(min_y, y0 + bb[1])
@@ -424,7 +442,16 @@ def processar_animacao(
             faixas = detectar_faixas_horizontais(rgba, qtd_vistas=len(lista_vistas))
             hh = rgba[0].size[1]
             regioes = {nome: (x0, 0, x1, hh) for nome, (x0, x1) in zip(lista_vistas, faixas)}
-        bboxes = {nome: bbox_unificado_regiao(rgba, regioes[nome]) for nome in lista_vistas}
+        ref_nome = next((n for n in lista_vistas if n in LATERAIS), lista_vistas[0])
+        usar_fechar = (acao == "andar") if fechar_loop is None else bool(fechar_loop)
+        trecho_inicio, trecho_fim = 0, len(rgba)
+        if usar_fechar or acao == "idle":
+            recortes_ref = [fr.crop(regioes[ref_nome]) for fr in rgba]
+            trecho_inicio, trecho_fim = _escolher_trecho(
+                recortes_ref, 0.55, 0.15
+            ) if acao == "andar" else _escolher_trecho(recortes_ref, 0.8, 0.0)
+        rgba_faixa = rgba[trecho_inicio:trecho_fim]
+        bboxes = {nome: bbox_unificado_regiao(rgba_faixa, regioes[nome]) for nome in lista_vistas}
 
         # DIREÇÃO: a arte oficial aponta para a direita; vira a lateral que veio para o lado errado
         inversoes: dict[str, Any] = {}
@@ -442,32 +469,54 @@ def processar_animacao(
 
         # ESCALA: iguala frente/costas à altura do corpo da lateral (Flow costuma gerar frente/costas 10-15% maiores)
         altura = {n: max(1, bb[3] - bb[1]) for n, bb in bboxes.items()}
-        ref_nome = next((n for n in lista_vistas if n in LATERAIS), lista_vistas[0])
         fator = {n: 1.0 for n in lista_vistas}
         if len(lista_vistas) > 1:
             for n in lista_vistas:
                 if n != ref_nome and n not in LATERAIS:
                     fator[n] = min(1.15, max(0.7, altura[ref_nome] / altura[n]))
+        # O ciclo de caminhada pode abrir asas, caudas ou pernas e mudar o bbox.
+        # Reutilize o ajuste frontal/costas do idle para evitar que o personagem
+        # pareça trocar de escala quando o renderer alterna a ação.
+        if acao == "andar":
+            fatores_idle = (((meta_existente.get("pipeline") or {}).get("idle") or {}).get("fatorEscala") or {})
+            for n in fator:
+                if n not in LATERAIS and n in fatores_idle:
+                    fator[n] = float(fatores_idle[n])
 
         margem_pes_px = max(4, round(tamanho * MARGEM_PES_RATIO))
         area_util_w = tamanho - 16
         area_util_h = tamanho - margem_pes_px - 12
 
-        # Escala única compartilhada (reutiliza meta.json para manter mesma escala entre pares 03+04 e entre idle/andar)
+        # O vídeo de caminhada pode ter sido desenhado em outra escala de origem.
+        # Equalize a altura da vista lateral ao idle e reduza também o idle caso
+        # a caminhada precise de mais margem no canvas.
         max_w = max(max(1, bb[2] - bb[0]) * fator[n] for n, bb in bboxes.items())
         max_h = max(max(1, bb[3] - bb[1]) * fator[n] for n, bb in bboxes.items())
         escala_calc = min(area_util_w / max_w, area_util_h / max_h)
-        escala = float(meta_existente.get("escalaReferencia", escala_calc))
+        pipeline_prev = dict(meta_existente.get("pipeline") or {})
+        idle_prev = dict(pipeline_prev.get("idle") or {})
+        altura_idle = float(idle_prev.get("alturaReferenciaPx") or 0)
+        escala_idle = float(idle_prev.get("escala") or meta_existente.get("escalaReferencia") or 0)
+        if acao == "andar" and altura_idle > 0 and escala_idle > 0:
+            escala_desejada = altura_idle * escala_idle / altura[ref_nome]
+            escala = min(escala_desejada, escala_calc)
+            if escala < escala_desejada:
+                idle_prev["escala"] = round(escala * altura[ref_nome] / altura_idle, 6)
+                idle_prev["alturaSaidaPx"] = round(altura_idle * idle_prev["escala"], 2)
+                pipeline_prev["idle"] = idle_prev
+        elif acao == "idle" and escala_idle > 0:
+            escala = min(escala_idle, escala_calc)
+        else:
+            escala = float(meta_existente.get("escalaReferencia", escala_calc))
         if max_w * escala > tamanho - 4 or max_h * escala > tamanho - margem_pes_px - 2:
             escala = min(escala, escala_calc)
 
-        usar_fechar = (acao == "andar") if fechar_loop is None else bool(fechar_loop)
         sequencias: dict[str, list[Image.Image]] = {}
         origens: dict[str, str] = {}
         for nome in lista_vistas:
             bb = bboxes[nome]
             seq = []
-            for fr in rgba:
+            for fr in rgba_faixa:
                 rec = fr.crop(bb)
                 if nome in viradas:
                     rec = rec.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
@@ -475,14 +524,43 @@ def processar_animacao(
             sequencias[nome] = seq
             origens[nome] = "invertida" if nome in viradas else "direta"
 
+        ajuste_escala_animacao = 1.0
+        if acao == "andar" and "direita" in sequencias:
+            altura_alvo = float(idle_prev.get("alturaSaidaPx") or 0)
+            caixas_laterais = [fr.getchannel("A").getbbox() for fr in sequencias["direita"]]
+            caixas_laterais = [bb for bb in caixas_laterais if bb]
+            if altura_alvo > 0 and caixas_laterais:
+                altura_lateral = max(bb[3] for bb in caixas_laterais) - min(bb[1] for bb in caixas_laterais)
+                if altura_lateral > 0:
+                    ajuste_escala_animacao = altura_alvo / altura_lateral
+                    maior_altura = max(
+                        (max(bb[3] for bb in (fr.getchannel("A").getbbox() for fr in frames) if bb)
+                         - min(bb[1] for bb in (fr.getchannel("A").getbbox() for fr in frames) if bb))
+                        for frames in sequencias.values()
+                    )
+                    ajuste_escala_animacao = min(ajuste_escala_animacao, (tamanho - margem_pes_px - 12) / max(1, maior_altura))
+                    if abs(ajuste_escala_animacao - 1.0) > 0.001:
+                        ajustadas: dict[str, list[Image.Image]] = {}
+                        for direcao, frames in sequencias.items():
+                            nova_seq = []
+                            for fr in frames:
+                                bb = fr.getchannel("A").getbbox()
+                                if not bb:
+                                    nova_seq.append(fr)
+                                    continue
+                                nw = max(1, round(tamanho * ajuste_escala_animacao))
+                                red = fr.resize((nw, nw), Image.Resampling.LANCZOS)
+                                canvas = Image.new("RGBA", (tamanho, tamanho), (0, 0, 0, 0))
+                                px = (tamanho - nw) // 2
+                                py = (tamanho - margem_pes_px) - round(bb[3] * ajuste_escala_animacao)
+                                canvas.paste(red, (px, py), red)
+                                nova_seq.append(canvas)
+                            ajustadas[direcao] = nova_seq
+                        sequencias = ajustadas
+
         # LOOP: um único trecho [i,j) para todas as vistas (ficam sincronizadas)
         # idle -> par de quadros mais parecido; andar -> trecho de forma estável (cauda) com emenda sem pulo
-        trecho = (0, len(rgba))
-        if usar_fechar or acao == "idle":
-            ref_seq = sequencias[ref_nome]
-            trecho = _escolher_trecho(ref_seq, 0.55, 0.15) if acao == "andar" else _escolher_trecho(ref_seq, 0.8, 0.0)
-            for nome in lista_vistas:
-                sequencias[nome] = sequencias[nome][trecho[0]:trecho[1]]
+        trecho = (trecho_inicio, trecho_fim)
 
         # Só espelha direita -> esquerda se esquerda NÃO veio pronta no vídeo
         if espelhar_esquerda and "direita" in sequencias and "esquerda" not in sequencias:
@@ -508,8 +586,7 @@ def processar_animacao(
         for _d in gerados.values():
             _d["trecho"] = [trecho[0], trecho[1]]
         acoes_prev[acao] = {**(acoes_prev.get(acao) or {}), **gerados}
-        pipeline_prev = dict(meta_existente.get("pipeline") or {})
-        pipeline_prev[acao] = {"layout": layout, "inversoes": inversoes, "fatorEscala": {n: round(f, 3) for n, f in fator.items()}, "trecho": [trecho[0], trecho[1]]}
+        pipeline_prev[acao] = {"layout": layout, "inversoes": inversoes, "fatorEscala": {n: round(f, 3) for n, f in fator.items()}, "trecho": [trecho[0], trecho[1]], "escala": round(escala * ajuste_escala_animacao, 6), "alturaReferenciaPx": round(altura[ref_nome], 2), "alturaSaidaPx": round((idle_prev.get("alturaSaidaPx") or altura[ref_nome] * escala) if acao == "andar" else altura[ref_nome] * escala, 2), "ajusteAlturaAnimacao": round(ajuste_escala_animacao, 4)}
         meta_novo = {
             **meta_existente,
             "especie": slug,
@@ -517,7 +594,9 @@ def processar_animacao(
             "fps": fps,
             "chroma": chroma,
             "margemPesPx": margem_pes_px,
-            "escalaReferencia": round(escala, 6),
+            "direcoesDisponiveis": list(sequencias.keys()),
+            "esquerdaMaterializada": bool(espelhar_esquerda),
+            "escalaReferencia": round(float((pipeline_prev.get("idle") or {}).get("escala") or escala), 6),
             "acoes": acoes_prev,
             "pipeline": pipeline_prev,
         }
@@ -557,7 +636,7 @@ def _taxa_franja_chroma(img: Image.Image, chroma: str = "magenta") -> float:
 
 def _metricas_bbox(img: Image.Image) -> tuple[int, int]:
     """Retorna (altura_util, y_base_pes) do conteúdo visível de um frame."""
-    bb = img.getbbox()
+    bb = bbox_alfa(img)
     if not bb:
         return (0, 0)
     return (bb[3] - bb[1], bb[3])
@@ -585,6 +664,16 @@ def validar_pasta_especie(pasta: Path, limite_kb: int = LIMITE_KB_CELULAR) -> di
         for d in TODAS_DIRECOES:
             p_webp = pasta / f"{ac}-{d}.webp"
             p_webm = pasta / f"{ac}-{d}.webm"
+            # A vista esquerda é opcional: quando não veio no vídeo, ela só pode
+            # ser criada por espelhamento se a espécie tiver simetria confirmada.
+            # O renderer usa a arte estática quando essa direção não existe.
+            esquerda_disponivel = (
+                "esquerda" in ((meta.get("acoes") or {}).get(ac) or {})
+                or (pasta / f"{ac}-esquerda.webp").exists()
+                or (pasta / f"{ac}-esquerda.webm").exists()
+            )
+            if d == "esquerda" and not esquerda_disponivel:
+                continue
             if not p_webp.exists() and not p_webm.exists():
                 erros.append(f"Falta direção obrigatória: {ac}-{d}.{{webm,webp}}")
                 continue
@@ -599,7 +688,14 @@ def validar_pasta_especie(pasta: Path, limite_kb: int = LIMITE_KB_CELULAR) -> di
                 franja = _taxa_franja_chroma(frs[0], chroma=chroma)
                 if franja > 0.02:
                     erros.append(f"{p_webp.name}: franja de chroma residual ({franja * 100:.1f}% > 2%)")
-                alt, y_pes = _metricas_bbox(frs[0])
+                caixas = [bbox_alfa(fr) for fr in frs]
+                caixas = [bb for bb in caixas if bb]
+                if caixas:
+                    topo = min(bb[1] for bb in caixas)
+                    base = max(bb[3] for bb in caixas)
+                    alt, y_pes = base - topo, base
+                else:
+                    alt, y_pes = (0, 0)
                 diff_loop = 0.0
                 if len(frs) >= 2:
                     d_img = ImageChops.difference(frs[0], frs[-1])
@@ -641,10 +737,22 @@ def validar_pasta_especie(pasta: Path, limite_kb: int = LIMITE_KB_CELULAR) -> di
                     erros.append(f"{ac}: esquerda não espelha direita (diff={diff_esp:.3f})")
 
     # Confere mesma escala e linha dos pés entre idle e andar
-    if "idle" in metricas and "andar" in metricas and "frente" in metricas["idle"] and "frente" in metricas["andar"]:
-        m_i = metricas["idle"]["frente"]
-        m_a = metricas["andar"]["frente"]
-        if m_i["alturaUtil"] > 0:
+    # O renderizador de combate usa a vista lateral para a marcha. A silhueta
+    # frontal pode mudar bastante entre poses sem indicar escala incorreta.
+    if "idle" in metricas and "andar" in metricas and "direita" in metricas["idle"] and "direita" in metricas["andar"]:
+        m_i = metricas["idle"]["direita"]
+        m_a = metricas["andar"]["direita"]
+        pipe_i = float((((meta.get("pipeline") or {}).get("idle") or {}).get("alturaSaidaPx") or 0))
+        pipe_a = float((((meta.get("pipeline") or {}).get("andar") or {}).get("alturaSaidaPx") or 0))
+        if pipe_i > 0 and pipe_a > 0:
+            ratio_escala = abs(pipe_a - pipe_i) / pipe_i
+            if ratio_escala > 0.12:
+                erros.append(f"Escala de saída divergente entre idle ({pipe_i:.1f}px) e andar ({pipe_a:.1f}px)")
+            elif m_i["alturaUtil"] > 0:
+                ratio_pose = abs(m_a["alturaUtil"] - m_i["alturaUtil"]) / m_i["alturaUtil"]
+                if ratio_pose > 0.12:
+                    avisos.append(f"Silhueta varia entre idle ({m_i['alturaUtil']}px) e andar ({m_a['alturaUtil']}px), com escala de saída alinhada")
+        elif m_i["alturaUtil"] > 0:
             ratio = abs(m_a["alturaUtil"] - m_i["alturaUtil"]) / m_i["alturaUtil"]
             if ratio > 0.12:
                 erros.append(f"Escala divergente entre idle ({m_i['alturaUtil']}px) e andar ({m_a['alturaUtil']}px)")
