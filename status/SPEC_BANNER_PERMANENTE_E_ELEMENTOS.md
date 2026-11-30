@@ -74,3 +74,11 @@ Hoje cada Onírico tem um elemento. A nova regra:
 | 5 em diante | T5 liberado, com chance de 3% por invocação |
 
 Atenção: a tabela anterior dizia T4 nos capítulos 4 a 8 e T5 só do 9 em diante. Pela decisão mais recente, T5 vale a partir do 5. Confirmar se T4 continua de 4 a 8 (o que sobra de T4 no 5 em diante) ou se T4 vira mais restrito.
+
+## 9. Banners elementais agrupados (usuário, 30/11)
+
+- Cada torre elemental tem seu banner próprio, mas os banners elementais são agrupados em **um único slot**, com um botão para escolher qual banner usar.
+- **Exceto diurno e noturno** (luz e trevas), que têm banner separado.
+- Tickets elementais: **3 por cada 10 andares** da torre elemental.
+- Preço: **10 invocações = 1.500 💎** nos banners elementais; **10 invocações = 2.000 💎** no banner de luz e trevas.
+- A confirmar: o usuário escreveu "10 tickets", mas o contexto (banner, invocação, preço por 10) indica 10 invocações. Confirmar se o preço é por 10 invocações.
