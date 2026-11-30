@@ -21,8 +21,9 @@ Recompensas crescem com o capítulo, mas são sempre fixas (não aleatórias):
 
 ## 2b. Ovos e diurno/noturno (decisão do usuário, 30/11)
 
-- A partir do **capítulo 5**, os ovos das recompensas de capítulo têm **10% de chance** de sair um Onírico **diurno ou noturno**.
-- Premissa a confirmar: os 10% são o total (5% diurno + 5% noturno) ou valem para cada um (10% + 10%)? Assumi o total de 10%.
+- A partir do **capítulo 5**, os ovos das recompensas de capítulo têm **10% de chance de diurno** e **10% de chance de noturno** (decisão do usuário, 30/11).
+- Somado, dá **20% de chance** de o ovo sair diurno ou noturno.
+- Frase do usuário: "pegando 20% do teto". Ainda não confirmado o que 'teto' quer dizer aqui (ver item 0 de confirmação).
 - Antes do capítulo 5, o ovo sai só dos elementos normais do capítulo.
 
 ## 3. Evoluções por nível
@@ -52,7 +53,7 @@ Exemplo: uma conta nova no banner 10× só recebe T3 nos capítulos 1 a 3.
 
 ## 6. Pontos a confirmar com o usuário
 
-0. Ovo diurno/noturno: os 10% são no total ou para cada elemento? (item 2b)
+0. Ovo diurno/noturno: confirmar o sentido de 'pegando 20% do teto' (total de 20% de diurno ou noturno, ou um teto de outra regra?). (item 2b)
 
 1. "Nível" é do jogador, do capítulo ou do Onírico? (item 3)
 2. Tipagem dos capítulos 2 a 4 e 6 a 12. Proposta: derivar de `LINHAGENS_REINOS`. (item 2)
