@@ -30,6 +30,15 @@ import { aplicarCamadasTela } from './regiao1-skins-v2.js';
 import { resolverAnimacaoOnirico } from './regiao1-poses.js';
 import { reliquiasDe, PARTES_RELIQUIA, armaUnicaDaLinhagem, armasUnicasDe } from './regiao1-reliquias-regras.js';
 
+// Loops frontais de maior resolução, exclusivos do palco da ficha da Equipe.
+// Refúgio e batalhas continuam usando os loops existentes em 256×256.
+const INVENTARIO_IDLE_HD = new Set([
+  'ambarasa-f2', 'bronzelo-f2', 'calquelon-f2', 'cobrabufalo-f2', 'colmeiro-f2',
+  'falesario-f2', 'florivel-f3', 'ignaraz-f3', 'ignavor-f2', 'latonhorn-f2',
+  'lavandria-f2', 'melifalcao-f2', 'tatuveludo-f2', 'trovoresta-f2',
+  'vaelirion-f3', 'ventassol-f2', 'vesprata-f2', 'voltabelha-f2', 'zunifaisca-f2',
+]);
+
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const IMG = (p) => `../../../${p}`;
 const MV1 = (p) => IMG(`assets/confusion/interface/menus-v1/${p}`);
@@ -424,7 +433,9 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     #modal-exp .eq-sheet-stage { position:relative; display:grid; grid-template-columns:72px minmax(0,1fr) 72px; grid-template-rows:minmax(0,1fr) auto auto; align-items:center; overflow:hidden; min-height:360px; background:transparent; box-shadow:none; }
     #modal-exp .eq-sheet-stage::before { content:''; position:absolute; inset:0; background:transparent; pointer-events:none; }
     #modal-exp .eq-sheet-art { z-index:1; min-width:0; height:100%; min-height:300px; display:flex; align-items:center; justify-content:center; }
-    #modal-exp .eq-sheet-art img { width:190%; height:100%; max-width:none; max-height:min(82vh,700px); object-fit:contain; object-position:center bottom; filter:drop-shadow(0 8px 12px #0009); }
+    #modal-exp .eq-sheet-art { position:relative; }
+    #modal-exp .eq-sheet-art img, #modal-exp .eq-sheet-art video { width:190%; height:100%; max-width:none; max-height:min(82vh,700px); object-fit:contain; object-position:center bottom; filter:drop-shadow(0 8px 12px #0009); }
+    #modal-exp .eq-sheet-art video { position:absolute; left:50%; top:0; margin:0; transform:translateX(-50%); }
     #modal-exp .eq-gear-col { position:relative;z-index:2; display:flex; flex-direction:column; justify-content:space-evenly; gap:8px; height:100%; }
     #modal-exp .eq-gear { display:grid; place-items:center; gap:2px; width:68px; min-height:66px; padding:5px 3px; color:#f8ebd9; border:1px solid #b98e5e; border-radius:10px; background:linear-gradient(145deg,#352441ed,#120d1def); box-shadow:0 3px 12px #0009,inset 0 0 12px #f6d09513; font-size:9px; text-align:center; cursor:pointer; }
     #modal-exp .eq-gear img { width:28px; height:28px; object-fit:contain; filter:drop-shadow(0 2px 3px #000b); }
@@ -469,6 +480,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       #modal-exp[data-tela="equipe"] .eq-sheet-stage { min-height:0; }
       #modal-exp[data-tela="equipe"] .eq-sheet-art { min-height:0; }
       #modal-exp[data-tela="equipe"] .eq-sheet-art img { height:100%; max-height:calc(100dvh - 105px); transform:scale(1.35); transform-origin:center bottom; }
+      #modal-exp[data-tela="equipe"] .eq-sheet-art video { top:10px; height:100%; max-height:calc(100dvh - 105px); transform:translateX(-50%) scale(1.1); transform-origin:center bottom; }
       #modal-exp[data-tela="equipe"] .eq-gear { width:54px; min-height:43px; padding:2px; gap:1px; font-size:8px; }
       #modal-exp[data-tela="equipe"] .eq-gear img { width:20px; height:20px; }
       #modal-exp[data-tela="equipe"] .eq-gear b { font-size:9px; }
@@ -1085,6 +1097,11 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     const uidFoco = selEq?.tipo === 'col' ? selEq.uid : selEq?.tipo === 'vaga' ? f[selEq.vaga] : f.find(Boolean) || null;
     const emFoco = eq.find((m) => m.uid === (selEq?.tipo === 'col' ? selEq.uid : selEq?.tipo === 'vaga' ? f[selEq.vaga] : f.find(Boolean))) || eq[0];
     const ff = emFoco ? fichaOnirico(emFoco, save()) : null;
+    const animForma = emFoco ? formaAnimacaoRepouso(emFoco, ff?.tier || tierDe(emFoco)) : 0;
+    const animSlug = emFoco ? `${slugArt(emFoco.especie)}-f${animForma}` : '';
+    const inventarioIdle = emFoco && INVENTARIO_IDLE_HD.has(animSlug)
+      ? resolverAnimacaoOnirico(emFoco.especie, 'idle', 'frente', animForma)?.url?.replace('/idle-frente.webm', '/inventario-idle-frente.webm')
+      : null;
     const rel = reliquiasDe(save()), slotsRel = emFoco ? rel.equipadas?.[emFoco.uid] || {} : {};
     const relItems = Object.values(PARTES_RELIQUIA).map((p) => {
       const id = slotsRel[p.id], item = id ? rel.bolsa.find((x) => x.id === id) : null;
@@ -1105,7 +1122,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       </section>
       <section class="eq-sheet-panel eq-sheet-stage" aria-label="Onírico e equipamentos">
         <div class="eq-gear-col">${relItems.slice(0, 2).join('')}</div>
-        <div class="eq-sheet-art">${emFoco ? `<img src="${esc(arteDe(emFoco))}" alt="${esc(emFoco.especie)}" loading="eager">` : '<span>Selecione um Onírico</span>'}</div>
+        <div class="eq-sheet-art">${emFoco ? `<img src="${esc(arteDe(emFoco))}" alt="${esc(emFoco.especie)}" loading="eager"${inventarioIdle ? ' style="display:none"' : ''}>${inventarioIdle ? `<video src="${esc(inventarioIdle)}" aria-label="Animação frontal de ${esc(emFoco.especie)}" autoplay loop muted playsinline onerror="this.style.display='none';this.previousElementSibling.style.display='' "></video>` : ''}` : '<span>Selecione um Onírico</span>'}</div>
         <div class="eq-gear-col">${relItems.slice(2).join('')}</div>
         ${armaHtml ? `<div class="eq-gear-foot">${armaHtml}</div>` : ''}
         ${renderAcoesFicha(eq, emFoco)}

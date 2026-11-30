@@ -51,7 +51,7 @@ def bbox_alfa(img: Image.Image, limiar: int = 16) -> tuple[int, int, int, int] |
     return alpha.getbbox()
 
 
-def remover_chroma_rgba(img: Image.Image, chroma: str = "magenta") -> Image.Image:
+def remover_chroma_rgba(img: Image.Image, chroma: str = "magenta", limiar: int = 40) -> Image.Image:
     """Remove fundo chroma (magenta ou verde) com despill sem manchar marrons/vermelhos (fiel a recortar_folha.py)."""
     rgb = img.convert("RGB")
     w, h = rgb.size
@@ -63,7 +63,7 @@ def remover_chroma_rgba(img: Image.Image, chroma: str = "magenta") -> Image.Imag
             r, g, b = src[i], src[i + 1], src[i + 2]
             mx = r if r >= b else b
             fundo = g - mx
-            a = 255 - (fundo - 40) * 4
+            a = 255 - (fundo - limiar) * 4
             if a < 0:
                 a = 0
             elif a > 255:
@@ -79,7 +79,7 @@ def remover_chroma_rgba(img: Image.Image, chroma: str = "magenta") -> Image.Imag
             r, g, b = src[i], src[i + 1], src[i + 2]
             mn = r if r <= b else b
             fundo = mn - g
-            a = 255 - (fundo - 40) * 4
+            a = 255 - (fundo - limiar) * 4
             if a < 0:
                 a = 0
             elif a > 255:
@@ -408,6 +408,7 @@ def processar_animacao(
     fechar_loop: bool | None = None,
     layout: str = "lado-a-lado",
     lateral_aponta: str | None = None,
+    limiar_chroma: int = 40,
 ) -> dict[str, Any]:
     """Executa o pipeline completo de 1 vídeo (2 ou 3 vistas, idle ou andar) para .webm + .webp.
 
@@ -430,7 +431,7 @@ def processar_animacao(
     with tempfile.TemporaryDirectory(prefix="cw_anim_") as td:
         tmp = Path(td)
         brutos = extrair_frames_entrada(entrada, fps, tmp)
-        rgba = [remover_chroma_rgba(fr, chroma=chroma) for fr in brutos]
+        rgba = [remover_chroma_rgba(fr, chroma=chroma, limiar=limiar_chroma) for fr in brutos]
         if layout not in LAYOUTS_VALIDOS:
             raise ValueError(f"Layout inválido: {layout} (permitidos: {LAYOUTS_VALIDOS})")
         if layout == "lateral-topo":
@@ -776,6 +777,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--layout", choices=LAYOUTS_VALIDOS, default="lado-a-lado", help="lado-a-lado (vistas em colunas) ou lateral-topo (lateral em cima; frente e costas embaixo)")
     parser.add_argument("--lateral", choices=LATERAIS, default=None, help="Força para onde a lateral da folha aponta (README do lote: 'lateral: esquerda'); omitido = detectar")
     parser.add_argument("--chroma", choices=("magenta", "verde"), default="magenta", help="Cor do fundo chroma")
+    parser.add_argument("--limiar-chroma", type=int, default=40, help="Limiar de tolerância do chroma (padrão 40; menor remove fundos comprimidos com mais força)")
     parser.add_argument("--fps", type=int, default=12, help="Quadros por segundo de saída (padrão: 12)")
     parser.add_argument("--tamanho", type=int, default=256, help="Tamanho quadrado do canvas em px (padrão: 256)")
     parser.add_argument("--saida", type=Path, default=SAIDA_PADRAO, help="Pasta raiz de saída")
@@ -804,6 +806,7 @@ def main(argv: list[str] | None = None) -> int:
         vistas=vistas_tuple,
         espelhar_esquerda=not args.sem_espelhar,
         layout=args.layout,
+        limiar_chroma=args.limiar_chroma,
         lateral_aponta=args.lateral,
     )
     pasta = args.saida / meta["especie"]
