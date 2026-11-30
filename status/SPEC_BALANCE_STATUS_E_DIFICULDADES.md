@@ -131,3 +131,24 @@ Opções:
 1. Manter o teto, e aceitar que as fases finais do capítulo ficam iguais.
 2. Reiniciar a contagem de nível em cada capítulo (cada capítulo sobe de 1 até 10 × N, em 10 a 20 fases). Isso muda o chefe do capítulo 2, que cairia para nível 10 em vez de 20.
 3. Manter a contagem contínua, e aumentar o teto por capítulo para acompanhar o número de fases.
+
+## 12. Fases e estrelas por capítulo (decisão do usuário, 30/11 — substitui a seção 11)
+
+| Capítulo | Fases | Estrelas (3 por fase) |
+|---|---|---|
+| 1 | 10 | 30 |
+| 2 | 13 | 39 |
+| 3 | 15 | 45 |
+| 4 em diante | 20 (máximo) | 60 |
+
+- Estrelas por capítulo = 3 × número de fases.
+- Capítulo 4 em diante: 20 fases.
+
+### Efeito com o teto de nível (a verificar)
+
+Com nível = 1 por fase (contínuo) e teto = 10 × capítulo, os capítulos 2 a 4 ficam quase todos no teto:
+- Capítulo 2: fases 11 a 20 chegam ao teto 20 na fase 10; as fases 11 a 13 ficam em 20.
+- Capítulo 3: começa na fase global 24, teto 30; as fases 7 a 15 ficam em 30.
+- Capítulo 4: começa na fase global 39, teto 40; as fases 2 a 20 ficam em 40.
+
+Ou seja, a progressão de nível termina cedo em cada capítulo. Ajuste a decidir: o teto precisa acompanhar o número de fases, por exemplo teto = total de fases até o capítulo (10, 23, 38, 58...), ou o nível sobe 1 por fase e o teto é o total acumulado.
