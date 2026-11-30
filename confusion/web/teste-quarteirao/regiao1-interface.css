@@ -436,6 +436,26 @@ input:not([type="checkbox"]):not([type="range"]), select {
 #modal-mochila .sec-tit { scroll-margin-block-start: 85px; }
 #domador-atributos .card-row { flex-wrap: nowrap; }
 #domador-atributos .card-row > button { flex: 0 0 auto; }
+
+/* Indica discretamente que há conteúdo abaixo em qualquer painel rolável. */
+[data-cw-scroll-hint][data-cw-scroll-down="true"]::after {
+  content: "⌄ Role para ver mais";
+  position: sticky;
+  bottom: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 20px;
+  margin-top: -20px;
+  color: #f5d38c;
+  background: linear-gradient(180deg, transparent, rgb(24 13 34 / .94) 62%);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .02em;
+  text-shadow: 0 1px 3px #120817;
+  pointer-events: none;
+}
 /* Mantém a coleta da recompensa diária visível; apenas a grade rola. */
 #painel-login-7d[style*="display: block"] {
   display: flex !important;

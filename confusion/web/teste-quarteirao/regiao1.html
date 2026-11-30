@@ -766,6 +766,41 @@
 </div>
 
 <script>
+  (() => {
+    let raf = 0;
+    const atualizarIndicador = (el) => {
+      if (!(el instanceof Element) || !el.isConnected) return;
+      const css = getComputedStyle(el);
+      const rolaVertical = /^(auto|scroll|overlay)$/.test(css.overflowY);
+      const podeRolar = rolaVertical && el.scrollHeight > el.clientHeight + 4;
+      el.toggleAttribute('data-cw-scroll-hint', podeRolar);
+      if (!podeRolar) {
+        el.removeAttribute('data-cw-scroll-down');
+        return;
+      }
+      const temMais = el.scrollTop + el.clientHeight < el.scrollHeight - 8;
+      el.setAttribute('data-cw-scroll-down', String(temMais));
+    };
+    const agendarAtualizacao = () => {
+      if (raf) return;
+      raf = requestAnimationFrame(() => {
+        raf = 0;
+        document.querySelectorAll('*').forEach(atualizarIndicador);
+      });
+    };
+    document.addEventListener('scroll', (event) => atualizarIndicador(event.target), true);
+    document.addEventListener('DOMContentLoaded', agendarAtualizacao, { once: true });
+    addEventListener('resize', agendarAtualizacao, { passive: true });
+    new MutationObserver(agendarAtualizacao).observe(document.documentElement, {
+      subtree: true,
+      childList: true,
+      attributes: true,
+      attributeFilter: ['class', 'hidden'],
+    });
+    new ResizeObserver(agendarAtualizacao).observe(document.documentElement);
+    agendarAtualizacao();
+  })();
+
   const avisoGiro = document.getElementById('aviso-girar');
   const statusGiro = document.getElementById('giro-status');
   let jogoIniciado = false;

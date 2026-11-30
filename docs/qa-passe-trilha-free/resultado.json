@@ -1,76 +1,91 @@
 [
   {
     "viewport": "1280x720",
-    "freeCards": 25,
-    "premiumCards": 25,
-    "missionRows": 4,
-    "freeStyle": {
-      "border": "2px solid rgb(196, 204, 214)",
-      "borderImageSource": "none",
-      "backgroundImage": "url(\"http://127.0.0.1:44865/assets/confusion/interface/menus-v1/passe/recompensa-bloqueado-prata.png\")"
+    "passe": {
+      "height": 620,
+      "scrollHeight": 809,
+      "indicator": "true",
+      "cue": "\"⌄ Role para ver mais\"",
+      "freeCards": 25,
+      "premiumCards": 25,
+      "freeStyle": {
+        "border": "2px solid rgb(196, 204, 214)",
+        "borderImageSource": "none"
+      },
+      "premiumStyle": {
+        "border": "8px solid rgba(0, 0, 0, 0)",
+        "borderImageSource": "url(\"http://127.0.0.1:45651/assets/confusion/interface/kit-v2/painel-9slice.png\")"
+      },
+      "missionStyle": {
+        "border": "0px none rgba(0, 0, 0, 0)",
+        "borderImageSource": "none"
+      },
+      "overflowX": false
     },
-    "premiumStyle": {
-      "border": "8px solid rgba(0, 0, 0, 0)",
-      "borderImageSource": "url(\"http://127.0.0.1:44865/assets/confusion/interface/kit-v2/painel-9slice.png\")",
-      "backgroundImage": "none"
+    "bottom": {
+      "indicator": "false",
+      "cue": "none"
     },
-    "missionStyle": {
-      "border": "0px none rgba(0, 0, 0, 0)",
-      "borderImageSource": "none",
-      "backgroundImage": "none"
-    },
-    "overflowX": false,
-    "missedRewardImages": [],
     "pageErrors": [],
     "httpErrors": []
   },
   {
     "viewport": "844x390",
-    "freeCards": 25,
-    "premiumCards": 25,
-    "missionRows": 4,
-    "freeStyle": {
-      "border": "2px solid rgb(196, 204, 214)",
-      "borderImageSource": "none",
-      "backgroundImage": "url(\"http://127.0.0.1:44865/assets/confusion/interface/menus-v1/passe/recompensa-bloqueado-prata.png\")"
+    "passe": {
+      "height": 294,
+      "scrollHeight": 805,
+      "indicator": "true",
+      "cue": "\"⌄ Role para ver mais\"",
+      "freeCards": 25,
+      "premiumCards": 25,
+      "freeStyle": {
+        "border": "2px solid rgb(196, 204, 214)",
+        "borderImageSource": "none"
+      },
+      "premiumStyle": {
+        "border": "8px solid rgba(0, 0, 0, 0)",
+        "borderImageSource": "url(\"http://127.0.0.1:45651/assets/confusion/interface/kit-v2/painel-9slice.png\")"
+      },
+      "missionStyle": {
+        "border": "0px none rgba(0, 0, 0, 0)",
+        "borderImageSource": "none"
+      },
+      "overflowX": false
     },
-    "premiumStyle": {
-      "border": "8px solid rgba(0, 0, 0, 0)",
-      "borderImageSource": "url(\"http://127.0.0.1:44865/assets/confusion/interface/kit-v2/painel-9slice.png\")",
-      "backgroundImage": "none"
+    "bottom": {
+      "indicator": "false",
+      "cue": "none"
     },
-    "missionStyle": {
-      "border": "0px none rgba(0, 0, 0, 0)",
-      "borderImageSource": "none",
-      "backgroundImage": "none"
-    },
-    "overflowX": false,
-    "missedRewardImages": [],
     "pageErrors": [],
     "httpErrors": []
   },
   {
     "viewport": "740x360",
-    "freeCards": 25,
-    "premiumCards": 25,
-    "missionRows": 4,
-    "freeStyle": {
-      "border": "2px solid rgb(196, 204, 214)",
-      "borderImageSource": "none",
-      "backgroundImage": "url(\"http://127.0.0.1:44865/assets/confusion/interface/menus-v1/passe/recompensa-bloqueado-prata.png\")"
+    "passe": {
+      "height": 264,
+      "scrollHeight": 825,
+      "indicator": "true",
+      "cue": "\"⌄ Role para ver mais\"",
+      "freeCards": 25,
+      "premiumCards": 25,
+      "freeStyle": {
+        "border": "2px solid rgb(196, 204, 214)",
+        "borderImageSource": "none"
+      },
+      "premiumStyle": {
+        "border": "8px solid rgba(0, 0, 0, 0)",
+        "borderImageSource": "url(\"http://127.0.0.1:45651/assets/confusion/interface/kit-v2/painel-9slice.png\")"
+      },
+      "missionStyle": {
+        "border": "0px none rgba(0, 0, 0, 0)",
+        "borderImageSource": "none"
+      },
+      "overflowX": false
     },
-    "premiumStyle": {
-      "border": "8px solid rgba(0, 0, 0, 0)",
-      "borderImageSource": "url(\"http://127.0.0.1:44865/assets/confusion/interface/kit-v2/painel-9slice.png\")",
-      "backgroundImage": "none"
+    "bottom": {
+      "indicator": "false",
+      "cue": "none"
     },
-    "missionStyle": {
-      "border": "0px none rgba(0, 0, 0, 0)",
-      "borderImageSource": "none",
-      "backgroundImage": "none"
-    },
-    "overflowX": false,
-    "missedRewardImages": [],
     "pageErrors": [],
     "httpErrors": []
   }
