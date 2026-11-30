@@ -220,3 +220,13 @@ Ou seja, a progressão de nível termina cedo em cada capítulo. Ajuste a decidi
 - **Banner de luz e trevas, total atual:** 27 de luz + 14 de trevas = 41 formas.
 - **Meta de batalha:** entre 10 e 30 segundos no máximo por fase, na velocidade 3x. A primeira batalha, hoje, leva menos de 10 segundos.
 - O crescimento por nível (proposta de +2% por nível) ainda precisa ser testado no simulador para cumprir essa meta. Não está aprovado.
+
+## 18. Simulação de tempo de batalha com ondas (30/11)
+
+- Ondas: 2 nas fases 1 a 5; 3 nas fases 6 a 10. Time de 4 contra 4 por onda.
+- Velocidade 3x: um turno dura 1/3 de segundo.
+- Dano: ATK × C × 100 / (100 + DEF). C é a constante de dano, placeholder até existir a fórmula real.
+- Resultado com C = 0,15 e crescimento de 2% por nível: fases 1 e 5 de 24 a 26 s; fases 8 e 10 de 39 a 41 s.
+- Resultado com C = 0,20 e 2% por nível: fases 1 e 5 de 17 a 18 s; fases 8 e 10 de 26 a 31 s.
+- Conclusão: o crescimento por nível (1,5% a 2,5%) muda o tempo em poucos segundos. Quem controla a meta de 10 a 30 s é a constante de dano C. Para a meta, C entre 0,15 e 0,20 (testado).
+- Decisão pendente: definir a fórmula de dano real do jogo e confirmar o valor de C que a torna compatível com a meta.
