@@ -16,3 +16,8 @@
 
 ## E2E (30/11)
 - Ao receber um PR de tela do Use 291 (Campanha/Reino) ou da Bia (batalha, Idle), rodar E2E nas 3 resoluções e registrar no PR. É o que libera o merge.
+
+## Atualização do coordenador (30/11)
+- Mesclados na lab: #267 (drops de ovos) e #272 (layout da batalha). Validar no E2E das 3 resoluções e registrar.
+- #269 (passe grátis prata): sem comentário de pronto. Não mesclado.
+- #268 (XP do passe por fase): conflita com a lab. Dono do PR precisa atualizar a branch.

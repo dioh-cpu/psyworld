@@ -51,3 +51,7 @@ Fila geral no [md global prioridade](../md%20global%20prioridade.md).
 - Layout da batalha em paisagem e retrato (escala, badges, barra de comandos).
 - Depois que o Use 291 definir as posições fixas (regra), encaixar a tela nelas. Não renderizar antes disso.
 - Idle em tempo real (Domador junto do Onírico): a tela é sua; a regra vem do Use 291.
+
+## Atualização do coordenador (30/11)
+- Mesclado: #272 (layout da batalha, ocupa a tela inteira). Validar no celular.
+- Seus rascunhos continuam: #223 (tutorial), #219 (missões em retrato), #220 (invocação no celular). Terminar, rodar E2E e marcar pronto; quem mescla é você ou o coordenador.
