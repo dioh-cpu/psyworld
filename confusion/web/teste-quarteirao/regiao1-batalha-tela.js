@@ -244,7 +244,12 @@ const CSS = `
 }`;
 let cssOk = false;
 const injetar = () => { if (cssOk) return; cssOk = true; const s = document.createElement('style'); s.textContent = CSS + CSS_AURA; document.head.append(s); };
-const arteRaiz = (esp, arte) => arte?.[esp] || ARTE_DA_ESPECIE[esp] || ARTE_CHEFE_REINO[esp] || `assets/monsters/${String(esp).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')}/sprite-front.png`;
+export const ARTE_ANIMACOES_V2 = {
+  // Artes de formas confirmadas que ainda não constam no catálogo geral.
+  Calquelon: 'assets/confusion/interface/estrategia/reinos/02/oniricos/calquelon/02.png',
+  Zunifaisca: 'assets/confusion/interface/estrategia/reinos/02/oniricos/zunifaisca/02.png',
+};
+const arteRaiz = (esp, arte) => arte?.[esp] || ARTE_DA_ESPECIE[esp] || ARTE_ANIMACOES_V2[esp] || ARTE_CHEFE_REINO[esp] || `assets/monsters/${String(esp).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')}/sprite-front.png`;
 const caminho = (esp, arte) => `../../../${arteRaiz(esp, arte)}`;
 const caminhoU = (u, arte) => (u.arte ? `../../../${u.arte}` : caminho(u.especie, arte)); // a forma do encontro vale para sprite, retrato e ordem
 

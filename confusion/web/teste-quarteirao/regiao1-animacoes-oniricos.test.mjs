@@ -1,0 +1,80 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { ANIMACOES_V2_ESPECIES, ANIMACOES_V2_META, resolverAnimacaoOnirico } from './regiao1-poses.js';
+import { ARTE_ANIMACOES_V2 } from './regiao1-batalha-tela.js';
+import { ARTE_DA_ESPECIE } from '../species.js';
+
+const REPO_ROOT = fileURLToPath(new URL('../../../', import.meta.url));
+const FORMAS_CONFIRMADAS = [
+  ['Âmbarasa', 'ambarasa-f2', 2, 'verde', 'lateral-topo'],
+  ['Brasinha', 'brasinha-f1', 1, 'magenta', 'lateral-topo'],
+  ['Bronzelo', 'bronzelo-f2', 2, 'magenta', 'lado-a-lado'],
+  ['Calquelon', 'calquelon-f2', 2, 'verde', 'lado-a-lado'],
+  ['Cobrabúfalo', 'cobrabufalo-f2', 2, 'magenta', 'lado-a-lado'],
+  ['Colmeiro', 'colmeiro-f2', 2, 'verde', 'lateral-topo'],
+  ['Falesário', 'falesario-f2', 2, 'verde', 'lateral-topo'],
+  ['Florivel', 'florivel-f3', 3, 'magenta', 'lado-a-lado'],
+  ['Gotalume', 'gotalume-f1', 1, 'magenta', 'lateral-topo'],
+  ['Ignaraz', 'ignaraz-f3', 3, 'magenta', 'lado-a-lado'],
+  ['Ignavor', 'ignavor-f2', 2, 'verde', 'lado-a-lado'],
+  ['Latonhorn', 'latonhorn-f2', 2, 'magenta', 'lateral-topo'],
+  ['Lavândria', 'lavandria-f2', 2, 'magenta', 'lado-a-lado'],
+  ['Melifalcão', 'melifalcao-f2', 2, 'magenta', 'lado-a-lado'],
+  ['Sementil', 'sementil-f1', 1, 'magenta', 'lado-a-lado'],
+  ['Tatuveludo', 'tatuveludo-f2', 2, 'verde', 'lado-a-lado'],
+  ['Trovoresta', 'trovoresta-f2', 2, 'magenta', 'lateral-topo'],
+  ['Vaelirion', 'vaelirion-f3', 3, 'magenta', 'lado-a-lado'],
+  ['Ventassol', 'ventassol-f2', 2, 'magenta', 'lateral-topo'],
+  ['Vesprata', 'vesprata-f2', 2, 'verde', 'lateral-topo'],
+  ['Voltabelha', 'voltabelha-f2', 2, 'magenta', 'lado-a-lado'],
+  ['Zunifaisca', 'zunifaisca-f2', 2, 'verde', 'lado-a-lado'],
+];
+const DIRECOES = ['frente', 'direita', 'costas'];
+
+test('22 formas confirmadas têm idle/andar nas três vistas entregues e cadastradas para o renderizador', () => {
+  for (const [especie, slug, forma, chroma, layout] of FORMAS_CONFIRMADAS) {
+    assert.ok(ANIMACOES_V2_ESPECIES.has(slug), `${slug} está na whitelist`);
+    const arte = ARTE_DA_ESPECIE[especie] || ARTE_ANIMACOES_V2[especie];
+    assert.ok(arte, `${especie} tem arte base para o ator de combate`);
+    assert.ok(fs.existsSync(path.join(REPO_ROOT, arte)), `${especie}: arte ausente em ${arte}`);
+
+    const dir = path.join(REPO_ROOT, 'assets/confusion/animacoes', slug);
+    const meta = JSON.parse(fs.readFileSync(path.join(dir, 'meta.json'), 'utf8'));
+    assert.equal(meta.especie, slug);
+    assert.equal(meta.chroma, chroma, `${slug}: chroma da fonte`);
+    assert.equal(meta.pipeline?.idle?.layout, layout, `${slug}: layout de origem`);
+    assert.deepEqual(meta.direcoesDisponiveis, DIRECOES, `${slug}: vistas fornecidas`);
+    assert.equal(meta.esquerdaMaterializada, false, `${slug}: sem duplicar a vista espelhada`);
+    assert.equal(ANIMACOES_V2_META.get(slug)?.temEsquerda, false, `${slug}: sem arquivo exclusivo à esquerda`);
+    assert.equal(ANIMACOES_V2_META.get(slug)?.simetrica, true, `${slug}: espelhamento aprovado para o lado oposto`);
+    for (const acao of ['idle', 'andar']) {
+      for (const direcao of DIRECOES) {
+        const arquivo = path.join(dir, `${acao}-${direcao}.webm`);
+        assert.ok(fs.existsSync(arquivo), `${slug}: falta ${acao}-${direcao}.webm`);
+        const kb = fs.statSync(arquivo).size / 1024;
+        assert.ok(kb > 1 && kb <= 600, `${slug}/${acao}-${direcao}.webm: ${kb.toFixed(1)} KB`);
+        assert.ok(meta.acoes?.[acao]?.[direcao], `${slug}: metadata ${acao}-${direcao} ausente`);
+        const result = resolverAnimacaoOnirico(especie, acao, direcao, forma);
+        assert.equal(
+          result?.url,
+          `../../../assets/confusion/animacoes/${slug}/${acao}-${direcao}.webm`,
+          `${especie} F${forma} deve resolver ${acao}-${direcao}`,
+        );
+      }
+      const esquerda = resolverAnimacaoOnirico(especie, acao, 'esquerda', forma);
+      assert.equal(esquerda?.url, `../../../assets/confusion/animacoes/${slug}/${acao}-direita.webm`, `${slug}: esquerda usa o vídeo de direita`);
+      assert.equal(esquerda?.espelhar, true, `${slug}: esquerda é espelhada no runtime`);
+      assert.equal(esquerda?.fallbackSimetrico, null, `${slug}: não precisa de uma segunda URL`);
+      assert.ok(!fs.existsSync(path.join(dir, `${acao}-esquerda.webm`)), `${slug}: não deve gerar uma vista esquerda espelhada`);
+    }
+  }
+});
+
+test('forma sem arte publicada não herda o loop de outra forma; espécie sem asset confirmado fica sem mapa', () => {
+  assert.equal(resolverAnimacaoOnirico('Ignavor', 'idle', 'direita', 1), null);
+  assert.equal(resolverAnimacaoOnirico('Florivel', 'idle', 'direita', 2), null);
+  assert.equal(resolverAnimacaoOnirico('Penumbrio', 'idle', 'direita', 1), null, 'Penumbrio não tem par de animações nos sources pesquisados');
+});

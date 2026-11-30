@@ -1,0 +1,117 @@
+{
+  "especie": "brasinha-f1",
+  "tamanho": 256,
+  "fps": 12,
+  "chroma": "magenta",
+  "margemPesPx": 15,
+  "direcoesDisponiveis": [
+    "frente",
+    "direita",
+    "costas"
+  ],
+  "esquerdaMaterializada": false,
+  "escalaReferencia": 0.184615,
+  "acoes": {
+    "idle": {
+      "frente": {
+        "webpKB": 103.6,
+        "webmKB": 19.4,
+        "frames": 45,
+        "origem": "direta",
+        "trecho": [
+          1,
+          46
+        ]
+      },
+      "direita": {
+        "webpKB": 176.1,
+        "webmKB": 34.3,
+        "frames": 45,
+        "origem": "direta",
+        "trecho": [
+          1,
+          46
+        ]
+      },
+      "costas": {
+        "webpKB": 104.2,
+        "webmKB": 23.8,
+        "frames": 45,
+        "origem": "direta",
+        "trecho": [
+          1,
+          46
+        ]
+      }
+    },
+    "andar": {
+      "frente": {
+        "webpKB": 71.6,
+        "webmKB": 21.5,
+        "frames": 31,
+        "origem": "direta",
+        "trecho": [
+          13,
+          44
+        ]
+      },
+      "direita": {
+        "webpKB": 127.5,
+        "webmKB": 43.7,
+        "frames": 31,
+        "origem": "direta",
+        "trecho": [
+          13,
+          44
+        ]
+      },
+      "costas": {
+        "webpKB": 73.6,
+        "webmKB": 27.8,
+        "frames": 31,
+        "origem": "direta",
+        "trecho": [
+          13,
+          44
+        ]
+      }
+    }
+  },
+  "pipeline": {
+    "idle": {
+      "layout": "lateral-topo",
+      "inversoes": {},
+      "fatorEscala": {
+        "frente": 0.928,
+        "direita": 1.0,
+        "costas": 0.957
+      },
+      "trecho": [
+        1,
+        46
+      ],
+      "escala": 0.184615,
+      "alturaReferenciaPx": 487,
+      "alturaSaidaPx": 89.91,
+      "ajusteAlturaAnimacao": 1.0
+    },
+    "andar": {
+      "layout": "lateral-topo",
+      "inversoes": {},
+      "fatorEscala": {
+        "frente": 0.928,
+        "direita": 1.0,
+        "costas": 0.957
+      },
+      "trecho": [
+        13,
+        44
+      ],
+      "escala": 0.278466,
+      "alturaReferenciaPx": 319,
+      "alturaSaidaPx": 89.91,
+      "ajusteAlturaAnimacao": 0.988
+    }
+  },
+  "espelhamentoRuntimeConfirmado": true
+}

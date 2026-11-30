@@ -80,9 +80,26 @@ export function criarPose({ fig, base, src, lado, escalaX = 1, zoom = 1, bbox, e
 // - Mesma escala e linha dos pés (bottom:0 / object-position:center bottom) entre `idle` e `andar`.
 // Espécies sem vídeo publicado mantêm a arte parada + pose de ataque sem disparar 404.
 // Por forma: '<slug>-f1'/'-f2'/'-f3' (cada evolução tem o próprio loop); '<slug>' sozinho vale para todas as formas
-export const ANIMACOES_V2_ESPECIES = new Set(['cervomusgo-f1', 'cervomusgo-f2', 'cervomusgo-f3']);
+export const ANIMACOES_V2_ESPECIES = new Set([
+  'cervomusgo-f1', 'cervomusgo-f2', 'cervomusgo-f3',
+  // Identidades/formas confirmadas nos README do lote banner permanente e do
+  // reparo de animações iniciais. Cada forma recebe seu próprio loop.
+  'ambarasa-f2', 'brasinha-f1', 'bronzelo-f2', 'calquelon-f2', 'cobrabufalo-f2', 'colmeiro-f2',
+  'falesario-f2', 'florivel-f3', 'ignaraz-f3', 'ignavor-f2', 'latonhorn-f2',
+  'gotalume-f1', 'lavandria-f2', 'melifalcao-f2', 'sementil-f1', 'tatuveludo-f2', 'trovoresta-f2',
+  'vaelirion-f3', 'ventassol-f2', 'vesprata-f2', 'voltabelha-f2', 'zunifaisca-f2',
+]);
 // Metadados por slug: { temEsquerda?: boolean, simetrica?: boolean } (padrão: temEsquerda=true, simetrica=true)
-export const ANIMACOES_V2_META = new Map();
+export const ANIMACOES_V2_META = new Map([
+  // Os vídeos têm frente, direita e costas; por decisão do usuário, a vista
+  // esquerda usa o vídeo da direita espelhado no runtime.
+  ...[
+    'ambarasa-f2', 'brasinha-f1', 'bronzelo-f2', 'calquelon-f2', 'cobrabufalo-f2', 'colmeiro-f2',
+    'falesario-f2', 'florivel-f3', 'ignaraz-f3', 'ignavor-f2', 'latonhorn-f2',
+    'gotalume-f1', 'lavandria-f2', 'melifalcao-f2', 'sementil-f1', 'tatuveludo-f2', 'trovoresta-f2',
+    'vaelirion-f3', 'ventassol-f2', 'vesprata-f2', 'voltabelha-f2', 'zunifaisca-f2',
+  ].map((slug) => [slug, { temEsquerda: false, simetrica: true }]),
+]);
 
 const slugAnim = (esp) => String(esp || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 

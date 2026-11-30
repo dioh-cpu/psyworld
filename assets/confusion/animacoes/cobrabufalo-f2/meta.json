@@ -1,0 +1,117 @@
+{
+  "especie": "cobrabufalo-f2",
+  "tamanho": 256,
+  "fps": 12,
+  "chroma": "magenta",
+  "margemPesPx": 15,
+  "escalaReferencia": 0.159033,
+  "acoes": {
+    "idle": {
+      "frente": {
+        "webpKB": 97.3,
+        "webmKB": 27.4,
+        "frames": 37,
+        "origem": "direta",
+        "trecho": [
+          0,
+          37
+        ]
+      },
+      "direita": {
+        "webpKB": 128.1,
+        "webmKB": 35.8,
+        "frames": 37,
+        "origem": "direta",
+        "trecho": [
+          0,
+          37
+        ]
+      },
+      "costas": {
+        "webpKB": 84.3,
+        "webmKB": 26.2,
+        "frames": 37,
+        "origem": "direta",
+        "trecho": [
+          0,
+          37
+        ]
+      }
+    },
+    "andar": {
+      "frente": {
+        "webpKB": 112.2,
+        "webmKB": 44.0,
+        "frames": 34,
+        "origem": "direta",
+        "trecho": [
+          12,
+          46
+        ]
+      },
+      "direita": {
+        "webpKB": 153.9,
+        "webmKB": 61.7,
+        "frames": 34,
+        "origem": "direta",
+        "trecho": [
+          12,
+          46
+        ]
+      },
+      "costas": {
+        "webpKB": 95.8,
+        "webmKB": 40.0,
+        "frames": 34,
+        "origem": "direta",
+        "trecho": [
+          12,
+          46
+        ]
+      }
+    }
+  },
+  "pipeline": {
+    "idle": {
+      "layout": "lado-a-lado",
+      "inversoes": {},
+      "fatorEscala": {
+        "frente": 1.15,
+        "direita": 1.0,
+        "costas": 1.008
+      },
+      "trecho": [
+        0,
+        37
+      ],
+      "escala": 0.159033,
+      "alturaReferenciaPx": 735,
+      "alturaSaidaPx": 116.89,
+      "ajusteAlturaAnimacao": 1.0
+    },
+    "andar": {
+      "layout": "lado-a-lado",
+      "inversoes": {},
+      "fatorEscala": {
+        "frente": 1.15,
+        "direita": 1.0,
+        "costas": 1.008
+      },
+      "trecho": [
+        12,
+        46
+      ],
+      "escala": 0.190194,
+      "alturaReferenciaPx": 614,
+      "alturaSaidaPx": 116.89,
+      "ajusteAlturaAnimacao": 0.9991
+    }
+  },
+  "direcoesDisponiveis": [
+    "frente",
+    "direita",
+    "costas"
+  ],
+  "esquerdaMaterializada": false,
+  "espelhamentoRuntimeConfirmado": true
+}

@@ -1,0 +1,5075 @@
+{
+  "passou": true,
+  "viewports": [
+    {
+      "viewport": "1280x720",
+      "batches": [
+        {
+          "batch": 1,
+          "especies": [
+            "Âmbarasa",
+            "Brasinha",
+            "Bronzelo",
+            "Calquelon"
+          ],
+          "idle": [
+            {
+              "especie": "Âmbarasa",
+              "lado": "a",
+              "path": "/assets/confusion/animacoes/ambarasa-f2/idle-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.1463,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": false,
+              "opaquePct": 3.79791259765625,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Brasinha",
+              "lado": "a",
+              "path": "/assets/confusion/animacoes/brasinha-f1/idle-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.153,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": false,
+              "opaquePct": 6.44989013671875,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Bronzelo",
+              "lado": "a",
+              "path": "/assets/confusion/animacoes/bronzelo-f2/idle-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.1559,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": false,
+              "opaquePct": 26.7486572265625,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Calquelon",
+              "lado": "a",
+              "path": "/assets/confusion/animacoes/calquelon-f2/idle-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.1861,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": false,
+              "opaquePct": 44.97528076171875,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Âmbarasa",
+              "lado": "i",
+              "path": "/assets/confusion/animacoes/ambarasa-f2/idle-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.1917,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": true,
+              "opaquePct": 3.79791259765625,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Brasinha",
+              "lado": "i",
+              "path": "/assets/confusion/animacoes/brasinha-f1/idle-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.1952,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": true,
+              "opaquePct": 6.44989013671875,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Bronzelo",
+              "lado": "i",
+              "path": "/assets/confusion/animacoes/bronzelo-f2/idle-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.1959,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": true,
+              "opaquePct": 26.7486572265625,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Calquelon",
+              "lado": "i",
+              "path": "/assets/confusion/animacoes/calquelon-f2/idle-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.2022,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": true,
+              "opaquePct": 46.2921142578125,
+              "chromaResidualPct": 0
+            }
+          ],
+          "andar": [
+            {
+              "especie": "Âmbarasa",
+              "lado": "a",
+              "path": "/assets/confusion/animacoes/ambarasa-f2/andar-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.3611,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": false,
+              "opaquePct": 25.2716064453125,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Brasinha",
+              "lado": "a",
+              "path": "/assets/confusion/animacoes/brasinha-f1/andar-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.3635,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": false,
+              "opaquePct": 5.93414306640625,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Bronzelo",
+              "lado": "a",
+              "path": "/assets/confusion/animacoes/bronzelo-f2/andar-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.2321,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": false,
+              "opaquePct": 28.21807861328125,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Calquelon",
+              "lado": "a",
+              "path": "/assets/confusion/animacoes/calquelon-f2/andar-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.2683,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": false,
+              "opaquePct": 10.9588623046875,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Âmbarasa",
+              "lado": "i",
+              "path": "/assets/confusion/animacoes/ambarasa-f2/andar-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.2642,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": true,
+              "opaquePct": 25.40130615234375,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Brasinha",
+              "lado": "i",
+              "path": "/assets/confusion/animacoes/brasinha-f1/andar-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.2778,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": true,
+              "opaquePct": 5.87310791015625,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Bronzelo",
+              "lado": "i",
+              "path": "/assets/confusion/animacoes/bronzelo-f2/andar-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.2917,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": true,
+              "opaquePct": 28.21807861328125,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Calquelon",
+              "lado": "i",
+              "path": "/assets/confusion/animacoes/calquelon-f2/andar-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.295,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": true,
+              "opaquePct": 10.9588623046875,
+              "chromaResidualPct": 0
+            }
+          ]
+        },
+        {
+          "batch": 2,
+          "especies": [
+            "Cobrabúfalo",
+            "Colmeiro",
+            "Falesário",
+            "Florivel"
+          ],
+          "idle": [
+            {
+              "especie": "Cobrabúfalo",
+              "lado": "a",
+              "path": "/assets/confusion/animacoes/cobrabufalo-f2/idle-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.2055,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": false,
+              "opaquePct": 5.609130859375,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Colmeiro",
+              "lado": "a",
+              "path": "/assets/confusion/animacoes/colmeiro-f2/idle-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.2096,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": false,
+              "opaquePct": 2.68707275390625,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Falesário",
+              "lado": "a",
+              "path": "/assets/confusion/animacoes/falesario-f2/idle-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.1605,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": false,
+              "opaquePct": 1.62200927734375,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Florivel",
+              "lado": "a",
+              "path": "/assets/confusion/animacoes/florivel-f3/idle-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.1658,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": false,
+              "opaquePct": 9.76104736328125,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Cobrabúfalo",
+              "lado": "i",
+              "path": "/assets/confusion/animacoes/cobrabufalo-f2/idle-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.222,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": true,
+              "opaquePct": 5.62286376953125,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Colmeiro",
+              "lado": "i",
+              "path": "/assets/confusion/animacoes/colmeiro-f2/idle-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.172,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": true,
+              "opaquePct": 2.69775390625,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Falesário",
+              "lado": "i",
+              "path": "/assets/confusion/animacoes/falesario-f2/idle-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.1751,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": true,
+              "opaquePct": 1.62506103515625,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Florivel",
+              "lado": "i",
+              "path": "/assets/confusion/animacoes/florivel-f3/idle-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.1796,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": true,
+              "opaquePct": 9.783935546875,
+              "chromaResidualPct": 0
+            }
+          ],
+          "andar": [
+            {
+              "especie": "Cobrabúfalo",
+              "lado": "a",
+              "path": "/assets/confusion/animacoes/cobrabufalo-f2/andar-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.2176,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": false,
+              "opaquePct": 7.90863037109375,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Colmeiro",
+              "lado": "a",
+              "path": "/assets/confusion/animacoes/colmeiro-f2/andar-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.1407,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": false,
+              "opaquePct": 3.192138671875,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Falesário",
+              "lado": "a",
+              "path": "/assets/confusion/animacoes/falesario-f2/andar-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.2199,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": false,
+              "opaquePct": 1.55029296875,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Florivel",
+              "lado": "a",
+              "path": "/assets/confusion/animacoes/florivel-f3/andar-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.1461,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": false,
+              "opaquePct": 21.0784912109375,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Cobrabúfalo",
+              "lado": "i",
+              "path": "/assets/confusion/animacoes/cobrabufalo-f2/andar-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.1503,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": true,
+              "opaquePct": 7.74688720703125,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Colmeiro",
+              "lado": "i",
+              "path": "/assets/confusion/animacoes/colmeiro-f2/andar-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.1713,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": true,
+              "opaquePct": 3.192138671875,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Falesário",
+              "lado": "i",
+              "path": "/assets/confusion/animacoes/falesario-f2/andar-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.1737,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": true,
+              "opaquePct": 1.56402587890625,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Florivel",
+              "lado": "i",
+              "path": "/assets/confusion/animacoes/florivel-f3/andar-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.1775,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": true,
+              "opaquePct": 21.0784912109375,
+              "chromaResidualPct": 0
+            }
+          ]
+        },
+        {
+          "batch": 3,
+          "especies": [
+            "Gotalume",
+            "Ignaraz",
+            "Ignavor",
+            "Latonhorn"
+          ],
+          "idle": [
+            {
+              "especie": "Gotalume",
+              "lado": "a",
+              "path": "/assets/confusion/animacoes/gotalume-f1/idle-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.175,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": false,
+              "opaquePct": 15.2191162109375,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Ignaraz",
+              "lado": "a",
+              "path": "/assets/confusion/animacoes/ignaraz-f3/idle-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.3759,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": false,
+              "opaquePct": 14.02740478515625,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Ignavor",
+              "lado": "a",
+              "path": "/assets/confusion/animacoes/ignavor-f2/idle-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.1478,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": false,
+              "opaquePct": 7.0404052734375,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Latonhorn",
+              "lado": "a",
+              "path": "/assets/confusion/animacoes/latonhorn-f2/idle-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.1501,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": false,
+              "opaquePct": 19.58465576171875,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Gotalume",
+              "lado": "i",
+              "path": "/assets/confusion/animacoes/gotalume-f1/idle-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.1901,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": true,
+              "opaquePct": 15.21148681640625,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Ignaraz",
+              "lado": "i",
+              "path": "/assets/confusion/animacoes/ignaraz-f3/idle-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.1536,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": true,
+              "opaquePct": 14.04266357421875,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Ignavor",
+              "lado": "i",
+              "path": "/assets/confusion/animacoes/ignavor-f2/idle-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.1542,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": true,
+              "opaquePct": 7.0404052734375,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Latonhorn",
+              "lado": "i",
+              "path": "/assets/confusion/animacoes/latonhorn-f2/idle-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.1581,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": true,
+              "opaquePct": 19.58465576171875,
+              "chromaResidualPct": 0
+            }
+          ],
+          "andar": [
+            {
+              "especie": "Gotalume",
+              "lado": "a",
+              "path": "/assets/confusion/animacoes/gotalume-f1/andar-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.3103,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": false,
+              "opaquePct": 13.7969970703125,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Ignaraz",
+              "lado": "a",
+              "path": "/assets/confusion/animacoes/ignaraz-f3/andar-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.3161,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": false,
+              "opaquePct": 16.30859375,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Ignavor",
+              "lado": "a",
+              "path": "/assets/confusion/animacoes/ignavor-f2/andar-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.3181,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": false,
+              "opaquePct": 6.683349609375,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Latonhorn",
+              "lado": "a",
+              "path": "/assets/confusion/animacoes/latonhorn-f2/andar-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.1741,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": false,
+              "opaquePct": 21.868896484375,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Gotalume",
+              "lado": "i",
+              "path": "/assets/confusion/animacoes/gotalume-f1/andar-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.2427,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": true,
+              "opaquePct": 13.7969970703125,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Ignaraz",
+              "lado": "i",
+              "path": "/assets/confusion/animacoes/ignaraz-f3/andar-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.1809,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": true,
+              "opaquePct": 16.57562255859375,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Ignavor",
+              "lado": "i",
+              "path": "/assets/confusion/animacoes/ignavor-f2/andar-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.1818,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": true,
+              "opaquePct": 7.06939697265625,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Latonhorn",
+              "lado": "i",
+              "path": "/assets/confusion/animacoes/latonhorn-f2/andar-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.1829,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": true,
+              "opaquePct": 21.868896484375,
+              "chromaResidualPct": 0
+            }
+          ]
+        },
+        {
+          "batch": 4,
+          "especies": [
+            "Lavândria",
+            "Melifalcão",
+            "Sementil",
+            "Tatuveludo"
+          ],
+          "idle": [
+            {
+              "especie": "Lavândria",
+              "lado": "a",
+              "path": "/assets/confusion/animacoes/lavandria-f2/idle-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.2512,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": false,
+              "opaquePct": 17.5933837890625,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Melifalcão",
+              "lado": "a",
+              "path": "/assets/confusion/animacoes/melifalcao-f2/idle-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.171,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": false,
+              "opaquePct": 17.40875244140625,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Sementil",
+              "lado": "a",
+              "path": "/assets/confusion/animacoes/sementil-f1/idle-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.1754,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": false,
+              "opaquePct": 20.4620361328125,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Tatuveludo",
+              "lado": "a",
+              "path": "/assets/confusion/animacoes/tatuveludo-f2/idle-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.1802,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": false,
+              "opaquePct": 9.19342041015625,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Lavândria",
+              "lado": "i",
+              "path": "/assets/confusion/animacoes/lavandria-f2/idle-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.1869,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": true,
+              "opaquePct": 17.5933837890625,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Melifalcão",
+              "lado": "i",
+              "path": "/assets/confusion/animacoes/melifalcao-f2/idle-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.1902,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": true,
+              "opaquePct": 17.50335693359375,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Sementil",
+              "lado": "i",
+              "path": "/assets/confusion/animacoes/sementil-f1/idle-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.1955,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": true,
+              "opaquePct": 20.465087890625,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Tatuveludo",
+              "lado": "i",
+              "path": "/assets/confusion/animacoes/tatuveludo-f2/idle-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.1982,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": true,
+              "opaquePct": 9.2071533203125,
+              "chromaResidualPct": 0
+            }
+          ],
+          "andar": [
+            {
+              "especie": "Lavândria",
+              "lado": "a",
+              "path": "/assets/confusion/animacoes/lavandria-f2/andar-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.2828,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": false,
+              "opaquePct": 10.7513427734375,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Melifalcão",
+              "lado": "a",
+              "path": "/assets/confusion/animacoes/melifalcao-f2/andar-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.1369,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": false,
+              "opaquePct": 16.61529541015625,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Sementil",
+              "lado": "a",
+              "path": "/assets/confusion/animacoes/sementil-f1/andar-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.1392,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": false,
+              "opaquePct": 17.42706298828125,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Tatuveludo",
+              "lado": "a",
+              "path": "/assets/confusion/animacoes/tatuveludo-f2/andar-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.138,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": false,
+              "opaquePct": 9.088134765625,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Lavândria",
+              "lado": "i",
+              "path": "/assets/confusion/animacoes/lavandria-f2/andar-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.1441,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": true,
+              "opaquePct": 12.37030029296875,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Melifalcão",
+              "lado": "i",
+              "path": "/assets/confusion/animacoes/melifalcao-f2/andar-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.1473,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": true,
+              "opaquePct": 16.61529541015625,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Sementil",
+              "lado": "i",
+              "path": "/assets/confusion/animacoes/sementil-f1/andar-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.1504,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": true,
+              "opaquePct": 17.42706298828125,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Tatuveludo",
+              "lado": "i",
+              "path": "/assets/confusion/animacoes/tatuveludo-f2/andar-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.153,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": true,
+              "opaquePct": 9.088134765625,
+              "chromaResidualPct": 0
+            }
+          ]
+        },
+        {
+          "batch": 5,
+          "especies": [
+            "Trovoresta",
+            "Vaelirion",
+            "Ventassol",
+            "Vesprata"
+          ],
+          "idle": [
+            {
+              "especie": "Trovoresta",
+              "lado": "a",
+              "path": "/assets/confusion/animacoes/trovoresta-f2/idle-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.2022,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": false,
+              "opaquePct": 3.83148193359375,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Vaelirion",
+              "lado": "a",
+              "path": "/assets/confusion/animacoes/vaelirion-f3/idle-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.2036,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": false,
+              "opaquePct": 16.58782958984375,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Ventassol",
+              "lado": "a",
+              "path": "/assets/confusion/animacoes/ventassol-f2/idle-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.2016,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": false,
+              "opaquePct": 8.18939208984375,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Vesprata",
+              "lado": "a",
+              "path": "/assets/confusion/animacoes/vesprata-f2/idle-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.2033,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": false,
+              "opaquePct": 1.8280029296875,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Trovoresta",
+              "lado": "i",
+              "path": "/assets/confusion/animacoes/trovoresta-f2/idle-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.1696,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": true,
+              "opaquePct": 3.83148193359375,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Vaelirion",
+              "lado": "i",
+              "path": "/assets/confusion/animacoes/vaelirion-f3/idle-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.1968,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": true,
+              "opaquePct": 16.58782958984375,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Ventassol",
+              "lado": "i",
+              "path": "/assets/confusion/animacoes/ventassol-f2/idle-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.197,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": true,
+              "opaquePct": 8.18939208984375,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Vesprata",
+              "lado": "i",
+              "path": "/assets/confusion/animacoes/vesprata-f2/idle-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.1979,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": true,
+              "opaquePct": 1.84326171875,
+              "chromaResidualPct": 0
+            }
+          ],
+          "andar": [
+            {
+              "especie": "Trovoresta",
+              "lado": "a",
+              "path": "/assets/confusion/animacoes/trovoresta-f2/andar-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.1726,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": false,
+              "opaquePct": 5.7586669921875,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Vaelirion",
+              "lado": "a",
+              "path": "/assets/confusion/animacoes/vaelirion-f3/andar-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.1774,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": false,
+              "opaquePct": 11.21673583984375,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Ventassol",
+              "lado": "a",
+              "path": "/assets/confusion/animacoes/ventassol-f2/andar-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.235,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": false,
+              "opaquePct": 6.66656494140625,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Vesprata",
+              "lado": "a",
+              "path": "/assets/confusion/animacoes/vesprata-f2/andar-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.1892,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": false,
+              "opaquePct": 1.65863037109375,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Trovoresta",
+              "lado": "i",
+              "path": "/assets/confusion/animacoes/trovoresta-f2/andar-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.1926,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": true,
+              "opaquePct": 5.7586669921875,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Vaelirion",
+              "lado": "i",
+              "path": "/assets/confusion/animacoes/vaelirion-f3/andar-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.1949,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": true,
+              "opaquePct": 11.21673583984375,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Ventassol",
+              "lado": "i",
+              "path": "/assets/confusion/animacoes/ventassol-f2/andar-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.1986,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": true,
+              "opaquePct": 6.66656494140625,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Vesprata",
+              "lado": "i",
+              "path": "/assets/confusion/animacoes/vesprata-f2/andar-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.2003,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": true,
+              "opaquePct": 1.65863037109375,
+              "chromaResidualPct": 0
+            }
+          ]
+        },
+        {
+          "batch": 6,
+          "especies": [
+            "Voltabelha",
+            "Zunifaisca"
+          ],
+          "idle": [
+            {
+              "especie": "Voltabelha",
+              "lado": "a",
+              "path": "/assets/confusion/animacoes/voltabelha-f2/idle-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.2656,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": false,
+              "opaquePct": 2.3529052734375,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Zunifaisca",
+              "lado": "a",
+              "path": "/assets/confusion/animacoes/zunifaisca-f2/idle-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.2003,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": false,
+              "opaquePct": 4.96826171875,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Voltabelha",
+              "lado": "i",
+              "path": "/assets/confusion/animacoes/voltabelha-f2/idle-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.2722,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": true,
+              "opaquePct": 2.3529052734375,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Zunifaisca",
+              "lado": "i",
+              "path": "/assets/confusion/animacoes/zunifaisca-f2/idle-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.2064,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": true,
+              "opaquePct": 4.99267578125,
+              "chromaResidualPct": 0
+            }
+          ],
+          "andar": [
+            {
+              "especie": "Voltabelha",
+              "lado": "a",
+              "path": "/assets/confusion/animacoes/voltabelha-f2/andar-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.1977,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": false,
+              "opaquePct": 20.05157470703125,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Zunifaisca",
+              "lado": "a",
+              "path": "/assets/confusion/animacoes/zunifaisca-f2/andar-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.2,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": false,
+              "opaquePct": 4.74853515625,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Voltabelha",
+              "lado": "i",
+              "path": "/assets/confusion/animacoes/voltabelha-f2/andar-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.1306,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": true,
+              "opaquePct": 20.05157470703125,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Zunifaisca",
+              "lado": "i",
+              "path": "/assets/confusion/animacoes/zunifaisca-f2/andar-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.1545,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": true,
+              "opaquePct": 4.74853515625,
+              "chromaResidualPct": 0
+            }
+          ]
+        }
+      ],
+      "especiesValidadas": 22,
+      "playbackIdleEAndar": true,
+      "alphaTransparenteNoChromium": true,
+      "handoffDeFormaNoOverlay": {
+        "aliado": {
+          "especie": "Ignavor",
+          "src": "/assets/confusion/animacoes/ignavor-f2/idle-direita.webm",
+          "form": "un a vez",
+          "animAtivo": true
+        },
+        "inimigo": {
+          "especie": "Bronzelo",
+          "src": "/assets/confusion/animacoes/bronzelo-f2/idle-direita.webm",
+          "temVideo": true,
+          "animAtivo": true,
+          "espelhado": true
+        }
+      },
+      "handoffOk": true,
+      "errosPagina": [],
+      "errosConsole": [],
+      "errosHttp": [],
+      "errosHttpAnimacao": [],
+      "passou": true,
+      "screenshot": "/tmp/psyworld-oniricos-batalha/docs/qa/animacoes-oniricos-batalha/1280x720.png"
+    },
+    {
+      "viewport": "844x390",
+      "batches": [
+        {
+          "batch": 1,
+          "especies": [
+            "Âmbarasa",
+            "Brasinha",
+            "Bronzelo",
+            "Calquelon"
+          ],
+          "idle": [
+            {
+              "especie": "Âmbarasa",
+              "lado": "a",
+              "path": "/assets/confusion/animacoes/ambarasa-f2/idle-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.1292,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": false,
+              "opaquePct": 3.77349853515625,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Brasinha",
+              "lado": "a",
+              "path": "/assets/confusion/animacoes/brasinha-f1/idle-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.1319,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": false,
+              "opaquePct": 6.439208984375,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Bronzelo",
+              "lado": "a",
+              "path": "/assets/confusion/animacoes/bronzelo-f2/idle-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.1375,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": false,
+              "opaquePct": 26.7578125,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Calquelon",
+              "lado": "a",
+              "path": "/assets/confusion/animacoes/calquelon-f2/idle-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.1405,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": false,
+              "opaquePct": 44.97528076171875,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Âmbarasa",
+              "lado": "i",
+              "path": "/assets/confusion/animacoes/ambarasa-f2/idle-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.1414,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": true,
+              "opaquePct": 3.77349853515625,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Brasinha",
+              "lado": "i",
+              "path": "/assets/confusion/animacoes/brasinha-f1/idle-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.115,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": true,
+              "opaquePct": 6.44989013671875,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Bronzelo",
+              "lado": "i",
+              "path": "/assets/confusion/animacoes/bronzelo-f2/idle-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.1188,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": true,
+              "opaquePct": 26.7486572265625,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Calquelon",
+              "lado": "i",
+              "path": "/assets/confusion/animacoes/calquelon-f2/idle-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.1218,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": true,
+              "opaquePct": 46.2921142578125,
+              "chromaResidualPct": 0
+            }
+          ],
+          "andar": [
+            {
+              "especie": "Âmbarasa",
+              "lado": "a",
+              "path": "/assets/confusion/animacoes/ambarasa-f2/andar-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.4581,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": false,
+              "opaquePct": 25.29754638671875,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Brasinha",
+              "lado": "a",
+              "path": "/assets/confusion/animacoes/brasinha-f1/andar-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.323,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": false,
+              "opaquePct": 5.93414306640625,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Bronzelo",
+              "lado": "a",
+              "path": "/assets/confusion/animacoes/bronzelo-f2/andar-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.1726,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": false,
+              "opaquePct": 28.02886962890625,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Calquelon",
+              "lado": "a",
+              "path": "/assets/confusion/animacoes/calquelon-f2/andar-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.3263,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": false,
+              "opaquePct": 13.57421875,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Âmbarasa",
+              "lado": "i",
+              "path": "/assets/confusion/animacoes/ambarasa-f2/andar-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.1675,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": true,
+              "opaquePct": 25.22125244140625,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Brasinha",
+              "lado": "i",
+              "path": "/assets/confusion/animacoes/brasinha-f1/andar-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.3381,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": true,
+              "opaquePct": 5.93414306640625,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Bronzelo",
+              "lado": "i",
+              "path": "/assets/confusion/animacoes/bronzelo-f2/andar-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.1774,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": true,
+              "opaquePct": 28.02886962890625,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Calquelon",
+              "lado": "i",
+              "path": "/assets/confusion/animacoes/calquelon-f2/andar-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.1742,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": true,
+              "opaquePct": 10.1898193359375,
+              "chromaResidualPct": 0
+            }
+          ]
+        },
+        {
+          "batch": 2,
+          "especies": [
+            "Cobrabúfalo",
+            "Colmeiro",
+            "Falesário",
+            "Florivel"
+          ],
+          "idle": [
+            {
+              "especie": "Cobrabúfalo",
+              "lado": "a",
+              "path": "/assets/confusion/animacoes/cobrabufalo-f2/idle-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.3623,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": false,
+              "opaquePct": 5.60760498046875,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Colmeiro",
+              "lado": "a",
+              "path": "/assets/confusion/animacoes/colmeiro-f2/idle-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.3614,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": false,
+              "opaquePct": 2.7252197265625,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Falesário",
+              "lado": "a",
+              "path": "/assets/confusion/animacoes/falesario-f2/idle-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.2867,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": false,
+              "opaquePct": 1.63421630859375,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Florivel",
+              "lado": "a",
+              "path": "/assets/confusion/animacoes/florivel-f3/idle-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.2759,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": false,
+              "opaquePct": 9.7625732421875,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Cobrabúfalo",
+              "lado": "i",
+              "path": "/assets/confusion/animacoes/cobrabufalo-f2/idle-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.1998,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": true,
+              "opaquePct": 5.609130859375,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Colmeiro",
+              "lado": "i",
+              "path": "/assets/confusion/animacoes/colmeiro-f2/idle-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.2026,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": true,
+              "opaquePct": 2.69775390625,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Falesário",
+              "lado": "i",
+              "path": "/assets/confusion/animacoes/falesario-f2/idle-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.1894,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": true,
+              "opaquePct": 1.62506103515625,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Florivel",
+              "lado": "i",
+              "path": "/assets/confusion/animacoes/florivel-f3/idle-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.1177,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": true,
+              "opaquePct": 9.783935546875,
+              "chromaResidualPct": 0
+            }
+          ],
+          "andar": [
+            {
+              "especie": "Cobrabúfalo",
+              "lado": "a",
+              "path": "/assets/confusion/animacoes/cobrabufalo-f2/andar-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.1622,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": false,
+              "opaquePct": 7.74688720703125,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Colmeiro",
+              "lado": "a",
+              "path": "/assets/confusion/animacoes/colmeiro-f2/andar-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.1637,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": false,
+              "opaquePct": 3.192138671875,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Falesário",
+              "lado": "a",
+              "path": "/assets/confusion/animacoes/falesario-f2/andar-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.0931,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": false,
+              "opaquePct": 1.54876708984375,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Florivel",
+              "lado": "a",
+              "path": "/assets/confusion/animacoes/florivel-f3/andar-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.1693,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": false,
+              "opaquePct": 21.0784912109375,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Cobrabúfalo",
+              "lado": "i",
+              "path": "/assets/confusion/animacoes/cobrabufalo-f2/andar-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.1726,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": true,
+              "opaquePct": 7.74688720703125,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Colmeiro",
+              "lado": "i",
+              "path": "/assets/confusion/animacoes/colmeiro-f2/andar-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.1745,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": true,
+              "opaquePct": 3.192138671875,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Falesário",
+              "lado": "i",
+              "path": "/assets/confusion/animacoes/falesario-f2/andar-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.1499,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": true,
+              "opaquePct": 1.56402587890625,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Florivel",
+              "lado": "i",
+              "path": "/assets/confusion/animacoes/florivel-f3/andar-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.1787,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": true,
+              "opaquePct": 21.0784912109375,
+              "chromaResidualPct": 0
+            }
+          ]
+        },
+        {
+          "batch": 3,
+          "especies": [
+            "Gotalume",
+            "Ignaraz",
+            "Ignavor",
+            "Latonhorn"
+          ],
+          "idle": [
+            {
+              "especie": "Gotalume",
+              "lado": "a",
+              "path": "/assets/confusion/animacoes/gotalume-f1/idle-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.2938,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": false,
+              "opaquePct": 15.21148681640625,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Ignaraz",
+              "lado": "a",
+              "path": "/assets/confusion/animacoes/ignaraz-f3/idle-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.2957,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": false,
+              "opaquePct": 14.02740478515625,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Ignavor",
+              "lado": "a",
+              "path": "/assets/confusion/animacoes/ignavor-f2/idle-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.2973,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": false,
+              "opaquePct": 6.97479248046875,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Latonhorn",
+              "lado": "a",
+              "path": "/assets/confusion/animacoes/latonhorn-f2/idle-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.3,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": false,
+              "opaquePct": 19.56024169921875,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Gotalume",
+              "lado": "i",
+              "path": "/assets/confusion/animacoes/gotalume-f1/idle-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.3035,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": true,
+              "opaquePct": 15.2313232421875,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Ignaraz",
+              "lado": "i",
+              "path": "/assets/confusion/animacoes/ignaraz-f3/idle-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.1074,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": true,
+              "opaquePct": 14.04266357421875,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Ignavor",
+              "lado": "i",
+              "path": "/assets/confusion/animacoes/ignavor-f2/idle-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.2138,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": true,
+              "opaquePct": 7.0404052734375,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Latonhorn",
+              "lado": "i",
+              "path": "/assets/confusion/animacoes/latonhorn-f2/idle-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.1022,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": true,
+              "opaquePct": 19.5404052734375,
+              "chromaResidualPct": 0
+            }
+          ],
+          "andar": [
+            {
+              "especie": "Gotalume",
+              "lado": "a",
+              "path": "/assets/confusion/animacoes/gotalume-f1/andar-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.2009,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": false,
+              "opaquePct": 13.7969970703125,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Ignaraz",
+              "lado": "a",
+              "path": "/assets/confusion/animacoes/ignaraz-f3/andar-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.2055,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": false,
+              "opaquePct": 16.30859375,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Ignavor",
+              "lado": "a",
+              "path": "/assets/confusion/animacoes/ignavor-f2/andar-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.1319,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": false,
+              "opaquePct": 7.06939697265625,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Latonhorn",
+              "lado": "a",
+              "path": "/assets/confusion/animacoes/latonhorn-f2/andar-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.135,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": false,
+              "opaquePct": 21.868896484375,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Gotalume",
+              "lado": "i",
+              "path": "/assets/confusion/animacoes/gotalume-f1/andar-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.1962,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": true,
+              "opaquePct": 13.720703125,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Ignaraz",
+              "lado": "i",
+              "path": "/assets/confusion/animacoes/ignaraz-f3/andar-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.1398,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": true,
+              "opaquePct": 16.57562255859375,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Ignavor",
+              "lado": "i",
+              "path": "/assets/confusion/animacoes/ignavor-f2/andar-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.1411,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": true,
+              "opaquePct": 7.06939697265625,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Latonhorn",
+              "lado": "i",
+              "path": "/assets/confusion/animacoes/latonhorn-f2/andar-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.1453,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": true,
+              "opaquePct": 21.868896484375,
+              "chromaResidualPct": 0
+            }
+          ]
+        },
+        {
+          "batch": 4,
+          "especies": [
+            "Lavândria",
+            "Melifalcão",
+            "Sementil",
+            "Tatuveludo"
+          ],
+          "idle": [
+            {
+              "especie": "Lavândria",
+              "lado": "a",
+              "path": "/assets/confusion/animacoes/lavandria-f2/idle-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.4194,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": false,
+              "opaquePct": 17.84515380859375,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Melifalcão",
+              "lado": "a",
+              "path": "/assets/confusion/animacoes/melifalcao-f2/idle-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.3319,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": false,
+              "opaquePct": 18.359375,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Sementil",
+              "lado": "a",
+              "path": "/assets/confusion/animacoes/sementil-f1/idle-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.2389,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": false,
+              "opaquePct": 20.44525146484375,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Tatuveludo",
+              "lado": "a",
+              "path": "/assets/confusion/animacoes/tatuveludo-f2/idle-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.2295,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": false,
+              "opaquePct": 9.2254638671875,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Lavândria",
+              "lado": "i",
+              "path": "/assets/confusion/animacoes/lavandria-f2/idle-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.1698,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": true,
+              "opaquePct": 17.5933837890625,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Melifalcão",
+              "lado": "i",
+              "path": "/assets/confusion/animacoes/melifalcao-f2/idle-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.172,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": true,
+              "opaquePct": 17.50335693359375,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Sementil",
+              "lado": "i",
+              "path": "/assets/confusion/animacoes/sementil-f1/idle-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.199,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": true,
+              "opaquePct": 20.465087890625,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Tatuveludo",
+              "lado": "i",
+              "path": "/assets/confusion/animacoes/tatuveludo-f2/idle-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.2089,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": true,
+              "opaquePct": 9.2254638671875,
+              "chromaResidualPct": 0
+            }
+          ],
+          "andar": [
+            {
+              "especie": "Lavândria",
+              "lado": "a",
+              "path": "/assets/confusion/animacoes/lavandria-f2/andar-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.3161,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": false,
+              "opaquePct": 11.1663818359375,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Melifalcão",
+              "lado": "a",
+              "path": "/assets/confusion/animacoes/melifalcao-f2/andar-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.234,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": false,
+              "opaquePct": 16.9219970703125,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Sementil",
+              "lado": "a",
+              "path": "/assets/confusion/animacoes/sementil-f1/andar-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.3395,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": false,
+              "opaquePct": 17.9229736328125,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Tatuveludo",
+              "lado": "a",
+              "path": "/assets/confusion/animacoes/tatuveludo-f2/andar-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.319,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": false,
+              "opaquePct": 8.9111328125,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Lavândria",
+              "lado": "i",
+              "path": "/assets/confusion/animacoes/lavandria-f2/andar-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.1642,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": true,
+              "opaquePct": 11.285400390625,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Melifalcão",
+              "lado": "i",
+              "path": "/assets/confusion/animacoes/melifalcao-f2/andar-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.1478,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": true,
+              "opaquePct": 16.9769287109375,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Sementil",
+              "lado": "i",
+              "path": "/assets/confusion/animacoes/sementil-f1/andar-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.1414,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": true,
+              "opaquePct": 17.59490966796875,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Tatuveludo",
+              "lado": "i",
+              "path": "/assets/confusion/animacoes/tatuveludo-f2/andar-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.1361,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": true,
+              "opaquePct": 8.94012451171875,
+              "chromaResidualPct": 0
+            }
+          ]
+        },
+        {
+          "batch": 5,
+          "especies": [
+            "Trovoresta",
+            "Vaelirion",
+            "Ventassol",
+            "Vesprata"
+          ],
+          "idle": [
+            {
+              "especie": "Trovoresta",
+              "lado": "a",
+              "path": "/assets/confusion/animacoes/trovoresta-f2/idle-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.2415,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": false,
+              "opaquePct": 3.81622314453125,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Vaelirion",
+              "lado": "a",
+              "path": "/assets/confusion/animacoes/vaelirion-f3/idle-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.3584,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": false,
+              "opaquePct": 16.2811279296875,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Ventassol",
+              "lado": "a",
+              "path": "/assets/confusion/animacoes/ventassol-f2/idle-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.1688,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": false,
+              "opaquePct": 8.18939208984375,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Vesprata",
+              "lado": "a",
+              "path": "/assets/confusion/animacoes/vesprata-f2/idle-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.1485,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": false,
+              "opaquePct": 1.849365234375,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Trovoresta",
+              "lado": "i",
+              "path": "/assets/confusion/animacoes/trovoresta-f2/idle-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.2232,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": true,
+              "opaquePct": 3.83148193359375,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Vaelirion",
+              "lado": "i",
+              "path": "/assets/confusion/animacoes/vaelirion-f3/idle-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.2261,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": true,
+              "opaquePct": 16.58782958984375,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Ventassol",
+              "lado": "i",
+              "path": "/assets/confusion/animacoes/ventassol-f2/idle-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.1245,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": true,
+              "opaquePct": 8.441162109375,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Vesprata",
+              "lado": "i",
+              "path": "/assets/confusion/animacoes/vesprata-f2/idle-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.1302,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": true,
+              "opaquePct": 1.84326171875,
+              "chromaResidualPct": 0
+            }
+          ],
+          "andar": [
+            {
+              "especie": "Trovoresta",
+              "lado": "a",
+              "path": "/assets/confusion/animacoes/trovoresta-f2/andar-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.1201,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": false,
+              "opaquePct": 5.8502197265625,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Vaelirion",
+              "lado": "a",
+              "path": "/assets/confusion/animacoes/vaelirion-f3/andar-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.122,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": false,
+              "opaquePct": 11.26251220703125,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Ventassol",
+              "lado": "a",
+              "path": "/assets/confusion/animacoes/ventassol-f2/andar-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.122,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": false,
+              "opaquePct": 6.93511962890625,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Vesprata",
+              "lado": "a",
+              "path": "/assets/confusion/animacoes/vesprata-f2/andar-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.1256,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": false,
+              "opaquePct": 1.6632080078125,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Trovoresta",
+              "lado": "i",
+              "path": "/assets/confusion/animacoes/trovoresta-f2/andar-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.1056,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": true,
+              "opaquePct": 5.8502197265625,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Vaelirion",
+              "lado": "i",
+              "path": "/assets/confusion/animacoes/vaelirion-f3/andar-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.1144,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": true,
+              "opaquePct": 11.26251220703125,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Ventassol",
+              "lado": "i",
+              "path": "/assets/confusion/animacoes/ventassol-f2/andar-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.1162,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": true,
+              "opaquePct": 6.93511962890625,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Vesprata",
+              "lado": "i",
+              "path": "/assets/confusion/animacoes/vesprata-f2/andar-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.1175,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": true,
+              "opaquePct": 1.6632080078125,
+              "chromaResidualPct": 0
+            }
+          ]
+        },
+        {
+          "batch": 6,
+          "especies": [
+            "Voltabelha",
+            "Zunifaisca"
+          ],
+          "idle": [
+            {
+              "especie": "Voltabelha",
+              "lado": "a",
+              "path": "/assets/confusion/animacoes/voltabelha-f2/idle-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.1317,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": false,
+              "opaquePct": 2.3468017578125,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Zunifaisca",
+              "lado": "a",
+              "path": "/assets/confusion/animacoes/zunifaisca-f2/idle-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.0897,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": false,
+              "opaquePct": 4.9835205078125,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Voltabelha",
+              "lado": "i",
+              "path": "/assets/confusion/animacoes/voltabelha-f2/idle-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.0929,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": true,
+              "opaquePct": 2.3468017578125,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Zunifaisca",
+              "lado": "i",
+              "path": "/assets/confusion/animacoes/zunifaisca-f2/idle-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.0947,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": true,
+              "opaquePct": 4.9530029296875,
+              "chromaResidualPct": 0
+            }
+          ],
+          "andar": [
+            {
+              "especie": "Voltabelha",
+              "lado": "a",
+              "path": "/assets/confusion/animacoes/voltabelha-f2/andar-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.1987,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": false,
+              "opaquePct": 20.4376220703125,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Zunifaisca",
+              "lado": "a",
+              "path": "/assets/confusion/animacoes/zunifaisca-f2/andar-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.2349,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": false,
+              "opaquePct": 4.74853515625,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Voltabelha",
+              "lado": "i",
+              "path": "/assets/confusion/animacoes/voltabelha-f2/andar-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.1416,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": true,
+              "opaquePct": 20.4376220703125,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Zunifaisca",
+              "lado": "i",
+              "path": "/assets/confusion/animacoes/zunifaisca-f2/andar-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.1445,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": true,
+              "opaquePct": 4.74853515625,
+              "chromaResidualPct": 0
+            }
+          ]
+        }
+      ],
+      "especiesValidadas": 22,
+      "playbackIdleEAndar": true,
+      "alphaTransparenteNoChromium": true,
+      "handoffDeFormaNoOverlay": {
+        "aliado": {
+          "especie": "Ignavor",
+          "src": "/assets/confusion/animacoes/ignavor-f2/idle-direita.webm",
+          "form": "un a vez",
+          "animAtivo": true
+        },
+        "inimigo": {
+          "especie": "Bronzelo",
+          "src": "/assets/confusion/animacoes/bronzelo-f2/idle-direita.webm",
+          "temVideo": true,
+          "animAtivo": true,
+          "espelhado": true
+        }
+      },
+      "handoffOk": true,
+      "errosPagina": [],
+      "errosConsole": [],
+      "errosHttp": [],
+      "errosHttpAnimacao": [],
+      "passou": true,
+      "screenshot": "/tmp/psyworld-oniricos-batalha/docs/qa/animacoes-oniricos-batalha/844x390.png"
+    },
+    {
+      "viewport": "740x360",
+      "batches": [
+        {
+          "batch": 1,
+          "especies": [
+            "Âmbarasa",
+            "Brasinha",
+            "Bronzelo",
+            "Calquelon"
+          ],
+          "idle": [
+            {
+              "especie": "Âmbarasa",
+              "lado": "a",
+              "path": "/assets/confusion/animacoes/ambarasa-f2/idle-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.0889,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": false,
+              "opaquePct": 3.79791259765625,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Brasinha",
+              "lado": "a",
+              "path": "/assets/confusion/animacoes/brasinha-f1/idle-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.0928,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": false,
+              "opaquePct": 6.44989013671875,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Bronzelo",
+              "lado": "a",
+              "path": "/assets/confusion/animacoes/bronzelo-f2/idle-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.0975,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": false,
+              "opaquePct": 26.7486572265625,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Calquelon",
+              "lado": "a",
+              "path": "/assets/confusion/animacoes/calquelon-f2/idle-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.1212,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": false,
+              "opaquePct": 44.97528076171875,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Âmbarasa",
+              "lado": "i",
+              "path": "/assets/confusion/animacoes/ambarasa-f2/idle-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.122,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": true,
+              "opaquePct": 3.79791259765625,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Brasinha",
+              "lado": "i",
+              "path": "/assets/confusion/animacoes/brasinha-f1/idle-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.1238,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": true,
+              "opaquePct": 6.44989013671875,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Bronzelo",
+              "lado": "i",
+              "path": "/assets/confusion/animacoes/bronzelo-f2/idle-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.1274,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": true,
+              "opaquePct": 26.7486572265625,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Calquelon",
+              "lado": "i",
+              "path": "/assets/confusion/animacoes/calquelon-f2/idle-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.1442,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": true,
+              "opaquePct": 44.97528076171875,
+              "chromaResidualPct": 0
+            }
+          ],
+          "andar": [
+            {
+              "especie": "Âmbarasa",
+              "lado": "a",
+              "path": "/assets/confusion/animacoes/ambarasa-f2/andar-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.599,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": false,
+              "opaquePct": 25.41961669921875,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Brasinha",
+              "lado": "a",
+              "path": "/assets/confusion/animacoes/brasinha-f1/andar-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.4127,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": false,
+              "opaquePct": 5.93414306640625,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Bronzelo",
+              "lado": "a",
+              "path": "/assets/confusion/animacoes/bronzelo-f2/andar-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.294,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": false,
+              "opaquePct": 28.21807861328125,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Calquelon",
+              "lado": "a",
+              "path": "/assets/confusion/animacoes/calquelon-f2/andar-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.5197,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": false,
+              "opaquePct": 13.95721435546875,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Âmbarasa",
+              "lado": "i",
+              "path": "/assets/confusion/animacoes/ambarasa-f2/andar-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.4388,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": true,
+              "opaquePct": 25.34942626953125,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Brasinha",
+              "lado": "i",
+              "path": "/assets/confusion/animacoes/brasinha-f1/andar-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.3008,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": true,
+              "opaquePct": 5.87310791015625,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Bronzelo",
+              "lado": "i",
+              "path": "/assets/confusion/animacoes/bronzelo-f2/andar-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.3045,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": true,
+              "opaquePct": 28.21807861328125,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Calquelon",
+              "lado": "i",
+              "path": "/assets/confusion/animacoes/calquelon-f2/andar-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.3073,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": true,
+              "opaquePct": 13.57421875,
+              "chromaResidualPct": 0
+            }
+          ]
+        },
+        {
+          "batch": 2,
+          "especies": [
+            "Cobrabúfalo",
+            "Colmeiro",
+            "Falesário",
+            "Florivel"
+          ],
+          "idle": [
+            {
+              "especie": "Cobrabúfalo",
+              "lado": "a",
+              "path": "/assets/confusion/animacoes/cobrabufalo-f2/idle-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.1738,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": false,
+              "opaquePct": 5.609130859375,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Colmeiro",
+              "lado": "a",
+              "path": "/assets/confusion/animacoes/colmeiro-f2/idle-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.1159,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": false,
+              "opaquePct": 2.68707275390625,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Falesário",
+              "lado": "a",
+              "path": "/assets/confusion/animacoes/falesario-f2/idle-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.1097,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": false,
+              "opaquePct": 1.62200927734375,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Florivel",
+              "lado": "a",
+              "path": "/assets/confusion/animacoes/florivel-f3/idle-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.1808,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": false,
+              "opaquePct": 9.76104736328125,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Cobrabúfalo",
+              "lado": "i",
+              "path": "/assets/confusion/animacoes/cobrabufalo-f2/idle-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.1829,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": true,
+              "opaquePct": 5.62591552734375,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Colmeiro",
+              "lado": "i",
+              "path": "/assets/confusion/animacoes/colmeiro-f2/idle-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.115,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": true,
+              "opaquePct": 2.68707275390625,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Falesário",
+              "lado": "i",
+              "path": "/assets/confusion/animacoes/falesario-f2/idle-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.1148,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": true,
+              "opaquePct": 1.62200927734375,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Florivel",
+              "lado": "i",
+              "path": "/assets/confusion/animacoes/florivel-f3/idle-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.1618,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": true,
+              "opaquePct": 9.783935546875,
+              "chromaResidualPct": 0
+            }
+          ],
+          "andar": [
+            {
+              "especie": "Cobrabúfalo",
+              "lado": "a",
+              "path": "/assets/confusion/animacoes/cobrabufalo-f2/andar-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.2109,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": false,
+              "opaquePct": 7.74688720703125,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Colmeiro",
+              "lado": "a",
+              "path": "/assets/confusion/animacoes/colmeiro-f2/andar-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.1867,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": false,
+              "opaquePct": 3.192138671875,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Falesário",
+              "lado": "a",
+              "path": "/assets/confusion/animacoes/falesario-f2/andar-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.1878,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": false,
+              "opaquePct": 1.56402587890625,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Florivel",
+              "lado": "a",
+              "path": "/assets/confusion/animacoes/florivel-f3/andar-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.1089,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": false,
+              "opaquePct": 21.11968994140625,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Cobrabúfalo",
+              "lado": "i",
+              "path": "/assets/confusion/animacoes/cobrabufalo-f2/andar-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.1686,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": true,
+              "opaquePct": 7.74688720703125,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Colmeiro",
+              "lado": "i",
+              "path": "/assets/confusion/animacoes/colmeiro-f2/andar-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.1698,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": true,
+              "opaquePct": 3.192138671875,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Falesário",
+              "lado": "i",
+              "path": "/assets/confusion/animacoes/falesario-f2/andar-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.1709,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": true,
+              "opaquePct": 1.56402587890625,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Florivel",
+              "lado": "i",
+              "path": "/assets/confusion/animacoes/florivel-f3/andar-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.1345,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": true,
+              "opaquePct": 21.0784912109375,
+              "chromaResidualPct": 0
+            }
+          ]
+        },
+        {
+          "batch": 3,
+          "especies": [
+            "Gotalume",
+            "Ignaraz",
+            "Ignavor",
+            "Latonhorn"
+          ],
+          "idle": [
+            {
+              "especie": "Gotalume",
+              "lado": "a",
+              "path": "/assets/confusion/animacoes/gotalume-f1/idle-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.2901,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": false,
+              "opaquePct": 15.2313232421875,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Ignaraz",
+              "lado": "a",
+              "path": "/assets/confusion/animacoes/ignaraz-f3/idle-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.2588,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": false,
+              "opaquePct": 14.02740478515625,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Ignavor",
+              "lado": "a",
+              "path": "/assets/confusion/animacoes/ignavor-f2/idle-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.3493,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": false,
+              "opaquePct": 6.95343017578125,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Latonhorn",
+              "lado": "a",
+              "path": "/assets/confusion/animacoes/latonhorn-f2/idle-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.2498,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": false,
+              "opaquePct": 19.56024169921875,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Gotalume",
+              "lado": "i",
+              "path": "/assets/confusion/animacoes/gotalume-f1/idle-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.1511,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": true,
+              "opaquePct": 15.2191162109375,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Ignaraz",
+              "lado": "i",
+              "path": "/assets/confusion/animacoes/ignaraz-f3/idle-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.1353,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": true,
+              "opaquePct": 14.03350830078125,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Ignavor",
+              "lado": "i",
+              "path": "/assets/confusion/animacoes/ignavor-f2/idle-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.1379,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": true,
+              "opaquePct": 7.01904296875,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Latonhorn",
+              "lado": "i",
+              "path": "/assets/confusion/animacoes/latonhorn-f2/idle-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.144,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": true,
+              "opaquePct": 19.5404052734375,
+              "chromaResidualPct": 0
+            }
+          ],
+          "andar": [
+            {
+              "especie": "Gotalume",
+              "lado": "a",
+              "path": "/assets/confusion/animacoes/gotalume-f1/andar-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.3478,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": false,
+              "opaquePct": 13.775634765625,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Ignaraz",
+              "lado": "a",
+              "path": "/assets/confusion/animacoes/ignaraz-f3/andar-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.1557,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": false,
+              "opaquePct": 16.57562255859375,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Ignavor",
+              "lado": "a",
+              "path": "/assets/confusion/animacoes/ignavor-f2/andar-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.1549,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": false,
+              "opaquePct": 7.06939697265625,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Latonhorn",
+              "lado": "a",
+              "path": "/assets/confusion/animacoes/latonhorn-f2/andar-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.4204,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": false,
+              "opaquePct": 21.563720703125,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Gotalume",
+              "lado": "i",
+              "path": "/assets/confusion/animacoes/gotalume-f1/andar-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.3571,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": true,
+              "opaquePct": 13.775634765625,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Ignaraz",
+              "lado": "i",
+              "path": "/assets/confusion/animacoes/ignaraz-f3/andar-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.1607,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": true,
+              "opaquePct": 16.57562255859375,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Ignavor",
+              "lado": "i",
+              "path": "/assets/confusion/animacoes/ignavor-f2/andar-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.1526,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": true,
+              "opaquePct": 7.06939697265625,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Latonhorn",
+              "lado": "i",
+              "path": "/assets/confusion/animacoes/latonhorn-f2/andar-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.1538,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": true,
+              "opaquePct": 21.868896484375,
+              "chromaResidualPct": 0
+            }
+          ]
+        },
+        {
+          "batch": 4,
+          "especies": [
+            "Lavândria",
+            "Melifalcão",
+            "Sementil",
+            "Tatuveludo"
+          ],
+          "idle": [
+            {
+              "especie": "Lavândria",
+              "lado": "a",
+              "path": "/assets/confusion/animacoes/lavandria-f2/idle-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.2284,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": false,
+              "opaquePct": 17.822265625,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Melifalcão",
+              "lado": "a",
+              "path": "/assets/confusion/animacoes/melifalcao-f2/idle-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.2297,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": false,
+              "opaquePct": 18.0328369140625,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Sementil",
+              "lado": "a",
+              "path": "/assets/confusion/animacoes/sementil-f1/idle-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.2284,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": false,
+              "opaquePct": 20.44525146484375,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Tatuveludo",
+              "lado": "a",
+              "path": "/assets/confusion/animacoes/tatuveludo-f2/idle-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.1943,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": false,
+              "opaquePct": 9.2071533203125,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Lavândria",
+              "lado": "i",
+              "path": "/assets/confusion/animacoes/lavandria-f2/idle-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.1149,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": true,
+              "opaquePct": 17.42706298828125,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Melifalcão",
+              "lado": "i",
+              "path": "/assets/confusion/animacoes/melifalcao-f2/idle-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.1156,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": true,
+              "opaquePct": 17.40875244140625,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Sementil",
+              "lado": "i",
+              "path": "/assets/confusion/animacoes/sementil-f1/idle-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.1182,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": true,
+              "opaquePct": 20.4620361328125,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Tatuveludo",
+              "lado": "i",
+              "path": "/assets/confusion/animacoes/tatuveludo-f2/idle-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.1168,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": true,
+              "opaquePct": 9.19342041015625,
+              "chromaResidualPct": 0
+            }
+          ],
+          "andar": [
+            {
+              "especie": "Lavândria",
+              "lado": "a",
+              "path": "/assets/confusion/animacoes/lavandria-f2/andar-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.1384,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": false,
+              "opaquePct": 12.37030029296875,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Melifalcão",
+              "lado": "a",
+              "path": "/assets/confusion/animacoes/melifalcao-f2/andar-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.1809,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": false,
+              "opaquePct": 16.9769287109375,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Sementil",
+              "lado": "a",
+              "path": "/assets/confusion/animacoes/sementil-f1/andar-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.1426,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": false,
+              "opaquePct": 17.42706298828125,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Tatuveludo",
+              "lado": "a",
+              "path": "/assets/confusion/animacoes/tatuveludo-f2/andar-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.144,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": false,
+              "opaquePct": 9.088134765625,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Lavândria",
+              "lado": "i",
+              "path": "/assets/confusion/animacoes/lavandria-f2/andar-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.1462,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": true,
+              "opaquePct": 12.37030029296875,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Melifalcão",
+              "lado": "i",
+              "path": "/assets/confusion/animacoes/melifalcao-f2/andar-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.1831,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": true,
+              "opaquePct": 16.9219970703125,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Sementil",
+              "lado": "i",
+              "path": "/assets/confusion/animacoes/sementil-f1/andar-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.1509,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": true,
+              "opaquePct": 17.59490966796875,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Tatuveludo",
+              "lado": "i",
+              "path": "/assets/confusion/animacoes/tatuveludo-f2/andar-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.1125,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": true,
+              "opaquePct": 8.94012451171875,
+              "chromaResidualPct": 0
+            }
+          ]
+        },
+        {
+          "batch": 5,
+          "especies": [
+            "Trovoresta",
+            "Vaelirion",
+            "Ventassol",
+            "Vesprata"
+          ],
+          "idle": [
+            {
+              "especie": "Trovoresta",
+              "lado": "a",
+              "path": "/assets/confusion/animacoes/trovoresta-f2/idle-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.3253,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": false,
+              "opaquePct": 3.78875732421875,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Vaelirion",
+              "lado": "a",
+              "path": "/assets/confusion/animacoes/vaelirion-f3/idle-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.3706,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": false,
+              "opaquePct": 16.11785888671875,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Ventassol",
+              "lado": "a",
+              "path": "/assets/confusion/animacoes/ventassol-f2/idle-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.3598,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": false,
+              "opaquePct": 7.684326171875,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Vesprata",
+              "lado": "a",
+              "path": "/assets/confusion/animacoes/vesprata-f2/idle-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.286,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": false,
+              "opaquePct": 1.8280029296875,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Trovoresta",
+              "lado": "i",
+              "path": "/assets/confusion/animacoes/trovoresta-f2/idle-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.1337,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": true,
+              "opaquePct": 3.83148193359375,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Vaelirion",
+              "lado": "i",
+              "path": "/assets/confusion/animacoes/vaelirion-f3/idle-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.283,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": true,
+              "opaquePct": 16.4459228515625,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Ventassol",
+              "lado": "i",
+              "path": "/assets/confusion/animacoes/ventassol-f2/idle-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.1314,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": true,
+              "opaquePct": 8.18939208984375,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Vesprata",
+              "lado": "i",
+              "path": "/assets/confusion/animacoes/vesprata-f2/idle-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.1408,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": true,
+              "opaquePct": 1.84326171875,
+              "chromaResidualPct": 0
+            }
+          ],
+          "andar": [
+            {
+              "especie": "Trovoresta",
+              "lado": "a",
+              "path": "/assets/confusion/animacoes/trovoresta-f2/andar-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.2295,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": false,
+              "opaquePct": 5.74951171875,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Vaelirion",
+              "lado": "a",
+              "path": "/assets/confusion/animacoes/vaelirion-f3/andar-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.1881,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": false,
+              "opaquePct": 11.37237548828125,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Ventassol",
+              "lado": "a",
+              "path": "/assets/confusion/animacoes/ventassol-f2/andar-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.1055,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": false,
+              "opaquePct": 6.93511962890625,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Vesprata",
+              "lado": "a",
+              "path": "/assets/confusion/animacoes/vesprata-f2/andar-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.1055,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": false,
+              "opaquePct": 1.6632080078125,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Trovoresta",
+              "lado": "i",
+              "path": "/assets/confusion/animacoes/trovoresta-f2/andar-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.1909,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": true,
+              "opaquePct": 5.7586669921875,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Vaelirion",
+              "lado": "i",
+              "path": "/assets/confusion/animacoes/vaelirion-f3/andar-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.099,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": true,
+              "opaquePct": 11.26251220703125,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Ventassol",
+              "lado": "i",
+              "path": "/assets/confusion/animacoes/ventassol-f2/andar-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.0952,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": true,
+              "opaquePct": 6.93511962890625,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Vesprata",
+              "lado": "i",
+              "path": "/assets/confusion/animacoes/vesprata-f2/andar-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.0925,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": true,
+              "opaquePct": 1.6632080078125,
+              "chromaResidualPct": 0
+            }
+          ]
+        },
+        {
+          "batch": 6,
+          "especies": [
+            "Voltabelha",
+            "Zunifaisca"
+          ],
+          "idle": [
+            {
+              "especie": "Voltabelha",
+              "lado": "a",
+              "path": "/assets/confusion/animacoes/voltabelha-f2/idle-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.1718,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": false,
+              "opaquePct": 2.36053466796875,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Zunifaisca",
+              "lado": "a",
+              "path": "/assets/confusion/animacoes/zunifaisca-f2/idle-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.1232,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": false,
+              "opaquePct": 4.9835205078125,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Voltabelha",
+              "lado": "i",
+              "path": "/assets/confusion/animacoes/voltabelha-f2/idle-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.1953,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": true,
+              "opaquePct": 2.36053466796875,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Zunifaisca",
+              "lado": "i",
+              "path": "/assets/confusion/animacoes/zunifaisca-f2/idle-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.1211,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": true,
+              "opaquePct": 4.9835205078125,
+              "chromaResidualPct": 0
+            }
+          ],
+          "andar": [
+            {
+              "especie": "Voltabelha",
+              "lado": "a",
+              "path": "/assets/confusion/animacoes/voltabelha-f2/andar-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.1055,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": false,
+              "opaquePct": 20.05157470703125,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Zunifaisca",
+              "lado": "a",
+              "path": "/assets/confusion/animacoes/zunifaisca-f2/andar-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.1623,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": false,
+              "opaquePct": 4.74853515625,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Voltabelha",
+              "lado": "i",
+              "path": "/assets/confusion/animacoes/voltabelha-f2/andar-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.0985,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": true,
+              "opaquePct": 20.05157470703125,
+              "chromaResidualPct": 0
+            },
+            {
+              "especie": "Zunifaisca",
+              "lado": "i",
+              "path": "/assets/confusion/animacoes/zunifaisca-f2/andar-direita.webm",
+              "readyState": 4,
+              "paused": false,
+              "currentTime": 0.1156,
+              "animAtivo": true,
+              "alphaCantose": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "espelhado": true,
+              "opaquePct": 4.51812744140625,
+              "chromaResidualPct": 0
+            }
+          ]
+        }
+      ],
+      "especiesValidadas": 22,
+      "playbackIdleEAndar": true,
+      "alphaTransparenteNoChromium": true,
+      "handoffDeFormaNoOverlay": {
+        "aliado": {
+          "especie": "Ignavor",
+          "src": "/assets/confusion/animacoes/ignavor-f2/idle-direita.webm",
+          "form": "un a vez",
+          "animAtivo": true
+        },
+        "inimigo": {
+          "especie": "Bronzelo",
+          "src": "/assets/confusion/animacoes/bronzelo-f2/idle-direita.webm",
+          "temVideo": true,
+          "animAtivo": true,
+          "espelhado": true
+        }
+      },
+      "handoffOk": true,
+      "errosPagina": [],
+      "errosConsole": [],
+      "errosHttp": [],
+      "errosHttpAnimacao": [],
+      "passou": true,
+      "screenshot": "/tmp/psyworld-oniricos-batalha/docs/qa/animacoes-oniricos-batalha/740x360.png"
+    }
+  ]
+}
