@@ -82,3 +82,14 @@ Atenção: a tabela anterior dizia T4 nos capítulos 4 a 8 e T5 só do 9 em dian
 - Tickets elementais: **3 por cada 10 andares** da torre elemental.
 - Preço: **10 invocações = 1.500 💎** nos banners elementais; **10 invocações = 2.000 💎** no banner de luz e trevas.
 - A confirmar: o usuário escreveu "10 tickets", mas o contexto (banner, invocação, preço por 10) indica 10 invocações. Confirmar se o preço é por 10 invocações.
+
+## 10. Compra de tickets (usuário, 30/11)
+
+- Cada invocação usa 1 ticket. Os tickets podem ser comprados **individualmente**, e o jogador escolhe a quantidade.
+- Exemplo do usuário: tem 3 tickets elementais e quer invocar 10 de uma vez. Precisa de 7. Ele compra 7 e invoca 10.
+- Preço por ticket:
+  - elementais: 1.500 ÷ 10 = **150 💎 por ticket**;
+  - luz e trevas: 2.000 ÷ 10 = **200 💎 por ticket**.
+- **Limite de compra por dia:**
+  - luz e trevas: **50 tickets por dia**;
+  - elementais: não definido. Confirmar se é o mesmo limite de 20 por dia dos tickets de conclusão rápida da torre, ou outro.
