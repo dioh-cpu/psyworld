@@ -43,3 +43,8 @@ Branch de coordenação. Não é de código de jogo. Não faça merge daqui.
 - Idle no estilo Pokétibia: em tempo real. O Domador anda junto com o Onírico na fase e solta as habilidades conforme o cooldown real (3, 5 e 10 segundos).
 - IA dos inimigos: persegue e solta habilidades também.
 - Animação: novo padrão em três quartos; uma animação por folha. O usuário anima pessoalmente; agentes não criam animação.
+
+## Divisão de código (30/11, do usuário)
+- Use 291: faz em código agora todas as mudanças desta rodada: retirar Campanha/Reino, posições fixas de batalha, IA dos inimigos, Idle em tempo real (Domador seguindo o Onírico, cooldowns de 3/5/10 s).
+- Animação: o usuário faz no Flow depois. Nenhum agente faz animação.
+- Validação de tela: dioh292 (E2E). Layout da batalha e do Idle: Bia.
