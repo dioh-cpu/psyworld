@@ -93,5 +93,5 @@ Atenção: a tabela anterior dizia T4 nos capítulos 4 a 8 e T5 só do 9 em dian
 - **Limite de compra por dia** (regra do usuário, 30/11: "sem limites. Somente nos sazonais e luz e trevas"):
   - luz e trevas: **50 tickets por dia**;
   - elementais (sem limite): sem limite de compra.
-  - sazonais: com limite diário. Valor a definir pelo usuário.
+  - sazonais: **20 por dia**.
   - Limite de 50 por dia vale para luz e trevas (ver acima).
