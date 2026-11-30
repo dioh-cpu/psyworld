@@ -62,3 +62,24 @@ Redução de 20% sobre o valor do tier acima, a cada passo. Sem piso de 10%: os 
 | Permanente | 40 | 32 | 25,6 | 20,5 | 16,4 |
 
 Racional do usuário: um T5 permanente equivale a um T4 semanal (40 contra 40), o que mantém a força próxima entre categorias.
+
+## 7. Chance de T5 por categoria, pity e tickets (proposta do usuário, 30/11)
+
+Quanto maior o bônus da categoria, menor a chance de T5 por invocação. Regra: dificuldade acompanha o bônus.
+
+| Categoria | Bônus T5 | Chance de T5 por invocação |
+|---|---|---|
+| Permanente | 40% | 5% |
+| Semanal | 50% | 4% |
+| Quinzenal | 60% | 3% |
+| Mensal / Passe | 70% | 2% |
+| Sazonal | 80% | 1% |
+
+- **Pity de T5 (garantia):** o usuário propôs **200 invocações** para T5. Escopo a confirmar: vale só no permanente (substitui 300) ou em todos os banners (substitui 100 nos eventos)?
+- **Tickets:** o ganho de tickets deve acompanhar a raridade e a força da categoria. Ainda sem valores. Proposta a medir: quanto mais forte o banner, mais tickets por invocação.
+
+### Pontos em aberto
+
+1. Escopo do pity de 200: só permanente, ou todos os banners?
+2. Valores de tickets por categoria.
+3. Verificar se o T4 semanal (40 vs. 40 do T5 permanente, na tabela anterior) fica justo com a nova chance: T5 permanente é o mais fácil de pegar, então pode ficar com o bônus menor, mantendo o equilíbrio.
