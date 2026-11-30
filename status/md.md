@@ -50,3 +50,19 @@ Idle: foco principal, com áreas grandes de farm e combate em tempo real.
 | 2026-11-30 | Pity de T5 final: 200 nos banners acima do permanente e 150 no permanente | PENDENTE | `status/SPEC_BONUS_T5_POR_BANNER.md` (seção 8) | Confirmar '15 capítulos' (campanha tem 12) e o que aumenta de dificuldade por capítulo. | usuário, asutaroto291 |
 | 2026-11-30 | Balance de status por tier e categoria (cálculo), modos de dificuldade após o capítulo 12 | PENDENTE | `status/SPEC_BALANCE_STATUS_E_DIFICULDADES.md` | Fórmula de dano não definida; soma ou multiplica; número de modos. | asutaroto291 (balance), usuário (valores) |
 | 2026-11-30 | Sistema de fases, níveis, estrelas, tiers, banners e pity (código e testes); catálogo de fases como dados | PENDENTE | `status/SPEC_BALANCE_STATUS_E_DIFICULDADES.md` (seções 9 a 15), `status/SPEC_BONUS_T5_POR_BANNER.md` | Depois da remoção da Campanha principal. Fases preenchidas por outros agentes. Número de Oníricos por capítulo no pool ainda aberto. | Use 291 |
+
+## Rodada de implementação (30/11) — ordem e responsáveis
+
+| Ordem | Tarefa | Responsável | Depende de | Fonte |
+|---|---|---|---|---|
+| 1 | Remover Campanha principal, Mundo e Reinos | Use 291 | — | seção anterior |
+| 2 | Dados: tabela de formas por linhagem (188 formas), tipagem (luz/trevas/duas), pool do permanente sem luz e trevas | asutaroto291 | — | `SPEC_BANNER_PERMANENTE_E_ELEMENTOS.md`, lista de 27 formas de luz (seção 16 do spec de balance) |
+| 3 | Sistema de fases: 10/13/15/20 fases, nível contínuo, teto acumulado 10/23/38/58, +20 por capítulo a partir do 5, 3 estrelas por fase, força do inimigo +20% por capítulo | Use 291 | 1 | `SPEC_BALANCE_STATUS_E_DIFICULDADES.md` seções 9 a 15 |
+| 4 | Tiers, bônus por banner e tier, teto somado por categoria, chance de T5 e pity (200 / 150) | Use 291 | 3 | `SPEC_BONUS_T5_POR_BANNER.md` |
+| 5 | Banners: permanente (sem luz e trevas), sazonal, quinzenal, mensal, passe e luz/trevas (libera ao concluir o capítulo 4) | Use 291 com dados da ordem 2 | 2, 4 | `SPEC_BANNER_PERMANENTE_E_ELEMENTOS.md` |
+| 6 | Bônus de luz (+30% HP, +50% cura) e trevas (+30% ATK, +50% efeito negativo) | Use 291 | 4 | seção 16 do spec de balance |
+| 7 | Torres: 4 níveis de 100 andares, tickets de conclusão rápida com limite de 20 por dia | asutaroto291 | — | `SPEC_TORRES_DIFICULDADE_E_T5.md` |
+| 8 | Telas: banners, fases e estrelas, auto batalha e repetir fase | Luna (ou Bia) | 3, 5 | — |
+| 9 | Testes E2E nas resoluções obrigatórias e simulação de balance (time de 4) | dioh292 | 3 a 8 | — |
+
+Regras para todos: branch própria a partir da `lab`; `npm test` verde; E2E nas 3 resoluções antes de merge; merge só com aprovação do usuário; nunca na `main`.
