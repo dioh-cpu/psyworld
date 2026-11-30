@@ -185,3 +185,20 @@ Ou seja, a progressão de nível termina cedo em cada capítulo. Ajuste a decidi
 - Estrelas por capítulo = 3 × fases do capítulo.
 - Chefe = última fase do capítulo, no nível igual ao número de fases.
 - Substitui a regra de teto 10 × capítulo (seção 10) e o teto acumulado (seção 13).
+
+## 15. Decisão final de nível (usuário, 30/11) — prevalece sobre as seções 13 e 14
+
+- **O nível não reinicia entre capítulos.** A contagem é contínua: a fase 1 do capítulo 2 é o nível 11.
+- **Teto do capítulo N = soma das fases até o fim do capítulo N.**
+
+| Capítulo | Fases | Níveis do capítulo | Teto (chefe) | Estrelas |
+|---|---|---|---|---|
+| 1 | 10 | 1 a 10 | 10 | 30 |
+| 2 | 13 | 11 a 23 | 23 | 39 |
+| 3 | 15 | 24 a 38 | 38 | 45 |
+| 4 | 20 | 39 a 58 | 58 | 60 |
+| 5 em diante | 20 | +20 por capítulo | 78, 98, ... | 60 |
+
+- Estrelas por capítulo = 3 × fases.
+- Chefe = última fase de cada capítulo, no nível do teto.
+- Seção 14 (teto = número de fases por capítulo) fica cancelada.
