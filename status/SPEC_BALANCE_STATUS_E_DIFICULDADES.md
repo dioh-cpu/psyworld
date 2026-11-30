@@ -254,3 +254,10 @@ Ou seja, a progressão de nível termina cedo em cada capítulo. Ajuste a decidi
 - Fórmula: valor = (base + teto) × (1 + bônus do tier) × 1,02^(nível − 1). Nível 1 = valor sem crescimento.
 - Tabela de tiers: a combinada, com máximo de 80% no T5 sazonal. A TIERCFG antiga (T1 0%, T2 12%, T3 28%, T4 50%, T5 85%) está obsoleta e sai.
 - Exemplo de teste: T5 sazonal, base 50, teto 500, nível 1 = 990 HP. No nível 10: 990 × 1,02^9 ≈ 1.210 HP.
+
+## 21. Correção das trevas (usuário, 30/11) — substitui as seções 17 e 19 quanto ao número
+
+- Trevas com Halloween: **25 formas**.
+- **18 formas** entram no banner de luz e trevas. As outras 7 são de Halloween e ficam fora desse banner.
+- Banner de luz e trevas, total: **27 de luz + 18 de trevas = 45 formas**.
+- O número 14 usado antes estava errado.
