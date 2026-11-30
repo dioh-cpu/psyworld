@@ -1,6 +1,6 @@
 # md global prioridade
 
-Atualizado em 30/11/2026. Repositório `dioh-cpu/psyworld`; base de trabalho original em `f6b9ba6c`; `lab` após a integração #273: `924886dd` (retome sempre da `lab` atual). Consulte primeiro este arquivo e depois os arquivos de `status/`. [Link público de teste](https://dioh-cpu.github.io/psyworld/confusion/web/teste-quarteirao/regiao1.html).
+Atualizado em 30/11/2026. Repositório `dioh-cpu/psyworld`; base de trabalho original em `f6b9ba6c`; `lab` após a integração #276: `2fa36fa7` (retome sempre da `lab` atual). Consulte primeiro este arquivo e depois os arquivos de `status/`. [Link público de teste](https://dioh-cpu.github.io/psyworld/confusion/web/teste-quarteirao/regiao1.html).
 
 [Evidências e índice das 16 capturas da conversa](evidencias/prioridade-mobile/README.md). Os prints de testes estão na pasta `reproduzidas/`.
 
@@ -9,7 +9,7 @@ Atualizado em 30/11/2026. Repositório `dioh-cpu/psyworld`; base de trabalho ori
 - **Foco principal:** Idle, com áreas amplas de farm e combate em tempo real usando as habilidades do mapa.
 - **Campanha Mini:** permanece como modo secundário por turnos.
 - **Retirada de modos:** asutaroto291 prepara a remoção da Campanha principal, Mundo e Reinos, preservando a Campanha Mini. DIOH292 corrige o avanço automático entre fases nos modos mantidos e remove a faixa de habilidade que corta a sprite.
-- **Equipe:** ficha #270 integrada em `4a9b2d17`; PR #273 corrigiu a qualidade do palco e integrou arte transparente original em 1536×864 (`924886dd`). O painel usa a ilustração detalhada da forma atual; não amplia o WebP de idle 256×256.
+- **Equipe:** ficha #270 integrada em `4a9b2d17`; #273 corrigiu o palco (`924886dd`); #276 adicionou idle frontal animado em 512×512 para o inventário (`2fa36fa7`). Usa fontes 1080p originais para 19 formas permanentes; não amplia os loops pequenos de batalha/Refúgio. Brasinha, Gotalume e Sementil seguem com ilustração estática no inventário até existirem originais frontais HD.
 - **Arena:** Luna mantém o PR #272 aberto, pronto e validado em três resoluções; ela cuida da integração.
 - A divisão completa e as pendências por responsável estão em [`status/luna.md`](status/luna.md).
 
@@ -39,7 +39,7 @@ Atualizado em 30/11/2026. Repositório `dioh-cpu/psyworld`; base de trabalho ori
 | **Resultado de batalha: dano e recompensas** | **Integrado na lab** no [#242](https://github.com/dioh-cpu/psyworld/pull/242), `5d1ef080`. Dano real por Onírico, XP e ouro no topo e loot em cards. `npm test`: 470 JS + 75 Python; E2E nas três resoluções passou. |
 | **Passe Premium — rótulo de níveis futuros** | **Integrado na lab** no [#244](https://github.com/dioh-cpu/psyworld/pull/244), `04ee0561`. Comprar ativa apenas a trilha Premium; recompensas futuras mostram “Aguardando XP”; “Disponível” só aparece para nível ganho e não resgatado. `npm test`: 470 JS + 75 Python; E2E passou em 1280×720, 844×390 e 740×360. |
 | **Molduras do GPT em todos os menus** | **Em andamento** na [branch `bia/molduras-menus`](https://github.com/dioh-cpu/psyworld/tree/bia/molduras-menus), `422d8c0`. Usar as artes por sistema em `assets/confusion/interface/feedback-rodada/molduras/`. Aplicar nos retângulos dos painéis, cards, detalhes e painel de filtros de Torres. Retirar dos nomes, rótulos, abas e botões pequenos. Conferir a margem dos títulos e o acesso aos controles em retrato e paisagem. DIOH292 ainda cuida do conflito do [#237](https://github.com/dioh-cpu/psyworld/pull/237) em Relíquias. |
-| **Referências e animações dos Oníricos** | **Handoff; sem PR e sem testes finais.** `status/animacoes_banner.md` registra 38 arquivos em 19 formas e hashes conferidos. As saídas são preliminares: a escala antiga deixou personagens pequenos; falta reprocessar, regenerar saídas com correção de crop/chroma, confirmar sete direções ambíguas e validar pipeline/runtime. `npm test` e E2E ainda não foram rodados. |
+| **Animações frontais HD no inventário da Equipe** | **Integrado na lab** no [#276](https://github.com/dioh-cpu/psyworld/pull/276), squash `2fa36fa7`. 19 formas permanentes ganharam idle frontal alpha WebM 512×512 usando os MP4 originais em alta resolução. `npm test`: 477 JS + 75 Python; E2E passou em 1280×720, 844×390 e 740×360. Brasinha, Gotalume e Sementil não têm originais frontais HD no repositório e permanecem com arte estática no inventário até o usuário fornecer novos frames. Referências atuais 256×256: ZIP enviado ao usuário nesta conversa. Detalhes em `status/animacoes_banner.md`. |
 | **Atlas Onírico estilo Pokédex** | **Novo pedido do usuário; pendente de implementação e handoff.** Deve abrir o Atlas na espécie ao clicar no retrato/card de resultado do Banner Permanente e do Halloween. Já existe `Codex Onírico`, mas hoje é uma lista de abates limitada às 12 primeiras espécies, não uma ficha completa. Dados disponíveis em `confusion/web/species.js`, `regiao1-halloween-dados.js` e `regiao1-batalha-habilidades.js`. Branch limpa preparada sobre `lab`: `codex/atlas-oniricos` (worktree `/tmp/psyworld-atlas-oniricos`), sem alterações. |
 
 ## Prioridade 2 — Equipe e inventário
