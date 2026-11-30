@@ -197,8 +197,11 @@ Ou seja, a progressão de nível termina cedo em cada capítulo. Ajuste a decidi
 | 2 | 13 | 11 a 23 | 23 | 39 |
 | 3 | 15 | 24 a 38 | 38 | 45 |
 | 4 | 20 | 39 a 58 | 58 | 60 |
-| 5 em diante | 20 | +20 por capítulo | 78, 98, ... | 60 |
+| 5 em diante | 20 (fixo, não cresce) | +20 por capítulo, acumulado | 78, 98, ... | 60 |
 
 - Estrelas por capítulo = 3 × fases.
 - Chefe = última fase de cada capítulo, no nível do teto.
 - Seção 14 (teto = número de fases por capítulo) fica cancelada.
+
+- Número de fases: 10, 13, 15 e 20 (capítulo 4 em diante). Não aumenta além de 20 por capítulo.
+- O que acumula é o nível: cada capítulo a partir do 4 soma 20 níveis ao teto anterior.
