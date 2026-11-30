@@ -48,4 +48,4 @@
 
 - **Torres Elementais, sazonal, quinzenal, mensal e passe:** liberam ao concluir o capítulo 4.
 - **Torre de luz (diurna) e de trevas (noturna):** liberam junto com o banner de luz e trevas (ao concluir o capítulo 4). Essa torre dá tickets para o banner.
-- **Torre Única:** liberação ao concluir o **capítulo 8**, segundo a última mensagem do usuário. Mensagem anterior dizia capítulo 10. **A confirmar:** a arma única exige nível 100, e o capítulo 8 fecha no nível 80. Se o capítulo 8 for o correto, a arma única ficaria indisponível até o nível 100 (capítulo 10).
+- **Torre Única:** liberação ao concluir o **capítulo 10** (confirmado pelo usuário, 30/11; a menção ao capítulo 8 foi erro). Bate com o nível 100 da arma única.
