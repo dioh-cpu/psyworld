@@ -1003,6 +1003,7 @@ export function criarControladorIdleUI(ctx) {
         : estado === 'pronto'
           ? MV1_P('passe/recompensa-disponivel.png')
           : MV1_P('passe/recompensa-bloqueado.png'));
+    const bgEstGratis = (it) => bgEst(it).replace(/(recompensa-(?:grande-premio|resgatado|disponivel|bloqueado))\.png$/, '$1-prata.png');
     const rotEst = {
       coletado: `<img class="mv1-ico" src="${MV1_P('comum/icone-resgatado.png')}" alt=""> Coletado`,
       pronto: '★ Disponível',
@@ -1028,7 +1029,7 @@ export function criarControladorIdleUI(ctx) {
       const artePremium = artePremioPremiumPasse(it.premioPremium);
       const artePremiumMoldura = it.premioPremium?.tipo === 'molduraPerfil';
       return `<div class="passe-col-dupla">
-        <div class="mv1-passe-card" style="background-image:url('${bgEst(it)}')">
+        <div class="mv1-passe-card" style="background-image:url('${bgEstGratis(it)}')">
           <span class="mv1-passe-tag gratis">Grátis · Nv.${it.nivel}</span>
           ${arte ? `<img class="prem" src="${arte}" alt="">` : ''}
           <div style="min-height:24px;line-height:1.25">${it.premio.texto}</div>
