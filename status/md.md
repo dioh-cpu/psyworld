@@ -15,8 +15,8 @@ Cada tarefa tem um responsável externo. O chat não executa mais nada; os agent
 
 | data | tarefa | estado | PR/commit | feito | precisa / responsável |
 |---|---|---|---|---|---|
-| 2026-11-30 | Remover a Campanha principal por completo | PENDENTE | — | Some do jogo, com os menus e o fluxo ligados a ela (`regiao1-conta.js`, `abrirRefugioPrimeiro`). A Campanha Mini fica. | asutaroto291 |
-| 2026-11-30 | Remover Mundo e Reinos | PENDENTE | — | Retirar os dois do menu e do fluxo. | asutaroto291 |
+| 2026-11-30 | Remover a Campanha principal por completo; Torres passam a exigir fase da Campanha Mini | PENDENTE | — | Some do jogo, com os menus e o fluxo ligados a ela (`regiao1-conta.js`, `abrirRefugioPrimeiro`). A Campanha Mini fica. | Use 291 (reatribuído de asutaroto291, cota diária restaurada) |
+| 2026-11-30 | Remover Mundo e Reinos | PENDENTE | — | Retirar os dois do menu e do fluxo. | Use 291 (reatribuído de asutaroto291, cota diária restaurada) |
 | 2026-11-30 | Autoavanço entre fases (Torre e demais modos mantidos) | PENDENTE | — | Batalha automática deve ir direto para a próxima fase; hoje não vai. | dioh292 |
 | 2026-11-30 | Remover a faixa da habilidade especial | PENDENTE | — | Sprite cortada no efeito; remover a faixa agora, nova arte fica para depois. | dioh292 |
 | 2026-11-30 | Passe: borda prata na trilha FREE e sem bordas nas missões | EM ANDAMENTO | [PR #269](https://github.com/dioh-cpu/psyworld/pull/269) (aberto, não mesclado) | Visual pedido; validação local pendente. | Bia |
