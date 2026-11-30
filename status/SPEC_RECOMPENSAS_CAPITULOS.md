@@ -38,17 +38,17 @@ Depende do progresso de capítulos:
 
 Exemplo: uma conta nova no banner 10× só recebe T3 nos capítulos 1 a 3.
 
-## 5. Banners sazonais, quinzenal, mensal e de passe
+## 5. Torres e banners sazonais, quinzenal, mensal e de passe
 
-- A regra de tier do item 4 **não se aplica** a esses banners.
-- Eles liberam **T5 a partir da conclusão do capítulo 1**, porque o capítulo 1 já libera a Torre e esses banners.
-- Efeito: o jogador pode tirar T5 cedo, em qualquer momento depois do capítulo 1.
+- Essas torres e seus banners são liberados a partir da **conclusão do capítulo 4** (decisão do usuário, 30/11).
+- A regra de tier do item 4 **não se aplica** a esses banners: a partir do capítulo 4, podem sair T5 a qualquer momento.
+- Torres Elementais e Únicas (base): liberam pelo capítulo 1, como antes. Confirmar que só as sazonais, quinzenal, mensal e de passe mudam para o capítulo 4.
 
 ## 6. Pontos a confirmar com o usuário
 
 1. "Nível" é do jogador, do capítulo ou do Onírico? (item 3)
 2. Tipagem dos capítulos 2 a 4 e 6 a 12. Proposta: derivar de `LINHAGENS_REINOS`. (item 2)
-3. Confirmar que os banners sazonais ignoram a regra de tier do permanente. (item 5)
+3. Confirmar: sazonais, quinzenal, mensal e de passe liberam no capítulo 4 e ignoram o tier do permanente, e as torres base continuam no capítulo 1. (item 5)
 4. O ovo sai de qual pool: só dos Oníricos do capítulo, ou de todos os já liberados? (item 1)
 5. Ovo: fixo em T1 a T3, em todos os capítulos. Não sai T4 nem T5 no ovo, mesmo quando o banner permanente já libera T4. Confirmar se T1 a T3 vale do capítulo 1 até o 12 sem variação.
 

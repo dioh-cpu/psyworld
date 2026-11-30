@@ -10,7 +10,7 @@ Este documento depende de `status/CONTEXTO_E_GUIA.md` (contexto, decisões e mé
 - **Modo secundário:** Campanha Mini, por turnos. 12 capítulos × 10 fases + 1 fase escondida por capítulo.
 - **Removido:** Campanha principal, Mundo e Reinos.
 - **Plataforma:** landscape-only. Referência de layout 16:9 (1280×720).
-- **Progressão:** Torres liberam pelo primeiro capítulo da Campanha Mini. A clareira secreta do capítulo 1 vira zona de ondas infinitas (ver `status/SPEC_ZONA_INFINITA_CAP1.md`).
+- **Progressão:** Torres base liberam pelo capítulo 1 da Campanha Mini. Torres sazonais, quinzenal, mensal e de passe liberam no capítulo 4 (ver `status/SPEC_RECOMPENSAS_CAPITULOS.md`). A clareira secreta do capítulo 1 vira zona de ondas infinitas (ver `status/SPEC_ZONA_INFINITA_CAP1.md`).
 - **Adiado:** balanceamento de chefes e curva de XP.
 
 ## 2. Responsáveis por etapa
