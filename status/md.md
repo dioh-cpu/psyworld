@@ -33,3 +33,9 @@ Integradas na `lab` neste ciclo: #261, #262, #263, #264, #265, #266, #267, #270,
 Ainda abertas, não mescladas: #268 e #269.
 Campanha Mini: mantida como modo secundário, por turnos.
 Idle: foco principal, com áreas grandes de farm e combate em tempo real.
+
+
+## Documentos de referência (30/11)
+
+- `status/TUTORIAL_100.md`: ordem de trabalho, responsáveis por etapa, critério de pronto e validação. Leia antes de qualquer tarefa.
+- `status/CONTEXTO_E_GUIA.md`: contexto, decisões com data, decisões em aberto (D1 a D4), estado verificado, método e erros a evitar.

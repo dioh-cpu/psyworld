@@ -159,3 +159,8 @@ Até a conclusão da remoção da Campanha principal, o **Use 291** é dono dos 
 - `*-regras.js`, dados e testes de Torres e liberação (`regiao1-torres-regras.js`, `regiao1-halloween-dados.js`, `regiao1-exp-dados.js`, `regiao1-liberacao.js`).
 
 Os demais agentes não editam esses arquivos durante a remoção. Quando o Use 291 terminar, esta seção sai e a tabela volta a valer.
+
+
+## Leitura obrigatória (30/11)
+
+Antes de qualquer tarefa, leia `status/TUTORIAL_100.md` (ordem de trabalho e responsáveis) e `status/CONTEXTO_E_GUIA.md` (contexto, decisões e método). Se algo contradizer o GitHub, o GitHub vale.
