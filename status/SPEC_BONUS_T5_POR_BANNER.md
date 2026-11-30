@@ -15,6 +15,18 @@ Decisão do usuário (30/11/2026). Substitui o bônus fixo de T5 (+80%) de `TIER
 
 O usuário confirmou que o +80% (sazonal) está ótimo. Os demais valem para a faixa de T5 de cada banner.
 
+## 1b. Bônus por tier (decisão do usuário, 30/11)
+
+| Tier | Bônus |
+|---|---|
+| T1 | +10% |
+| T2 | +20% |
+| T3 | +40% |
+| T4 | +60% |
+| T5 | +80% (base; varia por banner, ver tabela 1) |
+
+Substitui os valores antigos (T3 +30%, T4 +50%). Pendente de confirmação: a tabela 1 vale só para o bônus de T5, ou o bônus de T5 de cada banner substitui o +80% base?
+
 ## 2. Status base por tier e origem
 
 - Os status base variam pelo **tier** e pela **origem** (campanha, banner e o tipo de banner acima).
@@ -26,7 +38,7 @@ O usuário confirmou que o +80% (sazonal) está ótimo. Os demais valem para a f
 
 1. Valores base de T2 a T5 por origem (campanha e banners).
 2. O bônus de banner se soma ao base, ou multiplica? Ex.: base 50 HP com +80% = 90 HP, ou base já é o total?
-3. Os bônus de T1 a T4 (+10%, +20%, +30%, +50%) continuam valendo por banner ou só o de T5 tem a tabela acima?
+3. Confirmado acima: T1 +10%, T2 +20%, T3 +40%, T4 +60%. Só o T5 varia por banner?
 
 ## 4. Onde mexer
 
