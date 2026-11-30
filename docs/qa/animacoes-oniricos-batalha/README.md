@@ -2,7 +2,11 @@
 
 ## Escopo e origem
 
-Integra 19 formas com identidade confirmada no `codex/banner-permanente-animacoes` e os três iniciais atuais: Brasinha F1, Gotalume F1 e Sementil F1. Os fontes dos iniciais foram confirmados no README de `codex/reparo-frames-lote2`. Os 11 clips de identidade incerta não foram usados.
+Integra 19 formas do Banner Permanente com identidade confirmada no `codex/banner-permanente-animacoes` e os três iniciais atuais: Brasinha F1, Gotalume F1 e Sementil F1. Os fontes dos iniciais foram confirmados no README de `codex/reparo-frames-lote2`. Os 11 clips de identidade incerta não foram usados.
+
+Slugs permanentes incluídos: `ambarasa-f2`, `bronzelo-f2`, `calquelon-f2`, `cobrabufalo-f2`, `colmeiro-f2`, `falesario-f2`, `florivel-f3`, `ignaraz-f3`, `ignavor-f2`, `latonhorn-f2`, `lavandria-f2`, `melifalcao-f2`, `tatuveludo-f2`, `trovoresta-f2`, `vaelirion-f3`, `ventassol-f2`, `vesprata-f2`, `voltabelha-f2` e `zunifaisca-f2`.
+
+O pool permanente do catálogo contém 26 espécies; `Fanalino`, `Xistolim` e `Cerifogo` continuam sem animação cadastrada e usam arte estática. Cervomusgo F1–F3 já estava animado antes deste lote; no Refúgio ele também é testado.
 
 ## Conversão e escala
 

@@ -19,7 +19,7 @@
               "path": "/assets/confusion/animacoes/ambarasa-f2/idle-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.1463,
+              "currentTime": 0.1482,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -28,7 +28,7 @@
                 0
               ],
               "espelhado": false,
-              "opaquePct": 3.79791259765625,
+              "opaquePct": 3.81011962890625,
               "chromaResidualPct": 0
             },
             {
@@ -37,7 +37,7 @@
               "path": "/assets/confusion/animacoes/brasinha-f1/idle-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.153,
+              "currentTime": 0.1915,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -46,7 +46,7 @@
                 0
               ],
               "espelhado": false,
-              "opaquePct": 6.44989013671875,
+              "opaquePct": 6.4300537109375,
               "chromaResidualPct": 0
             },
             {
@@ -55,7 +55,7 @@
               "path": "/assets/confusion/animacoes/bronzelo-f2/idle-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.1559,
+              "currentTime": 0.1996,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -64,7 +64,7 @@
                 0
               ],
               "espelhado": false,
-              "opaquePct": 26.7486572265625,
+              "opaquePct": 26.73492431640625,
               "chromaResidualPct": 0
             },
             {
@@ -73,7 +73,7 @@
               "path": "/assets/confusion/animacoes/calquelon-f2/idle-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.1861,
+              "currentTime": 0.2085,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -91,7 +91,7 @@
               "path": "/assets/confusion/animacoes/ambarasa-f2/idle-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.1917,
+              "currentTime": 0.207,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -109,7 +109,7 @@
               "path": "/assets/confusion/animacoes/brasinha-f1/idle-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.1952,
+              "currentTime": 0.1705,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -127,7 +127,7 @@
               "path": "/assets/confusion/animacoes/bronzelo-f2/idle-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.1959,
+              "currentTime": 0.1736,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -145,7 +145,7 @@
               "path": "/assets/confusion/animacoes/calquelon-f2/idle-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.2022,
+              "currentTime": 0.1843,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -154,7 +154,7 @@
                 0
               ],
               "espelhado": true,
-              "opaquePct": 46.2921142578125,
+              "opaquePct": 44.88067626953125,
               "chromaResidualPct": 0
             }
           ],
@@ -165,7 +165,7 @@
               "path": "/assets/confusion/animacoes/ambarasa-f2/andar-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.3611,
+              "currentTime": 0.1381,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -174,7 +174,7 @@
                 0
               ],
               "espelhado": false,
-              "opaquePct": 25.2716064453125,
+              "opaquePct": 25.18768310546875,
               "chromaResidualPct": 0
             },
             {
@@ -183,7 +183,7 @@
               "path": "/assets/confusion/animacoes/brasinha-f1/andar-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.3635,
+              "currentTime": 0.1408,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -192,7 +192,7 @@
                 0
               ],
               "espelhado": false,
-              "opaquePct": 5.93414306640625,
+              "opaquePct": 5.950927734375,
               "chromaResidualPct": 0
             },
             {
@@ -201,7 +201,7 @@
               "path": "/assets/confusion/animacoes/bronzelo-f2/andar-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.2321,
+              "currentTime": 0.1796,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -210,7 +210,7 @@
                 0
               ],
               "espelhado": false,
-              "opaquePct": 28.21807861328125,
+              "opaquePct": 27.86102294921875,
               "chromaResidualPct": 0
             },
             {
@@ -219,7 +219,7 @@
               "path": "/assets/confusion/animacoes/calquelon-f2/andar-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.2683,
+              "currentTime": 0.1828,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -228,7 +228,7 @@
                 0
               ],
               "espelhado": false,
-              "opaquePct": 10.9588623046875,
+              "opaquePct": 10.1898193359375,
               "chromaResidualPct": 0
             },
             {
@@ -237,7 +237,7 @@
               "path": "/assets/confusion/animacoes/ambarasa-f2/andar-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.2642,
+              "currentTime": 0.1891,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -246,7 +246,7 @@
                 0
               ],
               "espelhado": true,
-              "opaquePct": 25.40130615234375,
+              "opaquePct": 25.22125244140625,
               "chromaResidualPct": 0
             },
             {
@@ -255,7 +255,7 @@
               "path": "/assets/confusion/animacoes/brasinha-f1/andar-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.2778,
+              "currentTime": 0.1906,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -273,7 +273,7 @@
               "path": "/assets/confusion/animacoes/bronzelo-f2/andar-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.2917,
+              "currentTime": 0.1962,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -291,7 +291,7 @@
               "path": "/assets/confusion/animacoes/calquelon-f2/andar-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.295,
+              "currentTime": 0.1982,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -320,7 +320,7 @@
               "path": "/assets/confusion/animacoes/cobrabufalo-f2/idle-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.2055,
+              "currentTime": 0.13,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -329,7 +329,7 @@
                 0
               ],
               "espelhado": false,
-              "opaquePct": 5.609130859375,
+              "opaquePct": 5.62591552734375,
               "chromaResidualPct": 0
             },
             {
@@ -338,7 +338,7 @@
               "path": "/assets/confusion/animacoes/colmeiro-f2/idle-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.2096,
+              "currentTime": 0.1323,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -356,7 +356,7 @@
               "path": "/assets/confusion/animacoes/falesario-f2/idle-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.1605,
+              "currentTime": 0.1344,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -374,7 +374,7 @@
               "path": "/assets/confusion/animacoes/florivel-f3/idle-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.1658,
+              "currentTime": 0.1623,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -392,7 +392,7 @@
               "path": "/assets/confusion/animacoes/cobrabufalo-f2/idle-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.222,
+              "currentTime": 0.1647,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -401,7 +401,7 @@
                 0
               ],
               "espelhado": true,
-              "opaquePct": 5.62286376953125,
+              "opaquePct": 5.62591552734375,
               "chromaResidualPct": 0
             },
             {
@@ -410,7 +410,7 @@
               "path": "/assets/confusion/animacoes/colmeiro-f2/idle-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.172,
+              "currentTime": 0.1666,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -419,7 +419,7 @@
                 0
               ],
               "espelhado": true,
-              "opaquePct": 2.69775390625,
+              "opaquePct": 2.68707275390625,
               "chromaResidualPct": 0
             },
             {
@@ -428,7 +428,7 @@
               "path": "/assets/confusion/animacoes/falesario-f2/idle-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.1751,
+              "currentTime": 0.1704,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -437,7 +437,7 @@
                 0
               ],
               "espelhado": true,
-              "opaquePct": 1.62506103515625,
+              "opaquePct": 1.62200927734375,
               "chromaResidualPct": 0
             },
             {
@@ -446,7 +446,7 @@
               "path": "/assets/confusion/animacoes/florivel-f3/idle-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.1796,
+              "currentTime": 0.1762,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -455,7 +455,7 @@
                 0
               ],
               "espelhado": true,
-              "opaquePct": 9.783935546875,
+              "opaquePct": 9.76104736328125,
               "chromaResidualPct": 0
             }
           ],
@@ -466,7 +466,7 @@
               "path": "/assets/confusion/animacoes/cobrabufalo-f2/andar-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.2176,
+              "currentTime": 0.1539,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -475,7 +475,7 @@
                 0
               ],
               "espelhado": false,
-              "opaquePct": 7.90863037109375,
+              "opaquePct": 7.74688720703125,
               "chromaResidualPct": 0
             },
             {
@@ -484,7 +484,7 @@
               "path": "/assets/confusion/animacoes/colmeiro-f2/andar-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.1407,
+              "currentTime": 0.1548,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -502,7 +502,7 @@
               "path": "/assets/confusion/animacoes/falesario-f2/andar-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.2199,
+              "currentTime": 0.161,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -511,7 +511,7 @@
                 0
               ],
               "espelhado": false,
-              "opaquePct": 1.55029296875,
+              "opaquePct": 1.56402587890625,
               "chromaResidualPct": 0
             },
             {
@@ -520,7 +520,7 @@
               "path": "/assets/confusion/animacoes/florivel-f3/andar-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.1461,
+              "currentTime": 0.1673,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -538,7 +538,7 @@
               "path": "/assets/confusion/animacoes/cobrabufalo-f2/andar-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.1503,
+              "currentTime": 0.1691,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -556,7 +556,7 @@
               "path": "/assets/confusion/animacoes/colmeiro-f2/andar-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.1713,
+              "currentTime": 0.1726,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -574,7 +574,7 @@
               "path": "/assets/confusion/animacoes/falesario-f2/andar-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.1737,
+              "currentTime": 0.1751,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -592,7 +592,7 @@
               "path": "/assets/confusion/animacoes/florivel-f3/andar-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.1775,
+              "currentTime": 0.1787,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -621,7 +621,7 @@
               "path": "/assets/confusion/animacoes/gotalume-f1/idle-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.175,
+              "currentTime": 0.1793,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -630,7 +630,7 @@
                 0
               ],
               "espelhado": false,
-              "opaquePct": 15.2191162109375,
+              "opaquePct": 15.19775390625,
               "chromaResidualPct": 0
             },
             {
@@ -639,7 +639,7 @@
               "path": "/assets/confusion/animacoes/ignaraz-f3/idle-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.3759,
+              "currentTime": 0.1871,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -648,7 +648,7 @@
                 0
               ],
               "espelhado": false,
-              "opaquePct": 14.02740478515625,
+              "opaquePct": 14.03350830078125,
               "chromaResidualPct": 0
             },
             {
@@ -657,7 +657,7 @@
               "path": "/assets/confusion/animacoes/ignavor-f2/idle-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.1478,
+              "currentTime": 0.1929,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -666,7 +666,7 @@
                 0
               ],
               "espelhado": false,
-              "opaquePct": 7.0404052734375,
+              "opaquePct": 7.01904296875,
               "chromaResidualPct": 0
             },
             {
@@ -675,7 +675,7 @@
               "path": "/assets/confusion/animacoes/latonhorn-f2/idle-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.1501,
+              "currentTime": 0.2004,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -684,7 +684,7 @@
                 0
               ],
               "espelhado": false,
-              "opaquePct": 19.58465576171875,
+              "opaquePct": 19.5404052734375,
               "chromaResidualPct": 0
             },
             {
@@ -693,7 +693,7 @@
               "path": "/assets/confusion/animacoes/gotalume-f1/idle-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.1901,
+              "currentTime": 0.2046,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -702,7 +702,7 @@
                 0
               ],
               "espelhado": true,
-              "opaquePct": 15.21148681640625,
+              "opaquePct": 15.19775390625,
               "chromaResidualPct": 0
             },
             {
@@ -711,7 +711,7 @@
               "path": "/assets/confusion/animacoes/ignaraz-f3/idle-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.1536,
+              "currentTime": 0.2105,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -720,7 +720,7 @@
                 0
               ],
               "espelhado": true,
-              "opaquePct": 14.04266357421875,
+              "opaquePct": 14.03350830078125,
               "chromaResidualPct": 0
             },
             {
@@ -729,7 +729,7 @@
               "path": "/assets/confusion/animacoes/ignavor-f2/idle-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.1542,
+              "currentTime": 0.2211,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -738,7 +738,7 @@
                 0
               ],
               "espelhado": true,
-              "opaquePct": 7.0404052734375,
+              "opaquePct": 7.01904296875,
               "chromaResidualPct": 0
             },
             {
@@ -747,7 +747,7 @@
               "path": "/assets/confusion/animacoes/latonhorn-f2/idle-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.1581,
+              "currentTime": 0.2138,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -767,7 +767,7 @@
               "path": "/assets/confusion/animacoes/gotalume-f1/andar-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.3103,
+              "currentTime": 0.3014,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -785,7 +785,7 @@
               "path": "/assets/confusion/animacoes/ignaraz-f3/andar-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.3161,
+              "currentTime": 0.2587,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -803,7 +803,7 @@
               "path": "/assets/confusion/animacoes/ignavor-f2/andar-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.3181,
+              "currentTime": 0.2616,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -812,7 +812,7 @@
                 0
               ],
               "espelhado": false,
-              "opaquePct": 6.683349609375,
+              "opaquePct": 6.8359375,
               "chromaResidualPct": 0
             },
             {
@@ -821,7 +821,7 @@
               "path": "/assets/confusion/animacoes/latonhorn-f2/andar-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.1741,
+              "currentTime": 0.1998,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -830,7 +830,7 @@
                 0
               ],
               "espelhado": false,
-              "opaquePct": 21.868896484375,
+              "opaquePct": 22.1405029296875,
               "chromaResidualPct": 0
             },
             {
@@ -839,7 +839,7 @@
               "path": "/assets/confusion/animacoes/gotalume-f1/andar-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.2427,
+              "currentTime": 0.2731,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -857,7 +857,7 @@
               "path": "/assets/confusion/animacoes/ignaraz-f3/andar-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.1809,
+              "currentTime": 0.2765,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -866,7 +866,7 @@
                 0
               ],
               "espelhado": true,
-              "opaquePct": 16.57562255859375,
+              "opaquePct": 16.30859375,
               "chromaResidualPct": 0
             },
             {
@@ -875,7 +875,7 @@
               "path": "/assets/confusion/animacoes/ignavor-f2/andar-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.1818,
+              "currentTime": 0.2122,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -884,7 +884,7 @@
                 0
               ],
               "espelhado": true,
-              "opaquePct": 7.06939697265625,
+              "opaquePct": 6.8359375,
               "chromaResidualPct": 0
             },
             {
@@ -893,7 +893,7 @@
               "path": "/assets/confusion/animacoes/latonhorn-f2/andar-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.1829,
+              "currentTime": 0.2153,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -902,7 +902,7 @@
                 0
               ],
               "espelhado": true,
-              "opaquePct": 21.868896484375,
+              "opaquePct": 22.1405029296875,
               "chromaResidualPct": 0
             }
           ]
@@ -922,7 +922,7 @@
               "path": "/assets/confusion/animacoes/lavandria-f2/idle-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.2512,
+              "currentTime": 0.4606,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -931,7 +931,7 @@
                 0
               ],
               "espelhado": false,
-              "opaquePct": 17.5933837890625,
+              "opaquePct": 17.84515380859375,
               "chromaResidualPct": 0
             },
             {
@@ -940,7 +940,7 @@
               "path": "/assets/confusion/animacoes/melifalcao-f2/idle-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.171,
+              "currentTime": 0.4641,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -949,7 +949,7 @@
                 0
               ],
               "espelhado": false,
-              "opaquePct": 17.40875244140625,
+              "opaquePct": 18.44635009765625,
               "chromaResidualPct": 0
             },
             {
@@ -958,7 +958,7 @@
               "path": "/assets/confusion/animacoes/sementil-f1/idle-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.1754,
+              "currentTime": 0.2553,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -967,7 +967,7 @@
                 0
               ],
               "espelhado": false,
-              "opaquePct": 20.4620361328125,
+              "opaquePct": 20.44525146484375,
               "chromaResidualPct": 0
             },
             {
@@ -976,7 +976,7 @@
               "path": "/assets/confusion/animacoes/tatuveludo-f2/idle-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.1802,
+              "currentTime": 0.1899,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -985,7 +985,7 @@
                 0
               ],
               "espelhado": false,
-              "opaquePct": 9.19342041015625,
+              "opaquePct": 9.2071533203125,
               "chromaResidualPct": 0
             },
             {
@@ -994,7 +994,7 @@
               "path": "/assets/confusion/animacoes/lavandria-f2/idle-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.1869,
+              "currentTime": 0.506,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -1003,7 +1003,7 @@
                 0
               ],
               "espelhado": true,
-              "opaquePct": 17.5933837890625,
+              "opaquePct": 17.20733642578125,
               "chromaResidualPct": 0
             },
             {
@@ -1012,7 +1012,7 @@
               "path": "/assets/confusion/animacoes/melifalcao-f2/idle-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.1902,
+              "currentTime": 0.291,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -1021,7 +1021,7 @@
                 0
               ],
               "espelhado": true,
-              "opaquePct": 17.50335693359375,
+              "opaquePct": 18.359375,
               "chromaResidualPct": 0
             },
             {
@@ -1030,7 +1030,7 @@
               "path": "/assets/confusion/animacoes/sementil-f1/idle-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.1955,
+              "currentTime": 0.2165,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -1039,7 +1039,7 @@
                 0
               ],
               "espelhado": true,
-              "opaquePct": 20.465087890625,
+              "opaquePct": 20.44525146484375,
               "chromaResidualPct": 0
             },
             {
@@ -1048,7 +1048,7 @@
               "path": "/assets/confusion/animacoes/tatuveludo-f2/idle-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.1982,
+              "currentTime": 0.2255,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -1057,7 +1057,7 @@
                 0
               ],
               "espelhado": true,
-              "opaquePct": 9.2071533203125,
+              "opaquePct": 9.2254638671875,
               "chromaResidualPct": 0
             }
           ],
@@ -1068,7 +1068,7 @@
               "path": "/assets/confusion/animacoes/lavandria-f2/andar-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.2828,
+              "currentTime": 0.4033,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -1077,7 +1077,7 @@
                 0
               ],
               "espelhado": false,
-              "opaquePct": 10.7513427734375,
+              "opaquePct": 12.286376953125,
               "chromaResidualPct": 0
             },
             {
@@ -1086,7 +1086,7 @@
               "path": "/assets/confusion/animacoes/melifalcao-f2/andar-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.1369,
+              "currentTime": 0.3988,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -1095,7 +1095,7 @@
                 0
               ],
               "espelhado": false,
-              "opaquePct": 16.61529541015625,
+              "opaquePct": 16.58935546875,
               "chromaResidualPct": 0
             },
             {
@@ -1104,7 +1104,7 @@
               "path": "/assets/confusion/animacoes/sementil-f1/andar-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.1392,
+              "currentTime": 0.4002,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -1113,7 +1113,7 @@
                 0
               ],
               "espelhado": false,
-              "opaquePct": 17.42706298828125,
+              "opaquePct": 18.5882568359375,
               "chromaResidualPct": 0
             },
             {
@@ -1122,7 +1122,7 @@
               "path": "/assets/confusion/animacoes/tatuveludo-f2/andar-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.138,
+              "currentTime": 0.196,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -1131,7 +1131,7 @@
                 0
               ],
               "espelhado": false,
-              "opaquePct": 9.088134765625,
+              "opaquePct": 8.94012451171875,
               "chromaResidualPct": 0
             },
             {
@@ -1140,7 +1140,7 @@
               "path": "/assets/confusion/animacoes/lavandria-f2/andar-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.1441,
+              "currentTime": 0.5014,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -1149,7 +1149,7 @@
                 0
               ],
               "espelhado": true,
-              "opaquePct": 12.37030029296875,
+              "opaquePct": 13.75579833984375,
               "chromaResidualPct": 0
             },
             {
@@ -1158,7 +1158,7 @@
               "path": "/assets/confusion/animacoes/melifalcao-f2/andar-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.1473,
+              "currentTime": 0.2241,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -1167,7 +1167,7 @@
                 0
               ],
               "espelhado": true,
-              "opaquePct": 16.61529541015625,
+              "opaquePct": 16.9219970703125,
               "chromaResidualPct": 0
             },
             {
@@ -1176,7 +1176,7 @@
               "path": "/assets/confusion/animacoes/sementil-f1/andar-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.1504,
+              "currentTime": 0.2273,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -1185,7 +1185,7 @@
                 0
               ],
               "espelhado": true,
-              "opaquePct": 17.42706298828125,
+              "opaquePct": 17.2576904296875,
               "chromaResidualPct": 0
             },
             {
@@ -1194,7 +1194,7 @@
               "path": "/assets/confusion/animacoes/tatuveludo-f2/andar-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.153,
+              "currentTime": 0.22,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -1203,7 +1203,7 @@
                 0
               ],
               "espelhado": true,
-              "opaquePct": 9.088134765625,
+              "opaquePct": 8.7615966796875,
               "chromaResidualPct": 0
             }
           ]
@@ -1223,7 +1223,7 @@
               "path": "/assets/confusion/animacoes/trovoresta-f2/idle-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.2022,
+              "currentTime": 0.3587,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -1232,7 +1232,7 @@
                 0
               ],
               "espelhado": false,
-              "opaquePct": 3.83148193359375,
+              "opaquePct": 3.78875732421875,
               "chromaResidualPct": 0
             },
             {
@@ -1241,7 +1241,7 @@
               "path": "/assets/confusion/animacoes/vaelirion-f3/idle-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.2036,
+              "currentTime": 0.1508,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -1259,7 +1259,7 @@
               "path": "/assets/confusion/animacoes/ventassol-f2/idle-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.2016,
+              "currentTime": 0.173,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -1277,7 +1277,7 @@
               "path": "/assets/confusion/animacoes/vesprata-f2/idle-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.2033,
+              "currentTime": 0.1761,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -1286,7 +1286,7 @@
                 0
               ],
               "espelhado": false,
-              "opaquePct": 1.8280029296875,
+              "opaquePct": 1.84326171875,
               "chromaResidualPct": 0
             },
             {
@@ -1295,7 +1295,7 @@
               "path": "/assets/confusion/animacoes/trovoresta-f2/idle-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.1696,
+              "currentTime": 0.3973,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -1304,7 +1304,7 @@
                 0
               ],
               "espelhado": true,
-              "opaquePct": 3.83148193359375,
+              "opaquePct": 3.78875732421875,
               "chromaResidualPct": 0
             },
             {
@@ -1313,7 +1313,7 @@
               "path": "/assets/confusion/animacoes/vaelirion-f3/idle-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.1968,
+              "currentTime": 0.1854,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -1331,7 +1331,7 @@
               "path": "/assets/confusion/animacoes/ventassol-f2/idle-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.197,
+              "currentTime": 0.1875,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -1349,7 +1349,7 @@
               "path": "/assets/confusion/animacoes/vesprata-f2/idle-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.1979,
+              "currentTime": 0.1894,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -1369,7 +1369,7 @@
               "path": "/assets/confusion/animacoes/trovoresta-f2/andar-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.1726,
+              "currentTime": 0.2096,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -1387,7 +1387,7 @@
               "path": "/assets/confusion/animacoes/vaelirion-f3/andar-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.1774,
+              "currentTime": 0.2122,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -1405,7 +1405,7 @@
               "path": "/assets/confusion/animacoes/ventassol-f2/andar-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.235,
+              "currentTime": 0.1435,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -1414,7 +1414,7 @@
                 0
               ],
               "espelhado": false,
-              "opaquePct": 6.66656494140625,
+              "opaquePct": 6.93511962890625,
               "chromaResidualPct": 0
             },
             {
@@ -1423,7 +1423,7 @@
               "path": "/assets/confusion/animacoes/vesprata-f2/andar-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.1892,
+              "currentTime": 0.1445,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -1432,7 +1432,7 @@
                 0
               ],
               "espelhado": false,
-              "opaquePct": 1.65863037109375,
+              "opaquePct": 1.6632080078125,
               "chromaResidualPct": 0
             },
             {
@@ -1441,7 +1441,7 @@
               "path": "/assets/confusion/animacoes/trovoresta-f2/andar-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.1926,
+              "currentTime": 0.1465,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -1450,7 +1450,7 @@
                 0
               ],
               "espelhado": true,
-              "opaquePct": 5.7586669921875,
+              "opaquePct": 5.8502197265625,
               "chromaResidualPct": 0
             },
             {
@@ -1459,7 +1459,7 @@
               "path": "/assets/confusion/animacoes/vaelirion-f3/andar-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.1949,
+              "currentTime": 0.1478,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -1477,7 +1477,7 @@
               "path": "/assets/confusion/animacoes/ventassol-f2/andar-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.1986,
+              "currentTime": 0.1497,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -1495,7 +1495,7 @@
               "path": "/assets/confusion/animacoes/vesprata-f2/andar-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.2003,
+              "currentTime": 0.1503,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -1522,7 +1522,7 @@
               "path": "/assets/confusion/animacoes/voltabelha-f2/idle-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.2656,
+              "currentTime": 0.1222,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -1531,7 +1531,7 @@
                 0
               ],
               "espelhado": false,
-              "opaquePct": 2.3529052734375,
+              "opaquePct": 2.3468017578125,
               "chromaResidualPct": 0
             },
             {
@@ -1540,7 +1540,7 @@
               "path": "/assets/confusion/animacoes/zunifaisca-f2/idle-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.2003,
+              "currentTime": 0.1254,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -1549,7 +1549,7 @@
                 0
               ],
               "espelhado": false,
-              "opaquePct": 4.96826171875,
+              "opaquePct": 4.9835205078125,
               "chromaResidualPct": 0
             },
             {
@@ -1558,7 +1558,7 @@
               "path": "/assets/confusion/animacoes/voltabelha-f2/idle-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.2722,
+              "currentTime": 0.1265,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -1567,7 +1567,7 @@
                 0
               ],
               "espelhado": true,
-              "opaquePct": 2.3529052734375,
+              "opaquePct": 2.3468017578125,
               "chromaResidualPct": 0
             },
             {
@@ -1576,7 +1576,7 @@
               "path": "/assets/confusion/animacoes/zunifaisca-f2/idle-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.2064,
+              "currentTime": 0.1278,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -1585,7 +1585,7 @@
                 0
               ],
               "espelhado": true,
-              "opaquePct": 4.99267578125,
+              "opaquePct": 4.9835205078125,
               "chromaResidualPct": 0
             }
           ],
@@ -1596,7 +1596,7 @@
               "path": "/assets/confusion/animacoes/voltabelha-f2/andar-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.1977,
+              "currentTime": 0.2002,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -1605,7 +1605,7 @@
                 0
               ],
               "espelhado": false,
-              "opaquePct": 20.05157470703125,
+              "opaquePct": 20.4376220703125,
               "chromaResidualPct": 0
             },
             {
@@ -1614,7 +1614,7 @@
               "path": "/assets/confusion/animacoes/zunifaisca-f2/andar-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.2,
+              "currentTime": 0.2055,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -1632,7 +1632,7 @@
               "path": "/assets/confusion/animacoes/voltabelha-f2/andar-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.1306,
+              "currentTime": 0.1337,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -1650,7 +1650,7 @@
               "path": "/assets/confusion/animacoes/zunifaisca-f2/andar-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.1545,
+              "currentTime": 0.2107,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -1659,7 +1659,7 @@
                 0
               ],
               "espelhado": true,
-              "opaquePct": 4.74853515625,
+              "opaquePct": 4.9346923828125,
               "chromaResidualPct": 0
             }
           ]
@@ -1709,7 +1709,7 @@
               "path": "/assets/confusion/animacoes/ambarasa-f2/idle-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.1292,
+              "currentTime": 0.1916,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -1727,7 +1727,7 @@
               "path": "/assets/confusion/animacoes/brasinha-f1/idle-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.1319,
+              "currentTime": 0.1981,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -1736,7 +1736,7 @@
                 0
               ],
               "espelhado": false,
-              "opaquePct": 6.439208984375,
+              "opaquePct": 6.44989013671875,
               "chromaResidualPct": 0
             },
             {
@@ -1745,7 +1745,7 @@
               "path": "/assets/confusion/animacoes/bronzelo-f2/idle-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.1375,
+              "currentTime": 0.1224,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -1754,7 +1754,7 @@
                 0
               ],
               "espelhado": false,
-              "opaquePct": 26.7578125,
+              "opaquePct": 26.7486572265625,
               "chromaResidualPct": 0
             },
             {
@@ -1763,7 +1763,7 @@
               "path": "/assets/confusion/animacoes/calquelon-f2/idle-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.1405,
+              "currentTime": 0.1342,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -1781,7 +1781,7 @@
               "path": "/assets/confusion/animacoes/ambarasa-f2/idle-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.1414,
+              "currentTime": 0.1136,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -1790,7 +1790,7 @@
                 0
               ],
               "espelhado": true,
-              "opaquePct": 3.77349853515625,
+              "opaquePct": 3.79791259765625,
               "chromaResidualPct": 0
             },
             {
@@ -1799,7 +1799,7 @@
               "path": "/assets/confusion/animacoes/brasinha-f1/idle-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.115,
+              "currentTime": 0.1306,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -1817,7 +1817,7 @@
               "path": "/assets/confusion/animacoes/bronzelo-f2/idle-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.1188,
+              "currentTime": 0.1363,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -1835,7 +1835,7 @@
               "path": "/assets/confusion/animacoes/calquelon-f2/idle-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.1218,
+              "currentTime": 0.1431,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -1844,7 +1844,7 @@
                 0
               ],
               "espelhado": true,
-              "opaquePct": 46.2921142578125,
+              "opaquePct": 44.97528076171875,
               "chromaResidualPct": 0
             }
           ],
@@ -1855,7 +1855,7 @@
               "path": "/assets/confusion/animacoes/ambarasa-f2/andar-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.4581,
+              "currentTime": 0.1943,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -1864,7 +1864,7 @@
                 0
               ],
               "espelhado": false,
-              "opaquePct": 25.29754638671875,
+              "opaquePct": 25.18768310546875,
               "chromaResidualPct": 0
             },
             {
@@ -1873,7 +1873,7 @@
               "path": "/assets/confusion/animacoes/brasinha-f1/andar-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.323,
+              "currentTime": 0.3053,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -1882,7 +1882,7 @@
                 0
               ],
               "espelhado": false,
-              "opaquePct": 5.93414306640625,
+              "opaquePct": 5.87310791015625,
               "chromaResidualPct": 0
             },
             {
@@ -1891,7 +1891,7 @@
               "path": "/assets/confusion/animacoes/bronzelo-f2/andar-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.1726,
+              "currentTime": 0.1993,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -1900,7 +1900,7 @@
                 0
               ],
               "espelhado": false,
-              "opaquePct": 28.02886962890625,
+              "opaquePct": 27.86102294921875,
               "chromaResidualPct": 0
             },
             {
@@ -1909,7 +1909,7 @@
               "path": "/assets/confusion/animacoes/calquelon-f2/andar-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.3263,
+              "currentTime": 0.2003,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -1918,7 +1918,7 @@
                 0
               ],
               "espelhado": false,
-              "opaquePct": 13.57421875,
+              "opaquePct": 10.46600341796875,
               "chromaResidualPct": 0
             },
             {
@@ -1927,7 +1927,7 @@
               "path": "/assets/confusion/animacoes/ambarasa-f2/andar-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.1675,
+              "currentTime": 0.2038,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -1936,7 +1936,7 @@
                 0
               ],
               "espelhado": true,
-              "opaquePct": 25.22125244140625,
+              "opaquePct": 25.18768310546875,
               "chromaResidualPct": 0
             },
             {
@@ -1945,7 +1945,7 @@
               "path": "/assets/confusion/animacoes/brasinha-f1/andar-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.3381,
+              "currentTime": 0.2045,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -1954,7 +1954,7 @@
                 0
               ],
               "espelhado": true,
-              "opaquePct": 5.93414306640625,
+              "opaquePct": 5.950927734375,
               "chromaResidualPct": 0
             },
             {
@@ -1963,7 +1963,7 @@
               "path": "/assets/confusion/animacoes/bronzelo-f2/andar-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.1774,
+              "currentTime": 0.2037,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -1972,7 +1972,7 @@
                 0
               ],
               "espelhado": true,
-              "opaquePct": 28.02886962890625,
+              "opaquePct": 27.86102294921875,
               "chromaResidualPct": 0
             },
             {
@@ -1981,7 +1981,7 @@
               "path": "/assets/confusion/animacoes/calquelon-f2/andar-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.1742,
+              "currentTime": 0.1976,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -1990,7 +1990,7 @@
                 0
               ],
               "espelhado": true,
-              "opaquePct": 10.1898193359375,
+              "opaquePct": 10.46600341796875,
               "chromaResidualPct": 0
             }
           ]
@@ -2010,7 +2010,7 @@
               "path": "/assets/confusion/animacoes/cobrabufalo-f2/idle-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.3623,
+              "currentTime": 0.3082,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -2019,7 +2019,7 @@
                 0
               ],
               "espelhado": false,
-              "opaquePct": 5.60760498046875,
+              "opaquePct": 5.609130859375,
               "chromaResidualPct": 0
             },
             {
@@ -2028,7 +2028,7 @@
               "path": "/assets/confusion/animacoes/colmeiro-f2/idle-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.3614,
+              "currentTime": 0.2287,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -2046,7 +2046,7 @@
               "path": "/assets/confusion/animacoes/falesario-f2/idle-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.2867,
+              "currentTime": 0.0842,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -2055,7 +2055,7 @@
                 0
               ],
               "espelhado": false,
-              "opaquePct": 1.63421630859375,
+              "opaquePct": 1.62200927734375,
               "chromaResidualPct": 0
             },
             {
@@ -2064,7 +2064,7 @@
               "path": "/assets/confusion/animacoes/florivel-f3/idle-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.2759,
+              "currentTime": 0.191,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -2073,7 +2073,7 @@
                 0
               ],
               "espelhado": false,
-              "opaquePct": 9.7625732421875,
+              "opaquePct": 9.76104736328125,
               "chromaResidualPct": 0
             },
             {
@@ -2082,7 +2082,7 @@
               "path": "/assets/confusion/animacoes/cobrabufalo-f2/idle-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.1998,
+              "currentTime": 0.088,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -2091,7 +2091,7 @@
                 0
               ],
               "espelhado": true,
-              "opaquePct": 5.609130859375,
+              "opaquePct": 5.62591552734375,
               "chromaResidualPct": 0
             },
             {
@@ -2100,7 +2100,7 @@
               "path": "/assets/confusion/animacoes/colmeiro-f2/idle-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.2026,
+              "currentTime": 0.0856,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -2109,7 +2109,7 @@
                 0
               ],
               "espelhado": true,
-              "opaquePct": 2.69775390625,
+              "opaquePct": 2.68707275390625,
               "chromaResidualPct": 0
             },
             {
@@ -2118,7 +2118,7 @@
               "path": "/assets/confusion/animacoes/falesario-f2/idle-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.1894,
+              "currentTime": 0.0881,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -2127,7 +2127,7 @@
                 0
               ],
               "espelhado": true,
-              "opaquePct": 1.62506103515625,
+              "opaquePct": 1.62200927734375,
               "chromaResidualPct": 0
             },
             {
@@ -2136,7 +2136,7 @@
               "path": "/assets/confusion/animacoes/florivel-f3/idle-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.1177,
+              "currentTime": 0.0886,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -2145,7 +2145,7 @@
                 0
               ],
               "espelhado": true,
-              "opaquePct": 9.783935546875,
+              "opaquePct": 9.76104736328125,
               "chromaResidualPct": 0
             }
           ],
@@ -2156,7 +2156,7 @@
               "path": "/assets/confusion/animacoes/cobrabufalo-f2/andar-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.1622,
+              "currentTime": 0.1254,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -2165,7 +2165,7 @@
                 0
               ],
               "espelhado": false,
-              "opaquePct": 7.74688720703125,
+              "opaquePct": 8.06427001953125,
               "chromaResidualPct": 0
             },
             {
@@ -2174,7 +2174,7 @@
               "path": "/assets/confusion/animacoes/colmeiro-f2/andar-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.1637,
+              "currentTime": 0.2089,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -2192,7 +2192,7 @@
               "path": "/assets/confusion/animacoes/falesario-f2/andar-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.0931,
+              "currentTime": 0.1277,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -2210,7 +2210,7 @@
               "path": "/assets/confusion/animacoes/florivel-f3/andar-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.1693,
+              "currentTime": 0.1318,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -2219,7 +2219,7 @@
                 0
               ],
               "espelhado": false,
-              "opaquePct": 21.0784912109375,
+              "opaquePct": 21.11968994140625,
               "chromaResidualPct": 0
             },
             {
@@ -2228,7 +2228,7 @@
               "path": "/assets/confusion/animacoes/cobrabufalo-f2/andar-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.1726,
+              "currentTime": 0.1342,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -2237,7 +2237,7 @@
                 0
               ],
               "espelhado": true,
-              "opaquePct": 7.74688720703125,
+              "opaquePct": 8.06427001953125,
               "chromaResidualPct": 0
             },
             {
@@ -2246,7 +2246,7 @@
               "path": "/assets/confusion/animacoes/colmeiro-f2/andar-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.1745,
+              "currentTime": 0.1651,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -2264,7 +2264,7 @@
               "path": "/assets/confusion/animacoes/falesario-f2/andar-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.1499,
+              "currentTime": 0.1184,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -2273,7 +2273,7 @@
                 0
               ],
               "espelhado": true,
-              "opaquePct": 1.56402587890625,
+              "opaquePct": 1.54876708984375,
               "chromaResidualPct": 0
             },
             {
@@ -2282,7 +2282,7 @@
               "path": "/assets/confusion/animacoes/florivel-f3/andar-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.1787,
+              "currentTime": 0.1407,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -2291,7 +2291,7 @@
                 0
               ],
               "espelhado": true,
-              "opaquePct": 21.0784912109375,
+              "opaquePct": 21.11968994140625,
               "chromaResidualPct": 0
             }
           ]
@@ -2311,7 +2311,7 @@
               "path": "/assets/confusion/animacoes/gotalume-f1/idle-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.2938,
+              "currentTime": 0.2542,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -2329,7 +2329,7 @@
               "path": "/assets/confusion/animacoes/ignaraz-f3/idle-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.2957,
+              "currentTime": 0.2525,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -2347,7 +2347,7 @@
               "path": "/assets/confusion/animacoes/ignavor-f2/idle-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.2973,
+              "currentTime": 0.258,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -2365,7 +2365,7 @@
               "path": "/assets/confusion/animacoes/latonhorn-f2/idle-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.3,
+              "currentTime": 0.1598,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -2374,7 +2374,7 @@
                 0
               ],
               "espelhado": false,
-              "opaquePct": 19.56024169921875,
+              "opaquePct": 19.58465576171875,
               "chromaResidualPct": 0
             },
             {
@@ -2383,7 +2383,7 @@
               "path": "/assets/confusion/animacoes/gotalume-f1/idle-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.3035,
+              "currentTime": 0.254,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -2392,7 +2392,7 @@
                 0
               ],
               "espelhado": true,
-              "opaquePct": 15.2313232421875,
+              "opaquePct": 15.21148681640625,
               "chromaResidualPct": 0
             },
             {
@@ -2401,7 +2401,7 @@
               "path": "/assets/confusion/animacoes/ignaraz-f3/idle-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.1074,
+              "currentTime": 0.1631,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -2419,7 +2419,7 @@
               "path": "/assets/confusion/animacoes/ignavor-f2/idle-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.2138,
+              "currentTime": 0.1633,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -2437,7 +2437,7 @@
               "path": "/assets/confusion/animacoes/latonhorn-f2/idle-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.1022,
+              "currentTime": 0.1695,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -2446,7 +2446,7 @@
                 0
               ],
               "espelhado": true,
-              "opaquePct": 19.5404052734375,
+              "opaquePct": 19.58465576171875,
               "chromaResidualPct": 0
             }
           ],
@@ -2457,7 +2457,7 @@
               "path": "/assets/confusion/animacoes/gotalume-f1/andar-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.2009,
+              "currentTime": 0.3749,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -2466,7 +2466,7 @@
                 0
               ],
               "espelhado": false,
-              "opaquePct": 13.7969970703125,
+              "opaquePct": 13.775634765625,
               "chromaResidualPct": 0
             },
             {
@@ -2475,7 +2475,7 @@
               "path": "/assets/confusion/animacoes/ignaraz-f3/andar-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.2055,
+              "currentTime": 0.2306,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -2484,7 +2484,7 @@
                 0
               ],
               "espelhado": false,
-              "opaquePct": 16.30859375,
+              "opaquePct": 16.57562255859375,
               "chromaResidualPct": 0
             },
             {
@@ -2493,7 +2493,7 @@
               "path": "/assets/confusion/animacoes/ignavor-f2/andar-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.1319,
+              "currentTime": 0.2827,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -2502,7 +2502,7 @@
                 0
               ],
               "espelhado": false,
-              "opaquePct": 7.06939697265625,
+              "opaquePct": 6.8359375,
               "chromaResidualPct": 0
             },
             {
@@ -2511,7 +2511,7 @@
               "path": "/assets/confusion/animacoes/latonhorn-f2/andar-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.135,
+              "currentTime": 0.1837,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -2529,7 +2529,7 @@
               "path": "/assets/confusion/animacoes/gotalume-f1/andar-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.1962,
+              "currentTime": 0.3154,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -2538,7 +2538,7 @@
                 0
               ],
               "espelhado": true,
-              "opaquePct": 13.720703125,
+              "opaquePct": 13.7969970703125,
               "chromaResidualPct": 0
             },
             {
@@ -2547,7 +2547,7 @@
               "path": "/assets/confusion/animacoes/ignaraz-f3/andar-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.1398,
+              "currentTime": 0.1901,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -2565,7 +2565,7 @@
               "path": "/assets/confusion/animacoes/ignavor-f2/andar-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.1411,
+              "currentTime": 0.2152,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -2583,7 +2583,7 @@
               "path": "/assets/confusion/animacoes/latonhorn-f2/andar-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.1453,
+              "currentTime": 0.1403,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -2612,7 +2612,7 @@
               "path": "/assets/confusion/animacoes/lavandria-f2/idle-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.4194,
+              "currentTime": 0.3109,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -2621,7 +2621,7 @@
                 0
               ],
               "espelhado": false,
-              "opaquePct": 17.84515380859375,
+              "opaquePct": 17.822265625,
               "chromaResidualPct": 0
             },
             {
@@ -2630,7 +2630,7 @@
               "path": "/assets/confusion/animacoes/melifalcao-f2/idle-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.3319,
+              "currentTime": 0.228,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -2639,7 +2639,7 @@
                 0
               ],
               "espelhado": false,
-              "opaquePct": 18.359375,
+              "opaquePct": 18.0328369140625,
               "chromaResidualPct": 0
             },
             {
@@ -2648,7 +2648,7 @@
               "path": "/assets/confusion/animacoes/sementil-f1/idle-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.2389,
+              "currentTime": 0.1289,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -2657,7 +2657,7 @@
                 0
               ],
               "espelhado": false,
-              "opaquePct": 20.44525146484375,
+              "opaquePct": 20.4620361328125,
               "chromaResidualPct": 0
             },
             {
@@ -2666,7 +2666,7 @@
               "path": "/assets/confusion/animacoes/tatuveludo-f2/idle-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.2295,
+              "currentTime": 0.1244,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -2675,7 +2675,7 @@
                 0
               ],
               "espelhado": false,
-              "opaquePct": 9.2254638671875,
+              "opaquePct": 9.19342041015625,
               "chromaResidualPct": 0
             },
             {
@@ -2684,7 +2684,7 @@
               "path": "/assets/confusion/animacoes/lavandria-f2/idle-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.1698,
+              "currentTime": 0.1151,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -2693,7 +2693,7 @@
                 0
               ],
               "espelhado": true,
-              "opaquePct": 17.5933837890625,
+              "opaquePct": 17.42706298828125,
               "chromaResidualPct": 0
             },
             {
@@ -2702,7 +2702,7 @@
               "path": "/assets/confusion/animacoes/melifalcao-f2/idle-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.172,
+              "currentTime": 0.1165,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -2711,7 +2711,7 @@
                 0
               ],
               "espelhado": true,
-              "opaquePct": 17.50335693359375,
+              "opaquePct": 17.40875244140625,
               "chromaResidualPct": 0
             },
             {
@@ -2720,7 +2720,7 @@
               "path": "/assets/confusion/animacoes/sementil-f1/idle-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.199,
+              "currentTime": 0.1181,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -2729,7 +2729,7 @@
                 0
               ],
               "espelhado": true,
-              "opaquePct": 20.465087890625,
+              "opaquePct": 20.4620361328125,
               "chromaResidualPct": 0
             },
             {
@@ -2738,7 +2738,7 @@
               "path": "/assets/confusion/animacoes/tatuveludo-f2/idle-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.2089,
+              "currentTime": 0.1192,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -2747,7 +2747,7 @@
                 0
               ],
               "espelhado": true,
-              "opaquePct": 9.2254638671875,
+              "opaquePct": 9.19342041015625,
               "chromaResidualPct": 0
             }
           ],
@@ -2758,7 +2758,7 @@
               "path": "/assets/confusion/animacoes/lavandria-f2/andar-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.3161,
+              "currentTime": 0.1011,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -2767,7 +2767,7 @@
                 0
               ],
               "espelhado": false,
-              "opaquePct": 11.1663818359375,
+              "opaquePct": 12.37030029296875,
               "chromaResidualPct": 0
             },
             {
@@ -2776,7 +2776,7 @@
               "path": "/assets/confusion/animacoes/melifalcao-f2/andar-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.234,
+              "currentTime": 0.1038,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -2785,7 +2785,7 @@
                 0
               ],
               "espelhado": false,
-              "opaquePct": 16.9219970703125,
+              "opaquePct": 16.61529541015625,
               "chromaResidualPct": 0
             },
             {
@@ -2794,7 +2794,7 @@
               "path": "/assets/confusion/animacoes/sementil-f1/andar-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.3395,
+              "currentTime": 0.0873,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -2803,7 +2803,7 @@
                 0
               ],
               "espelhado": false,
-              "opaquePct": 17.9229736328125,
+              "opaquePct": 17.42706298828125,
               "chromaResidualPct": 0
             },
             {
@@ -2812,7 +2812,7 @@
               "path": "/assets/confusion/animacoes/tatuveludo-f2/andar-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.319,
+              "currentTime": 0.1096,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -2821,7 +2821,7 @@
                 0
               ],
               "espelhado": false,
-              "opaquePct": 8.9111328125,
+              "opaquePct": 9.088134765625,
               "chromaResidualPct": 0
             },
             {
@@ -2830,7 +2830,7 @@
               "path": "/assets/confusion/animacoes/lavandria-f2/andar-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.1642,
+              "currentTime": 0.0903,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -2839,7 +2839,7 @@
                 0
               ],
               "espelhado": true,
-              "opaquePct": 11.285400390625,
+              "opaquePct": 12.37030029296875,
               "chromaResidualPct": 0
             },
             {
@@ -2848,7 +2848,7 @@
               "path": "/assets/confusion/animacoes/melifalcao-f2/andar-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.1478,
+              "currentTime": 0.0935,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -2857,7 +2857,7 @@
                 0
               ],
               "espelhado": true,
-              "opaquePct": 16.9769287109375,
+              "opaquePct": 16.61529541015625,
               "chromaResidualPct": 0
             },
             {
@@ -2866,7 +2866,7 @@
               "path": "/assets/confusion/animacoes/sementil-f1/andar-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.1414,
+              "currentTime": 0.0983,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -2875,7 +2875,7 @@
                 0
               ],
               "espelhado": true,
-              "opaquePct": 17.59490966796875,
+              "opaquePct": 17.42706298828125,
               "chromaResidualPct": 0
             },
             {
@@ -2884,7 +2884,7 @@
               "path": "/assets/confusion/animacoes/tatuveludo-f2/andar-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.1361,
+              "currentTime": 0.1258,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -2893,7 +2893,7 @@
                 0
               ],
               "espelhado": true,
-              "opaquePct": 8.94012451171875,
+              "opaquePct": 9.088134765625,
               "chromaResidualPct": 0
             }
           ]
@@ -2913,7 +2913,7 @@
               "path": "/assets/confusion/animacoes/trovoresta-f2/idle-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.2415,
+              "currentTime": 0.4927,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -2922,7 +2922,7 @@
                 0
               ],
               "espelhado": false,
-              "opaquePct": 3.81622314453125,
+              "opaquePct": 3.7628173828125,
               "chromaResidualPct": 0
             },
             {
@@ -2931,7 +2931,7 @@
               "path": "/assets/confusion/animacoes/vaelirion-f3/idle-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.3584,
+              "currentTime": 0.4974,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -2940,7 +2940,7 @@
                 0
               ],
               "espelhado": false,
-              "opaquePct": 16.2811279296875,
+              "opaquePct": 16.11785888671875,
               "chromaResidualPct": 0
             },
             {
@@ -2949,7 +2949,7 @@
               "path": "/assets/confusion/animacoes/ventassol-f2/idle-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.1688,
+              "currentTime": 0.1206,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -2967,7 +2967,7 @@
               "path": "/assets/confusion/animacoes/vesprata-f2/idle-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.1485,
+              "currentTime": 0.5064,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -2976,7 +2976,7 @@
                 0
               ],
               "espelhado": false,
-              "opaquePct": 1.849365234375,
+              "opaquePct": 1.788330078125,
               "chromaResidualPct": 0
             },
             {
@@ -2985,7 +2985,7 @@
               "path": "/assets/confusion/animacoes/trovoresta-f2/idle-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.2232,
+              "currentTime": 0.5088,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -2994,7 +2994,7 @@
                 0
               ],
               "espelhado": true,
-              "opaquePct": 3.83148193359375,
+              "opaquePct": 3.7628173828125,
               "chromaResidualPct": 0
             },
             {
@@ -3003,7 +3003,7 @@
               "path": "/assets/confusion/animacoes/vaelirion-f3/idle-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.2261,
+              "currentTime": 0.2648,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -3012,7 +3012,7 @@
                 0
               ],
               "espelhado": true,
-              "opaquePct": 16.58782958984375,
+              "opaquePct": 16.4459228515625,
               "chromaResidualPct": 0
             },
             {
@@ -3021,7 +3021,7 @@
               "path": "/assets/confusion/animacoes/ventassol-f2/idle-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.1245,
+              "currentTime": 0.1146,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -3039,7 +3039,7 @@
               "path": "/assets/confusion/animacoes/vesprata-f2/idle-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.1302,
+              "currentTime": 0.4141,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -3048,7 +3048,7 @@
                 0
               ],
               "espelhado": true,
-              "opaquePct": 1.84326171875,
+              "opaquePct": 1.81427001953125,
               "chromaResidualPct": 0
             }
           ],
@@ -3059,7 +3059,7 @@
               "path": "/assets/confusion/animacoes/trovoresta-f2/andar-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.1201,
+              "currentTime": 0.1032,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -3077,7 +3077,7 @@
               "path": "/assets/confusion/animacoes/vaelirion-f3/andar-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.122,
+              "currentTime": 0.2241,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -3086,7 +3086,7 @@
                 0
               ],
               "espelhado": false,
-              "opaquePct": 11.26251220703125,
+              "opaquePct": 11.21673583984375,
               "chromaResidualPct": 0
             },
             {
@@ -3095,7 +3095,7 @@
               "path": "/assets/confusion/animacoes/ventassol-f2/andar-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.122,
+              "currentTime": 0.1176,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -3113,7 +3113,7 @@
               "path": "/assets/confusion/animacoes/vesprata-f2/andar-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.1256,
+              "currentTime": 0.1205,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -3131,7 +3131,7 @@
               "path": "/assets/confusion/animacoes/trovoresta-f2/andar-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.1056,
+              "currentTime": 0.1276,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -3149,7 +3149,7 @@
               "path": "/assets/confusion/animacoes/vaelirion-f3/andar-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.1144,
+              "currentTime": 0.1614,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -3158,7 +3158,7 @@
                 0
               ],
               "espelhado": true,
-              "opaquePct": 11.26251220703125,
+              "opaquePct": 11.21673583984375,
               "chromaResidualPct": 0
             },
             {
@@ -3167,7 +3167,7 @@
               "path": "/assets/confusion/animacoes/ventassol-f2/andar-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.1162,
+              "currentTime": 0.1343,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -3185,7 +3185,7 @@
               "path": "/assets/confusion/animacoes/vesprata-f2/andar-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.1175,
+              "currentTime": 0.1345,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -3212,7 +3212,7 @@
               "path": "/assets/confusion/animacoes/voltabelha-f2/idle-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.1317,
+              "currentTime": 0.2019,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -3221,7 +3221,7 @@
                 0
               ],
               "espelhado": false,
-              "opaquePct": 2.3468017578125,
+              "opaquePct": 2.36053466796875,
               "chromaResidualPct": 0
             },
             {
@@ -3230,7 +3230,7 @@
               "path": "/assets/confusion/animacoes/zunifaisca-f2/idle-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.0897,
+              "currentTime": 0.2071,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -3239,7 +3239,7 @@
                 0
               ],
               "espelhado": false,
-              "opaquePct": 4.9835205078125,
+              "opaquePct": 4.99267578125,
               "chromaResidualPct": 0
             },
             {
@@ -3248,7 +3248,7 @@
               "path": "/assets/confusion/animacoes/voltabelha-f2/idle-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.0929,
+              "currentTime": 0.2097,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -3257,7 +3257,7 @@
                 0
               ],
               "espelhado": true,
-              "opaquePct": 2.3468017578125,
+              "opaquePct": 2.3529052734375,
               "chromaResidualPct": 0
             },
             {
@@ -3266,7 +3266,7 @@
               "path": "/assets/confusion/animacoes/zunifaisca-f2/idle-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.0947,
+              "currentTime": 0.1305,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -3275,7 +3275,7 @@
                 0
               ],
               "espelhado": true,
-              "opaquePct": 4.9530029296875,
+              "opaquePct": 4.96826171875,
               "chromaResidualPct": 0
             }
           ],
@@ -3286,7 +3286,7 @@
               "path": "/assets/confusion/animacoes/voltabelha-f2/andar-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.1987,
+              "currentTime": 0.1967,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -3304,7 +3304,7 @@
               "path": "/assets/confusion/animacoes/zunifaisca-f2/andar-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.2349,
+              "currentTime": 0.1084,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -3313,7 +3313,7 @@
                 0
               ],
               "espelhado": false,
-              "opaquePct": 4.74853515625,
+              "opaquePct": 4.51812744140625,
               "chromaResidualPct": 0
             },
             {
@@ -3322,7 +3322,7 @@
               "path": "/assets/confusion/animacoes/voltabelha-f2/andar-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.1416,
+              "currentTime": 0.1118,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -3331,7 +3331,7 @@
                 0
               ],
               "espelhado": true,
-              "opaquePct": 20.4376220703125,
+              "opaquePct": 20.05157470703125,
               "chromaResidualPct": 0
             },
             {
@@ -3340,7 +3340,7 @@
               "path": "/assets/confusion/animacoes/zunifaisca-f2/andar-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.1445,
+              "currentTime": 0.1147,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -3349,7 +3349,7 @@
                 0
               ],
               "espelhado": true,
-              "opaquePct": 4.74853515625,
+              "opaquePct": 4.51812744140625,
               "chromaResidualPct": 0
             }
           ]
@@ -3399,7 +3399,7 @@
               "path": "/assets/confusion/animacoes/ambarasa-f2/idle-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.0889,
+              "currentTime": 0.1057,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -3417,7 +3417,7 @@
               "path": "/assets/confusion/animacoes/brasinha-f1/idle-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.0928,
+              "currentTime": 0.1656,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -3435,7 +3435,7 @@
               "path": "/assets/confusion/animacoes/bronzelo-f2/idle-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.0975,
+              "currentTime": 0.1729,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -3444,7 +3444,7 @@
                 0
               ],
               "espelhado": false,
-              "opaquePct": 26.7486572265625,
+              "opaquePct": 26.7578125,
               "chromaResidualPct": 0
             },
             {
@@ -3453,7 +3453,7 @@
               "path": "/assets/confusion/animacoes/calquelon-f2/idle-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.1212,
+              "currentTime": 0.1032,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -3471,7 +3471,7 @@
               "path": "/assets/confusion/animacoes/ambarasa-f2/idle-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.122,
+              "currentTime": 0.1239,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -3489,7 +3489,7 @@
               "path": "/assets/confusion/animacoes/brasinha-f1/idle-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.1238,
+              "currentTime": 0.1264,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -3507,7 +3507,7 @@
               "path": "/assets/confusion/animacoes/bronzelo-f2/idle-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.1274,
+              "currentTime": 0.1308,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -3525,7 +3525,7 @@
               "path": "/assets/confusion/animacoes/calquelon-f2/idle-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.1442,
+              "currentTime": 0.1195,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -3545,7 +3545,7 @@
               "path": "/assets/confusion/animacoes/ambarasa-f2/andar-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.599,
+              "currentTime": 0.2843,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -3554,7 +3554,7 @@
                 0
               ],
               "espelhado": false,
-              "opaquePct": 25.41961669921875,
+              "opaquePct": 25.2716064453125,
               "chromaResidualPct": 0
             },
             {
@@ -3563,7 +3563,7 @@
               "path": "/assets/confusion/animacoes/brasinha-f1/andar-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.4127,
+              "currentTime": 0.092,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -3572,7 +3572,7 @@
                 0
               ],
               "espelhado": false,
-              "opaquePct": 5.93414306640625,
+              "opaquePct": 5.950927734375,
               "chromaResidualPct": 0
             },
             {
@@ -3581,7 +3581,7 @@
               "path": "/assets/confusion/animacoes/bronzelo-f2/andar-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.294,
+              "currentTime": 0.2,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -3599,7 +3599,7 @@
               "path": "/assets/confusion/animacoes/calquelon-f2/andar-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.5197,
+              "currentTime": 0.1975,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -3608,7 +3608,7 @@
                 0
               ],
               "espelhado": false,
-              "opaquePct": 13.95721435546875,
+              "opaquePct": 10.1898193359375,
               "chromaResidualPct": 0
             },
             {
@@ -3617,7 +3617,7 @@
               "path": "/assets/confusion/animacoes/ambarasa-f2/andar-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.4388,
+              "currentTime": 0.1634,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -3626,7 +3626,7 @@
                 0
               ],
               "espelhado": true,
-              "opaquePct": 25.34942626953125,
+              "opaquePct": 25.22125244140625,
               "chromaResidualPct": 0
             },
             {
@@ -3635,7 +3635,7 @@
               "path": "/assets/confusion/animacoes/brasinha-f1/andar-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.3008,
+              "currentTime": 0.101,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -3644,7 +3644,7 @@
                 0
               ],
               "espelhado": true,
-              "opaquePct": 5.87310791015625,
+              "opaquePct": 5.950927734375,
               "chromaResidualPct": 0
             },
             {
@@ -3653,7 +3653,7 @@
               "path": "/assets/confusion/animacoes/bronzelo-f2/andar-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.3045,
+              "currentTime": 0.1018,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -3662,7 +3662,7 @@
                 0
               ],
               "espelhado": true,
-              "opaquePct": 28.21807861328125,
+              "opaquePct": 27.86102294921875,
               "chromaResidualPct": 0
             },
             {
@@ -3671,7 +3671,7 @@
               "path": "/assets/confusion/animacoes/calquelon-f2/andar-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.3073,
+              "currentTime": 0.1015,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -3680,7 +3680,7 @@
                 0
               ],
               "espelhado": true,
-              "opaquePct": 13.57421875,
+              "opaquePct": 10.46600341796875,
               "chromaResidualPct": 0
             }
           ]
@@ -3700,7 +3700,7 @@
               "path": "/assets/confusion/animacoes/cobrabufalo-f2/idle-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.1738,
+              "currentTime": 0.1471,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -3709,7 +3709,7 @@
                 0
               ],
               "espelhado": false,
-              "opaquePct": 5.609130859375,
+              "opaquePct": 5.62591552734375,
               "chromaResidualPct": 0
             },
             {
@@ -3718,7 +3718,7 @@
               "path": "/assets/confusion/animacoes/colmeiro-f2/idle-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.1159,
+              "currentTime": 0.0943,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -3736,7 +3736,7 @@
               "path": "/assets/confusion/animacoes/falesario-f2/idle-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.1097,
+              "currentTime": 0.0955,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -3754,7 +3754,7 @@
               "path": "/assets/confusion/animacoes/florivel-f3/idle-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.1808,
+              "currentTime": 0.0955,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -3772,7 +3772,7 @@
               "path": "/assets/confusion/animacoes/cobrabufalo-f2/idle-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.1829,
+              "currentTime": 0.0996,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -3790,7 +3790,7 @@
               "path": "/assets/confusion/animacoes/colmeiro-f2/idle-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.115,
+              "currentTime": 0.0992,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -3808,7 +3808,7 @@
               "path": "/assets/confusion/animacoes/falesario-f2/idle-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.1148,
+              "currentTime": 0.1001,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -3826,7 +3826,7 @@
               "path": "/assets/confusion/animacoes/florivel-f3/idle-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.1618,
+              "currentTime": 0.1019,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -3835,7 +3835,7 @@
                 0
               ],
               "espelhado": true,
-              "opaquePct": 9.783935546875,
+              "opaquePct": 9.75341796875,
               "chromaResidualPct": 0
             }
           ],
@@ -3846,7 +3846,7 @@
               "path": "/assets/confusion/animacoes/cobrabufalo-f2/andar-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.2109,
+              "currentTime": 0.1255,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -3855,7 +3855,7 @@
                 0
               ],
               "espelhado": false,
-              "opaquePct": 7.74688720703125,
+              "opaquePct": 8.06427001953125,
               "chromaResidualPct": 0
             },
             {
@@ -3864,7 +3864,7 @@
               "path": "/assets/confusion/animacoes/colmeiro-f2/andar-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.1867,
+              "currentTime": 0.0766,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -3873,7 +3873,7 @@
                 0
               ],
               "espelhado": false,
-              "opaquePct": 3.192138671875,
+              "opaquePct": 3.07769775390625,
               "chromaResidualPct": 0
             },
             {
@@ -3882,7 +3882,7 @@
               "path": "/assets/confusion/animacoes/falesario-f2/andar-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.1878,
+              "currentTime": 0.0772,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -3891,7 +3891,7 @@
                 0
               ],
               "espelhado": false,
-              "opaquePct": 1.56402587890625,
+              "opaquePct": 1.54876708984375,
               "chromaResidualPct": 0
             },
             {
@@ -3900,7 +3900,7 @@
               "path": "/assets/confusion/animacoes/florivel-f3/andar-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.1089,
+              "currentTime": 0.131,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -3918,7 +3918,7 @@
               "path": "/assets/confusion/animacoes/cobrabufalo-f2/andar-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.1686,
+              "currentTime": 0.0822,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -3927,7 +3927,7 @@
                 0
               ],
               "espelhado": true,
-              "opaquePct": 7.74688720703125,
+              "opaquePct": 8.06427001953125,
               "chromaResidualPct": 0
             },
             {
@@ -3936,7 +3936,7 @@
               "path": "/assets/confusion/animacoes/colmeiro-f2/andar-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.1698,
+              "currentTime": 0.0828,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -3945,7 +3945,7 @@
                 0
               ],
               "espelhado": true,
-              "opaquePct": 3.192138671875,
+              "opaquePct": 3.07769775390625,
               "chromaResidualPct": 0
             },
             {
@@ -3954,7 +3954,7 @@
               "path": "/assets/confusion/animacoes/falesario-f2/andar-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.1709,
+              "currentTime": 0.0843,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -3963,7 +3963,7 @@
                 0
               ],
               "espelhado": true,
-              "opaquePct": 1.56402587890625,
+              "opaquePct": 1.54876708984375,
               "chromaResidualPct": 0
             },
             {
@@ -3972,7 +3972,7 @@
               "path": "/assets/confusion/animacoes/florivel-f3/andar-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.1345,
+              "currentTime": 0.0869,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -3981,7 +3981,7 @@
                 0
               ],
               "espelhado": true,
-              "opaquePct": 21.0784912109375,
+              "opaquePct": 21.11968994140625,
               "chromaResidualPct": 0
             }
           ]
@@ -4001,7 +4001,7 @@
               "path": "/assets/confusion/animacoes/gotalume-f1/idle-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.2901,
+              "currentTime": 0.1901,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -4010,7 +4010,7 @@
                 0
               ],
               "espelhado": false,
-              "opaquePct": 15.2313232421875,
+              "opaquePct": 15.2191162109375,
               "chromaResidualPct": 0
             },
             {
@@ -4019,7 +4019,7 @@
               "path": "/assets/confusion/animacoes/ignaraz-f3/idle-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.2588,
+              "currentTime": 0.1935,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -4028,7 +4028,7 @@
                 0
               ],
               "espelhado": false,
-              "opaquePct": 14.02740478515625,
+              "opaquePct": 14.04266357421875,
               "chromaResidualPct": 0
             },
             {
@@ -4037,7 +4037,7 @@
               "path": "/assets/confusion/animacoes/ignavor-f2/idle-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.3493,
+              "currentTime": 0.1981,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -4046,7 +4046,7 @@
                 0
               ],
               "espelhado": false,
-              "opaquePct": 6.95343017578125,
+              "opaquePct": 7.0404052734375,
               "chromaResidualPct": 0
             },
             {
@@ -4055,7 +4055,7 @@
               "path": "/assets/confusion/animacoes/latonhorn-f2/idle-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.2498,
+              "currentTime": 0.1181,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -4064,7 +4064,7 @@
                 0
               ],
               "espelhado": false,
-              "opaquePct": 19.56024169921875,
+              "opaquePct": 19.58465576171875,
               "chromaResidualPct": 0
             },
             {
@@ -4073,7 +4073,7 @@
               "path": "/assets/confusion/animacoes/gotalume-f1/idle-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.1511,
+              "currentTime": 0.0954,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -4082,7 +4082,7 @@
                 0
               ],
               "espelhado": true,
-              "opaquePct": 15.2191162109375,
+              "opaquePct": 15.19775390625,
               "chromaResidualPct": 0
             },
             {
@@ -4091,7 +4091,7 @@
               "path": "/assets/confusion/animacoes/ignaraz-f3/idle-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.1353,
+              "currentTime": 0.1192,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -4100,7 +4100,7 @@
                 0
               ],
               "espelhado": true,
-              "opaquePct": 14.03350830078125,
+              "opaquePct": 14.04266357421875,
               "chromaResidualPct": 0
             },
             {
@@ -4109,7 +4109,7 @@
               "path": "/assets/confusion/animacoes/ignavor-f2/idle-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.1379,
+              "currentTime": 0.0986,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -4127,7 +4127,7 @@
               "path": "/assets/confusion/animacoes/latonhorn-f2/idle-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.144,
+              "currentTime": 0.1256,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -4136,7 +4136,7 @@
                 0
               ],
               "espelhado": true,
-              "opaquePct": 19.5404052734375,
+              "opaquePct": 19.58465576171875,
               "chromaResidualPct": 0
             }
           ],
@@ -4147,7 +4147,7 @@
               "path": "/assets/confusion/animacoes/gotalume-f1/andar-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.3478,
+              "currentTime": 0.6364,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -4156,7 +4156,7 @@
                 0
               ],
               "espelhado": false,
-              "opaquePct": 13.775634765625,
+              "opaquePct": 13.7359619140625,
               "chromaResidualPct": 0
             },
             {
@@ -4165,7 +4165,7 @@
               "path": "/assets/confusion/animacoes/ignaraz-f3/andar-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.1557,
+              "currentTime": 0.4979,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -4174,7 +4174,7 @@
                 0
               ],
               "espelhado": false,
-              "opaquePct": 16.57562255859375,
+              "opaquePct": 15.228271484375,
               "chromaResidualPct": 0
             },
             {
@@ -4183,7 +4183,7 @@
               "path": "/assets/confusion/animacoes/ignavor-f2/andar-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.1549,
+              "currentTime": 0.1932,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -4201,7 +4201,7 @@
               "path": "/assets/confusion/animacoes/latonhorn-f2/andar-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.4204,
+              "currentTime": 0.6565,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -4210,7 +4210,7 @@
                 0
               ],
               "espelhado": false,
-              "opaquePct": 21.563720703125,
+              "opaquePct": 20.98388671875,
               "chromaResidualPct": 0
             },
             {
@@ -4219,7 +4219,7 @@
               "path": "/assets/confusion/animacoes/gotalume-f1/andar-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.3571,
+              "currentTime": 0.2439,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -4228,7 +4228,7 @@
                 0
               ],
               "espelhado": true,
-              "opaquePct": 13.775634765625,
+              "opaquePct": 13.720703125,
               "chromaResidualPct": 0
             },
             {
@@ -4237,7 +4237,7 @@
               "path": "/assets/confusion/animacoes/ignaraz-f3/andar-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.1607,
+              "currentTime": 0.5582,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -4246,7 +4246,7 @@
                 0
               ],
               "espelhado": true,
-              "opaquePct": 16.57562255859375,
+              "opaquePct": 15.6707763671875,
               "chromaResidualPct": 0
             },
             {
@@ -4255,7 +4255,7 @@
               "path": "/assets/confusion/animacoes/ignavor-f2/andar-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.1526,
+              "currentTime": 0.2596,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -4264,7 +4264,7 @@
                 0
               ],
               "espelhado": true,
-              "opaquePct": 7.06939697265625,
+              "opaquePct": 6.8359375,
               "chromaResidualPct": 0
             },
             {
@@ -4273,7 +4273,7 @@
               "path": "/assets/confusion/animacoes/latonhorn-f2/andar-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.1538,
+              "currentTime": 0.2676,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -4282,7 +4282,7 @@
                 0
               ],
               "espelhado": true,
-              "opaquePct": 21.868896484375,
+              "opaquePct": 22.1405029296875,
               "chromaResidualPct": 0
             }
           ]
@@ -4302,7 +4302,7 @@
               "path": "/assets/confusion/animacoes/lavandria-f2/idle-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.2284,
+              "currentTime": 0.1801,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -4311,7 +4311,7 @@
                 0
               ],
               "espelhado": false,
-              "opaquePct": 17.822265625,
+              "opaquePct": 17.5933837890625,
               "chromaResidualPct": 0
             },
             {
@@ -4320,7 +4320,7 @@
               "path": "/assets/confusion/animacoes/melifalcao-f2/idle-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.2297,
+              "currentTime": 0.1877,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -4329,7 +4329,7 @@
                 0
               ],
               "espelhado": false,
-              "opaquePct": 18.0328369140625,
+              "opaquePct": 17.50335693359375,
               "chromaResidualPct": 0
             },
             {
@@ -4338,7 +4338,7 @@
               "path": "/assets/confusion/animacoes/sementil-f1/idle-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.2284,
+              "currentTime": 0.1361,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -4347,7 +4347,7 @@
                 0
               ],
               "espelhado": false,
-              "opaquePct": 20.44525146484375,
+              "opaquePct": 20.4620361328125,
               "chromaResidualPct": 0
             },
             {
@@ -4356,7 +4356,7 @@
               "path": "/assets/confusion/animacoes/tatuveludo-f2/idle-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.1943,
+              "currentTime": 0.138,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -4365,7 +4365,7 @@
                 0
               ],
               "espelhado": false,
-              "opaquePct": 9.2071533203125,
+              "opaquePct": 9.19342041015625,
               "chromaResidualPct": 0
             },
             {
@@ -4374,7 +4374,7 @@
               "path": "/assets/confusion/animacoes/lavandria-f2/idle-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.1149,
+              "currentTime": 0.197,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -4383,7 +4383,7 @@
                 0
               ],
               "espelhado": true,
-              "opaquePct": 17.42706298828125,
+              "opaquePct": 17.5933837890625,
               "chromaResidualPct": 0
             },
             {
@@ -4392,7 +4392,7 @@
               "path": "/assets/confusion/animacoes/melifalcao-f2/idle-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.1156,
+              "currentTime": 0.1439,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -4401,7 +4401,7 @@
                 0
               ],
               "espelhado": true,
-              "opaquePct": 17.40875244140625,
+              "opaquePct": 17.50335693359375,
               "chromaResidualPct": 0
             },
             {
@@ -4410,7 +4410,7 @@
               "path": "/assets/confusion/animacoes/sementil-f1/idle-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.1182,
+              "currentTime": 0.1459,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -4419,7 +4419,7 @@
                 0
               ],
               "espelhado": true,
-              "opaquePct": 20.4620361328125,
+              "opaquePct": 20.465087890625,
               "chromaResidualPct": 0
             },
             {
@@ -4428,7 +4428,7 @@
               "path": "/assets/confusion/animacoes/tatuveludo-f2/idle-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.1168,
+              "currentTime": 0.1481,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -4437,7 +4437,7 @@
                 0
               ],
               "espelhado": true,
-              "opaquePct": 9.19342041015625,
+              "opaquePct": 9.2071533203125,
               "chromaResidualPct": 0
             }
           ],
@@ -4448,7 +4448,7 @@
               "path": "/assets/confusion/animacoes/lavandria-f2/andar-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.1384,
+              "currentTime": 0.1445,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -4466,7 +4466,7 @@
               "path": "/assets/confusion/animacoes/melifalcao-f2/andar-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.1809,
+              "currentTime": 0.1473,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -4475,7 +4475,7 @@
                 0
               ],
               "espelhado": false,
-              "opaquePct": 16.9769287109375,
+              "opaquePct": 16.61529541015625,
               "chromaResidualPct": 0
             },
             {
@@ -4484,7 +4484,7 @@
               "path": "/assets/confusion/animacoes/sementil-f1/andar-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.1426,
+              "currentTime": 0.1503,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -4502,7 +4502,7 @@
               "path": "/assets/confusion/animacoes/tatuveludo-f2/andar-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.144,
+              "currentTime": 0.1314,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -4520,7 +4520,7 @@
               "path": "/assets/confusion/animacoes/lavandria-f2/andar-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.1462,
+              "currentTime": 0.1968,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -4538,7 +4538,7 @@
               "path": "/assets/confusion/animacoes/melifalcao-f2/andar-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.1831,
+              "currentTime": 0.1562,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -4547,7 +4547,7 @@
                 0
               ],
               "espelhado": true,
-              "opaquePct": 16.9219970703125,
+              "opaquePct": 16.61529541015625,
               "chromaResidualPct": 0
             },
             {
@@ -4556,7 +4556,7 @@
               "path": "/assets/confusion/animacoes/sementil-f1/andar-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.1509,
+              "currentTime": 0.206,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -4574,7 +4574,7 @@
               "path": "/assets/confusion/animacoes/tatuveludo-f2/andar-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.1125,
+              "currentTime": 0.2166,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -4603,7 +4603,7 @@
               "path": "/assets/confusion/animacoes/trovoresta-f2/idle-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.3253,
+              "currentTime": 0.1542,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -4612,7 +4612,7 @@
                 0
               ],
               "espelhado": false,
-              "opaquePct": 3.78875732421875,
+              "opaquePct": 3.839111328125,
               "chromaResidualPct": 0
             },
             {
@@ -4621,7 +4621,7 @@
               "path": "/assets/confusion/animacoes/vaelirion-f3/idle-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.3706,
+              "currentTime": 0.2163,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -4630,7 +4630,7 @@
                 0
               ],
               "espelhado": false,
-              "opaquePct": 16.11785888671875,
+              "opaquePct": 16.83349609375,
               "chromaResidualPct": 0
             },
             {
@@ -4639,7 +4639,7 @@
               "path": "/assets/confusion/animacoes/ventassol-f2/idle-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.3598,
+              "currentTime": 0.2218,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -4648,7 +4648,7 @@
                 0
               ],
               "espelhado": false,
-              "opaquePct": 7.684326171875,
+              "opaquePct": 8.62884521484375,
               "chromaResidualPct": 0
             },
             {
@@ -4657,7 +4657,7 @@
               "path": "/assets/confusion/animacoes/vesprata-f2/idle-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.286,
+              "currentTime": 0.1865,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -4666,7 +4666,7 @@
                 0
               ],
               "espelhado": false,
-              "opaquePct": 1.8280029296875,
+              "opaquePct": 1.849365234375,
               "chromaResidualPct": 0
             },
             {
@@ -4675,7 +4675,7 @@
               "path": "/assets/confusion/animacoes/trovoresta-f2/idle-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.1337,
+              "currentTime": 0.2429,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -4684,7 +4684,7 @@
                 0
               ],
               "espelhado": true,
-              "opaquePct": 3.83148193359375,
+              "opaquePct": 3.82843017578125,
               "chromaResidualPct": 0
             },
             {
@@ -4693,7 +4693,7 @@
               "path": "/assets/confusion/animacoes/vaelirion-f3/idle-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.283,
+              "currentTime": 0.2451,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -4702,7 +4702,7 @@
                 0
               ],
               "espelhado": true,
-              "opaquePct": 16.4459228515625,
+              "opaquePct": 16.58782958984375,
               "chromaResidualPct": 0
             },
             {
@@ -4711,7 +4711,7 @@
               "path": "/assets/confusion/animacoes/ventassol-f2/idle-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.1314,
+              "currentTime": 0.2491,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -4729,7 +4729,7 @@
               "path": "/assets/confusion/animacoes/vesprata-f2/idle-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.1408,
+              "currentTime": 0.2071,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -4738,7 +4738,7 @@
                 0
               ],
               "espelhado": true,
-              "opaquePct": 1.84326171875,
+              "opaquePct": 1.849365234375,
               "chromaResidualPct": 0
             }
           ],
@@ -4749,7 +4749,7 @@
               "path": "/assets/confusion/animacoes/trovoresta-f2/andar-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.2295,
+              "currentTime": 0.2088,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -4767,7 +4767,7 @@
               "path": "/assets/confusion/animacoes/vaelirion-f3/andar-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.1881,
+              "currentTime": 0.2116,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -4785,7 +4785,7 @@
               "path": "/assets/confusion/animacoes/ventassol-f2/andar-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.1055,
+              "currentTime": 0.2371,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -4794,7 +4794,7 @@
                 0
               ],
               "espelhado": false,
-              "opaquePct": 6.93511962890625,
+              "opaquePct": 6.19354248046875,
               "chromaResidualPct": 0
             },
             {
@@ -4803,7 +4803,7 @@
               "path": "/assets/confusion/animacoes/vesprata-f2/andar-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.1055,
+              "currentTime": 0.1689,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -4812,7 +4812,7 @@
                 0
               ],
               "espelhado": false,
-              "opaquePct": 1.6632080078125,
+              "opaquePct": 1.65863037109375,
               "chromaResidualPct": 0
             },
             {
@@ -4821,7 +4821,7 @@
               "path": "/assets/confusion/animacoes/trovoresta-f2/andar-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.1909,
+              "currentTime": 0.294,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -4830,7 +4830,7 @@
                 0
               ],
               "espelhado": true,
-              "opaquePct": 5.7586669921875,
+              "opaquePct": 5.74951171875,
               "chromaResidualPct": 0
             },
             {
@@ -4839,7 +4839,7 @@
               "path": "/assets/confusion/animacoes/vaelirion-f3/andar-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.099,
+              "currentTime": 0.1642,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -4848,7 +4848,7 @@
                 0
               ],
               "espelhado": true,
-              "opaquePct": 11.26251220703125,
+              "opaquePct": 11.21673583984375,
               "chromaResidualPct": 0
             },
             {
@@ -4857,7 +4857,7 @@
               "path": "/assets/confusion/animacoes/ventassol-f2/andar-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.0952,
+              "currentTime": 0.2031,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -4866,7 +4866,7 @@
                 0
               ],
               "espelhado": true,
-              "opaquePct": 6.93511962890625,
+              "opaquePct": 6.66656494140625,
               "chromaResidualPct": 0
             },
             {
@@ -4875,7 +4875,7 @@
               "path": "/assets/confusion/animacoes/vesprata-f2/andar-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.0925,
+              "currentTime": 0.1574,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -4902,7 +4902,7 @@
               "path": "/assets/confusion/animacoes/voltabelha-f2/idle-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.1718,
+              "currentTime": 0.1146,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -4911,7 +4911,7 @@
                 0
               ],
               "espelhado": false,
-              "opaquePct": 2.36053466796875,
+              "opaquePct": 2.3468017578125,
               "chromaResidualPct": 0
             },
             {
@@ -4920,7 +4920,7 @@
               "path": "/assets/confusion/animacoes/zunifaisca-f2/idle-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.1232,
+              "currentTime": 0.1235,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -4929,7 +4929,7 @@
                 0
               ],
               "espelhado": false,
-              "opaquePct": 4.9835205078125,
+              "opaquePct": 4.96826171875,
               "chromaResidualPct": 0
             },
             {
@@ -4938,7 +4938,7 @@
               "path": "/assets/confusion/animacoes/voltabelha-f2/idle-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.1953,
+              "currentTime": 0.1033,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -4947,7 +4947,7 @@
                 0
               ],
               "espelhado": true,
-              "opaquePct": 2.36053466796875,
+              "opaquePct": 2.34222412109375,
               "chromaResidualPct": 0
             },
             {
@@ -4956,7 +4956,7 @@
               "path": "/assets/confusion/animacoes/zunifaisca-f2/idle-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.1211,
+              "currentTime": 0.1098,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -4976,7 +4976,7 @@
               "path": "/assets/confusion/animacoes/voltabelha-f2/andar-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.1055,
+              "currentTime": 0.113,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -4994,7 +4994,7 @@
               "path": "/assets/confusion/animacoes/zunifaisca-f2/andar-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.1623,
+              "currentTime": 0.0929,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -5003,7 +5003,7 @@
                 0
               ],
               "espelhado": false,
-              "opaquePct": 4.74853515625,
+              "opaquePct": 4.51812744140625,
               "chromaResidualPct": 0
             },
             {
@@ -5012,7 +5012,7 @@
               "path": "/assets/confusion/animacoes/voltabelha-f2/andar-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.0985,
+              "currentTime": 0.1207,
               "animAtivo": true,
               "alphaCantose": [
                 0,
@@ -5030,7 +5030,7 @@
               "path": "/assets/confusion/animacoes/zunifaisca-f2/andar-direita.webm",
               "readyState": 4,
               "paused": false,
-              "currentTime": 0.1156,
+              "currentTime": 0.0975,
               "animAtivo": true,
               "alphaCantose": [
                 0,

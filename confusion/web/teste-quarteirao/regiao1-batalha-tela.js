@@ -606,7 +606,7 @@ export function criarTelaBatalha() {
     const montarInimigos = (lista, pre) => lista.slice(0, 6).map(([esp, nv, elemento, op], i) => {
       const f = formaDoEncontro(esp, nv, op || {}, c.regiao ?? 1); // forma definida no encontro (e regra dos iniciais)
       const u = criarUnidade({ id: `${pre}${i}`, especie: f.especie, nivel: nv, lado: 'i', papeis, elemento: f.substituido ? undefined : elemento, bonus: op?.bonus || {} });
-      if (f.arte) u.arte = f.arte; if (f.forma) u.forma = f.forma; if (op?.chefe) { u.chefe = true; u.especie = op.nome || u.especie; } return u; });
+      if (f.arte) u.arte = f.arte; if (f.forma) { u.forma = f.forma; u.formaFase = f.forma; } if (op?.chefe) { u.chefe = true; u.especie = op.nome || u.especie; } return u; });
     const ini = montarInimigos(c.inimigos, 'i');
     const ondas = (c.ondas || []).map((lista, k) => montarInimigos(lista, `w${k + 2}_`)); // ondas seguintes (formato de c.inimigos)
     const domador = c.domador || (c.save ? criarEstadoDomadorBatalha(c.save) : null);

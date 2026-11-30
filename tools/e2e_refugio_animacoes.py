@@ -62,12 +62,14 @@ def run(name: str, out: Path) -> dict[str, Any]:
             page.locator('#modal-exp .ref-onirico video.ref-anim').first.wait_for(timeout=10000)
             page.wait_for_function("""() => {
               const v=document.querySelector('#modal-exp .ref-onirico video.ref-anim');
-              return v && v.readyState >= 2 && !v.paused && v.currentTime > .04;
+              return v && v.readyState >= 2 && !v.paused && v.currentTime > .04 && v.closest('.ref-onirico')?.dataset.animAtivo==='1';
             }""", timeout=12000)
             idle = page.evaluate("""() => [...document.querySelectorAll('#modal-exp .ref-onirico')].map(b=>({
               name:b.querySelector('.ref-tag b')?.textContent,
               hasVideo:Boolean(b.querySelector('video.ref-anim')),
-              active:b.dataset.refVideo==='1',
+              active:b.dataset.animAtivo==='1',
+              readyState:b.querySelector('video.ref-anim')?.readyState||0,
+              paused:b.querySelector('video.ref-anim')?.paused??true,
               src:b.querySelector('video.ref-anim')?.currentSrc||'',
               poster:b.querySelector('img.ref-sprite')?.getAttribute('src')||''
             }))""")
@@ -120,7 +122,7 @@ def run(name: str, out: Path) -> dict[str, Any]:
             }
             report["passed"] = (
                 len(idle) == 4
-                and all(x["hasVideo"] and x["active"] for x in idle[:2])
+                and all(x["hasVideo"] and x["active"] and x["readyState"] >= 2 and not x["paused"] for x in idle[:2])
                 and all(not x["hasVideo"] for x in idle[2:])
                 and not cerifogo_has_video
                 and "/andar-frente.webm" in walk_src

@@ -8,33 +8,41 @@
           "name": "Sementil",
           "hasVideo": true,
           "active": true,
-          "src": "http://127.0.0.1:43845/assets/confusion/animacoes/sementil-f1/idle-frente.webm",
-          "poster": "../../../assets/confusion/interface/descanso-v1/iniciais/sementil.webp"
+          "readyState": 4,
+          "paused": false,
+          "src": "http://127.0.0.1:40057/assets/confusion/animacoes/sementil-f1/idle-frente.webm",
+          "poster": "../../../../../../assets/confusion/interface/descanso-v1/iniciais/sementil.webp"
         },
         {
           "name": "Cervomusgo",
           "hasVideo": true,
           "active": true,
-          "src": "http://127.0.0.1:43845/assets/confusion/animacoes/cervomusgo-f3/idle-frente.webm",
-          "poster": "../../../assets/confusion/interface/invocacao-v1/elenco/cervomusgo.webp"
+          "readyState": 4,
+          "paused": false,
+          "src": "http://127.0.0.1:40057/assets/confusion/animacoes/cervomusgo-f3/idle-frente.webm",
+          "poster": "../../../../../../assets/confusion/interface/invocacao-v1/elenco/cervomusgo.webp"
         },
         {
           "name": "Fanalino",
           "hasVideo": false,
           "active": false,
+          "readyState": 0,
+          "paused": true,
           "src": "",
-          "poster": "../../../assets/confusion/interface/invocacao-v1/elenco/fanalino.webp"
+          "poster": "../../../../../../assets/confusion/interface/invocacao-v1/elenco/fanalino.webp"
         },
         {
           "name": "Xistolim",
           "hasVideo": false,
           "active": false,
+          "readyState": 0,
+          "paused": true,
           "src": "",
-          "poster": "../../../assets/confusion/interface/invocacao-v1/elenco/xistolim.webp"
+          "poster": "../../../../../../assets/confusion/interface/invocacao-v1/elenco/xistolim.webp"
         }
       ],
-      "walkSrc": "http://127.0.0.1:43845/assets/confusion/animacoes/sementil-f1/andar-frente.webm",
-      "idleReturnSrc": "http://127.0.0.1:43845/assets/confusion/animacoes/sementil-f1/idle-frente.webm",
+      "walkSrc": "http://127.0.0.1:40057/assets/confusion/animacoes/sementil-f1/andar-frente.webm",
+      "idleReturnSrc": "http://127.0.0.1:40057/assets/confusion/animacoes/sementil-f1/idle-frente.webm",
       "layout": {
         "viewport": {
           "width": 1280,
@@ -49,26 +57,26 @@
         },
         "units": [
           {
-            "x": 443.796875,
-            "right": 656.984375,
+            "x": 454.1953125,
+            "right": 646.5859375,
             "y": 316.796875,
             "bottom": 568.796875
           },
           {
-            "x": 676.390625,
-            "right": 936.390625,
+            "x": 699.796875,
+            "right": 912.984375,
             "y": 302.390625,
             "bottom": 554.390625
           },
           {
-            "x": 270.1953125,
-            "right": 420.9921875,
+            "x": 275.3984375,
+            "right": 415.7890625,
             "y": 252,
             "bottom": 504
           },
           {
-            "x": 875.5,
-            "right": 1044.5,
+            "x": 882,
+            "right": 1038,
             "y": 237.59375,
             "bottom": 489.59375
           }
@@ -92,33 +100,41 @@
           "name": "Sementil",
           "hasVideo": true,
           "active": true,
-          "src": "http://127.0.0.1:45391/assets/confusion/animacoes/sementil-f1/idle-frente.webm",
-          "poster": "../../../assets/confusion/interface/descanso-v1/iniciais/sementil.webp"
+          "readyState": 4,
+          "paused": false,
+          "src": "http://127.0.0.1:44305/assets/confusion/animacoes/sementil-f1/idle-frente.webm",
+          "poster": "../../../../../../assets/confusion/interface/descanso-v1/iniciais/sementil.webp"
         },
         {
           "name": "Cervomusgo",
           "hasVideo": true,
           "active": true,
-          "src": "http://127.0.0.1:45391/assets/confusion/animacoes/cervomusgo-f3/idle-frente.webm",
-          "poster": "../../../assets/confusion/interface/invocacao-v1/elenco/cervomusgo.webp"
+          "readyState": 4,
+          "paused": false,
+          "src": "http://127.0.0.1:44305/assets/confusion/animacoes/cervomusgo-f3/idle-frente.webm",
+          "poster": "../../../../../../assets/confusion/interface/invocacao-v1/elenco/cervomusgo.webp"
         },
         {
           "name": "Fanalino",
           "hasVideo": false,
           "active": false,
+          "readyState": 0,
+          "paused": true,
           "src": "",
-          "poster": "../../../assets/confusion/interface/invocacao-v1/elenco/fanalino.webp"
+          "poster": "../../../../../../assets/confusion/interface/invocacao-v1/elenco/fanalino.webp"
         },
         {
           "name": "Xistolim",
           "hasVideo": false,
           "active": false,
+          "readyState": 0,
+          "paused": true,
           "src": "",
-          "poster": "../../../assets/confusion/interface/invocacao-v1/elenco/xistolim.webp"
+          "poster": "../../../../../../assets/confusion/interface/invocacao-v1/elenco/xistolim.webp"
         }
       ],
-      "walkSrc": "http://127.0.0.1:45391/assets/confusion/animacoes/sementil-f1/andar-frente.webm",
-      "idleReturnSrc": "http://127.0.0.1:45391/assets/confusion/animacoes/sementil-f1/idle-frente.webm",
+      "walkSrc": "http://127.0.0.1:44305/assets/confusion/animacoes/sementil-f1/andar-frente.webm",
+      "idleReturnSrc": "http://127.0.0.1:44305/assets/confusion/animacoes/sementil-f1/idle-frente.webm",
       "layout": {
         "viewport": {
           "width": 844,
@@ -133,26 +149,26 @@
         },
         "units": [
           {
-            "x": 283.3203125,
-            "right": 442.4921875,
+            "x": 291.0859375,
+            "right": 434.7265625,
             "y": 171.59375,
             "bottom": 308.09375
           },
           {
-            "x": 434.6640625,
-            "right": 628.7734375,
+            "x": 452.1328125,
+            "right": 611.3046875,
             "y": 163.796875,
             "bottom": 300.296875
           },
           {
-            "x": 171.5859375,
-            "right": 284.1640625,
+            "x": 175.46875,
+            "right": 280.28125,
             "y": 136.5,
             "bottom": 273
           },
           {
-            "x": 569.9140625,
-            "right": 696.0859375,
+            "x": 574.765625,
+            "right": 691.234375,
             "y": 128.6875,
             "bottom": 265.1875
           }
@@ -176,33 +192,41 @@
           "name": "Sementil",
           "hasVideo": true,
           "active": true,
-          "src": "http://127.0.0.1:44179/assets/confusion/animacoes/sementil-f1/idle-frente.webm",
-          "poster": "../../../assets/confusion/interface/descanso-v1/iniciais/sementil.webp"
+          "readyState": 4,
+          "paused": false,
+          "src": "http://127.0.0.1:37933/assets/confusion/animacoes/sementil-f1/idle-frente.webm",
+          "poster": "../../../../../../assets/confusion/interface/descanso-v1/iniciais/sementil.webp"
         },
         {
           "name": "Cervomusgo",
           "hasVideo": true,
           "active": true,
-          "src": "http://127.0.0.1:44179/assets/confusion/animacoes/cervomusgo-f3/idle-frente.webm",
-          "poster": "../../../assets/confusion/interface/invocacao-v1/elenco/cervomusgo.webp"
+          "readyState": 4,
+          "paused": false,
+          "src": "http://127.0.0.1:37933/assets/confusion/animacoes/cervomusgo-f3/idle-frente.webm",
+          "poster": "../../../../../../assets/confusion/interface/invocacao-v1/elenco/cervomusgo.webp"
         },
         {
           "name": "Fanalino",
           "hasVideo": false,
           "active": false,
+          "readyState": 0,
+          "paused": true,
           "src": "",
-          "poster": "../../../assets/confusion/interface/invocacao-v1/elenco/fanalino.webp"
+          "poster": "../../../../../../assets/confusion/interface/invocacao-v1/elenco/fanalino.webp"
         },
         {
           "name": "Xistolim",
           "hasVideo": false,
           "active": false,
+          "readyState": 0,
+          "paused": true,
           "src": "",
-          "poster": "../../../assets/confusion/interface/invocacao-v1/elenco/xistolim.webp"
+          "poster": "../../../../../../assets/confusion/interface/invocacao-v1/elenco/xistolim.webp"
         }
       ],
-      "walkSrc": "http://127.0.0.1:44179/assets/confusion/animacoes/sementil-f1/andar-frente.webm",
-      "idleReturnSrc": "http://127.0.0.1:44179/assets/confusion/animacoes/sementil-f1/idle-frente.webm",
+      "walkSrc": "http://127.0.0.1:37933/assets/confusion/animacoes/sementil-f1/andar-frente.webm",
+      "idleReturnSrc": "http://127.0.0.1:37933/assets/confusion/animacoes/sementil-f1/idle-frente.webm",
       "layout": {
         "viewport": {
           "width": 740,
@@ -217,26 +241,26 @@
         },
         "units": [
           {
-            "x": 248.40625,
-            "right": 387.96875,
+            "x": 255.21875,
+            "right": 381.15625,
             "y": 158.390625,
             "bottom": 284.390625
           },
           {
-            "x": 381.09375,
-            "right": 551.28125,
+            "x": 396.40625,
+            "right": 535.96875,
             "y": 151.1875,
             "bottom": 277.1875
           },
           {
-            "x": 150.4453125,
-            "right": 249.1484375,
+            "x": 153.84375,
+            "right": 245.75,
             "y": 126,
             "bottom": 252
           },
           {
-            "x": 499.6875,
-            "right": 610.3125,
+            "x": 503.9453125,
+            "right": 606.0546875,
             "y": 118.796875,
             "bottom": 244.796875
           }
