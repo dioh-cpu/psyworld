@@ -11,6 +11,8 @@ import {
   saldoEssencia,
   faseDesbloqueada,
   statusCapitulo,
+  fasesDoCapitulo,
+  ultimaFaseDoCapitulo,
   avaliarEstrelasFase,
   iniciarFaseCampanhaMini,
   concluirFaseCampanhaMini,
@@ -40,15 +42,26 @@ const novoSave = () => {
 
 test('Campanha Mini: 12 capítulos × 10 fases + fase escondida e elenco real do Capítulo 2 (Altos do Âmbar)', () => {
   assert.equal(CAPITULOS_CAMPANHA_MINI.length, 12);
+  // Âncora: a tabela de fases por capítulo é 10/13/15/20 e a última fase é o chefe.
+  assert.equal(fasesDoCapitulo(1), 10);
+  assert.equal(fasesDoCapitulo(2), 13);
+  assert.equal(fasesDoCapitulo(3), 15);
+  assert.equal(fasesDoCapitulo(4), 20);
+  assert.equal(fasesDoCapitulo(12), 20);
+  assert.equal(ultimaFaseDoCapitulo(1), 10);
+  assert.equal(ultimaFaseDoCapitulo(2), 13);
+  assert.equal(ultimaFaseDoCapitulo(3), 15);
+  assert.equal(ultimaFaseDoCapitulo(4), 20);
   for (const cap of CAPITULOS_CAMPANHA_MINI) {
-    assert.equal(cap.fases.length, 10);
+    const total = fasesDoCapitulo(cap.capitulo);
+    assert.equal(cap.fases.length, total);
     assert.equal(cap.fases[4].tipo, 'elite');
     assert.equal(cap.fases[4].energia, 0);
-    assert.equal(cap.fases[9].tipo, 'chefe');
-    assert.equal(cap.fases[9].energia, 0);
+    assert.equal(cap.fases[total - 1].tipo, 'chefe');
+    assert.equal(cap.fases[total - 1].energia, 0);
     assert.equal(cap.faseEscondida.escondida, true);
-    assert.equal(cap.faseEscondida.requisitoEstrelas, 30);
-    assert.equal(cap.fases[9].inimigos[0][3].chefe, true);
+    assert.equal(cap.faseEscondida.requisitoEstrelas, total * 3);
+    assert.equal(cap.fases[total - 1].inimigos[0][3].chefe, true);
   }
 
   // Capítulo 2: usa todas as 18 linhagens selvagens de ENCONTROS_ALTOS_AMBAR
@@ -81,10 +94,10 @@ test('Campanha Mini: 12 capítulos × 10 fases + fase escondida e elenco real do
   assert.equal(cap2.fases[7].inimigos[0][2], 'eletrico');
   assert.equal(cap2.fases[7].inimigos[0][3].chefe, true);
   assert.ok(cap2.fases[7].inimigos[0][3].bonus?.hp > 0);
-  assert.equal(cap2.fases[9].inimigos[0][0], 'Rainha da Colmeia Dourada');
-  assert.equal(cap2.fases[9].inimigos[0][2], 'aco');
-  assert.equal(cap2.fases[9].inimigos[0][3].chefe, true);
-  assert.ok(cap2.fases[9].inimigos[0][3].bonus?.hp > 0);
+  assert.equal(cap2.fases[12].inimigos[0][0], 'Rainha da Colmeia Dourada');
+  assert.equal(cap2.fases[12].inimigos[0][2], 'aco');
+  assert.equal(cap2.fases[12].inimigos[0][3].chefe, true);
+  assert.ok(cap2.fases[12].inimigos[0][3].bonus?.hp > 0);
 });
 
 test('Campanha Mini: 3 estrelas via resumoBatalha(b) (reviver conta), liberação em fila, escondida em 30★ e recompensas únicas', () => {
@@ -196,14 +209,14 @@ test('Campanha Mini: 3 estrelas via resumoBatalha(b) (reviver conta), liberaçã
   // Capítulos 3, 6, 9, 12 dão +10 tickets semanais cada
   const cm = s.idle.campanhaMini;
   for (const c of [2, 3]) {
-    cm.fases[`${c}-9`] = { vencida: true, estrelas: 3, concluidas: 1 };
-    cm.fases[`${c - 1}-10`] = { vencida: true, estrelas: 3, concluidas: 1 };
-    const rChefe = concluirFaseCampanhaMini(s, `${c}-10`, b, { batalhaId: `b_${c}_10` });
+    cm.fases[`${c}-${ultimaFaseDoCapitulo(c) - 1}`] = { vencida: true, estrelas: 3, concluidas: 1 };
+    cm.fases[`${c - 1}-${ultimaFaseDoCapitulo(c - 1)}`] = { vencida: true, estrelas: 3, concluidas: 1 };
+    const rChefe = concluirFaseCampanhaMini(s, `${c}-${ultimaFaseDoCapitulo(c)}`, b, { batalhaId: `b_${c}_${ultimaFaseDoCapitulo(c)}` });
     assert.equal(rChefe.ok, true);
   }
   assert.equal(expDe(s).tickets, 30); // Cap 1 + 2 + 3
   assert.equal(expDe(s).ticketsSemanais, 10); // Cap 3
-  assert.equal(statusCapitulo(s, 1).estrelas, 30);
+  assert.equal(statusCapitulo(s, 1).estrelas, fasesDoCapitulo(1) * 3);
 });
 
 test('Campanha Mini: ovo tem 3% fixos por missão vencida e não duplica ao liquidar a mesma batalha', () => {
