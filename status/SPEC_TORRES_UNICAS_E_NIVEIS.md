@@ -11,7 +11,8 @@
   - e assim por diante.
 - Isso substitui o teto acumulado (10, 23, 38, 58) das seções 13 a 15 do spec de balance.
 - Chefe de cada capítulo: nível = 10 × capítulo.
-- Fases dentro do capítulo: nível interpolado de 10 × (capítulo − 1) + 1 até 10 × capítulo, qualquer que seja o número de fases (10, 13, 15 ou 20). Confirmar a interpolação.
+- Faixa de níveis por capítulo, independente do número de fases: capítulo 1 = níveis 1 a 10; capítulo 2 = 11 a 20; capítulo N = 10(N−1)+1 até 10N. O chefe fecha em 10 × N.
+- Modos: fácil vai do nível 1 ao 120 (capítulos 1 a 12); normal, do 121 ao 240; difícil, do 241 ao 360; e assim por diante (+120 por modo).
 
 ## 2. Liberação das Torres
 
@@ -26,15 +27,19 @@
 - Dificuldade: nível 100 a 150 do Onírico.
 - Cada torre tem **400 andares** (4 dificuldades de 100 andares, como nas demais torres).
 
-### Fragmentos por andar (proposta do usuário, com ponto a confirmar)
+### Fragmentos por andar (usuário, 30/11) — fechado
 
-- Andar 1 da torre: **2 fragmentos**.
-- A partir do andar 50: **o dobro** de fragmentos.
-- Ponto a confirmar: o usuário também escreveu "4 fragmentos por fase" e "6 na dificuldade 2", com +2 a cada 50 andares. Não está claro se 2 é o ponto de partida e 4 o valor depois do andar 50, ou se 4 é o ponto de partida.
-- Regra de progressão: +2 fragmentos por andar a cada 50 andares (dificuldades 1, 2, ...). Confirmar.
+| Andares | Fragmentos por andar | Total do bloco |
+|---|---|---|
+| 1 a 50 (dificuldade 1) | 2 | 100 = uma arma única |
+| 51 a 100 (dificuldade 1) | 4 | 200 |
+| 101 a 150 (dificuldade 2) | 6 | 300 |
+| 151 a 200 (dificuldade 2) | 8 | 400 |
+| 201 a 400 (dificuldades 3 e 4) | +2 a cada 50 andares | — |
+
+- Regra: +2 fragmentos por andar a cada bloco de 50 andares.
+- Bloco de 50 andares de 2 fragmentos = 100 = uma arma única (bate com a meta de 100 fragmentos).
 
 ## 4. Pontos a confirmar
 
-1. Interpolação dos níveis dentro do capítulo (seção 1).
-2. Fragmentos: o valor inicial é 2 ou 4? O dobro a partir do andar 50 se aplica a qual valor?
-3. Torres base (Elementais) liberam no capítulo 4 também, ou só as sazonais, quinzenal, mensal e passe?
+1. Torres base (Elementais) liberam no capítulo 4 também, ou só as sazonais, quinzenal, mensal e passe?
