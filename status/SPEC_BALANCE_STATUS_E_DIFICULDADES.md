@@ -90,3 +90,13 @@ Exemplo, capítulo 12 no Infernal: multiplicador de capítulo 1,67 × multiplica
 2. **Pity do sazonal:** com 1% por invocação e pity de 200, a garantia vem em no máximo 200 invocações. Sem pity, a chance de não pegar em 200 seria de cerca de 13% (0,99^200 ≈ 0,134). O pity é o que garante o T5 no pior caso.
 3. **Custo do pity sazonal:** 200 invocações em banner de evento custam cerca de 40.000 💎 (2.000 💎 por 10 rolagens). Isso precisa ser lido junto com a monetização.
 4. **Endgame não pode depender só de poder.** Se o conteúdo de endgame for só "tenha T5", quem não pegou fica sem como avançar. O conteúdo precisa de dificuldade própria (modos e torres de 400 andares), não só de atributo.
+
+## 9. Decisões de 30/11 (usuário): farm, dificuldade e níveis
+
+- **Farm:** batalha automática e repetição automática de fase estão liberadas, para farmar recursos.
+- **Força do inimigo:** +20% a cada capítulo subsequente (substitui o +8%/+5% proposto antes).
+- **Níveis:** o teto de nível sobe **10 por capítulo**. Segunda evolução (nível 41) só aparece a partir do capítulo 4.
+
+### Conta a verificar
+
+- Com teto = 10 × capítulo, o capítulo 4 chega ao nível 40, e a segunda evolução começa em 41. Para o nível 41 aparecer exatamente no capítulo 4, o teto do capítulo N precisa ser 10 × N + 1 (11, 21, 31, 41), ou o nível 41 precisa ser liberado no início do capítulo 4. Confirmar.
