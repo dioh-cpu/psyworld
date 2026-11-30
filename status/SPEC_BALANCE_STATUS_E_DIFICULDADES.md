@@ -116,3 +116,18 @@ Nível da fase *k* do capítulo *N* = min(*k* + 10 × (*N* − 1), 10 × *N*). O
 
 1. "Começando todos level 1": a contagem é contínua (capítulo 2 começa em nível 11), ou cada capítulo recomeça em 1? Pelo exemplo do chefe do capítulo 2 (nível 20), a contagem é contínua.
 2. "Aumentando 5 fases por capítulo a cada capítulo passado": não entendi essa parte. É o número de fases de cada capítulo, ou outro aumento?
+
+## 11. Número de fases por capítulo (decisão do usuário, 30/11)
+
+- Capítulos 1 a 3: **10 fases** cada.
+- A partir do capítulo 4: acrescenta 5 fases por capítulo, com máximo de **20 fases** por capítulo.
+- Leitura usada: capítulo 4 = 15 fases; capítulo 5 em diante = 20 fases. Confirmar se o capítulo 4 é 15 e não 10.
+
+### Efeito com o nível (a verificar)
+
+Com a contagem contínua de nível, o capítulo 5 começa com 45 fases já passadas. A fase do capítulo 5 chega ao teto de 50 logo nas primeiras fases, e as fases 6 a 20 ficam todas em nível 50. Isso pode não ser o que você quer: a progressão de nível termina antes do fim do capítulo.
+
+Opções:
+1. Manter o teto, e aceitar que as fases finais do capítulo ficam iguais.
+2. Reiniciar a contagem de nível em cada capítulo (cada capítulo sobe de 1 até 10 × N, em 10 a 20 fases). Isso muda o chefe do capítulo 2, que cairia para nível 10 em vez de 20.
+3. Manter a contagem contínua, e aumentar o teto por capítulo para acompanhar o número de fases.
