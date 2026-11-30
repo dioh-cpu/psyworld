@@ -261,3 +261,10 @@ Ou seja, a progressão de nível termina cedo em cada capítulo. Ajuste a decidi
 - **18 formas** entram no banner de luz e trevas. As outras 7 são de Halloween e ficam fora desse banner.
 - Banner de luz e trevas, total: **27 de luz + 18 de trevas = 45 formas**.
 - O número 14 usado antes estava errado.
+
+## 22. Linha Lapinha vai para trevas (usuário, 30/11) — substitui a contagem da seção 21
+
+- A linha Lapinha, Lapiolho e Lapivisor (3 formas) é **trevas**, não luz.
+- Luz: 27 − 3 = **24 formas**.
+- Trevas: **18 formas** no banner (sem as 7 de Halloween).
+- Banner de luz e trevas, total: 24 + 18 = **42 formas**.
