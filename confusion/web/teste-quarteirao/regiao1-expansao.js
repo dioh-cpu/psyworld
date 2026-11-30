@@ -420,8 +420,8 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     #modal-exp .eq-sheet-stat { display:flex; justify-content:space-between; align-items:center; padding:5px 7px; margin:4px 0; border-radius:7px; background:linear-gradient(90deg,#37213dcc,#171023cc); border-left:2px solid #d7a65b; font-size:11px; }
     #modal-exp .eq-sheet-stat b { color:#fff1c9; font-variant-numeric:tabular-nums; }
     #modal-exp .eq-bonus { color:#b8e6d1; font-size:10.5px; line-height:1.35; margin-top:7px; }
-    #modal-exp .eq-sheet-stage { position:relative; display:grid; grid-template-columns:72px minmax(0,1fr) 72px; grid-template-rows:1fr auto; align-items:center; overflow:hidden; min-height:360px; background:radial-gradient(ellipse at 50% 48%,rgba(131,71,130,.45),rgba(28,16,45,.48) 46%,rgba(10,7,20,.2) 76%),url('../../../assets/confusion/interface/menus-v1/equipe/fundo.webp') center/cover; }
-    #modal-exp .eq-sheet-stage::before { content:''; position:absolute; inset:0; background:linear-gradient(90deg,#100a1a86,transparent 35%,transparent 65%,#100a1a86); pointer-events:none; }
+    #modal-exp .eq-sheet-stage { position:relative; display:grid; grid-template-columns:72px minmax(0,1fr) 72px; grid-template-rows:1fr auto; align-items:center; overflow:hidden; min-height:360px; background:url('../../../assets/confusion/interface/menus-v1/equipe/fundo.webp') center/cover; }
+    #modal-exp .eq-sheet-stage::before { content:''; position:absolute; inset:0; background:transparent; pointer-events:none; }
     #modal-exp .eq-sheet-art { z-index:1; min-width:0; height:100%; min-height:300px; display:flex; align-items:center; justify-content:center; }
     #modal-exp .eq-sheet-art img { width:170%; height:100%; max-width:none; max-height:min(72vh,620px); object-fit:contain; object-position:center; filter:drop-shadow(0 10px 14px #000c) drop-shadow(0 0 20px #e9adff55); }
     #modal-exp .eq-gear-col { position:relative;z-index:2; display:flex; flex-direction:column; justify-content:space-evenly; gap:8px; height:100%; }
