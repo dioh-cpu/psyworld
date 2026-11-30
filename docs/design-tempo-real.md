@@ -69,3 +69,13 @@ Estas perguntas **não têm resposta** e travam a implementação. Registradas p
 - `regiao1-movimento-selvagens.js` (`atualizarPasseioSelvagem`, `quadroFolha4Dir`) — movimento no mapa com folhas de 4 direções.
 - `domador-montado.js`, `regiao1-montaria.js` — posicionamento do Domador montado.
 - `regiao1-estrategia-regras.js` — funções de dano, efeitos e cura, reutilizáveis se o tempo real mantiver a mesma matemática.
+
+## Decisões fechadas (30/11, do usuário)
+- **Cooldowns**: habilidade 1 = 3 s, habilidade 2 = 5 s, habilidade 3 = 10 s. Recarga maior, habilidade mais forte. Na Campanha Mini seguem em rodadas.
+- **Gatilho da luta**: aggro automático pelo campo de visão. Sem toque e sem clique. Visão do inimigo = tela inteira em 16:9.
+- **Gatilho dos aliados**: quando o inimigo entra em 50% do alcance do Onírico aliado, o aliado corre atrás dele.
+- **Perseguição**: até 1,5× o alcance de visão. Não volta ao ponto de origem antes desse limite.
+- **Líder**: se move durante a luta, com ou sem montaria. A montaria só o deixa mais rápido. O movimento é independente do dos Oníricos. Não ataca; usa só a habilidade de apoio do Domador. Só é atingível quando os 4 Oníricos caírem.
+- **Formação**: os 4 se movem ao mesmo tempo. A IA aliada decide quando curar quem está em apuros.
+- **Recursos**: sem energia e sem opção de correr.
+- **Luta**: automática, sem clique do jogador.
