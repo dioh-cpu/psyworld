@@ -48,3 +48,17 @@ Substitui os valores antigos (T3 +30%, T4 +50%). O teto é 80% no T5 e reduz de 
 ## 5. Responsável
 
 asutaroto291 (regras e balance), com aprovação do usuário nos valores.
+
+## 6. Tabela final de bônus por categoria e tier (decisão do usuário, 30/11)
+
+Redução de 20% sobre o valor do tier acima, a cada passo. Sem piso de 10%: os valores abaixo são os finais.
+
+| Categoria | T5 | T4 | T3 | T2 | T1 |
+|---|---|---|---|---|---|
+| Sazonal | 80 | 64 | 51,2 | 41,0 | 32,8 |
+| Passe / Mensal | 70 | 56 | 44,8 | 35,8 | 28,7 |
+| Quinzenal | 60 | 48 | 38,4 | 30,7 | 24,6 |
+| Semanal | 50 | 40 | 32 | 25,6 | 20,5 |
+| Permanente | 40 | 32 | 25,6 | 20,5 | 16,4 |
+
+Racional do usuário: um T5 permanente equivale a um T4 semanal (40 contra 40), o que mantém a força próxima entre categorias.
