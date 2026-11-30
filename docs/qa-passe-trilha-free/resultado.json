@@ -27,7 +27,8 @@
       "cue": "none"
     },
     "pageErrors": [],
-    "httpErrors": []
+    "httpErrors": [],
+    "avisoApiLocal": "/api/confusion-config retorna 404 no servidor estático local; estado convidado usa save local."
   },
   {
     "viewport": "844x390",
@@ -57,7 +58,8 @@
       "cue": "none"
     },
     "pageErrors": [],
-    "httpErrors": []
+    "httpErrors": [],
+    "avisoApiLocal": "/api/confusion-config retorna 404 no servidor estático local; estado convidado usa save local."
   },
   {
     "viewport": "740x360",
@@ -87,6 +89,7 @@
       "cue": "none"
     },
     "pageErrors": [],
-    "httpErrors": []
+    "httpErrors": [],
+    "avisoApiLocal": "/api/confusion-config retorna 404 no servidor estático local; estado convidado usa save local."
   }
 ]
