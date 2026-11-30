@@ -289,7 +289,6 @@ input:not([type="checkbox"]):not([type="range"]), select {
 }
 .menu-ilustrado strong { text-shadow: 0 2px 8px #110819; font: 600 clamp(16px, 3.5vw, 22px)/1.1 var(--serif); }
 .menu-ilustrado small { color: #e0d4c5; font-size: 11px; line-height: 1.3; }
-
 /* Superfícies sem contorno decorativo. Controles e estados de foco/seleção mantêm seus sinais visuais. */
 :is(.hud-card, #zoom-ctrl, #minilog-box, #quest-banner, #minimapa-wrap,
     .modal-card, .modal-head, .interface-capa, .menu-ilustrado,
@@ -310,6 +309,8 @@ input:not([type="checkbox"]):not([type="range"]), select {
   border-color: transparent !important;
   box-shadow: none !important;
 }
+/* Legibilidade: descrições auxiliares não ficam abaixo de 13px. */
+.menu-ilustrado small { font-size: 13px; line-height: 1.35; }
 #m-atlas, #modal-atlas, #modal-mapa { --capa: var(--capa-atlas); }
 #m-mochila, #modal-mochila { --capa: var(--capa-mochila); }
 #m-codex, #modal-codex, #modal-diario { --capa: var(--capa-codex); }

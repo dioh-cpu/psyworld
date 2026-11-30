@@ -489,7 +489,32 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     #exp-crise .cr-mapa { position: relative; flex: 1 1 auto; min-height: 0; background: center / cover no-repeat; transition: background-image .4s; overflow: hidden; }
     #exp-crise .zumbi { position: absolute; width: clamp(48px, 9vw, 90px); transform: translate(-50%, -50%); animation: zandar 2.2s ease-in-out infinite alternate; filter: drop-shadow(0 3px 3px #000a); } @keyframes zandar { from { margin-left: -14px; } to { margin-left: 14px; } }
     #exp-crise .cr-baixo { padding: 8px 10px calc(8px + env(safe-area-inset-bottom, 0px)); background: rgba(26,15,34,.94); z-index: 3; } #exp-crise .cr-baixo p { margin: 2px 0 6px; font-size: 12.5px; }
-    #exp-crise .cr-etapas { display: flex; gap: 4px; margin-bottom: 6px; } #exp-crise .cr-etapas span { flex: 1; text-align: center; padding: 3px 0; font-size: 10.5px; border-radius: 6px; background: #2b1a36; } #exp-crise .cr-etapas span.on { background: #f3a458; color: #21110c; font-weight: 700; } #exp-crise .cr-etapas span.feito { background: #3f6b4a; }`;
+    #exp-crise .cr-etapas { display: flex; gap: 4px; margin-bottom: 6px; } #exp-crise .cr-etapas span { flex: 1; text-align: center; padding: 3px 0; font-size: 10.5px; border-radius: 6px; background: #2b1a36; } #exp-crise .cr-etapas span.on { background: #f3a458; color: #21110c; font-weight: 700; } #exp-crise .cr-etapas span.feito { background: #3f6b4a; }
+    /* Tipografia de leitura nos controles e rótulos menores dos menus. */
+    #modal-exp .cw-tut-balao, #modal-exp .cw-tut-balao-txt,
+    #modal-exp .torres-lista > div:first-child b, #modal-exp .torres-lista > div:first-child .tag,
+    #modal-exp .torres-unicas-lista > div:first-child b, #modal-exp .torres-unicas-lista > div:first-child .tag,
+    #modal-exp .torres-arte .torre-filtros button, #modal-exp .torres-unicas-lista .torre-seletores .torre-card,
+    #modal-exp .ref-tag small, #modal-exp .inv-stage-head small, #modal-exp .inv-ator-info span,
+    #modal-exp .inv-cadencia-arte figcaption, #modal-exp .inv-marco,
+    #modal-exp .energia-pill small, #modal-exp .equipe-pocoes p,
+    #modal-exp .ficha-stat, #modal-exp .hab-item, #modal-exp .cr-etapas span {
+      font-size: 13px !important;
+      line-height: 1.3;
+    }
+    /* In-line styles in the relic renderer used 9–12px labels; keep all usable copy readable. */
+    #modal-exp[data-tela="reliquias"] .exp-corpo :is(p, small, label, button, span, b, strong, h1, h2, h3, h4, li, summary) {
+      font-size: max(13px, 1em) !important;
+      line-height: 1.3;
+    }
+    @media (orientation: landscape) and (max-height: 500px) {
+      #modal-exp .torres-arte .torre-filtros button,
+      #modal-exp .torres-unicas-lista .torre-seletores .torre-card,
+      #modal-exp .torres-lista > div:first-child b, #modal-exp .torres-lista > div:first-child .tag,
+      #modal-exp .torres-unicas-lista > div:first-child b, #modal-exp .torres-unicas-lista > div:first-child .tag,
+      #modal-exp .ref-tag small, #modal-exp .inv-ator-info span, #modal-exp .inv-marco { font-size: 13px !important; }
+    }
+  `;
   document.head.append(css);
 
   const nav = document.createElement('div'); nav.id = 'exp-nav'; (document.getElementById('hud-rodape') || document.body).append(nav);
