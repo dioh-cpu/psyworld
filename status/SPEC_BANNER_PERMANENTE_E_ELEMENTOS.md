@@ -4,7 +4,7 @@ Decisão do usuário (30/11/2026). Complementa `SPEC_RECOMPENSAS_CAPITULOS.md` e
 
 ## 1. Banner permanente: pool cresce com os capítulos
 
-- O banner permanente contém **todos os Oníricos já criados, exceto os de Halloween**.
+- O banner permanente contém **todos os Oníricos já criados, exceto os de Halloween e os de elemento diurno ou noturno**. Esses dois elementos ficam só no banner diurno e noturno.
 - Mas a lista só cresce conforme os capítulos são concluídos. Ao concluir cada capítulo, entram novos Oníricos no pool.
 - Quando o último capítulo for concluído, o pool chega ao total de Oníricos do jogo (exceto Halloween).
 - Objetivo do usuário: não deixar o jogador chegar ao endgame rápido demais.
@@ -47,7 +47,7 @@ Hoje cada Onírico tem um elemento. A nova regra:
 
 1. **Tabela de liberação:** quantos Oníricos entram no pool em cada capítulo, ou como distribuir o total.
 2. **Elementos dos Oníricos:** a auditoria é feita pelo agente com aprovação sua, ou você quer revisar Onírico a Onírico?
-3. **Halloween:** confirmar que o banner permanente nunca inclui Oníricos de Halloween, mesmo depois do capítulo 12.
+3. **Halloween e diurno/noturno:** confirmado pelo usuário: o banner permanente nunca inclui Oníricos de Halloween nem Oníricos diurnos ou noturnos, mesmo depois do capítulo 12.
 4. **Tier do banner permanente:** a regra do capítulo (T3 nos capítulos 1 a 3, T4 nos 4 a 8, T5 do 9 em diante) continua valendo com o pool crescente? (Ver `SPEC_RECOMPENSAS_CAPITULOS.md`, item 4.)
 
 ## 7. Responsáveis (proposta)
