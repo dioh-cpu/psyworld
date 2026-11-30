@@ -635,7 +635,7 @@ def run_viewport(base_url: str, vp_name: str, vp_cfg: dict[str, Any]) -> dict[st
         page.locator('#modal-exp [data-desc-ir="equipe"]').first.click()
         page.wait_for_timeout(250)
         audit_and_shot(page, vp_name, "06", "equipe", "Equipe & Coleção", True, issues, shots)
-        page.locator("#modal-exp [data-eq-col]").first.click(force=True)
+        page.locator("#modal-exp [data-ficha-abrir]").first.click(force=True)
         page.locator("#ficha-onirico").wait_for(state="visible", timeout=6000)
         audit_and_shot(page, vp_name, "07", "ficha-evolucao", "Ficha & Evolução com Essências", True, issues, shots)
         bloq_sem_ess = page.locator("#ficha-onirico [data-evo-forma]").first.is_disabled()
