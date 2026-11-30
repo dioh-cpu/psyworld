@@ -20,24 +20,24 @@ Campanha (bônus de tier):
 | T4 (+60%) | 80 | 32 | 48 |
 | T5 (+80%) | 90 | 36 | 54 |
 
-Banners, extremos (cálculo, com a tabela por categoria):
+Permanente = Campanha (decisão do usuário, 30/11): o banner permanente usa os mesmos atributos da campanha, ou seja, a tabela de tier da seção 2 (T5 = 90/36/54). A tabela por categoria (40/32/25,6/20,5/16,4) não se aplica ao permanente.
+
+Banners de evento (cálculo, com a tabela por categoria):
 
 | Categoria | Tier | Bônus | HP | ATK | DEF |
 |---|---|---|---|---|---|
-| Permanente | T1 | 16,4% | 58,2 | 23,3 | 34,9 |
-| Permanente | T5 | 40% | 70 | 28 | 42 |
 | Semanal | T5 | 50% | 75 | 30 | 45 |
 | Quinzenal | T5 | 60% | 80 | 32 | 48 |
 | Mensal / Passe | T5 | 70% | 85 | 34 | 51 |
 | Sazonal | T1 | 32,8% | 66,4 | 26,6 | 39,8 |
 | Sazonal | T5 | 80% | 90 | 36 | 54 |
 
-Leitura: um T5 permanente (70 HP) fica acima de um T1 sazonal (66,4 HP), e abaixo de um T4 da campanha (80 HP). Isso é o esperado: a chance de T5 no permanente é 5%, contra 1% no sazonal.
+Leitura: com permanente = campanha, o T5 permanente (90 HP) fica igual ao T5 da campanha e acima de qualquer banner de evento de tier baixo. A chance de T5 no permanente é 5%, contra 1% no sazonal, então a diferença de raridade continua sendo a principal.
 
 ## 3. Problema de balance que os números mostram
 
 - **O salto entre tiers é pequeno em termos absolutos.** De T1 a T5 da campanha, o HP vai de 55 a 90 (+64%). Com base de 50, a diferença entre tiers é de poucos pontos. Sugestão: manter a tabela de bônus, mas escalar a base por tier (T5 com multiplicador maior, como o usuário pediu: "muito mais forte que os outros").
-- **Campanha T4 supera banner T5 permanente.** Isso é aceitável se o permanente for a categoria mais fácil (ele é: 5% e pity menor). Confirmar.
+- **Permanente igual à campanha:** o T5 permanente (90 HP) empata com o T5 da campanha. Não há mais o efeito de categoria no permanente. Confirmar se é isso que você quer.
 - **Dano não está definido.** Esta tabela só cobre HP, ATK e DEF. Sem a fórmula de dano, não dá para saber se um T5 realmente vence um T4. Sugestão: definir a fórmula antes de fechar os números.
 
 ## 4. Modos de dificuldade (proposta)
