@@ -59,3 +59,8 @@ Fila geral no [md global prioridade](../md%20global%20prioridade.md).
 ## Passagem (30/11, do usuário)
 - Suas pendências de código (#223, #219, #220) passam para o Use 291. Você não precisa mais fazer isso.
 - Arte e validação visual continuam com você e com o dioh292, quando o Use 291 avisar.
+
+## Câmera (30/11, do usuário)
+- Vista de cima em ângulo, altura parecida com a de um Pokétibia em versão mobile.
+- Zoom + e - disponível para o jogador.
+- Aplicar na tela de batalha em tempo real e no Idle quando o Use 291 entregar a regra.
