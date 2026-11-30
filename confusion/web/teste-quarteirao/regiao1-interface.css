@@ -773,21 +773,19 @@ input:not([type="checkbox"]):not([type="range"]), select {
 /* Batalha: mantém o título, a ordem dos turnos e os controles em áreas distintas. */
 #tela-batalha.arena { --altura-topo-campo: clamp(46px, 8vh, 56px); }
 #tela-batalha.arena .tb-campo {
-  inset: auto;
-  left: 50%;
-  top: calc(50% + (var(--altura-topo-campo) - var(--espaco-rodape)) / 2);
+  inset: 0;
   width: auto;
-  height: min(calc(100% - var(--altura-topo-campo) - var(--espaco-rodape)), 45vw, calc((100vw - 40px) * 9 / 20));
-  aspect-ratio: 20 / 9;
-  translate: -50% -50%;
+  height: auto;
+  aspect-ratio: auto;
+  translate: none;
   container-type: size;
 }
 #tela-batalha.arena .tb-campo > .un {
   top: var(--posicao-y);
-  --largura-vaga: 13.28125cqw;
-  --altura-base-sprite: 12.1875cqw;
+  --largura-vaga: clamp(64px, 10cqw, 168px);
+  --altura-base-sprite: clamp(55px, 18vh, 140px);
 }
-#tela-batalha.arena .tb-campo > .un.frente { --altura-base-sprite: 13.28125cqw; }
+#tela-batalha.arena .tb-campo > .un.frente { --altura-base-sprite: clamp(60px, 19vh, 150px); }
 #tela-batalha.arena .tb-campo > .un .un-hud { min-width: clamp(44px, 5.78125cqw, 74px); }
 #tela-batalha.arena .tb-campo > .un .un-nv { font-size: clamp(8px, .859375cqw, 11px); }
 #tela-batalha.arena .tb-campo > .un .un-hp { height: clamp(4px, .546875cqw, 7px); }
@@ -812,16 +810,12 @@ input:not([type="checkbox"]):not([type="range"]), select {
 #tela-batalha.arena .tb-tit b,
 #tela-batalha.arena .tb-tit small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-/* Em retrato, a arena deixa de ser uma faixa 20:9: dá espaço para as duas fileiras
-   de Oníricos sem empurrar a dica ou as ações para cima dos sprites. */
+/* Em retrato, mantém o cenário em tela cheia e reserva o rodapé para as ações. */
 @media (orientation: portrait) {
   #tela-batalha.arena { --espaco-rodape: clamp(152px, 20vh, 180px); --espaco-dica: 0px; }
   #tela-batalha.arena:has(.tb-tut-dom) { --espaco-dica: 76px; }
   #tela-batalha.arena .tb-campo {
-    top: calc(var(--altura-topo-campo) + (100% - var(--altura-topo-campo) - var(--espaco-rodape) - var(--espaco-dica, 0px)) / 2);
-    width: min(calc(100% - 12px), 46vh);
-    height: min(calc(100% - var(--altura-topo-campo) - var(--espaco-rodape) - var(--espaco-dica, 0px) - 12px), 46vh);
-    aspect-ratio: 1 / 1;
+    inset: 0;
   }
   #tela-batalha.arena .tb-campo > .un {
     /* O próprio campo já termina antes da dica e do rodapé; coordenadas internas não devem ser limitadas pela altura da tela. */
@@ -877,6 +871,15 @@ input:not([type="checkbox"]):not([type="range"]), select {
   #tela-batalha.arena .tb-hab:has(> button:nth-child(5):last-child) > button:nth-child(4) { grid-column: 2; }
   #tela-batalha.arena .tb-hab button i { font-size: 16px; }
   #tela-batalha.arena .tb-hab button small { font-size: 9px; }
+}
+
+/* Em paisagem móvel, reserva a dica do domador entre a arena e as ações. */
+@media (orientation: landscape) and (max-height: 500px) {
+  #tela-batalha.arena { --espaco-dica: 0px; }
+  #tela-batalha.arena:has(.tb-tut-dom) { --espaco-dica: clamp(40px, 12vh, 54px); }
+  #tela-batalha.arena .tb-campo > .un {
+    top: min(var(--posicao-y), calc(100% - var(--espaco-rodape) - var(--espaco-dica) - 3px));
+  }
 }
 
 #btn-tela-cheia-global:focus-visible { outline: 2px solid #fde68a; outline-offset: 2px; }
