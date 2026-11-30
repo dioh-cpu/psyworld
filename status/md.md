@@ -40,4 +40,4 @@ Idle: foco principal, com áreas grandes de farm e combate em tempo real.
 - `status/TUTORIAL_100.md`: ordem de trabalho, responsáveis por etapa, critério de pronto e validação. Leia antes de qualquer tarefa.
 - `status/CONTEXTO_E_GUIA.md`: contexto, decisões com data, decisões em aberto (D1 a D4), estado verificado, método e erros a evitar.
 
-| 2026-11-30 | Clareira Secreta do Cap. 1 como zona de ondas infinitas | PENDENTE | `status/SPEC_ZONA_INFINITA_CAP1.md` | Liberada após o Cap. 1; ondas infinitas em batalha única; dificuldade cresce por onda; recorde por conta. Dados de crescimento e recompensa em aberto. | Use 291, depois da remoção da Campanha principal |
+| 2026-11-30 | Clareira Secreta de cada capítulo (12 zonas) como zona de ondas infinitas | PENDENTE | `status/SPEC_ZONA_INFINITA_CAP1.md` | Liberada ao concluir o capítulo; batalha única; dificuldade cresce por onda; derrota fecha a zona, mostra recompensa e volta à dezena da queda. Dados de crescimento e recompensa em aberto. | Use 291, depois da remoção da Campanha principal |
