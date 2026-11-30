@@ -8,7 +8,7 @@ Recompensas crescem com o capítulo, mas são sempre fixas (não aleatórias):
 
 - **10× invocação do banner permanente** (10 rolagens).
 - **10 tickets** (prêmio de Torre, conforme o capítulo).
-- **1 ovo entre T1 e T4**, sorteado a partir dos Oníricos do capítulo.
+- **1 ovo entre T1 e T3**, sorteado a partir dos Oníricos do capítulo. Não sai T4 no ovo: o T4 só é liberado a partir do capítulo 4 no banner permanente, e o ovo segue a mesma lógica.
 - Dificuldade e recompensas aumentam a cada capítulo.
 
 ## 2. Tipagem e elementos por capítulo
@@ -50,6 +50,7 @@ Exemplo: uma conta nova no banner 10× só recebe T3 nos capítulos 1 a 3.
 2. Tipagem dos capítulos 2 a 4 e 6 a 12. Proposta: derivar de `LINHAGENS_REINOS`. (item 2)
 3. Confirmar que os banners sazonais ignoram a regra de tier do permanente. (item 5)
 4. O ovo sai de qual pool: só dos Oníricos do capítulo, ou de todos os já liberados? (item 1)
+5. O ovo segue o mesmo teto de tier do item 4? Proposta: sim. Ovo T3 nos capítulos 1 a 3; a partir do capítulo 4 o ovo pode ser T3 ou T4 conforme o teto; T5 só do capítulo 9 em diante, com a exceção sazonal do item 5. Confirmar.
 
 ## 7. Responsável e ordem
 
