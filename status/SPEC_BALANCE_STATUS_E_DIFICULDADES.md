@@ -168,3 +168,20 @@ Ou seja, a progressão de nível termina cedo em cada capítulo. Ajuste a decidi
 
 - Estrelas por capítulo = 3 × fases do capítulo. Acréscimo de fases acrescenta estrelas na mesma proporção.
 - Chefe de cada capítulo = última fase, com nível igual ao teto do capítulo.
+
+## 14. Opção B confirmada (decisão do usuário, 30/11) — substitui a seção 13
+
+- Nível da fase = posição da fase dentro do próprio capítulo, começando em 1 em cada capítulo.
+- **Teto de nível do capítulo = número de fases do capítulo.**
+
+| Capítulo | Fases | Níveis (1 a teto) | Teto (chefe) | Estrelas |
+|---|---|---|---|---|
+| 1 | 10 | 1 a 10 | 10 | 30 |
+| 2 | 13 | 1 a 13 | 13 | 39 |
+| 3 | 15 | 1 a 15 | 15 | 45 |
+| 4 | 20 | 1 a 20 | 20 | 60 |
+| 5 em diante | 20 | 1 a 20 | 20 | 60 |
+
+- Estrelas por capítulo = 3 × fases do capítulo.
+- Chefe = última fase do capítulo, no nível igual ao número de fases.
+- Substitui a regra de teto 10 × capítulo (seção 10) e o teto acumulado (seção 13).
