@@ -1,5 +1,5 @@
 # Bia — status
-Atualizado em 29/11/2026 na branch `coordenacao`.
+Atualizado em 30/11/2026 na branch `coordenacao`.
 
 | Data | Tarefa | Estado | PR/commit | Pendência real / dependência |
 |---|---|---|---|---|
@@ -38,3 +38,5 @@ Fila geral no [md global prioridade](../md%20global%20prioridade.md).
 - **Coordenador:** integrar #235 e #236, que já passaram pelo E2E da Bia, e decidir o fechamento do #223.
 - **DIOH292:** atualizar #237 sobre a `lab`, resolver o conflito de Relíquias e registrar o E2E da `lab` nas três resoluções. #235 e #236 já estão disponíveis para a conferência atribuída no seu status.
 - **Luna:** finalizar o #207 com a confirmação acima e conferir a `lab` em celular físico, em retrato e paisagem, quando houver aparelho ou prints.
+
+| 30/11/2026 | Ficha da Equipe: idle por forma, ações e escala do palco | FEITO | [#270](https://github.com/dioh-cpu/psyworld/pull/270) · merge `4a9b2d17` | Integrei após o #271 (`327ebe1c`), com idle frontal próprio pela forma, Level +/Tier Up/Star Up e zoom ancorado pelos pés para mostrar o Onírico inteiro. `npm test`: 477 JS + 75 Python. E2E em 1280×720, 844×390 e 740×360; 25 formas registradas com WebP correspondente, 0 erros de página/HTTP. | Sem pendência nesta parte. |

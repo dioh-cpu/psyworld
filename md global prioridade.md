@@ -1,21 +1,17 @@
 # md global prioridade
 
-Atualizado em 29/11/2026. Repositório `dioh-cpu/psyworld`; base de trabalho original em `f6b9ba6c`; retome da `lab` atual. Consulte primeiro este arquivo e depois os arquivos de `status/`. [Link público de teste](https://dioh-cpu.github.io/psyworld/confusion/web/teste-quarteirao/regiao1.html).
+Atualizado em 30/11/2026. Repositório `dioh-cpu/psyworld`; base de trabalho original em `f6b9ba6c`; `lab` após as integrações #271 e #270: `4a9b2d17` (retome sempre da `lab` atual). Consulte primeiro este arquivo e depois os arquivos de `status/`. [Link público de teste](https://dioh-cpu.github.io/psyworld/confusion/web/teste-quarteirao/regiao1.html).
 
 [Evidências e índice das 16 capturas da conversa](evidencias/prioridade-mobile/README.md). Os prints de testes estão na pasta `reproduzidas/`.
 
-## Frente atual — handoff da Bia para Luna (29/11)
+## Direção vigente — atualização 30/11
 
-| Responsável | Tarefa | Próximo passo |
-|---|---|---|
-| Luna | **Fonte global e remoção das bordas** | Ainda não foram removidas globalmente. Alterações locais em `/workspace/work/psyworld-fontes` branch `bia/fonte-sem-bordas` sobre `c820223`, sem commit/PR. Ver `status/bia.md`: CSS e Equipe com alterações parciais; os 3 tamanhos landscape passaram em menus amostrados, mas em 1280×720 textos auxiliares de Torres/Calabouços (9,58px), Relíquias (11px) e Invocação (10,5px) ainda precisam subir para pelo menos 13px. Fechar a varredura global de bordas/legibilidade antes do PR. |
-| Luna | **Equipe: ficha detalhada, filtros e ícones** | Mesma branch local `bia/fonte-sem-bordas`. Já há filtros combináveis, símbolo elemental nos cards, retratos ampliados e estrutura para 4 Relíquias + Arma Única, com rail lateral/atributos. A captura após ajuste alfa local já exibe corpo inteiro e cinco slots; não há captura validada em landscape após as últimas mudanças. Refazer e validar ficha detalhada seguindo a referência de composição do usuário (sem copiar estilo/assets), somente landscape. |
-| Luna | **Forçar landscape / bloquear portrait** | Novo pedido. #256 já tem botão fullscreen, mas não bloqueia orientação. Branch limpa pronta `bia/orientacao-landscape-lock` sobre `c820223`, sem código ainda. Implementar lock landscape após gesto/fullscreen e, se não suportado, gate portrait com instrução para girar. E2E em 1280×720, 844×390, 740×360; 390×844 deve mostrar apenas o gate. |
-| Luna | **Refúgio e batalha** | #260 já integrado em `c820223`. Escalas/ancoragem, sprites no chão, Cervomusgo F1–F3 no Refúgio; repouso/marcha no combate. O fundo portrait de #260 permanece no repo, mas fica sem uso quando o gate landscape bloqueia portrait; remover só se fizer parte do cleanup. Revalidar as telas em landscape após o lock. |
-| Bia / agente de arte/UI | **Animações no Refúgio e batalha** | PR #260 integrou loops Cervomusgo F1–F3 no Refúgio e comportamento de repouso/marcha na batalha. Ainda falta reprocessar e validar as 19 formas (38 vídeos) publicadas na branch de banner; ver `status/animacoes_banner.md` para recortes/escala e 7 direções ambíguas. |
-
-
-O usuário pediu o handoff à Luna porque a execução da Bia está terminando. O único código pronto deste ciclo integrado na `lab` é o [#260](https://github.com/dioh-cpu/psyworld/pull/260), merge `c820223`. Bordas globais ainda não foram removidas e orientação landscape não foi implementada. Não há outra alteração pronta para integrar. As alterações locais incompletas estão preservadas em `/workspace/work/psyworld-fontes` e `/workspace/work/psyworld-oniricos-animacoes`; não apagar nem assumir que foram para GitHub.
+- **Foco principal:** Idle, com áreas amplas de farm e combate em tempo real usando as habilidades do mapa.
+- **Campanha Mini:** permanece como modo secundário por turnos.
+- **Retirada de modos:** asutaroto291 prepara a remoção da Campanha principal, Mundo e Reinos, preservando a Campanha Mini. DIOH292 corrige o avanço automático entre fases nos modos mantidos e remove a faixa de habilidade que corta a sprite.
+- **Equipe:** a ficha detalhada do PR #270 foi integrada na `lab` (`4a9b2d17`), depois da dependência de animações #271 (`327ebe1c`).
+- **Arena:** Luna mantém o PR #272 aberto, pronto e validado em três resoluções; ela cuida da integração.
+- A divisão completa e as pendências por responsável estão em [`status/luna.md`](status/luna.md).
 
 ## Prioridade 0 — liberar o teste
 
