@@ -152,3 +152,19 @@ Com nível = 1 por fase (contínuo) e teto = 10 × capítulo, os capítulos 2 a 
 - Capítulo 4: começa na fase global 39, teto 40; as fases 2 a 20 ficam em 40.
 
 Ou seja, a progressão de nível termina cedo em cada capítulo. Ajuste a decidir: o teto precisa acompanhar o número de fases, por exemplo teto = total de fases até o capítulo (10, 23, 38, 58...), ou o nível sobe 1 por fase e o teto é o total acumulado.
+
+## 13. Teto de nível acompanha o total de fases (decisão do usuário, 30/11)
+
+- Nível da fase = número global da fase (1 por fase, contínuo entre capítulos).
+- **Teto do capítulo N = total de fases acumulado até o fim do capítulo N.**
+
+| Capítulo | Fases | Teto de nível (acumulado) | Estrelas no capítulo |
+|---|---|---|---|
+| 1 | 10 | 10 | 30 |
+| 2 | 13 | 23 | 39 |
+| 3 | 15 | 38 | 45 |
+| 4 | 20 | 58 | 60 |
+| 5 em diante | 20 | +20 por capítulo | 60 |
+
+- Estrelas por capítulo = 3 × fases do capítulo. Acréscimo de fases acrescenta estrelas na mesma proporção.
+- Chefe de cada capítulo = última fase, com nível igual ao teto do capítulo.
