@@ -812,7 +812,9 @@ export function criarControladorIdleUI(ctx) {
       const fragsSonho = fragmentosSonhoDe(save);
       const totalSonho = Object.values(fragsSonho).reduce((a, b) => a + (Number(b) || 0), 0);
       const sonhoHtml = Object.entries(fragsSonho).map(([el, qtd]) => {
-        const ic = `../../../assets/confusion/interface/feedback-rodada/elementos-glamour/individuais/${slugSonho(el)}.png`;
+        const ic = slugSonho(el) === 'neutro'
+          ? MV1('ficha/sonho-neutro.png')
+          : `../../../assets/confusion/interface/feedback-rodada/elementos-glamour/individuais/${slugSonho(el)}.png`;
         const fontes = ONDE_CONSEGUIR_FRAGMENTOS[el]?.fontes || [];
         const ondeTxt = fontes.length
           ? ` Onde conseguir: ${fontes.map((f) => `${f.modo} (${f.local})`).join(' · ')}.`
