@@ -1,3 +1,4 @@
+import { CAMPANHA_PRINCIPAL_ATIVA } from './regiao1-acesso-campanha.js';
 // Interface de Missões (Marcos por categoria + Paralelas dos 12 capítulos + atalhos para Diárias/Temporada e Diário R1)
 import {
   listarMarcos,
@@ -54,7 +55,7 @@ export function renderizarPainelMissoes(save, aba, { capParalela = 1, st = {} } 
       <div><b>🏆 Marcos de Progressão</b> · <span class="mut">${todos.filter((x) => x.coletado).length}/${todos.length} coletados</span></div>
       <div style="display:flex;gap:6px;flex-wrap:wrap">
         <button class="btn-sec" data-mis-abrir="diarias">📅 Diárias & Temporada</button>
-        <button class="btn-sec" data-mis-abrir="diario">📖 Diário Região 1</button>
+        ${CAMPANHA_PRINCIPAL_ATIVA ? `<button class="btn-sec" data-mis-abrir="diario">📖 Diário Região 1</button>` : ''}
         <button class="btn-pri" data-mis-coletar-tudo="1" ${prontos.length ? '' : 'disabled'}>🎁 Coletar tudo (${prontos.length})</button>
       </div>
     </div>`;

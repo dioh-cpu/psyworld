@@ -1,3 +1,4 @@
+import { CAMPANHA_PRINCIPAL_ATIVA } from './regiao1-acesso-campanha.js';
 // Conta do jogador na versão pública (/jogar): criar conta escolhendo o inicial, entrar ou continuar a campanha.
 // Conta nova: inicial escolhido entre as cinco linhas iniciais (forma base, nível 5, Tier 4) na primeira vaga, 20.000 diamantes e
 // 10 dias de VIP, uma única vez. Os exclusivos de Halloween NÃO são iniciais: só saem no Banner Mensal.
@@ -142,8 +143,8 @@ export function iniciarConta({ getSave, salvar, mostrarToast, chaveSave, resetar
     const convidado = ehConvidadoComProgresso(getSave());
     if (aba === 'criar' && convidado && !escolhido) escolhido = getSave().conta.inicial;
     let corpo = '';
-    if (!A.isEnabled()) corpo = `<p class="sub">Contas indisponíveis no momento. Você pode jogar com o save deste aparelho.</p><div class="ln"><button class="btn-pri" data-acao="local">Continuar campanha</button></div>`;
-    else if (email) corpo = `<p>Conectado como <b>${esc(email)}</b>.</p><div class="ln"><button class="btn-pri" data-acao="continuar">Continuar campanha</button><button class="btn-sec" data-acao="sair">Sair da conta</button></div>`;
+    if (!A.isEnabled()) corpo = `<p class="sub">Contas indisponíveis no momento. Você pode jogar com o save deste aparelho.</p><div class="ln"><button class="btn-pri" data-acao="local">${CAMPANHA_PRINCIPAL_ATIVA ? 'Continuar campanha' : 'Continuar jogo'}</button></div>`;
+    else if (email) corpo = `<p>Conectado como <b>${esc(email)}</b>.</p><div class="ln"><button class="btn-pri" data-acao="continuar">${CAMPANHA_PRINCIPAL_ATIVA ? 'Continuar campanha' : 'Continuar jogo'}</button><button class="btn-sec" data-acao="sair">Sair da conta</button></div>`;
     else corpo = `<div class="abas"><button class="btn-sec" aria-selected="${aba === 'entrar'}" data-aba="entrar">Entrar</button><button class="btn-sec" aria-selected="${aba === 'criar'}" data-aba="criar">Criar conta</button></div>
       ${aba === 'criar'
         ? (convidado
@@ -152,7 +153,7 @@ export function iniciarConta({ getSave, salvar, mostrarToast, chaveSave, resetar
         : ''}
       <form id="cg-form"><label>E-mail<input type="email" id="cg-email" autocomplete="email" required></label><label>Senha<input type="password" id="cg-senha" autocomplete="${aba === 'criar' ? 'new-password' : 'current-password'}" minlength="6" required></label>
       <div class="ln"><button class="btn-pri" type="submit">${aba === 'criar' ? 'Criar conta e jogar' : 'Entrar'}</button>${aba === 'entrar' ? '<button class="btn-sec" type="button" data-acao="esqueci">Esqueci a senha</button>' : ''}<button class="btn-sec" type="button" data-acao="local">${convidado ? 'Continuar como convidado' : 'Jogar sem conta'}</button></div></form>`;
-    gate.innerHTML = `<div class="cg"><h1>Confusion Waves: Double Perspective</h1><p class="sub">Idle Game · a campanha começa na Praia Inicial.</p>${corpo}<p class="msg"></p></div>`;
+    gate.innerHTML = `<div class="cg"><h1>Confusion Waves: Double Perspective</h1><p class="sub">Idle Game · ${CAMPANHA_PRINCIPAL_ATIVA ? 'a campanha começa na Praia Inicial.' : 'comece pelo Refúgio do Farol.'}</p>${corpo}<p class="msg"></p></div>`;
   }
   // Primeira entrada sem conta: escolha do inicial → Refúgio com o inicial em repouso; a Praia só abre pelo botão Campanha
   function escolherInicialLocal() {

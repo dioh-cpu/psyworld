@@ -31,6 +31,8 @@
   }
   * { box-sizing: border-box; }
   html, body { margin: 0; height: 100%; background: var(--bg); overflow: hidden; font-family: system-ui, -apple-system, sans-serif; color: var(--txt); }
+  body.cw-campanha-legada-desativada :is(#cena,#hud,#quest-banner,#barra-buffs,#aviso-saida,#setas-saidas,#cortina-transicao,#joy,#hud-rodape,#m-diario,#m-mapa48,#exp-fechar) { display: none !important; }
+  body.cw-campanha-legada-desativada #modal-exp:not([data-tela="descanso"]) #exp-fechar { display: revert !important; }
   canvas#cena { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
 
   /* HUD Compacto Idle */
