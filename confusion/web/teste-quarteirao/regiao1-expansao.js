@@ -1,3 +1,4 @@
+import { temaDeEquipe, retratoEquipe, arteHabilidadeEquipe } from './regiao1-equipe-arte.js';
 import { CSS_FORMACAO, renderFormacao } from './regiao1-formacao-ui.js';
 import { CAMPANHA_PRINCIPAL_ATIVA, destinoCampanhaAtivo } from './regiao1-acesso-campanha.js';
 // Expansão 1 (interface): navegação por modos liberados pela história, Banner/Equipe/Evolução, Caçadas e Calabouço, Guilda (contratos,
@@ -552,36 +553,75 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     }
 
     /* A Equipe é uma ficha de leitura. Formação tem controles próprios. */
-    #modal-exp:has(.eq-palco-leitura) > .exp-card { background:
-      radial-gradient(ellipse at 52% 49%, #1f426b 0, #131f38 39%, #090e1b 82%) !important; }
-    #modal-exp:has(.eq-palco-leitura) > .exp-card > :is(.modal-head,.exp-abas) { background: #101b2c; }
-    #modal-exp .eq-palco-leitura { --eq-azul: #a9dcff; --eq-linha: #627d9d55; }
-    #modal-exp .eq-palco-leitura :is(.eq-sheet-left,.eq-sheet-roster) { background: linear-gradient(160deg,#111d30,#0c1424); border: 1px solid var(--eq-linha); border-radius:7px; }
-    #modal-exp .eq-palco-leitura .eq-sheet-stage { grid-template-columns:minmax(0,1fr); grid-template-rows:minmax(0,1fr) auto; }
-    #modal-exp .eq-palco-leitura .eq-sheet-stage::before { inset:12% 2% 0; background:radial-gradient(ellipse at center,#5273a947,transparent 62%); }
-    #modal-exp .eq-palco-leitura h4, #modal-exp .eq-palco-leitura .eq-ident { color: var(--eq-azul); }
-    #modal-exp .eq-palco-leitura .eq-sheet-roster .eq-col { background:linear-gradient(95deg,#182740,#122139); border-color:#86b1dd33; }
-    #modal-exp .eq-palco-leitura .eq-roster-info > b { white-space:normal; overflow-wrap:anywhere; }
-    #modal-exp .eq-palco-leitura .eq-sheet-roster .eq-col.em-foco { background:linear-gradient(95deg,#2268ab,#173555); border-color:#8ccfff; }
-    #modal-exp .eq-palco-leitura .eq-hab-lista { list-style:none; padding:0; margin:4px 0 0; display:grid; gap:4px; }
-    #modal-exp .eq-palco-leitura .eq-hab-lista > li { border:1px solid #85b6e344; background:#192c46; border-radius:5px; padding:6px; display:grid; gap:2px; overflow-wrap:anywhere; line-height:1.2; }
-    #modal-exp .eq-palco-leitura .eq-hab-lista small { color:#c6dbf5; }
-    #modal-exp .eq-palco-leitura .eq-leitura-ficha { z-index:2; justify-self:center; margin:4px 0 0; min-height:36px; white-space:normal; }
-    #modal-exp .eq-palco-leitura .eq-sheet-left h4 { margin:7px 0 3px; }
+    #modal-exp[data-equipe-elemento] > .exp-card { padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px); background:
+      linear-gradient(90deg,#080912b9 0%,#0b11212e 38%,#0a101928 66%,#0b101b9c 100%),
+      linear-gradient(180deg,#0a0e1c3b,transparent 40%,#070d18aa 100%),
+      radial-gradient(ellipse at 54% 49%,color-mix(in srgb,var(--eq-brilho,#87b6fa) 13%,transparent),color-mix(in srgb,var(--eq-fundo,#173351) 23%,transparent)),
+      var(--eq-cenario,none) center/cover no-repeat,
+      radial-gradient(ellipse at 52% 49%, var(--eq-fundo,#1f426b) 0, #090e1b 82%) !important; }
+    #modal-exp[data-tela="equipe"] .exp-abas > button[role="tab"] { background:transparent !important; border:0 !important; border-image:none !important; border-radius:0; box-shadow:none; text-shadow:none; position:relative; font:600 clamp(13px,1.28vw,19px)/1 Georgia,serif; min-height:36px; padding:4px 12px; color:#e7d4c0; }
+    #modal-exp[data-tela="equipe"] .exp-abas > button[role="tab"] + button { border-left:1px solid #d7b47558 !important; }
+    #modal-exp[data-tela="equipe"] .exp-abas > button[role="tab"][aria-selected="true"] { color:#ffe5a9; box-shadow:inset 0 -2px #dabe84; }
+    #modal-exp[data-tela="equipe"] .exp-abas > button[role="tab"]:focus-visible { outline:2px solid #8bd7ff; outline-offset:-2px; }
+    #modal-exp[data-equipe-elemento] > .exp-card > :is(.modal-head,.exp-abas) { background:#090d17d9; max-width:none; }
+    #modal-exp[data-equipe-elemento] > .exp-card > .modal-head { margin:0; padding:5px clamp(8px,2vw,30px); border-bottom:1px solid #d3b58247; }
+    #modal-exp[data-equipe-elemento] #exp-titulo { font:700 clamp(19px,2.8vw,37px)/1.12 Georgia,serif; color:#f5d69e; }
+    #modal-exp[data-equipe-elemento] > .exp-card > .exp-abas { margin:0 0 6px; padding-inline:clamp(8px,2vw,30px); flex-wrap:nowrap; }
+    #modal-exp[data-tela="equipe"] .eq-sheet.eq-palco-leitura { grid-template-columns:clamp(130px,24vw,385px) minmax(0,1fr) clamp(150px,22vw,345px); gap:clamp(4px,1vw,14px); padding:0 clamp(7px,2vw,28px) clamp(7px,2vw,28px); }
+    #modal-exp .eq-palco-leitura { --eq-dourado:#e8c082; --eq-linha:#b89563a0; }
+    #modal-exp .eq-sheet.eq-palco-leitura :is(.eq-sheet-left,.eq-sheet-roster) { background:linear-gradient(165deg,#121421ef,#090a13e8); border:1px solid var(--eq-linha); box-shadow:inset 0 0 0 2px #1a172066,0 7px 20px #0006; border-radius:clamp(7px,1.25vw,18px); }
+    #modal-exp .eq-palco-leitura .eq-sheet-stage { grid-template-columns:clamp(36px,5.35vw,72px) minmax(0,1fr) clamp(36px,5.35vw,72px); grid-template-rows:minmax(0,1fr) auto; align-items:stretch; gap:0; padding-inline:0; }
+    #modal-exp .eq-palco-leitura .eq-sheet-stage::before { inset:8% 2% 0; background:radial-gradient(ellipse at 50% 56%,color-mix(in srgb, var(--eq-brilho,#789fdb) 28%, transparent),transparent 63%); }
+    #modal-exp .eq-palco-leitura .eq-sheet-stage .eq-gear-col { align-self:center; min-width:0; width:100%; display:grid; grid-template-columns:minmax(0,1fr); gap:clamp(5px,2.6vh,26px); justify-items:center; z-index:2; }
+    #modal-exp .eq-palco-leitura .eq-sheet-stage .eq-gear { display:grid; place-items:center; width:min(100%,66px); min-width:0; box-sizing:border-box; min-height:0; aspect-ratio:1; border:1px solid #dab67d; border-radius:9px; background:linear-gradient(140deg,#24202c,#0d111b); box-shadow:inset 0 0 0 2px #ab74484d,0 2px 8px #0009; padding:3px; }
+    #modal-exp .eq-palco-leitura .eq-sheet-stage .eq-gear[data-vazio="true"] img { opacity:.48; }
+    #modal-exp .eq-palco-leitura .eq-sheet-stage .eq-gear img { width:70%; height:70%; object-fit:contain; }
+    #modal-exp .eq-palco-leitura .eq-sheet-left h3 { color:#fff0d6; font:700 clamp(23px,3vw,46px)/1 Georgia,serif; margin:3px 0 5px; }
+    #modal-exp .eq-palco-leitura .eq-ident { color:#e9d3b1; }
+    #modal-exp .eq-palco-leitura .eq-sheet-left h4 { color:#f5dcb5; font:700 clamp(14px,1.65vw,23px)/1.17 Georgia,serif; margin:7px 0 4px; display:flex; align-items:center; gap:8px; }
+    #modal-exp .eq-palco-leitura .eq-sheet-left h4::after { content:""; height:1px; flex:1; background:linear-gradient(90deg,#dfb67c,transparent); }
+    #modal-exp .eq-palco-leitura .eq-sheet-stat { margin:0; padding:3px 1px; border-bottom-color:#d1ac7036; line-height:1.12; font-size:clamp(11px,1.17vw,16px); }
+    #modal-exp .eq-palco-leitura .eq-sheet-stat :is(i,b) { color:var(--eq-dourado); font-style:normal; }
+    #modal-exp .eq-palco-leitura .eq-sheet-roster .eq-col { background:linear-gradient(100deg,#1c202c,#0c111d); border-color:#b8935e66; padding:3px; }
+    #modal-exp .eq-palco-leitura .eq-roster-info > b { white-space:normal; overflow-wrap:anywhere; color:#fff1db; font:700 clamp(11px,1.46vw,20px)/1 Georgia,serif; }
+    #modal-exp .eq-palco-leitura .eq-sheet-roster .eq-col.em-foco { background:linear-gradient(90deg,#143053,#102546); border-color:#87cdff; box-shadow:inset 0 0 11px #1177d6aa,0 0 7px #3ba8fa93; }
+    #modal-exp .eq-palco-leitura .eq-sheet-roster .eq-retrato { width:100%; aspect-ratio:1; overflow:hidden; border:1px solid #cbaa75; border-radius:6px; background:radial-gradient(ellipse at center,#3d4864,#101523); box-sizing:border-box; }
+    #modal-exp .eq-palco-leitura .eq-retrato img { display:block; width:100%; height:100%; object-fit:contain; object-position:center; }
+    #modal-exp .eq-palco-leitura .eq-hab-lista { list-style:none; padding:0; margin:0; display:grid; gap:3px; }
+    #modal-exp .eq-palco-leitura .eq-hab-lista > li { border-bottom:1px solid #d3b58248; padding:2px 0; display:grid; align-items:center; grid-template-columns:clamp(28px,4.2vw,64px) minmax(0,1fr); gap:clamp(4px,1vw,12px); overflow-wrap:anywhere; line-height:1.12; }
+    #modal-exp .eq-palco-leitura .eq-hab-lista b { display:block; font:600 clamp(11px,1.4vw,20px)/1.1 Georgia,serif; color:#fff1dd; }
+    #modal-exp .eq-palco-leitura .eq-hab-lista small { display:block; margin-top:1px; color:#d1c6bc; font-size:clamp(8px,.9vw,12px); }
+    #modal-exp .eq-palco-leitura .eq-hab-icone { aspect-ratio:1; display:grid; place-items:center; border:1px solid #d0a769; border-radius:7px; background:radial-gradient(ellipse,color-mix(in srgb,var(--hab-luz) 34%,#120f19),#100c16 74%); box-shadow:inset 0 0 0 2px #d0a76938; color:var(--hab-luz); }
+    #modal-exp .eq-palco-leitura .eq-hab-icone :is(img,svg) { width:86%; height:86%; object-fit:contain; filter:drop-shadow(0 0 5px currentColor); }
+    #modal-exp .eq-palco-leitura .eq-leitura-ficha { z-index:2; grid-column:1/-1; justify-self:center; align-self:end; margin:4px 0 2px; min-height:40px; min-width:min(270px,85%); white-space:normal; background:linear-gradient(180deg,#48283d,#211820) !important; border:1px solid #edc083; border-radius:999px; box-shadow:inset 0 0 0 2px #b88c5350,0 4px 12px #0008; font:700 clamp(13px,1.65vw,25px)/1.08 Georgia,serif; color:#ffe8ce; }
     #modal-exp .eq-palco-leitura .eq-roster-top { position:relative; flex:0 0 auto; margin-bottom:4px; }
-    #modal-exp .eq-palco-leitura .eq-filtros-menu > summary { cursor:pointer; border:1px solid #78a7cc; background:#18324d; color:#f4f9ff; border-radius:6px; padding:7px 9px; font-weight:700; min-height:34px; box-sizing:border-box; }
+    #modal-exp .eq-palco-leitura .eq-roster-top h4 { color:#f3d5a7; font:600 clamp(12px,1.4vw,20px)/1 Georgia,serif; margin:0 0 6px; }
+    #modal-exp .eq-palco-leitura .eq-filtros-menu > summary { cursor:pointer; border:1px solid #cba979; background:#1c2333; color:#fbebd4; border-radius:6px; padding:7px 9px; font:700 clamp(13px,1.45vw,20px)/1 Georgia,serif; min-height:36px; box-sizing:border-box; }
     #modal-exp .eq-palco-leitura .eq-filtros-menu:not([open]) > .eq-filtros { display:none; }
-    #modal-exp[data-tela="equipe"] .eq-palco-leitura .eq-filtros-menu[open] > .eq-filtros { display:grid; grid-template-columns:1fr 1fr; position:absolute; inset:100% 0 auto; z-index:3; overflow:auto; max-height:min(42dvh,220px); padding:7px; box-sizing:border-box; overscroll-behavior:contain; background:#101c2d; border:1px solid #6e8baa; border-radius:7px; box-shadow:0 6px 16px #0008; }
+    #modal-exp[data-tela="equipe"] .eq-palco-leitura .eq-filtros-menu[open] > .eq-filtros { display:grid; grid-template-columns:1fr 1fr; position:absolute; inset:100% 0 auto; z-index:5; overflow:auto; max-height:min(42dvh,220px); padding:7px; box-sizing:border-box; overscroll-behavior:contain; background:#121926; border:1px solid #ad8960; border-radius:7px; box-shadow:0 6px 16px #0008; }
     #modal-exp[data-tela="equipe"] .eq-palco-leitura .eq-filtros-menu > .eq-filtros::after { content:none; }
     #modal-exp .eq-palco-leitura .eq-filtros-menu select { background:#13253e; border-color:#6e8baa; }
-    #modal-exp .eq-palco-leitura .eq-filtros-menu > summary:focus-visible { outline:2px solid #b3dfff; }
+    #modal-exp .eq-palco-leitura :is(button,summary):focus-visible { outline:2px solid #b3dfff; outline-offset:-2px; }
     #modal-exp[data-tela="equipe"] .eq-gerenciar { padding:8px; margin-block:4px; border:1px solid #6688ac88; border-radius:8px; background:#101e31; }
     #modal-exp[data-tela="equipe"] .eq-gerenciar .eq-sheet-controls { position:relative; display:grid; }
     #modal-exp[data-tela="equipe"] .eq-gerenciar .eq-level-menu { position:static; transform:none; grid-column:1/-1; }
     #modal-exp[data-tela="equipe"] .eq-gerenciar .eq-level-menu[hidden] { display:none; }
     @media (orientation:landscape) and (max-height:500px) {
-      #modal-exp .eq-palco-leitura .eq-hab-lista > li { font-size:10px; padding:4px; }
-      #modal-exp .eq-palco-leitura .eq-roster-top h4 { font-size:12px; margin-bottom:4px; }
+      #modal-exp[data-equipe-elemento] > .exp-card > .modal-head { padding-block:2px; }
+      #modal-exp[data-equipe-elemento] > .exp-card > .exp-abas { margin-bottom:3px; }
+      #modal-exp[data-equipe-elemento] .exp-abas > button[role="tab"] { min-height:29px; }
+      #modal-exp .eq-palco-leitura .eq-sheet-left h3 { font-size:22px; margin-block:2px; }
+      #modal-exp .eq-palco-leitura .eq-sheet-left h4 { margin-block:4px 2px; }
+      #modal-exp .eq-palco-leitura .eq-medidor-xp { margin:2px 0 3px; }
+      #modal-exp .eq-palco-leitura .eq-sheet-stat { font-size:10px; padding:1px; }
+      #modal-exp .eq-palco-leitura .eq-hab-lista { gap:0; }
+      #modal-exp .eq-palco-leitura .eq-hab-lista > li { padding:1px 0; grid-template-columns:clamp(25px,3.2vw,30px) minmax(0,1fr); }
+      #modal-exp .eq-palco-leitura .eq-hab-lista .eq-hab-efeito { display:none; }
+      #modal-exp .eq-palco-leitura .eq-leitura-ficha { min-height:34px; min-width:min(200px,85%); }
+      #modal-exp .eq-sheet.eq-palco-leitura :is(.eq-sheet-left,.eq-sheet-roster) { padding:6px; }
+      #modal-exp .eq-palco-leitura .eq-sheet-roster .eq-col { min-height:43px; padding:2px; }
+      #modal-exp .eq-palco-leitura .eq-sheet-roster .eq-col-focus { grid-template-columns:34px minmax(0,1fr); gap:4px; }
+      #modal-exp .eq-palco-leitura .eq-sheet-roster-list { gap:3px; }
     }
     #modal-exp .mv1-ficha { background: linear-gradient(rgba(18,10,28,.82), rgba(18,10,28,.92)), url('../../../assets/confusion/interface/menus-v1/ficha/fundo.webp') center / cover no-repeat; border-color: #fb923c; }
     #modal-exp .mv1-chefes-topo { background: linear-gradient(rgba(18,10,28,.72), rgba(18,10,28,.9)), url('../../../assets/confusion/interface/menus-v1/chefes/fundo.webp') center / cover no-repeat; }
@@ -1155,7 +1195,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       const tier = tierDaUnidade(m), est = estrelasDaUnidade(m);
       return `<div class="mini eq-col${sel ? ' em-foco' : ''}">
         <button class="eq-col-focus" data-eq-foco="${esc(m.uid)}" aria-label="Selecionar ${esc(m.especie)}" aria-pressed="${sel ? 'true' : 'false'}">
-        <div class="mini-mold"><img class="sp" src="${arteDe(m)}" alt="" loading="lazy"><img class="ov" src="${IMG(molduraDoTier(tier))}" alt="" onerror="this.style.display='none'"></div>
+        <div class="eq-retrato"><img src="${esc(retratoEquipe(m.especie) ? IMG(retratoEquipe(m.especie)) : arteDe(m))}" alt="" loading="lazy"></div>
         <span class="eq-roster-info"><b>${esc(m.especie)}</b><small>Nv.${m.nivel || 1} · <span style="color:${COR_TIER[tier] || '#cbd5e1'}">T${tier}</span> · ${badgeEstrelas(est, true)}</small></span>
         </button><button class="btn-sec eq-col-ficha" data-ficha-abrir="${m.uid}" aria-label="Abrir ficha de ${esc(m.especie)}">Ficha</button>
       </div>`;
@@ -1167,19 +1207,33 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     const inventarioIdle = emFoco && INVENTARIO_IDLE_HD.has(animSlug)
       ? resolverAnimacaoOnirico(emFoco.especie, 'idle', 'frente', animForma)?.url?.replace('/idle-frente.webm', '/inventario-idle-frente.webm')
       : null;
-    return `<div class="eq-sheet eq-palco-ficha eq-palco-leitura">
-      <section class="eq-sheet-panel eq-sheet-left" aria-label="Habilidades do Onírico selecionado">
+    const tema = temaDeEquipe(ff?.elemento);
+    const rel = emFoco ? reliquiasDe(save()) : null;
+    const pecas = emFoco ? Object.values(PARTES_RELIQUIA).map((p) => {
+      const equipada = rel.bolsa.find((item) => item.id === rel.equipadas?.[emFoco.uid]?.[p.id]);
+      const texto = equipada ? `${p.nome} · ${equipada.conjunto} +${equipada.reforco || 0}` : `${p.nome} · Vazio`;
+      return `<button type="button" class="eq-gear" data-eq-reliquias-uid="${esc(emFoco.uid)}" data-vazio="${!equipada}" aria-label="${esc(texto)}" title="${esc(texto)}"><img src="${IMG(`assets/confusion/interface/feedback-rodada/icones-loot/${p.id}-base.png`)}" alt=""></button>`;
+    }) : [];
+    const conjuntosAtributos = ff ? [['♥','HP',ff.hp],['⚔','Ataque',ff.ataque],['⛨','Defesa',ff.defesa],['➤','Velocidade',ff.velocidade]] : [];
+    return `<div class="eq-sheet eq-palco-ficha eq-palco-leitura" data-tema-equipe="${tema.id}">
+      <section class="eq-sheet-panel eq-sheet-left" aria-label="Atributos e habilidades do Onírico selecionado">
         ${ff ? `<p class="eq-ident">${esc(NOME_ELEMENTO[ff.elemento] || ff.elemento)} · ${ff.classeInfo?.icone || ''} ${esc(ff.classe)}</p>
           <h3>${esc(emFoco.especie)}</h3><span class="eq-ident">Nv. ${ff.nivel} · T${ff.tier} · ${badgeEstrelas(ff.estrelas)}</span>
           <progress class="eq-medidor-xp" value="${xpNoNivel}" max="${xpPara(ff.nivel)}" title="${xpNoNivel} / ${xpPara(ff.nivel)} XP" aria-label="Experiência para o próximo nível"></progress>
-          <h4>Habilidades (${ff.habilidades.length})</h4>
-          <ul class="eq-hab-lista">${ff.habilidades.map((hb) => `<li>
-            <b>${hb.icone} ${esc(hb.nome)}</b><small>Recarga: ${hb.recarga} turno${hb.recarga === 1 ? '' : 's'}</small>
-            ${hb.efeitos.length ? `<small>${hb.efeitos.map((ef) => `${ef.icone} ${esc(ef.nome)} (${ef.turnos}t)`).join(' · ')}</small>` : ''}
-          </li>`).join('')}</ul>` : '<h3>Nenhum Onírico</h3><p>Nenhum Onírico corresponde aos filtros.</p>'}
+          <h4>Atributos</h4>
+          ${conjuntosAtributos.map(([icone,nome,valor]) => `<div class="eq-sheet-stat"><span><i aria-hidden="true">${icone}</i> ${nome}</span><b>${Number(valor).toLocaleString('pt-BR')}</b></div>`).join('')}
+          <h4>Habilidades</h4>
+          <ul class="eq-hab-lista">${ff.habilidades.map((hb) => {
+            const arte = arteHabilidadeEquipe(hb, ff.elemento);
+            return `<li data-eq-hab="${esc(hb.id)}"><div class="eq-hab-icone" aria-hidden="true" style="--hab-luz:${arte.luz}">${arte.caminho ? `<img src="${IMG(arte.caminho)}" alt="">` : arte.svg}</div>
+              <div><b>${esc(hb.nome)}</b><small>Recarga: ${hb.recarga} turno${hb.recarga === 1 ? '' : 's'}</small>
+              ${hb.efeitos.length ? `<small class="eq-hab-efeito">${hb.efeitos.map((ef) => `${esc(ef.nome)} (${ef.turnos}t)`).join(' · ')}</small>` : ''}</div></li>`;
+          }).join('')}</ul>` : '<h3>Nenhum Onírico</h3><p>Nenhum Onírico corresponde aos filtros.</p>'}
       </section>
-      <section class="eq-sheet-panel eq-sheet-stage" aria-label="Retrato de corpo inteiro do Onírico">
+      <section class="eq-sheet-panel eq-sheet-stage" aria-label="Retrato de corpo inteiro e equipamentos do Onírico">
+        <div class="eq-gear-col">${pecas.slice(0,2).join('')}</div>
         <div class="eq-sheet-art" data-eq-enquadrar="1">${emFoco ? `<img src="${esc(arteDe(emFoco))}" alt="${esc(emFoco.especie)}" loading="eager">${inventarioIdle ? `<video src="${esc(inventarioIdle)}" aria-label="Animação frontal de ${esc(emFoco.especie)}" loop muted playsinline></video>` : ''}` : '<span>Selecione um Onírico</span>'}</div>
+        <div class="eq-gear-col">${pecas.slice(2).join('')}</div>
         ${emFoco ? `<button class="btn-sec eq-leitura-ficha" data-ficha-abrir="${esc(emFoco.uid)}">${etapaTutorialInterativo(save()) === 'pocao' ? 'Abrir ficha e usar poção' : 'Ficha &amp; Evolução'}</button>` : ''}
       </section>
       <section class="eq-sheet-panel eq-sheet-roster" aria-label="Oníricos da conta">
@@ -1629,6 +1683,17 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     observadorRefugio?.disconnect();
     observadorRefugio = null;
     $('#exp-corpo').innerHTML = h;
+    const quadroEquipe = modal.querySelector('[data-tema-equipe]');
+    if (quadroEquipe) {
+      const tema = temaDeEquipe(quadroEquipe.dataset.temaEquipe);
+      modal.dataset.equipeElemento = tema.id;
+      modal.style.setProperty('--eq-cenario', `url("${IMG(tema.cenario)}")`);
+      modal.style.setProperty('--eq-brilho', tema.brilho);
+      modal.style.setProperty('--eq-fundo', tema.fundo);
+    } else {
+      delete modal.dataset.equipeElemento;
+      for (const prop of ['--eq-cenario','--eq-brilho','--eq-fundo']) modal.style.removeProperty(prop);
+    }
     if (painel === 'formacao') {
       modal.querySelector('[data-form-busca]').value = buscaFormacao;
       atualizarBuscaFormacao();
