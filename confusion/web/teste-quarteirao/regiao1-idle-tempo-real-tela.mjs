@@ -1,0 +1,337 @@
+// Camada visual do Idle em tempo real. Recebe o estado do loop e não altera regras.
+// A integração da simulação fica em regiao1-idle.js (dioh292).
+
+export const ZOOM_IDLE_MIN = 0.65;
+export const ZOOM_IDLE_MAX = 1.5;
+export const ZOOM_IDLE_PASSO = 0.1;
+export const PIXELS_POR_UNIDADE_PADRAO = 40;
+
+const COOLDOWNS_UI = Object.freeze({ basico: 1_000, hab1: 3_000, hab2: 5_000, hab3: 10_000 });
+const HABILIDADES_UI = Object.freeze([
+  ['basico', 'B'],
+  ['hab1', '1'],
+  ['hab2', '2'],
+  ['hab3', '3'],
+]);
+
+export function limitarZoomIdle(zoom) {
+  const valor = Number(zoom);
+  if (!Number.isFinite(valor)) return 1;
+  return Math.max(ZOOM_IDLE_MIN, Math.min(ZOOM_IDLE_MAX, valor));
+}
+
+export function calcularQuadroIdle(larguraJanela, alturaJanela) {
+  const largura = Math.max(1, Number(larguraJanela) || 1280);
+  const altura = Math.max(1, Number(alturaJanela) || 720);
+  const larguraCampo = Math.min(largura, altura * (16 / 9));
+  return {
+    largura: larguraCampo,
+    altura: larguraCampo * (9 / 16),
+    esquerda: (largura - larguraCampo) / 2,
+    topo: (altura - larguraCampo * (9 / 16)) / 2,
+  };
+}
+
+export function projetarPosicaoIdle(unidade, { largura, altura, zoom = 1, camera = { x: 0, z: 0 }, pixelsPorUnidade = PIXELS_POR_UNIDADE_PADRAO } = {}) {
+  const w = Math.max(1, Number(largura) || 1280);
+  const h = Math.max(1, Number(altura) || 720);
+  const escala = limitarZoomIdle(zoom) * (w / 1280);
+  return {
+    x: w / 2 + ((Number(unidade?.x) || 0) - (Number(camera?.x) || 0)) * pixelsPorUnidade * escala,
+    y: h / 2 + ((Number(unidade?.z) || 0) - (Number(camera?.z) || 0)) * pixelsPorUnidade * escala,
+    escala,
+  };
+}
+
+export function percentualVidaIdle(unidade) {
+  const max = Math.max(1, Number(unidade?.hpMax) || 1);
+  return Math.max(0, Math.min(100, (Math.max(0, Number(unidade?.hp) || 0) / max) * 100));
+}
+
+function criarElemento(doc, tag, classe, texto = '') {
+  const el = doc.createElement(tag);
+  if (classe) el.className = classe;
+  if (texto) el.textContent = texto;
+  return el;
+}
+
+function criarUnidade(doc) {
+  const raiz = criarElemento(doc, 'div', 'cw-rt-unit');
+  const aura = criarElemento(doc, 'div', 'cw-rt-unit__aura');
+  const visual = criarElemento(doc, 'div', 'cw-rt-unit__visual');
+  const img = criarElemento(doc, 'img', 'cw-rt-unit__sprite');
+  img.alt = '';
+  img.decoding = 'async';
+  const video = criarElemento(doc, 'video', 'cw-rt-unit__sprite cw-rt-unit__video');
+  video.muted = true;
+  video.loop = true;
+  video.autoplay = true;
+  video.playsInline = true;
+  video.preload = 'metadata';
+  video.setAttribute('aria-hidden', 'true');
+  const iniciais = criarElemento(doc, 'span', 'cw-rt-unit__fallback', '✦');
+  const badge = criarElemento(doc, 'span', 'cw-rt-unit__elemento');
+  visual.append(img, video, iniciais, badge);
+
+  const nome = criarElemento(doc, 'span', 'cw-rt-unit__nome');
+  const placa = criarElemento(doc, 'div', 'cw-rt-unit__placa');
+  const vida = criarElemento(doc, 'div', 'cw-rt-unit__vida');
+  const vidaFill = criarElemento(doc, 'i', 'cw-rt-unit__vida-fill');
+  const vidaTxt = criarElemento(doc, 'span', 'cw-rt-unit__vida-txt');
+  vida.append(vidaFill, vidaTxt);
+  const cooldowns = criarElemento(doc, 'div', 'cw-rt-unit__cooldowns');
+  const cooldownNodos = {};
+  for (const [id, sigla] of HABILIDADES_UI) {
+    const nodo = criarElemento(doc, 'span', 'cw-rt-cd', sigla);
+    nodo.dataset.cooldown = id;
+    cooldowns.append(nodo);
+    cooldownNodos[id] = nodo;
+  }
+  placa.append(nome, vida, cooldowns);
+  const respawn = criarElemento(doc, 'span', 'cw-rt-unit__respawn');
+  raiz.append(aura, visual, placa, respawn);
+  return { raiz, img, video, iniciais, badge, nome, vidaFill, vidaTxt, cooldownNodos, respawn };
+}
+
+function cooldownMaximo(id, duracoes = {}) {
+  return Math.max(1, Number(duracoes[id] ?? COOLDOWNS_UI[id]) || 1);
+}
+
+/**
+ * Monta a tela visual desacoplada. `atualizar` recebe exatamente o estado imutável
+ * que o loop expõe; sprites/nomes são apenas metadados de apresentação.
+ */
+export function criarTelaIdleTempoReal({
+  raiz,
+  obterApresentacao = () => ({}),
+  duracoesCooldown = {},
+  pixelsPorUnidade = PIXELS_POR_UNIDADE_PADRAO,
+  cameraInicial = { x: 0, z: 0 },
+  onZoom = () => {},
+} = {}) {
+  if (!raiz?.ownerDocument) throw new TypeError('Passe um elemento raiz do DOM para montar o campo do Idle.');
+  const doc = raiz.ownerDocument;
+  const host = criarElemento(doc, 'section', 'cw-rt-screen');
+  host.setAttribute('aria-label', 'Campo de farm em tempo real');
+  const rotate = criarElemento(doc, 'div', 'cw-rt-rotate', 'Gire o dispositivo para jogar na horizontal.');
+  rotate.setAttribute('role', 'status');
+  const stage = criarElemento(doc, 'div', 'cw-rt-stage');
+  stage.setAttribute('aria-label', 'Campo visto de cima');
+  const mapa = criarElemento(doc, 'div', 'cw-rt-map');
+  mapa.setAttribute('aria-hidden', 'true');
+  const caminho = criarElemento(doc, 'div', 'cw-rt-path');
+  caminho.setAttribute('aria-hidden', 'true');
+  const entidades = criarElemento(doc, 'div', 'cw-rt-entities');
+  const aviso = criarElemento(doc, 'div', 'cw-rt-trigger');
+  aviso.setAttribute('aria-live', 'polite');
+  const hud = criarElemento(doc, 'div', 'cw-rt-hud');
+  const marca = criarElemento(doc, 'div', 'cw-rt-brand');
+  marca.innerHTML = '<span class="cw-rt-brand__spark">✦</span><span><b>CAMPO DE FARM</b><small>Combate automático</small></span>';
+  const area = criarElemento(doc, 'div', 'cw-rt-area');
+  const areaNome = criarElemento(doc, 'b', '', 'Área de farm');
+  const areaLinha = criarElemento(doc, 'span', '', 'Campo aberto · visão automática');
+  area.append(areaNome, areaLinha);
+  const metricas = criarElemento(doc, 'div', 'cw-rt-metrics');
+  const metricasAlvos = criarElemento(doc, 'span', '', 'ALVOS <b>0</b>');
+  const metricasAbates = criarElemento(doc, 'span', '', 'ABATES <b>0</b>');
+  metricas.append(metricasAlvos, metricasAbates);
+  const status = criarElemento(doc, 'div', 'cw-rt-status');
+  const statusDot = criarElemento(doc, 'i', 'cw-rt-status__dot');
+  const statusTexto = criarElemento(doc, 'span', '', 'Farm contínuo');
+  status.append(statusDot, statusTexto);
+  const zoom = criarElemento(doc, 'div', 'cw-rt-zoom');
+  zoom.setAttribute('aria-label', 'Zoom do campo');
+  const zoomMenos = criarElemento(doc, 'button', '', '−');
+  zoomMenos.type = 'button';
+  zoomMenos.setAttribute('aria-label', 'Diminuir zoom');
+  const zoomValor = criarElemento(doc, 'output', '', '100%');
+  const zoomMais = criarElemento(doc, 'button', '', '+');
+  zoomMais.type = 'button';
+  zoomMais.setAttribute('aria-label', 'Aumentar zoom');
+  zoom.append(zoomMenos, zoomValor, zoomMais);
+
+  stage.append(mapa, caminho, entidades, aviso);
+  hud.append(marca, area, metricas, status, zoom);
+  host.append(stage, hud, rotate);
+  raiz.replaceChildren(host);
+
+  let zoomAtual = 1;
+  let destroyed = false;
+  const unidades = new Map();
+  const leiturasAnteriores = new Map();
+  const timersImpacto = new Map();
+  const onZoomClick = (delta) => {
+    zoomAtual = limitarZoomIdle(Math.round((zoomAtual + delta) * 100) / 100);
+    zoomValor.value = `${Math.round(zoomAtual * 100)}%`;
+    zoomValor.textContent = zoomValor.value;
+    redesenharPosicoes();
+    onZoom(zoomAtual);
+  };
+  const onMenos = () => onZoomClick(-ZOOM_IDLE_PASSO);
+  const onMais = () => onZoomClick(ZOOM_IDLE_PASSO);
+  zoomMenos.addEventListener('click', onMenos);
+  zoomMais.addEventListener('click', onMais);
+  const resizeObserver = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => redesenharPosicoes());
+  resizeObserver?.observe(stage);
+
+  let ultimoEstado = null;
+  const camera = { x: Number(cameraInicial?.x) || 0, z: Number(cameraInicial?.z) || 0 };
+
+  function desenharCooldowns(nodos, mapaCooldowns) {
+    for (const [id] of HABILIDADES_UI) {
+      const restante = Math.max(0, Number(mapaCooldowns?.[id]) || 0);
+      const maximo = cooldownMaximo(id, duracoesCooldown);
+      const progresso = Math.max(0, Math.min(1, 1 - restante / maximo));
+      const nodo = nodos[id];
+      nodo.style.setProperty('--cw-cd-ready', String(progresso));
+      nodo.classList.toggle('pronto', restante <= 0);
+      nodo.title = restante > 0 ? `${id}: ${(restante / 1000).toFixed(1)} s` : `${id}: pronto`;
+      nodo.setAttribute('aria-label', nodo.title);
+    }
+  }
+
+  function desenharEntidade(unidade, lado) {
+    const uid = String(unidade?.uid ?? '');
+    if (!uid) return;
+    let nodo = unidades.get(uid);
+    if (!nodo) {
+      nodo = criarUnidade(doc);
+      nodo.raiz.dataset.uid = uid;
+      entidades.append(nodo.raiz);
+      unidades.set(uid, nodo);
+    }
+    const visual = obterApresentacao(uid, unidade) || {};
+    const aliado = Boolean(visual.aliado ?? (lado === 'aliado' || unidade.lado === 'aliado'));
+    const morto = Number(unidade.hp) <= 0;
+    const leftTop = projetarPosicaoIdle(unidade, {
+      largura: stage.clientWidth,
+      altura: stage.clientHeight,
+      zoom: zoomAtual,
+      camera,
+      pixelsPorUnidade,
+    });
+    nodo.raiz.style.left = `${leftTop.x}px`;
+    nodo.raiz.style.top = `${leftTop.y}px`;
+    nodo.raiz.style.setProperty('--cw-unit-scale', String(leftTop.escala));
+    nodo.raiz.classList.toggle('aliado', aliado);
+    nodo.raiz.classList.toggle('inimigo', !aliado);
+    nodo.raiz.classList.toggle('caido', morto);
+    const nome = String(visual.nome ?? unidade.nome ?? uid);
+    nodo.nome.textContent = nome;
+    nodo.raiz.setAttribute('aria-label', `${nome}, ${morto ? 'derrotado' : `HP ${unidade.hp} de ${unidade.hpMax}`}`);
+    const usaVideo = Boolean(visual.video);
+    nodo.video.hidden = !usaVideo;
+    nodo.img.hidden = usaVideo || !visual.sprite;
+    nodo.iniciais.hidden = usaVideo || Boolean(visual.sprite);
+    if (usaVideo && nodo.video.getAttribute('src') !== visual.video) nodo.video.src = visual.video;
+    if (!usaVideo && nodo.video.hasAttribute('src')) {
+      nodo.video.pause();
+      nodo.video.removeAttribute('src');
+      nodo.video.load();
+    }
+    if (visual.sprite && nodo.img.getAttribute('src') !== visual.sprite) nodo.img.src = visual.sprite;
+    if (!usaVideo && !visual.sprite) nodo.iniciais.textContent = String(visual.sigla ?? nome.slice(0, 1).toUpperCase());
+    const elemento = String(visual.elemento ?? unidade.elemento ?? '');
+    nodo.badge.textContent = visual.iconeElemento ?? '';
+    nodo.badge.hidden = !nodo.badge.textContent;
+    if (elemento) nodo.raiz.dataset.elemento = elemento.toLowerCase();
+    else delete nodo.raiz.dataset.elemento;
+    const hpPct = percentualVidaIdle(unidade);
+    nodo.vidaFill.style.width = `${hpPct}%`;
+    nodo.vidaTxt.textContent = `${Math.max(0, Math.round(Number(unidade.hp) || 0))}/${Math.max(1, Math.round(Number(unidade.hpMax) || 1))}`;
+    desenharCooldowns(nodo.cooldownNodos, ultimoEstado?.cooldowns?.[uid]);
+    const tempoMorto = Math.max(0, Number(unidade.mortoHaMs) || 0);
+    const tempoRespawn = Math.max(0, Number(visual.tempoRespawnMs ?? 10_000) - tempoMorto);
+    nodo.respawn.textContent = morto ? `↻ ${Math.ceil(tempoRespawn / 1000)}s` : '';
+    nodo.respawn.hidden = !morto;
+  }
+
+  function redesenharPosicoes() {
+    if (!ultimoEstado || destroyed) return;
+    const aliados = ultimoEstado.aliados || [];
+    const inimigos = ultimoEstado.inimigos || [];
+    const atuais = [...aliados, ...inimigos];
+    const idsAtuais = new Set(atuais.map((unidade) => String(unidade?.uid ?? '')).filter(Boolean));
+    for (const [uid, nodo] of unidades) {
+      if (idsAtuais.has(uid)) continue;
+      nodo.raiz.remove();
+      unidades.delete(uid);
+      leiturasAnteriores.delete(uid);
+      const timer = timersImpacto.get(uid);
+      if (timer) clearTimeout(timer);
+      timersImpacto.delete(uid);
+    }
+    for (const unidade of aliados) desenharEntidade(unidade, 'aliado');
+    for (const unidade of inimigos) desenharEntidade(unidade, 'inimigo');
+  }
+
+  function atualizar(estado, meta = {}) {
+    if (destroyed || !estado) return;
+    const atuais = [...(estado.aliados || []), ...(estado.inimigos || [])];
+    for (const unidade of atuais) {
+      const uid = String(unidade?.uid ?? '');
+      if (!uid) continue;
+      const anterior = leiturasAnteriores.get(uid);
+      const x = Number(unidade.x) || 0;
+      const z = Number(unidade.z) || 0;
+      const hp = Number(unidade.hp) || 0;
+      const nodo = unidades.get(uid);
+      const moveu = Boolean(anterior && (Math.abs(anterior.x - x) > 0.0001 || Math.abs(anterior.z - z) > 0.0001));
+      nodo?.raiz.classList.toggle('movendo', moveu);
+      if (anterior && hp < anterior.hp && nodo) {
+        nodo.raiz.classList.add('atingido');
+        const timerAnterior = timersImpacto.get(uid);
+        if (timerAnterior) clearTimeout(timerAnterior);
+        timersImpacto.set(uid, setTimeout(() => {
+          nodo.raiz.classList.remove('atingido');
+          timersImpacto.delete(uid);
+        }, 260));
+      }
+      leiturasAnteriores.set(uid, { x, z, hp });
+    }
+    ultimoEstado = estado;
+    const vivos = (estado.inimigos || []).filter((i) => Number(i.hp) > 0).length;
+    const abates = Math.max(0, Number(estado.abates) || 0);
+    areaNome.textContent = String(meta.nomeArea ?? 'Área de farm');
+    areaLinha.textContent = String(meta.subtitulo ?? 'Campo aberto · visão automática');
+    metricasAlvos.innerHTML = `ALVOS <b>${vivos}</b>`;
+    metricasAbates.innerHTML = `ABATES <b>${abates}</b>`;
+    status.classList.toggle('pausado', Boolean(estado.pausado));
+    statusTexto.textContent = estado.pausado ? 'Equipe precisa reviver' : 'Farm contínuo';
+    statusDot.classList.toggle('pausado', Boolean(estado.pausado));
+    const textoGatilho = estado.pausado
+      ? 'FARM PAUSADO · aguarde o retorno da equipe'
+      : vivos > 0
+        ? `AGGRO AUTOMÁTICO · ${vivos} ${vivos === 1 ? 'alvo no campo' : 'alvos no campo'}`
+        : 'AGGRO AUTOMÁTICO · procurando alvos na área';
+    if (aviso.textContent !== textoGatilho) aviso.textContent = textoGatilho;
+    aviso.classList.toggle('pausado', Boolean(estado.pausado));
+    redesenharPosicoes();
+  }
+
+  function destruir() {
+    if (destroyed) return;
+    destroyed = true;
+    zoomMenos.removeEventListener('click', onMenos);
+    zoomMais.removeEventListener('click', onMais);
+    resizeObserver?.disconnect();
+    for (const timer of timersImpacto.values()) clearTimeout(timer);
+    timersImpacto.clear();
+    host.remove();
+    unidades.clear();
+    leiturasAnteriores.clear();
+  }
+
+  return {
+    atualizar,
+    destruir,
+    getZoom: () => zoomAtual,
+    setZoom(valor) {
+      zoomAtual = limitarZoomIdle(valor);
+      zoomValor.value = `${Math.round(zoomAtual * 100)}%`;
+      zoomValor.textContent = zoomValor.value;
+      redesenharPosicoes();
+      onZoom(zoomAtual);
+    },
+  };
+}
