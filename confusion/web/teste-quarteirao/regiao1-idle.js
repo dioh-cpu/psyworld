@@ -332,8 +332,8 @@ function limparOvosNoctarnDoPasse(save) {
 }
 
 // ---- Pontos de Atributo do Domador (+3 pontos por nível) ----
-export function pontosDomadorDisponiveis(save) {
-  const idle = garantirEstadoIdle(save);
+export function pontosDomadorDisponiveis(save, agoraMs = Date.now()) {
+  const idle = garantirEstadoIdle(save, agoraMs);
   const nivel = nivelDeXp(idle.jogador.xp);
   const total = Math.max(0, (nivel - 1) * PONTOS_POR_NIVEL);
   const a = idle.jogador.atributos || {};
@@ -405,8 +405,8 @@ export function registrarCodexEspecie(idle, especie, { abate = false, captura = 
 // Auto ON e AFK têm chance fixa por Onírico derrotado; Sorte e raridade não alteram o teto.
 export const OVOS = { fatorDrop: OVOS_DROP_CFG.autoIdle };
 
-export function calcularStatusDetalhado(save) {
-  const idle = garantirEstadoIdle(save);
+export function calcularStatusDetalhado(save, agoraMs = Date.now()) {
+  const idle = garantirEstadoIdle(save, agoraMs);
   const nivel = nivelDeXp(idle.jogador.xp);
   const xpNivelAtual = xpDoNivel(nivel);
   const xpNecessario = xpParaProximo(nivel);
@@ -431,7 +431,7 @@ export function calcularStatusDetalhado(save) {
   const capturaExtra = 0;
   const xpMult = 1 + (a.vin || 0) * 0.03;
   const goldMult = 1 + (a.sor || 0) * 0.03;
-  const pontosDisponiveis = pontosDomadorDisponiveis(save);
+  const pontosDisponiveis = pontosDomadorDisponiveis(save, agoraMs);
 
   return {
     nivel,
@@ -492,7 +492,7 @@ export const XP_IDLE_CFG = {
 
 export function resolverAbateAuto(save, monstro, rng = Math.random, agoraMs = Date.now()) {
   const idle = garantirEstadoIdle(save, agoraMs);
-  const st = calcularStatusDetalhado(save);
+  const st = calcularStatusDetalhado(save, agoraMs);
   const nvMonstro = Math.max(1, Number(monstro?.nivel) || 1);
   const rar = nvMonstro >= 12 ? 3 : nvMonstro >= 8 ? 2 : 1;
   const gold = Math.round((goldEncontro(rar) + Math.floor(nvMonstro * 2.5)) * st.goldMult);
@@ -552,7 +552,7 @@ export function calcularGanhoOffline(save, nivelArea = 6, agoraMs = Date.now(), 
   const minutos = Math.min(720, Math.floor(diffMs / 60000)); // teto 12h
   if (minutos < 1) return null;
 
-  const st = calcularStatusDetalhado(save);
+  const st = calcularStatusDetalhado(save, agoraMs);
   const codex = bonusCodex(idle);
   const nv = Math.max(1, Number(nivelArea) || 1);
   const abates = Math.max(1, Math.floor(minutos * XP_IDLE_CFG.offlineAbatesPorMinuto));
