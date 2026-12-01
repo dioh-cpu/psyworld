@@ -154,11 +154,11 @@ Preparada em `confusion/web/teste-quarteirao/regiao1-batalha-habilidades.js` sem
 
 ## Exceção temporária de propriedade (30/11, decisão do usuário)
 
-Até a conclusão da remoção da Campanha principal, o **Use 291** é dono dos arquivos de UI e regras que essa remoção toca, mesmo que a tabela acima liste outro agente:
+Até a conclusão da remoção da Campanha principal, a **Bia** é dona dos arquivos de UI e regras que essa remoção toca, mesmo que a tabela acima liste outro agente:
 - `regiao1.html`, `regiao1.js`, `regiao1-expansao.js`, `regiao1-tutoriais-modos.js`, `regiao1-tutorial-interativo.js`, `regiao1-mundo.js`, `regiao1-reinos.js`;
 - `*-regras.js`, dados e testes de Torres e liberação (`regiao1-torres-regras.js`, `regiao1-halloween-dados.js`, `regiao1-exp-dados.js`, `regiao1-liberacao.js`).
 
-Os demais agentes não editam esses arquivos durante a remoção. Quando o Use 291 terminar, esta seção sai e a tabela volta a valer.
+Os demais agentes não editam esses arquivos durante a remoção. Quando a Bia terminar, esta seção sai e a tabela volta a valer.
 
 
 ## Leitura obrigatória (30/11)

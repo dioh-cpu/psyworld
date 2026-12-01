@@ -17,7 +17,7 @@ Este documento depende de `status/CONTEXTO_E_GUIA.md` (contexto, decisões e mé
 
 | Etapa | Responsável principal | Apoio | Regra de propriedade |
 |---|---|---|---|
-| A. Limpeza de escopo | Use 291 | asutaroto291 (regras de Torres) | Exceção temporária no `confusion/AGENTES.md` |
+| A. Limpeza de escopo | Bia (remoção da Campanha principal, Mundo e Reinos) | asutaroto291 (regras de Torres) | Exceção temporária no `confusion/AGENTES.md` |
 | B. Base de tela | Luna | Bia (conferência), dioh292 (E2E) | Arena e batalha: Luna |
 | C. Batalha em tempo real | Use 291 (regras e IA) | Luna (integração na tela) | Regras: `regiao1-tempo-real-*.js` |
 | D. Fim de batalha e fase | dioh293 (UI) ou quem estiver com a UI | dioh292 (E2E) | Confirmar dono no `AGENTES.md` antes de editar |
