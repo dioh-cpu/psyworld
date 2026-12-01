@@ -194,7 +194,7 @@ test('Campanha Mini: 3 estrelas via resumoBatalha(b) (reviver conta), liberaçã
   assert.equal(s.recompensas.diamantes, diamAntes + 20);
   assert.equal(coletarBauFase(s, '1-1').ok, false);
 
-  assert.equal(coletarBauCapitulo(s, 1, 10).premios.diamantes, 50);
+  assert.equal(coletarBauCapitulo(s, 1, 10).premios.diamantes, 100);
   assert.deepEqual(coletarBauCapitulo(s, 1, 20).premios.essencias, {
     par: CAPITULOS_CAMPANHA_MINI[0].parEssencia, menor: 4, media: 1,
   });
@@ -242,6 +242,31 @@ test('Campanha Mini: ovo tem 3% fixos por missão vencida e não duplica ao liqu
   const sem = concluirFaseCampanhaMini(sSemDrop, '1-1', bMini, { batalhaId: 'ovo-cm-sem', rng: () => 1 });
   assert.equal(sem.premios.ovos, 0);
   assert.equal(sSemDrop.idle.mochila.ovos.length, 0);
+});
+
+test('Baú 10★ paga 100 diamantes por capítulo sem reaplicar resgates antigos', () => {
+  const s = novoSave();
+  const cm = campanhaMiniDe(s);
+  for (const cap of CAPITULOS_CAMPANHA_MINI) {
+    const n = cap.capitulo;
+    for (const f of cap.fases.slice(0, 3)) cm.fases[f.id] = { vencida: true, estrelas: 3, concluidas: 1 };
+    const antes = s.recompensas.diamantes;
+    assert.equal(coletarBauCapitulo(s, n, 10).ok, false);
+    assert.equal(s.recompensas.diamantes, antes);
+    cm.fases[cap.fases[3].id] = { vencida: true, estrelas: 1, concluidas: 1 };
+    if (n === 1) {
+      const legado = desserializarEstado(serializarEstado(s));
+      campanhaMiniDe(legado).bausCapituloPagos['1:10'] = true;
+      legado.recompensas.diamantes = 50;
+      const rec = desserializarEstado(serializarEstado(legado));
+      assert.equal(coletarBauCapitulo(rec, 1, 10).jaColetado, true);
+      assert.equal(rec.recompensas.diamantes, 50);
+    }
+    assert.deepEqual(coletarBauCapitulo(s, n, 10).premios, { diamantes: 100 * n });
+    assert.equal(s.recompensas.diamantes, antes + 100 * n);
+    assert.equal(coletarBauCapitulo(s, n, 10).jaColetado, true);
+    assert.equal(s.recompensas.diamantes, antes + 100 * n);
+  }
 });
 
 test('Baú 20★ só muda no capítulo 1 e preserva resgates antigos sem tocar nas poções guardadas', () => {

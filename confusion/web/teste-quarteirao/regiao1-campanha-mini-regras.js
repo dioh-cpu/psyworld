@@ -826,8 +826,8 @@ export function coletarBauCapitulo(save, capitulo, marco, rng = Math.random) {
   save.recompensas = save.recompensas || { gold: 0, diamantes: 0, xp: 0 };
   const premios = {};
   if (marco === 10) {
-    save.recompensas.diamantes += 50;
-    premios.diamantes = 50;
+    premios.diamantes = 100 * capitulo;
+    save.recompensas.diamantes += premios.diamantes;
   } else if (capitulo === 1 && marco === 20) {
     // Este prêmio pode ser resgatado antes do primeiro chefe. Não saltar
     // dezenas de níveis nem reabrir o identificador do resgate original.

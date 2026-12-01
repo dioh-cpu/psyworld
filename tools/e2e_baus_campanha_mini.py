@@ -35,8 +35,8 @@ def verificar(browser, base, width, height, movimento):
     bau.click()
     recibo = page.locator('#cm-bau-recibo[open]')
     recibo.wait_for()
-    assert 'Diamantes' in recibo.inner_text() and '×50' in recibo.inner_text()
-    assert diamantes() == inicio + 50
+    assert 'Diamantes' in recibo.inner_text() and '×100' in recibo.inner_text()
+    assert diamantes() == inicio + 100
     assert recibo.locator('.cm-bau-tampa').evaluate('x => getComputedStyle(x).animationName') == (
         'none' if movimento == 'reduce' else 'cm-bau-abre')
     if pasta := os.getenv('QA_BAU_CAPTURA_DIR'):
@@ -48,23 +48,23 @@ def verificar(browser, base, width, height, movimento):
     continuar.press('Escape')
     assert not recibo.is_visible() and bau.is_visible()
     bau.click()
-    assert 'HISTÓRICO DO BAÚ' in recibo.inner_text() and '×50' in recibo.inner_text()
-    assert diamantes() == inicio + 50
+    assert 'HISTÓRICO DO BAÚ' in recibo.inner_text() and '×100' in recibo.inner_text()
+    assert diamantes() == inicio + 100
     continuar.click()
     page.locator('[data-cm-fase="1-1"]').click()
     page.locator('[data-cm-bau-fase="1-1"]').click()
     assert 'Diamantes' in recibo.inner_text() and '×20' in recibo.inner_text() and 'Essência menor' in recibo.inner_text()
-    assert diamantes() == inicio + 70
+    assert diamantes() == inicio + 120
     continuar.click()
     page.locator('[data-cm-fase="1-2"]').click()
     page.locator('[data-cm-bau-fase="1-2"]').click()
     assert 'não tem um recibo registrado' in recibo.inner_text()
-    assert diamantes() == inicio + 70
+    assert diamantes() == inicio + 120
     page.reload(wait_until='domcontentloaded')
     page.locator('#modal-exp.aberto [data-refugio="1"]').wait_for()
     abrir()
     bau.click()
-    assert '×50' in recibo.inner_text() and diamantes() == inicio + 70
+    assert '×100' in recibo.inner_text() and diamantes() == inicio + 120
     assert not erros, erros
     print(f'{width}×{height}: recibo exato, reabertura sem novo pagamento, reload e animação {movimento}')
     page.close()
