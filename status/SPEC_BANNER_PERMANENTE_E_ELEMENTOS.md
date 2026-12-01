@@ -101,3 +101,10 @@ Atenção: a tabela anterior dizia T4 nos capítulos 4 a 8 e T5 só do 9 em dian
 - Banner de luz e trevas e torres de luz e trevas liberam ao concluir o **capítulo 8**.
 - Substitui a liberação no capítulo 4 (banner) e no capítulo 5 citadas antes.
 - Áreas de farm: 19 elementos × 3 estágios de evolução = 57 áreas (uma por elemento em cada estágio).
+
+## 12. Áreas de farm: 19 imagens, reaproveitadas por estágio (usuário, 01/12) — substitui a seção 11 quanto ao número de imagens
+
+- São **19 imagens**, uma por elemento.
+- Cada imagem é usada pelos **3 estágios de evolução** do elemento (primeira, segunda e terceira). O estágio muda a dificuldade e o inimigo, não a arte da área.
+- Total de áreas de farm: 19 imagens, 57 locais de farm (19 × 3).
+- Nomeação: `<elemento>.webp` (ex.: `fogo.webp`), com os três estágios apontando para a mesma arte.
