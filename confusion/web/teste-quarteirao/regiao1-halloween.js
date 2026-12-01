@@ -58,6 +58,7 @@ export function iniciarHalloween({ getSave, salvar, mostrarToast, abrirModal, fe
     #modal-hw .hw-ator-info b { display: block; font-size: 11px; color: #fff7ed; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     #modal-hw .hw-ator-info span { font-size: 9.5px; }
     #modal-hw .hw-bar { display: flex; align-items: center; justify-content: space-between; gap: 7px; flex-wrap: wrap; background: rgba(28,15,38,.92); border: 1px solid #7c4a5a; border-radius: 10px; padding: 6px 9px; }
+    #modal-hw .hw-chance { flex: 1 0 100%; margin: 0; color: #fff3e7; font-size: 12px; line-height: 1.35; }
     #modal-hw .hw-marcos { display: flex; flex-wrap: wrap; gap: 5px; }
     #modal-hw .hw-marco { background: rgba(18,9,26,.85); border: 1px solid #fb923c66; border-radius: 6px; padding: 3px 7px; font-size: 11px; }
     #modal-hw .hw-acoes { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
@@ -155,10 +156,11 @@ export function iniciarHalloween({ getSave, salvar, mostrarToast, abrirModal, fe
           <div class="hw-bar">
             <div class="hw-marcos">
               <span class="hw-marco">T5: <b>${n}</b> (tot. ${h.total || 0})</span>
-              <span class="hw-marco">10★ T3/T4: <b>${m.ate10}</b></span>
-              <span class="hw-marco">50★ T4: <b>${m.ate50}</b></span>
-              <span class="hw-marco">100★ T5: <b>${m.ate100}</b></span>
+              <span class="hw-marco">10★ T3/T4: <b>${m.ate10 ?? "–"}</b></span>
+              <span class="hw-marco">50★ T4: <b>${m.ate50 ?? "–"}</b></span>
+              <span class="hw-marco">${BANNER_HW.garantiaT5}★ T5: <b>${m.ateT5}</b></span>
             </div>
+            <p class="hw-chance"><b>Abyssar (T5): ${Math.round(BANNER_HW.chances[5] * 100)}% por invocação normal.</b> Garantido na ${BANNER_HW.garantiaT5}ª sem T5. Ao sair, o contador reinicia.</p>
             <div class="hw-acoes">
               <button class="btn-sec" data-inv="1" ${h.tickets >= 1 ? '' : 'disabled'}>Invocar ×1</button>
               <button class="btn-pri" data-inv="10" ${h.tickets >= 10 ? '' : 'disabled'}>Invocar ×10</button>
@@ -170,7 +172,7 @@ export function iniciarHalloween({ getSave, salvar, mostrarToast, abrirModal, fe
     </div>`;
     if (ultimos.length) s += `<div class="bl"><h4>Resultado (${ultimos.length})</h4><div class="res">${ultimos.map((r) => { const lin = LINHAGENS_HW.find((l) => l.especie === r.especie); const sp = lin ? lin.arte[formaDoTier(r.tier)] : ''; const cls = infoClasse(lin?.classe || r.especie); return `<div class="res-card" style="color:${COR[r.tier]}"><div class="res-mold ${r.tier >= 5 ? 'm5' : ''}" style="--cor-m:${COR[r.tier]}">${sp ? `<img class="sp" src="../../../${sp}" alt="${esc(r.especie)}">` : ''}<img class="ov" src="../../../assets/confusion/interface/banner/moldura-${r.tier}.png" alt="" onerror="this.style.display='none'"></div><b>#${r.pos} ${esc(r.especie)}</b><br>T${r.tier} · ${r.estrelas || 1}★ · ${esc(cls.nome)}${r.garantia ? `<br>gar.${r.garantia}` : ''}</div>`; }).join('')}</div></div>`;
     s += `<div class="bl"><h4>Oníricos exclusivos da edição</h4><div class="grade">${LINHAGENS_HW.map((l) => { const cls = infoClasse(l.classe || l.especie); return `<div class="lin">${ph(l, 0)}<b style="color:${COR[l.tier]}">T${l.tier} · ${esc(l.especie)}</b><br><span class="mut">${cls.icone} ${esc(cls.nome)} · ${esc(l.elemento)}</span><p>${esc(l.resumo)}</p>${(KITS[l.especie] || []).map((k) => `<div>${k.icone} ${esc(k.nome)} <span class="mut">⟳${k.cd}</span></div>`).join('')}</div>`; }).join('')}</div></div>`;
-    s += `<div class="bl"><h4>Chances e regras</h4><table><tr><th>Tier</th>${[1, 2, 3, 4, 5].map((t) => `<th>T${t}</th>`).join('')}</tr><tr><td>Normal</td>${[1, 2, 3, 4, 5].map((t) => `<td>${(BANNER_HW.chances[t] * 100).toFixed(0)}%</td>`).join('')}</tr><tr><td>A cada 10</td><td>–</td><td>–</td><td>${BANNER_HW.garantia10[3] * 100}%</td><td>${BANNER_HW.garantia10[4] * 100}%</td><td>–</td></tr><tr><td>A cada 50</td><td colspan="3"></td><td>100%</td><td></td></tr><tr><td>A cada 100</td><td colspan="4"></td><td>100%</td></tr></table><p class="mut" style="margin-top:4px">Tier 5 também pode sair por sorte (3%); quando sai, a contagem reinicia. Tickets e contador ficam guardados se a edição voltar.</p></div>`;
+    s += `<div class="bl"><h4>Chances e regras</h4><table><tr><th>Tier</th>${[1, 2, 3, 4, 5].map((t) => `<th>T${t}</th>`).join('')}</tr><tr><td>Normal</td>${[1, 2, 3, 4, 5].map((t) => `<td>${(BANNER_HW.chances[t] * 100).toFixed(0)}%</td>`).join('')}</tr><tr><td>A cada 10</td><td>–</td><td>–</td><td>${BANNER_HW.garantia10[3] * 100}%</td><td>${BANNER_HW.garantia10[4] * 100}%</td><td>–</td></tr><tr><td>A cada 50</td><td colspan="3"></td><td>100%</td><td></td></tr><tr><td>Na ${BANNER_HW.garantiaT5}ª sem T5</td><td colspan="4"></td><td>100%</td></tr></table><p class="mut" style="margin-top:4px">A garantia de T5 tem prioridade sobre as demais. As garantias usam a contagem desde o último T5; tickets e contador ficam guardados se a edição voltar.</p></div>`;
     return s;
   }
   function abaColecao() {
