@@ -806,9 +806,8 @@ input:not([type="checkbox"]):not([type="range"]), select {
   inset: auto;
   left: 50%;
   top: calc(var(--altura-topo-campo) + 16px + (100% - var(--altura-topo-campo) - var(--espaco-rodape) - var(--reserva-tutoria) - 48px) / 2);
-  width: var(--largura-base-campo);
-  height: auto;
-  aspect-ratio: 16 / 9;
+  width: max(var(--largura-base-campo), min(82vw, calc(100vw - 48px)));
+  height: calc(var(--largura-base-campo) * 9 / 16);
   translate: -50% -50%;
   overflow: visible;
   background: transparent !important;
@@ -816,10 +815,10 @@ input:not([type="checkbox"]):not([type="range"]), select {
 }
 #tela-batalha.arena .tb-campo > .un {
   top: var(--posicao-y);
-  --largura-vaga: 13.28125cqw;
-  --altura-base-sprite: 12.1875cqw;
+  --largura-vaga: calc(var(--largura-base-campo) * .1328125);
+  --altura-base-sprite: calc(var(--largura-base-campo) * .121875);
 }
-#tela-batalha.arena .tb-campo > .un.frente { --altura-base-sprite: 13.28125cqw; }
+#tela-batalha.arena .tb-campo > .un.frente { --altura-base-sprite: calc(var(--largura-base-campo) * .1328125); }
 #tela-batalha.arena .tb-campo > .un .un-hud { min-width: clamp(44px, 5.78125cqw, 74px); }
 #tela-batalha.arena .tb-campo > .un .un-nv { font-size: clamp(8px, .859375cqw, 11px); }
 #tela-batalha.arena .tb-campo > .un .un-hp { height: clamp(4px, .546875cqw, 7px); }
@@ -858,16 +857,14 @@ input:not([type="checkbox"]):not([type="range"]), select {
 }
 
 @media (orientation: landscape) and (max-height: 500px) {
+  #tela-batalha.arena { --escala-sprite-mobile: 1.28; }
   #tela-batalha.arena:has(.tb-tut-dom) { --reserva-tutoria: 50px; }
-  #tela-batalha.arena .tb-campo {
-    width: max(var(--largura-base-campo), min(86vw, calc(100vw - 48px)));
-    height: calc(var(--largura-base-campo) * 9 / 16);
-  }
+  #tela-batalha.arena .tb-campo { width: max(var(--largura-base-campo), min(86vw, calc(100vw - 48px))); }
   #tela-batalha.arena .tb-campo > .un {
-    --largura-vaga: calc(var(--largura-base-campo) * .1328125);
-    --altura-base-sprite: calc(var(--largura-base-campo) * .121875);
+    --largura-vaga: calc(var(--largura-base-campo) * .1328125 * var(--escala-sprite-mobile));
+    --altura-base-sprite: calc(var(--largura-base-campo) * .121875 * var(--escala-sprite-mobile));
   }
-  #tela-batalha.arena .tb-campo > .un.frente { --altura-base-sprite: calc(var(--largura-base-campo) * .1328125); }
+  #tela-batalha.arena .tb-campo > .un.frente { --altura-base-sprite: calc(var(--largura-base-campo) * .1328125 * var(--escala-sprite-mobile)); }
   #tela-batalha.arena .tb-base { gap: clamp(6px, 2vw, 20px); }
   #tela-batalha.arena .tb-ativo { flex-basis: clamp(112px, 23vw, 220px); }
   #tela-batalha.arena .tb-hab { min-width: 0; }

@@ -52,6 +52,7 @@ const POSICOES_RETRATO = {
   a: [[36, 53], [35, 80], [14, 52], [14, 78]],
   i: [[64, 53], [65, 80], [86, 52], [86, 78]],
 };
+const ESCALA_EVOLUCAO = [1, 1.12, 1.24];
 const COR_ELEMENTO = {
   fogo: '#ffa478', agua: '#83cfff', planta: '#a0e38a', terra: '#e5ba87', luz: '#ffe395',
   trevas: '#c6a9ff', neutro: '#e2d6de', lutador: '#ff9d9c', voador: '#a9cbff',
@@ -159,9 +160,10 @@ const CSS = `
 @keyframes tb-andar { from { translate: 0 0; } to { translate: 6px -5px; } }
 /* figura ampliada: o HUD fica no lugar (sempre visível) e por cima do corpo */
 .arena .un .un-hud { z-index: 6; translate: 0 calc((1 - var(--zoom-sprite, 1)) * var(--largura-sprite) / var(--proporcao-sprite, 1)); }
-.arena .un { position: absolute; top: min(var(--posicao-y), calc(100% - var(--espaco-rodape) - 3px)); z-index: 49; width: var(--largura-vaga); display: flex; flex-direction: column; align-items: center; translate: -50% -100%; background: none; border: 0; padding: 0; color: inherit; cursor: default; transition: opacity .5s; --largura-vaga: clamp(80px, 14vw, 170px); --altura-base-sprite: clamp(55px, 22vh, 156px); --altura-sprite: calc(var(--altura-base-sprite) * var(--escala-altura-sprite, 1)); --largura-sprite: min(var(--largura-vaga), calc(var(--altura-sprite) * var(--proporcao-sprite, 1))); }
+.arena .un { position: absolute; top: min(var(--posicao-y), calc(100% - var(--espaco-rodape) - 3px)); z-index: 49; width: var(--largura-un); display: flex; flex-direction: column; align-items: center; translate: -50% -100%; background: none; border: 0; padding: 0; color: inherit; cursor: default; transition: opacity .5s; --largura-vaga: clamp(80px, 14vw, 170px); --altura-base-sprite: clamp(55px, 22vh, 156px); --largura-un: calc(var(--largura-vaga) * var(--escala-evolucao, 1)); --altura-sprite: calc(var(--altura-base-sprite) * var(--escala-altura-sprite, 1) * var(--escala-evolucao, 1)); --largura-sprite: min(var(--largura-un), calc(var(--altura-sprite) * var(--proporcao-sprite, 1))); }
 .arena .un.frente { z-index: 79; --altura-base-sprite: clamp(58px, 24vh, 170px); }
-.arena .un-fig { position: relative; display: flex; justify-content: center; align-items: flex-end; width: 100%; order: 2; } .arena .un-fig picture { display: flex; justify-content: center; align-items: flex-end; width: 100%; } .arena .un-fig img { translate: 50% 0; width: var(--largura-sprite); height: calc(var(--largura-sprite) / var(--proporcao-sprite, 1)); object-fit: contain; visibility: hidden; filter: drop-shadow(0 4px 3px rgba(0,0,0,.55)); }
+.arena .un-fig { position: relative; display: flex; justify-content: center; align-items: flex-end; width: 100%; order: 2; } .arena .un-fig picture { display: flex; justify-content: center; align-items: flex-end; width: 100%; } .arena .un-fig img { width: var(--largura-sprite); height: calc(var(--largura-sprite) / var(--proporcao-sprite, 1)); object-fit: contain; visibility: hidden; filter: drop-shadow(0 4px 3px rgba(0,0,0,.55)); }
+.arena .un-fig img.pose-ataque { position: absolute; left: 0; bottom: 0; }
 @media (orientation: portrait) { .arena .un[data-pose-retrato="1"] .un-fig img { transform: scale(var(--zoom-sprite, 1)) !important; transform-origin: 50% 100% !important; } }
 .arena .un-fig[data-anim-ativo="1"] img { visibility: hidden !important; opacity: 0 !important; }
 .arena .un-fig[data-pose-ativa="1"] img:not(.pose-ataque), .arena .un-fig[data-pose-ativa="1"] > video.anim-loop { visibility: hidden !important; opacity: 0 !important; }
@@ -338,15 +340,17 @@ function spriteNoCampo(u, artes) {
   const desejada = u.lado === 'a' ? 'direita' : 'esquerda';
   const sentido = direcao !== 'frente' && direcao !== desejada ? -1 : 1;
   const pose = POSES_BATALHA[original];
-  const tier = Math.max(1, Math.min(5, Number(u.tier ?? u.raridade) || 3));
-  // Mantém o porte da arte e deixa a diferença de tier legível sem empurrar a unidade para fora da vaga.
-  const escalaTier = [0.92, 0.96, 1, 1.06, 1.12][tier - 1];
+  // A altura de referência cresce por evolução, não por raridade. As
+  // proporções da arte e os perfis especiais continuam distintos por espécie.
+  const forma = [1, 2, 3].includes(Number(u.formaFase)) ? Number(u.formaFase) :
+    Number(/(?:\/0([123])(?:-[^/]*)?\.(?:png|webp)$|-f([123])\/)/.exec(original)?.slice(1).find(Boolean)) || null;
   return {
     src: `../../../${pose?.horizontal ?? perfil?.arquivo ?? original}`,
     srcRetrato: pose?.retrato ? `../../../${pose.retrato}` : null,
     escalaX: sentido * (perfil?.largura ?? 1),
     escalaAltura: perfil?.altura ?? 1,
-    zoom: perfil?.zoom && perfil.zoom !== 1 ? perfil.zoom : escalaTier,
+    zoom: perfil?.zoom ?? 1,
+    forma,
   };
 }
 
@@ -371,6 +375,7 @@ export function criarArena(host, { artes = {} } = {}) {
     el.style.setProperty('--posicao-x-retrato', `${xRetrato}%`);
     el.style.setProperty('--posicao-y-retrato', `${alturaRetrato}%`);
     el.style.setProperty('--posicao-y', `${altura}%`);
+    el.style.setProperty('--escala-evolucao', ESCALA_EVOLUCAO[(sprite.forma || 1) - 1]);
     if (sprite.escalaAltura !== 1) el.style.setProperty('--escala-altura-sprite', sprite.escalaAltura);
     if (sprite.zoom !== 1) el.style.setProperty('--zoom-sprite', sprite.zoom); // o HUD sobe junto com a arte ampliada (não cobre o rosto)
     const imgStyle = sprite.escalaX === 1 && sprite.zoom === 1 ? '' : `style="transform:scale(${sprite.escalaX * sprite.zoom}, ${sprite.zoom});transform-origin:50% 100%"`;
@@ -383,8 +388,7 @@ export function criarArena(host, { artes = {} } = {}) {
     const srcAtaque = arteAtaque(u.especie, u.arte || arteRaiz(u.especie, opArt));
     if (srcAtaque) { el._pose = criarPose({ fig: el.querySelector('.un-fig'), base: imagem, src: srcAtaque, lado: u.lado, escalaX: sprite.escalaX, zoom: sprite.zoom, bbox: () => bboxCache.get(imagem.currentSrc || imagem.src), especie: u.especie }); imagem.addEventListener('load', () => el._pose.preparar(), { once: true }); }
     // forma da evolução em uso (1/2/3): pelo save ou pela arte (…/0N.png) — cada forma toca o próprio loop
-    const formaAnim = Number(u.formaFase) || Number(/(?:\/0([123])(?:-[^/]*)?\.(?:png|webp)$|-f([123])\/)/.exec(u.arte || arteRaiz(u.especie, opArt) || '')?.slice(1).find(Boolean)) || null;
-    el._anim = criarLoopAnimacao({ fig: el.querySelector('.un-fig'), base: imagem, especie: u.especie, lado: u.lado, forma: formaAnim });
+    el._anim = criarLoopAnimacao({ fig: el.querySelector('.un-fig'), base: imagem, especie: u.especie, lado: u.lado, forma: sprite.forma });
     el._anim.definirAcao(entrando ? 'andar' : 'idle');
     imagem.addEventListener('error', () => { const ph = document.createElement('span'); ph.textContent = '🎃'; ph.title = 'Arte pendente'; ph.style.cssText = 'font-size:clamp(36px,12vh,80px);line-height:1'; imagem.replaceWith(ph); }, { once: true });
     campo.append(el); nos.set(u.id, { el, u, vaga }); hpVis.set(u.id, u.hp);

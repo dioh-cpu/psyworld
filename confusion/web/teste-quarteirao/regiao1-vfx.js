@@ -1164,6 +1164,14 @@ function mascaraClipe(ctx, left, top, w, h, espelhado) {
   const g = `linear-gradient(90deg,transparent ${l}px,#000 ${l + fx}px,#000 ${r - fx}px,transparent ${r}px),linear-gradient(180deg,transparent ${t}px,#000 ${t + fy}px,#000 ${b - fy}px,transparent ${b}px)`;
   return `;-webkit-mask-image:${g};-webkit-mask-composite:source-in;mask-image:${g};mask-composite:intersect`;
 }
+// A ampliação dos Oníricos no celular não amplia também os clipes. A âncora
+// continua vindo da silhueta atual para o golpe acertar o alvo visível.
+function escalaSpriteCampo(unidade) {
+  const estilo = getComputedStyle(unidade);
+  const escalaNova = (Number.parseFloat(estilo.getPropertyValue('--escala-sprite-mobile')) || 1) *
+    (Number.parseFloat(estilo.getPropertyValue('--escala-evolucao')) || 1);
+  return escalaNova;
+}
 async function tocarClipe(ctx, M, cfg, ev, src, A = null) {
   if (clipesFalhos.has(src)) return false;
   const els = alvosDe(ctx, ev).map((x) => x.el), base = els.length ? els : [ctx.no(ev.alvo) || ctx.no(ev.ator)].filter(Boolean); if (!base.length) return false;
@@ -1192,7 +1200,7 @@ async function tocarClipe(ctx, M, cfg, ev, src, A = null) {
     } else {
       const cs = grupo.map((e) => corpo(ctx, e)), pe = Math.max(...cs.map((c) => c.pe)), meio = cs.reduce((s, c) => s + c.y, 0) / cs.length;
       x = cs.reduce((s, c) => s + c.x, 0) / cs.length;
-      larg = cs.length > 1 ? (Math.max(...cs.map((c) => c.x + c.w / 2)) - Math.min(...cs.map((c) => c.x - c.w / 2))) * 1.25 : Math.max(...cs.map((c) => c.w)) * (cfg.escala || 3);
+      larg = cs.length > 1 ? (Math.max(...cs.map((c) => c.x + c.w / 2)) - Math.min(...cs.map((c) => c.x - c.w / 2))) * 1.25 : cs[0].w * (cfg.escala || 3) / escalaSpriteCampo(grupo[0]);
       top = cfg.centro != null ? meio - larg * prop * cfg.centro : pe - larg * prop * (cfg.chao ?? 0.86);
     }
     if (emArea) { const W = ctx.campo.clientWidth || 0, l0 = x - larg / 2, r0 = x + larg / 2, lim = larg * 0.18; if (W) { if (l0 < 0 && r0 < W) x += Math.min(-l0, W - r0, lim); else if (r0 > W && l0 > 0) x -= Math.min(r0 - W, l0, lim); } }
