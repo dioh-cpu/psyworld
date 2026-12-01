@@ -116,7 +116,7 @@ export function renderizarPainelMissoes(save, aba, { capParalela = 1, st = {} } 
     </button>`;
   }).join('');
 
-  const detalheHtml = sel ? `<div class="bl" style="margin-bottom:0">
+  const detalheHtml = sel ? `<div class="bl missoes-detalhe" style="margin-bottom:0">
     <h4 style="margin:0 0 4px">${esc(sel.titulo)}</h4>
     ${sel.npc ? `<div class="sub" style="margin-bottom:4px">NPC: <b>${esc(sel.npc)}</b></div>` : ''}
     <div style="font-size:12px;margin-bottom:6px">${sel.concluida
@@ -142,8 +142,8 @@ export function renderizarPainelMissoes(save, aba, { capParalela = 1, st = {} } 
     <div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:6px">${seletores}</div>
     <div style="display:flex;gap:4px;flex-wrap:wrap">${filtrosHtml}</div>
   </div>
-  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:8px;align-items:start">
-    <div class="bl" style="max-height:320px;overflow-y:auto;margin-bottom:0">${itensLista || '<p class="mut">Sem missões neste filtro.</p>'}</div>
+  <div class="missoes-paineis" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:8px;align-items:start">
+    <div class="bl missoes-lista" style="max-height:320px;overflow-y:auto;margin-bottom:0">${itensLista || '<p class="mut">Sem missões neste filtro.</p>'}</div>
     ${detalheHtml}
   </div>${npcsHtml}`;
 }
