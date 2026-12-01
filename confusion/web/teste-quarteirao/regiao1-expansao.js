@@ -9,7 +9,7 @@ import { NOME_ELEMENTO } from '../core.js';
 import { LIMITE_ALIADOS, criarUnidade } from './regiao1-estrategia-regras.js';
 import { arteDoIndividuo } from './regiao1-halloween-dados.js';
 import { hwDe, bonusDoMembro, usarPocao } from './regiao1-halloween-regras.js';
-import { tierDe, estrelasDe, faixaEstrela, bonusTier, bonusEstrelas, infoClasse, custoEvoluirEstrela, nivelDe, POCOES } from './regiao1-progressao.js';
+import { tierDe, estrelasDe, faixaEstrela, bonusTier, bonusEstrelas, infoClasse, custoEvoluirEstrela, nivelDe, POCOES, xpPara, xpTotal } from './regiao1-progressao.js';
 import { medirSilhuetaDaArte, POSICOES } from './regiao1-batalha-tela.js';
 import { ganharXpPasse, infoPasse } from './regiao1-passe-regras.js';
 import { fichaOnirico, evoluirFormaOnirico, tierDaUnidade, estrelasDaUnidade, raridadeRotulo, molduraDoTier, subirTierUnidade, subirEstrela, preverSubirEstrela, TIER_CFG, ESTRELAS_CFG } from './regiao1-criacao-regras.js';
@@ -420,6 +420,32 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     #modal-exp .equipe-pocoes h5 { margin: 0 0 4px; color: #fde68a; font-size: 12px; }
     #modal-exp .equipe-pocoes p { margin: 0 0 6px; font-size: 11px; }
     #modal-exp .eq-sheet { display:grid; grid-template-columns:minmax(164px, .78fr) minmax(300px, 1.55fr) minmax(220px, .92fr); gap:10px; min-height:0; height:100%; }
+    #modal-exp[data-tela="equipe"] .eq-sheet.eq-palco-ficha { grid-template-columns:clamp(128px,20vw,255px) minmax(0,1fr) clamp(162px,25vw,335px); gap:0; padding:0 clamp(5px,1vw,16px) 7px; box-sizing:border-box; }
+    #modal-exp .eq-palco-ficha .eq-sheet-left, #modal-exp .eq-palco-ficha .eq-sheet-roster { padding:clamp(7px,1.15vw,18px); border-radius:0; background:linear-gradient(155deg,#1a121be8,#120c16f5); box-shadow:none; }
+    #modal-exp .eq-palco-ficha .eq-sheet-left { border-right:1px solid #c9a16855; }
+    #modal-exp .eq-palco-ficha .eq-sheet-roster { border-left:1px solid #c9a16855; }
+    #modal-exp .eq-palco-ficha .eq-ident { display:block; margin:0 0 4px; line-height:1.3; color:#edc8ab; overflow-wrap:anywhere; }
+    #modal-exp .eq-palco-ficha .eq-sheet-left h3 { margin:0; color:#fff0d6; line-height:1.1; overflow-wrap:anywhere; }
+    #modal-exp .eq-palco-ficha .eq-nivel-destaque { color:#ffcd77; font-size:clamp(15px,2.2vw,24px); font-weight:750; margin-top:8px; }
+    #modal-exp .eq-palco-ficha .eq-medidor-xp { display:block; width:100%; height:5px; margin:4px 0 9px; appearance:none; border:0; background:#37242d; border-radius:6px; overflow:hidden; }
+    #modal-exp .eq-palco-ficha .eq-medidor-xp::-webkit-progress-bar { background:#37242d; }
+    #modal-exp .eq-palco-ficha .eq-medidor-xp::-webkit-progress-value { background:#e5b56b; }
+    #modal-exp .eq-palco-ficha .eq-medidor-xp::-moz-progress-bar { background:#e5b56b; }
+    #modal-exp .eq-palco-ficha .eq-sheet-stat { margin:0; padding:4px 1px; border:0; border-bottom:1px solid #d4a46928; border-radius:0; background:none; color:#f6e8dd; }
+    #modal-exp .eq-palco-ficha .eq-bonus summary { cursor:pointer; color:#e5c695; padding-block:4px; }
+    #modal-exp .eq-palco-ficha .eq-sheet-stage { min-height:0; grid-template-columns:clamp(36px,5.7vw,76px) minmax(0,1fr) clamp(36px,5.7vw,76px); grid-template-rows:minmax(0,1fr) auto; padding:6px 8px; }
+    #modal-exp .eq-palco-ficha .eq-sheet-art { min-height:0; overflow:hidden; align-self:stretch; }
+    #modal-exp[data-tela="equipe"] .eq-palco-ficha .eq-sheet-art > :is(img,video) { position:absolute; inset:auto; left:0; bottom:0; width:100%; height:100%; max-height:none; max-width:none; transform:none; object-fit:contain; object-position:center bottom; }
+    #modal-exp .eq-palco-ficha .eq-sheet-art > video { visibility:hidden; }
+    #modal-exp .eq-palco-ficha .eq-sheet-art[data-eq-animando="1"] > img { visibility:hidden; }
+    #modal-exp .eq-palco-ficha .eq-sheet-art[data-eq-animando="1"] > video { visibility:visible; }
+    #modal-exp .eq-palco-ficha .eq-gear { width:100%; }
+    #modal-exp .eq-palco-ficha .eq-gear-col { gap:3px; }
+    #modal-exp .eq-palco-ficha .eq-sheet-controls { gap:5px; padding:4px 1px 1px; border-top:1px solid #cba46b66; }
+    #modal-exp[data-tela="equipe"] .eq-palco-ficha .eq-sheet-action > button { min-height:40px; font-size:clamp(10px,1.2vw,13px); }
+    #modal-exp .eq-palco-ficha .eq-sheet-roster .eq-col { border:1px solid #c4a17135; background:linear-gradient(90deg,#281c2fcf,#211622e8); }
+    #modal-exp .eq-palco-ficha .eq-sheet-roster .eq-col.em-foco { border-color:#8bd3ee; background:linear-gradient(90deg,#25516a,#1d2d45); }
+    #modal-exp .eq-palco-ficha .eq-col-focus:focus-visible, #modal-exp .eq-palco-ficha .eq-sheet-action > button:focus-visible { outline:2px solid #ffe0a6; outline-offset:1px; }
     #modal-exp:has(.eq-sheet) { padding:0 !important; align-items:stretch !important; justify-content:stretch !important; }
     #modal-exp:has(.eq-sheet) > .exp-card { width:100vw !important; max-width:none !important; height:100dvh !important; max-height:100dvh !important; margin:0 !important; border-radius:0 !important; background:url('../../../assets/confusion/interface/menus-v1/equipe/fundo-ficha-16x9.webp') center/cover no-repeat; }
     #modal-exp .exp-card:has(.eq-sheet) > .exp-corpo { max-width:none; width:100%; min-height:0; padding:0; overflow:hidden; }
@@ -1088,19 +1114,20 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       const delta = (Number(b.nivel) || 1) - (Number(a.nivel) || 1);
       return (filtrosEquipe.ordem === 'nivel-asc' ? -delta : delta) || a.especie.localeCompare(b.especie, 'pt-BR');
     });
+    const uidFoco = selEq?.tipo === 'col' ? selEq.uid : selEq?.tipo === 'vaga' ? f[selEq.vaga] : f.find(Boolean) || null;
+    const emFoco = eq.find((m) => m.uid === uidFoco) || eq[0];
     const col = visiveis.map((m) => {
       const na = f.indexOf(m.uid); const sel = selEq?.tipo === 'col' && selEq.uid === m.uid;
       const tier = tierDaUnidade(m), est = estrelasDaUnidade(m), rar = raridadeRotulo(tier), cls = infoClasse(m.especie);
-      return `<div class="mini eq-col ${sel ? 'sel' : ''}">
+      return `<div class="mini eq-col ${sel ? 'sel' : ''}${m.uid === emFoco?.uid ? ' em-foco' : ''}">
         <button class="eq-col-focus" data-eq-col="${m.uid}" aria-label="Selecionar ${esc(m.especie)}" aria-pressed="${sel ? 'true' : 'false'}">
         <div class="mini-mold"><img class="sp" src="${arteDe(m)}" alt="" loading="lazy"><img class="ov" src="${IMG(molduraDoTier(tier))}" alt="" onerror="this.style.display='none'"></div>
         <span class="eq-roster-info"><b>${esc(m.especie)}</b><small>Nv.${m.nivel || 1} · <span style="color:${COR_TIER[tier] || '#cbd5e1'}">T${tier}</span> (${esc(rar)}) · ${badgeEstrelas(est, true)}<br><span class="mut">${cls.icone} ${esc(cls.nome)} · ${esc(NOME_ELEMENTO[m.elemento || ELEMENTO_DA_ESPECIE[m.especie] || 'neutro'] || m.elemento || 'Neutro')}</span>${na >= 0 ? ` · <span class="ok">Posição ${na + 1}</span>` : ''}</small></span>
         </button><button class="btn-sec eq-col-ficha" data-ficha-abrir="${m.uid}" aria-label="Abrir ficha de ${esc(m.especie)}">Ficha</button>
       </div>`;
     }).join('');
-    const uidFoco = selEq?.tipo === 'col' ? selEq.uid : selEq?.tipo === 'vaga' ? f[selEq.vaga] : f.find(Boolean) || null;
-    const emFoco = eq.find((m) => m.uid === (selEq?.tipo === 'col' ? selEq.uid : selEq?.tipo === 'vaga' ? f[selEq.vaga] : f.find(Boolean))) || eq[0];
     const ff = emFoco ? fichaOnirico(emFoco, save()) : null;
+    const xpNoNivel = ff ? Math.max(0, Math.min(xpPara(ff.nivel), ff.xp - xpTotal(ff.nivel))) : 0;
     const animForma = emFoco ? formaAnimacaoRepouso(emFoco, ff?.tier || tierDe(emFoco)) : 0;
     const animSlug = emFoco ? `${slugArt(emFoco.especie)}-f${animForma}` : '';
     const inventarioIdle = emFoco && INVENTARIO_IDLE_HD.has(animSlug)
@@ -1115,20 +1142,20 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     const armas = armasUnicasDe(save()), armaKey = armaDef?.linhagem, armaPos = armaKey ? armas.criadas?.[armaKey] : null;
     const armaHtml = armaDef ? `<button class="eq-gear" data-eq-reliquias-uid="${esc(emFoco.uid)}" title="Arma única · abrir Relíquias"><img src="${IMG('assets/confusion/interface/feedback-rodada/icones-loot/arma-unica-base.png')}" alt=""><b>Arma única</b><span>${armaPos ? `+${armaPos.reforco || 0}` : 'Não forjada'}</span></button>` : '';
     const formacaoCompacta = vagas;
-    return `<div class="eq-sheet">
+    return `<div class="eq-sheet eq-palco-ficha">
       <section class="eq-sheet-panel eq-sheet-left" aria-label="Status do Onírico selecionado">
-        ${ff ? `<h3>${esc(emFoco.especie)}</h3><p class="eq-ident">Nv.${ff.nivel} · T${ff.tier} ${esc(raridadeRotulo(ff.tier))} · ${badgeEstrelas(ff.estrelas)}<br>${esc(ff.elemento)} · ${ff.classeInfo?.icone || ''} ${esc(ff.classe)}</p>
+        ${ff ? `<p class="eq-ident">${esc(NOME_ELEMENTO[ff.elemento] || ff.elemento)} · ${ff.classeInfo?.icone || ''} ${esc(ff.classe)}</p><h3>${esc(emFoco.especie)}</h3><span class="eq-ident">T${ff.tier} · ${esc(raridadeRotulo(ff.tier))} · ${badgeEstrelas(ff.estrelas)}</span>
+          <div class="eq-nivel-destaque">Nv. ${ff.nivel}</div><progress class="eq-medidor-xp" value="${xpNoNivel}" max="${xpPara(ff.nivel)}" title="${xpNoNivel} / ${xpPara(ff.nivel)} XP" aria-label="Experiência para o próximo nível"></progress>
           <div class="eq-sheet-stat"><span>❤ HP</span><b>${Number(ff.hp).toLocaleString('pt-BR')}</b></div><div class="eq-sheet-stat"><span>⚔ Ataque</span><b>${Number(ff.ataque).toLocaleString('pt-BR')}</b></div><div class="eq-sheet-stat"><span>🛡 Defesa</span><b>${Number(ff.defesa).toLocaleString('pt-BR')}</b></div><div class="eq-sheet-stat"><span>➤ Velocidade</span><b>${Number(ff.velocidade).toLocaleString('pt-BR')}</b></div>
-          <div class="eq-bonus"><b>Bônus aplicados</b><br>Tier T${ff.tier}: +${fmtPct(ff.bonusTier)} atributos<br>Estrelas ${ff.estrelas}★: +${fmtPct(ff.bonusEstrelas)}<br>${ff.categoriaPoder === 'exclusivo_banner' ? 'Exclusivo de banner: +30% poder' : ff.categoriaPoder === 'chefe_recrutado' ? 'Chefe recrutado: +20% poder' : 'Poder base da linhagem'}</div>` : '<h3>Equipe vazia</h3><p>Adicione Oníricos à formação para ver os atributos.</p>'}
+          <details class="eq-bonus"><summary>Bônus aplicados</summary>Tier T${ff.tier}: +${fmtPct(ff.bonusTier)} atributos<br>Estrelas ${ff.estrelas}★: +${fmtPct(ff.bonusEstrelas)}<br>${ff.categoriaPoder === 'exclusivo_banner' ? 'Exclusivo de banner: +30% poder' : ff.categoriaPoder === 'chefe_recrutado' ? 'Chefe recrutado: +20% poder' : 'Poder base da linhagem'}</details>` : '<h3>Equipe vazia</h3><p>Adicione Oníricos à formação para ver os atributos.</p>'}
         <div style="margin-top:9px"><b style="color:#ffe3a1;font-size:11px">FORMAÇÃO ${f.filter(Boolean).length}/4</b><div class="eq-form-compact">${formacaoCompacta}</div></div>
         ${selEq?.tipo === 'vaga' && f[selEq.vaga] ? `<button class="btn-sec" data-eq-tirar="${selEq.vaga}" style="width:100%;margin-top:4px">Retirar da posição ${selEq.vaga + 1}</button>` : ''}${selEq ? '<button class="btn-sec" data-eq-cancelar="1" style="width:100%;margin-top:4px">Cancelar seleção</button>' : ''}
         ${uidFoco ? `<button class="btn-pri" data-ficha-abrir="${uidFoco}" style="width:100%;margin-top:6px">Ficha &amp; Evolução</button>` : ''}
       </section>
       <section class="eq-sheet-panel eq-sheet-stage" aria-label="Onírico e equipamentos">
         <div class="eq-gear-col">${relItems.slice(0, 2).join('')}</div>
-        <div class="eq-sheet-art">${emFoco ? `<img src="${esc(arteDe(emFoco))}" alt="${esc(emFoco.especie)}" loading="eager"${inventarioIdle ? ' style="display:none"' : ''}>${inventarioIdle ? `<video src="${esc(inventarioIdle)}" aria-label="Animação frontal de ${esc(emFoco.especie)}" autoplay loop muted playsinline onerror="this.style.display='none';this.previousElementSibling.style.display='' "></video>` : ''}` : '<span>Selecione um Onírico</span>'}</div>
-        <div class="eq-gear-col">${relItems.slice(2).join('')}</div>
-        ${armaHtml ? `<div class="eq-gear-foot">${armaHtml}</div>` : ''}
+        <div class="eq-sheet-art" data-eq-enquadrar="1">${emFoco ? `<img src="${esc(arteDe(emFoco))}" alt="${esc(emFoco.especie)}" loading="eager">${inventarioIdle ? `<video src="${esc(inventarioIdle)}" aria-label="Animação frontal de ${esc(emFoco.especie)}" loop muted playsinline></video>` : ''}` : '<span>Selecione um Onírico</span>'}</div>
+        <div class="eq-gear-col">${relItems.slice(2).join('')}${armaHtml}</div>
         ${renderAcoesFicha(eq, emFoco)}
       </section>
       <section class="eq-sheet-panel eq-sheet-roster" aria-label="Oníricos da conta"><h4>Oníricos · ${eq.length}</h4>${renderFiltrosEquipe(atributos)}<div class="eq-sheet-roster-list">${col || '<p>Nenhum Onírico corresponde aos filtros.</p>'}</div></section>
@@ -1554,6 +1581,26 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
         video.addEventListener('error', falhar);
         video.play().catch(falhar);
       }
+    }
+    const palcoEquipe = modal.querySelector('[data-eq-enquadrar]');
+    if (palcoEquipe) {
+      const imagem = palcoEquipe.querySelector('img'), video = palcoEquipe.querySelector('video');
+      const ajustarPalco = () => {
+        if (!palcoEquipe.isConnected) return;
+        if (imagem) enquadrarMediaRefugio(imagem, palcoEquipe);
+        palcoEquipe.dataset.eqAnimando = video && !video.paused && enquadrarMediaRefugio(video, palcoEquipe) ? '1' : '0';
+      };
+      if (typeof ResizeObserver === 'function') {
+        observadorRefugio = new ResizeObserver(ajustarPalco);
+        observadorRefugio.observe(palcoEquipe);
+      }
+      imagem?.addEventListener('load', ajustarPalco, { once: true });
+      if (video && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        video.addEventListener('playing', ajustarPalco);
+        video.addEventListener('error', () => { palcoEquipe.dataset.eqAnimando = '0'; });
+        video.play().catch(() => { palcoEquipe.dataset.eqAnimando = '0'; });
+      }
+      ajustarPalco();
     }
     const btnVoltarRef = modal.querySelector('.btn-voltar-refugio');
     if (btnVoltarRef) btnVoltarRef.hidden = (painel === 'descanso');
