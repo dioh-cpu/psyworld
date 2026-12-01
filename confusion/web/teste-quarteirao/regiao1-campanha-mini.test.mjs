@@ -19,6 +19,7 @@ import {
   batalhaRapidaCampanhaMini,
   coletarBauFase,
   coletarBauCapitulo,
+  campanhaMiniDe,
 } from './regiao1-campanha-mini-regras.js';
 import { criarEstadoInicial, serializarEstado, desserializarEstado } from './regiao1-estado.js';
 import { garantirEstadoIdle } from './regiao1-idle.js';
@@ -194,7 +195,9 @@ test('Campanha Mini: 3 estrelas via resumoBatalha(b) (reviver conta), liberaçã
   assert.equal(coletarBauFase(s, '1-1').ok, false);
 
   assert.equal(coletarBauCapitulo(s, 1, 10).premios.diamantes, 50);
-  assert.equal(coletarBauCapitulo(s, 1, 20).premios.pocao_xp_g, 1);
+  assert.deepEqual(coletarBauCapitulo(s, 1, 20).premios.essencias, {
+    par: CAPITULOS_CAMPANHA_MINI[0].parEssencia, menor: 4, media: 1,
+  });
   assert.equal(coletarBauCapitulo(s, 1, 30).premios.reliquia.raridade, 'rara');
   assert.equal(coletarBauCapitulo(s, 1, 30).ok, false);
 
@@ -239,6 +242,33 @@ test('Campanha Mini: ovo tem 3% fixos por missão vencida e não duplica ao liqu
   const sem = concluirFaseCampanhaMini(sSemDrop, '1-1', bMini, { batalhaId: 'ovo-cm-sem', rng: () => 1 });
   assert.equal(sem.premios.ovos, 0);
   assert.equal(sSemDrop.idle.mochila.ovos.length, 0);
+});
+
+test('Baú 20★ só muda no capítulo 1 e preserva resgates antigos sem tocar nas poções guardadas', () => {
+  const s = novoSave();
+  const cm = campanhaMiniDe(s);
+  for (const cap of CAPITULOS_CAMPANHA_MINI.slice(0, 2)) {
+    for (const f of cap.fases.slice(0, 7)) cm.fases[f.id] = { vencida: true, estrelas: 3, concluidas: 1 };
+  }
+  const par = CAPITULOS_CAMPANHA_MINI[0].parEssencia;
+  hwDe(s).pocoes.pocao_xp_g = 2;
+  const legado = desserializarEstado(serializarEstado(s));
+  campanhaMiniDe(legado).bausCapituloPagos['1:20'] = true;
+  const rec = desserializarEstado(serializarEstado(legado));
+  assert.equal(coletarBauCapitulo(rec, 1, 20).jaColetado, true);
+  assert.equal(hwDe(rec).pocoes.pocao_xp_g, 2);
+  assert.equal(saldoEssencia(rec, par, 'menor'), 0);
+  assert.equal(saldoEssencia(rec, par, 'media'), 0);
+
+  const novo = coletarBauCapitulo(s, 1, 20);
+  assert.deepEqual(novo.premios, { essencias: { par, menor: 4, media: 1 } });
+  assert.equal(cm.bausCapituloPagos['1:20'], true);
+  assert.equal(saldoEssencia(s, par, 'menor'), 4);
+  assert.equal(saldoEssencia(s, par, 'media'), 1);
+  assert.equal(hwDe(s).pocoes.pocao_xp_g, 2);
+  assert.equal(coletarBauCapitulo(s, 1, 20).jaColetado, true);
+  assert.deepEqual(coletarBauCapitulo(s, 2, 20).premios, { pocao_xp_g: 1 });
+  assert.equal(hwDe(s).pocoes.pocao_xp_g, 3);
 });
 
 test('Campanha Mini em ondas: fases 1-3 têm 2 ondas, 4-10 e escondida têm 3 ondas, sem custo de energia', async () => {

@@ -26,6 +26,9 @@ def verificar(browser, base, width, height):
       Object.assign(titular, {nivel:5, xp:xpTotal(5)+24});
       save.idle.equipe.push({...titular,uid:'qa-abyssar',especie:'Abyssar',nivel:10,xp:xpTotal(10),formaFase:3,tier:5,raridade:5,
         arte:'assets/confusion/interface/eventos/halloween/oniricos/abyssar/03-capa.png'});
+      for (const [uid,especie] of [['qa-agua','Gotalume'],['qa-planta','Sementil']]){
+        save.idle.equipe.push({...titular,uid,especie,arte:undefined});
+      }
       save.idle.exp.tut.trilha_interativa='concluido';
       darPocao(save, 'pocao_xp_p');
       window.regiao1.salvar();
@@ -36,7 +39,26 @@ def verificar(browser, base, width, height):
     ficha.wait_for()
     assert ficha.locator('h3').first.inner_text() == 'Brasinha'
     assert ficha.locator('.eq-medidor-xp').get_attribute('value') == '24'
-    ficha.locator('[data-eq-foco="qa-abyssar"]').click()
+    modal = page.locator('#modal-exp')
+    assert modal.get_attribute('data-equipe-elemento') == 'fogo'
+    antes = page.evaluate("JSON.stringify(window.regiao1.save().idle.formacao)")
+    fundos = {modal.locator('.exp-card').evaluate("x => getComputedStyle(x).backgroundImage")}
+    largura_fundo = lambda: modal.evaluate("async el => { const i = new Image(); i.src = getComputedStyle(el).getPropertyValue('--eq-cenario').trim().slice(5,-2); await i.decode(); return i.naturalWidth; }")
+    assert largura_fundo() > 100
+    for uid,elemento in [('qa-agua','agua'),('qa-planta','planta'),('qa-abyssar','trevas')]:
+        ficha.locator(f'[data-eq-foco="{uid}"]').click()
+        assert modal.get_attribute('data-equipe-elemento') == elemento
+        assert largura_fundo() > 100
+        fundos.add(modal.locator('.exp-card').evaluate("x => getComputedStyle(x).backgroundImage"))
+    assert len(fundos) == 4 and all('webp' in x for x in fundos), fundos
+    assert page.evaluate("JSON.stringify(window.regiao1.save().idle.formacao)") == antes
+    assert page.get_by_role('tab', name='Domadores').evaluate("x => getComputedStyle(x).backgroundImage") == 'none'
+    assert ficha.locator('[data-eq-hab] .eq-hab-icone svg').count() == 3
+    assert ficha.locator('.eq-sheet-stat').count() == 4
+    assert ficha.locator('.eq-sheet-stage .eq-gear').count() == 4
+    stats = page.evaluate("async () => { const s = window.regiao1.save(), f = (await import('./regiao1-criacao-regras.js')).fichaOnirico(s.idle.equipe.find(x=>x.uid==='qa-abyssar'),s); return [['HP',f.hp],['Ataque',f.ataque],['Defesa',f.defesa],['Velocidade',f.velocidade]].map(([n,v])=>[n,v.toLocaleString('pt-BR')]); }")
+    for stat, valor in stats:
+        assert ficha.locator('.eq-sheet-stat').filter(has_text=stat).locator('b').inner_text() == valor
     assert ficha.locator('h3').first.inner_text() == 'Abyssar'
     assert ficha.locator('.em-foco [data-eq-foco="qa-abyssar"]').count() == 1
     page.wait_for_function("""() => document.querySelector('[data-eq-enquadrar] img')?.naturalWidth > 0""")
@@ -48,6 +70,18 @@ def verificar(browser, base, width, height):
         direita.right <= innerWidth && arte.height > 120 && arte.bottom <= innerHeight+1 && filtros.bottom <= innerHeight && filtros.top >= 0 && root.scrollWidth <= root.clientWidth+1};
     }""")
     assert tela["ok"], tela
+    assert ficha.locator('.eq-sheet-stage').evaluate("""root => {
+      const stage = root.getBoundingClientRect();
+      return [...root.querySelectorAll('.eq-gear')].every((gear) => {
+        const r = gear.getBoundingClientRect();
+        const alvo = document.elementFromPoint(r.x + r.width/2,r.y + r.height/2);
+        return r.left >= stage.left-1 && r.right <= stage.right+1 && r.top >= stage.top-1 && r.bottom <= stage.bottom+1 && gear.contains(alvo);
+      });
+    }""")
+    if width >= 844:
+        assert ficha.locator('.eq-sheet-left').evaluate("""root =>
+          root.querySelector('.eq-hab-lista li:last-child').getBoundingClientRect().bottom <= root.getBoundingClientRect().bottom - 4
+        """)
     assert not ficha.locator('[data-eq-vaga], [data-eq-tirar]').count()
     assert ficha.locator('.eq-hab-lista li').count() > 0
     habilidades = page.evaluate("""async () => {
@@ -62,6 +96,12 @@ def verificar(browser, base, width, height):
     assert filtros.evaluate('el => el.open')
     assert ficha.locator('[data-eq-foco]').count() == 1
     assert ficha.locator('[data-eq-foco="qa-abyssar"]').is_visible()
+    filtros.locator('[data-eq-filtro="tier"]').select_option('')
+    assert ficha.locator('[data-eq-foco]').count() == 4
+    if width >= 844:
+        assert ficha.locator('.eq-sheet-roster').evaluate("""root =>
+          root.querySelector('.eq-col:last-child').getBoundingClientRect().bottom <= root.getBoundingClientRect().bottom - 4
+        """)
     filtros.locator('summary').click()
     if arquivo := os.getenv("QA_EQUIPE_CAPTURA_DIR"):
         page.screenshot(path=f"{arquivo}/equipe-{width}x{height}.png")

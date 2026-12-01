@@ -817,6 +817,13 @@ export function coletarBauCapitulo(save, capitulo, marco, rng = Math.random) {
   if (marco === 10) {
     save.recompensas.diamantes += 50;
     premios.diamantes = 50;
+  } else if (capitulo === 1 && marco === 20) {
+    // Este prêmio pode ser resgatado antes do primeiro chefe. Não saltar
+    // dezenas de níveis nem reabrir o identificador do resgate original.
+    const par = cap.parEssencia;
+    adicionarEssencia(save, par, 'menor', 4);
+    adicionarEssencia(save, par, 'media', 1);
+    premios.essencias = { par, menor: 4, media: 1 };
   } else if (marco === 20) {
     darPocao(save, 'pocao_xp_g', 1);
     premios.pocao_xp_g = 1;
