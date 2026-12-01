@@ -168,6 +168,7 @@ export function criarEstadoIdle(agoraMs = Date.now()) {
       atributos: { for: 0, vit: 0, men: 0, vin: 0, sor: 0 },
     },
     ultimoTickMs: agoraMs,
+    modoTempoReal: false,
     autoCaca: {
       ativo: false,
       alvosIgnorados: [],
@@ -280,6 +281,7 @@ export function garantirEstadoIdle(save, agoraMs = Date.now()) {
       ...(save.idle.jogador || {}),
       atributos: { ...base.jogador.atributos, ...(save.idle.jogador?.atributos || {}) },
     },
+    modoTempoReal: Boolean(save.idle.modoTempoReal),
     autoCaca: { ...base.autoCaca, ...(save.idle.autoCaca || {}) },
     codex: {
       especies: { ...base.codex.especies, ...(save.idle.codex?.especies || {}) },

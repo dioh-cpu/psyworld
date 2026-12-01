@@ -17,12 +17,16 @@ import {
   perfilDomadorDe,
 } from './regiao1-perfil-regras.js';
 import { aplicarFundoTelaSobDemanda } from './regiao1-perf-mobile.js';
+import { criarTelaIdleTempoReal } from './regiao1-idle-tempo-real-tela.mjs';
+import { PASSO_MS, COOLDOWNS } from './regiao1-tempo-real-ia.mjs';
 import {
   I18N,
   ATRIBUTOS_DOMADOR,
   ESPECIES,
   PASS_LEVELS,
   garantirEstadoIdle,
+  criarLoopIdleTempoReal,
+  avancarLoopIdleTempoReal,
   bonusCodex,
   calcularStatusDetalhado,
   distribuirAtributoDomador,
@@ -480,6 +484,101 @@ export function criarControladorIdleUI(ctx) {
     ctx.definirAutoCaca(idle.autoCaca.ativo);
     fechar('modal-autocaca');
   });
+
+  // ---- Idle em tempo real (entrada no painel Idle existente + tick via ponte do loop) ----
+  let rtOverlay = null;
+  let rtTela = null;
+  let rtEstado = null;
+  let rtTimer = null;
+
+  function garantirCssTempoReal() {
+    if (document.getElementById('cw-rt-css')) return;
+    const link = document.createElement('link');
+    link.id = 'cw-rt-css';
+    link.rel = 'stylesheet';
+    link.href = './regiao1-idle-tempo-real-tela.css';
+    document.head.appendChild(link);
+  }
+
+  function fecharIdleTempoReal({ salvarEstado = true } = {}) {
+    if (rtTimer) { clearInterval(rtTimer); rtTimer = null; }
+    try { rtTela?.destruir?.(); } catch {}
+    rtTela = null;
+    rtEstado = null;
+    if (rtOverlay) { rtOverlay.remove(); rtOverlay = null; }
+    if (salvarEstado) {
+      const save = ctx.getSave();
+      const idle = garantirEstadoIdle(save);
+      idle.modoTempoReal = false;
+      ctx.salvar?.();
+    }
+    $('btn-idle-tempo-real')?.classList.remove('ativo');
+  }
+
+  function abrirIdleTempoReal() {
+    fecharIdleTempoReal({ salvarEstado: false });
+    garantirCssTempoReal();
+    const save = ctx.getSave();
+    const idle = garantirEstadoIdle(save);
+    idle.modoTempoReal = true;
+    ctx.salvar?.();
+    $('btn-idle-tempo-real')?.classList.add('ativo');
+
+    const overlay = document.createElement('div');
+    overlay.id = 'overlay-idle-tempo-real';
+    overlay.style.cssText = 'position:fixed;inset:0;z-index:120;background:#0b1322;';
+    const palco = document.createElement('div');
+    palco.id = 'palco-idle-tempo-real';
+    palco.style.cssText = 'width:100%;height:100%;';
+    const btnVoltar = document.createElement('button');
+    btnVoltar.id = 'btn-fechar-idle-tempo-real';
+    btnVoltar.type = 'button';
+    btnVoltar.textContent = '← Voltar ao Idle';
+    btnVoltar.style.cssText = 'position:fixed;right:16px;bottom:16px;z-index:130;padding:8px 14px;border-radius:10px;border:1.5px solid #facc15;background:rgba(15,23,42,.92);color:#fff;font:700 12.5px system-ui;cursor:pointer;';
+    btnVoltar.addEventListener('click', () => fecharIdleTempoReal({ salvarEstado: true }));
+    overlay.append(palco, btnVoltar);
+    document.body.appendChild(overlay);
+    rtOverlay = overlay;
+
+    const nvArea = Math.max(1, Number(idle.jogador?.nivel) || 5);
+    const inimigos = [
+      { uid: 'rt-i0', especie: 'Fanalino', nivel: nvArea, elemento: 'fogo', x: 2, z: 0, hp: 35, hpMax: 35 },
+      { uid: 'rt-i1', especie: 'Fanalino', nivel: nvArea, elemento: 'fogo', x: -3, z: 1.5, hp: 40, hpMax: 40 },
+    ];
+    rtEstado = criarLoopIdleTempoReal(save, { inimigos });
+    rtTela = criarTelaIdleTempoReal({ raiz: palco, duracoesCooldown: COOLDOWNS });
+    rtTela.atualizar(rtEstado);
+
+    rtTimer = setInterval(() => {
+      if (!rtEstado || !rtTela) return;
+      const r = avancarLoopIdleTempoReal(ctx.getSave(), rtEstado, { abaVisivel: !document.hidden, passoMs: PASSO_MS });
+      rtTela.atualizar(rtEstado);
+      if (r.abatesNoPasso > 0) {
+        ctx.salvar?.();
+        atualizarHudIdle?.();
+      }
+    }, PASSO_MS);
+  }
+
+  const btnAutoBase = $('btn-autocaca');
+  if (btnAutoBase && !$('btn-idle-tempo-real')) {
+    const btnRt = document.createElement('button');
+    btnRt.id = 'btn-idle-tempo-real';
+    btnRt.type = 'button';
+    btnRt.textContent = '⚡ Idle em tempo real';
+    btnRt.style.cssText = 'padding:9px 12px;border-radius:10px;border:2px solid #38bdf8;background:rgba(14,30,58,.92);color:#e0f2fe;font:800 12px system-ui;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.5);';
+    btnRt.addEventListener('click', () => {
+      if (rtTimer) fecharIdleTempoReal({ salvarEstado: true });
+      else abrirIdleTempoReal();
+    });
+    btnAutoBase.insertAdjacentElement('afterend', btnRt);
+  }
+  window.regiaoIdleTempoReal = {
+    abrir: abrirIdleTempoReal,
+    fechar: fecharIdleTempoReal,
+    ativo: () => Boolean(rtTimer),
+    estado: () => rtEstado,
+  };
 
   // ---- Codex Onírico ----
   function abrirCodex() {
