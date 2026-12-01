@@ -4,7 +4,7 @@
 import { PASSO_MS } from './regiao1-tempo-real-ia.mjs';
 import { criarEstadoLoop, executarPasso } from './regiao1-tempo-real-loop.mjs';
 
-export function criarPonteTempoReal(save, { inimigos = [], cooldowns = {}, pausado = false } = {}) {
+export function criarPonteTempoReal(save, { inimigos = [], cooldowns = {}, pausado = false, area = null, montaria = false } = {}) {
   const eq = save?.idle?.equipe || [];
   const form = Array.isArray(save?.idle?.formacao) && save.idle.formacao.some(Boolean)
     ? save.idle.formacao.filter(Boolean).map((uid) => eq.find((m) => m.uid === uid)).filter(Boolean)
@@ -42,7 +42,7 @@ export function criarPonteTempoReal(save, { inimigos = [], cooldowns = {}, pausa
     };
   });
 
-  const estado = criarEstadoLoop({ aliados, inimigos: inis, cooldowns, pausado });
+  const estado = criarEstadoLoop({ aliados, inimigos: inis, cooldowns, pausado, area, montaria });
   estado._metaInimigos = metaPorUid;
   return estado;
 }
