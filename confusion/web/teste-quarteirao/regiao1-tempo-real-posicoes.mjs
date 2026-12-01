@@ -23,13 +23,24 @@ export const u = (px) => px / PX_POR_UNIDADE;
 export const ALCANCE = {
   visaoInimigo: u(TELA.largura),        // tela inteira em 16:9
   perseguicaoFator: 1.5,                // até 1,5x o alcance de visão
-  gatilhoAliado: 0.5,                   // 50% do alcance do aliado
+  gatilhoAliado: 0.5,                   // 50% do alcance de perseguição
   alcanceAtaqueAliado: u(160),
   alcanceAtaqueInimigo: u(150),
   alcanceApoioDomador: u(200),
+  basicoMelee: u(40),                   // 1 sqm
+  basicoRanged: u(200),                 // 5 sqm
+  habilidadeArea: u(400),               // 10 sqm (melee e ranged)
 };
 
 export const perseguicaoMaxima = () => ALCANCE.visaoInimigo * ALCANCE.perseguicaoFator;
+
+export function alcanceAtaqueDe(combatente, { area = false } = {}) {
+  if (area) return ALCANCE.habilidadeArea;
+  const tipo = String(combatente?.alcanceTipo || '').toLowerCase();
+  if (tipo === 'melee') return ALCANCE.basicoMelee;
+  if (tipo === 'ranged') return ALCANCE.basicoRanged;
+  return ALCANCE.alcanceAtaqueAliado;
+}
 
 // 4 slots aliados relativos ao líder (formação em losango, como no mapa).
 export const SLOTS_ALIADOS = [

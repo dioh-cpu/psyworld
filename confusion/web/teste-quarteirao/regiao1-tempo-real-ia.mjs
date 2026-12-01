@@ -27,6 +27,7 @@ import {
 export const PASSO_MS = 100;
 
 export const COOLDOWNS = Object.freeze({
+  basico: 1_000,
   hab1: 3_000,
   hab2: 5_000,
   hab3: 10_000,
@@ -37,6 +38,7 @@ export const CURA = Object.freeze({
   hpPctApuros: 0.35,     // cura quando o aliado cai abaixo de 35% da vida
   hpPctCritico: 0.2,     // abaixo disso, prioridade máxima
   escudoPctApuros: 0.5,  // escudo quando abaixo de 50%
+  suporteBasicoPct: 0.1, // suporte sem ataque cura ou dá escudo de 10% da vida máxima do alvo
 });
 
 export const ELEMENTO_BONUS = Object.freeze({
@@ -174,4 +176,20 @@ export function alvoDeApoio(aliados = []) {
   if (!vivos.length) return null;
   const ordenado = [...vivos].sort((a, b) => (a.hp / a.hpMax) - (b.hp / b.hpMax));
   return ordenado[0] || null;
+}
+
+// Suporte sem habilidade de ataque: cura ou dá escudo de 10% da vida máxima do alvo (com bônus de Luz).
+export function acaoBasicaSuporte(suporte, alvo, { modo = 'curar' } = {}) {
+  if (!suporte || !alvo || (Number(alvo.hp) || 0) <= 0) return { acao: 'nenhuma', valor: 0, cooldownMs: 0 };
+  const base = Math.max(0, Number(alvo.hpMax) || 0) * CURA.suporteBasicoPct;
+  const usarEscudo = modo === 'escudo' || (Number(alvo.hp) || 0) >= (Number(alvo.hpMax) || 0);
+  const valor = usarEscudo
+    ? escudoAplicado(base, suporte.elemento)
+    : curaAplicada(base, suporte.elemento);
+  return {
+    acao: usarEscudo ? 'escudo' : 'curar',
+    alvoUid: alvo.uid ?? null,
+    valor,
+    cooldownMs: COOLDOWNS.basico,
+  };
 }
