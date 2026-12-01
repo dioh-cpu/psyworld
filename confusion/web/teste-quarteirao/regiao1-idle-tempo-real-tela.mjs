@@ -2,10 +2,22 @@
 // A integração da simulação fica em regiao1-idle.js (dioh292).
 
 export const ZOOM_IDLE_MIN = 0.65;
-export const ZOOM_IDLE_MAX = 1.5;
+export const ZOOM_IDLE_MAX = 2;
 export const ZOOM_IDLE_PASSO = 0.1;
 export const PIXELS_POR_UNIDADE_PADRAO = 40;
-export const DIRETORIO_FUNDOS_FARM = '../../../assets/confusion/interface/idle/farm/';
+export const DIRETORIO_FRAGMENTOS_IDLE = '../../../assets/confusion/interface/idle-areas/';
+export const FRAGMENTO_IDLE_LARGURA = 1600;
+export const FRAGMENTO_IDLE_ALTURA = 900;
+export const FRAGMENTOS_IDLE_LINHAS = 3;
+export const FRAGMENTOS_IDLE_COLUNAS = 3;
+export const MAPA_IDLE_LARGURA = FRAGMENTO_IDLE_LARGURA * FRAGMENTOS_IDLE_COLUNAS;
+export const MAPA_IDLE_ALTURA = FRAGMENTO_IDLE_ALTURA * FRAGMENTOS_IDLE_LINHAS;
+
+const ELEMENTOS_FRAGMENTOS_IDLE = new Set([
+  'fogo', 'agua', 'planta', 'terra', 'luz', 'trevas', 'neutro',
+  'lutador', 'voador', 'veneno', 'psiquico', 'inseto', 'pedra', 'fantasma',
+  'eletrico', 'gelo', 'dragao', 'aco', 'fada',
+]);
 
 const COOLDOWNS_UI = Object.freeze({ basico: 1_000, hab1: 3_000, hab2: 5_000, hab3: 10_000 });
 const HABILIDADES_UI = Object.freeze([
@@ -33,10 +45,39 @@ export function calcularQuadroIdle(larguraJanela, alturaJanela) {
   };
 }
 
-export function caminhoFundoAreaFarm(areaId) {
-  const id = String(areaId || '').trim();
-  if (!/^farm-r(?:[1-9]|1[0-2])$/.test(id)) return null;
-  return `${DIRETORIO_FUNDOS_FARM}${id}.png`;
+export function slugElementoIdle(elemento) {
+  const slug = String(elemento || '').trim().toLowerCase().normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  return ELEMENTOS_FRAGMENTOS_IDLE.has(slug) ? slug : null;
+}
+
+export function caminhoFragmentoIdle(elemento, linha, coluna) {
+  const tipo = slugElementoIdle(elemento);
+  const l = Number(linha), c = Number(coluna);
+  if (!tipo || !Number.isInteger(l) || !Number.isInteger(c) || l < 1 || l > 3 || c < 1 || c > 3) return null;
+  return `${DIRETORIO_FRAGMENTOS_IDLE}${tipo}-${l}${c}.webp`;
+}
+
+export function calcularFragmentosVisiveisIdle({ area, camera, largura, altura, zoom = 1 } = {}) {
+  const larguraSqm = Number(area?.larguraSqm), alturaSqm = Number(area?.alturaSqm);
+  const w = Number(largura) || 1280, h = Number(altura) || 720;
+  if (!(larguraSqm > 0) || !(alturaSqm > 0) || !(w > 0) || !(h > 0)) return [];
+  const fator = limitarZoomIdle(zoom) * (w / 1280);
+  const mapaX = MAPA_IDLE_LARGURA / larguraSqm;
+  const mapaY = MAPA_IDLE_ALTURA / alturaSqm;
+  const esquerda = w / 2 - (Number(camera?.x) || 0) * mapaX * fator;
+  const topo = h / 2 - (Number(camera?.z) || 0) * mapaY * fator;
+  const visiveis = [];
+  for (let linha = 1; linha <= FRAGMENTOS_IDLE_LINHAS; linha += 1) {
+    for (let coluna = 1; coluna <= FRAGMENTOS_IDLE_COLUNAS; coluna += 1) {
+      const x = esquerda + (coluna - 1) * FRAGMENTO_IDLE_LARGURA * fator;
+      const y = topo + (linha - 1) * FRAGMENTO_IDLE_ALTURA * fator;
+      const direita = x + FRAGMENTO_IDLE_LARGURA * fator;
+      const baixo = y + FRAGMENTO_IDLE_ALTURA * fator;
+      if (direita > 0 && baixo > 0 && x < w && y < h) visiveis.push({ linha, coluna });
+    }
+  }
+  return visiveis;
 }
 
 export function escalaCameraAreaFarm(area) {
@@ -67,13 +108,13 @@ export function normalizarLiderParaTela(lider) {
   };
 }
 
-export function projetarPosicaoIdle(unidade, { largura, altura, zoom = 1, camera = { x: 0, z: 0 }, pixelsPorUnidade = PIXELS_POR_UNIDADE_PADRAO } = {}) {
+export function projetarPosicaoIdle(unidade, { largura, altura, zoom = 1, camera = { x: 0, z: 0 }, pixelsPorUnidade = PIXELS_POR_UNIDADE_PADRAO, pixelsPorUnidadeY = pixelsPorUnidade } = {}) {
   const w = Math.max(1, Number(largura) || 1280);
   const h = Math.max(1, Number(altura) || 720);
   const escala = limitarZoomIdle(zoom) * (w / 1280);
   return {
     x: w / 2 + ((Number(unidade?.x) || 0) - (Number(camera?.x) || 0)) * pixelsPorUnidade * escala,
-    y: h / 2 + ((Number(unidade?.z) || 0) - (Number(camera?.z) || 0)) * pixelsPorUnidade * escala,
+    y: h / 2 + ((Number(unidade?.z) || 0) - (Number(camera?.z) || 0)) * pixelsPorUnidadeY * escala,
     escala,
   };
 }
@@ -128,6 +169,19 @@ function criarUnidade(doc) {
   return { raiz, img, video, iniciais, badge, nome, vida, vidaFill, vidaTxt, cooldowns, cooldownNodos, respawn };
 }
 
+function criarImagemFragmento(doc, elemento, linha, coluna) {
+  const img = criarElemento(doc, 'img', 'cw-rt-fragment');
+  img.alt = '';
+  img.decoding = 'async';
+  img.draggable = false;
+  img.dataset.linha = String(linha);
+  img.dataset.coluna = String(coluna);
+  img.dataset.caminho = caminhoFragmentoIdle(elemento, linha, coluna) || '';
+  img.style.left = `${(coluna - 1) * FRAGMENTO_IDLE_LARGURA}px`;
+  img.style.top = `${(linha - 1) * FRAGMENTO_IDLE_ALTURA}px`;
+  return img;
+}
+
 function cooldownMaximo(id, duracoes = {}) {
   return Math.max(1, Number(duracoes[id] ?? COOLDOWNS_UI[id]) || 1);
 }
@@ -154,6 +208,19 @@ export function criarTelaIdleTempoReal({
   stage.setAttribute('aria-label', 'Campo visto de cima');
   const mapa = criarElemento(doc, 'div', 'cw-rt-map');
   mapa.setAttribute('aria-hidden', 'true');
+  const mundoFragmentos = criarElemento(doc, 'div', 'cw-rt-fragment-world');
+  mundoFragmentos.hidden = true;
+  const fragmentos = [];
+  for (let linha = 1; linha <= FRAGMENTOS_IDLE_LINHAS; linha += 1) {
+    for (let coluna = 1; coluna <= FRAGMENTOS_IDLE_COLUNAS; coluna += 1) {
+      const img = criarImagemFragmento(doc, null, linha, coluna);
+      mundoFragmentos.append(img);
+      fragmentos.push(img);
+    }
+  }
+  mundoFragmentos.style.width = `${MAPA_IDLE_LARGURA}px`;
+  mundoFragmentos.style.height = `${MAPA_IDLE_ALTURA}px`;
+  mapa.append(mundoFragmentos);
   const caminho = criarElemento(doc, 'div', 'cw-rt-path');
   caminho.setAttribute('aria-hidden', 'true');
   const entidades = criarElemento(doc, 'div', 'cw-rt-entities');
@@ -213,6 +280,8 @@ export function criarTelaIdleTempoReal({
   let ultimaMeta = {};
   let areaAtual = null;
   let fundoAtual = '';
+  let fragmentosAtivos = false;
+  let elementoFragmentos = null;
   let pixelsPorUnidadeAtual = pixelsPorUnidade;
   const camera = { x: Number(cameraInicial?.x) || 0, z: Number(cameraInicial?.z) || 0 };
 
@@ -242,8 +311,41 @@ export function criarTelaIdleTempoReal({
     const faixaTexto = faixa ? `Nível ${faixa[0]}–${faixa[1]}` : '';
     areaLinha.textContent = String(detalhes.subtitulo ?? area.subtitulo ?? (faixaTexto ? `${faixaTexto} · farm automático` : 'Campo aberto · visão automática'));
 
-    const fundo = String(area.fundo ?? area.background ?? detalhes.fundo ?? caminhoFundoAreaFarm(id) ?? '').trim();
-    if (fundo === fundoAtual) return;
+    const elemento = slugElementoIdle(area.elemento ?? detalhes.elemento ?? area.id ?? area.regiaoId);
+    const usarFragmentos = Boolean((area.fragmentos ?? area.usarFragmentos ?? detalhes.fragmentos) && elemento);
+    if (usarFragmentos) {
+      const elementoMudou = !fragmentosAtivos || elementoFragmentos !== elemento;
+      fragmentosAtivos = true;
+      elementoFragmentos = elemento;
+      if (elementoMudou) {
+        for (const img of fragmentos) {
+          img.removeAttribute('src');
+          img.dataset.caminho = caminhoFragmentoIdle(elemento, img.dataset.linha, img.dataset.coluna) || '';
+          img.dataset.carregado = 'false';
+        }
+      }
+      fundoAtual = '';
+      mapa.style.backgroundImage = 'none';
+      mapa.style.backgroundSize = '';
+      mapa.style.backgroundPosition = '';
+      mapa.classList.add('cw-rt-map--fragmentos');
+      mapa.classList.remove('cw-rt-map--area');
+      host.classList.add('cw-rt-screen--fundo-area');
+      mundoFragmentos.hidden = false;
+      caminho.hidden = true;
+      atualizarFundoMundo();
+      return;
+    }
+    fragmentosAtivos = false;
+    elementoFragmentos = null;
+    mundoFragmentos.hidden = true;
+    for (const img of fragmentos) {
+      img.removeAttribute('src');
+      img.dataset.carregado = 'false';
+    }
+    mapa.classList.remove('cw-rt-map--fragmentos');
+    const fundo = String(area.fundo ?? area.background ?? detalhes.fundo ?? '').trim();
+    if (fundo === fundoAtual && fundo) return;
     fundoAtual = fundo;
     if (!fundo) {
       mapa.style.backgroundImage = '';
@@ -264,8 +366,31 @@ export function criarTelaIdleTempoReal({
   function atualizarFundoMundo() {
     const area = areaAtual;
     const L = Number(area?.larguraSqm), A = Number(area?.alturaSqm);
-    if (!(L > 0) || !(A > 0) || !mapa.style.backgroundImage) return;
+    if (!(L > 0) || !(A > 0)) return;
     const w = mapa.clientWidth || 1280, h = mapa.clientHeight || 720;
+    if (fragmentosAtivos && elementoFragmentos) {
+      const fator = (w / 1280) * zoomAtual;
+      const escalaX = MAPA_IDLE_LARGURA / L;
+      const escalaY = MAPA_IDLE_ALTURA / A;
+      const left = w / 2 - camera.x * escalaX * fator;
+      const top = h / 2 - camera.z * escalaY * fator;
+      mundoFragmentos.style.transform = `translate(${left}px, ${top}px) scale(${fator})`;
+      const visiveis = new Set(calcularFragmentosVisiveisIdle({ area, camera, largura: w, altura: h, zoom: zoomAtual }).map(({ linha, coluna }) => `${linha}:${coluna}`));
+      for (const img of fragmentos) {
+        const chave = `${img.dataset.linha}:${img.dataset.coluna}`;
+        const caminhoSrc = visiveis.has(chave) ? img.dataset.caminho : null;
+        const url = caminhoSrc ? new URL(caminhoSrc, import.meta.url).href : '';
+        if (url && img.src !== url) {
+          img.src = url;
+          img.dataset.carregado = 'true';
+        } else if (!url && img.hasAttribute('src')) {
+          img.removeAttribute('src');
+          img.dataset.carregado = 'false';
+        }
+      }
+      return;
+    }
+    if (!mapa.style.backgroundImage) return;
     const topo = projetarPosicaoIdle({ x: 0, z: 0 }, { largura: w, altura: h, zoom: zoomAtual, camera, pixelsPorUnidade: pixelsPorUnidadeAtual });
     const fim = projetarPosicaoIdle({ x: L, z: A }, { largura: w, altura: h, zoom: zoomAtual, camera, pixelsPorUnidade: pixelsPorUnidadeAtual });
     mapa.style.backgroundSize = `${Math.round(fim.x - topo.x)}px ${Math.round(fim.y - topo.y)}px`;
@@ -304,7 +429,10 @@ export function criarTelaIdleTempoReal({
       altura: stage.clientHeight,
       zoom: zoomAtual,
       camera,
-      pixelsPorUnidade: pixelsPorUnidadeAtual,
+      pixelsPorUnidade: fragmentosAtivos && Number(areaAtual?.larguraSqm) > 0
+        ? MAPA_IDLE_LARGURA / Number(areaAtual.larguraSqm) : pixelsPorUnidadeAtual,
+      pixelsPorUnidadeY: fragmentosAtivos && Number(areaAtual?.alturaSqm) > 0
+        ? MAPA_IDLE_ALTURA / Number(areaAtual.alturaSqm) : pixelsPorUnidadeAtual,
     });
     nodo.raiz.style.left = `${leftTop.x}px`;
     nodo.raiz.style.top = `${leftTop.y}px`;
@@ -349,6 +477,7 @@ export function criarTelaIdleTempoReal({
 
   function redesenharPosicoes() {
     if (!ultimoEstado || destroyed) return;
+    atualizarFundoMundo();
     const aliados = ultimoEstado.aliados || [];
     const inimigos = ultimoEstado.inimigos || [];
     const lider = normalizarLiderParaTela(ultimaMeta.lider ?? ultimoEstado.lider);
