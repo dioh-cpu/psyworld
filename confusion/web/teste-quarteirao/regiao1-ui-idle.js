@@ -515,6 +515,46 @@ export function criarControladorIdleUI(ctx) {
     $('btn-idle-tempo-real')?.classList.remove('ativo');
   }
 
+  // Áreas de caça do protótipo (cenários 16:9 em assets/confusion/interface/idle-areas/).
+  const AREAS_CACA_TEMPO_REAL = [
+    { id: 'fogo', nome: 'Fogo', fundo: '../../../assets/confusion/interface/idle-areas/fogo-area-16x9.webp' },
+    { id: 'planta', nome: 'Planta', fundo: '../../../assets/confusion/interface/idle-areas/planta-area-16x9.webp' },
+    { id: 'agua', nome: 'Água', fundo: '../../../assets/confusion/interface/idle-areas/agua-area-16x9.webp' },
+  ];
+  let rtAreaEscolhida = AREAS_CACA_TEMPO_REAL[0];
+
+  function abrirMenuCacaTempoReal() {
+    document.getElementById('menu-caca-tempo-real')?.remove();
+    const menu = document.createElement('div');
+    menu.id = 'menu-caca-tempo-real';
+    menu.style.cssText = 'position:fixed;inset:0;z-index:125;background:rgba(5,10,20,.88);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:16px;font:700 14px system-ui;color:#e0f2fe;';
+    const titulo = document.createElement('div');
+    titulo.textContent = 'Onde caçar?';
+    titulo.style.cssText = 'font-size:18px;font-weight:800;';
+    const linha = document.createElement('div');
+    linha.style.cssText = 'display:flex;flex-wrap:wrap;gap:12px;justify-content:center;';
+    for (const area of AREAS_CACA_TEMPO_REAL) {
+      const card = document.createElement('button');
+      card.type = 'button';
+      card.dataset.area = area.id;
+      card.style.cssText = `width:min(260px,38vw);border-radius:12px;border:2px solid #38bdf8;background:#0e1e3a;padding:6px;cursor:pointer;color:#e0f2fe;font:700 13px system-ui;`;
+      card.innerHTML = `<img src="${area.fundo}" alt="${area.nome}" style="width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:8px;display:block"><div style="margin-top:6px">${area.nome}</div>`;
+      card.addEventListener('click', () => {
+        rtAreaEscolhida = area;
+        menu.remove();
+        abrirIdleTempoReal();
+      });
+      linha.appendChild(card);
+    }
+    const voltar = document.createElement('button');
+    voltar.type = 'button';
+    voltar.textContent = 'Cancelar';
+    voltar.style.cssText = 'padding:8px 14px;border-radius:10px;border:1.5px solid #facc15;background:rgba(15,23,42,.92);color:#fde68a;font:800 12px system-ui;cursor:pointer;';
+    voltar.addEventListener('click', () => menu.remove());
+    menu.append(titulo, linha, voltar);
+    document.body.appendChild(menu);
+  }
+
   function abrirIdleTempoReal() {
     fecharIdleTempoReal({ salvarEstado: false });
     garantirCssTempoReal();
@@ -547,6 +587,7 @@ export function criarControladorIdleUI(ctx) {
     ];
     rtEstado = criarLoopIdleTempoReal(save, { inimigos });
     rtTela = criarTelaIdleTempoReal({ raiz: palco, duracoesCooldown: COOLDOWNS });
+    rtTela.definirArea?.(rtAreaEscolhida);
     rtTela.atualizar(rtEstado);
 
     rtTimer = setInterval(() => {
@@ -569,7 +610,7 @@ export function criarControladorIdleUI(ctx) {
     btnRt.style.cssText = 'padding:9px 12px;border-radius:10px;border:2px solid #38bdf8;background:rgba(14,30,58,.92);color:#e0f2fe;font:800 12px system-ui;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.5);';
     btnRt.addEventListener('click', () => {
       if (rtTimer) fecharIdleTempoReal({ salvarEstado: true });
-      else abrirIdleTempoReal();
+      else abrirMenuCacaTempoReal();
     });
     btnAutoBase.insertAdjacentElement('afterend', btnRt);
   }
