@@ -46,6 +46,29 @@
     linear-gradient(145deg, #355b36, #263f2c 52%, #3c6038);
 }
 
+.cw-rt-map--fragmentos { background: #17241f; }
+.cw-rt-map--fragmentos::before,
+.cw-rt-map--fragmentos::after { display: none; }
+.cw-rt-fragment-world {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+  will-change: transform;
+  pointer-events: none;
+}
+.cw-rt-fragment {
+  position: absolute;
+  width: 1600px;
+  height: 900px;
+  max-width: none;
+  object-fit: fill;
+  image-rendering: auto;
+  user-select: none;
+  pointer-events: none;
+}
+.cw-rt-fragment[hidden] { display: none; }
+
 .cw-rt-map--area {
   background-color: #17241f;
   background-position: center;
