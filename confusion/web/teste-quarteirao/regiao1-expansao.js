@@ -24,8 +24,8 @@ import { renderizarPainelTorres, tratarCliqueTorres } from './regiao1-torres-ui.
 import { renderizarPainelCalaboucos, tratarCliqueCalaboucos } from './regiao1-calaboucos-ui.js';
 import { renderizarPainelReliquias, tratarCliqueReliquias } from './regiao1-reliquias-ui.js';
 import { resumoDomadorAtivoHtml, renderizarPainelDomadores, tratarCliqueDomadores } from './regiao1-domadores-ui.js';
-import { renderBalaoTutorialModo, renderGuiaJogadorNovo, tratarCliqueTutorialModo } from './regiao1-tutoriais-modos.js';
-import { avancarTutorialInterativo, etapaTutorialInterativo, renderTutorialInterativo } from './regiao1-tutorial-interativo.js';
+import { renderBalaoTutorialModo, renderGuiaJogadorNovo, tratarCliqueTutorialModo, marcarAlvoTutorial, setaTutorial } from './regiao1-tutoriais-modos.js';
+import { avancarTutorialInterativo, etapaTutorialInterativo, renderTutorialInterativo, instrucaoTutorialInterativo } from './regiao1-tutorial-interativo.js';
 import { aplicarFundoTelaSobDemanda } from './regiao1-perf-mobile.js';
 import { aplicarCamadasTela } from './regiao1-skins-v2.js';
 import { resolverAnimacaoOnirico } from './regiao1-poses.js';
@@ -644,6 +644,14 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
   const crise = document.createElement('div'); crise.id = 'exp-crise'; document.body.append(crise);
   const $ = (q) => modal.querySelector(q);
 
+  // Erros de imagem não borbulham. Se a arte de repouso falhar, tenta uma vez a arte canônica da espécie.
+  modal.addEventListener('error', ({ target }) => {
+    if (!(target instanceof HTMLImageElement) || !target.matches('.ref-sprite[data-ref-arte-alternativa]')) return;
+    const alternativa = target.dataset.refArteAlternativa;
+    delete target.dataset.refArteAlternativa;
+    if (alternativa) target.src = alternativa;
+  }, true);
+
   // ---------- estado de tela ----------
   let painel = null, aba = 0, revendo = null, resumoUlt = null, loteRec = 'tonico', loteQtd = 3, ultimasInvocacoes = [], hvEstado = null, fichaUid = null, descPop = null, verCapaInv = false, capParalela = 1; let cap = 'cap1';
   const missoesUi = { filtro: 'todas', selId: null };
@@ -667,9 +675,9 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
   function cartaoTut(id) {
     const t = TUTS[id]; if (!t) return '';
     const visto = exp().tut[id]; if (visto && revendo !== id) return '';
-    return `<div class="bl tut"><h4>📘 ${esc(t.titulo)}</h4>${t.passos.map((p, i) => `<p>${i + 1}. ${esc(p)}</p>`).join('')}<div class="ln"><button class="btn-pri" data-tutok="${id}">Entendi</button></div></div>`;
+    return `<div class="bl tut"><h4>📘 ${esc(t.titulo)}</h4>${t.passos.map((p, i) => `<p>${i + 1}. ${esc(p)}</p>`).join('')}<div class="ln"><button class="btn-pri" data-tutok="${id}" ${setaTutorial()}>Entendi</button></div></div>`;
   }
-  const destacar = (id) => { const t = TUTS[id]; const vis = t && (!exp().tut[id] || revendo === id); if (!vis || !t.destaque) return; for (const sel of t.destaque.split(',')) { const e = $('#exp-corpo').querySelector(sel.trim()); if (e) { e.classList.add('tut-destaque'); break; } } };
+  const destacar = (id) => { const t = TUTS[id]; const vis = t && (!exp().tut[id] || revendo === id); if (!vis || !t.destaque) return; for (const sel of t.destaque.split(',')) { const e = $('#exp-corpo').querySelector(sel.trim()); if (e) { e.classList.add('tut-destaque'); marcarAlvoTutorial(modal, sel.trim()); break; } } };
   const fabD = () => FAB;
 
   // ---------- Área de Descanso (Refúgio do Farol), Invocação (×1/×10) & Equipe ----------
@@ -736,11 +744,15 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     const palcoHtml = listaEq.map((m, i) => {
       const tier = tierDaUnidade(m);
       const porte = listaEq.length === 1 ? 1 : ([0.68, 0.76, 0.83, 0.91, 1][tier - 1] ?? .83);
-      const art = esc(arteRepouso(m)); // arteRepouso já entrega uma URL relativa ao documento.
+      const repouso = arteRepouso(m); // Retorna uma URL relativa ao documento.
+      const art = esc(repouso);
+      const caminhoCanonico = ARTE_DA_ESPECIE[m.especie];
+      const arteAlternativa = caminhoCanonico && IMG(caminhoCanonico) !== repouso
+        ? ` data-ref-arte-alternativa="${esc(new URL(IMG(caminhoCanonico), import.meta.url).href)}"` : '';
       const anim = urlsAnimacaoRefugio(m, tier);
       const video = anim ? `<video class="ref-anim" muted loop autoplay playsinline preload="metadata" poster="${art}" src="${anim.idle}" data-ref-idle="${anim.idle}" data-ref-andar="${anim.andar}" ${anim.limparFundoAndar ? 'data-ref-limpar-fundo' : ''} aria-hidden="true"></video>` : '';
       return `<button class="ref-onirico" data-desc-ficha="${m.uid}" style="--ref-porte:${porte}" title="Abrir ficha de ${esc(m.especie)}">
-        <span class="ref-sprite-wrap"><img class="ref-sprite" style="animation-delay:${(i * 0.45).toFixed(2)}s" src="${art}" alt="${esc(m.especie)}">${video}</span>
+        <span class="ref-sprite-wrap"><img class="ref-sprite" style="animation-delay:${(i * 0.45).toFixed(2)}s" src="${art}" alt="${esc(m.especie)}"${arteAlternativa}>${video}</span>
         <span class="ref-tag"><b>${esc(m.especie)}</b><small>Nv.${m.nivel || 1} · T${tier}</small></span>
       </button>`;
     }).join('');
@@ -826,7 +838,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
   }
   function abaBanner() {
     const s = save(), e = exp(), pool = R.poolBanner(), gInv = R.invocacoesGratisDe(s);
-    const invocacaoTutorial = etapaTutorialInterativo(s) === 'invocacao';
+    const invocacaoTutorial = etapaTutorialInterativo(s) === 'invocacao_11';
     const ate10 = 10 - ((e.pulls || 0) % 10);
     const gold = Number(s.recompensas?.gold || 0).toLocaleString('pt-BR');
     const diamantes = Number(s.recompensas?.diamantes || 0).toLocaleString('pt-BR');
@@ -843,8 +855,8 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     ].slice(0, 5);
 
     let h = invocacaoTutorial ? `<div class="inv-tutorial"><aside class="inv-tutorial-acao" aria-label="Tutorial de invocação">
-      <span>Faça uma invocação de 10 para abrir a Campanha Mini.</span>
-      <button class="btn-pri" data-invocar="10" ${gInv.saldo + e.tickets >= 10 ? '' : 'disabled'}>Invocar ×10</button>
+      <span>Prêmio da primeira vitória na Campanha Mini 1-1 · Banner Permanente</span>
+      <button type="button" class="btn-pri" data-invocar="10" data-invocar-premio="11" ${setaTutorial()}>Invocar ×10 grátis</button>
     </aside>` : '';
     h += `<div class="inv-v1">
       <div class="inv-topo">
@@ -1477,7 +1489,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     const bgFb = `assets/confusion/interface/${CRISE.arteFallback[c.estado]}.webp`;
     crise.innerHTML = `<div class="cr-topo"><b>${esc(CRISE.cidade)} · ${esc(CRISE.nomes[c.estado])}</b>${exp().tut.crise ? '<button class="btn-sec" data-cr-rever="1">Rever tutorial</button>' : ''}<button class="btn-sec" id="cr-reiniciar">Reiniciar crise</button><button class="btn-fechar" id="cr-fechar">✕</button></div>
       <div class="cr-mapa" style="background-image:url('${IMG(bgPri)}'),url('${IMG(bgFb)}')">${Array.from({ length: c.zumbis }, (_, i) => { const p = CRISE.posicoes[i % CRISE.posicoes.length]; return `<img class="zumbi" style="left:${p[0]}%;top:${p[1]}%;animation-delay:${(i * 0.31).toFixed(2)}s" src="${IMG('assets/confusion/interface/' + CRISE.zumbi + '.webp')}" alt="zumbi" data-zumbi="${i}">`; }).join('')}</div>
-      <div class="cr-baixo">${tut ? `<div class="bl tut" style="margin:0 0 6px"><b>📘 ${esc(TUTS.crise.titulo)}</b> ${TUTS.crise.passos.map((p, i) => `<span style="display:block">${i + 1}. ${esc(p)}</span>`).join('')}<button class="btn-pri" data-cr-tutok="1" style="margin-top:4px">Entendi</button></div>` : ''}<div class="cr-etapas">${CRISE.estados.map((k, i) => `<span class="${i === idx ? 'on' : i < idx ? 'feito' : ''}">${esc(CRISE.nomes[k])}</span>`).join('')}</div><p>${esc(texto)} ${c.zumbis ? `<b>Zumbis nas ruas: ${c.zumbis}</b>` : ''}</p><div class="ln" style="display:flex;gap:6px;flex-wrap:wrap">${acoes.map(([k, r]) => `<button class="btn-pri" data-crise="${k}">${esc(r)}</button>`).join('')}</div></div>`;
+      <div class="cr-baixo">${tut ? `<div class="bl tut" style="margin:0 0 6px"><b>📘 ${esc(TUTS.crise.titulo)}</b> ${TUTS.crise.passos.map((p, i) => `<span style="display:block">${i + 1}. ${esc(p)}</span>`).join('')}<button class="btn-pri" data-cr-tutok="1" ${setaTutorial()} style="margin-top:4px">Entendi</button></div>` : ''}<div class="cr-etapas">${CRISE.estados.map((k, i) => `<span class="${i === idx ? 'on' : i < idx ? 'feito' : ''}">${esc(CRISE.nomes[k])}</span>`).join('')}</div><p>${esc(texto)} ${c.zumbis ? `<b>Zumbis nas ruas: ${c.zumbis}</b>` : ''}</p><div class="ln" style="display:flex;gap:6px;flex-wrap:wrap">${acoes.map(([k, r]) => `<button class="btn-pri" data-crise="${k}">${esc(r)}</button>`).join('')}</div></div>`;
     crise.classList.add('vis');
     resolverArte(bgPri, bgFb).then((okPath) => {
       const m = crise.querySelector('.cr-mapa');
@@ -1527,7 +1539,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     const tid = tutDaAba(painel, aba); const vis = tid && TUTS[tid];
     $('#exp-rever').hidden = ehCena || !(vis && exp().tut[tid] && revendo !== tid); $('#exp-rever').dataset.tut = tid || '';
     const etapaTutorial = etapaTutorialInterativo(save());
-    let h = tid && !(painel === 'oniricos' && etapaTutorial === 'invocacao') ? cartaoTut(tid) : '';
+    let h = tid && !(painel === 'oniricos' && etapaTutorial === 'invocacao_11') ? cartaoTut(tid) : '';
     if (painel === 'equipe' && aba === 0 && etapaTutorial === 'pocao') {
       h += '<p class="bl">Selecione o Onírico que você quer fortalecer e use uma poção de XP na Equipe.</p>';
     }
@@ -1545,6 +1557,11 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     observadorRefugio?.disconnect();
     observadorRefugio = null;
     $('#exp-corpo').innerHTML = h;
+    if (painel === 'equipe' && aba === 0 && etapaTutorial === 'pocao') {
+      marcarAlvoTutorial(modal, 'button[data-eq-pocao]:not(:disabled)')
+        || marcarAlvoTutorial(modal, 'button[data-eq-pocoes-toggle]')
+        || marcarAlvoTutorial(modal, 'button[data-ficha-abrir]');
+    }
     if (painel === 'descanso') {
       const enquadrarVaga = (vaga) => {
         for (const media of vaga.children) enquadrarMediaRefugio(media, vaga);
@@ -1687,14 +1704,9 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     if (!destinoCampanhaAtivo(d.descIr) || (!CAMPANHA_PRINCIPAL_ATIVA && d.reinos)) return;
     const etapa = etapaTutorialInterativo(save());
     if (painel === 'descanso' && etapa && (d.descIr || d.descPop !== undefined || d.descFicha)) {
-      const destino = { invocacao: 'oniricos', campanha: 'campanhaMini', pocao: 'equipe' }[etapa];
-      if (d.descIr !== destino) {
-        const instrucao = {
-          invocacao: 'Abra a Invocação e faça uma invocação de 10.',
-          campanha: 'Abra a Campanha Mini para continuar.',
-          pocao: 'Abra Equipe e use a poção em um Onírico à sua escolha.',
-        }[etapa];
-        mostrarToast(instrucao);
+      const instrucao = instrucaoTutorialInterativo(etapa);
+      if (d.descIr !== instrucao.destino) {
+        mostrarToast(instrucao.texto);
         modal.querySelector('.trilha-interativa button')?.focus();
         return;
       }
@@ -1801,17 +1813,18 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     }
     if (d.invocar) {
       const qtd = Number(d.invocar) === 10 ? 10 : 1;
-      if (etapa === 'invocacao' && qtd !== 10) return;
-      const r = R.invocarMultiplo(save(), qtd);
+      const premio = d.invocarPremio === '11' && qtd === 10;
+      if ((etapa === 'invocacao_11') !== premio) return;
+      const origem = origemPainelExp === 'campanhaMini' ? 'campanhaMini' : 'descanso';
+      const r = premio ? R.invocarPremioTutorial11(save()) : R.invocarMultiplo(save(), qtd);
       if (r.ok) {
         ultimasInvocacoes = r.resultados;
-        const concluiuEtapa = qtd === 10 && avancarTutorialInterativo(save(), 'invocacao');
         salvar();
         const cartas = r.resultados.map((c) => ({ especie: c.especie, tier: MOLDURAS_BANNER[c.raridade] || c.tier || 1, arte: ARTE_DA_ESPECIE[c.especie] || '', elemento: c.elemento }));
-        revelarInvocacao({ titulo: 'Banner de Oníricos', cartas }).then(() => {
-          if (concluiuEtapa) {
-            mostrarToast('Sua equipe está crescendo! Agora vamos conhecer a Campanha Mini.');
-            abrir('descanso');
+        revelarInvocacao({ titulo: 'Banner de Oníricos', cartas, tutorial: premio }).then(() => {
+          if (premio && etapaTutorialInterativo(save()) === 'pocao') {
+            mostrarToast('Você recebeu os 10 Oníricos! Agora use a poção de XP da primeira vitória.');
+            abrir('equipe', 0, origem);
           } else render();
         });
       } else {

@@ -271,3 +271,50 @@ test('invocações grátis: +10 por dia, acumulam até 100 e são usadas antes d
   assert.ok(r.ok && r.gratis); assert.equal(R.expDe(s).tickets, 1); assert.equal(R.invocacoesGratisDe(s, d0 + 30 * dia).saldo, 99);
   assert.ok(R.invocacoesGratisDe(s, d0 + 30 * dia).proximaEmMs > 0);
 });
+
+test('primeira vitória 1-1: lote permanente do tutorial dá dez, não gasta recursos e não repete no save', async () => {
+  const { iniciarTutorialInterativo, etapaTutorialInterativo, definirVitoriaTutorial11, avancarTutorialInterativo } = await import('./regiao1-tutorial-interativo.js');
+  const s = criarEstadoInicial();
+  garantirEstadoIdle(s);
+  iniciarTutorialInterativo(s);
+  assert.equal(etapaTutorialInterativo(s), 'campanha_11');
+  assert.equal(R.invocarPremioTutorial11(s).ok, false);
+  s.idle.campanhaMini = { fases: { '1-1': { vencida: true } } };
+  definirVitoriaTutorial11(s, '1-1');
+  R.expDe(s).tickets = 7;
+  R.expDe(s).gratis = { saldo: 42, dia: 1e9 };
+  s.recompensas.diamantes = 80;
+  hwDe(s).pocoes.pocao_xp_p = 1;
+  const antes = s.idle.equipe.length;
+  assert.equal(etapaTutorialInterativo(s), 'invocacao_11');
+  const r = R.invocarPremioTutorial11(s, rngSeq(.1, .1));
+  assert.equal(r.qtd, 10);
+  assert.equal(r.resultados.every(x => x.gratis && R.poolBanner().some(y => y.especie === x.especie)), true);
+  assert.deepEqual([R.expDe(s).tickets, R.expDe(s).gratis.saldo, s.recompensas.diamantes], [7, 42, 80]);
+  assert.equal(s.idle.equipe.length, antes + 10);
+  assert.equal(R.expDe(s).pulls, 10);
+  const rec = desserializarEstado(serializarEstado(s));
+  assert.equal(etapaTutorialInterativo(rec), 'pocao');
+  assert.equal(R.invocarPremioTutorial11(rec).ok, false);
+  hwDe(rec).pocoes.pocao_xp_p = 0;
+  assert.equal(avancarTutorialInterativo(rec, 'pocao'), true);
+  assert.equal(etapaTutorialInterativo(rec), null);
+});
+
+test('contas antigas não repetem a trilha nem o lote se já invocaram antes da primeira batalha', async () => {
+  const { etapaTutorialInterativo, definirVitoriaTutorial11 } = await import('./regiao1-tutorial-interativo.js');
+  const s = novo();
+  s.idle.campanhaMini = { fases: { '1-1': { vencida: true } } };
+  assert.equal(R.invocarPremioTutorial11(s).ok, false);
+  assert.equal(etapaTutorialInterativo(s), null);
+  const e = R.expDe(s);
+  e.pulls = 10;
+  for (const status of ['campanha', 'pocao', 'concluido']) {
+    e.tut.trilha_interativa = status;
+    definirVitoriaTutorial11(s, '1-1');
+    assert.equal(R.invocarPremioTutorial11(s).ok, false, status);
+  }
+  e.tut.trilha_interativa = 'invocacao';
+  e.pulls = 0;
+  assert.equal(etapaTutorialInterativo(s), 'invocacao_11');
+});

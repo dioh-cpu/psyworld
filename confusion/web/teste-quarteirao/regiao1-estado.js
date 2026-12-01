@@ -649,6 +649,7 @@ export function sanitizarIdleProgressao(idle) {
       bausCapituloPagos: sanitizarMapaSeguro(cm.bausCapituloPagos, 60, 'bool'),
       capitulosConcluidos: sanitizarMapaSeguro(cm.capitulosConcluidos, 24, 'bool'),
       semanaisPagos: sanitizarMapaSeguro(cm.semanaisPagos, 24, 'bool'),
+      ovoLuzTrevasPago: cm.ovoLuzTrevasPago === true,
       batalhasPagas: sanitizarMapaSeguro(cm.batalhasPagas, 300, 'bool'),
     };
   }

@@ -21,7 +21,7 @@ def verificar(browser, base, width, height):
     page.locator('#conta-gate [data-acao="comecar-local"]').click()
     refugio = page.locator('#modal-exp.aberto [data-refugio="1"]')
     refugio.wait_for()
-    assert page.locator('.trilha-interativa button[data-desc-ir="oniricos"]').count()
+    assert page.locator('.trilha-interativa button[data-desc-ir="campanhaMini"]').count()
     assert page.locator('#cena').is_hidden()
 
     page.evaluate("""() => {

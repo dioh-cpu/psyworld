@@ -18,9 +18,9 @@ import { bonusDoMembro } from './regiao1-halloween-regras.js';
 import { arteDoIndividuo } from './regiao1-halloween-dados.js';
 import { NOME_ELEMENTO } from '../core.js';
 import { mostrarResultadoBatalha, fecharResultadoBatalha } from './regiao1-resultado-ui.js';
-import { renderBalaoTutorialModo, tratarCliqueTutorialModo } from './regiao1-tutoriais-modos.js';
+import { marcarAlvoTutorial, renderBalaoTutorialModo, tratarCliqueTutorialModo } from './regiao1-tutoriais-modos.js';
 import { aplicarFundoTelaSobDemanda } from './regiao1-perf-mobile.js';
-import { avancarTutorialInterativo, etapaTutorialInterativo } from './regiao1-tutorial-interativo.js';
+import { etapaTutorialInterativo, definirVitoriaTutorial11 } from './regiao1-tutorial-interativo.js';
 
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const pad2 = (n) => String(n).padStart(2, '0');
@@ -64,7 +64,7 @@ const CSS_CM = `
 .cm-btn:disabled{background-image:url('../../../assets/confusion/interface/kit-v2/botao-secundario-desativado.png');opacity:.55;cursor:not-allowed}
 .cm-body{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;padding:10px 14px;display:flex;flex-direction:column;gap:10px;max-width:1160px;width:100%;margin:0 auto;box-sizing:border-box}
 .cm-caps{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
-.cm-cap{position:relative;border-radius:12px;overflow:hidden;border:1px solid rgba(243,194,122,.36);background:linear-gradient(180deg,rgba(26,16,42,.95),rgba(13,9,24,.98));cursor:pointer;display:flex;flex-direction:column;transition:transform .12s,border-color .12s,box-shadow .12s;box-shadow:0 6px 18px rgba(0,0,0,.45)}
+.cm-cap{position:relative;padding:0;text-align:left;border-radius:12px;overflow:hidden;border:1px solid rgba(243,194,122,.36);background:linear-gradient(180deg,rgba(26,16,42,.95),rgba(13,9,24,.98));cursor:pointer;display:flex;flex-direction:column;transition:transform .12s,border-color .12s,box-shadow .12s;box-shadow:0 6px 18px rgba(0,0,0,.45)}
 .cm-cap:hover{transform:translateY(-2px);border-color:#fde68a;box-shadow:0 8px 22px rgba(243,194,122,.22)}
 .cm-cap.bloq{opacity:.68;filter:grayscale(.35)}
 .cm-cap-img{height:98px;width:100%;object-fit:cover;display:block;background:#0a162b}
@@ -247,7 +247,7 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
 
   function renderCapitulos() {
     const save = getSave();
-    orientarPrimeiraBatalha(save, 'Abra o Capítulo 1 e vença a fase 1-1 para ganhar sua primeira poção de XP.');
+    const ensino = orientarPrimeiraBatalha(save, 'Abra o Capítulo 1 e vença a fase 1-1.');
     voltarBtn.textContent = '← Refúgio';
     titEl.textContent = '🗺️ Campanha Mini';
     subEl.textContent = '12 capítulos · 10 fases + fase escondida aos 30★';
@@ -258,27 +258,28 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
       const cor = COR_EL[cap.elemento] || '#38bdf8';
       const nomeEl = NOME_ELEMENTO[cap.elemento] || cap.elemento;
       const faixa = cap.faixaNivel ? `Nv. ${cap.faixaNivel[0]}–${cap.faixaNivel[1]}` : '';
-      return `<div class="cm-cap ${st.desbloqueado ? '' : 'bloq'}" data-cm-cap="${cap.capitulo}">
+      return `<button type="button" class="cm-cap ${st.desbloqueado ? '' : 'bloq'}" data-cm-cap="${cap.capitulo}" aria-disabled="${!st.desbloqueado}">
         <img class="cm-cap-img" src="${capaCapitulo(cap.capitulo)}" alt="${esc(cap.nome)}" loading="lazy" />
         ${st.desbloqueado ? '' : '<span class="cm-cap-lock">🔒 Bloqueado</span>'}
-        <div class="cm-cap-info">
-          <div class="cm-cap-tit">
+        <span class="cm-cap-info">
+          <span class="cm-cap-tit">
             <span>Cap. ${cap.capitulo} · ${esc(cap.nome)}</span>
             <span class="cm-cap-estrelas">★ ${st.estrelas}/30</span>
-          </div>
-          <div class="cm-cap-meta">
+          </span>
+          <span class="cm-cap-meta">
             <span class="cm-tag" style="border-color:${cor};color:${cor}">${esc(nomeEl)}</span>
             <span>${esc(faixa)}</span>
-          </div>
-        </div>
-      </div>`;
+          </span>
+        </span>
+      </button>`;
     }).join('');
     body.innerHTML = `${renderBalaoTutorialModo(save, 'campanha_mini')}${renderBalaoTutorialModo(save, 'ondas')}<div class="cm-caps">${cards}</div>`;
+    if (ensino) marcarAlvoTutorial(body, '[data-cm-cap="1"]');
   }
 
   function renderMapa() {
     const save = getSave();
-    orientarPrimeiraBatalha(save, 'Selecione a fase 1-1 e toque em Lutar. A primeira vitória rende uma poção de XP.');
+    const ensino = orientarPrimeiraBatalha(save, 'Selecione a fase 1-1 e toque em Lutar.');
     const st = statusCapitulo(save, capAtual);
     if (!st) { visao = 'capitulos'; renderCapitulos(); return; }
     voltarBtn.textContent = '← Capítulos';
@@ -388,20 +389,36 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
         </div>
       </div>
     </div>`;
+    if (ensino) marcarAlvoTutorial(body, faseSel.id === '1-1' ? '[data-cm-lutar="1-1"]' : '[data-cm-fase="1-1"]');
   }
 
   function orientarPrimeiraBatalha(save, instrucao) {
-    const primeiraFase = statusCapitulo(save, 1)?.fasesStatus[0];
-    const mostrar = save.idle?.exp?.tut?.trilha_interativa === 'pocao' && !primeiraFase?.vencida;
+    const etapa = etapaTutorialInterativo(save);
+    const mostrar = etapa === 'campanha_11' || etapa === 'campanha';
     guiaEl.hidden = !mostrar;
-    guiaEl.textContent = mostrar ? instrucao : '';
+    guiaEl.textContent = mostrar ? `${instrucao} ${etapa === 'campanha_11' ? 'A primeira vitória rende 10 invocações grátis e uma poção de XP.' : 'A primeira vitória rende uma poção de XP.'}` : '';
+    return mostrar;
+  }
+
+  function abrirPendenciaTutorial() {
+    const etapa = etapaTutorialInterativo(getSave());
+    if (etapa === 'invocacao_11') {
+      window.regiaoExp?.abrir('oniricos', 0, 'campanhaMini');
+      return true;
+    }
+    if (etapa === 'pocao') {
+      window.regiaoExp?.abrir('equipe', 0, 'campanhaMini');
+      return true;
+    }
+    return false;
   }
 
   function mostrarResultado(fase, res) {
     const proxId = !fase.escondida && fase.numero < 10 ? `${fase.capitulo}-${fase.numero + 1}` : null;
     const stCap = statusCapitulo(getSave(), fase.capitulo);
     const proxDesbl = Boolean(proxId && stCap?.fasesStatus?.some((f) => f.id === proxId && f.desbloqueada));
-    const ensinarPocao = etapaTutorialInterativo(getSave()) === 'pocao';
+    const pendencia = ['invocacao_11', 'pocao'].includes(etapaTutorialInterativo(getSave()));
+    const ensinarInvocacao = etapaTutorialInterativo(getSave()) === 'invocacao_11';
     const estrelas = res.rapida ? 3 : (res.estrelas || 0);
     const destaqueBanner = res.premios?.ticketsPermanentes
       ? `🎉 Capítulo ${fase.capitulo} concluído! +${res.premios.ticketsPermanentes} Tickets Permanentes${res.premios.ticketsSemanais ? ` + ${res.premios.ticketsSemanais} Tickets Semanais!` : '!'}`
@@ -418,21 +435,18 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
       save: getSave(),
       xpPorOnirico: res.premios?.xpFormacao || 0,
       premios: res.premios,
-      podeProxima: proxDesbl && !ensinarPocao,
+      podeProxima: proxDesbl && !pendencia,
       rotuloProxima: 'Próxima fase →',
       onProxima: () => {
         faseSelId = proxId;
         renderMapa();
         iniciarLuta(proxId);
       },
-      podeRepetir: !ensinarPocao,
+      podeRepetir: !pendencia,
       onRepetir: () => iniciarLuta(fase.id),
-      rotuloVoltar: ensinarPocao ? 'Abrir Equipe' : '🗺️ Mapa',
-      onVoltar: () => {
-        if (!ensinarPocao) { renderMapa(); return; }
-        window.regiaoExp?.abrir('equipe', 0, 'campanhaMini');
-        mostrarToast?.('Você recebeu uma poção de XP! Escolha um Onírico e use a poção nele.');
-      },
+      rotuloVoltar: pendencia ? (ensinarInvocacao ? 'Resgatar 10 invocações grátis' : 'Abrir Equipe') : '🗺️ Mapa',
+      destaqueVoltar: pendencia,
+      onVoltar: () => { if (!abrirPendenciaTutorial()) renderMapa(); },
     });
   }
 
@@ -441,6 +455,7 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
   }
 
   function iniciarLuta(faseId) {
+    if (abrirPendenciaTutorial()) return;
     if (batalhaBloqueando?.()) { mostrarToast?.('Já existe uma batalha em andamento.'); return; }
     const save = getSave();
     const ini = iniciarFaseCampanhaMini(save, faseId);
@@ -476,6 +491,7 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
       onFim: (venceu, _frac, _eraMin, resumo) => {
         const resumoFinal = resumo || { venceu: Boolean(venceu), todosVivos: false, classes: {}, elementos: {}, supremasUsadas: 0 };
         const res = concluirFaseCampanhaMini(getSave(), fase.id, resumoFinal, { batalhaId: ini.batalhaId });
+        if (res.venceu) definirVitoriaTutorial11(getSave(), fase.id);
         salvar?.();
         atualizarHud?.();
         renderMapa();
@@ -544,9 +560,11 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
       return;
     }
     if (t.dataset.cmRapida) {
+      if (abrirPendenciaTutorial()) return;
       const fase = FASES_CAMPANHA_POR_ID[t.dataset.cmRapida];
       const r = batalhaRapidaCampanhaMini(getSave(), t.dataset.cmRapida);
       if (!r.ok) { mostrarToast?.(r.motivo || 'Batalha rápida indisponível.'); atualizarRecursosTop(); return; }
+      definirVitoriaTutorial11(getSave(), fase.id);
       salvar?.();
       atualizarHud?.();
       renderMapa();
@@ -555,14 +573,7 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
   });
 
   function abrir(capitulo = null) {
-    if (etapaTutorialInterativo(getSave()) === 'invocacao') {
-      mostrarToast?.('Faça uma invocação de 10 primeiro.');
-      return;
-    }
-    if (avancarTutorialInterativo(getSave(), 'campanha')) {
-      salvar?.();
-      mostrarToast?.('Escolha uma fase e prepare sua equipe para a aventura.');
-    }
+    if (abrirPendenciaTutorial()) return;
     if (capitulo && statusCapitulo(getSave(), capitulo)?.desbloqueado) {
       capAtual = capitulo;
       visao = 'mapa';
