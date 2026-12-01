@@ -19,6 +19,7 @@ import {
   resgatarEscolhaFragmentoUnico,
   TORRES_SAZONAIS_CATALOGO,
   estadoTorreSazonal,
+  liberacaoTorres,
   iniciarAndarTorreSazonal,
   concluirAndarTorreSazonal,
 } from './regiao1-torres-regras.js';
@@ -36,6 +37,22 @@ const botaoAutoFormar = (tipo, id, andar) => typeof regrasExpansao.autoFormarPar
   ? `<button class="btn-sec" data-tor-auto-formar="${esc(tipo)}:${esc(id)}:${andar}" aria-label="Auto formar com melhores Oníricos para este andar">✨ Auto formar</button>` : '';
 
 export function renderizarPainelTorres(save, aba, st) {
+  const liberacoes = liberacaoTorres(save);
+  const avisoBloqueio = (nome, capitulo) => `<div class="torres-bloqueadas" role="status" data-torres-bloqueadas="${capitulo}" style="box-sizing:border-box;width:min(460px,calc(100% - 24px));margin:10px auto;padding:14px 16px;border-radius:12px;background:linear-gradient(145deg,rgba(31,20,43,.96),rgba(13,10,25,.96));text-align:center">
+    <h4 style="margin:0 0 6px;color:#fde68a">🔒 ${esc(nome)} bloqueada</h4>
+    <p style="margin:0;color:#fff3e7">Conclua o Capítulo ${capitulo} da Campanha Mini para liberar este conteúdo.</p>
+  </div>`;
+  const subTorre = st.subTorre || 'unicas';
+  const subAbasHtml = aba === 0 ? '' : `<div class="torres-subabas" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">
+    <button class="${subTorre === 'unicas' ? 'btn-pri' : 'btn-sec'}" data-tor-sub="unicas" style="padding:5px 10px;font-size:11.5px">⚔️ Únicas${liberacoes.unica.liberada ? '' : ' 🔒'}</button>
+    ${TORRES_SAZONAIS_CATALOGO.map((s) => `<button class="${subTorre === s.id ? 'btn-pri' : 'btn-sec'}" data-tor-sub="${esc(s.id)}" style="padding:5px 10px;font-size:11.5px">${s.id === 'quinzenal' ? '🗓️ Quinzenal' : '🌙 Mensal'}${liberacoes[s.id]?.liberada ? '' : ' 🔒'}</button>`).join('')}
+  </div>`;
+  if (aba === 0 && !liberacoes.elemental.liberada) return avisoBloqueio('Torres Elementais', liberacoes.elemental.liberaEm);
+  if (aba !== 0) {
+    const tipo = subTorre === 'unicas' ? 'unica' : subTorre;
+    const liberacao = liberacoes[tipo];
+    if (liberacao && !liberacao.liberada) return `${subAbasHtml}${avisoBloqueio(liberacao.rotulo, liberacao.liberaEm)}`;
+  }
   const t = torresDe(save);
   const armas = save?.idle?.armasUnicas || { fragmentos: {}, poUnico: 0, escolhasPendentes: 0 };
 
@@ -127,12 +144,6 @@ export function renderizarPainelTorres(save, aba, st) {
   }
 
   // Aba 1: Torres Únicas + Torres Sazonais (Quinzenal e Mensal)
-  const subTorre = st.subTorre || 'unicas';
-  const subAbasHtml = `<div class="torres-subabas" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">
-    <button class="${subTorre === 'unicas' ? 'btn-pri' : 'btn-sec'}" data-tor-sub="unicas" style="padding:5px 10px;font-size:11.5px">⚔️ Únicas</button>
-    ${TORRES_SAZONAIS_CATALOGO.map((s) => `<button class="${subTorre === s.id ? 'btn-pri' : 'btn-sec'}" data-tor-sub="${esc(s.id)}" style="padding:5px 10px;font-size:11.5px">${s.id === 'quinzenal' ? '🗓️ Quinzenal' : '🌙 Mensal'}</button>`).join('')}
-  </div>`;
-
   if (subTorre === 'quinzenal' || subTorre === 'mensal') {
     const est = estadoTorreSazonal(save, subTorre);
     const total = est.totalAndares || est.andares?.length || 1;
