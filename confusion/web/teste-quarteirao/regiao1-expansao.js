@@ -709,6 +709,25 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       #modal-exp .torres-unicas-lista > div:first-child b, #modal-exp .torres-unicas-lista > div:first-child .tag,
       #modal-exp .ref-tag small, #modal-exp .inv-ator-info span, #modal-exp .inv-marco { font-size: 13px !important; }
     }
+    @media (orientation: landscape) and (max-height: 500px) {
+      #modal-exp .missoes-paineis { display: flex !important; flex-direction: column; }
+      #modal-exp .missoes-paineis > .missoes-detalhe { order: -1; width: 100%; box-sizing: border-box; }
+      #modal-exp .missoes-paineis > .missoes-lista { width: 100%; box-sizing: border-box; max-height: min(30dvh, 132px) !important; }
+    }
+    @media (orientation: landscape) and (max-height: 500px) and (min-width: 600px) {
+      #modal-exp #exp-corpo > .inv-v1 { gap: 5px; }
+      #modal-exp #exp-corpo > .inv-v1 .inv-grid, #modal-exp #exp-corpo > .inv-v1 .inv-main { display: contents; }
+      #modal-exp #exp-corpo > .inv-v1 .inv-topo { order: 0; }
+      #modal-exp #exp-corpo > .inv-v1 .inv-bar { order: 1; width: 100%; box-sizing: border-box; padding: 4px 6px; }
+      #modal-exp #exp-corpo > .inv-v1 .inv-marcos { max-width: 55%; flex-wrap: nowrap; overflow-x: auto; }
+      #modal-exp #exp-corpo > .inv-v1 .inv-marco { flex: 0 0 auto; white-space: nowrap; }
+      #modal-exp #exp-corpo > .inv-v1 .inv-acoes { flex: 1 1 auto; justify-content: flex-end; flex-wrap: nowrap; }
+      #modal-exp #exp-corpo > .inv-v1 .inv-acoes button { flex: 1 1 0; min-width: 0; min-height: 44px; padding: 4px 6px; font-size: 12px; }
+      #modal-exp #exp-corpo > .inv-v1 .inv-rail { order: 2; flex-direction: row; gap: 6px; }
+      #modal-exp #exp-corpo > .inv-v1 .inv-thumb { flex: 1 1 0; width: auto; height: 42px; }
+      #modal-exp #exp-corpo > .inv-v1 .inv-stage { order: 3; min-height: 160px; }
+      #modal-exp #exp-corpo > .inv-v1 .inv-cadencias { order: 4; }
+    }
   `;
   document.head.append(css);
 

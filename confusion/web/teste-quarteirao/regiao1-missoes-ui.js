@@ -117,7 +117,7 @@ export function renderizarPainelMissoes(save, aba, { capParalela = 1, st = {} } 
     </button>`;
   }).join('');
 
-  const detalheHtml = sel ? `<div class="bl" style="margin-bottom:0">
+  const detalheHtml = sel ? `<div class="bl missoes-detalhe" style="margin-bottom:0">
     <h4 style="margin:0 0 4px">${esc(sel.titulo)}</h4>
     ${sel.npc ? `<div class="sub" style="margin-bottom:4px">NPC: <b>${esc(sel.npc)}</b></div>` : ''}
     <div style="font-size:12px;margin-bottom:6px">${sel.concluida
@@ -128,7 +128,7 @@ export function renderizarPainelMissoes(save, aba, { capParalela = 1, st = {} } 
     ${!sel.desbloqueada ? `<div class="ruim" style="font-size:11.5px;margin-bottom:6px">🔒 Requisito: vença a fase ${esc(sel.faseRequisitoId)} na Campanha Mini.</div>` : ''}
     <div style="font-size:11.5px;color:#fde68a;margin-bottom:8px">Recompensa: 💎 ${sel.recompensa?.diamantes || 0}${sel.recompensa?.ouro ? ` · 🪙 ${sel.recompensa.ouro}` : ''}${sel.recompensa?.reliquiaRaridade ? ` · 🏺 Relíquia ${esc(sel.recompensa.reliquiaRaridade)}` : ''}${sel.recompensa?.tituloPerfil ? ` · 🏷️ ${esc(sel.recompensa.tituloPerfil)}` : ''}</div>
     <div class="ln">${acaoDe(sel)}</div>
-  </div>` : '<div class="bl"><p class="mut">Nenhuma missão paralela corresponde ao filtro selecionado.</p></div>';
+  </div>` : '<div class="bl missoes-detalhe"><p class="mut">Nenhuma missão paralela corresponde ao filtro selecionado.</p></div>';
 
   const npcsHtml = `<div class="bl" style="margin-top:8px">
     <b>🧭 Missões de NPC da Campanha (${MISSOES_CAMPANHA_NPC_CATALOGO.length})</b>
@@ -143,8 +143,8 @@ export function renderizarPainelMissoes(save, aba, { capParalela = 1, st = {} } 
     <div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:6px">${seletores}</div>
     <div style="display:flex;gap:4px;flex-wrap:wrap">${filtrosHtml}</div>
   </div>
-  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:8px;align-items:start">
-    <div class="bl" style="max-height:320px;overflow-y:auto;margin-bottom:0">${itensLista || '<p class="mut">Sem missões neste filtro.</p>'}</div>
+  <div class="missoes-paineis" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:8px;align-items:start">
+    <div class="bl missoes-lista" style="max-height:320px;overflow-y:auto;margin-bottom:0">${itensLista || '<p class="mut">Sem missões neste filtro.</p>'}</div>
     ${detalheHtml}
   </div>${npcsHtml}`;
 }

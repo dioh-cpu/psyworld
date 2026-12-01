@@ -34,7 +34,7 @@ Código do jogo: `confusion/web/teste-quarteirao/` · Artes: `assets/confusion/i
 - **Luz/Trevas:** somente após vencer o chefe do capítulo 8; o ovo único já funciona, a ligação do banner ainda falta. Travas das Torres (C4/C10) são independentes.
 - **Idle Água:** nove WebPs e carregamento sob demanda prontos para revisão local, testados em três tamanhos de tela. O piloto foi ampliado a partir de uma imagem menor, não atende ao requisito de resolução nativa. Ainda não publicado. Faltam integração de pools reais, os demais mapas e material para camadas animadas. Som ambiente tem 19 loops prontos em rascunho; falta ligar ao fluxo. 
 - **Animações:** cobertura confirmada de 9 das 26 formas sorteáveis no Permanente; três iniciais base com repouso/caminhada. Próximo lote prioritário: Tatuveludo, Fanalino e Cobrabúfalo F1, sem substituir a animação pela de outra evolução. 
-- **Outras entregas:** arenas temáticas em validação visual sem mudar HP ou dificuldade; Missões e Invocação mobile em revalidação; Torres/Passe em QA (rotativas ainda sem progresso/resgate no jogo). Chat em tempo real, trocas e mercado seguem como desenho, sem implantação ou recarga autorizada.
+- **Outras entregas:** arenas temáticas em validação visual sem mudar HP ou dificuldade; Missões e Invocação passaram no fluxo real mobile: detalhe acima da lista e ações do banner normal acima do palco; a adaptação é restrita a paisagem curta e pode ser revertida em um PR separado; Torres/Passe em QA (rotativas ainda sem progresso/resgate no jogo). Chat em tempo real, trocas e mercado seguem como desenho, sem implantação ou recarga autorizada.
 
 ### O que ainda está aberto
 
