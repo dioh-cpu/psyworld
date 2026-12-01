@@ -12,7 +12,7 @@ import { INICIAIS, prepararContaNova } from './regiao1-conta.js';
 import { aberto, expDe, invocarMultiplo, membrosFormacao, iniciarCalabouco, prepararLutaCalabouco } from './regiao1-exp-regras.js';
 import { LINHAS } from '../species.js';
 import { FRAGMENTOS_SONHO_CFG as __CFG_SONHO } from './regiao1-regras-sonho.js';
-// Estes testes são anteriores à trava de nível 40 para a forma T5 dos iniciais (coberta em regiao1-banner-iniciais.test.mjs)
+// Estes testes são anteriores à trava de nível 40 para a forma final dos iniciais (coberta em regiao1-banner-iniciais.test.mjs)
 __CFG_SONHO.nivelIniciaisPorFase = {};
 
 test('Estrelas: sequência 1, 2, 4, 8, 10, 15, 20 a partir de 5★→6★, 8º degrau em aberto, preview de cópias e preservação da principal', () => {
@@ -66,33 +66,25 @@ test('Estrelas: sequência 1, 2, 4, 8, 10, 15, 20 a partir de 5★→6★, 8º d
   assert.match(aberto.motivo, /em aberto/);
 });
 
-test('Tier independente de estrelas, só sobe com itens raros até T5 e saves antigos preservam tier/estrelas/nível', () => {
+test('Tier fixo: item legado não é usado; estrelas avançam, persistem e não rebaixam T5 antigo', () => {
   const s = criarEstadoInicial();
   const idle = garantirEstadoIdle(s);
-  // Save antigo com raridade/nivel sem campo tier explícito
-  idle.equipe = [{ uid: 'antigo', especie: 'Vaelith', nivel: 18, xp: 1200, raridade: 3, estrelas: 7 }];
-  const sRecarregado = desserializarEstado(serializarEstado(s));
-  const u = normalizarUnidade(sRecarregado.idle.equipe[0]);
-  assert.equal(u.tier, 3);
-  assert.equal(u.estrelas, 7);
-  assert.equal(u.nivel, 18);
-
-  // Sem item específico não sobe
-  assert.equal(subirTierUnidade(sRecarregado, 0).ok, false);
-
-  // Com o item específico de T3→T4 e T4→T5 sobe até o teto T5 sem mexer em estrelas ou nível
-  sRecarregado.idle.mochila.itensTier = {
-    [TIER_CFG.itensPorTier[3].id]: 1,
-    [TIER_CFG.itensPorTier[4].id]: 2,
-  };
-  assert.equal(subirTierUnidade(sRecarregado, 0).para, 4);
-  assert.equal(u.estrelas, 7);
-  assert.equal(u.nivel, 18);
-  assert.equal(subirTierUnidade(sRecarregado, 0).para, 5);
-  // T5 é o teto
-  const teto = subirTierUnidade(sRecarregado, 0);
-  assert.equal(teto.ok, false);
-  assert.match(teto.motivo, /teto/);
+  idle.equipe = [
+    { uid: 'antigo', especie: 'Vaelith', nivel: 18, xp: 1200, raridade: 3, estrelas: 4 },
+    { uid: 'legadoT5', especie: 'Vaelirion', nivel: 85, xp: 99999, tier: 5, estrelas: 7 },
+  ];
+  const itens = { [TIER_CFG.itensPorTier[3].id]: 3, [TIER_CFG.itensPorTier[4].id]: 2 };
+  idle.mochila.itensTier = { ...itens };
+  const snap = structuredClone(s);
+  assert.equal(subirTierUnidade(s, 0).codigo, 'tier_fixo');
+  assert.equal(subirTierUnidade(s, 1).codigo, 'tier_fixo');
+  assert.deepEqual(s, snap);
+  assert.equal(subirEstrela(s, 0).para, 5);
+  const rec = desserializarEstado(serializarEstado(s));
+  const [u, legado] = garantirEstadoIdle(rec).equipe;
+  assert.deepEqual([u.tier, u.estrelas, u.nivel, u.xp], [3, 5, 18, 1200]);
+  assert.deepEqual([legado.tier, legado.estrelas, legado.nivel, legado.xp], [5, 7, 85, 99999]);
+  assert.deepEqual(rec.idle.mochila.itensTier, itens);
 });
 
 test('Reprodução: mesma espécie (inclusive evento), pais permanecem, falha aplica intervalo inteiro (5min T1, 2h T5)', () => {
@@ -136,7 +128,7 @@ test('Reprodução: mesma espécie (inclusive evento), pais permanecem, falha ap
   assert.equal(podeReproduzir(s, 2, 3, t0 + 120 * 60_000).ok, true);
 });
 
-test('Iniciais T4→T4→T5, evolução por 10/30 Fragmentos de Sonho, ficha completa, Equipe separada e Invocação ×1/×10', () => {
+test('Iniciais mantêm T4 em todas as formas, evolução por 10/30 Fragmentos de Sonho, ficha completa, Equipe separada e Invocação ×1/×10', () => {
   // 1) Criação de conta apresenta os 5 iniciais na forma base T4 com moldura aprovada
   assert.equal(INICIAIS.length, 3);
   assert.ok(INICIAIS.every((i) => i.tier === 4 && i.moldura.endsWith('moldura-4.png')));
@@ -161,7 +153,7 @@ test('Iniciais T4→T4→T5, evolução por 10/30 Fragmentos de Sonho, ficha com
   assert.equal(f0.arvore.proxima.custo, 10);
   assert.equal(f0.arvore.proxima.saldo, 0);
 
-  // 3) Evolução Base → 2ª (Nv.41+) custa 10 Fragmentos + 20 Essências menores + 5 médias (T4); 2ª → 3ª (Nv.81+) custa 30 + 30 médias + 10 maiores (sobe T5)
+  // 3) Evolução Base → 2ª (Nv.41+) custa 10 Fragmentos + 20 Essências menores + 5 médias (T4); 2ª → 3ª (Nv.81+) custa 30 + 30 médias + 10 maiores (mantém T4)
   ini.nivel = 41;
   assert.equal(evoluirFormaOnirico(s, 0).ok, false);
   adicionarFragmentoSonho(s, 'fogo', 40);
@@ -180,7 +172,7 @@ test('Iniciais T4→T4→T5, evolução por 10/30 Fragmentos de Sonho, ficha com
   const e2 = evoluirFormaOnirico(s, 0);
   assert.equal(e2.ok, true);
   assert.equal(e2.para, 'Ignaraz');
-  assert.equal(ini.tier, 5);
+  assert.equal(ini.tier, 4);
   assert.equal(e2.saldoRestante, 0);
   assert.equal(arvoreEvolucaoDe(ini, s).proxima, null);
 

@@ -1,4 +1,4 @@
-// Evento de Halloween (interface): Banner Mensal com contador e garantias, coleção e evolução com doces, Torre de 4 × 100 andares,
+// Evento de Halloween (interface): Banner Mensal com contador e garantias, coleção e progressão, Torre de 4 × 100 andares,
 // Loja da Torre e poções de XP. Regras em regiao1-halloween-regras.js; dados em regiao1-halloween-dados.js.
 import * as H from './regiao1-halloween-regras.js';
 import { EDICAO, BANNER_HW, LINHAGENS_HW, LOJA_TORRE, TORRE, formaDoTier, BONUS_TIER, ARTES_HW, arteDoIndividuo } from './regiao1-halloween-dados.js';
@@ -177,19 +177,17 @@ export function iniciarHalloween({ getSave, salvar, mostrarToast, abrirModal, fe
   }
   function abaColecao() {
     const eq = save().idle.equipe || [], h = hw();
-    const lista = eq.map((m, i) => [m, i]).filter(([m]) => H.ehHW(m));
-    let s = `<div class="bl"><h4>${I(ARTES_HW.doce)} Doces de Halloween: ${h.doces}</h4><p class="mut">Os exclusivos sobem de nível com XP, de tier (1–5) com doces e de estrelas (1–30) separadamente. Forma: base nos tiers 1–2, segunda nos 3–4 e final no 5.</p></div>`;
+    const lista = eq.filter(H.ehHW);
+    let s = `<div class="bl"><h4>${I(ARTES_HW.doce)} Doces de Halloween: ${h.doces}</h4><p class="mut">O tier de origem é fixo. O nível sobe com XP e as estrelas sobem pela Ficha. Use Doces de Halloween na Loja da Torre.</p></div>`;
     if (!lista.length) return s + '<div class="bl"><p>Nenhum Onírico de Halloween ainda. Invoque no Banner.</p></div>';
-    for (const [m, i] of lista) {
-      const lin = LINHAGENS_HW.find((l) => l.especie === m.especie), inf = H.infoEvolucao(m);
+    for (const m of lista) {
+      const lin = LINHAGENS_HW.find((l) => l.especie === m.especie);
       const t = tierDe(m), est = estrelasDe(m), cls = infoClasse(lin?.classe || m.especie);
-      const b0 = BONUS_TIER(t), bEst = bonusEstrelas(est), b1 = inf ? BONUS_TIER(inf.para) : null;
+      const b0 = BONUS_TIER(t), bEst = bonusEstrelas(est);
       s += `<div class="bl" style="display:grid;grid-template-columns:112px 1fr;gap:10px"><img class="ph" src="../../../${arteDoIndividuo(m)}" alt=""><div><h4 style="color:${COR[t]}">${esc(m.especie)} · T${t} · forma ${FORMA[formaDoTier(t)]} · nv.${m.nivel || 1}</h4>
         <p>${cls.icone} Classe: <b>${esc(cls.nome)}</b> · Elemento: <b>${esc(lin?.elemento || 'neutro')}</b> · Estrelas: ${htmlEstrelas(est)}</p>
         <p class="mut">Bônus Tier T${t}: ${fmtBonus(b0)} · Bônus ${est}★: ${fmtBonus(bEst)}</p>`;
-      if (!inf) s += '<p class="ok">Tier máximo (T5).</p>';
-      else s += `<p>Próxima forma: <b>${FORMA[inf.formaNova]}</b> ${inf.formaNova !== inf.formaAtual ? `<img src="../../../${inf.arteNova}" alt="próxima forma" style="height:64px;vertical-align:middle">` : '(mesma forma)'}</p><p>Custo: <b>${inf.custo}🍬</b> · ganho de tier: vida +${Math.round((b1.hp - b0.hp) * 100)}%, ataque +${Math.round((b1.atk - b0.atk) * 100)}%, defesa +${Math.round((b1.def - b0.def) * 100)}%</p>
-        <div class="ln">${confirmar === `evo:${i}` ? `<button class="btn-pri" data-evo-ok="${i}">Confirmar evolução (−${inf.custo}🍬)</button><button class="btn-sec" data-cancelar="1">Cancelar</button>` : `<button class="btn-pri" data-evo="${i}" ${h.doces >= inf.custo ? '' : 'disabled'}>Evoluir para T${inf.para}</button>`}</div>`;
+      s += '<p class="mut">Outras formas: desbloqueio indisponível.</p>';
       s += '</div></div>';
     }
     return s;
@@ -209,7 +207,7 @@ export function iniciarHalloween({ getSave, salvar, mostrarToast, abrirModal, fe
   }
   function abaLoja() {
     const h = hw();
-    return `<img class="capa" src="../../../${ARTES_HW.loja}" alt="Loja"><div class="bl"><h4>Loja da Torre · saldo ${I(ARTES_HW.doce)} ${h.doces}</h4><p class="mut">Doces também evoluem os exclusivos: decida entre gastar aqui ou guardar.</p>${LOJA_TORRE.map((it) => `<p>${esc(it.nome)} — <b>${it.custo}🍬</b> <button class="btn-sec" data-loja="${it.id}" ${h.doces >= it.custo ? '' : 'disabled'}>Comprar</button></p>`).join('')}</div>`;
+    return `<img class="capa" src="../../../${ARTES_HW.loja}" alt="Loja"><div class="bl"><h4>Loja da Torre · saldo ${I(ARTES_HW.doce)} ${h.doces}</h4><p class="mut">Use Doces de Halloween para comprar itens na Loja da Torre.</p>${LOJA_TORRE.map((it) => `<p>${esc(it.nome)} — <b>${it.custo}🍬</b> <button class="btn-sec" data-loja="${it.id}" ${h.doces >= it.custo ? '' : 'disabled'}>Comprar</button></p>`).join('')}</div>`;
   }
   function abaPocoes() {
     const h = hw(), eq = save().idle.equipe || [];
@@ -296,8 +294,6 @@ export function iniciarHalloween({ getSave, salvar, mostrarToast, abrirModal, fe
     if (d.reverHw) { revelarHW(); return; }
     if (d.pacote) { confirmar = 'pacote'; render(); return; }
     if (d.pacoteOk) { const r = H.comprarPacote(save(), true); mostrarToast(r.ok ? `+${BANNER_HW.pacote.tickets} Tickets de Halloween.` : r.motivo, 2800); confirmar = null; salvar(); if (r.ok) atualizarHud(); render(); return; }
-    if (d.evo) { confirmar = `evo:${d.evo}`; render(); return; }
-    if (d.evoOk) { const r = H.evoluirHW(save(), Number(d.evoOk)); mostrarToast(r.ok ? `Evoluiu para T${r.para}!` : r.motivo, 2800); confirmar = null; salvar(); render(); return; }
     if (d.dif) { dif = Number(d.dif); render(); return; }
     if (t.id === 'hw-auto') { autoAvancar = t.checked; return; }
     if (d.entrar) { entrarAndar(dif, Number(d.entrar)); return; }

@@ -13,11 +13,11 @@ import { ARTE_DA_ESPECIE, ELEMENTO_DA_ESPECIE, linhaDaEspecie } from '../species
 import { NOME_ELEMENTO } from '../core.js';
 import { LIMITE_ALIADOS, criarUnidade } from './regiao1-estrategia-regras.js';
 import { arteDoIndividuo } from './regiao1-halloween-dados.js';
-import { hwDe, bonusDoMembro, usarPocao, evoluirHW } from './regiao1-halloween-regras.js';
+import { hwDe, bonusDoMembro, usarPocao } from './regiao1-halloween-regras.js';
 import { tierDe, estrelasDe, faixaEstrela, bonusTier, bonusEstrelas, infoClasse, custoEvoluirEstrela, nivelDe, POCOES, xpPara, xpTotal } from './regiao1-progressao.js';
 import { medirSilhuetaDaArte, POSICOES } from './regiao1-batalha-tela.js';
 import { ganharXpPasse, infoPasse } from './regiao1-passe-regras.js';
-import { fichaOnirico, evoluirFormaOnirico, tierDaUnidade, estrelasDaUnidade, raridadeRotulo, molduraDoTier, subirTierUnidade, subirEstrela, preverSubirEstrela, TIER_CFG, ESTRELAS_CFG } from './regiao1-criacao-regras.js';
+import { fichaOnirico, evoluirFormaOnirico, tierDaUnidade, estrelasDaUnidade, raridadeRotulo, molduraDoTier, subirEstrela, preverSubirEstrela, ESTRELAS_CFG } from './regiao1-criacao-regras.js';
 import { revelarInvocacao } from './regiao1-revelacao.js';
 import { BOSSES_REGIAO1 } from './regiao1-estado.js';
 import { CHEFES_REVANCHE_CATALOGO, statusRevancheChefe, iniciarRevancheChefe, concluirRevancheChefe, previsaoCraftChefe, craftarChefe, bonusCategoriaPoder } from './regiao1-revanche-regras.js';
@@ -1086,17 +1086,16 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
         <b>Próxima forma: ${esc(arv.proxima.para)}</b>
         <p>Nível: ${f.nivel}/${evo.nivelMinimo} · Fragmentos (${esc(NOME_ELEMENTO[evo.elemento] || evo.elemento)}): ${evo.saldo}/${evo.custo}</p>
         ${essHtml ? `<p>${essHtml}</p>` : ''}
-        ${evo.motivo ? `<p>${esc(evo.motivo)}</p>` : ''}
         <button class="btn-pri" data-evo-forma="${idx}" ${evo.podeEvoluir ? '' : 'disabled'}>Evoluir</button>
         ${!evo.temEssencias ? '<button class="btn-sec" data-desc-ir="torres">Onde conseguir essências</button>' : ''}
         ${renderBalaoTutorialModo(save(), 'evolucao_essencias')}
       </div>` : `<p class="cw-evo-requisitos">${arv.possuiArvore ? 'Forma final alcançada.' : 'Esta espécie não tem outra forma cadastrada.'}</p>`;
-    const arvoreHtml = renderTrilhaEvolucao({ u:m, arv, evo, doces:hwDe(save()).doces, idx, esc, img:IMG, requisitosNormal });
+    const arvoreHtml = renderTrilhaEvolucao({ u:m, arv, evo, esc, img:IMG, requisitosNormal });
     return `<div class="bl mv1-ficha cw-ficha-evo" id="ficha-onirico">
       <div class="card-on">
         <div style="flex:1;min-width:0">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap">
-            <h4>${esc(f.especie)} · Nv.${f.nivel}</h4>
+            <h4>${esc(f.especie)} · Nv.${f.nivel} · T${f.tier} de origem</h4>
             <div style="display:flex;gap:5px;flex-wrap:wrap">
               <button class="btn-pri" data-ficha-escalar="${m.uid}">⚔️ Escalar</button>
               <button class="btn-sec" data-ficha-fechar="1">← Voltar à Equipe</button>
@@ -1160,9 +1159,6 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     if (idx < 0) return '';
     const estoquePocoes = hwDe(save()).pocoes || {};
     const totalPocoes = Object.values(estoquePocoes).reduce((soma, n) => soma + (Number(n) || 0), 0);
-    const tier = tierDaUnidade(m);
-    const reqTier = TIER_CFG.itensPorTier[tier];
-    const qtdTier = reqTier ? Number(save().idle?.mochila?.itensTier?.[reqTier.id] || 0) : 0;
     const previewEstrela = preverSubirEstrela(eq, idx);
     const copiasDisponiveis = eq.filter((u) => u.uid !== m.uid && u.especie === m.especie).length;
     const custoEstrela = previewEstrela.custo;
@@ -1175,10 +1171,6 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       <div class="eq-sheet-action">
         <button type="button" data-eq-pocoes-toggle="1" aria-expanded="${pocoesAbertas}" title="Usar poções de XP no Onírico selecionado">🧪 Level + · ${totalPocoes}</button>
         <small>Poções de XP</small>
-      </div>
-      <div class="eq-sheet-action">
-        <button type="button" data-eq-tier-up="${esc(m.uid)}" title="${esc(reqTier ? `${reqTier.nome}: ${qtdTier}/${reqTier.qtd}` : 'Tier máximo')}">Tier Up · T${tier}</button>
-        <small>${reqTier ? `${qtdTier}/${reqTier.qtd} · ${esc(reqTier.nome)}` : 'Tier máximo (T5)'}</small>
       </div>
       <div class="eq-sheet-action">
         <button type="button" data-eq-star-up="${esc(m.uid)}" title="${esc(previewEstrela.motivo || resumoEstrela)}">Star Up · ${estrelasDaUnidade(m)}★</button>
@@ -1421,16 +1413,6 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       }
       return true;
     }
-    if (d.eqTierUp) {
-      const idx = (idle.equipe || []).findIndex((m) => m.uid === d.eqTierUp);
-      if (idx < 0) { mostrarToast('Onírico não encontrado.', 2600); return true; }
-      const resultado = subirTierUnidade(save(), idx);
-      mostrarToast(resultado.ok
-        ? `${resultado.unidade.especie}: T${resultado.de} → T${resultado.para} · consumiu ${resultado.itemConsumido.nome}`
-        : resultado.motivo, 3200);
-      if (resultado.ok) salvar();
-      return true;
-    }
     if (d.eqStarUp) {
       const idx = (idle.equipe || []).findIndex((m) => m.uid === d.eqStarUp);
       if (idx < 0) { mostrarToast('Onírico não encontrado.', 2600); return true; }
@@ -1444,17 +1426,9 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     if (d.fichaFechar) { fichaUid = null; $('#exp-corpo').scrollTop = 0; return true; }
     if (d.fichaAbrir) { fichaUid = d.fichaAbrir; $('#exp-corpo').scrollTop = 0; return true; }
     if (d.fichaEscalar) { abrirFormacao(); buscaFormacao = idle.equipe?.find((m) => m.uid === d.fichaEscalar)?.especie || ''; return true; }
-    if (d.evoSazonal !== undefined) {
-      const idx = Number(d.evoSazonal);
-      if (!Number.isInteger(idx) || idle.equipe?.[idx]?.uid !== fichaUid) return true;
-      const r = evoluirHW(save(), idx);
-      mostrarToast(r.ok ? `T${r.de} → T${r.para}${r.formaAtual !== r.formaNova ? ' · Forma evoluída!' : ' · Mesma forma'}` : r.motivo, 2800);
-      if (r.ok) salvar();
-      return true;
-    }
     if (d.evoForma !== undefined) {
       const r = evoluirFormaOnirico(save(), Number(d.evoForma));
-      mostrarToast(r.ok ? `${r.de} evoluiu para ${r.para} (T${r.tier})!` : r.motivo, 2800);
+      mostrarToast(r.ok ? `${r.de} evoluiu para ${r.para}!` : r.motivo, 2800);
       if (r.ok) salvar();
       return true;
     }

@@ -32,7 +32,7 @@ export const arteDoIndividuo = (m) => { const l = LINHAGENS_HW.find((x) => x.esp
 const formaDoTierLocal = (t) => (t >= 5 ? 2 : t >= 3 ? 1 : 0);
 // Forma pela faixa de tier: base (1–2), segunda (3–4), final (5)
 export const formaDoTier = (t) => (t >= 5 ? 2 : t >= 3 ? 1 : 0);
-// Doces de Halloween: evolução de tier e moeda da Loja da Torre
+// Doces de Halloween: moeda da Loja da Torre
 export const DOCES = {
   custos: [1, 2, 3, 5],
   chanceBase: 0.05,                // 5% por Onírico derrotado (Campanha manual, Torre, Calabouço, batalhas)

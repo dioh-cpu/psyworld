@@ -62,11 +62,17 @@ test('Halloween da Lab reabre dezembro na mesma edição e encerra em janeiro', 
   assert.equal(H.eventoAtivo(new Date('2026-12-31T23:59:59')), true);
   assert.equal(H.eventoAtivo(new Date('2027-01-01T00:00:00')), false);
 });
-test('doces evoluem o tier (custos 1,2,3,5) e mudam a forma nas faixas 1–2 / 3–4 / 5', () => {
-  const s = novo(); s.idle.equipe.push({ especie: 'Abobrisco', nivel: 1, xp: 0, tierHW: 1 }); const h = H.hwDe(s); h.doces = 11;
-  const i = s.idle.equipe.length - 1; const custos = [];
-  for (let k = 0; k < 4; k++) { const inf = H.infoEvolucao(s.idle.equipe[i]); custos.push(inf.custo); assert.ok(H.evoluirHW(s, i).ok); }
-  assert.deepEqual(custos, [1, 2, 3, 5]); assert.equal(s.idle.equipe[i].tierHW, 5); assert.equal(h.doces, 0); assert.equal(H.infoEvolucao(s.idle.equipe[i]), null);
+test('Doces não mudam tier nem forma e o estoque permanece idêntico, inclusive em save legado', () => {
+  const s = novo();
+  s.idle.equipe.push({ especie: 'Abobrisco', nivel: 18, xp: 1200, tierHW: 1, tier: 1, estrelas: 3, uid: 'h1' });
+  s.idle.equipe.push({ especie: 'Abyssar', nivel: 85, xp: 98765, tierHW: 5, tier: 5, estrelas: 7, uid: 'h5' });
+  H.hwDe(s).doces = 111;
+  const antes = structuredClone(s);
+  for (const i of [s.idle.equipe.length - 2, s.idle.equipe.length - 1]) {
+    assert.equal(H.infoEvolucao(s.idle.equipe[i]), null);
+    assert.equal(H.evoluirHW(s, i).codigo, 'tier_fixo');
+  }
+  assert.deepEqual(s, antes);
 });
 test('torre: marco de 10 paga 3 tickets uma única vez; andar 100 libera a próxima; níveis por faixa', () => {
   const s = novo(); const h = H.hwDe(s);

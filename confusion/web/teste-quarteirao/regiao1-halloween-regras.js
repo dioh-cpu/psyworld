@@ -1,6 +1,6 @@
-// Regras do evento sazonal de Halloween: banner com contador e garantias, tickets separados, doces e evolução de tier, Torre de 4
+// Regras do evento sazonal de Halloween: banner com contador e garantias, tickets separados, doces, Torre de 4
 // dificuldades × 100 andares com marcos pagos uma única vez, loja da Torre e poções de XP. Estado em save.idle.hw.
-import { EDICAO, BANNER_HW, LINHAGENS_HW, DOCES, LOJA_TORRE, TORRE, formaDoTier, RENOMEAR_HW } from './regiao1-halloween-dados.js';
+import { EDICAO, BANNER_HW, LINHAGENS_HW, DOCES, LOJA_TORRE, TORRE, RENOMEAR_HW } from './regiao1-halloween-dados.js';
 import { aplicarXp, previsaoXp, POCOES, nivelDe, xpTotal, migrarProgressaoOniricos, bonusCombateIndividuo, estrelasIniciais } from './regiao1-progressao.js';
 import { ganharXpPasse } from './regiao1-passe-regras.js';
 
@@ -70,18 +70,15 @@ export function invocarHW(save, quantos = 1, rng = Math.random, ed = EDICAO) {
   return { ok: true, resultados, contador: h.contador[ed.id], marcos: proximosMarcos(h.contador[ed.id]) };
 }
 
-// ---------- evolução de tier com doces ----------
+// As formas sazonais existentes continuam legíveis pelo tier histórico.
+// O fluxo que comprava tier com doces foi desativado, sem tocar nos doces
+// acumulados nem criar um novo requisito para evoluir as formas.
 export const ehHW = (m) => Boolean(m?.tierHW);
-export function infoEvolucao(m) {
-  if (!ehHW(m) || m.tierHW >= 5) return null;
-  const lin = LINHAGENS_HW.find((l) => l.especie === m.especie);
-  return { custo: DOCES.custos[m.tierHW - 1], de: m.tierHW, para: m.tierHW + 1, formaAtual: formaDoTier(m.tierHW), formaNova: formaDoTier(m.tierHW + 1), arteNova: lin?.arte[formaDoTier(m.tierHW + 1)] };
-}
+export function infoEvolucao() { return null; }
 export function evoluirHW(save, idx) {
-  const h = hwDe(save), m = save.idle.equipe?.[idx], inf = infoEvolucao(m);
-  if (!inf) return { ok: false, motivo: 'Este Onírico não evolui com doces.' };
-  if (h.doces < inf.custo) return { ok: false, motivo: `Faltam doces (${inf.custo}🍬).` };
-  h.doces -= inf.custo; m.tierHW = inf.para; m.tier = inf.para; m.raridade = inf.para; return { ok: true, ...inf };
+  const m = save?.idle?.equipe?.[idx];
+  if (!ehHW(m)) return { ok: false, motivo: 'Este Onírico não evolui com doces.' };
+  return { ok: false, codigo: 'tier_fixo', motivo: 'O tier do Onírico é fixo. Nenhum doce foi consumido.' };
 }
 // Chance de drop de doce confirmada:
 // - Campanha manual / batalhas: base 5% sem buffs, teto 10%.

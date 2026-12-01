@@ -131,25 +131,12 @@ export function subirEstrela(save, idxPrincipal, idxsCopias = null, cfg = ESTREL
   return { ok: true, unidade: principal, de: prev.de, para: prev.para, consumidas: prev.copias };
 }
 
-// Sobe o tier de T1 até T5 usando apenas o item raro específico daquele degrau (independente das estrelas).
-export function subirTierUnidade(save, idxUnidade, cfg = TIER_CFG) {
-  const idle = save?.idle;
-  const u = idle?.equipe?.[idxUnidade];
+// Endpoint legado: tier pertence ao Onírico desde a obtenção e não é
+// treinável. Não normaliza o save nem lê/desconta estoque de ascensão.
+export function subirTierUnidade(save, idxUnidade) {
+  const u = save?.idle?.equipe?.[idxUnidade];
   if (!u) return { ok: false, motivo: 'Onírico não encontrado.' };
-  normalizarUnidade(u);
-  if (u.tier >= cfg.max) return { ok: false, motivo: `Tier T${cfg.max} é o teto.` };
-  const req = cfg.itensPorTier[u.tier];
-  if (!req) return { ok: false, motivo: 'Item de ascensão de tier não configurado.' };
-  const estoque = idle.mochila?.itensTier || {};
-  if ((estoque[req.id] || 0) < req.qtd) {
-    return { ok: false, motivo: `Falta ${req.qtd}× ${req.nome}.`, itemNecessario: req };
-  }
-  estoque[req.id] -= req.qtd;
-  const de = u.tier;
-  u.tier = de + 1;
-  u.raridade = u.tier;
-  if (u.tierHW) u.tierHW = u.tier;
-  return { ok: true, unidade: u, de, para: u.tier, itemConsumido: req };
+  return { ok: false, codigo: 'tier_fixo', motivo: 'O tier é fixo desde a obtenção. Você pode aumentar as estrelas.' };
 }
 
 // ---- Reprodução ----
@@ -238,7 +225,7 @@ export const EVOLUCAO_CFG = {
   custoBaseParaSegunda: FRAGMENTOS_SONHO_CFG.custoBaseParaSegunda,
   custoSegundaParaTerceira: FRAGMENTOS_SONHO_CFG.custoSegundaParaTerceira,
   linhagensIniciais: new Set(LINHAS.map((l) => l.id)),
-  tierIniciaisPorFase: { inicial: 4, atual: 4, evolucao: 5 },
+  tierIniciaisPorFase: { inicial: 4 }, // tier na obtenção; as formas preservam o valor do membro
 };
 
 export const RARIDADE_DO_TIER = { 1: 'comum', 2: 'incomum', 3: 'rara', 4: 'epica', 5: 'lendaria' };
@@ -311,7 +298,7 @@ export function arvoreEvolucaoDe(u, save = null) {
         faltamEssencias: consulta.faltamEssencias,
         temEssencias: consulta.temEssencias,
         podeEvoluir: consulta.podeEvoluir,
-        tierNovo: consulta.linhagemInicial ? consulta.tierResultante : null,
+        tierNovo: null,
       }
     : null;
 
