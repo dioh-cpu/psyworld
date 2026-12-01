@@ -97,8 +97,10 @@ export const ANIMACOES_V2_META = new Map([
     'ambarasa-f2', 'brasinha-f1', 'bronzelo-f2', 'calquelon-f2', 'cobrabufalo-f2', 'colmeiro-f2',
     'falesario-f2', 'florivel-f3', 'ignaraz-f3', 'ignavor-f2', 'latonhorn-f2',
     'gotalume-f1', 'lavandria-f2', 'melifalcao-f2', 'sementil-f1', 'tatuveludo-f2', 'trovoresta-f2',
-    'vaelirion-f3', 'ventassol-f2', 'vesprata-f2', 'voltabelha-f2', 'zunifaisca-f2',
+    'ventassol-f2', 'vesprata-f2', 'voltabelha-f2', 'zunifaisca-f2',
   ].map((slug) => [slug, { temEsquerda: false, simetrica: true }]),
+  // Neste lote os nomes direita/costas vieram trocados nos dois clipes.
+  ['vaelirion-f3', { temEsquerda: false, simetrica: true, arquivos: { direita: 'costas', costas: 'direita' } }],
 ]);
 
 const slugAnim = (esp) => String(esp || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
@@ -111,23 +113,24 @@ export function resolverAnimacaoOnirico(especie, acao = 'idle', direcao = 'direi
   const temEsquerda = meta.temEsquerda !== false;
   const simetrica = meta.simetrica !== false;
   const dir = ['frente', 'costas', 'direita', 'esquerda'].includes(direcao) ? direcao : 'direita';
+  const url = (d) => `../../../assets/confusion/animacoes/${sl}/${acao}-${meta.arquivos?.[d] || d}.webm`;
   if (dir === 'esquerda') {
     if (temEsquerda) {
       return {
-        url: `../../../assets/confusion/animacoes/${sl}/${acao}-esquerda.webm`,
+        url: url('esquerda'),
         espelhar: false,
-        fallbackSimetrico: simetrica ? `../../../assets/confusion/animacoes/${sl}/${acao}-direita.webm` : null,
+        fallbackSimetrico: simetrica ? url('direita') : null,
       };
     }
     if (!simetrica) return null; // criatura assimétrica sem vista esquerda dedicada: não espelhar
     return {
-      url: `../../../assets/confusion/animacoes/${sl}/${acao}-direita.webm`,
+      url: url('direita'),
       espelhar: true,
       fallbackSimetrico: null,
     };
   }
   return {
-    url: `../../../assets/confusion/animacoes/${sl}/${acao}-${dir}.webm`,
+    url: url(dir),
     espelhar: false,
     fallbackSimetrico: null,
   };
