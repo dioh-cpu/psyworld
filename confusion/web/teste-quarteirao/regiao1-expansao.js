@@ -1,5 +1,7 @@
 import { temaDeEquipe, retratoEquipe, arteHabilidadeEquipe } from './regiao1-equipe-arte.js';
 import { CSS_FORMACAO, renderFormacao } from './regiao1-formacao-ui.js';
+import { instalarArrasteFormacao } from './regiao1-formacao-gestos.js';
+import { aplicarPresetFormacao, autoFormarEquipe, criarPresetFormacao, excluirPresetFormacao, presetsFormacao } from './regiao1-formacao-regras.js';
 import { CAMPANHA_PRINCIPAL_ATIVA, destinoCampanhaAtivo } from './regiao1-acesso-campanha.js';
 // Expansão 1 (interface): navegação por modos liberados pela história, Banner/Equipe/Evolução, Caçadas e Calabouço, Guilda (contratos,
 // Fazenda, Oficina, Reinos), Crônicas (Crise e Herói × Vilão) e tutoriais curtos com "Rever". Regras em regiao1-exp-regras.js.
@@ -1212,7 +1214,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     const pecas = emFoco ? Object.values(PARTES_RELIQUIA).map((p) => {
       const equipada = rel.bolsa.find((item) => item.id === rel.equipadas?.[emFoco.uid]?.[p.id]);
       const texto = equipada ? `${p.nome} · ${equipada.conjunto} +${equipada.reforco || 0}` : `${p.nome} · Vazio`;
-      return `<button type="button" class="eq-gear" data-eq-reliquias-uid="${esc(emFoco.uid)}" data-vazio="${!equipada}" aria-label="${esc(texto)}" title="${esc(texto)}"><img src="${IMG(`assets/confusion/interface/feedback-rodada/icones-loot/${p.id}-base.png`)}" alt=""></button>`;
+      return `<button type="button" class="eq-gear" data-eq-reliquias-uid="${esc(emFoco.uid)}" data-eq-reliquias-parte="${p.id}" data-vazio="${!equipada}" aria-label="${esc(texto)}" title="${esc(texto)}"><img src="${IMG(`assets/confusion/interface/feedback-rodada/icones-loot/${p.id}-base.png`)}" alt=""></button>`;
     }) : [];
     const conjuntosAtributos = ff ? [['♥','HP',ff.hp],['⚔','Ataque',ff.ataque],['⛨','Defesa',ff.defesa],['➤','Velocidade',ff.velocidade]] : [];
     return `<div class="eq-sheet eq-palco-ficha eq-palco-leitura" data-tema-equipe="${tema.id}">
@@ -1244,7 +1246,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       </section>
     </div>`;
   }
-  let vagaFormacao = 0, buscaFormacao = '';
+  let vagaFormacao = 0, buscaFormacao = '', detalhesFormacao = false;
   function abrirFormacao() {
     if (painel && painel !== 'formacao') {
       historicoExp.push({ painel, aba, fichaUid });
@@ -1252,7 +1254,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     }
     if (painel === 'descanso') origemPainelExp = 'descanso';
     painel = 'formacao'; aba = 0; fichaUid = null; selEq = null;
-    vagaFormacao = 0; buscaFormacao = ''; render(true);
+    vagaFormacao = 0; buscaFormacao = ''; detalhesFormacao = false; render(true);
   }
   function atualizarBuscaFormacao() {
     const filtro = normalizarBuscaFormacao(buscaFormacao);
@@ -1267,12 +1269,90 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
   function normalizarBuscaFormacao(texto) {
     return String(texto).normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().trim();
   }
+  function abrirDetalhesFormacao(uid) {
+    const idle = save().idle;
+    if (R.formacaoDe(idle)[vagaFormacao] !== uid || !idle.equipe?.some((m) => m.uid === uid)) return;
+    historicoExp.push({ painel, aba, fichaUid, filtrosAntes: { ...filtrosEquipe }, uidEquipeFoco });
+    painel = 'equipe'; aba = 0; fichaUid = null; selEq = null; uidEquipeFoco = uid;
+    for (const chave of Object.keys(filtrosEquipe)) {
+      if (chave !== 'ordem') filtrosEquipe[chave] = '';
+    }
+    render(true);
+  }
+  function tocarOpcoesFormacao(t) {
+    const d = t.dataset, idle = save().idle;
+    const opcoes = t.closest('details');
+    const ler = (seletor) => opcoes?.querySelector(seletor)?.value || '';
+    if (d.formFecharOpcoes) { opcoes.open = false; opcoes.querySelector('summary')?.focus(); return; }
+    if (d.formPedirExclusao) {
+      const nome = ler('[data-form-preset]');
+      if (!nome) { mostrarToast('Escolha qual time salvo quer excluir.', 2600); return; }
+      const painelExcluir = opcoes.querySelector('[data-form-excluir-painel]');
+      painelExcluir.dataset.nome = nome;
+      painelExcluir.querySelector('[data-form-excluir-texto]').textContent = `Excluir “${nome}”?`;
+      painelExcluir.hidden = false;
+      painelExcluir.querySelector('button')?.focus();
+      return;
+    }
+    let r, aviso;
+    if (d.formAuto) {
+      const exigencias = [1, 2].map((n) => ({ elemento: ler(`[data-form-elemento="${n}"]`), quantidade: Number(ler(`[data-form-minimo="${n}"]`)) }));
+      r = autoFormarEquipe(idle, exigencias, (m) => fichaOnirico(m));
+      aviso = 'Formação montada.';
+      if (r.falta) {
+        const { elemento, quantidade, disponiveis } = r.falta;
+        const nome = NOME_ELEMENTO[elemento] || elemento;
+        mostrarToast(`Pedido: ${quantidade} de ${nome}. Você tem ${disponiveis} disponíveis. Formação mantida.`, 4000);
+        return;
+      }
+    } else if (d.formSalvarPreset) {
+      r = criarPresetFormacao(idle, ler('[data-form-nome-preset]'));
+      aviso = r.ok && `Time “${r.nome}” salvo.`;
+    } else if (d.formAplicar) {
+      r = aplicarPresetFormacao(idle, ler('[data-form-preset]'));
+      aviso = r.ok && `Time “${r.nome}” aplicado com ${r.ocupadas}/4 Oníricos disponíveis.`;
+    } else if (d.formExcluir) {
+      r = excluirPresetFormacao(idle, t.closest('[data-form-excluir-painel]')?.dataset.nome);
+      aviso = r.ok && `Time salvo “${r.nome}” excluído. Seus Oníricos foram mantidos.`;
+    } else return;
+    if (!r.ok) { mostrarToast(r.motivo, 3600); return; }
+    salvar(); render();
+    mostrarToast(aviso, 2800);
+    modal.querySelector(d.formAuto ? '.formacao-opcoes details:first-child summary' : '.formacao-opcoes details:last-child summary')?.focus();
+  }
+  function soltarFormacao({ fonte, alvo }) {
+    if (painel !== 'formacao') return;
+    const idle = save().idle;
+    const origem = fonte.dataset.formOrigem;
+    const destino = alvo.dataset.formVaga;
+    if (destino !== undefined) {
+      if (origem === destino) return;
+      if (origem !== undefined) R.trocarVagas(idle, Number(origem), Number(destino));
+      else {
+        const uid = fonte.dataset.formUid;
+        if (!idle.equipe?.some((m) => m.uid === uid)) return;
+        R.colocarNaVaga(idle, uid, Number(destino));
+      }
+      vagaFormacao = Number(destino);
+    } else if (origem !== undefined) {
+      if (!R.tirarDaVaga(idle, Number(origem))) {
+        mostrarToast('Mantenha um Onírico ativo. Você pode substituí-lo direto.', 3000);
+        return;
+      }
+      vagaFormacao = Number(origem);
+    } else return;
+    detalhesFormacao = false;
+    salvar(); render();
+    modal.querySelector(`[data-form-vaga="${vagaFormacao}"]`)?.focus({ preventScroll: true });
+  }
+  instalarArrasteFormacao(modal, { soltar: soltarFormacao });
   function tocarFormacao(d) {
     const idle = save().idle;
     if (d.formVaga !== undefined) {
       const indice = Number(d.formVaga);
       if (!Number.isInteger(indice) || indice < 0 || indice >= R.formacaoDe(idle).length) return;
       vagaFormacao = indice;
+      detalhesFormacao = Boolean(R.formacaoDe(idle)[indice]);
     } else if (d.formRemover !== undefined) {
       if (!R.formacaoDe(idle)[vagaFormacao] || !R.tirarDaVaga(idle, vagaFormacao)) return;
       salvar();
@@ -1297,7 +1377,14 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       pocoesAbertas = false;
       return true;
     }
-    if (d.eqReliquiasUid) { reliquiasUi.uid = d.eqReliquiasUid; painel = 'reliquias'; aba = 0; return true; }
+    if (d.eqReliquiasUid) {
+      reliquiasUi.uid = d.eqReliquiasUid;
+      reliquiasUi.parte = Object.hasOwn(PARTES_RELIQUIA, d.eqReliquiasParte || '') ? d.eqReliquiasParte : null;
+      reliquiasUi.raridade = null;
+      reliquiasUi.limite = 0;
+      painel = 'reliquias'; aba = 0;
+      return true;
+    }
     if (d.eqPocoesToggle !== undefined) { pocoesAbertas = !pocoesAbertas; return true; }
     if (d.eqPocao) {
       const alvo = String(d.eqPocaoAlvo || fichaUid || '');
@@ -1674,7 +1761,8 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     if (painel === 'equipe') h += aba === 1 ? (renderBalaoTutorialModo(save(), 'domadores') + renderizarPainelDomadores(save())) : (`<div class="equipe-layout">${resumoDomadorAtivoHtml(save())}${abaEquipe()}</div>`);
     if (painel === 'formacao') {
       const idle = save().idle;
-      h += renderFormacao({ equipe: idle.equipe || [], formacao: R.formacaoDe(idle), vaga: vagaFormacao, arteDe, esc });
+      h += renderFormacao({ equipe: idle.equipe || [], formacao: R.formacaoDe(idle), vaga: vagaFormacao, arteDe, esc,
+        presets: presetsFormacao(idle), elementos: Object.entries(NOME_ELEMENTO), mostrarDetalhes: detalhesFormacao });
     }
     if (painel === 'oniricos') h += abaBanner();
     if (painel === 'cacadas') h += [abaCacadas, abaCalabouco, abaChefes][aba]();
@@ -1822,7 +1910,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     }
     origemPainelExp = p === 'descanso' ? 'campanha' : origem;
     painel = p; aba = PAINEIS[p]?.abas[a] ? a : 0; revendo = null; hvEstado = null; fichaUid = null; selEq = null; descPop = null; verCapaInv = false;
-    if (p === 'formacao') { vagaFormacao = 0; buscaFormacao = ''; }
+    if (p === 'formacao') { vagaFormacao = 0; buscaFormacao = ''; detalhesFormacao = false; }
     render(true);
     abrirModal('modal-exp');
     if (origem === 'campanhaMini') window.regiaoCampanhaMini?.suspenderParaEquipe(true);
@@ -1834,6 +1922,11 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     atualizarBuscaFormacao();
   });
   modal.addEventListener('change', (e) => {
+    if (painel === 'reliquias' && e.target.matches?.('select[data-rel-alvo]')) {
+      tratarCliqueReliquias({ relUid: e.target.value }, { save: save(), salvar, mostrarToast, render, st: reliquiasUi });
+      modal.querySelector('select[data-rel-alvo]')?.focus({ preventScroll: true });
+      return;
+    }
     const filtro = e.target.closest?.('select[data-eq-filtro]');
     const chave = filtro?.dataset.eqFiltro;
     if (!chave || !Object.hasOwn(filtrosEquipe, chave)) return;
@@ -1845,6 +1938,8 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
   });
   modal.addEventListener('click', (e) => {
     const t = e.target.closest('button'); if (!t) return; const d = t.dataset;
+    if (painel === 'formacao' && d.formDetalhes) { abrirDetalhesFormacao(d.formDetalhes); return; }
+    if (painel === 'formacao' && (d.formFecharOpcoes || d.formPedirExclusao || d.formAuto || d.formSalvarPreset || d.formAplicar || d.formExcluir)) { tocarOpcoesFormacao(t); return; }
     if (painel === 'formacao' && (d.formVaga !== undefined || d.formRemover !== undefined || d.formUid)) { tocarFormacao(d); return; }
     if (!destinoCampanhaAtivo(d.descIr) || (!CAMPANHA_PRINCIPAL_ATIVA && d.reinos)) return;
     const etapa = etapaTutorialInterativo(save());
@@ -1881,6 +1976,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     })) return;
     if (tratarCliqueReliquias(d, {
       save: save(), salvar, mostrarToast, render, st: reliquiasUi,
+      focarItem: (id) => modal.querySelector(`button[data-rel-eq="${CSS.escape(id)}"]`)?.focus(),
     })) return;
     if (tratarCliqueDomadores(d, {
       save: save(), salvar, mostrarToast, render,
@@ -1889,6 +1985,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       if (!CAMPANHA_PRINCIPAL_ATIVA && painel === 'descanso') return;
       if (historicoExp.length) {
         const ant = historicoExp.pop();
+        if (ant.filtrosAntes) { Object.assign(filtrosEquipe, ant.filtrosAntes); uidEquipeFoco = ant.uidEquipeFoco; }
         painel = ant.painel; aba = ant.aba || 0; fichaUid = ant.fichaUid || null; selEq = null; descPop = null; verCapaInv = false;
         render(true);
         return;

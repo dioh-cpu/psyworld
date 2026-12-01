@@ -1,3 +1,4 @@
+import { FUNDOS_ORIGINAIS_EQUIPE } from './regiao1-equipe-fundos.js';
 // Visuais são escolhas de apresentação: não mudam elemento, kit ou efeitos no save.
 const RAIZ = 'assets/confusion/interface/';
 const OBSERVATORIO = 'menus-v1/equipe/observatorio.webp';
@@ -39,7 +40,7 @@ export function temaDeEquipe(elemento) {
   const chave = normalizar(elemento);
   const id = Object.hasOwn(TEMAS, chave) ? chave : Object.hasOwn(ALIASES, chave) ? ALIASES[chave] : 'neutro';
   const [arquivo, brilho, fundo] = TEMAS[id];
-  return { id, cenario: RAIZ + arquivo, brilho, fundo };
+  return { id, cenario: RAIZ + (Object.hasOwn(FUNDOS_ORIGINAIS_EQUIPE, id) ? FUNDOS_ORIGINAIS_EQUIPE[id] : arquivo), brilho, fundo };
 }
 
 const ELENCO = new Set(['abobrisco', 'abyssar', 'cervomusgo', 'cobrabufalo', 'fanalino', 'mortalio', 'tatuveludo', 'velalume', 'vitrarco', 'xistolim']);

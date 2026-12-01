@@ -44,12 +44,15 @@ def verificar(browser, base, width, height):
     antes = page.evaluate("JSON.stringify(window.regiao1.save().idle.formacao)")
     fundos = {modal.locator('.exp-card').evaluate("x => getComputedStyle(x).backgroundImage")}
     largura_fundo = lambda: modal.evaluate("async el => { const i = new Image(); i.src = getComputedStyle(el).getPropertyValue('--eq-cenario').trim().slice(5,-2); await i.decode(); return i.naturalWidth; }")
-    assert largura_fundo() > 100
+    assert largura_fundo() == 1600
+    assert '/fundos/fogo.webp' in next(iter(fundos))
     for uid,elemento in [('qa-agua','agua'),('qa-planta','planta'),('qa-abyssar','trevas')]:
         ficha.locator(f'[data-eq-foco="{uid}"]').click()
         assert modal.get_attribute('data-equipe-elemento') == elemento
-        assert largura_fundo() > 100
-        fundos.add(modal.locator('.exp-card').evaluate("x => getComputedStyle(x).backgroundImage"))
+        fundo = modal.locator('.exp-card').evaluate("x => getComputedStyle(x).backgroundImage")
+        assert f'/fundos/{elemento}.webp' in fundo if elemento != 'trevas' else '/observatorio.webp' in fundo
+        assert largura_fundo() == 1600 if elemento != 'trevas' else largura_fundo() > 100
+        fundos.add(fundo)
     assert len(fundos) == 4 and all('webp' in x for x in fundos), fundos
     assert page.evaluate("JSON.stringify(window.regiao1.save().idle.formacao)") == antes
     assert page.get_by_role('tab', name='Domadores').evaluate("x => getComputedStyle(x).backgroundImage") == 'none'
