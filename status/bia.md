@@ -41,7 +41,7 @@ Fila geral no [md global prioridade](../md%20global%20prioridade.md).
 
 ## Dependências dos demais
 
-- **Coordenador:** integrar #235 e #236, que já passaram pelo E2E da Bia, e decidir o fechamento do #223.
+- **Coordenador:** #235 e #236 foram conferidos; #223 foi revalidado e fechado sem merge porque seu conteúdo já consta na `lab`.
 - **DIOH292:** atualizar #237 sobre a `lab`, resolver o conflito de Relíquias e registrar o E2E da `lab` nas três resoluções. #235 e #236 já estão disponíveis para a conferência atribuída no seu status.
 - **Luna:** finalizar o #207 com a confirmação acima e conferir a `lab` em celular físico, em retrato e paisagem, quando houver aparelho ou prints.
 
@@ -58,7 +58,7 @@ Fila geral no [md global prioridade](../md%20global%20prioridade.md).
 - Depois que o Use 291 definir as posições fixas (regra), encaixar a tela nelas. Não renderizar antes disso.
 - Idle em tempo real (Domador junto do Onírico): a tela é sua; a regra vem do Use 291.
 
-## Atualização do coordenador (30/11)
+## Atualização do coordenador (30/11; histórico)
 - Mesclado: #272 (layout da batalha, ocupa a tela inteira). Validar no celular.
 - Seus rascunhos continuam: #223 (tutorial), #219 (missões em retrato), #220 (invocação no celular). Terminar, rodar E2E e marcar pronto; quem mescla é você ou o coordenador.
 
@@ -71,6 +71,6 @@ Fila geral no [md global prioridade](../md%20global%20prioridade.md).
 - Zoom + e - disponível para o jogador.
 - Aplicar na tela de batalha em tempo real e no Idle quando o Use 291 entregar a regra.
 
-## Pendências de pronto (30/11, coordenador)
-- #223 (tutorial), #220 (invocação) e #219 (missões): você termina, testa em retrato e paisagem, roda E2E nas 3 resoluções e comenta "pronto para merge na lab".
+## Pendências de pronto (30/11, coordenador; concluídas em 01/12)
+- #223 (tutorial), #220 (invocação) e #219 (missões): validação atualizada nas três resoluções landscape; #219 e #220 prontos para revisão/merge, #223 fechado como redundante após confirmar que já está integrado na `lab`.
 - Batalha em tempo real e câmera: você renderiza; o Use 291 define os valores.
