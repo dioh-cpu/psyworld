@@ -526,8 +526,8 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
       return;
     }
     if (t.dataset.cmFormacao) {
-      // Deixa o capítulo e a fase montados sob a Equipe para o X/Escape voltar aqui.
-      window.regiaoExp?.abrir('equipe', 0, 'campanhaMini');
+      // Deixa o capítulo e a fase montados sob a Formação para o X/Escape voltar aqui.
+      window.regiaoExp?.abrir('formacao', 0, 'campanhaMini');
       return;
     }
     if (t.dataset.cmAutoFormar) {
