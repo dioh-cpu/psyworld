@@ -95,3 +95,9 @@ Atenção: a tabela anterior dizia T4 nos capítulos 4 a 8 e T5 só do 9 em dian
   - elementais (sem limite): sem limite de compra.
   - sazonais: **20 por dia**.
   - Limite de 50 por dia vale para luz e trevas (ver acima).
+
+## 11. Luz e trevas: liberação no capítulo 8 (usuário, 01/12) — substitui as seções 5 e 22
+
+- Banner de luz e trevas e torres de luz e trevas liberam ao concluir o **capítulo 8**.
+- Substitui a liberação no capítulo 4 (banner) e no capítulo 5 citadas antes.
+- Áreas de farm: 19 elementos × 3 estágios de evolução = 57 áreas (uma por elemento em cada estágio).
