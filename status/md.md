@@ -91,10 +91,13 @@ Regras para todos: branch própria a partir da `lab`; `npm test` verde; E2E nas 
 
 ## Pendente da Bia (01/12): remoção da Campanha principal, Mundo e Reinos
 
-| 2026-12-01 | Remover Campanha principal, Mundo e Reinos (UI, entradas, fluxo e tutorial) | BLOQUEADO (espera merge) | sem branch e sem PR | Começa só depois que #292 (tela da Luna) e #290 (ligação do Idle) estiverem mescladas na lab. Até lá, não remover nada. Manter os arquivos de dados (regiao1-kits-reinos.js, regiao2-altos-ambar.js, regiao1-regioes-regras.js). O save antigo continua carregando. | Bia |
+| 2026-12-01 | Remover Campanha principal, Mundo e Reinos (UI, entradas, fluxo e tutorial) | BLOQUEADO (espera dependências na `lab`) | sem branch e sem PR | Mapa aprovado como escopo, mas nenhum commit de remoção ainda. Aguardar a tela atualizada (#295) e o Idle em tempo real estarem integrados à `lab`. Preservar Campanha Mini, seu tutorial e os dados `regiao1-kits-reinos.js`, `regiao2-altos-ambar.js`, `regiao1-regioes-regras.js`; saves antigos continuam carregando. | Bia |
 
-Pendências antigas da Bia, ainda abertas:
-- #219 (missões em retrato), #220 (invocação no celular) e #223 (tutorial): terminar, testar em retrato e paisagem, rodar E2E nas 3 resoluções e comentar "pronto para merge na lab".
+Pendências da Bia: #219 e #220 estão prontos para revisão/merge na `lab`; #223 já está incluído na `lab` e foi fechado como redundante. A remoção da Campanha principal, Mundo e Reinos permanece bloqueada até a tela #295 e o Idle em tempo real estarem integrados na `lab`.
+
+| 2026-12-01 | Missões em landscape mobile | PR pronto para revisão | [#219](https://github.com/dioh-cpu/psyworld/pull/219) · `9aadf472` | Detalhe priorizado sobre a lista em viewport estreito. `npm test`: 495 JS + 75 Python; E2E 1280×720, 844×390 e 740×360, sem overflow horizontal/erros. Capturas em `docs/qa-missoes-landscape/`. | Bia; aguarda revisão/merge na `lab` |
+| 2026-12-01 | Invocação em landscape mobile | PR pronto para revisão | [#220](https://github.com/dioh-cpu/psyworld/pull/220) · `24a35974` | Ações acima da arte, alvos de 44 px e marcadores em rolagem. `npm test`: 495 JS + 75 Python; E2E 1280×720, 844×390 e 740×360, Invocar ×10 funcional, sem overflow horizontal/erros. Capturas em `docs/qa-invocacao-landscape/`. | Bia; aguarda revisão/merge na `lab` |
+| 2026-12-01 | Tutorial interativo da primeira partida | FEITO / PR encerrado como redundante | [#223](https://github.com/dioh-cpu/psyworld/pull/223) · `8cc36bc` | A base original era `bia/equipe-mobile`; retarget para `lab` foi recusado sem commits exclusivos, pois o conteúdo já está na `lab`. `npm test`: 495 JS + 75 Python. E2E 1280×720, 844×390 e 740×360 passou: vitória, Poção XP P, uso pela Equipe, tutorial concluído e zero erros. Capturas em `docs/qa-tutorial-pocao-landscape/`. | Bia; fechado sem merge |
 
 ## Rodada do Idle em tempo real — o que falta, com responsável (01/12)
 
@@ -113,7 +116,7 @@ Decisão do usuário: mapas de caça em fragmentos de resolução nativa (3×3 p
 | 9 | Simulação de balance: tempo de batalha 10 a 30 s no 3x, constante de dano real, XP/ouro/drops por hora | asutaroto291 | 4 | Relatório com a constante escolhida |
 | 10 | Som ambiente por área (loop de água e dos outros elementos), com controle de mudo salvo no save e tocado só após um clique | Patrícia | 2 | Loops sem clique, botão de mudo, valor salvo |
 | 11 | Remoção da Campanha principal, Mundo e Reinos (UI, entradas, tutorial) | Bia | merge da tela da Luna e do Idle na lab | PR em rascunho sem tocar nos arquivos de dados |
-| 12 | Pendências antigas da Bia: #219, #220, #223 | Bia | — | Comentário "pronto para merge na lab" |
+| 12 | Pendências antigas da Bia: #219, #220, #223 | Bia | — | #219 e #220 estão prontos para revisão/merge na `lab`; #223 já consta na `lab` e foi encerrado como redundante após revalidar. |
 | 13 | Verificação de luz e trevas: banner e torre liberam no capítulo 8 | dioh292 | — | Teste no Idle e na tela de Torres |
 | 14 | Fragmentos de arte gerados no Flow, se o GPT não conseguir gerar em 4800×2700 | usuário | 1 | Mesmo padrão de nome e tamanho |
 
