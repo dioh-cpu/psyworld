@@ -59,6 +59,12 @@ export const CSS_FORMACAO = `
     #modal-exp[data-tela="formacao"] .formacao-slots button img{width:55px;height:62px}
     #modal-exp[data-tela="formacao"] .formacao-slots button b {font-size:14px}
   }
+  @media (min-width:476px) and (max-height:340px) {
+    #modal-exp[data-tela="formacao"] .formacao-pane {
+      grid-template-columns:minmax(200px,1fr) minmax(200px,1.2fr); gap:8px;
+    }
+    #modal-exp[data-tela="formacao"] .formacao-pane section > p {margin:2px 0 3px;line-height:1.2;}
+  }
   @media(max-width:475px) {
     #modal-exp[data-tela="formacao"] .formacao-pane {grid-template-columns:minmax(0,1fr);gap:6px}
   }
