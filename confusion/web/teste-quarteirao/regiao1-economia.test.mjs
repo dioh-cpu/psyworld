@@ -68,13 +68,13 @@ test('Evolução exige Essências do elemento (1→2: 20m+5méd; 2→3: 30méd+1
   assert.equal(saldoFragmentoSonho(s, 'fogo'), 30);
   assert.equal(saldoEssencia(s, 'fogo', 'media'), 30);
 
-  // +1 maior -> evolui 2→3 no nível 81, promove T4→T5 e registra marco de evolução
+  // +1 maior -> evolui 2→3 no nível 81, mantém T4 e registra marco de evolução
   s.idle.equipe[0].nivel = 81;
   adicionarEssencia(s, 'fogo', 'maior', 1);
   const ev2 = evoluirFormaPorFragmentos(s, 0);
   assert.equal(ev2.ok, true);
   assert.equal(ev2.para, 'Ignaraz');
-  assert.equal(s.idle.equipe[0].tier, 5);
+  assert.equal(s.idle.equipe[0].tier, 4);
   assert.deepEqual(saldoEssencia(s, 'fogo'), { menor: 0, media: 0, maior: 0 });
   assert.equal(s.idle.missoes.progresso.evolucoes, 2);
 });

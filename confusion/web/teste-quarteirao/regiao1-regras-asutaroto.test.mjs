@@ -73,7 +73,7 @@ import { CACADAS, CALABOUCO, HV } from './regiao1-exp-dados.js';
 import { criarUnidade } from './regiao1-estrategia-regras.js';
 import { validateSave } from '../../../api/_lib/confusion-save-lib.js';
 import { FRAGMENTOS_SONHO_CFG as __CFG_SONHO } from './regiao1-regras-sonho.js';
-// Estes testes são anteriores à trava de nível 40 para a forma T5 dos iniciais (coberta em regiao1-banner-iniciais.test.mjs)
+// Estes testes são anteriores à trava de nível 40 para a forma final dos iniciais (coberta em regiao1-banner-iniciais.test.mjs)
 __CFG_SONHO.nivelIniciaisPorFase = {};
 
 const novoSave = () => {
@@ -120,16 +120,16 @@ test('Save antigo preserva equipe, itens legados, progresso e Vínculo útil sem
   assert.deepEqual(idle.mochila.reliquiasPossuidas, ['rel_lamina_sombra', 'rel_selo_onirico']);
   assert.equal(idle.mochila.ovos.length, 1);
   assert.equal(idle.mochila.ingredientes.erva_costeira, 4);
-  // Inicial identificável (ini0) migra para Penumbrio T4; cópia de banner e cópia sem origem identificável ficam Noctarn T4
+  // Inicial identificável (ini0) migra para Penumbrio T4; cópia de banner e cópia sem origem identificável preservam Noctarn T3
   assert.equal(idle.equipe[0].especie, 'Penumbrio');
   assert.equal(idle.equipe[0].tier, 4);
   assert.equal(idle.equipe[0].estrelas, 3);
   assert.equal(idle.equipe[0].uid, 'ini0');
   assert.equal(idle.equipe[1].especie, 'Noctarn');
-  assert.equal(idle.equipe[1].tier, 4);
+  assert.equal(idle.equipe[1].tier, 3);
   assert.equal(idle.equipe[1].origem, 'banner');
   assert.equal(idle.equipe[2].especie, 'Noctarn');
-  assert.equal(idle.equipe[2].tier, 4);
+  assert.equal(idle.equipe[2].tier, 3);
   assert.equal(equipeAliadaPreservada(idle)[0].especie, 'Penumbrio');
   assert.equal(equipeAliadaPreservada(idle)[1].especie, 'Noctarn');
 
@@ -207,7 +207,7 @@ test('Fragmentos de Sonho: drop 1%, idempotência (ativo e Idle offline) e separ
   assert.equal(rOff.fragmentosSonho.totalDropado, resumo.abates);
 });
 
-test('Evolução de forma: custos 9/10 e 10/10 (29/30 e 30/30), preserva nível/estrelas/tier e promove T4→T5 apenas nos iniciais', () => {
+test('Evolução de forma: custos 9/10 e 10/10 (29/30 e 30/30), preserva nível/estrelas/tier inclusive nos iniciais', () => {
   const s = novoSave();
   s.idle.equipe = [
     criarUnidadeInicial('Brasinha', { nivel: 41, uid: 'ini_b', estrelas: 7 }),
@@ -240,7 +240,7 @@ test('Evolução de forma: custos 9/10 e 10/10 (29/30 e 30/30), preserva nível/
   assert.equal(s.idle.equipe[0].estrelas, 7);
   assert.equal(saldoFragmentoSonho(s, 'fogo'), 0);
 
-  // 29/30 falha; 30/30 evolui segunda→terceira no Nv.81 promovendo inicial T4→T5 e preservando nível/estrelas
+  // 29/30 falha; 30/30 evolui segunda→terceira no Nv.81 mantendo tier T4 e preservando nível/estrelas
   s.idle.equipe[0].nivel = 81;
   adicionarFragmentoSonho(s, 'fogo', 29);
   assert.equal(evoluirFormaPorFragmentos(s, 0).ok, false);
@@ -250,7 +250,7 @@ test('Evolução de forma: custos 9/10 e 10/10 (29/30 e 30/30), preserva nível/
   const ev2 = evoluirFormaPorFragmentos(s, 0);
   assert.equal(ev2.ok, true);
   assert.equal(s.idle.equipe[0].especie, 'Ignaraz');
-  assert.equal(s.idle.equipe[0].tier, 5);
+  assert.equal(s.idle.equipe[0].tier, 4);
   assert.equal(s.idle.equipe[0].nivel, 81);
   assert.equal(s.idle.equipe[0].estrelas, 7);
   assert.equal(saldoFragmentoSonho(s, 'fogo'), 0);
@@ -441,7 +441,7 @@ test('Noctarn e Sombra ficam fora do banner permanente (Adventurer); Noctarn é 
   const criadoHw = s.idle.equipe[s.idle.equipe.length - 1];
   assert.equal(criadoHw.origem, 'banner');
 
-  // Penumbrio não evolui para Noctarn (única fonte do Noctarn é banner), mas Noctarn de banner evolui para Noctarion (T5) no Nv.81
+  // Penumbrio não evolui para Noctarn (única fonte do Noctarn é banner), mas Noctarn de banner evolui para Noctarion (mesmo tier) no Nv.81
   s.idle.equipe = [
     criarUnidadeInicial('Penumbrio', { nivel: 41, uid: 'pen0', estrelas: 2 }),
     { especie: 'Noctarn', nivel: 81, xp: 2000, tier: 4, raridade: 4, estrelas: 2, forma: 'natural', origem: 'banner', fonteBanner: 'sombra', uid: 'noc_b' },
@@ -461,7 +461,7 @@ test('Noctarn e Sombra ficam fora do banner permanente (Adventurer); Noctarn é 
   const evNoc = evoluirFormaPorFragmentos(s, 1);
   assert.equal(evNoc.ok, true);
   assert.equal(s.idle.equipe[1].especie, 'Noctarion');
-  assert.equal(s.idle.equipe[1].tier, 5);
+  assert.equal(s.idle.equipe[1].tier, 4);
   assert.equal(s.idle.equipe[1].origem, 'banner');
   assert.equal(saldoFragmentoSonho(s, 'trevas'), 10);
 });
@@ -533,15 +533,15 @@ test('Percurso 2 (Save antigo): equipe → evolução → revanche 10m → retor
   const idle = garantirEstadoIdle(s, t0);
   assert.equal(idle.montaria, 'brumacervo');
   assert.equal(idle.equipe[0].especie, 'Penumbrio');
-  assert.equal(idle.equipe[0].tier, 4);
+  assert.equal(idle.equipe[0].tier, 3);
   assert.equal(idle.equipe[0].estrelas, 3);
   assert.equal(idle.equipe[1].especie, 'Noctarn');
-  assert.equal(idle.equipe[1].tier, 4);
+  assert.equal(idle.equipe[1].tier, 3);
   assert.equal(idle.equipe[1].origem, 'banner');
   assert.equal(idle.diarias.itens[0].id, 'dm_batalhas_3');
   assert.equal(migrarInicialNoctarn(s).migrou, false); // idempotente
 
-  // 2) Evolução por Fragmentos de Sonho + Essências: Penumbrio bloqueado de virar Noctarn; Noctarn de banner evolui 30/30 → Noctarion T5 mantendo nível e estrelas
+  // 2) Evolução por Fragmentos de Sonho + Essências: Penumbrio bloqueado de virar Noctarn; Noctarn de banner evolui 30/30 → Noctarion no tier original mantendo nível e estrelas
   adicionarFragmentoSonho(s, 'trevas', 30);
   adicionarEssencia(s, 'trevas', 'menor', 20);
   adicionarEssencia(s, 'trevas', 'media', 30);
@@ -555,7 +555,7 @@ test('Percurso 2 (Save antigo): equipe → evolução → revanche 10m → retor
   const evNoc = evoluirFormaPorFragmentos(s, 1, { operacaoId: 'p2_ev_noc' });
   assert.equal(evNoc.ok, true);
   assert.equal(idle.equipe[1].especie, 'Noctarion');
-  assert.equal(idle.equipe[1].tier, 5);
+  assert.equal(idle.equipe[1].tier, 3);
   assert.equal(idle.equipe[1].nivel, 81);
   assert.equal(idle.equipe[1].estrelas, 2);
   assert.equal(idle.equipe[1].origem, 'banner');
@@ -862,4 +862,33 @@ test('Passe sem Noctarn em nenhum ovo (novos e legados), preservando cópias obt
   assert.equal(bannerCopia.especie, 'Noctarn');
   assert.equal(bannerCopia.tier, 4);
   assert.equal(bannerCopia.origem, 'banner');
+});
+
+test('Tier fixo em reload: Noctarn de banner T1 chega a Noctarion T1 e os aliases válidos não mudam', () => {
+  const s = novoSave();
+  const mk = (uid, attrs) => ({ especie:'Noctarn', nivel:81, xp:5000, origem:'banner', fonteBanner:'sombra', uid, ...attrs });
+  s.idle.equipe = [
+    mk('n1', {tier:1, tierHW:2, raridade:3, stars:7}),
+    mk('n2', {tierHW:2, raridade:3}),
+    mk('n3', {raridade:3}),
+    mk('n4', {}),
+    mk('nx', {origem:'ovo', fonteBanner:null}),
+  ];
+  const carregar = (save) => {
+    const rec = desserializarEstado(serializarEstado(save));
+    garantirEstadoIdle(rec,1e6);
+    return rec;
+  };
+  const r = carregar(s);
+  assert.deepEqual(r.idle.equipe.map(x=>x.tier), [1,2,3,4,1]);
+  assert.equal(r.idle.equipe[0].estrelas,7);
+  adicionarFragmentoSonho(r,'trevas',30);
+  adicionarEssencia(r,'trevas','media',30);
+  adicionarEssencia(r,'trevas','maior',10);
+  const ev = evoluirFormaPorFragmentos(r,0);
+  assert.equal(ev.ok,true);
+  assert.equal(ev.tier,1);
+  const [m] = carregar(r).idle.equipe;
+  assert.deepEqual([m.uid,m.especie,m.formaFase,m.tier,m.estrelas,m.xp,m.origem],
+    ['n1','Noctarion',3,1,7,5000,'banner']);
 });

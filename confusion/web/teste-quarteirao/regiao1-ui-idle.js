@@ -1109,7 +1109,7 @@ export function criarControladorIdleUI(ctx) {
       const tickets = [
         { nome: 'Tickets de Invocação', cat: 'Banner', qtd: idle.exp?.tickets || 0, desc: 'Usados no Banner de Invocação (×1 ou ×10).', ic: MV1('passe/ticket-dinossauros.png') },
         { nome: 'Tickets de Halloween', cat: 'Evento', qtd: idle.hw?.tickets || 0, desc: 'Saldo separado usado no Banner Sazonal de Halloween.', ic: '../../../assets/confusion/interface/eventos/halloween/itens/ticket.webp' },
-        { nome: 'Doces de Halloween', cat: 'Evento', qtd: idle.hw?.doces || 0, desc: 'Evoluem exclusivos de Halloween ou compram itens na Loja da Torre.', ic: '../../../assets/confusion/interface/eventos/halloween/itens/doce.webp' },
+        { nome: 'Doces de Halloween', cat: 'Evento', qtd: idle.hw?.doces || 0, desc: 'Compram itens na Loja da Torre de Halloween.', ic: '../../../assets/confusion/interface/eventos/halloween/itens/doce.webp' },
       ];
       const listaItens = [...tickets, ...mats, ...itensOf, ...pocoes];
       itensEl.innerHTML = `${pocoes.length ? '<p class="sub mochila-pocoes-info">As categorias Domador e Onírico usam o mesmo estoque de poções do save.</p>' : ''}<div class="mv1-grade">${listaItens.map((it) => `

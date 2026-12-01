@@ -261,8 +261,8 @@ export function garantirEstadoIdle(save, agoraMs = Date.now()) {
     if (save.idle.montaria === undefined) save.idle.montaria = 'brumacervo';
     fragmentosSonhoDe(save);
     revancheDe(save);
-    migrarProgressaoOniricos(save);
     migrarInicialNoctarn(save);
+    migrarProgressaoOniricos(save);
     limparOvosNoctarnDoPasse(save);
     garantirBlocosProgressao(save, agoraMs);
     return save.idle;
@@ -323,8 +323,9 @@ export function garantirEstadoIdle(save, agoraMs = Date.now()) {
   }
   fragmentosSonhoDe(save);
   revancheDe(save);
-  migrarProgressaoOniricos(save);
+  // Noctarn legado precisa ler os aliases antes de preencher o tier ausente.
   migrarInicialNoctarn(save);
+  migrarProgressaoOniricos(save);
   limparOvosNoctarnDoPasse(save);
   garantirBlocosProgressao(save, agoraMs);
   return save.idle;

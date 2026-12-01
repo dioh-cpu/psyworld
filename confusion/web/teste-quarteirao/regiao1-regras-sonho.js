@@ -1,9 +1,9 @@
-// Regras puras de Fragmentos de Sonho elementais, evolução de forma (10 / 30) e iniciais (T4 → T4 → T5).
+// Regras puras de Fragmentos de Sonho elementais, evolução de forma (10 / 30) e iniciais que nascem T4 e preservam tier.
 // Identificadores e saldos são estritamente separados de fragmentos de chefe, cópias para estrelas e itens de tier.
 import { ELEMENTOS } from '../core.js';
 import { LINHAS, linhaDaEspecie, ELEMENTO_DA_ESPECIE, ARTE_DA_ESPECIE } from '../species.js';
 import { REINOS } from '../reinos.js';
-import { xpTotal } from './regiao1-progressao.js';
+import { xpTotal, estrelasDe } from './regiao1-progressao.js';
 
 let _ganchoMarcoEvolucao = null;
 export function registrarGanchoMarcoEvolucao(fn) {
@@ -170,7 +170,7 @@ export const FRAGMENTOS_SONHO_CFG = {
     2: { menor: 20, media: 5, maior: 0 },
     3: { menor: 0, media: 30, maior: 10 },
   },
-  tierIniciaisPorFase: { 1: 4, 2: 4, 3: 5 }, // exclusivo das 5 linhagens iniciais
+  tierIniciaisPorFase: { 1: 4 }, // tier na obtenção das linhagens iniciais
   nivelPorFase: { 2: 41, 3: 81 }, // 2ª forma a partir do Nv.41; 3ª forma a partir do Nv.81
   nivelIniciaisPorFase: { 2: 41, 3: 81 }, // alias compatível com callers antigos
   maxDerrotasHistorico: 500,
@@ -375,7 +375,6 @@ export function consultarEvolucaoForma(save, unidadeOuIdx, cfg = FRAGMENTOS_SONH
   let linhagemInicial = false;
   let bloqueada = false;
   let elemento = ELEMENTO_DA_ESPECIE[u.especie] || u.elemento || 'neutro';
-  let tierResultante = tierAtual;
 
   if (lin) {
     const formas = [lin.inicial, lin.atual, lin.evolucao];
@@ -391,7 +390,6 @@ export function consultarEvolucaoForma(save, unidadeOuIdx, cfg = FRAGMENTOS_SONH
         proximaFase = faseAtual + 1;
         para = alvoPara;
         arteNova = ARTE_DA_ESPECIE[para] || null;
-        tierResultante = Math.max(tierAtual, cfg.tierIniciaisPorFase[proximaFase]);
       }
     }
   } else if (reinoLin) {
@@ -431,7 +429,7 @@ export function consultarEvolucaoForma(save, unidadeOuIdx, cfg = FRAGMENTOS_SONH
     : !proximaFase
       ? (lin || reinoLin ? 'Este Onírico já está na 3ª forma.' : 'Esta espécie não possui evolução de forma.')
       : faltaNivel > 0
-        ? (proximaFase === 2 ? `A 2ª forma exige nível ${nivelMinimo}.` : `A 3ª forma${linhagemInicial ? ' (T5)' : ''} exige nível ${nivelMinimo}.`)
+        ? (proximaFase === 2 ? `A 2ª forma exige nível ${nivelMinimo}.` : `A 3ª forma exige nível ${nivelMinimo}.`)
       : faltam > 0
         ? `Faltam ${faltam} Fragmento(s) de Sonho (${elemento}): precisa de ${custo}, saldo ${saldo}.`
         : !temEssencias
@@ -463,7 +461,7 @@ export function consultarEvolucaoForma(save, unidadeOuIdx, cfg = FRAGMENTOS_SONH
     temEssencias,
     nivel,
     tierAtual,
-    tierResultante,
+    tierResultante: tierAtual,
     estrelas,
   };
 }
@@ -499,8 +497,7 @@ export function evoluirFormaPorFragmentos(
   if (consulta.arteNova) u.arteForma = consulta.arteNova;
   u.nivel = consulta.nivel;
   u.estrelas = consulta.estrelas;
-  u.tier = consulta.linhagemInicial ? consulta.tierResultante : consulta.tierAtual;
-  u.raridade = u.tier;
+  // A forma não reescreve tier, raridade ou nenhum alias legado.
 
   if (operacaoId) marcarDerrotaPaga(save, operacaoId, cfg);
   if (_ganchoMarcoEvolucao) _ganchoMarcoEvolucao(save, 'evolucao', { especie: consulta.para, faseNova: consulta.proximaFase, qtd: 1 });
@@ -520,7 +517,7 @@ export function evoluirFormaPorFragmentos(
     custoEssencias: consulta.custoEssencias,
     saldoEssenciasDepois: consEss.saldo,
     nivel: u.nivel,
-    tier: u.tier,
+    tier: consulta.tierAtual,
     estrelas: u.estrelas,
     unidade: u,
   };
@@ -566,7 +563,12 @@ export const NOCTARN_REGRA = {
 
 export const ehCopiaDeBanner = (m) => Boolean(m && (m.origem === 'banner' || m.fonteBanner || m.evento || m.tierHW));
 
-// Migra apenas Noctarn antigo cuja origem inicial possa ser identificada; cópias de banner e demais ficam preservadas em T4.
+// T4 só é o fallback dos Noctarn legados de origem conhecida sem valor salvo.
+const tierLegadoNoctarn = (m, fallback) =>
+  [m.tier, m.tierHW, m.raridade].map(Number).find((t) => Number.isInteger(t) && t >= 1 && t <= 5) ?? fallback;
+
+// Migra apenas o Noctarn antigo cuja origem inicial possa ser identificada.
+// Os demais preservam identidade, origem, tier e estrelas, inclusive T1–T3.
 export function migrarInicialNoctarn(save) {
   const idle = save?.idle;
   if (!idle || !Array.isArray(idle.equipe)) return { migrou: false, migradoUid: null, copiasPreservadas: 0 };
@@ -585,14 +587,14 @@ export function migrarInicialNoctarn(save) {
   let migradoUid = null;
   if (idx >= 0) {
     const membro = eq[idx];
-    const t = Math.max(FRAGMENTOS_SONHO_CFG.tierIniciaisPorFase[1], Math.min(5, Math.floor(Number(membro.tier ?? membro.raridade ?? 4) || 4)));
+    const t = tierLegadoNoctarn(membro, FRAGMENTOS_SONHO_CFG.tierIniciaisPorFase[1]);
     membro.especie = NOCTARN_REGRA.formaBaseInicial;
     membro.inicial = true;
     membro.origem = idx === idxDefault ? 'inicial-padrao' : 'inicial';
     membro.formaFase = 1;
     membro.tier = t;
     membro.raridade = t;
-    membro.estrelas = Math.max(1, Math.floor(Number(membro.estrelas) || 1));
+    membro.estrelas = estrelasDe(membro);
     if (save.conta?.inicial === 'Noctarn') save.conta.inicial = NOCTARN_REGRA.formaBaseInicial;
     const especies = idle.codex?.especies;
     if (especies) {
@@ -608,10 +610,10 @@ export function migrarInicialNoctarn(save) {
   let copiasPreservadas = 0;
   for (const m of eq) {
     if (m?.especie !== 'Noctarn') continue;
-    const t = Math.max(NOCTARN_REGRA.tier, Math.min(5, Math.floor(Number(m.tier ?? m.tierHW ?? m.raridade ?? NOCTARN_REGRA.tier) || NOCTARN_REGRA.tier)));
+    const t = tierLegadoNoctarn(m, ehCopiaDeBanner(m) ? NOCTARN_REGRA.tier : 1);
     m.tier = t;
     m.raridade = t;
-    m.estrelas = Math.max(1, Math.floor(Number(m.estrelas) || 1));
+    m.estrelas = estrelasDe(m);
     copiasPreservadas += 1;
   }
   return { migrou, migradoUid, copiasPreservadas };
