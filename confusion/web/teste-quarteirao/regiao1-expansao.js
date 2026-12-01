@@ -29,10 +29,11 @@ import { avancarTutorialInterativo, etapaTutorialInterativo, renderTutorialInter
 import { aplicarFundoTelaSobDemanda } from './regiao1-perf-mobile.js';
 import { aplicarCamadasTela } from './regiao1-skins-v2.js';
 import { resolverAnimacaoOnirico } from './regiao1-poses.js';
+import { enquadrarMediaRefugio } from './regiao1-refugio-enquadramento.js';
 import { reliquiasDe, PARTES_RELIQUIA, armaUnicaDaLinhagem, armasUnicasDe } from './regiao1-reliquias-regras.js';
 
 // Loops frontais de maior resolução, exclusivos do palco da ficha da Equipe.
-// Refúgio e batalhas continuam usando os loops existentes em 256×256.
+// Refúgio usa o frontal HD do Tatuveludo F2; batalhas mantêm os loops existentes em 256×256.
 const INVENTARIO_IDLE_HD = new Set([
   'ambarasa-f2', 'bronzelo-f2', 'calquelon-f2', 'cobrabufalo-f2', 'colmeiro-f2',
   'falesario-f2', 'florivel-f3', 'ignaraz-f3', 'ignavor-f2', 'latonhorn-f2',
@@ -318,16 +319,17 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     #modal-exp .ref-passe small { display: block; font-size: 9.5px; color: #fde68a; opacity: .92; }
     #modal-exp .ref-passe b { display: block; font-size: 13px; line-height: 1.2; margin: 1px 0; font-family: Georgia, serif; }
     #modal-exp .ref-passe span { font-size: 10px; opacity: .86; }
-    #modal-exp .ref-palco { position: absolute; inset: 0; z-index: 4; pointer-events: none; }
-    #modal-exp .ref-onirico { position: absolute; left: var(--ref-x); top: var(--ref-y); height: 35%; transform: translate(-50%, -100%); display: flex; flex-direction: column; align-items: center; justify-content: flex-end; background: transparent; border: 0; padding: 0; cursor: pointer; pointer-events: auto; }
-    #modal-exp .ref-sprite-wrap { position: relative; display: block; flex: 0 1 auto; width: calc(min(23vw, 260px) * var(--ref-porte)); height: calc(100% - 30px); min-height: 0; }
+    #modal-exp .ref-palco { position: absolute; inset: clamp(122px, 23vh, 180px) clamp(22px, 5vw, 96px) clamp(62px, 14vh, 118px) clamp(154px, 16vw, 275px); z-index: 4; pointer-events: none; display: grid; grid-template-columns: repeat(var(--ref-vagas), minmax(0, 1fr)); gap: clamp(5px, 1.35vw, 22px); place-items: end center; }
+    #modal-exp .ref-onirico { min-width: 0; width: 100%; height: min(100%, 39vh); display: flex; flex-direction: column; align-items: center; justify-content: flex-end; background: transparent; border: 0; padding: 0; cursor: pointer; pointer-events: auto; }
+    #modal-exp .ref-sprite-wrap { position: relative; display: block; flex: 0 1 auto; width: 100%; max-width: 310px; height: calc((100% - 35px) * var(--ref-porte)); min-height: 0; overflow: hidden; }
     #modal-exp .ref-sprite-wrap img.ref-sprite, #modal-exp .ref-sprite-wrap video.ref-anim { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; object-position: center bottom; filter: drop-shadow(0 8px 10px rgba(0,0,0,.7)); transform-origin: center bottom; }
     #modal-exp .ref-sprite-wrap img.ref-sprite { animation: refugio-respirar 3.4s ease-in-out infinite; }
     #modal-exp .ref-sprite-wrap video.ref-anim { display: none; }
+    #modal-exp .ref-sprite-wrap video.ref-anim[data-ref-limpar-fundo][data-ref-acao="andar"] { filter: url(#cw-refugio-limpar-chroma) drop-shadow(0 8px 10px rgba(0,0,0,.7)); }
     #modal-exp .ref-onirico[data-anim-ativo="1"] .ref-sprite-wrap img.ref-sprite { display: none; }
     #modal-exp .ref-onirico[data-anim-ativo="1"] .ref-sprite-wrap video.ref-anim { display: block; }
     @keyframes refugio-respirar { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(1.028); } }
-    #modal-exp .ref-tag { margin-top: 2px; padding: 2px 9px; max-width: 100%; box-sizing: border-box; border-radius: 7px; background: rgba(20,11,28,.82); border: 1px solid rgba(243,194,122,.4); color: #fff7ed; text-align: center; line-height: 1.15; white-space: nowrap; }
+    #modal-exp .ref-tag { flex: 0 0 auto; margin-top: 2px; padding: 2px 9px; max-width: 100%; box-sizing: border-box; border-radius: 7px; background: rgba(20,11,28,.82); border: 1px solid rgba(243,194,122,.4); color: #fff7ed; text-align: center; line-height: 1.15; white-space: nowrap; }
     #modal-exp .ref-tag b { display: block; font-size: 11.5px; overflow: hidden; text-overflow: ellipsis; }
     #modal-exp .ref-tag small { display: block; font-size: 9.5px; color: #fde68a; }
     #modal-exp .ref-rodape { position: relative; z-index: 9; display: flex; justify-content: space-between; align-items: flex-end; gap: 8px; padding: 6px 12px calc(9px + env(safe-area-inset-bottom, 0px)); }
@@ -551,9 +553,9 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       #modal-exp .ref-lado img { width: 18px; height: 18px; }
       #modal-exp .ref-passe { top: 52px; right: 10px; width: 148px; padding: 6px 8px; }
       #modal-exp .ref-passe b { font-size: 11.5px; }
-      #modal-exp .ref-tag { padding: 1px 6px; }
-      #modal-exp .ref-tag b { font-size: 10px; }
-      #modal-exp .ref-tag small { font-size: 8.5px; }
+      #modal-exp .ref-tag { padding: 2px 6px; }
+      #modal-exp .ref-tag b { font-size: 12px; }
+      #modal-exp .ref-tag small { font-size: 10px; }
       #modal-exp .ref-rodape { padding: 4px 8px 6px; }
       #modal-exp .ref-dock { min-width: 50px; padding: 4px 6px; font-size: 9.5px; }
       #modal-exp .ref-dock img { width: 18px; height: 18px; }
@@ -653,6 +655,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
   }
   function arteRepouso(m) {
     const sl = slugArt(m?.especie);
+    if (sl === 'abyssar') return IMG('assets/confusion/interface/eventos/halloween/oniricos/abyssar/03-capa.png');
     if (INICIAIS_REPOUSO.has(sl)) return DESCANSO_V1(`iniciais/${sl}.webp`);
     if (ELENCO_INV_V1.has(sl)) return INV_V1(`elenco/${sl}.webp`);
     return arteDe(m);
@@ -666,7 +669,11 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     const forma = formaAnimacaoRepouso(m, tier);
     const idle = resolverAnimacaoOnirico(m?.especie, 'idle', 'frente', forma);
     const andar = resolverAnimacaoOnirico(m?.especie, 'andar', 'frente', forma);
-    return idle && andar ? { idle: idle.url, andar: andar.url } : null;
+    if (!idle || !andar) return null;
+    // F2 tem uma tomada frontal já limpa em HD; a marcha mantém o vídeo existente.
+    const tatuF2 = slugArt(m?.especie) === 'tatuveludo' && forma === 2;
+    return { idle: tatuF2 ? idle.url.replace('/idle-frente.webm', '/inventario-idle-frente.webm') : idle.url,
+      andar: andar.url, limparFundoAndar: tatuF2 };
   }
   function bonusCombateMembro(m) {
     const base = bonusDoMembro(m);
@@ -700,23 +707,14 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     const cronicasOn = R.aberto(s, 'cronicas');
     const reinosOn = R.aberto(s, 'reinos');
 
-    const ancoras = listaEq.length <= 1
-      ? [{ x: 50, y: 78, z: 4 }]
-      : listaEq.length === 2
-        ? [{ x: 42, y: 79, z: 4 }, { x: 63, y: 76, z: 3 }]
-        : listaEq.length === 3
-          ? [{ x: 45, y: 79, z: 4 }, { x: 66, y: 75, z: 3 }, { x: 26, y: 71, z: 2 }]
-          : [{ x: 43, y: 79, z: 4 }, { x: 63, y: 77, z: 3 }, { x: 27, y: 70, z: 2 }, { x: 75, y: 68, z: 2 }];
-
     const palcoHtml = listaEq.map((m, i) => {
-      const p = ancoras[i] || ancoras[ancoras.length - 1];
       const tier = tierDaUnidade(m);
-      const porte = listaEq.length === 1 ? 0.84 : ([0.54, 0.60, 0.67, 0.74, 0.82][tier - 1] ?? 0.67);
-      const art = arteRepouso(m);
+      const porte = listaEq.length === 1 ? 1 : ([0.68, 0.76, 0.83, 0.91, 1][tier - 1] ?? .83);
+      const art = esc(arteRepouso(m)); // arteRepouso já entrega uma URL relativa ao documento.
       const anim = urlsAnimacaoRefugio(m, tier);
-      const video = anim ? `<video class="ref-anim" muted loop autoplay playsinline preload="metadata" poster="${IMG(art)}" src="${anim.idle}" data-ref-idle="${anim.idle}" data-ref-andar="${anim.andar}" aria-hidden="true"></video>` : '';
-      return `<button class="ref-onirico" data-desc-ficha="${m.uid}" style="--ref-x:${p.x}%;--ref-y:${p.y}%;--ref-porte:${porte};z-index:${p.z}" title="Abrir ficha de ${esc(m.especie)}">
-        <span class="ref-sprite-wrap"><img class="ref-sprite" style="animation-delay:${(i * 0.45).toFixed(2)}s" src="${IMG(art)}" alt="${esc(m.especie)}">${video}</span>
+      const video = anim ? `<video class="ref-anim" muted loop autoplay playsinline preload="metadata" poster="${art}" src="${anim.idle}" data-ref-idle="${anim.idle}" data-ref-andar="${anim.andar}" ${anim.limparFundoAndar ? 'data-ref-limpar-fundo' : ''} aria-hidden="true"></video>` : '';
+      return `<button class="ref-onirico" data-desc-ficha="${m.uid}" style="--ref-porte:${porte}" title="Abrir ficha de ${esc(m.especie)}">
+        <span class="ref-sprite-wrap"><img class="ref-sprite" style="animation-delay:${(i * 0.45).toFixed(2)}s" src="${art}" alt="${esc(m.especie)}">${video}</span>
         <span class="ref-tag"><b>${esc(m.especie)}</b><small>Nv.${m.nivel || 1} · T${tier}</small></span>
       </button>`;
     }).join('');
@@ -777,7 +775,12 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
         <b>${esc(passe.edicao?.tema?.nome || 'Dinossauros')}</b>
         <span>Nv.${passe.nivel}/${passe.niveis}${passe.aResgatar ? ` · ${passe.aResgatar} pronto(s)` : ''}</span>
       </button>
-      <div class="ref-palco">${palcoHtml}</div>
+      <div class="ref-palco" style="--ref-vagas:${Math.max(1, listaEq.length)}">${palcoHtml}</div>
+      <svg aria-hidden="true" focusable="false" style="position:absolute;width:0;height:0;pointer-events:none"><defs>
+        <filter id="cw-refugio-limpar-chroma" color-interpolation-filters="sRGB">
+          <feComponentTransfer><feFuncA type="linear" slope="1.18" intercept="-.18"/></feComponentTransfer>
+        </filter>
+      </defs></svg>
       ${popHtml}
       <div class="ref-rodape">
         <div class="ref-grupo">
@@ -1464,6 +1467,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
   });
 
   // ---------- render do painel ----------
+  let observadorRefugio = null;
   function render(zerarScroll = false) {
     if (!painel) return; const P = PAINEIS[painel];
     const ehCena = painel === 'descanso' || painel === 'oniricos';
@@ -1511,15 +1515,29 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     if (painel === 'cacadas') h += [abaCacadas, abaCalabouco, abaChefes][aba]();
     if (painel === 'guilda') h += [abaContratos, abaFazenda, abaOficina, abaReinosGuilda][aba]();
     if (painel === 'cronicas') h += aba === 0 ? abaCrise() : abaHV();
+    observadorRefugio?.disconnect();
+    observadorRefugio = null;
     $('#exp-corpo').innerHTML = h;
     if (painel === 'descanso') {
-      for (const img of modal.querySelectorAll('.ref-sprite')) {
-        if (img.complete) medirSilhuetaDaArte(img);
-        else img.addEventListener('load', () => medirSilhuetaDaArte(img), { once: true });
+      const enquadrarVaga = (vaga) => {
+        for (const media of vaga.children) enquadrarMediaRefugio(media, vaga);
+      };
+      if (typeof ResizeObserver === 'function') {
+        observadorRefugio = new ResizeObserver((entradas) => entradas.forEach(({ target }) => enquadrarVaga(target)));
+      }
+      for (const vaga of modal.querySelectorAll('.ref-sprite-wrap')) {
+        observadorRefugio?.observe(vaga);
+        const img = vaga.querySelector('img');
+        if (img.complete) enquadrarVaga(vaga);
+        else img.addEventListener('load', () => enquadrarVaga(vaga), { once: true });
       }
       for (const video of modal.querySelectorAll('.ref-anim')) {
         const sprite = video.closest('.ref-onirico');
-        const ativar = () => { if (sprite?.isConnected) sprite.dataset.animAtivo = '1'; };
+        const ativar = () => {
+          if (!sprite?.isConnected) return;
+          if (enquadrarMediaRefugio(video, video.parentElement)) sprite.dataset.animAtivo = '1';
+          else delete sprite.dataset.animAtivo;
+        };
         const falhar = () => {
           if (video.dataset.refAcao === 'andar' && video.dataset.refIdle) {
             video.dataset.refAcao = 'idle';
