@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {
   TELA, ALCANCE, SLOTS_ALIADOS, SLOTS_INIMIGOS, SLOTS_ATIVOS_INIMIGO, TOTAL_SLOTS_INIMIGO,
   LIMITE_ALIADOS_TEMPO_REAL, perseguicaoMaxima, posicaoDoSlot, posicoesDosAliados,
-  posicoesDosInimigos, distancia, dentroDaVisao, dentroDoAlcanceAliado, dentroDoGatilhoAliado,
+  posicoesDosInimigos, distancia, dentroDaVisao, dentroDoAlcanceAliado, gatilhoDoAliado, dentroDoGatilhoAliado,
   dentroDoApoioDomador, dentroDaPerseguicao, escalaTela, u,
 } from './regiao1-tempo-real-posicoes.mjs';
 
@@ -69,13 +69,13 @@ test('Perseguição vai até 1,5x o alcance de visão', () => {
   assert.equal(perseguicaoMaxima() > ALCANCE.visaoInimigo, true);
 });
 
-test('Gatilho do aliado é 50% do alcance dele', () => {
+test('Gatilho do aliado é 50% do alcance de perseguição', () => {
   assert.equal(ALCANCE.gatilhoAliado, 0.5);
   const aliado = { x: 0, z: 0 };
-  const limite = ALCANCE.alcanceAtaqueAliado * 0.5;
+  const limite = gatilhoDoAliado(aliado);
+  assert.equal(limite, perseguicaoMaxima() * ALCANCE.gatilhoAliado);
   assert.equal(dentroDoGatilhoAliado({ x: limite - 0.01, z: 0 }, aliado), true);
   assert.equal(dentroDoGatilhoAliado({ x: limite + 0.01, z: 0 }, aliado), false);
-  assert.equal(dentroDoGatilhoAliado({ x: ALCANCE.alcanceAtaqueAliado * 0.75, z: 0 }, aliado), false);
   assert.equal(dentroDoAlcanceAliado({ x: ALCANCE.alcanceAtaqueAliado - 0.01, z: 0 }, aliado), true);
 });
 

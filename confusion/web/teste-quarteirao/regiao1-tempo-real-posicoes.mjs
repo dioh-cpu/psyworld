@@ -86,8 +86,9 @@ export function dentroDaVisao(ponto, origem = { x: 0, z: 0 }) {
   return dx <= meiaLargura && dz <= meiaAltura;
 }
 
+export const gatilhoDoAliado = () => perseguicaoMaxima() * ALCANCE.gatilhoAliado;
 export const dentroDoAlcanceAliado = (inimigo, aliado) => distancia(inimigo, aliado) <= ALCANCE.alcanceAtaqueAliado;
-export const dentroDoGatilhoAliado = (inimigo, aliado) => distancia(inimigo, aliado) <= ALCANCE.alcanceAtaqueAliado * ALCANCE.gatilhoAliado;
+export const dentroDoGatilhoAliado = (inimigo, aliado) => distancia(inimigo, aliado) <= gatilhoDoAliado(aliado);
 export const dentroDoApoioDomador = (aliado, lider) => distancia(aliado, lider) <= ALCANCE.alcanceApoioDomador;
 
 export function dentroDaPerseguicao(ponto, origem = { x: 0, z: 0 }) {

@@ -6,7 +6,7 @@ import {
   cooldownDe, podeUsar, avancarCooldowns, podeReviver, decidirReviver, entraNaProximaLuta,
   iniciarLuta, decidirAliado, decidirInimigo, liderAtingivel, decidirLider, alvoDeApoio,
 } from './regiao1-tempo-real-ia.mjs';
-import { ALCANCE, perseguicaoMaxima, u, TELA } from './regiao1-tempo-real-posicoes.mjs';
+import { ALCANCE, perseguicaoMaxima, gatilhoDoAliado, u, TELA } from './regiao1-tempo-real-posicoes.mjs';
 
 test('Passo fixo de 100 ms e cooldowns 3/5/10 s mais reviver de 90 s', () => {
   assert.equal(PASSO_MS, 100);
@@ -124,18 +124,16 @@ test('Aggro começa pela visão e pelo gatilho do aliado, sem toque', () => {
   assert.equal(iniciarLuta(perto, [aliado], origem).motivo, 'aliado-correu');
 });
 
-test('Aliado cura em apuros, ataca no alcance e persegue no gatilho de 50%', () => {
+test('Aliado cura em apuros, ataca no alcance, persegue até o gatilho e espera depois', () => {
   const aliado = { uid: 'a0', x: 0, z: 0, hp: 30, hpMax: 100 };
   assert.equal(decidirAliado(aliado, []).acao, 'curar');
   assert.equal(decidirAliado(aliado, []).prioridade, 'normal');
   assert.equal(decidirAliado({ ...aliado, hp: 15 }, []).prioridade, 'critica');
   assert.equal(decidirAliado({ ...aliado, hp: 90 }, []).acao, 'esperar');
 
-  // Faixas derivadas das constantes: atacar até o alcance, perseguir do alcance até o gatilho, esperar acima do gatilho.
-  // O gatilho é 50% do alcance, então ele fica ABAIXO do alcance de ataque; por isso o alcance manda quando as duas valem.
   const alcance = ALCANCE.alcanceAtaqueAliado;
-  const gatilho = alcance * ALCANCE.gatilhoAliado;
-  assert.equal(gatilho < alcance, true);
+  const gatilho = gatilhoDoAliado(aliado);
+  assert.equal(gatilho > alcance, true);
 
   const em = (x) => ({ uid: 'i0', x, z: 0, hp: 100 });
   const decisao = (x) => decidirAliado({ ...aliado, hp: 90 }, [em(x)]).acao;
@@ -143,11 +141,10 @@ test('Aliado cura em apuros, ataca no alcance e persegue no gatilho de 50%', () 
   assert.equal(decisao(0), 'atacar');
   assert.equal(decisao(alcance - 0.01), 'atacar');
   assert.equal(decisao(alcance), 'atacar');
-  assert.equal(decisao(alcance + 0.01), 'esperar');
-  assert.equal(decisao(gatilho - 0.01), 'atacar');
-  assert.equal(decisao(gatilho), 'atacar');
-  assert.equal(decisao(gatilho + 0.01), 'atacar');
-  assert.equal(decisao(alcance * 2), 'esperar');
+  assert.equal(decisao(alcance + 0.01), 'perseguir');
+  assert.equal(decisao(gatilho - 0.01), 'perseguir');
+  assert.equal(decisao(gatilho), 'perseguir');
+  assert.equal(decisao(gatilho + 0.01), 'esperar');
   assert.equal(decidirAliado({ ...aliado, hp: 0 }, []).acao, 'caido');
 });
 
