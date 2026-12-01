@@ -102,6 +102,7 @@ export function executarPasso(estado, { abaVisivel = true, passoMs = PASSO_MS } 
 
   estado.tempoMs += passoMs;
   estado.passos += 1;
+  estado.abatidosNoPasso = [];
 
   // Avança cooldowns por combatente
   for (const uid of Object.keys(estado.cooldowns)) {
@@ -162,11 +163,11 @@ export function executarPasso(estado, { abaVisivel = true, passoMs = PASSO_MS } 
       if (cd.hab1 <= 0) {
         alvo.hp = Math.max(0, alvo.hp - Math.round(al.atk * 1.5));
         cd.hab1 = COOLDOWNS.hab1;
-        if (alvo.hp <= 0) { alvo.mortoHaMs = 0; estado.abates += 1; }
+        if (alvo.hp <= 0) { alvo.mortoHaMs = 0; estado.abates += 1; estado.abatidosNoPasso.push(alvo.uid); }
       } else if (cd.basico <= 0) {
         alvo.hp = Math.max(0, alvo.hp - al.atk);
         cd.basico = COOLDOWNS.basico;
-        if (alvo.hp <= 0) { alvo.mortoHaMs = 0; estado.abates += 1; }
+        if (alvo.hp <= 0) { alvo.mortoHaMs = 0; estado.abates += 1; estado.abatidosNoPasso.push(alvo.uid); }
       }
     }
   }

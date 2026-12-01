@@ -52,16 +52,13 @@ export function avancarPonteTempoReal(
   estado,
   { resolverAbate, rng = Math.random, agoraMs = Date.now(), abaVisivel = true, passoMs = PASSO_MS } = {},
 ) {
-  const vivosAntes = new Set(estado.inimigos.filter((i) => i.hp > 0).map((i) => i.uid));
   executarPasso(estado, { abaVisivel, passoMs });
 
   const recompensas = [];
-  for (const ini of estado.inimigos) {
-    if (vivosAntes.has(ini.uid) && ini.hp <= 0) {
-      const meta = estado._metaInimigos?.get(ini.uid) || { especie: 'Fanalino', nivel: 1 };
-      if (typeof resolverAbate === 'function') {
-        recompensas.push(resolverAbate(save, meta, rng, agoraMs));
-      }
+  for (const uid of (estado.abatidosNoPasso || [])) {
+    const meta = estado._metaInimigos?.get(uid) || { especie: 'Fanalino', nivel: 1 };
+    if (typeof resolverAbate === 'function') {
+      recompensas.push(resolverAbate(save, meta, rng, agoraMs));
     }
   }
   return { abatesNoPasso: recompensas.length, recompensas, estado };
