@@ -1,6 +1,6 @@
 // Dados do evento sazonal de Halloween. Números e textos configuráveis. Artes das linhagens pendentes: o caminho esperado fica em `arte`.
 import { bonusTier } from './regiao1-progressao.js';
-export const EDICAO = { id: 'halloween-2026', nome: 'Banner Sazonal de Halloween', inicio: '2026-10-01', fim: '2026-11-30' };
+export const EDICAO = { id: 'halloween-2026', nome: 'Banner Sazonal de Halloween', inicio: '2026-10-01', fim: '2026-12-31' };
 export const BANNER_HW = {
   chances: { 1: 0.50, 2: 0.28, 3: 0.15, 4: 0.06, 5: 0.01 }, // Os 2 pontos percentuais retirados de T5 vão para T1; T2–T4 não mudam.
   garantia10: { 3: 0.8, 4: 0.2 },   // múltiplos de 10 (exceto múltiplos de 50 e a garantia de T5)

@@ -54,7 +54,13 @@ test('Halloween: preserva saldo e contador antigo; repetidos não dão diamantes
   assert.equal(carregado.recompensas.diamantes, 5000);
   assert.equal(H.hwDe(carregado).tickets, 0);
   assert.equal(H.hwDe(carregado).contador[EDICAO.id], 0);
-  assert.equal(H.eventoAtivo(new Date('2026-12-01T12:00:00')), false);
+});
+test('Halloween da Lab reabre dezembro na mesma edição e encerra em janeiro', () => {
+  assert.equal(EDICAO.id, 'halloween-2026');
+  assert.equal(H.eventoAtivo(new Date('2026-09-30T23:59:59')), false);
+  assert.equal(H.eventoAtivo(new Date('2026-12-01T12:00:00')), true);
+  assert.equal(H.eventoAtivo(new Date('2026-12-31T23:59:59')), true);
+  assert.equal(H.eventoAtivo(new Date('2027-01-01T00:00:00')), false);
 });
 test('doces evoluem o tier (custos 1,2,3,5) e mudam a forma nas faixas 1–2 / 3–4 / 5', () => {
   const s = novo(); s.idle.equipe.push({ especie: 'Abobrisco', nivel: 1, xp: 0, tierHW: 1 }); const h = H.hwDe(s); h.doces = 11;
