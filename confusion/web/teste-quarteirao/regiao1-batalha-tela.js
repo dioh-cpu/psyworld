@@ -322,6 +322,13 @@ export function formaDoEncontro(especie, nivel = 1, op = {}, regiao = 1) {
   }
   return { especie, forma: f >= 1 ? f : null, arte };
 }
+// Prévia de campanha: o mesmo resolvedor de forma e o retrato da arena (sem criar unidades).
+export function retratoDoEncontro(especie, nivel, op = {}, regiao = 1) {
+  const f = formaDoEncontro(especie, nivel, op, regiao);
+  const nome = op.chefe ? (op.nome || f.especie) : f.especie;
+  const original = f.arte || arteRaiz(nome);
+  return { ...f, nome, retrato: POSES_BATALHA[original]?.retrato || original };
+}
 // Entidades do mapa: a fonte é o catálogo (resolverEncontroCatalogo, #59). Aqui só passam as que entram depois sem resolução
 // (ex.: Caçadas), com o mesmo resolvedor, para mapa, Idle e arena mostrarem a mesma entidade.
 export function resolverEncontrosMapa(lista, regiao = 1) {

@@ -811,7 +811,6 @@ export function coletarBauCapitulo(save, capitulo, marco, rng = Math.random) {
   const chave = `${capitulo}:${marco}`;
   if (cm.bausCapituloPagos[chave]) return { ok: false, jaColetado: true, motivo: 'Baú do capítulo já coletado.' };
 
-  cm.bausCapituloPagos[chave] = true;
   save.recompensas = save.recompensas || { gold: 0, diamantes: 0, xp: 0 };
   const premios = {};
   if (marco === 10) {
@@ -829,7 +828,9 @@ export function coletarBauCapitulo(save, capitulo, marco, rng = Math.random) {
     premios.pocao_xp_g = 1;
   } else if (marco === 30) {
     const r = concederReliquiaCampanha(save, { elemento: cap.elemento, raridade: 'rara', fonte: `cm:bau30:${capitulo}`, rng });
-    premios.reliquia = r.reliquia || null;
+    if (!r.ok || !r.reliquia) return { ok: false, motivo: r.motivo || 'Relíquia indisponível.' };
+    premios.reliquia = r.reliquia;
   }
+  cm.bausCapituloPagos[chave] = true;
   return { ok: true, capitulo, marco, premios };
 }
