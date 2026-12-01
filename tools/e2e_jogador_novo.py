@@ -574,7 +574,7 @@ def run_viewport(base_url: str, vp_name: str, vp_cfg: dict[str, Any]) -> dict[st
         em_boot[0] = False
         boot_kb = round(boot_bytes[0] / 1024, 1)
         audit_and_shot(page, vp_name, "03", "refugio", "Refúgio do Farol", True, issues, shots)
-        trilha_vis = page.locator("#modal-exp [data-trilha-interativa='invocacao']").first.is_visible()
+        trilha_vis = page.locator("#modal-exp [data-trilha-interativa='campanha_11']").first.is_visible()
         guia_vis = trilha_vis or page.locator("#modal-exp [data-guia-novo='batalha']").first.is_visible()
         ok_perf_ref = (boot_ms < 2000) if vp_cfg["is_mobile"] else True
         if vp_cfg["is_mobile"] and not ok_perf_ref:

@@ -1,3 +1,4 @@
+import { setaTutorial } from './regiao1-tutoriais-modos.js';
 import { CAMPANHA_PRINCIPAL_ATIVA } from './regiao1-acesso-campanha.js';
 // Controlador de UI Idle para Confusion Waves: Double Perspective (Região 1).
 // Gerencia: HUD compacto, Minimapa circular, Menu único, Atlas de Caça, Config Auto-Caça,
@@ -1532,6 +1533,7 @@ export function criarControladorIdleUI(ctx) {
     $('tut-titulo').textContent = p.tit;
     $('tut-texto').textContent = p.txt;
     $('btn-tut-prox').textContent = passoTut === PASSOS_TUTORIAL.length - 1 ? 'Começar!' : 'Próximo →';
+    $('btn-tut-prox').setAttribute(setaTutorial(), '');
   }
   $('btn-tut-prox')?.addEventListener('click', () => {
     if (passoTut < PASSOS_TUTORIAL.length - 1) {

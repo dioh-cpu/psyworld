@@ -1,0 +1,111 @@
+{
+  "especie": "xistolim-f1",
+  "tamanho": 256,
+  "fps": 12,
+  "chroma": "magenta",
+  "margemPesPx": 15,
+  "direcoesDisponiveis": [
+    "frente",
+    "direita",
+    "costas"
+  ],
+  "esquerdaMaterializada": false,
+  "escalaReferencia": 0.426288,
+  "acoes": {
+    "idle": {
+      "frente": {
+        "webmKB": 35.4,
+        "frames": 47,
+        "origem": "direta",
+        "trecho": [
+          0,
+          47
+        ]
+      },
+      "direita": {
+        "webmKB": 61.6,
+        "frames": 47,
+        "origem": "direta",
+        "trecho": [
+          0,
+          47
+        ]
+      },
+      "costas": {
+        "webmKB": 35.9,
+        "frames": 47,
+        "origem": "direta",
+        "trecho": [
+          0,
+          47
+        ]
+      }
+    },
+    "andar": {
+      "frente": {
+        "webmKB": 67.4,
+        "frames": 47,
+        "origem": "direta",
+        "trecho": [
+          0,
+          47
+        ]
+      },
+      "direita": {
+        "webmKB": 104.0,
+        "frames": 47,
+        "origem": "direta",
+        "trecho": [
+          0,
+          47
+        ]
+      },
+      "costas": {
+        "webmKB": 69.2,
+        "frames": 47,
+        "origem": "direta",
+        "trecho": [
+          0,
+          47
+        ]
+      }
+    }
+  },
+  "pipeline": {
+    "idle": {
+      "layout": "lateral-topo",
+      "inversoes": {},
+      "fatorEscala": {
+        "frente": 0.869,
+        "direita": 1.0,
+        "costas": 0.847
+      },
+      "trecho": [
+        0,
+        47
+      ],
+      "escala": 0.426288,
+      "alturaReferenciaPx": 304,
+      "alturaSaidaPx": 129.59,
+      "ajusteAlturaAnimacao": 1.0
+    },
+    "andar": {
+      "layout": "lateral-topo",
+      "inversoes": {},
+      "fatorEscala": {
+        "frente": 0.869,
+        "direita": 1.0,
+        "costas": 0.847
+      },
+      "trecho": [
+        0,
+        47
+      ],
+      "escala": 0.419425,
+      "alturaReferenciaPx": 308,
+      "alturaSaidaPx": 129.59,
+      "ajusteAlturaAnimacao": 0.9968
+    }
+  },
+  "simetriaConfirmada": true
+}

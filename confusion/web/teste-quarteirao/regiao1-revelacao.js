@@ -3,6 +3,7 @@
 // Cartas começam de costas (verso do banner); ao tocar: preparação curta → virada nítida → impacto com som → leitura do resultado.
 // A intensidade cresce de T1 a T5 e a paleta segue a edição (Halloween, Dinossauros, Adventurer, Elementais, Dragões).
 // Respeita volume, reduzir movimento e Pular. Efeitos de partículas reaproveitam o motor da batalha.
+import { setaTutorial } from './regiao1-tutoriais-modos.js';
 import { camada, particula, rajada, convergir, onda, luz, linhasFoco, coluna, raiosLuz, livre, R } from './regiao1-vfx-motor.js';
 import { ELEM } from './regiao1-vfx.js';
 import { pref, tocar, proximoVolume, iconeVolume } from './regiao1-sfx.js';
@@ -177,7 +178,7 @@ function ajustarGradeInvocacao(P, grade, total) {
 }
 
 // cartas: [{ especie, nome?, tier 1–5, arte, elemento?, lado? ('luz'|'sombra'), extra?: { nome, arte } }]
-export function revelarInvocacao({ edicao = 'padrao', titulo, cartas = [], revelados = [], aoRevelar, raiz = '../../../' } = {}) {
+export function revelarInvocacao({ edicao = 'padrao', titulo, cartas = [], revelados = [], aoRevelar, tutorial = false, raiz = '../../../' } = {}) {
   return new Promise((fim) => {
     const P = criarPalco({ titulo: titulo || `Invocação · ${(EDICOES[edicao] || EDICOES.padrao).nome}`, ed: edicao, raiz }); P.aoRevelar = aoRevelar;
     const n = cartas.length;
@@ -191,6 +192,7 @@ export function revelarInvocacao({ edicao = 'padrao', titulo, cartas = [], revel
     const topo = P.el.querySelector('.rv-topo');
     const bTudo = document.createElement('button'); bTudo.className = 'pri'; bTudo.textContent = 'Revelar tudo'; bTudo.dataset.tudo = '1'; if (n > 1) topo.insertBefore(bTudo, topo.querySelector('[data-vol]'));
     const bFim = document.createElement('button'); bFim.className = 'pri'; bFim.textContent = 'Continuar'; bFim.dataset.fim = '1';
+    if (tutorial) { bTudo.setAttribute(setaTutorial(), ''); bFim.setAttribute(setaTutorial(), ''); }
     let ocupado = false;
     const faltam = () => els.filter((e) => !e.classList.contains('aberta'));
     const atualizar = () => { const f = faltam().length; P.dica.textContent = f ? (n > 1 ? `Toque numa carta para revelar (${f} restantes)` : 'Toque na carta para revelar') : ''; if (!f) { bTudo.remove(); P.el.querySelector('[data-pular]')?.remove(); if (!bFim.isConnected) topo.append(bFim); } };

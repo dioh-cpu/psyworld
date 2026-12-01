@@ -9,6 +9,7 @@ import { darPocao, hwDe } from './regiao1-halloween-regras.js';
 import { aplicarXp, estrelasIniciais, classeDaEspecie } from './regiao1-progressao.js';
 import { ganharXpPasse } from './regiao1-passe-regras.js';
 import { ehElementoForaBannerPermanente, NOCTARN_REGRA } from './regiao1-regras-sonho.js';
+import { avancarTutorialInterativo, etapaTutorialInterativo } from './regiao1-tutorial-interativo.js';
 
 export function expDe(save) {
   const idle = save.idle || (save.idle = {});
@@ -115,6 +116,12 @@ export function poolBanner() {
 export function poolBannerSombra() {
   return [{ especie: NOCTARN_REGRA.especie, elemento: NOCTARN_REGRA.elemento, classe: classeDaEspecie(NOCTARN_REGRA.especie), tier: NOCTARN_REGRA.tier, raridade: 'epica', banner: 'sombra' }];
 }
+// Portão do futuro banner dedicado: não muda o elenco nem as moedas do Permanente.
+export const CAPITULO_LIBERA_BANNER_LUZ_TREVAS = 8;
+export function bannerLuzTrevasLiberado(save) {
+  return save?.idle?.campanhaMini?.capitulosConcluidos?.[CAPITULO_LIBERA_BANNER_LUZ_TREVAS] === true;
+}
+
 // ---- Catálogo oficial de Banners separados por cadência ----
 export const CATALOGO_BANNERS = {
   permanente: { id: 'permanente', nome: 'Banner Permanente', cadencia: 'permanente', custoLote10: 1000, custoUnitario: 100, rollsGratisDia: 10 },
@@ -157,6 +164,10 @@ export function invocar(save, rng = Math.random, agora = Date.now()) {
   if (g.saldo < 1 && e.tickets < 1) return { ok: false, motivo: 'Sem invocações grátis nem tickets. Amanhã chegam mais 10 grátis.' };
   let gratis = false;
   if (g.saldo >= 1) { e.gratis.saldo -= 1; gratis = true; } else e.tickets -= 1;
+  return sortearPermanente(save, e, rng, gratis);
+}
+
+function sortearPermanente(save, e, rng, gratis) {
   e.pulls += 1;
   const gar = e.garantias || (e.garantias = { rara: 0, epica: 0, lendaria: 0 });
   let r = rng(), alvo = 'comum', acc = 0;
@@ -184,6 +195,17 @@ export function invocarMultiplo(save, qtd = 10, rng = Math.random) {
     if (!r.ok) break;
     resultados.push(r);
   }
+  return { ok: true, qtd: resultados.length, resultados };
+}
+
+// A primeira vitória habilita um lote próprio. Não mexe em tickets nem no
+// saldo diário, mas usa o mesmo banner, os mesmos resultados e o pity normal.
+export function invocarPremioTutorial11(save, rng = Math.random) {
+  if (etapaTutorialInterativo(save) !== 'invocacao_11' || !avancarTutorialInterativo(save, 'invocacao_11')) {
+    return { ok: false, motivo: 'As 10 invocações da primeira vitória já foram usadas ou ainda não foram liberadas.' };
+  }
+  const e = expDe(save);
+  const resultados = Array.from({ length: 10 }, () => sortearPermanente(save, e, rng, true));
   return { ok: true, qtd: resultados.length, resultados };
 }
 

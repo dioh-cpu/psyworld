@@ -1,19 +1,20 @@
 import { CAMPANHA_PRINCIPAL_ATIVA } from './regiao1-acesso-campanha.js';
 // Conta do jogador na versão pública (/jogar): criar conta escolhendo o inicial, entrar ou continuar a campanha.
-// Conta nova: inicial escolhido entre as cinco linhas iniciais (forma base, nível 5, Tier 4) na primeira vaga, 20.000 diamantes e
+// Conta nova: inicial escolhido entre as três linhas iniciais (forma base, nível 5, Tier 4) na primeira vaga, 20.000 diamantes e
 // 10 dias de VIP, uma única vez. Os exclusivos de Halloween NÃO são iniciais: só saem no Banner Mensal.
 // O save da Região 1 vai para a nuvem junto com o que a conta já tinha (contas antigas são preservadas).
 import { iniciarTutorialInterativo, etapaTutorialInterativo } from './regiao1-tutorial-interativo.js';
+import { setaTutorial } from './regiao1-tutoriais-modos.js';
 import * as A from '../account.js';
 import { ARTE_DA_ESPECIE, LINHAS, ELEMENTO_DA_ESPECIE } from '../species.js';
 import { xpTotal, estrelasIniciais, infoClasse } from './regiao1-progressao.js';
-import { FRAGMENTOS_SONHO_CFG, aplicarInicialContaNova } from './regiao1-regras-sonho.js';
+import { FRAGMENTOS_SONHO_CFG, aplicarInicialContaNova, linhagemInicialLegada } from './regiao1-regras-sonho.js';
 import { molduraDoTier, raridadeRotulo } from './regiao1-criacao-regras.js';
 
 export const BOAS_VINDAS = { diamantes: 20000, vipDias: 10 };
 const DIA = 86400000;
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-const TIER_INICIAL = FRAGMENTOS_SONHO_CFG.tierIniciaisPorFase[1]; // T4 na forma base das 5 linhagens iniciais
+const TIER_INICIAL = FRAGMENTOS_SONHO_CFG.tierIniciaisPorFase[1]; // T4 na forma base das linhagens iniciais
 const ELEMENTO_ROTULO = { trevas: 'Noturno', fogo: 'Fogo', agua: 'Água', planta: 'Planta', luz: 'Diurno (luz)' };
 // Escolhas iniciais oficiais: apenas Brasinha (Ignavor), Gotalume (Vaelith) e Sementil (Brotavel).
 // Penumbrio (Noctarn) e Solinho (Solarin) foram removidos das escolhas iniciais.
@@ -84,6 +85,17 @@ export function decidirEntradaConta({ remoto = null, local = null, userId = null
 
 // Aplica o inicial e o bônus numa conta (nova ou antiga ainda sem bônus), uma única vez.
 export function prepararContaNova(save, { userId, inicial, agora = Date.now(), novo = true }) {
+  // Uma escolha removida só vale quando o próprio save registra a escolha e ainda contém o inicial.
+  // Metadados de login ou uma escolha pendente não comprovam posse.
+  const legado = linhagemInicialLegada(save.conta?.inicial);
+  if (legado && (!save.conta.uid || save.conta.uid === userId) && save.idle?.equipe?.some((m) =>
+    m?.uid && m.inicial && (m.origem === 'inicial' || m.origem === 'inicial-padrao')
+      && [legado.inicial, legado.atual, legado.evolucao].includes(m.especie))) {
+    save.conta.uid = userId;
+    garantirBonusBoasVindasTodos(save, agora);
+    return save;
+  }
+
   const lin = INICIAIS.find((l) => l.especie === inicial || l.linha === inicial || l.id === inicial) || INICIAIS[0];
   aplicarInicialContaNova(save, { userId, inicial: lin.especie, agora, novo });
   garantirBonusBoasVindasTodos(save, agora);
@@ -158,12 +170,12 @@ export function iniciarConta({ getSave, salvar, mostrarToast, chaveSave, resetar
   // Primeira entrada sem conta: escolha do inicial → Refúgio com o inicial em repouso; a Praia só abre pelo botão Campanha
   function escolherInicialLocal() {
     escolhido = null;
-    gate.querySelector('.cg').innerHTML = `<h1>Escolha seu inicial</h1><p class="sub">Ele ocupa a primeira vaga da sua equipe.</p>${cartoes()}<div class="ln"><button class="btn-pri" data-acao="comecar-local">Começar</button></div><p class="msg"></p>`;
+    gate.querySelector('.cg').innerHTML = `<h1>Escolha seu inicial</h1><p class="sub">Ele ocupa a primeira vaga da sua equipe.</p>${cartoes()}<div class="ln"><button class="btn-pri" data-acao="comecar-local" ${setaTutorial()}>Começar</button></div><p class="msg"></p>`;
   }
   function entrarLocal() { if (saveNovo(getSave())) escolherInicialLocal(); else liberarJogo(); }
   function abrirRefugioPrimeiro() {
     const etapa = etapaTutorialInterativo(getSave());
-    if (etapa === 'invocacao' || etapa === 'campanha') document.body.classList.add('cw-primeira-entrada');
+    document.body.classList.toggle('cw-primeira-entrada', etapa === 'campanha' || etapa === 'campanha_11' || etapa === 'invocacao_11');
     let n = 0;
     const tentar = () => {
       if (window.regiaoExp?.abrir) window.regiaoExp.abrir('descanso');
@@ -175,7 +187,7 @@ export function iniciarConta({ getSave, salvar, mostrarToast, chaveSave, resetar
   document.addEventListener('click', (e) => {
     const destino = e.target.closest?.('[data-desc-ir]')?.dataset.descIr;
     const etapa = etapaTutorialInterativo(getSave());
-    if (!(destino === 'campanhaMini' && etapa === 'campanha') && !(destino === 'campanha' && !etapa)) return;
+    if (!(destino === 'campanhaMini' && (etapa === 'campanha' || etapa === 'campanha_11')) && !(destino === 'oniricos' && etapa === 'invocacao_11') && !(destino === 'campanha' && !etapa)) return;
     document.body.classList.remove('cw-primeira-entrada');
   }, true);
   function liberarJogo() { gate.classList.remove('vis'); try { sessionStorage.setItem(LIBERADO, '1'); } catch {} limparUrl(); abrirRefugioPrimeiro(); }

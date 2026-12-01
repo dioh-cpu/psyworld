@@ -4,6 +4,7 @@ import { membrosFormacao, invocacoesGratisDe, expDe } from './regiao1-exp-regras
 import { PARTES_RELIQUIA, fontesDeReliquia, ONDE_CONSEGUIR_RELIQUIAS } from './regiao1-reliquias-regras.js';
 import { ONDE_CONSEGUIR_ESSENCIAS, ONDE_CONSEGUIR_FRAGMENTOS } from './regiao1-regras-sonho.js';
 import { NOME_ELEMENTO } from '../core.js';
+import { setaTutorial } from './regiao1-tutoriais-modos.js';
 
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
@@ -99,6 +100,7 @@ export function mostrarResultadoBatalha(op = {}) {
   if (premios.ticketsPermanentes) addLoot('Tickets', premios.ticketsPermanentes, 'kit-v2/recursos/ticket.png');
   if (premios.ticketsSemanais) addLoot('Tickets semanais', premios.ticketsSemanais, 'kit-v2/recursos/ticket.png');
   if (premios.ticketsEvento) addLoot('Tickets de evento', premios.ticketsEvento, 'eventos/halloween/itens/ticket.webp');
+  if (premios.ovoLuzTrevas) addLoot(`Ovo de ${premios.ovoLuzTrevas}`, 1, 'expansao1/itens/ovos.webp');
   if (premios.doces) addLoot('Doces de evento', premios.doces, 'eventos/halloween/itens/doce.webp');
   if (premios.fragmentos) addLoot(`Fragmento ${premios.linhagemSorteada || 'Único'}`, premios.fragmentos, 'feedback-rodada/icones-loot/fragmento-base.png');
   if (premios.fragmentoArma) addLoot('Fragmento de Arma Única', qtdDoLoot(premios.fragmentoArma), 'feedback-rodada/icones-loot/arma-unica-base.png');
@@ -254,7 +256,7 @@ export function mostrarResultadoBatalha(op = {}) {
     <div class="rb-bts">
       ${op.podeProxima ? `<button class="rb-btn pri" data-rb-prox="1">${esc(op.rotuloProxima || 'Próxima fase agora →')}</button>` : ''}
       ${op.podeRepetir ? `<button class="rb-btn" data-rb-rep="1">🔁 Repetir</button>` : ''}
-      <button class="rb-btn ${op.podeProxima ? '' : 'pri'}" data-rb-voltar="1">${esc(op.rotuloVoltar || '🏠 Voltar ao Refúgio')}</button>
+      <button class="rb-btn ${op.podeProxima ? '' : 'pri'}" data-rb-voltar="1" ${op.destaqueVoltar ? setaTutorial() : ''}>${esc(op.rotuloVoltar || '🏠 Voltar ao Refúgio')}</button>
     </div>
   </div>`;
 
