@@ -108,3 +108,11 @@ Atenção: a tabela anterior dizia T4 nos capítulos 4 a 8 e T5 só do 9 em dian
 - Cada imagem é usada pelos **3 estágios de evolução** do elemento (primeira, segunda e terceira). O estágio muda a dificuldade e o inimigo, não a arte da área.
 - Total de áreas de farm: 19 imagens, 57 locais de farm (19 × 3).
 - Nomeação: `<elemento>.webp` (ex.: `fogo.webp`), com os três estágios apontando para a mesma arte.
+
+## 13. Câmera: inclinação sutil (usuário, 01/12)
+
+- Não é primeira pessoa nem câmera 3/4 completa.
+- A câmera fica de cima, com uma inclinação sutil (valor de partida: cerca de 20 graus a partir da vertical), para melhorar a leitura das colisões e dos obstáculos.
+- Continua com zoom +/- e com o personagem como sprite 2D.
+- Efeito na arte: os mapas podem ter uma perspectiva leve (poucos graus), suficiente para dar altura a árvores e rochas.
+- Ajuste fino da inclinação: validar no E2E nas três resoluções antes de fechar o valor.
