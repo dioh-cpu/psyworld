@@ -56,6 +56,7 @@ const CSS_CM = `
 .cm-top .cm-dir{margin-left:auto;display:flex;align-items:center;gap:6px;flex-shrink:0}
 .cm-guia-interativo{flex:none;padding:5px 12px;background:#142033;border-bottom:1px solid #facc15;font-size:12px;color:#fff3e7}
 .cm-btn{background:url('../../../assets/confusion/interface/kit-v2/botao-secundario-normal.png') center / 100% 100% no-repeat,#221836;border:1px solid rgba(243,194,122,.28);color:#fff3e7;border-radius:8px;padding:6px 12px;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap;text-shadow:0 1px 2px rgba(0,0,0,.85)}
+.cm-previa{text-decoration:none;display:inline-flex;align-items:center;min-height:34px;box-sizing:border-box}
 .cm-btn:hover:not(:disabled){background-image:url('../../../assets/confusion/interface/kit-v2/botao-secundario-hover.png');border-color:#fde68a}
 .cm-btn.pri{background:url('../../../assets/confusion/interface/kit-v2/botao-principal-normal.png') center / 100% 100% no-repeat,linear-gradient(135deg,#c9863f,#8a4f21);border-color:#fde68a;color:#fff7ed}
 .cm-btn.pri:hover:not(:disabled){background-image:url('../../../assets/confusion/interface/kit-v2/botao-principal-hover.png')}
@@ -176,6 +177,8 @@ function garantirModal() {
       <button class="cm-btn" data-cm-voltar="1">← Refúgio</button>
       <div style="min-width:0"><h3 id="cm-titulo">Campanha Mini</h3><div class="cm-sub" id="cm-sub"></div></div>
       <div class="cm-dir">
+        <a class="cm-btn cm-previa" data-cm-previa href="../../../assets/confusion/interface/batalha-v2/previa-formacao-4x4.webp" target="_blank" rel="noopener" aria-label="Prévia visual da formação 4 contra 4 (abre nova aba)">Prévia 4×4</a>
+        <a class="cm-btn cm-previa" data-cm-moldura href="../../../assets/confusion/interface/batalha-v2/moldura-vazia.webp" target="_blank" rel="noopener" aria-label="Moldura vazia da arena (abre nova aba)">Moldura</a>
         <span id="cm-recursos" class="modal-recursos"></span>
       </div>
     </div>

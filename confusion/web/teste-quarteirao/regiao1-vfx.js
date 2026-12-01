@@ -1169,6 +1169,7 @@ function mascaraClipe(ctx, left, top, w, h, espelhado) {
 function escalaSpriteCampo(unidade) {
   const estilo = getComputedStyle(unidade);
   const escalaNova = (Number.parseFloat(estilo.getPropertyValue('--escala-sprite-mobile')) || 1) *
+    (Number.parseFloat(estilo.getPropertyValue('--escala-sprite-desktop')) || 1) *
     (Number.parseFloat(estilo.getPropertyValue('--escala-evolucao')) || 1);
   return escalaNova;
 }

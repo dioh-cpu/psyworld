@@ -80,7 +80,7 @@ def main() -> None:
                 executable_path=os.getenv("PLAYWRIGHT_CHROMIUM_EXECUTABLE", "/usr/bin/chromium"),
                 args=["--disable-dev-shm-usage"],
             )
-            for w, h in [(1280, 720), (844, 390), (800, 360), (740, 360)]:
+            for w, h in [(1774, 744), (1365, 945), (1920, 1080), (1280, 720), (844, 390), (800, 360), (740, 360)]:
                 page = browser.new_page(viewport={"width": w, "height": h}, is_mobile=w < 1000, has_touch=w < 1000)
                 errors = []
                 page.on("pageerror", lambda error: errors.append(str(error)))
