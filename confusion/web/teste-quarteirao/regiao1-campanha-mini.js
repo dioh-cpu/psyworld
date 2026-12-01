@@ -11,6 +11,7 @@ import {
   coletarBauCapitulo,
   ESSENCIAS_PARES,
 } from './regiao1-campanha-mini-regras.js';
+import { botaoBauMini, itensDoBau, mostrarBauMini, CSS_BAU_MINI } from './regiao1-bau-mini-ui.js';
 import { garantirEstadoIdle } from './regiao1-idle.js';
 import { membrosFormacao } from './regiao1-exp-regras.js';
 import * as regrasExpansao from './regiao1-exp-regras.js';
@@ -21,6 +22,8 @@ import { mostrarResultadoBatalha, fecharResultadoBatalha } from './regiao1-resul
 import { renderBalaoTutorialModo, tratarCliqueTutorialModo } from './regiao1-tutoriais-modos.js';
 import { aplicarFundoTelaSobDemanda } from './regiao1-perf-mobile.js';
 import { avancarTutorialInterativo, etapaTutorialInterativo } from './regiao1-tutorial-interativo.js';
+
+import { renderPreviaFase, CSS_PREVIA_FASE, enquadrarRetratoPrevia } from './regiao1-campanha-mini-previa.js';
 
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const pad2 = (n) => String(n).padStart(2, '0');
@@ -99,8 +102,6 @@ const CSS_CM = `
 .cm-ficha h4{margin:0;font-size:14px;color:#fde68a;display:flex;justify-content:space-between;align-items:center;gap:6px;text-shadow:0 1px 2px rgba(0,0,0,.85);flex-shrink:0}
 .cm-box{background:rgba(10,6,20,.86);border:1px solid rgba(243,194,122,.28);border-radius:9px;padding:7px 9px;font-size:11.5px;color:#d6dbe4;line-height:1.4}
 .cm-box b{color:#fff3e7}
-.cm-ini-lista{display:flex;flex-wrap:wrap;gap:5px;margin-top:4px}
-.cm-ini-chip{background:rgba(26,18,46,.94);border:1px solid rgba(243,194,122,.28);border-radius:7px;padding:3px 7px;font-size:11px;color:#fff3e7}
 .cm-conds{margin:4px 0 0;padding-left:0;list-style:none;display:flex;flex-direction:column;gap:3px}
 .cm-conds li{font-size:11.5px;color:#d6dbe4}
 .cm-conds li.ok{color:#fde047;font-weight:700}
@@ -161,7 +162,7 @@ function garantirEstilo() {
   if (document.getElementById('cm-style')) return;
   const s = document.createElement('style');
   s.id = 'cm-style';
-  s.textContent = CSS_CM;
+  s.textContent = CSS_CM + CSS_BAU_MINI + CSS_PREVIA_FASE;
   document.head.appendChild(s);
 }
 
@@ -220,6 +221,12 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
   const subEl = modal.querySelector('#cm-sub');
   const recEl = modal.querySelector('#cm-recursos');
   const body = modal.querySelector('#cm-body');
+  body.addEventListener('error', (event) => {
+    if (event.target.matches?.('[data-cm-retrato]')) event.target.hidden = true;
+  }, true);
+  body.addEventListener('load', (event) => {
+    if (event.target.matches?.('[data-cm-retrato]')) enquadrarRetratoPrevia(event.target);
+  }, true);
   const guiaEl = modal.querySelector('#cm-guia-interativo');
   const voltarBtn = modal.querySelector('[data-cm-voltar]');
 
@@ -299,7 +306,7 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
       if (f.id === faseAtualId && f.desbloqueada && !f.vencida) cls.push('atual');
       if (f.id === faseSel.id) cls.push('sel');
       const icone = !f.desbloqueada ? '🔒' : f.tipo === 'chefe' ? '👑' : f.tipo === 'elite' ? '⚔️' : '';
-      return `<button class="${cls.join(' ')}" style="left:${x}%;top:${y}%" data-cm-fase="${f.id}" title="${esc(f.nome)}">
+      return `<button class="${cls.join(' ')}" style="left:${x}%;top:${y}%" data-cm-fase="${f.id}" aria-pressed="${f.id === faseSel.id}" title="${esc(f.nome)}">
         <span>${icone ? `${icone} ` : ''}${f.id}</span>
         ${f.desbloqueada ? `<span class="cm-no-est">${estrelasTxt(f.estrelas)}</span>` : ''}
       </button>`;
@@ -308,23 +315,13 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
     const escNo = st.escondidaAberta ? (() => {
       const f = st.escondidaStatus;
       const [x, y] = PONTO_ESCONDIDA;
-      return `<button class="cm-no escondida ${f.id === faseSel.id ? 'sel' : ''}" style="left:${x}%;top:${y}%" data-cm-fase="${f.id}" title="Fase Escondida · ${esc(f.nome)}">
+      return `<button class="cm-no escondida ${f.id === faseSel.id ? 'sel' : ''}" style="left:${x}%;top:${y}%" data-cm-fase="${f.id}" aria-pressed="${f.id === faseSel.id}" title="Fase Escondida · ${esc(f.nome)}">
         <span>✨ ${f.id}</span>
         <span class="cm-no-est">${estrelasTxt(f.estrelas)}</span>
       </button>`;
     })() : '';
 
-    const bausHtml = st.baus.map((b) => {
-      const cls = b.coletado ? 'coletado' : b.atingido ? 'pronto' : '';
-      const txt = b.coletado ? `✓ ${b.marco}★` : b.atingido ? `🎁 Coletar ${b.marco}★` : `🔒 ${b.marco}★`;
-      return `<button class="cm-bau ${cls}" data-cm-bau-cap="${b.marco}" ${b.atingido && !b.coletado ? '' : 'disabled'}>${txt}</button>`;
-    }).join('');
-
-    const inimigosHtml = (faseSel.inimigos || []).map(([esp, nv, el, op]) => {
-      const nome = op?.nome || esp;
-      const cor = COR_EL[el] || '#e2e8f0';
-      return `<span class="cm-ini-chip">${op?.chefe ? '👑 ' : ''}${esc(nome)} <span style="color:#d6dbe4">Nv.${nv}</span> <span style="color:${cor}">●</span></span>`;
-    }).join('');
+    const bausHtml = st.baus.map((b) => botaoBauMini({ marco: b.marco, pronto: b.atingido, coletado: b.coletado })).join('');
 
     const parNome = ESSENCIAS_PARES[st.parEssencia]?.nome || st.parEssencia || 'Essência';
     const recompPrev = faseSel.tipo === 'chefe'
@@ -335,9 +332,8 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
           ? `🪙 ${600 * st.capitulo} · 💎 30 · 🏺 Relíquia Rara`
           : `🪙 ${200 * st.capitulo} · 💎 10 · 🧪 Poção XP`;
 
-    const podeBauFase = !faseSel.escondida && faseSel.estrelas >= 3 && !faseSel.bauColetado;
     const podeRapida = faseSel.estrelas >= 3 && faseSel.desbloqueada;
-    const numOndas = Array.isArray(faseSel.ondas) && faseSel.ondas.length ? faseSel.ondas.length : (Number(faseSel.numero || 1) <= 3 ? 2 : 3);
+
 
     body.innerHTML = `<div class="cm-mapa-wrap">
       <div class="cm-mapa-col">
@@ -357,15 +353,11 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
       </div>
       <div class="cm-ficha">
         <h4>
-          <span>${esc(faseSel.id)} · ${esc(faseSel.nome)}</span>
+          <span>${esc(faseSel.nome.startsWith(faseSel.id + ' ·') ? faseSel.nome : `${faseSel.id} · ${faseSel.nome}`)}</span>
           <span class="cm-cap-estrelas">${estrelasTxt(faseSel.estrelas)}</span>
         </h4>
         <div class="cm-ficha-scroll">
-          <div class="cm-box">
-            <div><b>Nível recomendado:</b> ${faseSel.nivel} · <b>🌊 Ondas:</b> ${numOndas}</div>
-            <div style="margin-top:4px"><b>Inimigos:</b></div>
-            <div class="cm-ini-lista">${inimigosHtml}</div>
-          </div>
+          ${renderPreviaFase(faseSel)}
           <div class="cm-box">
             <b>Condições das 3 Estrelas:</b>
             <ul class="cm-conds">
@@ -377,7 +369,7 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
           <div class="cm-box">
             <b>Recompensas (1ª vitória):</b>
             <div style="margin-top:3px;color:#fde68a">${esc(recompPrev)}</div>
-            ${!faseSel.escondida ? `<div style="margin-top:6px"><button class="cm-btn ${podeBauFase ? 'ouro' : ''}" data-cm-bau-fase="${faseSel.id}" ${podeBauFase ? '' : 'disabled'}>${faseSel.bauColetado ? '✓ Baú 3★ coletado' : '🎁 Baú 3★ (20💎 + Essência)'}</button></div>` : ''}
+            ${!faseSel.escondida ? `<div style="margin-top:6px">${botaoBauMini({ fase: faseSel.id, pronto: faseSel.estrelas >= 3, coletado: faseSel.bauColetado })}</div>` : ''}
           </div>
         </div>
         <div class="cm-acoes">
@@ -513,16 +505,29 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
       renderMapa();
       return;
     }
-    if (t.dataset.cmBauCap) {
-      const r = coletarBauCapitulo(getSave(), capAtual, Number(t.dataset.cmBauCap));
-      if (r.ok) { salvar?.(); atualizarHud?.(); renderMapa(); mostrarToast?.(`Baú ${t.dataset.cmBauCap}★ coletado!`); }
-      else mostrarToast?.(r.motivo || 'Baú indisponível.');
-      return;
-    }
-    if (t.dataset.cmBauFase) {
-      const r = coletarBauFase(getSave(), t.dataset.cmBauFase);
-      if (r.ok) { salvar?.(); atualizarHud?.(); renderMapa(); mostrarToast?.('Baú 3★ coletado! +20 💎 + Essência'); }
-      else mostrarToast?.(r.motivo || 'Baú indisponível.');
+    if (t.dataset.cmBauCap || t.dataset.cmBauFase) {
+      const marco = Number(t.dataset.cmBauCap);
+      const fase = t.dataset.cmBauFase;
+      const estado = getSave();
+      const cm = estado.idle.campanhaMini;
+      const chave = fase ? `fase:${fase}` : `cap:${capAtual}:${marco}`;
+      const coletado = fase ? cm.bausFasePagos[fase] : cm.bausCapituloPagos[`${capAtual}:${marco}`];
+      let itens = cm.recibosBau?.[chave] || [];
+      if (!coletado) {
+        const r = fase ? coletarBauFase(estado, fase) : coletarBauCapitulo(estado, capAtual, marco);
+        if (!r.ok) { mostrarToast?.(r.motivo || 'Baú indisponível.'); return; }
+        itens = itensDoBau(r.premios);
+        (cm.recibosBau ||= {})[chave] = itens;
+        salvar?.();
+        atualizarHud?.();
+        renderMapa();
+      }
+      mostrarBauMini({
+        titulo: fase ? `Baú da fase ${fase} · 3★` : `Baú do capítulo ${capAtual} · ${marco}★`,
+        itens, novo: !coletado,
+        aoFechar: () => [...modal.querySelectorAll(fase ? '[data-cm-bau-fase]' : '[data-cm-bau-cap]')]
+          .find((botao) => fase ? botao.dataset.cmBauFase === fase : Number(botao.dataset.cmBauCap) === marco)?.focus({ preventScroll: true }),
+      });
       return;
     }
     if (t.dataset.cmFormacao) {

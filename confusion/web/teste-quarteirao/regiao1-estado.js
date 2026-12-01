@@ -1,6 +1,8 @@
 // Estado jogável, quests, rede de teleportes, progressão do trem e persistência da Região 1.
 // Código puro (sem DOM/Three.js) para permitir testes automatizados determinísticos.
 
+import { sanitizarRecibosBauMini } from './regiao1-bau-recibo.js';
+
 export const SAVE_KEY_REGIAO1 = 'psyworld_regiao1_save_v1';
 
 export const MARCOS_TELEPORTE = {
@@ -647,6 +649,7 @@ export function sanitizarIdleProgressao(idle) {
       primeiraVitoriaPagas: sanitizarMapaSeguro(cm.primeiraVitoriaPagas, 160, 'bool'),
       bausFasePagos: sanitizarMapaSeguro(cm.bausFasePagos, 160, 'bool'),
       bausCapituloPagos: sanitizarMapaSeguro(cm.bausCapituloPagos, 60, 'bool'),
+      ...(cm.recibosBau ? { recibosBau: sanitizarRecibosBauMini(cm.recibosBau) } : {}),
       capitulosConcluidos: sanitizarMapaSeguro(cm.capitulosConcluidos, 24, 'bool'),
       semanaisPagos: sanitizarMapaSeguro(cm.semanaisPagos, 24, 'bool'),
       batalhasPagas: sanitizarMapaSeguro(cm.batalhasPagas, 300, 'bool'),
