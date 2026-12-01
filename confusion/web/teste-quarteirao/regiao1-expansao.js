@@ -1747,8 +1747,20 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
 
   // ---------- render do painel ----------
   let observadorRefugio = null;
-  function render(zerarScroll = false) {
+  let leituraEquipe = null;
+  function render(zerarScroll = false, { reiniciarListaEquipe = false } = {}) {
     if (!painel) return; const P = PAINEIS[painel];
+    const listaEquipeAnterior = $('.eq-sheet-roster-list');
+    const emEquipe = painel === 'equipe' && aba === 0;
+    if (!emEquipe || zerarScroll || reiniciarListaEquipe) leituraEquipe = null;
+    else if (listaEquipeAnterior) {
+      const ativo = document.activeElement;
+      leituraEquipe = {
+        topo: listaEquipeAnterior.scrollTop,
+        uidFoco: listaEquipeAnterior.contains(ativo) ? ativo.dataset.eqFoco : null,
+        voltarParaFicha: Boolean(fichaUid && ativo?.matches('.eq-leitura-ficha')),
+      };
+    }
     const ehCena = painel === 'descanso' || painel === 'oniricos';
     const slugTela = TELA_V2_POR_PAINEL[painel] || painel || 'descanso';
     modal.dataset.tela = slugTela;
@@ -1883,6 +1895,14 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     if (btnVoltarRef) btnVoltarRef.hidden = (painel === 'descanso');
     if (zerarScroll) $('#exp-corpo').scrollTop = 0;
     destacar(tid);
+    const listaEquipe = emEquipe && $('.eq-sheet-roster-list');
+    if (listaEquipe && leituraEquipe) {
+      const { topo, uidFoco, voltarParaFicha } = leituraEquipe;
+      listaEquipe.scrollTop = topo;
+      if (voltarParaFicha) $('.eq-leitura-ficha')?.focus({ preventScroll: true });
+      else if (uidFoco) listaEquipe.querySelector(`[data-eq-foco="${CSS.escape(uidFoco)}"]`)?.focus({ preventScroll: true });
+      leituraEquipe = null;
+    }
   }
   let origemPainelExp = 'campanha';
   const historicoExp = [];
@@ -1966,8 +1986,9 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     const filtro = e.target.closest?.('select[data-eq-filtro]');
     const chave = filtro?.dataset.eqFiltro;
     if (!chave || !Object.hasOwn(filtrosEquipe, chave)) return;
+    if (filtrosEquipe[chave] === filtro.value) return;
     filtrosEquipe[chave] = filtro.value;
-    render();
+    render(false, { reiniciarListaEquipe: true });
     const menu = modal.querySelector('.eq-filtros-menu');
     if (menu) menu.open = true;
     modal.querySelector(`[data-eq-filtro="${chave}"]`)?.focus({ preventScroll: true });
