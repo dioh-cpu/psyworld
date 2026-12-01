@@ -19,6 +19,15 @@ Este quadro atualiza o andamento sem substituir os registros históricos abaixo.
 
 ---
 
+### Atualização da Lab e prioridades seguintes
+
+- **[PR #317](https://github.com/dioh-cpu/psyworld/pull/317) publicado:** em paisagem curta, Missões → Paralelas mostra o detalhe antes da lista; Invocação → Permanente mostra os botões acima da arte. Não muda regras, custos ou tutorial. Reversão isolada pelo PR.
+- **[PR #318](https://github.com/dioh-cpu/psyworld/pull/318) mesclado:** Idle → Onde caçar? mantém título, Cancelar, áreas e foco acessíveis em telas curtas. Sem mudanças de catálogo/câmera. Diferenciar merge de confirmação do Pages.
+- **Prioridade:** Campanha Mini e Idle. Revisar todos os menus da Lab, preservando arte própria aprovada e retirando molduras decorativas sem remover foco, seleção ou contraste. Criar guias interativos opcionais e revisitáveis por menu; trilha obrigatória da 1-1 continua separada. Missões novas ligadas a ações reais, sem inventar prêmios. Resultado da Mini: arte nova e ações de toque em validação separada.
+- **Mapas Idle:** primeiro lote Água/Fogo/Planta. Cada mapa tem identidade visual própria; ângulo comum, rotas caminháveis, zoom e costuras 3×3. Água tem tiles nativos de teste, mas a primeira emenda não passou visualmente. Fogo/Planta têm prévias e ainda não têm atlas nativo aprovado.
+- **Protótipos separados:** Corrida 2D local, sem economia/save. Expedição 3D de captura permanece em segundo plano; não apresentar geometria provisória como piloto. Planejar cenário e Oníricos autênticos, ação em tempo real, captura e controles de celular; Legends: Z-A é referência de ritmo, não de assets.
+- **Supremas:** implementar preferência por vídeo no menu e manter o impacto na arena independente do clipe. Referência inicial de Hora do Terror entregue para o teste do Flow, sem novo MP4 publicado. **Dragão de Halloween:** dois MP4 em avaliação de animação em 3/4 e espelho; Dragão/Fantasma é recomendação de teste, raridade e configuração do banner não definidas. Preservar a chance e garantia do Abyssar.
+
 ### Decisões mais recentes e execução
 
 - **Fácil:** chefes sobem 10 níveis de um capítulo para o próximo (C1 Nv. 10, C8 Nv. 80). É uma meta de design, não o nível que a Lab executa hoje; na base auditada, o chefão do C8 está no Nv. 210. Nv. 200 foi dado como referência do capítulo 10 no Normal, não como alvo do Fácil. Não alterar dificuldade com base somente em simulação. Playtest em conta nova pela interface, sem recarga/Halloween, observando repetições, estratégia, equipes, cópias/tier, evoluções, equipamentos e essências das torres.
