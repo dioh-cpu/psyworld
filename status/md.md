@@ -76,3 +76,5 @@ Regras para todos: branch própria a partir da `lab`; `npm test` verde; E2E nas 
 - Predicados: Elementais, sazonal, quinzenal, mensal e passe em `cm.capitulosConcluidos[4]`; luz e trevas em `[4]`; Torre Única em `[10]`. Fase escondida fora de qualquer predicado.
 - Testes obrigatórios: capítulo 3 concluído não libera Torre; capítulo 4 libera; Torre Única só com o 10; chefe do capítulo 3 = nível 30; chefe do capítulo 10 = nível 100; estrelas do capítulo 2 = 39.
 - Calibração dos capítulos 2 a 12 precisa de revisão posterior por outro agente.
+
+| 2026-11-30 | Áreas grandes de farm e pool de inimigos por área (tempo real) | EM ANDAMENTO (PR em rascunho) | [PR #286](https://github.com/dioh-cpu/psyworld/pull/286) (`203d9d3`) | 12 áreas (`farm-r1`..`farm-r12`, 40×24 sqm, 6 zonas de spawn, respawn 10 s, pool real de `CATALOGO_REGIOES`). `npm test` 495 JS + 75 Py PASS. Aguarda ligação ao loop (#284 / dioh292) e tela (Luna). | asutaroto291 |

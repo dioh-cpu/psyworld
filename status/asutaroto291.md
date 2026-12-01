@@ -19,3 +19,4 @@ Sem tarefa aberta minha; nenhum outro status cita pendência para mim.
 ## Atualização (30/11)
 - Sem tarefa nova. Revisar a regra do Use 291 se o usuário pedir.
 | 2026-11-30 | Corrigir 2 falhas de relógio do Passe na lab (`regiao1-passe.test.mjs`) | FEITO (aguarda merge) | PR #285 (`a92ae10`), `npm test` 489/489 PASS | Merge na lab pelo coordenador |
+| 2026-11-30 | Áreas grandes de farm e pool de inimigos por área (tempo real) | FEITO (rascunho) | PR #286 (`203d9d3`), `npm test` 495 JS + 75 Py PASS | Aguarda revisão/aprovação e ligação ao loop (#284 / 3b-3c dioh292) e tela (Luna) |
