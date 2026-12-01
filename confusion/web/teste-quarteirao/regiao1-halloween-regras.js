@@ -34,7 +34,7 @@ export function comprarPacote(save, confirmado) {
 
 // ---------- banner: a posição no contador define a garantia daquela invocação ----------
 export function tierDaPosicao(pos, rng = Math.random, cfg = BANNER_HW) {
-  if (pos % 100 === 0) return { tier: cfg.marco100, garantia: 100 };
+  if (pos >= cfg.garantiaT5) return { tier: 5, garantia: cfg.garantiaT5 };
   if (pos % 50 === 0) return { tier: cfg.marco50, garantia: 50 };
   if (pos % 10 === 0) { const r = rng(); return { tier: r < cfg.garantia10[3] ? 3 : 4, garantia: 10 }; }
   let r = rng(), acc = 0;
@@ -43,7 +43,15 @@ export function tierDaPosicao(pos, rng = Math.random, cfg = BANNER_HW) {
 }
 // Bônus combinado de tier (1–5) + estrelas (1–30) de um membro da equipe
 export const bonusDoMembro = (m) => bonusCombateIndividuo(m);
-export const proximosMarcos = (n) => ({ ate10: 10 - (n % 10), ate50: 50 - (n % 50), ate100: 100 - (n % 100) });
+export const proximosMarcos = (n) => {
+  const ateT5 = Math.max(1, BANNER_HW.garantiaT5 - n);
+  const ate = (marco, exclui) => {
+    let pos = n + marco - (n % marco);
+    if (exclui && pos % exclui === 0) pos += marco;
+    return pos - n < ateT5 ? pos - n : null;
+  };
+  return { ate10: ate(10, 50), ate50: ate(50), ateT5 };
+};
 export function invocarHW(save, quantos = 1, rng = Math.random, ed = EDICAO) {
   const h = hwDe(save);
   if (h.tickets < quantos) return { ok: false, motivo: `Precisa de ${quantos} Ticket(s) de Halloween (você tem ${h.tickets}).` };
