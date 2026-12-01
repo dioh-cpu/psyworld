@@ -46,6 +46,8 @@ export function escalaCameraAreaFarm(area) {
   return {
     x: Number(area?.pontoEntrada?.x ?? larguraSqm / 2),
     z: Number(area?.pontoEntrada?.z ?? area?.pontoEntrada?.y ?? alturaSqm / 2),
+    larguraSqm,
+    alturaSqm,
     pixelsPorUnidade: Math.min(1280 / larguraSqm, 720 / alturaSqm),
   };
 }
@@ -227,7 +229,8 @@ export function criarTelaIdleTempoReal({
       if (enquadramento) {
         camera.x = enquadramento.x;
         camera.z = enquadramento.z;
-        pixelsPorUnidadeAtual = enquadramento.pixelsPorUnidade;
+        // Câmera que segue o líder: a janela mostra cerca de 40% da largura da área.
+        pixelsPorUnidadeAtual = 1280 / (enquadramento.larguraSqm * 0.4);
       } else {
         camera.x = Number(cameraInicial?.x) || 0;
         camera.z = Number(cameraInicial?.z) || 0;
@@ -250,10 +253,23 @@ export function criarTelaIdleTempoReal({
       return;
     }
     const url = new URL(fundo, import.meta.url).href.replace(/["\\]/g, '\\$&');
-    mapa.style.backgroundImage = `linear-gradient(#0b17112e, #0b17112e), url("${url}")`;
+    mapa.style.backgroundImage = `url("${url}")`;
+    mapa.style.backgroundRepeat = 'no-repeat';
     mapa.classList.add('cw-rt-map--area');
     host.classList.add('cw-rt-screen--fundo-area');
     caminho.hidden = true;
+  }
+
+  // Posiciona o fundo para que o mapa inteiro acompanhe a câmera (o mapa é o mundo).
+  function atualizarFundoMundo() {
+    const area = areaAtual;
+    const L = Number(area?.larguraSqm), A = Number(area?.alturaSqm);
+    if (!(L > 0) || !(A > 0) || !mapa.style.backgroundImage) return;
+    const w = mapa.clientWidth || 1280, h = mapa.clientHeight || 720;
+    const topo = projetarPosicaoIdle({ x: 0, z: 0 }, { largura: w, altura: h, zoom: zoomAtual, camera, pixelsPorUnidade: pixelsPorUnidadeAtual });
+    const fim = projetarPosicaoIdle({ x: L, z: A }, { largura: w, altura: h, zoom: zoomAtual, camera, pixelsPorUnidade: pixelsPorUnidadeAtual });
+    mapa.style.backgroundSize = `${Math.round(fim.x - topo.x)}px ${Math.round(fim.y - topo.y)}px`;
+    mapa.style.backgroundPosition = `${Math.round(topo.x)}px ${Math.round(topo.y)}px`;
   }
 
   function desenharCooldowns(nodos, mapaCooldowns) {
@@ -362,6 +378,11 @@ export function criarTelaIdleTempoReal({
     }
     ultimaMeta = meta;
     const lider = normalizarLiderParaTela(meta.lider ?? estado.lider);
+    if (lider && Number.isFinite(Number(lider.x)) && Number.isFinite(Number(lider.z))) {
+      camera.x = Number(lider.x);
+      camera.z = Number(lider.z);
+    }
+    atualizarFundoMundo();
     const atuais = [...(estado.aliados || []), ...(estado.inimigos || []), ...(lider ? [lider] : [])];
     for (const unidade of atuais) {
       const uid = String(unidade?.uid ?? '');

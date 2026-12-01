@@ -517,9 +517,9 @@ export function criarControladorIdleUI(ctx) {
 
   // Áreas de caça do protótipo (cenários 16:9 em assets/confusion/interface/idle-areas/).
   const AREAS_CACA_TEMPO_REAL = [
-    { id: 'fogo', nome: 'Fogo', fundo: '../../../assets/confusion/interface/idle-areas/fogo-area-16x9.webp' },
-    { id: 'planta', nome: 'Planta', fundo: '../../../assets/confusion/interface/idle-areas/planta-area-16x9.webp' },
-    { id: 'agua', nome: 'Água', fundo: '../../../assets/confusion/interface/idle-areas/agua-area-16x9.webp' },
+    { id: 'fogo', nome: 'Fogo', larguraSqm: 40, alturaSqm: 24, pontoEntrada: { x: 20, z: 12 }, fundo: '../../../assets/confusion/interface/idle-areas/fogo-area-16x9.webp' },
+    { id: 'planta', nome: 'Planta', larguraSqm: 40, alturaSqm: 24, pontoEntrada: { x: 20, z: 12 }, fundo: '../../../assets/confusion/interface/idle-areas/planta-area-16x9.webp' },
+    { id: 'agua', nome: 'Água', larguraSqm: 40, alturaSqm: 24, pontoEntrada: { x: 20, z: 12 }, fundo: '../../../assets/confusion/interface/idle-areas/agua-area-16x9.webp' },
   ];
   let rtAreaEscolhida = AREAS_CACA_TEMPO_REAL[0];
 
