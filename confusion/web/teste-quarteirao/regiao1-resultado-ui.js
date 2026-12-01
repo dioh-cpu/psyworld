@@ -33,7 +33,8 @@ const CSS_RES = `
 .rb-xp-val{color:#86efac;font-weight:800}
 .rb-top-rewards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:2px auto 0;width:min(350px,100%)}
 .rb-top-reward{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:6px 10px;border:1px solid rgba(253,230,138,.5);border-radius:10px;background:linear-gradient(135deg,rgba(60,38,24,.92),rgba(18,26,50,.94));box-shadow:inset 0 1px rgba(255,255,255,.08),0 4px 12px rgba(0,0,0,.22);text-align:left}
-.rb-top-reward img{width:30px;height:30px;object-fit:contain;filter:drop-shadow(0 2px 4px rgba(0,0,0,.55))}
+.rb-top-reward img,.rb-xp-icon{width:30px;height:30px;flex:0 0 auto;object-fit:contain;filter:drop-shadow(0 2px 4px rgba(0,0,0,.55))}
+.rb-xp-icon{color:#8ee8fb}
 .rb-top-reward span{display:flex;flex-direction:column;gap:1px;min-width:0}
 .rb-top-reward small{font-size:9px;text-transform:uppercase;letter-spacing:.4px;color:#cbd5e1}
 .rb-top-reward b{font-size:15px;color:#fef3c7;white-space:nowrap}
@@ -52,11 +53,22 @@ const CSS_RES = `
 .rb-bts{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:2px}
 .rb-btn{background:#122544;border:1px solid #38bdf8;color:#e0f2fe;border-radius:8px;padding:7px 13px;font-size:12px;font-weight:700;cursor:pointer}
 .rb-btn.pri{background:linear-gradient(135deg,#0284c7,#2563eb);border-color:#7dd3fc;color:#fff}
-@media (max-height:430px){
-  .rb-card{padding:10px 12px;gap:6px}
+/* Arte e tratamento próprios da Mini; não troca a identidade dos demais modos. */
+#res-batalha-overlay[data-rb-origem="campanha-mini"]{background:linear-gradient(180deg,rgba(6,15,32,.12),rgba(4,14,28,.46)),url('../../../assets/confusion/interface/feedback-rodada/vale-ecos-da-mare.webp') center / cover no-repeat #101f35}
+[data-rb-origem="campanha-mini"] .rb-card{border:0;border-radius:14px;background:linear-gradient(170deg,rgba(9,30,48,.93),rgba(7,18,33,.94));box-shadow:0 14px 40px rgba(2,9,20,.36)}
+[data-rb-origem="campanha-mini"] :is(.rb-sec,.rb-xp-card,.rb-top-reward,.rb-loot-card){border:0;box-shadow:none;background:rgba(106,154,193,.115)}
+[data-rb-origem="campanha-mini"] .rb-rodape{background:transparent}
+/* Os wrappers não alteram a hierarquia visual do flex em desktop. */
+.rb-corpo,.rb-rodape{display:contents}
+@media (max-height:510px){
+  .rb-card{padding:10px 12px;gap:6px;overflow:hidden;min-height:0}
+  .rb-corpo{display:flex;flex:1 1 auto;min-height:0;flex-direction:column;gap:6px;overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable}
+  .rb-corpo>*{flex-shrink:0}
+  .rb-rodape{display:flex;flex:0 0 auto;flex-direction:column;gap:4px;padding-top:4px;border-top:1px solid #61738f;background:#160f25}
+  .rb-rodape .rb-bts{margin-top:0}
+  .rb-card .rb-btn{min-height:44px;padding:5px 10px;font-size:12px}
   .rb-estrelas{font-size:24px}
   .rb-sec{padding:6px 8px}
-  .rb-btn{padding:5px 10px;font-size:11px}
 }
 `;
 
@@ -83,7 +95,7 @@ export function mostrarResultadoBatalha(op = {}) {
   const asset = (p) => `../../../assets/confusion/interface/${p}`;
   const resumoTopoHtml = xpVal > 0 || ouroVal > 0
     ? `<div class="rb-top-rewards" aria-label="Recompensas principais">
-        ${xpVal > 0 ? `<div class="rb-top-reward"><img src="${asset('eventos/halloween/itens/pocao_xp_g.webp')}" alt=""><span><small>XP por Onírico</small><b>+${xpVal} XP</b></span></div>` : ''}
+        ${xpVal > 0 ? `<div class="rb-top-reward"><svg class="rb-xp-icon" viewBox="0 0 28 28" aria-hidden="true" focusable="false"><path fill="currentColor" d="M13 1.5l2.3 8.2 8.2 2.3-8.2 2.3-2.3 8.2-2.3-8.2-8.2-2.3 8.2-2.3zM22 15.5l1.3 4.2 4.2 1.3-4.2 1.3-1.3 4.2-1.3-4.2-4.2-1.3 4.2-1.3z"/></svg><span><small>XP por Onírico</small><b>+${xpVal} XP</b></span></div>` : ''}
         ${ouroVal > 0 ? `<div class="rb-top-reward"><img src="${asset('kit-v2/recursos/ouro.png')}" alt=""><span><small>Ouro</small><b>+${ouroVal}</b></span></div>` : ''}
       </div>`
     : '';
@@ -232,7 +244,9 @@ export function mostrarResultadoBatalha(op = {}) {
   const autoAtivo = typeof localStorage !== 'undefined' && localStorage.getItem('cw_auto_prox') === '1';
   const el = document.createElement('div');
   el.id = 'res-batalha-overlay';
+  if (op.origem === 'campanha-mini') el.dataset.rbOrigem = 'campanha-mini';
   el.innerHTML = `<div class="rb-card ${venceu ? '' : 'derrota'}">
+    <div class="rb-corpo">
     <h3 style="margin:0;color:${venceu ? '#fde047' : '#fca5a5'}">${esc(op.titulo || (venceu ? '🏆 Vitória!' : '💀 Derrota'))}</h3>
     ${op.subtitulo ? `<div style="font-size:12px;color:#93c5fd">${esc(op.subtitulo)}</div>` : ''}
     ${resumoTopoHtml}
@@ -248,6 +262,8 @@ export function mostrarResultadoBatalha(op = {}) {
       ${relHtml}
       ${fontesResumoHtml}
     </div>
+    </div>
+    <div class="rb-rodape">
     ${op.podeProxima ? `<div id="rb-auto-box" style="display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;font-size:11.5px">
       <button class="rb-btn ${autoAtivo ? 'pri' : ''}" data-rb-toggle-auto="1">${autoAtivo ? '⚡ Batalha automática: ATIVA' : '⚡ Habilitar batalha automática'}</button>
       <span id="rb-auto-timer" style="color:#fde047;font-weight:700"></span>
@@ -257,6 +273,7 @@ export function mostrarResultadoBatalha(op = {}) {
       ${op.podeProxima ? `<button class="rb-btn pri" data-rb-prox="1">${esc(op.rotuloProxima || 'Próxima fase agora →')}</button>` : ''}
       ${op.podeRepetir ? `<button class="rb-btn" data-rb-rep="1">🔁 Repetir</button>` : ''}
       <button class="rb-btn ${op.podeProxima ? '' : 'pri'}" data-rb-voltar="1" ${op.destaqueVoltar ? setaTutorial() : ''}>${esc(op.rotuloVoltar || '🏠 Voltar ao Refúgio')}</button>
+    </div>
     </div>
   </div>`;
 
