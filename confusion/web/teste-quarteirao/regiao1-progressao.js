@@ -62,7 +62,8 @@ export function nivelDomadorDe(xp) {
 
 // Poções de XP (podem cair em combate, ser fabricadas na Oficina dos Reinos e vir de missões)
 export const POCOES = {
-  pocao_xp_p: { nome: 'Poção de XP pequena', icone: '🧪', xp: 1500 },
+  // A primeira vitória já entrega uma pequena: um degrau de XP no nível inicial (5).
+  pocao_xp_p: { nome: 'Poção de XP pequena', icone: '🧪', xp: 80 },
   pocao_xp_m: { nome: 'Poção de XP média', icone: '⚗️', xp: 12000 },
   pocao_xp_g: { nome: 'Poção de XP grande', icone: '🍶', xp: 90000 },
 };
