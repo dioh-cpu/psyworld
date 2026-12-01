@@ -21,7 +21,7 @@ def verificar(browser, base, width, height):
     page.locator('#conta-gate [data-acao="comecar-local"]').click()
     refugio = page.locator('#modal-exp.aberto [data-refugio="1"]')
     refugio.wait_for()
-    assert page.locator('.trilha-interativa button[data-desc-ir="oniricos"]').count()
+    assert page.locator('.trilha-interativa button[data-desc-ir="campanhaMini"]').count()
     assert page.locator('#cena').is_hidden()
 
     page.evaluate("""() => {
@@ -58,16 +58,16 @@ def verificar(browser, base, width, height):
         imagem = popup.value
         imagem.wait_for_function("document.querySelector('img')?.naturalWidth >= 1600")
         imagem.close()
-    equipe = page.locator('#modal-exp.aberto[data-tela="equipe"]')
+    formacao = page.locator('#modal-exp.aberto[data-tela="formacao"]')
     for fechar in ('botao', 'escape'):
         mini.locator('[data-cm-formacao]').click()
-        equipe.wait_for()
+        formacao.wait_for()
         if fechar == 'botao':
-            equipe.locator('#exp-fechar').click()
+            formacao.locator('#exp-fechar').click()
         else:
             page.keyboard.press("Escape")
-        equipe.wait_for(state='hidden')
-        assert mini.is_visible(), f'Mini fechou ao sair da Equipe por {fechar}'
+        formacao.wait_for(state='hidden')
+        assert mini.is_visible(), f'Mini fechou ao sair da Formação por {fechar}'
         assert mini.locator('[data-cm-fase="1-1"].sel').count() == 1
         assert page.locator('#cena').is_hidden()
     mini.locator('[data-cm-lutar="1-1"]').click()
@@ -80,7 +80,7 @@ def verificar(browser, base, width, height):
     page.evaluate("window.regiaoIdleTempoReal.fechar()")
     refugio.wait_for()
     assert not erros, erros
-    print(f'{width}×{height}: campanha antiga inacessível, Equipe volta para Mini 1-1 por X/Escape, save e Idle preservados')
+    print(f'{width}×{height}: campanha antiga inacessível, Formação volta para Mini 1-1 por X/Escape, save e Idle preservados')
     page.close()
 
 

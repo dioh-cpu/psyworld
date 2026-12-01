@@ -1,19 +1,25 @@
-// Estado do tutorial de primeira entrada. Saves anteriores não recebem a trilha.
-import { mapaTutoriaisDe } from './regiao1-tutoriais-modos.js';
+// Trilha de primeira entrada. Contas que já concluíram não são inscritas de novo.
+import { mapaTutoriaisDe, setaTutorial } from './regiao1-tutoriais-modos.js';
 import { POCOES } from './regiao1-progressao.js';
 
 const ETAPAS = {
-  invocacao: {
-    destino: 'oniricos',
-    titulo: 'Conheça seus Oníricos',
-    texto: 'Comece reunindo sua equipe. Abra a Invocação e faça uma invocação de 10.',
-    botao: 'Ir para Invocação',
+  campanha_11: {
+    destino: 'campanhaMini',
+    titulo: 'Sua primeira batalha',
+    texto: 'Vença a fase 1-1 da Campanha Mini para ganhar 10 invocações grátis e uma poção de XP.',
+    botao: 'Abrir Campanha Mini',
   },
   campanha: {
     destino: 'campanhaMini',
-    titulo: 'Sua próxima aventura',
-    texto: 'Toque em Campanha Mini para continuar.',
-    botao: 'Campanha Mini',
+    titulo: 'Sua primeira batalha',
+    texto: 'Vença a fase 1-1 da Campanha Mini para ganhar sua primeira poção de XP.',
+    botao: 'Abrir Campanha Mini',
+  },
+  invocacao_11: {
+    destino: 'oniricos',
+    titulo: 'Resgate suas 10 invocações grátis',
+    texto: 'Use as 10 invocações da primeira vitória no Banner Permanente, sem gastar tickets, diamantes ou invocações diárias.',
+    botao: 'Abrir Invocação',
   },
   pocao: {
     destino: 'equipe',
@@ -25,24 +31,49 @@ const ETAPAS = {
 
 export function iniciarTutorialInterativo(save) {
   const tut = mapaTutoriaisDe(save);
-  tut.trilha_interativa ??= 'invocacao';
+  tut.trilha_interativa ??= 'campanha_11';
 }
 
 export function etapaTutorialInterativo(save) {
   const etapa = save?.idle?.exp?.tut?.trilha_interativa;
+  const venceu11 = Boolean(save?.idle?.campanhaMini?.fases?.['1-1']?.vencida);
+  // O estado antigo "invocacao" ainda não recebeu um lote; pode acompanhar a
+  // ordem nova. Quem já invocou ou encerrou a trilha antiga não ganha outro lote.
+  if (etapa === 'campanha_11' || etapa === 'invocacao' || etapa === 'invocacao_11') {
+    return venceu11 ? 'invocacao_11' : 'campanha_11';
+  }
+  if (etapa === 'campanha' && venceu11) return 'pocao';
   if (etapa === 'pocao' && !Object.keys(POCOES).some((id) => save.idle.hw?.pocoes?.[id] > 0)) {
-    return save.idle.campanhaMini?.fases?.['1-1']?.vencida ? null : 'campanha';
+    return venceu11 ? null : 'campanha';
   }
   return Object.hasOwn(ETAPAS, etapa) ? etapa : null;
 }
 
-export function avancarTutorialInterativo(save, etapa) {
-  if (save?.idle?.exp?.tut?.trilha_interativa !== etapa) return false;
-  const proxima = { invocacao: 'campanha', campanha: 'pocao', pocao: 'concluido' }[etapa];
-  if (!proxima) return false;
-  mapaTutoriaisDe(save).trilha_interativa = proxima;
-  return true;
+export function definirVitoriaTutorial11(save, fase) {
+  if (fase !== '1-1' || !save?.idle?.campanhaMini?.fases?.['1-1']?.vencida) return;
+  const atual = etapaTutorialInterativo(save);
+  const raw = save?.idle?.exp?.tut?.trilha_interativa;
+  if (atual === 'invocacao_11' || (atual === 'pocao' && raw === 'campanha')) {
+    mapaTutoriaisDe(save).trilha_interativa = atual;
+  }
 }
+
+export function avancarTutorialInterativo(save, etapa) {
+  const tut = save?.idle?.exp?.tut;
+  if (!tut) return false;
+  if (etapa === 'invocacao_11' && etapaTutorialInterativo(save) === etapa) {
+    tut.trilha_interativa = 'pocao';
+    return true;
+  }
+  // O chamador já aplicou a poção, inclusive se ela era a última do inventário.
+  if (etapa === 'pocao' && (tut.trilha_interativa === 'pocao' || etapaTutorialInterativo(save) === 'pocao')) {
+    tut.trilha_interativa = 'concluido';
+    return true;
+  }
+  return false;
+}
+
+export const instrucaoTutorialInterativo = (etapa) => ETAPAS[etapa] || null;
 
 export function renderTutorialInterativo(save) {
   const etapa = etapaTutorialInterativo(save);
@@ -50,6 +81,6 @@ export function renderTutorialInterativo(save) {
   const { destino, titulo, texto, botao } = ETAPAS[etapa];
   return `<aside class="trilha-interativa" data-trilha-interativa="${etapa}">
     <div><strong>${titulo}</strong><p>${texto}</p></div>
-    <button type="button" class="btn-pri" data-desc-ir="${destino}">${botao}</button>
+    <button type="button" class="btn-pri" data-desc-ir="${destino}" ${setaTutorial()}>${botao}</button>
   </aside>`;
 }

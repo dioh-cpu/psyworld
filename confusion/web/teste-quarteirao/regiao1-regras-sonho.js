@@ -617,6 +617,10 @@ export function migrarInicialNoctarn(save) {
   return { migrou, migradoUid, copiasPreservadas };
 }
 
+// A escolha retirada só comprova a linhagem; a posse exige um membro persistido no save.
+export const linhagemInicialLegada = (escolha) => LINHAS.find((l) =>
+  (l.id === 'noctarn' || l.id === 'solarin') && [l.id, l.inicial, l.atual, l.evolucao].includes(escolha));
+
 // Regra pura para conta nova: substitui o inicial provisório (Penumbrio) pelo escolhido,
 // preserva integralmente o save se vier de convidado já iniciado, e aplica T4 + bônus único (20.000💎 + 10d VIP).
 export function aplicarInicialContaNova(save, { userId, inicial, agora = Date.now(), novo = true } = {}) {

@@ -87,7 +87,7 @@ export const ANIMACOES_V2_ESPECIES = new Set([
   'ambarasa-f2', 'brasinha-f1', 'bronzelo-f2', 'calquelon-f2', 'cobrabufalo-f2', 'colmeiro-f2',
   'falesario-f2', 'florivel-f3', 'ignaraz-f3', 'ignavor-f2', 'latonhorn-f2',
   'gotalume-f1', 'lavandria-f2', 'melifalcao-f2', 'sementil-f1', 'tatuveludo-f2', 'trovoresta-f2',
-  'vaelirion-f3', 'ventassol-f2', 'vesprata-f2', 'voltabelha-f2', 'zunifaisca-f2',
+  'vaelirion-f3', 'ventassol-f2', 'vesprata-f2', 'voltabelha-f2', 'xistolim-f1', 'zunifaisca-f2',
 ]);
 // Metadados por slug: { temEsquerda?: boolean, simetrica?: boolean } (padrão: temEsquerda=true, simetrica=true)
 export const ANIMACOES_V2_META = new Map([
@@ -97,7 +97,7 @@ export const ANIMACOES_V2_META = new Map([
     'ambarasa-f2', 'brasinha-f1', 'bronzelo-f2', 'calquelon-f2', 'cobrabufalo-f2', 'colmeiro-f2',
     'falesario-f2', 'florivel-f3', 'ignaraz-f3', 'ignavor-f2', 'latonhorn-f2',
     'gotalume-f1', 'lavandria-f2', 'melifalcao-f2', 'sementil-f1', 'tatuveludo-f2', 'trovoresta-f2',
-    'ventassol-f2', 'vesprata-f2', 'voltabelha-f2', 'zunifaisca-f2',
+    'ventassol-f2', 'vesprata-f2', 'voltabelha-f2', 'xistolim-f1', 'zunifaisca-f2',
   ].map((slug) => [slug, { temEsquerda: false, simetrica: true }]),
   // Neste lote os nomes direita/costas vieram trocados nos dois clipes.
   ['vaelirion-f3', { temEsquerda: false, simetrica: true, arquivos: { direita: 'costas', costas: 'direita' } }],

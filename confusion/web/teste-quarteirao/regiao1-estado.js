@@ -652,6 +652,7 @@ export function sanitizarIdleProgressao(idle) {
       ...(cm.recibosBau ? { recibosBau: sanitizarRecibosBauMini(cm.recibosBau) } : {}),
       capitulosConcluidos: sanitizarMapaSeguro(cm.capitulosConcluidos, 24, 'bool'),
       semanaisPagos: sanitizarMapaSeguro(cm.semanaisPagos, 24, 'bool'),
+      ovoLuzTrevasPago: cm.ovoLuzTrevasPago === true,
       batalhasPagas: sanitizarMapaSeguro(cm.batalhasPagas, 300, 'bool'),
     };
   }

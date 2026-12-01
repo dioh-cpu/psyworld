@@ -55,6 +55,7 @@ import {
   aplicarDropsOfflineFragmentos,
   fragmentosSonhoDe,
   migrarInicialNoctarn,
+  linhagemInicialLegada,
   derrotasPagasDe,
   essenciasDe,
 } from './regiao1-regras-sonho.js';
@@ -267,6 +268,11 @@ export function garantirEstadoIdle(save, agoraMs = Date.now()) {
     return save.idle;
   }
   const base = criarEstadoIdle(agoraMs);
+  // Não transformar o Penumbrio provisório em posse quando um save legado perdeu a lista de membros.
+  if (linhagemInicialLegada(save.conta?.inicial)) {
+    base.equipe = [];
+    base.codex.especies = {};
+  }
   if (!save.idle || typeof save.idle !== 'object') {
     save.idle = base;
     if ((save.recompensas?.xp || 0) > 0) save.idle.jogador.xp = save.recompensas.xp;

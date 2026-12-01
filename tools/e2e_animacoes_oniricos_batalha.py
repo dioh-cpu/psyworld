@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Playwright E2E para playback/alpha das 19 formas confirmadas no renderizador de batalha."""
+"""Playwright E2E para playback/alpha das formas confirmadas no renderizador de batalha."""
 from __future__ import annotations
 
 import argparse
 import json
+import os
 from pathlib import Path
 from typing import Any
 
@@ -38,6 +39,7 @@ ONIRICOS = [
     {"especie": "Ventassol", "slug": "ventassol-f2", "forma": 2, "chroma": "magenta"},
     {"especie": "Vesprata", "slug": "vesprata-f2", "forma": 2, "chroma": "verde"},
     {"especie": "Voltabelha", "slug": "voltabelha-f2", "forma": 2, "chroma": "magenta"},
+    {"especie": "Xistolim", "slug": "xistolim-f1", "forma": 1, "chroma": "magenta"},
     {"especie": "Zunifaisca", "slug": "zunifaisca-f2", "forma": 2, "chroma": "verde"},
 ]
 
@@ -164,13 +166,13 @@ def validate_overlay_handoff(page) -> dict[str, Any]:
     return result
 
 
-def run_viewport(viewport_name: str, screenshot_dir: Path) -> dict[str, Any]:
+def run_viewport(viewport_name: str, screenshot_dir: Path, oniricos=ONIRICOS) -> dict[str, Any]:
     viewport = VIEWPORTS[viewport_name]
     screenshot_dir.mkdir(parents=True, exist_ok=True)
     server, base_url = start_static_server(REPO_ROOT)
     try:
         with sync_playwright() as playwright:
-            browser = playwright.chromium.launch(headless=True, executable_path="/usr/bin/chromium", args=["--disable-dev-shm-usage", "--disable-gpu"])
+            browser = playwright.chromium.launch(headless=True, executable_path=os.getenv("PLAYWRIGHT_CHROMIUM_EXECUTABLE", "/usr/bin/chromium"), args=["--disable-dev-shm-usage", "--disable-gpu"])
             context = browser.new_context(
                 viewport={"width": viewport["width"], "height": viewport["height"]},
                 is_mobile=viewport["mobile"], has_touch=viewport["mobile"],
@@ -188,7 +190,7 @@ def run_viewport(viewport_name: str, screenshot_dir: Path) -> dict[str, Any]:
             page.wait_for_function("() => document.readyState === 'complete'", timeout=15000)
             page.wait_for_timeout(300)
 
-            batches = chunks(ONIRICOS, 4)
+            batches = chunks(oniricos, 4)
             results = []
             for batch_index, batch in enumerate(batches, start=1):
                 mount_batch(page, batch)
@@ -237,9 +239,11 @@ def main() -> int:
     parser.add_argument("--viewport", choices=VIEWPORTS, action="append", help="Viewport; pode repetir para executar os três")
     parser.add_argument("--screenshot-dir", type=Path, default=REPO_ROOT / "docs/qa/animacoes-oniricos-batalha")
     parser.add_argument("--report", type=Path, default=REPO_ROOT / "docs/qa/animacoes-oniricos-batalha/e2e.json")
+    parser.add_argument("--especie", choices=[x["especie"] for x in ONIRICOS], help="Valida apenas a espécie selecionada")
     args = parser.parse_args()
     names = args.viewport or list(VIEWPORTS)
-    reports = [run_viewport(name, args.screenshot_dir) for name in names]
+    oniricos = [x for x in ONIRICOS if not args.especie or x["especie"] == args.especie]
+    reports = [run_viewport(name, args.screenshot_dir, oniricos) for name in names]
     result = {"passou": all(r["passou"] for r in reports), "viewports": reports}
     args.report.parent.mkdir(parents=True, exist_ok=True)
     args.report.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")

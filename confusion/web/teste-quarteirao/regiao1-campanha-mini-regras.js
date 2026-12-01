@@ -10,7 +10,7 @@ import { resolverEncontroCatalogo } from './regiao1-encontros-regras.js';
 import { darPocao, talvezDoce } from './regiao1-halloween-regras.js';
 import { OVOS_DROP_CFG, sortearOvo } from './regiao1-ovos-regras.js';
 import { ganharXpPasse } from './regiao1-passe-regras.js';
-import { expDe, membrosFormacao } from './regiao1-exp-regras.js';
+import { CAPITULO_LIBERA_BANNER_LUZ_TREVAS, expDe, membrosFormacao } from './regiao1-exp-regras.js';
 import * as EstrategiaRegras from './regiao1-estrategia-regras.js';
 import {
   ESSENCIAS_PARES,
@@ -716,7 +716,7 @@ export function concluirFaseCampanhaMini(save, faseId, batalhaOuResumo, { batalh
     premios.xpFormacao = Math.round((30 + fase.nivel * 4) * fatorOndasXp);
   }
 
-  // Conclusão de capítulo (vencer fase 10 pela 1ª vez): 10 tickets permanentes + 10 semanais a cada 3 capítulos
+  // Conclusão de capítulo (vencer o chefe pela 1ª vez): 10 tickets permanentes + 10 semanais a cada 3 capítulos
   if (fase.tipo === 'chefe' && !cm.capitulosConcluidos[fase.capitulo]) {
     cm.capitulosConcluidos[fase.capitulo] = true;
     const e = expDe(save);
@@ -727,6 +727,18 @@ export function concluirFaseCampanhaMini(save, faseId, batalhaOuResumo, { batalh
       e.ticketsSemanais = (e.ticketsSemanais || 0) + CAMPANHA_MINI_CFG.ticketsSemanaisQtd;
       premios.ticketsSemanais += CAMPANHA_MINI_CFG.ticketsSemanaisQtd;
     }
+  }
+
+  // Também permite receber o ovo ao revisitar o chefe em saves que já concluíram
+  // o capítulo antes da recompensa existir, sem reabrir os demais bônus únicos.
+  if (fase.tipo === 'chefe' && fase.capitulo === CAPITULO_LIBERA_BANNER_LUZ_TREVAS && !cm.ovoLuzTrevasPago) {
+    const especie = rng() < 0.5 ? 'Penumbrio' : 'Solinho';
+    save.idle.mochila ||= {};
+    save.idle.mochila.ovos ||= [];
+    save.idle.mochila.ovos.push({ especie, forma: 'natural', origem: 'campanha-mini-capitulo-8', obtidoEm: agoraMs });
+    cm.ovoLuzTrevasPago = true;
+    premios.ovos += 1;
+    premios.ovoLuzTrevas = especie;
   }
 
   save.recompensas.gold += premios.ouro;

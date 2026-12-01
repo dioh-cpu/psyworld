@@ -228,3 +228,50 @@ test('Convidado -> criar conta -> recarregar -> trocar de aparelho preserva 100%
   assert.equal(restaurado.idle.equipe[0].nivel, 18);
   assert.equal(restaurado.idle.campanhaMini.fases['1-1'].vencida, true);
 });
+
+test('Login de conta antiga preserva o Penumbrio ativo e o Solinho no banco, com todos os dados do save', async () => {
+  const { prepararContaNova, INICIAIS } = await import('./regiao1-conta.js');
+  for (const { especie, escolha, formaFase, ativa } of [
+    { especie: 'Penumbrio', escolha: 'Penumbrio', formaFase: 1, ativa: true },
+    { especie: 'Solarin', escolha: 'Solinho', formaFase: 2, ativa: false },
+  ]) {
+    const s = criarEstadoInicial();
+    garantirEstadoIdle(s);
+    s.conta = { uid: 'conta-antiga', inicial: escolha };
+    const membro = { ...s.idle.equipe[0], especie, uid: 'legado-99', formaFase, nivel: 21, xp: 4587 };
+    s.idle.equipe = [{ ...membro, especie: 'Brasinha', uid: 'aliado-1', inicial: false, origem: 'banner' }, membro];
+    s.idle.formacao = ['aliado-1', null, membro.uid, null];
+    const reliquia = concederReliquia(s, { parte: 'coroa', elemento: ativa ? 'trevas' : 'luz', raridade: 'rara', conjunto: 'impeto' }).reliquia;
+    assert.equal(equiparReliquia(s, membro.uid, reliquia.id).ok, true);
+    if (!ativa) s.idle.formacao[2] = null;
+    const equipe = structuredClone(s.idle.equipe);
+    const formacao = [...s.idle.formacao];
+    prepararContaNova(s, { userId: 'conta-antiga', inicial: escolha, agora: 123_456, novo: true });
+    assert.equal(s.conta.inicial, escolha);
+    assert.equal(s.conta.uid, 'conta-antiga');
+    assert.deepEqual(s.idle.equipe, equipe);
+    assert.deepEqual(s.idle.formacao, formacao);
+    assert.equal(s.idle.reliquias.equipadas[membro.uid].coroa, reliquia.id);
+    prepararContaNova(s, { userId: 'conta-antiga', inicial: escolha, agora: 456_789, novo: false });
+    assert.equal(s.recompensas.diamantes, 20000);
+  }
+  assert.deepEqual(INICIAIS.map((m) => m.especie), ['Brasinha', 'Gotalume', 'Sementil']);
+});
+
+test('Nome legado sem membro persistido não concede Penumbrio nem Solinho', async () => {
+  const { prepararContaNova } = await import('./regiao1-conta.js');
+  for (const inicial of ['Penumbrio', 'Solinho']) {
+    const nova = criarEstadoInicial();
+    garantirEstadoIdle(nova);
+    prepararContaNova(nova, { userId: 'conta-nova', inicial, novo: true });
+    assert.deepEqual(nova.idle.equipe.map((m) => m.especie), ['Brasinha']);
+
+    const antigaSemMembro = criarEstadoInicial();
+    antigaSemMembro.conta = { uid: 'conta-antiga', inicial };
+    antigaSemMembro.idle = { equipe: [] };
+    garantirEstadoIdle(antigaSemMembro);
+    assert.deepEqual(antigaSemMembro.idle.equipe, []);
+    prepararContaNova(antigaSemMembro, { userId: 'conta-antiga', inicial, novo: true });
+    assert.deepEqual(antigaSemMembro.idle.equipe.map((m) => m.especie), ['Brasinha']);
+  }
+});

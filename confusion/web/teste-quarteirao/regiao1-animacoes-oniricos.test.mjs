@@ -30,12 +30,13 @@ const FORMAS_CONFIRMADAS = [
   ['Ventassol', 'ventassol-f2', 2, 'magenta', 'lateral-topo'],
   ['Vesprata', 'vesprata-f2', 2, 'verde', 'lateral-topo'],
   ['Voltabelha', 'voltabelha-f2', 2, 'magenta', 'lado-a-lado'],
+  ['Xistolim', 'xistolim-f1', 1, 'magenta', 'lateral-topo'],
   ['Zunifaisca', 'zunifaisca-f2', 2, 'verde', 'lado-a-lado'],
 ];
 const DIRECOES = ['frente', 'direita', 'costas'];
 const ARQUIVOS_VAELIRION = { direita: 'costas', costas: 'direita' };
 
-test('22 formas confirmadas têm idle/andar nas três vistas entregues e cadastradas para o renderizador', () => {
+test('23 formas confirmadas têm idle/andar nas três vistas entregues e cadastradas para o renderizador', () => {
   for (const [especie, slug, forma, chroma, layout] of FORMAS_CONFIRMADAS) {
     assert.ok(ANIMACOES_V2_ESPECIES.has(slug), `${slug} está na whitelist`);
     const arte = ARTE_DA_ESPECIE[especie] || ARTE_ANIMACOES_V2[especie];
@@ -79,5 +80,11 @@ test('22 formas confirmadas têm idle/andar nas três vistas entregues e cadastr
 test('forma sem arte publicada não herda o loop de outra forma; espécie sem asset confirmado fica sem mapa', () => {
   assert.equal(resolverAnimacaoOnirico('Ignavor', 'idle', 'direita', 1), null);
   assert.equal(resolverAnimacaoOnirico('Florivel', 'idle', 'direita', 2), null);
+  for (const fase of [2, 3]) {
+    for (const acao of ['idle', 'andar']) {
+      assert.equal(resolverAnimacaoOnirico('Xistolim', acao, 'direita', fase), null);
+      assert.equal(resolverAnimacaoOnirico('Xistolim', acao, 'esquerda', fase), null);
+    }
+  }
   assert.equal(resolverAnimacaoOnirico('Penumbrio', 'idle', 'direita', 1), null, 'Penumbrio não tem par de animações nos sources pesquisados');
 });

@@ -22,10 +22,10 @@ import {
   campanhaMiniDe,
 } from './regiao1-campanha-mini-regras.js';
 import { criarEstadoInicial, serializarEstado, desserializarEstado } from './regiao1-estado.js';
-import { garantirEstadoIdle } from './regiao1-idle.js';
+import { chocarPrimeiroOvo, garantirEstadoIdle } from './regiao1-idle.js';
 import { criarUnidade, criarBatalha, resumoBatalha } from './regiao1-estrategia-regras.js';
 import { hwDe } from './regiao1-halloween-regras.js';
-import { expDe } from './regiao1-exp-regras.js';
+import { bannerLuzTrevasLiberado, expDe } from './regiao1-exp-regras.js';
 import { ENCONTROS_ALTOS_AMBAR } from './regiao2-altos-ambar.js';
 import { OVOS_DROP_CFG, sortearOvo } from './regiao1-ovos-regras.js';
 import { validateSave } from '../../../api/_lib/confusion-save-lib.js';
@@ -269,6 +269,64 @@ test('Baú 20★ só muda no capítulo 1 e preserva resgates antigos sem tocar n
   assert.equal(coletarBauCapitulo(s, 1, 20).jaColetado, true);
   assert.deepEqual(coletarBauCapitulo(s, 2, 20).premios, { pocao_xp_g: 1 });
   assert.equal(hwDe(s).pocoes.pocao_xp_g, 3);
+});
+
+test('Luz e Trevas exige concluir o capítulo 8; o chefe concede um só ovo de Penumbrio ou Solinho', () => {
+  const win = { fim: 'vitoria', aliados: [{ hp: 10 }], supremas: { a: 1 } };
+  const prepararChefe = (save, cap) => {
+    const cm = save.idle.campanhaMini ||= {};
+    const fases = cm.fases ||= {};
+    fases[`${cap}-${ultimaFaseDoCapitulo(cap) - 1}`] = { vencida: true, estrelas: 1 };
+    return `${cap}-${ultimaFaseDoCapitulo(cap)}`;
+  };
+  const op = (id, rng) => ({ batalhaId: id, agoraMs: Date.UTC(2026, 11, 1), rng });
+  const salvarEReabrir = (save) => desserializarEstado(serializarEstado(save));
+  for (const [sorte, especie] of [[0.4, 'Penumbrio'], [0.6, 'Solinho']]) {
+    const save = novoSave();
+    const donoAntigo = { uid: 'preexistente', especie: 'Penumbrio', nivel: 5, xp: 220, tier: 4, estrelas: 1, origem: 'inicial', inicial: true };
+    save.idle.equipe.push(donoAntigo);
+    const fim7 = concluirFaseCampanhaMini(save, prepararChefe(save, 7), win, op('chefe7', () => 0.99));
+    assert.equal(fim7.venceu, true);
+    assert.equal(fim7.premios.ovos, 0);
+    assert.equal(bannerLuzTrevasLiberado(save), false);
+    const chefe8 = prepararChefe(save, 8);
+    assert.equal(faseDesbloqueada(save, '8-1'), true);
+    assert.equal(bannerLuzTrevasLiberado(save), false);
+    const derrota = concluirFaseCampanhaMini(save, chefe8, { fim: 'derrota' }, op('chefe8d', () => sorte));
+    assert.equal(derrota.venceu, false);
+    assert.equal(bannerLuzTrevasLiberado(save), false);
+    const fim8 = concluirFaseCampanhaMini(save, chefe8, win, op('chefe8', () => sorte));
+    assert.equal(fim8.venceu, true);
+    assert.equal(fim8.premios.ticketsPermanentes, 10);
+    assert.equal(fim8.premios.ovos, 1);
+    assert.equal(fim8.premios.ovoLuzTrevas, especie);
+    assert.equal(bannerLuzTrevasLiberado(save), true);
+    assert.equal(save.idle.mochila.ovos[0].especie, especie);
+    assert.equal(save.idle.equipe.find((m) => m.uid === donoAntigo.uid), donoAntigo);
+    assert.equal(concluirFaseCampanhaMini(save, chefe8, win, op('chefe8', () => sorte)).jaPago, true);
+
+    const rec = salvarEReabrir(save);
+    assert.equal(bannerLuzTrevasLiberado(rec), true);
+    assert.equal(rec.idle.equipe.find((m) => m.uid === donoAntigo.uid)?.especie, donoAntigo.especie);
+    const hatch = chocarPrimeiroOvo(rec);
+    assert.equal(hatch.ok, true);
+    assert.equal(hatch.onirico.especie, especie);
+    const rep = concluirFaseCampanhaMini(rec, chefe8, win, op('chefe8rep', () => sorte));
+    assert.equal(rep.premios.ovos, 0);
+    assert.equal(rep.premios.ticketsPermanentes, 0);
+  }
+
+  // Save anterior à novidade: abre pelo progresso existente e recebe só o ovo
+  // ao vencer o chefe de novo, junto do drop normal quando ele é sorteado.
+  const antigo = novoSave();
+  const chefe = prepararChefe(antigo, 8);
+  antigo.idle.campanhaMini.capitulosConcluidos = { 8: true };
+  antigo.idle.campanhaMini.primeiraVitoriaPagas = { [chefe]: true };
+  assert.equal(bannerLuzTrevasLiberado(antigo), true);
+  const rec = concluirFaseCampanhaMini(antigo, chefe, win, op('legado', () => 0));
+  assert.equal(rec.premios.ovos, 2);
+  assert.equal(rec.premios.ticketsPermanentes, 0);
+  assert.deepEqual(antigo.idle.mochila.ovos.map((ovo) => ovo.origem), ['campanha-mini', 'campanha-mini-capitulo-8']);
 });
 
 test('Campanha Mini em ondas: fases 1-3 têm 2 ondas, 4-10 e escondida têm 3 ondas, sem custo de energia', async () => {

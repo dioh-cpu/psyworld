@@ -4,6 +4,41 @@
 
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
+export function setaTutorial() {
+  if (typeof document !== 'undefined' && !document.getElementById('cw-tutorial-seta-css')) {
+    const css = document.createElement('style');
+    css.id = 'cw-tutorial-seta-css';
+    css.textContent = `
+      :where([data-cw-tut-alvo]) { position:relative }
+      [data-cw-tut-alvo]:not(:disabled):not([aria-disabled="true"]) {
+        outline:2px solid #facc15; outline-offset:2px;
+      }
+      [data-cw-tut-alvo]:not(:disabled):not([aria-disabled="true"])::after {
+        content:"↓" / ""; position:absolute; pointer-events:none; z-index:3;
+        right:2px; top:0; translate:0 -76%; width:23px; height:23px; line-height:21px;
+        box-sizing:border-box; border:1px solid #fff3b2; border-radius:50%;
+        background:#facc15; color:#291733; font:900 19px/21px system-ui; text-align:center;
+        text-shadow:none; animation:cw-tut-aponta 1s ease-in-out infinite alternate;
+      }
+      [data-cm-cap][data-cw-tut-alvo]:not(:disabled):not([aria-disabled="true"])::after { top:7px; translate:0 0; animation-name:cw-tut-aponta-dentro }
+      @keyframes cw-tut-aponta-dentro { to { translate:0 5px } }
+      [data-cw-tut-alvo]:focus-visible { outline:3px solid #fff2ad; outline-offset:3px }
+      @keyframes cw-tut-aponta { to { translate:0 -114% } }
+      @media(prefers-reduced-motion:reduce) { [data-cw-tut-alvo]::after { animation:none!important } }
+    `;
+    document.head.append(css);
+  }
+  return 'data-cw-tut-alvo';
+}
+
+export function marcarAlvoTutorial(container, seletor) {
+  const alvo = Array.from(container?.querySelectorAll(seletor) || [])
+    .find((el) => !el.disabled && !el.hidden && !el.closest('[hidden]') && el.getAttribute('aria-disabled') !== 'true');
+  if (!alvo) return false;
+  alvo.setAttribute(setaTutorial(), '');
+  return true;
+}
+
 export const TUTORIAIS_MODOS = {
   campanha_mini: {
     id: 'campanha_mini',
@@ -124,7 +159,7 @@ export function renderBalaoTutorialModo(save, modoId) {
       <div class="cw-tut-balao-tit"><span>${def.icone}</span><span>Dica · ${esc(def.titulo)}</span></div>
       <div>${esc(def.texto)}</div>
     </div>
-    <button type="button" class="cw-tut-balao-btn" data-tut-modo-ok="${esc(def.id)}">Entendi ✓</button>
+    <button type="button" class="cw-tut-balao-btn" data-tut-modo-ok="${esc(def.id)}" ${setaTutorial()}>Entendi ✓</button>
   </div>`;
 }
 
@@ -186,7 +221,7 @@ export function renderGuiaJogadorNovo(save) {
       <div class="cw-guia-novo-tit">🧭 Guia ${p.num}/${st.total} · ${esc(p.titulo)}</div>
       <div class="cw-guia-novo-desc">${esc(p.desc)}</div>
     </div>
-    <button type="button" class="cw-guia-novo-ir" data-desc-ir="${esc(p.acao)}">${esc(p.rotulo)}</button>
+    <button type="button" class="cw-guia-novo-ir" data-desc-ir="${esc(p.acao)}" ${setaTutorial()}>${esc(p.rotulo)}</button>
     <button type="button" class="cw-guia-novo-x" data-guia-novo-ok="1" title="Ocultar guia" aria-label="Ocultar guia">✕</button>
   </div>`;
 }
