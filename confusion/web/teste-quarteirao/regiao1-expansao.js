@@ -1,3 +1,4 @@
+import { CSS_FICHA_EVOLUCAO, renderTrilhaEvolucao } from './regiao1-ficha-evolucao-ui.js';
 import { temaDeEquipe, retratoEquipe, arteHabilidadeEquipe } from './regiao1-equipe-arte.js';
 import { CSS_FORMACAO, renderFormacao } from './regiao1-formacao-ui.js';
 import { instalarArrasteFormacao } from './regiao1-formacao-gestos.js';
@@ -12,7 +13,7 @@ import { ARTE_DA_ESPECIE, ELEMENTO_DA_ESPECIE, linhaDaEspecie } from '../species
 import { NOME_ELEMENTO } from '../core.js';
 import { LIMITE_ALIADOS, criarUnidade } from './regiao1-estrategia-regras.js';
 import { arteDoIndividuo } from './regiao1-halloween-dados.js';
-import { hwDe, bonusDoMembro, usarPocao } from './regiao1-halloween-regras.js';
+import { hwDe, bonusDoMembro, usarPocao, evoluirHW } from './regiao1-halloween-regras.js';
 import { tierDe, estrelasDe, faixaEstrela, bonusTier, bonusEstrelas, infoClasse, custoEvoluirEstrela, nivelDe, POCOES, xpPara, xpTotal } from './regiao1-progressao.js';
 import { medirSilhuetaDaArte, POSICOES } from './regiao1-batalha-tela.js';
 import { ganharXpPasse, infoPasse } from './regiao1-passe-regras.js';
@@ -734,6 +735,9 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
   const nav = document.createElement('div'); nav.id = 'exp-nav'; (document.getElementById('hud-rodape') || document.body).append(nav);
   const sair = document.createElement('button'); sair.id = 'exp-sair-cacada'; sair.className = 'btn-pri'; sair.textContent = '↩ Sair da Caçada'; document.body.append(sair);
   const modal = document.createElement('div'); modal.id = 'modal-exp'; modal.className = 'modal-bg';
+  const estiloFichaEvolucao = document.createElement('style');
+  estiloFichaEvolucao.textContent = CSS_FICHA_EVOLUCAO;
+  document.head.append(estiloFichaEvolucao);
   modal.innerHTML = '<div class="modal-card exp-card" role="dialog" aria-modal="true"><header class="modal-head"><h3 id="exp-titulo"></h3><span id="exp-recursos" class="modal-recursos" hidden></span><button class="btn-sec" id="exp-rever" hidden>Rever tutorial</button><button class="btn-fechar" id="exp-fechar" aria-label="Fechar">✕</button></header><nav class="exp-abas" id="exp-abas"></nav><div class="exp-corpo" id="exp-corpo"></div></div>';
   document.body.append(modal);
   const crise = document.createElement('div'); crise.id = 'exp-crise'; document.body.append(crise);
@@ -1076,36 +1080,20 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
             return `<span class="tag" style="color:${have >= need ? '#86efac' : '#fca5a5'}">💠 ${esc(evo.essenciaNome)} ${rot}: ${have}/${need}</span>`;
           }).join(' ')
       : '';
-    const arvoreHtml = arv.possuiArvore
-      ? `<div style="margin-top:8px">${renderBalaoTutorialModo(save(), 'evolucao_essencias')}<b>Árvore de Evolução (${esc(arv.elemento)})</b>
-          <div class="evo-arvore">${arv.formas.map((no, i) => `
-            <div class="evo-no ${no.atual ? 'atual' : ''}">
-              <img src="${no.arte ? IMG(no.arte) : artePequena(no.especie)}" alt="${esc(no.especie)}">
-              <b>${esc(no.especie)}</b><br>
-              <span class="mut">${esc(no.rotulo)}${no.tierFixo ? ` · T${no.tierFixo}` : ''}</span>
-              ${no.atual ? '<br><span class="ok">Atual</span>' : ''}
-            </div>${i < arv.formas.length - 1 ? `<img class="evo-seta" src="${MV1('ficha/conexao.png')}" alt="→">` : ''}
-          `).join('')}</div>
-          ${arv.bloqueada
-            ? `<p class="ruim"><img class="exp-ico" src="${MV1('comum/icone-cadeado.png')}" alt="">${esc(arv.motivoBloqueio || 'Evolução bloqueada.')}</p>`
-            : arv.proxima
-              ? `<div class="ln" style="flex-direction:column;align-items:flex-start;gap:6px">
-                  <div><img class="exp-ico" src="${ICO_EL_GLAMOUR(arv.proxima.elemento)}" alt="" onerror="this.src='${MV1('ficha/sonho-neutro.png')}'">Próxima: <b>${esc(arv.proxima.para)}</b> · Fragmentos (${esc(arv.proxima.elemento)}): <b style="color:${arv.proxima.saldo >= arv.proxima.custo ? '#86efac' : '#fca5a5'}">${arv.proxima.saldo}/${arv.proxima.custo}</b></div>
-                  ${essHtml ? `<div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center">${essHtml}</div>` : ''}
-                  <div style="display:flex;gap:6px;flex-wrap:wrap">
-                    <button class="btn-pri" data-evo-forma="${idx}" ${evo.podeEvoluir ? '' : 'disabled'}>✨ Evoluir</button>
-                    ${!evo.temEssencias ? '<button class="btn-sec" data-desc-ir="torres">🗼 Farmar Essências</button>' : ''}
-                  </div>
-                </div>`
-              : '<p class="ok">Forma final alcançada.</p>'}
-        </div>`
-      : '';
-    return `<div class="bl mv1-ficha" id="ficha-onirico">
+    const requisitosNormal = arv.bloqueada
+      ? `<p class="cw-evo-requisitos">${esc(arv.motivoBloqueio || 'Evolução bloqueada.')}</p>`
+      : arv.proxima ? `<div class="cw-evo-requisitos">
+        <b>Próxima forma: ${esc(arv.proxima.para)}</b>
+        <p>Nível: ${f.nivel}/${evo.nivelMinimo} · Fragmentos (${esc(NOME_ELEMENTO[evo.elemento] || evo.elemento)}): ${evo.saldo}/${evo.custo}</p>
+        ${essHtml ? `<p>${essHtml}</p>` : ''}
+        ${evo.motivo ? `<p>${esc(evo.motivo)}</p>` : ''}
+        <button class="btn-pri" data-evo-forma="${idx}" ${evo.podeEvoluir ? '' : 'disabled'}>Evoluir</button>
+        ${!evo.temEssencias ? '<button class="btn-sec" data-desc-ir="torres">Onde conseguir essências</button>' : ''}
+        ${renderBalaoTutorialModo(save(), 'evolucao_essencias')}
+      </div>` : `<p class="cw-evo-requisitos">${arv.possuiArvore ? 'Forma final alcançada.' : 'Esta espécie não tem outra forma cadastrada.'}</p>`;
+    const arvoreHtml = renderTrilhaEvolucao({ u:m, arv, evo, doces:hwDe(save()).doces, idx, esc, img:IMG, requisitosNormal });
+    return `<div class="bl mv1-ficha cw-ficha-evo" id="ficha-onirico">
       <div class="card-on">
-        <div class="card-mold ${f.tier >= 5 ? 'm5' : ''}" style="--cor-m:${corR}">
-          <img class="sp" src="${arteDe(m)}" alt="${esc(f.especie)}">
-          <img class="ov" src="${molduraKitV2(f.tier)}" alt="" onerror="this.src='${IMG(f.moldura)}'">
-        </div>
         <div style="flex:1;min-width:0">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap">
             <h4>${esc(f.especie)} · Nv.${f.nivel}</h4>
@@ -1114,23 +1102,25 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
               <button class="btn-sec" data-ficha-fechar="1">← Voltar à Equipe</button>
             </div>
           </div>
+        </div>
+      </div>
+      ${arvoreHtml}
           <p><span style="color:${corR}"><b>T${f.tier}</b> (${esc(f.raridade)})</span> · ${badgeEstrelas(f.estrelas)} · ${esc(f.elemento)} · <b>${f.classeInfo?.icone || ''} ${esc(f.classe)}</b>${tagPoder}</p>
           <p class="mut">Bônus T${f.tier}: ${fmtPct(f.bonusTier)} · Bônus ${f.estrelas}★: ${fmtPct(f.bonusEstrelas)}</p>
+
+
           <div class="ficha-grid">
             <div class="ficha-stat"><span>HP</span><b>${f.hp}</b></div>
             <div class="ficha-stat"><span>Ataque</span><b>${f.ataque}</b></div>
             <div class="ficha-stat"><span>Defesa</span><b>${f.defesa}</b></div>
             <div class="ficha-stat"><span>Velocidade</span><b>${f.velocidade}</b></div>
           </div>
-        </div>
-      </div>
       <div style="margin-top:6px"><b>Habilidades (${f.habilidades.length})</b>${f.habilidades.map((hb) => `
         <div class="hab-item">
           <b>${hb.icone} ${esc(hb.nome)}</b> · <span class="mut">Recarga: ${hb.recarga} turno${hb.recarga > 1 ? 's' : ''}</span>
           ${hb.efeitos.length ? `<div>Efeitos: ${hb.efeitos.map((ef) => `${ef.icone} ${esc(ef.nome)} (${ef.turnos}t)`).join(', ')}</div>` : ''}
         </div>`).join('')}
       </div>
-      ${arvoreHtml}
       ${(() => {
         const elChave = String(m.elemento || f.elemento || 'neutro').toLowerCase();
         const fontesFrag = ONDE_CONSEGUIR_FRAGMENTOS[elChave]?.fontes || [];
@@ -1204,12 +1194,14 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     const idle = save().idle, eq = idle.equipe || [];
     if (fichaUid && eq.some((o) => o.uid === fichaUid)) {
       const gerenciado = eq.find((o) => o.uid === fichaUid);
-      return `${renderPocoesEquipe(fichaUid)}
-        <section class="eq-gerenciar" aria-label="Melhorias e equipamentos de ${esc(gerenciado.especie)}">
+      const ficha = renderFichaOnirico(eq, fichaUid);
+      const pocoes = renderPocoesEquipe(fichaUid);
+      const melhorias = `<section class="eq-gerenciar" aria-label="Melhorias e equipamentos de ${esc(gerenciado.especie)}">
           <button class="btn-sec" type="button" data-eq-reliquias-uid="${esc(gerenciado.uid)}">Equipamentos e relíquias</button>
           ${renderAcoesFicha(eq, gerenciado)}
-        </section>
-        ${renderFichaOnirico(eq, fichaUid)}`;
+        </section>`;
+      // Na lição obrigatória a poção continua no início, ao alcance da seta.
+      return etapaTutorialInterativo(save()) === 'pocao' ? pocoes + ficha + melhorias : ficha + pocoes + melhorias;
     }
     const atributos = eq.map(atributosFiltroEquipe);
     const visiveis = eq.filter((_, i) => Object.entries(filtrosEquipe).every(([chave, valor]) => chave === 'ordem' || !valor || atributos[i][chave] === valor));
@@ -1452,6 +1444,14 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     if (d.fichaFechar) { fichaUid = null; $('#exp-corpo').scrollTop = 0; return true; }
     if (d.fichaAbrir) { fichaUid = d.fichaAbrir; $('#exp-corpo').scrollTop = 0; return true; }
     if (d.fichaEscalar) { abrirFormacao(); buscaFormacao = idle.equipe?.find((m) => m.uid === d.fichaEscalar)?.especie || ''; return true; }
+    if (d.evoSazonal !== undefined) {
+      const idx = Number(d.evoSazonal);
+      if (!Number.isInteger(idx) || idle.equipe?.[idx]?.uid !== fichaUid) return true;
+      const r = evoluirHW(save(), idx);
+      mostrarToast(r.ok ? `T${r.de} → T${r.para}${r.formaAtual !== r.formaNova ? ' · Forma evoluída!' : ' · Mesma forma'}` : r.motivo, 2800);
+      if (r.ok) salvar();
+      return true;
+    }
     if (d.evoForma !== undefined) {
       const r = evoluirFormaOnirico(save(), Number(d.evoForma));
       mostrarToast(r.ok ? `${r.de} evoluiu para ${r.para} (T${r.tier})!` : r.motivo, 2800);
