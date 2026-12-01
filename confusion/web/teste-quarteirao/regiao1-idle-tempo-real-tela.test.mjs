@@ -7,6 +7,9 @@ import {
   calcularQuadroIdle,
   projetarPosicaoIdle,
   percentualVidaIdle,
+  caminhoFundoAreaFarm,
+  normalizarLiderParaTela,
+  escalaCameraAreaFarm,
 } from './regiao1-idle-tempo-real-tela.mjs';
 
 test('zoom do campo respeita os limites e normaliza valores inválidos', () => {
@@ -40,4 +43,28 @@ test('barras de vida são limitadas entre 0 e 100 sem alterar a unidade', () => 
   assert.equal(percentualVidaIdle({ hp: -2, hpMax: 100 }), 0);
   assert.equal(percentualVidaIdle({ hp: 25, hpMax: 100 }), 25);
   assert.deepEqual(unidade, { hp: 120, hpMax: 100 });
+});
+
+test('resolve fundos PNG apenas para as 12 áreas de farm', () => {
+  assert.equal(caminhoFundoAreaFarm('farm-r1'), '../../../assets/confusion/interface/idle/farm/farm-r1.png');
+  assert.equal(caminhoFundoAreaFarm('farm-r12'), '../../../assets/confusion/interface/idle/farm/farm-r12.png');
+  assert.equal(caminhoFundoAreaFarm('farm-r13'), null);
+  assert.equal(caminhoFundoAreaFarm('../farm-r1'), null);
+});
+
+test('normaliza posição recebida do líder para desenho sem modificar a entrada', () => {
+  const origem = { uid: 'jogador', posicao: { x: 12, y: 7 }, hp: 80, hpMax: 100 };
+  const lider = normalizarLiderParaTela(origem);
+  assert.deepEqual({ uid: lider.uid, nome: lider.nome, x: lider.x, z: lider.z }, {
+    uid: 'jogador', nome: 'Líder', x: 12, z: 7,
+  });
+  assert.deepEqual(origem, { uid: 'jogador', posicao: { x: 12, y: 7 }, hp: 80, hpMax: 100 });
+  assert.equal(normalizarLiderParaTela({ x: 'inválido', z: 7 }), null);
+});
+
+test('enquadra as coordenadas 40×24 sqm da área no campo 16:9', () => {
+  assert.deepEqual(escalaCameraAreaFarm({ larguraSqm: 40, alturaSqm: 24, pontoEntrada: { x: 20, y: 12 } }), {
+    x: 20, z: 12, pixelsPorUnidade: 30,
+  });
+  assert.equal(escalaCameraAreaFarm({ larguraSqm: 0, alturaSqm: 24 }), null);
 });

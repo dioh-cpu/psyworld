@@ -5,6 +5,7 @@ export const ZOOM_IDLE_MIN = 0.65;
 export const ZOOM_IDLE_MAX = 1.5;
 export const ZOOM_IDLE_PASSO = 0.1;
 export const PIXELS_POR_UNIDADE_PADRAO = 40;
+export const DIRETORIO_FUNDOS_FARM = '../../../assets/confusion/interface/idle/farm/';
 
 const COOLDOWNS_UI = Object.freeze({ basico: 1_000, hab1: 3_000, hab2: 5_000, hab3: 10_000 });
 const HABILIDADES_UI = Object.freeze([
@@ -29,6 +30,38 @@ export function calcularQuadroIdle(larguraJanela, alturaJanela) {
     altura: larguraCampo * (9 / 16),
     esquerda: (largura - larguraCampo) / 2,
     topo: (altura - larguraCampo * (9 / 16)) / 2,
+  };
+}
+
+export function caminhoFundoAreaFarm(areaId) {
+  const id = String(areaId || '').trim();
+  if (!/^farm-r(?:[1-9]|1[0-2])$/.test(id)) return null;
+  return `${DIRETORIO_FUNDOS_FARM}${id}.png`;
+}
+
+export function escalaCameraAreaFarm(area) {
+  const larguraSqm = Number(area?.larguraSqm);
+  const alturaSqm = Number(area?.alturaSqm);
+  if (!(larguraSqm > 0) || !(alturaSqm > 0)) return null;
+  return {
+    x: Number(area?.pontoEntrada?.x ?? larguraSqm / 2),
+    z: Number(area?.pontoEntrada?.z ?? area?.pontoEntrada?.y ?? alturaSqm / 2),
+    pixelsPorUnidade: Math.min(1280 / larguraSqm, 720 / alturaSqm),
+  };
+}
+
+export function normalizarLiderParaTela(lider) {
+  if (!lider || typeof lider !== 'object') return null;
+  const pos = lider.posicao && typeof lider.posicao === 'object' ? lider.posicao : lider;
+  const x = Number(pos.x);
+  const z = Number(pos.z ?? pos.y);
+  if (!Number.isFinite(x) || !Number.isFinite(z)) return null;
+  return {
+    ...lider,
+    uid: String(lider.uid ?? lider.id ?? 'cw-lider'),
+    nome: String(lider.nome ?? lider.name ?? 'Líder'),
+    x,
+    z,
   };
 }
 
@@ -90,7 +123,7 @@ function criarUnidade(doc) {
   placa.append(nome, vida, cooldowns);
   const respawn = criarElemento(doc, 'span', 'cw-rt-unit__respawn');
   raiz.append(aura, visual, placa, respawn);
-  return { raiz, img, video, iniciais, badge, nome, vidaFill, vidaTxt, cooldownNodos, respawn };
+  return { raiz, img, video, iniciais, badge, nome, vida, vidaFill, vidaTxt, cooldowns, cooldownNodos, respawn };
 }
 
 function cooldownMaximo(id, duracoes = {}) {
@@ -175,7 +208,53 @@ export function criarTelaIdleTempoReal({
   resizeObserver?.observe(stage);
 
   let ultimoEstado = null;
+  let ultimaMeta = {};
+  let areaAtual = null;
+  let fundoAtual = '';
+  let pixelsPorUnidadeAtual = pixelsPorUnidade;
   const camera = { x: Number(cameraInicial?.x) || 0, z: Number(cameraInicial?.z) || 0 };
+
+  function definirArea(area, detalhes = {}) {
+    if (typeof area === 'string') area = { id: area };
+    if (!area || typeof area !== 'object') return;
+    areaAtual = area;
+    const id = String(area.id ?? area.regiaoId ?? detalhes.areaId ?? '').trim();
+    const idAnterior = host.dataset.areaId || '';
+    if (id) host.dataset.areaId = id;
+    else delete host.dataset.areaId;
+    if (id !== idAnterior) {
+      const enquadramento = escalaCameraAreaFarm(area);
+      if (enquadramento) {
+        camera.x = enquadramento.x;
+        camera.z = enquadramento.z;
+        pixelsPorUnidadeAtual = enquadramento.pixelsPorUnidade;
+      } else {
+        camera.x = Number(cameraInicial?.x) || 0;
+        camera.z = Number(cameraInicial?.z) || 0;
+        pixelsPorUnidadeAtual = pixelsPorUnidade;
+      }
+    }
+    areaNome.textContent = String(area.nome ?? area.name ?? detalhes.nomeArea ?? 'Área de farm');
+    const faixa = Array.isArray(area.faixaNivel) ? area.faixaNivel : null;
+    const faixaTexto = faixa ? `Nível ${faixa[0]}–${faixa[1]}` : '';
+    areaLinha.textContent = String(detalhes.subtitulo ?? area.subtitulo ?? (faixaTexto ? `${faixaTexto} · farm automático` : 'Campo aberto · visão automática'));
+
+    const fundo = String(area.fundo ?? area.background ?? detalhes.fundo ?? caminhoFundoAreaFarm(id) ?? '').trim();
+    if (fundo === fundoAtual) return;
+    fundoAtual = fundo;
+    if (!fundo) {
+      mapa.style.backgroundImage = '';
+      mapa.classList.remove('cw-rt-map--area');
+      host.classList.remove('cw-rt-screen--fundo-area');
+      caminho.hidden = false;
+      return;
+    }
+    const url = new URL(fundo, import.meta.url).href.replace(/["\\]/g, '\\$&');
+    mapa.style.backgroundImage = `linear-gradient(#0b17112e, #0b17112e), url("${url}")`;
+    mapa.classList.add('cw-rt-map--area');
+    host.classList.add('cw-rt-screen--fundo-area');
+    caminho.hidden = true;
+  }
 
   function desenharCooldowns(nodos, mapaCooldowns) {
     for (const [id] of HABILIDADES_UI) {
@@ -200,21 +279,23 @@ export function criarTelaIdleTempoReal({
       entidades.append(nodo.raiz);
       unidades.set(uid, nodo);
     }
-    const visual = obterApresentacao(uid, unidade) || {};
-    const aliado = Boolean(visual.aliado ?? (lado === 'aliado' || unidade.lado === 'aliado'));
+    const visualBase = obterApresentacao(uid, unidade) || {};
+    const visual = lado === 'lider' ? { ...visualBase, ...(ultimaMeta.apresentacaoLider || {}) } : visualBase;
+    const aliado = lado === 'lider' || Boolean(visual.aliado ?? (lado === 'aliado' || unidade.lado === 'aliado'));
     const morto = Number(unidade.hp) <= 0;
     const leftTop = projetarPosicaoIdle(unidade, {
       largura: stage.clientWidth,
       altura: stage.clientHeight,
       zoom: zoomAtual,
       camera,
-      pixelsPorUnidade,
+      pixelsPorUnidade: pixelsPorUnidadeAtual,
     });
     nodo.raiz.style.left = `${leftTop.x}px`;
     nodo.raiz.style.top = `${leftTop.y}px`;
     nodo.raiz.style.setProperty('--cw-unit-scale', String(leftTop.escala));
     nodo.raiz.classList.toggle('aliado', aliado);
     nodo.raiz.classList.toggle('inimigo', !aliado);
+    nodo.raiz.classList.toggle('lider', lado === 'lider');
     nodo.raiz.classList.toggle('caido', morto);
     const nome = String(visual.nome ?? unidade.nome ?? uid);
     nodo.nome.textContent = nome;
@@ -239,7 +320,11 @@ export function criarTelaIdleTempoReal({
     const hpPct = percentualVidaIdle(unidade);
     nodo.vidaFill.style.width = `${hpPct}%`;
     nodo.vidaTxt.textContent = `${Math.max(0, Math.round(Number(unidade.hp) || 0))}/${Math.max(1, Math.round(Number(unidade.hpMax) || 1))}`;
-    desenharCooldowns(nodo.cooldownNodos, ultimoEstado?.cooldowns?.[uid]);
+    const mostraVida = lado !== 'lider' || Number.isFinite(Number(unidade.hpMax));
+    nodo.vida.hidden = !mostraVida;
+    const cooldowns = ultimoEstado?.cooldowns?.[uid] ?? unidade.cooldowns;
+    nodo.cooldowns.hidden = lado === 'lider' && !visual.mostrarCooldowns;
+    if (!nodo.cooldowns.hidden) desenharCooldowns(nodo.cooldownNodos, cooldowns);
     const tempoMorto = Math.max(0, Number(unidade.mortoHaMs) || 0);
     const tempoRespawn = Math.max(0, Number(visual.tempoRespawnMs ?? 10_000) - tempoMorto);
     nodo.respawn.textContent = morto ? `↻ ${Math.ceil(tempoRespawn / 1000)}s` : '';
@@ -250,7 +335,8 @@ export function criarTelaIdleTempoReal({
     if (!ultimoEstado || destroyed) return;
     const aliados = ultimoEstado.aliados || [];
     const inimigos = ultimoEstado.inimigos || [];
-    const atuais = [...aliados, ...inimigos];
+    const lider = normalizarLiderParaTela(ultimaMeta.lider ?? ultimoEstado.lider);
+    const atuais = [...aliados, ...inimigos, ...(lider ? [lider] : [])];
     const idsAtuais = new Set(atuais.map((unidade) => String(unidade?.uid ?? '')).filter(Boolean));
     for (const [uid, nodo] of unidades) {
       if (idsAtuais.has(uid)) continue;
@@ -263,17 +349,26 @@ export function criarTelaIdleTempoReal({
     }
     for (const unidade of aliados) desenharEntidade(unidade, 'aliado');
     for (const unidade of inimigos) desenharEntidade(unidade, 'inimigo');
+    if (lider) desenharEntidade(lider, 'lider');
   }
 
   function atualizar(estado, meta = {}) {
     if (destroyed || !estado) return;
-    const atuais = [...(estado.aliados || []), ...(estado.inimigos || [])];
+    if (meta.area || meta.areaId || meta.fundo || estado.area || estado.areaId) {
+      definirArea(meta.area ?? estado.area ?? meta.areaId ?? estado.areaId, meta);
+    } else if (meta.nomeArea || meta.subtitulo) {
+      areaNome.textContent = String(meta.nomeArea ?? areaNome.textContent);
+      areaLinha.textContent = String(meta.subtitulo ?? areaLinha.textContent);
+    }
+    ultimaMeta = meta;
+    const lider = normalizarLiderParaTela(meta.lider ?? estado.lider);
+    const atuais = [...(estado.aliados || []), ...(estado.inimigos || []), ...(lider ? [lider] : [])];
     for (const unidade of atuais) {
       const uid = String(unidade?.uid ?? '');
       if (!uid) continue;
       const anterior = leiturasAnteriores.get(uid);
       const x = Number(unidade.x) || 0;
-      const z = Number(unidade.z) || 0;
+      const z = Number(unidade.z ?? unidade.y) || 0;
       const hp = Number(unidade.hp) || 0;
       const nodo = unidades.get(uid);
       const moveu = Boolean(anterior && (Math.abs(anterior.x - x) > 0.0001 || Math.abs(anterior.z - z) > 0.0001));
@@ -292,8 +387,10 @@ export function criarTelaIdleTempoReal({
     ultimoEstado = estado;
     const vivos = (estado.inimigos || []).filter((i) => Number(i.hp) > 0).length;
     const abates = Math.max(0, Number(estado.abates) || 0);
-    areaNome.textContent = String(meta.nomeArea ?? 'Área de farm');
-    areaLinha.textContent = String(meta.subtitulo ?? 'Campo aberto · visão automática');
+    if (!areaAtual) {
+      areaNome.textContent = String(meta.nomeArea ?? 'Área de farm');
+      areaLinha.textContent = String(meta.subtitulo ?? 'Campo aberto · visão automática');
+    }
     metricasAlvos.innerHTML = `ALVOS <b>${vivos}</b>`;
     metricasAbates.innerHTML = `ABATES <b>${abates}</b>`;
     status.classList.toggle('pausado', Boolean(estado.pausado));
@@ -324,8 +421,10 @@ export function criarTelaIdleTempoReal({
 
   return {
     atualizar,
+    definirArea,
     destruir,
     getZoom: () => zoomAtual,
+    getArea: () => areaAtual,
     setZoom(valor) {
       zoomAtual = limitarZoomIdle(valor);
       zoomValor.value = `${Math.round(zoomAtual * 100)}%`;

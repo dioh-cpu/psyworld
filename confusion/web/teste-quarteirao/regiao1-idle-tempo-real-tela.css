@@ -46,6 +46,17 @@
     linear-gradient(145deg, #355b36, #263f2c 52%, #3c6038);
 }
 
+.cw-rt-map--area {
+  background-color: #17241f;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: cover;
+}
+
+.cw-rt-screen--fundo-area .cw-rt-map::before { display: none; }
+.cw-rt-screen--fundo-area .cw-rt-map::after { opacity: .25; }
+.cw-rt-screen--fundo-area .cw-rt-path { display: none; }
+
 .cw-rt-map::before,
 .cw-rt-map::after {
   position: absolute;
@@ -126,6 +137,13 @@
 
 .cw-rt-unit.aliado { --cw-element-color: #85d7d4; }
 .cw-rt-unit.inimigo { --cw-element-color: #ff9a79; }
+.cw-rt-unit.lider {
+  --cw-element-color: #ffe39a;
+  z-index: 4;
+}
+.cw-rt-unit.lider .cw-rt-unit__aura {
+  background: radial-gradient(ellipse, #ffd76b88, transparent 70%);
+}
 .cw-rt-unit[data-elemento="fogo"] { --cw-element-color: #ff9c62; }
 .cw-rt-unit[data-elemento="agua"] { --cw-element-color: #80c5ff; }
 .cw-rt-unit[data-elemento="planta"] { --cw-element-color: #8bdb9b; }
