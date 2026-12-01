@@ -1,6 +1,7 @@
 // Módulo Idle & Progressão da Região 1 — Confusion Waves: Double Perspective.
 // Reaproveita diretamente core.js, systems.js e species.js (sem duplicar regras do núcleo).
 
+import { criarPonteTempoReal, avancarPonteTempoReal, simularPonteAteAbate } from './regiao1-tempo-real-ponte.mjs';
 import {
   nivelDomadorDe as nivelDeXp,
   xpParaDomador as xpParaProximo,
@@ -490,7 +491,19 @@ export const XP_IDLE_CFG = {
   offlineDomadorPorNivel: 0.6,  // Nv.6 = 7 XP/abate
 };
 
+export function criarLoopIdleTempoReal(save, opcoes = {}) {
+  return criarPonteTempoReal(save, opcoes);
+}
+
+export function avancarLoopIdleTempoReal(save, estado, { rng = Math.random, agoraMs = Date.now(), abaVisivel = true, passoMs } = {}) {
+  return avancarPonteTempoReal(save, estado, { resolverAbate: resolverAbateAutoDireto, rng, agoraMs, abaVisivel, passoMs });
+}
+
 export function resolverAbateAuto(save, monstro, rng = Math.random, agoraMs = Date.now()) {
+  return simularPonteAteAbate(save, monstro, { resolverAbate: resolverAbateAutoDireto, rng, agoraMs });
+}
+
+function resolverAbateAutoDireto(save, monstro, rng = Math.random, agoraMs = Date.now()) {
   const idle = garantirEstadoIdle(save, agoraMs);
   const st = calcularStatusDetalhado(save, agoraMs);
   const nvMonstro = Math.max(1, Number(monstro?.nivel) || 1);
