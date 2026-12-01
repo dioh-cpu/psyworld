@@ -15,10 +15,12 @@ import {
 import {
   PASSO_MS,
   COOLDOWNS,
+  iniciarLuta,
   decidirAliado,
   acaoBasicaSuporte,
   avancarCooldowns,
 } from './regiao1-tempo-real-ia.mjs';
+import { criarEstadoPatrulha, avancarPatrulha } from './regiao1-tempo-real-patrulha.mjs';
 
 export const SPAWN_MS = 10_000;
 export const VELOCIDADE_PADRAO = u(160); // unidades por segundo
@@ -53,7 +55,7 @@ function garantirCooldowns(cooldowns, uid) {
   return cooldowns[uid];
 }
 
-export function criarEstadoLoop({ aliados = [], inimigos = [], cooldowns = {}, pausado = false } = {}) {
+export function criarEstadoLoop({ aliados = [], inimigos = [], cooldowns = {}, pausado = false, patrulha = null, area = null, montaria = false } = {}) {
   const cds = {};
   for (const [uid, mapa] of Object.entries(cooldowns || {})) {
     cds[uid] = { basico: 0, hab1: 0, hab2: 0, hab3: 0, reviver: 0, ...mapa };
@@ -69,6 +71,7 @@ export function criarEstadoLoop({ aliados = [], inimigos = [], cooldowns = {}, p
     return c;
   });
   const todosCaidos = als.length > 0 && als.every((a) => a.hp <= 0);
+  const estPatrulha = patrulha || (area ? criarEstadoPatrulha({ area, montaria }) : null);
   return {
     estado: 'continuo',
     pausado: Boolean(pausado || todosCaidos),
@@ -79,6 +82,8 @@ export function criarEstadoLoop({ aliados = [], inimigos = [], cooldowns = {}, p
     aliados: als,
     inimigos: inis,
     cooldowns: cds,
+    patrulha: estPatrulha,
+    lider: estPatrulha ? { x: estPatrulha.x, z: estPatrulha.z, montaria: estPatrulha.montaria } : null,
   };
 }
 
@@ -103,6 +108,14 @@ export function executarPasso(estado, { abaVisivel = true, passoMs = PASSO_MS } 
   estado.tempoMs += passoMs;
   estado.passos += 1;
   estado.abatidosNoPasso = [];
+
+  // Patrulha automática do líder: para no aggro e retoma do mesmo ponto depois
+  if (estado.patrulha) {
+    const origemLider = { x: estado.patrulha.x, z: estado.patrulha.z };
+    const emAggro = estado.inimigos.some((i) => i.hp > 0 && iniciarLuta(i, estado.aliados, origemLider).luta);
+    avancarPatrulha(estado.patrulha, { emAggro, passoMs });
+    estado.lider = { x: estado.patrulha.x, z: estado.patrulha.z, montaria: estado.patrulha.montaria };
+  }
 
   // Avança cooldowns por combatente
   for (const uid of Object.keys(estado.cooldowns)) {
