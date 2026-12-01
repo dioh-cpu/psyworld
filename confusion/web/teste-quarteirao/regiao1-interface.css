@@ -790,12 +790,13 @@ input:not([type="checkbox"]):not([type="range"]), select {
   border-image: url('../../../assets/confusion/interface/feedback-rodada/molduras/moldura-torres.png') 108 / 6px stretch;
 }
 
-/* O fundo cobre a tela toda; campo e formação usam sempre a referência 16:9.
-   Título/turnos e ações reservam suas bordas antes de dimensionar o campo. */
+/* O fundo cobre a tela toda. A referência 16:9 dimensiona a altura do campo
+   e os sprites; no celular em paisagem a formação também usa as laterais. */
 #tela-batalha.arena {
   --altura-topo-campo: 59px;
   --espaco-rodape: calc(var(--altura-botao) + 16px + env(safe-area-inset-bottom, 0px));
   --reserva-tutoria: 0px;
+  --largura-base-campo: min(calc(100vw - 32px), calc((100dvh - var(--altura-topo-campo) - var(--espaco-rodape) - var(--reserva-tutoria) - 48px) * 16 / 9));
   background-color: #1a0f22;
   background-position: center;
   background-size: cover;
@@ -805,7 +806,7 @@ input:not([type="checkbox"]):not([type="range"]), select {
   inset: auto;
   left: 50%;
   top: calc(var(--altura-topo-campo) + 16px + (100% - var(--altura-topo-campo) - var(--espaco-rodape) - var(--reserva-tutoria) - 48px) / 2);
-  width: min(calc(100vw - 32px), calc((100dvh - var(--altura-topo-campo) - var(--espaco-rodape) - var(--reserva-tutoria) - 48px) * 16 / 9));
+  width: var(--largura-base-campo);
   height: auto;
   aspect-ratio: 16 / 9;
   translate: -50% -50%;
@@ -858,6 +859,15 @@ input:not([type="checkbox"]):not([type="range"]), select {
 
 @media (orientation: landscape) and (max-height: 500px) {
   #tela-batalha.arena:has(.tb-tut-dom) { --reserva-tutoria: 50px; }
+  #tela-batalha.arena .tb-campo {
+    width: clamp(var(--largura-base-campo), calc(var(--largura-base-campo) * 1.5), calc(100vw - 48px));
+    height: calc(var(--largura-base-campo) * 9 / 16);
+  }
+  #tela-batalha.arena .tb-campo > .un {
+    --largura-vaga: calc(var(--largura-base-campo) * .1328125);
+    --altura-base-sprite: calc(var(--largura-base-campo) * .121875);
+  }
+  #tela-batalha.arena .tb-campo > .un.frente { --altura-base-sprite: calc(var(--largura-base-campo) * .1328125); }
 }
 
 /* Em retrato, os controles de ação ganham três colunas e duas linhas. */

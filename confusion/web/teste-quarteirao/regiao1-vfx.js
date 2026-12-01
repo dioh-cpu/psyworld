@@ -197,14 +197,34 @@ const CSS = `
 .fx-combo{position:absolute;pointer-events:none;z-index:93;font:italic 900 30px/1 system-ui,sans-serif;color:#fff;-webkit-text-stroke:1.5px #b91c1c;text-shadow:0 0 14px #ef4444,3px 3px 0 #000;white-space:nowrap}
 .fx-combo small{font-size:.5em;margin-left:4px;-webkit-text-stroke:0;color:#fecaca}
 .fx-veu{position:absolute;inset:0;pointer-events:none;z-index:3}`;
-const injetar = () => { if (cssOk) return; cssOk = true; const s = document.createElement('style'); s.textContent = CSS; document.head.append(s); };
+const injetar = () => {
+  if (cssOk) return;
+  cssOk = true;
+  const s = document.createElement('style'); s.textContent = CSS; document.head.append(s);
+  // O cenário da arena 16:9 fica fora da camada dos clipes. Retira o preto do
+  // quadro antes da mistura aditiva para ela também funcionar nessa camada.
+  const defs = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  defs.setAttribute('aria-hidden', 'true');
+  defs.style.cssText = 'position:absolute;width:0;height:0;pointer-events:none';
+  defs.innerHTML = '<defs><filter id="cw-fx-sem-preto" color-interpolation-filters="sRGB"><feColorMatrix in="SourceGraphic" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  1 1 1 0 0"/><feComponentTransfer result="mascara"><feFuncA type="linear" slope="2.5" intercept="-0.08"/></feComponentTransfer><feComposite in="SourceGraphic" in2="mascara" operator="in"/></filter></defs>';
+  document.body.append(defs);
+};
+const filtroClipe = 'contrast(1.18) saturate(1.25) url(#cw-fx-sem-preto)';
 
 // Velocidade ×1/×2/×3 (preferência do jogador): divide todas as durações. Dano, recarga e resultado não dependem dela.
 export function criarCtx({ arena, campo, no, aplicarHp, rapido = false, mobile, velocidade = pref.velocidade }) {
   const m = mobile ?? (typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches);
   return { arena, campo, no, aplicarHp, rapido, k: 1 / velocidade, dens: m ? 0.5 : 1, blur: !m, som: !(typeof document !== 'undefined' && document.hidden) };
 }
-const caixa = (ctx, el) => { const a = ctx.arena.getBoundingClientRect(), r = el.getBoundingClientRect(); return { x: r.left + r.width / 2 - a.left, y: r.top + r.height / 2 - a.top, pe: r.bottom - a.top - r.height * 0.06, topo: r.top - a.top, w: r.width, h: r.height, boca: (frente) => ({ x: r.left + r.width / 2 - a.left + frente * r.width * 0.3, y: r.top + r.height * 0.36 - a.top }) }; };
+const caixa = (ctx, el) => {
+  const a = ctx.campo.getBoundingClientRect(), r = el.getBoundingClientRect();
+  // Os efeitos são filhos do campo (não da tela cheia). Desfaz também o zoom
+  // transitório da câmera para ele não ser aplicado duas vezes.
+  const sx = a.width / (ctx.campo.offsetWidth || a.width) || 1, sy = a.height / (ctx.campo.offsetHeight || a.height) || 1;
+  const left = (r.left - a.left) / sx - ctx.campo.clientLeft, topo = (r.top - a.top) / sy - ctx.campo.clientTop;
+  const w = r.width / sx, h = r.height / sy, x = left + w / 2;
+  return { x, y: topo + h / 2, pe: topo + h * 0.94, topo, w, h, boca: (frente) => ({ x: x + frente * w * 0.3, y: topo + h * 0.36 }) };
+};
 const corpo = (ctx, el) => caixa(ctx, el.querySelector('.un-fig img') || el);
 const fig = (el) => el.querySelector('.un-fig') || el;
 function novo(ctx, css, html = '', pai = ctx.campo) { const e = document.createElement('i'); e.style.cssText = `position:absolute;pointer-events:none;font-style:normal;${css}`; if (html) e.innerHTML = html; pai.append(e); return e; }
@@ -1156,7 +1176,7 @@ async function tocarClipe(ctx, M, cfg, ev, src, A = null) {
   const emArea = grupos.length === 1 && (base.length > 1 || ['todos', 'aliados'].includes(ev.hab?.alvo));
   const ladoArea = base[0]?.classList.contains('i') ? 'i' : 'a';
   const time = emArea ? [...ctx.campo.querySelectorAll(`.un.${ladoArea}`)].filter((e) => e.isConnected) : [];
-  const montar = (grupo, vid) => {
+  const medir = (grupo, vid) => {
     const prop = vid.videoHeight / vid.videoWidth || 9 / 16;
     let x, larg, top;
     // Cobertura pela caixa real do efeito: em área, a caixa do time inteiro (das cabeças aos pés mais baixos, com margem); no suporte
@@ -1177,24 +1197,52 @@ async function tocarClipe(ctx, M, cfg, ev, src, A = null) {
     }
     if (emArea) { const W = ctx.campo.clientWidth || 0, l0 = x - larg / 2, r0 = x + larg / 2, lim = larg * 0.18; if (W) { if (l0 < 0 && r0 < W) x += Math.min(-l0, W - r0, lim); else if (r0 > W && l0 > 0) x -= Math.min(r0 - W, l0, lim); } }
     const alt = larg * prop;
-    const esp = cfg.espelhar && A && corpo(ctx, A).x > x, left = x - larg / 2, el = cfg.chroma ? telaChroma(vid) : vid; // fundo verde: recorte em canvas
-    el.style.cssText = `position:absolute;left:${left}px;top:${top}px;width:${larg}px;height:${alt}px;mix-blend-mode:${cfg.chroma ? 'normal' : 'plus-lighter'};filter:${cfg.chroma ? 'none' : 'contrast(1.18) saturate(1.25)'};z-index:${cfg.atras ? 3 : 87};pointer-events:none;opacity:0${mascaraClipe(ctx, left, top, larg, alt, esp)}${esp ? ';transform:scaleX(-1)' : ''}`;
-    return { el, v: vid, x, top, alt };
+    const esp = Boolean(cfg.espelhar && A && corpo(ctx, A).x > x);
+    return { x, left: x - larg / 2, top, larg, alt, esp };
   };
-  const pecas = grupos.slice(0, vs.length).map((g, k) => montar(g, vs[k])), { el, x, top, alt } = pecas[0];
+  const posicionar = (el, { left, top, larg, alt, esp }, escala = 1, corte = 0) => {
+    el.style.left = `${left}px`; el.style.top = `${top}px`;
+    el.style.width = `${larg}px`; el.style.height = `${alt}px`;
+    el.style.transform = `scale(${esp ? -escala : escala},${escala})`;
+    el.style.clipPath = corte ? `inset(0 0 ${corte}% 0)` : '';
+    const mask = mascaraClipe(ctx, left, top, larg, alt, esp);
+    if (el._mascaraClipe !== mask) { el.style.cssText += mask; el._mascaraClipe = mask; }
+  };
+  const pecas = grupos.slice(0, vs.length).map((grupo, k) => {
+    const vid = vs[k], el = cfg.chroma ? telaChroma(vid) : vid;
+    el.style.cssText = `position:absolute;mix-blend-mode:${cfg.chroma ? 'normal' : 'plus-lighter'};filter:${cfg.chroma ? 'none' : filtroClipe};z-index:${cfg.atras ? 3 : 87};pointer-events:none;opacity:0`;
+    const medirAtual = () => medir(grupo.map((e) => (e.dataset.un && ctx.no(e.dataset.un)) || e), vid);
+    posicionar(el, medirAtual());
+    return { el, v: vid, medirAtual };
+  });
   const figAtor = cfg.ocultarAtor && A ? A.querySelector('.un-fig') : null; if (figAtor) figAtor.style.visibility = 'hidden';
   ligarAudio(ctx, v); // o som sai só do primeiro clipe
   for (const pc of pecas) { ctx.campo.append(pc.el); if (pc.el !== pc.v) { pc.el._vivo = true; pc.v.style.display = 'none'; ctx.campo.append(pc.v); } pc.el.animate([{ opacity: 0 }, { opacity: cfg.opacidade ?? 1 }], { duration: 120, fill: 'forwards' }); }
   await Promise.all(pecas.map((pc) => pc.v.play().catch(() => {})));
-  if (cfg.voa && A) { // projétil rápido: o clipe sai da boca do atacante e voa até o alvo, chegando no instante da explosão
-    const a = corpo(ctx, A), dir = x > a.x ? 1 : -1, b = a.boca(dir), voo = Math.max(250, (cfg.impactoMs || 500) - 230);
-    const dx = b.x - x, dy = b.y - (top + alt * (cfg.centro ?? 0.5));
-    el.style.transformOrigin = `50% ${(cfg.centro ?? 0.5) * 100}%`;
-    el.animate([{ transform: `translate(${dx}px,${dy}px) scale(.35)`, clipPath: 'inset(0 0 42% 0)' }, { transform: 'translate(0,0) scale(1)', clipPath: 'inset(0 0 42% 0)', offset: 0.97 }, { transform: 'translate(0,0) scale(1)', clipPath: 'inset(0 0 0 0)' }], { duration: voo * ctx.k, easing: 'cubic-bezier(.55,0,.85,.4)', fill: 'forwards' });
-    projetil(M, b.x, b.y, x, top + alt * (cfg.centro ?? 0.5), { tipo: 'cometa', cor: '#8b5cf6', cor2: '#f5d0fe', tam: 14, arco: 0, vida: voo / 1000, ease: 'linear' }); // rastro do deslocamento
+  let quadroVoo;
+  if (cfg.voa && A) {
+    const inicio = performance.now(), voo = Math.max(250, (cfg.impactoMs || 500) - 230) * ctx.k;
+    const centro = cfg.centro ?? 0.5;
+    pecas[0].el.style.transformOrigin = `50% ${centro * 100}%`;
+    let ultimaBrasa = -Infinity;
+    const seguir = (t) => {
+      if (!pecas[0].el.isConnected) return;
+      const alvo = pecas[0].medirAtual(), a = corpo(ctx, A), b = a.boca(alvo.x > a.x ? 1 : -1);
+      const p = Math.max(0, Math.min(1, (t - inicio) / voo)), f = p ** 2;
+      const dx = (b.x - alvo.x) * (1 - f), dy = (b.y - (alvo.top + alvo.alt * centro)) * (1 - f);
+      posicionar(pecas[0].el, { ...alvo, left: alvo.left + dx, top: alvo.top + dy }, 0.35 + 0.65 * f, 42 * Math.min(1, (1 - p) / 0.03));
+      if (p < 1 && t - ultimaBrasa > 24) {
+        particula(M, { x: alvo.x + dx, y: alvo.top + alvo.alt * centro + dy, forma: 'brasa', cor: '#8b5cf6', cor2: '#f5d0fe', tam: 9, tamFim: 1, vida: 0.32 });
+        ultimaBrasa = t;
+      }
+      quadroVoo = requestAnimationFrame(seguir);
+    };
+    seguir(inicio);
     for (let i = 0; i < 4; i++) setTimeout(() => fantasma(ctx, A, '#8b5cf6'), i * 40 * ctx.k);
   }
   await ESP((cfg.impactoMs || 500) * ctx.k);
+  if (quadroVoo != null) cancelAnimationFrame(quadroVoo);
+  for (const pc of pecas) if (pc.el.isConnected) posicionar(pc.el, pc.medirAtual());
   const cura = ev.tipo === 'cura' || ev.tipo === 'apoio' || ev.tipo === 'reviver', somAntes = ctx.som; if (!v.muted) ctx.som = false; // o clipe já traz o som do impacto
   for (const a of alvosDe(ctx, ev)) aplicar(ctx, M, a.el, a.r, { cura, cor: '#fff', forte: cfg.ult });
   ctx.som = somAntes;
@@ -1209,7 +1257,8 @@ async function tocarClipe(ctx, M, cfg, ev, src, A = null) {
 function dissolverClipe(ctx, el, v = el) {
   const t = Math.max(0, (v.duration || 0) - v.currentTime) * 1000, ms = Math.max(520, Math.min(900, t || 700)) * ctx.k;
   const o0 = parseFloat(getComputedStyle(el).opacity) || 1;
-  const a = el.animate([{ opacity: o0, filter: 'brightness(1)', scale: '1' }, { opacity: o0 * 0.55, filter: 'brightness(.8)', scale: '1.02', offset: 0.45 }, { opacity: 0, filter: 'brightness(.55)', scale: '1.05' }], { duration: ms, easing: 'ease-in', fill: 'forwards' });
+  const filtro = el.style.filter && el.style.filter !== 'none' ? el.style.filter + ' ' : '';
+  const a = el.animate([{ opacity: o0, filter: filtro + 'brightness(1)', scale: '1' }, { opacity: o0 * 0.55, filter: filtro + 'brightness(.8)', scale: '1.02', offset: 0.45 }, { opacity: 0, filter: filtro + 'brightness(.55)', scale: '1.05' }], { duration: ms, easing: 'ease-in', fill: 'forwards' });
   a.finished.catch(() => {}).then(() => { v.pause(); v.remove(); el.remove(); });
 }
 // Fundo verde chapado: cada quadro do vídeo vai para um canvas com o verde virando transparência (borda suave) e sem respingo verde
@@ -1243,7 +1292,7 @@ async function clipeNoCorpo(ctx, el, arq, { ms = 2000, chao = true, escala = 1.2
   const c = corpo(ctx, el), [cx0, cy0, cx1, cy1] = caixaDoClipe(src), prop = v.videoHeight / v.videoWidth || 9 / 16;
   const wT = c.w * escala, hT = c.h * escala, larg = Math.max(wT / (cx1 - cx0), hT / ((cy1 - cy0) * prop)), alt = larg * prop;
   const left = c.x + larg * (0.5 - (cx0 + cx1) / 2) - larg / 2, top = chao ? c.pe + c.h * 0.04 - alt * cy1 : c.y - alt * ((cy0 + cy1) / 2);
-  v.style.cssText = `position:absolute;left:${left}px;top:${top}px;width:${larg}px;height:${alt}px;mix-blend-mode:plus-lighter;filter:contrast(1.18) saturate(1.25);z-index:87;pointer-events:none;opacity:0${mascaraClipe(ctx, left, top, larg, alt, false)}`;
+  v.style.cssText = `position:absolute;left:${left}px;top:${top}px;width:${larg}px;height:${alt}px;mix-blend-mode:plus-lighter;filter:${filtroClipe};z-index:87;pointer-events:none;opacity:0${mascaraClipe(ctx, left, top, larg, alt, false)}`;
   ligarAudio(ctx, v); ctx.campo.append(v); v.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160, fill: 'forwards' });
   await v.play().catch(() => {}); await ESP(ms * ctx.k); dissolverClipe(ctx, v);
 }
@@ -1267,7 +1316,7 @@ async function enxameInicio(ctx, M, A, ev) {
   const left = (X0 + X1) / 2 - larg * ((cx0 + cx1) / 2), top = (Y0 + Y1) / 2 - alt * ((cy0 + cy1) / 2);
   ctx.campo.querySelector(`[data-enxame="${ev.enxame.id}"]`)?.remove();
   v.dataset.enxame = ev.enxame.id; v.loop = true;
-  v.style.cssText = `position:absolute;left:${left}px;top:${top}px;width:${larg}px;height:${alt}px;mix-blend-mode:screen;z-index:86;pointer-events:none;opacity:0${mascaraClipe(ctx, left, top, larg, alt, false)}`;
+  v.style.cssText = `position:absolute;left:${left}px;top:${top}px;width:${larg}px;height:${alt}px;mix-blend-mode:screen;filter:${filtroClipe};z-index:86;pointer-events:none;opacity:0${mascaraClipe(ctx, left, top, larg, alt, false)}`;
   ctx.campo.append(v); v.animate([{ opacity: 0 }, { opacity: 0.95 }], { duration: 380 * ctx.k, fill: 'forwards' });
   await v.play().catch(() => {});
   if (A) await preparo(ctx, M, A, '#facc15', { ms: 220 });
