@@ -1,3 +1,4 @@
+import { CAMPANHA_PRINCIPAL_ATIVA, destinoCampanhaAtivo } from './regiao1-acesso-campanha.js';
 // Expansão 1 (interface): navegação por modos liberados pela história, Banner/Equipe/Evolução, Caçadas e Calabouço, Guilda (contratos,
 // Fazenda, Oficina, Reinos), Crônicas (Crise e Herói × Vilão) e tutoriais curtos com "Rever". Regras em regiao1-exp-regras.js.
 import * as R from './regiao1-exp-regras.js';
@@ -631,7 +632,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     equipe: { titulo: '⚔️ Equipe', abas: ['Formação & Coleção', 'Domadores'], tut: null },
     oniricos: { titulo: '🎫 Invocação', abas: ['Invocação'], tut: 'banner' },
     cacadas: { titulo: '🏹 Caçadas & Chefes', abas: ['Caçadas', 'Calabouço', 'Chefes'], tut: 'cacadas' },
-    guilda: { titulo: '🏛️ Guilda dos Aventureiros', abas: ['Contratos', 'Fazenda', 'Oficina', 'Reinos'], tut: 'guilda' },
+    guilda: { titulo: '🏛️ Guilda dos Aventureiros', abas: ['Contratos', 'Fazenda', 'Oficina', ...(CAMPANHA_PRINCIPAL_ATIVA ? ['Reinos'] : [])], tut: 'guilda' },
     cronicas: { titulo: '📜 Crônicas', abas: ['Crise', 'Herói × Vilão'], tut: 'crise' },
   };
   const tutDaAba = (p, a) => (p === 'guilda' ? ['guilda', 'fazenda', 'oficina', 'reinos'][a] : p === 'cacadas' ? ['cacadas', 'calabouco', null][a] : p === 'cronicas' ? ['crise', 'hv'][a] : p === 'oniricos' ? 'banner' : null);
@@ -725,8 +726,8 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       const modosBat = [
         { acao: 'torres', ico: 'torre.png', tit: 'Torres' },
         { acao: 'calaboucos', ico: 'calabouco.png', tit: 'Calabouços' },
-        { acao: 'atlas', ico: 'cacas.png', tit: 'Atlas de Caça' },
-        { acao: 'idle', ico: 'idle.png', tit: autoOn ? 'Idle (Auto ON)' : 'Ativar Idle' },
+        { acao: 'atlas', ico: 'cacas.png', tit: CAMPANHA_PRINCIPAL_ATIVA ? 'Atlas de Caça' : 'Onde caçar?' },
+        { acao: 'idle', ico: 'idle.png', tit: !CAMPANHA_PRINCIPAL_ATIVA ? 'Idle em tempo real' : autoOn ? 'Idle (Auto ON)' : 'Ativar Idle' },
         ...(cacadasOn ? [{ acao: 'cacadas', ico: 'batalhas.png', tit: 'Caçadas & Chefes' }] : []),
         ...(hwOn ? [{ acao: 'torre', ico: 'torre.png', tit: 'Torre Halloween' }] : []),
         ...(cronicasOn ? [{ acao: 'cronicas', ico: 'cronicas.png', tit: 'Crônicas & H×V' }] : []),
@@ -735,12 +736,12 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
         <div class="ref-pop-grid">${modosBat.map((b) => `<button class="ref-pop-btn" data-desc-ir="${b.acao}"><img src="${DESCANSO_V1(`icones/${b.ico}`)}" alt=""><span>${esc(b.tit)}</span></button>`).join('')}</div></div>`;
     } else if (descPop === 'atalhos') {
       const extras = [
-        { acao: 'mundo', ico: 'reinos.png', tit: 'Mundo (10 sistemas)' },
+        ...(CAMPANHA_PRINCIPAL_ATIVA ? [{ acao: 'mundo', ico: 'reinos.png', tit: 'Mundo (10 sistemas)' }] : []),
         { acao: 'passe', ico: 'passe.png', tit: 'Passe & Login' },
         { acao: 'mochila', ico: 'mochila.png', tit: 'Mochila' },
         { acao: 'codex', ico: 'colecao.png', tit: 'Codex Onírico' },
-        { acao: 'regioes', ico: 'reinos.png', tit: 'Regiões (12)' },
-        ...(reinosOn ? [{ acao: 'reinos', ico: 'reinos.png', tit: 'Reinos' }] : []),
+        ...(CAMPANHA_PRINCIPAL_ATIVA ? [{ acao: 'regioes', ico: 'reinos.png', tit: 'Regiões (12)' }] : []),
+        ...(CAMPANHA_PRINCIPAL_ATIVA && reinosOn ? [{ acao: 'reinos', ico: 'reinos.png', tit: 'Reinos' }] : []),
         { acao: 'loja', ico: 'loja.png', tit: hwOn ? 'Loja da Torre' : 'Vote & Ganhe' },
         { acao: 'config', ico: 'atalhos.png', tit: 'Configurações' },
         { acao: 'menu', ico: 'casa.png', tit: 'Menu Principal' },
@@ -787,9 +788,9 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
           <button class="ref-dock" data-desc-ir="mochila"><img src="${DESCANSO_V1('icones/mochila.png')}" alt=""><span>Mochila</span></button>
         </div>
         <div class="ref-grupo">
-          <button class="ref-dock ${autoOn ? 'ativo-on' : ''}" data-desc-ir="idle"><img src="${DESCANSO_V1('icones/idle.png')}" alt=""><span>${autoOn ? 'Idle ON' : 'Idle'}</span></button>
+          <button class="ref-dock ${autoOn ? 'ativo-on' : ''}" data-desc-ir="idle"><img src="${DESCANSO_V1('icones/idle.png')}" alt=""><span>${CAMPANHA_PRINCIPAL_ATIVA && autoOn ? 'Idle ON' : 'Idle'}</span></button>
           <button class="ref-dock ${descPop === 'batalhas' ? 'destaque' : ''}" data-desc-pop="${descPop === 'batalhas' ? '' : 'batalhas'}"><img src="${DESCANSO_V1('icones/batalhas.png')}" alt=""><span>Batalhas</span></button>
-          <button class="ref-dock pri" data-desc-ir="campanha"><img src="${DESCANSO_V1('icones/campanha.png')}" alt=""><span>Campanha</span></button>
+          ${CAMPANHA_PRINCIPAL_ATIVA ? `<button class="ref-dock pri" data-desc-ir="campanha"><img src="${DESCANSO_V1('icones/campanha.png')}" alt=""><span>Campanha</span></button>` : ''}
         </div>
       </div>
     </div>`;
@@ -1586,21 +1587,26 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
   });
   function abaCrise() { const c = R.criseDe(save()); return `<div class="bl"><h4>🧟 ${esc(CRISE.cidade)}: ${esc(CRISE.nomes[c.estado])}</h4><p>Uma crise completa numa só cidade: saudável → contaminada → tomada → purificada → reconstruída. As mudanças aparecem no mapa, com zumbis nas ruas durante o surto. Estado próprio: não altera a Campanha nem os Reinos.</p><div class="ln"><button class="btn-pri" data-crise-abrir="1">Visitar a cidade</button></div></div>`; }
   function abrir(p, a = 0, origem = 'campanha') {
+    if (!destinoCampanhaAtivo(p)) return;
     if (batalhaBloqueando() || tela.aberta()) return;
     if (p === 'campanhaMini' && window.regiaoCampanhaMini?.abrir) {
       window.regiaoCampanhaMini.abrir();
       return;
     }
-    if (modal.classList.contains('aberto') && painel && painel !== p) {
+    // A Equipe iniciada na Mini é outro contexto, não um passo do histórico do Refúgio.
+    if (origem === 'campanhaMini') {
+      historicoExp.length = 0;
+    } else if (modal.classList.contains('aberto') && painel && painel !== p) {
       historicoExp.push({ painel, aba, fichaUid });
       if (historicoExp.length > 20) historicoExp.shift();
     } else if (!modal.classList.contains('aberto')) {
       historicoExp.length = 0;
     }
     origemPainelExp = p === 'descanso' ? 'campanha' : origem;
-    painel = p; aba = a; revendo = null; hvEstado = null; fichaUid = null; selEq = null; descPop = null; verCapaInv = false;
+    painel = p; aba = PAINEIS[p]?.abas[a] ? a : 0; revendo = null; hvEstado = null; fichaUid = null; selEq = null; descPop = null; verCapaInv = false;
     render(true);
     abrirModal('modal-exp');
+    if (origem === 'campanhaMini') window.regiaoCampanhaMini?.suspenderParaEquipe(true);
   }
 
   modal.addEventListener('change', (e) => {
@@ -1613,6 +1619,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
   });
   modal.addEventListener('click', (e) => {
     const t = e.target.closest('button'); if (!t) return; const d = t.dataset;
+    if (!destinoCampanhaAtivo(d.descIr) || (!CAMPANHA_PRINCIPAL_ATIVA && d.reinos)) return;
     const etapa = etapaTutorialInterativo(save());
     if (painel === 'descanso' && etapa && (d.descIr || d.descPop !== undefined || d.descFicha)) {
       const destino = { invocacao: 'oniricos', campanha: 'campanhaMini', pocao: 'equipe' }[etapa];
@@ -1652,6 +1659,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       save: save(), salvar, mostrarToast, render,
     })) return;
     if (t.id === 'exp-fechar') {
+      if (!CAMPANHA_PRINCIPAL_ATIVA && painel === 'descanso') return;
       if (historicoExp.length) {
         const ant = historicoExp.pop();
         painel = ant.painel; aba = ant.aba || 0; fichaUid = ant.fichaUid || null; selEq = null; descPop = null; verCapaInv = false;
@@ -1668,7 +1676,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     if (t.id === 'exp-rever') { revendo = d.tut; render(true); return; }
     if (d.tutok) { exp().tut[d.tutok] = true; revendo = null; salvar(); render(); return; }
     if (tratarCliqueTutorialModo(d, { save: save(), salvar, aoFechar: () => render() })) return;
-    if (d.aba !== undefined) { aba = Number(d.aba); revendo = null; hvEstado = null; render(true); return; }
+    if (d.aba !== undefined) { const novaAba = Number(d.aba); if (!PAINEIS[painel]?.abas[novaAba]) return; aba = novaAba; revendo = null; hvEstado = null; render(true); return; }
     if (d.descPop !== undefined) { descPop = d.descPop || null; render(); return; }
     if (d.invCapa !== undefined) { verCapaInv = !verCapaInv; render(); return; }
     if (d.descFicha) { if (painel) historicoExp.push({ painel, aba, fichaUid }); origemPainelExp = 'descanso'; painel = 'equipe'; aba = 0; fichaUid = d.descFicha; selEq = null; descPop = null; render(true); return; }
@@ -1677,6 +1685,11 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       descPop = null;
       if (dest === 'campanha') { fecharModal('modal-exp'); painel = null; return; }
       if (dest === 'idle') {
+        if (!CAMPANHA_PRINCIPAL_ATIVA) {
+          render();
+          window.regiaoIdleTempoReal?.escolherArea?.();
+          return;
+        }
         fecharModal('modal-exp'); painel = null;
         if (!save().idle?.autoCaca?.ativo) window.regiao1?.definirAutoCaca?.(true);
         else window.regiao1?.idleUI?.abrirConfigAutoCaca?.();
@@ -1712,7 +1725,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       if (dest === 'calabouco') { origemPainelExp = 'descanso'; painel = 'cacadas'; aba = 1; fichaUid = null; selEq = null; render(true); return; }
       if (dest === 'reinos') { window.regiaoReinos?.abrirSeletor?.(); return; }
       if (dest === 'campanhaMini' && window.regiaoCampanhaMini?.abrir) {
-        fecharModal('modal-exp');
+        if (CAMPANHA_PRINCIPAL_ATIVA) fecharModal('modal-exp');
         window.regiaoCampanhaMini.abrir();
         return;
       }
@@ -1792,6 +1805,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
 
   // ---------- Caçada: entrar e sair preservando a posição da Campanha ----------
   async function entrarCacada(id) {
+    if (!CAMPANHA_PRINCIPAL_ATIVA) { window.regiaoIdleTempoReal?.escolherArea?.(); return; }
     const c = CACADAS.find((x) => x.id === id); if (!c || !R.questFeita(save(), c.requer)) return;
     const e = exp(); const [px, py] = getPosPx();
     if (!getMapaId()?.startsWith('CAC_')) e.cacadas.retorno = { mapa: getMapaId(), px, py };
@@ -1847,6 +1861,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     if (R.concederTickets(save()) > 0) salvar();
     sair.style.display = id?.startsWith('CAC_') ? 'block' : 'none';
     e.avisados = e.avisados || {};
+    if (!CAMPANHA_PRINCIPAL_ATIVA) { nav.style.display = 'none'; return; }
     nav.style.display = 'flex';
     nav.innerHTML = BARRA_CAMPANHA.map((b) => `<button class="btn-hud" data-nav="${b.id}">${b.rotulo}</button>`).join('');
   }
@@ -1862,7 +1877,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
   setInterval(() => {
     processar(true); atualizarNav();
     if (!livre()) return; const e = exp();
-    const novo = Object.entries(MODOS).find(([k, m]) => R.aberto(save(), m) && !e.avisados[k] && !jaAvisou[k]);
+    const novo = Object.entries(MODOS).find(([k, m]) => destinoCampanhaAtivo(k) && R.aberto(save(), m) && !e.avisados[k] && !jaAvisou[k]);
     if (novo) { jaAvisou[novo[0]] = true; const msg = { oniricos: '🎫 Primeiro ticket! Visite o Refúgio para invocar.', cacadas: '🏹 Nova Caçada liberada no Refúgio!', guilda: '🏛️ A Guilda dos Aventureiros abriu no Refúgio.', reinos: '👑 Reinos liberados.', cronicas: '📜 Crônicas liberadas no Refúgio.' }[novo[0]]; if (msg) mostrarToast(msg, 3600); }
   }, 1500);
   processar(false); atualizarNav();

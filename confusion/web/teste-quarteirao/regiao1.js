@@ -1,3 +1,4 @@
+import { CAMPANHA_PRINCIPAL_ATIVA, modalCampanhaAtivo } from './regiao1-acesso-campanha.js';
 // Confusion Waves — Explorador da Região 1
 import * as THREE from 'three';
 import { adicionarIdleNpc } from './npc-idle-video.js';
@@ -101,7 +102,8 @@ const W2P = (x, z) => [
   Math.round((z / ALT + 0.5) * IMG_H),
 ];
 
-const VISAO = params.get('visao') || 'jogo';
+const VISAO = CAMPANHA_PRINCIPAL_ATIVA ? (params.get('visao') || 'jogo') : 'refugio';
+document.body.classList.toggle('cw-campanha-legada-desativada', !CAMPANHA_PRINCIPAL_ATIVA);
 const INCLINACAO = THREE.MathUtils.clamp(Number(params.get('inclinacao')) || 50, 30, 80);
 const SEN = Math.sin(THREE.MathUtils.degToRad(INCLINACAO));
 const COS = Math.cos(THREE.MathUtils.degToRad(INCLINACAO));
@@ -796,6 +798,7 @@ function garantirBotaoRefugioNoModal(el) {
 }
 
 function abrirModal(id) {
+  if (!modalCampanhaAtivo(id)) return;
   const el = document.getElementById(id);
   if (!el) return;
   const idx = pilhaModais.indexOf(id);
@@ -814,6 +817,7 @@ function abrirModal(id) {
 }
 
 function fecharModal(id) {
+  if (!CAMPANHA_PRINCIPAL_ATIVA && id === 'modal-exp' && document.querySelector('#modal-exp.aberto [data-refugio="1"]')) return;
   const el = document.getElementById(id);
   const idx = pilhaModais.indexOf(id);
   if (idx >= 0) pilhaModais.splice(idx, 1);
@@ -821,10 +825,19 @@ function fecharModal(id) {
     el.classList.remove('aberto');
     el.style.zIndex = '';
   }
+  if (id === 'modal-exp' || id === 'modal-campanha-mini') window.regiaoCampanhaMini?.suspenderParaEquipe(false);
+  garantirRefugioSemCampanha();
   if (id === 'modal-dialogo') clearInterval(timerDigitacao);
   if (id === 'modal-dialogo' && autoRotaQuestId) {
     setTimeout(() => { if (!batalhaBloqueando() && !dialogoAberto() && autoRotaQuestId) planejarPassoAutoRota(); }, 80);
   }
+}
+function garantirRefugioSemCampanha() {
+  if (CAMPANHA_PRINCIPAL_ATIVA) return;
+  requestAnimationFrame(() => {
+    if (algumModalAberto() || telaBatalha.aberta() || document.querySelector('#conta-gate.vis')) return;
+    window.regiaoExp?.abrir?.('descanso');
+  });
 }
 function algumModalAberto() { return Boolean(document.querySelector('.modal-bg.aberto')); }
 function batalhaBloqueando() { return Boolean(batalhaAtiva || document.getElementById('modal-batalha')?.classList.contains('aberto')); }
@@ -1452,6 +1465,7 @@ function prepararSaidas(mapa) {
 }
 
 async function entrarNoMapa(id, chegadaPx = null, comFade = true) {
+  if (!CAMPANHA_PRINCIPAL_ATIVA) return;
   const destino = MAPAS[id] || MAPAS[MAPA_INICIAL];
   if (!destino || emTransicao) return;
   if (destino.regiao === 'r2' && !regiaoDesbloqueada(save, 'r2')) {
@@ -2701,7 +2715,7 @@ idleUI = criarControladorIdleUI({
 
 // ---- API de inspeção e testes automatizados ----
 // Mundo: os 50 sistemas ligados ao jogo (Sistemas 01-10 ativos no mapa, campanha, NPCs e painel "Mundo")
-window.regiaoMundo = iniciarMundo({
+if (CAMPANHA_PRINCIPAL_ATIVA) window.regiaoMundo = iniciarMundo({
   getSave: () => save, salvar: salvarEstado, mostrarToast, atualizarHud: atualizarHudEstado,
   getMapaAtual: () => mapaAtual, abrirModal, fecharModal, abrirDialogo, tela: telaBatalha, batalhaBloqueando,
   entrarNoMapa: (id) => entrarNoMapa(id, null, false),
@@ -2725,7 +2739,7 @@ window.regiaoMundo = iniciarMundo({
   },
 });
 
-window.regiaoRegioes = iniciarSeletorRegioes({
+if (CAMPANHA_PRINCIPAL_ATIVA) window.regiaoRegioes = iniciarSeletorRegioes({
   getSave: () => save,
   salvar: salvarEstado,
   mostrarToast,
@@ -2735,20 +2749,20 @@ window.regiaoRegioes = iniciarSeletorRegioes({
 });
 
 // Ciclo jogável de C1 (regras genéricas em regiao1-ciclo.js, dados em regiao1-ciclo-c1.js)
-window.regiaoC1 = iniciarCiclo({
+if (CAMPANHA_PRINCIPAL_ATIVA) window.regiaoC1 = iniciarCiclo({
   dados: CICLO_C1, cena, camera, P, camada,
   getMapaAtual: () => mapaAtual, getJogador: () => ({ x: estado.x, z: estado.z }), getEntidades: () => entidadesMapa,
   getSave: () => save, salvar: salvarEstado, mostrarToast, abrirDialogo, fecharModal, atualizarHud: atualizarHudEstado,
 });
 // Modo Estratégia da cidade (regras em regiao1-estrategia-regras.js, dados por cidade em regiao1-estrategia-c1.js)
 window.regiaoEstrategia = iniciarEstrategia({ dados: [ESTRATEGIA_C1, ESTRATEGIA_R2, ...ESTRATEGIA_R3_R12], getSave: () => save, salvar: salvarEstado, mostrarToast, abrirModal, fecharModal, atualizarHud: atualizarHudEstado });
-window.regiaoReinos = iniciarReinos({
+if (CAMPANHA_PRINCIPAL_ATIVA) window.regiaoReinos = iniciarReinos({
   getSave: () => save, salvar: salvarEstado, mostrarToast, abrirModal, fecharModal,
   getMapaId: () => (mapaAtual ? mapaAtual.id : null), getPosPx: () => W2P(estado.x, estado.z),
   voltarAoPonto: async (r) => { if (mapaAtual?.id !== r.mapa) await entrarNoMapa(r.mapa, [r.px, r.py], false); const w = P(r.px, r.py); estado.x = w.x; estado.z = w.z; primeiroQuadro = true; },
   estrategia: () => window.regiaoEstrategia,
 });
-window.regiaoEstrategia.aoSair = () => window.regiaoReinos.voltar();
+window.regiaoEstrategia.aoSair = () => window.regiaoReinos?.voltar();
 window.regiaoConta = iniciarConta({ getSave: () => save, salvar: salvarEstado, mostrarToast, chaveSave: SAVE_KEY_REGIAO1, resetarSave: () => { save = criarEstadoInicial(); garantirEstadoIdle(save); migrarHW(save); }, serializar: (s) => serializarEstado(s) });
 window.regiaoHW = iniciarHalloween({ getSave: () => save, salvar: salvarEstado, mostrarToast, abrirModal, fecharModal, tela: telaBatalha, batalhaBloqueando, atualizarHud: atualizarHudEstado, questFeita: (q) => save.quests?.[q] === 'concluida' });
 const voltarAoPonto = async (r) => { if (mapaAtual?.id !== r.mapa) await entrarNoMapa(r.mapa, [r.px, r.py], false); const w = P(r.px, r.py); estado.x = w.x; estado.z = w.z; primeiroQuadro = true; };
@@ -2814,8 +2828,9 @@ const inicialId = [inicialParam, save.mapaAtual].find((id) =>
   MAPAS[id] && (MAPAS[id].regiao !== 'r2' || regiaoDesbloqueada(save, 'r2')),
 ) || MAPA_INICIAL;
 const spawnInicial = (!inicialParam && inicialId === save.mapaAtual && save.posicaoPx) ? save.posicaoPx : null;
-entrarNoMapa(inicialId, spawnInicial, false).then(() => {
-  registrarCodexArea(garantirEstadoIdle(save), inicialId);
+const cargaInicial = CAMPANHA_PRINCIPAL_ATIVA ? entrarNoMapa(inicialId, spawnInicial, false) : Promise.resolve();
+cargaInicial.then(() => {
+  if (CAMPANHA_PRINCIPAL_ATIVA) registrarCodexArea(garantirEstadoIdle(save), inicialId);
   idleUI.atualizarHudIdle();
   idleUI.verificarGanhoOffline(false);
   afkInicialVerificado = true;

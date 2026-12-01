@@ -1,3 +1,4 @@
+import { CAMPANHA_PRINCIPAL_ATIVA } from './regiao1-acesso-campanha.js';
 // Controlador de UI Idle para Confusion Waves: Double Perspective (Região 1).
 // Gerencia: HUD compacto, Minimapa circular, Menu único, Atlas de Caça, Config Auto-Caça,
 // Codex Onírico, Mochila & Status Explicáveis, Temporada/Passe/Login/Diárias, Vote & Ganhe,
@@ -335,7 +336,7 @@ export function criarControladorIdleUI(ctx) {
     }
   });
   $('m-atlas')?.addEventListener('click', () => abrirDoMenu(abrirAtlas));
-  $('m-autocaca')?.addEventListener('click', () => abrirDoMenu(abrirConfigAutoCaca));
+  $('m-autocaca')?.addEventListener('click', () => abrirDoMenu(CAMPANHA_PRINCIPAL_ATIVA ? abrirConfigAutoCaca : escolherAreaTempoReal));
   $('m-mochila')?.addEventListener('click', () => abrirDoMenu(abrirMochila));
   $('m-codex')?.addEventListener('click', () => abrirDoMenu(abrirCodex));
   $('m-temporada')?.addEventListener('click', () => abrirDoMenu(abrirTemporada));
@@ -356,6 +357,7 @@ export function criarControladorIdleUI(ctx) {
   let filtroBioma = 'Todos';
   let buscaAtlas = '';
   function abrirAtlas() {
+    if (!CAMPANHA_PRINCIPAL_ATIVA) { escolherAreaTempoReal(); return; }
     renderizarAtlas();
     abrir('modal-atlas');
   }
@@ -618,7 +620,12 @@ export function criarControladorIdleUI(ctx) {
     });
     btnAutoBase.insertAdjacentElement('afterend', btnRt);
   }
+  function escolherAreaTempoReal() {
+    if (rtTimer) fecharIdleTempoReal({ salvarEstado: true });
+    abrirMenuCacaTempoReal();
+  }
   window.regiaoIdleTempoReal = {
+    escolherArea: escolherAreaTempoReal,
     abrir: abrirIdleTempoReal,
     fechar: fecharIdleTempoReal,
     ativo: () => Boolean(rtTimer),
