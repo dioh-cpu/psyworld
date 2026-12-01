@@ -3,6 +3,57 @@
 Repositório: `dioh-cpu/psyworld` · Produção (único endereço oficial): https://cwdp-lake.vercel.app/jogar (deploy automático da `main`).
 Código do jogo: `confusion/web/teste-quarteirao/` · Artes: `assets/confusion/interface/` · Testes: `npm test`.
 
+## Quadro operacional vigente — 1º de dezembro de 2026
+
+**Lab pública:** [Confusion Waves](https://dioh-cpu.github.io/psyworld/confusion/web/teste-quarteirao/regiao1.html?mapa=C0). Base auditada: `ccedd4e`, [PR #312](https://github.com/dioh-cpu/psyworld/pull/312), [Pages publicado](https://github.com/dioh-cpu/psyworld/actions/runs/46757685931). A produção continua separada. A lista de andamento e os registros individuais ficam na branch [`coordenacao`, em `status/md.md`](https://github.com/dioh-cpu/psyworld/blob/coordenacao/status/md.md). O [checkpoint de 23/11](../docs/PSYWORLD_ESTADO_ATUAL_E_PROMPT_CONTINUACAO.md) retrata outra branch, não esta Lab.
+
+### Regras em vigor
+
+- Branch própria a partir da `lab` e PR para `lab`. Só publicar na Lab quando o escopo estiver autorizado e validado. Nunca mexer na `main` sem autorização explícita. Um PR aberto, um commit local e um merge ainda não publicado no Pages são estados diferentes.
+- Um responsável ativo por tela ou arquivo. Dividir arte, regras, teste e integração; quando dois PRs mexerem no mesmo arquivo, combinar a ordem e retestar na base atual. Interface em português; não mudar IDs estáveis nem perder dados de saves.
+- A Campanha Mini permanece por turnos; o Idle em tempo real é outra frente. Campanha antiga, Mundo e Reinos estão **fora do fluxo** da Lab, sem apagar dados e código histórico. Não confundir o item antigo de remoção completa com autorização para apagar arquivos.
+- Manter dificuldade e curva global de XP. Facilitar a 1-1 solo é a exceção já entregue. Ajustes de prêmio da Mini são pontuais; repetir a 1-2 para subir 1–2 níveis antes de tentar a 1-3 é uma hipótese em teste, não rebalanceamento aprovado.
+- Luz/Trevas: predicado de desbloqueio e um ovo único de Penúmbrio ou Solinho pelo **chefe do capítulo 8**. Isso não altera a trava já publicada das Torres Elementais/Quinzenais/Mensais no capítulo 4 nem da Torre Única no 10. Fase escondida não substitui o chefe. O banner ainda não consulta efetivamente esse predicado no fluxo de invocação; essa integração segue pendente.
+- Fundos da Equipe seguem os 19 elementos atuais, incluindo Normal. Dinossauros é uma expansão; seus Oníricos têm elementos do catálogo. Fundos de Equipe não são automaticamente mapas de Idle ou arenas aprovadas.
+
+### Entregue na Lab — #298 a #312
+
+| Frente | Evidência | Entrega |
+|---|---|---|
+| Batalha e VFX | [#298](https://github.com/dioh-cpu/psyworld/pull/298), [#299](https://github.com/dioh-cpu/psyworld/pull/299), [#300](https://github.com/dioh-cpu/psyworld/pull/300), [#302](https://github.com/dioh-cpu/psyworld/pull/302), [#304](https://github.com/dioh-cpu/psyworld/pull/304) | Impacto no alvo, espaçamento das formações, indicação de turno, tamanho por evolução, composição de referência com arte piloto e correção da vista lateral de Vaelirion. |
+| Refúgio, entrada e primeiro capítulo | [#301](https://github.com/dioh-cpu/psyworld/pull/301), [#303](https://github.com/dioh-cpu/psyworld/pull/303), [#305](https://github.com/dioh-cpu/psyworld/pull/305), [#306](https://github.com/dioh-cpu/psyworld/pull/306) | Fluxo antigo desativado sem apagar dados; retorno à Mini; poção pequena de 80 XP; enquadramento no Refúgio e arte de Abyssar; 1-1 ajustada para os três iniciais solo. |
+| Equipe, Formação e Relíquias | [#307](https://github.com/dioh-cpu/psyworld/pull/307), [#308](https://github.com/dioh-cpu/psyworld/pull/308), [#309](https://github.com/dioh-cpu/psyworld/pull/309), [#311](https://github.com/dioh-cpu/psyworld/pull/311) | Ficha redesenhada e Formação separada; 19 fundos originais, atributos e habilidades; Autoformar por mínimos de elemento, oito times, arrastar e Detalhes por indivíduo; compatibilidade de Relíquias visível sem retirar a restrição de elemento. |
+| Campanha Mini: prêmios e fases | [#309](https://github.com/dioh-cpu/psyworld/pull/309), [#310](https://github.com/dioh-cpu/psyworld/pull/310), [#312](https://github.com/dioh-cpu/psyworld/pull/312) | Baú de 20 estrelas do capítulo 1 sem a poção de 90 mil XP; baús animados com recibo; prévia usa inimigos, ondas e vantagens do motor; recompensa única de Luz/Trevas no capítulo 8. |
+| Primeira vitória e animações | [#312](https://github.com/dioh-cpu/psyworld/pull/312) | Uma conta que segue a trilha nova recebe dez invocações sem gastar recursos após a 1-1; setas guiam a Ficha e a poção. Xistolim F1 recebe animações compatíveis; Penúmbrio inicial salvo é preservado com arte de segurança no Refúgio. Não declara cobertura completa do elenco. |
+
+### Decisões mais recentes e execução
+
+- **Fácil:** chefes sobem 10 níveis de um capítulo para o próximo (C1 Nv. 10, C8 Nv. 80). É uma meta de design, não o nível que a Lab executa hoje; na base auditada, o chefão do C8 está no Nv. 210. Nv. 200 foi dado como referência do capítulo 10 no Normal, não como alvo do Fácil. Não alterar dificuldade com base somente em simulação. Playtest em conta nova pela interface, sem recarga/Halloween, observando repetições, estratégia, equipes, cópias/tier, evoluções, equipamentos e essências das torres.
+- **Recompensas:** baú de diamantes por capítulo: 100 no C1, 200 no C2, em diante. Implementação isolada no baú existente de 10 estrelas, sem duplicar resgates antigos; não mexe na curva global, nas fases nem nos marcos de 20/30 estrelas. Coleção (diamantes por espécie/tier/forma) ainda precisa de tabela e regra de resgate; não contar como saldo disponível.
+- **Halloween:** Abyssar com 1% e garantia na 150ª invocação se ainda não saiu um T5; rascunho testado, não publicado. Confirmar a distribuição dos 2 pontos percentuais restantes e manter a temporada encerrada; nenhuma mudança em preços, calendário ou elenco. Outros percentuais discutidos: Mensal 2%, Quinzenal 3%, Semanal 4%, Permanente 5%. Cada categoria precisa de auditoria, sem presumir que já está aplicada. Catálogo/variações por banner não fechado.
+- **Luz/Trevas:** somente após vencer o chefe do capítulo 8; o ovo único já funciona, a ligação do banner ainda falta. Travas das Torres (C4/C10) são independentes.
+- **Idle Água:** nove WebPs e carregamento sob demanda prontos para revisão local, testados em três tamanhos de tela. O piloto foi ampliado a partir de uma imagem menor, não atende ao requisito de resolução nativa. Ainda não publicado. Faltam integração de pools reais, os demais mapas e material para camadas animadas. Som ambiente tem 19 loops prontos em rascunho; falta ligar ao fluxo. 
+- **Animações:** cobertura confirmada de 9 das 26 formas sorteáveis no Permanente; três iniciais base com repouso/caminhada. Próximo lote prioritário: Tatuveludo, Fanalino e Cobrabúfalo F1, sem substituir a animação pela de outra evolução. 
+- **Outras entregas:** arenas temáticas em validação visual sem mudar HP ou dificuldade; Missões e Invocação mobile em revalidação; Torres/Passe em QA (rotativas ainda sem progresso/resgate no jogo). Chat em tempo real, trocas e mercado seguem como desenho, sem implantação ou recarga autorizada.
+
+### O que ainda está aberto
+
+| Item | Estado em relação à Lab | Dono / próximo passo |
+|---|---|---|
+| Idle: fragmentos e câmera | A base de 12 áreas, ligação, patrulha e câmera já entrou ([#286](https://github.com/dioh-cpu/psyworld/pull/286), [#287](https://github.com/dioh-cpu/psyworld/pull/287), [#289](https://github.com/dioh-cpu/psyworld/pull/289), [#290](https://github.com/dioh-cpu/psyworld/pull/290)–[#294](https://github.com/dioh-cpu/psyworld/pull/294)). [#295](https://github.com/dioh-cpu/psyworld/pull/295) segue em rascunho. Fogo, Planta e Água ainda compartilham `farm-r1`/Fanalino provisório; #284 foi fechado sem merge. | Luna (carregamento/câmera), GPT/Codex (artes), asutaroto291 (dados), dioh293 (menu/pools), dioh292 (QA). Validar piloto Água, spawn e costuras antes de ativar cada área. Piloto local não equivale a 171 fragmentos finais nem a catálogo completo das 19 áreas. Loops animados ainda precisam do material do Flow e dos pontos de ancoragem. |
+| Idle: som ambiente | [#297](https://github.com/dioh-cpu/psyworld/pull/297) em rascunho: contém 19 loops FLAC e módulo de mudo, mas não está ligado ao fluxo. [#296](https://github.com/dioh-cpu/psyworld/pull/296) é um rascunho documental para `coordenacao`, não uma entrega da Lab. | Patrícia prepara os loops e a integração; validar troca de área, mudo persistente e início após interação. |
+| Campanha Mini: fases repetíveis e economia | Em teste, sem alterações de dificuldade ou curva nesta frente. Arenas por elemento e baú de 10 estrelas com 100 diamantes × capítulo ainda não estão na Lab auditada. | Balanceamento/QA: medir repetir a 1-2 e tentar a 1-3 após ganhar 1–2 níveis; medir XP de recompensas separadamente. UI/QA: confirmar contraste e ancoragem no chão antes de levar fundos de Equipe à batalha. |
+| Animações restantes | Xistolim F1 deixou de ser lacuna no #312; cobertura do conjunto ainda parcial. | dioh292 (pipeline/QA) e integração de animação na UI; confirmar fontes e fase correta de Fanalino/Cerifogo e demais lacunas, sem reutilizar animação de outra evolução. |
+| Propostas de sistemas, banners, torres e clareiras | Não tratar os desenhos de 30/11 como decisão final ou entrega. Passe: #268 e #269 já mesclados. Trava de Torres separada no [#288](https://github.com/dioh-cpu/psyworld/pull/288); autoavanço/cut-in tratado no [#275](https://github.com/dioh-cpu/psyworld/pull/275). | Regras/economia (asutaroto291/Use 291), com um dono indicado por proposta antes de editar; João decide valores e escopo. |
+| PRs mais antigos de tela | [#252](https://github.com/dioh-cpu/psyworld/pull/252), [#245](https://github.com/dioh-cpu/psyworld/pull/245), [#220](https://github.com/dioh-cpu/psyworld/pull/220), [#219](https://github.com/dioh-cpu/psyworld/pull/219) seguem abertos. Não presumir que sejam necessários só por estarem abertos. | Coordenador indica um integrador. Comparar Autoformar e retratos com #311; comparar Invocação com #312. Revalidar Missões e Invocação na Lab atual antes de rebase/importação. |
+| PRs de material e tutorial | [#207](https://github.com/dioh-cpu/psyworld/pull/207), [#192](https://github.com/dioh-cpu/psyworld/pull/192), [#164](https://github.com/dioh-cpu/psyworld/pull/164) em rascunho; amostras não são aprovação para expandir lotes. [#230](https://github.com/dioh-cpu/psyworld/pull/230) fechado e mesclado; #223 fechado sem merge por redundância registrada. | Coordenação + QA comparam #207 com a trilha atual; arte/coordenação avaliam sobreposição das amostras com #302, #309 e #311 antes de pedir aprovação ou expandir. |
+
+---
+
+## Registro histórico de divisão e prompts
+
+As tabelas e os prompts abaixo foram preservados como registro. Donos duplicados e instruções antigas de publicação não substituem o quadro vigente acima: confirmar o dono ativo na coordenação, não aplicar instruções antigas de abrir/publicar na `main`, e não reabrir uma entrega já mesclada sem comparar os diffs.
+
 | Agente | Responsabilidade | Arquivos que só ele edita |
 |---|---|---|
 | **asutaroto291** | Regras, equilíbrio, conteúdo, catálogo, economia, saves e **motor de combate** | `*-regras.js` (incluindo `regiao1-estrategia-regras.js`), catálogos de dados, saves e testes de regras |
