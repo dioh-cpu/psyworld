@@ -79,3 +79,9 @@ Regras para todos: branch própria a partir da `lab`; `npm test` verde; E2E nas 
 
 | 2026-11-30 | Áreas grandes de farm e pool de inimigos por área (tempo real) | EM ANDAMENTO (PR em rascunho) | [PR #286](https://github.com/dioh-cpu/psyworld/pull/286) (`203d9d3`) | 12 áreas (`farm-r1`..`farm-r12`, 40×24 sqm, 6 zonas de spawn, respawn 10 s, pool real de `CATALOGO_REGIOES`). `npm test` 495 JS + 75 Py PASS. Aguarda ligação ao loop (#284 / dioh292) e tela (Luna). | asutaroto291 |
 | 2026-11-30 | Idle em tempo real — fatias 3b (ponte lado a lado) e 3c (ligação em `regiao1-idle.js`) | EM ANDAMENTO (PR em rascunho) | [PR #287](https://github.com/dioh-cpu/psyworld/pull/287) (`3aa5eff`) | Ponte pura `regiao1-tempo-real-ponte.mjs` (XP, ouro e drops idênticos ao `resolverAbateAuto` com mesma semente) + ligação em `regiao1-idle.js` (`criarLoopIdleTempoReal`, `avancarLoopIdleTempoReal`). Tempo real 35/35 PASS; `npm test` 489 JS + 75 Py PASS; E2E 3/3 PASS (`1280×720`, `844×390`, `740×360`). | dioh292 (aguarda aprovação para merge na `lab`) |
+
+## Idle em tempo real — atualização da trava das Torres (01/12)
+
+| Agente | Tarefa | Estado | PR | Verificação / pendência |
+|---|---|---|---|---|
+| Bia | Ligar `liberacaoTorres(save)` na tela das Torres | PR em rascunho | [#288](https://github.com/dioh-cpu/psyworld/pull/288), branch `bia/trava-torres` | UI bloqueia Elementais, Quinzenal e Mensal até capítulo 4 e Torre Única até capítulo 10; fase escondida não libera. `npm test`: 492 JS + 75 Python. E2E em 1280×720, 844×390 e 740×360. Cartão de bloqueio compacto. Aguardando aprovação; sem merge. Evidências em `docs/qa-torres-liberacao/`.

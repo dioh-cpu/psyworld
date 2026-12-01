@@ -1,9 +1,10 @@
 # Bia — status
-Atualizado em 30/11/2026 na branch `coordenacao`.
+Atualizado em 01/12/2026 na branch `coordenacao`.
 
-| Data | Tarefa | Estado | PR/commit | Pendência real / dependência |
+| Data | Tarefa | Estado | PR/commit | Feito | Pendência real / dependência |
+|---|---|---|---|---|---|
+| 2026-12-01 | Trava de liberação das Torres na tela | EM ANDAMENTO (PR em rascunho) | [PR #288](https://github.com/dioh-cpu/psyworld/pull/288) · `4aad2ca3` | Usa `liberacaoTorres(save)` para bloquear Elementais e ciclos antes do capítulo 4 e Torre Única antes do capítulo 10. Fase escondida não libera. Aviso compacto centralizado. `npm test`: 492 JS + 75 Python; E2E 1280×720, 844×390 e 740×360, 0 erros. Evidências em `docs/qa-torres-liberacao/`. | Aguardar aprovação do usuário; sem merge. |
 | 30/11/2026 | Passe FREE prateado, missões sem bordas e indicação de rolagem | FEITO | [PR #269](https://github.com/dioh-cpu/psyworld/pull/269) · merge `ae1b16bc` | 25 cards FREE com borda prata, 25 Premium preservando moldura, 4 missões diárias sem borda. Indicador `⌄ Role para ver mais` aparece se há conteúdo abaixo e some no fim. `npm test`: 489 JS + 75 Python. E2E local nos viewports landscape 1280×720, 844×390 e 740×360: sem overflow, erro JS, imagem faltando ou HTTP inválido além do 404 esperado do `/api/confusion-config` no servidor estático. Capturas e relatório em `docs/qa-passe-trilha-free/`. | Integrado à `lab`; continuar as pendências da Equipe e dos idles. |
-|---|---|---|---|---|
 | 29/11/2026 | Molduras GPT, ícones de elementos e contraste dos menus | FEITO | [PR #255](https://github.com/dioh-cpu/psyworld/pull/255) · merge `54a3ea4` | Mesclado na `lab` com autorização do usuário. Emblemas em Calabouços, Relíquias, evolução e Mochila; molduras nos menus; contraste claro; corrigido abrir Diário. `npm test`: 475 JS + 75 Python; auditoria: 24 painéis, 0 falhas; E2E de 15 menus em 1280×720, 844×390 e 740×360 (45 aberturas), 0 erros JS/overflow. Capturas em `docs/qa-menu-visual/`. |
 | 29/11/2026 | A · tiers e bônus de evento | FEITO | [#233](https://github.com/dioh-cpu/psyworld/pull/233) · merge `9bd8c0c` | Já integrado à `lab`. `npm test`: 469 JS + 75 Python. Simulador e diferenças por fase no PR. |
 | 29/11/2026 | B · layout do Refúgio e porte da equipe | FEITO | [#235](https://github.com/dioh-cpu/psyworld/pull/235) · `d392bc6` | Revisão enviada com formação de quatro em duas filas em retrato e posições preservadas em paisagem. Silhueta e porte ajustados. E2E em cinco resoluções e `npm test` 461 JS + 75 Python. Prints no PR. Aguarda coordenador. |
