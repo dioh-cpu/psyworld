@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { NOME_ELEMENTO } from '../core.js';
+import { FUNDOS_ORIGINAIS_EQUIPE } from './regiao1-equipe-fundos.js';
 import { temaDeEquipe, retratoEquipe, arteHabilidadeEquipe } from './regiao1-equipe-arte.js';
 
 test('Equipe: todos os elementos têm visual existente e legado normaliza sem mudar tipo', () => {
@@ -25,4 +26,15 @@ test('Equipe: retratos oficiais quando disponíveis; arte de habilidade é semâ
   const arte = arteHabilidadeEquipe({ id: 'jato' }, 'agua').caminho;
   assert.match(arte, /agua\.png$/);
   assert.ok(existsSync(new URL(`../../../${arte}`, import.meta.url)));
+});
+
+test('Equipe: manifesto só substitui cenários por artes publicáveis de elementos reais', () => {
+  for (const id of ['fogo', 'agua', 'planta']) assert.ok(Object.hasOwn(FUNDOS_ORIGINAIS_EQUIPE, id));
+  for (const [id, caminho] of Object.entries(FUNDOS_ORIGINAIS_EQUIPE)) {
+    assert.ok(Object.hasOwn(NOME_ELEMENTO, id));
+    assert.notEqual(id, 'trevas');
+    assert.equal(caminho, `menus-v1/equipe/fundos/${id}.webp`);
+    assert.equal(temaDeEquipe(id).cenario, `assets/confusion/interface/${caminho}`);
+  }
+  assert.match(temaDeEquipe('noturno').cenario, /observatorio\.webp$/);
 });

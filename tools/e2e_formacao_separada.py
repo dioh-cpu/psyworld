@@ -45,7 +45,7 @@ def verificar(browser, base, width, height):
     assert page.evaluate('window.regiao1.save().idle.equipe') == esperado
     busca.fill('')
     vaga(1).click()
-    pane.locator('[data-form-nome="Brasinha"]').first.click()
+    pane.locator('[data-form-uid][data-form-nome="Brasinha"]').first.click()
     assert 'Brasinha' in vaga(1).inner_text() and remover.is_enabled()
     # Clicar em um membro de outra vaga faz a troca sem excluir ninguém.
     pane.locator('[data-form-uid="qa-abyssar"]').click()

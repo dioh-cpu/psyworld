@@ -12,37 +12,108 @@ export const CSS_FORMACAO = `
   #modal-exp .formacao-pane button img { object-fit:contain; width:28px; height:30px; flex:none; }
   #modal-exp .formacao-pane button small { display:block; color:#b5d3eb; font-size:9px; }
   #modal-exp .formacao-pane button b { display:block; font-size:11px; overflow-wrap:anywhere; }
-  #modal-exp .formacao-remover { align-self:flex-start; margin-top:5px; }
+  #modal-exp .formacao-acoes { display:flex; gap:5px; margin-top:5px; align-items:center; }
+  #modal-exp .formacao-acoes button { padding-inline:7px; }
   #modal-exp .formacao-pane label { display:block; font-size:10px; margin:4px 0; }
   #modal-exp .formacao-pane input { box-sizing:border-box; display:block; width:100%; min-height:32px; background:#0e182a; border:1px solid #587798; border-radius:6px; color:#eff6ff; padding:3px 6px; }
   #modal-exp .formacao-lista { display:grid; align-content:start; gap:4px; min-height:0; overflow:auto; overscroll-behavior:contain; padding-right:4px; }
+  #modal-exp .formacao-pane { position:relative; }
+  #modal-exp .formacao-opcoes { display:flex; gap:5px; flex-wrap:wrap; }
+  #modal-exp .formacao-opcoes summary { display:flex; align-items:center; justify-content:center; cursor:pointer; min-height:34px; padding:3px 8px; border:1px solid #5882a5; border-radius:6px; background:#182a43; font-size:12px; }
+  #modal-exp .formacao-opcoes summary:focus-visible { outline:2px solid #aeddff; }
+  #modal-exp .formacao-opcoes-painel { position:absolute; z-index:8; inset:4px auto auto 4px; box-sizing:border-box; width:min(395px,calc(100% - 10px)); max-height:min(245px,calc(100dvh - 72px)); overflow:auto; padding:8px; border:1px solid #8ec6f4; border-radius:10px; background:#13243dfc; box-shadow:0 8px 24px #000b; }
+  #modal-exp .formacao-opcoes-painel header { display:flex; align-items:center; justify-content:space-between; gap:5px; }
+  #modal-exp .formacao-opcoes-painel .btn-sec { min-height:33px; padding:3px 7px; font-size:11px; }
+  #modal-exp .formacao-opcoes-painel label { flex:1; }
+  #modal-exp .formacao-opcoes-painel select { display:block; width:100%; min-height:32px; border:1px solid #587998; border-radius:6px; background:#0e182a; color:#eff6ff; font-size:12px; }
+  #modal-exp .formacao-linha { display:flex; gap:5px; align-items:end; }
+  #modal-exp .formacao-linha button { margin-block:4px; }
+  #modal-exp .formacao-puxador { margin-left:auto; padding:4px 3px; min-width:24px; flex:none; text-align:center; font-size:15px; touch-action:none; cursor:grab; user-select:none; color:#b7dcfd; }
+  #modal-exp [data-form-uid], #modal-exp [data-form-origem] { user-select:none; }
+  #modal-exp [data-form-alvo] { outline:2px solid #8ce4ff; outline-offset:-2px; }
+  .formacao-fantasma { position:fixed; left:0; top:0; z-index:99999; background:#173452; border:1px solid #96deff; padding:6px 9px; border-radius:7px; color:#fff; font-size:12px; pointer-events:none; }
+  #modal-exp[data-tela="formacao"] .exp-card {
+    background:linear-gradient(90deg,#080b1594 0%,#090d1773 37%,#090e1826 62%,#070b158c 100%),
+      url('../../../assets/confusion/interface/menus-v1/equipe/sala-de-estrategia.webp') center 54% / cover no-repeat,#111b2c;
+  }
+  #modal-exp[data-tela="formacao"] .formacao-pane { grid-template-columns:minmax(0,1.4fr) minmax(0,1fr); gap:clamp(6px,13vw,235px); }
+  #modal-exp[data-tela="formacao"] .formacao-pane section {
+    border-color:#b59463b8; border-radius:10px;
+    background:linear-gradient(148deg,#131725f5,#0b121ff0); box-shadow:0 8px 26px #0005,inset 0 0 0 2px #d3ad7022;
+  }
+  #modal-exp[data-tela="formacao"] :is(.formacao-pane h3,.formacao-slots small) { color:#f0d3a0; }
+  #modal-exp[data-tela="formacao"] :is(.formacao-slots button,.formacao-lista button){
+    border-color:#8c74518c; background:linear-gradient(145deg,#172538,#101723); border-radius:7px;
+  }
+  #modal-exp[data-tela="formacao"] .formacao-slots button[aria-pressed="true"]{
+    border-color:#8adaff; background:linear-gradient(145deg,#234d73,#13304d);
+    box-shadow:inset 0 0 9px #4cb0f858,0 0 8px #378bdb63;
+  }
+  #modal-exp[data-tela="formacao"] .formacao-acoes button { background:linear-gradient(175deg,#3a2335,#231927); border-color:#a8825c; }
+  #modal-exp[data-tela="formacao"] .formacao-acoes button:disabled{opacity:.65}
+  @media(min-width:950px) and (min-height:535px){
+    #modal-exp[data-tela="formacao"] .formacao-pane { padding:10px 14px 14px; }
+    #modal-exp[data-tela="formacao"] .formacao-pane section {padding:12px;}
+    #modal-exp[data-tela="formacao"] .formacao-slots {gap:7px;}
+    #modal-exp[data-tela="formacao"] .formacao-slots button {min-height:74px;}
+    #modal-exp[data-tela="formacao"] .formacao-slots button img{width:55px;height:62px}
+    #modal-exp[data-tela="formacao"] .formacao-slots button b {font-size:14px}
+  }
+  @media(max-width:475px) {
+    #modal-exp[data-tela="formacao"] .formacao-pane {grid-template-columns:minmax(0,1fr);gap:6px}
+  }
   @media (max-width:475px) {
     #modal-exp .formacao-pane { grid-template-columns:minmax(0,1fr); height:auto; }
     #modal-exp .formacao-lista { max-height:45dvh; }
   }
 `;
 
-export function renderFormacao({ equipe, formacao, vaga, arteDe, esc }) {
+function renderOpcoes({ presets, elementos, esc }) {
+  const quota = (i) => `<div class="formacao-linha"><label>Elemento ${i}<select data-form-elemento="${i}"><option value="">Sem mínimo</option>${elementos.map(([id, nome]) => `<option value="${esc(id)}">${esc(nome)}</option>`).join('')}</select></label>
+    <label>Mínimo<select data-form-minimo="${i}">${[1, 2, 3, 4].map((n) => `<option value="${n}">${n}</option>`).join('')}</select></label></div>`;
+  return `<div class="formacao-opcoes">
+    <details name="formacao-opcoes"><summary>Autoformar</summary><div class="formacao-opcoes-painel">
+      <header><h3>Autoformar</h3><button type="button" class="btn-sec" data-form-fechar-opcoes="1" aria-label="Fechar Autoformar">Fechar</button></header>
+      <p>Estima a força pelos atributos. Defina mínimos por elemento, se quiser.</p>
+      ${quota(1)}${quota(2)}
+      <button type="button" class="btn-sec" data-form-auto="1">Aplicar autoformação</button>
+    </div></details>
+    <details name="formacao-opcoes"><summary>Times salvos · ${presets.length}/8</summary><div class="formacao-opcoes-painel">
+      <header><h3>Times salvos</h3><button type="button" class="btn-sec" data-form-fechar-opcoes="1" aria-label="Fechar Times salvos">Fechar</button></header>
+      <div class="formacao-linha"><label>Time salvo<select data-form-preset><option value="">Escolha um time</option>${presets.map(({ nome }) => `<option value="${esc(nome)}">${esc(nome)}</option>`).join('')}</select></label>
+        <button type="button" class="btn-sec" data-form-aplicar="1" ${presets.length ? '' : 'disabled'}>Aplicar</button>
+        <button type="button" class="btn-sec" data-form-pedir-exclusao="1" ${presets.length ? '' : 'disabled'}>Excluir</button></div>
+      <p data-form-excluir-painel hidden><span data-form-excluir-texto></span> <button type="button" class="btn-sec" data-form-excluir="1">Confirmar exclusão</button></p>
+      <div class="formacao-linha"><label>Nome do novo time<input data-form-nome-preset maxlength="28" autocomplete="off" placeholder="Ex.: Missão Fogo e Planta"></label>
+        <button type="button" class="btn-sec" data-form-salvar-preset="1">Salvar novo</button></div>
+    </div></details>
+  </div>`;
+}
+const puxador = '<span class="formacao-puxador" data-form-puxador aria-hidden="true" title="Arrastar">⠿</span>';
+
+export function renderFormacao({ equipe, formacao, vaga, arteDe, esc, presets, elementos, mostrarDetalhes }) {
   const ocupadas = formacao.filter(Boolean).length;
   const porUid = new Map(equipe.map((m) => [m.uid, m]));
   const slots = formacao.map((uid, i) => {
     const m = porUid.get(uid);
-    return `<button type="button" class="btn-sec" data-form-vaga="${i}" aria-pressed="${i === vaga}">${m ? `<img src="${esc(arteDe(m))}" alt="">` : ''}
-      <span><small>Posição ${i + 1}</small><b>${m ? esc(m.especie) : 'Vazia'}</b></span></button>`;
+    return `<button type="button" class="btn-sec" data-form-vaga="${i}" ${m ? `data-form-origem="${i}" data-form-nome="${esc(m.especie)}"` : ''} aria-pressed="${i === vaga}">${m ? `<img src="${esc(arteDe(m))}" alt="">` : ''}
+      <span><small>Posição ${i + 1}</small><b>${m ? esc(m.especie) : 'Vazia'}</b></span>${m ? puxador : ''}</button>`;
   }).join('');
   const lista = [...equipe].sort((a, b) => a.especie.localeCompare(b.especie, 'pt-BR')).map((m) => {
     const atual = formacao.indexOf(m.uid);
     return `<button type="button" class="btn-sec" data-form-uid="${esc(m.uid)}" data-form-nome="${esc(m.especie)}">
-      <img src="${esc(arteDe(m))}" alt="" loading="lazy"><span><b>${esc(m.especie)}</b><small>Nv. ${esc(m.nivel || 1)} · ${atual < 0 ? 'Coleção' : `Posição ${atual + 1}`}</small></span></button>`;
+      <img src="${esc(arteDe(m))}" alt="" loading="lazy"><span><b>${esc(m.especie)}</b><small>Nv. ${esc(m.nivel || 1)} · ${atual < 0 ? 'Coleção' : `Posição ${atual + 1}`}</small></span>${puxador}</button>`;
   }).join('');
   return `<div class="formacao-pane">
     <section aria-label="Vagas de combate"><h3>Vagas · ${ocupadas}/${formacao.length}</h3>
       <p>1. Escolha uma vaga.</p><div class="formacao-slots">${slots}</div>
-      <button type="button" class="btn-sec formacao-remover" data-form-remover="1" ${!formacao[vaga] || ocupadas <= 1 ? 'disabled' : ''}>Retirar da posição ${vaga + 1}</button>
+      <div class="formacao-acoes"><button type="button" class="btn-sec formacao-remover" data-form-remover="1" ${!formacao[vaga] || ocupadas <= 1 ? 'disabled' : ''}>Retirar da posição ${vaga + 1}</button>
+      ${mostrarDetalhes && formacao[vaga] ? `<button type="button" class="btn-sec" data-form-detalhes="${esc(formacao[vaga])}">Detalhes</button>` : ''}</div>
       <p>${ocupadas <= 1 ? 'Mantenha um Onírico ativo. Você pode substituí-lo direto.' : 'Retirar da vaga mantém o Onírico na coleção.'}</p>
+      ${renderOpcoes({ presets, elementos, esc })}
     </section>
-    <section aria-label="Oníricos para escalar"><h3>Coleção</h3>
-      <p>2. Escolha quem vai para a posição ${vaga + 1}.</p>
+    <section aria-label="Oníricos para escalar" data-form-colecao><h3>Coleção</h3>
+      <p>2. Escolha quem vai para a posição ${vaga + 1}. Ou arraste pelo ⠿.</p>
       <label>Buscar na coleção<input type="search" data-form-busca placeholder="Nome do Onírico" autocomplete="off"></label>
       <div class="formacao-lista">${lista}<p data-form-vazio ${lista ? 'hidden' : ''}>Nenhum Onírico encontrado.</p></div>
     </section>

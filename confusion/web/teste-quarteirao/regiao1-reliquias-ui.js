@@ -56,6 +56,10 @@ const COR_RAR = {
   epica: '#c084fc',
   lendaria: '#fde047',
 };
+const ABA_RELIQUIAS_TAMANHO = 40;
+const nomeElemento = (id) => NOME_ELEMENTO[id] || id;
+const elementoMembro = (m) => m?.elemento || ELEMENTO_DA_ESPECIE[m?.especie] || 'neutro';
+
 const NOME_RAR = {
   comum: 'Comum',
   incomum: 'Incomum',
@@ -182,12 +186,16 @@ export function renderizarPainelReliquias(save, aba, st) {
   const col = Array.isArray(save?.idle?.equipe) ? save.idle.equipe : [];
   if (!st.uid || !col.some((m) => m.uid === st.uid)) st.uid = col[0]?.uid || null;
   const membro = col.find((m) => m.uid === st.uid) || null;
-  const elMembro = membro ? (membro.elemento || ELEMENTO_DA_ESPECIE[membro.especie] || 'neutro') : null;
-
-  const selMembros = col.slice(0, 12).map((m) => {
-    const el = m.elemento || ELEMENTO_DA_ESPECIE[m.especie] || 'neutro';
-    return `<button class="${m.uid === st.uid ? 'btn-pri' : 'btn-sec'}" data-rel-uid="${esc(m.uid)}" style="padding:4px 8px;font-size:11px;display:inline-flex;align-items:center;gap:4px"><img src="${icoEl(el)}" alt="" style="width:13px;height:13px;object-fit:contain" onerror="this.style.display='none'">${esc(m.especie)}</button>`;
-  }).join('');
+  const elMembro = membro ? elementoMembro(membro) : null;
+  const alvosPorElemento = new Map();
+  for (const m of col) {
+    const el = elementoMembro(m);
+    if (m?.uid && !alvosPorElemento.has(el)) alvosPorElemento.set(el, m);
+  }
+  const selMembros = col.length ? `<label style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:12px;font-weight:700">Onírico para equipar
+    <select data-rel-alvo aria-label="Onírico para equipar" style="max-width:100%;min-height:40px;padding:4px 8px;background:#161326;color:#fff3e7;border:1px solid #a48661;border-radius:6px">
+      ${col.filter((m) => m?.uid).map((m) => `<option value="${esc(m.uid)}" ${m.uid === st.uid ? 'selected' : ''}>${esc(m.especie)} · ${esc(nomeElemento(elementoMembro(m)))} · Nv.${Number(m.nivel) || 1}</option>`).join('')}
+    </select></label>` : '<p class="mut">Você ainda não tem Oníricos para equipar.</p>';
 
   let equipHtml = '<div class="bl"><p class="mut">Nenhum Onírico na equipe.</p></div>';
   if (membro) {
@@ -279,24 +287,32 @@ export function renderizarPainelReliquias(save, aba, st) {
   const itens = filtrarReliquias(save, {
     ...(st.parte ? { parte: st.parte } : {}),
     ...(st.raridade ? { raridade: st.raridade } : {}),
-  });
+  }).reverse(); // Mais recentes primeiro, inclusive o último drop da Campanha Mini.
+  const limite = Math.max(ABA_RELIQUIAS_TAMANHO, st.limite || 0);
 
-  const listaHtml = itens.slice(0, 40).map((it) => {
+  const listaHtml = itens.slice(0, limite).map((it) => {
     const custo = custoReforcoReliquia(it.reforco || 0);
     const donoUid = equipadasPorId.get(it.id) || null;
     const equipadaNoAtual = Boolean(membro && donoUid === membro.uid);
     const podeEq = Boolean(membro && it.elemento === elMembro && !equipadaNoAtual);
+    const precisaOutro = Boolean(membro && it.elemento !== elMembro);
+    const alvoCompativel = precisaOutro ? alvosPorElemento.get(it.elemento) : null;
+    const infoElemento = precisaOutro
+      ? `<div data-rel-requer-elemento="${esc(it.elemento)}" style="color:#ffe1ac;font-weight:700;margin-top:4px">Só equipa em Oníricos de ${esc(nomeElemento(it.elemento))}.${alvoCompativel ? '' : ' Nenhum compatível na sua coleção.'}</div>`
+      : '';
     const secs = (it.secundarios || []).map((s) => fmtAttr(s.attr, s.valor)).join(' · ');
     const cor = corRar(it.raridade);
-    return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;margin-top:6px;border-radius:9px;background:rgba(12,8,24,.86);border:1px solid rgba(255,255,255,.14);border-left:4px solid ${cor};flex-wrap:wrap">
+    return `<div data-rel-item="${esc(it.id)}" style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;margin-top:6px;border-radius:9px;background:rgba(12,8,24,.86);border:1px solid rgba(255,255,255,.14);border-left:4px solid ${cor};flex-wrap:wrap">
       <div style="font-size:11.5px;min-width:180px;flex:1">
         <b style="color:#fff3e7">${iconeReliquia(it.parte, it.raridade)} ${esc(PARTES_RELIQUIA[it.parte]?.nome || it.parte)} +${it.reforco || 0}</b>
         · <span class="tag" style="color:${cor};border-color:${cor}">${esc(NOME_RAR[it.raridade] || it.raridade)}</span>
         · <span class="tag">${esc(NOME_ELEMENTO[it.elemento] || it.elemento)}</span>
         · <span style="color:#f1e7dd">${esc(CONJUNTOS_RELIQUIAS[it.conjunto]?.nome || it.conjunto)}</span>${donoUid ? ' · <span style="color:#4ade80;font-weight:700">✓ Equipada</span>' : ''}
         <div style="color:#fde68a;font-weight:700;margin-top:3px">${esc(fmtAttr(it.principal?.attr, it.principal?.valor))}${secs ? ` <span style="color:#f1e7dd;font-weight:400">| ${esc(secs)}</span>` : ''}</div>
+        ${infoElemento}
       </div>
       <div style="display:flex;gap:5px;flex-wrap:wrap">
+        ${alvoCompativel ? `<button class="btn-sec" data-rel-uid="${esc(alvoCompativel.uid)}" data-rel-foco="${esc(it.id)}">Selecionar ${esc(alvoCompativel.especie)}</button>` : ''}
         <button class="btn-pri" data-rel-eq="${esc(it.id)}" ${podeEq ? '' : 'disabled'} title="${equipadaNoAtual ? 'Já equipada neste Onírico' : podeEq ? 'Equipar no Onírico selecionado' : 'Só equipa em Onírico do mesmo elemento'}">${equipadaNoAtual ? '✓ Equipada' : 'Equipar'}</button>
         <button class="btn-sec" data-rel-ref="${esc(it.id)}" ${(it.reforco || 0) >= 15 ? 'disabled' : ''}>⬆️ +1 (${custo.ouro}🪙/${custo.po}✨)</button>
         <button class="btn-sec" data-rel-trancar="${esc(it.id)}">${it.trancada ? '🔒' : '🔓'}</button>
@@ -314,6 +330,7 @@ export function renderizarPainelReliquias(save, aba, st) {
       </div>
     </div>
     <div style="display:flex;gap:4px;flex-wrap:wrap">${selMembros}</div>
+    ${membro ? '<p style="margin:5px 0 0;color:#f1e7dd;font-size:11px">A relíquia e o Onírico precisam ter o mesmo elemento. Os itens mais recentes aparecem primeiro.</p>' : ''}
   </div>
   ${st.guiaAberto ? painelComoFuncionaHtml() : ''}
   ${st.fontesAberto ? painelOndeConseguirHtml(elMembro) : ''}
@@ -322,15 +339,23 @@ export function renderizarPainelReliquias(save, aba, st) {
     <div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:6px;align-items:center"><span style="font-size:11px;color:#f1e7dd;font-weight:700">Parte:</span>${filtrosParte}</div>
     <div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:6px;align-items:center"><span style="font-size:11px;color:#f1e7dd;font-weight:700">Raridade:</span>${filtrosRar}</div>
     ${listaHtml || '<p style="color:#f1e7dd;font-size:12px">Nenhuma relíquia encontrada com este filtro. Toque em <b>🗺️ Onde conseguir</b> para ver os Calabouços e fases da Campanha Mini!</p>'}
+    ${itens.length > limite ? `<button class="btn-sec" data-rel-mais="1" style="min-height:40px;margin-top:8px">Mostrar mais relíquias (${itens.length - limite})</button>` : ''}
   </div>`;
 }
 
-export function tratarCliqueReliquias(d, { save, salvar, mostrarToast, render, st }) {
+export function tratarCliqueReliquias(d, { save, salvar, mostrarToast, render, st, focarItem }) {
   if (d.relToggleGuia) { st.guiaAberto = !st.guiaAberto; render(); return true; }
   if (d.relToggleFontes) { st.fontesAberto = !st.fontesAberto; render(); return true; }
-  if (d.relUid) { st.uid = d.relUid; render(true); return true; }
-  if (d.relFparte !== undefined) { st.parte = d.relFparte || null; render(true); return true; }
-  if (d.relFrar !== undefined) { st.raridade = d.relFrar || null; render(true); return true; }
+  if (d.relUid) {
+    if (!(save?.idle?.equipe || []).some((m) => m.uid === d.relUid)) return true;
+    st.uid = d.relUid;
+    render(!d.relFoco);
+    if (d.relFoco) focarItem?.(d.relFoco);
+    return true;
+  }
+  if (d.relFparte !== undefined) { st.parte = d.relFparte || null; st.limite = 0; render(true); return true; }
+  if (d.relFrar !== undefined) { st.raridade = d.relFrar || null; st.limite = 0; render(true); return true; }
+  if (d.relMais) { st.limite = Math.max(ABA_RELIQUIAS_TAMANHO, st.limite || 0) + ABA_RELIQUIAS_TAMANHO; render(); return true; }
   if (d.relEq) {
     const r = equiparReliquia(save, st.uid, d.relEq);
     if (r.ok) { salvar(); mostrarToast('💎 Relíquia equipada!'); render(); }
