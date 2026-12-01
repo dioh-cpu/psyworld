@@ -856,8 +856,30 @@ input:not([type="checkbox"]):not([type="range"]), select {
   }
 }
 
+@media (orientation: landscape) and (min-height: 501px) {
+  #tela-batalha.arena { --escala-sprite-desktop: 1.16; }
+  #tela-batalha.arena .tb-topo {
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: center;
+    background: linear-gradient(180deg, #1c1225eb, #170e21a3);
+    border-bottom: 1px solid #bf93586b;
+  }
+  #tela-batalha.arena .tb-btns { justify-self: end; }
+  #tela-batalha.arena .tb-base { border-top: 1px solid #bf9358ad; border-radius: 12px 12px 0 0; }
+  #tela-batalha.arena .tb-campo > .un {
+    left: var(--posicao-x-desktop, var(--posicao-x));
+    top: var(--posicao-y-desktop, var(--posicao-y));
+    --largura-vaga: calc(var(--largura-base-campo) * .1328125 * var(--escala-sprite-desktop));
+    --altura-base-sprite: calc(var(--largura-base-campo) * .121875 * var(--escala-sprite-desktop));
+  }
+  #tela-batalha.arena .tb-campo > .un.frente {
+    --altura-base-sprite: calc(var(--largura-base-campo) * .1328125 * var(--escala-sprite-desktop));
+  }
+}
+
 @media (orientation: landscape) and (max-height: 500px) {
   #tela-batalha.arena { --escala-sprite-mobile: 1.28; }
+  #tela-batalha.arena .tb-ordem > span:nth-child(n+6) { display: none; }
   #tela-batalha.arena:has(.tb-tut-dom) { --reserva-tutoria: 50px; }
   #tela-batalha.arena .tb-campo { width: max(var(--largura-base-campo), min(86vw, calc(100vw - 48px))); }
   #tela-batalha.arena .tb-campo > .un {

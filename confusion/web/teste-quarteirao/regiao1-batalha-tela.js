@@ -48,6 +48,12 @@ export const POSICOES = {
   a: [[30, 44], [36, 91], [11, 44], [17, 91]],
   i: [[70, 44], [64, 91], [89, 44], [83, 91]],
 };
+// Na janela alta/larga, os pés da fileira de trás ficam sobre o piso do
+// cenário. A fileira da frente fica deslocada na diagonal, como na referência.
+const POSICOES_DESKTOP = {
+  a: [[35, 54], [38, 94], [13, 54], [16, 94]],
+  i: [[65, 54], [62, 94], [87, 54], [84, 94]],
+};
 const POSICOES_RETRATO = {
   a: [[36, 53], [35, 80], [14, 52], [14, 78]],
   i: [[64, 53], [65, 80], [86, 52], [86, 78]],
@@ -366,6 +372,7 @@ export function criarArena(host, { artes = {} } = {}) {
   function criarNo(u, entrando) {
     const vaga = vagaDe(u);
     const [x, altura] = POSICOES[u.lado][vaga];
+    const [xDesktop, alturaDesktop] = POSICOES_DESKTOP[u.lado][vaga];
     const [xRetrato, alturaRetrato] = POSICOES_RETRATO[u.lado][vaga];
     const frente = vaga % 2 === 1;
     const sprite = spriteNoCampo(u, opArt);
@@ -375,6 +382,8 @@ export function criarArena(host, { artes = {} } = {}) {
     el.style.setProperty('--posicao-x-retrato', `${xRetrato}%`);
     el.style.setProperty('--posicao-y-retrato', `${alturaRetrato}%`);
     el.style.setProperty('--posicao-y', `${altura}%`);
+    el.style.setProperty('--posicao-x-desktop', `${xDesktop}%`);
+    el.style.setProperty('--posicao-y-desktop', `${alturaDesktop}%`);
     el.style.setProperty('--escala-evolucao', ESCALA_EVOLUCAO[(sprite.forma || 1) - 1]);
     if (sprite.escalaAltura !== 1) el.style.setProperty('--escala-altura-sprite', sprite.escalaAltura);
     if (sprite.zoom !== 1) el.style.setProperty('--zoom-sprite', sprite.zoom); // o HUD sobe junto com a arte ampliada (não cobre o rosto)
@@ -513,7 +522,8 @@ export function criarArena(host, { artes = {} } = {}) {
     const textoVelocidade = `×${pref.velocidade}`;
     if (velocidade.textContent !== textoVelocidade) velocidade.textContent = textoVelocidade;
     autoBtn.classList.toggle('on', Boolean(op.auto));
-    const prox = [...b.fila].map((id) => b.ordem.find((x) => x.id === id)).filter((u) => u && nos.has(u.id) && u.hp > 0).slice(0, 5);
+    const totalRetratos = host.id === 'tela-batalha' ? 8 : 5;
+    const prox = [...b.fila].map((id) => b.ordem.find((x) => x.id === id)).filter((u) => u && nos.has(u.id) && u.hp > 0).slice(0, totalRetratos);
     q('.tb-ordem').innerHTML = prox.map((u, i) => `<span class="${u.lado === 'a' ? '' : 'i'} ${i === 0 ? 'cur' : ''}"><img src="${caminhoU(u, opArt)}" alt=""></span>`).join('');
     const fila = [...reforcosPendentes(), ...b.esperaI];
     const f = q('.tb-fila'); f.style.display = fila.length ? 'flex' : 'none'; f.innerHTML = `Fila +${fila.length} ${fila.map((u) => `<img src="${caminhoU(u, opArt)}" alt="">`).join('')}`;

@@ -21,7 +21,7 @@ FIXTURE = """
 html,body { margin:0; }
 #tela-batalha.arena {position:fixed;inset:0;background:#6688a0;--altura-botao:44px;}
 .arena .tb-campo {position:absolute;will-change:transform;}
-.tb-campo > .un {position:absolute;top:50%;width:calc(13.28125cqw * var(--escala-sprite-mobile, 1) * var(--escala-evolucao, 1));height:calc(13.28125cqw * var(--escala-sprite-mobile, 1) * var(--escala-evolucao, 1));}
+.tb-campo > .un {position:absolute;top:50%;width:calc(13.28125cqw * var(--escala-sprite-mobile, 1) * var(--escala-sprite-desktop, 1) * var(--escala-evolucao, 1));height:calc(13.28125cqw * var(--escala-sprite-mobile, 1) * var(--escala-sprite-desktop, 1) * var(--escala-evolucao, 1));}
 .tb-campo > .a {left:12%;}
 .tb-campo > .i {left:67.5%;}
 .un-fig, .un-fig img {width:100%;height:100%;}
@@ -44,7 +44,8 @@ RUN = """async ({especie, id}) => {
     const el = campo.querySelector('video'), v = el.getBoundingClientRect(), a = alvo.querySelector('img').getBoundingClientRect();
     window.impacto = {id, dx: (v.left + v.width / 2) - (a.left + a.width / 2),
       dy: (v.top + v.height / 2) - (a.top + a.height / 2),
-      escala: v.width / a.width * 1.24 * (parseFloat(getComputedStyle(alvo).getPropertyValue('--escala-sprite-mobile')) || 1)};
+      escala: v.width / a.width * 1.24 * (parseFloat(getComputedStyle(alvo).getPropertyValue('--escala-sprite-mobile')) || 1) *
+        (parseFloat(getComputedStyle(alvo).getPropertyValue('--escala-sprite-desktop')) || 1)};
   }, velocidade: 1});
   ctx.som = false;
   new MutationObserver((_, obs) => {
@@ -80,7 +81,7 @@ FREEZE = """async (momento) => {
   for (let y=10; y<80; y++) for (let x=16; x<144; x++) {
     const i = (160*y+x)*4, point = [Math.floor(r.left+r.width*(x+.5)/160), Math.floor(r.top+r.height*(y+.5)/90)];
     const R = pix[i], G = pix[i+1], B = pix[i+2];
-    if (R+G+B === 0) escuro.push(point);
+    if (Math.max(R, G, B) < 16) escuro.push(point);
     if (B>220 && (B>G+20 || G>200)) claro.push(point);
   }
   return {escuro, claro};
