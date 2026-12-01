@@ -529,20 +529,26 @@ export function criarControladorIdleUI(ctx) {
 
   function abrirMenuCacaTempoReal() {
     document.getElementById('menu-caca-tempo-real')?.remove();
+    const focoAnterior = document.activeElement;
     const menu = document.createElement('div');
     menu.id = 'menu-caca-tempo-real';
-    menu.style.cssText = 'position:fixed;inset:0;z-index:125;background:rgba(5,10,20,.88);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:16px;font:700 14px system-ui;color:#e0f2fe;';
-    const titulo = document.createElement('div');
+    menu.setAttribute('role', 'dialog');
+    menu.setAttribute('aria-modal', 'true');
+    menu.setAttribute('aria-labelledby', 'menu-caca-tempo-real-titulo');
+    menu.style.cssText = 'position:fixed;inset:0;z-index:125;background:rgba(5,10,20,.88);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:16px;box-sizing:border-box;overflow:hidden;font:700 14px system-ui;color:#e0f2fe;';
+    const titulo = document.createElement('h2');
+    titulo.id = 'menu-caca-tempo-real-titulo';
     titulo.textContent = 'Onde caçar?';
-    titulo.style.cssText = 'font-size:18px;font-weight:800;';
+    titulo.style.cssText = 'font-size:18px;font-weight:800;margin:0;flex:none;';
     const linha = document.createElement('div');
-    linha.style.cssText = 'display:flex;flex-wrap:wrap;gap:12px;justify-content:center;';
+    linha.className = 'cw-caca-areas';
+    linha.style.cssText = 'display:flex;flex-wrap:wrap;gap:12px;justify-content:center;min-height:0;width:100%;overflow-y:auto;overscroll-behavior:contain;padding:4px;box-sizing:border-box;';
     for (const area of AREAS_CACA_TEMPO_REAL) {
       const card = document.createElement('button');
       card.type = 'button';
       card.dataset.area = area.id;
       card.style.cssText = `width:min(260px,38vw);border-radius:12px;border:2px solid #38bdf8;background:#0e1e3a;padding:6px;cursor:pointer;color:#e0f2fe;font:700 13px system-ui;`;
-      card.innerHTML = `<img src="${area.fundo}" alt="${area.nome}" style="width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:8px;display:block"><div style="margin-top:6px">${area.nome}</div>`;
+      card.innerHTML = `<img src="${area.fundo}" alt="" style="width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:8px;display:block"><div style="margin-top:6px">${area.nome}</div>`;
       card.addEventListener('click', () => {
         rtAreaEscolhida = area;
         menu.remove();
@@ -553,10 +559,42 @@ export function criarControladorIdleUI(ctx) {
     const voltar = document.createElement('button');
     voltar.type = 'button';
     voltar.textContent = 'Cancelar';
-    voltar.style.cssText = 'padding:8px 14px;border-radius:10px;border:1.5px solid #facc15;background:rgba(15,23,42,.92);color:#fde68a;font:800 12px system-ui;cursor:pointer;';
-    voltar.addEventListener('click', () => menu.remove());
-    menu.append(titulo, linha, voltar);
+    voltar.style.cssText = 'flex:none;padding:8px 14px;border-radius:10px;border:1.5px solid #facc15;background:rgba(15,23,42,.92);color:#fde68a;font:800 12px system-ui;cursor:pointer;';
+    const cancelar = () => {
+      menu.remove();
+      // O Refúgio pode reconstruir o botão disparador antes de abrir o diálogo.
+      const retorno = focoAnterior?.isConnected && focoAnterior !== document.body
+        ? focoAnterior
+        : document.querySelector('#modal-exp.aberto [data-desc-ir="idle"]');
+      retorno?.focus({ preventScroll: true });
+    };
+    voltar.addEventListener('click', cancelar);
+    menu.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        cancelar();
+      } else if (e.key === 'Tab') {
+        const primeiro = linha.querySelector('button');
+        if ((!e.shiftKey && document.activeElement === voltar) || (e.shiftKey && document.activeElement === primeiro)) {
+          e.preventDefault();
+          (e.shiftKey ? voltar : primeiro)?.focus();
+        }
+      }
+    });
+    const css = document.createElement('style');
+    css.textContent = `
+      #menu-caca-tempo-real button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+      @media (orientation: landscape) and (max-width: 800px) {
+        #menu-caca-tempo-real .cw-caca-areas { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+        #menu-caca-tempo-real .cw-caca-areas > button { width: 100% !important; min-width: 0; }
+        #menu-caca-tempo-real .cw-caca-areas > button > img { max-height: 31dvh; }
+        #menu-caca-tempo-real > button { min-height: 44px; }
+      }
+    `;
+    menu.append(css, titulo, linha, voltar);
     document.body.appendChild(menu);
+    voltar.focus({ preventScroll: true });
   }
 
   function abrirIdleTempoReal() {
