@@ -42,10 +42,11 @@ const ARTE_CHEFE_REINO = {
 };
 
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-// Formação aprovada no editor, em porcentagem da arena.
+// Duas fileiras desencontradas por lado. As vagas (e o alvo do motor) não mudam
+// de ordem: só a posição no palco, com espaço entre as silhuetas.
 export const POSICOES = {
-  a: [[34, 55.2], [22, 82.4], [11, 56.2], [9, 78.1]],
-  i: [[66, 54.8], [78, 82.4], [89, 52.4], [91, 79.5]],
+  a: [[30, 44], [36, 91], [11, 44], [17, 91]],
+  i: [[70, 44], [64, 91], [89, 44], [83, 91]],
 };
 const POSICOES_RETRATO = {
   a: [[36, 53], [35, 80], [14, 52], [14, 78]],
@@ -184,7 +185,14 @@ const CSS = `
 .arena .tb-btns button.on { background: linear-gradient(180deg, rgba(124,58,15,.94), rgba(78,34,7,.96)), url('../../../assets/confusion/interface/kit-v2/botao-principal-normal.png') center / 100% 100% no-repeat; background-color: #6b310a; border-color: #fde047; color: #fff7ed; box-shadow: 0 0 8px rgba(253,224,71,.35); }
 .arena .tb-fila { position: absolute; left: 50%; transform: translateX(-50%); top: clamp(46px, 13vh, 64px); display: none; align-items: center; gap: 4px; padding: 3px 8px; background: rgba(20,12,30,.86); border: 1px solid rgba(243,194,122,.45); border-radius: 8px; z-index: 40; } .arena .tb-fila img { width: clamp(24px, 7vh, 38px); height: clamp(24px, 7vh, 38px); object-fit: contain; }
 .arena .tb-base { position: absolute; left: 0; right: 0; bottom: 0; display: flex; align-items: center; gap: 10px; padding: 6px 10px calc(6px + env(safe-area-inset-bottom, 0px)); min-height: var(--espaco-rodape); box-sizing: border-box; background: linear-gradient(transparent, rgba(14,8,22,.94) 38%), url('../../../assets/confusion/interface/kit-v2/cabecalho.png') center bottom / 100% 100% no-repeat; z-index: 40; }
-.arena .tb-ativo { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 0 1 28%; text-shadow: 0 1px 4px #000; } .arena .tb-ativo img { width: clamp(34px, 11vh, 56px); height: clamp(34px, 11vh, 56px); object-fit: contain; } .arena .tb-ativo b { display: block; font: 700 clamp(14px, 3.4vh, 20px) Georgia, serif; color: #fde68a; } .arena .tb-ativo small { display: block; color: #d6dbe4; }
+.arena .tb-ativo { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 0 1 28%; text-shadow: 0 1px 4px #000; }
+.arena .tb-ativo img { flex: none; width: clamp(34px, 11vh, 56px); height: clamp(34px, 11vh, 56px); object-fit: contain; border: 1px solid #c9985366; border-radius: 9px; background: #20142b; }
+.arena .tb-ativo-info { flex: 1 1 auto; min-width: 0; max-width: 210px; }
+.arena .tb-ativo b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 clamp(14px, 3.4vh, 20px) Georgia, serif; color: #fde68a; }
+.arena .tb-ativo small { display: block; color: #d6dbe4; white-space: nowrap; }
+.arena .tb-ativo-hp { display: block; height: 5px; margin: 3px 0 2px; background: #31223a; border-radius: 8px; overflow: hidden; }
+.arena .tb-ativo-hp i { display: block; height: 100%; background: linear-gradient(90deg, #2ca46b, #a3ef9e); }
+.arena .tb-ativo.i .tb-ativo-hp i { background: linear-gradient(90deg, #bd496d, #fb9aac); }
 .arena .tb-hab { display: flex; gap: 6px; flex: 1; justify-content: flex-end; } .arena .tb-hab button { position: relative; flex: 0 1 clamp(78px, 17vw, 150px); min-height: var(--altura-botao); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding: 3px 6px; border: 1px solid rgba(243,194,122,.35); border-radius: 9px; background: linear-gradient(180deg, rgba(46,28,66,.94), rgba(26,15,40,.96)), url('../../../assets/confusion/interface/kit-v2/botao-secundario-normal.png') center / 100% 100% no-repeat; background-color: #211433; color: #fff3e7; font-size: clamp(10px, 2.6vh, 13px); font-weight: 700; line-height: 1.15; cursor: pointer; text-shadow: 0 1px 3px rgba(0,0,0,.85); }
 .arena .tb-hab button:hover:not(:disabled) { background-color: #2d1b44; border-color: #fde68a; }
 .arena .tb-hab button.basico { flex-basis: clamp(60px, 12vw, 100px); } .arena .tb-hab button i { font-style: normal; font-size: clamp(14px, 4vh, 20px); } .arena .tb-hab button small { color: #d6dbe4; font-size: 9.5px; }
@@ -529,7 +537,10 @@ export function criarArena(host, { artes = {} } = {}) {
     const base = q('.tb-base'); if (b.fim) { base.innerHTML = ''; return; }
     const u = atual && atual.lado === 'a' ? atual : null, manual = Boolean(u) && !op.auto;
     if (!atual) { base.innerHTML = ''; return; }
-    const ativo = `<div class="tb-ativo"><img src="${caminhoU(u || atual, opArt)}" alt=""><div><b>${esc((u || atual).especie)}</b><small>${(u || atual).hp} / ${(u || atual).hpMax} HP</small></div></div>`;
+    const nome = esc(atual.especie);
+    const hp = hpVis.get(atual.id) ?? atual.hp;
+    const pctHp = Math.max(0, Math.min(100, hp * 100 / (atual.hpMax || 1)));
+    const ativo = `<div class="tb-ativo ${atual.lado}"><img src="${caminhoU(atual, opArt)}" alt=""><div class="tb-ativo-info"><b title="${nome}">${nome}</b><span class="tb-ativo-hp" aria-hidden="true"><i style="width:${pctHp}%"></i></span><small>${hp} / ${atual.hpMax} HP</small></div></div>`;
     if (!u) { base.innerHTML = ativo + `<span class="tb-aguarde">${atual.lado === 'i' ? 'Turno do inimigo…' : 'Atacando automaticamente…'}</span>`; return; }
     const btn = (h, i) => { const rc = u.cd?.[i] || 0, bloq = rc > 0 || Object.keys(u.efeitos || {}).includes('silencio'); return `<button data-hab="${i}" ${manual && !bloq ? '' : 'disabled'} class="${!bloq && i === 1 ? 'dest' : ''}" title="${esc(h.nome)}"><i>${h.icone || '✨'}</i>${esc(h.nome)}<small>⟳ recarga ${h.cd}${rc ? ` · aguarde ${rc}` : ''}</small>${rc ? `<span class="rc">${rc}</span>` : ''}</button>`; };
     base.innerHTML = ativo + `<div class="tb-hab"><button data-acao="atacar" class="basico" ${manual ? '' : 'disabled'}><i>⚔️</i>Atacar<small>sem recarga</small></button>${u.kit.map(btn).join('')}<button data-acao="defender" class="basico" ${manual ? '' : 'disabled'}><i>🛡️</i>Defender<small>sem recarga</small></button></div>`;

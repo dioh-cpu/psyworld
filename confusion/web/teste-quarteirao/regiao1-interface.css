@@ -860,7 +860,7 @@ input:not([type="checkbox"]):not([type="range"]), select {
 @media (orientation: landscape) and (max-height: 500px) {
   #tela-batalha.arena:has(.tb-tut-dom) { --reserva-tutoria: 50px; }
   #tela-batalha.arena .tb-campo {
-    width: clamp(var(--largura-base-campo), calc(var(--largura-base-campo) * 1.5), calc(100vw - 48px));
+    width: max(var(--largura-base-campo), min(86vw, calc(100vw - 48px)));
     height: calc(var(--largura-base-campo) * 9 / 16);
   }
   #tela-batalha.arena .tb-campo > .un {
@@ -868,6 +868,10 @@ input:not([type="checkbox"]):not([type="range"]), select {
     --altura-base-sprite: calc(var(--largura-base-campo) * .121875);
   }
   #tela-batalha.arena .tb-campo > .un.frente { --altura-base-sprite: calc(var(--largura-base-campo) * .1328125); }
+  #tela-batalha.arena .tb-base { gap: clamp(6px, 2vw, 20px); }
+  #tela-batalha.arena .tb-ativo { flex-basis: clamp(112px, 23vw, 220px); }
+  #tela-batalha.arena .tb-hab { min-width: 0; }
+  #tela-batalha.arena .tb-hab button { min-width: 0; }
 }
 
 /* Em retrato, os controles de ação ganham três colunas e duas linhas. */
