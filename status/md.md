@@ -95,3 +95,26 @@ Regras para todos: branch própria a partir da `lab`; `npm test` verde; E2E nas 
 
 Pendências antigas da Bia, ainda abertas:
 - #219 (missões em retrato), #220 (invocação no celular) e #223 (tutorial): terminar, testar em retrato e paisagem, rodar E2E nas 3 resoluções e comentar "pronto para merge na lab".
+
+## Rodada do Idle em tempo real — o que falta, com responsável (01/12)
+
+Decisão do usuário: mapas de caça em fragmentos de resolução nativa (3×3 por área, 1600×900 cada), com carregamento sob demanda pela câmera. Arte em 2k não basta para zoom.
+
+| # | Tarefa | Responsável | Depende de | Pronto quando |
+|---|---|---|---|---|
+| 1 | Fragmentos de arte: 19 elementos × 9 fragmentos de 1600×900, costurados com a borda do vizinho, estilo anime pintado, inclinação de 20 a 25 graus | GPT/Codex | — | 171 arquivos WebP, nomeados `<elemento>-<linha><coluna>.webp`, com teste de costura |
+| 2 | Renderização por fragmento na tela: câmera segue o líder, carrega só os fragmentos visíveis, zoom sem perda de nitidez | Luna | 1 (pode começar com a área de teste) | Teste de zoom 100% a 200% sem borrar, e carregamento só do que está na janela |
+| 3 | Camadas de efeito animado por área (lava, vento, água) sobre os fragmentos | Luna (integra) · usuário (gera no Flow) | 1 e 2 | Loops encaixados nas posições da lista de efeitos |
+| 4 | Catálogo das 19 áreas: dimensões, zonas de spawn, pool de inimigos por área e por estágio | asutaroto291 | — | Catálogo em dados, com teste de cada área |
+| 5 | Mapeamento área → elemento → inimigos na escolha do Idle (menu "Onde caçar?") | dioh293 | 4 | Menu com as 19 áreas e os inimigos corretos por estágio |
+| 6 | Patrulha por área (usa as dimensões e as zonas de cada uma), batalha automática e repetição de fase no Idle | dioh292 | 4 | Patrulha passa pelas zonas da área escolhida; testes verdes |
+| 7 | Validação E2E nas 3 resoluções, inclusive a câmera inclinada | dioh292 | 2 e 6 | Prints e resultado de `npm test` + E2E |
+| 8 | Tabela de liberação do banner permanente por capítulo (quantos Oníricos entram em cada um) | asutaroto291 (proposta) · usuário (aprova) | — | Tabela aprovada em dados |
+| 9 | Simulação de balance: tempo de batalha 10 a 30 s no 3x, constante de dano real, XP/ouro/drops por hora | asutaroto291 | 4 | Relatório com a constante escolhida |
+| 10 | Som ambiente por área (loop de água e dos outros elementos), com controle de mudo salvo no save e tocado só após um clique | Patrícia | 2 | Loops sem clique, botão de mudo, valor salvo |
+| 11 | Remoção da Campanha principal, Mundo e Reinos (UI, entradas, tutorial) | Bia | merge da tela da Luna e do Idle na lab | PR em rascunho sem tocar nos arquivos de dados |
+| 12 | Pendências antigas da Bia: #219, #220, #223 | Bia | — | Comentário "pronto para merge na lab" |
+| 13 | Verificação de luz e trevas: banner e torre liberam no capítulo 8 | dioh292 | — | Teste no Idle e na tela de Torres |
+| 14 | Fragmentos de arte gerados no Flow, se o GPT não conseguir gerar em 4800×2700 | usuário | 1 | Mesmo padrão de nome e tamanho |
+
+Regras para todos: branch própria a partir da `lab`, PR em rascunho, `npm test` completo verde antes de pedir merge, e nenhum merge na `lab` sem aprovação do usuário.
