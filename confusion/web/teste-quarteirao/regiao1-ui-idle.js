@@ -19,6 +19,7 @@ import {
 import { aplicarFundoTelaSobDemanda } from './regiao1-perf-mobile.js';
 import { criarTelaIdleTempoReal } from './regiao1-idle-tempo-real-tela.mjs';
 import { PASSO_MS, COOLDOWNS } from './regiao1-tempo-real-ia.mjs';
+import { obterAreaFarm } from './regiao1-tempo-real-areas.mjs';
 import {
   I18N,
   ATRIBUTOS_DOMADOR,
@@ -517,9 +518,9 @@ export function criarControladorIdleUI(ctx) {
 
   // Áreas de caça do protótipo (cenários 16:9 em assets/confusion/interface/idle-areas/).
   const AREAS_CACA_TEMPO_REAL = [
-    { id: 'fogo', nome: 'Fogo', fundo: '../../../assets/confusion/interface/idle-areas/fogo-area-16x9.webp' },
-    { id: 'planta', nome: 'Planta', fundo: '../../../assets/confusion/interface/idle-areas/planta-area-16x9.webp' },
-    { id: 'agua', nome: 'Água', fundo: '../../../assets/confusion/interface/idle-areas/agua-area-16x9.webp' },
+    { id: 'fogo', nome: 'Fogo', areaFarm: 'farm-r1', fundo: '../../../assets/confusion/interface/idle-areas/fogo-area-16x9.webp' },
+    { id: 'planta', nome: 'Planta', areaFarm: 'farm-r1', fundo: '../../../assets/confusion/interface/idle-areas/planta-area-16x9.webp' },
+    { id: 'agua', nome: 'Água', areaFarm: 'farm-r1', fundo: '../../../assets/confusion/interface/idle-areas/agua-area-16x9.webp' },
   ];
   let rtAreaEscolhida = AREAS_CACA_TEMPO_REAL[0];
 
@@ -581,13 +582,16 @@ export function criarControladorIdleUI(ctx) {
     rtOverlay = overlay;
 
     const nvArea = Math.max(1, Number(idle.jogador?.nivel) || 5);
+    const areaFarm = obterAreaFarm(rtAreaEscolhida.areaFarm);
+    const zonas = Array.isArray(areaFarm?.zonasSpawn) ? areaFarm.zonasSpawn : [];
+    const pos = (i) => ({ x: Number(zonas[i]?.x) || 20, z: Number(zonas[i]?.y ?? zonas[i]?.z) || 12 });
     const inimigos = [
-      { uid: 'rt-i0', especie: 'Fanalino', nivel: nvArea, elemento: 'fogo', x: 2, z: 0, hp: 35, hpMax: 35 },
-      { uid: 'rt-i1', especie: 'Fanalino', nivel: nvArea, elemento: 'fogo', x: -3, z: 1.5, hp: 40, hpMax: 40 },
+      { uid: 'rt-i0', especie: 'Fanalino', nivel: nvArea, elemento: 'fogo', ...pos(1), hp: 35, hpMax: 35 },
+      { uid: 'rt-i1', especie: 'Fanalino', nivel: nvArea, elemento: 'fogo', ...pos(4), hp: 40, hpMax: 40 },
     ];
-    rtEstado = criarLoopIdleTempoReal(save, { inimigos });
+    rtEstado = criarLoopIdleTempoReal(save, { inimigos, area: areaFarm });
     rtTela = criarTelaIdleTempoReal({ raiz: palco, duracoesCooldown: COOLDOWNS });
-    rtTela.definirArea?.(rtAreaEscolhida);
+    rtTela.definirArea?.({ ...(obterAreaFarm(rtAreaEscolhida.areaFarm) || {}), ...rtAreaEscolhida });
     rtTela.atualizar(rtEstado);
 
     rtTimer = setInterval(() => {
