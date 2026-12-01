@@ -36,28 +36,42 @@ def verificar(browser, base, width, height):
     ficha.wait_for()
     assert ficha.locator('h3').first.inner_text() == 'Brasinha'
     assert ficha.locator('.eq-medidor-xp').get_attribute('value') == '24'
-    ficha.locator('[data-eq-col="qa-abyssar"]').click()
+    ficha.locator('[data-eq-foco="qa-abyssar"]').click()
     assert ficha.locator('h3').first.inner_text() == 'Abyssar'
-    assert ficha.locator('.em-foco [data-eq-col="qa-abyssar"]').count() == 1
+    assert ficha.locator('.em-foco [data-eq-foco="qa-abyssar"]').count() == 1
     page.wait_for_function("""() => document.querySelector('[data-eq-enquadrar] img')?.naturalWidth > 0""")
     tela = ficha.evaluate("""root => {
       const box = q => root.querySelector(q).getBoundingClientRect();
       const esquerda=box('.eq-sheet-left'), palco=box('.eq-sheet-stage'), direita=box('.eq-sheet-roster');
-      const arte=box('.eq-sheet-art'), acoes=box('.eq-sheet-controls');
-      return {boxes:[esquerda,palco,direita,arte,acoes].map(r=>r.toJSON()),vw:innerWidth,vh:innerHeight,scroll:[root.scrollWidth,root.clientWidth],ok:esquerda.right <= palco.left+1 && palco.right <= direita.left+1 &&
-        direita.right <= innerWidth && arte.height > 120 && arte.bottom <= acoes.top+1 &&
-        acoes.bottom <= innerHeight && root.scrollWidth <= root.clientWidth+1};
+      const arte=box('.eq-sheet-art'), filtros=box('.eq-filtros-menu > summary');
+      return {boxes:[esquerda,palco,direita,arte,filtros].map(r=>r.toJSON()),vw:innerWidth,vh:innerHeight,scroll:[root.scrollWidth,root.clientWidth],ok:esquerda.right <= palco.left+1 && palco.right <= direita.left+1 &&
+        direita.right <= innerWidth && arte.height > 120 && arte.bottom <= innerHeight+1 && filtros.bottom <= innerHeight && filtros.top >= 0 && root.scrollWidth <= root.clientWidth+1};
     }""")
     assert tela["ok"], tela
-    ficha.locator('[data-eq-pocoes-toggle]').click()
-    p = ficha.locator('[data-eq-pocao="pocao_xp_p"]')
-    assert p.is_visible() and '+80 XP' in p.get_attribute('title')
-    caixa = p.bounding_box()
-    assert caixa['y'] >= 0 and caixa['y'] + caixa['height'] <= height
-    assert not erros, erros
+    assert not ficha.locator('[data-eq-vaga], [data-eq-tirar]').count()
+    assert ficha.locator('.eq-hab-lista li').count() > 0
+    habilidades = page.evaluate("""async () => {
+       const save=window.regiao1.save(), m=save.idle.equipe.find(x=>x.uid==='qa-abyssar');
+       const {fichaOnirico}=await import('./regiao1-criacao-regras.js');
+       return fichaOnirico(m,save).habilidades.map(h=>h.nome);
+    }""")
+    assert all(h in ficha.locator('.eq-hab-lista').inner_text() for h in habilidades)
+    filtros = ficha.locator('.eq-filtros-menu')
+    filtros.locator('summary').click()
+    filtros.locator('[data-eq-filtro="tier"]').select_option('5')
+    assert filtros.evaluate('el => el.open')
+    assert ficha.locator('[data-eq-foco]').count() == 1
+    assert ficha.locator('[data-eq-foco="qa-abyssar"]').is_visible()
+    filtros.locator('summary').click()
     if arquivo := os.getenv("QA_EQUIPE_CAPTURA_DIR"):
         page.screenshot(path=f"{arquivo}/equipe-{width}x{height}.png")
-    print(f"{width}×{height}: ficha à esquerda, palco inteiro, coleção à direita, poções visíveis")
+    ficha.locator('.eq-leitura-ficha').click()
+    p = page.locator('.equipe-pocoes [data-eq-pocao="pocao_xp_p"]')
+    assert p.is_visible() and '+80 XP' in p.get_attribute('title')
+    assert page.get_by_role('button', name='Equipamentos e relíquias').is_visible()
+    assert page.locator('.eq-gerenciar [data-eq-tier-up="qa-abyssar"]').is_visible()
+    assert not erros, erros
+    print(f"{width}×{height}: habilidades, palco, filtros, formação separada, ficha e poções")
     page.close()
 
 

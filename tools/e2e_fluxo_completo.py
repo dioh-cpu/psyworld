@@ -487,11 +487,11 @@ def run_viewport_e2e(base_url: str, vp_name: str, vp_cfg: dict[str, Any]) -> dic
             page.locator('#modal-exp [data-desc-ir="equipe"]').first.click()
             page.wait_for_timeout(300)
             audit_layout(page, "equipe", layout_issues)
-            # Abre a ficha do inicial clicando no card na coleção ([data-eq-col])
+            # Abre a ficha do inicial pela coleção.
             ini_uid = page.evaluate("() => window.regiao1.save().idle.equipe[0]?.uid")
-            ficha_btn = page.locator(f'#modal-exp [data-eq-col="{ini_uid}"]').first
+            ficha_btn = page.locator(f'#modal-exp [data-ficha-abrir="{ini_uid}"]').first
             if not ficha_btn.count():
-                ficha_btn = page.locator("#modal-exp [data-eq-col]").first
+                ficha_btn = page.locator("#modal-exp [data-ficha-abrir]").first
             ficha_btn.click(force=True)
             page.locator("#ficha-onirico").wait_for(state="visible", timeout=8000)
             audit_layout(page, "ficha-evolucao", layout_issues)
@@ -523,9 +523,9 @@ def run_viewport_e2e(base_url: str, vp_name: str, vp_cfg: dict[str, Any]) -> dic
             # Fecha e reabre a ficha via UI para re-renderizar com saldo atualizado
             page.locator("#ficha-onirico [data-ficha-fechar]").click()
             page.wait_for_timeout(150)
-            ficha_btn = page.locator(f'#modal-exp [data-eq-col="{ini_uid}"]').first
+            ficha_btn = page.locator(f'#modal-exp [data-ficha-abrir="{ini_uid}"]').first
             if not ficha_btn.count():
-                ficha_btn = page.locator("#modal-exp [data-eq-col]").first
+                ficha_btn = page.locator("#modal-exp [data-ficha-abrir]").first
             ficha_btn.click(force=True)
             page.locator("#ficha-onirico [data-evo-forma]:not([disabled])").first.wait_for(state="visible", timeout=8000)
             page.locator("#ficha-onirico [data-evo-forma]").first.click()

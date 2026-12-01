@@ -1,3 +1,4 @@
+import { CSS_FORMACAO, renderFormacao } from './regiao1-formacao-ui.js';
 import { CAMPANHA_PRINCIPAL_ATIVA, destinoCampanhaAtivo } from './regiao1-acesso-campanha.js';
 // Expansão 1 (interface): navegação por modos liberados pela história, Banner/Equipe/Evolução, Caçadas e Calabouço, Guilda (contratos,
 // Fazenda, Oficina, Reinos), Crônicas (Crise e Herói × Vilão) e tutoriais curtos com "Rever". Regras em regiao1-exp-regras.js.
@@ -122,6 +123,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
   // ---------- CSS e DOM ----------
   const css = document.createElement('style');
   css.textContent = `
+    ${CSS_FORMACAO}
     #btn-fazenda, #btn-reinos, #mochila-esferas, label:has(#ac-capturar), .bar-row:has(#bar-san-fill) { display: none !important; }
     #exp-nav { position: fixed; left: 50%; bottom: calc(8px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 7; display: none; gap: 5px; max-width: calc(100vw - 300px); flex-wrap: wrap; justify-content: center; }
     #exp-nav button { min-height: 34px; padding: 3px 9px; font-size: 12px; }
@@ -549,6 +551,38 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       #modal-exp[data-tela="equipe"] .eq-vaga.vazia { min-height: 92px; }
     }
 
+    /* A Equipe é uma ficha de leitura. Formação tem controles próprios. */
+    #modal-exp:has(.eq-palco-leitura) > .exp-card { background:
+      radial-gradient(ellipse at 52% 49%, #1f426b 0, #131f38 39%, #090e1b 82%) !important; }
+    #modal-exp:has(.eq-palco-leitura) > .exp-card > :is(.modal-head,.exp-abas) { background: #101b2c; }
+    #modal-exp .eq-palco-leitura { --eq-azul: #a9dcff; --eq-linha: #627d9d55; }
+    #modal-exp .eq-palco-leitura :is(.eq-sheet-left,.eq-sheet-roster) { background: linear-gradient(160deg,#111d30,#0c1424); border: 1px solid var(--eq-linha); border-radius:7px; }
+    #modal-exp .eq-palco-leitura .eq-sheet-stage { grid-template-columns:minmax(0,1fr); grid-template-rows:minmax(0,1fr) auto; }
+    #modal-exp .eq-palco-leitura .eq-sheet-stage::before { inset:12% 2% 0; background:radial-gradient(ellipse at center,#5273a947,transparent 62%); }
+    #modal-exp .eq-palco-leitura h4, #modal-exp .eq-palco-leitura .eq-ident { color: var(--eq-azul); }
+    #modal-exp .eq-palco-leitura .eq-sheet-roster .eq-col { background:linear-gradient(95deg,#182740,#122139); border-color:#86b1dd33; }
+    #modal-exp .eq-palco-leitura .eq-roster-info > b { white-space:normal; overflow-wrap:anywhere; }
+    #modal-exp .eq-palco-leitura .eq-sheet-roster .eq-col.em-foco { background:linear-gradient(95deg,#2268ab,#173555); border-color:#8ccfff; }
+    #modal-exp .eq-palco-leitura .eq-hab-lista { list-style:none; padding:0; margin:4px 0 0; display:grid; gap:4px; }
+    #modal-exp .eq-palco-leitura .eq-hab-lista > li { border:1px solid #85b6e344; background:#192c46; border-radius:5px; padding:6px; display:grid; gap:2px; overflow-wrap:anywhere; line-height:1.2; }
+    #modal-exp .eq-palco-leitura .eq-hab-lista small { color:#c6dbf5; }
+    #modal-exp .eq-palco-leitura .eq-leitura-ficha { z-index:2; justify-self:center; margin:4px 0 0; min-height:36px; white-space:normal; }
+    #modal-exp .eq-palco-leitura .eq-sheet-left h4 { margin:7px 0 3px; }
+    #modal-exp .eq-palco-leitura .eq-roster-top { position:relative; flex:0 0 auto; margin-bottom:4px; }
+    #modal-exp .eq-palco-leitura .eq-filtros-menu > summary { cursor:pointer; border:1px solid #78a7cc; background:#18324d; color:#f4f9ff; border-radius:6px; padding:7px 9px; font-weight:700; min-height:34px; box-sizing:border-box; }
+    #modal-exp .eq-palco-leitura .eq-filtros-menu:not([open]) > .eq-filtros { display:none; }
+    #modal-exp[data-tela="equipe"] .eq-palco-leitura .eq-filtros-menu[open] > .eq-filtros { display:grid; grid-template-columns:1fr 1fr; position:absolute; inset:100% 0 auto; z-index:3; overflow:auto; max-height:min(42dvh,220px); padding:7px; box-sizing:border-box; overscroll-behavior:contain; background:#101c2d; border:1px solid #6e8baa; border-radius:7px; box-shadow:0 6px 16px #0008; }
+    #modal-exp[data-tela="equipe"] .eq-palco-leitura .eq-filtros-menu > .eq-filtros::after { content:none; }
+    #modal-exp .eq-palco-leitura .eq-filtros-menu select { background:#13253e; border-color:#6e8baa; }
+    #modal-exp .eq-palco-leitura .eq-filtros-menu > summary:focus-visible { outline:2px solid #b3dfff; }
+    #modal-exp[data-tela="equipe"] .eq-gerenciar { padding:8px; margin-block:4px; border:1px solid #6688ac88; border-radius:8px; background:#101e31; }
+    #modal-exp[data-tela="equipe"] .eq-gerenciar .eq-sheet-controls { position:relative; display:grid; }
+    #modal-exp[data-tela="equipe"] .eq-gerenciar .eq-level-menu { position:static; transform:none; grid-column:1/-1; }
+    #modal-exp[data-tela="equipe"] .eq-gerenciar .eq-level-menu[hidden] { display:none; }
+    @media (orientation:landscape) and (max-height:500px) {
+      #modal-exp .eq-palco-leitura .eq-hab-lista > li { font-size:10px; padding:4px; }
+      #modal-exp .eq-palco-leitura .eq-roster-top h4 { font-size:12px; margin-bottom:4px; }
+    }
     #modal-exp .mv1-ficha { background: linear-gradient(rgba(18,10,28,.82), rgba(18,10,28,.92)), url('../../../assets/confusion/interface/menus-v1/ficha/fundo.webp') center / cover no-repeat; border-color: #fb923c; }
     #modal-exp .mv1-chefes-topo { background: linear-gradient(rgba(18,10,28,.72), rgba(18,10,28,.9)), url('../../../assets/confusion/interface/menus-v1/chefes/fundo.webp') center / cover no-repeat; }
     #modal-exp .mv1-receita { background: linear-gradient(rgba(18,10,28,.72), rgba(18,10,28,.85)), url('../../../assets/confusion/interface/menus-v1/chefes/receita.png') center / 100% 100% no-repeat; padding: 6px 8px; border-radius: 8px; margin-top: 5px; }
@@ -657,7 +691,8 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     calaboucos: { titulo: '🏰 Calabouços', abas: ['Calabouços'], tut: null },
     reliquias: { titulo: '💎 Relíquias & Essências', abas: ['Relíquias', 'Essências'], tut: null },
     missoes: { titulo: '📜 Missões', abas: ['Marcos', 'Paralelas'], tut: null },
-    equipe: { titulo: '⚔️ Equipe', abas: ['Formação & Coleção', 'Domadores'], tut: null },
+    equipe: { titulo: '⚔️ Equipe', abas: ['Oníricos', 'Domadores'], tut: null },
+    formacao: { titulo: '⚔️ Formação', abas: ['Formação'], tut: null },
     oniricos: { titulo: '🎫 Invocação', abas: ['Invocação'], tut: 'banner' },
     cacadas: { titulo: '🏹 Caçadas & Chefes', abas: ['Caçadas', 'Calabouço', 'Chefes'], tut: 'cacadas' },
     guilda: { titulo: '🏛️ Guilda dos Aventureiros', abas: ['Contratos', 'Fazenda', 'Oficina', ...(CAMPANHA_PRINCIPAL_ATIVA ? ['Reinos'] : [])], tut: 'guilda' },
@@ -811,6 +846,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       <div class="ref-rodape">
         <div class="ref-grupo">
           <button class="ref-dock" data-desc-ir="equipe"><img src="${DESCANSO_V1('icones/equipe.png')}" alt=""><span>Equipe</span></button>
+          <button class="ref-dock" data-desc-ir="formacao"><img src="${DESCANSO_V1('icones/batalhas.png')}" alt=""><span>Formação</span></button>
           <button class="ref-dock destaque" data-desc-ir="oniricos"><img src="${DESCANSO_V1('icones/invocacao.png')}" alt=""><span>Invocação</span></button>
           <button class="ref-dock" data-desc-ir="codex"><img src="${DESCANSO_V1('icones/colecao.png')}" alt=""><span>Coleção</span></button>
           <button class="ref-dock ${guildaOn ? '' : 'bloqueado'}" data-desc-ir="guilda" title="${guildaOn ? 'Abrir Guilda dos Aventureiros' : 'Visite a Cidade (C1) na Campanha para abrir a Guilda'}"><img src="${DESCANSO_V1('icones/guilda.png')}" alt=""><span>Guilda</span></button>
@@ -924,6 +960,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
   // A lista escolhe o Onírico em foco; o botão Ficha abre detalhes, habilidades e evolução sem perder os controles da equipe.
   let selEq = null; // { tipo: 'col' | 'vaga', uid?, vaga? }
   let pocoesAbertas = false;
+  let uidEquipeFoco = null;
   const filtrosEquipe = { tier: '', elemento: '', classe: '', estrelas: '', ordem: 'nivel-desc' };
   const atributosFiltroEquipe = (m) => ({
     tier: String(tierDaUnidade(m)),
@@ -1091,20 +1128,16 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     </div>`;
   }
   function abaEquipe() {
-    const idle = save().idle, eq = idle.equipe || [], f = R.formacaoDe(idle);
+    const idle = save().idle, eq = idle.equipe || [];
     if (fichaUid && eq.some((o) => o.uid === fichaUid)) {
-      return `${renderPocoesEquipe(fichaUid)}${renderFichaOnirico(eq, fichaUid)}`;
+      const gerenciado = eq.find((o) => o.uid === fichaUid);
+      return `${renderPocoesEquipe(fichaUid)}
+        <section class="eq-gerenciar" aria-label="Melhorias e equipamentos de ${esc(gerenciado.especie)}">
+          <button class="btn-sec" type="button" data-eq-reliquias-uid="${esc(gerenciado.uid)}">Equipamentos e relíquias</button>
+          ${renderAcoesFicha(eq, gerenciado)}
+        </section>
+        ${renderFichaOnirico(eq, fichaUid)}`;
     }
-    const vagas = [0, 1, 2, 3].map((v) => {
-      const m = eq.find((o) => o.uid === f[v]); const sel = selEq?.tipo === 'vaga' && selEq.vaga === v;
-      if (!m) return `<button class="eq-vaga ${sel ? 'sel' : ''} vazia" data-eq-vaga="${v}"><img src="${MV1('equipe/icone-adicionar.png')}" alt="" style="width:22px;height:22px;object-fit:contain;margin-bottom:2px"><span>Posição ${v + 1}</span><small class="mut">Vazia</small></button>`;
-      const tier = tierDaUnidade(m), est = estrelasDaUnidade(m), rar = raridadeRotulo(tier);
-      return `<button class="eq-vaga ${sel ? 'sel' : ''}" data-eq-vaga="${v}">
-        <div class="mini-mold"><img class="sp" src="${arteDe(m)}" alt=""><img class="ov" src="${molduraKitV2(tier)}" alt="" onerror="this.src='${IMG(molduraDoTier(tier))}'"></div>
-        <span>${esc(m.especie)} · Nv.${m.nivel || 1}</span>
-        <small>T${tier} · ${esc(rar)} · ${badgeEstrelas(est, true)}</small>
-      </button>`;
-    }).join('');
     const atributos = eq.map(atributosFiltroEquipe);
     const visiveis = eq.filter((_, i) => Object.entries(filtrosEquipe).every(([chave, valor]) => chave === 'ordem' || !valor || atributos[i][chave] === valor));
     visiveis.sort((a, b) => {
@@ -1114,15 +1147,16 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       const delta = (Number(b.nivel) || 1) - (Number(a.nivel) || 1);
       return (filtrosEquipe.ordem === 'nivel-asc' ? -delta : delta) || a.especie.localeCompare(b.especie, 'pt-BR');
     });
-    const uidFoco = selEq?.tipo === 'col' ? selEq.uid : selEq?.tipo === 'vaga' ? f[selEq.vaga] : f.find(Boolean) || null;
-    const emFoco = eq.find((m) => m.uid === uidFoco) || eq[0];
+    const emFoco = visiveis.find((m) => m.uid === uidEquipeFoco)
+      || visiveis.find((m) => m.uid === R.formacaoDe(idle).find(Boolean))
+      || visiveis[0];
     const col = visiveis.map((m) => {
-      const na = f.indexOf(m.uid); const sel = selEq?.tipo === 'col' && selEq.uid === m.uid;
-      const tier = tierDaUnidade(m), est = estrelasDaUnidade(m), rar = raridadeRotulo(tier), cls = infoClasse(m.especie);
-      return `<div class="mini eq-col ${sel ? 'sel' : ''}${m.uid === emFoco?.uid ? ' em-foco' : ''}">
-        <button class="eq-col-focus" data-eq-col="${m.uid}" aria-label="Selecionar ${esc(m.especie)}" aria-pressed="${sel ? 'true' : 'false'}">
+      const sel = m.uid === emFoco?.uid;
+      const tier = tierDaUnidade(m), est = estrelasDaUnidade(m);
+      return `<div class="mini eq-col${sel ? ' em-foco' : ''}">
+        <button class="eq-col-focus" data-eq-foco="${esc(m.uid)}" aria-label="Selecionar ${esc(m.especie)}" aria-pressed="${sel ? 'true' : 'false'}">
         <div class="mini-mold"><img class="sp" src="${arteDe(m)}" alt="" loading="lazy"><img class="ov" src="${IMG(molduraDoTier(tier))}" alt="" onerror="this.style.display='none'"></div>
-        <span class="eq-roster-info"><b>${esc(m.especie)}</b><small>Nv.${m.nivel || 1} · <span style="color:${COR_TIER[tier] || '#cbd5e1'}">T${tier}</span> (${esc(rar)}) · ${badgeEstrelas(est, true)}<br><span class="mut">${cls.icone} ${esc(cls.nome)} · ${esc(NOME_ELEMENTO[m.elemento || ELEMENTO_DA_ESPECIE[m.especie] || 'neutro'] || m.elemento || 'Neutro')}</span>${na >= 0 ? ` · <span class="ok">Posição ${na + 1}</span>` : ''}</small></span>
+        <span class="eq-roster-info"><b>${esc(m.especie)}</b><small>Nv.${m.nivel || 1} · <span style="color:${COR_TIER[tier] || '#cbd5e1'}">T${tier}</span> · ${badgeEstrelas(est, true)}</small></span>
         </button><button class="btn-sec eq-col-ficha" data-ficha-abrir="${m.uid}" aria-label="Abrir ficha de ${esc(m.especie)}">Ficha</button>
       </div>`;
     }).join('');
@@ -1133,36 +1167,82 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     const inventarioIdle = emFoco && INVENTARIO_IDLE_HD.has(animSlug)
       ? resolverAnimacaoOnirico(emFoco.especie, 'idle', 'frente', animForma)?.url?.replace('/idle-frente.webm', '/inventario-idle-frente.webm')
       : null;
-    const rel = reliquiasDe(save()), slotsRel = emFoco ? rel.equipadas?.[emFoco.uid] || {} : {};
-    const relItems = Object.values(PARTES_RELIQUIA).map((p) => {
-      const id = slotsRel[p.id], item = id ? rel.bolsa.find((x) => x.id === id) : null;
-      return `<button class="eq-gear" data-eq-reliquias-uid="${esc(emFoco?.uid || '')}" title="${esc(p.nome)}${item ? ` · ${esc(item.conjunto)} +${item.reforco || 0}` : ' · vazio'}"><img src="${IMG(`assets/confusion/interface/feedback-rodada/icones-loot/${p.id}-base.png`)}" alt=""><b>${esc(p.nome)}</b><span>${item ? `+${item.reforco || 0} · ${esc(item.conjunto)}` : 'Vazio'}</span></button>`;
-    });
-    const armaDef = emFoco ? armaUnicaDaLinhagem(emFoco.especie) : null;
-    const armas = armasUnicasDe(save()), armaKey = armaDef?.linhagem, armaPos = armaKey ? armas.criadas?.[armaKey] : null;
-    const armaHtml = armaDef ? `<button class="eq-gear" data-eq-reliquias-uid="${esc(emFoco.uid)}" title="Arma única · abrir Relíquias"><img src="${IMG('assets/confusion/interface/feedback-rodada/icones-loot/arma-unica-base.png')}" alt=""><b>Arma única</b><span>${armaPos ? `+${armaPos.reforco || 0}` : 'Não forjada'}</span></button>` : '';
-    const formacaoCompacta = vagas;
-    return `<div class="eq-sheet eq-palco-ficha">
-      <section class="eq-sheet-panel eq-sheet-left" aria-label="Status do Onírico selecionado">
-        ${ff ? `<p class="eq-ident">${esc(NOME_ELEMENTO[ff.elemento] || ff.elemento)} · ${ff.classeInfo?.icone || ''} ${esc(ff.classe)}</p><h3>${esc(emFoco.especie)}</h3><span class="eq-ident">T${ff.tier} · ${esc(raridadeRotulo(ff.tier))} · ${badgeEstrelas(ff.estrelas)}</span>
-          <div class="eq-nivel-destaque">Nv. ${ff.nivel}</div><progress class="eq-medidor-xp" value="${xpNoNivel}" max="${xpPara(ff.nivel)}" title="${xpNoNivel} / ${xpPara(ff.nivel)} XP" aria-label="Experiência para o próximo nível"></progress>
-          <div class="eq-sheet-stat"><span>❤ HP</span><b>${Number(ff.hp).toLocaleString('pt-BR')}</b></div><div class="eq-sheet-stat"><span>⚔ Ataque</span><b>${Number(ff.ataque).toLocaleString('pt-BR')}</b></div><div class="eq-sheet-stat"><span>🛡 Defesa</span><b>${Number(ff.defesa).toLocaleString('pt-BR')}</b></div><div class="eq-sheet-stat"><span>➤ Velocidade</span><b>${Number(ff.velocidade).toLocaleString('pt-BR')}</b></div>
-          <details class="eq-bonus"><summary>Bônus aplicados</summary>Tier T${ff.tier}: +${fmtPct(ff.bonusTier)} atributos<br>Estrelas ${ff.estrelas}★: +${fmtPct(ff.bonusEstrelas)}<br>${ff.categoriaPoder === 'exclusivo_banner' ? 'Exclusivo de banner: +30% poder' : ff.categoriaPoder === 'chefe_recrutado' ? 'Chefe recrutado: +20% poder' : 'Poder base da linhagem'}</details>` : '<h3>Equipe vazia</h3><p>Adicione Oníricos à formação para ver os atributos.</p>'}
-        <div style="margin-top:9px"><b style="color:#ffe3a1;font-size:11px">FORMAÇÃO ${f.filter(Boolean).length}/4</b><div class="eq-form-compact">${formacaoCompacta}</div></div>
-        ${selEq?.tipo === 'vaga' && f[selEq.vaga] ? `<button class="btn-sec" data-eq-tirar="${selEq.vaga}" style="width:100%;margin-top:4px">Retirar da posição ${selEq.vaga + 1}</button>` : ''}${selEq ? '<button class="btn-sec" data-eq-cancelar="1" style="width:100%;margin-top:4px">Cancelar seleção</button>' : ''}
-        ${uidFoco ? `<button class="btn-pri" data-ficha-abrir="${uidFoco}" style="width:100%;margin-top:6px">Ficha &amp; Evolução</button>` : ''}
+    return `<div class="eq-sheet eq-palco-ficha eq-palco-leitura">
+      <section class="eq-sheet-panel eq-sheet-left" aria-label="Habilidades do Onírico selecionado">
+        ${ff ? `<p class="eq-ident">${esc(NOME_ELEMENTO[ff.elemento] || ff.elemento)} · ${ff.classeInfo?.icone || ''} ${esc(ff.classe)}</p>
+          <h3>${esc(emFoco.especie)}</h3><span class="eq-ident">Nv. ${ff.nivel} · T${ff.tier} · ${badgeEstrelas(ff.estrelas)}</span>
+          <progress class="eq-medidor-xp" value="${xpNoNivel}" max="${xpPara(ff.nivel)}" title="${xpNoNivel} / ${xpPara(ff.nivel)} XP" aria-label="Experiência para o próximo nível"></progress>
+          <h4>Habilidades (${ff.habilidades.length})</h4>
+          <ul class="eq-hab-lista">${ff.habilidades.map((hb) => `<li>
+            <b>${hb.icone} ${esc(hb.nome)}</b><small>Recarga: ${hb.recarga} turno${hb.recarga === 1 ? '' : 's'}</small>
+            ${hb.efeitos.length ? `<small>${hb.efeitos.map((ef) => `${ef.icone} ${esc(ef.nome)} (${ef.turnos}t)`).join(' · ')}</small>` : ''}
+          </li>`).join('')}</ul>` : '<h3>Nenhum Onírico</h3><p>Nenhum Onírico corresponde aos filtros.</p>'}
       </section>
-      <section class="eq-sheet-panel eq-sheet-stage" aria-label="Onírico e equipamentos">
-        <div class="eq-gear-col">${relItems.slice(0, 2).join('')}</div>
+      <section class="eq-sheet-panel eq-sheet-stage" aria-label="Retrato de corpo inteiro do Onírico">
         <div class="eq-sheet-art" data-eq-enquadrar="1">${emFoco ? `<img src="${esc(arteDe(emFoco))}" alt="${esc(emFoco.especie)}" loading="eager">${inventarioIdle ? `<video src="${esc(inventarioIdle)}" aria-label="Animação frontal de ${esc(emFoco.especie)}" loop muted playsinline></video>` : ''}` : '<span>Selecione um Onírico</span>'}</div>
-        <div class="eq-gear-col">${relItems.slice(2).join('')}${armaHtml}</div>
-        ${renderAcoesFicha(eq, emFoco)}
+        ${emFoco ? `<button class="btn-sec eq-leitura-ficha" data-ficha-abrir="${esc(emFoco.uid)}">${etapaTutorialInterativo(save()) === 'pocao' ? 'Abrir ficha e usar poção' : 'Ficha &amp; Evolução'}</button>` : ''}
       </section>
-      <section class="eq-sheet-panel eq-sheet-roster" aria-label="Oníricos da conta"><h4>Oníricos · ${eq.length}</h4>${renderFiltrosEquipe(atributos)}<div class="eq-sheet-roster-list">${col || '<p>Nenhum Onírico corresponde aos filtros.</p>'}</div></section>
+      <section class="eq-sheet-panel eq-sheet-roster" aria-label="Oníricos da conta">
+        <div class="eq-roster-top"><h4>Oníricos · ${visiveis.length}/${eq.length}</h4>
+          <details class="eq-filtros-menu"><summary>Filtros</summary>${renderFiltrosEquipe(atributos)}</details>
+        </div>
+        <div class="eq-sheet-roster-list">${col || '<p>Nenhum Onírico corresponde aos filtros.</p>'}</div>
+      </section>
     </div>`;
+  }
+  let vagaFormacao = 0, buscaFormacao = '';
+  function abrirFormacao() {
+    if (painel && painel !== 'formacao') {
+      historicoExp.push({ painel, aba, fichaUid });
+      if (historicoExp.length > 20) historicoExp.shift();
+    }
+    if (painel === 'descanso') origemPainelExp = 'descanso';
+    painel = 'formacao'; aba = 0; fichaUid = null; selEq = null;
+    vagaFormacao = 0; buscaFormacao = ''; render(true);
+  }
+  function atualizarBuscaFormacao() {
+    const filtro = normalizarBuscaFormacao(buscaFormacao);
+    let visiveis = 0;
+    for (const botao of modal.querySelectorAll('[data-form-uid]')) {
+      botao.hidden = !normalizarBuscaFormacao(botao.dataset.formNome).includes(filtro);
+      if (!botao.hidden) visiveis += 1;
+    }
+    const vazio = modal.querySelector('[data-form-vazio]');
+    if (vazio) vazio.hidden = visiveis !== 0;
+  }
+  function normalizarBuscaFormacao(texto) {
+    return String(texto).normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().trim();
+  }
+  function tocarFormacao(d) {
+    const idle = save().idle;
+    if (d.formVaga !== undefined) {
+      const indice = Number(d.formVaga);
+      if (!Number.isInteger(indice) || indice < 0 || indice >= R.formacaoDe(idle).length) return;
+      vagaFormacao = indice;
+    } else if (d.formRemover !== undefined) {
+      if (!R.formacaoDe(idle)[vagaFormacao] || !R.tirarDaVaga(idle, vagaFormacao)) return;
+      salvar();
+    } else if (d.formUid) {
+      if (!idle.equipe?.some((m) => m.uid === d.formUid)) return;
+      R.colocarNaVaga(idle, d.formUid, vagaFormacao);
+      salvar();
+    } else return;
+    const lista = modal.querySelector('.formacao-lista');
+    const anterior = lista?.scrollTop || 0;
+    render();
+    const novaLista = modal.querySelector('.formacao-lista');
+    if (novaLista) novaLista.scrollTop = anterior;
+    const foco = d.formUid ? Array.from(modal.querySelectorAll('[data-form-uid]')).find((b) => b.dataset.formUid === d.formUid) : modal.querySelector(`[data-form-vaga="${vagaFormacao}"]`);
+    foco?.focus({ preventScroll: true });
   }
   function tocarEquipe(d) {
     const idle = save().idle;
+    if (d.eqFoco) {
+      if ((idle.equipe || []).some((m) => m.uid === d.eqFoco)) uidEquipeFoco = d.eqFoco;
+      fichaUid = null;
+      pocoesAbertas = false;
+      return true;
+    }
     if (d.eqReliquiasUid) { reliquiasUi.uid = d.eqReliquiasUid; painel = 'reliquias'; aba = 0; return true; }
     if (d.eqPocoesToggle !== undefined) { pocoesAbertas = !pocoesAbertas; return true; }
     if (d.eqPocao) {
@@ -1199,7 +1279,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     }
     if (d.fichaFechar) { fichaUid = null; $('#exp-corpo').scrollTop = 0; return true; }
     if (d.fichaAbrir) { fichaUid = d.fichaAbrir; $('#exp-corpo').scrollTop = 0; return true; }
-    if (d.fichaEscalar) { fichaUid = null; selEq = { tipo: 'col', uid: d.fichaEscalar }; $('#exp-corpo').scrollTop = 0; return true; }
+    if (d.fichaEscalar) { abrirFormacao(); buscaFormacao = idle.equipe?.find((m) => m.uid === d.fichaEscalar)?.especie || ''; return true; }
     if (d.evoForma !== undefined) {
       const r = evoluirFormaOnirico(save(), Number(d.evoForma));
       mostrarToast(r.ok ? `${r.de} evoluiu para ${r.para} (T${r.tier})!` : r.motivo, 2800);
@@ -1538,6 +1618,10 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     if (painel === 'calaboucos') h += renderBalaoTutorialModo(save(), 'calaboucos_rel') + renderizarPainelCalaboucos(save(), calaboucosUi);
     if (painel === 'reliquias') h += renderBalaoTutorialModo(save(), 'reliquias') + renderizarPainelReliquias(save(), aba, reliquiasUi);
     if (painel === 'equipe') h += aba === 1 ? (renderBalaoTutorialModo(save(), 'domadores') + renderizarPainelDomadores(save())) : (`<div class="equipe-layout">${resumoDomadorAtivoHtml(save())}${abaEquipe()}</div>`);
+    if (painel === 'formacao') {
+      const idle = save().idle;
+      h += renderFormacao({ equipe: idle.equipe || [], formacao: R.formacaoDe(idle), vaga: vagaFormacao, arteDe, esc });
+    }
     if (painel === 'oniricos') h += abaBanner();
     if (painel === 'cacadas') h += [abaCacadas, abaCalabouco, abaChefes][aba]();
     if (painel === 'guilda') h += [abaContratos, abaFazenda, abaOficina, abaReinosGuilda][aba]();
@@ -1545,6 +1629,10 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     observadorRefugio?.disconnect();
     observadorRefugio = null;
     $('#exp-corpo').innerHTML = h;
+    if (painel === 'formacao') {
+      modal.querySelector('[data-form-busca]').value = buscaFormacao;
+      atualizarBuscaFormacao();
+    }
     if (painel === 'descanso') {
       const enquadrarVaga = (vaga) => {
         for (const media of vaga.children) enquadrarMediaRefugio(media, vaga);
@@ -1669,21 +1757,30 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     }
     origemPainelExp = p === 'descanso' ? 'campanha' : origem;
     painel = p; aba = PAINEIS[p]?.abas[a] ? a : 0; revendo = null; hvEstado = null; fichaUid = null; selEq = null; descPop = null; verCapaInv = false;
+    if (p === 'formacao') { vagaFormacao = 0; buscaFormacao = ''; }
     render(true);
     abrirModal('modal-exp');
     if (origem === 'campanhaMini') window.regiaoCampanhaMini?.suspenderParaEquipe(true);
   }
 
+  modal.addEventListener('input', (e) => {
+    if (painel !== 'formacao' || !e.target.matches('[data-form-busca]')) return;
+    buscaFormacao = e.target.value;
+    atualizarBuscaFormacao();
+  });
   modal.addEventListener('change', (e) => {
     const filtro = e.target.closest?.('select[data-eq-filtro]');
     const chave = filtro?.dataset.eqFiltro;
     if (!chave || !Object.hasOwn(filtrosEquipe, chave)) return;
     filtrosEquipe[chave] = filtro.value;
     render();
+    const menu = modal.querySelector('.eq-filtros-menu');
+    if (menu) menu.open = true;
     modal.querySelector(`[data-eq-filtro="${chave}"]`)?.focus({ preventScroll: true });
   });
   modal.addEventListener('click', (e) => {
     const t = e.target.closest('button'); if (!t) return; const d = t.dataset;
+    if (painel === 'formacao' && (d.formVaga !== undefined || d.formRemover !== undefined || d.formUid)) { tocarFormacao(d); return; }
     if (!destinoCampanhaAtivo(d.descIr) || (!CAMPANHA_PRINCIPAL_ATIVA && d.reinos)) return;
     const etapa = etapaTutorialInterativo(save());
     if (painel === 'descanso' && etapa && (d.descIr || d.descPop !== undefined || d.descFicha)) {
@@ -1794,6 +1891,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
         window.regiaoCampanhaMini.abrir();
         return;
       }
+      if (dest === 'formacao') { abrirFormacao(); return; }
       if (PAINEIS[dest]) {
         if (painel === 'descanso' && dest !== 'descanso') origemPainelExp = 'descanso';
         painel = dest; aba = 0; fichaUid = null; selEq = null; verCapaInv = false; render(true); return;
