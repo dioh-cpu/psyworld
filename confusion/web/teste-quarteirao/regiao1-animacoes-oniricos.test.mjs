@@ -33,6 +33,7 @@ const FORMAS_CONFIRMADAS = [
   ['Zunifaisca', 'zunifaisca-f2', 2, 'verde', 'lado-a-lado'],
 ];
 const DIRECOES = ['frente', 'direita', 'costas'];
+const ARQUIVOS_VAELIRION = { direita: 'costas', costas: 'direita' };
 
 test('22 formas confirmadas têm idle/andar nas três vistas entregues e cadastradas para o renderizador', () => {
   for (const [especie, slug, forma, chroma, layout] of FORMAS_CONFIRMADAS) {
@@ -58,14 +59,16 @@ test('22 formas confirmadas têm idle/andar nas três vistas entregues e cadastr
         assert.ok(kb > 1 && kb <= 600, `${slug}/${acao}-${direcao}.webm: ${kb.toFixed(1)} KB`);
         assert.ok(meta.acoes?.[acao]?.[direcao], `${slug}: metadata ${acao}-${direcao} ausente`);
         const result = resolverAnimacaoOnirico(especie, acao, direcao, forma);
+        const vista = especie === 'Vaelirion' ? ARQUIVOS_VAELIRION[direcao] || direcao : direcao;
         assert.equal(
           result?.url,
-          `../../../assets/confusion/animacoes/${slug}/${acao}-${direcao}.webm`,
+          `../../../assets/confusion/animacoes/${slug}/${acao}-${vista}.webm`,
           `${especie} F${forma} deve resolver ${acao}-${direcao}`,
         );
       }
       const esquerda = resolverAnimacaoOnirico(especie, acao, 'esquerda', forma);
-      assert.equal(esquerda?.url, `../../../assets/confusion/animacoes/${slug}/${acao}-direita.webm`, `${slug}: esquerda usa o vídeo de direita`);
+      const lateral = especie === 'Vaelirion' ? 'costas' : 'direita';
+      assert.equal(esquerda?.url, `../../../assets/confusion/animacoes/${slug}/${acao}-${lateral}.webm`, `${slug}: esquerda usa a vista direita verificada`);
       assert.equal(esquerda?.espelhar, true, `${slug}: esquerda é espelhada no runtime`);
       assert.equal(esquerda?.fallbackSimetrico, null, `${slug}: não precisa de uma segunda URL`);
       assert.ok(!fs.existsSync(path.join(dir, `${acao}-esquerda.webm`)), `${slug}: não deve gerar uma vista esquerda espelhada`);
