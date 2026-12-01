@@ -416,6 +416,7 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
       ? `🎉 Capítulo ${fase.capitulo} concluído! +${res.premios.ticketsPermanentes} Tickets Permanentes${res.premios.ticketsSemanais ? ` + ${res.premios.ticketsSemanais} Tickets Semanais!` : '!'}`
       : null;
     mostrarResultadoBatalha({
+      origem: 'campanha-mini',
       titulo: res.rapida ? '⏩ Batalha Rápida Concluída' : res.venceu ? '🏆 Vitória na Campanha Mini!' : '💀 Derrota',
       subtitulo: `Fase ${fase.id} · ${fase.nome}`,
       venceu: res.venceu !== false,
