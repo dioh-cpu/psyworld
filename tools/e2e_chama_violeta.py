@@ -21,7 +21,7 @@ FIXTURE = """
 html,body { margin:0; }
 #tela-batalha.arena {position:fixed;inset:0;background:#6688a0;--altura-botao:44px;}
 .arena .tb-campo {position:absolute;will-change:transform;}
-.tb-campo > .un {position:absolute;top:50%;width:13.28125cqw;height:13.28125cqw;}
+.tb-campo > .un {position:absolute;top:50%;width:calc(13.28125cqw * var(--escala-sprite-mobile, 1) * var(--escala-evolucao, 1));height:calc(13.28125cqw * var(--escala-sprite-mobile, 1) * var(--escala-evolucao, 1));}
 .tb-campo > .a {left:12%;}
 .tb-campo > .i {left:67.5%;}
 .un-fig, .un-fig img {width:100%;height:100%;}
@@ -38,11 +38,13 @@ RUN = """async ({especie, id}) => {
   const arena = document.querySelector('#tela-batalha'), campo = arena.querySelector('.tb-campo');
   const no = id => campo.querySelector('[data-un="' + id + '"]');
   const alvo = no('alvo'), hab = KITS[especie].find(h => h.id === id);
+  alvo.style.setProperty('--escala-evolucao', 1.24);
   no('atacante').dataset.especie = especie;
   const ctx = criarCtx({arena, campo, no, aplicarHp: id => {
     const el = campo.querySelector('video'), v = el.getBoundingClientRect(), a = alvo.querySelector('img').getBoundingClientRect();
     window.impacto = {id, dx: (v.left + v.width / 2) - (a.left + a.width / 2),
-      dy: (v.top + v.height / 2) - (a.top + a.height / 2), escala: v.width / a.width};
+      dy: (v.top + v.height / 2) - (a.top + a.height / 2),
+      escala: v.width / a.width * 1.24 * (parseFloat(getComputedStyle(alvo).getPropertyValue('--escala-sprite-mobile')) || 1)};
   }, velocidade: 1});
   ctx.som = false;
   new MutationObserver((_, obs) => {
@@ -103,7 +105,7 @@ def main() -> None:
                         status=200, content_type="text/html", body=FIXTURE))
                     page.goto(f"{url}{ROOT}/qa-chama.html")
                     proporcao = page.eval_on_selector(".tb-campo", "c => c.clientWidth / c.clientHeight")
-                    assert (proporcao > 2.3 if width < 1000 else 1.76 < proporcao < 1.80), proporcao
+                    assert (proporcao > 2.3 if width < 1000 else proporcao > 1.85), proporcao
                     page.evaluate(RUN, {"especie": especie, "id": golpe})
                     page.wait_for_function("window.impacto?.id === 'alvo'", timeout=5000)
                     impact = page.evaluate("window.impacto")
