@@ -132,6 +132,11 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     #modal-exp .exp-card:not(.modo-cena) > .exp-corpo { max-width: 980px; width: 100%; margin-left: auto; margin-right: auto; box-sizing: border-box; }
     #modal-exp .modal-head { position: static; min-height: 0; margin-bottom: 4px; padding: 4px 2px; align-items: center; gap: 6px; flex-shrink: 0; } #modal-exp .modal-head h3 { flex: 1; margin: 0; font-size: clamp(16px, 3vw, 22px); color: #fde68a; text-shadow: 0 1px 3px rgba(0,0,0,.88); }
     #modal-exp .exp-abas { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 6px; flex-shrink: 0; } #modal-exp .exp-abas button[aria-selected="true"] { background: #f3a458; color: #21110c; font-weight: 700; }
+    @media (orientation: landscape) and (max-height: 500px) {
+      #modal-exp .missoes-paineis { display: flex !important; flex-direction: column; }
+      #modal-exp .missoes-paineis > .missoes-detalhe { order: -1; width: 100%; box-sizing: border-box; }
+      #modal-exp .missoes-paineis > .missoes-lista { width: 100%; box-sizing: border-box; max-height: min(30dvh, 132px) !important; }
+    }
     #modal-exp .torres-arte { padding: 8px; background: linear-gradient(rgba(15,8,26,.84),rgba(15,8,26,.9)), url('../../../assets/confusion/interface/telas-v2/torres.webp') center / cover fixed; border-radius: 12px; }
     #modal-exp[data-tela="torres"] .btn-pri, #modal-exp[data-tela="torres"] .btn-sec { background-image: none !important; color: #fff3e7; text-shadow: 0 1px 2px #000; }
     #modal-exp[data-tela="torres"] .btn-pri { background-color: #8a4b20; border: 1px solid #f2c078; }
