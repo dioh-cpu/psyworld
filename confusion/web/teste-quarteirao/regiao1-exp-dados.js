@@ -1,4 +1,5 @@
 // Dados da Expansão 1 (só dados; as regras ficam em regiao1-exp-regras.js). Números provisórios, fáceis de ajustar.
+import { POCOES } from './regiao1-progressao.js';
 const ART = 'assets/confusion/interface/estrategia';
 
 // ---- Liberação: cada modo abre por marcos da Campanha (id de missão em regiao1-estado.js) ----
@@ -36,7 +37,7 @@ export const FAB = {
       { id: 'tonico', nome: 'Tônico de Lucidez', icone: '🧪', profissao: 'alquimia', nivelMin: 1, insumos: { fibra: 2, leite: 1 }, saida: { tonico: 1 }, seg: 20, uso: 'Calabouço: restaura 35 de Sanidade' },
       { id: 'racao', nome: 'Ração reforçada', icone: '🍲', profissao: 'cozinha', nivelMin: 1, insumos: { ovos: 2, mel: 1 }, saida: { racao: 1 }, seg: 25, uso: 'Calabouço: recupera 40% da vida da equipe' },
       { id: 'torta', nome: 'Torta de Mel', icone: '🥧', arte: 'assets/confusion/interface/expansao1/itens/torta.webp', profissao: 'cozinha', nivelMin: 2, insumos: { ovos: 2, mel: 2, leite: 1 }, saida: { torta: 1 }, seg: 30, uso: 'Guilda: pedida nos contratos diários' },
-      { id: 'elixir', nome: 'Elixir de Foco', icone: '✨', arte: 'assets/confusion/interface/expansao1/itens/elixir.webp', profissao: 'alquimia', nivelMin: 3, insumos: { cristal: 2, mel: 2 }, saida: { pocao_xp_p: 1 }, seg: 40, uso: 'Mochila de Poções: +1.500 XP (Poção de XP pequena)' },
+      { id: 'elixir', nome: 'Elixir de Foco', icone: '✨', arte: 'assets/confusion/interface/expansao1/itens/elixir.webp', profissao: 'alquimia', nivelMin: 3, insumos: { cristal: 2, mel: 2 }, saida: { pocao_xp_p: 1 }, seg: 40, uso: `Mochila de Poções: +${POCOES.pocao_xp_p.xp.toLocaleString('pt-BR')} XP (Poção de XP pequena)` },
       { id: 'tonico_concentrado', nome: 'Tônico Concentrado', icone: '⚗️', arte: 'assets/confusion/interface/expansao1/itens/tonico-concentrado.webp', profissao: 'alquimia', nivelMin: 5, insumos: { fibra: 3, cristal: 2, mel: 2 }, saida: { tonico_concentrado: 1 }, seg: 45, uso: 'Calabouço: restaura 60 de Sanidade' },
     ],
     itens: {

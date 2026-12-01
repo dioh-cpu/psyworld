@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 
 import { INICIAIS, INICIAIS_ESCOLHA_IDS } from './regiao1-conta.js';
 import { poolBanner, extrairElementosFase, pontuarOniricoParaFase, autoFormarParaFase } from './regiao1-exp-regras.js';
-import { POCOES, POCOES_XP_CFG } from './regiao1-progressao.js';
+import { POCOES, POCOES_XP_CFG, xpTotal, xpPara } from './regiao1-progressao.js';
 import { darPocao, podeUsarPocao, usarPocao } from './regiao1-halloween-regras.js';
 
 test('1. Escolhas iniciais: apenas Brasinha, Gotalume e Sementil (sem Penumbrio nem Solinho)', () => {
@@ -21,7 +21,7 @@ test('1. Escolhas iniciais: apenas Brasinha, Gotalume e Sementil (sem Penumbrio 
 });
 
 test('2. Poção de XP: valores, usos sem limite diário e qualquer Onírico (por índice ou uid) ou Domador', () => {
-  assert.equal(POCOES.pocao_xp_p.xp, 1500);
+  assert.equal(POCOES.pocao_xp_p.xp, 80);
   assert.equal(POCOES.pocao_xp_m.xp, 12000);
   assert.equal(POCOES.pocao_xp_g.xp, 90000);
   assert.equal(POCOES_XP_CFG.usosPorDia, null);
@@ -41,13 +41,28 @@ test('2. Poção de XP: valores, usos sem limite diário e qualquer Onírico (po
   darPocao(save, 'pocao_xp_p', 3);
   const chk = podeUsarPocao(save, 'u_got', 'pocao_xp_p', 2);
   assert.equal(chk.ok, true);
-  assert.equal(chk.xpTotal, 3000);
+  assert.equal(chk.xpTotal, 160);
 
   const res = usarPocao(save, 'u_got', 'pocao_xp_p', 2);
   assert.equal(res.ok, true);
   assert.equal(res.qtdUsada, 2);
   assert.equal(res.saldoRestante, 1);
   assert.ok(save.idle.banco[0].nivel > 5);
+});
+
+test('Poção pequena do começo: só um nível a partir do 5 e mantém o XP que sobrou da batalha', () => {
+  for (const sobraInicial of [0, 24, xpPara(5) - 1]) {
+    const equipe = [{ uid: 'inicial', especie: 'Brasinha', nivel: 5, xp: xpTotal(5) + sobraInicial }];
+    const save = { idle: { equipe } };
+    darPocao(save, 'pocao_xp_p', 1);
+    const prev = podeUsarPocao(save, 'inicial', 'pocao_xp_p');
+    assert.equal(prev.previsao.depois, 6);
+    const res = usarPocao(save, 'inicial', 'pocao_xp_p');
+    assert.equal(res.depois, 6);
+    assert.equal(res.sobra, sobraInicial);
+    assert.equal(res.saldoRestante, 0);
+    assert.equal(equipe[0].xp, xpTotal(6) + sobraInicial);
+  }
 });
 
 test('3. Auto formar para fase: lê elementos das ondas/inimigos e prioriza vantagem elemental + força/tier/estrelas', () => {
