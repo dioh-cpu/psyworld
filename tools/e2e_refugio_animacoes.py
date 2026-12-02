@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""E2E da reprodução idle/andar no Refúgio em três resoluções landscape."""
+"""E2E da reprodução exclusiva de Idle no Refúgio em três resoluções landscape."""
 from __future__ import annotations
 
 import argparse
@@ -73,23 +73,19 @@ def run(name: str, out: Path) -> dict[str, Any]:
               src:b.querySelector('video.ref-anim')?.currentSrc||'',
               poster:b.querySelector('img.ref-sprite')?.getAttribute('src')||''
             }))""")
-            # Hover enters walk on desktop; touch presses switch briefly to walk.
+            # Hover, foco e toque não podem trocar de clipe no Refúgio.
             first = page.locator('#modal-exp .ref-onirico').first
+            video = first.locator('video.ref-anim')
+            idle_src = video.evaluate("v=>v.currentSrc")
+            first.focus()
             if vp["mobile"]:
                 first.dispatch_event("pointerdown", {"pointerType": "touch", "bubbles": True})
-            else:
-                first.hover()
-            page.wait_for_function("""() => {
-              const v=document.querySelector('#modal-exp .ref-onirico video.ref-anim');
-              return v && v.currentSrc.includes('/andar-frente.webm') && !v.paused && v.currentTime > .03;
-            }""", timeout=10000)
-            walk_src = page.locator('#modal-exp .ref-onirico video.ref-anim').first.evaluate("v=>v.currentSrc")
-            if vp["mobile"]:
                 first.dispatch_event("pointerup", {"pointerType": "touch", "bubbles": True})
             else:
+                first.hover()
                 page.mouse.move(1, 1)
-            page.wait_for_function("""() => document.querySelector('#modal-exp .ref-onirico video.ref-anim')?.currentSrc.includes('/idle-frente.webm')""", timeout=10000)
-            idle_return = page.locator('#modal-exp .ref-onirico video.ref-anim').first.evaluate("v=>v.currentSrc")
+            page.wait_for_timeout(150)
+            idle_after_input = video.evaluate("v=>v.currentSrc")
             layout = page.evaluate("""() => {
               const box=e=>{const r=e.getBoundingClientRect();return{x:r.x,right:r.right,y:r.y,bottom:r.bottom}};
               const root=document.querySelector('#modal-exp [data-refugio="1"]');
@@ -110,8 +106,8 @@ def run(name: str, out: Path) -> dict[str, Any]:
             report = {
                 "viewport": name,
                 "idle": idle,
-                "walkSrc": walk_src,
-                "idleReturnSrc": idle_return,
+                "idleSrc": idle_src,
+                "idleAfterInput": idle_after_input,
                 "layout": layout,
                 "fallbackSemVideo": [x["name"] for x in idle if not x["hasVideo"]],
                 "cerifogoFallbackSemVideo": not cerifogo_has_video,
@@ -125,8 +121,8 @@ def run(name: str, out: Path) -> dict[str, Any]:
                 and all(x["hasVideo"] and x["active"] and x["readyState"] >= 2 and not x["paused"] for x in idle[:2])
                 and all(not x["hasVideo"] for x in idle[2:])
                 and not cerifogo_has_video
-                and "/andar-frente.webm" in walk_src
-                and "/idle-frente.webm" in idle_return
+                and "/idle-direita.webm" in idle_src
+                and idle_after_input == idle_src
                 and layout["scrollWidth"] <= vp["width"] + 1
                 and all(u["x"] >= 0 and u["right"] <= vp["width"] + 1 and u["bottom"] <= vp["height"] + 1 for u in layout["units"])
                 and not page_errors and not console_errors and not http_errors
