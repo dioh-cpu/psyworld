@@ -1,3 +1,4 @@
+import { renderRecursosHud } from './regiao1-recursos-hud.js';
 import { CAMPANHA_PRINCIPAL_ATIVA, modalCampanhaAtivo } from './regiao1-acesso-campanha.js';
 // Confusion Waves — Explorador da Região 1
 import * as THREE from 'three';
@@ -751,7 +752,6 @@ const TELA_POR_MODAL = {
   'modal-reinos': 'campanha-mini',
   'modal-hw': 'eventos',
 };
-const KIT_REC = (id) => `../../../assets/confusion/interface/kit-v2/recursos/${id}.png`;
 
 function garantirBotaoRefugioNoModal(el) {
   if (!el || MODAIS_SEM_REFUGIO.has(el.id)) return;
@@ -785,15 +785,12 @@ function garantirBotaoRefugioNoModal(el) {
   if (typeof save !== 'undefined' && save && !head.classList.contains('interface-capa')) {
     let rec = head.querySelector('.modal-recursos');
     if (!rec) {
-      rec = document.createElement('span');
+      rec = document.createElement('div');
       rec.className = 'modal-recursos';
       const ancoraAcoes = btn.parentElement !== head && btn.parentElement?.parentElement === head ? btn.parentElement : btn;
       head.insertBefore(rec, ancoraAcoes);
     }
-    const gold = Number(save.recompensas?.gold || 0).toLocaleString('pt-BR');
-    const diam = Number(save.recompensas?.diamantes || 0).toLocaleString('pt-BR');
-    const tick = Number(save.expansao?.tickets || 0);
-    rec.innerHTML = `<span class="modal-rec-pill" title="Ouro: evoluções, reforço de relíquias e compras"><img class="kit-rec-ico" src="${KIT_REC('ouro')}" alt="Ouro">${gold}</span><span class="modal-rec-pill" title="Diamantes: Passe Premium, invocações e pacotes"><img class="kit-rec-ico" src="${KIT_REC('diamante')}" alt="Diamantes">${diam}</span><span class="modal-rec-pill" title="Tickets de Invocação do Banner Permanente"><img class="kit-rec-ico" src="${KIT_REC('ticket')}" alt="Tickets">${tick}</span>`;
+    rec.innerHTML = renderRecursosHud(save);
   }
 }
 

@@ -339,6 +339,7 @@ export function fichaOnirico(u, save = null, { baseClasseMini = true } = {}) {
     nivel,
     lado: 'a',
     baseClasseMini,
+    curvaNivelMiniPiloto: baseClasseMini,
     atributosDomadorMini: baseClasseMini ? bonusAtributosDomadorMini(save) : null,
     tier,
     estrelas,
@@ -349,7 +350,9 @@ export function fichaOnirico(u, save = null, { baseClasseMini = true } = {}) {
     chefeRecrutado: Boolean(u.chefeRecrutado),
     exclusivoBanner: Boolean(u.exclusivoBanner),
   });
-  const velocidade = velocidadeFichaOnirico(clsInfo.id, nivel, estrelas, baseClasseMini);
+  const velocidade = unidadeCombate.velocidadeNivel == null
+    ? velocidadeFichaOnirico(clsInfo.id, nivel, estrelas, baseClasseMini)
+    : Math.round(unidadeCombate.velocidadeNivel);
   const kit = (unidadeCombate.kit || []).slice(0, 3).map((h) => ({
     id: h.id,
     nome: h.nome,

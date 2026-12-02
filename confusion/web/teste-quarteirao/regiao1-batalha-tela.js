@@ -5,6 +5,7 @@
 import { criarRng, criarUnidade, criarBatalha, atorAtual, executar, decidir, resumoBatalha, statsDoNivel, bonusAtributosDomadorMini, EFEITOS, LIMITE_ALIADOS } from './regiao1-estrategia-regras.js';
 import { perfilCombateEquipamento } from './regiao1-reliquias-regras.js';
 import { arteHabilidadeEquipe } from './regiao1-equipe-arte.js';
+import { progressoDoDomador } from './regiao1-progressao.js';
 import { criarEstadoDomadorBatalha } from './regiao1-domadores-regras.js';
 import { criarCtx, tocarEvento, tocarEventoDomador, duracaoEstimada, entradaChefe } from './regiao1-vfx.js';
 import { ARTE_DA_ESPECIE, LINHAS } from '../species.js';
@@ -217,6 +218,7 @@ const CSS = `
 .arena .tb-domador img { width: clamp(28px, 8vh, 42px); height: clamp(28px, 8vh, 42px); border-radius: 8px; object-fit: cover; border: 1.5px solid #ffd58c; flex: 0 0 auto; }
 .arena .tb-domador-info { min-width: 0; flex: 1; }
 .arena .tb-domador-tit { font-size: clamp(10px, 2.5vh, 12px); font-weight: 800; color: #fff3e7; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.arena .tb-domador-nv { color: #bce4ff; font-size: clamp(9px, 2.3vh, 11px); font-weight: 700; white-space: nowrap; }
 .arena .tb-domador-bar { height: 6px; margin-top: 3px; border-radius: 999px; background: rgba(255,255,255,.16); overflow: hidden; }
 .arena .tb-domador-bar i { display: block; height: 100%; background: linear-gradient(90deg, #38bdf8, #facc15); transition: width .28s ease; }
 .arena .tb-domador-hab { margin-top: 3px; font-size: clamp(9.5px, 2.2vh, 11px); font-weight: 700; color: #fde047; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -359,6 +361,7 @@ if (typeof document !== 'undefined' && !window.__velArena) { window.__velArena =
 
 // A arte efetivamente desenhada pode ter direção diferente da arte padrão da espécie.
 const DIRECAO_SPRITE_ARENA = new Map([
+  ['assets/confusion/interface/regioes/r2/chefe-ferroada.webp', 'direita'],
   ['assets/confusion/interface/batalha/poses/gotalume/horizontal.png', 'direita'],
   ['assets/confusion/interface/batalha/poses/vaelirion/horizontal.png', 'esquerda'],
   ['assets/confusion/interface/estrategia/reinos/01/oniricos/xistolim/03.png', 'esquerda'],
@@ -590,7 +593,10 @@ export function criarArena(host, { artes = {} } = {}) {
       || dom.habilidadeAtiva
       || dom.ultimaHabilidade
       || '';
-    elDom.innerHTML = `<img src="${retrato}" alt="${esc(dom.nome || 'Domador')}"><div class="tb-domador-info"><div class="tb-domador-tit">${esc(dom.nome || 'Domador')} · Nv.${dom.nivel || 1}</div><div class="tb-domador-bar"><i style="width:${pct}%"></i></div>${habNome ? `<div class="tb-domador-hab">✨ ${esc(habNome)}</div>` : ''}</div>`;
+    const nivelJogador = op?.nivelDomadorJogador;
+    const nivelInfo = nivelJogador != null
+      ? `<div class="tb-domador-nv">Domador · Nv.${nivelJogador}</div>` : '';
+    elDom.innerHTML = `<img src="${retrato}" alt="${esc(dom.nome || 'Domador')}"><div class="tb-domador-info"><div class="tb-domador-tit">${esc(dom.nome || 'Domador')} · Nv.${dom.nivel || 1}</div>${nivelInfo}<div class="tb-domador-bar"><i style="width:${pct}%"></i></div>${habNome ? `<div class="tb-domador-hab">✨ ${esc(habNome)}</div>` : ''}</div>`;
   }
   function desenharBase(op, atual) {
     const base = q('.tb-base'); if (b.fim) { base.innerHTML = ''; return; }
@@ -642,7 +648,8 @@ export function criarTelaBatalha() {
   document.addEventListener('visibilitychange', () => { if (!b) return; if (document.hidden) agendar(400); else { if (!minimizada) voltarDoFundo(); agendar(250); } });
   const ind = document.createElement('div'); ind.id = 'tela-ind'; ind.style.cssText = 'position:fixed;left:50%;top:50px;transform:translateX(-50%);z-index:64;display:none;align-items:center;gap:8px;background:rgba(33,19,41,.95);border:1px solid #c59c67;color:#fff3e7;border-radius:99px;padding:5px 8px 5px 12px;font:600 12px system-ui;pointer-events:auto'; document.body.append(ind);
   const extra = () => (typeof cfg.extraTopo === 'function' ? cfg.extraTopo() : cfg.extraTopo) ?? '<button data-fugir="1">Fugir</button>';
-  const titulo = () => ({ titulo: typeof cfg.titulo === 'function' ? cfg.titulo() : cfg.titulo, sub: (typeof cfg.sub === 'function' ? cfg.sub() : cfg.sub) || '', auto, extraTopo: extra(), arena: cfg.arena, arenaPanorama: cfg.arenaPanorama, artes: cfg.artes });
+  let nivelDomadorJogador = null;
+  const titulo = () => ({ nivelDomadorJogador, titulo: typeof cfg.titulo === 'function' ? cfg.titulo() : cfg.titulo, sub: (typeof cfg.sub === 'function' ? cfg.sub() : cfg.sub) || '', auto, extraTopo: extra(), arena: cfg.arena, arenaPanorama: cfg.arenaPanorama, artes: cfg.artes });
   function render() { if (minimizada) { desenharInd(); return 0; } return arena.atualizar(b, titulo()); }
   function desenharInd() {
     ind.style.display = minimizada && b ? 'flex' : 'none';
@@ -695,6 +702,7 @@ export function criarTelaBatalha() {
   function terminar() { arena.fim(`<b>${b.fim === 'vitoria' ? '🏆 Vitória!' : '💀 Derrota'}</b><button class="btn-pri" data-continuar="1">Continuar</button>`); }
   function abrir(c) {
     el.toggleAttribute('data-previa-hud-mini-302', Boolean(c.previaHudMini302));
+    nivelDomadorJogador = c.campanhaMini && c.save ? progressoDoDomador(c.save).nivel : null;
     cfg = c; auto = c.auto !== false; minimizada = Boolean(c.iniciarMinimizada); fechado = false; emFundoAntes = false; avisadoFim = false; if (c.semente != null) rng = criarRng(c.semente); el.style.display = minimizada ? 'none' : 'block'; desenharInd(); arena = criarArena(el, { artes: c.artes });
     const papeis = c.papeis || {};
     for (const m of c.aliados) if (m.arte) c.artes = { ...(c.artes || {}), [m.especie]: m.arte }; // arte conforme o tier do indivíduo
@@ -702,13 +710,13 @@ export function criarTelaBatalha() {
     const atributosDomadorMini = c.campanhaMini ? bonusAtributosDomadorMini(c.save) : null;
     const al = c.aliados.slice(0, LIMITE_ALIADOS).map((m, i) => {
       const equip = m.equip || (c.save && m.uid ? perfilCombateEquipamento(c.save, m.uid, statsDoNivel(m.nivel || 1, papeis[m.especie])) : null);
-      const u = criarUnidade({ id: `a${i}`, especie: m.especie, nivel: m.nivel || 1, lado: 'a', papeis, tier: m.tier ?? m.tierHW ?? m.raridade, estrelas: m.estrelas ?? m.stars ?? m.star, formaFase: m.formaFase, cadencia: m.cadencia, categoriaPoder: m.categoriaPoder, chefeRecrutado: m.chefeRecrutado, exclusivoBanner: m.exclusivoBanner, bonus: { ...(c.bonus || {}), ...(m.bonus || {}) }, equip, curvaNivelMiniPiloto: c.curvaNivelMiniPiloto === true, baseClasseMini: c.campanhaMini === true, atributosDomadorMini });
+      const u = criarUnidade({ id: `a${i}`, especie: m.especie, nivel: m.nivel || 1, lado: 'a', papeis, tier: m.tier ?? m.tierHW ?? m.raridade, estrelas: m.estrelas ?? m.stars ?? m.star, formaFase: m.formaFase, cadencia: m.cadencia, categoriaPoder: m.categoriaPoder, chefeRecrutado: m.chefeRecrutado, exclusivoBanner: m.exclusivoBanner, bonus: { ...(c.bonus || {}), ...(m.bonus || {}) }, equip, curvaNivelMiniPiloto: c.campanhaMini === true, baseClasseMini: c.campanhaMini === true, atributosDomadorMini });
       if (Number.isInteger(m.vaga)) u.vaga = m.vaga;
       return u;
     });
     const montarInimigos = (lista, pre) => lista.slice(0, 6).map(([esp, nv, elemento, op], i) => {
       const f = formaDoEncontro(esp, nv, op || {}, c.regiao ?? 1); // forma definida no encontro (e regra dos iniciais)
-      const u = criarUnidade({ id: `${pre}${i}`, especie: f.especie, nivel: nv, lado: 'i', papeis, elemento: f.substituido ? undefined : elemento, bonus: op?.bonus || {}, curvaNivelMiniPiloto: c.curvaNivelMiniPiloto === true });
+      const u = criarUnidade({ id: `${pre}${i}`, especie: f.especie, nivel: nv, lado: 'i', papeis, elemento: f.substituido ? undefined : elemento, bonus: op?.bonus || {}, curvaNivelMiniPiloto: c.campanhaMini === true });
       if (f.arte) u.arte = f.arte;
       if (f.forma) { u.forma = f.forma; u.formaFase = f.forma; }
       if (op?.chefe) {

@@ -16,7 +16,7 @@ const entre = (r, a, b) => a + Math.floor(r() * (b - a + 1));
 const sorteia = (r, lista) => lista[Math.min(lista.length - 1, Math.floor(r() * lista.length))];
 
 // ---------- unidades ----------
-// Piloto da Mini: teto do escopo de teste, não é teto de nível do jogo.
+// Teto da fórmula de combate da Mini por unidade, não é teto de nível ou XP.
 export const NIVEL_MAX_CURVA_MINI_PILOTO = 600;
 export function crescerAtributoNivelPiloto(inicial, passo, taxa, nivel) {
   const n = Math.min(NIVEL_MAX_CURVA_MINI_PILOTO, Math.max(1, Math.floor(Number(nivel) || 1)));
@@ -180,7 +180,7 @@ const NOMES_EF = { atk: ['ataque_alto', 'ataque_baixo'], def: ['defesa_alta', 'd
 const efetivo = (u, k) => { const [na, nb] = NOMES_EF[k] || [`${k}_alto`, `${k}_baixo`]; const alto = temEfeito(u, na) || temEfeito(u, `${k}_alto`) ? 0.3 : 0, baixo = temEfeito(u, nb) || temEfeito(u, `${k}_baixo`) || temEfeito(u, `${k}_baixa`) ? 0.3 : 0; return Math.max(1, u[k] * (1 + alto - baixo)); };
 
 function iniciarRodada(b) {
-  // A Mini pode testar iniciativa por velocidade de nível. Outros modos
+  // A Mini usa iniciativa por velocidade de nível. Outros modos
   // preservam nível (+1 suporte); equipamentos e efeitos não passam por esta fila.
   const vel = (u) => u.velocidadeNivel ?? u.nivel + (u.papel === 'suporte' ? 1 : 0);
   b.fila = vivos(b.ordem).sort((x, y) => vel(y) - vel(x)).map((u) => u.id);

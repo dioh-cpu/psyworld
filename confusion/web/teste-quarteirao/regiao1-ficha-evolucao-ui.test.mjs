@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { modeloFormas, renderTrilhaEvolucao } from './regiao1-ficha-evolucao-ui.js';
+import { modeloFormas, renderTrilhaEvolucao, renderEssenciasEvolucao } from './regiao1-ficha-evolucao-ui.js';
 
 const arv = { indiceAtual: 0, formas: [{ especie:'Base', arte:'base.png', atual:true }, { especie:'Segunda', arte:'segunda.png' }, { especie:'Final', arte:'final.png' }] };
 const render = (u, evo = null, doces = 0, a = arv) => renderTrilhaEvolucao({ u, evo, doces, arv:a, idx:0, esc:String, img:String, requisitosNormal:'' });
@@ -20,4 +20,23 @@ test('Halloween preserva a forma atual e não oferece evolução por doces', () 
   const a = { especie:'Abyssar', tierHW:5 };
   assert.deepEqual(modeloFormas(a, arv, null).formas.map((x) => Boolean(x.arte)), [false,false,true]);
   assert.deepEqual(estados(render(a)), ['indisponivel','indisponivel','atual']);
+});
+
+test('requisitos e ações ficam no mesmo grid, sem remover controles', () => {
+  const html = renderTrilhaEvolucao({ u:{}, arv, esc:String, img:String,
+    requisitosNormal:'<div class="cw-evo-requisitos">Próxima forma</div>',
+    acoesFicha:'<section class="eq-gerenciar">Level +, Star Up, Equipamentos e relíquias</section>',
+  });
+  assert.match(html, /class="cw-evo-par">\s*<div class="cw-evo-requisitos">Próxima forma<\/div>\s*<section class="eq-gerenciar">Level \+, Star Up, Equipamentos e relíquias<\/section>/);
+});
+
+test('essências exibem apenas requisitos reais, arte por tamanho e cor do par', () => {
+  const opt = { parEssencia:'ignea', essenciaNome:'Essência Ígnea', custoEssencias:{menor:20,media:5,maior:0}, saldoEssencias:{ menor:0, media:5 } };
+  const html = renderEssenciasEvolucao(opt, String, String);
+  assert.match(html, /--cw-evo-essencia-cor:#ff9969/);
+  assert.match(html, /data-porte="menor" data-suficiente="false"[\s\S]+essencia-menor.png[\s\S]+Essência Ígnea[\s\S]+0\/20/);
+  assert.match(html, /data-porte="media" data-suficiente="true"[\s\S]+essencia-media.png[\s\S]+5\/5/);
+  assert.doesNotMatch(html, /essencia-maior.png/);
+  const mares = renderEssenciasEvolucao({...opt,parEssencia:'mares'}, String, String);
+  assert.match(mares, /--cw-evo-essencia-cor:#73d5f1/);
 });

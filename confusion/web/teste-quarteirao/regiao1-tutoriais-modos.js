@@ -50,7 +50,7 @@ export const TUTORIAIS_MODOS = {
     id: 'missoes',
     icone: '📜',
     titulo: 'Missões',
-    texto: 'Conclua Marcos permanentes e missões Paralelas para resgatar ouro, diamantes, poções e Essências. Cada marco paga uma vez.',
+    texto: 'Conclua Marcos permanentes e missões secundárias para resgatar ouro, diamantes, poções e Essências. Cada marco paga uma vez.',
   },
   torres: {
     id: 'torres',

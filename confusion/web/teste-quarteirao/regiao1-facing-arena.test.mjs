@@ -34,6 +34,7 @@ test('Trovoresta usa estática lateral íntegra na arena, sem remover o cadastro
 
 test('fallback estático orienta a arte final exata, não toda uma espécie', () => {
   const casos = [
+    ['Ferroada Rubra',null,'assets/confusion/interface/regioes/r2/chefe-ferroada.webp',1],
     ['Gotalume',1,undefined,1],
     ['Vaelirion',3,undefined,-1],
     ['Xistolim',3,'assets/confusion/interface/estrategia/reinos/01/oniricos/xistolim/03.png',-1],

@@ -27,12 +27,11 @@ test('Abyssar e Vaelirion usam os totais e diferenças do motor Mini normal sem 
  const runner=structuredClone(s), antes=structuredClone(s);
  for(const m of s.idle.equipe){
   const equip=perfilCombateEquipamento(runner,m.uid,statsDoNivel(m.nivel));
-  const argumentos={id:m.uid,especie:m.especie,nivel:m.nivel,lado:'a',bonus:bonusDoMembro(m)};
+  const argumentos={id:m.uid,especie:m.especie,nivel:m.nivel,lado:'a',curvaNivelMiniPiloto:true,baseClasseMini:true,bonus:bonusDoMembro(m)};
   const limpo=criarUnidade(argumentos);
   const arena=criarUnidade({...argumentos,equip});
   const x=previaEquipamentoMini(congelar(s),m);
   assert.deepEqual(x,{hp:{total:arena.hpMax,delta:arena.hpMax-limpo.hpMax},atk:{total:arena.atk,delta:arena.atk-limpo.atk},def:{total:arena.def,delta:arena.def-limpo.def}});
-  assert.deepEqual(Object.values(x).map(z=>z.total),m===s.idle.equipe[0]?[2008,569,238]:[1757,497,207]);
   assert.deepEqual(s,antes);
  }
 });

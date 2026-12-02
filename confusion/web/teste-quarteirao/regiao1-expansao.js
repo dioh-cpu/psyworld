@@ -1,7 +1,8 @@
 import { molduraUnicaDoTier } from './regiao1-molduras-tier.js';
+import { renderRecursosHud } from './regiao1-recursos-hud.js';
 import { apresentacaoElemento, marcaElemento } from './regiao1-icone-elemento.js';
 import { previaEquipamentoMini } from './regiao1-ficha-equip-mini.js';
-import { CSS_FICHA_EVOLUCAO, renderTrilhaEvolucao } from './regiao1-ficha-evolucao-ui.js';
+import { CSS_FICHA_EVOLUCAO, renderEssenciasEvolucao, renderTrilhaEvolucao } from './regiao1-ficha-evolucao-ui.js';
 import { temaDeEquipe, retratoEquipe, arteHabilidadeEquipe } from './regiao1-equipe-arte.js';
 import { CSS_HABILIDADES_EQUIPE, instalarDetalhesHabilidadesEquipe, renderHabilidadeEquipe } from './regiao1-equipe-habilidades-ui.js';
 import { atualizarColecaoFormacao, atualizarPedidoFormacao, CSS_FORMACAO, lerMinimosFormacao, novosFiltrosFormacao, renderFormacao } from './regiao1-formacao-ui.js';
@@ -388,6 +389,8 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     /* O botão global de tela cheia pode ocupar a ponta direita dos Atalhos. */
     #modal-exp .ref-pop.topo h5 { padding-inline-end: 42px; }
     #modal-exp .ref-pop h5 { margin: 0 0 6px; color: #fde68a; font-size: 12.5px; display: flex; justify-content: space-between; align-items: center; }
+    #modal-exp .ref-guia-missoes p { margin: 0 0 8px; color: #fff3e7; font-size: 12px; line-height: 1.35; }
+    #modal-exp .ref-guia-missoes .ref-pop-btn { min-height: 44px; }
     #modal-exp .ref-pop-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; }
     #modal-exp .ref-pop-btn { display: flex; align-items: center; gap: 7px; padding: 7px 8px; border-radius: 8px; background: #2c1a3c; border: 1px solid #6b4a52; color: #fff3e7; font-size: 11.5px; font-weight: 600; cursor: pointer; text-align: left; }
     #modal-exp .ref-pop-btn img { width: 20px; height: 20px; object-fit: contain; flex: 0 0 20px; }
@@ -770,7 +773,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
   const estiloFichaEvolucao = document.createElement('style');
   estiloFichaEvolucao.textContent = CSS_FICHA_EVOLUCAO;
   document.head.append(estiloFichaEvolucao);
-  modal.innerHTML = '<div class="modal-card exp-card" role="dialog" aria-modal="true"><header class="modal-head"><h3 id="exp-titulo"></h3><span id="exp-recursos" class="modal-recursos" hidden></span><button class="btn-sec" id="exp-rever" hidden>Rever tutorial</button><button class="btn-fechar" id="exp-fechar" aria-label="Fechar">✕</button></header><nav class="exp-abas" id="exp-abas"></nav><div class="exp-corpo" id="exp-corpo"></div></div>';
+  modal.innerHTML = '<div class="modal-card exp-card" role="dialog" aria-modal="true"><header class="modal-head"><h3 id="exp-titulo"></h3><div id="exp-recursos" class="modal-recursos" hidden></div><button class="btn-sec" id="exp-rever" hidden>Rever tutorial</button><button class="btn-fechar" id="exp-fechar" aria-label="Fechar">✕</button></header><nav class="exp-abas" id="exp-abas"></nav><div class="exp-corpo" id="exp-corpo"></div></div>';
   instalarDetalhesHabilidadesEquipe(modal);
   document.body.append(modal);
   const crise = document.createElement('div'); crise.id = 'exp-crise'; document.body.append(crise);
@@ -797,7 +800,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     torres: { titulo: '🗼 Torres', abas: ['Torres Elementais', 'Torres Únicas'], tut: null },
     calaboucos: { titulo: '🏰 Calabouços', abas: ['Calabouços'], tut: null },
     reliquias: { titulo: '💎 Relíquias & Essências', abas: ['Relíquias', 'Essências'], tut: null },
-    missoes: { titulo: '📜 Missões', abas: ['Marcos', 'Paralelas', 'Campanha'], tut: null },
+    missoes: { titulo: '📜 Missões', abas: ['Marcos', 'Secundárias', 'Campanha'], tut: null },
     equipe: { titulo: '⚔️ Equipe', abas: ['Oníricos', 'Domadores'], tut: null },
     formacao: { titulo: '⚔️ Formação', abas: ['Formação'], tut: null },
     oniricos: { titulo: '🎫 Invocação', abas: ['Invocação'], tut: 'banner' },
@@ -883,8 +886,6 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     const autoOn = Boolean(idle.autoCaca?.ativo);
     const nvDomador = progressoDoDomador(s).nivel;
     const nomeJogador = s.conta?.nome || 'Azazel';
-    const gold = Number(s.recompensas?.gold || 0).toLocaleString('pt-BR');
-    const diamantes = Number(s.recompensas?.diamantes || 0).toLocaleString('pt-BR');
     const passe = infoPasse(s);
     const hwOn = Boolean(window.regiaoHW?.liberado?.());
     const guildaOn = R.aberto(s, 'guilda');
@@ -923,17 +924,22 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       ];
       popHtml = `<div class="ref-pop"><h5><span>⚔️ Modos de Batalha</span><button class="btn-sec" data-desc-pop="" style="padding:2px 7px;font-size:11px">✕</button></h5>
         <div class="ref-pop-grid">${modosBat.map((b) => `<button class="ref-pop-btn" data-desc-ir="${b.acao}"><img src="${DESCANSO_V1(`icones/${b.ico}`)}" alt=""><span>${esc(b.tit)}</span></button>`).join('')}</div></div>`;
+    } else if (descPop === 'missoes') {
+      popHtml = `<section class="ref-pop ref-guia-missoes" aria-label="Guia de missões">
+        <h5><span>Não sabe por onde continuar?</span><button type="button" class="btn-sec" aria-label="Fechar guia de missões" data-desc-pop="" style="padding:2px 7px;font-size:11px">✕</button></h5>
+        <p>Veja o próximo objetivo da campanha ou faça missões secundárias para ganhar recompensas.</p>
+        <div class="ref-pop-grid">
+          <button type="button" class="ref-pop-btn" data-desc-missoes="2">Missões principais</button>
+          <button type="button" class="ref-pop-btn" data-desc-missoes="1">Missões secundárias</button>
+        </div>
+      </section>`;
     } else if (descPop === 'atalhos') {
       const extras = [
         ...(CAMPANHA_PRINCIPAL_ATIVA ? [{ acao: 'mundo', ico: 'reinos.png', tit: 'Mundo (10 sistemas)' }] : []),
-        { acao: 'passe', ico: 'passe.png', tit: 'Passe & Login' },
-        { acao: 'mochila', ico: 'mochila.png', tit: 'Mochila' },
-        { acao: 'codex', ico: 'colecao.png', tit: 'Codex Onírico' },
         ...(CAMPANHA_PRINCIPAL_ATIVA ? [{ acao: 'regioes', ico: 'reinos.png', tit: 'Regiões (12)' }] : []),
         ...(CAMPANHA_PRINCIPAL_ATIVA && reinosOn ? [{ acao: 'reinos', ico: 'reinos.png', tit: 'Reinos' }] : []),
         { acao: 'loja', ico: 'loja.png', tit: hwOn ? 'Loja da Torre' : 'Vote & Ganhe' },
         { acao: 'config', ico: 'atalhos.png', tit: 'Configurações' },
-        { acao: 'formacao', ico: 'batalhas.png', tit: 'Formação' },
         { acao: 'menu', ico: 'casa.png', tit: 'Menu Principal' },
       ];
       popHtml = `<div class="ref-pop topo"><h5><span>Atalhos do Refúgio</span><button class="btn-sec" aria-label="Fechar atalhos" data-desc-pop="" style="padding:2px 7px;font-size:11px">✕</button></h5>
@@ -947,8 +953,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
           <span><b>${esc(nomeJogador)}</b><small>Domador · Nv.${nvDomador}</small></span>
         </button>
         <div class="ref-moedas">
-          <span class="ref-pill" title="Ouro: moeda para evoluções, reforço de relíquias e compras na loja"><img class="kit-rec-ico" src="${KIT_V2('recursos/ouro.png')}" alt="Ouro">${gold}</span>
-          <span class="ref-pill" title="Diamantes: moeda premium para Passe, invocações e bônus especiais"><img class="kit-rec-ico" src="${KIT_V2('recursos/diamante.png')}" alt="Diamantes">${diamantes}</span>
+          <div class="modal-recursos">${renderRecursosHud(s)}</div>
           <button class="ref-btn-ico" data-desc-pop="${descPop === 'atalhos' ? '' : 'atalhos'}" title="Atalhos" aria-label="Atalhos"><img src="${DESCANSO_V1('icones/atalhos.png')}" alt=""></button>
         </div>
       </div>
@@ -959,7 +964,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
         <button data-desc-ir="torres"><img src="${DESCANSO_V1('icones/torre.png')}" alt=""><span>Torres</span></button>
         <button data-desc-ir="calaboucos"><img src="${DESCANSO_V1('icones/calabouco.png')}" alt=""><span>Calabouços</span></button>
         <button data-desc-ir="reliquias"><img src="${DESCANSO_V1('icones/mochila.png')}" alt=""><span>Relíquias</span></button>
-        <button data-desc-ir="missoes"><img src="${DESCANSO_V1('icones/missoes.png')}" alt=""><span>Missões${temAvisoMissoes(save()) ? ' ●' : ''}</span></button>
+        <button type="button" data-desc-pop="${descPop === 'missoes' ? '' : 'missoes'}" data-ref-guia-missoes aria-expanded="${descPop === 'missoes'}"><img src="${DESCANSO_V1('icones/missoes.png')}" alt=""><span>Missões${temAvisoMissoes(save()) ? ' ●' : ''}</span></button>
         <button data-desc-ir="eventos"><img src="${DESCANSO_V1('icones/eventos.png')}" alt=""><span>Eventos</span></button>
       </div>
       <button class="ref-passe" data-desc-ir="passe">
@@ -1002,8 +1007,6 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     const s = save(), e = exp(), pool = R.poolBanner(), gInv = R.invocacoesGratisDe(s);
     const invocacaoTutorial = etapaTutorialInterativo(s) === 'invocacao_11';
     const ate10 = 10 - ((e.pulls || 0) % 10);
-    const gold = Number(s.recompensas?.gold || 0).toLocaleString('pt-BR');
-    const diamantes = Number(s.recompensas?.diamantes || 0).toLocaleString('pt-BR');
     const hwOn = Boolean(window.regiaoHW?.liberado?.());
     // Elenco de destaque real do Banner Permanente (com Tatuveludo T5 Lendária centralizado)
     const ordemPalco = ['Cervomusgo', 'Fanalino', 'Tatuveludo', 'Cobrabúfalo', 'Xistolim'];
@@ -1027,9 +1030,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
           <h4>Invocação</h4>
         </div>
         <div class="ref-moedas">
-          <span class="ref-pill" title="Ouro: evoluções, reforço de relíquias e compras"><img class="kit-rec-ico" src="${KIT_V2('recursos/ouro.png')}" alt="Ouro">${gold}</span>
-          <span class="ref-pill" title="Diamantes: Passe Premium, invocações e bônus especiais"><img class="kit-rec-ico" src="${KIT_V2('recursos/diamante.png')}" alt="Diamantes">${diamantes}</span>
-          <span class="ref-pill" title="Tickets do Banner Permanente Adventurer"><img class="exp-ico" src="${INV_V1('tickets/adventurer.png')}" alt="Tickets">${e.tickets}</span>
+          <div class="modal-recursos">${renderRecursosHud(s)}</div>
           <span class="ref-pill" title="Invocações grátis: +${gInv.porDia} por dia, acumulam até ${gInv.max}">🎁 ${gInv.saldo}/${gInv.max}${gInv.proximaEmMs != null ? ` · +${gInv.porDia} em ${Math.floor(gInv.proximaEmMs / 3600000)}h${String(Math.floor(gInv.proximaEmMs / 60000) % 60).padStart(2, '0')}` : ' · cheio'}</span>
           <button class="btn-sec" data-inv-capa="1" style="padding:4px 8px;font-size:11px">${verCapaInv ? 'Ver Elenco' : 'Ver Capa'}</button>
         </div>
@@ -1117,7 +1118,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     }).join('')}</div>`;
   }
   const arteDe = (m) => (m?.arte ? IMG(m.arte) : arteDoIndividuo(m) ? `../../../${arteDoIndividuo(m)}` : artePequena(m.especie));
-  function renderFichaOnirico(eq, uid) {
+  function renderFichaOnirico(eq, uid, acoesFicha) {
     const idx = eq.findIndex((o) => o.uid === uid);
     if (idx < 0) return '';
     const m = eq[idx];
@@ -1126,27 +1127,18 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     if (!f) return '';
     const arv = f.arvore;
     const evo = consultarEvolucaoForma(save(), idx);
-    const essHtml = evo?.custoEssencias
-      ? ['menor', 'media', 'maior']
-          .filter((t) => (evo.custoEssencias[t] || 0) > 0)
-          .map((t) => {
-            const need = evo.custoEssencias[t];
-            const have = evo.saldoEssencias?.[t] || 0;
-            const rot = t === 'menor' ? 'Menor' : t === 'media' ? 'Média' : 'Maior';
-            return `<span class="tag" style="color:${have >= need ? '#86efac' : '#fca5a5'}">💠 ${esc(evo.essenciaNome)} ${rot}: ${have}/${need}</span>`;
-          }).join(' ')
-      : '';
+    const essHtml = renderEssenciasEvolucao(evo, esc, IMG);
     const requisitosNormal = arv.bloqueada
       ? `<p class="cw-evo-requisitos">${esc(arv.motivoBloqueio || 'Evolução bloqueada.')}</p>`
       : arv.proxima ? `<div class="cw-evo-requisitos">
         <b>Próxima forma: ${esc(arv.proxima.para)}</b>
         <p>Nível: ${f.nivel}/${evo.nivelMinimo} · Fragmentos (${esc(NOME_ELEMENTO[evo.elemento] || evo.elemento)}): ${evo.saldo}/${evo.custo}</p>
-        ${essHtml ? `<p>${essHtml}</p>` : ''}
+        ${essHtml}
         <button class="btn-pri" data-evo-forma="${idx}" ${evo.podeEvoluir ? '' : 'disabled'}>Evoluir</button>
         ${!evo.temEssencias ? '<button class="btn-sec" data-desc-ir="torres">Onde conseguir essências</button>' : ''}
         ${renderBalaoTutorialModo(save(), 'evolucao_essencias')}
       </div>` : `<p class="cw-evo-requisitos">${arv.possuiArvore ? 'Forma final alcançada.' : 'Esta espécie não tem outra forma cadastrada.'}</p>`;
-    const arvoreHtml = renderTrilhaEvolucao({ u:m, arv, evo, esc, img:IMG, requisitosNormal });
+    const arvoreHtml = renderTrilhaEvolucao({ u:m, arv, evo, esc, img:IMG, requisitosNormal, acoesFicha });
     return `<div class="bl mv1-ficha cw-ficha-evo" id="ficha-onirico">
       <div class="card-on" style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap">
         <h4>${esc(f.especie)}</h4>
@@ -1213,14 +1205,14 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     const idle = save().idle, eq = idle.equipe || [];
     if (fichaUid && eq.some((o) => o.uid === fichaUid)) {
       const gerenciado = eq.find((o) => o.uid === fichaUid);
-      const ficha = renderFichaOnirico(eq, fichaUid);
-      const pocoes = renderPocoesEquipe(fichaUid);
       const melhorias = `<section class="eq-gerenciar" aria-label="Melhorias e equipamentos de ${esc(gerenciado.especie)}">
+          <h5>Melhorias do Onírico</h5>
           <button class="btn-sec" type="button" data-eq-reliquias-uid="${esc(gerenciado.uid)}">Equipamentos e relíquias</button>
           ${renderAcoesFicha(eq, gerenciado)}
         </section>`;
       // Na lição obrigatória a poção continua no início, ao alcance da seta.
-      return etapaTutorialInterativo(save()) === 'pocao' ? pocoes + ficha + melhorias : ficha + pocoes + melhorias;
+      const pocoesTutorial = etapaTutorialInterativo(save()) === 'pocao' ? renderPocoesEquipe(fichaUid) : '';
+      return pocoesTutorial + renderFichaOnirico(eq, fichaUid, melhorias);
     }
     const atributos = eq.map(atributosFiltroEquipe);
     const visiveis = eq.filter((_, i) => Object.entries(filtrosEquipe).every(([chave, valor]) => chave === 'ordem' || !valor || atributos[i][chave] === valor));
@@ -1794,11 +1786,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     if (recEl) {
       recEl.hidden = ehCena;
       if (!ehCena) {
-        const sAtual = save();
-        const gold = Number(sAtual.recompensas?.gold || 0).toLocaleString('pt-BR');
-        const diam = Number(sAtual.recompensas?.diamantes || 0).toLocaleString('pt-BR');
-        const tick = Number(sAtual.expansao?.tickets || 0);
-        recEl.innerHTML = `<span class="modal-rec-pill" title="Ouro"><img class="kit-rec-ico" src="${KIT_V2('recursos/ouro.png')}" alt="">${gold}</span><span class="modal-rec-pill" title="Diamantes"><img class="kit-rec-ico" src="${KIT_V2('recursos/diamante.png')}" alt="">${diam}</span><span class="modal-rec-pill" title="Tickets"><img class="kit-rec-ico" src="${KIT_V2('recursos/ticket.png')}" alt="">${tick}</span>`;
+        recEl.innerHTML = renderRecursosHud(save());
       }
     }
     $('#exp-abas').innerHTML = P.abas.length > 1 ? P.abas.map((a, i) => `<button class="btn-sec" role="tab" aria-selected="${i === aba}" data-aba="${i}">${esc(a)}</button>`).join('') : '';
@@ -2114,7 +2102,18 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       if (painel === 'missoes' && aba === 2) modal.querySelector('[data-aba="2"]')?.focus({ preventScroll: true });
       return;
     }
-    if (d.descPop !== undefined) { descPop = d.descPop || null; render(); return; }
+    if (painel === 'descanso' && (d.descMissoes === '1' || d.descMissoes === '2')) {
+      abrir('missoes', Number(d.descMissoes), 'descanso');
+      modal.querySelector('[data-aba][aria-selected="true"]')?.focus({ preventScroll: true });
+      return;
+    }
+    if (d.descPop !== undefined) {
+      const guiaMissoes = descPop === 'missoes' || d.descPop === 'missoes';
+      descPop = d.descPop || null;
+      render();
+      if (guiaMissoes) modal.querySelector(descPop === 'missoes' ? '[data-desc-missoes="2"]' : '[data-ref-guia-missoes]')?.focus({ preventScroll: true });
+      return;
+    }
     if (d.invCapa !== undefined) { verCapaInv = !verCapaInv; render(); return; }
     if (d.descFicha) { if (painel) historicoExp.push({ painel, aba, fichaUid }); origemPainelExp = 'descanso'; painel = 'equipe'; aba = 0; fichaUid = d.descFicha; selEq = null; descPop = null; render(true); return; }
     if (d.descIr) {

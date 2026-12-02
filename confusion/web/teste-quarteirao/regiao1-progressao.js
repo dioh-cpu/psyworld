@@ -170,8 +170,7 @@ for (const lin of LINHAGENS_REINOS) {
   if (formas?.final) CLASSE_DA_ESPECIE[formas.final] = lin.classe;
 }
 
-// Velocidade permanente informada na ficha. A iniciativa padrão da Mini
-// ainda segue o nível; a curva experimental mantém os valores próprios.
+// Referência fora da Mini; a ficha da Mini usa a velocidade do motor de combate.
 const VELOCIDADE_FICHA_BASE = Object.freeze({ assassino: 120, guerreiro: 110, suporte: 105, mago: 105, tanque: 90 });
 export function velocidadeFichaOnirico(classe, nivel, estrelas = 1, baseClasseMini = true) {
   const base = !baseClasseMini && classe === 'guerreiro' ? 100 : Object.hasOwn(VELOCIDADE_FICHA_BASE, classe) ? VELOCIDADE_FICHA_BASE[classe] : 90;

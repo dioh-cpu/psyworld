@@ -384,6 +384,7 @@
     .mv1-ico { width: 15px; height: 15px; object-fit: contain; vertical-align: -2px; }
 </style>
 <link rel="stylesheet" href="./regiao1-interface.css">
+<link rel="stylesheet" href="./regiao1-configuracoes.css">
 <link rel="stylesheet" href="./regiao1-missoes-estilo.css">
 <script type="importmap">{"imports": {"three": "../vendor/three.module.min.js"}}</script>
 <link rel="stylesheet" href="./regiao1-atributos-ui.css">
@@ -662,24 +663,27 @@
 
 <!-- Modal Configurações -->
 <div id="modal-config" class="modal-bg">
-  <div class="modal-card">
-    <div class="modal-head"><h3>Configurações</h3><button class="btn-fechar" data-fechar="modal-config" aria-label="Fechar">✕</button></div>
-    <div class="card-row"><span>Idioma</span><select id="cfg-idioma" class="btn-sec"><option value="pt">Português</option><option value="en">English</option><option value="es">Español</option></select></div>
-    <div class="card-row"><span>Perspectiva da Campanha</span><select id="cfg-perspectiva" class="btn-sec"><option value="vilao">Vilão (Azazel / Trevas)</option><option value="heroi">Herói (Luz)</option></select></div>
-    <div class="card-row"><span>Modo de Campanha</span><select id="cfg-modo-camp" class="btn-sec"><option value="completa">Aventura Completa</option><option value="farm">Foco em Farm / Itens</option></select></div>
-    <div class="card-row"><span>Tamanho da HUD (<b id="cfg-hud-escala-val">100%</b>)</span><input id="cfg-hud-escala" type="range" min="80" max="115" value="100"></div>
-    <div class="card-row"><span>Limite de FPS</span><select id="cfg-fps" class="btn-sec"><option value="60">60 FPS</option><option value="30">30 FPS (Economia)</option></select></div>
-    <label class="chk-pill" style="white-space:normal;text-align:left;max-width:100%;box-sizing:border-box;width:100%"><input type="checkbox" id="cfg-dano" checked> Mostrar números de dano flutuantes</label>
-    <div class="cfg-acoes" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;margin-top:10px;width:100%">
-      <button class="btn-sec" id="btn-instalar-pwa">📲 Instalar Jogo (PWA)</button>
-      <button class="btn-sec" id="btn-simular-afk">⏱️ Testar 2h Offline</button>
-      <button class="btn-sec" id="btn-refazer-tutorial">📖 Refazer Tutorial</button>
-      <button class="btn-sec" id="btn-exportar-save">☁️ Copiar Save JSON</button>
-      <button class="btn-sec" id="btn-sair-conta" style="border-color:#f87171;color:#fca5a5">🚪 Sair da conta</button>
+  <div class="modal-card cfg-cartao" role="dialog" aria-modal="true" aria-labelledby="cfg-titulo">
+    <div class="modal-head"><h3 id="cfg-titulo">Configurações</h3><button class="btn-fechar" data-fechar="modal-config" aria-label="Fechar">✕</button></div>
+    <div class="cfg-corpo">
+      <section class="cfg-secao" aria-labelledby="cfg-jogo">
+        <h4 id="cfg-jogo">Interface e desempenho</h4>
+        <label class="cfg-linha"><span>Idioma</span><select id="cfg-idioma" class="btn-sec"><option value="pt">Português</option><option value="en">English</option><option value="es">Español</option></select></label>
+        <label class="cfg-linha"><span>Tamanho da HUD (<b id="cfg-hud-escala-val">100%</b>)</span><input id="cfg-hud-escala" type="range" min="80" max="115" value="100"></label>
+        <label class="cfg-linha"><span>Limite de FPS</span><select id="cfg-fps" class="btn-sec"><option value="60">60 FPS</option><option value="30">30 FPS (Economia)</option></select></label>
+        <label class="cfg-linha"><span>Mostrar números de dano flutuantes</span><input type="checkbox" id="cfg-dano" checked></label>
+      </section>
+      <section class="cfg-secao" aria-labelledby="cfg-conta">
+        <h4 id="cfg-conta">Jogo e conta</h4>
+        <div class="cfg-acoes">
+          <button class="btn-sec" id="btn-instalar-pwa">📲 Instalar Jogo (PWA)</button>
+          <button class="btn-sec" id="btn-refazer-tutorial">📖 Refazer Tutorial</button>
+          <button class="btn-sec" id="btn-exportar-save">☁️ Copiar Save JSON</button>
+          <button class="btn-sec" id="btn-sair-conta">🚪 Sair da conta</button>
+        </div>
+      </section>
     </div>
-    <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px">
-      <button class="btn-pri" id="btn-cfg-salvar">Salvar</button>
-    </div>
+    <footer class="cfg-rodape"><button class="btn-pri" id="btn-cfg-salvar">Salvar configurações</button></footer>
   </div>
 </div>
 

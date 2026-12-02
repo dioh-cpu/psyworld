@@ -39,7 +39,7 @@ test('Mini mantém tier, estrelas, lados, efeito de relíquia e CD; modo normal 
  assert.equal(n.velocidadeNivel,undefined);assert.ok(a.hpMax>n.hpMax);
  assert.deepEqual(statsDoNivel(20,'ataque'),statsDoNivel(20,'ataque','mago'));
 });
-test('a maior velocidade age primeiro somente quando opt-in; o limite do piloto cobre todos os níveis de fases', ()=>{
+test('a maior velocidade age primeiro na Mini; o teto de cálculo cobre todos os níveis de fases', ()=>{
  const par=(p)=>[
   criarUnidade({id:'p',especie:'Abyssar',lado:'a',nivel:50,curvaNivelMiniPiloto:p}),
   criarUnidade({id:'i',especie:'Vaelirion',lado:'i',nivel:51,curvaNivelMiniPiloto:p}),
@@ -53,11 +53,22 @@ test('a maior velocidade age primeiro somente quando opt-in; o limite do piloto 
    assert.ok(x>0&&Number.isSafeInteger(Math.round(x)));
  }
 });
-test('opt-in é explícito, somente no seletor Mini e não guarda a preferência no save', ()=>{
+test('curva é padrão da Mini e não usa o antigo controle ou preferência', ()=>{
  const page=readFileSync(new URL('./regiao1-campanha-mini.js',import.meta.url),'utf8');
- assert.match(page,/data-cm-curva-piloto aria-pressed="false"/);
- assert.match(page,/sessionStorage\.setItem\(CHAVE_CURVA_MINI_PILOTO/);
- assert.match(page,/const curvaNivelMiniPiloto = usarCurvaPiloto && niveis\.every/);
+ assert.doesNotMatch(page,/data-cm-curva-piloto|cw_mini_curva_nivel_piloto|Curva de teste/);
+ assert.match(page,/campanhaMini: true/);
  const adapt=readFileSync(new URL('./regiao1-batalha-tela.js',import.meta.url),'utf8');
- assert.equal((adapt.match(/curvaNivelMiniPiloto: c\.curvaNivelMiniPiloto === true/g)||[]).length,2);
+ assert.equal((adapt.match(/curvaNivelMiniPiloto: c\.campanhaMini === true/g)||[]).length,2);
+});
+
+test('níveis além do teto só limitam o cálculo da Mini sem editar nível ou voltar à curva linear', ()=>{
+ const teto = NIVEL_MAX_CURVA_MINI_PILOTO;
+ const emitir = (nivel, curvaNivelMiniPiloto) => criarUnidade({
+   id:'a', lado:'a', especie:'Abyssar', nivel, curvaNivelMiniPiloto,
+ });
+ const noTeto = emitir(teto, true), veterano = emitir(teto+80, true);
+ assert.equal(veterano.nivel, teto+80);
+ for (const k of ['hpMax','atk','def','velocidadeNivel']) assert.equal(veterano[k], noTeto[k]);
+ assert.equal(emitir(teto+80, false).velocidadeNivel, undefined);
+ assert.ok(emitir(teto+80, false).hpMax > emitir(teto, false).hpMax);
 });

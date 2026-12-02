@@ -1549,12 +1549,10 @@ export function criarControladorIdleUI(ctx) {
     });
   });
 
-  // ---- Configurações (Idioma, Escala HUD, FPS, Perspectiva, PWA, Simular AFK, Exportar Save) ----
+  // ---- Configurações (Idioma, Escala HUD, FPS, PWA, Exportar Save) ----
   function abrirConfig() {
     const idle = garantirEstadoIdle(ctx.getSave());
     $('cfg-idioma').value = idle.config.idioma;
-    $('cfg-perspectiva').value = idle.perspectiva;
-    $('cfg-modo-camp').value = idle.config.modoCampanha;
     $('cfg-hud-escala').value = idle.config.hudEscala;
     $('cfg-hud-escala-val').textContent = `${idle.config.hudEscala}%`;
     $('cfg-fps').value = String(idle.config.fpsLimite);
@@ -1565,8 +1563,6 @@ export function criarControladorIdleUI(ctx) {
   $('btn-cfg-salvar')?.addEventListener('click', () => {
     const idle = garantirEstadoIdle(ctx.getSave());
     idle.config.idioma = $('cfg-idioma').value;
-    idle.perspectiva = $('cfg-perspectiva').value;
-    idle.config.modoCampanha = $('cfg-modo-camp').value;
     idle.config.hudEscala = Number($('cfg-hud-escala').value);
     idle.config.fpsLimite = Number($('cfg-fps').value);
     idle.config.mostrarDano = $('cfg-dano').checked;
@@ -1574,13 +1570,6 @@ export function criarControladorIdleUI(ctx) {
     atualizarHudIdle();
     fechar('modal-config');
     ctx.mostrarToast('Configurações salvas!', 2000);
-  });
-  $('btn-simular-afk')?.addEventListener('click', () => {
-    const save = ctx.getSave();
-    const idle = garantirEstadoIdle(save);
-    idle.ultimoTickMs = Date.now() - 2 * 3600000;
-    fechar('modal-config');
-    verificarGanhoOffline(true);
   });
   $('btn-instalar-pwa')?.addEventListener('click', async () => {
     if (promptPwa) {

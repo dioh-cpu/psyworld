@@ -143,7 +143,7 @@ export function renderizarPainelMissoes(save, aba, { capParalela = 1, st = {} } 
     <div style="font-size:11.5px;color:#fde68a;margin-bottom:8px">Recompensa: 💎 ${sel.recompensa?.diamantes || 0}${sel.recompensa?.ouro ? ` · 🪙 ${sel.recompensa.ouro}` : ''}${sel.recompensa?.reliquiaRaridade ? ` · 🏺 Relíquia ${esc(sel.recompensa.reliquiaRaridade)}` : ''}${sel.recompensa?.tituloPerfil ? ` · 🏷️ ${esc(sel.recompensa.tituloPerfil)}` : ''}</div>
     ${sel.reliquiaPendente ? '<p role="status">Relíquia guardada. Libere uma vaga na bolsa de relíquias e resgate aqui. Não é preciso lutar de novo.</p>' : ''}
     <div class="ln">${acaoDe(sel)}</div>
-  </article>` : '<article class="mis-par-detalhe"><p>Nenhuma missão paralela corresponde ao filtro selecionado.</p></article>';
+  </article>` : '<article class="mis-par-detalhe"><p>Nenhuma missão secundária corresponde ao filtro selecionado.</p></article>';
 
   const npcsHtml = `<details class="mis-par-npcs">
     <summary>Missões de NPC da Campanha (${MISSOES_CAMPANHA_NPC_CATALOGO.length})</summary>
@@ -151,7 +151,7 @@ export function renderizarPainelMissoes(save, aba, { capParalela = 1, st = {} } 
   </details>`;
 
   return `<section class="mis-trilha mis-paralelas">
-    <header class="mis-cabecalho"><div><small>ATIVIDADES DO CAPÍTULO</small><h3>Missões Paralelas · Capítulo ${capParalela}</h3>
+    <header class="mis-cabecalho"><div><small>ATIVIDADES DO CAPÍTULO</small><h3>Missões Secundárias · Capítulo ${capParalela}</h3>
       <span>${concluidasCap} de ${listaTotal.length} concluídas</span>
       <progress aria-label="Missões do capítulo concluídas" value="${concluidasCap}" max="${listaTotal.length || 1}"></progress></div>
       <div class="mis-par-navegacao">
@@ -229,7 +229,7 @@ export function tratarCliqueMissoes(d, { save, salvar, mostrarToast, render, tel
     const r = avancarEtapaParalela(save, d.misParAvancar);
     if (r.ok) {
       salvar();
-      mostrarToast(r.concluida ? '🏆 Missão paralela concluída!' : '✓ Etapa concluída!');
+      mostrarToast(r.concluida ? '🏆 Missão secundária concluída!' : '✓ Etapa concluída!');
       render();
     } else mostrarToast(r.motivo || 'Não foi possível avançar.');
     return true;
@@ -243,7 +243,7 @@ export function tratarCliqueMissoes(d, { save, salvar, mostrarToast, render, tel
     const capPad = String(p.capitulo).padStart(2, '0');
     tela.abrir({
       titulo: `Missão · ${p.titulo}`,
-      sub: etapa.texto || 'Batalha de missão paralela',
+      sub: etapa.texto || 'Batalha de missão secundária',
       arena: p.capitulo === 1 ? 'assets/confusion/interface/feedback-rodada/cenario-missao-capitulo1.png' : `assets/confusion/interface/estrategia/reinos/${capPad}/arena-chefe.webp`,
       aliados: aliadosDoSave(),
       inimigos: etapa.inimigos || [['Brumacervo', Math.max(5, p.capitulo * 12), p.recompensa?.reliquiaElemento || 'planta', {}]],
@@ -256,11 +256,11 @@ export function tratarCliqueMissoes(d, { save, salvar, mostrarToast, render, tel
           if (r.ok) {
             salvar();
             mostrarToast(r.premios?.reliquiaPendente
-              ? 'Missão concluída. Bolsa cheia: resgate a relíquia em Missões Paralelas após liberar uma vaga.'
-              : r.concluida ? '🏆 Missão paralela concluída!' : '✓ Batalha da missão vencida!');
+              ? 'Missão concluída. Bolsa cheia: resgate a relíquia em Missões Secundárias após liberar uma vaga.'
+              : r.concluida ? '🏆 Missão secundária concluída!' : '✓ Batalha da missão vencida!');
           }
         } else {
-          mostrarToast('Derrota na missão paralela. Tente novamente!');
+          mostrarToast('Derrota na missão secundária. Tente novamente!');
         }
         render();
       },

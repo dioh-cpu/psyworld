@@ -90,6 +90,8 @@ test('Campanha Mini: 12 capítulos × 10 fases + fase escondida e elenco real do
   // Fases especiais do Cap 2 e Rainha na fase 10 (alinhados com CHEFES_REGIAO/CHEFES_REINOS do Reino 2)
   assert.equal(cap2.fases[2].inimigos[0][0], 'Ferroada Rubra');
   assert.equal(cap2.fases[2].inimigos[0][2], 'fogo');
+  assert.equal(cap2.fases[2].inimigos[0][3].arte, 'assets/confusion/interface/regioes/r2/chefe-ferroada.webp');
+  assert.equal(cap2.fases[2].ondas.at(-1)[0][3].arte, cap2.fases[2].inimigos[0][3].arte);
   assert.equal(cap2.fases[2].inimigos[0][3].chefe, true);
   assert.ok(cap2.fases[2].inimigos[0][3].bonus?.hp > 0);
   assert.equal(cap2.fases[4].inimigos[0][0], 'Matriarca de Resina');
@@ -607,4 +609,22 @@ test('Mini usa Sorte uma vez no ouro de primeira, repetição e rápida, sem pag
   const rapida = batalhaRapidaCampanhaMini(s, '1-1', { rng: () => 0.99 });
   assert.equal(rapida.premios.ouro, 530);
   assert.equal(saldo(), antes + 2120);
+});
+
+test('Capítulo 1: a terceira estrela em 1-3, 1-6 e 1-9 exige só um Planta', () => {
+  const criar = (id, especie) => criarUnidade({ id, especie, nivel: 5, lado: 'a' });
+  const brasinha = criar('a1', 'Brasinha'), gotalume = criar('a2', 'Gotalume'), sementil = criar('a3', 'Sementil');
+  const semPlanta = criarBatalha([brasinha, gotalume], []);
+  const umPlanta = criarBatalha([brasinha, gotalume, sementil], []);
+  semPlanta.fim = umPlanta.fim = 'vitoria';
+  const sem = resumoBatalha(semPlanta), um = resumoBatalha(umPlanta);
+  assert.equal(sem.elementos.planta, undefined);
+  assert.equal(um.elementos.planta, 1);
+  for (const id of ['1-3', '1-6', '1-9']) {
+    assert.equal(avaliarEstrelasFase(id, sem).total, 2);
+    assert.equal(avaliarEstrelasFase(id, um).total, 3);
+    assert.equal(avaliarEstrelasFase(id, { ...um, todosVivos: false }).total, 2);
+    assert.equal(avaliarEstrelasFase(id, { ...um, venceu: false }).total, 0);
+  }
+  assert.equal(FASES_CAMPANHA_POR_ID['8-2'].condicaoEstrela3.minimo, 2);
 });
