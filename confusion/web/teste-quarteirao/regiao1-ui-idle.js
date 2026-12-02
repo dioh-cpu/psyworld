@@ -949,30 +949,34 @@ export function criarControladorIdleUI(ctx) {
     const domEl = $('domador-atributos');
     if (domEl) {
       domEl.innerHTML = `
-        <div class="card-row" style="border-color:rgba(250,204,21,.45)">
-          <div>
-            <b>Nível ${st.nivel}</b> · XP ${st.xpNoNivel}/${st.xpNecessario} (${st.xpPct}%)
-            <div class="sub">Pontos disponíveis: <b style="color:${st.pontosDisponiveis > 0 ? '#facc15' : '#94b3d4'}">${st.pontosDisponiveis}</b> · Investidos: ${gastos}</div>
+        <div class="cw-atr-resumo">
+          <div><strong class="cw-atr-pontos">${st.pontosDisponiveis} ${st.pontosDisponiveis === 1 ? 'ponto disponível' : 'pontos disponíveis'}</strong>
+            <div class="cw-atr-detalhe">${gastos} investidos · Nível ${st.nivel} · XP ${st.xpNoNivel}/${st.xpNecessario} (${st.xpPct}%)</div>
+            <div class="cw-atr-detalhe">${st.pontosDisponiveis ? 'Cada +1 investe um ponto.' : 'Sem pontos para distribuir agora.'} Ganhe 3 pontos por nível.</div>
           </div>
-          ${gastos > 0 ? '<button class="btn-sec" id="btn-reset-attrs" style="padding:4px 9px;font-size:11px">↺ Resetar</button>' : ''}
+          ${gastos > 0 ? '<button type="button" class="btn-sec" id="btn-reset-attrs" aria-label="Devolver todos os pontos para redistribuir">Redistribuir</button>' : ''}
         </div>
-        ${ATRIBUTOS_DOMADOR.map((a) => `
-          <div class="card-row">
-            <div>
-              <b>${a.sigla} · ${a.nome}</b> <span class="tag" style="color:#4ade80;border-color:#4ade80">${attrs[a.id] || 0} pts</span>
-              <div class="sub">${a.desc}</div>
-            </div>
-            <button class="btn-pri" data-add-attr="${a.id}" style="padding:5px 10px;font-size:11.5px;${st.pontosDisponiveis > 0 ? '' : 'opacity:.45;cursor:not-allowed'}" ${st.pontosDisponiveis > 0 ? '' : 'disabled'}>+1</button>
-          </div>
-        `).join('')}
+        <div class="cw-atr-lista">${ATRIBUTOS_DOMADOR.map((a) => `
+          <article class="cw-atr-item">
+            <div><h5>${a.nome} · ${attrs[a.id] || 0} pts</h5><p>${a.desc}</p></div>
+            <button type="button" class="btn-pri" data-add-attr="${a.id}" aria-label="Investir 1 ponto em ${a.nome}" ${st.pontosDisponiveis > 0 ? '' : 'disabled'}>+1</button>
+          </article>
+        `).join('')}</div>
       `;
+      const atualizarAposAtributo = (id = null) => {
+        const corpo = $('mochila-corpo'), topo = corpo?.scrollTop || 0;
+        abrirMochila();
+        if (corpo) corpo.scrollTop = topo;
+        const novo = id && domEl.querySelector(`[data-add-attr="${id}"]:not(:disabled)`);
+        (novo || $('domador-secao'))?.focus({ preventScroll:true });
+      };
       domEl.querySelectorAll('[data-add-attr]').forEach((b) => {
         b.onclick = () => {
           const r = distribuirAtributoDomador(save, b.dataset.addAttr, 1);
           ctx.mostrarToast(r.ok ? `+1 em ${b.dataset.addAttr.toUpperCase()}! (Restam ${r.restantes} pts)` : r.motivo, 1800);
           ctx.salvar();
           atualizarHudIdle();
-          abrirMochila();
+          atualizarAposAtributo(b.dataset.addAttr);
         };
       });
       $('btn-reset-attrs')?.addEventListener('click', () => {
@@ -980,7 +984,7 @@ export function criarControladorIdleUI(ctx) {
         ctx.mostrarToast(`Atributos resetados! ${r.disponiveis} pontos devolvidos.`, 2200);
         ctx.salvar();
         atualizarHudIdle();
-        abrirMochila();
+        atualizarAposAtributo();
       });
     }
 
