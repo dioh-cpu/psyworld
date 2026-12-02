@@ -376,6 +376,12 @@ const DIRECAO_SPRITE_ARENA = new Map([
   ['assets/confusion/interface/batalha/poses/vaelirion/horizontal.png', 'esquerda'],
   ['assets/confusion/interface/estrategia/reinos/01/oniricos/xistolim/03.png', 'esquerda'],
   ['assets/confusion/interface/estrategia/reinos/02/oniricos/zunifaisca/03.png', 'esquerda'],
+  // Artes reaproveitadas pelos Calabouços que olham para a direita no arquivo.
+  ['assets/confusion/interface/estrategia/reinos/03/chefe.webp', 'direita'],
+  ['assets/confusion/interface/estrategia/reinos/09/chefe.png', 'direita'],
+  ['assets/confusion/interface/estrategia/reinos/11/chefe.png', 'direita'],
+  ['assets/confusion/interface/estrategia/reinos/03/oniricos/quenavento/03.png', 'direita'],
+  ['assets/confusion/interface/estrategia/reinos/07/oniricos/lapiolho/03.png', 'direita'],
 ]);
 
 export function spriteNoCampo(u, artes) {
