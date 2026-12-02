@@ -1,5 +1,12 @@
 # Passe, ovos e artes — andamento
 
+## Continuidade — batalha e artes · 2 de dezembro
+
+- [#347](https://github.com/dioh-cpu/psyworld/pull/347): novo layout padrão apenas na Campanha Mini, com **Layout antigo** para reversão na aba. Mesclado somente na Lab em `3ae89a2b`; aguarda verificação do link público. Testes 667×320/740×360/1280×720, 4×4 de QA com Abyssar, entrada e retorno reais, 517 JS e 75 Python.
+- Arte de piso legível para o Vale de Outono: candidato visual aprovado na comparação interna, integração isolada ainda em teste. Não substitui ambientes de outros modos ou o layout antigo.
+- Pacote provisório de referências Dragão entregue a João. Nenhum elenco ou sorteio alterado.
+- João pediu não interromper as demais frentes. Fazenda ilustrada e movimento contínuo no piloto de Água seguem em paralelo como prioridade secundária.
+
 ## Lab — 2 de dezembro · #344 a #346
 
 - [#344](https://github.com/dioh-cpu/psyworld/pull/344) · Novo layout jogável da Campanha Mini. No seletor, acione **Batalha nova** e inicie uma fase. Testes com fase real 1-6 e oito vagas de QA, sem alterar regras ou save.
