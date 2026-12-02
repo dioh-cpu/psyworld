@@ -60,6 +60,10 @@ const CSS_CM = `
 .cm-guia-interativo{flex:none;padding:5px 12px;background:#142033;border-bottom:1px solid #facc15;font-size:12px;color:#fff3e7}
 .cm-btn{background:url('../../../assets/confusion/interface/kit-v2/botao-secundario-normal.png') center / 100% 100% no-repeat,#221836;border:1px solid rgba(243,194,122,.28);color:#fff3e7;border-radius:8px;padding:6px 12px;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap;text-shadow:0 1px 2px rgba(0,0,0,.85)}
 .cm-previa{text-decoration:none;display:inline-flex;align-items:center;min-height:34px;box-sizing:border-box}
+.cm-btn[data-cm-hud-piloto]{min-height:44px;white-space:nowrap;border:1px solid #6087a5;background:#142638;color:#e4f3ff}
+.cm-btn[data-cm-hud-piloto][aria-pressed="true"]{border-color:#90eadc;background:#174343;color:#eafffb}
+.cm-btn[data-cm-hud-piloto]:focus-visible{outline:2px solid #a9eaff;outline-offset:2px}
+@media(max-width:620px){.cm-top{flex-wrap:wrap}.cm-top .cm-dir{flex-wrap:wrap;flex-shrink:1}}
 .cm-btn:hover:not(:disabled){background-image:url('../../../assets/confusion/interface/kit-v2/botao-secundario-hover.png');border-color:#fde68a}
 .cm-btn.pri{background:url('../../../assets/confusion/interface/kit-v2/botao-principal-normal.png') center / 100% 100% no-repeat,linear-gradient(135deg,#c9863f,#8a4f21);border-color:#fde68a;color:#fff7ed}
 .cm-btn.pri:hover:not(:disabled){background-image:url('../../../assets/confusion/interface/kit-v2/botao-principal-hover.png')}
@@ -185,6 +189,7 @@ function garantirModal() {
       <button class="cm-btn" data-cm-voltar="1">← Refúgio</button>
       <div style="min-width:0"><h3 id="cm-titulo">Campanha Mini</h3><div class="cm-sub" id="cm-sub"></div></div>
       <div class="cm-dir">
+        <button class="cm-btn" type="button" data-cm-hud-piloto aria-pressed="false">Batalha nova: desativada</button>
         <a class="cm-btn cm-previa" data-cm-previa href="../../../assets/confusion/interface/batalha-v2/previa-formacao-4x4.webp" target="_blank" rel="noopener" aria-label="Prévia visual da formação 4 contra 4 (abre nova aba)">Prévia 4×4</a>
         <a class="cm-btn cm-previa" data-cm-moldura href="../../../assets/confusion/interface/batalha-v2/moldura-vazia.webp" target="_blank" rel="noopener" aria-label="Moldura vazia da arena (abre nova aba)">Moldura</a>
         <span id="cm-recursos" class="modal-recursos"></span>
@@ -241,6 +246,15 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
   let capAtual = 1;
   let faseSelId = '1-1';
   let resultadoOverlay = null;
+  // Piloto jogável da Lab. Fora da Campanha Mini, o renderer continua com o HUD normal.
+  // A escolha dura apenas nesta página e não altera o save nem as regras da fase.
+  let previaHudMini302 = new URLSearchParams(window.location.search).get('batalha-preview') === '302';
+  const btnHudPiloto = modal.querySelector('[data-cm-hud-piloto]');
+  function atualizarHudPiloto() {
+    btnHudPiloto.setAttribute('aria-pressed', String(previaHudMini302));
+    btnHudPiloto.textContent = previaHudMini302 ? 'Batalha nova: ativada' : 'Batalha nova: desativada';
+  }
+  atualizarHudPiloto();
 
   function atualizarRecursosTop() {
     const save = getSave();
@@ -480,6 +494,7 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
     const arenaUrl = fase.arena || (BATALHA_V2_ATIVO ? arenaV2 : `assets/confusion/interface/estrategia/reinos/${pad2(fase.capitulo)}/arena-chefe.webp`);
     tela.abrir({
       titulo: `Campanha Mini · ${fase.id}`,
+      previaHudMini302,
       sub: fase.nome,
       arena: arenaUrl,
       aliados,
@@ -508,6 +523,11 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
   modal.addEventListener('click', (e) => {
     const t = e.target.closest('button, [data-cm-cap]');
     if (!t) return;
+    if (t.hasAttribute('data-cm-hud-piloto')) {
+      previaHudMini302 = !previaHudMini302;
+      atualizarHudPiloto();
+      return;
+    }
     if (tratarCliqueTutorialModo(t.dataset, { save: getSave(), salvar, aoFechar: () => render() })) return;
     if (t.dataset.cmVoltar) {
       if (visao === 'mapa') { visao = 'capitulos'; renderCapitulos(); }

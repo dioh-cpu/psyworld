@@ -391,6 +391,10 @@ export function criarArena(host, { artes = {} } = {}) {
     el.style.setProperty('--posicao-y', `${altura}%`);
     el.style.setProperty('--posicao-x-desktop', `${xDesktop}%`);
     el.style.setProperty('--posicao-y-desktop', `${alturaDesktop}%`);
+    if (host.hasAttribute('data-previa-hud-mini-302')) {
+      el.dataset.formaFase = String(sprite.forma || 1);
+      el.dataset.vaga = String(vaga); // preserva vagas vazias e a posição dos reforços
+    }
     el.style.setProperty('--escala-evolucao', ESCALA_EVOLUCAO[(sprite.forma || 1) - 1]);
     if (sprite.escalaAltura !== 1) el.style.setProperty('--escala-altura-sprite', sprite.escalaAltura);
     if (sprite.zoom !== 1) el.style.setProperty('--zoom-sprite', sprite.zoom); // o HUD sobe junto com a arte ampliada (não cobre o rosto)
@@ -629,6 +633,7 @@ export function criarTelaBatalha() {
   }
   function terminar() { arena.fim(`<b>${b.fim === 'vitoria' ? '🏆 Vitória!' : '💀 Derrota'}</b><button class="btn-pri" data-continuar="1">Continuar</button>`); }
   function abrir(c) {
+    el.toggleAttribute('data-previa-hud-mini-302', Boolean(c.previaHudMini302));
     cfg = c; auto = c.auto !== false; minimizada = Boolean(c.iniciarMinimizada); fechado = false; emFundoAntes = false; avisadoFim = false; if (c.semente != null) rng = criarRng(c.semente); el.style.display = minimizada ? 'none' : 'block'; desenharInd(); arena = criarArena(el, { artes: c.artes });
     const papeis = c.papeis || {};
     for (const m of c.aliados) if (m.arte) c.artes = { ...(c.artes || {}), [m.especie]: m.arte }; // arte conforme o tier do indivíduo
