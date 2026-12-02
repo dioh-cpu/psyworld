@@ -70,18 +70,26 @@ test('Campanha Mini: 12 capítulos × 10 fases + fase escondida e elenco real do
     assert.equal(cap.fases[total - 1].inimigos[0][3].chefe, true);
   }
 
-  // Capítulo 2: usa todas as 18 linhagens selvagens de ENCONTROS_ALTOS_AMBAR
-  const espera18 = new Set(ENCONTROS_ALTOS_AMBAR.map((e) => e.especie));
-  assert.equal(espera18.size, 18);
+  // A fauna original de Altos do Âmbar ainda inclui 18; a Mini usa as 14
+  // linhagens próprias da região, sem copiar os quatro visitantes do Vale.
+  const faunaOriginal = new Set(ENCONTROS_ALTOS_AMBAR.map((e) => e.especie));
+  const comunsCap1 = new Set(CAPITULOS_CAMPANHA_MINI[0].fases.flatMap(f =>
+    f.ondas.flat().filter(([, , , op]) => !op?.chefe).map(([nome]) => nome)));
+  assert.equal(faunaOriginal.size, 18);
   assert.equal(ESPECIES_CAPITULO_2.length, 18);
   const cap2 = CAPITULOS_CAMPANHA_MINI[1];
   const vistasCap2 = new Set();
-  for (const f of cap2.fases.slice(0, 9)) {
-    for (const [esp] of f.inimigos) if (espera18.has(esp)) vistasCap2.add(esp);
+  for (const f of cap2.fases) for (const onda of f.ondas) {
+    const comuns = onda.filter(([, , , op]) => !op?.chefe).map(([nome]) => nome);
+    assert.equal(new Set(comuns).size, comuns.length, f.id);
+    for (const esp of comuns) {
+      assert.ok(faunaOriginal.has(esp) && !comunsCap1.has(esp), `${f.id} · ${esp}`);
+      vistasCap2.add(esp);
+    }
   }
-  assert.equal(vistasCap2.size, 18);
+  assert.equal(vistasCap2.size, 14);
 
-  // Formas 01 nas primeiras fases (1-4, não-chefe) e 02 nas finais (6-10)
+  // Mantém forma mecânica e modifica apenas a apresentação (teste separado).
   assert.equal(cap2.fases[0].inimigos.every(([, , , op]) => op.forma === 1), true);
   assert.equal(cap2.fases[1].inimigos.every(([, , , op]) => op.forma === 1), true);
   assert.equal(cap2.fases[5].inimigos.every(([, , , op]) => op.forma === 2), true);
