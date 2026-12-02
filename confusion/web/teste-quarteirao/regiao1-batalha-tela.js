@@ -180,6 +180,7 @@ const CSS = `
 .arena .un.morto { opacity: 0; pointer-events: none; } .arena .un.entrando { animation: tb-entra .7s ease-out; }
 @keyframes tb-entra { from { opacity: 0; transform: translateX(70px); } to { opacity: 1; transform: translateX(0); } }
 .arena .un-hud { position: relative; order: 1; display: flex; flex-direction: column; align-items: center; gap: 1px; width: 68%; min-width: 74px; margin-bottom: 2px; pointer-events: none; z-index: 3; }
+.arena .un-boss-capitulo { display: block; padding: 1px 7px; border: 1px solid #f8c476; border-radius: 5px; background: #35101aed; color: #ffe2ac; font: 900 clamp(9px, 2.6dvh, 12px)/1.15 system-ui, sans-serif; letter-spacing: .08em; text-align: center; white-space: nowrap; }
 .arena .un-lin { display: flex; align-items: center; gap: 3px; width: 100%; } .arena .un-nv { flex: 0 0 auto; min-width: 22px; padding: 1px 3px; text-align: center; font-weight: 800; font-size: 11px; background: rgba(20,12,30,.85); border: 1px solid #c8b08a; border-radius: 4px; }
 .arena .un-hp { flex: 1; height: 7px; background: rgba(10,5,16,.85); border: 1px solid rgba(255,255,255,.35); border-radius: 4px; overflow: hidden; } .arena .un-hp i { display: block; height: 100%; background: linear-gradient(#6ee7b7, #10b981); transition: width .35s; } .arena .un.i .un-hp i { background: linear-gradient(#fda4af, #e11d48); }
 .arena .un-elemento { padding: 0 6px; border: 1px solid var(--cor-elemento); border-radius: 8px; background: #160e20ef; color: var(--cor-elemento); font-size: clamp(9px, 2.7vh, 12px); font-weight: 750; line-height: 1.15; white-space: nowrap; }
@@ -323,9 +324,18 @@ export function formaDoEncontro(especie, nivel = 1, op = {}, regiao = 1) {
   }
   return { especie, forma: f >= 1 ? f : null, arte };
 }
+// Só o Capítulo 1 da Mini exibe a arte inicial onde há uma forma visual cadastrada.
+// A espécie, a forma mecânica e os dados do encontro permanecem intactos.
+export function visualDoEncontroMini(f, op, capitulo) {
+  if (capitulo !== 1 || op?.chefe || op?.arte || ![2, 3].includes(f.forma)) return f;
+  const original = f.arte || ARTE_DA_ESPECIE[f.especie];
+  if (!/\/0[23]\.(?:png|webp)$/.test(original || '')) return f;
+  return { ...f, forma: 1, arte: original.replace(/\/0[23]\.(png|webp)$/, '/01.$1') };
+}
 // Prévia de campanha: o mesmo resolvedor de forma e o retrato da arena (sem criar unidades).
-export function retratoDoEncontro(especie, nivel, op = {}, regiao = 1) {
-  const f = formaDoEncontro(especie, nivel, op, regiao);
+export function retratoDoEncontro(especie, nivel, op = {}, regiao = 1, campanhaMini = false) {
+  const originalF = formaDoEncontro(especie, nivel, op, regiao);
+  const f = campanhaMini ? visualDoEncontroMini(originalF, op, regiao) : originalF;
   const nome = op.chefe ? (op.nome || f.especie) : f.especie;
   const original = f.arte || arteRaiz(nome);
   return { ...f, nome, retrato: POSES_BATALHA[original]?.retrato || original };
@@ -356,8 +366,8 @@ function spriteNoCampo(u, artes) {
   const pose = POSES_BATALHA[original];
   // A altura de referência cresce por evolução, não por raridade. As
   // proporções da arte e os perfis especiais continuam distintos por espécie.
-  const forma = [1, 2, 3].includes(Number(u.formaFase)) ? Number(u.formaFase) :
-    Number(/(?:\/0([123])(?:-[^/]*)?\.(?:png|webp)$|-f([123])\/)/.exec(original)?.slice(1).find(Boolean)) || null;
+  const forma = u.formaVisual ?? ([1, 2, 3].includes(Number(u.formaFase)) ? Number(u.formaFase) :
+    Number(/(?:\/0([123])(?:-[^/]*)?\.(?:png|webp)$|-f([123])\/)/.exec(original)?.slice(1).find(Boolean)) || null);
   return {
     src: `../../../${pose?.horizontal ?? perfil?.arquivo ?? original}`,
     srcRetrato: pose?.retrato ? `../../../${pose.retrato}` : null,
@@ -402,7 +412,8 @@ export function criarArena(host, { artes = {} } = {}) {
     const imgStyle = sprite.escalaX === 1 && sprite.zoom === 1 ? '' : `style="transform:scale(${sprite.escalaX * sprite.zoom}, ${sprite.zoom});transform-origin:50% 100%"`;
     const imgMarkup = `<img src="${sprite.src}" ${imgStyle} alt="${esc(u.especie)}">`;
     const picture = sprite.srcRetrato ? `<picture><source media="(orientation: portrait)" srcset="${sprite.srcRetrato}">${imgMarkup}</picture>` : imgMarkup;
-    el.innerHTML = `<span class="un-sombra"></span><span class="un-fig">${picture}</span><span class="un-hud"><span class="un-lin"><b class="un-nv">${u.nivel}</b><span class="un-hp"><i style="width:100%"></i></span></span><span class="un-elemento" style="--cor-elemento:${COR_ELEMENTO[elemento]}">${NOME_ELEMENTO[elemento]}</span><span class="un-efs"></span></span>`;
+    const seloBoss = u.lado === 'i' && u.chefe && u.bossCapituloMini ? '<span class="un-boss-capitulo">BOSS</span>' : '';
+    el.innerHTML = `<span class="un-sombra"></span><span class="un-fig">${picture}</span><span class="un-hud">${seloBoss}<span class="un-lin"><b class="un-nv">${u.nivel}</b><span class="un-hp"><i style="width:100%"></i></span></span><span class="un-elemento" style="--cor-elemento:${COR_ELEMENTO[elemento]}">${NOME_ELEMENTO[elemento]}</span><span class="un-efs"></span></span>`;
     const imagem = el.querySelector('.un-fig img');
     imagem.addEventListener('load', () => recortar(imagem));
     // pose de ataque da forma em uso (voltada para a direita; inimigos espelhados), pronta para o momento do golpe
@@ -681,7 +692,18 @@ export function criarTelaBatalha() {
     const montarInimigos = (lista, pre) => lista.slice(0, 6).map(([esp, nv, elemento, op], i) => {
       const f = formaDoEncontro(esp, nv, op || {}, c.regiao ?? 1); // forma definida no encontro (e regra dos iniciais)
       const u = criarUnidade({ id: `${pre}${i}`, especie: f.especie, nivel: nv, lado: 'i', papeis, elemento: f.substituido ? undefined : elemento, bonus: op?.bonus || {}, curvaNivelMiniPiloto: c.curvaNivelMiniPiloto === true });
-      if (f.arte) u.arte = f.arte; if (f.forma) { u.forma = f.forma; u.formaFase = f.forma; } if (op?.chefe) { u.chefe = true; u.especie = op.nome || u.especie; } return u; });
+      if (f.arte) u.arte = f.arte;
+      if (f.forma) { u.forma = f.forma; u.formaFase = f.forma; }
+      if (op?.chefe) {
+        u.chefe = true; u.especie = op.nome || u.especie;
+        if (c.campanhaMini === true && c.chefeCapituloMini === true) u.bossCapituloMini = true;
+      }
+      const visual = c.campanhaMini ? visualDoEncontroMini(f, op, c.regiao ?? 1) : f;
+      if (visual !== f) {
+        u.arte = visual.arte; u.formaVisual = visual.forma;
+      }
+      return u;
+    });
     const ini = montarInimigos(c.inimigos, 'i');
     const ondas = (c.ondas || []).map((lista, k) => montarInimigos(lista, `w${k + 2}_`)); // ondas seguintes (formato de c.inimigos)
     const domador = c.domador || (c.save ? criarEstadoDomadorBatalha(c.save) : null);
