@@ -35,7 +35,8 @@
 .cw-rt-manual-setas button{
   min-width:44px;min-height:44px;border-radius:6px;border:1px solid #739dbb;background:#274966;color:#fff;font:700 19px system-ui;cursor:pointer
 }
-.cw-rt-manual-setas button:active{background:#16324f}
+.cw-rt-manual-setas button{touch-action:none}
+.cw-rt-manual-setas button:is(:active,[data-pressionado]){background:#16324f}
 .cw-rt-manual-setas button:focus-visible{outline:2px solid #a6f1ff;outline-offset:2px}
 /* O display:flex da base não deve reexibir recargas ocultas do Domador. */
 .cw-rt-unit__cooldowns[hidden],.cw-rt-unit__sprite[hidden],.cw-rt-unit__fallback[hidden]{display:none!important}

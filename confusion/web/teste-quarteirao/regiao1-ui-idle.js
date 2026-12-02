@@ -715,6 +715,7 @@ export function criarControladorIdleUI(ctx) {
       alternar.addEventListener('click', async () => {
         if (manual) {
           abrirIdleTempoReal(criarTela);
+          rtOverlay?.querySelector('.cw-rt-agua-alternar')?.focus({ preventScroll: true });
           return;
         }
         alternar.disabled = true;
@@ -734,9 +735,8 @@ export function criarControladorIdleUI(ctx) {
     if (manual) {
       manual.mostrar(rtTela,rtEstado);
       ferramentas.ligarControleAguaQA(overlay,tecla=>{
-        manual.mover(tecla);
-        if (rtTela && rtEstado) manual.mostrar(rtTela,rtEstado);
-      });
+        if (manual.mover(tecla) && rtTela && rtEstado) manual.mostrar(rtTela,rtEstado);
+      }, { signal: rtTeclado.signal });
       return;
     }
     rtTela.atualizar(rtEstado);
