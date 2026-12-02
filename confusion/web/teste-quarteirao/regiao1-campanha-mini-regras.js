@@ -210,9 +210,10 @@ const ROTULO_CLASSE = { guerreiro: 'Guerreiro', tanque: 'Tanque', mago: 'Mago', 
 const ESPECIES_R1_SELVAGENS = ['Fanalino', 'Cervomusgo', 'Cobrabúfalo', 'Tatuveludo', 'Xistolim'];
 const ELEMENTOS_R1 = new Set(['inseto', 'planta', 'agua', 'terra', 'pedra']);
 
-function specChefeRegiao(nome, nivel) {
+function specChefeRegiao(nome, nivel, arte) {
   const c = CHEFES_REGIAO.find((x) => x.nome === nome);
-  return c ? [c.nome, nivel, c.elemento, { chefe: true, nome: c.nome, bonus: { ...c.bonus } }] : [nome, nivel, undefined, { chefe: true, nome }];
+  const visual = arte ? { arte } : {};
+  return c ? [c.nome, nivel, c.elemento, { chefe: true, nome: c.nome, bonus: { ...c.bonus }, ...visual }] : [nome, nivel, undefined, { chefe: true, nome, ...visual }];
 }
 
 export const ESPECIES_CAPITULO_2 = [...new Set(ENCONTROS_ALTOS_AMBAR.map((e) => e.especie))];
@@ -230,6 +231,7 @@ function condicaoTerceiraEstrela(cap, faseNum, elementoRegiao) {
     const el = cap === 2
       ? elsCap2[faseNum % elsCap2.length]
       : (cap >= 3 && elsNovosReino.length ? elsNovosReino[faseNum % elsNovosReino.length] : elementoRegiao);
+    if (cap === 1 && el === 'planta') return { tipo: 'elemento', valor: el, minimo: 1, texto: 'Levar pelo menos 1 Onírico do elemento Planta na equipe' };
     return { tipo: 'elemento', valor: el, minimo: 2, texto: `Levar ao menos 2 Oníricos do elemento ${el}` };
   }
   return { tipo: 'suprema', valor: 1, minimo: 1, texto: 'Usar pelo menos 1 habilidade suprema na batalha' };
@@ -270,7 +272,7 @@ function montarInimigosFase(cap, faseNum, nivel, tipo, elementoRegiao) {
     if (faseNum === 3) {
       const ch = CHEFES_R2.BOSS_R2_FERROADA;
       return [
-        specChefeRegiao(ch.nome, nivel + 1),
+        specChefeRegiao(ch.nome, nivel + 1, ch.sprite.replace(/^\.\.\/\.\.\/\.\.\//, '')),
         ...ch.reforcos.map((esp) => [esp, nivel - 1, ELEMENTO_DA_ESPECIE[esp], { forma: 1 }]),
       ];
     }

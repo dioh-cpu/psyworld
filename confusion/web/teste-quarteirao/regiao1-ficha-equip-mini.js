@@ -1,5 +1,5 @@
 // Prévia de leitura: usa a preparação e o motor da Campanha Mini normal.
-// Não cobre buffs durante a luta, efeitos especiais do equipamento, VEL ou a curva opcional.
+// Não cobre buffs durante a luta, efeitos especiais do equipamento ou VEL.
 import { bonusAtributosDomadorMini, criarUnidade, statsDoNivel } from './regiao1-estrategia-regras.js';
 import { bonusCombateIndividuo } from './regiao1-progressao.js';
 import { perfilCombateEquipamento } from './regiao1-reliquias-regras.js';
@@ -15,7 +15,7 @@ export function previaEquipamentoMini(save, membro) {
   const { especie, nivel = 1 } = membro;
   // A Mini passa o nível sem papel extra ao perfil de equipamento.
   const equip = perfilCombateEquipamento(copia, uid, statsDoNivel(nivel || 1));
-  const dados = { id: uid, especie, nivel: nivel || 1, lado: 'a', baseClasseMini: true, atributosDomadorMini: bonusAtributosDomadorMini(save), bonus: bonusCombateIndividuo(membro) };
+  const dados = { id: uid, especie, nivel: nivel || 1, lado: 'a', curvaNivelMiniPiloto: true, baseClasseMini: true, atributosDomadorMini: bonusAtributosDomadorMini(save), bonus: bonusCombateIndividuo(membro) };
   const normal = criarUnidade(dados);
   const equipado = criarUnidade({ ...dados, equip });
   return {

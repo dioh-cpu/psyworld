@@ -1,0 +1,34 @@
+import { TORRES_ELEMENTAIS_CATALOGO, TORRES_UNICAS_CATALOGO, TORRES_SAZONAIS_CATALOGO } from './regiao1-torres-regras.js';
+
+const fmt = new Intl.NumberFormat('pt-BR');
+const saldo = (x) => Number.isFinite(Number(x)) ? Math.max(0, Math.floor(Number(x))) : 0;
+const icone = (nome) => `../../../assets/confusion/interface/kit-v2/recursos/${nome}.png`;
+const esc = (t) => String(t ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+export function saldosTicketsHud(save) {
+  const idle = save?.idle, exp = idle?.exp, hw = idle?.hw;
+  return {
+    invocacao: [
+      ['Permanente', saldo(exp?.tickets)], ['Semanal', saldo(exp?.ticketsSemanais)],
+      ['Quinzenal', saldo(exp?.ticketsQuinzenais)], ['Mensal', saldo(exp?.ticketsMensais)],
+      ['Halloween (sazonal)', saldo(hw?.tickets)],
+    ],
+    torres: [
+      ['Torre de Halloween', saldo(hw?.torre?.tickets)],
+      ...[...TORRES_ELEMENTAIS_CATALOGO, ...TORRES_UNICAS_CATALOGO, ...TORRES_SAZONAIS_CATALOGO]
+        .map(t => [t.nome || t.id, saldo(idle?.torres?.tickets?.[t.id])]).filter(([,n]) => n > 0),
+    ],
+  };
+}
+
+export function renderRecursosHud(save) {
+  const { invocacao, torres } = saldosTicketsHud(save);
+  const linhas = (pares) => pares.map(([nome,n]) => `<div><dt>${esc(nome)}</dt><dd>${fmt.format(n)}</dd></div>`).join('');
+  const moeda = (nome, chave, quantidade) => `<span class="modal-rec-pill" title="${nome}"><img class="kit-rec-ico" src="${icone(chave)}" alt="${nome}"> ${fmt.format(saldo(quantidade))}</span>`;
+  return `${moeda('Ouro', 'ouro', save?.recompensas?.gold)}
+    ${moeda('Diamantes', 'diamante', save?.recompensas?.diamantes)}
+    <details class="cw-tickets-hud"><summary class="modal-rec-pill"><img class="kit-rec-ico" src="${icone('ticket')}" alt=""> Tickets <span aria-hidden="true">▾</span></summary>
+      <div class="cw-tickets-painel" tabindex="0" aria-label="Saldos de tickets"><b>Tickets de invocação</b><dl>${linhas(invocacao)}</dl>
+        <b>Tickets de Torres</b><dl>${linhas(torres)}</dl></div>
+    </details>`;
+}

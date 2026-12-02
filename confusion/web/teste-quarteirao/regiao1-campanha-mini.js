@@ -1,4 +1,4 @@
-import { NIVEL_MAX_CURVA_MINI_PILOTO } from './regiao1-estrategia-regras.js';
+import { renderRecursosHud } from './regiao1-recursos-hud.js';
 // Campanha Mini — tela inteira do modo história (12 capítulos × 10 fases + fase escondida)
 // Conectada às regras puras em regiao1-campanha-mini-regras.js e à arena existente (telaBatalha).
 import {
@@ -67,10 +67,9 @@ const CSS_CM = `
 .cm-guia-interativo{flex:none;padding:5px 12px;background:#142033;border-bottom:1px solid #facc15;font-size:12px;color:#fff3e7}
 .cm-btn{background:url('../../../assets/confusion/interface/kit-v2/botao-secundario-normal.png') center / 100% 100% no-repeat,#221836;border:1px solid rgba(243,194,122,.28);color:#fff3e7;border-radius:8px;padding:6px 12px;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap;text-shadow:0 1px 2px rgba(0,0,0,.85)}
 .cm-previa{text-decoration:none;display:inline-flex;align-items:center;min-height:34px;box-sizing:border-box}
-.cm-btn:is([data-cm-hud-piloto],[data-cm-curva-piloto]){min-height:44px;white-space:nowrap;border:1px solid #6087a5;background:#142638;color:#e4f3ff}
-.cm-btn:is([data-cm-hud-piloto],[data-cm-curva-piloto])[aria-pressed="true"]{border-color:#90eadc;background:#174343;color:#eafffb}
-.cm-btn:is([data-cm-hud-piloto],[data-cm-curva-piloto]):focus-visible{outline:2px solid #a9eaff;outline-offset:2px}
-#cm-curva-aviso{margin:0;padding:4px 10px;background:#122735;color:#e0f3ff;font-size:11.5px;line-height:1.3}
+.cm-btn[data-cm-hud-piloto]{min-height:44px;white-space:nowrap;border:1px solid #6087a5;background:#142638;color:#e4f3ff}
+.cm-btn[data-cm-hud-piloto][aria-pressed="true"]{border-color:#90eadc;background:#174343;color:#eafffb}
+.cm-btn[data-cm-hud-piloto]:focus-visible{outline:2px solid #a9eaff;outline-offset:2px}
 @media(max-width:700px){.cm-top{flex-wrap:wrap}.cm-top .cm-dir{flex-wrap:wrap;flex-shrink:1}}
 .cm-btn:hover:not(:disabled){background-image:url('../../../assets/confusion/interface/kit-v2/botao-secundario-hover.png');border-color:#fde68a}
 .cm-btn.pri{background:url('../../../assets/confusion/interface/kit-v2/botao-principal-normal.png') center / 100% 100% no-repeat,linear-gradient(135deg,#c9863f,#8a4f21);border-color:#fde68a;color:#fff7ed}
@@ -228,17 +227,15 @@ function garantirModal() {
       <div style="min-width:0"><h3 id="cm-titulo">Campanha Mini</h3><div class="cm-sub" id="cm-sub"></div></div>
       <div class="cm-dir">
         <button class="cm-btn" type="button" data-cm-hud-piloto aria-pressed="false">Layout antigo</button>
-        <button class="cm-btn" type="button" data-cm-curva-piloto aria-pressed="false" aria-controls="cm-curva-aviso">Curva de teste</button>
         <a class="cm-btn cm-previa" data-cm-previa href="../../../assets/confusion/interface/batalha-v2/previa-formacao-4x4.webp" target="_blank" rel="noopener" aria-label="Prévia visual da formação 4 contra 4 (abre nova aba)">Prévia 4×4</a>
         <a class="cm-btn cm-previa" data-cm-moldura href="../../../assets/confusion/interface/batalha-v2/moldura-vazia.webp" target="_blank" rel="noopener" aria-label="Moldura vazia da arena (abre nova aba)">Moldura</a>
-        <span id="cm-recursos" class="modal-recursos"></span>
+        <div id="cm-recursos" class="modal-recursos"></div>
       </div>
     </div>
     <aside class="cm-bau-resgates" aria-label="Baús de fase da Campanha Mini">
       <button class="cm-btn ouro" type="button" data-cm-coletar-baus aria-describedby="cm-contagem-baus" disabled>Coletar tudo</button>
       <span id="cm-contagem-baus" data-cm-contagem-baus role="status">Nenhum baú de fase disponível</span>
     </aside>
-    <p id="cm-curva-aviso" role="status" hidden>Curva de teste ativa dos dois lados: piso 2% por nível. Piso de 4% em Velocidade (Assassino), Ataque (Guerreiro), Defesa (Tanque) e HP (Suporte). A ficha usa a curva normal. Use um perfil de teste: as lutas salvam o progresso.</p>
     <div class="cm-guia-interativo" id="cm-guia-interativo" role="status" hidden></div>
     <div class="cm-body" id="cm-body"></div>
   </div>`;
@@ -303,27 +300,13 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
     btnHudPiloto.setAttribute('aria-pressed', String(!previaHudMini302));
   }
   atualizarHudPiloto();
-  const CHAVE_CURVA_MINI_PILOTO = 'cw_mini_curva_nivel_piloto';
-  let usarCurvaPiloto = false;
-  try { usarCurvaPiloto = window.sessionStorage.getItem(CHAVE_CURVA_MINI_PILOTO) === '1'; } catch {}
-  const btnCurvaPiloto = modal.querySelector('[data-cm-curva-piloto]');
-  const avisoCurvaPiloto = modal.querySelector('#cm-curva-aviso');
-  function atualizarCurvaPiloto() {
-    btnCurvaPiloto.setAttribute('aria-pressed', String(usarCurvaPiloto));
-    avisoCurvaPiloto.hidden = !usarCurvaPiloto;
-  }
-  atualizarCurvaPiloto();
-
   function atualizarRecursosTop() {
     const save = getSave();
     const disponiveis = bausDeFaseDisponiveisCampanhaMini(save).length;
     coletarBausBtn.disabled = disponiveis === 0;
     contagemBaus.textContent = disponiveis ? `${disponiveis} ${disponiveis === 1 ? 'baú de fase disponível' : 'baús de fase disponíveis'}` : 'Nenhum baú de fase disponível';
     if (recEl) {
-      const gold = Number(save.recompensas?.gold || 0).toLocaleString('pt-BR');
-      const diam = Number(save.recompensas?.diamantes || 0).toLocaleString('pt-BR');
-      const tick = Number(save.expansao?.tickets || 0);
-      recEl.innerHTML = `<span class="modal-rec-pill" title="Ouro: evoluções, reforço de relíquias e compras"><img class="kit-rec-ico" src="${KIT_CM('recursos/ouro.png')}" alt="Ouro">${gold}</span><span class="modal-rec-pill" title="Diamantes: Passe Premium, invocações e pacotes"><img class="kit-rec-ico" src="${KIT_CM('recursos/diamante.png')}" alt="Diamantes">${diam}</span><span class="modal-rec-pill" title="Tickets de Invocação do Banner Permanente"><img class="kit-rec-ico" src="${KIT_CM('recursos/ticket.png')}" alt="Tickets">${tick}</span>`;
+      recEl.innerHTML = renderRecursosHud(save);
     }
   }
 
@@ -699,11 +682,7 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
     const arenaPanorama = previaHudMini302 && fase.capitulo === 1 && fase.tipo !== 'chefe' && !fase.arena
       ? 'assets/confusion/interface/batalha-v2/cap-01-panorama.webp'
       : null;
-    const niveis = [...aliados.map((u) => u.nivel), ...(fase.ondas || [fase.inimigos]).flatMap((onda) => onda.map((u) => u[1]))];
-    const curvaNivelMiniPiloto = usarCurvaPiloto && niveis.every((n) => Number.isFinite(Number(n)) && n <= NIVEL_MAX_CURVA_MINI_PILOTO);
-    if (usarCurvaPiloto && !curvaNivelMiniPiloto) mostrarToast?.(`Curva de teste disponível até Nv.${NIVEL_MAX_CURVA_MINI_PILOTO}. Esta luta abre com a curva normal.`);
     tela.abrir({
-      curvaNivelMiniPiloto,
       titulo: `Campanha Mini · ${fase.id}`,
       campanhaMini: true,
       chefeCapituloMini: fase.tipo === 'chefe',
@@ -766,12 +745,6 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
       return;
     }
     pararRepeticao();
-    if (t.hasAttribute('data-cm-curva-piloto')) {
-      usarCurvaPiloto = !usarCurvaPiloto;
-      try { window.sessionStorage.setItem(CHAVE_CURVA_MINI_PILOTO, usarCurvaPiloto ? '1' : '0'); } catch {}
-      atualizarCurvaPiloto();
-      return;
-    }
     if (t.hasAttribute('data-cm-hud-piloto')) {
       previaHudMini302 = !previaHudMini302;
       try { window.sessionStorage.setItem(CHAVE_HUD_MINI, previaHudMini302 ? '0' : '1'); } catch {}

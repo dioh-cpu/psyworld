@@ -323,7 +323,7 @@ export function listarParalelasCapitulo(save, capitulo) {
 
 export function iniciarParalela(save, missaoId) {
   const def = PARALELAS_POR_ID[missaoId];
-  if (!def) return { ok: false, motivo: 'Missão paralela não encontrada.' };
+  if (!def) return { ok: false, motivo: 'Missão secundária não encontrada.' };
   if (!paralelaDesbloqueada(save, missaoId)) return { ok: false, motivo: `Conclua a fase ${def.faseRequisitoId} antes.` };
   const m = missoesDe(save);
   if (m.paralelasConcluidas[missaoId]) return { ok: false, jaConcluida: true, motivo: 'Missão já concluída.' };
@@ -357,7 +357,7 @@ export function resgatarReliquiaMareNasRedes(save) {
 
 export function avancarEtapaParalela(save, missaoId, resultadoBatalha = null) {
   const def = PARALELAS_POR_ID[missaoId];
-  if (!def) return { ok: false, motivo: 'Missão paralela não encontrada.' };
+  if (!def) return { ok: false, motivo: 'Missão secundária não encontrada.' };
   const m = missoesDe(save);
   if (m.paralelasConcluidas[missaoId]) return { ok: false, jaConcluida: true, motivo: 'Missão já paga.' };
   if (!paralelaDesbloqueada(save, missaoId)) return { ok: false, motivo: `Conclua a fase ${def.faseRequisitoId} antes.` };
@@ -536,7 +536,7 @@ export function registrarMarco(save, tipo, dados = {}) {
       break;
   }
 
-  // Registra ações reais automaticamente para Missões Paralelas (sem concluir clicando sem fazer nada)
+  // Registra ações reais automaticamente para Missões Secundárias (sem concluir clicando sem fazer nada)
   const mapaAcao = {
     campanha_fase: 'vencer_batalha_campanha',
     calabouco: 'vencer_calabouco',

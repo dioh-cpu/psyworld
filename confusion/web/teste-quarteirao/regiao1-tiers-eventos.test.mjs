@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { velocidadeFichaOnirico } from './regiao1-progressao.js';
 import assert from 'node:assert/strict';
 import { TIER_CFG, bonusTier } from './regiao1-progressao.js';
 import { BONUS_POR_CADENCIA_EVENTO, bonusCategoriaPoder } from './regiao1-revanche-regras.js';
@@ -158,7 +159,7 @@ test('Trevas multiplica a chance de debuff por 1,5 e respeita o teto de 100%', (
   assert.equal(aplicar('fogo'), false);
 });
 
-test('Mini padrão, igualando nível, tier, estrelas e forma: Tanque > Suporte > Guerreiro em HP/DEF; ficha bate com o motor', async () => {
+test('Curva padrão Mini: ficha bate com motor e perfis legados continuam para comparações', async () => {
   const { fichaOnirico } = await import('./regiao1-criacao-regras.js');
   const nomes = ['Âmbarasa', 'Ventassol', 'Bronzelo', 'Trovoresta', 'Melifalcão'];
   for (const nivel of [1, 5, 60, 100]) {
@@ -166,8 +167,9 @@ test('Mini padrão, igualando nível, tier, estrelas e forma: Tanque > Suporte >
       const m = { especie, nivel, tier: 1, estrelas: 1, formaFase: 1 };
       const f = fichaOnirico(m);
       const u = M.criarUnidade({ id: especie, lado: 'a', baseClasseMini: true, ...m });
-      assert.deepEqual([f.hp, f.ataque, f.defesa], [u.hpMax, u.atk, u.def]);
-      return f;
+      const curva = M.criarUnidade({ id: especie, lado: 'a', baseClasseMini: true, curvaNivelMiniPiloto: true, ...m });
+      assert.deepEqual([f.hp, f.ataque, f.defesa, f.velocidade], [curva.hpMax, curva.atk, curva.def, Math.round(curva.velocidadeNivel)]);
+      return { hp:u.hpMax, ataque:u.atk, defesa:u.def, velocidade: velocidadeFichaOnirico(u.classe, nivel) };
     });
     const [g, s, t, mg, a] = fichas;
     assert.ok(t.hp > s.hp && s.hp > g.hp);
