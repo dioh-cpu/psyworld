@@ -3,7 +3,7 @@
 import { criarRng, criarUnidade, criarBatalha, atorAtual, executar, decidir, LIMITE_ALIADOS } from './regiao1-estrategia-regras.js';
 import { MARCOS, MISSOES_HISTORIA, CONTRATOS, CONTRATOS_DIARIOS_GRUPOS, CALABOUCO, CRISE, HV, FAB } from './regiao1-exp-dados.js';
 import { REINOS } from '../reinos.js';
-import { ESPECIES, ELEMENTO_DA_ESPECIE, LINHAS } from '../species.js';
+import { ESPECIES, ELEMENTO_DA_ESPECIE, LINHAS, LINHAS_REINOS } from '../species.js';
 import { gestaoDe, avancar as avancarGestao } from './regiao1-gestao-regras.js';
 import { darPocao, hwDe } from './regiao1-halloween-regras.js';
 import { aplicarXp, estrelasIniciais, classeDaEspecie } from './regiao1-progressao.js';
@@ -83,14 +83,14 @@ export function concederTickets(save) {
   return n;
 }
 
-// ---- Banner Permanente (Adventurer: Sombra/trevas e Noctarn ficam fora do permanente) ----
+// ---- Banner Permanente (Adventurer: luz, Sombra/trevas e Noctarn ficam fora do permanente) ----
 export const BANNER_PERMANENTE_ID = 'adventurer';
 // T5 (lendária, 3%) = só as formas finais das 3 linhas iniciais. Garantias: 10 sem T3+ → T3, 30 sem T4+ → T4, 50 sem T5 → T5
 const RARIDADES = [['comum', 0.68, 1], ['rara', 0.22, 3], ['epica', 0.07, 4], ['lendaria', 0.03, 5]];
 export const T5_BANNER = ['Ignaraz', 'Vaelirion', 'Florivel'];
 const LINHAGENS_INICIAIS_PERMANENTE = new Set(['ignavor', 'vaelith', 'brotavel']);
-const FORMAS_T4_INICIAIS_PERMANENTE = LINHAS.filter((l) => LINHAGENS_INICIAIS_PERMANENTE.has(l.id)).flatMap((l) => [l.inicial, l.atual]);
-const INICIAIS_T4_FORA_DO_POOL_GENERICO = new Set(FORMAS_T4_INICIAIS_PERMANENTE);
+export const FORMAS_INICIAIS_FORA_DO_BANNER = LINHAS.filter((l) => LINHAGENS_INICIAIS_PERMANENTE.has(l.id)).flatMap((l) => [l.inicial, l.atual]);
+const INICIAIS_T4_FORA_DO_POOL_GENERICO = new Set(FORMAS_INICIAIS_FORA_DO_BANNER);
 export const GARANTIAS_BANNER = { rara: 10, epica: 30, lendaria: 50 };
 export function poolBanner() {
   const vistos = new Set(), pool = [];
@@ -114,11 +114,21 @@ export function poolBanner() {
     const elementoSecundario = ESPECIES[especie].elementoSecundario;
     pool.push({ especie, elemento, ...(elementoSecundario ? { elementoSecundario } : {}), classe: classeDaEspecie(especie), raridade, tier });
   }
-  // No Permanente, formas base e intermediárias são T4; as três últimas têm entradas T5 separadas.
-  for (const especie of FORMAS_T4_INICIAIS_PERMANENTE) if (!vistos.has(especie)) {
-    vistos.add(especie);
-    pool.push({ especie, elemento: ELEMENTO_DA_ESPECIE[especie], classe: classeDaEspecie(especie), raridade: 'epica', tier: 4, inicial: true });
+  // Linhagens dos Reinos 03–12 (as três formas de cada linha). Luz/trevas ficam fora, como no resto do Permanente.
+  // Base = comum (T1), intermediária = rara (T3), final = épica (T4). T5 continua só para as finais dos iniciais.
+  for (const l of LINHAS_REINOS) {
+    for (const [especie, raridade] of [[l.inicial, 'comum'], [l.atual, 'rara'], [l.evolucao, 'epica']]) {
+      const elemento = ELEMENTO_DA_ESPECIE[especie];
+      if (!especie || vistos.has(especie) || !elemento || !ESPECIES[especie]?.arte) continue;
+      if (ehElementoForaBannerPermanente(elemento) || elemento === 'luz') continue;
+      vistos.add(especie);
+      const tier = RARIDADES.find(([nome]) => nome === raridade)[2];
+      const elementoSecundario = ESPECIES[especie].elementoSecundario;
+      pool.push({ especie, elemento, ...(elementoSecundario ? { elementoSecundario } : {}), classe: classeDaEspecie(especie), raridade, tier });
+    }
   }
+  // Das linhas iniciais, só a forma final (T5) entra no Permanente. Formas base e intermediárias
+  // (Brasinha, Ignavor, Gotalume, Vaelith, Sementil, Brotavel) ficam fora do banner: chegam pela escolha inicial e pela evolução.
   for (const especie of T5_BANNER) if (!vistos.has(especie)) {
     vistos.add(especie);
     const elementoSecundario = ESPECIES[especie]?.elementoSecundario;

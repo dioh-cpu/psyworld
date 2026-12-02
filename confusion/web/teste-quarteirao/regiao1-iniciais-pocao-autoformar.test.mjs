@@ -13,9 +13,10 @@ test('1. Escolhas iniciais: apenas Brasinha, Gotalume e Sementil (sem Penumbrio 
 
   const pool = poolBanner();
   const nomesPool = new Set(pool.map((p) => p.especie));
-  assert.ok(nomesPool.has('Brasinha'));
-  assert.ok(nomesPool.has('Gotalume'));
-  assert.ok(nomesPool.has('Sementil'));
+  // Formas base dos iniciais vêm da escolha da conta, não do banner
+  assert.equal(nomesPool.has('Brasinha'), false);
+  assert.equal(nomesPool.has('Gotalume'), false);
+  assert.equal(nomesPool.has('Sementil'), false);
   assert.equal(nomesPool.has('Penumbrio'), false);
   assert.equal(nomesPool.has('Solinho'), false);
 });
