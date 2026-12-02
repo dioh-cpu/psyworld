@@ -958,3 +958,122 @@ input:not([type="checkbox"]):not([type="range"]), select {
 @media (max-width: 900px) {
   body:has(#modal-exp.aberto) #btn-tela-cheia-global { inset-block-start: clamp(50px, 16vh, 112px); translate: none; inline-size: 38px; block-size: 38px; }
 }
+
+/* Protótipo opt-in do HUD da Mini. Ordem do mockup #302 sem molduras
+   douradas pesadas: fila em cima, retrato/HP à esquerda e ações à direita. */
+@media (orientation: landscape) {
+  #tela-batalha[data-previa-hud-mini-302] {
+    --mini-hud-acent:#90acf0;
+    --mini-hud-fundo:#121a2d;
+    --mini-hud-retrato:clamp(44px,10vh,76px);
+  }
+  #tela-batalha[data-previa-hud-mini-302] .tb-topo {
+    align-items:center; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);
+    box-sizing:border-box; padding:4px clamp(8px,1.3vw,18px);
+    background:#12182bee; border-block-end:1px solid #9caae5a6;
+  }
+  #tela-batalha[data-previa-hud-mini-302] .tb-tit b {color:#f4f6ff;font-size:clamp(12px,2.8vh,20px);}
+  #tela-batalha[data-previa-hud-mini-302] .tb-tit small {color:#dee6fb;}
+  #tela-batalha[data-previa-hud-mini-302] .tb-ordem {gap:clamp(2px,.48vw,7px);padding-inline:3px;}
+  #tela-batalha[data-previa-hud-mini-302] .tb-ordem > span {
+    display:block;width:clamp(16px,4.5vh,34px);height:clamp(16px,4.5vh,34px);
+    border:1px solid #9bb2ef;border-radius:4px;
+  }
+  #tela-batalha[data-previa-hud-mini-302] .tb-ordem span.i {border-color:#cd869d;}
+  #tela-batalha[data-previa-hud-mini-302] .tb-ordem span.cur {border-color:#dcf4ff;box-shadow:0 0 6px #abd3ff;}
+  #tela-batalha[data-previa-hud-mini-302] .tb-btns {justify-self:end;gap:4px;flex-wrap:nowrap;}
+  #tela-batalha[data-previa-hud-mini-302] .tb-btns button {
+    min-height:44px;min-width:44px;padding-inline:clamp(6px,1vw,13px);border-radius:7px;
+    border:1px solid #8198d2;background:#25314e;color:#f8faff;
+  }
+  #tela-batalha[data-previa-hud-mini-302] .tb-btns button.on {background:#334f83;}
+  #tela-batalha[data-previa-hud-mini-302] .tb-base {
+    left:0;right:0;bottom:0;padding:5px clamp(8px,2.5vw,44px) max(6px,env(safe-area-inset-bottom,0px));
+    background:linear-gradient(180deg,#1d2943,#101628);border:0;border-top:1px solid #9caae5a6;
+    border-radius:0;gap:clamp(8px,1.8vw,24px);
+  }
+  #tela-batalha[data-previa-hud-mini-302] .tb-ativo {
+    min-width:0;flex:0 1 34%;position:relative;gap:clamp(8px,2vw,24px);
+    padding-inline:6px 10px;border-inline-end:1px solid #8ca7ef61;
+  }
+  #tela-batalha[data-previa-hud-mini-302] .tb-ativo::before {
+    content:'';position:absolute;box-sizing:border-box;width:var(--mini-hud-retrato);height:var(--mini-hud-retrato);
+    left:6px;top:50%;transform:translateY(-50%) rotate(45deg) scale(.74);pointer-events:none;
+    border:1px solid var(--mini-hud-acent);border-radius:6px;background:#273659;
+  }
+  #tela-batalha[data-previa-hud-mini-302] .tb-ativo img {
+    position:relative;width:var(--mini-hud-retrato);height:var(--mini-hud-retrato);
+    border:0;background:none;clip-path:polygon(50% 0%,100% 50%,50% 100%,0% 50%);
+  }
+  #tela-batalha[data-previa-hud-mini-302] .tb-ativo-info {max-width:390px;}
+  #tela-batalha[data-previa-hud-mini-302] .tb-ativo b {color:#f4f6ff;}
+  #tela-batalha[data-previa-hud-mini-302] .tb-ativo-hp {height:7px;background:#0b1020;}
+  #tela-batalha[data-previa-hud-mini-302] .tb-hab button {
+    flex:1 1 auto;min-width:0;min-height:44px;border:1px solid #849bd563;border-radius:7px;
+    background:#2a3858;color:#fff;text-align:center;
+  }
+  #tela-batalha[data-previa-hud-mini-302] .tb-hab button.dest:not(:disabled) {background:#3b508a;border-color:#9fbaff;}
+  #tela-batalha[data-previa-hud-mini-302] .tb-hab button:disabled {background:#232d40;color:#c0c7dc;}
+  #tela-batalha[data-previa-hud-mini-302] .tb-domador {border:1px solid #8ca7ef61;border-image:none;background:#141d32ee;}
+  #tela-batalha[data-previa-hud-mini-302] :is(.tb-hab,.tb-btns) button:focus-visible {outline:2px solid #e0f5ff;outline-offset:1px;}
+}
+@media (max-height:500px) and (orientation:landscape) {
+  #tela-batalha[data-previa-hud-mini-302] .tb-hab button {padding-inline:2px;font-size:10px;}
+  #tela-batalha[data-previa-hud-mini-302] .tb-ativo {flex-basis:26%;}
+  #tela-batalha[data-previa-hud-mini-302] .tb-domador {
+    left:50%;top:55px;translate:-50% 0;max-width:min(90px,14vw);box-sizing:border-box;padding:2px 4px;gap:3px;
+  }
+  #tela-batalha[data-previa-hud-mini-302] .tb-domador img {width:18px;height:18px;border-radius:4px;}
+  #tela-batalha[data-previa-hud-mini-302] .tb-domador-tit {font-size:9px;}
+  #tela-batalha[data-previa-hud-mini-302] .tb-domador-hab {font-size:8.5px;}
+}
+
+/* O campo da prévia referencia o viewport, não o antigo retângulo interno.
+   Âncoras X/Y em % aproximam a praça 4×4 do quadro: exteriores em volta de
+   14%, interiores perto de 33%, recuo 51% e frente 80% de altura. */
+@media (orientation:landscape) and (min-height:300px) {
+  #tela-batalha[data-previa-hud-mini-302] .tb-campo {
+    inset:0;width:100%;height:100%;translate:none;
+  }
+  #tela-batalha[data-previa-hud-mini-302] .tb-campo > .un {
+    left:var(--mini-x);top:var(--mini-y,51%);
+    /* A largura põe um limite real na asa/cauda perto da próxima vaga.
+       As alturas são alvos da área útil e não um fator global em cascata. */
+    --largura-un:clamp(72px,15.5vw,246px);
+    --altura-sprite:var(--mini-h,18dvh);
+  }
+  #tela-batalha[data-previa-hud-mini-302] .un[data-forma-fase="2"] {--mini-h:21dvh;}
+  #tela-batalha[data-previa-hud-mini-302] .un[data-forma-fase="3"] {--mini-h:24dvh;}
+  #tela-batalha[data-previa-hud-mini-302] .un[data-especie="Abyssar"] {
+    --mini-h:23dvh;--largura-un:clamp(72px,14vw,229px);
+  }
+  #tela-batalha[data-previa-hud-mini-302] .un.frente {--mini-y:80%;}
+  #tela-batalha[data-previa-hud-mini-302] .un[data-vaga="0"].a {--mini-x:34%;}
+  #tela-batalha[data-previa-hud-mini-302] .un[data-vaga="1"].a {--mini-x:30%;}
+  #tela-batalha[data-previa-hud-mini-302] .un[data-vaga="2"].a {--mini-x:15%;}
+  #tela-batalha[data-previa-hud-mini-302] .un[data-vaga="3"].a {--mini-x:12%;}
+  #tela-batalha[data-previa-hud-mini-302] .un[data-vaga="0"].i {--mini-x:66%;}
+  #tela-batalha[data-previa-hud-mini-302] .un[data-vaga="1"].i {--mini-x:70%;}
+  #tela-batalha[data-previa-hud-mini-302] .un[data-vaga="2"].i {--mini-x:85%;}
+  #tela-batalha[data-previa-hud-mini-302] .un[data-vaga="3"].i {--mini-x:88%;}
+  #tela-batalha[data-previa-hud-mini-302] .un-fig {height:var(--mini-h,18dvh);}
+  #tela-batalha[data-previa-hud-mini-302] .un-fig > video.anim-loop {
+    width:100% !important;
+    object-view-box:var(--mini-canvas,none);
+  }
+  /* Bounds do alfa no canvas original (folga incluída para idle/andar).
+     Brasinha usa caixas da mesma dimensão, deslocadas com o clipe original. */
+  #tela-batalha[data-previa-hud-mini-302] .un[data-especie="Brasinha"] video[src$="/idle-direita.webm"] {--mini-canvas:inset(46.875% 0 3.125% 27.734375%);}
+  #tela-batalha[data-previa-hud-mini-302] .un[data-especie="Brasinha"] video[src$="/andar-direita.webm"] {--mini-canvas:inset(46.875% 17.578125% 3.125% 10.15625%);}
+  #tela-batalha[data-previa-hud-mini-302] .un[data-especie="Gotalume"] video[src$="-direita.webm"] {--mini-canvas:inset(30.46875% 0 3.125%);}
+  #tela-batalha[data-previa-hud-mini-302] .un[data-especie="Sementil"] video[src$="-direita.webm"] {--mini-canvas:inset(0 16.015625% 3.125% 16.796875%);}
+  #tela-batalha[data-previa-hud-mini-302] .un[data-especie="Ignavor"] video[src$="-direita.webm"] {--mini-canvas:inset(0 16.40625% 3.125%);}
+  #tela-batalha[data-previa-hud-mini-302] .un[data-especie="Ignaraz"] video[src$="-direita.webm"] {--mini-canvas:inset(3.90625% 10.9375% 3.125% 10.15625%);}
+  #tela-batalha[data-previa-hud-mini-302] .un[data-especie="Florivel"] video[src$="-direita.webm"] {--mini-canvas:inset(12.890625% 0 3.125%);}
+  #tela-batalha[data-previa-hud-mini-302] .un[data-especie="Vaelirion"] video[src$="-costas.webm"] {--mini-canvas:inset(21.484375% 0 3.125%);}
+}
+@media (orientation:landscape) and (min-height:300px) and (max-height:380px) {
+  #tela-batalha[data-previa-hud-mini-302] .un:not(.frente) {--mini-y:53%;}
+  #tela-batalha[data-previa-hud-mini-302] .un.frente {--mini-y:80%;}
+  #tela-batalha[data-previa-hud-mini-302] .un[data-especie="Abyssar"] {--largura-un:clamp(72px,13vw,210px);}
+}
