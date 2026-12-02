@@ -189,7 +189,7 @@ function garantirModal() {
       <button class="cm-btn" data-cm-voltar="1">← Refúgio</button>
       <div style="min-width:0"><h3 id="cm-titulo">Campanha Mini</h3><div class="cm-sub" id="cm-sub"></div></div>
       <div class="cm-dir">
-        <button class="cm-btn" type="button" data-cm-hud-piloto aria-pressed="false">Batalha nova: desativada</button>
+        <button class="cm-btn" type="button" data-cm-hud-piloto aria-pressed="false">Layout antigo</button>
         <a class="cm-btn cm-previa" data-cm-previa href="../../../assets/confusion/interface/batalha-v2/previa-formacao-4x4.webp" target="_blank" rel="noopener" aria-label="Prévia visual da formação 4 contra 4 (abre nova aba)">Prévia 4×4</a>
         <a class="cm-btn cm-previa" data-cm-moldura href="../../../assets/confusion/interface/batalha-v2/moldura-vazia.webp" target="_blank" rel="noopener" aria-label="Moldura vazia da arena (abre nova aba)">Moldura</a>
         <span id="cm-recursos" class="modal-recursos"></span>
@@ -246,13 +246,14 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
   let capAtual = 1;
   let faseSelId = '1-1';
   let resultadoOverlay = null;
-  // Piloto jogável da Lab. Fora da Campanha Mini, o renderer continua com o HUD normal.
-  // A escolha dura apenas nesta página e não altera o save nem as regras da fase.
-  let previaHudMini302 = new URLSearchParams(window.location.search).get('batalha-preview') === '302';
+  // Só a Mini adota o HUD novo. A preferência de teste dura nesta aba e não entra no save.
+  const CHAVE_HUD_MINI = 'cw_mini_hud_antigo';
+  let previaHudMini302 = true;
+  try { previaHudMini302 = window.sessionStorage.getItem(CHAVE_HUD_MINI) !== '1'; } catch {}
+  if (new URLSearchParams(window.location.search).get('batalha-preview') === '302') previaHudMini302 = true;
   const btnHudPiloto = modal.querySelector('[data-cm-hud-piloto]');
   function atualizarHudPiloto() {
-    btnHudPiloto.setAttribute('aria-pressed', String(previaHudMini302));
-    btnHudPiloto.textContent = previaHudMini302 ? 'Batalha nova: ativada' : 'Batalha nova: desativada';
+    btnHudPiloto.setAttribute('aria-pressed', String(!previaHudMini302));
   }
   atualizarHudPiloto();
 
@@ -525,6 +526,7 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
     if (!t) return;
     if (t.hasAttribute('data-cm-hud-piloto')) {
       previaHudMini302 = !previaHudMini302;
+      try { window.sessionStorage.setItem(CHAVE_HUD_MINI, previaHudMini302 ? '0' : '1'); } catch {}
       atualizarHudPiloto();
       return;
     }
