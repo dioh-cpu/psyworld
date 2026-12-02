@@ -206,3 +206,7 @@ Preparada em `confusion/web/teste-quarteirao/regiao1-batalha-habilidades.js` sem
 ### Passe Cosmético (piloto em revisão)
 
 - Entrada separada **Prévia do Passe Cosmético**, no menu **Temporada & Passe**. A prévia mostra três itens fixos com arte existente/provisória e preço de referência simulado de **R$ 4,99**. Não há cobrança, assinatura, sorteio, diamantes, bônus, entrega, persistência nem mudança no Premium/trilha atual. Disponibilidade pública só depois de revisão e publicação na Lab.
+
+### Kit Boas-vindas (protótipo do Visual Brilhante)
+
+- No **Menu Principal**, a prévia de **R$ 4,99 (simulado)** compara Normal e Brilhante para as três linhagens iniciais. A paleta roda apenas na página, sobre o mesmo Idle lateral oficial, sem alterar os clipes, a conta ou os sprites de batalha. Sete formas têm Idle cadastrado; Vaelith e Brotavel são identificados, mas não mostram um clipe emprestado. Movimento reduzido usa um quadro estático da forma. O **Anel de Brasas** é ilustrado em um quadro, e a **Lanterna do Refúgio** é apenas mostrada, sem cobrança ou entrega.
