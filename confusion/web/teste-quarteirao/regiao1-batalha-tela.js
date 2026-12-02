@@ -381,7 +381,24 @@ const DIRECAO_SPRITE_ARENA = new Map([
   ['assets/confusion/interface/estrategia/reinos/09/chefe.png', 'direita'],
   ['assets/confusion/interface/estrategia/reinos/11/chefe.png', 'direita'],
   ['assets/confusion/interface/estrategia/reinos/03/oniricos/quenavento/03.png', 'direita'],
-  ['assets/confusion/interface/estrategia/reinos/07/oniricos/lapiolho/03.png', 'direita'],
+  ['assets/confusion/interface/estrategia/reinos/07/oniricos/lapiolho/03.png', 'direita'],  // Artes sem direção registrada caíam em "frente" e não espelhavam no lado oposto.
+  ['assets/monsters/lumivela/sprite-front.png', 'direita'],
+  ['assets/monsters/cristalino/sprite-front.png', 'direita'],
+  ['assets/confusion/interface/estrategia/reinos/01/chefe.webp', 'direita'],
+  ['assets/confusion/interface/estrategia/reinos/existentes/ignavor/01-brasinha.png', 'esquerda'],
+  ['assets/confusion/interface/batalha/poses/ignaraz/horizontal.png', 'esquerda'],
+  ['assets/confusion/interface/estrategia/reinos/existentes/ignavor/03-ignaraz.png', 'esquerda'],
+  ['assets/confusion/interface/estrategia/reinos/existentes/brotavel/01-sementil.png', 'direita'],
+  ['assets/confusion/interface/batalha/poses/florivel/horizontal.png', 'esquerda'],
+  ['assets/confusion/interface/estrategia/reinos/03/oniricos/pedrapica/01.png', 'esquerda'],
+  ['assets/confusion/interface/estrategia/reinos/03/oniricos/pedrapica/02.png', 'esquerda'],
+  ['assets/confusion/interface/estrategia/reinos/03/oniricos/pedrapica/03.png', 'esquerda'],
+  ['assets/confusion/interface/estrategia/reinos/03/oniricos/quenavento/01.png', 'direita'],
+  ['assets/confusion/interface/estrategia/reinos/03/oniricos/quenavento/02.png', 'direita'],
+  ['assets/confusion/interface/estrategia/reinos/07/oniricos/lapiolho/01.png', 'direita'],
+  ['assets/confusion/interface/estrategia/reinos/07/oniricos/lapiolho/02.png', 'direita'],
+  ['assets/confusion/interface/estrategia/reinos/12/oniricos/perolumo/01.png', 'direita'],
+  ['assets/confusion/interface/estrategia/reinos/12/oniricos/perolumo/02.png', 'direita'],
 ]);
 
 export function spriteNoCampo(u, artes) {
