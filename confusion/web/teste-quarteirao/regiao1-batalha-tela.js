@@ -732,7 +732,9 @@ export function criarArena(host, { artes = {} } = {}) {
     const silenciado = Object.keys(u.efeitos || {}).includes('silencio');
     const placa = (hab, elemento, sobre = '') => {
       const ic = iconeHabilidade(hab, elemento);
-      return `<span class="tb-hab-placa" aria-hidden="true" style="--hab-acento:${ic.luz}">${ic.svg}${sobre}</span>`;
+      // suprema por elemento (T1–T4): a arte do usuário no lugar do glifo desenhado
+      const arte = hab.arteSuprema?.icone ? `<img class="tb-hab-arte" src="../../../${hab.arteSuprema.icone}" alt="" draggable="false">` : ic.svg;
+      return `<span class="tb-hab-placa${hab.arteSuprema?.icone ? ' com-arte' : ''}" aria-hidden="true" style="--hab-acento:${ic.luz}">${arte}${sobre}</span>`;
     };
     const botao = ({ attrs, classe, hab, nome, status, sobre = '', desativado }) => `<button type="button" ${attrs} class="tb-hab-btn ${classe}" ${desativado ? 'disabled' : ''} title="${esc(nome)} · ${esc(status)}" aria-label="${esc(nome)}. ${esc(status)}">${placa(hab, u.elemento, sobre)}<span class="tb-hab-nome">${esc(nome)}</span></button>`;
     const simples = (acao, nome, id) => botao({ attrs: `data-acao="${acao}"`, classe: 'basico', hab: { id, nome }, nome, status: 'Sem recarga', desativado: !manual });

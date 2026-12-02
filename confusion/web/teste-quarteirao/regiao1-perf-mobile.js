@@ -40,7 +40,7 @@ export function coletarClipesBatalha(b) {
     const kit = Array.isArray(u.kit) ? u.kit : [];
     for (const hab of kit) {
       if (!hab) continue;
-      const cfg = hab.id ? FX_HABILIDADES[hab.id] : null;
+      const cfg = hab.arteSuprema || (hab.id ? FX_HABILIDADES[hab.id] : null);
       const varForma = hab.id && (CLIPES_POR_ESPECIE[esp]?.[hab.id] || (finalAbyssar && CLIPE_ABYSSAR_FINAL[hab.id]));
       const cfgClip = varForma ? { ...(cfg || {}), ...varForma } : cfg || clipeElemental(hab);
       const src = cfgClip?.clip || hab.clip || null;
