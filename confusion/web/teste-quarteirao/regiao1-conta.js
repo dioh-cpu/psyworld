@@ -10,12 +10,26 @@ import { ARTE_DA_ESPECIE, LINHAS, ELEMENTO_DA_ESPECIE } from '../species.js';
 import { xpTotal, estrelasIniciais, infoClasse } from './regiao1-progressao.js';
 import { FRAGMENTOS_SONHO_CFG, aplicarInicialContaNova, linhagemInicialLegada } from './regiao1-regras-sonho.js';
 import { molduraDoTier, raridadeRotulo } from './regiao1-criacao-regras.js';
+import { resolverAnimacaoOnirico } from './regiao1-poses.js';
 
 export const BOAS_VINDAS = { diamantes: 20000, vipDias: 10 };
 const DIA = 86400000;
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const TIER_INICIAL = FRAGMENTOS_SONHO_CFG.tierIniciaisPorFase[1]; // T4 na forma base das linhagens iniciais
 const ELEMENTO_ROTULO = { trevas: 'Noturno', fogo: 'Fogo', agua: 'Água', planta: 'Planta', luz: 'Diurno (luz)' };
+// Arte do ambiente fica independente do Idle real e não participa da escolha.
+const PAISAGENS_INICIAIS = Object.freeze({
+  fogo: 'assets/confusion/interface/escolha-inicial/fogo.webp',
+  agua: 'assets/confusion/interface/escolha-inicial/agua.webp',
+  planta: 'assets/confusion/interface/escolha-inicial/planta.webp',
+});
+const QUADRO_IDLE_INICIAL = Object.freeze({
+  Brasinha: 'brasinha-f1-parado.webp',
+  Gotalume: 'gotalume-f1-parado.webp',
+  Sementil: 'sementil-f1-parado.webp',
+});
+const PASTA_QUADROS_INICIAIS = '../../../assets/confusion/interface/kit-boas-vindas/';
+
 // Escolhas iniciais oficiais: apenas Brasinha (Ignavor), Gotalume (Vaelith) e Sementil (Brotavel).
 // Penumbrio (Noctarn) e Solinho (Solarin) foram removidos das escolhas iniciais.
 export const INICIAIS_ESCOLHA_IDS = ['ignavor', 'vaelith', 'brotavel'];
@@ -130,13 +144,30 @@ export function iniciarConta({ getSave, salvar, mostrarToast, chaveSave, resetar
     #conta-gate h1 { margin: 0 0 2px; font: 700 clamp(18px, 4vh, 26px) Georgia, serif; color: #fdba74; } #conta-gate .sub { opacity: .8; margin: 0 0 10px; font-size: 12.5px; }
     #conta-gate .abas { display: flex; gap: 6px; margin-bottom: 10px; } #conta-gate .abas button[aria-selected="true"] { background: #fb923c; color: #21110c; }
     #conta-gate input { width: 100%; box-sizing: border-box; margin: 4px 0 8px; padding: 9px 10px; border-radius: 8px; border: 1px solid #6b4a52; background: #1a0f22; color: #fff3e7; font: inherit; }
-    #conta-gate .iniciais { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; margin: 6px 0 10px; } @media (max-width: 520px) { #conta-gate .iniciais { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-    #conta-gate .ini { background: #24112a; border: 2px solid #4a2a50; border-radius: 10px; padding: 5px; color: inherit; font: inherit; text-align: center; cursor: pointer; }
-    #conta-gate .ini-mold { position: relative; width: 100%; aspect-ratio: 4 / 5; border-radius: 8px; background: radial-gradient(circle, #3b1c4d, #160a1e); display: flex; align-items: center; justify-content: center; overflow: hidden; margin-bottom: 4px; }
-    #conta-gate .ini-mold img.sp { width: 78%; height: 78%; object-fit: contain; z-index: 1; }
-    #conta-gate .ini-mold img.ov { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; pointer-events: none; z-index: 2; }
-    #conta-gate .ini b { display: block; font-size: 12px; } #conta-gate .ini small { opacity: .82; font-size: 10.5px; display: block; }
-    #conta-gate .ini[aria-pressed="true"] { border-color: #fb923c; box-shadow: 0 0 0 3px #fb923c55; }
+    #conta-gate .cg[data-etapa="iniciais"] { width:min(860px,100%); border:0; border-radius:12px; background:#141d2e; color:#f5f7fc; box-sizing:border-box; }
+    #conta-gate .cg[data-etapa="iniciais"] h1 { color:#fff3d6; }
+    #conta-gate .iniciais { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:clamp(5px,1.5vw,14px); margin:6px 0 10px; }
+    #conta-gate .ini { position:relative; min-width:0; min-height:44px; background:#1b283a; border:1px solid #536988; border-radius:10px; padding:5px; color:#eff5ff; font:inherit; text-align:center; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+    #conta-gate .ini[data-elemento="fogo"] { --ini-cor:#f1ad80; --ini-fundo:radial-gradient(ellipse at 54% 68%,#67412e,#251b27 70%); }
+    #conta-gate .ini[data-elemento="agua"] { --ini-cor:#98d4ff; --ini-fundo:radial-gradient(ellipse at 54% 68%,#2d6179,#15263e 70%); }
+    #conta-gate .ini[data-elemento="planta"] { --ini-cor:#b8df96; --ini-fundo:radial-gradient(ellipse at 54% 68%,#435b40,#182b28 70%); }
+    #conta-gate .ini-palco { position:relative; height:clamp(104px,28dvh,180px); border-radius:7px; overflow:hidden; display:block; margin-bottom:6px; background:linear-gradient(180deg,#08142120 20%,#08142135 70%,#08142190), var(--ini-arte,var(--ini-fundo,#243b50)) center 58% / cover no-repeat; }
+    #conta-gate .ini-palco :is(video,img) { position:absolute; inset:0; display:block; max-width:100%; width:100%; height:100%; object-fit:contain; object-position:center bottom; }
+    /* Recorta somente margem transparente; bounds dos 45/46 quadros oficiais mais folga. */
+    #conta-gate [data-ini="Brasinha"] .ini-palco :is(video,img) { object-view-box:inset(43% 0 3% 30%); }
+    #conta-gate [data-ini="Gotalume"] .ini-palco :is(video,img) { object-view-box:inset(24% 0 3% 0); }
+    #conta-gate [data-ini="Sementil"] .ini-palco :is(video,img) { object-view-box:inset(0 10% 3% 10%); }
+    #conta-gate .ini-palco [hidden] { display:none !important; }
+    #conta-gate .ini b { display:block; font-size:clamp(12px,2vw,16px); overflow-wrap:anywhere; }
+    #conta-gate .ini small { display:block; color:#d5e0ee; font-size:clamp(10.5px,1.5vw,12px); overflow-wrap:anywhere; }
+    #conta-gate .ini .ini-elemento { color:var(--ini-cor,#fff); font-weight:700; }
+    #conta-gate .ini[aria-pressed="true"] { border-color:#8ed5ff; box-shadow:0 0 0 2px #8ed5ff78; background:#25354a; }
+    #conta-gate :is(.ini, .cg[data-etapa="iniciais"] .btn-pri):focus-visible { outline:2px solid #8ed5ff; outline-offset:2px; }
+    #conta-gate .cg[data-etapa="iniciais"] [data-acao] { min-height:44px; }
+    @media (max-height:440px) and (orientation:landscape) { #conta-gate .cg[data-etapa="iniciais"] { padding:10px 12px; } #conta-gate .cg[data-etapa="iniciais"] .msg:empty { display:none; } }
+    @media (max-width:920px) and (orientation:landscape) {
+      body:has(#conta-gate.vis .cg[data-etapa="iniciais"]) #btn-tela-cheia-global { top:12px; bottom:auto; transform:none; }
+    }
     #conta-gate .ln { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; } #conta-gate .msg { min-height: 18px; font-size: 12.5px; color: #fca5a5; } #conta-gate .ok { color: #86efac; }
     body.cw-primeira-entrada #exp-fechar { display: none !important; }
     #conta-gate .bonus { font-size: 12px; background: #3a1f3f; border-radius: 8px; padding: 6px 8px; margin-bottom: 8px; }`;
@@ -148,8 +179,25 @@ export function iniciarConta({ getSave, salvar, mostrarToast, chaveSave, resetar
   const limparUrl = () => { if (location.pathname.startsWith('/jogar') && (location.hash || location.search)) history.replaceState(null, '', '/jogar'); };
 
   function cartoes() {
-    return `<div class="iniciais">${INICIAIS.map((l) => `<button type="button" class="ini" aria-pressed="${escolhido === l.especie}" data-ini="${esc(l.especie)}"><div class="ini-mold"><img class="sp" src="../../../${esc(l.arte)}" alt="${esc(l.especie)}"><img class="ov" src="../../../${esc(l.moldura)}" alt="" onerror="this.style.display='none'"></div><b>${esc(l.especie)} · T${l.tier}</b><small>Base (${esc(l.raridade)}) · ${esc(l.elemento)} · ${esc(l.papel)}</small></button>`).join('')}</div>`;
+    const reduzir = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    return `<div class="iniciais" role="group" aria-label="Oníricos iniciais">${INICIAIS.map((l) => {
+      const clip = resolverAnimacaoOnirico(l.especie, 'idle', 'direita', 1)?.url;
+      const quadro = QUADRO_IDLE_INICIAL[l.especie] ? PASTA_QUADROS_INICIAIS + QUADRO_IDLE_INICIAL[l.especie] : null;
+      const fundo = PAISAGENS_INICIAIS[l.elementoId];
+      const estilo = fundo ? ` style="--ini-arte:url('../../../${esc(fundo)}')"` : '';
+      const figura = clip && quadro && !reduzir
+        ? `<video class="sp" autoplay muted loop playsinline preload="metadata" src="${esc(clip)}" poster="${esc(quadro)}" aria-hidden="true"></video><img class="sp" hidden alt="">`
+        : quadro ? `<img class="sp" src="${esc(quadro)}" alt="">` : '';
+      return `<button type="button" class="ini" aria-pressed="${escolhido === l.especie}" data-ini="${esc(l.especie)}" data-elemento="${esc(l.elementoId)}"><span class="ini-palco"${estilo}>${figura}</span><b>${esc(l.especie)} · T${l.tier}</b><small class="ini-elemento">${esc(l.elemento)} · ${esc(l.papel)}</small><small>Forma base · ${esc(l.raridade)}</small></button>`;
+    }).join('')}</div>`;
   }
+  gate.addEventListener('error', (e) => {
+    const video = e.target;
+    if (!(video instanceof HTMLVideoElement) || !video.matches('.ini-palco video') || !video.poster) return;
+    const quadro = video.nextElementSibling;
+    video.hidden = true;
+    if (quadro instanceof HTMLImageElement) { quadro.src = video.poster; quadro.hidden = false; }
+  }, true);
   function desenhar() {
     const email = A.email();
     const convidado = ehConvidadoComProgresso(getSave());
@@ -168,10 +216,13 @@ export function iniciarConta({ getSave, salvar, mostrarToast, chaveSave, resetar
     gate.innerHTML = `<div class="cg"><h1>Confusion Waves: Double Perspective</h1><p class="sub">Idle Game · ${CAMPANHA_PRINCIPAL_ATIVA ? 'a campanha começa na Praia Inicial.' : 'comece pelo Refúgio do Farol.'}</p>${corpo}<p class="msg"></p></div>`;
   }
   // Primeira entrada sem conta: escolha do inicial → Refúgio com o inicial em repouso; a Praia só abre pelo botão Campanha
-  function escolherInicialLocal() {
+  function desenharEscolhaExclusiva(acao, indicador = '') {
     escolhido = null;
-    gate.querySelector('.cg').innerHTML = `<h1>Escolha seu inicial</h1><p class="sub">Ele ocupa a primeira vaga da sua equipe.</p>${cartoes()}<div class="ln"><button class="btn-pri" data-acao="comecar-local" ${setaTutorial()}>Começar</button></div><p class="msg"></p>`;
+    const cg = gate.querySelector('.cg');
+    cg.dataset.etapa = 'iniciais';
+    cg.innerHTML = `<h1>Escolha seu inicial</h1><p class="sub">Ele ocupa a primeira vaga da sua equipe.</p>${cartoes()}<div class="ln"><button class="btn-pri" data-acao="${esc(acao)}" ${indicador}>Começar</button></div><p class="msg" role="status"></p>`;
   }
+  function escolherInicialLocal() { desenharEscolhaExclusiva('comecar-local', setaTutorial()); }
   function entrarLocal() { if (saveNovo(getSave())) escolherInicialLocal(); else liberarJogo(); }
   function abrirRefugioPrimeiro() {
     const etapa = etapaTutorialInterativo(getSave());
@@ -229,7 +280,7 @@ export function iniciarConta({ getSave, salvar, mostrarToast, chaveSave, resetar
         return;
       }
       const inicial = (!dec.resetarLocal && local?.conta?.inicial) || u.user_metadata?.inicial || localStorage.getItem(PENDENTE) || escolhido;
-      if (!inicial) { aba = 'criar'; escolhido = null; gate.querySelector('.cg').innerHTML = `<h1>Escolha seu inicial</h1><p class="sub">Ele ocupa a primeira vaga da sua equipe.</p>${cartoes()}<div class="ln"><button class="btn-pri" data-acao="confirmar-inicial">Começar</button></div><p class="msg"></p>`; return; }
+      if (!inicial) { aba = 'criar'; desenharEscolhaExclusiva('confirmar-inicial'); return; }
       if (dec.resetarLocal) resetarSave();
       const primeiraEntrada = Boolean(dec.novo && saveNovo(getSave()));
       const tinhaBonus = Boolean(getSave().conta?.bonusEm);
