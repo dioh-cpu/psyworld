@@ -5,6 +5,7 @@ import { PARTES_RELIQUIA, fontesDeReliquia, ONDE_CONSEGUIR_RELIQUIAS } from './r
 import { ONDE_CONSEGUIR_ESSENCIAS, ONDE_CONSEGUIR_FRAGMENTOS } from './regiao1-regras-sonho.js';
 import { NOME_ELEMENTO } from '../core.js';
 import { setaTutorial } from './regiao1-tutoriais-modos.js';
+import { CSS_VITORIA_MINI, renderBauVitoriaMini, renderParticipantesMini } from './regiao1-vitoria-mini-ui.js';
 
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
@@ -76,7 +77,7 @@ function garantirCss() {
   if (document.getElementById('rb-style')) return;
   const s = document.createElement('style');
   s.id = 'rb-style';
-  s.textContent = CSS_RES;
+  s.textContent = CSS_RES + CSS_VITORIA_MINI;
   document.head.appendChild(s);
 }
 
@@ -89,6 +90,7 @@ export function mostrarResultadoBatalha(op = {}) {
   fecharResultadoBatalha();
 
   const venceu = op.venceu !== false;
+  const vitoriaMini = venceu && op.origem === 'campanha-mini';
   const premios = op.premios || {};
   const xpVal = Number(op.xpPorOnirico ?? premios.xpFormacao ?? 0) || 0;
   const ouroVal = Math.max(0, Number(premios.ouro) || 0);
@@ -188,7 +190,7 @@ export function mostrarResultadoBatalha(op = {}) {
 
   // Gráfico de dano e destaques (mais dano, mais cura, mais escudo)
   const stats = op.estatisticas || op.resumo?.estatisticas || [];
-  const listaStats = Array.isArray(stats) && stats.length
+  const listaStats = vitoriaMini ? [] : Array.isArray(stats) && stats.length
     ? stats
     : formacao.map(({ m }) => ({ nome: m.especie, dano: m.danoCausado || 0, cura: m.curaFeita || 0, escudo: m.escudoDado || 0 }));
   const maxDano = Math.max(1, ...listaStats.map((s) => Number(s.dano) || 0));
@@ -215,7 +217,7 @@ export function mostrarResultadoBatalha(op = {}) {
     : '';
 
   const estrelasHtml = typeof op.estrelas === 'number'
-    ? `<div class="rb-estrelas">
+    ? `<div class="rb-estrelas" role="img" aria-label="${op.estrelas} de 3 estrelas">
         <span class="rb-est ${op.estrelas >= 1 ? 'on d1' : ''}">★</span>
         <span class="rb-est ${op.estrelas >= 2 ? 'on d2' : ''}">★</span>
         <span class="rb-est ${op.estrelas >= 3 ? 'on d3' : ''}">★</span>
@@ -245,8 +247,32 @@ export function mostrarResultadoBatalha(op = {}) {
   const el = document.createElement('div');
   el.id = 'res-batalha-overlay';
   if (op.origem === 'campanha-mini') el.dataset.rbOrigem = 'campanha-mini';
-  el.innerHTML = `<div class="rb-card ${venceu ? '' : 'derrota'}">
-    <div class="rb-corpo">
+  if (vitoriaMini) el.dataset.rbVitoriaMini = '';
+  const recompensasHtml = `<div class="rb-sec">
+      <div class="rb-sec-tit">🎁 Recompensas &amp; Relíquias</div>
+      <div class="rb-premios">${lootHtml}</div>
+      ${relHtml}
+      ${fontesResumoHtml}
+    </div>`;
+  const corpoMini = vitoriaMini ? `<header class="rb-mini-cabecalho">
+      <div><small>Campanha Mini</small><h3 id="rb-vitoria-titulo">${op.rapida ? 'Batalha rápida concluída' : 'Vitória!'}</h3>
+        ${op.subtitulo ? `<p>${esc(op.subtitulo)}</p>` : ''}</div>
+      ${estrelasHtml}
+    </header>
+    <div class="rb-mini-corpo">
+      <div class="rb-mini-col">
+        ${renderParticipantesMini({ estatisticas: op.estatisticas, rapida: op.rapida, esc })}
+        ${condsHtml}
+      </div>
+      <div class="rb-mini-col">
+        ${resumoTopoHtml}
+        ${renderBauVitoriaMini(op.lerBauMini?.())}
+        ${op.destaqueBanner ? `<div class="rb-destaque">${esc(op.destaqueBanner)}</div>` : ''}
+        ${recompensasHtml}
+      </div>
+    </div>` : '';
+  el.innerHTML = `<div class="rb-card ${venceu ? '' : 'derrota'}" ${vitoriaMini ? 'role="dialog" aria-modal="true" aria-labelledby="rb-vitoria-titulo" tabindex="-1"' : ''}>
+    ${vitoriaMini ? corpoMini : `<div class="rb-corpo">
     <h3 style="margin:0;color:${venceu ? '#fde047' : '#fca5a5'}">${esc(op.titulo || (venceu ? '🏆 Vitória!' : '💀 Derrota'))}</h3>
     ${op.subtitulo ? `<div style="font-size:12px;color:#93c5fd">${esc(op.subtitulo)}</div>` : ''}
     ${resumoTopoHtml}
@@ -256,13 +282,8 @@ export function mostrarResultadoBatalha(op = {}) {
     ${dicasHtml}
     ${xpHtml}
     ${statsHtml}
-    <div class="rb-sec">
-      <div class="rb-sec-tit">🎁 Recompensas &amp; Relíquias</div>
-      <div class="rb-premios">${lootHtml}</div>
-      ${relHtml}
-      ${fontesResumoHtml}
-    </div>
-    </div>
+    ${recompensasHtml}
+    </div>`}
     <div class="rb-rodape">
     ${op.podeProxima ? `<div id="rb-auto-box" style="display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;font-size:11.5px">
       <button class="rb-btn ${autoAtivo ? 'pri' : ''}" data-rb-toggle-auto="1">${autoAtivo ? '⚡ Batalha automática: ATIVA' : '⚡ Habilitar batalha automática'}</button>
@@ -272,6 +293,7 @@ export function mostrarResultadoBatalha(op = {}) {
     <div class="rb-bts">
       ${op.podeProxima ? `<button class="rb-btn pri" data-rb-prox="1">${esc(op.rotuloProxima || 'Próxima fase agora →')}</button>` : ''}
       ${op.podeRepetir ? `<button class="rb-btn" data-rb-rep="1">🔁 Repetir</button>` : ''}
+      ${vitoriaMini && op.onEquipeMini ? '<button class="rb-btn" data-rb-equipe="1">Equipe</button>' : ''}
       <button class="rb-btn ${op.podeProxima ? '' : 'pri'}" data-rb-voltar="1" ${op.destaqueVoltar ? setaTutorial() : ''}>${esc(op.rotuloVoltar || '🏠 Voltar ao Refúgio')}</button>
     </div>
     </div>
@@ -325,6 +347,20 @@ export function mostrarResultadoBatalha(op = {}) {
       return;
     }
     pararTimer();
+    if (vitoriaMini && b.closest('[data-rb-bau]') && b.dataset.cmBauFase) {
+      suspenderAuto();
+      const aoFechar = () => el.querySelector('[data-rb-bau] button')?.focus({ preventScroll: true });
+      if (op.onBauMini?.(aoFechar)) {
+        const anterior = el.querySelector('[data-rb-bau]');
+        anterior.outerHTML = renderBauVitoriaMini(op.lerBauMini?.());
+      }
+      return;
+    }
+    if (vitoriaMini && b.dataset.rbEquipe) {
+      fecharResultadoBatalha();
+      op.onEquipeMini?.();
+      return;
+    }
     if (b.dataset.rbIr) {
       const alvo = b.dataset.rbIr; fecharResultadoBatalha(); op.onVoltar?.();
       setTimeout(() => { if (alvo === 'afk') document.getElementById('btn-autocaca-cfg')?.click(); else window.regiaoExp?.abrir?.(alvo); }, 60);
@@ -335,12 +371,31 @@ export function mostrarResultadoBatalha(op = {}) {
     else if (b.dataset.rbVoltar) { fecharResultadoBatalha(); op.onVoltar?.(); }
   });
   // Um modo exclusivo da Mini pode suspender Próxima sem mudar a preferência salva.
-  op.aoPrepararSuspensaoAutoProxima?.(() => {
+  const suspenderAuto = () => {
     pararTimer();
     const toggle = el.querySelector('[data-rb-toggle-auto]');
     if (toggle) { toggle.textContent = '⚡ Habilitar batalha automática'; toggle.classList.remove('pri'); }
     el.querySelector('[data-rb-cancelar-auto]')?.remove();
-  });
+  };
+  op.aoPrepararSuspensaoAutoProxima?.(suspenderAuto);
   document.body.appendChild(el);
+  if (vitoriaMini) {
+    const card = el.querySelector('.rb-card');
+    card.focus({ preventScroll: true });
+    el.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        event.stopPropagation();
+        el.querySelector('[data-rb-voltar]')?.click();
+      } else if (event.key === 'Tab') {
+        const botoes = [...el.querySelectorAll('button:not(:disabled)')].filter((b) => b.getClientRects().length);
+        const atual = botoes.indexOf(document.activeElement);
+        if (botoes.length && (atual < 0 || (event.shiftKey ? atual === 0 : atual === botoes.length - 1))) {
+          event.preventDefault();
+          (event.shiftKey ? botoes.at(-1) : botoes[0]).focus();
+        }
+      }
+    });
+  }
   return el;
 }

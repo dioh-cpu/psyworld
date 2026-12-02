@@ -1,0 +1,100 @@
+import { botaoBauMini } from './regiao1-bau-mini-ui.js';
+
+export const CSS_VITORIA_MINI = `
+#res-batalha-overlay[data-rb-vitoria-mini] { box-sizing:border-box; }
+#res-batalha-overlay[data-rb-vitoria-mini] .rb-card {
+  box-sizing:border-box; width:min(1100px,100%); max-height:100%; overflow:hidden; min-height:0;
+  padding:clamp(12px,2vw,26px); gap:clamp(9px,1.6vw,18px);
+  border:1px solid #d9b6739c; border-radius:18px; text-align:left;
+  background:radial-gradient(ellipse at 13% 0,#433129 0%,transparent 55%),
+    linear-gradient(145deg,#161e2bf8,#101722fa 65%,#171823fa);
+  box-shadow:0 24px 80px #040509bf,inset 0 1px #ffdc9350;
+}
+.rb-mini-cabecalho { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:5px 12px;
+  border-bottom:1px solid #eac87961; padding-bottom:8px; }
+.rb-mini-cabecalho small { display:block; color:#fae3b9; letter-spacing:.12em; text-transform:uppercase; font-size:10px; }
+.rb-mini-cabecalho h3 { margin:1px 0; font:700 clamp(19px,3vw,39px)/1.1 Georgia,serif; color:#ffe6a2; }
+.rb-mini-cabecalho p { margin:2px 0 0; color:#dfdbd1; font-size:clamp(11px,1.4vw,14px); }
+.rb-mini-cabecalho .rb-estrelas { font-size:clamp(22px,5vw,54px); gap:5px; color:#ffd774; }
+.rb-mini-corpo { display:grid; grid-template-columns:minmax(0,1.48fr) minmax(0,1fr); gap:clamp(7px,1.6vw,16px);
+  flex:1 1 auto; min-height:0; overflow:auto; scrollbar-gutter:stable; overscroll-behavior:contain; padding-right:2px; }
+.rb-mini-col { min-width:0; display:flex; flex-direction:column; gap:7px; }
+#res-batalha-overlay[data-rb-vitoria-mini] .rb-sec { border:1px solid #9cbce12d; background:#081424a0; padding:8px 10px; }
+#res-batalha-overlay[data-rb-vitoria-mini] .rb-sec-tit { color:#ffe7ac; font-size:clamp(11px,1.5vw,14px); }
+.rb-mini-lista { list-style:none; margin:0; padding:0; display:grid; gap:5px; }
+.rb-mini-membro { display:grid; grid-template-columns:minmax(0,1.45fr) minmax(0,1fr) minmax(0,1fr); align-items:center;
+  gap:5px; padding:4px 5px; border-radius:8px; background:#263447aa; border:1px solid #dcbd7a30; }
+.rb-mini-nome { min-width:0; display:flex; gap:5px; align-items:center; font-size:clamp(11px,1.35vw,15px); overflow-wrap:anywhere; color:#fff3e0; }
+.rb-mini-nome img { width:clamp(25px,4.5vw,50px); height:clamp(29px,5vw,50px); object-fit:contain; flex-shrink:0; }
+.rb-mini-metrica { display:grid; gap:2px; color:#ffe4a7; }
+.rb-mini-metrica.cura { color:#a7ffc5; }
+.rb-mini-metrica small { color:#e0dfd9; font-size:clamp(9px,1.1vw,12px); }
+.rb-mini-metrica b { font-size:clamp(12px,1.6vw,19px); font-variant-numeric:tabular-nums; }
+.rb-mini-metrica i { height:3px; background:#0d1723; border-radius:999px; }
+.rb-mini-metrica i::before { display:block; content:""; height:100%; width:var(--rb-progresso); background:currentColor; border-radius:inherit; }
+.rb-mini-aviso { display:block; margin:6px 0 0; color:#d8dae3; font-size:11px; line-height:1.35; }
+.rb-mini-col .rb-top-rewards { width:100%; margin:0; gap:5px; }
+.rb-mini-col .rb-top-reward { min-height:0; justify-content:flex-start; padding:4px 6px; }
+.rb-mini-bau .cm-bau-cartao { justify-content:flex-start; width:100%; min-height:44px; border:1px solid #cfa85b8c; text-align:left; }
+.rb-mini-bau [data-bau-status] { display:block; margin:4px 0 0; font-size:11px; color:#e6d7b6; }
+#res-batalha-overlay[data-rb-vitoria-mini] .rb-rodape { display:flex; flex:0 0 auto; gap:6px; justify-content:space-between;
+  align-items:center; flex-wrap:wrap; flex-direction:row; padding-top:6px; border-top:1px solid #d8b76b60; }
+#res-batalha-overlay[data-rb-vitoria-mini] .rb-bts { gap:5px; justify-content:flex-start; }
+#res-batalha-overlay[data-rb-vitoria-mini] .rb-bts [hidden] { display:none; }
+#res-batalha-overlay[data-rb-vitoria-mini] .rb-btn { min-height:44px; border-color:#cda46780; color:#fff1d8; background:#263144; }
+#res-batalha-overlay[data-rb-vitoria-mini] .rb-btn.pri { color:#22190e; background:linear-gradient(145deg,#ffdc89,#cf8f3d); border-color:#ffdf9e; }
+#res-batalha-overlay[data-rb-vitoria-mini] button:focus-visible { outline:2px solid #fff2b1; outline-offset:2px; }
+@media(max-height:500px) {
+  #res-batalha-overlay[data-rb-vitoria-mini] .rb-card { gap:5px; padding:6px 8px; border-radius:10px; }
+  .rb-mini-cabecalho { padding-bottom:4px; }
+  .rb-mini-cabecalho .rb-estrelas { font-size:clamp(22px,4vw,30px); }
+  .rb-mini-cabecalho h3 { font-size:clamp(17px,3vw,24px); }
+  .rb-mini-col { gap:4px; }
+  .rb-mini-lista { gap:3px; }
+  .rb-mini-membro { padding:1px 4px; }
+  .rb-mini-nome img { width:27px; height:28px; }
+  .rb-mini-metrica { gap:0; }
+  .rb-mini-aviso { font-size:10px; }
+  #res-batalha-overlay[data-rb-vitoria-mini] .rb-sec { padding:5px 6px; }
+  #res-batalha-overlay[data-rb-vitoria-mini] .rb-btn { padding-inline:6px; font-size:11px; }
+}
+@media(max-width:510px) and (orientation:portrait) {
+  .rb-mini-corpo { grid-template-columns:minmax(0,1fr); }
+}
+@media(prefers-reduced-motion:reduce) {
+  [data-rb-vitoria-mini] .rb-est.on { animation:none; opacity:1; transform:none; filter:none; }
+}
+`;
+
+const num = new Intl.NumberFormat('pt-BR');
+const registrado = (valor) => Number.isFinite(valor) && valor >= 0;
+export function renderParticipantesMini({ estatisticas, rapida, esc }) {
+  const titulo = '<div class="rb-sec-tit">Oníricos da batalha</div>';
+  const dica = '<p class="rb-mini-aviso">Dano é o HP retirado, sem escudo nem excesso. Cura é só o HP recuperado e atribuído ao Onírico que curou.</p>';
+  if (!Array.isArray(estatisticas) || !estatisticas.length) {
+    return `<section class="rb-sec" aria-label="Oníricos da batalha">${titulo}<p class="rb-mini-aviso" data-rb-sem-stats>${
+      rapida ? 'A Batalha Rápida não simula golpes nem curas.' : 'Os dados deste combate não estão disponíveis.'
+    }</p></section>`;
+  }
+  const max = Object.fromEntries(['danoHp', 'hpRecuperado'].map((id) => [id,
+    Math.max(1, ...estatisticas.map((s) => registrado(s[id]) ? s[id] : 0))]));
+  const metrica = (s, id, rotulo, classe = '') => {
+    const valor = s[id];
+    return `<span class="rb-mini-metrica ${classe}"><small>${rotulo}</small>
+      <b data-rb-metrica="${id}">${registrado(valor) ? num.format(valor) : '—'}</b>
+      <i aria-hidden="true" style="--rb-progresso:${registrado(valor) ? Math.round(100 * valor / max[id]) : 0}%"></i></span>`;
+  };
+  return `<section class="rb-sec" aria-label="Oníricos da batalha">${titulo}<ul class="rb-mini-lista">${estatisticas.map((s) =>
+    `<li class="rb-mini-membro" data-rb-participante="${esc(s.id)}">
+      <span class="rb-mini-nome">${s.arte ? `<img src="${esc(s.arte)}" alt="" onerror="this.remove()">` : ''}<b>${esc(s.nome)}</b></span>
+      ${metrica(s, 'danoHp', 'Dano (HP)')}${metrica(s, 'hpRecuperado', 'Cura efetiva', 'cura')}
+    </li>`).join('')}</ul>${dica}</section>`;
+}
+
+export function renderBauVitoriaMini(bau) {
+  if (!bau) return '';
+  return `<section class="rb-sec rb-mini-bau" aria-label="Baú desta fase" data-rb-bau>
+    ${botaoBauMini(bau)}
+    <span data-bau-status>${bau.coletado ? 'Já aberto. Veja o histórico do resgate.' : bau.pronto ? 'Disponível pelo recorde de 3★ nesta fase.' : '🔒 Consiga 3★ nesta fase para abrir.'}</span>
+  </section>`;
+}

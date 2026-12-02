@@ -1,4 +1,4 @@
-/* Só a categoria Domador aberta pelo Perfil; outras categorias da Mochila mantêm o tema. */
+/* Perfil principal e categoria Domador, sem moldura ornamental no painel. */
 #modal-mochila:has([data-cat-pane="domador"]:not([hidden])) > .modal-card {
   border:0!important; border-image:none!important; box-shadow:none;
   background:#111b2c!important; color:#edf4ff;
@@ -12,26 +12,114 @@
 #modal-mochila:has([data-cat-pane="domador"]:not([hidden])) #mochila-cats > button[aria-selected="true"] {
   background:#266270; color:#fff;
 }
-#modal-mochila [data-cat-pane="domador"] .dom-grid { grid-template-columns:minmax(136px,.75fr) minmax(0,2.5fr) minmax(165px,.93fr); gap:10px; }
-#modal-mochila [data-cat-pane="domador"] .dom-perfil-card,
-#modal-mochila [data-cat-pane="domador"] #status-breakdown .card-row {
-  border:0!important; border-image:none!important; box-shadow:none; background:#19263b; color:#edf4ff;
+#modal-mochila [data-cat-pane="domador"] .dom-grid {
+  grid-template-columns:minmax(124px,.63fr) minmax(344px,2fr) minmax(222px,1.05fr);
+  gap:clamp(9px,1.35vw,16px); align-items:start;
 }
-#modal-mochila [data-cat-pane="domador"] .dom-retrato-moldura { display:none; }
-#domador-secao { margin:0 0 5px; color:#eef6ff; font-size:clamp(15px,1.7vw,21px); }
-#domador-atributos .cw-atr-resumo { display:flex; flex-wrap:wrap; align-items:center; gap:6px 12px; border:0; border-radius:7px; background:#20344b; padding:7px 9px; margin-bottom:7px; }
+#modal-mochila [data-cat-pane="domador"] .dom-grid > :is(section,div) { min-width:0; }
+#modal-mochila [data-cat-pane="domador"] .dom-perfil-card {
+  border:0!important; border-image:none!important; box-shadow:none; background:#19263b; color:#edf4ff;
+  display:grid; align-items:center; justify-items:center; gap:9px; padding:12px;
+}
+#modal-mochila [data-cat-pane="domador"] .dom-retrato-simples {
+  margin:0; width:min(100%,132px); border-radius:8px; overflow:hidden;
+}
+#modal-mochila [data-cat-pane="domador"] .dom-retrato-simples .dom-retrato-foto { inset:0; border-radius:0; }
+#modal-mochila [data-cat-pane="domador"] .dom-perfil-info { min-width:0; overflow-wrap:anywhere; }
+#modal-mochila [data-cat-pane="domador"] .dom-perfil-info > b { color:#f7e0a8; font-size:16px; }
+#modal-mochila [data-cat-pane="domador"] :is(#btn-dom-personalizar,#btn-dom-pers-fechar) {
+  min-height:38px; border:0!important; border-image:none!important; box-shadow:none; border-radius:8px;
+  background:#294564!important; color:#eef6ff!important; white-space:normal; padding:6px 10px; font-size:12px;
+}
+#modal-mochila #btn-dom-personalizar { width:100%; }
+#modal-mochila :is(#domador-secao,#domador-origem-titulo) {
+  margin:0 0 7px; color:#eef6ff; font-size:clamp(15px,1.6vw,20px); line-height:1.18;
+}
+#domador-atributos .cw-atr-resumo {
+  display:flex; flex-wrap:wrap; align-items:center; gap:6px 12px; border:0; border-radius:8px;
+  background:#20344b; padding:8px 10px; margin-bottom:7px;
+}
 #domador-atributos .cw-atr-pontos { font-size:clamp(14px,1.6vw,19px); color:#bfeaff; }
 #domador-atributos .cw-atr-detalhe { color:#d6e5f5; font-size:12px; }
-#domador-atributos .cw-atr-lista { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:5px; }
-#domador-atributos .cw-atr-item { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:4px; background:#19263b; border-radius:7px; padding:6px 7px; min-width:0; }
-#domador-atributos .cw-atr-item h5 { margin:0; color:#f3f7ff; font-size:13px; }
-#domador-atributos .cw-atr-item p { margin:3px 0 0; color:#d5e3f3; font-size:11.5px; line-height:1.22; }
+#domador-atributos .cw-atr-lista { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; }
+#domador-atributos .cw-atr-item {
+  display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:7px;
+  background:#19263b; border-radius:8px; padding:8px; min-width:0;
+}
+#domador-atributos .cw-atr-item h5 { margin:0; color:#f3f7ff; font-size:13px; line-height:1.2; }
+#domador-atributos .cw-atr-item p { margin:3px 0 0; color:#d5e3f3; font-size:11.5px; line-height:1.26; }
 #domador-atributos button { border:0!important; border-image:none!important; box-shadow:none; background:#275776!important; color:#fff!important; min-height:40px; min-width:43px; padding:4px 7px; white-space:normal; }
 #domador-atributos button:disabled { background:#303c50!important; color:#cad3df!important; opacity:1; }
-#domador-atributos button:focus-visible,#domador-secao:focus-visible,#modal-mochila:has([data-cat-pane="domador"]:not([hidden])) #mochila-cats > button:focus-visible { outline:2px solid #9df5fd; outline-offset:2px; }
-@media(max-width:940px) { #modal-mochila [data-cat-pane="domador"] .dom-grid { grid-template-columns:minmax(110px,.72fr) minmax(0,2.7fr); gap:6px; }
-  #modal-mochila [data-cat-pane="domador"] .dom-col-origem { grid-column:1/-1; }
+
+#modal-mochila #status-breakdown { display:grid; grid-template-columns:minmax(0,1fr); gap:6px; }
+#modal-mochila .cw-origem-card {
+  display:grid; gap:4px; align-content:start; min-width:0; padding:8px 10px;
+  border:0; border-radius:8px; background:#19263b; color:#edf4ff;
 }
-@media(max-width:570px) { #modal-mochila [data-cat-pane="domador"] .dom-grid { grid-template-columns:1fr; }
-  #modal-mochila [data-cat-pane="domador"] .dom-grid > section { grid-row:1; }
+#modal-mochila .cw-origem-card h5 { margin:0; font-size:13px; line-height:1.2; }
+#modal-mochila .cw-origem-card strong { color:#f7d47c; font-size:15px; line-height:1.2; }
+#modal-mochila .cw-origem-card p { margin:0; color:#d6e5f5; font-size:11.5px; line-height:1.3; }
+
+/* Os únicos ornamentos são as artes das molduras e a prévia na personalização. */
+#modal-mochila .dom-pers-painel {
+  margin-bottom:12px; padding:clamp(10px,2vw,18px); border-radius:10px; background:#19263b;
+}
+#modal-mochila .dom-pers-cabecalho { display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px; }
+#modal-mochila .dom-pers-cabecalho h4 { margin:0; font-size:clamp(15px,1.8vw,20px); }
+#modal-mochila .dom-pers-colunas { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+#modal-mochila .dom-pers-painel h5 { margin:0 0 7px; font-size:13px; color:#eef6ff; }
+#modal-mochila .dom-pers-painel h5 > span { margin-inline-start:5px; font-size:11px; font-weight:500; color:#c6d8ef; }
+#modal-mochila .dom-pers-colunas > section, #modal-mochila .dom-pers-galeria {
+  min-width:0; padding:9px; background:#111d31; border-radius:8px;
+}
+#modal-mochila .dom-pers-grade { grid-template-columns:repeat(auto-fit,minmax(70px,1fr)); gap:6px; margin:0; }
+#modal-mochila .dom-pers-item {
+  display:grid; align-content:start; justify-items:center; gap:4px; min-width:0; min-height:74px; padding:5px;
+  border:1px solid #365477; border-radius:7px; background:#22334c; color:#f2f7ff;
+}
+#modal-mochila .dom-pers-item.ativo { border-color:#f7d47c; box-shadow:none; background:#304969; }
+#modal-mochila .dom-pers-item.bloqueado { opacity:.72; }
+#modal-mochila .dom-pers-quadro { display:grid; place-items:center; width:min(100%,65px); aspect-ratio:1; }
+#modal-mochila .dom-pers-quadro img { width:100%; height:100%; display:block; object-fit:contain; margin:0; }
+#modal-mochila [data-icone-id] .dom-pers-quadro img { border-radius:6px; object-fit:cover; }
+#modal-mochila .dom-pers-nome { line-height:1.1; overflow-wrap:break-word; }
+#modal-mochila .dom-pers-galeria { margin-top:12px; }
+#modal-mochila .dom-pers-foto-linha { display:grid; grid-template-columns:80px minmax(0,1fr); gap:12px; align-items:center; }
+#modal-mochila .dom-pers-foto-linha .dom-retrato-wrap { width:100%; margin:0; }
+#modal-mochila .dom-pers-foto-linha p { margin:0 0 6px; color:#d6e5f5; }
+#modal-mochila .dom-pers-acoes { display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
+#modal-mochila .dom-pers-acoes > :is(button,label) { box-sizing:border-box; min-height:34px; font-size:11px; padding:6px 9px; }
+#modal-mochila .dom-pers-acao-foto { position:relative; display:inline-flex; align-items:center; cursor:pointer; }
+#modal-mochila .dom-pers-acao-foto input { position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer; }
+#domador-atributos button:focus-visible,#domador-secao:focus-visible,
+#modal-mochila #domador-personalizar :is(button:focus-visible,.dom-pers-acao-foto:focus-within),
+#modal-mochila #btn-dom-personalizar:focus-visible,
+#modal-mochila:has([data-cat-pane="domador"]:not([hidden])) #mochila-cats > button:focus-visible {
+  outline:2px solid #9df5fd; outline-offset:2px;
+}
+
+@media(max-width:940px) {
+  #modal-mochila [data-cat-pane="domador"] .dom-grid { grid-template-columns:minmax(110px,.65fr) minmax(0,2.7fr); gap:10px; }
+  #modal-mochila [data-cat-pane="domador"] .dom-col-origem { grid-column:1/-1; }
+  #modal-mochila #status-breakdown { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+@media(max-width:570px) {
+  #modal-mochila:has([data-cat-pane="domador"]:not([hidden])) #mochila-cats {
+    display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:4px;
+  }
+  #modal-mochila:has([data-cat-pane="domador"]:not([hidden])) #mochila-cats > button {
+    min-height:38px; font-size:11px; overflow-wrap:normal;
+  }
+  #modal-mochila [data-cat-pane="domador"] .dom-grid { grid-template-columns:minmax(0,1fr); }
+  #modal-mochila [data-cat-pane="domador"] .dom-perfil-card {
+    grid-template-columns:58px minmax(0,1fr) auto; justify-items:stretch; text-align:left; padding:8px;
+  }
+  #modal-mochila #btn-dom-personalizar { width:auto; max-width:94px; }
+  #modal-mochila .dom-pers-colunas { grid-template-columns:minmax(0,1fr); gap:8px; }
+  #modal-mochila #status-breakdown { grid-template-columns:minmax(0,1fr); }
+}
+@media(max-width:360px) {
+  #domador-atributos .cw-atr-lista { grid-template-columns:minmax(0,1fr); }
+  #modal-mochila .dom-pers-foto-linha { grid-template-columns:minmax(0,1fr); }
+  #modal-mochila .dom-pers-foto-linha .dom-retrato-wrap { max-width:80px; }
 }

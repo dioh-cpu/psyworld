@@ -1,0 +1,83 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { criarBatalha, criarUnidade, executar, resumoBatalha } from './regiao1-estrategia-regras.js';
+
+const u = (id, especie, lado = 'a') => criarUnidade({ id, especie, lado, nivel: 10 });
+const b = (time, inimigos) => criarBatalha(time, inimigos, { campanhaMini: true });
+const agir = (batalha, ator, acao, rng = () => .9) => {
+  batalha.fila = [ator.id];
+  batalha.iniciado = '';
+  executar(batalha, acao, rng);
+};
+const stat = (batalha, id) => resumoBatalha(batalha).estatisticas.find((s) => s.id === id);
+
+test('HP retirado ignora escudo, excesso e invencibilidade', () => {
+  const a = u('a0', 'Brasinha'), i = u('i0', 'Sementil', 'i'), j = u('i1', 'Sementil', 'i');
+  const jogo = b([a], [i, j]);
+  a.atk = 10000;
+  i.hp = 9;
+  i.efeitos.escudo = { turnos: 2, valor: 120 };
+  j.efeitos.invencivel = { turnos: 2 };
+  agir(jogo, a, { tipo: 'atacar', alvo: i.id });
+  assert.equal(i.hp, 0);
+  assert.equal(stat(jogo, a.id).danoHp, 9);
+  assert.equal(stat(jogo, a.id).dano, 129);
+  agir(jogo, a, { tipo: 'atacar', alvo: j.id });
+  assert.equal(j.hp, j.hpMax);
+  assert.equal(stat(jogo, a.id).danoHp, 9);
+});
+
+test('cura direta credita só HP faltante à fonte, não ao beneficiado, e cura cheia soma zero', () => {
+  const a = u('a0', 'Vaelith'), folha = u('a1', 'Sementil'), i = u('i0', 'Brasinha', 'i');
+  const jogo = b([a, folha], [i]);
+  folha.hp -= 7;
+  agir(jogo, a, { tipo: 'habilidade', idx: 1 });
+  assert.equal(folha.hp, folha.hpMax);
+  assert.equal(stat(jogo, a.id).hpRecuperado, 7);
+  assert.equal(stat(jogo, folha.id).hpRecuperado, 0);
+  a.cd[1] = 0;
+  agir(jogo, a, { tipo: 'habilidade', idx: 1 });
+  assert.equal(stat(jogo, a.id).hpRecuperado, 7);
+});
+
+test('regeneração atribui somente o ganho real ao Onírico que aplicou, sem atribuir fonte desconhecida', () => {
+  const a = u('a0', 'Vaelith'), folha = u('a1', 'Sementil'), i = u('i0', 'Brasinha', 'i');
+  const jogo = b([a, folha], [i]);
+  folha.hp -= 5;
+  folha.efeitos.regeneracao = { turnos: 1, valor: 200, fonte: a.id };
+  agir(jogo, folha, { tipo: 'atacar', alvo: i.id });
+  assert.equal(folha.hp, folha.hpMax);
+  assert.equal(stat(jogo, a.id).hpRecuperado, 5);
+  folha.hp -= 3;
+  folha.efeitos.regeneracao = { turnos: 1, valor: 200 };
+  agir(jogo, folha, { tipo: 'atacar', alvo: i.id });
+  assert.equal(folha.hp, folha.hpMax);
+  assert.equal(stat(jogo, a.id).hpRecuperado, 5);
+  assert.equal(stat(jogo, folha.id).hpRecuperado, 0);
+});
+
+test('ressurreição e roubo de vida creditam o que realmente entrou no HP', () => {
+  const a = u('a0', 'Mortálio'), folha = u('a1', 'Noctarn'), i = u('i0', 'Sementil', 'i');
+  const jogo = b([a, folha], [i]);
+  folha.hp = 0;
+  agir(jogo, a, { tipo: 'habilidade', idx: 2 });
+  assert.ok(folha.hp > 0);
+  assert.equal(stat(jogo, a.id).hpRecuperado, folha.hp);
+  assert.equal(stat(jogo, folha.id).hpRecuperado, 0);
+  folha.hp = folha.hpMax - 3;
+  folha.equip = { rouboVida: 1 };
+  i.hp = 10000;
+  agir(jogo, folha, { tipo: 'atacar', alvo: i.id });
+  assert.equal(folha.hp, folha.hpMax);
+  assert.equal(stat(jogo, folha.id).hpRecuperado, 3);
+});
+
+test('contra-ataque aliado credita ao contra-atacante apenas o HP efetivo', () => {
+  const a = u('a0', 'Sementil'), i = u('i0', 'Noctarn', 'i');
+  const jogo = b([a], [i]);
+  a.equip = { contraAtaque: 1 };
+  i.hp = 2;
+  agir(jogo, i, { tipo: 'atacar', alvo: a.id });
+  assert.equal(i.hp, 0);
+  assert.equal(stat(jogo, a.id).danoHp, 2);
+});
