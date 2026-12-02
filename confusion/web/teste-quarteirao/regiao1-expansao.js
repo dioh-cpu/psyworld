@@ -1,3 +1,4 @@
+import { apresentacaoElemento, marcaElemento } from './regiao1-icone-elemento.js';
 import { previaEquipamentoMini } from './regiao1-ficha-equip-mini.js';
 import { CSS_FICHA_EVOLUCAO, renderTrilhaEvolucao } from './regiao1-ficha-evolucao-ui.js';
 import { temaDeEquipe, retratoEquipe, arteHabilidadeEquipe } from './regiao1-equipe-arte.js';
@@ -508,6 +509,11 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     #modal-exp .eq-sheet-roster .eq-col-focus { min-width:0; display:grid; grid-template-columns:48px minmax(0,1fr); align-items:center; text-align:left; gap:7px; padding:2px; border:0; background:transparent; color:inherit; cursor:pointer; }
     #modal-exp .eq-sheet-roster .eq-col-ficha { min-height:34px; padding:3px 6px; font-size:9px; }
     #modal-exp .eq-sheet-roster .eq-col .mini-mold { width:46px; height:54px; aspect-ratio:auto; margin:0; }
+    #modal-exp .marca-elemento { display:inline-flex; align-items:center; gap:4px; vertical-align:middle; }
+    #modal-exp :is(.marca-elemento, .formacao-pane button) .icone-elemento {
+      width:17px; height:17px; display:inline-block; object-fit:contain; flex:none;
+    }
+    #modal-exp .ref-tag .icone-elemento { width:16px; height:16px; }
     #modal-exp .eq-sheet-roster .eq-col .eq-roster-info { min-width:0; line-height:1.25; }
     #modal-exp .eq-sheet-roster .eq-col b { display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
     #modal-exp .eq-sheet-roster .eq-col small { font-size:9px; }
@@ -881,7 +887,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       const video = anim ? `<video class="ref-anim" muted loop autoplay playsinline preload="metadata" src="${anim.idle}" data-ref-idle="${anim.idle}" data-ref-andar="${anim.andar}" ${anim.limparFundoAndar ? 'data-ref-limpar-fundo' : ''} aria-hidden="true"></video>` : '';
       return `<button class="ref-onirico" data-desc-ficha="${m.uid}" style="--ref-porte:${porte}" title="Abrir ficha de ${esc(m.especie)}">
         <span class="ref-sprite-wrap"><img class="ref-sprite" style="animation-delay:${(i * 0.45).toFixed(2)}s" src="${art}" alt="${esc(m.especie)}"${arteAlternativa}>${video}</span>
-        <span class="ref-tag"><b>${esc(m.especie)}</b><small>Nv.${m.nivel || 1} · T${tier}</small></span>
+        <span class="ref-tag"><b style="color:${apresentacaoElemento(m.elemento || ELEMENTO_DA_ESPECIE[m.especie]).cor}">${esc(m.especie)}</b><small>${marcaElemento(m.elemento || ELEMENTO_DA_ESPECIE[m.especie])} · Nv.${m.nivel || 1} · T${tier}</small></span>
       </button>`;
     }).join('');
 
@@ -1212,7 +1218,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       return `<div class="mini eq-col${sel ? ' em-foco' : ''}">
         <button class="eq-col-focus" data-eq-foco="${esc(m.uid)}" aria-label="Selecionar ${esc(m.especie)}" aria-pressed="${sel ? 'true' : 'false'}">
         <div class="eq-retrato"><img src="${esc(retratoEquipe(m.especie) ? IMG(retratoEquipe(m.especie)) : arteDe(m))}" alt="" loading="lazy"></div>
-        <span class="eq-roster-info"><b>${esc(m.especie)}</b><small>Nv.${m.nivel || 1} · <span style="color:${COR_TIER[tier] || '#cbd5e1'}">T${tier}</span> · ${badgeEstrelas(est, true)}</small></span>
+        <span class="eq-roster-info"><b style="color:${apresentacaoElemento(m.elemento || ELEMENTO_DA_ESPECIE[m.especie]).cor}">${esc(m.especie)}</b><small>${marcaElemento(m.elemento || ELEMENTO_DA_ESPECIE[m.especie])}</small><small>Nv.${m.nivel || 1} · <span style="color:${COR_TIER[tier] || '#cbd5e1'}">T${tier}</span> · ${badgeEstrelas(est, true)}</small></span>
         </button><button class="btn-sec eq-col-ficha" data-ficha-abrir="${m.uid}" aria-label="Abrir ficha de ${esc(m.especie)}">Ficha</button>
       </div>`;
     }).join('');
@@ -1237,8 +1243,8 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       ['✧','Crítico (Mini)',criticoMini * 100,'%']] : [];
     return `<div class="eq-sheet eq-palco-ficha eq-palco-leitura" data-tema-equipe="${tema.id}">
       <section class="eq-sheet-panel eq-sheet-left" aria-label="Atributos e habilidades do Onírico selecionado">
-        ${ff ? `<p class="eq-ident">${esc(NOME_ELEMENTO[ff.elemento] || ff.elemento)} · ${ff.classeInfo?.icone || ''} ${esc(ff.classe)}</p>
-          <h3>${esc(emFoco.especie)}</h3><span class="eq-ident">Nv. ${ff.nivel} · T${ff.tier} · ${badgeEstrelas(ff.estrelas)}</span>
+        ${ff ? `<p class="eq-ident">${marcaElemento(ff.elemento)} · ${ff.classeInfo?.icone || ''} ${esc(ff.classe)}</p>
+          <h3 style="color:${apresentacaoElemento(ff.elemento).cor}">${esc(emFoco.especie)}</h3><span class="eq-ident">Nv. ${ff.nivel} · T${ff.tier} · ${badgeEstrelas(ff.estrelas)}</span>
           <progress class="eq-medidor-xp" value="${xpNoNivel}" max="${xpPara(ff.nivel)}" title="${xpNoNivel} / ${xpPara(ff.nivel)} XP" aria-label="Experiência para o próximo nível"></progress>
           <h4>Atributos</h4>
           ${conjuntosAtributos.map(([icone,nome,valor,sufixo = '']) => `<div class="eq-sheet-stat"><span><i aria-hidden="true">${icone}</i> ${nome}</span><b>${Number(valor).toLocaleString('pt-BR')}${sufixo}</b></div>`).join('')}
@@ -1784,10 +1790,15 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     if (painel === 'reliquias') h += renderBalaoTutorialModo(save(), 'reliquias') + renderizarPainelReliquias(save(), aba, reliquiasUi);
     if (painel === 'equipe') h += aba === 1 ? (renderBalaoTutorialModo(save(), 'domadores') + renderizarPainelDomadores(save())) : (`<div class="equipe-layout">${resumoDomadorAtivoHtml(save())}${abaEquipe()}</div>`);
     if (painel === 'formacao') {
-      const idle = save().idle;
+      const atual = save(), idle = atual.idle;
       h += renderFormacao({ equipe: idle.equipe || [], formacao: R.formacaoDe(idle), vaga: vagaFormacao, arteDe, esc,
         presets: presetsFormacao(idle), elementos: Object.entries(NOME_ELEMENTO), mostrarDetalhes: detalhesFormacao,
-        busca: buscaFormacao, filtros: filtrosFormacao, atributos: atributosFiltroEquipe });
+        busca: buscaFormacao, filtros: filtrosFormacao, atributos: atributosFiltroEquipe,
+        lerStatus: (m) => {
+          const f = fichaOnirico(m, atual);
+          const p = previaEquipamentoMini(atual, m);
+          return { hp: p?.hp.total ?? f.hp, atq: p?.atk.total ?? f.ataque, def: p?.def.total ?? f.defesa, vel: f.velocidade };
+        } });
     }
     if (painel === 'oniricos') h += abaBanner();
     if (painel === 'cacadas') h += [abaCacadas, abaCalabouco, abaChefes][aba]();
