@@ -50,8 +50,8 @@ export function renderizarPainelDomadores(save) {
   const pM = pocs.pocao_xp_m || 0;
   const pG = pocs.pocao_xp_g || 0;
 
-  const topo = `<div class="bl">
-    <h4 style="margin:0 0 4px">🛡️ Domadores Auxiliares (Apoio de Batalha)</h4>
+  const topo = `<div class="dom-aux-intro">
+    <h4 id="dom-aux-titulo" style="margin:0 0 4px">🛡️ Domadores Auxiliares (Apoio de Batalha)</h4>
     <p class="mut" style="margin:0">Seu time leva <b>4 Oníricos + 1 Domador de apoio</b> (não ocupa vaga). O Domador carrega barra a cada turno aliado e age em combate com suas 3 habilidades, além de aplicar sua passiva no time inteiro.</p>
   </div>`;
 
@@ -74,10 +74,10 @@ export function renderizarPainelDomadores(save) {
           ${d.obtencao?.custoDiamantes ? `<button class="btn-sec" data-dom-desbl="${esc(d.id)}:1">💎 Desbloquear (${d.obtencao.custoDiamantes} 💎)</button>` : ''}
         </div>`;
 
-    return `<div class="bl" style="${d.ativo ? 'border-color:#facc15' : ''}">
+    return `<article class="dom-aux-card">
       <div style="display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap">
-        <img src="${retratoDomador(d)}" alt="${esc(d.nome)}" style="width:68px;height:68px;border-radius:10px;object-fit:cover;border:2px solid ${d.ativo ? '#facc15' : '#38bdf8'};background:#091529" />
-        <div style="flex:1;min-width:200px">
+        <img src="${retratoDomador(d)}" alt="${esc(d.nome)}" style="width:68px;height:68px;border-radius:10px;object-fit:cover;background:#091529" />
+        <div style="flex:1;min-width:min(200px,100%)">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap">
             <h4 style="margin:0">${esc(d.nome)} <small class="mut">· ${esc(d.titulo)}</small></h4>
             <span class="tag">Nv.${d.nivel}/${DOMADORES_CFG.nivelMax}${d.xpFaltanteProximoNivel > 0 ? ` · Próx: ${d.xpFaltanteProximoNivel} XP` : ' · MÁX'}</span>
@@ -87,11 +87,11 @@ export function renderizarPainelDomadores(save) {
           ${acoes}
         </div>
       </div>
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:6px;margin-top:8px">${habs}</div>
-    </div>`;
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:6px;margin-top:8px">${habs}</div>
+    </article>`;
   }).join('');
 
-  return topo + cards;
+  return `<section class="dom-aux" aria-labelledby="dom-aux-titulo">${topo}<div class="dom-aux-lista">${cards}</div></section>`;
 }
 
 export function tratarCliqueDomadores(d, { save, salvar, mostrarToast, render }) {

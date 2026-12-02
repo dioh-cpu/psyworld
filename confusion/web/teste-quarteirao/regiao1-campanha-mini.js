@@ -33,6 +33,8 @@ const CAMPANHA_MINI_V2_ATIVO = false; // ativar quando GPT entregar assets/confu
 const capaCapitulo = (num) => (CAMPANHA_MINI_V2_ATIVO
   ? `../../../assets/confusion/interface/campanha-mini-v2/cap-${pad2(num)}.webp`
   : `../../../assets/confusion/interface/estrategia/reinos/${pad2(num)}/cidade-conceito.webp`);
+const MAPA_VALE_OUTONO = '../../../assets/confusion/interface/campanha-mini-v2/vale-outono-mapa-v1.webp';
+const arteMapaCapitulo = (num) => Number(num) === 1 ? MAPA_VALE_OUTONO : capaCapitulo(num);
 const COORDS_CM_V2 = {}; // preenchido por campanha-mini-v2/coordenadas.json quando disponível
 
 // Coordenadas automáticas em trilha sinuosa (% do mapa) — prontas para substituir por campanha-mini-v2/coordenadas.json quando o GPT entregar.
@@ -115,6 +117,34 @@ const CSS_CM = `
 .cm-acoes .cm-btn.full{grid-column:1 / -1}
 .cm-acoes .cm-btn{background-image:none!important;background-color:#28172f}
 .cm-acoes .cm-btn.pri{background-color:#8a4b20}
+/* Piloto do Vale: mais área de mapa sem alterar a trilha ou os status das fases. */
+#modal-campanha-mini .cm-shell:has(.cm-mapa-wrap.vale-outono){background-image:linear-gradient(160deg,#251b19,#111419 76%)!important}
+.cm-body:has(.cm-mapa-wrap.vale-outono){max-width:1440px}
+.cm-mapa-wrap.vale-outono{grid-template-columns:minmax(0,1fr) clamp(245px,23vw,310px)}
+.vale-outono .cm-mapa-canvas{border-color:#b08255;background:#272b23}
+.vale-outono .cm-mapa-bg{opacity:1;filter:none;object-position:center 54%}
+.vale-outono .cm-mapa-scrim{background:linear-gradient(180deg,rgba(21,25,24,.38),transparent 30%,transparent 72%,rgba(20,19,15,.29));box-shadow:inset 0 0 50px rgba(18,20,20,.24)}
+.vale-outono .cm-rota-fundo{stroke:#22170f;stroke-width:6;vector-effect:non-scaling-stroke;opacity:.88}
+.vale-outono .cm-rota{stroke:#f8d795;stroke-width:3;stroke-dasharray:4 6;vector-effect:non-scaling-stroke}
+.vale-outono .cm-no{min-width:50px;min-height:50px;font-size:13px}
+.vale-outono .cm-no.bloq{opacity:1;border-color:#8995a4;background:#242830;color:#f0e8dc}
+.vale-outono .cm-no.sel{z-index:2}
+.vale-outono .cm-no:focus-visible{outline:3px solid #fff1b2;outline-offset:4px;z-index:3}
+.vale-outono .cm-no-est{font-size:10px}
+.vale-outono .cm-ficha{background:linear-gradient(160deg,#2a201b,#151117 75%);border-color:#8e674b}
+.cm-mapa-local{position:absolute;top:12px;left:14px;display:grid;gap:2px;padding:7px 10px;border:1px solid #a17551;border-radius:7px;background:rgba(26,21,17,.83);color:#ffe4ad;pointer-events:none}
+.cm-mapa-local span{font-size:9px;line-height:1.1;letter-spacing:.15em;text-transform:uppercase;color:#efd4a9}
+.cm-mapa-local b{font:700 clamp(15px,2vw,22px)/1.1 Georgia,serif}
+.cm-cap[data-cm-cap="1"] .cm-cap-img{height:clamp(112px,19vh,170px);object-position:50% 49%}
+@media (max-width:880px),(max-height:440px){
+  .cm-mapa-wrap.vale-outono{grid-template-columns:minmax(0,1fr) clamp(194px,27vw,228px)}
+  .vale-outono .cm-no{min-width:44px;min-height:44px;font-size:11px}
+  .vale-outono .cm-no.chefe{font-size:11.5px}
+  .cm-mapa-local{top:7px;left:8px;padding:4px 7px}
+  .cm-cap[data-cm-cap="1"] .cm-cap-img{height:clamp(92px,24vh,110px)}
+}
+@media (max-width:680px) and (orientation:portrait), (max-width:460px){.cm-mapa-wrap.vale-outono{grid-template-columns:minmax(0,1fr)}}
+@media (prefers-reduced-motion:reduce){.vale-outono .cm-no{animation:none;transition:none}}
 .cm-res-bg{position:fixed;inset:0;background:rgba(2,6,23,.84);z-index:75;display:flex;align-items:center;justify-content:center;padding:12px}
 .cm-res-card{width:min(450px,96vw);max-height:92dvh;overflow-y:auto;background:linear-gradient(180deg,#1a1230,#0c0818);border:2px solid #fde68a;border-radius:16px;padding:16px;text-align:center;display:flex;flex-direction:column;gap:10px;box-shadow:0 16px 40px rgba(0,0,0,.65);color:#fff3e7}
 .cm-res-estrelas{display:flex;justify-content:center;gap:10px;font-size:34px;line-height:1}
@@ -302,7 +332,7 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
       const nomeEl = NOME_ELEMENTO[cap.elemento] || cap.elemento;
       const faixa = cap.faixaNivel ? `Nv. ${cap.faixaNivel[0]}–${cap.faixaNivel[1]}` : '';
       return `<button type="button" class="cm-cap ${st.desbloqueado ? '' : 'bloq'}" data-cm-cap="${cap.capitulo}" aria-disabled="${!st.desbloqueado}">
-        <img class="cm-cap-img" src="${capaCapitulo(cap.capitulo)}" alt="${esc(cap.nome)}" loading="lazy" />
+        <img class="cm-cap-img" src="${arteMapaCapitulo(cap.capitulo)}" ${cap.capitulo === 1 ? `onerror="this.onerror=null;this.src='${capaCapitulo(1)}'"` : ''} alt="${esc(cap.nome)}" loading="lazy" />
         ${st.desbloqueado ? '' : '<span class="cm-cap-lock">🔒 Bloqueado</span>'}
         <span class="cm-cap-info">
           <span class="cm-cap-tit">
@@ -335,6 +365,7 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
     if (!todasFases.some((f) => f.id === faseSelId)) faseSelId = faseAtualId;
     const faseSel = todasFases.find((f) => f.id === faseSelId) || st.fasesStatus[0];
 
+    const valeOutono = st.capitulo === 1;
     const pontosStr = PONTOS_TRILHA.map(([x, y]) => `${x},${y}`).join(' ');
     const nosHtml = st.fasesStatus.map((f, idx) => {
       const [x, y] = PONTOS_TRILHA[idx] || [50, 50];
@@ -343,7 +374,7 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
       if (f.id === faseAtualId && f.desbloqueada && !f.vencida) cls.push('atual');
       if (f.id === faseSel.id) cls.push('sel');
       const icone = !f.desbloqueada ? '🔒' : f.tipo === 'chefe' ? '👑' : f.tipo === 'elite' ? '⚔️' : '';
-      return `<button class="${cls.join(' ')}" style="left:${x}%;top:${y}%" data-cm-fase="${f.id}" aria-pressed="${f.id === faseSel.id}" title="${esc(f.nome)}">
+      return `<button class="${cls.join(' ')}" style="left:${x}%;top:${y}%" data-cm-fase="${f.id}" aria-pressed="${f.id === faseSel.id}" aria-label="${esc(`Fase ${f.id} · ${f.nome}${f.desbloqueada ? '' : ' · bloqueada'}`)}" title="${esc(f.nome)}">
         <span>${icone ? `${icone} ` : ''}${f.id}</span>
         ${f.desbloqueada ? `<span class="cm-no-est">${estrelasTxt(f.estrelas)}</span>` : ''}
       </button>`;
@@ -372,14 +403,16 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
     const podeRapida = faseSel.estrelas >= 3 && faseSel.desbloqueada;
 
 
-    body.innerHTML = `<div class="cm-mapa-wrap">
+    body.innerHTML = `<div class="cm-mapa-wrap${valeOutono ? ' vale-outono' : ''}">
       <div class="cm-mapa-col">
         <div class="cm-mapa-canvas">
-          <img class="cm-mapa-bg" src="${capaCapitulo(st.capitulo)}" alt="" />
+          <img class="cm-mapa-bg" src="${arteMapaCapitulo(st.capitulo)}" ${valeOutono ? `onerror="this.onerror=null;this.src='${capaCapitulo(1)}'"` : ''} alt="" />
           <div class="cm-mapa-scrim"></div>
           <svg class="cm-mapa-svg" viewBox="0 0 100 100" preserveAspectRatio="none">
-            <polyline points="${pontosStr}" fill="none" stroke="rgba(253,230,138,.62)" stroke-width="1.5" stroke-dasharray="2.6 1.8" stroke-linecap="round" stroke-linejoin="round" />
+            ${valeOutono ? `<polyline class="cm-rota-fundo" points="${pontosStr}" fill="none" stroke-linecap="round" stroke-linejoin="round" />` : ''}
+            <polyline class="cm-rota" points="${pontosStr}" fill="none" stroke="rgba(253,230,138,.62)" stroke-width="1.5" stroke-dasharray="2.6 1.8" stroke-linecap="round" stroke-linejoin="round" />
           </svg>
+          ${valeOutono ? '<div class="cm-mapa-local" aria-hidden="true"><span>Capítulo I</span><b>Vale de Outono</b></div>' : ''}
           ${nosHtml}
           ${escNo}
         </div>
