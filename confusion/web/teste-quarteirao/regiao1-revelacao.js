@@ -53,12 +53,11 @@ const CSS = `
 .rv-verso{background:center/100% 100% no-repeat}
 .rv-frente{transform:rotateY(180deg)}
 .rv-fundo{position:absolute;inset:6%;border-radius:4%}
-.rv-arte{position:absolute;left:5%;top:13%;width:90%;height:70%;object-fit:contain;filter:drop-shadow(0 0 5px rgba(255,255,255,.35)) drop-shadow(0 6px 6px rgba(0,0,0,.6))}
-.rv-grade-invocacao .rv-arte{left:7%;top:10%;width:86%;height:77%}
+.rv-arte{position:absolute;z-index:2;left:9%;top:20%;width:82%;height:62%;object-fit:contain;object-position:center;filter:drop-shadow(0 0 5px rgba(255,255,255,.35)) drop-shadow(0 6px 6px rgba(0,0,0,.6))}
 .rv-grade-invocacao .rv-nome{font-size:clamp(10px,calc(var(--w)*.11),19px)}
-.rv-moldura{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-.rv-nome{position:absolute;left:8%;right:8%;bottom:7%;text-align:center;font-weight:800;font-size:calc(var(--w)*.095);line-height:1.1;text-shadow:0 1px 2px #000,0 0 8px #000;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.rv-tier{position:absolute;left:50%;top:10.5%;translate:-50% 0;padding:0 .5em;border-radius:1em;background:rgba(10,5,16,.78);border:1px solid var(--tc);color:var(--tc);font-weight:900;font-size:calc(var(--w)*.075);white-space:nowrap;text-shadow:0 0 6px var(--tc)}
+.rv-moldura{position:absolute;z-index:1;inset:0;width:100%;height:100%;pointer-events:none}
+.rv-nome{position:absolute;z-index:3;left:8%;right:8%;bottom:7%;text-align:center;font-weight:800;font-size:calc(var(--w)*.095);line-height:1.1;text-shadow:0 1px 2px #000,0 0 8px #000;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rv-tier{position:absolute;z-index:3;left:50%;top:10.5%;translate:-50% 0;padding:0 .5em;border-radius:1em;background:rgba(10,5,16,.78);border:1px solid var(--tc);color:var(--tc);font-weight:900;font-size:calc(var(--w)*.075);white-space:nowrap;text-shadow:0 0 6px var(--tc)}
 .rv-carta.aberta.t5 .rv-frente{box-shadow:0 0 calc(var(--w)*.12) #fbbf24}
 .rv-carta.aberta.t4 .rv-frente{box-shadow:0 0 calc(var(--w)*.08) #c084fc}
 .rv-extra{position:absolute;right:-14%;bottom:-6%;width:46%;height:46%;border-radius:8%;overflow:hidden;opacity:0;transform:scale(.4) rotate(-12deg);box-shadow:0 0 12px #fbbf24;background:linear-gradient(#7c2d12,#1c0a05);border:2px solid #fbbf24;pointer-events:none}
