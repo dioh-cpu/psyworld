@@ -129,7 +129,7 @@ export function previaBrilhanteAtiva(janela = globalThis.window) {
 }
 
 export function ehBrilhante(onirico) {
-  return onirico?.brilhante === true || (Boolean(onirico) && previaBrilhanteAtiva());
+  return onirico?.brilhante === true || onirico?.shiny === true || (Boolean(onirico) && previaBrilhanteAtiva());
 }
 
 // Marca um <img>/<video> ou um contêiner: define --cw-brilho e o atributo que liga a regra de CSS.

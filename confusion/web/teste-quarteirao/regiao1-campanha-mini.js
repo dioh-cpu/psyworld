@@ -722,7 +722,7 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
       bonus: bonusDoMembro(m),
       vaga,
       arte: arteDoIndividuo(m),
-      brilhante: m.brilhante === true,
+      brilhante: m.brilhante === true || m.shiny === true,
     }));
     const arenaUrl = fase.arena || `assets/confusion/interface/estrategia/reinos/${pad2(fase.capitulo)}/arena-chefe.webp`;
     // Só o panorama comum do Vale usa a pintura nova. Chefes e arenas

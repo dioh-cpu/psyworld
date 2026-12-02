@@ -24,7 +24,13 @@ Decisões do usuário em 02/12/2026. Regras de obtenção ainda **não implement
 - Código: `confusion/web/teste-quarteirao/regiao1-brilhante.js`. Uma paleta por família (89 famílias, 199 espécies); as três formas da linha usam a mesma. Brasinha mantém a paleta original do Kit.
 - Liga com `brilhante: true` no Onírico (save) ou no inimigo (`op.brilhante`). Aparece na arena (sprite, clipe, pose, retratos da ordem), Equipe, Ficha e Refúgio.
 - Prévia: `?brilhante=1` na URL (ou `localStorage cw-brilhante-previa=1`) mostra tudo brilhante.
-- Ainda **não** implementado: sorteio de 1%/0,1%, drops de essência/ovo e o bônus de +30%.
+- Ainda **não** implementado: sorteio de 1%/0,1% nos inimigos e drops de essência/ovo.
+
+## Bônus +30% (implementado, 02/12/2026)
+
+- Onírico com `shiny: true` (Fusão/Reprodução) ou `brilhante: true` ganha +30% de HP/ATQ/DEF base (`efeitosMutacao` em `regiao1-mutacao-regras.js`, somado ao bônus de tier/estrelas/forma, sem multiplicar por eles). Vale na batalha e na Ficha.
+- Inimigo com `op.brilhante`/`op.shiny` no encontro recebe o mesmo +30% (`bonusInimigoShiny`).
+- `shiny: true` também liga o visual brilhante. A prévia `?brilhante=1` é só visual e não dá bônus.
 - Conferência: `python3 tools/e2e_brilhante.py` (caixas de layout e clipe idênticos entre normal e brilhante).
 
 ## Já decidido em outros documentos

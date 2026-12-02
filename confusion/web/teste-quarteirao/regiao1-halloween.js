@@ -228,7 +228,7 @@ export function iniciarHalloween({ getSave, salvar, mostrarToast, abrirModal, fe
     }
     return s;
   }
-  function equipeTorre() { return membrosFormacao(save().idle).map(({ m, vaga }) => ({ especie: m.especie, nivel: m.nivel || 1, bonus: H.bonusDoMembro(m), vaga, arte: arteDoIndividuo(m), brilhante: m.brilhante === true })); }
+  function equipeTorre() { return membrosFormacao(save().idle).map(({ m, vaga }) => ({ especie: m.especie, nivel: m.nivel || 1, bonus: H.bonusDoMembro(m), vaga, arte: arteDoIndividuo(m), brilhante: m.brilhante === true || m.shiny === true })); }
   function abaTorre() {
     const h = hw(), t = h.torre;
     if (!torreAberta()) return `<img class="capa" src="../../../${ARTES_HW.torre}" alt="Torre"><div class="bl"><h4>🔒 Torre de Halloween</h4><p>${AVISO_TORRE_HALLOWEEN}</p></div>`;
