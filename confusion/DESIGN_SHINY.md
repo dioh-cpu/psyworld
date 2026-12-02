@@ -1,19 +1,22 @@
 # Shiny (Brilhante) — regra de obtenção
 
-Decisão do usuário em 02/12/2026. Ainda **não implementado** no código.
+Decisões do usuário em 02/12/2026. Ainda **não implementado** no código.
 
-## Regra decidida
+## Fontes de shiny
 
-- **Aparição:** qualquer inimigo, em qualquer conteúdo (Idle/AFK, Campanha Mini, chefes de capítulo, Torres, Calabouços, eventos), tem **1% de chance** de aparecer shiny. Chefes também.
-- **Drop:** ao ser derrotado, o inimigo shiny tem **10% de chance** de soltar a **Essência Shiny da própria espécie** (ex.: "Essência Shiny de Cervomusgo").
-- **Ovo shiny direto:** ao ser derrotado, o inimigo shiny também tem **0,3% de chance** de soltar o **próprio ovo, já shiny**, sem precisar de essência (decisão do usuário, 02/12; leitura: ovo da mesma espécie do shiny derrotado).
-- **Uso:** a essência é usada num **ovo da família** daquela espécie (as formas da mesma linhagem), antes de chocar, para tentar transformar o ovo em shiny.
-- **Só jogando:** shiny e essência nunca são vendidos, nem por dinheiro nem por 💎. Monetização do jogo é só cosmética (skins, molduras, efeitos, arte), e nenhuma skin usa a paleta ou o brilho do shiny.
+| Fonte | Chance | Decidido por |
+|---|---|---|
+| Inimigo aparecer shiny: Campanha Mini, chefes, Torres, Calabouços, eventos | **1%** por inimigo | Usuário |
+| Inimigo aparecer shiny: Idle/AFK | **0,1%** por abate | Usuário |
+| Shiny derrotado solta a **Essência Shiny da própria espécie** | **10%** | Usuário |
+| Shiny derrotado solta o **próprio ovo, já shiny** (sem essência) | **0,3%** | Usuário |
+| Ovo de breeding nascer shiny | **0,1%** por ovo | Usuário |
+| Essência usada num **ovo da família** (antes de chocar) | **25%** por essência, garantido na **4ª** da mesma família (média 2,7) | Recomendação seguida; confirmar |
 
-## Valores adotados (recomendação seguida em 02/12; confirmar com o usuário antes de implementar)
-
-- **Ovo:** cada Essência Shiny usada dá **25%** de chance de o ovo virar shiny. Se falhar, a essência é gasta; a **4ª** essência na mesma família é garantida (média de 2,7 essências por ovo shiny).
-- **Chefe shiny:** só aparece na **repetição** de uma fase já vencida, nunca na primeira vitória (o chefe 1-10 está em 5,3% de vitória).
+- **Chefe shiny:** só aparece na **repetição** de uma fase já vencida, nunca na primeira vitória (o chefe 1-10 está em 5,3% de vitória). Recomendação seguida; confirmar.
+- **Família:** as formas da mesma linhagem da espécie da essência.
+- **Só jogando:** shiny, essência e ovo shiny nunca são vendidos, nem por dinheiro nem por 💎. Monetização do jogo é só cosmética (skins, molduras, efeitos, arte), e nenhuma skin usa a paleta ou o brilho do shiny.
+- Leitura assumida: o ovo de 0,3% é da mesma espécie do shiny derrotado.
 
 ## Já decidido em outros documentos
 
@@ -21,21 +24,20 @@ Decisão do usuário em 02/12/2026. Ainda **não implementado** no código.
 - Shiny soma por cima da mutação (Corrupção +20% ATQ e vel. de ataque; Bênção +20% HP, curas e escudos), também via fusão e reprodução (doc "Fusão de 4 Oníricos iguais", 02/12).
 - Inimigo shiny usa o mesmo bônus de +30%.
 
-## Pendente (depende de decisão do usuário)
+## Pendente
 
-1. **1% vale para cada abate do Idle?** O Idle tem ~1.300 (casual) a ~2.000 (ativo) abates por dia. Com 1% em cada um, o jogador vê 13 a 21 shinies por dia e ganha 1 a 2 essências por dia. Sem contar o Idle, são 0,4 a 0,9 shiny por dia e 1 essência a cada 11 (ativo) a 26 (casual) dias.
-2. **Visual Brilhante do Kit Boas-vindas (R$ 4,99):** com o shiny tendo bônus, vender o mesmo visual conflita com a regra só cosmética. Proposta: renomear para uma paleta própria.
-3. PvP e limite diário de essência de chefe.
+1. **Visual Brilhante do Kit Boas-vindas (R$ 4,99):** com o shiny tendo bônus, vender o mesmo visual conflita com a regra só cosmética. Proposta: renomear para uma paleta própria.
+2. PvP e limite diário de essência de chefe.
+3. Breedings por dia na Fazenda (a simulação supõe 1 no casual e 3 no ativo).
 
 ## Números de referência (`python3 tools/simular_economia_e2e.py`)
 
-| Perfil | Encontros/dia | Shinies/dia | Essências/dia | Essências/dia sem Idle |
-|---|---:|---:|---:|---:|
-| Casual (15–20 min) | ~1.340 | ~13 | ~1,3 | ~0,04 |
-| Ativo (45–60 min) | ~2.090 | ~21 | ~2,1 | ~0,09 |
+| Perfil | Shinies vistos/dia | Essências/dia | Ovo shiny direto | Breeding shiny | Shiny por mês (teto) |
+|---|---:|---:|---|---|---:|
+| Casual (15–20 min) | ~1,7 | ~0,17 (1 a cada 6 dias) | 1 a cada ~200 dias | 1 a cada ~1.000 dias | ~2 |
+| Ativo (45–60 min) | ~2,9 | ~0,29 (1 a cada 3 dias) | 1 a cada ~115 dias | 1 a cada ~330 dias | ~4 |
 
-Ovo shiny direto (0,3% por shiny derrotado): casual 1 a cada ~25 dias, ativo 1 a cada ~16 dias. Sem contar o Idle, 1 a cada ~877 (casual) a ~375 (ativo) dias.
-
-Média de shiny por jogador: pela essência, até ~0,5 (casual) e ~0,8 (ativo) Onírico shiny por dia, **se** sempre houver ovo da família. O ovo direto soma ~8% a esse teto. Na prática, como o ovo da família certa é o gargalo, o ovo direto é a única fonte que não depende dele: garante 1 shiny a cada 16–25 dias mesmo sem Fazenda.
-
-O pagante tem os mesmos números do ativo: pagar não muda chance de shiny nem de essência.
+- **Teto** = todas as fontes somadas, supondo que sempre há ovo da família para gastar a essência. A essência responde por ~90% do total; ovo direto e breeding somam ~10%.
+- Primeiro shiny pela essência: perto do dia 9 (ativo) e 16 (casual), se houver ovo da família.
+- Sem ovo da família, só sobram ovo direto e breeding: 1 shiny a cada ~86 (ativo) a ~166 (casual) dias. A Fazenda é o que destrava a essência.
+- O pagante tem os mesmos números do ativo: pagar não muda nenhuma chance.

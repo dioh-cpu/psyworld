@@ -62,8 +62,12 @@ for nome, p in PERFIS.items():
 
 # ---- Essência Shiny (decisão do usuário, 02/12/2026) ----
 # 1% de chance de qualquer inimigo ser shiny (inclusive chefes); 10% de dropar a essência da própria espécie.
+BREEDING_SHINY = 0.001  # 0,1% por ovo de breeding
+BREEDINGS_DIA = {'casual': 1, 'ativo': 3, 'pag_atual': 3}  # suposição (Fazenda sem número definido)
 OVO_SHINY = 0.003  # 0,3%: shiny derrotado solta o próprio ovo, já shiny (sem essência)
-TAB = {k: (0.01, 0.10) for k in ('idle', 'mini', 'chefes', 'torre', 'salas', 'chefcal')}
+# Idle: 0,1% por abate (decisão do usuário, 02/12/2026); demais conteúdos 1%
+TAB = {k: (0.01, 0.10) for k in ('mini', 'chefes', 'torre', 'salas', 'chefcal')}
+TAB['idle'] = (0.001, 0.10)
 def essencias_por_dia(p): return sum(p[k]*a*b for k,(a,b) in TAB.items()), sum(p[k]*a for k,(a,b) in TAB.items())
 def ovo_shiny_tentativas():
     t=0
@@ -86,6 +90,13 @@ for nome,p in PERFIS.items():
     e, s_ = essencias_por_dia(p)
     ovos = s_*OVO_SHINY
     via_ess = e/E  # teto, se sempre houver ovo da família
-    sem = sum(p[k]*0.01 for k in TAB if k!='idle')
+    sem = sum(p[k]*TAB[k][0] for k in TAB if k!='idle')
     print(nome, 'ovos shiny/dia %.3f (1 a cada %.0f dias)'%(ovos,1/ovos), '| via essencia ate %.2f/dia'%via_ess,
           '| total ate %.2f/dia (+%.0f%%)'%(via_ess+ovos, 100*ovos/via_ess), '| sem Idle: 1 ovo a cada %.0f dias'%(1/(sem*OVO_SHINY)))
+
+print('--- soma das fontes (shinies por dia) ---')
+for nome,p in PERFIS.items():
+    e, s_ = essencias_por_dia(p)
+    ess = e/E; ovo = s_*OVO_SHINY; br = BREEDINGS_DIA[nome]*BREEDING_SHINY
+    print(nome, 'essencia ate %.3f | ovo direto %.3f | breeding %.3f | teto total %.2f/dia (~%.0f/mes) | sem depender de ovo da familia %.3f/dia (1 a cada %.0f dias)'
+          % (ess, ovo, br, ess+ovo+br, 30*(ess+ovo+br), ovo+br, 1/(ovo+br)))
