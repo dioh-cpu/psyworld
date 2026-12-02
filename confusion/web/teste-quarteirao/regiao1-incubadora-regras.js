@@ -2,11 +2,19 @@
 // Decisão do usuário (02/12/2026): até 4 ovos chocando ao mesmo tempo, upgrades abrem mais vagas;
 // ovos T1/T2/T3/T4/T5 chocam em 5/10/20/25/50 minutos. Ovos de banner e de eventos chocam na hora.
 import { garantirEstadoIdle, chocarOvo } from './regiao1-idle.js';
+import { fabEstado } from './regiao1-exp-regras.js';
 
 export const INCUBADORA_CFG = Object.freeze({
   vagasBase: 4,
   // Upgrades em ouro (valores provisórios, a balancear): 5ª, 6ª, 7ª e 8ª vaga.
   custoUpgradeOuro: Object.freeze([50_000, 150_000, 400_000, 1_000_000]),
+  // Alternativa à escolha do jogador: materiais da Fazenda (cabem na capacidade do estoque, 100–120).
+  custoUpgradeMateriais: Object.freeze([
+    Object.freeze({ fibra: 40, cristal: 40 }),
+    Object.freeze({ fibra: 80, cristal: 80, mel: 40 }),
+    Object.freeze({ fibra: 100, cristal: 100, mel: 80, leite: 80 }),
+    Object.freeze({ fibra: 120, cristal: 120, mel: 100, leite: 100, ovos: 100 }),
+  ]),
   minutosPorTier: Object.freeze({ 1: 5, 2: 10, 3: 20, 4: 25, 5: 50 }),
 });
 
@@ -37,10 +45,12 @@ export function estadoIncubadora(save, agoraMs = Date.now(), cfg = INCUBADORA_CF
   const inc = incubadoraDe(save, cfg);
   const vagas = vagasIncubadora(save, cfg);
   const proximo = inc.upgrades < cfg.custoUpgradeOuro.length ? cfg.custoUpgradeOuro[inc.upgrades] : null;
+  const proximoMat = inc.upgrades < cfg.custoUpgradeMateriais.length ? cfg.custoUpgradeMateriais[inc.upgrades] : null;
   return {
     vagas,
     livres: Math.max(0, vagas - inc.chocando.length),
     custoProximaVaga: proximo,
+    custoProximaVagaMateriais: proximoMat,
     chocando: inc.chocando.map((x) => ({ ...x, restanteMs: Math.max(0, x.fim - agoraMs), pronto: agoraMs >= x.fim })),
   };
 }
@@ -70,14 +80,24 @@ export function chocarProntos(save, agoraMs = Date.now(), rng = Math.random, cfg
   return prontos.map((x) => chocarOvo(save, x.ovo, rng));
 }
 
-// Abre a próxima vaga pagando em ouro do jogo (nunca dinheiro real: monetização é só cosmética).
-export function comprarVagaIncubadora(save, cfg = INCUBADORA_CFG) {
+// Abre a próxima vaga pagando em ouro ou em materiais da Fazenda, à escolha do jogador.
+// Nunca dinheiro real: monetização é só cosmética.
+export function comprarVagaIncubadora(save, moeda = 'ouro', cfg = INCUBADORA_CFG) {
   const inc = incubadoraDe(save, cfg);
   if (inc.upgrades >= cfg.custoUpgradeOuro.length) return { ok: false, motivo: 'A Incubadora já tem o máximo de vagas.' };
+  if (moeda === 'materiais') {
+    const custo = cfg.custoUpgradeMateriais[inc.upgrades];
+    const mats = fabEstado(save).materiais;
+    const faltam = Object.entries(custo).filter(([k, q]) => (Number(mats[k]) || 0) < q);
+    if (faltam.length) return { ok: false, motivo: `Faltam materiais: ${faltam.map(([k, q]) => `${q - (Number(mats[k]) || 0)} ${k}`).join(', ')}.`, custo, moeda };
+    for (const [k, q] of Object.entries(custo)) mats[k] -= q;
+    inc.upgrades += 1;
+    return { ok: true, custo, moeda, vagas: vagasIncubadora(save, cfg) };
+  }
   const custo = cfg.custoUpgradeOuro[inc.upgrades];
   const rec = save.recompensas || (save.recompensas = {});
-  if ((Number(rec.gold) || 0) < custo) return { ok: false, motivo: `Precisa de ${custo.toLocaleString('pt-BR')} de ouro.`, custo };
+  if ((Number(rec.gold) || 0) < custo) return { ok: false, motivo: `Precisa de ${custo.toLocaleString('pt-BR')} de ouro.`, custo, moeda: 'ouro' };
   rec.gold -= custo;
   inc.upgrades += 1;
-  return { ok: true, custo, vagas: vagasIncubadora(save, cfg) };
+  return { ok: true, custo, moeda: 'ouro', vagas: vagasIncubadora(save, cfg) };
 }
