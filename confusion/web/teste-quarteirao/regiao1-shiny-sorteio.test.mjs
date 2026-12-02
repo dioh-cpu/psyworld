@@ -14,7 +14,7 @@ test('chances de shiny seguem DESIGN_SHINY.md e o pedido dos banners', () => {
   assert.equal(MUTACAO_CFG.chancesShiny.inimigoIdle, 0.001);
   assert.equal(MUTACAO_CFG.chancesShiny.banner, 0.003);
   // reprodução e fusão não mudam
-  assert.equal(MUTACAO_CFG.chancesShiny.reproducao, 0.001);
+  assert.equal(MUTACAO_CFG.chancesShiny.reproducao, 0.01);
   assert.equal(MUTACAO_CFG.chancesShiny.fusaoRepetida, 0.01);
   assert.equal(sortearShiny('inimigo', () => 0.0099), true);
   assert.equal(sortearShiny('inimigo', () => 0.01), false);

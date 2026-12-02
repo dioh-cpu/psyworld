@@ -10,7 +10,7 @@ Decisões do usuário em 02/12/2026. Visual, bônus, inimigo shiny e ovo shiny d
 | Inimigo aparecer shiny: Idle/AFK | **0,1%** por abate | Usuário |
 | Shiny derrotado solta a **Essência Shiny da própria espécie** | **10%** | Usuário |
 | Shiny derrotado solta o **próprio ovo, já shiny** (sem essência) | **0,3%** | Usuário |
-| Ovo de breeding nascer shiny | **0,1%** por ovo | Usuário |
+| Ovo de breeding nascer shiny | **1%** por ovo (igual à Fusão; antes 0,1%) | Usuário |
 | Ovo shiny em **qualquer banner** (Permanente, sazonais, Halloween) | **0,3%** por invocação | Usuário |
 | Essência usada num **ovo da família** (antes de chocar) | **25%** por essência, garantido na **4ª** da mesma família (média 2,7) | Recomendação seguida; confirmar |
 
@@ -36,7 +36,7 @@ Decisões do usuário em 02/12/2026. Visual, bônus, inimigo shiny e ovo shiny d
 
 ## Sorteio (implementado, 02/12/2026)
 
-- Chances em `MUTACAO_CFG.chancesShiny` (`regiao1-mutacao-regras.js`): `inimigo` 1%, `inimigoIdle` 0,1%, `banner` 0,3%.
+- Chances em `MUTACAO_CFG.chancesShiny` (`regiao1-mutacao-regras.js`): `inimigo` 1%, `inimigoIdle` 0,1%, `banner` 0,3%, `reproducao` 1%, `fusaoRepetida` 1%.
 - **Batalha:** `regiao1-batalha-tela.js` sorteia cada inimigo de todas as ondas (`sortearInimigosShiny`), em toda luta que abre a arena. Chefe só com `chefeRepeticao: true`: Campanha Mini (fase já vencida) e Calabouços (nível já vencido). Torres não repetem andar, então o chefe de Torre nunca sai shiny. `semShiny: true` desliga o sorteio numa luta.
 - **Idle/AFK:** `resolverAbateAutoDireto` e `aplicarGanhoOffline` (`regiao1-idle.js`) rolam 0,1% por abate e guardam a contagem em `idle.shinyIdle` (`derrotados`, últimos 20). Aviso em toast.
 - **Banners:** `sortearPermanente` (`regiao1-exp-regras.js`) e `invocarHW` (`regiao1-halloween-regras.js`, vale para toda edição sazonal) rolam 0,3% por invocação depois do sorteio normal. O ovo shiny é da espécie sorteada (taxas e garantias do banner não mudam) e nasce com `shiny: true`. A revelação e o resultado mostram a carta brilhante com "✨ … · Shiny".
@@ -58,10 +58,10 @@ Decisões do usuário em 02/12/2026. Visual, bônus, inimigo shiny e ovo shiny d
 
 | Perfil | Shinies vistos/dia | Essências/dia | Ovo shiny direto | Breeding shiny | Shiny por mês (teto) |
 |---|---:|---:|---|---|---:|
-| Casual (15–20 min) | ~1,7 | ~0,17 (1 a cada 6 dias) | 1 a cada ~200 dias | 1 a cada ~1.000 dias | ~2 |
-| Ativo (45–60 min) | ~2,9 | ~0,29 (1 a cada 3 dias) | 1 a cada ~115 dias | 1 a cada ~330 dias | ~4 |
+| Casual (15–20 min) | ~1,7 | ~0,17 (1 a cada 6 dias) | 1 a cada ~200 dias | 1 a cada ~100 dias | ~2 |
+| Ativo (45–60 min) | ~2,9 | ~0,29 (1 a cada 3 dias) | 1 a cada ~115 dias | 1 a cada ~33 dias | ~4 |
 
-- **Teto** = todas as fontes somadas, supondo que sempre há ovo da família para gastar a essência. A essência responde por ~90% do total; ovo direto e breeding somam ~10%.
+- **Teto** = todas as fontes somadas, supondo que sempre há ovo da família para gastar a essência. A essência responde por ~75% do total; breeding (1%) ~20%; ovo direto ~5%.
 - Primeiro shiny pela essência: perto do dia 9 (ativo) e 16 (casual), se houver ovo da família.
-- Sem ovo da família, só sobram ovo direto e breeding: 1 shiny a cada ~86 (ativo) a ~166 (casual) dias. A Fazenda é o que destrava a essência.
+- Sem ovo da família, só sobram ovo direto e breeding: 1 shiny a cada ~26 (ativo) a ~66 (casual) dias. Não conta o ovo shiny de 0,3% dos banners. A Fazenda é o que destrava a essência.
 - O pagante tem os mesmos números do ativo: pagar não muda nenhuma chance.

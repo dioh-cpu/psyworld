@@ -29,7 +29,7 @@ test('mutação e Shiny: chances por origem e efeitos (+20% mutação, +30% HP/A
   assert.deepEqual(efeitosMutacao({ mutacao: 'bencao', shiny: true }), { hp: 0.5, atk: 0.3, def: 0.3, vel: 0, cura: 0.2 });
   assert.deepEqual(efeitosMutacao({ shiny: true }), { hp: 0.3, atk: 0.3, def: 0.3, vel: 0, cura: 0 });
   assert.equal(MUTACAO_CFG.chancesShiny.fusaoRepetida, 0.01);
-  assert.equal(MUTACAO_CFG.chancesShiny.reproducao, 0.001);
+  assert.equal(MUTACAO_CFG.chancesShiny.reproducao, 0.01);
 });
 
 test('mutação vale no combate: ATQ/HP no bônus, velocidade na iniciativa e cura/escudo', () => {
