@@ -125,7 +125,7 @@ export const CLIPES_ELEMENTAIS = {
   ventoDourado: { clip: `${FLOW3}vento-dourado.mp4`, impactoMs: 600, centro: 0.49, escala: 3.2, duracaoMs: 2400, espelhar: true }, // voador (sopro da esquerda para a direita)
   cortesRubros: { clip: `${FLOW3}cortes-rubros.mp4`, impactoMs: 940, centro: 0.49, escala: 2.4, duracaoMs: 1900 }, // corpo a corpo com sangramento
 };
-// Abyssar na forma final (T5): a Perseguição vira o clipe dos cortes vermelhos
+// Abyssar na forma final (T5): a Perseguição vira o clipe dos cortes vermelhos. Só vale para o Abyssar (a Hora do Terror é exclusiva dele).
 export const CLIPE_ABYSSAR_FINAL = {
   perseguicao: { clip: `${FLOW3}cortes-rubros-hd.mp4`, impactoMs: 940, centro: 0.49, escala: 3.6, duracaoMs: 2400, ult: true },
   facada: { clip: `${FLOW3}anel-de-cortes-hd.mp4`, impactoMs: 1080, centro: 0.5, escala: 3.4, duracaoMs: 2000 }, // anel de cortes rubros
