@@ -153,7 +153,10 @@ function criarUnidade(doc) {
   video.setAttribute('aria-hidden', 'true');
   const iniciais = criarElemento(doc, 'span', 'cw-rt-unit__fallback', '✦');
   const badge = criarElemento(doc, 'span', 'cw-rt-unit__elemento');
-  visual.append(img, video, iniciais, badge);
+  const folha = criarElemento(doc, 'span', 'cw-rt-unit__sprite cw-rt-unit__folha');
+  folha.hidden = true;
+  folha.setAttribute('aria-hidden','true');
+  visual.append(img, video, folha, iniciais, badge);
 
   const nome = criarElemento(doc, 'span', 'cw-rt-unit__nome');
   const placa = criarElemento(doc, 'div', 'cw-rt-unit__placa');
@@ -172,7 +175,7 @@ function criarUnidade(doc) {
   placa.append(nome, vida, cooldowns);
   const respawn = criarElemento(doc, 'span', 'cw-rt-unit__respawn');
   raiz.append(aura, visual, placa, respawn);
-  return { raiz, img, video, iniciais, badge, nome, vida, vidaFill, vidaTxt, cooldowns, cooldownNodos, respawn };
+  return { raiz, img, video, folha, iniciais, badge, nome, vida, vidaFill, vidaTxt, cooldowns, cooldownNodos, respawn };
 }
 
 function criarImagemFragmento(doc, elemento, linha, coluna) {
@@ -467,19 +470,38 @@ export function criarTelaIdleTempoReal({
     nodo.raiz.classList.toggle('caido', morto);
     const nome = String(visual.nome ?? unidade.nome ?? uid);
     nodo.nome.textContent = nome;
-    nodo.raiz.setAttribute('aria-label', `${nome}, ${morto ? 'derrotado' : `HP ${unidade.hp} de ${unidade.hpMax}`}`);
-    const usaVideo = Boolean(visual.video);
-    nodo.video.hidden = !usaVideo;
-    nodo.img.hidden = usaVideo || !visual.sprite;
-    nodo.iniciais.hidden = usaVideo || Boolean(visual.sprite);
-    if (usaVideo && nodo.video.getAttribute('src') !== visual.video) nodo.video.src = visual.video;
-    if (!usaVideo && nodo.video.hasAttribute('src')) {
+    nodo.raiz.setAttribute('aria-label', lado === 'lider' && !Number.isFinite(unidade.hp)
+      ? nome : `${nome}, ${morto ? 'derrotado' : `HP ${unidade.hp} de ${unidade.hpMax}`}`);
+    const usaFolha = Boolean(visual.sprite && Number.isInteger(visual.quadroFolha));
+    if (visual.video && nodo.video.getAttribute('src') !== visual.video) {
+      delete nodo.video.dataset.falhou;
+      nodo.video.src = visual.video;
+    }
+    if (visual.sprite && !usaFolha && nodo.img.getAttribute('src') !== visual.sprite) {
+      delete nodo.img.dataset.falhou;
+      nodo.img.src = visual.sprite;
+    }
+    const decidirMidia = () => {
+      const usaVideo = !usaFolha && Boolean(visual.video && !nodo.video.dataset.falhou);
+      const usaImg = !usaFolha && !usaVideo && Boolean(visual.sprite && !nodo.img.dataset.falhou);
+      nodo.video.hidden = !usaVideo;
+      nodo.img.hidden = !usaImg;
+      nodo.folha.hidden = !usaFolha;
+      nodo.iniciais.hidden = usaVideo || usaImg || usaFolha;
+      if (!nodo.iniciais.hidden) nodo.iniciais.textContent = String(visual.sigla ?? nome.slice(0, 1).toUpperCase());
+    };
+    nodo.img.onerror = () => { nodo.img.dataset.falhou='1'; decidirMidia(); };
+    nodo.video.onerror = () => { nodo.video.dataset.falhou='1'; decidirMidia(); };
+    if (usaFolha) {
+      nodo.folha.style.backgroundImage = `url("${visual.sprite}")`;
+      nodo.folha.style.backgroundPositionX = `${visual.quadroFolha * 100 / 3}%`;
+    }
+    if (!visual.video && nodo.video.hasAttribute('src')) {
       nodo.video.pause();
       nodo.video.removeAttribute('src');
       nodo.video.load();
     }
-    if (visual.sprite && nodo.img.getAttribute('src') !== visual.sprite) nodo.img.src = visual.sprite;
-    if (!usaVideo && !visual.sprite) nodo.iniciais.textContent = String(visual.sigla ?? nome.slice(0, 1).toUpperCase());
+    decidirMidia();
     const elemento = String(visual.elemento ?? unidade.elemento ?? '');
     nodo.badge.textContent = visual.iconeElemento ?? '';
     nodo.badge.hidden = !nodo.badge.textContent;
@@ -530,6 +552,11 @@ export function criarTelaIdleTempoReal({
       areaLinha.textContent = String(meta.subtitulo ?? areaLinha.textContent);
     }
     ultimaMeta = meta;
+    host.classList.toggle('cw-rt-teste-manual', Boolean(meta.modoManual));
+    if (meta.modoManual) {
+      marca.querySelector('small').textContent = 'Patrulha pausada';
+      areaLinha.textContent = 'Movimento de teste';
+    }
     const lider = normalizarLiderParaTela(meta.lider ?? estado.lider);
     if (lider && Number.isFinite(Number(lider.x)) && Number.isFinite(Number(lider.z))) {
       camera.x = Number(lider.x);
@@ -568,9 +595,9 @@ export function criarTelaIdleTempoReal({
     metricasAlvos.innerHTML = `ALVOS <b>${vivos}</b>`;
     metricasAbates.innerHTML = `ABATES <b>${abates}</b>`;
     status.classList.toggle('pausado', Boolean(estado.pausado));
-    statusTexto.textContent = estado.pausado ? 'Equipe precisa reviver' : 'Farm contínuo';
+    statusTexto.textContent = meta.modoManual ? 'Teste sem recompensas' : estado.pausado ? 'Equipe precisa reviver' : 'Farm contínuo';
     statusDot.classList.toggle('pausado', Boolean(estado.pausado));
-    const textoGatilho = estado.pausado
+    const textoGatilho = meta.modoManual ? 'PATRULHA PAUSADA · movimento de teste' : estado.pausado
       ? 'FARM PAUSADO · aguarde o retorno da equipe'
       : vivos > 0
         ? `AGGRO AUTOMÁTICO · ${vivos} ${vivos === 1 ? 'alvo no campo' : 'alvos no campo'}`

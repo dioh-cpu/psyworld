@@ -516,7 +516,10 @@ export function criarControladorIdleUI(ctx) {
     document.head.appendChild(link);
   }
 
+  let rtAguaManual = false;
   function fecharIdleTempoReal({ salvarEstado = true } = {}) {
+    const podiaSalvar = !rtAguaManual;
+    rtAguaManual = false;
     if (rtTimer) { clearInterval(rtTimer); rtTimer = null; }
     try { rtTela?.destruir?.(); } catch {}
     rtTela = null;
@@ -525,7 +528,7 @@ export function criarControladorIdleUI(ctx) {
     $('btn-voltar-idle-retrato')?.remove();
     rtTeclado?.abort();
     rtTeclado = null;
-    if (salvarEstado) {
+    if (salvarEstado && podiaSalvar) {
       const save = ctx.getSave();
       const idle = garantirEstadoIdle(save);
       idle.modoTempoReal = false;
@@ -576,7 +579,9 @@ export function criarControladorIdleUI(ctx) {
           abrirIdleTempoReal();
           return;
         }
-        import('./regiao1-idle-agua-piloto.mjs').then(({ criarTelaIdleTempoReal: criarTelaPiloto }) => {
+        const manual = new URLSearchParams(window.location.search).get('idleAguaEquipe') === '1';
+        Promise.all([import('./regiao1-idle-agua-piloto.mjs'), manual ? import('./regiao1-idle-agua-equipe.mjs') : null])
+          .then(([{ criarTelaIdleTempoReal: criarTelaPiloto }, ferramentas]) => {
           if (rtAreaEscolhida !== area) return;
           if (!document.getElementById('cw-rt-agua-piloto-css')) {
             const css = document.createElement('link');
@@ -585,7 +590,7 @@ export function criarControladorIdleUI(ctx) {
             css.href = './regiao1-idle-agua-piloto.css';
             document.head.appendChild(css);
           }
-          abrirIdleTempoReal(criarTelaPiloto);
+          abrirIdleTempoReal(criarTelaPiloto, ferramentas);
         }).catch(() => {
           if (rtAreaEscolhida !== area) return;
           rtAreaEscolhida = normal;
@@ -635,13 +640,17 @@ export function criarControladorIdleUI(ctx) {
     voltar.focus({ preventScroll: true });
   }
 
-  function abrirIdleTempoReal(criarTela = criarTelaIdleTempoReal) {
+  function abrirIdleTempoReal(criarTela = criarTelaIdleTempoReal, ferramentas = null) {
     fecharIdleTempoReal({ salvarEstado: false });
     garantirCssTempoReal();
-    const save = ctx.getSave();
+    rtAguaManual = Boolean(ferramentas && criarTela !== criarTelaIdleTempoReal && habilitarAguaPiloto);
+    // No opt-in manual, nem a preparação nem a saída alteram a conta.
+    const save = rtAguaManual ? structuredClone(ctx.getSave()) : ctx.getSave();
     const idle = garantirEstadoIdle(save);
-    idle.modoTempoReal = true;
-    ctx.salvar?.();
+    if (!rtAguaManual) {
+      idle.modoTempoReal = true;
+      ctx.salvar?.();
+    }
     $('btn-idle-tempo-real')?.classList.add('ativo');
 
     const overlay = document.createElement('div');
@@ -692,8 +701,44 @@ export function criarControladorIdleUI(ctx) {
       { uid: 'rt-i1', especie: 'Fanalino', nivel: nvArea, elemento: 'fogo', ...pos(4), hp: 40, hpMax: 40 },
     ];
     rtEstado = criarLoopIdleTempoReal(save, { inimigos, area: areaFarm });
-    rtTela = criarTela({ raiz: palco, duracoesCooldown: COOLDOWNS });
+    const manual = rtAguaManual ? ferramentas.prepararApresentacaoAguaQA(idle,inimigos) : null;
+    rtTela = criarTela({ raiz: palco, duracoesCooldown: COOLDOWNS,
+      ...(manual ? { obterApresentacao: manual.obterApresentacao } : {}) });
     rtTela.definirArea?.({ ...(obterAreaFarm(rtAreaEscolhida.areaFarm) || {}), ...rtAreaEscolhida });
+    // A patrulha é sempre a entrada padrão. O controle manual só existe
+    // dentro de Água no ambiente piloto, sem pedir outra opção no endereço.
+    if (criarTela !== criarTelaIdleTempoReal && habilitarAguaPiloto && rtAreaEscolhida.id === 'agua') {
+      const alternar = document.createElement('button');
+      alternar.type = 'button';
+      alternar.className = 'cw-rt-agua-alternar';
+      alternar.textContent = manual ? 'Voltar à patrulha automática' : 'Explorar com a equipe';
+      alternar.addEventListener('click', async () => {
+        if (manual) {
+          abrirIdleTempoReal(criarTela);
+          return;
+        }
+        alternar.disabled = true;
+        try {
+          const equipePiloto = await import('./regiao1-idle-agua-equipe.mjs');
+          if (rtOverlay !== overlay) return;
+          fecharIdleTempoReal({ salvarEstado: true });
+          abrirIdleTempoReal(criarTela, equipePiloto);
+        } catch {
+          if (rtOverlay !== overlay) return;
+          alternar.disabled = false;
+          alternar.textContent = 'Tentar abrir a exploração';
+        }
+      });
+      overlay.append(alternar);
+    }
+    if (manual) {
+      manual.mostrar(rtTela,rtEstado);
+      ferramentas.ligarControleAguaQA(overlay,tecla=>{
+        manual.mover(tecla);
+        if (rtTela && rtEstado) manual.mostrar(rtTela,rtEstado);
+      });
+      return;
+    }
     rtTela.atualizar(rtEstado);
 
     rtTimer = setInterval(() => {
@@ -715,20 +760,20 @@ export function criarControladorIdleUI(ctx) {
     btnRt.textContent = '⚡ Idle em tempo real';
     btnRt.style.cssText = 'padding:9px 12px;border-radius:10px;border:2px solid #38bdf8;background:rgba(14,30,58,.92);color:#e0f2fe;font:800 12px system-ui;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.5);';
     btnRt.addEventListener('click', () => {
-      if (rtTimer) fecharIdleTempoReal({ salvarEstado: true });
+      if (rtOverlay) fecharIdleTempoReal({ salvarEstado: true });
       else abrirMenuCacaTempoReal();
     });
     btnAutoBase.insertAdjacentElement('afterend', btnRt);
   }
   function escolherAreaTempoReal() {
-    if (rtTimer) fecharIdleTempoReal({ salvarEstado: true });
+    if (rtOverlay) fecharIdleTempoReal({ salvarEstado: true });
     abrirMenuCacaTempoReal();
   }
   window.regiaoIdleTempoReal = {
     escolherArea: escolherAreaTempoReal,
     abrir: abrirIdleTempoReal,
     fechar: fecharIdleTempoReal,
-    ativo: () => Boolean(rtTimer),
+    ativo: () => Boolean(rtOverlay),
     estado: () => rtEstado,
   };
 
