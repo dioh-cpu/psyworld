@@ -8,3 +8,9 @@ Em um checkout completo da branch, rode `python -m http.server 8940` na raiz e a
 Fixture: a cada 8 segundos, cada posto entrega base 1, somada a +1 por presença e +tier por unidade. Sem moeda, custos, rendimento offline, timers persistentes, incubação, cruzamento ou mutação. Nenhum número é proposta aprovada para o jogo. Recarregar reinicia o sandbox.
 
 Testes do modelo: `node --test confusion/web/teste-quarteirao/fazenda-qa.test.mjs`.
+
+## Visão espacial
+Adicione `&vista=espacial` ao link opt-in. A versão anterior (sem `vista`) continua disponível. Selecione uma construção no cenário para abrir seu painel; a produção continua em todos os postos e os Oníricos caminham junto ao próprio posto. O painel mostra a base e a contribuição individual. A Incubadora tem um ovo inteiramente descartável e um brilho no posto quando fica pronto. Nada sai do sandbox ao fechar ou recarregar.
+
+Artes integradas em `assets/confusion/interface/fazenda-piloto/`: `cenario.webp` (16:9), `fornalha.webp`, `madeireira.webp`, `mina.webp`, `incubadora.webp` (objetos com transparência). Posições em percentuais no mapa `POSICOES_FAZENDA`. Sem arquivos, permanecem o cenário simples e os botões com rótulos: isso é um fallback, não substitui o conjunto ilustrado. Não há alterações na incubadora da conta.
+A passagem central e o primeiro plano ficam livres para etapas futuras de expansão; nenhuma regra de nível, custo ou materiais foi definida aqui.
