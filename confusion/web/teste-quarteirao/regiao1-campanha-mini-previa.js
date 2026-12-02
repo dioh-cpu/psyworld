@@ -15,7 +15,7 @@ export function enquadrarRetratoPrevia(img) {
 export function previaFase(fase) {
   const listas = fase.ondas?.length ? fase.ondas : [fase.inimigos || []];
   const ondas = listas.map((grupo) => grupo.slice(0, 6).map(([especie, nivel, el, op = {}]) => {
-    const f = retratoDoEncontro(especie, nivel, op, fase.capitulo);
+    const f = retratoDoEncontro(especie, nivel, op, fase.capitulo, true);
     const elemento = (!f.substituido && el) || ELEMENTO_DA_ESPECIE[f.especie] || 'neutro';
     return { nome: f.nome, nivel, elemento, retrato: RETRATOS_CHEFES_R2.get(f.nome) || f.retrato, chefe: !!op.chefe, elite: !!op.elite };
   }));

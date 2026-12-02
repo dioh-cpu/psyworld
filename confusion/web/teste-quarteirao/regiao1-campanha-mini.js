@@ -179,6 +179,8 @@ const CSS_CM = `
   .cm-box{padding:5px 7px;font-size:10.5px}
   .cm-btn{padding:5px 8px;font-size:11px}
 }
+.cm-antes-repetir{font-size:12px;align-self:end;flex-shrink:0;min-height:44px;padding:5px 9px}
+.cm-antes-repetir[aria-pressed=true]{color:#e5f9ff;border-color:#9ce4ef;background:#17475e}
 .cm-acoes:has([data-cm-auto-formar]){grid-template-columns:repeat(4,minmax(0,1fr))}
 .cm-acoes:has([data-cm-auto-formar]) .cm-btn.full{grid-column:auto}
 .cm-acoes:has([data-cm-auto-formar]) .cm-btn{min-width:0;white-space:normal;line-height:1.1}
@@ -455,6 +457,8 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
             ${!faseSel.escondida ? `<div style="margin-top:6px">${botaoBauMini({ fase: faseSel.id, pronto: faseSel.estrelas >= 3, coletado: faseSel.bauColetado })}</div>` : ''}
           </div>
         </div>
+        ${faseSel.vencida && faseSel.desbloqueada && !ensino
+          ? `<button type="button" class="cm-btn cm-antes-repetir" data-cm-repetir-antes="${esc(faseSel.id)}" aria-label="Repetição automática" aria-pressed="${repeticaoPreparada(faseSel.id, save)}" title="Só começa ao tocar em Lutar. Recomeça esta fase após cada vitória.">${textoRepeticaoAntes(repeticaoPreparada(faseSel.id, save))}</button>` : ''}
         <div class="cm-acoes">
           <button class="cm-btn" data-cm-formacao="1">🛡️ Formação</button>
           <button class="cm-btn" data-cm-rapida="${faseSel.id}" ${podeRapida ? '' : 'disabled'} title="${podeRapida ? 'Concluir instantaneamente (já tem 3★)' : 'Libera ao atingir 3★ nesta fase'}">⏩ Batalha rápida</button>
@@ -489,9 +493,21 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
 
   let repeticao = null;
   let limparControleRepeticao = null;
+  const textoRepeticaoAntes = ativo => `🔁 Repetição automática: ${ativo ? 'Ligada' : 'Desligada'}`;
+  function repeticaoPreparada(faseId, save = getSave()) {
+    return repeticao?.fase === faseId && repeticao.save === save && repeticao.contaUid === save.conta?.uid;
+  }
+  function pintarRepeticaoAntes() {
+    const botao = modal.querySelector('[data-cm-repetir-antes]');
+    if (!botao) return;
+    const ativo = repeticaoPreparada(botao.dataset.cmRepetirAntes);
+    botao.setAttribute('aria-pressed', String(ativo));
+    botao.textContent = textoRepeticaoAntes(ativo);
+  }
   function pararRepeticao() {
     repeticao = null;
     limparControleRepeticao?.();
+    pintarRepeticaoAntes();
   }
   document.addEventListener('visibilitychange', () => { if (document.hidden) pararRepeticao(); });
   window.addEventListener('pagehide', pararRepeticao);
@@ -686,6 +702,7 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
       curvaNivelMiniPiloto,
       titulo: `Campanha Mini · ${fase.id}`,
       campanhaMini: true,
+      chefeCapituloMini: fase.tipo === 'chefe',
       previaHudMini302,
       sub: fase.nome,
       arena: arenaUrl,
@@ -727,6 +744,23 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
   modal.addEventListener('click', (e) => {
     const t = e.target.closest('button, [data-cm-cap]');
     if (!t) return;
+    if (t.dataset.cmRepetirAntes) {
+      const faseId = t.dataset.cmRepetirAntes;
+      const save = getSave();
+      const cap = statusCapitulo(save, capAtual);
+      const fase = [...(cap?.fasesStatus || []), cap?.escondidaStatus].find(f => f?.id === faseId);
+      if (faseId !== faseSelId || !fase?.vencida || !fase.desbloqueada || !repeticaoPodeContinuar(save, save.conta?.uid)) return;
+      if (repeticaoPreparada(faseId, save)) pararRepeticao();
+      else { repeticao = { fase: faseId, save, contaUid: save.conta?.uid }; pintarRepeticaoAntes(); }
+      return;
+    }
+    if (t.dataset.cmLutar) {
+      const faseId = t.dataset.cmLutar;
+      const save = getSave();
+      const repetirAuto = repeticaoPreparada(faseId, save) && repeticaoPodeContinuar(save, save.conta?.uid);
+      if (!iniciarLuta(faseId, { repetirAuto })) pararRepeticao();
+      return;
+    }
     pararRepeticao();
     if (t.hasAttribute('data-cm-curva-piloto')) {
       usarCurvaPiloto = !usarCurvaPiloto;
@@ -804,10 +838,6 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
       if (resultado.ok) { salvar?.(); mostrarToast?.('Formação ajustada para esta fase.'); }
       else mostrarToast?.(resultado.motivo || 'Não foi possível formar a equipe.');
       renderMapa();
-      return;
-    }
-    if (t.dataset.cmLutar) {
-      iniciarLuta(t.dataset.cmLutar);
       return;
     }
     if (t.dataset.cmRapida) {
