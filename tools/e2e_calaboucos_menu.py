@@ -40,7 +40,7 @@ def check(browser, base, size):
             route.fulfill(path=str(fonte), content_type="image/png")
         else:
             route.abort()
-    page.route("**/elementos-glamour/individuais/*.png", servir_icone)
+    page.route("**/assets/**/*.png", servir_icone)
     page.goto(base + "/confusion/web/teste-quarteirao/regiao1.html", wait_until="domcontentloaded")
     menu = page.locator(".cal-dg")
     expect(menu.locator("[data-cal-id]")).to_have_count(9)
@@ -69,9 +69,9 @@ def check(browser, base, size):
     menu.locator('[data-cal-nv="2"]').click()
     expect(menu.locator('[data-cal-nv="2"]')).to_be_focused()
     expect(menu.locator("[data-cal-moedas-vitoria]")).to_have_text("+9")
-    expect(menu.get_by_text("1 + 30% de outra")).to_have_count(1)
+    expect(menu.get_by_text("1 garantida · 30% de chance de uma segunda")).to_have_count(1)
     expect(menu.locator(".cal-dg-raridades")).to_contain_text("60%")
-    expect(menu.locator(".cal-dg-raridades")).to_contain_text("Até +10")
+    expect(menu.locator(".cal-dg-raridades")).to_contain_text("Limite de melhoria: +10")
     expect(menu.locator(".cal-dg-raridades")).to_contain_text("35%")
     expect(menu.locator(".cal-dg-raridades")).to_contain_text("5%")
     expect(menu.locator("[data-cal-lutar]")).to_be_disabled()
@@ -79,7 +79,7 @@ def check(browser, base, size):
     expect(menu.locator("[data-cal-moedas-vitoria]")).to_have_text("+31")
     expect(menu.locator(".cal-dg-raridades")).to_contain_text("45%")
     expect(menu.locator(".cal-dg-raridades")).to_contain_text("15%")
-    expect(menu.locator(".cal-dg-raridades")).to_contain_text("Até +80")
+    expect(menu.locator(".cal-dg-raridades")).to_contain_text("Limite de melhoria: +80")
     loja = menu.locator(".cal-dg-loja")
     preco = page.evaluate("window.qa.preco")
     expect(loja).to_contain_text(f"{preco} moedas por peça")
@@ -101,8 +101,26 @@ def check(browser, base, size):
       image.src = getComputedStyle(document.querySelector('.cal-dg')).backgroundImage.match(/url\("([^"]+)"/)[1];
       await image.decode(); return image.naturalWidth > 1000;
     }"""), 'background decodes'
+    pg = menu.locator('.cal-dg-inimigos')
+    expect(pg).to_contain_text('Desbloqueie este andar')
+    page.evaluate("""() => {
+      window.qa.save.idle.calaboucos.maiorNivel['forja-rubra']=2;
+      window.qa.st.calId='forja-rubra'; window.qa.st.nivel=3; window.qa.render();
+    }""")
+    expect(pg.locator('.cal-dg-inimigo')).to_have_count(3)
+    expect(pg.locator('.cal-dg-inimigo b')).to_have_text(['Salamandra-forja','Cobrabúfalo','Cerifogo'])
+    expect(pg.locator('[data-chefe]')).to_contain_text('Nv. 55')
+    pg.scroll_into_view_if_needed()
+    assert pg.evaluate("""el => {
+      const palco = el.getBoundingClientRect(), info = document.querySelector('.cal-dg-andar').getBoundingClientRect();
+      const fotos = Array.from(el.querySelectorAll('.cal-dg-arte-inimigo'), node => node.getBoundingClientRect());
+      return (innerWidth > 1050 ? palco.left >= info.right : palco.top >= info.bottom)
+        && fotos.every(r => Math.abs(r.width-r.height) < 1 && r.right <= innerWidth);
+    }"""), size
+    if os.environ.get("CALABOUCO_REPO_ASSETS"):
+        page.wait_for_function("Array.from(document.querySelectorAll('.cal-dg-arte-inimigo img')).filter(img=>img.naturalWidth>0 && img.dataset.carregado==='1').length===3")
     if (saida := os.environ.get("CALABOUCO_SHOTS")):
-        page.evaluate("window.qa.st.nivel=2;window.qa.render();scrollTo(0,0);")
+        page.evaluate("scrollTo(0,0)")
         page.screenshot(path=str(Path(saida) / f"calaboucos-{width}x{height}.png"), full_page=True)
     page.close()
     print(f'{width}×{height}: catálogo, 18 filtros, recompensas, níveis, loja e fundo OK.')
@@ -114,7 +132,7 @@ if __name__ == "__main__":
         with sync_playwright() as p:
             browser = p.chromium.launch(executable_path=os.getenv("PLAYWRIGHT_CHROMIUM_EXECUTABLE", "/usr/bin/chromium"),
                                         args=["--disable-dev-shm-usage", "--disable-gpu", "--renderer-process-limit=1"])
-            for size in [(1516, 857), (740, 360)]:
+            for size in [(1516, 857), (740, 360), (390, 844)]:
                 check(browser, base, size)
             browser.close()
     finally:
