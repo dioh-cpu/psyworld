@@ -1,7 +1,7 @@
 import { previaEquipamentoMini } from './regiao1-ficha-equip-mini.js';
 import { CSS_FICHA_EVOLUCAO, renderTrilhaEvolucao } from './regiao1-ficha-evolucao-ui.js';
 import { temaDeEquipe, retratoEquipe, arteHabilidadeEquipe } from './regiao1-equipe-arte.js';
-import { atualizarPedidoFormacao, CSS_FORMACAO, lerMinimosFormacao, renderFormacao } from './regiao1-formacao-ui.js';
+import { atualizarColecaoFormacao, atualizarPedidoFormacao, CSS_FORMACAO, lerMinimosFormacao, novosFiltrosFormacao, renderFormacao } from './regiao1-formacao-ui.js';
 import { instalarArrasteFormacao } from './regiao1-formacao-gestos.js';
 import { aplicarPresetFormacao, autoFormarEquipe, criarPresetFormacao, excluirPresetFormacao, presetsFormacao } from './regiao1-formacao-regras.js';
 import { CAMPANHA_PRINCIPAL_ATIVA, destinoCampanhaAtivo } from './regiao1-acesso-campanha.js';
@@ -1297,6 +1297,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     </div>`;
   }
   let vagaFormacao = 0, buscaFormacao = '', detalhesFormacao = false;
+  let filtrosFormacao = novosFiltrosFormacao();
   function abrirFormacao() {
     if (painel && painel !== 'formacao') {
       historicoExp.push({ painel, aba, fichaUid });
@@ -1304,20 +1305,19 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     }
     if (painel === 'descanso') origemPainelExp = 'descanso';
     painel = 'formacao'; aba = 0; fichaUid = null; selEq = null;
-    vagaFormacao = 0; buscaFormacao = ''; detalhesFormacao = false; render(true);
+    vagaFormacao = 0; buscaFormacao = ''; filtrosFormacao = novosFiltrosFormacao(); detalhesFormacao = false; render(true);
   }
   function atualizarBuscaFormacao() {
-    const filtro = normalizarBuscaFormacao(buscaFormacao);
-    let visiveis = 0;
-    for (const botao of modal.querySelectorAll('[data-form-uid]')) {
-      botao.hidden = !normalizarBuscaFormacao(botao.dataset.formNome).includes(filtro);
-      if (!botao.hidden) visiveis += 1;
-    }
-    const vazio = modal.querySelector('[data-form-vazio]');
-    if (vazio) vazio.hidden = visiveis !== 0;
+    atualizarColecaoFormacao(modal.querySelector('[data-form-colecao]'), buscaFormacao, filtrosFormacao);
   }
-  function normalizarBuscaFormacao(texto) {
-    return String(texto).normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().trim();
+  function limparFiltrosFormacao() {
+    buscaFormacao = '';
+    filtrosFormacao = novosFiltrosFormacao();
+    const busca = modal.querySelector('[data-form-busca]');
+    busca.value = '';
+    modal.querySelectorAll('[data-form-filtro]').forEach((select) => { select.value = ''; });
+    busca.focus({ preventScroll: true });
+    atualizarBuscaFormacao();
   }
   function abrirDetalhesFormacao(uid) {
     const idle = save().idle;
@@ -1418,11 +1418,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       R.colocarNaVaga(idle, d.formUid, vagaFormacao);
       salvar();
     } else return;
-    const lista = modal.querySelector('.formacao-lista');
-    const anterior = lista?.scrollTop || 0;
     render();
-    const novaLista = modal.querySelector('.formacao-lista');
-    if (novaLista) novaLista.scrollTop = anterior;
     const foco = d.formUid ? Array.from(modal.querySelectorAll('[data-form-uid]')).find((b) => b.dataset.formUid === d.formUid) : modal.querySelector(`[data-form-vaga="${vagaFormacao}"]`);
     foco?.focus({ preventScroll: true });
   }
@@ -1765,6 +1761,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
   let observadorRefugio = null;
   let leituraEquipe = null;
   function render(zerarScroll = false, { reiniciarListaEquipe = false } = {}) {
+    const scrollFormacao = painel === 'formacao' && !zerarScroll ? modal.querySelector('.formacao-lista')?.scrollTop : 0;
     if (!painel) return; const P = PAINEIS[painel];
     const listaEquipeAnterior = $('.eq-sheet-roster-list');
     const emEquipe = painel === 'equipe' && aba === 0;
@@ -1821,7 +1818,8 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     if (painel === 'formacao') {
       const idle = save().idle;
       h += renderFormacao({ equipe: idle.equipe || [], formacao: R.formacaoDe(idle), vaga: vagaFormacao, arteDe, esc,
-        presets: presetsFormacao(idle), elementos: Object.entries(NOME_ELEMENTO), mostrarDetalhes: detalhesFormacao });
+        presets: presetsFormacao(idle), elementos: Object.entries(NOME_ELEMENTO), mostrarDetalhes: detalhesFormacao,
+        busca: buscaFormacao, filtros: filtrosFormacao, atributos: atributosFiltroEquipe });
     }
     if (painel === 'oniricos') h += abaBanner();
     if (painel === 'cacadas') h += [abaCacadas, abaCalabouco, abaChefes][aba]();
@@ -1842,8 +1840,8 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       for (const prop of ['--eq-cenario','--eq-brilho','--eq-fundo']) modal.style.removeProperty(prop);
     }
     if (painel === 'formacao') {
-      modal.querySelector('[data-form-busca]').value = buscaFormacao;
       atualizarBuscaFormacao();
+      modal.querySelector('.formacao-lista').scrollTop = scrollFormacao || 0;
     }
     if (painel === 'equipe' && aba === 0 && etapaTutorial === 'pocao') {
       marcarAlvoTutorial(modal, 'button[data-eq-pocao]:not(:disabled)')
@@ -1993,7 +1991,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     }
     origemPainelExp = p === 'descanso' ? 'campanha' : origem;
     painel = p; aba = PAINEIS[p]?.abas[a] ? a : 0; revendo = null; hvEstado = null; fichaUid = null; selEq = null; descPop = null; verCapaInv = false;
-    if (p === 'formacao') { vagaFormacao = 0; buscaFormacao = ''; detalhesFormacao = false; }
+    if (p === 'formacao') { vagaFormacao = 0; buscaFormacao = ''; filtrosFormacao = novosFiltrosFormacao(); detalhesFormacao = false; }
     render(true);
     abrirModal('modal-exp');
     if (origem === 'campanhaMini') window.regiaoCampanhaMini?.suspenderParaEquipe(true);
@@ -2005,6 +2003,12 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     atualizarBuscaFormacao();
   });
   modal.addEventListener('change', (e) => {
+    const filtroColecao = e.target.dataset?.formFiltro;
+    if (painel === 'formacao' && Object.hasOwn(filtrosFormacao, filtroColecao)) {
+      filtrosFormacao[filtroColecao] = e.target.value;
+      atualizarBuscaFormacao();
+      return;
+    }
     if (painel === 'formacao' && e.target.matches?.('select[data-form-elemento], select[data-form-minimo]')) {
       atualizarPedidoFormacao(e.target.closest('details'));
       return;
@@ -2026,6 +2030,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
   });
   modal.addEventListener('click', (e) => {
     const t = e.target.closest('button'); if (!t) return; const d = t.dataset;
+    if (painel === 'formacao' && d.formLimpar !== undefined) { limparFiltrosFormacao(); return; }
     if (painel === 'formacao' && d.formDetalhes) { abrirDetalhesFormacao(d.formDetalhes); return; }
     if (painel === 'formacao' && (d.formFecharOpcoes || d.formPedirExclusao || d.formAuto || d.formSalvarPreset || d.formAplicar || d.formExcluir)) { tocarOpcoesFormacao(t); return; }
     if (painel === 'formacao' && (d.formVaga !== undefined || d.formRemover !== undefined || d.formUid)) { tocarFormacao(d); return; }
