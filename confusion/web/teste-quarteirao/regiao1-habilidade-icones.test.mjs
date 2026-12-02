@@ -1,0 +1,67 @@
+// Ícones exclusivos das habilidades da batalha: cada habilidade do catálogo tem um desenho próprio.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { KITS, KITS_REINOS, KITS_CHEFES, kitDe } from './regiao1-batalha-habilidades.js';
+import { HABILIDADES_DA_ESPECIE, ELEMENTO_DA_ESPECIE } from '../species.js';
+import { configurarSupremaMini } from './regiao1-mini-suprema.js';
+import { iconeHabilidade, composicaoHabilidade, assinaturaIcone, MOTIVOS, acentoDoElemento } from './regiao1-habilidade-icones.js';
+
+function catalogo() {
+  const todas = new Map();
+  const add = (h) => { if (h?.nome) todas.set(h.nome, h); };
+  for (const k of Object.values(KITS)) (k || []).forEach(add);
+  for (const k of Object.values(KITS_REINOS)) k.forEach(add);
+  for (const k of Object.values(KITS_CHEFES)) k.forEach(add);
+  for (const [esp, nomes] of Object.entries(HABILIDADES_DA_ESPECIE)) kitDe(esp, 'ataque', ELEMENTO_DA_ESPECIE?.[esp], nomes).forEach(add);
+  return [...todas.values()];
+}
+
+test('toda habilidade do catálogo tem ícone com assinatura única', () => {
+  const lista = catalogo();
+  assert.ok(lista.length >= 250, `catálogo pequeno demais (${lista.length})`);
+  const vistos = new Map();
+  for (const h of lista) {
+    const s = assinaturaIcone(composicaoHabilidade(h));
+    assert.ok(!vistos.has(s), `"${h.nome}" repete o ícone de "${vistos.get(s)}"`);
+    vistos.set(s, h.nome);
+  }
+});
+
+test('ícone é SVG válido, com motivo desenhado e cor do elemento', () => {
+  for (const h of catalogo()) {
+    const { svg, luz, composicao } = iconeHabilidade(h);
+    assert.ok(MOTIVOS[composicao.principal], `${h.nome}: motivo ${composicao.principal} sem desenho`);
+    if (composicao.secundario) assert.ok(MOTIVOS[composicao.secundario], `${h.nome}: motivo secundário sem desenho`);
+    assert.match(svg, /^<svg class="hab-ic"[^>]*viewBox="0 0 64 64"/);
+    assert.ok(svg.endsWith('</svg>'));
+    assert.doesNotMatch(svg, /undefined|NaN/, h.nome);
+    assert.match(luz, /^#[0-9a-f]{6}$/);
+  }
+});
+
+test('Atacar, Defender e as cinco supremas têm desenhos próprios e diferentes entre si', () => {
+  const kitBase = [{ id: 'a', nome: 'A', tipo: 'dano', cd: 1 }, { id: 'b', nome: 'B', tipo: 'dano', cd: 3 }, { id: 'c', nome: 'C', tipo: 'dano', cd: 5 }];
+  const supremas = ['guerreiro', 'tanque', 'mago', 'assassino', 'suporte'].map((classe) => {
+    const u = { kit: kitBase.slice(), elemento: 'trevas', classe };
+    configurarSupremaMini(u);
+    return u.kit[3];
+  });
+  const especiais = [{ id: 'atacar', nome: 'Atacar' }, { id: 'defender', nome: 'Defender' }, ...supremas];
+  const desenhos = especiais.map((h) => { const c = composicaoHabilidade(h, 'trevas'); return `${c.principal}|${c.secundario}`; });
+  assert.equal(new Set(desenhos).size, especiais.length, desenhos.join(', '));
+  for (const s of supremas) assert.ok(composicaoHabilidade(s, 'trevas').suprema, `${s.nome} sem moldura de suprema`);
+});
+
+test('Latonhorn: as três habilidades da captura têm desenhos diferentes', () => {
+  const kit = kitDe('Latonhorn', 'ataque', 'aco', HABILIDADES_DA_ESPECIE.Latonhorn);
+  const comp = kit.map((h) => composicaoHabilidade(h));
+  assert.deepEqual(comp.map((c) => c.principal), ['lamina', 'lamina', 'investida']);
+  assert.ok(comp[1].duplo && !comp[0].duplo, 'Lâmina Dupla deve desenhar duas lâminas');
+  assert.equal(new Set(kit.map((h) => assinaturaIcone(composicaoHabilidade(h)))).size, 3);
+});
+
+test('trevas usa roxo e elementos desconhecidos caem no neutro', () => {
+  assert.equal(acentoDoElemento('trevas'), '#b67cff');
+  assert.equal(acentoDoElemento('Noturno'), '#b67cff');
+  assert.equal(acentoDoElemento('xyz'), acentoDoElemento('neutro'));
+});
