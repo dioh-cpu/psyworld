@@ -378,7 +378,7 @@ export function executar(b, acao, rng) {
       if (pct) { const c = Math.min(a.hpMax - a.hp, Math.round(curaBase * multiplicadorCuraLuz * (1 + bCura))); a.hp += c; r.valor = c; registrarEstatistica(b, u.id, 'cura', c); }
       if (hab.limpa) r.limpos = limpar(a);
       else if (armaDe(u, idx, 'purificar_aliados')) { const id = Object.keys(a.efeitos || {}).find((k) => EFEITOS[k]?.debuff); if (id) { delete a.efeitos[id]; r.limpos.push(id); } }
-      if (hab.escudo) { const valorEscudo = Math.round(a.hpMax * hab.escudo * (1 + bCura)); a.efeitos ||= {}; a.efeitos.escudo = { turnos: (hab.escudoTurnos || 3) + (a === u ? 1 : 0), valor: valorEscudo, fonte: u.id }; registrarEstatistica(b, u.id, 'escudo', valorEscudo); r.efeitos.push('escudo'); }
+      if (hab.escudo) { const multiplicadorEscudoLuz = u.elemento === 'luz' ? 1.5 : 1; const valorEscudo = Math.round(a.hpMax * hab.escudo * multiplicadorEscudoLuz * (1 + bCura)); a.efeitos ||= {}; a.efeitos.escudo = { turnos: (hab.escudoTurnos || 3) + (a === u ? 1 : 0), valor: valorEscudo, fonte: u.id }; registrarEstatistica(b, u.id, 'escudo', valorEscudo); r.efeitos.push('escudo'); }
       for (const e of hab.efeitos || []) { const ok = aplicarEfeito(a, u, e, rng); if (ok) { r.efeitos.push(ok); estender(a, ok); } }
       ev.alvos.push(r);
     }

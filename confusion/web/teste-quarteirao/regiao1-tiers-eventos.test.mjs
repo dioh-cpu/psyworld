@@ -94,6 +94,26 @@ test('habilidades que curam recebem +50% somente quando o Onírico é de luz', (
   assert.equal(curar('luz', { tipo: 'apoio', mult: undefined, cura: 0.2 }).valor, luz.valor);
 });
 
+test('escudos de habilidade recebem +50% só quando o conjurador é de Luz', () => {
+  for (const [elemento, alvo, multiplicador] of [['luz', 'agua', 1.5], ['fogo', 'luz', 1]]) {
+    const { batalha, curador, aliado } = batalhaComCura({ elemento });
+    curador.equip = { ...curador.equip, bonusCura: 0.2 };
+    curador.kit[0] = {
+      id: 'escudo_teste', nome: 'Escudo teste', tipo: 'apoio', alvo: 'aliado', cd: 1,
+      escudo: 0.2, escudoTurnos: 2, elemento: 'fogo', efeitos: [],
+    };
+    aliado.elemento = alvo;
+    const hp = aliado.hp;
+    assert.equal(M.atorAtual(batalha).id, curador.id);
+    M.executar(batalha, { tipo: 'habilidade', idx: 0, alvo: aliado.id }, () => 0);
+    assert.deepEqual(aliado.efeitos.escudo, {
+      turnos: 2, valor: Math.round(aliado.hpMax * 0.2 * 1.2 * multiplicador), fonte: curador.id,
+    });
+    assert.equal(aliado.hp, hp);
+    assert.ok(batalha.evento.alvos.find((item) => item.id === aliado.id).efeitos.includes('escudo'));
+  }
+});
+
 test('a regra de luz não aumenta a regeneração por turno nem a cura do Domador', () => {
   const { batalha, curador, aliado } = batalhaComCura({ elemento: 'luz', efeitos: [{ id: 'regeneracao', turnos: 2, chance: 1 }] });
   M.atorAtual(batalha);
