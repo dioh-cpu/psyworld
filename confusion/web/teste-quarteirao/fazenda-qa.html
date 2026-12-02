@@ -16,12 +16,18 @@ nav button[aria-pressed="true"]{background:#337578}
 .posto{background:#1b293d;border-radius:8px;padding:8px;min-width:0}
 .posto form{display:flex;flex-wrap:wrap;gap:4px}.posto select{min-width:0;max-width:100%}
 .posto small{display:block;color:#b7d7e5;margin-bottom:6px}
-.patrulha{height:clamp(68px,26dvh,210px);display:flex;gap:4px;align-items:stretch;background:linear-gradient(#496970 50%,#576449 51%);border-radius:6px;margin:6px 0;overflow:hidden;position:relative}
+.patrulha{height:clamp(68px,26dvh,210px);display:flex;align-items:stretch;container-type:inline-size;background:linear-gradient(#496970 50%,#576449 51%);border-radius:6px;margin:6px 0;overflow:hidden;position:relative}
 .patrulha:empty::after{content:'Produz sem Onírico';margin:auto;font-size:12px;background:#132131;padding:5px;border-radius:4px}
-.trabalhador{flex:1;position:relative;min-width:0}
-.trabalhador :is(video,img){max-width:45%;position:absolute;left:44%;bottom:8%;width:42%;object-fit:contain;max-height:85%;transition:left 1s linear}
+/* A célula divide o percurso, não o tamanho do Onírico: cqi mede a
+   patrulha toda. A folga mantém as duas poses dentro das bordas. */
+.trabalhador{flex:1;position:relative;min-width:0;--sprite-posto:min(27cqi,100px);--piso-posto:8%}
+.trabalhador:first-child{margin-inline-start:calc(var(--sprite-posto) * .55)}
+.trabalhador:last-child{margin-inline-end:calc(var(--sprite-posto) * .55)}
+.trabalhador :is(video,img){position:absolute;left:64%;bottom:var(--piso-posto);width:var(--sprite-posto);translate:-50% 0;object-fit:contain;object-position:center bottom;max-height:72%;transition:left 1s linear}
 .trabalhador img{display:block}.trabalhador video[hidden],.trabalhador img[hidden]{display:none!important}
-.trabalhador[data-pos="esquerda"] :is(img,video){left:10%}
+.trabalhador[data-pos="esquerda"] :is(img,video){left:36%}
+/* Com quatro ou cinco ocupantes, os percursos pares ficam no plano de trás. */
+.patrulha:has(> :nth-child(4)) > .trabalhador:nth-child(even){--piso-posto:26%}
 .atribuicoes{padding:0;list-style:none;margin:3px 0}.atribuicoes li{display:flex;align-items:center;justify-content:space-between;gap:4px;min-height:36px;font-size:.85em}
 #mochila{background:#1b293d;padding:10px;border-radius:8px}#mensagem{min-height:1.2em;color:#a6f3ff}
 @media(max-width:560px){#postos{grid-template-columns:1fr}}
@@ -49,8 +55,9 @@ nav button[aria-pressed="true"]{background:#337578}
 .cw-posto-cena[data-construcao=fornalha] .patrulha{left:73%;right:-51%;bottom:-14%}
 .cw-posto-cena[data-construcao=madeireira] .patrulha{left:72%;right:-48%;bottom:-12%}
 .cw-posto-cena[data-construcao=mina] .patrulha{bottom:-23%}
-.cw-posto-cena .trabalhador :is(img,video){max-width:68%;width:62%;max-height:96%;left:35%;bottom:2%}
-.cw-posto-cena .trabalhador[data-pos="esquerda"] :is(img,video){left:4%}
+.cw-posto-cena .trabalhador{--sprite-posto:min(30cqi,120px);--piso-posto:2%}
+.cw-posto-cena .trabalhador :is(img,video){max-height:76%}
+.cw-posto-cena .patrulha:has(> :nth-child(4)) > .trabalhador:nth-child(even){--piso-posto:22%}
 .cw-posto-titulo{position:relative;bottom:2%;color:#fff;background:#132339e8;border-radius:6px;padding:3px 6px;font-size:clamp(11px,1.4vw,16px)}
 .cw-posto-cena[aria-pressed=true] .cw-posto-titulo{background:#254749;outline:2px solid #c3fbf3}
 .cw-posto-cena:is([data-ovo=pronto],[data-ovo=recolhido]) .cw-posto-titulo::after{content:' ✨'}
