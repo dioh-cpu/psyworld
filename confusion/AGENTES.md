@@ -202,3 +202,7 @@ Preparada em `confusion/web/teste-quarteirao/regiao1-batalha-habilidades.js` sem
 4. Quando todos os menus combinados estiverem integrados e conferidos, dioh292 roda o E2E completo e o usuário decide o merge.
 
 **Relatório:** comece a mensagem com "Eu <nome> — parte concluída:", com o link do PR e as pendências.
+
+### Passe Cosmético (piloto em revisão)
+
+- Entrada separada **Prévia do Passe Cosmético**, no menu **Temporada & Passe**. A prévia mostra três itens fixos com arte existente/provisória e preço de referência simulado de **R$ 3,49**. Não há cobrança, assinatura, sorteio, diamantes, bônus, entrega, persistência nem mudança no Premium/trilha atual. Disponibilidade pública só depois de revisão e publicação na Lab.
