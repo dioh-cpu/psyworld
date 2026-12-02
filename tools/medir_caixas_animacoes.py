@@ -36,6 +36,7 @@ def alfa_unido(caminho: Path) -> tuple[int, int, np.ndarray]:
 
 def main() -> None:
     caixas: dict[str, list[int]] = {}
+    caixas_idle: dict[str, list[int]] = {}
     for pasta in sorted(p for p in RAIZ.iterdir() if p.is_dir()):
         vistas: dict[str, list] = {}
         for arq in sorted(pasta.glob('*.webm')):
@@ -43,6 +44,10 @@ def main() -> None:
             if acao not in ACOES or not vista:
                 continue
             w, h, m = alfa_unido(arq)
+            if acao == 'idle':
+                ys, xs = np.where(m)
+                if len(xs):
+                    caixas_idle[f'{pasta.name}/{vista}'] = [w, h, int(xs.min()), int(ys.min()), int(xs.max()) + 1, int(ys.max()) + 1]
             atual = vistas.get(vista)
             if atual and (atual[0], atual[1]) != (w, h):
                 raise SystemExit(f'{arq}: quadro {w}x{h} difere das outras ações da vista')
@@ -52,11 +57,14 @@ def main() -> None:
             if not len(xs):
                 continue
             caixas[f'{pasta.name}/{vista}'] = [w, h, int(xs.min()), int(ys.min()), int(xs.max()) + 1, int(ys.max()) + 1]
-    linhas = ',\n'.join(f"  '{k}': {json.dumps(v).replace(' ', '')}" for k, v in caixas.items())
+    fmt = lambda d: ',\n'.join(f"  '{k}': {json.dumps(v).replace(' ', '')}" for k, v in d.items())
+    linhas = fmt(caixas)
     SAIDA.write_text(
         '// Gerado por tools/medir_caixas_animacoes.py. Não editar à mão: rode o script após trocar vídeos.\n'
         '// Chave: <pasta>/<vista>. Valor: [larguraQuadro, alturaQuadro, x0, y0, x1, y1] do alfa (união idle+andar).\n'
-        f'export const CAIXAS_ANIMACOES = {{\n{linhas},\n}};\n', encoding='utf-8')
+        f'export const CAIXAS_ANIMACOES = {{\n{linhas},\n}};\n'
+        '\n// Só o idle (Refúgio): envelope do repouso, sem o deslocamento do andar.\n'
+        f'export const CAIXAS_IDLE = {{\n{fmt(caixas_idle)},\n}};\n', encoding='utf-8')
     print(f'{len(caixas)} caixas em {SAIDA.relative_to(REPO)}')
 
 

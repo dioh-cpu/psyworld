@@ -13,6 +13,8 @@ Geometria, escala e tamanho do quadro não mudam. Regrava .webm (VP9 com alfa) e
 Uso:
   python3 tools/estabilizar_base_animacoes.py assets/confusion/animacoes/ignaraz-f3/idle-direita.webm [...]
   python3 tools/estabilizar_base_animacoes.py --verificar <arquivos>   # só mede, código 1 se houver deriva
+  # Quadros defeituosos (ex.: lanterna da cauda do ignaraz-f3 some nos quadros 18-31):
+  python3 tools/estabilizar_base_animacoes.py --trecho 32-44,0-17 --vaivem <arquivo>
 """
 from __future__ import annotations
 
@@ -64,7 +66,7 @@ def deriva(quadros: np.ndarray) -> int:
 def estabilizar(quadros: np.ndarray) -> np.ndarray:
     b = bases(quadros)
     validas = [x for x in b if x is not None]
-    alvo = int(np.percentile(validas, 90))  # chão do próprio loop
+    alvo = max(validas)  # chão do próprio loop (bases já ignoram pixels soltos)
     saida = np.zeros_like(quadros)
     for i, (q, base) in enumerate(zip(quadros, b)):
         dy = 0 if base is None else alvo - base
@@ -84,6 +86,8 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("arquivos", nargs="+", type=Path)
     ap.add_argument("--verificar", action="store_true")
+    ap.add_argument("--trecho", help="quadros a manter, em ordem, ex.: 32-44,0-17")
+    ap.add_argument("--vaivem", action="store_true", help="loop de ida e volta (sem emenda)")
     args = ap.parse_args()
     falhas = 0
     for webm in args.arquivos:
@@ -95,6 +99,11 @@ def main() -> int:
             falhas += not ok
             print(f"{'ok ' if ok else 'DERIVA'} {webm} deriva={antes}px")
             continue
+        if args.trecho:
+            ordem = [i for parte in args.trecho.split(",") for a, b in [map(int, parte.split("-"))] for i in range(a, b + 1)]
+            quadros = quadros[ordem]
+        if args.vaivem:
+            quadros = np.concatenate([quadros, quadros[-2:0:-1]])
         novos = estabilizar(quadros)
         imagens = [Image.fromarray(q, "RGBA") for q in novos]
         with tempfile.TemporaryDirectory() as tmp:

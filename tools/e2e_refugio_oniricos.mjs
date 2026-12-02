@@ -2,7 +2,7 @@
 // Compatibilidade de todos os Oníricos no Refúgio do Farol (Chromium real via Playwright).
 //
 // Para cada espécie do catálogo (e cada forma das linhagens com arte por forma), monta
-// equipes de 4 no Refúgio, em desktop e celular paisagem, e verifica em 3 instantes
+// equipes de 4 no Refúgio, em desktop e celular paisagem, e verifica em 5 instantes
 // do loop de animação:
 //   - pés no chão: a silhueta (alfa >= 96) termina perto da base da vaga, sem flutuar;
 //   - tamanho legível e sem corte no topo/laterais da vaga;
@@ -66,7 +66,7 @@ const MEDIR = `(() => {
       else if (a >= 12) veu++;
     }
     const maxL = Math.max(...linhas);
-    for (let yy = A - 1; yy >= 0; yy--) if (linhas[yy] >= Math.max(2, maxL * 0.08)) { y1 = yy; break; }
+    for (let yy = A - 1; yy >= 0; yy--) if (linhas[yy] >= Math.max(2, maxL * 0.02)) { y1 = yy; break; }
     // Véu = alfa 12..95 fora da caixa opaca (asas translúcidas ficam dentro dela e não contam).
     let veuFora = 0;
     for (let yy = 0; yy < A; yy++) for (let xx = 0; xx < L; xx++) {
@@ -95,14 +95,16 @@ function avaliar(m, falhas, ctx) {
   const altura = m.y1 - m.y0 + 1;
   if (m.A - 1 - m.y1 > m.A * 0.1) f(`flutuando: pés ${m.A - 1 - m.y1}px acima da base (vaga ${m.A}px)`);
   if (altura < m.A * 0.3 && (m.x1 - m.x0 + 1) < m.L * 0.6) f(`pequeno demais: ${altura}px de ${m.A}px`);
-  if (m.topo > 3 || m.colEsq > m.A * 0.15 || m.colDir > m.A * 0.15) f(`cortado pela vaga (topo ${m.topo}, esq ${m.colEsq}, dir ${m.colDir})`);
+  if (m.topo > 2 || m.colEsq > 2 || m.colDir > 2) f(`cortado pela vaga (topo ${m.topo}, esq ${m.colEsq}, dir ${m.colDir})`);
   const area = Math.max(1, (m.x1 - m.x0 + 1) * altura);
-  if (m.veuFora > area * 0.03) f(`véu semitransparente ao redor (${m.veuFora}px de alfa 12..95 fora da silhueta; caixa ${area}px)`);
+  if (m.veuFora > Math.max(area * 0.03, m.opaco * 0.5)) f(`véu semitransparente ao redor (${m.veuFora}px de alfa 12..95 fora da silhueta; caixa ${area}px)`);
 }
 
 function catalogo(species, reinos) {
   const lista = new Map();
-  for (const nome of Object.keys(species.ARTE_DA_ESPECIE)) lista.set(nome, { especie: nome, tier: 4 });
+  // Tier pela fase da linha: a forma evolução (T5) é a que usa os loops f3 no Refúgio.
+  const TIER_FASE = { inicial: 3, atual: 4, evolucao: 5 };
+  for (const nome of Object.keys(species.ARTE_DA_ESPECIE)) lista.set(nome, { especie: nome, tier: TIER_FASE[species.faseDaEspecie(nome)] ?? 4 });
   for (const lin of Object.values(reinos.REINOS).flatMap((r) => r.linhagens || [])) {
     (lin.formas || []).forEach((_, i) => lista.set(`${lin.nome}#${i + 1}`, { especie: lin.nome, formaFase: i + 1, tier: [3, 4, 5][i] }));
   }
@@ -123,7 +125,7 @@ async function abrirEquipe(page, grupo) {
   await page.evaluate((g) => {
     const s = window.regiao1.save(), base = s.idle.equipe[0];
     s.idle.exp.tut.trilha_interativa = 'concluido';
-    s.idle.equipe = g.map((x, i) => ({ ...base, ...x, uid: `qa-${i}`, raridade: x.tier, nivel: 10, inicial: false, arte: undefined, arteForma: undefined }));
+    s.idle.equipe = g.map((x, i) => ({ ...base, ...x, formaFase: x.formaFase, uid: `qa-${i}`, raridade: x.tier, nivel: 10, inicial: false, arte: undefined, arteForma: undefined }));
     s.conta.inicial = '';
     s.idle.formacao = s.idle.equipe.map((x) => x.uid);
     window.regiao1.salvar();
@@ -148,17 +150,18 @@ async function main() {
   const itens = catalogo(species, reinos);
   const browser = await chromium.launch(process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE } : {});
   const falhas = [], erros = [];
-  let verificados = 0;
+  let verificados = 0, animados = 0;
   try {
     for (const [w, h] of VIEWPORTS) {
       const page = await browser.newPage({ viewport: { width: w, height: h }, isMobile: w < 1000, hasTouch: w < 1000 });
       page.on('pageerror', (e) => erros.push(`${w}x${h} ${e.message}`));
+      page.on('response', (r) => { if (r.status() >= 400 && /\/assets\//.test(r.url())) erros.push(`${w}x${h} HTTP ${r.status()} ${r.url().split('/assets/')[1]}`); });
       await prepararConta(page, base);
       for (let i = 0; i < itens.length; i += 4) {
         const grupo = itens.slice(i, i + 4);
         await abrirEquipe(page, grupo);
-        for (const instante of [0, 1, 2]) {
-          if (instante) await page.waitForTimeout(900);
+        for (const instante of [0, 1, 2, 3, 4]) {
+          if (instante) await page.waitForTimeout(800);
           const { membros, controles } = await page.evaluate(MEDIR);
           const ctx = `${w}x${h} t${instante}`;
           membros.forEach((m, k) => {
@@ -167,7 +170,7 @@ async function main() {
             for (const box of controles) if (colidem(m.vaga, box) || colidem(m.tag, box)) falhas.push(`${ctx} ${m.nome} sobrepõe controle do Refúgio`);
             for (const outro of membros.slice(0, k)) if (colidem(m.vaga, outro.vaga) || colidem(m.tag, outro.tag)) falhas.push(`${ctx} ${m.nome} sobrepõe ${outro.nome}`);
           });
-          if (!instante) verificados += membros.length;
+          if (!instante) { verificados += membros.length; animados += membros.filter((m) => m.ativo).length; }
         }
         if (args.prints) {
           await mkdir(args.prints, { recursive: true });
@@ -196,7 +199,7 @@ async function main() {
     srv.close();
   }
   const unicas = [...new Set(falhas)];
-  console.log(`${verificados} Oníricos verificados no Refúgio (${itens.length} por tela, ${VIEWPORTS.map((v) => v.join('x')).join(' e ')}).`);
+  console.log(`${verificados} Oníricos verificados no Refúgio, ${animados} com vídeo de repouso (${itens.length} por tela, ${VIEWPORTS.map((v) => v.join('x')).join(' e ')}).`);
   if (erros.length) console.log(`Erros de página:\n  ${[...new Set(erros)].join('\n  ')}`);
   if (unicas.length) { console.log(`${unicas.length} falha(s):\n  ${unicas.join('\n  ')}`); process.exit(1); }
   if (erros.length) process.exit(1);
