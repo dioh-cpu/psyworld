@@ -1,5 +1,11 @@
 # Passe, ovos e artes — andamento
 
+## Decisão de elenco — Dragões (2 de dezembro)
+
+- João excluiu **a linhagem inicial inteira** do banner de Dragão: Gotalume, Vaelith e Vaelirion não são candidatos. Não modificar seu papel de inicial ou as fontes atuais (Permanente/Passe).
+- Dracotiran e Wyvernodon seguem somente em Dinossauros. Calaverno é material de QA, e Dracovelo está cadastrado como Dragão, sem arte oficial aprovada. Arte conceitual do Dracovelo não significa inclusão no sorteio.
+- O primeiro ZIP reunia referências existentes, não artes novas nem elenco aprovado. Decisões anteriores que tratavam a linhagem inicial como candidata estão superadas. Não publicar a prévia antiga nem alterar sorteios ativos.
+
 ## Balanceamento e prévia da Fazenda — 2 de dezembro
 
 - [#351](https://github.com/dioh-cpu/psyworld/pull/351) · Crítico base na Campanha Mini: 10% para as demais classes, 15% para Assassino, aliados e inimigos, inclusive ondas. Equipamentos somam em uma rolagem; dano, recarga e outros modos intactos. A Ficha mostra a chance da Mini. Mesclado só na Lab em `379737e2`, publicação pública a confirmar.
