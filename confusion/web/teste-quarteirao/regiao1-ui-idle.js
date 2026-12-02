@@ -334,6 +334,7 @@ export function criarControladorIdleUI(ctx) {
   // Atalhos do Menu Unificado
   const abrirDoMenu = (fn) => { fechar('modal-menu'); fn(); };
   $('m-descanso')?.addEventListener('click', () => abrirDoMenu(() => window.regiaoExp?.abrir('descanso')));
+  $('m-formacao')?.addEventListener('click', () => abrirDoMenu(() => window.regiaoExp?.abrir?.('formacao')));
   $('m-diario')?.addEventListener('click', () => abrirDoMenu(() => ctx.abrirDiario()));
   $('m-missoes')?.addEventListener('click', () => abrirDoMenu(() => window.regiaoExp?.abrir?.('missoes')));
   $('btn-missoes-campanha')?.addEventListener('click', () => window.regiaoExp?.abrir?.('missoes'));
