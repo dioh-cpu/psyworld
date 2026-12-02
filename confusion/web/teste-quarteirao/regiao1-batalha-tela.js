@@ -173,6 +173,8 @@ const CSS = `
 .arena .un.frente { z-index: 79; --altura-base-sprite: clamp(58px, 24vh, 170px); }
 .arena .un-fig { position: relative; display: flex; justify-content: center; align-items: flex-end; width: 100%; order: 2; } .arena .un-fig picture { display: flex; justify-content: center; align-items: flex-end; width: 100%; } .arena .un-fig img { width: var(--largura-sprite); height: calc(var(--largura-sprite) / var(--proporcao-sprite, 1)); object-fit: contain; visibility: hidden; filter: drop-shadow(0 4px 3px rgba(0,0,0,.55)); }
 .arena .un-fig img.pose-ataque { position: absolute; left: 0; bottom: 0; }
+/* Loop em vídeo recortado pela caixa do alfa: mesmo encaixe da arte parada (altura de referência, limite da vaga, pés embaixo). */
+.arena .un-fig > video.anim-loop.com-caixa { --largura-video: min(var(--largura-un), calc(var(--altura-sprite) * var(--proporcao-video, 1))); width: var(--largura-video) !important; height: calc(var(--largura-video) / var(--proporcao-video, 1)) !important; max-width: none !important; object-fit: contain !important; object-position: center bottom !important; filter: drop-shadow(0 4px 3px rgba(0,0,0,.55)); }
 @media (orientation: portrait) { .arena .un[data-pose-retrato="1"] .un-fig img { transform: scale(var(--zoom-sprite, 1)) !important; transform-origin: 50% 100% !important; } }
 .arena .un-fig[data-anim-ativo="1"] img { visibility: hidden !important; opacity: 0 !important; }
 .arena .un-fig[data-pose-ativa="1"] img:not(.pose-ataque), .arena .un-fig[data-pose-ativa="1"] > video.anim-loop { visibility: hidden !important; opacity: 0 !important; }

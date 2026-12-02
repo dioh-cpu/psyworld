@@ -2,6 +2,7 @@
 // todas viradas para a DIREITA). A arena troca para a pose no momento do golpe e volta ao repouso sem piscar: a pose é uma
 // segunda imagem, já decodificada, sobreposta à de repouso e alinhada pelo mesmo ponto dos pés; só a visibilidade muda.
 import { LINHAS } from '../species.js';
+import { CAIXAS_ANIMACOES } from './regiao1-animacoes-caixas.js';
 
 // Caminho da pose de ataque a partir da arte da forma em uso (ou da espécie, nas linhas iniciais). null = sem pose cadastrada.
 // Poses com enquadramento diferente da arte de repouso (o corpo encolhe na troca): ficam desligadas até a arte ser refeita
@@ -188,6 +189,16 @@ export function resolverAnimacaoArena(especie, acao, direcao, forma) {
   };
 }
 
+// Caixa do alfa do clipe (tools/medir_caixas_animacoes.py), em inset CSS e proporção largura/altura.
+export function caixaDoClipe(url) {
+  const m = /animacoes\/([^/]+)\/(?:idle|andar)-([a-z]+)\.webm$/.exec(url || '');
+  const c = m && CAIXAS_ANIMACOES[`${m[1]}/${m[2]}`];
+  if (!c) return null;
+  const [w, h, x0, y0, x1, y1] = c;
+  const pct = (v) => `${+(v * 100).toFixed(4)}%`;
+  return { inset: `inset(${pct(y0 / h)} ${pct(1 - x1 / w)} ${pct(1 - y1 / h)} ${pct(x0 / w)})`, proporcao: +((x1 - x0) / (y1 - y0)).toFixed(4) };
+}
+
 function temFundoTransparente(video) {
   // Alguns decodificadores exibem WebM VP9 mas descartam o alfa. Neles,
   // continuamos mostrando a arte parada em vez de um retângulo preto.
@@ -284,8 +295,19 @@ export function criarLoopAnimacao({ fig, base, especie, lado = 'a', forma = null
     }
     aplicarTransform(res.espelhar, res.escala);
     if (res.pilotoVale) vid.dataset.pilotoVale = '1';
-    if (res.caixaAlfa) vid.style.setProperty('object-view-box', res.caixaAlfa);
-    else vid.style.removeProperty('object-view-box');
+    // Recorta o quadro do vídeo pela caixa medida do alfa, como a arena faz
+    // com a arte parada: mesma altura de referência e pés na linha da sombra.
+    const caixa = caixaDoClipe(res.url);
+    if (caixa) {
+      vid.style.setProperty('object-view-box', caixa.inset);
+      vid.style.setProperty('--proporcao-video', caixa.proporcao);
+      vid.classList.add('com-caixa');
+    } else {
+      vid.classList.remove('com-caixa');
+      vid.style.removeProperty('--proporcao-video');
+      if (res.caixaAlfa) vid.style.setProperty('object-view-box', res.caixaAlfa);
+      else vid.style.removeProperty('object-view-box');
+    }
     if (res.exigirAlfa) vid.dataset.exigirAlfa = '1';
     else delete vid.dataset.exigirAlfa;
     if (res.fallbackSimetrico) vid.dataset.fallbackSimetrico = res.fallbackSimetrico;
