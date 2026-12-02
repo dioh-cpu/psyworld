@@ -59,6 +59,16 @@ import { revelarOvo, mostrarRecompensas } from './regiao1-revelacao.js';
 import { ARTE_DA_ESPECIE } from '../species.js';
 import { POCOES } from './regiao1-progressao.js';
 
+export function podeAbrirPilotoIdleAgua(urlIdle) {
+  const emLabIdle = urlIdle.origin === 'https://dioh-cpu.github.io'
+    && urlIdle.pathname === '/psyworld/confusion/web/teste-quarteirao/regiao1.html';
+  const localIdle = ['localhost', '127.0.0.1', '[::1]'].includes(urlIdle.hostname)
+    && ['http:', 'https:'].includes(urlIdle.protocol)
+    && urlIdle.pathname === '/confusion/web/teste-quarteirao/regiao1.html';
+  return (emLabIdle || localIdle)
+    && new URLSearchParams(urlIdle.search).get('idleAguaPiloto') === '1';
+}
+
 const CAMINHOS_POCAO_XP = '../../../assets/confusion/interface/eventos/halloween/itens';
 const escMochila = (valor) => String(valor ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const ICONE_ALVO_POCAO_XP = {
@@ -525,6 +535,8 @@ export function criarControladorIdleUI(ctx) {
     { id: 'planta', nome: 'Planta', areaFarm: 'farm-r1', fundo: '../../../assets/confusion/interface/idle-areas/planta-area-16x9.webp' },
     { id: 'agua', nome: 'Água', areaFarm: 'farm-r1', fundo: '../../../assets/confusion/interface/idle-areas/agua-area-16x9.webp' },
   ];
+  // O piloto não altera a lista/arte padrão; o endereço é o único opt-in.
+  const habilitarAguaPiloto = podeAbrirPilotoIdleAgua(window.location);
   let rtAreaEscolhida = AREAS_CACA_TEMPO_REAL[0];
 
   function abrirMenuCacaTempoReal() {
@@ -543,16 +555,37 @@ export function criarControladorIdleUI(ctx) {
     const linha = document.createElement('div');
     linha.className = 'cw-caca-areas';
     linha.style.cssText = 'display:flex;flex-wrap:wrap;gap:12px;justify-content:center;min-height:0;width:100%;overflow-y:auto;overscroll-behavior:contain;padding:4px;box-sizing:border-box;';
-    for (const area of AREAS_CACA_TEMPO_REAL) {
+    for (const normal of AREAS_CACA_TEMPO_REAL) {
+      const piloto = habilitarAguaPiloto && normal.id === 'agua';
+      const area = piloto ? { ...normal, nome: 'Santuário das Marés de Vidro', fragmentos: true,
+        fundo: '../../../assets/confusion/interface/idle-areas/agua-piloto-preview.webp' } : normal;
       const card = document.createElement('button');
       card.type = 'button';
       card.dataset.area = area.id;
       card.style.cssText = `width:min(260px,38vw);border-radius:12px;border:2px solid #38bdf8;background:#0e1e3a;padding:6px;cursor:pointer;color:#e0f2fe;font:700 13px system-ui;`;
-      card.innerHTML = `<img src="${area.fundo}" alt="" style="width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:8px;display:block"><div style="margin-top:6px">${area.nome}</div>`;
+      card.innerHTML = `<img src="${normal.fundo}" alt="" style="width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:8px;display:block"><div style="margin-top:6px">${area.nome}</div>`;
       card.addEventListener('click', () => {
         rtAreaEscolhida = area;
         menu.remove();
-        abrirIdleTempoReal();
+        if (!piloto) {
+          abrirIdleTempoReal();
+          return;
+        }
+        import('./regiao1-idle-agua-piloto.mjs').then(({ criarTelaIdleTempoReal: criarTelaPiloto }) => {
+          if (rtAreaEscolhida !== area) return;
+          if (!document.getElementById('cw-rt-agua-piloto-css')) {
+            const css = document.createElement('link');
+            css.id = 'cw-rt-agua-piloto-css';
+            css.rel = 'stylesheet';
+            css.href = './regiao1-idle-agua-piloto.css';
+            document.head.appendChild(css);
+          }
+          abrirIdleTempoReal(criarTelaPiloto);
+        }).catch(() => {
+          if (rtAreaEscolhida !== area) return;
+          rtAreaEscolhida = normal;
+          abrirIdleTempoReal();
+        });
       });
       linha.appendChild(card);
     }
@@ -597,7 +630,7 @@ export function criarControladorIdleUI(ctx) {
     voltar.focus({ preventScroll: true });
   }
 
-  function abrirIdleTempoReal() {
+  function abrirIdleTempoReal(criarTela = criarTelaIdleTempoReal) {
     fecharIdleTempoReal({ salvarEstado: false });
     garantirCssTempoReal();
     const save = ctx.getSave();
@@ -617,6 +650,10 @@ export function criarControladorIdleUI(ctx) {
     btnVoltar.type = 'button';
     btnVoltar.textContent = '← Voltar ao Idle';
     btnVoltar.style.cssText = 'position:fixed;right:16px;bottom:16px;z-index:130;padding:8px 14px;border-radius:10px;border:1.5px solid #facc15;background:rgba(15,23,42,.92);color:#fff;font:700 12.5px system-ui;cursor:pointer;';
+    if (criarTela !== criarTelaIdleTempoReal) {
+      Object.assign(btnVoltar.style, { right: 'max(16px, env(safe-area-inset-right))',
+        bottom: 'calc(max(16px, env(safe-area-inset-bottom)) + 52px)', zIndex: '5001' });
+    }
     btnVoltar.addEventListener('click', () => fecharIdleTempoReal({ salvarEstado: true }));
     overlay.append(palco, btnVoltar);
     document.body.appendChild(overlay);
@@ -631,7 +668,7 @@ export function criarControladorIdleUI(ctx) {
       { uid: 'rt-i1', especie: 'Fanalino', nivel: nvArea, elemento: 'fogo', ...pos(4), hp: 40, hpMax: 40 },
     ];
     rtEstado = criarLoopIdleTempoReal(save, { inimigos, area: areaFarm });
-    rtTela = criarTelaIdleTempoReal({ raiz: palco, duracoesCooldown: COOLDOWNS });
+    rtTela = criarTela({ raiz: palco, duracoesCooldown: COOLDOWNS });
     rtTela.definirArea?.({ ...(obterAreaFarm(rtAreaEscolhida.areaFarm) || {}), ...rtAreaEscolhida });
     rtTela.atualizar(rtEstado);
 
