@@ -149,3 +149,19 @@ test('conta nova e antiga: 20.000💎 e 10 dias de VIP uma única vez para todos
   assert.equal(C.diasVip(s, 1000), 10); assert.equal(C.vipAtivo(s, 1000 + 11 * 86400000), false);
   const antiga = { recompensas: { gold: 0, diamantes: 7 }, idle: { equipe: [] } }; C.prepararContaNova(antiga, { userId: 'u2', inicial: 'Gotalume', novo: false }); assert.equal(antiga.recompensas.diamantes, 20007);
 });
+
+test('Poção de XP de Onírico recusa protagonista sem debitar estoque, e continua válida no Onírico', () => {
+  const s = novo();
+  s.idle.jogador.xp = 20;
+  H.darPocao(s, 'pocao_xp_p', 1);
+  assert.equal(H.previsaoPocao(s, 'domador', 'pocao_xp_p'), null);
+  assert.equal(H.podeUsarPocao(s, 'domador', 'pocao_xp_p').ok, false);
+  const r = H.usarPocao(s, 'domador', 'pocao_xp_p');
+  assert.equal(r.ok, false);
+  assert.match(r.motivo, /Onírico/);
+  assert.equal(s.idle.jogador.xp, 20);
+  assert.equal(H.hwDe(s).pocoes.pocao_xp_p, 1);
+  assert.ok(H.usarPocao(s, 0, 'pocao_xp_p').ok);
+  assert.equal(s.idle.jogador.xp, 20);
+  assert.equal(H.hwDe(s).pocoes.pocao_xp_p, 0);
+});

@@ -28,6 +28,7 @@ import { CHEFES_REVANCHE_CATALOGO, statusRevancheChefe, iniciarRevancheChefe, co
 import { essenciasDe, ESSENCIAS_PARES } from './regiao1-campanha-mini-regras.js';
 import { consultarEvolucaoForma } from './regiao1-regras-sonho.js';
 import { renderizarPainelMissoes, tratarCliqueMissoes, temAvisoMissoes } from './regiao1-missoes-ui.js';
+import { CSS_MISSOES_NORMAIS, renderizarMissoesNormais, planoMissoesNormais } from './regiao1-missoes-normais-ui.js';
 import { renderizarPainelTorres, tratarCliqueTorres } from './regiao1-torres-ui.js';
 import { renderizarPainelCalaboucos, tratarCliqueCalaboucos } from './regiao1-calaboucos-ui.js';
 import { renderizarPainelReliquias, tratarCliqueReliquias } from './regiao1-reliquias-ui.js';
@@ -130,6 +131,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
   const css = document.createElement('style');
   css.textContent = `
     ${CSS_FORMACAO}
+    ${CSS_MISSOES_NORMAIS}
     ${CSS_HABILIDADES_EQUIPE}
     #btn-fazenda, #btn-reinos, #mochila-esferas, label:has(#ac-capturar), .bar-row:has(#bar-san-fill) { display: none !important; }
     #exp-nav { position: fixed; left: 50%; bottom: calc(8px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 7; display: none; gap: 5px; max-width: calc(100vw - 300px); flex-wrap: wrap; justify-content: center; }
@@ -777,6 +779,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
   // ---------- estado de tela ----------
   let painel = null, aba = 0, revendo = null, resumoUlt = null, loteRec = 'tonico', loteQtd = 3, ultimasInvocacoes = [], hvEstado = null, fichaUid = null, descPop = null, verCapaInv = false, capParalela = 1; let cap = 'cap1';
   const missoesUi = { filtro: 'todas', selId: null };
+  const missoesNormaisUi = { capitulo: null, fase: null };
   const torresUi = { torreElId: null, andarEl: 1, torreUnId: null, andarUn: 1, elementoFiltro: 'todos' };
   const calaboucosUi = { calId: null, nivel: 1, elementoFiltro: 'todos' };
   const reliquiasUi = { uid: null, parte: null, raridade: null, guiaAberto: false, fontesAberto: false };
@@ -786,7 +789,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     torres: { titulo: '🗼 Torres', abas: ['Torres Elementais', 'Torres Únicas'], tut: null },
     calaboucos: { titulo: '🏰 Calabouços', abas: ['Calabouços'], tut: null },
     reliquias: { titulo: '💎 Relíquias & Essências', abas: ['Relíquias', 'Essências'], tut: null },
-    missoes: { titulo: '📜 Missões', abas: ['Marcos', 'Paralelas'], tut: null },
+    missoes: { titulo: '📜 Missões', abas: ['Marcos', 'Paralelas', 'Campanha'], tut: null },
     equipe: { titulo: '⚔️ Equipe', abas: ['Oníricos', 'Domadores'], tut: null },
     formacao: { titulo: '⚔️ Formação', abas: ['Formação'], tut: null },
     oniricos: { titulo: '🎫 Invocação', abas: ['Invocação'], tut: 'banner' },
@@ -1240,7 +1243,8 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     const criticoEquip = emFoco ? perfilCombateEquipamento(save(), emFoco.uid).critico : 0;
     const criticoMini = ff ? chanceCriticoCampanhaMini(ff.classeInfo.id, criticoEquip) : 0;
     const conjuntosAtributos = ff ? [['♥','HP',ff.hp],['⚔','Ataque',ff.ataque],['⛨','Defesa',ff.defesa],['➤','Velocidade',ff.velocidade],
-      ['✧','Crítico (Mini)',criticoMini * 100,'%']] : [];
+      ['✧','Crítico (Mini)',criticoMini * 100,'%'],
+      ...(ff.ataqueElementalMini ? [['✦','Poder elemental (Mini)',ff.ataqueElementalMini]] : [])] : [];
     return `<div class="eq-sheet eq-palco-ficha eq-palco-leitura" data-tema-equipe="${tema.id}">
       <section class="eq-sheet-panel eq-sheet-left" aria-label="Atributos e habilidades do Onírico selecionado">
         ${ff ? `<p class="eq-ident">${marcaElemento(ff.elemento)} · ${ff.classeInfo?.icone || ''} ${esc(ff.classe)}</p>
@@ -1248,6 +1252,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
           <progress class="eq-medidor-xp" value="${xpNoNivel}" max="${xpPara(ff.nivel)}" title="${xpNoNivel} / ${xpPara(ff.nivel)} XP" aria-label="Experiência para o próximo nível"></progress>
           <h4>Atributos</h4>
           ${conjuntosAtributos.map(([icone,nome,valor,sufixo = '']) => `<div class="eq-sheet-stat"><span><i aria-hidden="true">${icone}</i> ${nome}</span><b>${Number(valor).toLocaleString('pt-BR')}${sufixo}</b></div>`).join('')}
+          ${ff.ataqueElementalMini ? '<small>Só em habilidades que causam dano elemental; não aumenta o ataque simples.</small>' : ''}
           ${renderComparacaoMini(emFoco)}
           <h4>Habilidades</h4>
           <ul class="eq-hab-lista">${ff.kitCombate.map((hb) => {
@@ -1783,7 +1788,9 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       h += '<p class="bl">Selecione o Onírico que você quer fortalecer e use uma poção de XP na Equipe.</p>';
     }
     if (painel === 'descanso') h += abaDescanso();
-    if (painel === 'missoes') h += renderBalaoTutorialModo(save(), 'missoes') + renderizarPainelMissoes(save(), aba, { capParalela, st: missoesUi });
+    if (painel === 'missoes') h += aba === 2
+      ? renderizarMissoesNormais(save(), missoesNormaisUi)
+      : renderBalaoTutorialModo(save(), 'missoes') + renderizarPainelMissoes(save(), aba, { capParalela, st: missoesUi });
     if (painel === 'campanhaMini') h += `${renderBalaoTutorialModo(save(), 'campanha_mini')}<div class="bl"><h4>🗺️ Campanha Mini (12 Capítulos)</h4><p>10 fases por capítulo + fase escondida ao chegar a 30★. Jogue livremente no seu ritmo.</p><div class="ln"><button class="btn-pri" data-desc-ir="descanso">← Voltar ao Refúgio</button></div></div>`;
     if (painel === 'torres') h += renderBalaoTutorialModo(save(), 'torres') + `<div class="torres-arte">${renderizarPainelTorres(save(), aba, torresUi)}</div>`;
     if (painel === 'calaboucos') h += renderBalaoTutorialModo(save(), 'calaboucos_rel') + renderizarPainelCalaboucos(save(), calaboucosUi);
@@ -1797,7 +1804,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
         lerStatus: (m) => {
           const f = fichaOnirico(m, atual);
           const p = previaEquipamentoMini(atual, m);
-          return { hp: p?.hp.total ?? f.hp, atq: p?.atk.total ?? f.ataque, def: p?.def.total ?? f.defesa, vel: f.velocidade };
+          return { hp: p?.hp.total ?? f.hp, atq: p?.atk.total ?? f.ataque, def: p?.def.total ?? f.defesa, vel: f.velocidade, elemental: f.ataqueElementalMini };
         } });
     }
     if (painel === 'oniricos') h += abaBanner();
@@ -1982,6 +1989,13 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     atualizarBuscaFormacao();
   });
   modal.addEventListener('change', (e) => {
+    if (painel === 'missoes' && aba === 2 && e.target.matches('[data-mis-normal-cap]')) {
+      missoesNormaisUi.capitulo = Number(e.target.value);
+      missoesNormaisUi.fase = null;
+      render();
+      modal.querySelector('[data-mis-normal-cap]')?.focus({ preventScroll: true });
+      return;
+    }
     const filtroColecao = e.target.dataset?.formFiltro;
     if (painel === 'formacao' && Object.hasOwn(filtrosFormacao, filtroColecao)) {
       filtrosFormacao[filtroColecao] = e.target.value;
@@ -2026,6 +2040,31 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     const aliadosAtuais = () => R.membrosFormacao(save().idle).map(({ m: x, vaga }) => ({
       uid: x.uid, especie: x.especie, nivel: x.nivel || 1, vaga, arte: x.arte || arteDoIndividuo(x), bonus: bonusCombateMembro(x),
     }));
+    if (painel === 'missoes' && aba === 2 && (d.misNormalFase || d.misNormalIr)) {
+      if (d.misNormalFase) {
+        missoesNormaisUi.fase = d.misNormalFase;
+        const antes = modal.querySelector('[data-mis-normal-lista]')?.scrollTop || 0;
+        render();
+        const lista = modal.querySelector('[data-mis-normal-lista]');
+        if (lista) lista.scrollTop = antes;
+        lista?.querySelector(`[data-mis-normal-fase="${CSS.escape(d.misNormalFase)}"]`)?.focus({ preventScroll: true });
+      } else if (!batalhaBloqueando() && !tela.aberta()) {
+        const saveDaMissao = save();
+        const plano = planoMissoesNormais(saveDaMissao, missoesNormaisUi);
+        const destino = d.misNormalAtalho !== undefined ? plano.proxima : plano.fase;
+        if (!destino?.desbloqueada || destino.id !== d.misNormalIr) return;
+        const focar = () => {
+          if (save() !== saveDaMissao) return;
+          if (painel !== 'missoes' || aba !== 2 || !modal.classList.contains('aberto')) abrir('missoes', 2);
+          else render();
+          const ref = d.misNormalAtalho !== undefined ? '[data-mis-normal-atalho]'
+            : `[data-mis-normal-ir="${CSS.escape(destino.id)}"]:not([data-mis-normal-atalho])`;
+          (modal.querySelector(ref) || modal.querySelector('[data-aba="2"]'))?.focus({ preventScroll: true });
+        };
+        window.regiaoCampanhaMini?.abrir(destino.capitulo, { faseId: destino.id, aoVoltar: focar });
+      }
+      return;
+    }
     if (tratarCliqueMissoes(d, {
       save: save(), salvar, mostrarToast, render, tela, batalhaBloqueando,
       aliadosDoSave: aliadosAtuais,
@@ -2067,7 +2106,13 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     if (t.id === 'exp-rever') { revendo = d.tut; render(true); return; }
     if (d.tutok) { exp().tut[d.tutok] = true; revendo = null; salvar(); render(); return; }
     if (tratarCliqueTutorialModo(d, { save: save(), salvar, aoFechar: () => render() })) return;
-    if (d.aba !== undefined) { const novaAba = Number(d.aba); if (!PAINEIS[painel]?.abas[novaAba]) return; aba = novaAba; revendo = null; hvEstado = null; render(true); return; }
+    if (d.aba !== undefined) {
+      const novaAba = Number(d.aba);
+      if (!PAINEIS[painel]?.abas[novaAba]) return;
+      aba = novaAba; revendo = null; hvEstado = null; render(true);
+      if (painel === 'missoes' && aba === 2) modal.querySelector('[data-aba="2"]')?.focus({ preventScroll: true });
+      return;
+    }
     if (d.descPop !== undefined) { descPop = d.descPop || null; render(); return; }
     if (d.invCapa !== undefined) { verCapaInv = !verCapaInv; render(); return; }
     if (d.descFicha) { if (painel) historicoExp.push({ painel, aba, fichaUid }); origemPainelExp = 'descanso'; painel = 'equipe'; aba = 0; fichaUid = d.descFicha; selEq = null; descPop = null; render(true); return; }

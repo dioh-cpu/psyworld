@@ -1,6 +1,6 @@
 // Campanha Mini (modo história no estilo Epic Seven) + contratos compartilhados de Energia e Essências.
 // Regras 100% puras (sem DOM). Reaproveita REGIOES, LINHAGENS_REINOS, specChefeReino, ENCONTROS_ALTOS_AMBAR e resumoBatalha.
-import { REGIOES, CLASSE_DA_ESPECIE, aplicarXp } from './regiao1-progressao.js';
+import { REGIOES, CLASSE_DA_ESPECIE, aplicarXp, aplicarXpDomador, multiplicadorXpDomador } from './regiao1-progressao.js';
 import { ELEMENTO_DA_ESPECIE } from '../species.js';
 import { CATALOGO_REGIOES } from './regiao1-regioes-regras.js';
 import { LINHAGENS_REINOS, CHEFES_REINOS, CHEFES_REGIAO, specChefeReino } from './regiao1-kits-reinos.js';
@@ -632,6 +632,15 @@ function creditarXpFormacao(save, xp) {
   if (subiram) _ganchoMarco?.(save, 'nivel_onirico', { qtd: subiram });
 }
 
+function creditarXpVitoriaDomador(save, xpFormacao) {
+  const jogador = (save.idle ||= {}).jogador ||= { xp: 0 };
+  const mult = multiplicadorXpDomador(jogador);
+  const xp = Math.max(1, Math.round(xpFormacao * 0.1 * mult));
+  aplicarXpDomador(jogador, xp);
+  save.recompensas.xp = (Number(save.recompensas.xp) || 0) + xp;
+  return { xpDomador: xp, xpFormacao: Math.round(xpFormacao * mult) };
+}
+
 function marcarBatalhaPaga(cm, batalhaId) {
   if (!batalhaId) return;
   cm.batalhasPagas[batalhaId] = true;
@@ -745,6 +754,7 @@ export function concluirFaseCampanhaMini(save, faseId, batalhaOuResumo, { batalh
 
   save.recompensas.gold += premios.ouro;
   save.recompensas.diamantes += premios.diamantes;
+  Object.assign(premios, creditarXpVitoriaDomador(save, premios.xpFormacao));
   creditarXpFormacao(save, premios.xpFormacao);
   for (const [pocId, q] of Object.entries(premios.pocoes)) darPocao(save, pocId, q);
   if (premios.essencias.menor) adicionarEssencia(save, cap.parEssencia, 'menor', premios.essencias.menor);
@@ -784,10 +794,11 @@ export function batalhaRapidaCampanhaMini(save, faseId, { agoraMs = Date.now(), 
   const cap = CAPITULOS_CAMPANHA_MINI[fase.capitulo - 1];
   const baseOuro = fase.tipo === 'elite' ? 400 * fase.capitulo : 200 * fase.capitulo;
   const ouro = Math.round(baseOuro * 0.5);
-  const xpFormacao = Math.round((60 + fase.nivel * 8) * 0.5);
+  const xpFormacaoBase = Math.round((60 + fase.nivel * 8) * 0.5);
   const dropouEssencia = rng() < 0.15;
   save.recompensas = save.recompensas || { gold: 0, diamantes: 0, xp: 0 };
   save.recompensas.gold += ouro;
+  const { xpFormacao, xpDomador } = creditarXpVitoriaDomador(save, xpFormacaoBase);
   creditarXpFormacao(save, xpFormacao);
   if (dropouEssencia) adicionarEssencia(save, cap.parEssencia, 'menor', 1);
 
@@ -795,7 +806,7 @@ export function batalhaRapidaCampanhaMini(save, faseId, { agoraMs = Date.now(), 
     ok: true,
     rapida: true,
     energiaRestante: g.atual,
-    premios: { ouro, xpFormacao, essencia: dropouEssencia ? { par: cap.parEssencia, tamanho: 'menor', qtd: 1 } : null },
+    premios: { ouro, xpFormacao, xpDomador, essencia: dropouEssencia ? { par: cap.parEssencia, tamanho: 'menor', qtd: 1 } : null },
   };
 }
 

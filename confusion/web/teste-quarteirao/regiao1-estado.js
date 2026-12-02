@@ -584,9 +584,9 @@ function sanitizarMapaSeguro(src, limite = 200, tipo = 'bool') {
     const key = String(k).slice(0, 64);
     if (tipo === 'bool') {
       if (v) out[key] = true;
-    } else if (tipo === 'int') {
-      const n = Math.floor(Number(v) || 0);
-      if (n > 0) out[key] = n;
+    } else if (tipo === 'int' || tipo === 'int0') {
+      const n = Math.floor(Number(v));
+      if (Number.isFinite(n) && n >= (tipo === 'int0' ? 0 : 1)) out[key] = n;
     } else if (typeof v === 'string') {
       out[key] = v.slice(0, 120);
     }
@@ -725,7 +725,8 @@ export function sanitizarIdleProgressao(idle) {
       }
     }
     out.missoes = {
-      paralelasAtivas: sanitizarMapaSeguro(m.paralelasAtivas, 300, 'int'),
+      paralelasAtivas: sanitizarMapaSeguro(m.paralelasAtivas, 300, 'int0'),
+      paralelasInicioAcao: sanitizarMapaSeguro(m.paralelasInicioAcao, 300, 'int0'),
       paralelasConcluidas: sanitizarMapaSeguro(m.paralelasConcluidas, 300, 'bool'),
       ...(m.reliquiaMareNasRedesPendente === true && m.paralelasConcluidas?.par_1_1 === true
         ? { reliquiaMareNasRedesPendente: true } : {}),

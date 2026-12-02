@@ -526,3 +526,44 @@ test('coleta global só paga baús 3★ de fases liberadas, uma vez e entre cap�
   assert.deepEqual(coletarBausDeFaseDisponiveisCampanhaMini(s), { coletados: [], falhas: [] });
   assert.equal(s.recompensas.diamantes, antes + 40);
 });
+
+test('XP do protagonista da Mini: vitória normal e rápida, Vínculo, sem derrotas nem pagamentos repetidos', () => {
+  const s = novoSave();
+  const agoraMs = 51_000_000;
+  const rng = () => 0.99;
+  s.idle.jogador.xp = 0;
+  const ganhou = { venceu: true, todosVivos: true, classes: {}, elementos: {} };
+  const vitoria = concluirFaseCampanhaMini(s, '1-1', ganhou, { batalhaId: 'xp-1', agoraMs, rng });
+  assert.equal(vitoria.premios.xpFormacao, 78);
+  assert.equal(vitoria.premios.xpDomador, 8);
+  assert.equal(s.idle.jogador.xp, 8);
+  assert.equal(s.recompensas.xp, 8);
+  const pago = concluirFaseCampanhaMini(s, '1-1', ganhou, { batalhaId: 'xp-1', agoraMs, rng });
+  assert.equal(pago.jaPago, true);
+  const derrota = concluirFaseCampanhaMini(s, '1-1', { venceu: false, classes: {}, elementos: {} }, { batalhaId: 'xp-2', agoraMs, rng });
+  assert.equal(derrota.venceu, false);
+  assert.ok(derrota.premios.xpFormacao > 0);
+  assert.equal(derrota.premios.xpDomador, undefined);
+  assert.equal(s.idle.jogador.xp, 8);
+  assert.equal(batalhaRapidaCampanhaMini(s, '1-1', { agoraMs, rng }).ok, false);
+  assert.equal(s.idle.jogador.xp, 8);
+  campanhaMiniDe(s).fases['1-1'].estrelas = 3;
+  s.idle.jogador.atributos.vin = 10;
+  const rapida = batalhaRapidaCampanhaMini(s, '1-1', { agoraMs, rng });
+  assert.equal(rapida.premios.xpFormacao, 44);
+  assert.equal(rapida.premios.xpDomador, 4);
+  assert.equal(s.idle.jogador.xp, 12);
+  assert.equal(s.recompensas.xp, 12);
+  assert.equal(desserializarEstado(serializarEstado(s)).idle.jogador.xp, 12);
+
+  // O protagonista usa o XP base, não os 101 XP já multiplicados dos Oníricos.
+  const comVinculo = novoSave();
+  comVinculo.idle.jogador.atributos.vin = 10;
+  const v = concluirFaseCampanhaMini(comVinculo, '1-1', ganhou, { batalhaId: 'xp-vin', agoraMs, rng });
+  assert.equal(v.premios.xpFormacao, 101);
+  assert.equal(v.premios.xpDomador, 10);
+  assert.equal(comVinculo.idle.jogador.xp, 10);
+  const derrotaComVinculo = concluirFaseCampanhaMini(comVinculo, '1-1', { venceu: false, classes: {}, elementos: {} }, { batalhaId: 'xp-vin-d', agoraMs, rng });
+  assert.equal(derrotaComVinculo.premios.xpFormacao, derrota.premios.xpFormacao);
+  assert.equal(comVinculo.idle.jogador.xp, 10);
+});

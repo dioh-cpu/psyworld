@@ -206,7 +206,7 @@ export function tentarReproduzir(save, idxA, idxB, rng = Math.random, agoraMs = 
 // ---- Evolução por Fragmentos de Sonho elementais (#59), Iniciais (T4→T4→T5) e Ficha unificada (#57 + #58 + #59) ----
 import { LINHAS, linhaDaEspecie, ELEMENTO_DA_ESPECIE, ARTE_DA_ESPECIE } from '../species.js';
 import { REINOS } from '../reinos.js';
-import { criarUnidade } from './regiao1-estrategia-regras.js';
+import { bonusAtributosDomadorMini, criarUnidade } from './regiao1-estrategia-regras.js';
 import { EFEITOS } from './regiao1-batalha-habilidades.js';
 import { tierDe, estrelasDe, faixaEstrela, bonusTier, bonusEstrelas, infoClasse, classeDaEspecie, velocidadeFichaOnirico } from './regiao1-progressao.js';
 import {
@@ -339,6 +339,7 @@ export function fichaOnirico(u, save = null, { baseClasseMini = true } = {}) {
     nivel,
     lado: 'a',
     baseClasseMini,
+    atributosDomadorMini: baseClasseMini ? bonusAtributosDomadorMini(save) : null,
     tier,
     estrelas,
     formaFase: u.formaFase,
@@ -380,6 +381,7 @@ export function fichaOnirico(u, save = null, { baseClasseMini = true } = {}) {
     hp: unidadeCombate.hpMax,
     ataque: unidadeCombate.atk,
     defesa: unidadeCombate.def,
+    ataqueElementalMini: unidadeCombate.atkElementalMini || 0,
     velocidade,
     habilidades: kit,
     kitCombate: unidadeCombate.kit.slice(0, 3),
