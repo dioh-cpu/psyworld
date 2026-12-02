@@ -1248,23 +1248,47 @@ export function criarControladorIdleUI(ctx) {
     'pegadas-no-barro': 'molduras/samambaia-real.png',
     'vulcao-adormecido': 'molduras/crista-de-obsidiana.png',
   };
-  function artePremioPasse(premio) {
-    if (!premio) return '';
-    if (premio.tipo === 'ovoT5') return PASSE_V2_P('ovo-t5-dinossauro.png');
-    if (premio.tipo === 'ovo') return MV1_P(`passe/ovo-t${Math.max(1, Math.min(5, Number(premio.tier) || 2))}.png`);
-    if (premio.tipo === 'tickets') return MV1_P('passe/ticket-dinossauros.png');
-    if (premio.tipo === 'moldura') return MV1_P('passe/moldura-garras-de-ambar.png');
-    if (premio.tipo === 'acessorio') return MV1_P('passe/colar-dente-fossil.png');
-    if (premio.tipo === 'casa') return MV1_P('passe/samambaia-jurassica.png');
-    if (premio.tipo === 'montaria') return MV1_P('passe/fossil-de-ambar.png');
-    return '';
+  const ASSET_P = (p) => `../../../assets/confusion/interface/${p}`;
+  const ORN_P = (p) => PASSE_V2_P(`ornamentos/${p}`);
+  const plural = (q, um, varios) => (Number(q) === 1 ? um : varios);
+  // Descreve o prêmio para a trilha: ícone (artes já existentes do jogo), quantidade e nome curto.
+  function descPremioPasse(premio, premium = false) {
+    if (!premio) return { ic: '', qtd: 0, nome: '', moldura: false };
+    const q = Number(premio.qtd) || 0;
+    const tier = Math.max(1, Math.min(5, Number(premio.tier) || 2));
+    switch (premio.tipo) {
+      case 'diamantes': return { ic: ASSET_P('kit-v2/recursos/diamante.png'), qtd: q, nome: 'Diamantes' };
+      case 'tickets': return { ic: MV1_P('passe/ticket-dinossauros.png'), qtd: q, nome: plural(q, 'Ticket de Invocação', 'Tickets de Invocação') };
+      case 'ticketsEvento': return { ic: ASSET_P('eventos/halloween/itens/ticket.webp'), qtd: q, nome: plural(q, 'Ticket de Evento', 'Tickets de Evento') };
+      case 'ticketsMensais': return { ic: ASSET_P('invocacao-v1/tickets/mensal.png'), qtd: q, nome: plural(q, 'Ticket Mensal', 'Tickets Mensais') };
+      case 'ticketsQuinzenais': return { ic: ASSET_P('invocacao-v1/tickets/quinzenal.png'), qtd: q, nome: plural(q, 'Ticket Quinzenal', 'Tickets Quinzenais') };
+      case 'fragmentosSonho': return { ic: ASSET_P('kit-v2/recursos/fragmento-de-sonho.png'), qtd: q, nome: 'Fragmentos de Sonho' };
+      case 'essencia': {
+        const tam = ['menor', 'media', 'maior'].includes(premio.tamanho) ? premio.tamanho : 'menor';
+        return { ic: ASSET_P(`kit-v2/recursos/essencia-${tam}.png`), qtd: q, nome: premio.par ? `Essências (${premio.par})` : 'Essências' };
+      }
+      case 'ovo': return { ic: MV1_P(`passe/ovo-t${tier}.png`), qtd: 0, nome: `Ovo T${tier}`, destaque: true };
+      case 'ovoT5':
+      case 'ovoT5Temporada': return { ic: PASSE_V2_P('ovo-t5-dinossauro.png'), qtd: 0, nome: premio.texto || 'Ovo T5', destaque: true };
+      case 'ovoT5Permanente': return { ic: MV1_P('passe/ovo-t5.png'), qtd: 0, nome: premio.texto || 'Ovo T5 Permanente', destaque: true };
+      case 'moldura': return { ic: MV1_P('passe/moldura-garras-de-ambar.png'), qtd: 0, nome: premio.nome || premio.texto, tipoTxt: 'Moldura', destaque: true };
+      case 'acessorio': return { ic: MV1_P('passe/colar-dente-fossil.png'), qtd: 0, nome: premio.nome || premio.texto, tipoTxt: 'Acessório' };
+      case 'casa': return { ic: MV1_P('passe/samambaia-jurassica.png'), qtd: 0, nome: premio.nome || premio.texto, tipoTxt: 'Casa' };
+      case 'montaria': return { ic: MV1_P('passe/fossil-de-ambar.png'), qtd: 0, nome: premio.nome || premio.texto, tipoTxt: 'Montaria', destaque: true };
+      case 'iconePerfil': return { ic: iconesPremioPasse[premio.id] ? PASSE_V2_P(iconesPremioPasse[premio.id]) : PASSE_V2_P('brasao-premium.png'), qtd: 0, nome: premio.nome || premio.texto, tipoTxt: 'Ícone de perfil', destaque: true };
+      case 'molduraPerfil': return { ic: moldurasPremioPasse[premio.id] ? PASSE_V2_P(moldurasPremioPasse[premio.id]) : MV1_P('passe/moldura-garras-de-ambar.png'), qtd: 0, nome: premio.nome || premio.texto, tipoTxt: 'Moldura de perfil', moldura: true, destaque: true };
+      default: return { ic: premium ? PASSE_V2_P('brasao-premium.png') : MV1_P('login/icone-presente.png'), qtd: q, nome: premio.texto || 'Recompensa' };
+    }
   }
-  function artePremioPremiumPasse(premio) {
-    if (!premio) return '';
-    if (premio.tipo === 'ovoT5Temporada') return PASSE_V2_P('ovo-t5-dinossauro.png');
-    if (premio.tipo === 'iconePerfil' && iconesPremioPasse[premio.id]) return PASSE_V2_P(iconesPremioPasse[premio.id]);
-    if (premio.tipo === 'molduraPerfil' && moldurasPremioPasse[premio.id]) return PASSE_V2_P(moldurasPremioPasse[premio.id]);
-    return '';
+  function htmlPremioPasse(premio, premium, textoFallback) {
+    const d = descPremioPasse(premio, premium);
+    const nome = d.nome || textoFallback || '';
+    const alt = `${premium ? 'Recompensa Premium' : 'Recompensa grátis'}: ${premio?.texto || nome}`;
+    return `<div class="passe-premio-ico${d.moldura ? ' moldura' : ''}${d.destaque ? ' destaque' : ''}">
+          ${d.ic ? `<img class="prem${d.moldura ? ' moldura' : ''}" src="${d.ic}" alt="${alt}" loading="lazy" onerror="this.style.visibility='hidden'">` : ''}
+          ${d.qtd ? `<b class="passe-premio-qtd">×${d.qtd}</b>` : ''}
+        </div>
+        <div class="passe-premio-nome">${d.tipoTxt ? `<small>${d.tipoTxt}</small>` : ''}${nome}</div>`;
   }
 
   function renderizarTrilhaPasse(save) {
@@ -1305,23 +1329,22 @@ export function criarControladorIdleUI(ctx) {
       if (it.premio?.diamantes) return `💎 ${it.premio.diamantes * 2} (2×)`;
       return '💎 2× + Materiais';
     };
+    const nivelAtual = infoPasse(save).nivel;
     trilhaEl.innerHTML = itens.slice(ini - 1, fim).map((it) => {
-      const arte = artePremioPasse(it.premio);
-      const artePremium = artePremioPremiumPasse(it.premioPremium);
-      const artePremiumMoldura = it.premioPremium?.tipo === 'molduraPerfil';
-      return `<div class="passe-col-dupla">
-        <b class="passe-nivel">Nível ${it.nivel}</b>
+      const estPrem = premiumAtivo ? it.estadoPremium : 'premium-inativo';
+      const atual = it.nivel === nivelAtual + 1;
+      return `<div class="passe-col-dupla${atual ? ' atual' : ''}${it.nivel <= nivelAtual ? ' alcancado' : ''}">
+        <b class="passe-nivel"><span>${it.nivel}</span>${atual ? '<i>Próximo</i>' : ''}</b>
         <div class="mv1-passe-card" data-passe-estado="${it.estado}">
           <span class="mv1-passe-tag gratis">Grátis</span>
-          ${arte ? `<img class="prem" src="${arte}" alt="">` : ''}
-          <div style="min-height:24px;line-height:1.25">${it.premio.texto}</div>
-          <span style="color:${corEst[it.estado] || '#cbd5e1'};font-size:10px">${statusPasse(it, it.estado)}</span>
+          ${htmlPremioPasse(it.premio, false, it.premio.texto)}
+          <span class="passe-premio-status" style="color:${corEst[it.estado] || '#cbd5e1'}">${statusPasse(it, it.estado)}</span>
         </div>
-        <div class="mv1-passe-card premium ${premiumAtivo ? '' : 'bloq'}" data-passe-estado="${premiumAtivo ? it.estadoPremium : 'premium-inativo'}" title="${premiumAtivo ? 'Trilha Premium ativa' : 'Passe Premium Dinossauros (5.000 💎)'}">
-          <span class="mv1-passe-tag prem">👑 Premium</span>
-          ${artePremium ? `<img class="prem${artePremiumMoldura ? ' moldura' : ''}" src="${artePremium}" alt="Arte da recompensa Premium: ${it.premioPremium.texto}">` : ''}
-          <div style="min-height:30px;line-height:1.25;margin:4px 0;color:#fde68a">${premioPremiumTexto(it)}</div>
-          <span style="color:${premiumAtivo ? (corEst[it.estadoPremium] || '#fde68a') : '#cbd5e1'};font-size:10px">${premiumAtivo ? statusPasse(it, it.estadoPremium) : '🔒 Premium não ativado'}</span>
+        <div class="mv1-passe-card premium ${premiumAtivo ? '' : 'bloq'}" data-passe-estado="${estPrem}" title="${premiumAtivo ? 'Trilha Premium ativa' : 'Passe Premium Dinossauros (5.000 💎)'}">
+          <i class="passe-canto" aria-hidden="true"></i><i class="passe-canto d" aria-hidden="true"></i>
+          <span class="mv1-passe-tag prem"><img src="${ORN_P('coroa-premium.svg')}" alt=""> Premium</span>
+          ${htmlPremioPasse(it.premioPremium, true, premioPremiumTexto(it))}
+          <span class="passe-premio-status" style="color:${premiumAtivo ? (corEst[it.estadoPremium] || '#fde68a') : '#e9d5a1'}">${premiumAtivo ? statusPasse(it, it.estadoPremium) : `<img class="mv1-ico" src="${ORN_P('cadeado-dourado.svg')}" alt=""> Premium não ativado`}</span>
         </div>
       </div>`;
     }).join('');

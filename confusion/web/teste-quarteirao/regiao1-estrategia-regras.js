@@ -58,6 +58,23 @@ export const statsDoNivel = (nivel, papel, classePiloto = null, classeBaseMini =
   }
   return { hp: Math.round(base.hp * f.hp), atk: Math.round(base.atk * f.atk), def: Math.round(base.def * f.def) };
 };
+// Taxa de classe por nível na Mini (mesma de atributosBaseNivelPiloto/velocidadeNivelPiloto).
+export function taxasClasseMini(classe) {
+  return {
+    hp: classe === 'suporte' ? 0.04 : 0.02,
+    atk: classe === 'guerreiro' ? 0.04 : 0.02,
+    def: classe === 'tanque' ? 0.04 : 0.02,
+    vel: classe === 'assassino' ? 0.04 : 0.02,
+  };
+}
+// Os pontos do Domador também ganham a % de classe do Onírico, linear por nível (sem composição):
+// valor × (1 + taxa × (nível − 1)). MEN (ATK Elemental) segue a taxa de ATK.
+export function escalarAtributosDomadorMini(attrs, nivel, classe) {
+  const n = Math.min(NIVEL_MAX_CURVA_MINI_PILOTO, Math.max(1, Math.floor(Number(nivel) || 1)));
+  const t = taxasClasseMini(classe);
+  const f = (v, taxa) => (v ? Math.round(v * (1 + taxa * (n - 1))) : 0);
+  return { hp: f(attrs.hp, t.hp), def: f(attrs.def, t.def), atk: f(attrs.atk, t.atk), atkElemental: f(attrs.atkElemental, t.atk) };
+}
 // A Mini usa os pontos do protagonista, não os stats do Domador auxiliar.
 export function bonusAtributosDomadorMini(save) {
   const a = save?.idle?.jogador?.atributos;
@@ -97,7 +114,7 @@ export function criarUnidade({ id, especie, nivel, lado, papeis = {}, bonus = {}
     ...(equip ? aplicarEquip(equip) : {}),
   };
   if (baseClasseMini && lado === 'a' && atributosDomadorMini) {
-    const { hp, def, atk, atkElemental } = atributosDomadorMini;
+    const { hp, def, atk, atkElemental } = escalarAtributosDomadorMini(atributosDomadorMini, nivel, cls);
     unidade.hpMax += hp; unidade.hp = unidade.hpMax;
     unidade.def += def; unidade.atk += atk;
     if (atk) unidade.atkForMini = atk;
