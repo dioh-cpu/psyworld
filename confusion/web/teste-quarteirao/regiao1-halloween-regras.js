@@ -1,7 +1,7 @@
 // Regras do evento sazonal de Halloween: banner com contador e garantias, tickets separados, doces, Torre de 4
 // dificuldades × 100 andares com marcos pagos uma única vez, loja da Torre e poções de XP. Estado em save.idle.hw.
 import { EDICAO, BANNER_HW, LINHAGENS_HW, DOCES, LOJA_TORRE, TORRE, RENOMEAR_HW } from './regiao1-halloween-dados.js';
-import { aplicarXp, previsaoXp, POCOES, xpTotal, migrarProgressaoOniricos, bonusCombateIndividuo, estrelasIniciais } from './regiao1-progressao.js';
+import { aplicarXp, previsaoXp, POCOES, xpEfetivoPocaoOnirico, xpTotal, migrarProgressaoOniricos, bonusCombateIndividuo, estrelasIniciais } from './regiao1-progressao.js';
 import { ganharXpPasse } from './regiao1-passe-regras.js';
 
 // Saves anteriores: nomes provisórios viram os definitivos; preserva estrelas/tier e garante id estável (para Equipes)
@@ -207,7 +207,7 @@ export function alvoXp(save, alvo) {
 export const previsaoPocao = (save, alvo, pocao, qtd = 1) => {
   const a = alvoXp(save, alvo);
   const n = Math.max(1, Math.floor(Number(qtd) || 1));
-  return a && POCOES[pocao] ? previsaoXp(a.obj, POCOES[pocao].xp * n) : null;
+  return a && POCOES[pocao] ? previsaoXp(a.obj, xpEfetivoPocaoOnirico(a.obj, POCOES[pocao], n)) : null;
 };
 export function podeUsarPocao(save, alvo, pocao, qtd = 1) {
   const n = Math.max(1, Math.floor(Number(qtd) || 1));
@@ -218,7 +218,8 @@ export function podeUsarPocao(save, alvo, pocao, qtd = 1) {
   if (saldo < n) return { ok: false, motivo: `Faltam poções (precisa ${n}, saldo ${saldo}).`, saldo };
   const a = alvoXp(save, alvo);
   if (!a) return { ok: false, motivo: 'Alvo inválido.', saldo };
-  return { ok: true, saldo, qtd: n, xpTotal: POCOES[pocao].xp * n, previsao: previsaoXp(a.obj, POCOES[pocao].xp * n) };
+  const xpTotal = xpEfetivoPocaoOnirico(a.obj, POCOES[pocao], n);
+  return { ok: true, saldo, qtd: n, xpTotal, previsao: previsaoXp(a.obj, xpTotal) };
 }
 export function usarPocao(save, alvo, pocao, qtd = 1) {
   const chk = podeUsarPocao(save, alvo, pocao, qtd);

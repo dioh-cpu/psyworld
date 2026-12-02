@@ -22,8 +22,8 @@ test('1. Escolhas iniciais: apenas Brasinha, Gotalume e Sementil (sem Penumbrio 
 
 test('2. Poção de XP: valores, usos sem limite diário e qualquer Onírico (por índice ou uid), não o Domador principal', () => {
   assert.equal(POCOES.pocao_xp_p.xp, 80);
-  assert.equal(POCOES.pocao_xp_m.xp, 12000);
-  assert.equal(POCOES.pocao_xp_g.xp, 90000);
+  assert.equal(POCOES.pocao_xp_m.xp, 1100);
+  assert.equal(POCOES.pocao_xp_g.xp, 2600);
   assert.equal(POCOES_XP_CFG.usosPorDia, null);
   assert.equal(POCOES_XP_CFG.alvosElegiveis, 'qualquer_onirico');
 

@@ -318,3 +318,30 @@ test('contas antigas não repetem a trilha nem o lote se já invocaram antes da 
   e.pulls = 0;
   assert.equal(etapaTutorialInterativo(s), 'invocacao_11');
 });
+
+test('Permanente disponibiliza as quatro formas iniciais com a tipagem de catálogo', () => {
+  const pool = R.poolBanner();
+  for (const [especie, tipo, tier, roll, elemento, secundario] of [
+    ['Manguito', 'rara', 3, 0.70, 'planta', 'terra'],
+    ['Mentinho', 'comum', 1, 0.20, 'planta', undefined],
+    ['Hortinha', 'epica', 4, 0.92, 'agua', 'planta'],
+    ['Musguito', 'comum', 1, 0.20, 'veneno', 'planta'],
+  ]) {
+    const variantes = pool.filter((p) => p.especie === especie);
+    assert.equal(variantes.length, 1);
+    assert.equal(variantes[0].elemento, elemento);
+    assert.equal(variantes[0].elementoSecundario, secundario);
+    assert.equal(variantes[0].tier, tier);
+    const outros = pool.filter((p) => p.raridade === tipo);
+    assert.ok(outros.findIndex((p) => p.especie === especie) >= 0);
+    const alvo = (outros.findIndex((p) => p.especie === especie) + 0.5) / outros.length;
+    const s = novo();
+    const r = R.invocar(s, rngSeq(roll, alvo));
+    assert.ok(r.ok);
+    assert.equal(r.especie, especie);
+    assert.equal(s.idle.equipe.at(-1).especie, especie);
+    assert.equal(s.idle.equipe.at(-1).tier, tier);
+    assert.equal(s.idle.equipe.at(-1).nivel, 1);
+    assert.equal(s.idle.equipe.at(-1).fonteBanner, R.BANNER_PERMANENTE_ID);
+  }
+});

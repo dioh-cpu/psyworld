@@ -1,6 +1,5 @@
 // Domadores auxiliares (5º aliado fora das 4 vagas de Oníricos; não ocupam vaga nem são alvejáveis).
 // Regras 100% puras (sem DOM) com catálogo, obtenção, nível/XP, passiva e barra de energia em combate.
-import { POCOES } from './regiao1-progressao.js';
 import { hwDe } from './regiao1-halloween-regras.js';
 
 export const DOMADORES_CFG = {
@@ -303,15 +302,17 @@ export function ganharXpDomador(save, domadorId, xp, { eventoId = null } = {}) {
   return { ok: true, jaPago: false, antes, nivel: p.nivel, xp: p.xp, subiu: p.nivel - antes };
 }
 
+// A potência das poções no auxiliar é independente da curva/tetos aplicados aos Oníricos.
+const XP_POCAO_DOMADOR_AUXILIAR = Object.freeze({ pocao_xp_p: 80, pocao_xp_m: 12000, pocao_xp_g: 90000 });
 export function usarPocaoXpDomador(save, domadorId, pocaoId, qtd = 1) {
-  const poc = POCOES[pocaoId];
-  if (!poc) return { ok: false, motivo: 'Poção de XP inválida.' };
+  const xp = XP_POCAO_DOMADOR_AUXILIAR[pocaoId];
+  if (!Object.hasOwn(XP_POCAO_DOMADOR_AUXILIAR, pocaoId)) return { ok: false, motivo: 'Poção de XP inválida.' };
   const n = Math.max(1, Math.floor(Number(qtd) || 1));
   const hw = hwDe(save);
   const saldo = hw.pocoes[pocaoId] || 0;
   if (saldo < n) return { ok: false, motivo: `Poções insuficientes (${saldo}/${n}).` };
   hw.pocoes[pocaoId] = saldo - n;
-  const res = ganharXpDomador(save, domadorId, poc.xp * n);
+  const res = ganharXpDomador(save, domadorId, xp * n);
   return { ...res, pocoesRestantes: hw.pocoes[pocaoId] };
 }
 

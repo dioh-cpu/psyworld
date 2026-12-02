@@ -58,7 +58,7 @@ import { NOME_ELEMENTO } from '../core.js';
 import { CHEFES_REVANCHE_CATALOGO, saldoFragmentosChefe } from './regiao1-revanche-regras.js';
 import { revelarOvo, mostrarRecompensas } from './regiao1-revelacao.js';
 import { ARTE_DA_ESPECIE } from '../species.js';
-import { POCOES } from './regiao1-progressao.js';
+import { POCOES, rotuloXpPocaoOnirico } from './regiao1-progressao.js';
 
 export function podeAbrirPilotoIdleAgua(urlIdle) {
   const emLabIdle = urlIdle.origin === 'https://dioh-cpu.github.io'
@@ -92,7 +92,7 @@ export function itensPocoesXpParaMochila(pocoes = {}) {
         alvo: 'onirico',
         ic,
         icAlvo: ICONE_ALVO_POCAO_XP.onirico,
-        desc: `${def.nome} (+${def.xp.toLocaleString('pt-BR')} XP) para um Onírico. Não é uma poção do Domador principal.`,
+        desc: `${def.nome} (${rotuloXpPocaoOnirico(def)}) para um Onírico. Não é uma poção do Domador principal.`,
       },
     ];
   });

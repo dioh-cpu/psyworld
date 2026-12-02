@@ -11,7 +11,7 @@ test('recibo nomeia os itens efetivamente pagos, incluindo prêmio regional e re
     reliquia: { parte: 'anel', conjunto: 'furia', raridade: 'rara' },
   });
   assert.deepEqual(itens.map(({nome,qtd}) => [nome,qtd]), [['Diamantes',20],['Essência maior',1],['Essência menor',4],['Essência média',1],['Poção de XP grande',1],['Anel',1]]);
-  assert.equal(itens[4].detalhe, '+90.000 XP por unidade');
+  assert.equal(itens[4].detalhe, 'Até 2.600 XP (máx. 4 níveis por dose) para Onírico');
   assert.equal(itens[5].detalhe, 'Rara · Fúria');
   assert.deepEqual(itensDoBau({ reliquia: null }), []);
 });

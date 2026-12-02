@@ -18,7 +18,7 @@ import { NOME_ELEMENTO } from '../core.js';
 import { LIMITE_ALIADOS, criarUnidade, chanceCriticoCampanhaMini } from './regiao1-estrategia-regras.js';
 import { arteDoIndividuo } from './regiao1-halloween-dados.js';
 import { hwDe, bonusDoMembro, usarPocao } from './regiao1-halloween-regras.js';
-import { tierDe, estrelasDe, faixaEstrela, bonusTier, bonusEstrelas, infoClasse, custoEvoluirEstrela, progressoDoDomador, POCOES, xpPara, xpTotal } from './regiao1-progressao.js';
+import { tierDe, estrelasDe, faixaEstrela, bonusTier, bonusEstrelas, infoClasse, custoEvoluirEstrela, progressoDoDomador, POCOES, xpEfetivoPocaoOnirico, rotuloXpPocaoOnirico, xpPara, xpTotal } from './regiao1-progressao.js';
 import { medirSilhuetaDaArte, POSICOES } from './regiao1-batalha-tela.js';
 import { ganharXpPasse, infoPasse } from './regiao1-passe-regras.js';
 import { fichaOnirico, evoluirFormaOnirico, tierDaUnidade, estrelasDaUnidade, raridadeRotulo, molduraDoTier, subirEstrela, preverSubirEstrela, ESTRELAS_CFG } from './regiao1-criacao-regras.js';
@@ -1065,7 +1065,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       const mN = MOLDURAS_BANNER[p.raridade] || p.tier || 1;
       const tierN = p.tier || mN;
       const cls = infoClasse(p.especie);
-      return `<div class="mini"><div class="mini-mold"><img class="sp" src="${arteElencoInv(p.especie)}" alt="" loading="lazy"><img class="ov" src="${molduraKitV2(tierN)}" alt="" onerror="this.src='${IMG(arteMoldura(mN))}'"></div>${esc(p.especie)}<br><span style="color:${RARO[p.raridade]}">T${tierN} · ${p.raridade}</span><br><span class="mut">${cls.icone} ${esc(cls.nome)}</span></div>`;
+      return `<div class="mini"><div class="mini-mold"><img class="sp" src="${arteElencoInv(p.especie)}" alt="" loading="lazy"><img class="ov" src="${molduraKitV2(tierN)}" alt="" onerror="this.src='${IMG(arteMoldura(mN))}'"></div>${esc(p.especie)}<br><span style="color:${RARO[p.raridade]}">T${tierN} · ${p.raridade}</span><br><span class="mut">${cls.icone} ${esc(cls.nome)}</span><br><small>${marcaElemento(p.elemento)}${p.elementoSecundario ? ` · <span title="Elemento secundário no catálogo; não altera a luta">${marcaElemento(p.elementoSecundario)}</span>` : ''}</small></div>`;
     }).join('')}</div></div></div>`;
     if (invocacaoTutorial) h += '</div>';
     return h;
@@ -1155,7 +1155,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       <p class="mut">Escolha uma poção para usar neste Onírico, direto pela Equipe.</p>
       <div class="ln">${Object.entries(POCOES).map(([id, p]) => {
         const qtd = pocoes[id] || 0;
-        return `<button class="btn-sec" data-eq-pocao="${esc(id)}" data-eq-pocao-alvo="${esc(m.uid)}" ${qtd ? '' : 'disabled'} title="${esc(p.nome)} · +${p.xp} XP">🧪 ${esc(p.nome)} ×${qtd}</button>`;
+        return `<button class="btn-sec" data-eq-pocao="${esc(id)}" data-eq-pocao-alvo="${esc(m.uid)}" ${qtd ? '' : 'disabled'} title="${esc(p.nome)} · ${esc(rotuloXpPocaoOnirico(p))}">🧪 ${esc(p.nome)} ×${qtd} <small>+${xpEfetivoPocaoOnirico(m, p).toLocaleString('pt-BR')} XP nesta dose</small></button>`;
       }).join('')}</div>
     </section>`;
   }
@@ -1186,7 +1186,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       </div>
       <div class="eq-level-menu" ${pocoesAbertas ? '' : 'hidden'}><b>Escolha uma poção para ${esc(m.especie)}</b><div class="eq-level-potions">${Object.entries(POCOES).map(([id, p]) => {
         const qtd = estoquePocoes[id] || 0;
-        return `<button type="button" class="btn-sec" data-eq-pocao="${esc(id)}" data-eq-pocao-alvo="${esc(m.uid)}" ${qtd ? '' : 'disabled'} title="${esc(p.nome)} · +${p.xp} XP">🧪 ${esc(p.nome)} ×${qtd}</button>`;
+        return `<button type="button" class="btn-sec" data-eq-pocao="${esc(id)}" data-eq-pocao-alvo="${esc(m.uid)}" ${qtd ? '' : 'disabled'} title="${esc(p.nome)} · ${esc(rotuloXpPocaoOnirico(p))}">🧪 ${esc(p.nome)} ×${qtd} <small>+${xpEfetivoPocaoOnirico(m, p).toLocaleString('pt-BR')} XP nesta dose</small></button>`;
       }).join('')}</div></div>
     </div>`;
   }
@@ -1423,7 +1423,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       const idx = (idle.equipe || []).findIndex((m) => m.uid === alvo);
       if (idx < 0 || !Object.hasOwn(POCOES, d.eqPocao)) return true;
       const resultado = usarPocao(save(), String(idx), d.eqPocao);
-      mostrarToast(resultado.ok ? `Nível ${resultado.antes} → ${resultado.depois}` : resultado.motivo, 3000);
+      mostrarToast(resultado.ok ? `+${resultado.xpAplicado.toLocaleString('pt-BR')} XP · Nível ${resultado.antes} → ${resultado.depois}` : resultado.motivo, 3000);
       if (resultado.ok) {
         if (avancarTutorialInterativo(save(), 'pocao')) mostrarToast('Pronto! Seu Onírico recebeu XP. Continue sua aventura.', 3500);
         salvar();
