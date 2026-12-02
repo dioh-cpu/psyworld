@@ -211,3 +211,31 @@ test('Protagonista usa a mesma curva no Refúgio e Na Mochila sem mutar XP na le
   assert.deepEqual(progressoDoDomador(legado), esperado);
   assert.equal(legado.idle.jogador.xp, 39);
 });
+
+test('Códex: Oníricos obtidos fora da captura (gacha, ovo, passe, inicial) dão bônus permanente', () => {
+  const s = criarEstadoInicial();
+  const idle = garantirEstadoIdle(s);
+  // Save como o relatado: 8 Oníricos na equipe e só a área inicial registrada no Códex.
+  const obtidos = ['Bronzelo', 'Calquélon', 'Cobrabúfalo', 'Falesário', 'Ignaraz', 'Latonhorn', 'Musguito', 'Penumbrio'];
+  idle.equipe = obtidos.map((especie, i) => ({ uid: `t${i}`, especie, nivel: 1, tier: 1 }));
+  idle.codex.especies = {};
+  idle.codex.areasVisitadas = { C1: true };
+  idle.codex.bosses = {};
+
+  const b = bonusCodex(idle);
+  assert.equal(b.nEspecies, 8);
+  assert.equal(b.nCapturadas, 8);
+  assert.equal(b.pontos, 8 * 25 + 5);
+  assert.equal(b.marcos, 3);
+  assert.deepEqual([b.hpPct, b.atkPct, b.fazendaPct], [12, 9, 12]);
+
+  // Ao carregar, a equipe vira registro do Códex; liberar o Onírico depois não tira o bônus.
+  garantirEstadoIdle(s);
+  assert.ok(obtidos.every((nome) => idle.codex.especies[nome]?.obtido));
+  idle.equipe = [idle.equipe[0]];
+  assert.equal(bonusCodex(idle).pontos, 8 * 25 + 5);
+
+  const st = calcularStatusDetalhado(s);
+  assert.match(st.fontes.find((f) => f.nome === 'HP Máximo').detalhe, /Codex \(\+12%\)/);
+  assert.match(st.fontes.find((f) => f.nome === 'Ataque').detalhe, /Codex \(\+9%\)/);
+});

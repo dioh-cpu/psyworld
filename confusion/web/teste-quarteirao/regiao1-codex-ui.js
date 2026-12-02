@@ -89,7 +89,7 @@ export function entradasCodex(idle, agora = Date.now()) {
     const capturas = Math.max(0, Number(registro?.capturas) || 0);
     const abates = Math.max(0, Number(registro?.abates) || 0);
     const visto = Boolean(registro || (e.bossId && idle?.codex?.bosses?.[e.bossId]));
-    const estado = membro || capturas > 0 ? 'obtido' : visto ? 'visto' : 'desconhecido';
+    const estado = membro || capturas > 0 || registro?.obtido ? 'obtido' : visto ? 'visto' : 'desconhecido';
     const arteIndividual = arteLocal(membro?.arte);
     const formas = formasHalloweenCodex(e.nome);
     const formaPreferida = formas.find((f) => f.arte === arteIndividual)?.indice

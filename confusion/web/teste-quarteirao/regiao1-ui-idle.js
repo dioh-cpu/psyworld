@@ -770,7 +770,7 @@ export function criarControladorIdleUI(ctx) {
   function abrirCodex() {
     const idle = ctx.getSave()?.idle;
     montarCodex($('modal-codex'), idle, {
-      bonus: bonusCodex({ codex: idle?.codex || {} }),
+      bonus: bonusCodex({ codex: idle?.codex || {}, equipe: idle?.equipe || [] }),
       areas: ORDEM_MAPAS.length,
       chefes: ENTIDADES_BOSS.length,
     });

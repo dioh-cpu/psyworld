@@ -276,6 +276,7 @@ export function garantirEstadoIdle(save, agoraMs = Date.now()) {
     migrarInicialNoctarn(save);
     migrarProgressaoOniricos(save);
     limparOvosNoctarnDoPasse(save);
+    registrarCodexEquipe(save.idle);
     garantirBlocosProgressao(save, agoraMs);
     return save.idle;
   }
@@ -339,6 +340,8 @@ export function garantirEstadoIdle(save, agoraMs = Date.now()) {
   migrarInicialNoctarn(save);
   migrarProgressaoOniricos(save);
   limparOvosNoctarnDoPasse(save);
+  // Depois das migrações de espécie, para não marcar como obtido um nome que acabou de ser renomeado.
+  registrarCodexEquipe(save.idle);
   garantirBlocosProgressao(save, agoraMs);
   return save.idle;
 }
@@ -385,11 +388,21 @@ export function resetarAtributosDomador(save) {
 }
 
 // ---- Codex Onírico: bônus permanentes globais para a conta ----
+// Obtido = capturado, marcado como obtido (gacha, ovo, passe, inicial) ou presente na equipe,
+// a mesma regra que o Códex usa para exibir o selo "Obtido".
 export function bonusCodex(idle) {
-  const nEspecies = Object.keys(idle.codex.especies || {}).length;
-  const nCapturadas = Object.values(idle.codex.especies || {}).filter((e) => (e.capturas || 0) > 0).length;
-  const nAreas = Object.keys(idle.codex.areasVisitadas || {}).length;
-  const nBosses = Object.keys(idle.codex.bosses || {}).length;
+  const codex = idle?.codex || {};
+  const registros = codex.especies || {};
+  const naEquipe = new Set((Array.isArray(idle?.equipe) ? idle.equipe : [])
+    .map((m) => m?.especie).filter((e) => typeof e === 'string' && e));
+  const vistas = new Set([...Object.keys(registros), ...naEquipe]);
+  const nEspecies = vistas.size;
+  const nCapturadas = [...vistas].filter((nome) => {
+    const r = Object.hasOwn(registros, nome) ? registros[nome] : null;
+    return naEquipe.has(nome) || Boolean(r?.obtido) || (Number(r?.capturas) || 0) > 0;
+  }).length;
+  const nAreas = Object.keys(codex.areasVisitadas || {}).length;
+  const nBosses = Object.keys(codex.bosses || {}).length;
   const pontos = nEspecies * 10 + nCapturadas * 15 + nAreas * 5 + nBosses * 40;
   const marcos = Math.floor(pontos / 60);
   return {
@@ -404,6 +417,20 @@ export function bonusCodex(idle) {
     capturaPct: 0,
     fazendaPct: Math.min(40, marcos * 4),
   };
+}
+
+// Todo Onírico que entrou na equipe fica registrado como obtido, mesmo se depois for liberado:
+// o bônus do Códex é permanente e não pode cair ao soltar um Onírico.
+export function registrarCodexEquipe(idle) {
+  const especies = idle?.codex?.especies;
+  if (!especies || !Array.isArray(idle.equipe)) return;
+  for (const m of idle.equipe) {
+    const nome = m?.especie;
+    if (typeof nome !== 'string' || !nome) continue;
+    const entry = Object.hasOwn(especies, nome) ? especies[nome] : null;
+    if (entry?.obtido) continue;
+    especies[nome] = { visto: true, abates: 0, capturas: 0, ...(entry || {}), obtido: true };
+  }
 }
 
 export function registrarCodexArea(idle, mapaId) {
