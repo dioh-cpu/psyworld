@@ -16,7 +16,7 @@ const ilustrada = () => ({});
 export const REINOS = {
   1: {
     nome: 'Vale de Outono',
-    tipos: ['inseto', 'planta', 'agua', 'terra', 'pedra'],
+    tipos: ['inseto', 'neutro', 'veneno', 'terra', 'pedra'],
     // um tipo por linhagem (atribuição provisória, a confirmar)
     linhagens: [
       L('Fanalino', 'inseto', 'nativa', { reinoPasta: 1 }),
@@ -28,7 +28,7 @@ export const REINOS = {
   },
   2: {
     nome: 'Altos do Âmbar',
-    tipos: ['inseto', 'planta', 'agua', 'terra', 'pedra', 'fogo', 'eletrico', 'voador', 'aco'],
+    tipos: ['inseto', 'neutro', 'veneno', 'terra', 'pedra', 'fogo', 'eletrico', 'voador', 'aco'],
     // Áreas do reino (rotas) e os tipos que aparecem em cada uma
     areas: {
       apiarios: { nome: 'Apiários', icone: '🐝', tipos: ['inseto', 'planta', 'terra'] },

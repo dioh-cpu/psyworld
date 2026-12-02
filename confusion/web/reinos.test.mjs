@@ -3,7 +3,7 @@ import { REINOS, linhagensDoReino, contagemPorTipo, elencoDaArea, semArte } from
 import { ESPECIES, validarCatalogo, repetidosNoCatalogo, ESPECIES_BASE } from './species.js';
 import { ELEMENTOS } from './core.js';
 test('Reino 1: cinco tipos, uma linhagem de cada', () => {
-  assert.deepEqual(Object.keys(contagemPorTipo(1)).sort(), ['agua', 'inseto', 'pedra', 'planta', 'terra']);
+  assert.deepEqual(Object.keys(contagemPorTipo(1)).sort(), ['inseto', 'neutro', 'pedra', 'terra', 'veneno']);
   assert.equal(linhagensDoReino(1).length, 5);
 });
 test('Reino 2: 20 linhagens distintas (5 nativas, 5 visitantes, 10 de tipos novos)', () => {

@@ -204,7 +204,7 @@ test('Convidado -> criar conta -> recarregar -> trocar de aparelho preserva 100%
   assert.equal(aposReloadConvidado.idle.equipe[0].nivel, 18);
   assert.equal(aposReloadConvidado.idle.reliquias.equipadas[aposReloadConvidado.idle.equipe[0].uid].coroa, rel.id);
   assert.equal(aposReloadConvidado.idle.campanhaMini.fases['1-1'].vencida, true);
-  assert.equal(aposReloadConvidado.recompensas.gold, 1050);
+  assert.equal(aposReloadConvidado.recompensas.gold, 1850); // 850 + 1000 da 1-1 (ouro progressivo, #374)
   assert.equal(aposReloadConvidado.recompensas.diamantes, 20130); // 120 + 10 (fase 1-1) + 20.000 bônus
   assert.equal(vipAtivo(aposReloadConvidado, t0 + 120_000), true);
 
