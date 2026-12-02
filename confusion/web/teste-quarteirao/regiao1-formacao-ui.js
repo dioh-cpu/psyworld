@@ -27,6 +27,9 @@ export const CSS_FORMACAO = `
   #modal-exp .formacao-opcoes-painel label { flex:1; }
   #modal-exp .formacao-opcoes-painel select { display:block; width:100%; min-height:32px; border:1px solid #587998; border-radius:6px; background:#0e182a; color:#eff6ff; font-size:12px; }
   #modal-exp .formacao-linha { display:flex; gap:5px; align-items:end; }
+  #modal-exp .formacao-linha select:disabled { opacity:.55; cursor:not-allowed; }
+  #modal-exp .formacao-opcoes-painel [data-form-pedido] { color:#e4f2ff; font-weight:600; }
+  #modal-exp .formacao-opcoes-painel [data-form-erro] { color:#ffb7a5; font-size:11px; }
   #modal-exp .formacao-linha button { margin-block:4px; }
   #modal-exp .formacao-puxador { margin-left:auto; padding:4px 3px; min-width:24px; flex:none; text-align:center; font-size:15px; touch-action:none; cursor:grab; user-select:none; color:#b7dcfd; }
   #modal-exp [data-form-uid], #modal-exp [data-form-origem] { user-select:none; }
@@ -74,15 +77,51 @@ export const CSS_FORMACAO = `
   }
 `;
 
+export function lerMinimosFormacao(opcoes) {
+  return [1, 2].map((n) => {
+    const select = opcoes.querySelector(`[data-form-elemento="${n}"]`);
+    const minimo = opcoes.querySelector(`[data-form-minimo="${n}"]`);
+    return { elemento: select.value, nome: select.selectedOptions[0]?.textContent, quantidade: select.value ? Number(minimo.value) : 0 };
+  });
+}
+
+export function atualizarPedidoFormacao(opcoes) {
+  for (const n of [1, 2]) {
+    const elemento = opcoes.querySelector(`[data-form-elemento="${n}"]`).value;
+    const minimo = opcoes.querySelector(`[data-form-minimo="${n}"]`);
+    if (!elemento && minimo.value) minimo.dataset.ultimoMinimo = minimo.value;
+    minimo.disabled = !elemento;
+    minimo.value = elemento ? (minimo.value || minimo.dataset.ultimoMinimo || '1') : '';
+  }
+  const totais = new Map();
+  let total = 0;
+  for (const { elemento, nome, quantidade } of lerMinimosFormacao(opcoes)) {
+    if (!elemento) continue;
+    totais.set(elemento, { nome, quantidade: (totais.get(elemento)?.quantidade || 0) + quantidade });
+    total += quantidade;
+  }
+  const pedido = opcoes.querySelector('[data-form-pedido]');
+  const vagas = 4 - total;
+  const livres = vagas === 1 ? '1 vaga livre por força' : `${vagas} vagas livres por força`;
+  const minimos = [...totais.values()].map(({ nome, quantidade }) => `${quantidade} de ${nome}`).join(' + ');
+  pedido.textContent = total > 4 ? `Pedido: ${minimos}. ${total} para 4 vagas.` :
+    total ? `Pedido: ${minimos}. ${vagas ? livres + ' (qualquer elemento)' : 'Sem vagas livres'}.` :
+      'Sem mínimos. Até 4 vagas livres por força.';
+  const erro = opcoes.querySelector('[data-form-erro]');
+  erro.textContent = '';
+  erro.hidden = true;
+}
+
 function renderOpcoes({ presets, elementos, esc }) {
   const quota = (i) => `<div class="formacao-linha"><label>Elemento ${i}<select data-form-elemento="${i}"><option value="">Sem mínimo</option>${elementos.map(([id, nome]) => `<option value="${esc(id)}">${esc(nome)}</option>`).join('')}</select></label>
-    <label>Mínimo<select data-form-minimo="${i}">${[1, 2, 3, 4].map((n) => `<option value="${n}">${n}</option>`).join('')}</select></label></div>`;
+    <label>Mínimo<select data-form-minimo="${i}" disabled><option value="" disabled selected>—</option>${[1, 2, 3, 4].map((n) => `<option value="${n}">${n}</option>`).join('')}</select></label></div>`;
   return `<div class="formacao-opcoes">
     <details name="formacao-opcoes"><summary>Autoformar</summary><div class="formacao-opcoes-painel">
       <header><h3>Autoformar</h3><button type="button" class="btn-sec" data-form-fechar-opcoes="1" aria-label="Fechar Autoformar">Fechar</button></header>
-      <p>Estima a força pelos atributos. Defina mínimos por elemento, se quiser.</p>
+      <p data-form-pedido role="status">Sem mínimos. Até 4 vagas livres por força.</p>
       ${quota(1)}${quota(2)}
       <button type="button" class="btn-sec" data-form-auto="1">Aplicar autoformação</button>
+      <p data-form-erro role="status" hidden></p>
     </div></details>
     <details name="formacao-opcoes"><summary>Times salvos · ${presets.length}/8</summary><div class="formacao-opcoes-painel">
       <header><h3>Times salvos</h3><button type="button" class="btn-sec" data-form-fechar-opcoes="1" aria-label="Fechar Times salvos">Fechar</button></header>

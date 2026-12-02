@@ -1,6 +1,6 @@
 import { CSS_FICHA_EVOLUCAO, renderTrilhaEvolucao } from './regiao1-ficha-evolucao-ui.js';
 import { temaDeEquipe, retratoEquipe, arteHabilidadeEquipe } from './regiao1-equipe-arte.js';
-import { CSS_FORMACAO, renderFormacao } from './regiao1-formacao-ui.js';
+import { atualizarPedidoFormacao, CSS_FORMACAO, lerMinimosFormacao, renderFormacao } from './regiao1-formacao-ui.js';
 import { instalarArrasteFormacao } from './regiao1-formacao-gestos.js';
 import { aplicarPresetFormacao, autoFormarEquipe, criarPresetFormacao, excluirPresetFormacao, presetsFormacao } from './regiao1-formacao-regras.js';
 import { CAMPANHA_PRINCIPAL_ATIVA, destinoCampanhaAtivo } from './regiao1-acesso-campanha.js';
@@ -1314,13 +1314,20 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     }
     let r, aviso;
     if (d.formAuto) {
-      const exigencias = [1, 2].map((n) => ({ elemento: ler(`[data-form-elemento="${n}"]`), quantidade: Number(ler(`[data-form-minimo="${n}"]`)) }));
+      const exigencias = lerMinimosFormacao(opcoes);
       r = autoFormarEquipe(idle, exigencias, (m) => fichaOnirico(m));
       aviso = 'Formação montada.';
-      if (r.falta) {
-        const { elemento, quantidade, disponiveis } = r.falta;
-        const nome = NOME_ELEMENTO[elemento] || elemento;
-        mostrarToast(`Pedido: ${quantidade} de ${nome}. Você tem ${disponiveis} disponíveis. Formação mantida.`, 4000);
+      if (!r.ok) {
+        let mensagem = `${r.motivo} Formação mantida.`;
+        if (r.falta) {
+          const { elemento, quantidade, disponiveis } = r.falta;
+          const nome = NOME_ELEMENTO[elemento] || elemento;
+          mensagem = `Pedido: ${quantidade} de ${nome}. Você tem ${disponiveis} disponíveis. Formação mantida.`;
+        }
+        const feedback = opcoes.querySelector('[data-form-erro]');
+        feedback.hidden = false;
+        feedback.textContent = mensagem;
+        mostrarToast(mensagem, 4000);
         return;
       }
     } else if (d.formSalvarPreset) {
@@ -1955,6 +1962,10 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     atualizarBuscaFormacao();
   });
   modal.addEventListener('change', (e) => {
+    if (painel === 'formacao' && e.target.matches?.('select[data-form-elemento], select[data-form-minimo]')) {
+      atualizarPedidoFormacao(e.target.closest('details'));
+      return;
+    }
     if (painel === 'reliquias' && e.target.matches?.('select[data-rel-alvo]')) {
       tratarCliqueReliquias({ relUid: e.target.value }, { save: save(), salvar, mostrarToast, render, st: reliquiasUi });
       modal.querySelector('select[data-rel-alvo]')?.focus({ preventScroll: true });
