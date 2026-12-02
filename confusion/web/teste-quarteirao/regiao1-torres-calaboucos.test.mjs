@@ -23,6 +23,7 @@ import {
   iniciarCalaboucoNivel,
   concluirCalaboucoNivel,
   batalhaRapidaCalabouco,
+  calaboucosDe,
   comprarReliquiaLojaCalabouco,
 } from './regiao1-calaboucos-regras.js';
 import { criarEstadoInicial, serializarEstado, desserializarEstado } from './regiao1-estado.js';
@@ -170,7 +171,7 @@ test('Calabouços: 9×13 níveis cobrindo os 18 elementos, sem custo de energia,
   assert.equal(rap.ok, true);
 
   // Loja do calabouço escolhendo conjunto
-  s.idle.calaboucos.moedas = 40;
+  s.idle.calaboucos.moedas = 120;
   const loja = comprarReliquiaLojaCalabouco(s, 'forja-rubra', 'destruicao', { rng: () => 0.1 });
   assert.equal(loja.ok, true);
   assert.equal(loja.reliquia.conjunto, 'destruicao');
@@ -184,4 +185,32 @@ test('Calabouços: 9×13 níveis cobrindo os 18 elementos, sem custo de energia,
   assert.equal(energiaDe(rec, t0 + 1000).atual >= 0, true);
   const val = validateSave({ game: 'confusion-waves', regiao1: JSON.parse(serializarEstado(rec)), conta: rec.conta });
   assert.equal(val.ok, true);
+});
+
+test('Loja do Calabouço: 120 moedas por uma peça, sem débito se faltar saldo ou espaço', () => {
+  const s = novoSave();
+  calaboucosDe(s).moedas = 119;
+  assert.equal(comprarReliquiaLojaCalabouco(s, 'forja-rubra', 'destruicao').ok, false);
+  assert.equal(calaboucosDe(s).moedas, 119);
+  assert.equal(s.idle.reliquias?.bolsa?.length || 0, 0);
+  calaboucosDe(s).moedas = 120;
+  const epica = comprarReliquiaLojaCalabouco(s, 'forja-rubra', 'destruicao', { rng: () => 0.2499 });
+  assert.equal(epica.ok, true);
+  assert.equal(epica.reliquia.raridade, 'epica');
+  assert.equal(epica.moedasRestantes, 0);
+  assert.equal(s.idle.reliquias.bolsa.length, 1);
+  calaboucosDe(s).moedas = 120;
+  const rara = comprarReliquiaLojaCalabouco(s, 'forja-rubra', 'destruicao', { rng: () => 0.25 });
+  assert.equal(rara.ok, true);
+  assert.equal(rara.reliquia.raridade, 'rara');
+  assert.equal(rara.moedasRestantes, 0);
+  const bolsa = s.idle.reliquias;
+  while (bolsa.bolsa.length < bolsa.capacidade) bolsa.bolsa.push({ ...epica.reliquia });
+  const tamanho = bolsa.bolsa.length;
+  calaboucosDe(s).moedas = 120;
+  const cheia = comprarReliquiaLojaCalabouco(s, 'forja-rubra', 'destruicao');
+  assert.equal(cheia.ok, false);
+  assert.match(cheia.motivo, /lotada|cheia/i);
+  assert.equal(calaboucosDe(s).moedas, 120);
+  assert.equal(bolsa.bolsa.length, tamanho);
 });

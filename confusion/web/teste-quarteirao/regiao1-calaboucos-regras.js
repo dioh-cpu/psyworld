@@ -10,7 +10,7 @@ import * as EstrategiaRegras from './regiao1-estrategia-regras.js';
 export const CALABOUCOS_CFG = {
   maxNiveis: 13,
   chanceSegundaReliquia: 0.3,
-  custoLojaReliquia: 40,
+  custoLojaReliquia: 120,
   chanceEpicaLoja: 0.25,
 };
 
