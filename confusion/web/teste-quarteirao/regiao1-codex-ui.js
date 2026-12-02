@@ -145,17 +145,21 @@ const CSS_CODEX = `
   background:linear-gradient(154deg,#222a3aef,#141725f6); box-shadow:0 5px 10px #03040c80; }
 #modal-codex .cx-card[data-cx-estado="obtido"] { border-color:#95d5a18f; }
 #modal-codex .cx-arte { display:grid; position:relative; place-items:center; min-height:100px;
-  height:clamp(108px,20dvh,230px); padding:5px; box-sizing:border-box;
+  height:clamp(108px,20dvh,230px); padding:21px 6px 6px; box-sizing:border-box;
   background:radial-gradient(ellipse at 50% 65%,color-mix(in srgb,var(--cx-cor,#c7af9c) 27%,#1c2535),#131b2b 76%); }
 #modal-codex .cx-arte img { width:100%; height:100%; object-fit:contain; display:block; min-height:0; filter:drop-shadow(0 4px 8px #020510bd); }
 #modal-codex .cx-arte:has(img:not([data-moldura-tier])) .cx-sem-arte { display:none; }
 #modal-codex .cx-card:has([data-moldura-tier]) { border-color:transparent; }
-#modal-codex .cx-arte > img[data-moldura-tier] { position:absolute; inset:0; width:100%; height:100%; object-fit:fill; filter:none; pointer-events:none; }
-#modal-codex .cx-arte:not(:has(img:not([data-moldura-tier]))) > img[data-moldura-tier] { display:none; }
+/* Moldura do tier no contorno do card inteiro: encosta nos limites e não cobre número, nome ou texto. */
+#modal-codex .cx-card:has(> img[data-moldura-tier]) { position:relative; }
+#modal-codex .cx-card > img[data-moldura-tier] { position:absolute; inset:-3px; width:calc(100% + 6px); height:calc(100% + 6px); object-fit:fill; filter:none; pointer-events:none; z-index:1; }
+#modal-codex .cx-card:has(> img[data-moldura-tier]) .cx-card-corpo { position:relative; z-index:2; padding:5px 11px 12px; }
+#modal-codex .cx-card:has(> img[data-moldura-tier]) .cx-id { top:9px; left:10px; }
+#modal-codex .cx-card:not(:has(.cx-arte > img)) > img[data-moldura-tier] { display:none; }
 #modal-codex .cx-sem-arte { color:#d8d5d7; font-size:12px; text-align:center; }
 #modal-codex .cx-sem-arte b { display:block; color:var(--cx-cor,#d4b996); font-size:29px; line-height:1; margin-bottom:3px; }
 #modal-codex .cx-id { position:absolute; top:5px; left:6px; color:#eee1ca; background:#0e1425dc;
-  font-size:10px; font-variant-numeric:tabular-nums; border-radius:5px; padding:2px 4px; }
+  font-size:10px; font-variant-numeric:tabular-nums; border-radius:5px; padding:2px 4px; z-index:3; }
 #modal-codex .cx-card-corpo { padding:5px 7px; }
 #modal-codex .cx-card h4 { margin:0; font:700 clamp(13px,1.25vw,20px)/1.13 Georgia,serif; color:#fff0d2; overflow-wrap:anywhere; }
 #modal-codex .cx-card-tags { display:flex; gap:3px 7px; flex-wrap:wrap; align-items:center; margin-top:3px; font-size:11px; }
@@ -251,8 +255,8 @@ function cardCodex(e, indiceForma, mostrarFormas) {
   return `<article class="cx-card" data-cx-nome="${esc(e.nome)}" data-cx-estado="${e.estado}" style="--cx-cor:${el.cor}">
     <div class="cx-arte"><span class="cx-id">#${numero}</span>
       ${e.arte ? `<img src="${raiz + esc(e.arte)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ''}
-      ${e.arte && tierRetrato ? `<img data-moldura-tier src="${raiz + molduraUnicaDoTier(tierRetrato)}" alt="" aria-hidden="true">` : ''}
       <span class="cx-sem-arte"><b aria-hidden="true">✧</b>Arte indisponível</span></div>
+    ${e.arte && tierRetrato ? `<img data-moldura-tier src="${raiz + molduraUnicaDoTier(tierRetrato)}" alt="" aria-hidden="true">` : ''}
     <div class="cx-card-corpo"><h4>${esc(e.nome)}</h4>
       <div class="cx-card-tags"><span class="cx-elemento">${esc(el.nome)}</span><span class="cx-status">${rotulos[e.estado]}</span></div>
       <details><summary>Ficha do Códex</summary>
