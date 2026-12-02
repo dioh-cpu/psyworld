@@ -19,6 +19,8 @@ import { medirSilhuetaDaArte, retratoDoEncontro } from './regiao1-batalha-tela.j
 import { apresentacaoElemento } from './regiao1-icone-elemento.js';
 import { CONJUNTOS_RELIQUIAS, nivelMaximoReliquia, reliquiasDe } from './regiao1-reliquias-regras.js';
 import { mostrarResultadoBatalha } from './regiao1-resultado-ui.js';
+import { criarRepeticaoAuto } from './regiao1-repeticao-auto.js';
+import { ARTE_DA_ESPECIE } from '../species.js';
 import * as regrasExpansao from './regiao1-exp-regras.js';
 
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -185,6 +187,7 @@ export function renderizarPainelCalaboucos(save, st) {
         <div class="cal-dg-acoes">
           <button type="button" class="btn-pri" data-cal-lutar="${cal.id}:${nvSel}" ${desbl ? '' : 'disabled'}>⚔️ Lutar · Andar ${nvSel}</button>
           <button type="button" class="btn-sec" data-cal-rapida="${cal.id}:${nvSel}" ${rapidaOk ? '' : 'disabled'}>⏩ Rápida</button>
+          ${desbl && !bloqueioLocal && maior >= nvSel ? `<button type="button" class="btn-sec cal-dg-antes-repetir" data-cal-repetir-antes="${cal.id}:${nvSel}" aria-label="Repetição automática" aria-pressed="${repeticaoCal.preparada(`${cal.id}:${nvSel}`, save)}" title="Só começa ao tocar em Lutar. Recomeça este andar após cada vitória.">${textoRepeticaoAntes(repeticaoCal.preparada(`${cal.id}:${nvSel}`, save))}</button>` : ''}
           ${typeof regrasExpansao.autoFormarParaFase === 'function' ? `<button type="button" class="btn-sec" data-cal-auto-formar="${cal.id}:${nvSel}" ${bloqueioLocal ? 'disabled' : ''}>✨ Auto formar</button>` : ''}
         </div>
         ${bloqueioLocal ? `<p>${esc(bloqueioLocal)}</p>` : rapidaOk ? '' : '<p>Vença este andar com todos vivos para liberar a batalha rápida.</p>'}
@@ -210,7 +213,17 @@ export function renderizarPainelCalaboucos(save, st) {
   </section>`;
 }
 
-export function tratarCliqueCalaboucos(d, { save, salvar, mostrarToast, render, tela, batalhaBloqueando, aliadosDoSave, st }) {
+export function tratarCliqueCalaboucos(d, ctx) {
+  const { save, salvar, mostrarToast, render, tela, batalhaBloqueando, aliadosDoSave, st } = ctx;
+  if (d.calRepetirAntes) {
+    const [cid, nvStr] = d.calRepetirAntes.split(':');
+    const nv = Number(nvStr);
+    const vencido = (Number(calaboucosDe(save).maiorNivel[cid]) || 0) >= nv;
+    if (vencido && nivelCalaboucoDesbloqueado(save, cid, nv) && !bloqueioCalabouco(save, cid)) repeticaoCal.alternar(d.calRepetirAntes, save);
+    return true;
+  }
+  // Qualquer outra ação no painel desliga a repetição preparada, como na Mini.
+  if (!d.calLutar) repeticaoCal.parar();
   function renderSelecao(atributo, valor) {
     render();
     const campo = globalThis.document?.querySelector(`.cal-dg [${atributo}="${valor}"]`);
@@ -272,10 +285,11 @@ export function tratarCliqueCalaboucos(d, { save, salvar, mostrarToast, render, 
         subtitulo: 'Batalha rápida concluída',
         venceu: true,
         rapida: true,
+        origem: 'calabouco',
         save,
         premios: r.premios,
         podeRepetir: true,
-        onRepetir: () => tratarCliqueCalaboucos({ calRapida: `${cid}:${nv}` }, { save, salvar, mostrarToast, render, tela, batalhaBloqueando, aliadosDoSave, st }),
+        onRepetir: () => tratarCliqueCalaboucos({ calRapida: `${cid}:${nv}` }, ctx),
         rotuloVoltar: '🏰 Voltar',
       });
     } else mostrarToast(r.motivo || 'Batalha rápida indisponível.');
@@ -291,48 +305,123 @@ export function tratarCliqueCalaboucos(d, { save, salvar, mostrarToast, render, 
     render();
     return true;
   }
-  if (d.calLutar) {
-    if (batalhaBloqueando?.()) { mostrarToast('Já existe uma batalha em andamento.'); return true; }
-    const [cid, nvStr] = d.calLutar.split(':');
-    const nv = Number(nvStr);
-    const ini = iniciarCalaboucoNivel(save, cid, nv);
-    if (!ini.ok) { mostrarToast(ini.motivo || 'Não foi possível iniciar o calabouço.'); render(); return true; }
-    salvar();
-    render();
-    tela.abrir({
-      titulo: `${ini.calabouco.nome} · Nv.${nv}`,
-      sub: `Calabouço de Relíquias`,
-      arena: ARENA_FALLBACK,
-      aliados: aliadosDoSave(),
-      inimigos: ini.nivel.inimigos,
-      ritmo: 420,
-      regiao: 1,
-      save,
-      onFim: (venceu, _f, _m, resumo) => {
-        const res = concluirCalaboucoNivel(save, cid, nv, resumo || { venceu: Boolean(venceu), todosVivos: false }, { batalhaId: ini.batalhaId });
-        salvar();
-        if (res.venceu) st.nivel = Math.min(CALABOUCOS_CFG.maxNiveis, nv + 1);
-        render();
-        mostrarResultadoBatalha({
-          titulo: res.venceu ? `🏆 ${ini.calabouco.nome} · Nv.${nv}` : `💀 Derrota no Nv.${nv}`,
-          subtitulo: res.todosVivos ? 'Todos vivos · ⚡ Batalha Rápida liberada!' : 'Calabouço de Relíquias',
-          venceu: Boolean(res.venceu),
-          save,
-          premios: res.premios,
-          podeProxima: Boolean(res.venceu && nv < CALABOUCOS_CFG.maxNiveis),
-          rotuloProxima: `Nível ${nv + 1} →`,
-          onProxima: () => {
-            st.nivel = nv + 1;
-            render();
-            tratarCliqueCalaboucos({ calLutar: `${cid}:${nv + 1}` }, { save, salvar, mostrarToast, render, tela, batalhaBloqueando, aliadosDoSave, st });
-          },
-          podeRepetir: true,
-          onRepetir: () => tratarCliqueCalaboucos({ calLutar: `${cid}:${nv}` }, { save, salvar, mostrarToast, render, tela, batalhaBloqueando, aliadosDoSave, st }),
-          rotuloVoltar: '🏰 Voltar',
-        });
-      },
-    });
-    return true;
-  }
+  if (d.calLutar) return iniciarLutaCalabouco(d.calLutar, ctx, { repetirAuto: repeticaoCal.preparada(d.calLutar, save) });
   return false;
+}
+
+// ---- Luta e resultado (menu global de pós-batalha) ----
+const textoRepeticaoAntes = (ativo) => `🔁 Repetição automática: ${ativo ? 'Ligada' : 'Desligada'}`;
+let ctxRepeticao = null;
+
+function pintarRepeticaoAntes() {
+  const doc = globalThis.document;
+  if (!doc) return;
+  for (const botao of doc.querySelectorAll('[data-cal-repetir-antes]')) {
+    const ativo = Boolean(ctxRepeticao && repeticaoCal.preparada(botao.dataset.calRepetirAntes, ctxRepeticao.save));
+    botao.setAttribute('aria-pressed', String(ativo));
+    botao.textContent = textoRepeticaoAntes(ativo);
+  }
+}
+
+function repeticaoCalPodeContinuar(save, contaUid) {
+  const doc = globalThis.document;
+  if (!doc || doc.hidden) return false;
+  if (doc.querySelector('#conta-gate.vis, #modal-config.aberto')) return false;
+  // No jogo, o painel vive no #modal-exp; repetir só enquanto ele mostra os Calabouços.
+  const modal = doc.getElementById('modal-exp');
+  if (modal && (!modal.classList.contains('aberto') || modal.inert || modal.dataset.tela !== 'calaboucos')) return false;
+  const saveAtual = globalThis.regiao1?.save?.();
+  if (saveAtual && saveAtual !== save) return false;
+  return save?.conta?.uid === contaUid;
+}
+
+export const repeticaoCal = criarRepeticaoAuto({
+  podeContinuar: repeticaoCalPodeContinuar,
+  iniciar: (chave) => Boolean(ctxRepeticao && iniciarLutaCalabouco(chave, ctxRepeticao, { repetirAuto: true }) === 'iniciou'),
+  aoMudar: pintarRepeticaoAntes,
+});
+
+function estatisticasComArte(resumo, aliados) {
+  return resumo?.estatisticas?.map((stat) => {
+    // O id de arena a0..a3 segue a ordem do snapshot da formação inicial.
+    const entrada = aliados[Number(/^a(\d+)$/.exec(stat.id || '')?.[1])];
+    const arte = entrada?.arte || ARTE_DA_ESPECIE[stat.nome] || (stat.nome ? `assets/monsters/${String(stat.nome).toLowerCase()}/sprite-front.png` : '');
+    return { ...stat, arte: arte ? `../../../${arte}` : '' };
+  });
+}
+
+// Retorna 'iniciou' quando a luta abriu; true quando o clique foi tratado sem abrir.
+function iniciarLutaCalabouco(chave, ctx, { repetirAuto = false } = {}) {
+  const { save, salvar, mostrarToast, render, tela, batalhaBloqueando, aliadosDoSave, st } = ctx;
+  if (!repetirAuto) repeticaoCal.parar();
+  if (batalhaBloqueando?.()) { mostrarToast('Já existe uma batalha em andamento.'); return true; }
+  const [cid, nvStr] = chave.split(':');
+  const nv = Number(nvStr);
+  const ini = iniciarCalaboucoNivel(save, cid, nv);
+  if (!ini.ok) { repeticaoCal.parar(); mostrarToast(ini.motivo || 'Não foi possível iniciar o calabouço.'); render(); return true; }
+  ctxRepeticao = ctx;
+  salvar();
+  render();
+  const aliados = aliadosDoSave();
+  tela.abrir({
+    titulo: `${ini.calabouco.nome} · Nv.${nv}`,
+    sub: `Calabouço de Relíquias`,
+    arena: ARENA_FALLBACK,
+    aliados,
+    inimigos: ini.nivel.inimigos,
+    ritmo: 420,
+    regiao: 1,
+    save,
+    // Igual à Campanha Mini: a arena abre direto o resultado global.
+    resultadoDireto: true,
+    autoContinuar: (b) => Boolean(b.fim) && !globalThis.document?.hidden && !tela.minimizada?.(),
+    onFim: (venceu, _f, eraMin, resumo) => {
+      const res = concluirCalaboucoNivel(save, cid, nv, resumo || { venceu: Boolean(venceu), todosVivos: false }, { batalhaId: ini.batalhaId });
+      salvar();
+      if (res.venceu) st.nivel = Math.min(CALABOUCOS_CFG.maxNiveis, nv + 1);
+      render();
+      mostrarResultadoCalabouco({ ctx, cal: ini.calabouco, cid, nv, res, minimizada: eraMin, estatisticas: estatisticasComArte(resumo, aliados) });
+    },
+  });
+  return 'iniciou';
+}
+
+function mostrarResultadoCalabouco({ ctx, cal, cid, nv, res, minimizada, estatisticas }) {
+  const { save, render, st } = ctx;
+  const chave = `${cid}:${nv}`;
+  const venceu = Boolean(res.venceu);
+  const liberarRepeticao = venceu;
+  if (!liberarRepeticao || minimizada || !repeticaoCal.preparada(chave, save)) repeticaoCal.parar();
+  let suspenderAutoProxima;
+  const overlay = mostrarResultadoBatalha({
+    origem: 'calabouco',
+    titulo: venceu ? `🏆 ${cal.nome} · Andar ${nv}` : `💀 Derrota no Andar ${nv}`,
+    subtitulo: venceu
+      ? `${cal.nome} · Andar ${nv}${res.todosVivos ? ' · Todos vivos, ⚡ Batalha Rápida liberada!' : ''}`
+      : 'Calabouço de Relíquias',
+    venceu,
+    save,
+    premios: res.premios,
+    estatisticas,
+    onEquipeMini: () => {
+      repeticaoCal.parar();
+      globalThis.regiaoExp?.abrir?.('equipe', 0, 'calaboucos');
+    },
+    podeProxima: Boolean(venceu && nv < CALABOUCOS_CFG.maxNiveis),
+    suspenderAutoProxima: Boolean(repeticaoCal.ativa),
+    aoIniciarAutoProxima: () => repeticaoCal.parar(),
+    aoPrepararSuspensaoAutoProxima: (suspender) => { suspenderAutoProxima = suspender; },
+    rotuloProxima: `Andar ${nv + 1} →`,
+    onProxima: () => {
+      st.nivel = nv + 1;
+      render();
+      iniciarLutaCalabouco(`${cid}:${nv + 1}`, ctx);
+    },
+    podeRepetir: true,
+    onRepetir: () => iniciarLutaCalabouco(chave, ctx),
+    rotuloVoltar: '🏰 Voltar',
+    onVoltar: () => repeticaoCal.parar(),
+  });
+  if (liberarRepeticao) repeticaoCal.montarNoResultado(overlay, { chave, rotulo: `Andar ${nv}`, save, suspenderAutoProxima });
+  return overlay;
 }

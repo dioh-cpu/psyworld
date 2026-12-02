@@ -1057,14 +1057,14 @@ input:not([type="checkbox"]):not([type="range"]), select {
     left:var(--mini-x);top:var(--mini-y,51%);
     /* A largura põe um limite real na asa/cauda perto da próxima vaga.
        As alturas são alvos da área útil e não um fator global em cascata. */
-    --largura-un:clamp(72px,15.5vw,246px);
-    --altura-sprite:var(--mini-h,18dvh);
+    --largura-un:var(--mini-w,clamp(60px,11vw,180px));
+    --altura-sprite:var(--mini-h,15dvh);
   }
-  #tela-batalha[data-previa-hud-mini-302] .un[data-forma-fase="2"] {--mini-h:21dvh;}
-  #tela-batalha[data-previa-hud-mini-302] .un[data-forma-fase="3"] {--mini-h:24dvh;}
-  #tela-batalha[data-previa-hud-mini-302] .un[data-especie="Abyssar"] {
-    --mini-h:23dvh;--largura-un:clamp(72px,14vw,229px);
-  }
+  /* Altura e largura máximas por forma, medidas na referência de batalha
+     (Noctarn 16:9): F1 ≈ 15% da tela, F2 ≈ 21%, F3 ≈ 28%. */
+  #tela-batalha[data-previa-hud-mini-302] .un[data-forma-fase="2"] {--mini-h:21dvh;--mini-w:clamp(72px,15vw,250px);}
+  #tela-batalha[data-previa-hud-mini-302] .un[data-forma-fase="3"] {--mini-h:28dvh;--mini-w:clamp(88px,21vw,340px);}
+  #tela-batalha[data-previa-hud-mini-302] .un[data-especie="Abyssar"] {--mini-h:30dvh;--mini-w:clamp(88px,22vw,360px);}
   #tela-batalha[data-previa-hud-mini-302] .un.frente {--mini-y:80%;}
   #tela-batalha[data-previa-hud-mini-302] .un[data-vaga="0"].a {--mini-x:34%;}
   #tela-batalha[data-previa-hud-mini-302] .un[data-vaga="1"].a {--mini-x:30%;}
@@ -1074,27 +1074,13 @@ input:not([type="checkbox"]):not([type="range"]), select {
   #tela-batalha[data-previa-hud-mini-302] .un[data-vaga="1"].i {--mini-x:70%;}
   #tela-batalha[data-previa-hud-mini-302] .un[data-vaga="2"].i {--mini-x:85%;}
   #tela-batalha[data-previa-hud-mini-302] .un[data-vaga="3"].i {--mini-x:88%;}
-  #tela-batalha[data-previa-hud-mini-302] .un-fig {height:var(--mini-h,18dvh);}
-  #tela-batalha[data-previa-hud-mini-302] .un-fig > video.anim-loop {
-    width:100% !important;
-    object-view-box:var(--mini-canvas,none);
-  }
-  /* Bounds do alfa no canvas original (folga incluída para idle/andar).
-     Brasinha usa caixas da mesma dimensão, deslocadas com o clipe original. */
-  #tela-batalha[data-previa-hud-mini-302] .un[data-especie="Brasinha"] video[src$="/idle-direita.webm"] {--mini-canvas:inset(46.875% 0 3.125% 27.734375%);}
-  #tela-batalha[data-previa-hud-mini-302] .un[data-especie="Brasinha"] video[src$="/andar-direita.webm"] {--mini-canvas:inset(46.875% 17.578125% 3.125% 10.15625%);}
-  #tela-batalha[data-previa-hud-mini-302] .un[data-especie="Gotalume"] video[src$="-direita.webm"] {--mini-canvas:inset(30.46875% 0 3.125%);}
-  #tela-batalha[data-previa-hud-mini-302] .un[data-especie="Sementil"] video[src$="-direita.webm"] {--mini-canvas:inset(0 16.015625% 3.125% 16.796875%);}
-  #tela-batalha[data-previa-hud-mini-302] .un[data-especie="Ignavor"] video[src$="-direita.webm"] {--mini-canvas:inset(0 16.40625% 3.125%);}
-  #tela-batalha[data-previa-hud-mini-302] .un[data-especie="Ignaraz"] video[src$="-direita.webm"] {--mini-canvas:inset(3.90625% 10.9375% 3.125% 10.15625%);}
-  #tela-batalha[data-previa-hud-mini-302] .un[data-especie="Florivel"] video[src$="-direita.webm"] {--mini-canvas:inset(12.890625% 0 3.125%);}
-  #tela-batalha[data-previa-hud-mini-302] .un[data-especie="Cobrabúfalo"][data-forma-fase="2"] video[src$="-direita.webm"] {--mini-canvas:inset(60.9375% 24.21875% 3.125% 24.21875%);}
-  #tela-batalha[data-previa-hud-mini-302] .un[data-especie="Vaelirion"] video[src$="-costas.webm"] {--mini-canvas:inset(21.484375% 0 3.125%);}
+  #tela-batalha[data-previa-hud-mini-302] .un-fig {height:var(--mini-h,15dvh);}
+  /* Os loops em vídeo usam a caixa medida do alfa (regiao1-animacoes-caixas.js),
+     aplicada em regiao1-poses.js: nada de recorte por espécie aqui. */
 }
 @media (orientation:landscape) and (min-height:300px) and (max-height:380px) {
   #tela-batalha[data-previa-hud-mini-302] .un:not(.frente) {--mini-y:53%;}
   #tela-batalha[data-previa-hud-mini-302] .un.frente {--mini-y:80%;}
-  #tela-batalha[data-previa-hud-mini-302] .un[data-especie="Abyssar"] {--largura-un:clamp(72px,13vw,210px);}
 }
 
 /* Equipe > Domadores Auxiliares: mantém a arte do salão e libera espaço para os cards. */

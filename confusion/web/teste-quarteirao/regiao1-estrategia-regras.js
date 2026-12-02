@@ -58,6 +58,23 @@ export const statsDoNivel = (nivel, papel, classePiloto = null, classeBaseMini =
   }
   return { hp: Math.round(base.hp * f.hp), atk: Math.round(base.atk * f.atk), def: Math.round(base.def * f.def) };
 };
+// Taxa de classe por nível na Mini (mesma de atributosBaseNivelPiloto/velocidadeNivelPiloto).
+export function taxasClasseMini(classe) {
+  return {
+    hp: classe === 'suporte' ? 0.04 : 0.02,
+    atk: classe === 'guerreiro' ? 0.04 : 0.02,
+    def: classe === 'tanque' ? 0.04 : 0.02,
+    vel: classe === 'assassino' ? 0.04 : 0.02,
+  };
+}
+// Os pontos do Domador também ganham a % de classe do Onírico, linear por nível (sem composição):
+// valor × (1 + taxa × (nível − 1)). MEN (ATK Elemental) segue a taxa de ATK.
+export function escalarAtributosDomadorMini(attrs, nivel, classe) {
+  const n = Math.min(NIVEL_MAX_CURVA_MINI_PILOTO, Math.max(1, Math.floor(Number(nivel) || 1)));
+  const t = taxasClasseMini(classe);
+  const f = (v, taxa) => (v ? Math.round(v * (1 + taxa * (n - 1))) : 0);
+  return { hp: f(attrs.hp, t.hp), def: f(attrs.def, t.def), atk: f(attrs.atk, t.atk), atkElemental: f(attrs.atkElemental, t.atk) };
+}
 // A Mini usa os pontos do protagonista, não os stats do Domador auxiliar.
 export function bonusAtributosDomadorMini(save) {
   const a = save?.idle?.jogador?.atributos;
@@ -96,8 +113,11 @@ export function criarUnidade({ id, especie, nivel, lado, papeis = {}, bonus = {}
     ...(curvaNivelMiniPiloto ? { velocidadeNivel: velocidadeNivelPiloto(nivel, cls, estEfetivas) } : {}),
     ...(equip ? aplicarEquip(equip) : {}),
   };
+  // Mutação: Corrupção acelera a iniciativa; Bênção reforça curas e escudos (regiao1-mutacao-regras.js)
+  if (bonus._mutacao?.vel) unidade.velMutacao = bonus._mutacao.vel;
+  if (bonus._mutacao?.cura) unidade.curaMutacao = bonus._mutacao.cura;
   if (baseClasseMini && lado === 'a' && atributosDomadorMini) {
-    const { hp, def, atk, atkElemental } = atributosDomadorMini;
+    const { hp, def, atk, atkElemental } = escalarAtributosDomadorMini(atributosDomadorMini, nivel, cls);
     unidade.hpMax += hp; unidade.hp = unidade.hpMax;
     unidade.def += def; unidade.atk += atk;
     if (atk) unidade.atkForMini = atk;
@@ -187,7 +207,7 @@ const efetivo = (u, k) => { const [na, nb] = NOMES_EF[k] || [`${k}_alto`, `${k}_
 function iniciarRodada(b) {
   // A Mini usa iniciativa por velocidade de nível. Outros modos
   // preservam nível (+1 suporte); equipamentos e efeitos não passam por esta fila.
-  const vel = (u) => u.velocidadeNivel ?? u.nivel + (u.papel === 'suporte' ? 1 : 0);
+  const vel = (u) => (u.velocidadeNivel ?? u.nivel + (u.papel === 'suporte' ? 1 : 0)) * (1 + (u.velMutacao || 0));
   b.fila = vivos(b.ordem).sort((x, y) => vel(y) - vel(x)).map((u) => u.id);
   tickDomador(b);
   for (const u of b.ordem) { u.defendendo = false; u.cd = (u.cd || [0, 0, 0]).map((c) => Math.max(0, c - 1)); u.recarga = Math.max(...u.cd); }
@@ -427,7 +447,7 @@ export function executar(b, acao, rng) {
   const aliados = vivos(aliadosDe(b, u)), inimigos = vivos(inimigosDe(b, u));
   if (hab && (hab.tipo === 'cura' || hab.tipo === 'apoio')) {
     ev.tipo = hab.tipo;
-    const bCura = u.equip?.bonusCura || 0;
+    const bCura = (u.equip?.bonusCura || 0) + (u.curaMutacao || 0);
     // Armas únicas de suporte: +1 turno em regeneração (suprema), em efeitos de suporte (técnica) e na provocação (técnica)
     const extra = { regeneracao: armaDe(u, idx, 'regeneracao_extra'), provocacao: armaDe(u, idx, 'provocar_duracao') };
     const prolonga = armaDe(u, idx, 'prolongar_buff');
@@ -518,7 +538,7 @@ export function executar(b, acao, rng) {
       for (const a of alvos) golpear(a, hab ? hab.mult : 1);
     }
     for (const e of hab?.efeitosSi || []) aplicarEfeito(u, u, e, rng);
-    const esc = armaDe(u, idx, 'escudo_proprio'); if (esc && u.hp > 0) { const valorEscudo = Math.round(u.hpMax * esc.valor * (1 + (u.equip?.bonusCura || 0))); u.efeitos.escudo = { turnos: 3, valor: valorEscudo, fonte: u.id }; registrarEstatistica(b, u.id, 'escudo', valorEscudo); ev.escudoProprio = true; }
+    const esc = armaDe(u, idx, 'escudo_proprio'); if (esc && u.hp > 0) { const valorEscudo = Math.round(u.hpMax * esc.valor * (1 + (u.equip?.bonusCura || 0) + (u.curaMutacao || 0))); u.efeitos.escudo = { turnos: 3, valor: valorEscudo, fonte: u.id }; registrarEstatistica(b, u.id, 'escudo', valorEscudo); ev.escudoProprio = true; }
     // Enxame: fica sobre o time alvo e causa dano em todos no começo de cada rodada seguinte, com chance de veneno
     if (hab?.enxame) { const id = `enx${b.turnos}_${u.id}`; (b.campos ||= []).push({ id, lado: u.lado === 'a' ? 'i' : 'a', fonte: u.id, turnos: hab.enxame.turnos, mult: hab.enxame.mult, chance: hab.enxame.chance, nome: hab.nome }); ev.enxame = { id, lado: u.lado === 'a' ? 'i' : 'a' }; }
     ev.alvo = ev.alvos[0]?.id || principal.id; ev.valor = ev.alvos[0]?.valor || 0; ev.morreu = ev.alvos[0]?.morreu;

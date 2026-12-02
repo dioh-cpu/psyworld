@@ -139,6 +139,8 @@ export function subirTierUnidade(save, idxUnidade) {
   return { ok: false, codigo: 'tier_fixo', motivo: 'O tier é fixo desde a obtenção. Você pode aumentar as estrelas.' };
 }
 
+import { rolarMutacao, aplicarMutacao } from './regiao1-mutacao-regras.js';
+
 // ---- Reprodução ----
 function repDe(save) {
   const idle = save.idle || (save.idle = {});
@@ -199,6 +201,7 @@ export function tentarReproduzir(save, idxA, idxB, rng = Math.random, agoraMs = 
     obtidoEm: agoraMs,
     ...(a.evento || b.evento ? { evento: a.evento || b.evento } : {}),
   };
+  aplicarMutacao(ovo, rolarMutacao('reproducao', rng));
   moch.ovos.push(ovo);
   return { ok: true, sucesso: true, ovo, intervaloMs: check.intervaloMs, proximoEm: agoraMs + check.intervaloMs };
 }

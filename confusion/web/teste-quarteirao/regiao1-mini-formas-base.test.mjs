@@ -27,8 +27,22 @@ test('Mini 1-9: as três ondas mostram as formas iniciais sem alterar os encontr
   assert.deepEqual(fase, original);
 });
 
-test('Mini deixa capítulos 2–4, chefes/arte explícita e os outros modos intactos', () => {
-  for (const id of ['2-9', '3-9', '4-1']) {
+test('Mini C2 exibe PNG regional da primeira forma sem alterar chefes/formas mecânicas', () => {
+  for (const id of ['2-2','2-5','2-9','2-13']) {
+    const fase = FASES_CAMPANHA_POR_ID[id];
+    const previa = previaFase(fase);
+    for (const [w, onda] of fase.ondas.entries()) for (const [i, [esp,nv,el,op]] of onda.entries()) {
+      const bruto = formaDoEncontro(esp,nv,op,2), visual = visualDoEncontroMini(bruto,op,2);
+      if (op.chefe) { assert.equal(visual,bruto); continue; }
+      assert.equal(visual.forma,1);
+      assert.match(visual.arte,/reinos\/02\/oniricos\/[^/]+\/01\.png$/);
+      assert.equal(previa.ondas[w][i].retrato,visual.arte);
+    }
+  }
+});
+
+test('Mini deixa capítulos 3–4, chefes/arte explícita e os outros modos intactos', () => {
+  for (const id of ['3-9', '4-1']) {
     const fase = FASES_CAMPANHA_POR_ID[id];
     for (const onda of fase.ondas) for (const [esp,nv,_el,op] of onda) {
       assert.deepEqual(retratoDoEncontro(esp, nv, op, fase.capitulo, true),

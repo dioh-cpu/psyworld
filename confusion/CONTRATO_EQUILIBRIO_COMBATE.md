@@ -55,6 +55,12 @@ Use `perfilCombateEquipamento(save, unidadeOuUid, statsBase)` de `regiao1-reliqu
     - `lendaria_15_furia_arma5`: **+52%** em Nv.50 (76) e **+48%** em Nv.100 (148) — meta `≈ +50%`.
     - Todas as 14 builds testadas ficam `ganhoPoderFinal <= 0.70` e nenhuma excede `+65%` de nível equivalente real.
 
+## 3.1 Pontos do Domador na Campanha Mini (`regiao1-estrategia-regras.js`)
+
+- `bonusAtributosDomadorMini(save)`: FOR `+3 ATK`, VIT `+15 HP` e `+1 DEF`, MEN `+2 ATK Elemental` por ponto, para cada Onírico aliado.
+- `escalarAtributosDomadorMini(attrs, nivel, classe)`: esses valores ganham a mesma taxa de classe por nível da curva Mini (`4%` na stat da classe, `2%` nas outras; MEN segue a taxa de ATK), **linear**: `valor × (1 + taxa × (nível − 1))`. Ex.: Guerreiro Nv.50 com FOR 10 → `+89 ATK`.
+- O Domador auxiliar continua recebendo só FOR, plano e uma vez; nunca HP ou DEF (não é alvejado).
+
 ## 4. Domadores Auxiliares em Combate (`regiao1-domadores-regras.js`)
 
 - `criarEstadoDomadorBatalha(save, domadorId?)`: cria o 5º aliado (`ocupaVaga: false`, `alvejavel: false`).

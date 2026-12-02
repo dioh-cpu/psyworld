@@ -1,10 +1,11 @@
 import { renderRecursosHud } from './regiao1-recursos-hud.js';
-// Campanha Mini — tela inteira do modo história (12 capítulos × 10 fases + fase escondida)
+// Campanha Mini — tela inteira do modo história (12 capítulos com 10 a 20 fases + fase escondida)
 // Conectada às regras puras em regiao1-campanha-mini-regras.js e à arena existente (telaBatalha).
 import {
   CAPITULOS_CAMPANHA_MINI,
   FASES_CAMPANHA_POR_ID,
   statusCapitulo,
+  ultimaFaseDoCapitulo,
   ouroDaFaseMini,
   iniciarFaseCampanhaMini,
   concluirFaseCampanhaMini,
@@ -39,14 +40,31 @@ const capaCapitulo = (num) => (CAMPANHA_MINI_V2_ATIVO
   : `../../../assets/confusion/interface/estrategia/reinos/${pad2(num)}/cidade-conceito.webp`);
 const MAPA_VALE_OUTONO = '../../../assets/confusion/interface/campanha-mini-v2/vale-outono-mapa-v1.webp';
 const arteMapaCapitulo = (num) => Number(num) === 1 ? MAPA_VALE_OUTONO : capaCapitulo(num);
-const COORDS_CM_V2 = {}; // preenchido por campanha-mini-v2/coordenadas.json quando disponível
 
-// Coordenadas automáticas em trilha sinuosa (% do mapa) — prontas para substituir por campanha-mini-v2/coordenadas.json quando o GPT entregar.
+// O Capítulo 1 conserva a trilha desenhada para o Vale de Outono.
 const PONTOS_TRILHA = [
   [10, 74], [20, 56], [30, 72], [40, 48], [50, 32],
   [60, 56], [69, 74], [78, 52], [86, 66], [92, 34],
 ];
 const PONTO_ESCONDIDA = [50, 78];
+
+// Cinco pinos por fileira em serpentina; a sexta coluna é reservada à fase escondida.
+export function coordenadasTrilhaMini(capitulo, total) {
+  if (capitulo === 1) return { pontos: PONTOS_TRILHA, escondida: PONTO_ESCONDIDA };
+  const colunas = 5, fileiras = Math.ceil(total / colunas);
+  const margemY = fileiras <= 3 ? 16 : 13;
+  const pontos = Array.from({ length: total }, (_, i) => {
+    const f = Math.floor(i / colunas), c = i % colunas;
+    const coluna = f % 2 ? colunas - 1 - c : c;
+    return [10 + coluna * 16.5, margemY + f * (100 - 2 * margemY) / Math.max(1, fileiras - 1)];
+  });
+  return { pontos, escondida: [91.5, 100 - margemY] };
+}
+
+export function proximaFaseAposVitoriaMini(fase) {
+  return !fase.escondida && fase.numero < ultimaFaseDoCapitulo(fase.capitulo)
+    ? `${fase.capitulo}-${fase.numero + 1}` : null;
+}
 
 const COR_EL = {
   fogo: '#fb923c', agua: '#38bdf8', planta: '#4ade80', terra: '#fbbf24', luz: '#fde047',
@@ -91,6 +109,13 @@ const CSS_CM = `
 .cm-mapa-wrap{display:grid;grid-template-columns:1fr 330px;gap:12px;flex:1;min-height:0;overflow:hidden}
 .cm-mapa-col{display:flex;flex-direction:column;gap:8px;min-height:0}
 .cm-mapa-canvas{position:relative;flex:1;min-height:220px;border-radius:14px;overflow:hidden;border:2px solid rgba(243,194,122,.38);background:radial-gradient(circle at 50% 45%,#1a1433,#090714);box-shadow:inset 0 0 36px rgba(0,0,0,.65),0 8px 24px rgba(0,0,0,.5)}
+.cm-mapa-viewport{flex:1;min-width:0;min-height:0;overflow:auto;display:flex;overscroll-behavior:contain}
+.cm-mapa-denso .cm-mapa-col{min-width:0}
+.cm-mapa-denso .cm-mapa-canvas{flex:1 0 auto;min-width:340px;min-height:var(--cm-trilha-altura)}
+.cm-mapa-denso .cm-no{width:44px;height:44px;font-size:11px}
+.cm-mapa-denso .cm-no.elite,.cm-mapa-denso .cm-no.escondida{width:46px;height:46px}
+.cm-mapa-denso .cm-no.chefe{width:50px;height:50px}
+.cm-mapa-denso .cm-no.sel,.cm-mapa-denso .cm-no:focus-visible{z-index:2}
 .cm-mapa-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.52;pointer-events:none;filter:saturate(1.1) contrast(1.04)}
 .cm-mapa-scrim{position:absolute;inset:0;background:radial-gradient(ellipse at center,rgba(12,8,24,.18) 0%,rgba(8,6,18,.62) 100%);pointer-events:none}
 .cm-mapa-svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
@@ -125,7 +150,14 @@ const CSS_CM = `
 .cm-body:has(.cm-mapa-wrap.vale-outono){max-width:1440px}
 .cm-mapa-wrap.vale-outono{grid-template-columns:minmax(0,1fr) clamp(245px,23vw,310px)}
 .vale-outono .cm-mapa-canvas{border-color:#b08255;background:#272b23}
-.vale-outono .cm-mapa-bg{opacity:1;filter:none;object-position:center 54%}
+.vale-outono .cm-mapa-viewport{flex:1;min-width:0;min-height:0;overflow:auto;display:flex;overscroll-behavior:contain}
+.cm-mapa-denso .cm-mapa-col{min-width:0}
+.cm-mapa-denso .cm-mapa-canvas{flex:1 0 auto;min-width:340px;min-height:var(--cm-trilha-altura)}
+.cm-mapa-denso .cm-no{width:44px;height:44px;font-size:11px}
+.cm-mapa-denso .cm-no.elite,.cm-mapa-denso .cm-no.escondida{width:46px;height:46px}
+.cm-mapa-denso .cm-no.chefe{width:50px;height:50px}
+.cm-mapa-denso .cm-no.sel,.cm-mapa-denso .cm-no:focus-visible{z-index:2}
+.cm-mapa-bg{opacity:1;filter:none;object-position:center 54%}
 .vale-outono .cm-mapa-scrim{background:linear-gradient(180deg,rgba(21,25,24,.38),transparent 30%,transparent 72%,rgba(20,19,15,.29));box-shadow:inset 0 0 50px rgba(18,20,20,.24)}
 .vale-outono .cm-rota-fundo{stroke:#22170f;stroke-width:6;vector-effect:non-scaling-stroke;opacity:.88}
 .vale-outono .cm-rota{stroke:#f8d795;stroke-width:3;stroke-dasharray:4 6;vector-effect:non-scaling-stroke}
@@ -203,6 +235,7 @@ const CSS_CM = `
   .cm-mapa-wrap{grid-template-columns:1fr;overflow-y:auto}
   .cm-mapa-canvas{min-height:190px;flex:none}
   .cm-ficha{overflow:visible}
+  .cm-mapa-denso .cm-mapa-viewport{min-height:var(--cm-trilha-altura)}
 }
 `;
 
@@ -322,7 +355,7 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
     const ensino = orientarPrimeiraBatalha(save, 'Abra o Capítulo 1 e vença a fase 1-1.');
     voltarBtn.textContent = voltarOrigem ? '← Missões' : '← Refúgio';
     titEl.textContent = '🗺️ Campanha Mini';
-    subEl.textContent = '12 capítulos · 10 fases + fase escondida aos 30★';
+    subEl.textContent = '12 capítulos · 10 a 20 fases, mais uma escondida por capítulo';
     atualizarRecursosTop();
 
     const cards = CAPITULOS_CAMPANHA_MINI.map((cap) => {
@@ -336,7 +369,7 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
         <span class="cm-cap-info">
           <span class="cm-cap-tit">
             <span>Cap. ${cap.capitulo} · ${esc(cap.nome)}</span>
-            <span class="cm-cap-estrelas">★ ${st.estrelas}/30</span>
+            <span class="cm-cap-estrelas">★ ${st.estrelas}/${st.estrelasMax}</span>
           </span>
           <span class="cm-cap-meta">
             <span class="cm-tag" style="border-color:${cor};color:${cor}">${esc(nomeEl)}</span>
@@ -356,7 +389,8 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
     if (!st) { visao = 'capitulos'; renderCapitulos(); return; }
     voltarBtn.textContent = voltarOrigem ? '← Missões' : '← Capítulos';
     titEl.textContent = `Cap. ${st.capitulo} · ${st.nome}`;
-    subEl.textContent = `★ ${st.estrelas}/30 · ${st.escondidaAberta ? 'Fase escondida aberta!' : 'Complete 30★ para abrir a fase escondida'}`;
+    const estrelasParaEscondida = st.escondidaStatus.requisitoEstrelas ?? st.estrelasMax;
+    subEl.textContent = `★ ${st.estrelas}/${st.estrelasMax} · ${st.escondidaAberta ? 'Escondida liberada!' : `Escondida: ${estrelasParaEscondida}★`}`;
     atualizarRecursosTop();
 
     const faseAtualId = proximaFaseDoMapa(st);
@@ -365,9 +399,13 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
     const faseSel = todasFases.find((f) => f.id === faseSelId) || st.fasesStatus[0];
 
     const valeOutono = st.capitulo === 1;
-    const pontosStr = PONTOS_TRILHA.map(([x, y]) => `${x},${y}`).join(' ');
+    const anterior = body.querySelector(`.cm-mapa-viewport[data-capitulo="${st.capitulo}"]`);
+    const scroll = anterior && [anterior.scrollLeft, anterior.scrollTop];
+    const focoFase = anterior?.contains(document.activeElement) ? document.activeElement.dataset.cmFase : null;
+    const trilha = coordenadasTrilhaMini(st.capitulo, st.fasesStatus.length);
+    const pontosStr = trilha.pontos.map(([x, y]) => `${x},${y}`).join(' ');
     const nosHtml = st.fasesStatus.map((f, idx) => {
-      const [x, y] = PONTOS_TRILHA[idx] || [50, 50];
+      const [x, y] = trilha.pontos[idx];
       const cls = ['cm-no', f.tipo];
       if (!f.desbloqueada) cls.push('bloq');
       if (f.id === faseAtualId && f.desbloqueada && !f.vencida) cls.push('atual');
@@ -381,7 +419,7 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
 
     const escNo = st.escondidaAberta ? (() => {
       const f = st.escondidaStatus;
-      const [x, y] = PONTO_ESCONDIDA;
+      const [x, y] = trilha.escondida;
       return `<button class="cm-no escondida ${f.id === faseSel.id ? 'sel' : ''}" style="left:${x}%;top:${y}%" data-cm-fase="${f.id}" aria-pressed="${f.id === faseSel.id}" title="Fase Escondida · ${esc(f.nome)}">
         <span>✨ ${f.id}</span>
         <span class="cm-no-est">${estrelasTxt(f.estrelas)}</span>
@@ -404,8 +442,10 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
     const podeRapida = faseSel.estrelas >= 3 && faseSel.desbloqueada;
 
 
-    body.innerHTML = `<div class="cm-mapa-wrap${valeOutono ? ' vale-outono' : ''}">
+    const alturaTrilha = st.fasesStatus.length > 15 ? 254 : 210;
+    body.innerHTML = `<div class="cm-mapa-wrap ${valeOutono ? 'vale-outono' : 'cm-mapa-denso'}" ${valeOutono ? '' : `style="--cm-trilha-altura:${alturaTrilha}px"`}>
       <div class="cm-mapa-col">
+        ${valeOutono ? '' : `<div class="cm-mapa-viewport" data-capitulo="${st.capitulo}">`}
         <div class="cm-mapa-canvas">
           <img class="cm-mapa-bg" src="${arteMapaCapitulo(st.capitulo)}" ${valeOutono ? `onerror="this.onerror=null;this.src='${capaCapitulo(1)}'"` : ''} alt="" />
           <div class="cm-mapa-scrim"></div>
@@ -417,6 +457,7 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
           ${nosHtml}
           ${escNo}
         </div>
+        ${valeOutono ? '' : '</div>'}
         <div class="cm-baus">
           <span style="font-size:11.5px;color:#fde68a;font-weight:700">Baús do Capítulo (★ ${st.estrelas}/30):</span>
           ${bausHtml}
@@ -454,6 +495,12 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
         </div>
       </div>
     </div>`;
+    const viewport = body.querySelector('.cm-mapa-viewport');
+    if (viewport) {
+      if (scroll) viewport.scrollTo(...scroll);
+      else viewport.querySelector('.cm-no.sel')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      if (focoFase) viewport.querySelector(`[data-cm-fase="${CSS.escape(focoFase)}"]`)?.focus({ preventScroll: true });
+    }
     if (ensino) marcarAlvoTutorial(body, faseSel.id === '1-1' ? '[data-cm-lutar="1-1"]' : '[data-cm-fase="1-1"]');
   }
 
@@ -597,7 +644,7 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
   }
 
   function mostrarResultado(fase, res, minimizada = false, estatisticas) {
-    const proxId = !fase.escondida && fase.numero < 10 ? `${fase.capitulo}-${fase.numero + 1}` : null;
+    const proxId = proximaFaseAposVitoriaMini(fase);
     const stCap = statusCapitulo(getSave(), fase.capitulo);
     const proxDesbl = Boolean(proxId && stCap?.fasesStatus?.some((f) => f.id === proxId && f.desbloqueada));
     const pendencia = ['invocacao_11', 'pocao'].includes(etapaTutorialInterativo(getSave()));
@@ -675,6 +722,7 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
       bonus: bonusDoMembro(m),
       vaga,
       arte: arteDoIndividuo(m),
+      brilhante: m.brilhante === true,
     }));
     const arenaUrl = fase.arena || `assets/confusion/interface/estrategia/reinos/${pad2(fase.capitulo)}/arena-chefe.webp`;
     // Só o panorama comum do Vale usa a pintura nova. Chefes e arenas

@@ -125,7 +125,7 @@ export const CLIPES_ELEMENTAIS = {
   ventoDourado: { clip: `${FLOW3}vento-dourado.mp4`, impactoMs: 600, centro: 0.49, escala: 3.2, duracaoMs: 2400, espelhar: true }, // voador (sopro da esquerda para a direita)
   cortesRubros: { clip: `${FLOW3}cortes-rubros.mp4`, impactoMs: 940, centro: 0.49, escala: 2.4, duracaoMs: 1900 }, // corpo a corpo com sangramento
 };
-// Abyssar na forma final (T5): a Perseguição vira o clipe dos cortes vermelhos
+// Abyssar na forma final (T5): a Perseguição vira o clipe dos cortes vermelhos. Só vale para o Abyssar (a Hora do Terror é exclusiva dele).
 export const CLIPE_ABYSSAR_FINAL = {
   perseguicao: { clip: `${FLOW3}cortes-rubros-hd.mp4`, impactoMs: 940, centro: 0.49, escala: 3.6, duracaoMs: 2400, ult: true },
   facada: { clip: `${FLOW3}anel-de-cortes-hd.mp4`, impactoMs: 1080, centro: 0.5, escala: 3.4, duracaoMs: 2000 }, // anel de cortes rubros
@@ -135,7 +135,7 @@ export const CLIPE_ABYSSAR_FINAL = {
 const CHEFE_ESPECIAL = new Set(Object.values(HAB.KITS_CHEFES || {}).map((k) => k[2]?.id));
 for (const k of ['purificacao', 'ressurreicao', 'invencivel']) CLIPES_ELEMENTAIS[k].opacidade = 0.72; // brancos: não estourar a cena
 export function clipeElemental(hab) {
-  if (!hab || FX_HABILIDADES[hab.id] || hab.clip) return null;
+  if (!hab || FX_HABILIDADES[hab.id] || hab.clip || hab.arteSuprema) return null;
   const C = CLIPES_ELEMENTAIS, efs = (hab.efeitos || []).map((e) => e.id), el = hab.elemento, area = hab.alvo === 'todos', ult = hab.cd >= 5;
   if (hab.reviver) return C.ressurreicao;
   if (hab.escudo || efs.includes('escudo')) return el === 'agua' ? C.escudoAgua : C.cupula;
@@ -1058,7 +1058,7 @@ export async function tocarEvento(ctx, ev) {
   for (const x of ev.antes || []) inicioDeTurno(ctx, M, x);
   if (ev.antes?.length) await ESP(560 * ctx.k);
   const A = ctx.no(ev.ator); if (!A) return;
-  const hab = ev.hab, cfg = hab && FX_HABILIDADES[hab.id], elem = hab?.elemento || 'neutro';
+  const hab = ev.hab, cfg = hab && (hab.arteSuprema || FX_HABILIDADES[hab.id]), elem = hab?.elemento || 'neutro'; // arteSuprema: suprema por elemento (regiao1-supremas-elementais.js)
   const E = ELEM[elem] || ELEM.neutro, ult = cfg?.ult || (hab && hab.cd >= 5);
   if (ult && hab) await cutIn(ctx, A, hab, cfg?.cut?.[0] || E.cor, cfg?.cut?.[1] || E.cor2);
   const finalAbyssar = A.dataset.especie === 'Abyssar' && /\/abyssar\/03/.test(A.querySelector('.un-fig img')?.getAttribute('src') || '');
@@ -1365,7 +1365,7 @@ async function cinemaMeteoros(ctx) {
 }
 // Duração aproximada (para o ritmo do automático). Precisa cobrir a coreografia inteira.
 export const duracaoEstimada = (ev, rapido = false, velocidade = pref.velocidade) => {
-  if (!ev) return 0; const k = 1 / velocidade, hab = ev.hab, cfg = hab && FX_HABILIDADES[hab.id], n = ev.alvos?.length || 0;
+  if (!ev) return 0; const k = 1 / velocidade, hab = ev.hab, cfg = hab && (hab.arteSuprema || FX_HABILIDADES[hab.id]), n = ev.alvos?.length || 0;
   const formaFinal = hab && /\/abyssar\/03/.test(ev.arteAtor || '') && CLIPE_ABYSSAR_FINAL[hab.id];
   if (formaFinal) return (formaFinal.impactoMs + 220 + (formaFinal.posMs ?? Math.min(1000, Math.max(400, formaFinal.duracaoMs - formaFinal.impactoMs))) + 240 + (formaFinal.ult ? 820 : 0) + (ev.antes?.length ? 560 : 0)) * k;
   const ult = cfg?.ult || (hab && hab.cd >= 5);

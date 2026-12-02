@@ -14,7 +14,7 @@ STATE = "window.regiao1.save()"
 EQUIPE = ["Xistolim", "Gotalume", "Melifalcão", "Trovoresta"]
 
 
-def play(browser, base, shape, screenshots):
+def play(browser, base, shape, screenshots, mvp_only=False):
     w, h = shape
     p = browser.new_page(viewport={"width": w, "height": h}, has_touch=w < 1000,
                          reduced_motion="reduce")
@@ -57,16 +57,23 @@ def play(browser, base, shape, screenshots):
         for _ in range(2):
             if velocidade.is_visible() and velocidade.inner_text() != '×3':
                 velocidade.click()
-        continue_button.click(timeout=45_000)
+        expect(result.or_(continue_button).first).to_be_visible(timeout=45_000)
+        if continue_button.count() and continue_button.is_visible():
+            continue_button.click()
         expect(result).to_be_visible()
 
     def assert_metrics(names):
         expect(rows).to_have_count(4)
-        for i, name in enumerate(names):
-            expect(rows.nth(i)).to_contain_text(name)
+        assert sorted(rows.locator(".rb-mini-identidade b").all_text_contents()) == sorted(names)
+        for i in range(len(names)):
             for stat in ('danoHp', 'hpRecuperado'):
                 expect(rows.nth(i).locator(f'[data-rb-metrica="{stat}"]')).to_have_text(re.compile(r'^[\d.]+$'))
-        assert any(int(t.replace('.', '')) > 0 for t in result.locator('[data-rb-metrica="danoHp"]').all_text_contents())
+        danos = [int(t.replace('.', '')) for t in result.locator('[data-rb-metrica="danoHp"]').all_text_contents()]
+        assert danos[0] > 0 and danos == sorted(danos, reverse=True), danos
+        expect(result.locator('[data-rb-mvp]')).to_have_count(1)
+        expect(rows.first.locator('[data-rb-mvp]')).to_have_text('MVP')
+        assert rows.first.evaluate(""" row => row.querySelector('[data-rb-mvp]').getBoundingClientRect().bottom
+          <= row.querySelector('.rb-mini-identidade b').getBoundingClientRect().top """)
         expect(result.get_by_text('Cura efetiva', exact=True)).to_have_count(4)
         expected = ['[data-rb-equipe]', '[data-rb-prox]', '[data-rb-rep]', '[data-rb-voltar]', '[data-rb-toggle-auto]']
         for selector in expected:
@@ -78,6 +85,11 @@ def play(browser, base, shape, screenshots):
 
     fight()
     assert_metrics(EQUIPE)
+    if mvp_only:
+        if screenshots: p.screenshot(path=str(screenshots / f"mvp-{w}x{h}.png"))
+        print(f"{w}x{h}: vitória real da Mini, dano decrescente e selo único acima do nome.", flush=True)
+        p.close()
+        return
     expect(result.get_by_role('img', name='2 de 3 estrelas')).to_be_visible()
     expect(chest).to_be_disabled()
     expect(result.locator('[data-bau-status]')).to_contain_text('Consiga 3★')
@@ -167,6 +179,7 @@ def main():
     parser.add_argument('--chromium')
     parser.add_argument('--shape', nargs=2, type=int, metavar=('WIDTH','HEIGHT'))
     parser.add_argument('--screenshots', type=Path)
+    parser.add_argument('--mvp-only', action='store_true')
     args = parser.parse_args()
     if args.screenshots:
         args.screenshots.mkdir(parents=True, exist_ok=True)
@@ -174,7 +187,7 @@ def main():
         browser = p.chromium.launch(executable_path=args.chromium,
             args=['--no-sandbox', '--disable-dev-shm-usage', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'])
         for shape in ([args.shape] if args.shape else [(1577, 872), (740, 360), (667, 300)]):
-            play(browser, base, shape, args.screenshots)
+            play(browser, base, shape, args.screenshots, args.mvp_only)
         browser.close()
 
 

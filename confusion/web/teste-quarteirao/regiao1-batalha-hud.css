@@ -1,0 +1,318 @@
+/* HUD da batalha da Campanha Mini (prévia 302), alinhado à arte de referência:
+   barra de cima com placas douradas, rodapé com retrato em losango, nome com selo do elemento, linha de HP
+   e placas de habilidade com ícone exclusivo (regiao1-habilidade-icones.js). O estado de recarga, a carga da
+   suprema e o silêncio aparecem sobre a placa; o nome fica embaixo, sem corte.
+   Só cuida do topo e do rodapé. Posição e tamanho dos Oníricos no campo ficam em regiao1-interface.css. */
+
+#tela-batalha[data-previa-hud-mini-302] {
+  --hud-ouro: #d4a95f;
+  --hud-ouro-claro: #ffe0a0;
+  --hud-roxo: #1d1229;
+  --hud-roxo-2: #2c1b3d;
+  --hud-placa: clamp(40px, 10.5vh, 74px);
+  --hud-retrato: clamp(50px, 15vh, 104px);
+}
+
+/* ---------- topo ---------- */
+#tela-batalha[data-previa-hud-mini-302] .tb-topo {
+  background: linear-gradient(180deg, #24162f, #170e21f2);
+  border-block-end: 2px solid var(--hud-ouro);
+  box-shadow: 0 1px 0 #00000080, 0 3px 12px #0b061299;
+}
+#tela-batalha[data-previa-hud-mini-302] .tb-mini-turno {
+  border: 1px solid var(--hud-ouro);
+  border-radius: 6px;
+  background: linear-gradient(180deg, #2f1f3f, #1a1024);
+  color: #fff1d6;
+  font-family: Georgia, serif;
+}
+#tela-batalha[data-previa-hud-mini-302] .tb-ordem > span {
+  border: 2px solid var(--hud-ouro);
+  border-radius: 5px;
+  background-color: #2a1838;
+  box-shadow: inset 0 0 0 1px #00000099, 0 2px 6px #000a;
+}
+#tela-batalha[data-previa-hud-mini-302] .tb-ordem span.i { border-color: #c9544f; background-color: #3a1620; }
+#tela-batalha[data-previa-hud-mini-302] .tb-ordem span.cur { border-color: var(--hud-ouro-claro); box-shadow: 0 0 0 1px #000, 0 0 10px #ffd98acc; }
+#tela-batalha[data-previa-hud-mini-302] .tb-btns button {
+  border: 1px solid var(--hud-ouro);
+  background: linear-gradient(180deg, #2f1f3f, #1a1024);
+  color: #fff1d6;
+  font-family: Georgia, serif;
+  font-weight: 700;
+  box-shadow: inset 0 0 0 1px #00000080;
+}
+#tela-batalha[data-previa-hud-mini-302] .tb-btns button.on { background: linear-gradient(180deg, #5a3a1c, #33200f); border-color: var(--hud-ouro-claro); }
+#tela-batalha[data-previa-hud-mini-302] .tb-btns button:hover { border-color: var(--hud-ouro-claro); }
+
+/* ---------- rodapé ---------- */
+#tela-batalha[data-previa-hud-mini-302] .tb-base {
+  overflow: visible;
+  align-items: center;
+  gap: clamp(8px, 1.8vw, 24px);
+  padding: 6px clamp(10px, 3vw, 48px) max(6px, env(safe-area-inset-bottom, 0px));
+  background:
+    linear-gradient(180deg, #ffffff0d, transparent 40%),
+    linear-gradient(180deg, var(--hud-roxo-2), var(--hud-roxo) 55%, #120a1a);
+  border: 0;
+  border-top: 2px solid var(--hud-ouro);
+  border-radius: 18px 18px 0 0;
+  box-shadow: inset 0 3px 0 -1px #00000099, inset 0 4px 0 -1px #d4a95f40, 0 -4px 16px #0a051299;
+}
+
+/* retrato em losango, saindo um pouco para cima do painel */
+#tela-batalha[data-previa-hud-mini-302] .tb-ativo {
+  flex: 0 1 34%;
+  min-width: 0;
+  gap: clamp(8px, 1.6vw, 20px);
+  padding: 0;
+  border: 0;
+}
+#tela-batalha[data-previa-hud-mini-302] .tb-ativo::before { content: none; }
+#tela-batalha[data-previa-hud-mini-302] .tb-ativo-ret {
+  position: relative;
+  flex: none;
+  width: var(--hud-retrato);
+  height: var(--hud-retrato);
+  margin-block: calc(var(--hud-retrato) * -0.22) 0;
+  translate: 0 calc(var(--hud-retrato) * -0.08);
+}
+#tela-batalha[data-previa-hud-mini-302] .tb-ativo-ret::before,
+#tela-batalha[data-previa-hud-mini-302] .tb-ativo-ret::after {
+  content: '';
+  position: absolute;
+  inset: 14.6%;
+  rotate: 45deg;
+  border-radius: 6px;
+  pointer-events: none;
+}
+#tela-batalha[data-previa-hud-mini-302] .tb-ativo-ret::before {
+  background: radial-gradient(circle at 50% 35%, #4a2d5c, #1a0f24 75%);
+  border: 2px solid var(--hud-ouro);
+  box-shadow: 0 0 0 2px #120a1a, 0 0 0 3px #d4a95f80, 0 4px 12px #000c;
+}
+#tela-batalha[data-previa-hud-mini-302] .tb-ativo-ret::after { border: 1px solid #ffe0a055; inset: 19%; }
+#tela-batalha[data-previa-hud-mini-302] .tb-ativo-ret img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  border: 0;
+  background: none;
+  border-radius: 0;
+  clip-path: polygon(50% 4%, 96% 50%, 50% 96%, 4% 50%);
+  z-index: 1;
+}
+#tela-batalha[data-previa-hud-mini-302] .tb-ativo-info { flex: 1 1 auto; min-width: 0; max-width: 420px; }
+#tela-batalha[data-previa-hud-mini-302] .tb-ativo b {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #fff1d6;
+  font: 700 clamp(14px, 3.8vh, 28px)/1.15 Georgia, serif;
+  text-shadow: 0 2px 4px #000;
+}
+#tela-batalha[data-previa-hud-mini-302] .tb-ativo b > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+#tela-batalha[data-previa-hud-mini-302] .tb-ativo-el {
+  flex: none;
+  width: .5em;
+  height: .5em;
+  rotate: 45deg;
+  border: 1px solid var(--hud-ouro-claro);
+  background: var(--el, #ddd6ea);
+  box-shadow: 0 0 6px var(--el, #ddd6ea);
+}
+#tela-batalha[data-previa-hud-mini-302] .tb-ativo-linha {
+  display: grid;
+  grid-template-columns: auto minmax(40px, 1fr) auto;
+  align-items: center;
+  gap: clamp(6px, 1vw, 12px);
+  margin-top: clamp(2px, .8vh, 8px);
+}
+#tela-batalha[data-previa-hud-mini-302] .tb-ativo-linha em { font: 700 clamp(10px, 2.3vh, 15px) Georgia, serif; font-style: normal; color: #f1dcb4; }
+#tela-batalha[data-previa-hud-mini-302] .tb-ativo-linha small { color: #fff1d6; font: 700 clamp(10px, 2.4vh, 16px) Georgia, serif; white-space: nowrap; }
+#tela-batalha[data-previa-hud-mini-302] .tb-ativo-hp {
+  height: clamp(7px, 1.8vh, 13px);
+  margin: 0;
+  border-radius: 999px;
+  background: #0d0814;
+  outline: 0;
+  border: 1px solid var(--hud-ouro);
+  box-shadow: inset 0 1px 2px #000;
+}
+#tela-batalha[data-previa-hud-mini-302] .tb-ativo-hp i { border-radius: inherit; background: linear-gradient(180deg, #8af07a, #2fae3e 60%, #1f7d2c); }
+#tela-batalha[data-previa-hud-mini-302] .tb-ativo.i .tb-ativo-hp i { background: linear-gradient(180deg, #ff9aa8, #c73a52 60%, #8d2238); }
+
+/* separador com losango */
+#tela-batalha[data-previa-hud-mini-302] .tb-hab-sep {
+  position: relative;
+  flex: none;
+  align-self: stretch;
+  width: 1px;
+  margin-block: 6px;
+  background: linear-gradient(180deg, transparent, var(--hud-ouro), transparent);
+}
+#tela-batalha[data-previa-hud-mini-302] .tb-hab-sep::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 7px;
+  height: 7px;
+  translate: -50% -50%;
+  rotate: 45deg;
+  border: 1px solid var(--hud-ouro);
+  background: var(--hud-roxo);
+}
+#tela-batalha[data-previa-hud-mini-302] .tb-aguarde { margin-inline: auto; color: #f1dcb4; font: italic 700 clamp(11px, 2.6vh, 15px) Georgia, serif; }
+
+/* placas de habilidade */
+#tela-batalha[data-previa-hud-mini-302] .tb-hab.tb-hab-mini {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  justify-content: flex-end;
+  align-items: flex-start;
+  gap: clamp(4px, 1.3vw, 18px);
+}
+#tela-batalha[data-previa-hud-mini-302] .tb-hab .tb-hab-btn {
+  position: relative;
+  display: flex;
+  flex: 0 1 calc(var(--hud-placa) + 30px);
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: #f6e7cc;
+  box-shadow: none;
+  cursor: pointer;
+  text-shadow: none;
+  -webkit-tap-highlight-color: transparent;
+}
+#tela-batalha[data-previa-hud-mini-302] .tb-hab-placa {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--hud-placa);
+  aspect-ratio: 1;
+  box-sizing: border-box;
+  border: 2px solid var(--hud-ouro);
+  border-radius: 8px;
+  background: radial-gradient(circle at 50% 38%, #42275a, #1a0f24 72%);
+  box-shadow: inset 0 0 0 2px #120a1a, inset 0 0 0 3px #d4a95f40, 0 3px 8px #000b;
+  color: var(--hab-acento, #c9a0ff);
+  transition: translate .12s ease, box-shadow .12s ease, border-color .12s ease;
+}
+#tela-batalha[data-previa-hud-mini-302] .tb-hab-placa > svg {
+  width: 88%;
+  height: 88%;
+  filter: drop-shadow(0 0 2px currentColor) drop-shadow(0 0 5px color-mix(in srgb, currentColor 55%, transparent));
+}
+#tela-batalha[data-previa-hud-mini-302] .tb-hab-nome {
+  display: block;
+  max-width: 100%;
+  font: 700 clamp(9px, 2.2vh, 13px)/1.12 Georgia, serif;
+  color: #f6e7cc;
+  text-align: center;
+  text-shadow: 0 1px 2px #000;
+  text-wrap: balance;
+  overflow-wrap: normal;
+  word-break: normal;
+}
+#tela-batalha[data-previa-hud-mini-302] .tb-hab-btn.basico .tb-hab-placa { width: calc(var(--hud-placa) * .84); margin-top: calc(var(--hud-placa) * .08); }
+#tela-batalha[data-previa-hud-mini-302] .tb-hab-btn.basico { flex-basis: calc(var(--hud-placa) + 14px); }
+
+/* suprema: moldura dupla dourada */
+#tela-batalha[data-previa-hud-mini-302] .tb-hab-btn.suprema .tb-hab-placa {
+  border-color: var(--hud-ouro-claro);
+  background: radial-gradient(circle at 50% 38%, #5a3470, #1e1029 72%);
+  box-shadow: inset 0 0 0 2px #120a1a, inset 0 0 0 3px #ffe0a080, 0 0 0 2px #120a1a, 0 0 0 3px var(--hud-ouro), 0 3px 10px #000b;
+}
+#tela-batalha[data-previa-hud-mini-302] .tb-hab-btn.suprema.pronta:not(:disabled) .tb-hab-placa { animation: hud-suprema 1.6s ease-in-out infinite; }
+@keyframes hud-suprema {
+  50% { box-shadow: inset 0 0 0 2px #120a1a, inset 0 0 0 3px #ffe0a0, 0 0 0 2px #120a1a, 0 0 0 3px var(--hud-ouro-claro), 0 0 16px #ffd98acc; }
+}
+
+/* estados */
+#tela-batalha[data-previa-hud-mini-302] .tb-hab .tb-hab-btn:hover:not(:disabled) .tb-hab-placa {
+  translate: 0 -2px;
+  border-color: var(--hud-ouro-claro);
+  box-shadow: inset 0 0 0 2px #120a1a, inset 0 0 0 3px #ffe0a066, 0 0 12px color-mix(in srgb, var(--hab-acento, #c9a0ff) 60%, transparent), 0 4px 10px #000b;
+}
+#tela-batalha[data-previa-hud-mini-302] .tb-hab .tb-hab-btn:active:not(:disabled) .tb-hab-placa { translate: 0 1px; }
+#tela-batalha[data-previa-hud-mini-302] .tb-hab .tb-hab-btn:disabled { background: none; color: #cbbfae; cursor: default; opacity: 1; }
+#tela-batalha[data-previa-hud-mini-302] .tb-hab .tb-hab-btn:disabled .tb-hab-placa { filter: none; opacity: 1; }
+#tela-batalha[data-previa-hud-mini-302] .tb-hab-btn:is(.recarga, .carregando) .tb-hab-placa > :is(svg, .tb-hab-arte) { opacity: .5; filter: saturate(.55); }
+#tela-batalha[data-previa-hud-mini-302] .tb-hab-btn:is(.recarga, .carregando) .tb-hab-nome { color: #bfb3a3; }
+#tela-batalha[data-previa-hud-mini-302] .tb-hab-rc {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  background: radial-gradient(circle, #0c0612b3, #0c061266);
+  color: #fff;
+  line-height: 1;
+  text-shadow: 0 1px 3px #000;
+}
+#tela-batalha[data-previa-hud-mini-302] .tb-hab-rc b { font: 800 calc(var(--hud-placa) * .4) Georgia, serif; }
+#tela-batalha[data-previa-hud-mini-302] .tb-hab-rc small { margin-top: 1px; font: 700 clamp(7.5px, 1.6vh, 10px) system-ui, sans-serif; letter-spacing: .02em; text-transform: uppercase; color: #f1dcb4; }
+#tela-batalha[data-previa-hud-mini-302] .tb-hab-carga {
+  position: absolute;
+  left: 50%;
+  bottom: 9%;
+  display: flex;
+  gap: 6px;
+  translate: -50% 0;
+}
+#tela-batalha[data-previa-hud-mini-302] .tb-hab-carga i {
+  width: clamp(6px, 1.4vh, 9px);
+  height: clamp(6px, 1.4vh, 9px);
+  rotate: 45deg;
+  border: 1px solid var(--hud-ouro-claro);
+  background: #120a1a;
+}
+#tela-batalha[data-previa-hud-mini-302] .tb-hab-carga i.on { background: var(--hud-ouro-claro); box-shadow: 0 0 6px #ffd98a; }
+#tela-batalha[data-previa-hud-mini-302] .tb-hab .tb-hab-btn:focus-visible { outline: 2px solid var(--hud-ouro-claro); outline-offset: 2px; }
+
+/* telas baixas (celular deitado) */
+@media (orientation: landscape) and (max-height: 500px) {
+  #tela-batalha[data-previa-hud-mini-302] { --hud-placa: clamp(36px, 10.5vh, 46px); --hud-retrato: clamp(46px, 14vh, 60px); }
+  #tela-batalha[data-previa-hud-mini-302] .tb-base { padding-block: 4px max(4px, env(safe-area-inset-bottom, 0px)); padding-inline: clamp(8px, 2vw, 24px); gap: 8px; }
+  #tela-batalha[data-previa-hud-mini-302] .tb-ativo { flex-basis: 27%; }
+  #tela-batalha[data-previa-hud-mini-302] .tb-hab-nome { font-size: 9px; }
+  #tela-batalha[data-previa-hud-mini-302] .tb-hab .tb-hab-btn { flex-basis: calc(var(--hud-placa) + 22px); }
+}
+
+/* retrato (celular em pé): retrato pequeno em cima, placas ocupando a largura toda */
+@media (orientation: portrait) {
+  #tela-batalha[data-previa-hud-mini-302] { --hud-placa: clamp(38px, 11vw, 52px); --hud-retrato: 44px; }
+  #tela-batalha[data-previa-hud-mini-302] .tb-base { flex-wrap: wrap; row-gap: 4px; padding-inline: 8px; }
+  #tela-batalha[data-previa-hud-mini-302] .tb-ativo { flex: 1 1 100%; }
+  #tela-batalha[data-previa-hud-mini-302] .tb-ativo-ret { margin: 0; translate: none; }
+  #tela-batalha[data-previa-hud-mini-302] .tb-hab-sep { display: none; }
+  #tela-batalha[data-previa-hud-mini-302] .tb-hab.tb-hab-mini { flex: 1 1 100%; justify-content: space-between; gap: 2px; }
+  #tela-batalha[data-previa-hud-mini-302] .tb-hab .tb-hab-btn { flex: 1 1 0; }
+  #tela-batalha[data-previa-hud-mini-302] .tb-hab-nome { font-size: 9px; }
+}
+
+/* suprema por elemento (T1–T4): arte do usuário preenchendo a placa, por baixo dos contadores de recarga/carga */
+#tela-batalha[data-previa-hud-mini-302] .tb-hab-placa.com-arte { overflow: hidden; background: #000; }
+#tela-batalha[data-previa-hud-mini-302] .tb-hab-placa > .tb-hab-arte {
+  position: absolute;
+  inset: 3px;
+  width: calc(100% - 6px);
+  height: calc(100% - 6px);
+  object-fit: cover;
+  border-radius: 5px;
+  pointer-events: none;
+}
+#tela-batalha[data-previa-hud-mini-302] .tb-hab-placa > .tb-hab-arte ~ * { z-index: 1; }
