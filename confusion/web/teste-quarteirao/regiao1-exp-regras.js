@@ -167,6 +167,10 @@ export function invocar(save, rng = Math.random, agora = Date.now()) {
   return sortearPermanente(save, e, rng, gratis);
 }
 
+let _ganchoMarcoInvocacao = null;
+export function registrarGanchoMarcoInvocacao(fn) { _ganchoMarcoInvocacao = typeof fn === 'function' ? fn : null; }
+
+// Ambos os fluxos de invocação passam por aqui; a revelação só exibe resultados existentes.
 function sortearPermanente(save, e, rng, gratis) {
   e.pulls += 1;
   const gar = e.garantias || (e.garantias = { rara: 0, epica: 0, lendaria: 0 });
@@ -183,6 +187,7 @@ function sortearPermanente(save, e, rng, gratis) {
   const tier = RARIDADES.find((x) => x[0] === sorteado.raridade)?.[2] || 1;
   const nivel = 1, estrelas = estrelasIniciais('banner'), idle = save.idle;
   (idle.equipe = idle.equipe || []).push({ especie: sorteado.especie, nivel, xp: 0, tier, raridade: tier, estrelas, forma: 'natural', origem: 'banner', fonteBanner: BANNER_PERMANENTE_ID, uid: `b${e.pulls}_${idle.equipe.length}` });
+  _ganchoMarcoInvocacao?.(save, 'invocacao');
   return { ok: true, ...sorteado, tier, estrelas, gratis };
 }
 export function invocarMultiplo(save, qtd = 10, rng = Math.random) {
