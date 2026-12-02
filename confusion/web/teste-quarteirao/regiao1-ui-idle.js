@@ -1284,29 +1284,24 @@ export function criarControladorIdleUI(ctx) {
     trilhaEl.classList.add('mv1-trilha');
     const faixas = [[1, 25], [26, 50], [51, 75], [76, 100]];
     navEl.innerHTML = faixas.map(([a, b], i) => `
-      <button class="btn-sec" data-faixa="${i}" style="padding:3px 9px;font-size:11px;${trilhaFaixa === i ? 'background:#f3a458;color:#21110c;font-weight:700' : ''}">Nv.${a}–${b}</button>
+      <button class="btn-sec" data-faixa="${i}" aria-pressed="${trilhaFaixa === i}">Nv.${a}–${b}</button>
     `).join('');
     navEl.querySelectorAll('[data-faixa]').forEach((b) => {
-      b.onclick = () => { trilhaFaixa = Number(b.dataset.faixa); trilhaScrollSalvo = 0; renderizarTrilhaPasse(save); };
+      b.onclick = () => {
+        trilhaFaixa = Number(b.dataset.faixa); trilhaScrollSalvo = 0; renderizarTrilhaPasse(save);
+        navEl.querySelector(`[data-faixa="${trilhaFaixa}"]`)?.focus({ preventScroll: true });
+      };
     });
     const [ini, fim] = faixas[trilhaFaixa] || [1, 25];
     const corEst = { coletado: '#4ade80', pronto: '#fbbf24', liberado: '#cbd5e1', bloqueado: '#cbd5e1' };
-    const bgEst = (it, estado = it.estado) => ((estado === 'pronto' || estado === 'coletado') && it.nivel === 100
-      ? MV1_P('passe/recompensa-grande-premio.png')
-      : estado === 'coletado'
-        ? MV1_P('passe/recompensa-resgatado.png')
-        : estado === 'pronto'
-          ? MV1_P('passe/recompensa-disponivel.png')
-          : MV1_P('passe/recompensa-bloqueado.png'));
-    const bgEstGratis = (it) => bgEst(it).replace(/(recompensa-(?:grande-premio|resgatado|disponivel|bloqueado))\.png$/, '$1-prata.png');
     const rotEst = {
       coletado: `<img class="mv1-ico" src="${MV1_P('comum/icone-resgatado.png')}" alt=""> Coletado`,
-      pronto: '★ Disponível',
+      pronto: '★ Disponível para resgatar',
       liberado: '⌛ Aguardando XP',
       bloqueado: 'Calendário',
     };
     const statusPasse = (it, estado) => estado === 'bloqueado'
-      ? `<img class="mv1-ico" src="${MV1_P('comum/icone-cadeado.png')}" alt=""> Dia ${it.diaAbertura}`
+      ? `<img class="mv1-ico" src="${MV1_P('comum/icone-cadeado.png')}" alt=""> Bloqueado · Dia ${it.diaAbertura}`
       : rotEst[estado] || 'Aguardando XP';
     const premiumAtivo = Boolean(save.idle?.passe?.premium || save.passe?.premium);
     const premioPremiumTexto = (it) => {
@@ -1324,17 +1319,18 @@ export function criarControladorIdleUI(ctx) {
       const artePremium = artePremioPremiumPasse(it.premioPremium);
       const artePremiumMoldura = it.premioPremium?.tipo === 'molduraPerfil';
       return `<div class="passe-col-dupla">
-        <div class="mv1-passe-card" style="background-image:url('${bgEstGratis(it)}')">
-          <span class="mv1-passe-tag gratis">Grátis · Nv.${it.nivel}</span>
+        <b class="passe-nivel">Nível ${it.nivel}</b>
+        <div class="mv1-passe-card" data-passe-estado="${it.estado}">
+          <span class="mv1-passe-tag gratis">Grátis</span>
           ${arte ? `<img class="prem" src="${arte}" alt="">` : ''}
           <div style="min-height:24px;line-height:1.25">${it.premio.texto}</div>
           <span style="color:${corEst[it.estado] || '#cbd5e1'};font-size:10px">${statusPasse(it, it.estado)}</span>
         </div>
-        <div class="mv1-passe-card premium ${premiumAtivo ? '' : 'bloq'}" title="${premiumAtivo ? 'Trilha Premium ativa' : 'Passe Premium Dinossauros (5.000 💎)'}">
+        <div class="mv1-passe-card premium ${premiumAtivo ? '' : 'bloq'}" data-passe-estado="${premiumAtivo ? it.estadoPremium : 'premium-inativo'}" title="${premiumAtivo ? 'Trilha Premium ativa' : 'Passe Premium Dinossauros (5.000 💎)'}">
           <span class="mv1-passe-tag prem">👑 Premium</span>
           ${artePremium ? `<img class="prem${artePremiumMoldura ? ' moldura' : ''}" src="${artePremium}" alt="Arte da recompensa Premium: ${it.premioPremium.texto}">` : ''}
           <div style="min-height:30px;line-height:1.25;margin:4px 0;color:#fde68a">${premioPremiumTexto(it)}</div>
-          <span style="color:${premiumAtivo ? (corEst[it.estadoPremium] || '#fde68a') : '#cbd5e1'};font-size:10px">${premiumAtivo ? statusPasse(it, it.estadoPremium) : '🔒 5.000 💎'}</span>
+          <span style="color:${premiumAtivo ? (corEst[it.estadoPremium] || '#fde68a') : '#cbd5e1'};font-size:10px">${premiumAtivo ? statusPasse(it, it.estadoPremium) : '🔒 Premium não ativado'}</span>
         </div>
       </div>`;
     }).join('');
@@ -1399,18 +1395,23 @@ export function criarControladorIdleUI(ctx) {
     else if (!preservarPosicao) trilhaFaixa = Math.min(3, Math.floor(Math.max(0, info.nivel) / 25));
 
     const proxTxt = info.proximo
-      ? `<b>Próximo (Passe Nv.${info.proximo.nivel}):</b> ${info.proximo.premio.texto}${info.proximo.premio.tier ? ` (Ovo T${info.proximo.premio.tier} · Onírico nasce Nv.1)` : ''} · Compra: ${info.proximo.preco}💎 (${info.proximo.liberado ? 'disponível hoje' : `abre dia ${info.proximo.dia} · ${info.proximo.data}`})`
-      : `<b>Passe Nv.100 concluído!</b> Ovo de ${info.tema} (Tier T5 · Onírico nasce Nv.1) ${info.t5Pago ? 'no inventário/entregue' : 'pronto para coletar'}`;
+      ? `<small>Próxima recompensa grátis · Nível ${info.proximo.nivel}</small><strong>${info.proximo.premio.texto}</strong><small>${info.proximo.liberado ? `Faltam ${Math.max(0, info.xpPorNivel - info.xpNoNivel).toLocaleString('pt-BR')} XP para subir` : `Calendário: libera dia ${info.proximo.dia} · ${info.proximo.data}`}</small>`
+      : `<small>Trilha completa</small><strong>Nível 100 alcançado</strong><small>Ovo de ${info.tema} T5 · ${info.t5Pago ? 'Entregue' : 'Pronto para resgatar'}</small>`;
     const faixaTxt = info.proximaFaixa
       ? ` · Próxima faixa (Nv.${info.proximaFaixa.ate}) abre dia ${info.proximaFaixa.dia} (${info.proximaFaixa.data})`
       : ' · Todas as faixas liberadas';
 
     $('temp-resumo').innerHTML = `
-      <b>Passe · ${info.tema} (${info.edicao}):</b> Passe Nv.${info.nivel}/${info.niveis} (${info.xp.toLocaleString('pt-BR')} XP · ${info.xpNoNivel}/${info.xpPorNivel}) · Resgatado Nv.${info.resgatado}<br>
+      <div class="passe-visao"><section class="passe-progresso" aria-label="Progresso do Passe">
+        <small>Passe ${info.tema} · ${info.edicao}</small><strong>Nível ${info.nivel} de ${info.niveis}</strong>
+        <progress aria-label="XP do nível do Passe" value="${info.nivel >= info.niveis ? info.xpPorNivel : info.xpNoNivel}" max="${info.xpPorNivel}"></progress>
+        <small>${info.xpNoNivel.toLocaleString('pt-BR')} / ${info.xpPorNivel.toLocaleString('pt-BR')} XP no nível · Resgatado até nível ${info.resgatado}</small>
+      </section><section class="passe-proxima" aria-label="Próximo prêmio">${proxTxt}</section></div>
+      <details class="passe-info"><summary>Calendário e eventos · Dia ${info.dia}/${info.dias}</summary>
       <b>Marco Nv.100:</b> Ovo de Dinossauro T5 · Na eclosão: Onírico T5 no Nv.1<br>
       <b>Calendário (dia ${info.dia}/${info.dias}):</b> cota ${info.liberada.toLocaleString('pt-BR')} XP (Nv.${info.nivelLiberado} · +${info.cotaDia}/dia) · ${info.noTeto ? '<b>Cota atingida</b> (ouro, XP normal e Idle continuam)' : `Recuperável: <b>${info.recuperavel.toLocaleString('pt-BR')} XP</b>`}${faixaTxt}<br>
-      ${proxTxt}<br>
       <b>Evento Semanal:</b> ${ev.semanal.nome} (${ev.semanal.efeito}) · <b>Raid (2h):</b> ${ev.raid.boss.nome} (${ev.raid.aberto ? `ABERTA · ${ev.raid.restanteMin}m` : `em ${ev.raid.abreEmMin}m`})
+      </details>
     `;
     const btnComprar = $('btn-passe-comprar');
     if (btnComprar) {
