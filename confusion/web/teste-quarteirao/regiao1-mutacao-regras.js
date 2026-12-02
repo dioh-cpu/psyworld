@@ -20,7 +20,7 @@ export const MUTACAO_CFG = {
   // Chance de Shiny por origem, rolada à parte da mutação.
   chancesShiny: {
     fusaoRepetida: 0.01,
-    reproducao: 0.001, // DESIGN_SHINY.md: ovo de breeding nasce shiny em 0,1%
+    reproducao: 0.01, // DESIGN_SHINY.md: ovo de breeding nasce shiny em 1% (igual à Fusão)
     inimigo: 0.01, // DESIGN_SHINY.md: inimigo de batalha (Campanha Mini, chefes, Torres, Calabouços, eventos)
     inimigoIdle: 0.001, // DESIGN_SHINY.md: Idle/AFK, por abate
     banner: 0.003, // ovo shiny em qualquer banner (permanente, sazonal, Halloween), por invocação

@@ -62,7 +62,7 @@ for nome, p in PERFIS.items():
 
 # ---- Essência Shiny (decisão do usuário, 02/12/2026) ----
 # 1% de chance de qualquer inimigo ser shiny (inclusive chefes); 10% de dropar a essência da própria espécie.
-BREEDING_SHINY = 0.001  # 0,1% por ovo de breeding
+BREEDING_SHINY = 0.01  # 1% por ovo de breeding (igual à Fusão)
 BREEDINGS_DIA = {'casual': 1, 'ativo': 3, 'pag_atual': 3}  # suposição (Fazenda sem número definido)
 OVO_SHINY = 0.003  # 0,3%: shiny derrotado solta o próprio ovo, já shiny (sem essência)
 # Idle: 0,1% por abate (decisão do usuário, 02/12/2026); demais conteúdos 1%
