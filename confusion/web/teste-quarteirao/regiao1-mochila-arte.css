@@ -1,0 +1,49 @@
+/* A identidade vale para todas as categorias da Mochila; sem alterar o fluxo. */
+#modal-mochila:has(#mochila-corpo) > .modal-card {
+  background: linear-gradient(95deg,#101c2de8,#111a2abb 57%,#111726e8),
+    url('../../../assets/confusion/interface/mochila-piloto/fundo.webp') center 43% / cover no-repeat #111c2b !important;
+  color:#f1f5fe;
+  border:0!important;
+  scrollbar-color:#9cc0d8 #19273e;
+  font-family:system-ui,sans-serif;
+}
+#modal-mochila .modal-head { border:0;box-shadow:none;
+  background:linear-gradient(90deg,#17243bf7,#17243bd9 60%,#17243bb3),
+    url('../../../assets/confusion/interface/mochila-piloto/fundo.webp') center 27% / cover no-repeat #17243b!important;
+}
+#modal-mochila .modal-head h3 { font:700 clamp(17px,2.5vw,26px)/1.15 system-ui,sans-serif;color:#f3f6fe }
+#modal-mochila #mochila-cats {
+  display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;margin-bottom:6px
+}
+#modal-mochila #mochila-cats > button{
+  min-width:0;min-height:44px!important;padding:4px;
+  border:1px solid #516882!important;border-image:none!important;
+  background:#213950!important;color:#f4f7fc!important;
+  font:700 clamp(12px,1.7vw,15px)/1.15 system-ui,sans-serif;
+  white-space:normal;text-shadow:none;
+}
+#modal-mochila #mochila-cats > button[aria-selected="true"]{background:#2d6473!important;border-color:#a8e9ef!important;color:#fff!important;box-shadow:inset 0 -3px #bcf5f5}
+#modal-mochila #mochila-cats > button:hover{background:#314d69!important}
+#modal-mochila #mochila-cats > button:active{background:#102d46!important}
+#modal-mochila #mochila-corpo .sec-tit{color:#d3eaff;font-size:clamp(13px,1.8vw,17px);font-weight:750}
+#modal-mochila #mochila-corpo .card-row {
+  border:1px solid #45607c!important;border-image:none!important;background:#17263bea;color:#f0f6ff;
+  box-shadow:none;margin-bottom:6px;padding:7px 9px;line-height:1.25;font-size:clamp(13px,1.8vw,16px);
+}
+#modal-mochila #mochila-corpo .card-row > div{min-width:0;overflow-wrap:anywhere}
+#modal-mochila #mochila-corpo .card-row > b:last-child{white-space:nowrap;flex:none;min-width:3ch;text-align:end;font-variant-numeric:tabular-nums}
+#modal-mochila #mochila-corpo :is(.card-row,.mv1-slot) .sub{font-size:clamp(12px,1.55vw,14px);line-height:1.25;color:#dbe9f8!important}
+#modal-mochila #mochila-corpo .mv1-grade{grid-template-columns:repeat(auto-fill,minmax(103px,1fr));gap:6px}
+#modal-mochila #mochila-corpo .mv1-slot{
+  min-height:55px;min-width:0;white-space:normal;overflow-wrap:anywhere;border:1px solid #526a80;
+  color:#f2f7ff;background:#1b3148f2;font:600 clamp(12px,1.65vw,14px)/1.22 system-ui,sans-serif
+}
+#modal-mochila #mochila-corpo .mv1-slot:active{background:#102c42}
+#modal-mochila #mochila-corpo .mv1-slot.ativo{background:#2d6370;border-color:#b8eff6}
+#modal-mochila :is(button,input,select,[tabindex]):focus-visible{outline:2px solid #b6f8ff;outline-offset:2px}
+@media(max-width:480px){#modal-mochila #mochila-corpo .mv1-grade{grid-template-columns:repeat(auto-fill,minmax(78px,1fr))}}
+
+/* A faixa reservada evita que o controle global cubra a última aba em paisagem curta. */
+@media(max-width:900px) and (orientation:landscape){
+  #modal-mochila #mochila-cats { padding-inline-end:max(42px,calc(env(safe-area-inset-right) + 34px)); }
+}

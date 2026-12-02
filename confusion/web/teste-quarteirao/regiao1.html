@@ -291,21 +291,21 @@
   .btn-cinza:disabled { background-image: url('../../../assets/confusion/interface/feedback-rodada/glamour/botao-cinza-desabilitado.png'), #1e293b; opacity: .72; cursor: not-allowed; }
   /* kit-v2: abas ativa/inativa */
   .mochila-atalhos button, #modal-exp .exp-abas button {
-    background: url('../../../assets/confusion/interface/kit-v2/aba-inativa.png') center / 100% 100% no-repeat, #24162b;
+    background: #24162b;
     border: 0; color: #e2d4c8; padding: 7px 12px; font-weight: 700;
   }
   .mochila-atalhos button[aria-selected="true"], #modal-exp .exp-abas button[aria-selected="true"] {
-    background: url('../../../assets/confusion/interface/kit-v2/aba-ativa.png') center / 100% 100% no-repeat, #f3a458;
+    background: #f3a458;
     color: #fff7ed; text-shadow: 0 1px 3px rgba(0,0,0,.75);
   }
   .btn-danger { background: #7f1d1d; border: 1.5px solid var(--rose); color: #fff; border-radius: 8px; padding: 5px 10px; font: 600 11.5px system-ui; cursor: pointer; }
   .sub { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
   .tag { display: inline-block; font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 99px; border: 1px solid #475569; color: #cbd5e1; margin-left: 4px; }
   /* kit-v2: painel 9-slice */
-  .card-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; background: rgba(20,12,30,.86); border: 10px solid transparent; border-image: url('../../../assets/confusion/interface/kit-v2/painel-9slice.png') 28 fill stretch; border-radius: 8px; padding: 4px 8px; margin-bottom: 6px; font-size: 12px; }
+  .card-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; background: rgba(20,12,30,.86); border: 10px solid transparent;  border-radius: 8px; padding: 4px 8px; margin-bottom: 6px; font-size: 12px; }
   /* Card quadrado do Domador (512x512 com abertura 356x356 em 78,78 = 15.23%) */
   .dom-grid { display: grid; grid-template-columns: 224px minmax(0, 1fr) minmax(0, 1fr); gap: 10px; align-items: start; }
-  .dom-perfil-card { background: rgba(20,12,30,.9); border: 12px solid transparent; border-image: url('../../../assets/confusion/interface/kit-v2/painel-9slice.png') 28 fill stretch; border-radius: 10px; padding: 6px; text-align: center; }
+  .dom-perfil-card { background: rgba(20,12,30,.9); border: 12px solid transparent;  border-radius: 10px; padding: 6px; text-align: center; }
   .dom-retrato-wrap { position: relative; width: 100%; max-width: 192px; aspect-ratio: 1 / 1; margin: 0 auto 8px; }
   .dom-retrato-foto { position: absolute; inset: 15.23%; overflow: hidden; border-radius: 6px; background: #140b1e; }
   .dom-retrato-foto img { width: 100%; height: 100%; object-fit: cover; display: block; }
@@ -370,7 +370,7 @@
     .modal-bg[data-tela] .sub, .modal-bg[data-tela] .mut { color: #cbd5e1 !important; opacity: 1 !important; }
     .mv1-trilha { background: url('../../../assets/confusion/interface/menus-v1/passe/trilha.png') center / 100% 12px repeat-x; }
     .passe-col-dupla { flex: 0 0 128px; display: flex; flex-direction: column; gap: 6px; }
-    .mv1-passe-card { flex: 0 0 auto; padding: 6px 5px; font-size: 11px; text-align: center; border-radius: 8px; background-size: 100% 100%; background-repeat: no-repeat; border: 8px solid transparent; border-image: url('../../../assets/confusion/interface/kit-v2/painel-9slice.png') 28 fill stretch; display: flex; flex-direction: column; align-items: center; justify-content: space-between; min-height: 108px; color: #f8fafc; }
+    .mv1-passe-card { flex: 0 0 auto; padding: 6px 5px; font-size: 11px; text-align: center; border-radius: 8px; background-size: 100% 100%; background-repeat: no-repeat; border: 8px solid transparent;  display: flex; flex-direction: column; align-items: center; justify-content: space-between; min-height: 108px; color: #f8fafc; }
     /* A trilha gratuita usa acabamento prateado; a premium mantém a moldura dourada da temporada. */
     .mv1-passe-card:not(.premium) { border: 2px solid #c4ccd6; border-image: none; box-shadow: 0 0 0 1px rgba(235, 241, 248, .2), inset 0 0 12px rgba(192, 203, 218, .12); }
     .mv1-passe-card.premium { background-color: rgba(48, 24, 14, .88); box-shadow: inset 0 0 0 1px rgba(251, 191, 36, .55); }
@@ -379,13 +379,14 @@
     .mv1-passe-tag.gratis { background: rgba(56,189,248,.22); color: #bae6fd; border: 1px solid rgba(56,189,248,.5); }
     .mv1-passe-tag.prem { background: rgba(251,191,36,.25); color: #fde68a; border: 1px solid rgba(251,191,36,.65); }
     .mv1-passe-card img.prem { width: 34px; height: 34px; object-fit: contain; margin: 2px 0; }
-    .mv1-login-card { padding: 8px 6px; text-align: center; font-size: 11.5px; border-radius: 8px; background-size: 100% 100%; background-repeat: no-repeat; border: 8px solid transparent; border-image: url('../../../assets/confusion/interface/kit-v2/painel-9slice.png') 28 fill stretch; display: flex; flex-direction: column; align-items: center; gap: 3px; color: #f8fafc; }
+    .mv1-login-card { padding: 8px 6px; text-align: center; font-size: 11.5px; border-radius: 8px; background-size: 100% 100%; background-repeat: no-repeat; border: 8px solid transparent;  display: flex; flex-direction: column; align-items: center; gap: 3px; color: #f8fafc; }
     #temp-diarias > .card-row { border: 0; border-image: none; }
     .mv1-ico { width: 15px; height: 15px; object-fit: contain; vertical-align: -2px; }
 </style>
 <link rel="stylesheet" href="./regiao1-interface.css">
 <script type="importmap">{"imports": {"three": "../vendor/three.module.min.js"}}</script>
 <link rel="stylesheet" href="./regiao1-atributos-ui.css">
+<link rel="stylesheet" href="./regiao1-mochila-arte.css">
 </head>
 <body>
 <button id="btn-tela-cheia-global" type="button" aria-label="Entrar em tela cheia" aria-pressed="false" title="Entrar em tela cheia">⛶</button>

@@ -153,14 +153,15 @@
 .modal-card :is(.mut, .sub) { color: #f1e7dd !important; opacity: 1; font-weight: 500; }
 
 /* Molduras GPT aplicadas no painel inteiro dos menus fora do modal de expansão. */
-:is(#modal-mochila, #modal-diario, #modal-codex, #modal-temporada, #modal-config, #modal-autocaca,
+:is(#modal-diario, #modal-codex, #modal-temporada, #modal-config, #modal-autocaca,
   #modal-mundo, #modal-regioes, #modal-reinos, #modal-mapa, #modal-atlas) > .modal-card {
   position: relative;
   border: 12px solid transparent !important;
   border-image: var(--moldura-menu) 100 100 fill / 12px / 0 stretch !important;
   border-radius: 0 !important;
 }
-#modal-mochila { --moldura-menu: url('../../../assets/confusion/interface/feedback-rodada/molduras/moldura-mochila.png'); }
+/* Reserva o mesmo espaço, sem a moldura decorativa da Mochila. */
+#modal-mochila > .modal-card { border:12px solid transparent!important; border-radius:0!important; }
 #modal-diario { --moldura-menu: url('../../../assets/confusion/interface/feedback-rodada/molduras/moldura-missoes.png'); }
 #modal-codex { --moldura-menu: url('../../../assets/confusion/interface/feedback-rodada/molduras/moldura-colecao.png'); }
 #modal-temporada { --moldura-menu: url('../../../assets/confusion/interface/feedback-rodada/molduras/moldura-passe-dinossauros.png'); }
