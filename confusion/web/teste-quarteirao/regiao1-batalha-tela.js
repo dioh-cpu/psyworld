@@ -537,7 +537,10 @@ export function criarArena(host, { artes = {} } = {}) {
   }
   function desenharTopo(op) {
     const ondas = b.totalOndas > 1 ? ` · Onda ${Number(b.onda) || 1}/${Number(b.totalOndas)}` : '';
-    q('.tb-tit').innerHTML = `<b>${esc(op.titulo || '')}</b><small>${esc(op.sub || '')}${op.sub ? ' · ' : ''}Turno ${b.rodada}${ondas}</small>`;
+    const hudMini = host.hasAttribute('data-previa-hud-mini-302');
+    q('.tb-tit').innerHTML = hudMini
+      ? `<span class="tb-mini-marca" aria-hidden="true">Confusion<br>Waves</span><div class="tb-mini-fase"><b>${esc(op.titulo || '')}</b><small>${esc(op.sub || '')}</small></div><strong class="tb-mini-turno">Turno ${b.rodada}${ondas}</strong>`
+      : `<b>${esc(op.titulo || '')}</b><small>${esc(op.sub || '')}${op.sub ? ' · ' : ''}Turno ${b.rodada}${ondas}</small>`;
     const topo = q('.tb-btns');
     let velocidade = topo.querySelector('[data-vel]'), autoBtn = topo.querySelector('[data-auto]'), extra = topo.querySelector('[data-extra-topo]');
     if (!velocidade || !autoBtn || !extra) {
@@ -552,7 +555,12 @@ export function criarArena(host, { artes = {} } = {}) {
     autoBtn.classList.toggle('on', Boolean(op.auto));
     const totalRetratos = host.id === 'tela-batalha' ? 8 : 5;
     const prox = [...b.fila].map((id) => b.ordem.find((x) => x.id === id)).filter((u) => u && nos.has(u.id) && u.hp > 0).slice(0, totalRetratos);
-    q('.tb-ordem').innerHTML = prox.map((u, i) => `<span class="${u.lado === 'a' ? '' : 'i'} ${i === 0 ? 'cur' : ''}"><img src="${caminhoU(u, opArt)}" alt=""></span>`).join('');
+    const ordemVisivel = hudMini
+      ? [...new Map([...prox, ...b.ordem.filter((u) => nos.has(u.id) && u.hp > 0)].map((u) => [u.id, u])).values()].slice(0, totalRetratos)
+      : prox;
+    const faixa = q('.tb-ordem');
+    faixa.setAttribute('aria-label', hudMini ? 'Oníricos em campo' : 'Ordem de turnos');
+    faixa.innerHTML = ordemVisivel.map((u) => `<span class="${u.lado === 'a' ? '' : 'i'} ${u.id === prox[0]?.id ? 'cur' : ''}" title="${esc(u.especie)}"><img src="${caminhoU(u, opArt)}" alt="${esc(u.especie)}"></span>`).join('');
     const fila = [...reforcosPendentes(), ...b.esperaI];
     const f = q('.tb-fila'); f.style.display = fila.length ? 'flex' : 'none'; f.innerHTML = `Fila +${fila.length} ${fila.map((u) => `<img src="${caminhoU(u, opArt)}" alt="">`).join('')}`;
   }
