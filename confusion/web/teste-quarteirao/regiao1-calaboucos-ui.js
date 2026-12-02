@@ -119,7 +119,7 @@ export function renderizarPainelCalaboucos(save, st) {
     <section class="cal-dg-loja" aria-label="Loja do calabouço"><header><h4>Loja · ${esc(cal.nome)}</h4><b>${preco} moedas por peça</b></header>
       <p>Ganhe essas moedas vencendo andares. Escolha o conjunto; a peça e o elemento do local são sorteados.</p>
       <p>${pct(1 - CALABOUCOS_CFG.chanceEpicaLoja)} Rara · ${pct(CALABOUCOS_CFG.chanceEpicaLoja)} Épica · A relíquia começa em +0. É preciso ter espaço na bolsa.</p>
-      <p>${faltam ? `Faltam ${faltam} moedas.` : 'Saldo suficiente.'} ${lotada ? 'Bolsa de relíquias cheia.' : ''}</p>
+      <p>${faltam === 1 ? 'Falta 1 moeda.' : faltam ? `Faltam ${faltam} moedas.` : 'Saldo suficiente.'} ${lotada ? 'Bolsa de relíquias cheia.' : ''}</p>
       <div class="cal-dg-compras">${cal.conjuntos.map((conj) => `<button type="button" class="btn-sec" data-cal-comprar="${cal.id}:${esc(conj)}" ${faltam || lotada ? 'disabled' : ''}>${esc(nomeConjunto(conj))} · ${preco} moedas</button>`).join('')}</div>
     </section>
   </section>`;

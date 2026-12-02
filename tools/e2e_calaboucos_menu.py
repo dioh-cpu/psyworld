@@ -86,6 +86,9 @@ def check(browser, base, size):
     expect(loja).to_contain_text("75% Rara · 25% Épica")
     compra = loja.locator("[data-cal-comprar]").first
     expect(compra).to_be_disabled()
+    page.evaluate("(preco) => window.qa.saldo(preco - 1)", preco)
+    expect(compra).to_be_disabled()
+    expect(loja).to_contain_text("Falta 1 moeda.")
     page.evaluate("(preco) => window.qa.saldo(preco)", preco)
     expect(compra).to_be_enabled()
     compra.click()
