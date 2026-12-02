@@ -727,6 +727,8 @@ export function sanitizarIdleProgressao(idle) {
     out.missoes = {
       paralelasAtivas: sanitizarMapaSeguro(m.paralelasAtivas, 300, 'int'),
       paralelasConcluidas: sanitizarMapaSeguro(m.paralelasConcluidas, 300, 'bool'),
+      ...(m.reliquiaMareNasRedesPendente === true && m.paralelasConcluidas?.par_1_1 === true
+        ? { reliquiaMareNasRedesPendente: true } : {}),
       acoesParalelas: sanitizarMapaSeguro(m.acoesParalelas, 40, 'int'),
       campanhaNpcs,
       enfeitesRefugio: sanitizarMapaSeguro(m.enfeitesRefugio, 24, 'bool'),

@@ -7,6 +7,7 @@ import {
   listarParalelasCapitulo,
   iniciarParalela,
   avancarEtapaParalela,
+  resgatarReliquiaMareNasRedes,
   registrarMarco,
   listarMarcosPorCategoria,
   temPremioMissaoPendente,
@@ -16,6 +17,7 @@ import { concluirFaseCampanhaMini } from './regiao1-campanha-mini-regras.js';
 import { criarEstadoInicial, serializarEstado, desserializarEstado } from './regiao1-estado.js';
 import { garantirEstadoIdle } from './regiao1-idle.js';
 import { expDe, invocarMultiplo, invocarPremioTutorial11, invocacoesGratisDe } from './regiao1-exp-regras.js';
+import { concederReliquia, reliquiasDe } from './regiao1-reliquias-regras.js';
 import { darPocao, usarPocao } from './regiao1-halloween-regras.js';
 import { validateSave } from '../../../api/_lib/confusion-save-lib.js';
 
@@ -176,4 +178,41 @@ test('Chamado conta pelo resultado real no Permanente, inclui grátis/tutorial s
   s.idle.missoes.paralelasConcluidas.par_1_9 = true;
   assert.equal(avancarEtapaParalela(s,'par_1_9').jaConcluida,true);
   assert.deepEqual(s.recompensas,antes);
+});
+
+test('Maré nas Redes guarda só a relíquia com bolsa cheia, persiste e permite resgate único', () => {
+  const s = novoSave();
+  const rel = reliquiasDe(s);
+  for (let i = 0; i < 200; i++) assert.ok(concederReliquia(s, { elemento: 'agua' }).ok);
+  assert.equal(rel.bolsa.length, 200);
+  s.idle.campanhaMini.fases['1-3'] = { vencida: true };
+  const p = listarParalelasCapitulo(s, 1).find(x => x.id === 'par_1_1');
+  iniciarParalela(s, p.id);
+  for (const etapa of p.etapas.slice(0,-1)) assert.ok(avancarEtapaParalela(s,p.id,{venceu:true}).ok);
+  const r = avancarEtapaParalela(s,p.id,{venceu:true});
+  assert.equal(r.premios.reliquiaPendente,true);
+  assert.equal(r.premios.reliquia,null);
+  assert.equal(s.recompensas.diamantes,30);
+  assert.ok(s.idle.missoes.titulos[p.recompensa.tituloPerfil]);
+  assert.equal(resgatarReliquiaMareNasRedes(s).lotada,true);
+  assert.equal(avancarEtapaParalela(s,p.id,{venceu:true}).jaConcluida,true);
+  const rec = desserializarEstado(serializarEstado(s));
+  assert.equal(validateSave({ game:'confusion-waves', regiao1: JSON.parse(serializarEstado(rec)), conta: rec.conta }).ok,true);
+  assert.ok(listarParalelasCapitulo(rec,1).find(x => x.id === p.id).reliquiaPendente);
+  assert.equal(resgatarReliquiaMareNasRedes(rec).lotada,true);
+  rec.idle.reliquias.bolsa.pop();
+  const r2 = resgatarReliquiaMareNasRedes(rec);
+  assert.ok(r2.ok);
+  assert.equal(r2.reliquia.fonte,'par:par_1_1');
+  assert.equal(r2.reliquia.elemento,p.recompensa.reliquiaElemento);
+  assert.equal(r2.reliquia.raridade,'rara');
+  assert.equal(rec.recompensas.diamantes,30);
+  assert.ok(rec.idle.missoes.titulos[p.recompensa.tituloPerfil]);
+  assert.equal(resgatarReliquiaMareNasRedes(rec).ok,false);
+  const depois = desserializarEstado(serializarEstado(rec));
+  assert.equal(resgatarReliquiaMareNasRedes(depois).ok,false);
+  assert.equal(depois.idle.reliquias.bolsa.filter(it=>it.fonte==='par:par_1_1').length,1);
+  const antigo = novoSave();
+  missoesDe(antigo).paralelasConcluidas[p.id] = true;
+  assert.equal(resgatarReliquiaMareNasRedes(antigo).ok,false);
 });

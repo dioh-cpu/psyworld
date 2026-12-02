@@ -12,6 +12,7 @@ import { darPocao, registrarGanchoMarcoPocao } from './regiao1-halloween-regras.
 import { expDe, registrarGanchoMarcoInvocacao } from './regiao1-exp-regras.js';
 import { registrarGanchoMarcoEvolucao } from './regiao1-regras-sonho.js';
 
+const MARE_NAS_REDES_ID = 'par_1_1';
 const PARALELAS_ESPECIFICAS = {
   1: [
     { titulo: 'Maré nas Redes', npc: 'Maren, a Pescadora', fala: 'As correntes trouxeram fragmentos da tempestade até as clareiras costeiras.', tituloPerfil: 'Vigia da Maré' },
@@ -293,6 +294,7 @@ export function listarParalelasCapitulo(save, capitulo) {
       estado,
       desbloqueada,
       concluida,
+      reliquiaPendente: concluida && p.id === MARE_NAS_REDES_ID && m.reliquiaMareNasRedesPendente === true,
       etapaIdx: passo,
       etapaAtual: concluida ? null : (p.etapas[passo] || null),
       enfeiteDesbloqueado: Boolean(m.enfeitesRefugio[p.enfeiteCapitulo.id]),
@@ -309,6 +311,24 @@ export function iniciarParalela(save, missaoId) {
   if (m.paralelasAtivas[missaoId] == null) m.paralelasAtivas[missaoId] = 0;
   const idx = m.paralelasAtivas[missaoId];
   return { ok: true, missao: def, etapaIdx: idx, etapaAtual: def.etapas[idx] || null };
+}
+
+function concederReliquiaParalela(save, def) {
+  return concederReliquiaCampanha(save, {
+    elemento: def.recompensa.reliquiaElemento,
+    raridade: def.recompensa.reliquiaRaridade,
+    fonte: `par:${def.id}`,
+  });
+}
+
+export function resgatarReliquiaMareNasRedes(save) {
+  const m = missoesDe(save);
+  if (!m.paralelasConcluidas[MARE_NAS_REDES_ID] || m.reliquiaMareNasRedesPendente !== true) {
+    return { ok: false, motivo: 'Nenhuma relíquia pendente nesta missão.' };
+  }
+  const r = concederReliquiaParalela(save, PARALELAS_POR_ID[MARE_NAS_REDES_ID]);
+  if (r.ok) delete m.reliquiaMareNasRedesPendente;
+  return r;
 }
 
 export function avancarEtapaParalela(save, missaoId, resultadoBatalha = null) {
@@ -355,12 +375,10 @@ export function avancarEtapaParalela(save, missaoId, resultadoBatalha = null) {
   save.recompensas.diamantes += def.recompensa.diamantes || 0;
   if (def.recompensa.ouro) save.recompensas.gold += def.recompensa.ouro;
   const relRes = def.recompensa.reliquiaRaridade
-    ? concederReliquiaCampanha(save, {
-        elemento: def.recompensa.reliquiaElemento,
-        raridade: def.recompensa.reliquiaRaridade,
-        fonte: `par:${def.id}`,
-      })
+    ? concederReliquiaParalela(save, def)
     : { reliquia: null };
+  const reliquiaPendente = missaoId === MARE_NAS_REDES_ID && relRes.lotada === true;
+  if (reliquiaPendente) m.reliquiaMareNasRedesPendente = true;
   if (def.recompensa.tituloPerfil) m.titulos[def.recompensa.tituloPerfil] = true;
 
   const paralelasPrincipaisCap = MISSOES_PARALELAS_CATALOGO.filter((x) => x.capitulo === def.capitulo && x.ordem <= 3);
@@ -377,6 +395,7 @@ export function avancarEtapaParalela(save, missaoId, resultadoBatalha = null) {
       diamantes: def.recompensa.diamantes || 0,
       ouro: def.recompensa.ouro || 0,
       reliquia: relRes.reliquia || null,
+      reliquiaPendente,
       tituloPerfil: def.recompensa.tituloPerfil || null,
       enfeiteLiberado,
     },

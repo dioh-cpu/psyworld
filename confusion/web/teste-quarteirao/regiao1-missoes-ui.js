@@ -8,6 +8,7 @@ import {
   listarParalelasCapitulo,
   iniciarParalela,
   avancarEtapaParalela,
+  resgatarReliquiaMareNasRedes,
   registrarAcaoParalela,
   MISSOES_CAMPANHA_NPC_CATALOGO,
 } from './regiao1-missoes-regras.js';
@@ -99,7 +100,9 @@ export function renderizarPainelMissoes(save, aba, { capParalela = 1, st = {} } 
   ].map(([k, rot]) => `<button class="${filtro === k ? 'btn-pri' : 'btn-sec'}" data-mis-filtro="${k}" style="padding:3px 8px;font-size:10.5px">${esc(rot)}</button>`).join('');
 
   const acaoDe = (p) => (p.concluida
-    ? '<span class="tag" style="color:#86efac">✓ Concluída</span>'
+    ? (p.reliquiaPendente
+      ? '<button class="btn-pri" type="button" data-mis-resgatar-reliquia-mare="1">Resgatar relíquia</button>'
+      : '<span class="tag" style="color:#86efac">✓ Concluída</span>')
     : !p.desbloqueada
       ? `<span class="mut" style="font-size:11px">🔒 Vença a fase ${esc(p.faseRequisitoId)}</span>`
       : p.estado === 'disponivel'
@@ -113,7 +116,7 @@ export function renderizarPainelMissoes(save, aba, { capParalela = 1, st = {} } 
     const stTag = p.concluida ? '✓' : !p.desbloqueada ? '🔒' : p.estado === 'disponivel' ? '●' : '▶';
     return `<button type="button" data-mis-par-sel="${esc(p.id)}" style="display:flex;justify-content:space-between;align-items:center;gap:6px;width:100%;text-align:left;padding:7px 9px;margin-bottom:5px;border-radius:8px;cursor:pointer;color:#fff3e7;background:${ativo ? 'rgba(243,164,88,.22)' : 'rgba(18,10,28,.75)'};border:1px solid ${ativo ? '#f3a458' : '#52335c'}">
       <span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700;font-size:12px">${stTag} ${esc(p.titulo)}</span>
-      <span class="mut" style="font-size:10.5px;flex-shrink:0">${p.concluida ? 'Concluída' : `${(p.etapaIdx || 0) + 1}/${p.etapas?.length || 1}`}</span>
+      <span class="mut" style="font-size:10.5px;flex-shrink:0">${p.concluida ? (p.reliquiaPendente ? 'Relíquia pendente' : 'Concluída') : `${(p.etapaIdx || 0) + 1}/${p.etapas?.length || 1}`}</span>
     </button>`;
   }).join('');
 
@@ -127,6 +130,7 @@ export function renderizarPainelMissoes(save, aba, { capParalela = 1, st = {} } 
         : esc(sel.descricao || 'Conclua as etapas para receber as recompensas.')}</div>
     ${!sel.desbloqueada ? `<div class="ruim" style="font-size:11.5px;margin-bottom:6px">🔒 Requisito: vença a fase ${esc(sel.faseRequisitoId)} na Campanha Mini.</div>` : ''}
     <div style="font-size:11.5px;color:#fde68a;margin-bottom:8px">Recompensa: 💎 ${sel.recompensa?.diamantes || 0}${sel.recompensa?.ouro ? ` · 🪙 ${sel.recompensa.ouro}` : ''}${sel.recompensa?.reliquiaRaridade ? ` · 🏺 Relíquia ${esc(sel.recompensa.reliquiaRaridade)}` : ''}${sel.recompensa?.tituloPerfil ? ` · 🏷️ ${esc(sel.recompensa.tituloPerfil)}` : ''}</div>
+    ${sel.reliquiaPendente ? '<p role="status">Relíquia guardada. Libere uma vaga na bolsa de relíquias e resgate aqui. Não é preciso lutar de novo.</p>' : ''}
     <div class="ln">${acaoDe(sel)}</div>
   </div>` : '<div class="bl missoes-detalhe"><p class="mut">Nenhuma missão paralela corresponde ao filtro selecionado.</p></div>';
 
@@ -190,6 +194,12 @@ export function tratarCliqueMissoes(d, { save, salvar, mostrarToast, render, tel
     else mostrarToast('Nenhum prêmio pronto para coletar.');
     return true;
   }
+  if (d.misResgatarReliquiaMare) {
+    const r = resgatarReliquiaMareNasRedes(save);
+    if (r.ok) { salvar(); mostrarToast('Relíquia de Maré nas Redes recebida.'); render(); }
+    else mostrarToast(r.motivo);
+    return true;
+  }
   if (d.misParIniciar) {
     const r = iniciarParalela(save, d.misParIniciar);
     if (r.ok) { salvar(); mostrarToast(`Missão iniciada: ${r.missao.titulo}`); render(); }
@@ -231,7 +241,9 @@ export function tratarCliqueMissoes(d, { save, salvar, mostrarToast, render, tel
           const r = avancarEtapaParalela(save, p.id, resumo || { venceu: true });
           if (r.ok) {
             salvar();
-            mostrarToast(r.concluida ? '🏆 Missão paralela concluída!' : '✓ Batalha da missão vencida!');
+            mostrarToast(r.premios?.reliquiaPendente
+              ? 'Missão concluída. Bolsa cheia: resgate a relíquia em Missões Paralelas após liberar uma vaga.'
+              : r.concluida ? '🏆 Missão paralela concluída!' : '✓ Batalha da missão vencida!');
           }
         } else {
           mostrarToast('Derrota na missão paralela. Tente novamente!');
