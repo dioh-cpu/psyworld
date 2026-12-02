@@ -1,3 +1,4 @@
+import { molduraUnicaDoTier } from './regiao1-molduras-tier.js';
 import { apresentacaoElemento, marcaElemento } from './regiao1-icone-elemento.js';
 
 // A formação muda só as quatro vagas de combate, nunca a coleção.
@@ -100,6 +101,11 @@ export const CSS_FORMACAO = `
   #modal-exp .formacao-vaga-numero { justify-self:start; align-self:start; padding-right:24px; }
   #modal-exp .formacao-vaga-arte { position:relative; display:grid; place-items:center; min-width:0; min-height:0; }
   #modal-exp .formacao-pane button .formacao-retrato { position:absolute; inset:0; margin:auto; width:100%; height:100%; min-width:0; min-height:0; max-height:260px; object-fit:contain; }
+  #modal-exp .formacao-lista-retrato { position:relative; width:28px; height:30px; flex:none; }
+  #modal-exp .formacao-lista-retrato > img { position:absolute; inset:0; }
+  #modal-exp .formacao-pane button .formacao-moldura-tier { position:absolute; z-index:1; inset:0; margin:0; width:100%; height:100%; max-height:none; object-fit:fill; pointer-events:none; }
+  #modal-exp[data-tela="formacao"] .formacao-slots button[data-form-origem],
+  #modal-exp[data-tela="formacao"] .formacao-lista button[data-form-uid] { border-color:transparent; }
   #modal-exp .formacao-vaga-arte > span { color:#8aa8c6; font-size:38px; line-height:1; }
   #modal-exp .formacao-slots .formacao-ident { padding:4px; border-radius:5px; background:#0d1828bc; }
   #modal-exp .formacao-slots button b { font-size:clamp(12px,1.3vw,17px); }
@@ -243,7 +249,7 @@ export function renderFormacao({ equipe, formacao, vaga, arteDe, esc, presets, e
     const elemento = a ? apresentacaoElemento(a.elemento) : null;
     return `<button type="button" class="btn-sec" data-form-vaga="${i}" ${m ? `data-form-origem="${i}" data-form-nome="${esc(m.especie)}"` : ''} aria-pressed="${i === vaga}"${elemento ? ` style="--formacao-elemento:${elemento.cor}"` : ''}>
       <small class="formacao-vaga-numero">Posição ${i + 1}${m ? ` · Nv.${Number(m.nivel) || 1}` : ''}</small>
-      <span class="formacao-vaga-arte">${m ? `<img class="formacao-retrato" src="${esc(arteDe(m))}" alt="">` : '<span aria-hidden="true">+</span>'}</span>
+      <span class="formacao-vaga-arte">${m ? `<img class="formacao-retrato" src="${esc(arteDe(m))}" alt=""><img class="formacao-moldura-tier" data-moldura-tier src="../../../${molduraUnicaDoTier(a.tier)}" alt="" aria-hidden="true">` : '<span aria-hidden="true">+</span>'}</span>
       <span class="formacao-ident">
       <b${elemento ? ` style="color:${elemento.cor}"` : ''}>${m ? esc(m.especie) : 'Vazia'}</b>
       ${a ? `<small class="formacao-classificacao">${esc(a.classe || '')} ${marcaElemento(a.elemento)}</small>` : ''}
@@ -258,7 +264,7 @@ export function renderFormacao({ equipe, formacao, vaga, arteDe, esc, presets, e
     const atual = formacao.indexOf(m.uid);
     return `<button type="button" class="btn-sec" data-form-uid="${esc(m.uid)}" data-form-nome="${esc(m.especie)}" data-form-classe="${esc(classe || '')}"
       data-colecao-nivel="${esc(nivel)}" data-colecao-tier="${esc(tier)}" data-colecao-estrelas="${esc(estrelas)}" data-colecao-elemento="${esc(elemento)}">
-      <img src="${esc(arteDe(m))}" alt="" loading="lazy"><span class="formacao-ident"><b style="color:${apresentacaoElemento(elemento).cor}">${esc(m.especie)}</b><small class="formacao-classificacao">${esc(classe || '')} ${marcaElemento(elemento)}</small><small>Nv. ${esc(nivel)} · T${esc(tier)} · ${esc(estrelas)}★ · ${atual < 0 ? 'Coleção' : `Posição ${atual + 1}`}</small></span>${puxador}</button>`;
+      <span class="formacao-lista-retrato"><img src="${esc(arteDe(m))}" alt="" loading="lazy"><img class="formacao-moldura-tier" data-moldura-tier src="../../../${molduraUnicaDoTier(tier)}" alt="" aria-hidden="true"></span><span class="formacao-ident"><b style="color:${apresentacaoElemento(elemento).cor}">${esc(m.especie)}</b><small class="formacao-classificacao">${esc(classe || '')} ${marcaElemento(elemento)}</small><small>Nv. ${esc(nivel)} · T${esc(tier)} · ${esc(estrelas)}★ · ${atual < 0 ? 'Coleção' : `Posição ${atual + 1}`}</small></span>${puxador}</button>`;
   }).join('');
   return `<div class="formacao-pane">
     <section class="formacao-vagas" aria-label="Vagas de combate"><h3>Vagas · ${ocupadas}/${formacao.length}</h3>

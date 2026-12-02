@@ -435,6 +435,7 @@ test('Noctarn e Sombra ficam fora do banner permanente (Adventurer); Noctarn é 
   assert.equal(criadoAdv.origem, 'banner');
   assert.equal(criadoAdv.fonteBanner, 'adventurer');
 
+  s.idle.campanhaMini = { capitulosConcluidos: { 8: true } };
   hwDe(s).tickets = 1;
   const rHw = invocarHW(s, 1, () => 0.1);
   assert.equal(rHw.ok, true);

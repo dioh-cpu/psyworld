@@ -1,3 +1,4 @@
+import { molduraUnicaDoTier } from './regiao1-molduras-tier.js';
 import { ESPECIES, ELEMENTO_DA_ESPECIE } from '../species.js';
 import { NOME_ELEMENTO } from '../core.js';
 import { PASSE_CFG } from './regiao1-passe-regras.js';
@@ -93,7 +94,11 @@ export function entradasCodex(idle, agora = Date.now()) {
     const formas = formasHalloweenCodex(e.nome);
     const formaPreferida = formas.find((f) => f.arte === arteIndividual)?.indice
       ?? formaDoTier(membro?.tierHW ?? membro?.tier ?? 1);
-    return { ...e, id: i + 1, estado, abates, capturas, arte: arteIndividual || arteLocal(e.arte),
+    // O Códex não atribui tiers a espécies desconhecidas para decorar retratos.
+    const tierIndividual = Number(membro?.tier);
+    const tierRetrato = Number.isInteger(tierIndividual) && tierIndividual >= 1 && tierIndividual <= 5
+      ? tierIndividual : undefined;
+    return { ...e, id: i + 1, estado, abates, capturas, tierRetrato, arte: arteIndividual || arteLocal(e.arte),
       retrato: !arteIndividual && e.retrato, formas, formaPreferida };
   });
 }
@@ -143,7 +148,10 @@ const CSS_CODEX = `
   height:clamp(108px,20dvh,230px); padding:5px; box-sizing:border-box;
   background:radial-gradient(ellipse at 50% 65%,color-mix(in srgb,var(--cx-cor,#c7af9c) 27%,#1c2535),#131b2b 76%); }
 #modal-codex .cx-arte img { width:100%; height:100%; object-fit:contain; display:block; min-height:0; filter:drop-shadow(0 4px 8px #020510bd); }
-#modal-codex .cx-arte:has(img) .cx-sem-arte { display:none; }
+#modal-codex .cx-arte:has(img:not([data-moldura-tier])) .cx-sem-arte { display:none; }
+#modal-codex .cx-card:has([data-moldura-tier]) { border-color:transparent; }
+#modal-codex .cx-arte > img[data-moldura-tier] { position:absolute; inset:0; width:100%; height:100%; object-fit:fill; filter:none; pointer-events:none; }
+#modal-codex .cx-arte:not(:has(img:not([data-moldura-tier]))) > img[data-moldura-tier] { display:none; }
 #modal-codex .cx-sem-arte { color:#d8d5d7; font-size:12px; text-align:center; }
 #modal-codex .cx-sem-arte b { display:block; color:var(--cx-cor,#d4b996); font-size:29px; line-height:1; margin-bottom:3px; }
 #modal-codex .cx-id { position:absolute; top:5px; left:6px; color:#eee1ca; background:#0e1425dc;
@@ -173,6 +181,10 @@ const CSS_CODEX = `
 #modal-codex .cx-formas figure { margin:5px 0 0; padding:5px; border:1px solid #8a785d55; border-radius:6px;
   background:radial-gradient(ellipse at center,#3b3d3d,#131824 75%); }
 #modal-codex .cx-formas img { display:block; width:100%; height:clamp(102px,20dvh,225px); object-fit:contain; }
+#modal-codex .cx-forma-retrato { position:relative; }
+#modal-codex .cx-formas figure:has([data-moldura-tier]) { border-color:transparent; }
+#modal-codex .cx-forma-retrato > img[data-moldura-tier] { position:absolute; inset:0; width:100%; height:100%; object-fit:fill; pointer-events:none; }
+#modal-codex .cx-forma-retrato:has([data-cx-forma-arte][hidden]) > img[data-moldura-tier] { display:none; }
 #modal-codex .cx-formas img[hidden] { display:none; }
 #modal-codex .cx-formas img:not([hidden]) + .cx-forma-sem-arte { display:none; }
 #modal-codex .cx-formas figcaption, #modal-codex .cx-forma-sem-arte { color:#f4d69d; font-size:11px; text-align:center; }
@@ -207,8 +219,7 @@ const CSS_CODEX = `
 }
 `;
 
-function fichaAtributosBase(e) {
-  const base = atributosBaseCodex(e);
+function fichaAtributosBase(base) {
   if (!base) return '<p>Atributos base ainda indisponíveis para esta entrada.</p>';
   const valores = [['HP', base.hp], ['Ataque', base.ataque], ['Defesa', base.defesa], ['Velocidade', base.velocidade]];
   return `<section class="cx-stats" aria-label="Atributos base">
@@ -219,35 +230,38 @@ function fichaAtributosBase(e) {
   </section>`;
 }
 
-function painelFormasCodex(e, indice, aberto) {
+function painelFormasCodex(e, indice, aberto, tierRetrato) {
   if (e.formas.length < 2) return '';
   const atual = e.formas.find((f) => f.indice === indice) || e.formas[0];
   return `<details class="cx-formas" data-cx-formas ${aberto ? 'open' : ''}>
     <summary>Formas · ${e.formas.length}</summary>
     <label>Forma exibida<select data-cx-forma-select>${e.formas.map((f) =>
       `<option value="${f.indice}" ${atual.indice === f.indice ? 'selected' : ''}>${esc(f.rotulo)}</option>`).join('')}</select></label>
-    <figure><img data-cx-forma-arte src="${raiz + esc(atual.arte)}" alt="${esc(atual.nome || e.nome)} · ${esc(atual.etapa)}"
-      loading="lazy" decoding="async" onerror="this.hidden=true"><p class="cx-forma-sem-arte">Arte indisponível</p>
+    <figure><div class="cx-forma-retrato"><img data-cx-forma-arte src="${raiz + esc(atual.arte)}" alt="${esc(atual.nome || e.nome)} · ${esc(atual.etapa)}"
+      loading="lazy" decoding="async" onerror="this.hidden=true"><p class="cx-forma-sem-arte">Arte indisponível</p>${tierRetrato ? `<img data-moldura-tier src="${raiz + molduraUnicaDoTier(tierRetrato)}" alt="" aria-hidden="true">` : ''}</div>
       <figcaption data-cx-forma-legenda>${esc(atual.rotulo)}</figcaption></figure>
   </details>`;
 }
 
 function cardCodex(e, indiceForma, mostrarFormas) {
   const el = apresentacaoElemento(e.elemento);
+  const base = atributosBaseCodex(e);
+  const tierRetrato = e.tierRetrato ?? base?.tier;
   const numero = String(e.id).padStart(3, '0');
   return `<article class="cx-card" data-cx-nome="${esc(e.nome)}" data-cx-estado="${e.estado}" style="--cx-cor:${el.cor}">
     <div class="cx-arte"><span class="cx-id">#${numero}</span>
       ${e.arte ? `<img src="${raiz + esc(e.arte)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ''}
+      ${e.arte && tierRetrato ? `<img data-moldura-tier src="${raiz + molduraUnicaDoTier(tierRetrato)}" alt="" aria-hidden="true">` : ''}
       <span class="cx-sem-arte"><b aria-hidden="true">✧</b>Arte indisponível</span></div>
     <div class="cx-card-corpo"><h4>${esc(e.nome)}</h4>
       <div class="cx-card-tags"><span class="cx-elemento">${esc(el.nome)}</span><span class="cx-status">${rotulos[e.estado]}</span></div>
       <details><summary>Ficha do Códex</summary>
-        ${fichaAtributosBase(e)}
+        ${fichaAtributosBase(base)}
         ${e.estado !== 'desconhecido' ? `<p>Abates: ${pt.format(e.abates)} · Capturas: ${pt.format(e.capturas)}</p>` : '<p>Sem registro de descoberta nesta conta.</p>'}
         ${e.habilidades.length ? `<p>Habilidades: ${esc(e.habilidades.slice(0, 3).join(' · '))}</p>` : ''}
         ${e.retrato ? '<p>Retrato da temporada; arte de corpo inteiro ainda indisponível.</p>' : ''}
       </details>
-      ${painelFormasCodex(e, indiceForma, mostrarFormas)}
+      ${painelFormasCodex(e, indiceForma, mostrarFormas, tierRetrato)}
     </div>
   </article>`;
 }

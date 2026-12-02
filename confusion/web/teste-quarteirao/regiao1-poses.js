@@ -140,6 +140,16 @@ export function urlAnimacaoOnirico(especie, acao = 'idle', direcao = 'direita', 
   return resolverAnimacaoOnirico(especie, acao, direcao, forma)?.url || null;
 }
 
+// Conferência visual na arena (idle/andar separados): nestes arquivos
+// "direita" o focinho está para a esquerda. Não muda as vistas do Refúgio.
+const CLIP_DIREITA_OLHA_ESQUERDA_ARENA = {
+  'florivel-f3': ['idle', 'andar'],
+  'latonhorn-f2': ['andar'],
+  'lavandria-f2': ['andar'],
+  'vesprata-f2': ['idle', 'andar'],
+  'voltabelha-f2': ['idle', 'andar'],
+  'zunifaisca-f2': ['idle'],
+};
 // Piloto do Vale: somente F1 e somente as ações/vistas entregues.
 // O catálogo geral (Refúgio, Equipe e Idle em tempo real) continua intacto.
 const LOOPS_VALE_ARENA = new Map([
@@ -148,6 +158,7 @@ const LOOPS_VALE_ARENA = new Map([
   ['Hortinha', { idle: 'inset(2.2876% 2.1875%)', escala: 1.15 }],
   ['Mentinho', { idle: 'inset(2.0833% 2.2436% 2.381%)', andar: 'inset(2.0833% 2.2436% 2.381%)' }],
   ['Manguito', { idle: 'inset(2.5362% 2.7344%)', andar: 'inset(2.5362% 2.7344%)' }],
+  ['Musguito', { andar: 'inset(3.9773% 2.5%)' }],
 ]);
 
 export function resolverAnimacaoArena(especie, acao, direcao, forma) {
@@ -160,8 +171,16 @@ export function resolverAnimacaoArena(especie, acao, direcao, forma) {
       caixaAlfa: vale[acao], escala: vale.escala, pilotoVale: true,
     };
   }
-  if (especie !== 'Abyssar') return resolverAnimacaoOnirico(especie, acao, direcao, forma);
-  // A vista aprovada 3/4 do Abyssar também é exclusiva da arena.
+  if (especie !== 'Abyssar') {
+    const lateral = ['direita', 'esquerda'].includes(direcao);
+    const slug = `${slugAnim(especie)}-f${forma}`;
+    // As duas vistas laterais animadas desse lote mostram vários quadros da folha.
+    if (lateral && slug === 'trovoresta-f2') return null;
+    const r = resolverAnimacaoOnirico(especie, acao, direcao, forma);
+    return r && lateral && CLIP_DIREITA_OLHA_ESQUERDA_ARENA[slug]?.includes(acao)
+      // A inversão só vale quando o resolvedor realmente escolheu aquele arquivo.
+      && r.url.endsWith(`/${acao}-direita.webm`) ? { ...r, espelhar: !r.espelhar } : r;
+  }
   if (forma !== 3 || acao !== 'idle' || !['direita', 'esquerda'].includes(direcao)) return null;
   return {
     url: '../../../assets/confusion/animacoes/abyssar-f3/idle-direita.webm',
@@ -216,8 +235,8 @@ export function criarLoopAnimacao({ fig, base, especie, lado = 'a', forma = null
   function definirAcao(acao = 'idle', direcao = direcaoPadrao) {
     const res = resolverAnimacaoArena(especie, acao, direcao, forma);
     if (!res) {
-      // Sem marcha aprovada, a transição usa a arte parada e o deslocamento
-      // da arena; não reaproveita o salto de repouso como caminhada.
+      // Uma ação ainda sem clipe aprovado volta à arte parada. Assim o
+      // repouso não substitui a marcha, nem a marcha substitui o repouso.
       if (vid?.dataset?.pilotoVale === '1') destruir();
       return false;
     }
