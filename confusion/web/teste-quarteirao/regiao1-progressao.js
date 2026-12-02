@@ -87,9 +87,34 @@ export function aplicarXpDomador(jogador, xp) {
 export const POCOES = {
   // A primeira vitória já entrega uma pequena: um degrau de XP no nível inicial (5).
   pocao_xp_p: { nome: 'Poção de XP pequena', icone: '🧪', xp: 80 },
-  pocao_xp_m: { nome: 'Poção de XP média', icone: '⚗️', xp: 12000 },
-  pocao_xp_g: { nome: 'Poção de XP grande', icone: '🍶', xp: 90000 },
+  pocao_xp_m: { nome: 'Poção de XP média', icone: '⚗️', xp: 1100, maxNiveisPorDose: 2 },
+  pocao_xp_g: { nome: 'Poção de XP grande', icone: '🍶', xp: 2600, maxNiveisPorDose: 4 },
 };
+// O teto usa o custo de N níveis completos, sem apagar o XP já dentro do nível.
+export function xpEfetivoPocaoOnirico(obj, pocao, qtd = 1) {
+  if (!pocao) return 0;
+  const doses = Math.max(1, Math.floor(Number(qtd) || 1));
+  if (!Number.isFinite(doses)) return 0;
+  if (!pocao.maxNiveisPorDose) return pocao.xp * doses;
+  let xp = Math.max(obj.xp || 0, xpTotal(obj.nivel));
+  let nivel = nivelDe(xp);
+  let recebido = 0;
+  for (let i = 0; i < doses; i++) {
+    const limite = xpTotal(nivel + pocao.maxNiveisPorDose) - xpTotal(nivel);
+    // A curva é crescente: a partir daqui toda dose já usa o XP nominal.
+    if (limite >= pocao.xp) return recebido + (doses - i) * pocao.xp;
+    recebido += limite;
+    xp += limite;
+    nivel = nivelDe(xp);
+  }
+  return recebido;
+}
+
+export function rotuloXpPocaoOnirico(pocao) {
+  const xp = pocao.xp.toLocaleString('pt-BR');
+  return pocao.maxNiveisPorDose ? `Até ${xp} XP (máx. ${pocao.maxNiveisPorDose} níveis por dose)` : `+${xp} XP`;
+}
+
 // Regra oficial de uso das Poções de XP: sem limite diário (limitado pelo saldo), elegível para qualquer Onírico possuído (equipe/banco) no fluxo geral.
 export const POCOES_XP_CFG = {
   usosPorDia: null,

@@ -860,8 +860,9 @@ export function coletarBauCapitulo(save, capitulo, marco, rng = Math.random) {
     adicionarEssencia(save, par, 'media', 1);
     premios.essencias = { par, menor: 4, media: 1 };
   } else if (marco === 20) {
-    darPocao(save, 'pocao_xp_g', 1);
-    premios.pocao_xp_g = 1;
+    const id = capitulo >= 4 ? 'pocao_xp_g' : 'pocao_xp_m';
+    darPocao(save, id, 1);
+    premios[id] = 1;
   } else if (marco === 30) {
     const r = concederReliquiaCampanha(save, { elemento: cap.elemento, raridade: 'rara', fonte: `cm:bau30:${capitulo}`, rng });
     if (!r.ok || !r.reliquia) return { ok: false, motivo: r.motivo || 'Relíquia indisponível.' };

@@ -1,5 +1,5 @@
 import { ESSENCIAS_PARES } from './regiao1-campanha-mini-regras.js';
-import { POCOES } from './regiao1-progressao.js';
+import { POCOES, rotuloXpPocaoOnirico } from './regiao1-progressao.js';
 import { PARTES_RELIQUIA, CONJUNTOS_RELIQUIAS } from './regiao1-reliquias-regras.js';
 import { normalizarItensRecibo } from './regiao1-bau-recibo.js';
 
@@ -20,7 +20,7 @@ export function itensDoBau(premios = {}) {
   por('diamantes', 'Diamantes', premios.diamantes);
   if (premios.essencia) essencia(premios.essencia.par, premios.essencia.tamanho, premios.essencia.qtd);
   if (premios.essencias) for (const tam of TAMANHOS) essencia(premios.essencias.par, tam, premios.essencias[tam]);
-  for (const [id, pocao] of Object.entries(POCOES)) por('pocao', pocao.nome, premios[id] ?? premios.pocoes?.[id], `+${pt.format(pocao.xp)} XP por unidade`);
+  for (const [id, pocao] of Object.entries(POCOES)) por('pocao', pocao.nome, premios[id] ?? premios.pocoes?.[id], `${rotuloXpPocaoOnirico(pocao)} para Onírico`);
   if (premios.reliquia) {
     const { parte, conjunto, raridade } = premios.reliquia;
     const peca = PARTES_RELIQUIA[parte]?.nome || parte || 'Relíquia';
@@ -28,6 +28,12 @@ export function itensDoBau(premios = {}) {
     por('reliquia', peca, 1, [faixa, CONJUNTOS_RELIQUIAS[conjunto]?.nome || conjunto].filter(Boolean).join(' · '));
   }
   return normalizarItensRecibo(itens);
+}
+
+export function detalheAtualItemDoBau({ tipo, nome, detalhe }) {
+  const pocao = tipo === 'pocao' && Object.values(POCOES).find((p) => p.nome === nome);
+  // O histórico guarda a quantidade e o recibo original; só a descrição em tela é atualizada.
+  return pocao ? `${rotuloXpPocaoOnirico(pocao)} para Onírico` : detalhe;
 }
 
 function arteBau(aberto) {
@@ -88,7 +94,7 @@ export function mostrarBauMini({ titulo, itens = [], novo, aoFechar, emLote = fa
     <div class="cm-bau-painel"><p class="cm-bau-chamada">${emLote ? 'COLETA EM LOTE' : novo ? 'RESGATE CONCLUÍDO' : 'HISTÓRICO DO BAÚ'}</p>
     <h2 id="cm-bau-titulo">${esc(titulo)}</h2>
     <p id="cm-bau-desc">${itens.length ? 'Recompensas recebidas:' : emLote ? 'Nenhuma recompensa foi recebida.' : novo ? 'Nenhum item foi entregue por este baú.' : 'Resgatado anteriormente. Este baú não tem um recibo registrado.'}</p>
-    ${itens.length ? `<ul class="cm-bau-itens">${itens.map(({tipo, nome, qtd, detalhe}) => `<li><span class="cm-bau-item-icone" aria-hidden="true">${ICONE[tipo] || '✧'}</span><span><b>${esc(nome)}</b>${detalhe ? `<small>${esc(detalhe)}</small>` : ''}</span><strong aria-label="${pt.format(qtd)} unidades">×${pt.format(qtd)}</strong></li>`).join('')}</ul>` : ''}
+    ${itens.length ? `<ul class="cm-bau-itens">${itens.map((item) => { const { tipo, nome, qtd } = item; const detalhe = detalheAtualItemDoBau(item); return `<li><span class="cm-bau-item-icone" aria-hidden="true">${ICONE[tipo] || '✧'}</span><span><b>${esc(nome)}</b>${detalhe ? `<small>${esc(detalhe)}</small>` : ''}</span><strong aria-label="${pt.format(qtd)} unidades">×${pt.format(qtd)}</strong></li>`; }).join('')}</ul>` : ''}
     ${falhas.length ? `<details class="cm-bau-falhas" open><summary>${falhas.length} ${falhas.length === 1 ? 'baú ficou pendente' : 'baús ficaram pendentes'}</summary>
       <ul>${falhas.map(({ titulo, motivo }) => `<li>${esc(titulo)}: ${esc(motivo)}</li>`).join('')}</ul></details>` : ''}
     </div>

@@ -156,6 +156,13 @@ const ESPECIES_NATIVAS_ELEMENTOS = {
 for (const [nome, def] of Object.entries(ESPECIES_NATIVAS_ELEMENTOS)) {
   if (!ESPECIES[nome]) ESPECIES[nome] = def;
 }
+// Tipagem de catálogo das formas base. O motor continua usando só o elemento principal.
+for (const [especie, elemento, elementoSecundario] of [
+  ['Manguito', 'planta', 'terra'],
+  ['Hortinha', 'agua', 'planta'],
+  ['Musguito', 'veneno', 'planta'],
+]) Object.assign(ESPECIES[especie], { elemento, elementoSecundario });
+
 // Elemento de cada espécie (v1.34). Sem elemento explícito, vale o da pureza: luz, trevas ou neutro.
 const ELEMENTO_PELA_PUREZA = { luz: 'luz', trevas: 'trevas', neutra: 'neutro' };
 export const ELEMENTO_DA_ESPECIE = Object.fromEntries(Object.entries(ESPECIES).map(([k, e]) => [k, e.elemento ?? ELEMENTO_PELA_PUREZA[e.pureza]]));
