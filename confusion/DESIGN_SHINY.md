@@ -1,6 +1,6 @@
 # Shiny (Brilhante) — regra de obtenção
 
-Decisões do usuário em 02/12/2026. Ainda **não implementado** no código.
+Decisões do usuário em 02/12/2026. Regras de obtenção ainda **não implementadas**; o visual está pronto (ver abaixo).
 
 ## Fontes de shiny
 
@@ -17,6 +17,15 @@ Decisões do usuário em 02/12/2026. Ainda **não implementado** no código.
 - **Família:** as formas da mesma linhagem da espécie da essência.
 - **Só jogando:** shiny, essência e ovo shiny nunca são vendidos, nem por dinheiro nem por 💎. Monetização do jogo é só cosmética (skins, molduras, efeitos, arte), e nenhuma skin usa a paleta ou o brilho do shiny.
 - Leitura assumida: o ovo de 0,3% é da mesma espécie do shiny derrotado.
+
+## Visual (implementado)
+
+- Método do Brasinha brilhante do Kit (Dot): filtro SVG em tempo real, sem arte nova. Tira a saturação, aplica gama nas artes escuras e um mapa de gradiente de 5 tons. Clipe, quadro-chave, recorte e ponto de referência não mudam.
+- Código: `confusion/web/teste-quarteirao/regiao1-brilhante.js`. Uma paleta por família (89 famílias, 199 espécies); as três formas da linha usam a mesma. Brasinha mantém a paleta original do Kit.
+- Liga com `brilhante: true` no Onírico (save) ou no inimigo (`op.brilhante`). Aparece na arena (sprite, clipe, pose, retratos da ordem), Equipe, Ficha e Refúgio.
+- Prévia: `?brilhante=1` na URL (ou `localStorage cw-brilhante-previa=1`) mostra tudo brilhante.
+- Ainda **não** implementado: sorteio de 1%/0,1%, drops de essência/ovo e o bônus de +30%.
+- Conferência: `python3 tools/e2e_brilhante.py` (caixas de layout e clipe idênticos entre normal e brilhante).
 
 ## Já decidido em outros documentos
 
