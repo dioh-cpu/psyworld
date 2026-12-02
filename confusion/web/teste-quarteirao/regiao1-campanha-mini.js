@@ -474,7 +474,80 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
     return false;
   }
 
-  function mostrarResultado(fase, res) {
+  let repeticao = null;
+  let limparControleRepeticao = null;
+  function pararRepeticao() {
+    repeticao = null;
+    limparControleRepeticao?.();
+  }
+  document.addEventListener('visibilitychange', () => { if (document.hidden) pararRepeticao(); });
+  window.addEventListener('pagehide', pararRepeticao);
+
+  function montarRepeticaoNoResultado(overlay, fase, save, suspenderAutoProxima) {
+    const repetirManual = overlay.querySelector('[data-rb-rep]');
+    if (!repetirManual) return;
+    const botao = document.createElement('button');
+    botao.type = 'button';
+    botao.className = 'rb-btn';
+    botao.dataset.cmRepetirAuto = fase.id;
+    const status = document.createElement('span');
+    status.className = 'rb-chip';
+    status.setAttribute('role','status');
+    repetirManual.after(botao, status);
+    let timer = null;
+    let removeuParaRepetir = false;
+    const pintar = (restante) => {
+      const ativo = restante != null;
+      botao.setAttribute('aria-pressed', String(ativo));
+      botao.textContent = ativo ? 'Cancelar repetição' : 'Repetição automática';
+      status.hidden = !ativo;
+      status.textContent = ativo ? `Repetir ${fase.id} em ${restante}s` : '';
+    };
+    const parar = () => {
+      clearInterval(timer);
+      timer = null;
+      pintar();
+    };
+    const contaUid = save.conta?.uid;
+    const seletorBloqueio = '#conta-gate.vis, #modal-exp.aberto:not([data-tela="descanso"]), #modal-config.aberto';
+    const podeContinuar = () => overlay.isConnected && !document.hidden && modal.classList.contains('aberto')
+      && !modal.inert && !document.querySelector(seletorBloqueio) && getSave() === save && save.conta?.uid === contaUid;
+    limparControleRepeticao = parar;
+    function armar() {
+      if (!podeContinuar()) { pararRepeticao(); return; }
+      suspenderAutoProxima?.();
+      repeticao = { fase: fase.id, save };
+      let segundos = 3;
+      pintar(segundos);
+      timer = setInterval(() => {
+        if (!podeContinuar()) { pararRepeticao(); return; }
+        segundos -= 1;
+        if (segundos > 0) { pintar(segundos); return; }
+        parar();
+        removeuParaRepetir = true;
+        fecharResultadoBatalha();
+        if (!iniciarLuta(fase.id, { repetirAuto: true })) pararRepeticao();
+      }, 1000);
+    }
+    botao.addEventListener('click', () => { if (timer) pararRepeticao(); else armar(); });
+    const teclado = (e) => {
+      if (timer && e.key === 'Escape') { pararRepeticao(); e.stopImmediatePropagation(); }
+    };
+    window.addEventListener('keydown', teclado, true);
+    const observarFechamento = new MutationObserver(() => {
+      if (overlay.isConnected) return;
+      observarFechamento.disconnect();
+      window.removeEventListener('keydown', teclado, true);
+      parar();
+      if (limparControleRepeticao === parar) limparControleRepeticao = null;
+      if (!removeuParaRepetir && repeticao?.fase === fase.id && repeticao.save === save) pararRepeticao();
+    });
+    observarFechamento.observe(document.body, { childList: true });
+    pintar();
+    if (repeticao?.fase === fase.id && repeticao.save === save) armar();
+  }
+
+  function mostrarResultado(fase, res, minimizada = false) {
     const proxId = !fase.escondida && fase.numero < 10 ? `${fase.capitulo}-${fase.numero + 1}` : null;
     const stCap = statusCapitulo(getSave(), fase.capitulo);
     const proxDesbl = Boolean(proxId && stCap?.fasesStatus?.some((f) => f.id === proxId && f.desbloqueada));
@@ -484,7 +557,11 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
     const destaqueBanner = res.premios?.ticketsPermanentes
       ? `🎉 Capítulo ${fase.capitulo} concluído! +${res.premios.ticketsPermanentes} Tickets Permanentes${res.premios.ticketsSemanais ? ` + ${res.premios.ticketsSemanais} Tickets Semanais!` : '!'}`
       : null;
-    mostrarResultadoBatalha({
+    const save = getSave();
+    const liberarRepeticao = res.venceu === true && !res.rapida && !pendencia;
+    if (!liberarRepeticao || minimizada || repeticao?.save !== save || repeticao?.fase !== fase.id) pararRepeticao();
+    let suspenderAutoProxima;
+    const overlay = mostrarResultadoBatalha({
       origem: 'campanha-mini',
       titulo: res.rapida ? '⏩ Batalha Rápida Concluída' : res.venceu ? '🏆 Vitória na Campanha Mini!' : '💀 Derrota',
       subtitulo: `Fase ${fase.id} · ${fase.nome}`,
@@ -498,6 +575,9 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
       xpPorOnirico: res.premios?.xpFormacao || 0,
       premios: res.premios,
       podeProxima: proxDesbl && !pendencia,
+      suspenderAutoProxima: Boolean(repeticao),
+      aoIniciarAutoProxima: pararRepeticao,
+      aoPrepararSuspensaoAutoProxima: (suspender) => { suspenderAutoProxima = suspender; },
       rotuloProxima: 'Próxima fase →',
       onProxima: () => {
         faseSelId = proxId;
@@ -508,15 +588,18 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
       onRepetir: () => iniciarLuta(fase.id),
       rotuloVoltar: pendencia ? (ensinarInvocacao ? 'Resgatar 10 invocações grátis' : 'Abrir Equipe') : '🗺️ Mapa',
       destaqueVoltar: pendencia,
-      onVoltar: () => { if (!abrirPendenciaTutorial()) renderMapa(); },
+      onVoltar: () => { pararRepeticao(); if (!abrirPendenciaTutorial()) renderMapa(); },
     });
+    if (liberarRepeticao) montarRepeticaoNoResultado(overlay, fase, save, suspenderAutoProxima);
   }
 
   function fecharResultado() {
+    pararRepeticao();
     fecharResultadoBatalha();
   }
 
-  function iniciarLuta(faseId) {
+  function iniciarLuta(faseId, { repetirAuto = false } = {}) {
+    if (!repetirAuto) pararRepeticao();
     if (abrirPendenciaTutorial()) return;
     if (batalhaBloqueando?.()) { mostrarToast?.('Já existe uma batalha em andamento.'); return; }
     const save = getSave();
@@ -564,9 +647,10 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
         salvar?.();
         atualizarHud?.();
         renderMapa();
-        mostrarResultado(fase, res);
+        mostrarResultado(fase, res, _eraMin);
       },
     });
+    return true;
   }
 
   function render() {
@@ -577,6 +661,7 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
   modal.addEventListener('click', (e) => {
     const t = e.target.closest('button, [data-cm-cap]');
     if (!t) return;
+    pararRepeticao();
     if (t.hasAttribute('data-cm-curva-piloto')) {
       usarCurvaPiloto = !usarCurvaPiloto;
       try { window.sessionStorage.setItem(CHAVE_CURVA_MINI_PILOTO, usarCurvaPiloto ? '1' : '0'); } catch {}
@@ -667,6 +752,7 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
   });
 
   function abrir(capitulo = null) {
+    pararRepeticao();
     if (abrirPendenciaTutorial()) return;
     if (capitulo && statusCapitulo(getSave(), capitulo)?.desbloqueado) {
       capAtual = capitulo;
@@ -681,6 +767,7 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
   }
 
   function suspenderParaEquipe(ativo) {
+    if (ativo) pararRepeticao();
     if (modal.inert === ativo) return;
     modal.inert = ativo;
     modal.classList.toggle('cm-equipe-aberta', ativo);

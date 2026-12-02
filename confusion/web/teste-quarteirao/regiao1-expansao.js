@@ -1,6 +1,7 @@
 import { previaEquipamentoMini } from './regiao1-ficha-equip-mini.js';
 import { CSS_FICHA_EVOLUCAO, renderTrilhaEvolucao } from './regiao1-ficha-evolucao-ui.js';
 import { temaDeEquipe, retratoEquipe, arteHabilidadeEquipe } from './regiao1-equipe-arte.js';
+import { CSS_HABILIDADES_EQUIPE, instalarDetalhesHabilidadesEquipe, renderHabilidadeEquipe } from './regiao1-equipe-habilidades-ui.js';
 import { atualizarColecaoFormacao, atualizarPedidoFormacao, CSS_FORMACAO, lerMinimosFormacao, novosFiltrosFormacao, renderFormacao } from './regiao1-formacao-ui.js';
 import { instalarArrasteFormacao } from './regiao1-formacao-gestos.js';
 import { aplicarPresetFormacao, autoFormarEquipe, criarPresetFormacao, excluirPresetFormacao, presetsFormacao } from './regiao1-formacao-regras.js';
@@ -11,6 +12,7 @@ import * as R from './regiao1-exp-regras.js';
 import { MARCOS, CACADAS, POS_CACADA, FAB, PROFISSOES, CONTRATOS, ICONE_CONTRATO, CALABOUCO, CRISE, HV, MOLDURAS_BANNER, arteMoldura } from './regiao1-exp-dados.js';
 import { coletarTudo, prontoParaColetar, candidatasObra, enfileirarObras, previsaoLote, fabricarLote, repetirUltimoLote, gestaoDe, capacidade, bonusProfissao } from './regiao1-gestao-regras.js';
 import { ARTE_DA_ESPECIE, ELEMENTO_DA_ESPECIE, linhaDaEspecie } from '../species.js';
+import { REINOS } from '../reinos.js';
 import { NOME_ELEMENTO } from '../core.js';
 import { LIMITE_ALIADOS, criarUnidade, chanceCriticoCampanhaMini } from './regiao1-estrategia-regras.js';
 import { arteDoIndividuo } from './regiao1-halloween-dados.js';
@@ -23,8 +25,7 @@ import { revelarInvocacao } from './regiao1-revelacao.js';
 import { BOSSES_REGIAO1 } from './regiao1-estado.js';
 import { CHEFES_REVANCHE_CATALOGO, statusRevancheChefe, iniciarRevancheChefe, concluirRevancheChefe, previsaoCraftChefe, craftarChefe, bonusCategoriaPoder } from './regiao1-revanche-regras.js';
 import { essenciasDe, ESSENCIAS_PARES } from './regiao1-campanha-mini-regras.js';
-import { consultarEvolucaoForma, ONDE_CONSEGUIR_FRAGMENTOS, ONDE_CONSEGUIR_ESSENCIAS, parEssenciaDoElemento } from './regiao1-regras-sonho.js';
-import { ONDE_CONSEGUIR_RELIQUIAS } from './regiao1-reliquias-regras.js';
+import { consultarEvolucaoForma } from './regiao1-regras-sonho.js';
 import { renderizarPainelMissoes, tratarCliqueMissoes, temAvisoMissoes } from './regiao1-missoes-ui.js';
 import { renderizarPainelTorres, tratarCliqueTorres } from './regiao1-torres-ui.js';
 import { renderizarPainelCalaboucos, tratarCliqueCalaboucos } from './regiao1-calaboucos-ui.js';
@@ -83,7 +84,6 @@ const slugSonho = (el) => { const k = String(el || 'neutro').toLowerCase().norma
 const dur = (ms) => { const t = Math.max(0, Math.ceil(ms / 1000)); return t >= 3600 ? `${Math.floor(t / 3600)}h${String(Math.floor((t % 3600) / 60)).padStart(2, '0')}` : t >= 60 ? `${Math.floor(t / 60)}min${String(t % 60).padStart(2, '0')}s` : `${t}s`; };
 const RARO = { comum: '#9ca3af', incomum: '#4ade80', rara: '#60a5fa', epica: '#c084fc', lendaria: '#fbbf24' };
 const COR_TIER = { 1: '#9ca3af', 2: '#4ade80', 3: '#60a5fa', 4: '#c084fc', 5: '#fbbf24' };
-const fmtPct = (b) => `vida +${Math.round((b.hp || 0) * 100)}% · atq +${Math.round((b.atk || 0) * 100)}% · def +${Math.round((b.def || 0) * 100)}%`;
 const badgeEstrelas = (n, curto = false) => {
   const f = faixaEstrela(n);
   return `<span class="exp-est ${f.arcoIris ? 'arco' : ''}" style="--cor-est:${f.cor}">${curto ? `${f.estrelas}★` : `${'★'.repeat(f.nivelNaFaixa)}${'☆'.repeat(6 - f.nivelNaFaixa)} ${f.estrelas}★ (${esc(f.nome)})`}</span>`;
@@ -129,6 +129,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
   const css = document.createElement('style');
   css.textContent = `
     ${CSS_FORMACAO}
+    ${CSS_HABILIDADES_EQUIPE}
     #btn-fazenda, #btn-reinos, #mochila-esferas, label:has(#ac-capturar), .bar-row:has(#bar-san-fill) { display: none !important; }
     #exp-nav { position: fixed; left: 50%; bottom: calc(8px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 7; display: none; gap: 5px; max-width: calc(100vw - 300px); flex-wrap: wrap; justify-content: center; }
     #exp-nav button { min-height: 34px; padding: 3px 9px; font-size: 12px; }
@@ -640,11 +641,9 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     #modal-exp .mv1-ficha { background: linear-gradient(rgba(18,10,28,.82), rgba(18,10,28,.92)), url('../../../assets/confusion/interface/menus-v1/ficha/fundo.webp') center / cover no-repeat; border-color: #fb923c; }
     #modal-exp .mv1-chefes-topo { background: linear-gradient(rgba(18,10,28,.72), rgba(18,10,28,.9)), url('../../../assets/confusion/interface/menus-v1/chefes/fundo.webp') center / cover no-repeat; }
     #modal-exp .mv1-receita { background: linear-gradient(rgba(18,10,28,.72), rgba(18,10,28,.85)), url('../../../assets/confusion/interface/menus-v1/chefes/receita.png') center / 100% 100% no-repeat; padding: 6px 8px; border-radius: 8px; margin-top: 5px; }
-    #modal-exp .ficha-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; margin: 6px 0; }
-    #modal-exp .ficha-stat { background: #221229; border-radius: 7px; padding: 5px; text-align: center; font-size: 11px; }
-    #modal-exp .ficha-stat b { display: block; font-size: 13px; color: #fde68a; }
-    #modal-exp .ficha-numeros-titulo { font-size:13px; margin:4px 0 0; }
     #modal-exp .ficha-equip-mini { padding:6px 8px; background:#142535; border-radius:5px; font-size:12px; line-height:1.4; color:#eff8ff; }
+    #modal-exp #ficha-onirico :is([data-ficha-fechar],[data-evo-forma]) {min-height:44px;}
+    #modal-exp .ficha-equip-mini summary {cursor:pointer;font-weight:700;padding-block:4px;}
     #modal-exp .ficha-equip-mini p { margin:3px 0; }
     #modal-exp .ficha-equip-mini small { color:#d1e4f1;font-size:11px; }
     #modal-exp .ficha-equip-mini-resultados { display:flex; gap:3px 12px; flex-wrap:wrap; }
@@ -711,7 +710,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     #modal-exp .ref-tag small, #modal-exp .inv-stage-head small, #modal-exp .inv-ator-info span,
     #modal-exp .inv-cadencia-arte figcaption, #modal-exp .inv-marco,
     #modal-exp .energia-pill small, #modal-exp .equipe-pocoes p,
-    #modal-exp .ficha-stat, #modal-exp .hab-item, #modal-exp .cr-etapas span {
+    #modal-exp .hab-item, #modal-exp .cr-etapas span {
       font-size: 13px !important;
       line-height: 1.3;
     }
@@ -756,6 +755,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
   estiloFichaEvolucao.textContent = CSS_FICHA_EVOLUCAO;
   document.head.append(estiloFichaEvolucao);
   modal.innerHTML = '<div class="modal-card exp-card" role="dialog" aria-modal="true"><header class="modal-head"><h3 id="exp-titulo"></h3><span id="exp-recursos" class="modal-recursos" hidden></span><button class="btn-sec" id="exp-rever" hidden>Rever tutorial</button><button class="btn-fechar" id="exp-fechar" aria-label="Fechar">✕</button></header><nav class="exp-abas" id="exp-abas"></nav><div class="exp-corpo" id="exp-corpo"></div></div>';
+  instalarDetalhesHabilidadesEquipe(modal);
   document.body.append(modal);
   const crise = document.createElement('div'); crise.id = 'exp-crise'; document.body.append(crise);
   const $ = (q) => modal.querySelector(q);
@@ -804,6 +804,16 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     if (ELENCO_INV_V1.has(sl)) return INV_V1(`elenco/${sl}.webp`);
     return artePequena(esp);
   }
+  function formaCatalogoRefugio(m) {
+    if (!m || linhaDaEspecie(m.especie)) return null;
+    const sl = slugArt(m.especie);
+    if (INICIAIS_REPOUSO.has(sl) || ELENCO_INV_V1.has(sl) || sl === 'abyssar') return null;
+    const lin = Object.values(REINOS).flatMap((r) => r.linhagens || []).find((l) => l.nome === m.especie);
+    const custom = m.arteForma || m.arte;
+    if (!lin?.formas?.length || (custom && !lin.formas.includes(custom) && custom !== lin.arte)) return null;
+    const fase = Math.max(1, Math.min(3, Math.floor(Number(m.formaFase ?? 1) || 1)));
+    return lin.formas[fase - 1] ? { fase, arte: lin.formas[fase - 1] } : null;
+  }
   function arteRepouso(m) {
     const sl = slugArt(m?.especie);
     if (sl === 'abyssar') return IMG('assets/confusion/interface/eventos/halloween/oniricos/abyssar/03-capa.png');
@@ -816,8 +826,8 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     if (fase >= 1 && fase <= 3) return fase;
     return tier >= 5 ? 3 : tier >= 4 ? 2 : 1;
   }
-  function urlsAnimacaoRefugio(m, tier) {
-    const forma = formaAnimacaoRepouso(m, tier);
+  function urlsAnimacaoRefugio(m, tier, faseCatalogo) {
+    const forma = faseCatalogo ?? formaAnimacaoRepouso(m, tier);
     const idle = resolverAnimacaoOnirico(m?.especie, 'idle', 'frente', forma);
     const andar = resolverAnimacaoOnirico(m?.especie, 'andar', 'frente', forma);
     if (!idle || !andar) return null;
@@ -861,12 +871,13 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     const palcoHtml = listaEq.map((m, i) => {
       const tier = tierDaUnidade(m);
       const porte = listaEq.length === 1 ? 1 : ([0.68, 0.76, 0.83, 0.91, 1][tier - 1] ?? .83);
-      const repouso = arteRepouso(m); // Retorna uma URL relativa ao documento.
+      const formaCatalogo = formaCatalogoRefugio(m);
+      const repouso = formaCatalogo ? IMG(formaCatalogo.arte) : arteRepouso(m);
       const art = esc(repouso);
-      const caminhoCanonico = ARTE_DA_ESPECIE[m.especie];
+      const caminhoCanonico = formaCatalogo ? null : ARTE_DA_ESPECIE[m.especie];
       const arteAlternativa = caminhoCanonico && IMG(caminhoCanonico) !== repouso
         ? ` data-ref-arte-alternativa="${esc(new URL(IMG(caminhoCanonico), import.meta.url).href)}"` : '';
-      const anim = urlsAnimacaoRefugio(m, tier);
+      const anim = urlsAnimacaoRefugio(m, tier, formaCatalogo?.fase);
       const video = anim ? `<video class="ref-anim" muted loop autoplay playsinline preload="metadata" src="${anim.idle}" data-ref-idle="${anim.idle}" data-ref-andar="${anim.andar}" ${anim.limparFundoAndar ? 'data-ref-limpar-fundo' : ''} aria-hidden="true"></video>` : '';
       return `<button class="ref-onirico" data-desc-ficha="${m.uid}" style="--ref-porte:${porte}" title="Abrir ficha de ${esc(m.especie)}">
         <span class="ref-sprite-wrap"><img class="ref-sprite" style="animation-delay:${(i * 0.45).toFixed(2)}s" src="${art}" alt="${esc(m.especie)}"${arteAlternativa}>${video}</span>
@@ -1085,15 +1096,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     const atual = save();
     const f = fichaOnirico(m, atual);
     if (!f) return '';
-    const miniEquip = previaEquipamentoMini(atual, m);
-    const numeroMini = (n) => n.toLocaleString('pt-BR');
-    const alteraMini = miniEquip && Object.values(miniEquip).some((v) => v.delta !== 0);
-    const itensMini = alteraMini ? [['HP', miniEquip.hp], ['Ataque', miniEquip.atk], ['Defesa', miniEquip.def]].map(([rotulo, v]) =>
-      `<span>${rotulo} <b>${numeroMini(v.total)}</b>${v.delta ? ` <span class="ficha-equip-mini-ganho">(${v.delta > 0 ? '+' : ''}${numeroMini(v.delta)})</span>` : ''}</span>`
-    ).join('') : '';
-    const corR = RARO[f.raridade] || COR_TIER[f.tier] || '#cbd5e1';
     const arv = f.arvore;
-    const tagPoder = f.categoriaPoder === 'chefe_recrutado' ? ' · 👑 Chefe (+20%)' : f.categoriaPoder === 'exclusivo_banner' ? ' · 🌟 Exclusivo (+30%)' : '';
     const evo = consultarEvolucaoForma(save(), idx);
     const essHtml = evo?.custoEssencias
       ? ['menor', 'media', 'maior']
@@ -1117,57 +1120,22 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       </div>` : `<p class="cw-evo-requisitos">${arv.possuiArvore ? 'Forma final alcançada.' : 'Esta espécie não tem outra forma cadastrada.'}</p>`;
     const arvoreHtml = renderTrilhaEvolucao({ u:m, arv, evo, esc, img:IMG, requisitosNormal });
     return `<div class="bl mv1-ficha cw-ficha-evo" id="ficha-onirico">
-      <div class="card-on">
-        <div style="flex:1;min-width:0">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap">
-            <h4>${esc(f.especie)} · Nv.${f.nivel} · T${f.tier} de origem</h4>
-            <div style="display:flex;gap:5px;flex-wrap:wrap">
-              <button class="btn-pri" data-ficha-escalar="${m.uid}">⚔️ Escalar</button>
-              <button class="btn-sec" data-ficha-fechar="1">← Voltar à Equipe</button>
-            </div>
-          </div>
-        </div>
+      <div class="card-on" style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap">
+        <h4>${esc(f.especie)}</h4>
+        <button class="btn-sec" data-ficha-fechar="1">← Voltar à Equipe</button>
       </div>
       ${arvoreHtml}
-          <p><span style="color:${corR}"><b>T${f.tier}</b> (${esc(f.raridade)})</span> · ${badgeEstrelas(f.estrelas)} · ${esc(f.elemento)} · <b>${f.classeInfo?.icone || ''} ${esc(f.classe)}</b>${tagPoder}</p>
-          <p class="mut">Bônus T${f.tier}: ${fmtPct(f.bonusTier)} · Bônus ${f.estrelas}★: ${fmtPct(f.bonusEstrelas)}</p>
-
-
-          <h5 class="ficha-numeros-titulo">Atributos sem equipamento</h5>
-          <div class="ficha-grid">
-            <div class="ficha-stat"><span>HP</span><b>${f.hp}</b></div>
-            <div class="ficha-stat"><span>Ataque</span><b>${f.ataque}</b></div>
-            <div class="ficha-stat"><span>Defesa</span><b>${f.defesa}</b></div>
-            <div class="ficha-stat"><span>Velocidade</span><b>${f.velocidade}</b></div>
-          </div>
-          <div class="ficha-equip-mini">
-            <b>Equipamento atual na Campanha Mini normal</b>
-            ${alteraMini ? `<p class="ficha-equip-mini-resultados">${itensMini}</p><small>Inclui relíquias e arma única equipadas. Sem buffs de luta ou Curva de teste.</small>`
-              : miniEquip ? '<p>O equipamento atual não muda HP, Ataque ou Defesa.</p>' : '<p>Sem relíquia ou arma única equipada.</p>'}
-          </div>
-      <div style="margin-top:6px"><b>Habilidades (${f.habilidades.length})</b>${f.habilidades.map((hb) => `
-        <div class="hab-item">
-          <b>${hb.icone} ${esc(hb.nome)}</b> · <span class="mut">Recarga: ${hb.recarga} turno${hb.recarga > 1 ? 's' : ''}</span>
-          ${hb.efeitos.length ? `<div>Efeitos: ${hb.efeitos.map((ef) => `${ef.icone} ${esc(ef.nome)} (${ef.turnos}t)`).join(', ')}</div>` : ''}
-        </div>`).join('')}
-      </div>
-      ${(() => {
-        const elChave = String(m.elemento || f.elemento || 'neutro').toLowerCase();
-        const fontesFrag = ONDE_CONSEGUIR_FRAGMENTOS[elChave]?.fontes || [];
-        const parId = parEssenciaDoElemento(elChave);
-        const infoEss = ONDE_CONSEGUIR_ESSENCIAS[parId];
-        const fontesArma = ONDE_CONSEGUIR_RELIQUIAS?.armaUnica?.fontes || [];
-        const linFrag = fontesFrag.length ? `<div><b style="color:#fde68a">✨ Fragmentos (${esc(f.elemento)}):</b> ${fontesFrag.map((x) => `${esc(x.modo)} (${esc(x.local)})`).join(' · ')}</div>` : '';
-        const linEss = infoEss?.fontes?.length ? `<div><b style="color:#fde68a">💠 ${esc(infoEss.nome)}:</b> ${infoEss.fontes.map((x) => `${esc(x.modo)} (${esc(x.local)})`).join(' · ')}</div>` : '';
-        const linArma = fontesArma.length ? `<div><b style="color:#fde68a">⚔️ Arma Única:</b> ${fontesArma.map((x) => `${esc(x.modo)} (${esc(x.local)})`).join(' · ')}</div>` : '';
-        return (linFrag || linEss || linArma)
-          ? `<div style="margin-top:8px;padding:7px 9px;border-radius:9px;background:rgba(12,18,36,.88);border:1px solid rgba(125,211,252,.38);font-size:11px;color:#f1e7dd;line-height:1.45">
-              <div style="font-weight:700;color:#7dd3fc;margin-bottom:3px">🗺️ Onde conseguir recursos de evolução e equipamento</div>
-              ${linFrag}${linEss}${linArma}
-            </div>`
-          : '';
-      })()}
     </div>`;
+  }
+  function renderComparacaoMini(m) {
+    const perfil = previaEquipamentoMini(save(), m);
+    if (!perfil || !Object.values(perfil).some((v) => v.delta !== 0)) return '';
+    const num = (n) => n.toLocaleString('pt-BR');
+    const itens = [['HP', perfil.hp], ['Ataque', perfil.atk], ['Defesa', perfil.def]].map(([rotulo, v]) =>
+      `<span>${rotulo} <b>${num(v.total)}</b>${v.delta ? ` <span class="ficha-equip-mini-ganho">(${v.delta > 0 ? '+' : ''}${num(v.delta)})</span>` : ''}</span>`
+    ).join('');
+    return `<details class="ficha-equip-mini"><summary>Com equipamento na Mini normal</summary>
+      <p class="ficha-equip-mini-resultados">${itens}</p><small>Relíquias e arma única; sem buffs ou Curva de teste.</small></details>`;
   }
   function renderPocoesEquipe(uid) {
     const m = (save().idle.equipe || []).find((o) => o.uid === uid);
@@ -1274,12 +1242,12 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
           <progress class="eq-medidor-xp" value="${xpNoNivel}" max="${xpPara(ff.nivel)}" title="${xpNoNivel} / ${xpPara(ff.nivel)} XP" aria-label="Experiência para o próximo nível"></progress>
           <h4>Atributos</h4>
           ${conjuntosAtributos.map(([icone,nome,valor,sufixo = '']) => `<div class="eq-sheet-stat"><span><i aria-hidden="true">${icone}</i> ${nome}</span><b>${Number(valor).toLocaleString('pt-BR')}${sufixo}</b></div>`).join('')}
+          ${renderComparacaoMini(emFoco)}
           <h4>Habilidades</h4>
-          <ul class="eq-hab-lista">${ff.habilidades.map((hb) => {
+          <ul class="eq-hab-lista">${ff.kitCombate.map((hb) => {
             const arte = arteHabilidadeEquipe(hb, ff.elemento);
-            return `<li data-eq-hab="${esc(hb.id)}"><div class="eq-hab-icone" aria-hidden="true" style="--hab-luz:${arte.luz}">${arte.caminho ? `<img src="${IMG(arte.caminho)}" alt="">` : arte.svg}</div>
-              <div><b>${esc(hb.nome)}</b><small>Recarga: ${hb.recarga} turno${hb.recarga === 1 ? '' : 's'}</small>
-              ${hb.efeitos.length ? `<small class="eq-hab-efeito">${hb.efeitos.map((ef) => `${esc(ef.nome)} (${ef.turnos}t)`).join(' · ')}</small>` : ''}</div></li>`;
+            const icone = `<span class="eq-hab-icone" aria-hidden="true" style="--hab-luz:${arte.luz}">${arte.caminho ? `<img src="${IMG(arte.caminho)}" alt="">` : arte.svg}</span>`;
+            return renderHabilidadeEquipe(hb, ff, icone, esc);
           }).join('')}</ul>` : '<h3>Nenhum Onírico</h3><p>Nenhum Onírico corresponde aos filtros.</p>'}
       </section>
       <section class="eq-sheet-panel eq-sheet-stage" aria-label="Retrato de corpo inteiro e equipamentos do Onírico">
@@ -1461,7 +1429,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       if (resultado.ok) salvar();
       return true;
     }
-    if (d.fichaFechar) { fichaUid = null; $('#exp-corpo').scrollTop = 0; return true; }
+    if (d.fichaFechar) { uidEquipeFoco = fichaUid || uidEquipeFoco; fichaUid = null; $('#exp-corpo').scrollTop = 0; return true; }
     if (d.fichaAbrir) { fichaUid = d.fichaAbrir; $('#exp-corpo').scrollTop = 0; return true; }
     if (d.fichaEscalar) { abrirFormacao(); buscaFormacao = idle.equipe?.find((m) => m.uid === d.fichaEscalar)?.especie || ''; return true; }
     if (d.evoForma !== undefined) {
@@ -2169,7 +2137,11 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       render(); return;
     }
     if (Date.now() - (window.__eqArrastou || 0) < 300 && d.eqVaga !== undefined) return;
-    if (tocarEquipe(d)) { render(); return; }
+    if (tocarEquipe(d)) {
+      render();
+      if (d.fichaFechar) modal.querySelector('.eq-leitura-ficha')?.focus({ preventScroll: true });
+      return;
+    }
     if (d.membroCombate !== undefined) {
       const idle = save().idle, indice = Number(d.membroCombate);
       if (!Number.isInteger(indice) || !idle.equipe?.[indice]) return;
