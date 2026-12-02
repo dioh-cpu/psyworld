@@ -376,6 +376,12 @@ const DIRECAO_SPRITE_ARENA = new Map([
   ['assets/confusion/interface/batalha/poses/vaelirion/horizontal.png', 'esquerda'],
   ['assets/confusion/interface/estrategia/reinos/01/oniricos/xistolim/03.png', 'esquerda'],
   ['assets/confusion/interface/estrategia/reinos/02/oniricos/zunifaisca/03.png', 'esquerda'],
+  // Artes reaproveitadas pelos Calabouços que olham para a direita no arquivo.
+  ['assets/confusion/interface/estrategia/reinos/03/chefe.webp', 'direita'],
+  ['assets/confusion/interface/estrategia/reinos/09/chefe.png', 'direita'],
+  ['assets/confusion/interface/estrategia/reinos/11/chefe.png', 'direita'],
+  ['assets/confusion/interface/estrategia/reinos/03/oniricos/quenavento/03.png', 'direita'],
+  ['assets/confusion/interface/estrategia/reinos/07/oniricos/lapiolho/03.png', 'direita'],
 ]);
 
 export function spriteNoCampo(u, artes) {
@@ -567,13 +573,23 @@ export function criarArena(host, { artes = {} } = {}) {
       const destino = posicaoOndaMini(o.para, o.total);
       const reduzido = matchMedia('(prefers-reduced-motion: reduce)').matches;
       if (!reduzido) {
-        aliados.forEach(({ el }) => {
+        const andantes = aliados.filter(({ el }) => {
           el.classList.add('marcha-onda-mini');
-          el._anim?.definirAcao('andar', 'direita', { fallbackEstatico: true });
+          return el._anim?.definirAcao('andar', 'direita', { fallbackEstatico: true }) === true;
         });
+        // Quem tem clipe de andar precisa estar andando quando o chão começa a
+        // rolar; senão a troca de vídeo esconde a caminhada em boa parte da marcha.
+        const marcador = { cancel() {} };
+        rolagemOndas = marcador;
+        const limiteEspera = performance.now() + (rapido ? 400 : 800);
+        while (andantes.some(({ el }) => el.isConnected && !el._anim?.ativo?.()) && performance.now() < limiteEspera) {
+          await new Promise((r) => requestAnimationFrame(r));
+        }
+        if (rolagemOndas !== marcador || !campo.isConnected) { faixa.remove(); return; }
         const inicio = camada.style.transform;
         camada.style.transform = destino;
-        const anim = camada.animate([{ transform: inicio }, { transform: destino }], { duration: t, easing: 'ease-in-out' });
+        // Velocidade constante acompanha o ciclo do clipe de andar.
+        const anim = camada.animate([{ transform: inicio }, { transform: destino }], { duration: t, easing: 'linear' });
         rolagemOndas = anim;
         await anim.finished.catch(() => {});
         if (rolagemOndas === anim) {
