@@ -1,6 +1,7 @@
 import { POSTOS_QA, CICLO_QA_MS, novaFazendaQA, designarQA, retirarQA, rendimentoQA, vagasOcupadas, produzirQA, pilotoDisponivelQA } from './fazenda-qa-modelo.mjs';
 import { resolverAnimacaoOnirico } from './regiao1-poses.js';
 import { ARTE_DA_ESPECIE } from '../species.js';
+import { montarVistaFazenda } from './fazenda-qa-espacial.mjs';
 
 const porId = id => document.getElementById(id);
 if (!pilotoDisponivelQA(new URL(location.href))) porId('mensagem').textContent = 'Abra o link de teste da Lab ou o endereço local com ?piloto=1.';
@@ -9,9 +10,12 @@ else iniciar();
 function iniciar() {
   const s=novaFazendaQA(), reduzir=matchMedia('(prefers-reduced-motion: reduce)');
   let passo=0;
+  const espacial=new URLSearchParams(location.search).get('vista')==='espacial';
+  document.body.classList.toggle('fazenda-espacial',espacial);
   for (const [k,d] of Object.entries(POSTOS_QA)) {
     porId('postos').insertAdjacentHTML('beforeend',`<article class="posto" data-posto="${k}"><h2>${d.nome} · ${d.elemento}</h2><small data-rendimento></small><div class="patrulha" aria-hidden="true"></div><form><select aria-label="Onírico para ${d.nome}"><option value="">Escolher Onírico</option></select><button type="submit">Designar</button></form><ul class="atribuicoes"></ul></article>`);
   }
+  const espacialUI=espacial?montarVistaFazenda({postos:porId('postos')}):null;
   const nav=porId('qa-nav'); nav.hidden=false;
   nav.addEventListener('click', e => {
     const tela=e.target.dataset.tela; if (!tela) return;
@@ -39,12 +43,12 @@ function iniciar() {
       select.replaceChildren(new Option('Escolher Onírico',''),...livres.map(u=>new Option(`${u.especie} · T${u.tier} (${u.uid})`,u.uid)));
       if (livres.some(u=>u.uid===anterior)) select.value=anterior;
       card.querySelector('form button').disabled=!livres.length||ocupadas.length>=s.maxVagas;
-      card.querySelector('[data-rendimento]').textContent=`+${rendimentoQA(s,k)} ${p.material.toLowerCase()} por ciclo de teste`;
+      card.querySelector('[data-rendimento]').textContent=`+${rendimentoQA(s,k)} ${p.material.toLowerCase()} por ciclo de teste${espacial?' · base 1, mesmo vazio':''}`;
       card.querySelector('.atribuicoes').innerHTML=s.postos[k].map(uid=>{
         const u=s.elenco.find(x=>x.uid===uid);
-        return `<li>${u.especie} · T${u.tier} <button type="button" data-retirar="${uid}" aria-label="Retirar ${u.especie} ${uid}">Retirar</button></li>`;
+        return `<li>${u.especie} · T${u.tier}${espacial?` · +${1+u.tier} por ciclo`:''} <button type="button" data-retirar="${uid}" aria-label="Retirar ${u.especie} ${uid}">Retirar</button></li>`;
       }).join('');
-      const cena=card.querySelector('.patrulha');
+      const cena=espacialUI?.cenas.get(k)||card.querySelector('.patrulha');
       for (const no of [...cena.children]) if (!s.postos[k].includes(no.dataset.uid)) no.remove();
       for (const uid of s.postos[k]) if (!cena.querySelector(`[data-uid="${uid}"]`)) {
         const u=s.elenco.find(x=>x.uid===uid), no=document.createElement('div');

@@ -27,6 +27,31 @@ nav button[aria-pressed="true"]{background:#337578}
 @media(max-width:560px){#postos{grid-template-columns:1fr}}
 @media(max-height:470px){body{padding:6px}p{font-size:.84em}}
 @media(prefers-reduced-motion:reduce){.trabalhador :is(video,img){transition:none}}
+
+.fazenda-espacial #postos{display:grid;grid-template-columns:minmax(0,2.2fr) minmax(170px,1fr);align-items:start}
+.fazenda-espacial #postos article .patrulha{display:none}
+#fazenda-cenario{position:relative;aspect-ratio:16/9;isolation:isolate;overflow:hidden;border-radius:10px;background:var(--cenario-fazenda) center/100% 100% no-repeat,linear-gradient(#92b8c0 0 34%,#77925b 35% 84%,#537444);box-shadow:0 3px 9px #070e1499}
+#fazenda-cenario .cw-posto-cena{position:absolute;left:var(--x);top:var(--y);width:var(--w);height:var(--h);padding:0;transform:translate(-50%,-100%);background:none;display:flex;align-items:end;justify-content:center;border:0}
+.cw-posto-cena>img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:center bottom;pointer-events:none}
+.cw-posto-cena .patrulha{position:absolute;inset:auto -12% -39%;height:60%;margin:0;background:none;pointer-events:none}
+.cw-posto-cena .patrulha:empty::after{content:none}
+.cw-posto-cena .trabalhador :is(img,video){max-width:68%;width:62%;max-height:96%;left:35%;bottom:2%}
+.cw-posto-cena .trabalhador[data-pos="esquerda"] :is(img,video){left:4%}
+.cw-posto-titulo{position:relative;bottom:2%;color:#fff;background:#132339e8;border-radius:6px;padding:3px 6px;font-size:clamp(11px,1.4vw,16px)}
+.cw-posto-cena[aria-pressed=true] .cw-posto-titulo{background:#254749;outline:2px solid #c3fbf3}
+.cw-posto-cena:is([data-ovo=pronto],[data-ovo=recolhido]) .cw-posto-titulo::after{content:' ✨'}
+.fazenda-espacial #postos article{min-width:0}
+.fazenda-espacial #mensagem:empty{min-height:0}
+@media(max-height:430px) and (orientation:landscape){
+ .fazenda-espacial h1{font-size:17px}
+ .fazenda-espacial #qa-nav{margin:4px 0 6px;gap:5px}
+ .fazenda-espacial #qa-nav button{min-height:32px;font-size:13px}
+ .fazenda-espacial #qa-nav span{font-size:12px}
+ .fazenda-espacial #mensagem{font-size:12px}
+ .fazenda-espacial #fazenda-cenario{width:min(100%,calc((100dvh - 140px) * 1.777778));justify-self:center}
+ .fazenda-espacial #postos article{max-height:calc(100dvh - 140px);overflow:auto}
+}
+@media(max-width:560px){.fazenda-espacial #postos{grid-template-columns:1fr}}
 </style></head><body>
 <h1>Fazenda · piloto da Lab</h1><p>Sandbox sem save real. Tempos, materiais e bônus são exemplos de teste. Não produz com a página fechada.</p>
 <nav id="qa-nav" hidden><button data-tela="postos" aria-pressed="true">Postos</button><button data-tela="mochila" aria-pressed="false">Mochila de teste</button><span id="vagas"></span><span id="ciclo"></span></nav>
