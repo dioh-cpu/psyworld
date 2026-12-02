@@ -6,6 +6,7 @@ import { POCOES, aplicarXp, tierDe, estrelasDe, faixaEstrela, bonusEstrelas, inf
 import { KITS } from './regiao1-batalha-habilidades.js';
 import { membrosFormacao } from './regiao1-exp-regras.js';
 import { revelarInvocacao } from './regiao1-revelacao.js';
+import { deveTocarAbertura, tocarAberturaBanner } from './regiao1-abertura-banner.js';
 const AVISO_TORRE_HALLOWEEN = 'Conclua o capítulo 8 da Campanha Mini para liberar a Torre de Halloween.';
 
 
@@ -141,7 +142,7 @@ export function iniciarHalloween({ getSave, salvar, mostrarToast, abrirModal, fe
   modal.innerHTML = '<div class="modal-card hw-card" role="dialog" aria-modal="true"><header class="modal-head"><h3>🎃 Halloween</h3><button class="btn-fechar" id="hw-fechar" aria-label="Fechar">✕</button></header><nav class="abas" id="hw-abas"></nav><div class="corpo" id="hw-corpo"></div></div>';
   document.body.append(modal); const $ = (q) => modal.querySelector(q);
   const ABAS = ['Banner', 'Coleção', 'Torre', 'Loja'];
-  let aba = 0, confirmar = null, ultimos = [], dif = 1, autoAvancar = false, emTorre = null, verCapaHW = false;
+  let aba = 0, confirmar = null, ultimos = [], dif = 1, autoAvancar = false, emTorre = null, verCapaHW = false, aberturaVista = false;
 
   // O banner continua condicionado apenas à edição; apenas Banner e Torre exigem o capítulo da Mini.
   const liberado = () => H.eventoAtivo();
@@ -154,6 +155,7 @@ export function iniciarHalloween({ getSave, salvar, mostrarToast, abrirModal, fe
     if (!H.halloweenCapitulo8Concluido(save())) return `<section class="bl">
       <img class="hw-capa-full" src="../../../assets/confusion/interface/banners-v2/halloween.webp" onerror="this.onerror=null;this.src='${INV_HW('capas/halloween.webp')}'" alt="Oníricos do Banner de Halloween">
       <h4>🔒 Banner de Halloween</h4><p>${H.AVISO_BANNER_HALLOWEEN}</p>
+      <div class="ln"><button class="btn-sec" data-hw-abertura="1">▶ Ver abertura</button></div>
     </section>`;
     const sv = save(), h = hw(), n = h.contador[EDICAO.id] || 0, m = H.proximosMarcos(n), comuns = sv.idle.exp?.tickets || 0;
     const gold = Number(sv.recompensas?.gold || 0).toLocaleString('pt-BR');
@@ -169,7 +171,7 @@ export function iniciarHalloween({ getSave, salvar, mostrarToast, abrirModal, fe
           <span class="hw-pill">💎 ${diamantes}</span>
           <span class="hw-pill"><img class="ico" src="${INV_HW('tickets/halloween.png')}" alt="">HW: ${h.tickets} <span class="mut" style="font-weight:400">(comuns: ${comuns})</span></span>
         </div>
-        <button class="btn-sec" data-hw-capa="1" style="padding:4px 9px;font-size:11px">${verCapaHW ? 'Ver Elenco' : 'Ver Capa'}</button>
+        <span class="hw-pills"><button class="btn-sec" data-hw-abertura="1" style="padding:4px 9px;font-size:11px">▶ Ver abertura</button><button class="btn-sec" data-hw-capa="1" style="padding:4px 9px;font-size:11px">${verCapaHW ? 'Ver Elenco' : 'Ver Capa'}</button></span>
       </div>
       <div class="hw-grid">
         <div class="hw-rail" role="tablist" aria-label="Banners disponíveis">
@@ -273,6 +275,8 @@ export function iniciarHalloween({ getSave, salvar, mostrarToast, abrirModal, fe
   function abrir(a = aba) {
     if (emTorre && tela.ativa() && tela.minimizada()) { tela.restaurar(); return; } // voltar à Torre reabre a arena da luta em segundo plano
     if (batalhaBloqueando() || tela.aberta()) return; aba = Number.isInteger(a) && a >= 0 && a < ABAS.length ? a : 0; confirmar = null; verCapaHW = false; render(true); abrirModal('modal-hw');
+    // abertura do Abyssar: toca na primeira vez que o banner abre nesta sessão, mesmo antes do capítulo 8
+    if (deveTocarAbertura({ aba, liberado: liberado(), jaVista: aberturaVista })) { aberturaVista = true; tocarAberturaBanner(); }
   }
 
   // ---------- Torre: entrar com carregamento e arena em tela inteira ----------
@@ -326,6 +330,7 @@ export function iniciarHalloween({ getSave, salvar, mostrarToast, abrirModal, fe
     if ((d.hwCapa || d.inv || d.reverHw || d.pacote || d.pacoteOk) && !H.halloweenCapitulo8Concluido(save())) {
       confirmar = null; mostrarToast(H.AVISO_BANNER_HALLOWEEN, 2800); return;
     }
+    if (d.hwAbertura) { aberturaVista = true; tocarAberturaBanner(); return; }
     if (d.hwCapa) { verCapaHW = !verCapaHW; render(); return; }
     if (d.aba !== undefined) { const i = Number(d.aba); if (Number.isInteger(i) && i >= 0 && i < ABAS.length) { aba = i; confirmar = null; render(true); } return; }
     if (d.cancelar) { confirmar = null; render(); return; }
