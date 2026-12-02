@@ -383,7 +383,7 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
         <div class="cm-acoes">
           <button class="cm-btn" data-cm-formacao="1">🛡️ Formação</button>
           <button class="cm-btn" data-cm-rapida="${faseSel.id}" ${podeRapida ? '' : 'disabled'} title="${podeRapida ? 'Concluir instantaneamente (já tem 3★)' : 'Libera ao atingir 3★ nesta fase'}">⏩ Batalha rápida</button>
-          ${typeof regrasExpansao.autoFormarParaFase === 'function' ? `<button class="cm-btn" data-cm-auto-formar="${faseSel.id}" aria-label="Auto formar com melhores Oníricos para essa fase" title="Auto formar com melhores Oníricos para essa fase">✨ Auto formar</button>` : ''}
+          ${typeof regrasExpansao.autoFormarParaFase === 'function' ? `<button class="cm-btn" data-cm-auto-formar="${faseSel.id}" aria-label="Auto formar para a fase, sem mínimos da Formação" title="Seleciona Oníricos para esta fase. Não usa os mínimos da Formação.">✨ Auto formar fase</button>` : ''}
           <button class="cm-btn pri full" data-cm-lutar="${faseSel.id}" ${faseSel.desbloqueada ? '' : 'disabled'}>⚔️ Lutar</button>
         </div>
       </div>
