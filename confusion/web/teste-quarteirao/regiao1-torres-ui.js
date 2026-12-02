@@ -31,21 +31,38 @@ const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 const ARENA_FALLBACK = 'assets/confusion/interface/estrategia/reinos/01/arena-chefe.webp';
 const ELEMENTOS_18 = ['fogo', 'agua', 'planta', 'terra', 'luz', 'trevas', 'lutador', 'voador', 'veneno', 'psiquico', 'inseto', 'pedra', 'fantasma', 'eletrico', 'gelo', 'dragao', 'aco', 'fada'];
 const icoEl = (el) => `../../../assets/confusion/interface/feedback-rodada/elementos-glamour/individuais/${el === 'sombra' ? 'trevas' : el}.png`;
-const FACHADA_TORRE = (idx) => `../../../assets/confusion/interface/estrategia/reinos/${String(((idx % 12) + 1)).padStart(2, '0')}/cidade-conceito.webp`;
+const ASSETS = '../../../assets/confusion/interface/';
+const FACHADA_BACKUP = `${ASSETS}telas-v2/torres.webp`;
+const CAPA_TORRE = (id, tipo) => {
+  const fachada = tipo === 'el'
+    ? `${ASSETS}expansao1/fachadas/torres/${id}.png`
+    : tipo === 'un' ? `${ASSETS}torres/${id}/fachada.webp` : FACHADA_BACKUP;
+  return `style="--torre-fachada:url('${esc(fachada)}');--torre-fallback:url('${FACHADA_BACKUP}')"`;
+};
+function instalarCssTorres() {
+  if (typeof document === 'undefined' || document.getElementById('estilo-menu-torres')) return;
+  const css = document.createElement('link');
+  css.id = 'estilo-menu-torres';
+  css.rel = 'stylesheet';
+  css.href = new URL('./regiao1-torres-menu.css', import.meta.url).href;
+  document.head.append(css);
+}
+
 
 const botaoAutoFormar = (tipo, id, andar) => typeof regrasExpansao.autoFormarParaFase === 'function'
   ? `<button class="btn-sec" data-tor-auto-formar="${esc(tipo)}:${esc(id)}:${andar}" aria-label="Auto formar com melhores Oníricos para este andar">✨ Auto formar</button>` : '';
 
 export function renderizarPainelTorres(save, aba, st) {
+  instalarCssTorres();
   const liberacoes = liberacaoTorres(save);
   const avisoBloqueio = (nome, capitulo) => `<div class="torres-bloqueadas" role="status" data-torres-bloqueadas="${capitulo}" style="box-sizing:border-box;width:min(460px,calc(100% - 24px));margin:10px auto;padding:14px 16px;border-radius:12px;background:linear-gradient(145deg,rgba(31,20,43,.96),rgba(13,10,25,.96));text-align:center">
     <h4 style="margin:0 0 6px;color:#fde68a">🔒 ${esc(nome)} bloqueada</h4>
     <p style="margin:0;color:#fff3e7">Conclua o Capítulo ${capitulo} da Campanha Mini para liberar este conteúdo.</p>
   </div>`;
   const subTorre = st.subTorre || 'unicas';
-  const subAbasHtml = aba === 0 ? '' : `<div class="torres-subabas" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">
-    <button class="${subTorre === 'unicas' ? 'btn-pri' : 'btn-sec'}" data-tor-sub="unicas" style="padding:5px 10px;font-size:11.5px">⚔️ Únicas${liberacoes.unica.liberada ? '' : ' 🔒'}</button>
-    ${TORRES_SAZONAIS_CATALOGO.map((s) => `<button class="${subTorre === s.id ? 'btn-pri' : 'btn-sec'}" data-tor-sub="${esc(s.id)}" style="padding:5px 10px;font-size:11.5px">${s.id === 'quinzenal' ? '🗓️ Quinzenal' : '🌙 Mensal'}${liberacoes[s.id]?.liberada ? '' : ' 🔒'}</button>`).join('')}
+  const subAbasHtml = aba === 0 ? '' : `<div class="torres-subabas torres-subabas-lisas" aria-label="Tipos de torre" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">
+    <button class="${subTorre === 'unicas' ? 'btn-pri' : 'btn-sec'}" data-tor-sub="unicas" aria-pressed="${subTorre === 'unicas'}" style="padding:5px 10px;font-size:11.5px">⚔️ Únicas${liberacoes.unica.liberada ? '' : ' 🔒'}</button>
+    ${TORRES_SAZONAIS_CATALOGO.map((s) => `<button class="${subTorre === s.id ? 'btn-pri' : 'btn-sec'}" data-tor-sub="${esc(s.id)}" aria-pressed="${subTorre === s.id}" style="padding:5px 10px;font-size:11.5px">${s.id === 'quinzenal' ? '🗓️ Quinzenal' : '🌙 Mensal'}${liberacoes[s.id]?.liberada ? '' : ' 🔒'}</button>`).join('')}
   </div>`;
   if (aba === 0 && !liberacoes.elemental.liberada) return avisoBloqueio('Torres Elementais', liberacoes.elemental.liberaEm);
   if (aba !== 0) {
@@ -63,7 +80,6 @@ export function renderizarPainelTorres(save, aba, st) {
       : TORRES_ELEMENTAIS_CATALOGO.filter((x) => (x.elementos || []).includes(elFiltro));
     const torreId = st.torreElId && TORRES_ELEMENTAIS_POR_ID[st.torreElId] ? st.torreElId : (catalogoFiltrado[0]?.id || TORRES_ELEMENTAIS_CATALOGO[0].id);
     const torre = TORRES_ELEMENTAIS_POR_ID[torreId];
-    const torreIdx = Math.max(0, TORRES_ELEMENTAIS_CATALOGO.findIndex((x) => x.id === torre.id));
     const maior = Number(t.elementais[torre.id]?.maiorAndar) || 0;
     const pct = Math.min(100, Math.round((maior / Math.max(1, torre.totalAndares)) * 100));
     const proxAndar = Math.min(torre.totalAndares, maior + 1);
@@ -73,10 +89,10 @@ export function renderizarPainelTorres(save, aba, st) {
     const pago = Boolean(t.elementais[torre.id]?.pagas?.[String(andarSel)]);
     const treinos = usosRestantesTreinoTorre(save);
 
-    const filtrosEl = `<button class="${elFiltro === 'todos' ? 'btn-pri' : 'btn-sec'}" data-tor-filtro-el="todos" style="padding:3px 7px;font-size:10.5px">Todos (${TORRES_ELEMENTAIS_CATALOGO.length})</button>`
+    const filtrosEl = `<button class="${elFiltro === 'todos' ? 'btn-pri' : 'btn-sec'}" data-tor-filtro-el="todos" aria-pressed="${elFiltro === 'todos'}" style="padding:3px 7px;font-size:10.5px">Todos (${TORRES_ELEMENTAIS_CATALOGO.length})</button>`
       + ELEMENTOS_18.map((el) => {
         const tem = TORRES_ELEMENTAIS_CATALOGO.some((x) => (x.elementos || []).includes(el));
-        return `<button class="${elFiltro === el ? 'btn-pri' : 'btn-sec'}" data-tor-filtro-el="${el}" style="padding:3px 6px;font-size:10.5px;display:inline-flex;align-items:center;gap:3px;${tem ? '' : 'opacity:.65'}" title="${esc(NOME_ELEMENTO[el] || el)}"><img src="${icoEl(el)}" alt="" style="width:13px;height:13px;object-fit:contain" onerror="this.style.display='none'">${esc(NOME_ELEMENTO[el] || el)}</button>`;
+        return `<button class="${elFiltro === el ? 'btn-pri' : 'btn-sec'}" data-tor-filtro-el="${el}" aria-pressed="${elFiltro === el}" style="padding:3px 6px;font-size:10.5px;display:inline-flex;align-items:center;gap:3px;${tem ? '' : 'opacity:.65'}" title="${esc(NOME_ELEMENTO[el] || el)}"><img src="${icoEl(el)}" alt="" style="width:13px;height:13px;object-fit:contain" onerror="this.style.display='none'">${esc(NOME_ELEMENTO[el] || el)}</button>`;
       }).join('');
 
     const seletores = catalogoFiltrado.length
@@ -85,7 +101,7 @@ export function renderizarPainelTorres(save, aba, st) {
         const pCard = Math.min(100, Math.round((m / Math.max(1, x.totalAndares)) * 100));
         const elsHtml = x.elementos.map((e) => `<span style="display:inline-flex;align-items:center;gap:2px"><img src="${icoEl(e)}" alt="" style="width:12px;height:12px;object-fit:contain" onerror="this.style.display='none'">${esc(NOME_ELEMENTO[e] || e)}</span>`).join(' · ');
         const ativo = x.id === torre.id;
-        return `<button class="torre-card ${ativo ? 'btn-pri ativo' : 'btn-sec'}" aria-pressed="${ativo ? 'true' : 'false'}" data-tor-el="${esc(x.id)}" data-torre="${esc(x.id)}" style="padding:7px 10px;font-size:11.5px;text-align:left;min-width:142px;flex:1 1 142px;display:flex;flex-direction:column;gap:3px;border:${ativo ? '2px solid #fde68a' : '1px solid rgba(243,194,122,.28)'};${ativo ? 'background:#2a1840;color:#fff3e7' : ''}">
+        return `<button class="torre-card ${ativo ? 'btn-pri ativo' : 'btn-sec'}" aria-pressed="${ativo ? 'true' : 'false'}" data-tor-el="${esc(x.id)}" data-torre="${esc(x.id)}">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;width:100%"><b>🗼 ${esc(x.nome)}</b><small style="background:#160c24;color:#fff3e7;padding:1px 7px;border-radius:999px">${m}/${x.totalAndares}</small></div>
           <div style="font-size:10px;color:#d6dbe4;display:flex;gap:4px;flex-wrap:wrap">${elsHtml}</div>
           <div style="width:100%;height:5px;border-radius:999px;background:rgba(0,0,0,.45);overflow:hidden;margin-top:2px"><div style="width:${pCard}%;height:100%;background:linear-gradient(90deg,#f59e0b,#fde047)"></div></div>
@@ -99,7 +115,7 @@ export function renderizarPainelTorres(save, aba, st) {
     for (let a = iniIdx; a <= fimIdx; a++) {
       const ok = andarTorreElementalDesbloqueado(save, torre.id, a);
       const venc = a <= maior;
-      andaresBtns.push(`<button class="${a === andarSel ? 'btn-pri' : 'btn-sec'}" data-tor-andar-el="${a}" style="padding:4px 8px;font-size:11px;${ok ? '' : 'opacity:.5'}">${a % 10 === 0 ? '👑 ' : ''}${a}${venc ? ' ✓' : ok ? '' : ' 🔒'}</button>`);
+      andaresBtns.push(`<button class="${a === andarSel ? 'btn-pri' : 'btn-sec'}" data-tor-andar-el="${a}" aria-pressed="${a === andarSel}" style="padding:4px 8px;font-size:11px;${ok ? '' : 'opacity:.5'}">${a % 10 === 0 ? '👑 ' : ''}${a}${venc ? ' ✓' : ok ? '' : ' 🔒'}</button>`);
     }
 
     const p1 = andarDef.recompensaPrimeiraVitoria;
@@ -109,10 +125,11 @@ export function renderizarPainelTorres(save, aba, st) {
         <b style="color:#fde68a">🗼 Torres Elementais (${TORRES_ELEMENTAIS_CATALOGO.length} × ${torre.totalAndares} andares · 18 elementos)</b>
         <span class="tag">💠 Treino diário de Essência: ${treinos}/${TORRES_CFG.treinosDiariosMax}</span>
       </div>
-      <div class="torre-filtros" style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:7px">${filtrosEl}</div>
-      <div class="torre-seletores" style="display:flex;gap:6px;flex-wrap:wrap">${seletores}</div>
+      <details class="torre-filtro-painel"><summary>Filtrar por elemento <strong>${elFiltro === 'todos' ? 'Todos' : esc(NOME_ELEMENTO[elFiltro] || elFiltro)}</strong></summary>
+        <div class="torre-filtros torre-filtros-lisos" aria-label="Filtrar torres por elemento">${filtrosEl}</div></details>
+      <div class="torre-seletores">${seletores}</div>
     </div>
-    <div class="bl torres-detalhe" style="position:relative;overflow:hidden;background:linear-gradient(120deg,rgba(14,8,26,.92) 28%,rgba(14,8,26,.72) 100%),url('${FACHADA_TORRE(torreIdx)}') center / cover no-repeat;border:2px solid rgba(243,194,122,.45);padding:12px">
+    <div class="bl torre-capa torres-detalhe" ${CAPA_TORRE(torre.id, 'el')}>
       <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap">
         <div style="flex:1;min-width:210px">
           <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:4px">
@@ -129,13 +146,13 @@ export function renderizarPainelTorres(save, aba, st) {
               : `<span class="tag" style="background:rgba(120,53,15,.72);color:#fef08a;border-color:#fde047">🏆 1ª vitória: 💎 ${p1.diamantes} · 🪙 ${p1.ouro} · 💠 Essência ${esc(p1.essencia.tamanho)} ×${p1.essencia.qtd}</span>`}
           </div>
         </div>
-        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+        <div class="torre-acoes" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
           <button class="btn-sec" data-tor-treino="${esc(torre.id)}:${andarSel}" ${andarSel <= maior && treinos > 0 ? '' : 'disabled'} title="Custo: Grátis · Recompensa: Essência do elemento · Limite: ${treinos}/${TORRES_CFG.treinosDiariosMax} hoje">💠 Treino (Essência · Grátis · ${treinos}/${TORRES_CFG.treinosDiariosMax}/dia)</button>
           ${botaoAutoFormar('el', torre.id, andarSel)}
         <button class="btn-pri" data-tor-lutar-el="${esc(torre.id)}:${andarSel}" ${desbl ? '' : 'disabled'}>⚔️ Lutar Andar ${andarSel}</button>
         </div>
       </div>
-      <div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:10px;align-items:center">
+      <div class="torre-paginacao" aria-label="Navegar andares">
         <button class="btn-sec" data-tor-andar-el="${Math.max(1, andarSel - 10)}" style="padding:4px 7px;font-size:11px">« -10</button>
         ${andaresBtns.join('')}
         <button class="btn-sec" data-tor-andar-el="${Math.min(torre.totalAndares, andarSel + 10)}" style="padding:4px 7px;font-size:11px">+10 »</button>
@@ -161,9 +178,9 @@ export function renderizarPainelTorres(save, aba, st) {
     for (let a = iniSaz; a <= fimSaz; a++) {
       const ok = a <= maiorSaz + 1;
       const venc = a <= maiorSaz;
-      btnsSaz.push(`<button class="${a === andarSaz ? 'btn-pri' : 'btn-sec'}" data-tor-andar-saz="${a}" style="padding:4px 8px;font-size:11px;${ok ? '' : 'opacity:.5'}">${a % 10 === 0 ? '👑 ' : ''}${a}${venc ? ' ✓' : ok ? '' : ' 🔒'}</button>`);
+      btnsSaz.push(`<button class="${a === andarSaz ? 'btn-pri' : 'btn-sec'}" data-tor-andar-saz="${a}" aria-pressed="${a === andarSaz}" style="padding:4px 8px;font-size:11px;${ok ? '' : 'opacity:.5'}">${a % 10 === 0 ? '👑 ' : ''}${a}${venc ? ' ✓' : ok ? '' : ' 🔒'}</button>`);
     }
-    return `${subAbasHtml}<div class="bl">
+    return `${subAbasHtml}<div class="bl torre-capa" ${CAPA_TORRE(est.id, 'saz')}>
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px">
         <b style="color:#fde68a">${est.id === 'quinzenal' ? '🗓️' : '🌙'} ${esc(est.nome)} · Ciclo #${est.ciclo}</b>
         <span class="tag">⏳ Tempo restante: ${dias}d ${horas}h</span>
@@ -176,7 +193,7 @@ export function renderizarPainelTorres(save, aba, st) {
         ${botaoAutoFormar('saz', est.id, andarSaz)}
         <button class="btn-pri" data-tor-lutar-saz="${esc(est.id)}:${andarSaz}" ${desblSaz ? '' : 'disabled'}>${desblSaz ? `⚔️ Lutar Andar ${andarSaz}` : '🔒 Bloqueado'}</button>
       </div>
-      <div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:10px;align-items:center">
+      <div class="torre-paginacao" aria-label="Navegar andares">
         <button class="btn-sec" data-tor-andar-saz="${Math.max(1, andarSaz - 10)}" style="padding:4px 7px;font-size:11px">« -10</button>
         ${btnsSaz.join('')}
         <button class="btn-sec" data-tor-andar-saz="${Math.min(total, andarSaz + 10)}" style="padding:4px 7px;font-size:11px">+10 »</button>
@@ -186,7 +203,6 @@ export function renderizarPainelTorres(save, aba, st) {
 
   const torreId = st.torreUnId && TORRES_UNICAS_POR_ID[st.torreUnId] ? st.torreUnId : TORRES_UNICAS_CATALOGO[0].id;
   const torre = TORRES_UNICAS_POR_ID[torreId];
-  const torreIdx = Math.max(0, TORRES_UNICAS_CATALOGO.findIndex((x) => x.id === torre.id));
   const maior = Number(t.unicas[torre.id]?.maiorAndar) || 0;
   const pct = Math.min(100, Math.round((maior / Math.max(1, torre.totalAndares)) * 100));
   const proxAndar = Math.min(torre.totalAndares, maior + 1);
@@ -199,7 +215,7 @@ export function renderizarPainelTorres(save, aba, st) {
     const m = Number(t.unicas[x.id]?.maiorAndar) || 0;
     const pCard = Math.min(100, Math.round((m / Math.max(1, x.totalAndares)) * 100));
     const ativo = x.id === torre.id;
-    return `<button class="torre-card ${ativo ? 'btn-pri' : 'btn-sec'}" data-tor-un="${esc(x.id)}" style="padding:7px 10px;font-size:11.5px;text-align:left;min-width:160px;flex:1 1 160px;display:flex;flex-direction:column;gap:3px;border:${ativo ? '2px solid #fde68a' : '1px solid rgba(243,194,122,.28)'};${ativo ? 'background:#2a1840;color:#fff3e7' : ''}">
+    return `<button class="torre-card ${ativo ? 'btn-pri' : 'btn-sec'}" data-tor-un="${esc(x.id)}" aria-pressed="${ativo}">
       <div style="display:flex;justify-content:space-between;width:100%"><b>⚔️ ${esc(x.nome)}</b><small style="background:#160c24;color:#fff3e7;padding:1px 7px;border-radius:999px">${m}/${x.totalAndares}</small></div>
       <div style="width:100%;height:5px;border-radius:999px;background:rgba(0,0,0,.45);overflow:hidden"><div style="width:${pCard}%;height:100%;background:linear-gradient(90deg,#c084fc,#fde047)"></div></div>
     </button>`;
@@ -211,7 +227,7 @@ export function renderizarPainelTorres(save, aba, st) {
   for (let a = iniIdx; a <= fimIdx; a++) {
     const ok = andarTorreUnicaDesbloqueado(save, torre.id, a);
     const feitoHoje = !podeFazerTorreUnicaHoje(save, torre.id, a);
-    andaresBtns.push(`<button class="${a === andarSel ? 'btn-pri' : 'btn-sec'}" data-tor-andar-un="${a}" style="padding:4px 8px;font-size:11px;${ok ? '' : 'opacity:.5'}">${a % 10 === 0 ? '👑 ' : ''}${a}${feitoHoje ? ' ✓' : ok ? '' : ' 🔒'}</button>`);
+    andaresBtns.push(`<button class="${a === andarSel ? 'btn-pri' : 'btn-sec'}" data-tor-andar-un="${a}" aria-pressed="${a === andarSel}" style="padding:4px 8px;font-size:11px;${ok ? '' : 'opacity:.5'}">${a % 10 === 0 ? '👑 ' : ''}${a}${feitoHoje ? ' ✓' : ok ? '' : ' 🔒'}</button>`);
   }
 
   const linhagemAlvo = torre.poolLinhagens[0] || 'brasinha';
@@ -226,9 +242,9 @@ export function renderizarPainelTorres(save, aba, st) {
       <b style="color:#fde68a">⚔️ Torres Únicas (3 × 30 andares · Nv. 60–120 · 1×/dia por andar)</b>
       <span class="tag">✨ Pó Único: ${armas.poUnico || 0}${armas.escolhasPendentes ? ` · 🎁 Escolhas: ${armas.escolhasPendentes}` : ''}</span>
     </div>
-    <div class="torre-seletores" style="display:flex;gap:6px;flex-wrap:wrap">${seletores}</div>
+    <div class="torre-seletores">${seletores}</div>
   </div>
-  <div class="bl torres-unicas-detalhe" style="position:relative;overflow:hidden;background:linear-gradient(120deg,rgba(18,8,30,.92) 30%,rgba(14,8,26,.72) 100%),url('${FACHADA_TORRE(torreIdx + 9)}') center / cover no-repeat;border:2px solid rgba(243,194,122,.45);padding:12px">
+  <div class="bl torre-capa torres-unicas-detalhe" ${CAPA_TORRE(torre.id, 'un')}>
     <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap">
       <div style="flex:1;min-width:210px">
         <h4 style="margin:0;font-size:15px;color:#fde68a;text-shadow:0 1px 3px rgba(0,0,0,.9)">⚔️ ${esc(torre.nome)} · Andar ${andarSel}/${torre.totalAndares} ${andarDef.chefe ? '👑 Chefe' : ''}</h4>
@@ -241,7 +257,7 @@ export function renderizarPainelTorres(save, aba, st) {
       ${botaoAutoFormar('un', torre.id, andarSel)}
         <button class="btn-pri" data-tor-lutar-un="${esc(torre.id)}:${andarSel}" ${desbl && podeHoje ? '' : 'disabled'}>${!desbl ? '🔒 Bloqueado' : !podeHoje ? '✓ Feito hoje' : `⚔️ Lutar Andar ${andarSel}`}</button>
     </div>
-    <div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:10px;align-items:center">
+    <div class="torre-paginacao" aria-label="Navegar andares">
       <button class="btn-sec" data-tor-andar-un="${Math.max(1, andarSel - 10)}" style="padding:4px 7px;font-size:11px">« -10</button>
       ${andaresBtns.join('')}
       <button class="btn-sec" data-tor-andar-un="${Math.min(torre.totalAndares, andarSel + 10)}" style="padding:4px 7px;font-size:11px">+10 »</button>
@@ -261,6 +277,27 @@ export function renderizarPainelTorres(save, aba, st) {
   </div>`;
 }
 
+// Depois de trocar a seleção, mantenha focalizável o controle equivalente do novo HTML.
+function renderNavegacaoTorres(render, chave, valor, manterFaixa = false) {
+  if (typeof document === 'undefined') return render();
+  const raiz = document.querySelector('#modal-exp[data-tela="torres"]');
+  if (!raiz) return render();
+  const faixa = raiz.querySelector('.torre-seletores');
+  const x = faixa?.scrollLeft || 0;
+  const ativo = document.activeElement;
+  const tinhaFoco = ativo?.dataset?.[chave] === valor;
+  render();
+  if (manterFaixa) {
+    const lista = raiz.querySelector('.torre-seletores');
+    if (lista) lista.scrollLeft = x;
+  }
+  if (!tinhaFoco) return;
+  const alvo = chave === 'torFiltroEl'
+    ? raiz.querySelector('.torre-filtro-painel > summary')
+    : Array.from(raiz.querySelectorAll('button')).find((b) => b.dataset[chave] === valor && b.getAttribute('aria-pressed') === 'true');
+  alvo?.focus({ preventScroll: true });
+}
+
 export function tratarCliqueTorres(d, { save, salvar, mostrarToast, render, tela, batalhaBloqueando, aliadosDoSave, st }) {
   if (d.torAutoFormar) {
     const [tipo, id, numero] = d.torAutoFormar.split(':');
@@ -277,12 +314,12 @@ export function tratarCliqueTorres(d, { save, salvar, mostrarToast, render, tela
   }
   if (d.torSub) {
     st.subTorre = d.torSub;
-    render();
+    renderNavegacaoTorres(render, 'torSub', d.torSub);
     return true;
   }
   if (d.torAndarSaz) {
     st.andarSaz = Number(d.torAndarSaz);
-    render(true);
+    renderNavegacaoTorres(render, 'torAndarSaz', d.torAndarSaz, true);
     return true;
   }
   if (d.torLutarSaz) {
@@ -330,31 +367,31 @@ export function tratarCliqueTorres(d, { save, salvar, mostrarToast, render, tela
       const m = Number(torresDe(save).elementais[match.id]?.maiorAndar) || 0;
       st.andarEl = Math.min(match.totalAndares, m + 1);
     }
-    render();
+    renderNavegacaoTorres(render, 'torFiltroEl', d.torFiltroEl);
     return true;
   }
   if (d.torEl) {
     st.torreElId = d.torEl;
     const m = Number(torresDe(save).elementais[d.torEl]?.maiorAndar) || 0;
     st.andarEl = Math.min(TORRES_CFG.maxAndaresElemental, m + 1);
-    render(true);
+    renderNavegacaoTorres(render, 'torEl', d.torEl, true);
     return true;
   }
   if (d.torAndarEl) {
     st.andarEl = Number(d.torAndarEl);
-    render(true);
+    renderNavegacaoTorres(render, 'torAndarEl', d.torAndarEl, true);
     return true;
   }
   if (d.torUn) {
     st.torreUnId = d.torUn;
     const m = Number(torresDe(save).unicas[d.torUn]?.maiorAndar) || 0;
     st.andarUn = Math.min(TORRES_CFG.maxAndaresUnica, m + 1);
-    render(true);
+    renderNavegacaoTorres(render, 'torUn', d.torUn, true);
     return true;
   }
   if (d.torAndarUn) {
     st.andarUn = Number(d.torAndarUn);
-    render(true);
+    renderNavegacaoTorres(render, 'torAndarUn', d.torAndarUn, true);
     return true;
   }
   if (d.torTreino) {
