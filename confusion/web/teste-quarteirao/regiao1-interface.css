@@ -989,31 +989,47 @@ input:not([type="checkbox"]):not([type="range"]), select {
   #tela-batalha[data-previa-hud-mini-302] .tb-btns button.on {background:#334f83;}
   #tela-batalha[data-previa-hud-mini-302] .tb-base {
     left:0;right:0;bottom:0;padding:5px clamp(8px,2.5vw,44px) max(6px,env(safe-area-inset-bottom,0px));
-    background:linear-gradient(180deg,#1d2943,#101628);border:0;border-top:1px solid #9caae5a6;
-    border-radius:0;gap:clamp(8px,1.8vw,24px);
+    background:linear-gradient(180deg,#2c2037,#13101e);border:0;border-top:1px solid #c99853b0;
+    box-shadow:0 -2px 12px #0b081c88;border-radius:14px 14px 0 0;gap:clamp(6px,1.8vw,20px);
   }
   #tela-batalha[data-previa-hud-mini-302] .tb-ativo {
-    min-width:0;flex:0 1 34%;position:relative;gap:clamp(8px,2vw,24px);
-    padding-inline:6px 10px;border-inline-end:1px solid #8ca7ef61;
+    min-width:0;flex:0 1 30%;position:relative;gap:clamp(8px,2vw,24px);
+    padding-inline:6px 10px;border-inline-end:1px solid #c9985361;
   }
   #tela-batalha[data-previa-hud-mini-302] .tb-ativo::before {
     content:'';position:absolute;box-sizing:border-box;width:var(--mini-hud-retrato);height:var(--mini-hud-retrato);
     left:6px;top:50%;transform:translateY(-50%) rotate(45deg) scale(.74);pointer-events:none;
-    border:1px solid var(--mini-hud-acent);border-radius:6px;background:#273659;
+    border:1px solid #d2aa68;border-radius:6px;background:#322133;
   }
   #tela-batalha[data-previa-hud-mini-302] .tb-ativo img {
     position:relative;width:var(--mini-hud-retrato);height:var(--mini-hud-retrato);
     border:0;background:none;clip-path:polygon(50% 0%,100% 50%,50% 100%,0% 50%);
   }
   #tela-batalha[data-previa-hud-mini-302] .tb-ativo-info {max-width:390px;}
-  #tela-batalha[data-previa-hud-mini-302] .tb-ativo b {color:#f4f6ff;}
-  #tela-batalha[data-previa-hud-mini-302] .tb-ativo-hp {height:7px;background:#0b1020;}
-  #tela-batalha[data-previa-hud-mini-302] .tb-hab button {
-    flex:1 1 auto;min-width:0;min-height:44px;border:1px solid #849bd563;border-radius:7px;
-    background:#2a3858;color:#fff;text-align:center;
+  #tela-batalha[data-previa-hud-mini-302] .tb-ativo b {color:#ffe6b5;}
+  #tela-batalha[data-previa-hud-mini-302] .tb-ativo-hp {height:8px;background:#100b18;outline:1px solid #c9985373;}
+  #tela-batalha[data-previa-hud-mini-302] .tb-hab {
+    display:grid;grid-auto-columns:minmax(44px,1fr);grid-auto-flow:column;min-width:0;gap:clamp(4px,1vw,14px);
   }
-  #tela-batalha[data-previa-hud-mini-302] .tb-hab button.dest:not(:disabled) {background:#3b508a;border-color:#9fbaff;}
-  #tela-batalha[data-previa-hud-mini-302] .tb-hab button:disabled {background:#232d40;color:#c0c7dc;}
+  #tela-batalha[data-previa-hud-mini-302] .tb-hab button {
+    min-width:0;min-height:44px;border:1px solid #77594070;border-radius:7px;
+    background:#181322;color:#fff3e0;text-align:center;gap:2px;padding:3px 4px;box-shadow:none;
+  }
+  #tela-batalha[data-previa-hud-mini-302] .tb-hab .tb-hab-art {
+    position:relative;display:grid;place-items:center;width:clamp(25px,6vh,54px);aspect-ratio:1;
+    box-sizing:border-box;border:1px solid #be9455;border-radius:7px;color:var(--hab-acento,#ead1aa);
+    background:radial-gradient(ellipse at 50% 35%,#493044,#211527 78%);box-shadow:inset 0 0 0 1px #f7dcb53a;
+  }
+  #tela-batalha[data-previa-hud-mini-302] .tb-hab-art :is(img,svg) {width:82%;height:82%;object-fit:contain;}
+  #tela-batalha[data-previa-hud-mini-302] .tb-hab-art span {
+    position:absolute;bottom:1px;right:1px;font:normal clamp(8px,1.5vh,12px)/1 system-ui;
+    filter:drop-shadow(0 1px 2px #130c1b);
+  }
+  #tela-batalha[data-previa-hud-mini-302] .tb-hab-nome {overflow-wrap:anywhere;}
+  #tela-batalha[data-previa-hud-mini-302] .tb-hab button.dest:not(:disabled) {background:#302039;border-color:#ba945e;}
+  #tela-batalha[data-previa-hud-mini-302] .tb-hab button:hover:not(:disabled) {border-color:#f0c684;background:#3a283d;}
+  #tela-batalha[data-previa-hud-mini-302] .tb-hab button:disabled {background:#181520;color:#c8bfcf;opacity:1;}
+  #tela-batalha[data-previa-hud-mini-302] .tb-hab button:disabled .tb-hab-art {filter:saturate(.58);opacity:.72;}
   #tela-batalha[data-previa-hud-mini-302] .tb-domador {border:1px solid #8ca7ef61;border-image:none;background:#141d32ee;}
   #tela-batalha[data-previa-hud-mini-302] :is(.tb-hab,.tb-btns) button:focus-visible {outline:2px solid #e0f5ff;outline-offset:1px;}
 }

@@ -6,6 +6,7 @@ import { CAMPANHA_PRINCIPAL_ATIVA } from './regiao1-acesso-campanha.js';
 import { iniciarTutorialInterativo, etapaTutorialInterativo } from './regiao1-tutorial-interativo.js';
 import { setaTutorial } from './regiao1-tutoriais-modos.js';
 import * as A from '../account.js';
+import { darPocao } from './regiao1-halloween-regras.js';
 import { ARTE_DA_ESPECIE, LINHAS, ELEMENTO_DA_ESPECIE } from '../species.js';
 import { xpTotal, estrelasIniciais, infoClasse } from './regiao1-progressao.js';
 import { FRAGMENTOS_SONHO_CFG, aplicarInicialContaNova, linhagemInicialLegada } from './regiao1-regras-sonho.js';
@@ -110,8 +111,10 @@ export function prepararContaNova(save, { userId, inicial, agora = Date.now(), n
     return save;
   }
 
+  const primeiraEscolha = novo && !save.conta?.uid && !save.conta?.bonusEm && saveNovo(save);
   const lin = INICIAIS.find((l) => l.especie === inicial || l.linha === inicial || l.id === inicial) || INICIAIS[0];
   aplicarInicialContaNova(save, { userId, inicial: lin.especie, agora, novo });
+  if (primeiraEscolha) darPocao(save, 'pocao_xp_p', 10);
   garantirBonusBoasVindasTodos(save, agora);
   const ini = save.idle?.equipe?.find((m) => m?.inicial);
   if (ini && !ini.estrelas) ini.estrelas = estrelasIniciais('inicial');

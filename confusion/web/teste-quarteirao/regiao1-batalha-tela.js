@@ -4,6 +4,7 @@
 // é o overlay completo usado por missões e capítulos.
 import { criarRng, criarUnidade, criarBatalha, atorAtual, executar, decidir, resumoBatalha, statsDoNivel, EFEITOS, LIMITE_ALIADOS } from './regiao1-estrategia-regras.js';
 import { perfilCombateEquipamento } from './regiao1-reliquias-regras.js';
+import { arteHabilidadeEquipe } from './regiao1-equipe-arte.js';
 import { criarEstadoDomadorBatalha } from './regiao1-domadores-regras.js';
 import { criarCtx, tocarEvento, tocarEventoDomador, duracaoEstimada, entradaChefe } from './regiao1-vfx.js';
 import { ARTE_DA_ESPECIE, LINHAS } from '../species.js';
@@ -572,8 +573,22 @@ export function criarArena(host, { artes = {} } = {}) {
     const pctHp = Math.max(0, Math.min(100, hp * 100 / (atual.hpMax || 1)));
     const ativo = `<div class="tb-ativo ${atual.lado}"><img src="${caminhoU(atual, opArt)}" alt=""><div class="tb-ativo-info"><b title="${nome}">${nome}</b><span class="tb-ativo-hp" aria-hidden="true"><i style="width:${pctHp}%"></i></span><small>${hp} / ${atual.hpMax} HP</small></div></div>`;
     if (!u) { base.innerHTML = ativo + `<span class="tb-aguarde">${atual.lado === 'i' ? 'Turno do inimigo…' : 'Atacando automaticamente…'}</span>`; return; }
-    const btn = (h, i) => { const rc = u.cd?.[i] || 0, bloq = rc > 0 || Object.keys(u.efeitos || {}).includes('silencio'); return `<button data-hab="${i}" ${manual && !bloq ? '' : 'disabled'} class="${!bloq && i === 1 ? 'dest' : ''}" title="${esc(h.nome)}"><i>${h.icone || '✨'}</i>${esc(h.nome)}<small>⟳ recarga ${h.cd}${rc ? ` · aguarde ${rc}` : ''}</small>${rc ? `<span class="rc">${rc}</span>` : ''}</button>`; };
-    base.innerHTML = ativo + `<div class="tb-hab"><button data-acao="atacar" class="basico" ${manual ? '' : 'disabled'}><i>⚔️</i>Atacar<small>sem recarga</small></button>${u.kit.map(btn).join('')}<button data-acao="defender" class="basico" ${manual ? '' : 'disabled'}><i>🛡️</i>Defender<small>sem recarga</small></button></div>`;
+    const hudNovo = host.hasAttribute('data-previa-hud-mini-302');
+    const glifo = (h, basico = false) => {
+      const icone = h.icone || '✨';
+      if (!hudNovo) return `<i>${icone}</i>`;
+      const arte = arteHabilidadeEquipe({ ...h, id: h.id || h.nome }, h.elemento || u.elemento);
+      const desenho = arte.caminho ? `<img src="../../../${arte.caminho}" alt="">` : arte.svg;
+      const marca = !basico && arte.caminho ? `<span>${icone}</span>` : '';
+      return `<i class="tb-hab-art" aria-hidden="true" style="--hab-acento:${arte.luz}">${desenho || icone}${marca}</i>`;
+    };
+    const rotulo = (nome) => hudNovo ? `<span class="tb-hab-nome">${esc(nome)}</span>` : esc(nome);
+    const btn = (h, i) => {
+      const rc = u.cd?.[i] || 0, bloq = rc > 0 || Object.keys(u.efeitos || {}).includes('silencio');
+      return `<button data-hab="${i}" ${manual && !bloq ? '' : 'disabled'} class="${!bloq && i === 1 ? 'dest' : ''}" title="${esc(h.nome)}">${glifo(h)}${rotulo(h.nome)}<small>⟳ recarga ${h.cd}${rc ? ` · aguarde ${rc}` : ''}</small>${rc ? `<span class="rc">${rc}</span>` : ''}</button>`;
+    };
+    const simples = (acao, nome, id, tipo, icone) => `<button data-acao="${acao}" class="basico" ${manual ? '' : 'disabled'}>${glifo({ id, tipo, icone }, true)}${rotulo(nome)}<small>sem recarga</small></button>`;
+    base.innerHTML = ativo + `<div class="tb-hab">${simples('atacar', 'Atacar', 'corte', 'dano', '⚔️')}${u.kit.map(btn).join('')}${simples('defender', 'Defender', 'defesa', 'apoio', '🛡️')}</div>`;
   }
   function fim(html) { q('.tb-sobre').innerHTML = html ? `<div class="tb-fim">${html}</div>` : ''; }
   return { atualizar, montar, fim, alvo: () => alvoSel, definirAlvo: (id) => { alvoSel = alvoSel === id ? null : id; for (const n of nos.values()) n.el.classList.toggle('alvo', alvoSel === n.u.id); }, limparAlvo: () => { alvoSel = null; }, ocupada: () => Boolean(animacao), restante: () => animacao ? Math.max(16, animacao.ate - performance.now()) : 0, campo, raiz: host };
