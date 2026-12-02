@@ -20,8 +20,8 @@ export const REINOS = {
     // um tipo por linhagem (atribuição provisória, a confirmar)
     linhagens: [
       L('Fanalino', 'inseto', 'nativa', { reinoPasta: 1 }),
-      L('Cervomusgo', 'planta', 'nativa', { reinoPasta: 1 }),
-      L('Cobrabúfalo', 'agua', 'nativa', { reinoPasta: 1 }),
+      L('Cervomusgo', 'veneno', 'nativa', { reinoPasta: 1 }),
+      L('Cobrabúfalo', 'neutro', 'nativa', { reinoPasta: 1 }),
       L('Tatuveludo', 'terra', 'nativa', { reinoPasta: 1 }),
       L('Xistolim', 'pedra', 'nativa', { reinoPasta: 1 }),
     ],
@@ -46,8 +46,8 @@ export const REINOS = {
       L('Colmeiro', 'inseto', 'nativa'),
       // 5 visitantes do Reino 1, uma de cada tipo
       L('Fanalino', 'inseto', 'visitante', { reino: 1 }),
-      L('Cervomusgo', 'planta', 'visitante', { reino: 1 }),
-      L('Cobrabúfalo', 'agua', 'visitante', { reino: 1 }),
+      L('Cervomusgo', 'veneno', 'visitante', { reino: 1 }),
+      L('Cobrabúfalo', 'neutro', 'visitante', { reino: 1 }),
       L('Tatuveludo', 'terra', 'visitante', { reino: 1 }),
       L('Xistolim', 'pedra', 'visitante', { reino: 1 }),
       // 10 de tipos novos: 3 fogo, 3 elétrico, 2 voador, 2 metal

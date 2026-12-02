@@ -245,6 +245,16 @@ function migrarMissoesCaptura(diarias) {
 
 export function garantirEstadoIdle(save, agoraMs = Date.now()) {
   const diaAtual = Math.floor(agoraMs / 86400000);
+  // Invocações antigas persistiam a tipagem anterior. Corrija somente esses valores;
+  // não altere UIDs, nível, itens, habilidades ou a posição na formação.
+  if (Array.isArray(save.idle?.equipe)) {
+    for (const m of save.idle.equipe) {
+      if ((m?.especie === 'Cervomusgo' && m.elemento === 'planta')
+        || (m?.especie === 'Cobrabúfalo' && m.elemento === 'agua')) {
+        m.elemento = ELEMENTO_DA_ESPECIE[m.especie];
+      }
+    }
+  }
   if (save.idle && save.idle._pronto) {
     if (!save.idle.jogador.atributos) {
       save.idle.jogador.atributos = { for: 0, vit: 0, men: 0, vin: 0, sor: 0 };

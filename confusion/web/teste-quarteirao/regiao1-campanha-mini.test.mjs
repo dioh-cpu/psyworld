@@ -21,11 +21,12 @@ import {
   coletarBauCapitulo,
   campanhaMiniDe,
 } from './regiao1-campanha-mini-regras.js';
+import { ELEMENTO_DA_ESPECIE, HABILIDADES_DA_ESPECIE } from '../species.js';
 import { criarEstadoInicial, serializarEstado, desserializarEstado } from './regiao1-estado.js';
 import { chocarPrimeiroOvo, garantirEstadoIdle } from './regiao1-idle.js';
 import { criarUnidade, criarBatalha, resumoBatalha } from './regiao1-estrategia-regras.js';
 import { hwDe } from './regiao1-halloween-regras.js';
-import { bannerLuzTrevasLiberado, expDe } from './regiao1-exp-regras.js';
+import { bannerLuzTrevasLiberado, expDe, poolBanner } from './regiao1-exp-regras.js';
 import { ENCONTROS_ALTOS_AMBAR } from './regiao2-altos-ambar.js';
 import { OVOS_DROP_CFG, sortearOvo } from './regiao1-ovos-regras.js';
 import { validateSave } from '../../../api/_lib/confusion-save-lib.js';
@@ -472,5 +473,31 @@ test('Calibração dos Capítulos 2–12 cobre todos os 11 capítulos com bônus
         }
       }
     }
+  }
+});
+
+test('tipos de Cervomusgo e Cobrabúfalo: catálogo, permanente, ondas e conta anterior', () => {
+  for (const [esp, antes, depois, golpe] of [
+    ['Cervomusgo', 'planta', 'veneno', 'Espinho de Cervomusgo'],
+    ['Cobrabúfalo', 'agua', 'neutro', 'Jato de Cobrabúfalo'],
+  ]) {
+    assert.equal(ELEMENTO_DA_ESPECIE[esp], depois);
+    assert.equal(poolBanner().find((x) => x.especie === esp).elemento, depois);
+    assert.equal(HABILIDADES_DA_ESPECIE[esp][0], golpe);
+    assert.equal(criarUnidade({ id:'teste', especie:esp, nivel:10, lado:'i' }).elemento, depois);
+    const ondas = CAPITULOS_CAMPANHA_MINI[0].fases.flatMap((f) => f.ondas || []).flat();
+    const entradas = ondas.filter(([nome]) => nome === esp);
+    assert.ok(entradas.length > 0);
+    assert.ok(entradas.every(([, , elemento]) => elemento === depois));
+    const save = novoSave();
+    const membro = { ...save.idle.equipe[0], especie: esp, elemento: antes, tier: 3 };
+    save.idle.equipe[0] = membro;
+    const id = membro.uid;
+    garantirEstadoIdle(save, 10_000_000);
+    assert.equal(save.idle.equipe[0].elemento, depois);
+    assert.equal(save.idle.equipe[0].uid, id);
+    assert.equal(save.idle.equipe[0].nivel, 30);
+    assert.equal(save.idle.formacao[0], id);
+    assert.equal(save.idle.equipe[1].especie, 'Gotalume');
   }
 });

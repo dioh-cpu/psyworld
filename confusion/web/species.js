@@ -59,8 +59,10 @@ const GOLPE_DO_TIPO = { inseto: 'Ferrão', planta: 'Espinho', agua: 'Jato', terr
 const APTIDAO_DO_TIPO = { inseto: { colher: 2 }, planta: { plantar: 2, colher: 2 }, agua: { garimpar: 2 }, terra: { plantar: 2 }, pedra: { minerar: 2 }, fogo: { cozinhar: 2 }, eletrico: { fabricar: 2 }, voador: { transportar: 2 }, aco: { fabricar: 2, minerar: 1 }, luz: { fabricar: 2 }, trevas: { garimpar: 2 }, neutro: { transportar: 2 }, fantasma: { garimpar: 2 } };
 for (const r of Object.values(REINOS)) for (const l of r.linhagens) {
   if (ESPECIES[l.nome]) continue;
-  const g = GOLPE_DO_TIPO[l.elemento] || 'Golpe';
-  ESPECIES[l.nome] = { origem: 'linha', pureza: 'neutra', elemento: l.elemento, aptidoes: APTIDAO_DO_TIPO[l.elemento] || { transportar: 2 }, habilidades: [`${g} de ${l.nome}`, `${g} Duplo de ${l.nome}`, `Investida de ${l.nome}`, `Guarda de ${l.nome}`], ...(l.arte ? { arte: l.arte } : {}) };
+  // A tipagem do corpo não renomeia as habilidades legadas nem muda as aptidões.
+  const tipoModelo = { Cervomusgo: 'planta', 'Cobrabúfalo': 'agua' }[l.nome] || l.elemento;
+  const g = GOLPE_DO_TIPO[tipoModelo] || 'Golpe';
+  ESPECIES[l.nome] = { origem: 'linha', pureza: 'neutra', elemento: l.elemento, aptidoes: APTIDAO_DO_TIPO[tipoModelo] || { transportar: 2 }, habilidades: [`${g} de ${l.nome}`, `${g} Duplo de ${l.nome}`, `Investida de ${l.nome}`, `Guarda de ${l.nome}`], ...(l.arte ? { arte: l.arte } : {}) };
 }
 
 // Linhagens dos Reinos 03–12 (Expansão 1): registra as 50 linhas (forma base 01, intermediária 02 e final 03)
