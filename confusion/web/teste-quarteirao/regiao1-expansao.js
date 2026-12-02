@@ -2,7 +2,7 @@ import { molduraUnicaDoTier } from './regiao1-molduras-tier.js';
 import { renderRecursosHud } from './regiao1-recursos-hud.js';
 import { apresentacaoElemento, marcaElemento } from './regiao1-icone-elemento.js';
 import { previaEquipamentoMini } from './regiao1-ficha-equip-mini.js';
-import { CSS_FICHA_EVOLUCAO, renderTrilhaEvolucao } from './regiao1-ficha-evolucao-ui.js';
+import { CSS_FICHA_EVOLUCAO, renderEssenciasEvolucao, renderTrilhaEvolucao } from './regiao1-ficha-evolucao-ui.js';
 import { temaDeEquipe, retratoEquipe, arteHabilidadeEquipe } from './regiao1-equipe-arte.js';
 import { CSS_HABILIDADES_EQUIPE, instalarDetalhesHabilidadesEquipe, renderHabilidadeEquipe } from './regiao1-equipe-habilidades-ui.js';
 import { atualizarColecaoFormacao, atualizarPedidoFormacao, CSS_FORMACAO, lerMinimosFormacao, novosFiltrosFormacao, renderFormacao } from './regiao1-formacao-ui.js';
@@ -1118,7 +1118,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     }).join('')}</div>`;
   }
   const arteDe = (m) => (m?.arte ? IMG(m.arte) : arteDoIndividuo(m) ? `../../../${arteDoIndividuo(m)}` : artePequena(m.especie));
-  function renderFichaOnirico(eq, uid) {
+  function renderFichaOnirico(eq, uid, acoesFicha) {
     const idx = eq.findIndex((o) => o.uid === uid);
     if (idx < 0) return '';
     const m = eq[idx];
@@ -1127,27 +1127,18 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     if (!f) return '';
     const arv = f.arvore;
     const evo = consultarEvolucaoForma(save(), idx);
-    const essHtml = evo?.custoEssencias
-      ? ['menor', 'media', 'maior']
-          .filter((t) => (evo.custoEssencias[t] || 0) > 0)
-          .map((t) => {
-            const need = evo.custoEssencias[t];
-            const have = evo.saldoEssencias?.[t] || 0;
-            const rot = t === 'menor' ? 'Menor' : t === 'media' ? 'Média' : 'Maior';
-            return `<span class="tag" style="color:${have >= need ? '#86efac' : '#fca5a5'}">💠 ${esc(evo.essenciaNome)} ${rot}: ${have}/${need}</span>`;
-          }).join(' ')
-      : '';
+    const essHtml = renderEssenciasEvolucao(evo, esc, IMG);
     const requisitosNormal = arv.bloqueada
       ? `<p class="cw-evo-requisitos">${esc(arv.motivoBloqueio || 'Evolução bloqueada.')}</p>`
       : arv.proxima ? `<div class="cw-evo-requisitos">
         <b>Próxima forma: ${esc(arv.proxima.para)}</b>
         <p>Nível: ${f.nivel}/${evo.nivelMinimo} · Fragmentos (${esc(NOME_ELEMENTO[evo.elemento] || evo.elemento)}): ${evo.saldo}/${evo.custo}</p>
-        ${essHtml ? `<p>${essHtml}</p>` : ''}
+        ${essHtml}
         <button class="btn-pri" data-evo-forma="${idx}" ${evo.podeEvoluir ? '' : 'disabled'}>Evoluir</button>
         ${!evo.temEssencias ? '<button class="btn-sec" data-desc-ir="torres">Onde conseguir essências</button>' : ''}
         ${renderBalaoTutorialModo(save(), 'evolucao_essencias')}
       </div>` : `<p class="cw-evo-requisitos">${arv.possuiArvore ? 'Forma final alcançada.' : 'Esta espécie não tem outra forma cadastrada.'}</p>`;
-    const arvoreHtml = renderTrilhaEvolucao({ u:m, arv, evo, esc, img:IMG, requisitosNormal });
+    const arvoreHtml = renderTrilhaEvolucao({ u:m, arv, evo, esc, img:IMG, requisitosNormal, acoesFicha });
     return `<div class="bl mv1-ficha cw-ficha-evo" id="ficha-onirico">
       <div class="card-on" style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap">
         <h4>${esc(f.especie)}</h4>
@@ -1214,14 +1205,14 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     const idle = save().idle, eq = idle.equipe || [];
     if (fichaUid && eq.some((o) => o.uid === fichaUid)) {
       const gerenciado = eq.find((o) => o.uid === fichaUid);
-      const ficha = renderFichaOnirico(eq, fichaUid);
-      const pocoes = renderPocoesEquipe(fichaUid);
       const melhorias = `<section class="eq-gerenciar" aria-label="Melhorias e equipamentos de ${esc(gerenciado.especie)}">
+          <h5>Melhorias do Onírico</h5>
           <button class="btn-sec" type="button" data-eq-reliquias-uid="${esc(gerenciado.uid)}">Equipamentos e relíquias</button>
           ${renderAcoesFicha(eq, gerenciado)}
         </section>`;
       // Na lição obrigatória a poção continua no início, ao alcance da seta.
-      return etapaTutorialInterativo(save()) === 'pocao' ? pocoes + ficha + melhorias : ficha + pocoes + melhorias;
+      const pocoesTutorial = etapaTutorialInterativo(save()) === 'pocao' ? renderPocoesEquipe(fichaUid) : '';
+      return pocoesTutorial + renderFichaOnirico(eq, fichaUid, melhorias);
     }
     const atributos = eq.map(atributosFiltroEquipe);
     const visiveis = eq.filter((_, i) => Object.entries(filtrosEquipe).every(([chave, valor]) => chave === 'ordem' || !valor || atributos[i][chave] === valor));

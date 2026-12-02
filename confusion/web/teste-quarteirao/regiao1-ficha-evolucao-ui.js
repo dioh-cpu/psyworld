@@ -17,7 +17,27 @@ export function modeloFormas(u, arv, evo) {
     pode: Boolean(evo?.podeEvoluir), sazonal: false };
 }
 
-export function renderTrilhaEvolucao({ u, arv, evo, esc, img, requisitosNormal }) {
+const TONALIDADES_ESSENCIA = Object.freeze({
+  ignea: '#ff9969', mares: '#73d5f1', verde: '#8cda9f', mineral: '#dfbb98', solar: '#ffd477',
+  sombria: '#c39ded', glacial: '#9de4fb', draconica: '#ff9fac', arcana: '#efadf8',
+});
+const ARTES_ESSENCIA = 'assets/confusion/interface/feedback-rodada/icones-loot';
+export function renderEssenciasEvolucao(evo, esc, img) {
+  if (!evo?.custoEssencias) return '';
+  const cor = TONALIDADES_ESSENCIA[evo.parEssencia] || '#a7c9eb';
+  const itens = [['menor', 'Menor'], ['media', 'Média'], ['maior', 'Maior']]
+    .filter(([id]) => evo.custoEssencias[id] > 0).map(([id, rotulo]) => {
+      const precisa = evo.custoEssencias[id], tem = evo.saldoEssencias?.[id] || 0;
+      return `<li class="cw-evo-essencia" data-porte="${id}" data-suficiente="${tem >= precisa}">
+        <span class="cw-evo-essencia-icone"><img src="${esc(img(`${ARTES_ESSENCIA}/essencia-${id}.png`))}" alt=""></span>
+        <span><small>${esc(evo.essenciaNome)}</small><b>${rotulo}</b></span>
+        <strong>${tem}/${precisa}</strong>
+      </li>`;
+    }).join('');
+  return itens ? `<ul class="cw-evo-essencias" aria-label="Essências necessárias" style="--cw-evo-essencia-cor:${cor}">${itens}</ul>` : '';
+}
+
+export function renderTrilhaEvolucao({ u, arv, evo, esc, img, requisitosNormal, acoesFicha = '' }) {
   const m = modeloFormas(u, arv, evo);
   return `<section class="cw-evo-trilha" aria-label="Formas e evolução">
     <h4>Formas e evolução</h4><p class="cw-evo-nota">O tier de origem não muda. As estrelas podem subir.</p>
@@ -33,7 +53,10 @@ export function renderTrilhaEvolucao({ u, arv, evo, esc, img, requisitosNormal }
         ${no ? `<strong>${esc(no.especie)}</strong>` : ''}<span class="cw-evo-estado">${rotulo}</span>
       </li>`;
     }).join('')}</ol>
-    ${m.sazonal ? '<p class="cw-evo-requisitos">Outras formas de Halloween não têm desbloqueio disponível.</p>' : requisitosNormal}
+    <div class="cw-evo-par">
+      ${m.sazonal ? '<p class="cw-evo-requisitos">Outras formas de Halloween não têm desbloqueio disponível.</p>' : requisitosNormal}
+      ${acoesFicha}
+    </div>
   </section>`;
 }
 
@@ -61,6 +84,23 @@ export const CSS_FICHA_EVOLUCAO = `
 #modal-exp .cw-evo-nota { margin:0 0 4px;color:#dbe5f4;font-size:.85em; }
 #modal-exp .cw-evo-requisitos { margin-top:8px; padding:7px 8px; background:#182234; border-radius:6px; }
 #modal-exp .cw-evo-requisitos p { margin:3px 0 6px; }
+#modal-exp .cw-evo-par { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:clamp(6px,1.5vw,16px);margin-top:8px; }
+#modal-exp .cw-evo-par > :is(.cw-evo-requisitos,.eq-gerenciar) { margin:0;min-width:0;padding:clamp(6px,1.25vw,12px);background:#182234;border:0;border-radius:6px; }
+#modal-exp .cw-evo-par h5 { margin:0 0 5px;color:#e5effa;font-size:clamp(12px,1.3vw,16px); }
+#modal-exp .cw-evo-par button { min-height:38px;margin:2px; }
+#modal-exp .cw-evo-par .eq-sheet-controls { grid-template-columns:repeat(2,minmax(0,1fr)); }
+#modal-exp .cw-evo-par .eq-level-potions { display:grid;grid-template-columns:1fr; }
+#modal-exp .cw-evo-essencias { display:grid;gap:4px;list-style:none;margin:6px 0;padding:0; }
+#modal-exp .cw-evo-essencia { display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:6px;align-items:center;
+  padding:2px 6px;background:#101a28;border-radius:5px;border-inline-start:2px solid var(--cw-evo-essencia-cor);font-size:clamp(10px,1vw,13px); }
+#modal-exp .cw-evo-essencia small { display:block;color:var(--cw-evo-essencia-cor);line-height:1.15; }
+#modal-exp .cw-evo-essencia strong { font-variant-numeric:tabular-nums;color:#ffb0b0; }
+#modal-exp .cw-evo-essencia[data-suficiente="true"] strong { color:#a0e9b2; }
+#modal-exp .cw-evo-essencia-icone { display:grid;place-items:center;width:29px;height:29px;border-radius:6px;background:color-mix(in srgb,var(--cw-evo-essencia-cor) 18%,#172030); }
+#modal-exp .cw-evo-essencia-icone img { width:var(--cw-evo-joia,21px);height:var(--cw-evo-joia,21px);object-fit:contain; }
+#modal-exp .cw-evo-essencia[data-porte="media"] { --cw-evo-joia:25px; }
+#modal-exp .cw-evo-essencia[data-porte="maior"] { --cw-evo-joia:28px; }
+@media(max-width:520px) { #modal-exp .cw-evo-par { grid-template-columns:1fr; } }
 @keyframes cw-evo-disponivel { to { filter:drop-shadow(0 0 16px #86efac); } }
 @media (max-height:450px) and (orientation:landscape) {
   #modal-exp:has(.cw-ficha-evo) .modal-head { margin-bottom:3px; padding-block:2px; }
