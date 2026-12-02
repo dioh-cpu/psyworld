@@ -188,7 +188,7 @@ export const CATALOGO_MARCOS = [
   { id: 'marco_cap_3', categoria: 'Campanha', titulo: 'Conclua o Capítulo 3', chave: 'capitulosConcluidos', meta: 3, premio: { diamantes: 200 } },
   { id: 'marco_cap_6', categoria: 'Campanha', titulo: 'Conclua o Capítulo 6', chave: 'capitulosConcluidos', meta: 6, premio: { diamantes: 300 } },
   { id: 'marco_cap_12', categoria: 'Campanha', titulo: 'Conclua o Capítulo 12', chave: 'capitulosConcluidos', meta: 12, premio: { diamantes: 500 } },
-  { id: 'marco_est_30_1', categoria: 'Campanha', titulo: 'Tenha 30★ em 1 capítulo', chave: 'capitulos30Estrelas', meta: 1, premio: { ticketsPermanentes: 1 } },
+  { id: 'marco_est_30_1', categoria: 'Campanha', titulo: 'Tenha 30★ em 1 capítulo', chave: 'capitulos30Estrelas', meta: 1, premio: { ticketsPermanentes: 5 } },
   { id: 'marco_est_30_5', categoria: 'Campanha', titulo: 'Tenha 30★ em 5 capítulos', chave: 'capitulos30Estrelas', meta: 5, premio: { ticketsPermanentes: 3 } },
   { id: 'marco_est_30_12', categoria: 'Campanha', titulo: 'Tenha 30★ em 12 capítulos', chave: 'capitulos30Estrelas', meta: 12, premio: { ticketsPermanentes: 5 } },
 

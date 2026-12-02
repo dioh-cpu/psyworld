@@ -216,3 +216,30 @@ test('Maré nas Redes guarda só a relíquia com bolsa cheia, persiste e permite
   missoesDe(antigo).paralelasConcluidas[p.id] = true;
   assert.equal(resgatarReliquiaMareNasRedes(antigo).ok,false);
 });
+
+test('Marco de 30★ em um capítulo paga cinco tickets permanentes uma vez e não reabre resgates antigos', () => {
+  const s = novoSave();
+  const id = 'marco_est_30_1';
+  const e = expDe(s);
+  const tickets = e.tickets || 0;
+  const semanais = e.ticketsSemanais || 0;
+  const fases = s.idle.campanhaMini.fases;
+  for (let n = 1; n <= 10; n++) fases['1-' + n] = { vencida: true, estrelas: n === 10 ? 2 : 3 };
+  assert.equal(coletarMarco(s, id).ok, false);
+  fases['1-10'].estrelas = 3;
+  const marco = listarMarcosPorCategoria(s).Campanha.find(item => item.id === id);
+  assert.equal(marco.pronto, true);
+  assert.deepEqual(marco.premio, { ticketsPermanentes: 5 });
+  const antigo = desserializarEstado(serializarEstado(s));
+  missoesDe(antigo).marcosColetados[id] = true; // já recebeu um ticket antes do ajuste
+  expDe(antigo).tickets = tickets + 1;
+  const relido = desserializarEstado(serializarEstado(antigo));
+  assert.equal(coletarMarco(relido, id).jaColetado, true);
+  assert.equal(expDe(relido).tickets, tickets + 1);
+  assert.deepEqual(coletarMarco(s, id).premio, { ticketsPermanentes: 5 });
+  assert.equal(coletarMarco(s, id).jaColetado, true);
+  assert.equal(e.tickets, tickets + 5);
+  assert.equal(e.ticketsSemanais || 0, semanais);
+  assert.equal(CATALOGO_MARCOS.find(item => item.id === 'marco_est_30_5').premio.ticketsPermanentes, 3);
+  assert.equal(CATALOGO_MARCOS.find(item => item.id === 'marco_est_30_12').premio.ticketsPermanentes, 5);
+});

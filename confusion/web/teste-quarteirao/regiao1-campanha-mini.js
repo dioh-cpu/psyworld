@@ -21,6 +21,7 @@ import * as regrasExpansao from './regiao1-exp-regras.js';
 import { bonusDoMembro } from './regiao1-halloween-regras.js';
 import { arteDoIndividuo } from './regiao1-halloween-dados.js';
 import { NOME_ELEMENTO } from '../core.js';
+import { ARTE_DA_ESPECIE } from '../species.js';
 import { mostrarResultadoBatalha, fecharResultadoBatalha } from './regiao1-resultado-ui.js';
 import { marcarAlvoTutorial, renderBalaoTutorialModo, tratarCliqueTutorialModo } from './regiao1-tutoriais-modos.js';
 import { aplicarFundoTelaSobDemanda } from './regiao1-perf-mobile.js';
@@ -558,7 +559,36 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
     if (repeticao?.fase === fase.id && repeticao.save === save) armar();
   }
 
-  function mostrarResultado(fase, res, minimizada = false) {
+  // Mapa e vitória compartilham o mesmo resgate, recibo e histórico.
+  function abrirBauMapa({ fase, marco, aoFechar }) {
+    const estado = getSave();
+    const cm = estado.idle.campanhaMini;
+    const chave = fase ? `fase:${fase}` : `cap:${capAtual}:${marco}`;
+    const coletado = fase ? cm.bausFasePagos[fase] : cm.bausCapituloPagos[`${capAtual}:${marco}`];
+    let itens = cm.recibosBau?.[chave] || [];
+    if (!coletado) {
+      const r = fase ? coletarBauFase(estado, fase) : coletarBauCapitulo(estado, capAtual, marco);
+      if (!r.ok) { mostrarToast?.(r.motivo || 'Baú indisponível.'); return false; }
+      itens = itensDoBau(r.premios);
+      (cm.recibosBau ||= {})[chave] = itens;
+      salvar?.();
+      atualizarHud?.();
+      renderMapa();
+    }
+    mostrarBauMini({
+      titulo: fase ? `Baú da fase ${fase} · 3★` : `Baú do capítulo ${capAtual} · ${marco}★`,
+      itens, novo: !coletado, aoFechar,
+    });
+    return true;
+  }
+
+  function lerBauVitoria(fase) {
+    if (fase.escondida) return null;
+    const estado = getSave().idle.campanhaMini;
+    return { fase: fase.id, pronto: (estado.fases[fase.id]?.estrelas || 0) >= 3, coletado: Boolean(estado.bausFasePagos[fase.id]) };
+  }
+
+  function mostrarResultado(fase, res, minimizada = false, estatisticas) {
     const proxId = !fase.escondida && fase.numero < 10 ? `${fase.capitulo}-${fase.numero + 1}` : null;
     const stCap = statusCapitulo(getSave(), fase.capitulo);
     const proxDesbl = Boolean(proxId && stCap?.fasesStatus?.some((f) => f.id === proxId && f.desbloqueada));
@@ -575,7 +605,7 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
     const overlay = mostrarResultadoBatalha({
       origem: 'campanha-mini',
       titulo: res.rapida ? '⏩ Batalha Rápida Concluída' : res.venceu ? '🏆 Vitória na Campanha Mini!' : '💀 Derrota',
-      subtitulo: `Fase ${fase.id} · ${fase.nome}`,
+      subtitulo: fase.nome.startsWith(fase.id + ' ·') ? `Fase ${fase.nome}` : `Fase ${fase.id} · ${fase.nome}`,
       venceu: res.venceu !== false,
       rapida: Boolean(res.rapida),
       estrelas,
@@ -585,6 +615,16 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
       save: getSave(),
       xpPorOnirico: res.premios?.xpFormacao || 0,
       premios: res.premios,
+      estatisticas,
+      lerBauMini: res.venceu && !fase.escondida ? () => lerBauVitoria(fase) : null,
+      onBauMini: (aoFechar) => {
+        pararRepeticao();
+        return abrirBauMapa({ fase: fase.id, aoFechar });
+      },
+      onEquipeMini: !pendencia ? () => {
+        pararRepeticao();
+        window.regiaoExp?.abrir('equipe', 0, 'campanhaMini');
+      } : null,
       podeProxima: proxDesbl && !pendencia,
       suspenderAutoProxima: Boolean(repeticao),
       aoIniciarAutoProxima: pararRepeticao,
@@ -658,7 +698,13 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
         salvar?.();
         atualizarHud?.();
         renderMapa();
-        mostrarResultado(fase, res, _eraMin);
+        const estatisticas = resumo?.estatisticas?.map((stat) => {
+          // O id de arena a0..a3 é atribuído em ordem ao snapshot da formação inicial.
+          const entrada = aliados[Number(/^a(\d+)$/.exec(stat.id)?.[1])];
+          const arte = entrada?.arte || ARTE_DA_ESPECIE[stat.nome] || (stat.nome ? `assets/monsters/${stat.nome.toLowerCase()}/sprite-front.png` : '');
+          return { ...stat, arte: arte ? `../../../${arte}` : '' };
+        });
+        mostrarResultado(fase, res, _eraMin, estatisticas);
       },
     });
     return true;
@@ -732,26 +778,8 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
     if (t.dataset.cmBauCap || t.dataset.cmBauFase) {
       const marco = Number(t.dataset.cmBauCap);
       const fase = t.dataset.cmBauFase;
-      const estado = getSave();
-      const cm = estado.idle.campanhaMini;
-      const chave = fase ? `fase:${fase}` : `cap:${capAtual}:${marco}`;
-      const coletado = fase ? cm.bausFasePagos[fase] : cm.bausCapituloPagos[`${capAtual}:${marco}`];
-      let itens = cm.recibosBau?.[chave] || [];
-      if (!coletado) {
-        const r = fase ? coletarBauFase(estado, fase) : coletarBauCapitulo(estado, capAtual, marco);
-        if (!r.ok) { mostrarToast?.(r.motivo || 'Baú indisponível.'); return; }
-        itens = itensDoBau(r.premios);
-        (cm.recibosBau ||= {})[chave] = itens;
-        salvar?.();
-        atualizarHud?.();
-        renderMapa();
-      }
-      mostrarBauMini({
-        titulo: fase ? `Baú da fase ${fase} · 3★` : `Baú do capítulo ${capAtual} · ${marco}★`,
-        itens, novo: !coletado,
-        aoFechar: () => [...modal.querySelectorAll(fase ? '[data-cm-bau-fase]' : '[data-cm-bau-cap]')]
-          .find((botao) => fase ? botao.dataset.cmBauFase === fase : Number(botao.dataset.cmBauCap) === marco)?.focus({ preventScroll: true }),
-      });
+      abrirBauMapa({ fase, marco, aoFechar: () => [...modal.querySelectorAll(fase ? '[data-cm-bau-fase]' : '[data-cm-bau-cap]')]
+          .find((botao) => fase ? botao.dataset.cmBauFase === fase : Number(botao.dataset.cmBauCap) === marco)?.focus({ preventScroll: true }) });
       return;
     }
     if (t.dataset.cmFormacao) {

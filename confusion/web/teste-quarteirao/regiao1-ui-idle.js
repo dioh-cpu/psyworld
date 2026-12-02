@@ -876,18 +876,21 @@ export function criarControladorIdleUI(ctx) {
     const cardEl = $('domador-card-perfil');
     if (cardEl) {
       cardEl.innerHTML = `
-        <div class="dom-retrato-wrap" data-moldura="${moldDef.id}">
-          <div class="dom-retrato-foto"><img src="${fotoAtiva}" alt="${nome}" onerror="this.src='${AVATAR_PADRAO}'"></div>
-          <img class="dom-retrato-moldura" src="${srcMolduraPerfil(moldDef)}" alt="Moldura ${moldDef.nome}">
+        <div class="dom-retrato-wrap dom-retrato-simples">
+          <div class="dom-retrato-foto"><img src="${escMochila(fotoAtiva)}" alt="" onerror="this.onerror=null;this.src='${AVATAR_PADRAO}'"></div>
         </div>
-        <b style="color:#fde68a;font-size:14px">${nome}</b>
-        <div class="sub">Domador · Nv.${st.nivel} · ${moldDef.nome}</div>
-        ${badgeFoto}
-        <div style="margin-top:8px"><button type="button" class="btn-sec" id="btn-dom-personalizar" style="width:100%;padding:5px 8px;font-size:11.5px">${persAberto ? '✕ Fechar Personalização' : '🎨 Personalizar'}</button></div>
+        <div class="dom-perfil-info">
+          <b>${escMochila(nome)}</b>
+          <div class="sub">Domador · Nv.${st.nivel}</div>
+          ${badgeFoto}
+        </div>
+        <button type="button" class="btn-sec" id="btn-dom-personalizar" aria-controls="domador-personalizar" aria-expanded="${persAberto}">${persAberto ? 'Fechar personalização' : '🎨 Personalizar'}</button>
       `;
       $('btn-dom-personalizar')?.addEventListener('click', () => {
         persAberto = !persAberto;
         renderizarCardDomador(save, st);
+        if (persAberto) $('btn-dom-pers-fechar')?.focus();
+        else $('btn-dom-personalizar')?.focus();
       });
     }
 
@@ -897,46 +900,58 @@ export function criarControladorIdleUI(ctx) {
     if (!persAberto) { persEl.innerHTML = ''; return; }
 
     const previaSrc = previaFotoLocal || fotoAtiva;
+    const iconeEquipado = (ic) => Boolean(ic.equipado && pf.foto?.status !== 'aprovada');
+    const renderOpcao = ({ id, nome, req, livre, ativa, src }, tipo) => `
+      <button type="button" class="dom-pers-item ${ativa ? 'ativo' : ''} ${livre ? '' : 'bloqueado'}" data-${tipo}-id="${escMochila(id)}" aria-pressed="${ativa}" title="${escMochila(livre ? nome : `Bloqueada: ${req}`)}">
+        <span class="dom-pers-quadro"><img src="${escMochila(src)}" alt="" ${tipo === 'icone' ? `onerror="this.onerror=null;this.src='${AVATAR_PADRAO}'"` : ''}></span>
+        <span class="dom-pers-nome">${livre ? '' : '<span aria-label="Bloqueado">🔒 </span>'}${escMochila(nome)}</span>
+      </button>`;
     persEl.innerHTML = `
-      <div class="card-row" style="display:block;margin-bottom:10px;border-color:#f3a458">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px">
-          <b style="color:#fde68a">🎨 Personalizar Perfil do Domador</b>
-          <button type="button" class="btn-sec" id="btn-dom-pers-fechar" style="padding:3px 8px;font-size:11px">Fechar</button>
-        </div>
-        <div class="sec-tit" style="margin-top:4px">Molduras (${molduras.filter((m) => m.desbloqueada).length}/${molduras.length})</div>
-        <div class="dom-pers-grade">
-          ${molduras.map((m) => `<button type="button" class="dom-pers-item ${m.equipada ? 'ativo' : ''} ${m.desbloqueada ? '' : 'bloqueado'}" data-moldura-id="${m.id}" title="${m.desbloqueada ? m.nome : `Bloqueada: ${m.req}`}">
-              <img src="${srcMolduraPerfil(m)}" alt="${m.nome}">
-              <div>${m.desbloqueada ? '' : '🔒 '}${m.nome}</div>
-            </button>`).join('')}
-        </div>
-        <div class="sec-tit">Ícones Equipáveis (${icones.filter((ic) => ic.desbloqueado).length}/${icones.length})</div>
-        <div class="dom-pers-grade">
-          ${icones.map((ic) => `<button type="button" class="dom-pers-item ${ic.equipado && pf.foto?.status !== 'aprovada' ? 'ativo' : ''} ${ic.desbloqueado ? '' : 'bloqueado'}" data-icone-id="${ic.id}" title="${ic.desbloqueado ? ic.nome : `Bloqueado: ${ic.req}`}">
-            <img src="${srcIconePerfil(ic)}" alt="${ic.nome}" style="border-radius:6px;object-fit:cover" onerror="this.src='${AVATAR_PADRAO}'">
-            <div>${ic.desbloqueado ? '' : '🔒 '}${ic.nome}</div>
-          </button>`).join('')}
-        </div>
-        <div class="sec-tit">Foto da Galeria (Moderação obrigatória)</div>
-        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
-          <div class="dom-retrato-wrap" style="width:92px;max-width:92px;margin:0;flex:0 0 92px">
-            <div class="dom-retrato-foto"><img id="dom-previa-foto" src="${previaSrc}" alt="Prévia"></div>
-            <img class="dom-retrato-moldura" src="${srcMolduraPerfil(moldDef)}" alt="">
-          </div>
-          <div style="flex:1;min-width:190px">
-            <div class="sub" style="margin-bottom:6px">Centralize o rosto no recorte quadrado (JPG, PNG ou WEBP até 2 MB). Fotos passam por moderação de nudez e conteúdo impróprio antes de aparecer no perfil.</div>
-            <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
-              <label class="btn-sec" style="display:inline-block;cursor:pointer;padding:5px 9px;font-size:11px">📷 Escolher Foto<input type="file" id="dom-input-foto" accept="image/jpeg,image/png,image/webp" style="display:none"></label>
-              <button type="button" class="btn-pri" id="btn-dom-enviar-foto" style="padding:5px 10px;font-size:11px" ${previaFotoLocal ? '' : 'disabled'}>Enviar p/ Moderação</button>
-              ${pf.foto?.status && pf.foto.status !== 'nenhuma' ? '<button type="button" class="btn-danger" id="btn-dom-remover-foto" style="padding:5px 9px;font-size:11px">Remover Foto</button>' : ''}
+      <section class="dom-pers-painel" aria-labelledby="dom-pers-titulo">
+        <header class="dom-pers-cabecalho">
+          <h4 id="dom-pers-titulo">Personalizar perfil do Domador</h4>
+          <button type="button" class="btn-sec" id="btn-dom-pers-fechar">Fechar</button>
+        </header>
+        <div class="dom-pers-colunas">
+          <section aria-labelledby="dom-pers-molduras">
+            <h5 id="dom-pers-molduras">Molduras <span>${molduras.filter((m) => m.desbloqueada).length}/${molduras.length}</span></h5>
+            <div class="dom-pers-grade">
+              ${molduras.map((m) => renderOpcao({ ...m, livre: m.desbloqueada, ativa: Boolean(m.equipada), src: srcMolduraPerfil(m) }, 'moldura')).join('')}
             </div>
-            <div id="dom-foto-msg" class="sub" style="margin-top:5px;color:${stFoto === 'reprovada' ? '#fca5a5' : stFoto === 'aprovada' ? '#86efac' : '#fde68a'}">${pf.foto?.motivo || ''}</div>
-          </div>
+          </section>
+          <section aria-labelledby="dom-pers-icones">
+            <h5 id="dom-pers-icones">Ícones equipáveis <span>${icones.filter((ic) => ic.desbloqueado).length}/${icones.length}</span></h5>
+            <div class="dom-pers-grade">
+              ${icones.map((ic) => renderOpcao({ ...ic, livre: ic.desbloqueado, ativa: iconeEquipado(ic), src: srcIconePerfil(ic) }, 'icone')).join('')}
+            </div>
+          </section>
         </div>
-      </div>
+        <section class="dom-pers-galeria" aria-labelledby="dom-pers-foto">
+          <h5 id="dom-pers-foto">Foto da galeria <span>Moderação obrigatória</span></h5>
+          <div class="dom-pers-foto-linha">
+            <div class="dom-retrato-wrap">
+              <div class="dom-retrato-foto"><img id="dom-previa-foto" src="${escMochila(previaSrc)}" alt="Prévia do retrato"></div>
+              <img class="dom-retrato-moldura" src="${escMochila(srcMolduraPerfil(moldDef))}" alt="Moldura ${escMochila(moldDef.nome)}">
+            </div>
+            <div>
+              <p class="sub">Centralize o rosto no recorte quadrado (JPG, PNG ou WEBP até 2 MB). Fotos passam por moderação antes de aparecer no perfil.</p>
+              <div class="dom-pers-acoes">
+                <label class="btn-sec dom-pers-acao-foto">📷 Escolher foto<input type="file" id="dom-input-foto" accept="image/jpeg,image/png,image/webp"></label>
+                <button type="button" class="btn-pri" id="btn-dom-enviar-foto" ${previaFotoLocal ? '' : 'disabled'}>Enviar para moderação</button>
+                ${pf.foto?.status && pf.foto.status !== 'nenhuma' ? '<button type="button" class="btn-danger" id="btn-dom-remover-foto">Remover foto</button>' : ''}
+              </div>
+              <div id="dom-foto-msg" class="sub" role="status" style="margin-top:5px;color:${stFoto === 'reprovada' ? '#fca5a5' : stFoto === 'aprovada' ? '#86efac' : '#fde68a'}">${escMochila(pf.foto?.motivo || '')}</div>
+            </div>
+          </div>
+        </section>
+      </section>
     `;
 
-    $('btn-dom-pers-fechar')?.addEventListener('click', () => { persAberto = false; renderizarCardDomador(save, st); });
+    $('btn-dom-pers-fechar')?.addEventListener('click', () => {
+      persAberto = false;
+      renderizarCardDomador(save, st);
+      $('btn-dom-personalizar')?.focus();
+    });
     persEl.querySelectorAll('[data-moldura-id]').forEach((b) => {
       b.onclick = () => {
         const r = equiparMolduraPerfil(save, b.dataset.molduraId);
@@ -944,6 +959,7 @@ export function criarControladorIdleUI(ctx) {
         ctx.salvar();
         ctx.mostrarToast(`Moldura "${r.moldura.nome}" equipada!`, 2000);
         renderizarCardDomador(save, st);
+        [...persEl.querySelectorAll('[data-moldura-id]')].find(el => el.dataset.molduraId === b.dataset.molduraId)?.focus({ preventScroll: true });
       };
     });
     persEl.querySelectorAll('[data-icone-id]').forEach((b) => {
@@ -954,6 +970,7 @@ export function criarControladorIdleUI(ctx) {
         ctx.salvar();
         ctx.mostrarToast(`Ícone "${r.icone.nome}" equipado!`, 2000);
         renderizarCardDomador(save, st);
+        [...persEl.querySelectorAll('[data-icone-id]')].find(el => el.dataset.iconeId === b.dataset.iconeId)?.focus({ preventScroll: true });
       };
     });
     $('dom-input-foto')?.addEventListener('change', (ev) => {
@@ -1096,10 +1113,11 @@ export function criarControladorIdleUI(ctx) {
     }
 
     $('status-breakdown').innerHTML = st.fontes.map((f) => `
-      <div class="card-row">
-        <div><b>${f.nome}</b><div class="sub">${f.detalhe}</div></div>
-        <b style="color:#facc15;font-size:14px">${f.total}</b>
-      </div>
+      <article class="cw-origem-card">
+        <h5>${escMochila(f.nome)}</h5>
+        <strong>${escMochila(f.total)}</strong>
+        <p>${escMochila(f.detalhe)}</p>
+      </article>
     `).join('');
 
     const MV1 = (p) => `../../../assets/confusion/interface/menus-v1/${p}`;
