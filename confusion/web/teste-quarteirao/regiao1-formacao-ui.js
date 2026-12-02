@@ -8,7 +8,7 @@ export const CSS_FORMACAO = `
   #modal-exp .formacao-pane button { min-height:40px; }
   #modal-exp .formacao-slots button, #modal-exp .formacao-lista button { display:flex; align-items:center; gap:6px; text-align:left; border-color:#456688; background:#162940; color:#eff6ff; padding:3px 6px; }
   #modal-exp .formacao-slots button[aria-pressed="true"] { border:2px solid #8adaff; background:#235372; }
-  #modal-exp .formacao-pane button:focus-visible, #modal-exp .formacao-pane input:focus-visible { outline:2px solid #c1e6ff; outline-offset:1px; }
+  #modal-exp .formacao-pane button:focus-visible, #modal-exp .formacao-pane :is(input,select):focus-visible { outline:2px solid #c1e6ff; outline-offset:1px; }
   #modal-exp .formacao-pane button img { object-fit:contain; width:28px; height:30px; flex:none; }
   #modal-exp .formacao-pane button small { display:block; color:#b5d3eb; font-size:9px; }
   #modal-exp .formacao-pane button b { display:block; font-size:11px; overflow-wrap:anywhere; }
@@ -17,6 +17,21 @@ export const CSS_FORMACAO = `
   #modal-exp .formacao-pane label { display:block; font-size:10px; margin:4px 0; }
   #modal-exp .formacao-pane input { box-sizing:border-box; display:block; width:100%; min-height:32px; background:#0e182a; border:1px solid #587798; border-radius:6px; color:#eff6ff; padding:3px 6px; }
   #modal-exp .formacao-lista { display:grid; align-content:start; gap:4px; min-height:0; overflow:auto; overscroll-behavior:contain; padding-right:4px; }
+  #modal-exp .formacao-lista [hidden] { display:none; }
+  #modal-exp .formacao-colecao-busca { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:end; gap:6px; }
+  #modal-exp .formacao-colecao-busca button { min-height:32px; margin-bottom:4px; padding:3px 7px; font-size:11px; }
+  #modal-exp .formacao-colecao-busca button:disabled { opacity:.55; }
+  #modal-exp .formacao-colecao-campos { display:grid; grid-template-columns:repeat(3,minmax(0,.88fr)) minmax(0,1.25fr); gap:4px; margin-bottom:4px; }
+  #modal-exp .formacao-colecao-campos label { min-width:0; margin:0; }
+  #modal-exp .formacao-colecao-campos select { box-sizing:border-box; display:block; width:100%; min-height:38px; padding:2px; background:#0e182a; border:1px solid #587798; border-radius:6px; color:#eff6ff; font-size:11px; }
+  #modal-exp .formacao-colecao-titulo { display:flex; align-items:baseline; justify-content:space-between; gap:4px; }
+  #modal-exp .formacao-colecao-titulo [role="status"] { color:#bfd5e8; font-size:10px; white-space:nowrap; }
+  @media (pointer:coarse) {
+    #modal-exp .formacao-colecao-campos select, #modal-exp .formacao-colecao-busca :is(input,button) { min-height:44px; }
+  }
+  @media (max-width:475px) {
+    #modal-exp .formacao-colecao-campos { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  }
   #modal-exp .formacao-pane { position:relative; }
   #modal-exp .formacao-opcoes { display:flex; gap:5px; flex-wrap:wrap; }
   #modal-exp .formacao-opcoes summary { display:flex; align-items:center; justify-content:center; cursor:pointer; min-height:34px; padding:3px 8px; border:1px solid #5882a5; border-radius:6px; background:#182a43; font-size:12px; }
@@ -136,7 +151,52 @@ function renderOpcoes({ presets, elementos, esc }) {
 }
 const puxador = '<span class="formacao-puxador" data-form-puxador aria-hidden="true" title="Arrastar">⠿</span>';
 
-export function renderFormacao({ equipe, formacao, vaga, arteDe, esc, presets, elementos, mostrarDetalhes }) {
+export function novosFiltrosFormacao() {
+  return { nivel: '', tier: '', estrelas: '', elemento: '' };
+}
+
+function normalizarBusca(texto) {
+  return String(texto).normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().trim();
+}
+
+export function atualizarColecaoFormacao(colecao, busca, filtros) {
+  if (!colecao) return;
+  const nome = normalizarBusca(busca);
+  const selecionados = Object.entries(filtros).filter(([, v]) => v);
+  const lista = colecao.querySelector('.formacao-lista');
+  const scroll = lista.scrollTop;
+  const itens = lista.querySelectorAll('[data-form-uid]');
+  let visiveis = 0;
+  for (const botao of itens) {
+    botao.hidden = !normalizarBusca(botao.dataset.formNome).includes(nome) ||
+      !selecionados.every(([id, v]) => botao.getAttribute(`data-colecao-${id}`) === v);
+    if (!botao.hidden) visiveis += 1;
+  }
+  lista.querySelector('[data-form-vazio]').hidden = visiveis !== 0;
+  const contagem = colecao.querySelector('[data-form-contagem]');
+  const texto = `${visiveis} de ${itens.length}`;
+  if (contagem.textContent !== texto) contagem.textContent = texto;
+  colecao.querySelector('[data-form-limpar]').disabled = !nome && !selecionados.length;
+  lista.scrollTop = scroll;
+}
+
+function renderFiltrosColecao(dados, filtros, elementos, esc) {
+  const nomes = new Map(elementos);
+  return [
+    ['nivel', 'Nível', (v) => `Nv. ${v}`],
+    ['tier', 'Tier', (v) => `T${v}`],
+    ['estrelas', 'Estrelas', (v) => `${v}★`],
+    ['elemento', 'Elemento', (v) => nomes.get(v) || v],
+  ].map(([id, rotulo, formatar]) => {
+    const valores = new Set(dados.map((m) => m[id]));
+    if (filtros[id]) valores.add(filtros[id]);
+    const opcoes = [...valores].sort((a, b) => formatar(a).localeCompare(formatar(b), 'pt-BR', { numeric: true }));
+    return `<label>${rotulo}<select data-form-filtro="${id}"><option value="">Todos</option>${opcoes.map((v) => `<option value="${esc(v)}"${v === filtros[id] ? ' selected' : ''}>${esc(formatar(v))}</option>`).join('')}</select></label>`;
+  }).join('');
+}
+
+export function renderFormacao({ equipe, formacao, vaga, arteDe, esc, presets, elementos, mostrarDetalhes,
+  busca = '', filtros = novosFiltrosFormacao(), atributos }) {
   const ocupadas = formacao.filter(Boolean).length;
   const porUid = new Map(equipe.map((m) => [m.uid, m]));
   const slots = formacao.map((uid, i) => {
@@ -144,10 +204,16 @@ export function renderFormacao({ equipe, formacao, vaga, arteDe, esc, presets, e
     return `<button type="button" class="btn-sec" data-form-vaga="${i}" ${m ? `data-form-origem="${i}" data-form-nome="${esc(m.especie)}"` : ''} aria-pressed="${i === vaga}">${m ? `<img src="${esc(arteDe(m))}" alt="">` : ''}
       <span><small>Posição ${i + 1}</small><b>${m ? esc(m.especie) : 'Vazia'}</b></span>${m ? puxador : ''}</button>`;
   }).join('');
-  const lista = [...equipe].sort((a, b) => a.especie.localeCompare(b.especie, 'pt-BR')).map((m) => {
+  const dados = [...equipe].sort((a, b) => a.especie.localeCompare(b.especie, 'pt-BR')).map((m) => {
+    const { tier, estrelas, elemento } = atributos(m);
+    return { m, nivel: String(m.nivel || 1), tier, estrelas, elemento };
+  });
+  const nomesElementos = new Map(elementos);
+  const lista = dados.map(({ m, nivel, tier, estrelas, elemento }) => {
     const atual = formacao.indexOf(m.uid);
-    return `<button type="button" class="btn-sec" data-form-uid="${esc(m.uid)}" data-form-nome="${esc(m.especie)}">
-      <img src="${esc(arteDe(m))}" alt="" loading="lazy"><span><b>${esc(m.especie)}</b><small>Nv. ${esc(m.nivel || 1)} · ${atual < 0 ? 'Coleção' : `Posição ${atual + 1}`}</small></span>${puxador}</button>`;
+    return `<button type="button" class="btn-sec" data-form-uid="${esc(m.uid)}" data-form-nome="${esc(m.especie)}"
+      data-colecao-nivel="${esc(nivel)}" data-colecao-tier="${esc(tier)}" data-colecao-estrelas="${esc(estrelas)}" data-colecao-elemento="${esc(elemento)}">
+      <img src="${esc(arteDe(m))}" alt="" loading="lazy"><span><b>${esc(m.especie)}</b><small>Nv. ${esc(nivel)} · T${esc(tier)} · ${esc(estrelas)}★ · ${esc(nomesElementos.get(elemento) || elemento)} · ${atual < 0 ? 'Coleção' : `Posição ${atual + 1}`}</small></span>${puxador}</button>`;
   }).join('');
   return `<div class="formacao-pane">
     <section aria-label="Vagas de combate"><h3>Vagas · ${ocupadas}/${formacao.length}</h3>
@@ -157,9 +223,13 @@ export function renderFormacao({ equipe, formacao, vaga, arteDe, esc, presets, e
       <p>${ocupadas <= 1 ? 'Mantenha um Onírico ativo. Você pode substituí-lo direto.' : 'Retirar da vaga mantém o Onírico na coleção.'}</p>
       ${renderOpcoes({ presets, elementos, esc })}
     </section>
-    <section aria-label="Oníricos para escalar" data-form-colecao><h3>Coleção</h3>
+    <section aria-label="Oníricos para escalar" data-form-colecao><div class="formacao-colecao-titulo"><h3>Coleção</h3><span data-form-contagem role="status"></span></div>
       <p>2. Escolha quem vai para a posição ${vaga + 1}. Ou arraste pelo ⠿.</p>
-      <label>Buscar na coleção<input type="search" data-form-busca placeholder="Nome do Onírico" autocomplete="off"></label>
+      <div class="formacao-colecao-busca">
+        <label>Buscar na coleção<input type="search" data-form-busca placeholder="Nome do Onírico" autocomplete="off" value="${esc(busca)}"></label>
+        <button type="button" class="btn-sec" data-form-limpar aria-label="Limpar busca e filtros da coleção">Limpar</button>
+      </div>
+      <div class="formacao-colecao-campos" role="group" aria-label="Filtros da coleção">${renderFiltrosColecao(dados, filtros, elementos, esc)}</div>
       <div class="formacao-lista">${lista}<p data-form-vazio ${lista ? 'hidden' : ''}>Nenhum Onírico encontrado.</p></div>
     </section>
   </div>`;
