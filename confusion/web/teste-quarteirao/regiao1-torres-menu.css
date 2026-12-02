@@ -1,0 +1,149 @@
+/* Somente o menu Torres. Não muda o cenário nem estilos da batalha. */
+#modal-exp[data-tela="torres"] .torres-arte {
+  padding: clamp(6px, 1.4vw, 12px);
+  background: #101c2aed;
+  border-radius: 12px;
+  color: #edf5ff;
+  font: 400 14px/1.4 system-ui, sans-serif;
+}
+#modal-exp[data-tela="torres"] .torres-arte > .bl,
+#modal-exp[data-tela="torres"] .torres-arte .torre-card {
+  border-image: none !important;
+}
+#modal-exp[data-tela="torres"] .torres-arte > .bl {
+  border: 0;
+  background-color: #17283b;
+  padding: 12px !important;
+  border-radius: 10px;
+  margin-bottom: 8px;
+}
+#modal-exp[data-tela="torres"] .torres-arte > :last-child { margin-bottom: 0; }
+#modal-exp[data-tela="torres"] .torres-arte > .torre-capa {
+  background: linear-gradient(90deg,#122031fa 7%,#122031f0 45%,#122031a8 72%,#1220316b),
+    var(--torre-fachada) right 38% / cover no-repeat,
+    var(--torre-fallback) center / cover no-repeat, #17283b;
+}
+#modal-exp[data-tela="torres"] .torre-capa h4,
+#modal-exp[data-tela="torres"] :is(.torres-lista, .torres-unicas-lista) > div:first-child > b {
+  font: 750 clamp(15px,2.2vw,21px)/1.25 system-ui,sans-serif;
+  color: #f4f8ff !important;
+}
+#modal-exp[data-tela="torres"] .torres-arte .tag {
+  font-family: system-ui,sans-serif;
+  font-size: 12px;
+  line-height: 1.3;
+}
+#modal-exp[data-tela="torres"] :is(.torre-filtros-lisos,.torres-subabas-lisas)::after { content: none; }
+#modal-exp[data-tela="torres"] :is(.torre-filtros-lisos,.torres-subabas-lisas) {
+  padding: 0 !important;
+  display: flex;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+#modal-exp[data-tela="torres"] .torre-filtro-painel {
+  margin: 6px 0 9px;
+}
+#modal-exp[data-tela="torres"] .torre-filtro-painel summary {
+  width: fit-content;
+  min-height: 44px;
+  box-sizing: border-box;
+  cursor: pointer;
+  padding: 10px 9px;
+  border-radius: 6px;
+  background: #243b54;
+  color: #e8f5ff;
+}
+#modal-exp[data-tela="torres"] .torre-filtro-painel summary strong { padding-left: 7px; color: #aff3ff; }
+#modal-exp[data-tela="torres"] .torre-filtros-lisos { margin-top: 8px; }
+#modal-exp[data-tela="torres"] .torre-seletores {
+  display: grid;
+  gap: 6px;
+  grid-template-columns: repeat(3,minmax(0,1fr));
+}
+#modal-exp[data-tela="torres"] .torres-arte .torre-card {
+  min-width: 0;
+  border: 1px solid #51718e !important;
+  outline: none;
+  border-radius: 7px;
+  padding: 8px !important;
+  font: 600 13px/1.3 system-ui,sans-serif;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  background-color: #243951;
+}
+#modal-exp[data-tela="torres"] .torre-card[aria-pressed="true"] {
+  border-color: #a0dcfb !important;
+  background-color: #28587a;
+}
+#modal-exp[data-tela="torres"] .torre-card[aria-pressed="true"] b::before { content: "✓ "; }
+#modal-exp[data-tela="torres"] .torre-card b { overflow-wrap: anywhere; }
+#modal-exp[data-tela="torres"] .torres-arte :is(.btn-pri,.btn-sec):not(.torre-card) {
+  min-height: 40px;
+  padding: 6px 9px !important;
+  font: 650 13px/1.2 system-ui,sans-serif !important;
+  border: 1px solid #6587a6;
+  border-radius: 7px;
+  background-color: #253d55;
+  color: #f3f8ff;
+}
+#modal-exp[data-tela="torres"] .torres-arte :is([aria-pressed="true"],[data-tor-lutar-el],[data-tor-lutar-un],[data-tor-lutar-saz]):not(.torre-card) {
+  background-color: #276180;
+}
+#modal-exp[data-tela="torres"] .torres-arte :is(button,summary):focus-visible {
+  outline: 2px solid #d1f9ff;
+  outline-offset: 2px;
+}
+#modal-exp[data-tela="torres"] .torre-paginacao {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 10px;
+}
+#modal-exp[data-tela="torres"] .torre-paginacao button {
+  min-width: 42px;
+}
+#modal-exp[data-tela="torres"] .torres-arte :is(button[data-tor-lutar-el],button[data-tor-lutar-un],button[data-tor-lutar-saz]) {
+  min-height: 44px;
+}
+#modal-exp[data-tela="torres"] :is(.exp-corpo > .bl:not(.cw-tut-balao),.exp-card,.modal-head) {border-image: none !important;}
+@media (max-width: 650px) {
+  #modal-exp[data-tela="torres"] .torre-seletores { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  #modal-exp[data-tela="torres"] .torre-seletores {
+    display: flex;
+    overflow-x: auto;
+    padding: 3px 3px 7px;
+    overscroll-behavior-x: contain;
+  }
+  #modal-exp[data-tela="torres"] .torres-arte .torre-card { flex: 0 0 clamp(148px,26vw,188px); }
+}
+/* Os estilos antigos do landscape aplicavam brilho ornamental à seleção. */
+#modal-exp[data-tela="torres"] .torres-arte .torre-card.btn-pri {
+  box-shadow: none !important;
+  outline: none !important;
+}
+#modal-exp[data-tela="torres"] .torres-arte .torre-card.btn-pri:focus-visible {
+  outline: 2px solid #d1f9ff !important;
+  outline-offset: -3px;
+}
+#modal-exp[data-tela="torres"] .torres-arte .torre-filtros-lisos button,
+#modal-exp[data-tela="torres"] .torres-subabas-lisas button { min-height: 44px !important; }
+#modal-exp[data-tela="torres"] .exp-abas > [role="tab"] {
+  background-color: #20344b;
+  border-color: #6587a6;
+  border-image: none !important;
+  min-height: 40px;
+}
+#modal-exp[data-tela="torres"] .exp-abas > [aria-selected="true"] {
+  background-color: #28587a;
+  border-color: #b1eaf9;
+  color: #f3f8ff;
+}
+#modal-exp[data-tela="torres"] .exp-abas > [role="tab"]:focus-visible {
+  outline: 2px solid #d1f9ff;
+  outline-offset: 2px;
+}

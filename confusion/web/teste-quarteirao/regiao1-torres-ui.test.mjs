@@ -40,3 +40,18 @@ test('Capítulo 10 libera a Torre Única', () => {
   assert.doesNotMatch(html, /data-torres-bloqueadas=/);
   assert.match(html, /data-tor-lutar-un=/);
 });
+
+test('fachadas acompanham Torre selecionada; filtro, ações e estados seguem acessíveis', () => {
+  const save = saveComCapitulos(4, 10);
+  const el = renderizarPainelTorres(save, 0, { torreElId: 'mare', elementoFiltro: 'agua', andarEl: 2 });
+  assert.match(el, /fac(hadas\/torres)\/mare\.png/);
+  assert.match(el, /data-tor-el="mare"/);
+  assert.doesNotMatch(el, /data-tor-el="chama"/);
+  assert.match(el, /data-tor-andar-el="2" aria-pressed="true"/);
+  assert.match(el, /data-tor-lutar-el="mare:2" disabled/);
+  assert.match(el, /telas-v2\/torres\.webp/);
+  const un = renderizarPainelTorres(save, 1, { subTorre: 'unicas', torreUnId: 'abismo' });
+  assert.match(un, /torres\/abismo\/fachada\.webp/);
+  assert.match(un, /data-tor-un="abismo" aria-pressed="true"/);
+  assert.match(un, /data-tor-lutar-un="abismo:1"/);
+});
