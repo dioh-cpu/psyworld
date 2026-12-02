@@ -152,9 +152,9 @@ const POOL_MISSOES_DIARIAS = [
 export const PONTOS_POR_NIVEL = 3;
 
 export const ATRIBUTOS_DOMADOR = [
-  { id: 'for', sigla: 'FOR', nome: 'Força Onírica', desc: '+3 ATK por ponto (aumenta dano de ataques e habilidades)' },
-  { id: 'vit', sigla: 'VIT', nome: 'Vitalidade', desc: '+15 HP Máx e +1 DEF por ponto (mais resistência em áreas difíceis)' },
-  { id: 'men', sigla: 'MEN', nome: 'Mente', desc: '+2 ATK Elemental e +1% proteção mental por ponto' },
+  { id: 'for', sigla: 'FOR', nome: 'Força Onírica', desc: '+3 ATK por ponto (aumenta dano de ataques e habilidades). Na Mini, cresce com a % de classe do Onírico a cada nível.' },
+  { id: 'vit', sigla: 'VIT', nome: 'Vitalidade', desc: '+15 HP Máx e +1 DEF por ponto (mais resistência em áreas difíceis). Na Mini, cresce com a % de classe do Onírico a cada nível.' },
+  { id: 'men', sigla: 'MEN', nome: 'Mente', desc: '+2 ATK Elemental e +1% proteção mental por ponto. Na Mini, cresce com a % de classe do Onírico a cada nível.' },
   { id: 'vin', sigla: 'VIN', nome: 'Vínculo', desc: '+3% XP ganho por ponto (fortalece o laço e acelera o progresso da equipe)' },
   { id: 'sor', sigla: 'SOR', nome: 'Sorte', desc: '+3% Gold e +4% Fazenda por ponto' },
 ];
