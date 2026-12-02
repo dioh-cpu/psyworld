@@ -1,6 +1,21 @@
 # Passe, ovos e artes — andamento
 
-## Atualização — 2 de dezembro de 2026 · PRs #331–#338
+## Atualização — 2 de dezembro de 2026 · PRs #339–#342 e entregas
+
+**[Lab pública](https://dioh-cpu.github.io/psyworld/confusion/web/teste-quarteirao/regiao1.html?mapa=C0):** `fbaf1821` (#342). Sem publicação na `main`.
+
+| Mudança | Estado |
+| --- | --- |
+| [#339](https://github.com/dioh-cpu/psyworld/pull/339) · Missões Paralelas | Subidas reais de nível contam para Treino da Equipe; invocações concluídas do Permanente contam para Chamado do Banner. |
+| [#340](https://github.com/dioh-cpu/psyworld/pull/340) · Torres | Menu novo e legível no celular; dificuldade, requisitos e prêmios preservados. |
+| [#341](https://github.com/dioh-cpu/psyworld/pull/341) · Maré nas Redes | Mochila cheia deixa a relíquia pendente para resgate posterior, sem repetir a batalha. |
+| [#342](https://github.com/dioh-cpu/psyworld/pull/342) · Interface | Retira as molduras ornamentais douradas do Refúgio, de Missões/Marcos e de Relíquias; preserva foco e seleção. |
+
+- **Entregas fora do jogo:** ZIP dos Dinossauros com 150 artes validadas e índice para o Flow; pacote do Halloween com 13 artes oficiais; MP4 do Idle do Abyssar com asas e pata restauradas e loop de 4,8 s.
+- **Prioridades para integração na Lab:** animação corrigida do Abyssar mantendo a arte estática do banner e da Equipe; controle do Domador e quatro Oníricos no Idle de Água; HUD novo da batalha da Campanha Mini. Esses três itens ainda não foram confirmados na versão pública nesta revisão.
+- **Dragão:** Dracotiran e Wyvernodon permanecem somente em Dinossauros. Gotalume é candidato de prévia, não decisão de elenco; Calaverno ainda não faz parte dos sorteios publicados. Nenhum sorteio foi alterado por essa revisão.
+
+## Histórico — 2 de dezembro de 2026 · PRs #331–#338
 
 **Lab pública, arquivos conferidos:** [jogo](https://dioh-cpu.github.io/psyworld/confusion/web/teste-quarteirao/regiao1.html?mapa=C0). `lab` em `1b2a2ab3` (#338). Os testes de viewport em Chromium não substituem recepção no aparelho físico. Nada na `main`. Este quadro atualiza as referências antigas ao HEAD abaixo.
 
