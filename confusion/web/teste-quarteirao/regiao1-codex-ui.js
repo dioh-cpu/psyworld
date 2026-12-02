@@ -4,6 +4,8 @@ import { PASSE_CFG } from './regiao1-passe-regras.js';
 import { CATALOGO_DINOSSAUROS } from './regiao1-dinossauros-dados.js';
 import { CHEFES_REVANCHE_CATALOGO } from './regiao1-revanche-regras.js';
 import { apresentacaoElemento } from './regiao1-icone-elemento.js';
+import { atributosBaseCodex } from './regiao1-codex-base.js';
+import { LINHAGENS_HW, formaDoTier } from './regiao1-halloween-dados.js';
 
 const raiz = '../../../';
 const locale = new Intl.Collator('pt-BR', { sensitivity: 'base', numeric: true });
@@ -20,6 +22,32 @@ const SPRITES_PUBLICOS = {
 };
 const RETRATOS_PASSE = new Set(['tiranox', 'tricerax', 'veloxar', 'pteronox']);
 const arteLocal = (path) => typeof path === 'string' && /^assets\/(?!.*(?:\.\.|\\|\?|#))/.test(path) ? path : '';
+
+// Apelidos de apresentação. A espécie, seu ID e seu histórico continuam canônicos.
+const NOMES_FORMAS_HW = {
+  Abobrisco: ['Abobrisco', 'Abobruxo', 'Abobralto'],
+  Velalume: ['Velalume', 'Velabrasa', 'Velafantasma'],
+  'Mortálio': ['Mortálio', 'Mortéreo', 'Mortuário'],
+  Vitrarco: ['Vitrarco', 'Vitraguarda', 'Vitrabastião'],
+};
+const FAIXAS_FORMAS_HW = ['T1–T2', 'T3–T4', 'T5'];
+const ETAPAS_FORMAS_HW = ['Forma inicial', 'Forma intermediária', 'Forma final'];
+
+export function formasHalloweenCodex(nome) {
+  const linhagem = LINHAGENS_HW.find((e) => e.especie === nome);
+  const vistas = new Set();
+  const formas = (linhagem?.arte || []).flatMap((caminho, indice) => {
+    const arte = arteLocal(caminho);
+    if (!arte || vistas.has(arte)) return [];
+    vistas.add(arte);
+    const nomeForma = NOMES_FORMAS_HW[nome]?.[indice] || '';
+    const etapa = ETAPAS_FORMAS_HW[indice];
+    const faixa = FAIXAS_FORMAS_HW[indice];
+    return [{ indice, arte, nome: nomeForma, etapa, faixa, rotulo: [nomeForma, etapa, faixa].filter(Boolean).join(' · ') }];
+  });
+  // O Abyssar usa a mesma arte oficial em todos os tiers, não há três formas para escolher.
+  return formas.length > 1 ? formas : [];
+}
 
 function elencoPublicado(agora) {
   const [ano, mes] = PASSE_CFG.primeiraEdicao.split('-').map(Number);
@@ -62,13 +90,18 @@ export function entradasCodex(idle, agora = Date.now()) {
     const visto = Boolean(registro || (e.bossId && idle?.codex?.bosses?.[e.bossId]));
     const estado = membro || capturas > 0 ? 'obtido' : visto ? 'visto' : 'desconhecido';
     const arteIndividual = arteLocal(membro?.arte);
-    return { ...e, id: i + 1, estado, abates, capturas, arte: arteIndividual || arteLocal(e.arte), retrato: !arteIndividual && e.retrato };
+    const formas = formasHalloweenCodex(e.nome);
+    const formaPreferida = formas.find((f) => f.arte === arteIndividual)?.indice
+      ?? formaDoTier(membro?.tierHW ?? membro?.tier ?? 1);
+    return { ...e, id: i + 1, estado, abates, capturas, arte: arteIndividual || arteLocal(e.arte),
+      retrato: !arteIndividual && e.retrato, formas, formaPreferida };
   });
 }
 
 export function filtrarEntradasCodex(entradas, { busca = '', estado = '', elemento = '' } = {}) {
   const termo = texto(busca).trim();
-  return entradas.filter((e) => (!termo || texto(e.nome).includes(termo)) && (!estado || e.estado === estado) &&
+  return entradas.filter((e) => (!termo || texto(e.nome).includes(termo) ||
+    e.formas?.some((f) => f.nome && texto(f.nome).includes(termo))) && (!estado || e.estado === estado) &&
     (!elemento || e.elemento === elemento));
 }
 
@@ -125,6 +158,24 @@ const CSS_CODEX = `
 #modal-codex .cx-card details:not([open]) > :not(summary) { display:none; }
 #modal-codex .cx-card summary { padding:4px 0 2px; color:#eed3a3; font-size:11px; cursor:pointer; }
 #modal-codex .cx-card details p { margin:2px 0; color:#e2d9ce; font-size:11px; line-height:1.35; }
+#modal-codex .cx-stats { margin-block:4px 6px; padding:5px; border-radius:6px; background:#131d2f; }
+#modal-codex .cx-stats > strong { display:block; color:#ffedc5; font-size:12px; }
+#modal-codex .cx-stats > small { display:block; color:#d8e3f0; font-size:10px; }
+#modal-codex .cx-stats dl { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:4px; margin:5px 0 0; }
+#modal-codex .cx-stats dl > div { background:#1c2a40; border-radius:4px; padding:4px; }
+#modal-codex .cx-stats dt { color:#d7e4f5; font-size:10px; }
+#modal-codex .cx-stats dd { margin:0; color:#fff0d2; font-size:13px; font-weight:700; font-variant-numeric:tabular-nums; }
+#modal-codex .cx-formas { border-top:1px solid #9f8a6455; margin-top:4px; }
+#modal-codex .cx-formas summary { color:#ffe7af; font-weight:700; min-height:26px; }
+#modal-codex .cx-formas label { display:block; color:#eadbc2; font-size:11px; }
+#modal-codex .cx-formas select { box-sizing:border-box; display:block; width:100%; min-height:40px; margin-top:3px;
+  padding:3px 4px; color:#fff0d2; background:#1d2939; border:1px solid #ae986d; border-radius:5px; font-size:12px; }
+#modal-codex .cx-formas figure { margin:5px 0 0; padding:5px; border:1px solid #8a785d55; border-radius:6px;
+  background:radial-gradient(ellipse at center,#3b3d3d,#131824 75%); }
+#modal-codex .cx-formas img { display:block; width:100%; height:clamp(102px,20dvh,225px); object-fit:contain; }
+#modal-codex .cx-formas img[hidden] { display:none; }
+#modal-codex .cx-formas img:not([hidden]) + .cx-forma-sem-arte { display:none; }
+#modal-codex .cx-formas figcaption, #modal-codex .cx-forma-sem-arte { color:#f4d69d; font-size:11px; text-align:center; }
 #modal-codex .cx-rodape { display:flex; flex:none; justify-content:space-between; align-items:center;
   gap:6px; padding:4px 7px; background:#151b29ed; border:1px solid #9c8d7663; border-radius:7px; font-size:11px; color:#e2d9c7; }
 #modal-codex .cx-rodape button { min-height:34px; padding:3px 7px; font-size:11px; }
@@ -156,7 +207,32 @@ const CSS_CODEX = `
 }
 `;
 
-function cardCodex(e) {
+function fichaAtributosBase(e) {
+  const base = atributosBaseCodex(e);
+  if (!base) return '<p>Atributos base ainda indisponíveis para esta entrada.</p>';
+  const valores = [['HP', base.hp], ['Ataque', base.ataque], ['Defesa', base.defesa], ['Velocidade', base.velocidade]];
+  return `<section class="cx-stats" aria-label="Atributos base">
+    <strong>Atributos base</strong>
+    <small>Mini · Nv. ${base.nivel} · 1★ · ${base.tier ? `T${base.tier}` : 'Referência T1'}</small>
+    <small>Sem bônus da conta ou equipamentos.</small>
+    <dl>${valores.map(([nome, valor]) => `<div><dt>${nome}</dt><dd>${pt.format(valor)}</dd></div>`).join('')}</dl>
+  </section>`;
+}
+
+function painelFormasCodex(e, indice, aberto) {
+  if (e.formas.length < 2) return '';
+  const atual = e.formas.find((f) => f.indice === indice) || e.formas[0];
+  return `<details class="cx-formas" data-cx-formas ${aberto ? 'open' : ''}>
+    <summary>Formas · ${e.formas.length}</summary>
+    <label>Forma exibida<select data-cx-forma-select>${e.formas.map((f) =>
+      `<option value="${f.indice}" ${atual.indice === f.indice ? 'selected' : ''}>${esc(f.rotulo)}</option>`).join('')}</select></label>
+    <figure><img data-cx-forma-arte src="${raiz + esc(atual.arte)}" alt="${esc(atual.nome || e.nome)} · ${esc(atual.etapa)}"
+      loading="lazy" decoding="async" onerror="this.hidden=true"><p class="cx-forma-sem-arte">Arte indisponível</p>
+      <figcaption data-cx-forma-legenda>${esc(atual.rotulo)}</figcaption></figure>
+  </details>`;
+}
+
+function cardCodex(e, indiceForma, mostrarFormas) {
   const el = apresentacaoElemento(e.elemento);
   const numero = String(e.id).padStart(3, '0');
   return `<article class="cx-card" data-cx-nome="${esc(e.nome)}" data-cx-estado="${e.estado}" style="--cx-cor:${el.cor}">
@@ -166,10 +242,12 @@ function cardCodex(e) {
     <div class="cx-card-corpo"><h4>${esc(e.nome)}</h4>
       <div class="cx-card-tags"><span class="cx-elemento">${esc(el.nome)}</span><span class="cx-status">${rotulos[e.estado]}</span></div>
       <details><summary>Ficha do Códex</summary>
+        ${fichaAtributosBase(e)}
         ${e.estado !== 'desconhecido' ? `<p>Abates: ${pt.format(e.abates)} · Capturas: ${pt.format(e.capturas)}</p>` : '<p>Sem registro de descoberta nesta conta.</p>'}
         ${e.habilidades.length ? `<p>Habilidades: ${esc(e.habilidades.slice(0, 3).join(' · '))}</p>` : ''}
         ${e.retrato ? '<p>Retrato da temporada; arte de corpo inteiro ainda indisponível.</p>' : ''}
       </details>
+      ${painelFormasCodex(e, indiceForma, mostrarFormas)}
     </div>
   </article>`;
 }
@@ -217,9 +295,16 @@ export function montarCodex(modal, idle, { bonus, areas, chefes }) {
     mais.textContent = fim ? '↑ Voltar ao início' : '↓ Role para ver mais';
     mais.dataset.cxTopo = String(fim);
   };
+  const porNome = new Map(entradas.map((e) => [e.nome, e]));
+  const selecoesFormas = new Map();
   function render() {
     const visiveis = filtrarEntradasCodex(entradas, { busca: busca.value, estado: estado.value, elemento: elemento.value });
-    grade.innerHTML = visiveis.length ? visiveis.map(cardCodex).join('') : '<p>Nenhum Onírico corresponde à busca e aos filtros.</p>';
+    const termo = texto(busca.value).trim();
+    grade.innerHTML = visiveis.length ? visiveis.map((e) => {
+      const achada = termo && !texto(e.nome).includes(termo)
+        ? e.formas.find((f) => f.nome && texto(f.nome).includes(termo)) : null;
+      return cardCodex(e, achada?.indice ?? selecoesFormas.get(e.nome) ?? e.formaPreferida, Boolean(achada));
+    }).join('') : '<p>Nenhum Onírico corresponde à busca e aos filtros.</p>';
     grade.scrollTop = 0;
     contagem.textContent = `${pt.format(visiveis.length)} de ${pt.format(entradas.length)} Oníricos listados`;
     limpar.disabled = !busca.value && !estado.value && !elemento.value;
@@ -233,6 +318,20 @@ export function montarCodex(modal, idle, { bonus, areas, chefes }) {
     const behavior = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth';
     if (mais.dataset.cxTopo === 'true') grade.scrollTo({ top: 0, behavior });
     else grade.scrollBy({ top: Math.max(90, grade.clientHeight - 10), behavior });
+  });
+  grade.addEventListener('change', (ev) => {
+    const select = ev.target.closest('[data-cx-forma-select]');
+    const painel = select?.closest('[data-cx-formas]');
+    if (!painel) return;
+    const entrada = porNome.get(painel.closest('[data-cx-nome]')?.dataset.cxNome);
+    const forma = entrada?.formas.find((f) => f.indice === Number(select.value));
+    if (!forma) return;
+    selecoesFormas.set(entrada.nome, forma.indice);
+    const img = painel.querySelector('[data-cx-forma-arte]');
+    img.hidden = false;
+    img.alt = `${forma.nome || entrada.nome} · ${forma.etapa}`;
+    img.src = raiz + forma.arte;
+    painel.querySelector('[data-cx-forma-legenda]').textContent = forma.rotulo;
   });
   grade.addEventListener('scroll', atualizarRolagem, { passive: true });
   grade.addEventListener('toggle', atualizarRolagem, true);
