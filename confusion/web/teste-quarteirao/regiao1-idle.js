@@ -69,6 +69,7 @@ import { calaboucosDe } from './regiao1-calaboucos-regras.js';
 import { reliquiasDe, armasUnicasDe } from './regiao1-reliquias-regras.js';
 import { domadoresDe } from './regiao1-domadores-regras.js';
 import { rotacaoMissoesDe } from './regiao1-diarias-semanais-regras.js';
+import { rolarMutacao, aplicarMutacao, mutacaoDe } from './regiao1-mutacao-regras.js';
 
 function garantirBlocosProgressao(save, agoraMs) {
   energiaDe(save, agoraMs);
@@ -147,7 +148,12 @@ const POOL_MISSOES_DIARIAS = [
   { id: 'dm_areas_5', titulo: 'Explorar 5 áreas diferentes', tipo: 'areas', meta: 5, xpPasse: 200, gold: 100, mapaSugerido: 'C1', acaoRotulo: 'Explorar' },
   { id: 'dm_ovos_2', titulo: 'Obter ou chocar 2 ovos', tipo: 'ovos', meta: 2, xpPasse: 260, gold: 140, mapaSugerido: 'CC2', acaoRotulo: 'Ir caçar' },
   { id: 'dm_boss_1', titulo: 'Enfrentar 1 Chefe de Arena', tipo: 'bosses', meta: 1, xpPasse: 360, gold: 220, mapaSugerido: 'BOSS_E', acaoRotulo: 'Desafiar Chefe' },
+  { id: 'dm_fusao_1', titulo: 'Fazer 1 fusão de Oníricos', tipo: 'fusao', meta: 1, xpPasse: 150, gold: 150, painel: 'torres:3', acaoRotulo: 'Ir à Fusão' },
+  { id: 'dm_torre_estrelas_1', titulo: 'Vencer 1 andar da Torre de Estrelas', tipo: 'torreEstrelas', meta: 1, xpPasse: 150, gold: 150, painel: 'torres:2', acaoRotulo: 'Ir à Torre' },
+  { id: 'dm_invocar_10', titulo: 'Fazer 10 invocações', tipo: 'invocacao', meta: 10, xpPasse: 150, gold: 100, painel: 'oniricos:0', acaoRotulo: 'Invocar' },
 ];
+// Fixas do dia: as 4 primeiras do pool + Torre de Estrelas e invocações. A fusão entra pela troca.
+const DIARIAS_DO_DIA = ['dm_abates_15', 'dm_abates_30', 'dm_batalhas_3', 'dm_areas_5', 'dm_torre_estrelas_1', 'dm_invocar_10'];
 
 export const PONTOS_POR_NIVEL = 3;
 
@@ -230,7 +236,7 @@ function gerarDiariasIniciais(agoraMs) {
   return {
     dia,
     rerollsRestantes: 3,
-    itens: POOL_MISSOES_DIARIAS.slice(0, 4).map((m) => ({ ...m, progresso: 0, resgatada: false })),
+    itens: DIARIAS_DO_DIA.map((id) => POOL_MISSOES_DIARIAS.find((m) => m.id === id)).map((m) => ({ ...m, progresso: 0, resgatada: false })),
   };
 }
 
@@ -737,6 +743,9 @@ export function chocarPrimeiroOvo(save, rng = Math.random) {
         ...(ovo.origem === 'loja-torre-halloween' && ovo.evento ? { tierHW: tier, cadencia: 'sazonal' } : {}),
         ...(ovo.origem ? { origem: ovo.origem } : {}),
       };
+  // Ovo da Reprodução já vem rolado; os demais rolam a chance de ovo ao chocar.
+  if (ovo.origem === 'reproducao') aplicarMutacao(novo, { mutacao: mutacaoDe(ovo), shiny: ovo.shiny === true });
+  else aplicarMutacao(novo, rolarMutacao('ovo', rng));
   idle.equipe.push(novo);
   registrarCodexEspecie(idle, novo.especie, { captura: true });
   avancarDiaria(idle, 'ovos', 1);
