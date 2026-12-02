@@ -1,5 +1,25 @@
 # Passe, ovos e artes — andamento
 
+## Atualização — 2 de dezembro de 2026 · PRs #331–#338
+
+**Lab pública, arquivos conferidos:** [jogo](https://dioh-cpu.github.io/psyworld/confusion/web/teste-quarteirao/regiao1.html?mapa=C0). `lab` em `1b2a2ab3` (#338). Os testes de viewport em Chromium não substituem recepção no aparelho físico. Nada na `main`. Este quadro atualiza as referências antigas ao HEAD abaixo.
+
+| PR | Entrega na Lab | Verificação |
+|---|---|---|
+| [#331](https://github.com/dioh-cpu/psyworld/pull/331) | Atalhos para Formação; Formação e Autoformar acessíveis na Mini sem alterar o time só de abrir. | Chromium 667×320/740×360 e retorno à fase. |
+| [#332](https://github.com/dioh-cpu/psyworld/pull/332) | Luz: +50% uma vez no escudo de habilidade por turnos. Sem mudar Trevas, cura ou Idle. | Casos do motor e suíte: 513 JS + 75 Python. |
+| [#333](https://github.com/dioh-cpu/psyworld/pull/333) | Mochila/Domador: remove molduras ornamentais, preserva foco e contraste. | Chromium 667×320/740×360/1280×720. |
+| [#334](https://github.com/dioh-cpu/psyworld/pull/334) | Formação: mínimos e vagas livres explícitos, equipe preservada no erro e algoritmo intacto. | 6 testes focados e E2E desktop/toque. |
+| [#335](https://github.com/dioh-cpu/psyworld/pull/335) | Florivel F3: tira pulinhos do repouso frontal, sem tocar caminhada ou outras direções. | Dois ciclos e fallback em Chromium móvel/desktop; hash público. |
+| [#336](https://github.com/dioh-cpu/psyworld/pull/336) | Idle Água: Voltar ao Refúgio sem recarregar, em tela cheia e no aviso de rotação. | Chromium móvel com zoom e reentrada; arquivos públicos. |
+| [#337](https://github.com/dioh-cpu/psyworld/pull/337) | Cards dos banners mostram a silhueta inteira sem mexer no conteúdo ou nas chances. | Abyssar/Cervomusgo em três viewports, 21 testes e hashes públicos. |
+| [#338](https://github.com/dioh-cpu/psyworld/pull/338) | Ovos da Loja da Torre Halloween vão à Mochila e eclodem no tier sazonal; recupera compras antigas comprovadas, sem duplicar. | 24 testes, E2E desktop/740×360 com recarga e hashes públicos. |
+
+- **Ainda fora da Lab:** modo de teste do movimento do Domador e visual dos quatro Oníricos no Idle Água, visual das Torres sem mudança de regras, revisão de molduras em Refúgio/Missões/Relíquias, cenário da Coleção e prévia só de catálogo do Dragão.
+- **Dragão:** incluir no seu banner os Oníricos já cadastrados com traços dracônicos verificáveis, sem sorteá-los nos demais banners. Preservar iniciais escolhidos, dados já obtidos, Passe e ovos; a prévia não muda sorteios ativos. Candidatos da primeira prévia: famílias Gotalume, Dracotiran e Wyvernodon. Calaverno permanece em teste, não em elenco publicado.
+- **Artes Flow:** Halloween foi entregue em ZIP com 13 PNGs do jogo e prompt global; Abyssar tem recorte 16:9 e prompt de 6 s separados, ainda em teste de animação. Dinossauros: 50 famílias × 3 formas, produção em lotes, o ZIP final de 150 ainda não foi entregue. Todos os PNGs finais precisam passar revisão de nitidez e folga nas extremidades em 16:9.
+- **Bugs de missões a corrigir:** Treino da Equipe (`par_1_5`) e Chamado do Banner (`par_1_9`) não registram ações válidas; Maré nas Redes (`par_1_1`) perde a relíquia se a Mochila está cheia. A falha dos ovos Halloween foi corrigida pelo #338.
+
 ## Estado vigente — 1º de dezembro de 2026
 
 Este quadro atualiza o andamento sem substituir os registros históricos abaixo. **Lab pública**: [jogo](https://dioh-cpu.github.io/psyworld/confusion/web/teste-quarteirao/regiao1.html?mapa=C0), [#312](https://github.com/dioh-cpu/psyworld/pull/312) · `ccedd4e`. Consulte o [quadro dos agentes na `lab`](https://github.com/dioh-cpu/psyworld/blob/lab/confusion/AGENTES.md) para regras, donos e mapa de entregas #298–#312. Coordenação fica separada de produção; nada na `main` sem autorização explícita.
