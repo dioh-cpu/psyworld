@@ -2,10 +2,10 @@
 
 ## Continuidade — batalha e artes · 2 de dezembro
 
-- [#347](https://github.com/dioh-cpu/psyworld/pull/347): novo layout padrão apenas na Campanha Mini, com **Layout antigo** para reversão na aba. Mesclado somente na Lab em `3ae89a2b`; aguarda verificação do link público. Testes 667×320/740×360/1280×720, 4×4 de QA com Abyssar, entrada e retorno reais, 517 JS e 75 Python.
-- Arte de piso legível para o Vale de Outono: candidato visual aprovado na comparação interna, integração isolada ainda em teste. Não substitui ambientes de outros modos ou o layout antigo.
+- [#347](https://github.com/dioh-cpu/psyworld/pull/347): novo layout padrão apenas na Campanha Mini, com **Layout antigo** para reversão na aba. Confirmado no link público da Lab e avisado a João. Testes 667×320/740×360/1280×720, 4×4 de QA com Abyssar, entrada e retorno reais, 517 JS e 75 Python.
+- [#349](https://github.com/dioh-cpu/psyworld/pull/349): panorama novo no Vale de Outono só em fases comuns da Mini com HUD novo, sem alterar outras arenas. O fundo anterior permanece como fallback, pixels iguais no teste com 404. 8 cenários Chromium e 28 testes focados; mesclado na Lab em `5a934e86`, verificação pública pendente.
 - Pacote provisório de referências Dragão entregue a João. Nenhum elenco ou sorteio alterado.
-- João pediu não interromper as demais frentes. Fazenda ilustrada e movimento contínuo no piloto de Água seguem em paralelo como prioridade secundária.
+- João pediu não interromper as demais frentes. [#348](https://github.com/dioh-cpu/psyworld/pull/348) Movimento contínuo na exploração manual de Água: tocar dá um passo; segurar e soltar controlam a caminhada; foco volta ao botão Explorar. 15 testes e Chromium mobile/desktop; mesclado na Lab em `75d3ed4f`, verificação pública pendente. Fazenda contínua já tem arraste e câmera testados localmente; acabamento da ponte em revisão, ainda não publicado.
 
 ## Lab — 2 de dezembro · #344 a #346
 
