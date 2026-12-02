@@ -20,8 +20,8 @@ import { NOME_ELEMENTO } from '../core.js';
 import { LIMITE_ALIADOS, criarUnidade, chanceCriticoCampanhaMini } from './regiao1-estrategia-regras.js';
 import { arteDoIndividuo } from './regiao1-halloween-dados.js';
 import { hwDe, bonusDoMembro, usarPocao } from './regiao1-halloween-regras.js';
-import { tierDe, estrelasDe, faixaEstrela, bonusTier, bonusEstrelas, infoClasse, custoEvoluirEstrela, progressoDoDomador, POCOES, xpEfetivoPocaoOnirico, rotuloXpPocaoOnirico, xpPara, xpTotal } from './regiao1-progressao.js';
-import { medirSilhuetaDaArte, POSICOES, spriteNoCampo } from './regiao1-batalha-tela.js';
+import { tierDe, estrelasDe, faixaEstrela, bonusTier, bonusEstrelas, infoClasse, custoEvoluirEstrela, progressoDoDomador, POCOES, xpEfetivoPocaoOnirico, rotuloXpPocaoOnirico, xpPara, xpTotal, formaEfetiva } from './regiao1-progressao.js';
+import { medirSilhuetaDaArte, POSICOES, spriteNoCampo, arteDaFormaAliado } from './regiao1-batalha-tela.js';
 import { ganharXpPasse, infoPasse } from './regiao1-passe-regras.js';
 import { fichaOnirico, evoluirFormaOnirico, tierDaUnidade, estrelasDaUnidade, raridadeRotulo, molduraDoTier, subirEstrela, preverSubirEstrela, ESTRELAS_CFG } from './regiao1-criacao-regras.js';
 import { revelarInvocacao } from './regiao1-revelacao.js';
@@ -1112,7 +1112,9 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       return `<label>${nome}<select data-eq-filtro="${id}"><option value="">Todos</option>${opcoes.map((v) => `<option value="${esc(v)}" ${v === filtrosEquipe[id] ? 'selected' : ''}>${esc(formatar(v))}</option>`).join('')}</select></label>`;
     }).join('')}</div>`;
   }
-  const arteDe = (m) => (m?.arte ? IMG(m.arte) : arteDoIndividuo(m) ? `../../../${arteDoIndividuo(m)}` : artePequena(m.especie));
+  // Linhagens dos Reinos 1 e 2 têm um nome só para as três formas: a arte segue a forma do indivíduo (como na batalha).
+  const arteFormaReino = (m) => (m && !m.arte && !arteDoIndividuo(m) ? arteDaFormaAliado(m.especie, formaEfetiva(m.especie, m.formaFase)) : null);
+  const arteDe = (m) => (m?.arte ? IMG(m.arte) : arteDoIndividuo(m) ? `../../../${arteDoIndividuo(m)}` : arteFormaReino(m) ? IMG(arteFormaReino(m)) : artePequena(m.especie));
   // Card da Equipe: frame parado, de lado e virado para a direita (pose lateral da arena quando existe).
   function arteLadoEquipe(m, arte = arteDe(m)) {
     const rel = /assets\/.+$/.exec(arte)?.[0];
@@ -1229,8 +1231,8 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     const emFoco = visiveis.find((m) => m.uid === uidEquipeFoco)
       || visiveis.find((m) => m.uid === R.formacaoDe(idle).find(Boolean))
       || visiveis[0];
-    // A forma de Âmbarasa é explícita no catálogo, não inferida pelo tier.
-    const formaCatalogoEquipe = (m) => slugArt(m?.especie) === 'ambarasa' ? formaCatalogoRefugio(m) : null;
+    // Fora da forma 2, a arte da forma atual vence o retrato padrão da espécie (que é a forma 2).
+    const formaCatalogoEquipe = (m) => { const a = arteFormaReino(m); return a && !/\/02\.png$/.test(a) ? { arte: a } : null; };
     const arteCatalogoEquipe = (m) => {
       const forma = formaCatalogoEquipe(m);
       return forma ? IMG(forma.arte) : arteDe(m);
