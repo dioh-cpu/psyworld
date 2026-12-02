@@ -21,6 +21,9 @@ export const MUTACAO_CFG = {
   chancesShiny: {
     fusaoRepetida: 0.01,
     reproducao: 0.001, // DESIGN_SHINY.md: ovo de breeding nasce shiny em 0,1%
+    inimigo: 0.01, // DESIGN_SHINY.md: inimigo de batalha (Campanha Mini, chefes, Torres, Calabouços, eventos)
+    inimigoIdle: 0.001, // DESIGN_SHINY.md: Idle/AFK, por abate
+    banner: 0.003, // ovo shiny em qualquer banner (permanente, sazonal, Halloween), por invocação
   },
 };
 
@@ -40,6 +43,29 @@ export function bonusInimigoShiny(op, cfg = MUTACAO_CFG) {
   if (!ehShiny(op)) return base;
   for (const [k, v] of Object.entries(cfg.shiny || {})) base[k] = Math.round(((Number(base[k]) || 0) + v) * 10000) / 10000;
   return base;
+}
+
+// Sorteia só o Shiny de uma origem de chancesShiny (inimigo, inimigoIdle, banner...). Chama rng() uma vez.
+export function sortearShiny(origem, rng = Math.random, cfg = MUTACAO_CFG) {
+  const chance = Number(cfg.chancesShiny?.[origem]) || 0;
+  return chance > 0 && rng() < chance;
+}
+
+// Marca inimigos de um encontro ([especie, nivel, elemento, op]) como shiny com a chance de 'inimigo'.
+// Chefe só pode sair shiny na repetição de conteúdo já vencido (chefeLiberado). Já marcados ficam como estão.
+// Devolve uma lista nova; a original (definição da fase) não muda.
+export function sortearInimigosShiny(lista, { rng = Math.random, chefeLiberado = false, origem = 'inimigo', cfg = MUTACAO_CFG } = {}) {
+  if (!Array.isArray(lista)) return lista;
+  return lista.map((spec) => {
+    if (!Array.isArray(spec)) return spec;
+    const op = spec[3] || {};
+    if (ehShiny(op)) return spec;
+    if (op.chefe && !chefeLiberado) return spec;
+    if (!sortearShiny(origem, rng, cfg)) return spec;
+    const novo = spec.slice();
+    novo[3] = { ...op, brilhante: true };
+    return novo;
+  });
 }
 
 // Rola mutação e Shiny de uma origem: rng() é chamado uma vez para cada (quando a origem tem chance).

@@ -14,7 +14,7 @@ import { pref, proximaVelocidade } from './regiao1-sfx.js';
 import { resolverEncontroCatalogo, SUBSTITUTO_R1 } from './regiao1-encontros-regras.js';
 import { arteAtaque, criarPose, criarLoopAnimacao } from './regiao1-poses.js';
 import { ehBrilhante, marcarBrilhante, attrsBrilhante, previaBrilhanteAtiva } from './regiao1-brilhante.js';
-import { bonusInimigoShiny } from './regiao1-mutacao-regras.js';
+import { bonusInimigoShiny, sortearInimigosShiny } from './regiao1-mutacao-regras.js';
 import { NOME_ELEMENTO } from '../core.js';
 import { REINOS } from '../reinos.js';
 import { LINHAGENS_HW } from './regiao1-halloween-dados.js';
@@ -875,10 +875,14 @@ export function criarTelaBatalha() {
       }
       return u;
     });
-    const ini = montarInimigos(c.inimigos, 'i');
-    const ondas = (c.ondas || []).map((lista, k) => montarInimigos(lista, `w${k + 2}_`)); // ondas seguintes (formato de c.inimigos)
+    // Inimigo shiny (DESIGN_SHINY.md): 1% por inimigo em toda batalha; chefe só na repetição (c.chefeRepeticao).
+    // Com semente (testes), o sorteio usa outra sequência fixa para não mexer no rng da luta.
+    const rngShiny = c.semente != null ? criarRng(Number(c.semente) + 7919) : Math.random;
+    const sortearShinyLista = (lista) => (c.semShiny ? lista : sortearInimigosShiny(lista, { rng: rngShiny, chefeLiberado: c.chefeRepeticao === true }));
+    const ini = montarInimigos(sortearShinyLista(c.inimigos), 'i');
+    const ondas = (c.ondas || []).map((lista, k) => montarInimigos(sortearShinyLista(lista), `w${k + 2}_`)); // ondas seguintes (formato de c.inimigos)
     const domador = c.domador || (c.save ? criarEstadoDomadorBatalha(c.save) : null);
-    b = criarBatalha(al, ini, { domador, ondas, campanhaMini: c.campanhaMini === true, atributosDomadorMini }); b.log.push(`${c.titulo}: ${ini.length} inimigo(s).`); arena.montar(b); render();
+    b = criarBatalha(al, ini, { domador, ondas, campanhaMini: c.campanhaMini === true, atributosDomadorMini }); b.log.push(`${c.titulo}: ${ini.length} inimigo(s).`); for (const u of [...ini, ...ondas.flat()]) if (u.brilhante && !previaBrilhanteAtiva()) b.log.push(`✨ ${u.especie} brilhante apareceu!`); arena.montar(b); render();
     if (c.save && domador && !minimizada) {
       const tutHtml = renderBalaoTutorialModo(c.save, 'domador_batalha');
       if (tutHtml) {

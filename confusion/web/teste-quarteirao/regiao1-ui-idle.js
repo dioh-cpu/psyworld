@@ -735,6 +735,7 @@ export function criarControladorIdleUI(ctx) {
       const r = avancarLoopIdleTempoReal(ctx.getSave(), rtEstado, { abaVisivel: !document.hidden, passoMs: PASSO_MS });
       rtTela.atualizar(rtEstado);
       if (r.abatesNoPasso > 0) {
+        for (const rec of r.recompensas || []) if (rec?.brilhante) ctx.mostrarToast?.(`✨ Você derrotou um ${rec.especie} brilhante!`, 4200);
         ctx.salvar?.();
         atualizarHudIdle?.();
       }
@@ -1688,7 +1689,7 @@ export function criarControladorIdleUI(ctx) {
     const res = liquidarPeriodoIdle(save, { nivelArea: nvMed, especiePadrao: ws[0]?.especie || 'Cervomusgo' });
     if (res) {
       registrarLogIdle(garantirEstadoIdle(save), `⏱️ Segundo plano: +${res.abates} abates, +${res.gold}g, +${res.xpPasseGanho} XP Passe`, 'farm');
-      if (avisar || document.visibilityState === 'visible') ctx.mostrarToast?.(`⏱️ Enquanto você estava fora: +${res.abates} abates, +${res.gold}g`, 4200);
+      if (avisar || document.visibilityState === 'visible') ctx.mostrarToast?.(`⏱️ Enquanto você estava fora: +${res.abates} abates, +${res.gold}g${res.shinies ? ` · ✨ ${res.shinies} brilhante(s)` : ''}`, 4200);
       ctx.salvar();
       atualizarHudIdle();
     }

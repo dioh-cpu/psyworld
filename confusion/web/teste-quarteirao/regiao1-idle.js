@@ -69,7 +69,7 @@ import { calaboucosDe } from './regiao1-calaboucos-regras.js';
 import { reliquiasDe, armasUnicasDe } from './regiao1-reliquias-regras.js';
 import { domadoresDe } from './regiao1-domadores-regras.js';
 import { rotacaoMissoesDe } from './regiao1-diarias-semanais-regras.js';
-import { rolarMutacao, aplicarMutacao, mutacaoDe } from './regiao1-mutacao-regras.js';
+import { rolarMutacao, aplicarMutacao, mutacaoDe, sortearShiny } from './regiao1-mutacao-regras.js';
 
 function garantirBlocosProgressao(save, agoraMs) {
   energiaDe(save, agoraMs);
@@ -604,7 +604,21 @@ function resolverAbateAutoDireto(save, monstro, rng = Math.random, agoraMs = Dat
     descansou = true;
   }
 
-  return { gold, xp, xpOniricos, oniricosXp, danoRecebido, subiuNivel: ganho.subiu > 0, novoNivel: ganho.depois, capturado, ovoDrop, descansou, fragmentoSonho };
+  // Inimigo shiny no Idle (DESIGN_SHINY.md): 0,1% por abate. Sorteado por último para não mexer nos outros drops.
+  const brilhante = sortearShiny('inimigoIdle', rng);
+  if (brilhante) registrarShinyIdle(idle, monstro.especie, agoraMs);
+
+  return { gold, xp, xpOniricos, oniricosXp, danoRecebido, subiuNivel: ganho.subiu > 0, novoNivel: ganho.depois, capturado, ovoDrop, descansou, fragmentoSonho, brilhante, especie: monstro.especie };
+}
+
+// Contagem dos shinies derrotados no Idle/AFK (os drops de essência e ovo ainda não existem).
+export function registrarShinyIdle(idle, especie, agoraMs = Date.now(), qtd = 1) {
+  const sh = idle.shinyIdle && typeof idle.shinyIdle === 'object' ? idle.shinyIdle : (idle.shinyIdle = {});
+  sh.derrotados = Math.max(0, Math.floor(Number(sh.derrotados) || 0)) + qtd;
+  sh.ultimos = Array.isArray(sh.ultimos) ? sh.ultimos : [];
+  for (let i = 0; i < qtd; i++) sh.ultimos.push({ especie: especie || 'Fanalino', em: agoraMs });
+  if (sh.ultimos.length > 20) sh.ultimos = sh.ultimos.slice(-20);
+  return sh;
 }
 
 // ---- Recompensa Offline (AFK) ----
@@ -663,9 +677,15 @@ export function aplicarGanhoOffline(save, resumo, especiePadrao = 'Fanalino', ag
   for (let i = 0; i < Math.min(2000, Math.max(0, Math.floor(Number(resumo.abates) || 0))); i++) {
     docesAfk += talvezDoce(save, 'afk', rng, dataAfk);
   }
+  // AFK: 0,1% de shiny por abate (DESIGN_SHINY.md), sorteado depois dos outros drops.
+  let shinies = 0;
+  for (let i = 0; i < Math.min(2000, Math.max(0, Math.floor(Number(resumo.abates) || 0))); i++) {
+    if (sortearShiny('inimigoIdle', rng)) shinies++;
+  }
+  if (shinies > 0) registrarShinyIdle(idle, especiePadrao, agoraMs, shinies);
   avancarDiaria(idle, 'abates', resumo.abates);
   idle.ultimoTickMs = agoraMs;
-  return { ...resumo, xpOniricos, oniricosXp, jaPago: false, xpPasseGanho: passeRes.ganho, xpPasseDescartado: passeRes.descartado, fragmentosSonho, doces: docesAfk };
+  return { ...resumo, xpOniricos, oniricosXp, jaPago: false, xpPasseGanho: passeRes.ganho, xpPasseDescartado: passeRes.descartado, fragmentosSonho, doces: docesAfk, shinies };
 }
 
 // Liquida automaticamente o tempo elegível em segundo plano (minimizado) ou com a página fechada.

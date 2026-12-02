@@ -8,6 +8,7 @@ import { gestaoDe, avancar as avancarGestao } from './regiao1-gestao-regras.js';
 import { darPocao, hwDe } from './regiao1-halloween-regras.js';
 import { aplicarXp, estrelasIniciais, classeDaEspecie } from './regiao1-progressao.js';
 import { ganharXpPasse } from './regiao1-passe-regras.js';
+import { sortearShiny } from './regiao1-mutacao-regras.js';
 import { ehElementoForaBannerPermanente, NOCTARN_REGRA } from './regiao1-regras-sonho.js';
 import { avancarTutorialInterativo, etapaTutorialInterativo } from './regiao1-tutorial-interativo.js';
 
@@ -211,10 +212,14 @@ function sortearPermanente(save, e, rng, gratis) {
   const nivel = 1, estrelas = estrelasIniciais('banner'), idle = save.idle;
   const equipe = idle.equipe ||= [];
   const uid = `b${e.pulls}_${equipe.length}`;
-  equipe.push({ especie: sorteado.especie, nivel, xp: 0, tier, raridade: tier, estrelas, forma: 'natural', origem: 'banner', fonteBanner: BANNER_PERMANENTE_ID, uid });
+  // Ovo shiny do banner: 0,3% por invocação, da espécie sorteada (sorteio feito por último).
+  const shiny = sortearShiny('banner', rng);
+  const novo = { especie: sorteado.especie, nivel, xp: 0, tier, raridade: tier, estrelas, forma: 'natural', origem: 'banner', fonteBanner: BANNER_PERMANENTE_ID, uid };
+  if (shiny) novo.shiny = true;
+  equipe.push(novo);
   for (const m of idle.diarias?.itens || []) if (m.tipo === 'invocacao' && !m.resgatada) m.progresso = Math.min(m.meta, (m.progresso || 0) + 1);
   _ganchoMarcoInvocacao?.(save, 'invocacao');
-  return { ok: true, ...sorteado, uid, tier, estrelas, gratis };
+  return { ok: true, ...sorteado, uid, tier, estrelas, gratis, shiny };
 }
 export function invocarMultiplo(save, qtd = 10, rng = Math.random) {
   const n = qtd === 10 ? 10 : 1;

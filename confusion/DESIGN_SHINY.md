@@ -1,6 +1,6 @@
 # Shiny (Brilhante) — regra de obtenção
 
-Decisões do usuário em 02/12/2026. Regras de obtenção ainda **não implementadas**; o visual está pronto (ver abaixo).
+Decisões do usuário em 02/12/2026. Visual, bônus, inimigo shiny e ovo shiny dos banners implementados; drops de essência/ovo do shiny derrotado ainda não.
 
 ## Fontes de shiny
 
@@ -11,6 +11,7 @@ Decisões do usuário em 02/12/2026. Regras de obtenção ainda **não implement
 | Shiny derrotado solta a **Essência Shiny da própria espécie** | **10%** | Usuário |
 | Shiny derrotado solta o **próprio ovo, já shiny** (sem essência) | **0,3%** | Usuário |
 | Ovo de breeding nascer shiny | **0,1%** por ovo | Usuário |
+| Ovo shiny em **qualquer banner** (Permanente, sazonais, Halloween) | **0,3%** por invocação | Usuário |
 | Essência usada num **ovo da família** (antes de chocar) | **25%** por essência, garantido na **4ª** da mesma família (média 2,7) | Recomendação seguida; confirmar |
 
 - **Chefe shiny:** só aparece na **repetição** de uma fase já vencida, nunca na primeira vitória (o chefe 1-10 está em 5,3% de vitória). Recomendação seguida; confirmar.
@@ -24,7 +25,7 @@ Decisões do usuário em 02/12/2026. Regras de obtenção ainda **não implement
 - Código: `confusion/web/teste-quarteirao/regiao1-brilhante.js`. Uma paleta por família (89 famílias, 199 espécies); as três formas da linha usam a mesma. Brasinha mantém a paleta original do Kit.
 - Liga com `brilhante: true` no Onírico (save) ou no inimigo (`op.brilhante`). Aparece na arena (sprite, clipe, pose, retratos da ordem), Equipe, Ficha e Refúgio.
 - Prévia: `?brilhante=1` na URL (ou `localStorage cw-brilhante-previa=1`) mostra tudo brilhante.
-- Ainda **não** implementado: sorteio de 1%/0,1% nos inimigos e drops de essência/ovo.
+- Ainda **não** implementado: drops de essência/ovo do shiny derrotado.
 
 ## Bônus +30% (implementado, 02/12/2026)
 
@@ -32,6 +33,14 @@ Decisões do usuário em 02/12/2026. Regras de obtenção ainda **não implement
 - Inimigo com `op.brilhante`/`op.shiny` no encontro recebe o mesmo +30% (`bonusInimigoShiny`).
 - `shiny: true` também liga o visual brilhante. A prévia `?brilhante=1` é só visual e não dá bônus.
 - Conferência: `python3 tools/e2e_brilhante.py` (caixas de layout e clipe idênticos entre normal e brilhante).
+
+## Sorteio (implementado, 02/12/2026)
+
+- Chances em `MUTACAO_CFG.chancesShiny` (`regiao1-mutacao-regras.js`): `inimigo` 1%, `inimigoIdle` 0,1%, `banner` 0,3%.
+- **Batalha:** `regiao1-batalha-tela.js` sorteia cada inimigo de todas as ondas (`sortearInimigosShiny`), em toda luta que abre a arena. Chefe só com `chefeRepeticao: true`: Campanha Mini (fase já vencida) e Calabouços (nível já vencido). Torres não repetem andar, então o chefe de Torre nunca sai shiny. `semShiny: true` desliga o sorteio numa luta.
+- **Idle/AFK:** `resolverAbateAutoDireto` e `aplicarGanhoOffline` (`regiao1-idle.js`) rolam 0,1% por abate e guardam a contagem em `idle.shinyIdle` (`derrotados`, últimos 20). Aviso em toast.
+- **Banners:** `sortearPermanente` (`regiao1-exp-regras.js`) e `invocarHW` (`regiao1-halloween-regras.js`, vale para toda edição sazonal) rolam 0,3% por invocação depois do sorteio normal. O ovo shiny é da espécie sorteada (taxas e garantias do banner não mudam) e nasce com `shiny: true`. A revelação e o resultado mostram a carta brilhante com "✨ … · Shiny".
+- Testes: `regiao1-shiny-sorteio.test.mjs`.
 
 ## Já decidido em outros documentos
 

@@ -4,6 +4,7 @@
 // A intensidade cresce de T1 a T5 e a paleta segue a edição (Halloween, Dinossauros, Adventurer, Elementais, Dragões).
 // Respeita volume, reduzir movimento e Pular. Efeitos de partículas reaproveitam o motor da batalha.
 import { setaTutorial } from './regiao1-tutoriais-modos.js';
+import { attrsBrilhante } from './regiao1-brilhante.js';
 import { camada, particula, rajada, convergir, onda, luz, linhasFoco, coluna, raiosLuz, livre, R } from './regiao1-vfx-motor.js';
 import { ELEM } from './regiao1-vfx.js';
 import { pref, tocar, proximoVolume, iconeVolume } from './regiao1-sfx.js';
@@ -100,7 +101,7 @@ const estrelas = (n) => (n > 6 ? `★×${n}` : '★'.repeat(n));
 function htmlCarta(P, carta, i, ed) {
   const t = Math.max(1, Math.min(5, carta.tier || 1)), pal = paleta(ed, carta), tc = TIER[t].cor, r = P.raiz;
   return `<div class="rv-carta t${t}" data-i="${i}" style="--tc:${tc}"><div class="rv-gira"><div class="rv-face rv-verso" style="background-image:url('${r}${ART_BANNER}/verso.png')"></div>
-    <div class="rv-face rv-frente"><div class="rv-fundo" style="background:radial-gradient(circle at 50% 45%, #fff6 0, ${pal.c2}dd 22%, ${pal.c1} 66%, #07040c 100%)"></div>${carta.arte ? `<img class="rv-arte" src="${r}${esc(carta.arte)}" alt="">` : `<div class="rv-arte" style="display:grid;place-items:center;font-size:calc(var(--w)*.42)">${esc(carta.icone || '✨')}</div>`}<img class="rv-moldura" src="${r}${ART_BANNER}/moldura-${t}.png" alt="">${carta.estrelas > 0 || carta.nivel ? `<div class="rv-tier">${carta.nivel ? `Nv. ${carta.nivel}` : ''}${carta.nivel && carta.estrelas > 0 ? ' · ' : ''}${carta.estrelas > 0 ? estrelas(carta.estrelas) : ''}</div>` : ''}<div class="rv-nome">${esc(carta.nome || carta.especie)}</div></div></div>
+    <div class="rv-face rv-frente"><div class="rv-fundo" style="background:radial-gradient(circle at 50% 45%, #fff6 0, ${pal.c2}dd 22%, ${pal.c1} 66%, #07040c 100%)"></div>${carta.arte ? `<img class="rv-arte" src="${r}${esc(carta.arte)}"${carta.shiny ? attrsBrilhante({ especie: carta.especie, shiny: true }) : ''} alt="">` : `<div class="rv-arte" style="display:grid;place-items:center;font-size:calc(var(--w)*.42)">${esc(carta.icone || '✨')}</div>`}<img class="rv-moldura" src="${r}${ART_BANNER}/moldura-${t}.png" alt="">${carta.estrelas > 0 || carta.nivel ? `<div class="rv-tier">${carta.nivel ? `Nv. ${carta.nivel}` : ''}${carta.nivel && carta.estrelas > 0 ? ' · ' : ''}${carta.estrelas > 0 ? estrelas(carta.estrelas) : ''}</div>` : ''}<div class="rv-nome">${carta.shiny ? '✨ ' : ''}${esc(carta.nome || carta.especie)}${carta.shiny ? ' · Shiny' : ''}</div></div></div>
     ${carta.extra ? `<div class="rv-extra">${carta.arte ? `<img src="${r}${esc(carta.arte)}" alt="">` : ''}<i>+ ${esc(carta.extra.nome || 'Extra')}</i></div>` : ''}</div>`;
 }
 // Partículas próprias da edição
