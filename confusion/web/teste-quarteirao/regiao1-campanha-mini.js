@@ -10,9 +10,11 @@ import {
   batalhaRapidaCampanhaMini,
   coletarBauFase,
   coletarBauCapitulo,
+  bausDeFaseDisponiveisCampanhaMini,
+  coletarBausDeFaseDisponiveisCampanhaMini,
   ESSENCIAS_PARES,
 } from './regiao1-campanha-mini-regras.js';
-import { botaoBauMini, itensDoBau, mostrarBauMini, CSS_BAU_MINI } from './regiao1-bau-mini-ui.js';
+import { botaoBauMini, itensDoBau, somarItensDoBau, mostrarBauMini, CSS_BAU_MINI } from './regiao1-bau-mini-ui.js';
 import { garantirEstadoIdle } from './regiao1-idle.js';
 import { membrosFormacao } from './regiao1-exp-regras.js';
 import * as regrasExpansao from './regiao1-exp-regras.js';
@@ -228,6 +230,10 @@ function garantirModal() {
         <span id="cm-recursos" class="modal-recursos"></span>
       </div>
     </div>
+    <aside class="cm-bau-resgates" aria-label="Baús de fase da Campanha Mini">
+      <button class="cm-btn ouro" type="button" data-cm-coletar-baus aria-describedby="cm-contagem-baus" disabled>Coletar tudo</button>
+      <span id="cm-contagem-baus" data-cm-contagem-baus role="status">Nenhum baú de fase disponível</span>
+    </aside>
     <p id="cm-curva-aviso" role="status" hidden>Curva de teste ativa dos dois lados: piso 2% por nível. Piso de 4% em Velocidade (Assassino), Ataque (Guerreiro), Defesa (Tanque) e HP (Suporte). A ficha usa a curva normal. Use um perfil de teste: as lutas salvam o progresso.</p>
     <div class="cm-guia-interativo" id="cm-guia-interativo" role="status" hidden></div>
     <div class="cm-body" id="cm-body"></div>
@@ -266,6 +272,8 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
   const titEl = modal.querySelector('#cm-titulo');
   const subEl = modal.querySelector('#cm-sub');
   const recEl = modal.querySelector('#cm-recursos');
+  const coletarBausBtn = modal.querySelector('[data-cm-coletar-baus]');
+  const contagemBaus = modal.querySelector('[data-cm-contagem-baus]');
   const body = modal.querySelector('#cm-body');
   body.addEventListener('error', (event) => {
     if (event.target.matches?.('[data-cm-retrato]')) event.target.hidden = true;
@@ -303,6 +311,9 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
 
   function atualizarRecursosTop() {
     const save = getSave();
+    const disponiveis = bausDeFaseDisponiveisCampanhaMini(save).length;
+    coletarBausBtn.disabled = disponiveis === 0;
+    contagemBaus.textContent = disponiveis ? `${disponiveis} ${disponiveis === 1 ? 'baú de fase disponível' : 'baús de fase disponíveis'}` : 'Nenhum baú de fase disponível';
     if (recEl) {
       const gold = Number(save.recompensas?.gold || 0).toLocaleString('pt-BR');
       const diam = Number(save.recompensas?.diamantes || 0).toLocaleString('pt-BR');
@@ -693,6 +704,29 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
     if (t.dataset.cmFase) {
       faseSelId = t.dataset.cmFase;
       renderMapa();
+      return;
+    }
+    if (t.hasAttribute('data-cm-coletar-baus')) {
+      if (coletarBausBtn.disabled || document.querySelector('#cm-bau-recibo[open]')) return;
+      coletarBausBtn.disabled = true;
+      const save = getSave();
+      const { coletados, falhas } = coletarBausDeFaseDisponiveisCampanhaMini(save);
+      const recibos = save.idle.campanhaMini.recibosBau ||= {};
+      const grupos = coletados.map(({ chave, premios }) => (recibos[chave] = itensDoBau(premios)));
+      if (coletados.length) {
+        salvar?.();
+        atualizarHud?.();
+      }
+      render();
+      if (!coletados.length && !falhas.length) return;
+      mostrarBauMini({
+        titulo: coletados.length === 1 ? '1 baú de fase coletado' : `${coletados.length} baús de fase coletados`,
+        itens: somarItensDoBau(grupos),
+        novo: coletados.length > 0,
+        falhas,
+        emLote: true,
+        aoFechar: () => (coletarBausBtn.disabled ? voltarBtn : coletarBausBtn).focus({ preventScroll: true }),
+      });
       return;
     }
     if (t.dataset.cmBauCap || t.dataset.cmBauFase) {

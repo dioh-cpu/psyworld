@@ -19,6 +19,8 @@ import {
   batalhaRapidaCampanhaMini,
   coletarBauFase,
   coletarBauCapitulo,
+  bausDeFaseDisponiveisCampanhaMini,
+  coletarBausDeFaseDisponiveisCampanhaMini,
   campanhaMiniDe,
 } from './regiao1-campanha-mini-regras.js';
 import { ELEMENTO_DA_ESPECIE, HABILIDADES_DA_ESPECIE } from '../species.js';
@@ -500,4 +502,27 @@ test('tipos de Cervomusgo e Cobrabúfalo: catálogo, permanente, ondas e conta a
     assert.equal(save.idle.formacao[0], id);
     assert.equal(save.idle.equipe[1].especie, 'Gotalume');
   }
+});
+
+
+test('coleta global só paga baús 3★ de fases liberadas, uma vez e entre capítulos', () => {
+  const s = novoSave(), cm = campanhaMiniDe(s);
+  const pendente = (id, estrelas, vencida = true) => (cm.fases[id] = { estrelas, vencida });
+  pendente('1-1', 3); pendente('1-2', 3); cm.bausFasePagos['1-2'] = true;
+  pendente('1-3', 2, false); pendente('1-4', 3); // sem pré-requisito
+  pendente(`1-${ultimaFaseDoCapitulo(1)}`, 1); // desbloqueia C2
+  pendente('2-1', 3); pendente('3-1', 3); // C3 ainda bloqueado
+  pendente(CAPITULOS_CAMPANHA_MINI[0].faseEscondida.id, 3);
+  const antes = s.recompensas.diamantes;
+  const esperados = ['1-1', '2-1'];
+  assert(statusCapitulo(s, 1).baus[0].atingido, 'marco 10★ deve estar disponível nesta fixture');
+  assert.deepEqual(bausDeFaseDisponiveisCampanhaMini(s).map(f => f.faseId), esperados);
+  const r = coletarBausDeFaseDisponiveisCampanhaMini(s);
+  assert.deepEqual(r.coletados.map(f => f.faseId), esperados);
+  assert.deepEqual(r.falhas, []);
+  assert.equal(s.recompensas.diamantes, antes + 40);
+  assert.deepEqual(cm.bausCapituloPagos, {});
+  assert.deepEqual(Object.keys(cm.bausFasePagos).sort(), ['1-1', '1-2', '2-1']);
+  assert.deepEqual(coletarBausDeFaseDisponiveisCampanhaMini(s), { coletados: [], falhas: [] });
+  assert.equal(s.recompensas.diamantes, antes + 40);
 });
