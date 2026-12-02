@@ -1,9 +1,12 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
 import { poolBanner } from './regiao1-exp-regras.js';
 import { consultarEvolucaoForma, FRAGMENTOS_SONHO_CFG } from './regiao1-regras-sonho.js';
-test('iniciais Brasinha, Gotalume e Sementil entram no banner permanente como T4', () => {
-  const ini = poolBanner().filter((p) => ['Brasinha', 'Gotalume', 'Sementil'].includes(p.especie));
-  assert.equal(ini.length, 3); for (const p of ini) assert.equal(p.tier, 4);
+test('das linhas iniciais, só a forma final T5 entra no banner permanente', () => {
+  const pool = poolBanner();
+  const fora = pool.filter((p) => ['Brasinha', 'Ignavor', 'Gotalume', 'Vaelith', 'Sementil', 'Brotavel'].includes(p.especie));
+  assert.equal(fora.length, 0);
+  const finais = pool.filter((p) => ['Ignaraz', 'Vaelirion', 'Florivel'].includes(p.especie));
+  assert.equal(finais.length, 3); for (const p of finais) assert.equal(p.tier, 5);
 });
 test('evolução exige nível 41 (2ª forma) e nível 81 (3ª forma / T5 dos iniciais)', () => {
   assert.equal(FRAGMENTOS_SONHO_CFG.nivelPorFase[2], 41);

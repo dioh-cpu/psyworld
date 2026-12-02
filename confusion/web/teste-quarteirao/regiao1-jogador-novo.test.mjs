@@ -33,7 +33,7 @@ import {
 } from './regiao1-tutoriais-modos.js';
 import { urlFundoTela, urlAnimacaoOnirico, coletarAnimacoesEmCampo } from './regiao1-perf-mobile.js';
 
-const INICIAIS_BANNER = new Set(['Brasinha', 'Gotalume', 'Sementil']);
+const INICIAIS_BANNER = new Set(['Brasinha', 'Ignavor', 'Gotalume', 'Vaelith', 'Sementil', 'Brotavel']);
 const T5_ESPERADOS = new Set(['Ignaraz', 'Vaelirion', 'Florivel']);
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, '../../..');
@@ -46,29 +46,23 @@ function criarRngDeterministico(seed = 20261127) {
   };
 }
 
-test('banner Adventurer: invocar até sair um inicial (Brasinha, Gotalume ou Sementil) confirma T4 e bloqueio da forma T5 antes do nível 40', () => {
+test('banner Adventurer: formas base/intermediária dos iniciais não saem no banner; inicial T4 bloqueia a forma T5 antes do nível 81', () => {
   const save = criarEstadoInicial();
   save.idle = save.idle || {};
   save.idle.equipe = [];
   expDe(save).tickets = 400;
 
   const rng = criarRngDeterministico(42);
-  let obtido = null;
-  let tentativas = 0;
-  while (!obtido && tentativas < 400) {
-    tentativas += 1;
+  for (let i = 0; i < 400; i++) {
     const res = invocar(save, rng);
     assert.equal(res.ok, true);
-    if (INICIAIS_BANNER.has(res.especie)) obtido = res;
+    assert.equal(INICIAIS_BANNER.has(res.especie), false, `${res.especie} não deve sair no banner Adventurer`);
   }
 
-  assert.ok(obtido, 'Deve sortear ao menos um inicial (Brasinha, Gotalume ou Sementil) no banner Adventurer');
-  assert.equal(obtido.tier, 4, `Inicial ${obtido.especie} deve sair como T4 no banner`);
-
-  const idx = save.idle.equipe.findIndex((m) => m.especie === obtido.especie && m.origem === 'banner');
-  assert.ok(idx >= 0, 'Inicial sorteado deve constar na equipe do save');
+  // O inicial chega pela escolha da conta (T4) e evolui normalmente
+  save.idle.equipe.push({ uid: 'ini_teste', especie: 'Brasinha', nivel: 1, xp: 0, tier: 4, estrelas: 1, origem: 'inicial', inicial: true });
+  const idx = save.idle.equipe.length - 1;
   const unidade = save.idle.equipe[idx];
-  assert.equal(unidade.tier, 4);
 
   // Concede Fragmentos e Essências sobrando para testar apenas a trava de nível
   for (const el of ['fogo', 'agua', 'planta', 'trevas', 'luz', 'neutro']) {
@@ -132,6 +126,8 @@ test('banner Adventurer: 10 grátis/dia acumulando até 100, garantias 10→T3 /
   const t5Pool = poolBanner().filter((p) => p.tier === 5);
   assert.deepEqual(new Set(t5Pool.map((p) => p.especie)), T5_ESPERADOS);
   assert.equal(t5Pool.length, 3);
+  // Das linhas iniciais, só a forma final entra no banner (base e intermediária ficam fora)
+  for (const nome of ['Brasinha', 'Ignavor', 'Gotalume', 'Vaelith', 'Sementil', 'Brotavel']) assert.equal(poolBanner().some((p) => p.especie === nome), false, `${nome} não deve estar no banner`);
 
   // Garantias exatas com RNG no pior caso (0 -> comum fora das garantias)
   assert.deepEqual(GARANTIAS_BANNER, { rara: 10, epica: 30, lendaria: 50 });
