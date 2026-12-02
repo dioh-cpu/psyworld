@@ -7,6 +7,13 @@ import { NOME_ELEMENTO } from '../core.js';
 import { setaTutorial } from './regiao1-tutoriais-modos.js';
 import { CSS_VITORIA_MINI, renderBauVitoriaMini, renderParticipantesMini } from './regiao1-vitoria-mini-ui.js';
 
+// Modos que usam o layout global de vitória (o da Campanha Mini), cada um com
+// o próprio rótulo no cabeçalho. Os demais seguem no cartão compacto.
+export const LAYOUT_RESULTADO_GLOBAL = Object.freeze({
+  'campanha-mini': 'Campanha Mini',
+  calabouco: 'Calabouço de Relíquias',
+});
+
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
 const COR_RAR = {
@@ -90,7 +97,8 @@ export function mostrarResultadoBatalha(op = {}) {
   fecharResultadoBatalha();
 
   const venceu = op.venceu !== false;
-  const vitoriaMini = venceu && op.origem === 'campanha-mini';
+  const rotuloModoGlobal = LAYOUT_RESULTADO_GLOBAL[op.origem];
+  const vitoriaMini = venceu && Boolean(rotuloModoGlobal);
   const premios = op.premios || {};
   const xpVal = Number(op.xpPorOnirico ?? premios.xpFormacao ?? 0) || 0;
   const xpDomador = Math.max(0, Number(premios.xpDomador) || 0);
@@ -248,7 +256,7 @@ export function mostrarResultadoBatalha(op = {}) {
   const autoAtivo = !op.suspenderAutoProxima && typeof localStorage !== 'undefined' && localStorage.getItem('cw_auto_prox') === '1';
   const el = document.createElement('div');
   el.id = 'res-batalha-overlay';
-  if (op.origem === 'campanha-mini') el.dataset.rbOrigem = 'campanha-mini';
+  if (rotuloModoGlobal) el.dataset.rbOrigem = op.origem;
   if (vitoriaMini) el.dataset.rbVitoriaMini = '';
   const recompensasHtml = `<div class="rb-sec">
       <div class="rb-sec-tit">🎁 Recompensas &amp; Relíquias</div>
@@ -257,7 +265,7 @@ export function mostrarResultadoBatalha(op = {}) {
       ${fontesResumoHtml}
     </div>`;
   const corpoMini = vitoriaMini ? `<header class="rb-mini-cabecalho">
-      <div><small>Campanha Mini</small><h3 id="rb-vitoria-titulo">${op.rapida ? 'Batalha rápida concluída' : 'Vitória!'}</h3>
+      <div><small>${esc(op.rotuloModo || rotuloModoGlobal)}</small><h3 id="rb-vitoria-titulo">${op.rapida ? 'Batalha rápida concluída' : 'Vitória!'}</h3>
         ${op.subtitulo ? `<p>${esc(op.subtitulo)}</p>` : ''}</div>
       ${estrelasHtml}
     </header>
