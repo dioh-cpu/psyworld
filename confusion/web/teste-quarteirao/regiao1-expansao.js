@@ -1,3 +1,4 @@
+import { previaEquipamentoMini } from './regiao1-ficha-equip-mini.js';
 import { CSS_FICHA_EVOLUCAO, renderTrilhaEvolucao } from './regiao1-ficha-evolucao-ui.js';
 import { temaDeEquipe, retratoEquipe, arteHabilidadeEquipe } from './regiao1-equipe-arte.js';
 import { atualizarPedidoFormacao, CSS_FORMACAO, lerMinimosFormacao, renderFormacao } from './regiao1-formacao-ui.js';
@@ -642,6 +643,12 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     #modal-exp .ficha-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; margin: 6px 0; }
     #modal-exp .ficha-stat { background: #221229; border-radius: 7px; padding: 5px; text-align: center; font-size: 11px; }
     #modal-exp .ficha-stat b { display: block; font-size: 13px; color: #fde68a; }
+    #modal-exp .ficha-numeros-titulo { font-size:13px; margin:4px 0 0; }
+    #modal-exp .ficha-equip-mini { padding:6px 8px; background:#142535; border-radius:5px; font-size:12px; line-height:1.4; color:#eff8ff; }
+    #modal-exp .ficha-equip-mini p { margin:3px 0; }
+    #modal-exp .ficha-equip-mini small { color:#d1e4f1;font-size:11px; }
+    #modal-exp .ficha-equip-mini-resultados { display:flex; gap:3px 12px; flex-wrap:wrap; }
+    #modal-exp .ficha-equip-mini-ganho { color:#adf1cc;white-space:nowrap; }
     #modal-exp .hab-item { background: #221229; border-radius: 7px; padding: 6px 8px; margin-bottom: 4px; font-size: 11.5px; }
     #modal-exp .evo-arvore { display: flex; align-items: center; gap: 6px; overflow-x: auto; padding: 6px 2px; }
     #modal-exp .evo-no { flex: 1 1 0; min-width: 96px; text-align: center; background: url('../../../assets/confusion/interface/menus-v1/ficha/forma-bloqueada.png') center / 100% 100% no-repeat; border: none; border-radius: 8px; padding: 8px 6px; font-size: 11px; }
@@ -1075,8 +1082,15 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     const idx = eq.findIndex((o) => o.uid === uid);
     if (idx < 0) return '';
     const m = eq[idx];
-    const f = fichaOnirico(m, save());
+    const atual = save();
+    const f = fichaOnirico(m, atual);
     if (!f) return '';
+    const miniEquip = previaEquipamentoMini(atual, m);
+    const numeroMini = (n) => n.toLocaleString('pt-BR');
+    const alteraMini = miniEquip && Object.values(miniEquip).some((v) => v.delta !== 0);
+    const itensMini = alteraMini ? [['HP', miniEquip.hp], ['Ataque', miniEquip.atk], ['Defesa', miniEquip.def]].map(([rotulo, v]) =>
+      `<span>${rotulo} <b>${numeroMini(v.total)}</b>${v.delta ? ` <span class="ficha-equip-mini-ganho">(${v.delta > 0 ? '+' : ''}${numeroMini(v.delta)})</span>` : ''}</span>`
+    ).join('') : '';
     const corR = RARO[f.raridade] || COR_TIER[f.tier] || '#cbd5e1';
     const arv = f.arvore;
     const tagPoder = f.categoriaPoder === 'chefe_recrutado' ? ' · 👑 Chefe (+20%)' : f.categoriaPoder === 'exclusivo_banner' ? ' · 🌟 Exclusivo (+30%)' : '';
@@ -1119,11 +1133,17 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
           <p class="mut">Bônus T${f.tier}: ${fmtPct(f.bonusTier)} · Bônus ${f.estrelas}★: ${fmtPct(f.bonusEstrelas)}</p>
 
 
+          <h5 class="ficha-numeros-titulo">Atributos sem equipamento</h5>
           <div class="ficha-grid">
             <div class="ficha-stat"><span>HP</span><b>${f.hp}</b></div>
             <div class="ficha-stat"><span>Ataque</span><b>${f.ataque}</b></div>
             <div class="ficha-stat"><span>Defesa</span><b>${f.defesa}</b></div>
             <div class="ficha-stat"><span>Velocidade</span><b>${f.velocidade}</b></div>
+          </div>
+          <div class="ficha-equip-mini">
+            <b>Equipamento atual na Campanha Mini normal</b>
+            ${alteraMini ? `<p class="ficha-equip-mini-resultados">${itensMini}</p><small>Inclui relíquias e arma única equipadas. Sem buffs de luta ou Curva de teste.</small>`
+              : miniEquip ? '<p>O equipamento atual não muda HP, Ataque ou Defesa.</p>' : '<p>Sem relíquia ou arma única equipada.</p>'}
           </div>
       <div style="margin-top:6px"><b>Habilidades (${f.habilidades.length})</b>${f.habilidades.map((hb) => `
         <div class="hab-item">
