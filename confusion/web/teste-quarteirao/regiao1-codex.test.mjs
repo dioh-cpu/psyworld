@@ -35,7 +35,8 @@ test('pegar a coleção para exibir preserva save e pontos; distingue descoberta
   assert.equal(ponto('Cristalino').abates, 2);
   assert.equal(ponto('Vaelith').estado, 'desconhecido');
   assert.equal(ponto('Nome só no save'), undefined);
-  assert.equal(bonusAntes.pontos, 40);
+  // Gotalume e o nome só no save estão na equipe: contam como obtidos (25 cada) além dos 40 do registro.
+  assert.equal(bonusAntes.pontos, 90);
   assert.deepEqual(bonusCodex(idle), bonusAntes);
   assert.deepEqual(idle, antes);
 });
