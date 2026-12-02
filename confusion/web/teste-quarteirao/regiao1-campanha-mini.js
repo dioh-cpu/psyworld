@@ -696,12 +696,10 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
       ritmo: 420,
       regiao: fase.capitulo,
       save,
-      // Só uma repetição escolhida pelo jogador pula o "Continuar" da arena.
-      // O resultado ainda paga e mostra todos os prêmios no intervalo normal.
-      autoContinuar: repetirAuto ? (b) => b.fim === 'vitoria' && !tela.minimizada()
-        && repeticao?.fase === fase.id && repeticao.save === save
-        && repeticaoPodeContinuar(save, repeticao.contaUid)
-        && !['invocacao_11', 'pocao'].includes(etapaTutorialInterativo(save)) : null,
+      // A arena abre os espólios ou a derrota sem outro botão. Só a
+      // repetição escolhida no resultado pode iniciar outra luta.
+      resultadoDireto: true,
+      autoContinuar: (b) => Boolean(b.fim) && !document.hidden && !tela.minimizada(),
       onFim: (venceu, _frac, _eraMin, resumo) => {
         const resumoFinal = resumo || { venceu: Boolean(venceu), todosVivos: false, classes: {}, elementos: {}, supremasUsadas: 0 };
         const res = concluirFaseCampanhaMini(getSave(), fase.id, resumoFinal, { batalhaId: ini.batalhaId });
