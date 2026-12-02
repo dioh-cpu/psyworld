@@ -495,6 +495,7 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
       : null;
     tela.abrir({
       titulo: `Campanha Mini · ${fase.id}`,
+      campanhaMini: true,
       previaHudMini302,
       sub: fase.nome,
       arena: arenaUrl,

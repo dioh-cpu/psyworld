@@ -11,7 +11,7 @@ import { MARCOS, CACADAS, POS_CACADA, FAB, PROFISSOES, CONTRATOS, ICONE_CONTRATO
 import { coletarTudo, prontoParaColetar, candidatasObra, enfileirarObras, previsaoLote, fabricarLote, repetirUltimoLote, gestaoDe, capacidade, bonusProfissao } from './regiao1-gestao-regras.js';
 import { ARTE_DA_ESPECIE, ELEMENTO_DA_ESPECIE, linhaDaEspecie } from '../species.js';
 import { NOME_ELEMENTO } from '../core.js';
-import { LIMITE_ALIADOS, criarUnidade } from './regiao1-estrategia-regras.js';
+import { LIMITE_ALIADOS, criarUnidade, chanceCriticoCampanhaMini } from './regiao1-estrategia-regras.js';
 import { arteDoIndividuo } from './regiao1-halloween-dados.js';
 import { hwDe, bonusDoMembro, usarPocao } from './regiao1-halloween-regras.js';
 import { tierDe, estrelasDe, faixaEstrela, bonusTier, bonusEstrelas, infoClasse, custoEvoluirEstrela, nivelDe, POCOES, xpPara, xpTotal } from './regiao1-progressao.js';
@@ -35,7 +35,7 @@ import { aplicarFundoTelaSobDemanda } from './regiao1-perf-mobile.js';
 import { aplicarCamadasTela } from './regiao1-skins-v2.js';
 import { resolverAnimacaoOnirico } from './regiao1-poses.js';
 import { enquadrarMediaRefugio } from './regiao1-refugio-enquadramento.js';
-import { reliquiasDe, PARTES_RELIQUIA, armaUnicaDaLinhagem, armasUnicasDe } from './regiao1-reliquias-regras.js';
+import { reliquiasDe, PARTES_RELIQUIA, armaUnicaDaLinhagem, armasUnicasDe, perfilCombateEquipamento } from './regiao1-reliquias-regras.js';
 
 // Loops frontais de maior resolução, exclusivos do palco da ficha da Equipe.
 // Refúgio usa o frontal HD do Tatuveludo F2; batalhas mantêm os loops existentes em 256×256.
@@ -1242,14 +1242,18 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       const texto = equipada ? `${p.nome} · ${equipada.conjunto} +${equipada.reforco || 0}` : `${p.nome} · Vazio`;
       return `<button type="button" class="eq-gear" data-eq-reliquias-uid="${esc(emFoco.uid)}" data-eq-reliquias-parte="${p.id}" data-vazio="${!equipada}" aria-label="${esc(texto)}" title="${esc(texto)}"><img src="${IMG(`assets/confusion/interface/feedback-rodada/icones-loot/${p.id}-base.png`)}" alt=""></button>`;
     }) : [];
-    const conjuntosAtributos = ff ? [['♥','HP',ff.hp],['⚔','Ataque',ff.ataque],['⛨','Defesa',ff.defesa],['➤','Velocidade',ff.velocidade]] : [];
+
+    const criticoEquip = emFoco ? perfilCombateEquipamento(save(), emFoco.uid).critico : 0;
+    const criticoMini = ff ? chanceCriticoCampanhaMini(ff.classeInfo.id, criticoEquip) : 0;
+    const conjuntosAtributos = ff ? [['♥','HP',ff.hp],['⚔','Ataque',ff.ataque],['⛨','Defesa',ff.defesa],['➤','Velocidade',ff.velocidade],
+      ['✧','Crítico (Mini)',criticoMini * 100,'%']] : [];
     return `<div class="eq-sheet eq-palco-ficha eq-palco-leitura" data-tema-equipe="${tema.id}">
       <section class="eq-sheet-panel eq-sheet-left" aria-label="Atributos e habilidades do Onírico selecionado">
         ${ff ? `<p class="eq-ident">${esc(NOME_ELEMENTO[ff.elemento] || ff.elemento)} · ${ff.classeInfo?.icone || ''} ${esc(ff.classe)}</p>
           <h3>${esc(emFoco.especie)}</h3><span class="eq-ident">Nv. ${ff.nivel} · T${ff.tier} · ${badgeEstrelas(ff.estrelas)}</span>
           <progress class="eq-medidor-xp" value="${xpNoNivel}" max="${xpPara(ff.nivel)}" title="${xpNoNivel} / ${xpPara(ff.nivel)} XP" aria-label="Experiência para o próximo nível"></progress>
           <h4>Atributos</h4>
-          ${conjuntosAtributos.map(([icone,nome,valor]) => `<div class="eq-sheet-stat"><span><i aria-hidden="true">${icone}</i> ${nome}</span><b>${Number(valor).toLocaleString('pt-BR')}</b></div>`).join('')}
+          ${conjuntosAtributos.map(([icone,nome,valor,sufixo = '']) => `<div class="eq-sheet-stat"><span><i aria-hidden="true">${icone}</i> ${nome}</span><b>${Number(valor).toLocaleString('pt-BR')}${sufixo}</b></div>`).join('')}
           <h4>Habilidades</h4>
           <ul class="eq-hab-lista">${ff.habilidades.map((hb) => {
             const arte = arteHabilidadeEquipe(hb, ff.elemento);

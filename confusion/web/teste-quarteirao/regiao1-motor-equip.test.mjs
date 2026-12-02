@@ -118,3 +118,52 @@ test('ondas: recargas do domador e velocidade (equipamento + veloz) continuam co
   assert.ok(ondasAcaoDomador.size >= 2, 'Domador deve continuar agindo entre ondas');
   assert.equal(a1.idxEmUso, null);
 });
+
+function golpeControlado({ lado, especie, rolagem, equip, campanhaMini = true, nivel = 20 }) {
+  const criar = (id, side, esp, equipamento) => M.criarUnidade({
+    id, lado: side, especie: esp, nivel, elemento: 'neutro', equip: equipamento,
+  });
+  const atacante = criar(lado, lado, especie, equip);
+  const outro = lado === 'a' ? 'i' : 'a';
+  const alvo = criar(outro, outro, 'Gotalume');
+  Object.assign(atacante, { atk: 100 });
+  Object.assign(alvo, { hp: 1000, hpMax: 1000, def: 20 });
+  const batalha = M.criarBatalha([lado === 'a' ? atacante : alvo], [lado === 'i' ? atacante : alvo], { campanhaMini });
+  batalha.fila = [atacante.id];
+  const valores = [0.5, rolagem]; let sorteios = 0;
+  M.executar(batalha, { tipo: 'atacar', alvo: alvo.id }, () => valores[sorteios++] ?? 0.99);
+  return { evento: batalha.evento.alvos[0], sorteios };
+}
+
+test('Campanha Mini: 10% nas classes comuns e 15% nos assassinos dos dois lados, sem escalar com o nível', () => {
+  for (const classe of ['guerreiro', 'tanque', 'mago', 'suporte']) {
+    assert.equal(M.chanceCriticoCampanhaMini(classe), 0.10);
+  }
+  assert.equal(M.chanceCriticoCampanhaMini('assassino'), 0.15);
+  for (const lado of ['a', 'i']) for (const nivel of [1, 80]) {
+    for (const [especie, taxa] of [['Ignavor', 0.10], ['Abyssar', 0.15]]) {
+      assert.equal(golpeControlado({ lado, especie, nivel, rolagem: taxa - 0.0001 }).evento.critico, true);
+      const limite = golpeControlado({ lado, especie, nivel, rolagem: taxa });
+      assert.equal(limite.evento.critico, undefined);
+      assert.equal(limite.sorteios, 2, 'uma rolagem de variação e uma de crítico');
+    }
+  }
+});
+
+test('Campanha Mini: relíquia soma só uma vez, preserva multiplicador e não afeta outros modos', () => {
+  const base = { lado: 'a', especie: 'Abyssar' };
+  const equip = { critico: 0.12, danoCritico: 0.5 };
+  assert.equal(M.chanceCriticoCampanhaMini('assassino', equip.critico), 0.27);
+  assert.equal(M.chanceCriticoCampanhaMini('assassino', 1), 1);
+  assert.equal(golpeControlado({ ...base, rolagem: 0.1499 }).evento.valor, 139);
+  const acerto = golpeControlado({ ...base, rolagem: 0.2699, equip });
+  assert.equal(acerto.evento.critico, true);
+  assert.equal(acerto.evento.valor, 189);
+  assert.equal(acerto.sorteios, 2);
+  assert.equal(golpeControlado({ ...base, rolagem: 0.27, equip }).evento.critico, undefined);
+  const legado = golpeControlado({ ...base, rolagem: 0, campanhaMini: false });
+  assert.equal(legado.evento.critico, undefined);
+  assert.equal(legado.sorteios, 1);
+  assert.equal(golpeControlado({ ...base, rolagem: 0.1199, equip, campanhaMini: false }).evento.critico, true);
+  assert.equal(golpeControlado({ ...base, rolagem: 0.14, equip, campanhaMini: false }).evento.critico, undefined);
+});

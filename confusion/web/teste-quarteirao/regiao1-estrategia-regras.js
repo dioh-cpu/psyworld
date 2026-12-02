@@ -85,12 +85,12 @@ export const LIMITE_ALIADOS = 4;
 export const LIMITE_RODADAS_BATALHA = 60;
 // Até quatro combatentes de cada lado em campo, com dois reforços exclusivos dos inimigos.
 // ondas: listas de inimigos das ondas SEGUINTES (a 1ª é `inimigos`). Ao limpar uma onda, a próxima entra; aliados mantêm vida.
-export function criarBatalha(aliados, inimigos, { ativos = LIMITE_ALIADOS, domador = null, ondas = [], maxRodadas = LIMITE_RODADAS_BATALHA } = {}) {
+export function criarBatalha(aliados, inimigos, { ativos = LIMITE_ALIADOS, domador = null, ondas = [], maxRodadas = LIMITE_RODADAS_BATALHA, campanhaMini = false } = {}) {
   const vagas = Math.min(ativos, LIMITE_ALIADOS);
   const emCampoA = aliados.slice(0, vagas), emCampoI = inimigos.slice(0, vagas);
   for (const u of [...inimigos, ...aliados]) if (u.chefe && CHEFE_POR_NOME[u.especie] && u.furia == null) u.furia = CHEFE_POR_NOME[u.especie].furia;
   const estatisticas = Object.fromEntries(emCampoA.map((u) => [u.id, { id: u.id, nome: u.especie, dano: 0, cura: 0, escudo: 0 }]));
-  return { aliados: emCampoA, inimigos: emCampoI, esperaI: inimigos.slice(vagas, vagas + 2), rodada: 1, maxRodadas: Math.max(1, Math.floor(Number(maxRodadas) || LIMITE_RODADAS_BATALHA)), fila: [], log: [], fim: null, motivoFim: null, ordem: [...emCampoA, ...emCampoI], turnos: 0, estatisticas, ...(domador ? { domador: prepararDomador(domador) } : {}), onda: 1, totalOndas: 1 + ondas.length, ondasRestantes: ondas.map((o) => o.slice(0, vagas)) };
+  return { aliados: emCampoA, inimigos: emCampoI, ...(campanhaMini ? { campanhaMini: true } : {}), esperaI: inimigos.slice(vagas, vagas + 2), rodada: 1, maxRodadas: Math.max(1, Math.floor(Number(maxRodadas) || LIMITE_RODADAS_BATALHA)), fila: [], log: [], fim: null, motivoFim: null, ordem: [...emCampoA, ...emCampoI], turnos: 0, estatisticas, ...(domador ? { domador: prepararDomador(domador) } : {}), onda: 1, totalOndas: 1 + ondas.length, ondasRestantes: ondas.map((o) => o.slice(0, vagas)) };
 }
 function registrarEstatistica(b, fonteId, chave, valor) {
   const stat = b.estatisticas?.[fonteId];
@@ -276,11 +276,15 @@ function escolherAlvo(b, u, rng) {
   for (let i = 0; i < alvos.length; i++) { t -= pesos[i]; if (t <= 0) return alvos[i]; }
   return alvos[alvos.length - 1];
 }
+// A Mini tem uma chance base por classe, somada uma vez ao equipamento.
+export const chanceCriticoCampanhaMini = (classe, equipamento = 0) =>
+  Math.max(0, Math.min(1, ((classe === 'assassino' ? 15 : 10) + (Number(equipamento) || 0) * 100) / 100));
 function dano(b, u, alvo, mult, rng, opc = {}) {
   const el = multElemento(u.elemento, alvo.elemento);
   let base = efetivo(u, 'atk') * mult * el * (0.9 + rng() * 0.2);
-  // Crítico só com equipamento: chance = critico, dano extra = 50% + danoCritico
-  if (u.equip?.critico && rng() < u.equip.critico) { base *= 1.5 + (u.equip.danoCritico || 0); if (opc.info) opc.info.critico = true; }
+  // O dano extra e a rolagem por impacto permanecem os mesmos.
+  const critico = b.campanhaMini ? chanceCriticoCampanhaMini(u.classe, u.equip?.critico) : u.equip?.critico;
+  if (critico && rng() < critico) { base *= 1.5 + (u.equip?.danoCritico || 0); if (opc.info) opc.info.critico = true; }
   const reduz = efetivo(alvo, 'def') * (alvo.defendendo ? 1.1 : 0.55) * (1 - (opc.ignorarDef || 0));
   return Math.max(2, Math.round(base - reduz));
 }

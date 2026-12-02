@@ -656,7 +656,7 @@ export function criarTelaBatalha() {
     const ini = montarInimigos(c.inimigos, 'i');
     const ondas = (c.ondas || []).map((lista, k) => montarInimigos(lista, `w${k + 2}_`)); // ondas seguintes (formato de c.inimigos)
     const domador = c.domador || (c.save ? criarEstadoDomadorBatalha(c.save) : null);
-    b = criarBatalha(al, ini, { domador, ondas }); b.log.push(`${c.titulo}: ${ini.length} inimigo(s).`); arena.montar(b); render();
+    b = criarBatalha(al, ini, { domador, ondas, campanhaMini: c.campanhaMini === true }); b.log.push(`${c.titulo}: ${ini.length} inimigo(s).`); arena.montar(b); render();
     if (c.save && domador && !minimizada) {
       const tutHtml = renderBalaoTutorialModo(c.save, 'domador_batalha');
       if (tutHtml) {
