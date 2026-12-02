@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { ANIMACOES_V2_ESPECIES, ANIMACOES_V2_META, resolverAnimacaoOnirico } from './regiao1-poses.js';
+import { ANIMACOES_V2_ESPECIES, ANIMACOES_V2_META, resolverAnimacaoArena, resolverAnimacaoOnirico } from './regiao1-poses.js';
 import { ARTE_ANIMACOES_V2 } from './regiao1-batalha-tela.js';
 import { ARTE_DA_ESPECIE } from '../species.js';
 
@@ -87,4 +87,26 @@ test('forma sem arte publicada não herda o loop de outra forma; espécie sem as
     }
   }
   assert.equal(resolverAnimacaoOnirico('Penumbrio', 'idle', 'direita', 1), null, 'Penumbrio não tem par de animações nos sources pesquisados');
+});
+
+
+test('idle 3/4 do Abyssar usa a vista aprovada, espelhada só em inimigos da arena', () => {
+  const direita = resolverAnimacaoArena('Abyssar', 'idle', 'direita', 3);
+  assert.equal(direita?.url, '../../../assets/confusion/animacoes/abyssar-f3/idle-direita.webm');
+  assert.equal(direita.espelhar, false);
+  assert.equal(direita.fallbackSimetrico, null);
+  assert.equal(direita.exigirAlfa, true);
+  assert.deepEqual(resolverAnimacaoArena('Abyssar', 'idle', 'esquerda', 3), { ...direita, espelhar: true });
+  const bytes = fs.readFileSync(new URL(direita.url, import.meta.url));
+  assert.equal(bytes.subarray(0, 4).toString('hex'), '1a45dfa3', 'arquivo WebM');
+  assert.ok(bytes.length <= 600 * 1024, 'dentro do orçamento do clipe');
+  assert.ok(!fs.existsSync(new URL(direita.url.replace('idle-direita', 'idle-esquerda'), import.meta.url)));
+  for (const lado of ['direita', 'esquerda', 'frente']) {
+    assert.equal(resolverAnimacaoOnirico('Abyssar', 'idle', lado, 3), null);
+    assert.equal(resolverAnimacaoArena('Abyssar', 'andar', lado, 3), null);
+    assert.equal(resolverAnimacaoArena('Abyssar', 'idle', lado, 2), null);
+  }
+  assert.equal(resolverAnimacaoArena('Abyssar', 'idle', 'frente', 3), null);
+  assert.deepEqual(resolverAnimacaoArena('Vaelirion', 'idle', 'esquerda', 3),
+    resolverAnimacaoOnirico('Vaelirion', 'idle', 'esquerda', 3));
 });
