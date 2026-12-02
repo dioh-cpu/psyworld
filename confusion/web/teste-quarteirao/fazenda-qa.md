@@ -14,3 +14,18 @@ Adicione `&vista=espacial` ao link opt-in. A versão anterior (sem `vista`) cont
 
 Artes integradas em `assets/confusion/interface/fazenda-piloto/`: `cenario.webp` (16:9), `fornalha.webp`, `madeireira.webp`, `mina.webp`, `incubadora.webp` (objetos com transparência). Posições em percentuais no mapa `POSICOES_FAZENDA`. Sem arquivos, permanecem o cenário simples e os botões com rótulos: isso é um fallback, não substitui o conjunto ilustrado. Não há alterações na incubadora da conta.
 A passagem central e o primeiro plano ficam livres para etapas futuras de expansão; nenhuma regra de nível, custo ou materiais foi definida aqui.
+
+### Palco inteiro e futuras expansões contínuas
+
+A rota espacial abre sem painel lateral: o cenário mantém seu enquadramento 16:9 em toda a área que cabe na janela. Toque ou Enter no posto abre um painel temporário do lado oposto à construção. Feche com X/Esc para devolver foco ao posto. A rota anterior com três cartões não muda.
+
+Próxima etapa (não implementada): ampliar o mesmo terreno contínuo da Fazenda com áreas contíguas. A câmera acompanha a passagem para o espaço novo, sem trocar de mapa nem abrir um menu de regiões. Manter o ID das construções independente do encaixe visual, para reaproveitar os controles quando o mapa crescer. Não existem outras áreas, custos, expansão ou salvamento canônico neste piloto.
+
+
+### Câmera de teste sem barras
+
+Acrescente `&camera=imersiva` à rota espacial. A câmera preenche a janela em paisagem compatível mantendo a proporção e as coordenadas do mapa; corta só a borda externa. Barra e painel ficam sobrepostos. Em proporções extremas ou retrato, mantém a cena integral para não esconder construções. Sem a opção, preserva-se a visualização integral anterior. Nenhuma expansão foi implementada.
+
+### Terreno contíguo (prévia da câmera)
+
+Na visão espacial/imersiva, acrescente `&expansao=continua`. Use **Terreno vizinho →**, **← Postos**, deslize horizontalmente pelo chão ou use as setas quando um controle da câmera estiver em foco. A câmera se move pelo mesmo cenário, sem navegar para outro mapa. O trecho reservado utiliza uma continuação ilustrativa da arte existente com uma passagem provisória; ainda não é uma arte final de expansão. As construções, produção e Mochila de teste não são reiniciadas ao mover a câmera. No retrato e em proporções extremas, permanece o enquadramento padrão. Não há desbloqueio, níveis, custos, novos postos, novas recompensas ou progresso de conta.
