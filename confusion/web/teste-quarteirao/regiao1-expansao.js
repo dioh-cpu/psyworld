@@ -1347,7 +1347,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     let r, aviso;
     if (d.formAuto) {
       const exigencias = lerMinimosFormacao(opcoes);
-      r = autoFormarEquipe(idle, exigencias, (m) => fichaOnirico(m));
+      r = autoFormarEquipe(idle, exigencias, (m) => fichaOnirico(m, null, { baseClasseMini: false }));
       aviso = 'Formação montada.';
       if (!r.ok) {
         let mensagem = `${r.motivo} Formação mantida.`;

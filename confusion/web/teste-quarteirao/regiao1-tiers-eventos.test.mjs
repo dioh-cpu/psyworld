@@ -157,3 +157,43 @@ test('Trevas multiplica a chance de debuff por 1,5 e respeita o teto de 100%', (
   assert.equal(aplicar('trevas'), true);
   assert.equal(aplicar('fogo'), false);
 });
+
+test('Mini padrão, igualando nível, tier, estrelas e forma: Tanque > Suporte > Guerreiro em HP/DEF; ficha bate com o motor', async () => {
+  const { fichaOnirico } = await import('./regiao1-criacao-regras.js');
+  const nomes = ['Âmbarasa', 'Ventassol', 'Bronzelo', 'Trovoresta', 'Melifalcão'];
+  for (const nivel of [1, 5, 60, 100]) {
+    const fichas = nomes.map((especie) => {
+      const m = { especie, nivel, tier: 1, estrelas: 1, formaFase: 1 };
+      const f = fichaOnirico(m);
+      const u = M.criarUnidade({ id: especie, lado: 'a', baseClasseMini: true, ...m });
+      assert.deepEqual([f.hp, f.ataque, f.defesa], [u.hpMax, u.atk, u.def]);
+      return f;
+    });
+    const [g, s, t, mg, a] = fichas;
+    assert.ok(t.hp > s.hp && s.hp > g.hp);
+    assert.ok(t.defesa > s.defesa && s.defesa > g.defesa);
+    assert.ok(g.ataque > s.ataque && g.ataque > t.ataque);
+    assert.ok(a.velocidade > g.velocidade && g.velocidade > s.velocidade && g.velocidade > t.velocidade);
+    if (nivel === 1) assert.deepEqual(fichas.map(f => [f.hp, f.ataque, f.defesa, f.velocidade]),
+      [[78,15,6,111], [86,11,8,106], [101,10,10,91], [68,17,6,106], [78,17,6,121]]);
+    assert.equal(mg.defesa, g.defesa);
+  }
+});
+
+test('Mini preserva os números dos três iniciais, crit, fila padrão, papéis, inimigos e Curva de teste', () => {
+  const mk = (especie, args = {}) => M.criarUnidade({ id: especie, especie, lado: 'a', nivel: 5, tier: 4, estrelas: 1, formaFase: 1, ...args });
+  for (const nome of ['Brasinha', 'Gotalume', 'Sementil', 'Vaelirion', 'Abyssar']) {
+    assert.deepEqual(mk(nome), mk(nome, { baseClasseMini: true }));
+  }
+  const stats = u => [u.hpMax, u.atk, u.def, u.papel, u.classe, u.kit];
+  const old = mk('Bronzelo', { lado:'i', nivel:60 });
+  assert.deepEqual(mk('Bronzelo', { lado:'i', nivel:60, baseClasseMini:true }), old);
+  for (const nome of ['Âmbarasa','Bronzelo','Ventassol','Trovoresta','Melifalcão'])
+    assert.deepEqual(mk(nome, { nivel:60, curvaNivelMiniPiloto:true, baseClasseMini:true }), mk(nome,{nivel:60, curvaNivelMiniPiloto:true}));
+  assert.deepEqual(stats(mk('Ventassol')).slice(3), stats(mk('Ventassol', {baseClasseMini:true})).slice(3));
+  assert.equal(M.chanceCriticoCampanhaMini('assassino'), .15);
+  assert.equal(M.chanceCriticoCampanhaMini('mago'), .10);
+  const baixo = mk('Melifalcão',{nivel:5,baseClasseMini:true});
+  const alto = mk('Bronzelo',{lado:'i',nivel:6,baseClasseMini:true});
+  assert.equal(M.atorAtual(M.criarBatalha([baixo],[alto],{campanhaMini:true})).id,'Bronzelo');
+});

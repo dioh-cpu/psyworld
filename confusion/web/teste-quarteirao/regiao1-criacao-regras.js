@@ -208,7 +208,7 @@ import { LINHAS, linhaDaEspecie, ELEMENTO_DA_ESPECIE, ARTE_DA_ESPECIE } from '..
 import { REINOS } from '../reinos.js';
 import { criarUnidade } from './regiao1-estrategia-regras.js';
 import { EFEITOS } from './regiao1-batalha-habilidades.js';
-import { tierDe, estrelasDe, faixaEstrela, bonusTier, bonusEstrelas, infoClasse, classeDaEspecie } from './regiao1-progressao.js';
+import { tierDe, estrelasDe, faixaEstrela, bonusTier, bonusEstrelas, infoClasse, classeDaEspecie, velocidadeFichaOnirico } from './regiao1-progressao.js';
 import {
   FRAGMENTOS_SONHO_CFG,
   fragmentosSonhoDe,
@@ -324,7 +324,7 @@ export function evoluirFormaOnirico(save, idxUnidade, opcoes = {}) {
 }
 
 // Ficha completa unificada (#57 estrelas/tier/classe/combate + #58 moldura/habilidades + #59 evolução por Fragmentos de Sonho).
-export function fichaOnirico(u, save = null) {
+export function fichaOnirico(u, save = null, { baseClasseMini = true } = {}) {
   if (!u) return null;
   const tier = tierDe(u);
   const estrelas = estrelasDe(u);
@@ -338,6 +338,7 @@ export function fichaOnirico(u, save = null) {
     especie: esp,
     nivel,
     lado: 'a',
+    baseClasseMini,
     tier,
     estrelas,
     formaFase: u.formaFase,
@@ -347,8 +348,7 @@ export function fichaOnirico(u, save = null) {
     chefeRecrutado: Boolean(u.chefeRecrutado),
     exclusivoBanner: Boolean(u.exclusivoBanner),
   });
-  const velBase = clsInfo.id === 'assassino' ? 120 : clsInfo.id === 'suporte' || clsInfo.id === 'mago' ? 105 : clsInfo.id === 'guerreiro' ? 100 : 90;
-  const velocidade = Math.round(velBase + nivel * 1.2 + (estrelas - 1) * 1.5);
+  const velocidade = velocidadeFichaOnirico(clsInfo.id, nivel, estrelas, baseClasseMini);
   const kit = (unidadeCombate.kit || []).slice(0, 3).map((h) => ({
     id: h.id,
     nome: h.nome,
