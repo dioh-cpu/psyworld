@@ -125,9 +125,9 @@ test('Percurso 2 (Save antigo): Equipe/Ficha, Evolução 10/30, Revanche/Craft, 
 
   // Não-inicial preserva tier ao evoluir forma (Nv.41+)
   idle.equipe[2].nivel = 41;
-  adicionarFragmentoSonho(save, 'planta', 10);
-  adicionarEssencia(save, 'planta', 'menor', 20);
-  adicionarEssencia(save, 'planta', 'media', 5);
+  adicionarFragmentoSonho(save, 'veneno', 10);
+  adicionarEssencia(save, 'veneno', 'menor', 20);
+  adicionarEssencia(save, 'veneno', 'media', 5);
   const evoReino = evoluirFormaOnirico(save, 2);
   assert.equal(evoReino.ok, true);
   assert.equal(idle.equipe[2].tier, 2);
@@ -191,7 +191,7 @@ test('Interfaces da Prévia: controles de Esferas/Captura/Relíquias removidos, 
   assert.equal(html.includes('menus-v1/login/fundo.webp'), true);
   assert.equal(uiIdle.includes('comprarEsferaIdle'), false);
   assert.equal(uiIdle.includes('comprarOuEquiparReliquia'), false);
-  assert.equal(uiIdle.includes('passe/recompensa-grande-premio.png'), true);
+  assert.equal(uiIdle.includes('passe/ticket-dinossauros.png'), true);
   assert.equal(uiIdle.includes('login/dia-hoje.png'), true);
   assert.equal(expansao.includes('data-rev-lutar'), true);
   assert.equal(expansao.includes('data-rev-craft'), true);
