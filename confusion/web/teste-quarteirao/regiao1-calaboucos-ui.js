@@ -1,9 +1,10 @@
-// Interface de Calabouços: 6 Calabouços × 13 níveis, chances de raridade, batalha rápida (todos vivos) e loja por moedas
+// Interface de Calabouços de Relíquias e loja por moedas.
 import {
   CALABOUCOS_CFG,
   CALABOUCOS_CATALOGO,
   CALABOUCOS_POR_ID,
   calaboucosDe,
+  moedasPorVitoriaCalabouco,
   nivelCalaboucoDesbloqueado,
   podeBatalhaRapidaCalabouco,
   iniciarCalaboucoNivel,
@@ -12,89 +13,134 @@ import {
   comprarReliquiaLojaCalabouco,
 } from './regiao1-calaboucos-regras.js';
 import { NOME_ELEMENTO } from '../core.js';
+import { CONJUNTOS_RELIQUIAS, nivelMaximoReliquia, reliquiasDe } from './regiao1-reliquias-regras.js';
 import { mostrarResultadoBatalha } from './regiao1-resultado-ui.js';
 import * as regrasExpansao from './regiao1-exp-regras.js';
 
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const ARENA_FALLBACK = 'assets/confusion/interface/estrategia/reinos/01/arena-chefe.webp';
-const ELEMENTOS_18 = ['fogo', 'agua', 'planta', 'terra', 'luz', 'trevas', 'lutador', 'voador', 'veneno', 'psiquico', 'inseto', 'pedra', 'fantasma', 'eletrico', 'gelo', 'dragao', 'aco', 'fada'];
+const ELEMENTOS = [...new Set(CALABOUCOS_CATALOGO.flatMap((c) => c.elementos))];
 const icoEl = (el) => `../../../assets/confusion/interface/feedback-rodada/elementos-glamour/individuais/${el === 'sombra' ? 'trevas' : el}.png`;
+const nomeEl = (el) => NOME_ELEMENTO[el] || el;
+const nomeConjunto = (id) => CONJUNTOS_RELIQUIAS[id]?.nome || id;
+const fmtPct = new Intl.NumberFormat('pt-BR', { style: 'percent', maximumFractionDigits: 1 });
+const pct = (v) => fmtPct.format(v);
+const RAR = { comum: 'Comum', incomum: 'Incomum', rara: 'Rara', epica: 'Épica', lendaria: 'Lendária' };
 
-function resumoPesos(pesos) {
-  if (!pesos) return '';
-  const entradas = Object.entries(pesos).filter(([, v]) => Number(v) > 0);
-  const soma = entradas.reduce((acc, [, v]) => acc + Number(v), 0) || 1;
-  return entradas
-    .map(([k, v]) => `${k}: ${Math.round((Number(v) / soma) * 100)}%`)
-    .join(' · ');
-}
+const CSS = `
+.cal-dg { --cal-ouro:#f4d39b; --cal-mudo:#d2cfdf; background:linear-gradient(110deg,#100d1aeb,#1413299e 58%,#100c18e0),url('../../../assets/confusion/interface/menus-v1/calaboucos/cripta-reliquias.webp') center / cover,#151224; border:1px solid #a98b5d88; border-radius:14px; color:#faf1e3; padding:clamp(8px,1.6vw,20px); }
+.cal-dg :where(h3,h4,h5,p,dl,dd) { margin:0; }
+.cal-dg h3 { font:700 clamp(19px,3vw,31px) Georgia,serif; color:var(--cal-ouro); }
+.cal-dg h4 { font-size:clamp(14px,1.8vw,20px); color:var(--cal-ouro); }
+.cal-dg h5 { font-size:12px; color:#f1dbb7; }
+.cal-dg p,.cal-dg small { color:var(--cal-mudo); font-size:11px; line-height:1.45; }
+.cal-dg header { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; }
+.cal-dg .cal-dg-banner { min-height:clamp(64px,12dvh,102px); padding:7px 10px; border:1px solid #a98b5d61; border-radius:9px; background:linear-gradient(90deg,#161021ee,#1912275e 64%,#151022af),url('../../../assets/confusion/interface/menus-v1/calaboucos/cripta-reliquias.webp') center 45% / cover; text-shadow:0 2px 4px #120917; }
+.cal-dg .cal-dg-saldo { background:#292139; border:1px solid #bc975e; color:#ffe0a7; padding:6px 10px; border-radius:7px; font-size:12px; }
+.cal-dg .cal-dg-layout { display:grid; grid-template-columns:minmax(0,.82fr) minmax(0,1.4fr); gap:9px; margin-top:10px; }
+.cal-dg article,.cal-dg aside,.cal-dg .cal-dg-loja { min-width:0; background:#171525e8; border:1px solid #a98b5d55; padding:9px; border-radius:10px; }
+.cal-dg .cal-dg-filtros { margin-top:7px; display:flex; gap:4px; overflow-x:auto; padding:2px 2px 5px; }
+.cal-dg button { min-height:36px; min-width:0; padding:4px 7px; overflow-wrap:anywhere; }
+.cal-dg button.btn-sec { color:#f1e8f4; background:#262239; border:1px solid #857397; border-radius:7px; }
+.cal-dg button.btn-pri { color:#2d1b24; background:linear-gradient(160deg,#ffe0a0,#c59862); border:1px solid #f2ce7d; border-radius:7px; }
+.cal-dg button.btn-pri small { color:#392a3a; }
+.cal-dg button:disabled { opacity:.55; cursor:not-allowed; }
+.cal-dg button:focus-visible, .cal-dg summary:focus-visible { outline:2px solid #fff0b5; outline-offset:1px; }
+.cal-dg .cal-dg-filtros button { display:inline-flex; align-items:center; gap:4px; flex:none; }
+.cal-dg .cal-dg-filtros img { width:15px; height:15px; object-fit:contain; }
+.cal-dg .cal-dg-locais { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,132px),1fr)); gap:5px; margin-top:4px; }
+.cal-dg .cal-dg-local { text-align:left; line-height:1.25; display:grid; align-content:center; gap:2px; }
+.cal-dg .cal-dg-local small { font-size:10px; }
+.cal-dg .cal-dg-local[aria-pressed="true"] { box-shadow:0 0 0 1px #ffe6a0; }
+.cal-dg .cal-dg-niveis { display:grid; grid-template-columns:repeat(auto-fit,minmax(43px,1fr)); gap:4px; margin:7px 0; }
+.cal-dg .cal-dg-nv { font-size:11px; }
+.cal-dg .cal-dg-nv[data-bloqueado] { opacity:.7; }
+.cal-dg .cal-dg-acoes,.cal-dg .cal-dg-compras { display:flex; flex-wrap:wrap; gap:5px; margin-top:7px; }
+.cal-dg .cal-dg-premios { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:5px; margin:7px 0; }
+.cal-dg .cal-dg-premios > div,.cal-dg .cal-dg-raridades > div { padding:5px 7px; background:#242239; border-radius:6px; }
+.cal-dg dt { font-size:11px; }
+.cal-dg dd { color:#ffe3ad; font-size:14px; font-weight:700; font-variant-numeric:tabular-nums; }
+.cal-dg .cal-dg-raridades { margin-top:5px; display:grid; grid-template-columns:repeat(auto-fit,minmax(72px,1fr)); gap:4px; }
+.cal-dg .cal-dg-raridades small { display:block; }
+.cal-dg .cal-dg-loja { margin-top:8px; }
+@media (pointer:coarse) { .cal-dg button { min-height:44px; } }
+@media (max-width:900px) { .cal-dg .cal-dg-locais { max-height:clamp(145px,52dvh,260px); overflow:auto; padding:2px 4px 2px 2px; scrollbar-color:#8d79a8 transparent; } }
+@media (max-width:580px) { .cal-dg .cal-dg-layout { grid-template-columns:minmax(0,1fr); } }
+`;
 
 export function renderizarPainelCalaboucos(save, st) {
   const c = calaboucosDe(save);
-  const elFiltro = st.elementoFiltro || 'todos';
-  const catalogoFiltrado = elFiltro === 'todos'
-    ? CALABOUCOS_CATALOGO
-    : CALABOUCOS_CATALOGO.filter((x) => (x.elementos || []).includes(elFiltro));
-  const calId = st.calId && CALABOUCOS_POR_ID[st.calId] ? st.calId : (catalogoFiltrado[0]?.id || CALABOUCOS_CATALOGO[0].id);
-  const cal = CALABOUCOS_POR_ID[calId];
+  const bolsa = reliquiasDe(save);
+  const elFiltro = ELEMENTOS.includes(st.elementoFiltro) ? st.elementoFiltro : 'todos';
+  const locais = elFiltro === 'todos' ? CALABOUCOS_CATALOGO : CALABOUCOS_CATALOGO.filter((x) => x.elementos.includes(elFiltro));
+  const cal = locais.find((x) => x.id === st.calId) || locais[0];
   const maior = Number(c.maiorNivel[cal.id]) || 0;
-  const nvSel = Math.max(1, Math.min(CALABOUCOS_CFG.maxNiveis, st.nivel || Math.min(CALABOUCOS_CFG.maxNiveis, maior + 1)));
+  const nvSel = Math.max(1, Math.min(CALABOUCOS_CFG.maxNiveis, st.nivel || maior + 1));
   const nvDef = cal.niveis[nvSel - 1];
   const desbl = nivelCalaboucoDesbloqueado(save, cal.id, nvSel);
   const rapidaOk = podeBatalhaRapidaCalabouco(save, cal.id, nvSel);
+  const preco = CALABOUCOS_CFG.custoLojaReliquia;
+  const faltam = Math.max(0, preco - c.moedas);
+  const lotada = bolsa.bolsa.length >= bolsa.capacidade;
+  const soma = Object.values(nvDef.pesosRaridade).reduce((total, p) => total + p, 0);
+  const filtro = (el, nome) => `<button type="button" class="${elFiltro === el ? 'btn-pri' : 'btn-sec'}" data-cal-filtro-el="${el}" aria-pressed="${elFiltro === el}">${el !== 'todos' ? `<img src="${icoEl(el)}" alt="" loading="lazy" onerror="this.hidden=true">` : ''}${esc(nome)}</button>`;
 
-  const filtrosEl = `<button class="${elFiltro === 'todos' ? 'btn-pri' : 'btn-sec'}" data-cal-filtro-el="todos" style="padding:3px 7px;font-size:10.5px">Todos (${CALABOUCOS_CATALOGO.length})</button>`
-    + ELEMENTOS_18.map((el) => {
-      const tem = CALABOUCOS_CATALOGO.some((x) => (x.elementos || []).includes(el));
-      return `<button class="${elFiltro === el ? 'btn-pri' : 'btn-sec'}" data-cal-filtro-el="${el}" style="padding:3px 6px;font-size:10.5px;display:inline-flex;align-items:center;gap:3px;${tem ? '' : 'opacity:.6'}" title="${esc(NOME_ELEMENTO[el] || el)}${tem ? '' : ' (catálogo em expansão)'}"><img src="${icoEl(el)}" alt="" style="width:13px;height:13px;object-fit:contain" onerror="this.style.display='none'">${esc(NOME_ELEMENTO[el] || el)}</button>`;
-    }).join('');
-
-  const seletores = catalogoFiltrado.length
-    ? catalogoFiltrado.map((x) => {
-      const m = Number(c.maiorNivel[x.id]) || 0;
-      const els = x.elementos.map((e) => NOME_ELEMENTO[e] || e).join(' / ');
-      return `<button class="${x.id === cal.id ? 'btn-pri' : 'btn-sec'}" data-cal-id="${esc(x.id)}" style="padding:5px 9px;font-size:11.5px">🏰 ${esc(x.nome)} <small>(${m}/${CALABOUCOS_CFG.maxNiveis})</small><br><span style="font-size:10px;opacity:.85">${esc(els)}</span></button>`;
-    }).join('')
-    : `<div class="mut" style="font-size:11.5px;padding:4px 0">Calabouço de <b>${esc(NOME_ELEMENTO[elFiltro] || elFiltro)}</b> preparado para o catálogo expandido de 18 elementos.</div>`;
-
-  const niveisBtns = cal.niveis.map((n) => {
-    const ok = nivelCalaboucoDesbloqueado(save, cal.id, n.nivel);
-    const rap = podeBatalhaRapidaCalabouco(save, cal.id, n.nivel);
-    return `<button class="${n.nivel === nvSel ? 'btn-pri' : 'btn-sec'}" data-cal-nv="${n.nivel}" style="padding:4px 8px;font-size:11px;${ok ? '' : 'opacity:.5'}">Nv.${n.nivel}${rap ? ' ⏩' : ok ? '' : ' 🔒'}</button>`;
-  }).join('');
-
-  const lojaBtns = cal.conjuntos.map((conj) => `<button class="btn-sec" data-cal-comprar="${esc(cal.id)}:${esc(conj)}" ${c.moedas >= CALABOUCOS_CFG.custoLojaReliquia ? '' : 'disabled'}>🏺 ${esc(conj)} (${CALABOUCOS_CFG.custoLojaReliquia} moedas)</button>`).join('');
-
-  return `<div class="bl cal-lista">
-    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px">
-      <b>🏰 Calabouços de Relíquias (${CALABOUCOS_CATALOGO.length} × ${CALABOUCOS_CFG.maxNiveis} níveis · 18 elementos)</b>
-      <span class="tag">🪙 Moedas de Calabouço: ${c.moedas}</span>
+  return `<style>${CSS}</style><section class="cal-dg" aria-label="Calabouços de Relíquias">
+    <header class="cal-dg-banner"><div><h3>Calabouços de Relíquias</h3><p>${CALABOUCOS_CATALOGO.length} locais · ${ELEMENTOS.length} elementos · ${CALABOUCOS_CFG.maxNiveis} andares por local</p></div>
+      <strong class="cal-dg-saldo">🪙 ${c.moedas.toLocaleString('pt-BR')} moedas de calabouço</strong></header>
+    <div class="cal-dg-layout">
+      <aside aria-label="Locais e filtros">
+        <h4>Escolha um local</h4><p>Vários elementos podem levar ao mesmo local. O filtro não muda os elementos sorteados.</p>
+        <div class="cal-dg-filtros" role="group" aria-label="Filtrar locais por elemento">${filtro('todos','Todos')} ${ELEMENTOS.map((el) => filtro(el,nomeEl(el))).join('')}</div>
+        <div class="cal-dg-locais">${locais.map((x) => `<button type="button" class="cal-dg-local ${x.id === cal.id ? 'btn-pri' : 'btn-sec'}" data-cal-id="${esc(x.id)}" aria-pressed="${x.id === cal.id}">
+          <strong>${esc(x.nome)}</strong><small>${esc(x.elementos.map(nomeEl).join(' · '))}</small><small>${Number(c.maiorNivel[x.id]) || 0}/${CALABOUCOS_CFG.maxNiveis} andares vencidos</small></button>`).join('')}</div>
+      </aside>
+      <article aria-label="Andar e recompensas">
+        <header><h4>${esc(cal.nome)} · Andar ${nvSel}</h4>${!desbl ? '<span>🔒 Bloqueado</span>' : ''}</header>
+        <div class="cal-dg-niveis" role="group" aria-label="Escolher andar">${cal.niveis.map((n) => {
+          const aberto = nivelCalaboucoDesbloqueado(save, cal.id, n.nivel);
+          const rapido = podeBatalhaRapidaCalabouco(save, cal.id, n.nivel);
+          return `<button type="button" class="cal-dg-nv ${n.nivel === nvSel ? 'btn-pri' : 'btn-sec'}" data-cal-nv="${n.nivel}" aria-pressed="${n.nivel === nvSel}" aria-label="Andar ${n.nivel}${!aberto ? ', bloqueado' : rapido ? ', batalha rápida disponível' : ''}" ${aberto ? '' : 'data-bloqueado'}>${n.nivel}${rapido ? ' ⏩' : aberto ? '' : ' 🔒'}</button>`;
+        }).join('')}</div>
+        <h5>Recompensas por vitória</h5>
+        <dl class="cal-dg-premios"><div><dt>Moedas de calabouço</dt><dd data-cal-moedas-vitoria>+${moedasPorVitoriaCalabouco(nvSel)}</dd></div><div><dt>Peças de relíquia</dt><dd>1 + ${pct(CALABOUCOS_CFG.chanceSegundaReliquia)} de outra</dd></div></dl>
+        <p>Os elementos têm a mesma chance entre: <strong>${esc(cal.elementos.map(nomeEl).join(', '))}</strong>.</p>
+        <p>Conjuntos possíveis: <strong>${esc(cal.conjuntos.map(nomeConjunto).join(', '))}</strong>. As peças começam em <strong>+0</strong> e precisam de espaço na bolsa.</p>
+        <dl class="cal-dg-raridades" aria-label="Chances de raridade por peça">${Object.entries(nvDef.pesosRaridade).map(([rar, peso]) =>
+          `<div><dt>${RAR[rar] || esc(rar)}</dt><dd>${pct(peso / soma)}<small>Até +${nivelMaximoReliquia(rar)}</small></dd></div>`).join('')}</dl>
+        <div class="cal-dg-acoes">
+          <button type="button" class="btn-pri" data-cal-lutar="${cal.id}:${nvSel}" ${desbl ? '' : 'disabled'}>⚔️ Lutar · Andar ${nvSel}</button>
+          <button type="button" class="btn-sec" data-cal-rapida="${cal.id}:${nvSel}" ${rapidaOk ? '' : 'disabled'}>⏩ Rápida</button>
+          ${typeof regrasExpansao.autoFormarParaFase === 'function' ? `<button type="button" class="btn-sec" data-cal-auto-formar="${cal.id}:${nvSel}">✨ Auto formar</button>` : ''}
+        </div>
+        ${rapidaOk ? '' : '<p>Vença este andar com todos vivos para liberar a batalha rápida.</p>'}
+      </article>
     </div>
-    <div class="cal-filtros" style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:7px">${filtrosEl}</div>
-    <div class="cal-seletores" style="display:flex;gap:6px;flex-wrap:wrap">${seletores}</div>
-  </div>
-  <div class="bl cal-detalhe">
-    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
-      <div>
-        <h4 style="margin:0;color:#fde68a">${esc(cal.nome)} · Nível ${nvSel}/${CALABOUCOS_CFG.maxNiveis}</h4>
-        <div class="mut" style="font-size:12px">Conjuntos: <b style="color:#fff3e7">${esc(cal.conjuntos.join(', '))}</b></div>
-        <div style="font-size:11.5px;color:#fde68a;margin-top:4px">Chances de raridade: ${esc(resumoPesos(nvDef.pesosRaridade))}</div>
-      </div>
-      <div style="display:flex;gap:6px;flex-wrap:wrap">
-        <button class="btn-sec" data-cal-rapida="${esc(cal.id)}:${nvSel}" ${rapidaOk ? '' : 'disabled'} title="${rapidaOk ? 'Concluir instantaneamente' : 'Vença este nível com todos vivos para liberar'}">⏩ Rápida</button>
-        ${typeof regrasExpansao.autoFormarParaFase === 'function' ? `<button class="btn-sec" data-cal-auto-formar="${esc(cal.id)}:${nvSel}" aria-label="Auto formar com melhores Oníricos para esta fase">✨ Auto formar</button>` : ''}
-        <button class="btn-pri" data-cal-lutar="${esc(cal.id)}:${nvSel}" ${desbl ? '' : 'disabled'}>⚔️ Lutar Nv.${nvSel}</button>
-      </div>
-    </div>
-    <div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:8px">${niveisBtns}</div>
-  </div>
-  <div class="bl">
-    <div style="font-size:12px;font-weight:700;margin-bottom:6px;color:#fff3e7">🛒 Loja do Calabouço · Trocar ${CALABOUCOS_CFG.custoLojaReliquia} moedas por Relíquia Rara/Épica</div>
-    <div style="display:flex;gap:6px;flex-wrap:wrap">${lojaBtns}</div>
-  </div>`;
+    <section class="cal-dg-loja" aria-label="Loja do calabouço"><header><h4>Loja · ${esc(cal.nome)}</h4><b>${preco} moedas por peça</b></header>
+      <p>Ganhe essas moedas vencendo andares. Escolha o conjunto; a peça e o elemento do local são sorteados.</p>
+      <p>${pct(1 - CALABOUCOS_CFG.chanceEpicaLoja)} Rara · ${pct(CALABOUCOS_CFG.chanceEpicaLoja)} Épica · A relíquia começa em +0. É preciso ter espaço na bolsa.</p>
+      <p>${faltam ? `Faltam ${faltam} moedas.` : 'Saldo suficiente.'} ${lotada ? 'Bolsa de relíquias cheia.' : ''}</p>
+      <div class="cal-dg-compras">${cal.conjuntos.map((conj) => `<button type="button" class="btn-sec" data-cal-comprar="${cal.id}:${esc(conj)}" ${faltam || lotada ? 'disabled' : ''}>${esc(nomeConjunto(conj))} · ${preco} moedas</button>`).join('')}</div>
+    </section>
+  </section>`;
 }
 
 export function tratarCliqueCalaboucos(d, { save, salvar, mostrarToast, render, tela, batalhaBloqueando, aliadosDoSave, st }) {
+  function renderSelecao(atributo, valor) {
+    render();
+    const campo = globalThis.document?.querySelector(`.cal-dg [${atributo}="${valor}"]`);
+    if (!campo) return;
+    campo.focus({ preventScroll: true });
+    const lista = campo.parentElement;
+    const a = campo.getBoundingClientRect(), b = lista.getBoundingClientRect();
+    if (atributo === 'data-cal-filtro-el') {
+      if (a.left < b.left) lista.scrollLeft += a.left - b.left;
+      else if (a.right > b.right) lista.scrollLeft += a.right - b.right;
+    } else if (atributo === 'data-cal-id') {
+      if (a.top < b.top) lista.scrollTop += a.top - b.top;
+      else if (a.bottom > b.bottom) lista.scrollTop += a.bottom - b.bottom;
+    }
+  }
   if (d.calFiltroEl) {
     st.elementoFiltro = d.calFiltroEl;
     const match = d.calFiltroEl === 'todos' ? CALABOUCOS_CATALOGO[0] : CALABOUCOS_CATALOGO.find((x) => (x.elementos || []).includes(d.calFiltroEl));
@@ -103,19 +149,19 @@ export function tratarCliqueCalaboucos(d, { save, salvar, mostrarToast, render, 
       const m = Number(calaboucosDe(save).maiorNivel[match.id]) || 0;
       st.nivel = Math.min(CALABOUCOS_CFG.maxNiveis, m + 1);
     }
-    render();
+    renderSelecao('data-cal-filtro-el', d.calFiltroEl);
     return true;
   }
   if (d.calId) {
     st.calId = d.calId;
     const m = Number(calaboucosDe(save).maiorNivel[d.calId]) || 0;
     st.nivel = Math.min(CALABOUCOS_CFG.maxNiveis, m + 1);
-    render(true);
+    renderSelecao('data-cal-id', d.calId);
     return true;
   }
   if (d.calNv) {
     st.nivel = Number(d.calNv);
-    render(true);
+    renderSelecao('data-cal-nv', st.nivel);
     return true;
   }
   if (d.calComprar) {

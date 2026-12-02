@@ -1,4 +1,4 @@
-// 6 Calabouços de Relíquias (13 níveis cada), raridades escalonadas, batalha rápida com todos vivos e loja.
+// 9 Calabouços de Relíquias (13 níveis cada), raridades escalonadas, batalha rápida com todos vivos e loja.
 // Regras 100% puras (sem DOM).
 import { ENERGIA_CFG, gastarEnergia, concederReliquiaCampanha } from './regiao1-campanha-mini-regras.js';
 import './regiao1-reliquias-regras.js'; // garante gerador real de relíquias plugado mesmo se importado isoladamente
@@ -11,6 +11,7 @@ export const CALABOUCOS_CFG = {
   maxNiveis: 13,
   chanceSegundaReliquia: 0.3,
   custoLojaReliquia: 40,
+  chanceEpicaLoja: 0.25,
 };
 
 export const PESOS_RARIDADE_CALABOUCO = [
@@ -36,6 +37,8 @@ export function sortearRaridadeCalabouco(nivel, rng = Math.random) {
   }
   return entradas[entradas.length - 1][0];
 }
+
+export const moedasPorVitoriaCalabouco = (nivel) => 5 + nivel * 2;
 
 export function energiaCalabouco() {
   return 0;
@@ -226,7 +229,7 @@ function sortearRecompensasCalabouco(save, cal, nivelNum, rng) {
   sortearUma();
   if (rng() < CALABOUCOS_CFG.chanceSegundaReliquia) sortearUma();
 
-  const moedas = 5 + nivelNum * 2;
+  const moedas = moedasPorVitoriaCalabouco(nivelNum);
   const ouro = 250 + nivelNum * 75;
   calaboucosDe(save).moedas += moedas;
   save.recompensas = save.recompensas || { gold: 0, diamantes: 0, xp: 0 };
@@ -300,7 +303,7 @@ export function comprarReliquiaLojaCalabouco(save, calaboucoId, conjunto, { rng 
     return { ok: false, motivo: `Faltam moedas do calabouço (precisa ${CALABOUCOS_CFG.custoLojaReliquia}, saldo ${c.moedas}).` };
   }
   const elemento = cal.elementos[Math.floor(rng() * cal.elementos.length) % cal.elementos.length];
-  const raridade = rng() < 0.25 ? 'epica' : 'rara';
+  const raridade = rng() < CALABOUCOS_CFG.chanceEpicaLoja ? 'epica' : 'rara';
   const res = concederReliquiaCampanha(save, {
     elemento,
     raridade,

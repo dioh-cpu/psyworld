@@ -9,6 +9,7 @@ import {
   aplicarXp,
   aplicarXpDomador,
   multiplicadorXpDomador,
+  multiplicadorOuroDomador,
   migrarProgressaoOniricos,
   estrelasIniciais,
 } from './regiao1-progressao.js'; // progressão sem teto + curva exclusiva do Domador + estrelas/tier
@@ -447,7 +448,7 @@ export function calcularStatusDetalhado(save, agoraMs = Date.now()) {
   const def = Math.round(baseDef + attrDef);
   const capturaExtra = 0;
   const xpMult = multiplicadorXpDomador(idle.jogador);
-  const goldMult = 1 + (a.sor || 0) * 0.03;
+  const goldMult = multiplicadorOuroDomador(idle.jogador);
   const pontosDisponiveis = pontosDomadorDisponiveis(save, agoraMs);
 
   return {
