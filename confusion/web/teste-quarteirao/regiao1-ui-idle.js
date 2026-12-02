@@ -1,3 +1,4 @@
+import { apresentacaoElemento } from './regiao1-icone-elemento.js';
 import { setaTutorial } from './regiao1-tutoriais-modos.js';
 import { CAMPANHA_PRINCIPAL_ATIVA } from './regiao1-acesso-campanha.js';
 // Controlador de UI Idle para Confusion Waves: Double Perspective (Região 1).
@@ -1102,19 +1103,13 @@ export function criarControladorIdleUI(ctx) {
     `).join('');
 
     const MV1 = (p) => `../../../assets/confusion/interface/menus-v1/${p}`;
-    const slugSonho = (el) => {
-      const k = String(el || 'neutro').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-      return k === 'sombra' ? 'trevas' : k;
-    };
 
     const fragEl = $('mochila-fragmentos');
     if (fragEl) {
       const fragsSonho = fragmentosSonhoDe(save);
       const totalSonho = Object.values(fragsSonho).reduce((a, b) => a + (Number(b) || 0), 0);
       const sonhoHtml = Object.entries(fragsSonho).map(([el, qtd]) => {
-        const ic = slugSonho(el) === 'neutro'
-          ? MV1('ficha/sonho-neutro.png')
-          : `../../../assets/confusion/interface/feedback-rodada/elementos-glamour/individuais/${slugSonho(el)}.png`;
+        const ic = apresentacaoElemento(el).icone;
         const fontes = ONDE_CONSEGUIR_FRAGMENTOS[el]?.fontes || [];
         const ondeTxt = fontes.length
           ? ` Onde conseguir: ${fontes.map((f) => `${f.modo} (${f.local})`).join(' · ')}.`

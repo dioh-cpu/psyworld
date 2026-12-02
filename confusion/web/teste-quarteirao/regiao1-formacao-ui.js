@@ -1,3 +1,5 @@
+import { apresentacaoElemento, marcaElemento } from './regiao1-icone-elemento.js';
+
 // A formação muda só as quatro vagas de combate, nunca a coleção.
 export const CSS_FORMACAO = `
   #modal-exp .formacao-pane { color:#eff6ff; display:grid; grid-template-columns:minmax(200px,1fr) minmax(200px,1.2fr); gap:8px; height:100%; min-height:0; padding:4px; }
@@ -82,6 +84,25 @@ export const CSS_FORMACAO = `
       grid-template-columns:minmax(200px,1fr) minmax(200px,1.2fr); gap:8px;
     }
     #modal-exp[data-tela="formacao"] .formacao-pane section > p {margin:2px 0 3px;line-height:1.2;}
+  }
+  #modal-exp[data-tela="formacao"] .exp-card { width:min(1160px,98vw); box-sizing:border-box; }
+  #modal-exp[data-tela="formacao"] .exp-card > :is(.modal-head,.exp-corpo) { max-width:none; }
+  #modal-exp[data-tela="formacao"] .formacao-pane { gap:clamp(6px,2vw,24px); grid-template-columns:minmax(0,1.27fr) minmax(0,1fr); box-sizing:border-box; }
+  #modal-exp[data-tela="formacao"] .formacao-pane section { border:1px solid #7fa4ce50; box-shadow:0 8px 26px #0005; }
+  #modal-exp[data-tela="formacao"] .formacao-slots button { min-width:0; min-height:91px; }
+  #modal-exp .formacao-pane button .formacao-retrato { width:clamp(32px,5vw,64px); height:clamp(36px,5.5vw,68px); }
+  #modal-exp .formacao-ident { display:block; flex:1; min-width:0; }
+  #modal-exp .formacao-ident .formacao-classificacao { display:flex; align-items:center; flex-wrap:wrap; gap:2px 6px; color:#dcecff; font-size:clamp(10px,1.3vw,13px); }
+  #modal-exp .formacao-status { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:2px 7px; margin-top:3px; font-size:clamp(9px,1.2vw,12px); font-variant-numeric:tabular-nums; }
+  #modal-exp .formacao-status span { white-space:nowrap; }
+  #modal-exp .formacao-status strong { font-size:.83em; color:#c1d4ec; }
+  #modal-exp .formacao-acoes { flex-wrap:wrap; }
+  @media(min-width:476px) and (max-height:410px) {
+    #modal-exp[data-tela="formacao"] .formacao-pane { min-height:267px; height:auto; }
+    #modal-exp[data-tela="formacao"] .formacao-slots button { min-height:70px; }
+    #modal-exp .formacao-pane button .formacao-retrato { width:30px;height:38px; }
+    #modal-exp .formacao-puxador { min-width:18px; padding-inline:0; }
+    #modal-exp .formacao-lista { max-height:max(88px,calc(100dvh - 168px)); }
   }
   @media(max-width:475px) {
     #modal-exp[data-tela="formacao"] .formacao-pane {grid-template-columns:minmax(0,1fr);gap:6px}
@@ -168,8 +189,9 @@ export function atualizarColecaoFormacao(colecao, busca, filtros) {
   const itens = lista.querySelectorAll('[data-form-uid]');
   let visiveis = 0;
   for (const botao of itens) {
-    botao.hidden = !normalizarBusca(botao.dataset.formNome).includes(nome) ||
-      !selecionados.every(([id, v]) => botao.getAttribute(`data-colecao-${id}`) === v);
+    const combinaBusca = normalizarBusca(botao.dataset.formNome).includes(nome) ||
+      normalizarBusca(botao.dataset.formClasse || '').includes(nome);
+    botao.hidden = !combinaBusca || !selecionados.every(([id, v]) => botao.getAttribute(`data-colecao-${id}`) === v);
     if (!botao.hidden) visiveis += 1;
   }
   lista.querySelector('[data-form-vazio]').hidden = visiveis !== 0;
@@ -196,24 +218,29 @@ function renderFiltrosColecao(dados, filtros, elementos, esc) {
 }
 
 export function renderFormacao({ equipe, formacao, vaga, arteDe, esc, presets, elementos, mostrarDetalhes,
-  busca = '', filtros = novosFiltrosFormacao(), atributos }) {
+  busca = '', filtros = novosFiltrosFormacao(), atributos, lerStatus }) {
   const ocupadas = formacao.filter(Boolean).length;
   const porUid = new Map(equipe.map((m) => [m.uid, m]));
   const slots = formacao.map((uid, i) => {
     const m = porUid.get(uid);
-    return `<button type="button" class="btn-sec" data-form-vaga="${i}" ${m ? `data-form-origem="${i}" data-form-nome="${esc(m.especie)}"` : ''} aria-pressed="${i === vaga}">${m ? `<img src="${esc(arteDe(m))}" alt="">` : ''}
-      <span><small>Posição ${i + 1}</small><b>${m ? esc(m.especie) : 'Vazia'}</b></span>${m ? puxador : ''}</button>`;
+    const a = m && atributos(m), v = m && lerStatus?.(m);
+    const valores = v ? [['HP', v.hp], ['ATQ', v.atq], ['DEF', v.def], ['VEL', v.vel]] : [];
+    return `<button type="button" class="btn-sec" data-form-vaga="${i}" ${m ? `data-form-origem="${i}" data-form-nome="${esc(m.especie)}"` : ''} aria-pressed="${i === vaga}">${m ? `<img class="formacao-retrato" src="${esc(arteDe(m))}" alt="">` : ''}
+      <span class="formacao-ident"><small>Posição ${i + 1}${m ? ` · Nv.${Number(m.nivel) || 1}` : ''}</small>
+      <b${a ? ` style="color:${apresentacaoElemento(a.elemento).cor}"` : ''}>${m ? esc(m.especie) : 'Vazia'}</b>
+      ${a ? `<small class="formacao-classificacao">${esc(a.classe || '')} ${marcaElemento(a.elemento)}</small>` : ''}
+      ${valores.length ? `<span class="formacao-status">${valores.map(([rotulo, valor]) => `<span><strong>${rotulo}</strong> ${Number(valor).toLocaleString('pt-BR')}</span>`).join('')}</span>` : ''}
+      </span>${m ? puxador : ''}</button>`;
   }).join('');
   const dados = [...equipe].sort((a, b) => a.especie.localeCompare(b.especie, 'pt-BR')).map((m) => {
-    const { tier, estrelas, elemento } = atributos(m);
-    return { m, nivel: String(m.nivel || 1), tier, estrelas, elemento };
+    const { tier, estrelas, elemento, classe } = atributos(m);
+    return { m, nivel: String(m.nivel || 1), tier, estrelas, elemento, classe };
   });
-  const nomesElementos = new Map(elementos);
-  const lista = dados.map(({ m, nivel, tier, estrelas, elemento }) => {
+  const lista = dados.map(({ m, nivel, tier, estrelas, elemento, classe }) => {
     const atual = formacao.indexOf(m.uid);
-    return `<button type="button" class="btn-sec" data-form-uid="${esc(m.uid)}" data-form-nome="${esc(m.especie)}"
+    return `<button type="button" class="btn-sec" data-form-uid="${esc(m.uid)}" data-form-nome="${esc(m.especie)}" data-form-classe="${esc(classe || '')}"
       data-colecao-nivel="${esc(nivel)}" data-colecao-tier="${esc(tier)}" data-colecao-estrelas="${esc(estrelas)}" data-colecao-elemento="${esc(elemento)}">
-      <img src="${esc(arteDe(m))}" alt="" loading="lazy"><span><b>${esc(m.especie)}</b><small>Nv. ${esc(nivel)} · T${esc(tier)} · ${esc(estrelas)}★ · ${esc(nomesElementos.get(elemento) || elemento)} · ${atual < 0 ? 'Coleção' : `Posição ${atual + 1}`}</small></span>${puxador}</button>`;
+      <img src="${esc(arteDe(m))}" alt="" loading="lazy"><span class="formacao-ident"><b style="color:${apresentacaoElemento(elemento).cor}">${esc(m.especie)}</b><small class="formacao-classificacao">${esc(classe || '')} ${marcaElemento(elemento)}</small><small>Nv. ${esc(nivel)} · T${esc(tier)} · ${esc(estrelas)}★ · ${atual < 0 ? 'Coleção' : `Posição ${atual + 1}`}</small></span>${puxador}</button>`;
   }).join('');
   return `<div class="formacao-pane">
     <section aria-label="Vagas de combate"><h3>Vagas · ${ocupadas}/${formacao.length}</h3>
@@ -226,7 +253,7 @@ export function renderFormacao({ equipe, formacao, vaga, arteDe, esc, presets, e
     <section aria-label="Oníricos para escalar" data-form-colecao><div class="formacao-colecao-titulo"><h3>Coleção</h3><span data-form-contagem role="status"></span></div>
       <p>2. Escolha quem vai para a posição ${vaga + 1}. Ou arraste pelo ⠿.</p>
       <div class="formacao-colecao-busca">
-        <label>Buscar na coleção<input type="search" data-form-busca placeholder="Nome do Onírico" autocomplete="off" value="${esc(busca)}"></label>
+        <label>Buscar na coleção<input type="search" data-form-busca placeholder="Nome ou classe" autocomplete="off" value="${esc(busca)}"></label>
         <button type="button" class="btn-sec" data-form-limpar aria-label="Limpar busca e filtros da coleção">Limpar</button>
       </div>
       <div class="formacao-colecao-campos" role="group" aria-label="Filtros da coleção">${renderFiltrosColecao(dados, filtros, elementos, esc)}</div>
