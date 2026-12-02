@@ -506,3 +506,23 @@
   .cw-rt-unit.movendo .cw-rt-unit__visual { animation: none; }
   .cw-rt-unit, .cw-rt-unit__vida-fill { transition: none; }
 }
+
+/* A saída é do overlay, não do cenário que se move/recebe zoom. */
+.cw-rt-voltar {
+  position: absolute;
+  inset-inline-start: max(16px, env(safe-area-inset-left));
+  inset-block-start: calc(max(16px, env(safe-area-inset-top)) + 62px);
+  z-index: 5001;
+  padding: 8px 14px;
+  min-block-size: 44px;
+  border: 1.5px solid #facc15;
+  border-radius: 10px;
+  background: #0f172afa;
+  color: #fff5cd;
+  box-shadow: 0 3px 12px #0008;
+  font: 750 13px system-ui, sans-serif;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.cw-rt-voltar:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.cw-rt-voltar--retrato { position: static; flex: none; }

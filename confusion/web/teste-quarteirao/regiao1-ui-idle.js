@@ -502,6 +502,7 @@ export function criarControladorIdleUI(ctx) {
 
   // ---- Idle em tempo real (entrada no painel Idle existente + tick via ponte do loop) ----
   let rtOverlay = null;
+  let rtTeclado = null;
   let rtTela = null;
   let rtEstado = null;
   let rtTimer = null;
@@ -521,6 +522,9 @@ export function criarControladorIdleUI(ctx) {
     rtTela = null;
     rtEstado = null;
     if (rtOverlay) { rtOverlay.remove(); rtOverlay = null; }
+    $('btn-voltar-idle-retrato')?.remove();
+    rtTeclado?.abort();
+    rtTeclado = null;
     if (salvarEstado) {
       const save = ctx.getSave();
       const idle = garantirEstadoIdle(save);
@@ -649,16 +653,35 @@ export function criarControladorIdleUI(ctx) {
     const btnVoltar = document.createElement('button');
     btnVoltar.id = 'btn-fechar-idle-tempo-real';
     btnVoltar.type = 'button';
-    btnVoltar.textContent = '← Voltar ao Idle';
-    btnVoltar.style.cssText = 'position:fixed;right:16px;bottom:16px;z-index:130;padding:8px 14px;border-radius:10px;border:1.5px solid #facc15;background:rgba(15,23,42,.92);color:#fff;font:700 12.5px system-ui;cursor:pointer;';
-    if (criarTela !== criarTelaIdleTempoReal) {
-      Object.assign(btnVoltar.style, { right: 'max(16px, env(safe-area-inset-right))',
-        bottom: 'calc(max(16px, env(safe-area-inset-bottom)) + 52px)', zIndex: '5001' });
-    }
-    btnVoltar.addEventListener('click', () => fecharIdleTempoReal({ salvarEstado: true }));
-    overlay.append(palco, btnVoltar);
+    const buscarDockIdle = () => document.querySelector('#modal-exp.aberto [data-refugio="1"] [data-desc-ir="idle"]');
+    const fecharCampo = () => {
+      fecharIdleTempoReal({ salvarEstado: true });
+      const retorno = document.body.classList.contains('bloqueio-paisagem')
+        ? $('btn-forcar-paisagem') : buscarDockIdle() || $('btn-idle-tempo-real');
+      retorno?.focus({ preventScroll: true });
+    };
+    btnVoltar.className = 'cw-rt-voltar';
+    btnVoltar.textContent = buscarDockIdle() ? '← Voltar ao Refúgio' : '← Voltar';
+    btnVoltar.addEventListener('click', fecharCampo);
+    rtTeclado = new AbortController();
+    window.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape') return;
+      e.preventDefault();
+      e.stopPropagation();
+      fecharCampo();
+    }, { capture: true, signal: rtTeclado.signal });
+    // Em retrato o aviso global bloqueia o campo, mas ainda precisa oferecer a saída.
+    const voltarEmRetrato = document.createElement('button');
+    voltarEmRetrato.id = 'btn-voltar-idle-retrato';
+    voltarEmRetrato.type = 'button';
+    voltarEmRetrato.className = 'cw-rt-voltar cw-rt-voltar--retrato';
+    voltarEmRetrato.textContent = btnVoltar.textContent;
+    voltarEmRetrato.addEventListener('click', fecharCampo);
+    $('aviso-girar')?.appendChild(voltarEmRetrato);
+    overlay.append(btnVoltar, palco);
     document.body.appendChild(overlay);
     rtOverlay = overlay;
+    btnVoltar.focus({ preventScroll: true });
 
     const nvArea = Math.max(1, Number(idle.jogador?.nivel) || 5);
     const areaFarm = obterAreaFarm(rtAreaEscolhida.areaFarm);
