@@ -385,6 +385,7 @@
 </style>
 <link rel="stylesheet" href="./regiao1-interface.css">
 <script type="importmap">{"imports": {"three": "../vendor/three.module.min.js"}}</script>
+<link rel="stylesheet" href="./regiao1-atributos-ui.css">
 </head>
 <body>
 <button id="btn-tela-cheia-global" type="button" aria-label="Entrar em tela cheia" aria-pressed="false" title="Entrar em tela cheia">⛶</button>
@@ -581,10 +582,10 @@
         <div id="domador-personalizar" hidden></div>
         <div class="dom-grid">
           <div id="domador-card-perfil" class="dom-perfil-card"></div>
-          <div>
-            <div class="sec-tit" id="domador-secao" style="margin-top:0">Pontos de Atributo (+3 pts/nível)</div>
+          <section aria-labelledby="domador-secao">
+            <h4 id="domador-secao" tabindex="-1">Distribuição de atributos</h4>
             <div id="domador-atributos"></div>
-          </div>
+          </section>
           <div class="dom-col-origem">
             <div class="sec-tit" style="margin-top:0">Origem dos Atributos</div>
             <div id="status-breakdown"></div>

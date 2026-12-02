@@ -1,0 +1,37 @@
+/* Só a categoria Domador aberta pelo Perfil; outras categorias da Mochila mantêm o tema. */
+#modal-mochila:has([data-cat-pane="domador"]:not([hidden])) > .modal-card {
+  border:0!important; border-image:none!important; box-shadow:none;
+  background:#111b2c!important; color:#edf4ff;
+}
+#modal-mochila:has([data-cat-pane="domador"]:not([hidden])) .modal-head {
+  border:0; background:#19263b; box-shadow:none;
+}
+#modal-mochila:has([data-cat-pane="domador"]:not([hidden])) #mochila-cats > button {
+  border:0!important; border-image:none!important; box-shadow:none; background:#24334c; color:#e6f0ff;
+}
+#modal-mochila:has([data-cat-pane="domador"]:not([hidden])) #mochila-cats > button[aria-selected="true"] {
+  background:#266270; color:#fff;
+}
+#modal-mochila [data-cat-pane="domador"] .dom-grid { grid-template-columns:minmax(136px,.75fr) minmax(0,2.5fr) minmax(165px,.93fr); gap:10px; }
+#modal-mochila [data-cat-pane="domador"] .dom-perfil-card,
+#modal-mochila [data-cat-pane="domador"] #status-breakdown .card-row {
+  border:0!important; border-image:none!important; box-shadow:none; background:#19263b; color:#edf4ff;
+}
+#modal-mochila [data-cat-pane="domador"] .dom-retrato-moldura { display:none; }
+#domador-secao { margin:0 0 5px; color:#eef6ff; font-size:clamp(15px,1.7vw,21px); }
+#domador-atributos .cw-atr-resumo { display:flex; flex-wrap:wrap; align-items:center; gap:6px 12px; border:0; border-radius:7px; background:#20344b; padding:7px 9px; margin-bottom:7px; }
+#domador-atributos .cw-atr-pontos { font-size:clamp(14px,1.6vw,19px); color:#bfeaff; }
+#domador-atributos .cw-atr-detalhe { color:#d6e5f5; font-size:12px; }
+#domador-atributos .cw-atr-lista { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:5px; }
+#domador-atributos .cw-atr-item { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:4px; background:#19263b; border-radius:7px; padding:6px 7px; min-width:0; }
+#domador-atributos .cw-atr-item h5 { margin:0; color:#f3f7ff; font-size:13px; }
+#domador-atributos .cw-atr-item p { margin:3px 0 0; color:#d5e3f3; font-size:11.5px; line-height:1.22; }
+#domador-atributos button { border:0!important; border-image:none!important; box-shadow:none; background:#275776!important; color:#fff!important; min-height:40px; min-width:43px; padding:4px 7px; white-space:normal; }
+#domador-atributos button:disabled { background:#303c50!important; color:#cad3df!important; opacity:1; }
+#domador-atributos button:focus-visible,#domador-secao:focus-visible,#modal-mochila:has([data-cat-pane="domador"]:not([hidden])) #mochila-cats > button:focus-visible { outline:2px solid #9df5fd; outline-offset:2px; }
+@media(max-width:940px) { #modal-mochila [data-cat-pane="domador"] .dom-grid { grid-template-columns:minmax(110px,.72fr) minmax(0,2.7fr); gap:6px; }
+  #modal-mochila [data-cat-pane="domador"] .dom-col-origem { grid-column:1/-1; }
+}
+@media(max-width:570px) { #modal-mochila [data-cat-pane="domador"] .dom-grid { grid-template-columns:1fr; }
+  #modal-mochila [data-cat-pane="domador"] .dom-grid > section { grid-row:1; }
+}
