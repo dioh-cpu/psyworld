@@ -140,10 +140,28 @@ export function urlAnimacaoOnirico(especie, acao = 'idle', direcao = 'direita', 
   return resolverAnimacaoOnirico(especie, acao, direcao, forma)?.url || null;
 }
 
-// As vistas 3/4 desta animação são exclusivas da arena. O cadastro de animações
-// geral (Refúgio, Equipe e Idle em tempo real) não recebe o Abyssar.
+// Piloto do Vale: somente F1 e somente as ações/vistas entregues.
+// O catálogo geral (Refúgio, Equipe e Idle em tempo real) continua intacto.
+const LOOPS_VALE_ARENA = new Map([
+  // Recorte da região de alfa conjunta com folga. Ignorar a margem externa
+  // alinha ao chão como o PNG, sem alterar a escala entre repouso e marcha.
+  ['Hortinha', { idle: 'inset(2.2876% 2.1875%)', escala: 1.15 }],
+  ['Mentinho', { idle: 'inset(2.0833% 2.2436% 2.381%)', andar: 'inset(2.0833% 2.2436% 2.381%)' }],
+  ['Manguito', { idle: 'inset(2.5362% 2.7344%)', andar: 'inset(2.5362% 2.7344%)' }],
+]);
+
 export function resolverAnimacaoArena(especie, acao, direcao, forma) {
+  const vale = LOOPS_VALE_ARENA.get(especie);
+  if (vale) {
+    if (forma !== 1 || !['direita', 'esquerda'].includes(direcao) || !['idle', 'andar'].includes(acao) || !Object.hasOwn(vale, acao)) return null;
+    return {
+      url: `../../../assets/confusion/animacoes/${slugAnim(especie)}/${acao}-direita.webm`,
+      espelhar: direcao === 'esquerda', fallbackSimetrico: null, exigirAlfa: true,
+      caixaAlfa: vale[acao], escala: vale.escala, pilotoVale: true,
+    };
+  }
   if (especie !== 'Abyssar') return resolverAnimacaoOnirico(especie, acao, direcao, forma);
+  // A vista aprovada 3/4 do Abyssar também é exclusiva da arena.
   if (forma !== 3 || acao !== 'idle' || !['direita', 'esquerda'].includes(direcao)) return null;
   return {
     url: '../../../assets/confusion/animacoes/abyssar-f3/idle-direita.webm',
@@ -170,9 +188,12 @@ export function criarLoopAnimacao({ fig, base, especie, lado = 'a', forma = null
   let vid = null, acaoAtual = null, ativo = false, tentouFallback = false, alfaDecodificado = null;
   const direcaoPadrao = lado === 'i' ? 'esquerda' : 'direita';
 
-  function aplicarTransform(espelhar) {
+  function aplicarTransform(espelhar, escala = 1) {
     if (!vid) return;
-    vid.style.transform = `translateX(-50%)${espelhar ? ' scaleX(-1)' : ''}`;
+    vid.style.transform = escala === 1
+      ? `translateX(-50%)${espelhar ? ' scaleX(-1)' : ''}`
+      : `translateX(-50%) scale(${espelhar ? -escala : escala},${escala})`;
+    vid.style.transformOrigin = escala === 1 ? '' : '50% 100%';
   }
 
   function sincronizarVisibilidade(ligado) {
@@ -194,7 +215,12 @@ export function criarLoopAnimacao({ fig, base, especie, lado = 'a', forma = null
 
   function definirAcao(acao = 'idle', direcao = direcaoPadrao) {
     const res = resolverAnimacaoArena(especie, acao, direcao, forma);
-    if (!res) return false;
+    if (!res) {
+      // Sem marcha aprovada, a transição usa a arte parada e o deslocamento
+      // da arena; não reaproveita o salto de repouso como caminhada.
+      if (vid?.dataset?.pilotoVale === '1') destruir();
+      return false;
+    }
     if (acaoAtual === `${acao}:${direcao}` && vid && ativo) return true;
     acaoAtual = `${acao}:${direcao}`;
     tentouFallback = false;
@@ -237,13 +263,18 @@ export function criarLoopAnimacao({ fig, base, especie, lado = 'a', forma = null
       });
       fig.append(vid);
     }
-    aplicarTransform(res.espelhar);
+    aplicarTransform(res.espelhar, res.escala);
+    if (res.pilotoVale) vid.dataset.pilotoVale = '1';
+    if (res.caixaAlfa) vid.style.setProperty('object-view-box', res.caixaAlfa);
+    else vid.style.removeProperty('object-view-box');
     if (res.exigirAlfa) vid.dataset.exigirAlfa = '1';
     else delete vid.dataset.exigirAlfa;
     if (res.fallbackSimetrico) vid.dataset.fallbackSimetrico = res.fallbackSimetrico;
     else delete vid.dataset.fallbackSimetrico;
     if (vid.getAttribute('src') !== res.url) {
       alfaDecodificado = null;
+      // Não descubra um quadro vazio ou sem alfa durante a troca dos clipes.
+      if (res.pilotoVale) sincronizarVisibilidade(false);
       vid.setAttribute('src', res.url);
       vid.load();
     }
@@ -256,6 +287,8 @@ export function criarLoopAnimacao({ fig, base, especie, lado = 'a', forma = null
     try { vid.pause(); vid.removeAttribute('src'); vid.load(); } catch {}
     vid.remove();
     vid = null;
+    acaoAtual = null;
+    alfaDecodificado = null;
   }
 
   return { definirAcao, destruir, ativo: () => ativo };

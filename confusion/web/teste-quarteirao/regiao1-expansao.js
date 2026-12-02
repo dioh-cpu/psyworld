@@ -342,7 +342,8 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     #modal-exp .ref-sprite-wrap img.ref-sprite, #modal-exp .ref-sprite-wrap video.ref-anim { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; object-position: center bottom; filter: drop-shadow(0 8px 10px rgba(0,0,0,.7)); transform-origin: center bottom; }
     #modal-exp .ref-sprite-wrap img.ref-sprite { animation: refugio-respirar 3.4s ease-in-out infinite; }
     #modal-exp .ref-sprite-wrap video.ref-anim { display: none; }
-    #modal-exp .ref-sprite-wrap video.ref-anim[data-ref-limpar-fundo][data-ref-acao="andar"] { filter: url(#cw-refugio-limpar-chroma) drop-shadow(0 8px 10px rgba(0,0,0,.7)); }
+    #modal-exp .ref-sprite-wrap [data-ref-espelhar="1"] { scale: -1 1; }
+    #modal-exp .ref-sprite-wrap video.ref-anim[data-ref-limpar-fundo] { filter: url(#cw-refugio-limpar-chroma) drop-shadow(0 8px 10px rgba(0,0,0,.7)); }
     #modal-exp .ref-onirico[data-anim-ativo="1"] .ref-sprite-wrap img.ref-sprite { display: none; }
     #modal-exp .ref-onirico[data-anim-ativo="1"] .ref-sprite-wrap video.ref-anim { display: block; }
     @keyframes refugio-respirar { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(1.028); } }
@@ -609,6 +610,8 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     #modal-exp .eq-palco-leitura .eq-roster-info > b { white-space:normal; overflow-wrap:anywhere; color:#fff1db; font:700 clamp(11px,1.46vw,20px)/1 Georgia,serif; }
     #modal-exp .eq-palco-leitura .eq-sheet-roster .eq-col.em-foco { background:linear-gradient(90deg,#143053,#102546); border-color:#87cdff; box-shadow:inset 0 0 11px #1177d6aa,0 0 7px #3ba8fa93; }
     #modal-exp .eq-palco-leitura .eq-sheet-roster .eq-retrato { width:100%; aspect-ratio:1; overflow:hidden; border:1px solid #cbaa75; border-radius:6px; background:radial-gradient(ellipse at center,#3d4864,#101523); box-sizing:border-box; }
+    #modal-exp .eq-palco-leitura .eq-retrato[data-eq-centro] { position:relative; }
+    #modal-exp .eq-palco-leitura .eq-retrato[data-eq-centro] img { position:absolute; inset:0; }
     #modal-exp .eq-palco-leitura .eq-retrato img { display:block; width:100%; height:100%; object-fit:contain; object-position:center; }
     #modal-exp .eq-palco-leitura .eq-hab-lista { list-style:none; padding:0; margin:0; display:grid; gap:3px; }
     #modal-exp .eq-palco-leitura .eq-hab-lista > li { border-bottom:1px solid #d3b58248; padding:2px 0; display:grid; align-items:center; grid-template-columns:clamp(28px,4.2vw,64px) minmax(0,1fr); gap:clamp(4px,1vw,12px); overflow-wrap:anywhere; line-height:1.12; }
@@ -835,15 +838,23 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     if (fase >= 1 && fase <= 3) return fase;
     return tier >= 5 ? 3 : tier >= 4 ? 2 : 1;
   }
-  function urlsAnimacaoRefugio(m, tier, faseCatalogo) {
+  function arteRefugioEspelhada(m, url) {
+    // Espelhar só a arte conhecida, não uma pose frontal ou uma arte individual.
+    if (/\/(?:descanso-v1\/iniciais\/(?:brasinha|gotalume)|invocacao-v1\/elenco\/(?:fanalino|tatuveludo))\.webp$/.test(url)) return true;
+    const esquerdaArena = ['Vaelith', 'Fanalino', 'Tatuveludo', 'Calquélon', 'Melifalcão', 'Vesprata', 'Ignavor', 'Penacrista', 'Grifonivo', 'Pedrapica', 'Peninha', 'Penarubra', 'Grifinho', 'Grifoneve', 'Rocacrista'];
+    return esquerdaArena.includes(m.especie) && Boolean(ARTE_DA_ESPECIE[m.especie]) && url.endsWith(ARTE_DA_ESPECIE[m.especie]);
+  }
+  function animacaoRefugio(m, tier, faseCatalogo) {
     const forma = faseCatalogo ?? formaAnimacaoRepouso(m, tier);
-    const idle = resolverAnimacaoOnirico(m?.especie, 'idle', 'frente', forma);
-    const andar = resolverAnimacaoOnirico(m?.especie, 'andar', 'frente', forma);
-    if (!idle || !andar) return null;
-    // F2 tem uma tomada frontal já limpa em HD; a marcha mantém o vídeo existente.
-    const tatuF2 = slugArt(m?.especie) === 'tatuveludo' && forma === 2;
-    return { idle: tatuF2 ? idle.url.replace('/idle-frente.webm', '/inventario-idle-frente.webm') : idle.url,
-      andar: andar.url, limparFundoAndar: tatuF2 };
+    const direta = resolverAnimacaoOnirico(m?.especie, 'idle', 'direita', forma);
+    const frontal = resolverAnimacaoOnirico(m?.especie, 'idle', 'frente', forma);
+    if (!direta && !frontal) return null;
+    const frente = frontal && slugArt(m?.especie) === 'tatuveludo' && forma === 2
+      ? frontal.url.replace('/idle-frente.webm', '/inventario-idle-frente.webm') : frontal?.url;
+    const url = direta?.url || frente;
+    return { url, frente: direta ? frente : null,
+      espelhar: /\/florivel-f3\/idle-direita\.webm$/.test(url),
+      limparFundo: /\/(?:tatuveludo-f2|falesario-f2)\/idle-direita\.webm$/.test(url) };
   }
   function bonusCombateMembro(m) {
     const base = bonusDoMembro(m);
@@ -886,10 +897,10 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       const caminhoCanonico = formaCatalogo ? null : ARTE_DA_ESPECIE[m.especie];
       const arteAlternativa = caminhoCanonico && IMG(caminhoCanonico) !== repouso
         ? ` data-ref-arte-alternativa="${esc(new URL(IMG(caminhoCanonico), import.meta.url).href)}"` : '';
-      const anim = urlsAnimacaoRefugio(m, tier, formaCatalogo?.fase);
-      const video = anim ? `<video class="ref-anim" muted loop autoplay playsinline preload="metadata" src="${anim.idle}" data-ref-idle="${anim.idle}" data-ref-andar="${anim.andar}" ${anim.limparFundoAndar ? 'data-ref-limpar-fundo' : ''} aria-hidden="true"></video>` : '';
+      const anim = animacaoRefugio(m, tier, formaCatalogo?.fase);
+      const video = anim ? `<video class="ref-anim" muted loop autoplay playsinline preload="metadata" src="${anim.url}" ${anim.frente ? `data-ref-frente="${anim.frente}"` : ''} ${anim.espelhar ? 'data-ref-espelhar="1"' : ''} ${anim.limparFundo ? 'data-ref-limpar-fundo' : ''} aria-hidden="true"></video>` : '';
       return `<button class="ref-onirico" data-desc-ficha="${m.uid}" style="--ref-porte:${porte}" title="Abrir ficha de ${esc(m.especie)}">
-        <span class="ref-sprite-wrap"><img class="ref-sprite" style="animation-delay:${(i * 0.45).toFixed(2)}s" src="${art}" alt="${esc(m.especie)}"${arteAlternativa}>${video}</span>
+        <span class="ref-sprite-wrap"><img class="ref-sprite" style="animation-delay:${(i * 0.45).toFixed(2)}s" src="${art}" alt="${esc(m.especie)}"${arteAlternativa}${arteRefugioEspelhada(m, art) ? ' data-ref-espelhar="1"' : ''}>${video}</span>
         <span class="ref-tag"><b style="color:${apresentacaoElemento(m.elemento || ELEMENTO_DA_ESPECIE[m.especie]).cor}">${esc(m.especie)}</b><small>${marcaElemento(m.elemento || ELEMENTO_DA_ESPECIE[m.especie])} · Nv.${m.nivel || 1} · T${tier}</small></span>
       </button>`;
     }).join('');
@@ -1220,7 +1231,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       const tier = tierDaUnidade(m), est = estrelasDaUnidade(m);
       return `<div class="mini eq-col${sel ? ' em-foco' : ''}">
         <button class="eq-col-focus" data-eq-foco="${esc(m.uid)}" aria-label="Selecionar ${esc(m.especie)}" aria-pressed="${sel ? 'true' : 'false'}">
-        <div class="eq-retrato"><img src="${esc(retratoEquipe(m.especie) ? IMG(retratoEquipe(m.especie)) : arteDe(m))}" alt="" loading="lazy"></div>
+        <div class="eq-retrato" data-eq-centro><img src="${esc(retratoEquipe(m.especie) ? IMG(retratoEquipe(m.especie)) : arteDe(m))}" alt="" loading="lazy"></div>
         <span class="eq-roster-info"><b style="color:${apresentacaoElemento(m.elemento || ELEMENTO_DA_ESPECIE[m.especie]).cor}">${esc(m.especie)}</b><small>${marcaElemento(m.elemento || ELEMENTO_DA_ESPECIE[m.especie])}</small><small>Nv.${m.nivel || 1} · <span style="color:${COR_TIER[tier] || '#cbd5e1'}">T${tier}</span> · ${badgeEstrelas(est, true)}</small></span>
         </button><button class="btn-sec eq-col-ficha" data-ficha-abrir="${m.uid}" aria-label="Abrir ficha de ${esc(m.especie)}">Ficha</button>
       </div>`;
@@ -1849,47 +1860,55 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       }
       for (const video of modal.querySelectorAll('.ref-anim')) {
         const sprite = video.closest('.ref-onirico');
-        const fonte = () => video.getAttribute('src');
-        const ativar = () => {
-          if (!sprite?.isConnected || !fonte() || video.readyState < 2 ||
-              video.currentSrc !== new URL(fonte(), document.baseURI).href) return;
-          if (enquadrarMediaRefugio(video, video.parentElement)) sprite.dataset.animAtivo = '1';
-          else delete sprite.dataset.animAtivo;
-        };
         const tocar = () => {
-          const solicitada = fonte();
+          const solicitada = video.getAttribute('src');
           video.play().catch((erro) => {
-            if (erro?.name !== 'AbortError' && fonte() === solicitada) falhar();
+            if (erro?.name !== 'AbortError' && video.getAttribute('src') === solicitada) falhar();
           });
         };
         const falhar = () => {
           if (!sprite?.isConnected || !video.isConnected) return;
           delete sprite.dataset.animAtivo;
-          if (video.dataset.refAcao === 'andar' && video.dataset.refIdle && fonte() !== video.dataset.refIdle) {
-            video.dataset.refAcao = 'idle';
-            video.setAttribute('src', video.dataset.refIdle);
-            video.load();
+          const frente = video.dataset.refFrente;
+          if (frente) {
+            delete video.dataset.refFrente;
+            delete video.dataset.refEspelhar;
+            video.removeAttribute('data-ref-limpar-fundo');
+            video.src = frente;
             tocar();
-            return;
-          }
-          video.remove();
+          } else video.remove();
         };
-        video.dataset.refAcao = 'idle';
+        const ativar = () => {
+          if (!sprite?.isConnected || video.readyState < 2) return;
+          if (enquadrarMediaRefugio(video, video.parentElement)) sprite.dataset.animAtivo = '1';
+          else falhar();
+        };
         video.addEventListener('playing', ativar);
         video.addEventListener('error', falhar);
         tocar();
       }
+    }
+    const retratosEquipe = [...modal.querySelectorAll('[data-eq-centro]')];
+    const ajustarRetratoEquipe = (vaga) => {
+      if (vaga.isConnected && vaga.firstElementChild) enquadrarMediaRefugio(vaga.firstElementChild, vaga, { centrar: true });
+    };
+    for (const retrato of retratosEquipe) {
+      const foto = retrato.querySelector('img');
+      if (foto?.complete) ajustarRetratoEquipe(retrato);
+      else foto?.addEventListener('load', () => ajustarRetratoEquipe(retrato), { once: true });
     }
     const palcoEquipe = modal.querySelector('[data-eq-enquadrar]');
     if (palcoEquipe) {
       const imagem = palcoEquipe.querySelector('img'), video = palcoEquipe.querySelector('video');
       const ajustarPalco = () => {
         if (!palcoEquipe.isConnected) return;
-        if (imagem) enquadrarMediaRefugio(imagem, palcoEquipe);
-        palcoEquipe.dataset.eqAnimando = video && !video.paused && enquadrarMediaRefugio(video, palcoEquipe) ? '1' : '0';
+        if (imagem) enquadrarMediaRefugio(imagem, palcoEquipe, { centrar: true });
+        palcoEquipe.dataset.eqAnimando = video && !video.paused && enquadrarMediaRefugio(video, palcoEquipe, { centrar: true }) ? '1' : '0';
       };
       if (typeof ResizeObserver === 'function') {
-        observadorRefugio = new ResizeObserver(ajustarPalco);
+        observadorRefugio = new ResizeObserver((entradas) => entradas.forEach(({ target }) =>
+          target === palcoEquipe ? ajustarPalco() : ajustarRetratoEquipe(target)));
+        for (const retrato of retratosEquipe) observadorRefugio.observe(retrato);
         observadorRefugio.observe(palcoEquipe);
       }
       imagem?.addEventListener('load', ajustarPalco, { once: true });
@@ -1915,49 +1934,6 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
   }
   let origemPainelExp = 'campanha';
   const historicoExp = [];
-  function definirAcaoAnimacaoRefugio(botao, acao) {
-    const video = botao?.querySelector('video.ref-anim');
-    if (!video) return;
-    const url = acao === 'andar' ? video.dataset.refAndar : video.dataset.refIdle;
-    if (!url || video.dataset.refAcao === acao) return;
-    video.dataset.refAcao = acao;
-    if (video.getAttribute('src') !== url) {
-      // During a source switch, show the separately framed static sprite.
-      delete botao.dataset.animAtivo;
-      video.setAttribute('src', url);
-      video.load();
-    }
-    video.play().catch(() => {});
-  }
-  modal.addEventListener('pointerover', (e) => {
-    if (e.pointerType !== 'mouse') return;
-    const botao = e.target.closest('.ref-onirico');
-    if (botao && !botao.contains(e.relatedTarget)) definirAcaoAnimacaoRefugio(botao, 'andar');
-  });
-  modal.addEventListener('pointerout', (e) => {
-    const botao = e.target.closest('.ref-onirico');
-    if (botao && !botao.contains(e.relatedTarget)) definirAcaoAnimacaoRefugio(botao, 'idle');
-  });
-  modal.addEventListener('pointerdown', (e) => {
-    const botao = e.target.closest('.ref-onirico');
-    if (botao) definirAcaoAnimacaoRefugio(botao, 'andar');
-  });
-  modal.addEventListener('pointerup', (e) => {
-    const botao = e.target.closest('.ref-onirico');
-    if (botao) definirAcaoAnimacaoRefugio(botao, 'idle');
-  });
-  modal.addEventListener('pointercancel', (e) => {
-    const botao = e.target.closest('.ref-onirico');
-    if (botao) definirAcaoAnimacaoRefugio(botao, 'idle');
-  });
-  modal.addEventListener('focusin', (e) => {
-    const botao = e.target.closest('.ref-onirico');
-    if (botao) definirAcaoAnimacaoRefugio(botao, 'andar');
-  });
-  modal.addEventListener('focusout', (e) => {
-    const botao = e.target.closest('.ref-onirico');
-    if (botao && !botao.contains(e.relatedTarget)) definirAcaoAnimacaoRefugio(botao, 'idle');
-  });
   function abaCrise() { const c = R.criseDe(save()); return `<div class="bl"><h4>🧟 ${esc(CRISE.cidade)}: ${esc(CRISE.nomes[c.estado])}</h4><p>Uma crise completa numa só cidade: saudável → contaminada → tomada → purificada → reconstruída. As mudanças aparecem no mapa, com zumbis nas ruas durante o surto. Estado próprio: não altera a Campanha nem os Reinos.</p><div class="ln"><button class="btn-pri" data-crise-abrir="1">Visitar a cidade</button></div></div>`; }
   function abrir(p, a = 0, origem = 'campanha') {
     if (!destinoCampanhaAtivo(p)) return;

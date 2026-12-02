@@ -40,26 +40,34 @@ function medir(media) {
   if (!total || (video && total >= canvas.width * canvas.height * .98)) return null;
   const [x0, x1] = limites(cols, total), [y0, y1] = limites(rows, total);
   if (x1 <= x0 || y1 <= y0) return null;
-  const b = { x0: x0 / canvas.width, y0: y0 / canvas.height,
-    x1: x1 / canvas.width, y1: y1 / canvas.height, proporcao: w / h };
+  // O repouso lateral do Gotalume abre a cauda depois do quadro inicial.
+  // Envelope medido nos 46 quadros (alfa >= 96), com 4 px de margem.
+  const gotalumeIdle = video && /\/gotalume-f1\/idle-direita\.webm(?:[?#]|$)/.test(url);
+  const b = gotalumeIdle
+    ? { x0: 5 / 256, x1: 251 / 256, y0: 90 / 256, y1: 244 / 256, proporcao: w / h }
+    : { x0: x0 / canvas.width, y0: y0 / canvas.height,
+        x1: x1 / canvas.width, y1: y1 / canvas.height, proporcao: w / h, opaco: total >= canvas.width * canvas.height * .98 };
   silhuetas.set(url, b);
   if (silhuetas.size > LIMITE_CACHE) silhuetas.delete(silhuetas.keys().next().value);
   return b;
 }
 
-export function enquadrarMediaRefugio(media, vaga) {
+export function enquadrarMediaRefugio(media, vaga, { centrar = false } = {}) {
   const b = medir(media);
-  if (!b) return false;
+  if (!b || (centrar && b.opaco)) return false;
   const w = vaga.clientWidth, h = vaga.clientHeight;
   if (!w || !h) return true; // ResizeObserver reencaixa quando a tela abre.
-  const altura = Math.min(h / (b.y1 - b.y0), w / ((b.x1 - b.x0) * b.proporcao));
+  const margem = centrar ? 0.90 : 1;
+  const altura = margem * Math.min(h / (b.y1 - b.y0), w / ((b.x1 - b.x0) * b.proporcao));
   const largura = altura * b.proporcao;
   Object.assign(media.style, {
     width: `${largura}px`, height: `${altura}px`,
     left: `${(w - largura * (b.x0 + b.x1)) / 2}px`,
-    bottom: `${-altura * (1 - b.y1)}px`,
-    top: 'auto', right: 'auto', objectFit: 'fill',
-    transformOrigin: `center ${b.y1 * 100}%`,
+    bottom: centrar ? 'auto' : `${-altura * (1 - b.y1)}px`,
+    top: centrar ? `${(h - altura * (b.y0 + b.y1)) / 2}px` : 'auto',
+    right: 'auto', objectFit: 'fill',
+    transformOrigin: media.dataset.refEspelhar === '1'
+      ? `${(b.x0 + b.x1) * 50}% ${b.y1 * 100}%` : `center ${b.y1 * 100}%`,
   });
   return true;
 }
