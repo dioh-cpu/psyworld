@@ -357,6 +357,8 @@ function iniciarLutaCalabouco(chave, ctx, { repetirAuto = false } = {}) {
   if (batalhaBloqueando?.()) { mostrarToast('Já existe uma batalha em andamento.'); return true; }
   const [cid, nvStr] = chave.split(':');
   const nv = Number(nvStr);
+  // Chefe shiny só na repetição de nível já vencido (DESIGN_SHINY.md).
+  const nivelJaVencido = (Number(save?.idle?.calaboucos?.maiorNivel?.[cid]) || 0) >= nv;
   const ini = iniciarCalaboucoNivel(save, cid, nv);
   if (!ini.ok) { repeticaoCal.parar(); mostrarToast(ini.motivo || 'Não foi possível iniciar o calabouço.'); render(); return true; }
   ctxRepeticao = ctx;
@@ -369,6 +371,7 @@ function iniciarLutaCalabouco(chave, ctx, { repetirAuto = false } = {}) {
     arena: ARENA_FALLBACK,
     aliados,
     inimigos: ini.nivel.inimigos,
+    chefeRepeticao: nivelJaVencido,
     ritmo: 420,
     regiao: 1,
     save,

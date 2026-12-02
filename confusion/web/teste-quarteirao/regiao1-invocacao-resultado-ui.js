@@ -3,6 +3,7 @@ import { fichaOnirico, raridadeRotulo } from './regiao1-criacao-regras.js';
 import { infoClasse } from './regiao1-progressao.js';
 import { medirSilhuetaDaArte } from './regiao1-batalha-tela.js';
 import { corMolduraDoTier, molduraUnicaDoTier } from './regiao1-molduras-tier.js';
+import { attrsBrilhante } from './regiao1-brilhante.js';
 
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const fmt = (valor) => Number(valor || 0).toLocaleString('pt-BR');
@@ -62,12 +63,13 @@ export function membroResultadoPermanente(save, uid) {
     || (save?.idle?.banco || []).find((m) => m.uid === uid) || null;
 }
 
+const ehShinyResultado = (m) => m?.shiny === true || m?.brilhante === true;
 const tierSeguro = (n) => Math.max(1, Math.min(5, Number(n) || 1));
 
-function quadro(arte, tier) {
+function quadro(arte, tier, shiny = null) {
   return `<span class="inv-lote-quadro" aria-hidden="true">
     <span class="inv-lote-fallback">✦</span>
-    ${arte ? `<img class="inv-lote-arte" data-inv-retrato src="${esc(arte)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ''}
+    ${arte ? `<img class="inv-lote-arte" data-inv-retrato src="${esc(arte)}"${shiny ? attrsBrilhante(shiny) : ''} alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ''}
     <img class="inv-lote-moldura" src="../../../${molduraUnicaDoTier(tier)}" alt="" loading="lazy" onerror="this.remove()">
   </span>`;
 }
@@ -85,7 +87,7 @@ export function renderResultadoPermanente({ save, lote, ativo, arteCarta, arteIn
       <button type="button" class="btn-sec" data-inv-resultado-voltar="1">← Voltar ao resultado</button>
     </div>
     ${ficha ? `<div class="inv-lote-ficha" data-inv-ficha-uid="${esc(ficha.uid)}">
-      <div class="inv-lote-ficha-foto">${quadro(arteIndividuo(alvo), tierSeguro(ficha.tier))}</div>
+      <div class="inv-lote-ficha-foto">${quadro(arteIndividuo(alvo), tierSeguro(ficha.tier), ehShinyResultado(alvo) ? alvo : null)}</div>
       <div><p>Nível ${fmt(ficha.nivel)} · T${ficha.tier} · ${fmt(ficha.estrelas)} ★ · ${esc(NOME_ELEMENTO[ficha.elemento] || ficha.elemento)} · ${esc(ficha.classe)}</p>
         <dl class="inv-lote-stats">${[['HP',ficha.hp],['ATQ',ficha.ataque],['DEF',ficha.defesa],['VEL',ficha.velocidade]].map(([rotulo, valor]) => `<div><dt>${rotulo}</dt><dd>${fmt(valor)}</dd></div>`).join('')}</dl>
         <h5 class="inv-lote-label-hab">Habilidades</h5><ul class="inv-lote-habilidades">${ficha.habilidades.map((h) => `<li><b>${esc(h.icone)} ${esc(h.nome)}</b><small>Recarga: ${fmt(h.recarga)} ${h.recarga === 1 ? 'turno' : 'turnos'}</small></li>`).join('')}</ul>
@@ -95,8 +97,8 @@ export function renderResultadoPermanente({ save, lote, ativo, arteCarta, arteIn
       <ol class="inv-lote-grade">${lote.map((r, idx) => {
         const tier = tierSeguro(r.tier), classe = infoClasse(r.especie);
         return `<li><button type="button" class="inv-lote-carta" style="--inv-tier:${corMolduraDoTier(tier)}" data-inv-resultado-uid="${esc(r.uid)}" aria-label="Ver ficha de ${esc(r.especie)}, resultado ${idx + 1}">
-          ${quadro(arteCarta(r.especie), tier)}
-          <b>${esc(r.especie)}</b><span class="inv-lote-meta">T${tier} · ${esc(raridadeRotulo(tier))}<br>${esc(classe.nome)} · Ver ficha</span>
+          ${quadro(arteCarta(r.especie), tier, r.shiny === true ? { especie: r.especie, shiny: true } : null)}
+          <b>${r.shiny === true ? '✨ ' : ''}${esc(r.especie)}${r.shiny === true ? ' · Shiny' : ''}</b><span class="inv-lote-meta">T${tier} · ${esc(raridadeRotulo(tier))}<br>${esc(classe.nome)} · Ver ficha</span>
         </button></li>`;
       }).join('')}</ol>`;
   return `<style>${CSS}</style><section class="inv-lote" aria-labelledby="inv-lote-titulo">${conteudo}</section>`;

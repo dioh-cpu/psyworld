@@ -2207,7 +2207,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
         const contaInvocada = save();
         resultadosPermanente.set(contaInvocada, { lote: r.resultados, ativo: null });
         salvar();
-        const cartas = r.resultados.map((c) => ({ especie: c.especie, tier: MOLDURAS_BANNER[c.raridade] || c.tier || 1, arte: ARTE_DA_ESPECIE[c.especie] || '', elemento: c.elemento }));
+        const cartas = r.resultados.map((c) => ({ especie: c.especie, tier: MOLDURAS_BANNER[c.raridade] || c.tier || 1, arte: ARTE_DA_ESPECIE[c.especie] || '', elemento: c.elemento, shiny: c.shiny === true }));
         revelarInvocacao({ titulo: 'Banner de Oníricos', cartas, tutorial: premio }).then(() => {
           if (premio && etapaTutorialInterativo(save()) === 'pocao') {
             mostrarToast('Você recebeu os 10 Oníricos! Agora use a poção de XP da primeira vitória.');

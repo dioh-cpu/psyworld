@@ -3,6 +3,7 @@
 import { EDICAO, BANNER_HW, LINHAGENS_HW, DOCES, LOJA_TORRE, TORRE, RENOMEAR_HW } from './regiao1-halloween-dados.js';
 import { aplicarXp, previsaoXp, POCOES, xpEfetivoPocaoOnirico, xpTotal, migrarProgressaoOniricos, bonusCombateIndividuo, estrelasIniciais } from './regiao1-progressao.js';
 import { ganharXpPasse } from './regiao1-passe-regras.js';
+import { sortearShiny } from './regiao1-mutacao-regras.js';
 import { ultimaFaseDoCapitulo } from './regiao1-campanha-mini-regras.js';
 
 const CAPITULO_HALLOWEEN = 8;
@@ -78,10 +79,13 @@ export function invocarHW(save, quantos = 1, rng = Math.random, ed = EDICAO) {
     const lin = LINHAGENS_HW.find((l) => l.tier === tier);
     const estrelas = estrelasIniciais('bannerHW');
     const novo = { especie: lin.especie, nivel: 1, xp: 0, tier, raridade: tier, estrelas, forma: 'natural', tierHW: tier, evento: ed.id, cadencia: lin.cadencia, origem: 'banner', fonteBanner: ed.id, uid: `h${ed.id.slice(-4)}${h.total || 0}_${i}` };
+    // Ovo shiny do banner (vale para toda edição sazonal): 0,3% por invocação.
+    const shiny = sortearShiny('banner', rng);
+    if (shiny) novo.shiny = true;
     (save.idle.equipe ||= []).push(novo);
-    resultados.push({ pos, tier, estrelas, garantia, especie: lin.especie });
+    resultados.push({ pos, tier, estrelas, garantia, especie: lin.especie, uid: novo.uid, shiny });
   }
-  h.historico.push(...resultados.map((r) => `${r.pos}: T${r.tier}${r.garantia ? ` (garantia ${r.garantia})` : ''}`)); if (h.historico.length > 60) h.historico = h.historico.slice(-60);
+  h.historico.push(...resultados.map((r) => `${r.pos}: T${r.tier}${r.garantia ? ` (garantia ${r.garantia})` : ''}${r.shiny ? ' ✨ shiny' : ''}`)); if (h.historico.length > 60) h.historico = h.historico.slice(-60);
   return { ok: true, resultados, contador: h.contador[ed.id], marcos: proximosMarcos(h.contador[ed.id]) };
 }
 

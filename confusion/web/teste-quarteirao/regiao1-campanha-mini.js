@@ -709,6 +709,8 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
     if (abrirPendenciaTutorial()) return;
     if (batalhaBloqueando?.()) { mostrarToast?.('Já existe uma batalha em andamento.'); return; }
     const save = getSave();
+    // Chefe shiny só na repetição de fase já vencida (DESIGN_SHINY.md).
+    const faseJaVencida = save?.idle?.campanhaMini?.fases?.[faseId]?.vencida === true;
     const ini = iniciarFaseCampanhaMini(save, faseId);
     if (!ini.ok) { mostrarToast?.(ini.motivo || 'Não foi possível iniciar a fase.'); atualizarRecursosTop(); return; }
     salvar?.();
@@ -734,6 +736,7 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
       titulo: `Campanha Mini · ${fase.id}`,
       campanhaMini: true,
       chefeCapituloMini: fase.tipo === 'chefe',
+      chefeRepeticao: faseJaVencida,
       previaHudMini302,
       sub: fase.nome,
       arena: arenaUrl,
