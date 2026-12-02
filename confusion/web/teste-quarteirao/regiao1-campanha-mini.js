@@ -496,6 +496,12 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
   document.addEventListener('visibilitychange', () => { if (document.hidden) pararRepeticao(); });
   window.addEventListener('pagehide', pararRepeticao);
 
+  function repeticaoPodeContinuar(save, contaUid) {
+    const seletorBloqueio = '#conta-gate.vis, #modal-exp.aberto:not([data-tela="descanso"]), #modal-config.aberto';
+    return !document.hidden && modal.classList.contains('aberto') && !modal.inert
+      && !document.querySelector(seletorBloqueio) && getSave() === save && save.conta?.uid === contaUid;
+  }
+
   function montarRepeticaoNoResultado(overlay, fase, save, suspenderAutoProxima) {
     const repetirManual = overlay.querySelector('[data-rb-rep]');
     if (!repetirManual) return;
@@ -522,14 +528,12 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
       pintar();
     };
     const contaUid = save.conta?.uid;
-    const seletorBloqueio = '#conta-gate.vis, #modal-exp.aberto:not([data-tela="descanso"]), #modal-config.aberto';
-    const podeContinuar = () => overlay.isConnected && !document.hidden && modal.classList.contains('aberto')
-      && !modal.inert && !document.querySelector(seletorBloqueio) && getSave() === save && save.conta?.uid === contaUid;
+    const podeContinuar = () => overlay.isConnected && repeticaoPodeContinuar(save, contaUid);
     limparControleRepeticao = parar;
     function armar() {
       if (!podeContinuar()) { pararRepeticao(); return; }
       suspenderAutoProxima?.();
-      repeticao = { fase: fase.id, save };
+      repeticao = { fase: fase.id, save, contaUid };
       let segundos = 3;
       pintar(segundos);
       timer = setInterval(() => {
@@ -692,6 +696,12 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
       ritmo: 420,
       regiao: fase.capitulo,
       save,
+      // Só uma repetição escolhida pelo jogador pula o "Continuar" da arena.
+      // O resultado ainda paga e mostra todos os prêmios no intervalo normal.
+      autoContinuar: repetirAuto ? (b) => b.fim === 'vitoria' && !tela.minimizada()
+        && repeticao?.fase === fase.id && repeticao.save === save
+        && repeticaoPodeContinuar(save, repeticao.contaUid)
+        && !['invocacao_11', 'pocao'].includes(etapaTutorialInterativo(save)) : null,
       onFim: (venceu, _frac, _eraMin, resumo) => {
         const resumoFinal = resumo || { venceu: Boolean(venceu), todosVivos: false, classes: {}, elementos: {}, supremasUsadas: 0 };
         const res = concluirFaseCampanhaMini(getSave(), fase.id, resumoFinal, { batalhaId: ini.batalhaId });

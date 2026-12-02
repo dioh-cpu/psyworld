@@ -645,7 +645,20 @@ export function criarTelaBatalha() {
     }
     if (emFundoAntes) voltarDoFundo();
     if (arena.ocupada()) { agendar(arena.restante() + 30); return; }
-    if (b.fim) { if (cfg.autoContinuar?.(b)) { setTimeout(() => fechar(b?.fim === 'vitoria'), 700 / vel()); return; } terminar(); return; }
+    if (b.fim) {
+      if (cfg.autoContinuar?.(b)) {
+        const concluida = b;
+        clearTimeout(timer);
+        timer = setTimeout(() => {
+          if (b !== concluida || fechado) return;
+          if (cfg.autoContinuar?.(b)) fechar(b.fim === 'vitoria');
+          else if (emFundo()) agendar(0);
+          else terminar();
+        }, 700 / vel());
+        return;
+      }
+      terminar(); return;
+    }
     const u = atorAtual(b);
     if (!u || b.antes?.length) { const d = render(); if (b.fim || u) agendar(d + 120); return; }
     if (u.lado === 'i' || auto) { executar(b, decidir(b, u, rng), rng); const d = render(); agendar(d + (b.fim ? 350 : (cfg.ritmo || 380) + 120) / vel()); }

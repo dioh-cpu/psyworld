@@ -1,4 +1,5 @@
 import { apresentacaoElemento } from './regiao1-icone-elemento.js';
+import { montarCodex } from './regiao1-codex-ui.js';
 import { setaTutorial } from './regiao1-tutoriais-modos.js';
 import { CAMPANHA_PRINCIPAL_ATIVA } from './regiao1-acesso-campanha.js';
 // Controlador de UI Idle para Confusion Waves: Double Perspective (Região 1).
@@ -26,7 +27,6 @@ import { obterAreaFarm } from './regiao1-tempo-real-areas.mjs';
 import {
   I18N,
   ATRIBUTOS_DOMADOR,
-  ESPECIES,
   PASS_LEVELS,
   garantirEstadoIdle,
   criarLoopIdleTempoReal,
@@ -768,27 +768,12 @@ export function criarControladorIdleUI(ctx) {
 
   // ---- Codex Onírico ----
   function abrirCodex() {
-    const save = ctx.getSave();
-    const idle = garantirEstadoIdle(save);
-    const c = bonusCodex(idle);
-    $('codex-resumo').innerHTML = `
-      <b>Pontos do Codex:</b> ${c.pontos} · <b>Marcos:</b> ${c.marcos} · <b>Áreas:</b> ${c.nAreas}/${ORDEM_MAPAS.length} · <b>Chefes:</b> ${c.nBosses}/${ENTIDADES_BOSS.length}<br>
-      <span style="color:#4ade80">Bônus Permanentes da Conta: +${c.hpPct}% HP · +${c.atkPct}% ATK · +${c.fazendaPct}% Fazenda</span>
-    `;
-    const lista = $('codex-lista');
-    lista.innerHTML = Object.entries(ESPECIES).slice(0, 12).map(([nome, esp]) => {
-      const reg = idle.codex.especies[nome];
-      const status = reg ? `Abates: ${reg.abates}` : 'Ainda não descoberto';
-      return `
-        <div class="card-row" style="opacity:${reg ? 1 : 0.55}">
-          <div>
-            <b>${nome}</b> <span class="tag">${esp.elemento || esp.pureza}</span>
-            <div class="sub">${status} · Habilidades: ${esp.habilidades.slice(0, 3).join(', ')}</div>
-          </div>
-          <span class="tag" style="color:${reg ? '#4ade80' : '#94a3b8'}">${reg ? '✓ Registrado' : '???'}</span>
-        </div>
-      `;
-    }).join('');
+    const idle = ctx.getSave()?.idle;
+    montarCodex($('modal-codex'), idle, {
+      bonus: bonusCodex({ codex: idle?.codex || {} }),
+      areas: ORDEM_MAPAS.length,
+      chefes: ENTIDADES_BOSS.length,
+    });
     abrir('modal-codex');
   }
 

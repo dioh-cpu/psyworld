@@ -1,0 +1,57 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { ESPECIES } from '../species.js';
+import { CATALOGO_DINOSSAUROS } from './regiao1-dinossauros-dados.js';
+import { bonusCodex } from './regiao1-idle.js';
+import { entradasCodex, filtrarEntradasCodex } from './regiao1-codex-ui.js';
+
+const dezembro = new Date(2026, 11, 2);
+test('catálogo lista todo registro público e o elenco realmente liberado, sem protótipos', () => {
+  const entradas = entradasCodex({}, dezembro);
+  const nomes = new Set(entradas.map((e) => e.nome));
+  assert.equal(nomes.size, entradas.length);
+  assert.ok(Object.keys(ESPECIES).every((nome) => nomes.has(nome)));
+  for (const nome of ['Tiranox', 'Tricerax', 'Veloxar', 'Pteronox', 'Espírito da Floresta', 'Golem de Ametista']) assert.ok(nomes.has(nome), nome);
+  assert.ok(!nomes.has('Guardião do Sino')); // apelido do encontro; não há registro de espécie
+  const elenco = new Set(['Tiranox', 'Tricerax', 'Veloxar', 'Pteronox']);
+  const projetos = CATALOGO_DINOSSAUROS.filter((d) => !elenco.has(d.nome) && !Object.hasOwn(ESPECIES, d.nome));
+  assert.ok(projetos.length > 0);
+  assert.ok(projetos.every((d) => !nomes.has(d.nome)));
+  assert.ok(entradas.every((e) => e.estado === 'desconhecido'));
+  assert.ok(entradas.find((e) => e.nome === 'Cristalino').arte.endsWith('/sprite-front.png'));
+});
+test('pegar a coleção para exibir preserva save e pontos; distingue descoberta, posse atual e captura antiga', () => {
+  const idle = {
+    equipe: [{ especie: 'Gotalume' }, { especie: 'Nome só no save', arte: 'assets/test.png' }],
+    codex: { especies: { Cristalino: { visto:true, abates:2 }, Abyssar: { visto:true, capturas:1 } }, areasVisitadas:{c0:true}, bosses:{} },
+  };
+  const antes = structuredClone(idle);
+  const bonusAntes = bonusCodex(idle);
+  const entradas = entradasCodex(idle, dezembro);
+  const ponto = (nome) => entradas.find((e) => e.nome === nome);
+  assert.equal(ponto('Gotalume').estado, 'obtido');
+  assert.equal(ponto('Abyssar').estado, 'obtido');
+  assert.equal(ponto('Cristalino').estado, 'visto');
+  assert.equal(ponto('Cristalino').abates, 2);
+  assert.equal(ponto('Vaelith').estado, 'desconhecido');
+  assert.equal(ponto('Nome só no save'), undefined);
+  assert.equal(bonusAntes.pontos, 40);
+  assert.deepEqual(bonusCodex(idle), bonusAntes);
+  assert.deepEqual(idle, antes);
+});
+test('boss já derrotado é visto sem ganhar um segundo registro', () => {
+  const idle = { codex: { bosses: { BOSS_E: true } } };
+  const antes = structuredClone(idle);
+  const boss = entradasCodex(idle, dezembro).find((e) => e.nome === 'Espírito da Floresta');
+  assert.equal(boss.estado, 'visto');
+  assert.equal(bonusCodex(idle).pontos, 40);
+  assert.deepEqual(idle, antes);
+});
+test('nome sem acentos, status e elemento filtram juntos; arte inválida não é reutilizada', () => {
+  const todas = entradasCodex({ equipe:[{ especie:'Coroa Solar', arte:'assets/../private.png' }], codex:{especies:{}} }, dezembro);
+  const sel = filtrarEntradasCodex(todas, { busca:'  COROA SOLAR ', estado:'obtido', elemento:'luz' });
+  assert.equal(sel.length, 1);
+  assert.equal(sel[0].arte, 'assets/monsters/coroa-solar/sprite-front.png');
+  assert.ok(filtrarEntradasCodex(todas, { busca:'titA de cinza', estado:'desconhecido', elemento:'fogo' }).length);
+  assert.equal(filtrarEntradasCodex(todas, { busca:'titA de cinza', estado:'visto' }).length, 0);
+});
