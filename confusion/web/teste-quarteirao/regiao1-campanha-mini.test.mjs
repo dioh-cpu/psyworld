@@ -636,3 +636,17 @@ test('Capítulo 1: a terceira estrela em 1-3, 1-6 e 1-9 exige só um Planta', ()
   }
   assert.equal(FASES_CAMPANHA_POR_ID['8-2'].condicaoEstrela3.minimo, 2);
 });
+
+test('aliado de linhagem dos Reinos 1 e 2 entra na batalha com a arte da própria forma', async () => {
+  const { arteDaFormaAliado } = await import('./regiao1-batalha-tela.js');
+  const { criarUnidade } = await import('./regiao1-estrategia-regras.js');
+  for (const especie of ['Âmbarasa', 'Trovoresta', 'Melifalcão', 'Fanalino', 'Xistolim']) {
+    const u = criarUnidade({ id: 'a0', especie, nivel: 5, lado: 'a' });
+    assert.equal(u.formaFase, 1, especie);
+    assert.match(arteDaFormaAliado(especie, u.formaFase), /\/01\.png$/, especie);
+    assert.match(arteDaFormaAliado(especie, 2), /\/02\.png$/, especie);
+  }
+  // Linhas com nome por forma (iniciais, Reinos 3–12) mantêm a arte da espécie.
+  assert.equal(arteDaFormaAliado('Ignavor', 2), null);
+  assert.equal(arteDaFormaAliado('Grifinho', 1), null);
+});

@@ -14,6 +14,7 @@ import { pref, proximaVelocidade } from './regiao1-sfx.js';
 import { resolverEncontroCatalogo, SUBSTITUTO_R1 } from './regiao1-encontros-regras.js';
 import { arteAtaque, criarPose, criarLoopAnimacao } from './regiao1-poses.js';
 import { NOME_ELEMENTO } from '../core.js';
+import { REINOS } from '../reinos.js';
 import { LINHAGENS_HW } from './regiao1-halloween-dados.js';
 import { CHEFES_REINOS } from './regiao1-kits-reinos.js';
 import { precarregarVideosBatalha, liberarVideosBatalha } from './regiao1-perf-mobile.js';
@@ -280,6 +281,15 @@ export const ARTE_ANIMACOES_V2 = {
   Zunifaisca: 'assets/confusion/interface/estrategia/reinos/02/oniricos/zunifaisca/02.png',
 };
 const arteRaiz = (esp, arte) => arte?.[esp] || ARTE_DA_ESPECIE[esp] || ARTE_ANIMACOES_V2[esp] || ARTE_CHEFE_REINO[esp] || `assets/monsters/${String(esp).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')}/sprite-front.png`;
+// Linhagens dos Reinos mantêm o mesmo nome nas três formas; a arte padrão da
+// espécie é a forma 2. Na batalha o aliado usa a arte da própria forma, como no Refúgio.
+const FORMAS_LINHAGEM_REINO = new Map(Object.values(REINOS).flatMap((r) => r.linhagens || []).filter((l) => l.formas?.length === 3).map((l) => [l.nome, l.formas]));
+export function arteDaFormaAliado(especie, forma) {
+  if (LINHAS.some((l) => l.inicial === especie || l.atual === especie || l.evolucao === especie)) return null;
+  const formas = FORMAS_LINHAGEM_REINO.get(especie);
+  const f = Math.floor(Number(forma));
+  return formas && f >= 1 && f <= 3 ? formas[f - 1] : null;
+}
 const caminho = (esp, arte) => `../../../${arteRaiz(esp, arte)}`;
 const caminhoU = (u, arte) => (u.arte ? `../../../${u.arte}` : caminho(u.especie, arte)); // a forma do encontro vale para sprite, retrato e ordem
 
@@ -836,6 +846,7 @@ export function criarTelaBatalha() {
       const equip = m.equip || (c.save && m.uid ? perfilCombateEquipamento(c.save, m.uid, statsDoNivel(m.nivel || 1, papeis[m.especie])) : null);
       const u = criarUnidade({ id: `a${i}`, especie: m.especie, nivel: m.nivel || 1, lado: 'a', papeis, tier: m.tier ?? m.tierHW ?? m.raridade, estrelas: m.estrelas ?? m.stars ?? m.star, formaFase: m.formaFase, cadencia: m.cadencia, categoriaPoder: m.categoriaPoder, chefeRecrutado: m.chefeRecrutado, exclusivoBanner: m.exclusivoBanner, bonus: { ...(c.bonus || {}), ...(m.bonus || {}) }, equip, curvaNivelMiniPiloto: c.campanhaMini === true, baseClasseMini: c.campanhaMini === true, atributosDomadorMini });
       if (Number.isInteger(m.vaga)) u.vaga = m.vaga;
+      if (!m.arte) { const arteForma = arteDaFormaAliado(u.especie, u.formaFase); if (arteForma) u.arte = arteForma; }
       return u;
     });
     const montarInimigos = (lista, pre) => lista.slice(0, 6).map(([esp, nv, elemento, op], i) => {
