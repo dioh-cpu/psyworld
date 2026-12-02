@@ -567,13 +567,23 @@ export function criarArena(host, { artes = {} } = {}) {
       const destino = posicaoOndaMini(o.para, o.total);
       const reduzido = matchMedia('(prefers-reduced-motion: reduce)').matches;
       if (!reduzido) {
-        aliados.forEach(({ el }) => {
+        const andantes = aliados.filter(({ el }) => {
           el.classList.add('marcha-onda-mini');
-          el._anim?.definirAcao('andar', 'direita', { fallbackEstatico: true });
+          return el._anim?.definirAcao('andar', 'direita', { fallbackEstatico: true }) === true;
         });
+        // Quem tem clipe de andar precisa estar andando quando o chão começa a
+        // rolar; senão a troca de vídeo esconde a caminhada em boa parte da marcha.
+        const marcador = { cancel() {} };
+        rolagemOndas = marcador;
+        const limiteEspera = performance.now() + (rapido ? 400 : 800);
+        while (andantes.some(({ el }) => el.isConnected && !el._anim?.ativo?.()) && performance.now() < limiteEspera) {
+          await new Promise((r) => requestAnimationFrame(r));
+        }
+        if (rolagemOndas !== marcador || !campo.isConnected) { faixa.remove(); return; }
         const inicio = camada.style.transform;
         camada.style.transform = destino;
-        const anim = camada.animate([{ transform: inicio }, { transform: destino }], { duration: t, easing: 'ease-in-out' });
+        // Velocidade constante acompanha o ciclo do clipe de andar.
+        const anim = camada.animate([{ transform: inicio }, { transform: destino }], { duration: t, easing: 'linear' });
         rolagemOndas = anim;
         await anim.finished.catch(() => {});
         if (rolagemOndas === anim) {
