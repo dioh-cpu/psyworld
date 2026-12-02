@@ -1,8 +1,9 @@
 // Arena de batalha em tela inteira (paisagem): até 4 aliados e 4 inimigos em campo, até 2 inimigos na fila, HP legível acima de cada
-// Onírico, ordem dos turnos, e no rodapé até 3 habilidades do Onírico da vez (ícone, nome, custo e recarga). Os efeitos vêm de
+// Onírico, ordem dos turnos, e no rodapé até 4 habilidades do Onírico da vez (ícone, nome, custo e recarga). Os efeitos vêm de
 // regiao1-vfx.js, disparados uma única vez por evento. `criarArena` serve à Estratégia, aos Reinos e à Campanha; `criarTelaBatalha`
 // é o overlay completo usado por missões e capítulos.
 import { criarRng, criarUnidade, criarBatalha, atorAtual, executar, decidir, resumoBatalha, statsDoNivel, bonusAtributosDomadorMini, EFEITOS, LIMITE_ALIADOS } from './regiao1-estrategia-regras.js';
+import { estadoSupremaMini } from './regiao1-mini-suprema.js';
 import { perfilCombateEquipamento } from './regiao1-reliquias-regras.js';
 import { arteHabilidadeEquipe } from './regiao1-equipe-arte.js';
 import { progressoDoDomador } from './regiao1-progressao.js';
@@ -618,7 +619,14 @@ export function criarArena(host, { artes = {} } = {}) {
     };
     const rotulo = (nome) => hudNovo ? `<span class="tb-hab-nome">${esc(nome)}</span>` : esc(nome);
     const btn = (h, i) => {
-      const rc = u.cd?.[i] || 0, bloq = rc > 0 || Object.keys(u.efeitos || {}).includes('silencio');
+      const sup = h.supremaMini ? estadoSupremaMini(u) : null;
+      const rc = sup?.recarga ?? (u.cd?.[i] || 0);
+      const bloq = rc > 0 || Boolean(sup?.faltamAtaques) || Object.keys(u.efeitos || {}).includes('silencio');
+      if (sup) {
+        const status = sup.faltamAtaques === 2 ? 'Faltam 2 ataques' : sup.faltamAtaques === 1 ? 'Falta 1 ataque'
+          : rc > 1 ? `${rc} turnos de recarga` : rc === 1 ? '1 turno de recarga' : bloq ? 'Silenciado' : 'Disponível';
+        return `<button data-hab="${i}" data-hab-suprema ${manual && !bloq ? '' : 'disabled'} class="${bloq ? '' : 'dest'}" title="${esc(h.nome)}" aria-label="Suprema: ${esc(h.nome)}. ${status}">${glifo(h)}${rotulo(h.nome)}<small>Suprema · ${status}</small></button>`;
+      }
       return `<button data-hab="${i}" ${manual && !bloq ? '' : 'disabled'} class="${!bloq && i === 1 ? 'dest' : ''}" title="${esc(h.nome)}">${glifo(h)}${rotulo(h.nome)}<small>⟳ recarga ${h.cd}${rc ? ` · aguarde ${rc}` : ''}</small>${rc ? `<span class="rc">${rc}</span>` : ''}</button>`;
     };
     const simples = (acao, nome, id, tipo, icone) => `<button data-acao="${acao}" class="basico" ${manual ? '' : 'disabled'}>${glifo({ id, tipo, icone }, true)}${rotulo(nome)}<small>sem recarga</small></button>`;
