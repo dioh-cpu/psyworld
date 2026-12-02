@@ -37,10 +37,10 @@ export function iniciarHalloween({ getSave, salvar, mostrarToast, abrirModal, fe
     #modal-hw .hw-pill { display: inline-flex; align-items: center; gap: 4px; background: rgba(24,14,34,.88); border: 1px solid rgba(251,146,60,.4); border-radius: 9px; padding: 4px 9px; font-size: 11.5px; font-weight: 700; color: #fff3e7; }
     #modal-hw .hw-grid { display: grid; grid-template-columns: 136px 1fr; gap: 9px; align-items: stretch; }
     #modal-hw .hw-rail { display: flex; flex-direction: column; gap: 7px; }
-    #modal-hw .hw-thumb { position: relative; width: 100%; height: 74px; border-radius: 10px; overflow: hidden; border: 2px solid #5a3466; background: #1e0f29; padding: 0; cursor: pointer; text-align: left; color: #fff7ed; }
+    #modal-hw .hw-thumb { position: relative; width: 100%; height: 74px; border-radius: 10px; overflow: hidden; border: 2px solid #5a3466; background: #1e0f29; padding: 0; cursor: pointer; text-align: left; color: #fff7ed; display: grid; grid-template-rows: minmax(0, 1fr) auto; }
     #modal-hw .hw-thumb.ativo { border-color: #fb923c; box-shadow: 0 0 0 2px rgba(251,146,60,.3); }
-    #modal-hw .hw-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
-    #modal-hw .hw-thumb span { position: absolute; left: 0; right: 0; bottom: 0; padding: 3px 7px; font-size: 11px; font-weight: 700; background: linear-gradient(transparent, rgba(16,8,24,.92)); }
+    #modal-hw .hw-thumb img { width: 100%; height: 100%; object-fit: contain; display: block; }
+    #modal-hw .hw-thumb span { padding: 3px 7px; font-size: 11px; font-weight: 700; background: linear-gradient(transparent, rgba(16,8,24,.92)); }
     #modal-hw .hw-main { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
     #modal-hw .hw-stage { position: relative; border-radius: 11px; border: 1.5px solid #c26a3c; overflow: hidden; background: #140a1d url('../../../assets/confusion/interface/feedback-rodada/eventos/banner-halloween.png') center 35% / cover no-repeat; min-height: 280px; display: flex; flex-direction: column; justify-content: space-between; padding: 9px 11px 8px; }
     #modal-hw .hw-stage.capa-modo { background-image: none; background-color: #100818; padding: 6px; justify-content: center; align-items: center; }
@@ -102,7 +102,7 @@ export function iniciarHalloween({ getSave, salvar, mostrarToast, abrirModal, fe
     #modal-hw .res-mold { position: relative; width: 96px; height: 120px; border-radius: 9px; border: 2px solid var(--cor-m, #9ca3af); background: radial-gradient(circle, #351b42, #180c20); display: flex; align-items: center; justify-content: center; overflow: hidden; margin-bottom: 3px; }
     #modal-hw .res-mold.m5 { box-shadow: 0 0 12px #fbbf2488; animation: hw-ouro 1.8s ease-in-out infinite alternate; }
     @keyframes hw-ouro { from { box-shadow: 0 0 6px #fbbf2466; } to { box-shadow: 0 0 16px #f59e0bcc; } }
-    #modal-hw .res-mold img.sp { width: 82%; height: 82%; object-fit: contain; z-index: 1; }
+    #modal-hw .res-mold img.sp { position: relative; width: 80%; height: 80%; object-fit: contain; z-index: 3; }
     #modal-hw .res-mold img.ov { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; pointer-events: none; z-index: 2; }
     #modal-hw img.ph { display: block; width: 100%; height: 114px; object-fit: contain; } #modal-hw .ico { width: 20px; height: 20px; object-fit: contain; vertical-align: middle; } #modal-hw .capa { width: 100%; max-height: 150px; object-fit: cover; object-position: center 25%; border-radius: 8px; display: block; margin-bottom: 6px; }
     #modal-hw table { width: 100%; border-collapse: collapse; font-size: 11.5px; } #modal-hw td, #modal-hw th { padding: 2px 4px; text-align: left; border-bottom: 1px solid #4a2a50; }`;

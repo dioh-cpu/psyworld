@@ -383,10 +383,10 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     #modal-exp .inv-topo-esq h4 { margin: 0; font-size: clamp(16px, 2.3vw, 22px); color: #fde68a; font-family: Georgia, serif; }
     #modal-exp .inv-grid { display: grid; grid-template-columns: 142px 1fr; gap: 10px; align-items: stretch; }
     #modal-exp .inv-rail { display: flex; flex-direction: column; gap: 7px; }
-    #modal-exp .inv-thumb { position: relative; width: 100%; height: 78px; border-radius: 10px; overflow: hidden; border: 2px solid #52335c; background: #20122c; padding: 0; cursor: pointer; text-align: left; color: #fff7ed; }
+    #modal-exp .inv-thumb { position: relative; width: 100%; height: 78px; border-radius: 10px; overflow: hidden; border: 2px solid #52335c; background: #20122c; padding: 0; cursor: pointer; text-align: left; color: #fff7ed; display: grid; grid-template-rows: minmax(0, 1fr) auto; }
     #modal-exp .inv-thumb.ativo { border-color: #f3c27a; box-shadow: 0 0 0 2px rgba(243,194,122,.28); }
-    #modal-exp .inv-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
-    #modal-exp .inv-thumb span { position: absolute; left: 0; right: 0; bottom: 0; padding: 3px 7px; font-size: 11.5px; font-weight: 700; background: linear-gradient(transparent, rgba(16,8,24,.92)); }
+    #modal-exp .inv-thumb img { width: 100%; height: 100%; object-fit: contain; display: block; }
+    #modal-exp .inv-thumb span { padding: 3px 7px; font-size: 11.5px; font-weight: 700; background: linear-gradient(transparent, rgba(16,8,24,.92)); }
     #modal-exp .inv-main { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
     #modal-exp .inv-stage { position: relative; border-radius: 11px; border: 1.5px solid #c27848; overflow: hidden; background: #140b1e url('../../../assets/confusion/interface/invocacao-v1/palco-adventurer.webp') center 45% / cover no-repeat; min-height: 295px; display: flex; flex-direction: column; justify-content: space-between; padding: 10px 12px 8px; }
     #modal-exp .inv-stage.capa-modo { background-image: none; background-color: #100818; padding: 6px; justify-content: center; align-items: center; }
@@ -400,7 +400,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     #modal-exp .inv-cadencias h5 { margin: 0 0 6px; color: #fde68a; font-size: 12px; }
     #modal-exp .inv-cadencia-grade { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; }
     #modal-exp .inv-cadencia-arte { min-width: 0; overflow: hidden; margin: 0; border: 1px solid rgba(243,194,122,.36); border-radius: 8px; background: #170e22; }
-    #modal-exp .inv-cadencia-arte img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
+    #modal-exp .inv-cadencia-arte img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: contain; }
     #modal-exp .inv-cadencia-arte figcaption { padding: 4px 6px; color: #fff3e7; font-size: 10.5px; font-weight: 700; line-height: 1.2; text-align: center; }
     #modal-exp .inv-elenco { position: relative; z-index: 3; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; align-items: end; margin-top: auto; padding-top: 6px; }
     #modal-exp .inv-ator { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; min-width: 0; }
@@ -415,6 +415,8 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     #modal-exp .inv-acoes { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
     #modal-exp .inv-res { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 7px; margin-top: 6px; }
     #modal-exp .inv-extra { padding: 0 10px 10px; }
+    /* No banner, a silhueta deve ficar acima dos ornamentos opacos. */
+    #modal-exp .inv-extra .mini-mold img.sp { position: relative; z-index: 3; width: 80%; height: 80%; }
     #modal-exp .eq-arena { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; align-items: stretch; padding: 10px; border-radius: 10px; background: linear-gradient(rgba(14,8,22,.45), rgba(14,8,22,.65)), center / cover no-repeat; margin: 6px 0; }
     #modal-exp .eq-vaga { position: relative; width: 100%; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; background: rgba(20,10,28,.82); border: 2px solid #8a6b52; border-radius: 10px; color: #fff3e7; font: 600 10.5px system-ui; padding: 6px 4px; touch-action: none; cursor: pointer; }
     #modal-exp .eq-vaga .mini-mold { width: min(82px, 100%); height: auto; aspect-ratio: 4 / 5; margin-bottom: 3px; }
