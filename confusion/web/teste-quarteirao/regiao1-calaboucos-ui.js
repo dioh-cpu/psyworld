@@ -13,6 +13,9 @@ import {
   comprarReliquiaLojaCalabouco,
 } from './regiao1-calaboucos-regras.js';
 import { NOME_ELEMENTO } from '../core.js';
+import { ELEMENTO_DA_ESPECIE } from '../species.js';
+import { retratoDoEncontro } from './regiao1-batalha-tela.js';
+import { apresentacaoElemento } from './regiao1-icone-elemento.js';
 import { CONJUNTOS_RELIQUIAS, nivelMaximoReliquia, reliquiasDe } from './regiao1-reliquias-regras.js';
 import { mostrarResultadoBatalha } from './regiao1-resultado-ui.js';
 import * as regrasExpansao from './regiao1-exp-regras.js';
@@ -27,7 +30,23 @@ const fmtPct = new Intl.NumberFormat('pt-BR', { style: 'percent', maximumFractio
 const pct = (v) => fmtPct.format(v);
 const RAR = { comum: 'Comum', incomum: 'Incomum', rara: 'Rara', epica: 'Épica', lendaria: 'Lendária' };
 
+export function previaInimigosCalabouco(inimigos = []) {
+  return inimigos.map(([especie, nivel, elemento, op = {}]) => {
+    const f = retratoDoEncontro(especie, nivel, op, 1); // A tela de luta dos Calabouços passa regiao:1.
+    return {
+      nome: f.nome,
+      nivel,
+      elemento: (!f.substituido && elemento) || ELEMENTO_DA_ESPECIE[f.especie] || 'neutro',
+      retrato: f.retrato,
+      chefe: Boolean(op.chefe),
+    };
+  });
+}
+
 const CSS = `
+#modal-exp[data-tela="calaboucos"] .exp-card { box-sizing:border-box; width:min(1450px,98vw); }
+#modal-exp[data-tela="calaboucos"] .exp-card > :is(.modal-head,.exp-corpo) { max-width:none; }
+
 .cal-dg { --cal-ouro:#f4d39b; --cal-mudo:#d2cfdf; background:linear-gradient(110deg,#100d1aeb,#1413299e 58%,#100c18e0),url('../../../assets/confusion/interface/menus-v1/calaboucos/cripta-reliquias.webp') center / cover,#151224; border:1px solid #a98b5d88; border-radius:14px; color:#faf1e3; padding:clamp(8px,1.6vw,20px); }
 .cal-dg :where(h3,h4,h5,p,dl,dd) { margin:0; }
 .cal-dg h3 { font:700 clamp(19px,3vw,31px) Georgia,serif; color:var(--cal-ouro); }
@@ -37,7 +56,23 @@ const CSS = `
 .cal-dg header { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; }
 .cal-dg .cal-dg-banner { min-height:clamp(64px,12dvh,102px); padding:7px 10px; border:1px solid #a98b5d61; border-radius:9px; background:linear-gradient(90deg,#161021ee,#1912275e 64%,#151022af),url('../../../assets/confusion/interface/menus-v1/calaboucos/cripta-reliquias.webp') center 45% / cover; text-shadow:0 2px 4px #120917; }
 .cal-dg .cal-dg-saldo { background:#292139; border:1px solid #bc975e; color:#ffe0a7; padding:6px 10px; border-radius:7px; font-size:12px; }
-.cal-dg .cal-dg-layout { display:grid; grid-template-columns:minmax(0,.82fr) minmax(0,1.4fr); gap:9px; margin-top:10px; }
+.cal-dg .cal-dg-layout { display:grid; grid-template-columns:minmax(0,.78fr) minmax(0,1.08fr) minmax(0,1.36fr); grid-template-areas:"locais andar inimigos"; gap:9px; margin-top:10px; }
+.cal-dg .cal-dg-catalogo { grid-area:locais; }
+.cal-dg .cal-dg-andar { grid-area:andar; }
+.cal-dg .cal-dg-inimigos { grid-area:inimigos; }
+.cal-dg .cal-dg-grade-inimigos { list-style:none; margin:8px 0 0; padding:0; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); align-items:stretch; gap:7px; }
+.cal-dg .cal-dg-inimigo { min-width:0; display:flex; flex-direction:column; border:1px solid #79648b; border-radius:8px; overflow:hidden; background:#232037; }
+.cal-dg .cal-dg-inimigo[data-chefe] { border-color:#e0ae6c; }
+.cal-dg .cal-dg-arte-inimigo { position:relative; display:grid; place-items:center; width:100%; aspect-ratio:1; isolation:isolate; background:radial-gradient(ellipse at 50% 57%,color-mix(in srgb,var(--cal-el,#aaa2cc) 29%,#302342),#121124 77%); }
+.cal-dg .cal-dg-arte-inimigo > span { font-size:clamp(24px,4vw,45px); color:#f3d598a0; }
+.cal-dg .cal-dg-arte-inimigo img { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; box-sizing:border-box; padding:5px; }
+.cal-dg .cal-dg-arte-inimigo:not(:has(img[data-carregado])) img, .cal-dg .cal-dg-arte-inimigo:has(img[data-carregado]) > span { visibility:hidden; }
+.cal-dg .cal-dg-inimigo-info { display:grid; align-content:start; gap:2px; padding:6px; overflow-wrap:anywhere; }
+.cal-dg .cal-dg-inimigo-info > b { color:#fff5df; font-size:clamp(11px,1.25vw,15px); line-height:1.22; }
+.cal-dg .cal-dg-inimigo-info > small { color:var(--cal-el,#e7d6f0); }
+.cal-dg .cal-dg-inimigo-info .cal-dg-chefe { color:#ffd58c; font-weight:750; }
+@media (max-width:1050px) { .cal-dg .cal-dg-layout { grid-template-columns:minmax(0,.74fr) minmax(0,1.35fr); grid-template-areas:"locais andar" "locais inimigos"; } }
+
 .cal-dg article,.cal-dg aside,.cal-dg .cal-dg-loja { min-width:0; background:#171525e8; border:1px solid #a98b5d55; padding:9px; border-radius:10px; }
 .cal-dg .cal-dg-filtros { margin-top:7px; display:flex; gap:4px; overflow-x:auto; padding:2px 2px 5px; }
 .cal-dg button { min-height:36px; min-width:0; padding:4px 7px; overflow-wrap:anywhere; }
@@ -65,7 +100,7 @@ const CSS = `
 .cal-dg .cal-dg-loja { margin-top:8px; }
 @media (pointer:coarse) { .cal-dg button { min-height:44px; } }
 @media (max-width:900px) { .cal-dg .cal-dg-locais { max-height:clamp(145px,52dvh,260px); overflow:auto; padding:2px 4px 2px 2px; scrollbar-color:#8d79a8 transparent; } }
-@media (max-width:580px) { .cal-dg .cal-dg-layout { grid-template-columns:minmax(0,1fr); } }
+@media (max-width:580px) { .cal-dg .cal-dg-layout { grid-template-columns:minmax(0,1fr); grid-template-areas:"locais" "andar" "inimigos"; } }
 `;
 
 export function renderizarPainelCalaboucos(save, st) {
@@ -89,13 +124,13 @@ export function renderizarPainelCalaboucos(save, st) {
     <header class="cal-dg-banner"><div><h3>Calabouços de Relíquias</h3><p>${CALABOUCOS_CATALOGO.length} locais · ${ELEMENTOS.length} elementos · ${CALABOUCOS_CFG.maxNiveis} andares por local</p></div>
       <strong class="cal-dg-saldo">🪙 ${c.moedas.toLocaleString('pt-BR')} moedas de calabouço</strong></header>
     <div class="cal-dg-layout">
-      <aside aria-label="Locais e filtros">
+      <aside class="cal-dg-catalogo" aria-label="Locais e filtros">
         <h4>Escolha um local</h4><p>Vários elementos podem levar ao mesmo local. O filtro não muda os elementos sorteados.</p>
         <div class="cal-dg-filtros" role="group" aria-label="Filtrar locais por elemento">${filtro('todos','Todos')} ${ELEMENTOS.map((el) => filtro(el,nomeEl(el))).join('')}</div>
         <div class="cal-dg-locais">${locais.map((x) => `<button type="button" class="cal-dg-local ${x.id === cal.id ? 'btn-pri' : 'btn-sec'}" data-cal-id="${esc(x.id)}" aria-pressed="${x.id === cal.id}">
           <strong>${esc(x.nome)}</strong><small>${esc(x.elementos.map(nomeEl).join(' · '))}</small><small>${Number(c.maiorNivel[x.id]) || 0}/${CALABOUCOS_CFG.maxNiveis} andares vencidos</small></button>`).join('')}</div>
       </aside>
-      <article aria-label="Andar e recompensas">
+      <article class="cal-dg-andar" aria-label="Andar e recompensas">
         <header><h4>${esc(cal.nome)} · Andar ${nvSel}</h4>${!desbl ? '<span>🔒 Bloqueado</span>' : ''}</header>
         <div class="cal-dg-niveis" role="group" aria-label="Escolher andar">${cal.niveis.map((n) => {
           const aberto = nivelCalaboucoDesbloqueado(save, cal.id, n.nivel);
@@ -103,11 +138,11 @@ export function renderizarPainelCalaboucos(save, st) {
           return `<button type="button" class="cal-dg-nv ${n.nivel === nvSel ? 'btn-pri' : 'btn-sec'}" data-cal-nv="${n.nivel}" aria-pressed="${n.nivel === nvSel}" aria-label="Andar ${n.nivel}${!aberto ? ', bloqueado' : rapido ? ', batalha rápida disponível' : ''}" ${aberto ? '' : 'data-bloqueado'}>${n.nivel}${rapido ? ' ⏩' : aberto ? '' : ' 🔒'}</button>`;
         }).join('')}</div>
         <h5>Recompensas por vitória</h5>
-        <dl class="cal-dg-premios"><div><dt>Moedas de calabouço</dt><dd data-cal-moedas-vitoria>+${moedasPorVitoriaCalabouco(nvSel)}</dd></div><div><dt>Peças de relíquia</dt><dd>1 + ${pct(CALABOUCOS_CFG.chanceSegundaReliquia)} de outra</dd></div></dl>
+        <dl class="cal-dg-premios"><div><dt>Moedas de calabouço</dt><dd data-cal-moedas-vitoria>+${moedasPorVitoriaCalabouco(nvSel)}</dd></div><div><dt>Peças de relíquia</dt><dd>1 garantida · ${pct(CALABOUCOS_CFG.chanceSegundaReliquia)} de chance de uma segunda</dd></div></dl>
         <p>Os elementos têm a mesma chance entre: <strong>${esc(cal.elementos.map(nomeEl).join(', '))}</strong>.</p>
         <p>Conjuntos possíveis: <strong>${esc(cal.conjuntos.map(nomeConjunto).join(', '))}</strong>. As peças começam em <strong>+0</strong> e precisam de espaço na bolsa.</p>
         <dl class="cal-dg-raridades" aria-label="Chances de raridade por peça">${Object.entries(nvDef.pesosRaridade).map(([rar, peso]) =>
-          `<div><dt>${RAR[rar] || esc(rar)}</dt><dd>${pct(peso / soma)}<small>Até +${nivelMaximoReliquia(rar)}</small></dd></div>`).join('')}</dl>
+          `<div><dt>${RAR[rar] || esc(rar)}</dt><dd>${pct(peso / soma)}<small>Limite de melhoria: +${nivelMaximoReliquia(rar)}</small></dd></div>`).join('')}</dl>
         <div class="cal-dg-acoes">
           <button type="button" class="btn-pri" data-cal-lutar="${cal.id}:${nvSel}" ${desbl ? '' : 'disabled'}>⚔️ Lutar · Andar ${nvSel}</button>
           <button type="button" class="btn-sec" data-cal-rapida="${cal.id}:${nvSel}" ${rapidaOk ? '' : 'disabled'}>⏩ Rápida</button>
@@ -115,6 +150,17 @@ export function renderizarPainelCalaboucos(save, st) {
         </div>
         ${rapidaOk ? '' : '<p>Vença este andar com todos vivos para liberar a batalha rápida.</p>'}
       </article>
+      <aside class="cal-dg-inimigos" aria-label="Inimigos deste andar">
+        <h4>Inimigos · Andar ${nvSel}</h4>
+        ${desbl ? `<ul class="cal-dg-grade-inimigos">${previaInimigosCalabouco(nvDef.inimigos).map((i) => {
+          const elemento = apresentacaoElemento(i.elemento);
+          return `<li class="cal-dg-inimigo" ${i.chefe ? 'data-chefe' : ''} style="--cal-el:${elemento.cor}">
+            <span class="cal-dg-arte-inimigo" aria-hidden="true"><span>${i.chefe ? '♛' : '✦'}</span>
+              ${i.retrato ? `<img src="../../../${esc(i.retrato)}" alt="" loading="lazy" decoding="async" onload="this.dataset.carregado='1'" onerror="this.remove()">` : ''}</span>
+            <div class="cal-dg-inimigo-info"><b>${esc(i.nome)}</b><small>Nv. ${esc(i.nivel)} · ${esc(nomeEl(i.elemento))}</small>${i.chefe ? '<small class="cal-dg-chefe">Chefe</small>' : ''}</div>
+          </li>`;
+        }).join('')}</ul>` : '<p>Desbloqueie este andar para ver os inimigos.</p>'}
+      </aside>
     </div>
     <section class="cal-dg-loja" aria-label="Loja do calabouço"><header><h4>Loja · ${esc(cal.nome)}</h4><b>${preco} moedas por peça</b></header>
       <p>Ganhe essas moedas vencendo andares. Escolha o conjunto; a peça e o elemento do local são sorteados.</p>
