@@ -198,3 +198,19 @@ test('Poção de XP de Onírico recusa protagonista sem debitar estoque, e conti
   assert.equal(s.idle.jogador.xp, 20);
   assert.equal(H.hwDe(s).pocoes.pocao_xp_p, 0);
 });
+
+// Regra do usuário (02/12/2026): a Hora do Terror é a suprema exclusiva do Abyssar, com clipe próprio.
+test('Hora do Terror (e o Pânico dela) só existe no kit do Abyssar', async () => {
+  const HB = await import('./regiao1-batalha-habilidades.js');
+  const { ESPECIES } = await import('../species.js');
+  const { CATALOGO_DINOSSAUROS } = await import('./regiao1-dinossauros-dados.js');
+  const nomes = new Set([...Object.keys(ESPECIES), ...Object.keys(HB.KITS), ...Object.keys(HB.KITS_REINOS), ...Object.keys(HB.KITS_CHEFES),
+    ...Object.keys(HB.LINHA_DO_KIT), ...LINHAGENS_HW.map((l) => l.especie), ...CATALOGO_DINOSSAUROS.map((d) => d.nome)]);
+  const comTerror = new Set();
+  for (const e of nomes) for (const papel of ['ataque', 'defesa', 'suporte']) {
+    const kit = HB.kitDe(e, papel, ESPECIES[e]?.elemento || 'trevas', []) || [];
+    if (kit.some((h) => h.id === 'hora_terror' || /Hora do Terror/i.test(h.nome || '') || (h.efeitos || []).some((x) => x.id === 'panico'))) comTerror.add(e);
+  }
+  assert.deepEqual([...comTerror], ['Abyssar']);
+  assert.equal(Object.values(HB.LINHA_DO_KIT).includes('Abyssar'), false, 'nenhuma espécie herda o kit do Abyssar');
+});
