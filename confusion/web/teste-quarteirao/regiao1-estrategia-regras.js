@@ -16,13 +16,33 @@ const entre = (r, a, b) => a + Math.floor(r() * (b - a + 1));
 const sorteia = (r, lista) => lista[Math.min(lista.length - 1, Math.floor(r() * lista.length))];
 
 // ---------- unidades ----------
-export const statsDoNivel = (nivel, papel) => {
-  const base = { hp: 58 + nivel * 13, atk: 9 + nivel * 2.8, def: 4 + nivel * 1.4 };
+// Piloto da Mini: teto do escopo de teste, não é teto de nível do jogo.
+export const NIVEL_MAX_CURVA_MINI_PILOTO = 600;
+export function crescerAtributoNivelPiloto(inicial, passo, taxa, nivel) {
+  const n = Math.min(NIVEL_MAX_CURVA_MINI_PILOTO, Math.max(1, Math.floor(Number(nivel) || 1)));
+  // Primeiro avança linearmente até cobrar menos que a fração do nível anterior.
+  // Depois aplica a fração composta, sem arredondar a cada incremento.
+  const lineares = Math.min(n - 1, Math.max(0, Math.ceil((passo / taxa - inicial) / passo)));
+  return (inicial + passo * lineares) * Math.pow(1 + taxa, n - 1 - lineares);
+}
+export function atributosBaseNivelPiloto(nivel, classe) {
+  return {
+    hp: crescerAtributoNivelPiloto(71, 13, classe === 'suporte' ? 0.04 : 0.02, nivel),
+    atk: crescerAtributoNivelPiloto(11.8, 2.8, classe === 'guerreiro' ? 0.04 : 0.02, nivel),
+    def: crescerAtributoNivelPiloto(5.4, 1.4, classe === 'tanque' ? 0.04 : 0.02, nivel),
+  };
+}
+export function velocidadeNivelPiloto(nivel, classe, estrelas = 1) {
+  const absoluto = { assassino: 120, suporte: 105, mago: 105, guerreiro: 100 }[classe] || 90;
+  return crescerAtributoNivelPiloto(absoluto + 1.2, 1.2, classe === 'assassino' ? 0.04 : 0.02, nivel) + (estrelas - 1) * 1.5;
+}
+export const statsDoNivel = (nivel, papel, classePiloto = null) => {
+  const base = classePiloto ? atributosBaseNivelPiloto(nivel, classePiloto) : { hp: 58 + nivel * 13, atk: 9 + nivel * 2.8, def: 4 + nivel * 1.4 };
   if (papel === 'defesa') return { hp: Math.round(base.hp * 1.3), atk: Math.round(base.atk * 0.75), def: Math.round(base.def * 1.6) };
   if (papel === 'suporte') return { hp: Math.round(base.hp * 0.95), atk: Math.round(base.atk * 0.8), def: Math.round(base.def * 1.0) };
   return { hp: Math.round(base.hp), atk: Math.round(base.atk * 1.15), def: Math.round(base.def) };
 };
-export function criarUnidade({ id, especie, nivel, lado, papeis = {}, bonus = {}, tier, estrelas, formaFase = null, classe, cfgEstrelas = ESTRELAS_CFG, cfgTier = TIER_CFG, elemento = ELEMENTO_DA_ESPECIE[especie] || 'neutro', categoriaPoder = null, chefeRecrutado = false, exclusivoBanner = false, cadencia = null, equip = null }) {
+export function criarUnidade({ id, especie, nivel, lado, papeis = {}, bonus = {}, tier, estrelas, formaFase = null, classe, cfgEstrelas = ESTRELAS_CFG, cfgTier = TIER_CFG, elemento = ELEMENTO_DA_ESPECIE[especie] || 'neutro', categoriaPoder = null, chefeRecrutado = false, exclusivoBanner = false, cadencia = null, equip = null, curvaNivelMiniPiloto = false }) {
   const papel = papeis[especie] || PAPEL_PADRAO[especie] || 'ataque';
   const cls = classe || classeDaEspecie(especie);
   const temTierInformado = tier !== undefined || bonus._tier !== undefined;
@@ -39,7 +59,7 @@ export function criarUnidade({ id, especie, nivel, lado, papeis = {}, bonus = {}
     atk: (bonus.atk || 0) + bt.atk + be.atk + bf.atk + cat.atk,
     def: (bonus.def || 0) + bt.def + be.def + bf.def + cat.def,
   };
-  const s = statsDoNivel(nivel, papel);
+  const s = statsDoNivel(nivel, papel, curvaNivelMiniPiloto ? cls : null);
   const hpMax = Math.round(s.hp * (1 + bTotal.hp));
   return {
     id, especie, nivel, lado, papel, classe: cls, tier: tEfetivo, estrelas: estEfetivas, formaFase: formaEfetivaUnidade, elemento, cadencia: cat.cadencia || cadenciaEfetiva, categoriaPoder: cat.categoria,
@@ -47,6 +67,7 @@ export function criarUnidade({ id, especie, nivel, lado, papeis = {}, bonus = {}
     kit: kitDe(especie, papel, elemento, HABILIDADES_DA_ESPECIE[especie] || []), cd: [0, 0, 0], efeitos: {},
     hpMax, hp: hpMax, atk: Math.round(s.atk * (1 + bTotal.atk)), def: Math.round(s.def * (1 + bTotal.def)),
     defendendo: false, recarga: 0,
+    ...(curvaNivelMiniPiloto ? { velocidadeNivel: velocidadeNivelPiloto(nivel, cls, estEfetivas) } : {}),
     ...(equip ? aplicarEquip(equip) : {}),
   };
   function aplicarEquip(q) {
@@ -125,8 +146,9 @@ const NOMES_EF = { atk: ['ataque_alto', 'ataque_baixo'], def: ['defesa_alta', 'd
 const efetivo = (u, k) => { const [na, nb] = NOMES_EF[k] || [`${k}_alto`, `${k}_baixo`]; const alto = temEfeito(u, na) || temEfeito(u, `${k}_alto`) ? 0.3 : 0, baixo = temEfeito(u, nb) || temEfeito(u, `${k}_baixo`) || temEfeito(u, `${k}_baixa`) ? 0.3 : 0; return Math.max(1, u[k] * (1 + alto - baixo)); };
 
 function iniciarRodada(b) {
-  // ordem do turno: nível (+1 para suporte). Velocidade de efeitos e de equipamento reduz recarga (#163), não muda a ordem
-  const vel = (u) => u.nivel + (u.papel === 'suporte' ? 1 : 0);
+  // A Mini pode testar iniciativa por velocidade de nível. Outros modos
+  // preservam nível (+1 suporte); equipamentos e efeitos não passam por esta fila.
+  const vel = (u) => u.velocidadeNivel ?? u.nivel + (u.papel === 'suporte' ? 1 : 0);
   b.fila = vivos(b.ordem).sort((x, y) => vel(y) - vel(x)).map((u) => u.id);
   tickDomador(b);
   for (const u of b.ordem) { u.defendendo = false; u.cd = (u.cd || [0, 0, 0]).map((c) => Math.max(0, c - 1)); u.recarga = Math.max(...u.cd); }
