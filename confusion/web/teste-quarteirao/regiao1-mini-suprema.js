@@ -1,5 +1,6 @@
 // A quarta habilidade existe apenas na formação aliada da Campanha Mini.
 // Seu contador não é a recarga comum (que pode ser encurtada por equipamento).
+import { arteSupremaElemental } from './regiao1-supremas-elementais.js';
 export const INDICE_SUPREMA_MINI = 3;
 const ATAQUES_PARA_LIBERAR = 2;
 const RECARGA = 4;
@@ -16,8 +17,11 @@ export function configurarSupremaMini(u) {
     suporte: { id: 'mini_suprema_suporte', nome: 'Pulso Restaurador', tipo: 'cura', alvo: 'aliados', mult: 0.10 },
   };
   const padraoPapel = { ataque: 'guerreiro', defesa: 'tanque', suporte: 'suporte' };
-  const hab = deClasse[u.classe] || deClasse[padraoPapel[u.papel]] || deClasse.guerreiro;
-  u.kit = [...kit, { ...comum, ...hab }];
+  const classe = deClasse[u.classe] ? u.classe : deClasse[padraoPapel[u.papel]] ? padraoPapel[u.papel] : 'guerreiro';
+  const hab = deClasse[classe];
+  // Visual pelo elemento (T1–T4): clipe e ícone das artes do usuário; T5 e o Abyssar seguem como estavam.
+  const arte = arteSupremaElemental({ especie: u.especie, elemento: u.elemento, classe, tier: u.tier, tipo: hab.tipo });
+  u.kit = [...kit, { ...comum, ...hab, ...(arte ? { arteSuprema: arte } : {}) }];
   u.supremaMini = { ataques: 0, recarga: 0 };
 }
 

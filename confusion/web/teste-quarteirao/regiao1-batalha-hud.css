@@ -248,7 +248,7 @@
 #tela-batalha[data-previa-hud-mini-302] .tb-hab .tb-hab-btn:active:not(:disabled) .tb-hab-placa { translate: 0 1px; }
 #tela-batalha[data-previa-hud-mini-302] .tb-hab .tb-hab-btn:disabled { background: none; color: #cbbfae; cursor: default; opacity: 1; }
 #tela-batalha[data-previa-hud-mini-302] .tb-hab .tb-hab-btn:disabled .tb-hab-placa { filter: none; opacity: 1; }
-#tela-batalha[data-previa-hud-mini-302] .tb-hab-btn:is(.recarga, .carregando) .tb-hab-placa > svg { opacity: .5; filter: saturate(.55); }
+#tela-batalha[data-previa-hud-mini-302] .tb-hab-btn:is(.recarga, .carregando) .tb-hab-placa > :is(svg, .tb-hab-arte) { opacity: .5; filter: saturate(.55); }
 #tela-batalha[data-previa-hud-mini-302] .tb-hab-btn:is(.recarga, .carregando) .tb-hab-nome { color: #bfb3a3; }
 #tela-batalha[data-previa-hud-mini-302] .tb-hab-rc {
   position: absolute;
@@ -303,3 +303,16 @@
   #tela-batalha[data-previa-hud-mini-302] .tb-hab .tb-hab-btn { flex: 1 1 0; }
   #tela-batalha[data-previa-hud-mini-302] .tb-hab-nome { font-size: 9px; }
 }
+
+/* suprema por elemento (T1–T4): arte do usuário preenchendo a placa, por baixo dos contadores de recarga/carga */
+#tela-batalha[data-previa-hud-mini-302] .tb-hab-placa.com-arte { overflow: hidden; background: #000; }
+#tela-batalha[data-previa-hud-mini-302] .tb-hab-placa > .tb-hab-arte {
+  position: absolute;
+  inset: 3px;
+  width: calc(100% - 6px);
+  height: calc(100% - 6px);
+  object-fit: cover;
+  border-radius: 5px;
+  pointer-events: none;
+}
+#tela-batalha[data-previa-hud-mini-302] .tb-hab-placa > .tb-hab-arte ~ * { z-index: 1; }
