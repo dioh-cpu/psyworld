@@ -36,13 +36,28 @@ export function velocidadeNivelPiloto(nivel, classe, estrelas = 1) {
   const absoluto = { assassino: 120, suporte: 105, mago: 105, guerreiro: 100 }[classe] || 90;
   return crescerAtributoNivelPiloto(absoluto + 1.2, 1.2, classe === 'assassino' ? 0.04 : 0.02, nivel) + (estrelas - 1) * 1.5;
 }
-export const statsDoNivel = (nivel, papel, classePiloto = null) => {
+const FATORES_PAPEL_ATRIBUTO = Object.freeze({
+  defesa: { hp: 1.30, atk: 0.75, def: 1.60 },
+  suporte: { hp: 0.95, atk: 0.80, def: 1 },
+  ataque: { hp: 1, atk: 1.15, def: 1 },
+});
+const FATORES_CLASSE_MINI = Object.freeze({
+  tanque: { hp: 1.30, atk: 0.75, def: 1.60 },
+  suporte: { hp: 1.10, atk: 0.85, def: 1.25 },
+  guerreiro: { hp: 1, atk: 1.15, def: 1 },
+});
+export const statsDoNivel = (nivel, papel, classePiloto = null, classeBaseMini = null, especie = null) => {
   const base = classePiloto ? atributosBaseNivelPiloto(nivel, classePiloto) : { hp: 58 + nivel * 13, atk: 9 + nivel * 2.8, def: 4 + nivel * 1.4 };
-  if (papel === 'defesa') return { hp: Math.round(base.hp * 1.3), atk: Math.round(base.atk * 0.75), def: Math.round(base.def * 1.6) };
-  if (papel === 'suporte') return { hp: Math.round(base.hp * 0.95), atk: Math.round(base.atk * 0.8), def: Math.round(base.def * 1.0) };
-  return { hp: Math.round(base.hp), atk: Math.round(base.atk * 1.15), def: Math.round(base.def) };
+  let f = Object.hasOwn(FATORES_PAPEL_ATRIBUTO, papel) ? FATORES_PAPEL_ATRIBUTO[papel] : FATORES_PAPEL_ATRIBUTO.ataque;
+  if (classeBaseMini && !classePiloto) {
+    // A classe substitui os fatores numéricos, sem alterar papel de IA, alvo ou kit.
+    if (Object.hasOwn(FATORES_CLASSE_MINI, classeBaseMini)) f = FATORES_CLASSE_MINI[classeBaseMini];
+    else if (especie === 'Trovoresta' && classeBaseMini === 'mago') f = { ...f, hp: 0.88, atk: f.atk + 0.12 };
+    else if (especie === 'Melifalcão' && classeBaseMini === 'assassino') f = { ...f, atk: f.atk + 0.13 };
+  }
+  return { hp: Math.round(base.hp * f.hp), atk: Math.round(base.atk * f.atk), def: Math.round(base.def * f.def) };
 };
-export function criarUnidade({ id, especie, nivel, lado, papeis = {}, bonus = {}, tier, estrelas, formaFase = null, classe, cfgEstrelas = ESTRELAS_CFG, cfgTier = TIER_CFG, elemento = ELEMENTO_DA_ESPECIE[especie] || 'neutro', categoriaPoder = null, chefeRecrutado = false, exclusivoBanner = false, cadencia = null, equip = null, curvaNivelMiniPiloto = false }) {
+export function criarUnidade({ id, especie, nivel, lado, papeis = {}, bonus = {}, tier, estrelas, formaFase = null, classe, cfgEstrelas = ESTRELAS_CFG, cfgTier = TIER_CFG, elemento = ELEMENTO_DA_ESPECIE[especie] || 'neutro', categoriaPoder = null, chefeRecrutado = false, exclusivoBanner = false, cadencia = null, equip = null, curvaNivelMiniPiloto = false, baseClasseMini = false }) {
   const papel = papeis[especie] || PAPEL_PADRAO[especie] || 'ataque';
   const cls = classe || classeDaEspecie(especie);
   const temTierInformado = tier !== undefined || bonus._tier !== undefined;
@@ -59,7 +74,7 @@ export function criarUnidade({ id, especie, nivel, lado, papeis = {}, bonus = {}
     atk: (bonus.atk || 0) + bt.atk + be.atk + bf.atk + cat.atk,
     def: (bonus.def || 0) + bt.def + be.def + bf.def + cat.def,
   };
-  const s = statsDoNivel(nivel, papel, curvaNivelMiniPiloto ? cls : null);
+  const s = statsDoNivel(nivel, papel, curvaNivelMiniPiloto ? cls : null, baseClasseMini && lado === 'a' ? cls : null, especie);
   const hpMax = Math.round(s.hp * (1 + bTotal.hp));
   return {
     id, especie, nivel, lado, papel, classe: cls, tier: tEfetivo, estrelas: estEfetivas, formaFase: formaEfetivaUnidade, elemento, cadencia: cat.cadencia || cadenciaEfetiva, categoriaPoder: cat.categoria,

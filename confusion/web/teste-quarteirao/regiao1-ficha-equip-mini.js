@@ -15,7 +15,7 @@ export function previaEquipamentoMini(save, membro) {
   const { especie, nivel = 1 } = membro;
   // A Mini passa o nível sem papel extra ao perfil de equipamento.
   const equip = perfilCombateEquipamento(copia, uid, statsDoNivel(nivel || 1));
-  const dados = { id: uid, especie, nivel: nivel || 1, lado: 'a', bonus: bonusCombateIndividuo(membro) };
+  const dados = { id: uid, especie, nivel: nivel || 1, lado: 'a', baseClasseMini: true, bonus: bonusCombateIndividuo(membro) };
   const normal = criarUnidade(dados);
   const equipado = criarUnidade({ ...dados, equip });
   return {
