@@ -1119,3 +1119,38 @@ input:not([type="checkbox"]):not([type="range"]), select {
     top: 72px; bottom: auto; transform: none;
   }
 }
+
+/* Passe: fundo temático discreto e trilhas alinhadas, sem moldura ornamental. */
+#modal-temporada > .modal-card {
+  border:0!important; border-image:none!important; box-shadow:none;
+  background:linear-gradient(#0c1729df,#101a2df5),url('../../../assets/confusion/interface/telas-v2/passe.webp') center/cover no-repeat;
+}
+#modal-temporada .passe-cabecalho {
+  border:0; background-image:linear-gradient(90deg,#111d30f5,#142236de),url('../../../assets/confusion/interface/passe-dinossauros-v2/capa.webp');
+}
+#modal-temporada #temp-resumo {background:none;border:0;padding:0;color:#eff7fd}
+#modal-temporada .passe-visao {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,225px),1fr));gap:8px}
+#modal-temporada :is(.passe-progresso,.passe-proxima) {
+  display:grid; align-content:center; gap:4px; border-radius:9px; padding:8px 12px; color:#f0f8ff;
+  background:#172941; min-width:0; overflow-wrap:anywhere;
+}
+#modal-temporada .passe-progresso strong {font-size:clamp(19px,2.2vw,27px);line-height:1.2}
+#modal-temporada .passe-proxima strong {font-size:clamp(15px,1.7vw,22px);color:#ffe8b7}
+#modal-temporada .passe-progresso progress {width:100%;height:9px;accent-color:#70d6c8}
+#modal-temporada :is(.passe-info,.passe-ajuda) {padding:5px 0;margin:0;color:#c9d9eb;font-size:12px}
+#modal-temporada .passe-info summary {width:max-content;max-width:100%;cursor:pointer;font-weight:600}
+#modal-temporada #btn-passe-coletar {background:#106c66;color:#fff}
+#modal-temporada #temp-trilha-nav button {min-height:39px}
+#modal-temporada #temp-trilha-nav [aria-pressed="true"] {background:#1e555d;color:#e3fffc;border-color:#78c9c7}
+#modal-temporada :is(#temp-trilha,#temp-trilha-nav button,.passe-acoes button):focus-visible {outline:2px solid #8ae4ed;outline-offset:2px}
+#modal-temporada .passe-col-dupla {display:grid;grid-template-rows:auto 1fr 1fr;gap:5px;flex-basis:clamp(125px,32vw,148px)}
+#modal-temporada .passe-nivel {text-align:center;color:#f2f6ff;font-size:13px}
+#modal-temporada .mv1-passe-card,
+#modal-temporada .mv1-passe-card:not(.premium) {
+  background:#192f41;border:1px solid #57759580;border-image:none;box-shadow:none;padding:8px;
+}
+#modal-temporada .mv1-passe-card.premium {background:#2b2440;border-color:#82679780}
+#modal-temporada .mv1-passe-card.bloq {opacity:1}
+#modal-temporada .mv1-passe-card[data-passe-estado="pronto"] {border-color:#7acdb2}
+#modal-temporada .mv1-passe-card[data-passe-estado="pronto"] span:last-child {color:#aceed7!important}
+#modal-temporada .mv1-passe-card[data-passe-estado="coletado"] span:last-child {color:#b2eeb9!important}

@@ -622,14 +622,15 @@
       <details id="temp-passe-cosmetico"></details>
       <div id="temp-resumo" class="card-row" style="display:block;line-height:1.5"></div>
       <div class="passe-acoes" style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0">
-        <button class="btn-pri" id="btn-login-diario">🎁 Login 7 Dias</button>
-        <button class="btn-pri" id="btn-passe-coletar" style="background:#0f766e">🏆 Coletar Passe</button>
-        <button class="btn-pri" id="btn-passe-premium">Ativar Premium (5.000 💎)</button>
+        <button class="btn-pri" id="btn-passe-coletar">Resgatar recompensas</button>
+        <button class="btn-sec" id="btn-login-diario">🎁 Login 7 Dias</button>
+        <button class="btn-sec" id="btn-passe-premium">Ativar Premium (5.000 💎)</button>
         <button class="btn-sec" id="btn-passe-comprar">💎 Comprar Nível (150💎)</button>
       </div>
-      <div class="sec-tit">Trilha do Passe (100 Níveis)</div>
-      <div id="temp-trilha-nav" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px"></div>
-      <div id="temp-trilha" style="display:flex;gap:6px;overflow-x:auto;padding:4px 2px 8px;margin-bottom:8px"></div>
+      <div class="sec-tit">Trilha de recompensas</div>
+      <p class="passe-ajuda">Escolha uma faixa e deslize a trilha para ver mais níveis. Cada nível tem uma recompensa grátis e outra Premium.</p>
+      <div id="temp-trilha-nav" role="group" aria-label="Faixas de níveis do Passe" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px"></div>
+      <div id="temp-trilha" role="region" tabindex="0" aria-label="Recompensas por nível, com rolagem horizontal" style="display:flex;gap:6px;overflow-x:auto;padding:4px 2px 8px;margin-bottom:8px"></div>
       <div class="sec-tit">Missões Diárias</div>
       <div id="temp-diarias"></div>
     </div>
