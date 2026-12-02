@@ -627,7 +627,9 @@ export function iniciarFaseCampanhaMini(save, faseId, { agoraMs = Date.now(), ba
 function creditarXpFormacao(save, xp) {
   const idle = save?.idle;
   if (!idle || xp <= 0) return;
-  for (const { m } of membrosFormacao(idle)) aplicarXp(m, xp);
+  let subiram = 0;
+  for (const { m } of membrosFormacao(idle)) if (aplicarXp(m, xp).subiu > 0) subiram += 1;
+  if (subiram) _ganchoMarco?.(save, 'nivel_onirico', { qtd: subiram });
 }
 
 function marcarBatalhaPaga(cm, batalhaId) {

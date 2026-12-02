@@ -8,8 +8,8 @@ import {
   concederReliquiaCampanha,
   registrarGanchoMarcoCampanha,
 } from './regiao1-campanha-mini-regras.js';
-import { darPocao } from './regiao1-halloween-regras.js';
-import { expDe } from './regiao1-exp-regras.js';
+import { darPocao, registrarGanchoMarcoPocao } from './regiao1-halloween-regras.js';
+import { expDe, registrarGanchoMarcoInvocacao } from './regiao1-exp-regras.js';
 import { registrarGanchoMarcoEvolucao } from './regiao1-regras-sonho.js';
 
 const PARALELAS_ESPECIFICAS = {
@@ -649,6 +649,8 @@ export function entregarMissaoCampanhaNpc(save, missaoId, { encostouNpc = false 
   return { ok: true, missao: def, premio: { ...def.premio } };
 }
 
-// Registra os ganchos automáticos na Campanha Mini e na Evolução sem criar dependência circular.
+// Registra ganchos automáticos sem criar dependência circular.
 registrarGanchoMarcoCampanha(registrarMarco);
 registrarGanchoMarcoEvolucao(registrarMarco);
+registrarGanchoMarcoPocao(registrarMarco);
+registrarGanchoMarcoInvocacao(registrarMarco);

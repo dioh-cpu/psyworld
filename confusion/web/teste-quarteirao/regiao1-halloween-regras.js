@@ -187,6 +187,9 @@ export function comprarLoja(save, id, aplicar = {}, { agoraMs = Date.now() } = {
   return { ok: true, item: it };
 }
 
+let _ganchoMarcoPocao = null;
+export function registrarGanchoMarcoPocao(fn) { _ganchoMarcoPocao = typeof fn === 'function' ? fn : null; }
+
 // ---------- poções de XP (Domador ou qualquer Onírico da equipe/banco, por índice ou uid), preservando o excedente ----------
 export function alvoXp(save, alvo) {
   if (alvo === 'domador') { const j = save.idle.jogador; return { obj: { nivel: nivelDe(j.xp), xp: j.xp }, salvar: (o) => { j.xp = o.xp; } }; }
@@ -224,6 +227,7 @@ export function usarPocao(save, alvo, pocao, qtd = 1) {
   h.pocoes[pocao] -= chk.qtd;
   const r = aplicarXp(a.obj, chk.xpTotal);
   a.salvar(a.obj);
+  if (alvo !== 'domador' && r.subiu > 0) _ganchoMarcoPocao?.(save, 'nivel_onirico', { nivel: r.depois });
   return { ok: true, qtdUsada: chk.qtd, xpAplicado: chk.xpTotal, saldoRestante: h.pocoes[pocao], ...r };
 }
 export const darPocao = (save, id, n = 1) => { const h = hwDe(save); h.pocoes[id] = (h.pocoes[id] || 0) + n; };

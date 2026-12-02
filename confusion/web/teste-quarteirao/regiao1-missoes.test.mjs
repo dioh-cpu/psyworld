@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   MISSOES_PARALELAS_CATALOGO,
+  missoesDe,
   CATALOGO_MARCOS,
   listarParalelasCapitulo,
   iniciarParalela,
@@ -14,7 +15,8 @@ import {
 import { concluirFaseCampanhaMini } from './regiao1-campanha-mini-regras.js';
 import { criarEstadoInicial, serializarEstado, desserializarEstado } from './regiao1-estado.js';
 import { garantirEstadoIdle } from './regiao1-idle.js';
-import { expDe } from './regiao1-exp-regras.js';
+import { expDe, invocarMultiplo, invocarPremioTutorial11, invocacoesGratisDe } from './regiao1-exp-regras.js';
+import { darPocao, usarPocao } from './regiao1-halloween-regras.js';
 import { validateSave } from '../../../api/_lib/confusion-save-lib.js';
 
 const novoSave = () => {
@@ -117,4 +119,61 @@ test('Missões de marco: ganchos, categorias, coleta única, selo pendente e per
   assert.equal(rec.idle.missoes.marcosColetados.marco_cm_1_5, true);
   assert.equal(rec.idle.armasUnicas.escolhasPendentes, 1);
   assert.equal(validateSave({ game: 'confusion-waves', regiao1: JSON.parse(serializarEstado(rec)), conta: rec.conta }).ok, true);
+});
+
+test('Treino conta uma subida real de Onírico por poção e vitória, nunca reconta o mesmo combate', () => {
+  const s = novoSave(), equipe = s.idle.equipe;
+  const acao = () => missoesDe(s).acoesParalelas.subir_nivel_onirico || 0;
+  s.idle.campanhaMini.fases['1-2'] = { vencida: true, estrelas: 3 };
+  iniciarParalela(s, 'par_1_5');
+  darPocao(s, 'pocao_xp_p', 3);
+  equipe[0].nivel = 5; // +80 sobe um nível.
+  assert.equal(usarPocao(s,'alvo-invalido','pocao_xp_p').ok,false);
+  assert.ok(usarPocao(s,'domador','pocao_xp_p').ok);
+  assert.equal(acao(),0);
+  assert.ok(usarPocao(s,'u2','pocao_xp_p').ok); // nível alto: XP sem subir.
+  assert.equal(acao(),0);
+  assert.ok(usarPocao(s,'u0','pocao_xp_p').subiu > 0);
+  assert.equal(acao(),1);
+  assert.equal(avancarEtapaParalela(s,'par_1_5').progresso,1);
+  for (const u of equipe.slice(1)) { u.nivel = 1; u.xp = 0; }
+  const op = { batalhaId: 'treino-eqp-1', rng: () => 0.99 };
+  const win = { fim: 'vitoria', aliados: [{ hp: 10, classe: 'guerreiro', elemento: 'fogo' }] };
+  assert.ok(concluirFaseCampanhaMini(s,'1-1',win,op).venceu);
+  assert.equal(acao(),3);
+  assert.ok(concluirFaseCampanhaMini(s,'1-1',win,op).jaPago);
+  assert.equal(acao(),3);
+  const antes = structuredClone(s.recompensas);
+  assert.equal(avancarEtapaParalela(s,'par_1_5').etapaAtual.tipo,'batalha');
+  assert.deepEqual(s.recompensas,antes);
+});
+
+test('Chamado conta pelo resultado real no Permanente, inclui grátis/tutorial sem repetição', () => {
+  const s = novoSave();
+  const acao = () => missoesDe(s).acoesParalelas.invocar_banner || 0;
+  assert.equal(invocarPremioTutorial11(s).ok,false);
+  assert.equal(acao(),0);
+  invocacoesGratisDe(s);
+  expDe(s).gratis.saldo = 0;
+  expDe(s).tickets = 0;
+  assert.equal(invocarMultiplo(s,1).ok,false);
+  assert.equal(acao(),0);
+  s.idle.campanhaMini.fases['1-1'] = { vencida: true, estrelas: 3 };
+  s.idle.exp.tut.trilha_interativa = 'invocacao_11';
+  assert.equal(invocarPremioTutorial11(s,() => 0.24).qtd,10);
+  assert.equal(acao(),10);
+  assert.equal(invocarPremioTutorial11(s).ok,false);
+  assert.equal(acao(),10);
+  assert.equal(expDe(s).tickets,0);
+  assert.equal(expDe(s).gratis.saldo,0);
+  expDe(s).gratis.saldo = 1;
+  assert.equal(invocarMultiplo(s,1,() => 0.24).qtd,1);
+  assert.equal(acao(),11);
+  s.idle.campanhaMini.fases['1-4'] = { vencida: true };
+  const antes = structuredClone(s.recompensas);
+  assert.equal(avancarEtapaParalela(s,'par_1_9').etapaAtual.tipo,'batalha');
+  assert.deepEqual(s.recompensas,antes);
+  s.idle.missoes.paralelasConcluidas.par_1_9 = true;
+  assert.equal(avancarEtapaParalela(s,'par_1_9').jaConcluida,true);
+  assert.deepEqual(s.recompensas,antes);
 });
