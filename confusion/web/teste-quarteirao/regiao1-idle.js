@@ -8,6 +8,8 @@ import {
   xpTotalDomador as xpDoNivel,
   xpTotal as xpTotalOnirico,
   aplicarXp,
+  aplicarXpDomador,
+  multiplicadorXpDomador,
   migrarProgressaoOniricos,
   estrelasIniciais,
 } from './regiao1-progressao.js'; // progressão sem teto + curva exclusiva do Domador + estrelas/tier
@@ -449,7 +451,7 @@ export function calcularStatusDetalhado(save, agoraMs = Date.now()) {
   const atk = Math.round((baseAtk + attrAtk) * (1 + codex.atkPct / 100));
   const def = Math.round(baseDef + attrDef);
   const capturaExtra = 0;
-  const xpMult = 1 + (a.vin || 0) * 0.03;
+  const xpMult = multiplicadorXpDomador(idle.jogador);
   const goldMult = 1 + (a.sor || 0) * 0.03;
   const pontosDisponiveis = pontosDomadorDisponiveis(save, agoraMs);
 
@@ -534,8 +536,7 @@ function resolverAbateAutoDireto(save, monstro, rng = Math.random, agoraMs = Dat
 
   save.recompensas.gold += gold;
   save.recompensas.xp += xp;
-  const nvAntes = nivelDeXp(idle.jogador.xp); const ganho = { xp: idle.jogador.xp + Math.max(0, xp) }; ganho.nivel = nivelDeXp(ganho.xp); ganho.subiu = ganho.nivel - nvAntes;
-  idle.jogador.xp = ganho.xp;
+  const ganho = aplicarXpDomador(idle.jogador, xp);
   idle.jogador.hp = Math.max(1, Math.min(st.hpMax, idle.jogador.hp - danoRecebido));
   idle.jogador.abatesTotais += 1;
 
@@ -574,7 +575,7 @@ function resolverAbateAutoDireto(save, monstro, rng = Math.random, agoraMs = Dat
     descansou = true;
   }
 
-  return { gold, xp, xpOniricos, oniricosXp, danoRecebido, subiuNivel: ganho.subiu > 0, novoNivel: ganho.nivel, capturado, ovoDrop, descansou, fragmentoSonho };
+  return { gold, xp, xpOniricos, oniricosXp, danoRecebido, subiuNivel: ganho.subiu > 0, novoNivel: ganho.depois, capturado, ovoDrop, descansou, fragmentoSonho };
 }
 
 // ---- Recompensa Offline (AFK) ----
@@ -610,7 +611,7 @@ export function aplicarGanhoOffline(save, resumo, especiePadrao = 'Fanalino', ag
   }
   save.recompensas.gold += resumo.gold + resumo.colheitaFazenda * 4;
   save.recompensas.xp += resumo.xp;
-  idle.jogador.xp += resumo.xp;
+  aplicarXpDomador(idle.jogador, resumo.xp);
   const xpOniricos = resumo.xpOniricos ?? Math.max(0, Math.round((resumo.xp || 0) * 3.5));
   const oniricosXp = xpOniricos > 0
     ? membrosFormacao(idle).map(({ m, idx, vaga }) => ({

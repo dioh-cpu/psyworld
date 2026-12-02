@@ -17,8 +17,10 @@ import { concluirFaseCampanhaMini } from './regiao1-campanha-mini-regras.js';
 import { criarEstadoInicial, serializarEstado, desserializarEstado } from './regiao1-estado.js';
 import { garantirEstadoIdle } from './regiao1-idle.js';
 import { expDe, invocarMultiplo, invocarPremioTutorial11, invocacoesGratisDe } from './regiao1-exp-regras.js';
-import { concederReliquia, reliquiasDe } from './regiao1-reliquias-regras.js';
+import { concederReliquia, reliquiasDe, reforcarReliquia } from './regiao1-reliquias-regras.js';
 import { darPocao, usarPocao } from './regiao1-halloween-regras.js';
+import { concluirAndarTorreElemental } from './regiao1-torres-regras.js';
+import { concluirCalaboucoNivel } from './regiao1-calaboucos-regras.js';
 import { validateSave } from '../../../api/_lib/confusion-save-lib.js';
 
 const novoSave = () => {
@@ -131,7 +133,7 @@ test('Treino conta uma subida real de Onírico por poção e vitória, nunca rec
   darPocao(s, 'pocao_xp_p', 3);
   equipe[0].nivel = 5; // +80 sobe um nível.
   assert.equal(usarPocao(s,'alvo-invalido','pocao_xp_p').ok,false);
-  assert.ok(usarPocao(s,'domador','pocao_xp_p').ok);
+  assert.equal(usarPocao(s,'domador','pocao_xp_p').ok,false); // Poção de Onírico não é aceita pelo Domador.
   assert.equal(acao(),0);
   assert.ok(usarPocao(s,'u2','pocao_xp_p').ok); // nível alto: XP sem subir.
   assert.equal(acao(),0);
@@ -168,10 +170,13 @@ test('Chamado conta pelo resultado real no Permanente, inclui grátis/tutorial s
   assert.equal(acao(),10);
   assert.equal(expDe(s).tickets,0);
   assert.equal(expDe(s).gratis.saldo,0);
+  s.idle.campanhaMini.fases['1-4'] = { vencida: true };
+  const chamado = iniciarParalela(s, 'par_1_9');
+  assert.equal(chamado.progressoAcao, 0); // as 10 invocações do tutorial ocorreram antes da missão
+  assert.equal(avancarEtapaParalela(s, 'par_1_9').acaoPendente, true);
   expDe(s).gratis.saldo = 1;
   assert.equal(invocarMultiplo(s,1,() => 0.24).qtd,1);
   assert.equal(acao(),11);
-  s.idle.campanhaMini.fases['1-4'] = { vencida: true };
   const antes = structuredClone(s.recompensas);
   assert.equal(avancarEtapaParalela(s,'par_1_9').etapaAtual.tipo,'batalha');
   assert.deepEqual(s.recompensas,antes);
@@ -242,4 +247,80 @@ test('Marco de 30★ em um capítulo paga cinco tickets permanentes uma vez e n�
   assert.equal(e.ticketsSemanais || 0, semanais);
   assert.equal(CATALOGO_MARCOS.find(item => item.id === 'marco_est_30_5').premio.ticketsPermanentes, 3);
   assert.equal(CATALOGO_MARCOS.find(item => item.id === 'marco_est_30_12').premio.ticketsPermanentes, 5);
+});
+
+test('Forja aceita só reforços reais após aceitar; preserva etapas antigas e pagamento único', () => {
+  const s = novoSave(), id = 'par_1_4';
+  const abrir = save => listarParalelasCapitulo(save, 1).find(p => p.id === id);
+  assert.equal(iniciarParalela(s, id).ok, false);
+  s.idle.campanhaMini.fases['1-1'] = { vencida: true, estrelas: 3 };
+  const rel = concederReliquia(s, { elemento: 'fogo', raridade: 'rara', rng: () => 0.1 }).reliquia;
+  s.recompensas.gold = 100_000;
+  reliquiasDe(s).poReforco = 100_000;
+  for (let n = 0; n < 5; n++) assert.equal(reforcarReliquia(s, rel.id).ok, true);
+  assert.equal(avancarEtapaParalela(s, id).ok, false); // não aceita silenciosamente pelo botão
+  assert.equal(iniciarParalela(s, id).progressoAcao, 0);
+  assert.equal(abrir(s).etapaAtual.texto, 'Fortalecer relíquias 5 vezes');
+  assert.equal(abrir(s).acaoPronta, false);
+  assert.equal(abrir(s).acaoHistoricoLegado, false);
+  assert.equal(avancarEtapaParalela(s, id, { venceu: true }).progresso, 0); // não passa mesmo com flag de vitória
+  assert.equal(reforcarReliquia(s, 'nao-e-reliquia').ok, false);
+  assert.equal(abrir(s).progressoAcao, 0);
+  assert.equal(reforcarReliquia(s, rel.id).ok, true);
+  let rest = desserializarEstado(serializarEstado(s));
+  assert.equal(abrir(rest).progressoAcao, 1);
+  assert.equal(iniciarParalela(rest, id).progressoAcao, 1); // reabrir não redefine início
+  for (let n = 0; n < 4; n++) assert.equal(reforcarReliquia(rest, rel.id).ok, true);
+  assert.equal(abrir(rest).acaoPronta, true);
+  assert.equal(avancarEtapaParalela(rest, id).etapaAtual.tipo, 'batalha');
+  assert.equal(avancarEtapaParalela(rest, id).ok, false);
+  assert.equal(avancarEtapaParalela(rest, id, { venceu: true }).concluida, true);
+  assert.equal(avancarEtapaParalela(rest, id, { venceu: true }).jaConcluida, true);
+  delete missoesDe(s).paralelasInicioAcao[id]; // save anterior ao snapshot por missão
+  rest = desserializarEstado(serializarEstado(s));
+  assert.equal(abrir(rest).acaoHistoricoLegado, true);
+  assert.equal(abrir(rest).progressoAcao, 5);
+  assert.equal(abrir(rest).acaoPronta, true);
+});
+
+test('Marcha usa só vitórias jogadas no próprio capítulo após aceitar, com derrota/repetição idêntica excluídas', () => {
+  let s = novoSave();
+  const id = 'par_1_6';
+  s.idle.campanhaMini.fases['1-2'] = { vencida: true };
+  assert.equal(iniciarParalela(s, id).progressoAcao, 0);
+  s = desserializarEstado(serializarEstado(s));
+  assert.equal(listarParalelasCapitulo(s, 1).find(p => p.id === id).acaoHistoricoLegado, false); // snapshot zero persiste
+  const win = { fim: 'vitoria', aliados: [{ hp: 10, classe: 'guerreiro', elemento: 'fogo' }] };
+  concluirFaseCampanhaMini(s, '1-1', { ...win, fim: 'derrota' }, { batalhaId: 'lose' });
+  registrarMarco(s, 'campanha_fase', { faseId: '2-1', capitulo: 2 });
+  assert.equal(avancarEtapaParalela(s, id).progresso, 0);
+  const op = { batalhaId: 'win1' };
+  assert.ok(concluirFaseCampanhaMini(s, '1-1', win, op).venceu);
+  assert.ok(concluirFaseCampanhaMini(s, '1-1', win, op).jaPago);
+  assert.equal(avancarEtapaParalela(s, id).progresso, 1);
+  assert.ok(concluirFaseCampanhaMini(s, '1-1', win, { batalhaId: 'win2' }).venceu);
+  assert.equal(avancarEtapaParalela(s, id).etapaAtual.tipo, 'batalha');
+});
+
+test('Vitórias reais na Torre e no Calabouço cumprem Ascensão e Caça, sem contar derrota nem duplicata', () => {
+  const s = novoSave();
+  const torre = 'par_1_7', caca = 'par_1_8';
+  for (const n of [3, 4]) s.idle.campanhaMini.fases['1-' + n] = { vencida: true };
+  assert.ok(iniciarParalela(s, torre).ok);
+  assert.ok(iniciarParalela(s, caca).ok);
+  assert.equal(avancarEtapaParalela(s, torre).progresso, 0);
+  assert.equal(avancarEtapaParalela(s, caca).progresso, 0);
+  concluirAndarTorreElemental(s, 'chama', 1, { venceu: false }, { batalhaId: 'torre-perdeu' });
+  concluirCalaboucoNivel(s, 'forja-rubra', 1, { venceu: false }, { batalhaId: 'calabouco-perdeu' });
+  assert.equal(avancarEtapaParalela(s, torre).progresso, 0);
+  assert.equal(avancarEtapaParalela(s, caca).progresso, 0);
+  for (const n of [1, 2]) {
+    const op = { batalhaId: 'torre-' + n, rng: () => 0.99 };
+    assert.ok(concluirAndarTorreElemental(s, 'chama', n, { venceu: true }, op).venceu);
+    assert.ok(concluirAndarTorreElemental(s, 'chama', n, { venceu: true }, op).jaPago);
+    if (n === 1) assert.equal(avancarEtapaParalela(s, torre).progresso, 1);
+  }
+  assert.equal(avancarEtapaParalela(s, torre).etapaAtual.tipo, 'batalha');
+  assert.ok(concluirCalaboucoNivel(s, 'forja-rubra', 1, { venceu: true }, { batalhaId: 'calabouco-1' }).venceu);
+  assert.equal(avancarEtapaParalela(s, caca).etapaAtual.tipo, 'batalha');
 });

@@ -73,12 +73,10 @@ export function podeAbrirPilotoIdleAgua(urlIdle) {
 const CAMINHOS_POCAO_XP = '../../../assets/confusion/interface/eventos/halloween/itens';
 const escMochila = (valor) => String(valor ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const ICONE_ALVO_POCAO_XP = {
-  domador: '../../../assets/confusion/interface/descanso-v1/avatar-azazel.webp',
   onirico: '../../../assets/confusion/interface/descanso-v1/icones/equipe.png',
 };
 
-// O save antigo já guarda um único estoque em idle.hw.pocoes. A mochila mostra
-// as duas formas de uso sem duplicar nem migrar esse saldo compartilhado.
+// Exibe o estoque legado de poções de Onírico sem criar um estoque de Domador.
 export function itensPocoesXpParaMochila(pocoes = {}) {
   return Object.entries(POCOES).flatMap(([id, def]) => {
     const qtd = Math.max(0, Math.floor(Number(pocoes?.[id]) || 0));
@@ -88,23 +86,13 @@ export function itensPocoesXpParaMochila(pocoes = {}) {
     return [
       {
         id,
-        nome: `${def.nome} · Domador`,
-        cat: 'XP Domador',
-        qtd,
-        alvo: 'domador',
-        ic,
-        icAlvo: ICONE_ALVO_POCAO_XP.domador,
-        desc: `${def.nome} (+${def.xp.toLocaleString('pt-BR')} XP) para o Domador. Saldo compartilhado com as poções que podem ser usadas nos Oníricos.`,
-      },
-      {
-        id,
         nome: `${def.nome} · Onírico`,
         cat: 'XP Onírico',
         qtd,
         alvo: 'onirico',
         ic,
         icAlvo: ICONE_ALVO_POCAO_XP.onirico,
-        desc: `${def.nome} (+${def.xp.toLocaleString('pt-BR')} XP) para um Onírico. Saldo compartilhado com as poções que podem ser usadas no Domador.`,
+        desc: `${def.nome} (+${def.xp.toLocaleString('pt-BR')} XP) para um Onírico. Não é uma poção do Domador principal.`,
       },
     ];
   });
@@ -1235,7 +1223,7 @@ export function criarControladorIdleUI(ctx) {
         { nome: 'Doces de Halloween', cat: 'Evento', qtd: idle.hw?.doces || 0, desc: 'Compram itens na Loja da Torre de Halloween.', ic: '../../../assets/confusion/interface/eventos/halloween/itens/doce.webp' },
       ];
       const listaItens = [...tickets, ...mats, ...itensOf, ...pocoes];
-      itensEl.innerHTML = `${pocoes.length ? '<p class="sub mochila-pocoes-info">As categorias Domador e Onírico usam o mesmo estoque de poções do save.</p>' : ''}<div class="mv1-grade">${listaItens.map((it) => `
+      itensEl.innerHTML = `${pocoes.length ? '<p class="sub mochila-pocoes-info">As poções de XP de Onírico não podem ser usadas no Domador principal.</p>' : ''}<div class="mv1-grade">${listaItens.map((it) => `
         <button type="button" class="mv1-slot" data-item-nome="${escMochila(it.nome)}" data-item-cat="${escMochila(it.cat)}" data-item-qtd="${escMochila(it.qtd)}" data-item-ic="${escMochila(it.ic || '')}" data-item-icone-alvo="${escMochila(it.icAlvo || '')}" data-item-alvo="${escMochila(it.alvo || '')}" data-item-desc="${escMochila(it.desc)}">
           ${it.ic ? (it.icAlvo
             ? `<span class="mv1-item-icone"><img src="${it.ic}" alt=""><img class="mv1-item-alvo" src="${it.icAlvo}" alt=""></span>`

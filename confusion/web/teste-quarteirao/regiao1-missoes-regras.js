@@ -139,18 +139,22 @@ export const MISSOES_PARALELAS_CATALOGO = CAPITULOS_CAMPANHA_MINI.flatMap((cap) 
     const fBase = cap.fases[Math.min(cap.fases.length - 1, reqNum - 1)];
     const titulo = `${mod.sufixo} · ${cap.nome}`;
     const acaoMod = ACOES_PARALELAS_MODELOS[mod.acaoIdx % ACOES_PARALELAS_MODELOS.length];
+    const textoAcao = acaoMod.tipoAcao === 'vencer_batalha_campanha'
+      ? `${acaoMod.texto(acaoMod.metaBase)} deste capítulo`
+      : acaoMod.tipoAcao === 'invocar_banner'
+        ? 'Realizar 1 invocação no Banner Permanente' : acaoMod.texto(acaoMod.metaBase);
     return {
       id: `par_${cNum}_${ordem}`,
       capitulo: cNum,
       ordem,
       faseRequisitoId: `${cNum}-${reqNum}`,
       titulo,
-      objetivo: `${acaoMod.texto(acaoMod.metaBase)} em ${cap.nome} (requer fase ${cNum}-${reqNum}).`,
+      objetivo: `${textoAcao} (requer fase ${cNum}-${reqNum}).`,
       npc: npcPadrao,
       elemento: cap.elemento,
-      acaoObrigatoria: { tipo: acaoMod.tipoAcao, meta: acaoMod.metaBase, desc: acaoMod.texto(acaoMod.metaBase) },
+      acaoObrigatoria: { tipo: acaoMod.tipoAcao, meta: acaoMod.metaBase, desc: textoAcao },
       etapas: [
-        { id: 'acao', tipo: 'acao', tipoAcao: acaoMod.tipoAcao, meta: acaoMod.metaBase, titulo: acaoMod.texto(acaoMod.metaBase) },
+        { id: 'acao', tipo: 'acao', tipoAcao: acaoMod.tipoAcao, meta: acaoMod.metaBase, titulo: textoAcao, texto: textoAcao },
         { id: 'b1', tipo: 'batalha', titulo: `${titulo} — Confronto`, inimigos: fBase.inimigos.slice(0, 2) },
       ],
       recompensa: {
@@ -245,6 +249,7 @@ export function missoesDe(save) {
   m.paralelasAtivas ||= {};
   m.paralelasConcluidas ||= {};
   m.acoesParalelas ||= {};
+  m.paralelasInicioAcao ||= {};
   m.campanhaNpcs ||= {};
   m.enfeitesRefugio ||= {};
   m.titulos ||= {};
@@ -281,6 +286,19 @@ export function paralelaDesbloqueada(save, missaoId) {
   return Boolean(campanhaMiniDe(save).fases[def.faseRequisitoId]?.vencida);
 }
 
+const chaveAcaoParalela = (def, etapa) => etapa.tipoAcao === 'vencer_batalha_campanha'
+  ? `${etapa.tipoAcao}:${def.capitulo}` : etapa.tipoAcao;
+function dadosAcaoParalela(m, def, etapa, ativa) {
+  if (etapa?.tipo !== 'acao') return {};
+  const metaAcao = etapa.meta || 1;
+  const acaoHistoricoLegado = ativa && !Object.hasOwn(m.paralelasInicioAcao, def.id);
+  const chave = acaoHistoricoLegado ? etapa.tipoAcao : chaveAcaoParalela(def, etapa);
+  const atual = Number(m.acoesParalelas[chave]) || 0;
+  const inicio = Number(m.paralelasInicioAcao[def.id]) || 0;
+  const progressoAcao = ativa ? Math.max(0, Math.min(metaAcao, atual - inicio)) : 0;
+  return { metaAcao, progressoAcao, acaoPronta: progressoAcao >= metaAcao, acaoHistoricoLegado };
+}
+
 export function listarParalelasCapitulo(save, capitulo) {
   const m = missoesDe(save);
   return MISSOES_PARALELAS_CATALOGO.filter((p) => p.capitulo === capitulo).map((p) => {
@@ -297,6 +315,7 @@ export function listarParalelasCapitulo(save, capitulo) {
       reliquiaPendente: concluida && p.id === MARE_NAS_REDES_ID && m.reliquiaMareNasRedesPendente === true,
       etapaIdx: passo,
       etapaAtual: concluida ? null : (p.etapas[passo] || null),
+      ...dadosAcaoParalela(m, p, concluida ? null : p.etapas[passo], ativa),
       enfeiteDesbloqueado: Boolean(m.enfeitesRefugio[p.enfeiteCapitulo.id]),
     };
   });
@@ -308,9 +327,14 @@ export function iniciarParalela(save, missaoId) {
   if (!paralelaDesbloqueada(save, missaoId)) return { ok: false, motivo: `Conclua a fase ${def.faseRequisitoId} antes.` };
   const m = missoesDe(save);
   if (m.paralelasConcluidas[missaoId]) return { ok: false, jaConcluida: true, motivo: 'Missão já concluída.' };
-  if (m.paralelasAtivas[missaoId] == null) m.paralelasAtivas[missaoId] = 0;
+  if (m.paralelasAtivas[missaoId] == null) {
+    m.paralelasAtivas[missaoId] = 0;
+    const etapa = def.etapas[0];
+    if (etapa?.tipo === 'acao') m.paralelasInicioAcao[missaoId] = Number(m.acoesParalelas[chaveAcaoParalela(def, etapa)]) || 0;
+  }
   const idx = m.paralelasAtivas[missaoId];
-  return { ok: true, missao: def, etapaIdx: idx, etapaAtual: def.etapas[idx] || null };
+  const etapaAtual = def.etapas[idx] || null;
+  return { ok: true, missao: def, etapaIdx: idx, etapaAtual, ...dadosAcaoParalela(m, def, etapaAtual, true) };
 }
 
 function concederReliquiaParalela(save, def) {
@@ -337,20 +361,20 @@ export function avancarEtapaParalela(save, missaoId, resultadoBatalha = null) {
   const m = missoesDe(save);
   if (m.paralelasConcluidas[missaoId]) return { ok: false, jaConcluida: true, motivo: 'Missão já paga.' };
   if (!paralelaDesbloqueada(save, missaoId)) return { ok: false, motivo: `Conclua a fase ${def.faseRequisitoId} antes.` };
-  if (m.paralelasAtivas[missaoId] == null) m.paralelasAtivas[missaoId] = 0;
+  if (m.paralelasAtivas[missaoId] == null) return { ok: false, motivo: 'Aceite a missão antes de avançar.' };
 
   const idx = m.paralelasAtivas[missaoId];
   const etapa = def.etapas[idx];
   if (!etapa) return { ok: false, motivo: 'Etapa inválida.' };
   if (etapa.tipo === 'acao') {
-    const feito = Number(m.acoesParalelas?.[etapa.tipoAcao]) || 0;
-    if (feito < (etapa.meta || 1)) {
+    const { progressoAcao: feito, metaAcao } = dadosAcaoParalela(m, def, etapa, true);
+    if (feito < metaAcao) {
       return {
         ok: false,
         acaoPendente: true,
         progresso: feito,
-        meta: etapa.meta || 1,
-        motivo: `Objetivo pendente: ${etapa.titulo} (${feito}/${etapa.meta || 1}).`,
+        meta: metaAcao,
+        motivo: `Objetivo pendente: ${etapa.titulo} (${feito}/${metaAcao}).`,
       };
     }
   }
@@ -365,11 +389,16 @@ export function avancarEtapaParalela(save, missaoId, resultadoBatalha = null) {
   const prox = idx + 1;
   if (prox < def.etapas.length) {
     m.paralelasAtivas[missaoId] = prox;
-    return { ok: true, concluida: false, etapaIdx: prox, etapaAtual: def.etapas[prox] };
+    const etapaAtual = def.etapas[prox];
+    if (etapaAtual.tipo === 'acao') {
+      m.paralelasInicioAcao[missaoId] = Number(m.acoesParalelas[chaveAcaoParalela(def, etapaAtual)]) || 0;
+    } else delete m.paralelasInicioAcao[missaoId];
+    return { ok: true, concluida: false, etapaIdx: prox, etapaAtual, ...dadosAcaoParalela(m, def, etapaAtual, true) };
   }
 
   // Última etapa concluída: paga prêmio único + título + checa enfeite do capítulo
   delete m.paralelasAtivas[missaoId];
+  delete m.paralelasInicioAcao[missaoId];
   m.paralelasConcluidas[missaoId] = true;
   save.recompensas = save.recompensas || { gold: 0, diamantes: 0, xp: 0 };
   save.recompensas.diamantes += def.recompensa.diamantes || 0;
@@ -518,6 +547,12 @@ export function registrarMarco(save, tipo, dados = {}) {
     invocacao: 'invocar_banner',
   };
   if (mapaAcao[tipo]) registrarAcaoParalela(save, mapaAcao[tipo], qtd);
+  if (tipo === 'campanha_fase') {
+    const capitulo = Number(dados.capitulo ?? String(dados.faseId || '').split('-')[0]);
+    if (Number.isInteger(capitulo) && capitulo >= 1 && capitulo <= 12) {
+      registrarAcaoParalela(save, `vencer_batalha_campanha:${capitulo}`, qtd);
+    }
+  }
 
   return sincronizarMarcosDoSave(save);
 }

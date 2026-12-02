@@ -1,8 +1,8 @@
 // Evento de Halloween (interface): Banner Mensal com contador e garantias, coleção e progressão, Torre de 4 × 100 andares,
-// Loja da Torre e poções de XP. Regras em regiao1-halloween-regras.js; dados em regiao1-halloween-dados.js.
+// e Loja da Torre. Regras em regiao1-halloween-regras.js; dados em regiao1-halloween-dados.js.
 import * as H from './regiao1-halloween-regras.js';
 import { EDICAO, BANNER_HW, LINHAGENS_HW, LOJA_TORRE, TORRE, formaDoTier, BONUS_TIER, ARTES_HW, arteDoIndividuo } from './regiao1-halloween-dados.js';
-import { POCOES, nivelDe, aplicarXp, tierDe, estrelasDe, faixaEstrela, bonusEstrelas, infoClasse } from './regiao1-progressao.js';
+import { POCOES, aplicarXp, tierDe, estrelasDe, faixaEstrela, bonusEstrelas, infoClasse } from './regiao1-progressao.js';
 import { KITS } from './regiao1-batalha-habilidades.js';
 import { membrosFormacao } from './regiao1-exp-regras.js';
 import { revelarInvocacao } from './regiao1-revelacao.js';
@@ -110,8 +110,8 @@ export function iniciarHalloween({ getSave, salvar, mostrarToast, abrirModal, fe
   const modal = document.createElement('div'); modal.id = 'modal-hw'; modal.className = 'modal-bg';
   modal.innerHTML = '<div class="modal-card hw-card" role="dialog" aria-modal="true"><header class="modal-head"><h3>🎃 Halloween</h3><button class="btn-fechar" id="hw-fechar" aria-label="Fechar">✕</button></header><nav class="abas" id="hw-abas"></nav><div class="corpo" id="hw-corpo"></div></div>';
   document.body.append(modal); const $ = (q) => modal.querySelector(q);
-  const ABAS = ['Banner', 'Coleção', 'Torre', 'Loja', 'Poções'];
-  let aba = 0, confirmar = null, ultimos = [], dif = 1, alvoPocao = 'domador', autoAvancar = false, emTorre = null, verCapaHW = false;
+  const ABAS = ['Banner', 'Coleção', 'Torre', 'Loja'];
+  let aba = 0, confirmar = null, ultimos = [], dif = 1, autoAvancar = false, emTorre = null, verCapaHW = false;
 
   // Banner abre assim que a conta entra (com a edição ativa); a Torre continua pedindo "O que a maré devolveu"
   const liberado = () => H.eventoAtivo();
@@ -209,24 +209,14 @@ export function iniciarHalloween({ getSave, salvar, mostrarToast, abrirModal, fe
     const h = hw();
     return `<img class="capa" src="../../../${ARTES_HW.loja}" alt="Loja"><div class="bl"><h4>Loja da Torre · saldo ${I(ARTES_HW.doce)} ${h.doces}</h4><p class="mut">Use Doces de Halloween para comprar itens na Loja da Torre.</p>${LOJA_TORRE.map((it) => `<p>${esc(it.nome)} — <b>${it.custo}🍬</b> <button class="btn-sec" data-loja="${it.id}" ${h.doces >= it.custo ? '' : 'disabled'}>Comprar</button></p>`).join('')}</div>`;
   }
-  function abaPocoes() {
-    const h = hw(), eq = save().idle.equipe || [];
-    const alvos = [['domador', `Domador (nv.${nivelDe(save().idle.jogador.xp)})`], ...eq.map((m, i) => [String(i), `${m.especie} (nv.${m.nivel || 1})`])];
-    let s = `<div class="bl"><h4>Poções de XP</h4><p class="mut">Caem em combate, saem da Oficina dos Reinos, das expedições e de missões. O XP excedente é preservado quando sobe vários níveis.</p><p>Alvo: <select id="hw-alvo">${alvos.map(([v, t]) => `<option value="${v}" ${v === alvoPocao ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></p></div>`;
-    for (const [id, p] of Object.entries(POCOES)) {
-      const n = h.pocoes[id] || 0, pv = H.previsaoPocao(save(), alvoPocao, id);
-      s += `<div class="bl"><p>${I(ARTES_HW[id] || '', 'ico')} <b>${esc(p.nome)}</b> × ${n} · +${p.xp.toLocaleString('pt-BR')} XP</p>${pv ? `<p>Previsão: nível <b>${pv.antes} → ${pv.depois}</b> (+${pv.subiu}), sobra ${pv.sobra}/${pv.proximo} XP</p>` : ''}<div class="ln"><button class="btn-pri" data-pocao="${id}" ${n ? '' : 'disabled'}>Usar</button></div></div>`;
-    }
-    return s;
-  }
   function render(zerarScroll = false) {
     $('#hw-abas').innerHTML = ABAS.map((a, i) => `<button class="btn-sec" aria-selected="${i === aba}" data-aba="${i}">${a}</button>`).join('');
-    $('#hw-corpo').innerHTML = (aba === 0 && ultimos.length ? `<div class="ln"><button class="btn-pri" data-rever-hw="1">🃏 ${reveladosHW.length && reveladosHW.every(Boolean) ? 'Rever cartas' : 'Revelar cartas'}</button></div>` : '') + [abaBanner, abaColecao, abaTorre, abaLoja, abaPocoes][aba]();
+    $('#hw-corpo').innerHTML = (aba === 0 && ultimos.length ? `<div class="ln"><button class="btn-pri" data-rever-hw="1">🃏 ${reveladosHW.length && reveladosHW.every(Boolean) ? 'Rever cartas' : 'Revelar cartas'}</button></div>` : '') + [abaBanner, abaColecao, abaTorre, abaLoja][aba]();
     if (zerarScroll) $('#hw-corpo').scrollTop = 0;
   }
   function abrir(a = aba) {
     if (emTorre && tela.ativa() && tela.minimizada()) { tela.restaurar(); return; } // voltar à Torre reabre a arena da luta em segundo plano
-    if (batalhaBloqueando() || tela.aberta()) return; aba = a; confirmar = null; verCapaHW = false; render(true); abrirModal('modal-hw');
+    if (batalhaBloqueando() || tela.aberta()) return; aba = Number.isInteger(a) && a >= 0 && a < ABAS.length ? a : 0; confirmar = null; verCapaHW = false; render(true); abrirModal('modal-hw');
   }
 
   // ---------- Torre: entrar com carregamento e arena em tela inteira ----------
@@ -276,7 +266,7 @@ export function iniciarHalloween({ getSave, salvar, mostrarToast, abrirModal, fe
     if (d.hwRefugio) { fecharModal('modal-hw'); window.regiaoExp?.abrir?.('descanso'); return; }
     if (d.hwAdventurer) { fecharModal('modal-hw'); window.regiaoExp?.abrir?.('oniricos'); return; }
     if (d.hwCapa) { verCapaHW = !verCapaHW; render(); return; }
-    if (d.aba !== undefined) { aba = Number(d.aba); confirmar = null; render(true); return; }
+    if (d.aba !== undefined) { const i = Number(d.aba); if (Number.isInteger(i) && i >= 0 && i < ABAS.length) { aba = i; confirmar = null; render(true); } return; }
     if (d.cancelar) { confirmar = null; render(); return; }
     if (d.inv) {
       const r = H.invocarHW(save(), Number(d.inv));
@@ -298,9 +288,7 @@ export function iniciarHalloween({ getSave, salvar, mostrarToast, abrirModal, fe
     if (t.id === 'hw-auto') { autoAvancar = t.checked; return; }
     if (d.entrar) { entrarAndar(dif, Number(d.entrar)); return; }
     if (d.loja) { const r = H.comprarLoja(save(), d.loja, { acelerador: () => { save().idle.aceleradores = (save().idle.aceleradores || 0) + 1; }, materiais: () => { const st = save().idle.estrategia?.r1; if (st) { st.materiais.madeira = (st.materiais.madeira || 0) + 20; st.materiais.pedra = (st.materiais.pedra || 0) + 20; } } }); mostrarToast(r.ok ? `Comprado: ${r.item.nome}` : r.motivo, 2600); salvar(); if (r.ok && r.item?.moeda === 'diamantes') atualizarHud(); render(); return; }
-    if (d.pocao) { const r = H.usarPocao(save(), alvoPocao, d.pocao); mostrarToast(r.ok ? `Nível ${r.antes} → ${r.depois} (sobra ${r.sobra} XP)` : r.motivo, 3000); salvar(); render(); }
   });
-  modal.addEventListener('change', (e) => { if (e.target.id === 'hw-alvo') { alvoPocao = e.target.value; render(); } });
 
   // poções fabricadas na Oficina dos Reinos vão para a mochila
   setInterval(() => {

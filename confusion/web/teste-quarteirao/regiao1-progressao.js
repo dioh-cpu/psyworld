@@ -60,6 +60,17 @@ export function nivelDomadorDe(xp) {
   return lo;
 }
 
+// Pontos de Vínculo afetam o XP ganho em combate.
+export const multiplicadorXpDomador = (jogador) => 1 + (jogador?.atributos?.vin || 0) * 0.03;
+
+export function aplicarXpDomador(jogador, xp) {
+  const saldo = Math.max(0, Number(jogador.xp) || 0);
+  const antes = nivelDomadorDe(saldo);
+  jogador.xp = saldo + Math.max(0, Math.round(Number(xp) || 0));
+  const depois = nivelDomadorDe(jogador.xp);
+  return { antes, depois, subiu: depois - antes, sobra: jogador.xp - xpTotalDomador(depois), proximo: xpParaDomador(depois) };
+}
+
 // Poções de XP (podem cair em combate, ser fabricadas na Oficina dos Reinos e vir de missões)
 export const POCOES = {
   // A primeira vitória já entrega uma pequena: um degrau de XP no nível inicial (5).
@@ -67,11 +78,11 @@ export const POCOES = {
   pocao_xp_m: { nome: 'Poção de XP média', icone: '⚗️', xp: 12000 },
   pocao_xp_g: { nome: 'Poção de XP grande', icone: '🍶', xp: 90000 },
 };
-// Regra oficial de uso das Poções de XP: sem limite diário (limitado pelo saldo), elegível para qualquer Onírico possuído (equipe/banco) ou Domador.
+// Regra oficial de uso das Poções de XP: sem limite diário (limitado pelo saldo), elegível para qualquer Onírico possuído (equipe/banco) no fluxo geral.
 export const POCOES_XP_CFG = {
   usosPorDia: null,
   maxPorClique: 50,
-  alvosElegiveis: 'qualquer_onirico_ou_domador',
+  alvosElegiveis: 'qualquer_onirico',
   preservaExcedente: true,
   pocoes: POCOES,
 };

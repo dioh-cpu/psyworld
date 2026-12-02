@@ -20,12 +20,12 @@ test('1. Escolhas iniciais: apenas Brasinha, Gotalume e Sementil (sem Penumbrio 
   assert.equal(nomesPool.has('Solinho'), false);
 });
 
-test('2. Poção de XP: valores, usos sem limite diário e qualquer Onírico (por índice ou uid) ou Domador', () => {
+test('2. Poção de XP: valores, usos sem limite diário e qualquer Onírico (por índice ou uid), não o Domador principal', () => {
   assert.equal(POCOES.pocao_xp_p.xp, 80);
   assert.equal(POCOES.pocao_xp_m.xp, 12000);
   assert.equal(POCOES.pocao_xp_g.xp, 90000);
   assert.equal(POCOES_XP_CFG.usosPorDia, null);
-  assert.equal(POCOES_XP_CFG.alvosElegiveis, 'qualquer_onirico_ou_domador');
+  assert.equal(POCOES_XP_CFG.alvosElegiveis, 'qualquer_onirico');
 
   const save = {
     idle: {

@@ -1,7 +1,7 @@
 // Regras do evento sazonal de Halloween: banner com contador e garantias, tickets separados, doces, Torre de 4
 // dificuldades × 100 andares com marcos pagos uma única vez, loja da Torre e poções de XP. Estado em save.idle.hw.
 import { EDICAO, BANNER_HW, LINHAGENS_HW, DOCES, LOJA_TORRE, TORRE, RENOMEAR_HW } from './regiao1-halloween-dados.js';
-import { aplicarXp, previsaoXp, POCOES, nivelDe, xpTotal, migrarProgressaoOniricos, bonusCombateIndividuo, estrelasIniciais } from './regiao1-progressao.js';
+import { aplicarXp, previsaoXp, POCOES, xpTotal, migrarProgressaoOniricos, bonusCombateIndividuo, estrelasIniciais } from './regiao1-progressao.js';
 import { ganharXpPasse } from './regiao1-passe-regras.js';
 
 // Saves anteriores: nomes provisórios viram os definitivos; preserva estrelas/tier e garante id estável (para Equipes)
@@ -190,9 +190,9 @@ export function comprarLoja(save, id, aplicar = {}, { agoraMs = Date.now() } = {
 let _ganchoMarcoPocao = null;
 export function registrarGanchoMarcoPocao(fn) { _ganchoMarcoPocao = typeof fn === 'function' ? fn : null; }
 
-// ---------- poções de XP (Domador ou qualquer Onírico da equipe/banco, por índice ou uid), preservando o excedente ----------
+// ---------- poções de XP (Onírico da equipe/banco, por índice ou uid), preservando o excedente ----------
 export function alvoXp(save, alvo) {
-  if (alvo === 'domador') { const j = save.idle.jogador; return { obj: { nivel: nivelDe(j.xp), xp: j.xp }, salvar: (o) => { j.xp = o.xp; } }; }
+  if (alvo === 'domador') return null;
   let m = null;
   if (typeof alvo === 'string' && !/^\d+$/.test(alvo)) {
     m = (save.idle?.equipe || []).find((u) => u?.uid === alvo)
@@ -214,6 +214,7 @@ export function podeUsarPocao(save, alvo, pocao, qtd = 1) {
   const h = hwDe(save);
   const saldo = Math.max(0, Math.floor(Number(h.pocoes[pocao]) || 0));
   if (!POCOES[pocao]) return { ok: false, motivo: 'Poção inválida.', saldo };
+  if (alvo === 'domador') return { ok: false, motivo: 'Esta poção de XP é de Onírico e não pode ser usada no Domador principal.', saldo };
   if (saldo < n) return { ok: false, motivo: `Faltam poções (precisa ${n}, saldo ${saldo}).`, saldo };
   const a = alvoXp(save, alvo);
   if (!a) return { ok: false, motivo: 'Alvo inválido.', saldo };
@@ -227,7 +228,7 @@ export function usarPocao(save, alvo, pocao, qtd = 1) {
   h.pocoes[pocao] -= chk.qtd;
   const r = aplicarXp(a.obj, chk.xpTotal);
   a.salvar(a.obj);
-  if (alvo !== 'domador' && r.subiu > 0) _ganchoMarcoPocao?.(save, 'nivel_onirico', { nivel: r.depois });
+  if (r.subiu > 0) _ganchoMarcoPocao?.(save, 'nivel_onirico', { nivel: r.depois });
   return { ok: true, qtdUsada: chk.qtd, xpAplicado: chk.xpTotal, saldoRestante: h.pocoes[pocao], ...r };
 }
 export const darPocao = (save, id, n = 1) => { const h = hwDe(save); h.pocoes[id] = (h.pocoes[id] || 0) + n; };

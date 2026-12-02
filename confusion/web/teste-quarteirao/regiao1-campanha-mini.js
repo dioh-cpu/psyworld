@@ -287,6 +287,7 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
 
   let visao = 'capitulos'; // 'capitulos' | 'mapa'
   let capAtual = 1;
+  let voltarOrigem = null;
   let faseSelId = '1-1';
   let resultadoOverlay = null;
   // Só a Mini adota o HUD novo. A preferência de teste dura nesta aba e não entra no save.
@@ -333,7 +334,7 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
   function renderCapitulos() {
     const save = getSave();
     const ensino = orientarPrimeiraBatalha(save, 'Abra o Capítulo 1 e vença a fase 1-1.');
-    voltarBtn.textContent = '← Refúgio';
+    voltarBtn.textContent = voltarOrigem ? '← Missões' : '← Refúgio';
     titEl.textContent = '🗺️ Campanha Mini';
     subEl.textContent = '12 capítulos · 10 fases + fase escondida aos 30★';
     atualizarRecursosTop();
@@ -367,7 +368,7 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
     const ensino = orientarPrimeiraBatalha(save, 'Selecione a fase 1-1 e toque em Lutar.');
     const st = statusCapitulo(save, capAtual);
     if (!st) { visao = 'capitulos'; renderCapitulos(); return; }
-    voltarBtn.textContent = '← Capítulos';
+    voltarBtn.textContent = voltarOrigem ? '← Missões' : '← Capítulos';
     titEl.textContent = `Cap. ${st.capitulo} · ${st.nome}`;
     subEl.textContent = `★ ${st.estrelas}/30 · ${st.escondidaAberta ? 'Fase escondida aberta!' : 'Complete 30★ para abrir a fase escondida'}`;
     atualizarRecursosTop();
@@ -733,6 +734,7 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
     }
     if (tratarCliqueTutorialModo(t.dataset, { save: getSave(), salvar, aoFechar: () => render() })) return;
     if (t.dataset.cmVoltar) {
+      if (voltarOrigem) { fecharResultado(); fecharModal('modal-campanha-mini'); return; }
       if (visao === 'mapa') { visao = 'capitulos'; renderCapitulos(); }
       else { fecharResultado(); fecharModal('modal-campanha-mini'); window.regiaoExp?.abrir('descanso'); }
       return;
@@ -813,11 +815,17 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
     }
   });
 
-  function abrir(capitulo = null) {
+  function abrir(capitulo = null, { faseId, aoVoltar } = {}) {
     pararRepeticao();
     if (abrirPendenciaTutorial()) return;
-    if (capitulo && statusCapitulo(getSave(), capitulo)?.desbloqueado) {
+    const cap = capitulo ? statusCapitulo(getSave(), capitulo) : null;
+    const destino = faseId ? [...(cap?.fasesStatus || []), cap?.escondidaStatus]
+      .find((f) => f?.id === faseId && f.desbloqueada) : null;
+    if (faseId && !destino) return false;
+    voltarOrigem = typeof aoVoltar === 'function' ? aoVoltar : null;
+    if (cap?.desbloqueado) {
       capAtual = capitulo;
+      if (destino) faseSelId = destino.id;
       visao = 'mapa';
     } else {
       visao = 'capitulos';
@@ -826,10 +834,17 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
     if (shell) aplicarFundoTelaSobDemanda(shell, 'campanha-mini');
     render();
     abrirModal('modal-campanha-mini');
+    if (destino) voltarBtn.focus({ preventScroll: true });
+    return true;
   }
 
   function suspenderParaEquipe(ativo) {
     if (ativo) pararRepeticao();
+    if (!ativo && voltarOrigem && !modal.classList.contains('aberto')) {
+      const retorno = voltarOrigem;
+      voltarOrigem = null;
+      queueMicrotask(retorno);
+    }
     if (modal.inert === ativo) return;
     modal.inert = ativo;
     modal.classList.toggle('cm-equipe-aberta', ativo);

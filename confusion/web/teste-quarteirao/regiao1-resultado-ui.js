@@ -93,11 +93,13 @@ export function mostrarResultadoBatalha(op = {}) {
   const vitoriaMini = venceu && op.origem === 'campanha-mini';
   const premios = op.premios || {};
   const xpVal = Number(op.xpPorOnirico ?? premios.xpFormacao ?? 0) || 0;
+  const xpDomador = Math.max(0, Number(premios.xpDomador) || 0);
   const ouroVal = Math.max(0, Number(premios.ouro) || 0);
   const asset = (p) => `../../../assets/confusion/interface/${p}`;
-  const resumoTopoHtml = xpVal > 0 || ouroVal > 0
+  const resumoTopoHtml = xpVal > 0 || xpDomador > 0 || ouroVal > 0
     ? `<div class="rb-top-rewards" aria-label="Recompensas principais">
         ${xpVal > 0 ? `<div class="rb-top-reward"><svg class="rb-xp-icon" viewBox="0 0 28 28" aria-hidden="true" focusable="false"><path fill="currentColor" d="M13 1.5l2.3 8.2 8.2 2.3-8.2 2.3-2.3 8.2-2.3-8.2-8.2-2.3 8.2-2.3zM22 15.5l1.3 4.2 4.2 1.3-4.2 1.3-1.3 4.2-1.3-4.2-4.2-1.3 4.2-1.3z"/></svg><span><small>XP por Onírico</small><b>+${xpVal} XP</b></span></div>` : ''}
+        ${xpDomador > 0 ? `<div class="rb-top-reward"><span><small>XP do Domador</small><b>+${xpDomador} XP</b></span></div>` : ''}
         ${ouroVal > 0 ? `<div class="rb-top-reward"><img src="${asset('kit-v2/recursos/ouro.png')}" alt=""><span><small>Ouro</small><b>+${ouroVal}</b></span></div>` : ''}
       </div>`
     : '';

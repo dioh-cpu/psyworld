@@ -2,7 +2,7 @@
 // Onírico, ordem dos turnos, e no rodapé até 3 habilidades do Onírico da vez (ícone, nome, custo e recarga). Os efeitos vêm de
 // regiao1-vfx.js, disparados uma única vez por evento. `criarArena` serve à Estratégia, aos Reinos e à Campanha; `criarTelaBatalha`
 // é o overlay completo usado por missões e capítulos.
-import { criarRng, criarUnidade, criarBatalha, atorAtual, executar, decidir, resumoBatalha, statsDoNivel, EFEITOS, LIMITE_ALIADOS } from './regiao1-estrategia-regras.js';
+import { criarRng, criarUnidade, criarBatalha, atorAtual, executar, decidir, resumoBatalha, statsDoNivel, bonusAtributosDomadorMini, EFEITOS, LIMITE_ALIADOS } from './regiao1-estrategia-regras.js';
 import { perfilCombateEquipamento } from './regiao1-reliquias-regras.js';
 import { arteHabilidadeEquipe } from './regiao1-equipe-arte.js';
 import { criarEstadoDomadorBatalha } from './regiao1-domadores-regras.js';
@@ -658,9 +658,10 @@ export function criarTelaBatalha() {
     const papeis = c.papeis || {};
     for (const m of c.aliados) if (m.arte) c.artes = { ...(c.artes || {}), [m.especie]: m.arte }; // arte conforme o tier do indivíduo
     if (arena && c.artes) arena = criarArena(el, { artes: c.artes });
+    const atributosDomadorMini = c.campanhaMini ? bonusAtributosDomadorMini(c.save) : null;
     const al = c.aliados.slice(0, LIMITE_ALIADOS).map((m, i) => {
       const equip = m.equip || (c.save && m.uid ? perfilCombateEquipamento(c.save, m.uid, statsDoNivel(m.nivel || 1, papeis[m.especie])) : null);
-      const u = criarUnidade({ id: `a${i}`, especie: m.especie, nivel: m.nivel || 1, lado: 'a', papeis, tier: m.tier ?? m.tierHW ?? m.raridade, estrelas: m.estrelas ?? m.stars ?? m.star, formaFase: m.formaFase, cadencia: m.cadencia, categoriaPoder: m.categoriaPoder, chefeRecrutado: m.chefeRecrutado, exclusivoBanner: m.exclusivoBanner, bonus: { ...(c.bonus || {}), ...(m.bonus || {}) }, equip, curvaNivelMiniPiloto: c.curvaNivelMiniPiloto === true, baseClasseMini: c.campanhaMini === true });
+      const u = criarUnidade({ id: `a${i}`, especie: m.especie, nivel: m.nivel || 1, lado: 'a', papeis, tier: m.tier ?? m.tierHW ?? m.raridade, estrelas: m.estrelas ?? m.stars ?? m.star, formaFase: m.formaFase, cadencia: m.cadencia, categoriaPoder: m.categoriaPoder, chefeRecrutado: m.chefeRecrutado, exclusivoBanner: m.exclusivoBanner, bonus: { ...(c.bonus || {}), ...(m.bonus || {}) }, equip, curvaNivelMiniPiloto: c.curvaNivelMiniPiloto === true, baseClasseMini: c.campanhaMini === true, atributosDomadorMini });
       if (Number.isInteger(m.vaga)) u.vaga = m.vaga;
       return u;
     });
@@ -671,7 +672,7 @@ export function criarTelaBatalha() {
     const ini = montarInimigos(c.inimigos, 'i');
     const ondas = (c.ondas || []).map((lista, k) => montarInimigos(lista, `w${k + 2}_`)); // ondas seguintes (formato de c.inimigos)
     const domador = c.domador || (c.save ? criarEstadoDomadorBatalha(c.save) : null);
-    b = criarBatalha(al, ini, { domador, ondas, campanhaMini: c.campanhaMini === true }); b.log.push(`${c.titulo}: ${ini.length} inimigo(s).`); arena.montar(b); render();
+    b = criarBatalha(al, ini, { domador, ondas, campanhaMini: c.campanhaMini === true, atributosDomadorMini }); b.log.push(`${c.titulo}: ${ini.length} inimigo(s).`); arena.montar(b); render();
     if (c.save && domador && !minimizada) {
       const tutHtml = renderBalaoTutorialModo(c.save, 'domador_batalha');
       if (tutHtml) {

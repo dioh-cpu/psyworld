@@ -2,14 +2,12 @@ import { CAMPANHA_PRINCIPAL_ATIVA } from './regiao1-acesso-campanha.js';
 // Interface de Missões (Marcos por categoria + Paralelas dos 12 capítulos + atalhos para Diárias/Temporada e Diário R1)
 import {
   listarMarcos,
-  listarMarcosPorCategoria,
   coletarMarco,
   temPremioMissaoPendente,
   listarParalelasCapitulo,
   iniciarParalela,
   avancarEtapaParalela,
   resgatarReliquiaMareNasRedes,
-  registrarAcaoParalela,
   MISSOES_CAMPANHA_NPC_CATALOGO,
 } from './regiao1-missoes-regras.js';
 import { validarContatoInteracao } from './regiao1-estado.js';
@@ -43,48 +41,52 @@ function textoPremioMarco(pr) {
   return p.join(' · ');
 }
 
+function renderMarcos(save) {
+  const todos = listarMarcos(save);
+  const prontos = todos.filter((m) => m.pronto);
+  const feitos = todos.filter((m) => m.coletado).length;
+  const rank = (m) => m.pronto ? 0 : m.coletado ? 3 : m.atual > 0 ? 1 : 2;
+  const ordenados = [...todos].sort((a, b) => rank(a) - rank(b));
+  const proximo = prontos[0] || ordenados.find((m) => !m.coletado);
+  const grupos = new Map();
+  for (const m of todos) {
+    if (!grupos.has(m.categoria)) grupos.set(m.categoria, []);
+    grupos.get(m.categoria).push(m);
+  }
+  return `<section class="mis-trilha mis-marcos">
+    <header class="mis-cabecalho"><div><small>RECOMPENSAS DE PROGRESSÃO</small><h3>Marcos de Progressão</h3>
+      <div>${feitos} de ${todos.length} resgatados · ${prontos.length} disponíveis</div>
+      <progress max="${todos.length || 1}" value="${feitos}" aria-label="Marcos resgatados"></progress>
+      </div><div class="mis-acoes"><button type="button" class="btn-sec" data-mis-abrir="diarias">Diárias &amp; Temporada</button>
+      ${CAMPANHA_PRINCIPAL_ATIVA ? '<button type="button" class="btn-sec" data-mis-abrir="diario">Diário Região 1</button>' : ''}
+      <button type="button" class="btn-pri" data-mis-coletar-tudo="1" ${prontos.length ? '' : 'disabled'}>Coletar tudo (${prontos.length})</button></div></header>
+    <div class="mis-proximo"><small>${prontos.length ? 'PRONTO PARA RESGATAR' : 'PRÓXIMO OBJETIVO'}</small>
+      <strong>${proximo ? esc(proximo.titulo) : 'Todos os marcos foram resgatados'}</strong>
+      ${proximo ? `<span>${proximo.atual}/${proximo.meta} · ${esc(textoPremioMarco(proximo.premio))}</span>` : ''}</div>
+    ${[...grupos].map(([cat, itens]) => `<section class="mis-categoria"><h4>${esc(ROTULO_CAT[cat] || cat)}</h4><div class="mis-grade-marcos">
+      ${[...itens].sort((a, b) => rank(a) - rank(b)).map((m) => {
+        const estado = m.coletado ? 'coletado' : m.pronto ? 'pronto' : m.atual > 0 ? 'andamento' : 'novo';
+        const rotulo = { coletado: 'Resgatado', pronto: 'Disponível', andamento: 'Em andamento', novo: 'Não iniciado' }[estado];
+        return `<article class="mis-marco" data-estado="${estado}">
+          <div class="mis-titulo-card"><strong>${esc(m.titulo)}</strong><span class="mis-selo">${rotulo}</span></div>
+          <progress max="${m.meta}" value="${Math.min(m.atual, m.meta)}" aria-label="${esc(m.titulo)}"></progress>
+          <div class="mis-rodape-card"><span>${m.atual}/${m.meta} · ${esc(textoPremioMarco(m.premio))}</span>
+          ${m.pronto ? `<button type="button" class="btn-pri" data-mis-coletar="${esc(m.id)}" aria-label="Coletar: ${esc(m.titulo)}">Coletar</button>` : ''}</div>
+        </article>`;
+      }).join('')}</div></section>`).join('')}
+  </section>`;
+}
+
 export function temAvisoMissoes(save) {
   return temPremioMissaoPendente(save);
 }
 
 export function renderizarPainelMissoes(save, aba, { capParalela = 1, st = {} } = {}) {
-  if (aba === 0) {
-    const todos = listarMarcos(save);
-    const prontos = todos.filter((x) => x.pronto);
-    const grupos = listarMarcosPorCategoria(save);
-    const topo = `<div class="bl" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
-      <div><b>🏆 Marcos de Progressão</b> · <span class="mut">${todos.filter((x) => x.coletado).length}/${todos.length} coletados</span></div>
-      <div style="display:flex;gap:6px;flex-wrap:wrap">
-        <button class="btn-sec" data-mis-abrir="diarias">📅 Diárias & Temporada</button>
-        ${CAMPANHA_PRINCIPAL_ATIVA ? `<button class="btn-sec" data-mis-abrir="diario">📖 Diário Região 1</button>` : ''}
-        <button class="btn-pri" data-mis-coletar-tudo="1" ${prontos.length ? '' : 'disabled'}>🎁 Coletar tudo (${prontos.length})</button>
-      </div>
-    </div>`;
-    const blocos = Object.entries(grupos).map(([cat, itens]) => {
-      const linhas = itens.map((m) => {
-        const pct = Math.min(100, Math.round((m.atual / Math.max(1, m.meta)) * 100));
-        return `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 0;border-top:1px solid rgba(255,255,255,.08)">
-          <div style="min-width:0;flex:1">
-            <div style="font-size:12px;font-weight:700;color:${m.coletado ? '#86efac' : '#f8fafc'}">${esc(m.titulo)} <span class="mut" style="font-weight:500">(${m.atual}/${m.meta})</span></div>
-            <div style="height:6px;background:#0a1528;border-radius:999px;overflow:hidden;margin:4px 0"><div style="height:100%;width:${pct}%;background:${m.coletado ? '#22c55e' : m.pronto ? '#facc15' : '#38bdf8'}"></div></div>
-            <div style="font-size:11px;color:#fde68a">${esc(textoPremioMarco(m.premio))}</div>
-          </div>
-          <button class="${m.pronto ? 'btn-pri' : 'btn-sec'}" data-mis-coletar="${esc(m.id)}" ${m.pronto ? '' : 'disabled'}>${m.coletado ? '✓ Coletado' : m.pronto ? '🎁 Coletar' : 'Em progresso'}</button>
-        </div>`;
-      }).join('');
-      const npcsHtml = `<div class="bl" style="margin-top:8px">
-    <b>🧭 Missões de NPC da Campanha (${MISSOES_CAMPANHA_NPC_CATALOGO.length})</b>
-    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">${MISSOES_CAMPANHA_NPC_CATALOGO.slice(0, 6).map((n) => `<span class="tag">${esc(n.npc || n.titulo)} · ${esc(n.tipoAcao || n.acao || 'contato')}</span>`).join('')}</div>
-  </div>`;
-
-  return `<div class="bl"><h4>${esc(ROTULO_CAT[cat] || cat)}</h4>${linhas}</div>`;
-    }).join('');
-    return topo + blocos;
-  }
+  if (aba === 0) return renderMarcos(save);
 
   // Aba 1: Paralelas por Capítulo com filtros de status, lista rolável e detalhe da missão selecionada
   const filtro = st.filtro || 'todas';
-  const seletores = CAPITULOS_CAMPANHA_MINI.map((c) => `<button class="${c.capitulo === capParalela ? 'btn-pri' : 'btn-sec'}" data-mis-cap="${c.capitulo}" style="padding:4px 8px;font-size:11px">Cap.${c.capitulo}</button>`).join('');
+  const seletores = CAPITULOS_CAMPANHA_MINI.map((c) => `<button class="${c.capitulo === capParalela ? 'btn-pri' : 'btn-sec'}" data-mis-cap="${c.capitulo}" aria-pressed="${c.capitulo === capParalela}">Cap. ${c.capitulo}</button>`).join('');
   const listaTotal = listarParalelasCapitulo(save, capParalela);
   const concluidasCap = listaTotal.filter((p) => p.concluida).length;
   const statusDe = (p) => (p.concluida ? 'concluidas' : !p.desbloqueada ? 'bloqueadas' : p.estado === 'disponivel' ? 'disponiveis' : 'andamento');
@@ -97,8 +99,10 @@ export function renderizarPainelMissoes(save, aba, { capParalela = 1, st = {} } 
     ['andamento', `Em andamento (${listaTotal.filter((p) => statusDe(p) === 'andamento').length})`],
     ['concluidas', `Concluídas (${concluidasCap})`],
     ['bloqueadas', `Bloqueadas (${listaTotal.filter((p) => statusDe(p) === 'bloqueadas').length})`],
-  ].map(([k, rot]) => `<button class="${filtro === k ? 'btn-pri' : 'btn-sec'}" data-mis-filtro="${k}" style="padding:3px 8px;font-size:10.5px">${esc(rot)}</button>`).join('');
+  ].map(([k, rot]) => `<button class="${filtro === k ? 'btn-pri' : 'btn-sec'}" data-mis-filtro="${k}" aria-pressed="${filtro === k}">${esc(rot)}</button>`).join('');
 
+  const statusRotulo = { concluidas: 'Concluída', bloqueadas: 'Bloqueada', disponiveis: 'Disponível', andamento: 'Em andamento' };
+  const rotuloDe = (p) => p.reliquiaPendente ? 'Relíquia a resgatar' : statusRotulo[statusDe(p)];
   const acaoDe = (p) => (p.concluida
     ? (p.reliquiaPendente
       ? '<button class="btn-pri" type="button" data-mis-resgatar-reliquia-mare="1">Resgatar relíquia</button>'
@@ -109,48 +113,53 @@ export function renderizarPainelMissoes(save, aba, { capParalela = 1, st = {} } 
         ? `<button class="btn-pri" data-mis-par-iniciar="${esc(p.id)}">▶ Iniciar</button>`
         : p.etapaAtual?.tipo === 'batalha'
           ? `<button class="btn-pri" data-mis-par-lutar="${esc(p.id)}">⚔️ Lutar etapa</button>`
-          : `<button class="btn-pri" data-mis-par-avancar="${esc(p.id)}">✓ Avançar etapa</button>`);
+          : p.etapaAtual?.tipo === 'acao'
+            ? `<button type="button" class="btn-pri" data-mis-par-avancar="${esc(p.id)}" ${p.acaoPronta === true ? '' : 'disabled'}>Validar objetivo</button>`
+            : `<button type="button" class="btn-pri" data-mis-par-avancar="${esc(p.id)}">Conversar</button>`);
 
   const itensLista = lista.map((p) => {
-    const ativo = sel && sel.id === p.id;
-    const stTag = p.concluida ? '✓' : !p.desbloqueada ? '🔒' : p.estado === 'disponivel' ? '●' : '▶';
-    return `<button type="button" data-mis-par-sel="${esc(p.id)}" style="display:flex;justify-content:space-between;align-items:center;gap:6px;width:100%;text-align:left;padding:7px 9px;margin-bottom:5px;border-radius:8px;cursor:pointer;color:#fff3e7;background:${ativo ? 'rgba(243,164,88,.22)' : 'rgba(18,10,28,.75)'};border:1px solid ${ativo ? '#f3a458' : '#52335c'}">
-      <span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700;font-size:12px">${stTag} ${esc(p.titulo)}</span>
-      <span class="mut" style="font-size:10.5px;flex-shrink:0">${p.concluida ? (p.reliquiaPendente ? 'Relíquia pendente' : 'Concluída') : `${(p.etapaIdx || 0) + 1}/${p.etapas?.length || 1}`}</span>
+    const ativo = sel?.id === p.id;
+    return `<button type="button" class="mis-par-item" data-mis-par-sel="${esc(p.id)}" aria-pressed="${ativo}">
+      <strong>${esc(p.titulo)}</strong>
+      <small data-estado="${statusDe(p)}">${rotuloDe(p)}${!p.concluida && p.desbloqueada ? ` · Etapa ${(p.etapaIdx || 0) + 1}/${p.etapas?.length || 1}` : ''}</small>
     </button>`;
   }).join('');
 
-  const detalheHtml = sel ? `<div class="bl missoes-detalhe" style="margin-bottom:0">
-    <h4 style="margin:0 0 4px">${esc(sel.titulo)}</h4>
+  const detalheHtml = sel ? `<article class="mis-par-detalhe" aria-labelledby="mis-par-titulo">
+    <div class="mis-selo" data-estado="${statusDe(sel)}">${rotuloDe(sel)}</div>
+    <h4 id="mis-par-titulo">${esc(sel.titulo)}</h4>
+    <progress aria-label="Etapas concluídas" value="${sel.concluida ? (sel.etapas?.length || 1) : sel.etapaIdx || 0}" max="${sel.etapas?.length || 1}"></progress>
     ${sel.npc ? `<div class="sub" style="margin-bottom:4px">NPC: <b>${esc(sel.npc)}</b></div>` : ''}
     <div style="font-size:12px;margin-bottom:6px">${sel.concluida
       ? '<span class="ok">✓ Missão concluída neste capítulo.</span>'
       : sel.etapaAtual
-        ? `<b>Etapa ${sel.etapaIdx + 1}/${sel.etapas.length}:</b> ${esc(sel.etapaAtual.texto || sel.etapaAtual.tipo)}`
+        ? `<b>Etapa ${sel.etapaIdx + 1}/${sel.etapas.length}:</b> ${esc(sel.etapaAtual.texto || sel.descricao || 'Conclua o objetivo desta etapa.')}`
         : esc(sel.descricao || 'Conclua as etapas para receber as recompensas.')}</div>
+    ${sel.etapaAtual?.tipo === 'acao' && !sel.concluida && sel.desbloqueada ? `
+      <div class="mis-objetivo" role="status"><b>Progresso do objetivo: ${sel.progressoAcao ?? 0}/${sel.metaAcao ?? sel.etapaAtual?.qtd ?? 1}</b>
+      <progress aria-label="Progresso do objetivo" value="${sel.progressoAcao ?? 0}" max="${sel.metaAcao ?? 1}"></progress>
+      <small>${sel.acaoPronta ? 'Objetivo atingido.' : 'Faça a ação indicada para avançar.'}${sel.acaoHistoricoLegado ? ' Esta missão em andamento mantém seu progresso anterior.' : ''}</small></div>` : ''}
     ${!sel.desbloqueada ? `<div class="ruim" style="font-size:11.5px;margin-bottom:6px">🔒 Requisito: vença a fase ${esc(sel.faseRequisitoId)} na Campanha Mini.</div>` : ''}
     <div style="font-size:11.5px;color:#fde68a;margin-bottom:8px">Recompensa: 💎 ${sel.recompensa?.diamantes || 0}${sel.recompensa?.ouro ? ` · 🪙 ${sel.recompensa.ouro}` : ''}${sel.recompensa?.reliquiaRaridade ? ` · 🏺 Relíquia ${esc(sel.recompensa.reliquiaRaridade)}` : ''}${sel.recompensa?.tituloPerfil ? ` · 🏷️ ${esc(sel.recompensa.tituloPerfil)}` : ''}</div>
     ${sel.reliquiaPendente ? '<p role="status">Relíquia guardada. Libere uma vaga na bolsa de relíquias e resgate aqui. Não é preciso lutar de novo.</p>' : ''}
     <div class="ln">${acaoDe(sel)}</div>
-  </div>` : '<div class="bl missoes-detalhe"><p class="mut">Nenhuma missão paralela corresponde ao filtro selecionado.</p></div>';
+  </article>` : '<article class="mis-par-detalhe"><p>Nenhuma missão paralela corresponde ao filtro selecionado.</p></article>';
 
-  const npcsHtml = `<div class="bl" style="margin-top:8px">
-    <b>🧭 Missões de NPC da Campanha (${MISSOES_CAMPANHA_NPC_CATALOGO.length})</b>
+  const npcsHtml = `<details class="mis-par-npcs">
+    <summary>Missões de NPC da Campanha (${MISSOES_CAMPANHA_NPC_CATALOGO.length})</summary>
     <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">${MISSOES_CAMPANHA_NPC_CATALOGO.slice(0, 6).map((n) => `<span class="tag">${esc(n.npc || n.titulo)} · ${esc(n.tipoAcao || n.acao || 'contato')}</span>`).join('')}</div>
-  </div>`;
+  </details>`;
 
-  return `<div class="bl">
-    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px">
-      <b>📜 Missões Paralelas · Capítulo ${capParalela}</b>
-      <span class="tag">${concluidasCap}/${listaTotal.length} concluídas</span>
-    </div>
-    <div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:6px">${seletores}</div>
-    <div style="display:flex;gap:4px;flex-wrap:wrap">${filtrosHtml}</div>
-  </div>
-  <div class="missoes-paineis" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:8px;align-items:start">
-    <div class="bl missoes-lista" style="max-height:320px;overflow-y:auto;margin-bottom:0">${itensLista || '<p class="mut">Sem missões neste filtro.</p>'}</div>
-    ${detalheHtml}
-  </div>${npcsHtml}`;
+  return `<section class="mis-trilha mis-paralelas">
+    <header class="mis-cabecalho"><div><small>ATIVIDADES DO CAPÍTULO</small><h3>Missões Paralelas · Capítulo ${capParalela}</h3>
+      <span>${concluidasCap} de ${listaTotal.length} concluídas</span>
+      <progress aria-label="Missões do capítulo concluídas" value="${concluidasCap}" max="${listaTotal.length || 1}"></progress></div>
+      <div class="mis-par-navegacao">
+        <div class="mis-acoes" role="group" aria-label="Capítulos">${seletores}</div>
+        <div class="mis-acoes" role="group" aria-label="Estado da missão">${filtrosHtml}</div>
+      </div></header>
+    <div class="mis-par-grid"><div class="mis-par-lista" aria-label="Missões do capítulo">${itensLista || '<p>Sem missões neste filtro.</p>'}</div>
+      ${detalheHtml}</div>${npcsHtml}</section>`;
 }
 
 export function tratarCliqueMissoes(d, { save, salvar, mostrarToast, render, tela, batalhaBloqueando, aliadosDoSave, setCapParalela, capParalela, st = {} }) {
@@ -174,8 +183,14 @@ export function tratarCliqueMissoes(d, { save, salvar, mostrarToast, render, tel
     return true;
   }
   if (d.misParSel) {
+    const lista = document.querySelector('#modal-exp .mis-par-lista');
+    const topo = lista?.scrollTop;
     st.selId = d.misParSel;
-    render();
+    render(true);
+    const nova = document.querySelector('#modal-exp .mis-par-lista');
+    if (nova && topo != null) nova.scrollTop = topo;
+    [...(nova?.querySelectorAll('[data-mis-par-sel]') || [])]
+      .find((botao) => botao.dataset.misParSel === d.misParSel)?.focus({ preventScroll: true });
     return true;
   }
   if (d.misColetar) {
@@ -211,7 +226,6 @@ export function tratarCliqueMissoes(d, { save, salvar, mostrarToast, render, tel
       mostrarToast('Aproxime-se do NPC/objeto para interagir.');
       return true;
     }
-    if (d.acaoParalela) registrarAcaoParalela(save, d.acaoParalela, 1);
     const r = avancarEtapaParalela(save, d.misParAvancar);
     if (r.ok) {
       salvar();
