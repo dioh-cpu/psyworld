@@ -727,6 +727,7 @@ export function chocarPrimeiroOvo(save, rng = Math.random) {
         forma: ovo.forma || 'natural',
         ...(ovo.temporada ? { temporada: ovo.temporada } : {}),
         ...(ovo.evento ? { evento: ovo.evento } : {}),
+        ...(ovo.origem === 'loja-torre-halloween' && ovo.evento ? { tierHW: tier, cadencia: 'sazonal' } : {}),
         ...(ovo.origem ? { origem: ovo.origem } : {}),
       };
   idle.equipe.push(novo);

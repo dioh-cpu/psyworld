@@ -10,6 +10,7 @@ export function migrarHW(save) {
   for (const m of save.idle?.equipe || []) { if (RENOMEAR_HW[m.especie]) { m.especie = RENOMEAR_HW[m.especie]; mudou = true; } }
   const usados = new Set((save.idle?.equipe || []).map((m) => m.uid).filter(Boolean));
   for (const m of save.idle?.equipe || []) if (!m.uid) { while (usados.has(`o${n}`)) n++; m.uid = `o${n}`; usados.add(m.uid); mudou = true; }
+  if (migrarOvosLojaHW(save)) mudou = true;
   if (migrarProgressaoOniricos(save)) mudou = true;
   return mudou;
 }
@@ -110,9 +111,47 @@ export function docesGraduaisAndar(n, total = 100) {
   const a = Math.max(1, Math.min(total, Math.floor(Number(n) || 1)));
   return Math.max(1, Math.min(20, Math.round(1 + ((a - 1) * 19) / Math.max(1, total - 1))));
 }
+// A loja e o banner compartilham a linhagem sazonal já cadastrada de cada tier.
+function ovoDaLojaHW(item, agoraMs) {
+  const linhagens = LINHAGENS_HW.filter((l) => l.tier === item.tier);
+  if (linhagens.length !== 1) return null;
+  return {
+    especie: linhagens[0].especie, nome: item.nome, tier: item.tier, forma: 'natural',
+    origem: 'loja-torre-halloween', evento: EDICAO.id, obtidoEm: agoraMs,
+  };
+}
+function enfileirarOvoLojaHW(save, ovo) {
+  const mochila = save.idle.mochila ||= {};
+  if (!Array.isArray(mochila.ovos)) mochila.ovos = [];
+  mochila.ovos.push(ovo);
+}
+// No formato antigo o saldo nunca era consumido: só converte itens conhecidos
+// com recibo de compra e remove os pendentes no mesmo save, sem cobrar de novo.
+function migrarOvosLojaHW(save, agoraMs = Date.now()) {
+  const h = save.idle?.hw;
+  if (!h?.ovos || !h.loja) return false;
+  let mudou = false, restanteLote = 1000;
+  for (const item of LOJA_TORRE) {
+    if (item.tipo !== 'ovo' || restanteLote <= 0) continue;
+    const pendente = Number(h.ovos[item.id]), comprado = Number(h.loja[item.id]);
+    if (!Number.isSafeInteger(pendente) || pendente <= 0 ||
+        !Number.isSafeInteger(comprado) || comprado < pendente) continue;
+    const ovo = ovoDaLojaHW(item, agoraMs);
+    if (!ovo) continue;
+    const n = Math.min(pendente, restanteLote);
+    for (let i = 0; i < n; i++) enfileirarOvoLojaHW(save, { ...ovo });
+    if (pendente === n) delete h.ovos[item.id];
+    else h.ovos[item.id] = pendente - n;
+    restanteLote -= n;
+    mudou = true;
+  }
+  return mudou;
+}
 export function comprarLoja(save, id, aplicar = {}, { agoraMs = Date.now() } = {}) {
   const h = hwDe(save), it = LOJA_TORRE.find((x) => x.id === id);
   if (!it) return { ok: false, motivo: 'Item inexistente.' };
+  const ovo = it.tipo === 'ovo' ? ovoDaLojaHW(it, agoraMs) : null;
+  if (it.tipo === 'ovo' && !ovo) return { ok: false, motivo: 'Ovo indisponível.' };
   const comprados = Number(h.loja[id]) || 0;
   if (it.limiteConta && comprados >= it.limiteConta) {
     return { ok: false, limiteConta: true, motivo: `Limite de ${it.limiteConta} por conta atingido para ${it.nome}.` };
@@ -142,7 +181,7 @@ export function comprarLoja(save, id, aplicar = {}, { agoraMs = Date.now() } = {
   else if (it.tipo === 'ouro') { save.recompensas = save.recompensas || { gold: 0, diamantes: 0, xp: 0 }; save.recompensas.gold += it.qtd || 50000; }
   else if (it.tipo === 'buff') { h.buffsAtivos ||= {}; h.buffsAtivos[it.efeito] = { bonusPct: it.bonusPct, ateMs: agoraMs + (it.duracaoMs || 3600000) }; }
   else if (it.tipo === 'cosmetico') { h.cosmeticos ||= {}; h.cosmeticos[id] = true; }
-  else if (it.tipo === 'ovo') { h.ovos ||= {}; h.ovos[id] = (h.ovos[id] || 0) + 1; }
+  else if (ovo) enfileirarOvoLojaHW(save, ovo);
   else if (it.tipo === 'ticket_torre') { h.torre.tickets = (h.torre.tickets || 0) + (it.qtd || 1); }
   else aplicar[it.tipo]?.(it);
   return { ok: true, item: it };
