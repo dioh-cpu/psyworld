@@ -336,7 +336,7 @@ export function bonusCombateIndividuo(m, cfgEstrelas = ESTRELAS_CFG, cfgTier = T
   return {
     hp: r4(bt.hp + be.hp + mut.hp),
     atk: r4(bt.atk + be.atk + mut.atk),
-    def: r4(bt.def + be.def),
+    def: r4(bt.def + be.def + mut.def),
     _tier: tier,
     _estrelas: estrelas,
     _cadencia: m.cadencia || null,

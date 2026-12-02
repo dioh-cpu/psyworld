@@ -1,0 +1,58 @@
+// Abertura do Banner de Halloween: clipe do Abyssar (máscara, adaga e asas) em tela cheia
+// assim que o banner abre. Toca uma vez por sessão; depois só pelo botão "Ver abertura". Um toque pula.
+export const ABERTURA_BANNER_HW = {
+  clip: '../../../assets/confusion/interface/eventos/halloween/abertura/abyssar-abertura-banner.mp4',
+  duracaoMs: 10000,
+  saidaMs: 600, // dissolve para o banner
+  limiteMs: 11500, // trava de segurança: se o vídeo travar, o banner aparece mesmo assim
+};
+
+// Decide se a abertura toca ao abrir o modal.
+export function deveTocarAbertura({ aba, liberado, jaVista, rapido = false }) {
+  return aba === 0 && Boolean(liberado) && !jaVista && !rapido;
+}
+
+let estilo = null;
+function injetarEstilo() {
+  if (estilo || typeof document === 'undefined') return;
+  estilo = document.createElement('style');
+  estilo.textContent = `
+    #abertura-hw { position: fixed; inset: 0; z-index: 9999; background: #000; display: flex; align-items: center; justify-content: center; opacity: 0; transition: opacity .25s ease; cursor: pointer; }
+    #abertura-hw.on { opacity: 1; }
+    #abertura-hw video { width: 100%; height: 100%; object-fit: contain; background: #000; }
+    #abertura-hw .pular { position: absolute; right: max(14px, env(safe-area-inset-right)); bottom: max(14px, env(safe-area-inset-bottom)); background: rgba(20,10,28,.72); color: #fff7ed; border: 1px solid rgba(251,146,60,.55); border-radius: 999px; padding: 7px 14px; font: 600 13px system-ui, sans-serif; cursor: pointer; }
+    #abertura-hw .som { position: absolute; left: max(14px, env(safe-area-inset-left)); bottom: max(14px, env(safe-area-inset-bottom)); background: rgba(20,10,28,.72); color: #fff7ed; border: 1px solid rgba(251,146,60,.4); border-radius: 999px; padding: 7px 12px; font: 600 13px system-ui, sans-serif; cursor: pointer; display: none; }
+  `;
+  document.head.append(estilo);
+}
+
+// Toca o clipe por cima de tudo e resolve quando termina, é pulado ou falha.
+export function tocarAberturaBanner(cfg = ABERTURA_BANNER_HW) {
+  if (typeof document === 'undefined') return Promise.resolve('sem-dom');
+  injetarEstilo();
+  document.getElementById('abertura-hw')?.remove();
+  const el = document.createElement('div');
+  el.id = 'abertura-hw'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Abertura do Banner de Halloween');
+  el.innerHTML = `<video playsinline preload="auto" src="${cfg.clip}"></video><button class="som" type="button">🔊 Ativar som</button><button class="pular" type="button">Pular ⏭</button>`;
+  document.body.append(el);
+  const v = el.querySelector('video'), som = el.querySelector('.som');
+  return new Promise((resolve) => {
+    let fim = false, trava = null;
+    const sair = (motivo) => {
+      if (fim) return; fim = true; clearTimeout(trava);
+      el.classList.remove('on');
+      setTimeout(() => { try { v.pause(); } catch { /* sem vídeo */ } el.remove(); resolve(motivo); }, motivo === 'pulou' ? 200 : cfg.saidaMs);
+    };
+    el.addEventListener('click', (e) => {
+      if (e.target === som) { v.muted = false; som.style.display = 'none'; v.play().catch(() => {}); return; }
+      sair('pulou');
+    });
+    v.addEventListener('ended', () => sair('terminou'));
+    v.addEventListener('error', () => sair('erro'));
+    v.addEventListener('timeupdate', () => { if (v.duration && v.currentTime >= v.duration - cfg.saidaMs / 1000) el.classList.remove('on'); });
+    trava = setTimeout(() => sair('trava'), cfg.limiteMs);
+    requestAnimationFrame(() => el.classList.add('on'));
+    // abrir o banner é um toque, então o som costuma ser liberado; se o navegador barrar, toca mudo e oferece o som
+    v.play().catch(() => { v.muted = true; som.style.display = 'block'; return v.play(); }).catch(() => sair('erro'));
+  });
+}

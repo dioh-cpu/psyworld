@@ -744,7 +744,7 @@ export function chocarPrimeiroOvo(save, rng = Math.random) {
         ...(ovo.origem ? { origem: ovo.origem } : {}),
       };
   // Ovo da Reprodução já vem rolado; os demais rolam a chance de ovo ao chocar.
-  if (mutacaoDe(ovo)) aplicarMutacao(novo, { mutacao: ovo.mutacao, shiny: ovo.shiny === true });
+  if (ovo.origem === 'reproducao') aplicarMutacao(novo, { mutacao: mutacaoDe(ovo), shiny: ovo.shiny === true });
   else aplicarMutacao(novo, rolarMutacao('ovo', rng));
   idle.equipe.push(novo);
   registrarCodexEspecie(idle, novo.especie, { captura: true });

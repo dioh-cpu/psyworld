@@ -18,16 +18,18 @@ const seq = (...v) => { let i = 0; return () => v[i++ % v.length]; };
 const novoSave = () => { const s = criarEstadoInicial(); garantirEstadoIdle(s); s.recompensas = { gold: 0, diamantes: 0, xp: 0 }; s.idle.formacao = [s.idle.equipe[0].uid, null, null, null]; return s; };
 const copia = (especie, tier, i, extra = {}) => ({ especie, nivel: 1 + i, xp: 0, tier, raridade: tier, estrelas: 1, forma: 'natural', origem: 'banner', uid: `c_${especie}_${i}`, ...extra });
 
-test('mutação: chances por origem, Shiny só sobre mutação e efeitos +20% (+10% Shiny)', () => {
+test('mutação e Shiny: chances por origem e efeitos (+20% mutação, +30% HP/ATQ/DEF do Shiny)', () => {
   assert.deepEqual(rolarMutacao('fusaoRepetida', seq(0.05, 0.5)), { mutacao: 'corrupcao', shiny: false });
   assert.deepEqual(rolarMutacao('fusaoRepetida', seq(0.15, 0.005)), { mutacao: 'bencao', shiny: true });
-  assert.deepEqual(rolarMutacao('fusaoRepetida', seq(0.25)), { mutacao: null, shiny: false });
+  assert.deepEqual(rolarMutacao('fusaoRepetida', seq(0.25, 0.005)), { mutacao: null, shiny: true });
   assert.deepEqual(rolarMutacao('reproducao', seq(0.09, 0.9)), { mutacao: 'bencao', shiny: false });
-  assert.deepEqual(rolarMutacao('ovo', seq(0.07)), { mutacao: null, shiny: false });
-  assert.deepEqual(efeitosMutacao({ mutacao: 'corrupcao' }), { hp: 0, atk: 0.2, vel: 0.2, cura: 0 });
-  assert.deepEqual(efeitosMutacao({ mutacao: 'bencao', shiny: true }), { hp: 0.3, atk: 0, vel: 0, cura: 0.3 });
-  assert.deepEqual(efeitosMutacao({ shiny: true }), { hp: 0, atk: 0, vel: 0, cura: 0 });
-  assert.equal(MUTACAO_CFG.chanceShiny, 0.01);
+  assert.deepEqual(rolarMutacao('reproducao', seq(0.5, 0.0005)), { mutacao: null, shiny: true });
+  assert.deepEqual(rolarMutacao('ovo', seq(0.07, 0.0001)), { mutacao: null, shiny: false });
+  assert.deepEqual(efeitosMutacao({ mutacao: 'corrupcao' }), { hp: 0, atk: 0.2, def: 0, vel: 0.2, cura: 0 });
+  assert.deepEqual(efeitosMutacao({ mutacao: 'bencao', shiny: true }), { hp: 0.5, atk: 0.3, def: 0.3, vel: 0, cura: 0.2 });
+  assert.deepEqual(efeitosMutacao({ shiny: true }), { hp: 0.3, atk: 0.3, def: 0.3, vel: 0, cura: 0 });
+  assert.equal(MUTACAO_CFG.chancesShiny.fusaoRepetida, 0.01);
+  assert.equal(MUTACAO_CFG.chancesShiny.reproducao, 0.001);
 });
 
 test('mutação vale no combate: ATQ/HP no bônus, velocidade na iniciativa e cura/escudo', () => {
@@ -49,7 +51,7 @@ test('mutação vale no combate: ATQ/HP no bônus, velocidade na iniciativa e cu
 test('ovos: Reprodução carrega a mutação; os demais rolam a chance de ovo ao chocar', () => {
   const s = novoSave();
   s.idle.mochila.ovos = [{ especie: 'Brasinha', tier: 1, forma: 'natural', origem: 'reproducao', mutacao: 'bencao' }, { especie: 'Brasinha', tier: 1, forma: 'natural' }];
-  const r1 = chocarPrimeiroOvo(s, seq(0.9));
+  const r1 = chocarPrimeiroOvo(s, seq(0.9, 0.9));
   assert.equal(r1.onirico.mutacao, 'bencao');
   const r2 = chocarPrimeiroOvo(s, seq(0.01, 0.9));
   assert.equal(r2.onirico.mutacao, 'corrupcao');
@@ -84,6 +86,7 @@ test('fusão: consome 4 cópias e ouro, gera Nv.1 do mesmo tier e rola mutação
   const cand = candidatosFusao(alvo.especie, 3);
   const idxMesma = cand.indexOf(alvo.especie);
   const r = fundir(s, g.sugeridos, seq((idxMesma + 0.5) / cand.length, 0.05, 0.9));
+  assert.equal(r.shiny, false);
   assert.equal(r.ok, true);
   assert.equal(r.repetiu, true);
   assert.equal(r.mutacao, 'corrupcao');

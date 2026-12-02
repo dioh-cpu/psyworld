@@ -21,10 +21,11 @@ const num = (n) => Math.round(Number(n) || 0).toLocaleString('pt-BR');
 const pct = (x) => `${Math.round(x * 1000) / 10}%`.replace('.', ',');
 const CAIXA = 'box-sizing:border-box;border-radius:12px;padding:10px 12px;margin-bottom:8px;background:linear-gradient(145deg,rgba(31,20,43,.96),rgba(13,10,25,.96));border:1px solid rgba(243,194,122,.35);color:#fff3e7';
 const SELO_MUT = (m) => {
-  const id = mutacaoDe(m);
-  if (!id) return '';
-  const cor = id === 'corrupcao' ? '#f87171' : '#fde68a';
-  return ` <span class="tag" data-mutacao="${id}" style="color:${cor};border-color:${cor}">${esc(rotuloMutacao(m))}</span>`;
+  const rot = rotuloMutacao(m);
+  if (!rot) return '';
+  const id = mutacaoDe(m) || 'shiny';
+  const cor = id === 'corrupcao' ? '#f87171' : id === 'bencao' ? '#fde68a' : '#a5f3fc';
+  return ` <span class="tag" data-mutacao="${id}" style="color:${cor};border-color:${cor}">${esc(rot)}</span>`;
 };
 
 function chipsFragmentos(save) {
@@ -98,7 +99,7 @@ export function renderFusao(save, st) {
   const chanceMut = Object.values(MUTACAO_CFG.chances.fusaoRepetida).reduce((a, b) => a + b, 0);
   const resultado = ult ? `<div style="${CAIXA};border-color:#fde68a" data-fus-resultado>
       <b>✨ Nasceu ${esc(ult.especie)} T${ult.tier}</b>${SELO_MUT(ult)}
-      <div style="font-size:12px;margin-top:3px">${ult.repetiu ? (ult.mutacao ? `A espécie repetiu e veio com ${esc(NOME_MUTACAO[ult.mutacao])}: ${esc(DESCRICAO_MUTACAO[ult.mutacao])}.` : 'A espécie repetiu, mas sem mutação desta vez.') : 'Espécie nova para a coleção do mesmo elemento.'}</div>
+      <div style="font-size:12px;margin-top:3px">${ult.repetiu ? (ult.mutacao ? `A espécie repetiu e veio com ${esc(NOME_MUTACAO[ult.mutacao])}: ${esc(DESCRICAO_MUTACAO[ult.mutacao])}.` : 'A espécie repetiu, mas sem mutação desta vez.') : 'Espécie nova para a coleção do mesmo elemento.'}${ult.shiny ? ' Saiu Shiny: +30% de HP, ATQ e DEF.' : ''}</div>
     </div>` : '';
   const cards = grupos.length ? grupos.map((g) => {
     const chave = `${g.especie}|${g.tier}`;
@@ -111,7 +112,7 @@ export function renderFusao(save, st) {
         <b style="color:#fde68a">${esc(g.especie)} · T${g.tier} · ${esc(NOME_ELEMENTO[g.elemento] || g.elemento)}</b>
         <span class="tag">${g.qtd} cópias livres · ${num(g.custo)}g</span>
       </div>
-      <div style="font-size:11.5px;margin:5px 0">Pode sair (${g.candidatos.length}, chance igual de ${pct(1 / g.candidatos.length)}): ${nomes}. Se sair ${esc(g.especie)} de novo, ${pct(chanceMut)} de chance de mutação.</div>
+      <div style="font-size:11.5px;margin:5px 0">Pode sair (${g.candidatos.length}, chance igual de ${pct(1 / g.candidatos.length)}): ${nomes}. Se sair ${esc(g.especie)} de novo, ${pct(chanceMut)} de chance de mutação e ${pct(MUTACAO_CFG.chancesShiny.fusaoRepetida)} de Shiny.</div>
       ${confirmando
         ? `<div style="font-size:12px;margin-bottom:5px">Consome: ${sug.map((m) => `${esc(m.especie)} Nv.${m.nivel || 1}`).join(', ')}.</div>
            <div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn-pri" data-fus-confirmar="${esc(chave)}">✅ Confirmar fusão</button><button class="btn-sec" data-fus-cancelar="1">Cancelar</button></div>`
@@ -144,7 +145,7 @@ export function tratarCliqueTorreEstrelas(d, { save, salvar, mostrarToast, rende
     if (r.ok) {
       salvar();
       st.fusUltimo = { ...r.onirico, repetiu: r.repetiu };
-      mostrarToast(`🔮 Fusão concluída: ${r.onirico.especie} T${r.onirico.tier}${r.mutacao ? ` com ${NOME_MUTACAO[r.mutacao]}` : ''}!`);
+      mostrarToast(`🔮 Fusão concluída: ${r.onirico.especie} T${r.onirico.tier}${r.mutacao ? ` com ${NOME_MUTACAO[r.mutacao]}` : ''}${r.shiny ? ' ✦ Shiny' : ''}!`);
     } else mostrarToast(r.motivo);
     render();
     return true;
