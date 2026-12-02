@@ -73,6 +73,7 @@ export function progressoDoDomador(save) {
 
 // Pontos de Vínculo afetam o XP ganho em combate.
 export const multiplicadorXpDomador = (jogador) => 1 + (jogador?.atributos?.vin || 0) * 0.03;
+export const multiplicadorOuroDomador = (jogador) => 1 + (jogador?.atributos?.sor || 0) * 0.03;
 
 export function aplicarXpDomador(jogador, xp) {
   const saldo = Math.max(0, Number(jogador.xp) || 0);

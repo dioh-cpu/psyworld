@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import {
   ENERGIA_CFG,
   CAPITULOS_CAMPANHA_MINI,
+  FASES_CAMPANHA_POR_ID,
+  ouroDaFaseMini,
   ESPECIES_CAPITULO_2,
   energiaDe,
   gastarEnergia,
@@ -209,7 +211,7 @@ test('Campanha Mini: 3 estrelas via resumoBatalha(b) (reviver conta), liberaçã
   const rap = batalhaRapidaCampanhaMini(s, '1-1', { agoraMs: t0 + 60_000, rng: () => 0.1 });
   assert.equal(rap.ok, true);
   assert.equal(rap.energiaRestante, enAntes);
-  assert.equal(rap.premios.ouro, 100);
+  assert.equal(rap.premios.ouro, 500);
   assert.equal(rap.premios.essencia.qtd, 1);
 
   // Capítulos 3, 6, 9, 12 dão +10 tickets semanais cada
@@ -566,4 +568,41 @@ test('XP do protagonista da Mini: vitória normal e rápida, Vínculo, sem derro
   const derrotaComVinculo = concluirFaseCampanhaMini(comVinculo, '1-1', { venceu: false, classes: {}, elementos: {} }, { batalhaId: 'xp-vin-d', agoraMs, rng });
   assert.equal(derrotaComVinculo.premios.xpFormacao, derrota.premios.xpFormacao);
   assert.equal(comVinculo.idle.jogador.xp, 10);
+});
+
+test('Ouro Mini avança +100 por etapa regular até o capítulo 12 e mantém descontos históricos', () => {
+  const p = (id, modo) => ouroDaFaseMini(FASES_CAMPANHA_POR_ID[id], null, modo);
+  assert.deepEqual(['1-1','1-2','1-10','2-1','2-13','3-1'].map(id => p(id)), [1000,1100,1900,2000,3200,3300]);
+  const trilha = CAPITULOS_CAMPANHA_MINI.flatMap(c => c.fases);
+  for (const [i, fase] of trilha.entries()) assert.equal(ouroDaFaseMini(fase), 1000 + i * 100);
+  assert.equal(p('1-escondida'), p('1-10'));
+  assert.deepEqual(['1-1','1-2','1-5','1-10','2-1'].map(id => p(id,'repetir')), [500,550,350,317,1000]);
+  // O desconto original da rápida não inclui as três ondas: 50%/1.15 na elite, 16,7%/1.15 no chefe.
+  assert.deepEqual(['1-1','1-2','1-5','1-10','2-1'].map(id => p(id,'rapida')), [500,550,609,275,1000]);
+});
+
+test('Mini usa Sorte uma vez no ouro de primeira, repetição e rápida, sem pagar lutas antigas ou derrotas', () => {
+  const s = novoSave();
+  s.idle.jogador.atributos.sor = 2;
+  const saldo = () => s.recompensas.gold;
+  const vencer = { venceu: true, todosVivos: true, supremasUsadas: 1, classes: {}, elementos: {} };
+  const res = (batalhaId, resultado = vencer) => concluirFaseCampanhaMini(s, '1-1', resultado, { batalhaId, rng: () => 0.99 });
+  const antes = saldo();
+  assert.notEqual(res('derrota', { venceu: false }).venceu, true);
+  assert.equal(saldo(), antes);
+  const primeira = res('ouro1');
+  assert.equal(primeira.premios.ouro, 1060);
+  assert.equal(primeira.premios.xpFormacao, 78);
+  assert.equal(primeira.premios.diamantes, 10);
+  assert.equal(saldo(), antes + 1060);
+  assert.ok(res('ouro1').jaPago);
+  assert.equal(saldo(), antes + 1060);
+  const rec = desserializarEstado(serializarEstado(s));
+  assert.equal(concluirFaseCampanhaMini(rec, '1-1', vencer, { batalhaId: 'ouro3', rng: () => 0.99 }).premios.ouro, 530);
+  const repeticao = res('ouro2');
+  assert.equal(repeticao.premios.ouro, 530);
+  assert.equal(repeticao.premios.diamantes, 0);
+  const rapida = batalhaRapidaCampanhaMini(s, '1-1', { rng: () => 0.99 });
+  assert.equal(rapida.premios.ouro, 530);
+  assert.equal(saldo(), antes + 2120);
 });

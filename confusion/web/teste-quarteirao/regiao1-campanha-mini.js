@@ -5,6 +5,7 @@ import {
   CAPITULOS_CAMPANHA_MINI,
   FASES_CAMPANHA_POR_ID,
   statusCapitulo,
+  ouroDaFaseMini,
   iniciarFaseCampanhaMini,
   concluirFaseCampanhaMini,
   batalhaRapidaCampanhaMini,
@@ -407,13 +408,15 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
     const bausHtml = st.baus.map((b) => botaoBauMini({ marco: b.marco, pronto: b.atingido, coletado: b.coletado })).join('');
 
     const parNome = ESSENCIAS_PARES[st.parEssencia]?.nome || st.parEssencia || 'Essência';
+    const ouroPrev = (modo) => ouroDaFaseMini(faseSel, save, modo).toLocaleString('pt-BR');
+    const ouroPrimeira = `🪙 ${ouroPrev('primeira')}`;
     const recompPrev = faseSel.tipo === 'chefe'
-      ? `🪙 ${600 * st.capitulo} · 💎 30 · 💠 Essências (${parNome}) · 🎟️ +10 Tickets (1ª vez${st.capitulo % 3 === 0 ? ' + 10 Semanais' : ''})`
+      ? `${ouroPrimeira} · 💎 30 · 💠 Essências (${parNome}) · 🎟️ +10 Tickets (1ª vez${st.capitulo % 3 === 0 ? ' + 10 Semanais' : ''})`
       : faseSel.tipo === 'elite'
-        ? `🪙 ${400 * st.capitulo} · 💎 20 · 🏺 Relíquia Comum`
+        ? `${ouroPrimeira} · 💎 20 · 🏺 Relíquia Comum`
         : faseSel.tipo === 'escondida'
-          ? `🪙 ${600 * st.capitulo} · 💎 30 · 🏺 Relíquia Rara`
-          : `🪙 ${200 * st.capitulo} · 💎 10 · 🧪 Poção XP`;
+          ? `${ouroPrimeira} · 💎 30 · 🏺 Relíquia Rara`
+          : `${ouroPrimeira} · 💎 10 · 🧪 Poção XP`;
 
     const podeRapida = faseSel.estrelas >= 3 && faseSel.desbloqueada;
 
@@ -454,6 +457,7 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
           <div class="cm-box">
             <b>Recompensas (1ª vitória):</b>
             <div style="margin-top:3px;color:#fde68a">${esc(recompPrev)}</div>
+            ${faseSel.vencida ? `<div class="mut">Ouro ao repetir: ${ouroPrev('repetir')}${podeRapida ? ` · rápida: ${ouroPrev('rapida')}` : ''}</div>` : ''}
             ${!faseSel.escondida ? `<div style="margin-top:6px">${botaoBauMini({ fase: faseSel.id, pronto: faseSel.estrelas >= 3, coletado: faseSel.bauColetado })}</div>` : ''}
           </div>
         </div>

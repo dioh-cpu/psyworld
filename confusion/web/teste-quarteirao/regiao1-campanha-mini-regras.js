@@ -1,6 +1,6 @@
 // Campanha Mini (modo história no estilo Epic Seven) + contratos compartilhados de Energia e Essências.
 // Regras 100% puras (sem DOM). Reaproveita REGIOES, LINHAGENS_REINOS, specChefeReino, ENCONTROS_ALTOS_AMBAR e resumoBatalha.
-import { REGIOES, CLASSE_DA_ESPECIE, aplicarXp, aplicarXpDomador, multiplicadorXpDomador } from './regiao1-progressao.js';
+import { REGIOES, CLASSE_DA_ESPECIE, aplicarXp, aplicarXpDomador, multiplicadorXpDomador, multiplicadorOuroDomador } from './regiao1-progressao.js';
 import { ELEMENTO_DA_ESPECIE } from '../species.js';
 import { CATALOGO_REGIOES } from './regiao1-regioes-regras.js';
 import { LINHAGENS_REINOS, CHEFES_REINOS, CHEFES_REGIAO, specChefeReino } from './regiao1-kits-reinos.js';
@@ -174,6 +174,22 @@ export function ultimaFaseDoCapitulo(capitulo) {
 // A fase escondida é a última da lista (endless zone; não libera Torre).
 export function numeroFaseEscondida(capitulo) {
   return fasesDoCapitulo(capitulo) + 1;
+}
+
+// +100 por etapa regular, sem reiniciar entre capítulos; a escondida usa
+// o valor da última etapa e não conta na trilha principal.
+export function ouroDaFaseMini(fase, save, modalidade = 'primeira') {
+  let anteriores = 0;
+  for (let cap = 1; cap < fase.capitulo; cap++) anteriores += fasesDoCapitulo(cap);
+  const base = 1000 + (anteriores + Math.min(fase.numero, fasesDoCapitulo(fase.capitulo)) - 1) * 100;
+  // Preserva a proporção histórica de farm vs. vitória inicial por tipo.
+  let fatia = 1;
+  if (modalidade === 'repetir') fatia = fase.tipo === 'normal' ? 1 / 2 : fase.tipo === 'elite' ? 1 / 4 : 1 / 6;
+  if (modalidade === 'rapida') {
+    const ondas = (fase.ondas?.length || 2) >= 3 ? 1.15 : 1;
+    fatia = (fase.tipo === 'normal' || fase.tipo === 'elite' ? 1 / 2 : 1 / 6) / ondas;
+  }
+  return Math.round(base * fatia * multiplicadorOuroDomador(save?.idle?.jogador));
 }
 
 export const CAMPANHA_MINI_CFG = {
@@ -694,27 +710,23 @@ export function concluirFaseCampanhaMini(save, faseId, batalhaOuResumo, { batalh
   }
 
   const fatorOndasXp = (fase.ondas?.length || 2) >= 3 ? 1.35 : 1.15;
-  const fatorOndasOuro = (fase.ondas?.length || 2) >= 3 ? 1.15 : 1;
 
   if (!cm.primeiraVitoriaPagas[fase.id]) {
     cm.primeiraVitoriaPagas[fase.id] = true;
+    premios.ouro = ouroDaFaseMini(fase, save);
     if (fase.tipo === 'normal') {
-      premios.ouro = Math.round(200 * fase.capitulo * fatorOndasOuro);
       premios.diamantes = 10;
       premios.pocoes.pocao_xp_p = 1;
     } else if (fase.tipo === 'elite') {
-      premios.ouro = Math.round(400 * fase.capitulo * fatorOndasOuro);
       premios.diamantes = 20;
       premios.pocoes.pocao_xp_p = 2;
       const r = concederReliquiaCampanha(save, { elemento: cap.elemento, raridade: 'comum', fonte: `cm:${fase.id}`, rng });
       if (r.ok) premios.reliquias.push(r.reliquia);
     } else if (fase.tipo === 'chefe') {
-      premios.ouro = Math.round(600 * fase.capitulo * fatorOndasOuro);
       premios.diamantes = 30;
       premios.pocoes.pocao_xp_m = 1;
       premios.essencias = { par: cap.parEssencia, menor: 5, media: 2 };
     } else if (fase.tipo === 'escondida') {
-      premios.ouro = Math.round(600 * fase.capitulo * fatorOndasOuro);
       premios.diamantes = 30;
       premios.pocoes.pocao_xp_m = 1;
       const r = concederReliquiaCampanha(save, { elemento: cap.elemento, raridade: 'rara', fonte: `cm:${fase.id}`, rng });
@@ -723,7 +735,7 @@ export function concluirFaseCampanhaMini(save, faseId, batalhaOuResumo, { batalh
     premios.xpFormacao = Math.round((60 + fase.nivel * 8) * fatorOndasXp);
   } else {
     // Repetição manual da fase dá recompensa base reduzida (sem repetir prêmios únicos)
-    premios.ouro = Math.round(100 * fase.capitulo * fatorOndasOuro);
+    premios.ouro = ouroDaFaseMini(fase, save, 'repetir');
     premios.xpFormacao = Math.round((30 + fase.nivel * 4) * fatorOndasXp);
   }
 
@@ -792,8 +804,7 @@ export function batalhaRapidaCampanhaMini(save, faseId, { agoraMs = Date.now(), 
   if (!g.ok) return g;
 
   const cap = CAPITULOS_CAMPANHA_MINI[fase.capitulo - 1];
-  const baseOuro = fase.tipo === 'elite' ? 400 * fase.capitulo : 200 * fase.capitulo;
-  const ouro = Math.round(baseOuro * 0.5);
+  const ouro = ouroDaFaseMini(fase, save, 'rapida');
   const xpFormacaoBase = Math.round((60 + fase.nivel * 8) * 0.5);
   const dropouEssencia = rng() < 0.15;
   save.recompensas = save.recompensas || { gold: 0, diamantes: 0, xp: 0 };
