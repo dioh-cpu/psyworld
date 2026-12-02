@@ -1,0 +1,243 @@
+import { ESPECIES, ELEMENTO_DA_ESPECIE } from '../species.js';
+import { NOME_ELEMENTO } from '../core.js';
+import { PASSE_CFG } from './regiao1-passe-regras.js';
+import { CATALOGO_DINOSSAUROS } from './regiao1-dinossauros-dados.js';
+import { CHEFES_REVANCHE_CATALOGO } from './regiao1-revanche-regras.js';
+import { apresentacaoElemento } from './regiao1-icone-elemento.js';
+
+const raiz = '../../../';
+const locale = new Intl.Collator('pt-BR', { sensitivity: 'base', numeric: true });
+const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const pt = new Intl.NumberFormat('pt-BR');
+const texto = (t) => String(t ?? '').normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
+const rotulos = { obtido: 'Obtido', visto: 'Visto', desconhecido: 'Não descoberto' };
+const SPRITES_PUBLICOS = {
+  Lumivela: 'assets/monsters/lumivela/sprite-front.png',
+  Cristalino: 'assets/monsters/cristalino/sprite-front.png',
+  'Titã de Cinza': 'assets/monsters/tita-de-cinza/sprite-front.png',
+  'Serpe do Abismo': 'assets/monsters/serpe-do-abismo/sprite-front.png',
+  'Coroa Solar': 'assets/monsters/coroa-solar/sprite-front.png',
+};
+const RETRATOS_PASSE = new Set(['tiranox', 'tricerax', 'veloxar', 'pteronox']);
+const arteLocal = (path) => typeof path === 'string' && /^assets\/(?!.*(?:\.\.|\\|\?|#))/.test(path) ? path : '';
+
+function elencoPublicado(agora) {
+  const [ano, mes] = PASSE_CFG.primeiraEdicao.split('-').map(Number);
+  const data = new Date(agora);
+  const meses = (data.getFullYear() - ano) * 12 + data.getMonth() + 1 - mes;
+  // O Passe usa o primeiro tema também antes da data-base; não mostrar elencos futuros.
+  return new Set(PASSE_CFG.temas.slice(0, Math.max(1, meses + 1))
+    .flatMap((t) => t.elencoT5?.length ? t.elencoT5 : [t.especieT5]));
+}
+
+export function entradasCodex(idle, agora = Date.now()) {
+  const catalogo = new Map(Object.entries(ESPECIES).map(([nome, e]) => [nome, {
+    nome, elemento: ELEMENTO_DA_ESPECIE[nome] || 'neutro', arte: e.arte || SPRITES_PUBLICOS[nome],
+    habilidades: e.habilidades || [],
+  }]));
+  for (const chefe of Object.values(CHEFES_REVANCHE_CATALOGO)) {
+    const nome = chefe.especieRecrutavel;
+    if (nome && !catalogo.has(nome)) catalogo.set(nome, { nome, elemento: chefe.elemento, arte: chefe.arte, bossId: chefe.bossId, habilidades: [] });
+  }
+  const doPasse = elencoPublicado(agora);
+  for (const d of CATALOGO_DINOSSAUROS) {
+    // O arquivo também tem projetos de outros dinossauros: só o elenco publicado rende entradas.
+    if (!doPasse.has(d.nome) || catalogo.has(d.nome)) continue;
+    const retrato = RETRATOS_PASSE.has(d.id) ? `assets/confusion/interface/passe-dinossauros-v2/icones/${d.id}.png` : '';
+    catalogo.set(d.nome, { nome: d.nome, elemento: d.elemento, arte: retrato, retrato: Boolean(retrato),
+      habilidades: d.kit?.map((h) => h.nome).filter(Boolean) || [] });
+  }
+  const equipe = Array.isArray(idle?.equipe) ? idle.equipe : [];
+  const primeiroPorEspecie = new Map();
+  for (const m of equipe) {
+    if (!m?.especie) continue;
+    if (!primeiroPorEspecie.has(m.especie) || !primeiroPorEspecie.get(m.especie).arte) primeiroPorEspecie.set(m.especie, m);
+  }
+  const registros = idle?.codex?.especies || {};
+  return [...catalogo.values()].sort((a, b) => locale.compare(a.nome, b.nome)).map((e, i) => {
+    const registro = Object.hasOwn(registros, e.nome) ? registros[e.nome] : null;
+    const membro = primeiroPorEspecie.get(e.nome);
+    const capturas = Math.max(0, Number(registro?.capturas) || 0);
+    const abates = Math.max(0, Number(registro?.abates) || 0);
+    const visto = Boolean(registro || (e.bossId && idle?.codex?.bosses?.[e.bossId]));
+    const estado = membro || capturas > 0 ? 'obtido' : visto ? 'visto' : 'desconhecido';
+    const arteIndividual = arteLocal(membro?.arte);
+    return { ...e, id: i + 1, estado, abates, capturas, arte: arteIndividual || arteLocal(e.arte), retrato: !arteIndividual && e.retrato };
+  });
+}
+
+export function filtrarEntradasCodex(entradas, { busca = '', estado = '', elemento = '' } = {}) {
+  const termo = texto(busca).trim();
+  return entradas.filter((e) => (!termo || texto(e.nome).includes(termo)) && (!estado || e.estado === estado) &&
+    (!elemento || e.elemento === elemento));
+}
+
+const CSS_CODEX = `
+#modal-codex > .modal-card {
+  position:relative; display:flex; flex-direction:column; gap:clamp(4px,1vh,10px); overflow:hidden;
+  padding:clamp(8px,1.5vw,21px); color:#fff0de; border:0!important; border-image:none!important;
+  background:linear-gradient(165deg,#17101994,#0d1020b7 75%),url('../../../assets/confusion/interface/telas-v2/codex-arquivo-farol-v2.webp') center/cover no-repeat,#151222!important;
+}
+#modal-codex > .modal-card > * { max-width:1720px; }
+#modal-codex .modal-head { align-items:center; margin:0 auto; padding:3px 6px!important; flex:none;
+  min-height:0!important; background:#101523ca!important; border:0!important; border-radius:7px; }
+#modal-codex .modal-head h3 { padding-top:0; }
+#modal-codex .modal-head h3 { color:#ffe7a6; font:700 clamp(19px,3vw,40px)/1.1 Georgia,serif; }
+#modal-codex #codex-resumo { display:grid!important; grid-template-columns:minmax(0,1.15fr) minmax(0,1fr); gap:6px;
+  padding:clamp(5px,1vw,12px); margin:0 auto; border:1px solid #c7a2837a; border-radius:9px; background:#151b29e8; flex:none; }
+#modal-codex .cx-resumo { display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap;
+  font-size:clamp(10px,1.15vw,14px); color:#dfd9d0; }
+#modal-codex .cx-resumo b { color:#ffe9b7; }
+#modal-codex .cx-resumo-bonus { color:#b1eec5; justify-content:flex-end; }
+#modal-codex .cx-interface { display:flex; flex:1; min-height:0; flex-direction:column; gap:5px; }
+#modal-codex .cx-controles { display:grid; align-items:end; grid-template-columns:minmax(130px,1.7fr) minmax(115px,1fr) minmax(100px,1fr) auto;
+  gap:5px 8px; background:#111724ed; padding:5px 7px; border-radius:9px; border:1px solid #9c8d765b; }
+#modal-codex .cx-controles label { color:#f6dcb0; font-size:11px; font-weight:700; min-width:0; }
+#modal-codex .cx-controles :is(input,select) { width:100%; box-sizing:border-box; display:block; margin-top:2px;
+  border:1px solid #a591738e; border-radius:6px; min-height:36px; color:#f8eee1; background:#202b3a; padding:4px 7px; font-size:13px; }
+#modal-codex .cx-controles button { min-height:36px; padding:3px 8px; }
+#modal-codex .cx-controles button:disabled { opacity:.55; }
+#modal-codex .cx-grade { box-sizing:border-box; display:grid; align-items:start; align-content:start;
+  grid-template-columns:repeat(auto-fill,minmax(min(100%,clamp(146px,15vw,222px)),1fr));
+  grid-auto-rows:max-content; gap:clamp(5px,1vw,11px); flex:1; min-height:0; padding:5px; overflow-y:auto;
+  scrollbar-gutter:stable; scrollbar-color:#b59671 #1d1c2c; overscroll-behavior:contain; }
+#modal-codex .cx-grade > p { grid-column:1 / -1; }
+#modal-codex .cx-grade[data-cw-scroll-hint]::after { content:none; }
+#modal-codex .cx-card { box-sizing:border-box; min-width:0; border:1px solid #ad926c6b; border-radius:10px; overflow:hidden;
+  background:linear-gradient(154deg,#222a3aef,#141725f6); box-shadow:0 5px 10px #03040c80; }
+#modal-codex .cx-card[data-cx-estado="obtido"] { border-color:#95d5a18f; }
+#modal-codex .cx-arte { display:grid; position:relative; place-items:center; min-height:100px;
+  height:clamp(108px,20dvh,230px); padding:5px; box-sizing:border-box;
+  background:radial-gradient(ellipse at 50% 65%,color-mix(in srgb,var(--cx-cor,#c7af9c) 27%,#1c2535),#131b2b 76%); }
+#modal-codex .cx-arte img { width:100%; height:100%; object-fit:contain; display:block; min-height:0; filter:drop-shadow(0 4px 8px #020510bd); }
+#modal-codex .cx-arte:has(img) .cx-sem-arte { display:none; }
+#modal-codex .cx-sem-arte { color:#d8d5d7; font-size:12px; text-align:center; }
+#modal-codex .cx-sem-arte b { display:block; color:var(--cx-cor,#d4b996); font-size:29px; line-height:1; margin-bottom:3px; }
+#modal-codex .cx-id { position:absolute; top:5px; left:6px; color:#eee1ca; background:#0e1425dc;
+  font-size:10px; font-variant-numeric:tabular-nums; border-radius:5px; padding:2px 4px; }
+#modal-codex .cx-card-corpo { padding:5px 7px; }
+#modal-codex .cx-card h4 { margin:0; font:700 clamp(13px,1.25vw,20px)/1.13 Georgia,serif; color:#fff0d2; overflow-wrap:anywhere; }
+#modal-codex .cx-card-tags { display:flex; gap:3px 7px; flex-wrap:wrap; align-items:center; margin-top:3px; font-size:11px; }
+#modal-codex .cx-elemento { color:var(--cx-cor,#ecc9a1); font-weight:700; }
+#modal-codex .cx-status { padding:2px 4px; border-radius:4px; color:#e4e6ef; background:#33384f; }
+#modal-codex .cx-card[data-cx-estado="visto"] .cx-status { color:#d8efff; background:#1e475f; }
+#modal-codex .cx-card[data-cx-estado="obtido"] .cx-status { color:#c7f7d4; background:#1b4b39; }
+#modal-codex .cx-card details:not([open]) > :not(summary) { display:none; }
+#modal-codex .cx-card summary { padding:4px 0 2px; color:#eed3a3; font-size:11px; cursor:pointer; }
+#modal-codex .cx-card details p { margin:2px 0; color:#e2d9ce; font-size:11px; line-height:1.35; }
+#modal-codex .cx-rodape { display:flex; flex:none; justify-content:space-between; align-items:center;
+  gap:6px; padding:4px 7px; background:#151b29ed; border:1px solid #9c8d7663; border-radius:7px; font-size:11px; color:#e2d9c7; }
+#modal-codex .cx-rodape button { min-height:34px; padding:3px 7px; font-size:11px; }
+#modal-codex .cx-rodape [hidden] { display:none; }
+#modal-codex :is(button,input,select,summary,.cx-grade):focus-visible { outline:2px solid #ffe59e; outline-offset:1px; }
+@media (max-height:490px) and (orientation:landscape) {
+  #modal-codex > .modal-card { gap:4px; padding:5px 8px; }
+  #modal-codex .modal-head { padding-bottom:0; min-height:0; }
+  #modal-codex .modal-head h3 { font-size:19px; }
+  #modal-codex #codex-resumo { padding:4px 5px; gap:4px; }
+  #modal-codex .cx-resumo { gap:3px 6px; font-size:9px; }
+  #modal-codex .cx-controles { padding:2px 4px; gap:4px; }
+  #modal-codex .cx-controles label { font-size:10px; }
+  #modal-codex .cx-controles :is(input,select,button) { min-height:34px; font-size:11px; }
+  #modal-codex .cx-arte { min-height:90px; height:clamp(90px,30dvh,126px); }
+  #modal-codex .cx-grade { padding:3px; }
+}
+@media (max-height:335px) and (orientation:landscape) {
+  #modal-codex .cx-controles label { display:grid; grid-template-columns:auto minmax(0,1fr); align-items:center; gap:4px; }
+  #modal-codex .cx-controles :is(input,select) { margin-top:0; }
+  #modal-codex .cx-interface { gap:3px; }
+  #modal-codex .cx-rodape { padding-block:2px; }
+}
+@media (max-width:550px) and (orientation:portrait) {
+  #modal-codex .cx-controles { grid-template-columns:1fr 1fr; }
+  #modal-codex .cx-controles label:first-child { grid-column:1 / -1; }
+  #modal-codex #codex-resumo { grid-template-columns:1fr; }
+  #modal-codex .cx-resumo-bonus { justify-content:flex-start; }
+}
+`;
+
+function cardCodex(e) {
+  const el = apresentacaoElemento(e.elemento);
+  const numero = String(e.id).padStart(3, '0');
+  return `<article class="cx-card" data-cx-nome="${esc(e.nome)}" data-cx-estado="${e.estado}" style="--cx-cor:${el.cor}">
+    <div class="cx-arte"><span class="cx-id">#${numero}</span>
+      ${e.arte ? `<img src="${raiz + esc(e.arte)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ''}
+      <span class="cx-sem-arte"><b aria-hidden="true">✧</b>Arte indisponível</span></div>
+    <div class="cx-card-corpo"><h4>${esc(e.nome)}</h4>
+      <div class="cx-card-tags"><span class="cx-elemento">${esc(el.nome)}</span><span class="cx-status">${rotulos[e.estado]}</span></div>
+      <details><summary>Ficha do Códex</summary>
+        ${e.estado !== 'desconhecido' ? `<p>Abates: ${pt.format(e.abates)} · Capturas: ${pt.format(e.capturas)}</p>` : '<p>Sem registro de descoberta nesta conta.</p>'}
+        ${e.habilidades.length ? `<p>Habilidades: ${esc(e.habilidades.slice(0, 3).join(' · '))}</p>` : ''}
+        ${e.retrato ? '<p>Retrato da temporada; arte de corpo inteiro ainda indisponível.</p>' : ''}
+      </details>
+    </div>
+  </article>`;
+}
+
+const montagens = new WeakMap();
+
+export function montarCodex(modal, idle, { bonus, areas, chefes }) {
+  if (!document.getElementById('cw-codex-css')) {
+    const s = document.createElement('style');
+    s.id = 'cw-codex-css';
+    s.textContent = CSS_CODEX;
+    document.head.append(s);
+  }
+  const lista = modal.querySelector('#codex-lista');
+  const resumo = modal.querySelector('#codex-resumo');
+  montagens.get(lista)?.disconnect();
+  const entradas = entradasCodex(idle);
+  const elementos = [...new Set(entradas.map((e) => e.elemento))].sort((a, b) =>
+    locale.compare(NOME_ELEMENTO[a] || a, NOME_ELEMENTO[b] || b));
+  resumo.innerHTML = `<div class="cx-resumo">
+    <span><b>${pt.format(bonus.pontos)}</b> pontos · <b>${pt.format(bonus.marcos)}</b> marcos</span>
+    <span>Áreas <b>${bonus.nAreas}/${areas}</b> · Chefes <b>${bonus.nBosses}/${chefes}</b></span>
+  </div><div class="cx-resumo cx-resumo-bonus"><span>Bônus permanentes da conta</span>
+    <span><b>+${bonus.hpPct}%</b> HP · <b>+${bonus.atkPct}%</b> ATK · <b>+${bonus.fazendaPct}%</b> Fazenda</span></div>`;
+  lista.classList.add('cx-interface');
+  lista.innerHTML = `<div class="cx-controles">
+    <label>Buscar Onírico<input type="search" data-cx-busca placeholder="Nome do Onírico" autocomplete="off"></label>
+    <label>Status<select data-cx-filtro="estado"><option value="">Todos</option>${Object.entries(rotulos).map(([id, nome]) => `<option value="${id}">${nome}</option>`).join('')}</select></label>
+    <label>Elemento<select data-cx-filtro="elemento"><option value="">Todos</option>${elementos.map((id) => `<option value="${esc(id)}">${esc(NOME_ELEMENTO[id] || id)}</option>`).join('')}</select></label>
+    <button type="button" class="btn-sec" data-cx-limpar>Limpar</button>
+  </div>
+  <div class="cx-grade" data-cx-grade role="region" aria-label="Catálogo de Oníricos: lista rolável" tabindex="0"></div>
+  <div class="cx-rodape"><span data-cx-contagem role="status"></span><button type="button" class="btn-sec" data-cx-mais>↓ Role para ver mais</button></div>`;
+  const grade = lista.querySelector('[data-cx-grade]');
+  const busca = lista.querySelector('[data-cx-busca]');
+  const estado = lista.querySelector('[data-cx-filtro="estado"]');
+  const elemento = lista.querySelector('[data-cx-filtro="elemento"]');
+  const limpar = lista.querySelector('[data-cx-limpar]');
+  const mais = lista.querySelector('[data-cx-mais]');
+  const contagem = lista.querySelector('[data-cx-contagem]');
+  const atualizarRolagem = () => {
+    const espaco = grade.scrollHeight - grade.clientHeight;
+    mais.hidden = espaco <= 4;
+    const fim = espaco > 4 && grade.scrollTop >= espaco - 4;
+    mais.textContent = fim ? '↑ Voltar ao início' : '↓ Role para ver mais';
+    mais.dataset.cxTopo = String(fim);
+  };
+  function render() {
+    const visiveis = filtrarEntradasCodex(entradas, { busca: busca.value, estado: estado.value, elemento: elemento.value });
+    grade.innerHTML = visiveis.length ? visiveis.map(cardCodex).join('') : '<p>Nenhum Onírico corresponde à busca e aos filtros.</p>';
+    grade.scrollTop = 0;
+    contagem.textContent = `${pt.format(visiveis.length)} de ${pt.format(entradas.length)} Oníricos listados`;
+    limpar.disabled = !busca.value && !estado.value && !elemento.value;
+    requestAnimationFrame(atualizarRolagem);
+  }
+  busca.addEventListener('input', render);
+  estado.addEventListener('change', render);
+  elemento.addEventListener('change', render);
+  limpar.addEventListener('click', () => { busca.value = estado.value = elemento.value = ''; render(); busca.focus(); });
+  mais.addEventListener('click', () => {
+    const behavior = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth';
+    if (mais.dataset.cxTopo === 'true') grade.scrollTo({ top: 0, behavior });
+    else grade.scrollBy({ top: Math.max(90, grade.clientHeight - 10), behavior });
+  });
+  grade.addEventListener('scroll', atualizarRolagem, { passive: true });
+  grade.addEventListener('toggle', atualizarRolagem, true);
+  const observer = new ResizeObserver(atualizarRolagem);
+  observer.observe(grade);
+  montagens.set(lista, observer);
+  render();
+}
