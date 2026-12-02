@@ -167,6 +167,13 @@ const CSS = `
 @keyframes tb-onda { 0% { opacity: 0; scale: .7; } 25% { opacity: 1; scale: 1.05; } 80% { opacity: 1; scale: 1; } 100% { opacity: 0; } }
 .arena .un.andando .un-fig { animation: tb-andar .32s ease-in-out infinite alternate; }
 @keyframes tb-andar { from { translate: 0 0; } to { translate: 6px -5px; } }
+/* A câmera acompanha a equipe: só o chão desliza no eixo X; as vagas ficam fixas. */
+.arena .tb-fundo-ondas { position:absolute; inset:0 -4%; pointer-events:none; background-position:center; background-size:cover; background-repeat:no-repeat; }
+.arena .un.marcha-onda-mini .un-fig:not([data-anim-ativo]) { animation: tb-passo-onda-mini .28s ease-in-out infinite alternate; }
+@keyframes tb-passo-onda-mini { from { translate:0 0; } to { translate:0 -2px; } }
+@media (prefers-reduced-motion:reduce) {
+  .arena .un.marcha-onda-mini .un-fig:not([data-anim-ativo]) { animation:none; }
+}
 /* figura ampliada: o HUD fica no lugar (sempre visível) e por cima do corpo */
 .arena .un .un-hud { z-index: 6; translate: 0 calc((1 - var(--zoom-sprite, 1)) * var(--largura-sprite) / var(--proporcao-sprite, 1)); }
 .arena .un { position: absolute; top: min(var(--posicao-y), calc(100% - var(--espaco-rodape) - 3px)); z-index: 49; width: var(--largura-un); display: flex; flex-direction: column; align-items: center; translate: -50% -100%; background: none; border: 0; padding: 0; color: inherit; cursor: default; transition: opacity .5s; --largura-vaga: clamp(80px, 14vw, 170px); --altura-base-sprite: clamp(55px, 22vh, 156px); --largura-un: calc(var(--largura-vaga) * var(--escala-evolucao, 1)); --altura-sprite: calc(var(--altura-base-sprite) * var(--escala-altura-sprite, 1) * var(--escala-evolucao, 1)); --largura-sprite: min(var(--largura-un), calc(var(--altura-sprite) * var(--proporcao-sprite, 1))); }
@@ -327,10 +334,10 @@ export function formaDoEncontro(especie, nivel = 1, op = {}, regiao = 1) {
   }
   return { especie, forma: f >= 1 ? f : null, arte };
 }
-// Só o Capítulo 1 da Mini exibe a arte inicial onde há uma forma visual cadastrada.
+// Capítulos 1 e 2 da Mini exibem a arte inicial onde há uma forma visual cadastrada.
 // A espécie, a forma mecânica e os dados do encontro permanecem intactos.
 export function visualDoEncontroMini(f, op, capitulo) {
-  if (capitulo !== 1 || op?.chefe || op?.arte || ![2, 3].includes(f.forma)) return f;
+  if (![1, 2].includes(capitulo) || op?.chefe || op?.arte || ![2, 3].includes(f.forma)) return f;
   const original = f.arte || ARTE_DA_ESPECIE[f.especie];
   if (!/\/0[23]\.(?:png|webp)$/.test(original || '')) return f;
   return { ...f, forma: 1, arte: original.replace(/\/0[23]\.(png|webp)$/, '/01.$1') };
@@ -397,6 +404,8 @@ export function criarArena(host, { artes = {} } = {}) {
   const campo = host.querySelector('.tb-campo'), q = (s) => host.querySelector(s);
   let b = null, nos = new Map(), hpVis = new Map(), pend = new Set(), alvoSel = null;
   let animacao = null, ultimaOp = {}, opArt = artes, extraTopoHtml = null;
+  let fundoOndas = null, rolagemOndas = null;
+  const posicaoOndaMini = (numero, total) => `translateX(${-3.6 * (numero - 1) / Math.max(1, total - 1)}%)`;
   const no = (id) => nos.get(id)?.el;
   const reforcosPendentes = () => b.inimigos.filter(u => !nos.has(u.id));
   function vagaDe(u) { if (Number.isInteger(u.vaga)) return u.vaga; const lista = u.lado === 'a' ? b.aliados : b.inimigos; return Math.max(0, lista.indexOf(u)); }
@@ -449,6 +458,17 @@ export function criarArena(host, { artes = {} } = {}) {
   }
   function montar(nova) {
     b = nova; campo.querySelectorAll('.un').forEach((e) => { e._anim?.destruir?.(); e.remove(); }); nos = new Map(); hpVis = new Map(); pend = new Set(); alvoSel = null; animacao = null;
+    rolagemOndas?.cancel(); rolagemOndas = null;
+    host.querySelectorAll('.tb-onda').forEach((faixa) => faixa.remove());
+    if (b.campanhaMini && b.totalOndas > 1) {
+      if (!fundoOndas) {
+        fundoOndas = document.createElement('div');
+        fundoOndas.className = 'tb-fundo-ondas';
+        fundoOndas.setAttribute('aria-hidden', 'true');
+        campo.prepend(fundoOndas);
+      }
+      fundoOndas.style.transform = posicaoOndaMini(b.onda, b.totalOndas);
+    } else if (fundoOndas) { fundoOndas.remove(); fundoOndas = null; }
     [...b.aliados, ...b.inimigos].forEach((u) => criarNo(u, false)); if (b.evento) b.evento.mostrado = true;
     precarregarVideosBatalha(b);
   }
@@ -474,6 +494,7 @@ export function criarArena(host, { artes = {} } = {}) {
       host.style.backgroundImage = op.arenaPanorama && host.hasAttribute('data-previa-hud-mini-302')
         ? `url('../../../${op.arenaPanorama}'), ${fundo}`
         : fundo;
+      if (fundoOndas) fundoOndas.style.backgroundImage = host.style.backgroundImage;
       campo.style.backgroundImage = 'none';
     } else if (op.arena) campo.style.backgroundImage = `url('../../../${op.arena}')`;
     const ev = proximoEfeito();
@@ -539,6 +560,34 @@ export function criarArena(host, { artes = {} } = {}) {
     for (const [id, n] of [...nos]) if (n.u.lado === 'i' && n.u.hp <= 0) { n.el._anim?.destruir?.(); n.el.remove(); nos.delete(id); hpVis.delete(id); }
     const faixa = document.createElement('div'); faixa.className = 'tb-onda'; faixa.innerHTML = `<b>Onda ${o.para}/${o.total}</b>`; host.append(faixa);
     const aliados = [...nos.values()].filter((n) => n.u.lado === 'a' && n.u.hp > 0);
+    if (fundoOndas && b.campanhaMini) {
+      const camada = fundoOndas;
+      const destino = posicaoOndaMini(o.para, o.total);
+      const reduzido = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (!reduzido) {
+        aliados.forEach(({ el }) => {
+          el.classList.add('marcha-onda-mini');
+          el._anim?.definirAcao('andar', 'direita', { fallbackEstatico: true });
+        });
+        const inicio = camada.style.transform;
+        camada.style.transform = destino;
+        const anim = camada.animate([{ transform: inicio }, { transform: destino }], { duration: t, easing: 'ease-in-out' });
+        rolagemOndas = anim;
+        await anim.finished.catch(() => {});
+        if (rolagemOndas === anim) {
+          rolagemOndas = null;
+          aliados.forEach(({ el }) => {
+            el.classList.remove('marcha-onda-mini');
+            el._anim?.definirAcao('idle', 'direita', { fallbackEstatico: true });
+          });
+        }
+      } else {
+        camada.style.transform = destino;
+        await espera(t);
+      }
+      faixa.remove();
+      return;
+    }
     aliados.forEach((n) => { n.el.classList.add('andando'); n.el._anim?.definirAcao('andar'); });
     const fundo = host.id === 'tela-batalha' ? host : campo;
     const pos = (fundo.style.backgroundPositionX || '50%'); const alvo = `${Math.min(100, (o.para - 1) * (100 / Math.max(1, o.total - 1)))}%`;

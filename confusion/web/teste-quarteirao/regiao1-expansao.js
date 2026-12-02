@@ -1226,19 +1226,25 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     const emFoco = visiveis.find((m) => m.uid === uidEquipeFoco)
       || visiveis.find((m) => m.uid === R.formacaoDe(idle).find(Boolean))
       || visiveis[0];
+    // A forma de Âmbarasa é explícita no catálogo, não inferida pelo tier.
+    const formaCatalogoEquipe = (m) => slugArt(m?.especie) === 'ambarasa' ? formaCatalogoRefugio(m) : null;
+    const arteCatalogoEquipe = (m) => {
+      const forma = formaCatalogoEquipe(m);
+      return forma ? IMG(forma.arte) : arteDe(m);
+    };
     const col = visiveis.map((m) => {
       const sel = m.uid === emFoco?.uid;
       const tier = tierDaUnidade(m), est = estrelasDaUnidade(m);
       return `<div class="mini eq-col${sel ? ' em-foco' : ''}">
         <button class="eq-col-focus" data-eq-foco="${esc(m.uid)}" aria-label="Selecionar ${esc(m.especie)}" aria-pressed="${sel ? 'true' : 'false'}">
-        <div class="eq-retrato" data-eq-centro><img src="${esc(retratoEquipe(m.especie) ? IMG(retratoEquipe(m.especie)) : arteDe(m))}" alt="" loading="lazy"><img data-moldura-tier src="${IMG(molduraUnicaDoTier(tier))}" alt="" aria-hidden="true"></div>
+        <div class="eq-retrato" data-eq-centro><img src="${esc(formaCatalogoEquipe(m) ? arteCatalogoEquipe(m) : (retratoEquipe(m.especie) ? IMG(retratoEquipe(m.especie)) : arteCatalogoEquipe(m)))}" alt="" loading="lazy"><img data-moldura-tier src="${IMG(molduraUnicaDoTier(tier))}" alt="" aria-hidden="true"></div>
         <span class="eq-roster-info"><b style="color:${apresentacaoElemento(m.elemento || ELEMENTO_DA_ESPECIE[m.especie]).cor}">${esc(m.especie)}</b><small>${marcaElemento(m.elemento || ELEMENTO_DA_ESPECIE[m.especie])}</small><small>Nv.${m.nivel || 1} · <span style="color:${COR_TIER[tier] || '#cbd5e1'}">T${tier}</span> · ${badgeEstrelas(est, true)}</small></span>
         </button><button class="btn-sec eq-col-ficha" data-ficha-abrir="${m.uid}" aria-label="Abrir ficha de ${esc(m.especie)}">Ficha</button>
       </div>`;
     }).join('');
     const ff = emFoco ? fichaOnirico(emFoco, save()) : null;
     const xpNoNivel = ff ? Math.max(0, Math.min(xpPara(ff.nivel), ff.xp - xpTotal(ff.nivel))) : 0;
-    const animForma = emFoco ? formaAnimacaoRepouso(emFoco, ff?.tier || tierDe(emFoco)) : 0;
+    const animForma = emFoco ? (formaCatalogoEquipe(emFoco)?.fase ?? formaAnimacaoRepouso(emFoco, ff?.tier || tierDe(emFoco))) : 0;
     const animSlug = emFoco ? `${slugArt(emFoco.especie)}-f${animForma}` : '';
     const inventarioIdle = emFoco && INVENTARIO_IDLE_HD.has(animSlug)
       ? resolverAnimacaoOnirico(emFoco.especie, 'idle', 'frente', animForma)?.url?.replace('/idle-frente.webm', '/inventario-idle-frente.webm')
@@ -1274,7 +1280,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       </section>
       <section class="eq-sheet-panel eq-sheet-stage" aria-label="Retrato de corpo inteiro e equipamentos do Onírico">
         <div class="eq-gear-col">${pecas.slice(0,2).join('')}</div>
-        <div class="eq-sheet-art" data-eq-enquadrar="1">${emFoco ? `<img src="${esc(arteDe(emFoco))}" alt="${esc(emFoco.especie)}" loading="eager">${inventarioIdle ? `<video src="${esc(inventarioIdle)}" aria-label="Animação frontal de ${esc(emFoco.especie)}" loop muted playsinline></video>` : ''}<span class="eq-moldura-palco" aria-hidden="true"><img data-moldura-tier src="${IMG(molduraUnicaDoTier(ff.tier))}" alt=""></span>` : '<span>Selecione um Onírico</span>'}</div>
+        <div class="eq-sheet-art" data-eq-enquadrar="1">${emFoco ? `<img src="${esc(arteCatalogoEquipe(emFoco))}" alt="${esc(emFoco.especie)}" loading="eager">${inventarioIdle ? `<video src="${esc(inventarioIdle)}" aria-label="Animação frontal de ${esc(emFoco.especie)}" loop muted playsinline></video>` : ''}<span class="eq-moldura-palco" aria-hidden="true"><img data-moldura-tier src="${IMG(molduraUnicaDoTier(ff.tier))}" alt=""></span>` : '<span>Selecione um Onírico</span>'}</div>
         <div class="eq-gear-col">${pecas.slice(2).join('')}</div>
         ${emFoco ? `<button type="button" class="btn-pri eq-gear-auto" data-eq-auto-equipar="1" data-rel-rec="${esc(emFoco.uid)}" title="Equipar as relíquias recomendadas neste Onírico">Auto equipar</button>` : ''}
         ${emFoco ? `<button class="btn-sec eq-leitura-ficha" data-ficha-abrir="${esc(emFoco.uid)}">${etapaTutorialInterativo(save()) === 'pocao' ? 'Abrir ficha e usar poção' : 'Ficha &amp; Evolução'}</button>` : ''}

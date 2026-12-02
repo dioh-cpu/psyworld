@@ -177,6 +177,12 @@ export function resolverAnimacaoArena(especie, acao, direcao, forma) {
     // As duas vistas laterais animadas desse lote mostram vários quadros da folha.
     if (lateral && slug === 'trovoresta-f2') return null;
     const r = resolverAnimacaoOnirico(especie, acao, direcao, forma);
+    // Em F2 o WebM lateral tem muito alfa vazio, ao contrário da arte parada.
+    // Mesma caixa medida em todos os quadros dos dois clipes para evitar salto
+    // ao trocar de idle para andar. A margem extra protege patas e cauda.
+    if (r && lateral && slug === 'cobrabufalo-f2' && r.url.endsWith(`/${acao}-direita.webm`)) {
+      return { ...r, caixaAlfa: 'inset(46.484375% 24.21875% 3.515625% 23.828125%)', exigirAlfa: true };
+    }
     return r && lateral && CLIP_DIREITA_OLHA_ESQUERDA_ARENA[slug]?.includes(acao)
       // A inversão só vale quando o resolvedor realmente escolheu aquele arquivo.
       && r.url.endsWith(`/${acao}-direita.webm`) ? { ...r, espelhar: !r.espelhar } : r;
@@ -232,12 +238,12 @@ export function criarLoopAnimacao({ fig, base, especie, lado = 'a', forma = null
     }
   }
 
-  function definirAcao(acao = 'idle', direcao = direcaoPadrao) {
+  function definirAcao(acao = 'idle', direcao = direcaoPadrao, { fallbackEstatico = false } = {}) {
     const res = resolverAnimacaoArena(especie, acao, direcao, forma);
     if (!res) {
       // Uma ação ainda sem clipe aprovado volta à arte parada. Assim o
       // repouso não substitui a marcha, nem a marcha substitui o repouso.
-      if (vid?.dataset?.pilotoVale === '1') destruir();
+      if (fallbackEstatico || vid?.dataset?.pilotoVale === '1') destruir();
       return false;
     }
     if (acaoAtual === `${acao}:${direcao}` && vid && ativo) return true;
@@ -293,7 +299,7 @@ export function criarLoopAnimacao({ fig, base, especie, lado = 'a', forma = null
     if (vid.getAttribute('src') !== res.url) {
       alfaDecodificado = null;
       // Não descubra um quadro vazio ou sem alfa durante a troca dos clipes.
-      if (res.pilotoVale) sincronizarVisibilidade(false);
+      if (fallbackEstatico || res.pilotoVale) sincronizarVisibilidade(false);
       vid.setAttribute('src', res.url);
       vid.load();
     }

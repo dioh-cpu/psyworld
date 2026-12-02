@@ -40,11 +40,11 @@ function medir(media) {
   if (!total || (video && total >= canvas.width * canvas.height * .98)) return null;
   const [x0, x1] = limites(cols, total), [y0, y1] = limites(rows, total);
   if (x1 <= x0 || y1 <= y0) return null;
-  // O repouso lateral do Gotalume abre a cauda depois do quadro inicial.
-  // Envelope medido nos 46 quadros (alfa >= 96), com 4 px de margem.
-  const gotalumeIdle = video && /\/gotalume-f1\/idle-direita\.webm(?:[?#]|$)/.test(url);
-  const b = gotalumeIdle
-    ? { x0: 5 / 256, x1: 251 / 256, y0: 90 / 256, y1: 244 / 256, proporcao: w / h }
+  // O recorte inicial não inclui a maior extensão durante todo o idle.
+  // Envelopes amostrados de todos os quadros laterais com 4 px de margem.
+  const idleLongo = video && /\/(gotalume|xistolim)-f1\/idle-direita\.webm(?:[?#]|$)/.exec(url);
+  const b = idleLongo
+    ? { x0: 5 / 256, x1: 251 / 256, y0: (idleLongo[1] === 'xistolim' ? 107 : 90) / 256, y1: 244 / 256, proporcao: w / h }
     : { x0: x0 / canvas.width, y0: y0 / canvas.height,
         x1: x1 / canvas.width, y1: y1 / canvas.height, proporcao: w / h, opaco: total >= canvas.width * canvas.height * .98 };
   silhuetas.set(url, b);
