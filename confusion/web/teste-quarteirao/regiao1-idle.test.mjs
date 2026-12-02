@@ -22,6 +22,7 @@ import {
   registrarVotoPortal,
   resgatarLojaVoto,
 } from './regiao1-idle.js';
+import { nivelDe, progressoDoDomador } from './regiao1-progressao.js';
 import { OVOS_DROP_CFG, sortearOvo } from './regiao1-ovos-regras.js';
 
 test('Idle: ganho offline (AFK) respeita teto de 12h e aplica XP, Gold, Ovos e Fazenda', () => {
@@ -189,4 +190,24 @@ test('XP do Domador: nível 10 exige no mínimo 10 minutos de história + idle (
   // Cenário 3: >= 10 minutos (campanha completa da R1 + 10 min de idle ativo) atinge Nv.10
   const xpTodasMissoes = QUESTS_DEFINICOES.reduce((a, q) => a + (q.recompensa?.xp || 0), 0);
   assert.ok(nivelDomadorDe(xpTodasMissoes + 300) >= 10, 'Após campanha completa + 10 min de idle deve alcançar Nv.10');
+});
+
+test('Protagonista usa a mesma curva no Refúgio e Na Mochila sem mutar XP na leitura', () => {
+  const esperado = { nivel: 2, xpAtual: 207, xpNecessario: 130, xpNoNivel: 117, xpPct: 90 };
+  assert.equal(nivelDe(207), 4); // a curva de Oníricos mostrava Nv.4 por engano
+  const s = criarEstadoInicial(), agora = Date.UTC(2026, 11, 2, 12);
+  const idle = garantirEstadoIdle(s, agora);
+  idle.jogador.xp = 207;
+  s.recompensas.xp = 39; // pode ficar atrás após poção do protagonista
+  const antes = JSON.stringify(s);
+  assert.deepEqual(progressoDoDomador(s), esperado);
+  assert.equal(JSON.stringify(s), antes);
+  const st = calcularStatusDetalhado(s, agora);
+  assert.deepEqual(Object.fromEntries(Object.keys(esperado).map(k => [k, st[k]])), esperado);
+  const legado = Object.freeze({
+    idle: Object.freeze({ jogador: Object.freeze({ xp: 39 }) }),
+    recompensas: Object.freeze({ xp: 207 }),
+  });
+  assert.deepEqual(progressoDoDomador(legado), esperado);
+  assert.equal(legado.idle.jogador.xp, 39);
 });
