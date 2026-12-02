@@ -155,6 +155,7 @@ export function iniciarHalloween({ getSave, salvar, mostrarToast, abrirModal, fe
     if (!H.halloweenCapitulo8Concluido(save())) return `<section class="bl">
       <img class="hw-capa-full" src="../../../assets/confusion/interface/banners-v2/halloween.webp" onerror="this.onerror=null;this.src='${INV_HW('capas/halloween.webp')}'" alt="Oníricos do Banner de Halloween">
       <h4>🔒 Banner de Halloween</h4><p>${H.AVISO_BANNER_HALLOWEEN}</p>
+      <div class="ln"><button class="btn-sec" data-hw-abertura="1">▶ Ver abertura</button></div>
     </section>`;
     const sv = save(), h = hw(), n = h.contador[EDICAO.id] || 0, m = H.proximosMarcos(n), comuns = sv.idle.exp?.tickets || 0;
     const gold = Number(sv.recompensas?.gold || 0).toLocaleString('pt-BR');
@@ -274,8 +275,8 @@ export function iniciarHalloween({ getSave, salvar, mostrarToast, abrirModal, fe
   function abrir(a = aba) {
     if (emTorre && tela.ativa() && tela.minimizada()) { tela.restaurar(); return; } // voltar à Torre reabre a arena da luta em segundo plano
     if (batalhaBloqueando() || tela.aberta()) return; aba = Number.isInteger(a) && a >= 0 && a < ABAS.length ? a : 0; confirmar = null; verCapaHW = false; render(true); abrirModal('modal-hw');
-    // abertura do Abyssar: toca na primeira vez que o banner liberado abre nesta sessão
-    if (deveTocarAbertura({ aba, liberado: liberado() && H.halloweenCapitulo8Concluido(save()), jaVista: aberturaVista })) { aberturaVista = true; tocarAberturaBanner(); }
+    // abertura do Abyssar: toca na primeira vez que o banner abre nesta sessão, mesmo antes do capítulo 8
+    if (deveTocarAbertura({ aba, liberado: liberado(), jaVista: aberturaVista })) { aberturaVista = true; tocarAberturaBanner(); }
   }
 
   // ---------- Torre: entrar com carregamento e arena em tela inteira ----------

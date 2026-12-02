@@ -25,8 +25,8 @@ test('clipe da abertura existe no caminho que a página usa', () => {
 test('banner de Halloween liga a abertura ao abrir e no botão Ver abertura', () => {
   const src = readFileSync(resolve(aqui, 'regiao1-halloween.js'), 'utf8');
   assert.match(src, /from '\.\/regiao1-abertura-banner\.js'/);
-  assert.match(src, /deveTocarAbertura\(\{ aba, liberado: liberado\(\) && H\.halloweenCapitulo8Concluido\(save\(\)\), jaVista: aberturaVista \}\)/);
-  assert.match(src, /data-hw-abertura="1"/);
+  assert.match(src, /deveTocarAbertura\(\{ aba, liberado: liberado\(\), jaVista: aberturaVista \}\)/);
+  assert.equal((src.match(/data-hw-abertura="1"/g) || []).length, 2, 'botão no banner liberado e no bloqueado');
   assert.match(src, /d\.hwAbertura\) \{ aberturaVista = true; tocarAberturaBanner\(\)/);
 });
 
