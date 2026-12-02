@@ -14,6 +14,7 @@ import { pref, proximaVelocidade } from './regiao1-sfx.js';
 import { resolverEncontroCatalogo, SUBSTITUTO_R1 } from './regiao1-encontros-regras.js';
 import { arteAtaque, criarPose, criarLoopAnimacao } from './regiao1-poses.js';
 import { ehBrilhante, marcarBrilhante, attrsBrilhante, previaBrilhanteAtiva } from './regiao1-brilhante.js';
+import { bonusInimigoShiny } from './regiao1-mutacao-regras.js';
 import { NOME_ELEMENTO } from '../core.js';
 import { REINOS } from '../reinos.js';
 import { LINHAGENS_HW } from './regiao1-halloween-dados.js';
@@ -860,8 +861,8 @@ export function criarTelaBatalha() {
     });
     const montarInimigos = (lista, pre) => lista.slice(0, 6).map(([esp, nv, elemento, op], i) => {
       const f = formaDoEncontro(esp, nv, op || {}, c.regiao ?? 1); // forma definida no encontro (e regra dos iniciais)
-      const u = criarUnidade({ id: `${pre}${i}`, especie: f.especie, nivel: nv, lado: 'i', papeis, elemento: f.substituido ? undefined : elemento, bonus: op?.bonus || {}, curvaNivelMiniPiloto: c.campanhaMini === true });
-      if (op?.brilhante === true || previaBrilhanteAtiva()) u.brilhante = true;
+      const u = criarUnidade({ id: `${pre}${i}`, especie: f.especie, nivel: nv, lado: 'i', papeis, elemento: f.substituido ? undefined : elemento, bonus: bonusInimigoShiny(op), curvaNivelMiniPiloto: c.campanhaMini === true });
+      if (op?.brilhante === true || op?.shiny === true || previaBrilhanteAtiva()) u.brilhante = true;
       if (f.arte) u.arte = f.arte;
       if (f.forma) { u.forma = f.forma; u.formaFase = f.forma; }
       if (op?.chefe) {

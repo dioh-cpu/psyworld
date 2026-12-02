@@ -31,7 +31,16 @@ export const DESCRICAO_MUTACAO = {
 };
 
 export const mutacaoDe = (m) => (MUTACOES.includes(m?.mutacao) ? m.mutacao : null);
-export const ehShiny = (m) => m?.shiny === true;
+// Duas marcas no save: `shiny` (Fusão/Reprodução) e `brilhante` (visual, regiao1-brilhante.js). As duas contam.
+export const ehShiny = (m) => m?.shiny === true || m?.brilhante === true;
+
+// Inimigo shiny (op.brilhante/op.shiny no encontro): mesmo +30% de HP/ATQ/DEF base, somado ao bônus do encontro.
+export function bonusInimigoShiny(op, cfg = MUTACAO_CFG) {
+  const base = { ...(op?.bonus || {}) };
+  if (!ehShiny(op)) return base;
+  for (const [k, v] of Object.entries(cfg.shiny || {})) base[k] = Math.round(((Number(base[k]) || 0) + v) * 10000) / 10000;
+  return base;
+}
 
 // Rola mutação e Shiny de uma origem: rng() é chamado uma vez para cada (quando a origem tem chance).
 export function rolarMutacao(origem, rng = Math.random, cfg = MUTACAO_CFG) {

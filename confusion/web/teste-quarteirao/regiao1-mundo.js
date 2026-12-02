@@ -515,7 +515,7 @@ export function iniciarMundo({ getSave, salvar, mostrarToast, atualizarHud, getM
         aoClicar: () => {
           fecharModal('modal-dialogo');
           const s = getSave();
-          const aliados = membrosFormacao(s.idle).map(({ m, vaga }) => ({ especie: m.especie, nivel: m.nivel || 1, vaga, arte: arteDoIndividuo(m), bonus: bonusDoMembro(m), brilhante: m.brilhante === true }));
+          const aliados = membrosFormacao(s.idle).map(({ m, vaga }) => ({ especie: m.especie, nivel: m.nivel || 1, vaga, arte: arteDoIndividuo(m), bonus: bonusDoMembro(m), brilhante: m.brilhante === true || m.shiny === true }));
           const inimigos = info.inimigos.map((especie) => ({ especie, nivel: nv }));
           tela.abrir({
             titulo: `🕳️ ${info.nome}`,
