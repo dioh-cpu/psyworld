@@ -4,6 +4,7 @@ import {
   CALABOUCOS_CATALOGO,
   CALABOUCOS_POR_ID,
   calaboucosDe,
+  bloqueioCalabouco,
   moedasPorVitoriaCalabouco,
   nivelCalaboucoDesbloqueado,
   podeBatalhaRapidaCalabouco,
@@ -14,7 +15,7 @@ import {
 } from './regiao1-calaboucos-regras.js';
 import { NOME_ELEMENTO } from '../core.js';
 import { ELEMENTO_DA_ESPECIE } from '../species.js';
-import { retratoDoEncontro } from './regiao1-batalha-tela.js';
+import { medirSilhuetaDaArte, retratoDoEncontro } from './regiao1-batalha-tela.js';
 import { apresentacaoElemento } from './regiao1-icone-elemento.js';
 import { CONJUNTOS_RELIQUIAS, nivelMaximoReliquia, reliquiasDe } from './regiao1-reliquias-regras.js';
 import { mostrarResultadoBatalha } from './regiao1-resultado-ui.js';
@@ -43,6 +44,41 @@ export function previaInimigosCalabouco(inimigos = []) {
   });
 }
 
+// Calcula o retângulo da imagem inteira em relação ao card quadrado. Ao
+// centralizar a silhueta, mantém uma borda de segurança para pixels suaves
+// e limita o zoom de imagens com uma área opaca excepcionalmente pequena.
+export function enquadramentoRetratoCalabouco(b, largura, altura) {
+  if (!b || !(largura > 0 && altura > 0 && b.x1 > b.x0 && b.y1 > b.y0)) return null;
+  const proporcao = largura / altura;
+  const dX = b.x1 - b.x0, dY = b.y1 - b.y0;
+  const escala = Math.min(.80 / Math.max(dX * proporcao, dY), 3 / Math.max(1, proporcao));
+  const w = escala * proporcao, h = escala;
+  return { w, h, x: .5 - w * (b.x0 + b.x1) / 2, y: .5 - h * (b.y0 + b.y1) / 2 };
+}
+
+let observandoRetratos = false;
+function observarRetratosCalaboucos() {
+  if (observandoRetratos || typeof document === 'undefined') return;
+  observandoRetratos = true;
+  // Eventos de imagem não borbulham; captura funciona também após redesenhar
+  // o andar. medirSilhuetaDaArte já memoriza a leitura por URL.
+  document.addEventListener('load', ({ target: img }) => {
+    if (!img?.matches?.('[data-cal-retrato]')) return;
+    const caixa = medirSilhuetaDaArte(img);
+    img.style.objectViewBox = ''; // O card calcula o próprio encaixe a partir da caixa.
+    const ajuste = enquadramentoRetratoCalabouco(caixa, img.naturalWidth, img.naturalHeight);
+    if (ajuste) {
+      const emPct = (valor) => `${valor * 100}%`;
+      img.style.width = emPct(ajuste.w);
+      img.style.height = emPct(ajuste.h);
+      img.style.left = emPct(ajuste.x);
+      img.style.top = emPct(ajuste.y);
+      img.dataset.calCentralizado = '1';
+    }
+    img.dataset.carregado = '1';
+  }, true);
+}
+
 const CSS = `
 #modal-exp[data-tela="calaboucos"] .exp-card { box-sizing:border-box; width:min(1450px,98vw); }
 #modal-exp[data-tela="calaboucos"] .exp-card > :is(.modal-head,.exp-corpo) { max-width:none; }
@@ -63,9 +99,10 @@ const CSS = `
 .cal-dg .cal-dg-grade-inimigos { list-style:none; margin:8px 0 0; padding:0; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); align-items:stretch; gap:7px; }
 .cal-dg .cal-dg-inimigo { min-width:0; display:flex; flex-direction:column; border:1px solid #79648b; border-radius:8px; overflow:hidden; background:#232037; }
 .cal-dg .cal-dg-inimigo[data-chefe] { border-color:#e0ae6c; }
-.cal-dg .cal-dg-arte-inimigo { position:relative; display:grid; place-items:center; width:100%; aspect-ratio:1; isolation:isolate; background:radial-gradient(ellipse at 50% 57%,color-mix(in srgb,var(--cal-el,#aaa2cc) 29%,#302342),#121124 77%); }
+.cal-dg .cal-dg-arte-inimigo { position:relative; display:grid; place-items:center; width:100%; aspect-ratio:1; overflow:hidden; isolation:isolate; background:radial-gradient(ellipse at 50% 57%,color-mix(in srgb,var(--cal-el,#aaa2cc) 29%,#302342),#121124 77%); }
 .cal-dg .cal-dg-arte-inimigo > span { font-size:clamp(24px,4vw,45px); color:#f3d598a0; }
 .cal-dg .cal-dg-arte-inimigo img { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; box-sizing:border-box; padding:5px; }
+.cal-dg .cal-dg-arte-inimigo img[data-cal-centralizado] { right:auto; bottom:auto; max-width:none; max-height:none; padding:0; object-fit:fill; }
 .cal-dg .cal-dg-arte-inimigo:not(:has(img[data-carregado])) img, .cal-dg .cal-dg-arte-inimigo:has(img[data-carregado]) > span { visibility:hidden; }
 .cal-dg .cal-dg-inimigo-info { display:grid; align-content:start; gap:2px; padding:6px; overflow-wrap:anywhere; }
 .cal-dg .cal-dg-inimigo-info > b { color:#fff5df; font-size:clamp(11px,1.25vw,15px); line-height:1.22; }
@@ -104,11 +141,13 @@ const CSS = `
 `;
 
 export function renderizarPainelCalaboucos(save, st) {
+  observarRetratosCalaboucos();
   const c = calaboucosDe(save);
   const bolsa = reliquiasDe(save);
   const elFiltro = ELEMENTOS.includes(st.elementoFiltro) ? st.elementoFiltro : 'todos';
   const locais = elFiltro === 'todos' ? CALABOUCOS_CATALOGO : CALABOUCOS_CATALOGO.filter((x) => x.elementos.includes(elFiltro));
   const cal = locais.find((x) => x.id === st.calId) || locais[0];
+  const bloqueioLocal = bloqueioCalabouco(save, cal.id);
   const maior = Number(c.maiorNivel[cal.id]) || 0;
   const nvSel = Math.max(1, Math.min(CALABOUCOS_CFG.maxNiveis, st.nivel || maior + 1));
   const nvDef = cal.niveis[nvSel - 1];
@@ -128,7 +167,7 @@ export function renderizarPainelCalaboucos(save, st) {
         <h4>Escolha um local</h4><p>Vários elementos podem levar ao mesmo local. O filtro não muda os elementos sorteados.</p>
         <div class="cal-dg-filtros" role="group" aria-label="Filtrar locais por elemento">${filtro('todos','Todos')} ${ELEMENTOS.map((el) => filtro(el,nomeEl(el))).join('')}</div>
         <div class="cal-dg-locais">${locais.map((x) => `<button type="button" class="cal-dg-local ${x.id === cal.id ? 'btn-pri' : 'btn-sec'}" data-cal-id="${esc(x.id)}" aria-pressed="${x.id === cal.id}">
-          <strong>${esc(x.nome)}</strong><small>${esc(x.elementos.map(nomeEl).join(' · '))}</small><small>${Number(c.maiorNivel[x.id]) || 0}/${CALABOUCOS_CFG.maxNiveis} andares vencidos</small></button>`).join('')}</div>
+          <strong>${esc(x.nome)}</strong><small>${esc(x.elementos.map(nomeEl).join(' · '))}</small><small>${bloqueioCalabouco(save, x.id) ? '🔒 Capítulo 8' : `${Number(c.maiorNivel[x.id]) || 0}/${CALABOUCOS_CFG.maxNiveis} andares vencidos`}</small></button>`).join('')}</div>
       </aside>
       <article class="cal-dg-andar" aria-label="Andar e recompensas">
         <header><h4>${esc(cal.nome)} · Andar ${nvSel}</h4>${!desbl ? '<span>🔒 Bloqueado</span>' : ''}</header>
@@ -146,9 +185,9 @@ export function renderizarPainelCalaboucos(save, st) {
         <div class="cal-dg-acoes">
           <button type="button" class="btn-pri" data-cal-lutar="${cal.id}:${nvSel}" ${desbl ? '' : 'disabled'}>⚔️ Lutar · Andar ${nvSel}</button>
           <button type="button" class="btn-sec" data-cal-rapida="${cal.id}:${nvSel}" ${rapidaOk ? '' : 'disabled'}>⏩ Rápida</button>
-          ${typeof regrasExpansao.autoFormarParaFase === 'function' ? `<button type="button" class="btn-sec" data-cal-auto-formar="${cal.id}:${nvSel}">✨ Auto formar</button>` : ''}
+          ${typeof regrasExpansao.autoFormarParaFase === 'function' ? `<button type="button" class="btn-sec" data-cal-auto-formar="${cal.id}:${nvSel}" ${bloqueioLocal ? 'disabled' : ''}>✨ Auto formar</button>` : ''}
         </div>
-        ${rapidaOk ? '' : '<p>Vença este andar com todos vivos para liberar a batalha rápida.</p>'}
+        ${bloqueioLocal ? `<p>${esc(bloqueioLocal)}</p>` : rapidaOk ? '' : '<p>Vença este andar com todos vivos para liberar a batalha rápida.</p>'}
       </article>
       <aside class="cal-dg-inimigos" aria-label="Inimigos deste andar">
         <h4>Inimigos · Andar ${nvSel}</h4>
@@ -156,17 +195,17 @@ export function renderizarPainelCalaboucos(save, st) {
           const elemento = apresentacaoElemento(i.elemento);
           return `<li class="cal-dg-inimigo" ${i.chefe ? 'data-chefe' : ''} style="--cal-el:${elemento.cor}">
             <span class="cal-dg-arte-inimigo" aria-hidden="true"><span>${i.chefe ? '♛' : '✦'}</span>
-              ${i.retrato ? `<img src="../../../${esc(i.retrato)}" alt="" loading="lazy" decoding="async" onload="this.dataset.carregado='1'" onerror="this.remove()">` : ''}</span>
+              ${i.retrato ? `<img src="../../../${esc(i.retrato)}" alt="" loading="lazy" decoding="async" data-cal-retrato onerror="this.remove()">` : ''}</span>
             <div class="cal-dg-inimigo-info"><b>${esc(i.nome)}</b><small>Nv. ${esc(i.nivel)} · ${esc(nomeEl(i.elemento))}</small>${i.chefe ? '<small class="cal-dg-chefe">Chefe</small>' : ''}</div>
           </li>`;
-        }).join('')}</ul>` : '<p>Desbloqueie este andar para ver os inimigos.</p>'}
+        }).join('')}</ul>` : `<p>${esc(bloqueioLocal || 'Desbloqueie este andar para ver os inimigos.')}</p>`}
       </aside>
     </div>
     <section class="cal-dg-loja" aria-label="Loja do calabouço"><header><h4>Loja · ${esc(cal.nome)}</h4><b>${preco} moedas por peça</b></header>
       <p>Ganhe essas moedas vencendo andares. Escolha o conjunto; a peça e o elemento do local são sorteados.</p>
       <p>${pct(1 - CALABOUCOS_CFG.chanceEpicaLoja)} Rara · ${pct(CALABOUCOS_CFG.chanceEpicaLoja)} Épica · A relíquia começa em +0. É preciso ter espaço na bolsa.</p>
-      <p>${faltam === 1 ? 'Falta 1 moeda.' : faltam ? `Faltam ${faltam} moedas.` : 'Saldo suficiente.'} ${lotada ? 'Bolsa de relíquias cheia.' : ''}</p>
-      <div class="cal-dg-compras">${cal.conjuntos.map((conj) => `<button type="button" class="btn-sec" data-cal-comprar="${cal.id}:${esc(conj)}" ${faltam || lotada ? 'disabled' : ''}>${esc(nomeConjunto(conj))} · ${preco} moedas</button>`).join('')}</div>
+      <p>${bloqueioLocal ? esc(bloqueioLocal) : `${faltam === 1 ? 'Falta 1 moeda.' : faltam ? `Faltam ${faltam} moedas.` : 'Saldo suficiente.'} ${lotada ? 'Bolsa de relíquias cheia.' : ''}`}</p>
+      <div class="cal-dg-compras">${cal.conjuntos.map((conj) => `<button type="button" class="btn-sec" data-cal-comprar="${cal.id}:${esc(conj)}" ${bloqueioLocal || faltam || lotada ? 'disabled' : ''}>${esc(nomeConjunto(conj))} · ${preco} moedas</button>`).join('')}</div>
     </section>
   </section>`;
 }

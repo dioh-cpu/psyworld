@@ -1,6 +1,6 @@
 // 9 Calabouços de Relíquias (13 níveis cada), raridades escalonadas, batalha rápida com todos vivos e loja.
 // Regras 100% puras (sem DOM).
-import { ENERGIA_CFG, gastarEnergia, concederReliquiaCampanha } from './regiao1-campanha-mini-regras.js';
+import { ENERGIA_CFG, gastarEnergia, concederReliquiaCampanha, ultimaFaseDoCapitulo } from './regiao1-campanha-mini-regras.js';
 import './regiao1-reliquias-regras.js'; // garante gerador real de relíquias plugado mesmo se importado isoladamente
 import { registrarMarco } from './regiao1-missoes-regras.js';
 import { talvezDoce } from './regiao1-halloween-regras.js';
@@ -158,6 +158,18 @@ export const CALABOUCOS_POR_ELEMENTO = Object.fromEntries(
 );
 export const calaboucoDoElemento = (el) => CALABOUCOS_POR_ELEMENTO[String(el || '').toLowerCase()] || null;
 
+const CAPITULO_LIBERA_CALABOUCOS_LUZ_TREVAS = 8;
+export function bloqueioCalabouco(save, calaboucoId) {
+  const cal = CALABOUCOS_POR_ID[calaboucoId];
+  if (!cal?.elementos?.some(el => el === 'luz' || el === 'trevas')) return null;
+  const cm = save?.idle?.campanhaMini;
+  const cap = CAPITULO_LIBERA_CALABOUCOS_LUZ_TREVAS;
+  // Saves históricos podem ter a vitória no chefe registrada sem o marcador do capítulo.
+  const chefe = `${cap}-${ultimaFaseDoCapitulo(cap)}`;
+  if (cm?.capitulosConcluidos?.[cap] === true || cm?.fases?.[chefe]?.vencida === true) return null;
+  return `Conclua o capítulo ${cap} da Campanha Mini para liberar este calabouço.`;
+}
+
 export function calaboucosDe(save) {
   const idle = save?.idle || (save ? (save.idle = {}) : {});
   if (!idle.calaboucos || typeof idle.calaboucos !== 'object') idle.calaboucos = {};
@@ -180,14 +192,14 @@ function marcarBatalhaCalaboucoPaga(c, batalhaId) {
 
 export function nivelCalaboucoDesbloqueado(save, calaboucoId, nivel) {
   const cal = CALABOUCOS_POR_ID[calaboucoId];
-  if (!cal || nivel < 1 || nivel > CALABOUCOS_CFG.maxNiveis) return false;
+  if (!cal || nivel < 1 || nivel > CALABOUCOS_CFG.maxNiveis || bloqueioCalabouco(save, calaboucoId)) return false;
   if (nivel === 1) return true;
   const maior = Number(calaboucosDe(save).maiorNivel[calaboucoId]) || 0;
   return nivel <= maior + 1;
 }
 
 export function podeBatalhaRapidaCalabouco(save, calaboucoId, nivel) {
-  return Boolean(calaboucosDe(save).todosVivos[`${calaboucoId}:${nivel}`]);
+  return !bloqueioCalabouco(save, calaboucoId) && Boolean(calaboucosDe(save).todosVivos[`${calaboucoId}:${nivel}`]);
 }
 
 function extrairDesfechoCalabouco(batalhaOuResumo) {
@@ -205,6 +217,8 @@ export function iniciarCalaboucoNivel(save, calaboucoId, nivel, { agoraMs = Date
   const cal = CALABOUCOS_POR_ID[calaboucoId];
   const nvDef = cal?.niveis?.[nivel - 1];
   if (!nvDef) return { ok: false, motivo: 'Nível de calabouço inválido.' };
+  const bloqueio = bloqueioCalabouco(save, calaboucoId);
+  if (bloqueio) return { ok: false, motivo: bloqueio };
   if (!nivelCalaboucoDesbloqueado(save, calaboucoId, nivel)) return { ok: false, motivo: 'Nível ainda bloqueado.' };
   const g = gastarEnergia(save, nvDef.energia, agoraMs);
   if (!g.ok) return g;
@@ -241,6 +255,8 @@ export function concluirCalaboucoNivel(save, calaboucoId, nivel, batalhaOuResumo
   const cal = CALABOUCOS_POR_ID[calaboucoId];
   const nvDef = cal?.niveis?.[nivel - 1];
   if (!nvDef) return { ok: false, motivo: 'Nível de calabouço inválido.' };
+  const bloqueio = bloqueioCalabouco(save, calaboucoId);
+  if (bloqueio) return { ok: false, motivo: bloqueio };
   if (!nivelCalaboucoDesbloqueado(save, calaboucoId, nivel)) return { ok: false, motivo: 'Nível ainda bloqueado.' };
   const c = calaboucosDe(save);
   if (batalhaId && c.batalhasPagas[batalhaId]) return { ok: true, jaPago: true, venceu: false, premios: {} };
@@ -277,6 +293,8 @@ export function batalhaRapidaCalabouco(save, calaboucoId, nivel, { agoraMs = Dat
   const cal = CALABOUCOS_POR_ID[calaboucoId];
   const nvDef = cal?.niveis?.[nivel - 1];
   if (!nvDef) return { ok: false, motivo: 'Nível de calabouço inválido.' };
+  const bloqueio = bloqueioCalabouco(save, calaboucoId);
+  if (bloqueio) return { ok: false, motivo: bloqueio };
   if (!podeBatalhaRapidaCalabouco(save, calaboucoId, nivel)) {
     return { ok: false, motivo: 'Batalha rápida exige vencer este nível com todos vivos.' };
   }
@@ -295,6 +313,8 @@ export function batalhaRapidaCalabouco(save, calaboucoId, nivel, { agoraMs = Dat
 export function comprarReliquiaLojaCalabouco(save, calaboucoId, conjunto, { rng = Math.random } = {}) {
   const cal = CALABOUCOS_POR_ID[calaboucoId];
   if (!cal) return { ok: false, motivo: 'Calabouço inválido.' };
+  const bloqueio = bloqueioCalabouco(save, calaboucoId);
+  if (bloqueio) return { ok: false, motivo: bloqueio };
   if (!cal.conjuntos.includes(conjunto)) {
     return { ok: false, motivo: `Conjunto ${conjunto} não pertence à loja de ${cal.nome}.` };
   }
