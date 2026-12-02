@@ -443,7 +443,12 @@ export function criarArena(host, { artes = {} } = {}) {
     opArt = op.artes || opArt;
     if (nova !== b) montar(nova);
     if (host.id === 'tela-batalha') {
-      host.style.backgroundImage = op.arena ? `url('../../../${op.arena}')` : 'none';
+      const fundo = op.arena ? `url('../../../${op.arena}')` : 'none';
+      // A pintura nova é opaca. Manter o original abaixo garante fallback
+      // se a requisição falhar ou se a imagem não puder ser decodificada.
+      host.style.backgroundImage = op.arenaPanorama && host.hasAttribute('data-previa-hud-mini-302')
+        ? `url('../../../${op.arenaPanorama}'), ${fundo}`
+        : fundo;
       campo.style.backgroundImage = 'none';
     } else if (op.arena) campo.style.backgroundImage = `url('../../../${op.arena}')`;
     const ev = proximoEfeito();
@@ -594,7 +599,7 @@ export function criarTelaBatalha() {
   document.addEventListener('visibilitychange', () => { if (!b) return; if (document.hidden) agendar(400); else { if (!minimizada) voltarDoFundo(); agendar(250); } });
   const ind = document.createElement('div'); ind.id = 'tela-ind'; ind.style.cssText = 'position:fixed;left:50%;top:50px;transform:translateX(-50%);z-index:64;display:none;align-items:center;gap:8px;background:rgba(33,19,41,.95);border:1px solid #c59c67;color:#fff3e7;border-radius:99px;padding:5px 8px 5px 12px;font:600 12px system-ui;pointer-events:auto'; document.body.append(ind);
   const extra = () => (typeof cfg.extraTopo === 'function' ? cfg.extraTopo() : cfg.extraTopo) ?? '<button data-fugir="1">Fugir</button>';
-  const titulo = () => ({ titulo: typeof cfg.titulo === 'function' ? cfg.titulo() : cfg.titulo, sub: (typeof cfg.sub === 'function' ? cfg.sub() : cfg.sub) || '', auto, extraTopo: extra(), arena: cfg.arena, artes: cfg.artes });
+  const titulo = () => ({ titulo: typeof cfg.titulo === 'function' ? cfg.titulo() : cfg.titulo, sub: (typeof cfg.sub === 'function' ? cfg.sub() : cfg.sub) || '', auto, extraTopo: extra(), arena: cfg.arena, arenaPanorama: cfg.arenaPanorama, artes: cfg.artes });
   function render() { if (minimizada) { desenharInd(); return 0; } return arena.atualizar(b, titulo()); }
   function desenharInd() {
     ind.style.display = minimizada && b ? 'flex' : 'none';

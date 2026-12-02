@@ -487,17 +487,18 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
       vaga,
       arte: arteDoIndividuo(m),
     }));
-    // Fundo da LUTA (não o mapa do capítulo): pronto para batalha-v2/cap-XX-panorama.webp (e cap-XX-chefe.webp) quando o GPT entregar
-    const BATALHA_V2_ATIVO = false;
-    const arenaV2 = fase.tipo === 'chefe'
-      ? `assets/confusion/interface/batalha-v2/cap-${pad2(fase.capitulo)}-chefe.webp`
-      : `assets/confusion/interface/batalha-v2/cap-${pad2(fase.capitulo)}-panorama.webp`;
-    const arenaUrl = fase.arena || (BATALHA_V2_ATIVO ? arenaV2 : `assets/confusion/interface/estrategia/reinos/${pad2(fase.capitulo)}/arena-chefe.webp`);
+    const arenaUrl = fase.arena || `assets/confusion/interface/estrategia/reinos/${pad2(fase.capitulo)}/arena-chefe.webp`;
+    // Só o panorama comum do Vale usa a pintura nova. Chefes e arenas
+    // explícitas conservam seus cenários, assim como o layout antigo.
+    const arenaPanorama = previaHudMini302 && fase.capitulo === 1 && fase.tipo !== 'chefe' && !fase.arena
+      ? 'assets/confusion/interface/batalha-v2/cap-01-panorama.webp'
+      : null;
     tela.abrir({
       titulo: `Campanha Mini · ${fase.id}`,
       previaHudMini302,
       sub: fase.nome,
       arena: arenaUrl,
+      arenaPanorama,
       aliados,
       inimigos: fase.ondas?.[0] || fase.inimigos,
       ondas: fase.ondas?.slice(1) || [], // asutaroto: fase.ondas = [[onda1], [onda2], [onda3]]
