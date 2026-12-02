@@ -140,8 +140,34 @@ export function urlAnimacaoOnirico(especie, acao = 'idle', direcao = 'direita', 
   return resolverAnimacaoOnirico(especie, acao, direcao, forma)?.url || null;
 }
 
+// As vistas 3/4 desta animação são exclusivas da arena. O cadastro de animações
+// geral (Refúgio, Equipe e Idle em tempo real) não recebe o Abyssar.
+export function resolverAnimacaoArena(especie, acao, direcao, forma) {
+  if (especie !== 'Abyssar') return resolverAnimacaoOnirico(especie, acao, direcao, forma);
+  if (forma !== 3 || acao !== 'idle' || !['direita', 'esquerda'].includes(direcao)) return null;
+  return {
+    url: '../../../assets/confusion/animacoes/abyssar-f3/idle-direita.webm',
+    espelhar: direcao === 'esquerda', fallbackSimetrico: null, exigirAlfa: true,
+  };
+}
+
+function temFundoTransparente(video) {
+  // Alguns decodificadores exibem WebM VP9 mas descartam o alfa. Neles,
+  // continuamos mostrando a arte parada em vez de um retângulo preto.
+  if (video.readyState < 2) return null;
+  try {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 2;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    if (!ctx) return false;
+    ctx.drawImage(video, 0, 0, 2, 2);
+    const pixels = ctx.getImageData(0, 0, 2, 2).data;
+    return [3, 7, 11, 15].some((i) => pixels[i] < 248);
+  } catch { return false; }
+}
+
 export function criarLoopAnimacao({ fig, base, especie, lado = 'a', forma = null }) {
-  let vid = null, acaoAtual = null, ativo = false, tentouFallback = false;
+  let vid = null, acaoAtual = null, ativo = false, tentouFallback = false, alfaDecodificado = null;
   const direcaoPadrao = lado === 'i' ? 'esquerda' : 'direita';
 
   function aplicarTransform(espelhar) {
@@ -167,7 +193,7 @@ export function criarLoopAnimacao({ fig, base, especie, lado = 'a', forma = null
   }
 
   function definirAcao(acao = 'idle', direcao = direcaoPadrao) {
-    const res = resolverAnimacaoOnirico(especie, acao, direcao, forma);
+    const res = resolverAnimacaoArena(especie, acao, direcao, forma);
     if (!res) return false;
     if (acaoAtual === `${acao}:${direcao}` && vid && ativo) return true;
     acaoAtual = `${acao}:${direcao}`;
@@ -184,6 +210,14 @@ export function criarLoopAnimacao({ fig, base, especie, lado = 'a', forma = null
       vid.style.cssText = 'position:absolute;left:50%;bottom:0;height:100%;width:auto;max-width:100%;object-fit:contain;object-position:center bottom;pointer-events:none;transform:translateX(-50%);display:none;visibility:hidden;z-index:2';
       const aoPronto = () => {
         if (!vid) return;
+        if (vid.dataset.exigirAlfa === '1') {
+          alfaDecodificado ??= temFundoTransparente(vid);
+          if (alfaDecodificado !== true) {
+            sincronizarVisibilidade(false);
+            if (alfaDecodificado === false) vid.pause();
+            return;
+          }
+        }
         sincronizarVisibilidade(true);
         vid.play().catch(() => {});
       };
@@ -204,9 +238,12 @@ export function criarLoopAnimacao({ fig, base, especie, lado = 'a', forma = null
       fig.append(vid);
     }
     aplicarTransform(res.espelhar);
+    if (res.exigirAlfa) vid.dataset.exigirAlfa = '1';
+    else delete vid.dataset.exigirAlfa;
     if (res.fallbackSimetrico) vid.dataset.fallbackSimetrico = res.fallbackSimetrico;
     else delete vid.dataset.fallbackSimetrico;
     if (vid.getAttribute('src') !== res.url) {
+      alfaDecodificado = null;
       vid.setAttribute('src', res.url);
       vid.load();
     }
