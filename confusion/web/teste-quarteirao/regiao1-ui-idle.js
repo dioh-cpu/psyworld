@@ -1166,8 +1166,11 @@ export function criarControladorIdleUI(ctx) {
         return `<div class="mv1-slot"><img src="${MV1(`passe/ovo-t${t}.png`)}" alt=""><b>${x.ovo.especie || 'Ovo'}</b><span style="color:#fbbf24">T${t} · ${x.pronto ? 'pronto' : minutos(x.restanteMs)}</span></div>`;
       }).join('');
       const incHtml = `<div class="card-row" style="border-color:#4ade8066;margin-bottom:6px">
-            <div><b>Incubadora: ${inc.chocando.length}/${inc.vagas} vagas</b><div class="sub">T1 5 min · T2 10 · T3 20 · T4 25 · T5 50. Ovos de banner e de eventos chocam na hora.</div></div>
-            ${inc.custoProximaVaga ? `<button class="btn-sec" id="btn-vaga-incubadora">+1 vaga · ${inc.custoProximaVaga.toLocaleString('pt-BR')} ouro</button>` : ''}
+            <div><b>Incubadora: ${inc.chocando.length}/${inc.vagas} vagas</b><div class="sub">T1 5 min · T2 10 · T3 20 · T4 25 · T5 50. Ovos de banner e de eventos chocam na hora. Vagas extras: ouro ou materiais da Fazenda.</div></div>
+            ${inc.custoProximaVaga ? `<div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">
+              <button class="btn-sec" id="btn-vaga-incubadora" data-moeda="ouro">+1 vaga · ${inc.custoProximaVaga.toLocaleString('pt-BR')} ouro</button>
+              <button class="btn-sec" id="btn-vaga-incubadora-mat" data-moeda="materiais">+1 vaga · ${Object.entries(inc.custoProximaVagaMateriais).map(([k, q]) => `${q} ${k}`).join(' · ')}</button>
+            </div>` : ''}
           </div>
           <div class="mv1-grade" style="margin-bottom:8px">${vagasHtml}</div>`;
       ovosEl.innerHTML = incHtml + (idle.mochila.ovos.length
@@ -1194,12 +1197,12 @@ export function criarControladorIdleUI(ctx) {
           mostrarDetalheMochila({ nome: btn.dataset.itemNome, categoria: btn.dataset.itemCat, qtd: btn.dataset.itemQtd, desc: btn.dataset.itemDesc, icone: btn.dataset.itemIc });
         };
       });
-      $('btn-vaga-incubadora')?.addEventListener('click', () => {
-        const r = comprarVagaIncubadora(save);
+      ovosEl.querySelectorAll('[data-moeda]').forEach((btn) => btn.addEventListener('click', () => {
+        const r = comprarVagaIncubadora(save, btn.dataset.moeda);
         ctx.mostrarToast(r.ok ? `Incubadora agora tem ${r.vagas} vagas.` : r.motivo, 2600);
         if (r.ok) { ctx.salvar(); atualizarHudIdle(); }
         abrirMochila('ovos');
-      });
+      }));
       $('btn-chocar-ovo')?.addEventListener('click', () => {
         const r = incubarOvo(save, 0, Date.now());
         if (!r.ok) { ctx.mostrarToast(r.motivo, 2600); return; }

@@ -66,3 +66,17 @@ test('Incubadora: ovos chocando sobrevivem a salvar e carregar', async () => {
   assert.equal(est.chocando.length, 1);
   assert.equal(est.chocando[0].pronto, true);
 });
+
+test('Incubadora: vaga também sai por materiais da Fazenda, à escolha do jogador, até 8 vagas', async () => {
+  const { fabEstado } = await import('./regiao1-exp-regras.js');
+  const s = novo();
+  assert.equal(comprarVagaIncubadora(s, 'materiais').ok, false); // estoque vazio
+  const mats = fabEstado(s).materiais; // fabEstado recria o objeto: ler depois da tentativa
+  for (const c of INCUBADORA_CFG.custoUpgradeMateriais) for (const [k, q] of Object.entries(c)) mats[k] = (mats[k] || 0) + q;
+  s.recompensas.gold = 0;
+  for (let i = 0; i < 4; i++) assert.equal(comprarVagaIncubadora(s, 'materiais').ok, true);
+  assert.equal(vagasIncubadora(s), 8);
+  assert.deepEqual(Object.values(fabEstado(s).materiais).filter((q) => q !== 0), []);
+  assert.equal(comprarVagaIncubadora(s, 'materiais').ok, false);
+  assert.equal(s.recompensas.gold, 0); // ouro intocado
+});
