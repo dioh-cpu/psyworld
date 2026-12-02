@@ -46,22 +46,64 @@ export function prepararApresentacaoAguaQA(idle, inimigos) {
   return {
     obterApresentacao:(uid)=>visualAguaQA(membrosPorUid.get(String(uid)),reduzir),
     mostrar:(tela,estado)=>tela.atualizar(vista(estado),{ modoManual:true, apresentacaoLider:{ nome, sprite:DOMADOR, quadroFolha:pos.quadro } }),
-    mover:(tecla)=>{pos=deslocarDomadorAguaQA(pos,tecla,limites);},
+    mover:(tecla)=>{
+      const nova=deslocarDomadorAguaQA(pos,tecla,limites);
+      if(nova.x===pos.x&&nova.z===pos.z&&nova.quadro===pos.quadro) return false;
+      pos=nova;
+      return true;
+    },
   };
 }
 
-export function ligarControleAguaQA(overlay,mover) {
-  const hud=overlay.ownerDocument.createElement('div');
+const ATRASO_CONTINUO_MS = 220;
+const PASSO_CONTINUO_MS = 95;
+export function ligarControleAguaQA(overlay,mover,{ signal }={}) {
+  const doc=overlay.ownerDocument,win=doc.defaultView;
+  const hud=doc.createElement('div');
   hud.className='cw-rt-manual-agua';
   hud.setAttribute('aria-label','Mover Domador no teste de Água');
-  hud.innerHTML='<small>Teste sem recompensas · setas ou toque</small><div class="cw-rt-manual-setas">'+
+  hud.innerHTML='<small>Sem recompensas · segure uma seta para andar</small><div class="cw-rt-manual-setas">'+
     [['ArrowLeft','←','Mover à esquerda'],['ArrowUp','↑','Mover para cima'],['ArrowDown','↓','Mover para baixo'],['ArrowRight','→','Mover à direita']].map(([key,txt,l])=>`<button type="button" data-direcao="${key}" aria-label="${l}">${txt}</button>`).join('')+'</div>';
-  const atuar=(key)=>{ if (!Object.hasOwn(DIRECOES,key)) return false; mover(key); return true; };
-  hud.addEventListener('click',e=>{if(e.target.dataset.direcao) atuar(e.target.dataset.direcao);});
+  const botoes=new Map([...hud.querySelectorAll('button')].map(b=>[b.dataset.direcao,b]));
+  let ativo=null, timer;
+  const parar=()=>{
+    win.clearTimeout(timer);
+    if(ativo) delete botoes.get(ativo.tecla).dataset.pressionado;
+    ativo=null;
+  };
+  const iniciar=(tecla,pointerId=null)=>{
+    if(ativo?.tecla===tecla&&ativo.pointerId===pointerId) return;
+    parar();
+    const passo=()=>{ if(!overlay.isConnected||signal?.aborted){parar();return false;} mover(tecla);return true; };
+    ativo={tecla,pointerId};
+    botoes.get(tecla).dataset.pressionado='1';
+    if(!passo()) return;
+    const repetir=()=>{if(passo()) timer=win.setTimeout(repetir,PASSO_CONTINUO_MS);};
+    timer=win.setTimeout(repetir,ATRASO_CONTINUO_MS);
+  };
+  for(const [tecla,botao] of botoes){
+    botao.addEventListener('pointerdown',e=>{
+      if(!e.isPrimary||e.button!==0) return;
+      botao.setPointerCapture?.(e.pointerId);
+      iniciar(tecla,e.pointerId);
+    },{signal});
+    const soltar=e=>{if(ativo?.pointerId===e.pointerId) parar();};
+    for(const evento of ['pointerup','pointercancel','lostpointercapture'])
+      botao.addEventListener(evento,soltar,{signal});
+    // Pointer já executa no pointerdown. Teclado/tecnologia assistiva
+    // continua acionando o botão por click sem dispositivo apontador.
+    botao.addEventListener('click',e=>{if(e.detail===0) mover(tecla);},{signal});
+  }
   overlay.addEventListener('keydown',e=>{
-    if(e.altKey||e.ctrlKey||e.metaKey) return;
-    if(atuar(e.key)) e.preventDefault();
-  });
+    if(e.altKey||e.ctrlKey||e.metaKey||!botoes.has(e.key)) return;
+    e.preventDefault();
+    if(!e.repeat) iniciar(e.key);
+  },{signal});
+  win.addEventListener('keyup',e=>{if(ativo?.pointerId===null&&ativo.tecla===e.key) parar();},{signal});
+  win.addEventListener('blur',parar,{signal});
+  doc.addEventListener('visibilitychange',()=>{if(doc.hidden) parar();},{signal});
+  overlay.addEventListener('focusout',e=>{if(!overlay.contains(e.relatedTarget)) parar();},{signal});
+  signal?.addEventListener('abort',parar,{once:true});
   overlay.append(hud);
   hud.querySelector('button').focus({preventScroll:true});
 }
