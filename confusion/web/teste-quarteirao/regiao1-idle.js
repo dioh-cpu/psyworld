@@ -752,7 +752,13 @@ export function comprarOuEquiparReliquia() {
 export function chocarPrimeiroOvo(save, rng = Math.random) {
   const idle = garantirEstadoIdle(save);
   if (!idle.mochila.ovos.length) return { ok: false, motivo: 'Nenhum ovo na mochila.' };
-  const ovo = idle.mochila.ovos.shift();
+  return chocarOvo(save, idle.mochila.ovos.shift(), rng);
+}
+
+// Abre um ovo já retirado da mochila (ou da Incubadora) e coloca o Onírico na equipe.
+export function chocarOvo(save, ovo, rng = Math.random) {
+  const idle = garantirEstadoIdle(save);
+  if (!ovo) return { ok: false, motivo: 'Nenhum ovo para chocar.' };
   const tier = Math.max(1, Math.min(5, Math.floor(Number(ovo.tier) || 2)));
   const usarPoolPasse = (ovo.tipo === 'ovoT5' || ovo.temporada) && (Array.isArray(ovo.elenco) && ovo.elenco.length > 0 || !ovo.especie);
   const novo = usarPoolPasse

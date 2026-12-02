@@ -87,9 +87,9 @@ test('Tier fixo: item legado não é usado; estrelas avançam, persistem e não 
   assert.deepEqual(rec.idle.mochila.itensTier, itens);
 });
 
-test('Reprodução: mesma espécie (inclusive evento), pais permanecem, falha aplica intervalo inteiro (5min T1, 2h T5)', () => {
-  assert.equal(REPRODUCAO_CFG.intervaloMsPorTier[1], 5 * 60_000);
-  assert.equal(REPRODUCAO_CFG.intervaloMsPorTier[5], 120 * 60_000);
+test('Reprodução: mesma espécie (inclusive evento), pais permanecem e não há espera entre tentativas', () => {
+  // Breeding sem limite (02/12/2026): o limite é o tempo de chocar e as vagas da Incubadora.
+  for (const t of [1, 2, 3, 4, 5]) assert.equal(REPRODUCAO_CFG.intervaloMsPorTier[t], 0);
 
   const s = criarEstadoInicial();
   const idle = garantirEstadoIdle(s);
@@ -103,29 +103,26 @@ test('Reprodução: mesma espécie (inclusive evento), pais permanecem, falha ap
   // Espécies diferentes não cruzam
   assert.equal(tentarReproduzir(s, 0, 2, () => 0.1, 1000).ok, false);
 
-  // T1 falha (rng = 0.99 >= 0.75): pais permanecem e casal aguarda 5 minutos inteiros
+  // T1 falha (rng = 0.99 >= 0.75): pais permanecem e o casal pode tentar de novo na hora
   const t0 = 1_000_000;
   const falha = tentarReproduzir(s, 0, 1, () => 0.99, t0);
   assert.equal(falha.ok, true);
   assert.equal(falha.sucesso, false);
-  assert.equal(falha.intervaloMs, 5 * 60_000);
-  assert.equal(idle.equipe.length, 4); // pais preservados
-  assert.equal(podeReproduzir(s, 0, 1, t0 + 4 * 60_000).ok, false);
+  assert.equal(idle.equipe.length, 4);
+  assert.equal(podeReproduzir(s, 0, 1, t0).ok, true);
 
-  // Após 5 min, sucesso gera ovo da mesma espécie (inclusive evento) e pais continuam na coleção
-  const suc = tentarReproduzir(s, 0, 1, () => 0.1, t0 + 5 * 60_000);
+  // Sucesso gera ovo da mesma espécie (inclusive evento) e pais continuam na coleção
+  const suc = tentarReproduzir(s, 0, 1, () => 0.1, t0);
   assert.equal(suc.ok, true);
   assert.equal(suc.sucesso, true);
   assert.equal(suc.ovo.especie, 'Mortalio');
   assert.equal(suc.ovo.evento, 'hw-2026');
   assert.equal(idle.equipe.length, 4);
 
-  // T5: intervalo inteiro de 2 horas mesmo em falha
+  // T5 também sem espera
   const fT5 = tentarReproduzir(s, 2, 3, () => 0.99, t0);
   assert.equal(fT5.sucesso, false);
-  assert.equal(fT5.intervaloMs, 120 * 60_000);
-  assert.equal(podeReproduzir(s, 2, 3, t0 + 119 * 60_000).ok, false);
-  assert.equal(podeReproduzir(s, 2, 3, t0 + 120 * 60_000).ok, true);
+  assert.equal(podeReproduzir(s, 2, 3, t0).ok, true);
 });
 
 test('Iniciais mantêm T4 em todas as formas, evolução por 10/30 Fragmentos de Sonho, ficha completa, Equipe separada e Invocação ×1/×10', () => {
