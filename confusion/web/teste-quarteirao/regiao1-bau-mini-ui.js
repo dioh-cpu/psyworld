@@ -57,7 +57,18 @@ export function botaoBauMini({ marco, pronto, coletado, fase }) {
     ${arteBau(coletado)}<span><b>${fase ? 'Baú da fase · 3★' : `${marco}★`}</b><small>${acao}</small></span></button>`;
 }
 
-export function mostrarBauMini({ titulo, itens = [], novo, aoFechar }) {
+// Soma somente as linhas dos recibos gerados pelos resgates que tiveram sucesso.
+export function somarItensDoBau(grupos) {
+  const totais = new Map();
+  for (const itens of grupos) for (const item of itens) {
+    const chave = JSON.stringify([item.tipo, item.nome, item.detalhe]);
+    const anterior = totais.get(chave);
+    totais.set(chave, { ...item, qtd: (anterior?.qtd || 0) + item.qtd });
+  }
+  return [...totais.values()];
+}
+
+export function mostrarBauMini({ titulo, itens = [], novo, aoFechar, emLote = false, falhas = [] }) {
   let modal = document.getElementById('cm-bau-recibo');
   if (!modal) {
     modal = document.createElement('dialog');
@@ -74,10 +85,12 @@ export function mostrarBauMini({ titulo, itens = [], novo, aoFechar }) {
   modal.classList.toggle('novo', Boolean(novo));
   modal.innerHTML = `<div class="cm-bau-recibo-grid">
     <div class="cm-bau-palco">${arteBau(true)}</div>
-    <div class="cm-bau-painel"><p class="cm-bau-chamada">${novo ? 'RESGATE CONCLUÍDO' : 'HISTÓRICO DO BAÚ'}</p>
+    <div class="cm-bau-painel"><p class="cm-bau-chamada">${emLote ? 'COLETA EM LOTE' : novo ? 'RESGATE CONCLUÍDO' : 'HISTÓRICO DO BAÚ'}</p>
     <h2 id="cm-bau-titulo">${esc(titulo)}</h2>
-    <p id="cm-bau-desc">${itens.length ? 'Recompensas recebidas:' : novo ? 'Nenhum item foi entregue por este baú.' : 'Resgatado anteriormente. Este baú não tem um recibo registrado.'}</p>
+    <p id="cm-bau-desc">${itens.length ? 'Recompensas recebidas:' : emLote ? 'Nenhuma recompensa foi recebida.' : novo ? 'Nenhum item foi entregue por este baú.' : 'Resgatado anteriormente. Este baú não tem um recibo registrado.'}</p>
     ${itens.length ? `<ul class="cm-bau-itens">${itens.map(({tipo, nome, qtd, detalhe}) => `<li><span class="cm-bau-item-icone" aria-hidden="true">${ICONE[tipo] || '✧'}</span><span><b>${esc(nome)}</b>${detalhe ? `<small>${esc(detalhe)}</small>` : ''}</span><strong aria-label="${pt.format(qtd)} unidades">×${pt.format(qtd)}</strong></li>`).join('')}</ul>` : ''}
+    ${falhas.length ? `<details class="cm-bau-falhas" open><summary>${falhas.length} ${falhas.length === 1 ? 'baú ficou pendente' : 'baús ficaram pendentes'}</summary>
+      <ul>${falhas.map(({ titulo, motivo }) => `<li>${esc(titulo)}: ${esc(motivo)}</li>`).join('')}</ul></details>` : ''}
     </div>
   </div><form method="dialog"><button type="submit" autofocus>Continuar</button></form>`;
   modal.addEventListener('close', () => aoFechar?.(), { once: true });
@@ -85,6 +98,11 @@ export function mostrarBauMini({ titulo, itens = [], novo, aoFechar }) {
 }
 
 export const CSS_BAU_MINI = `
+.cm-bau-resgates{display:flex;align-items:center;justify-content:center;gap:8px;padding:4px 10px;flex-shrink:0;background:#1d152bec;border-bottom:1px solid #b8864e60;font-size:11px;color:#ead7ba}
+.cm-bau-resgates .cm-btn{min-height:34px}
+.cm-bau-falhas{margin-top:8px;color:#ffe3a6;font-size:12px}
+.cm-bau-falhas ul{padding-inline-start:17px;margin:.3em 0}
+
 .cm-bau-cartao{min-height:43px;gap:6px;position:relative;text-align:left}
 .cm-bau-cartao span{display:grid;gap:3px;line-height:1.05}
 .cm-bau-cartao small{font-size:9px;color:#e6d3b2}

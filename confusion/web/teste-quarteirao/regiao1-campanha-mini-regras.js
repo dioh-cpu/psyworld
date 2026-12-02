@@ -848,3 +848,28 @@ export function coletarBauCapitulo(save, capitulo, marco, rng = Math.random) {
   cm.bausCapituloPagos[chave] = true;
   return { ok: true, capitulo, marco, premios };
 }
+
+
+// Apenas os baús de fase. Marcos dos capítulos continuam com resgate próprio.
+export function bausDeFaseDisponiveisCampanhaMini(save) {
+  const candidatos = [];
+  for (const { capitulo } of CAPITULOS_CAMPANHA_MINI) {
+    const estado = statusCapitulo(save, capitulo);
+    if (!estado?.desbloqueado) continue;
+    for (const { id, desbloqueada, estrelas, bauColetado } of estado.fasesStatus) {
+      if (desbloqueada && estrelas >= 3 && !bauColetado)
+        candidatos.push({ faseId: id, chave: `fase:${id}`, titulo: `Fase ${id} · 3★` });
+    }
+  }
+  return candidatos;
+}
+
+export function coletarBausDeFaseDisponiveisCampanhaMini(save) {
+  const coletados = [], falhas = [];
+  for (const ref of bausDeFaseDisponiveisCampanhaMini(save)) {
+    const r = coletarBauFase(save, ref.faseId);
+    if (r.ok) coletados.push({ ...ref, premios: r.premios });
+    else falhas.push({ ...ref, motivo: r.motivo || 'Baú indisponível.' });
+  }
+  return { coletados, falhas };
+}
