@@ -1041,6 +1041,8 @@ input:not([type="checkbox"]):not([type="range"]), select {
   }
   #tela-batalha[data-previa-hud-mini-302] .tb-domador img {width:18px;height:18px;border-radius:4px;}
   #tela-batalha[data-previa-hud-mini-302] .tb-domador-tit {font-size:9px;}
+  #tela-batalha[data-previa-hud-mini-302] .tb-domador:has(.tb-domador-nv) {width:max-content;max-width:min(126px,21vw);}
+  #tela-batalha[data-previa-hud-mini-302] .tb-domador-nv {font-size:8.5px;}
   #tela-batalha[data-previa-hud-mini-302] .tb-domador-hab {font-size:8.5px;}
 }
 
