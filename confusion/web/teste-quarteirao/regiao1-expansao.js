@@ -371,6 +371,8 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
 
     #modal-exp .ref-pop { position: absolute; right: 12px; bottom: 72px; z-index: 15; width: min(310px, calc(100% - 24px)); background: rgba(24,13,34,.96); border: 1.5px solid #f3a458; border-radius: 12px; padding: 9px; box-shadow: 0 8px 24px rgba(0,0,0,.72); }
     #modal-exp .ref-pop.topo { bottom: auto; top: 54px; }
+    /* O botão global de tela cheia pode ocupar a ponta direita dos Atalhos. */
+    #modal-exp .ref-pop.topo h5 { padding-inline-end: 42px; }
     #modal-exp .ref-pop h5 { margin: 0 0 6px; color: #fde68a; font-size: 12.5px; display: flex; justify-content: space-between; align-items: center; }
     #modal-exp .ref-pop-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; }
     #modal-exp .ref-pop-btn { display: flex; align-items: center; gap: 7px; padding: 7px 8px; border-radius: 8px; background: #2c1a3c; border: 1px solid #6b4a52; color: #fff3e7; font-size: 11.5px; font-weight: 600; cursor: pointer; text-align: left; }
@@ -880,9 +882,10 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
         ...(CAMPANHA_PRINCIPAL_ATIVA && reinosOn ? [{ acao: 'reinos', ico: 'reinos.png', tit: 'Reinos' }] : []),
         { acao: 'loja', ico: 'loja.png', tit: hwOn ? 'Loja da Torre' : 'Vote & Ganhe' },
         { acao: 'config', ico: 'atalhos.png', tit: 'Configurações' },
+        { acao: 'formacao', ico: 'batalhas.png', tit: 'Formação' },
         { acao: 'menu', ico: 'casa.png', tit: 'Menu Principal' },
       ];
-      popHtml = `<div class="ref-pop topo"><h5><span>Atalhos do Refúgio</span><button class="btn-sec" data-desc-pop="" style="padding:2px 7px;font-size:11px">✕</button></h5>
+      popHtml = `<div class="ref-pop topo"><h5><span>Atalhos do Refúgio</span><button class="btn-sec" aria-label="Fechar atalhos" data-desc-pop="" style="padding:2px 7px;font-size:11px">✕</button></h5>
         <div class="ref-pop-grid">${extras.map((b) => `<button class="ref-pop-btn" data-desc-ir="${b.acao}"><img src="${DESCANSO_V1(`icones/${b.ico}`)}" alt=""><span>${esc(b.tit)}</span></button>`).join('')}</div></div>`;
     }
 

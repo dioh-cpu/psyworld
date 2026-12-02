@@ -149,12 +149,19 @@ const CSS_CM = `
   .cm-acoes .cm-btn{min-width:0;min-height:40px;padding:4px 2px;font-size:10px;white-space:normal;line-height:1.1}
 }
 @media (max-width:680px){
-  .cm-mapa-wrap{grid-template-columns:1fr;overflow-y:auto}
-  .cm-mapa-canvas{min-height:190px;flex:none}
-  .cm-ficha{overflow:visible}
   .cm-acoes{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
   .cm-acoes .cm-btn.full{grid-column:auto}
   .cm-acoes .cm-btn{min-width:0;min-height:44px;padding:5px 3px;font-size:10px;white-space:normal;line-height:1.1}
+}
+/* Em paisagem, a ficha continua ao lado do mapa e só seus detalhes rolam;
+   empilhar a ficha abaixo do mapa tira as ações da primeira tela. */
+@media (max-width:680px) and (orientation:landscape){
+  .cm-mapa-wrap{grid-template-columns:minmax(0,1fr) minmax(0,40%);grid-template-rows:minmax(0,1fr);gap:6px}
+}
+@media (max-width:680px) and (orientation:portrait), (max-width:460px){
+  .cm-mapa-wrap{grid-template-columns:1fr;overflow-y:auto}
+  .cm-mapa-canvas{min-height:190px;flex:none}
+  .cm-ficha{overflow:visible}
 }
 `;
 
