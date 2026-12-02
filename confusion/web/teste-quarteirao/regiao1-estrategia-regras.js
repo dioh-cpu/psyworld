@@ -510,10 +510,39 @@ function reforcar(b) {
     else antes(b, { tipo: 'reforco', ...reforco });
   }
 }
+// Só a decisão inimiga da Mini ganha foco tático; ataques em área continuam com seus alvos próprios.
+function alvoTaticoMini(u, alvos, hab = null, idx = -1) {
+  if (!alvos.length || hab?.alvo === 'todos' || hab?.alvo === 'aleatorio') return undefined;
+  // Invulneráveis não são alvos úteis se houver outro.
+  const candidatos = alvos.filter((a) => !temEfeito(a, 'invencivel'));
+  if (!candidatos.length) return alvos[0].id;
+  const fator = 1 + (armaDe(u, idx, 'amplificar_suprema')?.valor || 0);
+  const pen = armaDe(u, idx, 'ignorar_defesa')?.valor || 0;
+  const perf = armaDe(u, idx, 'perfuracao')?.valor || 0;
+  const rank = candidatos.map((a) => {
+    const elemento = multElemento(u.elemento, a.elemento);
+    const base = efetivo(u, 'atk') * (hab?.mult ?? 1) * elemento * (fator + (a.efeitos?.escudo ? perf : 0));
+    const reducao = efetivo(a, 'def') * (a.defendendo ? 1.1 : 0.55) * (1 - pen);
+    const extraMax = hab?.pctVidaMax ? Math.round(a.hpMax * hab.pctVidaMax) : 0;
+    const extra = a.chefe ? Math.min(extraMax, Math.round(u.atk * (hab?.limiteChefe || 4))) : extraMax;
+    const estimado = Math.max(2, Math.round(base - reducao)) + extra;
+    const escudo = a.efeitos?.escudo?.valor || 0;
+    // Usa o dano sem crítico próximo da média, não lê nem consome a rolagem futura.
+    return { id: a.id, abate: estimado >= a.hp + escudo, elemento,
+      impacto: Math.min(a.hp, Math.max(0, estimado - escudo)) / a.hp,
+      defesa: a.papel === 'defesa' };
+  });
+  rank.sort((a, z) => Number(z.abate) - Number(a.abate) || z.elemento - a.elemento ||
+    z.impacto - a.impacto || Number(z.defesa) - Number(a.defesa));
+  return rank[0].id;
+}
 // Decisão automática (inimigos e "Atacar automaticamente"): usa a melhor habilidade disponível e acessível
 export function decidir(b, u, rng) {
   if (!u) return { tipo: 'atacar' };
   const vivosA = vivos(aliadosDe(b, u)), inim = vivos(inimigosDe(b, u));
+  const taticoMini = b.campanhaMini && u.lado === 'i' && inim.length > 1 &&
+    !inim.some((a) => temEfeito(a, 'provocacao'));
+  const chanceTatica = 0.1; // evitar foco perfeito de toda a onda e preservar o ritmo inicial.
   const pode = (h, i) => (u.cd?.[i] || 0) === 0 && !temEfeito(u, 'silencio');
   const ferida = vivosA.reduce((m, a) => Math.min(m, a.hp / a.hpMax), 1), debuffs = vivosA.some((a) => Object.keys(a.efeitos || {}).some((id) => EFEITOS[id]?.debuff));
   let melhor = null;
@@ -532,9 +561,20 @@ export function decidir(b, u, rng) {
   });
   if (melhor && (melhor.h.tipo !== 'dano' || rng() < 0.9)) {
     const fraco = [...inim].sort((x, y) => x.hp - y.hp)[0], ferido = [...vivosA].sort((x, y) => x.hp / x.hpMax - y.hp / y.hpMax)[0];
-    return { tipo: 'habilidade', idx: melhor.i, alvo: melhor.h.tipo === 'dano' ? (rng() < 0.5 ? fraco?.id : undefined) : ferido?.id };
+    if (melhor.h.tipo !== 'dano') return { tipo: 'habilidade', idx: melhor.i, alvo: ferido?.id };
+    const sorte = rng();
+    const alvo = taticoMini && sorte < chanceTatica && !['todos', 'aleatorio'].includes(melhor.h.alvo)
+      ? alvoTaticoMini(u, inim, melhor.h, melhor.i)
+      : sorte < 0.5 ? fraco?.id : undefined;
+    return { tipo: 'habilidade', idx: melhor.i, alvo };
   }
   if (u.papel === 'defesa' && ferida < 0.4 && rng() < 0.5) return { tipo: 'defender' };
+  if (taticoMini) {
+    const sorte = rng(); // o ataque simples já usa um sorteio ponderado, agora reaproveitado.
+    const alvo = sorte < chanceTatica ? alvoTaticoMini(u, inim)
+      : escolherAlvo(b, u, () => (sorte - chanceTatica) / (1 - chanceTatica))?.id;
+    return { tipo: 'atacar', alvo };
+  }
   return { tipo: 'atacar' };
 }
 export function passoAuto(b, rng) {
