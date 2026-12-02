@@ -834,6 +834,13 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
   function arteRepouso(m) {
     const sl = slugArt(m?.especie);
     if (sl === 'abyssar') return IMG('assets/confusion/interface/eventos/halloween/oniricos/abyssar/03-capa.png');
+    // A capa promocional não determina a forma registrada do indivíduo.
+    if (['abobrisco', 'velalume', 'mortalio', 'vitrarco'].includes(sl)) {
+      const fase = Number(m.formaFase);
+      const tierDaForma = [1, 3, 5][fase - 1];
+      const arte = m.arteForma || m.arte || arteDoIndividuo(tierDaForma ? { ...m, tierHW: tierDaForma } : m);
+      if (arte) return IMG(arte);
+    }
     if (INICIAIS_REPOUSO.has(sl)) return DESCANSO_V1(`iniciais/${sl}.webp`);
     if (ELENCO_INV_V1.has(sl)) return INV_V1(`elenco/${sl}.webp`);
     return arteDe(m);
@@ -858,7 +865,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       ? frontal.url.replace('/idle-frente.webm', '/inventario-idle-frente.webm') : frontal?.url;
     const url = direta?.url || frente;
     return { url, frente: direta ? frente : null,
-      espelhar: /\/florivel-f3\/idle-direita\.webm$/.test(url),
+      espelhar: /\/(?:florivel-f3|vesprata-f2|voltabelha-f2|zunifaisca-f2)\/idle-direita\.webm(?:[?#]|$)/.test(url),
       limparFundo: /\/(?:tatuveludo-f2|falesario-f2)\/idle-direita\.webm$/.test(url) };
   }
   function bonusCombateMembro(m) {
