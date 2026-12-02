@@ -1,5 +1,12 @@
 # Passe, ovos e artes — andamento
 
+## Balanceamento e prévia da Fazenda — 2 de dezembro
+
+- [#351](https://github.com/dioh-cpu/psyworld/pull/351) · Crítico base na Campanha Mini: 10% para as demais classes, 15% para Assassino, aliados e inimigos, inclusive ondas. Equipamentos somam em uma rolagem; dano, recarga e outros modos intactos. A Ficha mostra a chance da Mini. Mesclado só na Lab em `379737e2`, publicação pública a confirmar.
+- [#352](https://github.com/dioh-cpu/psyworld/pull/352) · **Curva de teste** opcional na Mini, com piso 2% bilateral (HP/ATQ/DEF/VEL) e 4% total no atributo de especialidade: Guerreiro ATQ, Assassino VEL, Tanque DEF, Suporte HP. A curva normal é padrão; nível das fases, tiers, estrelas, recarga e recompensas inalterados. Ficha ainda usa curva normal; as lutas salvam no perfil usado, então testar do zero como Convidado separado. 62 testes combinados e 1-1 no Chromium mobile/desktop, mais validação isolada de níveis altos até Nv600. Mesclado só na Lab em `72dc74ac`, publicação pública a confirmar.
+- [#350](https://github.com/dioh-cpu/psyworld/pull/350) · Fazenda contínua confirmada no Pages em cinco arquivos e link entregue; prévia isolada com ponte ilustrada, arraste e terreno vizinho, sem save de conta ou desbloqueios.
+- #349 panorama do Vale e #348 movimento contínuo de Água confirmados no link público e já avisados.
+
 ## Continuidade — batalha e artes · 2 de dezembro
 
 - [#347](https://github.com/dioh-cpu/psyworld/pull/347): novo layout padrão apenas na Campanha Mini, com **Layout antigo** para reversão na aba. Confirmado no link público da Lab e avisado a João. Testes 667×320/740×360/1280×720, 4×4 de QA com Abyssar, entrada e retorno reais, 517 JS e 75 Python.
