@@ -1,5 +1,5 @@
 // Demonstração de catálogo, deliberadamente isolada do save, da economia e do Passe sazonal.
-export const REFERENCIA_PASSE_COSMETICO = 'R$ 3,49';
+export const REFERENCIA_PASSE_COSMETICO = 'R$ 4,99';
 const ARTE = '../../../assets/confusion/interface/';
 export const CATALOGO_PASSE_COSMETICO = Object.freeze([
   Object.freeze({ id: 'retrato', nome: 'Retrato do Azazel', tipo: 'Avatar', arte: 'descanso-v1/avatar-azazel.webp' }),
