@@ -241,7 +241,7 @@ export function mostrarResultadoBatalha(op = {}) {
       <div style="margin-top:4px">⚔️ Ligue o Auto ou deixe no AFK para subir de nível <button class="rb-btn" data-rb-ir="afk">Auto / AFK</button></div>
       <div style="margin-top:4px">💎 Evolua ou equipe relíquias <button class="rb-btn" data-rb-ir="equipe">Equipe</button> <button class="rb-btn" data-rb-ir="reliquias">Relíquias</button></div>
     </div>`;
-  const autoAtivo = typeof localStorage !== 'undefined' && localStorage.getItem('cw_auto_prox') === '1';
+  const autoAtivo = !op.suspenderAutoProxima && typeof localStorage !== 'undefined' && localStorage.getItem('cw_auto_prox') === '1';
   const el = document.createElement('div');
   el.id = 'res-batalha-overlay';
   if (op.origem === 'campanha-mini') el.dataset.rbOrigem = 'campanha-mini';
@@ -287,10 +287,12 @@ export function mostrarResultadoBatalha(op = {}) {
   const iniciarTimer = () => {
     pararTimer();
     if (!op.podeProxima || !venceu) return;
+    op.aoIniciarAutoProxima?.();
     segRestantes = 3;
     const tEl = el.querySelector('#rb-auto-timer');
     if (tEl) tEl.textContent = `Próxima fase em ${segRestantes}s...`;
     timerId = setInterval(() => {
+      if (!el.isConnected) { pararTimer(); return; }
       segRestantes -= 1;
       if (segRestantes <= 0) {
         pararTimer();
@@ -307,7 +309,7 @@ export function mostrarResultadoBatalha(op = {}) {
     const b = e.target.closest('button');
     if (!b) return;
     if (b.dataset.rbToggleAuto) {
-      const novo = !(typeof localStorage !== 'undefined' && localStorage.getItem('cw_auto_prox') === '1');
+      const novo = op.aoIniciarAutoProxima ? !b.classList.contains('pri') : !(typeof localStorage !== 'undefined' && localStorage.getItem('cw_auto_prox') === '1');
       try { localStorage.setItem('cw_auto_prox', novo ? '1' : '0'); } catch {}
       b.textContent = novo ? '⚡ Batalha automática: ATIVA' : '⚡ Habilitar batalha automática';
       b.classList.toggle('pri', novo);
@@ -331,6 +333,13 @@ export function mostrarResultadoBatalha(op = {}) {
     if (b.dataset.rbProx) { fecharResultadoBatalha(); op.onProxima?.(); }
     else if (b.dataset.rbRep) { fecharResultadoBatalha(); op.onRepetir?.(); }
     else if (b.dataset.rbVoltar) { fecharResultadoBatalha(); op.onVoltar?.(); }
+  });
+  // Um modo exclusivo da Mini pode suspender Próxima sem mudar a preferência salva.
+  op.aoPrepararSuspensaoAutoProxima?.(() => {
+    pararTimer();
+    const toggle = el.querySelector('[data-rb-toggle-auto]');
+    if (toggle) { toggle.textContent = '⚡ Habilitar batalha automática'; toggle.classList.remove('pri'); }
+    el.querySelector('[data-rb-cancelar-auto]')?.remove();
   });
   document.body.appendChild(el);
   return el;

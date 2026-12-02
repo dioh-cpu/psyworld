@@ -382,6 +382,7 @@ export function fichaOnirico(u, save = null, { baseClasseMini = true } = {}) {
     defesa: unidadeCombate.def,
     velocidade,
     habilidades: kit,
+    kitCombate: unidadeCombate.kit.slice(0, 3),
     arvore,
   };
 }
