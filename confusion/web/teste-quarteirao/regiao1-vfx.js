@@ -130,7 +130,8 @@ export const CLIPE_ABYSSAR_FINAL = {
   perseguicao: { clip: `${FLOW3}cortes-rubros-hd.mp4`, impactoMs: 940, centro: 0.49, escala: 3.6, duracaoMs: 2400, ult: true },
   facada: { clip: `${FLOW3}anel-de-cortes-hd.mp4`, impactoMs: 1080, centro: 0.5, escala: 3.4, duracaoMs: 2000 }, // anel de cortes rubros
   // transformação do modo de pânico: o clipe traz o próprio Abyssar, então o retrato some enquanto ele toca
-  hora_terror: { clip: `${FLOW4}abyssar-terror-hd.mp4`, impactoMs: 730, centro: 0.47, escala: 2.55, duracaoMs: 3700, posMs: 2400, ocultarAtor: true, ult: true },
+  // Hora do Terror: golpes de adaga com o anel de cortes vermelho (o clipe não traz o Abyssar, então o retrato continua visível).
+  hora_terror: { clip: `${FLOW3}anel-de-cortes-hd.mp4`, impactoMs: 1080, centro: 0.5, escala: 3.4, duracaoMs: 2000, ult: true },
 };
 const CHEFE_ESPECIAL = new Set(Object.values(HAB.KITS_CHEFES || {}).map((k) => k[2]?.id));
 for (const k of ['purificacao', 'ressurreicao', 'invencivel']) CLIPES_ELEMENTAIS[k].opacidade = 0.72; // brancos: não estourar a cena
