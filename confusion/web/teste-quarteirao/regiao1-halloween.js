@@ -6,6 +6,9 @@ import { POCOES, aplicarXp, tierDe, estrelasDe, faixaEstrela, bonusEstrelas, inf
 import { KITS } from './regiao1-batalha-habilidades.js';
 import { membrosFormacao } from './regiao1-exp-regras.js';
 import { revelarInvocacao } from './regiao1-revelacao.js';
+const AVISO_TORRE_HALLOWEEN = 'Conclua o capítulo 8 da Campanha Mini para liberar a Torre de Halloween.';
+
+
 
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const FORMA = ['base', 'segunda', 'final'];
@@ -20,7 +23,7 @@ export function proximoAndarAutomatico(venceu, autoAvancar, andar) {
   return venceu && autoAvancar && andar < TORRE.totalAndares ? andar + 1 : null;
 }
 
-export function iniciarHalloween({ getSave, salvar, mostrarToast, abrirModal, fecharModal, tela, batalhaBloqueando, questFeita, atualizarHud = () => {} }) {
+export function iniciarHalloween({ getSave, salvar, mostrarToast, abrirModal, fecharModal, tela, batalhaBloqueando, atualizarHud = () => {} }) {
   const save = () => getSave(), hw = () => H.hwDe(save());
   const css = document.createElement('style');
   css.textContent = `
@@ -113,14 +116,18 @@ export function iniciarHalloween({ getSave, salvar, mostrarToast, abrirModal, fe
   const ABAS = ['Banner', 'Coleção', 'Torre', 'Loja'];
   let aba = 0, confirmar = null, ultimos = [], dif = 1, autoAvancar = false, emTorre = null, verCapaHW = false;
 
-  // Banner abre assim que a conta entra (com a edição ativa); a Torre continua pedindo "O que a maré devolveu"
+  // O banner continua condicionado apenas à edição; apenas Banner e Torre exigem o capítulo da Mini.
   const liberado = () => H.eventoAtivo();
-  const torreAberta = () => questFeita(TORRE.marco);
+  const torreAberta = () => H.halloweenCapitulo8Concluido(save());
   const I = (p, cls = 'ico') => `<img class="${cls}" src="../../../${p}" alt="">`;
   const INV_HW = (p) => `../../../assets/confusion/interface/invocacao-v1/${p}`;
   const ph = (lin, forma) => `<img class="ph" src="../../../${lin.arte[forma]}" alt="${esc(lin.especie)}" loading="lazy">`;
 
   function abaBanner() {
+    if (!H.halloweenCapitulo8Concluido(save())) return `<section class="bl">
+      <img class="hw-capa-full" src="../../../assets/confusion/interface/banners-v2/halloween.webp" onerror="this.onerror=null;this.src='${INV_HW('capas/halloween.webp')}'" alt="Oníricos do Banner de Halloween">
+      <h4>🔒 Banner de Halloween</h4><p>${H.AVISO_BANNER_HALLOWEEN}</p>
+    </section>`;
     const sv = save(), h = hw(), n = h.contador[EDICAO.id] || 0, m = H.proximosMarcos(n), comuns = sv.idle.exp?.tickets || 0;
     const gold = Number(sv.recompensas?.gold || 0).toLocaleString('pt-BR');
     const diamantes = Number(sv.recompensas?.diamantes || 0).toLocaleString('pt-BR');
@@ -195,7 +202,7 @@ export function iniciarHalloween({ getSave, salvar, mostrarToast, abrirModal, fe
   function equipeTorre() { return membrosFormacao(save().idle).map(({ m, vaga }) => ({ especie: m.especie, nivel: m.nivel || 1, bonus: H.bonusDoMembro(m), vaga, arte: arteDoIndividuo(m) })); }
   function abaTorre() {
     const h = hw(), t = h.torre;
-    if (!torreAberta()) return `<img class="capa" src="../../../${ARTES_HW.torre}" alt="Torre"><div class="bl"><h4>🔒 Torre de Halloween</h4><p>Conclua a missão "O que a maré devolveu" na Campanha para abrir a Torre.</p></div>`;
+    if (!torreAberta()) return `<img class="capa" src="../../../${ARTES_HW.torre}" alt="Torre"><div class="bl"><h4>🔒 Torre de Halloween</h4><p>${AVISO_TORRE_HALLOWEEN}</p></div>`;
     let s = `<img class="capa" src="../../../${ARTES_HW.torre}" alt="Torre"><div class="bl"><h4>Torre de Halloween</h4><p>Quatro dificuldades de 100 andares. A primeira vitória em cada múltiplo de 10 dá <b>5 Tickets de Halloween</b> (50 por dificuldade, 200 no total). Vencer o andar 100 libera a próxima dificuldade.</p><div class="ln">${TORRE.dificuldades.map((d, k) => `<button class="${dif === k + 1 ? 'btn-pri' : 'btn-sec'}" data-dif="${k + 1}" ${k + 1 <= t.liberada ? '' : 'disabled'}>${k + 1 <= t.liberada ? '' : '🔒 '}Dificuldade ${k + 1} (nv. ${d.nivel[0]}–${d.nivel[1]})</button>`).join('')}</div></div>`;
     const maior = t.maior[dif] || 0, prox = Math.min(100, maior + 1), a = H.andar(dif, prox), rec = H.proximaRecompensa(save(), dif);
     const nvEq = Math.max(...equipeTorre().map((m) => m.nivel));
@@ -211,7 +218,7 @@ export function iniciarHalloween({ getSave, salvar, mostrarToast, abrirModal, fe
   }
   function render(zerarScroll = false) {
     $('#hw-abas').innerHTML = ABAS.map((a, i) => `<button class="btn-sec" aria-selected="${i === aba}" data-aba="${i}">${a}</button>`).join('');
-    $('#hw-corpo').innerHTML = (aba === 0 && ultimos.length ? `<div class="ln"><button class="btn-pri" data-rever-hw="1">🃏 ${reveladosHW.length && reveladosHW.every(Boolean) ? 'Rever cartas' : 'Revelar cartas'}</button></div>` : '') + [abaBanner, abaColecao, abaTorre, abaLoja][aba]();
+    $('#hw-corpo').innerHTML = (aba === 0 && ultimos.length && H.halloweenCapitulo8Concluido(save()) ? `<div class="ln"><button class="btn-pri" data-rever-hw="1">🃏 ${reveladosHW.length && reveladosHW.every(Boolean) ? 'Rever cartas' : 'Revelar cartas'}</button></div>` : '') + [abaBanner, abaColecao, abaTorre, abaLoja][aba]();
     if (zerarScroll) $('#hw-corpo').scrollTop = 0;
   }
   function abrir(a = aba) {
@@ -222,6 +229,7 @@ export function iniciarHalloween({ getSave, salvar, mostrarToast, abrirModal, fe
   // ---------- Torre: entrar com carregamento e arena em tela inteira ----------
   const espera = (ms) => new Promise((r) => setTimeout(r, ms));
   async function entrarAndar(d, n) {
+    if (!torreAberta()) { mostrarToast(AVISO_TORRE_HALLOWEEN, 3200); return; }
     fecharModal('modal-hw');
     const tr = document.getElementById('reinos-trans');
     if (tr) { tr.innerHTML = `<div style="font-size:20px">🎃 Torre de Halloween</div><div>Dificuldade ${d} · andar ${n}</div><div class="barra"><i style="width:0"></i></div>`; tr.classList.add('vis'); await espera(30); tr.classList.add('opaco'); await espera(250); const i = tr.querySelector('.barra i'); for (const v of [40, 80, 100]) { if (i) i.style.width = `${v}%`; await espera(180); } }
@@ -229,6 +237,7 @@ export function iniciarHalloween({ getSave, salvar, mostrarToast, abrirModal, fe
     if (tr) { tr.classList.remove('opaco'); await espera(350); tr.classList.remove('vis'); tr.innerHTML = ''; }
   }
   function lutar(d, n, minimizada = false) {
+    if (!torreAberta()) { mostrarToast(AVISO_TORRE_HALLOWEEN, 3200); return; }
     const a = H.andar(d, n); emTorre = { d, n };
     tela.abrir({
       titulo: () => `🎃 Torre · Dificuldade ${d}`, sub: () => `Andar ${n}/100 · recomendado nv.${a.recomendado}`, arena: a.arena, aliados: equipeTorre(), inimigos: a.inimigos, ritmo: 360,
@@ -265,6 +274,9 @@ export function iniciarHalloween({ getSave, salvar, mostrarToast, abrirModal, fe
     if (t.id === 'hw-fechar') { fecharModal('modal-hw'); return; }
     if (d.hwRefugio) { fecharModal('modal-hw'); window.regiaoExp?.abrir?.('descanso'); return; }
     if (d.hwAdventurer) { fecharModal('modal-hw'); window.regiaoExp?.abrir?.('oniricos'); return; }
+    if ((d.hwCapa || d.inv || d.reverHw || d.pacote || d.pacoteOk) && !H.halloweenCapitulo8Concluido(save())) {
+      confirmar = null; mostrarToast(H.AVISO_BANNER_HALLOWEEN, 2800); return;
+    }
     if (d.hwCapa) { verCapaHW = !verCapaHW; render(); return; }
     if (d.aba !== undefined) { const i = Number(d.aba); if (Number.isInteger(i) && i >= 0 && i < ABAS.length) { aba = i; confirmar = null; render(true); } return; }
     if (d.cancelar) { confirmar = null; render(); return; }

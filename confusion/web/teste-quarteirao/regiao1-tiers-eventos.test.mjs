@@ -28,7 +28,7 @@ test('cada cadência de evento fornece o bônus definido; Halloween e seus Onír
   assert.match(EDICAO.nome, /sazonal/i);
   assert.ok(LINHAGENS_HW.every((linha) => PODER_EXCLUSIVO[linha.especie]?.cadencia === linha.cadencia));
   assert.ok(!LINHAGENS_HW.some((linha) => ['mensal', 'quinzenal', 'semanal'].includes(linha.cadencia)));
-  const save = { idle: { hw: { tickets: 1 } } };
+  const save = { idle: { campanhaMini: { capitulosConcluidos: { 8: true } }, hw: { tickets: 1 } } };
   invocarHW(save, 1, () => 0.99);
   assert.equal(save.idle.equipe[0].cadencia, 'sazonal');
 });

@@ -357,19 +357,28 @@ export function ajustarInimigos(lista, regiao = 1, papeis = {}) {
 // Botão de velocidade (×1/×2/×3), comum a todos os modos que usam a arena
 if (typeof document !== 'undefined' && !window.__velArena) { window.__velArena = true; document.addEventListener('click', (e) => { const b = e.target.closest?.('.arena [data-vel]'); if (!b) return; e.stopPropagation(); b.textContent = `×${proximaVelocidade()}`; }, true); }
 
-function spriteNoCampo(u, artes) {
+// A arte efetivamente desenhada pode ter direção diferente da arte padrão da espécie.
+const DIRECAO_SPRITE_ARENA = new Map([
+  ['assets/confusion/interface/batalha/poses/gotalume/horizontal.png', 'direita'],
+  ['assets/confusion/interface/batalha/poses/vaelirion/horizontal.png', 'esquerda'],
+  ['assets/confusion/interface/estrategia/reinos/01/oniricos/xistolim/03.png', 'esquerda'],
+  ['assets/confusion/interface/estrategia/reinos/02/oniricos/zunifaisca/03.png', 'esquerda'],
+]);
+
+export function spriteNoCampo(u, artes) {
   const original = u.arte || arteRaiz(u.especie, artes);
   const perfil = PERFIS_NO_CAMPO[original];
-  const direcao = perfil?.direcao ?? olhaDe(u.especie);
+  const pose = POSES_BATALHA[original];
+  const arquivo = pose?.horizontal ?? perfil?.arquivo ?? original;
+  const direcao = DIRECAO_SPRITE_ARENA.get(arquivo) ?? perfil?.direcao ?? olhaDe(u.especie);
   const desejada = u.lado === 'a' ? 'direita' : 'esquerda';
   const sentido = direcao !== 'frente' && direcao !== desejada ? -1 : 1;
-  const pose = POSES_BATALHA[original];
   // A altura de referência cresce por evolução, não por raridade. As
   // proporções da arte e os perfis especiais continuam distintos por espécie.
   const forma = u.formaVisual ?? ([1, 2, 3].includes(Number(u.formaFase)) ? Number(u.formaFase) :
     Number(/(?:\/0([123])(?:-[^/]*)?\.(?:png|webp)$|-f([123])\/)/.exec(original)?.slice(1).find(Boolean)) || null);
   return {
-    src: `../../../${pose?.horizontal ?? perfil?.arquivo ?? original}`,
+    src: `../../../${arquivo}`,
     srcRetrato: pose?.retrato ? `../../../${pose.retrato}` : null,
     escalaX: sentido * (perfil?.largura ?? 1),
     escalaAltura: perfil?.altura ?? 1,

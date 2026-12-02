@@ -7,6 +7,7 @@ const APROVADOS = [
   ['Hortinha', 'hortinha', ['idle']],
   ['Mentinho', 'mentinho', ['idle', 'andar']],
   ['Manguito', 'manguito', ['idle', 'andar']],
+  ['Musguito', 'musguito', ['andar']],
 ];
 
 test('lote Flow toca apenas na lateral da forma base, sem duplicar o vídeo espelhado', () => {
@@ -28,8 +29,10 @@ test('lote Flow toca apenas na lateral da forma base, sem duplicar o vídeo espe
 
 test('ações, evoluções e clipes não aprovados não geram URLs nem herdam a primeira forma', () => {
   assert.equal(resolverAnimacaoArena('Hortinha', 'andar', 'direita', 1), null);
+  assert.equal(resolverAnimacaoArena('Musguito', 'idle', 'direita', 1), null);
+  assert.equal(resolverAnimacaoArena('Musguito', 'idle', 'esquerda', 1), null);
   assert.equal(resolverAnimacaoArena('Hortinha', 'escala', 'direita', 1), null);
-  for (const nome of ['Hortigão', 'Hortigardo', 'Mentauro', 'Mentaurão', 'Mangroé', 'Mangroveu', 'Musguito']) {
+  for (const nome of ['Hortigão', 'Hortigardo', 'Mentauro', 'Mentaurão', 'Mangroé', 'Mangroveu']) {
     for (const acao of ['idle', 'andar']) {
       for (const forma of [1, 2, 3]) assert.equal(resolverAnimacaoArena(nome, acao, 'direita', forma), null);
     }

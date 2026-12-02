@@ -5,12 +5,45 @@ import * as M from './regiao1-estrategia-regras.js';
 import { BANNER_HW, LINHAGENS_HW, EDICAO } from './regiao1-halloween-dados.js';
 import { xpDoNivel } from '../core.js';
 import { proximoAndarAutomatico } from './regiao1-halloween.js';
-const novo = () => ({ quests: {}, recompensas: { gold: 0, diamantes: 5000 }, idle: { equipe: [{ especie: 'Noctarn', nivel: 5, xp: 0 }], jogador: { xp: 0 } } });
+const novo = () => ({ quests: {}, recompensas: { gold: 0, diamantes: 5000 }, idle: { campanhaMini: { capitulosConcluidos: { 8: true } }, equipe: [{ especie: 'Noctarn', nivel: 5, xp: 0 }], jogador: { xp: 0 } } });
 test('Torre de Halloween: vitória com avanço automático inicia o próximo andar imediatamente; derrota, pausa e andar 100 encerram a sequência', () => {
   assert.equal(proximoAndarAutomatico(true, true, 1), 2);
   assert.equal(proximoAndarAutomatico(true, false, 1), null);
   assert.equal(proximoAndarAutomatico(false, true, 1), null);
   assert.equal(proximoAndarAutomatico(true, true, 100), null);
+});
+test('capítulo 8 da Mini libera só o acesso da Torre, inclusive no save com vitória histórica no chefe', () => {
+  const s = novo();
+  s.quests = { r1_q4: 'concluida', 'O que a maré devolveu': 'concluida' };
+  s.idle.hw = { torre: { liberada: 2, maior: { 1: 100 }, pagos: { '1:10': true } } };
+  s.idle.campanhaMini = { capitulosConcluidos: { 7: true }, fases: { '8-19': { vencida: true }, '8-20': { vencida: false }, '8-21': { vencida: true } } };
+  const antes = structuredClone(s);
+  assert.equal(H.halloweenCapitulo8Concluido(), false);
+  assert.equal(H.halloweenCapitulo8Concluido(s), false);
+  assert.deepEqual(s, antes);
+  s.idle.campanhaMini.fases['8-20'].vencida = true;
+  assert.equal(H.halloweenCapitulo8Concluido(s), true);
+  delete s.idle.campanhaMini.fases['8-20'];
+  s.idle.campanhaMini.capitulosConcluidos[8] = true;
+  assert.equal(H.halloweenCapitulo8Concluido(s), true);
+  assert.deepEqual(s.idle.hw, antes.idle.hw);
+});
+test('Banner bloqueado não altera tickets, histórico, garantias ou diamantes nem pede confirmação', () => {
+  const s = novo();
+  delete s.idle.campanhaMini;
+  const h = H.hwDe(s);
+  h.tickets = 27; h.contador[EDICAO.id] = 149; h.historico.push('149: T1');
+  const antes = structuredClone(s);
+  const rng = () => { throw new Error('não deve sortear com o banner bloqueado'); };
+  for (const r of [H.invocarHW(s, 1, rng), H.invocarHW(s, 10, rng), H.comprarPacote(s, false), H.comprarPacote(s, true)]) {
+    assert.equal(r.ok, false); assert.equal(r.bloqueado, true); assert.equal(r.precisaConfirmar, undefined);
+    assert.match(r.motivo, /capítulo 8 da Campanha Mini/);
+  }
+  assert.deepEqual(s, antes);
+  s.idle.campanhaMini = { fases: { '8-20': { vencida: true } } };
+  assert.equal(H.invocarHW(s, 1).resultados[0].garantia, 150);
+  assert.ok(H.comprarPacote(s, true).ok);
+  assert.equal(s.idle.hw.tickets, 36);
 });
 test('progressão sem teto: igual ao núcleo até 20, continua depois e preserva o excedente', () => {
   for (const n of [1, 2, 5, 12, 20]) assert.equal(P.xpTotal(n), xpDoNivel(n));
@@ -141,7 +174,7 @@ test('equipes: vagas por id estável; vaga vazia conserva as outras; trocar e su
   X.colocarNaVaga(idle, 'u2', 0); assert.deepEqual(idle.formacao, ['u2', 'u4', 'u3', 'u0']);
 });
 test('conta nova e antiga: 20.000💎 e 10 dias de VIP uma única vez para todos', () => {
-  const s = { recompensas: { gold: 0, diamantes: 0 }, idle: { equipe: [{ especie: 'Noctarn', nivel: 5, uid: 'o0' }] } };
+  const s = { recompensas: { gold: 0, diamantes: 0 }, idle: { campanhaMini: { capitulosConcluidos: { 8: true } }, equipe: [{ especie: 'Noctarn', nivel: 5, uid: 'o0' }] } };
   C.prepararContaNova(s, { userId: 'u1', inicial: 'Brasinha', agora: 1000 });
   assert.equal(s.idle.equipe[0].especie, 'Brasinha'); assert.equal(s.idle.equipe[0].nivel, 5); assert.equal(s.idle.equipe[0].tierHW, undefined); assert.deepEqual(C.INICIAIS.map((x) => x.linha), ['Ignavor', 'Vaelith', 'Brotavel']); assert.equal(s.idle.formacao[0], 'ini0');
   assert.equal(s.recompensas.diamantes, 20000); assert.equal(s.conta.vipAte, 1000 + 10 * 86400000);

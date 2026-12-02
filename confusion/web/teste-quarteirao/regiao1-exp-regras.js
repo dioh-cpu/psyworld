@@ -3,7 +3,7 @@
 import { criarRng, criarUnidade, criarBatalha, atorAtual, executar, decidir, LIMITE_ALIADOS } from './regiao1-estrategia-regras.js';
 import { MARCOS, MISSOES_HISTORIA, CONTRATOS, CONTRATOS_DIARIOS_GRUPOS, CALABOUCO, CRISE, HV, FAB } from './regiao1-exp-dados.js';
 import { REINOS } from '../reinos.js';
-import { ESPECIES, ELEMENTO_DA_ESPECIE } from '../species.js';
+import { ESPECIES, ELEMENTO_DA_ESPECIE, LINHAS } from '../species.js';
 import { gestaoDe, avancar as avancarGestao } from './regiao1-gestao-regras.js';
 import { darPocao, hwDe } from './regiao1-halloween-regras.js';
 import { aplicarXp, estrelasIniciais, classeDaEspecie } from './regiao1-progressao.js';
@@ -88,12 +88,15 @@ export const BANNER_PERMANENTE_ID = 'adventurer';
 // T5 (lendária, 3%) = só as formas finais das 3 linhas iniciais. Garantias: 10 sem T3+ → T3, 30 sem T4+ → T4, 50 sem T5 → T5
 const RARIDADES = [['comum', 0.68, 1], ['rara', 0.22, 3], ['epica', 0.07, 4], ['lendaria', 0.03, 5]];
 export const T5_BANNER = ['Ignaraz', 'Vaelirion', 'Florivel'];
+const LINHAGENS_INICIAIS_PERMANENTE = new Set(['ignavor', 'vaelith', 'brotavel']);
+const FORMAS_T4_INICIAIS_PERMANENTE = LINHAS.filter((l) => LINHAGENS_INICIAIS_PERMANENTE.has(l.id)).flatMap((l) => [l.inicial, l.atual]);
+const INICIAIS_T4_FORA_DO_POOL_GENERICO = new Set(FORMAS_T4_INICIAIS_PERMANENTE);
 export const GARANTIAS_BANNER = { rara: 10, epica: 30, lendaria: 50 };
 export function poolBanner() {
   const vistos = new Set(), pool = [];
   for (const r of Object.values(REINOS)) {
     for (const l of r.linhagens) {
-      if (vistos.has(l.nome)) continue;
+      if (vistos.has(l.nome) || INICIAIS_T4_FORA_DO_POOL_GENERICO.has(l.nome)) continue;
       if (ehElementoForaBannerPermanente(l.elemento) || l.nome === NOCTARN_REGRA.especie) continue;
       vistos.add(l.nome);
       const k = [...l.nome].reduce((a, c) => a + c.charCodeAt(0), 0) % 10;
@@ -111,14 +114,15 @@ export function poolBanner() {
     const elementoSecundario = ESPECIES[especie].elementoSecundario;
     pool.push({ especie, elemento, ...(elementoSecundario ? { elementoSecundario } : {}), classe: classeDaEspecie(especie), raridade, tier });
   }
-  // Linhas iniciais no banner permanente (forma inicial, T4 como o inicial escolhido; viram T5 na forma final, no nível 40)
-  for (const especie of ['Brasinha', 'Gotalume', 'Sementil']) if (!vistos.has(especie)) {
+  // No Permanente, formas base e intermediárias são T4; as três últimas têm entradas T5 separadas.
+  for (const especie of FORMAS_T4_INICIAIS_PERMANENTE) if (!vistos.has(especie)) {
     vistos.add(especie);
     pool.push({ especie, elemento: ELEMENTO_DA_ESPECIE[especie], classe: classeDaEspecie(especie), raridade: 'epica', tier: 4, inicial: true });
   }
   for (const especie of T5_BANNER) if (!vistos.has(especie)) {
     vistos.add(especie);
-    pool.push({ especie, elemento: ELEMENTO_DA_ESPECIE[especie], classe: classeDaEspecie(especie), raridade: 'lendaria', tier: 5, inicial: true });
+    const elementoSecundario = ESPECIES[especie]?.elementoSecundario;
+    pool.push({ especie, elemento: ELEMENTO_DA_ESPECIE[especie], ...(elementoSecundario ? { elementoSecundario } : {}), classe: classeDaEspecie(especie), raridade: 'lendaria', tier: 5, inicial: true });
   }
   return pool;
 }
@@ -195,9 +199,11 @@ function sortearPermanente(save, e, rng, gratis) {
   const sorteado = cand[Math.floor(rng() * cand.length) % cand.length];
   const tier = RARIDADES.find((x) => x[0] === sorteado.raridade)?.[2] || 1;
   const nivel = 1, estrelas = estrelasIniciais('banner'), idle = save.idle;
-  (idle.equipe = idle.equipe || []).push({ especie: sorteado.especie, nivel, xp: 0, tier, raridade: tier, estrelas, forma: 'natural', origem: 'banner', fonteBanner: BANNER_PERMANENTE_ID, uid: `b${e.pulls}_${idle.equipe.length}` });
+  const equipe = idle.equipe ||= [];
+  const uid = `b${e.pulls}_${equipe.length}`;
+  equipe.push({ especie: sorteado.especie, nivel, xp: 0, tier, raridade: tier, estrelas, forma: 'natural', origem: 'banner', fonteBanner: BANNER_PERMANENTE_ID, uid });
   _ganchoMarcoInvocacao?.(save, 'invocacao');
-  return { ok: true, ...sorteado, tier, estrelas, gratis };
+  return { ok: true, ...sorteado, uid, tier, estrelas, gratis };
 }
 export function invocarMultiplo(save, qtd = 10, rng = Math.random) {
   const n = qtd === 10 ? 10 : 1;

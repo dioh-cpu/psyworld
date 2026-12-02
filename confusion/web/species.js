@@ -46,7 +46,7 @@ export const ESPECIES = {
   'Brasinha': { origem: 'linha', pureza: 'luz', elemento: 'fogo', aptidoes: { plantar: 1, cortar: 1 }, habilidades: ['Faísca Tímida', 'Aquecer', 'Bolha de Brasa', 'Pulo Faiscante'] },
   'Ignaraz': { origem: 'linha', pureza: 'luz', elemento: 'fogo', aptidoes: { plantar: 4, cortar: 4, transportar: 3 }, habilidades: ['Couraça Ardente', 'Clarão Imperial', 'Juba Fúria', 'Investida Dourada', 'Escudo Vulcânico'] },
   'Gotalume': { origem: 'linha', pureza: 'luz', elemento: 'agua', aptidoes: { colher: 1, fabricar: 1 }, habilidades: ['Gota Fria', 'Borrifo', 'Véu Leve', 'Bolha Calma'] },
-  'Vaelirion': { origem: 'linha', pureza: 'luz', elemento: 'agua', aptidoes: { colher: 4, fabricar: 3, garimpar: 4 }, habilidades: ['Pulso Astral Maior', 'Lâmina de Gelo', 'Cauda Cristalina', 'Névoa Ciano', 'Trovão Ártico'] },
+  'Vaelirion': { origem: 'linha', pureza: 'luz', elemento: 'agua', elementoSecundario: 'dragao', aptidoes: { colher: 4, fabricar: 3, garimpar: 4 }, habilidades: ['Pulso Astral Maior', 'Lâmina de Gelo', 'Cauda Cristalina', 'Névoa Ciano', 'Trovão Ártico'] },
   'Sementil': { origem: 'linha', pureza: 'luz', elemento: 'planta', aptidoes: { plantar: 1, colher: 1 }, habilidades: ['Broto Tímido', 'Casca Leve', 'Pólen Doce', 'Raiz Curiosa'] },
   'Florivel': { origem: 'linha', pureza: 'luz', elemento: 'planta', aptidoes: { plantar: 4, colher: 4, garimpar: 2 }, habilidades: ['Floração Mestra', 'Espinhos Vivos', 'Chuva de Pétalas', 'Galho Ancestral', 'Seiva Curativa'] },
   'Solinho': { origem: 'linha', pureza: 'luz', elemento: 'luz', aptidoes: { cortar: 1, fabricar: 1 }, habilidades: ['Brilho Morno', 'Asinha Quente', 'Faísca Solar', 'Calor Suave'] },

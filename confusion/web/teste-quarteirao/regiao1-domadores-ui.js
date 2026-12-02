@@ -5,7 +5,10 @@ import {
   desbloquearDomador,
   selecionarDomadorAtivo,
   usarPocaoXpDomador,
+  xpTotalDomadorAuxiliar,
+  xpParaProximoNivelDomador,
 } from './regiao1-domadores-regras.js';
+import { CSS_DOMADORES_PAINEL } from './regiao1-domadores-painel-css.js';
 import { hwDe } from './regiao1-halloween-regras.js';
 
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -46,52 +49,68 @@ export function resumoDomadorAtivoHtml(save) {
 export function renderizarPainelDomadores(save) {
   const lista = listarDomadores(save);
   const pocs = hwDe(save)?.pocoes || {};
-  const pP = pocs.pocao_xp_p || 0;
-  const pM = pocs.pocao_xp_m || 0;
-  const pG = pocs.pocao_xp_g || 0;
+  const portes = [['p', 'P'], ['m', 'M'], ['g', 'G']];
+  const fmt = new Intl.NumberFormat('pt-BR');
 
-  const topo = `<div class="dom-aux-intro">
-    <h4 id="dom-aux-titulo" style="margin:0 0 4px">🛡️ Domadores Auxiliares (Apoio de Batalha)</h4>
-    <p class="mut" style="margin:0">Seu time leva <b>4 Oníricos + 1 Domador de apoio</b> (não ocupa vaga). O Domador carrega barra a cada turno aliado e age em combate com suas 3 habilidades, além de aplicar sua passiva no time inteiro.</p>
-  </div>`;
+  const topo = `<header class="dom-aux-intro">
+    <h4 id="dom-aux-titulo">Domadores Auxiliares</h4>
+    <p>Um aliado de apoio para os quatro Oníricos, sem ocupar vaga na formação.</p>
+  </header>`;
 
   const cards = lista.map((d) => {
-    const habs = (d.habilidades || []).map((hb) => `<div style="background:#0a1528;border:1px solid #1e3a5f;border-radius:8px;padding:6px 8px;font-size:11.5px">
-      <b>${hb.icone || '✨'} ${esc(hb.nome)}</b> <span class="mut">· Recarga: ${hb.cd}t</span>
-      <div class="mut" style="margin-top:2px">${esc(hb.desc || '')}</div>
-    </div>`).join('');
+    const estado = d.ativo ? 'ativo' : d.desbloqueado ? 'disponivel' : 'bloqueado';
+    const status = d.ativo ? 'Em apoio' : d.desbloqueado ? 'Disponível' : 'Bloqueado';
+    const xpMax = xpParaProximoNivelDomador(d.nivel);
+    const progresso = Math.max(0, Math.min(xpMax, d.xp - xpTotalDomadorAuxiliar(d.nivel)));
+    const habs = (d.habilidades || []).map((hb) => `<li class="dom-aux-skill">
+      <span aria-hidden="true">${esc(hb.icone || '✨')}</span>
+      <div><div class="dom-aux-skill-head"><b>${esc(hb.nome)}</b><span class="dom-aux-recarga">Recarga ${hb.cd} ${hb.cd === 1 ? 'turno' : 'turnos'}</span></div>
+      <p>${esc(hb.desc || '')}</p></div>
+    </li>`).join('');
 
     const acoes = d.desbloqueado
-      ? `<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
-          <button class="${d.ativo ? 'btn-sec' : 'btn-pri'}" data-dom-sel="${esc(d.id)}" ${d.ativo ? 'disabled' : ''}>${d.ativo ? '✓ Em apoio' : '🛡️ Escolher como apoio'}</button>
-          <button class="btn-sec" data-dom-xp="${esc(d.id)}:pocao_xp_p" ${pP > 0 && d.nivel < DOMADORES_CFG.nivelMax ? '' : 'disabled'}>🧪 XP P (${pP})</button>
-          <button class="btn-sec" data-dom-xp="${esc(d.id)}:pocao_xp_m" ${pM > 0 && d.nivel < DOMADORES_CFG.nivelMax ? '' : 'disabled'}>🧪 XP M (${pM})</button>
-          <button class="btn-sec" data-dom-xp="${esc(d.id)}:pocao_xp_g" ${pG > 0 && d.nivel < DOMADORES_CFG.nivelMax ? '' : 'disabled'}>🧪 XP G (${pG})</button>
+      ? `<div class="dom-aux-acoes">
+          <button class="${d.ativo ? 'btn-sec' : 'btn-pri'}" data-dom-sel="${esc(d.id)}" ${d.ativo ? 'disabled' : ''}>${d.ativo ? '✓ Em apoio' : 'Escolher como apoio'}</button>
+          <div class="dom-aux-botoes" role="group" aria-label="Poções de XP do auxiliar">
+            ${portes.map(([id, rotulo]) => {
+              const pocao = `pocao_xp_${id}`;
+              const qtd = Number(pocs[pocao]) || 0;
+              return `<button class="btn-sec" data-dom-xp="${esc(d.id)}:${pocao}" ${qtd > 0 && d.nivel < DOMADORES_CFG.nivelMax ? '' : 'disabled'}>🧪 XP ${rotulo} · ${fmt.format(qtd)}</button>`;
+            }).join('')}
+          </div>
         </div>`
-      : `<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
-          <span class="mut" style="font-size:11.5px">🔒 ${esc(d.obtencao?.descricao || 'Bloqueado')}</span>
-          ${d.elegivelPorProgresso ? `<button class="btn-pri" data-dom-desbl="${esc(d.id)}:0">🔓 Desbloquear grátis</button>` : ''}
-          ${d.obtencao?.custoDiamantes ? `<button class="btn-sec" data-dom-desbl="${esc(d.id)}:1">💎 Desbloquear (${d.obtencao.custoDiamantes} 💎)</button>` : ''}
+      : `<div class="dom-aux-acoes">
+          <p>${esc(d.obtencao?.descricao || 'Bloqueado')}</p>
+          <div class="dom-aux-botoes">
+            ${d.elegivelPorProgresso ? `<button class="btn-pri" data-dom-desbl="${esc(d.id)}:0">Desbloquear grátis</button>` : ''}
+            ${d.obtencao?.custoDiamantes ? `<button class="btn-sec" data-dom-desbl="${esc(d.id)}:1">Desbloquear · ${fmt.format(d.obtencao.custoDiamantes)} 💎</button>` : ''}
+          </div>
         </div>`;
 
-    return `<article class="dom-aux-card">
-      <div style="display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap">
-        <img src="${retratoDomador(d)}" alt="${esc(d.nome)}" style="width:68px;height:68px;border-radius:10px;object-fit:cover;background:#091529" />
-        <div style="flex:1;min-width:min(200px,100%)">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap">
-            <h4 style="margin:0">${esc(d.nome)} <small class="mut">· ${esc(d.titulo)}</small></h4>
-            <span class="tag">Nv.${d.nivel}/${DOMADORES_CFG.nivelMax}${d.xpFaltanteProximoNivel > 0 ? ` · Próx: ${d.xpFaltanteProximoNivel} XP` : ' · MÁX'}</span>
+    return `<article class="dom-aux-card" data-domador="${esc(d.id)}" aria-labelledby="dom-aux-nome-${esc(d.id)}">
+      <div class="dom-aux-heroi">
+        <figure class="dom-aux-retrato"><img src="${esc(d.id !== 'azazel' && d.arte?.idle ? IMG(d.arte.idle) : retratoDomador(d))}" alt="" /></figure>
+        <div class="dom-aux-ident">
+          <span class="dom-aux-status" data-estado="${estado}">${status}</span>
+          <h4 id="dom-aux-nome-${esc(d.id)}">${esc(d.nome)}</h4>
+          <p>${esc(d.titulo)}</p>
+          <div class="dom-aux-nivel"><b>Nv. ${d.nivel}/${DOMADORES_CFG.nivelMax}</b>
+            ${d.nivel < DOMADORES_CFG.nivelMax ? `<progress value="${progresso}" max="${xpMax}" aria-label="XP de ${esc(d.nome)}"></progress><span>${fmt.format(progresso)} / ${fmt.format(xpMax)} XP</span>` : '<span>Nível máximo</span>'}
           </div>
-          <div style="font-size:11.5px;color:#fde68a;margin:4px 0"><b>Passiva · ${esc(d.passiva?.nome)}:</b> ${esc(fmtPassiva(d.passivaAtual))}</div>
-          <div class="mut" style="font-size:11px;margin-bottom:6px">${esc(d.passiva?.desc || '')}</div>
-          ${acoes}
         </div>
       </div>
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:6px;margin-top:8px">${habs}</div>
+      <section class="dom-aux-passiva" aria-label="Passiva">
+        <h5>Passiva · ${esc(d.passiva?.nome)}</h5><p>${esc(fmtPassiva(d.passivaAtual))}</p>
+        <small>${esc(d.passiva?.desc || '')}</small>
+      </section>
+      ${acoes}
+      <section class="dom-aux-habilidades" aria-label="Habilidades">
+        <h5>Habilidades</h5><ul class="dom-aux-skill-list">${habs}</ul>
+      </section>
     </article>`;
   }).join('');
 
-  return `<section class="dom-aux" aria-labelledby="dom-aux-titulo">${topo}<div class="dom-aux-lista">${cards}</div></section>`;
+  return `<style>${CSS_DOMADORES_PAINEL}</style><section class="dom-aux" aria-labelledby="dom-aux-titulo">${topo}<div class="dom-aux-lista">${cards}</div></section>`;
 }
 
 export function tratarCliqueDomadores(d, { save, salvar, mostrarToast, render }) {

@@ -3,6 +3,18 @@
 import { EDICAO, BANNER_HW, LINHAGENS_HW, DOCES, LOJA_TORRE, TORRE, RENOMEAR_HW } from './regiao1-halloween-dados.js';
 import { aplicarXp, previsaoXp, POCOES, xpEfetivoPocaoOnirico, xpTotal, migrarProgressaoOniricos, bonusCombateIndividuo, estrelasIniciais } from './regiao1-progressao.js';
 import { ganharXpPasse } from './regiao1-passe-regras.js';
+import { ultimaFaseDoCapitulo } from './regiao1-campanha-mini-regras.js';
+
+const CAPITULO_HALLOWEEN = 8;
+export const AVISO_BANNER_HALLOWEEN = 'Conclua o capítulo 8 da Campanha Mini para liberar o Banner de Halloween.';
+export function halloweenCapitulo8Concluido(save) {
+  const mini = save?.idle?.campanhaMini;
+  const cap = CAPITULO_HALLOWEEN;
+  // Saves anteriores à marcação do capítulo ainda guardam a vitória no chefe.
+  return mini?.capitulosConcluidos?.[cap] === true ||
+    mini?.fases?.[`${cap}-${ultimaFaseDoCapitulo(cap)}`]?.vencida === true;
+}
+
 
 // Saves anteriores: nomes provisórios viram os definitivos; preserva estrelas/tier e garante id estável (para Equipes)
 export function migrarHW(save) {
@@ -27,6 +39,7 @@ export const eventoAtivo = (agora = new Date(), ed = EDICAO) => agora >= dia(ed.
 
 // ---------- tickets ----------
 export function comprarPacote(save, confirmado) {
+  if (!halloweenCapitulo8Concluido(save)) return { ok: false, bloqueado: true, motivo: AVISO_BANNER_HALLOWEEN };
   const h = hwDe(save), { tickets, diamantes } = BANNER_HW.pacote;
   if (!confirmado) return { ok: false, precisaConfirmar: true, motivo: `Comprar ${tickets} Tickets de Halloween por ${diamantes}💎?` };
   if ((save.recompensas?.diamantes || 0) < diamantes) return { ok: false, motivo: `Faltam diamantes (${diamantes}💎).` };
@@ -54,6 +67,7 @@ export const proximosMarcos = (n) => {
   return { ate10: ate(10, 50), ate50: ate(50), ateT5 };
 };
 export function invocarHW(save, quantos = 1, rng = Math.random, ed = EDICAO) {
+  if (!halloweenCapitulo8Concluido(save)) return { ok: false, bloqueado: true, motivo: AVISO_BANNER_HALLOWEEN };
   const h = hwDe(save);
   if (h.tickets < quantos) return { ok: false, motivo: `Precisa de ${quantos} Ticket(s) de Halloween (você tem ${h.tickets}).` };
   h.tickets -= quantos; const resultados = [];
