@@ -867,7 +867,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       const arteAlternativa = caminhoCanonico && IMG(caminhoCanonico) !== repouso
         ? ` data-ref-arte-alternativa="${esc(new URL(IMG(caminhoCanonico), import.meta.url).href)}"` : '';
       const anim = urlsAnimacaoRefugio(m, tier);
-      const video = anim ? `<video class="ref-anim" muted loop autoplay playsinline preload="metadata" poster="${art}" src="${anim.idle}" data-ref-idle="${anim.idle}" data-ref-andar="${anim.andar}" ${anim.limparFundoAndar ? 'data-ref-limpar-fundo' : ''} aria-hidden="true"></video>` : '';
+      const video = anim ? `<video class="ref-anim" muted loop autoplay playsinline preload="metadata" src="${anim.idle}" data-ref-idle="${anim.idle}" data-ref-andar="${anim.andar}" ${anim.limparFundoAndar ? 'data-ref-limpar-fundo' : ''} aria-hidden="true"></video>` : '';
       return `<button class="ref-onirico" data-desc-ficha="${m.uid}" style="--ref-porte:${porte}" title="Abrir ficha de ${esc(m.especie)}">
         <span class="ref-sprite-wrap"><img class="ref-sprite" style="animation-delay:${(i * 0.45).toFixed(2)}s" src="${art}" alt="${esc(m.especie)}"${arteAlternativa}>${video}</span>
         <span class="ref-tag"><b>${esc(m.especie)}</b><small>Nv.${m.nivel || 1} · T${tier}</small></span>
@@ -1865,26 +1865,35 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       }
       for (const video of modal.querySelectorAll('.ref-anim')) {
         const sprite = video.closest('.ref-onirico');
+        const fonte = () => video.getAttribute('src');
         const ativar = () => {
-          if (!sprite?.isConnected) return;
+          if (!sprite?.isConnected || !fonte() || video.readyState < 2 ||
+              video.currentSrc !== new URL(fonte(), document.baseURI).href) return;
           if (enquadrarMediaRefugio(video, video.parentElement)) sprite.dataset.animAtivo = '1';
           else delete sprite.dataset.animAtivo;
         };
+        const tocar = () => {
+          const solicitada = fonte();
+          video.play().catch((erro) => {
+            if (erro?.name !== 'AbortError' && fonte() === solicitada) falhar();
+          });
+        };
         const falhar = () => {
-          if (video.dataset.refAcao === 'andar' && video.dataset.refIdle) {
+          if (!sprite?.isConnected || !video.isConnected) return;
+          delete sprite.dataset.animAtivo;
+          if (video.dataset.refAcao === 'andar' && video.dataset.refIdle && fonte() !== video.dataset.refIdle) {
             video.dataset.refAcao = 'idle';
             video.setAttribute('src', video.dataset.refIdle);
             video.load();
-            video.play().catch(() => { if (sprite?.isConnected) delete sprite.dataset.animAtivo; video.remove(); });
+            tocar();
             return;
           }
-          if (sprite?.isConnected) delete sprite.dataset.animAtivo;
           video.remove();
         };
         video.dataset.refAcao = 'idle';
         video.addEventListener('playing', ativar);
         video.addEventListener('error', falhar);
-        video.play().catch(falhar);
+        tocar();
       }
     }
     const palcoEquipe = modal.querySelector('[data-eq-enquadrar]');
@@ -1929,6 +1938,8 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     if (!url || video.dataset.refAcao === acao) return;
     video.dataset.refAcao = acao;
     if (video.getAttribute('src') !== url) {
+      // During a source switch, show the separately framed static sprite.
+      delete botao.dataset.animAtivo;
       video.setAttribute('src', url);
       video.load();
     }
