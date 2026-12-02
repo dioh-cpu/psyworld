@@ -1,11 +1,11 @@
 # Passe, ovos e artes — andamento
 
-## Em publicação na Lab — 2 de dezembro · #344 e #345
+## Lab — 2 de dezembro · #344 a #346
 
 - [#344](https://github.com/dioh-cpu/psyworld/pull/344) · Novo layout jogável da Campanha Mini. No seletor, acione **Batalha nova** e inicie uma fase. Testes com fase real 1-6 e oito vagas de QA, sem alterar regras ou save.
 - [#345](https://github.com/dioh-cpu/psyworld/pull/345) · No [piloto Água](https://dioh-cpu.github.io/psyworld/confusion/web/teste-quarteirao/regiao1.html?mapa=C0&idleAguaPiloto=1), escolha **Explorar com a equipe** para mover o Domador com a formação na praça. Patrulha automática é a entrada padrão; sem alterar recompensas ou formação.
-- Ambos mesclados somente na `lab`; [publicação no Pages](https://github.com/dioh-cpu/psyworld/actions/runs/46844283286) ainda em andamento ao registrar.
-- **Abyssar:** Idle exclusivo da batalha, 3/4 de lado em duas tomadas, adaga na mesma mão anatômica. João gostou da fluidez, mas reprovou a proporção do braço direito na vista esquerda. Corrigir só essa vista, manter ritmo/emenda e enviar comparação revista ao João antes de mesclar. Arte do banner, Equipe, Refúgio e Idle de Água intacta.
+- #344 e #345 disponíveis na Lab pública; [deploy concluído](https://github.com/dioh-cpu/psyworld/actions/runs/46844283286) e sete arquivos verificados pelos hashes. Não houve alteração da `main`.
+- [#346](https://github.com/dioh-cpu/psyworld/pull/346) · **Abyssar:** decisão final de João é usar o mesmo loop de 4 s do aliado e espelhá-lo apenas no lado inimigo. As duas versões separadas foram descartadas. Comparação espelhada entregue no chat, teste real 1-1 no HUD novo e fixture 4×4 em celular/desktop. Mesclado só na `lab` em `42fe42b2`; publicação pública desta mudança ainda sem confirmação neste registro. Arte do banner, Equipe, Refúgio e Idle de Água intacta.
 
 ## Atualização — 2 de dezembro de 2026 · PRs #339–#342 e entregas
 
