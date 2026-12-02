@@ -59,12 +59,12 @@ test('sistema de 30 estrelas: 5 faixas históricas de cor, bônus crescente conf
   assert.equal(P.estrelasIniciais('banner', cfgCustom), 3);
   assert.deepEqual(P.bonusEstrelas(3, cfgCustom), { hp: 0.1, atk: 0.08, def: 0.06 });
 
-  const save = { recompensas: { gold: 200 }, idle: { fragmentosEstrela: 10, equipe: [{ especie: 'Noctarn', nivel: 10, tier: 2, estrelas: 3 }] } };
+  const save = { recompensas: { gold: 200 }, idle: { fragmentosMiticos: { 2: 10 }, equipe: [{ especie: 'Noctarn', nivel: 10, tier: 2, estrelas: 3 }] } };
   const evo = P.evoluirEstrela(save, 0, cfgCustom);
   assert.equal(evo.ok, true);
   assert.equal(save.idle.equipe[0].estrelas, 4);
   assert.equal(save.idle.equipe[0].tier, 2); // tier permanece separado das estrelas
-  assert.equal(save.idle.fragmentosEstrela, 6);
+  assert.equal(save.idle.fragmentosMiticos[2], 6); // gasta Fragmentos Míticos do tier do Onírico
   assert.equal(save.recompensas.gold, 150);
 });
 

@@ -792,7 +792,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
   const PAINEIS = {
     descanso: { titulo: '🏕️ Refúgio do Farol', abas: ['Refúgio'], tut: null },
     campanhaMini: { titulo: '🗺️ Campanha Mini', abas: ['Campanha Mini'], tut: null },
-    torres: { titulo: '🗼 Torres', abas: ['Torres Elementais', 'Torres Únicas'], tut: null },
+    torres: { titulo: '🗼 Torres', abas: ['Torres Elementais', 'Torres Únicas', 'Torre de Estrelas', 'Fusão'], tut: null },
     calaboucos: { titulo: '🏰 Calabouços', abas: ['Calabouços'], tut: null },
     reliquias: { titulo: '💎 Relíquias & Essências', abas: ['Relíquias', 'Essências'], tut: null },
     missoes: { titulo: '📜 Missões', abas: ['Marcos', 'Secundárias', 'Campanha'], tut: null },

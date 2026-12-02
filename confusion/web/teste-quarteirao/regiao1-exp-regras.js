@@ -212,6 +212,7 @@ function sortearPermanente(save, e, rng, gratis) {
   const equipe = idle.equipe ||= [];
   const uid = `b${e.pulls}_${equipe.length}`;
   equipe.push({ especie: sorteado.especie, nivel, xp: 0, tier, raridade: tier, estrelas, forma: 'natural', origem: 'banner', fonteBanner: BANNER_PERMANENTE_ID, uid });
+  for (const m of idle.diarias?.itens || []) if (m.tipo === 'invocacao' && !m.resgatada) m.progresso = Math.min(m.meta, (m.progresso || 0) + 1);
   _ganchoMarcoInvocacao?.(save, 'invocacao');
   return { ok: true, ...sorteado, uid, tier, estrelas, gratis };
 }

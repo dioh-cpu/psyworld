@@ -1455,7 +1455,7 @@ export function criarControladorIdleUI(ctx) {
             ${!m.resgatada && m.progresso >= m.meta
               ? `<button class="btn-pri" style="padding:4px 9px;font-size:11px" data-resg-dm="${m.id}">Resgatar</button>`
               : !m.resgatada
-                ? `<button class="btn-sec" style="padding:4px 8px;font-size:11px" data-ir-dm="${m.mapaSugerido}">${m.acaoRotulo || 'Ir caçar'}</button>
+                ? `<button class="btn-sec" style="padding:4px 8px;font-size:11px" ${m.painel ? `data-ir-painel="${m.painel}"` : `data-ir-dm="${m.mapaSugerido}"`}>${m.acaoRotulo || 'Ir caçar'}</button>
                    <button class="btn-sec" style="padding:4px 8px;font-size:11px" data-troca-dm="${m.id}">↻ Trocar</button>`
                 : '<span class="tag" style="color:#4ade80">✓ Feita</span>'}
           </div>
@@ -1475,6 +1475,13 @@ export function criarControladorIdleUI(ctx) {
         ctx.mostrarToast(r.ok ? `Nova missão: ${r.nova.titulo}` : r.motivo, 2200);
         ctx.salvar();
         abrirTemporada(true);
+      };
+    });
+    $('temp-diarias').querySelectorAll('[data-ir-painel]').forEach((b) => {
+      b.onclick = () => {
+        const [painel, aba] = String(b.dataset.irPainel).split(':');
+        fechar('modal-temporada');
+        window.regiaoExp?.abrir(painel, Number(aba) || 0);
       };
     });
     $('temp-diarias').querySelectorAll('[data-ir-dm]').forEach((b) => {

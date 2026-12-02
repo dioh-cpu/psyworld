@@ -26,6 +26,7 @@ import {
 import { NOME_ELEMENTO } from '../core.js';
 import { mostrarResultadoBatalha } from './regiao1-resultado-ui.js';
 import * as regrasExpansao from './regiao1-exp-regras.js';
+import { renderTorreEstrelas, renderFusao, tratarCliqueTorreEstrelas } from './regiao1-torre-estrelas-ui.js';
 
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const ARENA_FALLBACK = 'assets/confusion/interface/estrategia/reinos/01/arena-chefe.webp';
@@ -54,6 +55,8 @@ const botaoAutoFormar = (tipo, id, andar) => typeof regrasExpansao.autoFormarPar
 
 export function renderizarPainelTorres(save, aba, st) {
   instalarCssTorres();
+  if (aba === 2) return renderTorreEstrelas(save, st);
+  if (aba === 3) return renderFusao(save, st);
   const liberacoes = liberacaoTorres(save);
   const avisoBloqueio = (nome, capitulo) => `<div class="torres-bloqueadas" role="status" data-torres-bloqueadas="${capitulo}" style="box-sizing:border-box;width:min(460px,calc(100% - 24px));margin:10px auto;padding:14px 16px;border-radius:12px;background:linear-gradient(145deg,rgba(31,20,43,.96),rgba(13,10,25,.96));text-align:center">
     <h4 style="margin:0 0 6px;color:#fde68a">🔒 ${esc(nome)} bloqueada</h4>
@@ -299,6 +302,7 @@ function renderNavegacaoTorres(render, chave, valor, manterFaixa = false) {
 }
 
 export function tratarCliqueTorres(d, { save, salvar, mostrarToast, render, tela, batalhaBloqueando, aliadosDoSave, st }) {
+  if (tratarCliqueTorreEstrelas(d, { save, salvar, mostrarToast, render, tela, batalhaBloqueando, aliadosDoSave, st })) return true;
   if (d.torAutoFormar) {
     const [tipo, id, numero] = d.torAutoFormar.split(':');
     const andar = Number(numero);

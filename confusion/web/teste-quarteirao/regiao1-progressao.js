@@ -138,6 +138,7 @@ export const CLASSES_ONIRICOS = {
 
 import { LINHAGENS_REINOS } from './regiao1-kits-reinos.js';
 import { FORMAS_LINHAGENS_REINOS } from '../formas-reinos.js';
+import { efeitosMutacao } from './regiao1-mutacao-regras.js';
 
 export const CLASSE_DA_ESPECIE = {
   // Exclusivos de Halloween
@@ -274,7 +275,7 @@ export const ESTRELAS_CFG = {
     banner: 1,
     bannerHW: 1,
     ovo: 1,
-    fontesEvolucao: ['duplicata_banner', 'fragmentos_estrela', 'calabouco', 'eventos'],
+    fontesEvolucao: ['fragmentos_miticos_torre_estrelas'],
   },
   custosPorFaixa: {
     dourada:     { fragmentos: 1, gold: 100 },
@@ -331,9 +332,10 @@ export function bonusCombateIndividuo(m, cfgEstrelas = ESTRELAS_CFG, cfgTier = T
   if (!m) return {};
   const tier = tierDe(m, cfgTier), estrelas = estrelasDe(m, cfgEstrelas);
   const bt = bonusTier(tier, cfgTier), be = bonusEstrelas(estrelas, cfgEstrelas);
+  const mut = efeitosMutacao(m);
   return {
-    hp: r4(bt.hp + be.hp),
-    atk: r4(bt.atk + be.atk),
+    hp: r4(bt.hp + be.hp + mut.hp),
+    atk: r4(bt.atk + be.atk + mut.atk),
     def: r4(bt.def + be.def),
     _tier: tier,
     _estrelas: estrelas,
@@ -341,6 +343,7 @@ export function bonusCombateIndividuo(m, cfgEstrelas = ESTRELAS_CFG, cfgTier = T
     _formaFase: formaEfetiva(m.especie, m.formaFase),
     _jaTemTier: true,
     _jaTemEstrelas: true,
+    ...(mut.vel || mut.cura ? { _mutacao: { vel: mut.vel, cura: mut.cura } } : {}),
   };
 }
 
@@ -352,19 +355,29 @@ export function custoEvoluirEstrela(estrelasAtuais = 1, cfg = ESTRELAS_CFG) {
   return { de: atual, para: prox, faixa, fragmentos: c.fragmentos || 0, gold: c.gold || 0 };
 }
 
+// Estrelas sobem só com Fragmentos Míticos do tier do Onírico (Torre de Estrelas, 02/12/2026).
+export function fragmentosMiticosDe(save) {
+  const idle = save?.idle || (save ? (save.idle = {}) : {});
+  const f = idle.fragmentosMiticos && typeof idle.fragmentosMiticos === 'object' ? idle.fragmentosMiticos : {};
+  for (let t = TIER_MIN; t <= TIER_MAX; t++) f[t] = Math.max(0, Math.floor(Number(f[t]) || 0));
+  idle.fragmentosMiticos = f;
+  return f;
+}
+
 export function evoluirEstrela(save, idx, cfg = ESTRELAS_CFG) {
   const m = save?.idle?.equipe?.[idx];
   if (!m) return { ok: false, motivo: 'Onírico inválido.' };
   const custo = custoEvoluirEstrela(estrelasDe(m, cfg), cfg);
   if (!custo) return { ok: false, motivo: 'Estrelas no máximo (30★).' };
-  const frags = save.idle.fragmentosEstrela || 0, gold = save.recompensas?.gold || 0;
-  if (frags < custo.fragmentos) return { ok: false, motivo: `Faltam fragmentos de estrela (${custo.fragmentos}).` };
+  const tier = tierDe(m);
+  const frags = fragmentosMiticosDe(save), gold = save.recompensas?.gold || 0;
+  if (frags[tier] < custo.fragmentos) return { ok: false, motivo: `Faltam Fragmentos Míticos T${tier} (${frags[tier]}/${custo.fragmentos}).` };
   if (gold < custo.gold) return { ok: false, motivo: `Falta ouro (${custo.gold}g).` };
-  save.idle.fragmentosEstrela = frags - custo.fragmentos;
+  frags[tier] -= custo.fragmentos;
   if (custo.gold) save.recompensas.gold = gold - custo.gold;
   m.estrelas = custo.para;
-  m.tier = tierDe(m);
-  return { ok: true, ...custo, bonus: bonusEstrelas(m.estrelas, cfg) };
+  m.tier = tier;
+  return { ok: true, ...custo, tier, bonus: bonusEstrelas(m.estrelas, cfg) };
 }
 
 // Normaliza tier (1..5) e estrelas (1..30) na equipe preservando valores de saves antigos
