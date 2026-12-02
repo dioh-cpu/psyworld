@@ -1,5 +1,22 @@
 # Passe, ovos e artes — andamento
 
+## Lab · sessão de 2 de dezembro · #363–#370
+
+**[Lab pública](https://dioh-cpu.github.io/psyworld/confusion/web/teste-quarteirao/regiao1.html?mapa=C0):** conteúdo até #369 (`ed7387ba`) confirmado no link pelas impressões Git de Formação, Nível, Missões, Halloween e Mini. João já recebeu o link em voz e no chat. HEAD de `lab` atualmente #370; não confundir com o que o Pages serve. Nenhuma alteração na `main`.
+
+| PR | Estado | Entrega |
+|---|---|---|
+| [#363](https://github.com/dioh-cpu/psyworld/pull/363) | Público | Campanha Mini → Coletar tudo para baús de fase, com pagamento único e atualização direta. |
+| [#364](https://github.com/dioh-cpu/psyworld/pull/364) | Público | IA Mini tática em 10% dos ataques elegíveis; respeita provocação e evita piora do ritmo de 1-4 observada no foco estrito. |
+| [#365](https://github.com/dioh-cpu/psyworld/pull/365) | Público | Classes, elementos e atributos na Formação; símbolos elementais também na Equipe e no Refúgio. |
+| [#366](https://github.com/dioh-cpu/psyworld/pull/366) | Público | Passe renovado com nível/XP, próxima recompensa, trilhas e calendário; preços e recompensas intactos. |
+| [#367](https://github.com/dioh-cpu/psyworld/pull/367) | Público | Vitória horizontal com dano/cura efetivos, Equipe e baú local; Domador legível e molduras apenas em Personalizar; 30★ em um capítulo dá cinco tickets permanentes sem reabrir resgates. |
+| [#368](https://github.com/dioh-cpu/psyworld/pull/368) | Público via #369 | Guia Campanha, Marcos e objetivos reais de Paralelas; XP do Domador na Mini e Vínculo para ambos; Força ataque para ambos, Vida/Defesa e poder elemental só Oníricos. Halloween sem aba Poções; Poção de Onírico bloqueada para Domador principal. |
+| [#369](https://github.com/dioh-cpu/psyworld/pull/369) | Público | Quatro cards grandes 2×2 com retratos inteiros, Coleção lateral intacta. Refúgio/Mochila usam a mesma curva de nível do Domador. |
+| [#370](https://github.com/dioh-cpu/psyworld/pull/370) · `036c114f` | Mesclado, Pages a confirmar | Códex com 207 entradas publicadas, arte original, filtros e consulta sem marcar descobertas. Repetição ativa não pede Continuar em vitórias; QA de seis vitórias seguidas, cancelamento e aba oculta em desktop e mobile. Avisar uma vez após confirmação. |
+
+**Pendências e decisões.** Custo de 1★ a 5★ e Calabouço de Fragmentos de Estrela continuam em desenho. Confirmar se fragmentos substituem ou se somam às cópias, fases e valores antes de alterar a economia. Dez fragmentos a 1% com um por acerto equivalem a mil vitórias em média, não como requisito fixo. Curva de Teste de 4% no atributo de classe continua opt-in. Na 1-3, dois Planta são condição da terceira estrela, não do desbloqueio. Manguito e Musguito têm arte, mas não foram adicionados ao sorteio. Não mexer no Permanente até confirmação das taxas em aberto. **Reversão:** reverter apenas o merge correspondente na `lab`, testar dependências entre a repetição do #362/#367/#370 e o baú do #363/#367, sem limpar saves nem tocar na produção.
+
 ## Sessão de testes ao vivo · 2 de dezembro de 2026
 
 **[Lab pública](https://dioh-cpu.github.io/psyworld/confusion/web/teste-quarteirao/regiao1.html?mapa=C0).** Estas entradas prevalecem sobre os estados históricos abaixo. Nenhuma entrega na `main`.
@@ -14,8 +31,8 @@
 | [#358](https://github.com/dioh-cpu/psyworld/pull/358) · `6c6d9674` | Publicado e avisado | Vale de Outono com mapa maior, pintura nova e marcadores legíveis; Domadores Auxiliares preenche a largura sem molduras douradas. |
 | [#359](https://github.com/dioh-cpu/psyworld/pull/359) · `c8908f30` | Publicado e avisado | Mini normal e Equipe: Tanque > Suporte > Guerreiro em HP/DEF. Trovoresta perde HP e ganha ATQ; Melifalcão ganha ATQ sem mudar HP/VEL. Curva de teste, iniciativa e crítico mantidos. |
 | [#360](https://github.com/dioh-cpu/psyworld/pull/360) · `a7a7eff0` | Publicado e avisado | Coleção à direita da Formação filtra por Nível, Tier, Estrelas e Elemento, sem mexer no save. |
-| [#361](https://github.com/dioh-cpu/psyworld/pull/361) · `2339436d` | Mesclado na Lab, confirmação pública agendada | Barra ilustrada no HUD novo, Cervomusgo Veneno, Cobrabúfalo Normal, dez poções pequenas (80 XP) para partidas novas. A recompensa da 1-1 não mudou. |
-| [#362](https://github.com/dioh-cpu/psyworld/pull/362) · `90274472` | Mesclado na Lab, confirmação pública agendada | Repetição da mesma fase opcional e cancelável; detalhes das habilidades na Equipe; Ficha & Evolução mantém três formas, fragmentos, XP, estrelas e equipamentos sem dados repetidos; Refúgio respeita forma atual do Trovoresta. |
+| [#361](https://github.com/dioh-cpu/psyworld/pull/361) · `2339436d` | Publicado e avisado | Barra ilustrada no HUD novo, Cervomusgo Veneno, Cobrabúfalo Normal, dez poções pequenas (80 XP) para partidas novas. A recompensa da 1-1 não mudou. |
+| [#362](https://github.com/dioh-cpu/psyworld/pull/362) · `90274472` | Publicado e avisado | Repetição da mesma fase opcional e cancelável; detalhes das habilidades na Equipe; Ficha & Evolução mantém três formas, fragmentos, XP, estrelas e equipamentos sem dados repetidos; Refúgio respeita forma atual do Trovoresta. |
 
 **Decisões durante os testes.** Manter a dificuldade da 1-3 e 1-4. O playtest mostrou progresso por repetição na 1-3, com desafio preservado na 1-4. Vantagem do Gotalume na 1-1 vem de Água ×2 nas duas ondas, não de bônus incorreto; não reduzir seu poder por esse caso. A exploração de Água com Domador e equipe continua pela [entrada do piloto](https://dioh-cpu.github.io/psyworld/confusion/web/teste-quarteirao/regiao1.html?mapa=C0&idleAguaPiloto=1) → **Explorar com a equipe**; o farm automático ainda não troca os marcadores pelos personagens. O HUD jogável novo é na Mini → **Lutar**; **Prévia 4×4** é uma imagem, e **Batalha rápida** não abre a arena.
 
