@@ -299,21 +299,21 @@ function montarInimigosFase(cap, faseNum, nivel, tipo, elementoRegiao) {
     if (faseNum === 5) {
       const ch = CHEFES_R2.BOSS_R2_MATRIARCA;
       return [
-        specChefeRegiao(ch.nome, nivel + 2),
+        specChefeRegiao(ch.nome, nivel + 2, ch.sprite.replace(/^\.\.\/\.\.\/\.\.\//, '')),
         ...ch.reforcos.map((esp) => [esp, nivel, ELEMENTO_DA_ESPECIE[esp], { forma: 2 }]),
       ];
     }
     if (faseNum === 8) {
       const ch = CHEFES_R2.BOSS_R2_SENTINELA;
       return [
-        specChefeRegiao(ch.nome, nivel + 2),
+        specChefeRegiao(ch.nome, nivel + 2, ch.sprite.replace(/^\.\.\/\.\.\/\.\.\//, '')),
         ...ch.reforcos.map((esp) => [esp, nivel, ELEMENTO_DA_ESPECIE[esp], { forma: 2 }]),
       ];
     }
     if (tipo === 'escondida') {
       const ch = CHEFES_R2.BOSS_R2_SENTINELA;
       return [
-        specChefeRegiao(ch.nome, nivel + 2),
+        specChefeRegiao(ch.nome, nivel + 2, ch.sprite.replace(/^\.\.\/\.\.\/\.\.\//, '')),
         ['Voltabelha', nivel, ELEMENTO_DA_ESPECIE.Voltabelha, { forma: 2 }],
         ['Latonhorn', nivel, ELEMENTO_DA_ESPECIE.Latonhorn, { forma: 2 }],
       ];

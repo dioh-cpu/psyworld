@@ -385,6 +385,8 @@ if (typeof document !== 'undefined' && !window.__velArena) { window.__velArena =
 // A arte efetivamente desenhada pode ter direção diferente da arte padrão da espécie.
 const DIRECAO_SPRITE_ARENA = new Map([
   ['assets/confusion/interface/regioes/r2/chefe-ferroada.webp', 'direita'],
+  ['assets/confusion/interface/regioes/r2/chefe-sentinela.webp', 'direita'],
+  ['assets/confusion/interface/regioes/r2/chefe-matriarca.webp', 'direita'],
   ['assets/confusion/interface/batalha/poses/gotalume/horizontal.png', 'direita'],
   ['assets/confusion/interface/batalha/poses/vaelirion/horizontal.png', 'esquerda'],
   ['assets/confusion/interface/estrategia/reinos/01/oniricos/xistolim/03.png', 'esquerda'],
