@@ -1,5 +1,26 @@
 # Passe, ovos e artes — andamento
 
+## Sessão de testes ao vivo · 2 de dezembro de 2026
+
+**[Lab pública](https://dioh-cpu.github.io/psyworld/confusion/web/teste-quarteirao/regiao1.html?mapa=C0).** Estas entradas prevalecem sobre os estados históricos abaixo. Nenhuma entrega na `main`.
+
+| PR | Andamento | Mudança validada |
+|---|---|---|
+| [#353](https://github.com/dioh-cpu/psyworld/pull/353) · `04b7d2a1` | Publicado e avisado | Comparativo de relíquias/arma única na Mini normal, conferido no combate e sem gravar ao abrir. #362 o recoloca na Equipe. |
+| [#354](https://github.com/dioh-cpu/psyworld/pull/354) · `56ae6b16` | Publicado e avisado | Na Fazenda de teste, a escala do Onírico depende do posto e não da ocupação. Vagas, produção e isolamento do save mantidos. Incubadora é só demonstração, não deposita ovo ou Onírico na conta. |
+| [#355](https://github.com/dioh-cpu/psyworld/pull/355) · `78875ea1` | Publicado e avisado | Sair volta à tela de conta e não reabre a sessão após reload; falha de autenticação não mostra sucesso falso. Save preservado em testes com provedor simulado. |
+| [#356](https://github.com/dioh-cpu/psyworld/pull/356) · `4a1d5ab7` | Publicado e avisado | Seleção inicial maior, cenários por elemento e clipes laterais, teclado, toque e movimento reduzido. |
+| [#357](https://github.com/dioh-cpu/psyworld/pull/357) · `516ab9b6` | Publicado e avisado | Refúgio: a troca compartilhada de Idle/andar não mostra mais a arte estática com zoom gigante. Testado com Brasinha, Gotalume e Sementil. |
+| [#358](https://github.com/dioh-cpu/psyworld/pull/358) · `6c6d9674` | Publicado e avisado | Vale de Outono com mapa maior, pintura nova e marcadores legíveis; Domadores Auxiliares preenche a largura sem molduras douradas. |
+| [#359](https://github.com/dioh-cpu/psyworld/pull/359) · `c8908f30` | Publicado e avisado | Mini normal e Equipe: Tanque > Suporte > Guerreiro em HP/DEF. Trovoresta perde HP e ganha ATQ; Melifalcão ganha ATQ sem mudar HP/VEL. Curva de teste, iniciativa e crítico mantidos. |
+| [#360](https://github.com/dioh-cpu/psyworld/pull/360) · `a7a7eff0` | Publicado e avisado | Coleção à direita da Formação filtra por Nível, Tier, Estrelas e Elemento, sem mexer no save. |
+| [#361](https://github.com/dioh-cpu/psyworld/pull/361) · `2339436d` | Mesclado na Lab, confirmação pública agendada | Barra ilustrada no HUD novo, Cervomusgo Veneno, Cobrabúfalo Normal, dez poções pequenas (80 XP) para partidas novas. A recompensa da 1-1 não mudou. |
+| [#362](https://github.com/dioh-cpu/psyworld/pull/362) · `90274472` | Mesclado na Lab, confirmação pública agendada | Repetição da mesma fase opcional e cancelável; detalhes das habilidades na Equipe; Ficha & Evolução mantém três formas, fragmentos, XP, estrelas e equipamentos sem dados repetidos; Refúgio respeita forma atual do Trovoresta. |
+
+**Decisões durante os testes.** Manter a dificuldade da 1-3 e 1-4. O playtest mostrou progresso por repetição na 1-3, com desafio preservado na 1-4. Vantagem do Gotalume na 1-1 vem de Água ×2 nas duas ondas, não de bônus incorreto; não reduzir seu poder por esse caso. A exploração de Água com Domador e equipe continua pela [entrada do piloto](https://dioh-cpu.github.io/psyworld/confusion/web/teste-quarteirao/regiao1.html?mapa=C0&idleAguaPiloto=1) → **Explorar com a equipe**; o farm automático ainda não troca os marcadores pelos personagens. O HUD jogável novo é na Mini → **Lutar**; **Prévia 4×4** é uma imagem, e **Batalha rápida** não abre a arena.
+
+**Permanente ainda não publicado:** bloquear as formas evoluídas até a conclusão do Capítulo 4, manter os três iniciais no pool, revisar Ignavor F2 T4 e aguardar confirmação se 7% e 5% são por Onírico ou pelo grupo. A garantia de T5 não deve ser consumida enquanto não houver candidato elegível. A evolução normal e os banners sazonais ficam separados. As artes e o Idle de Vento de Dracovelo preparados para o Flow não entraram no jogo nem no banner.
+
 ## Decisão de elenco — Dragões (2 de dezembro)
 
 - João excluiu **a linhagem inicial inteira** do banner de Dragão: Gotalume, Vaelith e Vaelirion não são candidatos. Não modificar seu papel de inicial ou as fontes atuais (Permanente/Passe).
