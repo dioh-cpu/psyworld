@@ -142,7 +142,7 @@ export function iniciarConta({ getSave, salvar, mostrarToast, chaveSave, resetar
     #conta-gate .bonus { font-size: 12px; background: #3a1f3f; border-radius: 8px; padding: 6px 8px; margin-bottom: 8px; }`;
   document.head.append(css);
   const gate = document.createElement('div'); gate.id = 'conta-gate'; document.body.append(gate);
-  let aba = 'entrar', escolhido = null, versao = 0, ultimoEnviado = '', cloudExtra = {}, logado = false, sincronizando = false;
+  let aba = 'entrar', escolhido = null, versao = 0, ultimoEnviado = '', cloudExtra = {}, logado = false, sincronizando = false, saindo = false, geracaoEntrada = 0;
   const msg = (t, ok = false) => { const m = gate.querySelector('.msg'); if (m) { m.textContent = t; m.classList.toggle('ok', ok); } };
   const urlJogar = () => `${location.origin}/jogar`;
   const limparUrl = () => { if (location.pathname.startsWith('/jogar') && (location.hash || location.search)) history.replaceState(null, '', '/jogar'); };
@@ -195,12 +195,16 @@ export function iniciarConta({ getSave, salvar, mostrarToast, chaveSave, resetar
 
   // Decide o save ao entrar: nuvem (se mais recente ou de outro aparelho), save local da mesma conta, ou conta elegível ao bônus único
   async function sincronizarAoEntrar() {
-    const u = A.user(); if (!u || sincronizando) return;
+    const u = A.user(); if (!u || sincronizando || saindo) return;
+    const geracao = geracaoEntrada;
+    const entradaAtual = () => !saindo && geracao === geracaoEntrada && A.user()?.id === u.id;
     sincronizando = true;
     try {
+      if (gate.classList.contains('vis')) desenhar();
       msg('Carregando sua campanha…', true);
       let remoto = null;
-      try { const r = await A.pull(); remoto = r.save; versao = r.version || 0; } catch (e) { msg('Não foi possível ler o save na nuvem. Tente de novo.'); return; }
+      try { const r = await A.pull(); remoto = r.save; versao = r.version || 0; } catch (e) { if (entradaAtual()) msg('Não foi possível ler o save na nuvem. Tente de novo.'); return; }
+      if (!entradaAtual()) return;
       cloudExtra = remoto && typeof remoto === 'object' ? { ...remoto } : {}; delete cloudExtra.regiao1;
       const local = getSave();
       const dec = decidirEntradaConta({ remoto, local, userId: u.id });
@@ -236,18 +240,37 @@ export function iniciarConta({ getSave, salvar, mostrarToast, chaveSave, resetar
         mostrarToast?.(MENSAGEM_BONUS_BOAS_VINDAS, 6000);
       }
       try { localStorage.removeItem(PENDENTE); } catch {}
-      salvar(); await enviar(true); trocarSave(serializar(s));
+      salvar(); await enviar(true);
+      if (entradaAtual()) trocarSave(serializar(s));
     } finally {
-      sincronizando = false;
+      if (geracao === geracaoEntrada) sincronizando = false;
     }
   }
   async function enviar(forcar = false) {
-    if (!A.user()) return false;
-    const s = getSave(); if (s.conta?.uid !== A.user().id) return false;
+    const uid = A.user()?.id;
+    if (!uid || saindo) return false;
+    const geracao = geracaoEntrada;
+    const contaAtual = () => !saindo && geracao === geracaoEntrada && A.user()?.id === uid;
+    const s = getSave(); if (s.conta?.uid !== uid) return false;
     const txt = serializar(s); if (!forcar && txt === ultimoEnviado) return true;
     const doc = { ...cloudExtra, game: 'confusion-waves', regiao1: JSON.parse(txt), conta: s.conta };
-    try { const r = await A.push(doc, versao); versao = r.version; ultimoEnviado = txt; return true; }
-    catch (e) { if (e.status === 409) { try { const r = await A.pull(); versao = r.version || 0; const r2 = await A.push(doc, versao); versao = r2.version; ultimoEnviado = txt; return true; } catch {} } return false; }
+    const registrarEnvio = (r) => {
+      if (!contaAtual()) return false;
+      versao = r.version; ultimoEnviado = txt;
+      return true;
+    };
+    try { return registrarEnvio(await A.push(doc, versao)); }
+    catch (e) {
+      if (e.status === 409 && contaAtual()) {
+        try {
+          const r = await A.pull();
+          if (!contaAtual()) return false;
+          versao = r.version || 0;
+          return registrarEnvio(await A.push(doc, versao));
+        } catch {}
+      }
+      return false;
+    }
   }
   setInterval(() => { if (logado) enviar(); }, 20000);
   document.addEventListener('visibilitychange', () => { if (document.hidden && logado) enviar(); });
@@ -263,7 +286,7 @@ export function iniciarConta({ getSave, salvar, mostrarToast, chaveSave, resetar
       if (saveNovo(getSave())) { prepararInicialLocal(getSave(), escolhido); iniciarTutorialInterativo(getSave()); salvar(); }
       liberarJogo(); return;
     }
-    if (a === 'sair') { await A.signOut(); logado = false; desenhar(); return; }
+    if (a === 'sair') { await sairDaConta(); return; }
     if (a === 'continuar') { await sincronizarAoEntrar(); return; }
     if (a === 'confirmar-inicial') { if (!escolhido) { msg('Escolha um inicial.'); return; } localStorage.setItem(PENDENTE, escolhido); await sincronizarAoEntrar(); return; }
     if (a === 'esqueci') { const em = gate.querySelector('#cg-email')?.value; if (!em) { msg('Digite seu e-mail.'); return; } try { await A.resetPassword(em, urlJogar()); msg('Enviamos um link para redefinir a senha.', true); } catch (err) { msg(err.message || 'Falha ao enviar.'); } }
@@ -290,10 +313,12 @@ export function iniciarConta({ getSave, salvar, mostrarToast, chaveSave, resetar
 
   const veioDoEmail = /type=(signup|recovery|magiclink)|access_token|code=/.test(location.hash + location.search);
   (async () => {
+    const geracao = geracaoEntrada;
     const jaLiberado = (() => { try { return sessionStorage.getItem(LIBERADO) === '1'; } catch { return false; } })();
     await A.init(); limparUrl();
     const u = A.user();
     if (u && getSave().conta?.uid === u.id) { logado = true; try { const r = await A.pull(); versao = r.version || 0; cloudExtra = r.save ? { ...r.save } : {}; delete cloudExtra.regiao1; } catch {} }
+    if (geracao !== geracaoEntrada) return;
     if (jaLiberado && (!u || logado)) {
       if (consumirToastBonusBoasVindas(typeof sessionStorage !== 'undefined' ? sessionStorage : null)) {
         setTimeout(() => mostrarToast?.(MENSAGEM_BONUS_BOAS_VINDAS, 6000), 250);
@@ -305,18 +330,40 @@ export function iniciarConta({ getSave, salvar, mostrarToast, chaveSave, resetar
     if (u && !logado && veioDoEmail) { gate.classList.add('vis'); desenhar(); await sincronizarAoEntrar(); return; }
     desenhar(); gate.classList.add('vis');
   })();
+  async function sairDaConta() {
+    if (saindo) return false;
+    saindo = true;
+    geracaoEntrada += 1;
+    sincronizando = false;
+    gate.querySelector('[data-acao="sair"]')?.setAttribute('disabled', '');
+    try {
+      if (A.user()) await A.signOut();
+    } catch {
+      desenhar();
+      gate.classList.add('vis');
+      msg('Não foi possível sair da conta. Tente novamente. Seu progresso continua salvo.');
+      return false;
+    } finally {
+      saindo = false;
+    }
+    logado = false;
+    aba = 'entrar'; escolhido = null; versao = 0; ultimoEnviado = ''; cloudExtra = {};
+    try {
+      sessionStorage.removeItem(LIBERADO);
+      sessionStorage.removeItem(BONUS_TOAST_PENDENTE);
+      localStorage.removeItem(PENDENTE);
+    } catch {}
+    desenhar();
+    gate.classList.add('vis');
+    return true;
+  }
   const apiConta = {
     vipAtivo: () => vipAtivo(getSave()),
     diasVip: () => diasVip(getSave()),
     enviar,
     abrir: () => { desenhar(); gate.classList.add('vis'); },
     estaLogado: () => Boolean(logado),
-    sair: async () => {
-      if (logado) { try { await A.signOut(); } catch {} logado = false; }
-      desenhar();
-      gate.classList.add('vis');
-      return true;
-    },
+    sair: sairDaConta,
   };
   window.regiaoConta = apiConta;
   return apiConta;

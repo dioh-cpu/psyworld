@@ -48,7 +48,8 @@ export async function signIn(addr, password) {
   return data;
 }
 export async function signOut() {
-  await client.auth.signOut();
+  const { error } = await client.auth.signOut({ scope: 'local' });
+  if (error) throw error;
   session = null;
 }
 export async function resetPassword(addr, redirectTo = location.href.split('#')[0]) {
