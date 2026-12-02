@@ -1,0 +1,37 @@
+// A quarta habilidade existe apenas na formação aliada da Campanha Mini.
+// Seu contador não é a recarga comum (que pode ser encurtada por equipamento).
+export const INDICE_SUPREMA_MINI = 3;
+const ATAQUES_PARA_LIBERAR = 2;
+const RECARGA = 4;
+
+export function configurarSupremaMini(u) {
+  // Protótipos por classe; primeiro/segundo/terceiro golpes permanecem idênticos.
+  const kit = u.kit.slice(0, INDICE_SUPREMA_MINI);
+  const comum = { elemento: u.elemento, cd: RECARGA, icone: '✦', efeitos: [], supremaMini: true };
+  const deClasse = {
+    guerreiro: { id: 'mini_suprema_guerreiro', nome: 'Golpe Decisivo', tipo: 'dano', alvo: 'um', mult: 1.65 },
+    tanque: { id: 'mini_suprema_tanque', nome: 'Bastião Onírico', tipo: 'apoio', alvo: 'aliados', escudo: 0.14, escudoTurnos: 2 },
+    mago: { id: 'mini_suprema_mago', nome: 'Surto Arcano', tipo: 'dano', alvo: 'todos', mult: 0.95, distancia: true },
+    assassino: { id: 'mini_suprema_assassino', nome: 'Corte Preciso', tipo: 'dano', alvo: 'um', mult: 1.7 },
+    suporte: { id: 'mini_suprema_suporte', nome: 'Pulso Restaurador', tipo: 'cura', alvo: 'aliados', mult: 0.10 },
+  };
+  const padraoPapel = { ataque: 'guerreiro', defesa: 'tanque', suporte: 'suporte' };
+  const hab = deClasse[u.classe] || deClasse[padraoPapel[u.papel]] || deClasse.guerreiro;
+  u.kit = [...kit, { ...comum, ...hab }];
+  u.supremaMini = { ataques: 0, recarga: 0 };
+}
+
+export function estadoSupremaMini(u) {
+  const s = u.supremaMini;
+  if (!s) return null;
+  const faltamAtaques = ATAQUES_PARA_LIBERAR - s.ataques;
+  return { faltamAtaques, recarga: s.recarga, liberada: faltamAtaques === 0 && s.recarga === 0 };
+}
+
+export function concluirTurnoSupremaMini(u, { ataque = false, usou = false } = {}) {
+  const s = u.supremaMini;
+  if (!s) return;
+  if (usou) s.recarga = RECARGA;
+  else if (s.recarga > 0) s.recarga -= 1;
+  else if (ataque && s.ataques < ATAQUES_PARA_LIBERAR) s.ataques += 1;
+}

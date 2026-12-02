@@ -1,3 +1,4 @@
+import { INDICE_SUPREMA_MINI, configurarSupremaMini, estadoSupremaMini, concluirTurnoSupremaMini } from './regiao1-mini-suprema.js';
 // Regras do modo Estratégia (sem DOM, testáveis em Node). Genérico: rotas, inimigos, obras e papéis vêm dos dados da região.
 //  - Combate por turnos 6 contra 6, com papéis: ataque (dano), defesa (atrai golpes e resiste), suporte (cura aliados).
 //  - Expedição: rota com fases progressivas; cada vitória paga material UMA vez e pode liberar um Onírico novo.
@@ -142,6 +143,10 @@ export const LIMITE_RODADAS_BATALHA = 60;
 export function criarBatalha(aliados, inimigos, { ativos = LIMITE_ALIADOS, domador = null, ondas = [], maxRodadas = LIMITE_RODADAS_BATALHA, campanhaMini = false, atributosDomadorMini = null } = {}) {
   const vagas = Math.min(ativos, LIMITE_ALIADOS);
   const emCampoA = aliados.slice(0, vagas), emCampoI = inimigos.slice(0, vagas);
+  for (const u of emCampoA) {
+    if (campanhaMini) configurarSupremaMini(u);
+    else if (u.supremaMini) { u.kit = u.kit.slice(0, INDICE_SUPREMA_MINI); delete u.supremaMini; }
+  }
   for (const u of [...inimigos, ...aliados]) if (u.chefe && CHEFE_POR_NOME[u.especie] && u.furia == null) u.furia = CHEFE_POR_NOME[u.especie].furia;
   const estatisticas = Object.fromEntries(emCampoA.map((u) => [u.id, { id: u.id, nome: u.especie, dano: 0, cura: 0, escudo: 0, danoHp: 0, hpRecuperado: 0 }]));
   return { aliados: emCampoA, inimigos: emCampoI, ...(campanhaMini ? { campanhaMini: true, ...(atributosDomadorMini?.atk ? { atkDomadorMini: atributosDomadorMini.atk } : {}) } : {}), esperaI: inimigos.slice(vagas, vagas + 2), rodada: 1, maxRodadas: Math.max(1, Math.floor(Number(maxRodadas) || LIMITE_RODADAS_BATALHA)), fila: [], log: [], fim: null, motivoFim: null, ordem: [...emCampoA, ...emCampoI], turnos: 0, estatisticas, ...(domador ? { domador: prepararDomador(domador) } : {}), onda: 1, totalOndas: 1 + ondas.length, ondasRestantes: ondas.map((o) => o.slice(0, vagas)) };
@@ -251,7 +256,8 @@ function iniciarTurno(b, u) {
     else if (id === 'regeneracao') { const c = Math.min(e.valor, u.hpMax - u.hp); u.hp += c; registrarEstatistica(b, e.fonte, 'cura', c); registrarEstatistica(b, e.fonte, 'hpRecuperado', c); if (c) antes(b, { tipo: 'regen', alvo: u.id, valor: c }); }
   }
 }
-function fimDoTurno(u) {
+function fimDoTurno(u, acaoMini) {
+  concluirTurnoSupremaMini(u, acaoMini);
   u.turnosJogados = (u.turnosJogados || 0) + 1;
   u.idxEmUso = null;
   for (const [id, e] of Object.entries(u.efeitos || {})) { e.turnos -= 1; if (e.turnos <= 0) delete u.efeitos[id]; }
@@ -400,19 +406,21 @@ function agirDomador(b, rng) {
   b.domador.ultimaHabilidade = h.nome; b.log.push(`${acao.nomeDomador} usou ${h.nome}.`);
   b.eventoDomador = ev; verificarFim(b);
 }
-// acao: { tipo: 'atacar'|'habilidade'|'defender', idx?: 0..2, alvo?: id }. Cada ação gera b.evento (que a tela toca uma vez).
+// acao: { tipo: 'atacar'|'habilidade'|'defender'|'esperar', idx?: 0..3, alvo?: id }. Cada ação gera b.evento (que a tela toca uma vez).
 export function executar(b, acao, rng) {
   const u = atorAtual(b); if (!u) return b;
   const alvoPorId = (id, lista) => lista.find((x) => x.id === id && x.hp > 0);
   let tipo = acao.tipo, idx = Number.isInteger(acao.idx) ? acao.idx : 1, hab = null;
+  const tentouSupremaMini = tipo === 'habilidade' && idx === INDICE_SUPREMA_MINI;
+  if (tentouSupremaMini && (!estadoSupremaMini(u)?.liberada || temEfeito(u, 'silencio'))) return b;
   if (tipo === 'habilidade') { hab = u.kit[idx]; if (!hab || (u.cd?.[idx] || 0) > 0 || temEfeito(u, 'silencio')) { tipo = 'atacar'; hab = null; } }
   b.turnos = (b.turnos || 0) + 1;
   const ev = { tipo: 'atacar', hab, idx, ator: u.id, alvos: [], antes: b.antes || [] }; b.antes = [];
   u.idxEmUso = hab ? idx : null;
   if (hab) {
     const redVelEquip = Math.floor((u.velBonus || 0) / 0.5 + 1e-9);
-    u.cd[idx] = hab.cd > 0 ? Math.max(1, hab.cd - redVelEquip) : 0;
-    u.recarga = Math.max(...u.cd); if (hab.cd >= 5) { b.supremas ||= { a: 0, i: 0 }; b.supremas[u.lado] += 1; }
+    if (!hab.supremaMini) u.cd[idx] = hab.cd > 0 ? Math.max(1, hab.cd - redVelEquip) : 0;
+    u.recarga = Math.max(...u.cd); if (hab.supremaMini || (hab.cd >= 5 && (!b.campanhaMini || u.lado === 'i'))) { b.supremas ||= { a: 0, i: 0 }; b.supremas[u.lado] += 1; }
     // Eco (4p): chance de -1 recarga em outra habilidade em recarga
     if (u.equip?.ecoRecarga && rng() < u.equip.ecoRecarga) { const outra = u.cd.findIndex((c, i) => i !== idx && c > 0); if (outra >= 0) { u.cd[outra] -= 1; ev.eco = outra; } }
   }
@@ -447,6 +455,9 @@ export function executar(b, acao, rng) {
     }
     ev.alvo = ev.alvos[0]?.id; ev.valor = ev.alvos[0]?.valor || 0;
     if (!caido) b.log.push(`${u.especie} usou ${hab.nome}${hab.alvo === 'si' ? '' : hab.alvo === 'aliados' ? ' no grupo' : ''}${ev.valor ? ` (+${ev.valor})` : ''}.`);
+  } else if (tipo === 'esperar') {
+    ev.tipo = 'esperar';
+    b.log.push(`${u.especie} esperou.`);
   } else if (tipo === 'defender') {
     u.defendendo = true; ev.tipo = 'defender'; ev.alvo = u.id; ev.alvos = [{ id: u.id, valor: 0, efeitos: [] }];
     b.log.push(`${u.especie} se defende.`);
@@ -515,7 +526,7 @@ export function executar(b, acao, rng) {
     if (ev.alvos.some((x) => x.efeitos.length)) b.log.push(`Efeitos: ${ev.alvos.flatMap((x) => x.efeitos).map((id) => EFEITOS[id].nome).join(', ')}.`);
   }
   b.evento = ev;
-  fimDoTurno(u); b.fila.shift();
+  fimDoTurno(u, { ataque: (ev.tipo === 'atacar' || ev.tipo === 'habilidade') && ev.alvos.length > 0, usou: Boolean(hab?.supremaMini) }); b.fila.shift();
   if (b.domador && u.lado === 'a') agirDomador(b, rng);
   verificarFuria(b); reforcar(b); verificarFim(b);
   if (b.log.length > 40) b.log = b.log.slice(-40);
@@ -569,7 +580,7 @@ export function decidir(b, u, rng) {
   const taticoMini = b.campanhaMini && u.lado === 'i' && inim.length > 1 &&
     !inim.some((a) => temEfeito(a, 'provocacao'));
   const chanceTatica = 0.1; // evitar foco perfeito de toda a onda e preservar o ritmo inicial.
-  const pode = (h, i) => (u.cd?.[i] || 0) === 0 && !temEfeito(u, 'silencio');
+  const pode = (h, i) => (h.supremaMini ? estadoSupremaMini(u)?.liberada : (u.cd?.[i] || 0) === 0) && !temEfeito(u, 'silencio');
   const ferida = vivosA.reduce((m, a) => Math.min(m, a.hp / a.hpMax), 1), debuffs = vivosA.some((a) => Object.keys(a.efeitos || {}).some((id) => EFEITOS[id]?.debuff));
   let melhor = null;
   const temCaido = aliadosDe(b, u).some((x) => x.hp <= 0 && !x.substituido);

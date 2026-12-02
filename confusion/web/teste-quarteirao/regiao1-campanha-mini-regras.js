@@ -234,7 +234,7 @@ function condicaoTerceiraEstrela(cap, faseNum, elementoRegiao) {
     if (cap === 1 && el === 'planta') return { tipo: 'elemento', valor: el, minimo: 1, texto: 'Levar pelo menos 1 Onírico do elemento Planta na equipe' };
     return { tipo: 'elemento', valor: el, minimo: 2, texto: `Levar ao menos 2 Oníricos do elemento ${el}` };
   }
-  return { tipo: 'suprema', valor: 1, minimo: 1, texto: 'Usar pelo menos 1 habilidade suprema na batalha' };
+  return { tipo: 'suprema', valor: 1, minimo: 1, texto: 'Usar a quarta habilidade (Suprema) pelo menos uma vez na batalha' };
 }
 
 function nomeFormaDoReino(especie, forma = 1) {
