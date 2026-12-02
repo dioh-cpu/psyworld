@@ -110,3 +110,17 @@ test('idle 3/4 do Abyssar usa a vista aprovada, espelhada só em inimigos da are
   assert.deepEqual(resolverAnimacaoArena('Vaelirion', 'idle', 'esquerda', 3),
     resolverAnimacaoOnirico('Vaelirion', 'idle', 'esquerda', 3));
 });
+
+// Toda espécie com arte nos reinos precisa da pose de ataque ao lado (ataque-0N.png), salvo as desligadas no regiao1-poses.js
+test('espécies dos reinos com arte têm pose de ataque no disco', async () => {
+  const { ESPECIES } = await import('../species.js');
+  const { arteAtaque } = await import('./regiao1-poses.js');
+  const { existsSync } = await import('node:fs');
+  const raiz = new URL('../../../', import.meta.url);
+  const faltando = Object.entries(ESPECIES)
+    .filter(([, e]) => e.arte?.includes('/estrategia/reinos/') && existsSync(new URL(e.arte, raiz)))
+    .map(([k, e]) => [k, arteAtaque(k, e.arte)])
+    .filter(([, p]) => p && !existsSync(new URL(p, raiz)))
+    .map(([k]) => k);
+  assert.deepEqual(faltando, []);
+});

@@ -33,3 +33,18 @@ test('3% de T5 por invocação', () => {
   const seq = [0.995, 0.5]; let i = 0; const r = invocar(s, () => seq[i++ % 2]);
   assert.equal(r.tier, 5);
 });
+test('banner permanente inclui as três formas das linhagens dos Reinos 03–12, exceto luz e trevas', async () => {
+  const { LINHAS_REINOS, ELEMENTO_DA_ESPECIE } = await import('../species.js');
+  const pool = poolBanner();
+  const p = new Map(pool.map((x) => [x.especie, x]));
+  assert.equal(pool.length, p.size);
+  let conferidas = 0;
+  for (const l of LINHAS_REINOS) for (const esp of [l.inicial, l.atual, l.evolucao]) {
+    const el = ELEMENTO_DA_ESPECIE[esp];
+    if (['luz', 'trevas', 'sombra'].includes(el)) { assert.equal(p.has(esp), false, esp); continue; }
+    assert.ok(p.has(esp), esp); conferidas += 1;
+  }
+  assert.ok(conferidas >= 120);
+  assert.equal(pool.filter((x) => x.tier === 5).length, 3);
+  assert.equal(p.get('Peninha').tier, 1); assert.equal(p.get('Penacrista').tier, 3); assert.equal(p.get('Penarubra').tier, 4);
+});
