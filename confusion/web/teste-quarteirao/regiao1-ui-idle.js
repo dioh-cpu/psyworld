@@ -341,7 +341,7 @@ export function criarControladorIdleUI(ctx) {
   $('btn-sair-conta')?.addEventListener('click', async () => {
     fechar('modal-config');
     if (window.regiaoConta?.sair) {
-      await window.regiaoConta.sair();
+      if (!await window.regiaoConta.sair()) return;
       ctx.mostrarToast('Sessão encerrada. Seu progresso local continua salvo neste navegador.', 3200);
     } else {
       ctx.mostrarToast('Modo convidado: seu progresso local continua salvo neste navegador.', 2800);
