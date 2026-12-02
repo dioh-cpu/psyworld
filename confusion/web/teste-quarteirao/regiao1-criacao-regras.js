@@ -23,14 +23,9 @@ export const TIER_CFG = {
 };
 
 export const REPRODUCAO_CFG = {
-  // 5 minutos no T1 e 2 horas no T5; tempos intermediários configuráveis.
-  intervaloMsPorTier: {
-    1: 5 * 60_000,
-    2: 15 * 60_000,
-    3: 30 * 60_000,
-    4: 60 * 60_000,
-    5: 120 * 60_000,
-  },
+  // Breeding sem limite (decisão do usuário, 02/12/2026): o casal pode tentar de novo na hora.
+  // O limite real é o tempo de chocar e as vagas da Incubadora (regiao1-incubadora-regras.js).
+  intervaloMsPorTier: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 },
   // Chances de sucesso por tier do casal (configuráveis).
   chanceSucessoPorTier: {
     1: 0.75,

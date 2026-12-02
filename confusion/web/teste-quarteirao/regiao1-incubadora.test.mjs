@@ -1,0 +1,68 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { criarEstadoInicial } from './regiao1-estado.js';
+import { garantirEstadoIdle } from './regiao1-idle.js';
+import {
+  INCUBADORA_CFG, tempoChocarMs, ovoChocaNaHora, incubarOvo, chocarProntos, estadoIncubadora, comprarVagaIncubadora, vagasIncubadora,
+} from './regiao1-incubadora-regras.js';
+
+const MIN = 60_000;
+const novo = () => { const s = criarEstadoInicial(); garantirEstadoIdle(s); return s; };
+
+test('Incubadora: tempos 5/10/20/25/50 min por tier; banner e eventos chocam na hora', () => {
+  assert.deepEqual([1, 2, 3, 4, 5].map((t) => tempoChocarMs({ especie: 'Brasinha', tier: t }) / MIN), [5, 10, 20, 25, 50]);
+  assert.equal(tempoChocarMs({ especie: 'Mortalio', tier: 3, evento: 'hw-2026' }), 0);
+  assert.equal(tempoChocarMs({ tipo: 'ovoT5Temporada', tier: 5 }), 0);
+  assert.equal(tempoChocarMs({ especie: 'Ignavor', tier: 2, origem: 'passe-2026-12' }), 0);
+  assert.equal(ovoChocaNaHora({ especie: 'Brasinha', tier: 5, origem: 'reproducao' }), false);
+  assert.equal(ovoChocaNaHora({ especie: 'Vaelith', tier: 4, origem: 'login-7d' }), false);
+});
+
+test('Incubadora: 4 vagas, ovo choca só depois do tempo e vira Onírico na equipe', () => {
+  const s = novo(); const idle = s.idle;
+  const antes = idle.equipe.length;
+  idle.mochila.ovos = [1, 2, 3, 4, 5].map((t) => ({ especie: 'Brasinha', tier: t, forma: 'natural', origem: 'reproducao' }));
+  const t0 = 10_000_000;
+  for (let i = 0; i < 4; i++) assert.equal(incubarOvo(s, 0, t0, () => 0.9).ok, true);
+  const cheio = incubarOvo(s, 0, t0, () => 0.9);
+  assert.equal(cheio.ok, false);
+  assert.equal(idle.mochila.ovos.length, 1);
+  assert.equal(estadoIncubadora(s, t0).livres, 0);
+
+  assert.equal(chocarProntos(s, t0 + 4 * MIN, () => 0.9).length, 0);
+  assert.equal(chocarProntos(s, t0 + 5 * MIN, () => 0.9).length, 1); // T1
+  assert.equal(chocarProntos(s, t0 + 25 * MIN, () => 0.9).length, 3); // T2, T3, T4
+  assert.equal(idle.equipe.length, antes + 4);
+  assert.equal(estadoIncubadora(s, t0 + 25 * MIN).livres, 4);
+});
+
+test('Incubadora: ovo de evento choca na hora sem ocupar vaga', () => {
+  const s = novo(); const idle = s.idle; const antes = idle.equipe.length;
+  idle.mochila.ovos = [{ especie: 'Mortalio', tier: 3, evento: 'hw-2026', forma: 'natural' }];
+  const r = incubarOvo(s, 0, 1000, () => 0.9);
+  assert.equal(r.ok, true); assert.equal(r.naHora, true);
+  assert.equal(idle.equipe.length, antes + 1);
+  assert.equal(estadoIncubadora(s, 1000).chocando.length, 0);
+});
+
+test('Incubadora: upgrades em ouro abrem a 5ª a 8ª vaga; sem ouro não compra', () => {
+  const s = novo();
+  s.recompensas.gold = 10;
+  assert.equal(comprarVagaIncubadora(s).ok, false);
+  s.recompensas.gold = INCUBADORA_CFG.custoUpgradeOuro.reduce((a, b) => a + b, 0);
+  for (let i = 0; i < 4; i++) assert.equal(comprarVagaIncubadora(s).ok, true);
+  assert.equal(vagasIncubadora(s), 8);
+  assert.equal(s.recompensas.gold, 0);
+  assert.equal(comprarVagaIncubadora(s).ok, false);
+});
+
+test('Incubadora: ovos chocando sobrevivem a salvar e carregar', async () => {
+  const { serializarEstado, desserializarEstado } = await import('./regiao1-estado.js');
+  const s = novo();
+  s.idle.mochila.ovos = [{ especie: 'Brasinha', tier: 2, origem: 'reproducao', forma: 'natural' }];
+  incubarOvo(s, 0, 1000);
+  const r = desserializarEstado(serializarEstado(s));
+  const est = estadoIncubadora(r, 1000 + 10 * MIN);
+  assert.equal(est.chocando.length, 1);
+  assert.equal(est.chocando[0].pronto, true);
+});
