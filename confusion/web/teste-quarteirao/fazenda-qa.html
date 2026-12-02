@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fazenda · sandbox da Lab</title>
+<style>
+:root{font:16px system-ui;color:#eff4fb;background:#111927;color-scheme:dark}
+[hidden]{display:none!important}
+*{box-sizing:border-box}
+body{margin:0 auto;max-width:1250px;padding:12px}
+h1,h2,p{margin:0 0 6px}h1{font-size:clamp(19px,3vw,29px)}h2{font-size:clamp(15px,2vw,21px)}
+button,select{font:inherit;background:#293f5b;color:#f5faff;border:0;border-radius:6px;min-height:36px;padding:4px 7px}
+button:focus-visible,select:focus-visible{outline:2px solid #a6f3ff;outline-offset:2px}
+button:not(:disabled){cursor:pointer}button:disabled{opacity:.5}
+nav{display:flex;gap:8px;align-items:center;margin:6px 0 10px;flex-wrap:wrap}
+nav button[aria-pressed="true"]{background:#337578}
+#postos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.posto{background:#1b293d;border-radius:8px;padding:8px;min-width:0}
+.posto form{display:flex;flex-wrap:wrap;gap:4px}.posto select{min-width:0;max-width:100%}
+.posto small{display:block;color:#b7d7e5;margin-bottom:6px}
+.patrulha{height:clamp(68px,26dvh,210px);display:flex;gap:4px;align-items:stretch;background:linear-gradient(#496970 50%,#576449 51%);border-radius:6px;margin:6px 0;overflow:hidden;position:relative}
+.patrulha:empty::after{content:'Produz sem Onírico';margin:auto;font-size:12px;background:#132131;padding:5px;border-radius:4px}
+.trabalhador{flex:1;position:relative;min-width:0}
+.trabalhador :is(video,img){max-width:45%;position:absolute;left:44%;bottom:8%;width:42%;object-fit:contain;max-height:85%;transition:left 1s linear}
+.trabalhador img{display:block}.trabalhador video[hidden],.trabalhador img[hidden]{display:none!important}
+.trabalhador[data-pos="esquerda"] :is(img,video){left:10%}
+.atribuicoes{padding:0;list-style:none;margin:3px 0}.atribuicoes li{display:flex;align-items:center;justify-content:space-between;gap:4px;min-height:36px;font-size:.85em}
+#mochila{background:#1b293d;padding:10px;border-radius:8px}#mensagem{min-height:1.2em;color:#a6f3ff}
+@media(max-width:560px){#postos{grid-template-columns:1fr}}
+@media(max-height:470px){body{padding:6px}p{font-size:.84em}}
+@media(prefers-reduced-motion:reduce){.trabalhador :is(video,img){transition:none}}
+</style></head><body>
+<h1>Fazenda · piloto da Lab</h1><p>Sandbox sem save real. Tempos, materiais e bônus são exemplos de teste. Não produz com a página fechada.</p>
+<nav id="qa-nav" hidden><button data-tela="postos" aria-pressed="true">Postos</button><button data-tela="mochila" aria-pressed="false">Mochila de teste</button><span id="vagas"></span><span id="ciclo"></span></nav>
+<div id="mensagem" role="status"></div>
+<main><section id="postos" aria-label="Postos de produção"></section><section id="mochila" aria-label="Mochila de teste" hidden></section></main>
+<script type="module" src="./fazenda-qa-ui.mjs"></script>
+</body></html>
