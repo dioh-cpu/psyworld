@@ -632,7 +632,7 @@ export function criarTelaBatalha() {
     if (abrir.textContent !== acao) abrir.textContent = acao;
   }
   function minimizar() { if (!b) return; minimizada = true; el.style.display = 'none'; desenharInd(); agendar(200); }
-  function restaurar() { if (!b) return; avancarFundo(); emFundoAntes = false; minimizada = false; el.style.display = 'block'; arena = criarArena(el, { artes: cfg.artes }); arena.montar(b); render(); if (b.fim) terminar(); desenharInd(); agendar(300); }
+  function restaurar() { if (!b) return; avancarFundo(); emFundoAntes = false; minimizada = false; el.style.display = 'block'; arena = criarArena(el, { artes: cfg.artes }); arena.montar(b); render(); if (b.fim && !cfg.resultadoDireto) terminar(); desenharInd(); agendar(300); }
   ind.addEventListener('click', (e) => { if (e.target.closest('[data-ind-abrir]')) restaurar(); });
   function agendar(delay) { clearTimeout(timer); timer = setTimeout(passo, delay); }
   function passo() {
