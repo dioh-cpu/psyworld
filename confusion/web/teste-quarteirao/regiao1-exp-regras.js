@@ -102,6 +102,14 @@ export function poolBanner() {
       pool.push({ especie: l.nome, elemento: l.elemento, classe: classeDaEspecie(l.nome), raridade, tier });
     }
   }
+  // Formas base de Planta para o início da Mini. Não duplicar se entrarem pelo catálogo de reinos.
+  for (const [especie, raridade] of [['Manguito', 'rara'], ['Mentinho', 'comum']]) {
+    const elemento = ELEMENTO_DA_ESPECIE[especie];
+    if (vistos.has(especie) || elemento !== 'planta') continue;
+    vistos.add(especie);
+    const tier = RARIDADES.find(([nome]) => nome === raridade)[2];
+    pool.push({ especie, elemento, classe: classeDaEspecie(especie), raridade, tier });
+  }
   // Linhas iniciais no banner permanente (forma inicial, T4 como o inicial escolhido; viram T5 na forma final, no nível 40)
   for (const especie of ['Brasinha', 'Gotalume', 'Sementil']) if (!vistos.has(especie)) {
     vistos.add(especie);
