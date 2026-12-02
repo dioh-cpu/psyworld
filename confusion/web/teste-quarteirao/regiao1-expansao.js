@@ -173,6 +173,12 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       background-color: rgba(20,12,32,.72);
       animation: moldura-reflexo 8s ease-in-out infinite;
     }
+    /* Menus sem moldura de imagem: a superfície, os espaçamentos e estados
+       dos controles são os mesmos; o fundo artístico permanece. */
+    #modal-exp:is([data-tela="missoes"], [data-tela="reliquias"]) .exp-corpo > .bl:not(.cw-tut-balao) {
+      border-image: none;
+      animation: none;
+    }
     #modal-exp[data-tela="calaboucos"] .exp-corpo > .bl:not(.cw-tut-balao),
     #modal-exp[data-tela="reliquias"] .exp-corpo > .bl:not(.cw-tut-balao) {
       border-image-width: 18px 18px !important;

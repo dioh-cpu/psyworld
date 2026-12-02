@@ -63,10 +63,7 @@
 #minilog-box { bottom: max(10px, env(safe-area-inset-bottom)); }
 #minilog-box .ml-tabs button.ativo { background: #3e3124; color: var(--gold); }
 #controles-dir { right: max(12px, env(safe-area-inset-right)); bottom: max(14px, env(safe-area-inset-bottom)); }
-/* Molduras entregues pelo GPT para Refúgio, Equipe, Coleção e Ficha do Onírico. */
-#modal-exp .ref-cena {
-  --moldura-painel: url('../../../assets/confusion/interface/feedback-rodada/molduras/moldura-refugio.png');
-}
+/* Molduras específicas da Equipe, Coleção e Ficha do Onírico. */
 #modal-exp :is(.equipe-formacao, .equipe-colecao) {
   --moldura-painel: url('../../../assets/confusion/interface/feedback-rodada/molduras/moldura-equipe.png');
   position: relative;
@@ -75,7 +72,6 @@
   --moldura-painel: url('../../../assets/confusion/interface/feedback-rodada/molduras/moldura-ficha-onirico.png');
   position: relative;
 }
-#modal-exp .ref-cena::after,
 #modal-exp :is(.equipe-formacao, .equipe-colecao, #ficha-onirico)::after {
   content: '';
   position: absolute;
