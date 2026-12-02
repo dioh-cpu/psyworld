@@ -218,6 +218,26 @@ function specChefeRegiao(nome, nivel, arte) {
 
 export const ESPECIES_CAPITULO_2 = [...new Set(ENCONTROS_ALTOS_AMBAR.map((e) => e.especie))];
 
+// Só a Mini troca os visitantes do Vale pela fauna de Altos do Âmbar.
+// Mantém as mesmas vagas e escolhe alternativas previsíveis, sem duplicar a onda.
+const SUBSTITUTOS_FAUNA_MINI_CAP2 = {
+  Fanalino: ['Lavândria', 'Ventassol'],
+  Cervomusgo: ['Colmeiro', 'Bronzelo', 'Calquélon'],
+  Xistolim: ['Calquélon', 'Falesário', 'Latonhorn'],
+  'Cobrabúfalo': ['Latonhorn', 'Âmbarasa', 'Falesário'],
+};
+function faunaMiniCap2(onda) {
+  const usados = new Set(onda.map(([nome]) => nome));
+  return onda.map((entrada) => {
+    const [nome, nivel, , op] = entrada;
+    const novo = !op?.chefe && SUBSTITUTOS_FAUNA_MINI_CAP2[nome]?.find((esp) => !usados.has(esp));
+    if (!novo) return entrada;
+    usados.add(novo);
+    return [novo, nivel, ELEMENTO_DA_ESPECIE[novo], op];
+  });
+}
+
+
 function condicaoTerceiraEstrela(cap, faseNum, elementoRegiao) {
   const semente = cap * 13 + faseNum * 7;
   const tipoIdx = semente % 3;
@@ -435,7 +455,8 @@ function montarOndasFase(cap, faseNum, nivel, tipo, elementoRegiao) {
   const bruto = totalOndas === 2
     ? [onda1, ondaFinal]
     : [onda1, [criarMob(2, 1), criarMob(3, 1), criarMob(4, 2)], ondaFinal];
-  return cap >= 2 ? aplicarCalibracaoCap2a12(bruto, cap, faseNum, tipo) : bruto;
+  const ondasRegionais = cap === 2 ? bruto.map(faunaMiniCap2) : bruto;
+  return cap >= 2 ? aplicarCalibracaoCap2a12(ondasRegionais, cap, faseNum, tipo) : ondasRegionais;
 }
 
 export const CAPITULOS_CAMPANHA_MINI = REGIOES.map((faixa, idx) => {
@@ -764,6 +785,21 @@ export function concluirFaseCampanhaMini(save, faseId, batalhaOuResumo, { batalh
     cm.ovoLuzTrevasPago = true;
     premios.ovos += 1;
     premios.ovoLuzTrevas = especie;
+  }
+
+  // Uma rolagem por vitória jogada, adicional às recompensas garantidas.
+  const chanceReliquia = rng();
+  const liberaIncomum = fase.capitulo > 1 || fase.numero >= 5;
+  const raridade = chanceReliquia < 0.5 ? 'comum' : liberaIncomum && chanceReliquia < 0.7 ? 'incomum' : null;
+  if (raridade) {
+    // Sorteia entre os elementos distintos de todas as ondas, sem pesar espécies repetidas.
+    const inimigos = fase.ondas?.length ? fase.ondas.flat() : (fase.inimigos || []);
+    const elementos = [...new Set(inimigos.map((inimigo) => inimigo?.[2]).filter(Boolean))];
+    const elemento = elementos.length > 1 ? elementos[Math.floor(rng() * elementos.length)] : elementos[0];
+    const drop = concederReliquiaCampanha(save, {
+      elemento: elemento || cap.elemento, raridade, fonte: `cm:drop:${fase.id}`, rng,
+    });
+    if (drop.ok && drop.reliquia) premios.reliquias.push(drop.reliquia);
   }
 
   save.recompensas.gold += premios.ouro;

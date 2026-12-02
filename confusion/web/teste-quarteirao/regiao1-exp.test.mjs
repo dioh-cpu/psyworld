@@ -346,14 +346,10 @@ test('Permanente disponibiliza as quatro formas iniciais com a tipagem de catál
   }
 });
 
-test('Permanente inclui as três formas dos iniciais; Vaelirion segue Água com Dragão secundário', () => {
+test('Permanente inclui só a forma final dos iniciais; Vaelirion segue Água com Dragão secundário', () => {
   const p = new Map(R.poolBanner().map((x) => [x.especie,x]));
-  for (const s of ['Brasinha','Ignavor','Gotalume','Vaelith','Sementil','Brotavel']) {
-    assert.equal(p.get(s).tier,4); assert.equal(p.get(s).raridade,'epica');
-    assert.equal(R.poolBanner().filter((x) => x.especie === s).length,1);
-  }
+  for (const s of ['Brasinha','Ignavor','Gotalume','Vaelith','Sementil','Brotavel']) assert.equal(p.has(s),false);
   for (const s of ['Ignaraz','Vaelirion','Florivel']) assert.equal(p.get(s).tier,5);
   assert.equal(p.get('Vaelirion').elemento,'agua');
   assert.equal(p.get('Vaelirion').elementoSecundario,'dragao');
-  assert.equal(p.get('Gotalume').elementoSecundario,undefined);
 });

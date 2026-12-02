@@ -1,7 +1,7 @@
 // Evento de Halloween (interface): Banner Mensal com contador e garantias, coleção e progressão, Torre de 4 × 100 andares,
 // e Loja da Torre. Regras em regiao1-halloween-regras.js; dados em regiao1-halloween-dados.js.
 import * as H from './regiao1-halloween-regras.js';
-import { EDICAO, BANNER_HW, LINHAGENS_HW, LOJA_TORRE, TORRE, formaDoTier, BONUS_TIER, ARTES_HW, arteDoIndividuo } from './regiao1-halloween-dados.js';
+import { EDICAO, BANNER_HW, LINHAGENS_HW, LOJA_TORRE, LOJA_VISUAL, arteItemLoja, TORRE, formaDoTier, BONUS_TIER, ARTES_HW, arteDoIndividuo } from './regiao1-halloween-dados.js';
 import { POCOES, aplicarXp, tierDe, estrelasDe, faixaEstrela, bonusEstrelas, infoClasse } from './regiao1-progressao.js';
 import { KITS } from './regiao1-batalha-habilidades.js';
 import { membrosFormacao } from './regiao1-exp-regras.js';
@@ -108,6 +108,33 @@ export function iniciarHalloween({ getSave, salvar, mostrarToast, abrirModal, fe
     #modal-hw .res-mold img.sp { position: relative; width: 80%; height: 80%; object-fit: contain; z-index: 3; }
     #modal-hw .res-mold img.ov { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; pointer-events: none; z-index: 2; }
     #modal-hw img.ph { display: block; width: 100%; height: 114px; object-fit: contain; } #modal-hw .ico { width: 20px; height: 20px; object-fit: contain; vertical-align: middle; } #modal-hw .capa { width: 100%; max-height: 150px; object-fit: cover; object-position: center 25%; border-radius: 8px; display: block; margin-bottom: 6px; }
+    #modal-hw .hw-loja { position: relative; border-radius: 12px; border: 1.5px solid #b8742f; overflow: hidden; background: #140a1d url('../../../${LOJA_VISUAL.fundo}') center top / cover no-repeat; box-shadow: inset 0 0 40px rgba(0,0,0,.65); }
+    #modal-hw .hw-loja-topo { position: relative; height: 150px; background: url('../../../${ARTES_HW.loja}') center 40% / cover no-repeat; display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; padding: 10px 12px; flex-wrap: wrap; }
+    #modal-hw .hw-loja-topo::before { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(16,8,24,.05) 30%, rgba(20,9,28,.92) 100%); }
+    #modal-hw .hw-loja-topo > * { position: relative; }
+    #modal-hw .hw-loja-titulo small { display: block; font-size: 10.5px; letter-spacing: .14em; text-transform: uppercase; color: #fdba74; }
+    #modal-hw .hw-loja-titulo b { font-family: Georgia, 'Times New Roman', serif; font-size: clamp(19px, 3.2vw, 28px); color: #ffe7c2; text-shadow: 0 2px 0 #4a1d0c, 0 0 14px rgba(251,146,60,.65); }
+    #modal-hw .hw-loja-saldo { display: flex; gap: 6px; flex-wrap: wrap; }
+    #modal-hw .hw-loja-saldo span { display: inline-flex; align-items: center; gap: 5px; background: rgba(24,10,32,.9); border: 1px solid #d4a24c; border-radius: 999px; padding: 4px 11px 4px 5px; font-weight: 800; font-size: 13px; color: #fff3e0; box-shadow: 0 0 10px rgba(212,162,76,.35); }
+    #modal-hw .hw-loja-saldo img { width: 24px; height: 24px; object-fit: contain; }
+    #modal-hw .hw-loja-corpo { padding: 4px 10px 12px; }
+    #modal-hw .hw-loja-sec { display: flex; align-items: center; gap: 8px; margin: 12px 2px 8px; font-family: Georgia, serif; font-size: 15px; font-weight: 700; color: #fcd9a8; text-shadow: 0 1px 4px #000; }
+    #modal-hw .hw-loja-sec::before, #modal-hw .hw-loja-sec::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, transparent, #d4a24c99, transparent); }
+    #modal-hw .hw-loja-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 150px)); justify-content: center; gap: 10px 8px; }
+    #modal-hw .hw-item { display: flex; flex-direction: column; align-items: center; gap: 5px; min-width: 0; }
+    #modal-hw .hw-item-card { position: relative; width: 100%; aspect-ratio: 2 / 3; border-radius: 10px; background: radial-gradient(circle at 50% 42%, var(--glow, #7c3aed55) 0%, rgba(30,12,40,.92) 58%, rgba(14,6,20,.96) 100%); transition: transform .15s ease, filter .15s ease; }
+    #modal-hw .hw-item:hover .hw-item-card { transform: translateY(-2px); filter: brightness(1.08); }
+    #modal-hw .hw-item-card .arte { position: absolute; left: 12%; right: 12%; top: 13%; height: 62%; width: 76%; object-fit: contain; filter: drop-shadow(0 6px 8px rgba(0,0,0,.7)); }
+    #modal-hw .hw-item-card .moldura { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; pointer-events: none; }
+    #modal-hw .hw-item-card .nome { position: absolute; left: 14%; right: 14%; top: 82.5%; height: 11.5%; display: flex; align-items: center; justify-content: center; text-align: center; font-size: clamp(9px, 1.15vw, 11px); line-height: 1.05; font-weight: 700; color: #fff3e0; text-shadow: 0 1px 2px #000; overflow: hidden; }
+    #modal-hw .hw-item-card .selo { position: absolute; left: 14%; top: 10.4%; transform: translate(-50%, -50%); width: 21%; aspect-ratio: 1; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: clamp(7px, .9vw, 9.5px); letter-spacing: -.02em; font-weight: 900; color: #ffe7c2; background: radial-gradient(#4c1d63, #24092f); text-shadow: 0 1px 2px #000; }
+    #modal-hw .hw-item-card .limite { position: absolute; right: 9%; top: 6%; background: rgba(20,8,28,.88); border: 1px solid #d4a24c88; border-radius: 6px; padding: 1px 5px; font-size: 9.5px; font-weight: 700; color: #fcd9a8; }
+    #modal-hw .hw-item.esgotado .hw-item-card { filter: grayscale(.85) brightness(.6); }
+    #modal-hw .hw-item-comprar { width: 100%; display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-height: 30px; padding: 3px 6px; border-radius: 8px; border: 1px solid #f0b35a; background: linear-gradient(#c2410c, #7c2d12); color: #fff7ed; font-weight: 800; font-size: 13px; cursor: pointer; box-shadow: 0 2px 0 #3b1307, 0 0 10px rgba(251,146,60,.35); }
+    #modal-hw .hw-item-comprar img { width: 18px; height: 18px; object-fit: contain; }
+    #modal-hw .hw-item-comprar:disabled { background: linear-gradient(#4a3550, #2c1d33); border-color: #6b4f73; color: #c9b8cf; box-shadow: none; cursor: not-allowed; }
+    @media (orientation: landscape) and (max-height: 500px) { #modal-hw .hw-loja-topo { height: 92px; padding: 6px 9px; } #modal-hw .hw-loja-grade { grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); } }
+    @media (max-width: 420px) { #modal-hw .hw-loja-grade { grid-template-columns: repeat(3, minmax(0, 1fr)); justify-content: stretch; gap: 8px 5px; } #modal-hw .hw-loja-topo { height: 118px; } #modal-hw .hw-item-comprar { font-size: 11.5px; min-height: 28px; } }
     #modal-hw table { width: 100%; border-collapse: collapse; font-size: 11.5px; } #modal-hw td, #modal-hw th { padding: 2px 4px; text-align: left; border-bottom: 1px solid #4a2a50; }`;
   document.head.append(css);
   const modal = document.createElement('div'); modal.id = 'modal-hw'; modal.className = 'modal-bg';
@@ -213,8 +240,30 @@ export function iniciarHalloween({ getSave, salvar, mostrarToast, abrirModal, fe
     return s;
   }
   function abaLoja() {
-    const h = hw();
-    return `<img class="capa" src="../../../${ARTES_HW.loja}" alt="Loja"><div class="bl"><h4>Loja da Torre · saldo ${I(ARTES_HW.doce)} ${h.doces}</h4><p class="mut">Use Doces de Halloween para comprar itens na Loja da Torre.</p>${LOJA_TORRE.map((it) => `<p>${esc(it.nome)} — <b>${it.custo}🍬</b> <button class="btn-sec" data-loja="${it.id}" ${h.doces >= it.custo ? '' : 'disabled'}>Comprar</button></p>`).join('')}</div>`;
+    const h = hw(), dia = Math.floor(Date.now() / 86400000), diamantes = save().recompensas?.diamantes || 0;
+    const GLOW = { ovo_t1: '#b4784666', ovo_t2: '#4ade8055', ovo_t4: '#c084fc66', ovo_t5: '#fbbf2477', buff_xp_20: '#c084fc55', buff_drop_20: '#4ade8055', buff_ouro_20: '#fbbf2455', ticket_torre_diario: '#38bdf855' };
+    const card = (it) => {
+      const diamante = it.moeda === 'diamantes', saldo = diamante ? diamantes : h.doces;
+      const comprados = Number(h.loja[it.id]) || 0, hoje = h.lojaDiaria?.[it.id]?.dia === dia ? h.lojaDiaria[it.id].qtd : 0;
+      const esgotado = (it.limiteConta && comprados >= it.limiteConta) || (it.limiteDiario && hoje >= it.limiteDiario);
+      const selo = it.tier ? `T${it.tier}` : it.tipo === 'buff' ? `+${it.bonusPct}%` : it.tipo === 'pocao' ? 'XP' : it.qtd >= 1000 ? `${it.qtd / 1000}k` : '';
+      const limite = it.limiteConta ? `${comprados}/${it.limiteConta}` : it.limiteDiario ? `${hoje}/${it.limiteDiario} hoje` : '';
+      const moedaIco = diamante ? '<span aria-hidden="true">💎</span>' : `<img src="../../../${ARTES_HW.doce}" alt="">`;
+      const arte = arteItemLoja(it.id);
+      return `<div class="hw-item${esgotado ? ' esgotado' : ''}" title="${esc(it.nome)}">
+        <div class="hw-item-card" style="--glow:${GLOW[it.id] || '#fb923c44'}">${arte ? `<img class="arte" src="../../../${arte}" alt="" loading="lazy">` : ''}<img class="moldura" src="../../../${LOJA_VISUAL.card}" alt=""><span class="selo">${selo || '✦'}</span>${limite ? `<span class="limite">${limite}</span>` : ''}<span class="nome">${esc(LOJA_VISUAL.curto?.[it.id] || it.nome)}</span></div>
+        <button class="hw-item-comprar" data-loja="${it.id}" ${!esgotado && saldo >= it.custo ? '' : 'disabled'} aria-label="Comprar ${esc(it.nome)} por ${it.custo} ${diamante ? 'diamantes' : 'doces'}">${esgotado ? 'Esgotado' : `${moedaIco}${it.custo.toLocaleString('pt-BR')}`}</button>
+      </div>`;
+    };
+    const porId = new Map(LOJA_TORRE.map((it) => [it.id, it])), usados = new Set();
+    const secoes = LOJA_VISUAL.secoes.map((sec) => { const itens = sec.itens.map((id) => porId.get(id)).filter(Boolean); itens.forEach((it) => usados.add(it.id)); return { ...sec, itens }; });
+    const resto = LOJA_TORRE.filter((it) => !usados.has(it.id));
+    if (resto.length) secoes.push({ id: 'outros', nome: 'Outros', icone: '🎁', itens: resto });
+    return `<section class="hw-loja" aria-label="Loja da Torre">
+      <header class="hw-loja-topo"><div class="hw-loja-titulo"><small>Halloween · Doces da Torre</small><b>Loja da Torre</b></div>
+        <div class="hw-loja-saldo"><span title="Doces de Halloween"><img src="../../../${ARTES_HW.doce}" alt="">${h.doces.toLocaleString('pt-BR')}</span><span title="Diamantes">💎 ${diamantes.toLocaleString('pt-BR')}</span></div></header>
+      <div class="hw-loja-corpo">${secoes.filter((sec) => sec.itens.length).map((sec) => `<h5 class="hw-loja-sec">${sec.icone} ${esc(sec.nome)}</h5><div class="hw-loja-grade">${sec.itens.map(card).join('')}</div>`).join('')}</div>
+    </section>`;
   }
   function render(zerarScroll = false) {
     $('#hw-abas').innerHTML = ABAS.map((a, i) => `<button class="btn-sec" aria-selected="${i === aba}" data-aba="${i}">${a}</button>`).join('');

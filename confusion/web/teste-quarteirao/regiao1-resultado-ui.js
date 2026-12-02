@@ -263,7 +263,7 @@ export function mostrarResultadoBatalha(op = {}) {
     </header>
     <div class="rb-mini-corpo">
       <div class="rb-mini-col">
-        ${renderParticipantesMini({ estatisticas: op.estatisticas, rapida: op.rapida, esc })}
+        ${renderParticipantesMini({ estatisticas: op.estatisticas, rapida: op.rapida, venceu: op.venceu !== false, esc })}
         ${condsHtml}
       </div>
       <div class="rb-mini-col">

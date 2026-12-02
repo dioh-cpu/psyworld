@@ -25,6 +25,8 @@ export const CSS_VITORIA_MINI = `
 .rb-mini-membro { display:grid; grid-template-columns:minmax(0,1.45fr) minmax(0,1fr) minmax(0,1fr); align-items:center;
   gap:5px; padding:4px 5px; border-radius:8px; background:#263447aa; border:1px solid #dcbd7a30; }
 .rb-mini-nome { min-width:0; display:flex; gap:5px; align-items:center; font-size:clamp(11px,1.35vw,15px); overflow-wrap:anywhere; color:#fff3e0; }
+.rb-mini-identidade { min-width:0; display:grid; gap:2px; }
+.rb-mini-mvp { justify-self:start; padding:1px 5px; border-radius:4px; background:#ffe19a; color:#302010; font:bold 10px/1.15 system-ui,sans-serif; letter-spacing:.06em; }
 .rb-mini-nome img { width:clamp(25px,4.5vw,50px); height:clamp(29px,5vw,50px); object-fit:contain; flex-shrink:0; }
 .rb-mini-metrica { display:grid; gap:2px; color:#ffe4a7; }
 .rb-mini-metrica.cura { color:#a7ffc5; }
@@ -68,7 +70,7 @@ export const CSS_VITORIA_MINI = `
 
 const num = new Intl.NumberFormat('pt-BR');
 const registrado = (valor) => Number.isFinite(valor) && valor >= 0;
-export function renderParticipantesMini({ estatisticas, rapida, esc }) {
+export function renderParticipantesMini({ estatisticas, rapida, venceu, esc }) {
   const titulo = '<div class="rb-sec-tit">Oníricos da batalha</div>';
   const dica = '<p class="rb-mini-aviso">Dano é o HP retirado, sem escudo nem excesso. Cura é só o HP recuperado e atribuído ao Onírico que curou.</p>';
   if (!Array.isArray(estatisticas) || !estatisticas.length) {
@@ -76,6 +78,12 @@ export function renderParticipantesMini({ estatisticas, rapida, esc }) {
       rapida ? 'A Batalha Rápida não simula golpes nem curas.' : 'Os dados deste combate não estão disponíveis.'
     }</p></section>`;
   }
+  // O resumo entrega os aliados na ordem da formação. Usá-la no empate
+  // mantém o resultado previsível sem modificar os dados de combate.
+  const danoReal = (s) => registrado(s.danoHp) ? s.danoHp : -1;
+  const participantes = estatisticas.map((s, posicao) => ({ s, posicao })).sort((a, b) =>
+    danoReal(b.s) - danoReal(a.s) || a.posicao - b.posicao);
+  const mvp = venceu === true && !rapida && danoReal(participantes[0].s) > 0 ? participantes[0] : null;
   const max = Object.fromEntries(['danoHp', 'hpRecuperado'].map((id) => [id,
     Math.max(1, ...estatisticas.map((s) => registrado(s[id]) ? s[id] : 0))]));
   const metrica = (s, id, rotulo, classe = '') => {
@@ -84,11 +92,14 @@ export function renderParticipantesMini({ estatisticas, rapida, esc }) {
       <b data-rb-metrica="${id}">${registrado(valor) ? num.format(valor) : '—'}</b>
       <i aria-hidden="true" style="--rb-progresso:${registrado(valor) ? Math.round(100 * valor / max[id]) : 0}%"></i></span>`;
   };
-  return `<section class="rb-sec" aria-label="Oníricos da batalha">${titulo}<ul class="rb-mini-lista">${estatisticas.map((s) =>
-    `<li class="rb-mini-membro" data-rb-participante="${esc(s.id)}">
-      <span class="rb-mini-nome">${s.arte ? `<img src="${esc(s.arte)}" alt="" onerror="this.remove()">` : ''}<b>${esc(s.nome)}</b></span>
+  return `<section class="rb-sec" aria-label="Oníricos da batalha">${titulo}<ul class="rb-mini-lista">${participantes.map((participante) => {
+    const { s } = participante;
+    const selo = participante === mvp ? '<span class="rb-mini-mvp" data-rb-mvp>MVP</span>' : '';
+    return `<li class="rb-mini-membro" data-rb-participante="${esc(s.id)}">
+      <span class="rb-mini-nome">${s.arte ? `<img src="${esc(s.arte)}" alt="" onerror="this.remove()">` : ''}<span class="rb-mini-identidade">${selo}<b>${esc(s.nome)}</b></span></span>
       ${metrica(s, 'danoHp', 'Dano (HP)')}${metrica(s, 'hpRecuperado', 'Cura efetiva', 'cura')}
-    </li>`).join('')}</ul>${dica}</section>`;
+    </li>`;
+  }).join('')}</ul>${dica}</section>`;
 }
 
 export function renderBauVitoriaMini(bau) {
