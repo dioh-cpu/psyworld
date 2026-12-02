@@ -834,8 +834,13 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
   function arteRepouso(m) {
     const sl = slugArt(m?.especie);
     if (sl === 'abyssar') return IMG('assets/confusion/interface/eventos/halloween/oniricos/abyssar/03-capa.png');
-    // O elenco é uma capa promocional. No Refúgio vale a forma registrada do indivíduo.
-    if (['abobrisco', 'velalume', 'mortalio', 'vitrarco'].includes(sl)) return arteDe(m);
+    // A capa promocional não determina a forma registrada do indivíduo.
+    if (['abobrisco', 'velalume', 'mortalio', 'vitrarco'].includes(sl)) {
+      const fase = Number(m.formaFase);
+      const tierDaForma = [1, 3, 5][fase - 1];
+      const arte = m.arteForma || m.arte || arteDoIndividuo(tierDaForma ? { ...m, tierHW: tierDaForma } : m);
+      if (arte) return IMG(arte);
+    }
     if (INICIAIS_REPOUSO.has(sl)) return DESCANSO_V1(`iniciais/${sl}.webp`);
     if (ELENCO_INV_V1.has(sl)) return INV_V1(`elenco/${sl}.webp`);
     return arteDe(m);
