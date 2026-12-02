@@ -18,7 +18,7 @@ import { NOME_ELEMENTO } from '../core.js';
 import { LIMITE_ALIADOS, criarUnidade, chanceCriticoCampanhaMini } from './regiao1-estrategia-regras.js';
 import { arteDoIndividuo } from './regiao1-halloween-dados.js';
 import { hwDe, bonusDoMembro, usarPocao } from './regiao1-halloween-regras.js';
-import { tierDe, estrelasDe, faixaEstrela, bonusTier, bonusEstrelas, infoClasse, custoEvoluirEstrela, nivelDe, POCOES, xpPara, xpTotal } from './regiao1-progressao.js';
+import { tierDe, estrelasDe, faixaEstrela, bonusTier, bonusEstrelas, infoClasse, custoEvoluirEstrela, progressoDoDomador, POCOES, xpPara, xpTotal } from './regiao1-progressao.js';
 import { medirSilhuetaDaArte, POSICOES } from './regiao1-batalha-tela.js';
 import { ganharXpPasse, infoPasse } from './regiao1-passe-regras.js';
 import { fichaOnirico, evoluirFormaOnirico, tierDaUnidade, estrelasDaUnidade, raridadeRotulo, molduraDoTier, subirEstrela, preverSubirEstrela, ESTRELAS_CFG } from './regiao1-criacao-regras.js';
@@ -865,7 +865,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     const s = save(), idle = s.idle || {}, listaEq = ordenarEquipeRefugio(s, idle);
     const mapaAtual = MAPAS[getMapaId()]?.nome || getMapaId() || 'Região 1';
     const autoOn = Boolean(idle.autoCaca?.ativo);
-    const nvDomador = nivelDe(idle.jogador?.xp || 0);
+    const nvDomador = progressoDoDomador(s).nivel;
     const nomeJogador = s.conta?.nome || 'Azazel';
     const gold = Number(s.recompensas?.gold || 0).toLocaleString('pt-BR');
     const diamantes = Number(s.recompensas?.diamantes || 0).toLocaleString('pt-BR');

@@ -6,7 +6,7 @@ export const CSS_FORMACAO = `
   #modal-exp .formacao-pane section { display:flex; flex-direction:column; min-width:0; min-height:0; padding:7px; border-radius:12px; border:1px solid #6c8ea7; background:#101c30f5; }
   #modal-exp .formacao-pane h3 { font-size:15px; margin:0; color:#b8deff; }
   #modal-exp .formacao-pane p { font-size:10px; margin:3px 0 5px; color:#d0e3f7; }
-  #modal-exp .formacao-slots { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:4px; }
+  #modal-exp .formacao-slots { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
   #modal-exp .formacao-pane button { min-height:40px; }
   #modal-exp .formacao-slots button, #modal-exp .formacao-lista button { display:flex; align-items:center; gap:6px; text-align:left; border-color:#456688; background:#162940; color:#eff6ff; padding:3px 6px; }
   #modal-exp .formacao-slots button[aria-pressed="true"] { border:2px solid #8adaff; background:#235372; }
@@ -74,10 +74,6 @@ export const CSS_FORMACAO = `
   @media(min-width:950px) and (min-height:535px){
     #modal-exp[data-tela="formacao"] .formacao-pane { padding:10px 14px 14px; }
     #modal-exp[data-tela="formacao"] .formacao-pane section {padding:12px;}
-    #modal-exp[data-tela="formacao"] .formacao-slots {gap:7px;}
-    #modal-exp[data-tela="formacao"] .formacao-slots button {min-height:74px;}
-    #modal-exp[data-tela="formacao"] .formacao-slots button img{width:55px;height:62px}
-    #modal-exp[data-tela="formacao"] .formacao-slots button b {font-size:14px}
   }
   @media (min-width:476px) and (max-height:340px) {
     #modal-exp[data-tela="formacao"] .formacao-pane {
@@ -89,8 +85,26 @@ export const CSS_FORMACAO = `
   #modal-exp[data-tela="formacao"] .exp-card > :is(.modal-head,.exp-corpo) { max-width:none; }
   #modal-exp[data-tela="formacao"] .formacao-pane { gap:clamp(6px,2vw,24px); grid-template-columns:minmax(0,1.27fr) minmax(0,1fr); box-sizing:border-box; }
   #modal-exp[data-tela="formacao"] .formacao-pane section { border:1px solid #7fa4ce50; box-shadow:0 8px 26px #0005; }
-  #modal-exp[data-tela="formacao"] .formacao-slots button { min-width:0; min-height:91px; }
-  #modal-exp .formacao-pane button .formacao-retrato { width:clamp(32px,5vw,64px); height:clamp(36px,5.5vw,68px); }
+  #modal-exp[data-tela="formacao"] .formacao-vagas { overflow:auto; overscroll-behavior:contain; min-width:0; }
+  #modal-exp[data-tela="formacao"] .formacao-slots { flex:1 0 auto; grid-template-rows:repeat(2,minmax(0,1fr)); }
+  #modal-exp[data-tela="formacao"] .formacao-slots button {
+    position:relative; display:grid; grid-template-rows:auto minmax(78px,1fr) auto; gap:3px;
+    align-items:stretch; min-width:0; min-height:clamp(148px,24dvh,235px); padding:7px;
+    background:radial-gradient(ellipse at 50% 42%, color-mix(in srgb,var(--formacao-elemento,#6383a5) 24%,transparent), transparent 72%),
+      linear-gradient(148deg,#1a2c41,#111a29 75%);
+  }
+  #modal-exp[data-tela="formacao"] .formacao-slots button[aria-pressed="true"]{
+    background:radial-gradient(ellipse at 50% 40%,color-mix(in srgb,var(--formacao-elemento,#6383a5) 37%,transparent),transparent 74%),
+      linear-gradient(148deg,#254564,#13304d);
+  }
+  #modal-exp .formacao-vaga-numero { justify-self:start; align-self:start; padding-right:24px; }
+  #modal-exp .formacao-vaga-arte { position:relative; display:grid; place-items:center; min-width:0; min-height:0; }
+  #modal-exp .formacao-pane button .formacao-retrato { position:absolute; inset:0; margin:auto; width:100%; height:100%; min-width:0; min-height:0; max-height:260px; object-fit:contain; }
+  #modal-exp .formacao-vaga-arte > span { color:#8aa8c6; font-size:38px; line-height:1; }
+  #modal-exp .formacao-slots .formacao-ident { padding:4px; border-radius:5px; background:#0d1828bc; }
+  #modal-exp .formacao-slots button b { font-size:clamp(12px,1.3vw,17px); }
+  #modal-exp .formacao-slots .formacao-puxador { position:absolute; top:3px; right:4px; padding:3px; min-width:24px; }
+  #modal-exp .formacao-slots .formacao-status { grid-template-columns:repeat(auto-fit,minmax(min(100%,58px),1fr)); }
   #modal-exp[data-tela="formacao"] .formacao-pane .marca-elemento > img.icone-elemento { width:17px; height:17px; }
   #modal-exp .formacao-ident { display:block; flex:1; min-width:0; }
   #modal-exp .formacao-ident .formacao-classificacao { display:flex; align-items:center; flex-wrap:wrap; gap:2px 6px; color:#dcecff; font-size:clamp(10px,1.3vw,13px); }
@@ -100,8 +114,8 @@ export const CSS_FORMACAO = `
   #modal-exp .formacao-acoes { flex-wrap:wrap; }
   @media(min-width:476px) and (max-height:410px) {
     #modal-exp[data-tela="formacao"] .formacao-pane { min-height:267px; height:auto; }
-    #modal-exp[data-tela="formacao"] .formacao-slots button { min-height:70px; }
-    #modal-exp .formacao-pane button .formacao-retrato { width:30px;height:38px; }
+    #modal-exp[data-tela="formacao"] .formacao-vagas { max-height:calc(100dvh - 96px); }
+    #modal-exp[data-tela="formacao"] .formacao-slots button { min-height:146px; padding:5px; }
     #modal-exp .formacao-puxador { min-width:18px; padding-inline:0; }
     #modal-exp .formacao-lista { max-height:max(88px,calc(100dvh - 168px)); }
   }
@@ -225,10 +239,13 @@ export function renderFormacao({ equipe, formacao, vaga, arteDe, esc, presets, e
   const slots = formacao.map((uid, i) => {
     const m = porUid.get(uid);
     const a = m && atributos(m), v = m && lerStatus?.(m);
-    const valores = v ? [['HP', v.hp], ['ATQ', v.atq], ['DEF', v.def], ['VEL', v.vel], ...(v.elemental ? [['Poder elemental', v.elemental]] : [])] : [];
-    return `<button type="button" class="btn-sec" data-form-vaga="${i}" ${m ? `data-form-origem="${i}" data-form-nome="${esc(m.especie)}"` : ''} aria-pressed="${i === vaga}">${m ? `<img class="formacao-retrato" src="${esc(arteDe(m))}" alt="">` : ''}
-      <span class="formacao-ident"><small>Posição ${i + 1}${m ? ` · Nv.${Number(m.nivel) || 1}` : ''}</small>
-      <b${a ? ` style="color:${apresentacaoElemento(a.elemento).cor}"` : ''}>${m ? esc(m.especie) : 'Vazia'}</b>
+    const valores = v ? [['HP', v.hp], ['ATQ', v.atq], ['DEF', v.def], ['VEL', v.vel], ['MEN', v.men ?? v.elemental ?? 0]] : [];
+    const elemento = a ? apresentacaoElemento(a.elemento) : null;
+    return `<button type="button" class="btn-sec" data-form-vaga="${i}" ${m ? `data-form-origem="${i}" data-form-nome="${esc(m.especie)}"` : ''} aria-pressed="${i === vaga}"${elemento ? ` style="--formacao-elemento:${elemento.cor}"` : ''}>
+      <small class="formacao-vaga-numero">Posição ${i + 1}${m ? ` · Nv.${Number(m.nivel) || 1}` : ''}</small>
+      <span class="formacao-vaga-arte">${m ? `<img class="formacao-retrato" src="${esc(arteDe(m))}" alt="">` : '<span aria-hidden="true">+</span>'}</span>
+      <span class="formacao-ident">
+      <b${elemento ? ` style="color:${elemento.cor}"` : ''}>${m ? esc(m.especie) : 'Vazia'}</b>
       ${a ? `<small class="formacao-classificacao">${esc(a.classe || '')} ${marcaElemento(a.elemento)}</small>` : ''}
       ${valores.length ? `<span class="formacao-status">${valores.map(([rotulo, valor]) => `<span><strong>${rotulo}</strong> ${Number(valor).toLocaleString('pt-BR')}</span>`).join('')}</span>` : ''}
       </span>${m ? puxador : ''}</button>`;
@@ -244,7 +261,7 @@ export function renderFormacao({ equipe, formacao, vaga, arteDe, esc, presets, e
       <img src="${esc(arteDe(m))}" alt="" loading="lazy"><span class="formacao-ident"><b style="color:${apresentacaoElemento(elemento).cor}">${esc(m.especie)}</b><small class="formacao-classificacao">${esc(classe || '')} ${marcaElemento(elemento)}</small><small>Nv. ${esc(nivel)} · T${esc(tier)} · ${esc(estrelas)}★ · ${atual < 0 ? 'Coleção' : `Posição ${atual + 1}`}</small></span>${puxador}</button>`;
   }).join('');
   return `<div class="formacao-pane">
-    <section aria-label="Vagas de combate"><h3>Vagas · ${ocupadas}/${formacao.length}</h3>
+    <section class="formacao-vagas" aria-label="Vagas de combate"><h3>Vagas · ${ocupadas}/${formacao.length}</h3>
       <p>1. Escolha uma vaga.</p><div class="formacao-slots">${slots}</div>
       <div class="formacao-acoes"><button type="button" class="btn-sec formacao-remover" data-form-remover="1" ${!formacao[vaga] || ocupadas <= 1 ? 'disabled' : ''}>Retirar da posição ${vaga + 1}</button>
       ${mostrarDetalhes && formacao[vaga] ? `<button type="button" class="btn-sec" data-form-detalhes="${esc(formacao[vaga])}">Detalhes</button>` : ''}</div>

@@ -60,6 +60,17 @@ export function nivelDomadorDe(xp) {
   return lo;
 }
 
+// Leitura única do protagonista; o saldo legado é apenas uma referência, sem regravar o save.
+export function progressoDoDomador(save) {
+  const saldo = (valor) => Number.isFinite(Number(valor)) ? Math.max(0, Number(valor)) : 0;
+  const xpAtual = Math.max(saldo(save?.idle?.jogador?.xp), saldo(save?.recompensas?.xp));
+  const nivel = nivelDomadorDe(xpAtual);
+  const xpNecessario = xpParaDomador(nivel);
+  const xpNoNivel = xpAtual - xpTotalDomador(nivel);
+  const xpPct = Math.min(100, Math.round(xpNoNivel / xpNecessario * 100));
+  return { nivel, xpAtual, xpNecessario, xpNoNivel, xpPct };
+}
+
 // Pontos de Vínculo afetam o XP ganho em combate.
 export const multiplicadorXpDomador = (jogador) => 1 + (jogador?.atributos?.vin || 0) * 0.03;
 

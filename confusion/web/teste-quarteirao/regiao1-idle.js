@@ -4,8 +4,7 @@
 import { criarPonteTempoReal, avancarPonteTempoReal, simularPonteAteAbate } from './regiao1-tempo-real-ponte.mjs';
 import {
   nivelDomadorDe as nivelDeXp,
-  xpParaDomador as xpParaProximo,
-  xpTotalDomador as xpDoNivel,
+  progressoDoDomador,
   xpTotal as xpTotalOnirico,
   aplicarXp,
   aplicarXpDomador,
@@ -429,11 +428,7 @@ export const OVOS = { fatorDrop: OVOS_DROP_CFG.autoIdle };
 
 export function calcularStatusDetalhado(save, agoraMs = Date.now()) {
   const idle = garantirEstadoIdle(save, agoraMs);
-  const nivel = nivelDeXp(idle.jogador.xp);
-  const xpNivelAtual = xpDoNivel(nivel);
-  const xpNecessario = xpParaProximo(nivel);
-  const xpNoNivel = Math.max(0, idle.jogador.xp - xpNivelAtual);
-  const xpPct = Math.min(100, Math.round((xpNoNivel / Math.max(1, xpNecessario)) * 100));
+  const { nivel, xpAtual, xpNecessario, xpNoNivel, xpPct } = progressoDoDomador(save);
 
   const codex = bonusCodex(idle);
   const banda = sanityBand(idle.jogador.sanidade) || { name: 'Estável' };
@@ -457,7 +452,7 @@ export function calcularStatusDetalhado(save, agoraMs = Date.now()) {
 
   return {
     nivel,
-    xpAtual: idle.jogador.xp,
+    xpAtual,
     xpNoNivel,
     xpNecessario,
     xpPct,
