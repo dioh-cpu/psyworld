@@ -8,7 +8,7 @@ export const POSICOES_FAZENDA = Object.freeze({
 const PASTA = '../../../assets/confusion/interface/fazenda-piloto/';
 const DURACAO_OVO_QA = 6000;
 
-export function montarVistaFazenda({ postos, onPosto, agora = Date.now }) {
+export function montarVistaFazenda({ postos, agora = Date.now }) {
   const palco = document.createElement('section');
   palco.id = 'fazenda-cenario';
   palco.setAttribute('aria-label', 'Cenário interativo da Fazenda');
@@ -27,6 +27,7 @@ export function montarVistaFazenda({ postos, onPosto, agora = Date.now }) {
     btn.style.setProperty('--w',p.w+'%');
     btn.style.setProperty('--h',p.h+'%');
     btn.setAttribute('aria-pressed','false');
+    btn.setAttribute('aria-controls','fazenda-painel');
     img.alt='';
     img.src = PASTA+id+'.webp';
     img.addEventListener('error', () => { img.hidden=true; });
@@ -60,15 +61,55 @@ export function montarVistaFazenda({ postos, onPosto, agora = Date.now }) {
     acao.disabled=ovo==='recolhido'||(ovo==='incubando'&&s>0);
     seletores.get('incubadora').dataset.ovo=ovo==='incubando'&&s===0?'pronto':ovo;
   }
+  const painel = document.createElement('aside');
+  painel.id = 'fazenda-painel';
+  painel.setAttribute('aria-label', 'Detalhes da construção');
+  painel.hidden = true;
+  const btnFechar = document.createElement('button');
+  btnFechar.type = 'button';
+  btnFechar.className = 'cw-painel-fechar';
+  btnFechar.setAttribute('aria-label', 'Fechar painel da construção');
+  btnFechar.textContent = '×';
+  painel.append(btnFechar, ...postos.querySelectorAll('article[data-posto]'), incubacao);
+  let atual = null;
+
   function selecionar(id) {
-    for(const [k,botao] of seletores) botao.setAttribute('aria-pressed',String(k===id));
-    for(const item of postos.querySelectorAll('article[data-posto]')) item.hidden=item.dataset.posto!==id;
-    onPosto?.(id);
+    atual = id;
+    for (const [k,botao] of seletores) botao.setAttribute('aria-pressed',String(k===id));
+    for (const item of painel.querySelectorAll('article[data-posto]')) item.hidden=item.dataset.posto!==id;
+    painel.dataset.lado = POSICOES_FAZENDA[id].x > 50 ? 'esquerda' : 'direita';
+    painel.hidden = false;
+    painel.scrollTop = 0;
+    btnFechar.focus({ preventScroll:true });
   }
+  function fechar(restaurarFoco = true) {
+    if (!atual) return;
+    const anterior = seletores.get(atual);
+    atual = null;
+    painel.hidden = true;
+    anterior.setAttribute('aria-pressed','false');
+    if (restaurarFoco) anterior.focus({ preventScroll:true });
+  }
+  btnFechar.addEventListener('click', () => fechar());
+  postos.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || painel.hidden) return;
+    e.preventDefault();
+    fechar();
+  });
   postos.prepend(palco);
-  postos.append(incubacao);
-  selecionar('fornalha');
+  postos.append(painel);
   atualizarOvo();
+  // Calcula o espaço ocupado pelo cabeçalho real, inclusive quando o texto quebra no celular.
+  const ajustarPalco = () => {
+    if (postos.hidden) return;
+    const topo = postos.getBoundingClientRect().top + window.scrollY;
+    const altura = Math.max(110, Math.floor(document.documentElement.clientHeight - topo - 8));
+    postos.style.setProperty('--fazenda-altura-disponivel', altura+'px');
+  };
+  const obs = new ResizeObserver(ajustarPalco);
+  for (const header of document.querySelectorAll('body > :is(h1,p,nav,#mensagem)')) obs.observe(header);
+  window.addEventListener('resize', ajustarPalco);
+  ajustarPalco();
   setInterval(atualizarOvo,250);
-  return { cenas };
+  return { cenas, fechar };
 }

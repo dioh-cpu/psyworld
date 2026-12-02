@@ -2,6 +2,7 @@ import { POSTOS_QA, CICLO_QA_MS, novaFazendaQA, designarQA, retirarQA, rendiment
 import { resolverAnimacaoOnirico } from './regiao1-poses.js';
 import { ARTE_DA_ESPECIE } from '../species.js';
 import { montarVistaFazenda } from './fazenda-qa-espacial.mjs';
+import { montarCameraContinua, querFazendaContinua } from './fazenda-qa-camera.mjs';
 
 const porId = id => document.getElementById(id);
 if (!pilotoDisponivelQA(new URL(location.href))) porId('mensagem').textContent = 'Abra o link de teste da Lab ou o endereço local com ?piloto=1.';
@@ -12,13 +13,29 @@ function iniciar() {
   let passo=0;
   const espacial=new URLSearchParams(location.search).get('vista')==='espacial';
   document.body.classList.toggle('fazenda-espacial',espacial);
+  document.body.classList.toggle('fazenda-imersiva',espacial && new URLSearchParams(location.search).get('camera')==='imersiva');
   for (const [k,d] of Object.entries(POSTOS_QA)) {
     porId('postos').insertAdjacentHTML('beforeend',`<article class="posto" data-posto="${k}"><h2>${d.nome} · ${d.elemento}</h2><small data-rendimento></small><div class="patrulha" aria-hidden="true"></div><form><select aria-label="Onírico para ${d.nome}"><option value="">Escolher Onírico</option></select><button type="submit">Designar</button></form><ul class="atribuicoes"></ul></article>`);
   }
   const espacialUI=espacial?montarVistaFazenda({postos:porId('postos')}):null;
+  if (espacialUI && querFazendaContinua(location.href)) {
+    document.body.classList.add('fazenda-continua');
+    montarCameraContinua({ postos:porId('postos'), fechar:espacialUI.fechar });
+  }
   const nav=porId('qa-nav'); nav.hidden=false;
+  if (espacial) {
+    const titulo = document.createElement('strong');
+    titulo.className = 'fazenda-titulo-barra';
+    titulo.textContent = 'Fazenda · teste';
+    nav.prepend(titulo);
+    const nota = document.createElement('small');
+    nota.className = 'fazenda-nota-barra';
+    nota.textContent = 'Sem save real';
+    nav.append(nota);
+  }
   nav.addEventListener('click', e => {
     const tela=e.target.dataset.tela; if (!tela) return;
+    if (tela!=='postos') espacialUI?.fechar(false);
     for (const b of nav.querySelectorAll('button[data-tela]')) b.setAttribute('aria-pressed',String(b.dataset.tela===tela));
     for (const id of ['postos','mochila']) porId(id).hidden=id!==tela;
   });

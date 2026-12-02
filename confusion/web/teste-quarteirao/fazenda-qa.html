@@ -28,8 +28,19 @@ nav button[aria-pressed="true"]{background:#337578}
 @media(max-height:470px){body{padding:6px}p{font-size:.84em}}
 @media(prefers-reduced-motion:reduce){.trabalhador :is(video,img){transition:none}}
 
-.fazenda-espacial #postos{display:grid;grid-template-columns:minmax(0,2.2fr) minmax(170px,1fr);align-items:start}
+.fazenda-espacial{max-width:none;padding:6px 10px}
+.fazenda-espacial > :is(h1,p){position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.fazenda-titulo-barra{font-size:clamp(13px,2vw,20px);margin-right:3px}
+.fazenda-nota-barra{font-size:11px;color:#bed1e6}
+.fazenda-espacial #qa-nav{margin:4px 0 5px;gap:6px}
+.fazenda-espacial #mensagem{font-size:12px;min-height:1.35em}
+.fazenda-espacial #postos{display:block;position:relative;margin:0 auto;width:min(100%,calc(var(--fazenda-altura-disponivel, (100dvh - 129px)) * 1.777778))}
 .fazenda-espacial #postos article .patrulha{display:none}
+#fazenda-painel{position:absolute;z-index:5;right:7px;bottom:7px;width:min(370px,47%);max-height:calc(100% - 14px);overflow:auto;background:#162337f5;border-radius:8px;box-shadow:0 4px 14px #091222af;padding:6px;overscroll-behavior:contain}
+#fazenda-painel[data-lado="esquerda"]{left:7px;right:auto}
+#fazenda-painel .posto{padding:5px;background:none}
+#fazenda-painel h2{padding-right:35px}
+.cw-painel-fechar{float:right;position:sticky;top:0;min-width:36px;min-height:32px;font-size:20px;line-height:1}
 #fazenda-cenario{position:relative;aspect-ratio:16/9;isolation:isolate;overflow:hidden;border-radius:10px;background:var(--cenario-fazenda) center/100% 100% no-repeat,linear-gradient(#92b8c0 0 34%,#77925b 35% 84%,#537444);box-shadow:0 3px 9px #070e1499}
 #fazenda-cenario .cw-posto-cena{position:absolute;left:var(--x);top:var(--y);width:var(--w);height:var(--h);padding:0;transform:translate(-50%,-100%);background:none;display:flex;align-items:end;justify-content:center;border:0}
 .cw-posto-cena>img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:center bottom;pointer-events:none}
@@ -44,17 +55,47 @@ nav button[aria-pressed="true"]{background:#337578}
 .cw-posto-cena[aria-pressed=true] .cw-posto-titulo{background:#254749;outline:2px solid #c3fbf3}
 .cw-posto-cena:is([data-ovo=pronto],[data-ovo=recolhido]) .cw-posto-titulo::after{content:' ✨'}
 .fazenda-espacial #postos article{min-width:0}
-.fazenda-espacial #mensagem:empty{min-height:0}
 @media(max-height:430px) and (orientation:landscape){
- .fazenda-espacial h1{font-size:17px}
- .fazenda-espacial #qa-nav{margin:4px 0 6px;gap:5px}
+ .fazenda-espacial{padding:5px 7px}
  .fazenda-espacial #qa-nav button{min-height:32px;font-size:13px}
  .fazenda-espacial #qa-nav span{font-size:12px}
- .fazenda-espacial #mensagem{font-size:12px}
- .fazenda-espacial #fazenda-cenario{width:min(100%,calc((100dvh - 140px) * 1.777778));justify-self:center}
- .fazenda-espacial #postos article{max-height:calc(100dvh - 140px);overflow:auto}
 }
-@media(max-width:560px){.fazenda-espacial #postos{grid-template-columns:1fr}}
+@media(max-width:470px){
+ .fazenda-espacial #postos{width:100%}
+ #fazenda-painel{width:min(62%,300px)}
+}
+
+/* A câmera cobre a janela sem distorção em paisagem. O mapa contém as coordenadas do mundo;
+   o painel e a barra pertencem à janela, não à câmera. Em proporções extremas há o fallback integral. */
+@media(min-aspect-ratio: 3/2) and (max-aspect-ratio: 9/4) {
+ .fazenda-imersiva #postos{position:fixed;inset:0;margin:0;width:100%;height:100dvh;overflow:hidden}
+ .fazenda-imersiva #fazenda-cenario{--altura-mundo:max(100dvh,calc(100vw * .5625));position:absolute;left:50%;top:max(calc((100dvh - var(--altura-mundo)) * .5),calc(var(--altura-mundo) * -.035));transform:translateX(-50%);width:max(100%,calc(100dvh * 1.777778));height:var(--altura-mundo);border-radius:0;box-shadow:none;isolation:auto}
+ .fazenda-imersiva:has(#postos:not([hidden])) #qa-nav{position:fixed;z-index:7;left:5px;bottom:4px;margin:0;max-width:calc(100% - 10px);padding:3px 5px;background:#0b1828e8;border-radius:7px}
+ .fazenda-imersiva:has(#postos:not([hidden])) #ciclo{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ .fazenda-imersiva:has(#postos:not([hidden])) #mensagem{position:fixed;z-index:6;top:5px;left:7px;pointer-events:none;color:#effcff}
+ .fazenda-imersiva #mensagem:not(:empty){background:#0b1828e8;border-radius:5px;padding:3px 6px}
+ .fazenda-imersiva #fazenda-painel{bottom:53px;width:min(350px,42%);max-height:calc(100% - 67px)}
+}
+@media(max-height:430px) and (min-aspect-ratio:3/2) and (max-aspect-ratio:9/4){
+ .fazenda-imersiva:has(#postos:not([hidden])) #qa-nav :is(.fazenda-titulo-barra,#vagas){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+}
+
+/* Continuação visual temporária em coordenadas do mesmo cenário, não um mapa separado. */
+.cw-camera-controles, .cw-camera-terreno{display:none}
+@media(min-aspect-ratio: 3/2) and (max-aspect-ratio: 9/4) {
+ .fazenda-continua #postos{touch-action:pan-y}
+ .fazenda-continua #fazenda-cenario{overflow:visible;transition:transform 480ms ease-in-out}
+ .fazenda-continua [data-camera-setor=leste] #fazenda-cenario{transform:translateX(-128%)}
+ .fazenda-continua #fazenda-cenario::after{content:'';position:absolute;left:calc(100% - 1px);top:0;width:100%;height:100%;transform:scaleX(-1);background:var(--cenario-fazenda) center/100% 100% no-repeat,linear-gradient(#92b8c0 0 34%,#77925b 35% 84%,#537444);pointer-events:none;z-index:-1}
+ .fazenda-continua #fazenda-cenario::before{content:'';position:absolute;left:100%;top:70%;width:18%;height:12%;transform:translate(-50%,-50%);z-index:1;background:url('./fazenda-qa-ponte.webp') center/100% auto no-repeat;pointer-events:none}
+ .fazenda-continua .cw-camera-terreno{position:absolute;display:grid;gap:2px;left:135%;top:54%;min-width:180px;transform:translateX(-50%);padding:8px 12px;background:#0b1828ed;border-radius:7px;font-size:13px;text-align:center;pointer-events:none}
+ .fazenda-continua [data-camera-setor=oeste] .cw-camera-terreno{visibility:hidden}
+ .fazenda-continua .cw-camera-controles{position:absolute;right:7px;bottom:4px;z-index:8;display:flex;gap:4px;margin:0;padding:0;justify-content:flex-end}
+ .fazenda-continua .cw-camera-controles button{font-size:13px;min-height:44px;background:#10324beb}
+ .fazenda-continua .cw-camera-controles button[aria-pressed=true]{background:#28566e;box-shadow:inset 0 0 0 1px #a6f3ff}
+ .fazenda-continua .cw-camera-status{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+}
+@media(prefers-reduced-motion:reduce){.fazenda-continua #fazenda-cenario{transition:none}}
 </style></head><body>
 <h1>Fazenda · piloto da Lab</h1><p>Sandbox sem save real. Tempos, materiais e bônus são exemplos de teste. Não produz com a página fechada.</p>
 <nav id="qa-nav" hidden><button data-tela="postos" aria-pressed="true">Postos</button><button data-tela="mochila" aria-pressed="false">Mochila de teste</button><span id="vagas"></span><span id="ciclo"></span></nav>
