@@ -57,7 +57,8 @@ export function enquadrarMediaRefugio(media, vaga, { centrar = false } = {}) {
   if (!b || (centrar && b.opaco)) return false;
   const w = vaga.clientWidth, h = vaga.clientHeight;
   if (!w || !h) return true; // ResizeObserver reencaixa quando a tela abre.
-  const margem = centrar ? 0.90 : 1;
+  // Folga para a respiração (scaleY 1.028) e para pontas de cauda/asa fora do percentil.
+  const margem = centrar ? 0.90 : 0.92;
   const altura = margem * Math.min(h / (b.y1 - b.y0), w / ((b.x1 - b.x0) * b.proporcao));
   const largura = altura * b.proporcao;
   Object.assign(media.style, {

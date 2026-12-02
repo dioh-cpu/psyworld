@@ -21,7 +21,7 @@ import { LIMITE_ALIADOS, criarUnidade, chanceCriticoCampanhaMini } from './regia
 import { arteDoIndividuo } from './regiao1-halloween-dados.js';
 import { hwDe, bonusDoMembro, usarPocao } from './regiao1-halloween-regras.js';
 import { tierDe, estrelasDe, faixaEstrela, bonusTier, bonusEstrelas, infoClasse, custoEvoluirEstrela, progressoDoDomador, POCOES, xpEfetivoPocaoOnirico, rotuloXpPocaoOnirico, xpPara, xpTotal } from './regiao1-progressao.js';
-import { medirSilhuetaDaArte, POSICOES } from './regiao1-batalha-tela.js';
+import { medirSilhuetaDaArte, POSICOES, spriteNoCampo } from './regiao1-batalha-tela.js';
 import { ganharXpPasse, infoPasse } from './regiao1-passe-regras.js';
 import { fichaOnirico, evoluirFormaOnirico, tierDaUnidade, estrelasDaUnidade, raridadeRotulo, molduraDoTier, subirEstrela, preverSubirEstrela, ESTRELAS_CFG } from './regiao1-criacao-regras.js';
 import { revelarInvocacao } from './regiao1-revelacao.js';
@@ -46,13 +46,6 @@ import { reliquiasDe, PARTES_RELIQUIA, armaUnicaDaLinhagem, armasUnicasDe, perfi
 
 // Loops frontais de maior resolução, exclusivos do palco da ficha da Equipe.
 // Refúgio usa o frontal HD do Tatuveludo F2; batalhas mantêm os loops existentes em 256×256.
-const INVENTARIO_IDLE_HD = new Set([
-  'ambarasa-f2', 'bronzelo-f2', 'calquelon-f2', 'cobrabufalo-f2', 'colmeiro-f2',
-  'falesario-f2', 'florivel-f3', 'ignaraz-f3', 'ignavor-f2', 'latonhorn-f2',
-  'lavandria-f2', 'melifalcao-f2', 'tatuveludo-f2', 'trovoresta-f2',
-  'vaelirion-f3', 'ventassol-f2', 'vesprata-f2', 'voltabelha-f2', 'zunifaisca-f2',
-]);
-
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const IMG = (p) => `../../../${p}`;
 const MV1 = (p) => IMG(`assets/confusion/interface/menus-v1/${p}`);
@@ -342,11 +335,12 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     #modal-exp .ref-palco { position: absolute; inset: clamp(122px, 23vh, 180px) clamp(22px, 5vw, 96px) clamp(62px, 14vh, 118px) clamp(154px, 16vw, 275px); z-index: 4; pointer-events: none; display: grid; grid-template-columns: repeat(var(--ref-vagas), minmax(0, 1fr)); gap: clamp(5px, 1.35vw, 22px); place-items: end center; }
     #modal-exp .ref-onirico { min-width: 0; width: 100%; height: min(100%, 39vh); display: flex; flex-direction: column; align-items: center; justify-content: flex-end; background: transparent; border: 0; padding: 0; cursor: pointer; pointer-events: auto; }
     #modal-exp .ref-sprite-wrap { position: relative; display: block; flex: 0 1 auto; width: 100%; max-width: 310px; height: calc((100% - 35px) * var(--ref-porte)); min-height: 0; overflow: hidden; }
-    #modal-exp .ref-sprite-wrap img.ref-sprite, #modal-exp .ref-sprite-wrap video.ref-anim { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; object-position: center bottom; filter: drop-shadow(0 8px 10px rgba(0,0,0,.7)); transform-origin: center bottom; }
+    #modal-exp .ref-sprite-wrap img.ref-sprite, #modal-exp .ref-sprite-wrap video.ref-anim { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; object-position: center bottom; transform-origin: center bottom; }
+    #modal-exp .ref-sprite-wrap::before { content: ''; position: absolute; left: 14%; right: 14%; bottom: 0; height: 9%; min-height: 8px; border-radius: 50%; background: radial-gradient(closest-side, rgba(0,0,0,.55), rgba(0,0,0,0)); pointer-events: none; }
     #modal-exp .ref-sprite-wrap img.ref-sprite { animation: refugio-respirar 3.4s ease-in-out infinite; }
     #modal-exp .ref-sprite-wrap video.ref-anim { display: none; }
     #modal-exp .ref-sprite-wrap [data-ref-espelhar="1"] { scale: -1 1; }
-    #modal-exp .ref-sprite-wrap video.ref-anim[data-ref-limpar-fundo] { filter: url(#cw-refugio-limpar-chroma) drop-shadow(0 8px 10px rgba(0,0,0,.7)); }
+    #modal-exp .ref-sprite-wrap video.ref-anim[data-ref-limpar-fundo] { filter: url(#cw-refugio-limpar-chroma); }
     #modal-exp .ref-onirico[data-anim-ativo="1"] .ref-sprite-wrap img.ref-sprite { display: none; }
     #modal-exp .ref-onirico[data-anim-ativo="1"] .ref-sprite-wrap video.ref-anim { display: block; }
     @keyframes refugio-respirar { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(1.028); } }
@@ -490,7 +484,8 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     #modal-exp .eq-sheet-stage::before { content:''; position:absolute; inset:0; background:transparent; pointer-events:none; }
     #modal-exp .eq-sheet-art { z-index:1; min-width:0; height:100%; min-height:300px; display:flex; align-items:center; justify-content:center; }
     #modal-exp .eq-sheet-art { position:relative; }
-    #modal-exp .eq-sheet-art img, #modal-exp .eq-sheet-art video { width:190%; height:100%; max-width:none; max-height:min(82vh,700px); object-fit:contain; object-position:center bottom; filter:drop-shadow(0 8px 12px #0009); }
+    #modal-exp .eq-sheet-art img, #modal-exp .eq-sheet-art video { width:190%; height:100%; max-width:none; max-height:min(82vh,700px); object-fit:contain; object-position:center bottom; }
+    #modal-exp .eq-sheet-art img[data-ref-espelhar="1"] { scale:-1 1; }
     #modal-exp .eq-sheet-art video { position:absolute; left:50%; top:0; margin:0; transform:translateX(-50%); }
     #modal-exp .eq-gear-col { position:relative;z-index:2; display:flex; flex-direction:column; justify-content:space-evenly; gap:8px; height:100%; }
     #modal-exp .eq-gear { display:grid; place-items:center; gap:2px; width:68px; min-height:66px; padding:5px 3px; color:#f8ebd9; border:1px solid #b98e5e; border-radius:10px; background:linear-gradient(145deg,#352441ed,#120d1def); box-shadow:0 3px 12px #0009,inset 0 0 12px #f6d09513; font-size:9px; text-align:center; cursor:pointer; }
@@ -1118,6 +1113,14 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     }).join('')}</div>`;
   }
   const arteDe = (m) => (m?.arte ? IMG(m.arte) : arteDoIndividuo(m) ? `../../../${arteDoIndividuo(m)}` : artePequena(m.especie));
+  // Card da Equipe: frame parado, de lado e virado para a direita (pose lateral da arena quando existe).
+  function arteLadoEquipe(m, arte = arteDe(m)) {
+    const rel = /assets\/.+$/.exec(arte)?.[0];
+    if (!rel) return { src: arte, espelhar: false };
+    const lado = spriteNoCampo({ ...m, arte: rel, lado: 'a' });
+    return lado.src.includes('/batalha/poses/') || lado.escalaX < 0
+      ? { src: lado.src, espelhar: lado.escalaX < 0 } : { src: arte, espelhar: false };
+  }
   function renderFichaOnirico(eq, uid, acoesFicha) {
     const idx = eq.findIndex((o) => o.uid === uid);
     if (idx < 0) return '';
@@ -1141,7 +1144,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     const arvoreHtml = renderTrilhaEvolucao({ u:m, arv, evo, esc, img:IMG, requisitosNormal, acoesFicha });
     return `<div class="bl mv1-ficha cw-ficha-evo" id="ficha-onirico">
       <div class="card-on" style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap">
-        <h4>${esc(f.especie)}</h4>
+        <h4>${esc(f.especie)} <small class="ficha-nivel" style="font-size:.82em;color:#fde68a;white-space:nowrap">Nv.${f.nivel} · T${f.tier ?? tierDaUnidade(m)} · ${estrelasDaUnidade(m)}★</small></h4>
         <button class="btn-sec" data-ficha-fechar="1">← Voltar à Equipe</button>
       </div>
       ${arvoreHtml}
@@ -1188,7 +1191,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       : (custoEstrela != null ? `Cópias: ${copiasDisponiveis}/${custoEstrela}` : 'Custo em aberto');
     return `<div class="eq-sheet-controls">
       <div class="eq-sheet-action">
-        <button type="button" data-eq-pocoes-toggle="1" aria-expanded="${pocoesAbertas}" title="Usar poções de XP no Onírico selecionado">🧪 Level + · ${totalPocoes}</button>
+        <button type="button" data-eq-pocoes-toggle="1" aria-expanded="${pocoesAbertas}" title="Usar poções de XP no Onírico selecionado">🧪 Level + <small>(${totalPocoes} poç${totalPocoes === 1 ? 'ão' : 'ões'})</small></button>
         <small>Poções de XP</small>
       </div>
       <div class="eq-sheet-action">
@@ -1244,11 +1247,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     }).join('');
     const ff = emFoco ? fichaOnirico(emFoco, save()) : null;
     const xpNoNivel = ff ? Math.max(0, Math.min(xpPara(ff.nivel), ff.xp - xpTotal(ff.nivel))) : 0;
-    const animForma = emFoco ? (formaCatalogoEquipe(emFoco)?.fase ?? formaAnimacaoRepouso(emFoco, ff?.tier || tierDe(emFoco))) : 0;
-    const animSlug = emFoco ? `${slugArt(emFoco.especie)}-f${animForma}` : '';
-    const inventarioIdle = emFoco && INVENTARIO_IDLE_HD.has(animSlug)
-      ? resolverAnimacaoOnirico(emFoco.especie, 'idle', 'frente', animForma)?.url?.replace('/idle-frente.webm', '/inventario-idle-frente.webm')
-      : null;
+    const ladoFoco = emFoco ? arteLadoEquipe(emFoco, arteCatalogoEquipe(emFoco)) : null;
     const tema = temaDeEquipe(ff?.elemento);
     const rel = emFoco ? reliquiasDe(save()) : null;
     const pecas = emFoco ? Object.values(PARTES_RELIQUIA).map((p) => {
@@ -1280,7 +1279,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       </section>
       <section class="eq-sheet-panel eq-sheet-stage" aria-label="Retrato de corpo inteiro e equipamentos do Onírico">
         <div class="eq-gear-col">${pecas.slice(0,2).join('')}</div>
-        <div class="eq-sheet-art" data-eq-enquadrar="1">${emFoco ? `<img src="${esc(arteCatalogoEquipe(emFoco))}" alt="${esc(emFoco.especie)}" loading="eager">${inventarioIdle ? `<video src="${esc(inventarioIdle)}" aria-label="Animação frontal de ${esc(emFoco.especie)}" loop muted playsinline></video>` : ''}<span class="eq-moldura-palco" aria-hidden="true"><img data-moldura-tier src="${IMG(molduraUnicaDoTier(ff.tier))}" alt=""></span>` : '<span>Selecione um Onírico</span>'}</div>
+        <div class="eq-sheet-art" data-eq-enquadrar="1">${emFoco ? `<img src="${esc(ladoFoco.src)}" alt="${esc(emFoco.especie)}" loading="eager" data-eq-lado${ladoFoco.espelhar ? ' data-ref-espelhar="1"' : ''}><span class="eq-moldura-palco" aria-hidden="true"><img data-moldura-tier src="${IMG(molduraUnicaDoTier(ff.tier))}" alt=""></span>` : '<span>Selecione um Onírico</span>'}</div>
         <div class="eq-gear-col">${pecas.slice(2).join('')}</div>
         ${emFoco ? `<button type="button" class="btn-pri eq-gear-auto" data-eq-auto-equipar="1" data-rel-rec="${esc(emFoco.uid)}" title="Equipar as relíquias recomendadas neste Onírico">Auto equipar</button>` : ''}
         ${emFoco ? `<button class="btn-sec eq-leitura-ficha" data-ficha-abrir="${esc(emFoco.uid)}">${etapaTutorialInterativo(save()) === 'pocao' ? 'Abrir ficha e usar poção' : 'Ficha &amp; Evolução'}</button>` : ''}
@@ -1904,7 +1903,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     }
     const palcoEquipe = modal.querySelector('[data-eq-enquadrar]');
     if (palcoEquipe) {
-      const imagem = palcoEquipe.querySelector('img'), video = palcoEquipe.querySelector('video');
+      const imagem = palcoEquipe.querySelector('img[data-eq-lado]');
       const ajustarPalco = () => {
         if (!palcoEquipe.isConnected) return;
         const stage = palcoEquipe.closest('.eq-sheet-stage'), slotTopo = stage?.querySelector('.eq-gear-col .eq-gear');
@@ -1913,7 +1912,6 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
           if (slotRect.height && stageRect.height) stage.style.setProperty('--eq-auto-y', `${slotRect.top - stageRect.top + slotRect.height / 2}px`);
         }
         if (imagem) enquadrarMediaRefugio(imagem, palcoEquipe, { centrar: true });
-        palcoEquipe.dataset.eqAnimando = video && !video.paused && enquadrarMediaRefugio(video, palcoEquipe, { centrar: true }) ? '1' : '0';
       };
       if (typeof ResizeObserver === 'function') {
         observadorRefugio = new ResizeObserver((entradas) => entradas.forEach(({ target }) =>
@@ -1922,11 +1920,6 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
         observadorRefugio.observe(palcoEquipe);
       }
       imagem?.addEventListener('load', ajustarPalco, { once: true });
-      if (video && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        video.addEventListener('playing', ajustarPalco);
-        video.addEventListener('error', () => { palcoEquipe.dataset.eqAnimando = '0'; });
-        video.play().catch(() => { palcoEquipe.dataset.eqAnimando = '0'; });
-      }
       ajustarPalco();
     }
     const btnVoltarRef = modal.querySelector('.btn-voltar-refugio');
