@@ -193,8 +193,10 @@ export const CATALOGO_MARCOS = [
   { id: 'marco_cap_6', categoria: 'Campanha', titulo: 'Conclua o Capítulo 6', chave: 'capitulosConcluidos', meta: 6, premio: { diamantes: 300 } },
   { id: 'marco_cap_12', categoria: 'Campanha', titulo: 'Conclua o Capítulo 12', chave: 'capitulosConcluidos', meta: 12, premio: { diamantes: 500 } },
   { id: 'marco_est_30_1', categoria: 'Campanha', titulo: 'Tenha 30★ em 1 capítulo', chave: 'capitulos30Estrelas', meta: 1, premio: { ticketsPermanentes: 5 } },
-  { id: 'marco_est_30_5', categoria: 'Campanha', titulo: 'Tenha 30★ em 5 capítulos', chave: 'capitulos30Estrelas', meta: 5, premio: { ticketsPermanentes: 3 } },
-  { id: 'marco_est_30_12', categoria: 'Campanha', titulo: 'Tenha 30★ em 12 capítulos', chave: 'capitulos30Estrelas', meta: 12, premio: { ticketsPermanentes: 5 } },
+  { id: 'marco_est_30_3', categoria: 'Campanha', titulo: 'Tenha 30★ em 3 capítulos', chave: 'capitulos30Estrelas', meta: 3, premio: { ticketsPermanentes: 5 } },
+  { id: 'marco_est_30_5', categoria: 'Campanha', titulo: 'Tenha 30★ em 5 capítulos', chave: 'capitulos30Estrelas', meta: 5, premio: { ticketsPermanentes: 6 } },
+  { id: 'marco_est_30_8', categoria: 'Campanha', titulo: 'Tenha 30★ em 8 capítulos', chave: 'capitulos30Estrelas', meta: 8, premio: { ticketsPermanentes: 6 } },
+  { id: 'marco_est_30_12', categoria: 'Campanha', titulo: 'Tenha 30★ em 12 capítulos', chave: 'capitulos30Estrelas', meta: 12, premio: { ticketsPermanentes: 7 } },
 
   // Calabouços (10 / 50 / 200 vezes para cada um dos 6 + níveis 10 e 13)
   ...CALABOUCOS_NOMES.flatMap((c) => [10, 50, 200].map((meta, idx) => ({

@@ -245,8 +245,49 @@ test('Marco de 30★ em um capítulo paga cinco tickets permanentes uma vez e n�
   assert.equal(coletarMarco(s, id).jaColetado, true);
   assert.equal(e.tickets, tickets + 5);
   assert.equal(e.ticketsSemanais || 0, semanais);
-  assert.equal(CATALOGO_MARCOS.find(item => item.id === 'marco_est_30_5').premio.ticketsPermanentes, 3);
-  assert.equal(CATALOGO_MARCOS.find(item => item.id === 'marco_est_30_12').premio.ticketsPermanentes, 5);
+
+});
+
+test('Marcos de 30★ avançam em 1, 3, 5, 8 e 12 capítulos, sempre com resgate único', () => {
+  const s = novoSave();
+  const lista = [ [1,5], [3,5], [5,6], [8,6], [12,7] ];
+  const marcos = CATALOGO_MARCOS.filter(x => x.chave === 'capitulos30Estrelas');
+  assert.deepEqual(marcos.map(x => [x.meta, x.premio.ticketsPermanentes]), lista);
+  const fase = s.idle.campanhaMini.fases;
+  const r0 = structuredClone(s.recompensas);
+  let acumulado = expDe(s).tickets || 0;
+  for (let c = 1; c <= 12; c++) {
+    for (let n = 1; n <= 10; n++) fase[`${c}-${n}`] = { vencida:true, estrelas:n === 10 ? 2 : 3 };
+    const limiar = lista.find(([meta]) => meta === c);
+    if (!limiar) { fase[`${c}-10`].estrelas = 3; continue; }
+    const id = `marco_est_30_${c}`;
+    assert.equal(coletarMarco(s,id).ok,false);
+    fase[`${c}-10`].estrelas = 3;
+    const marco = listarMarcosPorCategoria(s).Campanha.find(x => x.id === id);
+    assert.equal(marco.pronto,true);
+    assert.deepEqual(coletarMarco(s,id).premio,{ ticketsPermanentes:limiar[1] });
+    assert.equal(coletarMarco(s,id).jaColetado,true);
+    acumulado += limiar[1];
+    assert.equal(expDe(s).tickets,acumulado);
+  }
+  assert.deepEqual(s.recompensas,r0);
+});
+
+test('Saves antigos conservam os tickets e não reabrem marcos de 30★ já coletados', () => {
+  const s = novoSave();
+  const m = missoesDe(s);
+  m.progresso.capitulos30Estrelas = 12;
+  for (const id of [1,5,12]) m.marcosColetados[`marco_est_30_${id}`] = true;
+  expDe(s).tickets = 13;
+  const r = desserializarEstado(serializarEstado(s));
+  for (const id of [1,5,12]) assert.equal(coletarMarco(r,`marco_est_30_${id}`).jaColetado,true);
+  assert.equal(expDe(r).tickets,13);
+  for (const [meta,qtd] of [[3,5],[8,6]]) {
+    const id = `marco_est_30_${meta}`;
+    assert.deepEqual(coletarMarco(r,id).premio,{ ticketsPermanentes:qtd });
+    assert.equal(coletarMarco(r,id).jaColetado,true);
+  }
+  assert.equal(expDe(r).tickets,24);
 });
 
 test('Forja aceita só reforços reais após aceitar; preserva etapas antigas e pagamento único', () => {
