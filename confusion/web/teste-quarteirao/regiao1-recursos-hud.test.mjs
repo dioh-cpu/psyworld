@@ -6,7 +6,7 @@ test('carteira mostra tipos canônicos mesmo zerados, sem criar saldo ou confund
   const s = Object.freeze({ expansao: Object.freeze({ tickets: 999 }) });
   assert.deepEqual(saldosTicketsHud(s), {
     invocacao: [['Permanente',0],['Semanal',0],['Quinzenal',0],['Mensal',0],['Halloween (sazonal)',0]],
-    torres: [['Torre de Halloween',0]],
+    torres: [],
   });
   assert.doesNotMatch(renderRecursosHud(s), /999|Tickets do Passe/);
   assert.match(renderRecursosHud(s), /<details class="cw-tickets-hud"><summary/);
@@ -21,8 +21,8 @@ test('carteira distingue tickets de invocação dos tickets por Torre, sem agreg
   } };
   assert.deepEqual(saldosTicketsHud(s), {
     invocacao: [['Permanente',11],['Semanal',12],['Quinzenal',13],['Mensal',14],['Halloween (sazonal)',15]],
-    torres: [['Torre de Halloween',16],['Torre da Chama',17]],
+    torres: [['Torre da Chama',17]],
   });
   assert.match(renderRecursosHud(s), /1\.234/);
-  assert.doesNotMatch(renderRecursosHud(s), /9\.999/);
+  assert.doesNotMatch(renderRecursosHud(s), /9\.999|Torre de Halloween/);
 });

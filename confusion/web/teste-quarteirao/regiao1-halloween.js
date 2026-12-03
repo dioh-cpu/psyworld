@@ -1,9 +1,10 @@
 import { rotuloChanceBrilhanteBanner } from './regiao1-banner-chances.js';
+import { mostrarResultadoBatalha } from './regiao1-resultado-ui.js';
 import { premiarOvosBrilhantesDaVitoria } from './regiao1-ovos-regras.js';
 // Evento de Halloween (interface): Banner Mensal com contador e garantias, coleção e progressão, Torre de 4 × 100 andares,
 // e Loja da Torre. Regras em regiao1-halloween-regras.js; dados em regiao1-halloween-dados.js.
 import * as H from './regiao1-halloween-regras.js';
-import { EDICAO, BANNER_HW, LINHAGENS_HW, LOJA_TORRE, LOJA_VISUAL, arteItemLoja, TORRE, formaDoTier, BONUS_TIER, ARTES_HW, arteDoIndividuo } from './regiao1-halloween-dados.js';
+import { EDICAO, BANNER_HW, LINHAGENS_HW, LOJA_TORRE, LOJA_VISUAL, arteItemLoja, TORRE, formaDoTier, BONUS_TIER, ARTES_HW, arteDoIndividuo, NOME_TICKET_RAPIDA_HALLOWEEN } from './regiao1-halloween-dados.js';
 import { POCOES, aplicarXp, tierDe, estrelasDe, faixaEstrela, bonusEstrelas, infoClasse } from './regiao1-progressao.js';
 import { KITS } from './regiao1-batalha-habilidades.js';
 import { membrosFormacao } from './regiao1-exp-regras.js';
@@ -147,6 +148,8 @@ export function iniciarHalloween({ getSave, salvar, mostrarToast, abrirModal, fe
   let aba = 0, confirmar = null, ultimos = [], dif = 1, autoAvancar = false, emTorre = null, verCapaHW = false, aberturaVista = false;
 
   // O banner continua condicionado apenas à edição; apenas Banner e Torre exigem o capítulo da Mini.
+  let sequenciaRapida = 0;
+  const escolhaRapida = {};
   const liberado = () => H.eventoAtivo();
   const torreAberta = () => H.halloweenCapitulo8Concluido(save());
   const I = (p, cls = 'ico') => `<img class="${cls}" src="../../../${p}" alt="">`;
@@ -242,6 +245,15 @@ export function iniciarHalloween({ getSave, salvar, mostrarToast, abrirModal, fe
       <p>Inimigos: ${a.inimigos.length} (até 4 em campo, ${Math.max(0, a.inimigos.length - 4)} na fila)${a.marco ? ' · <b>andar de chefe</b>' : ''}</p>
       <p>Próxima recompensa: ${rec ? `🎫 ${rec.tickets} tickets no andar ${rec.andar}` : 'marcos desta dificuldade já pagos'} · chance de 🍬 (${(0.01 * 100).toFixed(0)}% por andar) e de poção de XP.</p>
       <div class="ln"><button class="btn-pri" data-entrar="${prox}">Entrar no andar ${prox}</button><label><input type="checkbox" id="hw-auto" ${autoAvancar ? 'checked' : ''}> Avançar automaticamente</label></div></div>`;
+    const saldo = H.saldoTicketRapidaHalloween(save());
+    const maxRapido = Math.max(0, Math.min(100, Math.floor(Number(maior) || 0)));
+    const selecionado = Math.min(maxRapido, escolhaRapida[dif] || maxRapido);
+    s += `<div class="bl" data-hw-bloco-rapida><h4>⚡ Batalha Rápida</h4>
+      <p><b>${NOME_TICKET_RAPIDA_HALLOWEEN}</b> · saldo: <strong data-hw-saldo-rapida>${saldo}</strong></p>
+      <p>Use 1 ticket para receber as recompensas de repetição de um andar que você já venceu, sem abrir a arena.</p>
+      ${maxRapido ? `<div class="ln"><label>Andar já vencido <select data-hw-andar-rapido>${Array.from({length:maxRapido}, (_, i) =>
+        `<option value="${i + 1}" ${selecionado === i + 1 ? 'selected' : ''}>Andar ${i + 1}</option>`).join('')}</select></label>
+      <button class="btn-pri" data-hw-rapida="hw:${Date.now()}:${++sequenciaRapida}" ${!saldo || !liberado() ? 'disabled' : ''}>⚡ Batalha Rápida · 1 ticket</button></div>` : '<p>Vença um andar na arena para liberar a Batalha Rápida.</p>'}</div>`;
     return s;
   }
   function abaLoja() {
@@ -309,7 +321,7 @@ export function iniciarHalloween({ getSave, salvar, mostrarToast, abrirModal, fe
         if (resultadoLiquidado) return;
         resultadoLiquidado = true;
         // XP da equipe em campo (vitória inteira; derrota rende 30%), sem teto e preservando o excedente
-        const xp = Math.round((40 + 12 * a.nivel) * (venceu ? 1 : 0.3)); for (const { m } of membrosFormacao(save().idle)) aplicarXp(m, xp);
+        const xp = H.xpAndarHalloween(a.nivel, venceu); for (const { m } of membrosFormacao(save().idle)) aplicarXp(m, xp);
         if (!venceu) { emTorre = null; mostrarToast(`Derrota no andar ${n}. Fortaleça a equipe e tente de novo.`, 3200); salvar(); abrir(2); return; }
         const r = H.vencerAndar(save(), d, n);
         let doces = 0; for (let k = 0; k < a.inimigos.length; k++) doces += H.talvezDoce(save(), 'abate');
@@ -360,6 +372,26 @@ export function iniciarHalloween({ getSave, salvar, mostrarToast, abrirModal, fe
     if (d.pacoteOk) { const r = H.comprarPacote(save(), true); mostrarToast(r.ok ? `+${BANNER_HW.pacote.tickets} Tickets de Halloween.` : r.motivo, 2800); confirmar = null; salvar(); if (r.ok) atualizarHud(); render(); return; }
     if (d.dif) { dif = Number(d.dif); render(); return; }
     if (t.id === 'hw-auto') { autoAvancar = t.checked; return; }
+    if (d.hwRapida) {
+      if (batalhaBloqueando?.() || emTorre) { mostrarToast('Já existe uma batalha em andamento.'); return; }
+      const andarRapido = Number(modal.querySelector('[data-hw-andar-rapido]')?.value);
+      const r = H.batalhaRapidaHalloween(save(), dif, andarRapido, { acaoId: d.hwRapida });
+      if (!r.ok) { mostrarToast(r.motivo); return; }
+      escolhaRapida[dif] = andarRapido;
+      salvar();
+      atualizarHud();
+      render();
+      mostrarResultadoBatalha({
+        titulo: `⚡ Torre de Halloween · Andar ${andarRapido}`,
+        subtitulo: 'Batalha Rápida concluída · 1 ticket usado',
+        venceu: true, rapida: true, save: save(), premios: {
+          doces: r.premios.doce, xpFormacao: r.premios.xpFormacao,
+          pocoes: r.premios.pocao ? { [r.premios.pocao]: 1 } : {},
+        },
+        rotuloVoltar: 'Voltar à Torre de Halloween',
+      });
+      return;
+    }
     if (d.entrar) { entrarAndar(dif, Number(d.entrar)); return; }
     if (d.loja) { const r = H.comprarLoja(save(), d.loja, { acelerador: () => { save().idle.aceleradores = (save().idle.aceleradores || 0) + 1; }, materiais: () => { const st = save().idle.estrategia?.r1; if (st) { st.materiais.madeira = (st.materiais.madeira || 0) + 20; st.materiais.pedra = (st.materiais.pedra || 0) + 20; } } }); mostrarToast(r.ok ? `Comprado: ${r.item.nome}` : r.motivo, 2600); salvar(); if (r.ok && r.item?.moeda === 'diamantes') atualizarHud(); render(); return; }
   });

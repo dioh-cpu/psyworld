@@ -53,6 +53,7 @@ export const DOCES = {
 };
 // Mantém a compatibilidade com a tela da Torre; os valores vêm da configuração comum de progressão.
 export const BONUS_TIER = bonusTier;
+export const NOME_TICKET_RAPIDA_HALLOWEEN = 'Ticket de Batalha Rápida de Halloween';
 export const LOJA_TORRE = [
   { id: 'ouro_50k', nome: '50.000 de Ouro', custo: 10, moeda: 'doces', tipo: 'ouro', qtd: 50000 },
   { id: 'buff_xp_20', nome: 'Buff +20% XP (temporário)', custo: 50, moeda: 'doces', tipo: 'buff', efeito: 'xp', bonusPct: 20, duracaoMs: 3600000 },
@@ -64,7 +65,7 @@ export const LOJA_TORRE = [
   { id: 'ovo_t2', nome: 'Ovo T2 do evento', custo: 400, moeda: 'doces', tipo: 'ovo', tier: 2 },
   { id: 'ovo_t4', nome: 'Ovo T4 do evento', custo: 800, moeda: 'doces', tipo: 'ovo', tier: 4, limiteConta: 1 },
   { id: 'ovo_t5', nome: 'Ovo T5 do evento', custo: 1600, moeda: 'doces', tipo: 'ovo', tier: 5, limiteConta: 1 },
-  { id: 'ticket_torre_diario', nome: 'Ticket diário da Torre', custo: 100, moeda: 'diamantes', tipo: 'ticket_torre', qtd: 1, limiteDiario: 10 },
+  { id: 'ticket_torre_diario', nome: NOME_TICKET_RAPIDA_HALLOWEEN, custo: 100, moeda: 'diamantes', tipo: 'ticket_torre', qtd: 1, limiteDiario: 10 },
   { id: 'pocao_xp_p', nome: 'Poção de XP pequena', custo: 1, moeda: 'doces', tipo: 'pocao' },
   { id: 'pocao_xp_m', nome: 'Poção de XP média', custo: 3, moeda: 'doces', tipo: 'pocao' },
   { id: 'pocao_xp_g', nome: 'Poção de XP grande', custo: 8, moeda: 'doces', tipo: 'pocao' },
@@ -89,7 +90,7 @@ export const LOJA_VISUAL = {
   // Nome curto na plaquinha do card (o nome completo fica no título e no aviso de compra)
   curto: {
     ouro_50k: '50.000 Ouro', buff_xp_20: 'Reforço de XP', buff_drop_20: 'Reforço de Drop', buff_ouro_20: 'Reforço de Ouro', icone_evento: 'Ícone temático', moldura_evento: 'Moldura temática',
-    ovo_t1: 'Ovo T1', ovo_t2: 'Ovo T2', ovo_t4: 'Ovo T4', ovo_t5: 'Ovo T5', ticket_torre_diario: 'Ticket da Torre',
+    ovo_t1: 'Ovo T1', ovo_t2: 'Ovo T2', ovo_t4: 'Ovo T4', ovo_t5: 'Ovo T5', ticket_torre_diario: NOME_TICKET_RAPIDA_HALLOWEEN,
     pocao_xp_p: 'Poção XP P', pocao_xp_m: 'Poção XP M', pocao_xp_g: 'Poção XP G', acelerador: 'Acelerador 15 min', materiais: 'Materiais ×20',
   },
 };

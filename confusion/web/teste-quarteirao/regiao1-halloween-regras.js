@@ -1,9 +1,10 @@
 // Regras do evento sazonal de Halloween: banner com contador e garantias, tickets separados, doces, Torre de 4
 // dificuldades × 100 andares com marcos pagos uma única vez, loja da Torre e poções de XP. Estado em save.idle.hw.
-import { EDICAO, BANNER_HW, LINHAGENS_HW, DOCES, LOJA_TORRE, TORRE, RENOMEAR_HW } from './regiao1-halloween-dados.js';
+import { EDICAO, BANNER_HW, LINHAGENS_HW, DOCES, LOJA_TORRE, TORRE, RENOMEAR_HW, NOME_TICKET_RAPIDA_HALLOWEEN } from './regiao1-halloween-dados.js';
 import { aplicarXp, previsaoXp, POCOES, xpEfetivoPocaoOnirico, xpTotal, migrarProgressaoOniricos, bonusCombateIndividuo, estrelasIniciais } from './regiao1-progressao.js';
 import { ganharXpPasse } from './regiao1-passe-regras.js';
 import { sortearShiny } from './regiao1-mutacao-regras.js';
+import { membrosFormacao } from './regiao1-exp-regras.js';
 import { ultimaFaseDoCapitulo } from './regiao1-campanha-mini-regras.js';
 
 const CAPITULO_HALLOWEEN = 8;
@@ -265,32 +266,57 @@ export function andar(dif, n) {
   return { dif, n, nivel: nv, recomendado: nv, inimigos, arena: TORRE.arenas[dif - 1], marco: n % 10 === 0, diamantes: TORRE.diamantesPorAndar, doces: docesGraduaisAndar(n, 100) };
 }
 export const proximaRecompensa = (save, dif) => { const h = hwDe(save); const m = h.torre.maior[dif] || 0; const alvo = Math.min(100, (Math.floor(m / 10) + 1) * 10); return h.torre.pagos[`${dif}:${alvo}`] ? null : { andar: alvo, tickets: TORRE.ticketsPorMarco }; };
+export const saldoTicketRapidaHalloween = (save) =>
+  Math.max(0, Math.floor(Number(save?.idle?.hw?.torre?.tickets) || 0));
+
 export function iniciarAndarHW(save, dif, n) {
-  const h = hwDe(save), t = h.torre;
-  if (dif > t.liberada) return { ok: false, motivo: 'Dificuldade bloqueada.' };
-  if (n > (t.maior[dif] || 0) + 1) return { ok: false, motivo: 'Vença o andar anterior primeiro.' };
-  t.andaresPagos ||= {};
-  const jaVencido = Boolean(t.andaresPagos[`${dif}:a:${n}`]);
-  let gastouTicket = false;
-  if (jaVencido) {
-    const saldo = Math.max(0, Math.floor(Number(t.tickets) || 0));
-    if (saldo < 1) {
-      return { ok: false, precisaTicket: true, motivo: 'Repetir andar já vencido na Torre de Halloween exige 1 Ticket desta torre.' };
-    }
-    t.tickets = saldo - 1;
-    gastouTicket = true;
+  const t = hwDe(save).torre;
+  if (!Number.isInteger(dif) || dif < 1 || dif > TORRE.dificuldades.length || dif > t.liberada) {
+    return { ok: false, motivo: 'Dificuldade bloqueada.' };
   }
-  return { ok: true, andar: andar(dif, n), gastouTicket, ticketsRestantes: Math.max(0, Math.floor(Number(t.tickets) || 0)) };
+  if (!Number.isInteger(n) || n < 1 || n > 100 || n > (t.maior[dif] || 0) + 1) {
+    return { ok: false, motivo: 'Vença o andar anterior primeiro.' };
+  }
+  return { ok: true, andar: andar(dif, n), gastouTicket: false, ticketsRestantes: saldoTicketRapidaHalloween(save) };
+}
+
+export const xpAndarHalloween = (nivel, venceu = true) => Math.round((40 + 12 * nivel) * (venceu ? 1 : 0.3));
+
+export function batalhaRapidaHalloween(save, dif, n, { rng = Math.random, agora = new Date(), acaoId = null } = {}) {
+  if (!halloweenCapitulo8Concluido(save)) return { ok: false, motivo: 'Conclua o capítulo 8 da Campanha Mini para liberar a Torre de Halloween.' };
+  if (!eventoAtivo(agora)) return { ok: false, motivo: 'A Torre de Halloween não está em uma edição ativa.' };
+  const ini = iniciarAndarHW(save, dif, n);
+  if (!ini.ok) return ini;
+  const t = hwDe(save).torre;
+  const registros = t.rapidasPagas || {};
+  if (acaoId && Object.hasOwn(registros, acaoId)) return { ok: false, jaPago: true, motivo: 'Esta batalha rápida já foi concluída.' };
+  if (n > (Number(t.maior[dif]) || 0)) return { ok: false, motivo: 'Vença este andar antes de usar a Batalha Rápida.' };
+  const saldo = saldoTicketRapidaHalloween(save);
+  if (saldo < 1) return { ok: false, motivo: `Você precisa de 1 ${NOME_TICKET_RAPIDA_HALLOWEEN}.` };
+  const membros = membrosFormacao(save.idle);
+  if (!membros.length) return { ok: false, motivo: 'Coloque um Onírico na formação.' };
+  const premios = vencerAndar(save, dif, n, rng, agora, { somenteRepeticao: true });
+  if (!premios.ok) return premios;
+  t.tickets = saldo - 1;
+  if (acaoId) {
+    t.rapidasPagas = registros;
+    Object.defineProperty(registros, acaoId, { value: true, enumerable: true, configurable: true });
+    const ids = Object.keys(registros);
+    if (ids.length > 40) for (const id of ids.slice(0, ids.length - 40)) delete registros[id];
+  }
+  premios.xpFormacao = xpAndarHalloween(ini.andar.nivel);
+  for (const { m } of membros) aplicarXp(m, premios.xpFormacao);
+  return { ok: true, rapida: true, premios, ticketsRestantes: t.tickets };
 }
 // Vitória: registra o andar e paga o marco junto, uma única vez (mesmo recarregando ou repetindo o andar)
-export function vencerAndar(save, dif, n, rng = Math.random, agora = new Date()) {
+export function vencerAndar(save, dif, n, rng = Math.random, agora = new Date(), { somenteRepeticao = false } = {}) {
   const h = hwDe(save), t = h.torre;
   if (dif > t.liberada) return { ok: false, motivo: 'Dificuldade bloqueada.' };
   if (n > (t.maior[dif] || 0) + 1) return { ok: false, motivo: 'Vença o andar anterior primeiro.' };
   const chaveAndar = `${dif}:a:${n}`;
   t.andaresPagos ||= {};
-  const primeiraVez = !t.andaresPagos[chaveAndar];
-  t.maior[dif] = Math.max(t.maior[dif] || 0, n);
+  const primeiraVez = !somenteRepeticao && !t.andaresPagos[chaveAndar];
+  if (!somenteRepeticao) t.maior[dif] = Math.max(t.maior[dif] || 0, n);
   const r = { ok: true, tickets: 0, diamantes: 0, doce: 0, pocao: null, liberou: null };
   if (primeiraVez) {
     t.andaresPagos[chaveAndar] = true;
@@ -302,12 +328,12 @@ export function vencerAndar(save, dif, n, rng = Math.random, agora = new Date())
     r.doce += docesAndar;
   }
   const chave = `${dif}:${n}`;
-  if (n % 10 === 0 && !t.pagos[chave]) { t.pagos[chave] = true; h.tickets += TORRE.ticketsPorMarco; r.tickets = TORRE.ticketsPorMarco; }
-  if (n === 100 && dif < TORRE.dificuldades.length && t.liberada <= dif) { t.liberada = dif + 1; r.liberou = dif + 1; }
+  if (!somenteRepeticao && n % 10 === 0 && !t.pagos[chave]) { t.pagos[chave] = true; h.tickets += TORRE.ticketsPorMarco; r.tickets = TORRE.ticketsPorMarco; }
+  if (!somenteRepeticao && n === 100 && dif < TORRE.dificuldades.length && t.liberada <= dif) { t.liberada = dif + 1; r.liberou = dif + 1; }
   r.doce += talvezDoce(save, 'andar', rng, agora);
   if (rng() < TORRE.chancePocao) { const id = dif >= 3 ? 'pocao_xp_g' : dif === 2 ? 'pocao_xp_m' : 'pocao_xp_p'; darPocao(save, id); r.pocao = id; }
   ganharXpPasse(save, 'torre', null, agora);
   for (const m of save.idle?.diarias?.itens || []) if (m.tipo === 'batalhas' && !m.resgatada) m.progresso = Math.min(m.meta, m.progresso + 1);
-  t.dif = dif; t.andar = Math.min(100, n + 1);
+  if (!somenteRepeticao) { t.dif = dif; t.andar = Math.min(100, n + 1); }
   return r;
 }
