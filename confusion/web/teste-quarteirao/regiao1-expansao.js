@@ -19,7 +19,7 @@ import { CAMPANHA_PRINCIPAL_ATIVA, destinoCampanhaAtivo } from './regiao1-acesso
 import * as R from './regiao1-exp-regras.js';
 import { MARCOS, CACADAS, POS_CACADA, FAB, PROFISSOES, CONTRATOS, ICONE_CONTRATO, CALABOUCO, CRISE, HV, MOLDURAS_BANNER, arteMoldura } from './regiao1-exp-dados.js';
 import { coletarTudo, prontoParaColetar, candidatasObra, enfileirarObras, previsaoLote, fabricarLote, repetirUltimoLote, gestaoDe, capacidade, bonusProfissao } from './regiao1-gestao-regras.js';
-import { ARTE_DA_ESPECIE, ELEMENTO_DA_ESPECIE, linhaDaEspecie } from '../species.js';
+import { ARTE_DA_ESPECIE, ELEMENTO_DA_ESPECIE, ESPECIES, linhaDaEspecie } from '../species.js';
 import { REINOS } from '../reinos.js';
 import { NOME_ELEMENTO } from '../core.js';
 import { LIMITE_ALIADOS, criarUnidade, chanceCriticoCampanhaMini } from './regiao1-estrategia-regras.js';
@@ -1342,6 +1342,9 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
 
     const criticoEquip = emFoco ? perfilCombateEquipamento(save(), emFoco.uid).critico : 0;
     const criticoMini = ff ? chanceCriticoCampanhaMini(ff.classeInfo.id, criticoEquip) : 0;
+    const elementoSecundarioFicha = ff ? ESPECIES[emFoco.especie]?.elementoSecundario : null;
+    const formaMostrada = emFoco ? formaEfetiva(emFoco.especie, emFoco.formaFase) : 1;
+    const bonusDaForma = formaMostrada === 3 ? 50 : formaMostrada === 2 ? 30 : 0;
     const conjuntosAtributos = ff ? [['♥','HP',ff.hp],['⚔','Ataque',ff.ataque],['⛨','Defesa',ff.defesa],['➤','Velocidade',ff.velocidade],
       ['✧','Crítico (Mini)',criticoMini * 100,'%'],
       ...(ff.ataqueElementalMini ? [['✦','Poder elemental (Mini)',ff.ataqueElementalMini]] : [])] : [];
@@ -1350,11 +1353,12 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     </section>` : '';
     return guiaPocao + `<div class="eq-sheet eq-palco-ficha eq-palco-leitura" data-tema-equipe="${tema.id}">
       <section class="eq-sheet-panel eq-sheet-left" aria-label="Atributos e habilidades do Onírico selecionado">
-        ${ff ? `<div class="eq-classe-acoes"><p class="eq-ident">${marcaElemento(ff.elemento)} · ${ff.classeInfo?.icone || ''} ${esc(ff.classe)}</p>
+        ${ff ? `<div class="eq-classe-acoes"><p class="eq-ident">${marcaElemento(ff.elemento)}${elementoSecundarioFicha && elementoSecundarioFicha !== ff.elemento ? ` / ${marcaElemento(elementoSecundarioFicha)}` : ''} · ${ff.classeInfo?.icone || ''} ${esc(ff.classe)}</p>
           <button type="button" class="btn-pri eq-gear-auto" data-eq-auto-equipar="1" data-rel-rec="${esc(emFoco.uid)}" title="Equipar as relíquias recomendadas neste Onírico">Auto equipar</button></div>
-          <h3 style="color:${apresentacaoElemento(ff.elemento).cor}">${esc(emFoco.especie)}</h3><span class="eq-ident">Nv. ${ff.nivel} · T${ff.tier} · ${badgeEstrelas(ff.estrelas)}</span>
+          <h3 style="color:${apresentacaoElemento(ff.elemento).cor}">${esc(emFoco.especie)}</h3><span class="eq-ident">Nv. ${ff.nivel} · T${ff.tier} · F${formaMostrada} · ${badgeEstrelas(ff.estrelas)}</span>
           <progress class="eq-medidor-xp" value="${xpNoNivel}" max="${xpPara(ff.nivel)}" title="${xpNoNivel} / ${xpPara(ff.nivel)} XP" aria-label="Experiência para o próximo nível"></progress>
           <h4>Atributos</h4>
+          ${bonusDaForma ? `<small class="eq-ident" data-eq-bonus-forma>F${formaMostrada} · +${bonusDaForma}% de HP, Ataque, Defesa e Velocidade em relação à F1</small>` : ''}
           ${conjuntosAtributos.map(([icone,nome,valor,sufixo = '']) => `<div class="eq-sheet-stat"><span><i aria-hidden="true">${icone}</i> ${nome}</span><b>${Number(valor).toLocaleString('pt-BR')}${sufixo}</b></div>`).join('')}
           ${ff.ataqueElementalMini ? '<small>Só em habilidades que causam dano elemental; não aumenta o ataque simples.</small>' : ''}
           ${renderComparacaoMini(emFoco)}

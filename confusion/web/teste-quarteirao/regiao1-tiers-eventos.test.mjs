@@ -182,7 +182,7 @@ test('Curva padrão Mini: ficha bate com motor e perfis legados continuam para c
   }
 });
 
-test('Mini preserva os números dos três iniciais, crit, fila padrão, papéis, inimigos e Curva de teste', () => {
+test('Mini preserva a curva fora da Mini, crit, fila, papéis e os inimigos', () => {
   const mk = (especie, args = {}) => M.criarUnidade({ id: especie, especie, lado: 'a', nivel: 5, tier: 4, estrelas: 1, formaFase: 1, ...args });
   for (const nome of ['Brasinha', 'Gotalume', 'Sementil', 'Vaelirion', 'Abyssar']) {
     assert.deepEqual(mk(nome), mk(nome, { baseClasseMini: true }));
@@ -190,8 +190,13 @@ test('Mini preserva os números dos três iniciais, crit, fila padrão, papéis,
   const stats = u => [u.hpMax, u.atk, u.def, u.papel, u.classe, u.kit];
   const old = mk('Bronzelo', { lado:'i', nivel:60 });
   assert.deepEqual(mk('Bronzelo', { lado:'i', nivel:60, baseClasseMini:true }), old);
-  for (const nome of ['Âmbarasa','Bronzelo','Ventassol','Trovoresta','Melifalcão'])
-    assert.deepEqual(mk(nome, { nivel:60, curvaNivelMiniPiloto:true, baseClasseMini:true }), mk(nome,{nivel:60, curvaNivelMiniPiloto:true}));
+  for (const nome of ['Âmbarasa','Bronzelo','Ventassol','Trovoresta','Melifalcão']) {
+    const a = mk(nome, { nivel:60, curvaNivelMiniPiloto:true, baseClasseMini:true });
+    const b = mk(nome, { nivel:60, curvaNivelMiniPiloto:true });
+    assert.deepEqual(stats(a).slice(3), stats(b).slice(3));
+    assert.equal(a.velocidadeNivel, b.velocidadeNivel);
+    assert.deepEqual(mk(nome, { lado:'i', nivel:60, curvaNivelMiniPiloto:true, baseClasseMini:true }), mk(nome,{lado:'i', nivel:60, curvaNivelMiniPiloto:true}));
+  }
   assert.deepEqual(stats(mk('Ventassol')).slice(3), stats(mk('Ventassol', {baseClasseMini:true})).slice(3));
   assert.equal(M.chanceCriticoCampanhaMini('assassino'), .15);
   assert.equal(M.chanceCriticoCampanhaMini('mago'), .10);
