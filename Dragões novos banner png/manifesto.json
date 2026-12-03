@@ -5,8 +5,8 @@
     "modo": "RGBA",
     "margem_minima": 0.2
   },
-  "linhagens": 40,
-  "pngs": 130,
+  "linhagens": 43,
+  "pngs": 139,
   "artes": [
     {
       "tier": "T1",
@@ -1177,6 +1177,87 @@
       "nome": "Pratanel",
       "exclusivo_banner": false,
       "caminho": "Dragões novos banner png/T4/pratalume/pratalume-f3-pratanel.png"
+    },
+    {
+      "tier": "T1",
+      "especie": "Orvalhisco",
+      "slug": "orvalhisco",
+      "forma": "F1",
+      "nome": "Orvalhito",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/T1/orvalhisco/orvalhisco-f1-orvalhito.png"
+    },
+    {
+      "tier": "T1",
+      "especie": "Orvalhisco",
+      "slug": "orvalhisco",
+      "forma": "F2",
+      "nome": "Humedrago",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/T1/orvalhisco/orvalhisco-f2-humedrago.png"
+    },
+    {
+      "tier": "T1",
+      "especie": "Orvalhisco",
+      "slug": "orvalhisco",
+      "forma": "F3",
+      "nome": "Orvalharia",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/T1/orvalhisco/orvalhisco-f3-orvalharia.png"
+    },
+    {
+      "tier": "T2",
+      "especie": "Pernamarga",
+      "slug": "pernamarga",
+      "forma": "F1",
+      "nome": "Salpedra",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/T2/pernamarga/pernamarga-f1-salpedra.png"
+    },
+    {
+      "tier": "T2",
+      "especie": "Pernamarga",
+      "slug": "pernamarga",
+      "forma": "F2",
+      "nome": "Arestasal",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/T2/pernamarga/pernamarga-f2-arestasal.png"
+    },
+    {
+      "tier": "T2",
+      "especie": "Pernamarga",
+      "slug": "pernamarga",
+      "forma": "F3",
+      "nome": "Escarpasal",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/T2/pernamarga/pernamarga-f3-escarpasal.png"
+    },
+    {
+      "tier": "T4",
+      "especie": "Neolombra",
+      "slug": "neolombra",
+      "forma": "F1",
+      "nome": "Sombrolim",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/T4/neolombra/neolombra-f1-sombrolim.png"
+    },
+    {
+      "tier": "T4",
+      "especie": "Neolombra",
+      "slug": "neolombra",
+      "forma": "F2",
+      "nome": "Oilavante",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/T4/neolombra/neolombra-f2-oilavante.png"
+    },
+    {
+      "tier": "T4",
+      "especie": "Neolombra",
+      "slug": "neolombra",
+      "forma": "F3",
+      "nome": "Tenebril",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/T4/neolombra/neolombra-f3-tenebril.png"
     }
   ]
 }
