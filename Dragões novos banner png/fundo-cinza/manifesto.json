@@ -1,0 +1,941 @@
+{
+  "canvas": {
+    "largura": 2400,
+    "altura": 1600,
+    "modo": "RGB",
+    "fundo": "#787878",
+    "margem_minima": 0.2
+  },
+  "meta_pngs": 160,
+  "pngs": 102,
+  "linhagens": 31,
+  "f4_banner": 9,
+  "artes": [
+    {
+      "tier": "T1",
+      "especie": "Cobrevão",
+      "slug": "cobrevao",
+      "forma": "F1",
+      "nome": "Nacovento",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/fundo-cinza/T1/cobrevao/cobrevao-f1-nacovento.png"
+    },
+    {
+      "tier": "T1",
+      "especie": "Cobrevão",
+      "slug": "cobrevao",
+      "forma": "F2",
+      "nome": "Velcorvo",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/fundo-cinza/T1/cobrevao/cobrevao-f2-velcorvo.png"
+    },
+    {
+      "tier": "T1",
+      "especie": "Cobrevão",
+      "slug": "cobrevao",
+      "forma": "F3",
+      "nome": "Ventalforge",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/fundo-cinza/T1/cobrevao/cobrevao-f3-ventalforge.png"
+    },
+    {
+      "tier": "T2",
+      "especie": "Safirnuvem",
+      "slug": "safirnuvem",
+      "forma": "F1",
+      "nome": "Nimbari",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/fundo-cinza/T2/safirnuvem/safirnuvem-f1-nimbari.png"
+    },
+    {
+      "tier": "T2",
+      "especie": "Safirnuvem",
+      "slug": "safirnuvem",
+      "forma": "F2",
+      "nome": "Trufalante",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/fundo-cinza/T2/safirnuvem/safirnuvem-f2-trufalante.png"
+    },
+    {
+      "tier": "T2",
+      "especie": "Safirnuvem",
+      "slug": "safirnuvem",
+      "forma": "F3",
+      "nome": "Vazulário",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/fundo-cinza/T2/safirnuvem/safirnuvem-f3-vazulario.png"
+    },
+    {
+      "tier": "T3",
+      "especie": "Coralunho",
+      "slug": "coralunho",
+      "forma": "F1",
+      "nome": "Brincoral",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/fundo-cinza/T3/coralunho/coralunho-f1-brincoral.png"
+    },
+    {
+      "tier": "T3",
+      "especie": "Coralunho",
+      "slug": "coralunho",
+      "forma": "F2",
+      "nome": "Nácarfenda",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/fundo-cinza/T3/coralunho/coralunho-f2-nacarfenda.png"
+    },
+    {
+      "tier": "T3",
+      "especie": "Coralunho",
+      "slug": "coralunho",
+      "forma": "F3",
+      "nome": "Tropirral",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/fundo-cinza/T3/coralunho/coralunho-f3-tropirral.png"
+    },
+    {
+      "tier": "T5",
+      "especie": "Áurestela",
+      "slug": "aurestela",
+      "forma": "F1",
+      "nome": "Lumipena",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/fundo-cinza/T5/aurestela/aurestela-f1-lumipena.png"
+    },
+    {
+      "tier": "T5",
+      "especie": "Áurestela",
+      "slug": "aurestela",
+      "forma": "F2",
+      "nome": "Solavante",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/fundo-cinza/T5/aurestela/aurestela-f2-solavante.png"
+    },
+    {
+      "tier": "T5",
+      "especie": "Áurestela",
+      "slug": "aurestela",
+      "forma": "F3",
+      "nome": "Áurestela",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/fundo-cinza/T5/aurestela/aurestela-f3-aurestela.png"
+    },
+    {
+      "tier": "T5",
+      "especie": "Áurestela",
+      "slug": "aurestela",
+      "forma": "F4",
+      "nome": "Zênit de Safira",
+      "exclusivo_banner": true,
+      "caminho": "Dragões novos banner png/fundo-cinza/T5/aurestela/aurestela-f4-zenit-de-safira-banner.png"
+    },
+    {
+      "tier": "T5",
+      "especie": "Umbrafenda",
+      "slug": "umbrafenda",
+      "forma": "F1",
+      "nome": "Brasafenda",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/fundo-cinza/T5/umbrafenda/umbrafenda-f1-brasafenda.png"
+    },
+    {
+      "tier": "T5",
+      "especie": "Umbrafenda",
+      "slug": "umbrafenda",
+      "forma": "F2",
+      "nome": "Couraçabril",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/fundo-cinza/T5/umbrafenda/umbrafenda-f2-couracabril.png"
+    },
+    {
+      "tier": "T5",
+      "especie": "Umbrafenda",
+      "slug": "umbrafenda",
+      "forma": "F3",
+      "nome": "Umbrafenda",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/fundo-cinza/T5/umbrafenda/umbrafenda-f3-umbrafenda.png"
+    },
+    {
+      "tier": "T5",
+      "especie": "Umbrafenda",
+      "slug": "umbrafenda",
+      "forma": "F4",
+      "nome": "Eclipsarca",
+      "exclusivo_banner": true,
+      "caminho": "Dragões novos banner png/fundo-cinza/T5/umbrafenda/umbrafenda-f4-eclipsarca-banner.png"
+    },
+    {
+      "tier": "T2",
+      "especie": "Marévítrea",
+      "slug": "marevitrea",
+      "forma": "F1",
+      "nome": "Espumir",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/fundo-cinza/T2/marevitrea/marevitrea-f1-espumir.png"
+    },
+    {
+      "tier": "T2",
+      "especie": "Marévítrea",
+      "slug": "marevitrea",
+      "forma": "F2",
+      "nome": "Ondaclara",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/fundo-cinza/T2/marevitrea/marevitrea-f2-ondaclara.png"
+    },
+    {
+      "tier": "T2",
+      "especie": "Marévítrea",
+      "slug": "marevitrea",
+      "forma": "F3",
+      "nome": "Marévítrea",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/fundo-cinza/T2/marevitrea/marevitrea-f3-marevitrea.png"
+    },
+    {
+      "tier": "T3",
+      "especie": "Frimantél",
+      "slug": "frimantel",
+      "forma": "F1",
+      "nome": "Nevíolo",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/fundo-cinza/T3/frimantel/frimantel-f1-neviolo.png"
+    },
+    {
+      "tier": "T3",
+      "especie": "Frimantél",
+      "slug": "frimantel",
+      "forma": "F2",
+      "nome": "Geoluz",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/fundo-cinza/T3/frimantel/frimantel-f2-geoluz.png"
+    },
+    {
+      "tier": "T3",
+      "especie": "Frimantél",
+      "slug": "frimantel",
+      "forma": "F3",
+      "nome": "Frimantél",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/fundo-cinza/T3/frimantel/frimantel-f3-frimantel.png"
+    },
+    {
+      "tier": "T1",
+      "especie": "Siltarro",
+      "slug": "siltarro",
+      "forma": "F1",
+      "nome": "Torrãozito",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/fundo-cinza/T1/siltarro/siltarro-f1-torraozito.png"
+    },
+    {
+      "tier": "T1",
+      "especie": "Siltarro",
+      "slug": "siltarro",
+      "forma": "F2",
+      "nome": "Arenacouro",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/fundo-cinza/T1/siltarro/siltarro-f2-arenacouro.png"
+    },
+    {
+      "tier": "T1",
+      "especie": "Siltarro",
+      "slug": "siltarro",
+      "forma": "F3",
+      "nome": "Siltarro",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/fundo-cinza/T1/siltarro/siltarro-f3-siltarro.png"
+    },
+    {
+      "tier": "T3",
+      "especie": "Vispaflor",
+      "slug": "vispaflor",
+      "forma": "F1",
+      "nome": "Petalume",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/fundo-cinza/T3/vispaflor/vispaflor-f1-petalume.png"
+    },
+    {
+      "tier": "T3",
+      "especie": "Vispaflor",
+      "slug": "vispaflor",
+      "forma": "F2",
+      "nome": "Nectáurea",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/fundo-cinza/T3/vispaflor/vispaflor-f2-nectaurea.png"
+    },
+    {
+      "tier": "T3",
+      "especie": "Vispaflor",
+      "slug": "vispaflor",
+      "forma": "F3",
+      "nome": "Vispaflor",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/fundo-cinza/T3/vispaflor/vispaflor-f3-vispaflor.png"
+    },
+    {
+      "tier": "T4",
+      "especie": "Fossoferro",
+      "slug": "fossoferro",
+      "forma": "F1",
+      "nome": "Limário",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/fundo-cinza/T4/fossoferro/fossoferro-f1-limario.png"
+    },
+    {
+      "tier": "T4",
+      "especie": "Fossoferro",
+      "slug": "fossoferro",
+      "forma": "F2",
+      "nome": "Sulferrão",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/fundo-cinza/T4/fossoferro/fossoferro-f2-sulferrao.png"
+    },
+    {
+      "tier": "T4",
+      "especie": "Fossoferro",
+      "slug": "fossoferro",
+      "forma": "F3",
+      "nome": "Fossoferro",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/fundo-cinza/T4/fossoferro/fossoferro-f3-fossoferro.png"
+    },
+    {
+      "tier": "T5",
+      "especie": "Cerravéu",
+      "slug": "cerraveu",
+      "forma": "F1",
+      "nome": "Hifaris",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/fundo-cinza/T5/cerraveu/cerraveu-f1-hifaris.png"
+    },
+    {
+      "tier": "T5",
+      "especie": "Cerravéu",
+      "slug": "cerraveu",
+      "forma": "F2",
+      "nome": "Velofungo",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/fundo-cinza/T5/cerraveu/cerraveu-f2-velofungo.png"
+    },
+    {
+      "tier": "T5",
+      "especie": "Cerravéu",
+      "slug": "cerraveu",
+      "forma": "F3",
+      "nome": "Cerravéu",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/fundo-cinza/T5/cerraveu/cerraveu-f3-cerraveu.png"
+    },
+    {
+      "tier": "T5",
+      "especie": "Cerravéu",
+      "slug": "cerraveu",
+      "forma": "F4",
+      "nome": "Umbrossantuário",
+      "exclusivo_banner": true,
+      "caminho": "Dragões novos banner png/fundo-cinza/T5/cerraveu/cerraveu-f4-umbrossantuario-banner.png"
+    },
+    {
+      "tier": "T2",
+      "especie": "Quimel",
+      "slug": "quimel",
+      "forma": "F1",
+      "nome": "Melísculo",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/fundo-cinza/T2/quimel/quimel-f1-melisculo.png"
+    },
+    {
+      "tier": "T2",
+      "especie": "Quimel",
+      "slug": "quimel",
+      "forma": "F2",
+      "nome": "Favelgo",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/fundo-cinza/T2/quimel/quimel-f2-favelgo.png"
+    },
+    {
+      "tier": "T2",
+      "especie": "Quimel",
+      "slug": "quimel",
+      "forma": "F3",
+      "nome": "Quimel",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/fundo-cinza/T2/quimel/quimel-f3-quimel.png"
+    },
+    {
+      "tier": "T1",
+      "especie": "Verdalto",
+      "slug": "verdalto",
+      "forma": "F1",
+      "nome": "Folvim",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/fundo-cinza/T1/verdalto/verdalto-f1-folvim.png"
+    },
+    {
+      "tier": "T1",
+      "especie": "Verdalto",
+      "slug": "verdalto",
+      "forma": "F2",
+      "nome": "Galhorim",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/fundo-cinza/T1/verdalto/verdalto-f2-galhorim.png"
+    },
+    {
+      "tier": "T1",
+      "especie": "Verdalto",
+      "slug": "verdalto",
+      "forma": "F3",
+      "nome": "Verdalto",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/fundo-cinza/T1/verdalto/verdalto-f3-verdalto.png"
+    },
+    {
+      "tier": "T3",
+      "especie": "Granizário",
+      "slug": "granizario",
+      "forma": "F1",
+      "nome": "Nevralho",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/fundo-cinza/T3/granizario/granizario-f1-nevralho.png"
+    },
+    {
+      "tier": "T3",
+      "especie": "Granizário",
+      "slug": "granizario",
+      "forma": "F2",
+      "nome": "Saraiveio",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/fundo-cinza/T3/granizario/granizario-f2-saraiveio.png"
+    },
+    {
+      "tier": "T3",
+      "especie": "Granizário",
+      "slug": "granizario",
+      "forma": "F3",
+      "nome": "Granizário",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/fundo-cinza/T3/granizario/granizario-f3-granizario.png"
+    },
+    {
+      "tier": "T5",
+      "especie": "Noiteclara",
+      "slug": "noiteclara",
+      "forma": "F1",
+      "nome": "Nacarim",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/fundo-cinza/T5/noiteclara/noiteclara-f1-nacarim.png"
+    },
+    {
+      "tier": "T5",
+      "especie": "Noiteclara",
+      "slug": "noiteclara",
+      "forma": "F2",
+      "nome": "Lunavéu",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/fundo-cinza/T5/noiteclara/noiteclara-f2-lunaveu.png"
+    },
+    {
+      "tier": "T5",
+      "especie": "Noiteclara",
+      "slug": "noiteclara",
+      "forma": "F3",
+      "nome": "Alvosseda",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/fundo-cinza/T5/noiteclara/noiteclara-f3-alvosseda.png"
+    },
+    {
+      "tier": "T5",
+      "especie": "Noiteclara",
+      "slug": "noiteclara",
+      "forma": "F4",
+      "nome": "Selenimperatriz",
+      "exclusivo_banner": true,
+      "caminho": "Dragões novos banner png/fundo-cinza/T5/noiteclara/noiteclara-f4-selenimperatriz-banner.png"
+    },
+    {
+      "tier": "T3",
+      "especie": "Dracortiça",
+      "slug": "dracortica",
+      "forma": "F1",
+      "nome": "Rolhiz",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/fundo-cinza/T3/dracortica/dracortica-f1-rolhiz.png"
+    },
+    {
+      "tier": "T3",
+      "especie": "Dracortiça",
+      "slug": "dracortica",
+      "forma": "F2",
+      "nome": "Entrecarvo",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/fundo-cinza/T3/dracortica/dracortica-f2-entrecarvo.png"
+    },
+    {
+      "tier": "T3",
+      "especie": "Dracortiça",
+      "slug": "dracortica",
+      "forma": "F3",
+      "nome": "Sobralasca",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/fundo-cinza/T3/dracortica/dracortica-f3-sobralasca.png"
+    },
+    {
+      "tier": "T1",
+      "especie": "Pedravil",
+      "slug": "pedravil",
+      "forma": "F1",
+      "nome": "Seixobico",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/fundo-cinza/T1/pedravil/pedravil-f1-seixobico.png"
+    },
+    {
+      "tier": "T1",
+      "especie": "Pedravil",
+      "slug": "pedravil",
+      "forma": "F2",
+      "nome": "Fendasil",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/fundo-cinza/T1/pedravil/pedravil-f2-fendasil.png"
+    },
+    {
+      "tier": "T1",
+      "especie": "Pedravil",
+      "slug": "pedravil",
+      "forma": "F3",
+      "nome": "Escavargo",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/fundo-cinza/T1/pedravil/pedravil-f3-escavargo.png"
+    },
+    {
+      "tier": "T2",
+      "especie": "Clarágua",
+      "slug": "claragua",
+      "forma": "F1",
+      "nome": "Jadisco",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/fundo-cinza/T2/claragua/claragua-f1-jadisco.png"
+    },
+    {
+      "tier": "T2",
+      "especie": "Clarágua",
+      "slug": "claragua",
+      "forma": "F2",
+      "nome": "Remajade",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/fundo-cinza/T2/claragua/claragua-f2-remajade.png"
+    },
+    {
+      "tier": "T2",
+      "especie": "Clarágua",
+      "slug": "claragua",
+      "forma": "F3",
+      "nome": "Jadessal",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/fundo-cinza/T2/claragua/claragua-f3-jadessal.png"
+    },
+    {
+      "tier": "T5",
+      "especie": "Siderália",
+      "slug": "sideralia",
+      "forma": "F1",
+      "nome": "Lascorai",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/fundo-cinza/T5/sideralia/sideralia-f1-lascorai.png"
+    },
+    {
+      "tier": "T5",
+      "especie": "Siderália",
+      "slug": "sideralia",
+      "forma": "F2",
+      "nome": "Orbilume",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/fundo-cinza/T5/sideralia/sideralia-f2-orbilume.png"
+    },
+    {
+      "tier": "T5",
+      "especie": "Siderália",
+      "slug": "sideralia",
+      "forma": "F3",
+      "nome": "Cromassider",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/fundo-cinza/T5/sideralia/sideralia-f3-cromassider.png"
+    },
+    {
+      "tier": "T5",
+      "especie": "Siderália",
+      "slug": "sideralia",
+      "forma": "F4",
+      "nome": "Astranegra",
+      "exclusivo_banner": true,
+      "caminho": "Dragões novos banner png/fundo-cinza/T5/sideralia/sideralia-f4-astranegra-banner.png"
+    },
+    {
+      "tier": "T4",
+      "especie": "Levanimbus",
+      "slug": "levanimbus",
+      "forma": "F1",
+      "nome": "Nivessopro",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/fundo-cinza/T4/levanimbus/levanimbus-f1-nivessopro.png"
+    },
+    {
+      "tier": "T4",
+      "especie": "Levanimbus",
+      "slug": "levanimbus",
+      "forma": "F2",
+      "nome": "Nuvagrim",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/fundo-cinza/T4/levanimbus/levanimbus-f2-nuvagrim.png"
+    },
+    {
+      "tier": "T4",
+      "especie": "Levanimbus",
+      "slug": "levanimbus",
+      "forma": "F3",
+      "nome": "Ciclonevo",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/fundo-cinza/T4/levanimbus/levanimbus-f3-ciclonevo.png"
+    },
+    {
+      "tier": "T5",
+      "especie": "Hialofenda",
+      "slug": "hialofenda",
+      "forma": "F1",
+      "nome": "Salobico",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/fundo-cinza/T5/hialofenda/hialofenda-f1-salobico.png"
+    },
+    {
+      "tier": "T5",
+      "especie": "Hialofenda",
+      "slug": "hialofenda",
+      "forma": "F2",
+      "nome": "Fendamar",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/fundo-cinza/T5/hialofenda/hialofenda-f2-fendamar.png"
+    },
+    {
+      "tier": "T5",
+      "especie": "Hialofenda",
+      "slug": "hialofenda",
+      "forma": "F3",
+      "nome": "Entrefossa",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/fundo-cinza/T5/hialofenda/hialofenda-f3-entrefossa.png"
+    },
+    {
+      "tier": "T5",
+      "especie": "Hialofenda",
+      "slug": "hialofenda",
+      "forma": "F4",
+      "nome": "Abissarca",
+      "exclusivo_banner": true,
+      "caminho": "Dragões novos banner png/fundo-cinza/T5/hialofenda/hialofenda-f4-abissarca-banner.png"
+    },
+    {
+      "tier": "T3",
+      "especie": "Solcatra",
+      "slug": "solcatra",
+      "forma": "F1",
+      "nome": "Pintipluma",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/fundo-cinza/T3/solcatra/solcatra-f1-pintipluma.png"
+    },
+    {
+      "tier": "T3",
+      "especie": "Solcatra",
+      "slug": "solcatra",
+      "forma": "F2",
+      "nome": "Tessagavi",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/fundo-cinza/T3/solcatra/solcatra-f2-tessagavi.png"
+    },
+    {
+      "tier": "T3",
+      "especie": "Solcatra",
+      "slug": "solcatra",
+      "forma": "F3",
+      "nome": "Catarvão",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/fundo-cinza/T3/solcatra/solcatra-f3-catarvao.png"
+    },
+    {
+      "tier": "T5",
+      "especie": "Pórticélio",
+      "slug": "porticelio",
+      "forma": "F1",
+      "nome": "Alvinó",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/fundo-cinza/T5/porticelio/porticelio-f1-alvino.png"
+    },
+    {
+      "tier": "T5",
+      "especie": "Pórticélio",
+      "slug": "porticelio",
+      "forma": "F2",
+      "nome": "Arcopal",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/fundo-cinza/T5/porticelio/porticelio-f2-arcopal.png"
+    },
+    {
+      "tier": "T5",
+      "especie": "Pórticélio",
+      "slug": "porticelio",
+      "forma": "F3",
+      "nome": "Domialvo",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/fundo-cinza/T5/porticelio/porticelio-f3-domialvo.png"
+    },
+    {
+      "tier": "T5",
+      "especie": "Pórticélio",
+      "slug": "porticelio",
+      "forma": "F4",
+      "nome": "Alabastrarca",
+      "exclusivo_banner": true,
+      "caminho": "Dragões novos banner png/fundo-cinza/T5/porticelio/porticelio-f4-alabastrarca-banner.png"
+    },
+    {
+      "tier": "T2",
+      "especie": "Cinzálio",
+      "slug": "cinzalio",
+      "forma": "F1",
+      "nome": "Carvoí",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/fundo-cinza/T2/cinzalio/cinzalio-f1-carvoi.png"
+    },
+    {
+      "tier": "T2",
+      "especie": "Cinzálio",
+      "slug": "cinzalio",
+      "forma": "F2",
+      "nome": "Pirofrasca",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/fundo-cinza/T2/cinzalio/cinzalio-f2-pirofrasca.png"
+    },
+    {
+      "tier": "T2",
+      "especie": "Cinzálio",
+      "slug": "cinzalio",
+      "forma": "F3",
+      "nome": "Cinerisco",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/fundo-cinza/T2/cinzalio/cinzalio-f3-cinerisco.png"
+    },
+    {
+      "tier": "T5",
+      "especie": "Obsidiana-Régia",
+      "slug": "obsidiana-regia",
+      "forma": "F1",
+      "nome": "Onixume",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/fundo-cinza/T5/obsidiana-regia/obsidiana-regia-f1-onixume.png"
+    },
+    {
+      "tier": "T5",
+      "especie": "Obsidiana-Régia",
+      "slug": "obsidiana-regia",
+      "forma": "F2",
+      "nome": "Basalouro",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/fundo-cinza/T5/obsidiana-regia/obsidiana-regia-f2-basalouro.png"
+    },
+    {
+      "tier": "T5",
+      "especie": "Obsidiana-Régia",
+      "slug": "obsidiana-regia",
+      "forma": "F3",
+      "nome": "Onixregente",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/fundo-cinza/T5/obsidiana-regia/obsidiana-regia-f3-onixregente.png"
+    },
+    {
+      "tier": "T5",
+      "especie": "Obsidiana-Régia",
+      "slug": "obsidiana-regia",
+      "forma": "F4",
+      "nome": "Basaltrono",
+      "exclusivo_banner": true,
+      "caminho": "Dragões novos banner png/fundo-cinza/T5/obsidiana-regia/obsidiana-regia-f4-basaltrono-banner.png"
+    },
+    {
+      "tier": "T1",
+      "especie": "Lajunho",
+      "slug": "lajunho",
+      "forma": "F1",
+      "nome": "Lajisco",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/fundo-cinza/T1/lajunho/lajunho-f1-lajisco.png"
+    },
+    {
+      "tier": "T1",
+      "especie": "Lajunho",
+      "slug": "lajunho",
+      "forma": "F2",
+      "nome": "Fornalaje",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/fundo-cinza/T1/lajunho/lajunho-f2-fornalaje.png"
+    },
+    {
+      "tier": "T1",
+      "especie": "Lajunho",
+      "slug": "lajunho",
+      "forma": "F3",
+      "nome": "Lajastor",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/fundo-cinza/T1/lajunho/lajunho-f3-lajastor.png"
+    },
+    {
+      "tier": "T2",
+      "especie": "Planorvim",
+      "slug": "planorvim",
+      "forma": "F1",
+      "nome": "Bronzasa",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/fundo-cinza/T2/planorvim/planorvim-f1-bronzasa.png"
+    },
+    {
+      "tier": "T2",
+      "especie": "Planorvim",
+      "slug": "planorvim",
+      "forma": "F2",
+      "nome": "Miravela",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/fundo-cinza/T2/planorvim/planorvim-f2-miravela.png"
+    },
+    {
+      "tier": "T2",
+      "especie": "Planorvim",
+      "slug": "planorvim",
+      "forma": "F3",
+      "nome": "Venturespo",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/fundo-cinza/T2/planorvim/planorvim-f3-venturespo.png"
+    },
+    {
+      "tier": "T4",
+      "especie": "Onçaférrea",
+      "slug": "oncaferrea",
+      "forma": "F1",
+      "nome": "Roscatim",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/fundo-cinza/T4/oncaferrea/oncaferrea-f1-roscatim.png"
+    },
+    {
+      "tier": "T4",
+      "especie": "Onçaférrea",
+      "slug": "oncaferrea",
+      "forma": "F2",
+      "nome": "Malhagarra",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/fundo-cinza/T4/oncaferrea/oncaferrea-f2-malhagarra.png"
+    },
+    {
+      "tier": "T4",
+      "especie": "Onçaférrea",
+      "slug": "oncaferrea",
+      "forma": "F3",
+      "nome": "Pardoforja",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/fundo-cinza/T4/oncaferrea/oncaferrea-f3-pardoforja.png"
+    },
+    {
+      "tier": "T1",
+      "especie": "Dunarisco",
+      "slug": "dunarisco",
+      "forma": "F1",
+      "nome": "Dunafim",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/fundo-cinza/T1/dunarisco/dunarisco-f1-dunafim.png"
+    },
+    {
+      "tier": "T1",
+      "especie": "Dunarisco",
+      "slug": "dunarisco",
+      "forma": "F2",
+      "nome": "Miraduna",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/fundo-cinza/T1/dunarisco/dunarisco-f2-miraduna.png"
+    },
+    {
+      "tier": "T1",
+      "especie": "Dunarisco",
+      "slug": "dunarisco",
+      "forma": "F3",
+      "nome": "Dunastre",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/fundo-cinza/T1/dunarisco/dunarisco-f3-dunastre.png"
+    },
+    {
+      "tier": "T5",
+      "especie": "Aurora-Férrea",
+      "slug": "aurora-ferrea",
+      "forma": "F1",
+      "nome": "Cobreol",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/fundo-cinza/T5/aurora-ferrea/aurora-ferrea-f1-cobreol.png"
+    },
+    {
+      "tier": "T5",
+      "especie": "Aurora-Férrea",
+      "slug": "aurora-ferrea",
+      "forma": "F2",
+      "nome": "Solferro",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/fundo-cinza/T5/aurora-ferrea/aurora-ferrea-f2-solferro.png"
+    },
+    {
+      "tier": "T5",
+      "especie": "Aurora-Férrea",
+      "slug": "aurora-ferrea",
+      "forma": "F3",
+      "nome": "Auricendra",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/fundo-cinza/T5/aurora-ferrea/aurora-ferrea-f3-auricendra.png"
+    },
+    {
+      "tier": "T5",
+      "especie": "Aurora-Férrea",
+      "slug": "aurora-ferrea",
+      "forma": "F4",
+      "nome": "Heliocoroa",
+      "exclusivo_banner": true,
+      "caminho": "Dragões novos banner png/fundo-cinza/T5/aurora-ferrea/aurora-ferrea-f4-heliocoroa-banner.png"
+    },
+    {
+      "tier": "T3",
+      "especie": "Riscântara",
+      "slug": "riscantara",
+      "forma": "F1",
+      "nome": "Pintical",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/fundo-cinza/T3/riscantara/riscantara-f1-pintical.png"
+    },
+    {
+      "tier": "T3",
+      "especie": "Riscântara",
+      "slug": "riscantara",
+      "forma": "F2",
+      "nome": "Talharrisco",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/fundo-cinza/T3/riscantara/riscantara-f2-talharrisco.png"
+    },
+    {
+      "tier": "T3",
+      "especie": "Riscântara",
+      "slug": "riscantara",
+      "forma": "F3",
+      "nome": "Azulcorte",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/fundo-cinza/T3/riscantara/riscantara-f3-azulcorte.png"
+    }
+  ],
+  "refinamentos": [
+    "Dragões novos banner png/fundo-cinza/refinamentos/granizario/granizario-f1-nevralho-refinada.png",
+    "Dragões novos banner png/fundo-cinza/refinamentos/granizario/granizario-f2-saraiveio-refinada.png",
+    "Dragões novos banner png/fundo-cinza/refinamentos/granizario/granizario-f3-granizario-refinada.png",
+    "Dragões novos banner png/fundo-cinza/refinamentos/verdalto/verdalto-f1-folvim-refinada.png",
+    "Dragões novos banner png/fundo-cinza/refinamentos/verdalto/verdalto-f2-galhorim-refinada.png",
+    "Dragões novos banner png/fundo-cinza/refinamentos/verdalto/verdalto-f3-verdalto-refinada.png"
+  ]
+}
