@@ -1,3 +1,4 @@
+import { ehShiny } from './regiao1-mutacao-regras.js';
 import { pontuarOniricoParaFase } from './regiao1-exp-regras.js';
 
 export const LIMITE_PRESETS = 8;
@@ -62,8 +63,8 @@ export function autoFormarEquipe(idle, requisitos = [], lerAtributos) {
     const a = lerAtributos?.(m);
     // Estimativa transparente, não altera estatísticas nem regras da batalha.
     const score = a ? a.hp / 8 + a.ataque * 2 + a.defesa + a.velocidade / 2 : base.score;
-    return [{ ...base, uid: m.uid, indice, elemento: a?.elemento ?? base.elemento, score: Number.isFinite(score) ? score : base.score }];
-  }).sort((a, b) => b.score - a.score || b.nivel - a.nivel || b.tier - a.tier || b.estrelas - a.estrelas || a.indice - b.indice);
+    return [{ ...base, uid: m.uid, indice, brilhante: ehShiny(m), elemento: a?.elemento ?? base.elemento, score: Number.isFinite(score) ? score : base.score }];
+  }).sort((a, b) => Number(b.brilhante) - Number(a.brilhante) || b.score - a.score || b.nivel - a.nivel || b.tier - a.tier || b.estrelas - a.estrelas || a.indice - b.indice);
   if (!candidatos.length) return { ok: false, motivo: 'Nenhum Onírico disponível.' };
   const quotas = new Map();
   for (const { elemento, quantidade } of requisitos) {

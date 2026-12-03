@@ -28,11 +28,14 @@ test('garantias do banner: 10 → T3, 30 → T4, 50 → T5 (um dos 3 finais inic
   assert.ok(T5_BANNER.includes(s.idle.equipe[49].especie));
   assert.equal(tiers.filter((t) => t === 1).length, 45); // garantias nas invocações 10, 20, 30 (T4), 40 e 50 (T5)
 });
-test('3% de T5 por invocação', () => {
-  const s = { idle: { equipe: [] } }; const e = expDe(s); e.tickets = 1; e.gratis = { saldo: 0, dia: 1e9 };
-  const seq = [0.995, 0.5]; let i = 0; const r = invocar(s, () => seq[i++ % 2]);
-  assert.equal(r.tier, 5);
+test('taxas do Permanente: limiares 66/88/95, T5 a partir de 95% da rolagem, sem incluir pity', () => {
+  for (const [rolagem, tier] of [[0, 1], [0.659999, 1], [0.66, 3], [0.879999, 3], [0.88, 4], [0.949999, 4], [0.95, 5], [0.999999, 5]]) {
+    const s = { idle: { equipe: [] } }; const e = expDe(s); e.tickets = 1; e.gratis = { saldo: 0, dia: 1e9 };
+    const fila = [rolagem, 0.5, 0.5];
+    assert.equal(invocar(s, () => fila.shift()).tier, tier, String(rolagem));
+  }
 });
+
 test('banner permanente inclui as três formas das linhagens dos Reinos 03–12, exceto luz e trevas', async () => {
   const { LINHAS_REINOS, ELEMENTO_DA_ESPECIE } = await import('../species.js');
   const pool = poolBanner();

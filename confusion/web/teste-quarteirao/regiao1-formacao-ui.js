@@ -194,7 +194,7 @@ function renderOpcoes({ presets, elementos, esc }) {
 const puxador = '<span class="formacao-puxador" data-form-puxador aria-hidden="true" title="Arrastar">⠿</span>';
 
 export function novosFiltrosFormacao() {
-  return { nivel: '', tier: '', estrelas: '', elemento: '' };
+  return { nivel: '', tier: '', estrelas: '', elemento: '', shiny: '' };
 }
 
 function normalizarBusca(texto) {
@@ -230,8 +230,9 @@ function renderFiltrosColecao(dados, filtros, elementos, esc) {
     ['tier', 'Tier', (v) => `T${v}`],
     ['estrelas', 'Estrelas', (v) => `${v}★`],
     ['elemento', 'Elemento', (v) => nomes.get(v) || v],
+    ['shiny', 'Shiny', (v) => v === 'brilhante' ? 'Brilhantes' : 'Normais'],
   ].map(([id, rotulo, formatar]) => {
-    const valores = new Set(dados.map((m) => m[id]));
+    const valores = new Set(id === 'shiny' ? ['brilhante', 'normal'] : dados.map((m) => m[id]));
     if (filtros[id]) valores.add(filtros[id]);
     const opcoes = [...valores].sort((a, b) => formatar(a).localeCompare(formatar(b), 'pt-BR', { numeric: true }));
     return `<label>${rotulo}<select data-form-filtro="${id}"><option value="">Todos</option>${opcoes.map((v) => `<option value="${esc(v)}"${v === filtros[id] ? ' selected' : ''}>${esc(formatar(v))}</option>`).join('')}</select></label>`;
@@ -257,13 +258,13 @@ export function renderFormacao({ equipe, formacao, vaga, arteDe, esc, presets, e
       </span>${m ? puxador : ''}</button>`;
   }).join('');
   const dados = [...equipe].sort((a, b) => a.especie.localeCompare(b.especie, 'pt-BR')).map((m) => {
-    const { tier, estrelas, elemento, classe } = atributos(m);
-    return { m, nivel: String(m.nivel || 1), tier, estrelas, elemento, classe };
+    const { tier, estrelas, elemento, classe, shiny } = atributos(m);
+    return { m, nivel: String(m.nivel || 1), tier, estrelas, elemento, classe, shiny };
   });
-  const lista = dados.map(({ m, nivel, tier, estrelas, elemento, classe }) => {
+  const lista = dados.map(({ m, nivel, tier, estrelas, elemento, classe, shiny }) => {
     const atual = formacao.indexOf(m.uid);
     return `<button type="button" class="btn-sec" data-form-uid="${esc(m.uid)}" data-form-nome="${esc(m.especie)}" data-form-classe="${esc(classe || '')}"
-      data-colecao-nivel="${esc(nivel)}" data-colecao-tier="${esc(tier)}" data-colecao-estrelas="${esc(estrelas)}" data-colecao-elemento="${esc(elemento)}">
+      data-colecao-nivel="${esc(nivel)}" data-colecao-tier="${esc(tier)}" data-colecao-estrelas="${esc(estrelas)}" data-colecao-elemento="${esc(elemento)}" data-colecao-shiny="${esc(shiny)}">
       <span class="formacao-lista-retrato"><img src="${esc(arteDe(m))}" alt="" loading="lazy"><img class="formacao-moldura-tier" data-moldura-tier src="../../../${molduraUnicaDoTier(tier)}" alt="" aria-hidden="true"></span><span class="formacao-ident"><b style="color:${apresentacaoElemento(elemento).cor}">${esc(m.especie)}</b><small class="formacao-classificacao">${esc(classe || '')} ${marcaElemento(elemento)}</small><small>Nv. ${esc(nivel)} · T${esc(tier)} · ${esc(estrelas)}★ · ${atual < 0 ? 'Coleção' : `Posição ${atual + 1}`}</small></span>${puxador}</button>`;
   }).join('');
   return `<div class="formacao-pane">

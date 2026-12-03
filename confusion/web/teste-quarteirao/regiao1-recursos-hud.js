@@ -14,7 +14,6 @@ export function saldosTicketsHud(save) {
       ['Halloween (sazonal)', saldo(hw?.tickets)],
     ],
     torres: [
-      ['Torre de Halloween', saldo(hw?.torre?.tickets)],
       ...[...TORRES_ELEMENTAIS_CATALOGO, ...TORRES_UNICAS_CATALOGO, ...TORRES_SAZONAIS_CATALOGO]
         .map(t => [t.nome || t.id, saldo(idle?.torres?.tickets?.[t.id])]).filter(([,n]) => n > 0),
     ],
@@ -29,6 +28,6 @@ export function renderRecursosHud(save) {
     ${moeda('Diamantes', 'diamante', save?.recompensas?.diamantes)}
     <details class="cw-tickets-hud"><summary class="modal-rec-pill"><img class="kit-rec-ico" src="${icone('ticket')}" alt=""> Tickets <span aria-hidden="true">▾</span></summary>
       <div class="cw-tickets-painel" tabindex="0" aria-label="Saldos de tickets"><b>Tickets de invocação</b><dl>${linhas(invocacao)}</dl>
-        <b>Tickets de Torres</b><dl>${linhas(torres)}</dl></div>
+        ${torres.length ? `<b>Tickets de Torres</b><dl>${linhas(torres)}</dl>` : ''}</div>
     </details>`;
 }

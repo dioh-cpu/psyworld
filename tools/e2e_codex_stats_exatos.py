@@ -1,0 +1,62 @@
+"""Códex: tiers de origem, referência ambígua e forma selecionada em perfil descartável."""
+from mimetypes import guess_type
+from pathlib import Path
+import os
+from urllib.parse import urlsplit
+from playwright.sync_api import expect, sync_playwright
+
+ROOT = Path(__file__).resolve().parents[1]
+BASE = 'https://dioh-cpu.github.io/psyworld/'
+def servir(route):
+    if not route.request.url.startswith(BASE):
+        return route.abort()
+    f = ROOT / urlsplit(route.request.url).path.removeprefix('/psyworld/')
+    if f.is_file():
+        return route.fulfill(path=str(f), content_type=guess_type(f.name)[0] or 'text/javascript')
+    return route.fulfill(status=404, body='')
+
+with sync_playwright() as p:
+    b = p.chromium.launch(executable_path=os.getenv('CW_QA_CHROMIUM'), args=['--no-sandbox','--disable-dev-shm-usage'])
+    for w,h in [(1577,872),(740,360)]:
+        pg = b.new_page(viewport={'width':w,'height':h}, has_touch=w<1000, reduced_motion='reduce')
+        pg.route('**/*', servir)
+        pg.goto(BASE + 'confusion/web/teste-quarteirao/regiao1.html?mapa=C0')
+        for x in ['[data-acao="local"]','[data-ini="Gotalume"]','[data-acao="comecar-local"]']:
+            pg.locator('#conta-gate '+x).first.click(timeout=8000)
+        pg.locator('#modal-exp.aberto [data-refugio]').wait_for()
+        pg.evaluate("""() => {
+          const s=window.regiao1.save();
+          s.idle.exp.tut.trilha_interativa='concluido';document.body.classList.remove('cw-primeira-entrada');
+          for(const [especie,tier,formaFase] of [['Hortigardo',4,3],['Abobrisco',1,1],['Gotalume',2,1],['Gotalume',4,1]]) {
+            s.idle.equipe.push({especie,tier,formaFase,uid:'qa'+s.idle.equipe.length,nivel:99,estrelas:25});
+          }
+          window.regiaoExp.abrir('descanso');
+        }""")
+        antes=pg.evaluate("JSON.stringify(window.regiao1.save().idle.equipe)")
+        pg.locator('#modal-exp [data-desc-ir=codex]').click()
+        mod=pg.locator('#modal-codex.aberto')
+        search=mod.get_by_role('searchbox',name='Buscar Onírico')
+        def ficha(nome):
+            search.fill(nome)
+            card=mod.locator(f'[data-cx-nome="{nome}"]')
+            card.get_by_text('Ficha do Códex',exact=True).click()
+            return card,card.locator('.cx-stats')
+        _,h4=ficha('Hortigardo')
+        expect(h4).to_contain_text('T4 da coleção')
+        expect(h4.locator('dd')).to_have_text(['164','16','15','91'])
+        abo,stats=ficha('Abobrisco')
+        expect(stats).to_contain_text('T1 da coleção')
+        expect(stats.locator('dd')).to_have_text(['129','13','13','91'])
+        abo.locator('[data-cx-formas] summary').click()
+        seletor=abo.locator('[data-cx-forma-select]')
+        seletor.select_option('2')
+        expect(seletor.locator('option:checked')).to_have_text('Abobralto · Forma final')
+        expect(stats).to_contain_text('T1 da coleção')
+        expect(stats.locator('dd')).to_have_text(['155','15','15','91'])
+        _,g=ficha('Gotalume')
+        expect(g).to_contain_text('Referência T1')
+        expect(g).to_contain_text('T2, T4')
+        assert pg.evaluate("JSON.stringify(window.regiao1.save().idle.equipe)")==antes
+        print(w,h,'Hortigardo T4, Abobralto F3 T1 e tier ambíguo sem mudar a coleção',flush=True)
+        pg.close()
+    b.close()

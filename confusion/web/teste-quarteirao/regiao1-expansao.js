@@ -1,5 +1,8 @@
+import { prepararArteBanner } from './regiao1-banner-enquadramento.js';
+import { rotuloChanceBrilhanteBanner } from './regiao1-banner-chances.js';
+import { ehShiny } from './regiao1-mutacao-regras.js';
 import { avisosAcoes, marcaAcaoPronta, CSS_ACOES_PRONTAS } from './regiao1-avisos-acoes.js';
-import { corMolduraDoTier } from './regiao1-molduras-tier.js';
+import { corMolduraDoTier, molduraUnicaDoTier } from './regiao1-molduras-tier.js';
 import { renderRecursosHud } from './regiao1-recursos-hud.js';
 import { apresentacaoElemento, marcaElemento } from './regiao1-icone-elemento.js';
 import { previaEquipamentoMini } from './regiao1-ficha-equip-mini.js';
@@ -57,7 +60,6 @@ const ICO_EL_GLAMOUR = (el) => slugSonho(el) === 'neutro'
 const DESCANSO_V1 = (p) => IMG(`assets/confusion/interface/descanso-v1/${p}`);
 const INV_V1 = (p) => IMG(`assets/confusion/interface/invocacao-v1/${p}`);
 const KIT_V2 = (p) => IMG(`assets/confusion/interface/kit-v2/${p}`);
-const molduraKitV2 = (tier) => KIT_V2(`moldura-t${Math.max(1, Math.min(5, Number(tier) || 1))}.png`);
 const BANNERS_V2_ATIVO = true;
 const BANNERS_V2 = (p) => IMG(`assets/confusion/interface/banners-v2/${p}`);
 const ARTE_BANNER_CADENCIA = (id) => IMG(`assets/confusion/interface/feedback-rodada/eventos/banner-${id}.png`);
@@ -425,13 +427,21 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     #modal-exp .inv-ator-info b { display: block; font-size: 11px; color: #fff7ed; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     #modal-exp .inv-ator-info span { font-size: 9.5px; }
     #modal-exp .inv-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; background: rgba(28,16,40,.92); border: 1px solid #6b4a52; border-radius: 10px; padding: 7px 10px; }
+    #modal-exp .inv-shiny-chance { margin:0; padding:3px 7px; color:#ffe5ab; font-size:11px; white-space:normal; }
     #modal-exp .inv-marcos { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; font-size: 11.5px; }
     #modal-exp .inv-marco { background: #190e24; border: 1px solid #8a6b52; border-radius: 6px; padding: 3px 7px; font-size: 11px; }
     #modal-exp .inv-acoes { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
     #modal-exp .inv-res { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 7px; margin-top: 6px; }
     #modal-exp .inv-extra { padding: 0 10px 10px; }
     /* No banner, a silhueta deve ficar acima dos ornamentos opacos. */
-    #modal-exp .inv-extra .mini-mold img.sp { position: relative; z-index: 3; width: 80%; height: 80%; }
+    #modal-exp .inv-extra .grade:has(> .inv-elenco-carta) { grid-template-columns:repeat(5,minmax(0,1fr)); gap:clamp(5px,1.05vw,12px); }
+    #modal-exp .inv-elenco-carta { min-width:0; cursor:default; border:1px solid transparent; border-radius:9px; background:linear-gradient(#31203d,#171221); color:#fff6fa; overflow-wrap:anywhere; }
+    #modal-exp .inv-elenco-carta .mini-mold { aspect-ratio:4/5; border-radius:6px; isolation:isolate; background:radial-gradient(ellipse,#443456,#20142b 78%); }
+    #modal-exp .inv-elenco-carta .mini-mold img.sp { position:absolute; inset:14% 13%; width:74%; height:72%; object-fit:contain; z-index:3; }
+    #modal-exp .inv-elenco-carta .mini-mold img.ov { z-index:2; }
+    #modal-exp .inv-elenco-nome { display:block; font-size:clamp(12px,1.2vw,16px); line-height:1.18; }
+    @media(max-width:670px) { #modal-exp .inv-extra .grade:has(> .inv-elenco-carta) { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+    @media(max-width:450px) { #modal-exp .inv-extra .grade:has(> .inv-elenco-carta) { grid-template-columns:repeat(2,minmax(0,1fr)); } }
     #modal-exp .eq-arena { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; align-items: stretch; padding: 10px; border-radius: 10px; background: linear-gradient(rgba(14,8,22,.45), rgba(14,8,22,.65)), center / cover no-repeat; margin: 6px 0; }
     #modal-exp .eq-vaga { position: relative; width: 100%; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; background: rgba(20,10,28,.82); border: 2px solid #8a6b52; border-radius: 10px; color: #fff3e7; font: 600 10.5px system-ui; padding: 6px 4px; touch-action: none; cursor: pointer; }
     #modal-exp .eq-vaga .mini-mold { width: min(82px, 100%); height: auto; aspect-ratio: 4 / 5; margin-bottom: 3px; }
@@ -1045,6 +1055,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
   }
 
   function abaBanner() {
+    prepararArteBanner();
     const s = save(), e = exp(), pool = R.poolBanner(), gInv = R.invocacoesGratisDe(s);
     const avisos = avisosAcoes(s);
     const invocacaoTutorial = etapaTutorialInterativo(s) === 'invocacao_11';
@@ -1080,10 +1091,10 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       <section class="inv-cadencias" aria-labelledby="inv-cadencias-titulo">
         <h5 id="inv-cadencias-titulo">Artes dos banners por cadência</h5>
         <div class="inv-cadencia-grade">
-          <figure class="inv-cadencia-arte" data-cadencia-banner="semanal"><img src="${ARTE_BANNER_CADENCIA('semanal')}" alt="Paisagem do Banner Semanal" loading="lazy" decoding="async"><figcaption>Semanal</figcaption></figure>
-          <figure class="inv-cadencia-arte" data-cadencia-banner="quinzenal"><img src="${ARTE_BANNER_CADENCIA('quinzenal')}" alt="Paisagem do Banner Quinzenal" loading="lazy" decoding="async"><figcaption>Quinzenal</figcaption></figure>
-          <figure class="inv-cadencia-arte" data-cadencia-banner="mensal"><img src="${ARTE_BANNER_CADENCIA('mensal')}" alt="Paisagem do Banner Mensal" loading="lazy" decoding="async"><figcaption>Mensal · Passe</figcaption></figure>
-          <figure class="inv-cadencia-arte" data-cadencia-banner="halloween"><img src="${ARTE_BANNER_CADENCIA('halloween')}" alt="Paisagem do Banner de Halloween" loading="lazy" decoding="async"><figcaption>Temático · Halloween</figcaption></figure>
+          <figure class="inv-cadencia-arte" data-cadencia-banner="semanal"><img src="${ARTE_BANNER_CADENCIA('semanal')}" alt="Paisagem do Banner Semanal" loading="lazy" decoding="async"><figcaption>Semanal<br>T5 previsto: ${R.CATALOGO_BANNERS.semanal.chanceT5Pct}% · sem invocação</figcaption></figure>
+          <figure class="inv-cadencia-arte" data-cadencia-banner="quinzenal"><img src="${ARTE_BANNER_CADENCIA('quinzenal')}" alt="Paisagem do Banner Quinzenal" loading="lazy" decoding="async"><figcaption>Quinzenal<br>T5 previsto: ${R.CATALOGO_BANNERS.quinzenal.chanceT5Pct}% · sem invocação</figcaption></figure>
+          <figure class="inv-cadencia-arte" data-cadencia-banner="mensal"><img src="${ARTE_BANNER_CADENCIA('mensal')}" alt="Paisagem do Banner Mensal" loading="lazy" decoding="async"><figcaption>Mensal · Passe<br>T5 previsto: ${R.CATALOGO_BANNERS.mensal.chanceT5Pct}% · sem invocação</figcaption></figure>
+          <figure class="inv-cadencia-arte" data-cadencia-banner="halloween"><img src="${ARTE_BANNER_CADENCIA('halloween')}" alt="Paisagem do Banner de Halloween" loading="lazy" decoding="async"><figcaption>Sazonal · Halloween<br>T5: ${R.CATALOGO_BANNERS.tematico.chanceT5Pct}%</figcaption></figure>
         </div>
       </section>
       <div class="inv-grid">
@@ -1106,7 +1117,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
             <div class="inv-marcos">
               <span class="inv-marco">T3 garantido em <b>${R.GARANTIAS_BANNER.rara - (e.garantias?.rara || 0)}</b></span>
               <span class="inv-marco">T4 em <b>${R.GARANTIAS_BANNER.epica - (e.garantias?.epica || 0)}</b></span>
-              <span class="inv-marco">T5 em <b>${R.GARANTIAS_BANNER.lendaria - (e.garantias?.lendaria || 0)}</b> · 3% por invocação</span>
+              <span class="inv-marco">T5 em <b>${R.GARANTIAS_BANNER.lendaria - (e.garantias?.lendaria || 0)}</b> · ${R.CHANCES_BANNER_PERMANENTE_PCT.lendaria}% por invocação normal</span>
               <span class="inv-marco">Total: <b>${e.pulls || 0}</b></span>
             </div>
             <div class="inv-acoes">
@@ -1114,6 +1125,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
               ${invocacaoTutorial ? '' : `<button class="btn-pri" data-invocar="10" ${gInv.saldo + e.tickets >= 10 ? '' : 'disabled'}>Invocar ×10${gInv.saldo >= 10 ? ' (grátis)' : ''}</button>`}
             </div>
           </div>
+          <p class="inv-marco inv-shiny-chance" data-inv-chance-brilhante>✦ ${rotuloChanceBrilhanteBanner()}</p>
         </div>
       </div>
     </div>`;
@@ -1123,11 +1135,11 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       save: s, lote: resultado.lote, ativo: resultado.ativo,
       arteCarta: arteElencoInv, arteIndividuo: (m) => arteDe(m),
     });
-    h += `<div class="bl"><h4>Elenco completo no Banner (${pool.length}) · Comum 68% · Rara (T3) 22% · Épica (T4) 7% · Lendária (T5) 3% · garantias 10/30/50</h4><div class="grade">${pool.map((p) => {
+    h += `<div class="bl"><h4>Elenco completo no Banner (${pool.length}) · Comum ${R.CHANCES_BANNER_PERMANENTE_PCT.comum}% · Rara (T3) ${R.CHANCES_BANNER_PERMANENTE_PCT.rara}% · Épica (T4) ${R.CHANCES_BANNER_PERMANENTE_PCT.epica}% · Lendária (T5) ${R.CHANCES_BANNER_PERMANENTE_PCT.lendaria}% · garantias ${Object.values(R.GARANTIAS_BANNER).join("/")}</h4><div class="grade">${pool.map((p) => {
       const mN = MOLDURAS_BANNER[p.raridade] || p.tier || 1;
       const tierN = p.tier || mN;
       const cls = infoClasse(p.especie);
-      return `<div class="mini"><div class="mini-mold"><img class="sp" src="${arteElencoInv(p.especie)}" alt="" loading="lazy"><img class="ov" src="${molduraKitV2(tierN)}" alt="" onerror="this.src='${IMG(arteMoldura(mN))}'"></div>${esc(p.especie)}<br><span style="color:${RARO[p.raridade]}">T${tierN} · ${p.raridade}</span><br><span class="mut">${cls.icone} ${esc(cls.nome)}</span><br><small>${marcaElemento(p.elemento)}${p.elementoSecundario ? ` · <span title="Elemento secundário no catálogo; não altera a luta">${marcaElemento(p.elementoSecundario)}</span>` : ''}</small></div>`;
+      return `<div class="mini inv-elenco-carta"><div class="mini-mold"><img class="sp" data-arte-banner src="${arteElencoInv(p.especie)}" alt="" loading="lazy"><img class="ov" src="${IMG(molduraUnicaDoTier(tierN))}" alt="" onerror="this.remove()"></div><b class="inv-elenco-nome">${esc(p.especie)}</b><span style="color:${RARO[p.raridade]}">T${tierN} · ${p.raridade}</span><br><span class="mut">${cls.icone} ${esc(cls.nome)}</span><br><small>${marcaElemento(p.elemento)}${p.elementoSecundario ? ` · <span title="Elemento secundário no catálogo; não altera a luta">${marcaElemento(p.elementoSecundario)}</span>` : ''}</small></div>`;
     }).join('')}</div></div></div>`;
     if (invocacaoTutorial) h += '</div>';
     return h;
@@ -1138,12 +1150,13 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
   let selEq = null; // { tipo: 'col' | 'vaga', uid?, vaga? }
   let pocoesAbertas = false;
   let uidEquipeFoco = null;
-  const filtrosEquipe = { tier: '', elemento: '', classe: '', estrelas: '', ordem: 'nivel-desc' };
+  const filtrosEquipe = { tier: '', elemento: '', classe: '', estrelas: '', shiny: '', ordem: 'nivel-desc' };
   const atributosFiltroEquipe = (m) => ({
     tier: String(tierDaUnidade(m)),
     elemento: m.elemento || ELEMENTO_DA_ESPECIE[m.especie] || 'neutro',
     classe: infoClasse(m.especie).nome,
     estrelas: String(estrelasDaUnidade(m)),
+    shiny: ehShiny(m) ? 'brilhante' : 'normal',
   });
   function renderFiltrosEquipe(atributos) {
     const campos = [
@@ -1151,9 +1164,10 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       ['elemento', 'Elemento', (id) => NOME_ELEMENTO[id] || id],
       ['classe', 'Classe', (nome) => nome],
       ['estrelas', 'Estrelas', (n) => `${n}★`],
+      ['shiny', 'Shiny', (id) => id === 'brilhante' ? 'Brilhantes' : 'Normais'],
     ];
     return `<div class="eq-filtros"><label>Ordenar<select data-eq-filtro="ordem"><option value="nivel-desc" ${filtrosEquipe.ordem === 'nivel-desc' ? 'selected' : ''}>Nível ↓</option><option value="nivel-asc" ${filtrosEquipe.ordem === 'nivel-asc' ? 'selected' : ''}>Nível ↑</option><option value="nome" ${filtrosEquipe.ordem === 'nome' ? 'selected' : ''}>Nome A–Z</option><option value="classe" ${filtrosEquipe.ordem === 'classe' ? 'selected' : ''}>Função</option><option value="elemento" ${filtrosEquipe.ordem === 'elemento' ? 'selected' : ''}>Elemento</option></select></label>${campos.map(([id, nome, formatar]) => {
-      const valores = new Set(atributos.map((m) => m[id]));
+      const valores = new Set(id === 'shiny' ? ['brilhante', 'normal'] : atributos.map((m) => m[id]));
       if (filtrosEquipe[id]) valores.add(filtrosEquipe[id]);
       const opcoes = [...valores].sort((a, b) => formatar(a).localeCompare(formatar(b), 'pt-BR', { numeric: true }));
       return `<label>${nome}<select data-eq-filtro="${id}"><option value="">Todos</option>${opcoes.map((v) => `<option value="${esc(v)}" ${v === filtrosEquipe[id] ? 'selected' : ''}>${esc(formatar(v))}</option>`).join('')}</select></label>`;
