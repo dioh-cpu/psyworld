@@ -47,6 +47,7 @@ import { avancarTutorialInterativo, etapaTutorialInterativo, renderTutorialInter
 import { aplicarFundoTelaSobDemanda } from './regiao1-perf-mobile.js';
 import { aplicarCamadasTela } from './regiao1-skins-v2.js';
 import { resolverAnimacaoOnirico } from './regiao1-poses.js';
+import { ARTE_PERFIL_SEMENTIL_F1 } from './regiao1-sementil-arte.js';
 import { enquadrarMediaRefugio } from './regiao1-refugio-enquadramento.js';
 import { reliquiasDe, PARTES_RELIQUIA, armaUnicaDaLinhagem, armasUnicasDe, perfilCombateEquipamento } from './regiao1-reliquias-regras.js';
 
@@ -257,6 +258,15 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       #modal-exp .inv-cadencia-grade { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
     @media (max-height: 500px) { #modal-exp .trilha-interativa { top: 104px; max-width: min(380px, 54vw); } }
+    @media (orientation:landscape) and (max-height:390px) {
+      /* Abra espaço para o inicial sem mover a seta, o botão ou a sequência da lição. */
+      #modal-exp .ref-cena > .trilha-interativa:is([data-trilha-interativa="campanha_11"],[data-trilha-interativa="campanha"]) {
+        top:48px;max-width:min(360px,54vw);padding:5px 7px;gap:5px;
+      }
+      #modal-exp .ref-cena > .trilha-interativa:is([data-trilha-interativa="campanha_11"],[data-trilha-interativa="campanha"]) p {
+        font-size:11px;line-height:1.2;
+      }
+    }
     #modal-exp .ref-dock.bloqueado { opacity: .55; }
     #modal-exp .bl { background: rgba(20,12,32,.92); border: 1.5px solid rgba(243,194,122,.34); border-radius: 10px; padding: 9px 11px; margin-bottom: 8px; font-size: 12.5px; line-height: 1.45; color: #fff3e7; text-shadow: 0 1px 2px rgba(0,0,0,.78); } #modal-exp .bl h4 { margin: 0 0 4px; font-size: 13.5px; color: #fde68a; text-shadow: 0 1px 3px rgba(0,0,0,.85); } #modal-exp .bl p { margin: 2px 0; color: #f1e7dd; }
     #modal-exp[data-tela="guilda"] .exp-corpo > .bl:not(.cw-tut-balao) { border: 1px solid rgba(243,194,122,.58) !important; border-image: none !important; border-radius: 11px; padding: 13px 15px !important; background: linear-gradient(145deg, rgba(24,14,34,.97), rgba(38,23,49,.96)) !important; animation: none !important; box-shadow: 0 4px 14px rgba(0,0,0,.32); }
@@ -343,7 +353,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     #modal-exp .ref-sprite-wrap img.ref-sprite, #modal-exp .ref-sprite-wrap video.ref-anim { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; object-position: center bottom; transform-origin: center bottom; }
     #modal-exp .ref-sprite-wrap::before { content: ''; position: absolute; left: 14%; right: 14%; bottom: 0; height: 9%; min-height: 8px; border-radius: 50%; background: radial-gradient(closest-side, rgba(0,0,0,.55), rgba(0,0,0,0)); pointer-events: none; }
     #modal-exp .ref-sprite-wrap img.ref-sprite { animation: refugio-respirar 3.4s ease-in-out infinite; }
-    #modal-exp .ref-sprite-wrap img.ref-sprite[src$="/sementil-f1-parado.webp"] { animation: none; }
+    #modal-exp .ref-sprite-wrap img.ref-sprite[data-ref-sementil-f1] { animation: none; filter:brightness(1.07); }
     #modal-exp .ref-sprite-wrap video.ref-anim { display: none; }
     #modal-exp .ref-sprite-wrap [data-ref-espelhar="1"] { scale: -1 1; }
     #modal-exp .ref-sprite-wrap video.ref-anim[data-ref-limpar-fundo] { filter: url(#cw-refugio-limpar-chroma); }
@@ -823,7 +833,10 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     if (!(target instanceof HTMLImageElement) || !target.matches('.ref-sprite[data-ref-arte-alternativa]')) return;
     const alternativa = target.dataset.refArteAlternativa;
     delete target.dataset.refArteAlternativa;
-    if (alternativa) target.src = alternativa;
+    if (alternativa) {
+      if (target.hasAttribute('data-ref-sementil-f1')) delete target.dataset.refEspelhar;
+      target.src = alternativa;
+    }
   }, true);
 
   // ---------- estado de tela ----------
@@ -949,7 +962,8 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       const tier = tierDaUnidade(m);
       const porte = listaEq.length === 1 ? 1 : ([0.68, 0.76, 0.83, 0.91, 1][tier - 1] ?? .83);
       const formaCatalogo = formaCatalogoRefugio(m);
-      const repouso = formaCatalogo ? IMG(formaCatalogo.arte) : arteRepouso(m);
+      const perfilSementil = sementilF1(m);
+      const repouso = perfilSementil ? IMG(ARTE_PERFIL_SEMENTIL_F1) : formaCatalogo ? IMG(formaCatalogo.arte) : arteRepouso(m);
       const art = esc(repouso);
       const caminhoCanonico = formaCatalogo ? null : ARTE_DA_ESPECIE[m.especie];
       const arteAlternativa = caminhoCanonico && IMG(caminhoCanonico) !== repouso
@@ -957,7 +971,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       const anim = animacaoRefugio(m, tier, formaCatalogo?.fase);
       const video = anim ? `<video class="ref-anim" muted loop autoplay playsinline preload="metadata" src="${anim.url}" ${anim.frente ? `data-ref-frente="${anim.frente}"` : ''} ${anim.espelhar ? 'data-ref-espelhar="1"' : ''} ${anim.limparFundo ? 'data-ref-limpar-fundo' : ''} aria-hidden="true"></video>` : '';
       return `<button class="ref-onirico" data-desc-ficha="${m.uid}" style="--ref-porte:${porte}" title="Abrir ficha de ${esc(m.especie)}">
-        <span class="ref-sprite-wrap"${attrsPalcoBrilhante(m)}><img class="ref-sprite" style="animation-delay:${(i * 0.45).toFixed(2)}s" src="${art}" alt="${esc(m.especie)}"${arteAlternativa}${arteRefugioEspelhada(m, art) ? ' data-ref-espelhar="1"' : ''}>${video}</span>
+        <span class="ref-sprite-wrap"${attrsPalcoBrilhante(m)}><img class="ref-sprite" style="animation-delay:${(i * 0.45).toFixed(2)}s" src="${art}" alt="${esc(m.especie)}"${arteAlternativa}${perfilSementil ? ' data-ref-sementil-f1' : ''}${perfilSementil || arteRefugioEspelhada(m, art) ? ' data-ref-espelhar="1"' : ''}>${video}</span>
         <span class="ref-tag"><b style="color:${apresentacaoElemento(m.elemento || ELEMENTO_DA_ESPECIE[m.especie]).cor}">${esc(m.especie)}</b><small>${marcaElemento(m.elemento || ELEMENTO_DA_ESPECIE[m.especie])} · Nv.${m.nivel || 1} · T${tier}</small></span>
       </button>`;
     }).join('');

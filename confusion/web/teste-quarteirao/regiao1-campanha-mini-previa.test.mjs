@@ -8,7 +8,7 @@ import { previaFase, renderPreviaFase } from './regiao1-campanha-mini-previa.js'
 test('mostra todas as ondas reais e só recomenda multiplicadores acima de 1', () => {
   const fase = capitulos[0].fases[0];
   const { ondas, ataques } = previaFase(fase);
-  assert.deepEqual(ondas.map((onda) => onda.map(({ nome }) => nome)), [['Xistolim'], ['Tatuveludo']]);
+  assert.deepEqual(ondas.map((onda) => onda.map(({ nome }) => nome)), [['Tatuveludo'], ['Olarinho', 'Tatuveludo']]);
   for (const dica of ataques) {
     const vantagens = ondas.flat().filter(({ elemento }) => multElemento(dica.ataque, elemento) > 1);
     assert.equal(vantagens.length, dica.cobertura);

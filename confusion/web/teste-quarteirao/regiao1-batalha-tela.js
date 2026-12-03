@@ -15,6 +15,7 @@ import { ARTE_DA_ESPECIE, LINHAS } from '../species.js';
 import { pref, proximaVelocidade } from './regiao1-sfx.js';
 import { resolverEncontroCatalogo, SUBSTITUTO_R1 } from './regiao1-encontros-regras.js';
 import { arteAtaque, criarPose, criarLoopAnimacao } from './regiao1-poses.js';
+import { ARTE_PERFIL_SEMENTIL_F1 } from './regiao1-sementil-arte.js';
 import { ehBrilhante, marcarBrilhante, attrsBrilhante, previaBrilhanteAtiva } from './regiao1-brilhante.js';
 import { bonusInimigoShiny, sortearInimigosShiny } from './regiao1-mutacao-regras.js';
 import { NOME_ELEMENTO } from '../core.js';
@@ -453,6 +454,13 @@ export function spriteNoCampo(u, artes) {
   };
 }
 
+export function spriteVisualArena(u, artes) {
+  const sprite = spriteNoCampo(u, artes);
+  if (u.especie !== 'Sementil' || sprite.forma !== 1) return sprite;
+  // O arquivo inteiro olha à esquerda: só o aliado precisa de espelho.
+  return { ...sprite, src: `../../../${ARTE_PERFIL_SEMENTIL_F1}`, srcRetrato: null, escalaX: u.lado === 'a' ? -1 : 1 };
+}
+
 export function criarArena(host, { artes = {} } = {}) {
   injetar(); host.classList.add('arena');
   host.innerHTML = '<div class="tb-campo"></div><div class="tb-topo"><div class="tb-tit"></div><div class="tb-ordem"></div><div class="tb-btns"></div></div><div class="tb-domador" hidden></div><div class="tb-fila"></div><div class="tb-base"></div><div class="tb-sobre"></div>';
@@ -475,7 +483,7 @@ export function criarArena(host, { artes = {} } = {}) {
     const [xDesktop, alturaDesktop] = solo ? [xSolo, 68] : POSICOES_DESKTOP[u.lado][vaga];
     const [xRetrato, alturaRetrato] = solo ? [xSolo, 68] : POSICOES_RETRATO[u.lado][vaga];
     const frente = vaga % 2 === 1;
-    const sprite = spriteNoCampo(u, opArt);
+    const sprite = spriteVisualArena(u, opArt);
     const elemento = Object.hasOwn(NOME_ELEMENTO, u.elemento) ? u.elemento : 'neutro';
     const el = document.createElement('button'); el.className = `un ${u.lado}${frente ? ' frente' : ''}${entrando ? ' entrando' : ''}`; el.dataset.un = u.id; el.dataset.especie = u.especie; if (sprite.srcRetrato) el.dataset.poseRetrato = '1'; if (u.chefe) { el.dataset.chefe = '1'; el.dataset.elemento = elemento; }
     if (u.brilhante) marcarBrilhante(el, u.especie); // mesmo quadro-chave e caixa; só a paleta muda
@@ -505,7 +513,7 @@ export function criarArena(host, { artes = {} } = {}) {
     const imagem = el.querySelector('.un-fig img');
     imagem.addEventListener('load', () => recortar(imagem));
     // pose de ataque da forma em uso (voltada para a direita; inimigos espelhados), pronta para o momento do golpe
-    const srcAtaque = arteAtaque(u.especie, u.arte || arteRaiz(u.especie, opArt));
+    const srcAtaque = u.especie === 'Sementil' && sprite.forma === 1 ? null : arteAtaque(u.especie, u.arte || arteRaiz(u.especie, opArt));
     if (srcAtaque) { el._pose = criarPose({ fig: el.querySelector('.un-fig'), base: imagem, src: srcAtaque, lado: u.lado, escalaX: sprite.escalaX, zoom: sprite.zoom, bbox: () => bboxCache.get(imagem.currentSrc || imagem.src), especie: u.especie }); imagem.addEventListener('load', () => el._pose.preparar(), { once: true }); }
     // forma da evolução em uso (1/2/3): pelo save ou pela arte (…/0N.png) — cada forma toca o próprio loop
     el._anim = criarLoopAnimacao({ fig: el.querySelector('.un-fig'), base: imagem, especie: u.especie, lado: u.lado, forma: sprite.forma });

@@ -258,6 +258,26 @@ const CARTOES_DE_HABILIDADE = new Map([
   ['raiz_viva', 'raiz-viva'],
   ['espora_verde', 'espora-verde'],
   ['broto_fertil', 'broto-fertil'],
+  // Quadros dos VFX exclusivos das demais linhagens iniciais e sazonais.
+  ['raio_dourado', 'raio-dourado'],
+  ['chama_solar', 'chama-solar'],
+  ['aurora', 'aurora'],
+  ['pancada_abobora', 'pancada-abobora'],
+  ['casca_encantada', 'casca-encantada'],
+  ['muralha_ramas', 'muralha-ramas'],
+  ['chama_gentil', 'chama-gentil'],
+  ['vigilia_velas', 'vigilia-velas'],
+  ['procissao_luz', 'procissao-luz'],
+  ['sopro_etereo', 'sopro-etereo'],
+  ['veu_lamento', 'veu-lamento'],
+  ['retorno_alma', 'retorno-alma'],
+  ['badalada', 'badalada'],
+  ['egide_noturna', 'egide-noturna'],
+  ['noite_imaculada', 'noite-imaculada'],
+  ['mordida_umbral', 'mordida-umbral'],
+  ['chama_violeta', 'chama-violeta'],
+  ['veu_noturno', 'veu-noturno'],
+  ['chama_noturna', 'chama-noturna'],
 ]);
 
 // Registro explícito: somente imagens de golpes realmente entregues geram URL.

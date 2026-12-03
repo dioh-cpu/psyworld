@@ -1,4 +1,5 @@
 import { permiteHabilidadeAuto } from './regiao1-auto-habilidades.js';
+import { melhorarKitPelaForma, resolverTecnicaEvoluida } from './regiao1-habilidades-formas.js';
 import { adiantarSupremaMini, INDICE_SUPREMA_MINI, configurarSupremaMini, estadoSupremaMini, concluirTurnoSupremaMini } from './regiao1-mini-suprema.js';
 // Regras do modo Estratégia (sem DOM, testáveis em Node). Genérico: rotas, inimigos, obras e papéis vêm dos dados da região.
 //  - Combate por turnos 6 contra 6, com papéis: ataque (dano), defesa (atrai golpes e resiste), suporte (cura aliados).
@@ -105,10 +106,15 @@ export function criarUnidade({ id, especie, nivel, lado, papeis = {}, bonus = {}
   };
   const s = statsDoNivel(nivel, papel, curvaNivelMiniPiloto ? cls : null, baseClasseMini && lado === 'a' ? cls : null, especie);
   const hpMax = Math.round(s.hp * (1 + bTotal.hp));
+  const kitBase = kitDe(especie, papel, elemento, HABILIDADES_DA_ESPECIE[especie] || []);
+  const forma = { forma: formaEfetivaUnidade, classe: cls };
+  const kit = lado === 'a'
+    ? melhorarKitPelaForma(resolverTecnicaEvoluida(kitBase, { ...forma, especie, elemento, tier: tEfetivo }), forma)
+    : kitBase;
   const unidade = {
     id, especie, nivel, lado, papel, classe: cls, tier: tEfetivo, estrelas: estEfetivas, formaFase: formaEfetivaUnidade, elemento, cadencia: cat.cadencia || cadenciaEfetiva, categoriaPoder: cat.categoria,
     habilidades: HABILIDADES_DA_ESPECIE[especie] || ['Golpe'],
-    kit: kitDe(especie, papel, elemento, HABILIDADES_DA_ESPECIE[especie] || []), cd: [0, 0, 0], efeitos: {},
+    kit, cd: [0, 0, 0], efeitos: {},
     hpMax, hp: hpMax, atk: Math.round(s.atk * (1 + bTotal.atk)), def: Math.round(s.def * (1 + bTotal.def)),
     defendendo: false, recarga: 0,
     ...(curvaNivelMiniPiloto ? { velocidadeNivel: velocidadeNivelPiloto(nivel, cls, estEfetivas) } : {}),
@@ -205,7 +211,7 @@ const aliadosDe = (b, u) => (u.lado === 'a' ? b.aliados : b.inimigos);
 export const temEfeito = (u, id) => Boolean(u.efeitos?.[id]);
 // ataque e defesa efetivos, com buffs e debuffs
 const NOMES_EF = { atk: ['ataque_alto', 'ataque_baixo'], def: ['defesa_alta', 'defesa_baixa'] };
-const efetivo = (u, k) => { const [na, nb] = NOMES_EF[k] || [`${k}_alto`, `${k}_baixo`]; const alto = temEfeito(u, na) || temEfeito(u, `${k}_alto`) ? 0.3 : 0, baixo = temEfeito(u, nb) || temEfeito(u, `${k}_baixo`) || temEfeito(u, `${k}_baixa`) ? 0.3 : 0; return Math.max(1, u[k] * (1 + alto - baixo)); };
+const efetivo = (u, k) => { const [na, nb] = NOMES_EF[k] || [`${k}_alto`, `${k}_baixo`]; const buff = u.efeitos?.[na] || u.efeitos?.[`${k}_alto`]; const alto = buff ? 0.3 * (buff.fatorForma ?? 1) : 0, baixo = temEfeito(u, nb) || temEfeito(u, `${k}_baixo`) || temEfeito(u, `${k}_baixa`) ? 0.3 : 0; return Math.max(1, u[k] * (1 + alto - baixo)); };
 
 function iniciarRodada(b) {
   // A Mini usa iniciativa por velocidade de nível. Outros modos
@@ -254,9 +260,9 @@ function aplicarEfeito(alvo, fonte, e, rng) {
   if (e.id === 'sangramento') valor = Math.max(2, Math.round(fonte.atk * (e.valorMult || 0.45)));
   else if (e.id === 'queimadura') valor = Math.max(3, Math.round(fonte.atk * 0.6));
   else if (e.id === 'veneno') valor = Math.max(3, Math.round(alvo.hpMax * 0.05));
-  else if (e.id === 'regeneracao') valor = Math.max(2, Math.round(alvo.hpMax * 0.07));
+  else if (e.id === 'regeneracao') valor = Math.max(2, Math.round(alvo.hpMax * 0.07 * (e.fatorForma ?? 1)));
   // efeito em si mesmo ganha +1 porque o turno de quem usou termina logo em seguida
-  (alvo.efeitos ||= {})[e.id] = { turnos: (e.turnos || 2) + (alvo === fonte ? 1 : 0), valor, fonte: fonte.id };
+  (alvo.efeitos ||= {})[e.id] = { turnos: (e.turnos || 2) + (alvo === fonte ? 1 : 0), valor, fonte: fonte.id, ...(e.fatorForma == null ? {} : { fatorForma: e.fatorForma }) };
   // Velocidade = redução de recarga na hora: a cada 50% tira 1 turno das habilidades em recarga do alvo (100% = 2 turnos).
   // A habilidade que está sendo usada agora não conta (senão o próprio buff se recarregaria).
   const velocidade = e.velocidade ?? def.velocidade;

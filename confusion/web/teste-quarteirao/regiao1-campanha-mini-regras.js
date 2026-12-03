@@ -371,15 +371,15 @@ function montarInimigosFase(cap, faseNum, nivel, tipo, elementoRegiao) {
 // para que qualquer inicial de conta nova possa vencer antes das 10 invocações grátis.
 // Da 1-2 em diante vale o time de 4.
 export const CALIBRACAO_ONDAS_CAP1 = {
-  1: { qtds: [1, 2], nvs: [1, 1], especies: [['Xistolim'], ['Tatuveludo', 'Xistolim']], bonus: { atk: -0.4 }, bonusPorVaga: { '1:1': { atk: -0.8, hp: -0.25 } } },
-  2: { qtds: [2, 2], nvs: [6, 7], especies: [['Tatuveludo', 'Xistolim'], ['Fanalino', 'Cervomusgo']] },
-  3: { qtds: [2, 3], nvs: [6, 7], especies: [['Fanalino', 'Xistolim'], ['Tatuveludo', 'Cervomusgo', 'Xistolim']] },
-  4: { qtds: [2, 2, 3], nvs: [8, 9, 10], especies: [['Xistolim', 'Cervomusgo'], ['Fanalino', 'Xistolim'], ['Cervomusgo', 'Xistolim', 'Tatuveludo']] },
-  5: { qtds: [2, 2, 3], nvs: [11, 12, 13], especies: [['Cervomusgo', 'Fanalino'], ['Fanalino', 'Xistolim'], ['Cobrabúfalo', 'Cervomusgo', 'Cervomusgo']] },
-  6: { qtds: [2, 2, 3], nvs: [15, 16, 17], especies: [['Cervomusgo', 'Xistolim'], ['Fanalino', 'Cervomusgo'], ['Xistolim', 'Cobrabúfalo', 'Cervomusgo']] },
-  7: { qtds: [2, 2, 3], nvs: [16, 17, 19], especies: [['Fanalino', 'Cervomusgo'], ['Cervomusgo', 'Fanalino'], ['Cobrabúfalo', 'Xistolim', 'Cervomusgo']] },
-  8: { qtds: [2, 3, 3], nvs: [19, 21, 22], especies: [['Xistolim', 'Fanalino'], ['Cervomusgo', 'Xistolim', 'Cervomusgo'], ['Cobrabúfalo', 'Cervomusgo', 'Xistolim']] },
-  9: { qtds: [2, 3, 3], nvs: [21, 23, 24], especies: [['Cervomusgo', 'Xistolim'], ['Fanalino', 'Cervomusgo', 'Xistolim'], ['Cobrabúfalo', 'Cervomusgo', 'Xistolim']] },
+  1: { qtds: [1, 2], nvs: [1, 1], especies: [['Tatuveludo'], ['Olarinho', 'Tatuveludo']], bonus: { atk: -0.4 }, bonusPorVaga: { '1:1': { atk: -0.8, hp: -0.25 } } },
+  2: { qtds: [2, 2], nvs: [6, 7], especies: [['Salinho', 'Pexinho'], ['Hortinha', 'Coralito']], bonus: { atk: -0.12, hp: -0.06 } },
+  3: { qtds: [2, 3], nvs: [6, 7], especies: [['Peninha', 'Vermelita'], ['Cindrinha', 'Peninha', 'Vermelita']], bonus: { atk: -0.22, hp: -0.10 } },
+  4: { qtds: [2, 2, 3], nvs: [8, 9, 10], especies: [['Manguito', 'Mentinho'], ['Mentinho', 'Manguito'], ['Manguito', 'Mentinho', 'Mentinho']] },
+  5: { qtds: [2, 2, 3], nvs: [11, 12, 13], especies: [['Fendita', 'Salinho'], ['Peninha', 'Mentinho'], ['Tatuveludo', 'Cindrinha', 'Manguito']] },
+  6: { qtds: [2, 2, 3], nvs: [15, 16, 17], especies: [['Olarinho', 'Tatuveludo'], ['Fendita', 'Barrinho'], ['Tatuveludo', 'Olarinho', 'Fendita']] },
+  7: { qtds: [2, 2, 3], nvs: [16, 17, 19], especies: [['Mantinha', 'Hortinha'], ['Salinho', 'Nacarito'], ['Coralito', 'Pexinho', 'Mantinha']] },
+  8: { qtds: [2, 3, 3], nvs: [19, 21, 22], especies: [['Brasito', 'Peninha'], ['Vermelita', 'Cindrinha', 'Peninha'], ['Brasito', 'Magmita', 'Vermelita']] },
+  9: { qtds: [2, 3, 3], nvs: [21, 23, 24], especies: [['Mentinho', 'Manguito'], ['Manguito', 'Mentinho', 'Mentinho'], ['Mentinho', 'Manguito', 'Manguito']] },
   10: { qtds: [2, 3, 3], nvs: [23, 24, 24], especies: [['Xistolim', 'Cervomusgo'], ['Cervomusgo', 'Fanalino', 'Xistolim'], ['CHEFE', 'Xistolim', 'Cervomusgo']] },
 };
 
@@ -421,7 +421,8 @@ function aplicarCalibracaoCap2a12(ondas, cap, faseNum, tipo) {
 function montarOndasFase(cap, faseNum, nivel, tipo, elementoRegiao) {
   if (cap === 1 && tipo !== 'escondida' && CALIBRACAO_ONDAS_CAP1[faseNum]) {
     const cfg = CALIBRACAO_ONDAS_CAP1[faseNum];
-    const forma = faseNum >= 9 ? 2 : 1;
+    // Formas base na trilha inicial; a batalha de chefe mantém o roster aprovado.
+    const forma = faseNum === 10 ? 2 : 1;
     return cfg.qtds.map((qtd, w) => {
       const nv = cfg.nvs[w];
       const ehFinal = w === cfg.qtds.length - 1;

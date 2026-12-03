@@ -16,10 +16,10 @@ function efeitoTexto(e) {
     case 'sangramento': return `Causa ${pct(e.valorMult || .45)} do Ataque de quem usou em dano por turno (mín. 2).`;
     case 'queimadura': return 'Causa 60% do Ataque de quem usou em dano por turno (mín. 3).';
     case 'veneno': return 'Causa 5% do HP máximo do alvo em dano por turno (mín. 3).';
-    case 'regeneracao': return 'Recupera 7% do HP máximo do alvo por turno (mín. 2, limitado ao HP perdido).';
-    case 'ataque_alto': return 'Aumenta o Ataque em 30%.';
+    case 'regeneracao': return `Recupera ${pct(.07 * (e.fatorForma ?? 1))} do HP máximo do alvo por turno (mín. 2, limitado ao HP perdido).`;
+    case 'ataque_alto': return `Aumenta o Ataque em ${pct(.3 * (e.fatorForma ?? 1))}.`;
     case 'ataque_baixo': return 'Reduz o Ataque em 30%.';
-    case 'defesa_alta': return 'Aumenta a Defesa em 30%.';
+    case 'defesa_alta': return `Aumenta a Defesa em ${pct(.3 * (e.fatorForma ?? 1))}.`;
     case 'defesa_baixa': return 'Reduz a Defesa em 30%.';
     case 'atordoamento':
     case 'congelamento': return 'Impede o alvo de agir.';

@@ -1,5 +1,6 @@
 // A quarta habilidade existe apenas na formação aliada da Campanha Mini.
 // Seu contador não é a recarga comum (que pode ser encurtada por equipamento).
+import { melhorarKitPelaForma } from './regiao1-habilidades-formas.js';
 import { arteSupremaElemental } from './regiao1-supremas-elementais.js';
 export const INDICE_SUPREMA_MINI = 3;
 const ATAQUES_PARA_LIBERAR = 2;
@@ -27,7 +28,8 @@ export function configurarSupremaMini(u) {
   } : deClasse[classe];
   // Visual pelo elemento (T1–T4): clipe e ícone das artes do usuário; Abyssar mantém uma Suprema própria.
   const arte = arteSupremaElemental({ especie: u.especie, elemento: u.elemento, classe, tier: u.tier, tipo: hab.tipo });
-  u.kit = [...kit, { ...comum, ...hab, ...(arte ? { arteSuprema: arte } : {}) }];
+  const poder = u.especie === 'Abyssar' ? hab : melhorarKitPelaForma([hab], { forma: u.formaFase, classe })[0];
+  u.kit = [...kit, { ...comum, ...poder, ...(arte ? { arteSuprema: arte } : {}) }];
   u.supremaMini = { ataques: 0, recarga: 0 };
 }
 
