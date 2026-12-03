@@ -5,8 +5,8 @@
     "modo": "RGBA",
     "margem_minima": 0.2
   },
-  "linhagens": 7,
-  "pngs": 23,
+  "linhagens": 9,
+  "pngs": 29,
   "artes": [
     {
       "tier": "T1",
@@ -214,6 +214,60 @@
       "nome": "Frimantél",
       "exclusivo_banner": false,
       "caminho": "Dragões novos banner png/T3/frimantel/frimantel-f3-frimantel.png"
+    },
+    {
+      "tier": "T1",
+      "especie": "Siltarro",
+      "slug": "siltarro",
+      "forma": "F1",
+      "nome": "Torrãozito",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/T1/siltarro/siltarro-f1-torraozito.png"
+    },
+    {
+      "tier": "T1",
+      "especie": "Siltarro",
+      "slug": "siltarro",
+      "forma": "F2",
+      "nome": "Arenacouro",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/T1/siltarro/siltarro-f2-arenacouro.png"
+    },
+    {
+      "tier": "T1",
+      "especie": "Siltarro",
+      "slug": "siltarro",
+      "forma": "F3",
+      "nome": "Siltarro",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/T1/siltarro/siltarro-f3-siltarro.png"
+    },
+    {
+      "tier": "T3",
+      "especie": "Vispaflor",
+      "slug": "vispaflor",
+      "forma": "F1",
+      "nome": "Petalume",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/T3/vispaflor/vispaflor-f1-petalume.png"
+    },
+    {
+      "tier": "T3",
+      "especie": "Vispaflor",
+      "slug": "vispaflor",
+      "forma": "F2",
+      "nome": "Nectáurea",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/T3/vispaflor/vispaflor-f2-nectaurea.png"
+    },
+    {
+      "tier": "T3",
+      "especie": "Vispaflor",
+      "slug": "vispaflor",
+      "forma": "F3",
+      "nome": "Vispaflor",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/T3/vispaflor/vispaflor-f3-vispaflor.png"
     }
   ]
 }
