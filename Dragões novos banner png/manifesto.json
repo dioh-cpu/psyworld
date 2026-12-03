@@ -5,8 +5,8 @@
     "modo": "RGBA",
     "margem_minima": 0.2
   },
-  "linhagens": 29,
-  "pngs": 95,
+  "linhagens": 31,
+  "pngs": 102,
   "artes": [
     {
       "tier": "T1",
@@ -862,6 +862,69 @@
       "nome": "Dunastre",
       "exclusivo_banner": false,
       "caminho": "Dragões novos banner png/T1/dunarisco/dunarisco-f3-dunastre.png"
+    },
+    {
+      "tier": "T5",
+      "especie": "Aurora-Férrea",
+      "slug": "aurora-ferrea",
+      "forma": "F1",
+      "nome": "Cobreol",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/T5/aurora-ferrea/aurora-ferrea-f1-cobreol.png"
+    },
+    {
+      "tier": "T5",
+      "especie": "Aurora-Férrea",
+      "slug": "aurora-ferrea",
+      "forma": "F2",
+      "nome": "Solferro",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/T5/aurora-ferrea/aurora-ferrea-f2-solferro.png"
+    },
+    {
+      "tier": "T5",
+      "especie": "Aurora-Férrea",
+      "slug": "aurora-ferrea",
+      "forma": "F3",
+      "nome": "Auricendra",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/T5/aurora-ferrea/aurora-ferrea-f3-auricendra.png"
+    },
+    {
+      "tier": "T5",
+      "especie": "Aurora-Férrea",
+      "slug": "aurora-ferrea",
+      "forma": "F4",
+      "nome": "Heliocoroa",
+      "exclusivo_banner": true,
+      "caminho": "Dragões novos banner png/T5/aurora-ferrea/aurora-ferrea-f4-heliocoroa-banner.png"
+    },
+    {
+      "tier": "T3",
+      "especie": "Riscântara",
+      "slug": "riscantara",
+      "forma": "F1",
+      "nome": "Pintical",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/T3/riscantara/riscantara-f1-pintical.png"
+    },
+    {
+      "tier": "T3",
+      "especie": "Riscântara",
+      "slug": "riscantara",
+      "forma": "F2",
+      "nome": "Talharrisco",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/T3/riscantara/riscantara-f2-talharrisco.png"
+    },
+    {
+      "tier": "T3",
+      "especie": "Riscântara",
+      "slug": "riscantara",
+      "forma": "F3",
+      "nome": "Azulcorte",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/T3/riscantara/riscantara-f3-azulcorte.png"
     }
   ]
 }
