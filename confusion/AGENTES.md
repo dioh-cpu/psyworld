@@ -1,5 +1,11 @@
 # Confusion Waves — divisão de trabalho entre agentes
 
+## Bônus de Death Time — 3 de dezembro de 2026
+
+- Abyssar aplica três turnos de Pânico: +50% de Velocidade reduz recargas em andamento uma vez; +10 pontos de crítico; roubo de 15% do HP efetivamente retirado nos golpes comuns. Sangramento, recarga do Death Time e clipe preservados.
+- Provoca todos os adversários vivos por três turnos deles, forçando golpes que escolhem alvo para o Abyssar enquanto vivo. Ataques que já acertam todos não mudam. A Suprema avança uma etapa por uso de Death Time (primeira carga ou recarga). Sua própria cura continua em 10%.
+- Sem migração. Para reverter, reverter este PR na `lab`, preservando #421–#423.
+
 ## Perseguição do Abyssar — 3 de dezembro de 2026
 
 - Até três inimigos vivos sorteados por uso, sem adicionar alvos nos reinícios. Cinco golpes, efeitos, recarga e Suprema inalteradas. Os cortes em vídeo aparecem uma vez por alvo atingido, não na formação inteira.

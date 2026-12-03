@@ -1,4 +1,4 @@
-import { INDICE_SUPREMA_MINI, configurarSupremaMini, estadoSupremaMini, concluirTurnoSupremaMini } from './regiao1-mini-suprema.js';
+import { adiantarSupremaMini, INDICE_SUPREMA_MINI, configurarSupremaMini, estadoSupremaMini, concluirTurnoSupremaMini } from './regiao1-mini-suprema.js';
 // Regras do modo Estratégia (sem DOM, testáveis em Node). Genérico: rotas, inimigos, obras e papéis vêm dos dados da região.
 //  - Combate por turnos 6 contra 6, com papéis: ataque (dano), defesa (atrai golpes e resiste), suporte (cura aliados).
 //  - Expedição: rota com fases progressivas; cada vitória paga material UMA vez e pode liberar um Onírico novo.
@@ -256,8 +256,10 @@ function aplicarEfeito(alvo, fonte, e, rng) {
   (alvo.efeitos ||= {})[e.id] = { turnos: (e.turnos || 2) + (alvo === fonte ? 1 : 0), valor, fonte: fonte.id };
   // Velocidade = redução de recarga na hora: a cada 50% tira 1 turno das habilidades em recarga do alvo (100% = 2 turnos).
   // A habilidade que está sendo usada agora não conta (senão o próprio buff se recarregaria).
-  if (def.velocidade && alvo.cd) {
-    const menos = Math.floor(def.velocidade / 0.5 + 1e-9);
+  const velocidade = e.velocidade ?? def.velocidade;
+  if (e.id === 'panico') Object.assign(alvo.efeitos[e.id], { critico: e.critico, rouboVida: e.rouboVida });
+  if (velocidade && alvo.cd) {
+    const menos = Math.floor(velocidade / 0.5 + 1e-9);
     alvo.cd = alvo.cd.map((c, i) => (alvo === fonte && i === fonte.idxEmUso ? c : Math.max(0, c - menos)));
     alvo.recarga = Math.max(...alvo.cd);
   }
@@ -351,8 +353,10 @@ export function atorAtual(b) {
   }
   return null;
 }
+const alvoProvocador = (u, alvos) => alvos.find(a => a.id === u.efeitos?.provocado?.fonte && a.hp > 0);
 function escolherAlvo(b, u, rng) {
   const alvos = vivos(inimigosDe(b, u));
+  const provocador = alvoProvocador(u, alvos); if (provocador) return provocador;
   // provocação atrai com peso 8; defesa, 4; os demais, 1
   const pesos = alvos.map((a) => (temEfeito(a, 'provocacao') ? 8 : a.papel === 'defesa' ? 4 : 1));
   let t = rng() * pesos.reduce((x, y) => x + y, 0);
@@ -366,7 +370,8 @@ function dano(b, u, alvo, mult, rng, opc = {}) {
   const el = multElemento(u.elemento, alvo.elemento);
   let base = (efetivo(u, 'atk') + (opc.atkElemental || 0)) * mult * el * (0.9 + rng() * 0.2);
   // O dano extra e a rolagem por impacto permanecem os mesmos.
-  const critico = b.campanhaMini ? chanceCriticoCampanhaMini(u.classe, u.equip?.critico) : u.equip?.critico;
+  const bonusCritico = (u.equip?.critico || 0) + (u.efeitos?.panico?.critico || 0);
+  const critico = b.campanhaMini ? chanceCriticoCampanhaMini(u.classe, bonusCritico) : Math.min(1, bonusCritico);
   if (critico && rng() < critico) { base *= 1.5 + (u.equip?.danoCritico || 0); if (opc.info) opc.info.critico = true; }
   const reduz = efetivo(alvo, 'def') * (alvo.defendendo ? 1.1 : 0.55) * (1 - (opc.ignorarDef || 0));
   return Math.max(2, Math.round(base - reduz));
@@ -474,6 +479,9 @@ export function executar(b, acao, rng) {
       for (const e of hab.efeitos || []) { const ok = aplicarEfeito(a, u, e, rng); if (ok) { r.efeitos.push(ok); estender(a, ok); } }
       ev.alvos.push(r);
     }
+    if (hab.provocaInimigos) {
+      ev.provocados = inimigos.filter(a => aplicarEfeito(a, u, { id: 'provocado', turnos: hab.provocaInimigos }, rng)).map(a => a.id);
+    }
     ev.alvo = ev.alvos[0]?.id; ev.valor = ev.alvos[0]?.valor || 0;
     if (!caido) b.log.push(`${u.especie} usou ${hab.nome}${hab.alvo === 'si' ? '' : hab.alvo === 'aliados' ? ' no grupo' : ''}${ev.valor ? ` (+${ev.valor})` : ''}.`);
   } else if (tipo === 'esperar') {
@@ -483,7 +491,8 @@ export function executar(b, acao, rng) {
     u.defendendo = true; ev.tipo = 'defender'; ev.alvo = u.id; ev.alvos = [{ id: u.id, valor: 0, efeitos: [] }];
     b.log.push(`${u.especie} se defende.`);
   } else {
-    const principal = alvoPorId(acao.alvo, inimigos) || escolherAlvo(b, u, rng);
+    const provocador = alvoProvocador(u, inimigos);
+    const principal = provocador || alvoPorId(acao.alvo, inimigos) || escolherAlvo(b, u, rng);
     ev.tipo = hab ? 'habilidade' : 'atacar'; ev.distancia = Boolean(hab?.distancia); ev.roubo = 0;
     // Um golpe: dano, parte pela vida máxima (limitada em chefes), efeitos da habilidade e, no modo de pânico, roubo de vida e sangramento
     const armaAmp = armaDe(u, idx, 'amplificar_suprema'), armaPen = armaDe(u, idx, 'ignorar_defesa'), armaPerf = armaDe(u, idx, 'perfuracao');
@@ -515,7 +524,7 @@ export function executar(b, acao, rng) {
       }
       const pan = u.efeitos?.panico && EFEITOS.panico;
       if (pan) {
-        const c = hab?.curaDanoEfetivo ? 0 : Math.min(u.hpMax - u.hp, Math.round(r.perdido * pan.rouboVida)); u.hp += c; ev.roubo += c; registrarEstatistica(b, u.id, 'hpRecuperado', c);
+        const c = hab?.curaDanoEfetivo || u.efeitos.panico.rouboVida != null ? 0 : Math.min(u.hpMax - u.hp, Math.round(r.perdido * pan.rouboVida)); u.hp += c; ev.roubo += c; registrarEstatistica(b, u.id, 'hpRecuperado', c);
         if (a.hp > 0 && !hab?.efeitos?.some((e) => e.chanceFixa && e.id === 'sangramento')) { const ok = aplicarEfeito(a, u, { id: 'sangramento', ...pan.sangraNoGolpe }, rng); if (ok && !rr.efeitos.includes(ok)) rr.efeitos.push(ok); }
       }
       ev.alvos.push(rr); return rr;
@@ -525,7 +534,7 @@ export function executar(b, acao, rng) {
       // Sorteia o grupo uma vez, sem reposição; os reinícios não alcançam um quarto inimigo.
       const grupo = hab.maxAlvos ? [] : null;
       if (grupo) {
-        const candidatos = [...inimigos];
+        const candidatos = provocador ? [provocador] : [...inimigos];
         while (candidatos.length && grupo.length < hab.maxAlvos) {
           grupo.push(candidatos.splice(Math.floor(rng() * candidatos.length) % candidatos.length, 1)[0]);
         }
@@ -536,7 +545,7 @@ export function executar(b, acao, rng) {
         for (let g = 0; g < (hab.golpes || 1); g++) {
           const vivosI = vivos(inimigosDe(b, u)); if (!vivosI.length) break;
           const vazias = Math.min(3, Math.max(0, 4 - vivosI.length));
-          const elegiveis = grupo ? vivos(grupo) : vivosI;
+          const elegiveis = grupo ? vivos(grupo) : provocador?.hp > 0 ? [provocador] : vivosI;
           if (!elegiveis.length) break;
           const a = (grupo && !rep && grupo[g]?.hp > 0 ? grupo[g] : null)
             || elegiveis[Math.floor(rng() * elegiveis.length) % elegiveis.length];
@@ -551,8 +560,9 @@ export function executar(b, acao, rng) {
       ev.area = alvos.length > 1;
       for (const a of alvos) golpear(a, hab ? hab.mult : 1);
     }
-    if (hab?.curaDanoEfetivo && u.hp > 0) {
-      const c = Math.min(u.hpMax - u.hp, Math.round(danoEfetivoTotal * hab.curaDanoEfetivo));
+    const rouboFixo = hab?.curaDanoEfetivo ?? u.efeitos?.panico?.rouboVida ?? 0;
+    if (rouboFixo && u.hp > 0) {
+      const c = Math.min(u.hpMax - u.hp, Math.round(danoEfetivoTotal * rouboFixo));
       if (c > 0) {
         u.hp += c; ev.roubo += c;
         registrarEstatistica(b, u.id, 'hpRecuperado', c);
@@ -567,7 +577,9 @@ export function executar(b, acao, rng) {
     if (ev.alvos.some((x) => x.efeitos.length)) b.log.push(`Efeitos: ${ev.alvos.flatMap((x) => x.efeitos).map((id) => EFEITOS[id].nome).join(', ')}.`);
   }
   b.evento = ev;
-  fimDoTurno(u, { ataque: (ev.tipo === 'atacar' || ev.tipo === 'habilidade') && ev.alvos.length > 0, usou: Boolean(hab?.supremaMini) }); b.fila.shift();
+  fimDoTurno(u, { ataque: (ev.tipo === 'atacar' || ev.tipo === 'habilidade') && ev.alvos.length > 0, usou: Boolean(hab?.supremaMini) });
+  if (hab?.adiantaSuprema) adiantarSupremaMini(u, hab.adiantaSuprema);
+  b.fila.shift();
   if (b.domador && u.lado === 'a') agirDomador(b, rng);
   verificarFuria(b); reforcar(b); verificarFim(b);
   if (b.log.length > 40) b.log = b.log.slice(-40);
@@ -619,7 +631,7 @@ export function decidir(b, u, rng) {
   if (!u) return { tipo: 'atacar' };
   const vivosA = vivos(aliadosDe(b, u)), inim = vivos(inimigosDe(b, u));
   const taticoMini = b.campanhaMini && u.lado === 'i' && inim.length > 1 &&
-    !inim.some((a) => temEfeito(a, 'provocacao'));
+    !alvoProvocador(u, inim) && !inim.some((a) => temEfeito(a, 'provocacao'));
   const chanceTatica = 0.1; // evitar foco perfeito de toda a onda e preservar o ritmo inicial.
   const pode = (h, i) => (h.supremaMini ? estadoSupremaMini(u)?.liberada : (u.cd?.[i] || 0) === 0) && !temEfeito(u, 'silencio');
   const ferida = vivosA.reduce((m, a) => Math.min(m, a.hp / a.hpMax), 1), debuffs = vivosA.some((a) => Object.keys(a.efeitos || {}).some((id) => EFEITOS[id]?.debuff));
