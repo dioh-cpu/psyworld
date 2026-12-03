@@ -370,7 +370,7 @@ function montarInimigosFase(cap, faseNum, nivel, tipo, elementoRegiao) {
 // para que qualquer inicial de conta nova possa vencer antes das 10 invocações grátis.
 // Da 1-2 em diante vale o time de 4.
 export const CALIBRACAO_ONDAS_CAP1 = {
-  1: { qtds: [1, 1], nvs: [1, 1], especies: [['Xistolim'], ['Tatuveludo']], bonus: { atk: -0.4 } },
+  1: { qtds: [1, 2], nvs: [1, 1], especies: [['Xistolim'], ['Tatuveludo', 'Xistolim']], bonus: { atk: -0.4 }, bonusPorVaga: { '1:1': { atk: -0.8, hp: -0.25 } } },
   2: { qtds: [2, 2], nvs: [6, 7], especies: [['Tatuveludo', 'Xistolim'], ['Fanalino', 'Cervomusgo']] },
   3: { qtds: [2, 3], nvs: [6, 7], especies: [['Fanalino', 'Xistolim'], ['Tatuveludo', 'Cervomusgo', 'Xistolim']] },
   4: { qtds: [2, 2, 3], nvs: [8, 9, 10], especies: [['Xistolim', 'Cervomusgo'], ['Fanalino', 'Xistolim'], ['Cervomusgo', 'Xistolim', 'Tatuveludo']] },
@@ -431,7 +431,8 @@ function montarOndasFase(cap, faseNum, nivel, tipo, elementoRegiao) {
         } else {
           const sp = cfg.especies?.[w]?.[k] || ESPECIES_R1_SELVAGENS[(faseNum + w * 2 + k) % ESPECIES_R1_SELVAGENS.length];
           const el = ELEMENTO_DA_ESPECIE[sp] || elementoRegiao;
-          lista.push([sp, nv, el, { forma, ...(cfg.bonus ? { bonus: { ...cfg.bonus } } : {}), ...(ehFinal && tipo === 'elite' && k === 0 ? { elite: true } : {}) }]);
+          const bonusVaga = cfg.bonusPorVaga?.[`${w}:${k}`];
+          lista.push([sp, nv, el, { forma, ...(cfg.bonus || bonusVaga ? { bonus: { ...cfg.bonus, ...bonusVaga } } : {}), ...(ehFinal && tipo === 'elite' && k === 0 ? { elite: true } : {}) }]);
         }
       }
       return lista;
@@ -689,7 +690,7 @@ function marcarBatalhaPaga(cm, batalhaId) {
   }
 }
 
-export function concluirFaseCampanhaMini(save, faseId, batalhaOuResumo, { batalhaId = null, agoraMs = Date.now(), rng = Math.random } = {}) {
+export function concluirFaseCampanhaMini(save, faseId, batalhaOuResumo, { batalhaId = null, agoraMs = Date.now(), rng = Math.random, previa = false } = {}) {
   const fase = FASES_CAMPANHA_POR_ID[faseId];
   if (!fase) return { ok: false, motivo: 'Fase não encontrada.' };
   if (!faseDesbloqueada(save, faseId)) return { ok: false, motivo: 'Fase bloqueada.' };
@@ -704,7 +705,13 @@ export function concluirFaseCampanhaMini(save, faseId, batalhaOuResumo, { batalh
     const xpDerrota = Math.max(5, Math.round((60 + fase.nivel * 8) * 0.3));
     creditarXpFormacao(save, xpDerrota);
     if (batalhaId) marcarBatalhaPaga(cm, batalhaId);
-    return { ok: true, jaPago: false, venceu: false, estrelas: 0, detalhesEstrelas: aval, premios: { xpFormacao: xpDerrota } };
+    // O resumo marca derrota só depois do fim real da arena, não ao fugir.
+    const primeiraDerrota = !previa && batalhaOuResumo?.derrota === true && cm.dicaPrimeiraDerrotaVista !== true;
+    if (primeiraDerrota) {
+      cm.dicaPrimeiraDerrotaVista = true;
+      cm.licaoDomadorMiniPendente = true;
+    }
+    return { ok: true, jaPago: false, venceu: false, estrelas: 0, detalhesEstrelas: aval, premios: { xpFormacao: xpDerrota }, primeiraDerrota };
   }
 
   const cap = CAPITULOS_CAMPANHA_MINI[fase.capitulo - 1];

@@ -154,6 +154,14 @@ export function modoTesteLocalRegiao1(url) {
   return { lab, ativo, partidaPrincipal: destino(false), partidaTeste: destino(true) };
 }
 export const CHAVE_SAVE_TESTE_LOCAL = 'cw-partida-teste-local';
+const CHAVE_REINICIAR_TESTE_LOCAL = 'cw-reiniciar-teste-local';
+
+export function consumirReinicioTesteLocal(armazenamento) {
+  if (armazenamento.getItem(CHAVE_REINICIAR_TESTE_LOCAL) !== '1') return false;
+  for (const sufixo of ['', '.backup', '.corrompido']) armazenamento.removeItem(CHAVE_SAVE_TESTE_LOCAL + sufixo);
+  armazenamento.removeItem(CHAVE_REINICIAR_TESTE_LOCAL);
+  return true;
+}
 
 // ---------- interface ----------
 export function iniciarConta({ getSave, salvar, mostrarToast, chaveSave, resetarSave, serializar }) {
@@ -373,11 +381,10 @@ export function iniciarConta({ getSave, salvar, mostrarToast, chaveSave, resetar
     if (a === 'tentar-conexao') { location.reload(); return; }
     if (teste.lab && !A.isEnabled() && (a === 'novo-teste' || (a === 'partida-principal' && teste.ativo))) {
       try {
-        if (a === 'novo-teste') {
-          // Apaga só a partida de teste desta aba, nunca localStorage ou o save/backups principais.
-          for (const sufixo of ['', '.backup', '.corrompido']) sessionStorage.removeItem(CHAVE_SAVE_TESTE_LOCAL + sufixo);
-        }
         sessionStorage.removeItem(LIBERADO);
+        // A página que está saindo ainda pode autosalvar em pagehide. A nova
+        // página de teste limpa apenas seu próprio save antes de o carregar.
+        if (a === 'novo-teste') sessionStorage.setItem(CHAVE_REINICIAR_TESTE_LOCAL, '1');
       } catch { msg('Esta aba não permite criar uma partida de teste. Tente uma aba anônima.'); return; }
       location.assign(a === 'novo-teste' ? teste.partidaTeste : teste.partidaPrincipal);
       return;

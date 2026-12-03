@@ -12,6 +12,7 @@ import { CSS_VITORIA_MINI, renderBauVitoriaMini, renderParticipantesMini } from 
 export const LAYOUT_RESULTADO_GLOBAL = Object.freeze({
   'campanha-mini': 'Campanha Mini',
   calabouco: 'Calabouço de Relíquias',
+  'missao-secundaria': 'Missão secundária',
 });
 
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -252,10 +253,11 @@ export function mostrarResultadoBatalha(op = {}) {
   if (!venceu && op.save) { try { gratis = (invocacoesGratisDe(op.save).saldo || 0) + (expDe(op.save).tickets || 0); } catch { gratis = 0; } }
   const dicasHtml = venceu ? '' : `<div class="rb-sec rb-dicas" style="background:#160c24;border:1px solid #fde68a;border-radius:10px;padding:8px;color:#fff3e7;font-size:12px;line-height:1.4">
       <div class="rb-sec-tit" style="color:#fde68a">💡 Como ficar mais forte</div>
+      ${op.origem === 'campanha-mini' && op.dicaPrimeiraDerrota ? `<p data-rb-primeira-derrota style="margin:4px 0 8px">${esc(op.dicaPrimeiraDerrota)}</p>` : ''}
       ${tempoEsgotado ? '<div data-rb-tempo="1" style="color:#fff3e7"><b>⏱️ Tempo esgotado</b> — o limite de rodadas acabou antes de vencer. Traga mais dano ou um time mais forte.</div>' : ''}
-      <div style="margin-top:4px">🎫 Use suas invocações grátis (${gratis} disponíveis) <button class="rb-btn" data-rb-ir="oniricos">Invocar</button></div>
+      ${op.dicaPrimeiraDerrota ? '' : `<div style="margin-top:4px">🎫 Use suas invocações grátis (${gratis} disponíveis) <button class="rb-btn" data-rb-ir="oniricos">Invocar</button></div>
       <div style="margin-top:4px">⚔️ Ligue o Auto ou deixe no AFK para subir de nível <button class="rb-btn" data-rb-ir="afk">Auto / AFK</button></div>
-      <div style="margin-top:4px">💎 Evolua ou equipe relíquias <button class="rb-btn" data-rb-ir="equipe">Equipe</button> <button class="rb-btn" data-rb-ir="reliquias">Relíquias</button></div>
+      <div style="margin-top:4px">💎 Evolua ou equipe relíquias <button class="rb-btn" data-rb-ir="equipe">Equipe</button> <button class="rb-btn" data-rb-ir="reliquias">Relíquias</button></div>`}
     </div>`;
   const autoAtivo = !op.suspenderAutoProxima && typeof localStorage !== 'undefined' && localStorage.getItem('cw_auto_prox') === '1';
   const el = document.createElement('div');
@@ -282,7 +284,7 @@ export function mostrarResultadoBatalha(op = {}) {
         ${resumoTopoHtml}
         ${renderBauVitoriaMini(op.lerBauMini?.())}
         ${op.destaqueBanner ? `<div class="rb-destaque">${esc(op.destaqueBanner)}</div>` : ''}
-        ${recompensasHtml}
+        ${op.ocultarRecompensas ? '' : recompensasHtml}
       </div>
     </div>` : '';
   el.innerHTML = `<div class="rb-card ${venceu ? '' : 'derrota'}" ${vitoriaMini ? 'role="dialog" aria-modal="true" aria-labelledby="rb-vitoria-titulo" tabindex="-1"' : ''}>
@@ -296,7 +298,7 @@ export function mostrarResultadoBatalha(op = {}) {
     ${dicasHtml}
     ${xpHtml}
     ${statsHtml}
-    ${recompensasHtml}
+    ${op.ocultarRecompensas ? '' : recompensasHtml}
     </div>`}
     <div class="rb-rodape">
     ${op.podeProxima ? `<div id="rb-auto-box" style="display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;font-size:11.5px">

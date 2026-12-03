@@ -1,3 +1,4 @@
+import { NOMES_FORMAS_HW, formaExibidaDoIndividuo, formasLegadasComNome } from './regiao1-nomes-formas.js';
 import { formaEfetiva } from './regiao1-progressao.js';
 import { ehShiny } from './regiao1-mutacao-regras.js';
 import { corMolduraDoTier } from './regiao1-molduras-tier.js';
@@ -27,12 +28,6 @@ const RETRATOS_PASSE = new Set(['tiranox', 'tricerax', 'veloxar', 'pteronox']);
 const arteLocal = (path) => typeof path === 'string' && /^assets\/(?!.*(?:\.\.|\\|\?|#))/.test(path) ? path : '';
 
 // Apelidos de apresentação. A espécie, seu ID e seu histórico continuam canônicos.
-const NOMES_FORMAS_HW = {
-  Abobrisco: ['Abobrisco', 'Abobruxo', 'Abobralto'],
-  Velalume: ['Velalume', 'Velabrasa', 'Velafantasma'],
-  'Mortálio': ['Mortálio', 'Mortéreo', 'Mortuário'],
-  Vitrarco: ['Vitrarco', 'Vitraguarda', 'Vitrabastião'],
-};
 const FAIXAS_FORMAS_HW = ['T1–T2', 'T3–T4', 'T5'];
 const ETAPAS_FORMAS_HW = ['Forma inicial', 'Forma intermediária', 'Forma final'];
 
@@ -79,13 +74,19 @@ export function entradasCodex(idle, agora = Date.now()) {
       habilidades: d.kit?.map((h) => h.nome).filter(Boolean) || [] });
   }
   const equipe = Array.isArray(idle?.equipe) ? idle.equipe : [];
-  const primeiroPorEspecie = new Map(), variantesDaColecao = new Map(), tiersDaColecao = new Map(), formasDaColecao = new Map();
+  const primeiroPorEspecie = new Map(), variantesDaColecao = new Map(), tiersDaColecao = new Map(), formasDaColecao = new Map(), possesDaForma = new Map();
   for (const m of equipe) {
     if (!m?.especie) continue;
     if (!tiersDaColecao.has(m.especie)) tiersDaColecao.set(m.especie, new Set());
     if (!formasDaColecao.has(m.especie)) formasDaColecao.set(m.especie, new Set());
     tiersDaColecao.get(m.especie).add(confirmarTierCodex(m.tier ?? m.tierHW ?? m.raridade));
     formasDaColecao.get(m.especie).add(formaEfetiva(m.especie, m.formaFase));
+    const forma = formaExibidaDoIndividuo(m);
+    if (forma && formasLegadasComNome(m.especie).length) {
+      const chave = `${m.especie}:${forma.indice}`;
+      if (!possesDaForma.has(chave)) possesDaForma.set(chave, []);
+      possesDaForma.get(chave).push({ tier: confirmarTierCodex(m.tier ?? m.tierHW ?? m.raridade), shiny: ehShiny(m) });
+    }
     if (!variantesDaColecao.has(m.especie)) variantesDaColecao.set(m.especie, new Set());
     variantesDaColecao.get(m.especie).add(ehShiny(m) ? 'brilhante' : 'normal');
     if (!primeiroPorEspecie.has(m.especie) || !primeiroPorEspecie.get(m.especie).arte) primeiroPorEspecie.set(m.especie, m);
@@ -110,8 +111,29 @@ export function entradasCodex(idle, agora = Date.now()) {
     const tierOrigem = tiers.length === 1 ? tiers[0] : null;
     const formaOrigem = formasPossuidas.length === 1 ? formasPossuidas[0] : null;
     const tiersConhecidos = tiers.filter(t => t != null).sort((a, b) => a - b);
-    return { ...e, id: i + 1, estado, abates, capturas, tierRetrato, tierOrigem, formaOrigem, tiersConhecidos, variantesNaColecao: [...(variantesDaColecao.get(e.nome) || [])], arte: arteIndividual || arteLocal(e.arte),
+    return { ...e, id: i + 1, estado, abates, capturas, tierRetrato, tierOrigem, formaOrigem, tiersConhecidos, possesPorForma: formasLegadasComNome(e.nome).map(f => possesDaForma.get(`${e.nome}:${f.indice}`) || []), variantesNaColecao: [...(variantesDaColecao.get(e.nome) || [])], arte: arteIndividual || arteLocal(e.arte),
       retrato: !arteIndividual && e.retrato, formas, formaPreferida };
+  });
+}
+
+// Catálogo visual expandido: IDs antigos permanecem; evoluções são vistas
+// separadas, sem inventar captura ou repetir bônus de Códex.
+export function entradasCodexComEvolucoes(entradas) {
+  return entradas.flatMap(e => {
+    const formas = formasLegadasComNome(e.nome);
+    if (!formas.length) return [e];
+    return formas.map(f => {
+      const posses = e.possesPorForma[f.indice];
+      const tiers = [...new Set(posses.map(m => m.tier))];
+      const tierOrigem = tiers.length === 1 ? tiers[0] : null;
+      return { ...e, id: f.indice ? `${e.id}.${f.indice + 1}` : e.id,
+        nome: f.nome, nomeCanonico: e.nome, arte: f.arte, formaOrigem: f.indice + 1,
+        estado: posses.length ? 'obtido' : f.indice === 0 && e.estado !== 'desconhecido' ? 'visto' : 'desconhecido',
+        formas: [], formaPreferida: f.indice, tierRetrato: tierOrigem, tierOrigem,
+        tiersConhecidos: tiers.filter(t=>t!=null).sort((a,b)=>a-b),
+        variantesNaColecao: [...new Set(posses.map(m=>m.shiny?'brilhante':'normal'))],
+      };
+    });
   });
 }
 
@@ -253,7 +275,7 @@ function painelFormasCodex(e, indice, aberto) {
 
 function cardCodex(e, indiceForma, mostrarFormas) {
   const el = apresentacaoElemento(e.elemento);
-  const base = atributosBaseCodex(e, e.formas.length ? indiceForma : null);
+  const base = atributosBaseCodex(e.nomeCanonico ? { ...e, nome:e.nomeCanonico } : e, e.formas.length ? indiceForma : null);
   const tierRetrato = e.tierRetrato ?? base?.tier;
   const corBorda = tierRetrato ? corMolduraDoTier(tierRetrato) : '';
   const numero = String(e.id).padStart(3, '0');
@@ -261,11 +283,11 @@ function cardCodex(e, indiceForma, mostrarFormas) {
     <div class="cx-arte"><span class="cx-id">#${numero}</span>
       ${e.arte ? `<img src="${raiz + esc(e.arte)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ''}
       <span class="cx-sem-arte"><b aria-hidden="true">✧</b>Arte indisponível</span></div>
-    <div class="cx-card-corpo"><h4>${esc(e.nome)}</h4>
+    <div class="cx-card-corpo"><h4>${esc(e.nome)}</h4>${e.nomeCanonico ? `<small>${esc(ETAPAS_FORMAS_HW[e.formaOrigem - 1])} · ${esc(e.nomeCanonico)}</small>` : ''}
       <div class="cx-card-tags"><span class="cx-elemento">${esc(el.nome)}</span><span class="cx-status">${rotulos[e.estado]}</span>${e.variantesNaColecao?.includes('brilhante') ? '<span class="cx-status" title="Você tem um exemplar Brilhante na coleção">✦ Brilhante na coleção</span>' : ''}</div>
       <details><summary>Ficha do Códex</summary>
         <div data-cx-atributos>${fichaAtributosBase(base, e)}</div>
-        ${e.estado !== 'desconhecido' ? `<p>Abates: ${pt.format(e.abates)} · Capturas: ${pt.format(e.capturas)}</p>` : '<p>Sem registro de descoberta nesta conta.</p>'}
+        ${e.nomeCanonico && e.formaOrigem > 1 ? '<p>Histórico de descoberta contado na linhagem.</p>' : e.estado !== 'desconhecido' ? `<p>Abates: ${pt.format(e.abates)} · Capturas: ${pt.format(e.capturas)}</p>` : '<p>Sem registro de descoberta nesta conta.</p>'}
         ${e.habilidades.length ? `<p>Habilidades: ${esc(e.habilidades.slice(0, 3).join(' · '))}</p>` : ''}
         ${e.retrato ? '<p>Retrato da temporada; arte de corpo inteiro ainda indisponível.</p>' : ''}
       </details>
@@ -286,7 +308,7 @@ export function montarCodex(modal, idle, { bonus, areas, chefes }) {
   const lista = modal.querySelector('#codex-lista');
   const resumo = modal.querySelector('#codex-resumo');
   montagens.get(lista)?.disconnect();
-  const entradas = entradasCodex(idle);
+  const entradas = entradasCodexComEvolucoes(entradasCodex(idle));
   const elementos = [...new Set(entradas.map((e) => e.elemento))].sort((a, b) =>
     locale.compare(NOME_ELEMENTO[a] || a, NOME_ELEMENTO[b] || b));
   resumo.innerHTML = `<div class="cx-resumo">

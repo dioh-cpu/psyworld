@@ -1,3 +1,5 @@
+import { setaTutorial } from './regiao1-tutoriais-modos.js';
+import { mostrarResultadoBatalha } from './regiao1-resultado-ui.js';
 import { CAMPANHA_PRINCIPAL_ATIVA } from './regiao1-acesso-campanha.js';
 // Interface de Missões (Marcos por categoria + Paralelas dos 12 capítulos + atalhos para Diárias/Temporada e Diário R1)
 import {
@@ -90,16 +92,18 @@ export function renderizarPainelMissoes(save, aba, { capParalela = 1, st = {} } 
   const listaTotal = listarParalelasCapitulo(save, capParalela);
   const concluidasCap = listaTotal.filter((p) => p.concluida).length;
   const statusDe = (p) => (p.concluida ? 'concluidas' : !p.desbloqueada ? 'bloqueadas' : p.estado === 'disponivel' ? 'disponiveis' : 'andamento');
+  const disponiveis = listaTotal.filter((p) => statusDe(p) === 'disponiveis');
+  const guiaSecundarias = save.idle?.campanhaMini?.tutorialSecundariasPendente === true;
   const lista = filtro === 'todas' ? listaTotal : listaTotal.filter((p) => statusDe(p) === filtro);
   const sel = lista.find((p) => p.id === st.selId) || lista[0] || null;
 
   const filtrosHtml = [
     ['todas', `Todas (${listaTotal.length})`],
-    ['disponiveis', `Disponíveis (${listaTotal.filter((p) => statusDe(p) === 'disponiveis').length})`],
+    ['disponiveis', `Disponíveis (${disponiveis.length})`],
     ['andamento', `Em andamento (${listaTotal.filter((p) => statusDe(p) === 'andamento').length})`],
     ['concluidas', `Concluídas (${concluidasCap})`],
     ['bloqueadas', `Bloqueadas (${listaTotal.filter((p) => statusDe(p) === 'bloqueadas').length})`],
-  ].map(([k, rot]) => `<button class="${filtro === k ? 'btn-pri' : 'btn-sec'}" data-mis-filtro="${k}" aria-pressed="${filtro === k}">${esc(rot)}</button>`).join('');
+  ].map(([k, rot]) => `<button class="${filtro === k ? 'btn-pri' : 'btn-sec'}" data-mis-filtro="${k}" aria-pressed="${filtro === k}" ${guiaSecundarias && filtro !== 'disponiveis' && k === 'disponiveis' ? setaTutorial() : ''}>${esc(rot)}</button>`).join('');
 
   const statusRotulo = { concluidas: 'Concluída', bloqueadas: 'Bloqueada', disponiveis: 'Disponível', andamento: 'Em andamento' };
   const rotuloDe = (p) => p.reliquiaPendente ? 'Relíquia a resgatar' : statusRotulo[statusDe(p)];
@@ -140,7 +144,7 @@ export function renderizarPainelMissoes(save, aba, { capParalela = 1, st = {} } 
       <progress aria-label="Progresso do objetivo" value="${sel.progressoAcao ?? 0}" max="${sel.metaAcao ?? 1}"></progress>
       <small>${sel.acaoPronta ? 'Objetivo atingido.' : 'Faça a ação indicada para avançar.'}${sel.acaoHistoricoLegado ? ' Esta missão em andamento mantém seu progresso anterior.' : ''}</small></div>` : ''}
     ${!sel.desbloqueada ? `<div class="ruim" style="font-size:11.5px;margin-bottom:6px">🔒 Requisito: vença a fase ${esc(sel.faseRequisitoId)} na Campanha Mini.</div>` : ''}
-    <div style="font-size:11.5px;color:#fde68a;margin-bottom:8px">Recompensa: 💎 ${sel.recompensa?.diamantes || 0}${sel.recompensa?.ouro ? ` · 🪙 ${sel.recompensa.ouro}` : ''}${sel.recompensa?.reliquiaRaridade ? ` · 🏺 Relíquia ${esc(sel.recompensa.reliquiaRaridade)}` : ''}${sel.recompensa?.tituloPerfil ? ` · 🏷️ ${esc(sel.recompensa.tituloPerfil)}` : ''}</div>
+    <div style="font-size:11.5px;color:#fde68a;margin-bottom:8px">Recompensa ao concluir: 💎 ${sel.recompensa?.diamantes || 0}${sel.recompensa?.ouro ? ` · 🪙 ${sel.recompensa.ouro}` : ''}${sel.recompensa?.reliquiaRaridade ? ` · 🏺 Relíquia ${esc(sel.recompensa.reliquiaRaridade)}` : ''}${sel.recompensa?.tituloPerfil ? ` · 🏷️ ${esc(sel.recompensa.tituloPerfil)}` : ''}</div>
     ${sel.reliquiaPendente ? '<p role="status">Relíquia guardada. Libere uma vaga na bolsa de relíquias e resgate aqui. Não é preciso lutar de novo.</p>' : ''}
     <div class="ln">${acaoDe(sel)}</div>
   </article>` : '<article class="mis-par-detalhe"><p>Nenhuma missão secundária corresponde ao filtro selecionado.</p></article>';
@@ -157,6 +161,8 @@ export function renderizarPainelMissoes(save, aba, { capParalela = 1, st = {} } 
       <div class="mis-par-navegacao">
         <div class="mis-acoes" role="group" aria-label="Capítulos">${seletores}</div>
         <div class="mis-acoes" role="group" aria-label="Estado da missão">${filtrosHtml}</div>
+        ${guiaSecundarias ? '<p role="note">Vencer fases da Campanha Mini libera novas missões secundárias. Abra Disponíveis e toque em Aceitar todas.</p>' : ''}
+        ${filtro === 'disponiveis' ? `<div class="mis-acoes" role="group" aria-label="Aceitar missões"><button type="button" class="btn-pri" data-mis-par-aceitar-todas="1" ${disponiveis.length ? (guiaSecundarias ? setaTutorial() : '') : 'disabled'}>Aceitar todas</button><small>${disponiveis.length} disponíveis neste capítulo</small>${guiaSecundarias && !disponiveis.length ? '<button type="button" class="btn-sec" data-mis-guia-secundarias-ok="1">Entendi</button>' : ''}</div>` : ''}
       </div></header>
     <div class="mis-par-grid"><div class="mis-par-lista" aria-label="Missões do capítulo">${itensLista || '<p>Sem missões neste filtro.</p>'}</div>
       ${detalheHtml}</div>${npcsHtml}</section>`;
@@ -215,6 +221,30 @@ export function tratarCliqueMissoes(d, { save, salvar, mostrarToast, render, tel
     else mostrarToast(r.motivo);
     return true;
   }
+  if (d.misParAceitarTodas) {
+    if (st.filtro !== 'disponiveis') return true;
+    const topo = document.querySelector('#modal-exp .mis-par-lista')?.scrollTop ?? 0;
+    let qtd = 0;
+    for (const p of listarParalelasCapitulo(save, capParalela)) {
+      if (p.desbloqueada && !p.concluida && p.estado === 'disponivel' && iniciarParalela(save, p.id).ok) qtd++;
+    }
+    if (!qtd) { mostrarToast('Nenhuma missão disponível neste capítulo.'); return true; }
+    if (save.idle?.campanhaMini?.tutorialSecundariasPendente) save.idle.campanhaMini.tutorialSecundariasPendente = false;
+    salvar();
+    render(true);
+    const nova = document.querySelector('#modal-exp .mis-par-lista');
+    if (nova) nova.scrollTop = topo;
+    document.querySelector('#modal-exp [data-mis-filtro="disponiveis"]')?.focus({ preventScroll: true });
+    mostrarToast(qtd === 1 ? 'Missão secundária aceita.' : `${qtd} missões secundárias aceitas.`);
+    return true;
+  }
+  if (d.misGuiaSecundariasOk) {
+    if (save.idle?.campanhaMini?.tutorialSecundariasPendente) {
+      save.idle.campanhaMini.tutorialSecundariasPendente = false;
+      salvar(); render(true);
+    }
+    return true;
+  }
   if (d.misParIniciar) {
     const r = iniciarParalela(save, d.misParIniciar);
     if (r.ok) { salvar(); mostrarToast(`Missão iniciada: ${r.missao.titulo}`); render(); }
@@ -239,7 +269,8 @@ export function tratarCliqueMissoes(d, { save, salvar, mostrarToast, render, tel
     const lista = listarParalelasCapitulo(save, capParalela);
     const p = lista.find((x) => x.id === d.misParLutar);
     const etapa = p?.etapaAtual;
-    if (!etapa || etapa.tipo !== 'batalha') return true;
+    if (p?.estado !== 'ativa' || !p.desbloqueada || etapa?.tipo !== 'batalha') return true;
+    let liquidada = false;
     const capPad = String(p.capitulo).padStart(2, '0');
     tela.abrir({
       titulo: `Missão · ${p.titulo}`,
@@ -250,19 +281,37 @@ export function tratarCliqueMissoes(d, { save, salvar, mostrarToast, render, tel
       ritmo: 420,
       regiao: p.capitulo,
       save,
+      resultadoDireto: true,
+      autoContinuar: (b) => Boolean(b.fim) && !globalThis.document?.hidden && !tela.minimizada?.(),
       onFim: (venceu, _f, _m, resumo) => {
-        if (venceu) {
-          const r = avancarEtapaParalela(save, p.id, resumo || { venceu: true });
-          if (r.ok) {
-            salvar();
-            mostrarToast(r.premios?.reliquiaPendente
-              ? 'Missão concluída. Bolsa cheia: resgate a relíquia em Missões Secundárias após liberar uma vaga.'
-              : r.concluida ? '🏆 Missão secundária concluída!' : '✓ Batalha da missão vencida!');
-          }
-        } else {
-          mostrarToast('Derrota na missão secundária. Tente novamente!');
-        }
+        if (liquidada) return;
+        liquidada = true;
+        const r = venceu ? avancarEtapaParalela(save, p.id, resumo || { venceu: true }, { etapaEsperada: etapa.id }) : null;
+        if (r?.ok) salvar();
         render();
+        if (venceu && !r?.ok) { mostrarToast(r?.motivo || 'Não foi possível registrar esta etapa.'); return; }
+        const pr = r?.premios;
+        const premios = pr ? {
+          ouro: pr.ouro, diamantes: pr.diamantes,
+          reliquias: pr.reliquia ? [pr.reliquia] : [],
+          extras: [
+            pr.tituloPerfil ? `Título: ${pr.tituloPerfil}` : '',
+            pr.enfeiteLiberado?.nome ? `Enfeite: ${pr.enfeiteLiberado.nome}` : '',
+          ].filter(Boolean),
+        } : {};
+        mostrarResultadoBatalha({
+          origem: 'missao-secundaria',
+          titulo: venceu ? `🏆 ${p.titulo}` : 'Derrota na missão secundária',
+          subtitulo: venceu
+            ? `${p.titulo} · ${r.concluida ? 'Missão concluída' : 'Batalha vencida. Prêmios ao concluir todas as etapas.'}`
+            : `${p.titulo} · Esta etapa continua disponível.`,
+          destaqueBanner: pr?.reliquiaPendente
+            ? 'Bolsa cheia. Resgate a relíquia em Missões Secundárias após liberar espaço.'
+            : null,
+          venceu, save, premios, estatisticas: resumo?.estatisticas,
+          ocultarRecompensas: !pr,
+          rotuloVoltar: 'Voltar às Missões Secundárias',
+        });
       },
     });
     return true;
