@@ -8,7 +8,7 @@ import { ENCONTROS_ALTOS_AMBAR, CHEFES_R2 } from './regiao2-altos-ambar.js';
 import { FORMAS_LINHAGENS_REINOS } from '../formas-reinos.js';
 import { resolverEncontroCatalogo } from './regiao1-encontros-regras.js';
 import { darPocao, talvezDoce } from './regiao1-halloween-regras.js';
-import { OVOS_DROP_CFG, sortearOvo } from './regiao1-ovos-regras.js';
+import { OVOS_DROP_CFG, sortearOvo, premiarOvosBrilhantesDaVitoria } from './regiao1-ovos-regras.js';
 import { ganharXpPasse } from './regiao1-passe-regras.js';
 import { CAPITULO_LIBERA_BANNER_LUZ_TREVAS, expDe, membrosFormacao } from './regiao1-exp-regras.js';
 import * as EstrategiaRegras from './regiao1-estrategia-regras.js';
@@ -810,6 +810,7 @@ export function concluirFaseCampanhaMini(save, faseId, batalhaOuResumo, { batalh
   if (premios.essencias.menor) adicionarEssencia(save, cap.parEssencia, 'menor', premios.essencias.menor);
   if (premios.essencias.media) adicionarEssencia(save, cap.parEssencia, 'media', premios.essencias.media);
 
+  premiarOvosBrilhantesDaVitoria(save, aval.resumo, premios, { batalhaId, rng, agoraMs });
   if (batalhaId) marcarBatalhaPaga(cm, batalhaId);
 
   const estrelasCap = estrelasDoCapitulo(save, fase.capitulo);

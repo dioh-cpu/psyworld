@@ -169,7 +169,9 @@ export function criarBatalha(aliados, inimigos, { ativos = LIMITE_ALIADOS, domad
   }
   for (const u of [...inimigos, ...aliados]) if (u.chefe && CHEFE_POR_NOME[u.especie] && u.furia == null) u.furia = CHEFE_POR_NOME[u.especie].furia;
   const estatisticas = Object.fromEntries(emCampoA.map((u) => [u.id, { id: u.id, nome: u.especie, dano: 0, cura: 0, escudo: 0, danoHp: 0, hpRecuperado: 0 }]));
-  return { aliados: emCampoA, inimigos: emCampoI, ...(campanhaMini ? { campanhaMini: true, ...(atributosDomadorMini?.atk ? { atkDomadorMini: atributosDomadorMini.atk } : {}) } : {}), esperaI: inimigos.slice(vagas, vagas + 2), rodada: 1, maxRodadas: Math.max(1, Math.floor(Number(maxRodadas) || LIMITE_RODADAS_BATALHA)), fila: [], log: [], fim: null, motivoFim: null, ordem: [...emCampoA, ...emCampoI], turnos: 0, estatisticas, ...(domador ? { domador: prepararDomador(domador) } : {}), onda: 1, totalOndas: 1 + ondas.length, ondasRestantes: ondas.map((o) => o.slice(0, vagas)) };
+  const shiniesReais = [...inimigos.slice(0, vagas + 2), ...ondas.flatMap((o) => o.slice(0, vagas))]
+    .filter((u) => u.brilhanteReal === true && u.especieOvoBrilhante);
+  return { aliados: emCampoA, inimigos: emCampoI, ...(campanhaMini ? { campanhaMini: true, ...(atributosDomadorMini?.atk ? { atkDomadorMini: atributosDomadorMini.atk } : {}) } : {}), esperaI: inimigos.slice(vagas, vagas + 2), rodada: 1, maxRodadas: Math.max(1, Math.floor(Number(maxRodadas) || LIMITE_RODADAS_BATALHA)), fila: [], log: [], shiniesReais, fim: null, motivoFim: null, ordem: [...emCampoA, ...emCampoI], turnos: 0, estatisticas, ...(domador ? { domador: prepararDomador(domador) } : {}), onda: 1, totalOndas: 1 + ondas.length, ondasRestantes: ondas.map((o) => o.slice(0, vagas)) };
 }
 function registrarEstatistica(b, fonteId, chave, valor) {
   const stat = b.estatisticas?.[fonteId];
@@ -322,6 +324,8 @@ export function resumoBatalha(b) {
     todosVivos: b.fim === 'vitoria' && vivosNoFim === time.length, vivosNoFim, tamanhoTime: time.length,
     classes: conta('classe'), elementos: conta('elemento'), especies: time.map((u) => u.especie),
     estatisticas: time.map((u) => ({ ...(b.estatisticas?.[u.id] || { id: u.id, nome: u.especie, dano: 0, cura: 0, escudo: 0 }) })),
+    shiniesDerrotados: (b.shiniesReais || []).filter((u) => u.hp <= 0)
+      .map((u) => ({ id: u.id, especie: u.especieOvoBrilhante })),
     supremasUsadas: b.supremas?.a || 0, supremasInimigas: b.supremas?.i || 0,
   };
 }

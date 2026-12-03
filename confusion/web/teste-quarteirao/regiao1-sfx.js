@@ -49,6 +49,11 @@ export function tocar(nome, tier = 1) {
   const a = audio(); if (!a) return;
   try {
     if (nome === 'toque') tom(a, { f: 660, f2: 880, tipo: 'triangle', dur: 0.08, g: 0.15 });
+    else if (nome === 'alerta_brilhante') {
+      // Dois chamados ascendentes e o tinido da descoberta, sem mídia externa.
+      for (const t0 of [0, 0.17]) tom(a, { f: 470, f2: 790, tipo: 'triangle', t0, dur: 0.14, g: 0.24 });
+      for (const [i, f] of [784, 1047, 1568].entries()) tom(a, { f, tipo: 'sine', t0: 0.34 + i * 0.06, dur: 0.27, g: 0.17 });
+    }
     else if (nome === 'carga') { ruido(a, { dur: 0.45 + tier * 0.08, g: 0.12 + tier * 0.03, de: 300, para: 2400 + tier * 600 }); tom(a, { f: 180, f2: 360 + tier * 60, tipo: 'sawtooth', dur: 0.45, g: 0.04 }); }
     else if (nome === 'virar') ruido(a, { dur: 0.16, g: 0.22, de: 1500, para: 5000, tipo: 'highpass' });
     else if (nome === 'impacto') {

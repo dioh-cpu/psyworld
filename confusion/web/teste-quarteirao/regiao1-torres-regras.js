@@ -1,3 +1,4 @@
+import { premiarOvosBrilhantesDaVitoria } from './regiao1-ovos-regras.js';
 // Torres Elementais (6 torres × 50 andares) e Torres Únicas (3 torres × 30 andares).
 // Regras 100% puras (sem DOM). Reutiliza Energia e Essências de regiao1-campanha-mini-regras.js.
 import {
@@ -530,6 +531,7 @@ export function concluirAndarTorreElemental(save, torreId, andar, resultado = { 
 
   if (batalhaId) marcarBatalhaTorrePaga(t, batalhaId);
   registrarMarco(save, 'torre_elemental', { torre: torreId, andar });
+  premiarOvosBrilhantesDaVitoria(save, resultado, premios, { batalhaId, rng, agoraMs });
   return { ok: true, jaPago: false, venceu: true, primeiraVitoria: premios.diamantes > 0, premios, agoraMs };
 }
 
@@ -717,6 +719,7 @@ export function concluirAndarTorreUnica(save, torreId, andar, resultado = { venc
 
   if (batalhaId) marcarBatalhaTorrePaga(t, batalhaId);
   registrarMarco(save, 'torre_unica', { torre: torreId, andar });
+  premiarOvosBrilhantesDaVitoria(save, resultado, premios, { batalhaId, rng, agoraMs });
   return { ok: true, jaPago: false, venceu: true, premios };
 }
 
@@ -846,7 +849,7 @@ export function iniciarAndarTorreSazonal(save, torreId, andar, { agoraMs = Date.
   };
 }
 
-export function concluirAndarTorreSazonal(save, torreId, andar, resultado = { venceu: true }, { agoraMs = Date.now(), batalhaId = null } = {}) {
+export function concluirAndarTorreSazonal(save, torreId, andar, resultado = { venceu: true }, { agoraMs = Date.now(), batalhaId = null, rng = Math.random } = {}) {
   const est = estadoTorreSazonal(save, torreId, agoraMs);
   const andarDef = est?.andares?.[andar - 1];
   if (!est || !andarDef) return { ok: false, motivo: 'Andar da Torre Sazonal inválido.' };
@@ -894,5 +897,6 @@ export function concluirAndarTorreSazonal(save, torreId, andar, resultado = { ve
   }
 
   if (batalhaId) marcarBatalhaTorrePaga(t, batalhaId);
+  premiarOvosBrilhantesDaVitoria(save, resultado, premios, { batalhaId, rng, agoraMs });
   return { ok: true, jaPago: false, venceu: true, ciclo: est.ciclo, premios };
 }

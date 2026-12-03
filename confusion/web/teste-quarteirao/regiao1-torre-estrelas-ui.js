@@ -333,7 +333,7 @@ export function tratarCliqueTorreEstrelas(d, { save, salvar, mostrarToast, rende
           subtitulo: res.venceu ? (p.fragmentosMiticos ? `✦ +1 Fragmento Mítico T${tier}!` : 'Sem Fragmento Mítico desta vez.') : ini.torre.nome,
           venceu: Boolean(res.venceu),
           save,
-          premios: { ouro: p.ouro || 0, xpFormacao: p.xpFormacao || 0 },
+          premios: { ouro: p.ouro || 0, xpFormacao: p.xpFormacao || 0, ovosBrilhantes: p.ovosBrilhantes },
           resumo: resumo || { venceu: Boolean(venceu) },
           podeProxima: Boolean(res.venceu && andarNum < TORRE_ESTRELAS_CFG.andares && tentativasRestantesTorreEstrelas(save, tier) > 0),
           rotuloProxima: `Andar ${andarNum + 1} →`,

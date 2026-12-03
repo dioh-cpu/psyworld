@@ -1,3 +1,4 @@
+import { premiarOvosBrilhantesDaVitoria } from './regiao1-ovos-regras.js';
 // 9 Calabouços de Relíquias (13 níveis cada), raridades escalonadas, batalha rápida com todos vivos e loja.
 // Regras 100% puras (sem DOM).
 import { ENERGIA_CFG, gastarEnergia, concederReliquiaCampanha, ultimaFaseDoCapitulo } from './regiao1-campanha-mini-regras.js';
@@ -276,6 +277,7 @@ export function concluirCalaboucoNivel(save, calaboucoId, nivel, batalhaOuResumo
     docesDrop += talvezDoce(save, 'calabouco', rng, new Date(agoraMs));
   }
   premios.doces = docesDrop;
+  premiarOvosBrilhantesDaVitoria(save, batalhaOuResumo, premios, { batalhaId, rng, agoraMs });
   if (batalhaId) marcarBatalhaCalaboucoPaga(c, batalhaId);
   registrarMarco(save, 'calabouco', { calabouco: calaboucoId, nivel, qtd: 1 });
   return {

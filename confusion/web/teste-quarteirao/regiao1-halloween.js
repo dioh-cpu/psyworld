@@ -1,3 +1,4 @@
+import { premiarOvosBrilhantesDaVitoria } from './regiao1-ovos-regras.js';
 // Evento de Halloween (interface): Banner Mensal com contador e garantias, coleção e progressão, Torre de 4 × 100 andares,
 // e Loja da Torre. Regras em regiao1-halloween-regras.js; dados em regiao1-halloween-dados.js.
 import * as H from './regiao1-halloween-regras.js';
@@ -292,6 +293,8 @@ export function iniciarHalloween({ getSave, salvar, mostrarToast, abrirModal, fe
   function lutar(d, n, minimizada = false) {
     if (!torreAberta()) { mostrarToast(AVISO_TORRE_HALLOWEEN, 3200); return; }
     const a = H.andar(d, n); emTorre = { d, n };
+    const batalhaId = `hw-shiny:${d}:${n}:${Date.now()}`;
+    let resultadoLiquidado = false;
     tela.abrir({
       titulo: () => `🎃 Torre · Dificuldade ${d}`, sub: () => `Andar ${n}/100 · recomendado nv.${a.recomendado}`, arena: a.arena, aliados: equipeTorre(), inimigos: a.inimigos, ritmo: 360,
       extraTopo: () => `<button data-hw-auto="1" class="${autoAvancar ? 'on' : ''}">Avançar auto</button><button data-min="1">Minimizar</button><button data-fugir="1">Sair</button>`,
@@ -300,14 +303,17 @@ export function iniciarHalloween({ getSave, salvar, mostrarToast, abrirModal, fe
       autoContinuar: (b) => autoAvancar && b.fim === 'vitoria',
       iniciarMinimizada: minimizada, // o avanço automático continua minimizado se a luta anterior estava minimizada
       notificarFim: (b) => mostrarToast(b.fim === 'vitoria' ? `🎃 Andar ${n} vencido. Toque no indicador para ver o resultado.` : `💀 Derrota no andar ${n}. Toque no indicador ou volte à Torre.`, 6000),
-      onFim: (venceu, _frac, mini) => {
+      onFim: (venceu, _frac, mini, resumo) => {
+        if (resultadoLiquidado) return;
+        resultadoLiquidado = true;
         // XP da equipe em campo (vitória inteira; derrota rende 30%), sem teto e preservando o excedente
         const xp = Math.round((40 + 12 * a.nivel) * (venceu ? 1 : 0.3)); for (const { m } of membrosFormacao(save().idle)) aplicarXp(m, xp);
         if (!venceu) { emTorre = null; mostrarToast(`Derrota no andar ${n}. Fortaleça a equipe e tente de novo.`, 3200); salvar(); abrir(2); return; }
         const r = H.vencerAndar(save(), d, n);
         let doces = 0; for (let k = 0; k < a.inimigos.length; k++) doces += H.talvezDoce(save(), 'abate');
+        if (r.ok) premiarOvosBrilhantesDaVitoria(save(), resumo, r, { batalhaId });
         salvar();
-        const msg = [`Andar ${n} vencido!`, r.tickets ? `+${r.tickets} 🎫` : '', r.doce + doces ? `+${r.doce + doces} 🍬` : '', r.pocao ? `+1 ${POCOES[r.pocao].nome}` : '', r.liberou ? `Dificuldade ${r.liberou} liberada!` : ''].filter(Boolean).join(' · ');
+        const msg = [`Andar ${n} vencido!`, r.tickets ? `+${r.tickets} 🎫` : '', r.doce + doces ? `+${r.doce + doces} 🍬` : '', r.pocao ? `+1 ${POCOES[r.pocao].nome}` : '', r.liberou ? `Dificuldade ${r.liberou} liberada!` : '', ...(r.ovosBrilhantes || []).map(especie => `Ovo Shiny de ${especie}`)].filter(Boolean).join(' · ');
         mostrarToast(msg, 3800);
         const proximo = proximoAndarAutomatico(venceu, autoAvancar, n);
         if (proximo) lutar(d, proximo, Boolean(mini)); else { emTorre = null; abrir(2); }

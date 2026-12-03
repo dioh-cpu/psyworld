@@ -1,3 +1,4 @@
+import { avisarEntradaBrilhante, CSS_ALERTA_BRILHANTE } from './regiao1-alerta-brilhante.js';
 // Arena de batalha em tela inteira (paisagem): até 4 aliados e 4 inimigos em campo, até 2 inimigos na fila, HP legível acima de cada
 // Onírico, ordem dos turnos, e no rodapé até 4 habilidades do Onírico da vez (ícone, nome, custo e recarga). Os efeitos vêm de
 // regiao1-vfx.js, disparados uma única vez por evento. `criarArena` serve à Estratégia, aos Reinos e à Campanha; `criarTelaBatalha`
@@ -284,7 +285,7 @@ const CSS = `
   .arena .tb-tut-dom .cw-tut-balao { padding: 4px 7px; font-size: 10px; }
 }`;
 let cssOk = false;
-const injetar = () => { if (cssOk) return; cssOk = true; const s = document.createElement('style'); s.textContent = CSS + CSS_AURA; document.head.append(s); };
+const injetar = () => { if (cssOk) return; cssOk = true; const s = document.createElement('style'); s.textContent = CSS + CSS_AURA + CSS_ALERTA_BRILHANTE; document.head.append(s); };
 export const ARTE_ANIMACOES_V2 = {
   // Artes de formas confirmadas que ainda não constam no catálogo geral.
   Calquelon: 'assets/confusion/interface/estrategia/reinos/02/oniricos/calquelon/02.png',
@@ -504,6 +505,7 @@ export function criarArena(host, { artes = {} } = {}) {
     el._anim.definirAcao(entrando ? 'andar' : 'idle');
     imagem.addEventListener('error', () => { const ph = document.createElement('span'); ph.textContent = '🎃'; ph.title = 'Arte pendente'; ph.style.cssText = 'font-size:clamp(36px,12vh,80px);line-height:1'; imagem.replaceWith(ph); }, { once: true });
     campo.append(el); nos.set(u.id, { el, u, vaga }); hpVis.set(u.id, u.hp);
+    avisarEntradaBrilhante(host, b, u);
     if (entrando) setTimeout(() => { el.classList.remove('entrando'); el._anim?.definirAcao('idle'); }, 800);
     return el;
   }
@@ -884,6 +886,8 @@ export function criarTelaBatalha() {
       const f = formaDoEncontro(esp, nv, op || {}, c.regiao ?? 1); // forma definida no encontro (e regra dos iniciais)
       const u = criarUnidade({ id: `${pre}${i}`, especie: f.especie, nivel: nv, lado: 'i', papeis, elemento: f.substituido ? undefined : elemento, bonus: bonusInimigoShiny(op), curvaNivelMiniPiloto: c.campanhaMini === true });
       if (op?.brilhante === true || op?.shiny === true || previaBrilhanteAtiva()) u.brilhante = true;
+      u.brilhanteReal = !c.semShiny && !previaBrilhanteAtiva() && ehBrilhante(op);
+      if (u.brilhanteReal) u.especieOvoBrilhante = f.especie;
       if (f.arte) u.arte = f.arte;
       if (f.forma) { u.forma = f.forma; u.formaFase = f.forma; }
       if (op?.chefe) {
