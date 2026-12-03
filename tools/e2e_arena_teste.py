@@ -18,7 +18,7 @@ try:
             search = page.locator('#busca')
             expect(select.locator('option').first).to_be_attached()
             count = page.evaluate("""async () => { const { entradasCodex, entradasCodexComEvolucoes } = await import('./regiao1-codex-ui.js');
-                return 2 + entradasCodexComEvolucoes(entradasCodex({})).reduce((n, e) => n + Math.max(1, e.formas?.length || 0), 0); }""")
+                return 3 + entradasCodexComEvolucoes(entradasCodex({})).reduce((n, e) => n + Math.max(1, e.formas?.length || 0), 0); }""")
             assert select.locator('option').count() == count
             for termo, nome, slug in [('corvesserio','Corvessério','corvesserio'),('coffri','Coffrimorde','coffrimorde'),('brasinha','Brasinha',None)]:
                 search.fill(termo)
@@ -41,6 +41,21 @@ try:
                 expect(arena).to_be_hidden()
                 expect(search).to_be_focused()
                 assert not page.evaluate("Object.keys(localStorage).some(k=>k.includes('save'))")
+            search.fill('Carvalhopio')
+            expect(select.locator('option:checked')).to_contain_text('Carvalhópio Oracular · F4')
+            start.click()
+            carvalhopio = arena.locator('.un.a[data-forma-fase="4"]')
+            idle_f4=carvalhopio.locator('[data-anim-ativo="1"] video')
+            expect(idle_f4).to_have_attribute('src', re.compile('carvalhopio-oracular-f4/idle-direita'))
+            expect(arena.locator('[data-ver-marcha]')).to_be_disabled()
+            assert idle_f4.evaluate('v=>v.readyState>=2 && v.loop')
+            assert idle_f4.evaluate("""v=>{
+                const r=v.getBoundingClientRect();
+                return r.left>=0 && r.right<=innerWidth && r.top>=0 && r.bottom<=innerHeight;
+            }""")
+            page.keyboard.press('Escape')
+            expect(arena).to_be_hidden()
+            expect(search).to_be_focused()
             search.fill('Hortinha')
             expect(select.locator('option:checked')).to_contain_text('Hortinha')
             start.click()
