@@ -69,6 +69,7 @@ export function abrirFusaoReliquias({ save, salvar, render, getSave = () => save
       <label class="rf-recipe">Receita <select data-rf-receita autofocus>${Object.entries(RECEITAS_FUSAO_RELIQUIAS).map(([id, r]) => `<option value="${id}">${nomes[id]} → ${nomes[r.raridade]}</option>`).join('')}</select></label>
       <div class="rf-preview" data-rf-previa></div>
       <div class="rf-slots" data-rf-slots aria-label="Peças na bancada"></div>
+      <div><button type="button" data-rf-auto-preencher>Auto preencher</button></div>
       <p class="rf-note" data-rf-instrucao>A primeira peça define o tipo, o elemento e o conjunto. Os atributos são sorteados.</p>
       <p data-rf-custo></p><p class="rf-note" data-rf-estorno></p>
     </section>
@@ -77,7 +78,7 @@ export function abrirFusaoReliquias({ save, salvar, render, getSave = () => save
     </section>
   </div>
   <p data-rf-confirmacao hidden>Esta tentativa tem <strong>50% de chance</strong>. As <strong>10 Lendárias e 5.000 moedas de calabouço serão consumidas, mesmo se a fusão falhar</strong>. Só o ouro já gasto em reforço volta.</p>
-  <footer><p role="status" data-rf-status></p><button type="button" data-rf-voltar hidden>Rever seleção</button><button type="button" data-rf-fundir disabled>Fundir</button><button type="button" data-rf-confirmar hidden>Confirmar: 10 Lendárias + 5.000 moedas</button></footer>`;
+  <footer><p role="status" data-rf-status></p><button type="button" data-rf-nova hidden>Nova fusão</button><button type="button" data-rf-voltar hidden>Rever seleção</button><button type="button" data-rf-fundir disabled>Fundir</button><button type="button" data-rf-confirmar hidden>Confirmar: 10 Lendárias + 5.000 moedas</button></footer>`;
   const seletor = dlg.querySelector('[data-rf-receita]');
   const lista = dlg.querySelector('[data-rf-lista]');
   const previa = dlg.querySelector('[data-rf-previa]');
@@ -91,11 +92,13 @@ export function abrirFusaoReliquias({ save, salvar, render, getSave = () => save
   const aviso = dlg.querySelector('[data-rf-confirmacao]');
   const botao = dlg.querySelector('[data-rf-fundir]');
   const voltar = dlg.querySelector('[data-rf-voltar]');
+  const auto = dlg.querySelector('[data-rf-auto-preencher]');
+  const nova = dlg.querySelector('[data-rf-nova]');
   const fechar = dlg.querySelector('[data-rf-sair]');
   const confirmar = dlg.querySelector('[data-rf-confirmar]');
   let selecao = [];
   let confirmando = false;
-  let finalizado = false;
+  let finalizado = false, alterado = false;
   const avisar = (msg = '') => {
     const receita = RECEITAS_FUSAO_RELIQUIAS[seletor.value];
     const itens = new Map((getSave()?.idle?.reliquias?.bolsa || []).map(it => [it.id, it]));
@@ -116,6 +119,8 @@ export function abrirFusaoReliquias({ save, salvar, render, getSave = () => save
     confirmar.hidden = !confirmando || finalizado;
     botao.disabled = confirmar.disabled = finalizado || selecao.length !== receita.quantidade || saldo < receita.moedas;
     lista.disabled = seletor.disabled = confirmando || finalizado;
+    auto.disabled = confirmando || finalizado || selecao.length >= receita.quantidade ||
+      !candidatasFusaoReliquias(getSave(), seletor.value).some(it => !selecao.includes(it.id));
     aviso.hidden = voltar.hidden = !confirmando;
     for (const box of lista.querySelectorAll('input')) box.disabled = selecao.length >= receita.quantidade && !box.checked;
   };
@@ -136,6 +141,31 @@ export function abrirFusaoReliquias({ save, salvar, render, getSave = () => save
     else selecao = selecao.filter(id => id !== t.value);
     avisar();
   });
+  auto.addEventListener('click', () => {
+    if (auto.disabled || confirmando || finalizado) return;
+    if (getSave() !== save) { preencher('A partida mudou. Feche a fusão e abra novamente.'); return; }
+    const { quantidade } = RECEITAS_FUSAO_RELIQUIAS[seletor.value];
+    const candidatas = candidatasFusaoReliquias(save, seletor.value);
+    const ids = new Set(candidatas.map(it => it.id));
+    const usados = new Set(selecao.filter(id => ids.has(id)));
+    for (const it of [...candidatas].sort((a,b) => (Number(a.reforco)||0) - (Number(b.reforco)||0))) {
+      if (usados.size >= quantidade) break;
+      usados.add(it.id);
+    }
+    selecao = [...usados];
+    for (const box of lista.querySelectorAll('input[type="checkbox"]')) box.checked = usados.has(box.value);
+    avisar();
+    if (auto.disabled) (lista.querySelector('input:checked') || seletor).focus({ preventScroll: true });
+  });
+  nova.addEventListener('click', () => {
+    if (!finalizado) return;
+    finalizado = false;
+    delete dlg.dataset.rfDesfecho;
+    nova.hidden = true;
+    auto.hidden = bolsa.hidden = slots.hidden = instrucao.hidden = seletor.parentElement.hidden = false;
+    preencher();
+    seletor.focus({ preventScroll: true });
+  });
   voltar.addEventListener('click', () => { confirmando = false; avisar(); seletor.focus(); });
   const executar = () => {
     if (finalizado || botao.disabled) return;
@@ -144,10 +174,12 @@ export function abrirFusaoReliquias({ save, salvar, render, getSave = () => save
     botao.disabled = true;
     const r = fundirReliquias(save, selecao);
     if (!r.ok) { finalizado = false; preencher(r.motivo); return; }
+    alterado = true;
     salvar?.();
     dlg.dataset.rfDesfecho = r.sucesso ? 'sucesso' : 'falha';
     confirmando = false;
-    aviso.hidden = voltar.hidden = bolsa.hidden = slots.hidden = instrucao.hidden = seletor.parentElement.hidden = botao.hidden = confirmar.hidden = true;
+    nova.hidden = false;
+    auto.hidden = aviso.hidden = voltar.hidden = bolsa.hidden = slots.hidden = instrucao.hidden = seletor.parentElement.hidden = botao.hidden = confirmar.hidden = true;
     previa.innerHTML = r.sucesso ? blocoPrevia(`${nomes[r.reliquia.raridade]} +0`, descrever(r.reliquia), r.reliquia, r.reliquia.raridade) : blocoPrevia('Fusão falhou', 'Nenhuma relíquia Mítica foi criada');
     custo.textContent = `Saldo: ${numero(saldoMoedasFusaoReliquias(save))} moedas de calabouço.`;
     estorno.textContent = r.ouroDevolvido ? `Ouro devolvido: +${numero(r.ouroDevolvido)}.` : '';
@@ -155,8 +187,7 @@ export function abrirFusaoReliquias({ save, salvar, render, getSave = () => save
     status.textContent = r.sucesso
       ? `${nomes[r.reliquia.raridade]} recebida: ${descrever(r.reliquia)} · +0. ${r.consumidas} peças e ${numero(r.moedasGastas)} moedas de calabouço consumidas.`
       : `A fusão falhou. As ${r.consumidas} relíquias Lendárias e ${numero(r.moedasGastas)} moedas de calabouço foram consumidas. Nenhuma relíquia Mítica foi criada.`;
-    fechar.focus();
-    dlg.addEventListener('close', () => render?.(), { once: true });
+    nova.focus();
   };
   botao.addEventListener('click', () => {
     if (finalizado || confirmando || botao.disabled) return;
@@ -170,7 +201,7 @@ export function abrirFusaoReliquias({ save, salvar, render, getSave = () => save
     executar();
   });
   fechar.addEventListener('click', () => dlg.close());
-  dlg.addEventListener('close', () => dlg.remove(), { once: true });
+  dlg.addEventListener('close', () => { dlg.remove(); if (alterado) render?.(); }, { once: true });
   preencher();
   document.body.append(dlg);
   dlg.showModal();
