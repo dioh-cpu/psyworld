@@ -394,7 +394,7 @@ test('1-1: todo inicial de uma conta nova vence as duas ondas sozinho no automá
   const { formaDoEncontro } = await import('./regiao1-batalha-tela.js');
   const { atorAtual, decidir, executar, criarRng } = await import('./regiao1-estrategia-regras.js');
   const fase = CAPITULOS_CAMPANHA_MINI[0].fases[0];
-  assert.deepEqual(fase.ondas.map((onda) => onda.map(([especie]) => especie)), [['Xistolim'], ['Tatuveludo', 'Xistolim']]);
+  assert.deepEqual(fase.ondas.map((onda) => onda.map(([especie]) => especie)), [['Tatuveludo'], ['Olarinho', 'Tatuveludo']]);
   for (const { especie } of INICIAIS) {
     const save = prepararContaNova(criarEstadoInicial(), { inicial: especie, agora: 10_000_000 });
     assert.equal(save.idle.equipe.length, 1);
@@ -502,9 +502,9 @@ test('tipos de Cervomusgo e Cobrabúfalo: catálogo, permanente, ondas e conta a
     assert.equal(poolBanner().find((x) => x.especie === esp).elemento, depois);
     assert.equal(HABILIDADES_DA_ESPECIE[esp][0], golpe);
     assert.equal(criarUnidade({ id:'teste', especie:esp, nivel:10, lado:'i' }).elemento, depois);
-    const ondas = CAPITULOS_CAMPANHA_MINI[0].fases.flatMap((f) => f.ondas || []).flat();
+    const ondas = [...CAPITULOS_CAMPANHA_MINI[0].fases, CAPITULOS_CAMPANHA_MINI[0].escondida].flatMap((f) => f?.ondas || []).flat();
     const entradas = ondas.filter(([nome]) => nome === esp);
-    assert.ok(entradas.length > 0);
+    if (esp === 'Cervomusgo') assert.ok(entradas.length > 0);
     assert.ok(entradas.every(([, , elemento]) => elemento === depois));
     const save = novoSave();
     const membro = { ...save.idle.equipe[0], especie: esp, elemento: antes, tier: 3 };
@@ -716,3 +716,20 @@ test('Mini: só a primeira derrota real apresenta a dica, sem alterar XP nem per
   assert.equal(simular(restaurado, derrota, 'primeira').jaPago, true);
   assert.equal(simular(novoSave(), derrota, 'outro-save').primeiraDerrota, true);
 });
+
+test('Mini C1 separa os quatro elementos nas fases, sem mudá-los na 1-10', () => {
+  const { fases } = CAPITULOS_CAMPANHA_MINI[0];
+  const tipos = ['terra','agua','fogo','planta',null,'terra','agua','fogo','planta'];
+  for (let i=0; i<tipos.length; i++) {
+    const mobs = fases[i].ondas.flat();
+    const elementos = new Set(mobs.map(([, , el]) => el));
+    assert.deepEqual(elementos, new Set(tipos[i] ? [tipos[i]] : tipos.slice(0,4)), fases[i].id);
+    assert.ok(mobs.every(([sp,nv,el,op]) => ELemOk(sp,el,op)), fases[i].id);
+  }
+  assert.deepEqual(fases[9].ondas.map(o=>o.map(([sp,nv])=>[sp,nv])),
+    [[['Xistolim',23],['Cervomusgo',23]],[['Cervomusgo',24],['Fanalino',24],['Xistolim',24]],
+      [['Guardião do Sino',24],['Xistolim',24],['Cervomusgo',24]]]);
+  assert.equal(fases[9].inimigos[0][3].chefe,true);
+  assert.equal(fases[9].inimigos[1][3].forma,2);
+});
+const ELemOk = (sp,el,op) => ELEMENTO_DA_ESPECIE[sp] === el && op.forma === 1;

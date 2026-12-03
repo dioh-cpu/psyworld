@@ -177,6 +177,9 @@ export function resolverAnimacaoArena(especie, acao, direcao, forma) {
     const slug = `${slugAnim(especie)}-f${forma}`;
     // As duas vistas laterais animadas desse lote mostram vários quadros da folha.
     if (lateral && slug === 'trovoresta-f2') return null;
+    // O focinho já chega achatado nos dois arquivos laterais do F1.
+    // Até chegarem clips aprovados, a arena mostra o perfil lateral inteiro.
+    if (slug === 'sementil-f1' && lateral && ['idle','andar'].includes(acao)) return null;
     const r = resolverAnimacaoOnirico(especie, acao, direcao, forma);
     // Em F2 o WebM lateral tem muito alfa vazio, ao contrário da arte parada.
     // Mesma caixa medida em todos os quadros dos dois clipes para evitar salto
