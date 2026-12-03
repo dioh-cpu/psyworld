@@ -934,7 +934,7 @@ export function coletarBauCapitulo(save, capitulo, marco, rng = Math.random) {
 }
 
 
-// Apenas os baús de fase. Marcos dos capítulos continuam com resgate próprio.
+// Baús de fase disponíveis de todos os capítulos abertos.
 export function bausDeFaseDisponiveisCampanhaMini(save) {
   const candidatos = [];
   for (const { capitulo } of CAPITULOS_CAMPANHA_MINI) {
@@ -948,12 +948,28 @@ export function bausDeFaseDisponiveisCampanhaMini(save) {
   return candidatos;
 }
 
-export function coletarBausDeFaseDisponiveisCampanhaMini(save) {
+export function bausDisponiveisCampanhaMini(save, capituloAtual = null) {
+  const fases = bausDeFaseDisponiveisCampanhaMini(save);
+  if (!Number.isInteger(capituloAtual)) return fases;
+  const estado = statusCapitulo(save, capituloAtual);
+  if (!estado?.desbloqueado) return fases;
+  const marcos = estado.baus.filter(({ atingido, coletado }) => atingido && !coletado)
+    .map(({ marco }) => ({ capitulo: capituloAtual, marco, chave: `cap:${capituloAtual}:${marco}`,
+      titulo: `Capítulo ${capituloAtual} · ${marco}★` }));
+  return [...fases, ...marcos];
+}
+
+export function coletarBausDisponiveisCampanhaMini(save, capituloAtual = null) {
   const coletados = [], falhas = [];
-  for (const ref of bausDeFaseDisponiveisCampanhaMini(save)) {
-    const r = coletarBauFase(save, ref.faseId);
+  for (const ref of bausDisponiveisCampanhaMini(save, capituloAtual)) {
+    const r = ref.faseId ? coletarBauFase(save, ref.faseId) : coletarBauCapitulo(save, ref.capitulo, ref.marco);
     if (r.ok) coletados.push({ ...ref, premios: r.premios });
     else falhas.push({ ...ref, motivo: r.motivo || 'Baú indisponível.' });
   }
   return { coletados, falhas };
+}
+
+// Preserva os consumidores que explicitamente pedem só baús de fase.
+export function coletarBausDeFaseDisponiveisCampanhaMini(save) {
+  return coletarBausDisponiveisCampanhaMini(save);
 }

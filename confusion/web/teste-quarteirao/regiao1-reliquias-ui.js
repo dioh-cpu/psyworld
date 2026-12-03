@@ -197,8 +197,8 @@ export function renderizarPainelReliquias(save, aba, st) {
   if (!st.uid || !col.some((m) => m.uid === st.uid)) st.uid = col[0]?.uid || null;
   const membro = col.find((m) => m.uid === st.uid) || null;
   const elMembro = membro ? elementoMembro(membro) : null;
-  const contexto = Boolean(st.contextoEquipe && membro);
-  const filtroElemento = contexto ? (st.elemento || elMembro) : null;
+  const contexto = Boolean(membro);
+  const filtroElemento = contexto ? (st.elemento || (st.contextoEquipe ? elMembro : 'todos')) : null;
   const alvosPorElemento = new Map();
   for (const m of col) {
     const el = elementoMembro(m);
@@ -209,45 +209,14 @@ export function renderizarPainelReliquias(save, aba, st) {
       ${col.filter((m) => m?.uid).map((m) => `<option value="${esc(m.uid)}" ${m.uid === st.uid ? 'selected' : ''}>${esc(m.especie)} · ${esc(nomeElemento(elementoMembro(m)))} · Nv.${Number(m.nivel) || 1}</option>`).join('')}
     </select></label>` : '<p class="mut">Você ainda não tem Oníricos para equipar.</p>';
 
-  let equipHtml = '<div class="bl"><p class="mut">Nenhum Onírico na equipe.</p></div>';
+  let armaHtml = '';
   if (membro) {
-    const eqMap = rel.equipadas[membro.uid] || {};
-    const conjAtivos = conjuntosAtivosDoOnirico(save, membro.uid);
-    const conjBadges = conjAtivos.length
-      ? conjAtivos.map((c) => `<span class="tag" style="background:rgba(120,53,15,.72);color:#fef08a;border-color:#fde047">✦ ${esc(CONJUNTOS_RELIQUIAS[c.conjunto]?.nome || c.conjunto)} (${c.pecas}p)</span>`).join(' ')
-      : '<span class="mut" style="font-size:11px">Combine 2 ou 4 peças do mesmo conjunto para ativar bônus</span>';
-
-    const partes = Object.values(PARTES_RELIQUIA);
-    const renderSlot = (p) => {
-      const rid = eqMap[p.id];
-      const item = rid ? rel.bolsa.find((x) => x.id === rid) : null;
-      const cor = item ? corRar(item.raridade) : 'rgba(243,194,122,.28)';
-      return `<div style="background:linear-gradient(160deg,rgba(16,12,30,.94),rgba(9,7,18,.98));border:1.5px solid ${cor};border-radius:10px;padding:7px 9px;font-size:11px;min-height:74px;display:flex;flex-direction:column;justify-content:space-between;box-shadow:${item ? `0 0 12px ${cor}26` : 'none'}">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:4px">
-          <span style="font-weight:700;color:#fff3e7">${iconeReliquia(p.id, item?.raridade)} ${esc(p.nome)}</span>
-          ${item ? `<span style="font-size:10px;font-weight:800;color:${cor}">${esc(NOME_RAR[item.raridade] || item.raridade)} +${item.reforco || 0}</span>` : '<span style="font-size:10px;color:#f1e7dd">Vazio</span>'}
-        </div>
-        ${item
-          ? `<div style="color:#fde68a;font-weight:700;margin-top:2px">${esc(fmtAttr(item.principal?.attr, item.principal?.valor))}</div>
-             <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;margin-top:3px">
-               <span style="font-size:10px;color:#f1e7dd">${esc(CONJUNTOS_RELIQUIAS[item.conjunto]?.nome || item.conjunto)}</span>
-               <button class="btn-sec" data-rel-deseq="${esc(membro.uid)}:${esc(p.id)}" style="padding:1px 6px;font-size:10px">Tirar</button>
-             </div>`
-          : `<div style="font-size:10.5px;color:#f1e7dd;opacity:.85">Toque em uma relíquia abaixo para equipar</div>`}
-      </div>`;
-    };
-
-    const esqSlots = partes.slice(0, 2).map(renderSlot).join('');
-    const dirSlots = partes.slice(2, 4).map(renderSlot).join('');
-    const arteM = membro.arte || arteDoIndividuo(membro);
-    const retratoUrl = arteM ? IMG(arteM) : '';
-
     const armaDef = armaUnicaDaLinhagem(membro.especie);
     const armaKey = armaDef?.linhagem;
     const armaPos = armaKey ? armas.criadas?.[armaKey] : null;
     const frags = armaKey ? (armas.fragmentos?.[armaKey] || 0) : 0;
     const armaEquipada = armas.equipadas?.[membro.uid] === armaKey;
-    const armaHtml = armaDef ? `<div style="margin-top:8px;padding:8px 10px;border-radius:10px;background:linear-gradient(135deg,rgba(44,24,62,.88),rgba(16,10,28,.95));border:1.5px solid ${armaEquipada ? '#fde047' : 'rgba(243,194,122,.38)'};display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:11.5px">
+    armaHtml = armaDef ? `<div style="margin-top:8px;padding:8px 10px;border-radius:10px;background:linear-gradient(135deg,rgba(44,24,62,.88),rgba(16,10,28,.95));border:1.5px solid ${armaEquipada ? '#fde047' : 'rgba(243,194,122,.38)'};display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:11.5px">
       <div>
         <b style="color:#fde68a">⚔️ Arma Única (5º espaço exclusivo):</b> <b style="color:#fff3e7">${esc(armaDef.nome)}</b> ${armaPos ? `<span class="tag">+${armaPos.reforco || 0}</span>` : '<span style="color:#f1e7dd">(não forjada)</span>'}
         <div style="font-size:11px;color:#f1e7dd;margin-top:2px">Fragmentos: <b style="color:#fff3e7">${frags}/10</b> · Obtidos nas Torres Únicas</div>
@@ -260,33 +229,9 @@ export function renderizarPainelReliquias(save, aba, st) {
       </div>
     </div>` : '';
 
-    equipHtml = `<div class="bl" style="background:linear-gradient(180deg,rgba(24,14,38,.95),rgba(11,7,20,.98));border:1.5px solid rgba(243,194,122,.42)">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">
-        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
-          <b style="font-size:14px;color:#fde68a">${esc(membro.especie)}</b>
-          <span class="tag" style="display:inline-flex;align-items:center;gap:3px"><img src="${icoEl(elMembro)}" alt="" style="width:13px;height:13px;object-fit:contain" onerror="this.style.display='none'">${esc(NOME_ELEMENTO[elMembro] || elMembro)}</span>
-          ${conjBadges}
-        </div>
-        <div style="display:flex;gap:5px;flex-wrap:wrap">
-          <button class="btn-pri" data-rel-rec="${esc(membro.uid)}">✨ Recomendar</button>
-          <button class="btn-sec" data-rel-preset-save="${esc(membro.uid)}">💾 Salvar</button>
-          <button class="btn-sec" data-rel-preset-load="${esc(membro.uid)}">📥 Aplicar</button>
-        </div>
-      </div>
-      <div class="rel-equip-grade" style="display:grid;grid-template-columns:minmax(145px,1fr) minmax(115px,155px) minmax(145px,1fr);gap:8px;align-items:center">
-        <div style="display:flex;flex-direction:column;gap:8px">${esqSlots}</div>
-        <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 45%,rgba(168,85,247,.25),rgba(10,6,20,.88));border:1.5px solid rgba(243,194,122,.4);border-radius:12px;padding:8px;min-height:156px;text-align:center">
-          ${retratoUrl ? `<img src="${retratoUrl}" alt="${esc(membro.especie)}" style="width:96px;height:96px;object-fit:contain;filter:drop-shadow(0 6px 10px rgba(0,0,0,.7))" onerror="this.style.display='none'">` : '<div style="font-size:42px;line-height:96px">🐾</div>'}
-          <div style="font-size:11px;font-weight:700;color:#fff3e7;margin-top:4px">${esc(membro.especie)} · Nv.${membro.nivel || 1}</div>
-          <div style="font-size:10px;color:#f1e7dd">4 Relíquias + 1 Arma</div>
-        </div>
-        <div style="display:flex;flex-direction:column;gap:8px">${dirSlots}</div>
-      </div>
-      ${armaHtml}
-    </div>`;
   }
 
-  const filtrosParte = [...(contexto ? [] : [['', 'Todas']]), ...Object.values(PARTES_RELIQUIA).map((p) => [p.id, `${ICO_PARTE[p.id] || ''} ${p.nome}`.trim()])]
+  const filtrosParte = [['', 'Todas'], ...Object.values(PARTES_RELIQUIA).map((p) => [p.id, `${ICO_PARTE[p.id] || ''} ${p.nome}`.trim()])]
     .map(([v, rot]) => `<button class="${(st.parte || '') === v ? 'btn-pri' : 'btn-sec'}" data-rel-fparte="${esc(v)}" style="padding:3px 7px;font-size:11px">${esc(rot)}</button>`).join('');
   const filtrosRar = [['', 'Todas'], ...RARIDADES_ORDEM.map((r) => [r, NOME_RAR[r] || r])]
     .map(([v, rot]) => `<button class="${(st.raridade || '') === v ? 'btn-pri' : 'btn-sec'}" data-rel-frar="${esc(v)}" style="padding:3px 7px;font-size:11px">${esc(rot)}</button>`).join('');
@@ -328,7 +273,7 @@ export function renderizarPainelReliquias(save, aba, st) {
         ${infoElemento}
       </div>
       <div style="display:flex;gap:5px;flex-wrap:wrap">
-        ${alvoCompativel && !contexto ? `<button class="btn-sec" data-rel-uid="${esc(alvoCompativel.uid)}" data-rel-foco="${esc(it.id)}">Selecionar ${esc(alvoCompativel.especie)}</button>` : ''}
+        ${alvoCompativel && !st.contextoEquipe ? `<button class="btn-sec" data-rel-uid="${esc(alvoCompativel.uid)}" data-rel-foco="${esc(it.id)}">Selecionar ${esc(alvoCompativel.especie)}</button>` : ''}
         <button class="btn-pri" data-rel-eq="${esc(it.id)}" ${podeEq ? '' : 'disabled'} title="${equipadaNoAtual ? 'Já equipada neste Onírico' : podeEq ? 'Equipar no Onírico selecionado' : 'Só equipa em Onírico do mesmo elemento'}">${equipadaNoAtual ? '✓ Equipada' : contexto && donoUid && podeEq ? 'Transferir' : 'Equipar'}</button>
         <div role="group" aria-label="Fortalecer relíquia">${acoesReforco}</div>
         <button class="btn-sec" data-rel-trancar="${esc(it.id)}">${it.trancada ? '🔒' : '🔓'}</button>
@@ -337,6 +282,20 @@ export function renderizarPainelReliquias(save, aba, st) {
       ${renderTravasSecundariosReliquia(save, it, fmtAttr)}
     </div>`;
   }).join('');
+
+  const ferramentas = !st.contextoEquipe ? `<div class="bl">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px">
+      <b style="color:#fde68a">💎 Bolsa de Relíquias (${rel.bolsa.length}/${rel.capacidade}) · Moedas de Calabouço: ${Math.max(0, Number(save.idle?.calaboucos?.moedas) || 0)}</b>
+      <div style="display:flex;gap:5px;flex-wrap:wrap">
+        <button type="button" class="btn-sec" data-rel-fundir="1">Fundir relíquias</button>
+        <button class="${st.guiaAberto ? 'btn-pri' : 'btn-sec'}" data-rel-toggle-guia="1" style="padding:4px 9px;font-size:11px">📖 Como funciona</button>
+        <button class="${st.fontesAberto ? 'btn-pri' : 'btn-sec'}" data-rel-toggle-fontes="1" style="padding:4px 9px;font-size:11px">🗺️ Onde conseguir</button>
+      </div>
+    </div>
+  </div>
+  ${st.guiaAberto ? painelComoFuncionaHtml() : ''}
+  ${st.fontesAberto ? painelOndeConseguirHtml(elMembro) : ''}
+  ${renderizarBannerReliquiasOuro(save, st)}` : '';
 
   if (contexto) {
     const ficha = fichaOnirico(membro, save);
@@ -350,7 +309,7 @@ export function renderizarPainelReliquias(save, aba, st) {
       return `<div class="rel-destino-slot ${foco ? 'ativo' : ''}"><button type="button" class="${foco ? 'btn-pri' : 'btn-sec'}" data-rel-fparte="${esc(p.id)}" aria-pressed="${foco}">${iconeReliquia(p.id, atual?.raridade)} ${esc(p.nome)}${foco ? ' · Ativa' : ''}</button><small>${atual ? esc(`${NOME_RAR[atual.raridade] || atual.raridade} +${atual.reforco || 0} · ${fmtAttr(atual.principal?.attr, atual.principal?.valor)}`) : 'Vazia'}</small>${atual && foco ? `<button class="btn-sec" data-rel-deseq="${esc(membro.uid)}:${esc(p.id)}">Tirar</button>` : ''}</div>`;
     }).join('');
     const habilidades = ficha.habilidades.map((h) => `<details><summary>${esc(h.icone)} ${esc(h.nome)}</summary><small>Recarga: ${h.recarga} turno(s)${h.efeitos.length ? ` · ${h.efeitos.map((e) => esc(e.nome)).join(' · ')}` : ''}</small></details>`).join('');
-    return `<style>
+    return ferramentas + `<style>
       .rel-escolha-equipe{display:grid;grid-template-columns:minmax(235px,.82fr) minmax(0,1.4fr);gap:12px;align-items:start;color:#fff1e5}
       .rel-escolha-equipe :is(aside,section){min-width:0;background:linear-gradient(150deg,#302437f2,#1c1728fa);border:1px solid #987755;border-radius:14px;padding:12px}
       .rel-escolha-equipe h3,.rel-escolha-equipe h4{margin:0;color:#ffe2b0}.rel-escolha-equipe p{margin:5px 0 9px}
@@ -364,39 +323,24 @@ export function renderizarPainelReliquias(save, aba, st) {
       @media(max-width:620px){.rel-escolha-equipe{grid-template-columns:1fr}.rel-alvo-portrait{height:115px}}
       @media(max-height:480px) and (orientation:landscape){.rel-alvo-portrait{height:101px}.rel-escolha-equipe :is(aside,section){padding:8px}.rel-alvo-kit{font-size:11px}}
       </style><div class="rel-escolha-equipe">
-      <aside class="rel-alvo" data-rel-uid-card="${esc(membro.uid)}"><button type="button" class="btn-sec" data-rel-voltar-equipe="1">← Equipe</button><h3>${esc(membro.especie)}</h3><p>Nv.${ficha.nivel} · T${ficha.tier} · ${ficha.estrelas}★ · ${esc(ficha.classe)} · ${esc(nomeElemento(elMembro))}</p>
+      <aside class="rel-alvo" data-rel-uid-card="${esc(membro.uid)}">${st.contextoEquipe ? `<button type="button" class="btn-sec" data-rel-voltar-equipe="1">${st.voltaFichaUid ? '← Ficha' : '← Equipe'}</button>` : selMembros}<h3>${esc(membro.especie)}</h3><p>Nv.${ficha.nivel} · T${ficha.tier} · ${ficha.estrelas}★ · ${esc(ficha.classe)} · ${esc(nomeElemento(elMembro))}</p>
       <div class="rel-alvo-portrait">${retrato ? `<img src="${esc(IMG(retrato))}" alt="${esc(membro.especie)}">` : ''}</div>
       <div class="rel-alvo-stats"><span>HP ${ficha.hp}</span><span>ATQ ${ficha.ataque}</span><span>DEF ${ficha.defesa}</span><span>VEL ${ficha.velocidade}</span></div>
       <div class="rel-alvo-kit" aria-label="Habilidades">${habilidades}</div><h4>Relíquias equipadas</h4><div class="rel-alvo-slots">${slots}</div><button class="btn-pri" data-rel-rec="${esc(membro.uid)}">Auto equipar</button>
-      ${conjuntosAtivosDoOnirico(save,membro.uid).map((c)=>`<span class="tag">${esc(CONJUNTOS_RELIQUIAS[c.conjunto]?.nome || c.conjunto)} · ${c.pecas} peças</span>`).join('')}</aside>
-      <section class="rel-picker" aria-label="Bolsa de Relíquias"><h3>Bolsa de Relíquias</h3><p><b>${esc(PARTES_RELIQUIA[st.parte]?.nome || '')}</b> para ${esc(membro.especie)} · ${rel.bolsa.length}/${rel.capacidade} peças</p>
+      ${conjuntosAtivosDoOnirico(save,membro.uid).map((c)=>`<span class="tag">${esc(CONJUNTOS_RELIQUIAS[c.conjunto]?.nome || c.conjunto)} · ${c.pecas} peças</span>`).join('')}
+      <details class="rel-opcoes"><summary>Mais opções</summary><button class="btn-sec" data-rel-preset-save="${esc(membro.uid)}">Salvar conjunto</button>
+      <button class="btn-sec" data-rel-preset-load="${esc(membro.uid)}">Aplicar conjunto</button>${armaHtml}</details></aside>
+      <section class="rel-picker" aria-label="Bolsa de Relíquias"><h3>Bolsa de Relíquias</h3><p><b>${esc(PARTES_RELIQUIA[st.parte]?.nome || 'Todas as partes')}</b> para ${esc(membro.especie)} · ${rel.bolsa.length}/${rel.capacidade} peças</p>
         <div class="rel-filtro" aria-label="Parte"><b>Parte</b>${filtrosParte}</div><div class="rel-filtro" aria-label="Elemento"><b>Elemento</b>${botoesEl}</div><div class="rel-filtro" aria-label="Raridade"><b>Raridade</b>${filtrosRar}</div>
         ${listaHtml || '<p>Nenhuma relíquia corresponde aos filtros.</p>'}
         ${itens.length>limite ? `<button class="btn-sec" data-rel-mais="1">Mostrar mais (${itens.length - limite})</button>` : ''}
       </section></div>`;
   }
 
-  return `<div class="bl">
-    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px">
-      <b style="color:#fde68a">💎 Bolsa de Relíquias (${rel.bolsa.length}/${rel.capacidade}) · Moedas de Calabouço: ${Math.max(0, Number(save.idle?.calaboucos?.moedas) || 0)}</b>
-      <div style="display:flex;gap:5px;flex-wrap:wrap">
-        <button type="button" class="btn-sec" data-rel-fundir="1">Fundir relíquias</button>
-        <button class="${st.guiaAberto ? 'btn-pri' : 'btn-sec'}" data-rel-toggle-guia="1" style="padding:4px 9px;font-size:11px">📖 Como funciona</button>
-        <button class="${st.fontesAberto ? 'btn-pri' : 'btn-sec'}" data-rel-toggle-fontes="1" style="padding:4px 9px;font-size:11px">🗺️ Onde conseguir</button>
-      </div>
-    </div>
-    <div style="display:flex;gap:4px;flex-wrap:wrap">${selMembros}</div>
-    ${membro ? '<p style="margin:5px 0 0;color:#f1e7dd;font-size:11px">A relíquia e o Onírico precisam ter o mesmo elemento. Os itens mais recentes aparecem primeiro.</p>' : ''}
-  </div>
-  ${st.guiaAberto ? painelComoFuncionaHtml() : ''}
-  ${st.fontesAberto ? painelOndeConseguirHtml(elMembro) : ''}
-  ${renderizarBannerReliquiasOuro(save, st)}
-  ${equipHtml}
-  <div class="bl">
-    <div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:6px;align-items:center"><span style="font-size:11px;color:#f1e7dd;font-weight:700">Parte:</span>${filtrosParte}</div>
-    <div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:6px;align-items:center"><span style="font-size:11px;color:#f1e7dd;font-weight:700">Raridade:</span>${filtrosRar}</div>
-    ${listaHtml || '<p style="color:#f1e7dd;font-size:12px">Nenhuma relíquia encontrada com este filtro. Toque em <b>🗺️ Onde conseguir</b> para ver os Calabouços e fases da Campanha Mini!</p>'}
-    ${itens.length > limite ? `<button class="btn-sec" data-rel-mais="1" style="min-height:40px;margin-top:8px">Mostrar mais relíquias (${itens.length - limite})</button>` : ''}
+  return ferramentas + `<div class="bl">
+    ${selMembros}
+    ${listaHtml || '<p>Nenhuma relíquia na bolsa.</p>'}
+    ${itens.length > limite ? `<button type="button" class="btn-sec" data-rel-mais="1">Mostrar mais (${itens.length - limite})</button>` : ''}
   </div>`;
 }
 
@@ -409,6 +353,7 @@ export function tratarCliqueReliquias(d, { save, salvar, mostrarToast, render, s
   if (d.relUid) {
     if (!(save?.idle?.equipe || []).some((m) => m.uid === d.relUid)) return true;
     st.uid = d.relUid;
+    if (d.relFoco) st.elemento = null;
     render(!d.relFoco);
     if (d.relFoco) focarItem?.(d.relFoco);
     return true;
