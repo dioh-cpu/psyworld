@@ -11,7 +11,7 @@ import {
   nivelCalaboucoDesbloqueado,
   podeBatalhaRapidaCalabouco,
   batalhaRapidaCalabouco,
-  comprarReliquiaLojaCalabouco,
+  invocarReliquiaCalabouco,
 } from './regiao1-calaboucos-regras.js';
 import { ultimaFaseDoCapitulo } from './regiao1-campanha-mini-regras.js';
 import { criarEstadoInicial, serializarEstado, desserializarEstado } from './regiao1-estado.js';
@@ -34,7 +34,7 @@ test('Luz e Trevas (inclui Fantasma no mesmo calabouço) ficam bloqueados até c
     fases: { '8-1': { vencida: true }, '8-10': { vencida: true }, '8-19': { vencida: true }, [chefe]: { vencida: false } },
   };
   const c = calaboucosDe(s);
-  c.moedas = 240;
+  c.moedas = 2000;
   c.maiorNivel[noturno] = 3; c.todosVivos[`${noturno}:3`] = true;
   c.maiorNivel[diurno] = 2; c.todosVivos[`${diurno}:2`] = true;
   const antes = structuredClone(s);
@@ -50,7 +50,7 @@ test('Luz e Trevas (inclui Fantasma no mesmo calabouço) ficam bloqueados até c
     assert.equal(iniciarCalaboucoNivel(s, d.id, 1).motivo, msg);
     assert.equal(concluirCalaboucoNivel(s, d.id, 1, vencedor, { batalhaId: 'bloqueada', rng }).motivo, msg);
     assert.equal(batalhaRapidaCalabouco(s, d.id, c.maiorNivel[d.id], { rng }).motivo, msg);
-    assert.equal(comprarReliquiaLojaCalabouco(s, d.id, d.conjuntos[0], { rng }).motivo, msg);
+    assert.equal(invocarReliquiaCalabouco(s, d.id, d.conjuntos[0], { rng }).motivo, msg);
   }
   assert.deepEqual(s, antes); // consulta e todas as ações bloqueadas preservam estado/saldo
 });
@@ -60,7 +60,7 @@ test('Marco do C8 ou vitória histórica no chefe habilitam os dois locais e pre
     let s = criarEstadoInicial();
     s.idle ||= {};
     s.idle.campanhaMini = historico ? { fases: { [chefe]: { vencida: true, estrelas: 1 } } } : { capitulosConcluidos: { 8: true } };
-    calaboucosDe(s).moedas = 1000;
+    calaboucosDe(s).moedas = 3000;
     s = desserializarEstado(serializarEstado(s));
     for (const id of [diurno, noturno]) {
       assert.equal(bloqueioCalabouco(s, id), null);
@@ -74,8 +74,8 @@ test('Marco do C8 ou vitória histórica no chefe habilitam os dois locais e pre
       assert.ok(batalhaRapidaCalabouco(s, id, 1, { rng }).ok);
       assert.ok(nivelCalaboucoDesbloqueado(s, id, 2));
       const c = calaboucosDe(s), antes = c.moedas;
-      assert.ok(comprarReliquiaLojaCalabouco(s, id, inicio.calabouco.conjuntos[0], { rng }).ok);
-      assert.equal(c.moedas, antes - CALABOUCOS_CFG.custoLojaReliquia);
+      assert.ok(invocarReliquiaCalabouco(s, id, inicio.calabouco.conjuntos[0], { rng }).ok);
+      assert.equal(c.moedas, antes - CALABOUCOS_CFG.custoInvocacaoReliquia);
     }
   }
 });

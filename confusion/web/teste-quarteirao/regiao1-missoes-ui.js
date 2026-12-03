@@ -146,7 +146,8 @@ export function renderizarPainelMissoes(save, aba, { capParalela = 1, st = {} } 
     ${!sel.desbloqueada ? `<div class="ruim" style="font-size:11.5px;margin-bottom:6px">🔒 Requisito: vença a fase ${esc(sel.faseRequisitoId)} na Campanha Mini.</div>` : ''}
     <div style="font-size:11.5px;color:#fde68a;margin-bottom:8px">Recompensa ao concluir: 💎 ${sel.recompensa?.diamantes || 0}${sel.recompensa?.ouro ? ` · 🪙 ${sel.recompensa.ouro}` : ''}${sel.recompensa?.reliquiaRaridade ? ` · 🏺 Relíquia ${esc(sel.recompensa.reliquiaRaridade)}` : ''}${sel.recompensa?.tituloPerfil ? ` · 🏷️ ${esc(sel.recompensa.tituloPerfil)}` : ''}</div>
     ${sel.reliquiaPendente ? '<p role="status">Relíquia guardada. Libere uma vaga na bolsa de relíquias e resgate aqui. Não é preciso lutar de novo.</p>' : ''}
-    <div class="ln">${acaoDe(sel)}</div>
+    <div class="ln">${acaoDe(sel)}${sel.estado === 'ativa' && sel.etapaAtual?.tipoAcao === 'fortalecer_reliquia' && !sel.acaoPronta
+      ? '<button type="button" class="btn-sec" data-desc-ir="reliquias">Abrir Relíquias para fortalecer</button>' : ''}</div>
   </article>` : '<article class="mis-par-detalhe"><p>Nenhuma missão secundária corresponde ao filtro selecionado.</p></article>';
 
   const npcsHtml = `<details class="mis-par-npcs">

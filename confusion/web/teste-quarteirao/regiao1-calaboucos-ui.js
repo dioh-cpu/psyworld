@@ -1,6 +1,7 @@
-// Interface de Calabouços de Relíquias e loja por moedas.
+// Interface de Calabouços de Relíquias e invocação de relíquias por moedas.
 import {
   CALABOUCOS_CFG,
+  PESOS_INVOCACAO_RELIQUIA,
   CALABOUCOS_CATALOGO,
   CALABOUCOS_POR_ID,
   calaboucosDe,
@@ -11,13 +12,13 @@ import {
   iniciarCalaboucoNivel,
   concluirCalaboucoNivel,
   batalhaRapidaCalabouco,
-  comprarReliquiaLojaCalabouco,
+  invocarReliquiaCalabouco,
 } from './regiao1-calaboucos-regras.js';
 import { NOME_ELEMENTO } from '../core.js';
 import { ELEMENTO_DA_ESPECIE } from '../species.js';
 import { medirSilhuetaDaArte, retratoDoEncontro } from './regiao1-batalha-tela.js';
 import { apresentacaoElemento } from './regiao1-icone-elemento.js';
-import { CONJUNTOS_RELIQUIAS, nivelMaximoReliquia, reliquiasDe } from './regiao1-reliquias-regras.js';
+import { CONJUNTOS_RELIQUIAS, PARTES_RELIQUIA, nivelMaximoReliquia, reliquiasDe } from './regiao1-reliquias-regras.js';
 import { mostrarResultadoBatalha } from './regiao1-resultado-ui.js';
 import { criarRepeticaoAuto } from './regiao1-repeticao-auto.js';
 import { ARTE_DA_ESPECIE } from '../species.js';
@@ -31,7 +32,9 @@ const nomeEl = (el) => NOME_ELEMENTO[el] || el;
 const nomeConjunto = (id) => CONJUNTOS_RELIQUIAS[id]?.nome || id;
 const fmtPct = new Intl.NumberFormat('pt-BR', { style: 'percent', maximumFractionDigits: 1 });
 const pct = (v) => fmtPct.format(v);
-const RAR = { comum: 'Comum', incomum: 'Incomum', rara: 'Rara', epica: 'Épica', lendaria: 'Lendária' };
+const ICO_RELIQUIA = { coroa: '👑', amuleto: '📿', anel: '💍', talisma: '🔮' };
+const COR_RELIQUIA = { comum: '#cbd5e1', incomum: '#4ade80', rara: '#38bdf8', epica: '#c4a1ff', lendaria: '#ffcf72', mitica: '#ff9de3' };
+const RAR = { comum: 'Comum', incomum: 'Incomum', rara: 'Rara', epica: 'Épica', lendaria: 'Lendária', mitica: 'Mítica' };
 
 export function previaInimigosCalabouco(inimigos = []) {
   return inimigos.map(([especie, nivel, elemento, op = {}]) => {
@@ -137,6 +140,14 @@ const CSS = `
 .cal-dg .cal-dg-raridades { margin-top:5px; display:grid; grid-template-columns:repeat(auto-fit,minmax(72px,1fr)); gap:4px; }
 .cal-dg .cal-dg-raridades small { display:block; }
 .cal-dg .cal-dg-loja { margin-top:8px; }
+.cal-dg .cal-dg-revelacao { display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding:8px; border:1px solid var(--cal-rar); border-radius:10px; background:radial-gradient(ellipse at left, #413643, #1d1829 70%); color:var(--cal-rar); }
+.cal-dg .cal-dg-revelacao img { width:58px; height:58px; object-fit:contain; }
+.cal-dg .cal-dg-revelacao small { display:block; color:#eee3e8; }
+.cal-dg .cal-dg-revelacao button { min-height:44px; margin-left:auto; }
+@media (prefers-reduced-motion:no-preference) {
+  .cal-dg .cal-dg-revelacao img { animation:cal-dg-revelar 480ms ease-out both; }
+  @keyframes cal-dg-revelar { from { opacity:0; transform:scale(.65); filter:brightness(1.7); } to { opacity:1; transform:scale(1); filter:none; } }
+}
 @media (pointer:coarse) { .cal-dg button { min-height:44px; } }
 @media (max-width:900px) { .cal-dg .cal-dg-locais { max-height:clamp(145px,52dvh,260px); overflow:auto; padding:2px 4px 2px 2px; scrollbar-color:#8d79a8 transparent; } }
 @media (max-width:580px) { .cal-dg .cal-dg-layout { grid-template-columns:minmax(0,1fr); grid-template-areas:"locais" "andar" "inimigos"; } }
@@ -155,8 +166,9 @@ export function renderizarPainelCalaboucos(save, st) {
   const nvDef = cal.niveis[nvSel - 1];
   const desbl = nivelCalaboucoDesbloqueado(save, cal.id, nvSel);
   const rapidaOk = podeBatalhaRapidaCalabouco(save, cal.id, nvSel);
-  const preco = CALABOUCOS_CFG.custoLojaReliquia;
+  const preco = CALABOUCOS_CFG.custoInvocacaoReliquia;
   const faltam = Math.max(0, preco - c.moedas);
+  const recebida = st.ultimaInvocacao?.calId === cal.id ? st.ultimaInvocacao.reliquia : null;
   const lotada = bolsa.bolsa.length >= bolsa.capacidade;
   const soma = Object.values(nvDef.pesosRaridade).reduce((total, p) => total + p, 0);
   const filtro = (el, nome) => `<button type="button" class="${elFiltro === el ? 'btn-pri' : 'btn-sec'}" data-cal-filtro-el="${el}" aria-pressed="${elFiltro === el}">${el !== 'todos' ? `<img src="${icoEl(el)}" alt="" loading="lazy" onerror="this.hidden=true">` : ''}${esc(nome)}</button>`;
@@ -183,7 +195,9 @@ export function renderizarPainelCalaboucos(save, st) {
         <p>Os elementos têm a mesma chance entre: <strong>${esc(cal.elementos.map(nomeEl).join(', '))}</strong>.</p>
         <p>Conjuntos possíveis: <strong>${esc(cal.conjuntos.map(nomeConjunto).join(', '))}</strong>. As peças começam em <strong>+0</strong> e precisam de espaço na bolsa.</p>
         <dl class="cal-dg-raridades" aria-label="Chances de raridade por peça">${Object.entries(nvDef.pesosRaridade).map(([rar, peso]) =>
-          `<div><dt>${RAR[rar] || esc(rar)}</dt><dd>${pct(peso / soma)}<small>Limite de melhoria: +${nivelMaximoReliquia(rar)}</small></dd></div>`).join('')}</dl>
+          `<div><dt>${RAR[rar] || esc(rar)}</dt><dd>${pct(peso / soma * (1 - CALABOUCOS_CFG.chanceMiticaVitoria))}<small>Limite de melhoria: +${nivelMaximoReliquia(rar)}</small></dd></div>`).join('')}
+          <div><dt>Mítica</dt><dd>${pct(CALABOUCOS_CFG.chanceMiticaVitoria)}<small>Só na vitória jogada · +${nivelMaximoReliquia('mitica')}</small></dd></div></dl>
+        <p>Na Batalha Rápida, as chances das outras raridades são proporcionais, sem Mítica.</p>
         <div class="cal-dg-acoes">
           <button type="button" class="btn-pri" data-cal-lutar="${cal.id}:${nvSel}" ${desbl ? '' : 'disabled'}>⚔️ Lutar · Andar ${nvSel}</button>
           <button type="button" class="btn-sec" data-cal-rapida="${cal.id}:${nvSel}" ${rapidaOk ? '' : 'disabled'}>⏩ Rápida</button>
@@ -204,11 +218,15 @@ export function renderizarPainelCalaboucos(save, st) {
         }).join('')}</ul>` : `<p>${esc(bloqueioLocal || 'Desbloqueie este andar para ver os inimigos.')}</p>`}
       </aside>
     </div>
-    <section class="cal-dg-loja" aria-label="Loja do calabouço"><header><h4>Loja · ${esc(cal.nome)}</h4><b>${preco} moedas por peça</b></header>
-      <p>Ganhe essas moedas vencendo andares. Escolha o conjunto; a peça e o elemento do local são sorteados.</p>
-      <p>${pct(1 - CALABOUCOS_CFG.chanceEpicaLoja)} Rara · ${pct(CALABOUCOS_CFG.chanceEpicaLoja)} Épica · A relíquia começa em +0. É preciso ter espaço na bolsa.</p>
-      <p>${bloqueioLocal ? esc(bloqueioLocal) : `${faltam === 1 ? 'Falta 1 moeda.' : faltam ? `Faltam ${faltam} moedas.` : 'Saldo suficiente.'} ${lotada ? 'Bolsa de relíquias cheia.' : ''}`}</p>
-      <div class="cal-dg-compras">${cal.conjuntos.map((conj) => `<button type="button" class="btn-sec" data-cal-comprar="${cal.id}:${esc(conj)}" ${bloqueioLocal || faltam || lotada ? 'disabled' : ''}>${esc(nomeConjunto(conj))} · ${preco} moedas</button>`).join('')}</div>
+    <section class="cal-dg-loja" aria-label="Invocação de relíquias"><header><h4>Invocação de relíquias · ${esc(cal.nome)}</h4><b>${preco.toLocaleString('pt-BR')} moedas de calabouço</b></header>
+      <p>Escolha o conjunto. O elemento do local e a peça são sorteados. A relíquia começa em +0 e precisa de espaço na bolsa.</p>
+      <p data-cal-invocacao-chances>${Object.entries(PESOS_INVOCACAO_RELIQUIA).map(([rar, peso]) => `${pct(peso / 100)} ${RAR[rar]}`).join(' · ')}</p>
+      <p>${bloqueioLocal ? esc(bloqueioLocal) : `${faltam === 1 ? 'Falta 1 moeda.' : faltam ? `Faltam ${faltam.toLocaleString('pt-BR')} moedas.` : 'Saldo suficiente.'} ${lotada ? 'Bolsa de relíquias cheia.' : ''}`}</p>
+      ${recebida ? `<div class="cal-dg-revelacao" style="--cal-rar:${COR_RELIQUIA[recebida.raridade]}">
+        <img src="../../../assets/confusion/interface/feedback-rodada/icones-loot/raridades/${esc(recebida.parte)}-${esc(recebida.raridade)}.png" alt="" onerror="this.hidden=true">
+        <div role="status"><strong>${ICO_RELIQUIA[recebida.parte] || ''} ${esc(PARTES_RELIQUIA[recebida.parte]?.nome || recebida.parte)} ${esc(RAR[recebida.raridade])} +0</strong><small>${esc(nomeConjunto(recebida.conjunto))} · ${esc(nomeEl(recebida.elemento))} · Enviada à bolsa</small></div>
+        <button type="button" class="btn-sec" data-cal-fechar-invocacao="sim">Concluir</button></div>` : ''}
+      <div class="cal-dg-compras">${cal.conjuntos.map((conj) => `<button type="button" class="btn-sec" data-cal-invocar="${cal.id}:${esc(conj)}" ${bloqueioLocal || faltam || lotada || recebida ? 'disabled' : ''}>Invocar · ${esc(nomeConjunto(conj))}</button>`).join('')}</div>
     </section>
   </section>`;
 }
@@ -262,14 +280,22 @@ export function tratarCliqueCalaboucos(d, ctx) {
     renderSelecao('data-cal-nv', st.nivel);
     return true;
   }
-  if (d.calComprar) {
-    const [cid, conj] = d.calComprar.split(':');
-    const r = comprarReliquiaLojaCalabouco(save, cid, conj);
+  if (d.calFecharInvocacao) {
+    const anterior = st.ultimaInvocacao;
+    st.ultimaInvocacao = null;
+    if (anterior) renderSelecao('data-cal-invocar', `${anterior.calId}:${anterior.reliquia.conjunto}`);
+    return true;
+  }
+  if (d.calInvocar) {
+    const [cid, conj] = d.calInvocar.split(':');
+    if (st.ultimaInvocacao?.calId === cid) return true;
+    const r = invocarReliquiaCalabouco(save, cid, conj);
     if (r.ok) {
+      st.ultimaInvocacao = { calId: cid, reliquia: r.reliquia };
       salvar();
-      mostrarToast(`🏺 Relíquia ${r.reliquia.raridade} (${r.reliquia.conjunto}) obtida! Moedas: ${r.moedasRestantes}`);
-      render();
-    } else mostrarToast(r.motivo || 'Não foi possível comprar.');
+      renderSelecao('data-cal-fechar-invocacao', 'sim');
+      globalThis.document?.querySelector('.cal-dg-revelacao')?.scrollIntoView({ block: 'nearest' });
+    } else mostrarToast(r.motivo || 'Não foi possível invocar.');
     return true;
   }
   if (d.calRapida) {

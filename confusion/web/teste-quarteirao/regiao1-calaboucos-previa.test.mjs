@@ -20,7 +20,7 @@ test('Forja Rubra andar 3: a prévia conserva nome, nível, elemento e arte reai
 test('Calabouços: preview só após desbloquear o andar, sem mudar saldo nem sorteios', () => {
   const save = criarEstadoInicial(), estado = { calId: 'forja-rubra', nivel: 3, elementoFiltro: 'todos' };
   const cal = calaboucosDe(save);
-  cal.moedas = 120;
+  cal.moedas = 1000;
   const bloqueado = renderizarPainelCalaboucos(save, estado);
   assert.match(bloqueado, /desbloqueie este andar/i);
   assert.doesNotMatch(bloqueado, /Salamandra-forja/);
@@ -29,8 +29,8 @@ test('Calabouços: preview só após desbloquear o andar, sem mudar saldo nem so
   assert.match(aberto, /Salamandra-forja/);
   assert.match(aberto, /1 garantida · 30% de chance de uma segunda/);
   assert.match(aberto, /Limite de melhoria: \+10/);
-  assert.match(aberto, /120 moedas por peça/);
-  assert.equal(cal.moedas, 120);
+  assert.match(aberto, /1\.000 moedas de calabouço/);
+  assert.equal(cal.moedas, 1000);
   assert.equal(save.idle.reliquias.bolsa.length, 0);
 });
 
@@ -57,18 +57,18 @@ test('Retratos de Calabouços centralizam silhueta translada, preservam forma e 
 test('Calabouços de Luz e Trevas ganham aviso do capítulo, sem ações nem prévia enquanto bloqueados', () => {
   const save = criarEstadoInicial(), estado = { nivel: 1 };
   const cal = calaboucosDe(save);
-  cal.moedas = 120;
+  cal.moedas = 1000;
   for (const [id, elemento] of [['templo-alvorecer','luz'], ['cripta-velada','fantasma']]) {
     const html = renderizarPainelCalaboucos(save, { ...estado, calId: id, elementoFiltro: elemento });
     assert.match(html, /Conclua o capítulo 8 da Campanha Mini/);
     assert.doesNotMatch(html, /data-cal-retrato\s+onerror/);
     assert.match(html, /data-cal-lutar="[^"]+" disabled/);
     assert.match(html, /data-cal-rapida="[^"]+" disabled/);
-    assert.match(html, /data-cal-comprar="[^"]+" disabled/);
+    assert.match(html, /data-cal-invocar="[^"]+" disabled/);
   }
   save.idle.campanhaMini = { capitulosConcluidos: { 8: true } };
   const aberto = renderizarPainelCalaboucos(save, { ...estado, calId: 'cripta-velada', elementoFiltro: 'fantasma' });
   assert.match(aberto, /Ceifador velado/);
-  assert.doesNotMatch(aberto, /data-cal-comprar="[^"]+" disabled/);
-  assert.equal(cal.moedas, 120);
+  assert.doesNotMatch(aberto, /data-cal-invocar="[^"]+" disabled/);
+  assert.equal(cal.moedas, 1000);
 });
