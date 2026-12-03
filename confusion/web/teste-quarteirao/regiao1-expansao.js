@@ -1,3 +1,4 @@
+import { avisosAcoes, marcaAcaoPronta, CSS_ACOES_PRONTAS } from './regiao1-avisos-acoes.js';
 import { corMolduraDoTier } from './regiao1-molduras-tier.js';
 import { renderRecursosHud } from './regiao1-recursos-hud.js';
 import { apresentacaoElemento, marcaElemento } from './regiao1-icone-elemento.js';
@@ -23,14 +24,14 @@ import { attrsPalcoBrilhante } from './regiao1-brilhante.js';
 import { hwDe, bonusDoMembro, usarPocao } from './regiao1-halloween-regras.js';
 import { tierDe, estrelasDe, faixaEstrela, bonusTier, bonusEstrelas, infoClasse, custoEvoluirEstrela, progressoDoDomador, POCOES, xpEfetivoPocaoOnirico, rotuloXpPocaoOnirico, xpPara, xpTotal, formaEfetiva } from './regiao1-progressao.js';
 import { medirSilhuetaDaArte, POSICOES, spriteNoCampo, arteDaFormaAliado } from './regiao1-batalha-tela.js';
-import { ganharXpPasse, infoPasse } from './regiao1-passe-regras.js';
+import { ganharXpPasse } from './regiao1-passe-regras.js';
 import { fichaOnirico, evoluirFormaOnirico, tierDaUnidade, estrelasDaUnidade, raridadeRotulo, molduraDoTier, subirEstrela, preverSubirEstrela, ESTRELAS_CFG } from './regiao1-criacao-regras.js';
 import { revelarInvocacao } from './regiao1-revelacao.js';
 import { BOSSES_REGIAO1 } from './regiao1-estado.js';
 import { CHEFES_REVANCHE_CATALOGO, statusRevancheChefe, iniciarRevancheChefe, concluirRevancheChefe, previsaoCraftChefe, craftarChefe, bonusCategoriaPoder } from './regiao1-revanche-regras.js';
 import { essenciasDe, ESSENCIAS_PARES } from './regiao1-campanha-mini-regras.js';
 import { consultarEvolucaoForma } from './regiao1-regras-sonho.js';
-import { renderizarPainelMissoes, tratarCliqueMissoes, temAvisoMissoes } from './regiao1-missoes-ui.js';
+import { renderizarPainelMissoes, tratarCliqueMissoes } from './regiao1-missoes-ui.js';
 import { CSS_MISSOES_NORMAIS, renderizarMissoesNormais, planoMissoesNormais } from './regiao1-missoes-normais-ui.js';
 import { renderizarPainelTorres, tratarCliqueTorres } from './regiao1-torres-ui.js';
 import { renderResultadoPermanente } from './regiao1-invocacao-resultado-ui.js';
@@ -760,7 +761,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       #modal-exp #exp-corpo > .inv-v1 .inv-stage { order: 3; min-height: 160px; }
       #modal-exp #exp-corpo > .inv-v1 .inv-cadencias { order: 4; }
     }
-  `;
+  ` + CSS_ACOES_PRONTAS;
   document.head.append(css);
 
   const nav = document.createElement('div'); nav.id = 'exp-nav'; (document.getElementById('hud-rodape') || document.body).append(nav);
@@ -889,7 +890,8 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     const autoOn = Boolean(idle.autoCaca?.ativo);
     const nvDomador = progressoDoDomador(s).nivel;
     const nomeJogador = s.conta?.nome || 'Azazel';
-    const passe = infoPasse(s);
+    const a = avisosAcoes(s), passe = a.passe;
+    const premiosPasse = passe.aResgatar + passe.aResgatarPremium;
     const hwOn = Boolean(window.regiaoHW?.liberado?.());
     const guildaOn = R.aberto(s, 'guilda');
     const cacadasOn = R.aberto(s, 'cacadas');
@@ -933,7 +935,8 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
         <p>Veja o próximo objetivo da campanha ou faça missões secundárias para ganhar recompensas.</p>
         <div class="ref-pop-grid">
           <button type="button" class="ref-pop-btn" data-desc-missoes="2">Missões principais</button>
-          <button type="button" class="ref-pop-btn" data-desc-missoes="1">Missões secundárias</button>
+          <button type="button" class="ref-pop-btn" data-desc-missoes="1"${marcaAcaoPronta(a.secundarias)}>Missões secundárias</button>
+          <button type="button" class="ref-pop-btn" data-desc-missoes="0"${marcaAcaoPronta(a.marcos)}>Marcos e recompensas</button>
         </div>
       </section>`;
     } else if (descPop === 'atalhos') {
@@ -963,17 +966,17 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       <div class="ref-titulo"><small>${esc(mapaAtual)}</small><h4>Refúgio do Farol</h4></div>
       ${s.idle?.exp?.tut?.trilha_interativa ? renderTutorialInterativo(s) : renderGuiaJogadorNovo(s)}
       <div class="ref-lado">
-        <button class="destaque-modo" data-desc-ir="campanhaMini"><img src="${DESCANSO_V1('icones/campanha.png')}" alt=""><span>Campanha Mini</span></button>
+        <button class="destaque-modo" data-desc-ir="campanhaMini"${marcaAcaoPronta(a.baus, "Baú pronto para resgatar")}><img src="${DESCANSO_V1('icones/campanha.png')}" alt=""><span>Campanha Mini</span></button>
         <button data-desc-ir="torres"><img src="${DESCANSO_V1('icones/torre.png')}" alt=""><span>Torres</span></button>
         <button data-desc-ir="calaboucos"><img src="${DESCANSO_V1('icones/calabouco.png')}" alt=""><span>Calabouços</span></button>
         <button data-desc-ir="reliquias"><img src="${DESCANSO_V1('icones/mochila.png')}" alt=""><span>Relíquias</span></button>
-        <button type="button" data-desc-pop="${descPop === 'missoes' ? '' : 'missoes'}" data-ref-guia-missoes aria-expanded="${descPop === 'missoes'}"><img src="${DESCANSO_V1('icones/missoes.png')}" alt=""><span>Missões${temAvisoMissoes(save()) ? ' ●' : ''}</span></button>
-        <button data-desc-ir="eventos"><img src="${DESCANSO_V1('icones/eventos.png')}" alt=""><span>Eventos</span></button>
+        <button type="button" data-desc-pop="${descPop === 'missoes' ? '' : 'missoes'}" data-ref-guia-missoes aria-expanded="${descPop === 'missoes'}"${marcaAcaoPronta(a.marcos || a.secundarias, "Missão ou recompensa disponível")}><img src="${DESCANSO_V1('icones/missoes.png')}" alt=""><span>Missões</span></button>
+        <button data-desc-ir="eventos"${marcaAcaoPronta(hwOn ? a.halloween : premiosPasse > 0)}><img src="${DESCANSO_V1('icones/eventos.png')}" alt=""><span>Eventos</span></button>
       </div>
-      <button class="ref-passe" data-desc-ir="passe">
+      <button class="ref-passe" data-desc-ir="passe"${marcaAcaoPronta(premiosPasse > 0, "Recompensa do Passe pronta para resgatar")}>
         <small>Passe da Temporada</small>
         <b>${esc(passe.edicao?.tema?.nome || 'Dinossauros')}</b>
-        <span>Nv.${passe.nivel}/${passe.niveis}${passe.aResgatar ? ` · ${passe.aResgatar} pronto(s)` : ''}</span>
+        <span>Nv.${passe.nivel}/${passe.niveis}${premiosPasse ? ` · ${premiosPasse} pronto(s)` : ''}</span>
       </button>
       <div class="ref-palco" style="--ref-vagas:${Math.max(1, listaEq.length)}">${palcoHtml}</div>
       <svg aria-hidden="true" focusable="false" style="position:absolute;width:0;height:0;pointer-events:none"><defs>
@@ -984,9 +987,9 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       ${popHtml}
       <div class="ref-rodape">
         <div class="ref-grupo">
-          <button class="ref-dock" data-desc-ir="equipe"><img src="${DESCANSO_V1('icones/equipe.png')}" alt=""><span>Equipe</span></button>
+          <button class="ref-dock" data-desc-ir="equipe"${marcaAcaoPronta(a.equipe, "Poção de XP disponível para o tutorial")}><img src="${DESCANSO_V1('icones/equipe.png')}" alt=""><span>Equipe</span></button>
           <button class="ref-dock" data-desc-ir="formacao"><img src="${DESCANSO_V1('icones/batalhas.png')}" alt=""><span>Formação</span></button>
-          <button class="ref-dock destaque" data-desc-ir="oniricos"><img src="${DESCANSO_V1('icones/invocacao.png')}" alt=""><span>Invocação</span></button>
+          <button class="ref-dock destaque" data-desc-ir="oniricos"${marcaAcaoPronta(a.permanente || a.halloween, "Invocação disponível")}><img src="${DESCANSO_V1('icones/invocacao.png')}" alt=""><span>Invocação</span></button>
           <button class="ref-dock" data-desc-ir="codex"><img src="${DESCANSO_V1('icones/colecao.png')}" alt=""><span>Coleção</span></button>
           <button class="ref-dock ${guildaOn ? '' : 'bloqueado'}" data-desc-ir="guilda" title="${guildaOn ? 'Abrir Guilda dos Aventureiros' : 'Visite a Cidade (C1) na Campanha para abrir a Guilda'}"><img src="${DESCANSO_V1('icones/guilda.png')}" alt=""><span>Guilda</span></button>
           <button class="ref-dock" data-desc-ir="mochila"><img src="${DESCANSO_V1('icones/mochila.png')}" alt=""><span>Mochila</span></button>
@@ -1008,6 +1011,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
 
   function abaBanner() {
     const s = save(), e = exp(), pool = R.poolBanner(), gInv = R.invocacoesGratisDe(s);
+    const avisos = avisosAcoes(s);
     const invocacaoTutorial = etapaTutorialInterativo(s) === 'invocacao_11';
     const ate10 = 10 - ((e.pulls || 0) % 10);
     const hwOn = Boolean(window.regiaoHW?.liberado?.());
@@ -1049,8 +1053,8 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       </section>
       <div class="inv-grid">
         <div class="inv-rail" role="tablist" aria-label="Banners disponíveis">
-          ${hwOn ? `<button class="inv-thumb" data-desc-ir="halloween"><img src="${miniaturaBannerAtual('halloween')}" alt="Banner de Halloween"><span>Halloween</span></button>` : ''}
-          <button class="inv-thumb ativo" aria-selected="true"><img src="${miniaturaBannerAtual('adventurer')}" alt="Banner Permanente Adventurer"><span>Adventurer</span></button>
+          ${hwOn ? `<button class="inv-thumb" data-desc-ir="halloween"${marcaAcaoPronta(avisos.halloween)}><img src="${miniaturaBannerAtual('halloween')}" alt="Banner de Halloween"><span>Halloween</span></button>` : ''}
+          <button class="inv-thumb ativo" aria-selected="true"${marcaAcaoPronta(avisos.permanente)}><img src="${miniaturaBannerAtual('adventurer')}" alt="Banner Permanente Adventurer"><span>Adventurer</span></button>
         </div>
         <div class="inv-main">
           <div class="inv-stage ${verCapaInv ? 'capa-modo' : ''}">
@@ -2127,7 +2131,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       if (painel === 'missoes' && aba === 2) modal.querySelector('[data-aba="2"]')?.focus({ preventScroll: true });
       return;
     }
-    if (painel === 'descanso' && (d.descMissoes === '1' || d.descMissoes === '2')) {
+    if (painel === 'descanso' && ['0', '1', '2'].includes(d.descMissoes)) {
       abrir('missoes', Number(d.descMissoes), 'descanso');
       modal.querySelector('[data-aba][aria-selected="true"]')?.focus({ preventScroll: true });
       return;
@@ -2369,5 +2373,5 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
   }, 1500);
   processar(false); atualizarNav();
 
-  return { abrir, aoAbater, entrarCacada, sairCacada, desenharCrise, tela, estado: exp, fab, processar, atualizarNav, abrirCrise: desenharCrise, sair };
+  return { abrir, aoAbater, entrarCacada, sairCacada, desenharCrise, tela, estado: exp, fab, processar, atualizarNav, atualizarAvisosAcoes: () => { if (['descanso','oniricos'].includes(painel) && modal.classList.contains('aberto')) render(); }, abrirCrise: desenharCrise, sair };
 }

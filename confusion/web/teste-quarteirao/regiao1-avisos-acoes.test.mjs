@@ -1,0 +1,21 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { avisosAcoes, CSS_ACOES_PRONTAS } from './regiao1-avisos-acoes.js';
+import { coletarBauFase } from './regiao1-campanha-mini-regras.js';
+const agora = new Date(2026, 11, 3, 12).getTime();
+const dia = Math.floor(Date.UTC(2026, 11, 3) / 86400000);
+test('indicador só aponta ações elegíveis e não altera o estado', () => {
+  const save = { recompensas:{diamantes:9000}, idle:{exp:{gratis:{saldo:0,dia}},hw:{tickets:12}}};
+  const antes = structuredClone(save);
+  const a = avisosAcoes(save, agora);
+  assert.deepEqual(antes,save);
+  for (const k of ['permanente','halloween','marcos','secundarias','baus','equipe']) assert.equal(a[k],false,k);
+  assert.equal(avisosAcoes(save,agora + 86400000).permanente,true);
+  assert.deepEqual(antes,save);
+  save.idle.campanhaMini={fases:{'1-1':{vencida:true,estrelas:3},'8-20':{vencida:true}}};
+  assert.equal(avisosAcoes(save,agora).halloween,true);
+  assert.equal(avisosAcoes(save,agora).baus,true);
+  assert.equal(coletarBauFase(save,'1-1').ok,true);
+  assert.equal(avisosAcoes(save,agora).baus,false);
+  assert.doesNotMatch(CSS_ACOES_PRONTAS,/animation|transition/);
+});

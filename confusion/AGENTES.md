@@ -1,5 +1,10 @@
 # Confusion Waves — divisão de trabalho entre agentes
 
+## Avisos no Refúgio — 3 de dezembro de 2026
+
+- Ponto amarelo estático em atalhos com ações disponíveis. Não cobra moeda, não concede prêmios e não grava progresso. Verificado antes e depois do resgate de um baú, em desktop e mobile.
+- Reversão: reverter apenas este PR da `lab`.
+
 ## Entrada da Lab e partida de teste — 3 de dezembro de 2026
 
 - GitHub Pages: **Voltar à tela inicial** oferece **Nova partida de teste**, separada por aba, e **Continuar progresso principal**. Recarregar preserva a partida de teste na mesma aba; fechar a aba encerra esse teste. Não migra nem apaga o progresso principal.
