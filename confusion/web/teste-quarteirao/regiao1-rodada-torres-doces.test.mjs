@@ -70,6 +70,7 @@ test('A. Torres: todas com 100 andares, 10 diamantes fixo, doces 1..20, tickets 
   // Repetir andar já vencido exige ticket; compra limitada a 10/dia
   const s = saveTeste();
   const dia0 = 1_700_000_000_000;
+  s.idle.campanhaMini = { capitulosConcluidos: { 4: true } };
   const i1 = iniciarAndarTorreElemental(s, 'chama', 1, { agoraMs: dia0 });
   assert.equal(i1.ok, true);
   const c1 = concluirAndarTorreElemental(s, 'chama', 1, { venceu: true }, { agoraMs: dia0, rng: () => 0.99 });

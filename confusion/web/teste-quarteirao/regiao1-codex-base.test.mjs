@@ -27,11 +27,15 @@ test('não deduz a origem da evolução e preserva tier de cópia ou de fonte fi
   assert.equal(atributosBaseCodex({ nome: 'Espírito da Floresta' }).tier, 5);
 });
 
-test('entradas anunciadas do Passe sem espécie registrada no motor não inventam atributos', () => {
+test('apenas as espécies jogáveis do Passe têm atributos no Códex', () => {
   const catalogo = entradasCodex({}, Date.UTC(2026, 11, 2, 12));
   const dinossauro = catalogo.find(e => e.nome === 'Tiranox');
   assert.ok(dinossauro);
-  assert.equal(atributosBaseCodex(dinossauro), null);
+  const f = fichaOnirico({ especie: 'Tiranox', nivel: 1, estrelas: 1, tier: 5 });
+  assert.deepEqual(atributosBaseCodex(dinossauro), {
+    hp: f.hp, ataque: f.ataque, defesa: f.defesa, velocidade: f.velocidade, nivel: 1, tier: 5,
+  });
+  assert.equal(atributosBaseCodex({ nome: 'Criossauro', tierOrigem: 4 }), null);
   assert.equal(atributosBaseCodex({ nome: 'nao-existe', tierOrigem: 5 }), null);
   assert.equal(atributosBaseCodex({ nome: '__proto__' }), null);
   assert.equal(atributosBaseCodex(null), null);
@@ -41,11 +45,11 @@ test('identifica T4 obtido de Hortigardo e não universaliza tiers ambíguos', (
   const H={uid:'h4',especie:'Hortigardo',tier:4,formaFase:3,estrelas:12,nivel:83};
   const buscar = (equipe) => entradasCodex({equipe}).find(e=>e.nome==='Hortigardo');
   const resumir = ({hp,ataque,defesa,velocidade,tier}) => [hp,ataque,defesa,velocidade,tier];
-  assert.deepEqual(resumir(atributosBaseCodex(buscar([H]))),[164,16,15,91,4]);
+  assert.deepEqual(resumir(atributosBaseCodex(buscar([H]))),[207,20,20,137,4]);
   const ambiguo=buscar([H,{...H,uid:'h2',tier:2}]);
   assert.deepEqual(ambiguo.tiersConhecidos,[2,4]);
   assert.equal(ambiguo.tierOrigem,null);
-  assert.deepEqual(resumir(atributosBaseCodex(ambiguo)),[127,12,12,91,null]);
+  assert.deepEqual(resumir(atributosBaseCodex(ambiguo)),[152,15,15,137,null]);
 });
 
 test('Abobralto no seletor recalcula a forma final sem promover o tier de origem', () => {
@@ -54,7 +58,7 @@ test('Abobralto no seletor recalcula a forma final sem promover o tier de origem
   assert.equal(entrada.tierOrigem,1);
   assert.equal(f3.tier,1);
   assert.equal(base.hp,129);
-  assert.deepEqual([f3.hp,f3.ataque,f3.defesa],[155,15,15]);
+  assert.deepEqual([f3.hp,f3.ataque,f3.defesa],[193,19,19]);
   assert.doesNotMatch(entrada.formas[2].rotulo,/T5/);
   assert.deepEqual(atributosBaseCodex({nome:'Abyssar'}),{hp:149,ataque:29,defesa:11,velocidade:121,nivel:1,tier:5});
 });

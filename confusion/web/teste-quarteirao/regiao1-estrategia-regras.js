@@ -9,7 +9,8 @@ import { adiantarSupremaMini, INDICE_SUPREMA_MINI, configurarSupremaMini, estado
 import { ELEMENTO_DA_ESPECIE, HABILIDADES_DA_ESPECIE } from '../species.js';
 import { multElemento } from '../core.js';
 import { EFEITOS, kitDe, PAPEL_PADRAO } from './regiao1-batalha-habilidades.js';
-import { CHEFE_POR_NOME } from './regiao1-kits-reinos.js';
+import { dinossauroDoPasse } from './regiao1-dinossauros-dados.js';
+import { CHEFE_POR_NOME, PAPEL_DA_CLASSE } from './regiao1-kits-reinos.js';
 import { bonusCategoriaPoder } from './regiao1-revanche-regras.js';
 import { bonusTier, bonusEstrelas, bonusForma, formaEfetiva, classeDaEspecie, tierDe, estrelasDe, ESTRELAS_CFG, TIER_CFG } from './regiao1-progressao.js';
 export { KITS, kitDe, EFEITOS, temKitProprio, MORTALIO_VIOLETA_CFG, habilidadeVioletaMortalio, kitMortalio } from './regiao1-batalha-habilidades.js';
@@ -102,8 +103,9 @@ export function crescimentoTierMini(tier, nivel) {
   return 1 + (tierDe({ tier }) - 1) * 0.03 * progresso;
 }
 
-export function criarUnidade({ id, especie, nivel, lado, papeis = {}, bonus = {}, tier, estrelas, formaFase = null, classe, cfgEstrelas = ESTRELAS_CFG, cfgTier = TIER_CFG, elemento = ELEMENTO_DA_ESPECIE[especie] || 'neutro', categoriaPoder = null, chefeRecrutado = false, exclusivoBanner = false, cadencia = null, equip = null, curvaNivelMiniPiloto = false, baseClasseMini = false, atributosDomadorMini = null }) {
-  const papel = papeis[especie] || PAPEL_PADRAO[especie] || 'ataque';
+export function criarUnidade({ id, especie, nivel, lado, papeis = {}, bonus = {}, tier, estrelas, formaFase = null, classe, cfgEstrelas = ESTRELAS_CFG, cfgTier = TIER_CFG, elemento = ELEMENTO_DA_ESPECIE[especie] || dinossauroDoPasse(especie)?.elemento || 'neutro', categoriaPoder = null, chefeRecrutado = false, exclusivoBanner = false, cadencia = null, equip = null, curvaNivelMiniPiloto = false, baseClasseMini = false, atributosDomadorMini = null }) {
+  const dino = dinossauroDoPasse(especie);
+  const papel = papeis[especie] || PAPEL_PADRAO[especie] || PAPEL_DA_CLASSE[dino?.classe] || 'ataque';
   const cls = classe || classeDaEspecie(especie);
   const temTierInformado = tier !== undefined || bonus._tier !== undefined;
   const tEfetivo = tier !== undefined ? tierDe({ tier }, cfgTier) : (bonus._tier ?? 1);
@@ -127,14 +129,15 @@ export function criarUnidade({ id, especie, nivel, lado, papeis = {}, bonus = {}
   // Multiplica o resultado orgânico da F1; equipamento e pontos do Domador seguem depois.
   const org = (k) => s[k] * (perfil?.[k] ?? 1) * (1 + bTotal[k]) * fatorTier * fatorForma;
   const hpMax = Math.round(org('hp'));
-  const kitBase = kitDe(especie, papel, elemento, HABILIDADES_DA_ESPECIE[especie] || []);
+  const nomesHabilidades = HABILIDADES_DA_ESPECIE[especie] || dino?.kit.map((h) => h.nome) || ['Golpe'];
+  const kitBase = kitDe(especie, papel, elemento, nomesHabilidades);
   const forma = { forma: formaEfetivaUnidade, classe: cls };
   const kit = lado === 'a'
     ? melhorarKitPelaForma(resolverTecnicaEvoluida(kitBase, { ...forma, especie, elemento, tier: tEfetivo }), forma)
     : kitBase;
   const unidade = {
     id, especie, nivel, lado, papel, classe: cls, tier: tEfetivo, estrelas: estEfetivas, formaFase: formaEfetivaUnidade, elemento, cadencia: cat.cadencia || cadenciaEfetiva, categoriaPoder: cat.categoria,
-    habilidades: HABILIDADES_DA_ESPECIE[especie] || ['Golpe'],
+    habilidades: nomesHabilidades,
     kit, cd: [0, 0, 0], efeitos: {},
     hpMax, hp: hpMax, atk: Math.round(org('atk')), def: Math.round(org('def')),
     defendendo: false, recarga: 0,

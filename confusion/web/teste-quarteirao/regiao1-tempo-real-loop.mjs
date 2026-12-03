@@ -1,6 +1,6 @@
 // Confusion Waves — tempo real (fatia 3a): loop determinístico de farm infinito.
 // Regras 100% puras (sem DOM, sem Three.js, sem relógio).
-// - Fonte única de decisão: o loop executa exatamente o que decidirAliado devolve.
+// - Decisões de combate vêm de decidirAliado; sem alvo próximo, a equipe acompanha a patrulha.
 // - Cooldowns por combatente: estado.cooldowns[uid][habilidade].
 // - Inimigo derrotado reaparece em SPAWN_MS (100 passos de PASSO_MS).
 // - Farm infinito: cenário vazio e maxPassos devolvem estado 'continuo'.
@@ -139,7 +139,18 @@ export function executarPasso(estado, { abaVisivel = true, passoMs = PASSO_MS } 
   for (const al of estado.aliados) {
     const cd = garantirCooldowns(estado.cooldowns, al.uid);
     const dec = decidirAliado({ ...al, cdAtaque: cd.basico }, estado.inimigos);
-    if (dec.acao === 'caido' || dec.acao === 'esperar') continue;
+    if (dec.acao === 'caido') continue;
+    if (dec.acao === 'esperar') {
+      if (estado.patrulha) {
+        // Sem isso, o líder anda e vê a presa, mas os Oníricos no ponto
+        // inicial nunca alcançam o gatilho de perseguição da própria IA.
+        const presaDoLider = estado.inimigos
+          .filter(i => i.hp > 0 && iniciarLuta(i, [], estado.lider).luta)
+          .sort((a, b) => distancia(a, al) - distancia(b, al))[0];
+        moverEmDirecao(al, presaDoLider || estado.lider, distanciaPorPasso(al.velocidade, passoMs));
+      }
+      continue;
+    }
 
     if (dec.acao === 'curar') {
       if (cd.hab1 <= 0) {

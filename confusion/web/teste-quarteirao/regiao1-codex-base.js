@@ -2,6 +2,7 @@ import { ESPECIES } from '../species.js';
 import { criarUnidade } from './regiao1-estrategia-regras.js';
 import { classeDaEspecie, formaEfetiva } from './regiao1-progressao.js';
 import { CHEFES_REVANCHE_CATALOGO, REVANCHE_CFG } from './regiao1-revanche-regras.js';
+import { dinossauroDoPasse } from './regiao1-dinossauros-dados.js';
 import { LINHAGENS_HW } from './regiao1-halloween-dados.js';
 
 const chefesPorNome = new Map(Object.values(CHEFES_REVANCHE_CATALOGO).map(c => [c.especieRecrutavel, c]));
@@ -19,10 +20,11 @@ export function atributosBaseCodex(entrada, indiceForma = null) {
   const especie = entrada?.nome;
   if (typeof especie !== 'string') return null;
   const chefe = chefesPorNome.get(especie);
-  if (!Object.hasOwn(ESPECIES, especie) && !chefe) return null;
+  const dino = dinossauroDoPasse(especie);
+  if (!Object.hasOwn(ESPECIES, especie) && !chefe && !dino) return null;
   const tier = confirmarTierCodex(entrada.tierOrigem)
     ?? tiersDoHalloween.get(especie)
-    ?? (chefe ? REVANCHE_CFG.tierChefeRecrutado : null);
+    ?? (chefe ? REVANCHE_CFG.tierChefeRecrutado : dino?.tierBase ?? null);
   const nivel = 1;
   const classe = classeDaEspecie(especie);
   const formaFase = Number.isInteger(indiceForma) && indiceForma >= 0 && indiceForma <= 2

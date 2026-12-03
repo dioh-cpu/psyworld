@@ -5,6 +5,7 @@ import { apresentacaoElemento } from './regiao1-icone-elemento.js';
 import { montarCodex } from './regiao1-codex-ui.js';
 import { setaTutorial } from './regiao1-tutoriais-modos.js';
 import { CAMPANHA_PRINCIPAL_ATIVA } from './regiao1-acesso-campanha.js';
+import { TEXTO_MATERIAIS_PATRULHA } from './regiao1-exp-dados.js';
 // Controlador de UI Idle para Confusion Waves: Double Perspective (Região 1).
 // Gerencia: HUD compacto, Minimapa circular, Menu único, Atlas de Caça, Config Auto-Caça,
 // Codex Onírico, Mochila & Status Explicáveis, Temporada/Passe/Login/Diárias, Vote & Ganhe,
@@ -551,6 +552,9 @@ export function criarControladorIdleUI(ctx) {
     titulo.id = 'menu-caca-tempo-real-titulo';
     titulo.textContent = 'Onde caçar?';
     titulo.style.cssText = 'font-size:18px;font-weight:800;margin:0;flex:none;';
+    const materiais = document.createElement('p');
+    materiais.textContent = `Após vencer a Mini 1-1, a patrulha ativa rende ${TEXTO_MATERIAIS_PATRULHA}.`;
+    materiais.style.cssText = 'text-align:center;margin:0;font-size:12px;flex:none;';
     const linha = document.createElement('div');
     linha.className = 'cw-caca-areas';
     linha.style.cssText = 'display:flex;flex-wrap:wrap;gap:12px;justify-content:center;min-height:0;width:100%;overflow-y:auto;overscroll-behavior:contain;padding:4px;box-sizing:border-box;';
@@ -626,7 +630,7 @@ export function criarControladorIdleUI(ctx) {
         #menu-caca-tempo-real > button { min-height: 44px; }
       }
     `;
-    menu.append(css, titulo, linha, voltar);
+    menu.append(css, titulo, materiais, linha, voltar);
     document.body.appendChild(menu);
     voltar.focus({ preventScroll: true });
   }
@@ -654,14 +658,16 @@ export function criarControladorIdleUI(ctx) {
     btnVoltar.id = 'btn-fechar-idle-tempo-real';
     btnVoltar.type = 'button';
     const buscarDockIdle = () => document.querySelector('#modal-exp.aberto [data-refugio="1"] [data-desc-ir="idle"]');
+    const buscarAtalhoGuilda = () => document.querySelector('#modal-exp.aberto[data-tela="guilda"] [data-desc-ir="idle"]');
     const fecharCampo = () => {
       fecharIdleTempoReal({ salvarEstado: true });
+      window.regiaoExp?.atualizarGuildaAberta?.();
       const retorno = document.body.classList.contains('bloqueio-paisagem')
-        ? $('btn-forcar-paisagem') : buscarDockIdle() || $('btn-idle-tempo-real');
+        ? $('btn-forcar-paisagem') : buscarAtalhoGuilda() || buscarDockIdle() || $('btn-idle-tempo-real');
       retorno?.focus({ preventScroll: true });
     };
     btnVoltar.className = 'cw-rt-voltar';
-    btnVoltar.textContent = buscarDockIdle() ? '← Voltar ao Refúgio' : '← Voltar';
+    btnVoltar.textContent = buscarAtalhoGuilda() ? '← Voltar à Guilda' : buscarDockIdle() ? '← Voltar ao Refúgio' : '← Voltar';
     btnVoltar.addEventListener('click', fecharCampo);
     rtTeclado = new AbortController();
     window.addEventListener('keydown', (e) => {

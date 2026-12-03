@@ -82,6 +82,7 @@ test('Evolução exige Essências do elemento (1→2: 20m+5méd; 2→3: 30méd+1
 test('Tabela de Economia Diária revisada: orçamento de energia, metas Casual vs Ativo e 1ª vitória da Torre sem gasto de energia', () => {
   assert.ok(TABELA_ECONOMIA_MODOS.length >= 7);
   const s = novoSave();
+  s.idle.campanhaMini = { capitulosConcluidos: { 4: true } };
   const iniTorre = iniciarAndarTorreElemental(s, 'chama', 1, { agoraMs: 40_000_000 });
   assert.equal(iniTorre.ok, true);
   assert.equal(iniTorre.custoEnergia, 0);

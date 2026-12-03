@@ -138,6 +138,7 @@ export const CLASSES_ONIRICOS = {
 
 import { LINHAGENS_REINOS } from './regiao1-kits-reinos.js';
 import { FORMAS_LINHAGENS_REINOS } from '../formas-reinos.js';
+import { dinossauroDoPasse } from './regiao1-dinossauros-dados.js';
 import { efeitosMutacao } from './regiao1-mutacao-regras.js';
 
 export const CLASSE_DA_ESPECIE = {
@@ -182,6 +183,8 @@ const ORDEM_CLASSES = ['guerreiro', 'mago', 'tanque', 'assassino', 'suporte'];
 export function classeDaEspecie(especie) {
   if (!especie) return 'guerreiro';
   if (CLASSE_DA_ESPECIE[especie]) return CLASSE_DA_ESPECIE[especie];
+  const classePasse = dinossauroDoPasse(especie)?.classe;
+  if (classePasse) return classePasse;
   const h = [...String(especie)].reduce((a, c) => a + c.charCodeAt(0), 0);
   return ORDEM_CLASSES[h % ORDEM_CLASSES.length];
 }
