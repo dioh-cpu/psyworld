@@ -1,5 +1,11 @@
 # Confusion Waves — divisão de trabalho entre agentes
 
+## Varredura da Formação e da Incubadora — 3 de dezembro de 2026
+
+- Na Formação em paisagem baixa, o quinto filtro fazia uma fila extra e deixava os Oníricos fora da área de arraste. Filtros na mesma linha e rolagem da coleção dentro do painel. Teste com mouse e toque, troca de vagas, cotas e dois times após recarregar (1280×720, 844×390, 667×300).
+- Em Mochila → Ovos, um ovo normal na frente bloqueava o acesso ao ovo de banner/evento com todas as vagas cheias. **Chocar agora** atua só no ovo instantâneo selecionado; não mexe nos quatro ovos já incubados. Confirmado em desktop e celular, com registro único no histórico.
+- Também passaram a repetição da Forja Rubra, os ícones dos ovos e a conferência Códex/Ficha/Arena e Fazenda. Reverter este PR da `lab` desfaz a interface, sem migração de saves, custos ou chances.
+
 ## Varredura de regressões da Lab — 3 de dezembro de 2026
 
 - O #456 corrige a contagem visual de ovos nos espólios e a descrição de bônus de relíquias no Idle. Confirmado no Pages; sem mudança de prêmio ou multiplicadores.

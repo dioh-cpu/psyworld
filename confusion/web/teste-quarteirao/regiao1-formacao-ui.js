@@ -124,6 +124,10 @@ export const CSS_FORMACAO = `
     #modal-exp[data-tela="formacao"] .formacao-slots button { min-height:146px; padding:5px; }
     #modal-exp .formacao-puxador { min-width:18px; padding-inline:0; }
     #modal-exp .formacao-lista { max-height:max(88px,calc(100dvh - 168px)); }
+    /* O quinto filtro (Shiny) não deve empurrar a lista para fora da tela
+       em paisagem. A coleção rola dentro do próprio painel. */
+    #modal-exp[data-tela="formacao"] [data-form-colecao] { max-height:calc(100dvh - 96px); }
+    #modal-exp [data-form-colecao] .formacao-colecao-campos { grid-template-columns:repeat(5,minmax(0,1fr)); }
   }
   @media(max-width:475px) {
     #modal-exp[data-tela="formacao"] .formacao-pane {grid-template-columns:minmax(0,1fr);gap:6px}

@@ -40,8 +40,10 @@ with sync_playwright() as p:
             window.regiao1.idleUI.abrirMochila('ovos');
         }""")
         ovos=page.locator('#mochila-ovos')
-        expect(ovos.locator('[data-cw-ovo]')).to_have_count(3)
-        expect(ovos.locator('[data-cw-ovo=agua][data-cw-ovo-shiny]')).to_have_count(1)
+        expect(ovos.locator('[data-cw-ovo]')).to_have_count(2)
+        page.locator('#btn-incubadora-ovos').click()
+        expect(page.locator('#mochila-incubadora [data-cw-ovo=agua][data-cw-ovo-shiny]')).to_be_visible()
+        page.locator('#btn-mochila-ovos').click()
         expect(ovos.locator('[data-cw-ovo=fogo][data-cw-ovo-shiny]')).to_have_count(0)
         normal=ovos.locator('[data-ovo-idx="0"]')
         expect(normal).to_contain_text('Fogo')
@@ -53,7 +55,7 @@ with sync_playwright() as p:
         page.evaluate("""async()=>{
            const {mostrarResultadoBatalha}=await import('./regiao1-resultado-ui.js');
            document.querySelector('#modal-mochila').classList.remove('aberto');
-           mostrarResultadoBatalha({origem:'campanha-mini',venceu:true,premios:{ovos:2,ovoComum:'Sementil',ovoLuzTrevas:'Penumbrio',ovosBrilhantes:['Gotalume','Gotalume']}});
+           mostrarResultadoBatalha({origem:'campanha-mini',venceu:true,premios:{ovos:4,ovoComum:'Sementil',ovoLuzTrevas:'Penumbrio',ovosBrilhantes:['Gotalume','Gotalume']}});
         }""")
         res=page.locator('#res-batalha-overlay')
         expect(res.locator('[data-cw-ovo]')).to_have_count(3)
