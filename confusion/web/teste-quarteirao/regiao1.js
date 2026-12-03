@@ -121,10 +121,19 @@ let alturaRetrato = THREE.MathUtils.clamp(Number(params.get('alturape')) || ALTU
 
 // ---- Renderizador e câmera ortográfica 3/4 ----
 const canvas = document.getElementById('cena');
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 3));
-renderer.setSize(window.innerWidth, window.innerHeight, false);
-const maxAniso = renderer.capabilities?.getMaxAnisotropy?.() || 16;
+let renderer = null;
+try {
+  const webgl = new THREE.WebGLRenderer({ canvas, antialias: true });
+  webgl.setPixelRatio(Math.min(window.devicePixelRatio || 1, 3));
+  webgl.setSize(window.innerWidth, window.innerHeight, false);
+  renderer = webgl;
+} catch (erro) {
+  if (CAMPANHA_PRINCIPAL_ATIVA || !modoTesteLocalRegiao1(location.href).lab) throw erro;
+  // A Lab não abre o mapa legado. O Refúgio e a Campanha Mini têm interface própria,
+  // e podem inicializar sem GPU (ex.: WebView/desktop remoto sem WebGL).
+  document.body.classList.add('cw-lab-sem-webgl');
+}
+const maxAniso = renderer?.capabilities?.getMaxAnisotropy?.() || 16;
 
 const cena = new THREE.Scene();
 cena.background = new THREE.Color('#0b1322');
@@ -2691,7 +2700,7 @@ function quadro(agora) {
 
 window.addEventListener('resize', () => {
   enquadrar();
-  renderer.setSize(window.innerWidth, window.innerHeight, false);
+  renderer?.setSize(window.innerWidth, window.innerHeight, false);
 });
 
 // ---- Controlador de UI Idle (Atlas, Codex, Mochila, Temporada, Vote, Config, AFK, Tutorial) ----
@@ -2852,4 +2861,4 @@ window.addEventListener('pagehide', () => {
 setInterval(() => {
   if (afkInicialVerificado && document.hidden) idleUI?.liquidarSegundoPlano?.();
 }, 60000);
-requestAnimationFrame(quadro);
+if (renderer) requestAnimationFrame(quadro);

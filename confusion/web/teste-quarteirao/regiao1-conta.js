@@ -242,7 +242,9 @@ export function iniciarConta({ getSave, salvar, mostrarToast, chaveSave, resetar
         : ''}
       <form id="cg-form"><label>E-mail<input type="email" id="cg-email" autocomplete="email" required></label><label>Senha<input type="password" id="cg-senha" autocomplete="${aba === 'criar' ? 'new-password' : 'current-password'}" minlength="6" required></label>
       <div class="ln"><button class="btn-pri" type="submit">${aba === 'criar' ? 'Criar conta e jogar' : 'Entrar'}</button>${aba === 'entrar' ? '<button class="btn-sec" type="button" data-acao="esqueci">Esqueci a senha</button>' : ''}<button class="btn-sec" type="button" data-acao="local">${convidado ? 'Continuar como convidado' : 'Jogar sem conta'}</button></div></form>`;
-    gate.innerHTML = `<div class="cg"><h1>Confusion Waves: Double Perspective</h1><p class="sub">Idle Game · ${CAMPANHA_PRINCIPAL_ATIVA ? 'a campanha começa na Praia Inicial.' : 'comece pelo Refúgio do Farol.'}</p>${corpo}<p class="msg"></p></div>`;
+    const avisoGrafico = document.body.classList.contains('cw-lab-sem-webgl')
+      ? '<p class="sub" role="status" data-cw-sem-webgl>Gráficos 3D indisponíveis neste navegador. O Refúgio e a Campanha Mini abrem em 2D.</p>' : '';
+    gate.innerHTML = `<div class="cg"><h1>Confusion Waves: Double Perspective</h1><p class="sub">Idle Game · ${CAMPANHA_PRINCIPAL_ATIVA ? 'a campanha começa na Praia Inicial.' : 'comece pelo Refúgio do Farol.'}</p>${avisoGrafico}${corpo}<p class="msg"></p></div>`;
   }
   // Primeira entrada sem conta: escolha do inicial → Refúgio com o inicial em repouso; a Praia só abre pelo botão Campanha
   function desenharEscolhaExclusiva(acao, indicador = '') {
