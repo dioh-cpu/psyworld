@@ -1,5 +1,11 @@
 # Confusion Waves — divisão de trabalho entre agentes
 
+## Sessões e entrada da Lab — 3 de dezembro de 2026
+
+- Logout online encerra a sessão nas outras abas e exige login para retomar o save vinculado, inclusive após recarregar ou ficar offline. Save preservado. Testado com provedor simulado; o ambiente público ainda não tem autenticação real configurada.
+- O carregamento da Lab usa URLs novas no módulo inicial e no de contas, para não reutilizar os módulos antigos do navegador. Sementil F1 usa apenas o quadro inteiro na escolha inicial e no Refúgio; as outras formas, as batalhas e os outros iniciais não mudam.
+- Reversão: reverter este PR na `lab`; preserva partida de teste e modo sem WebGL da #425.
+
 ## Avisos no Refúgio — 3 de dezembro de 2026
 
 - Ponto amarelo estático em atalhos com ações disponíveis. Não cobra moeda, não concede prêmios e não grava progresso. Verificado antes e depois do resgate de um baú, em desktop e mobile.
@@ -245,3 +251,4 @@ Preparada em `confusion/web/teste-quarteirao/regiao1-batalha-habilidades.js` sem
 ### Kit Boas-vindas (protótipo do Visual Brilhante)
 
 - No **Menu Principal**, a prévia de **R$ 4,99 (simulado)** compara Normal e Brilhante para as três linhagens iniciais. A paleta roda apenas na página, sobre o mesmo Idle lateral oficial, sem alterar os clipes, a conta ou os sprites de batalha. Sete formas têm Idle cadastrado; Vaelith e Brotavel são identificados, mas não mostram um clipe emprestado. Movimento reduzido usa um quadro estático da forma. O **Anel de Brasas** é ilustrado em um quadro, e a **Lanterna do Refúgio** é apenas mostrada, sem cobrança ou entrega.
+- Brilhantes em batalha: estrela dourada após a barra de HP dos aliados e inimigos; não altera sorteios ou atributos. QA Chromium em 740×360 e 1280×720 com Brilhantes e normais dos dois lados.

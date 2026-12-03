@@ -340,6 +340,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     #modal-exp .ref-sprite-wrap img.ref-sprite, #modal-exp .ref-sprite-wrap video.ref-anim { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; object-position: center bottom; transform-origin: center bottom; }
     #modal-exp .ref-sprite-wrap::before { content: ''; position: absolute; left: 14%; right: 14%; bottom: 0; height: 9%; min-height: 8px; border-radius: 50%; background: radial-gradient(closest-side, rgba(0,0,0,.55), rgba(0,0,0,0)); pointer-events: none; }
     #modal-exp .ref-sprite-wrap img.ref-sprite { animation: refugio-respirar 3.4s ease-in-out infinite; }
+    #modal-exp .ref-sprite-wrap img.ref-sprite[src$="/sementil-f1-parado.webp"] { animation: none; }
     #modal-exp .ref-sprite-wrap video.ref-anim { display: none; }
     #modal-exp .ref-sprite-wrap [data-ref-espelhar="1"] { scale: -1 1; }
     #modal-exp .ref-sprite-wrap video.ref-anim[data-ref-limpar-fundo] { filter: url(#cw-refugio-limpar-chroma); }
@@ -831,8 +832,10 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     const fase = Math.max(1, Math.min(3, Math.floor(Number(m.formaFase ?? 1) || 1)));
     return lin.formas[fase - 1] ? { fase, arte: lin.formas[fase - 1] } : null;
   }
+  const sementilBaseRefugio = (m) => slugArt(m?.especie) === 'sementil' && Number(m?.formaFase || 1) === 1;
   function arteRepouso(m) {
     const sl = slugArt(m?.especie);
+    if (sementilBaseRefugio(m)) return IMG('assets/confusion/interface/kit-boas-vindas/sementil-f1-parado.webp');
     if (sl === 'abyssar') return IMG('assets/confusion/interface/eventos/halloween/oniricos/abyssar/03-capa.png');
     // A capa promocional não determina a forma registrada do indivíduo.
     if (['abobrisco', 'velalume', 'mortalio', 'vitrarco'].includes(sl)) {
@@ -857,6 +860,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     return esquerdaArena.includes(m.especie) && Boolean(ARTE_DA_ESPECIE[m.especie]) && url.endsWith(ARTE_DA_ESPECIE[m.especie]);
   }
   function animacaoRefugio(m, tier, faseCatalogo) {
+    if (sementilBaseRefugio(m)) return null;
     const forma = faseCatalogo ?? formaAnimacaoRepouso(m, tier);
     const direta = resolverAnimacaoOnirico(m?.especie, 'idle', 'direita', forma);
     const frontal = resolverAnimacaoOnirico(m?.especie, 'idle', 'frente', forma);
