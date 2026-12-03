@@ -1046,41 +1046,37 @@ input:not([type="checkbox"]):not([type="range"]), select {
   #tela-batalha[data-previa-hud-mini-302] .tb-domador-hab {font-size:8.5px;}
 }
 
-/* O campo da prévia referencia o viewport, não o antigo retângulo interno.
-   Âncoras X/Y em % aproximam a praça 4×4 do quadro: exteriores em volta de
-   14%, interiores perto de 33%, recuo 51% e frente 80% de altura. */
+/* Limites do campo 4×4: cada coluna tem espaço próprio, com altura
+   limitada pela distância entre as fileiras. O fator de zoom do PNG
+   conta dentro da caixa; vídeo e PNG não podem transbordar para outra vaga. */
 @media (orientation:landscape) and (min-height:300px) {
   #tela-batalha[data-previa-hud-mini-302] .tb-campo {
     inset:0;width:100%;height:100%;translate:none;
+    --mini-recuo:46dvh;
+    --mini-rodape:clamp(84px,15dvh,150px);
+    --mini-frente:min(80dvh,calc(100dvh - var(--mini-rodape) - env(safe-area-inset-bottom,0px)));
   }
   #tela-batalha[data-previa-hud-mini-302] .tb-campo > .un {
-    left:var(--mini-x);top:var(--mini-y,51%);
-    /* A largura põe um limite real na asa/cauda perto da próxima vaga.
-       As alturas são alvos da área útil e não um fator global em cascata. */
-    --largura-un:var(--mini-w,clamp(60px,11vw,180px));
-    --altura-sprite:var(--mini-h,15dvh);
+    left:var(--mini-x);top:var(--mini-recuo);
+    --largura-un:min(22vw,var(--mini-w,clamp(60px,11vw,180px)));
+    --altura-sprite:min(var(--mini-h,15dvh),var(--mini-teto,100dvh));
+    --largura-sprite:calc(min(var(--largura-un),calc(var(--altura-sprite) * var(--proporcao-sprite,1))) / var(--zoom-sprite,1));
   }
-  /* Altura e largura máximas por forma, medidas na referência de batalha
-     (Noctarn 16:9): F1 ≈ 15% da tela, F2 ≈ 21%, F3 ≈ 28%. */
   #tela-batalha[data-previa-hud-mini-302] .un[data-forma-fase="2"] {--mini-h:21dvh;--mini-w:clamp(72px,15vw,250px);}
   #tela-batalha[data-previa-hud-mini-302] .un[data-forma-fase="3"] {--mini-h:28dvh;--mini-w:clamp(88px,21vw,340px);}
   #tela-batalha[data-previa-hud-mini-302] .un[data-especie="Abyssar"] {--mini-h:30dvh;--mini-w:clamp(88px,22vw,360px);}
-  #tela-batalha[data-previa-hud-mini-302] .un.frente {--mini-y:80%;}
-  #tela-batalha[data-previa-hud-mini-302] .un[data-vaga="0"].a {--mini-x:34%;}
-  #tela-batalha[data-previa-hud-mini-302] .un[data-vaga="1"].a {--mini-x:30%;}
-  #tela-batalha[data-previa-hud-mini-302] .un[data-vaga="2"].a {--mini-x:15%;}
-  #tela-batalha[data-previa-hud-mini-302] .un[data-vaga="3"].a {--mini-x:12%;}
-  #tela-batalha[data-previa-hud-mini-302] .un[data-vaga="0"].i {--mini-x:66%;}
-  #tela-batalha[data-previa-hud-mini-302] .un[data-vaga="1"].i {--mini-x:70%;}
-  #tela-batalha[data-previa-hud-mini-302] .un[data-vaga="2"].i {--mini-x:85%;}
-  #tela-batalha[data-previa-hud-mini-302] .un[data-vaga="3"].i {--mini-x:88%;}
-  #tela-batalha[data-previa-hud-mini-302] .un-fig {height:var(--mini-h,15dvh);}
-  /* Os loops em vídeo usam a caixa medida do alfa (regiao1-animacoes-caixas.js),
-     aplicada em regiao1-poses.js: nada de recorte por espécie aqui. */
+  #tela-batalha[data-previa-hud-mini-302] .tb-campo > .un.frente {
+    top:var(--mini-frente);
+    --mini-teto:calc(var(--mini-frente) - var(--mini-recuo) - 4px);
+  }
+  #tela-batalha[data-previa-hud-mini-302] .un:is([data-vaga="0"],[data-vaga="1"]).a {--mini-x:35%;}
+  #tela-batalha[data-previa-hud-mini-302] .un:is([data-vaga="2"],[data-vaga="3"]).a {--mini-x:12%;}
+  #tela-batalha[data-previa-hud-mini-302] .un:is([data-vaga="0"],[data-vaga="1"]).i {--mini-x:65%;}
+  #tela-batalha[data-previa-hud-mini-302] .un:is([data-vaga="2"],[data-vaga="3"]).i {--mini-x:88%;}
+  #tela-batalha[data-previa-hud-mini-302] .un-fig {height:var(--altura-sprite);}
 }
-@media (orientation:landscape) and (min-height:300px) and (max-height:380px) {
-  #tela-batalha[data-previa-hud-mini-302] .un:not(.frente) {--mini-y:53%;}
-  #tela-batalha[data-previa-hud-mini-302] .un.frente {--mini-y:80%;}
+@media (orientation:landscape) and (min-height:300px) and (max-width:690px) {
+  #tela-batalha[data-previa-hud-mini-302] .tb-campo {--mini-rodape:max(103px,15dvh);}
 }
 
 /* Equipe > Domadores Auxiliares: mantém a arte do salão e libera espaço para os cards. */
@@ -1244,20 +1240,6 @@ input:not([type="checkbox"]):not([type="range"]), select {
   #tela-batalha[data-previa-hud-mini-302] .tb-tit {flex-direction:column;align-items:start;gap:1px;}
   #tela-batalha[data-previa-hud-mini-302] .tb-ordem {gap:3px;padding-inline:0;}
 }
-@media (orientation:landscape) and (min-height:300px) {
-  #tela-batalha[data-previa-hud-mini-302] .tb-campo > .un.frente {
-    top:min(var(--mini-y,80%),calc(100% - clamp(101px,17dvh,150px) - env(safe-area-inset-bottom,0px)));
-  }
-}
-@media (orientation:landscape) and (min-height:300px) and (max-height:430px) {
-  #tela-batalha[data-previa-hud-mini-302] .tb-campo > .un:not(.frente) {--mini-y:49%;}
-}
-@media (orientation:landscape) and (min-height:300px) and (max-width:690px) {
-  #tela-batalha[data-previa-hud-mini-302] .tb-campo > .un.frente {
-    top:min(var(--mini-y,80%),calc(100% - clamp(111px,17dvh,150px) - env(safe-area-inset-bottom,0px)));
-  }
-}
-
 /* O aviso de nascimento permanece legível também sobre os demais menus. */
 #nascimento-incubadora {
   position: fixed; z-index: 1000; inset: auto max(10px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) auto;
