@@ -1,0 +1,48 @@
+"""Arena isolada 1×4, elenco do Códex e troca dos dois protótipos sem save."""
+import os
+import re
+from playwright.sync_api import sync_playwright, expect
+from e2e_jogador_novo import REPO_ROOT, start_static_server
+
+server, base = start_static_server(REPO_ROOT)
+try:
+    with sync_playwright() as p:
+        browser = p.chromium.launch(executable_path=os.getenv('PLAYWRIGHT_CHROMIUM_EXECUTABLE', '/usr/bin/chromium'))
+        for w,h in [(1280,720),(740,360),(667,320)]:
+            page = browser.new_page(viewport={'width':w,'height':h}, has_touch=w<900)
+            errors = []
+            page.on('pageerror', lambda e: errors.append(str(e)))
+            page.goto(base + '/confusion/web/teste-quarteirao/arena-teste.html')
+            start = page.locator('#iniciar')
+            select = page.locator('#onirico')
+            search = page.locator('#busca')
+            expect(select.locator('option').first).to_be_attached()
+            count = page.evaluate("""async () => { const { entradasCodex, entradasCodexComEvolucoes } = await import('./regiao1-codex-ui.js');
+                return 2 + entradasCodexComEvolucoes(entradasCodex({})).reduce((n, e) => n + Math.max(1, e.formas?.length || 0), 0); }""")
+            assert select.locator('option').count() == count
+            for termo, nome, slug in [('corvesserio','Corvessério','corvesserio'),('coffri','Coffrimorde','coffrimorde'),('brasinha','Brasinha',None)]:
+                search.fill(termo)
+                expect(select.locator('option:checked')).to_contain_text(nome)
+                start.click()
+                arena = page.locator('#tela-batalha')
+                expect(arena.locator('.un.a')).to_have_count(1)
+                expect(arena.locator('.un.i')).to_have_count(4)
+                expect(arena.locator('.un.a')).to_have_attribute('data-especie', nome)
+                if slug:
+                    video = arena.locator('.un.a [data-anim-ativo="1"] video')
+                    expect(video).to_have_attribute('src',re.compile(slug+'.*idle-direita'))
+                    arena.locator('[data-ver-marcha]').click()
+                    expect(video).to_have_attribute('src',re.compile(slug+'.*andar-direita'))
+                expect(arena.locator('[data-acao="atacar"]')).to_be_enabled()
+                arena.locator('[data-acao="atacar"]').click()
+                troca = arena.get_by_role('button', name='Selecionar outros Oníricos')
+                assert troca.evaluate('el=>{const r=el.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth}')
+                (troca.tap if w<900 else troca.click)()
+                expect(arena).to_be_hidden()
+                expect(search).to_be_focused()
+                assert not page.evaluate("Object.keys(localStorage).some(k=>k.includes('save'))")
+            assert not errors, errors
+            print(w,h,'1×4, dois protótipos animados, catálogo, ataque, troca sem save',flush=True)
+            page.close()
+finally:
+    server.shutdown()
