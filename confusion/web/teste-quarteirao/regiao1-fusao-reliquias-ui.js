@@ -6,37 +6,84 @@ const nomes = { comum: 'Comum', incomum: 'Incomum', rara: 'Rara', epica: 'Épica
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const descrever = it => [PARTES_RELIQUIA[it.parte]?.nome || it.parte, NOME_ELEMENTO[it.elemento] || it.elemento, CONJUNTOS_RELIQUIAS[it.conjunto]?.nome || it.conjunto].join(' · ');
 
+const parte = it => PARTES_RELIQUIA[it.parte]?.nome || it.parte;
+const arte = (it, rar = it?.raridade) => {
+  if (!it || !Object.hasOwn(PARTES_RELIQUIA, it.parte) || !Object.hasOwn(nomes, rar)) return '<span class="rf-rune" aria-hidden="true">✧</span>';
+  const raiz = '../../../assets/confusion/interface/feedback-rodada/icones-loot';
+  return `<img src="${raiz}/raridades/${esc(it.parte)}-${esc(rar)}.png" alt="" onerror="if(this.dataset.base){this.replaceWith(document.createTextNode('✧'))}else{this.dataset.base='1';this.src='${raiz}/${esc(it.parte)}-base.png'}">`;
+};
+const blocoPrevia = (titulo, texto, it, rar) => `${arte(it, rar)}<div><span class="rf-eyebrow">Resultado da Forja</span><strong>${esc(titulo)}</strong><small>${esc(texto)}</small></div>`;
+
 export function abrirFusaoReliquias({ save, salvar, render, getSave = () => save }) {
   if (document.querySelector('#rel-fusao-dialog')) return;
   const dlg = document.createElement('dialog');
   dlg.id = 'rel-fusao-dialog';
   dlg.setAttribute('aria-labelledby', 'rel-fusao-titulo');
   dlg.innerHTML = `<style>
-    #rel-fusao-dialog{width:min(580px,calc(100vw - 32px));max-height:calc(100dvh - 22px);box-sizing:border-box;border:1px solid #94a3b8;border-radius:12px;background:#101a2d;color:#f0f4ff;padding:12px 14px;font:14px/1.4 system-ui;overflow:auto}
-    #rel-fusao-dialog header{min-height:75px;padding:8px 12px;border-radius:8px;background:linear-gradient(90deg,#23090bf0,#360d1580),url(../../../assets/confusion/interface/reliquias/forja-escarlate.webp) 50% 54%/cover #2a0a11}
-    #rel-fusao-dialog[data-rf-desfecho] [data-rf-status]{border-left:3px solid #f5a047;padding-inline-start:.6rem}
-    #rel-fusao-dialog[data-rf-desfecho="falha"] [data-rf-status]{border-color:#fb7185}
-    @media(prefers-reduced-motion:no-preference){#rel-fusao-dialog[data-rf-desfecho] header{animation:rel-escarlate-acesa 900ms ease-out both}@keyframes rel-escarlate-acesa{0%{box-shadow:inset 0 0 0 #ff743b}45%{box-shadow:inset 0 0 44px #ff743b99}100%{box-shadow:inset 0 0 12px #ff743b40}}}
-    #rel-fusao-dialog::backdrop{background:#020617de}
-    #rel-fusao-dialog h2,#rel-fusao-dialog p{margin:0 0 7px}
-    #rel-fusao-dialog header,#rel-fusao-dialog footer{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
-    #rel-fusao-dialog footer{margin-top:7px}
-    #rel-fusao-dialog button,#rel-fusao-dialog select{min-height:44px;max-width:100%;padding:4px 9px;border:1px solid #9caac7;border-radius:7px;background:#27374f;color:#fff;font:inherit}
-    #rel-fusao-dialog button:disabled{opacity:.48}
-    #rel-fusao-dialog fieldset{min-width:0;margin:0;padding:0 7px;border:1px solid #64748b;max-height:min(38dvh,325px);overflow:auto;overscroll-behavior:contain}
-    #rel-fusao-dialog fieldset label{min-height:44px;display:flex;align-items:center;gap:8px;overflow-wrap:anywhere}
+    #rel-fusao-dialog{width:min(1050px,calc(100vw - 24px));max-height:calc(100dvh - 20px);box-sizing:border-box;border:1px solid #985c41;border-radius:20px;background:#190f17;color:#fff1df;padding:0;font:14px/1.4 system-ui;overflow:auto;overscroll-behavior:contain;box-shadow:0 18px 68px #000b;color-scheme:dark}
+    #rel-fusao-dialog [hidden]{display:none!important}
+    #rel-fusao-dialog::backdrop{background:#0a060de5}
+    #rel-fusao-dialog header{padding:16px clamp(12px,3vw,26px);border-bottom:1px solid #74422e;background:linear-gradient(90deg,#35161df7,#21101c6d 72%,#21101cda),url(../../../assets/confusion/interface/reliquias/forja-escarlate-v2.webp) 50% 48%/cover #21101c;display:flex;align-items:center;justify-content:space-between;gap:10px}
+    #rel-fusao-dialog h2{font:700 clamp(22px,4vw,34px)/1.1 Georgia,serif;margin:0;color:#ffe2b9}
+    #rel-fusao-dialog p{margin:0}
+    #rel-fusao-dialog .rf-eyebrow{display:block;margin-bottom:4px;color:#ffbb8f;letter-spacing:.13em;text-transform:uppercase;font-size:10px;font-weight:800}
+    #rel-fusao-dialog .rf-layout{display:grid;grid-template-columns:1.06fr 1fr;gap:1px;background:#653b2d}
+    #rel-fusao-dialog .rf-stage,#rel-fusao-dialog .rf-vault{min-width:0;padding:clamp(10px,2vw,20px)}
+    #rel-fusao-dialog .rf-stage{background:linear-gradient(#22101a35,#190d16d9 66%,#24131b 100%),url(../../../assets/confusion/interface/reliquias/forja-escarlate-v2.webp) center top/cover,#24131b;display:grid;align-content:start;gap:10px}
+    #rel-fusao-dialog .rf-vault{background:#1e1321}
+    #rel-fusao-dialog .rf-recipe{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-weight:700}
+    #rel-fusao-dialog .rf-note{font-size:12px;color:#eccebd;text-shadow:0 1px 4px #000}
+    #rel-fusao-dialog button,#rel-fusao-dialog select{min-height:44px;max-width:100%;padding:5px 12px;border:1px solid #ac7659;border-radius:8px;background:#38202a;color:#fff1df;font:inherit;cursor:pointer}
+    #rel-fusao-dialog button:disabled{opacity:.48;cursor:not-allowed}
+    #rel-fusao-dialog .rf-preview{display:grid;grid-template-columns:64px 1fr;align-items:center;gap:12px;min-height:76px;margin-top:6px;padding:8px 12px;border:1px solid #b2794d;border-radius:13px;background:linear-gradient(115deg,#632936e8,#301922f5)}
+    #rel-fusao-dialog .rf-preview strong{font-size:16px;display:block}
+    #rel-fusao-dialog .rf-preview img{width:62px;height:58px;object-fit:contain}
+    #rel-fusao-dialog .rf-preview small,#rel-fusao-dialog .rf-card small{color:#e7ccbf}
+    #rel-fusao-dialog .rf-rune{font:38px/1 Georgia,serif;text-align:center;color:#ffbd83;text-shadow:0 0 18px #ff7046}
+    #rel-fusao-dialog .rf-slots{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
+    #rel-fusao-dialog .rf-slots span{display:grid;place-items:center;min-height:45px;border:1px dashed #bc896d;border-radius:8px;background:#170f17bc;color:#e6b39a;font-weight:700}
+    #rel-fusao-dialog .rf-slots [data-tem]{border-style:solid;border-color:#f29664;background:#592c2cd9}
+    #rel-fusao-dialog .rf-slots img{width:36px;height:34px;object-fit:contain}
+    #rel-fusao-dialog fieldset{min-width:0;margin:8px 0 0;padding:0;border:0}
+    #rel-fusao-dialog legend{padding:0;font:700 20px/1.25 Georgia,serif;color:#ffe2b9}
+    #rel-fusao-dialog .rf-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;padding:4px;max-height:min(41dvh,355px);overflow:auto;overscroll-behavior:contain}
+    #rel-fusao-dialog .rf-empty{grid-column:1/-1;padding:14px 0;color:#e7ccbf}
+    #rel-fusao-dialog .rf-card{position:relative;display:grid;justify-items:center;align-content:start;text-align:center;gap:2px;min-width:0;min-height:94px;box-sizing:border-box;padding:6px 3px;border:1px solid #80564d;border-radius:9px;background:linear-gradient(#482630,#251723);overflow-wrap:anywhere;cursor:pointer}
+    #rel-fusao-dialog .rf-card img{width:42px;height:37px;object-fit:contain}
+    #rel-fusao-dialog .rf-card input{position:absolute;inset:5px 5px auto auto;accent-color:#ffe0ab;margin:0}
+    #rel-fusao-dialog .rf-card:has(input:checked){border-color:#ffcc91;background:linear-gradient(#7c3a39,#48222e);box-shadow:0 0 9px #ff6f413d}
+    #rel-fusao-dialog .rf-card:has(input:disabled):not(:has(input:checked)){opacity:.63}
+    #rel-fusao-dialog footer{position:sticky;bottom:0;padding:9px clamp(10px,3vw,22px);background:#291822;display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;border-top:1px solid #74422e;z-index:1}
+    #rel-fusao-dialog [data-rf-confirmacao]{margin:8px 12px;padding:8px;border:1px solid #df8674;border-radius:7px;background:#4e252a}
+    #rel-fusao-dialog [data-rf-fundir],#rel-fusao-dialog [data-rf-confirmar]{background:linear-gradient(#a84d30,#793121);border-color:#f6a468;font-weight:800}
     #rel-fusao-dialog :focus-visible{outline:2px solid #fde68a;outline-offset:2px}
-    #rel-fusao-dialog [data-rf-confirmacao]{padding:8px;border:1px solid #fca5a5;border-radius:7px}
+    #rel-fusao-dialog[data-rf-desfecho] .rf-layout{grid-template-columns:1fr}
+    #rel-fusao-dialog[data-rf-desfecho] .rf-stage{min-height:180px;align-content:center}
+    #rel-fusao-dialog[data-rf-desfecho="falha"] .rf-preview{border-color:#fb7185}
+    @media(max-width:630px){#rel-fusao-dialog .rf-layout{grid-template-columns:1fr}#rel-fusao-dialog .rf-grid{max-height:none}#rel-fusao-dialog header{padding-block:10px}}
+    @media(prefers-reduced-motion:no-preference){#rel-fusao-dialog[data-rf-desfecho="sucesso"] .rf-preview{animation:rel-escarlate-acesa .85s ease-out both}@keyframes rel-escarlate-acesa{35%{box-shadow:inset 0 0 38px #ff743b99,0 0 15px #ff743b88;transform:translateY(-3px)}100%{box-shadow:0 0 8px #ff743b55}}}
   </style>
-  <header><h2 id="rel-fusao-titulo">Forja Escarlate</h2><button type="button" data-rf-sair aria-label="Fechar fusão">Fechar</button></header>
-  <label>Receita <select data-rf-receita autofocus>${Object.entries(RECEITAS_FUSAO_RELIQUIAS).map(([id, r]) => `<option value="${id}">${nomes[id]} → ${nomes[r.raridade]}</option>`).join('')}</select></label>
-  <p>Você recebe uma peça +0 com atributos sorteados. A primeira peça marcada define o tipo, o elemento e o conjunto.</p>
-  <p data-rf-custo></p>
-  <fieldset data-rf-lista><legend>Peças disponíveis</legend></fieldset>
+  <header><div><span class="rf-eyebrow">Oficina de Relíquias</span><h2 id="rel-fusao-titulo">Forja Escarlate</h2></div><button type="button" data-rf-sair aria-label="Fechar fusão">Fechar</button></header>
+  <div class="rf-layout">
+    <section class="rf-stage" aria-label="Bancada de fusão">
+      <label class="rf-recipe">Receita <select data-rf-receita autofocus>${Object.entries(RECEITAS_FUSAO_RELIQUIAS).map(([id, r]) => `<option value="${id}">${nomes[id]} → ${nomes[r.raridade]}</option>`).join('')}</select></label>
+      <div class="rf-preview" data-rf-previa></div>
+      <div class="rf-slots" data-rf-slots aria-label="Peças na bancada"></div>
+      <p class="rf-note" data-rf-instrucao>A primeira peça define o tipo, o elemento e o conjunto. Os atributos são sorteados.</p>
+      <p data-rf-custo></p>
+    </section>
+    <section class="rf-vault" data-rf-bolsa>
+      <fieldset data-rf-lista><legend>Peças disponíveis</legend></fieldset>
+    </section>
+  </div>
   <p data-rf-confirmacao hidden>Esta tentativa tem <strong>50% de chance</strong>. As <strong>10 Lendárias e 5.000 moedas de calabouço serão consumidas, mesmo se a fusão falhar</strong>.</p>
   <footer><p role="status" data-rf-status></p><button type="button" data-rf-voltar hidden>Rever seleção</button><button type="button" data-rf-fundir disabled>Fundir</button><button type="button" data-rf-confirmar hidden>Confirmar: 10 Lendárias + 5.000 moedas</button></footer>`;
   const seletor = dlg.querySelector('[data-rf-receita]');
   const lista = dlg.querySelector('[data-rf-lista]');
+  const previa = dlg.querySelector('[data-rf-previa]');
+  const slots = dlg.querySelector('[data-rf-slots]');
+  const bolsa = dlg.querySelector('[data-rf-bolsa]');
+  const instrucao = dlg.querySelector('[data-rf-instrucao]');
   const status = dlg.querySelector('[data-rf-status]');
   const custo = dlg.querySelector('[data-rf-custo]');
   const numero = n => n.toLocaleString('pt-BR');
@@ -50,7 +97,13 @@ export function abrirFusaoReliquias({ save, salvar, render, getSave = () => save
   let finalizado = false;
   const avisar = (msg = '') => {
     const receita = RECEITAS_FUSAO_RELIQUIAS[seletor.value];
-    const referencia = (getSave()?.idle?.reliquias?.bolsa || []).find(it => it.id === selecao[0]);
+    const itens = new Map((getSave()?.idle?.reliquias?.bolsa || []).map(it => [it.id, it]));
+    const referencia = itens.get(selecao[0]);
+    previa.innerHTML = blocoPrevia(`${nomes[receita.raridade]} +0`, referencia ? descrever(referencia) : 'Selecione uma peça para definir a base', referencia, receita.raridade);
+    slots.innerHTML = Array.from({ length: receita.quantidade }, (_, i) => {
+      const it = itens.get(selecao[i]);
+      return it ? `<span data-tem aria-label="${esc(descrever(it))}">${arte(it)}</span>` : `<span aria-label="Encaixe ${i + 1} vazio">${i + 1}</span>`;
+    }).join('');
     const saldo = saldoMoedasFusaoReliquias(getSave());
     custo.textContent = `Custo: ${numero(receita.moedas)} moedas de calabouço. Saldo: ${numero(saldo)}.`;
     status.textContent = msg || `${selecao.length}/${receita.quantidade} selecionadas${referencia ? ` · Base: ${descrever(referencia)}` : ''}`;
@@ -66,10 +119,9 @@ export function abrirFusaoReliquias({ save, salvar, render, getSave = () => save
     selecao = [];
     confirmando = false;
     const candidatas = candidatasFusaoReliquias(getSave(), seletor.value);
-    lista.innerHTML = '<legend>Peças disponíveis (não equipadas nem trancadas)</legend>' + (candidatas.length
-      ? candidatas.map(it => `<label><input type="checkbox" value="${esc(it.id)}"><span>${esc(descrever(it))} · +${esc(it.reforco || 0)} · ${esc(it.id)}</span></label>`).join('')
-      : '<p>Nenhuma relíquia elegível desta raridade.</p>');
-    lista.scrollTop = 0;
+    lista.innerHTML = '<legend>Peças disponíveis</legend><p class="rf-note">Relíquias equipadas ou trancadas não aparecem aqui.</p><div class="rf-grid">' + (candidatas.length
+      ? candidatas.map(it => `<label class="rf-card"><input type="checkbox" value="${esc(it.id)}" aria-label="${esc(descrever(it))} +${esc(it.reforco || 0)}"><span aria-hidden="true">${arte(it)}</span><b>${esc(parte(it))} +${esc(it.reforco || 0)}</b><small>${esc(NOME_ELEMENTO[it.elemento] || it.elemento)} · ${esc(CONJUNTOS_RELIQUIAS[it.conjunto]?.nome || it.conjunto)}</small></label>`).join('')
+      : '<p class="rf-empty">Nenhuma relíquia elegível desta raridade.</p>') + '</div>';
     avisar(msg);
   };
   seletor.addEventListener('change', () => preencher());
@@ -91,7 +143,8 @@ export function abrirFusaoReliquias({ save, salvar, render, getSave = () => save
     salvar?.();
     dlg.dataset.rfDesfecho = r.sucesso ? 'sucesso' : 'falha';
     confirmando = false;
-    aviso.hidden = voltar.hidden = lista.hidden = seletor.parentElement.hidden = botao.hidden = confirmar.hidden = true;
+    aviso.hidden = voltar.hidden = bolsa.hidden = slots.hidden = instrucao.hidden = seletor.parentElement.hidden = botao.hidden = confirmar.hidden = true;
+    previa.innerHTML = r.sucesso ? blocoPrevia(`${nomes[r.reliquia.raridade]} +0`, descrever(r.reliquia), r.reliquia, r.reliquia.raridade) : blocoPrevia('Fusão falhou', 'Nenhuma relíquia Mítica foi criada');
     custo.textContent = `Saldo: ${numero(saldoMoedasFusaoReliquias(save))} moedas de calabouço.`;
     status.textContent = r.sucesso
       ? `${nomes[r.reliquia.raridade]} recebida: ${descrever(r.reliquia)} · +0. ${r.consumidas} peças e ${numero(r.moedasGastas)} moedas de calabouço consumidas.`
