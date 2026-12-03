@@ -5,8 +5,8 @@
     "modo": "RGBA",
     "margem_minima": 0.2
   },
-  "linhagens": 12,
-  "pngs": 39,
+  "linhagens": 14,
+  "pngs": 45,
   "artes": [
     {
       "tier": "T1",
@@ -358,6 +358,60 @@
       "nome": "Quimel",
       "exclusivo_banner": false,
       "caminho": "Dragões novos banner png/T2/quimel/quimel-f3-quimel.png"
+    },
+    {
+      "tier": "T1",
+      "especie": "Verdalto",
+      "slug": "verdalto",
+      "forma": "F1",
+      "nome": "Folvim",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/T1/verdalto/verdalto-f1-folvim.png"
+    },
+    {
+      "tier": "T1",
+      "especie": "Verdalto",
+      "slug": "verdalto",
+      "forma": "F2",
+      "nome": "Galhorim",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/T1/verdalto/verdalto-f2-galhorim.png"
+    },
+    {
+      "tier": "T1",
+      "especie": "Verdalto",
+      "slug": "verdalto",
+      "forma": "F3",
+      "nome": "Verdalto",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/T1/verdalto/verdalto-f3-verdalto.png"
+    },
+    {
+      "tier": "T3",
+      "especie": "Granizário",
+      "slug": "granizario",
+      "forma": "F1",
+      "nome": "Nevralho",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/T3/granizario/granizario-f1-nevralho.png"
+    },
+    {
+      "tier": "T3",
+      "especie": "Granizário",
+      "slug": "granizario",
+      "forma": "F2",
+      "nome": "Saraiveio",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/T3/granizario/granizario-f2-saraiveio.png"
+    },
+    {
+      "tier": "T3",
+      "especie": "Granizário",
+      "slug": "granizario",
+      "forma": "F3",
+      "nome": "Granizário",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/T3/granizario/granizario-f3-granizario.png"
     }
   ]
 }
