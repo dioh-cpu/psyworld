@@ -206,6 +206,12 @@ const CSS = `
 .arena .un-lin { display: flex; align-items: center; gap: 3px; width: 100%; } .arena .un-nv { flex: 0 0 auto; min-width: 22px; padding: 1px 3px; text-align: center; font-weight: 800; font-size: 11px; background: rgba(20,12,30,.85); border: 1px solid #c8b08a; border-radius: 4px; }
 .arena .un-shiny { flex: 0 0 auto; color: #ffe17c; font: 800 12px/1 system-ui, sans-serif; text-shadow: 0 0 3px #231328, 0 1px 2px #231328; }
 .arena .un-hp { flex: 1; height: 7px; background: rgba(10,5,16,.85); border: 1px solid rgba(255,255,255,.35); border-radius: 4px; overflow: hidden; } .arena .un-hp i { display: block; height: 100%; background: linear-gradient(#6ee7b7, #10b981); transition: width .35s; } .arena .un.i .un-hp i { background: linear-gradient(#fda4af, #e11d48); }
+.arena .un-pv { flex:1; min-width:0; position:relative; display:block; }
+.arena .un-pv > .un-hp { display:block; }
+.arena .un-escudo { position:absolute; left:0; right:0; top:calc(100% + 1px); height:3px; overflow:hidden; border-radius:3px; background:#071e37; }
+.arena .un-escudo[hidden] { display:none; }
+.arena .un-escudo > i { display:block; height:100%; width:0; background:linear-gradient(#96e6ff,#38a9f1); transition:width .35s; }
+@media(prefers-reduced-motion:reduce) { .arena .un-escudo > i { transition:none; } }
 .arena .un-elemento { padding: 0 6px; border: 1px solid var(--cor-elemento); border-radius: 8px; background: #160e20ef; color: var(--cor-elemento); font-size: clamp(9px, 2.7vh, 12px); font-weight: 750; line-height: 1.15; white-space: nowrap; }
 .arena .un-efs { display: flex; gap: 1px; font-size: 11px; min-height: 13px; filter: drop-shadow(0 1px 1px #000); } .arena .un-efs span { background: rgba(10,5,16,.7); border-radius: 4px; padding: 0 2px; line-height: 13px; }
 .arena .un-efs:empty { display: none; }
@@ -494,7 +500,7 @@ export function criarArena(host, { artes = {} } = {}) {
     const imgMarkup = `<img src="${sprite.src}" ${imgStyle} alt="${esc(u.especie)}">`;
     const picture = sprite.srcRetrato ? `<picture><source media="(orientation: portrait)" srcset="${sprite.srcRetrato}">${imgMarkup}</picture>` : imgMarkup;
     const seloBoss = u.lado === 'i' && u.chefe && u.bossCapituloMini ? '<span class="un-boss-capitulo">BOSS</span>' : '';
-    el.innerHTML = `<span class="un-sombra"></span><span class="un-fig">${picture}</span><span class="un-hud">${seloBoss}<span class="un-lin"><b class="un-nv">${u.nivel}</b><span class="un-hp"><i style="width:100%"></i></span>${u.brilhante ? '<span class="un-shiny" role="img" aria-label="Brilhante" title="Brilhante">★</span>' : ''}</span><span class="un-elemento" style="--cor-elemento:${COR_ELEMENTO[elemento]}">${NOME_ELEMENTO[elemento]}</span><span class="un-efs"></span></span>`;
+    el.innerHTML = `<span class="un-sombra"></span><span class="un-fig">${picture}</span><span class="un-hud">${seloBoss}<span class="un-lin"><b class="un-nv">${u.nivel}</b><span class="un-pv"><span class="un-hp"><i style="width:100%"></i></span><span class="un-escudo" role="img" hidden><i></i></span></span>${u.brilhante ? '<span class="un-shiny" role="img" aria-label="Brilhante" title="Brilhante">★</span>' : ''}</span><span class="un-elemento" style="--cor-elemento:${COR_ELEMENTO[elemento]}">${NOME_ELEMENTO[elemento]}</span><span class="un-efs"></span></span>`;
     const imagem = el.querySelector('.un-fig img');
     imagem.addEventListener('load', () => recortar(imagem));
     // pose de ataque da forma em uso (voltada para a direita; inimigos espelhados), pronta para o momento do golpe
@@ -504,14 +510,27 @@ export function criarArena(host, { artes = {} } = {}) {
     el._anim = criarLoopAnimacao({ fig: el.querySelector('.un-fig'), base: imagem, especie: u.especie, lado: u.lado, forma: sprite.forma });
     el._anim.definirAcao(entrando ? 'andar' : 'idle');
     imagem.addEventListener('error', () => { const ph = document.createElement('span'); ph.textContent = '🎃'; ph.title = 'Arte pendente'; ph.style.cssText = 'font-size:clamp(36px,12vh,80px);line-height:1'; imagem.replaceWith(ph); }, { once: true });
-    campo.append(el); nos.set(u.id, { el, u, vaga }); hpVis.set(u.id, u.hp);
+    campo.append(el); nos.set(u.id, { el, u, vaga, escudo: escudoRestante(u) }); hpVis.set(u.id, u.hp);
     avisarEntradaBrilhante(host, b, u);
     if (entrando) setTimeout(() => { el.classList.remove('entrando'); el._anim?.definirAcao('idle'); }, 800);
     return el;
   }
-  const aplicarHp = (id) => { pend.delete(id); const n = nos.get(id); if (!n) return; hpVis.set(id, n.u.hp); pintar(n); };
+  const escudoRestante = (u) => {
+    const n = Number(u.efeitos?.escudo?.valor);
+    return u.hp > 0 && Number.isFinite(n) && n > 0 ? n : 0;
+  };
+  const aplicarHp = (id) => { pend.delete(id); const n = nos.get(id); if (!n) return; hpVis.set(id, n.u.hp); n.escudo = escudoRestante(n.u); pintar(n); };
   function pintar(n) {
     const u = n.u, hp = hpVis.get(u.id) ?? u.hp; n.el.querySelector('.un-hp i').style.width = `${Math.max(0, Math.round(hp / u.hpMax * 100))}%`;
+    const barra = n.el.querySelector('.un-escudo'), escudo = n.escudo;
+    barra.hidden = !escudo;
+    barra.firstElementChild.style.width = `${Math.min(100, 100 * escudo / Math.max(1, u.hpMax))}%`;
+    if (escudo) {
+      const rotulo = `Escudo: ${escudo} HP restantes`;
+      barra.title = rotulo; barra.setAttribute('aria-label', rotulo);
+    } else {
+      barra.removeAttribute('title'); barra.removeAttribute('aria-label');
+    }
     n.el.querySelector('.un-efs').innerHTML = Object.entries(u.efeitos || {}).map(([id, e]) => `<span title="${esc(EFEITOS[id]?.nome || id)}">${(EFEITOS[id]?.icone || '').slice(0, 2)}<small>${e.turnos}</small></span>`).join('');
     const morto = u.hp <= 0 && !pend.has(u.id); n.el.classList.toggle('morto', morto);
     const aura = AURA.find((id) => u.efeitos?.[id]) || ''; if (n.el.dataset.aura !== aura) n.el.dataset.aura = aura;
@@ -561,10 +580,11 @@ export function criarArena(host, { artes = {} } = {}) {
     if (ev) {
       for (const r of ev.alvos || []) pend.add(r.id);
       for (const x of ev.antes || []) if (x.alvo) pend.add(x.alvo);
-      if (ev.hab?.tipo === 'cura' || ev.hab?.tipo === 'apoio') pend.add(ev.ator);
+      if (ev.escudoProprio || ev.hab?.tipo === 'cura' || ev.hab?.tipo === 'apoio') pend.add(ev.ator);
+      for (const r of b.eventoDomador?.alvos || []) pend.add(r.id);
     }
     const atual = b.fim ? null : atorAtualSemEfeito(b);
-    for (const n of nos.values()) { if (!pend.has(n.u.id)) hpVis.set(n.u.id, n.u.hp); pintar(n); n.el.classList.toggle('vez', Boolean(atual) && n.u === atual); n.el.classList.toggle('alvo', alvoSel === n.u.id); }
+    for (const n of nos.values()) { if (!pend.has(n.u.id)) { hpVis.set(n.u.id, n.u.hp); n.escudo = escudoRestante(n.u); } pintar(n); n.el.classList.toggle('vez', Boolean(atual) && n.u === atual); n.el.classList.toggle('alvo', alvoSel === n.u.id); }
     desenharTopo(op); desenharDomador(op); desenharBase(op, atual);
     const rapido = Boolean(op.auto);
     if (ev && !ev.arteAtor) ev.arteAtor = nos.get(ev.ator)?.el.querySelector('.un-fig img')?.getAttribute('src') || ''; // forma do atacante (clipes por forma)

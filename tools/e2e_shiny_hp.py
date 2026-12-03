@@ -46,11 +46,11 @@ with sync_playwright() as pw:
             assert arena.locator(".un-shiny").count() == 2
             for lado in ["a", "i"]:
                 assert arena.locator(f".un.{lado}:not([data-brilhante]) .un-shiny").count() == 0
-                star = arena.locator(f".un.{lado} .un-hp + .un-shiny")
+                star = arena.locator(f".un.{lado} .un-pv + .un-shiny")
                 assert star.is_visible() and star.inner_text() == "★"
                 assert star.get_attribute("aria-label") == "Brilhante"
                 assert star.evaluate("""s => {
-                    const r = s.getBoundingClientRect(), hp = s.previousElementSibling.getBoundingClientRect();
+                    const r = s.getBoundingClientRect(), hp = s.previousElementSibling.querySelector(".un-hp").getBoundingClientRect();
                     return hp.width > 15 && r.left >= hp.right && r.right <= innerWidth &&
                            r.top >= 0 && r.bottom <= innerHeight && r.top <= (hp.top + hp.height / 2) &&
                            r.bottom >= (hp.top + hp.height / 2);
