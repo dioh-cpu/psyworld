@@ -5,8 +5,8 @@
     "modo": "RGBA",
     "margem_minima": 0.2
   },
-  "linhagens": 4,
-  "pngs": 13,
+  "linhagens": 5,
+  "pngs": 17,
   "artes": [
     {
       "tier": "T1",
@@ -124,6 +124,42 @@
       "nome": "Zênit de Safira",
       "exclusivo_banner": true,
       "caminho": "Dragões novos banner png/T5/aurestela/aurestela-f4-zenit-de-safira-banner.png"
+    },
+    {
+      "tier": "T5",
+      "especie": "Umbrafenda",
+      "slug": "umbrafenda",
+      "forma": "F1",
+      "nome": "Brasafenda",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/T5/umbrafenda/umbrafenda-f1-brasafenda.png"
+    },
+    {
+      "tier": "T5",
+      "especie": "Umbrafenda",
+      "slug": "umbrafenda",
+      "forma": "F2",
+      "nome": "Couraçabril",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/T5/umbrafenda/umbrafenda-f2-couracabril.png"
+    },
+    {
+      "tier": "T5",
+      "especie": "Umbrafenda",
+      "slug": "umbrafenda",
+      "forma": "F3",
+      "nome": "Umbrafenda",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/T5/umbrafenda/umbrafenda-f3-umbrafenda.png"
+    },
+    {
+      "tier": "T5",
+      "especie": "Umbrafenda",
+      "slug": "umbrafenda",
+      "forma": "F4",
+      "nome": "Eclipsarca",
+      "exclusivo_banner": true,
+      "caminho": "Dragões novos banner png/T5/umbrafenda/umbrafenda-f4-eclipsarca-banner.png"
     }
   ]
 }
