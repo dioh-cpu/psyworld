@@ -1,3 +1,4 @@
+import { permiteHabilidadeAuto } from './regiao1-auto-habilidades.js';
 import { adiantarSupremaMini, INDICE_SUPREMA_MINI, configurarSupremaMini, estadoSupremaMini, concluirTurnoSupremaMini } from './regiao1-mini-suprema.js';
 // Regras do modo Estratégia (sem DOM, testáveis em Node). Genérico: rotas, inimigos, obras e papéis vêm dos dados da região.
 //  - Combate por turnos 6 contra 6, com papéis: ataque (dano), defesa (atrai golpes e resiste), suporte (cura aliados).
@@ -637,7 +638,18 @@ export function decidir(b, u, rng) {
   const taticoMini = b.campanhaMini && u.lado === 'i' && inim.length > 1 &&
     !alvoProvocador(u, inim) && !inim.some((a) => temEfeito(a, 'provocacao'));
   const chanceTatica = 0.1; // evitar foco perfeito de toda a onda e preservar o ritmo inicial.
-  const pode = (h, i) => (h.supremaMini ? estadoSupremaMini(u)?.liberada : (u.cd?.[i] || 0) === 0) && !temEfeito(u, 'silencio');
+  const autoAliadoMini = b.campanhaMini && u.lado === 'a';
+  const pode = (h, i) => (!autoAliadoMini || permiteHabilidadeAuto(u, h)) && (h.supremaMini ? estadoSupremaMini(u)?.liberada : (u.cd?.[i] || 0) === 0) && !temEfeito(u, 'silencio');
+  if (autoAliadoMini) {
+    const idx = u.kit.findIndex((h, i) => h.supremaMini && pode(h, i));
+    if (idx >= 0) {
+      const h = u.kit[idx];
+      const alvos = h.tipo === 'dano' ? inim : vivosA;
+      const alvo = [...alvos].sort((x, y) => x.hp / x.hpMax - y.hp / y.hpMax)[0];
+      if (alvo) return { tipo: 'habilidade', idx, alvo: alvo.id };
+    }
+    if (u.kit.every(h => !permiteHabilidadeAuto(u, h))) return { tipo: 'atacar' };
+  }
   const ferida = vivosA.reduce((m, a) => Math.min(m, a.hp / a.hpMax), 1), debuffs = vivosA.some((a) => Object.keys(a.efeitos || {}).some((id) => EFEITOS[id]?.debuff));
   let melhor = null;
   const temCaido = aliadosDe(b, u).some((x) => x.hp <= 0 && !x.substituido);

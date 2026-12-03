@@ -1,3 +1,4 @@
+import { CSS_RESULTADO_XP, renderXpDaBatalha } from './regiao1-resultado-xp.js';
 // Tela de resultado de batalha compartilhada (Campanha Mini, Torres, Calabouços e Regiões)
 // Mostra XP por Onírico da formação, itens e relíquias com moldura de raridade e botão Repetir quando permitido.
 import { membrosFormacao, invocacoesGratisDe, expDe } from './regiao1-exp-regras.js';
@@ -85,7 +86,7 @@ function garantirCss() {
   if (document.getElementById('rb-style')) return;
   const s = document.createElement('style');
   s.id = 'rb-style';
-  s.textContent = CSS_RES + CSS_VITORIA_MINI;
+  s.textContent = CSS_RES + CSS_VITORIA_MINI + CSS_RESULTADO_XP;
   document.head.appendChild(s);
 }
 
@@ -191,17 +192,8 @@ export function mostrarResultadoBatalha(op = {}) {
     ? `<div style="margin-top:6px;padding-top:5px;border-top:1px solid rgba(255,255,255,.12);font-size:10.5px;color:#d6dbe4;line-height:1.4"><b style="color:#7dd3fc">🗺️ Onde conseguir mais:</b> ${dicasFontes.map((x) => esc(x)).join(' · ')}</div>`
     : '';
 
-  // XP por Onírico da formação
   const formacao = op.save?.idle ? membrosFormacao(op.save.idle) : [];
-  const xpHtml = formacao.length && xpVal > 0
-    ? `<div class="rb-sec">
-        <div class="rb-sec-tit">✨ XP da Formação</div>
-        <div class="rb-xp-grid">${formacao.map(({ m }) => `<div class="rb-xp-card">
-          <b>${esc(m.especie)}</b>
-          <span>Nv.${m.nivel || 1} · <span class="rb-xp-val">+${xpVal} XP</span></span>
-        </div>`).join('')}</div>
-      </div>`
-    : '';
+  const xpHtml = renderXpDaBatalha(op.xpParticipantes);
 
   // Gráfico de dano e destaques (mais dano, mais cura, mais escudo)
   const stats = op.estatisticas || op.resumo?.estatisticas || [];
@@ -283,6 +275,7 @@ export function mostrarResultadoBatalha(op = {}) {
       </div>
       <div class="rb-mini-col">
         ${resumoTopoHtml}
+        ${xpHtml}
         ${renderBauVitoriaMini(op.lerBauMini?.())}
         ${op.destaqueBanner ? `<div class="rb-destaque">${esc(op.destaqueBanner)}</div>` : ''}
         ${op.ocultarRecompensas ? '' : recompensasHtml}

@@ -244,6 +244,29 @@ function gesto(hab, c) {
   return '<path d="M5 50C25 49 45 31 59 12M8 58c11-2 18-6 22-9M45 17l12-8"/>';
 }
 
+const CARTOES_DE_HABILIDADE = new Map([
+  ['brilho_gelido', 'brilho-gelido'],
+  ['aurora_mansa', 'aurora-mansa'],
+  ['cortina_boreal', 'cortina-boreal'],
+  // Quadros escolhidos dos VFX dos três iniciais.
+  ['brasa_imperial', 'brasa-imperial'],
+  ['juba_flamejante', 'juba-flamejante'],
+  ['rugido_dourado', 'rugido-dourado'],
+  ['arco_ciano', 'arco-ciano'],
+  ['veu_gelado', 'veu-gelado'],
+  ['fenda_estelar', 'fenda-estelar'],
+  ['raiz_viva', 'raiz-viva'],
+  ['espora_verde', 'espora-verde'],
+  ['broto_fertil', 'broto-fertil'],
+]);
+
+// Registro explícito: somente imagens de golpes realmente entregues geram URL.
+export function caminhoIconeHabilidade(hab = {}) {
+  const dedicado = CARTOES_DE_HABILIDADE.get(norm(hab.id));
+  return hab.arteSuprema?.icone
+    || (dedicado ? `assets/confusion/interface/habilidades/cards/${dedicado}.webp` : null);
+}
+
 /** Arte (fallback vetorial) e cor de moldura; nenhuma dependência de emoji. */
 export function iconeHabilidade(hab = {}, elemento) {
   const c = composicaoHabilidade(hab, elemento);

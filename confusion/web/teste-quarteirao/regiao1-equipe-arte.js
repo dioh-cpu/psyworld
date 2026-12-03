@@ -1,3 +1,4 @@
+import { caminhoIconeHabilidade } from './regiao1-habilidade-icones.js';
 import { FUNDOS_ORIGINAIS_EQUIPE } from './regiao1-equipe-fundos.js';
 // Visuais são escolhas de apresentação: não mudam elemento, kit ou efeitos no save.
 const RAIZ = 'assets/confusion/interface/';
@@ -62,6 +63,8 @@ const GLIFOS = {
 };
 
 export function arteHabilidadeEquipe(hab, elemento) {
+  const caminho = caminhoIconeHabilidade(hab);
+  if (caminho) return { caminho, luz: temaDeEquipe(hab.elemento || elemento).brilho };
   const id = normalizar(hab.id);
   const efeitos = (hab.efeitos || []).map((e) => e.id).join(' ');
   let tipo = /facada|cort|lamina|garra|punhal/.test(id) ? 'corte'

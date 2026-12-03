@@ -1,3 +1,4 @@
+import { capturarXpDaBatalha, medirXpDaBatalha } from './regiao1-resultado-xp.js';
 import { setaTutorial } from './regiao1-tutoriais-modos.js';
 import { mostrarResultadoBatalha } from './regiao1-resultado-ui.js';
 import { CAMPANHA_PRINCIPAL_ATIVA } from './regiao1-acesso-campanha.js';
@@ -272,12 +273,13 @@ export function tratarCliqueMissoes(d, { save, salvar, mostrarToast, render, tel
     const etapa = p?.etapaAtual;
     if (p?.estado !== 'ativa' || !p.desbloqueada || etapa?.tipo !== 'batalha') return true;
     let liquidada = false;
+    const aliados = aliadosDoSave();
     const capPad = String(p.capitulo).padStart(2, '0');
     tela.abrir({
       titulo: `Missão · ${p.titulo}`,
       sub: etapa.texto || 'Batalha de missão secundária',
       arena: p.capitulo === 1 ? 'assets/confusion/interface/feedback-rodada/cenario-missao-capitulo1.png' : `assets/confusion/interface/estrategia/reinos/${capPad}/arena-chefe.webp`,
-      aliados: aliadosDoSave(),
+      aliados,
       inimigos: etapa.inimigos || [['Brumacervo', Math.max(5, p.capitulo * 12), p.recompensa?.reliquiaElemento || 'planta', {}]],
       ritmo: 420,
       regiao: p.capitulo,
@@ -287,7 +289,9 @@ export function tratarCliqueMissoes(d, { save, salvar, mostrarToast, render, tel
       onFim: (venceu, _f, _m, resumo) => {
         if (liquidada) return;
         liquidada = true;
+        const antesXp = capturarXpDaBatalha(save, aliados);
         const r = venceu ? avancarEtapaParalela(save, p.id, resumo || { venceu: true }, { etapaEsperada: etapa.id }) : null;
+        const xpParticipantes = medirXpDaBatalha(save, antesXp);
         if (r?.ok) salvar();
         render();
         if (venceu && !r?.ok) { mostrarToast(r?.motivo || 'Não foi possível registrar esta etapa.'); return; }
@@ -309,7 +313,7 @@ export function tratarCliqueMissoes(d, { save, salvar, mostrarToast, render, tel
           destaqueBanner: pr?.reliquiaPendente
             ? 'Bolsa cheia. Resgate a relíquia em Missões Secundárias após liberar espaço.'
             : null,
-          venceu, save, premios, estatisticas: resumo?.estatisticas,
+          venceu, save, premios, estatisticas: resumo?.estatisticas, xpParticipantes,
           ocultarRecompensas: !pr,
           rotuloVoltar: 'Voltar às Missões Secundárias',
         });
