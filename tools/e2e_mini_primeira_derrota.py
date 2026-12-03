@@ -19,23 +19,24 @@ with sync_playwright() as p:
         pg.on('pageerror',lambda e: print('ERROR',e,flush=True))
         pg.add_init_script("localStorage.setItem('cw_batalha_vel','3')")
         pg.route('**/*',servir)
+        pg.route('**/*.{mp4,webm,mp3,ogg}',lambda route: route.abort())
         url=BASE+'confusion/web/teste-quarteirao/regiao1.html?mapa=C0'
         pg.goto(url)
         for x in ['[data-acao="local"]','[data-ini="Gotalume"]','[data-acao="comecar-local"]']:
             pg.locator('#conta-gate '+x).first.click(timeout=10000)
-        def mapa():
-            pg.evaluate("""async () => {const s=window.regiao1.save();s.idle.exp.tut.trilha_interativa='concluido';
+        def mapa(derrota=True):
+            pg.evaluate("""async (perder) => {const s=window.regiao1.save();s.idle.exp.tut.trilha_interativa='concluido';
             document.body.classList.remove('cw-primeira-entrada');const {FASES_CAMPANHA_POR_ID}=await import('./regiao1-campanha-mini-regras.js');
-            for(const onda of FASES_CAMPANHA_POR_ID['1-1'].ondas) for(const inimigo of onda) inimigo[1]=600;
-            window.regiaoCampanhaMini.abrir(1);}""")
-        mapa()
+            if (perder) for(const onda of FASES_CAMPANHA_POR_ID['1-1'].ondas) for(const inimigo of onda) inimigo[1]=600;
+            window.regiaoCampanhaMini.abrir(1);}""",derrota)
+        mapa(False)
         def lutar(): pg.locator('#modal-campanha-mini [data-cm-lutar="1-1"]').click(timeout=8000)
         lutar()
-        pg.locator('#tela-batalha [data-fugir]').click(timeout=8000)
+        pg.locator('#tela-batalha [data-fugir]').click()
         res=pg.locator('#res-batalha-overlay')
-        expect(res).to_contain_text('Derrota')
-        expect(res.locator('[data-rb-primeira-derrota]')).to_have_count(0)
-        res.locator('[data-rb-voltar]').click()
+        expect(res).to_be_hidden()
+        assert pg.evaluate("!regiao1.save().idle.campanhaMini.dicaPrimeiraDerrotaVista")
+        mapa()
         lutar()
         expect(res.locator('[data-rb-primeira-derrota]')).to_be_visible(timeout=18000)
         expect(res.locator('[data-rb-primeira-derrota]')).to_contain_text('Bom jogo <3')
@@ -54,6 +55,9 @@ with sync_playwright() as p:
             avatar.focus()
             avatar.press('Enter')
         else: avatar.tap()
+        mochila=pg.locator('#modal-mochila.aberto')
+        expect(mochila).to_be_visible()
+        mochila.get_by_role('button',name='Fechar',exact=True).click()
         expect(dlg.locator('[data-cm-atributos-domador] dt')).to_have_count(5)
         expect(dlg.locator('[data-cm-atributos-domador]')).to_contain_text('+2 de Ataque Elemental')
         pg.evaluate("document.addEventListener('cw-tutorial-secundarias-pronto', () => { window.__qaSecundarias = true; })")

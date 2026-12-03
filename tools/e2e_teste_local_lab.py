@@ -28,7 +28,7 @@ def escolher(gate, inicial):
     gate.locator('[data-acao=local]').click()
     semente = gate.locator('[data-ini=Sementil]')
     assert semente.locator('video').count() == 0
-    assert semente.locator('img.sp').get_attribute('src').endswith('sementil-f1-parado.webp')
+    assert semente.locator('img.sp').get_attribute('src').endswith('/sementil/perfil-esquerdo.webp')
     assert gate.locator('[data-ini=Brasinha] video').count() == 1
     assert gate.locator('[data-ini=Gotalume] video').count() == 1
     gate.locator(f'[data-ini={inicial}]').click()
@@ -52,6 +52,8 @@ with sync_playwright() as pw:
     for w, h in [(740, 360), (1280, 720)]:
         pagina = browser.new_page(viewport={'width': w, 'height': h}, has_touch=w < 900)
         pagina.set_default_timeout(10000)
+        erros=[]
+        pagina.on('pageerror',lambda e: erros.append(str(e)))
         pagina.route('**/*', servir)
         pagina.goto(LAB)
         gate = pagina.locator('#conta-gate')
@@ -82,14 +84,16 @@ with sync_playwright() as pw:
         semente = pagina.locator('#modal-exp .ref-onirico').filter(has=pagina.get_by_alt_text('Sementil'))
         semente.wait_for()
         assert semente.locator('video').count() == 0
-        assert semente.locator('img.ref-sprite').get_attribute('src').endswith('sementil-f1-parado.webp')
         semente.locator('img.ref-sprite').evaluate("async (el) => { await el.decode(); if (!el.naturalWidth) throw new Error('arte do Sementil ausente'); }")
         assert semente.locator('img.ref-sprite').evaluate('(el) => getComputedStyle(el).animationName') == 'none'
         pagina.evaluate("window.regiaoExp.abrir('equipe')")
+        palco=pagina.locator('.eq-sheet-art img[alt=Sementil]')
+        assert palco.get_attribute('src').endswith('/sementil/perfil-esquerdo.webp')
+        assert palco.get_attribute('data-ref-espelhar') == '1'
         for retrato in (pagina.locator('.eq-sheet-art img[alt=Sementil]'),
                         pagina.locator('button[aria-label="Selecionar Sementil"] .eq-retrato img')):
-            assert retrato.get_attribute('src').endswith('sementil-f1-parado.webp')
             retrato.evaluate("async (el) => { await el.decode(); if (!el.naturalWidth) throw new Error('retrato sem arte'); }")
         assert pagina.evaluate('(k) => localStorage.getItem(k)', SAVE) == principal
+        assert not erros, erros
         print(w, h, 'Sair, teste do zero, reload, volta à principal e novo teste sem tocar no principal', flush=True)
         pagina.close()

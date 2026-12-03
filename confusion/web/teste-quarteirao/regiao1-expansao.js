@@ -1294,7 +1294,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     const ff = emFoco ? fichaOnirico(emFoco, save()) : null;
     const xpNoNivel = ff ? Math.max(0, Math.min(xpPara(ff.nivel), ff.xp - xpTotal(ff.nivel))) : 0;
     const ladoFoco = !emFoco ? null : sementilF1(emFoco)
-      ? { src: ARTE_SEMENTIL_F1, espelhar: false } : arteLadoEquipe(emFoco, arteCatalogoEquipe(emFoco));
+      ? { src: IMG(ARTE_PERFIL_SEMENTIL_F1), espelhar: true } : arteLadoEquipe(emFoco, arteCatalogoEquipe(emFoco));
     const tema = temaDeEquipe(ff?.elemento);
     const rel = emFoco ? reliquiasDe(save()) : null;
     const pecas = emFoco ? Object.values(PARTES_RELIQUIA).map((p) => {

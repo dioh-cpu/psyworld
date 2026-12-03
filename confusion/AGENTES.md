@@ -283,3 +283,7 @@ Preparada em `confusion/web/teste-quarteirao/regiao1-batalha-habilidades.js` sem
 ### Transição de ondas com Idle
 
 - Na troca de ondas, os aliados mantêm o Idle sem trocar de vídeo, e os inimigos da próxima onda aparecem em Idle, sem deslizar. A faixa e o cenário ainda anunciam a nova onda. Não remover os clipes antigos nem alterar movimentos de ataque e habilidades. Use `tools/e2e_ondas_idle.py` para validar a troca real e o registro da vitória.
+
+### Regressão de entrada com Sementil F1
+
+- Equipe deve renderizar o perfil oficial inteiro de Sementil F1, espelhado para a direita, sem depender de uma referência antiga de arte. O teste de sessão local abre a Equipe após iniciar com Sementil e verifica que o retrato carrega sem erros e que o save principal fica intacto.
