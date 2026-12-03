@@ -75,7 +75,7 @@ import { iniciarExpansao } from './regiao1-expansao.js';
 import { iniciarCampanhaMini } from './regiao1-campanha-mini.js';
 import { mostrarResultadoBatalha } from './regiao1-resultado-ui.js';
 import { iniciarHalloween } from './regiao1-halloween.js';
-import { iniciarConta } from './regiao1-conta.js';
+import { CHAVE_SAVE_TESTE_LOCAL, iniciarConta, modoTesteLocalRegiao1 } from './regiao1-conta.js';
 import { migrarHW } from './regiao1-halloween-regras.js';
 import { darPocao, bonusDoMembro } from './regiao1-halloween-regras.js';
 import { ESTRATEGIA_C1 } from './regiao1-estrategia-c1.js';
@@ -121,10 +121,19 @@ let alturaRetrato = THREE.MathUtils.clamp(Number(params.get('alturape')) || ALTU
 
 // ---- Renderizador e câmera ortográfica 3/4 ----
 const canvas = document.getElementById('cena');
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 3));
-renderer.setSize(window.innerWidth, window.innerHeight, false);
-const maxAniso = renderer.capabilities?.getMaxAnisotropy?.() || 16;
+let renderer = null;
+try {
+  const webgl = new THREE.WebGLRenderer({ canvas, antialias: true });
+  webgl.setPixelRatio(Math.min(window.devicePixelRatio || 1, 3));
+  webgl.setSize(window.innerWidth, window.innerHeight, false);
+  renderer = webgl;
+} catch (erro) {
+  if (CAMPANHA_PRINCIPAL_ATIVA || !modoTesteLocalRegiao1(location.href).lab) throw erro;
+  // A Lab não abre o mapa legado. O Refúgio e a Campanha Mini têm interface própria,
+  // e podem inicializar sem GPU (ex.: WebView/desktop remoto sem WebGL).
+  document.body.classList.add('cw-lab-sem-webgl');
+}
+const maxAniso = renderer?.capabilities?.getMaxAnisotropy?.() || 16;
 
 const cena = new THREE.Scene();
 cena.background = new THREE.Color('#0b1322');
@@ -185,21 +194,24 @@ canvas.addEventListener('wheel', (e) => {
 }, { passive: false });
 
 // ---- Persistência (save compartilhado entre Modo Idle e Modo Campanha) ----
+const partidaDeTeste = modoTesteLocalRegiao1(location.href).ativo;
+const chaveDeSave = partidaDeTeste ? CHAVE_SAVE_TESTE_LOCAL : SAVE_KEY_REGIAO1;
+const guardarSave = () => partidaDeTeste ? sessionStorage : localStorage;
 let save = criarEstadoInicial();
 { const pushOrig = MONSTROS_SELVAGENS.push.bind(MONSTROS_SELVAGENS); MONSTROS_SELVAGENS.push = (...xs) => { resolverEncontrosMapa(xs, 1); return pushOrig(...xs); }; } // encontros adicionados depois (Caçadas) também
 resolverEncontrosMapa(MONSTROS_SELVAGENS, 1); // encontro resolvido uma vez: mapa, idle e arena mostram a mesma entidade (sem iniciais inimigos na Região 1)
-const CHAVE_BACKUP = `${SAVE_KEY_REGIAO1}.backup`;
-const CHAVE_CORROMPIDO = `${SAVE_KEY_REGIAO1}.corrompido`;
+const CHAVE_BACKUP = `${chaveDeSave}.backup`;
+const CHAVE_CORROMPIDO = `${chaveDeSave}.corrompido`;
 let avisoSave = null; // mostrado como toast assim que a interface existir
 const saveLegivel = (txt) => { try { const o = JSON.parse(txt); return Boolean(o && typeof o === 'object' && o.mapaAtual); } catch { return false; } };
 try {
-  const raw = localStorage.getItem(SAVE_KEY_REGIAO1);
+  const raw = guardarSave().getItem(chaveDeSave);
   if (!params.get('novosave')) {
     if (raw && saveLegivel(raw)) save = desserializarEstado(raw);
     else {
       // save principal ilegível: guarda a cópia estragada e tenta o backup, em vez de recomeçar do zero em silêncio
-      if (raw) localStorage.setItem(CHAVE_CORROMPIDO, raw);
-      const bk = localStorage.getItem(CHAVE_BACKUP);
+      if (raw) guardarSave().setItem(CHAVE_CORROMPIDO, raw);
+      const bk = guardarSave().getItem(CHAVE_BACKUP);
       if (bk && saveLegivel(bk)) { save = desserializarEstado(bk); avisoSave = '⚠️ Seu save estava corrompido. Restauramos o backup mais recente.'; }
       else if (raw) avisoSave = '⚠️ Seu save estava corrompido e não há backup. Começando do zero (a cópia estragada foi guardada).';
     }
@@ -222,11 +234,11 @@ function salvarEstado() {
     // backup rotativo: a cada 60 s guarda o save anterior (que estava bom) antes de sobrescrever
     const agora = Date.now();
     if (agora - ultimoBackupMs > 60000) {
-      const atual = localStorage.getItem(SAVE_KEY_REGIAO1);
-      if (atual && saveLegivel(atual)) localStorage.setItem(CHAVE_BACKUP, atual);
+      const atual = guardarSave().getItem(chaveDeSave);
+      if (atual && saveLegivel(atual)) guardarSave().setItem(CHAVE_BACKUP, atual);
       ultimoBackupMs = agora;
     }
-    localStorage.setItem(SAVE_KEY_REGIAO1, novo);
+    guardarSave().setItem(chaveDeSave, novo);
   } catch (e) {
     if (!avisouFalhaSave) { avisouFalhaSave = true; setTimeout(() => mostrarToast?.('⚠️ Não foi possível salvar (armazenamento cheio ou bloqueado). Exporte seu save em Configurações.', 6000), 0); }
   }
@@ -910,7 +922,7 @@ document.getElementById('btn-diario')?.addEventListener('click', () => {
 });
 
 document.getElementById('btn-reset-save')?.addEventListener('click', () => {
-  localStorage.removeItem(SAVE_KEY_REGIAO1);
+  guardarSave().removeItem(chaveDeSave);
   save = criarEstadoInicial();
   monstrosDerrotadosSessao.clear();
   fecharModal('modal-diario');
@@ -2688,7 +2700,7 @@ function quadro(agora) {
 
 window.addEventListener('resize', () => {
   enquadrar();
-  renderer.setSize(window.innerWidth, window.innerHeight, false);
+  renderer?.setSize(window.innerWidth, window.innerHeight, false);
 });
 
 // ---- Controlador de UI Idle (Atlas, Codex, Mochila, Temporada, Vote, Config, AFK, Tutorial) ----
@@ -2760,7 +2772,7 @@ if (CAMPANHA_PRINCIPAL_ATIVA) window.regiaoReinos = iniciarReinos({
   estrategia: () => window.regiaoEstrategia,
 });
 window.regiaoEstrategia.aoSair = () => window.regiaoReinos?.voltar();
-window.regiaoConta = iniciarConta({ getSave: () => save, salvar: salvarEstado, mostrarToast, chaveSave: SAVE_KEY_REGIAO1, resetarSave: () => { save = criarEstadoInicial(); garantirEstadoIdle(save); migrarHW(save); }, serializar: (s) => serializarEstado(s) });
+window.regiaoConta = iniciarConta({ getSave: () => save, salvar: salvarEstado, mostrarToast, chaveSave: chaveDeSave, resetarSave: () => { save = criarEstadoInicial(); garantirEstadoIdle(save); migrarHW(save); }, serializar: (s) => serializarEstado(s) });
 window.regiaoHW = iniciarHalloween({ getSave: () => save, salvar: salvarEstado, mostrarToast, abrirModal, fecharModal, tela: telaBatalha, batalhaBloqueando, atualizarHud: atualizarHudEstado, questFeita: (q) => save.quests?.[q] === 'concluida' });
 const voltarAoPonto = async (r) => { if (mapaAtual?.id !== r.mapa) await entrarNoMapa(r.mapa, [r.px, r.py], false); const w = P(r.px, r.py); estado.x = w.x; estado.z = w.z; primeiroQuadro = true; };
 // Expansão 1: banner, caçadas, guilda, fazenda, oficina, calabouço, crises e herói × vilão (regras em regiao1-exp-regras.js)
@@ -2778,14 +2790,14 @@ iniciarPerfMobile();
 if (avisoSave) setTimeout(() => mostrarToast(avisoSave, 7000), 1500);
 
 window.regiao1 = {
-  restaurarBackup: () => { const bk = localStorage.getItem(CHAVE_BACKUP); if (!bk || !saveLegivel(bk)) return false; localStorage.setItem(SAVE_KEY_REGIAO1, bk); return true; },
+  restaurarBackup: () => { const bk = guardarSave().getItem(CHAVE_BACKUP); if (!bk || !saveLegivel(bk)) return false; guardarSave().setItem(chaveDeSave, bk); return true; },
   mapaAtual: () => (mapaAtual ? mapaAtual.id : null),
   irPara: (id, px = null) => entrarNoMapa(id, px, false),
   moverPx: (px, py) => { const w = P(px, py); estado.x = w.x; estado.z = w.z; primeiroQuadro = true; },
   estado: () => ({ x: estado.x, z: estado.z, px: W2P(estado.x, estado.z) }),
   save: () => save,
   salvar: salvarEstado,
-  resetarSave: () => { localStorage.removeItem(SAVE_KEY_REGIAO1); save = criarEstadoInicial(); garantirEstadoIdle(save); salvarEstado(); },
+  resetarSave: () => { guardarSave().removeItem(chaveDeSave); save = criarEstadoInicial(); garantirEstadoIdle(save); salvarEstado(); },
   forma: () => 'azazel', // sem transformação: o domador é sempre o personagem do mapa
   montaria: () => ({ equipada: montariaEquipada(save), visivel: montadoVisivel(save) }),
   velocidadeAtual,
@@ -2849,4 +2861,4 @@ window.addEventListener('pagehide', () => {
 setInterval(() => {
   if (afkInicialVerificado && document.hidden) idleUI?.liquidarSegundoPlano?.();
 }, 60000);
-requestAnimationFrame(quadro);
+if (renderer) requestAnimationFrame(quadro);

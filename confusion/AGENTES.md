@@ -1,5 +1,11 @@
 # Confusion Waves — divisão de trabalho entre agentes
 
+## Entrada da Lab e partida de teste — 3 de dezembro de 2026
+
+- GitHub Pages: **Voltar à tela inicial** oferece **Nova partida de teste**, separada por aba, e **Continuar progresso principal**. Recarregar preserva a partida de teste na mesma aba; fechar a aba encerra esse teste. Não migra nem apaga o progresso principal.
+- Se WebGL não estiver disponível só na Lab do Pages, o jogo ainda pode abrir o Refúgio e a Campanha Mini; o mapa 3D não inicia. Verificado no Chromium em desktop e mobile, com e sem WebGL: escolha inicial, Mini 1-1, vitória e gravação.
+- Produção intacta. Para reverter a entrada e o modo sem WebGL, reverter somente este PR na `lab`.
+
 ## Bônus de Death Time — 3 de dezembro de 2026
 
 - Abyssar aplica três turnos de Pânico: +50% de Velocidade reduz recargas em andamento uma vez; +10 pontos de crítico; roubo de 15% do HP efetivamente retirado nos golpes comuns. Sangramento, recarga do Death Time e clipe preservados.
