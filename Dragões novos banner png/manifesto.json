@@ -5,8 +5,8 @@
     "modo": "RGBA",
     "margem_minima": 0.2
   },
-  "linhagens": 3,
-  "pngs": 9,
+  "linhagens": 4,
+  "pngs": 13,
   "artes": [
     {
       "tier": "T1",
@@ -88,6 +88,42 @@
       "nome": "Tropirral",
       "exclusivo_banner": false,
       "caminho": "Dragões novos banner png/T3/coralunho/coralunho-f3-tropirral.png"
+    },
+    {
+      "tier": "T5",
+      "especie": "Áurestela",
+      "slug": "aurestela",
+      "forma": "F1",
+      "nome": "Lumipena",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/T5/aurestela/aurestela-f1-lumipena.png"
+    },
+    {
+      "tier": "T5",
+      "especie": "Áurestela",
+      "slug": "aurestela",
+      "forma": "F2",
+      "nome": "Solavante",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/T5/aurestela/aurestela-f2-solavante.png"
+    },
+    {
+      "tier": "T5",
+      "especie": "Áurestela",
+      "slug": "aurestela",
+      "forma": "F3",
+      "nome": "Áurestela",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/T5/aurestela/aurestela-f3-aurestela.png"
+    },
+    {
+      "tier": "T5",
+      "especie": "Áurestela",
+      "slug": "aurestela",
+      "forma": "F4",
+      "nome": "Zênit de Safira",
+      "exclusivo_banner": true,
+      "caminho": "Dragões novos banner png/T5/aurestela/aurestela-f4-zenit-de-safira-banner.png"
     }
   ]
 }
