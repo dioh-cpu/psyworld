@@ -5,8 +5,8 @@
     "modo": "RGBA",
     "margem_minima": 0.2
   },
-  "linhagens": 22,
-  "pngs": 72,
+  "linhagens": 24,
+  "pngs": 79,
   "artes": [
     {
       "tier": "T1",
@@ -655,6 +655,69 @@
       "nome": "Catarvão",
       "exclusivo_banner": false,
       "caminho": "Dragões novos banner png/T3/solcatra/solcatra-f3-catarvao.png"
+    },
+    {
+      "tier": "T5",
+      "especie": "Pórticélio",
+      "slug": "porticelio",
+      "forma": "F1",
+      "nome": "Alvinó",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/T5/porticelio/porticelio-f1-alvino.png"
+    },
+    {
+      "tier": "T5",
+      "especie": "Pórticélio",
+      "slug": "porticelio",
+      "forma": "F2",
+      "nome": "Arcopal",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/T5/porticelio/porticelio-f2-arcopal.png"
+    },
+    {
+      "tier": "T5",
+      "especie": "Pórticélio",
+      "slug": "porticelio",
+      "forma": "F3",
+      "nome": "Domialvo",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/T5/porticelio/porticelio-f3-domialvo.png"
+    },
+    {
+      "tier": "T5",
+      "especie": "Pórticélio",
+      "slug": "porticelio",
+      "forma": "F4",
+      "nome": "Alabastrarca",
+      "exclusivo_banner": true,
+      "caminho": "Dragões novos banner png/T5/porticelio/porticelio-f4-alabastrarca-banner.png"
+    },
+    {
+      "tier": "T2",
+      "especie": "Cinzálio",
+      "slug": "cinzalio",
+      "forma": "F1",
+      "nome": "Carvoí",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/T2/cinzalio/cinzalio-f1-carvoi.png"
+    },
+    {
+      "tier": "T2",
+      "especie": "Cinzálio",
+      "slug": "cinzalio",
+      "forma": "F2",
+      "nome": "Pirofrasca",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/T2/cinzalio/cinzalio-f2-pirofrasca.png"
+    },
+    {
+      "tier": "T2",
+      "especie": "Cinzálio",
+      "slug": "cinzalio",
+      "forma": "F3",
+      "nome": "Cinerisco",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/T2/cinzalio/cinzalio-f3-cinerisco.png"
     }
   ]
 }
