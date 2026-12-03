@@ -163,6 +163,11 @@ const LOOPS_VALE_ARENA = new Map([
 ]);
 
 export function resolverAnimacaoArena(especie, acao, direcao, forma) {
+  if (especie === 'Coffrimorde') {
+    if (forma !== 3 || !['idle', 'andar'].includes(acao) || !['direita', 'esquerda'].includes(direcao)) return null;
+    return { url: `../../../assets/confusion/animacoes/coffrimorde-f3/${acao}-direita.webm`,
+      espelhar: direcao === 'esquerda', fallbackSimetrico: null, exigirAlfa: true, pilotoVale: true };
+  }
   const vale = LOOPS_VALE_ARENA.get(especie);
   if (vale) {
     if (forma !== 1 || !['direita', 'esquerda'].includes(direcao) || !['idle', 'andar'].includes(acao) || !Object.hasOwn(vale, acao)) return null;

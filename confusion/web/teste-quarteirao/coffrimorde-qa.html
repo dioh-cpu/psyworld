@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Coffrimorde F3 · Arena de teste</title>
+<link rel="stylesheet" href="./regiao1-interface.css">
+<link rel="stylesheet" href="./regiao1-batalha-hud.css">
+<style>
+  * { box-sizing:border-box; }
+  body { margin:0; min-height:100dvh; display:grid; place-items:center; background:#1b1126; color:#fff0d5; font:16px system-ui,sans-serif; }
+  main { max-width:35rem; margin:1rem; padding:1.5rem; border:1px solid #a67153; border-radius:14px; background:#251832; text-align:center; }
+  button,a { font:inherit; color:inherit; }
+  button { background:#3a2746; color:#fff0d5; border:1px solid #c49567; border-radius:7px; min-height:44px; padding:6px 13px; cursor:pointer; }
+  button:disabled { opacity:.68; cursor:not-allowed; }
+</style>
+</head>
+<body>
+<main>
+<h1>Coffrimorde · F3</h1>
+<p>Arena provisória de Halloween. Use os controles da batalha para atacar ou <b>Ver caminhada</b> para inspecionar o sprite. Nenhuma recompensa ou progresso do jogo é gravado.</p>
+<p role="status" id="estado"></p>
+<p><button id="iniciar">Lutar com Coffrimorde</button></p>
+<a href="./regiao1.html?mapa=C0">Voltar à Lab</a>
+</main>
+<script type="module" src="./coffrimorde-qa.js"></script>
+</body>
+</html>
