@@ -505,7 +505,7 @@ export const CAPITULOS_CAMPANHA_MINI = REGIOES.map((faixa, idx) => {
     numero: numEsc,
     escondida: true,
     tipo: 'escondida',
-    nome: `${cap}-X · Clareira Secreta de ${regInfo.nome}`,
+    nome: `Endless Zone · ${regInfo.nome}`,
     nivel: nivelEsc,
     energia: CAMPANHA_MINI_CFG.energiaPorTipo.escondida,
     coord: [...CAMPANHA_MINI_CFG.coordenadaEscondida],
@@ -533,6 +533,20 @@ export const CAPITULOS_CAMPANHA_MINI = REGIOES.map((faixa, idx) => {
 export const FASES_CAMPANHA_POR_ID = Object.fromEntries(
   CAPITULOS_CAMPANHA_MINI.flatMap((c) => [...c.fases, c.faseEscondida]).map((f) => [f.id, f]),
 );
+
+// O primeiro andar usa o encontro secreto original. Os seguintes são
+// gerados sob demanda e não criam entradas de catálogo nem de save por andar.
+export function faseEndlessMini(save, fase) {
+  const registro = campanhaMiniDe(save).fases[fase.id];
+  const recorde = Number.isSafeInteger(registro?.recordeEndless) && registro.recordeEndless >= 0
+    ? registro.recordeEndless : registro?.vencida ? 1 : 0;
+  const andarEndless = recorde + 1;
+  if (andarEndless === 1) return { ...fase, andarEndless, recordeEndless: recorde };
+  const cap = CAPITULOS_CAMPANHA_MINI[fase.capitulo - 1];
+  const nivel = fase.nivel + 2 * (andarEndless - 1);
+  const ondas = montarOndasFase(fase.capitulo, fase.numero + andarEndless - 1, nivel, 'escondida', cap.elemento);
+  return { ...fase, andarEndless, recordeEndless: recorde, nivel, ondas, inimigos: ondas.at(-1) };
+}
 
 // ---- Estado no save ----
 export function campanhaMiniDe(save) {
@@ -600,7 +614,7 @@ export function statusCapitulo(save, capitulo) {
       bauColetado: Boolean(cm.bausFasePagos[f.id]),
     })),
     escondidaStatus: {
-      ...cap.faseEscondida,
+      ...faseEndlessMini(save, cap.faseEscondida),
       desbloqueada: escondidaAberta,
       vencida: Boolean(cm.fases[cap.faseEscondida.id]?.vencida),
       estrelas: Number(cm.fases[cap.faseEscondida.id]?.estrelas) || 0,
@@ -666,8 +680,9 @@ export function iniciarFaseCampanhaMini(save, faseId, { agoraMs = Date.now(), ba
   if (!faseDesbloqueada(save, faseId)) return { ok: false, motivo: 'Fase bloqueada.' };
   const g = gastarEnergia(save, fase.energia, agoraMs);
   if (!g.ok) return g;
-  const id = batalhaId || `cm_${fase.id}_${agoraMs}`;
-  return { ok: true, batalhaId: id, fase, energiaRestante: g.atual };
+  const encontro = fase.escondida ? faseEndlessMini(save, fase) : fase;
+  const id = batalhaId || `cm_${fase.id}${fase.escondida ? `_andar${encontro.andarEndless}` : ""}_${agoraMs}`;
+  return { ok: true, batalhaId: id, fase: encontro, energiaRestante: g.atual };
 }
 
 function creditarXpFormacao(save, xp) {
@@ -722,14 +737,22 @@ export function sortearPocaoVitoriaMini(fase, rng = Math.random) {
   return null;
 }
 
-export function concluirFaseCampanhaMini(save, faseId, batalhaOuResumo, { batalhaId = null, agoraMs = Date.now(), rng = Math.random, previa = false } = {}) {
-  const fase = FASES_CAMPANHA_POR_ID[faseId];
+export function concluirFaseCampanhaMini(save, faseId, batalhaOuResumo, { batalhaId = null, agoraMs = Date.now(), rng = Math.random, previa = false, andarEndless = null } = {}) {
+  const base = FASES_CAMPANHA_POR_ID[faseId];
+  const fase = base?.escondida ? faseEndlessMini(save, base) : base;
   if (!fase) return { ok: false, motivo: 'Fase não encontrada.' };
   if (!faseDesbloqueada(save, faseId)) return { ok: false, motivo: 'Fase bloqueada.' };
   const cm = campanhaMiniDe(save);
   if (batalhaId && cm.batalhasPagas[batalhaId]) {
     return { ok: true, jaPago: true, venceu: false, estrelas: 0, premios: {} };
   }
+
+  if (andarEndless != null && andarEndless !== fase.andarEndless) {
+    return { ok: false, motivo: 'O progresso da Endless Zone já mudou.', premios: {} };
+  }
+  // A dificuldade sobe na arena, mas a faixa de XP base da fase secreta
+  // permanece a do capítulo para não abrir uma fonte ilimitada de XP por luta.
+  const nivelXp = base.nivel;
 
   const aval = avaliarEstrelasFase(fase, batalhaOuResumo);
   const derrotaReal = batalhaOuResumo?.derrota === true || batalhaOuResumo?.fim === 'derrota';
@@ -738,7 +761,7 @@ export function concluirFaseCampanhaMini(save, faseId, batalhaOuResumo, { batalh
   }
   if (!aval.estrela1) {
     // Oníricos que morrem na batalha também ganham XP (30% na derrota, igual para vivos e derrotados da formação)
-    const xpDerrota = Math.max(5, Math.round((60 + fase.nivel * 8) * 0.3));
+    const xpDerrota = Math.max(5, Math.round((60 + nivelXp * 8) * 0.3));
     creditarXpFormacao(save, xpDerrota);
     if (batalhaId) marcarBatalhaPaga(cm, batalhaId);
     // O resumo marca derrota só depois do fim real da arena, não ao fugir.
@@ -756,6 +779,7 @@ export function concluirFaseCampanhaMini(save, faseId, batalhaOuResumo, { batalh
   prev.vencida = true;
   prev.estrelas = Math.max(estAntes, aval.total);
   prev.concluidas = (prev.concluidas || 0) + 1;
+  if (fase.escondida) prev.recordeEndless = previa ? fase.recordeEndless : fase.andarEndless;
   cm.fases[fase.id] = prev;
 
   save.recompensas = save.recompensas || { gold: 0, diamantes: 0, xp: 0 };
@@ -800,11 +824,11 @@ export function concluirFaseCampanhaMini(save, faseId, batalhaOuResumo, { batalh
       const r = concederReliquiaCampanha(save, { elemento: cap.elemento, raridade: 'rara', fonte: `cm:${fase.id}`, rng });
       if (r.ok) premios.reliquias.push(r.reliquia);
     }
-    premios.xpFormacao = Math.round((60 + fase.nivel * 8) * fatorOndasXp);
+    premios.xpFormacao = Math.round((60 + nivelXp * 8) * fatorOndasXp);
   } else {
     // Repetição manual da fase dá recompensa base reduzida (sem repetir prêmios únicos)
     premios.ouro = ouroDaFaseMini(fase, save, 'repetir');
-    premios.xpFormacao = Math.round((30 + fase.nivel * 4) * fatorOndasXp);
+    premios.xpFormacao = Math.round((30 + nivelXp * 4) * fatorOndasXp);
   }
 
   // Conclusão de capítulo (vencer o chefe pela 1ª vez): 10 tickets permanentes + 10 semanais a cada 3 capítulos
@@ -880,6 +904,7 @@ export function concluirFaseCampanhaMini(save, faseId, batalhaOuResumo, { batalh
     venceu: true,
     estrelas: aval.total,
     estrelasMaximasFase: prev.estrelas,
+    ...(fase.escondida && !previa ? { andarEndless: fase.andarEndless, proximoAndarEndless: fase.andarEndless + 1 } : {}),
     estrelasCapitulo: estrelasCap,
     capituloConcluido: Boolean(cm.capitulosConcluidos[fase.capitulo]),
     detalhesEstrelas: aval,
@@ -891,6 +916,7 @@ export function concluirFaseCampanhaMini(save, faseId, batalhaOuResumo, { batalh
 export function batalhaRapidaCampanhaMini(save, faseId, { agoraMs = Date.now(), rng = Math.random } = {}) {
   const fase = FASES_CAMPANHA_POR_ID[faseId];
   if (!fase) return { ok: false, motivo: 'Fase não encontrada.' };
+  if (fase.escondida) return { ok: false, motivo: 'Vença o andar na arena para avançar na Endless Zone.' };
   const cm = campanhaMiniDe(save);
   if ((cm.fases[faseId]?.estrelas || 0) < 3) {
     return { ok: false, motivo: 'Batalha rápida exige 3★ nesta fase.' };

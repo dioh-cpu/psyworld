@@ -370,7 +370,7 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
     const ensino = orientarPrimeiraBatalha(save, 'Abra o Capítulo 1 e vença a fase 1-1.');
     voltarBtn.textContent = voltarOrigem ? '← Missões' : '← Refúgio';
     titEl.textContent = '🗺️ Campanha Mini';
-    subEl.textContent = '12 capítulos · 10 a 20 fases, mais uma escondida por capítulo';
+    subEl.textContent = '12 capítulos · 10 a 20 fases, mais uma Endless Zone secreta por capítulo';
     atualizarRecursosTop();
 
     const cards = CAPITULOS_CAMPANHA_MINI.map((cap) => {
@@ -406,7 +406,7 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
     voltarBtn.textContent = voltarOrigem ? '← Missões' : '← Capítulos';
     titEl.textContent = `Cap. ${st.capitulo} · ${st.nome}`;
     const estrelasParaEscondida = st.escondidaStatus.requisitoEstrelas ?? st.estrelasMax;
-    subEl.textContent = `★ ${st.estrelas}/${st.estrelasMax} · ${st.escondidaAberta ? 'Escondida liberada!' : `Escondida: ${estrelasParaEscondida}★`}`;
+    subEl.textContent = `★ ${st.estrelas}/${st.estrelasMax} · ${st.escondidaAberta ? 'Endless Zone liberada!' : `Endless Zone: ${estrelasParaEscondida}★`}`;
     atualizarRecursosTop();
 
     const faseAtualId = proximaFaseDoMapa(st);
@@ -436,9 +436,9 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
     const escNo = st.escondidaAberta ? (() => {
       const f = st.escondidaStatus;
       const [x, y] = trilha.escondida;
-      return `<button class="cm-no escondida ${f.id === faseSel.id ? 'sel' : ''}" style="left:${x}%;top:${y}%" data-cm-fase="${f.id}" aria-pressed="${f.id === faseSel.id}" title="Fase Escondida · ${esc(f.nome)}">
-        <span>✨ ${f.id}</span>
-        <span class="cm-no-est">${estrelasTxt(f.estrelas)}</span>
+      return `<button class="cm-no escondida ${f.id === faseSel.id ? 'sel' : ''}" style="left:${x}%;top:${y}%" data-cm-fase="${f.id}" aria-pressed="${f.id === faseSel.id}" title="${esc(f.nome)} · Andar ${f.andarEndless}">
+        <span>∞</span>
+        <span class="cm-no-est">Andar ${f.andarEndless}</span>
       </button>`;
     })() : '';
 
@@ -455,7 +455,7 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
           ? `${ouroPrimeira} · 💎 30 · 🏺 Relíquia Rara`
           : `${ouroPrimeira} · 💎 10 · 🧪 Poção XP`;
 
-    const podeRapida = faseSel.estrelas >= 3 && faseSel.desbloqueada;
+    const podeRapida = !faseSel.escondida && faseSel.estrelas >= 3 && faseSel.desbloqueada;
 
 
     const slots = equipeDaPreviaMini(save);
@@ -484,37 +484,37 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
       </div>
       <div class="cm-ficha">
         <h4>
-          <span>${esc(faseSel.nome.startsWith(faseSel.id + ' ·') ? faseSel.nome : `${faseSel.id} · ${faseSel.nome}`)}</span>
-          <span class="cm-cap-estrelas">${estrelasTxt(faseSel.estrelas)}</span>
+          <span>${esc(faseSel.escondida ? faseSel.nome : faseSel.nome.startsWith(faseSel.id + ' ·') ? faseSel.nome : `${faseSel.id} · ${faseSel.nome}`)}</span>
+          <span class="cm-cap-estrelas">${faseSel.escondida ? `Andar ${faseSel.andarEndless}` : estrelasTxt(faseSel.estrelas)}</span>
         </h4>
         <div class="cm-ficha-scroll">
           ${renderPreviaFase(faseSel)}
-          <div class="cm-box">
+          ${faseSel.escondida ? `<div class="cm-box" data-cm-endless><b>Andares infinitos · recorde: ${faseSel.recordeEndless}</b><div class="mut">Vença para abrir o próximo andar. Ao perder, tente o mesmo andar novamente.</div></div>` : `<div class="cm-box">
             <b>Condições das 3 Estrelas:</b>
             <ul class="cm-conds">
               <li class="${faseSel.estrelas >= 1 ? 'ok' : ''}">★ Vencer a batalha</li>
               <li class="${faseSel.estrelas >= 2 ? 'ok' : ''}">★ Todos os aliados vivos ao final</li>
               <li class="${faseSel.estrelas >= 3 ? 'ok' : ''}">★ ${esc(faseSel.condicaoEstrela3?.texto || 'Usar suprema')}</li>
             </ul>
-          </div>
+          </div>`}
           <div class="cm-box">
-            <b>Recompensas (1ª vitória):</b>
-            <div style="margin-top:3px;color:#fde68a">${esc(recompPrev)}</div>
+            <b>${faseSel.escondida && faseSel.vencida ? "Recompensas por andar vencido:" : "Recompensas (1ª vitória):"}</b>
+            <div style="margin-top:3px;color:#fde68a">${esc(faseSel.escondida && faseSel.vencida ? `🪙 ${ouroPrev("repetir")} · XP e chance de espólios` : recompPrev)}</div>
             <div class="mut" data-cm-pocao-drop>🧪 Poções de XP ao vencer (inclusive ao repetir):
               ${Object.entries(chancesPocaoVitoriaMini(faseSel)).filter(([,chance]) => chance > 0)
                 .map(([id,chance]) => `${NOME_POCAO_MINI[id]} ${chance}%`).join(' · ')}
             </div>
-            ${faseSel.vencida ? `<div class="mut">Ouro ao repetir: ${ouroPrev('repetir')}${podeRapida ? ` · rápida: ${ouroPrev('rapida')}` : ''}</div>` : ''}
+            ${faseSel.vencida && !faseSel.escondida ? `<div class="mut">Ouro ao repetir: ${ouroPrev('repetir')}${podeRapida ? ` · rápida: ${ouroPrev('rapida')}` : ''}</div>` : ''}
             ${!faseSel.escondida ? `<div style="margin-top:6px">${botaoBauMini({ fase: faseSel.id, pronto: faseSel.estrelas >= 3, coletado: faseSel.bauColetado })}</div>` : ''}
           </div>
         </div>
-        ${faseSel.vencida && faseSel.desbloqueada && !ensino
+        ${!faseSel.escondida && faseSel.vencida && faseSel.desbloqueada && !ensino
           ? `<button type="button" class="cm-btn cm-antes-repetir" data-cm-repetir-antes="${esc(faseSel.id)}" aria-label="Repetição automática" aria-pressed="${repeticaoPreparada(faseSel.id, save)}" title="Só começa ao tocar em Lutar. Recomeça esta fase após cada vitória.">${textoRepeticaoAntes(repeticaoPreparada(faseSel.id, save))}</button>` : ''}
         <div class="cm-acoes">
           <button class="cm-btn" data-cm-formacao="1">🛡️ Formação</button>
-          <button class="cm-btn" data-cm-rapida="${faseSel.id}" ${podeRapida ? '' : 'disabled'} title="${podeRapida ? 'Concluir instantaneamente (já tem 3★)' : 'Libera ao atingir 3★ nesta fase'}">⏩ Batalha rápida</button>
+          ${!faseSel.escondida ? `<button class="cm-btn" data-cm-rapida="${faseSel.id}" ${podeRapida ? '' : 'disabled'} title="${podeRapida ? 'Concluir instantaneamente (já tem 3★)' : 'Libera ao atingir 3★ nesta fase'}">⏩ Batalha rápida</button>` : ""}
           ${typeof regrasExpansao.autoFormarParaFase === 'function' ? `<button class="cm-btn" data-cm-auto-formar="${faseSel.id}" aria-label="Auto formar para a fase, sem mínimos da Formação" title="Seleciona Oníricos para esta fase. Não usa os mínimos da Formação.">✨ Auto formar fase</button>` : ''}
-          <button class="cm-btn pri full" data-cm-lutar="${faseSel.id}" ${faseSel.desbloqueada ? '' : 'disabled'}>⚔️ Lutar</button>
+          <button class="cm-btn pri full" data-cm-lutar="${faseSel.id}" ${faseSel.desbloqueada ? '' : 'disabled'}>${faseSel.escondida ? `⚔️ Enfrentar andar ${faseSel.andarEndless}` : "⚔️ Lutar"}</button>
         </div>
       </div>
       ${renderEquipePreviaMini(slots, feedback, save)}
@@ -694,9 +694,10 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
   }
 
   function mostrarResultado(fase, res, minimizada = false, estatisticas, xpParticipantes) {
-    const proxId = proximaFaseAposVitoriaMini(fase);
+    const proximoAndar = res.proximoAndarEndless;
+    const proxId = proximoAndar ? fase.id : proximaFaseAposVitoriaMini(fase);
     const stCap = statusCapitulo(getSave(), fase.capitulo);
-    const proxDesbl = Boolean(proxId && stCap?.fasesStatus?.some((f) => f.id === proxId && f.desbloqueada));
+    const proxDesbl = Boolean(proximoAndar ? stCap?.escondidaAberta : proxId && stCap?.fasesStatus?.some((f) => f.id === proxId && f.desbloqueada));
     const pendencia = ['invocacao_11', 'pocao'].includes(etapaTutorialInterativo(getSave()));
     const ensinarInvocacao = etapaTutorialInterativo(getSave()) === 'invocacao_11';
     const estrelas = res.rapida ? 3 : (res.estrelas || 0);
@@ -706,13 +707,13 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
       ? `🎉 Capítulo ${fase.capitulo} concluído! +${res.premios.ticketsPermanentes} Tickets Permanentes${res.premios.ticketsSemanais ? ` + ${res.premios.ticketsSemanais} Tickets Semanais!` : '!'}`
       : null;
     const save = getSave();
-    const liberarRepeticao = res.venceu === true && !res.rapida && !pendencia;
+    const liberarRepeticao = !fase.escondida && res.venceu === true && !res.rapida && !pendencia;
     if (!liberarRepeticao || minimizada || repeticao?.save !== save || repeticao?.fase !== fase.id) pararRepeticao();
     let suspenderAutoProxima;
     const overlay = mostrarResultadoBatalha({
       origem: 'campanha-mini',
-      titulo: res.rapida ? '⏩ Batalha Rápida Concluída' : res.venceu ? '🏆 Vitória na Campanha Mini!' : '💀 Derrota',
-      subtitulo: fase.nome.startsWith(fase.id + ' ·') ? `Fase ${fase.nome}` : `Fase ${fase.id} · ${fase.nome}`,
+      titulo: fase.escondida ? (res.venceu ? '🏆 Andar conquistado!' : '💀 Derrota na Endless Zone') : res.rapida ? '⏩ Batalha Rápida Concluída' : res.venceu ? '🏆 Vitória na Campanha Mini!' : '💀 Derrota',
+      subtitulo: fase.escondida ? `${fase.nome} · Andar ${fase.andarEndless}` : fase.nome.startsWith(fase.id + ' ·') ? `Fase ${fase.nome}` : `Fase ${fase.id} · ${fase.nome}`,
       venceu: res.venceu !== false,
       rapida: Boolean(res.rapida),
       estrelas,
@@ -746,13 +747,13 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
       suspenderAutoProxima: Boolean(repeticao) || document.hidden,
       aoIniciarAutoProxima: pararRepeticao,
       aoPrepararSuspensaoAutoProxima: (suspender) => { suspenderAutoProxima = suspender; },
-      rotuloProxima: 'Próxima fase →',
+      rotuloProxima: proximoAndar ? `Andar ${proximoAndar} →` : 'Próxima fase →',
       onProxima: () => {
         faseSelId = proxId;
         renderMapa();
         iniciarLuta(proxId);
       },
-      podeRepetir: !res.primeiraDerrota && !pendencia,
+      podeRepetir: !proximoAndar && !res.primeiraDerrota && !pendencia,
       onRepetir: () => iniciarLuta(fase.id),
       rotuloVoltar: res.primeiraDerrota ? 'Entendi' : pendencia ? (ensinarInvocacao ? 'Resgatar 10 invocações grátis' : 'Abrir Equipe') : '🗺️ Mapa',
       destaqueVoltar: pendencia,
@@ -800,7 +801,7 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
       ? 'assets/confusion/interface/batalha-v2/cap-01-panorama.webp'
       : null;
     tela.abrir({
-      titulo: `Campanha Mini · ${fase.id}`,
+      titulo: fase.escondida ? `Endless Zone · Andar ${fase.andarEndless}` : `Campanha Mini · ${fase.id}`,
       campanhaMini: true,
       chefeCapituloMini: fase.tipo === 'chefe',
       chefeRepeticao: faseJaVencida,
@@ -822,7 +823,8 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
         if (getSave() !== save || save.conta?.uid !== contaUidDaLuta) { pararRepeticao(); return; }
         const resumoFinal = resumo || { venceu: Boolean(venceu), todosVivos: false, classes: {}, elementos: {}, supremasUsadas: 0 };
         const antesXp = capturarXpDaBatalha(save, aliados);
-        const res = concluirFaseCampanhaMini(save, fase.id, resumoFinal, { batalhaId: ini.batalhaId, previa });
+        const res = concluirFaseCampanhaMini(save, fase.id, resumoFinal, { batalhaId: ini.batalhaId, previa, andarEndless: fase.andarEndless });
+        if (!res.ok) { pararRepeticao(); mostrarToast?.(res.motivo); renderMapa(); return; }
         if (res.fugiu) { pararRepeticao(); atualizarHud?.(); renderMapa(); return; }
         const xpParticipantes = medirXpDaBatalha(save, antesXp);
         if (res.venceu) definirVitoriaTutorial11(getSave(), fase.id);

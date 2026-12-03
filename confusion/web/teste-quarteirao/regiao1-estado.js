@@ -634,20 +634,22 @@ export function sanitizarIdleProgressao(idle) {
     const cm = idle.campanhaMini;
     const fases = {};
     if (cm.fases && typeof cm.fases === 'object') {
-      for (const [k, v] of Object.entries(cm.fases).slice(0, 160)) {
+      for (const [k, v] of Object.entries(cm.fases).slice(0, 256)) {
         if (v && typeof v === 'object') {
           fases[String(k).slice(0, 32)] = {
             vencida: Boolean(v.vencida),
             estrelas: Math.max(0, Math.min(3, Math.floor(Number(v.estrelas) || 0))),
             concluidas: Math.max(0, Math.floor(Number(v.concluidas) || 0)),
+            ...(/^([1-9]|1[0-2])-escondida$/.test(k) && Number.isSafeInteger(v.recordeEndless) && v.recordeEndless >= 0
+              ? { recordeEndless: v.recordeEndless } : {}),
           };
         }
       }
     }
     out.campanhaMini = {
       fases,
-      primeiraVitoriaPagas: sanitizarMapaSeguro(cm.primeiraVitoriaPagas, 160, 'bool'),
-      bausFasePagos: sanitizarMapaSeguro(cm.bausFasePagos, 160, 'bool'),
+      primeiraVitoriaPagas: sanitizarMapaSeguro(cm.primeiraVitoriaPagas, 256, 'bool'),
+      bausFasePagos: sanitizarMapaSeguro(cm.bausFasePagos, 256, 'bool'),
       bausCapituloPagos: sanitizarMapaSeguro(cm.bausCapituloPagos, 60, 'bool'),
       ...(cm.recibosBau ? { recibosBau: sanitizarRecibosBauMini(cm.recibosBau) } : {}),
       capitulosConcluidos: sanitizarMapaSeguro(cm.capitulosConcluidos, 24, 'bool'),
