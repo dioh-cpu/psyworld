@@ -5,8 +5,8 @@
     "modo": "RGBA",
     "margem_minima": 0.2
   },
-  "linhagens": 9,
-  "pngs": 29,
+  "linhagens": 12,
+  "pngs": 39,
   "artes": [
     {
       "tier": "T1",
@@ -268,6 +268,96 @@
       "nome": "Vispaflor",
       "exclusivo_banner": false,
       "caminho": "Dragões novos banner png/T3/vispaflor/vispaflor-f3-vispaflor.png"
+    },
+    {
+      "tier": "T4",
+      "especie": "Fossoferro",
+      "slug": "fossoferro",
+      "forma": "F1",
+      "nome": "Limário",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/T4/fossoferro/fossoferro-f1-limario.png"
+    },
+    {
+      "tier": "T4",
+      "especie": "Fossoferro",
+      "slug": "fossoferro",
+      "forma": "F2",
+      "nome": "Sulferrão",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/T4/fossoferro/fossoferro-f2-sulferrao.png"
+    },
+    {
+      "tier": "T4",
+      "especie": "Fossoferro",
+      "slug": "fossoferro",
+      "forma": "F3",
+      "nome": "Fossoferro",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/T4/fossoferro/fossoferro-f3-fossoferro.png"
+    },
+    {
+      "tier": "T5",
+      "especie": "Cerravéu",
+      "slug": "cerraveu",
+      "forma": "F1",
+      "nome": "Hifaris",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/T5/cerraveu/cerraveu-f1-hifaris.png"
+    },
+    {
+      "tier": "T5",
+      "especie": "Cerravéu",
+      "slug": "cerraveu",
+      "forma": "F2",
+      "nome": "Velofungo",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/T5/cerraveu/cerraveu-f2-velofungo.png"
+    },
+    {
+      "tier": "T5",
+      "especie": "Cerravéu",
+      "slug": "cerraveu",
+      "forma": "F3",
+      "nome": "Cerravéu",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/T5/cerraveu/cerraveu-f3-cerraveu.png"
+    },
+    {
+      "tier": "T5",
+      "especie": "Cerravéu",
+      "slug": "cerraveu",
+      "forma": "F4",
+      "nome": "Umbrossantuário",
+      "exclusivo_banner": true,
+      "caminho": "Dragões novos banner png/T5/cerraveu/cerraveu-f4-umbrossantuario-banner.png"
+    },
+    {
+      "tier": "T2",
+      "especie": "Quimel",
+      "slug": "quimel",
+      "forma": "F1",
+      "nome": "Melísculo",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/T2/quimel/quimel-f1-melisculo.png"
+    },
+    {
+      "tier": "T2",
+      "especie": "Quimel",
+      "slug": "quimel",
+      "forma": "F2",
+      "nome": "Favelgo",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/T2/quimel/quimel-f2-favelgo.png"
+    },
+    {
+      "tier": "T2",
+      "especie": "Quimel",
+      "slug": "quimel",
+      "forma": "F3",
+      "nome": "Quimel",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/T2/quimel/quimel-f3-quimel.png"
     }
   ]
 }
