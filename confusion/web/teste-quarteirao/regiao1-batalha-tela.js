@@ -1,3 +1,4 @@
+import { chaveAutoHabilidades, lerAutoHabilidades, alternarHabilidadeAuto, permiteHabilidadeAuto } from './regiao1-auto-habilidades.js';
 import { avisarEntradaBrilhante, CSS_ALERTA_BRILHANTE } from './regiao1-alerta-brilhante.js';
 // Arena de batalha em tela inteira (paisagem): até 4 aliados e 4 inimigos em campo, até 2 inimigos na fila, HP legível acima de cada
 // Onírico, ordem dos turnos, e no rodapé até 4 habilidades do Onírico da vez (ícone, nome, custo e recarga). Os efeitos vêm de
@@ -6,7 +7,7 @@ import { avisarEntradaBrilhante, CSS_ALERTA_BRILHANTE } from './regiao1-alerta-b
 import { criarRng, criarUnidade, criarBatalha, atorAtual, executar, decidir, resumoBatalha, statsDoNivel, bonusAtributosDomadorMini, EFEITOS, LIMITE_ALIADOS } from './regiao1-estrategia-regras.js';
 import { estadoSupremaMini } from './regiao1-mini-suprema.js';
 import { perfilCombateEquipamento } from './regiao1-reliquias-regras.js';
-import { iconeHabilidade, acentoDoElemento } from './regiao1-habilidade-icones.js';
+import { caminhoIconeHabilidade, iconeHabilidade, acentoDoElemento } from './regiao1-habilidade-icones.js';
 import { progressoDoDomador } from './regiao1-progressao.js';
 import { criarEstadoDomadorBatalha } from './regiao1-domadores-regras.js';
 import { criarCtx, tocarEvento, tocarEventoDomador, duracaoEstimada, entradaChefe } from './regiao1-vfx.js';
@@ -457,7 +458,7 @@ export function criarArena(host, { artes = {} } = {}) {
   host.innerHTML = '<div class="tb-campo"></div><div class="tb-topo"><div class="tb-tit"></div><div class="tb-ordem"></div><div class="tb-btns"></div></div><div class="tb-domador" hidden></div><div class="tb-fila"></div><div class="tb-base"></div><div class="tb-sobre"></div>';
   const campo = host.querySelector('.tb-campo'), q = (s) => host.querySelector(s);
   let b = null, nos = new Map(), hpVis = new Map(), pend = new Set(), alvoSel = null;
-  let animacao = null, ultimaOp = {}, opArt = artes, extraTopoHtml = null;
+  let animacao = null, ultimaOp = {}, opArt = artes, extraTopoHtml = null, ultimoAliadoHud = null;
   let fundoOndas = null, rolagemOndas = null;
   const posicaoOndaMini = (numero, total) => `translateX(${-3.6 * (numero - 1) / Math.max(1, total - 1)}%)`;
   const no = (id) => nos.get(id)?.el;
@@ -536,6 +537,7 @@ export function criarArena(host, { artes = {} } = {}) {
     const aura = AURA.find((id) => u.efeitos?.[id]) || ''; if (n.el.dataset.aura !== aura) n.el.dataset.aura = aura;
   }
   function montar(nova) {
+    if (b !== nova) ultimoAliadoHud = null;
     b = nova; campo.querySelectorAll('.un').forEach((e) => { e._anim?.destruir?.(); e.remove(); }); nos = new Map(); hpVis = new Map(); pend = new Set(); alvoSel = null; animacao = null;
     rolagemOndas?.cancel(); rolagemOndas = null;
     host.querySelectorAll('.tb-onda').forEach((faixa) => faixa.remove());
@@ -750,12 +752,18 @@ export function criarArena(host, { artes = {} } = {}) {
     const ativo = hudNovo
       ? `<div class="tb-ativo ${atual.lado}"><span class="tb-ativo-ret"><img src="${caminhoU(atual, opArt)}"${attrsBrilhante(atual.brilhante ? atual : null)} alt=""></span><div class="tb-ativo-info"><b title="${nome}"><i class="tb-ativo-el" style="--el:${acentoDoElemento(atual.elemento)}" title="${esc(nomeEl)}" aria-label="${esc(nomeEl)}"></i><span>${nome}</span></b><div class="tb-ativo-linha"><em>HP</em><span class="tb-ativo-hp" aria-hidden="true"><i style="width:${pctHp}%"></i></span><small>${hp} / ${atual.hpMax}</small></div></div></div>`
       : `<div class="tb-ativo ${atual.lado}"><img src="${caminhoU(atual, opArt)}"${attrsBrilhante(atual.brilhante ? atual : null)} alt=""><div class="tb-ativo-info"><b title="${nome}">${nome}</b><span class="tb-ativo-hp" aria-hidden="true"><i style="width:${pctHp}%"></i></span><small>${hp} / ${atual.hpMax} HP</small></div></div>`;
+    if (u) ultimoAliadoHud = u;
+    if (!u && hudNovo && b.campanhaMini) {
+      const parceiro = ultimoAliadoHud?.hp > 0 ? ultimoAliadoHud : b.aliados.find(a => a.hp > 0);
+      if (parceiro) { base.innerHTML = ativo + painelHabilidadesMini(parceiro, false); return; }
+    }
     if (!u) { base.innerHTML = ativo + (hudNovo ? '<span class="tb-hab-sep" aria-hidden="true"></span>' : '') + `<span class="tb-aguarde">${atual.lado === 'i' ? 'Turno do inimigo…' : 'Atacando automaticamente…'}</span>`; return; }
     if (hudNovo) { base.innerHTML = ativo + painelHabilidadesMini(u, manual); return; }
     const glifo = (h) => {
       const ic = iconeHabilidade(h, u.elemento);
       const classe = 'style="display:inline-block;width:32px;height:32px;line-height:0" aria-hidden="true"';
-      const img = h.arteSuprema?.icone ? `<img src="../../../${esc(h.arteSuprema.icone)}" style="width:100%;height:100%;object-fit:contain" alt="">` : ic.svg;
+      const caminho = caminhoIconeHabilidade(h);
+      const img = caminho ? `<img src="../../../${esc(caminho)}" style="width:100%;height:100%;object-fit:contain" alt="">` : ic.svg;
       return `<i ${classe}>${img}</i>`;
     };
     const btn = (h, i) => {
@@ -772,15 +780,21 @@ export function criarArena(host, { artes = {} } = {}) {
     const simples = (acao, nome) => `<button data-acao="${acao}" class="basico" ${manual ? '' : 'disabled'}>${glifo({ id: acao, nome })}${esc(nome)}<small>sem recarga</small></button>`;
     base.innerHTML = ativo + `<div class="tb-hab">${simples('atacar', 'Atacar')}${u.kit.map(btn).join('')}${simples('defender', 'Defender')}</div>`;
   }
+  function comControleAuto(u, h, i, botao) {
+    if (!b.campanhaMini) return botao;
+    const ligado = permiteHabilidadeAuto(u, h);
+    const label = `Auto de ${u.especie}: ${h.nome}. ${ligado ? 'Ativa' : 'Desativada'}`;
+    return `<div class="tb-hab-slot"><button type="button" class="tb-hab-auto" data-hab-auto="${i}" data-hab-un="${esc(u.id)}" aria-pressed="${ligado}" aria-label="${esc(label)}" title="${esc(label)}">${ligado ? '◯' : '✕'}</button>${botao}</div>`;
+  }
   // Painel de habilidades do HUD da Mini: placa com ícone exclusivo (regiao1-habilidade-icones.js), nome curto embaixo
   // e o estado (recarga, suprema carregando, silêncio) desenhado sobre a placa. O texto completo fica no aria-label/title.
   function painelHabilidadesMini(u, manual) {
     const silenciado = Object.keys(u.efeitos || {}).includes('silencio');
     const placa = (hab, elemento, sobre = '') => {
       const ic = iconeHabilidade(hab, elemento);
-      // suprema por elemento (T1–T4): a arte do usuário no lugar do glifo desenhado
-      const arte = hab.arteSuprema?.icone ? `<img class="tb-hab-arte" src="../../../${hab.arteSuprema.icone}" alt="" draggable="false">` : ic.svg;
-      return `<span class="tb-hab-placa${hab.arteSuprema?.icone ? ' com-arte' : ''}" aria-hidden="true" style="--hab-acento:${ic.luz}">${arte}${sobre}</span>`;
+      const caminho = caminhoIconeHabilidade(hab);
+      const arte = caminho ? `<img class="tb-hab-arte" src="../../../${esc(caminho)}" ${hab.arteSuprema?.icone ? '' : 'style="object-fit:contain"'} alt="" draggable="false">` : ic.svg;
+      return `<span class="tb-hab-placa${caminho ? ' com-arte' : ''}" aria-hidden="true" style="--hab-acento:${ic.luz}">${arte}${sobre}</span>`;
     };
     const botao = ({ attrs, classe, hab, nome, status, sobre = '', desativado }) => `<button type="button" ${attrs} class="tb-hab-btn ${classe}" ${desativado ? 'disabled' : ''} title="${esc(nome)} · ${esc(status)}" aria-label="${esc(nome)}. ${esc(status)}">${placa(hab, u.elemento, sobre)}<span class="tb-hab-nome">${esc(nome)}</span></button>`;
     const simples = (acao, nome, id) => botao({ attrs: `data-acao="${acao}"`, classe: 'basico', hab: { id, nome }, nome, status: 'Sem recarga', desativado: !manual });
@@ -806,7 +820,8 @@ export function criarArena(host, { artes = {} } = {}) {
         classe = 'pronta';
       }
       if (sup) { classe += ' suprema'; status = `Suprema · ${status}`; }
-      return botao({ attrs: `data-hab="${i}"${sup ? ' data-hab-suprema' : ''}`, classe, hab: { ...h, id: h.id || h.nome }, nome: h.nome, status, sobre, desativado: !manual || bloq });
+      const principal = botao({ attrs: `data-hab="${i}"${sup ? ' data-hab-suprema' : ''}`, classe, hab: { ...h, id: h.id || h.nome }, nome: h.nome, status, sobre, desativado: !manual || bloq });
+      return comControleAuto(u, h, i, principal);
     };
     return `<span class="tb-hab-sep" aria-hidden="true"></span><div class="tb-hab tb-hab-mini">${simples('atacar', 'Atacar', 'atacar')}${u.kit.map(hab).join('')}${simples('defender', 'Defender', 'defender')}</div>`;
   }
@@ -815,6 +830,11 @@ export function criarArena(host, { artes = {} } = {}) {
 }
 
 // ---------- overlay completo (missões e capítulos) ----------
+function armazenamentoAutoHabilidades() {
+  try {
+    return new URLSearchParams(window.location.search).has('testeLocal') ? window.sessionStorage : window.localStorage;
+  } catch { return null; }
+}
 export function criarTelaBatalha() {
   const el = document.createElement('div'); el.id = 'tela-batalha'; el.style.cssText = 'position:fixed;inset:0;z-index:58;display:none'; document.body.append(el);
   let rng = criarRng(Date.now() % 100000); let b = null, cfg = null, timer = null, auto = true, arena = null, minimizada = false;
@@ -908,6 +928,10 @@ export function criarTelaBatalha() {
       const u = criarUnidade({ id: `a${i}`, especie: m.especie, nivel: m.nivel || 1, lado: 'a', papeis, tier: m.tier ?? m.tierHW ?? m.raridade, estrelas: m.estrelas ?? m.stars ?? m.star, formaFase: m.formaFase, cadencia: m.cadencia, categoriaPoder: m.categoriaPoder, chefeRecrutado: m.chefeRecrutado, exclusivoBanner: m.exclusivoBanner, bonus: { ...(c.bonus || {}), ...(m.bonus || {}) }, equip, curvaNivelMiniPiloto: c.campanhaMini === true, baseClasseMini: c.campanhaMini === true, atributosDomadorMini });
       if (ehBrilhante(m)) u.brilhante = true;
       if (Number.isInteger(m.vaga)) u.vaga = m.vaga;
+      if (c.campanhaMini) {
+        u.chaveAutoHabilidades = chaveAutoHabilidades(c.save?.conta?.uid, m.uid);
+        u.autoHabilidadesBloqueadas = lerAutoHabilidades(armazenamentoAutoHabilidades(), u.chaveAutoHabilidades);
+      }
       if (!m.arte) { const arteForma = arteDaFormaAliado(u.especie, u.formaFase); if (arteForma) u.arte = arteForma; }
       return u;
     });
@@ -963,6 +987,17 @@ export function criarTelaBatalha() {
     const t = e.target.closest('button'); if (!t || !b) return;
     if (t.dataset.min) { minimizar(); return; }
     if (cfg.onBotao && cfg.onBotao(t.dataset, { render, b })) return;
+    if (t.dataset.habAuto !== undefined && b.campanhaMini && !b.fim) {
+      const aliado = b.aliados.find(a => a.id === t.dataset.habUn && a.hp > 0);
+      const h = aliado?.kit[Number(t.dataset.habAuto)];
+      if (!h) return;
+      const ligado = alternarHabilidadeAuto(aliado, h, armazenamentoAutoHabilidades());
+      t.setAttribute('aria-pressed', String(ligado));
+      const label = `Auto de ${aliado.especie}: ${h.nome}. ${ligado ? 'Ativa' : 'Desativada'}`;
+      t.setAttribute('aria-label', label); t.title = label;
+      t.textContent = ligado ? '◯' : '✕';
+      return;
+    }
     if (t.dataset.auto) { auto = !auto; render(); if (auto) agendar(200); return; }
     if (t.dataset.fugir) { fechar(false); return; }
     if (t.dataset.continuar) { fechar(b.fim === 'vitoria'); return; }

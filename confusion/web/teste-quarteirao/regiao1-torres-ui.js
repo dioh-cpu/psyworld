@@ -1,3 +1,4 @@
+import { capturarXpDaBatalha, medirXpDaBatalha } from './regiao1-resultado-xp.js';
 // Interface de Torres: 6 Torres Elementais (50 andares + treino diário 3×/dia) e 3 Torres Únicas (30 andares + Pó Único 5:1)
 import {
   TORRES_CFG,
@@ -334,17 +335,20 @@ export function tratarCliqueTorres(d, { save, salvar, mostrarToast, render, tela
     if (!ini.ok) { mostrarToast(ini.motivo || 'Não foi possível iniciar o andar.'); render(); return true; }
     salvar();
     render();
+    const aliados = aliadosDoSave();
     tela.abrir({
       titulo: `${ini.torre.nome} · Andar ${andarNum}`,
       sub: `Ciclo #${ini.torre.ciclo} · Nível ${ini.andar.nivel}`,
       arena: ARENA_FALLBACK,
-      aliados: aliadosDoSave(),
+      aliados,
       inimigos: ini.andar.inimigos,
       ritmo: 420,
       save,
       regiao: 2,
       onFim: (venceu, _f, _m, resumo) => {
+        const antesXp = capturarXpDaBatalha(save, aliados);
         const res = concluirAndarTorreSazonal(save, tid, andarNum, resumo || { venceu: Boolean(venceu) }, { batalhaId: ini.batalhaId });
+        const xpParticipantes = medirXpDaBatalha(save, antesXp);
         salvar();
         if (res.venceu) st.andarSaz = Math.min(ini.torre.totalAndares || 30, andarNum + 1);
         render();
@@ -355,6 +359,7 @@ export function tratarCliqueTorres(d, { save, salvar, mostrarToast, render, tela
           save,
           premios: res.premios,
           resumo: resumo || { venceu: Boolean(venceu) },
+          xpParticipantes,
           podeRepetir: !res.venceu,
           onRepetir: () => tratarCliqueTorres({ torLutarSaz: `${tid}:${andarNum}` }, { save, salvar, mostrarToast, render, tela, batalhaBloqueando, aliadosDoSave, st }),
           rotuloVoltar: '⚔️ Voltar às Torres',
@@ -428,17 +433,20 @@ export function tratarCliqueTorres(d, { save, salvar, mostrarToast, render, tela
     if (!ini.ok) { mostrarToast(ini.motivo || 'Não foi possível iniciar o andar.'); render(); return true; }
     salvar();
     render();
+    const aliados = aliadosDoSave();
     tela.abrir({
       titulo: `${ini.torre.nome} · Andar ${andarNum}`,
       sub: ini.andar.chefe ? 'Chefe de Andar' : `Nível ${ini.andar.nivel}`,
       arena: ARENA_FALLBACK,
-      aliados: aliadosDoSave(),
+      aliados,
       inimigos: ini.andar.inimigos,
       ritmo: 420,
       save,
       regiao: 1,
       onFim: (venceu, _f, _m, resumo) => {
+        const antesXp = capturarXpDaBatalha(save, aliados);
         const res = concluirAndarTorreElemental(save, tid, andarNum, resumo || { venceu: Boolean(venceu) }, { batalhaId: ini.batalhaId });
+        const xpParticipantes = medirXpDaBatalha(save, antesXp);
         salvar();
         if (res.venceu) st.andarEl = Math.min(TORRES_CFG.maxAndaresElemental, andarNum + 1);
         render();
@@ -449,6 +457,7 @@ export function tratarCliqueTorres(d, { save, salvar, mostrarToast, render, tela
           save,
           premios: res.premios,
           resumo: resumo || { venceu: Boolean(venceu) },
+          xpParticipantes,
           podeProxima: Boolean(res.venceu && andarNum < TORRES_CFG.maxAndaresElemental),
           rotuloProxima: `Andar ${andarNum + 1} →`,
           onProxima: () => {
@@ -472,17 +481,20 @@ export function tratarCliqueTorres(d, { save, salvar, mostrarToast, render, tela
     if (!ini.ok) { mostrarToast(ini.motivo || 'Não foi possível iniciar o andar.'); render(); return true; }
     salvar();
     render();
+    const aliados = aliadosDoSave();
     tela.abrir({
       titulo: `${ini.torre.nome} · Andar ${andarNum}`,
       sub: ini.andar.chefe ? 'Chefe Único' : `Nível ${ini.andar.nivel}`,
       arena: ARENA_FALLBACK,
-      aliados: aliadosDoSave(),
+      aliados,
       inimigos: ini.andar.inimigos,
       ritmo: 420,
       save,
       regiao: 2,
       onFim: (venceu, _f, _m, resumo) => {
+        const antesXp = capturarXpDaBatalha(save, aliados);
         const res = concluirAndarTorreUnica(save, tid, andarNum, resumo || { venceu: Boolean(venceu) }, { batalhaId: ini.batalhaId });
+        const xpParticipantes = medirXpDaBatalha(save, antesXp);
         salvar();
         if (res.venceu) st.andarUn = Math.min(TORRES_CFG.maxAndaresUnica, andarNum + 1);
         render();
@@ -493,6 +505,7 @@ export function tratarCliqueTorres(d, { save, salvar, mostrarToast, render, tela
           save,
           premios: res.premios,
           resumo: resumo || { venceu: Boolean(venceu) },
+          xpParticipantes,
           podeProxima: Boolean(res.venceu && andarNum < TORRES_CFG.maxAndaresUnica),
           rotuloProxima: `Andar ${andarNum + 1} →`,
           onProxima: () => {

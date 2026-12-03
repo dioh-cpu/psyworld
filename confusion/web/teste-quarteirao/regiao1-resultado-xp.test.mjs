@@ -1,0 +1,35 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { aplicarXp, xpTotal } from './regiao1-progressao.js';
+import { capturarXpDaBatalha, medirXpDaBatalha, renderXpDaBatalha } from './regiao1-resultado-xp.js';
+
+test('XP do resultado mede cada UID, preserva a equipe da luta e exclui XP prévio/falso dos saves antigos', () => {
+  const a = { uid: 'a', especie: 'Gotalume', nivel: 5, xp: xpTotal(5) + 40 };
+  const b = { uid: 'b', especie: 'Gotalume', nivel: 5, xp: 0 };
+  const c = { uid: 'c', especie: 'Brasinha', nivel: 5, xp: xpTotal(5) };
+  const save = { idle: { equipe: [a, b, c], formacao: ['a','b',null,null] } };
+  const antes = capturarXpDaBatalha(save, [a, b]);
+  aplicarXp(a, 60);
+  aplicarXp(b, 16);
+  aplicarXp(c, 99);
+  const lista = medirXpDaBatalha(save, antes);
+  assert.deepEqual(lista.map(s => [s.uid, s.ganho]), [['a',60],['b',16]]);
+  assert.deepEqual(lista.map(s => [s.antes.nivel,s.depois.nivel]), [[5,6],[5,5]]);
+  assert.deepEqual(lista.map(s => [s.antes.progresso,s.depois.progresso]), [[50,100*20/90],[0,20]]);
+  const html = renderXpDaBatalha(lista);
+  assert.match(html, /Nv\. 5 → 6 · \+60 XP/);
+  assert.match(html, /Antes · Nv\. 5 · 50%/);
+  assert.match(html, /Agora · Nv\. 6 · 22,2%/);
+});
+
+test('zero XP preserva as porcentagens e não desenha avanço azul', () => {
+  const a = { uid: 'a', especie: 'Xistolim', nivel: 2, xp: xpTotal(2) + 10 };
+  const save = { idle: { equipe: [a], formacao: ['a',null,null,null] } };
+  const lista = medirXpDaBatalha(save, capturarXpDaBatalha(save));
+  assert.equal(lista[0].ganho, 0);
+  const html = renderXpDaBatalha(lista);
+  assert.match(html, /Nv\. 2 · 0 XP/);
+  assert.match(html, /Antes 20% → Agora 20%/);
+  assert.doesNotMatch(html, /data-rb-xp-avanco/);
+  assert.equal(renderXpDaBatalha([]), '');
+});

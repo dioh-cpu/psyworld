@@ -316,3 +316,23 @@
   pointer-events: none;
 }
 #tela-batalha[data-previa-hud-mini-302] .tb-hab-placa > .tb-hab-arte ~ * { z-index: 1; }
+
+/* Círculo = disponível para o Auto; X = ignorar no Auto. Controle irmão da carta. */
+#tela-batalha[data-previa-hud-mini-302] .tb-hab .tb-hab-slot {
+  position:relative;display:flex;flex:0 1 calc(var(--hud-placa) + 22px);
+  min-width:0;justify-content:center;
+}
+#tela-batalha[data-previa-hud-mini-302] .tb-hab-slot .tb-hab-btn { flex:1; }
+#tela-batalha[data-previa-hud-mini-302] .tb-hab .tb-hab-auto {
+  position:absolute;z-index:3;inset:auto auto calc(100% - 3px) 50%;translate:-50% 0;
+  width:34px;min-width:34px;height:29px;min-height:29px;flex:none;padding:0;
+  display:grid;place-items:center;line-height:1;font:700 17px/1 system-ui;
+  border:1px solid #79c5a5;background:#182c28;color:#c6ffdc;border-radius:6px;
+}
+#tela-batalha[data-previa-hud-mini-302] .tb-hab .tb-hab-auto[aria-pressed="false"] {
+  border-color:#cc8580;background:#362125;color:#ffbbaa;
+}
+#tela-batalha[data-previa-hud-mini-302] .tb-hab .tb-hab-auto:focus-visible {outline:2px solid white;outline-offset:1px}
+@media (max-width:690px) {
+  #tela-batalha[data-previa-hud-mini-302] .tb-hab .tb-hab-slot {flex:1 1 0}
+}

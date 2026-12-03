@@ -1,10 +1,11 @@
+import { arteHabilidadeEquipe } from './regiao1-equipe-arte.js';
 // Ícones exclusivos das habilidades da batalha: cada habilidade do catálogo tem um desenho próprio.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { KITS, KITS_REINOS, KITS_CHEFES, kitDe } from './regiao1-batalha-habilidades.js';
 import { HABILIDADES_DA_ESPECIE, ELEMENTO_DA_ESPECIE } from '../species.js';
 import { configurarSupremaMini } from './regiao1-mini-suprema.js';
-import { iconeHabilidade, composicaoHabilidade, assinaturaIcone, MOTIVOS, acentoDoElemento } from './regiao1-habilidade-icones.js';
+import { caminhoIconeHabilidade, iconeHabilidade, composicaoHabilidade, assinaturaIcone, MOTIVOS, acentoDoElemento } from './regiao1-habilidade-icones.js';
 
 function catalogo() {
   const todas = new Map();
@@ -85,4 +86,31 @@ test('Abyssar: facada, investida e máscara têm quatro silhuetas contando a Sup
   assert.match(suprema.svg, /#ad1f39/);
   assert.doesNotMatch(terror.svg, /#ad1f39/);
   assert.equal(acentoDoElemento('__proto__'), '#ddd6ea');
+});
+
+test('Geadante usa três cartões dedicados no HUD e na Equipe sem mudar seu kit', () => {
+  const kit = kitDe('Geadante', 'suporte', 'gelo', HABILIDADES_DA_ESPECIE.Geadante);
+  assert.deepEqual(kit.map(h=>h.elemento), ['luz','luz','luz']);
+  const slugs = ['brilho-gelido','aurora-mansa','cortina-boreal'];
+  for (const [i,hab] of kit.entries()) {
+    const caminho = `assets/confusion/interface/habilidades/cards/${slugs[i]}.webp`;
+    assert.equal(caminhoIconeHabilidade(hab), caminho);
+    assert.equal(arteHabilidadeEquipe(hab, 'gelo').caminho, caminho);
+  }
+  assert.equal(caminhoIconeHabilidade({id:'golpe_nao_publicado'}), null);
+});
+
+test('Os três iniciais têm nove cartões de habilidade distintos da Arena e da Ficha', () => {
+  const caminhos = [];
+  for (const especie of ['Brasinha', 'Sementil', 'Gotalume']) {
+    const kit = kitDe(especie, 'ataque', ELEMENTO_DA_ESPECIE[especie], HABILIDADES_DA_ESPECIE[especie]);
+    assert.equal(kit.length, 3);
+    for (const habilidade of kit) {
+      const caminho = caminhoIconeHabilidade(habilidade);
+      assert.match(caminho, /\/cards\/.+\.webp$/);
+      assert.equal(caminho, arteHabilidadeEquipe(habilidade, ELEMENTO_DA_ESPECIE[especie]).caminho);
+      caminhos.push(caminho);
+    }
+  }
+  assert.equal(new Set(caminhos).size, 9);
 });

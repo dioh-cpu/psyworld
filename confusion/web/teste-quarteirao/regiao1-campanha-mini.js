@@ -1,3 +1,4 @@
+import { capturarXpDaBatalha, medirXpDaBatalha } from './regiao1-resultado-xp.js';
 import { abrirFichaDomadorMini, mostrarLicaoDomadorMini } from './regiao1-tutorial-domador-mini.js';
 import { previaBrilhanteAtiva } from './regiao1-brilhante.js';
 import { renderRecursosHud } from './regiao1-recursos-hud.js';
@@ -32,6 +33,8 @@ import { aplicarFundoTelaSobDemanda } from './regiao1-perf-mobile.js';
 import { etapaTutorialInterativo, definirVitoriaTutorial11 } from './regiao1-tutorial-interativo.js';
 
 import { renderPreviaFase, CSS_PREVIA_FASE, enquadrarRetratoPrevia } from './regiao1-campanha-mini-previa.js';
+
+import { CSS_EQUIPE_PREVIA_MINI, equipeDaPreviaMini, idsDaPreviaMini, renderEquipePreviaMini, vagasMudadasPreviaMini } from './regiao1-campanha-mini-equipe.js';
 
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const pad2 = (n) => String(n).padStart(2, '0');
@@ -252,7 +255,7 @@ function garantirEstilo() {
   if (document.getElementById('cm-style')) return;
   const s = document.createElement('style');
   s.id = 'cm-style';
-  s.textContent = CSS_CM + CSS_BAU_MINI + CSS_PREVIA_FASE;
+  s.textContent = CSS_CM + CSS_BAU_MINI + CSS_PREVIA_FASE + CSS_EQUIPE_PREVIA_MINI;
   document.head.appendChild(s);
 }
 
@@ -331,6 +334,7 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
   let capAtual = 1;
   let voltarOrigem = null;
   let faseSelId = '1-1';
+  let feedbackEquipeMini = null;
   let resultadoOverlay = null;
   // Só a Mini adota o HUD novo. A preferência de teste dura nesta aba e não entra no save.
   const CHAVE_HUD_MINI = 'cw_mini_hud_antigo';
@@ -452,10 +456,13 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
     const podeRapida = faseSel.estrelas >= 3 && faseSel.desbloqueada;
 
 
+    const slots = equipeDaPreviaMini(save);
+    const idSlots = idsDaPreviaMini(slots).join('|');
+    const feedback = feedbackEquipeMini?.save === save && feedbackEquipeMini.fase === faseSel.id && feedbackEquipeMini.idSlots === idSlots ? feedbackEquipeMini : null;
     const alturaTrilha = st.fasesStatus.length > 15 ? 254 : 210;
-    body.innerHTML = `<div class="cm-mapa-wrap ${valeOutono ? 'vale-outono' : 'cm-mapa-denso'}" ${valeOutono ? '' : `style="--cm-trilha-altura:${alturaTrilha}px"`}>
+    body.innerHTML = `<div class="cm-mapa-wrap cm-com-equipe ${valeOutono ? 'vale-outono' : 'cm-mapa-denso'}" style="--cm-trilha-altura:${alturaTrilha}px">
       <div class="cm-mapa-col">
-        ${valeOutono ? '' : `<div class="cm-mapa-viewport" data-capitulo="${st.capitulo}">`}
+        <div class="cm-mapa-viewport" data-capitulo="${st.capitulo}">
         <div class="cm-mapa-canvas">
           <img class="cm-mapa-bg" src="${arteMapaCapitulo(st.capitulo)}" ${valeOutono ? `onerror="this.onerror=null;this.src='${capaCapitulo(1)}'"` : ''} alt="" />
           <div class="cm-mapa-scrim"></div>
@@ -467,7 +474,7 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
           ${nosHtml}
           ${escNo}
         </div>
-        ${valeOutono ? '' : '</div>'}
+        </div>
         <div class="cm-baus">
           <span style="font-size:11.5px;color:#fde68a;font-weight:700">Baús do Capítulo (★ ${st.estrelas}/30):</span>
           ${bausHtml}
@@ -504,6 +511,7 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
           <button class="cm-btn pri full" data-cm-lutar="${faseSel.id}" ${faseSel.desbloqueada ? '' : 'disabled'}>⚔️ Lutar</button>
         </div>
       </div>
+      ${renderEquipePreviaMini(slots, feedback)}
     </div>`;
     const viewport = body.querySelector('.cm-mapa-viewport');
     if (viewport) {
@@ -679,7 +687,7 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
     return { fase: fase.id, pronto: (estado.fases[fase.id]?.estrelas || 0) >= 3, coletado: Boolean(estado.bausFasePagos[fase.id]) };
   }
 
-  function mostrarResultado(fase, res, minimizada = false, estatisticas) {
+  function mostrarResultado(fase, res, minimizada = false, estatisticas, xpParticipantes) {
     const proxId = proximaFaseAposVitoriaMini(fase);
     const stCap = statusCapitulo(getSave(), fase.capitulo);
     const proxDesbl = Boolean(proxId && stCap?.fasesStatus?.some((f) => f.id === proxId && f.desbloqueada));
@@ -715,6 +723,7 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
       xpPorOnirico: res.premios?.xpFormacao || 0,
       premios: res.premios,
       estatisticas,
+      xpParticipantes,
       lerBauMini: res.venceu && !fase.escondida ? () => lerBauVitoria(fase) : null,
       onBauMini: (aoFechar) => {
         pararRepeticao();
@@ -806,7 +815,9 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
       onFim: (venceu, _frac, _eraMin, resumo) => {
         if (getSave() !== save || save.conta?.uid !== contaUidDaLuta) { pararRepeticao(); return; }
         const resumoFinal = resumo || { venceu: Boolean(venceu), todosVivos: false, classes: {}, elementos: {}, supremasUsadas: 0 };
-        const res = concluirFaseCampanhaMini(getSave(), fase.id, resumoFinal, { batalhaId: ini.batalhaId, previa });
+        const antesXp = capturarXpDaBatalha(save, aliados);
+        const res = concluirFaseCampanhaMini(save, fase.id, resumoFinal, { batalhaId: ini.batalhaId, previa });
+        const xpParticipantes = medirXpDaBatalha(save, antesXp);
         if (res.venceu) definirVitoriaTutorial11(getSave(), fase.id);
         salvar?.();
         atualizarHud?.();
@@ -817,7 +828,7 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
           const arte = entrada?.arte || ARTE_DA_ESPECIE[stat.nome] || (stat.nome ? `assets/monsters/${stat.nome.toLowerCase()}/sprite-front.png` : '');
           return { ...stat, arte: arte ? `../../../${arte}` : '' };
         });
-        mostrarResultado(fase, res, _eraMin, estatisticas);
+        mostrarResultado(fase, res, _eraMin, estatisticas, xpParticipantes);
       },
     });
     return true;
@@ -929,22 +940,34 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
     if (t.dataset.cmAutoFormar) {
       const fase = FASES_CAMPANHA_POR_ID[t.dataset.cmAutoFormar];
       if (!fase || typeof regrasExpansao.autoFormarParaFase !== 'function') return;
-      const resultado = regrasExpansao.autoFormarParaFase(getSave(), fase);
-      if (resultado.ok) { salvar?.(); mostrarToast?.('Formação ajustada para esta fase.'); }
-      else mostrarToast?.(resultado.motivo || 'Não foi possível formar a equipe.');
+      const save = getSave();
+      const slotsAntes = equipeDaPreviaMini(save);
+      const antes = idsDaPreviaMini(slotsAntes);
+      const nomesAntes = slotsAntes.map(m => m?.especie || 'Vazia');
+      const resultado = regrasExpansao.autoFormarParaFase(save, fase);
+      const depois = idsDaPreviaMini(equipeDaPreviaMini(save));
+      const vagas = vagasMudadasPreviaMini(antes, depois);
+      const erro = resultado.ok ? null : (resultado.motivo || 'Não foi possível formar a equipe.');
+      feedbackEquipeMini = { save, fase: fase.id, idSlots: depois.join('|'), vagas, nomesAntes, erro };
+      if (resultado.ok && vagas.length) salvar?.();
       renderMapa();
+      body.querySelector('[data-cm-auto-formar]')?.focus({ preventScroll:true });
+      body.querySelector('.cm-eq-retorno')?.scrollIntoView({ block:'nearest', inline:'nearest' });
       return;
     }
     if (t.dataset.cmRapida) {
       if (abrirPendenciaTutorial({ luta:true }) || mostrarLicaoDomadorMini(getSave(), salvar)) return;
       const fase = FASES_CAMPANHA_POR_ID[t.dataset.cmRapida];
-      const r = batalhaRapidaCampanhaMini(getSave(), t.dataset.cmRapida);
+      const estado = getSave();
+      const antesXp = capturarXpDaBatalha(estado);
+      const r = batalhaRapidaCampanhaMini(estado, t.dataset.cmRapida);
+      const xpParticipantes = medirXpDaBatalha(estado, antesXp);
       if (!r.ok) { mostrarToast?.(r.motivo || 'Batalha rápida indisponível.'); atualizarRecursosTop(); return; }
       definirVitoriaTutorial11(getSave(), fase.id);
       salvar?.();
       atualizarHud?.();
       renderMapa();
-      mostrarResultado(fase, { ...r, venceu: true });
+      mostrarResultado(fase, { ...r, venceu: true }, false, undefined, xpParticipantes);
     }
   });
 

@@ -1,3 +1,4 @@
+import { capturarXpDaBatalha, medirXpDaBatalha } from './regiao1-resultado-xp.js';
 // Abas "Torre de Estrelas" e "Fusão" do painel de Torres (02/12/2026).
 import {
   TORRE_ESTRELAS_CFG,
@@ -315,17 +316,20 @@ export function tratarCliqueTorreEstrelas(d, { save, salvar, mostrarToast, rende
     if (!ini.ok) { mostrarToast(ini.motivo); render(); return true; }
     salvar();
     render();
+    const aliados = aliadosDoSave();
     tela.abrir({
       titulo: `${ini.torre.nome} · Andar ${andarNum}`,
       sub: ini.andar.chefe ? 'Guardião Estelar' : `Nível ${ini.andar.nivel}`,
       arena: ARENA,
-      aliados: aliadosDoSave(),
+      aliados,
       inimigos: ini.andar.inimigos,
       ritmo: 420,
       save,
       regiao: 1,
       onFim: (venceu, _f, _m, resumo) => {
+        const antesXp = capturarXpDaBatalha(save, aliados);
         const res = concluirAndarTorreEstrelas(save, tier, andarNum, resumo || { venceu: Boolean(venceu) }, { batalhaId: ini.batalhaId });
+        const xpParticipantes = medirXpDaBatalha(save, antesXp);
         salvar();
         if (res.venceu) st.tesAndar = Math.min(TORRE_ESTRELAS_CFG.andares, andarNum + 1);
         render();
@@ -337,6 +341,7 @@ export function tratarCliqueTorreEstrelas(d, { save, salvar, mostrarToast, rende
           save,
           premios: { ouro: p.ouro || 0, xpFormacao: p.xpFormacao || 0, ovosBrilhantes: p.ovosBrilhantes },
           resumo: resumo || { venceu: Boolean(venceu) },
+          xpParticipantes,
           podeProxima: Boolean(res.venceu && andarNum < TORRE_ESTRELAS_CFG.andares && tentativasRestantesTorreEstrelas(save, tier) > 0),
           rotuloProxima: `Andar ${andarNum + 1} →`,
           onProxima: () => tratarCliqueTorreEstrelas({ tesLutar: `${tier}:${andarNum + 1}` }, { save, salvar, mostrarToast, render, tela, batalhaBloqueando, aliadosDoSave, st }),

@@ -1,6 +1,6 @@
 // Repetição automática compartilhada pelos modos que usam o resultado global.
 // Mesmo comportamento da Campanha Mini: opt-in por luta, contagem de 3s no
-// resultado da vitória, cancelamento por clique, Esc, Voltar ou aba oculta.
+// resultado da vitória, cancelamento por clique, Esc, Voltar ou saída da página.
 import { fecharResultadoBatalha } from './regiao1-resultado-ui.js';
 
 export const SEGUNDOS_REPETICAO_AUTO = 3;
@@ -34,7 +34,6 @@ export function criarRepeticaoAuto({ podeContinuar, iniciar, aoMudar } = {}) {
   }
 
   if (typeof document !== 'undefined') {
-    document.addEventListener('visibilitychange', () => { if (document.hidden) parar(); });
     globalThis.addEventListener?.('pagehide', parar);
   }
 
@@ -73,17 +72,17 @@ export function criarRepeticaoAuto({ podeContinuar, iniciar, aoMudar } = {}) {
       const mudou = !preparada(chave, save);
       atual = { chave, save, contaUid };
       if (mudou) aoMudar?.();
-      let segundos = SEGUNDOS_REPETICAO_AUTO;
-      pintar(segundos);
+      const prazo = performance.now() + SEGUNDOS_REPETICAO_AUTO * 1000;
+      pintar(SEGUNDOS_REPETICAO_AUTO);
       timer = setInterval(() => {
         if (!pode()) { parar(); return; }
-        segundos -= 1;
+        const segundos = Math.ceil((prazo - performance.now()) / 1000);
         if (segundos > 0) { pintar(segundos); return; }
         pararLocal();
         removeuParaRepetir = true;
         fecharResultadoBatalha();
         if (!iniciar(chave)) parar();
-      }, 1000);
+      }, 500);
     }
     botao.addEventListener('click', () => { if (timer) parar(); else armar(); });
     const teclado = (e) => {

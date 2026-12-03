@@ -1,3 +1,4 @@
+import { capturarXpDaBatalha, medirXpDaBatalha } from './regiao1-resultado-xp.js';
 // Interface de Calabouços de Relíquias e invocação de relíquias por moedas.
 import {
   CALABOUCOS_CFG,
@@ -303,7 +304,9 @@ export function tratarCliqueCalaboucos(d, ctx) {
     const [cid, nvStr] = d.calRapida.split(':');
     const nv = Number(nvStr);
     const cal = CALABOUCOS_POR_ID[cid];
+    const antesXp = capturarXpDaBatalha(save);
     const r = batalhaRapidaCalabouco(save, cid, nv);
+    const xpParticipantes = medirXpDaBatalha(save, antesXp);
     if (r.ok) {
       salvar();
       render();
@@ -315,6 +318,7 @@ export function tratarCliqueCalaboucos(d, ctx) {
         origem: 'calabouco',
         save,
         premios: r.premios,
+        xpParticipantes,
         podeRepetir: true,
         onRepetir: () => tratarCliqueCalaboucos({ calRapida: `${cid}:${nv}` }, ctx),
         rotuloVoltar: '🏰 Voltar',
@@ -352,7 +356,7 @@ function pintarRepeticaoAntes() {
 
 function repeticaoCalPodeContinuar(save, contaUid) {
   const doc = globalThis.document;
-  if (!doc || doc.hidden) return false;
+  if (!doc) return false;
   if (doc.querySelector('#conta-gate.vis, #modal-config.aberto')) return false;
   // No jogo, o painel vive no #modal-exp; repetir só enquanto ele mostra os Calabouços.
   const modal = doc.getElementById('modal-exp');
@@ -392,6 +396,7 @@ function iniciarLutaCalabouco(chave, ctx, { repetirAuto = false } = {}) {
   salvar();
   render();
   const aliados = aliadosDoSave();
+  const contaUidDaLuta = save.conta?.uid;
   tela.abrir({
     titulo: `${ini.calabouco.nome} · Nv.${nv}`,
     sub: `Calabouço de Relíquias`,
@@ -404,19 +409,23 @@ function iniciarLutaCalabouco(chave, ctx, { repetirAuto = false } = {}) {
     save,
     // Igual à Campanha Mini: a arena abre direto o resultado global.
     resultadoDireto: true,
-    autoContinuar: (b) => Boolean(b.fim) && !globalThis.document?.hidden && !tela.minimizada?.(),
+    autoContinuar: (b) => Boolean(b.fim) && !tela.minimizada?.(),
     onFim: (venceu, _f, eraMin, resumo) => {
+      const saveAtual = globalThis.regiao1?.save?.();
+      if ((saveAtual && saveAtual !== save) || save.conta?.uid !== contaUidDaLuta) { repeticaoCal.parar(); return; }
+      const antesXp = capturarXpDaBatalha(save, aliados);
       const res = concluirCalaboucoNivel(save, cid, nv, resumo || { venceu: Boolean(venceu), todosVivos: false }, { batalhaId: ini.batalhaId });
       salvar();
+      const xpParticipantes = medirXpDaBatalha(save, antesXp);
       if (res.venceu) st.nivel = Math.min(CALABOUCOS_CFG.maxNiveis, nv + 1);
       render();
-      mostrarResultadoCalabouco({ ctx, cal: ini.calabouco, cid, nv, res, minimizada: eraMin, estatisticas: estatisticasComArte(resumo, aliados) });
+      mostrarResultadoCalabouco({ ctx, cal: ini.calabouco, cid, nv, res, minimizada: eraMin, estatisticas: estatisticasComArte(resumo, aliados), xpParticipantes });
     },
   });
   return 'iniciou';
 }
 
-function mostrarResultadoCalabouco({ ctx, cal, cid, nv, res, minimizada, estatisticas }) {
+function mostrarResultadoCalabouco({ ctx, cal, cid, nv, res, minimizada, estatisticas, xpParticipantes }) {
   const { save, render, st } = ctx;
   const chave = `${cid}:${nv}`;
   const venceu = Boolean(res.venceu);
@@ -433,12 +442,13 @@ function mostrarResultadoCalabouco({ ctx, cal, cid, nv, res, minimizada, estatis
     save,
     premios: res.premios,
     estatisticas,
+    xpParticipantes,
     onEquipeMini: () => {
       repeticaoCal.parar();
       globalThis.regiaoExp?.abrir?.('equipe', 0, 'calaboucos');
     },
     podeProxima: Boolean(venceu && nv < CALABOUCOS_CFG.maxNiveis),
-    suspenderAutoProxima: Boolean(repeticaoCal.ativa),
+    suspenderAutoProxima: Boolean(repeticaoCal.ativa) || Boolean(globalThis.document?.hidden),
     aoIniciarAutoProxima: () => repeticaoCal.parar(),
     aoPrepararSuspensaoAutoProxima: (suspender) => { suspenderAutoProxima = suspender; },
     rotuloProxima: `Andar ${nv + 1} →`,
