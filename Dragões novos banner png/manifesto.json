@@ -5,8 +5,8 @@
     "modo": "RGBA",
     "margem_minima": 0.2
   },
-  "linhagens": 37,
-  "pngs": 121,
+  "linhagens": 40,
+  "pngs": 130,
   "artes": [
     {
       "tier": "T1",
@@ -1096,6 +1096,87 @@
       "nome": "Mitravolta",
       "exclusivo_banner": false,
       "caminho": "Dragões novos banner png/T3/malvapico/malvapico-f3-mitravolta.png"
+    },
+    {
+      "tier": "T1",
+      "especie": "Cascalírio",
+      "slug": "cascalirio",
+      "forma": "F1",
+      "nome": "Lapizim",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/T1/cascalirio/cascalirio-f1-lapizim.png"
+    },
+    {
+      "tier": "T1",
+      "especie": "Cascalírio",
+      "slug": "cascalirio",
+      "forma": "F2",
+      "nome": "Cascalapis",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/T1/cascalirio/cascalirio-f2-cascalapis.png"
+    },
+    {
+      "tier": "T1",
+      "especie": "Cascalírio",
+      "slug": "cascalirio",
+      "forma": "F3",
+      "nome": "Lapisval",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/T1/cascalirio/cascalirio-f3-lapisval.png"
+    },
+    {
+      "tier": "T2",
+      "especie": "Ladronévoa",
+      "slug": "ladronevoa",
+      "forma": "F1",
+      "nome": "Fumacisco",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/T2/ladronevoa/ladronevoa-f1-fumacisco.png"
+    },
+    {
+      "tier": "T2",
+      "especie": "Ladronévoa",
+      "slug": "ladronevoa",
+      "forma": "F2",
+      "nome": "Roubalume",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/T2/ladronevoa/ladronevoa-f2-roubalume.png"
+    },
+    {
+      "tier": "T2",
+      "especie": "Ladronévoa",
+      "slug": "ladronevoa",
+      "forma": "F3",
+      "nome": "Serravulto",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/T2/ladronevoa/ladronevoa-f3-serravulto.png"
+    },
+    {
+      "tier": "T4",
+      "especie": "Pratalume",
+      "slug": "pratalume",
+      "forma": "F1",
+      "nome": "Fioalva",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/T4/pratalume/pratalume-f1-fioalva.png"
+    },
+    {
+      "tier": "T4",
+      "especie": "Pratalume",
+      "slug": "pratalume",
+      "forma": "F2",
+      "nome": "Argentasa",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/T4/pratalume/pratalume-f2-argentasa.png"
+    },
+    {
+      "tier": "T4",
+      "especie": "Pratalume",
+      "slug": "pratalume",
+      "forma": "F3",
+      "nome": "Pratanel",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/T4/pratalume/pratalume-f3-pratanel.png"
     }
   ]
 }
