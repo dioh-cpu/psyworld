@@ -4,6 +4,8 @@ import {
   CONJUNTOS_RELIQUIAS,
   CATALOGO_ARMAS_UNICAS,
   SECUNDARIOS_POR_RARIDADE,
+  POOL_SECUNDARIOS,
+  FAIXAS_SECUNDARIOS,
   reliquiasDe,
   armasUnicasDe,
   valorPrincipalNoNivel,
@@ -43,8 +45,8 @@ test('Relíquias: teto por raridade (10/20/30/50/80/200), Gold obrigatório, len
   assert.equal(valorPrincipalNoNivel('critico', 'lendaria', 80), 0.1192464);
   assert.equal(valorPrincipalNoNivel('velocidade', 'lendaria', 80), 11.92464);
   assert.equal(valorPrincipalNoNivel('roubo_vida', 'lendaria', 80), 0.04769856);
-  assert.equal(SECUNDARIOS_POR_RARIDADE.comum, 0);
-  assert.equal(SECUNDARIOS_POR_RARIDADE.lendaria, 4);
+  assert.equal(SECUNDARIOS_POR_RARIDADE.comum, 2);
+  assert.equal(SECUNDARIOS_POR_RARIDADE.lendaria, 8);
 
   const s = novoSave();
   s.recompensas.gold = 100_000_000;
@@ -52,14 +54,14 @@ test('Relíquias: teto por raridade (10/20/30/50/80/200), Gold obrigatório, len
 
   const rCom = concederReliquia(s, { parte: 'coroa', elemento: 'fogo', raridade: 'comum', conjunto: 'furia' }).reliquia;
   assert.equal(rCom.principal.attr, 'vida_flat');
-  assert.equal(rCom.secundarios.length, 0);
-  // +3 no comum abre o 1º secundário; teto do comum = +10
+  assert.equal(rCom.secundarios.length, 2);
+  // O comum começa com dois secundários; teto do comum = +10
   for (let k = 0; k < 10; k++) assert.equal(reforcarReliquia(s, rCom.id).ok, true);
   assert.equal(rCom.reforco, 10);
   assert.equal(reforcarReliquia(s, rCom.id).jaMaximo, true);
 
   const rLen = concederReliquia(s, { parte: 'anel', elemento: 'fogo', raridade: 'lendaria', conjunto: 'furia', principalAttr: 'ataque_pct' }).reliquia;
-  assert.equal(rLen.secundarios.length, 4);
+  assert.equal(rLen.secundarios.length, 8);
   for (let k = 0; k < 80; k++) assert.equal(reforcarReliquia(s, rLen.id).ok, true);
   assert.equal(rLen.reforco, 80);
   assert.equal(rLen.principal.valor, 0.14309568);
@@ -72,14 +74,14 @@ test('Relíquias: teto por raridade (10/20/30/50/80/200), Gold obrigatório, len
   assert.equal(rec.ok, true);
   assert.notEqual(rec.novo.attr, antAttr);
 
-  // Trancar impede desmonte; destrancar devolve pó
+  // Trancar impede desmonte; destrancar permite desmontar por ouro
   assert.equal(trancarReliquia(s, rCom.id, true).trancada, true);
   assert.equal(desmontarReliquia(s, rCom.id).ok, false);
   trancarReliquia(s, rCom.id, false);
-  const poAntes = s.idle.reliquias.poReforco;
+  const ouroAntes = s.recompensas.gold;
   const des = desmontarReliquia(s, rCom.id);
   assert.equal(des.ok, true);
-  assert.ok(s.idle.reliquias.poReforco > poAntes);
+  assert.ok(s.recompensas.gold > ouroAntes);
 });
 
 test('Relíquias: só equipa no mesmo elemento, bolsa 200 vagas, filtros, predefinições e teto de +70% de poder', () => {
@@ -210,7 +212,7 @@ test('Raridades acumulam 20/30/40/50/60% e primeiros 5 reforços usam ouro, sem 
     assert.ok(Math.abs(rel.principal.valor - inicial * (1 + 0.02 * i)) < 1e-7);
     assert.ok(Math.abs(rel.secundarios[0].valor - secundario * (1 + 0.02 * i)) < 1e-7);
   }
-  assert.match(reforcarReliquia(s, rel.id).motivo, /Pó de reforço insuficiente/);
+
   assert.equal(rel.reforco, 5);
   assert.equal(s.recompensas.gold, 1337);
   assert.equal(reliquiasDe(desserializarEstado(serializarEstado(s))).bolsa[0].principal.valor, rel.principal.valor);
@@ -228,4 +230,30 @@ test('Mítica chega a +200, guarda o nível ao recarregar e paga 200% a mais que
   assert.equal(m.reforco, 200);
   assert.equal(reforcarReliquia(s, m.id).jaMaximo, true);
   assert.equal(reliquiasDe(desserializarEstado(serializarEstado(s))).bolsa[0].reforco, 200);
+});
+
+test('Cada raridade tem seus slots; os dez tipos de bônus podem sair em qualquer slot', () => {
+  const s = novoSave();
+  assert.equal(POOL_SECUNDARIOS.length, 10);
+  for (const [raridade, slots] of Object.entries({ comum: 2, incomum: 3, rara: 4, epica: 6, lendaria: 8, mitica: 10 })) {
+    for (const [idx, attr] of POOL_SECUNDARIOS.entries()) {
+      const p = concederReliquia(s, { parte: 'coroa', raridade, rng: () => (idx + 0.5) / 10 }).reliquia;
+      assert.equal(p.secundarios.length, slots);
+      const [min,max] = FAIXAS_SECUNDARIOS[raridade][attr === 'dano_critico' ? 'danoCritico' : 'geral'];
+      for (const sec of p.secundarios) {
+        assert.equal(sec.attr, attr);
+        assert.ok(sec.valor >= min && sec.valor <= max);
+      }
+    }
+  }
+});
+test('20% é teto por slot, mas dois slots de ataque de 20% somam 40%', () => {
+  const s = novoSave();
+  s.recompensas.gold = 100000;
+  const rel = concederReliquia(s, { parte: 'coroa', raridade: 'mitica', elemento: 'fogo', conjunto: 'furia', rng: () => 0 }).reliquia;
+  rel.secundarios = rel.secundarios.map((o,i) => ({attr: i < 2 ? 'ataque_pct' : 'ganho_xp', valor: i < 2 ? 0.199 : 0.13}));
+  assert.equal(reforcarReliquia(s, rel.id).ok,true);
+  assert.deepEqual(rel.secundarios.slice(0,2).map(a => a.valor),[0.20,0.20]);
+  assert.equal(equiparReliquia(s,'f0',rel.id).ok,true);
+  assert.equal(calcularBonusEquipamentoOnirico(s,'f0').atributos.ataque_pct,0.4);
 });

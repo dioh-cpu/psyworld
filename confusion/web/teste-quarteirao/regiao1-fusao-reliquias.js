@@ -1,11 +1,16 @@
 import { gerarReliquia } from './regiao1-reliquias-regras.js';
 
 export const RECEITAS_FUSAO_RELIQUIAS = Object.freeze({
-  comum: Object.freeze({ raridade: 'incomum', quantidade: 5, chance: 1 }),
-  incomum: Object.freeze({ raridade: 'rara', quantidade: 5, chance: 1 }),
-  rara: Object.freeze({ raridade: 'epica', quantidade: 5, chance: 1 }),
-  lendaria: Object.freeze({ raridade: 'mitica', quantidade: 10, chance: 0.5 }),
+  comum: Object.freeze({ raridade: 'incomum', quantidade: 5, chance: 1, moedas: 20 }),
+  incomum: Object.freeze({ raridade: 'rara', quantidade: 5, chance: 1, moedas: 100 }),
+  rara: Object.freeze({ raridade: 'epica', quantidade: 5, chance: 1, moedas: 300 }),
+  lendaria: Object.freeze({ raridade: 'mitica', quantidade: 10, chance: 0.5, moedas: 5000 }),
 });
+
+export function saldoMoedasFusaoReliquias(save) {
+  const n = Number(save?.idle?.calaboucos?.moedas);
+  return Number.isFinite(n) ? Math.max(0, Math.floor(n)) : 0;
+}
 
 function equipadasDe(reliquias) {
   return new Set(Object.values(reliquias?.equipadas || {}).flatMap(slots => Object.values(slots || {})));
@@ -37,9 +42,13 @@ export function fundirReliquias(save, ids, { rng = Math.random } = {}) {
   const capacidade = Number(r.capacidade);
   if (capacidade > 0 && r.bolsa.length - ids.length + 1 > capacidade) return falha('Abra espaço na Bolsa de Relíquias.');
 
+  const saldo = saldoMoedasFusaoReliquias(save);
+  if (saldo < receita.moedas) return falha(`Moedas de calabouço insuficientes: ${saldo.toLocaleString('pt-BR')}/${receita.moedas.toLocaleString('pt-BR')}.`);
+  const restantes = r.bolsa.filter(it => !escolhidas.has(it.id));
   if (receita.chance < 1 && rng() >= receita.chance) {
-    r.bolsa.splice(0, r.bolsa.length, ...r.bolsa.filter(it => !escolhidas.has(it.id)));
-    return { ok: true, sucesso: false, consumidas: ids.length };
+    r.bolsa.splice(0, r.bolsa.length, ...restantes);
+    save.idle.calaboucos.moedas = saldo - receita.moedas;
+    return { ok: true, sucesso: false, consumidas: ids.length, moedasGastas: receita.moedas };
   }
   let seq = Math.max(r.bolsa.length, Number.isSafeInteger(r.seq) && r.seq < Number.MAX_SAFE_INTEGER - 10000 ? r.seq : 0);
   const ocupadas = new Set([...r.bolsa.map(it => it?.id), ...equipadas]);
@@ -48,7 +57,8 @@ export function fundirReliquias(save, ids, { rng = Math.random } = {}) {
     id: `rel_${seq}`, raridade: receita.raridade, parte: principal.parte,
     conjunto: principal.conjunto, elemento: principal.elemento, fonte: 'fusao', rng,
   });
-  r.bolsa.splice(0, r.bolsa.length, ...r.bolsa.filter(it => !escolhidas.has(it.id)), reliquia);
+  r.bolsa.splice(0, r.bolsa.length, ...restantes, reliquia);
   r.seq = seq;
-  return { ok: true, sucesso: true, consumidas: ids.length, reliquia };
+  save.idle.calaboucos.moedas = saldo - receita.moedas;
+  return { ok: true, sucesso: true, consumidas: ids.length, moedasGastas: receita.moedas, reliquia };
 }

@@ -36,6 +36,7 @@ with sync_playwright() as p:
                     if (i===qtd-2) s.idle.reliquias.equipadas[raridade]={[r.parte]:r.id};
                 }
             }
+            (s.idle.calaboucos ||= {}).moedas=5020;
             window.regiao1.salvar();
             window.regiaoExp.abrir('descanso');
         }""")
@@ -43,35 +44,49 @@ with sync_playwright() as p:
         page.locator('#modal-exp [data-rel-fundir]').click()
         dlg=page.locator('#rel-fusao-dialog[open]')
         expect(dlg).to_be_visible()
+        expect(dlg.locator('[data-rf-custo]')).to_contain_text('Custo: 20')
+        saldo='window.regiao1.save().idle.calaboucos.moedas'
         boxes=dlg.locator('input[type=checkbox]')
         expect(boxes).to_have_count(6)
         for box in boxes.all()[:5]: box.check()
         expect(boxes.nth(5)).to_be_disabled()
         dlg.locator('[data-rf-fundir]').click()
         expect(dlg.locator('[data-rf-status]')).to_contain_text('Incomum recebida')
+        assert page.evaluate(saldo)==5000
         dlg.locator('[data-rf-sair]').click()
         page.locator('#modal-exp [data-rel-fundir]').click()
+        page.evaluate('window.regiao1.save().idle.calaboucos.moedas=4999')
         dlg.locator('select').select_option('lendaria')
         expect(boxes).to_have_count(10)
         for box in boxes.all(): box.check()
         view=dlg.locator('[data-rf-fundir]')
+        expect(view).to_be_disabled()
+        expect(dlg.locator('[data-rf-custo]')).to_contain_text('Saldo: 4.999')
+        page.evaluate('window.regiao1.save().idle.calaboucos.moedas=5000')
+        dlg.locator('select').select_option('rara')
+        dlg.locator('select').select_option('lendaria')
+        for box in boxes.all(): box.check()
         view.click()
         expect(dlg.locator('[data-rf-confirmacao]')).to_contain_text('mesmo se a fusão falhar')
         count_legendarias="window.regiao1.save().idle.reliquias.bolsa.filter(r=>r.raridade==='lendaria').length"
         assert page.evaluate(count_legendarias)==12
+        assert page.evaluate(saldo)==5000
         dlg.locator('[data-rf-voltar]').click()
         expect(dlg.locator('[data-rf-confirmar]')).to_be_hidden()
         assert page.evaluate(count_legendarias)==12
+        assert page.evaluate(saldo)==5000
         view.click()
         # Only the roll at time of this explicit click is controlled.
         page.evaluate('(v)=>{Math.random=()=>v}',.5 if i else .499)
         dlg.locator('[data-rf-confirmar]').click()
         expect(dlg.locator('[data-rf-status]')).to_contain_text('A fusão falhou' if i else 'Mítica recebida')
         assert page.evaluate(count_legendarias)==2
+        assert page.evaluate(saldo)==0
         expect(dlg.locator('[data-rf-confirmar]')).to_be_hidden()
         page.reload()
         page.wait_for_function('!!window.regiao1')
         assert page.evaluate(count_legendarias)==2
+        assert page.evaluate(saldo)==0
         assert page.evaluate("window.regiao1.save().idle.reliquias.bolsa.filter(r=>r.raridade==='mitica').length")==1-i
         print(w,h,'fusão comum, confirmação Mítica, retenção bloqueadas e persistência',flush=True)
         page.close()

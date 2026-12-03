@@ -79,22 +79,22 @@ test('Feedback: XP do Idle bem menor que Campanha Mini e Vaelirion T5 claramente
   assert.ok(vael.atk > vent.atk * 1.2, `Vaelirion T5 (${vael.atk}) deve superar claramente Ventassol T4 (${vent.atk})`);
 });
 
-test('Feedback: Relíquias teto 10/20/30/50/80/100, Gold obrigatório e persistência +100 no save', () => {
-  assert.deepEqual(TETO_NIVEL_RELIQUIA_POR_RARIDADE, { comum: 10, incomum: 20, rara: 30, epica: 50, lendaria: 80, mitica: 100 });
-  assert.equal(nivelMaximoReliquia('mitica'), 100);
+test('Feedback: Relíquias teto 10/20/30/50/80/200, Gold obrigatório e persistência +200 no save', () => {
+  assert.deepEqual(TETO_NIVEL_RELIQUIA_POR_RARIDADE, { comum: 10, incomum: 20, rara: 30, epica: 50, lendaria: 80, mitica: 200 });
+  assert.equal(nivelMaximoReliquia('mitica'), 200);
   const s = novoSave();
   reliquiasDe(s).poReforco = 50_000;
   s.recompensas.gold = 0;
   const rel = concederReliquia(s, { parte: 'coroa', elemento: 'fogo', raridade: 'mitica' }).reliquia;
   // Sem Gold não sobe nível
   assert.equal(reforcarReliquia(s, rel.id).ok, false);
-  s.recompensas.gold = 5_000_000;
-  for (let k = 0; k < 100; k++) assert.equal(reforcarReliquia(s, rel.id).ok, true);
-  assert.equal(rel.reforco, 100);
+  s.recompensas.gold = 1e14;
+  for (let k = 0; k < 200; k++) assert.equal(reforcarReliquia(s, rel.id).ok, true);
+  assert.equal(rel.reforco, 200);
   assert.equal(reforcarReliquia(s, rel.id).jaMaximo, true);
 
   const rec = desserializarEstado(serializarEstado(s));
-  assert.equal(rec.idle.reliquias.bolsa[0].reforco, 100);
+  assert.equal(rec.idle.reliquias.bolsa[0].reforco, 200);
 });
 
 test('Feedback: Torre da Aurora (taxas) + Fragmento Diurno + Torres Únicas distintas + Sazonais Quinzenal/Mensal', () => {
@@ -116,7 +116,7 @@ test('Feedback: Torre da Aurora (taxas) + Fragmento Diurno + Torres Únicas dist
   assert.equal(u1.premios.recompensaTorre.id, 'brasa_ascensao');
   assert.equal(u2.premios.recompensaTorre.id, 'nucleo_abismo');
   assert.equal(u3.premios.recompensaTorre.id, 'prisma_eclipse');
-  assert.ok(u1.premios.essencia && u2.premios.poReforco > 0 && u3.premios.diamantes > 0);
+  assert.ok(u1.premios.essencia && u2.premios.moedasCalabouco === 20 && u3.premios.diamantes > 0);
 
   // Torres Sazonais: Quinzenal (15d) e Mensal (30d) com reset automático e save na nuvem
   assert.equal(TORRES_SAZONAIS_CFG.quinzenal.cicloDias, 15);

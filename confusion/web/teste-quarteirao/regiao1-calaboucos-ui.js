@@ -218,7 +218,8 @@ export function renderizarPainelCalaboucos(save, st) {
         }).join('')}</ul>` : `<p>${esc(bloqueioLocal || 'Desbloqueie este andar para ver os inimigos.')}</p>`}
       </aside>
     </div>
-    <section class="cal-dg-loja" aria-label="Invocação de relíquias"><header><h4>Invocação de relíquias · ${esc(cal.nome)}</h4><b>${preco.toLocaleString('pt-BR')} moedas de calabouço</b></header>
+    <section class="cal-dg-loja cal-altar-ametista" aria-label="Altar Ametista · Invocação de relíquias">
+      <style>.cal-dg-loja.cal-altar-ametista{background:linear-gradient(90deg,#160c29f5,#1f1039a8),url(../../../assets/confusion/interface/reliquias/altar-ametista.webp) center 55%/cover #160c29;border-color:#a98bde}.cal-altar-ametista .cal-dg-revelacao{box-shadow:inset 0 0 24px #a16de15c}@media(prefers-reduced-motion:no-preference){.cal-altar-ametista .cal-dg-revelacao{animation:cal-ametista-revelar 680ms ease-out both}@keyframes cal-ametista-revelar{0%{opacity:.25;transform:translateY(9px);box-shadow:inset 0 0 0 #c2a4ff}55%{box-shadow:inset 0 0 36px #bf9cff88}100%{opacity:1;transform:translateY(0)}}}</style><header><h4>Altar Ametista · ${esc(cal.nome)}</h4><b>${preco.toLocaleString('pt-BR')} moedas de calabouço</b></header>
       <p>Escolha o conjunto. O elemento do local e a peça são sorteados. A relíquia começa em +0 e precisa de espaço na bolsa.</p>
       <p data-cal-invocacao-chances>${Object.entries(PESOS_INVOCACAO_RELIQUIA).map(([rar, peso]) => `${pct(peso / 100)} ${RAR[rar]}`).join(' · ')}</p>
       <p>${bloqueioLocal ? esc(bloqueioLocal) : `${faltam === 1 ? 'Falta 1 moeda.' : faltam ? `Faltam ${faltam.toLocaleString('pt-BR')} moedas.` : 'Saldo suficiente.'} ${lotada ? 'Bolsa de relíquias cheia.' : ''}`}</p>

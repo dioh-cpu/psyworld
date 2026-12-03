@@ -831,7 +831,16 @@ export function criarTelaBatalha() {
     b.antes = []; if (b.evento) b.evento.mostrado = true; // eventos pulados não são reanimados ao voltar
   }
   function voltarDoFundo() { if (!emFundoAntes) return; emFundoAntes = false; avancarFundo(); if (!minimizada && arena) { arena.montar(b); render(); if (b.fim) terminar(); } }
-  document.addEventListener('visibilitychange', () => { if (!b) return; if (document.hidden) agendar(400); else { if (!minimizada) voltarDoFundo(); agendar(250); } });
+  document.addEventListener('visibilitychange', () => {
+    if (!b) return;
+    if (document.hidden) {
+      if (!emFundoAntes) { emFundoAntes = true; marca = Date.now(); }
+      agendar(400);
+    } else {
+      if (!minimizada) voltarDoFundo();
+      agendar(250);
+    }
+  });
   const ind = document.createElement('div'); ind.id = 'tela-ind'; ind.style.cssText = 'position:fixed;left:50%;top:50px;transform:translateX(-50%);z-index:64;display:none;align-items:center;gap:8px;background:rgba(33,19,41,.95);border:1px solid #c59c67;color:#fff3e7;border-radius:99px;padding:5px 8px 5px 12px;font:600 12px system-ui;pointer-events:auto'; document.body.append(ind);
   const extra = () => (typeof cfg.extraTopo === 'function' ? cfg.extraTopo() : cfg.extraTopo) ?? '<button data-fugir="1">Fugir</button>';
   let nivelDomadorJogador = null;

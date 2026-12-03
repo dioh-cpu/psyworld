@@ -8,12 +8,12 @@ function bolsa(raridade, qtd) {
     id: 'rel_' + (i + qtd + 1), parte: i ? 'anel' : 'coroa',
     elemento: i ? 'fogo' : 'agua', conjunto: 'cacador', raridade, rng: () => .25,
   }));
-  return { idle: { reliquias: { bolsa, equipadas: {}, seq: 0, capacidade: qtd, poReforco: 777 } }, recompensas: { gold: 321, diamantes: 650 } };
+  return { idle: { calaboucos: { moedas: 5500 }, reliquias: { bolsa, equipadas: {}, seq: 0, capacidade: qtd, poReforco: 777 } }, recompensas: { gold: 321, diamantes: 650 } };
 }
 const ids = s => s.idle.reliquias.bolsa.map(it => it.id);
 
-for (const [origem, destino] of [['comum', 'incomum'], ['incomum', 'rara'], ['rara', 'epica']]) {
-  test(`5 ${origem} → ${destino}, sem cobrar moedas e com a peça líder mesmo na bolsa cheia`, () => {
+for (const [origem, destino, taxa] of [['comum', 'incomum', 20], ['incomum', 'rara', 100], ['rara', 'epica', 300]]) {
+  test(`5 ${origem} → ${destino}, só cobra moedas do calabouço e conserva a peça líder mesmo na bolsa cheia`, () => {
     const s = bolsa(origem, 6);
     const selecionadas = ids(s).slice(0, 5);
     const x = fundirReliquias(s, selecionadas, { rng: () => .1 });
@@ -25,11 +25,14 @@ for (const [origem, destino] of [['comum', 'incomum'], ['incomum', 'rara'], ['ra
     assert.equal(x.reliquia.conjunto, 'cacador');
     assert.equal(x.reliquia.parte, 'coroa');
     assert.equal(x.consumidas, 5);
+    assert.equal(x.moedasGastas, taxa);
+    assert.equal(s.idle.calaboucos.moedas, 5500 - taxa);
     assert.equal(ids(s).length, 2);
     assert(!selecionadas.includes(x.reliquia.id));
     assert.deepEqual(s.recompensas, { gold: 321, diamantes: 650 });
     assert.equal(s.idle.reliquias.poReforco, 777);
     assert.equal(fundirReliquias(s, selecionadas).ok, false);
+    assert.equal(s.idle.calaboucos.moedas, 5500 - taxa);
   });
 }
 
@@ -59,9 +62,24 @@ test('10 lendárias: limiar de 50%, perda das dez se falhar, sem segundo pagamen
     assert.equal(r.ok, true);
     assert.equal(r.sucesso, venceu);
     assert.equal(r.consumidas, 10);
+    assert.equal(r.moedasGastas, 5000);
+    assert.equal(s.idle.calaboucos.moedas, 500);
     if (venceu) assert.equal(r.reliquia.raridade, 'mitica');
     else assert.equal(r.reliquia, undefined);
     assert.deepEqual(ids(s), venceu ? [...restantes, r.reliquia.id] : restantes);
     assert.equal(fundirReliquias(s, escolhidas).ok, false);
+    assert.equal(s.idle.calaboucos.moedas, 500);
+  }
+});
+
+test('saldo insuficiente não desconta moedas nem peças e não roda RNG', () => {
+  for (const [raridade, qtd, saldo] of [['comum', 5, 19], ['lendaria', 10, 4999]]) {
+    const s = bolsa(raridade, qtd);
+    s.idle.calaboucos.moedas = saldo;
+    const antes = structuredClone(s);
+    const r = fundirReliquias(s, ids(s), { rng: () => { throw Error('Não pode sortear sem saldo'); } });
+    assert.equal(r.ok, false);
+    assert.match(r.motivo, /Moedas de calabouço insuficientes/);
+    assert.deepEqual(s, antes);
   }
 });

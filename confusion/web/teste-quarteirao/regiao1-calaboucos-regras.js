@@ -1,3 +1,4 @@
+import { bonusFarmReliquias } from './regiao1-reliquias-farm.js';
 import { premiarOvosBrilhantesDaVitoria } from './regiao1-ovos-regras.js';
 // 9 Calabouços de Relíquias (13 níveis cada), raridades escalonadas, batalha rápida com todos vivos e invocação por moedas.
 // Regras 100% puras (sem DOM).
@@ -254,10 +255,11 @@ function sortearRecompensasCalabouco(save, cal, nivelNum, rng, vitoriaJogada = f
     if (res.ok && res.reliquia) reliquias.push(res.reliquia);
   };
   sortearUma();
-  if (rng() < CALABOUCOS_CFG.chanceSegundaReliquia) sortearUma();
+  const farmRel = bonusFarmReliquias(save);
+  if (rng() < Math.min(1, CALABOUCOS_CFG.chanceSegundaReliquia * (1 + farmRel.drop))) sortearUma();
 
   const moedas = moedasPorVitoriaCalabouco(nivelNum);
-  const ouro = 250 + nivelNum * 75;
+  const ouro = Math.round((250 + nivelNum * 75) * (1 + farmRel.ouro));
   calaboucosDe(save).moedas += moedas;
   save.recompensas = save.recompensas || { gold: 0, diamantes: 0, xp: 0 };
   save.recompensas.gold += ouro;

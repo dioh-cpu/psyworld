@@ -1526,7 +1526,9 @@ export function criarControladorIdleUI(ctx) {
       b.onclick = () => {
         const [painel, aba] = String(b.dataset.irPainel).split(':');
         fechar('modal-temporada');
-        window.regiaoExp?.abrir(painel, Number(aba) || 0);
+        if (painel === 'idle') escolherAreaTempoReal();
+        else if (painel === 'mochila-ovos') abrirMochila('ovos');
+        else window.regiaoExp?.abrir(painel, Number(aba) || 0);
       };
     });
     $('temp-diarias').querySelectorAll('[data-ir-dm]').forEach((b) => {

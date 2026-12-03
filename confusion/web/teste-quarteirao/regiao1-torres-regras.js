@@ -293,9 +293,9 @@ const DEF_UNICAS = [
     recompensaPropria: {
       id: 'nucleo_abismo',
       nome: 'Núcleo do Abismo',
-      resumo: 'Fragmento de Arma Única (Abismo) + 1× Núcleo do Abismo + 12 Pó de Reforço + Ouro',
+      resumo: 'Fragmento de Arma Única (Abismo) + 1× Núcleo do Abismo + 20 moedas de calabouço + Ouro',
       ouroBase: 500,
-      poReforco: 12,
+      moedasCalabouco: 20,
     },
   },
   {
@@ -670,7 +670,7 @@ export function concluirAndarTorreUnica(save, torreId, andar, resultado = { venc
     diamantes: 0,
     doces: 0,
     ticketsEvento: 0,
-    poReforco: 0,
+    moedasCalabouco: 0,
     essencia: null,
     escolhaFragmento: 0,
     recompensaTorre: { id: rp.id, nome: rp.nome, qtd: 1 },
@@ -702,11 +702,11 @@ export function concluirAndarTorreUnica(save, torreId, andar, resultado = { venc
     adicionarEssencia(save, rp.essenciaPar, tam, 1);
     premios.essencia = { par: rp.essenciaPar, tamanho: tam, qtd: 1 };
   }
-  if (rp.poReforco) {
+  if (rp.moedasCalabouco) {
     const idle = save.idle || (save.idle = {});
-    idle.reliquias = idle.reliquias || { bolsa: [], equipadas: {}, predefinicoes: {}, capacidade: 200, poReforco: 0, seq: 0 };
-    idle.reliquias.poReforco = (Number(idle.reliquias.poReforco) || 0) + rp.poReforco;
-    premios.poReforco = rp.poReforco;
+    idle.calaboucos ||= {};
+    idle.calaboucos.moedas = (Number(idle.calaboucos.moedas) || 0) + rp.moedasCalabouco;
+    premios.moedasCalabouco = rp.moedasCalabouco;
   }
   if (rp.diamantes) {
     save.recompensas.diamantes += rp.diamantes;

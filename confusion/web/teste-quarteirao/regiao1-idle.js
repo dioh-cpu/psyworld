@@ -1,3 +1,4 @@
+import { bonusFarmReliquias } from './regiao1-reliquias-farm.js';
 // Módulo Idle & Progressão da Região 1 — Confusion Waves: Double Perspective.
 // Reaproveita diretamente core.js, systems.js e species.js (sem duplicar regras do núcleo).
 
@@ -142,12 +143,12 @@ export const RELIQUIAS_CATALOGO = [
 export const MISSOES_CAPTURA_LEGADAS = ['dm_capturas_3'];
 
 const POOL_MISSOES_DIARIAS = [
-  { id: 'dm_abates_15', titulo: 'Derrotar 15 Oníricos selvagens', tipo: 'abates', meta: 15, xpPasse: 180, gold: 90, mapaSugerido: 'E1', acaoRotulo: 'Ir caçar' },
-  { id: 'dm_abates_30', titulo: 'Derrotar 30 Oníricos selvagens', tipo: 'abates', meta: 30, xpPasse: 300, gold: 160, mapaSugerido: 'PC1', acaoRotulo: 'Ir caçar' },
-  { id: 'dm_batalhas_3', titulo: 'Vencer 3 batalhas na Campanha ou Torre', tipo: 'batalhas', meta: 3, xpPasse: 240, gold: 120, mapaSugerido: 'D1', acaoRotulo: 'Ir batalhar' },
-  { id: 'dm_areas_5', titulo: 'Explorar 5 áreas diferentes', tipo: 'areas', meta: 5, xpPasse: 200, gold: 100, mapaSugerido: 'C1', acaoRotulo: 'Explorar' },
-  { id: 'dm_ovos_2', titulo: 'Obter ou chocar 2 ovos', tipo: 'ovos', meta: 2, xpPasse: 260, gold: 140, mapaSugerido: 'CC2', acaoRotulo: 'Ir caçar' },
-  { id: 'dm_boss_1', titulo: 'Enfrentar 1 Chefe de Arena', tipo: 'bosses', meta: 1, xpPasse: 360, gold: 220, mapaSugerido: 'BOSS_E', acaoRotulo: 'Desafiar Chefe' },
+  { id: 'dm_abates_15', titulo: 'Derrotar 15 Oníricos selvagens', tipo: 'abates', meta: 15, xpPasse: 180, gold: 90, painel: 'idle', acaoRotulo: 'Escolher área Idle' },
+  { id: 'dm_abates_30', titulo: 'Derrotar 30 Oníricos selvagens', tipo: 'abates', meta: 30, xpPasse: 300, gold: 160, painel: 'idle', acaoRotulo: 'Escolher área Idle' },
+  { id: 'dm_batalhas_3', titulo: 'Vencer 3 batalhas na Campanha Mini ou Torre de Estrelas', tipo: 'batalhas', meta: 3, xpPasse: 240, gold: 120, painel: 'campanhaMini', acaoRotulo: 'Abrir Campanha Mini' },
+  { id: 'dm_areas_5', titulo: 'Vencer 2 vezes em Calabouços de Relíquias', tipo: 'calaboucos', meta: 2, xpPasse: 200, gold: 100, painel: 'calaboucos', acaoRotulo: 'Abrir Calabouços' },
+  { id: 'dm_ovos_2', titulo: 'Obter ou chocar 2 ovos', tipo: 'ovos', meta: 2, xpPasse: 260, gold: 140, painel: 'mochila-ovos', acaoRotulo: 'Abrir Mochila de Ovos' },
+  { id: 'dm_boss_1', titulo: 'Fortalecer 1 relíquia', tipo: 'fortalecerReliquia', meta: 1, xpPasse: 360, gold: 220, painel: 'reliquias', acaoRotulo: 'Abrir Relíquias' },
   { id: 'dm_fusao_1', titulo: 'Fazer 1 fusão de Oníricos', tipo: 'fusao', meta: 1, xpPasse: 150, gold: 150, painel: 'torres:3', acaoRotulo: 'Ir à Fusão' },
   { id: 'dm_torre_estrelas_1', titulo: 'Vencer 1 andar da Torre de Estrelas', tipo: 'torreEstrelas', meta: 1, xpPasse: 150, gold: 150, painel: 'torres:2', acaoRotulo: 'Ir à Torre' },
   { id: 'dm_invocar_10', titulo: 'Fazer 10 invocações', tipo: 'invocacao', meta: 10, xpPasse: 150, gold: 100, painel: 'oniricos:0', acaoRotulo: 'Invocar' },
@@ -242,13 +243,19 @@ function gerarDiariasIniciais(agoraMs) {
 
 function migrarMissoesCaptura(diarias) {
   if (!diarias || !Array.isArray(diarias.itens)) return;
-  const substituto = POOL_MISSOES_DIARIAS.find((p) => p.id === 'dm_batalhas_3');
-  if (!substituto) return;
-  diarias.itens = diarias.itens.map((m) => (
-    (m?.id === 'dm_capturas_3' || m?.tipo === 'capturas') && !m.resgatada
-      ? { ...substituto, progresso: 0, resgatada: false }
-      : m
-  ));
+  diarias.itens = diarias.itens.map((m) => {
+    if (!m || m.resgatada) return m;
+    const capturaLegada = m.id === 'dm_capturas_3' || m.tipo === 'capturas';
+    // O id antigo mantém o resgate único; apenas o objetivo/atalho muda.
+    const def = POOL_MISSOES_DIARIAS.find((p) => p.id === (capturaLegada ? 'dm_batalhas_3' : m.id));
+    if (!def) return m;
+    const metaAntiga = Math.max(1, Number(m.meta) || def.meta);
+    const progresso = Math.min(metaAntiga, Math.max(0, Number(m.progresso) || 0));
+    // Se já estava pronto, o prêmio do dia continua pronto; progresso parcial é proporcional.
+    const ajustado = capturaLegada ? 0 : Math.floor(progresso * def.meta / metaAntiga);
+    if (m.tipo === def.tipo && m.painel === def.painel && m.titulo === def.titulo && m.acaoRotulo === def.acaoRotulo && metaAntiga === def.meta) return m;
+    return { ...def, progresso: ajustado, resgatada: false };
+  });
 }
 
 export function garantirEstadoIdle(save, agoraMs = Date.now()) {
@@ -480,8 +487,9 @@ export function calcularStatusDetalhado(save, agoraMs = Date.now()) {
   const atk = Math.round((baseAtk + attrAtk) * (1 + codex.atkPct / 100));
   const def = Math.round(baseDef + attrDef);
   const capturaExtra = 0;
-  const xpMult = multiplicadorXpDomador(idle.jogador);
-  const goldMult = multiplicadorOuroDomador(idle.jogador);
+  const farmRel = bonusFarmReliquias(save);
+  const xpMult = multiplicadorXpDomador(idle.jogador) * (1 + farmRel.xp);
+  const goldMult = multiplicadorOuroDomador(idle.jogador) * (1 + farmRel.ouro);
   const pontosDisponiveis = pontosDomadorDisponiveis(save, agoraMs);
 
   return {
@@ -503,7 +511,7 @@ export function calcularStatusDetalhado(save, agoraMs = Date.now()) {
       { nome: 'HP Máximo', total: hpMax, detalhe: `Base Nv.${nivel} (${baseHp}) + VIT (${attrHp}) + Codex (+${codex.hpPct}%)` },
       { nome: 'Ataque', total: atk, detalhe: `Base Nv.${nivel} (${baseAtk}) + FOR/MEN (${attrAtk}) + Codex (+${codex.atkPct}%)` },
       { nome: 'Defesa', total: def, detalhe: `Base Nv.${nivel} (${baseDef}) + VIT (${attrDef})` },
-      { nome: 'Multiplicadores (VIN/SOR)', total: `XP ×${xpMult.toFixed(2)} · Gold ×${goldMult.toFixed(2)}`, detalhe: `VIN (+${Math.round((xpMult - 1) * 100)}% XP) · SOR (+${Math.round((goldMult - 1) * 100)}% Gold)` },
+      { nome: 'Multiplicadores (Domador e Relíquias)', total: `XP ×${xpMult.toFixed(2)} · Gold ×${goldMult.toFixed(2)}`, detalhe: `Domador + Relíquias: +${Math.round((xpMult - 1) * 100)}% XP · +${Math.round((goldMult - 1) * 100)}% Gold` },
       { nome: 'Sanidade', total: `${idle.jogador.sanidade}/100`, detalhe: `Faixa atual: ${banda.name}` },
     ],
   };
@@ -591,7 +599,7 @@ function resolverAbateAutoDireto(save, monstro, rng = Math.random, agoraMs = Dat
   const docesIdle = talvezDoce(save, 'idle', rng, new Date(agoraMs));
 
   let ovoDrop = false;
-  if (idle.autoCaca.coletarOvos && sortearOvo(rng, OVOS.fatorDrop)) {
+  if (idle.autoCaca.coletarOvos && sortearOvo(rng, OVOS.fatorDrop * (1 + bonusFarmReliquias(save).drop))) {
     ovoDrop = true;
     idle.mochila.ovos.push({ especie: monstro.especie, forma: 'natural', obtidoEm: agoraMs });
     avancarDiaria(idle, 'ovos', 1);
@@ -635,11 +643,12 @@ export function calcularGanhoOffline(save, nivelArea = 6, agoraMs = Date.now(), 
   const codex = bonusCodex(idle);
   const nv = Math.max(1, Number(nivelArea) || 1);
   const abates = Math.max(1, Math.floor(minutos * XP_IDLE_CFG.offlineAbatesPorMinuto));
-  const gold = Math.round(abates * (12 + nv * 2.5));
+  const farmRel = bonusFarmReliquias(save);
+  const gold = Math.round(abates * (12 + nv * 2.5) * (1 + farmRel.ouro));
   const xp = Math.max(1, Math.round(abates * (XP_IDLE_CFG.offlineDomadorBase + nv * XP_IDLE_CFG.offlineDomadorPorNivel) * st.xpMult));
   const xpOniricos = Math.max(1, Math.round(abates * (XP_IDLE_CFG.offlineOniricoBase + nv * XP_IDLE_CFG.offlineOniricoPorNivel) * st.xpMult));
   let ovos = 0;
-  for (let i = 0; i < abates; i++) if (sortearOvo(rng, OVOS.fatorDrop)) ovos++;
+  for (let i = 0; i < abates; i++) if (sortearOvo(rng, OVOS.fatorDrop * (1 + farmRel.drop))) ovos++;
   const colheitaDia = Object.values(gatherDay('minerar', 2)).reduce((a, b) => a + b, 0) || 12;
   const colheitaFazenda = save.desbloqueios?.fazenda
     ? Math.max(1, Math.round(colheitaDia * (minutos / 1440) * (1 + codex.fazendaPct / 100)))
@@ -718,8 +727,8 @@ export function resgatarDiaria(save, id, agoraMs = Date.now()) {
   return m;
 }
 
-export function trocarMissaoDiaria(save, id) {
-  const idle = garantirEstadoIdle(save);
+export function trocarMissaoDiaria(save, id, agoraMs = Date.now()) {
+  const idle = garantirEstadoIdle(save, agoraMs);
   if (idle.diarias.rerollsRestantes <= 0) return { ok: false, motivo: 'Sem trocas restantes hoje.' };
   const idx = idle.diarias.itens.findIndex((x) => x.id === id);
   if (idx < 0 || idle.diarias.itens[idx].resgatada) return { ok: false, motivo: 'Missão indisponível para troca.' };

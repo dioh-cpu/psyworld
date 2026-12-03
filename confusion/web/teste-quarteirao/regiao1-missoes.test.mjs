@@ -106,13 +106,13 @@ test('Missões de marco: ganchos, categorias, coleta única, selo pendente e per
   assert.equal(coletarMarco(s, 'marco_torre_el_50').premio.diamantes, 100);
   assert.equal(coletarMarco(s, 'marco_torre_unica_10').premio.fragmentoEscolha, 1);
   assert.equal(s.idle.armasUnicas.escolhasPendentes, 1);
-  assert.equal(coletarMarco(s, 'marco_3_nv_100').premio.ticketsSemanais, 1);
-  assert.equal(coletarMarco(s, 'marco_6_estrelas').premio.ticketsSemanais, 1);
+  assert.equal(coletarMarco(s, 'marco_3_nv_100').premio.ticketsPermanentes, 1);
+  assert.equal(coletarMarco(s, 'marco_6_estrelas').premio.ticketsPermanentes, 1);
   assert.equal(coletarMarco(s, 'marco_rel_conj_4').premio.diamantes, 50);
-  assert.equal(coletarMarco(s, 'marco_rel_mais_15').premio.poReforco, 20);
+  assert.equal(coletarMarco(s, 'marco_rel_mais_15').premio.moedasCalabouco, 20);
   assert.equal(coletarMarco(s, 'marco_arma_unica_1').premio.diamantes, 100);
   assert.equal(coletarMarco(s, 'marco_col_30').premio.ticketsPermanentes, 3);
-  assert.ok(expDe(s).ticketsSemanais >= 2);
+  assert.equal(expDe(s).ticketsSemanais || 0, 0);
   assert.ok(s.idle.armasUnicas.liberadasPorNivel100.Brasinha);
 
   const grupos = listarMarcosPorCategoria(s);
@@ -352,4 +352,49 @@ test('Maré vincula vitória aos Batedores ou à Guarda; replay, derrota e recar
   s = desserializarEstado(serializarEstado(s));
   assert.equal(rels().length,1);
   assert.equal(s.recompensas.diamantes,30);
+});
+
+
+test('Marcos do Permanente contam invocações reais, inclusive cópias, aos 100/150 e sem pagar de novo', () => {
+  const s = novoSave(), e = expDe(s);
+  e.tickets = 0;
+  e.pulls = 99;
+  s.idle.hw = { total: 200 };
+  s.idle.calaboucos = { pulls: 400, invocacoes: 400 };
+  const marco = (save) => listarMarcosPorCategoria(save).Invocações[0];
+  assert.equal(marco(s).atual, 99);
+  assert.equal(marco(s).pronto, false);
+  assert.equal(coletarMarco(s, marco(s).id).ok, false);
+  assert.equal(invocarMultiplo(s, 1, () => 0.1).qtd, 1);
+  assert.equal(marco(s).meta, 100);
+  assert.equal(marco(s).pronto, true);
+  assert.equal(coletarMarco(s, marco(s).id).premio.ticketsPermanentes, 5);
+  const salvo = desserializarEstado(serializarEstado(s));
+  const es = expDe(salvo);
+  assert.equal(es.tickets, 5);
+  assert.equal(coletarMarco(salvo, 'marco_invocacoes_permanentes_100').jaColetado, true);
+  es.pulls = 149;
+  assert.equal(marco(salvo).meta, 150);
+  assert.equal(marco(salvo).pronto, false);
+  assert.equal(invocarMultiplo(salvo, 1, () => 0.1).qtd, 1);
+  assert.equal(marco(salvo).pronto, true);
+  assert.equal(coletarMarco(salvo, marco(salvo).id).premio.ticketsPermanentes, 5);
+  assert.equal(es.tickets, 10);
+  assert.equal(marco(salvo).meta, 200);
+  assert.equal(marco(salvo).pronto, false);
+});
+
+test('Saves antigos cobram 5 por faixa já atingida, sem alterar os Marcos da Coleção', () => {
+  const s = novoSave(), e = expDe(s);
+  e.pulls = 260;
+  e.tickets = 0;
+  const { Coleção: colecao, Invocações: [m] } = listarMarcosPorCategoria(s);
+  assert.deepEqual(colecao.map(x => [x.meta, x.premio.ticketsPermanentes]), [[10,1],[30,3],[60,5]]);
+  assert.equal(m.meta, 250);
+  assert.equal(m.premio.ticketsPermanentes, 20);
+  assert.equal(coletarMarco(s, m.id).premio.ticketsPermanentes, 20);
+  assert.equal(coletarMarco(s, m.id).jaColetado, true);
+  assert.equal(coletarMarco(s, 'marco_invocacoes_permanentes_150').jaColetado, true);
+  assert.equal(coletarMarco(s, 'marco_invocacoes_permanentes_300').ok, false);
+  assert.equal(e.tickets, 20);
 });

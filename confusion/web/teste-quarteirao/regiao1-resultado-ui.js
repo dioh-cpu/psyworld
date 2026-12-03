@@ -247,6 +247,7 @@ export function mostrarResultadoBatalha(op = {}) {
       </div>`
     : '';
 
+  const irAoDomadorMini = !venceu && op.origem === 'campanha-mini' && op.dicaPrimeiraDerrota && typeof op.onDomadorMini === 'function';
   const tempoEsgotado = !venceu && (op.tempoEsgotado || op.motivo === 'limite_rodadas' || window.__cwFimMotivo === 'limite_rodadas');
   window.__cwFimMotivo = null;
   let gratis = 0;
@@ -310,7 +311,8 @@ export function mostrarResultadoBatalha(op = {}) {
       ${op.podeProxima ? `<button class="rb-btn pri" data-rb-prox="1">${esc(op.rotuloProxima || 'Próxima fase agora →')}</button>` : ''}
       ${op.podeRepetir ? `<button class="rb-btn" data-rb-rep="1">🔁 Repetir</button>` : ''}
       ${vitoriaMini && op.onEquipeMini ? '<button class="rb-btn" data-rb-equipe="1">Equipe</button>' : ''}
-      <button class="rb-btn ${op.podeProxima ? '' : 'pri'}" data-rb-voltar="1" ${op.destaqueVoltar ? setaTutorial() : ''}>${esc(op.rotuloVoltar || '🏠 Voltar ao Refúgio')}</button>
+      ${irAoDomadorMini ? '<button type="button" class="rb-btn pri" data-rb-domador-mini="1" style="min-height:44px">Ir ao Domador</button>' : ''}
+      <button class="rb-btn ${op.podeProxima || irAoDomadorMini ? '' : 'pri'}" data-rb-voltar="1" ${op.destaqueVoltar ? setaTutorial() : ''}>${esc(op.rotuloVoltar || '🏠 Voltar ao Refúgio')}</button>
     </div>
     </div>
   </div>`;
@@ -375,6 +377,11 @@ export function mostrarResultadoBatalha(op = {}) {
     if (vitoriaMini && b.dataset.rbEquipe) {
       fecharResultadoBatalha();
       op.onEquipeMini?.();
+      return;
+    }
+    if (irAoDomadorMini && b.dataset.rbDomadorMini) {
+      fecharResultadoBatalha();
+      op.onDomadorMini();
       return;
     }
     if (b.dataset.rbIr) {

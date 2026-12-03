@@ -31,13 +31,13 @@ function textoPremioMarco(pr) {
   const p = [];
   if (pr.ouro) p.push(`🪙 ${pr.ouro}`);
   if (pr.diamantes) p.push(`💎 ${pr.diamantes}`);
-  if (pr.ticketsPermanentes) p.push(`🎟️ +${pr.ticketsPermanentes} Tickets`);
+  if (pr.ticketsPermanentes) p.push(`🎟️ +${pr.ticketsPermanentes} ${pr.ticketsPermanentes === 1 ? "Ticket Permanente" : "Tickets Permanentes"}`);
   if (pr.ticketsSemanais) p.push(`🎫 +${pr.ticketsSemanais} Semanais`);
   if (pr.pocao_xp_p) p.push(`🧪 XP P ×${pr.pocao_xp_p}`);
   if (pr.pocao_xp_m) p.push(`🧪 XP M ×${pr.pocao_xp_m}`);
   if (pr.pocao_xp_g) p.push(`🧪 XP G ×${pr.pocao_xp_g}`);
   if (pr.essencia) p.push(`💠 Essência ×${pr.essencia.qtd}`);
-  if (pr.poReforco) p.push(`✨ Pó Reforço ×${pr.poReforco}`);
+  if (pr.moedasCalabouco) p.push(`Moedas de Calabouço ×${pr.moedasCalabouco}`);
   if (pr.reliquia) p.push(`🏺 Relíquia ${pr.reliquia.raridade || ''}`);
   if (pr.fragmentoEscolha) p.push(`⚔️ Escolha Arma Única ×${pr.fragmentoEscolha}`);
   return p.join(' · ');
