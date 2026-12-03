@@ -1973,12 +1973,28 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     if (origem === 'campanhaMini') window.regiaoCampanhaMini?.suspenderParaEquipe(true);
   }
 
+  function mudarFiltroFusao(campo) {
+    if (painel !== 'torres' || aba !== 3 || !campo.matches('.fus-painel [data-fus-filtro]')) return false;
+    const filtro = campo.dataset.fusFiltro;
+    const pos = campo.tagName === 'INPUT' ? [campo.selectionStart, campo.selectionEnd] : null;
+    tratarCliqueTorres({ fusFiltro: filtro, fusValor: campo.value }, {
+      save: save(), salvar, mostrarToast, render, tela, batalhaBloqueando,
+      st: torresUi,
+    });
+    const novo = [...modal.querySelectorAll('.fus-painel [data-fus-filtro]')].find((el) => el.dataset.fusFiltro === filtro);
+    novo?.focus({ preventScroll: true });
+    if (pos && novo?.setSelectionRange) novo.setSelectionRange(...pos);
+    return true;
+  }
+  modal.addEventListener('compositionend', (e) => { mudarFiltroFusao(e.target); });
   modal.addEventListener('input', (e) => {
+    if (!e.isComposing && mudarFiltroFusao(e.target)) return;
     if (painel !== 'formacao' || !e.target.matches('[data-form-busca]')) return;
     buscaFormacao = e.target.value;
     atualizarBuscaFormacao();
   });
   modal.addEventListener('change', (e) => {
+    if (e.target.tagName === 'SELECT' && mudarFiltroFusao(e.target)) return;
     if (painel === 'missoes' && aba === 2 && e.target.matches('[data-mis-normal-cap]')) {
       missoesNormaisUi.capitulo = Number(e.target.value);
       missoesNormaisUi.fase = null;

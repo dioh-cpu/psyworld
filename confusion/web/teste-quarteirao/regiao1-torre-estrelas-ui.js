@@ -9,9 +9,11 @@ import {
   iniciarAndarTorreEstrelas,
   concluirAndarTorreEstrelas,
 } from './regiao1-torre-estrelas-regras.js';
-import { FUSAO_CFG, gruposFusao, fundir } from './regiao1-fusao-regras.js';
+import { FUSAO_CFG, gruposFusao, fundir, custoFusao, candidatosFusao, motivoBloqueioIngrediente, elementoPrimario } from './regiao1-fusao-regras.js';
 import { fragmentosMiticosDe, tierDe, estrelasDe, textoEstrelas, custoEvoluirEstrela, evoluirEstrela, corEstrela } from './regiao1-progressao.js';
 import { rotuloMutacao, mutacaoDe, MUTACAO_CFG, NOME_MUTACAO, DESCRICAO_MUTACAO } from './regiao1-mutacao-regras.js';
+import { ARTE_DA_ESPECIE } from '../species.js';
+import { arteDoIndividuo } from './regiao1-halloween-dados.js';
 import { NOME_ELEMENTO } from '../core.js';
 import { mostrarResultadoBatalha } from './regiao1-resultado-ui.js';
 
@@ -93,36 +95,156 @@ export function renderTorreEstrelas(save, st) {
     </div>`;
 }
 
+const FUS_CSS = `
+#modal-exp[data-tela="torres"] .exp-card:has(.fus-painel) > :is(.modal-head,.exp-abas,.exp-corpo){max-width:1220px}
+.fus-painel{--fus-txt:#eef6ff;display:grid;gap:12px;padding:clamp(6px,1vw,16px);color:var(--fus-txt);text-shadow:none}
+.fus-painel :is(header,.fus-selecao,.fus-colecao){border-radius:14px;background:#132638;padding:clamp(8px,1.4vw,16px);min-width:0}
+.fus-painel header{background:linear-gradient(120deg,#122332,#203346 68%,#244c4b);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 14px}
+.fus-painel :is(h4,h5,p){margin:0}.fus-painel h4{font-size:clamp(16px,2.4vw,24px);color:#f4faff}.fus-painel h5{font-size:15px;color:#f4faff}
+.fus-painel header p{flex-basis:100%;color:#cfe0ee;font-size:13px}
+.fus-painel .fus-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.36fr);gap:12px;align-items:start}
+.fus-painel .fus-selecao,.fus-painel .fus-colecao{display:grid;gap:8px}
+.fus-painel .fus-toplinha{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:5px}
+.fus-painel .fus-slots,.fus-painel .fus-inventario{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.fus-painel .fus-inventario{grid-template-columns:repeat(auto-fill,minmax(min(100%,112px),1fr))}
+.fus-painel :is(.fus-slot,.fus-item){position:relative;display:grid;gap:3px;justify-items:center;align-content:start;width:100%;min-width:0;min-height:44px;background:#1f3448;border:1px solid #527291;border-radius:10px;padding:6px;color:#eff9ff;box-sizing:border-box;text-align:center;white-space:normal;overflow-wrap:anywhere;font:inherit}
+.fus-painel .fus-slot[data-vazio]{border-style:dashed;background:#192d3e;color:#bdd0df}
+.fus-painel .fus-inventario button[aria-pressed=true]{border-color:#89e2cd;background:#214b4b;color:#f5fffd}
+.fus-painel .fus-item[aria-disabled=true]{background:#192a3a;color:#d7e2ea;cursor:not-allowed}
+.fus-painel .fus-arte{display:block;width:100%;height:clamp(46px,12dvh,104px);object-fit:contain;filter:drop-shadow(0 5px 7px #0009)}
+/* Only trim measured transparent padding of these exact stock PNGs. */
+.fus-painel img[src$="/mentauro/01.png"]{object-view-box:inset(31% 32% 7% 32%)}
+.fus-painel img[src$="/mangroe/01.png"]{object-view-box:inset(15% 27% 9% 28%)}
+.fus-painel .fus-slot .fus-arte{height:clamp(42px,10dvh,86px)}
+.fus-painel .fus-vazio-arte{display:grid;place-items:center;font-size:21px;color:#9fb6c9}
+.fus-painel img.fus-arte + .fus-vazio-arte{display:none}.fus-painel img.fus-arte[hidden] + .fus-vazio-arte{display:grid}
+.fus-painel .fus-filtros{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,103px),1fr));gap:5px}
+.fus-painel [data-fus-filtros-mais]{display:none}
+.fus-painel .fus-filtros label{display:grid;gap:2px;min-width:0;font-size:12px;color:#e4eff8}
+.fus-painel :is(select,input){width:100%;box-sizing:border-box;min-height:38px;background:#0f2030;border:1px solid #6a8ca7;color:#f1f8ff;border-radius:6px;padding:4px}
+.fus-painel :is(button,select,input,summary):focus-visible{outline:2px solid #a8e8ff;outline-offset:2px}
+.fus-painel .fus-acoes{display:flex;flex-wrap:wrap;gap:6px}.fus-painel .fus-acoes button{min-height:44px}
+.fus-painel small{font-size:11.5px;color:#cfdce6}
+.fus-painel [data-fus-resultado]{background:#193d3d;border-radius:9px;padding:8px 12px}
+@media(max-height:450px) and (orientation:landscape){
+  .fus-painel{gap:5px;padding:2px}
+  .fus-painel header{padding:5px 8px}
+  .fus-painel header p{font-size:11.5px}
+  .fus-painel .fus-layout{gap:5px}
+  .fus-painel .fus-selecao,.fus-painel .fus-colecao{gap:5px;padding:7px}
+  .fus-painel .fus-filtros{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .fus-painel .fus-filtros > :nth-child(n+4){grid-column:auto}
+  .fus-painel .fus-filtros:not([data-aberto]) > :nth-child(n+4){display:none}
+  .fus-painel [data-fus-filtros-mais]{display:block;justify-self:start;min-height:34px}
+  .fus-painel .fus-slot{padding:4px}
+  .fus-painel .fus-slot .fus-arte{height:34px}
+}
+@media(max-width:570px){.fus-painel .fus-layout{grid-template-columns:1fr}.fus-painel .fus-slots{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(pointer:coarse){.fus-painel :is(select,input){min-height:44px}}
+`;
+
+const fusArte = (m) => {
+  const url = m.arteForma || arteDoIndividuo(m) || m.arte || ARTE_DA_ESPECIE[m.especie];
+  return (url ? `<img class="fus-arte" src="../../../${esc(url)}" alt="" loading="lazy" decoding="async" onerror="this.hidden=true">` : '') +
+    '<span class="fus-arte fus-vazio-arte" aria-hidden="true">✦</span>';
+};
+const fusGrupo = (m) => `${m.especie}|${tierDe(m)}`;
+function escolhaFusao(save, st) {
+  const col = (save.idle?.equipe || []).filter((m) => m?.uid);
+  const ids = Array.isArray(st.fusIds) ? st.fusIds : [];
+  const membros = ids.map((uid) => col.find((m) => m.uid === uid)).filter(Boolean)
+    .filter((m, i, todos) => todos.findIndex((x) => x.uid === m.uid) === i && !motivoBloqueioIngrediente(save, m));
+  return membros.filter((m) => fusGrupo(m) === fusGrupo(membros[0])).slice(0, FUSAO_CFG.copias);
+}
+const fusNormalizar = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+
 export function renderFusao(save, st) {
-  const grupos = gruposFusao(save);
+  const col = (save.idle?.equipe || []).filter((m) => m?.uid);
+  const escolhidos = escolhaFusao(save, st);
+  const chave = escolhidos[0] ? fusGrupo(escolhidos[0]) : null;
+  const selecionado = new Set(escolhidos.map((m) => m.uid));
+  const metas = new Map(col.map((m) => [m.uid, { motivo: motivoBloqueioIngrediente(save, m), elemento: elementoPrimario(m.especie) }]));
   const ult = st.fusUltimo;
   const chanceMut = Object.values(MUTACAO_CFG.chances.fusaoRepetida).reduce((a, b) => a + b, 0);
-  const resultado = ult ? `<div style="${CAIXA};border-color:#fde68a" data-fus-resultado>
-      <b>✨ Nasceu ${esc(ult.especie)} T${ult.tier}</b>${SELO_MUT(ult)}
-      <div style="font-size:12px;margin-top:3px">${ult.repetiu ? (ult.mutacao ? `A espécie repetiu e veio com ${esc(NOME_MUTACAO[ult.mutacao])}: ${esc(DESCRICAO_MUTACAO[ult.mutacao])}.` : 'A espécie repetiu, mas sem mutação desta vez.') : 'Espécie nova para a coleção do mesmo elemento.'}${ult.shiny ? ' Saiu Shiny: +30% de HP, ATQ e DEF.' : ''}</div>
-    </div>` : '';
-  const cards = grupos.length ? grupos.map((g) => {
-    const chave = `${g.especie}|${g.tier}`;
-    const confirmando = st.fusConfirmar === chave;
-    const sug = g.membros.slice(0, FUSAO_CFG.copias);
-    const temOuro = (save.recompensas?.gold || 0) >= g.custo;
-    const nomes = g.candidatos.map((n) => (n === g.especie ? `<b>${esc(n)}</b>` : esc(n))).join(', ');
-    return `<div style="${CAIXA}" class="fus-card" data-fus-grupo="${esc(chave)}">
-      <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center">
-        <b style="color:#fde68a">${esc(g.especie)} · T${g.tier} · ${esc(NOME_ELEMENTO[g.elemento] || g.elemento)}</b>
-        <span class="tag">${g.qtd} cópias livres · ${num(g.custo)}g</span>
-      </div>
-      <div style="font-size:11.5px;margin:5px 0">Pode sair (${g.candidatos.length}, chance igual de ${pct(1 / g.candidatos.length)}): ${nomes}. Se sair ${esc(g.especie)} de novo, ${pct(chanceMut)} de chance de mutação e ${pct(MUTACAO_CFG.chancesShiny.fusaoRepetida)} de Shiny.</div>
-      ${confirmando
-        ? `<div style="font-size:12px;margin-bottom:5px">Consome: ${sug.map((m) => `${esc(m.especie)} Nv.${m.nivel || 1}`).join(', ')}.</div>
-           <div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn-pri" data-fus-confirmar="${esc(chave)}">✅ Confirmar fusão</button><button class="btn-sec" data-fus-cancelar="1">Cancelar</button></div>`
-        : `<button class="${temOuro ? 'btn-pri' : 'btn-sec'}" data-fus-fundir="${esc(chave)}" ${temOuro ? '' : 'disabled'}>🔮 Fundir 4 cópias</button>${temOuro ? '' : ` <small>Falta ouro (${num(g.custo)}g).</small>`}`}
-    </div>`;
-  }).join('') : `<div style="${CAIXA}" data-fus-vazio><p style="margin:0;font-size:12px">Nenhuma espécie com 4 cópias livres. Não contam: Oníricos na formação ativa, o inicial, cópias com estrelas e Oníricos de Halloween ou do Passe.</p></div>`;
-  return `<div style="${CAIXA}" class="fus-topo">
-      <b style="color:#fde68a">🔮 Fusão</b> <span class="tag">${num(save.recompensas?.gold)}g</span>
-      <p style="margin:6px 0 0;font-size:12px">Junte 4 cópias da mesma espécie e tier para gerar 1 Onírico aleatório do mesmo tier e do mesmo elemento. Custo: ${Object.entries(FUSAO_CFG.ouroPorTier).map(([t, v]) => `T${t} ${num(v)}g`).join(' · ')}.</p>
-    </div>${resultado}${cards}`;
+  const resultado = ult ? `<div data-fus-resultado role="status"><b>✨ Nasceu ${esc(ult.especie)} T${ult.tier}</b>${SELO_MUT(ult)}
+    <p>${ult.repetiu ? (ult.mutacao ? `Espécie repetida com ${esc(NOME_MUTACAO[ult.mutacao])}: ${esc(DESCRICAO_MUTACAO[ult.mutacao])}.` : 'Espécie repetida, sem Mutação desta vez.') : 'Outra espécie compatível com o elemento.'}${ult.shiny ? ' Saiu Shiny: +30% de HP, ATQ e DEF.' : ''}</p></div>` : '';
+  const custo = chave ? custoFusao(tierDe(escolhidos[0])) : 0;
+  const ouro = Number(save.recompensas?.gold || 0);
+  const pronto = escolhidos.length === FUSAO_CFG.copias && ouro >= custo;
+  const assinatura = JSON.stringify(escolhidos.map((m) => m.uid));
+  const confirmando = pronto && st.fusConfirmar === assinatura;
+  const candidatos = chave ? candidatosFusao(escolhidos[0].especie, tierDe(escolhidos[0])) : [];
+  const slots = Array.from({ length: FUSAO_CFG.copias }, (_, i) => {
+    const m = escolhidos[i];
+    return m ? `<button type="button" class="fus-slot" data-fus-item="${esc(m.uid)}" aria-label="Tirar ${esc(m.especie)} nível ${m.nivel || 1} da vaga ${i + 1}">${fusArte(m)}<b>${esc(m.especie)}</b><small>T${tierDe(m)} · Nv.${m.nivel || 1} · Tirar</small></button>`
+      : `<div class="fus-slot" data-vazio><span class="fus-arte fus-vazio-arte" aria-hidden="true">+</span><b>Vaga ${i + 1}</b><small>Vazia</small></div>`;
+  }).join('');
+  const f = st.fusFiltros || {};
+  const sel = (k, titulo, lista, padrao = '') => `<label>${titulo}<select aria-label="${esc(titulo)}" data-fus-filtro="${k}">${lista.map(([v, t]) => `<option value="${esc(v)}" ${String(f[k] ?? padrao) === String(v) ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`;
+  const elementos = [...new Set([...metas.values()].map((x) => x.elemento))]
+    .sort((a,b) => (NOME_ELEMENTO[a] || a).localeCompare(NOME_ELEMENTO[b] || b, 'pt-BR'));
+  const filtrados = col.filter((m) => {
+    const { motivo, elemento } = metas.get(m.uid);
+    if (f.busca && !fusNormalizar(m.especie).includes(fusNormalizar(f.busca))) return false;
+    if (f.tier && tierDe(m) !== Number(f.tier)) return false;
+    if (f.elemento && elemento !== f.elemento) return false;
+    if (f.estrelas && estrelasDe(m) !== Number(f.estrelas)) return false;
+    if (f.nivel && (Number(m.nivel) || 1) !== Number(f.nivel)) return false;
+    if (f.estado === 'livres' && (motivo || chave && fusGrupo(m) !== chave) || f.estado === 'bloqueados' && !(motivo || chave && fusGrupo(m) !== chave)) return false;
+    return true;
+  }).sort((a,b) => (f.ordem === 'alto' ? (b.nivel || 1) - (a.nivel || 1) : f.ordem === 'baixo' ? (a.nivel || 1) - (b.nivel || 1) : 0)
+    || a.especie.localeCompare(b.especie,'pt-BR') || (a.nivel || 1) - (b.nivel || 1));
+  const opcoesNum = (dados, atual, rotulo) =>
+    [...new Set([...dados, Number(atual)].filter((n) => n > 0))].sort((a,b)=>a-b).map((n) => [n, rotulo(n)]);
+  const limite = Math.max(48, Number(st.fusLimite) || 0);
+  const cartas = filtrados.slice(0, limite).map((m) => {
+    const { motivo, elemento } = metas.get(m.uid);
+    const escolhido = selecionado.has(m.uid);
+    const bloqueio = !escolhido && (motivo || (chave && fusGrupo(m) !== chave ? 'Espécie ou tier diferente dos espaços preenchidos.' : escolhidos.length >= FUSAO_CFG.copias ? 'As quatro vagas estão preenchidas.' : null));
+    return `<button type="button" class="fus-item" data-fus-item="${esc(m.uid)}" aria-pressed="${escolhido}" aria-disabled="${Boolean(bloqueio)}">${fusArte(m)}<b>${esc(m.especie)}</b><small>T${tierDe(m)} · Nv.${m.nivel || 1} · ${estrelasDe(m)}★</small><small>${esc(NOME_ELEMENTO[elemento] || elemento)}</small>${escolhido ? '<small>✓ Selecionado</small>' : bloqueio ? `<small>🔒 ${esc(bloqueio)}</small>` : ''}</button>`;
+  }).join('');
+  const grupos = gruposFusao(save);
+  return `<style>${FUS_CSS}</style><section class="fus-painel" aria-label="Fusão de Oníricos">
+    <header><h4>🔮 Fusão de Oníricos</h4><b>${num(ouro)} ouro</b><p>Escolha 4 cópias livres da mesma espécie e tier. O resultado mantém o tier; o sorteio usa o elemento principal dos ingredientes.</p></header>
+    ${resultado}
+    <div class="fus-layout">
+      <section class="fus-selecao" aria-label="Ingredientes da fusão">
+        <div class="fus-toplinha"><h5>Ingredientes</h5><b role="status">${escolhidos.length}/${FUSAO_CFG.copias}</b></div>
+        <div class="fus-slots">${slots}</div>
+        ${chave ? `<p><b>Custo: ${num(custo)} ouro</b>${ouro < custo ? ` · Faltam ${num(custo - ouro)}` : ''}</p>` : `<small>Custo por tier: ${Object.entries(FUSAO_CFG.ouroPorTier).map(([t, v]) => `T${t} ${num(v)}`).join(' · ')} ouro</small>`}
+        ${candidatos.length ? `<details><summary>Resultados possíveis · ${candidatos.length} com ${pct(1 / candidatos.length)} cada</summary><p>${candidatos.map(esc).join(', ')}.</p><p>Se repetir a espécie, ${pct(chanceMut)} de Mutação e ${pct(MUTACAO_CFG.chancesShiny.fusaoRepetida)} de Shiny.</p></details>` : ''}
+        ${confirmando ? `<p role="status">Esta fusão consome as 4 cópias escolhidas e ${num(custo)} ouro.</p><div class="fus-acoes"><button class="btn-pri" type="button" data-fus-confirmar="1">Confirmar fusão</button><button class="btn-sec" type="button" data-fus-cancelar="1">Cancelar</button></div>`
+         : `<div class="fus-acoes"><button class="btn-pri" type="button" data-fus-fundir="1" ${pronto ? '' : 'disabled'}>Revisar fusão</button>${chave ? '<button class="btn-sec" type="button" data-fus-limpar="1">Limpar vagas</button>' : ''}</div>`}
+      </section>
+      <section class="fus-colecao" aria-label="Coleção de Oníricos">
+        <div class="fus-toplinha"><h5>Coleção</h5><small>${filtrados.length} de ${col.length}</small></div>
+        <div class="fus-filtros" id="fus-filtros"${st.fusMaisFiltros ? ' data-aberto' : ''}>
+          <label>Espécie<input type="search" data-fus-filtro="busca" value="${esc(f.busca || '')}" placeholder="Buscar"></label>
+          ${sel('tier','Tier',[['','Todos'],...[1,2,3,4,5].map((t) => [t,`T${t}`])])}
+          ${sel('elemento','Elemento',[['','Todos'],...elementos.map((el) => [el,NOME_ELEMENTO[el] || el])])}
+          ${sel('estrelas','Estrelas',[['','Todas'],...opcoesNum(col.map((m)=>estrelasDe(m)),f.estrelas,(n)=>`${n}★`)])}
+          ${sel('nivel','Nível',[['','Todos'],...opcoesNum(col.map((m)=>Number(m.nivel)||1),f.nivel,(n)=>`Nv. ${n}`)])}
+          ${sel('ordem','Ordenar nível',[['','Espécie'],['alto','Maior primeiro'],['baixo','Menor primeiro']])}
+          ${sel('estado','Disponibilidade',[['','Todos'],['livres','Livres / compatíveis'],['bloqueados','Bloqueados']])}
+        </div>
+        <button class="btn-sec" type="button" data-fus-filtros-mais="1" aria-controls="fus-filtros" aria-expanded="${Boolean(st.fusMaisFiltros)}">${st.fusMaisFiltros ? 'Menos filtros' : 'Mais filtros'}${Object.values({nivel:f.nivel,estrelas:f.estrelas,ordem:f.ordem,estado:f.estado}).some(Boolean) ? ' · ativos' : ''}</button>
+        ${grupos.length ? '' : '<small data-fus-vazio>Nenhuma espécie com 4 cópias livres. O inicial, membros da formação ativa, cópias acima de 1★ e exclusivos de Halloween/Passe são protegidos.</small>'}
+        <div class="fus-inventario">${cartas || '<p>Nenhum Onírico neste filtro.</p>'}</div>
+        ${filtrados.length > limite ? `<button class="btn-sec" type="button" data-fus-mais="1">Mostrar mais (${filtrados.length - limite})</button>` : ''}
+      </section>
+    </div>
+  </section>`;
+}
+
+function renderFusaoComFoco(render, seletor, uid = null) {
+  const origem = typeof document !== 'undefined' ? document.activeElement : null;
+  const tinhaFoco = Boolean(origem?.closest('.fus-painel'));
+  render();
+  if (!tinhaFoco) return;
+  const alvos = [...document.querySelectorAll(seletor)];
+  const alvo = alvos.find((b) => uid == null || b.dataset.fusItem === uid)
+    || document.querySelector('.fus-painel [data-fus-filtro="busca"]');
+  alvo?.focus({ preventScroll:true });
 }
 
 export function tratarCliqueTorreEstrelas(d, { save, salvar, mostrarToast, render, tela, batalhaBloqueando, aliadosDoSave, st }) {
@@ -135,15 +257,48 @@ export function tratarCliqueTorreEstrelas(d, { save, salvar, mostrarToast, rende
     render();
     return true;
   }
-  if (d.fusFundir) { st.fusConfirmar = d.fusFundir; render(); return true; }
-  if (d.fusCancelar) { st.fusConfirmar = null; render(); return true; }
+  if (d.fusFiltro) {
+    if (!Object.hasOwn({ busca:1, tier:1, elemento:1, estrelas:1, nivel:1, ordem:1, estado:1 }, d.fusFiltro)) return true;
+    (st.fusFiltros ||= {})[d.fusFiltro] = String(d.fusValor || '');
+    st.fusLimite = 0; render(); return true;
+  }
+  if (d.fusFiltrosMais) { st.fusMaisFiltros = !st.fusMaisFiltros; renderFusaoComFoco(render, '.fus-painel [data-fus-filtros-mais]'); return true; }
+  if (d.fusMais) { st.fusLimite = Math.max(48, Number(st.fusLimite) || 0) + 48; render(); return true; }
+  if (d.fusItem) {
+    const escolhidos = escolhaFusao(save, st);
+    const ids = escolhidos.map((m) => m.uid);
+    const i = ids.indexOf(d.fusItem);
+    if (i >= 0) ids.splice(i, 1);
+    else {
+      const m = (save.idle?.equipe || []).find((x) => x.uid === d.fusItem);
+      const motivo = motivoBloqueioIngrediente(save, m)
+        || (escolhidos[0] && fusGrupo(m) !== fusGrupo(escolhidos[0]) ? 'Escolha a mesma espécie e tier.' : null)
+        || (ids.length >= FUSAO_CFG.copias ? 'As quatro vagas estão ocupadas.' : null);
+      if (motivo) { mostrarToast(motivo); return true; }
+      ids.push(m.uid);
+    }
+    st.fusIds = ids; st.fusConfirmar = null;
+    renderFusaoComFoco(render, '.fus-painel .fus-inventario [data-fus-item]', d.fusItem); return true;
+  }
+  if (d.fusLimpar) { st.fusIds = []; st.fusConfirmar = null; render(); return true; }
+  if (d.fusFundir) {
+    const membros = escolhaFusao(save, st);
+    if (membros.length !== FUSAO_CFG.copias || (save.recompensas?.gold || 0) < custoFusao(tierDe(membros[0]))) return true;
+    st.fusConfirmar = JSON.stringify(membros.map((m) => m.uid));
+    renderFusaoComFoco(render, '.fus-painel [data-fus-confirmar]'); return true;
+  }
+  if (d.fusCancelar) { st.fusConfirmar = null; renderFusaoComFoco(render, '.fus-painel [data-fus-fundir]'); return true; }
   if (d.fusConfirmar) {
-    const g = gruposFusao(save).find((x) => `${x.especie}|${x.tier}` === d.fusConfirmar);
+    const ids = escolhaFusao(save, st).map((m) => m.uid);
+    const esperado = st.fusConfirmar;
     st.fusConfirmar = null;
-    if (!g) { mostrarToast('As cópias mudaram. Tente de novo.'); render(); return true; }
-    const r = fundir(save, g.sugeridos);
+    if (ids.length !== FUSAO_CFG.copias || esperado !== JSON.stringify(ids)) {
+      mostrarToast('As cópias mudaram. Revise antes de confirmar.'); render(); return true;
+    }
+    const r = fundir(save, ids);
     if (r.ok) {
       salvar();
+      st.fusIds = [];
       st.fusUltimo = { ...r.onirico, repetiu: r.repetiu };
       mostrarToast(`🔮 Fusão concluída: ${r.onirico.especie} T${r.onirico.tier}${r.mutacao ? ` com ${NOME_MUTACAO[r.mutacao]}` : ''}${r.shiny ? ' ✦ Shiny' : ''}!`);
     } else mostrarToast(r.motivo);
