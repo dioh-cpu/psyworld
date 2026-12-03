@@ -4,7 +4,8 @@ import { criarEstadoInicial, serializarEstado, desserializarEstado } from './reg
 import { calaboucosDe } from './regiao1-calaboucos-regras.js';
 import { reliquiasDe, valorPrincipalNoNivel, SECUNDARIOS_POR_RARIDADE } from './regiao1-reliquias-regras.js';
 import { BANNER_RELIQUIAS_OURO, ELEMENTOS_BANNER_RELIQUIAS_OURO, estadoBannerReliquiasOuro, invocarReliquiasOuro, sortearRaridadeReliquiaOuro } from './regiao1-banner-reliquias-ouro-regras.js';
-import { renderizarPainelReliquias, tratarCliqueReliquias } from './regiao1-reliquias-ui.js';
+import { renderizarPainelReliquias } from './regiao1-reliquias-ui.js';
+import { renderizarBannerReliquiasOuro, tratarCliqueBannerReliquiasOuro } from './regiao1-banner-reliquias-ouro-ui.js';
 
 test('Sorteio Gold usa exatamente 60/30/10 e nunca gera Épica, Lendária ou Mítica', () => {
   assert.deepEqual(BANNER_RELIQUIAS_OURO.chances, { comum:60,incomum:30,rara:10 });
@@ -61,21 +62,24 @@ test('Lote completo gera atributos atuais e persiste só o Ouro, sem duplicar ID
   assert.equal(salvo.idle.reliquias.bolsa.filter(it=>it.fonte==='banner-reliquias-ouro').length,10);
 });
 
-test('A Bolsa exibe as chances e bloqueia nova compra enquanto o resultado está aberto', () => {
+test('A Bolsa só tem o atalho; o Cofre exibe as chances e bloqueia nova compra enquanto o resultado está aberto', () => {
   const s=criarEstadoInicial(), st={}; s.recompensas.gold=100000;
   let salvos=0;
   const ctx={save:s,st,salvar:()=>salvos++,render:()=>{},mostrarToast:()=>{}};
   const d={relOuroInvocar:'1'};
-  assert.match(renderizarPainelReliquias(s,0,st),/60% Comum · 30% Incomum · 10% Rara/);
+  const bolsa = renderizarPainelReliquias(s,0,st);
+  assert.match(bolsa,/data-rel-invocar-abrir/);
+  assert.doesNotMatch(bolsa,/data-rel-ouro-invocar|cal-altar-ametista/);
+  assert.match(renderizarBannerReliquiasOuro(s,st),/60% Comum · 30% Incomum · 10% Rara/);
   assert.doesNotMatch(renderizarPainelReliquias(s,1,st),/data-rel-ouro-invocar/);
   assert.equal(estadoBannerReliquiasOuro(s).ok,true);
-  tratarCliqueReliquias(d,ctx);
-  tratarCliqueReliquias(d,ctx);
+  tratarCliqueBannerReliquiasOuro(d,ctx);
+  tratarCliqueBannerReliquiasOuro(d,ctx);
   assert.equal(salvos,1);
   assert.equal(s.recompensas.gold,50000);
-  assert.match(renderizarPainelReliquias(s,0,st),/10 relíquias enviadas à bolsa/);
-  tratarCliqueReliquias({relOuroFechar:'1'},ctx);
-  tratarCliqueReliquias(d,ctx);
+  assert.match(renderizarBannerReliquiasOuro(s,st),/10 relíquias enviadas à bolsa/);
+  tratarCliqueBannerReliquiasOuro({relOuroFechar:'1'},ctx);
+  tratarCliqueBannerReliquiasOuro(d,ctx);
   assert.equal(salvos,2);
   assert.equal(s.recompensas.gold,0);
 });

@@ -154,72 +154,16 @@ const CSS = `
 @media (max-width:580px) { .cal-dg .cal-dg-layout { grid-template-columns:minmax(0,1fr); grid-template-areas:"locais" "andar" "inimigos"; } }
 `;
 
-export function renderizarPainelCalaboucos(save, st) {
-  observarRetratosCalaboucos();
+// Usado tanto no Calabouço quanto no atalho "Invocar relíquias".
+export function renderizarAltarAmetista(save, st, cal) {
   const c = calaboucosDe(save);
   const bolsa = reliquiasDe(save);
-  const elFiltro = ELEMENTOS.includes(st.elementoFiltro) ? st.elementoFiltro : 'todos';
-  const locais = elFiltro === 'todos' ? CALABOUCOS_CATALOGO : CALABOUCOS_CATALOGO.filter((x) => x.elementos.includes(elFiltro));
-  const cal = locais.find((x) => x.id === st.calId) || locais[0];
   const bloqueioLocal = bloqueioCalabouco(save, cal.id);
-  const maior = Number(c.maiorNivel[cal.id]) || 0;
-  const nvSel = Math.max(1, Math.min(CALABOUCOS_CFG.maxNiveis, st.nivel || maior + 1));
-  const nvDef = cal.niveis[nvSel - 1];
-  const desbl = nivelCalaboucoDesbloqueado(save, cal.id, nvSel);
-  const rapidaOk = podeBatalhaRapidaCalabouco(save, cal.id, nvSel);
   const preco = CALABOUCOS_CFG.custoInvocacaoReliquia;
   const faltam = Math.max(0, preco - c.moedas);
   const recebida = st.ultimaInvocacao?.calId === cal.id ? st.ultimaInvocacao.reliquia : null;
   const lotada = bolsa.bolsa.length >= bolsa.capacidade;
-  const soma = Object.values(nvDef.pesosRaridade).reduce((total, p) => total + p, 0);
-  const filtro = (el, nome) => `<button type="button" class="${elFiltro === el ? 'btn-pri' : 'btn-sec'}" data-cal-filtro-el="${el}" aria-pressed="${elFiltro === el}">${el !== 'todos' ? `<img src="${icoEl(el)}" alt="" loading="lazy" onerror="this.hidden=true">` : ''}${esc(nome)}</button>`;
-
-  return `<style>${CSS}</style><section class="cal-dg" aria-label="Calabouços de Relíquias">
-    <header class="cal-dg-banner"><div><h3>Calabouços de Relíquias</h3><p>${CALABOUCOS_CATALOGO.length} locais · ${ELEMENTOS.length} elementos · ${CALABOUCOS_CFG.maxNiveis} andares por local</p></div>
-      <strong class="cal-dg-saldo">🪙 ${c.moedas.toLocaleString('pt-BR')} moedas de calabouço</strong></header>
-    <div class="cal-dg-layout">
-      <aside class="cal-dg-catalogo" aria-label="Locais e filtros">
-        <h4>Escolha um local</h4><p>Vários elementos podem levar ao mesmo local. O filtro não muda os elementos sorteados.</p>
-        <div class="cal-dg-filtros" role="group" aria-label="Filtrar locais por elemento">${filtro('todos','Todos')} ${ELEMENTOS.map((el) => filtro(el,nomeEl(el))).join('')}</div>
-        <div class="cal-dg-locais">${locais.map((x) => `<button type="button" class="cal-dg-local ${x.id === cal.id ? 'btn-pri' : 'btn-sec'}" data-cal-id="${esc(x.id)}" aria-pressed="${x.id === cal.id}">
-          <strong>${esc(x.nome)}</strong><small>${esc(x.elementos.map(nomeEl).join(' · '))}</small><small>${bloqueioCalabouco(save, x.id) ? '🔒 Capítulo 8' : `${Number(c.maiorNivel[x.id]) || 0}/${CALABOUCOS_CFG.maxNiveis} andares vencidos`}</small></button>`).join('')}</div>
-      </aside>
-      <article class="cal-dg-andar" aria-label="Andar e recompensas">
-        <header><h4>${esc(cal.nome)} · Andar ${nvSel}</h4>${!desbl ? '<span>🔒 Bloqueado</span>' : ''}</header>
-        <div class="cal-dg-niveis" role="group" aria-label="Escolher andar">${cal.niveis.map((n) => {
-          const aberto = nivelCalaboucoDesbloqueado(save, cal.id, n.nivel);
-          const rapido = podeBatalhaRapidaCalabouco(save, cal.id, n.nivel);
-          return `<button type="button" class="cal-dg-nv ${n.nivel === nvSel ? 'btn-pri' : 'btn-sec'}" data-cal-nv="${n.nivel}" aria-pressed="${n.nivel === nvSel}" aria-label="Andar ${n.nivel}${!aberto ? ', bloqueado' : rapido ? ', batalha rápida disponível' : ''}" ${aberto ? '' : 'data-bloqueado'}>${n.nivel}${rapido ? ' ⏩' : aberto ? '' : ' 🔒'}</button>`;
-        }).join('')}</div>
-        <h5>Recompensas por vitória</h5>
-        <dl class="cal-dg-premios"><div><dt>Moedas de calabouço</dt><dd data-cal-moedas-vitoria>+${moedasPorVitoriaCalabouco(nvSel)}</dd></div><div><dt>Peças de relíquia</dt><dd>1 garantida · ${pct(CALABOUCOS_CFG.chanceSegundaReliquia)} de chance de uma segunda</dd></div></dl>
-        <p>Os elementos têm a mesma chance entre: <strong>${esc(cal.elementos.map(nomeEl).join(', '))}</strong>.</p>
-        <p>Conjuntos possíveis: <strong>${esc(cal.conjuntos.map(nomeConjunto).join(', '))}</strong>. As peças começam em <strong>+0</strong> e precisam de espaço na bolsa.</p>
-        <dl class="cal-dg-raridades" aria-label="Chances de raridade por peça">${Object.entries(nvDef.pesosRaridade).map(([rar, peso]) =>
-          `<div><dt>${RAR[rar] || esc(rar)}</dt><dd>${pct(peso / soma * (1 - CALABOUCOS_CFG.chanceMiticaVitoria))}<small>Limite de melhoria: +${nivelMaximoReliquia(rar)}</small></dd></div>`).join('')}
-          <div><dt>Mítica</dt><dd>${pct(CALABOUCOS_CFG.chanceMiticaVitoria)}<small>Só na vitória jogada · +${nivelMaximoReliquia('mitica')}</small></dd></div></dl>
-        <p>Na Batalha Rápida, as chances das outras raridades são proporcionais, sem Mítica.</p>
-        <div class="cal-dg-acoes">
-          <button type="button" class="btn-pri" data-cal-lutar="${cal.id}:${nvSel}" ${desbl ? '' : 'disabled'}>⚔️ Lutar · Andar ${nvSel}</button>
-          <button type="button" class="btn-sec" data-cal-rapida="${cal.id}:${nvSel}" ${rapidaOk ? '' : 'disabled'}>⏩ Rápida</button>
-          ${desbl && !bloqueioLocal && maior >= nvSel ? `<button type="button" class="btn-sec cal-dg-antes-repetir" data-cal-repetir-antes="${cal.id}:${nvSel}" aria-label="Repetição automática" aria-pressed="${repeticaoCal.preparada(`${cal.id}:${nvSel}`, save)}" title="Só começa ao tocar em Lutar. Recomeça este andar após cada vitória.">${textoRepeticaoAntes(repeticaoCal.preparada(`${cal.id}:${nvSel}`, save))}</button>` : ''}
-          ${typeof regrasExpansao.autoFormarParaFase === 'function' ? `<button type="button" class="btn-sec" data-cal-auto-formar="${cal.id}:${nvSel}" ${bloqueioLocal ? 'disabled' : ''}>✨ Auto formar</button>` : ''}
-        </div>
-        ${bloqueioLocal ? `<p>${esc(bloqueioLocal)}</p>` : rapidaOk ? '' : '<p>Vença este andar com todos vivos para liberar a batalha rápida.</p>'}
-      </article>
-      <aside class="cal-dg-inimigos" aria-label="Inimigos deste andar">
-        <h4>Inimigos · Andar ${nvSel}</h4>
-        ${desbl ? `<ul class="cal-dg-grade-inimigos">${previaInimigosCalabouco(nvDef.inimigos).map((i) => {
-          const elemento = apresentacaoElemento(i.elemento);
-          return `<li class="cal-dg-inimigo" ${i.chefe ? 'data-chefe' : ''} style="--cal-el:${elemento.cor}">
-            <span class="cal-dg-arte-inimigo" aria-hidden="true"><span>${i.chefe ? '♛' : '✦'}</span>
-              ${i.retrato ? `<img src="../../../${esc(i.retrato)}" alt="" loading="lazy" decoding="async" data-cal-retrato onerror="this.remove()">` : ''}</span>
-            <div class="cal-dg-inimigo-info"><b>${esc(i.nome)}</b><small>Nv. ${esc(i.nivel)} · ${esc(nomeEl(i.elemento))}</small>${i.chefe ? '<small class="cal-dg-chefe">Chefe</small>' : ''}</div>
-          </li>`;
-        }).join('')}</ul>` : `<p>${esc(bloqueioLocal || 'Desbloqueie este andar para ver os inimigos.')}</p>`}
-      </aside>
-    </div>
-    <section class="cal-dg-loja cal-altar-ametista" aria-label="Altar Ametista · Invocação de relíquias">
+  return `<section class="cal-dg-loja cal-altar-ametista" aria-label="Altar Ametista · Invocação de relíquias">
       <style>
 .cal-dg-loja.cal-altar-ametista {
   background: #160c29;
@@ -270,8 +214,93 @@ export function renderizarPainelCalaboucos(save, st) {
         <div role="status"><strong>${ICO_RELIQUIA[recebida.parte] || ''} ${esc(PARTES_RELIQUIA[recebida.parte]?.nome || recebida.parte)} ${esc(RAR[recebida.raridade])} +0</strong><small>${esc(nomeConjunto(recebida.conjunto))} · ${esc(nomeEl(recebida.elemento))} · Enviada à bolsa</small></div>
         <button type="button" class="btn-sec" data-cal-fechar-invocacao="sim">Concluir</button></div>` : ''}
       <div class="cal-dg-compras">${cal.conjuntos.map((conj) => `<button type="button" class="btn-sec" data-cal-invocar="${cal.id}:${esc(conj)}" ${bloqueioLocal || faltam || lotada || recebida ? 'disabled' : ''}>Invocar · ${esc(nomeConjunto(conj))}</button>`).join('')}</div>
-    </section>
+    </section>`;
+}
+
+export function renderizarPainelCalaboucos(save, st) {
+  observarRetratosCalaboucos();
+  const c = calaboucosDe(save);
+  const elFiltro = ELEMENTOS.includes(st.elementoFiltro) ? st.elementoFiltro : 'todos';
+  const locais = elFiltro === 'todos' ? CALABOUCOS_CATALOGO : CALABOUCOS_CATALOGO.filter((x) => x.elementos.includes(elFiltro));
+  const cal = locais.find((x) => x.id === st.calId) || locais[0];
+  const bloqueioLocal = bloqueioCalabouco(save, cal.id);
+  const maior = Number(c.maiorNivel[cal.id]) || 0;
+  const nvSel = Math.max(1, Math.min(CALABOUCOS_CFG.maxNiveis, st.nivel || maior + 1));
+  const nvDef = cal.niveis[nvSel - 1];
+  const desbl = nivelCalaboucoDesbloqueado(save, cal.id, nvSel);
+  const rapidaOk = podeBatalhaRapidaCalabouco(save, cal.id, nvSel);
+  const soma = Object.values(nvDef.pesosRaridade).reduce((total, p) => total + p, 0);
+  const filtro = (el, nome) => `<button type="button" class="${elFiltro === el ? 'btn-pri' : 'btn-sec'}" data-cal-filtro-el="${el}" aria-pressed="${elFiltro === el}">${el !== 'todos' ? `<img src="${icoEl(el)}" alt="" loading="lazy" onerror="this.hidden=true">` : ''}${esc(nome)}</button>`;
+
+  return `<style>${CSS}</style><section class="cal-dg" aria-label="Calabouços de Relíquias">
+    <header class="cal-dg-banner"><div><h3>Calabouços de Relíquias</h3><p>${CALABOUCOS_CATALOGO.length} locais · ${ELEMENTOS.length} elementos · ${CALABOUCOS_CFG.maxNiveis} andares por local</p></div>
+      <strong class="cal-dg-saldo">🪙 ${c.moedas.toLocaleString('pt-BR')} moedas de calabouço</strong></header>
+    <div class="cal-dg-layout">
+      <aside class="cal-dg-catalogo" aria-label="Locais e filtros">
+        <h4>Escolha um local</h4><p>Vários elementos podem levar ao mesmo local. O filtro não muda os elementos sorteados.</p>
+        <div class="cal-dg-filtros" role="group" aria-label="Filtrar locais por elemento">${filtro('todos','Todos')} ${ELEMENTOS.map((el) => filtro(el,nomeEl(el))).join('')}</div>
+        <div class="cal-dg-locais">${locais.map((x) => `<button type="button" class="cal-dg-local ${x.id === cal.id ? 'btn-pri' : 'btn-sec'}" data-cal-id="${esc(x.id)}" aria-pressed="${x.id === cal.id}">
+          <strong>${esc(x.nome)}</strong><small>${esc(x.elementos.map(nomeEl).join(' · '))}</small><small>${bloqueioCalabouco(save, x.id) ? '🔒 Capítulo 8' : `${Number(c.maiorNivel[x.id]) || 0}/${CALABOUCOS_CFG.maxNiveis} andares vencidos`}</small></button>`).join('')}</div>
+      </aside>
+      <article class="cal-dg-andar" aria-label="Andar e recompensas">
+        <header><h4>${esc(cal.nome)} · Andar ${nvSel}</h4>${!desbl ? '<span>🔒 Bloqueado</span>' : ''}</header>
+        <div class="cal-dg-niveis" role="group" aria-label="Escolher andar">${cal.niveis.map((n) => {
+          const aberto = nivelCalaboucoDesbloqueado(save, cal.id, n.nivel);
+          const rapido = podeBatalhaRapidaCalabouco(save, cal.id, n.nivel);
+          return `<button type="button" class="cal-dg-nv ${n.nivel === nvSel ? 'btn-pri' : 'btn-sec'}" data-cal-nv="${n.nivel}" aria-pressed="${n.nivel === nvSel}" aria-label="Andar ${n.nivel}${!aberto ? ', bloqueado' : rapido ? ', batalha rápida disponível' : ''}" ${aberto ? '' : 'data-bloqueado'}>${n.nivel}${rapido ? ' ⏩' : aberto ? '' : ' 🔒'}</button>`;
+        }).join('')}</div>
+        <h5>Recompensas por vitória</h5>
+        <dl class="cal-dg-premios"><div><dt>Moedas de calabouço</dt><dd data-cal-moedas-vitoria>+${moedasPorVitoriaCalabouco(nvSel)}</dd></div><div><dt>Peças de relíquia</dt><dd>1 garantida · ${pct(CALABOUCOS_CFG.chanceSegundaReliquia)} de chance de uma segunda</dd></div></dl>
+        <p>Os elementos têm a mesma chance entre: <strong>${esc(cal.elementos.map(nomeEl).join(', '))}</strong>.</p>
+        <p>Conjuntos possíveis: <strong>${esc(cal.conjuntos.map(nomeConjunto).join(', '))}</strong>. As peças começam em <strong>+0</strong> e precisam de espaço na bolsa.</p>
+        <dl class="cal-dg-raridades" aria-label="Chances de raridade por peça">${Object.entries(nvDef.pesosRaridade).map(([rar, peso]) =>
+          `<div><dt>${RAR[rar] || esc(rar)}</dt><dd>${pct(peso / soma * (1 - CALABOUCOS_CFG.chanceMiticaVitoria))}<small>Limite de melhoria: +${nivelMaximoReliquia(rar)}</small></dd></div>`).join('')}
+          <div><dt>Mítica</dt><dd>${pct(CALABOUCOS_CFG.chanceMiticaVitoria)}<small>Só na vitória jogada · +${nivelMaximoReliquia('mitica')}</small></dd></div></dl>
+        <p>Na Batalha Rápida, as chances das outras raridades são proporcionais, sem Mítica.</p>
+        <div class="cal-dg-acoes">
+          <button type="button" class="btn-pri" data-cal-lutar="${cal.id}:${nvSel}" ${desbl ? '' : 'disabled'}>⚔️ Lutar · Andar ${nvSel}</button>
+          <button type="button" class="btn-sec" data-cal-rapida="${cal.id}:${nvSel}" ${rapidaOk ? '' : 'disabled'}>⏩ Rápida</button>
+          ${desbl && !bloqueioLocal && maior >= nvSel ? `<button type="button" class="btn-sec cal-dg-antes-repetir" data-cal-repetir-antes="${cal.id}:${nvSel}" aria-label="Repetição automática" aria-pressed="${repeticaoCal.preparada(`${cal.id}:${nvSel}`, save)}" title="Só começa ao tocar em Lutar. Recomeça este andar após cada vitória.">${textoRepeticaoAntes(repeticaoCal.preparada(`${cal.id}:${nvSel}`, save))}</button>` : ''}
+          ${typeof regrasExpansao.autoFormarParaFase === 'function' ? `<button type="button" class="btn-sec" data-cal-auto-formar="${cal.id}:${nvSel}" ${bloqueioLocal ? 'disabled' : ''}>✨ Auto formar</button>` : ''}
+        </div>
+        ${bloqueioLocal ? `<p>${esc(bloqueioLocal)}</p>` : rapidaOk ? '' : '<p>Vença este andar com todos vivos para liberar a batalha rápida.</p>'}
+      </article>
+      <aside class="cal-dg-inimigos" aria-label="Inimigos deste andar">
+        <h4>Inimigos · Andar ${nvSel}</h4>
+        ${desbl ? `<ul class="cal-dg-grade-inimigos">${previaInimigosCalabouco(nvDef.inimigos).map((i) => {
+          const elemento = apresentacaoElemento(i.elemento);
+          return `<li class="cal-dg-inimigo" ${i.chefe ? 'data-chefe' : ''} style="--cal-el:${elemento.cor}">
+            <span class="cal-dg-arte-inimigo" aria-hidden="true"><span>${i.chefe ? '♛' : '✦'}</span>
+              ${i.retrato ? `<img src="../../../${esc(i.retrato)}" alt="" loading="lazy" decoding="async" data-cal-retrato onerror="this.remove()">` : ''}</span>
+            <div class="cal-dg-inimigo-info"><b>${esc(i.nome)}</b><small>Nv. ${esc(i.nivel)} · ${esc(nomeEl(i.elemento))}</small>${i.chefe ? '<small class="cal-dg-chefe">Chefe</small>' : ''}</div>
+          </li>`;
+        }).join('')}</ul>` : `<p>${esc(bloqueioLocal || 'Desbloqueie este andar para ver os inimigos.')}</p>`}
+      </aside>
+    </div>
+    ${renderizarAltarAmetista(save, st, cal)}
   </section>`;
+}
+
+export function tratarCliqueAltarAmetista(d, { save, salvar, mostrarToast, st, renderSelecao, aoRevelar }) {
+  if (d.calFecharInvocacao) {
+    const anterior = st.ultimaInvocacao;
+    st.ultimaInvocacao = null;
+    if (anterior) renderSelecao('data-cal-invocar', `${anterior.calId}:${anterior.reliquia.conjunto}`);
+    return true;
+  }
+  if (d.calInvocar) {
+    const [cid, conj] = d.calInvocar.split(':');
+    if (st.ultimaInvocacao?.calId === cid) return true;
+    const r = invocarReliquiaCalabouco(save, cid, conj);
+    if (r.ok) {
+      st.ultimaInvocacao = { calId: cid, reliquia: r.reliquia };
+      salvar();
+      renderSelecao('data-cal-fechar-invocacao', 'sim');
+      aoRevelar?.();
+    } else mostrarToast(r.motivo || 'Não foi possível invocar.');
+    return true;
+  }
+  return false;
 }
 
 export function tratarCliqueCalaboucos(d, ctx) {
@@ -323,24 +352,9 @@ export function tratarCliqueCalaboucos(d, ctx) {
     renderSelecao('data-cal-nv', st.nivel);
     return true;
   }
-  if (d.calFecharInvocacao) {
-    const anterior = st.ultimaInvocacao;
-    st.ultimaInvocacao = null;
-    if (anterior) renderSelecao('data-cal-invocar', `${anterior.calId}:${anterior.reliquia.conjunto}`);
-    return true;
-  }
-  if (d.calInvocar) {
-    const [cid, conj] = d.calInvocar.split(':');
-    if (st.ultimaInvocacao?.calId === cid) return true;
-    const r = invocarReliquiaCalabouco(save, cid, conj);
-    if (r.ok) {
-      st.ultimaInvocacao = { calId: cid, reliquia: r.reliquia };
-      salvar();
-      renderSelecao('data-cal-fechar-invocacao', 'sim');
-      globalThis.document?.querySelector('.cal-dg-revelacao')?.scrollIntoView({ block: 'nearest' });
-    } else mostrarToast(r.motivo || 'Não foi possível invocar.');
-    return true;
-  }
+  if (tratarCliqueAltarAmetista(d, { save, salvar, mostrarToast, st, renderSelecao,
+    aoRevelar: () => globalThis.document?.querySelector('.cal-dg-revelacao')?.scrollIntoView({ block: 'nearest' }),
+  })) return true;
   if (d.calRapida) {
     const [cid, nvStr] = d.calRapida.split(':');
     const nv = Number(nvStr);
