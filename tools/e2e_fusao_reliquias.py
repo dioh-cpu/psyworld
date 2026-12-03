@@ -41,6 +41,7 @@ with sync_playwright() as p:
             window.regiaoExp.abrir('descanso');
         }""")
         page.locator('#modal-exp [data-desc-ir=reliquias]').click()
+        page.locator('#modal-exp [data-rel-toggle-ferramentas]').click()
         page.locator('#modal-exp [data-rel-fundir]').click()
         dlg=page.locator('#rel-fusao-dialog[open]')
         expect(dlg).to_be_visible()
@@ -48,7 +49,8 @@ with sync_playwright() as p:
         saldo='window.regiao1.save().idle.calaboucos.moedas'
         boxes=dlg.locator('input[type=checkbox]')
         expect(boxes).to_have_count(6)
-        for box in boxes.all()[:5]: box.check()
+        dlg.locator('[data-rf-auto-preencher]').click()
+        expect(dlg.locator('input:checked')).to_have_count(5)
         expect(boxes.nth(5)).to_be_disabled()
         dlg.locator('[data-rf-fundir]').click()
         expect(dlg.locator('[data-rf-status]')).to_contain_text('Incomum recebida')

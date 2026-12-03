@@ -1835,6 +1835,11 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
   let leituraEquipe = null;
   function render(zerarScroll = false, { reiniciarListaEquipe = false } = {}) {
     const scrollFormacao = painel === 'formacao' && !zerarScroll ? modal.querySelector('.formacao-lista')?.scrollTop : 0;
+    // Em paisagem a ficha e a bolsa têm rolagens separadas. Ao aplicar uma
+    // ação sem trocar o filtro/alvo, restaure as duas depois do innerHTML.
+    const paineisReliquias = ['.rel-escolha-equipe .rel-alvo', '.rel-escolha-equipe .rel-picker'];
+    const scrollReliquias = painel === 'reliquias' && modal.dataset.tela === 'reliquias' && !zerarScroll
+      ? paineisReliquias.map((sel) => modal.querySelector(sel)?.scrollTop ?? 0) : null;
     if (!painel) return; const P = PAINEIS[painel];
     const listaEquipeAnterior = $('.eq-sheet-roster-list');
     const emEquipe = painel === 'equipe' && aba === 0;
@@ -1968,6 +1973,10 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     const btnVoltarRef = modal.querySelector('.btn-voltar-refugio');
     if (btnVoltarRef) btnVoltarRef.hidden = (painel === 'descanso');
     if (zerarScroll) $('#exp-corpo').scrollTop = 0;
+    if (scrollReliquias) paineisReliquias.forEach((sel, i) => {
+      const painelRel = modal.querySelector(sel);
+      if (painelRel) painelRel.scrollTop = scrollReliquias[i];
+    });
     destacar(tid);
     const listaEquipe = emEquipe && $('.eq-sheet-roster-list');
     if (listaEquipe && leituraEquipe) {

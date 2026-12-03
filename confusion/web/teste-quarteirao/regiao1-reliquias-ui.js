@@ -569,7 +569,7 @@ export function tratarCliqueReliquias(d, { save, salvar, mostrarToast, render, s
     if (r.ok) {
       salvar();
       mostrarToast(r.quantidade === 1 ? '1 relíquia desequipada.' : `${r.quantidade} relíquias desequipadas.`);
-      render(true);
+      render();
     } else mostrarToast(r.motivo || 'Não foi possível desequipar.');
     return true;
   }
