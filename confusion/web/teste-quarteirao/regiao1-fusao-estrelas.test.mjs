@@ -12,7 +12,7 @@ import {
 } from './regiao1-torre-estrelas-regras.js';
 import { poolBanner } from './regiao1-exp-regras.js';
 import { ELEMENTO_DA_ESPECIE } from '../species.js';
-import { renderTorreEstrelas, renderFusao } from './regiao1-torre-estrelas-ui.js';
+import { renderTorreEstrelas, renderFusao, tratarCliqueTorreEstrelas } from './regiao1-torre-estrelas-ui.js';
 
 const seq = (...v) => { let i = 0; return () => v[i++ % v.length]; };
 const novoSave = () => { const s = criarEstadoInicial(); garantirEstadoIdle(s); s.recompensas = { gold: 0, diamantes: 0, xp: 0 }; s.idle.formacao = [s.idle.equipe[0].uid, null, null, null]; return s; };
@@ -166,6 +166,30 @@ test('telas da Torre de Estrelas e da Fusão renderizam sem DOM', () => {
   assert.match(ht, /data-tes-lutar="1:1"/);
   assert.match(ht, /Cap\. 8/);
   const hf = renderFusao(s, {});
-  assert.match(hf, /data-fus-fundir="Mentinho\|1"/);
+  assert.match(hf, /data-fus-fundir="1" disabled/);
+  assert.equal((hf.match(/class="fus-slot" data-vazio/g) || []).length, 4);
+  assert.match(hf, /mentauro\/01\.png/);
   assert.match(renderFusao(novoSave(), {}), /data-fus-vazio/);
+});
+
+test('seletor escolhe e consome os quatro UIDs explícitos, não os sugeridos; protege inicial e outro tier', () => {
+  const s = novoSave(), st = {};
+  s.recompensas.gold = 15000;
+  s.idle.equipe.push(...[0, 1, 2, 3, 4].map((i) => copia('Mentinho', 1, i)));
+  s.idle.equipe.push(copia('Mentinho', 3, 5));
+  const etapa = (d) => tratarCliqueTorreEstrelas(d, { save:s, st, salvar(){}, render(){}, mostrarToast(){} });
+  etapa({ fusItem:s.idle.equipe[0].uid });
+  for (const i of [1,2,3,4,5]) etapa({fusItem:`c_Mentinho_${i}`});
+  assert.deepEqual(st.fusIds, [1,2,3,4].map((i)=>`c_Mentinho_${i}`));
+  etapa({fusFiltro:'tier',fusValor:'1'});
+  assert.doesNotMatch(renderFusao(s,st), /data-fus-item="c_Mentinho_5"/);
+  etapa({fusFundir:'1'});
+  assert.match(renderFusao(s,st), /data-fus-confirmar="1"/);
+  assert.equal(s.recompensas.gold,15000);
+  etapa({fusConfirmar:'1'});
+  assert.equal(s.recompensas.gold,10000);
+  assert(s.idle.equipe.some((m)=>m.uid==='c_Mentinho_0'));
+  assert(!s.idle.equipe.some((m)=>st.fusUltimo.uid!==m.uid && /c_Mentinho_[1-4]/.test(m.uid)));
+  etapa({fusConfirmar:'1'});
+  assert.equal(s.recompensas.gold,10000);
 });
