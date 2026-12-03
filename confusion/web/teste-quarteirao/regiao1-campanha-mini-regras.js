@@ -696,13 +696,20 @@ function marcarBatalhaPaga(cm, batalhaId) {
   }
 }
 
+const CAPITULO_POCAO_MEDIA_MINI = 4;
+const CAPITULO_POCAO_GRANDE_MINI = 8;
+
+function pocaoMediaOuPequenaMini(capitulo) {
+  return capitulo >= CAPITULO_POCAO_MEDIA_MINI ? 'pocao_xp_m' : 'pocao_xp_p';
+}
+
 // Um drop adicional por vitória jogada, inclusive na repetição. Os
 // percentuais somam 25%; o restante não concede poção.
 export function chancesPocaoVitoriaMini(fase) {
   if (!fase) return {};
   const especial = fase.tipo !== 'normal';
-  const media = especial ? 8 : fase.capitulo >= 2 ? 5 : 0;
-  const grande = fase.capitulo >= 4 ? (especial ? 4 : 2) : 0;
+  const media = fase.capitulo >= CAPITULO_POCAO_MEDIA_MINI ? (especial ? 8 : 5) : 0;
+  const grande = fase.capitulo >= CAPITULO_POCAO_GRANDE_MINI ? (especial ? 4 : 2) : 0;
   return { pocao_xp_p: 25 - media - grande, pocao_xp_m: media, pocao_xp_g: grande };
 }
 
@@ -785,11 +792,11 @@ export function concluirFaseCampanhaMini(save, faseId, batalhaOuResumo, { batalh
       if (r.ok) premios.reliquias.push(r.reliquia);
     } else if (fase.tipo === 'chefe') {
       premios.diamantes = 30;
-      premios.pocoes.pocao_xp_m = 1;
+      premios.pocoes[pocaoMediaOuPequenaMini(fase.capitulo)] = 1;
       premios.essencias = { par: cap.parEssencia, menor: 5, media: 2 };
     } else if (fase.tipo === 'escondida') {
       premios.diamantes = 30;
-      premios.pocoes.pocao_xp_m = 1;
+      premios.pocoes[pocaoMediaOuPequenaMini(fase.capitulo)] = 1;
       const r = concederReliquiaCampanha(save, { elemento: cap.elemento, raridade: 'rara', fonte: `cm:${fase.id}`, rng });
       if (r.ok) premios.reliquias.push(r.reliquia);
     }
@@ -949,7 +956,7 @@ export function coletarBauCapitulo(save, capitulo, marco, rng = Math.random) {
     adicionarEssencia(save, par, 'media', 1);
     premios.essencias = { par, menor: 4, media: 1 };
   } else if (marco === 20) {
-    const id = capitulo >= 4 ? 'pocao_xp_g' : 'pocao_xp_m';
+    const id = capitulo >= CAPITULO_POCAO_GRANDE_MINI ? 'pocao_xp_g' : pocaoMediaOuPequenaMini(capitulo);
     darPocao(save, id, 1);
     premios[id] = 1;
   } else if (marco === 30) {
