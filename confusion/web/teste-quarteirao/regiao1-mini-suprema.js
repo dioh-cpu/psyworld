@@ -19,7 +19,7 @@ export function configurarSupremaMini(u) {
   const padraoPapel = { ataque: 'guerreiro', defesa: 'tanque', suporte: 'suporte' };
   const classe = deClasse[u.classe] ? u.classe : deClasse[padraoPapel[u.papel]] ? padraoPapel[u.papel] : 'guerreiro';
   const hab = u.especie === 'Abyssar' ? {
-    id: 'mini_suprema_abyssar', nome: 'Suprema do Abyssar', tipo: 'dano', alvo: 'todos', distancia: true,
+    id: 'mini_suprema_abyssar', nome: 'Hora do Terror', tipo: 'dano', alvo: 'todos', distancia: true,
     mult: 1, curaDanoEfetivo: 0.10,
     efeitos: [
       ['atordoamento', 1], ['sangramento', 2], ['veneno', 2], ['queimadura', 2], ['silencio', 1],
