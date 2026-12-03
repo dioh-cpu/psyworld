@@ -460,6 +460,19 @@ export function criarArena(host, { artes = {} } = {}) {
   injetar(); host.classList.add('arena');
   host.innerHTML = '<div class="tb-campo"></div><div class="tb-topo"><div class="tb-tit"></div><div class="tb-ordem"></div><div class="tb-btns"></div></div><div class="tb-domador" hidden></div><div class="tb-fila"></div><div class="tb-base"></div><div class="tb-sobre"></div>';
   const campo = host.querySelector('.tb-campo'), q = (s) => host.querySelector(s);
+  host._observarFaixasArena?.disconnect();
+  if (host.hasAttribute('data-previa-hud-mini-302') && typeof ResizeObserver === 'function') {
+    const observar = new ResizeObserver((entradas) => {
+      for (const {target} of entradas) {
+        const chave = target.classList.contains('tb-topo') ? '--mini-hud-superior' : '--mini-hud-inferior';
+        const h = target.getBoundingClientRect().height;
+        if (h > 0) campo.style.setProperty(chave, `${Math.ceil(h)}px`);
+      }
+    });
+    observar.observe(q('.tb-topo'));
+    observar.observe(q('.tb-base'));
+    host._observarFaixasArena = observar;
+  }
   let b = null, nos = new Map(), hpVis = new Map(), pend = new Set(), alvoSel = null;
   let animacao = null, ultimaOp = {}, opArt = artes, extraTopoHtml = null, ultimoAliadoHud = null;
   let fundoOndas = null, rolagemOndas = null;
@@ -554,6 +567,7 @@ export function criarArena(host, { artes = {} } = {}) {
       }
       fundoOndas.style.transform = posicaoOndaMini(b.onda, b.totalOndas);
     } else if (fundoOndas) { fundoOndas.remove(); fundoOndas = null; }
+    campo.toggleAttribute('data-formacao-4x4', b.aliados.length === 4 && b.inimigos.length === 4);
     [...b.aliados, ...b.inimigos].forEach((u) => criarNo(u, false)); if (b.evento) b.evento.mostrado = true;
     precarregarVideosBatalha(b);
   }
@@ -983,8 +997,8 @@ export function criarTelaBatalha() {
     if (temChefe) entradaChefe(criarCtx({ arena: el, campo: el.querySelector('.tb-campo') || el, no: (id) => el.querySelector(`[data-un="${id}"]`), aplicarHp: () => {} })).catch(() => {});
     agendar((700 + (temChefe ? 2300 : 0)) / vel());
   }
-  function fechar(venceu) { if (fechado) return; fechado = true; const eraMinimizada = minimizada; clearTimeout(timer); minimizada = false; ind.style.display = 'none'; const frac = b ? b.ordem.filter((u) => u.lado === 'a').reduce((a, u) => a + Math.max(0, u.hp), 0) / Math.max(1, b.ordem.filter((u) => u.lado === 'a').reduce((a, u) => a + u.hpMax, 0)) : 1; const resumo = b ? resumoBatalha(b) : null; if (resumo && b.motivoFim) resumo.motivoFim = b.motivoFim; window.__cwFimMotivo = b?.motivoFim || null; el.style.display = 'none'; el.innerHTML = ''; liberarVideosBatalha(); const f = cfg?.onFim; b = null; f?.(venceu, frac, eraMinimizada, resumo); }
-  function encerrarSilencioso() { clearTimeout(timer); el.style.display = 'none'; el.innerHTML = ''; liberarVideosBatalha(); b = null; }
+  function fechar(venceu) { if (fechado) return; fechado = true; const eraMinimizada = minimizada; clearTimeout(timer); minimizada = false; ind.style.display = 'none'; const frac = b ? b.ordem.filter((u) => u.lado === 'a').reduce((a, u) => a + Math.max(0, u.hp), 0) / Math.max(1, b.ordem.filter((u) => u.lado === 'a').reduce((a, u) => a + u.hpMax, 0)) : 1; const resumo = b ? resumoBatalha(b) : null; if (resumo && b.motivoFim) resumo.motivoFim = b.motivoFim; window.__cwFimMotivo = b?.motivoFim || null; el.style.display = 'none'; el._observarFaixasArena?.disconnect(); el.innerHTML = ''; liberarVideosBatalha(); const f = cfg?.onFim; b = null; f?.(venceu, frac, eraMinimizada, resumo); }
+  function encerrarSilencioso() { clearTimeout(timer); el.style.display = 'none'; el._observarFaixasArena?.disconnect(); el.innerHTML = ''; liberarVideosBatalha(); b = null; }
   el.addEventListener('click', (e) => {
     const t = e.target.closest('button'); if (!t || !b) return;
     if (t.dataset.min) { minimizar(); return; }
