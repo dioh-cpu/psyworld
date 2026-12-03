@@ -1,5 +1,6 @@
 import { criarTelaBatalha } from './regiao1-batalha-tela.js';
 import { entradasCodex, entradasCodexComEvolucoes } from './regiao1-codex-ui.js';
+import { resolverAnimacaoArena } from './regiao1-poses.js';
 import { formaEfetiva } from './regiao1-progressao.js';
 import { NOME_ELEMENTO } from '../core.js';
 
@@ -15,6 +16,17 @@ const catalogo = [...novidades, ...entradasCodexComEvolucoes(canonico).flatMap((
 const q = (s) => document.querySelector(s);
 const busca = q('#busca'), select = q('#onirico'), sprite = q('#sprite'), iniciar = q('#iniciar'), estado = q('#estado');
 const tela = criarTelaBatalha();
+const menu = q('main');
+function voltarAoSeletor() {
+  if (!tela.ativa()) return;
+  troca = true;
+  tela.fechar(false);
+}
+document.addEventListener('keydown', (ev) => {
+  if (ev.key !== 'Escape' || !tela.ativa()) return;
+  ev.preventDefault();
+  voltarAoSeletor();
+});
 const norm = (s) => s.toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu, '').trim();
 const elemento = (e) => NOME_ELEMENTO[e.elemento] || 'Normal';
 const atual = () => select.value === '' ? null : catalogo[Number(select.value)];
@@ -22,7 +34,8 @@ const marcar = () => {
   const e = atual();
   iniciar.disabled = !e;
   q('#nome').textContent = e ? `${e.nome} · F${e.forma}` : '';
-  q('#nota').textContent = e ? (e.prototipo ? 'Arte nova · atributos e golpes provisórios' : elemento(e)) : '';
+  q('#nota').textContent = e ? (e.prototipo ? 'Arte nova · atributos e golpes provisórios' :
+    e.arte ? elemento(e) : `${elemento(e)} · Sem sprite oficial; teste apenas o combate.`) : '';
   sprite.hidden = !e?.arte;
   if (e?.arte) sprite.src = `../../../${e.arte}`; else sprite.removeAttribute('src');
 };
@@ -45,19 +58,22 @@ iniciar.addEventListener('click', () => {
   if (!e || tela.ativa()) return;
   marcha = false;
   troca = false;
+  const especie = e.nomeCanonico || e.nome;
+  const temMarcha = Boolean(resolverAnimacaoArena(especie, 'andar', 'direita', e.forma));
   estado.textContent = '';
   const nv = Math.min(200, Math.max(1, Math.trunc(Number(q('#nivel').value) || 22)));
   q('#nivel').value = nv;
   const inimigos = [['Xistolim', 8, 'terra'], ['Tatuveludo', 9, 'terra'], ['Brasinha', 9, 'fogo'], ['Gotalume', 10, 'agua']];
   tela.abrir({
     titulo: 'Arena de Teste · 1×4', sub: e.nome + (e.prototipo ? ' · Kit provisório' : ''),
-    aliados: [{ especie: e.nomeCanonico || e.nome, nivel: nv, formaFase: e.forma, arte: e.arte || undefined }],
+    aliados: [{ especie, nivel: nv, formaFase: e.forma, arte: e.arte || undefined }],
     inimigos, campanhaMini: true, previaHudMini302: true, auto: false, semente: 421, semShiny: true,
     resultadoDireto: true, autoContinuar: () => true,
     arena: 'assets/confusion/interface/estrategia/reinos/01/arena-chefe.webp',
-    extraTopo: () => `<button type="button" data-ver-marcha="1" aria-pressed="${marcha}">${marcha ? 'Ver Idle' : 'Ver caminhada'}</button><button type="button" data-trocar-onirico="1">Selecionar outros Oníricos</button>`,
+    extraTopo: () => `<button type="button" data-ver-marcha="1" aria-pressed="${marcha}" ${temMarcha ? '' : 'disabled'}>${temMarcha ? (marcha ? 'Ver Idle' : 'Ver caminhada') : 'Sem caminhada'}</button><button type="button" data-trocar-onirico="1">Selecionar outros Oníricos</button>`,
     onBotao(ds, { render }) {
-      if (ds.trocarOnirico) { troca = true; tela.fechar(false); return true; }
+      if (ds.trocarOnirico) { voltarAoSeletor(); return true; }
+      if (!temMarcha && ds.verMarcha) return true;
       if (!ds.verMarcha) return false;
       const unidade = document.querySelector('#tela-batalha .un.a');
       if (!unidade?._anim) return true;
@@ -67,9 +83,12 @@ iniciar.addEventListener('click', () => {
       return true;
     },
     onFim(venceu) {
+      menu.inert = false;
       estado.textContent = troca ? 'Escolha outro Onírico para lutar.' : (venceu ? 'Vitória de teste.' : 'Derrota de teste.');
       (troca ? busca : iniciar).focus();
     },
   });
+  menu.inert = true;
+  q('[data-trocar-onirico]')?.focus({ preventScroll: true });
 });
 filtrar();
