@@ -5,8 +5,8 @@
     "modo": "RGBA",
     "margem_minima": 0.2
   },
-  "linhagens": 26,
-  "pngs": 86,
+  "linhagens": 29,
+  "pngs": 95,
   "artes": [
     {
       "tier": "T1",
@@ -781,6 +781,87 @@
       "nome": "Lajastor",
       "exclusivo_banner": false,
       "caminho": "Dragões novos banner png/T1/lajunho/lajunho-f3-lajastor.png"
+    },
+    {
+      "tier": "T2",
+      "especie": "Planorvim",
+      "slug": "planorvim",
+      "forma": "F1",
+      "nome": "Bronzasa",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/T2/planorvim/planorvim-f1-bronzasa.png"
+    },
+    {
+      "tier": "T2",
+      "especie": "Planorvim",
+      "slug": "planorvim",
+      "forma": "F2",
+      "nome": "Miravela",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/T2/planorvim/planorvim-f2-miravela.png"
+    },
+    {
+      "tier": "T2",
+      "especie": "Planorvim",
+      "slug": "planorvim",
+      "forma": "F3",
+      "nome": "Venturespo",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/T2/planorvim/planorvim-f3-venturespo.png"
+    },
+    {
+      "tier": "T4",
+      "especie": "Onçaférrea",
+      "slug": "oncaferrea",
+      "forma": "F1",
+      "nome": "Roscatim",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/T4/oncaferrea/oncaferrea-f1-roscatim.png"
+    },
+    {
+      "tier": "T4",
+      "especie": "Onçaférrea",
+      "slug": "oncaferrea",
+      "forma": "F2",
+      "nome": "Malhagarra",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/T4/oncaferrea/oncaferrea-f2-malhagarra.png"
+    },
+    {
+      "tier": "T4",
+      "especie": "Onçaférrea",
+      "slug": "oncaferrea",
+      "forma": "F3",
+      "nome": "Pardoforja",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/T4/oncaferrea/oncaferrea-f3-pardoforja.png"
+    },
+    {
+      "tier": "T1",
+      "especie": "Dunarisco",
+      "slug": "dunarisco",
+      "forma": "F1",
+      "nome": "Dunafim",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/T1/dunarisco/dunarisco-f1-dunafim.png"
+    },
+    {
+      "tier": "T1",
+      "especie": "Dunarisco",
+      "slug": "dunarisco",
+      "forma": "F2",
+      "nome": "Miraduna",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/T1/dunarisco/dunarisco-f2-miraduna.png"
+    },
+    {
+      "tier": "T1",
+      "especie": "Dunarisco",
+      "slug": "dunarisco",
+      "forma": "F3",
+      "nome": "Dunastre",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/T1/dunarisco/dunarisco-f3-dunastre.png"
     }
   ]
 }
