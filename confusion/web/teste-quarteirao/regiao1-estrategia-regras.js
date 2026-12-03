@@ -87,6 +87,18 @@ export function bonusAtributosDomadorMini(save) {
   return { hp: 15 * pontos('vit'), def: pontos('vit'), atk: 3 * pontos('for'), atkElemental: 2 * pontos('men') };
 }
 
+// Evolução da unidade aliada na Mini: índices fixos da F1, não cumulativos.
+const FATOR_FORMA_ALIADA_MINI = Object.freeze({ 1: 1, 2: 1.30, 3: 1.50 });
+const PERFIL_ALIADO_MINI = Object.freeze({
+  guerreiro: { hp: 1.05, atk: 1, def: 1.08 },
+  mago: { hp: 0.97, atk: 1.06, def: 1 },
+});
+export function crescimentoTierMini(tier, nivel) {
+  const n = Math.max(1, Math.floor(Number(nivel) || 1));
+  const progresso = Math.min(1, (n - 1) / 99);
+  return 1 + (tierDe({ tier }) - 1) * 0.03 * progresso;
+}
+
 export function criarUnidade({ id, especie, nivel, lado, papeis = {}, bonus = {}, tier, estrelas, formaFase = null, classe, cfgEstrelas = ESTRELAS_CFG, cfgTier = TIER_CFG, elemento = ELEMENTO_DA_ESPECIE[especie] || 'neutro', categoriaPoder = null, chefeRecrutado = false, exclusivoBanner = false, cadencia = null, equip = null, curvaNivelMiniPiloto = false, baseClasseMini = false, atributosDomadorMini = null }) {
   const papel = papeis[especie] || PAPEL_PADRAO[especie] || 'ataque';
   const cls = classe || classeDaEspecie(especie);
@@ -96,7 +108,11 @@ export function criarUnidade({ id, especie, nivel, lado, papeis = {}, bonus = {}
   const bt = bonus._jaTemTier || !temTierInformado ? { hp: 0, atk: 0, def: 0 } : bonusTier(tEfetivo, cfgTier);
   const be = bonus._jaTemEstrelas ? { hp: 0, atk: 0, def: 0 } : bonusEstrelas(estEfetivas, cfgEstrelas);
   const formaEfetivaUnidade = formaEfetiva(especie, formaFase ?? bonus._formaFase);
-  const bf = bonusForma(formaEfetivaUnidade);
+  const aliadoMini = lado === 'a' && curvaNivelMiniPiloto && baseClasseMini;
+  const bf = bonusForma(aliadoMini ? 1 : formaEfetivaUnidade);
+  const fatorForma = aliadoMini ? FATOR_FORMA_ALIADA_MINI[formaEfetivaUnidade] : 1;
+  const perfil = aliadoMini ? PERFIL_ALIADO_MINI[cls] : null;
+  const fatorTier = aliadoMini ? crescimentoTierMini(tEfetivo, Math.max(1, Number(nivel) || 1)) : 1;
   const cadenciaEfetiva = cadencia || bonus._cadencia || null;
   const cat = bonusCategoriaPoder({ especie, categoriaPoder, chefeRecrutado, exclusivoBanner, cadencia: cadenciaEfetiva });
   const bTotal = {
@@ -105,7 +121,9 @@ export function criarUnidade({ id, especie, nivel, lado, papeis = {}, bonus = {}
     def: (bonus.def || 0) + bt.def + be.def + bf.def + cat.def,
   };
   const s = statsDoNivel(nivel, papel, curvaNivelMiniPiloto ? cls : null, baseClasseMini && lado === 'a' ? cls : null, especie);
-  const hpMax = Math.round(s.hp * (1 + bTotal.hp));
+  // Multiplica o resultado orgânico da F1; equipamento e pontos do Domador seguem depois.
+  const org = (k) => s[k] * (perfil?.[k] ?? 1) * (1 + bTotal[k]) * fatorTier * fatorForma;
+  const hpMax = Math.round(org('hp'));
   const kitBase = kitDe(especie, papel, elemento, HABILIDADES_DA_ESPECIE[especie] || []);
   const forma = { forma: formaEfetivaUnidade, classe: cls };
   const kit = lado === 'a'
@@ -115,9 +133,9 @@ export function criarUnidade({ id, especie, nivel, lado, papeis = {}, bonus = {}
     id, especie, nivel, lado, papel, classe: cls, tier: tEfetivo, estrelas: estEfetivas, formaFase: formaEfetivaUnidade, elemento, cadencia: cat.cadencia || cadenciaEfetiva, categoriaPoder: cat.categoria,
     habilidades: HABILIDADES_DA_ESPECIE[especie] || ['Golpe'],
     kit, cd: [0, 0, 0], efeitos: {},
-    hpMax, hp: hpMax, atk: Math.round(s.atk * (1 + bTotal.atk)), def: Math.round(s.def * (1 + bTotal.def)),
+    hpMax, hp: hpMax, atk: Math.round(org('atk')), def: Math.round(org('def')),
     defendendo: false, recarga: 0,
-    ...(curvaNivelMiniPiloto ? { velocidadeNivel: velocidadeNivelPiloto(nivel, cls, estEfetivas) } : {}),
+    ...(curvaNivelMiniPiloto ? { velocidadeNivel: velocidadeNivelPiloto(nivel, cls, estEfetivas) * fatorForma } : {}),
     ...(equip ? aplicarEquip(equip) : {}),
   };
   // Mutação: Corrupção acelera a iniciativa; Bênção reforça curas e escudos (regiao1-mutacao-regras.js)
@@ -136,8 +154,8 @@ export function criarUnidade({ id, especie, nivel, lado, papeis = {}, bonus = {}
     const hp = Math.round((hpMax + (q.vidaFlat || 0)) * (1 + (q.vidaPct || 0)));
     return {
       hpMax: hp, hp,
-      atk: Math.round((s.atk * (1 + bTotal.atk) + (q.ataqueFlat || 0)) * (1 + (q.ataquePct || 0))),
-      def: Math.round(s.def * (1 + bTotal.def) * (1 + (q.defesaPct || 0))),
+      atk: Math.round((org('atk') + (q.ataqueFlat || 0)) * (1 + (q.ataquePct || 0))),
+      def: Math.round(org('def') * (1 + (q.defesaPct || 0))),
       velBonus: (q.velocidadePct || 0) + (q.velocidadeFlat || 0) / 100,
       equip: {
         critico: q.critico || 0, danoCritico: q.danoCritico || 0, rouboVida: q.rouboVida || 0,

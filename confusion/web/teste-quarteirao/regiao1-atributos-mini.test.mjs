@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { bonusAtributosDomadorMini, criarBatalha, criarUnidade, escalarAtributosDomadorMini, executar } from './regiao1-estrategia-regras.js';
+import { bonusAtributosDomadorMini, criarBatalha, criarUnidade, escalarAtributosDomadorMini, crescimentoTierMini, executar } from './regiao1-estrategia-regras.js';
 import { fichaOnirico } from './regiao1-criacao-regras.js';
 import { previaEquipamentoMini } from './regiao1-ficha-equip-mini.js';
 import { criarEstadoInicial } from './regiao1-estado.js';
@@ -103,4 +103,38 @@ test('Pontos do Domador ganham a % de classe por nível (4% na stat da classe, 2
   assert.deepEqual([com.hpMax - sem.hpMax, com.atk - sem.atk, com.def - sem.def], [297, 89, 20]);
   assert.equal(com.atkForMini, 89);
   assert.deepEqual(g(s, 'i'), g(criarSave(), 'i'));
+});
+
+test('Mini: F2/F3 são 130%/150% do orgânico F1 inclusive VEL, não cumulativos', () => {
+  const save = criarSave();
+  for (const [especie, tier, nivel, estrelas] of [['Ignaraz',5,5,1],['Vaelirion',5,5,1],['Sementil',1,81,5],['Tatuveludo',3,100,2]]) {
+    const criar = (formaFase, config = {}) => criarUnidade({ id:'m', especie, nivel, tier, estrelas, formaFase, lado:'a', curvaNivelMiniPiloto:true, baseClasseMini:true, ...config });
+    const f1 = criar(1);
+    for (const [formaFase, fator] of [[2,1.3],[3,1.5]]) {
+      const u = criar(formaFase);
+      for (const stat of ['hpMax','atk','def']) assert.ok(Math.abs(u[stat] - f1[stat]*fator) <= 1.25, stat);
+      assert.ok(Math.abs(u.velocidadeNivel - f1.velocidadeNivel * fator) < 1e-9);
+      const f = fichaOnirico({ uid:'m', especie, nivel, tier, estrelas, formaFase },save);
+      assert.deepEqual([f.hp, f.ataque, f.defesa, f.velocidade], [u.hpMax,u.atk,u.def,Math.round(u.velocidadeNivel)]);
+      const com = criar(formaFase, { equip: { vidaFlat:10 }, atributosDomadorMini: { hp:15 } });
+      const dom = escalarAtributosDomadorMini({ hp:15 }, nivel, u.classe).hp;
+      assert.equal(com.hpMax, u.hpMax + 10 + dom);
+      assert.deepEqual(criar(formaFase,{lado:'i'}), criar(formaFase,{lado:'i',baseClasseMini:false}));
+    }
+  }
+});
+
+test('Mini: classes se distinguem com mesma forma/tier/nível; ganho percentual por tier tem teto no Nv. 100', () => {
+  const mk = (especie,nivel,tier=5) => criarUnidade({ id:'m',especie,nivel,tier,formaFase:3,lado:'a',curvaNivelMiniPiloto:true,baseClasseMini:true });
+  const g = mk('Ignaraz',5), m = mk('Vaelirion',5);
+  assert.ok(g.hpMax > m.hpMax && g.def > m.def);
+  assert.ok(m.atk > g.atk && m.velocidadeNivel > g.velocidadeNivel);
+  for (const nivel of [1,5,25,100,200]) {
+    const ts = [1,2,3,4,5].map(t => mk('Vaelirion',nivel,t));
+    for (let i = 1; i<ts.length; i++) for (const stat of ['hpMax','atk','def']) assert.ok(ts[i][stat] >= ts[i-1][stat], stat);
+  }
+  assert.equal(crescimentoTierMini(1,200),1);
+  assert.equal(crescimentoTierMini(5,1),1);
+  assert.equal(crescimentoTierMini(5,100),1.12);
+  assert.equal(crescimentoTierMini(5,200),1.12);
 });

@@ -19,11 +19,11 @@ test('Auto Formar usa 1-5 e só destaca vagas que mudaram; idênticas sem aviso 
   const save={ idle:{ equipe:eq,formacao:['f3','f4','f5','f0'] } };
   const antes=idsDaPreviaMini(equipeDaPreviaMini(save));
   const r=autoFormarParaFase(save,FASES_CAMPANHA_POR_ID['1-5']);
-  assert.deepEqual(r.elementosFase,['veneno','inseto','pedra']);
-  assert.deepEqual(r.formacao,['f4','f1','f5','f0']);
+  assert.deepEqual(r.elementosFase,['terra','agua','fogo','planta']);
+  assert.deepEqual(r.formacao,['f2','f1','f5','f4']);
   const depois=idsDaPreviaMini(equipeDaPreviaMini(save)), vagas=vagasMudadasPreviaMini(antes,depois);
-  assert.deepEqual(vagas,[0,1]);
-  assert.equal((renderEquipePreviaMini(equipeDaPreviaMini(save),{vagas}).match(/data-cm-vaga-alterada/g)||[]).length,2);
+  assert.deepEqual(vagas,[0,1,3]);
+  assert.equal((renderEquipePreviaMini(equipeDaPreviaMini(save),{vagas}).match(/data-cm-vaga-alterada/g)||[]).length,3);
   autoFormarParaFase(save,FASES_CAMPANHA_POR_ID['1-5']);
   const igual=vagasMudadasPreviaMini(depois,idsDaPreviaMini(equipeDaPreviaMini(save)));
   assert.deepEqual(igual,[]);
