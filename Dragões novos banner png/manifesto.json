@@ -5,8 +5,8 @@
     "modo": "RGBA",
     "margem_minima": 0.2
   },
-  "linhagens": 14,
-  "pngs": 45,
+  "linhagens": 16,
+  "pngs": 52,
   "artes": [
     {
       "tier": "T1",
@@ -412,6 +412,69 @@
       "nome": "Granizário",
       "exclusivo_banner": false,
       "caminho": "Dragões novos banner png/T3/granizario/granizario-f3-granizario.png"
+    },
+    {
+      "tier": "T5",
+      "especie": "Noiteclara",
+      "slug": "noiteclara",
+      "forma": "F1",
+      "nome": "Nacarim",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/T5/noiteclara/noiteclara-f1-nacarim.png"
+    },
+    {
+      "tier": "T5",
+      "especie": "Noiteclara",
+      "slug": "noiteclara",
+      "forma": "F2",
+      "nome": "Lunavéu",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/T5/noiteclara/noiteclara-f2-lunaveu.png"
+    },
+    {
+      "tier": "T5",
+      "especie": "Noiteclara",
+      "slug": "noiteclara",
+      "forma": "F3",
+      "nome": "Alvosseda",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/T5/noiteclara/noiteclara-f3-alvosseda.png"
+    },
+    {
+      "tier": "T5",
+      "especie": "Noiteclara",
+      "slug": "noiteclara",
+      "forma": "F4",
+      "nome": "Selenimperatriz",
+      "exclusivo_banner": true,
+      "caminho": "Dragões novos banner png/T5/noiteclara/noiteclara-f4-selenimperatriz-banner.png"
+    },
+    {
+      "tier": "T3",
+      "especie": "Dracortiça",
+      "slug": "dracortica",
+      "forma": "F1",
+      "nome": "Rolhiz",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/T3/dracortica/dracortica-f1-rolhiz.png"
+    },
+    {
+      "tier": "T3",
+      "especie": "Dracortiça",
+      "slug": "dracortica",
+      "forma": "F2",
+      "nome": "Entrecarvo",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/T3/dracortica/dracortica-f2-entrecarvo.png"
+    },
+    {
+      "tier": "T3",
+      "especie": "Dracortiça",
+      "slug": "dracortica",
+      "forma": "F3",
+      "nome": "Sobralasca",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/T3/dracortica/dracortica-f3-sobralasca.png"
     }
   ]
 }
