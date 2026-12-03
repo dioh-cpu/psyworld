@@ -173,7 +173,7 @@ export function fasesDoCapitulo(capitulo) {
 export function ultimaFaseDoCapitulo(capitulo) {
   return fasesDoCapitulo(capitulo);
 }
-// A fase escondida é a última da lista (endless zone; não libera Torre).
+// O acesso à Endless Zone vem depois da trilha regular e não libera Torre.
 export function numeroFaseEscondida(capitulo) {
   return fasesDoCapitulo(capitulo) + 1;
 }
@@ -505,7 +505,7 @@ export const CAPITULOS_CAMPANHA_MINI = REGIOES.map((faixa, idx) => {
     numero: numEsc,
     escondida: true,
     tipo: 'escondida',
-    nome: `${cap}-X · Clareira Secreta de ${regInfo.nome}`,
+    nome: `Endless Zone · ${regInfo.nome}`,
     nivel: nivelEsc,
     energia: CAMPANHA_MINI_CFG.energiaPorTipo.escondida,
     coord: [...CAMPANHA_MINI_CFG.coordenadaEscondida],
@@ -533,6 +533,41 @@ export const CAPITULOS_CAMPANHA_MINI = REGIOES.map((faixa, idx) => {
 export const FASES_CAMPANHA_POR_ID = Object.fromEntries(
   CAPITULOS_CAMPANHA_MINI.flatMap((c) => [...c.fases, c.faseEscondida]).map((f) => [f.id, f]),
 );
+
+export const ONDAS_POR_CHECKPOINT_MINI = 10;
+
+export function progressoEndlessMini(save, faseId) {
+  const fase = FASES_CAMPANHA_POR_ID[faseId];
+  if (!fase?.escondida) return { checkpoint: 0, recorde: 0, inicio: 1 };
+  const registro = campanhaMiniDe(save).fases[faseId] || {};
+  const seguro = n => Number.isSafeInteger(n) && n >= 0 ? n : 0;
+  const checkpoint = Math.floor(seguro(registro.checkpointEndless) / ONDAS_POR_CHECKPOINT_MINI) * ONDAS_POR_CHECKPOINT_MINI;
+  return { checkpoint, recorde: Math.max(seguro(registro.recordeEndlessOnda), checkpoint), inicio: checkpoint + 1 };
+}
+
+export function registrarOndaEndlessMini(save, faseId, onda, { fim = false } = {}) {
+  if (!FASES_CAMPANHA_POR_ID[faseId]?.escondida || !Number.isSafeInteger(onda) || onda < 1) return false;
+  const prog = progressoEndlessMini(save, faseId);
+  const checkpoint = onda % ONDAS_POR_CHECKPOINT_MINI === 0 ? Math.max(onda, prog.checkpoint) : prog.checkpoint;
+  if (!fim && checkpoint === prog.checkpoint) return false;
+  if (checkpoint === prog.checkpoint && onda <= prog.recorde) return false;
+  const cm = campanhaMiniDe(save);
+  const registro = cm.fases[faseId] ||= {};
+  registro.checkpointEndless = checkpoint;
+  registro.recordeEndlessOnda = Math.max(onda, prog.recorde);
+  return true;
+}
+
+export function gerarOndaEndlessMini(fase, numero) {
+  const onda = Math.max(1, Math.floor(Number(numero) || 1));
+  const molde = fase.ondas[(onda - 1) % fase.ondas.length];
+  const aumento = onda - 1;
+  // Degraus no nível e nos atributos, por cima da dificuldade do capítulo.
+  return molde.map(([especie, nv, elemento, op = {}]) => [especie, nv + aumento, elemento, {
+    ...op,
+    bonus: { ...op.bonus, hp: (op.bonus?.hp || 0) + aumento * .06, atk: (op.bonus?.atk || 0) + aumento * .04, def: (op.bonus?.def || 0) + aumento * .04 },
+  }]);
+}
 
 // ---- Estado no save ----
 export function campanhaMiniDe(save) {
@@ -601,6 +636,7 @@ export function statusCapitulo(save, capitulo) {
     })),
     escondidaStatus: {
       ...cap.faseEscondida,
+      endless: progressoEndlessMini(save, cap.faseEscondida.id),
       desbloqueada: escondidaAberta,
       vencida: Boolean(cm.fases[cap.faseEscondida.id]?.vencida),
       estrelas: Number(cm.fases[cap.faseEscondida.id]?.estrelas) || 0,
@@ -891,6 +927,7 @@ export function concluirFaseCampanhaMini(save, faseId, batalhaOuResumo, { batalh
 export function batalhaRapidaCampanhaMini(save, faseId, { agoraMs = Date.now(), rng = Math.random } = {}) {
   const fase = FASES_CAMPANHA_POR_ID[faseId];
   if (!fase) return { ok: false, motivo: 'Fase não encontrada.' };
+  if (fase.escondida) return { ok: false, motivo: 'A Endless Zone só pode ser jogada na arena.' };
   const cm = campanhaMiniDe(save);
   if ((cm.fases[faseId]?.estrelas || 0) < 3) {
     return { ok: false, motivo: 'Batalha rápida exige 3★ nesta fase.' };

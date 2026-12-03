@@ -190,12 +190,32 @@ export function gerarInimigos(fase, papeis, rng, extras = []) {
   return lista;
 }
 
+// A troca de espécies/composição não pode reduzir a força bruta de uma
+// onda. Distribui a meta crescente segundo os atributos relativos dos inimigos.
+export function escalarOndaEndless(unidades, base, numero) {
+  if (numero <= 1 || unidades.length === 0) return unidades;
+  for (const chave of ['hpMax', 'atk', 'def']) {
+    const pesos = unidades.map(u => Math.max(1, u[chave]));
+    const total = pesos.reduce((a, b) => a + b, 0);
+    const alvo = Math.max(unidades.length, Math.round(base[chave] * (1 + (numero - 1) * .08)));
+    let acumulado = 0, entregue = 0;
+    for (let i = 0; i < unidades.length; i++) {
+      acumulado += pesos[i];
+      const ate = Math.round((alvo - unidades.length) * acumulado / total);
+      unidades[i][chave] = 1 + ate - entregue;
+      entregue = ate;
+    }
+  }
+  for (const u of unidades) u.hp = u.hpMax;
+  return unidades;
+}
+
 // ---------- combate ----------
 export const LIMITE_ALIADOS = 4;
 export const LIMITE_RODADAS_BATALHA = 60;
 // Até quatro combatentes de cada lado em campo, com dois reforços exclusivos dos inimigos.
 // ondas: listas de inimigos das ondas SEGUINTES (a 1ª é `inimigos`). Ao limpar uma onda, a próxima entra; aliados mantêm vida.
-export function criarBatalha(aliados, inimigos, { ativos = LIMITE_ALIADOS, domador = null, ondas = [], maxRodadas = LIMITE_RODADAS_BATALHA, campanhaMini = false, atributosDomadorMini = null } = {}) {
+export function criarBatalha(aliados, inimigos, { ativos = LIMITE_ALIADOS, domador = null, ondas = [], maxRodadas = LIMITE_RODADAS_BATALHA, campanhaMini = false, atributosDomadorMini = null, endless = null } = {}) {
   const vagas = Math.min(ativos, LIMITE_ALIADOS);
   const emCampoA = aliados.slice(0, vagas), emCampoI = inimigos.slice(0, vagas);
   for (const u of emCampoA) {
@@ -206,7 +226,7 @@ export function criarBatalha(aliados, inimigos, { ativos = LIMITE_ALIADOS, domad
   const estatisticas = Object.fromEntries(emCampoA.map((u) => [u.id, { id: u.id, nome: u.especie, dano: 0, cura: 0, escudo: 0, danoHp: 0, hpRecuperado: 0 }]));
   const shiniesReais = [...inimigos.slice(0, vagas + 2), ...ondas.flatMap((o) => o.slice(0, vagas))]
     .filter((u) => u.brilhanteReal === true && u.especieOvoBrilhante);
-  return { aliados: emCampoA, inimigos: emCampoI, ...(campanhaMini ? { campanhaMini: true, ...(atributosDomadorMini?.atk ? { atkDomadorMini: atributosDomadorMini.atk } : {}) } : {}), esperaI: inimigos.slice(vagas, vagas + 2), rodada: 1, maxRodadas: Math.max(1, Math.floor(Number(maxRodadas) || LIMITE_RODADAS_BATALHA)), fila: [], log: [], shiniesReais, fim: null, motivoFim: null, ordem: [...emCampoA, ...emCampoI], turnos: 0, estatisticas, ...(domador ? { domador: prepararDomador(domador) } : {}), onda: 1, totalOndas: 1 + ondas.length, ondasRestantes: ondas.map((o) => o.slice(0, vagas)) };
+  return { aliados: emCampoA, inimigos: emCampoI, ...(campanhaMini ? { campanhaMini: true, ...(atributosDomadorMini?.atk ? { atkDomadorMini: atributosDomadorMini.atk } : {}) } : {}), esperaI: inimigos.slice(vagas, vagas + 2), rodada: 1, maxRodadas: Math.max(1, Math.floor(Number(maxRodadas) || LIMITE_RODADAS_BATALHA)), fila: [], log: [], shiniesReais, fim: null, motivoFim: null, ordem: [...emCampoA, ...emCampoI], turnos: 0, estatisticas, ...(domador ? { domador: prepararDomador(domador) } : {}), onda: endless?.inicio || 1, totalOndas: 1 + ondas.length, ...(endless ? { endless, ondasVencidas: 0 } : {}), ondasRestantes: ondas.map((o) => o.slice(0, vagas)) };
 }
 function registrarEstatistica(b, fonteId, chave, valor) {
   const stat = b.estatisticas?.[fonteId];
@@ -325,13 +345,26 @@ function fimDoTurno(u, acaoMini) {
 const verificarFim = (b) => {
   if (!vivos(b.aliados).length) { b.fim = 'derrota'; return; }
   if (vivos(b.inimigos).length || b.esperaI.length) return;
+  if (b.endless) {
+    b.ondasVencidas++;
+    b.endless.aoVencer?.(b.onda, resumoBatalha(b));
+    proximaOnda(b);
+    return;
+  }
   if (b.ondasRestantes?.length) { proximaOnda(b); return; }
   b.fim = 'vitoria';
 };
 // Próxima onda: os inimigos novos entram pela direita; aliados vivos seguem com a vida atual. A tela recebe o evento
 // { tipo: 'onda', de, para, total } para tocar a transição (andar para a direita + rolar o cenário).
 function proximaOnda(b) {
-  const nova = b.ondasRestantes.shift(), de = b.onda;
+  const de = b.onda;
+  const nova = b.endless ? b.endless.gerar(de + 1).slice(0, LIMITE_ALIADOS) : b.ondasRestantes.shift();
+  if (b.endless) {
+    // Só os encontros das últimas ondas precisam ficar em memória.
+    const vividos = b.shiniesReais.filter(u => u.hp <= 0).slice(-50);
+    b.shiniesReais = vividos.concat(nova.filter(u => u.brilhanteReal && u.especieOvoBrilhante));
+    if (b.log.length > 150) b.log.splice(0, b.log.length - 150);
+  }
   b.onda += 1; b.inimigos = nova; b.esperaI = [];
   for (const u of nova) if (u.chefe && CHEFE_POR_NOME[u.especie] && u.furia == null) u.furia = CHEFE_POR_NOME[u.especie].furia;
   b.ordem = [...b.aliados, ...nova]; b.fila = [];
@@ -345,9 +378,9 @@ function proximaOnda(b) {
     b.domador.recargas = b.domador.recargas.map((c) => Math.max(0, Math.floor(Number(c) || 0)));
     atualizarBarraDomador(b.domador);
   }
-  const ev = { tipo: 'onda', de, para: b.onda, total: b.totalOndas, entram: nova.map((u) => u.id) };
+  const ev = { tipo: 'onda', de, para: b.onda, total: b.totalOndas, endless: Boolean(b.endless), entram: nova.map((u) => u.id) };
   if (b.evento) b.evento.onda = ev; else antes(b, ev);
-  b.log.push(`Onda ${b.onda}/${b.totalOndas}!`);
+  b.log.push(b.endless ? `Onda ${b.onda}!` : `Onda ${b.onda}/${b.totalOndas}!`);
 }
 // Resumo para as estrelas da Campanha Mini e para as missões: o time no fim (todos vivos vale mesmo após reviver), classes e
 // elementos do time aliado, supremas usadas por lado e quantos aliados terminaram de pé. Puro: só lê a batalha.
@@ -355,6 +388,7 @@ export function resumoBatalha(b) {
   const time = [...b.aliados], conta = (campo) => time.reduce((m, u) => { const k = u[campo] || 'neutro'; m[k] = (m[k] || 0) + 1; return m; }, {});
   const vivosNoFim = time.filter((u) => u.hp > 0).length;
   return {
+    ...(b.endless ? { ondaEndless: b.onda, ondasVencidas: b.ondasVencidas } : {}),
     venceu: b.fim === 'vitoria', derrota: b.fim === 'derrota', rodadas: b.rodada || 1, turnos: b.turnos || 0,
     todosVivos: b.fim === 'vitoria' && vivosNoFim === time.length, vivosNoFim, tamanhoTime: time.length,
     classes: conta('classe'), elementos: conta('elemento'), especies: time.map((u) => u.especie),
@@ -370,7 +404,7 @@ export function atorAtual(b) {
   for (let guarda = 0; guarda < 400; guarda++) {
     if (!b.fila.length) {
       if (b.jaIniciou) b.rodada++;
-      if (b.rodada > maxRod) {
+      if (!b.endless && b.rodada > maxRod) {
         b.fim = 'derrota';
         b.motivoFim = 'limite_rodadas';
         b.log.push(`Limite de ${maxRod} rodadas atingido — batalha encerrada.`);

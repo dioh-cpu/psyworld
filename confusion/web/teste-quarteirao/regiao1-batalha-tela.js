@@ -4,7 +4,7 @@ import { avisarEntradaBrilhante, CSS_ALERTA_BRILHANTE } from './regiao1-alerta-b
 // Onírico, ordem dos turnos, e no rodapé até 4 habilidades do Onírico da vez (ícone, nome, custo e recarga). Os efeitos vêm de
 // regiao1-vfx.js, disparados uma única vez por evento. `criarArena` serve à Estratégia, aos Reinos e à Campanha; `criarTelaBatalha`
 // é o overlay completo usado por missões e capítulos.
-import { criarRng, criarUnidade, criarBatalha, atorAtual, executar, decidir, resumoBatalha, statsDoNivel, bonusAtributosDomadorMini, EFEITOS, LIMITE_ALIADOS } from './regiao1-estrategia-regras.js';
+import { criarRng, criarUnidade, criarBatalha, escalarOndaEndless, atorAtual, executar, decidir, resumoBatalha, statsDoNivel, bonusAtributosDomadorMini, EFEITOS, LIMITE_ALIADOS } from './regiao1-estrategia-regras.js';
 import { estadoSupremaMini } from './regiao1-mini-suprema.js';
 import { perfilCombateEquipamento } from './regiao1-reliquias-regras.js';
 import { caminhoIconeHabilidade, iconeHabilidade, acentoDoElemento } from './regiao1-habilidade-icones.js';
@@ -550,7 +550,7 @@ export function criarArena(host, { artes = {} } = {}) {
     b = nova; campo.querySelectorAll('.un').forEach((e) => { e._anim?.destruir?.(); e.remove(); }); nos = new Map(); hpVis = new Map(); pend = new Set(); alvoSel = null; animacao = null;
     rolagemOndas?.cancel(); rolagemOndas = null;
     host.querySelectorAll('.tb-onda').forEach((faixa) => faixa.remove());
-    if (b.campanhaMini && b.totalOndas > 1) {
+    if (b.campanhaMini && !b.endless && b.totalOndas > 1) {
       if (!fundoOndas) {
         fundoOndas = document.createElement('div');
         fundoOndas.className = 'tb-fundo-ondas';
@@ -649,7 +649,7 @@ export function criarArena(host, { artes = {} } = {}) {
   async function transicaoOnda(o, rapido) {
     const t = rapido ? 650 : 1300, espera = (ms) => new Promise((r) => setTimeout(r, ms));
     for (const [id, n] of [...nos]) if (n.u.lado === 'i' && n.u.hp <= 0) { n.el._anim?.destruir?.(); n.el.remove(); nos.delete(id); hpVis.delete(id); }
-    const faixa = document.createElement('div'); faixa.className = 'tb-onda'; faixa.innerHTML = `<b>Onda ${o.para}/${o.total}</b>`; host.append(faixa);
+    const faixa = document.createElement('div'); faixa.className = 'tb-onda'; faixa.innerHTML = `<b>Onda ${o.para}${o.endless ? " · ∞" : "/" + o.total}</b>`; host.append(faixa);
     const aliados = [...nos.values()].filter((n) => n.u.lado === 'a' && n.u.hp > 0);
     if (fundoOndas && b.campanhaMini) {
       const camada = fundoOndas;
@@ -699,7 +699,7 @@ export function criarArena(host, { artes = {} } = {}) {
     setTimeout(() => faixa.remove(), t);
   }
   function desenharTopo(op) {
-    const ondas = b.totalOndas > 1 ? ` · Onda ${Number(b.onda) || 1}/${Number(b.totalOndas)}` : '';
+    const ondas = b.endless ? ` · Onda ${b.onda} · ∞` : b.totalOndas > 1 ? ` · Onda ${Number(b.onda) || 1}/${Number(b.totalOndas)}` : '';
     const hudMini = host.hasAttribute('data-previa-hud-mini-302');
     q('.tb-tit').innerHTML = hudMini
       ? `<span class="tb-mini-marca" aria-hidden="true">Confusion<br>Waves</span><div class="tb-mini-fase"><b>${esc(op.titulo || '')}</b><small>${esc(op.sub || '')}</small></div><strong class="tb-mini-turno">Turno ${b.rodada}${ondas}</strong>`
@@ -975,10 +975,18 @@ export function criarTelaBatalha() {
     // Com semente (testes), o sorteio usa outra sequência fixa para não mexer no rng da luta.
     const rngShiny = c.semente != null ? criarRng(Number(c.semente) + 7919) : Math.random;
     const sortearShinyLista = (lista) => (c.semShiny ? lista : sortearInimigosShiny(lista, { rng: rngShiny, chefeLiberado: c.chefeRepeticao === true }));
-    const ini = montarInimigos(sortearShinyLista(c.inimigos), 'i');
+    const baseEndless = c.endless ? montarInimigos(c.endless.gerar(1), 'base_') : null;
+    const metasEndless = baseEndless ? Object.fromEntries(['hpMax', 'atk', 'def'].map(k => [k, baseEndless.reduce((s, u) => s + u[k], 0)])) : null;
+    const gerarEndless = numero => escalarOndaEndless(montarInimigos(sortearShinyLista(c.endless.gerar(numero)), `w${numero}_`), metasEndless, numero);
+    const ini = c.endless ? gerarEndless(c.endless.inicio) : montarInimigos(sortearShinyLista(c.inimigos), 'i');
     const ondas = (c.ondas || []).map((lista, k) => montarInimigos(sortearShinyLista(lista), `w${k + 2}_`)); // ondas seguintes (formato de c.inimigos)
     const domador = c.domador || (c.save ? criarEstadoDomadorBatalha(c.save) : null);
-    b = criarBatalha(al, ini, { domador, ondas, campanhaMini: c.campanhaMini === true, atributosDomadorMini }); b.log.push(`${c.titulo}: ${ini.length} inimigo(s).`); for (const u of [...ini, ...ondas.flat()]) if (u.brilhante && !previaBrilhanteAtiva()) b.log.push(`✨ ${u.especie} brilhante apareceu!`); arena.montar(b); render();
+    const endless = c.endless ? {
+      inicio: c.endless.inicio,
+      aoVencer: c.endless.aoVencer,
+      gerar: gerarEndless,
+    } : null;
+    b = criarBatalha(al, ini, { domador, ondas, endless, campanhaMini: c.campanhaMini === true, atributosDomadorMini }); b.log.push(`${c.titulo}: ${ini.length} inimigo(s).`); for (const u of [...ini, ...ondas.flat()]) if (u.brilhante && !previaBrilhanteAtiva()) b.log.push(`✨ ${u.especie} brilhante apareceu!`); arena.montar(b); render();
     if (c.save && domador && !minimizada) {
       const tutHtml = renderBalaoTutorialModo(c.save, 'domador_batalha');
       if (tutHtml) {
