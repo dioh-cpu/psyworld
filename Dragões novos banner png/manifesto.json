@@ -5,8 +5,8 @@
     "modo": "RGBA",
     "margem_minima": 0.2
   },
-  "linhagens": 31,
-  "pngs": 102,
+  "linhagens": 34,
+  "pngs": 112,
   "artes": [
     {
       "tier": "T1",
@@ -925,6 +925,96 @@
       "nome": "Azulcorte",
       "exclusivo_banner": false,
       "caminho": "Dragões novos banner png/T3/riscantara/riscantara-f3-azulcorte.png"
+    },
+    {
+      "tier": "T5",
+      "especie": "Carminévora",
+      "slug": "carminevora",
+      "forma": "F1",
+      "nome": "Rubrilho",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/T5/carminevora/carminevora-f1-rubrilho.png"
+    },
+    {
+      "tier": "T5",
+      "especie": "Carminévora",
+      "slug": "carminevora",
+      "forma": "F2",
+      "nome": "Granavedro",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/T5/carminevora/carminevora-f2-granavedro.png"
+    },
+    {
+      "tier": "T5",
+      "especie": "Carminévora",
+      "slug": "carminevora",
+      "forma": "F3",
+      "nome": "Sangranel",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/T5/carminevora/carminevora-f3-sangranel.png"
+    },
+    {
+      "tier": "T5",
+      "especie": "Carminévora",
+      "slug": "carminevora",
+      "forma": "F4",
+      "nome": "Rubrimperador",
+      "exclusivo_banner": true,
+      "caminho": "Dragões novos banner png/T5/carminevora/carminevora-f4-rubrimperador-banner.png"
+    },
+    {
+      "tier": "T4",
+      "especie": "Jacintal",
+      "slug": "jacintal",
+      "forma": "F1",
+      "nome": "Brotociano",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/T4/jacintal/jacintal-f1-brotociano.png"
+    },
+    {
+      "tier": "T4",
+      "especie": "Jacintal",
+      "slug": "jacintal",
+      "forma": "F2",
+      "nome": "Vitracinto",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/T4/jacintal/jacintal-f2-vitracinto.png"
+    },
+    {
+      "tier": "T4",
+      "especie": "Jacintal",
+      "slug": "jacintal",
+      "forma": "F3",
+      "nome": "Jacintaur",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/T4/jacintal/jacintal-f3-jacintaur.png"
+    },
+    {
+      "tier": "T4",
+      "especie": "Areiassol",
+      "slug": "areiassol",
+      "forma": "F1",
+      "nome": "Areiapim",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/T4/areiassol/areiassol-f1-areiapim.png"
+    },
+    {
+      "tier": "T4",
+      "especie": "Areiassol",
+      "slug": "areiassol",
+      "forma": "F2",
+      "nome": "Jackalume",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/T4/areiassol/areiassol-f2-jackalume.png"
+    },
+    {
+      "tier": "T4",
+      "especie": "Areiassol",
+      "slug": "areiassol",
+      "forma": "F3",
+      "nome": "Soljambar",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/T4/areiassol/areiassol-f3-soljambar.png"
     }
   ]
 }
