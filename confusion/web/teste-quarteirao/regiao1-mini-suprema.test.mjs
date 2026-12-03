@@ -129,9 +129,9 @@ test('Abyssar: os cinco efeitos têm 50% individual sem bônus de Trevas', async
   for (const efeito of a.kit[SUP].efeitos) assert.equal(chanceEfeitoNegativo(efeito, a, alvo), 0.5);
   const { clipeFormaAbyssar, duracaoEstimada } = await import('./regiao1-vfx.js');
   const ev = { especieAtor: 'Abyssar', arteAtor: 'assets/confusion/animacoes/abyssar-f3/idle-direita.webm', hab: a.kit[2] };
-  assert.match(clipeFormaAbyssar(ev.especieAtor, ev.arteAtor, ev.hab.id).clip, /hora-do-terror-sequencia\.mp4$/);
-  assert.equal(duracaoEstimada(ev, false, 1), 6600);
-  assert.equal(duracaoEstimada(ev, false, 3), 2200);
+  assert.match(clipeFormaAbyssar(ev.especieAtor, ev.arteAtor, ev.hab.id).clip, /1000359486\.mp4$/);
+  assert.equal(duracaoEstimada(ev, false, 1), 12700);
+  assert.equal(duracaoEstimada(ev, false, 2), 6350);
   assert.equal(clipeFormaAbyssar('Inimigo', ev.arteAtor, 'hora_terror'), undefined);
   const quarta = a.kit[SUP];
   const cfg = clipeFormaAbyssar('Abyssar', ev.arteAtor, quarta.id);
