@@ -746,9 +746,9 @@ export function resgatarLoginDiario(save, agoraMs = Date.now()) {
 
 export function resgatarTudoPasse(save, agoraMs = Date.now()) {
   garantirEstadoIdle(save, agoraMs);
-  const { nivel, pagos } = resgatarPasse(save, agoraMs);
-  const diamantes = pagos.filter((p) => p.tipo === 'diamantes').reduce((a, b) => a + b.qtd, 0);
-  return { nivel, pagos, reward: { diamantes, gold: 0, esferas: { comum: 0, rara: 0, epica: 0, lendaria: 0, mitica: 0 } } };
+  const { nivel, pagos, pagosPremium } = resgatarPasse(save, agoraMs);
+  const diamantes = [...pagos, ...pagosPremium].filter((p) => p.tipo === 'diamantes').reduce((a, b) => a + b.qtd, 0);
+  return { nivel, pagos, pagosPremium, reward: { diamantes, gold: 0, esferas: { comum: 0, rara: 0, epica: 0, lendaria: 0, mitica: 0 } } };
 }
 
 // ---- Mochila: esferas e relíquias compráveis removidas dos fluxos ativos ----
