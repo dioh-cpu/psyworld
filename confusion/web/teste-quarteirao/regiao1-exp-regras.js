@@ -1,3 +1,5 @@
+import { objetivoComposicaoMini } from './regiao1-mini-objetivo-time.js';
+import { bonusCodex } from './regiao1-codex-bonus.js';
 import { CHANCE_T5_BANNER_PCT } from './regiao1-banner-chances.js';
 // Regras puras da Expansão 1: banner/tickets, contratos da Guilda, Calabouço com Sanidade, Crise da cidade e Herói × Vilão.
 // O estado fica em save.idle.exp. Cada recompensa é paga uma única vez (marcadores em exp.concedidos / contratos / hv).
@@ -5,7 +7,7 @@ import { criarRng, criarUnidade, criarBatalha, atorAtual, executar, decidir, LIM
 import { MARCOS, MISSOES_HISTORIA, CONTRATOS, CONTRATOS_DIARIOS_GRUPOS, CALABOUCO, CRISE, HV, FAB } from './regiao1-exp-dados.js';
 import { REINOS } from '../reinos.js';
 import { ESPECIES, ELEMENTO_DA_ESPECIE, LINHAS, LINHAS_REINOS } from '../species.js';
-import { gestaoDe, avancar as avancarGestao } from './regiao1-gestao-regras.js';
+import { gestaoDe, avancar as avancarGestao, configurarTaxaProducaoFazenda } from './regiao1-gestao-regras.js';
 import { darPocao, hwDe } from './regiao1-halloween-regras.js';
 import { aplicarXp, estrelasIniciais, classeDaEspecie } from './regiao1-progressao.js';
 import { ganharXpPasse } from './regiao1-passe-regras.js';
@@ -290,7 +292,9 @@ export function fabEstado(save) {
   const e = expDe(save); const idle = save.idle;
   const s = idle.exp.fab || (idle.exp.fab = { materiais: { ...FAB.inicial }, estruturas: {}, trabalho: {}, profissoes: {} });
   s.materiais = { ...FAB.inicial, ...s.materiais }; s.estruturas = s.estruturas || {}; s.profissoes = s.profissoes || {};
-  gestaoDe(s); void e; return s;
+  gestaoDe(s);
+  configurarTaxaProducaoFazenda(s, 1 + bonusCodex(idle).fazendaPct / 100);
+  void e; return s;
 }
 // Transfere poções de XP fabricadas na Oficina (Elixir de Foco -> pocao_xp_p) para a mochila de Halloween
 export function transferirPocoesFab(save) {
@@ -709,12 +713,29 @@ export function autoFormarParaFase(save, faseOuInimigos, { aplicar = true, maxVa
     || a.idx - b.idx
   );
 
-  const escolhidos = candidatos.slice(0, Math.max(1, Math.min(4, maxVagas)));
+  const vagas = Math.max(1, Math.min(4, Math.floor(Number(maxVagas) || 4)));
+  const objetivo = objetivoComposicaoMini(faseOuInimigos?.condicaoEstrela3);
+  // A batalha cria aliados pela classe/elemento canônicos da espécie, sem contar elemento secundário ou alias de save.
+  const confere = (c) => objetivo && objetivo.valor === (objetivo.campo === 'classe'
+    ? classeDaEspecie(c.especie) : (ELEMENTO_DA_ESPECIE[c.especie] || 'neutro'));
+  const compativeis = objetivo ? candidatos.filter(confere) : [];
+  const reservados = new Set(compativeis.slice(0, Math.min(objetivo?.minimo || 0, vagas)).map(c => c.uid));
+  const restantes = candidatos.filter(c => !reservados.has(c.uid)).slice(0, vagas - reservados.size);
+  const idsEscolhidos = new Set([...reservados, ...restantes.map(c => c.uid)]);
+  const escolhidos = candidatos.filter(c => idsEscolhidos.has(c.uid));
   const formacao = escolhidos.map((c) => c.uid);
+  let objetivoPendente;
+  if (objetivo && reservados.size < objetivo.minimo) {
+    const requisito = faseOuInimigos.condicaoEstrela3.texto || `${objetivo.minimo} de ${objetivo.valor}`;
+    const motivo = compativeis.length < objetivo.minimo
+      ? `A coleção tem ${compativeis.length} de ${objetivo.minimo} Oníricos compatíveis.`
+      : `A formação comporta ${vagas} de ${objetivo.minimo} Oníricos exigidos.`;
+    objetivoPendente = { ...objetivo, selecionados: reservados.size, mensagem: `3ª estrela pendente: ${requisito}. ${motivo}` };
+  }
   while (formacao.length < 4) formacao.push(null);
 
   if (aplicar && idle) {
     idle.formacao = [...formacao];
   }
-  return { ok: true, elementosFase, formacao, selecionados: escolhidos };
+  return { ok: true, elementosFase, formacao, selecionados: escolhidos, ...(objetivoPendente ? { objetivoPendente } : {}) };
 }

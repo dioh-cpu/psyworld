@@ -227,7 +227,7 @@ test('Códex: Oníricos obtidos fora da captura (gacha, ovo, passe, inicial) dã
   assert.equal(b.nCapturadas, 8);
   assert.equal(b.pontos, 8 * 25 + 5);
   assert.equal(b.marcos, 3);
-  assert.deepEqual([b.hpPct, b.atkPct, b.fazendaPct], [12, 9, 12]);
+  assert.deepEqual([b.hpPct, b.atkPct, b.fazendaPct], [6, 4.5, 6]);
 
   // Ao carregar, a equipe vira registro do Códex; liberar o Onírico depois não tira o bônus.
   garantirEstadoIdle(s);
@@ -236,6 +236,6 @@ test('Códex: Oníricos obtidos fora da captura (gacha, ovo, passe, inicial) dã
   assert.equal(bonusCodex(idle).pontos, 8 * 25 + 5);
 
   const st = calcularStatusDetalhado(s);
-  assert.match(st.fontes.find((f) => f.nome === 'HP Máximo').detalhe, /Codex \(\+12%\)/);
-  assert.match(st.fontes.find((f) => f.nome === 'Ataque').detalhe, /Codex \(\+9%\)/);
+  assert.match(st.fontes.find((f) => f.nome === 'HP Máximo').detalhe, /Codex \(\+6%\)/);
+  assert.match(st.fontes.find((f) => f.nome === 'Ataque').detalhe, /Codex \(\+4\.5%\)/);
 });

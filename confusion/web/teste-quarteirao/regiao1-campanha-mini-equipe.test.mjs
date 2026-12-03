@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { equipeDaPreviaMini, idsDaPreviaMini, renderEquipePreviaMini, vagasMudadasPreviaMini } from './regiao1-campanha-mini-equipe.js';
+import { prepararAliadoDaArena } from './regiao1-batalha-tela.js';
+import { bonusDoMembro } from './regiao1-halloween-regras.js';
+import { atributosPreviaMini, equipeDaPreviaMini, idsDaPreviaMini, renderEquipePreviaMini, vagasMudadasPreviaMini } from './regiao1-campanha-mini-equipe.js';
 import { autoFormarParaFase } from './regiao1-exp-regras.js';
 import { FASES_CAMPANHA_POR_ID } from './regiao1-campanha-mini-regras.js';
 
@@ -29,4 +31,33 @@ test('Auto Formar usa 1-5 e só destaca vagas que mudaram; idênticas sem aviso 
   assert.deepEqual(igual,[]);
   assert.match(renderEquipePreviaMini(equipeDaPreviaMini(save),{vagas:igual}),/Formação mantida/);
   assert.deepEqual(vagasMudadasPreviaMini(['copia-a','copia-b'],['copia-b','copia-a']),[0,1]);
+});
+
+test('Prévia reutiliza atributos da batalha por UID, incluindo equipamento, forma, estrelas e tier, sem mutar save', () => {
+  const a = { uid:'primeiro', especie:'Vaelirion', nivel:101, formaFase:3, tier:5, estrelas:4 };
+  const b = { ...a, uid:'segundo<&"', nivel:75, formaFase:2, tier:3, estrelas:2 };
+  const save = { idle:{ equipe:[a,b], formacao:[a.uid,b.uid,null,null],
+    reliquias:{ bolsa:[{ id:'v', principal:{ attr:'vida_flat', valor:140 } }], equipadas:{ [b.uid]:{ coroa:'v' } } },
+  } };
+  const snapshot = structuredClone(save);
+  const slots = equipeDaPreviaMini(save);
+  const [x,y,...vazias] = atributosPreviaMini(save, slots);
+  for (const [i, m] of [a,b].entries()) {
+    const u = prepararAliadoDaArena({ uid:m.uid, especie:m.especie, nivel:m.nivel, bonus:bonusDoMembro(m) }, i, { campanhaMini:true, save:structuredClone(save) });
+    assert.deepEqual([x,y][i],u);
+  }
+  assert.deepEqual(vazias,[null,null]);
+  assert.equal(x.formaFase,3);
+  assert.equal(y.formaFase,2);
+  assert.equal(y.tier,3);
+  assert.notEqual(x.hpMax,y.hpMax);
+  const semArtefato = structuredClone(save);
+  delete semArtefato.idle.reliquias.equipadas[b.uid];
+  assert.ok(y.hpMax > atributosPreviaMini(semArtefato,slots)[1].hpMax);
+  const html = renderEquipePreviaMini(slots,null,save);
+  assert.match(html,/data-cm-ficha-uid="segundo&lt;&amp;&quot;"/);
+  assert.equal((html.match(/data-cm-ficha-uid=/g)||[]).length,2);
+  assert.match(html,/Atributos no início da batalha/);
+  assert.match(html,/Água/);
+  assert.deepEqual(save,snapshot);
 });

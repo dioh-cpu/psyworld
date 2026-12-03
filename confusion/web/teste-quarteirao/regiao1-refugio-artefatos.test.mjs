@@ -11,7 +11,8 @@ const enquadramento = ler('./regiao1-refugio-enquadramento.js');
 
 test('Refúgio: mídias dos Oníricos sem drop-shadow (gera retângulo cinza em GPUs)', () => {
   const regras = expansao.split('\n').filter((l) => /\.ref-sprite|\.ref-anim/.test(l) && /filter\s*:/.test(l));
-  assert.ok(regras.length > 0);
+  assert.match(expansao, /\.ref-sprite-wrap img\.ref-sprite/, 'regra do frame estático');
+  assert.doesNotMatch(expansao, /class="ref-anim"|refugio-respirar/);
   for (const r of regras) assert.doesNotMatch(r, /drop-shadow/, r.trim());
   assert.match(expansao, /\.ref-sprite-wrap::before \{[^}]*radial-gradient/, 'sombra de chão própria');
 });

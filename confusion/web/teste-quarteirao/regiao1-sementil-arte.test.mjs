@@ -14,8 +14,8 @@ test('Sementil escolhe perfil estático, espelho e nenhuma tesoura no seletor', 
   assert.match(css,/scaleX\(-1\)/);
   assert.doesNotMatch(css,/object-view-box/);
   const ref=ler('regiao1-expansao.js');
-  assert.match(ref,/perfilSementil \? IMG\(ARTE_PERFIL_SEMENTIL_F1\)/);
-  assert.match(ref,/resolverAnimacaoOnirico\('Sementil', 'idle', 'direita', 1\)/);
+  assert.match(ref,/const repouso = arteFrontalDoRefugio\(m\)/);
+  assert.doesNotMatch(ref,/class="ref-anim"|refugio-respirar/);
 });
 test('Arena preserva o perfil inteiro e os lados, sem desativar outras mídias', () => {
   for (const lado of ['a','i']) {

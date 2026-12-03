@@ -9,6 +9,7 @@ import {
   saldoEssencia,
   iniciarAndarTorreElemental,
   concluirAndarTorreElemental,
+  concluirAndarTorreSazonal,
   concluirTreinoDiarioTorre,
   usosRestantesTreinoTorre,
   iniciarAndarTorreUnica,
@@ -213,4 +214,17 @@ test('Invocação do Calabouço: 1000 moedas por uma peça, sem débito se falta
   assert.match(cheia.motivo, /lotada|cheia/i);
   assert.equal(calaboucosDe(s).moedas, 1000);
   assert.equal(bolsa.bolsa.length, tamanho);
+});
+
+test('Fuga das Torres não credita XP, não sorteia e não muda prêmio existente', () => {
+  for (const concluir of [concluirAndarTorreElemental, concluirAndarTorreUnica, concluirAndarTorreSazonal]) {
+    const s = novoSave();
+    s.recompensas.gold = 250;
+    const antes = serializarEstado(s);
+    const r = concluir(s, 'agua', 1, { venceu:false, derrota:false, motivoFim:'fuga' }, {
+      batalhaId:'fuga', rng:()=>assert.fail('Fuga não sorteia'),
+    });
+    assert.deepEqual(r, { ok:true, fugiu:true, venceu:false, premios:{} });
+    assert.equal(serializarEstado(s), antes);
+  }
 });

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { resolverAnimacaoArena, resolverAnimacaoOnirico } from './regiao1-poses.js';
+import { resolverAnimacaoArena, resolverAnimacaoOnirico, caixaDoClipe } from './regiao1-poses.js';
 import { spriteNoCampo } from './regiao1-batalha-tela.js';
 
 test('arena corrige apenas o arquivo lateral comprovado, por espécie, forma e ação', () => {
@@ -24,10 +24,18 @@ test('arena corrige apenas o arquivo lateral comprovado, por espécie, forma e a
   ]) assert.deepEqual(resolverAnimacaoArena(esp,acao,lado,forma), resolverAnimacaoOnirico(esp,acao,lado,forma));
 });
 
-test('Trovoresta usa estática lateral íntegra na arena, sem remover o cadastro externo', () => {
-  for (const acao of ['idle','andar']) for (const lado of ['direita','esquerda']) {
-    assert.equal(resolverAnimacaoArena('Trovoresta',acao,lado,2),null);
-    assert.ok(resolverAnimacaoOnirico('Trovoresta',acao,lado,2));
+test('Trovoresta e Cobrabúfalo F2 animam a vista lateral inteira sem mudar a F1', () => {
+  for (const [especie,slug] of [['Trovoresta','trovoresta-f2'],['Cobrabúfalo','cobrabufalo-f2']]) {
+    const caixas = [];
+    for (const acao of ['idle','andar']) for (const lado of ['direita','esquerda']) {
+      const r = resolverAnimacaoArena(especie,acao,lado,2);
+      assert.ok(r.url.includes(`/${slug}/${acao}-direita.webm?v=`));
+      assert.equal(r.espelhar,lado === 'esquerda');
+      assert.equal(r.exigirAlfa,true);
+      caixas.push(caixaDoClipe(r.url).inset);
+      assert.deepEqual(resolverAnimacaoArena(especie,acao,lado,1),resolverAnimacaoOnirico(especie,acao,lado,1));
+    }
+    assert.equal(new Set(caixas).size,1);
   }
   assert.match(spriteNoCampo({especie:'Trovoresta',formaFase:2,lado:'a'}).src,/trovoresta\/horizontal\.png$/);
 });

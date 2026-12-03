@@ -327,6 +327,7 @@ export function tratarCliqueTorreEstrelas(d, { save, salvar, mostrarToast, rende
       save,
       regiao: 1,
       onFim: (venceu, _f, _m, resumo) => {
+        if (resumo?.motivoFim === 'fuga') { render(); return; }
         const antesXp = capturarXpDaBatalha(save, aliados);
         const res = concluirAndarTorreEstrelas(save, tier, andarNum, resumo || { venceu: Boolean(venceu) }, { batalhaId: ini.batalhaId });
         const xpParticipantes = medirXpDaBatalha(save, antesXp);

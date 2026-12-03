@@ -348,6 +348,7 @@ export function tratarCliqueTorres(d, { save, salvar, mostrarToast, render, tela
       onFim: (venceu, _f, _m, resumo) => {
         const antesXp = capturarXpDaBatalha(save, aliados);
         const res = concluirAndarTorreSazonal(save, tid, andarNum, resumo || { venceu: Boolean(venceu) }, { batalhaId: ini.batalhaId });
+        if (res.fugiu) { render(); return; }
         const xpParticipantes = medirXpDaBatalha(save, antesXp);
         salvar();
         if (res.venceu) st.andarSaz = Math.min(ini.torre.totalAndares || 30, andarNum + 1);
@@ -446,6 +447,7 @@ export function tratarCliqueTorres(d, { save, salvar, mostrarToast, render, tela
       onFim: (venceu, _f, _m, resumo) => {
         const antesXp = capturarXpDaBatalha(save, aliados);
         const res = concluirAndarTorreElemental(save, tid, andarNum, resumo || { venceu: Boolean(venceu) }, { batalhaId: ini.batalhaId });
+        if (res.fugiu) { render(); return; }
         const xpParticipantes = medirXpDaBatalha(save, antesXp);
         salvar();
         if (res.venceu) st.andarEl = Math.min(TORRES_CFG.maxAndaresElemental, andarNum + 1);
@@ -494,6 +496,7 @@ export function tratarCliqueTorres(d, { save, salvar, mostrarToast, render, tela
       onFim: (venceu, _f, _m, resumo) => {
         const antesXp = capturarXpDaBatalha(save, aliados);
         const res = concluirAndarTorreUnica(save, tid, andarNum, resumo || { venceu: Boolean(venceu) }, { batalhaId: ini.batalhaId });
+        if (res.fugiu) { render(); return; }
         const xpParticipantes = medirXpDaBatalha(save, antesXp);
         salvar();
         if (res.venceu) st.andarUn = Math.min(TORRES_CFG.maxAndaresUnica, andarNum + 1);
