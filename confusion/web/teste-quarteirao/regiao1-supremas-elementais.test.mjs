@@ -82,3 +82,17 @@ test('supremas por elemento: cor segue o elemento (ex.: fogo, água, planta, tre
   assert.equal(arte('elemento-novo', 'guerreiro'), 'neutro-espiral');
   assert.equal(arteSupremaElemental({ especie: 'X', elemento: 'fogo', classe: 'guerreiro', tier: 5 }), null);
 });
+
+test('Hora do Terror: mantém o impacto dos golpes, troca a cauda por 2,7 s de aura e respeita a velocidade', async () => {
+  const { CLIPE_ABYSSAR_FINAL, duracaoEstimada } = await import('./regiao1-vfx.js');
+  const cfg = CLIPE_ABYSSAR_FINAL.hora_terror;
+  assert.equal(cfg.impactoMs, 1080);
+  assert.equal(cfg.auraFinalEmMs, 3900);
+  assert.equal(cfg.duracaoMs - cfg.auraFinalEmMs, 2700);
+  assert.equal(cfg.ocultarAtor, undefined);
+  assert.equal(CLIPE_ABYSSAR_FINAL.facada.auraFinalEmMs, undefined);
+  const arteAtor = '/assets/confusion/interface/eventos/halloween/oniricos/abyssar/03.png';
+  const ev = { arteAtor, hab: { id: 'hora_terror', tipo: 'apoio' }, alvos: [] };
+  assert.equal(duracaoEstimada(ev, false, 1), 6600);
+  assert.equal(duracaoEstimada(ev, false, 2), 3300);
+});

@@ -129,10 +129,8 @@ export const CLIPES_ELEMENTAIS = {
 export const CLIPE_ABYSSAR_FINAL = {
   perseguicao: { clip: `${FLOW3}cortes-rubros-hd.mp4`, impactoMs: 940, centro: 0.49, escala: 3.6, duracaoMs: 2400, ult: true },
   facada: { clip: `${FLOW3}anel-de-cortes-hd.mp4`, impactoMs: 1080, centro: 0.5, escala: 3.4, duracaoMs: 2000 }, // anel de cortes rubros
-  // transformação do modo de pânico: o clipe traz o próprio Abyssar, então o retrato some enquanto ele toca
-  // Hora do Terror, em sequência única (6,6 s): golpes de adaga com o anel de cortes, golpe em X, e depois a aura vermelha sobre o Abyssar.
-  // O clipe não traz o Abyssar, então o retrato continua visível. A aura usa o clipe de cortes vermelho como aproximação até existir o efeito dela.
-  hora_terror: { clip: `${FLOW3}hora-do-terror-sequencia.mp4`, impactoMs: 1080, centro: 0.5, escala: 3.4, duracaoMs: 6600, ult: true },
+  // Conserva os dois golpes do vídeo; troca os cortes provisórios da cauda por uma aura no conjurador.
+  hora_terror: { clip: `${FLOW3}hora-do-terror-sequencia.mp4`, impactoMs: 1080, centro: 0.5, escala: 3.4, duracaoMs: 6600, auraFinalEmMs: 3900, ult: true },
 };
 const CHEFE_ESPECIAL = new Set(Object.values(HAB.KITS_CHEFES || {}).map((k) => k[2]?.id));
 for (const k of ['purificacao', 'ressurreicao', 'invencivel']) CLIPES_ELEMENTAIS[k].opacidade = 0.72; // brancos: não estourar a cena
@@ -521,22 +519,45 @@ function raizesPrendendo(M, c, { cor = '#16a34a', cor2 = '#bef264', vida = 1.4, 
 }
 function luaCheia(M, x, y, r, atraso = 0, vida = 2) { livre(M, { vida, atraso, draw(g, u) { const a = u < 0.2 ? u / 0.2 : 1 - Math.max(0, u - 0.8) / 0.2; g.globalAlpha = a * 0.35; g.drawImage(brilhoCor('#fdba74'), x - r * 2.4, y - r * 2.4, r * 4.8, r * 4.8); g.globalAlpha = a; g.globalCompositeOperation = 'source-over'; const gr = g.createRadialGradient(x - r * 0.3, y - r * 0.3, 0, x, y, r); gr.addColorStop(0, '#fffbeb'); gr.addColorStop(1, '#fcd34d'); g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); g.fillStyle = 'rgba(180,83,9,.25)'; for (const [dx, dy, k] of [[-0.3, -0.2, 0.22], [0.25, 0.1, 0.16], [-0.05, 0.4, 0.12]]) { g.beginPath(); g.arc(x + dx * r, y + dy * r, k * r, 0, TAU); g.fill(); } } }); }
 // Aura demoníaca: línguas de fogo vermelho-negro ao redor do corpo, brasas e fumaça
-function auraDemoniaca(M, a, vida = 2.6) {
+function auraDemoniaca(M, a, vida = 2.6, rubra = false) {
   const N = 16, ls = Array.from({ length: N }, (_, i) => ({ q: (i * TAU) / N + R(-0.15, 0.15), h: R(0.7, 1.3), f: R(8, 14), w: R(0.09, 0.16) }));
   const desenha = (g, u, frente) => {
     const ap = Math.min(1, u / 0.15), a2 = u < 0.85 ? ap : 1 - (u - 0.85) / 0.15, T = u * vida;
-    if (!frente) { g.globalAlpha = a2 * 0.65; g.drawImage(brilhoCor('#dc2626'), a.x - a.w * 1.1, a.pe - a.h * 1.25, a.w * 2.2, a.h * 1.5); }
+    if (!frente) { g.globalAlpha = a2 * (rubra ? 0.26 : 0.65); g.drawImage(brilhoCor('#dc2626'), a.x - a.w * 1.1, a.pe - a.h * 1.25, a.w * 2.2, a.h * 1.5); }
     for (const l of ls) { const sn = Math.sin(l.q); if ((sn > 0) !== frente) continue;
       const bx = a.x + Math.cos(l.q) * a.w * 0.55, by = a.pe + sn * a.w * 0.12, H = a.h * l.h * ap * (0.72 + 0.28 * Math.sin(T * l.f + l.q * 3)) * (frente ? 0.5 : 1), W = a.w * l.w, sw = Math.sin(T * 6 + l.q) * W * 1.2;
-      const gr = g.createLinearGradient(0, by, 0, by - H); gr.addColorStop(0, '#7f1d1d'); gr.addColorStop(0.35, '#dc2626'); gr.addColorStop(0.72, '#f97316'); gr.addColorStop(1, 'rgba(249,115,22,0)');
+      const gr = g.createLinearGradient(0, by, 0, by - H); gr.addColorStop(0, '#7f1d1d'); gr.addColorStop(0.35, '#dc2626'); gr.addColorStop(0.72, rubra ? '#fb7185' : '#f97316'); gr.addColorStop(1, rubra ? 'rgba(251,113,133,0)' : 'rgba(249,115,22,0)');
       g.globalCompositeOperation = 'lighter'; g.globalAlpha = a2 * (frente ? 0.5 : 0.92); g.fillStyle = gr;
-      g.beginPath(); g.moveTo(bx - W, by); g.quadraticCurveTo(bx - W * 0.6 + sw, by - H * 0.55, bx + sw * 1.6, by - H); g.quadraticCurveTo(bx + W * 0.6 + sw, by - H * 0.55, bx + W, by); g.closePath(); g.fill();
+      g.beginPath(); g.moveTo(bx - W, by);
+      if (rubra) {
+        g.globalAlpha *= 0.63;
+        g.bezierCurveTo(bx + sw * 1.7 - W, by - H * 0.31, bx - sw - W * 0.6, by - H * 0.75, bx + sw * 0.9, by - H);
+        g.bezierCurveTo(bx - sw + W * 0.7, by - H * 0.58, bx + sw * 1.7 + W * 0.25, by - H * 0.35, bx + W, by);
+        g.closePath(); g.fill(); continue;
+      }
+      g.quadraticCurveTo(bx - W * 0.6 + sw, by - H * 0.55, bx + sw * 1.6, by - H); g.quadraticCurveTo(bx + W * 0.6 + sw, by - H * 0.55, bx + W, by); g.closePath(); g.fill();
       g.globalCompositeOperation = 'source-over'; g.globalAlpha = a2 * 0.6; g.fillStyle = '#0a0004'; g.beginPath(); g.moveTo(bx - W * 0.45, by); g.quadraticCurveTo(bx + sw * 0.6, by - H * 0.4, bx + sw, by - H * 0.62); g.quadraticCurveTo(bx + W * 0.3, by - H * 0.3, bx + W * 0.45, by); g.closePath(); g.fill(); }
   };
   livre(M, { vida, chao: true, draw: (g, u) => desenha(g, u, false) });
   livre(M, { vida, draw: (g, u) => desenha(g, u, true) });
   for (let i = 0; i < M.n(44); i++) { const br = i % 3 !== 0; particula(M, { x: a.x + R(-a.w * 0.6, a.w * 0.6), y: a.pe - R(0, a.h * 0.3), vx: R(-20, 20), vy: R(-210, -90), atrito: 0.4, forma: br ? 'brasa' : 'fumaca', cor: br ? '#ef4444' : '#14020a', cor2: '#fca5a5', tam: br ? R(3, 6) : R(18, 30), tamFim: br ? 1 : 52, vida: R(0.8, 1.3), atraso: R(0, Math.max(0.1, vida - 1.1)), blend: br ? undefined : 'source-over' }); }
 }
+function auraFinalAbyssar(ctx, M, A, vida) {
+  const c = corpo(ctx, A);
+  const a = { ...c, w: Math.min(c.w * 0.76, c.h * 0.93), h: Math.min(c.h * 0.68, c.pe * 0.68) };
+  auraDemoniaca(M, a, vida, true);
+  // Halo rente ao chão: contorno, não um disco que clareia o corpo.
+  livre(M, { vida, chao: true, draw(g, u) {
+    const raio = a.w * (0.52 + u * 0.22);
+    const alfa = Math.min(u / 0.16, 1, (1 - u) / 0.3);
+    g.globalCompositeOperation = 'lighter';
+    for (const [larg, cor, op] of [[10, '#9f1239', 0.28], [4, '#ef4444', 0.48], [1.5, '#fda4af', 0.7]]) {
+      g.globalAlpha = alfa * op; g.strokeStyle = cor; g.lineWidth = larg;
+      g.beginPath(); g.ellipse(a.x, a.pe, raio, raio * 0.23, 0, 0, TAU); g.stroke();
+    }
+  } });
+}
+
 // Avanço de sombra (Abyssar): silhuetas escuras, rastro no chão e fumaça
 async function sombraDash(ctx, M, A, a, de, para, ms) {
   const tr = setInterval(() => fantasma(ctx, A, '#dc2626', true), 16);
@@ -1257,6 +1278,17 @@ async function tocarClipe(ctx, M, cfg, ev, src, A = null) {
   const cura = ev.tipo === 'cura' || ev.tipo === 'apoio' || ev.tipo === 'reviver', somAntes = ctx.som; if (!v.muted) ctx.som = false; // o clipe já traz o som do impacto
   for (const a of alvosDe(ctx, ev)) aplicar(ctx, M, a.el, a.r, { cura, cor: '#fff', forte: cfg.ult });
   ctx.som = somAntes;
+  if (cfg.auraFinalEmMs != null && A) {
+    await ESP((cfg.auraFinalEmMs - cfg.impactoMs) * ctx.k);
+    for (const pc of pecas) {
+      pc.v.pause(); pc.v.remove();
+      if (pc.el !== pc.v) { pc.el._vivo = false; pc.el.remove(); }
+    }
+    const cauda = cfg.duracaoMs - cfg.auraFinalEmMs;
+    if (A.isConnected) auraFinalAbyssar(ctx, M, A, cauda / 1000);
+    await ESP(cauda * ctx.k);
+    return true;
+  }
   await ESP((cfg.posMs ?? Math.min(1000, Math.max(400, (cfg.duracaoMs || 3000) - (cfg.impactoMs || 500)))) * ctx.k);
   for (const pc of pecas) dissolverClipe(ctx, pc.el, pc.v); // o vídeo segue tocando (ou fica no último quadro) enquanto some; o próximo turno não espera
   if (figAtor) { figAtor.style.visibility = ''; figAtor.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 420 * ctx.k, easing: 'ease-out' }); }
@@ -1369,6 +1401,7 @@ async function cinemaMeteoros(ctx) {
 export const duracaoEstimada = (ev, rapido = false, velocidade = pref.velocidade) => {
   if (!ev) return 0; const k = 1 / velocidade, hab = ev.hab, cfg = hab && (hab.arteSuprema || FX_HABILIDADES[hab.id]), n = ev.alvos?.length || 0;
   const formaFinal = hab && /\/abyssar\/03/.test(ev.arteAtor || '') && CLIPE_ABYSSAR_FINAL[hab.id];
+  if (formaFinal?.auraFinalEmMs != null) return (formaFinal.duracaoMs + (ev.antes?.length ? 560 : 0)) * k;
   if (formaFinal) return (formaFinal.impactoMs + 220 + (formaFinal.posMs ?? Math.min(1000, Math.max(400, formaFinal.duracaoMs - formaFinal.impactoMs))) + 240 + (formaFinal.ult ? 820 : 0) + (ev.antes?.length ? 560 : 0)) * k;
   const ult = cfg?.ult || (hab && hab.cd >= 5);
   let base;
