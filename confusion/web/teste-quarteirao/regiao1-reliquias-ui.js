@@ -57,6 +57,7 @@ const COR_RAR = {
   rara: '#38bdf8',
   epica: '#c084fc',
   lendaria: '#fde047',
+  mitica: '#f472d0',
 };
 const ABA_RELIQUIAS_TAMANHO = 40;
 const nomeElemento = (id) => NOME_ELEMENTO[id] || id;
@@ -68,6 +69,7 @@ const NOME_RAR = {
   rara: 'Rara',
   epica: 'Épica',
   lendaria: 'Lendária',
+  mitica: 'Mítica',
 };
 
 function fmtAttr(attr, val) {
@@ -78,8 +80,9 @@ function fmtAttr(attr, val) {
     cura_pct: 'Cura', escudo_pct: 'Escudo',
   };
   const rot = nomes[attr] || String(attr).replace(/_pct|_flat/g, '').toUpperCase();
-  if (String(attr).endsWith('_flat') || attr === 'velocidade') return `${rot} +${Math.round(val)}`;
-  return `${rot} +${Math.round(val * 100)}%`;
+  const fmt = (n) => Number(n).toLocaleString('pt-BR', { maximumFractionDigits: 2 });
+  if (String(attr).endsWith('_flat') || attr === 'velocidade') return `${rot} +${fmt(val)}`;
+  return `${rot} +${fmt(val * 100)}%`;
 }
 
 function corRar(r) {
@@ -319,7 +322,7 @@ export function renderizarPainelReliquias(save, aba, st) {
       <div style="display:flex;gap:5px;flex-wrap:wrap">
         ${alvoCompativel && !contexto ? `<button class="btn-sec" data-rel-uid="${esc(alvoCompativel.uid)}" data-rel-foco="${esc(it.id)}">Selecionar ${esc(alvoCompativel.especie)}</button>` : ''}
         <button class="btn-pri" data-rel-eq="${esc(it.id)}" ${podeEq ? '' : 'disabled'} title="${equipadaNoAtual ? 'Já equipada neste Onírico' : podeEq ? 'Equipar no Onírico selecionado' : 'Só equipa em Onírico do mesmo elemento'}">${equipadaNoAtual ? '✓ Equipada' : contexto && donoUid && podeEq ? 'Transferir' : 'Equipar'}</button>
-        <button class="btn-sec" data-rel-ref="${esc(it.id)}" ${(it.reforco || 0) >= nivelMaximoReliquia(it.raridade) ? 'disabled' : ''}>⬆️ +1 (${custo.ouro}🪙/${custo.poReforco}✨)</button>
+        <button class="btn-sec" data-rel-ref="${esc(it.id)}" ${(it.reforco || 0) >= nivelMaximoReliquia(it.raridade) ? 'disabled' : ''}>Fortalecer +1 · ${custo.ouro} ouro${custo.poReforco ? ` + ${custo.poReforco} pó` : ''}</button>
         <button class="btn-sec" data-rel-trancar="${esc(it.id)}">${it.trancada ? '🔒' : '🔓'}</button>
         <button class="btn-sec" data-rel-desm="${esc(it.id)}" ${it.trancada || donoUid ? 'disabled' : ''}>🗑️</button>
       </div>

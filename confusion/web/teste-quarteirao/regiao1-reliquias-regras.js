@@ -1,4 +1,4 @@
-// Relíquias (+0→+15, recalibração nv.100, 13 conjuntos), Bolsa 200 vagas e Armas Únicas (5º espaço).
+// Relíquias (reforço por raridade, recalibração nv.100, 13 conjuntos), Bolsa 200 vagas e Armas Únicas (5º espaço).
 // Regras 100% puras (sem DOM). Teto testado de +70% de poder sobre o Onírico.
 import { registrarGeradorReliquiaCampanha, parEssenciaDoElemento } from './regiao1-campanha-mini-regras.js';
 import { registrarGeradorReliquiaRegiao } from './regiao1-regioes-regras.js';
@@ -11,7 +11,7 @@ import { LINHAGENS_REINOS } from './regiao1-kits-reinos.js';
 export const RELIQUIAS_CFG = {
   capacidadeBase: 200,
   capacidadeMax: 500,
-  reforcoMax: 100, // teto absoluto (mítica); cada raridade respeita TETO_NIVEL_RELIQUIA_POR_RARIDADE
+  reforcoMax: 200, // teto absoluto (mítica); cada raridade respeita TETO_NIVEL_RELIQUIA_POR_RARIDADE
   nivelRecalibrarMin: 100,
   tetoPoderTotal: 0.70,
 };
@@ -22,7 +22,7 @@ export const TETO_NIVEL_RELIQUIA_POR_RARIDADE = {
   rara: 30,
   epica: 50,
   lendaria: 80,
-  mitica: 100,
+  mitica: 200,
 };
 
 export function nivelMaximoReliquia(raridade = 'comum') {
@@ -31,7 +31,14 @@ export function nivelMaximoReliquia(raridade = 'comum') {
 
 export const RARIDADES_ORDEM = ['comum', 'incomum', 'rara', 'epica', 'lendaria', 'mitica'];
 export const SECUNDARIOS_POR_RARIDADE = { comum: 0, incomum: 1, rara: 2, epica: 3, lendaria: 4, mitica: 4 };
-export const ESCALA_RARIDADE = { comum: 0.28, incomum: 0.38, rara: 0.48, epica: 0.72, lendaria: 1.00, mitica: 1.12 };
+const ESCALA_LEGADA = { comum: 0.28, incomum: 0.38, rara: 0.48, epica: 0.72, lendaria: 1, mitica: 1.12 };
+export const GANHO_REFORCO_RELIQUIA = 0.02;
+export const ESCALA_RARIDADE = Object.freeze(Object.fromEntries(RARIDADES_ORDEM.map((raridade, i) =>
+  [raridade, Number(([1.2, 1.3, 1.4, 1.5, 1.6].slice(0, i).reduce((v, passo) => v * passo, 0.28)).toFixed(8))])));
+const versaoAtributos = 2;
+const precisao = (v) => Number(v.toFixed(8));
+const multReforco = (nv) => 1 + nv * GANHO_REFORCO_RELIQUIA;
+const escalaSecundario = (raridade) => (0.75 + 0.25 * ESCALA_LEGADA.comum) * (ESCALA_RARIDADE[raridade] || ESCALA_RARIDADE.comum) / ESCALA_RARIDADE.comum;
 const PO_DESMONTE_BASE = { comum: 4, incomum: 8, rara: 16, epica: 32, lendaria: 64, mitica: 120 };
 
 export const PARTES_RELIQUIA = {
@@ -41,18 +48,10 @@ export const PARTES_RELIQUIA = {
   talisma: { id: 'talisma', nome: 'Talismã', fixo: false, opcoesPrincipais: ['velocidade', 'defesa_pct', 'vida_pct', 'precisao_efeito', 'resistencia'] },
 };
 
-// Valores exatos no +15 lendário (escalam linearmente do +0 ao +15 e pela raridade)
-const CURVA_PRINCIPAL_LENDARIA = {
-  vida_flat: { base: 80, max: 260, inteiro: true },
-  ataque_flat: { base: 15, max: 60, inteiro: true },
-  ataque_pct: { base: 0.06, max: 0.30 },
-  vida_pct: { base: 0.06, max: 0.30 },
-  defesa_pct: { base: 0.06, max: 0.30 },
-  precisao_efeito: { base: 0.06, max: 0.30 },
-  resistencia: { base: 0.06, max: 0.30 },
-  critico: { base: 0.05, max: 0.20 },
-  velocidade: { base: 5, max: 25, inteiro: true },
-  roubo_vida: { base: 0.02, max: 0.08 },
+// Bases do atributo principal antes dos multiplicadores de raridade e reforço.
+const BASE_PRINCIPAL = {
+  vida_flat: 80, ataque_flat: 15, ataque_pct: 0.06, vida_pct: 0.06, defesa_pct: 0.06,
+  precisao_efeito: 0.06, resistencia: 0.06, critico: 0.05, velocidade: 5, roubo_vida: 0.02,
 };
 
 const POOL_SECUNDARIOS = [
@@ -206,30 +205,25 @@ export function reliquiasDe(save) {
   r.capacidade = Math.max(RELIQUIAS_CFG.capacidadeBase, Math.min(RELIQUIAS_CFG.capacidadeMax, Math.floor(Number(r.capacidade) || RELIQUIAS_CFG.capacidadeBase)));
   r.poReforco = Math.max(0, Math.floor(Number(r.poReforco) || 0));
   r.seq = Math.max(r.bolsa.length, Math.floor(Number(r.seq) || 0));
+  for (const item of r.bolsa) {
+    if (!item?.principal || item.versaoAtributos === versaoAtributos) continue;
+    item.principal.valor = valorPrincipalNoNivel(item.principal.attr, item.raridade, item.reforco);
+    const fator = escalaSecundario(item.raridade) / (0.75 + 0.25 * (ESCALA_LEGADA[item.raridade] || ESCALA_LEGADA.comum));
+    for (const sec of item.secundarios || []) sec.valor = precisao((Number(sec.valor) || 0) * fator);
+    item.versaoAtributos = versaoAtributos;
+  }
   return r;
 }
 
 export function valorPrincipalNoNivel(attr, raridade, reforco = 0) {
-  const curva = CURVA_PRINCIPAL_LENDARIA[attr] || CURVA_PRINCIPAL_LENDARIA.ataque_pct;
-  const esc = ESCALA_RARIDADE[raridade] || 0.5;
-  const maxNv = nivelMaximoReliquia(raridade);
-  const nv = Math.max(0, Math.min(maxNv, Number(reforco) || 0));
-  const bruto = (curva.base + ((curva.max - curva.base) * nv) / maxNv) * esc;
-  return curva.inteiro ? Math.round(bruto) : Number(bruto.toFixed(4));
+  const base = BASE_PRINCIPAL[attr] ?? BASE_PRINCIPAL.ataque_pct;
+  const nv = Math.max(0, Math.min(nivelMaximoReliquia(raridade), Math.floor(Number(reforco) || 0)));
+  return precisao(base * (ESCALA_RARIDADE[raridade] || ESCALA_RARIDADE.comum) * multReforco(nv));
 }
 
 function sortearValorSecundario(attr, raridade, rng) {
-  const [min, max] = FAIXA_SECUNDARIO[attr] || [0.03, 0.05, 0.03];
-  const esc = 0.75 + 0.25 * (ESCALA_RARIDADE[raridade] || 0.5);
-  const v = (min + rng() * (max - min)) * esc;
-  return attr === 'velocidade' ? Math.max(1, Math.round(v)) : Number(v.toFixed(4));
-}
-
-function stepUpSecundario(attr, raridade, rng) {
-  const [, , stepMax] = FAIXA_SECUNDARIO[attr] || [0.03, 0.05, 0.03];
-  const esc = 0.7 + 0.3 * (ESCALA_RARIDADE[raridade] || 0.5);
-  const inc = (0.55 + 0.45 * rng()) * stepMax * esc;
-  return attr === 'velocidade' ? Math.max(1, Math.round(inc)) : Number(inc.toFixed(4));
+  const [min, max] = FAIXA_SECUNDARIO[attr] || [0.03, 0.05];
+  return precisao((min + rng() * (max - min)) * escalaSecundario(raridade));
 }
 
 export function gerarReliquia({
@@ -267,6 +261,7 @@ export function gerarReliquia({
     elemento,
     raridade: rar,
     reforco: 0,
+    versaoAtributos,
     principal: { attr, valor: valorPrincipalNoNivel(attr, rar, 0) },
     secundarios,
     trancada: false,
@@ -314,10 +309,10 @@ function findEquippedOwner(r, relId) {
 
 export function custoReforcoReliquia(reforcoAtual, raridade = 'comum') {
   const prox = Math.floor(Number(reforcoAtual) || 0) + 1;
-  // Gold é requisito obrigatório em todos os níveis; até +15 mantém a curva clássica (150 + 75*k), depois escala +120/nível
-  const ouroBase = prox <= 15 ? 150 + prox * 75 : 1275 + (prox - 15) * 120;
-  const multRar = { comum: 1, incomum: 1, rara: 1, epica: 1, lendaria: 1, mitica: 1.15 }[raridade] || 1;
-  return { ouro: Math.round(ouroBase * multRar), poReforco: prox <= 15 ? prox * 2 : 30 + (prox - 15) * 3 };
+  const indiceRaridade = Math.max(0, RARIDADES_ORDEM.indexOf(raridade));
+  const multRaridade = raridade === 'mitica' ? 3 * 1.20 ** 4 : 1.20 ** indiceRaridade;
+  const ouro = Math.round(500 * 1.10 ** (prox - 1) * multRaridade);
+  return { ouro, poReforco: prox <= 5 ? 0 : prox <= 15 ? prox * 2 : 30 + (prox - 15) * 3 };
 }
 
 export function reforcarReliquia(save, relId, { rng = Math.random } = {}) {
@@ -343,21 +338,18 @@ export function reforcarReliquia(save, relId, { rng = Math.random } = {}) {
   rel.reforco = (rel.reforco || 0) + 1;
   rel.principal.valor = valorPrincipalNoNivel(rel.principal.attr, rel.raridade, rel.reforco);
 
+  rel.secundarios ||= [];
+  const fatorNivel = multReforco(rel.reforco) / multReforco(rel.reforco - 1);
+  for (const sec of rel.secundarios) sec.valor = precisao(sec.valor * fatorNivel);
   let secundarioAlterado = null;
-  if (rel.reforco % 3 === 0) {
-    const usados = new Set([rel.principal.attr, ...(rel.secundarios || []).map((s) => s.attr)]);
-    const candidatos = POOL_SECUNDARIOS.filter((s) => !usados.has(s));
-    if ((rel.secundarios?.length || 0) < 4 && candidatos.length > 0) {
-      const novoAttr = candidatos[Math.floor(rng() * candidatos.length) % candidatos.length];
-      const novo = { attr: novoAttr, valor: sortearValorSecundario(novoAttr, rel.raridade, rng), novo: true };
-      rel.secundarios.push({ attr: novo.attr, valor: novo.valor });
-      secundarioAlterado = novo;
-    } else if (rel.secundarios?.length > 0) {
-      const idx = Math.floor(rng() * rel.secundarios.length) % rel.secundarios.length;
-      const alvo = rel.secundarios[idx];
-      const inc = stepUpSecundario(alvo.attr, rel.raridade, rng);
-      alvo.valor = alvo.attr === 'velocidade' ? alvo.valor + inc : Number((alvo.valor + inc).toFixed(4));
-      secundarioAlterado = { ...alvo, incremento: inc };
+  if (rel.reforco % 3 === 0 && rel.secundarios.length < 4) {
+    const usados = new Set([rel.principal.attr, ...rel.secundarios.map((s) => s.attr)]);
+    const candidatos = POOL_SECUNDARIOS.filter((attr) => !usados.has(attr));
+    if (candidatos.length) {
+      const attr = candidatos[Math.floor(rng() * candidatos.length) % candidatos.length];
+      const valor = precisao(sortearValorSecundario(attr, rel.raridade, rng) * multReforco(rel.reforco));
+      rel.secundarios.push({ attr, valor });
+      secundarioAlterado = { attr, valor, novo: true };
     }
   }
 
@@ -392,7 +384,7 @@ export function recalibrarReliquia(save, relId, idxSecundario, uidOuNivelOnirico
   r.poReforco -= custoPo;
   const novoAttr = pool[Math.floor(rng() * pool.length) % pool.length];
   const anterior = { ...secAtual };
-  rel.secundarios[idxSecundario] = { attr: novoAttr, valor: sortearValorSecundario(novoAttr, rel.raridade, rng) };
+  rel.secundarios[idxSecundario] = { attr: novoAttr, valor: precisao(sortearValorSecundario(novoAttr, rel.raridade, rng) * multReforco(rel.reforco)) };
   return { ok: true, anterior, novo: { ...rel.secundarios[idxSecundario] }, reliquia: rel };
 }
 
@@ -890,7 +882,7 @@ export const GUIA_SISTEMA_RELIQUIAS = {
   regras: [
     'Conjuntos ativam bônus ao equipar 2 ou 4 peças iguais (o bônus de 4 peças substitui o de 2).',
     'Relíquias só podem ser equipadas em Oníricos do mesmo elemento.',
-    'Reforço vai de +0 até +15 usando Ouro e Pó de Reforço; a cada +3 abre ou fortalece um atributo secundário.',
+    'Cada nível soma 2% sobre os atributos base. Ouro: 500 no +1 comum, +10% por nível e +20% por raridade. Mítica tem teto +200 e custa 3× o ouro da Lendária no mesmo nível. Até +5, só Ouro; depois, Ouro e Pó de Reforço. A cada +3 abre um atributo secundário se houver vaga (até quatro).',
     'Recalibração libera no nível 100 do Onírico para trocar um atributo secundário.',
     'Arma Única (5º espaço): desbloqueada com 10 fragmentos da linhagem nas Torres Únicas ou grátis ao atingir Nv.100, reforçável até +5.',
     'Todos os modos de farm (Calabouços, Torres e Campanha Mini) são livres de energia.',

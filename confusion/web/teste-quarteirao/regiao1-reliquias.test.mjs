@@ -7,6 +7,7 @@ import {
   reliquiasDe,
   armasUnicasDe,
   valorPrincipalNoNivel,
+  custoReforcoReliquia,
   concederReliquia,
   reforcarReliquia,
   recalibrarReliquia,
@@ -36,17 +37,17 @@ const novoSave = () => {
   return s;
 };
 
-test('Relíquias: teto por raridade (10/20/30/50/80/100), Gold obrigatório, lendária +80 exata, recalibração nv.100, trancar e desmontar', () => {
+test('Relíquias: teto por raridade (10/20/30/50/80/200), Gold obrigatório, lendária +80 exata, recalibração nv.100, trancar e desmontar', () => {
   assert.equal(Object.keys(CONJUNTOS_RELIQUIAS).length, 13);
-  assert.equal(valorPrincipalNoNivel('ataque_pct', 'lendaria', 80), 0.30);
-  assert.equal(valorPrincipalNoNivel('critico', 'lendaria', 80), 0.20);
-  assert.equal(valorPrincipalNoNivel('velocidade', 'lendaria', 80), 25);
-  assert.equal(valorPrincipalNoNivel('roubo_vida', 'lendaria', 80), 0.08);
+  assert.equal(valorPrincipalNoNivel('ataque_pct', 'lendaria', 80), 0.14309568);
+  assert.equal(valorPrincipalNoNivel('critico', 'lendaria', 80), 0.1192464);
+  assert.equal(valorPrincipalNoNivel('velocidade', 'lendaria', 80), 11.92464);
+  assert.equal(valorPrincipalNoNivel('roubo_vida', 'lendaria', 80), 0.04769856);
   assert.equal(SECUNDARIOS_POR_RARIDADE.comum, 0);
   assert.equal(SECUNDARIOS_POR_RARIDADE.lendaria, 4);
 
   const s = novoSave();
-  s.recompensas.gold = 5_000_000;
+  s.recompensas.gold = 100_000_000;
   reliquiasDe(s).poReforco = 50_000;
 
   const rCom = concederReliquia(s, { parte: 'coroa', elemento: 'fogo', raridade: 'comum', conjunto: 'furia' }).reliquia;
@@ -61,7 +62,7 @@ test('Relíquias: teto por raridade (10/20/30/50/80/100), Gold obrigatório, len
   assert.equal(rLen.secundarios.length, 4);
   for (let k = 0; k < 80; k++) assert.equal(reforcarReliquia(s, rLen.id).ok, true);
   assert.equal(rLen.reforco, 80);
-  assert.equal(rLen.principal.valor, 0.30);
+  assert.equal(rLen.principal.valor, 0.14309568);
   assert.equal(reforcarReliquia(s, rLen.id).jaMaximo, true);
 
   // Recalibrar bloqueado abaixo do nível 100; liberado em nível 100
@@ -184,4 +185,47 @@ test('Relíquias, Essências e Fragmentos: guia 4 espaços + Arma Única e mapa 
   assert.ok(fontesDeReliquia('armaUnica').length >= 2);
   assert.equal(Object.keys(ONDE_CONSEGUIR_ESSENCIAS).length, 9);
   assert.equal(Object.keys(ONDE_CONSEGUIR_FRAGMENTOS).length, 19);
+});
+
+test('Raridades acumulam 20/30/40/50/60% e primeiros 5 reforços usam ouro, sem pó', () => {
+  const raridades = ['comum', 'incomum', 'rara', 'epica', 'lendaria', 'mitica'];
+  const fatores = [1.2, 1.3, 1.4, 1.5, 1.6];
+  assert.equal(custoReforcoReliquia(0, 'comum').ouro, 500);
+  assert.equal(custoReforcoReliquia(1, 'comum').ouro, 550);
+  assert.equal(custoReforcoReliquia(2, 'incomum').ouro, 726);
+  for (const attr of ['vida_flat', 'ataque_pct', 'velocidade']) {
+    for (let i = 0; i < fatores.length; i++) {
+      const baixo = valorPrincipalNoNivel(attr, raridades[i]);
+      const alto = valorPrincipalNoNivel(attr, raridades[i + 1]);
+      assert.ok(Math.abs(alto / baixo - fatores[i]) < 0.00001);
+    }
+  }
+  const s = novoSave();
+  s.recompensas.gold = 5000;
+  const rel = concederReliquia(s, { parte: 'coroa', raridade: 'incomum', rng: () => 0.5 }).reliquia;
+  const inicial = rel.principal.valor;
+  const secundario = rel.secundarios[0].valor;
+  for (let i = 1; i <= 5; i++) {
+    assert.equal(reforcarReliquia(s, rel.id, { rng: () => 0.5 }).ok, true);
+    assert.ok(Math.abs(rel.principal.valor - inicial * (1 + 0.02 * i)) < 1e-7);
+    assert.ok(Math.abs(rel.secundarios[0].valor - secundario * (1 + 0.02 * i)) < 1e-7);
+  }
+  assert.match(reforcarReliquia(s, rel.id).motivo, /Pó de reforço insuficiente/);
+  assert.equal(rel.reforco, 5);
+  assert.equal(s.recompensas.gold, 1337);
+  assert.equal(reliquiasDe(desserializarEstado(serializarEstado(s))).bolsa[0].principal.valor, rel.principal.valor);
+});
+
+test('Mítica chega a +200, guarda o nível ao recarregar e paga 200% a mais que Lendária', () => {
+  const s = novoSave();
+  s.recompensas.gold = 1e12;
+  reliquiasDe(s).poReforco = 10000;
+  const m = concederReliquia(s, { raridade: 'mitica', parte: 'coroa' }).reliquia;
+  assert.equal(custoReforcoReliquia(0, 'mitica').ouro, 3110);
+  assert.ok(Math.abs(custoReforcoReliquia(50, 'mitica').ouro - 3 * custoReforcoReliquia(50, 'lendaria').ouro) <= 2);
+  m.reforco = 199;
+  assert.equal(reforcarReliquia(s, m.id).ok, true);
+  assert.equal(m.reforco, 200);
+  assert.equal(reforcarReliquia(s, m.id).jaMaximo, true);
+  assert.equal(reliquiasDe(desserializarEstado(serializarEstado(s))).bolsa[0].reforco, 200);
 });
