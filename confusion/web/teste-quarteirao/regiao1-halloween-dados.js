@@ -9,7 +9,7 @@ export const BANNER_HW = {
   },
   garantia10: { 3: 0.8, 4: 0.2 },   // múltiplos de 10 (exceto múltiplos de 50 e a garantia de T5)
   marco50: 4, garantiaT5: 150,
-  pacote: { tickets: 10, diamantes: 2000 },
+  pacote: { tickets: 10, diamantes: 2500 },
 };
 // Rotação semanal: calendário, elenco e contador próprios (o elenco será escolhido em outra etapa)
 export const SEMANAL = { ativo: false, calendario: [], elenco: [], contadorId: (semana) => `semanal-${semana}` };

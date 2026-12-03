@@ -138,10 +138,11 @@ test('C. Loja Temática: tabela completa, Ovos T4/T5 limite 1 por conta e ticket
   assert.equal(comprarLoja(s, 'ovo_t5').limiteConta, true);
 });
 
-test('D. Banners: Permanente 1000💎/10 + 10 grátis/dia; Eventos 2000💎/10 separados por cadência', () => {
+test('D. Banners: Permanente 1000💎/10 + 10 grátis/dia; Eventos separados por cadência com sazonal 2500💎/10', () => {
   assert.equal(CATALOGO_BANNERS.permanente.custoLote10, 1000);
   assert.equal(CATALOGO_BANNERS.permanente.rollsGratisDia, 10);
-  for (const k of ['semanal', 'quinzenal', 'mensal', 'tematico']) {
+  assert.equal(CATALOGO_BANNERS.tematico.custoLote10, 2500);
+  for (const k of ['semanal', 'quinzenal', 'mensal']) {
     assert.equal(CATALOGO_BANNERS[k].custoLote10, 2000);
   }
   const s = saveTeste();
