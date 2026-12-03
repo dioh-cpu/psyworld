@@ -75,7 +75,7 @@ import { iniciarExpansao } from './regiao1-expansao.js';
 import { iniciarCampanhaMini } from './regiao1-campanha-mini.js';
 import { mostrarResultadoBatalha } from './regiao1-resultado-ui.js';
 import { iniciarHalloween } from './regiao1-halloween.js';
-import { CHAVE_SAVE_TESTE_LOCAL, iniciarConta, modoTesteLocalRegiao1 } from './regiao1-conta.js?v=conta-20261203';
+import { CHAVE_SAVE_TESTE_LOCAL, consumirReinicioTesteLocal, iniciarConta, modoTesteLocalRegiao1 } from './regiao1-conta.js?v=teste-reset-20261203';
 import { migrarHW } from './regiao1-halloween-regras.js';
 import { darPocao, bonusDoMembro } from './regiao1-halloween-regras.js';
 import { ESTRATEGIA_C1 } from './regiao1-estrategia-c1.js';
@@ -205,6 +205,7 @@ const CHAVE_CORROMPIDO = `${chaveDeSave}.corrompido`;
 let avisoSave = null; // mostrado como toast assim que a interface existir
 const saveLegivel = (txt) => { try { const o = JSON.parse(txt); return Boolean(o && typeof o === 'object' && o.mapaAtual); } catch { return false; } };
 try {
+  if (partidaDeTeste) consumirReinicioTesteLocal(sessionStorage);
   const raw = guardarSave().getItem(chaveDeSave);
   if (!params.get('novosave')) {
     if (raw && saveLegivel(raw)) save = desserializarEstado(raw);

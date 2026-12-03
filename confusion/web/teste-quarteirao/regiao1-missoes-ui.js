@@ -1,4 +1,5 @@
 import { setaTutorial } from './regiao1-tutoriais-modos.js';
+import { mostrarResultadoBatalha } from './regiao1-resultado-ui.js';
 import { CAMPANHA_PRINCIPAL_ATIVA } from './regiao1-acesso-campanha.js';
 // Interface de Missões (Marcos por categoria + Paralelas dos 12 capítulos + atalhos para Diárias/Temporada e Diário R1)
 import {
@@ -143,7 +144,7 @@ export function renderizarPainelMissoes(save, aba, { capParalela = 1, st = {} } 
       <progress aria-label="Progresso do objetivo" value="${sel.progressoAcao ?? 0}" max="${sel.metaAcao ?? 1}"></progress>
       <small>${sel.acaoPronta ? 'Objetivo atingido.' : 'Faça a ação indicada para avançar.'}${sel.acaoHistoricoLegado ? ' Esta missão em andamento mantém seu progresso anterior.' : ''}</small></div>` : ''}
     ${!sel.desbloqueada ? `<div class="ruim" style="font-size:11.5px;margin-bottom:6px">🔒 Requisito: vença a fase ${esc(sel.faseRequisitoId)} na Campanha Mini.</div>` : ''}
-    <div style="font-size:11.5px;color:#fde68a;margin-bottom:8px">Recompensa: 💎 ${sel.recompensa?.diamantes || 0}${sel.recompensa?.ouro ? ` · 🪙 ${sel.recompensa.ouro}` : ''}${sel.recompensa?.reliquiaRaridade ? ` · 🏺 Relíquia ${esc(sel.recompensa.reliquiaRaridade)}` : ''}${sel.recompensa?.tituloPerfil ? ` · 🏷️ ${esc(sel.recompensa.tituloPerfil)}` : ''}</div>
+    <div style="font-size:11.5px;color:#fde68a;margin-bottom:8px">Recompensa ao concluir: 💎 ${sel.recompensa?.diamantes || 0}${sel.recompensa?.ouro ? ` · 🪙 ${sel.recompensa.ouro}` : ''}${sel.recompensa?.reliquiaRaridade ? ` · 🏺 Relíquia ${esc(sel.recompensa.reliquiaRaridade)}` : ''}${sel.recompensa?.tituloPerfil ? ` · 🏷️ ${esc(sel.recompensa.tituloPerfil)}` : ''}</div>
     ${sel.reliquiaPendente ? '<p role="status">Relíquia guardada. Libere uma vaga na bolsa de relíquias e resgate aqui. Não é preciso lutar de novo.</p>' : ''}
     <div class="ln">${acaoDe(sel)}</div>
   </article>` : '<article class="mis-par-detalhe"><p>Nenhuma missão secundária corresponde ao filtro selecionado.</p></article>';
@@ -268,7 +269,8 @@ export function tratarCliqueMissoes(d, { save, salvar, mostrarToast, render, tel
     const lista = listarParalelasCapitulo(save, capParalela);
     const p = lista.find((x) => x.id === d.misParLutar);
     const etapa = p?.etapaAtual;
-    if (!etapa || etapa.tipo !== 'batalha') return true;
+    if (p?.estado !== 'ativa' || !p.desbloqueada || etapa?.tipo !== 'batalha') return true;
+    let liquidada = false;
     const capPad = String(p.capitulo).padStart(2, '0');
     tela.abrir({
       titulo: `Missão · ${p.titulo}`,
@@ -279,19 +281,37 @@ export function tratarCliqueMissoes(d, { save, salvar, mostrarToast, render, tel
       ritmo: 420,
       regiao: p.capitulo,
       save,
+      resultadoDireto: true,
+      autoContinuar: (b) => Boolean(b.fim) && !globalThis.document?.hidden && !tela.minimizada?.(),
       onFim: (venceu, _f, _m, resumo) => {
-        if (venceu) {
-          const r = avancarEtapaParalela(save, p.id, resumo || { venceu: true });
-          if (r.ok) {
-            salvar();
-            mostrarToast(r.premios?.reliquiaPendente
-              ? 'Missão concluída. Bolsa cheia: resgate a relíquia em Missões Secundárias após liberar uma vaga.'
-              : r.concluida ? '🏆 Missão secundária concluída!' : '✓ Batalha da missão vencida!');
-          }
-        } else {
-          mostrarToast('Derrota na missão secundária. Tente novamente!');
-        }
+        if (liquidada) return;
+        liquidada = true;
+        const r = venceu ? avancarEtapaParalela(save, p.id, resumo || { venceu: true }, { etapaEsperada: etapa.id }) : null;
+        if (r?.ok) salvar();
         render();
+        if (venceu && !r?.ok) { mostrarToast(r?.motivo || 'Não foi possível registrar esta etapa.'); return; }
+        const pr = r?.premios;
+        const premios = pr ? {
+          ouro: pr.ouro, diamantes: pr.diamantes,
+          reliquias: pr.reliquia ? [pr.reliquia] : [],
+          extras: [
+            pr.tituloPerfil ? `Título: ${pr.tituloPerfil}` : '',
+            pr.enfeiteLiberado?.nome ? `Enfeite: ${pr.enfeiteLiberado.nome}` : '',
+          ].filter(Boolean),
+        } : {};
+        mostrarResultadoBatalha({
+          origem: 'missao-secundaria',
+          titulo: venceu ? `🏆 ${p.titulo}` : 'Derrota na missão secundária',
+          subtitulo: venceu
+            ? `${p.titulo} · ${r.concluida ? 'Missão concluída' : 'Batalha vencida. Prêmios ao concluir todas as etapas.'}`
+            : `${p.titulo} · Esta etapa continua disponível.`,
+          destaqueBanner: pr?.reliquiaPendente
+            ? 'Bolsa cheia. Resgate a relíquia em Missões Secundárias após liberar espaço.'
+            : null,
+          venceu, save, premios, estatisticas: resumo?.estatisticas,
+          ocultarRecompensas: !pr,
+          rotuloVoltar: 'Voltar às Missões Secundárias',
+        });
       },
     });
     return true;

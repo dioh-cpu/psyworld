@@ -324,3 +324,32 @@ test('Vitórias reais na Torre e no Calabouço cumprem Ascensão e Caça, sem co
   assert.ok(concluirCalaboucoNivel(s, 'forja-rubra', 1, { venceu: true }, { batalhaId: 'calabouco-1' }).venceu);
   assert.equal(avancarEtapaParalela(s, caca).etapaAtual.tipo, 'batalha');
 });
+
+test('Maré vincula vitória aos Batedores ou à Guarda; replay, derrota e recarga não antecipam o saque', () => {
+  let s = novoSave();
+  s.idle.campanhaMini.fases['1-3'] = { vencida: true };
+  const id = 'par_1_1', rels = () => reliquiasDe(s).bolsa.filter(x => x.fonte === `par:${id}`);
+  assert.ok(iniciarParalela(s, id).ok);
+  assert.ok(avancarEtapaParalela(s, id).ok);
+  assert.equal(rels().length,0);
+  assert.equal(resgatarReliquiaMareNasRedes(s).ok,false);
+  assert.equal(avancarEtapaParalela(s,id,{venceu:false},{etapaEsperada:'b1'}).ok,false);
+  assert.equal(missoesDe(s).paralelasAtivas[id],1);
+  const r1 = avancarEtapaParalela(s,id,{venceu:true},{etapaEsperada:'b1'});
+  assert.equal(r1.concluida,false);
+  assert.equal(r1.premios,undefined);
+  s = desserializarEstado(serializarEstado(s));
+  assert.equal(avancarEtapaParalela(s,id,{venceu:true},{etapaEsperada:'b1'}).etapaAlterada,true);
+  assert.equal(avancarEtapaParalela(s,id,{venceu:false},{etapaEsperada:'b2'}).ok,false);
+  assert.equal(rels().length,0);
+  assert.equal(s.recompensas.diamantes,0);
+  const r2 = avancarEtapaParalela(s,id,{venceu:true},{etapaEsperada:'b2'});
+  assert.equal(r2.premios.diamantes,30);
+  assert.equal(r2.premios.reliquia.raridade,'rara');
+  assert.equal(rels().length,1);
+  assert.equal(avancarEtapaParalela(s,id,{venceu:true},{etapaEsperada:'b2'}).jaConcluida,true);
+  assert.equal(resgatarReliquiaMareNasRedes(s).ok,false);
+  s = desserializarEstado(serializarEstado(s));
+  assert.equal(rels().length,1);
+  assert.equal(s.recompensas.diamantes,30);
+});

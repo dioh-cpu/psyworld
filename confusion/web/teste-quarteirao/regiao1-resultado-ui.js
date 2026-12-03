@@ -12,6 +12,7 @@ import { CSS_VITORIA_MINI, renderBauVitoriaMini, renderParticipantesMini } from 
 export const LAYOUT_RESULTADO_GLOBAL = Object.freeze({
   'campanha-mini': 'Campanha Mini',
   calabouco: 'Calabouço de Relíquias',
+  'missao-secundaria': 'Missão secundária',
 });
 
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -283,7 +284,7 @@ export function mostrarResultadoBatalha(op = {}) {
         ${resumoTopoHtml}
         ${renderBauVitoriaMini(op.lerBauMini?.())}
         ${op.destaqueBanner ? `<div class="rb-destaque">${esc(op.destaqueBanner)}</div>` : ''}
-        ${recompensasHtml}
+        ${op.ocultarRecompensas ? '' : recompensasHtml}
       </div>
     </div>` : '';
   el.innerHTML = `<div class="rb-card ${venceu ? '' : 'derrota'}" ${vitoriaMini ? 'role="dialog" aria-modal="true" aria-labelledby="rb-vitoria-titulo" tabindex="-1"' : ''}>
@@ -297,7 +298,7 @@ export function mostrarResultadoBatalha(op = {}) {
     ${dicasHtml}
     ${xpHtml}
     ${statsHtml}
-    ${recompensasHtml}
+    ${op.ocultarRecompensas ? '' : recompensasHtml}
     </div>`}
     <div class="rb-rodape">
     ${op.podeProxima ? `<div id="rb-auto-box" style="display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;font-size:11.5px">

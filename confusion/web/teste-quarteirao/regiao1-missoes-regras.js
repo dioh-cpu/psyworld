@@ -355,7 +355,7 @@ export function resgatarReliquiaMareNasRedes(save) {
   return r;
 }
 
-export function avancarEtapaParalela(save, missaoId, resultadoBatalha = null) {
+export function avancarEtapaParalela(save, missaoId, resultadoBatalha = null, { etapaEsperada = null } = {}) {
   const def = PARALELAS_POR_ID[missaoId];
   if (!def) return { ok: false, motivo: 'Missão secundária não encontrada.' };
   const m = missoesDe(save);
@@ -366,6 +366,10 @@ export function avancarEtapaParalela(save, missaoId, resultadoBatalha = null) {
   const idx = m.paralelasAtivas[missaoId];
   const etapa = def.etapas[idx];
   if (!etapa) return { ok: false, motivo: 'Etapa inválida.' };
+  // Uma vitória pertence à etapa que abriu a arena, não à próxima etapa.
+  if (etapaEsperada != null && (etapa.tipo !== 'batalha' || etapa.id !== etapaEsperada)) {
+    return { ok: false, etapaAlterada: true, motivo: 'Esta etapa já foi registrada ou mudou.' };
+  }
   if (etapa.tipo === 'acao') {
     const { progressoAcao: feito, metaAcao } = dadosAcaoParalela(m, def, etapa, true);
     if (feito < metaAcao) {
