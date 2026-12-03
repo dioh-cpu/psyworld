@@ -275,3 +275,7 @@ Preparada em `confusion/web/teste-quarteirao/regiao1-batalha-habilidades.js` sem
 ### Varredura de recompensas da Campanha Mini
 
 - Em paisagem baixa, manter a área rolável da ficha da fase acessível mesmo com os quatro botões e a repetição automática. Regredir com `tools/e2e_baus_campanha_mini.py` em 667×300, incluindo toque no baú da fase e histórico após recarregar. Não muda os valores de ouro, XP, drops nem a dificuldade.
+
+### Varredura da Formação e Bolsa de Relíquias
+
+- Em paisagem, a ficha e a bolsa são áreas roláveis independentes. Na bolsa, «Mostrar mais», equipar e desequipar não devem reiniciar a leitura; mudar filtro ou Onírico continua abrindo a lista no início. Use `tools/e2e_reliquias_rolagem.py` para checar a paginação, a troca pelos cards da formação e a retirada de peças somente do Onírico selecionado.
