@@ -1,4 +1,4 @@
-import { gerarReliquia } from './regiao1-reliquias-regras.js';
+import { gerarReliquia, ouroInvestidoReforcoReliquia } from './regiao1-reliquias-regras.js';
 
 export const RECEITAS_FUSAO_RELIQUIAS = Object.freeze({
   comum: Object.freeze({ raridade: 'incomum', quantidade: 5, chance: 1, moedas: 20 }),
@@ -20,6 +20,16 @@ export function candidatasFusaoReliquias(save, raridade) {
   const r = save?.idle?.reliquias;
   const equipadas = equipadasDe(r);
   return (r?.bolsa || []).filter(it => it?.raridade === raridade && !it.trancada && !equipadas.has(it.id));
+}
+
+export const ouroADevolverNaFusao = itens => itens.reduce((soma, rel) => soma + ouroInvestidoReforcoReliquia(rel), 0);
+
+function liquidarFusao(save, saldo, moedas, ouro) {
+  save.idle.calaboucos.moedas = saldo - moedas;
+  if (ouro > 0) {
+    save.recompensas ||= { gold: 0, diamantes: 0, xp: 0 };
+    save.recompensas.gold = (Number(save.recompensas.gold) || 0) + ouro;
+  }
 }
 
 export function fundirReliquias(save, ids, { rng = Math.random } = {}) {
@@ -45,10 +55,11 @@ export function fundirReliquias(save, ids, { rng = Math.random } = {}) {
   const saldo = saldoMoedasFusaoReliquias(save);
   if (saldo < receita.moedas) return falha(`Moedas de calabouço insuficientes: ${saldo.toLocaleString('pt-BR')}/${receita.moedas.toLocaleString('pt-BR')}.`);
   const restantes = r.bolsa.filter(it => !escolhidas.has(it.id));
+  const ouroDevolvido = ouroADevolverNaFusao(itens);
   if (receita.chance < 1 && rng() >= receita.chance) {
     r.bolsa.splice(0, r.bolsa.length, ...restantes);
-    save.idle.calaboucos.moedas = saldo - receita.moedas;
-    return { ok: true, sucesso: false, consumidas: ids.length, moedasGastas: receita.moedas };
+    liquidarFusao(save, saldo, receita.moedas, ouroDevolvido);
+    return { ok: true, sucesso: false, consumidas: ids.length, moedasGastas: receita.moedas, ouroDevolvido };
   }
   let seq = Math.max(r.bolsa.length, Number.isSafeInteger(r.seq) && r.seq < Number.MAX_SAFE_INTEGER - 10000 ? r.seq : 0);
   const ocupadas = new Set([...r.bolsa.map(it => it?.id), ...equipadas]);
@@ -59,6 +70,6 @@ export function fundirReliquias(save, ids, { rng = Math.random } = {}) {
   });
   r.bolsa.splice(0, r.bolsa.length, ...restantes, reliquia);
   r.seq = seq;
-  save.idle.calaboucos.moedas = saldo - receita.moedas;
-  return { ok: true, sucesso: true, consumidas: ids.length, moedasGastas: receita.moedas, reliquia };
+  liquidarFusao(save, saldo, receita.moedas, ouroDevolvido);
+  return { ok: true, sucesso: true, consumidas: ids.length, moedasGastas: receita.moedas, ouroDevolvido, reliquia };
 }

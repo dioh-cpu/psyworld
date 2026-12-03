@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { gerarReliquia } from './regiao1-reliquias-regras.js';
-import { candidatasFusaoReliquias, fundirReliquias } from './regiao1-fusao-reliquias.js';
+import { gerarReliquia, reforcarReliquia } from './regiao1-reliquias-regras.js';
+import { candidatasFusaoReliquias, fundirReliquias, ouroADevolverNaFusao } from './regiao1-fusao-reliquias.js';
 
 function bolsa(raridade, qtd) {
   const bolsa = Array.from({ length: qtd }, (_, i) => gerarReliquia({
@@ -82,4 +82,41 @@ test('saldo insuficiente não desconta moedas nem peças e não roda RNG', () =>
     assert.match(r.motivo, /Moedas de calabouço insuficientes/);
     assert.deepEqual(s, antes);
   }
+});
+
+test('reembolsa reforço real, calcula legado e exclui peça não consumida', () => {
+  const s = bolsa('comum', 6);
+  s.recompensas.gold = 10000;
+  const [a,b,,,,fora] = s.idle.reliquias.bolsa;
+  assert.equal(reforcarReliquia(s, a.id).custo.ouro,500);
+  assert.equal(reforcarReliquia(s, a.id).custo.ouro,550);
+  assert.equal(a.ouroReforcoPago,1050);
+  delete b.ouroReforcoPago;
+  b.reforco=2;
+  assert.equal(reforcarReliquia(s, fora.id).custo.ouro,500);
+  const sel=ids(s).slice(0,5);
+  assert.equal(ouroADevolverNaFusao(s.idle.reliquias.bolsa.slice(0,5)),2100);
+  const antes=s.recompensas.gold;
+  const r=fundirReliquias(s, sel, {rng:()=>.25});
+  assert.equal(r.ouroDevolvido,2100);
+  assert.equal(s.recompensas.gold,antes+2100);
+  assert.equal(s.idle.calaboucos.moedas,5480);
+  assert.equal(r.reliquia.ouroReforcoPago,0);
+  assert.equal(r.reliquia.reforco,0);
+  assert.equal(fundirReliquias(s, sel).ok,false);
+  assert.equal(s.recompensas.gold,antes+2100);
+});
+
+test('falha mítica consome peças e moedas, mas devolve ouro do reforço', () => {
+  const s=bolsa('lendaria',10);
+  s.recompensas.gold=12000;
+  const sel=ids(s);
+  const reforco=reforcarReliquia(s,sel[0]);
+  assert.equal(reforco.ok,true);
+  const r=fundirReliquias(s,sel,{rng:()=>.50});
+  assert.equal(r.sucesso,false);
+  assert.equal(r.ouroDevolvido,reforco.custo.ouro);
+  assert.equal(s.recompensas.gold,12000);
+  assert.equal(s.idle.calaboucos.moedas,500);
+  assert.equal(ids(s).length,0);
 });

@@ -1,5 +1,5 @@
 import { CONJUNTOS_RELIQUIAS, PARTES_RELIQUIA } from './regiao1-reliquias-regras.js';
-import { candidatasFusaoReliquias, fundirReliquias, RECEITAS_FUSAO_RELIQUIAS, saldoMoedasFusaoReliquias } from './regiao1-fusao-reliquias.js';
+import { candidatasFusaoReliquias, fundirReliquias, RECEITAS_FUSAO_RELIQUIAS, saldoMoedasFusaoReliquias, ouroADevolverNaFusao } from './regiao1-fusao-reliquias.js';
 import { NOME_ELEMENTO } from '../core.js';
 
 const nomes = { comum: 'Comum', incomum: 'Incomum', rara: 'Rara', epica: 'Épica', lendaria: 'Lendária', mitica: 'Mítica' };
@@ -70,13 +70,13 @@ export function abrirFusaoReliquias({ save, salvar, render, getSave = () => save
       <div class="rf-preview" data-rf-previa></div>
       <div class="rf-slots" data-rf-slots aria-label="Peças na bancada"></div>
       <p class="rf-note" data-rf-instrucao>A primeira peça define o tipo, o elemento e o conjunto. Os atributos são sorteados.</p>
-      <p data-rf-custo></p>
+      <p data-rf-custo></p><p class="rf-note" data-rf-estorno></p>
     </section>
     <section class="rf-vault" data-rf-bolsa>
       <fieldset data-rf-lista><legend>Peças disponíveis</legend></fieldset>
     </section>
   </div>
-  <p data-rf-confirmacao hidden>Esta tentativa tem <strong>50% de chance</strong>. As <strong>10 Lendárias e 5.000 moedas de calabouço serão consumidas, mesmo se a fusão falhar</strong>.</p>
+  <p data-rf-confirmacao hidden>Esta tentativa tem <strong>50% de chance</strong>. As <strong>10 Lendárias e 5.000 moedas de calabouço serão consumidas, mesmo se a fusão falhar</strong>. Só o ouro já gasto em reforço volta.</p>
   <footer><p role="status" data-rf-status></p><button type="button" data-rf-voltar hidden>Rever seleção</button><button type="button" data-rf-fundir disabled>Fundir</button><button type="button" data-rf-confirmar hidden>Confirmar: 10 Lendárias + 5.000 moedas</button></footer>`;
   const seletor = dlg.querySelector('[data-rf-receita]');
   const lista = dlg.querySelector('[data-rf-lista]');
@@ -86,6 +86,7 @@ export function abrirFusaoReliquias({ save, salvar, render, getSave = () => save
   const instrucao = dlg.querySelector('[data-rf-instrucao]');
   const status = dlg.querySelector('[data-rf-status]');
   const custo = dlg.querySelector('[data-rf-custo]');
+  const estorno = dlg.querySelector('[data-rf-estorno]');
   const numero = n => n.toLocaleString('pt-BR');
   const aviso = dlg.querySelector('[data-rf-confirmacao]');
   const botao = dlg.querySelector('[data-rf-fundir]');
@@ -106,6 +107,9 @@ export function abrirFusaoReliquias({ save, salvar, render, getSave = () => save
     }).join('');
     const saldo = saldoMoedasFusaoReliquias(getSave());
     custo.textContent = `Custo: ${numero(receita.moedas)} moedas de calabouço. Saldo: ${numero(saldo)}.`;
+    const volta = ouroADevolverNaFusao(selecao.map(id => itens.get(id)).filter(Boolean));
+    estorno.textContent = volta ? `Ouro de reforço a devolver: ${numero(volta)}.` : '';
+    estorno.hidden = volta === 0;
     status.textContent = msg || `${selecao.length}/${receita.quantidade} selecionadas${referencia ? ` · Base: ${descrever(referencia)}` : ''}`;
     botao.textContent = receita.chance < 1 ? 'Revisar tentativa (50%)' : `Fundir ${receita.quantidade} peças`;
     botao.hidden = confirmando || finalizado;
@@ -146,6 +150,8 @@ export function abrirFusaoReliquias({ save, salvar, render, getSave = () => save
     aviso.hidden = voltar.hidden = bolsa.hidden = slots.hidden = instrucao.hidden = seletor.parentElement.hidden = botao.hidden = confirmar.hidden = true;
     previa.innerHTML = r.sucesso ? blocoPrevia(`${nomes[r.reliquia.raridade]} +0`, descrever(r.reliquia), r.reliquia, r.reliquia.raridade) : blocoPrevia('Fusão falhou', 'Nenhuma relíquia Mítica foi criada');
     custo.textContent = `Saldo: ${numero(saldoMoedasFusaoReliquias(save))} moedas de calabouço.`;
+    estorno.textContent = r.ouroDevolvido ? `Ouro devolvido: +${numero(r.ouroDevolvido)}.` : '';
+    estorno.hidden = !r.ouroDevolvido;
     status.textContent = r.sucesso
       ? `${nomes[r.reliquia.raridade]} recebida: ${descrever(r.reliquia)} · +0. ${r.consumidas} peças e ${numero(r.moedasGastas)} moedas de calabouço consumidas.`
       : `A fusão falhou. As ${r.consumidas} relíquias Lendárias e ${numero(r.moedasGastas)} moedas de calabouço foram consumidas. Nenhuma relíquia Mítica foi criada.`;
