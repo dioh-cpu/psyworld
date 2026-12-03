@@ -5,8 +5,8 @@
     "modo": "RGBA",
     "margem_minima": 0.2
   },
-  "linhagens": 20,
-  "pngs": 65,
+  "linhagens": 22,
+  "pngs": 72,
   "artes": [
     {
       "tier": "T1",
@@ -592,6 +592,69 @@
       "nome": "Ciclonevo",
       "exclusivo_banner": false,
       "caminho": "Dragões novos banner png/T4/levanimbus/levanimbus-f3-ciclonevo.png"
+    },
+    {
+      "tier": "T5",
+      "especie": "Hialofenda",
+      "slug": "hialofenda",
+      "forma": "F1",
+      "nome": "Salobico",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/T5/hialofenda/hialofenda-f1-salobico.png"
+    },
+    {
+      "tier": "T5",
+      "especie": "Hialofenda",
+      "slug": "hialofenda",
+      "forma": "F2",
+      "nome": "Fendamar",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/T5/hialofenda/hialofenda-f2-fendamar.png"
+    },
+    {
+      "tier": "T5",
+      "especie": "Hialofenda",
+      "slug": "hialofenda",
+      "forma": "F3",
+      "nome": "Entrefossa",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/T5/hialofenda/hialofenda-f3-entrefossa.png"
+    },
+    {
+      "tier": "T5",
+      "especie": "Hialofenda",
+      "slug": "hialofenda",
+      "forma": "F4",
+      "nome": "Abissarca",
+      "exclusivo_banner": true,
+      "caminho": "Dragões novos banner png/T5/hialofenda/hialofenda-f4-abissarca-banner.png"
+    },
+    {
+      "tier": "T3",
+      "especie": "Solcatra",
+      "slug": "solcatra",
+      "forma": "F1",
+      "nome": "Pintipluma",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/T3/solcatra/solcatra-f1-pintipluma.png"
+    },
+    {
+      "tier": "T3",
+      "especie": "Solcatra",
+      "slug": "solcatra",
+      "forma": "F2",
+      "nome": "Tessagavi",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/T3/solcatra/solcatra-f2-tessagavi.png"
+    },
+    {
+      "tier": "T3",
+      "especie": "Solcatra",
+      "slug": "solcatra",
+      "forma": "F3",
+      "nome": "Catarvão",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/T3/solcatra/solcatra-f3-catarvao.png"
     }
   ]
 }
