@@ -148,6 +148,14 @@ export const CSS_EQUIPE_PREVIA_MINI = `
   .cm-com-equipe .cm-baus .cm-bau-cartao{min-height:44px;min-width:0;padding:3px;gap:2px;overflow-wrap:anywhere}
   .cm-com-equipe .cm-baus .cm-bau-arte{width:22px;height:19px;flex:none}
 }
+/* Em paisagem baixa, duas linhas de ações e a repetição zeravam a área de
+   detalhes da fase (inclusive o baú). Mantém as ações numa única linha. */
+@media (orientation:landscape) and (min-width:571px) and (max-height:340px){
+  .cm-com-equipe .cm-acoes:has([data-cm-auto-formar]){grid-template-columns:repeat(4,minmax(0,1fr))}
+  .cm-com-equipe .cm-acoes .cm-btn{font-size:9px;overflow-wrap:anywhere}
+  .cm-com-equipe .cm-ficha{overflow-y:auto}
+  .cm-com-equipe .cm-ficha-scroll{min-height:44px}
+}
 @media(max-width:570px),(max-width:680px) and (orientation:portrait){
   .cm-mapa-wrap.cm-com-equipe{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto;overflow:visible;flex:none}
   .cm-com-equipe .cm-mapa-viewport{min-height:210px}
