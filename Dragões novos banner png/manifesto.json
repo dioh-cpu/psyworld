@@ -5,8 +5,8 @@
     "modo": "RGBA",
     "margem_minima": 0.2
   },
-  "linhagens": 18,
-  "pngs": 58,
+  "linhagens": 20,
+  "pngs": 65,
   "artes": [
     {
       "tier": "T1",
@@ -529,6 +529,69 @@
       "nome": "Jadessal",
       "exclusivo_banner": false,
       "caminho": "Dragões novos banner png/T2/claragua/claragua-f3-jadessal.png"
+    },
+    {
+      "tier": "T5",
+      "especie": "Siderália",
+      "slug": "sideralia",
+      "forma": "F1",
+      "nome": "Lascorai",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/T5/sideralia/sideralia-f1-lascorai.png"
+    },
+    {
+      "tier": "T5",
+      "especie": "Siderália",
+      "slug": "sideralia",
+      "forma": "F2",
+      "nome": "Orbilume",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/T5/sideralia/sideralia-f2-orbilume.png"
+    },
+    {
+      "tier": "T5",
+      "especie": "Siderália",
+      "slug": "sideralia",
+      "forma": "F3",
+      "nome": "Cromassider",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/T5/sideralia/sideralia-f3-cromassider.png"
+    },
+    {
+      "tier": "T5",
+      "especie": "Siderália",
+      "slug": "sideralia",
+      "forma": "F4",
+      "nome": "Astranegra",
+      "exclusivo_banner": true,
+      "caminho": "Dragões novos banner png/T5/sideralia/sideralia-f4-astranegra-banner.png"
+    },
+    {
+      "tier": "T4",
+      "especie": "Levanimbus",
+      "slug": "levanimbus",
+      "forma": "F1",
+      "nome": "Nivessopro",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/T4/levanimbus/levanimbus-f1-nivessopro.png"
+    },
+    {
+      "tier": "T4",
+      "especie": "Levanimbus",
+      "slug": "levanimbus",
+      "forma": "F2",
+      "nome": "Nuvagrim",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/T4/levanimbus/levanimbus-f2-nuvagrim.png"
+    },
+    {
+      "tier": "T4",
+      "especie": "Levanimbus",
+      "slug": "levanimbus",
+      "forma": "F3",
+      "nome": "Ciclonevo",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/T4/levanimbus/levanimbus-f3-ciclonevo.png"
     }
   ]
 }
