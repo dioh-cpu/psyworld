@@ -389,6 +389,7 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
     }).join('');
     body.innerHTML = `${renderBalaoTutorialModo(save, 'campanha_mini')}${renderBalaoTutorialModo(save, 'ondas')}<div class="cm-caps">${cards}</div>`;
     if (ensino) marcarAlvoTutorial(body, '[data-cm-cap="1"]');
+    inserirGuiaSecundarias();
   }
 
   function renderMapa() {
@@ -511,6 +512,7 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
       if (focoFase) viewport.querySelector(`[data-cm-fase="${CSS.escape(focoFase)}"]`)?.focus({ preventScroll: true });
     }
     if (ensino) marcarAlvoTutorial(body, faseSel.id === '1-1' ? '[data-cm-lutar="1-1"]' : '[data-cm-fase="1-1"]');
+    inserirGuiaSecundarias();
   }
 
   function orientarPrimeiraBatalha(save, instrucao) {
@@ -818,10 +820,12 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
   function render() {
     if (visao === 'mapa') renderMapa();
     else renderCapitulos();
-    if (getSave().idle?.campanhaMini?.tutorialSecundariasPendente) {
-      body.insertAdjacentHTML('afterbegin', '<div class="cm-guia-interativo" role="note">Vencer fases da Mini libera novas missões secundárias. <button type="button" class="cm-btn pri" data-cm-guia-secundarias="1">Ir ao Refúgio para abrir Missões</button></div>');
-      marcarAlvoTutorial(body, '[data-cm-guia-secundarias]');
-    }
+  }
+
+  function inserirGuiaSecundarias() {
+    if (!getSave().idle?.campanhaMini?.tutorialSecundariasPendente || body.querySelector('[data-cm-guia-secundarias]')) return;
+    body.insertAdjacentHTML('afterbegin', '<div class="cm-guia-interativo" role="note">Vencer fases da Mini libera novas missões secundárias. <button type="button" class="cm-btn pri" data-cm-guia-secundarias="1">Ir ao Refúgio para abrir Missões</button></div>');
+    marcarAlvoTutorial(body, '[data-cm-guia-secundarias]');
   }
 
   document.addEventListener('cw-tutorial-secundarias-pronto', () => {
