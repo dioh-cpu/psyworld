@@ -15,8 +15,8 @@ import {
   batalhaRapidaCampanhaMini,
   coletarBauFase,
   coletarBauCapitulo,
-  bausDeFaseDisponiveisCampanhaMini,
-  coletarBausDeFaseDisponiveisCampanhaMini,
+  bausDisponiveisCampanhaMini,
+  coletarBausDisponiveisCampanhaMini,
   ESSENCIAS_PARES,
 } from './regiao1-campanha-mini-regras.js';
 import { botaoBauMini, itensDoBau, somarItensDoBau, mostrarBauMini, CSS_BAU_MINI } from './regiao1-bau-mini-ui.js';
@@ -276,9 +276,9 @@ function garantirModal() {
         <div id="cm-recursos" class="modal-recursos"></div>
       </div>
     </div>
-    <aside class="cm-bau-resgates" aria-label="Baús de fase da Campanha Mini">
+    <aside class="cm-bau-resgates" aria-label="Baús disponíveis da Campanha Mini">
       <button class="cm-btn ouro" type="button" data-cm-coletar-baus aria-describedby="cm-contagem-baus" disabled>Coletar tudo</button>
-      <span id="cm-contagem-baus" data-cm-contagem-baus role="status">Nenhum baú de fase disponível</span>
+      <span id="cm-contagem-baus" data-cm-contagem-baus role="status">Nenhum baú disponível</span>
     </aside>
     <div class="cm-guia-interativo" id="cm-guia-interativo" role="status" hidden></div>
     <div class="cm-body" id="cm-body"></div>
@@ -347,9 +347,9 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
   atualizarHudPiloto();
   function atualizarRecursosTop() {
     const save = getSave();
-    const disponiveis = bausDeFaseDisponiveisCampanhaMini(save).length;
+    const disponiveis = bausDisponiveisCampanhaMini(save, visao === 'mapa' ? capAtual : null).length;
     coletarBausBtn.disabled = disponiveis === 0;
-    contagemBaus.textContent = disponiveis ? `${disponiveis} ${disponiveis === 1 ? 'baú de fase disponível' : 'baús de fase disponíveis'}` : 'Nenhum baú de fase disponível';
+    contagemBaus.textContent = disponiveis ? `${disponiveis} ${disponiveis === 1 ? 'baú disponível' : 'baús disponíveis'}` : 'Nenhum baú disponível';
     if (recEl) {
       recEl.innerHTML = renderRecursosHud(save);
     }
@@ -903,7 +903,7 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
       if (coletarBausBtn.disabled || document.querySelector('#cm-bau-recibo[open]')) return;
       coletarBausBtn.disabled = true;
       const save = getSave();
-      const { coletados, falhas } = coletarBausDeFaseDisponiveisCampanhaMini(save);
+      const { coletados, falhas } = coletarBausDisponiveisCampanhaMini(save, visao === 'mapa' ? capAtual : null);
       const recibos = save.idle.campanhaMini.recibosBau ||= {};
       const grupos = coletados.map(({ chave, premios }) => (recibos[chave] = itensDoBau(premios)));
       if (coletados.length) {
@@ -913,7 +913,7 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
       render();
       if (!coletados.length && !falhas.length) return;
       mostrarBauMini({
-        titulo: coletados.length === 1 ? '1 baú de fase coletado' : `${coletados.length} baús de fase coletados`,
+        titulo: coletados.length === 1 ? '1 baú coletado' : `${coletados.length} baús coletados`,
         itens: somarItensDoBau(grupos),
         novo: coletados.length > 0,
         falhas,

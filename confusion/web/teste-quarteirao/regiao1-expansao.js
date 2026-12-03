@@ -834,7 +834,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
   const missoesNormaisUi = { capitulo: null, fase: null };
   const torresUi = { torreElId: null, andarEl: 1, torreUnId: null, andarUn: 1, elementoFiltro: 'todos' };
   const calaboucosUi = { calId: null, nivel: 1, elementoFiltro: 'todos' };
-  const reliquiasUi = { uid: null, parte: null, raridade: null, guiaAberto: false, fontesAberto: false };
+  const reliquiasUi = { uid: null, parte: null, raridade: null, contextoEquipe: false, voltaFichaUid: null, voltaParte: null, guiaAberto: false, fontesAberto: false };
   const PAINEIS = {
     descanso: { titulo: '🏕️ Refúgio do Farol', abas: ['Refúgio'], tut: null },
     campanhaMini: { titulo: '🗺️ Campanha Mini', abas: ['Campanha Mini'], tut: null },
@@ -1254,7 +1254,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       const gerenciado = eq.find((o) => o.uid === fichaUid);
       const melhorias = `<section class="eq-gerenciar" aria-label="Melhorias e equipamentos de ${esc(gerenciado.especie)}">
           <h5>Melhorias do Onírico</h5>
-          <button class="btn-sec" type="button" data-eq-reliquias-uid="${esc(gerenciado.uid)}">Equipamentos e relíquias</button>
+          <button class="btn-sec" type="button" data-eq-reliquias-uid="${esc(gerenciado.uid)}">Relíquias</button>
           ${renderAcoesFicha(eq, gerenciado)}
         </section>`;
       // Na lição obrigatória a poção continua no início, ao alcance da seta.
@@ -1481,7 +1481,9 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       reliquiasUi.uid = d.eqReliquiasUid;
       reliquiasUi.parte = Object.hasOwn(PARTES_RELIQUIA, d.eqReliquiasParte || '') ? d.eqReliquiasParte : null;
       reliquiasUi.raridade = null;
-      reliquiasUi.contextoEquipe = Boolean(reliquiasUi.parte);
+      reliquiasUi.contextoEquipe = true;
+      reliquiasUi.voltaFichaUid = fichaUid;
+      reliquiasUi.voltaParte = reliquiasUi.parte;
       reliquiasUi.elemento = null;
       reliquiasUi.limite = 0;
       painel = 'reliquias'; aba = 0;
@@ -2006,7 +2008,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     } else if (!modal.classList.contains('aberto')) {
       historicoExp.length = 0;
     }
-    if (p === 'reliquias') reliquiasUi.contextoEquipe = false;
+    if (p === 'reliquias') Object.assign(reliquiasUi, { contextoEquipe: false, parte: null, elemento: null });
     origemPainelExp = p === 'descanso' ? 'campanha' : origem;
     painel = p; aba = PAINEIS[p]?.abas[a] ? a : 0; revendo = null; hvEstado = null; fichaUid = null; selEq = null; descPop = null; verCapaInv = false;
     fichaDiretaMini = p === 'equipe' && origem === 'campanhaMini' && Boolean(abrirFichaUid &&
@@ -2058,6 +2060,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       return;
     }
     if (painel === 'reliquias' && e.target.matches?.('select[data-rel-alvo]')) {
+      reliquiasUi.elemento = null;
       tratarCliqueReliquias({ relUid: e.target.value }, { save: save(), salvar, mostrarToast, render, st: reliquiasUi });
       modal.querySelector('select[data-rel-alvo]')?.focus({ preventScroll: true });
       return;
@@ -2133,11 +2136,14 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       aliadosDoSave: aliadosAtuais, st: calaboucosUi,
     })) return;
     if (d.relVoltarEquipe && painel === 'reliquias' && reliquiasUi.contextoEquipe) {
-      const uid = reliquiasUi.uid, parte = reliquiasUi.parte;
+      const uid = reliquiasUi.uid, parte = reliquiasUi.voltaParte, fichaOrigem = reliquiasUi.voltaFichaUid;
       if ((save()?.idle?.equipe || []).some((m) => m.uid === uid)) uidEquipeFoco = uid;
-      reliquiasUi.contextoEquipe = false; painel = 'equipe'; aba = 0; fichaUid = null;
+      reliquiasUi.contextoEquipe = false; painel = 'equipe'; aba = 0; fichaUid = fichaOrigem;
+      reliquiasUi.voltaFichaUid = reliquiasUi.voltaParte = null;
       render(true);
-      [...modal.querySelectorAll('[data-eq-reliquias-parte]')].find((el) => el.dataset.eqReliquiasParte === parte)?.focus({preventScroll:true});
+      const entrada = [...modal.querySelectorAll('[data-eq-reliquias-uid]')].find((el) =>
+        el.dataset.eqReliquiasUid === (fichaOrigem || uid) && (el.dataset.eqReliquiasParte || null) === parte);
+      if (entrada) entrada.focus();
       return;
     }
     if (tratarCliqueReliquias(d, {
@@ -2242,7 +2248,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       }
       if (dest === 'formacao') { abrirFormacao(); return; }
       if (PAINEIS[dest]) {
-        if (dest === 'reliquias') reliquiasUi.contextoEquipe = false;
+        if (dest === 'reliquias') Object.assign(reliquiasUi, { contextoEquipe: false, parte: null, elemento: null });
         if (painel === 'descanso' && dest !== 'descanso') origemPainelExp = 'descanso';
         painel = dest; aba = 0; fichaUid = null; selEq = null; verCapaInv = false; render(true); return;
       }
