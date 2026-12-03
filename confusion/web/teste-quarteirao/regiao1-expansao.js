@@ -46,7 +46,6 @@ import { renderBalaoTutorialModo, renderGuiaJogadorNovo, tratarCliqueTutorialMod
 import { avancarTutorialInterativo, etapaTutorialInterativo, renderTutorialInterativo, instrucaoTutorialInterativo } from './regiao1-tutorial-interativo.js';
 import { aplicarFundoTelaSobDemanda } from './regiao1-perf-mobile.js';
 import { aplicarCamadasTela } from './regiao1-skins-v2.js';
-import { resolverAnimacaoOnirico } from './regiao1-poses.js';
 import { ARTE_PERFIL_SEMENTIL_F1 } from './regiao1-sementil-arte.js';
 import { enquadrarMediaRefugio } from './regiao1-refugio-enquadramento.js';
 import { reliquiasDe, PARTES_RELIQUIA, armaUnicaDaLinhagem, armasUnicasDe, perfilCombateEquipamento } from './regiao1-reliquias-regras.js';
@@ -350,17 +349,8 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     #modal-exp .ref-palco { position: absolute; inset: clamp(122px, 23vh, 180px) clamp(22px, 5vw, 96px) clamp(62px, 14vh, 118px) clamp(154px, 16vw, 275px); z-index: 4; pointer-events: none; display: grid; grid-template-columns: repeat(var(--ref-vagas), minmax(0, 1fr)); gap: clamp(5px, 1.35vw, 22px); place-items: end center; }
     #modal-exp .ref-onirico { min-width: 0; width: 100%; height: min(100%, 39vh); display: flex; flex-direction: column; align-items: center; justify-content: flex-end; background: transparent; border: 0; padding: 0; cursor: pointer; pointer-events: auto; }
     #modal-exp .ref-sprite-wrap { position: relative; display: block; flex: 0 1 auto; width: 100%; max-width: 310px; height: calc((100% - 35px) * var(--ref-porte)); min-height: 0; overflow: hidden; }
-    #modal-exp .ref-sprite-wrap img.ref-sprite, #modal-exp .ref-sprite-wrap video.ref-anim { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; object-position: center bottom; transform-origin: center bottom; }
+    #modal-exp .ref-sprite-wrap img.ref-sprite { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; object-position: center bottom; transform-origin: center bottom; }
     #modal-exp .ref-sprite-wrap::before { content: ''; position: absolute; left: 14%; right: 14%; bottom: 0; height: 9%; min-height: 8px; border-radius: 50%; background: radial-gradient(closest-side, rgba(0,0,0,.55), rgba(0,0,0,0)); pointer-events: none; }
-    #modal-exp .ref-sprite-wrap img.ref-sprite { animation: refugio-respirar 3.4s ease-in-out infinite; }
-    #modal-exp .ref-sprite-wrap img.ref-sprite[data-ref-sementil-f1] { animation: none; filter:brightness(1.07); }
-    #modal-exp .ref-sprite-wrap video.ref-anim { display: none; }
-    #modal-exp .ref-sprite-wrap [data-ref-espelhar="1"] { scale: -1 1; }
-    #modal-exp .ref-sprite-wrap video.ref-anim[data-ref-limpar-fundo] { filter: url(#cw-refugio-limpar-chroma); }
-    #modal-exp .ref-sprite-wrap[data-brilhante-palco] > video.ref-anim[data-ref-limpar-fundo] { filter: url(#cw-refugio-limpar-chroma) var(--cw-brilho); }
-    #modal-exp .ref-onirico[data-anim-ativo="1"] .ref-sprite-wrap img.ref-sprite { display: none; }
-    #modal-exp .ref-onirico[data-anim-ativo="1"] .ref-sprite-wrap video.ref-anim { display: block; }
-    @keyframes refugio-respirar { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(1.028); } }
     #modal-exp .ref-tag { flex: 0 0 auto; margin-top: 2px; padding: 2px 9px; max-width: 100%; box-sizing: border-box; border-radius: 7px; background: rgba(20,11,28,.82); border: 1px solid rgba(243,194,122,.4); color: #fff7ed; text-align: center; line-height: 1.15; white-space: nowrap; }
     #modal-exp .ref-tag b { display: block; font-size: 11.5px; overflow: hidden; text-overflow: ellipsis; }
     #modal-exp .ref-tag small { display: block; font-size: 9.5px; color: #fde68a; }
@@ -391,7 +381,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       #modal-exp .ref-palco .ref-onirico:last-child:nth-child(odd) { grid-column: 1 / -1; }
       #modal-exp .ref-palco .ref-onirico { position: static; transform: none; align-self: stretch; width: min(100%, 220px); height: 100%; min-height: 0; justify-content: flex-end; }
       #modal-exp .ref-palco .ref-sprite-wrap { flex: 1 1 0; width: calc(100% * var(--ref-porte)); max-width: calc(100% * var(--ref-porte)); height: auto; max-height: 100%; min-height: 0; }
-      #modal-exp .ref-palco .ref-sprite-wrap img.ref-sprite, #modal-exp .ref-palco .ref-sprite-wrap video.ref-anim { width: 100%; height: 100%; }
+      #modal-exp .ref-palco .ref-sprite-wrap img.ref-sprite { width: 100%; height: 100%; }
       #modal-exp .ref-palco .ref-tag { flex: 0 0 auto; margin-top: 0; }
     }
 
@@ -834,7 +824,6 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     const alternativa = target.dataset.refArteAlternativa;
     delete target.dataset.refArteAlternativa;
     if (alternativa) {
-      if (target.hasAttribute('data-ref-sementil-f1')) delete target.dataset.refEspelhar;
       target.src = alternativa;
     }
   }, true);
@@ -886,11 +875,9 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     const fase = Math.max(1, Math.min(3, Math.floor(Number(m.formaFase ?? 1) || 1)));
     return lin.formas[fase - 1] ? { fase, arte: lin.formas[fase - 1] } : null;
   }
-  const ARTE_SEMENTIL_F1 = IMG('assets/confusion/interface/kit-boas-vindas/sementil-f1-parado.webp');
   const sementilF1 = (m) => slugArt(m?.especie) === 'sementil' && Number(m?.formaFase || 1) === 1;
   function arteRepouso(m) {
     const sl = slugArt(m?.especie);
-    if (sementilF1(m)) return ARTE_SEMENTIL_F1;
     if (sl === 'abyssar') return IMG('assets/confusion/interface/eventos/halloween/oniricos/abyssar/03-capa.png');
     // A capa promocional não determina a forma registrada do indivíduo.
     if (['abobrisco', 'velalume', 'mortalio', 'vitrarco'].includes(sl)) {
@@ -903,32 +890,16 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     if (ELENCO_INV_V1.has(sl)) return INV_V1(`elenco/${sl}.webp`);
     return arteDe(m);
   }
-  function formaAnimacaoRepouso(m, tier) {
-    const fase = Number(m?.formaFase);
-    if (fase >= 1 && fase <= 3) return fase;
-    return tier >= 5 ? 3 : tier >= 4 ? 2 : 1;
-  }
-  function arteRefugioEspelhada(m, url) {
-    // Espelhar só a arte conhecida, não uma pose frontal ou uma arte individual.
-    if (/\/(?:descanso-v1\/iniciais\/(?:brasinha|gotalume)|invocacao-v1\/elenco\/(?:fanalino|tatuveludo))\.webp$/.test(url)) return true;
-    const esquerdaArena = ['Vaelith', 'Fanalino', 'Tatuveludo', 'Calquélon', 'Melifalcão', 'Vesprata', 'Ignavor', 'Penacrista', 'Grifonivo', 'Pedrapica', 'Peninha', 'Penarubra', 'Grifinho', 'Grifoneve', 'Rocacrista'];
-    return esquerdaArena.includes(m.especie) && Boolean(ARTE_DA_ESPECIE[m.especie]) && url.endsWith(ARTE_DA_ESPECIE[m.especie]);
-  }
-  function animacaoRefugio(m, tier, faseCatalogo) {
-    if (sementilF1(m)) {
-      const lateral = resolverAnimacaoOnirico('Sementil', 'idle', 'direita', 1);
-      return lateral ? { url: lateral.url + '?v=remaster-f1' } : null;
-    }
-    const forma = faseCatalogo ?? formaAnimacaoRepouso(m, tier);
-    const direta = resolverAnimacaoOnirico(m?.especie, 'idle', 'direita', forma);
-    const frontal = resolverAnimacaoOnirico(m?.especie, 'idle', 'frente', forma);
-    if (!direta && !frontal) return null;
-    const frente = frontal && slugArt(m?.especie) === 'tatuveludo' && forma === 2
-      ? frontal.url.replace('/idle-frente.webm', '/inventario-idle-frente.webm') : frontal?.url;
-    const url = direta?.url || frente;
-    return { url, frente: direta ? frente : null,
-      espelhar: /\/(?:florivel-f3|vesprata-f2|voltabelha-f2|zunifaisca-f2)\/idle-direita\.webm(?:[?#]|$)/.test(url),
-      limparFundo: /\/(?:tatuveludo-f2|falesario-f2)\/idle-direita\.webm$/.test(url) };
+  function arteFrontalDoRefugio(m) {
+    const sl = slugArt(m.especie);
+    // As formas sazonais incluídas no indivíduo já escolhem uma ilustração
+    // própria. Para as demais espécies, use o original, nunca um frame de vídeo.
+    if (['abobrisco','velalume','mortalio','vitrarco','abyssar'].includes(sl)) return arteRepouso(m);
+    const fase = formaEfetiva(m.especie, m.formaFase);
+    const linhagem = linhaDaEspecie(m.especie);
+    const nome = linhagem ? [linhagem.inicial,linhagem.atual,linhagem.evolucao][fase - 1] : m.especie;
+    const caminho = formaCatalogoRefugio(m)?.arte || ARTE_DA_ESPECIE[nome];
+    return caminho ? IMG(caminho) : arteRepouso(m);
   }
   function bonusCombateMembro(m) {
     const base = bonusDoMembro(m);
@@ -964,17 +935,13 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     const palcoHtml = listaEq.map((m, i) => {
       const tier = tierDaUnidade(m);
       const porte = listaEq.length === 1 ? 1 : ([0.68, 0.76, 0.83, 0.91, 1][tier - 1] ?? .83);
-      const formaCatalogo = formaCatalogoRefugio(m);
-      const perfilSementil = sementilF1(m);
-      const repouso = perfilSementil ? IMG(ARTE_PERFIL_SEMENTIL_F1) : formaCatalogo ? IMG(formaCatalogo.arte) : arteRepouso(m);
+      const repouso = arteFrontalDoRefugio(m);
       const art = esc(repouso);
-      const caminhoCanonico = formaCatalogo ? null : ARTE_DA_ESPECIE[m.especie];
-      const arteAlternativa = caminhoCanonico && IMG(caminhoCanonico) !== repouso
-        ? ` data-ref-arte-alternativa="${esc(new URL(IMG(caminhoCanonico), import.meta.url).href)}"` : '';
-      const anim = animacaoRefugio(m, tier, formaCatalogo?.fase);
-      const video = anim ? `<video class="ref-anim" muted loop autoplay playsinline preload="metadata" src="${anim.url}" ${anim.frente ? `data-ref-frente="${anim.frente}"` : ''} ${anim.espelhar ? 'data-ref-espelhar="1"' : ''} ${anim.limparFundo ? 'data-ref-limpar-fundo' : ''} aria-hidden="true"></video>` : '';
+      const fallback = arteRepouso(m);
+      const arteAlternativa = fallback !== repouso
+        ? ` data-ref-arte-alternativa="${esc(new URL(fallback, import.meta.url).href)}"` : '';
       return `<button class="ref-onirico" data-desc-ficha="${m.uid}" style="--ref-porte:${porte}" title="Abrir ficha de ${esc(m.especie)}">
-        <span class="ref-sprite-wrap"${attrsPalcoBrilhante(m)}><img class="ref-sprite" style="animation-delay:${(i * 0.45).toFixed(2)}s" src="${art}" alt="${esc(m.especie)}"${arteAlternativa}${perfilSementil ? ' data-ref-sementil-f1' : ''}${perfilSementil || arteRefugioEspelhada(m, art) ? ' data-ref-espelhar="1"' : ''}>${video}</span>
+        <span class="ref-sprite-wrap"${attrsPalcoBrilhante(m)}><img class="ref-sprite" src="${art}" alt="${esc(m.especie)}"${arteAlternativa}></span>
         <span class="ref-tag"><b style="color:${apresentacaoElemento(m.elemento || ELEMENTO_DA_ESPECIE[m.especie]).cor}">${esc(m.especie)}</b><small>${marcaElemento(m.elemento || ELEMENTO_DA_ESPECIE[m.especie])} · Nv.${m.nivel || 1} · T${tier}</small></span>
       </button>`;
     }).join('');
@@ -1042,11 +1009,6 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
         <span>Nv.${passe.nivel}/${passe.niveis}${premiosPasse ? ` · ${premiosPasse} pronto(s)` : ''}</span>
       </button>
       <div class="ref-palco" style="--ref-vagas:${Math.max(1, listaEq.length)}">${palcoHtml}</div>
-      <svg aria-hidden="true" focusable="false" style="position:absolute;width:0;height:0;pointer-events:none"><defs>
-        <filter id="cw-refugio-limpar-chroma" color-interpolation-filters="sRGB">
-          <feComponentTransfer><feFuncA type="linear" slope="1.18" intercept="-.18"/></feComponentTransfer>
-        </filter>
-      </defs></svg>
       ${popHtml}
       <div class="ref-rodape">
         <div class="ref-grupo">
@@ -1227,7 +1189,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     return `<div class="bl mv1-ficha cw-ficha-evo" id="ficha-onirico">
       <div class="card-on" style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap">
         <h4>${esc(f.especie)} <small class="ficha-nivel" style="font-size:.82em;color:#fde68a;white-space:nowrap">Nv.${f.nivel} · T${f.tier ?? tierDaUnidade(m)} · ${estrelasDaUnidade(m)}★</small></h4>
-        <button class="btn-sec" data-ficha-fechar="1">← Voltar à Equipe</button>
+        <button class="btn-sec" data-ficha-fechar="1">← ${fichaDiretaMini ? 'Voltar à Campanha Mini' : 'Voltar à Equipe'}</button>
       </div>
       ${arvoreHtml}
     </div>`;
@@ -1314,8 +1276,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     // Fora da forma 2, a arte da forma atual vence o retrato padrão da espécie (que é a forma 2).
     const formaCatalogoEquipe = (m) => { const a = arteFormaReino(m); return a && !/\/02\.png$/.test(a) ? { arte: a } : null; };
     const arteCatalogoEquipe = (m) => {
-      if (sementilF1(m)) return ARTE_SEMENTIL_F1;
-      const forma = formaCatalogoEquipe(m);
+        const forma = formaCatalogoEquipe(m);
       return forma ? IMG(forma.arte) : arteDe(m);
     };
     const col = visiveis.map((m) => {
@@ -1549,6 +1510,10 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       if (resultado.ok) salvar();
       return true;
     }
+    if (d.fichaFechar && fichaDiretaMini) {
+      fecharModal('modal-exp'); painel = null; fichaUid = null; fichaDiretaMini = false;
+      return true;
+    }
     if (d.fichaFechar) { uidEquipeFoco = fichaUid || uidEquipeFoco; fichaUid = null; $('#exp-corpo').scrollTop = 0; return true; }
     if (d.fichaAbrir) { fichaUid = d.fichaAbrir; $('#exp-corpo').scrollTop = 0; return true; }
     if (d.fichaEscalar) { abrirFormacao(); buscaFormacao = idle.equipe?.find((m) => m.uid === d.fichaEscalar)?.especie || ''; return true; }
@@ -1638,7 +1603,10 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       titulo: `Calabouço · ${luta.rotulo}`,
       sub: `Sala ${luta.sala + 1}/${CALABOUCO.salas.length}${luta.tipo === 'chefe' ? ' · Chefe' : ''}`,
       arena, aliados: eq, inimigos: luta.inimigos, artes,
-      onFim: (venceu, frac) => {
+      onFim: (venceu, frac, _mini, resumo) => {
+        if (resumo?.motivoFim === 'fuga') {
+          R.avancarSala(save(), undefined, 'sair'); salvar(); render(); abrirModal('modal-exp'); return;
+        }
         const vidaNova = {};
         if (bt) membros.forEach(({ m }, i) => { const u = bt.aliados[i]; if (u) vidaNova[m.uid] = Math.max(0, u.hp) / Math.max(1, u.hpMax); });
         const res = R.resolverLutaCalabouco(save(), { vitoria: venceu, vida: Object.keys(vidaNova).length ? vidaNova : null, hpFinal: frac });
@@ -1715,9 +1683,9 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       aliados: eq,
       inimigos,
       artes,
-      onFim: (venceu) => {
+      onFim: (venceu, _frac, _mini, resumo) => {
         const res = concluirRevancheChefe(save(), { batalhaId: r.batalha.batalhaId, vitoria: venceu });
-        ganharXpPasse(save(), venceu ? 'batalhaChefe' : 'derrota');
+        if (resumo?.motivoFim !== 'fuga') ganharXpPasse(save(), venceu ? 'batalhaChefe' : 'derrota');
         salvar();
         abrirModal('modal-exp');
         if (venceu && res.ok) {
@@ -1966,35 +1934,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
         if (img.complete) enquadrarVaga(vaga);
         else img.addEventListener('load', () => enquadrarVaga(vaga), { once: true });
       }
-      for (const video of modal.querySelectorAll('.ref-anim')) {
-        const sprite = video.closest('.ref-onirico');
-        const tocar = () => {
-          const solicitada = video.getAttribute('src');
-          video.play().catch((erro) => {
-            if (erro?.name !== 'AbortError' && video.getAttribute('src') === solicitada) falhar();
-          });
-        };
-        const falhar = () => {
-          if (!sprite?.isConnected || !video.isConnected) return;
-          delete sprite.dataset.animAtivo;
-          const frente = video.dataset.refFrente;
-          if (frente) {
-            delete video.dataset.refFrente;
-            delete video.dataset.refEspelhar;
-            video.removeAttribute('data-ref-limpar-fundo');
-            video.src = frente;
-            tocar();
-          } else video.remove();
-        };
-        const ativar = () => {
-          if (!sprite?.isConnected || video.readyState < 2) return;
-          if (enquadrarMediaRefugio(video, video.parentElement)) sprite.dataset.animAtivo = '1';
-          else falhar();
-        };
-        video.addEventListener('playing', ativar);
-        video.addEventListener('error', falhar);
-        tocar();
-      }
+
     }
     const retratosEquipe = [...modal.querySelectorAll('[data-eq-centro]')];
     const ajustarRetratoEquipe = (vaga) => {
@@ -2047,10 +1987,10 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     if (botao.top < caixa.top + 3) lista.scrollTop -= caixa.top + 3 - botao.top;
     else if (botao.bottom > caixa.bottom - 3) lista.scrollTop += botao.bottom - caixa.bottom + 3;
   }
-  let origemPainelExp = 'campanha';
+  let origemPainelExp = 'campanha', fichaDiretaMini = false;
   const historicoExp = [];
   function abaCrise() { const c = R.criseDe(save()); return `<div class="bl"><h4>🧟 ${esc(CRISE.cidade)}: ${esc(CRISE.nomes[c.estado])}</h4><p>Uma crise completa numa só cidade: saudável → contaminada → tomada → purificada → reconstruída. As mudanças aparecem no mapa, com zumbis nas ruas durante o surto. Estado próprio: não altera a Campanha nem os Reinos.</p><div class="ln"><button class="btn-pri" data-crise-abrir="1">Visitar a cidade</button></div></div>`; }
-  function abrir(p, a = 0, origem = 'campanha') {
+  function abrir(p, a = 0, origem = 'campanha', { fichaUid: abrirFichaUid } = {}) {
     if (!destinoCampanhaAtivo(p)) return;
     if (batalhaBloqueando() || tela.aberta()) return;
     if (p === 'campanhaMini' && window.regiaoCampanhaMini?.abrir) {
@@ -2069,6 +2009,9 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     if (p === 'reliquias') reliquiasUi.contextoEquipe = false;
     origemPainelExp = p === 'descanso' ? 'campanha' : origem;
     painel = p; aba = PAINEIS[p]?.abas[a] ? a : 0; revendo = null; hvEstado = null; fichaUid = null; selEq = null; descPop = null; verCapaInv = false;
+    fichaDiretaMini = p === 'equipe' && origem === 'campanhaMini' && Boolean(abrirFichaUid &&
+      save().idle?.equipe?.some(m => m.uid === abrirFichaUid));
+    if (fichaDiretaMini) fichaUid = abrirFichaUid;
     if (p === 'formacao') { vagaFormacao = 0; buscaFormacao = ''; filtrosFormacao = novosFiltrosFormacao(); detalhesFormacao = false; }
     render(true);
     abrirModal('modal-exp');

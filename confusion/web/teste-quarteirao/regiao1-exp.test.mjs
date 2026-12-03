@@ -353,3 +353,17 @@ test('Permanente inclui só a forma final dos iniciais; Vaelirion segue Água co
   assert.equal(p.get('Vaelirion').elemento,'agua');
   assert.equal(p.get('Vaelirion').elementoSecundario,'dragao');
 });
+
+test('Sair do calabouço legado pela fuga preserva só ganhos acumulados antes e liquida uma vez', () => {
+  const s = novo();
+  const run = { sala:1, estado:'luta', ganhos:{gold:17,fibra:4}, pago:false, log:[] };
+  R.expDe(s).calabouco.run = run;
+  const expAntes = s.idle.passe;
+  const rng = () => assert.fail('Saída não sorteia novos prêmios');
+  assert.equal(R.avancarSala(s,rng,'sair').run.resultado,'saiu');
+  assert.equal(s.recompensas.gold,17);
+  assert.equal(R.fabEstado(s).materiais.fibra,4);
+  assert.equal(s.idle.passe,expAntes);
+  assert.equal(R.avancarSala(s,rng,'sair').ok,false);
+  assert.equal(s.recompensas.gold,17);
+});

@@ -413,6 +413,7 @@ function iniciarLutaCalabouco(chave, ctx, { repetirAuto = false } = {}) {
     onFim: (venceu, _f, eraMin, resumo) => {
       const saveAtual = globalThis.regiao1?.save?.();
       if ((saveAtual && saveAtual !== save) || save.conta?.uid !== contaUidDaLuta) { repeticaoCal.parar(); return; }
+      if (resumo?.motivoFim === 'fuga') { repeticaoCal.parar(); render(); return; }
       const antesXp = capturarXpDaBatalha(save, aliados);
       const res = concluirCalaboucoNivel(save, cid, nv, resumo || { venceu: Boolean(venceu), todosVivos: false }, { batalhaId: ini.batalhaId });
       salvar();

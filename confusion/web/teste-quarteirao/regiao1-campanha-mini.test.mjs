@@ -555,7 +555,7 @@ test('XP do protagonista da Mini: vitória normal e rápida, Vínculo, sem derro
   assert.equal(s.recompensas.xp, 8);
   const pago = concluirFaseCampanhaMini(s, '1-1', ganhou, { batalhaId: 'xp-1', agoraMs, rng });
   assert.equal(pago.jaPago, true);
-  const derrota = concluirFaseCampanhaMini(s, '1-1', { venceu: false, classes: {}, elementos: {} }, { batalhaId: 'xp-2', agoraMs, rng });
+  const derrota = concluirFaseCampanhaMini(s, '1-1', { venceu: false, derrota: true, classes: {}, elementos: {} }, { batalhaId: 'xp-2', agoraMs, rng });
   assert.equal(derrota.venceu, false);
   assert.ok(derrota.premios.xpFormacao > 0);
   assert.equal(derrota.premios.xpDomador, undefined);
@@ -578,7 +578,7 @@ test('XP do protagonista da Mini: vitória normal e rápida, Vínculo, sem derro
   assert.equal(v.premios.xpFormacao, 101);
   assert.equal(v.premios.xpDomador, 10);
   assert.equal(comVinculo.idle.jogador.xp, 10);
-  const derrotaComVinculo = concluirFaseCampanhaMini(comVinculo, '1-1', { venceu: false, classes: {}, elementos: {} }, { batalhaId: 'xp-vin-d', agoraMs, rng });
+  const derrotaComVinculo = concluirFaseCampanhaMini(comVinculo, '1-1', { venceu: false, derrota: true, classes: {}, elementos: {} }, { batalhaId: 'xp-vin-d', agoraMs, rng });
   assert.equal(derrotaComVinculo.premios.xpFormacao, derrota.premios.xpFormacao);
   assert.equal(comVinculo.idle.jogador.xp, 10);
 });
@@ -698,14 +698,18 @@ test('Mini: só a primeira derrota real apresenta a dica, sem alterar XP nem per
   const s = novoSave();
   const simular = (save, resumo, batalhaId, op) =>
     concluirFaseCampanhaMini(save, '1-1', resumo, { batalhaId, ...op });
-  const fuga = simular(s, { venceu: false, derrota: false }, 'fuga');
+  const antesFuga = serializarEstado(s);
+  const fuga = simular(s, { venceu: false, derrota: false, motivoFim: 'fuga' }, 'fuga', { rng: () => assert.fail('Fuga não sorteia prêmio') });
   assert.equal(fuga.primeiraDerrota, false);
+  assert.equal(fuga.fugiu, true);
+  assert.deepEqual(fuga.premios, {});
+  assert.equal(serializarEstado(s), antesFuga);
   const derrota = resumoBatalha({ aliados: [], fim: 'derrota' });
   assert.equal(simular(s, derrota, 'previa', { previa: true }).primeiraDerrota, false);
   assert.notEqual(s.idle.campanhaMini.dicaPrimeiraDerrotaVista, true);
   const primeira = simular(s, derrota, 'primeira');
   assert.equal(primeira.primeiraDerrota, true);
-  assert.equal(primeira.premios.xpFormacao, fuga.premios.xpFormacao);
+  assert.ok(primeira.premios.xpFormacao > 0);
   const restaurado = desserializarEstado(serializarEstado(s));
   assert.equal(restaurado.idle.campanhaMini.dicaPrimeiraDerrotaVista, true);
   assert.equal(licaoDomadorMiniPendente(restaurado), true);

@@ -175,19 +175,19 @@ export function resolverAnimacaoArena(especie, acao, direcao, forma) {
   if (especie !== 'Abyssar') {
     const lateral = ['direita', 'esquerda'].includes(direcao);
     const slug = `${slugAnim(especie)}-f${forma}`;
-    // As duas vistas laterais animadas desse lote mostram vários quadros da folha.
-    if (lateral && slug === 'trovoresta-f2') return null;
     const r = resolverAnimacaoOnirico(especie, acao, direcao, forma);
+    // Remaster publicado de uma única vista lateral, em vez da folha tripla.
+    if (r && lateral && slug === 'trovoresta-f2' && ['idle','andar'].includes(acao)) {
+      return { ...r, url: r.url + '?v=trovoresta-f2-hd', exigirAlfa: true, pilotoVale: true };
+    }
+
     if (r && lateral && slug === 'sementil-f1' && ['idle','andar'].includes(acao)) {
       // A versão anterior cortava o focinho na extração. A nova caixa é comum aos
       // dois vídeos, mantém linha dos pés e só mostra mídia com alfa decodificado.
       return { ...r, url: r.url + '?v=remaster-f1', exigirAlfa: true, pilotoVale: true };
     }
-    // Em F2 o WebM lateral tem muito alfa vazio, ao contrário da arte parada.
-    // Mesma caixa medida em todos os quadros dos dois clipes para evitar salto
-    // ao trocar de idle para andar. A margem extra protege patas e cauda.
-    if (r && lateral && slug === 'cobrabufalo-f2' && r.url.endsWith(`/${acao}-direita.webm`)) {
-      return { ...r, caixaAlfa: 'inset(46.484375% 24.21875% 3.515625% 23.828125%)', exigirAlfa: true };
+    if (r && lateral && slug === 'cobrabufalo-f2' && ['idle','andar'].includes(acao)) {
+      return { ...r, url: r.url + '?v=cobrabufalo-f2-hd', exigirAlfa: true, pilotoVale: true };
     }
     return r && lateral && CLIP_DIREITA_OLHA_ESQUERDA_ARENA[slug]?.includes(acao)
       // A inversão só vale quando o resolvedor realmente escolheu aquele arquivo.

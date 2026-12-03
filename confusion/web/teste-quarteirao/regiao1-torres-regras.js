@@ -469,6 +469,7 @@ export function iniciarAndarTorreElemental(save, torreId, andar, { agoraMs = Dat
 }
 
 export function concluirAndarTorreElemental(save, torreId, andar, resultado = { venceu: true }, { batalhaId = null, agoraMs = Date.now(), rng = Math.random } = {}) {
+  if (resultado?.motivoFim === 'fuga') return { ok: true, fugiu: true, venceu: false, premios: {} };
   const torre = TORRES_ELEMENTAIS_POR_ID[torreId];
   const andarDef = torre?.andares?.[andar - 1];
   if (!andarDef) return { ok: false, motivo: 'Andar inválido.' };
@@ -624,6 +625,7 @@ export function iniciarAndarTorreUnica(save, torreId, andar, { agoraMs = Date.no
 }
 
 export function concluirAndarTorreUnica(save, torreId, andar, resultado = { venceu: true }, { agoraMs = Date.now(), batalhaId = null, rng = Math.random, comTicket = false } = {}) {
+  if (resultado?.motivoFim === 'fuga') return { ok: true, fugiu: true, venceu: false, premios: {} };
   const torre = TORRES_UNICAS_POR_ID[torreId];
   const andarDef = torre?.andares?.[andar - 1];
   if (!andarDef) return { ok: false, motivo: 'Andar da Torre Única inválido.' };
@@ -850,6 +852,7 @@ export function iniciarAndarTorreSazonal(save, torreId, andar, { agoraMs = Date.
 }
 
 export function concluirAndarTorreSazonal(save, torreId, andar, resultado = { venceu: true }, { agoraMs = Date.now(), batalhaId = null, rng = Math.random } = {}) {
+  if (resultado?.motivoFim === 'fuga') return { ok: true, fugiu: true, venceu: false, premios: {} };
   const est = estadoTorreSazonal(save, torreId, agoraMs);
   const andarDef = est?.andares?.[andar - 1];
   if (!est || !andarDef) return { ok: false, motivo: 'Andar da Torre Sazonal inválido.' };

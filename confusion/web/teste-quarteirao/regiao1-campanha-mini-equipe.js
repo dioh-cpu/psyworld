@@ -1,8 +1,10 @@
 import { ARTE_DA_ESPECIE } from '../species.js';
 import { membrosFormacao } from './regiao1-exp-regras.js';
 import { arteDoIndividuo } from './regiao1-halloween-dados.js';
-import { arteDaFormaAliado, spriteNoCampo } from './regiao1-batalha-tela.js';
-import { formaEfetiva } from './regiao1-progressao.js';
+import { arteDaFormaAliado, prepararAliadoDaArena, spriteNoCampo } from './regiao1-batalha-tela.js';
+import { apresentacaoElemento } from './regiao1-icone-elemento.js';
+import { bonusDoMembro } from './regiao1-halloween-regras.js';
+import { formaEfetiva, infoClasse } from './regiao1-progressao.js';
 
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
@@ -29,7 +31,26 @@ function artePrevia(m) {
   return `<img src="${esc(lado.src)}" alt="" ${lado.escalaX < 0 ? 'data-cm-espelha' : ''} onerror="this.remove()">`;
 }
 
-export function renderEquipePreviaMini(slots, feedback = null) {
+export function prepararEquipeDaMini(m) {
+  return { uid: m.uid, especie: m.especie, nivel: m.nivel || 1, bonus: bonusDoMembro(m) };
+}
+
+export function atributosPreviaMini(save, slots) {
+  if (!save?.idle) return [];
+  // O resolvedor de relíquias normaliza contêineres; simular numa cópia
+  // assegura que só olhar a equipe não altere o progresso ou equipamento.
+  const copia = { ...save, idle: {
+    ...save.idle,
+    reliquias: structuredClone(save.idle.reliquias),
+    armasUnicas: structuredClone(save.idle.armasUnicas),
+  } };
+  return slots.map((m, i) => m ? prepararAliadoDaArena(prepararEquipeDaMini(m), i, { save: copia, campanhaMini: true }) : null);
+}
+
+const numero = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 });
+
+export function renderEquipePreviaMini(slots, feedback = null, save = null) {
+  const atributos = atributosPreviaMini(save, slots);
   const ativos = slots.filter(Boolean).length;
   const mensagem = feedback?.erro ? feedback.erro
     : feedback ? feedback.vagas.length
@@ -41,10 +62,17 @@ export function renderEquipePreviaMini(slots, feedback = null) {
     ${mensagem ? `<p class="cm-eq-retorno" role="status">${esc(mensagem)}</p>` : ''}
     <ol>${slots.map((m,i) => {
       const alterada = feedback?.vagas.includes(i);
+      const u = atributos[i];
+      const tipo = u ? apresentacaoElemento(u.elemento) : null;
       const anterior = feedback?.nomesAntes?.[i] || 'Vazia';
       return `<li data-cm-equipe-vaga="${i+1}" aria-label="Vaga ${i+1}${alterada ? ` alterada, antes ${esc(anterior)}` : ''}: ${m ? esc(m.especie) : 'vazia'}" ${alterada ? `data-cm-vaga-alterada title="Antes: ${esc(anterior)}"` : ''} ${m ? 'data-cm-vaga-ocupada' : ''}>
         <span class="cm-eq-retrato">${m ? artePrevia(m) : ''}<span aria-hidden="true">${m ? '◇' : '+'}</span></span>
         <span class="cm-eq-texto"><small class="cm-eq-vaga-label">Vaga ${i+1}${alterada ? ' · Alterada' : ''}</small><b>${m ? esc(m.especie) : 'Vazia'}</b>${m ? `<small>Nv. ${esc(m.nivel || 1)}</small>` : ''}</span>
+        ${u ? `<span class="cm-eq-tipo"><span style="color:${tipo.cor}">${esc(tipo.nome)}</span> · ${esc(infoClasse(m.especie).nome)}</span>
+        <dl class="cm-eq-stats" aria-label="Atributos no início da batalha">${[
+          ['HP',u.hpMax],['ATQ',u.atk],['DEF',u.def],['VEL',u.velocidadeNivel * (1 + (u.velMutacao || 0))],
+        ].map(([k, n]) => `<div><dt>${k}</dt><dd>${numero.format(n)}</dd></div>`).join('')}</dl>` : ''}
+        ${m ? `<button type="button" class="cm-eq-ficha" data-cm-ficha-uid="${esc(m.uid)}" aria-label="Ficha de ${esc(m.especie)} da vaga ${i+1}">Ficha</button>` : ''}
       </li>`;
     }).join('')}</ol>
   </aside>`;
@@ -76,13 +104,25 @@ export const CSS_EQUIPE_PREVIA_MINI = `
 .cm-eq-texto>b,.cm-eq-texto>small{display:block;overflow-wrap:anywhere}
 .cm-eq-texto>b{font-size:clamp(11px,1.4vw,16px);line-height:1.17}
 .cm-eq-texto>small,.cm-eq-retorno{color:#e7d6c8;font-size:11px;line-height:1.18}
+.cm-eq-tipo{grid-column:1/-1;font-size:11px;color:#f2decd;overflow-wrap:anywhere}
+.cm-eq-stats{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px;margin:0;font:11px/1.2 system-ui}
+.cm-eq-stats div{background:#332a40;border-radius:3px;padding:2px;min-width:0}
+.cm-eq-stats dt{color:#f2decd;font-size:9px}
+.cm-eq-stats dd{margin:0;font-weight:700;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.cm-eq-ficha{grid-column:1/-1;justify-self:stretch;min-height:29px;border:1px solid #a3a8c3;border-radius:4px;color:#fff;background:#3b3953;cursor:pointer}
+.cm-eq-ficha:focus-visible{outline:2px solid #fff;outline-offset:1px}
 .cm-eq-retorno{padding:5px;border-left:2px solid #a9dfdc;background:#243741;color:#e7fff9}
 @media(max-width:920px),(max-height:460px){
-  .cm-mapa-wrap.cm-com-equipe{grid-template-columns:minmax(0,1fr) clamp(166px,29vw,246px) clamp(114px,19.2vw,160px);gap:5px}
+  .cm-mapa-wrap.cm-com-equipe{grid-template-columns:minmax(0,1fr) clamp(166px,29vw,246px) clamp(130px,23vw,175px);gap:5px}
   .cm-equipe-pre{padding:5px;gap:4px}
   .cm-equipe-pre ol{gap:3px}
   .cm-equipe-pre li{grid-template-columns:31px minmax(0,1fr);gap:3px;padding:2px}
   .cm-eq-texto>small,.cm-eq-retorno{font-size:10px}
+  .cm-eq-ficha{min-height:44px}
+  .cm-eq-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .cm-eq-tipo{font-size:10px}
+  .cm-eq-stats dt{font-size:8px}
+  .cm-eq-stats dd{font-size:10px}
   .cm-com-equipe .cm-acoes:has([data-cm-auto-formar]){grid-template-columns:repeat(2,minmax(0,1fr))}
   .cm-com-equipe .cm-acoes .cm-btn{min-height:44px;white-space:normal}
 }
@@ -92,7 +132,9 @@ export const CSS_EQUIPE_PREVIA_MINI = `
   .cm-equipe-pre li{position:relative;grid-template-columns:minmax(0,1fr);justify-items:center;text-align:center;gap:1px;padding:1px}
   .cm-equipe-pre li::before{position:absolute;top:1px;left:3px;font-size:8px;color:#e8d6c8;content:attr(data-cm-equipe-vaga)}
   .cm-equipe-pre li[data-cm-vaga-alterada]::after{position:absolute;top:0;right:2px;font-size:10px;color:#c1f9f3;content:'↻'}
+  .cm-equipe-pre li[data-cm-vaga-ocupada]{grid-template-columns:minmax(0,1fr)}
   .cm-eq-retrato{width:24px;height:24px}
+  .cm-eq-tipo,.cm-eq-stats{width:100%}
   .cm-eq-texto>b{font-size:9px;line-height:1.06}
   .cm-eq-texto>small{font-size:8px}
   .cm-eq-vaga-label{display:none!important}

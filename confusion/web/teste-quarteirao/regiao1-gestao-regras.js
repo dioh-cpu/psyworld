@@ -65,18 +65,30 @@ export function acelerarObra(s, D, obraId, diamantes, agora = Date.now()) {
 
 // ---------- produção passiva ----------
 export const producaoPorHora = (est, nivel, trabalhador) => (est.producao ? est.producao.porHora * nivel * (trabalhador ? 1 + (D_BONUS_TRAB) : 1) : 0);
+// O getter da Fazenda configura a taxa atual de cada save ativo. Não persiste
+// modificadores derivados e não afeta as demais construções/reinos.
+const multiplicadoresFazenda = new WeakMap();
+export function configurarTaxaProducaoFazenda(s, taxa) {
+  multiplicadoresFazenda.set(s, Number.isFinite(taxa) ? Math.max(1, taxa) : 1);
+}
 const D_BONUS_TRAB = 0.1; // Onírico em serviço: +10%; ele continua disponível para combate
 // Atualiza obras concluídas, produção acumulada e fila de fabricação até `agora`. Devolve o que terminou agora.
 export function avancar(s, D, agora = Date.now()) {
   const g = gestaoDe(s, agora); const ev = { concluidas: [], fabricados: [] };
   // produção: acumula por prédio desde a última atualização (limitada pelo teto de horas)
   const capH = D.gestao?.capProducaoHoras ?? 8;
+  const taxaCfg = D.id === 'fab' ? multiplicadoresFazenda.get(s) : undefined;
+  const taxa = Number.isFinite(taxaCfg) && taxaCfg >= 1 ? taxaCfg : 1;
   for (const [loc, at] of Object.entries(s.estruturas)) {
     const est = D.estruturas.find((e) => e.id === at.tipo); if (!est?.producao) continue;
     const p = g.producao[loc] || (g.producao[loc] = { desde: agora, acum: 0 });
-    const ph = producaoPorHora(est, at.nivel, !!s.trabalho?.[loc]);
-    const dt = Math.max(0, agora - p.desde); p.desde = agora;
-    p.acum = Math.min(ph * capH, p.acum + (ph * dt) / HORA);
+    const ph = producaoPorHora(est, at.nivel, !!s.trabalho?.[loc]) * taxa;
+    const dt = Math.max(0, agora - p.desde);
+    // Na Fazenda, nunca volte o relógio já processado nem destrua o estoque
+    // pendente de quando a taxa anterior era maior.
+    p.desde = taxaCfg != null ? Math.max(p.desde, agora) : agora;
+    const limite = taxaCfg != null ? Math.max(p.acum, ph * capH) : ph * capH;
+    p.acum = Math.min(limite, p.acum + (ph * dt) / HORA);
   }
   // obras que terminaram (a produção do nível novo começa na conclusão)
   for (const o of [...g.obras].sort((a, b) => a.fimEm - b.fimEm)) {

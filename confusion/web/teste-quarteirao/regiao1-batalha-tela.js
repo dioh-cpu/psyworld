@@ -843,6 +843,13 @@ function armazenamentoAutoHabilidades() {
     return new URLSearchParams(window.location.search).has('testeLocal') ? window.sessionStorage : window.localStorage;
   } catch { return null; }
 }
+// A prévia de equipe usa a mesma preparação que a arena, sem iniciar uma luta.
+export function prepararAliadoDaArena(m, i, c, papeis = c.papeis || {},
+  atributosDomadorMini = c.campanhaMini ? bonusAtributosDomadorMini(c.save) : null) {
+  const equip = m.equip || (c.save && m.uid ? perfilCombateEquipamento(c.save, m.uid, statsDoNivel(m.nivel || 1, papeis[m.especie])) : null);
+  return criarUnidade({ id: `a${i}`, especie: m.especie, nivel: m.nivel || 1, lado: 'a', papeis, tier: m.tier ?? m.tierHW ?? m.raridade, estrelas: m.estrelas ?? m.stars ?? m.star, formaFase: m.formaFase, cadencia: m.cadencia, categoriaPoder: m.categoriaPoder, chefeRecrutado: m.chefeRecrutado, exclusivoBanner: m.exclusivoBanner, bonus: { ...(c.bonus || {}), ...(m.bonus || {}) }, equip, curvaNivelMiniPiloto: c.campanhaMini === true, baseClasseMini: c.campanhaMini === true, atributosDomadorMini });
+}
+
 export function criarTelaBatalha() {
   const el = document.createElement('div'); el.id = 'tela-batalha'; el.style.cssText = 'position:fixed;inset:0;z-index:58;display:none'; document.body.append(el);
   let rng = criarRng(Date.now() % 100000); let b = null, cfg = null, timer = null, auto = true, arena = null, minimizada = false;
@@ -935,8 +942,7 @@ export function criarTelaBatalha() {
     if (arena && c.artes) arena = criarArena(el, { artes: c.artes });
     const atributosDomadorMini = c.campanhaMini ? bonusAtributosDomadorMini(c.save) : null;
     const al = c.aliados.slice(0, LIMITE_ALIADOS).map((m, i) => {
-      const equip = m.equip || (c.save && m.uid ? perfilCombateEquipamento(c.save, m.uid, statsDoNivel(m.nivel || 1, papeis[m.especie])) : null);
-      const u = criarUnidade({ id: `a${i}`, especie: m.especie, nivel: m.nivel || 1, lado: 'a', papeis, tier: m.tier ?? m.tierHW ?? m.raridade, estrelas: m.estrelas ?? m.stars ?? m.star, formaFase: m.formaFase, cadencia: m.cadencia, categoriaPoder: m.categoriaPoder, chefeRecrutado: m.chefeRecrutado, exclusivoBanner: m.exclusivoBanner, bonus: { ...(c.bonus || {}), ...(m.bonus || {}) }, equip, curvaNivelMiniPiloto: c.campanhaMini === true, baseClasseMini: c.campanhaMini === true, atributosDomadorMini });
+      const u = prepararAliadoDaArena(m, i, c, papeis, atributosDomadorMini);
       if (ehBrilhante(m)) u.brilhante = true;
       if (Number.isInteger(m.vaga)) u.vaga = m.vaga;
       if (c.campanhaMini) {
@@ -1010,7 +1016,11 @@ export function criarTelaBatalha() {
       return;
     }
     if (t.dataset.auto) { auto = !auto; render(); if (auto) agendar(200); return; }
-    if (t.dataset.fugir) { fechar(false); return; }
+    if (t.dataset.fugir) {
+      // Se o combate já concluiu (p.ex. durante o último VFX), não reclassifique a vitória/derrota.
+      if (b.fim) { fechar(b.fim === 'vitoria'); return; }
+      b.motivoFim = 'fuga'; fechar(false); return;
+    }
     if (t.dataset.continuar) { fechar(b.fim === 'vitoria'); return; }
     if (t.dataset.un) { const u = b.ordem.find((x) => x.id === t.dataset.un); if (u?.hp > 0 && u.lado === 'i') arena.definirAlvo(u.id); return; }
     if (arena.ocupada()) return;

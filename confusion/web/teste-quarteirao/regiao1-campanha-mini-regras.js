@@ -1,3 +1,4 @@
+import { objetivoComposicaoMini } from './regiao1-mini-objetivo-time.js';
 import { bonusFarmReliquias } from './regiao1-reliquias-farm.js';
 // Campanha Mini (modo história no estilo Epic Seven) + contratos compartilhados de Energia e Essências.
 // Regras 100% puras (sem DOM). Reaproveita REGIOES, LINHAGENS_REINOS, specChefeReino, ENCONTROS_ALTOS_AMBAR e resumoBatalha.
@@ -643,8 +644,11 @@ export function avaliarEstrelasFase(faseOuId, batalhaOuResumo) {
   const e2 = Boolean(r.todosVivos);
   const c = fase.condicaoEstrela3;
   let e3 = false;
-  if (c.tipo === 'classe') e3 = (r.classes?.[c.valor] || 0) >= (c.minimo || 1);
-  else if (c.tipo === 'elemento') e3 = (r.elementos?.[c.valor] || 0) >= (c.minimo || 2);
+  const objetivo = objetivoComposicaoMini(c);
+  if (objetivo) {
+    const contagem = objetivo.campo === 'classe' ? r.classes : r.elementos;
+    e3 = (contagem?.[objetivo.valor] || 0) >= objetivo.minimo;
+  }
   else if (c.tipo === 'suprema') e3 = (r.supremasUsadas || 0) >= (c.minimo || 1);
   return {
     total: 1 + (e2 ? 1 : 0) + (e3 ? 1 : 0),
@@ -702,13 +706,17 @@ export function concluirFaseCampanhaMini(save, faseId, batalhaOuResumo, { batalh
   }
 
   const aval = avaliarEstrelasFase(fase, batalhaOuResumo);
+  const derrotaReal = batalhaOuResumo?.derrota === true || batalhaOuResumo?.fim === 'derrota';
+  if (batalhaOuResumo?.motivoFim === 'fuga' || (!aval.estrela1 && !derrotaReal)) {
+    return { ok: true, fugiu: true, venceu: false, estrelas: 0, premios: {}, primeiraDerrota: false };
+  }
   if (!aval.estrela1) {
     // Oníricos que morrem na batalha também ganham XP (30% na derrota, igual para vivos e derrotados da formação)
     const xpDerrota = Math.max(5, Math.round((60 + fase.nivel * 8) * 0.3));
     creditarXpFormacao(save, xpDerrota);
     if (batalhaId) marcarBatalhaPaga(cm, batalhaId);
     // O resumo marca derrota só depois do fim real da arena, não ao fugir.
-    const primeiraDerrota = !previa && batalhaOuResumo?.derrota === true && cm.dicaPrimeiraDerrotaVista !== true;
+    const primeiraDerrota = !previa && derrotaReal && cm.dicaPrimeiraDerrotaVista !== true;
     if (primeiraDerrota) {
       cm.dicaPrimeiraDerrotaVista = true;
       cm.licaoDomadorMiniPendente = true;

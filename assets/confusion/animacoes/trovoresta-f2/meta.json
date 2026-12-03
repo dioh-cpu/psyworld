@@ -25,13 +25,19 @@
       },
       "direita": {
         "webpKB": 138.1,
-        "webmKB": 27.4,
+        "webmKB": 475.8,
         "frames": 42,
         "origem": "direta",
         "trecho": [
           0,
           42
-        ]
+        ],
+        "webmDimensoes": [
+          512,
+          512
+        ],
+        "webmFrames": 44,
+        "webmOrigem": "MP4 original, uma vista isolada por silhueta"
       },
       "costas": {
         "webpKB": 0.1,
@@ -57,13 +63,19 @@
       },
       "direita": {
         "webpKB": 111.7,
-        "webmKB": 36.7,
+        "webmKB": 556.8,
         "frames": 30,
         "origem": "direta",
         "trecho": [
           11,
           41
-        ]
+        ],
+        "webmDimensoes": [
+          512,
+          512
+        ],
+        "webmFrames": 31,
+        "webmOrigem": "MP4 original, uma vista isolada por silhueta"
       },
       "costas": {
         "webpKB": 67.6,

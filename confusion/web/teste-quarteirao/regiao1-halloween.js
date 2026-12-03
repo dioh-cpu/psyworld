@@ -323,6 +323,7 @@ export function iniciarHalloween({ getSave, salvar, mostrarToast, abrirModal, fe
       onFim: (venceu, _frac, mini, resumo) => {
         if (resultadoLiquidado) return;
         resultadoLiquidado = true;
+        if (resumo?.motivoFim === 'fuga') { emTorre = null; abrir(2); return; }
         // XP da equipe em campo (vitória inteira; derrota rende 30%), sem teto e preservando o excedente
         const xp = H.xpAndarHalloween(a.nivel, venceu); for (const { m } of membrosFormacao(save().idle)) aplicarXp(m, xp);
         if (!venceu) { emTorre = null; mostrarToast(`Derrota no andar ${n}. Fortaleça a equipe e tente de novo.`, 3200); salvar(); abrir(2); return; }

@@ -23,7 +23,6 @@ import { botaoBauMini, itensDoBau, somarItensDoBau, mostrarBauMini, CSS_BAU_MINI
 import { garantirEstadoIdle } from './regiao1-idle.js';
 import { membrosFormacao } from './regiao1-exp-regras.js';
 import * as regrasExpansao from './regiao1-exp-regras.js';
-import { bonusDoMembro } from './regiao1-halloween-regras.js';
 import { arteDoIndividuo } from './regiao1-halloween-dados.js';
 import { NOME_ELEMENTO } from '../core.js';
 import { ARTE_DA_ESPECIE } from '../species.js';
@@ -34,7 +33,7 @@ import { etapaTutorialInterativo, definirVitoriaTutorial11 } from './regiao1-tut
 
 import { renderPreviaFase, CSS_PREVIA_FASE, enquadrarRetratoPrevia } from './regiao1-campanha-mini-previa.js';
 
-import { CSS_EQUIPE_PREVIA_MINI, equipeDaPreviaMini, idsDaPreviaMini, renderEquipePreviaMini, vagasMudadasPreviaMini } from './regiao1-campanha-mini-equipe.js';
+import { CSS_EQUIPE_PREVIA_MINI, equipeDaPreviaMini, idsDaPreviaMini, prepararEquipeDaMini, renderEquipePreviaMini, vagasMudadasPreviaMini } from './regiao1-campanha-mini-equipe.js';
 
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const pad2 = (n) => String(n).padStart(2, '0');
@@ -511,7 +510,7 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
           <button class="cm-btn pri full" data-cm-lutar="${faseSel.id}" ${faseSel.desbloqueada ? '' : 'disabled'}>⚔️ Lutar</button>
         </div>
       </div>
-      ${renderEquipePreviaMini(slots, feedback)}
+      ${renderEquipePreviaMini(slots, feedback, save)}
     </div>`;
     const viewport = body.querySelector('.cm-mapa-viewport');
     if (viewport) {
@@ -779,10 +778,7 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
     const previa = new URLSearchParams(window.location.search).get('batalha-preview') === '302' || previaBrilhanteAtiva();
     const idle = garantirEstadoIdle(save);
     const aliados = membrosFormacao(idle).map(({ m, vaga }) => ({
-      uid: m.uid,
-      especie: m.especie,
-      nivel: m.nivel || 1,
-      bonus: bonusDoMembro(m),
+      ...prepararEquipeDaMini(m),
       vaga,
       arte: arteDoIndividuo(m),
       brilhante: m.brilhante === true || m.shiny === true,
@@ -817,6 +813,7 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
         const resumoFinal = resumo || { venceu: Boolean(venceu), todosVivos: false, classes: {}, elementos: {}, supremasUsadas: 0 };
         const antesXp = capturarXpDaBatalha(save, aliados);
         const res = concluirFaseCampanhaMini(save, fase.id, resumoFinal, { batalhaId: ini.batalhaId, previa });
+        if (res.fugiu) { pararRepeticao(); atualizarHud?.(); renderMapa(); return; }
         const xpParticipantes = medirXpDaBatalha(save, antesXp);
         if (res.venceu) definirVitoriaTutorial11(getSave(), fase.id);
         salvar?.();
@@ -932,6 +929,13 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
           .find((botao) => fase ? botao.dataset.cmBauFase === fase : Number(botao.dataset.cmBauCap) === marco)?.focus({ preventScroll: true }) });
       return;
     }
+    if (t.dataset.cmFichaUid) {
+      const uid = t.dataset.cmFichaUid;
+      if (!idsDaPreviaMini(equipeDaPreviaMini(getSave())).includes(uid)) return;
+      focoFichaMini = uid;
+      window.regiaoExp?.abrir('equipe', 0, 'campanhaMini', { fichaUid: uid });
+      return;
+    }
     if (t.dataset.cmFormacao) {
       // Deixa o capítulo e a fase montados sob a Formação para o X/Escape voltar aqui.
       window.regiaoExp?.abrir('formacao', 0, 'campanhaMini');
@@ -947,7 +951,7 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
       const resultado = regrasExpansao.autoFormarParaFase(save, fase);
       const depois = idsDaPreviaMini(equipeDaPreviaMini(save));
       const vagas = vagasMudadasPreviaMini(antes, depois);
-      const erro = resultado.ok ? null : (resultado.motivo || 'Não foi possível formar a equipe.');
+      const erro = resultado.ok ? (resultado.objetivoPendente?.mensagem || null) : (resultado.motivo || 'Não foi possível formar a equipe.');
       feedbackEquipeMini = { save, fase: fase.id, idSlots: depois.join('|'), vagas, nomesAntes, erro };
       if (resultado.ok && vagas.length) salvar?.();
       renderMapa();
@@ -995,6 +999,7 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
     return true;
   }
 
+  let focoFichaMini = null;
   function suspenderParaEquipe(ativo) {
     if (ativo) pararRepeticao();
     if (!ativo && voltarOrigem && !modal.classList.contains('aberto')) {
@@ -1005,7 +1010,15 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
     if (modal.inert === ativo) return;
     modal.inert = ativo;
     modal.classList.toggle('cm-equipe-aberta', ativo);
-    if (!ativo && modal.classList.contains('aberto')) render();
+    if (!ativo && modal.classList.contains('aberto')) {
+      render();
+      if (focoFichaMini) {
+        const alvo = [...body.querySelectorAll('[data-cm-ficha-uid]')].find(b => b.dataset.cmFichaUid === focoFichaMini);
+        alvo?.focus({ preventScroll: true });
+        alvo?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      }
+    }
+    if (!ativo) focoFichaMini = null;
   }
   return { abrir, render, fecharResultado, suspenderParaEquipe };
 }

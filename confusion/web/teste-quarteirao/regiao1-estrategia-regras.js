@@ -1,3 +1,4 @@
+import { bonusCodex } from './regiao1-codex-bonus.js';
 import { permiteHabilidadeAuto } from './regiao1-auto-habilidades.js';
 import { melhorarKitPelaForma, resolverTecnicaEvoluida } from './regiao1-habilidades-formas.js';
 import { adiantarSupremaMini, INDICE_SUPREMA_MINI, configurarSupremaMini, estadoSupremaMini, concluirTurnoSupremaMini } from './regiao1-mini-suprema.js';
@@ -84,7 +85,9 @@ export function bonusAtributosDomadorMini(save) {
     const n = Number(a?.[k]);
     return Number.isFinite(n) ? Math.max(0, Math.floor(n)) : 0;
   };
-  return { hp: 15 * pontos('vit'), def: pontos('vit'), atk: 3 * pontos('for'), atkElemental: 2 * pontos('men') };
+  const codex = bonusCodex(save?.idle);
+  return { hp: 15 * pontos('vit'), def: pontos('vit'), atk: 3 * pontos('for'),
+    atkElemental: 2 * pontos('men'), hpCodexPct: codex.hpPct, atkCodexPct: codex.atkPct };
 }
 
 // Evolução da unidade aliada na Mini: índices fixos da F1, não cumulativos.
@@ -142,6 +145,13 @@ export function criarUnidade({ id, especie, nivel, lado, papeis = {}, bonus = {}
   if (bonus._mutacao?.vel) unidade.velMutacao = bonus._mutacao.vel;
   if (bonus._mutacao?.cura) unidade.curaMutacao = bonus._mutacao.cura;
   if (baseClasseMini && lado === 'a' && atributosDomadorMini) {
+    // A coleção multiplica o HP/ATQ equipado do Onírico uma só vez.
+    // Os pontos manuais e a ação do Domador auxiliar não recebem esse multiplicador.
+    const hpCodex = Math.round(unidade.hpMax * (atributosDomadorMini.hpCodexPct || 0) / 100);
+    const atkCodex = Math.round(unidade.atk * (atributosDomadorMini.atkCodexPct || 0) / 100);
+    unidade.hpMax += hpCodex;
+    unidade.atk += atkCodex;
+    if (atkCodex) unidade.atkCodexMini = atkCodex;
     const { hp, def, atk, atkElemental } = escalarAtributosDomadorMini(atributosDomadorMini, nivel, cls);
     unidade.hpMax += hp; unidade.hp = unidade.hpMax;
     unidade.def += def; unidade.atk += atk;
@@ -436,7 +446,10 @@ function agirDomador(b, rng) {
   // Força relativa ao time (não a um valor fixo): o golpe usa a média de ataque dos aliados vivos × DOMADOR_BALANCO.dano
   const vivosA = vivos(b.aliados);
   // Cada ponto de FOR entra só uma vez no golpe auxiliar, não também via média da equipe.
-  const atkTime = vivosA.reduce((t, x) => t + efetivo(b.campanhaMini && x.atkForMini ? { ...x, atk: x.atk - x.atkForMini } : x, 'atk'), 0) / Math.max(1, vivosA.length);
+  const atkTime = vivosA.reduce((t, x) => {
+    const extrasAliado = b.campanhaMini ? (x.atkForMini || 0) + (x.atkCodexMini || 0) : 0;
+    return t + efetivo(extrasAliado ? { ...x, atk: x.atk - extrasAliado } : x, 'atk');
+  }, 0) / Math.max(1, vivosA.length);
   const fonte = { id: `dom_${acao.domadorId}`, atk: Math.max(1, Math.round(atkTime * DOMADOR_BALANCO.dano * (acao.poderApoio || 1))) + (b.atkDomadorMini || 0), elemento: h.elemento || b.domador.elemento || 'neutro', lado: 'a', efeitos: {} };
   if (h.tipo === 'dano') {
     const inim = vivos(b.inimigos); const alvos = h.alvo === 'todos' ? inim : [escolherAlvo(b, { ...fonte, lado: 'a' }, rng) || inim[0]].filter(Boolean);
