@@ -17,6 +17,7 @@ import {
   coletarBauCapitulo,
   bausDisponiveisCampanhaMini,
   coletarBausDisponiveisCampanhaMini,
+  chancesPocaoVitoriaMini,
   ESSENCIAS_PARES,
 } from './regiao1-campanha-mini-regras.js';
 import { botaoBauMini, itensDoBau, somarItensDoBau, mostrarBauMini, CSS_BAU_MINI } from './regiao1-bau-mini-ui.js';
@@ -292,6 +293,8 @@ function estrelasTxt(n) {
   return '★'.repeat(v) + '☆'.repeat(3 - v);
 }
 
+const NOME_POCAO_MINI = { pocao_xp_p: 'Pequena', pocao_xp_m: 'Média', pocao_xp_g: 'Grande' };
+
 function formatarPremiosChips(premios) {
   if (!premios) return '';
   const chips = [];
@@ -300,7 +303,7 @@ function formatarPremiosChips(premios) {
   if (premios.xpFormacao) chips.push(`✨ +${premios.xpFormacao} XP`);
   if (premios.pocoes) {
     for (const [id, q] of Object.entries(premios.pocoes)) {
-      if (q > 0) chips.push(`🧪 ${id.replace('pocao_xp_', 'XP ').toUpperCase()} ×${q}`);
+      if (q > 0) chips.push(`🧪 Poção de XP ${NOME_POCAO_MINI[id] || id} ×${q}`);
     }
   }
   if (premios.essencias?.menor) chips.push(`💠 Essência Menor ×${premios.essencias.menor}`);
@@ -497,6 +500,10 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
           <div class="cm-box">
             <b>Recompensas (1ª vitória):</b>
             <div style="margin-top:3px;color:#fde68a">${esc(recompPrev)}</div>
+            <div class="mut" data-cm-pocao-drop>🧪 Poções de XP ao vencer (inclusive ao repetir):
+              ${Object.entries(chancesPocaoVitoriaMini(faseSel)).filter(([,chance]) => chance > 0)
+                .map(([id,chance]) => `${NOME_POCAO_MINI[id]} ${chance}%`).join(' · ')}
+            </div>
             ${faseSel.vencida ? `<div class="mut">Ouro ao repetir: ${ouroPrev('repetir')}${podeRapida ? ` · rápida: ${ouroPrev('rapida')}` : ''}</div>` : ''}
             ${!faseSel.escondida ? `<div style="margin-top:6px">${botaoBauMini({ fase: faseSel.id, pronto: faseSel.estrelas >= 3, coletado: faseSel.bauColetado })}</div>` : ''}
           </div>

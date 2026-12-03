@@ -1,3 +1,4 @@
+import { POCOES } from './regiao1-progressao.js';
 import { garantirEstiloOvos, renderIconeOvo, visualOvo } from './regiao1-ovo-ui.js';
 import { CSS_RESULTADO_XP, renderXpDaBatalha } from './regiao1-resultado-xp.js';
 // Tela de resultado de batalha compartilhada (Campanha Mini, Torres, Calabouços e Regiões)
@@ -155,7 +156,7 @@ export function mostrarResultadoBatalha(op = {}) {
   for (const [tamanho, qtd] of Object.entries(premios.essencias || {})) addLoot(`Essência ${tamanho}`, qtd, `kit-v2/recursos/${iconeEssencia(tamanho)}`);
   if (premios.pocoes) {
     for (const [id, q] of Object.entries(premios.pocoes)) {
-      if (q > 0) addLoot(id.replace('pocao_xp_', 'Poção XP ').toUpperCase(), q, `eventos/halloween/itens/${id}.webp`);
+      if (q > 0) addLoot(POCOES[id]?.nome || id.replace('pocao_xp_', 'Poção XP '), q, `eventos/halloween/itens/${id}.webp`);
     }
   }
   const extrasHtml = Array.isArray(premios.extras) ? premios.extras.filter(Boolean).map((txt) => `<span class="rb-chip">${esc(txt)}</span>`).join('') : '';

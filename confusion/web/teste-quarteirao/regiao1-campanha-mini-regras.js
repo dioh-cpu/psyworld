@@ -696,6 +696,25 @@ function marcarBatalhaPaga(cm, batalhaId) {
   }
 }
 
+// Um drop adicional por vitória jogada, inclusive na repetição. Os
+// percentuais somam 25%; o restante não concede poção.
+export function chancesPocaoVitoriaMini(fase) {
+  if (!fase) return {};
+  const especial = fase.tipo !== 'normal';
+  const media = especial ? 8 : fase.capitulo >= 2 ? 5 : 0;
+  const grande = fase.capitulo >= 4 ? (especial ? 4 : 2) : 0;
+  return { pocao_xp_p: 25 - media - grande, pocao_xp_m: media, pocao_xp_g: grande };
+}
+
+export function sortearPocaoVitoriaMini(fase, rng = Math.random) {
+  let prob = rng() * 100;
+  for (const [id, chance] of Object.entries(chancesPocaoVitoriaMini(fase))) {
+    if (prob < chance) return id;
+    prob -= chance;
+  }
+  return null;
+}
+
 export function concluirFaseCampanhaMini(save, faseId, batalhaOuResumo, { batalhaId = null, agoraMs = Date.now(), rng = Math.random, previa = false } = {}) {
   const fase = FASES_CAMPANHA_POR_ID[faseId];
   if (!fase) return { ok: false, motivo: 'Fase não encontrada.' };
@@ -832,6 +851,15 @@ export function concluirFaseCampanhaMini(save, faseId, batalhaOuResumo, { batalh
   if (premios.essencias.media) adicionarEssencia(save, cap.parEssencia, 'media', premios.essencias.media);
 
   premiarOvosBrilhantesDaVitoria(save, aval.resumo, premios, { batalhaId, rng, agoraMs });
+  // Rola depois dos prêmios existentes para não mudar as chances de ovos,
+  // relíquias ou doces. Batalha rápida usa outra função e não passa por aqui.
+  if (!previa) {
+    const pocaoExtra = sortearPocaoVitoriaMini(fase, rng);
+    if (pocaoExtra) {
+      darPocao(save, pocaoExtra, 1);
+      premios.pocoes[pocaoExtra] = (premios.pocoes[pocaoExtra] || 0) + 1;
+    }
+  }
   if (batalhaId) marcarBatalhaPaga(cm, batalhaId);
 
   const estrelasCap = estrelasDoCapitulo(save, fase.capitulo);
