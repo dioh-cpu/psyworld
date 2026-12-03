@@ -130,12 +130,13 @@ export const CLIPE_ABYSSAR_FINAL = {
   perseguicao: { clip: `${FLOW3}cortes-rubros-hd.mp4`, impactoMs: 940, centro: 0.49, escala: 3.6, duracaoMs: 2400, ult: true },
   facada: { clip: `${FLOW3}anel-de-cortes-hd.mp4`, impactoMs: 1080, centro: 0.5, escala: 3.4, duracaoMs: 2000 }, // anel de cortes rubros
   // Conserva os dois golpes do vídeo; troca os cortes provisórios da cauda por uma aura no conjurador.
+  mini_suprema_abyssar: { clip: "assets/videos/abyssar/1000359516.mp4", cinema: true, duracaoMs: 10000, ult: true },
   hora_terror: { clip: `${FLOW3}hora-do-terror-sequencia.mp4`, impactoMs: 1080, centro: 0.5, escala: 3.4, duracaoMs: 6600, auraFinalEmMs: 3900, ult: true },
 };
 // A Hora do Terror é exclusiva do Abyssar, mesmo quando a Mini usa outro retrato/arquivo Idle na vaga.
 export function clipeFormaAbyssar(especie, arte, id) {
   const arteFinal = /\/abyssar\/03/.test(arte || '');
-  return (especie === 'Abyssar' || (!especie && arteFinal)) && (id === 'hora_terror' || arteFinal)
+  return (especie === 'Abyssar' || (!especie && arteFinal)) && (id === 'hora_terror' || id === 'mini_suprema_abyssar' || arteFinal)
     ? CLIPE_ABYSSAR_FINAL[id] : undefined;
 }
 const CHEFE_ESPECIAL = new Set(Object.values(HAB.KITS_CHEFES || {}).map((k) => k[2]?.id));
@@ -1091,15 +1092,15 @@ export async function tocarEvento(ctx, ev) {
   const especie = ev.especieAtor || A.dataset.especie;
   const arte = ev.arteAtor || A.querySelector('.un-fig img')?.getAttribute('src');
   const varForma = hab && (CLIPES_POR_ESPECIE[especie]?.[hab.id] || clipeFormaAbyssar(especie, arte, hab.id));
-  // Não há MP4 exclusivo da quarta habilidade confirmado. Usa efeito procedural em área sem reaproveitar a Hora do Terror.
   const cfgClip = varForma ? { ...(cfg || {}), ...varForma } : cfg || clipeElemental(hab);
   const E = ELEM[elem] || ELEM.neutro, ult = cfgClip?.ult || hab?.id === 'mini_suprema_abyssar' || (hab && hab.cd >= 5);
   if (ult && hab) await cutIn(ctx, A, hab, cfg?.cut?.[0] || E.cor, cfg?.cut?.[1] || E.cor2);
   const clip = cfgClip?.clip || hab?.clip; // o clipe publicado tem prioridade sobre o caminho previsto no kit
   const enx = Boolean(hab?.enxame && ev.enxame) && await enxameInicio(ctx, M, A, ev); // abelhas em loop sobre o time alvo
-  if (!enx && clip && hab?.tipo === 'dano' && !clipesFalhos.has(clip)) await preparo(ctx, M, A, E.cor, { ms: 220 }); // o atacante se prepara antes do clipe no alvo
+  if (!enx && clip && !cfgClip?.cinema && hab?.tipo === 'dano' && !clipesFalhos.has(clip)) await preparo(ctx, M, A, E.cor, { ms: 220 }); // o atacante se prepara antes do clipe no alvo
   if (enx) { /* enxame já aplicou o golpe */ }
-  else if (clip && await tocarClipe(ctx, M, { ...(cfgClip || {}), ult }, ev, clip, A)) { /* clipe tocou */ }
+  else if (cfgClip?.cinema && await tocarSupremaCinematica(ctx, M, ev, cfgClip)) { /* golpe após a cinemática */ }
+  else if (clip && !cfgClip?.cinema && await tocarClipe(ctx, M, { ...(cfgClip || {}), ult }, ev, clip, A)) { /* clipe tocou */ }
   else if (cfg?.fx && FX[cfg.fx]) await FX[cfg.fx](ctx, M, A, ev, hab);
   else if (ev.tipo === 'reviver') await FX.retornoAlma(ctx, M, A, ev, hab);
   else if (ev.tipo === 'atacar') await genCorpo(ctx, M, A, ev, hab, 'neutro');
@@ -1413,6 +1414,36 @@ async function carregarVideo(src, inicio = 0) {
 }
 // Áudio do clipe: volume da preferência, mudo com a aba oculta ou volume zero; ×2/×3 aceleram o clipe junto com o resto
 function ligarAudio(ctx, v) { v.playbackRate = 1 / ctx.k; v.muted = !ctx.som || pref.volume <= 0; v.volume = Math.min(1, pref.volume); v.preservesPitch = true; }
+// A quarta habilidade usa um filme com cenário próprio, não uma camada aditiva presa aos alvos.
+async function tocarSupremaCinematica(ctx, M, ev, cfg) {
+  const v = await carregarVideo(cfg.clip);
+  if (!v) return false;
+  v.dataset.supremaCinematica = ev.hab.id;
+  v.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000;z-index:89;pointer-events:none';
+  ligarAudio(ctx, v);
+  ctx.arena.append(v);
+  let tocou = false;
+  try {
+    try { await v.play(); } catch {
+      if (v.muted) return false;
+      v.muted = true;
+      await v.play();
+    }
+    let limite;
+    try {
+      tocou = await new Promise((fim) => {
+        v.addEventListener('ended', () => fim(true), { once: true });
+        v.addEventListener('error', () => fim(false), { once: true });
+        limite = setTimeout(() => fim(v.currentTime >= (v.duration || cfg.duracaoMs / 1000) - 0.25), cfg.duracaoMs * ctx.k + 500);
+      });
+    } finally { clearTimeout(limite); }
+  } catch { return false; }
+  finally { v.pause(); v.remove(); }
+  if (!tocou) return false;
+  for (const a of alvosDe(ctx, ev)) aplicar(ctx, M, a.el, a.r, { cor: '#fff', forte: true });
+  await ESP(240 * ctx.k);
+  return true;
+}
 // Tomada cinematográfica dos meteoros (tela inteira, composição normal por causa do cenário)
 async function cinemaMeteoros(ctx) {
   const c = METEOROS_CINEMA, v = await carregarVideo(c.clip, c.inicio); if (!v) return null;
@@ -1425,6 +1456,7 @@ async function cinemaMeteoros(ctx) {
 export const duracaoEstimada = (ev, rapido = false, velocidade = pref.velocidade) => {
   if (!ev) return 0; const k = 1 / velocidade, hab = ev.hab, cfg = hab && (hab.arteSuprema || FX_HABILIDADES[hab.id]), n = ev.alvos?.length || 0;
   const formaFinal = hab && clipeFormaAbyssar(ev.especieAtor, ev.arteAtor, hab.id);
+  if (formaFinal?.cinema) return (formaFinal.duracaoMs + 240 + (ev.antes?.length ? 560 : 0)) * k;
   if (formaFinal?.auraFinalEmMs != null) return (formaFinal.duracaoMs + (ev.antes?.length ? 560 : 0)) * k;
   if (formaFinal) return (formaFinal.impactoMs + 220 + (formaFinal.posMs ?? Math.min(1000, Math.max(400, formaFinal.duracaoMs - formaFinal.impactoMs))) + 240 + (formaFinal.ult ? 820 : 0) + (ev.antes?.length ? 560 : 0)) * k;
   const ult = cfg?.ult || hab?.id === 'mini_suprema_abyssar' || (hab && hab.cd >= 5);

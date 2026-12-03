@@ -133,5 +133,12 @@ test('Abyssar: os cinco efeitos têm 50% individual sem bônus de Trevas', async
   assert.equal(duracaoEstimada(ev, false, 1), 6600);
   assert.equal(duracaoEstimada(ev, false, 3), 2200);
   assert.equal(clipeFormaAbyssar('Inimigo', ev.arteAtor, 'hora_terror'), undefined);
-  assert.equal(clipeFormaAbyssar('Abyssar', ev.arteAtor, a.kit[SUP].id), undefined);
+  const quarta = a.kit[SUP];
+  const cfg = clipeFormaAbyssar('Abyssar', ev.arteAtor, quarta.id);
+  assert.match(cfg.clip, /1000359516\.mp4$/);
+  assert.equal(cfg.cinema, true);
+  assert.equal(clipeFormaAbyssar('Inimigo', ev.arteAtor, quarta.id), undefined);
+  const eventoQuarta = { ...ev, hab: quarta };
+  assert.equal(duracaoEstimada(eventoQuarta, false, 1), 10240);
+  assert.equal(duracaoEstimada(eventoQuarta, false, 2), 5120);
 });

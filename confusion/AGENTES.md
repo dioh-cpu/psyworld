@@ -1,5 +1,13 @@
 # Confusion Waves — divisão de trabalho entre agentes
 
+## Suprema do Abyssar — 3 de dezembro de 2026
+
+- Base verificada: [#420](https://github.com/dioh-cpu/psyworld/pull/420). Os ícones e a correção da Hora do Terror já estão na Lab; não duplicar essas entregas.
+- Este patch liga somente a quarta habilidade da Mini à cinemática do Abyssar identificada pelo quadro de 3,46 s. O vídeo original tem 10 s em 1080p e já está na Lab em `assets/videos/abyssar/1000359516.mp4`. A Hora do Terror permanece com seu vídeo separado e a aura no campo.
+- Sem alterações no cálculo de dano, nos efeitos, na cura ou na recarga. Se o clipe não tocar, o efeito da arena continua disponível. A composição contém o quadro inteiro e acompanha a velocidade da luta.
+- Validação: mídia decodificada e 45 testes direcionados. Antes de publicar, conferir o acionamento, o retorno do campo e o impacto no navegador em desktop e mobile, inclusive sem vídeo.
+- Reversão: reverter somente o futuro PR desta cinemática na `lab`, preservando o #420 e os saves.
+
 Repositório: `dioh-cpu/psyworld` · Produção (único endereço oficial): https://cwdp-lake.vercel.app/jogar (deploy automático da `main`).
 Código do jogo: `confusion/web/teste-quarteirao/` · Artes: `assets/confusion/interface/` · Testes: `npm test`.
 
