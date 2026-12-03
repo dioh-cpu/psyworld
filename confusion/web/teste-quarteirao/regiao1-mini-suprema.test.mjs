@@ -100,6 +100,8 @@ test('Suprema exclusiva do Abyssar sorteia cada efeito por inimigo e cura só pe
   const a = irAte(b, 'aby');
   assert.equal(a.kit[2].id, 'hora_terror');
   assert.equal(a.kit[SUP].id, 'mini_suprema_abyssar');
+  assert.equal(a.kit[2].nome, 'Death Time');
+  assert.equal(a.kit[SUP].nome, 'Hora do Terror');
   a.supremaMini.ataques = 2;
   // Chance fixa mesmo sob bônus de Trevas, precisão e Pânico; RNG alternado dá resultados diferentes.
   const vetor = [.1, .9, .1, .9, .1, .9, .1, .9, .1, .9];
@@ -118,7 +120,7 @@ test('Suprema exclusiva do Abyssar sorteia cada efeito por inimigo e cura só pe
   assert.ok(b.evento.alvos[1].efeitos.length > 0 && b.evento.alvos[1].efeitos.length < 5);
   assert.equal(new Set(especial.efeitos.map(x => x.id)).size, 5);
   assert.equal(estado(a).recarga, 4);
-  assert.equal(a.cd[2], 0, 'a quarta não usa a recarga de Hora do Terror');
+  assert.equal(a.cd[2], 0, 'a quarta não usa a recarga de Death Time');
 });
 
 test('Abyssar: os cinco efeitos têm 50% individual sem bônus de Trevas', async () => {

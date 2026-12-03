@@ -1,5 +1,10 @@
 # Confusion Waves — divisão de trabalho entre agentes
 
+## Nomes das habilidades do Abyssar — 3 de dezembro de 2026
+
+- **Death Time** é a terceira habilidade (Pânico, MP4 `1000359486`); **Hora do Terror** é a quarta habilidade da Mini (área, MP4 `1000359516`). Apenas rótulos: IDs, clipes, recarga, ritmo e regras não mudam.
+- Para reverter, reverter este PR na `lab`, sem tocar no #421.
+
 ## Suprema do Abyssar — 3 de dezembro de 2026
 
 - Base verificada: [#420](https://github.com/dioh-cpu/psyworld/pull/420). Os ícones e a correção da Hora do Terror já estão na Lab; não duplicar essas entregas.
