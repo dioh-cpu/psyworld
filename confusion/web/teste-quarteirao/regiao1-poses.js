@@ -316,6 +316,7 @@ export function criarLoopAnimacao({ fig, base, especie, lado = 'a', forma = null
       fig.append(vid);
     }
     aplicarTransform(res.espelhar, res.escala);
+    vid.style.setProperty('--escala-loop', res.escala || 1);
     if (res.pilotoVale) vid.dataset.pilotoVale = '1';
     // Recorta o quadro do vídeo pela caixa medida do alfa, como a arena faz
     // com a arte parada: mesma altura de referência e pés na linha da sombra.

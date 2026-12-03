@@ -1074,6 +1074,26 @@ input:not([type="checkbox"]):not([type="range"]), select {
     top:var(--mini-frente);
     --mini-teto:calc(var(--mini-frente) - var(--mini-recuo) - 4px);
   }
+  /* Oito vagas: reserve a faixa real dos controles e espaço próprio às duas fileiras.
+     A segunda fileira não pode desenhar suas barras em cima dos Oníricos da primeira. */
+  #tela-batalha[data-previa-hud-mini-302] .tb-campo[data-formacao-4x4] {
+    --mini-recuo:47dvh;
+    --mini-frente:min(84dvh,calc(100dvh - var(--mini-hud-inferior,80px) - 24px));
+  }
+  #tela-batalha[data-previa-hud-mini-302] .tb-campo[data-formacao-4x4] > .un {
+    --mini-altura-hud:28px;
+    --mini-teto:max(24px,calc(var(--mini-recuo) - var(--mini-hud-superior,56px) - var(--mini-altura-hud)));
+  }
+  #tela-batalha[data-previa-hud-mini-302] .tb-campo[data-formacao-4x4] > .un:has(.un-boss-capitulo,.un-efs:not(:empty)) {
+    --mini-altura-hud:45px;
+  }
+  #tela-batalha[data-previa-hud-mini-302] .tb-campo[data-formacao-4x4] > .un.frente {
+    --mini-teto:max(24px,calc(var(--mini-frente) - var(--mini-recuo) - var(--mini-altura-hud)));
+  }
+  #tela-batalha[data-previa-hud-mini-302] .tb-campo[data-formacao-4x4] .un-hud {translate:none;}
+  #tela-batalha[data-previa-hud-mini-302] .tb-campo[data-formacao-4x4] .un-fig > video.anim-loop.com-caixa {
+    --largura-video:calc(min(var(--largura-un), calc(var(--altura-sprite) * var(--proporcao-video,1))) / var(--escala-loop,1));
+  }
   #tela-batalha[data-previa-hud-mini-302] .un:is([data-vaga="0"],[data-vaga="1"]).a {--mini-x:35%;}
   #tela-batalha[data-previa-hud-mini-302] .un:is([data-vaga="2"],[data-vaga="3"]).a {--mini-x:12%;}
   #tela-batalha[data-previa-hud-mini-302] .un:is([data-vaga="0"],[data-vaga="1"]).i {--mini-x:65%;}
