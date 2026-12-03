@@ -744,7 +744,7 @@ export function sanitizarIdleProgressao(idle) {
       titulos: sanitizarMapaSeguro(m.titulos, 300, 'bool'),
       progresso: sanitizarMapaSeguro(m.progresso, 100, 'int'),
       marcosColetados: sanitizarMapaSeguro(m.marcosColetados, 100, 'bool'),
-      ...(Number.isSafeInteger(m.marcoInvocacoesPermanentesResgatado) && m.marcoInvocacoesPermanentesResgatado >= 100 &&
+      ...(Number.isSafeInteger(m.marcoInvocacoesPermanentesResgatado) && m.marcoInvocacoesPermanentesResgatado >= 50 &&
         m.marcoInvocacoesPermanentesResgatado % 50 === 0 ? { marcoInvocacoesPermanentesResgatado: m.marcoInvocacoesPermanentesResgatado } : {}),
     };
   }
