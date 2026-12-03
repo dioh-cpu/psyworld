@@ -1686,8 +1686,9 @@ export function criarControladorIdleUI(ctx) {
   $('btn-passe-coletar')?.addEventListener('click', () => {
     const save = ctx.getSave();
     const r = resgatarTudoPasse(save);
-    const resumo = r.pagos.length
-      ? `Passe Nv.${r.nivel}: ${r.pagos.slice(0, 3).map((p) => p.texto).join(', ')}${r.pagos.length > 3 ? ` (+${r.pagos.length - 3})` : ''}!`
+    const pagos = [...r.pagos, ...r.pagosPremium];
+    const resumo = pagos.length
+      ? `Passe Nv.${r.nivel}: ${pagos.slice(0, 3).map((p) => p.texto).join(', ')}${pagos.length > 3 ? ` (+${pagos.length - 3})` : ''}!`
       : `Passe Nv.${r.nivel}: nenhum prêmio pendente.`;
     ctx.mostrarToast(resumo, 3200);
     ctx.salvar();
@@ -1696,7 +1697,7 @@ export function criarControladorIdleUI(ctx) {
     if (ovoT5) {
       revelarOvo({ edicao: 'dinossauros', ovo: { nome: ovoT5.texto, tier: 5 }, nivel: 100 }).then(() => abrirTemporada(true));
     } else {
-      if (r.pagos.length) mostrarRecompensas(r.pagos.slice(0, 6).map((p) => ({ nome: p.texto, icone: p.tipo === 'diamantes' ? '💎' : p.tipo === 'tickets' ? '🎫' : p.tipo === 'ovo' ? '🥚' : '🎁', qtd: 1 })));
+      if (pagos.length) mostrarRecompensas(pagos.slice(0, 6).map((p) => ({ nome: p.texto, icone: p.tipo === 'diamantes' ? '💎' : p.tipo.startsWith('tickets') ? '🎫' : p.tipo.startsWith('ovo') ? '🥚' : '🎁', qtd: 1 })));
       abrirTemporada(true);
     }
   });
