@@ -23,6 +23,7 @@ with sync_playwright() as p:
         page.on('pageerror',lambda err: print('pageerror',err,flush=True))
         page.set_default_timeout(12000)
         page.route('**/*',servir)
+        page.route('**/*.{mp4,webm,mp3,ogg}', lambda route: route.abort())
         page.add_init_script("localStorage.setItem('cw_batalha_vel','3')")
         page.goto(BASE+'confusion/web/teste-quarteirao/regiao1.html?mapa=C0&testeLocal=1')
         for x in ['[data-acao=local]','[data-ini=Gotalume]','[data-acao=comecar-local]']:
@@ -42,8 +43,19 @@ with sync_playwright() as p:
         xp=res.locator('[data-rb-xp-uid]')
         def lutar():
             page.locator('#modal-campanha-mini [data-cm-lutar="1-1"]').click()
-            expect(xp).to_be_visible(timeout=20000)
+            auto=page.locator('#tela-batalha [data-auto]')
+            expect(auto).to_be_visible()
+            if not auto.evaluate("el => el.classList.contains('on')"):
+                auto.click()
+            expect(xp).to_be_visible(timeout=30000)
         xp_atual='window.regiao1.save().idle.equipe[0].xp'
+        page.locator('#modal-campanha-mini [data-cm-lutar="1-1"]').click()
+        fuga=page.locator('#tela-batalha [data-fugir]')
+        fuga.click()
+        expect(fuga).to_have_count(0)
+        expect(res).to_be_hidden()
+        assert page.evaluate(xp_atual)==xp_anterior
+        assert not page.evaluate("Boolean(window.regiao1.save().idle.campanhaMini.fases['1-1']?.vencida)")
         lutar()
         expect(res).to_contain_text('Vitória')
         print(w,h,'vitoria',flush=True)

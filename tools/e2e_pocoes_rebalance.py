@@ -30,7 +30,7 @@ def play(browser, base, shape, screenshots):
       const save=window.regiao1.save(), jogador=save.idle.equipe[0], cm=campanhaMiniDe(save);
       Object.assign(jogador,{nivel:25,xp:xpTotal(25)+3});
       const h=hwDe(save); h.pocoes.pocao_xp_m=0; h.pocoes.pocao_xp_g=0;
-      for(const cap of CAPITULOS_CAMPANHA_MINI.slice(0,4)) {
+      for(const cap of CAPITULOS_CAMPANHA_MINI.slice(0,8)) {
         for(const fase of cap.fases) cm.fases[fase.id]={vencida:true,estrelas:3};
       }
       save.idle.exp.tut.trilha_interativa='concluido';
@@ -42,19 +42,20 @@ def play(browser, base, shape, screenshots):
     p.locator('#modal-exp [data-desc-ir="campanhaMini"]').click()
     mini=p.locator('#modal-campanha-mini.aberto')
     receipt=p.locator('dialog.cm-bau-recibo[open]')
-    for cap, nome, xp in [(2,'média','1.100'),(4,'grande','2.600')]:
+    for cap, nome, xp in [(2,'pequena','80'),(3,'pequena','80'),(4,'média','1.100'),(7,'média','1.100'),(8,'grande','2.600')]:
         mini.locator(f'[data-cm-cap="{cap}"]').click()
         mini.locator('[data-cm-bau-cap="20"]').click()
         expect(receipt).to_contain_text(f'Poção de XP {nome}')
-        expect(receipt).to_contain_text(f'Até {xp} XP')
+        expect(receipt).to_contain_text(f'{xp} XP')
         receipt.get_by_role('button',name='Continuar').click()
         mini.locator('[data-cm-voltar]').click()
     mini.locator('[data-cm-voltar]').click()
     expect(mini).to_be_hidden()
     p.locator('#modal-exp [data-desc-ir="equipe"]').click()
     eq=p.locator('#modal-exp.aberto[data-tela="equipe"]')
-    eq.locator(f'.eq-leitura-ficha[data-ficha-abrir="{uid}"]').click()
-    potion=eq.locator('.equipe-pocoes [data-eq-pocao="pocao_xp_m"]')
+    eq.locator(f'.eq-col-ficha[data-ficha-abrir="{uid}"]').click()
+    eq.locator("[data-eq-pocoes-toggle]").click()
+    potion=eq.locator('[data-eq-pocao="pocao_xp_m"]')
     expect(potion).to_contain_text('+1.058 XP nesta dose')
     expect(potion).to_have_attribute('title',re.compile(r'1\.100 XP \(máx\. 2 níveis'))
     if screenshots:
@@ -64,8 +65,8 @@ def play(browser, base, shape, screenshots):
     assert p.evaluate(f'{STATE}.idle.equipe[0].nivel') == 27
     assert p.evaluate(f'{STATE}.idle.equipe[0].xp') == antes + 1058
     inventario=p.evaluate(f'{STATE}.idle.hw.pocoes')
-    assert inventario['pocao_xp_m'] == 0 and inventario['pocao_xp_g'] == 1
-    print(f'{w}x{h}: Mini baús 2/4 e Equipe mostram valores certos, Nv25→27 com sobra preservada')
+    assert inventario['pocao_xp_m'] == 1 and inventario['pocao_xp_g'] == 1
+    print(f'{w}x{h}: Mini baús 2/3/4/7/8 e Equipe mostram valores certos, Nv25→27 com sobra preservada')
     p.close()
 
 

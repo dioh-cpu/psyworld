@@ -271,3 +271,7 @@ Preparada em `confusion/web/teste-quarteirao/regiao1-batalha-habilidades.js` sem
 
 - No **Menu Principal**, a prévia de **R$ 4,99 (simulado)** compara Normal e Brilhante para as três linhagens iniciais. A paleta roda apenas na página, sobre o mesmo Idle lateral oficial, sem alterar os clipes, a conta ou os sprites de batalha. Sete formas têm Idle cadastrado; Vaelith e Brotavel são identificados, mas não mostram um clipe emprestado. Movimento reduzido usa um quadro estático da forma. O **Anel de Brasas** é ilustrado em um quadro, e a **Lanterna do Refúgio** é apenas mostrada, sem cobrança ou entrega.
 - Brilhantes em batalha: estrela dourada após a barra de HP dos aliados e inimigos; não altera sorteios ou atributos. QA Chromium em 740×360 e 1280×720 com Brilhantes e normais dos dois lados.
+
+### Varredura de recompensas da Campanha Mini
+
+- Em paisagem baixa, manter a área rolável da ficha da fase acessível mesmo com os quatro botões e a repetição automática. Regredir com `tools/e2e_baus_campanha_mini.py` em 667×300, incluindo toque no baú da fase e histórico após recarregar. Não muda os valores de ouro, XP, drops nem a dificuldade.
