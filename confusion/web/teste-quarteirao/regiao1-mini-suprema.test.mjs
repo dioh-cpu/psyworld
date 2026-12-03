@@ -90,3 +90,48 @@ test('terceira estrela por Suprema lê uso exclusivo da quarta na Mini', () => {
   irAte(b, 'a'); executar(b, usar(), rng);
   assert.equal(avaliarEstrelasFase(fase, { ...resumoBatalha(b), venceu: true }).estrela3, true);
 });
+
+test('Suprema exclusiva do Abyssar sorteia cada efeito por inimigo e cura só pelo HP retirado', () => {
+  const org = criarUnidade({ id: 'aby', especie: 'Abyssar', nivel: 50, lado: 'a', tier: 5 });
+  Object.assign(org, { hp: 100, hpMax: 10000, atk: 500, equip: { precisao: 0.4 }, efeitos: { panico: { turnos: 3 } } });
+  const ii = [unidade('i1', 'i'), unidade('i2', 'i'), unidade('i3', 'i'), unidade('i4', 'i')];
+  ii[0].efeitos = { escudo: { turnos: 3, valor: 150 } }; ii[2].hp = 10; ii[3].hp = 0;
+  const b = criarBatalha([org], ii, { campanhaMini: true });
+  const a = irAte(b, 'aby');
+  assert.equal(a.kit[2].id, 'hora_terror');
+  assert.equal(a.kit[SUP].id, 'mini_suprema_abyssar');
+  a.supremaMini.ataques = 2;
+  // Chance fixa mesmo sob bônus de Trevas, precisão e Pânico; RNG alternado dá resultados diferentes.
+  const vetor = [.1, .9, .1, .9, .1, .9, .1, .9, .1, .9];
+  let chamada = 0;
+  const hpAntes = ii.slice(0, 3).map(x => x.hp);
+  const especial = a.kit[SUP];
+  const aHP = a.hp;
+  executar(b, usar(), () => vetor[chamada++ % vetor.length]);
+  assert.deepEqual(b.evento.alvos.map(x => x.id), ['i1', 'i2', 'i3']);
+  const danoReal = hpAntes.reduce((s, x, i) => s + (x - ii[i].hp), 0);
+  assert.ok(b.evento.alvos[0].absorvido > 0);
+  assert.equal(ii[2].hp, 0);
+  assert.equal(b.evento.roubo, Math.round(danoReal * 0.10));
+  assert.equal(a.hp - aHP, Math.round(danoReal * 0.10));
+  assert.ok(b.evento.alvos[0].efeitos.length > 0 && b.evento.alvos[0].efeitos.length < 5);
+  assert.ok(b.evento.alvos[1].efeitos.length > 0 && b.evento.alvos[1].efeitos.length < 5);
+  assert.equal(new Set(especial.efeitos.map(x => x.id)).size, 5);
+  assert.equal(estado(a).recarga, 4);
+  assert.equal(a.cd[2], 0, 'a quarta não usa a recarga de Hora do Terror');
+});
+
+test('Abyssar: os cinco efeitos têm 50% individual sem bônus de Trevas', async () => {
+  const { chanceEfeitoNegativo } = await import('./regiao1-estrategia-regras.js');
+  const a = criarUnidade({ id: 'aby', especie: 'Abyssar', nivel: 50, lado: 'a', tier: 5 });
+  const alvo = unidade('i', 'i');
+  criarBatalha([a], [alvo], { campanhaMini: true });
+  for (const efeito of a.kit[SUP].efeitos) assert.equal(chanceEfeitoNegativo(efeito, a, alvo), 0.5);
+  const { clipeFormaAbyssar, duracaoEstimada } = await import('./regiao1-vfx.js');
+  const ev = { especieAtor: 'Abyssar', arteAtor: 'assets/confusion/animacoes/abyssar-f3/idle-direita.webm', hab: a.kit[2] };
+  assert.match(clipeFormaAbyssar(ev.especieAtor, ev.arteAtor, ev.hab.id).clip, /hora-do-terror-sequencia\.mp4$/);
+  assert.equal(duracaoEstimada(ev, false, 1), 6600);
+  assert.equal(duracaoEstimada(ev, false, 3), 2200);
+  assert.equal(clipeFormaAbyssar('Inimigo', ev.arteAtor, 'hora_terror'), undefined);
+  assert.equal(clipeFormaAbyssar('Abyssar', ev.arteAtor, a.kit[SUP].id), undefined);
+});

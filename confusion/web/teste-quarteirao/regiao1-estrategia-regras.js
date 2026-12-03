@@ -264,6 +264,7 @@ function aplicarEfeito(alvo, fonte, e, rng) {
   return e.id;
 }
 export function chanceEfeitoNegativo(e, fonte, alvo) {
+  if (e.chanceFixa) return e.chance; // Sorteio próprio da habilidade; imunidades continuam sendo verificadas.
   const chanceBase = Math.max(0.05, (e.chance ?? 1) + (fonte.equip?.precisao || 0) - (alvo.equip?.resistencia || 0));
   const multiplicadorTrevas = fonte.elemento === 'trevas' ? 1.5 : 1;
   return Math.min(1, chanceBase * multiplicadorTrevas);
@@ -435,7 +436,7 @@ export function executar(b, acao, rng) {
   if (tentouSupremaMini && (!estadoSupremaMini(u)?.liberada || temEfeito(u, 'silencio'))) return b;
   if (tipo === 'habilidade') { hab = u.kit[idx]; if (!hab || (u.cd?.[idx] || 0) > 0 || temEfeito(u, 'silencio')) { tipo = 'atacar'; hab = null; } }
   b.turnos = (b.turnos || 0) + 1;
-  const ev = { tipo: 'atacar', hab, idx, ator: u.id, alvos: [], antes: b.antes || [] }; b.antes = [];
+  const ev = { tipo: 'atacar', hab, idx, ator: u.id, especieAtor: u.especie, alvos: [], antes: b.antes || [] }; b.antes = [];
   u.idxEmUso = hab ? idx : null;
   if (hab) {
     const redVelEquip = Math.floor((u.velBonus || 0) / 0.5 + 1e-9);
@@ -490,6 +491,7 @@ export function executar(b, acao, rng) {
     const elementoHab = hab?.elemento || u.elemento;
     const atkElemental = b.campanhaMini && u.lado === 'a' && hab?.tipo === 'dano'
       && elementoHab && elementoHab !== 'neutro' ? u.atkElementalMini : 0;
+    let danoEfetivoTotal = 0;
     const golpear = (a, mult) => {
       const info = {};
       mult *= (1 + (armaAmp?.valor || 0) + (armaArea?.valor || 0) + (armaPerf && a.efeitos?.escudo ? armaPerf.valor : 0));
@@ -497,6 +499,7 @@ export function executar(b, acao, rng) {
       if (hab?.pctVidaMax) { let extra = Math.round(a.hpMax * hab.pctVidaMax); if (a.chefe) extra = Math.min(extra, Math.round(u.atk * (hab.limiteChefe || 4))); d += extra; }
       const r = receberDano(a, d);
       registrarDano(b, u.id, r);
+      danoEfetivoTotal += r.efetivo || 0;
       const rr = { id: a.id, valor: r.perdido, absorvido: r.abs, morreu: a.hp <= 0, chefe: Boolean(a.chefe), efeitos: [], limpos: [], ...(info.critico ? { critico: true } : {}) };
       if (a.hp > 0) for (const e of hab?.efeitos || []) { const ok = aplicarEfeito(a, u, e, rng); if (ok) { rr.efeitos.push(ok); if (ok === 'queimadura' && armaDe(u, idx, 'queimadura_extra')) a.efeitos.queimadura.valor = Math.round(a.efeitos.queimadura.valor * 1.5); } }
       // Roubo de vida do equipamento
@@ -512,8 +515,8 @@ export function executar(b, acao, rng) {
       }
       const pan = u.efeitos?.panico && EFEITOS.panico;
       if (pan) {
-        const c = Math.min(u.hpMax - u.hp, Math.round(r.perdido * pan.rouboVida)); u.hp += c; ev.roubo += c; registrarEstatistica(b, u.id, 'hpRecuperado', c);
-        if (a.hp > 0) { const ok = aplicarEfeito(a, u, { id: 'sangramento', ...pan.sangraNoGolpe }, rng); if (ok && !rr.efeitos.includes(ok)) rr.efeitos.push(ok); }
+        const c = hab?.curaDanoEfetivo ? 0 : Math.min(u.hpMax - u.hp, Math.round(r.perdido * pan.rouboVida)); u.hp += c; ev.roubo += c; registrarEstatistica(b, u.id, 'hpRecuperado', c);
+        if (a.hp > 0 && !hab?.efeitos?.some((e) => e.chanceFixa && e.id === 'sangramento')) { const ok = aplicarEfeito(a, u, { id: 'sangramento', ...pan.sangraNoGolpe }, rng); if (ok && !rr.efeitos.includes(ok)) rr.efeitos.push(ok); }
       }
       ev.alvos.push(rr); return rr;
     };
@@ -536,6 +539,13 @@ export function executar(b, acao, rng) {
       const alvos = hab && hab.alvo === 'todos' ? inimigos : [principal];
       ev.area = alvos.length > 1;
       for (const a of alvos) golpear(a, hab ? hab.mult : 1);
+    }
+    if (hab?.curaDanoEfetivo && u.hp > 0) {
+      const c = Math.min(u.hpMax - u.hp, Math.round(danoEfetivoTotal * hab.curaDanoEfetivo));
+      if (c > 0) {
+        u.hp += c; ev.roubo += c;
+        registrarEstatistica(b, u.id, 'hpRecuperado', c);
+      }
     }
     for (const e of hab?.efeitosSi || []) aplicarEfeito(u, u, e, rng);
     const esc = armaDe(u, idx, 'escudo_proprio'); if (esc && u.hp > 0) { const valorEscudo = Math.round(u.hpMax * esc.valor * (1 + (u.equip?.bonusCura || 0) + (u.curaMutacao || 0))); u.efeitos.escudo = { turnos: 3, valor: valorEscudo, fonte: u.id }; registrarEstatistica(b, u.id, 'escudo', valorEscudo); ev.escudoProprio = true; }

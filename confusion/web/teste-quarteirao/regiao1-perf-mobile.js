@@ -3,7 +3,7 @@
 // 2. Pool LRU com limite de vídeos simultâneos em memória (6 no celular, 10 no desktop) e liberação explícita de buffers/decoders.
 // 3. Agendamento ocioso para recursos não críticos na abertura e telemetria leve (window.regiaoPerf).
 // Não altera regiao1-vfx.js (consome apenas seus mapas exportados em modo somente leitura).
-import { FX_HABILIDADES, CLIPES_POR_ESPECIE, CLIPE_ABYSSAR_FINAL, clipeElemental } from './regiao1-vfx.js';
+import { FX_HABILIDADES, CLIPES_POR_ESPECIE, clipeFormaAbyssar, clipeElemental } from './regiao1-vfx.js';
 
 export const LIMITE_VIDEOS_MOBILE = 6;
 export const LIMITE_VIDEOS_DESKTOP = 10;
@@ -36,12 +36,11 @@ export function coletarClipesBatalha(b) {
   for (const u of unidades) {
     if (!u) continue;
     const esp = u.especie || '';
-    const finalAbyssar = esp === 'Abyssar' && /\/abyssar\/03/.test(String(u.arte || ''));
     const kit = Array.isArray(u.kit) ? u.kit : [];
     for (const hab of kit) {
       if (!hab) continue;
       const cfg = hab.arteSuprema || (hab.id ? FX_HABILIDADES[hab.id] : null);
-      const varForma = hab.id && (CLIPES_POR_ESPECIE[esp]?.[hab.id] || (finalAbyssar && CLIPE_ABYSSAR_FINAL[hab.id]));
+      const varForma = hab.id && (CLIPES_POR_ESPECIE[esp]?.[hab.id] || clipeFormaAbyssar(esp, u.arte, hab.id));
       const cfgClip = varForma ? { ...(cfg || {}), ...varForma } : cfg || clipeElemental(hab);
       const src = cfgClip?.clip || hab.clip || null;
       const url = normalizarUrlClipe(src);

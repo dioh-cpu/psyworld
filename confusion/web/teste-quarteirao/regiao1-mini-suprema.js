@@ -18,8 +18,14 @@ export function configurarSupremaMini(u) {
   };
   const padraoPapel = { ataque: 'guerreiro', defesa: 'tanque', suporte: 'suporte' };
   const classe = deClasse[u.classe] ? u.classe : deClasse[padraoPapel[u.papel]] ? padraoPapel[u.papel] : 'guerreiro';
-  const hab = deClasse[classe];
-  // Visual pelo elemento (T1–T4): clipe e ícone das artes do usuário; T5 e o Abyssar seguem como estavam.
+  const hab = u.especie === 'Abyssar' ? {
+    id: 'mini_suprema_abyssar', nome: 'Suprema do Abyssar', tipo: 'dano', alvo: 'todos', distancia: true,
+    mult: 1, curaDanoEfetivo: 0.10,
+    efeitos: [
+      ['atordoamento', 1], ['sangramento', 2], ['veneno', 2], ['queimadura', 2], ['silencio', 1],
+    ].map(([id, turnos]) => ({ id, turnos, chance: 0.5, chanceFixa: true })),
+  } : deClasse[classe];
+  // Visual pelo elemento (T1–T4): clipe e ícone das artes do usuário; Abyssar mantém uma Suprema própria.
   const arte = arteSupremaElemental({ especie: u.especie, elemento: u.elemento, classe, tier: u.tier, tipo: hab.tipo });
   u.kit = [...kit, { ...comum, ...hab, ...(arte ? { arteSuprema: arte } : {}) }];
   u.supremaMini = { ataques: 0, recarga: 0 };

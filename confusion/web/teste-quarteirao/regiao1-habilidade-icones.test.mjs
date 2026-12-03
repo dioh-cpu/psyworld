@@ -65,3 +65,24 @@ test('trevas usa roxo e elementos desconhecidos caem no neutro', () => {
   assert.equal(acentoDoElemento('Noturno'), '#b67cff');
   assert.equal(acentoDoElemento('xyz'), acentoDoElemento('neutro'));
 });
+
+test('catálogo inteiro gera arte sem emoji/selos sobrepostos e sem SVG igual', () => {
+  const lista = catalogo();
+  const reais = lista.map((h) => iconeHabilidade(h).svg);
+  assert.equal(new Set(reais).size, lista.length);
+  for (const svg of reais) {
+    assert.doesNotMatch(svg, /\p{Extended_Pictographic}|<style|<text|class="(?:selo|pips|sec)"/u);
+    assert.match(svg, /aria-hidden="true"/);
+  }
+});
+
+test('Abyssar: facada, investida e máscara têm quatro silhuetas contando a Suprema vermelha', () => {
+  const ids = ['facada', 'perseguicao', 'hora_terror', 'mini_suprema_abyssar'];
+  const [facada, perseguicao, terror, suprema] = ids.map((id) => iconeHabilidade({ id }, 'trevas'));
+  assert.equal(new Set([facada.svg, perseguicao.svg, terror.svg, suprema.svg]).size, 4);
+  assert.equal(suprema.composicao.suprema, true);
+  assert.equal(suprema.luz, '#ff705f');
+  assert.match(suprema.svg, /#ad1f39/);
+  assert.doesNotMatch(terror.svg, /#ad1f39/);
+  assert.equal(acentoDoElemento('__proto__'), '#ddd6ea');
+});
