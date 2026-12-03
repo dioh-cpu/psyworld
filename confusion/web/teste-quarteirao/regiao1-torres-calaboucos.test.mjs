@@ -24,7 +24,7 @@ import {
   concluirCalaboucoNivel,
   batalhaRapidaCalabouco,
   calaboucosDe,
-  comprarReliquiaLojaCalabouco,
+  invocarReliquiaCalabouco,
 } from './regiao1-calaboucos-regras.js';
 import { criarEstadoInicial, serializarEstado, desserializarEstado } from './regiao1-estado.js';
 import { garantirEstadoIdle } from './regiao1-idle.js';
@@ -147,10 +147,10 @@ test('Calabouços: 9×13 níveis cobrindo os 18 elementos, sem custo de energia,
   assert.equal(energiaCalabouco(1), 0);
   assert.equal(energiaCalabouco(6), 0);
   assert.equal(energiaCalabouco(11), 0);
-  assert.deepEqual(pesosRaridadePorNivel(1), { comum: 60, incomum: 35, rara: 5, epica: 0, lendaria: 0 });
-  assert.deepEqual(pesosRaridadePorNivel(5), { comum: 20, incomum: 45, rara: 30, epica: 5, lendaria: 0 });
-  assert.deepEqual(pesosRaridadePorNivel(9), { comum: 0, incomum: 25, rara: 45, epica: 25, lendaria: 5 });
-  assert.deepEqual(pesosRaridadePorNivel(13), { comum: 0, incomum: 0, rara: 40, epica: 45, lendaria: 15 });
+  assert.deepEqual(pesosRaridadePorNivel(1), { comum: 60, incomum: 35, rara: 5, epica: 0 });
+  assert.deepEqual(pesosRaridadePorNivel(5), { comum: 20, incomum: 45, rara: 30, epica: 5 });
+  assert.deepEqual(pesosRaridadePorNivel(9), { comum: 0, incomum: 25, rara: 45, epica: 25 });
+  assert.deepEqual(pesosRaridadePorNivel(13), { comum: 0, incomum: 0, rara: 40, epica: 45 });
 
   const s = novoSave();
   const t0 = 50_000_000;
@@ -171,8 +171,8 @@ test('Calabouços: 9×13 níveis cobrindo os 18 elementos, sem custo de energia,
   assert.equal(rap.ok, true);
 
   // Loja do calabouço escolhendo conjunto
-  s.idle.calaboucos.moedas = 120;
-  const loja = comprarReliquiaLojaCalabouco(s, 'forja-rubra', 'destruicao', { rng: () => 0.1 });
+  s.idle.calaboucos.moedas = 1000;
+  const loja = invocarReliquiaCalabouco(s, 'forja-rubra', 'destruicao', { rng: () => 0.1 });
   assert.equal(loja.ok, true);
   assert.equal(loja.reliquia.conjunto, 'destruicao');
   assert.equal(s.idle.calaboucos.moedas, 0);
@@ -187,30 +187,30 @@ test('Calabouços: 9×13 níveis cobrindo os 18 elementos, sem custo de energia,
   assert.equal(val.ok, true);
 });
 
-test('Loja do Calabouço: 120 moedas por uma peça, sem débito se faltar saldo ou espaço', () => {
+test('Invocação do Calabouço: 1000 moedas por uma peça, sem débito se faltar saldo ou espaço', () => {
   const s = novoSave();
-  calaboucosDe(s).moedas = 119;
-  assert.equal(comprarReliquiaLojaCalabouco(s, 'forja-rubra', 'destruicao').ok, false);
-  assert.equal(calaboucosDe(s).moedas, 119);
+  calaboucosDe(s).moedas = 999;
+  assert.equal(invocarReliquiaCalabouco(s, 'forja-rubra', 'destruicao').ok, false);
+  assert.equal(calaboucosDe(s).moedas, 999);
   assert.equal(s.idle.reliquias?.bolsa?.length || 0, 0);
-  calaboucosDe(s).moedas = 120;
-  const epica = comprarReliquiaLojaCalabouco(s, 'forja-rubra', 'destruicao', { rng: () => 0.2499 });
+  calaboucosDe(s).moedas = 1000;
+  const epica = invocarReliquiaCalabouco(s, 'forja-rubra', 'destruicao', { rng: () => 0.975 });
   assert.equal(epica.ok, true);
   assert.equal(epica.reliquia.raridade, 'epica');
   assert.equal(epica.moedasRestantes, 0);
   assert.equal(s.idle.reliquias.bolsa.length, 1);
-  calaboucosDe(s).moedas = 120;
-  const rara = comprarReliquiaLojaCalabouco(s, 'forja-rubra', 'destruicao', { rng: () => 0.25 });
+  calaboucosDe(s).moedas = 1000;
+  const rara = invocarReliquiaCalabouco(s, 'forja-rubra', 'destruicao', { rng: () => 0.94 });
   assert.equal(rara.ok, true);
   assert.equal(rara.reliquia.raridade, 'rara');
   assert.equal(rara.moedasRestantes, 0);
   const bolsa = s.idle.reliquias;
   while (bolsa.bolsa.length < bolsa.capacidade) bolsa.bolsa.push({ ...epica.reliquia });
   const tamanho = bolsa.bolsa.length;
-  calaboucosDe(s).moedas = 120;
-  const cheia = comprarReliquiaLojaCalabouco(s, 'forja-rubra', 'destruicao');
+  calaboucosDe(s).moedas = 1000;
+  const cheia = invocarReliquiaCalabouco(s, 'forja-rubra', 'destruicao');
   assert.equal(cheia.ok, false);
   assert.match(cheia.motivo, /lotada|cheia/i);
-  assert.equal(calaboucosDe(s).moedas, 120);
+  assert.equal(calaboucosDe(s).moedas, 1000);
   assert.equal(bolsa.bolsa.length, tamanho);
 });

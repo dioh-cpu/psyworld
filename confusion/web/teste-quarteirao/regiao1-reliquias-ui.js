@@ -1,4 +1,5 @@
 // Interface de Relíquias (4 espaços + 1 Arma Única) e Essências — padrão gacha premium
+import { abrirFusaoReliquias } from './regiao1-fusao-reliquias-ui.js';
 import {
   PARTES_RELIQUIA,
   CONJUNTOS_RELIQUIAS,
@@ -371,6 +372,7 @@ export function renderizarPainelReliquias(save, aba, st) {
     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px">
       <b style="color:#fde68a">💎 Bolsa de Relíquias (${rel.bolsa.length}/${rel.capacidade}) · ✨ Pó de Reforço: ${rel.poReforco}</b>
       <div style="display:flex;gap:5px;flex-wrap:wrap">
+        <button type="button" class="btn-sec" data-rel-fundir="1">Fundir relíquias</button>
         <button class="${st.guiaAberto ? 'btn-pri' : 'btn-sec'}" data-rel-toggle-guia="1" style="padding:4px 9px;font-size:11px">📖 Como funciona</button>
         <button class="${st.fontesAberto ? 'btn-pri' : 'btn-sec'}" data-rel-toggle-fontes="1" style="padding:4px 9px;font-size:11px">🗺️ Onde conseguir</button>
       </div>
@@ -390,6 +392,7 @@ export function renderizarPainelReliquias(save, aba, st) {
 }
 
 export function tratarCliqueReliquias(d, { save, salvar, mostrarToast, render, st, focarItem }) {
+  if (d.relFundir) { abrirFusaoReliquias({ save, salvar, render, getSave: () => window.regiao1?.save?.() || save }); return true; }
   if (d.relToggleGuia) { st.guiaAberto = !st.guiaAberto; render(); return true; }
   if (d.relToggleFontes) { st.fontesAberto = !st.fontesAberto; render(); return true; }
   if (d.relUid) {

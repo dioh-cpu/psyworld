@@ -1,0 +1,67 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { gerarReliquia } from './regiao1-reliquias-regras.js';
+import { candidatasFusaoReliquias, fundirReliquias } from './regiao1-fusao-reliquias.js';
+
+function bolsa(raridade, qtd) {
+  const bolsa = Array.from({ length: qtd }, (_, i) => gerarReliquia({
+    id: 'rel_' + (i + qtd + 1), parte: i ? 'anel' : 'coroa',
+    elemento: i ? 'fogo' : 'agua', conjunto: 'cacador', raridade, rng: () => .25,
+  }));
+  return { idle: { reliquias: { bolsa, equipadas: {}, seq: 0, capacidade: qtd, poReforco: 777 } }, recompensas: { gold: 321, diamantes: 650 } };
+}
+const ids = s => s.idle.reliquias.bolsa.map(it => it.id);
+
+for (const [origem, destino] of [['comum', 'incomum'], ['incomum', 'rara'], ['rara', 'epica']]) {
+  test(`5 ${origem} → ${destino}, sem cobrar moedas e com a peça líder mesmo na bolsa cheia`, () => {
+    const s = bolsa(origem, 6);
+    const selecionadas = ids(s).slice(0, 5);
+    const x = fundirReliquias(s, selecionadas, { rng: () => .1 });
+    assert.equal(x.ok, true);
+    assert.equal(x.sucesso, true);
+    assert.equal(x.reliquia.raridade, destino);
+    assert.equal(x.reliquia.reforco, 0);
+    assert.equal(x.reliquia.elemento, 'agua');
+    assert.equal(x.reliquia.conjunto, 'cacador');
+    assert.equal(x.reliquia.parte, 'coroa');
+    assert.equal(x.consumidas, 5);
+    assert.equal(ids(s).length, 2);
+    assert(!selecionadas.includes(x.reliquia.id));
+    assert.deepEqual(s.recompensas, { gold: 321, diamantes: 650 });
+    assert.equal(s.idle.reliquias.poReforco, 777);
+    assert.equal(fundirReliquias(s, selecionadas).ok, false);
+  });
+}
+
+test('fusão rejeita épicas, quantidade errada, IDs repetidos, raridade mista, equipada/trancada e seleção obsoleta, sem qualquer mutação', () => {
+  const s = bolsa('rara', 9);
+  const r = s.idle.reliquias;
+  const i = ids(s);
+  r.bolsa[5].raridade = 'comum';
+  r.bolsa[6].trancada = true;
+  r.equipadas.a = { anel: i[7] };
+  const antes = structuredClone(s);
+  for (const x of [i.slice(0, 4), [i[0], i[0], ...i.slice(1, 4)], [i[5], ...i.slice(0, 4)], [i[6], ...i.slice(0, 4)], [i[7], ...i.slice(0, 4)], ['sumiu', ...i.slice(0, 4)]]) {
+    assert.equal(fundirReliquias(s, x, { rng: () => { throw Error('Não pode sortear material inválido'); } }).ok, false);
+    assert.deepEqual(s, antes);
+  }
+  assert.deepEqual(candidatasFusaoReliquias(s, 'rara').map(it => it.id), [...i.slice(0, 5), i[8]]);
+  const epicas = bolsa('epica', 5);
+  assert.equal(fundirReliquias(epicas, ids(epicas)).ok, false);
+});
+
+test('10 lendárias: limiar de 50%, perda das dez se falhar, sem segundo pagamento com IDs antigos', () => {
+  for (const [roll, venceu] of [[.499, true], [.5, false]]) {
+    const s = bolsa('lendaria', 12);
+    const escolhidas = ids(s).slice(0, 10);
+    const restantes = ids(s).slice(10);
+    const r = fundirReliquias(s, escolhidas, { rng: () => roll });
+    assert.equal(r.ok, true);
+    assert.equal(r.sucesso, venceu);
+    assert.equal(r.consumidas, 10);
+    if (venceu) assert.equal(r.reliquia.raridade, 'mitica');
+    else assert.equal(r.reliquia, undefined);
+    assert.deepEqual(ids(s), venceu ? [...restantes, r.reliquia.id] : restantes);
+    assert.equal(fundirReliquias(s, escolhidas).ok, false);
+  }
+});

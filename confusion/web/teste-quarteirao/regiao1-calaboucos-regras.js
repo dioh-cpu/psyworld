@@ -1,5 +1,5 @@
 import { premiarOvosBrilhantesDaVitoria } from './regiao1-ovos-regras.js';
-// 9 Calabouços de Relíquias (13 níveis cada), raridades escalonadas, batalha rápida com todos vivos e loja.
+// 9 Calabouços de Relíquias (13 níveis cada), raridades escalonadas, batalha rápida com todos vivos e invocação por moedas.
 // Regras 100% puras (sem DOM).
 import { ENERGIA_CFG, gastarEnergia, concederReliquiaCampanha, ultimaFaseDoCapitulo } from './regiao1-campanha-mini-regras.js';
 import './regiao1-reliquias-regras.js'; // garante gerador real de relíquias plugado mesmo se importado isoladamente
@@ -11,15 +11,17 @@ import * as EstrategiaRegras from './regiao1-estrategia-regras.js';
 export const CALABOUCOS_CFG = {
   maxNiveis: 13,
   chanceSegundaReliquia: 0.3,
-  custoLojaReliquia: 120,
-  chanceEpicaLoja: 0.25,
+  custoInvocacaoReliquia: 1000,
+  chanceMiticaVitoria: 0.003,
 };
 
+export const PESOS_INVOCACAO_RELIQUIA = Object.freeze({ comum: 80, incomum: 12, rara: 5, epica: 2, lendaria: 0.7, mitica: 0.3 });
+
 export const PESOS_RARIDADE_CALABOUCO = [
-  { min: 1, max: 3, pesos: { comum: 60, incomum: 35, rara: 5, epica: 0, lendaria: 0 } },
-  { min: 4, max: 7, pesos: { comum: 20, incomum: 45, rara: 30, epica: 5, lendaria: 0 } },
-  { min: 8, max: 10, pesos: { comum: 0, incomum: 25, rara: 45, epica: 25, lendaria: 5 } },
-  { min: 11, max: 13, pesos: { comum: 0, incomum: 0, rara: 40, epica: 45, lendaria: 15 } },
+  { min: 1, max: 3, pesos: { comum: 60, incomum: 35, rara: 5, epica: 0 } },
+  { min: 4, max: 7, pesos: { comum: 20, incomum: 45, rara: 30, epica: 5 } },
+  { min: 8, max: 10, pesos: { comum: 0, incomum: 25, rara: 45, epica: 25 } },
+  { min: 11, max: 13, pesos: { comum: 0, incomum: 0, rara: 40, epica: 45 } },
 ];
 
 export function pesosRaridadePorNivel(nivel) {
@@ -27,16 +29,26 @@ export function pesosRaridadePorNivel(nivel) {
   return (PESOS_RARIDADE_CALABOUCO.find((f) => n >= f.min && n <= f.max) || PESOS_RARIDADE_CALABOUCO[0]).pesos;
 }
 
-export function sortearRaridadeCalabouco(nivel, rng = Math.random) {
-  const pesos = pesosRaridadePorNivel(nivel);
+function sortearPorPesos(pesos, rolagem) {
   const entradas = Object.entries(pesos).filter(([, p]) => p > 0);
   const total = entradas.reduce((a, [, p]) => a + p, 0);
-  let r = rng() * total;
+  let limite = 0;
   for (const [rar, p] of entradas) {
-    r -= p;
-    if (r < 0) return rar;
+    limite += p;
+    if (rolagem < limite / total) return rar;
   }
   return entradas[entradas.length - 1][0];
+}
+
+export function sortearRaridadeCalabouco(nivel, rng = Math.random, vitoriaJogada = false) {
+  const r = rng();
+  const chance = vitoriaJogada ? CALABOUCOS_CFG.chanceMiticaVitoria : 0;
+  if (r < chance) return 'mitica';
+  return sortearPorPesos(pesosRaridadePorNivel(nivel), (r - chance) / (1 - chance));
+}
+
+export function sortearRaridadeInvocacaoReliquia(rng = Math.random) {
+  return sortearPorPesos(PESOS_INVOCACAO_RELIQUIA, rng());
 }
 
 export const moedasPorVitoriaCalabouco = (nivel) => 5 + nivel * 2;
@@ -226,12 +238,12 @@ export function iniciarCalaboucoNivel(save, calaboucoId, nivel, { agoraMs = Date
   return { ok: true, batalhaId: batalhaId || `cal_${calaboucoId}_${nivel}_${agoraMs}`, calabouco: cal, nivel: nvDef, energiaRestante: g.atual };
 }
 
-function sortearRecompensasCalabouco(save, cal, nivelNum, rng) {
+function sortearRecompensasCalabouco(save, cal, nivelNum, rng, vitoriaJogada = false) {
   const reliquias = [];
   const sortearUma = () => {
     const elemento = cal.elementos[Math.floor(rng() * cal.elementos.length) % cal.elementos.length];
     const conjunto = cal.conjuntos[Math.floor(rng() * cal.conjuntos.length) % cal.conjuntos.length];
-    const raridade = sortearRaridadeCalabouco(nivelNum, rng);
+    const raridade = sortearRaridadeCalabouco(nivelNum, rng, vitoriaJogada);
     const res = concederReliquiaCampanha(save, {
       elemento,
       raridade,
@@ -271,7 +283,7 @@ export function concluirCalaboucoNivel(save, calaboucoId, nivel, batalhaOuResumo
   c.maiorNivel[calaboucoId] = Math.max(Number(c.maiorNivel[calaboucoId]) || 0, nivel);
   if (desfecho.todosVivos) c.todosVivos[`${calaboucoId}:${nivel}`] = true;
 
-  const premios = sortearRecompensasCalabouco(save, cal, nivel, rng);
+  const premios = sortearRecompensasCalabouco(save, cal, nivel, rng, true);
   let docesDrop = 0;
   for (let i = 0; i < (nvDef.inimigos?.length || 1); i++) {
     docesDrop += talvezDoce(save, 'calabouco', rng, new Date(agoraMs));
@@ -312,28 +324,28 @@ export function batalhaRapidaCalabouco(save, calaboucoId, nivel, { agoraMs = Dat
   return { ok: true, rapida: true, energiaRestante: g.atual, premios };
 }
 
-export function comprarReliquiaLojaCalabouco(save, calaboucoId, conjunto, { rng = Math.random } = {}) {
+export function invocarReliquiaCalabouco(save, calaboucoId, conjunto, { rng = Math.random } = {}) {
   const cal = CALABOUCOS_POR_ID[calaboucoId];
   if (!cal) return { ok: false, motivo: 'Calabouço inválido.' };
   const bloqueio = bloqueioCalabouco(save, calaboucoId);
   if (bloqueio) return { ok: false, motivo: bloqueio };
   if (!cal.conjuntos.includes(conjunto)) {
-    return { ok: false, motivo: `Conjunto ${conjunto} não pertence à loja de ${cal.nome}.` };
+    return { ok: false, motivo: `Conjunto ${conjunto} não está disponível neste local: ${cal.nome}.` };
   }
   const c = calaboucosDe(save);
-  if (c.moedas < CALABOUCOS_CFG.custoLojaReliquia) {
-    return { ok: false, motivo: `Faltam moedas do calabouço (precisa ${CALABOUCOS_CFG.custoLojaReliquia}, saldo ${c.moedas}).` };
+  if (c.moedas < CALABOUCOS_CFG.custoInvocacaoReliquia) {
+    return { ok: false, motivo: `Faltam moedas do calabouço (precisa ${CALABOUCOS_CFG.custoInvocacaoReliquia}, saldo ${c.moedas}).` };
   }
   const elemento = cal.elementos[Math.floor(rng() * cal.elementos.length) % cal.elementos.length];
-  const raridade = rng() < CALABOUCOS_CFG.chanceEpicaLoja ? 'epica' : 'rara';
+  const raridade = sortearRaridadeInvocacaoReliquia(rng);
   const res = concederReliquiaCampanha(save, {
     elemento,
     raridade,
     conjunto,
-    fonte: `cal-loja:${cal.id}`,
+    fonte: `cal-invocacao:${cal.id}`,
     rng,
   });
   if (!res.ok) return res;
-  c.moedas -= CALABOUCOS_CFG.custoLojaReliquia;
+  c.moedas -= CALABOUCOS_CFG.custoInvocacaoReliquia;
   return { ok: true, reliquia: res.reliquia, moedasRestantes: c.moedas };
 }
