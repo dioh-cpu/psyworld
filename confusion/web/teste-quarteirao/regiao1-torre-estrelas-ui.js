@@ -11,7 +11,7 @@ import {
 } from './regiao1-torre-estrelas-regras.js';
 import { FUSAO_CFG, gruposFusao, fundir, custoFusao, candidatosFusao, motivoBloqueioIngrediente, elementoPrimario } from './regiao1-fusao-regras.js';
 import { fragmentosMiticosDe, tierDe, estrelasDe, textoEstrelas, custoEvoluirEstrela, evoluirEstrela, corEstrela } from './regiao1-progressao.js';
-import { rotuloMutacao, mutacaoDe, MUTACAO_CFG, NOME_MUTACAO, DESCRICAO_MUTACAO } from './regiao1-mutacao-regras.js';
+import { ehShiny, rotuloMutacao, mutacaoDe, MUTACAO_CFG, NOME_MUTACAO, DESCRICAO_MUTACAO } from './regiao1-mutacao-regras.js';
 import { ARTE_DA_ESPECIE } from '../species.js';
 import { arteDoIndividuo } from './regiao1-halloween-dados.js';
 import { NOME_ELEMENTO } from '../core.js';
@@ -188,6 +188,7 @@ export function renderFusao(save, st) {
     if (f.busca && !fusNormalizar(m.especie).includes(fusNormalizar(f.busca))) return false;
     if (f.tier && tierDe(m) !== Number(f.tier)) return false;
     if (f.elemento && elemento !== f.elemento) return false;
+    if (f.shiny && (ehShiny(m) ? 'brilhante' : 'normal') !== f.shiny) return false;
     if (f.estrelas && estrelasDe(m) !== Number(f.estrelas)) return false;
     if (f.nivel && (Number(m.nivel) || 1) !== Number(f.nivel)) return false;
     if (f.estado === 'livres' && (motivo || chave && fusGrupo(m) !== chave) || f.estado === 'bloqueados' && !(motivo || chave && fusGrupo(m) !== chave)) return false;
@@ -222,12 +223,13 @@ export function renderFusao(save, st) {
           <label>Espécie<input type="search" data-fus-filtro="busca" value="${esc(f.busca || '')}" placeholder="Buscar"></label>
           ${sel('tier','Tier',[['','Todos'],...[1,2,3,4,5].map((t) => [t,`T${t}`])])}
           ${sel('elemento','Elemento',[['','Todos'],...elementos.map((el) => [el,NOME_ELEMENTO[el] || el])])}
+          ${sel('shiny','Shiny',[['','Todos'],['brilhante','Brilhantes'],['normal','Normais']])}
           ${sel('estrelas','Estrelas',[['','Todas'],...opcoesNum(col.map((m)=>estrelasDe(m)),f.estrelas,(n)=>`${n}★`)])}
           ${sel('nivel','Nível',[['','Todos'],...opcoesNum(col.map((m)=>Number(m.nivel)||1),f.nivel,(n)=>`Nv. ${n}`)])}
           ${sel('ordem','Ordenar nível',[['','Espécie'],['alto','Maior primeiro'],['baixo','Menor primeiro']])}
           ${sel('estado','Disponibilidade',[['','Todos'],['livres','Livres / compatíveis'],['bloqueados','Bloqueados']])}
         </div>
-        <button class="btn-sec" type="button" data-fus-filtros-mais="1" aria-controls="fus-filtros" aria-expanded="${Boolean(st.fusMaisFiltros)}">${st.fusMaisFiltros ? 'Menos filtros' : 'Mais filtros'}${Object.values({nivel:f.nivel,estrelas:f.estrelas,ordem:f.ordem,estado:f.estado}).some(Boolean) ? ' · ativos' : ''}</button>
+        <button class="btn-sec" type="button" data-fus-filtros-mais="1" aria-controls="fus-filtros" aria-expanded="${Boolean(st.fusMaisFiltros)}">${st.fusMaisFiltros ? 'Menos filtros' : 'Mais filtros'}${Object.values({nivel:f.nivel,shiny:f.shiny,estrelas:f.estrelas,ordem:f.ordem,estado:f.estado}).some(Boolean) ? ' · ativos' : ''}</button>
         ${grupos.length ? '' : '<small data-fus-vazio>Nenhuma espécie com 4 cópias livres. O inicial, membros da formação ativa, cópias acima de 1★ e exclusivos de Halloween/Passe são protegidos.</small>'}
         <div class="fus-inventario">${cartas || '<p>Nenhum Onírico neste filtro.</p>'}</div>
         ${filtrados.length > limite ? `<button class="btn-sec" type="button" data-fus-mais="1">Mostrar mais (${filtrados.length - limite})</button>` : ''}
@@ -258,7 +260,7 @@ export function tratarCliqueTorreEstrelas(d, { save, salvar, mostrarToast, rende
     return true;
   }
   if (d.fusFiltro) {
-    if (!Object.hasOwn({ busca:1, tier:1, elemento:1, estrelas:1, nivel:1, ordem:1, estado:1 }, d.fusFiltro)) return true;
+    if (!Object.hasOwn({ busca:1, tier:1, elemento:1, shiny:1, estrelas:1, nivel:1, ordem:1, estado:1 }, d.fusFiltro)) return true;
     (st.fusFiltros ||= {})[d.fusFiltro] = String(d.fusValor || '');
     st.fusLimite = 0; render(); return true;
   }

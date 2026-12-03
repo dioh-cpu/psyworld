@@ -1,3 +1,5 @@
+import { rotuloChanceBrilhanteBanner } from './regiao1-banner-chances.js';
+import { ehShiny } from './regiao1-mutacao-regras.js';
 import { avisosAcoes, marcaAcaoPronta, CSS_ACOES_PRONTAS } from './regiao1-avisos-acoes.js';
 import { corMolduraDoTier } from './regiao1-molduras-tier.js';
 import { renderRecursosHud } from './regiao1-recursos-hud.js';
@@ -425,6 +427,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     #modal-exp .inv-ator-info b { display: block; font-size: 11px; color: #fff7ed; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     #modal-exp .inv-ator-info span { font-size: 9.5px; }
     #modal-exp .inv-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; background: rgba(28,16,40,.92); border: 1px solid #6b4a52; border-radius: 10px; padding: 7px 10px; }
+    #modal-exp .inv-shiny-chance { margin:0; padding:3px 7px; color:#ffe5ab; font-size:11px; white-space:normal; }
     #modal-exp .inv-marcos { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; font-size: 11.5px; }
     #modal-exp .inv-marco { background: #190e24; border: 1px solid #8a6b52; border-radius: 6px; padding: 3px 7px; font-size: 11px; }
     #modal-exp .inv-acoes { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
@@ -1080,10 +1083,10 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       <section class="inv-cadencias" aria-labelledby="inv-cadencias-titulo">
         <h5 id="inv-cadencias-titulo">Artes dos banners por cadência</h5>
         <div class="inv-cadencia-grade">
-          <figure class="inv-cadencia-arte" data-cadencia-banner="semanal"><img src="${ARTE_BANNER_CADENCIA('semanal')}" alt="Paisagem do Banner Semanal" loading="lazy" decoding="async"><figcaption>Semanal</figcaption></figure>
-          <figure class="inv-cadencia-arte" data-cadencia-banner="quinzenal"><img src="${ARTE_BANNER_CADENCIA('quinzenal')}" alt="Paisagem do Banner Quinzenal" loading="lazy" decoding="async"><figcaption>Quinzenal</figcaption></figure>
-          <figure class="inv-cadencia-arte" data-cadencia-banner="mensal"><img src="${ARTE_BANNER_CADENCIA('mensal')}" alt="Paisagem do Banner Mensal" loading="lazy" decoding="async"><figcaption>Mensal · Passe</figcaption></figure>
-          <figure class="inv-cadencia-arte" data-cadencia-banner="halloween"><img src="${ARTE_BANNER_CADENCIA('halloween')}" alt="Paisagem do Banner de Halloween" loading="lazy" decoding="async"><figcaption>Temático · Halloween</figcaption></figure>
+          <figure class="inv-cadencia-arte" data-cadencia-banner="semanal"><img src="${ARTE_BANNER_CADENCIA('semanal')}" alt="Paisagem do Banner Semanal" loading="lazy" decoding="async"><figcaption>Semanal<br>T5 previsto: ${R.CATALOGO_BANNERS.semanal.chanceT5Pct}% · sem invocação</figcaption></figure>
+          <figure class="inv-cadencia-arte" data-cadencia-banner="quinzenal"><img src="${ARTE_BANNER_CADENCIA('quinzenal')}" alt="Paisagem do Banner Quinzenal" loading="lazy" decoding="async"><figcaption>Quinzenal<br>T5 previsto: ${R.CATALOGO_BANNERS.quinzenal.chanceT5Pct}% · sem invocação</figcaption></figure>
+          <figure class="inv-cadencia-arte" data-cadencia-banner="mensal"><img src="${ARTE_BANNER_CADENCIA('mensal')}" alt="Paisagem do Banner Mensal" loading="lazy" decoding="async"><figcaption>Mensal · Passe<br>T5 previsto: ${R.CATALOGO_BANNERS.mensal.chanceT5Pct}% · sem invocação</figcaption></figure>
+          <figure class="inv-cadencia-arte" data-cadencia-banner="halloween"><img src="${ARTE_BANNER_CADENCIA('halloween')}" alt="Paisagem do Banner de Halloween" loading="lazy" decoding="async"><figcaption>Sazonal · Halloween<br>T5: ${R.CATALOGO_BANNERS.tematico.chanceT5Pct}%</figcaption></figure>
         </div>
       </section>
       <div class="inv-grid">
@@ -1106,7 +1109,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
             <div class="inv-marcos">
               <span class="inv-marco">T3 garantido em <b>${R.GARANTIAS_BANNER.rara - (e.garantias?.rara || 0)}</b></span>
               <span class="inv-marco">T4 em <b>${R.GARANTIAS_BANNER.epica - (e.garantias?.epica || 0)}</b></span>
-              <span class="inv-marco">T5 em <b>${R.GARANTIAS_BANNER.lendaria - (e.garantias?.lendaria || 0)}</b> · 3% por invocação</span>
+              <span class="inv-marco">T5 em <b>${R.GARANTIAS_BANNER.lendaria - (e.garantias?.lendaria || 0)}</b> · ${R.CHANCES_BANNER_PERMANENTE_PCT.lendaria}% por invocação normal</span>
               <span class="inv-marco">Total: <b>${e.pulls || 0}</b></span>
             </div>
             <div class="inv-acoes">
@@ -1114,6 +1117,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
               ${invocacaoTutorial ? '' : `<button class="btn-pri" data-invocar="10" ${gInv.saldo + e.tickets >= 10 ? '' : 'disabled'}>Invocar ×10${gInv.saldo >= 10 ? ' (grátis)' : ''}</button>`}
             </div>
           </div>
+          <p class="inv-marco inv-shiny-chance" data-inv-chance-brilhante>✦ ${rotuloChanceBrilhanteBanner()}</p>
         </div>
       </div>
     </div>`;
@@ -1123,7 +1127,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       save: s, lote: resultado.lote, ativo: resultado.ativo,
       arteCarta: arteElencoInv, arteIndividuo: (m) => arteDe(m),
     });
-    h += `<div class="bl"><h4>Elenco completo no Banner (${pool.length}) · Comum 68% · Rara (T3) 22% · Épica (T4) 7% · Lendária (T5) 3% · garantias 10/30/50</h4><div class="grade">${pool.map((p) => {
+    h += `<div class="bl"><h4>Elenco completo no Banner (${pool.length}) · Comum ${R.CHANCES_BANNER_PERMANENTE_PCT.comum}% · Rara (T3) ${R.CHANCES_BANNER_PERMANENTE_PCT.rara}% · Épica (T4) ${R.CHANCES_BANNER_PERMANENTE_PCT.epica}% · Lendária (T5) ${R.CHANCES_BANNER_PERMANENTE_PCT.lendaria}% · garantias ${Object.values(R.GARANTIAS_BANNER).join("/")}</h4><div class="grade">${pool.map((p) => {
       const mN = MOLDURAS_BANNER[p.raridade] || p.tier || 1;
       const tierN = p.tier || mN;
       const cls = infoClasse(p.especie);
@@ -1138,12 +1142,13 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
   let selEq = null; // { tipo: 'col' | 'vaga', uid?, vaga? }
   let pocoesAbertas = false;
   let uidEquipeFoco = null;
-  const filtrosEquipe = { tier: '', elemento: '', classe: '', estrelas: '', ordem: 'nivel-desc' };
+  const filtrosEquipe = { tier: '', elemento: '', classe: '', estrelas: '', shiny: '', ordem: 'nivel-desc' };
   const atributosFiltroEquipe = (m) => ({
     tier: String(tierDaUnidade(m)),
     elemento: m.elemento || ELEMENTO_DA_ESPECIE[m.especie] || 'neutro',
     classe: infoClasse(m.especie).nome,
     estrelas: String(estrelasDaUnidade(m)),
+    shiny: ehShiny(m) ? 'brilhante' : 'normal',
   });
   function renderFiltrosEquipe(atributos) {
     const campos = [
@@ -1151,9 +1156,10 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       ['elemento', 'Elemento', (id) => NOME_ELEMENTO[id] || id],
       ['classe', 'Classe', (nome) => nome],
       ['estrelas', 'Estrelas', (n) => `${n}★`],
+      ['shiny', 'Shiny', (id) => id === 'brilhante' ? 'Brilhantes' : 'Normais'],
     ];
     return `<div class="eq-filtros"><label>Ordenar<select data-eq-filtro="ordem"><option value="nivel-desc" ${filtrosEquipe.ordem === 'nivel-desc' ? 'selected' : ''}>Nível ↓</option><option value="nivel-asc" ${filtrosEquipe.ordem === 'nivel-asc' ? 'selected' : ''}>Nível ↑</option><option value="nome" ${filtrosEquipe.ordem === 'nome' ? 'selected' : ''}>Nome A–Z</option><option value="classe" ${filtrosEquipe.ordem === 'classe' ? 'selected' : ''}>Função</option><option value="elemento" ${filtrosEquipe.ordem === 'elemento' ? 'selected' : ''}>Elemento</option></select></label>${campos.map(([id, nome, formatar]) => {
-      const valores = new Set(atributos.map((m) => m[id]));
+      const valores = new Set(id === 'shiny' ? ['brilhante', 'normal'] : atributos.map((m) => m[id]));
       if (filtrosEquipe[id]) valores.add(filtrosEquipe[id]);
       const opcoes = [...valores].sort((a, b) => formatar(a).localeCompare(formatar(b), 'pt-BR', { numeric: true }));
       return `<label>${nome}<select data-eq-filtro="${id}"><option value="">Todos</option>${opcoes.map((v) => `<option value="${esc(v)}" ${v === filtrosEquipe[id] ? 'selected' : ''}>${esc(formatar(v))}</option>`).join('')}</select></label>`;

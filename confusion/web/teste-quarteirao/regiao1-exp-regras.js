@@ -1,3 +1,4 @@
+import { CHANCE_T5_BANNER_PCT } from './regiao1-banner-chances.js';
 // Regras puras da Expansão 1: banner/tickets, contratos da Guilda, Calabouço com Sanidade, Crise da cidade e Herói × Vilão.
 // O estado fica em save.idle.exp. Cada recompensa é paga uma única vez (marcadores em exp.concedidos / contratos / hv).
 import { criarRng, criarUnidade, criarBatalha, atorAtual, executar, decidir, LIMITE_ALIADOS } from './regiao1-estrategia-regras.js';
@@ -8,7 +9,7 @@ import { gestaoDe, avancar as avancarGestao } from './regiao1-gestao-regras.js';
 import { darPocao, hwDe } from './regiao1-halloween-regras.js';
 import { aplicarXp, estrelasIniciais, classeDaEspecie } from './regiao1-progressao.js';
 import { ganharXpPasse } from './regiao1-passe-regras.js';
-import { sortearShiny } from './regiao1-mutacao-regras.js';
+import { ehShiny, sortearShiny } from './regiao1-mutacao-regras.js';
 import { ehElementoForaBannerPermanente, NOCTARN_REGRA } from './regiao1-regras-sonho.js';
 import { avancarTutorialInterativo, etapaTutorialInterativo } from './regiao1-tutorial-interativo.js';
 
@@ -86,8 +87,15 @@ export function concederTickets(save) {
 
 // ---- Banner Permanente (Adventurer: luz, Sombra/trevas e Noctarn ficam fora do permanente) ----
 export const BANNER_PERMANENTE_ID = 'adventurer';
-// T5 (lendária, 3%) = só as formas finais das 3 linhas iniciais. Garantias: 10 sem T3+ → T3, 30 sem T4+ → T4, 50 sem T5 → T5
-const RARIDADES = [['comum', 0.68, 1], ['rara', 0.22, 3], ['epica', 0.07, 4], ['lendaria', 0.03, 5]];
+// T5 (lendária) = só as formas finais das 3 linhas iniciais. Garantias: 10 sem T3+ → T3, 30 sem T4+ → T4, 50 sem T5 → T5
+export const CHANCES_BANNER_PERMANENTE_PCT = Object.freeze({
+  comum: 100 - 22 - 7 - CHANCE_T5_BANNER_PCT.permanente,
+  rara: 22,
+  epica: 7,
+  lendaria: CHANCE_T5_BANNER_PCT.permanente,
+});
+const RARIDADES = Object.entries(CHANCES_BANNER_PERMANENTE_PCT)
+  .map(([nome, chance], i) => [nome, chance, [1, 3, 4, 5][i]]);
 export const T5_BANNER = ['Ignaraz', 'Vaelirion', 'Florivel'];
 const LINHAGENS_INICIAIS_PERMANENTE = new Set(['ignavor', 'vaelith', 'brotavel']);
 export const FORMAS_INICIAIS_FORA_DO_BANNER = LINHAS.filter((l) => LINHAGENS_INICIAIS_PERMANENTE.has(l.id)).flatMap((l) => [l.inicial, l.atual]);
@@ -148,11 +156,11 @@ export function bannerLuzTrevasLiberado(save) {
 
 // ---- Catálogo oficial de Banners separados por cadência ----
 export const CATALOGO_BANNERS = {
-  permanente: { id: 'permanente', nome: 'Banner Permanente', cadencia: 'permanente', custoLote10: 1000, custoUnitario: 100, rollsGratisDia: 10 },
-  semanal:    { id: 'semanal',    nome: 'Banner Semanal',    cadencia: 'semanal',    custoLote10: 2000, custoUnitario: 200, rollsGratisDia: 0 },
-  quinzenal:  { id: 'quinzenal',  nome: 'Banner Quinzenal',  cadencia: 'quinzenal',  custoLote10: 2000, custoUnitario: 200, rollsGratisDia: 0 },
-  mensal:     { id: 'mensal',     nome: 'Banner Mensal (Passe)', cadencia: 'mensal', dePasse: true, custoLote10: 2000, custoUnitario: 200, rollsGratisDia: 0 },
-  tematico:   { id: 'tematico',   nome: 'Banner Temático',   cadencia: 'tematico',   custoLote10: 2000, custoUnitario: 200, rollsGratisDia: 0, temas: ['halloween', 'natal', 'ano_novo', 'pascoa'] },
+  permanente: { id: 'permanente', nome: 'Banner Permanente', cadencia: 'permanente', chanceT5Pct: CHANCE_T5_BANNER_PCT.permanente, custoLote10: 1000, custoUnitario: 100, rollsGratisDia: 10 },
+  semanal:    { id: 'semanal',    nome: 'Banner Semanal',    cadencia: 'semanal', chanceT5Pct: CHANCE_T5_BANNER_PCT.semanal,    custoLote10: 2000, custoUnitario: 200, rollsGratisDia: 0 },
+  quinzenal:  { id: 'quinzenal',  nome: 'Banner Quinzenal',  cadencia: 'quinzenal', chanceT5Pct: CHANCE_T5_BANNER_PCT.quinzenal,  custoLote10: 2000, custoUnitario: 200, rollsGratisDia: 0 },
+  mensal:     { id: 'mensal',     nome: 'Banner Mensal (Passe)', cadencia: 'mensal', chanceT5Pct: CHANCE_T5_BANNER_PCT.mensal, dePasse: true, custoLote10: 2000, custoUnitario: 200, rollsGratisDia: 0 },
+  tematico:   { id: 'tematico',   nome: 'Banner Temático',   cadencia: 'tematico', chanceT5Pct: CHANCE_T5_BANNER_PCT.sazonal,   custoLote10: 2000, custoUnitario: 200, rollsGratisDia: 0, temas: ['halloween', 'natal', 'ano_novo', 'pascoa'] },
 };
 
 export function comprarPacoteBanner(save, tipo = 'permanente') {
@@ -198,7 +206,7 @@ export function registrarGanchoMarcoInvocacao(fn) { _ganchoMarcoInvocacao = type
 function sortearPermanente(save, e, rng, gratis) {
   e.pulls += 1;
   const gar = e.garantias || (e.garantias = { rara: 0, epica: 0, lendaria: 0 });
-  let r = rng(), alvo = 'comum', acc = 0;
+  let r = rng() * 100, alvo = 'comum', acc = 0;
   for (const [nome, taxa] of RARIDADES) { acc += taxa; if (r < acc) { alvo = nome; break; } }
   const ordem = ['comum', 'rara', 'epica', 'lendaria'], minimo = (n) => { if (ordem.indexOf(alvo) < ordem.indexOf(n)) alvo = n; };
   if (gar.lendaria + 1 >= GARANTIAS_BANNER.lendaria) minimo('lendaria');
@@ -670,18 +678,31 @@ export function autoFormarParaFase(save, faseOuInimigos, { aplicar = true, maxVa
     return { ok: false, motivo: 'Nenhum Onírico disponível na equipe.', elementosFase, formacao: [null, null, null, null], selecionados: [] };
   }
 
+  const uidsDaColecao = new Set(equipe.map(m => m?.uid).filter(Boolean));
+  const vistos = new Set();
   const candidatos = equipe
     .map((m, idx) => {
       if (!m) return null;
-      const uid = m.uid || `o${idx}`;
-      if (!m.uid) m.uid = uid;
+      let uid = m.uid;
+      if (!uid) {
+        uid = `o${idx}`;
+        for (let i = 1; uidsDaColecao.has(uid) || vistos.has(uid); i++) uid = `o${idx}-${i}`;
+        if (aplicar) m.uid = uid;
+      }
+      if (vistos.has(uid)) return null;
+      vistos.add(uid);
       const aval = pontuarOniricoParaFase(m, elementosFase);
-      return { uid, idx, especie: m.especie, ...aval };
+      const brilhante = ehShiny(m);
+      // Na fase/calabouço, a preferência não substitui o cálculo elemental.
+      const prioridade = aval.score * (brilhante ? 1.2 : 1);
+      return { uid, idx, especie: m.especie, ...aval, brilhante, prioridade };
     })
     .filter(Boolean);
 
   candidatos.sort((a, b) =>
-    b.score - a.score
+    b.prioridade - a.prioridade
+    || Number(b.brilhante) - Number(a.brilhante)
+    || b.score - a.score
     || b.nivel - a.nivel
     || b.tier - a.tier
     || b.estrelas - a.estrelas

@@ -1,3 +1,4 @@
+import { rotuloChanceBrilhanteBanner } from './regiao1-banner-chances.js';
 import { premiarOvosBrilhantesDaVitoria } from './regiao1-ovos-regras.js';
 // Evento de Halloween (interface): Banner Mensal com contador e garantias, coleção e progressão, Torre de 4 × 100 andares,
 // e Loja da Torre. Regras em regiao1-halloween-regras.js; dados em regiao1-halloween-dados.js.
@@ -198,6 +199,7 @@ export function iniciarHalloween({ getSave, salvar, mostrarToast, abrirModal, fe
               <span class="hw-marco">${BANNER_HW.garantiaT5}★ T5: <b>${m.ateT5}</b></span>
             </div>
             <p class="hw-chance"><b>Abyssar (T5): ${Math.round(BANNER_HW.chances[5] * 100)}% por invocação normal.</b> Garantido na ${BANNER_HW.garantiaT5}ª sem T5. Ao sair, o contador reinicia.</p>
+            <p class="hw-chance" data-inv-chance-brilhante>✦ ${rotuloChanceBrilhanteBanner()}</p>
             <div class="hw-acoes">
               <button class="btn-sec" data-inv="1" ${h.tickets >= 1 ? '' : 'disabled'}>Invocar ×1</button>
               <button class="btn-pri" data-inv="10" ${h.tickets >= 10 ? '' : 'disabled'}>Invocar ×10</button>
