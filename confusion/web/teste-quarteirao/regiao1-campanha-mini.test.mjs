@@ -196,7 +196,7 @@ test('Campanha Mini: 3 estrelas via resumoBatalha(b) (reviver conta), liberaçã
   assert.equal(expDe(s).tickets, 10);
   assert.ok(s.idle.reliquias.bolsa.some((r) => r.fonte === 'cm:1-5' && r.raridade === 'comum'));
   assert.ok(hwDe(s).pocoes.pocao_xp_p >= 10);
-  assert.equal(hwDe(s).pocoes.pocao_xp_m, 1);
+  assert.equal(hwDe(s).pocoes.pocao_xp_m || 0, 0);
 
   // Fase escondida garante relíquia rara na 1ª vitória
   const escRes = concluirFaseCampanhaMini(s, '1-escondida', b, { batalhaId: 'b_esc_1' });
@@ -285,10 +285,10 @@ test('Baú 10★ paga 100 diamantes por capítulo sem reaplicar resgates antigos
   }
 });
 
-test('Baú 20★ do capítulo 1 mantém essência e os capítulos 2/3 dão M, sem reabrir resgates antigos', () => {
+test('Baú 20★ do capítulo 1 mantém essência e os capítulos 2/3 dão P, 4–7 dão M e 8+ dão G, sem reabrir resgates antigos', () => {
   const s = novoSave();
   const cm = campanhaMiniDe(s);
-  for (const cap of CAPITULOS_CAMPANHA_MINI.slice(0, 2)) {
+  for (const cap of CAPITULOS_CAMPANHA_MINI) {
     for (const f of cap.fases.slice(0, 7)) cm.fases[f.id] = { vencida: true, estrelas: 3, concluidas: 1 };
   }
   const par = CAPITULOS_CAMPANHA_MINI[0].parEssencia;
@@ -308,10 +308,13 @@ test('Baú 20★ do capítulo 1 mantém essência e os capítulos 2/3 dão M, se
   assert.equal(saldoEssencia(s, par, 'media'), 1);
   assert.equal(hwDe(s).pocoes.pocao_xp_g, 2);
   assert.equal(coletarBauCapitulo(s, 1, 20).jaColetado, true);
-  const mediaAntes = hwDe(s).pocoes.pocao_xp_m || 0;
-  assert.deepEqual(coletarBauCapitulo(s, 2, 20).premios, { pocao_xp_m: 1 });
-  assert.equal(hwDe(s).pocoes.pocao_xp_m, mediaAntes + 1);
-  assert.equal(hwDe(s).pocoes.pocao_xp_g, 2);
+  for (const { capitulo } of CAPITULOS_CAMPANHA_MINI.slice(1)) {
+    const id = capitulo >= 8 ? 'pocao_xp_g' : capitulo >= 4 ? 'pocao_xp_m' : 'pocao_xp_p';
+    const antes = hwDe(s).pocoes[id] || 0;
+    assert.deepEqual(coletarBauCapitulo(s, capitulo, 20).premios, { [id]: 1 });
+    assert.equal(hwDe(s).pocoes[id], antes + 1);
+    assert.equal(coletarBauCapitulo(s, capitulo, 20).jaColetado, true);
+  }
 });
 
 test('Luz e Trevas exige concluir o capítulo 8; o chefe concede um só ovo de Penumbrio ou Solinho', () => {
