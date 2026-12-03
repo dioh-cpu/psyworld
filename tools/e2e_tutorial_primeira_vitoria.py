@@ -1,5 +1,6 @@
 """Joga a Mini 1-1 e verifica as dez invocações e a poção pela UI da trilha."""
 import os
+import re
 
 from playwright.sync_api import sync_playwright
 
@@ -21,7 +22,9 @@ def verificar(browser, base, width, height, reduzir):
     page.set_default_timeout(20000)
     erros = []
     page.on('pageerror', lambda erro: erros.append(str(erro)))
-    page.goto(base + JOGO, wait_until='domcontentloaded')
+    page.route(re.compile(r'\.(?:mp4|webm|mp3|ogg)(?:\?.*)?$'), lambda r:r.abort())
+    page.route('https://**/*', lambda r:r.abort())
+    page.goto(base + JOGO + '?mapa=C0&testeLocal=1', wait_until='domcontentloaded')
     page.locator('#conta-gate.vis [data-acao="local"]').first.click()
     page.locator('#conta-gate [data-ini="Brasinha"]').click()
     iniciar = page.locator('#conta-gate [data-acao="comecar-local"]')
@@ -54,7 +57,9 @@ def verificar(browser, base, width, height, reduzir):
         if '×3' in vel.inner_text():
             break
         vel.click()
-    page.locator('#tela-batalha [data-continuar]').click(timeout=40000)
+    auto = page.locator('#tela-batalha [data-auto]')
+    if auto.is_visible() and not auto.evaluate("el => el.classList.contains('on')"):
+        auto.click()
     resultado = page.locator('#res-batalha-overlay')
     premiar = resultado.locator('[data-rb-voltar]')
     premiar.wait_for(timeout=40000)
@@ -97,8 +102,8 @@ def verificar(browser, base, width, height, reduzir):
 
     equipe = page.locator('#modal-exp.aberto[data-tela="equipe"]')
     equipe.wait_for()
-    ficha = equipe.locator('.eq-leitura-ficha[data-ficha-abrir]').first
-    seta(ficha, reduzir)
+    ficha = equipe.locator('.eq-col-ficha[data-ficha-abrir][data-cw-tut-alvo]').first
+    seta(ficha, reduzir, 'cw-tut-aponta-dentro')
     ficha.press('Enter')
     pocao = equipe.locator('[data-eq-pocao="pocao_xp_p"][data-cw-tut-alvo]').first
     seta(pocao, reduzir)
@@ -122,7 +127,7 @@ def main():
     servidor, base = start_static_server(REPO_ROOT)
     try:
         with sync_playwright() as p:
-            browser = p.chromium.launch(executable_path=os.getenv('PLAYWRIGHT_CHROMIUM_EXECUTABLE', '/usr/bin/chromium'))
+            browser = p.chromium.launch(executable_path=os.getenv('PLAYWRIGHT_CHROMIUM_EXECUTABLE', '/usr/bin/chromium'), args=['--no-sandbox','--disable-dev-shm-usage'])
             verificar(browser, base, 1280, 720, False)
             verificar(browser, base, 800, 360, True)
             browser.close()

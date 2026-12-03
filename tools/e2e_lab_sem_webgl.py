@@ -31,6 +31,7 @@ with sync_playwright() as p:
             erros = []
             pg.on('pageerror', lambda e: erros.append(str(e)))
             pg.route('**/*', servir)
+            pg.route('**/*.{mp4,webm,mp3,ogg}',lambda route: route.abort())
             pg.goto(URL)
             gate = pg.locator('#conta-gate.vis')
             gate.wait_for()

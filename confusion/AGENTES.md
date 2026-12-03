@@ -279,3 +279,11 @@ Preparada em `confusion/web/teste-quarteirao/regiao1-batalha-habilidades.js` sem
 ### Varredura da Formação e Bolsa de Relíquias
 
 - Em paisagem, a ficha e a bolsa são áreas roláveis independentes. Na bolsa, «Mostrar mais», equipar e desequipar não devem reiniciar a leitura; mudar filtro ou Onírico continua abrindo a lista no início. Use `tools/e2e_reliquias_rolagem.py` para checar a paginação, a troca pelos cards da formação e a retirada de peças somente do Onírico selecionado.
+
+### Transição de ondas com Idle
+
+- Na troca de ondas, os aliados mantêm o Idle sem trocar de vídeo, e os inimigos da próxima onda aparecem em Idle, sem deslizar. A faixa e o cenário ainda anunciam a nova onda. Não remover os clipes antigos nem alterar movimentos de ataque e habilidades. Use `tools/e2e_ondas_idle.py` para validar a troca real e o registro da vitória.
+
+### Regressão de entrada com Sementil F1
+
+- Equipe deve renderizar o perfil oficial inteiro de Sementil F1, espelhado para a direita, sem depender de uma referência antiga de arte. O teste de sessão local abre a Equipe após iniciar com Sementil e verifica que o retrato carrega sem erros e que o save principal fica intacto.
