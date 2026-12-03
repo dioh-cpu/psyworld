@@ -18,7 +18,7 @@ try:
             search = page.locator('#busca')
             expect(select.locator('option').first).to_be_attached()
             count = page.evaluate("""async () => { const { entradasCodex, entradasCodexComEvolucoes } = await import('./regiao1-codex-ui.js');
-                return 3 + entradasCodexComEvolucoes(entradasCodex({})).reduce((n, e) => n + Math.max(1, e.formas?.length || 0), 0); }""")
+                return 6 + entradasCodexComEvolucoes(entradasCodex({})).reduce((n, e) => n + Math.max(1, e.formas?.length || 0), 0); }""")
             assert select.locator('option').count() == count
             for termo, nome, slug in [('corvesserio','Corvessério','corvesserio'),('coffri','Coffrimorde','coffrimorde'),('brasinha','Brasinha',None)]:
                 search.fill(termo)
@@ -42,20 +42,44 @@ try:
                 expect(search).to_be_focused()
                 assert not page.evaluate("Object.keys(localStorage).some(k=>k.includes('save'))")
             search.fill('Carvalhopio')
-            expect(select.locator('option:checked')).to_contain_text('Carvalhópio Oracular · F4')
+            expect(select.locator('option:checked')).to_contain_text('Carvalhópio · F3')
             start.click()
-            carvalhopio = arena.locator('.un.a[data-forma-fase="4"]')
-            idle_f4=carvalhopio.locator('[data-anim-ativo="1"] video')
-            expect(idle_f4).to_have_attribute('src', re.compile('carvalhopio-oracular-f4/idle-direita'))
+            carvalhopio = arena.locator('.un.a[data-forma-fase="3"]')
+            idle_carvalhopio=carvalhopio.locator('[data-anim-ativo="1"] video')
+            expect(idle_carvalhopio).to_have_attribute('src', re.compile('carvalhopio-oracular-f4/idle-direita'))
             expect(arena.locator('[data-ver-marcha]')).to_be_disabled()
-            assert idle_f4.evaluate('v=>v.readyState>=2 && v.loop')
-            assert idle_f4.evaluate("""v=>{
+            assert idle_carvalhopio.evaluate('v=>v.readyState>=2 && v.loop')
+            assert carvalhopio.evaluate("u=>getComputedStyle(u).getPropertyValue('--mini-h').trim()==='28dvh'")
+            medida = idle_carvalhopio.evaluate('v=>[v.getBoundingClientRect().width,v.getBoundingClientRect().height,getComputedStyle(v).getPropertyValue("--largura-un"),getComputedStyle(v).getPropertyValue("--altura-sprite")]')
+            assert medida[1] >= h * .16
+            assert idle_carvalhopio.evaluate("""v=>{
                 const r=v.getBoundingClientRect();
                 return r.left>=0 && r.right<=innerWidth && r.top>=0 && r.bottom<=innerHeight;
             }""")
             page.keyboard.press('Escape')
             expect(arena).to_be_hidden()
             expect(search).to_be_focused()
+            search.fill('Carvalhopio Oracular')
+            expect(select.locator('option:checked')).to_contain_text('Carvalhópio Oracular · F4')
+            start.click()
+            f4 = arena.locator('.un.a[data-forma-fase="4"] .un-fig img')
+            expect(f4).to_be_visible()
+            assert f4.evaluate("""img=>{
+                const r=img.getBoundingClientRect();
+                return img.complete && img.naturalWidth>0 && r.left>=0 && r.right<=innerWidth && r.top>=0 && r.bottom<=innerHeight;
+            }""")
+            altura_f4 = f4.evaluate('img=>img.getBoundingClientRect().height')
+            assert 1.18 <= altura_f4 / medida[1] <= 1.22, (w, h, altura_f4, medida[1])
+            assert arena.locator('.un.a video').count()==0
+            for nome in ('Cortujim', 'Cascovera'):
+                page.keyboard.press('Escape')
+                search.fill(nome)
+                expect(select.locator('option:checked')).to_contain_text(nome)
+                expect(page.locator('#sprite')).to_be_visible()
+                assert page.locator('#sprite').evaluate('img=>img.decode().then(()=>img.naturalWidth>0)')
+                start.click()
+                expect(arena.locator('.un.a .un-fig img')).to_be_visible()
+            page.keyboard.press('Escape')
             search.fill('Hortinha')
             expect(select.locator('option:checked')).to_contain_text('Hortinha')
             start.click()
