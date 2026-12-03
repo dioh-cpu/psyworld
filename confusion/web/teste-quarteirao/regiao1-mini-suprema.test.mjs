@@ -144,3 +144,24 @@ test('Abyssar: os cinco efeitos têm 50% individual sem bônus de Trevas', async
   assert.equal(duracaoEstimada(eventoQuarta, false, 1), 10240);
   assert.equal(duracaoEstimada(eventoQuarta, false, 2), 5120);
 });
+
+test('Perseguição sorteia até três vivos e nunca atinge um quarto, inclusive após abates', async () => {
+  const { clipeFormaAbyssar } = await import('./regiao1-vfx.js');
+  const sorteio = (r, fragil) => {
+    const a = criarUnidade({ id: 'aby', especie: 'Abyssar', nivel: 50, lado: 'a', tier: 5 });
+    Object.assign(a, { hp: 100000, hpMax: 100000, atk: 150 });
+    const alvos = Array.from({ length: 4 }, (_, i) => unidade('i' + i, 'i'));
+    if (fragil) alvos.forEach(u => { u.hp = 1; });
+    const b = criarBatalha([a], alvos, { campanhaMini: true });
+    irAte(b, 'aby');
+    executar(b, { tipo: 'habilidade', idx: 1, alvo: 'i3' }, () => r);
+    return { b, alvos };
+  };
+  const um = sorteio(.1, false), outro = sorteio(.9, false), abates = sorteio(.1, true);
+  assert.deepEqual([...new Set(um.b.evento.alvos.map(x => x.id))], ['i0', 'i1', 'i2']);
+  assert.deepEqual([...new Set(outro.b.evento.alvos.map(x => x.id))], ['i3', 'i2', 'i1']);
+  assert.equal(um.b.evento.alvos.length, 5);
+  assert.equal(um.alvos[3].hp, 1000000);
+  assert.equal(abates.alvos[3].hp, 1);
+  assert.equal(clipeFormaAbyssar('Abyssar', '', 'perseguicao')?.porAlvo, true);
+});

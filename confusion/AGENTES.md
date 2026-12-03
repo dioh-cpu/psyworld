@@ -1,5 +1,10 @@
 # Confusion Waves — divisão de trabalho entre agentes
 
+## Perseguição do Abyssar — 3 de dezembro de 2026
+
+- Até três inimigos vivos sorteados por uso, sem adicionar alvos nos reinícios. Cinco golpes, efeitos, recarga e Suprema inalteradas. Os cortes em vídeo aparecem uma vez por alvo atingido, não na formação inteira.
+- Reversão: reverter apenas este PR na `lab`; #421 e #422 ficam.
+
 ## Nomes das habilidades do Abyssar — 3 de dezembro de 2026
 
 - **Death Time** é a terceira habilidade (Pânico, MP4 `1000359486`); **Hora do Terror** é a quarta habilidade da Mini (área, MP4 `1000359516`). Apenas rótulos: IDs, clipes, recarga, ritmo e regras não mudam.
