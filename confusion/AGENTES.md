@@ -1,5 +1,11 @@
 # Confusion Waves — divisão de trabalho entre agentes
 
+## Varredura da Arena de Teste 1×4 — 3 de dezembro de 2026
+
+- Hortinha mantém o Idle: o controle de caminhada fica desativado quando não há clipe, em vez de derrubar o vídeo existente. Escape volta ao seletor, bloqueado para foco durante a arena.
+- As 255 opções continuam no seletor; cinco entradas do Códex não têm sprite oficial (Dracovelo, Mentálio, Peçonhito, Pugilume, Silfélia). O seletor avisa que ali o teste é apenas do combate. Não inserimos arte provisória como oficial.
+- Chromium desktop e dois tamanhos de celular: seleção, troca, 1×4, Idle sem caminhada, navegação por teclado. Missões → Marcos/Secundárias/Campanha transitam entre menus com foco restaurado e sem mudar o save; teste atualizado para o menu vigente. Reverter apenas este PR na `lab`.
+
 ## Varredura da Formação e da Incubadora — 3 de dezembro de 2026
 
 - Na Formação em paisagem baixa, o quinto filtro fazia uma fila extra e deixava os Oníricos fora da área de arraste. Filtros na mesma linha e rolagem da coleção dentro do painel. Teste com mouse e toque, troca de vagas, cotas e dois times após recarregar (1280×720, 844×390, 667×300).
