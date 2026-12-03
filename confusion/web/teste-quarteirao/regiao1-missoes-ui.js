@@ -1,3 +1,4 @@
+import { setaTutorial } from './regiao1-tutoriais-modos.js';
 import { CAMPANHA_PRINCIPAL_ATIVA } from './regiao1-acesso-campanha.js';
 // Interface de Missões (Marcos por categoria + Paralelas dos 12 capítulos + atalhos para Diárias/Temporada e Diário R1)
 import {
@@ -90,16 +91,18 @@ export function renderizarPainelMissoes(save, aba, { capParalela = 1, st = {} } 
   const listaTotal = listarParalelasCapitulo(save, capParalela);
   const concluidasCap = listaTotal.filter((p) => p.concluida).length;
   const statusDe = (p) => (p.concluida ? 'concluidas' : !p.desbloqueada ? 'bloqueadas' : p.estado === 'disponivel' ? 'disponiveis' : 'andamento');
+  const disponiveis = listaTotal.filter((p) => statusDe(p) === 'disponiveis');
+  const guiaSecundarias = save.idle?.campanhaMini?.tutorialSecundariasPendente === true;
   const lista = filtro === 'todas' ? listaTotal : listaTotal.filter((p) => statusDe(p) === filtro);
   const sel = lista.find((p) => p.id === st.selId) || lista[0] || null;
 
   const filtrosHtml = [
     ['todas', `Todas (${listaTotal.length})`],
-    ['disponiveis', `Disponíveis (${listaTotal.filter((p) => statusDe(p) === 'disponiveis').length})`],
+    ['disponiveis', `Disponíveis (${disponiveis.length})`],
     ['andamento', `Em andamento (${listaTotal.filter((p) => statusDe(p) === 'andamento').length})`],
     ['concluidas', `Concluídas (${concluidasCap})`],
     ['bloqueadas', `Bloqueadas (${listaTotal.filter((p) => statusDe(p) === 'bloqueadas').length})`],
-  ].map(([k, rot]) => `<button class="${filtro === k ? 'btn-pri' : 'btn-sec'}" data-mis-filtro="${k}" aria-pressed="${filtro === k}">${esc(rot)}</button>`).join('');
+  ].map(([k, rot]) => `<button class="${filtro === k ? 'btn-pri' : 'btn-sec'}" data-mis-filtro="${k}" aria-pressed="${filtro === k}" ${guiaSecundarias && filtro !== 'disponiveis' && k === 'disponiveis' ? setaTutorial() : ''}>${esc(rot)}</button>`).join('');
 
   const statusRotulo = { concluidas: 'Concluída', bloqueadas: 'Bloqueada', disponiveis: 'Disponível', andamento: 'Em andamento' };
   const rotuloDe = (p) => p.reliquiaPendente ? 'Relíquia a resgatar' : statusRotulo[statusDe(p)];
@@ -157,6 +160,8 @@ export function renderizarPainelMissoes(save, aba, { capParalela = 1, st = {} } 
       <div class="mis-par-navegacao">
         <div class="mis-acoes" role="group" aria-label="Capítulos">${seletores}</div>
         <div class="mis-acoes" role="group" aria-label="Estado da missão">${filtrosHtml}</div>
+        ${guiaSecundarias ? '<p role="note">Vencer fases da Campanha Mini libera novas missões secundárias. Abra Disponíveis e toque em Aceitar todas.</p>' : ''}
+        ${filtro === 'disponiveis' ? `<div class="mis-acoes" role="group" aria-label="Aceitar missões"><button type="button" class="btn-pri" data-mis-par-aceitar-todas="1" ${disponiveis.length ? (guiaSecundarias ? setaTutorial() : '') : 'disabled'}>Aceitar todas</button><small>${disponiveis.length} disponíveis neste capítulo</small>${guiaSecundarias && !disponiveis.length ? '<button type="button" class="btn-sec" data-mis-guia-secundarias-ok="1">Entendi</button>' : ''}</div>` : ''}
       </div></header>
     <div class="mis-par-grid"><div class="mis-par-lista" aria-label="Missões do capítulo">${itensLista || '<p>Sem missões neste filtro.</p>'}</div>
       ${detalheHtml}</div>${npcsHtml}</section>`;
@@ -213,6 +218,30 @@ export function tratarCliqueMissoes(d, { save, salvar, mostrarToast, render, tel
     const r = resgatarReliquiaMareNasRedes(save);
     if (r.ok) { salvar(); mostrarToast('Relíquia de Maré nas Redes recebida.'); render(); }
     else mostrarToast(r.motivo);
+    return true;
+  }
+  if (d.misParAceitarTodas) {
+    if (st.filtro !== 'disponiveis') return true;
+    const topo = document.querySelector('#modal-exp .mis-par-lista')?.scrollTop ?? 0;
+    let qtd = 0;
+    for (const p of listarParalelasCapitulo(save, capParalela)) {
+      if (p.desbloqueada && !p.concluida && p.estado === 'disponivel' && iniciarParalela(save, p.id).ok) qtd++;
+    }
+    if (!qtd) { mostrarToast('Nenhuma missão disponível neste capítulo.'); return true; }
+    if (save.idle?.campanhaMini?.tutorialSecundariasPendente) save.idle.campanhaMini.tutorialSecundariasPendente = false;
+    salvar();
+    render(true);
+    const nova = document.querySelector('#modal-exp .mis-par-lista');
+    if (nova) nova.scrollTop = topo;
+    document.querySelector('#modal-exp [data-mis-filtro="disponiveis"]')?.focus({ preventScroll: true });
+    mostrarToast(qtd === 1 ? 'Missão secundária aceita.' : `${qtd} missões secundárias aceitas.`);
+    return true;
+  }
+  if (d.misGuiaSecundariasOk) {
+    if (save.idle?.campanhaMini?.tutorialSecundariasPendente) {
+      save.idle.campanhaMini.tutorialSecundariasPendente = false;
+      salvar(); render(true);
+    }
     return true;
   }
   if (d.misParIniciar) {

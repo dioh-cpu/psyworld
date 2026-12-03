@@ -1,3 +1,5 @@
+import { mostrarLicaoDomadorMini } from './regiao1-tutorial-domador-mini.js';
+import { previaBrilhanteAtiva } from './regiao1-brilhante.js';
 import { renderRecursosHud } from './regiao1-recursos-hud.js';
 // Campanha Mini — tela inteira do modo história (12 capítulos com 10 a 20 fases + fase escondida)
 // Conectada às regras puras em regiao1-campanha-mini-regras.js e à arena existente (telaBatalha).
@@ -700,6 +702,9 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
       detalhesEstrelas: res.detalhesEstrelas,
       condicaoEstrela3Texto: fase.condicaoEstrela3?.texto || '',
       destaqueBanner,
+      dicaPrimeiraDerrota: res.primeiraDerrota === true
+        ? 'Não desanime, você pode repetir quantas vezes quiser as batalhas anteriores, pegar relíquias, equipar, e então passar novas fases! Verifique se você tem invocações ou poções para utilizar! Bom jogo <3'
+        : '',
       save: getSave(),
       xpPorOnirico: res.premios?.xpFormacao || 0,
       premios: res.premios,
@@ -713,7 +718,7 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
         pararRepeticao();
         window.regiaoExp?.abrir('equipe', 0, 'campanhaMini');
       } : null,
-      podeProxima: proxDesbl && !pendencia,
+      podeProxima: !res.primeiraDerrota && proxDesbl && !pendencia,
       suspenderAutoProxima: Boolean(repeticao),
       aoIniciarAutoProxima: pararRepeticao,
       aoPrepararSuspensaoAutoProxima: (suspender) => { suspenderAutoProxima = suspender; },
@@ -723,11 +728,17 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
         renderMapa();
         iniciarLuta(proxId);
       },
-      podeRepetir: !pendencia,
+      podeRepetir: !res.primeiraDerrota && !pendencia,
       onRepetir: () => iniciarLuta(fase.id),
-      rotuloVoltar: pendencia ? (ensinarInvocacao ? 'Resgatar 10 invocações grátis' : 'Abrir Equipe') : '🗺️ Mapa',
+      rotuloVoltar: res.primeiraDerrota ? 'Entendi' : pendencia ? (ensinarInvocacao ? 'Resgatar 10 invocações grátis' : 'Abrir Equipe') : '🗺️ Mapa',
       destaqueVoltar: pendencia,
-      onVoltar: () => { pararRepeticao(); if (!abrirPendenciaTutorial({ atalhoEquipe:true })) renderMapa(); },
+      onVoltar: () => {
+        pararRepeticao();
+        if (!abrirPendenciaTutorial({ atalhoEquipe:true })) {
+          renderMapa();
+          mostrarLicaoDomadorMini(getSave(), salvar);
+        }
+      },
     });
     if (liberarRepeticao) montarRepeticaoNoResultado(overlay, fase, save, suspenderAutoProxima);
   }
@@ -739,7 +750,7 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
 
   function iniciarLuta(faseId, { repetirAuto = false } = {}) {
     if (!repetirAuto) pararRepeticao();
-    if (abrirPendenciaTutorial({ luta:true })) return;
+    if (abrirPendenciaTutorial({ luta:true }) || mostrarLicaoDomadorMini(getSave(), salvar)) return;
     if (batalhaBloqueando?.()) { mostrarToast?.('Já existe uma batalha em andamento.'); return; }
     const save = getSave();
     // Chefe shiny só na repetição de fase já vencida (DESIGN_SHINY.md).
@@ -749,6 +760,7 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
     salvar?.();
     atualizarRecursosTop();
     const fase = ini.fase;
+    const previa = new URLSearchParams(window.location.search).get('batalha-preview') === '302' || previaBrilhanteAtiva();
     const idle = garantirEstadoIdle(save);
     const aliados = membrosFormacao(idle).map(({ m, vaga }) => ({
       uid: m.uid,
@@ -786,7 +798,7 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
       autoContinuar: (b) => Boolean(b.fim) && !document.hidden && !tela.minimizada(),
       onFim: (venceu, _frac, _eraMin, resumo) => {
         const resumoFinal = resumo || { venceu: Boolean(venceu), todosVivos: false, classes: {}, elementos: {}, supremasUsadas: 0 };
-        const res = concluirFaseCampanhaMini(getSave(), fase.id, resumoFinal, { batalhaId: ini.batalhaId });
+        const res = concluirFaseCampanhaMini(getSave(), fase.id, resumoFinal, { batalhaId: ini.batalhaId, previa });
         if (res.venceu) definirVitoriaTutorial11(getSave(), fase.id);
         salvar?.();
         atualizarHud?.();
@@ -806,7 +818,15 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
   function render() {
     if (visao === 'mapa') renderMapa();
     else renderCapitulos();
+    if (getSave().idle?.campanhaMini?.tutorialSecundariasPendente) {
+      body.insertAdjacentHTML('afterbegin', '<div class="cm-guia-interativo" role="note">Vencer fases da Mini libera novas missões secundárias. <button type="button" class="cm-btn pri" data-cm-guia-secundarias="1">Ir ao Refúgio para abrir Missões</button></div>');
+      marcarAlvoTutorial(body, '[data-cm-guia-secundarias]');
+    }
   }
+
+  document.addEventListener('cw-tutorial-secundarias-pronto', () => {
+    if (modal.classList.contains('aberto') && !modal.inert) render();
+  });
 
   modal.addEventListener('click', (e) => {
     const t = e.target.closest('button, [data-cm-cap]');
@@ -836,6 +856,10 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
       return;
     }
     if (tratarCliqueTutorialModo(t.dataset, { save: getSave(), salvar, aoFechar: () => render() })) return;
+    if (t.dataset.cmGuiaSecundarias) {
+      fecharResultado(); fecharModal('modal-campanha-mini'); window.regiaoExp?.abrir('descanso');
+      return;
+    }
     if (t.dataset.cmVoltar) {
       if (voltarOrigem) { fecharResultado(); fecharModal('modal-campanha-mini'); return; }
       if (visao === 'mapa') { visao = 'capitulos'; renderCapitulos(); }
@@ -902,7 +926,7 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
       return;
     }
     if (t.dataset.cmRapida) {
-      if (abrirPendenciaTutorial({ luta:true })) return;
+      if (abrirPendenciaTutorial({ luta:true }) || mostrarLicaoDomadorMini(getSave(), salvar)) return;
       const fase = FASES_CAMPANHA_POR_ID[t.dataset.cmRapida];
       const r = batalhaRapidaCampanhaMini(getSave(), t.dataset.cmRapida);
       if (!r.ok) { mostrarToast?.(r.motivo || 'Batalha rápida indisponível.'); atualizarRecursosTop(); return; }
@@ -934,6 +958,7 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
     render();
     abrirModal('modal-campanha-mini');
     if (destino) voltarBtn.focus({ preventScroll: true });
+    mostrarLicaoDomadorMini(getSave(), salvar);
     return true;
   }
 

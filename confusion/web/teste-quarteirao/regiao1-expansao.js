@@ -1894,6 +1894,10 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     observadorRefugio?.disconnect();
     observadorRefugio = null;
     $('#exp-corpo').innerHTML = h;
+    if (save().idle?.campanhaMini?.tutorialSecundariasPendente) {
+      if (painel === 'descanso') marcarAlvoTutorial(modal, descPop === 'missoes' ? '[data-desc-missoes="1"]' : '[data-ref-guia-missoes]');
+      if (painel === 'missoes' && aba !== 1) marcarAlvoTutorial(modal, '[data-aba="1"]');
+    }
     const quadroEquipe = modal.querySelector('[data-tema-equipe]');
     if (quadroEquipe) {
       const tema = temaDeEquipe(quadroEquipe.dataset.temaEquipe);

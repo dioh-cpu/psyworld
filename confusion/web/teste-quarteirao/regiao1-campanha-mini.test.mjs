@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { licaoDomadorMiniPendente } from './regiao1-tutorial-domador-mini.js';
 import {
   ENERGIA_CFG,
   CAPITULOS_CAMPANHA_MINI,
@@ -393,7 +394,7 @@ test('1-1: todo inicial de uma conta nova vence as duas ondas sozinho no automá
   const { formaDoEncontro } = await import('./regiao1-batalha-tela.js');
   const { atorAtual, decidir, executar, criarRng } = await import('./regiao1-estrategia-regras.js');
   const fase = CAPITULOS_CAMPANHA_MINI[0].fases[0];
-  assert.deepEqual(fase.ondas.map((onda) => onda.map(([especie]) => especie)), [['Xistolim'], ['Tatuveludo']]);
+  assert.deepEqual(fase.ondas.map((onda) => onda.map(([especie]) => especie)), [['Xistolim'], ['Tatuveludo', 'Xistolim']]);
   for (const { especie } of INICIAIS) {
     const save = prepararContaNova(criarEstadoInicial(), { inicial: especie, agora: 10_000_000 });
     assert.equal(save.idle.equipe.length, 1);
@@ -649,4 +650,69 @@ test('aliado de linhagem dos Reinos 1 e 2 entra na batalha com a arte da própri
   // Linhas com nome por forma (iniciais, Reinos 3–12) mantêm a arte da espécie.
   assert.equal(arteDaFormaAliado('Ignavor', 2), null);
   assert.equal(arteDaFormaAliado('Grifinho', 1), null);
+});
+
+test('1-1: Sementil solo Nv.5 ou Nv.6 carrega a Suprema com dois ataques e consegue 3★', async () => {
+  const { prepararContaNova } = await import('./regiao1-conta.js');
+  const { formaDoEncontro } = await import('./regiao1-batalha-tela.js');
+  const { estadoSupremaMini, INDICE_SUPREMA_MINI } = await import('./regiao1-mini-suprema.js');
+  const { atorAtual, decidir, executar, criarRng } = await import('./regiao1-estrategia-regras.js');
+  const fase = FASES_CAMPANHA_POR_ID['1-1'];
+  assert.equal(fase.condicaoEstrela3.tipo, 'suprema');
+  assert.deepEqual(fase.ondas.map((onda) => onda.length), [1, 2]);
+  assert.ok(fase.ondas.flat().every(([, nivel, , op]) => nivel === 1 && op.forma === 1));
+  for (const nivel of [5, 6]) {
+    for (let semente = 1; semente <= 100; semente++) {
+      const rng = criarRng(semente * 8137);
+      const [m] = prepararContaNova(criarEstadoInicial(), { inicial: 'Sementil', agora: 1000 }).idle.equipe;
+      const sementil = criarUnidade({ ...m, id:'a0', lado:'a', nivel, curvaNivelMiniPiloto:true, baseClasseMini:true });
+      const ondas = fase.ondas.map((onda, w) => onda.map(([especie, nv, el, op], i) => {
+        const f = formaDoEncontro(especie, nv, op, 1);
+        return criarUnidade({ id:`w${w}-${i}`, especie:f.especie, lado:'i', nivel:nv,
+          elemento:f.substituido ? undefined : el, bonus:op.bonus, curvaNivelMiniPiloto:true });
+      }));
+      const b = criarBatalha([sementil], ondas[0], { ondas:ondas.slice(1), campanhaMini:true });
+      let ataques = 0, usada = false;
+      while (!b.fim) {
+        const u = atorAtual(b);
+        if (!u) continue;
+        if (u.lado === 'i') { executar(b, decidir(b, u, rng), rng); continue; }
+        const liberada = estadoSupremaMini(sementil).liberada;
+        if (!usada) assert.equal(liberada, ataques >= 2);
+        if (!usada && liberada) {
+          usada = true;
+          executar(b, { tipo:'habilidade', idx:INDICE_SUPREMA_MINI }, rng);
+        } else {
+          ataques++;
+          executar(b, { tipo:'atacar' }, rng);
+        }
+      }
+      assert.equal(usada, true, `Sem turno para Suprema · Nv.${nivel}, semente ${semente}`);
+      assert.equal(resumoBatalha(b).supremasUsadas, 1);
+      assert.equal(avaliarEstrelasFase(fase,b).total, 3);
+    }
+  }
+});
+
+test('Mini: só a primeira derrota real apresenta a dica, sem alterar XP nem perder a marca ao recarregar', () => {
+  const s = novoSave();
+  const simular = (save, resumo, batalhaId, op) =>
+    concluirFaseCampanhaMini(save, '1-1', resumo, { batalhaId, ...op });
+  const fuga = simular(s, { venceu: false, derrota: false }, 'fuga');
+  assert.equal(fuga.primeiraDerrota, false);
+  const derrota = resumoBatalha({ aliados: [], fim: 'derrota' });
+  assert.equal(simular(s, derrota, 'previa', { previa: true }).primeiraDerrota, false);
+  assert.notEqual(s.idle.campanhaMini.dicaPrimeiraDerrotaVista, true);
+  const primeira = simular(s, derrota, 'primeira');
+  assert.equal(primeira.primeiraDerrota, true);
+  assert.equal(primeira.premios.xpFormacao, fuga.premios.xpFormacao);
+  const restaurado = desserializarEstado(serializarEstado(s));
+  assert.equal(restaurado.idle.campanhaMini.dicaPrimeiraDerrotaVista, true);
+  assert.equal(licaoDomadorMiniPendente(restaurado), true);
+  restaurado.idle.campanhaMini.licaoDomadorMiniPendente = false;
+  assert.equal(licaoDomadorMiniPendente(desserializarEstado(serializarEstado(restaurado))), false);
+  assert.equal(licaoDomadorMiniPendente(novoSave()), false);
+  assert.equal(simular(restaurado, derrota, 'segunda').primeiraDerrota, false);
+  assert.equal(simular(restaurado, derrota, 'primeira').jaPago, true);
+  assert.equal(simular(novoSave(), derrota, 'outro-save').primeiraDerrota, true);
 });
