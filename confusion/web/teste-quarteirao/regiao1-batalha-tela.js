@@ -67,7 +67,7 @@ const POSICOES_RETRATO = {
   a: [[36, 53], [35, 80], [14, 52], [14, 78]],
   i: [[64, 53], [65, 80], [86, 52], [86, 78]],
 };
-const ESCALA_EVOLUCAO = [1, 1.12, 1.24];
+const ESCALA_EVOLUCAO = [1, 1.12, 1.24, 1.24];
 const COR_ELEMENTO = {
   fogo: '#ffa478', agua: '#83cfff', planta: '#a0e38a', terra: '#e5ba87', luz: '#ffe395',
   trevas: '#c6a9ff', neutro: '#e2d6de', lutador: '#ff9d9c', voador: '#a9cbff',
@@ -918,6 +918,8 @@ export function criarTelaBatalha() {
     const atributosDomadorMini = c.campanhaMini ? bonusAtributosDomadorMini(c.save) : null;
     const al = c.aliados.slice(0, LIMITE_ALIADOS).map((m, i) => {
       const u = prepararAliadoDaArena(m, i, c, papeis, atributosDomadorMini);
+      // A Arena de Teste pode exibir uma F4 provisória sem alterar o cálculo ou o save.
+      if (c.arenaDeTeste === true && m.formaFase === 4) u.formaVisual = 4;
       if (ehBrilhante(m)) u.brilhante = true;
       if (Number.isInteger(m.vaga)) u.vaga = m.vaga;
       if (c.campanhaMini) {

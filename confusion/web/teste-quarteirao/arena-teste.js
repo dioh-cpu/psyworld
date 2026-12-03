@@ -4,10 +4,13 @@ import { resolverAnimacaoArena } from './regiao1-poses.js';
 import { formaEfetiva } from './regiao1-progressao.js';
 import { NOME_ELEMENTO } from '../core.js';
 
-const previa = (nome, slug) => ({
-  nome, arte: `assets/confusion/animacoes/${slug}-f3/perfil.webp`, formaOrigem: 3, prototipo: true,
+const previa = (nome, slug, forma = 3) => ({
+  nome, arte: `assets/confusion/animacoes/${slug}-f${forma}/perfil.webp`, formaOrigem: forma, prototipo: true,
 });
-const novidades = [previa('Corvessério', 'corvesserio'), previa('Coffrimorde', 'coffrimorde')];
+const novidades = [
+  previa('Corvessério', 'corvesserio'), previa('Coffrimorde', 'coffrimorde'),
+  previa('Carvalhópio Oracular', 'carvalhopio-oracular', 4),
+];
 const canonico = entradasCodex({});
 const catalogo = [...novidades, ...entradasCodexComEvolucoes(canonico).flatMap((e) =>
   e.formas?.length > 1 ? e.formas.map((f) => ({ ...e, nomeCanonico: e.nome,
@@ -67,7 +70,7 @@ iniciar.addEventListener('click', () => {
   tela.abrir({
     titulo: 'Arena de Teste · 1×4', sub: e.nome + (e.prototipo ? ' · Kit provisório' : ''),
     aliados: [{ especie, nivel: nv, formaFase: e.forma, arte: e.arte || undefined }],
-    inimigos, campanhaMini: true, previaHudMini302: true, auto: false, semente: 421, semShiny: true,
+    inimigos, campanhaMini: true, previaHudMini302: true, arenaDeTeste: true, auto: false, semente: 421, semShiny: true,
     resultadoDireto: true, autoContinuar: () => true,
     arena: 'assets/confusion/interface/estrategia/reinos/01/arena-chefe.webp',
     extraTopo: () => `<button type="button" data-ver-marcha="1" aria-pressed="${marcha}" ${temMarcha ? '' : 'disabled'}>${temMarcha ? (marcha ? 'Ver Idle' : 'Ver caminhada') : 'Sem caminhada'}</button><button type="button" data-trocar-onirico="1">Selecionar outros Oníricos</button>`,
@@ -91,4 +94,5 @@ iniciar.addEventListener('click', () => {
   menu.inert = true;
   q('[data-trocar-onirico]')?.focus({ preventScroll: true });
 });
+busca.value = new URLSearchParams(location.search).get('onirico') || '';
 filtrar();

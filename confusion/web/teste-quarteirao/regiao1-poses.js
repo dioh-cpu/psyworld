@@ -163,6 +163,11 @@ const LOOPS_VALE_ARENA = new Map([
 ]);
 
 export function resolverAnimacaoArena(especie, acao, direcao, forma) {
+  if (especie === 'Carvalhópio Oracular') {
+    if (forma !== 4 || acao !== 'idle' || !['direita', 'esquerda'].includes(direcao)) return null;
+    return { url: '../../../assets/confusion/animacoes/carvalhopio-oracular-f4/idle-direita.webm',
+      espelhar: direcao === 'esquerda', fallbackSimetrico: null, exigirAlfa: true, pilotoVale: true };
+  }
   const previa = { Coffrimorde: 'coffrimorde', 'Corvessério': 'corvesserio' }[especie];
   if (previa) {
     if (forma !== 3 || !['idle', 'andar'].includes(acao) || !['direita', 'esquerda'].includes(direcao)) return null;
