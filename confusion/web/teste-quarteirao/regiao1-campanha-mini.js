@@ -85,6 +85,13 @@ const CSS_CM = `
 .cm-guia-interativo{flex:none;padding:5px 12px;background:#142033;border-bottom:1px solid #facc15;font-size:12px;color:#fff3e7}
 .cm-btn{background:url('../../../assets/confusion/interface/kit-v2/botao-secundario-normal.png') center / 100% 100% no-repeat,#221836;border:1px solid rgba(243,194,122,.28);color:#fff3e7;border-radius:8px;padding:6px 12px;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap;text-shadow:0 1px 2px rgba(0,0,0,.85)}
 .cm-previa{text-decoration:none;display:inline-flex;align-items:center;min-height:34px;box-sizing:border-box}
+.cm-tutorial-pocao{box-sizing:border-box;max-width:min(92vw,460px);max-height:90dvh;overflow:auto;padding:20px;color:#fff3dc;background:#20172e;border:2px solid #e1b875;border-radius:14px}
+.cm-tutorial-pocao::backdrop{background:#0b0715c9}
+.cm-tutorial-pocao h2{font:700 clamp(19px,4vw,25px)/1.15 Georgia,serif;margin:0 0 10px}
+.cm-tutorial-pocao p{font:14px/1.5 system-ui;margin:0 0 16px}
+.cm-tutorial-pocao form{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}
+.cm-tutorial-pocao .cm-btn{min-height:44px}
+.cm-tutorial-pocao .pri::before{content:"↓";display:inline-block;margin-right:.5em;color:#fff1a1;font-weight:900}
 .cm-btn[data-cm-hud-piloto]{min-height:44px;white-space:nowrap;border:1px solid #6087a5;background:#142638;color:#e4f3ff}
 .cm-btn[data-cm-hud-piloto][aria-pressed="true"]{border-color:#90eadc;background:#174343;color:#eafffb}
 .cm-btn[data-cm-hud-piloto]:focus-visible{outline:2px solid #a9eaff;outline-offset:2px}
@@ -512,17 +519,43 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
     return mostrar;
   }
 
-  function abrirPendenciaTutorial() {
+  function abrirPendenciaTutorial({ luta = false, atalhoEquipe = false } = {}) {
     const etapa = etapaTutorialInterativo(getSave());
     if (etapa === 'invocacao_11') {
       window.regiaoExp?.abrir('oniricos', 0, 'campanhaMini');
       return true;
     }
-    if (etapa === 'pocao') {
+    if (etapa !== 'pocao') return false;
+    if (atalhoEquipe) {
       window.regiaoExp?.abrir('equipe', 0, 'campanhaMini');
       return true;
     }
-    return false;
+    if (!luta) return false;
+    mostrarTutorialPocao();
+    return true;
+  }
+
+  function mostrarTutorialPocao() {
+    if (document.getElementById('cm-tutorial-pocao')?.open) return;
+    const caixa = document.createElement('dialog');
+    caixa.id = 'cm-tutorial-pocao';
+    caixa.className = 'cm-tutorial-pocao';
+    caixa.setAttribute('aria-labelledby', 'cm-tutorial-pocao-titulo');
+    caixa.setAttribute('aria-describedby', 'cm-tutorial-pocao-texto');
+    caixa.innerHTML = `<h2 id="cm-tutorial-pocao-titulo">🧪 Use sua primeira poção de XP</h2>
+      <p id="cm-tutorial-pocao-texto">Antes de lutar de novo, abra a Equipe, escolha um Onírico e use a poção de XP que você ganhou na primeira vitória. A Campanha Mini fica aberta no mesmo lugar.</p>
+      <form method="dialog">
+        <button type="submit" class="cm-btn" value="voltar">Voltar ao mapa</button>
+        <button type="submit" class="cm-btn pri" value="equipe" autofocus>Abrir Equipe</button>
+      </form>`;
+    caixa.addEventListener('keydown', (e) => { if (e.key === 'Escape') e.stopPropagation(); });
+    caixa.addEventListener('close', () => {
+      const escolha = caixa.returnValue;
+      caixa.remove();
+      if (escolha === 'equipe') abrirPendenciaTutorial({ atalhoEquipe:true });
+    }, { once:true });
+    document.body.append(caixa);
+    caixa.showModal();
   }
 
   let repeticao = null;
@@ -694,7 +727,7 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
       onRepetir: () => iniciarLuta(fase.id),
       rotuloVoltar: pendencia ? (ensinarInvocacao ? 'Resgatar 10 invocações grátis' : 'Abrir Equipe') : '🗺️ Mapa',
       destaqueVoltar: pendencia,
-      onVoltar: () => { pararRepeticao(); if (!abrirPendenciaTutorial()) renderMapa(); },
+      onVoltar: () => { pararRepeticao(); if (!abrirPendenciaTutorial({ atalhoEquipe:true })) renderMapa(); },
     });
     if (liberarRepeticao) montarRepeticaoNoResultado(overlay, fase, save, suspenderAutoProxima);
   }
@@ -706,7 +739,7 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
 
   function iniciarLuta(faseId, { repetirAuto = false } = {}) {
     if (!repetirAuto) pararRepeticao();
-    if (abrirPendenciaTutorial()) return;
+    if (abrirPendenciaTutorial({ luta:true })) return;
     if (batalhaBloqueando?.()) { mostrarToast?.('Já existe uma batalha em andamento.'); return; }
     const save = getSave();
     // Chefe shiny só na repetição de fase já vencida (DESIGN_SHINY.md).
@@ -869,7 +902,7 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
       return;
     }
     if (t.dataset.cmRapida) {
-      if (abrirPendenciaTutorial()) return;
+      if (abrirPendenciaTutorial({ luta:true })) return;
       const fase = FASES_CAMPANHA_POR_ID[t.dataset.cmRapida];
       const r = batalhaRapidaCampanhaMini(getSave(), t.dataset.cmRapida);
       if (!r.ok) { mostrarToast?.(r.motivo || 'Batalha rápida indisponível.'); atualizarRecursosTop(); return; }
