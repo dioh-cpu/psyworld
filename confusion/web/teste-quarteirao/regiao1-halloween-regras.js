@@ -40,12 +40,18 @@ const dia = (d) => new Date(`${d}T00:00:00`);
 export const eventoAtivo = (agora = new Date(), ed = EDICAO) => agora >= dia(ed.inicio) && agora < new Date(dia(ed.fim).getTime() + 86400000);
 
 // ---------- tickets ----------
-export function comprarPacote(save, confirmado) {
+export function comprarPacote(save, confirmado, quantidade = BANNER_HW.pacote.tickets) {
   if (!halloweenCapitulo8Concluido(save)) return { ok: false, bloqueado: true, motivo: AVISO_BANNER_HALLOWEEN };
-  const h = hwDe(save), { tickets, diamantes } = BANNER_HW.pacote;
-  if (!confirmado) return { ok: false, precisaConfirmar: true, motivo: `Comprar ${tickets} Tickets de Halloween por ${diamantes}💎?` };
+  if (!Number.isInteger(quantidade) || quantidade < 1 || quantidade > BANNER_HW.pacote.tickets) {
+    return { ok: false, motivo: 'Escolha de 1 a 10 tickets.' };
+  }
+  const diamantes = quantidade * BANNER_HW.pacote.diamantes / BANNER_HW.pacote.tickets;
+  if (!confirmado) return { ok: false, precisaConfirmar: true, motivo: `Comprar ${quantidade} Tickets de Halloween por ${diamantes}💎?` };
   if ((save.recompensas?.diamantes || 0) < diamantes) return { ok: false, motivo: `Faltam diamantes (${diamantes}💎).` };
-  save.recompensas.diamantes -= diamantes; h.tickets += tickets; return { ok: true, tickets: h.tickets };
+  const h = hwDe(save);
+  save.recompensas.diamantes -= diamantes;
+  h.tickets = (Number(h.tickets) || 0) + quantidade;
+  return { ok: true, tipo: 'tematico', tickets: h.tickets, saldo: h.tickets, ticketsGanhos: quantidade, custoDiamantes: diamantes };
 }
 
 // ---------- banner: a posição no contador define a garantia daquela invocação ----------

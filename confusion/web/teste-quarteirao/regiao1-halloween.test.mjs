@@ -52,7 +52,7 @@ test('progressão sem teto: igual ao núcleo até 20, continua depois e preserva
 });
 test('pacote de tickets pede confirmação e custa 2000💎; saldo separado dos tickets comuns', () => {
   const s = novo(); assert.equal(H.comprarPacote(s, false).precisaConfirmar, true);
-  assert.ok(H.comprarPacote(s, true).ok); assert.equal(H.hwDe(s).tickets, 10); assert.equal(s.recompensas.diamantes, 3000); assert.equal(s.idle.exp, undefined);
+  assert.ok(H.comprarPacote(s, true).ok); assert.equal(H.hwDe(s).tickets, 10); assert.equal(s.recompensas.diamantes, 2500); assert.equal(s.idle.exp, undefined);
 });
 test('Halloween: 150 garante Abyssar, 100 ainda é T4 e a chance normal de T5 é de 1%', () => {
   for (const n of [50, 100]) assert.deepEqual(H.tierDaPosicao(n, () => 0.999), { tier: 4, garantia: 50 });

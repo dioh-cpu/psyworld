@@ -1,3 +1,4 @@
+import { abrirCompraTicketsBanner } from './regiao1-compra-tickets-banner-ui.js';
 import { ehBrilhanteRevelado, garantirEstiloMolduraShiny } from './regiao1-revelacao-brilhante.js';
 import { formaExibidaDoIndividuo } from './regiao1-nomes-formas.js';
 import { rotuloChanceBrilhanteBanner } from './regiao1-banner-chances.js';
@@ -208,7 +209,7 @@ export function iniciarHalloween({ getSave, salvar, mostrarToast, abrirModal, fe
             <div class="hw-acoes">
               <button class="btn-sec" data-inv="1" ${h.tickets >= 1 ? '' : 'disabled'}>Invocar ×1</button>
               <button class="btn-pri" data-inv="10" ${h.tickets >= 10 ? '' : 'disabled'}>Invocar ×10</button>
-              ${confirmar === 'pacote' ? `<button class="btn-pri" data-pacote-ok="1">Confirmar ${BANNER_HW.pacote.tickets}t (${BANNER_HW.pacote.diamantes}💎)</button><button class="btn-sec" data-cancelar="1">Cancelar</button>` : `<button class="btn-sec" data-pacote="1">+${BANNER_HW.pacote.tickets} tickets (${BANNER_HW.pacote.diamantes}💎)</button>`}
+              <button type="button" class="btn-sec" data-hw-comprar-ticket="1">Comprar tickets</button>
             </div>
           </div>
         </div>
@@ -372,8 +373,12 @@ export function iniciarHalloween({ getSave, salvar, mostrarToast, abrirModal, fe
       render(); return;
     }
     if (d.reverHw) { revelarHW(); return; }
-    if (d.pacote) { confirmar = 'pacote'; render(); return; }
-    if (d.pacoteOk) { const r = H.comprarPacote(save(), true); mostrarToast(r.ok ? `+${BANNER_HW.pacote.tickets} Tickets de Halloween.` : r.motivo, 2800); confirmar = null; salvar(); if (r.ok) atualizarHud(); render(); return; }
+    if (d.hwComprarTicket !== undefined) {
+      if (H.halloweenCapitulo8Concluido(save())) {
+        abrirCompraTicketsBanner({ save: save(), saldoAtual: save, salvar, render, atualizarHud, tipo: 'tematico' });
+      }
+      return;
+    }
     if (d.dif) { dif = Number(d.dif); render(); return; }
     if (t.id === 'hw-auto') { autoAvancar = t.checked; return; }
     if (d.hwRapida) {

@@ -1,6 +1,7 @@
 import { objetivoComposicaoMini } from './regiao1-mini-objetivo-time.js';
 import { bonusCodex } from './regiao1-codex-bonus.js';
 import { CHANCE_T5_BANNER_PCT } from './regiao1-banner-chances.js';
+import { BANNER_HW } from './regiao1-halloween-dados.js';
 // Regras puras da Expansão 1: banner/tickets, contratos da Guilda, Calabouço com Sanidade, Crise da cidade e Herói × Vilão.
 // O estado fica em save.idle.exp. Cada recompensa é paga uma única vez (marcadores em exp.concedidos / contratos / hv).
 import { criarRng, criarUnidade, criarBatalha, atorAtual, executar, decidir, LIMITE_ALIADOS } from './regiao1-estrategia-regras.js';
@@ -8,7 +9,7 @@ import { MARCOS, MISSOES_HISTORIA, CONTRATOS, CONTRATOS_DIARIOS_GRUPOS, CALABOUC
 import { REINOS } from '../reinos.js';
 import { ESPECIES, ELEMENTO_DA_ESPECIE, LINHAS, LINHAS_REINOS } from '../species.js';
 import { gestaoDe, avancar as avancarGestao, configurarTaxaProducaoFazenda } from './regiao1-gestao-regras.js';
-import { darPocao, hwDe } from './regiao1-halloween-regras.js';
+import { darPocao, hwDe, comprarPacote as comprarPacoteHalloween } from './regiao1-halloween-regras.js';
 import { aplicarXp, estrelasIniciais, classeDaEspecie } from './regiao1-progressao.js';
 import { ganharXpPasse } from './regiao1-passe-regras.js';
 import { ehShiny, sortearShiny } from './regiao1-mutacao-regras.js';
@@ -162,24 +163,38 @@ export const CATALOGO_BANNERS = {
   semanal:    { id: 'semanal',    nome: 'Banner Semanal',    cadencia: 'semanal', chanceT5Pct: CHANCE_T5_BANNER_PCT.semanal,    custoLote10: 2000, custoUnitario: 200, rollsGratisDia: 0 },
   quinzenal:  { id: 'quinzenal',  nome: 'Banner Quinzenal',  cadencia: 'quinzenal', chanceT5Pct: CHANCE_T5_BANNER_PCT.quinzenal,  custoLote10: 2000, custoUnitario: 200, rollsGratisDia: 0 },
   mensal:     { id: 'mensal',     nome: 'Banner Mensal (Passe)', cadencia: 'mensal', chanceT5Pct: CHANCE_T5_BANNER_PCT.mensal, dePasse: true, custoLote10: 2000, custoUnitario: 200, rollsGratisDia: 0 },
-  tematico:   { id: 'tematico',   nome: 'Banner Temático',   cadencia: 'tematico', chanceT5Pct: CHANCE_T5_BANNER_PCT.sazonal,   custoLote10: 2000, custoUnitario: 200, rollsGratisDia: 0, temas: ['halloween', 'natal', 'ano_novo', 'pascoa'] },
+  tematico:   { id: 'tematico',   nome: 'Banner Sazonal · Halloween', cadencia: 'tematico', chanceT5Pct: CHANCE_T5_BANNER_PCT.sazonal, custoLote10: BANNER_HW.pacote.diamantes, custoUnitario: BANNER_HW.pacote.diamantes / BANNER_HW.pacote.tickets, rollsGratisDia: 0, temas: ['halloween', 'natal', 'ano_novo', 'pascoa'] },
 };
 
-export function comprarPacoteBanner(save, tipo = 'permanente') {
-  const cfg = CATALOGO_BANNERS[tipo];
+const CARTEIRA_TICKET_BANNER = Object.freeze({
+  permanente: 'tickets', semanal: 'ticketsSemanais', quinzenal: 'ticketsQuinzenais', mensal: 'ticketsMensais',
+});
+
+export function saldoTicketsBanner(save, tipo) {
+  if (tipo === 'tematico') return Number(save.idle?.hw?.tickets) || 0;
+  const carteira = Object.hasOwn(CARTEIRA_TICKET_BANNER, tipo) ? CARTEIRA_TICKET_BANNER[tipo] : null;
+  if (!carteira) return 0;
+  const e = save.idle?.exp;
+  return (Number(e?.[carteira]) || 0) + (tipo === 'permanente' ? 0 : Number(e?.ticketsPorBanner?.[tipo]) || 0);
+}
+
+export function comprarPacoteBanner(save, tipo = 'permanente', quantidade = 10) {
+  const cfg = Object.hasOwn(CATALOGO_BANNERS, tipo) ? CATALOGO_BANNERS[tipo] : null;
   if (!cfg) return { ok: false, motivo: 'Tipo de banner inválido.' };
-  save.recompensas = save.recompensas || { gold: 0, diamantes: 0, xp: 0 };
-  if ((save.recompensas.diamantes || 0) < cfg.custoLote10) {
-    return { ok: false, motivo: `Faltam diamantes (${cfg.custoLote10}💎 para 10 invocações).` };
+  if (!Number.isInteger(quantidade) || quantidade < 1 || quantidade > 10) {
+    return { ok: false, motivo: 'Escolha de 1 a 10 tickets.' };
   }
-  save.recompensas.diamantes -= cfg.custoLote10;
+  if (tipo === 'tematico') return comprarPacoteHalloween(save, true, quantidade);
+  const custoDiamantes = cfg.custoUnitario * quantidade;
+  if ((save.recompensas?.diamantes || 0) < custoDiamantes) {
+    return { ok: false, motivo: `Faltam diamantes (${custoDiamantes}💎 para ${quantidade} ticket(s)).` };
+  }
+  const saldo = saldoTicketsBanner(save, tipo) + quantidade;
   const e = expDe(save);
-  if (tipo === 'permanente') e.tickets = (e.tickets || 0) + 10;
-  else {
-    e.ticketsPorBanner ||= {};
-    e.ticketsPorBanner[tipo] = (e.ticketsPorBanner[tipo] || 0) + 10;
-  }
-  return { ok: true, tipo, custoDiamantes: cfg.custoLote10, ticketsGanhos: 10 };
+  e[CARTEIRA_TICKET_BANNER[tipo]] = saldo;
+  if (tipo !== 'permanente' && e.ticketsPorBanner) delete e.ticketsPorBanner[tipo];
+  save.recompensas.diamantes -= custoDiamantes;
+  return { ok: true, tipo, custoDiamantes, ticketsGanhos: quantidade, saldo };
 }
 
 // ---- Invocações grátis diárias: +10 por dia (meia-noite local), acumulam até 100 se não forem usadas ----

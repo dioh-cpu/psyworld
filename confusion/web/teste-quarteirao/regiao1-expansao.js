@@ -1,3 +1,4 @@
+import { abrirCompraTicketsBanner } from './regiao1-compra-tickets-banner-ui.js';
 import { formaExibidaDoIndividuo } from './regiao1-nomes-formas.js';
 import { prepararArteBanner } from './regiao1-banner-enquadramento.js';
 import { rotuloChanceBrilhanteBanner } from './regiao1-banner-chances.js';
@@ -1101,6 +1102,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
               <span class="inv-marco">Total: <b>${e.pulls || 0}</b></span>
             </div>
             <div class="inv-acoes">
+              ${invocacaoTutorial ? "" : '<button type="button" class="btn-sec" data-inv-comprar-ticket="1">Comprar tickets</button>'}
               <button class="btn-sec" data-invocar="1" ${!invocacaoTutorial && gInv.saldo + e.tickets >= 1 ? '' : 'disabled'}>Invocar ×1${gInv.saldo >= 1 ? ' (grátis)' : ''}</button>
               ${invocacaoTutorial ? '' : `<button class="btn-pri" data-invocar="10" ${gInv.saldo + e.tickets >= 10 ? '' : 'disabled'}>Invocar ×10${gInv.saldo >= 10 ? ' (grátis)' : ''}</button>`}
             </div>
@@ -2201,6 +2203,12 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       descPop = d.descPop || null;
       render();
       if (guiaMissoes) modal.querySelector(descPop === 'missoes' ? '[data-desc-missoes="2"]' : '[data-ref-guia-missoes]')?.focus({ preventScroll: true });
+      return;
+    }
+    if (d.invComprarTicket !== undefined) {
+      if (etapaTutorialInterativo(save()) !== 'invocacao_11') {
+        abrirCompraTicketsBanner({ save: save(), saldoAtual: save, salvar, render });
+      }
       return;
     }
     if (d.invCapa !== undefined) { verCapaInv = !verCapaInv; render(); return; }
