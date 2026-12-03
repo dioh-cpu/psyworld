@@ -571,6 +571,7 @@ export function registrarMarco(save, tipo, dados = {}) {
 
 const PREFIXO_MARCO_INVOCACOES = 'marco_invocacoes_permanentes_';
 const PASSO_MARCO_INVOCACOES = 50;
+const TICKETS_POR_MARCO_INVOCACOES = 10;
 
 function totalInvocacoesPermanentes(save) {
   const total = Number(save?.idle?.exp?.pulls);
@@ -579,7 +580,7 @@ function totalInvocacoesPermanentes(save) {
 
 function ultimoMarcoInvocacoesResgatado(m) {
   const meta = m.marcoInvocacoesPermanentesResgatado;
-  return Number.isSafeInteger(meta) && meta >= 100 && meta % PASSO_MARCO_INVOCACOES === 0 ? meta : 50;
+  return Number.isSafeInteger(meta) && meta >= PASSO_MARCO_INVOCACOES && meta % PASSO_MARCO_INVOCACOES === 0 ? meta : 0;
 }
 
 function definirMarcoInvocacoes(meta, qtd) {
@@ -588,7 +589,7 @@ function definirMarcoInvocacoes(meta, qtd) {
     categoria: 'Invocações',
     titulo: `Realize ${meta} invocações no Banner Permanente${qtd > 1 ? ` · ${qtd} marcos acumulados` : ''}`,
     meta,
-    premio: { ticketsPermanentes: 5 * qtd },
+    premio: { ticketsPermanentes: TICKETS_POR_MARCO_INVOCACOES * qtd },
   };
 }
 
@@ -605,7 +606,7 @@ function listarMarcoInvocacoes(save, m) {
 function coletarMarcoInvocacoes(save, marcoId) {
   const sufixo = marcoId.slice(PREFIXO_MARCO_INVOCACOES.length);
   const meta = Number(sufixo);
-  if (!Number.isSafeInteger(meta) || String(meta) !== sufixo || meta < 100 || meta % PASSO_MARCO_INVOCACOES !== 0) {
+  if (!Number.isSafeInteger(meta) || String(meta) !== sufixo || meta < PASSO_MARCO_INVOCACOES || meta % PASSO_MARCO_INVOCACOES !== 0) {
     return { ok: false, motivo: 'Marco não encontrado.' };
   }
   const m = missoesDe(save);

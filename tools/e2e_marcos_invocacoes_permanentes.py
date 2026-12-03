@@ -27,7 +27,7 @@ with sync_playwright() as p:
         page.evaluate("""() => {
             const s=window.regiao1.save();
             s.idle.exp.tut.trilha_interativa='concluido';
-            s.idle.exp.pulls = 150;
+            s.idle.exp.pulls = 31;
             s.idle.exp.tickets = 3;
             (s.idle.hw ||= {}).total=250;
             document.body.classList.remove('cw-primeira-entrada');
@@ -39,16 +39,31 @@ with sync_playwright() as p:
             page.locator('#modal-exp [data-desc-missoes="0"]').click()
             return page.locator('#modal-exp .mis-marcos')
         mod=marcos()
-        card=mod.locator('.mis-marco').filter(has_text='Realize 150 invocações no Banner Permanente')
-        expect(card).to_contain_text('+10 Tickets')
-        expect(card).to_contain_text('2 marcos acumulados')
+        primeiro=mod.locator('.mis-marco').filter(has_text='Realize 50 invocações no Banner Permanente')
+        expect(primeiro).to_contain_text('31/50')
+        expect(primeiro).to_contain_text('+10 Tickets Permanentes')
+        expect(primeiro.locator('[data-mis-coletar]')).to_have_count(0)
+        page.evaluate("""async () => {
+            const s=window.regiao1.save();
+            const {invocarMultiplo}=await import('./regiao1-exp-regras.js');
+            s.idle.exp.gratis={saldo:19,dia:1e9};
+            if (invocarMultiplo(s, 10, () => .4).qtd !== 10) throw Error('Falhou a invocação em lote');
+            for (let i=0;i<9;i++) if (invocarMultiplo(s, 1, () => .4).qtd !== 1)
+                throw Error('Falhou a invocação individual');
+            window.regiao1.salvar();
+            window.regiaoExp.abrir('descanso');
+        }""")
+        mod=marcos()
+        expect(primeiro).to_contain_text('50/50')
         mod.locator('[data-mis-coletar-tudo]').click()
         assert page.evaluate('window.regiao1.save().idle.exp.tickets')==13
-        expect(mod.locator('.mis-marco').filter(has_text='Realize 200 invocações')).to_contain_text('150/200')
+        segundo=mod.locator('.mis-marco').filter(has_text='Realize 100 invocações')
+        expect(segundo).to_contain_text('50/100')
         page.reload()
         page.locator('#modal-exp.aberto [data-refugio]').wait_for()
         mod=marcos()
         assert page.evaluate('window.regiao1.save().idle.exp.tickets')==13
-        expect(mod.locator('[data-mis-coletar="marco_invocacoes_permanentes_150"]')).to_have_count(0)
-        print(w,h,'150 pulls acumulados → 10 Tickets; Coletar tudo, próximo marco 200 e reload sem duplicar',flush=True)
+        expect(segundo).to_contain_text('50/100')
+        expect(mod.locator('[data-mis-coletar="marco_invocacoes_permanentes_50"]')).to_have_count(0)
+        print(w,h,'31/50 → 50, +10 Tickets, próximo marco 100 e reload sem duplicar',flush=True)
         page.close()
