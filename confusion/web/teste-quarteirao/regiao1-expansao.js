@@ -1,4 +1,4 @@
-import { molduraUnicaDoTier } from './regiao1-molduras-tier.js';
+import { corMolduraDoTier } from './regiao1-molduras-tier.js';
 import { renderRecursosHud } from './regiao1-recursos-hud.js';
 import { apresentacaoElemento, marcaElemento } from './regiao1-icone-elemento.js';
 import { previaEquipamentoMini } from './regiao1-ficha-equip-mini.js';
@@ -609,14 +609,13 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     #modal-exp .eq-palco-leitura .eq-sheet-left h4::after { content:""; height:1px; flex:1; background:linear-gradient(90deg,#dfb67c,transparent); }
     #modal-exp .eq-palco-leitura .eq-sheet-stat { margin:0; padding:3px 1px; border-bottom-color:#d1ac7036; line-height:1.12; font-size:clamp(11px,1.17vw,16px); }
     #modal-exp .eq-palco-leitura .eq-sheet-stat :is(i,b) { color:var(--eq-dourado); font-style:normal; }
-    #modal-exp .eq-palco-leitura .eq-sheet-roster .eq-col { background:linear-gradient(100deg,#1c202c,#0c111d); border-color:transparent; padding:3px; }
+    #modal-exp .eq-palco-leitura .eq-sheet-roster .eq-col { background:linear-gradient(100deg,#1c202c,#0c111d); border-color:var(--eq-card-tier) !important; flex:0 0 auto; padding:3px; }
+    #modal-exp .eq-palco-leitura .eq-roster-info > small { display:block; overflow-wrap:anywhere; }
     #modal-exp .eq-palco-leitura .eq-roster-info > b { white-space:normal; overflow-wrap:anywhere; color:#fff1db; font:700 clamp(11px,1.46vw,20px)/1 Georgia,serif; }
-    #modal-exp .eq-palco-leitura .eq-sheet-roster .eq-col.em-foco { background:linear-gradient(90deg,#143053,#102546); border-color:transparent; box-shadow:none; }
+    #modal-exp .eq-palco-leitura .eq-sheet-roster .eq-col.em-foco { background:linear-gradient(90deg,#143053,#102546); border-color:var(--eq-card-tier) !important; box-shadow:none; }
     #modal-exp .eq-palco-leitura .eq-sheet-roster .eq-retrato { position:relative; width:100%; aspect-ratio:1; overflow:hidden; border:0; border-radius:6px; background:radial-gradient(ellipse at center,#3d4864,#101523); box-sizing:border-box; }
-    #modal-exp .eq-palco-leitura .eq-retrato[data-eq-centro] > img:not([data-moldura-tier]) { position:absolute; inset:0; }
+    #modal-exp .eq-palco-leitura .eq-retrato[data-eq-centro] > img { position:absolute; inset:0; }
     #modal-exp .eq-palco-leitura .eq-retrato img { display:block; width:100%; height:100%; object-fit:contain; object-position:center; }
-    #modal-exp[data-tela="equipe"] .eq-moldura-palco { position:absolute; inset:0; z-index:2; pointer-events:none; }
-    #modal-exp[data-tela="equipe"] :is(.eq-retrato,.eq-moldura-palco) > img[data-moldura-tier] { position:absolute; inset:0; width:100%; height:100%; max-width:none; max-height:none; object-fit:fill; transform:none; filter:none; pointer-events:none; }
 
     #modal-exp .eq-palco-leitura .eq-hab-lista { list-style:none; padding:0; margin:0; display:grid; gap:3px; }
     #modal-exp .eq-palco-leitura .eq-hab-lista > li { border-bottom:1px solid #d3b58248; padding:2px 0; display:grid; align-items:center; grid-template-columns:clamp(28px,4.2vw,64px) minmax(0,1fr); gap:clamp(4px,1vw,12px); overflow-wrap:anywhere; line-height:1.12; }
@@ -1249,9 +1248,9 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     const col = visiveis.map((m) => {
       const sel = m.uid === emFoco?.uid;
       const tier = tierDaUnidade(m), est = estrelasDaUnidade(m);
-      return `<div class="mini eq-col${sel ? ' em-foco' : ''}">
+      return `<div class="mini eq-col${sel ? ' em-foco' : ''}" style="--eq-card-tier:${corMolduraDoTier(tier)}">
         <button class="eq-col-focus" data-eq-foco="${esc(m.uid)}" aria-label="Selecionar ${esc(m.especie)}" aria-pressed="${sel ? 'true' : 'false'}">
-        <div class="eq-retrato" data-eq-centro${attrsPalcoBrilhante(m)}><img src="${esc(formaCatalogoEquipe(m) ? arteCatalogoEquipe(m) : (retratoEquipe(m.especie) ? IMG(retratoEquipe(m.especie)) : arteCatalogoEquipe(m)))}" alt="" loading="lazy"><img data-moldura-tier src="${IMG(molduraUnicaDoTier(tier))}" alt="" aria-hidden="true"></div>
+        <div class="eq-retrato" data-eq-centro${attrsPalcoBrilhante(m)}><img src="${esc(formaCatalogoEquipe(m) ? arteCatalogoEquipe(m) : (retratoEquipe(m.especie) ? IMG(retratoEquipe(m.especie)) : arteCatalogoEquipe(m)))}" alt="" loading="lazy"></div>
         <span class="eq-roster-info"><b style="color:${apresentacaoElemento(m.elemento || ELEMENTO_DA_ESPECIE[m.especie]).cor}">${esc(m.especie)}</b><small>${marcaElemento(m.elemento || ELEMENTO_DA_ESPECIE[m.especie])}</small><small>Nv.${m.nivel || 1} · <span style="color:${COR_TIER[tier] || '#cbd5e1'}">T${tier}</span> · ${badgeEstrelas(est, true)}</small></span>
         </button><button class="btn-sec eq-col-ficha" data-ficha-abrir="${m.uid}" aria-label="Abrir ficha de ${esc(m.especie)}">Ficha</button>
       </div>`;
@@ -1290,7 +1289,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       </section>
       <section class="eq-sheet-panel eq-sheet-stage" aria-label="Retrato de corpo inteiro e equipamentos do Onírico">
         <div class="eq-gear-col">${pecas.slice(0,2).join('')}</div>
-        <div class="eq-sheet-art" data-eq-enquadrar="1"${emFoco ? attrsPalcoBrilhante(emFoco) : ''}>${emFoco ? `<img src="${esc(ladoFoco.src)}" alt="${esc(emFoco.especie)}" loading="eager" data-eq-lado${ladoFoco.espelhar ? ' data-ref-espelhar="1"' : ''}><span class="eq-moldura-palco" aria-hidden="true"><img data-moldura-tier src="${IMG(molduraUnicaDoTier(ff.tier))}" alt=""></span>` : '<span>Selecione um Onírico</span>'}</div>
+        <div class="eq-sheet-art" data-eq-enquadrar="1"${emFoco ? attrsPalcoBrilhante(emFoco) : ''}>${emFoco ? `<img src="${esc(ladoFoco.src)}" alt="${esc(emFoco.especie)}" loading="eager" data-eq-lado${ladoFoco.espelhar ? ' data-ref-espelhar="1"' : ''}>` : '<span>Selecione um Onírico</span>'}</div>
         <div class="eq-gear-col">${pecas.slice(2).join('')}</div>
         ${emFoco ? `<button type="button" class="btn-pri eq-gear-auto" data-eq-auto-equipar="1" data-rel-rec="${esc(emFoco.uid)}" title="Equipar as relíquias recomendadas neste Onírico">Auto equipar</button>` : ''}
         ${emFoco ? `<button class="btn-sec eq-leitura-ficha" data-ficha-abrir="${esc(emFoco.uid)}">${etapaTutorialInterativo(save()) === 'pocao' ? 'Abrir ficha e usar poção' : 'Ficha &amp; Evolução'}</button>` : ''}
