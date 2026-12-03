@@ -112,6 +112,8 @@ const DEF_CALABOUCOS = [
     nome: 'Pico Glacial',
     elementos: ['gelo', 'veneno'],
     chefe: 'Hidra Gélida',
+    // Reserva visual até haver um sprite próprio de Hidra Gélida; não altera a espécie de combate.
+    arteChefe: 'assets/monsters/serpe-do-abismo/sprite-front.png',
     mecanica: 'Congela aliados lentos e espalha toxina glacial que escala a cada rodada.',
     conjuntosExclusivos: ['muralha', 'imunidade'],
   },
@@ -139,7 +141,7 @@ function montarInimigosCalabouco(def, nivelNum) {
   const e1 = pool[nivelNum % pool.length] || ['Brasinha', def.elementos[0]];
   const e2 = pool[(nivelNum + 1) % pool.length] || e1;
   return [
-    [def.chefe, nivel + 4, def.elementos[0], { chefe: true, nome: def.chefe, bonus: { hp: 2.1, atk: 0.25, def: 0.2 } }],
+    [def.chefe, nivel + 4, def.elementos[0], { chefe: true, nome: def.chefe, bonus: { hp: 2.1, atk: 0.25, def: 0.2 }, ...(def.arteChefe ? { arte: def.arteChefe } : {}) }],
     [e1[0], nivel, e1[1], { forma: nivel <= 40 ? 1 : nivel <= 80 ? 2 : 3 }],
     [e2[0], nivel, e2[1], { forma: nivel <= 40 ? 1 : nivel <= 80 ? 2 : 3 }],
   ];
@@ -152,7 +154,7 @@ export const CALABOUCOS_CATALOGO = DEF_CALABOUCOS.map((def) => {
     conjuntos,
     arteEntrada: `assets/confusion/interface/calaboucos/${def.id}/entrada.webp`,
     arenaChefe: `assets/confusion/interface/calaboucos/${def.id}/arena-chefe.webp`,
-    arteChefe: `assets/confusion/interface/calaboucos/${def.id}/chefe.png`,
+    arteChefe: def.arteChefe || `assets/confusion/interface/calaboucos/${def.id}/chefe.png`,
     icone: `assets/confusion/interface/calaboucos/${def.id}/icone.png`,
     niveis: Array.from({ length: CALABOUCOS_CFG.maxNiveis }, (_, idx) => {
       const nivel = idx + 1;
