@@ -1,9 +1,6 @@
-// Ícones exclusivos das habilidades de batalha, desenhados em SVG (sem arquivos de imagem).
-// Cada habilidade compõe: motivo principal (1ª palavra do nome com desenho próprio), motivo secundário (2ª palavra,
-// em selo no canto), selo da espécie para nomes "… de <Espécie>", cor do elemento, fundo variado pelo nome,
-// marcas de alcance (área) e de recarga (pontos). A combinação é única por habilidade; o teste
-// regiao1-habilidade-icones.test.mjs garante que nenhuma assinatura se repete no catálogo.
-// Apresentação apenas: não altera kit, elemento ou efeitos.
+// Ilustração vetorial do HUD: silhueta legível, gesto do golpe e cor elemental.
+// A identidade do kit/efeito não muda. Imagens ilustradas da Suprema Elemental
+// ainda têm precedência no HUD; o SVG é arte própria para as demais ações.
 
 const norm = (v) => String(v ?? '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 const hash = (s) => { let h = 2166136261; for (const c of String(s)) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
@@ -28,7 +25,8 @@ export const ACENTO_ELEMENTO = {
 const ALIAS_ELEMENTO = { sombra: 'trevas', sombras: 'trevas', noturno: 'trevas', escuridao: 'trevas', diurno: 'luz', normal: 'neutro', vento: 'voador', ar: 'voador' };
 export function acentoDoElemento(elemento) {
   const k = norm(elemento);
-  return ACENTO_ELEMENTO[k] || ACENTO_ELEMENTO[ALIAS_ELEMENTO[k]] || ACENTO_ELEMENTO.neutro;
+  const id = Object.hasOwn(ALIAS_ELEMENTO, k) ? ALIAS_ELEMENTO[k] : k;
+  return Object.hasOwn(ACENTO_ELEMENTO, id) ? ACENTO_ELEMENTO[id] : ACENTO_ELEMENTO.neutro;
 }
 
 // Motivos desenhados numa caixa de 64×64. `class="f"` recebe preenchimento translúcido da cor do elemento.
@@ -143,6 +141,10 @@ function motivoDaPalavra(w) { for (const [re, m] of PALAVRAS) if (re.test(w)) re
 
 // Desenhos fixos para habilidades que não vêm do catálogo de nomes.
 const ESPECIAIS = {
+  facada: { principal: 'lamina', secundario: 'corte' },
+  perseguicao: { principal: 'investida', secundario: 'vento' },
+  hora_terror: { principal: 'caveira', secundario: 'lua' },
+  mini_suprema_abyssar: { principal: 'caveira', secundario: 'explosao', suprema: true },
   atacar: { principal: 'garra', fundo: 0, basico: true },
   defender: { principal: 'escudo', fundo: 1, basico: true },
   mini_suprema_guerreiro: { principal: 'lamina', secundario: 'explosao', suprema: true },
@@ -160,16 +162,7 @@ function motivoPorMecanica(h) {
   return h.distancia ? 'raio' : 'corte';
 }
 
-const FUNDOS = [
-  () => '<path d="M32 2v8M32 54v8M2 32h8M54 32h8M10.8 10.8l5.6 5.6M47.6 47.6l5.6 5.6M53.2 10.8l-5.6 5.6M16.4 47.6l-5.6 5.6"/>',
-  () => '<circle cx="32" cy="32" r="28"/><circle cx="32" cy="32" r="22" stroke-dasharray="2 4"/>',
-  () => `<path d="${poligono(32, 32, 30, 4)}"/>`,
-  () => `<path d="${poligono(32, 32, 29, 6, 0)}"/>`,
-  () => '<path d="M3 13V3h10M51 3h10v10M61 51v10H51M13 61H3V51"/>',
-  () => `<circle cx="32" cy="32" r="27" stroke-dasharray="1 6.07" stroke-width="3"/>`,
-  () => `<path d="${estrela(32, 32, 31, 24, 8)}"/>`,
-  () => '<path d="M4 32 32 4l28 28-28 28z" stroke-dasharray="6 4"/>',
-];
+const VARIACOES_FUNDO = 8;
 
 // Selo da espécie para nomes "Habilidade de <Espécie>": polígono + marca interna, escolhidos pelo nome da espécie.
 function seloEspecie(especie) {
@@ -181,25 +174,13 @@ function seloEspecie(especie) {
   return { chave: `${lados}.${marca}.${giro}`, svg: `<g class="selo"><path class="s" d="${poligono(54, 54, 8.5, lados, giro)}"/>${interno}</g>` };
 }
 
-function pontos(cd) {
-  const n = cd >= 5 ? 3 : cd >= 3 ? 2 : cd >= 1 ? 1 : 0;
-  let s = '';
-  for (let i = 0; i < n; i++) s += `<path class="f" d="${poligono(6 + i * 7, 6, 2.6, 4)}"/>`;
-  return { n, svg: s };
-}
-
-const ESCALA_SECUNDARIO = 0.36;
-function camadaSecundaria(m) {
-  // selo redondo no canto inferior direito, com o motivo secundário em miniatura
-  const k = ESCALA_SECUNDARIO, x = 64 - 64 * k - 1, y = 64 - 64 * k - 1;
-  return `<g class="sec"><circle class="s" cx="${r1(x + 32 * k)}" cy="${r1(y + 32 * k)}" r="${r1(32 * k + 2)}"/><g transform="translate(${r1(x)} ${r1(y)}) scale(${k})" stroke-width="4">${MOTIVOS[m]}</g></g>`;
-}
+const pontos = (cd) => cd >= 5 ? 3 : cd >= 3 ? 2 : cd >= 1 ? 1 : 0;
 
 /** Analisa a habilidade e devolve as peças do ícone (usado também pelo teste de unicidade). */
 export function composicaoHabilidade(hab = {}, elemento) {
   const id = norm(hab.id || hab.nome);
   const el = norm(hab.elemento || elemento) || 'neutro';
-  const esp = ESPECIAIS[id];
+  const esp = Object.hasOwn(ESPECIAIS, id) ? ESPECIAIS[id] : null;
   const nome = norm(hab.nome || hab.id).replace(/[^a-z0-9 ]/g, ' ');
   const palavras = nome.split(/\s+/).filter(Boolean);
   let principal = esp?.principal || null, secundario = esp?.secundario || null, especie = null;
@@ -216,7 +197,7 @@ export function composicaoHabilidade(hab = {}, elemento) {
   }
   const duplo = !esp && palavras.some((w) => /^(duplo|dupla|oito|laminas|estilhacos|geodos)$/.test(w));
   const area = !esp?.basico && (hab.alvo === 'todos' || hab.alvo === 'aliados');
-  const fundo = esp?.fundo ?? hash(nome + '|' + el) % FUNDOS.length;
+  const fundo = esp?.fundo ?? hash(nome + '|' + el) % VARIACOES_FUNDO;
   const espelho = !esp && Boolean((hash(nome) >> 5) & 1) && !['coracao', 'escudo', 'sino', 'vela', 'coroa', 'caveira', 'torre'].includes(principal);
   const cd = esp?.basico ? 0 : (hab.cd || 0);
   return { id, elemento: el, principal, secundario, especie, duplo, area, fundo, espelho, cd, suprema: Boolean(esp?.suprema || hab.supremaMini), basico: Boolean(esp?.basico) };
@@ -225,24 +206,67 @@ export function composicaoHabilidade(hab = {}, elemento) {
 /** Assinatura visual: duas habilidades com a mesma assinatura teriam ícones idênticos. */
 export function assinaturaIcone(c) {
   const selo = c.especie ? seloEspecie(c.especie).chave : '';
-  return [c.elemento, c.principal, c.secundario || '', selo, c.duplo ? 'D' : '', c.area ? 'A' : '', c.fundo, c.espelho ? 'E' : '', pontos(c.cd).n, c.suprema ? 'S' : ''].join('|');
+  return [c.elemento, c.principal, c.secundario || '', selo, c.duplo ? 'D' : '', c.area ? 'A' : '', c.fundo, c.espelho ? 'E' : '', pontos(c.cd), c.suprema ? 'S' : ''].join('|');
 }
 
-/** SVG completo do ícone + cor do elemento. */
+// São quatro cenas independentes, não recolorações do mesmo símbolo. Os acentos
+// creme deixam fio dos golpes, olhos da máscara e centelhas legíveis a ~30 px.
+const ABYSSAR = {
+  facada: {
+    acento: '#d78eff', sombra: '#32134d',
+    cena: '<path fill="#743397" opacity=".57" d="M2 53C26 55 48 40 60 17 58 35 43 56 8 62z"/><path fill="#edbcff" stroke="#ffeed1" d="M55 7c-2 10-6 22-15 30l-12 9-8-7 11-15C37 16 46 9 55 7Z"/><path fill="#8033a7" stroke="none" d="M54 8 28 44l12-10c7-7 11-16 14-26Z"/><path stroke="#2a0f3d" stroke-width="4" d="m15 34 16 14m-8-7-11 14"/><path stroke="#e7adff" d="m11 57 5 4m-9-10 6 6m23-40 8-8"/><path fill="#f24d8e" stroke="none" d="M38 43c-1 6-6 7-6 12 0 4 8 4 8-1 0-3-2-5-2-11Z"/>',
+  },
+  perseguicao: {
+    acento: '#b388ff', sombra: '#241348',
+    cena: '<path fill="#6334ae" opacity=".54" d="M3 53c18-8 26-18 31-31l11 6C36 48 24 59 6 62Z"/><path stroke="#b98aef" stroke-width="3.6" d="m3 36 18-8M5 47l16-8m-1 18 9-7"/><path fill="#c995ff" stroke="#f6ddff" d="m17 40 11-11-4-10 12 4 6-14 5 10 9 9 5 11-11 5-11-5-9 13-6-4 4-9-11 1Z"/><path fill="#421856" stroke="none" d="m42 15-6 13 9-3 9 8-8-3-8 8-7-3 3 7 5-2 11 5 10-5-5-8-7-10Z"/><path stroke="#fff0fd" stroke-width="2.8" d="m46 29 5 2"/><path stroke="#f6aaed" d="m46 47 8-3 5-4"/>',
+  },
+  hora_terror: {
+    acento: '#c782ff', sombra: '#291244',
+    cena: '<path fill="#6b2ca3" opacity=".69" d="M5 51 2 25l9 2 3-13 7 2L32 5l10 12 8-3 3 14 9-3-3 26-10-6-9 8-8 7-9-7-9-8Z"/><path stroke="#efb3ff" d="m7 43 8-15 4 4 3-13m35 24-8-15-4 4-3-13"/><path fill="#e7ccfa" stroke="#f8e6ed" d="M32 14c-14 0-20 13-14 25 2 4 6 4 6 7l4 8 4-4 4 4 5-9 5-7c6-12 0-24-14-24Z"/><path fill="#31114b" stroke="none" d="m20 29 10 4-4 7c-5-1-6-5-6-11Zm24 0-10 4 4 7c5-1 6-5 6-11Zm-12 9-3 7h6Z"/><path stroke="#b85dff" stroke-width="2.4" d="m22 32 4 3m16-3-4 3"/>',
+  },
+  mini_suprema_abyssar: {
+    acento: '#ff705f', sombra: '#681526',
+    cena: '<path fill="#ad1f39" opacity=".69" d="M4 46c5-18 12-25 25-27l-8-15 15 9 16-9-7 15c9 3 14 13 15 29l-9-7-7 9-8-7-7 12-6-10-7 8-4-11-8 4Z"/><path fill="#ffc1ae" stroke="#fff2d8" d="M47 9c-1 18-6 27-19 38l-6-6C35 30 42 21 47 9Z"/><path fill="#ee513b" stroke="none" d="M45 14c-6 15-13 22-21 30l4 3C36 40 44 29 45 14Z"/><path stroke="#34202a" stroke-width="5" d="m18 38 12 10m-6-4-9 13"/><path stroke="#ffd89c" d="M3 35c7 2 12 0 16-4m21 16c8-3 15-10 18-16M12 13l6 8m38-9-4 7"/><path fill="#e94d46" stroke="#ffb46d" d="m36 48 12 2-6 3 5 7-12-4-6 4 2-7-6-5Z"/>',
+  },
+};
+const TOM = {
+  fogo:'#692421', agua:'#173c61', planta:'#214e33', terra:'#573220', luz:'#634518', trevas:'#3b225d',
+  neutro:'#445060', lutador:'#602e28', voador:'#1d504a', veneno:'#435512', psiquico:'#5a285b', inseto:'#515422',
+  pedra:'#514939', fantasma:'#332b66', eletrico:'#584d16', gelo:'#225464', dragao:'#611e32', aco:'#394a60', fada:'#663049',
+};
+// Trajetória ampla atrás do motivo (e não selo à frente). Dá para ler função
+// sem depender da cor: abertura lateral, escudo, cura/auréola ou golpe diagonal.
+function gesto(hab, c) {
+  if (hab.tipo === 'cura') return '<path d="M8 40c8 12 40 17 48-4M13 22c4-7 11-11 19-13M48 20l5-7m4 8 5-1"/>';
+  if (hab.tipo === 'apoio') return '<path d="M5 42 15 17l17-9 17 9 10 25M9 48l8 6m30 0 8-6"/>';
+  if (c.area) return '<path d="M7 38c1 13 18 19 29 17 11-2 22-8 24-19M45 12l9 4m-42 4 9-7"/>';
+  if (hab.distancia) return '<path d="M4 47 29 26M4 55l22-15m20-23 9-8m-3 14 8-7"/>';
+  return '<path d="M5 50C25 49 45 31 59 12M8 58c11-2 18-6 22-9M45 17l12-8"/>';
+}
+
+/** Arte (fallback vetorial) e cor de moldura; nenhuma dependência de emoji. */
 export function iconeHabilidade(hab = {}, elemento) {
   const c = composicaoHabilidade(hab, elemento);
-  const luz = acentoDoElemento(c.elemento);
-  const mot = MOTIVOS[c.principal] || MOTIVOS.corte;
-  const corpo = c.duplo
-    ? `<g opacity=".55" transform="translate(-7 -6) scale(.86)">${mot}</g><g transform="translate(9 9) scale(.86)">${mot}</g>`
-    : mot;
-  const espelhar = c.espelho ? ' transform="matrix(-1 0 0 1 64 0)"' : '';
-  const area = c.area ? '<g class="area"><path d="M4 22a30 30 0 0 0 0 20M60 22a30 30 0 0 1 0 20M22 60a30 30 0 0 0 20 0"/></g>' : '';
-  const sec = c.secundario ? camadaSecundaria(c.secundario) : '';
-  const selo = c.especie && !c.secundario ? seloEspecie(c.especie).svg : '';
-  const seloCanto = c.especie && c.secundario ? seloEspecie(c.especie).svg.replace('<g class="selo">', '<g class="selo" transform="translate(0 -44)">') : '';
-  const svg = '<svg class="hab-ic" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
-    + '<style>.f{fill:currentColor;fill-opacity:.3}.s{fill:#1a0f24;stroke-width:1.6}.fundo{opacity:.28;stroke-width:1.4}.area{opacity:.75;stroke-width:2.2}</style>'
-    + `<g class="fundo">${FUNDOS[c.fundo]()}</g>${area}<g class="mot"${espelhar}>${corpo}</g>${sec}${selo}${seloCanto}<g class="pips">${pontos(c.cd).svg}</g></svg>`;
-  return { svg, luz, composicao: c };
+  const especial = Object.hasOwn(ABYSSAR, c.id) ? ABYSSAR[c.id] : null;
+  const luz = especial?.acento || acentoDoElemento(c.elemento);
+  const tom = especial?.sombra || (Object.hasOwn(TOM, c.elemento) ? TOM[c.elemento] : TOM.neutro);
+  const base = '<svg class="hab-ic" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">';
+  if (especial) return { svg: base + `<path fill="${tom}" opacity=".76" d="M2 35C3 21 15 11 31 11c17 0 29 12 31 24-1 15-14 26-30 26C15 61 2 51 2 35Z"/><g stroke="${luz}" stroke-width="1.9">${especial.cena}</g></svg>`, luz, composicao: c };
+
+  const primary = MOTIVOS[c.principal] || MOTIVOS.corte;
+  // Sem IDs SVG compartilhados e sem <style> global. O preenchimento via
+  // currentColor fica restrito às superfícies da silhueta deste ícone.
+  const tint = (s, cor) => s.replace(/class="f"/g, `fill="${cor}"`);
+  const n = hash(c.id + '|' + (hab.nome || '')) % 11;
+  const fundo = `<path fill="${tom}" opacity=".72" d="M3 ${34+n/3}C6 17 19 11 34 10c16 1 27 13 27 26-1 14-12 24-29 25C15 61 4 51 3 36Z"/>`;
+  const aura = `<g stroke="${luz}" opacity=".60" stroke-width="2.3">${gesto(hab,c)}</g>`;
+  const secondary = c.secundario
+    ? `<g transform="translate(${[22,26,30][n%3]} ${[1,7,13][n%3]}) scale(.47)" stroke-width="3.6" opacity=".84" stroke="${luz}">${tint(MOTIVOS[c.secundario], tom)}</g>` : '';
+  const esp = c.espelho ? 'matrix(-1 0 0 1 64 0)' : '';
+  const corpo = (cor) => c.duplo
+    ? `<g transform="translate(0 0) scale(.78)">${tint(primary, tom)}</g><g transform="translate(11 11) scale(.78)">${tint(primary, cor)}</g>`
+    : tint(primary, cor);
+  // Contorno escuro e recorte de luz no lado de cima: leitura em placas claras e escuras.
+  const main = `<g transform="${esp} translate(4 4) scale(.875)"><g stroke="#16101f" stroke-width="5">${corpo(tom)}</g><g stroke="${luz}" stroke-width="2.85">${corpo(tom)}</g><g stroke="#fff4df" stroke-width="1.25" opacity=".75" transform="translate(-0.75 -0.8)">${corpo('none')}</g></g>`;
+  return { svg: base + fundo + aura + secondary + main + '</svg>', luz, composicao: c };
 }

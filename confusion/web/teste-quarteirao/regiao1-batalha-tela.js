@@ -170,6 +170,11 @@ const CSS = `
 .arena .tb-onda b { font: 800 clamp(20px, 5vh, 34px) Georgia, serif; color: #fde68a; text-shadow: 0 2px 6px #000, 0 0 14px #f59e0b88; letter-spacing: .04em; }
 @keyframes tb-onda { 0% { opacity: 0; scale: .7; } 25% { opacity: 1; scale: 1.05; } 80% { opacity: 1; scale: 1; } 100% { opacity: 0; } }
 .arena .un.andando .un-fig { animation: tb-andar .32s ease-in-out infinite alternate; }
+@media (orientation:landscape) and (min-height:300px) {
+  #tela-batalha[data-previa-hud-mini-302].arena .tb-campo > .un[data-formacao-solo] {
+    top:min(var(--mini-y),calc(100% - clamp(104px,17dvh,150px) - env(safe-area-inset-bottom,0px)));
+  }
+}
 @keyframes tb-andar { from { translate: 0 0; } to { translate: 6px -5px; } }
 /* A câmera acompanha a equipe: só o chão desliza no eixo X; as vagas ficam fixas. */
 .arena .tb-fundo-ondas { position:absolute; inset:0 -4%; pointer-events:none; background-position:center; background-size:cover; background-repeat:no-repeat; }
@@ -452,9 +457,14 @@ export function criarArena(host, { artes = {} } = {}) {
   function vagaDe(u) { if (Number.isInteger(u.vaga)) return u.vaga; const lista = u.lado === 'a' ? b.aliados : b.inimigos; return Math.max(0, lista.indexOf(u)); }
   function criarNo(u, entrando) {
     const vaga = vagaDe(u);
-    const [x, altura] = POSICOES[u.lado][vaga];
-    const [xDesktop, alturaDesktop] = POSICOES_DESKTOP[u.lado][vaga];
-    const [xRetrato, alturaRetrato] = POSICOES_RETRATO[u.lado][vaga];
+    // Formação de um não usa as coordenadas de uma fileira 4×4: a vaga
+    // real permanece a mesma, mas o único corpo ocupa o centro do seu lado.
+    const lista = u.lado === 'a' ? b.aliados : b.inimigos;
+    const solo = b.campanhaMini && lista.length === 1 && (u.lado === 'a' || !b.esperaI.length);
+    const xSolo = u.lado === 'a' ? 32 : 68;
+    const [x, altura] = solo ? [xSolo, 68] : POSICOES[u.lado][vaga];
+    const [xDesktop, alturaDesktop] = solo ? [xSolo, 68] : POSICOES_DESKTOP[u.lado][vaga];
+    const [xRetrato, alturaRetrato] = solo ? [xSolo, 68] : POSICOES_RETRATO[u.lado][vaga];
     const frente = vaga % 2 === 1;
     const sprite = spriteNoCampo(u, opArt);
     const elemento = Object.hasOwn(NOME_ELEMENTO, u.elemento) ? u.elemento : 'neutro';
@@ -466,6 +476,11 @@ export function criarArena(host, { artes = {} } = {}) {
     el.style.setProperty('--posicao-y', `${altura}%`);
     el.style.setProperty('--posicao-x-desktop', `${xDesktop}%`);
     el.style.setProperty('--posicao-y-desktop', `${alturaDesktop}%`);
+    if (solo) {
+      el.dataset.formacaoSolo = '1';
+      el.style.setProperty('--mini-x', `${xSolo}%`);
+      el.style.setProperty('--mini-y', '68%');
+    }
     if (host.hasAttribute('data-previa-hud-mini-302')) {
       el.dataset.formaFase = String(sprite.forma || 1);
       el.dataset.vaga = String(vaga); // preserva vagas vazias e a posição dos reforços
@@ -714,7 +729,12 @@ export function criarArena(host, { artes = {} } = {}) {
       : `<div class="tb-ativo ${atual.lado}"><img src="${caminhoU(atual, opArt)}"${attrsBrilhante(atual.brilhante ? atual : null)} alt=""><div class="tb-ativo-info"><b title="${nome}">${nome}</b><span class="tb-ativo-hp" aria-hidden="true"><i style="width:${pctHp}%"></i></span><small>${hp} / ${atual.hpMax} HP</small></div></div>`;
     if (!u) { base.innerHTML = ativo + (hudNovo ? '<span class="tb-hab-sep" aria-hidden="true"></span>' : '') + `<span class="tb-aguarde">${atual.lado === 'i' ? 'Turno do inimigo…' : 'Atacando automaticamente…'}</span>`; return; }
     if (hudNovo) { base.innerHTML = ativo + painelHabilidadesMini(u, manual); return; }
-    const glifo = (h) => `<i>${h.icone || '✨'}</i>`;
+    const glifo = (h) => {
+      const ic = iconeHabilidade(h, u.elemento);
+      const classe = 'style="display:inline-block;width:32px;height:32px;line-height:0" aria-hidden="true"';
+      const img = h.arteSuprema?.icone ? `<img src="../../../${esc(h.arteSuprema.icone)}" style="width:100%;height:100%;object-fit:contain" alt="">` : ic.svg;
+      return `<i ${classe}>${img}</i>`;
+    };
     const btn = (h, i) => {
       const sup = h.supremaMini ? estadoSupremaMini(u) : null;
       const rc = sup?.recarga ?? (u.cd?.[i] || 0);
@@ -726,8 +746,8 @@ export function criarArena(host, { artes = {} } = {}) {
       }
       return `<button data-hab="${i}" ${manual && !bloq ? '' : 'disabled'} class="${!bloq && i === 1 ? 'dest' : ''}" title="${esc(h.nome)}">${glifo(h)}${esc(h.nome)}<small>⟳ recarga ${h.cd}${rc ? ` · aguarde ${rc}` : ''}</small>${rc ? `<span class="rc">${rc}</span>` : ''}</button>`;
     };
-    const simples = (acao, nome, icone) => `<button data-acao="${acao}" class="basico" ${manual ? '' : 'disabled'}>${glifo({ icone })}${esc(nome)}<small>sem recarga</small></button>`;
-    base.innerHTML = ativo + `<div class="tb-hab">${simples('atacar', 'Atacar', '⚔️')}${u.kit.map(btn).join('')}${simples('defender', 'Defender', '🛡️')}</div>`;
+    const simples = (acao, nome) => `<button data-acao="${acao}" class="basico" ${manual ? '' : 'disabled'}>${glifo({ id: acao, nome })}${esc(nome)}<small>sem recarga</small></button>`;
+    base.innerHTML = ativo + `<div class="tb-hab">${simples('atacar', 'Atacar')}${u.kit.map(btn).join('')}${simples('defender', 'Defender')}</div>`;
   }
   // Painel de habilidades do HUD da Mini: placa com ícone exclusivo (regiao1-habilidade-icones.js), nome curto embaixo
   // e o estado (recarga, suprema carregando, silêncio) desenhado sobre a placa. O texto completo fica no aria-label/title.
