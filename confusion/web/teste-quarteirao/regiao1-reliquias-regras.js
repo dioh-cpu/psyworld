@@ -487,6 +487,16 @@ export function desequiparReliquia(save, uid, parte) {
   return { ok: true, uid, parte };
 }
 
+export function desequiparTodasReliquias(save, uid) {
+  if (!acharUnidade(save, uid)) return { ok: false, motivo: 'Onírico não encontrado.' };
+  const r = reliquiasDe(save);
+  const slots = r.equipadas[uid];
+  const quantidade = Object.keys(PARTES_RELIQUIA).filter((parte) => Boolean(slots?.[parte])).length;
+  if (!quantidade) return { ok: false, motivo: 'Nenhuma relíquia equipada.' };
+  delete r.equipadas[uid];
+  return { ok: true, uid, quantidade };
+}
+
 export function salvarPredefinicaoReliquias(save, uid, nome = 'padrao') {
   const r = reliquiasDe(save);
   const slots = r.equipadas[uid] || {};
