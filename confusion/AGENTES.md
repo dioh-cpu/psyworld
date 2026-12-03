@@ -1,5 +1,12 @@
 # Confusion Waves — divisão de trabalho entre agentes
 
+## Varredura de regressões da Lab — 3 de dezembro de 2026
+
+- O #456 corrige a contagem visual de ovos nos espólios e a descrição de bônus de relíquias no Idle. Confirmado no Pages; sem mudança de prêmio ou multiplicadores.
+- Na arena nova em paisagem, as silhuetas da frente invadiam a fileira de trás em telas baixas, especialmente com o Abyssar em determinadas vagas. A caixa reserva uma coluna por sprite e limita a altura da frente, contabilizando o zoom do PNG. Mantém o palco solo, a orientação retrato e o combate.
+- Cobertura no Chromium com estados de teste descartáveis: oito vagas do 4×4 verificadas com PNG e vídeo em tamanhos de desktop e celular; XP no resultado da Mini e Secundárias; repetir antes da Mini; seleção e cobrança na fusão. Não equivale a uma ida jogada até o último capítulo ou auditoria de todo o catálogo.
+- Reversão: reverter somente o PR desta arena na `lab`; sem alteração de saves, dificuldade, chances ou economia.
+
 ## Sessões e entrada da Lab — 3 de dezembro de 2026
 
 - Logout online encerra a sessão nas outras abas e exige login para retomar o save vinculado, inclusive após recarregar ou ficar offline. Save preservado. Testado com provedor simulado; o ambiente público ainda não tem autenticação real configurada.
