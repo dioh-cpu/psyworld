@@ -120,9 +120,7 @@ export function iniciarAndarTorreEstrelas(save, tier, andar, { agoraMs = Date.no
   if (!andarDef) return { ok: false, motivo: 'Andar inválido.' };
   if (!torreEstrelasLiberada(save, t)) return { ok: false, motivo: `Conclua o Capítulo ${torre.liberaEmCapitulo} da Campanha Mini para liberar a ${torre.nome}.` };
   if (!andarTorreEstrelasDesbloqueado(save, t, andarDef.andar)) return { ok: false, motivo: 'Andar ainda bloqueado.' };
-  if (tentativasRestantesTorreEstrelas(save, t, agoraMs) < 1) return { ok: false, motivo: `Sem tentativas hoje nesta torre (${TORRE_ESTRELAS_CFG.tentativasPorDia} por dia).` };
-  const usadas = tentativasDoDia(save, agoraMs);
-  usadas[t] = (Number(usadas[t]) || 0) + 1;
+  if (tentativasRestantesTorreEstrelas(save, t, agoraMs) < 1) return { ok: false, motivo: `Limite de ${TORRE_ESTRELAS_CFG.tentativasPorDia} vitórias de hoje neste tier atingido.` };
   return {
     ok: true,
     batalhaId: batalhaId || `tes_${t}_${andarDef.andar}_${agoraMs}`,
@@ -146,14 +144,27 @@ export function concluirAndarTorreEstrelas(save, tier, andar, resultado = { venc
   if (!andarDef) return { ok: false, motivo: 'Andar inválido.' };
   const est = torreEstrelasDe(save);
   if (batalhaId && est.batalhasPagas[batalhaId]) return { ok: true, jaPago: true, venceu: false, premios: {} };
+  if (!andarTorreEstrelasDesbloqueado(save, t, andarDef.andar)) return { ok: false, motivo: 'Andar ainda bloqueado.' };
+  const venceu = Boolean(resultado?.venceu || resultado?.fim === 'vitoria');
+  // Liquida no dia da vitória: abrir/fugir/recarregar nunca reserva uma vaga.
+  // Revalida o limite aqui também para dois resultados iniciados com a mesma vaga.
+  const usadas = venceu ? tentativasDoDia(save, agoraMs) : null;
+  const anteriores = usadas ? (Number(usadas[t]) || 0) : 0;
   if (batalhaId) {
     est.batalhasPagas[batalhaId] = true;
     const ks = Object.keys(est.batalhasPagas);
     if (ks.length > 50) for (const k of ks.slice(0, ks.length - 50)) delete est.batalhasPagas[k];
   }
   const xpBase = Math.round(10 + andarDef.nivel * 0.6);
-  const venceu = Boolean(resultado?.venceu || resultado?.fim === 'vitoria');
-  if (!venceu) return { ok: true, venceu: false, premios: { xpFormacao: creditarXp(save, Math.round(xpBase * 0.3)) } };
+  if (!venceu) {
+    const derrota = resultado?.derrota === true || resultado?.fim === 'derrota';
+    return { ok: true, venceu: false, premios: { xpFormacao: derrota ? creditarXp(save, Math.round(xpBase * 0.3)) : 0 } };
+  }
+
+  if (anteriores >= TORRE_ESTRELAS_CFG.tentativasPorDia) {
+    return { ok: false, limiteDiario: true, motivo: 'Limite de vitórias de hoje nesta torre atingido.' };
+  }
+  usadas[t] = anteriores + 1;
 
   save.recompensas = save.recompensas || { gold: 0, diamantes: 0, xp: 0 };
   est.maiorAndar[t] = Math.max(Number(est.maiorAndar[t]) || 0, andarDef.andar);

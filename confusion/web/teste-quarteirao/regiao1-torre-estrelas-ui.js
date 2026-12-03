@@ -62,7 +62,7 @@ export function renderTorreEstrelas(save, st) {
           <ul style="margin:6px 0 0 16px;padding:0;font-size:11.5px">${inimigos}</ul>
         </div>
         <div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end">
-          <span class="tag">Tentativas hoje: <b>${tent}/${TORRE_ESTRELAS_CFG.tentativasPorDia}</b></span>
+          <span class="tag">Vitórias restantes hoje: <b>${tent}/${TORRE_ESTRELAS_CFG.tentativasPorDia}</b></span>
           <button class="btn-pri" data-tes-lutar="${tier}:${andarSel}" ${andarTorreEstrelasDesbloqueado(save, tier, andarSel) && tent > 0 ? '' : 'disabled'}>⚔️ Lutar</button>
         </div>
       </div>`
@@ -85,7 +85,7 @@ export function renderTorreEstrelas(save, st) {
       <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center">
         <b style="color:#fde68a">⭐ Torre de Estrelas</b><span style="display:flex;gap:4px;flex-wrap:wrap">${chipsFragmentos(save)}</span>
       </div>
-      <p style="margin:6px 0;font-size:12px">Estrelas só sobem com Fragmentos Míticos do mesmo tier do Onírico. Cada torre tem ${TORRE_ESTRELAS_CFG.andares} andares e ${TORRE_ESTRELAS_CFG.tentativasPorDia} tentativas por dia.</p>
+      <p style="margin:6px 0;font-size:12px">Estrelas só sobem com Fragmentos Míticos do mesmo tier do Onírico. Cada torre tem ${TORRE_ESTRELAS_CFG.andares} andares. Você pode registrar até ${TORRE_ESTRELAS_CFG.tentativasPorDia} vitórias por dia por tier.</p>
       <div style="display:flex;gap:6px;flex-wrap:wrap">${abasTier}</div>
       ${corpoTorre}
     </div>

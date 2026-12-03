@@ -138,7 +138,11 @@ test('Torre de Estrelas: 5 torres de 20 andares, T4 após cap. 1, T5 após cap. 
   const comDrop = concluirAndarTorreEstrelas(s, 1, 2, { venceu: true }, { agoraMs: agora, batalhaId: ini2.batalhaId, rng: () => 0.001 });
   assert.equal(comDrop.premios.fragmentosMiticos, 1);
   assert.equal(fragmentosMiticosDe(s)[1], 1);
-  for (let i = 0; i < 3; i++) iniciarAndarTorreEstrelas(s, 1, 1, { agoraMs: agora });
+  for (let i = 0; i < 3; i++) {
+    const r = iniciarAndarTorreEstrelas(s, 1, 1, { agoraMs: agora + i + 1 });
+    assert.equal(r.ok, true);
+    assert.equal(concluirAndarTorreEstrelas(s, 1, 1, { venceu: true }, { agoraMs: agora + i + 1, batalhaId: r.batalhaId }).venceu, true);
+  }
   assert.equal(tentativasRestantesTorreEstrelas(s, 1, agora), 0);
   assert.equal(iniciarAndarTorreEstrelas(s, 1, 1, { agoraMs: agora }).ok, false);
   assert.equal(tentativasRestantesTorreEstrelas(s, 1, agora + 86_400_000), 5);
