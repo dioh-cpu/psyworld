@@ -94,6 +94,13 @@ export const CATALOGO_DINOSSAUROS = RAW_DINOSSAUROS.map(([id, nome, elemento, cl
   descricaoArte: descArte,
 }));
 
+// Só estas espécies já são obtidas no ovo do Passe. Não registrar o catálogo de
+// arte inteiro nos pools de invocação, Torres ou Calabouços.
+export const ELENCO_OVO_PASSE_DINOSSAUROS = Object.freeze(['Tiranox', 'Tricerax', 'Veloxar', 'Pteronox']);
+const porNomeDoOvoPasse = new Map(CATALOGO_DINOSSAUROS
+  .filter((d) => ELENCO_OVO_PASSE_DINOSSAUROS.includes(d.nome)).map((d) => [d.nome, d]));
+export const dinossauroDoPasse = (especie) => porNomeDoOvoPasse.get(especie);
+
 export const DINOSSAUROS_POR_ID = Object.fromEntries(CATALOGO_DINOSSAUROS.map((d) => [d.id, d]));
 export const DINOSSAUROS_ELEMENTOS_COBERTOS = [...new Set(CATALOGO_DINOSSAUROS.map((d) => d.elemento))];
 export const DINOSSAUROS_T5_TEMPORADA = CATALOGO_DINOSSAUROS.filter((d) => d.tierBase === 5).map((d) => d.nome);

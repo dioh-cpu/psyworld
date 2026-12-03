@@ -119,3 +119,14 @@ test('Ataque básico: cooldown de 1s, melee 1 sqm, ranged 5 sqm, área 10 sqm e 
   assert.equal(escudo.acao, 'escudo');
   assert.equal(escudo.valor, 200 * CURA.suporteBasicoPct * 1.5);
 });
+
+test('Patrulha acompanha o líder até inimigos fora do alcance inicial da equipe', () => {
+  const config = {
+    aliados: [{ uid: 'a0', atk: 100, x: -24, z: -24 }],
+    inimigos: [{ uid: 'i0', hp: 35, x: 32, z: 5 }, { uid: 'i1', hp: 40, x: 10, z: 19 }],
+  };
+  const semPatrulha = simularLoop(config, { maxPassos: 300 });
+  assert.equal(semPatrulha.abates, 0);
+  const comPatrulha = simularLoop({ ...config, area: 'farm-r1' }, { maxPassos: 300 });
+  assert.ok(comPatrulha.abates >= 2);
+});

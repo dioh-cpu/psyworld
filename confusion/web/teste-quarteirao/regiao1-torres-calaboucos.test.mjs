@@ -63,6 +63,7 @@ test('Torres Elementais: 9 torres × 50 andares cobrindo os 18 elementos (sem No
   assert.equal(nivelAndarTorreElemental(100), Math.round(5 + 99 * 1.95));
 
   const s = novoSave();
+  s.idle.campanhaMini = { capitulosConcluidos: { 4: true } };
   const t0 = 86_400_000 * 50;
   // Bloqueio em fila
   assert.equal(iniciarAndarTorreElemental(s, 'chama', 2, { agoraMs: t0 }).ok, false);
@@ -112,6 +113,7 @@ test('Torres Únicas: 3×100 andares (60..200), 1×/dia/andar, Pó Único para e
   const rngNaoPossuida = () => (idxNaoPossuida + 0.1) / pool.length;
 
   // Sorteia espécie não possuída -> vira Pó Único
+  s.idle.campanhaMini = { capitulosConcluidos: { 10: true } };
   const ini = iniciarAndarTorreUnica(s, 'ascensao', 1, { agoraMs: t0, batalhaId: 'tu_1' });
   assert.equal(ini.ok, true);
   const res1 = concluirAndarTorreUnica(s, 'ascensao', 1, { venceu: true }, { agoraMs: t0, batalhaId: 'tu_1', rng: rngNaoPossuida });

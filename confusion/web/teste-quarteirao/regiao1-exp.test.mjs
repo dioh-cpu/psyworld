@@ -367,3 +367,50 @@ test('Sair do calabouço legado pela fuga preserva só ganhos acumulados antes e
   assert.equal(R.avancarSala(s,rng,'sair').ok,false);
   assert.equal(s.recompensas.gold,17);
 });
+
+test('Guilda abre pela vitória da Mini e continua disponível nos saves antigos', () => {
+  const s = novo();
+  assert.equal(R.aberto(s, 'guilda'), false);
+  s.idle.campanhaMini = { fases: { '1-1': { vencida: false } } };
+  assert.equal(R.aberto(s, 'guilda'), false);
+  s.idle.campanhaMini.fases['1-1'].vencida = true;
+  assert.equal(R.aberto(s, 'guilda'), true);
+  const legado = novo();
+  R.expDe(legado).visitouCidade = true;
+  assert.equal(R.aberto(legado, 'guilda'), true);
+  R.expDe(legado).visitouCidade = false;
+  R.expDe(legado).guilda.contratos.g1 = 'ativo';
+  assert.equal(R.aberto(legado, 'guilda'), true);
+});
+
+test('Materiais da patrulha preservam saldos de saves antigos e só respeitam o teto nos novos ganhos', () => {
+  const s = novo();
+  for (let i = 0; i < 4; i++) assert.deepEqual(R.creditarMateriaisPatrulha(s), {});
+  const fab = R.fabEstado(s);
+  Object.assign(fab.materiais, { fibra: 119, cristal: 125, leite: 8 });
+  R.expDe(s).visitouCidade = true;
+  assert.deepEqual(R.creditarMateriaisPatrulha(s), {});
+  assert.deepEqual(R.creditarMateriaisPatrulha(s), { fibra: 1 });
+  assert.deepEqual(R.creditarMateriaisPatrulha(s), {});
+  assert.deepEqual(R.creditarMateriaisPatrulha(s), {});
+  assert.equal(fab.materiais.fibra, 120);
+  assert.equal(fab.materiais.cristal, 125);
+  assert.equal(fab.materiais.leite, 8);
+  assert.deepEqual(s.recompensas, { gold: 0, diamantes: 0 });
+});
+
+test('Cadência e saldo de materiais da patrulha sobrevivem ao save e passam a validação de nuvem', () => {
+  const s = criarEstadoInicial();
+  s.conta = { uid: 'qa-guilda', nome: 'QA Guilda' };
+  garantirEstadoIdle(s);
+  s.idle.campanhaMini = { fases: { '1-1': { vencida: true } } };
+  R.creditarMateriaisPatrulha(s);
+  R.creditarMateriaisPatrulha(s);
+  R.creditarMateriaisPatrulha(s);
+  const json = serializarEstado(s);
+  assert.equal(validateSave({ game: 'confusion-waves', regiao1: JSON.parse(json), conta: s.conta }).ok, true);
+  const rec = desserializarEstado(json);
+  assert.equal(rec.idle.exp.fab.materiais.fibra, 1);
+  assert.equal(rec.idle.exp.cadenciaPatrulhaMateriais, 3);
+  assert.deepEqual(R.creditarMateriaisPatrulha(rec), { fibra: 1, cristal: 1 });
+});

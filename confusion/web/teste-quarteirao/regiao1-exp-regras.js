@@ -5,10 +5,10 @@ import { BANNER_HW } from './regiao1-halloween-dados.js';
 // Regras puras da Expansão 1: banner/tickets, contratos da Guilda, Calabouço com Sanidade, Crise da cidade e Herói × Vilão.
 // O estado fica em save.idle.exp. Cada recompensa é paga uma única vez (marcadores em exp.concedidos / contratos / hv).
 import { criarRng, criarUnidade, criarBatalha, atorAtual, executar, decidir, LIMITE_ALIADOS } from './regiao1-estrategia-regras.js';
-import { MARCOS, MISSOES_HISTORIA, CONTRATOS, CONTRATOS_DIARIOS_GRUPOS, CALABOUCO, CRISE, HV, FAB } from './regiao1-exp-dados.js';
+import { MATERIAIS_PATRULHA, MARCOS, MISSOES_HISTORIA, CONTRATOS, CONTRATOS_DIARIOS_GRUPOS, CALABOUCO, CRISE, HV, FAB } from './regiao1-exp-dados.js';
 import { REINOS } from '../reinos.js';
 import { ESPECIES, ELEMENTO_DA_ESPECIE, LINHAS, LINHAS_REINOS } from '../species.js';
-import { gestaoDe, avancar as avancarGestao, configurarTaxaProducaoFazenda } from './regiao1-gestao-regras.js';
+import { gestaoDe, avancar as avancarGestao, configurarTaxaProducaoFazenda, capacidade } from './regiao1-gestao-regras.js';
 import { darPocao, hwDe, comprarPacote as comprarPacoteHalloween } from './regiao1-halloween-regras.js';
 import { aplicarXp, estrelasIniciais, classeDaEspecie } from './regiao1-progressao.js';
 import { ganharXpPasse } from './regiao1-passe-regras.js';
@@ -73,7 +73,7 @@ export const aberto = (save, modo) => {
     case 'equipe': return true;
     case 'banner': return questFeita(save, MARCOS.banner) || e.tickets > 0 || e.pulls > 0;
     case 'cacadas': return questFeita(save, MARCOS.cacada1);
-    case 'guilda': return e.visitouCidade || questFeita(save, MARCOS.cronicas);
+    case 'guilda': return Boolean(save.idle.campanhaMini?.fases?.['1-1']?.vencida || e.visitouCidade || questFeita(save, MARCOS.cronicas) || e.fazenda || e.oficina || Object.keys(e.guilda.contratos || {}).length);
     case 'calabouco': return questFeita(save, MARCOS.calabouco);
     case 'cronicas': return questFeita(save, MARCOS.cronicas);
     case 'reinos': return Boolean(save.desbloqueios?.fazenda) || questFeita(save, MARCOS.reinos);
@@ -368,6 +368,23 @@ export function liberarFazenda(save, agora = Date.now()) {
     s.estruturas = { ...s.estruturas, cur: { tipo: 'curral', nivel: 1 }, api: { tipo: 'apiario', nivel: 1 }, gal: { tipo: 'galinheiro', nivel: 1 } };
   }
   avancarGestao(s, FAB, agoraMs);
+}
+
+// Apenas abates da patrulha ativa. O contador é persistente entre áreas e
+// sessões, sem tocar no RNG de ovos, XP ou drops, e não acumula no offline.
+export function creditarMateriaisPatrulha(save) {
+  if (!aberto(save, 'guilda')) return {};
+  const e = expDe(save);
+  const n = Math.max(0, Math.trunc(Number(e.cadenciaPatrulhaMateriais) || 0)) + 1;
+  const materiais = fabEstado(save).materiais;
+  const ganhos = {};
+  for (const [tipo, aCada] of Object.entries(MATERIAIS_PATRULHA)) {
+    if (n % aCada || materiais[tipo] >= capacidade(FAB, tipo)) continue;
+    materiais[tipo] += 1;
+    ganhos[tipo] = 1;
+  }
+  e.cadenciaPatrulhaMateriais = n % MATERIAIS_PATRULHA.cristal;
+  return ganhos;
 }
 
 // ---- Cacadas ----

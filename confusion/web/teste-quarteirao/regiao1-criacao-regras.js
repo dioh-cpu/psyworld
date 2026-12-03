@@ -202,6 +202,7 @@ export function tentarReproduzir(save, idxA, idxB, rng = Math.random, agoraMs = 
 }
 
 // ---- Evolução por Fragmentos de Sonho elementais (#59), Iniciais (T4→T4→T5) e Ficha unificada (#57 + #58 + #59) ----
+import { dinossauroDoPasse } from './regiao1-dinossauros-dados.js';
 import { LINHAS, linhaDaEspecie, ELEMENTO_DA_ESPECIE, ARTE_DA_ESPECIE } from '../species.js';
 import { REINOS } from '../reinos.js';
 import { bonusAtributosDomadorMini, criarUnidade } from './regiao1-estrategia-regras.js';
@@ -329,7 +330,7 @@ export function fichaOnirico(u, save = null, { baseClasseMini = true } = {}) {
   const faixa = faixaEstrela(estrelas);
   const nivel = Math.max(1, Number(u.nivel) || 1);
   const esp = u.especie;
-  const elemento = ELEMENTO_DA_ESPECIE[esp] || u.elemento || 'neutro';
+  const elemento = ELEMENTO_DA_ESPECIE[esp] || dinossauroDoPasse(esp)?.elemento || u.elemento || 'neutro';
   const clsInfo = infoClasse(esp);
   const unidadeCombate = criarUnidade({
     id: u.uid || 'ficha',

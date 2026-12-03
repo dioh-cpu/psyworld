@@ -14,6 +14,7 @@ import {
   saldoEssencia,
   adicionarEssencia,
   consumirEssencia,
+  ultimaFaseDoCapitulo,
 } from './regiao1-campanha-mini-regras.js';
 import { registrarMarco } from './regiao1-missoes-regras.js';
 import { aplicarXp } from './regiao1-progressao.js';
@@ -83,18 +84,19 @@ export function capitulosConcluidosDe(save) {
 export function capituloConcluido(save, capitulo) {
   const n = Math.floor(Number(capitulo) || 0);
   if (n <= 0) return false;
-  return Boolean(capitulosConcluidosDe(save)[n]);
+  const chefe = `${n}-${ultimaFaseDoCapitulo(n)}`;
+  return capitulosConcluidosDe(save)[n] === true
+    || save?.idle?.campanhaMini?.fases?.[chefe]?.vencida === true;
 }
 
 export function liberacaoTorres(save) {
-  const concluidos = capitulosConcluidosDe(save);
   const out = {};
   for (const [tipo, def] of Object.entries(TIPOS_TORRE)) {
     out[tipo] = {
       tipo,
       rotulo: def.rotulo,
       liberaEm: def.liberaEm,
-      liberada: Boolean(concluidos[def.liberaEm]),
+      liberada: torreLiberada(save, tipo),
     };
   }
   return out;
@@ -103,7 +105,13 @@ export function liberacaoTorres(save) {
 export function torreLiberada(save, tipo) {
   const def = TIPOS_TORRE[tipo];
   if (!def) return false;
-  return Boolean(capitulosConcluidosDe(save)[def.liberaEm]);
+  return capituloConcluido(save, def.liberaEm);
+}
+
+function bloqueioTorre(save, tipo) {
+  const def = TIPOS_TORRE[tipo];
+  if (!def || torreLiberada(save, tipo)) return null;
+  return { ok: false, motivo: `Conclua o Capítulo ${def.liberaEm} da Campanha Mini para liberar a ${def.rotulo}.` };
 }
 
 export function torresDesbloqueadas(save) {
@@ -442,6 +450,8 @@ export function iniciarAndarTorreElemental(save, torreId, andar, { agoraMs = Dat
   const torre = TORRES_ELEMENTAIS_POR_ID[torreId];
   const andarDef = torre?.andares?.[andar - 1];
   if (!andarDef) return { ok: false, motivo: 'Andar de Torre Elemental inválido.' };
+  const bloqueio = bloqueioTorre(save, 'elemental');
+  if (bloqueio) return bloqueio;
   if (!andarTorreElementalDesbloqueado(save, torreId, andar)) return { ok: false, motivo: 'Andar ainda bloqueado.' };
   const t = torresDe(save);
   const jaVencido = Boolean(t.elementais[torreId]?.pagas?.[String(andar)]);
@@ -592,6 +602,8 @@ export function iniciarAndarTorreUnica(save, torreId, andar, { agoraMs = Date.no
   const torre = TORRES_UNICAS_POR_ID[torreId];
   const andarDef = torre?.andares?.[andar - 1];
   if (!andarDef) return { ok: false, motivo: 'Andar da Torre Única inválido.' };
+  const bloqueio = bloqueioTorre(save, 'unica');
+  if (bloqueio) return bloqueio;
   if (!andarTorreUnicaDesbloqueado(save, torreId, andar)) return { ok: false, motivo: 'Andar ainda bloqueado.' };
   const t = torresDe(save);
   const jaVencido = Boolean(t.unicas[torreId]?.pagas?.[String(andar)]);
@@ -826,9 +838,11 @@ export function estadoTorreSazonal(save, torreId, agoraMs = Date.now()) {
 }
 
 export function iniciarAndarTorreSazonal(save, torreId, andar, { agoraMs = Date.now(), batalhaId = null } = {}) {
+  const andarDef = TORRES_SAZONAIS_POR_ID[torreId]?.andares?.[andar - 1];
+  if (!andarDef) return { ok: false, motivo: 'Andar da Torre Sazonal inválido.' };
+  const bloqueio = bloqueioTorre(save, torreId);
+  if (bloqueio) return bloqueio;
   const est = estadoTorreSazonal(save, torreId, agoraMs);
-  const andarDef = est?.andares?.[andar - 1];
-  if (!est || !andarDef) return { ok: false, motivo: 'Andar da Torre Sazonal inválido.' };
   if (andar > 1 && andar > est.maiorAndar + 1) return { ok: false, motivo: 'Andar ainda bloqueado neste ciclo.' };
   const t = torresDe(save);
   const jaVencido = Boolean(est.pagas?.[String(andar)]);

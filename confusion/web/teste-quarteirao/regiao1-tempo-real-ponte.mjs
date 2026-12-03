@@ -1,6 +1,7 @@
 // Confusion Waves — tempo real (fatia 3b): ponte pura entre o loop e resolverAbateAuto.
 // Garante que XP, ouro e drops produzidos pelos abates do loop sejam idênticos ao caminho atual.
 
+import { creditarMateriaisPatrulha } from './regiao1-exp-regras.js';
 import { PASSO_MS } from './regiao1-tempo-real-ia.mjs';
 import { criarEstadoLoop, executarPasso } from './regiao1-tempo-real-loop.mjs';
 
@@ -52,13 +53,17 @@ export function avancarPonteTempoReal(
   estado,
   { resolverAbate, rng = Math.random, agoraMs = Date.now(), abaVisivel = true, passoMs = PASSO_MS } = {},
 ) {
+  estado.abatidosNoPasso = [];
   executarPasso(estado, { abaVisivel, passoMs });
 
   const recompensas = [];
   for (const uid of (estado.abatidosNoPasso || [])) {
     const meta = estado._metaInimigos?.get(uid) || { especie: 'Fanalino', nivel: 1 };
     if (typeof resolverAbate === 'function') {
-      recompensas.push(resolverAbate(save, meta, rng, agoraMs));
+      const recompensa = resolverAbate(save, meta, rng, agoraMs);
+      // O modo de compatibilidade e os testes sem área não geram novos materiais.
+      const materiaisPatrulha = estado.patrulha && abaVisivel ? creditarMateriaisPatrulha(save) : {};
+      recompensas.push(Object.keys(materiaisPatrulha).length ? { ...recompensa, materiaisPatrulha } : recompensa);
     }
   }
   return { abatesNoPasso: recompensas.length, recompensas, estado };

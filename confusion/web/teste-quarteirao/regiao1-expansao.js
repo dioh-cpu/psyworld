@@ -18,7 +18,7 @@ import { CAMPANHA_PRINCIPAL_ATIVA, destinoCampanhaAtivo } from './regiao1-acesso
 // Expansão 1 (interface): navegação por modos liberados pela história, Banner/Equipe/Evolução, Caçadas e Calabouço, Guilda (contratos,
 // Fazenda, Oficina, Reinos), Crônicas (Crise e Herói × Vilão) e tutoriais curtos com "Rever". Regras em regiao1-exp-regras.js.
 import * as R from './regiao1-exp-regras.js';
-import { MARCOS, CACADAS, POS_CACADA, FAB, PROFISSOES, CONTRATOS, ICONE_CONTRATO, CALABOUCO, CRISE, HV, MOLDURAS_BANNER, arteMoldura } from './regiao1-exp-dados.js';
+import { MARCOS, CACADAS, POS_CACADA, FAB, PROFISSOES, CONTRATOS, TEXTO_MATERIAIS_PATRULHA, ICONE_CONTRATO, CALABOUCO, CRISE, HV, MOLDURAS_BANNER, arteMoldura } from './regiao1-exp-dados.js';
 import { coletarTudo, prontoParaColetar, candidatasObra, enfileirarObras, previsaoLote, fabricarLote, repetirUltimoLote, gestaoDe, capacidade, bonusProfissao } from './regiao1-gestao-regras.js';
 import { ARTE_DA_ESPECIE, ELEMENTO_DA_ESPECIE, ESPECIES, linhaDaEspecie } from '../species.js';
 import { REINOS } from '../reinos.js';
@@ -108,9 +108,9 @@ const imgFallback = (arte, fallback, cls, alt = '') => `<img class="${cls}" src=
 const TUTS = {
   banner: { titulo: 'Banner de Oníricos', passos: ['Você ganhou seu primeiro ticket ao concluir uma missão de história. Cada missão nova dá mais um, uma única vez.', 'Toque em Invocar para gastar 1 ticket e receber um Onírico novo: o Banner é a única forma de obtê-los.', 'Equipe e Evolução ficam nas outras abas deste menu.'], destaque: '[data-invocar]' },
   cacadas: { titulo: 'Caçadas', passos: ['Cada Caçada é um mapa exclusivo cheio de Oníricos e de materiais para fabricar.', 'Toque em Entrar, ligue o Auto-Caça no mapa e deixe-o rodar. Ao sair, você volta ao ponto da Campanha.'], destaque: '[data-entrar]' },
-  guilda: { titulo: 'Guilda dos Aventureiros', passos: ['Aqui você aceita contratos, busca o que pedem e volta para entregar.', 'O primeiro contrato pede fibras de uma Caçada. Toque em Aceitar para começar.', 'A Guilda conduz você à Fazenda e à Oficina.'], destaque: '[data-aceitar]' },
+  guilda: { titulo: 'Guilda dos Aventureiros', passos: ['Aqui você aceita contratos, busca o que pedem e volta para entregar.', 'O primeiro contrato pede fibras da patrulha no Idle. Toque em Aceitar para começar.', 'A Guilda conduz você à Fazenda e à Oficina.'], destaque: '[data-aceitar]' },
   fazenda: { titulo: 'Mini Fazenda', passos: ['O curral, o apiário e o galinheiro produzem leite, mel e ovos sozinhos, até com o jogo fechado.', 'Toque em Coletar tudo para recolher a produção pronta. O estoque tem teto: o que não couber fica pendente.'], destaque: '[data-coletar]' },
-  oficina: { titulo: 'Oficina e Profissões', passos: ['Escolha uma receita e a quantidade: o menu mostra o que será produzido e os insumos.', 'Toque em Fabricar lote. Depois, Repetir último lote fabrica de novo sem reconfigurar.', 'O Tônico de Lucidez restaura a Sanidade no Calabouço.'], destaque: '[data-fabricar]' },
+  oficina: { titulo: 'Oficina e Profissões', passos: ['Escolha uma receita e a quantidade: o menu mostra o que será produzido e os insumos.', 'Toque em Fabricar lote. Depois, Repetir último lote fabrica de novo sem reconfigurar.', 'A Guilda encomenda Tônicos de Lucidez para os seus contratos.'], destaque: '[data-fabricar]' },
   calabouco: { titulo: 'Calabouço e Sanidade', passos: ['A Sanidade só existe aqui. Salas corrompidas a reduzem.', 'Com a Sanidade baixa você escolhe: gastar um Tônico, avançar com risco (ganhos dobrados) ou sair com os ganhos.', 'Zerar a Sanidade faz você perder metade dos ganhos.'], destaque: '[data-cal-entrar], [data-cal-avancar]' },
   reinos: { titulo: 'Reinos', passos: ['Escolha um reino, toque em Ir e aguarde o carregamento: o mapa abre em tela cheia.', 'Arraste para mover a câmera, use zoom e toque num terreno para construir. A Prefeitura libera mais terrenos.'], destaque: '' },
   crise: { titulo: 'Crise da Vila do Norte', passos: ['A mesma vila passa por cinco estados: saudável, contaminada, tomada, purificada e reconstruída.', 'Toque no botão de ação do estado atual. Zumbis aparecem nas ruas durante o surto.', 'Purificar e reconstruir precisam de itens da Oficina e da Caçada.'], destaque: '[data-crise]' },
@@ -830,7 +830,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
   }, true);
 
   // ---------- estado de tela ----------
-  let painel = null, aba = 0, revendo = null, resumoUlt = null, loteRec = 'tonico', loteQtd = 3, hvEstado = null, fichaUid = null, descPop = null, verCapaInv = false, capParalela = 1; let cap = 'cap1';
+  let painel = null, aba = 0, revendo = null, resumoUlt = null, loteRec = 'tonico', loteQtd = 1, hvEstado = null, fichaUid = null, descPop = null, verCapaInv = false, capParalela = 1; let cap = 'cap1';
   const missoesUi = { filtro: 'todas', selId: null };
   const missoesNormaisUi = { capitulo: null, fase: null };
   const torresUi = { torreElId: null, andarEl: 1, torreUnId: null, andarUn: 1, elementoFiltro: 'todos' };
@@ -1017,7 +1017,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
           <button class="ref-dock" data-desc-ir="formacao"><img src="${DESCANSO_V1('icones/batalhas.png')}" alt=""><span>Formação</span></button>
           <button class="ref-dock destaque" data-desc-ir="oniricos"${marcaAcaoPronta(a.permanente || a.halloween, "Invocação disponível")}><img src="${DESCANSO_V1('icones/invocacao.png')}" alt=""><span>Invocação</span></button>
           <button class="ref-dock" data-desc-ir="codex"><img src="${DESCANSO_V1('icones/colecao.png')}" alt=""><span>Coleção</span></button>
-          <button class="ref-dock ${guildaOn ? '' : 'bloqueado'}" data-desc-ir="guilda" title="${guildaOn ? 'Abrir Guilda dos Aventureiros' : 'Visite a Cidade (C1) na Campanha para abrir a Guilda'}"><img src="${DESCANSO_V1('icones/guilda.png')}" alt=""><span>Guilda</span></button>
+          <button class="ref-dock ${guildaOn ? '' : 'bloqueado'}" data-desc-ir="guilda" title="${guildaOn ? 'Abrir Guilda dos Aventureiros' : 'Vença a fase 1-1 da Campanha Mini para abrir a Guilda'}"><img src="${DESCANSO_V1('icones/guilda.png')}" alt=""><span>Guilda</span></button>
           <button class="ref-dock" data-desc-ir="mochila"><img src="${DESCANSO_V1('icones/mochila.png')}" alt=""><span>Mochila</span></button>
         </div>
         <div class="ref-grupo">
@@ -1710,16 +1710,18 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
   }
   const recTxt = (r) => [`${r.gold || 0}g`, r.diamantes ? `${r.diamantes}💎` : '', r.tickets ? `🎫 ${r.tickets} ticket${r.tickets > 1 ? 's' : ''}` : ''].filter(Boolean).join(', ');
   function abaContratos() {
-    let h = '';
+    processar(false); // liquida a fabricação concluída antes de desenhar os contratos
+    const { mat } = R.estoqueDaFab(save());
+    let h = `<div class="bl"><h4>🌿 Materiais da patrulha</h4><p>No Idle, a patrulha ativa entrega ${TEXTO_MATERIAIS_PATRULHA}. Os materiais vão direto para o estoque: 🌿 <b>${mat.fibra}</b> · 💠 <b>${mat.cristal}</b>.</p><button class="btn-pri" data-desc-ir="idle">Ir para o Idle</button></div>`;
     const icoC = icoItem({ arte: ICONE_CONTRATO, icone: '📜' }, '📜');
     for (const c of CONTRATOS) {
       const st = R.estadoContrato(save(), c); if (st === 'bloqueado') { h += `<div class="bl mut"><h4>🔒 ${esc(c.titulo)}</h4><p>Conclua o contrato anterior.</p></div>`; continue; }
       const pode = R.podeEntregar(save(), c);
-      h += `<div class="bl"><h4>${icoC} ${esc(c.titulo)} ${st === 'entregue' ? '<span class="ok">✓ entregue</span>' : ''}</h4><p>${esc(c.texto)}</p><p>Pede: ${matTxt(c.pede)} · Recompensa: ${recTxt(c.recompensa)}</p>${st === 'disponivel' ? '<div class="ln"><button class="btn-pri" data-aceitar="' + c.id + '">Aceitar</button></div>' : st === 'ativo' ? `<div class="ln"><button class="btn-pri" data-entregar="${c.id}" ${pode ? '' : 'disabled'}>Entregar</button>${pode ? '' : '<span class="mut">faltam itens (veja Caçadas, Fazenda e Oficina)</span>'}</div>` : `<p class="ok">${esc(c.fim)}</p>`}</div>`;
+      h += `<div class="bl"><h4>${icoC} ${esc(c.titulo)} ${st === 'entregue' ? '<span class="ok">✓ entregue</span>' : ''}</h4><p>${esc(c.texto)}</p><p>Pede: ${matTxt(c.pede)} · Recompensa: ${recTxt(c.recompensa)}</p>${st === 'disponivel' ? '<div class="ln"><button class="btn-pri" data-aceitar="' + c.id + '">Aceitar</button></div>' : st === 'ativo' ? `<div class="ln"><button class="btn-pri" data-entregar="${c.id}" ${pode ? '' : 'disabled'}>Entregar</button>${pode ? '' : '<span class="mut">Faltam itens (veja Idle, Fazenda e Oficina)</span>'}</div>` : `<p class="ok">${esc(c.fim)}</p>`}</div>`;
     }
     const diarios = R.contratosDiariosEstado(save());
     if (!diarios.liberado) {
-      h += '<div class="bl mut"><h4>🔒 Contratos Diários da Guilda</h4><p>Conclua o contrato "Tônico para a descida" para desbloquear 3 contratos por dia (ouro, diamantes e Tickets), renovados à meia-noite.</p></div>';
+      h += '<div class="bl mut"><h4>🔒 Contratos Diários da Guilda</h4><p>Conclua o contrato "Encomenda de alquimia" para desbloquear 3 contratos por dia (ouro, diamantes e Tickets), renovados à meia-noite.</p></div>';
       return h;
     }
     h += `<div class="bl" style="border-color:#f3a458"><h4>📅 Contratos Diários (${esc(diarios.data)} · renovam à meia-noite)</h4><p class="mut">Três encomendas sorteadas por dia com materiais da Fazenda e itens da Oficina. Cada contrato paga ouro, diamantes e Tickets uma vez por dia.</p></div>`;
@@ -2238,7 +2240,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
         return;
       }
       if (dest === 'guilda' && !R.aberto(save(), 'guilda')) {
-        mostrarToast('🔒 Visite a Cidade (C1) na Campanha para abrir a Guilda.', 3000);
+        mostrarToast('🔒 Vença a fase 1-1 da Campanha Mini para abrir a Guilda.', 3000);
         render();
         return;
       }
@@ -2445,12 +2447,13 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
   });
   let jaAvisou = {};
   setInterval(() => {
-    processar(true); atualizarNav();
+    const eventos = processar(true); atualizarNav();
+    if (eventos.fabricados.length && painel === 'guilda' && aba === 0 && modal.classList.contains('aberto')) render();
     if (!livre()) return; const e = exp();
     const novo = Object.entries(MODOS).find(([k, m]) => destinoCampanhaAtivo(k) && R.aberto(save(), m) && !e.avisados[k] && !jaAvisou[k]);
     if (novo) { jaAvisou[novo[0]] = true; const msg = { oniricos: '🎫 Primeiro ticket! Visite o Refúgio para invocar.', cacadas: '🏹 Nova Caçada liberada no Refúgio!', guilda: '🏛️ A Guilda dos Aventureiros abriu no Refúgio.', reinos: '👑 Reinos liberados.', cronicas: '📜 Crônicas liberadas no Refúgio.' }[novo[0]]; if (msg) mostrarToast(msg, 3600); }
   }, 1500);
   processar(false); atualizarNav();
 
-  return { abrir, renderMiniFazenda, acaoMiniFazenda, aoAbater, entrarCacada, sairCacada, desenharCrise, tela, estado: exp, fab, processar, atualizarNav, atualizarAvisosAcoes: () => { if (['descanso','oniricos'].includes(painel) && modal.classList.contains('aberto')) render(); }, abrirCrise: desenharCrise, sair };
+  return { abrir, renderMiniFazenda, acaoMiniFazenda, aoAbater, entrarCacada, sairCacada, desenharCrise, tela, estado: exp, fab, processar, atualizarNav, atualizarGuildaAberta: () => { if (painel === 'guilda' && modal.classList.contains('aberto')) render(); }, atualizarAvisosAcoes: () => { if (['descanso','oniricos'].includes(painel) && modal.classList.contains('aberto')) render(); }, abrirCrise: desenharCrise, sair };
 }

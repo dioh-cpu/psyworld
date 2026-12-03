@@ -54,18 +54,20 @@ export const MOLDURAS_BANNER = { comum: 1, rara: 3, epica: 4, lendaria: 5 };
 export const arteMoldura = (n) => `assets/confusion/interface/banner/moldura-${n}.png`;
 
 // ---- Guilda dos Aventureiros ----
+export const MATERIAIS_PATRULHA = Object.freeze({ fibra: 2, cristal: 4 });
+export const TEXTO_MATERIAIS_PATRULHA = `1 Fibra a cada ${MATERIAIS_PATRULHA.fibra} abates e 1 Cristal a cada ${MATERIAIS_PATRULHA.cristal}`;
 export const ICONE_CONTRATO = 'assets/confusion/interface/expansao1/itens/contrato.webp';
 export const CONTRATOS = [
-  { id: 'g1', titulo: 'Fibras para o balcão', texto: 'A Guilda precisa de fibras para consertar o curral abandonado. Aceite, ligue o Auto-Caça na Clareira de Fibras (menu Caçadas) e volte com 6 fibras.', requer: null, pede: { mat: { fibra: 6 } }, recompensa: { gold: 120, diamantes: 5 }, libera: 'fazenda', fim: 'Curral, apiário e galinheiro prontos: a Fazenda está aberta.' },
-  { id: 'g2', titulo: 'Leite fresco', texto: 'O mestre da Guilda quer provar o leite da Fazenda. Colete a produção (Guilda → Fazenda) e entregue 3 leites.', requer: 'g1', pede: { mat: { leite: 3 } }, recompensa: { gold: 150, diamantes: 5 }, libera: 'oficina', fim: 'A Oficina está aberta, com a receita do Tônico de Lucidez.' },
-  { id: 'g3', titulo: 'Tônico para a descida', texto: 'Um calabouço rasteja sob a floresta. Fabrique um Tônico de Lucidez na Oficina e entregue: ele restaura a Sanidade lá embaixo.', requer: 'g2', pede: { itens: { tonico: 1 } }, recompensa: { gold: 200, diamantes: 8 }, libera: null, fim: 'Guarde tônicos para o Calabouço. Contratos diários liberados!' },
+  { id: 'g1', titulo: 'Fibras para o balcão', texto: 'A Guilda precisa de fibras para consertar o curral abandonado. Aceite, derrote Oníricos selvagens na patrulha do Idle e volte com 6 fibras.', requer: null, pede: { mat: { fibra: 6 } }, recompensa: { gold: 120, diamantes: 5 }, libera: 'fazenda', fim: 'Curral, apiário e galinheiro prontos: a Fazenda está aberta.' },
+  { id: 'g2', titulo: 'Leite fresco', texto: 'O mestre da Guilda quer provar o leite da Fazenda. Colete a produção em Mochila → Ovos → Mini Fazenda e entregue 3 leites.', requer: 'g1', pede: { mat: { leite: 3 } }, recompensa: { gold: 150, diamantes: 5 }, libera: 'oficina', fim: 'A Oficina está aberta, com a receita do Tônico de Lucidez.' },
+  { id: 'g3', titulo: 'Encomenda de alquimia', texto: 'Fabrique um Tônico de Lucidez na Oficina e entregue à Guilda para liberar os contratos diários.', requer: 'g2', pede: { itens: { tonico: 1 } }, recompensa: { gold: 200, diamantes: 8 }, libera: null, fim: 'Contratos diários liberados!' },
 ];
 // Três grupos diários (Fazenda, Cozinha, Alquimia): 1 sorteado de cada grupo por data local, renovando à meia-noite
 export const CONTRATOS_DIARIOS_GRUPOS = [
   [
     { titulo: 'Cesta matinal da Fazenda', texto: 'Entregue leite fresco e ovos recém-colhidos para a estalagem da Guilda.', pede: { mat: { leite: 4, ovos: 4 } }, recompensa: { gold: 140, diamantes: 5, tickets: 1 } },
     { titulo: 'Favos dourados', texto: 'Os mercadores pedem potes de mel e leite do dia.', pede: { mat: { mel: 4, leite: 3 } }, recompensa: { gold: 150, diamantes: 5, tickets: 1 } },
-    { titulo: 'Remessa do celeiro', texto: 'Reúna ovos da Fazenda e fibras das Caçadas para reforçar os cestos.', pede: { mat: { ovos: 5, fibra: 5 } }, recompensa: { gold: 155, diamantes: 6, tickets: 1 } },
+    { titulo: 'Remessa do celeiro', texto: 'Reúna ovos da Fazenda e fibras da patrulha do Idle para reforçar os cestos.', pede: { mat: { ovos: 5, fibra: 5 } }, recompensa: { gold: 155, diamantes: 6, tickets: 1 } },
     { titulo: 'Cristais e mel silvestre', texto: 'A bancada de suprimentos precisa de cristais brutos e mel.', pede: { mat: { cristal: 3, mel: 3 } }, recompensa: { gold: 165, diamantes: 6, tickets: 1 } },
   ],
   [

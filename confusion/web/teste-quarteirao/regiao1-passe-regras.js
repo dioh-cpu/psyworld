@@ -3,6 +3,8 @@
 // O calendário libera uma cota cumulativa por dia; a cota não usada fica para recuperar depois e o XP que passa do teto é descartado.
 // O XP normal, o farm do Idle e os recursos de cada modo seguem as próprias regras: aqui só se conta o XP de Passe.
 
+import { ELENCO_OVO_PASSE_DINOSSAUROS } from './regiao1-dinossauros-dados.js';
+
 export const PASSE_CFG = {
   niveis: 100,
   xpPorNivel: 1000,
@@ -17,7 +19,7 @@ export const PASSE_CFG = {
     {
       id: 'dinossauros', nome: 'Dinossauros', ovoNome: 'Ovo de Dinossauro T5',
       especieT5: 'Tiranox',
-      elencoT5: ['Tiranox', 'Tricerax', 'Veloxar', 'Pteronox'],
+      elencoT5: ELENCO_OVO_PASSE_DINOSSAUROS,
       montarias: ['Raptor Veloz', 'Tricerado de Carga', 'Asa-Ptero'],
       molduras: ['Âmbar Fóssil', 'Ossada Antiga', 'Pegadas no Barro', 'Vulcão Adormecido'],
       acessorios: ['Dente de Raptor', 'Colar de Âmbar', 'Chapéu de Explorador', 'Luvas de Escavação', 'Crista de Folhas', 'Óculos de Poeira', 'Bolsa de Fósseis', 'Pena Primeva', 'Bracelete de Garras', 'Elmo de Crânio'],
