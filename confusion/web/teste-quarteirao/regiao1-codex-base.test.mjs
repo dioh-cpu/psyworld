@@ -36,3 +36,25 @@ test('entradas anunciadas do Passe sem espécie registrada no motor não inventa
   assert.equal(atributosBaseCodex({ nome: '__proto__' }), null);
   assert.equal(atributosBaseCodex(null), null);
 });
+
+test('identifica T4 obtido de Hortigardo e não universaliza tiers ambíguos', () => {
+  const H={uid:'h4',especie:'Hortigardo',tier:4,formaFase:3,estrelas:12,nivel:83};
+  const buscar = (equipe) => entradasCodex({equipe}).find(e=>e.nome==='Hortigardo');
+  const resumir = ({hp,ataque,defesa,velocidade,tier}) => [hp,ataque,defesa,velocidade,tier];
+  assert.deepEqual(resumir(atributosBaseCodex(buscar([H]))),[164,16,15,91,4]);
+  const ambiguo=buscar([H,{...H,uid:'h2',tier:2}]);
+  assert.deepEqual(ambiguo.tiersConhecidos,[2,4]);
+  assert.equal(ambiguo.tierOrigem,null);
+  assert.deepEqual(resumir(atributosBaseCodex(ambiguo)),[127,12,12,91,null]);
+});
+
+test('Abobralto no seletor recalcula a forma final sem promover o tier de origem', () => {
+  const entrada=entradasCodex({equipe:[{especie:'Abobrisco',tierHW:1,formaFase:1}]}).find(e=>e.nome==='Abobrisco');
+  const base=atributosBaseCodex(entrada,0), f3=atributosBaseCodex(entrada,2);
+  assert.equal(entrada.tierOrigem,1);
+  assert.equal(f3.tier,1);
+  assert.equal(base.hp,129);
+  assert.deepEqual([f3.hp,f3.ataque,f3.defesa],[155,15,15]);
+  assert.doesNotMatch(entrada.formas[2].rotulo,/T5/);
+  assert.deepEqual(atributosBaseCodex({nome:'Abyssar'}),{hp:149,ataque:29,defesa:11,velocidade:121,nivel:1,tier:5});
+});

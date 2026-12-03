@@ -1,7 +1,8 @@
+import { prepararArteBanner } from './regiao1-banner-enquadramento.js';
 import { rotuloChanceBrilhanteBanner } from './regiao1-banner-chances.js';
 import { ehShiny } from './regiao1-mutacao-regras.js';
 import { avisosAcoes, marcaAcaoPronta, CSS_ACOES_PRONTAS } from './regiao1-avisos-acoes.js';
-import { corMolduraDoTier } from './regiao1-molduras-tier.js';
+import { corMolduraDoTier, molduraUnicaDoTier } from './regiao1-molduras-tier.js';
 import { renderRecursosHud } from './regiao1-recursos-hud.js';
 import { apresentacaoElemento, marcaElemento } from './regiao1-icone-elemento.js';
 import { previaEquipamentoMini } from './regiao1-ficha-equip-mini.js';
@@ -59,7 +60,6 @@ const ICO_EL_GLAMOUR = (el) => slugSonho(el) === 'neutro'
 const DESCANSO_V1 = (p) => IMG(`assets/confusion/interface/descanso-v1/${p}`);
 const INV_V1 = (p) => IMG(`assets/confusion/interface/invocacao-v1/${p}`);
 const KIT_V2 = (p) => IMG(`assets/confusion/interface/kit-v2/${p}`);
-const molduraKitV2 = (tier) => KIT_V2(`moldura-t${Math.max(1, Math.min(5, Number(tier) || 1))}.png`);
 const BANNERS_V2_ATIVO = true;
 const BANNERS_V2 = (p) => IMG(`assets/confusion/interface/banners-v2/${p}`);
 const ARTE_BANNER_CADENCIA = (id) => IMG(`assets/confusion/interface/feedback-rodada/eventos/banner-${id}.png`);
@@ -434,7 +434,14 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     #modal-exp .inv-res { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 7px; margin-top: 6px; }
     #modal-exp .inv-extra { padding: 0 10px 10px; }
     /* No banner, a silhueta deve ficar acima dos ornamentos opacos. */
-    #modal-exp .inv-extra .mini-mold img.sp { position: relative; z-index: 3; width: 80%; height: 80%; }
+    #modal-exp .inv-extra .grade:has(> .inv-elenco-carta) { grid-template-columns:repeat(5,minmax(0,1fr)); gap:clamp(5px,1.05vw,12px); }
+    #modal-exp .inv-elenco-carta { min-width:0; cursor:default; border:1px solid transparent; border-radius:9px; background:linear-gradient(#31203d,#171221); color:#fff6fa; overflow-wrap:anywhere; }
+    #modal-exp .inv-elenco-carta .mini-mold { aspect-ratio:4/5; border-radius:6px; isolation:isolate; background:radial-gradient(ellipse,#443456,#20142b 78%); }
+    #modal-exp .inv-elenco-carta .mini-mold img.sp { position:absolute; inset:14% 13%; width:74%; height:72%; object-fit:contain; z-index:3; }
+    #modal-exp .inv-elenco-carta .mini-mold img.ov { z-index:2; }
+    #modal-exp .inv-elenco-nome { display:block; font-size:clamp(12px,1.2vw,16px); line-height:1.18; }
+    @media(max-width:670px) { #modal-exp .inv-extra .grade:has(> .inv-elenco-carta) { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+    @media(max-width:450px) { #modal-exp .inv-extra .grade:has(> .inv-elenco-carta) { grid-template-columns:repeat(2,minmax(0,1fr)); } }
     #modal-exp .eq-arena { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; align-items: stretch; padding: 10px; border-radius: 10px; background: linear-gradient(rgba(14,8,22,.45), rgba(14,8,22,.65)), center / cover no-repeat; margin: 6px 0; }
     #modal-exp .eq-vaga { position: relative; width: 100%; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; background: rgba(20,10,28,.82); border: 2px solid #8a6b52; border-radius: 10px; color: #fff3e7; font: 600 10.5px system-ui; padding: 6px 4px; touch-action: none; cursor: pointer; }
     #modal-exp .eq-vaga .mini-mold { width: min(82px, 100%); height: auto; aspect-ratio: 4 / 5; margin-bottom: 3px; }
@@ -1048,6 +1055,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
   }
 
   function abaBanner() {
+    prepararArteBanner();
     const s = save(), e = exp(), pool = R.poolBanner(), gInv = R.invocacoesGratisDe(s);
     const avisos = avisosAcoes(s);
     const invocacaoTutorial = etapaTutorialInterativo(s) === 'invocacao_11';
@@ -1131,7 +1139,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       const mN = MOLDURAS_BANNER[p.raridade] || p.tier || 1;
       const tierN = p.tier || mN;
       const cls = infoClasse(p.especie);
-      return `<div class="mini"><div class="mini-mold"><img class="sp" src="${arteElencoInv(p.especie)}" alt="" loading="lazy"><img class="ov" src="${molduraKitV2(tierN)}" alt="" onerror="this.src='${IMG(arteMoldura(mN))}'"></div>${esc(p.especie)}<br><span style="color:${RARO[p.raridade]}">T${tierN} · ${p.raridade}</span><br><span class="mut">${cls.icone} ${esc(cls.nome)}</span><br><small>${marcaElemento(p.elemento)}${p.elementoSecundario ? ` · <span title="Elemento secundário no catálogo; não altera a luta">${marcaElemento(p.elementoSecundario)}</span>` : ''}</small></div>`;
+      return `<div class="mini inv-elenco-carta"><div class="mini-mold"><img class="sp" data-arte-banner src="${arteElencoInv(p.especie)}" alt="" loading="lazy"><img class="ov" src="${IMG(molduraUnicaDoTier(tierN))}" alt="" onerror="this.remove()"></div><b class="inv-elenco-nome">${esc(p.especie)}</b><span style="color:${RARO[p.raridade]}">T${tierN} · ${p.raridade}</span><br><span class="mut">${cls.icone} ${esc(cls.nome)}</span><br><small>${marcaElemento(p.elemento)}${p.elementoSecundario ? ` · <span title="Elemento secundário no catálogo; não altera a luta">${marcaElemento(p.elementoSecundario)}</span>` : ''}</small></div>`;
     }).join('')}</div></div></div>`;
     if (invocacaoTutorial) h += '</div>';
     return h;
