@@ -109,7 +109,7 @@ const TUTS = {
   banner: { titulo: 'Banner de Oníricos', passos: ['Você ganhou seu primeiro ticket ao concluir uma missão de história. Cada missão nova dá mais um, uma única vez.', 'Toque em Invocar para gastar 1 ticket e receber um Onírico novo: o Banner é a única forma de obtê-los.', 'Equipe e Evolução ficam nas outras abas deste menu.'], destaque: '[data-invocar]' },
   cacadas: { titulo: 'Caçadas', passos: ['Cada Caçada é um mapa exclusivo cheio de Oníricos e de materiais para fabricar.', 'Toque em Entrar, ligue o Auto-Caça no mapa e deixe-o rodar. Ao sair, você volta ao ponto da Campanha.'], destaque: '[data-entrar]' },
   guilda: { titulo: 'Guilda dos Aventureiros', passos: ['Aqui você aceita contratos, busca o que pedem e volta para entregar.', 'O primeiro contrato pede fibras de uma Caçada. Toque em Aceitar para começar.', 'A Guilda conduz você à Fazenda e à Oficina.'], destaque: '[data-aceitar]' },
-  fazenda: { titulo: 'Fazenda', passos: ['O curral, o apiário e o galinheiro produzem leite, mel e ovos sozinhos, até com o jogo fechado.', 'Toque em Coletar tudo para recolher a produção pronta. O estoque tem teto: o que não couber fica pendente.'], destaque: '[data-coletar]' },
+  fazenda: { titulo: 'Mini Fazenda', passos: ['O curral, o apiário e o galinheiro produzem leite, mel e ovos sozinhos, até com o jogo fechado.', 'Toque em Coletar tudo para recolher a produção pronta. O estoque tem teto: o que não couber fica pendente.'], destaque: '[data-coletar]' },
   oficina: { titulo: 'Oficina e Profissões', passos: ['Escolha uma receita e a quantidade: o menu mostra o que será produzido e os insumos.', 'Toque em Fabricar lote. Depois, Repetir último lote fabrica de novo sem reconfigurar.', 'O Tônico de Lucidez restaura a Sanidade no Calabouço.'], destaque: '[data-fabricar]' },
   calabouco: { titulo: 'Calabouço e Sanidade', passos: ['A Sanidade só existe aqui. Salas corrompidas a reduzem.', 'Com a Sanidade baixa você escolhe: gastar um Tônico, avançar com risco (ganhos dobrados) ou sair com os ganhos.', 'Zerar a Sanidade faz você perder metade dos ganhos.'], destaque: '[data-cal-entrar], [data-cal-avancar]' },
   reinos: { titulo: 'Reinos', passos: ['Escolha um reino, toque em Ir e aguarde o carregamento: o mapa abre em tela cheia.', 'Arraste para mover a câmera, use zoom e toque num terreno para construir. A Prefeitura libera mais terrenos.'], destaque: '' },
@@ -860,7 +860,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     guilda: { titulo: '🏛️ Guilda dos Aventureiros', abas: ['Contratos', 'Fazenda', 'Oficina', ...(CAMPANHA_PRINCIPAL_ATIVA ? ['Reinos'] : [])], tut: 'guilda' },
     cronicas: { titulo: '📜 Crônicas', abas: ['Crise', 'Herói × Vilão'], tut: 'crise' },
   };
-  const tutDaAba = (p, a) => (p === 'guilda' ? ['guilda', 'fazenda', 'oficina', 'reinos'][a] : p === 'cacadas' ? ['cacadas', 'calabouco', null][a] : p === 'cronicas' ? ['crise', 'hv'][a] : p === 'oniricos' ? 'banner' : null);
+  const tutDaAba = (p, a) => (p === 'guilda' ? ['guilda', null, 'oficina', 'reinos'][a] : p === 'cacadas' ? ['cacadas', 'calabouco', null][a] : p === 'cronicas' ? ['crise', 'hv'][a] : p === 'oniricos' ? 'banner' : null);
   function cartaoTut(id) {
     const t = TUTS[id]; if (!t) return '';
     const visto = exp().tut[id]; if (visto && revendo !== id) return '';
@@ -915,7 +915,10 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     return esquerdaArena.includes(m.especie) && Boolean(ARTE_DA_ESPECIE[m.especie]) && url.endsWith(ARTE_DA_ESPECIE[m.especie]);
   }
   function animacaoRefugio(m, tier, faseCatalogo) {
-    if (sementilF1(m)) return null;
+    if (sementilF1(m)) {
+      const lateral = resolverAnimacaoOnirico('Sementil', 'idle', 'direita', 1);
+      return lateral ? { url: lateral.url + '?v=remaster-f1' } : null;
+    }
     const forma = faseCatalogo ?? formaAnimacaoRepouso(m, tier);
     const direta = resolverAnimacaoOnirico(m?.especie, 'idle', 'direita', forma);
     const frontal = resolverAnimacaoOnirico(m?.especie, 'idle', 'frente', forma);
@@ -1757,6 +1760,19 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     h += `<div class="bl"><h4>🏗️ Melhorias (${g.obras.length}/${FAB.gestao.vagasObra})</h4>${g.obras.map((o) => `<p>⏳ ${esc(FAB.estruturas.find((x) => x.id === o.tipo).nome)} nv.${o.nivel}: ${dur(o.fimEm - Date.now())}</p>`).join('')}${candidatasObra(s, FAB).map((c) => c.maximo ? `<p>${esc(c.est.nome)}: <span class="ok">nível máximo</span></p>` : `<p>${esc(c.est.nome)} → nv.${c.nivel}: ${Object.entries(c.custo).map(([k, v]) => `${FAB.materiais[k].icone} ${v}`).join(' ')} · ⏱️ ${dur(c.duracao)} ${c.emObra ? '<span class="mut">em obra</span>' : `<button class="btn-sec" data-melhorar="${c.loc}">Melhorar</button>`}</p>`).join('')}</div>`;
     return h;
   }
+  function atalhoFazenda() {
+    return '<div class="bl"><h4>🌱 Mini Fazenda</h4><p>A produção e as melhorias da Fazenda agora ficam em Mochila › Ovos.</p><button class="btn-pri" data-guilda-mini-fazenda="1">Abrir Mini Fazenda</button></div>';
+  }
+  function renderMiniFazenda() {
+    return (exp().fazenda ? cartaoTut('fazenda') : '') + abaFazenda();
+  }
+  function acaoMiniFazenda(d, atualizar) {
+    if (!exp().fazenda) return false;
+    if (d.tutok === 'fazenda') { exp().tut.fazenda = true; salvar(); atualizar(); return true; }
+    if (d.coletar) { processar(false); const r = coletarTudo(fab(), FAB); if (Object.keys(r.recebido).length) ganharXpPasse(save(), 'coleta'); const f = (o) => Object.entries(o).map(([k, v]) => `${v} ${FAB.materiais[k].nome}`).join(' · '); resumoUlt = { t: 'Coleta', p: [Object.keys(r.recebido).length ? `recebido ${f(r.recebido)}` : 'nada pronto', ...(Object.keys(r.pendente).length ? [`pendente (estoque cheio): ${f(r.pendente)}`] : [])] }; salvar(); atualizar(); return true; }
+    if (d.melhorar) { processar(false); const r = enfileirarObras(fab(), FAB, [d.melhorar]); resumoUlt = { t: 'Melhoria', p: r.entraram.length ? ['obra iniciada'] : r.pendentes.map((p) => `${p.motivo}${p.falta ? ' ' + Object.entries(p.falta).map(([k, v]) => `${v} ${k}`).join(' ') : ''}`) }; salvar(); atualizar(); return true; }
+    return false;
+  }
   function abaOficina() {
     if (!exp().oficina) return '<div class="bl"><h4>🔒 Oficina</h4><p>Conclua o contrato "Leite fresco" na Guilda.</p></div>';
     const s = fab(), g = gestaoDe(s), agora = Date.now(), pocoesMochila = hwDe(save()).pocoes || {}; let h = resumoHtml();
@@ -1903,7 +1919,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     }
     if (painel === 'oniricos') h += abaBanner();
     if (painel === 'cacadas') h += [abaCacadas, abaCalabouco, abaChefes][aba]();
-    if (painel === 'guilda') h += [abaContratos, abaFazenda, abaOficina, abaReinosGuilda][aba]();
+    if (painel === 'guilda') h += [abaContratos, atalhoFazenda, abaOficina, abaReinosGuilda][aba]();
     if (painel === 'cronicas') h += aba === 0 ? abaCrise() : abaHV();
     observadorRefugio?.disconnect();
     observadorRefugio = null;
@@ -2200,6 +2216,10 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       }
       fecharModal('modal-exp'); painel = null; fichaUid = null; selEq = null; descPop = null; return;
     }
+    if (d.guildaMiniFazenda && painel === 'guilda' && aba === 1) {
+      window.regiao1?.idleUI?.abrirMiniFazenda?.();
+      return;
+    }
     if (t.id === 'exp-rever') { revendo = d.tut; render(true); return; }
     if (d.tutok) { exp().tut[d.tutok] = true; revendo = null; salvar(); render(); return; }
     if (tratarCliqueTutorialModo(d, { save: save(), salvar, aoFechar: () => render() })) return;
@@ -2362,8 +2382,6 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     }
     if (d.aceitar) { R.aceitarContrato(save(), d.aceitar); salvar(); render(); return; }
     if (d.entregar) { const r = R.entregarContrato(save(), d.entregar); if (r.ok) { mostrarToast(`Contrato entregue! ${r.contrato.fim}`, 4200); salvar(); } else mostrarToast(r.motivo, 2800); render(); return; }
-    if (d.coletar) { processar(false); const r = coletarTudo(fab(), FAB); if (Object.keys(r.recebido).length) ganharXpPasse(save(), 'coleta'); const f = (o) => Object.entries(o).map(([k, v]) => `${v} ${FAB.materiais[k].nome}`).join(' · '); resumoUlt = { t: 'Coleta', p: [Object.keys(r.recebido).length ? `recebido ${f(r.recebido)}` : 'nada pronto', ...(Object.keys(r.pendente).length ? [`pendente (estoque cheio): ${f(r.pendente)}`] : [])] }; salvar(); render(); return; }
-    if (d.melhorar) { processar(false); const r = enfileirarObras(fab(), FAB, [d.melhorar]); resumoUlt = { t: 'Melhoria', p: r.entraram.length ? ['obra iniciada'] : r.pendentes.map((p) => `${p.motivo}${p.falta ? ' ' + Object.entries(p.falta).map(([k, v]) => `${v} ${k}`).join(' ') : ''}`) }; salvar(); render(); return; }
     if (d.rec) { loteRec = d.rec; render(); return; }
     if (d.qtd) { loteQtd = Math.max(1, Math.min(30, loteQtd + Number(d.qtd))); render(); return; }
     if (d.fabricar || d.repetir) { processar(false); const r = d.repetir ? repetirUltimoLote(fab(), FAB) : fabricarLote(fab(), FAB, loteRec, loteQtd); if (r.ok) ganharXpPasse(save(), 'fabricacao'); resumoUlt = r.ok ? { t: 'Fabricação', p: [`lote na fila: ${Object.entries(r.previsao.saida).map(([k, v]) => `${v} ${FAB.gestao.itens[k].nome}`).join(', ')} (usou ${Object.entries(r.previsao.insumos).map(([k, v]) => `${v} ${FAB.materiais[k].nome}`).join(', ')})`] } : { t: 'Fabricação', p: [r.motivo] }; salvar(); render(); return; }
@@ -2456,5 +2474,5 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
   }, 1500);
   processar(false); atualizarNav();
 
-  return { abrir, aoAbater, entrarCacada, sairCacada, desenharCrise, tela, estado: exp, fab, processar, atualizarNav, atualizarAvisosAcoes: () => { if (['descanso','oniricos'].includes(painel) && modal.classList.contains('aberto')) render(); }, abrirCrise: desenharCrise, sair };
+  return { abrir, renderMiniFazenda, acaoMiniFazenda, aoAbater, entrarCacada, sairCacada, desenharCrise, tela, estado: exp, fab, processar, atualizarNav, atualizarAvisosAcoes: () => { if (['descanso','oniricos'].includes(painel) && modal.classList.contains('aberto')) render(); }, abrirCrise: desenharCrise, sair };
 }

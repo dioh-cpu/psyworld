@@ -49,6 +49,9 @@ export function tocar(nome, tier = 1) {
   const a = audio(); if (!a) return;
   try {
     if (nome === 'toque') tom(a, { f: 660, f2: 880, tipo: 'triangle', dur: 0.08, g: 0.15 });
+    else if (nome === 'revelacao_brilhante') {
+      for (const [i, f] of [880, 1174.66, 1567.98].entries()) tom(a, { f, tipo: 'sine', t0: i * 0.065, dur: 0.16, g: 0.14 });
+    }
     else if (nome === 'alerta_brilhante') {
       // Dois chamados ascendentes e o tinido da descoberta, sem mídia externa.
       for (const t0 of [0, 0.17]) tom(a, { f: 470, f2: 790, tipo: 'triangle', t0, dur: 0.14, g: 0.24 });

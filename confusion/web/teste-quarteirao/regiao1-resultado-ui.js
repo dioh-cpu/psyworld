@@ -1,3 +1,4 @@
+import { garantirEstiloOvos, renderIconeOvo, visualOvo } from './regiao1-ovo-ui.js';
 import { CSS_RESULTADO_XP, renderXpDaBatalha } from './regiao1-resultado-xp.js';
 // Tela de resultado de batalha compartilhada (Campanha Mini, Torres, Calabouços e Regiões)
 // Mostra XP por Onírico da formação, itens e relíquias com moldura de raridade e botão Repetir quando permitido.
@@ -126,11 +127,19 @@ export function mostrarResultadoBatalha(op = {}) {
   if (premios.ticketsPermanentes) addLoot('Tickets', premios.ticketsPermanentes, 'kit-v2/recursos/ticket.png');
   if (premios.ticketsSemanais) addLoot('Tickets semanais', premios.ticketsSemanais, 'kit-v2/recursos/ticket.png');
   if (premios.ticketsEvento) addLoot('Tickets de evento', premios.ticketsEvento, 'eventos/halloween/itens/ticket.webp');
+  const acrescentarOvo = (ovo, qtd) => {
+    if (qtd <= 0) return;
+    const v = visualOvo(ovo);
+    const nome = `Ovo${v.shiny ? ' Shiny' : ''}${ovo.especie ? ` de ${ovo.especie}` : ''}`;
+    garantirEstiloOvos();
+    lootCards.push(`<div class="rb-loot-card" title="${esc(nome)} · ${esc(v.nomeElemento)} ×${qtd}">${renderIconeOvo(ovo, { tamanho: 38 })}<b>×${qtd}</b><small>${esc(nome)}</small></div>`);
+  };
   const ovosBrilhantes = Array.isArray(premios.ovosBrilhantes) ? premios.ovosBrilhantes : [];
   for (const especie of new Set(ovosBrilhantes)) {
-    addLoot(`Ovo Shiny de ${especie}`, ovosBrilhantes.filter((e) => e === especie).length, 'expansao1/itens/ovos.webp');
+    acrescentarOvo({ especie, shiny: true }, ovosBrilhantes.filter(e => e === especie).length);
   }
-  if (premios.ovoLuzTrevas) addLoot(`Ovo de ${premios.ovoLuzTrevas}`, 1, 'expansao1/itens/ovos.webp');
+  if (premios.ovoLuzTrevas) acrescentarOvo({ especie: premios.ovoLuzTrevas }, 1);
+  acrescentarOvo({ especie: premios.ovoComum }, Math.max(0, Number(premios.ovos || 0) - Number(Boolean(premios.ovoLuzTrevas))));
   if (premios.doces) addLoot('Doces de evento', premios.doces, 'eventos/halloween/itens/doce.webp');
   if (premios.fragmentos) addLoot(`Fragmento ${premios.linhagemSorteada || 'Único'}`, premios.fragmentos, 'feedback-rodada/icones-loot/fragmento-base.png');
   if (premios.fragmentoArma) addLoot('Fragmento de Arma Única', qtdDoLoot(premios.fragmentoArma), 'feedback-rodada/icones-loot/arma-unica-base.png');

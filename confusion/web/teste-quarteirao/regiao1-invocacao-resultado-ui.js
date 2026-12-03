@@ -1,3 +1,4 @@
+import { ehBrilhanteRevelado, garantirEstiloMolduraShiny } from './regiao1-revelacao-brilhante.js';
 import { formaExibidaDoIndividuo } from './regiao1-nomes-formas.js';
 import { NOME_ELEMENTO } from '../core.js';
 import { fichaOnirico, raridadeRotulo } from './regiao1-criacao-regras.js';
@@ -64,11 +65,10 @@ export function membroResultadoPermanente(save, uid) {
     || (save?.idle?.banco || []).find((m) => m.uid === uid) || null;
 }
 
-const ehShinyResultado = (m) => m?.shiny === true || m?.brilhante === true;
 const tierSeguro = (n) => Math.max(1, Math.min(5, Number(n) || 1));
 
 function quadro(arte, tier, shiny = null) {
-  return `<span class="inv-lote-quadro" aria-hidden="true">
+  return `<span class="inv-lote-quadro"${shiny ? ' data-cw-moldura-shiny' : ''} aria-hidden="true">
     <span class="inv-lote-fallback">✦</span>
     ${arte ? `<img class="inv-lote-arte" data-inv-retrato src="${esc(arte)}"${shiny ? attrsBrilhante(shiny) : ''} alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ''}
     <img class="inv-lote-moldura" src="../../../${molduraUnicaDoTier(tier)}" alt="" loading="lazy" onerror="this.remove()">
@@ -78,6 +78,7 @@ function quadro(arte, tier, shiny = null) {
 export function renderResultadoPermanente({ save, lote, ativo, arteCarta, arteIndividuo }) {
   if (!lote?.length) return '';
   prepararRetratos();
+  garantirEstiloMolduraShiny();
   const carta = lote.find((r) => r.uid === ativo);
   const alvo = carta && membroResultadoPermanente(save, carta.uid);
   // A ficha normal também normaliza o inventário usado pela evolução. Esta
@@ -89,7 +90,7 @@ export function renderResultadoPermanente({ save, lote, ativo, arteCarta, arteIn
       <button type="button" class="btn-sec" data-inv-resultado-voltar="1">← Voltar ao resultado</button>
     </div>
     ${ficha ? `<div class="inv-lote-ficha" data-inv-ficha-uid="${esc(ficha.uid)}">
-      <div class="inv-lote-ficha-foto">${quadro(formaFicha && !alvo.arte ? `../../../${formaFicha.arte}` : arteIndividuo(alvo), tierSeguro(ficha.tier), ehShinyResultado(alvo) ? alvo : null)}</div>
+      <div class="inv-lote-ficha-foto">${quadro(formaFicha && !alvo.arte ? `../../../${formaFicha.arte}` : arteIndividuo(alvo), tierSeguro(ficha.tier), ehBrilhanteRevelado(alvo) ? alvo : null)}</div>
       <div><p>Nível ${fmt(ficha.nivel)} · T${ficha.tier} · ${fmt(ficha.estrelas)} ★ · ${esc(NOME_ELEMENTO[ficha.elemento] || ficha.elemento)} · ${esc(ficha.classe)}</p>
         <dl class="inv-lote-stats">${[['HP',ficha.hp],['ATQ',ficha.ataque],['DEF',ficha.defesa],['VEL',ficha.velocidade]].map(([rotulo, valor]) => `<div><dt>${rotulo}</dt><dd>${fmt(valor)}</dd></div>`).join('')}</dl>
         <h5 class="inv-lote-label-hab">Habilidades</h5><ul class="inv-lote-habilidades">${ficha.habilidades.map((h) => `<li><b>${esc(h.icone)} ${esc(h.nome)}</b><small>Recarga: ${fmt(h.recarga)} ${h.recarga === 1 ? 'turno' : 'turnos'}</small></li>`).join('')}</ul>
@@ -100,8 +101,8 @@ export function renderResultadoPermanente({ save, lote, ativo, arteCarta, arteIn
         const tier = tierSeguro(r.tier), classe = infoClasse(r.especie);
         const forma = formaExibidaDoIndividuo(r), nome = forma?.nome || r.especie;
         return `<li><button type="button" class="inv-lote-carta" style="--inv-tier:${corMolduraDoTier(tier)}" data-inv-resultado-uid="${esc(r.uid)}" aria-label="Ver ficha de ${esc(nome)}, resultado ${idx + 1}">
-          ${quadro(forma ? `../../../${forma.arte}` : arteCarta(r.especie), tier, r.shiny === true ? { especie: r.especie, shiny: true } : null)}
-          <b>${r.shiny === true ? '✨ ' : ''}${esc(nome)}${r.shiny === true ? ' · Shiny' : ''}</b><span class="inv-lote-meta">T${tier} · ${esc(raridadeRotulo(tier))}<br>${esc(classe.nome)} · Ver ficha</span>
+          ${quadro(forma ? `../../../${forma.arte}` : arteCarta(r.especie), tier, ehBrilhanteRevelado(r) ? { especie: r.especie, shiny: true } : null)}
+          <b>${ehBrilhanteRevelado(r) ? '✨ ' : ''}${esc(nome)}${ehBrilhanteRevelado(r) ? ' · Shiny' : ''}</b><span class="inv-lote-meta">T${tier} · ${esc(raridadeRotulo(tier))}<br>${esc(classe.nome)} · Ver ficha</span>
         </button></li>`;
       }).join('')}</ol>`;
   return `<style>${CSS}</style><section class="inv-lote" aria-labelledby="inv-lote-titulo">${conteudo}</section>`;

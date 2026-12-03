@@ -4,10 +4,12 @@
 // A intensidade cresce de T1 a T5 e a paleta segue a edição (Halloween, Dinossauros, Adventurer, Elementais, Dragões).
 // Respeita volume, reduzir movimento e Pular. Efeitos de partículas reaproveitam o motor da batalha.
 import { setaTutorial } from './regiao1-tutoriais-modos.js';
+import { criarAvisoBrilhanteRevelacao, ehBrilhanteRevelado } from './regiao1-revelacao-brilhante.js';
 import { attrsBrilhante } from './regiao1-brilhante.js';
 import { camada, particula, rajada, convergir, onda, luz, linhasFoco, coluna, raiosLuz, livre, R } from './regiao1-vfx-motor.js';
 import { ELEM } from './regiao1-vfx.js';
 import { pref, tocar, proximoVolume, iconeVolume } from './regiao1-sfx.js';
+import { garantirEstiloOvos, renderIconeOvo, visualOvo } from './regiao1-ovo-ui.js';
 
 const ESP = (ms) => new Promise((r) => setTimeout(r, ms));
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -68,10 +70,12 @@ const CSS = `
 .rv-faixa{position:absolute;left:-10%;right:-10%;top:50%;translate:0 -50%;padding:.4em 0;text-align:center;font:italic 900 clamp(20px,5vw,46px)/1 system-ui;letter-spacing:.06em;background:linear-gradient(90deg,transparent,rgba(0,0,0,.75) 20%,rgba(0,0,0,.75) 80%,transparent);color:#fff;-webkit-text-stroke:1px var(--c2);text-shadow:0 0 18px var(--c2);z-index:6;pointer-events:none}
 .rv-campo{position:absolute;inset:0;z-index:4;pointer-events:none}
 .rv-ovo{position:relative;width:var(--w);height:calc(var(--w)*1.28);cursor:pointer;transform-origin:50% 90%}
-.rv-ovo .casca{position:absolute;inset:0;border-radius:50% 50% 46% 46%/60% 60% 40% 40%;background:radial-gradient(circle at 35% 28%,rgba(255,255,255,.85) 0,rgba(255,255,255,0) 18%),radial-gradient(circle at 70% 70%,var(--o2) 0,transparent 30%),radial-gradient(circle at 30% 72%,var(--o2) 0,transparent 16%),radial-gradient(circle at 60% 35%,var(--o2) 0,transparent 12%),linear-gradient(160deg,var(--o1),var(--o3));box-shadow:inset -10px -16px 30px rgba(0,0,0,.45),0 0 26px var(--o1)}
+.rv-ovo [data-cw-ovo]{position:absolute;inset:0;width:100%;height:100%}
+.rv-ovo [data-cw-ovo] .cw-ovo-casca{inset:1% 2% 2%}
+.rv-ovo [data-cw-ovo-shiny]::before{inset:-1% 0 0}
 .rv-ovo svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 .rv-ovo svg path{fill:none;stroke:#fff8dc;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 6px var(--o2));stroke-dasharray:400;stroke-dashoffset:400}
-.rv-rotulo{position:absolute;left:50%;top:6%;translate:-50% 0;z-index:5;padding:.25em .9em;border-radius:1em;background:rgba(10,5,16,.8);border:1px solid var(--tc);color:#fff7ed;font:800 clamp(14px,3.4vw,22px)/1.2 system-ui;text-shadow:0 0 10px var(--tc);white-space:nowrap}
+.rv-rotulo{position:absolute;left:50%;top:6%;translate:-50% 0;z-index:5;padding:.25em .9em;border-radius:1em;background:rgba(10,5,16,.8);border:1px solid var(--tc);color:#fff7ed;font:800 clamp(14px,3.4vw,22px)/1.2 system-ui;text-shadow:0 0 10px var(--tc);max-width:calc(100% - 16px);box-sizing:border-box;text-align:center}
 .rv-rapida{position:fixed;left:50%;top:18%;translate:-50% 0;z-index:141;display:flex;gap:8px;flex-wrap:wrap;justify-content:center;pointer-events:auto}
 .rv-chip{display:flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;background:rgba(20,10,30,.92);border:1px solid #f3a458;color:#fff7ed;font:700 14px system-ui;box-shadow:0 0 14px rgba(243,164,88,.45)}
 .rv-chip img{width:26px;height:26px;object-fit:contain}
@@ -101,7 +105,7 @@ const estrelas = (n) => (n > 6 ? `★×${n}` : '★'.repeat(n));
 function htmlCarta(P, carta, i, ed) {
   const t = Math.max(1, Math.min(5, carta.tier || 1)), pal = paleta(ed, carta), tc = TIER[t].cor, r = P.raiz;
   return `<div class="rv-carta t${t}" data-i="${i}" style="--tc:${tc}"><div class="rv-gira"><div class="rv-face rv-verso" style="background-image:url('${r}${ART_BANNER}/verso.png')"></div>
-    <div class="rv-face rv-frente"><div class="rv-fundo" style="background:radial-gradient(circle at 50% 45%, #fff6 0, ${pal.c2}dd 22%, ${pal.c1} 66%, #07040c 100%)"></div>${carta.arte ? `<img class="rv-arte" src="${r}${esc(carta.arte)}"${carta.shiny ? attrsBrilhante({ especie: carta.especie, shiny: true }) : ''} alt="">` : `<div class="rv-arte" style="display:grid;place-items:center;font-size:calc(var(--w)*.42)">${esc(carta.icone || '✨')}</div>`}<img class="rv-moldura" src="${r}${ART_BANNER}/moldura-${t}.png" alt="">${carta.estrelas > 0 || carta.nivel ? `<div class="rv-tier">${carta.nivel ? `Nv. ${carta.nivel}` : ''}${carta.nivel && carta.estrelas > 0 ? ' · ' : ''}${carta.estrelas > 0 ? estrelas(carta.estrelas) : ''}</div>` : ''}<div class="rv-nome">${carta.shiny ? '✨ ' : ''}${esc(carta.nome || carta.especie)}${carta.shiny ? ' · Shiny' : ''}</div></div></div>
+    <div class="rv-face rv-frente"><div class="rv-fundo" style="background:radial-gradient(circle at 50% 45%, #fff6 0, ${pal.c2}dd 22%, ${pal.c1} 66%, #07040c 100%)"></div>${carta.arte ? `<img class="rv-arte" src="${r}${esc(carta.arte)}"${ehBrilhanteRevelado(carta) ? attrsBrilhante({ especie: carta.especie, shiny: true }) : ''} alt="">` : `<div class="rv-arte" style="display:grid;place-items:center;font-size:calc(var(--w)*.42)">${esc(carta.icone || '✨')}</div>`}<img class="rv-moldura" src="${r}${ART_BANNER}/moldura-${t}.png" alt="">${carta.estrelas > 0 || carta.nivel ? `<div class="rv-tier">${carta.nivel ? `Nv. ${carta.nivel}` : ''}${carta.nivel && carta.estrelas > 0 ? ' · ' : ''}${carta.estrelas > 0 ? estrelas(carta.estrelas) : ''}</div>` : ''}<div class="rv-nome">${ehBrilhanteRevelado(carta) ? '✨ ' : ''}${esc(carta.nome || carta.especie)}${ehBrilhanteRevelado(carta) ? ' · Shiny' : ''}</div></div></div>
     ${carta.extra ? `<div class="rv-extra">${carta.arte ? `<img src="${r}${esc(carta.arte)}" alt="">` : ''}<i>+ ${esc(carta.extra.nome || 'Extra')}</i></div>` : ''}</div>`;
 }
 // Partículas próprias da edição
@@ -146,15 +150,18 @@ async function virar(P, el, carta, ed, i, rapido = false) {
   if (el.classList.contains('aberta')) return;
   const t = Math.max(1, Math.min(5, carta.tier || 1)), pal = paleta(ed, carta), M = P.M();
   await preparar(P, M, el, rapido ? 1 : t, pal);
+  if (el.classList.contains('aberta') || !el.isConnected) return;
   const gira = el.querySelector('.rv-gira'); tocar('virar');
   if (!pref.reduzir) await gira.animate([{ transform: 'rotateY(0)' }, { transform: 'rotateY(180deg) scale(1.08)', offset: 0.7 }, { transform: 'rotateY(180deg)' }], { duration: rapido ? 200 : 300, easing: 'cubic-bezier(.5,0,.3,1)' }).finished.catch(() => {});
-  el.classList.add('aberta'); el.getAnimations().forEach((a) => a.cancel());
-  impactoTier(P, M, centro(P, el), t, ed, pal, carta);
+  if (el.classList.contains('aberta') || !el.isConnected) return;
+  el.classList.add('aberta'); el.getAnimations().forEach((a) => a.cancel()); marcarMolduraShiny(el, carta); P.avisarBrilhante?.(carta);
+  if (!P.el.hasAttribute('data-rv-shiny-reduzir') || !ehBrilhanteRevelado(carta)) impactoTier(P, M, centro(P, el), t, ed, pal, carta);
   if (carta.extra) { const x = el.querySelector('.rv-extra'); x.animate([{ opacity: 0, transform: 'scale(.4) rotate(-12deg)' }, { opacity: 1, transform: 'scale(1.15) rotate(6deg)', offset: 0.6 }, { opacity: 1, transform: 'scale(1) rotate(4deg)' }], { duration: pref.reduzir ? 1 : 420, delay: pref.reduzir ? 0 : 260, fill: 'forwards' }); }
   if (t === 5 && !pref.reduzir && !rapido) faixa(P, String(carta.nome || carta.especie).toUpperCase(), pal.c2);
   P.aoRevelar?.(i);
 }
-const abrirSemEfeito = (el, carta, P, i) => { if (el.classList.contains('aberta')) return; el.classList.add('aberta'); if (carta.extra) { const x = el.querySelector('.rv-extra'); x.style.opacity = '1'; x.style.transform = 'scale(1) rotate(4deg)'; } P.aoRevelar?.(i); };
+const marcarMolduraShiny = (el, carta) => { if (ehBrilhanteRevelado(carta)) el.setAttribute('data-cw-moldura-shiny', ''); };
+const abrirSemEfeito = (el, carta, P, i, som) => { if (el.classList.contains('aberta')) return; el.classList.add('aberta'); marcarMolduraShiny(el, carta); P.avisarBrilhante?.(carta, { som }); if (carta.extra) { const x = el.querySelector('.rv-extra'); x.style.opacity = '1'; x.style.transform = 'scale(1) rotate(4deg)'; } P.aoRevelar?.(i); };
 
 // ---------- invocação ----------
 function ajustarGradeInvocacao(P, grade, total) {
@@ -181,6 +188,8 @@ function ajustarGradeInvocacao(P, grade, total) {
 export function revelarInvocacao({ edicao = 'padrao', titulo, cartas = [], revelados = [], aoRevelar, tutorial = false, raiz = '../../../' } = {}) {
   return new Promise((fim) => {
     const P = criarPalco({ titulo: titulo || `Invocação · ${(EDICOES[edicao] || EDICOES.padrao).nome}`, ed: edicao, raiz }); P.aoRevelar = aoRevelar;
+    P.el.toggleAttribute('data-rv-shiny-reduzir', pref.reduzir);
+    P.avisarBrilhante = criarAvisoBrilhanteRevelacao(P.el);
     const n = cartas.length;
     P.mesa.classList.add('rv-mesa-cartas');
     P.mesa.innerHTML = `<div class="rv-grade rv-grade-invocacao">${cartas.map((c, i) => htmlCarta(P, c, i, edicao)).join('')}</div>`;
@@ -206,12 +215,12 @@ export function revelarInvocacao({ edicao = 'padrao', titulo, cartas = [], revel
     }
     P.el.addEventListener('click', async (e) => {
       if (e.target.closest('[data-fim]')) { resize.disconnect(); P.el.remove(); fim({ revelados: els.map((x) => x.classList.contains('aberta')) }); return; }
-      if (e.target.closest('[data-pular]')) { els.forEach((x, i) => abrirSemEfeito(x, cartas[i], P, i)); atualizar(); return; }
+      if (e.target.closest('[data-pular]')) { els.forEach((x, i) => abrirSemEfeito(x, cartas[i], P, i, true)); atualizar(); return; }
       if (e.target.closest('[data-tudo]')) { tudo(); return; }
       const c = e.target.closest('.rv-carta'); if (!c || ocupado || c.classList.contains('aberta')) return;
       ocupado = true; await virar(P, c, cartas[c.dataset.i], edicao, Number(c.dataset.i)); ocupado = false; atualizar();
     });
-    if (pref.pular) els.forEach((x, i) => abrirSemEfeito(x, cartas[i], P, i));
+    if (pref.pular) els.forEach((x, i) => abrirSemEfeito(x, cartas[i], P, i, false));
     atualizar();
     ajustarGrade();
     resize.observe(P.mesa, { box: 'border-box' });
@@ -228,16 +237,22 @@ export function revelarOvo({ edicao = 'padrao', ovo: ovoDado, recompensa = null,
     const t = Math.max(1, Math.min(5, od.tier || 1)), maximo = t === 5 && nivel >= 100, pal = paleta(edicao, recompensa || {}), T = TIER[t];
     if (recompensa) recompensa = { nivel: 1, ...recompensa };
     const P = criarPalco({ titulo: `Passe · Nível ${nivel}`, ed: edicao, raiz }); P.aoRevelar = aoRevelar;
+    P.el.toggleAttribute('data-rv-shiny-reduzir', pref.reduzir);
+    P.avisarBrilhante = criarAvisoBrilhanteRevelacao(P.el);
     const w = Math.round(Math.min(innerHeight * 0.36, innerWidth * 0.3));
-    P.mesa.innerHTML = `<div class="rv-ovo" style="--w:${w}px;--o1:${T.cor};--o2:${pal.c2};--o3:${pal.c1}"><div class="casca"></div><svg viewBox="0 0 100 128"><path d="M50 10 L44 30 L54 42 L46 58"/><path d="M46 58 L30 66 L22 82"/><path d="M54 42 L70 50 L76 66 L68 80"/><path d="M22 82 L40 90 L58 86 L68 80"/></svg></div>`;
+    garantirEstiloOvos();
+    const dadosOvo = { ...od, especie: od.especie || recompensa?.especie, elemento: od.elemento || recompensa?.elemento };
+    const v = visualOvo(dadosOvo);
+    P.mesa.innerHTML = `<div class="rv-ovo" style="--w:${w}px;--o1:${v.cor};--o2:${v.cor};--o3:${v.sombra}">${renderIconeOvo(dadosOvo, { tamanho: w })}<svg viewBox="0 0 100 128" aria-hidden="true"><path d="M50 10 L44 30 L54 42 L46 58"/><path d="M46 58 L30 66 L22 82"/><path d="M54 42 L70 50 L76 66 L68 80"/><path d="M22 82 L40 90 L58 86 L68 80"/></svg></div>`;
     const ovo = P.mesa.querySelector('.rv-ovo'), trincas = [...ovo.querySelectorAll('path')];
-    const rot = document.createElement('div'); rot.className = 'rv-rotulo'; rot.style.setProperty('--tc', T.cor); rot.textContent = `${od.nome} · T${t}`; P.el.append(rot);
+    const rot = document.createElement('div'); rot.className = 'rv-rotulo'; rot.style.setProperty('--tc', T.cor); rot.textContent = `${od.nome} · T${t}${v.elemento ? ` · ${v.nomeElemento}` : ''}${v.shiny ? ' · Brilhante' : ''}`; P.el.append(rot);
     rot.animate([{ opacity: 0, transform: 'translateY(-8px)' }, { opacity: 1, transform: 'none' }], { duration: pref.reduzir ? 1 : 380, fill: 'backwards' });
     const bFim = document.createElement('button'); bFim.className = 'pri'; bFim.textContent = 'Continuar'; bFim.dataset.fim = '1';
     let feito = false;
     const mostrarCarta = (comEfeito) => {
       const grade = document.createElement('div'); grade.className = 'rv-grade'; grade.style.cssText = `--cols:1;--w:${Math.round(Math.min(w * 1.35, (innerHeight - 110) / 1.25))}px`; grade.innerHTML = htmlCarta(P, recompensa, 0, edicao);
-      ovo.replaceWith(grade); rot.textContent = `${recompensa.nome || recompensa.especie} · Nível ${recompensa.nivel}`; const el = grade.querySelector('.rv-carta'); el.classList.add('aberta');
+      ovo.replaceWith(grade); rot.textContent = `${recompensa.nome || recompensa.especie} · Nível ${recompensa.nivel}`; const el = grade.querySelector('.rv-carta'); el.classList.add('aberta'); marcarMolduraShiny(el, recompensa);
+      if (!aberto) P.avisarBrilhante(recompensa, { som: comEfeito });
       if (recompensa.extra) { const x = el.querySelector('.rv-extra'); x.style.opacity = '1'; x.style.transform = 'scale(1) rotate(4deg)'; }
       if (comEfeito) { const M = P.M(), c = centro(P, el); impactoTier(P, M, c, t, edicao, pal, recompensa); el.animate([{ transform: 'scale(.3)', opacity: 0 }, { transform: 'scale(1.1)', opacity: 1, offset: 0.6 }, { transform: 'scale(1)' }], { duration: pref.reduzir ? 1 : 420 }); if (maximo && !pref.reduzir) faixa(P, `${String(recompensa.nome || recompensa.especie).toUpperCase()} · NÍVEL ${recompensa.nivel}`, pal.c2, 1800); }
       P.dica.textContent = ''; P.el.querySelector('[data-pular]')?.remove(); P.el.querySelector('.rv-topo').append(bFim); P.aoRevelar?.(0);
@@ -269,7 +284,7 @@ export function revelarOvo({ edicao = 'padrao', ovo: ovoDado, recompensa = null,
     });
     // flutua devagar enquanto espera
     if (!pref.reduzir) ovo.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(-6px)' }, { transform: 'translateY(0)' }], { duration: 1800, iterations: Infinity, easing: 'ease-in-out' });
-    if (!recompensa) { P.dica.textContent = 'Ovo guardado: choca na incubadora.'; P.el.querySelector('[data-pular]')?.remove(); P.el.querySelector('.rv-topo').append(bFim); if (!pref.reduzir) { const M = P.M(), c = centro(P, ovo); impactoTier(P, M, c, t, edicao, pal, {}); } P.aoRevelar?.(0); return; }
+    if (!recompensa) { P.avisarBrilhante(ovoDado, { ovo: true, som: !aberto && !pref.pular }); P.dica.textContent = 'Ovo guardado: choca na incubadora.'; P.el.querySelector('[data-pular]')?.remove(); P.el.querySelector('.rv-topo').append(bFim); if (!pref.reduzir) { const M = P.M(), c = centro(P, ovo); impactoTier(P, M, c, t, edicao, pal, {}); } P.aoRevelar?.(0); return; }
     P.dica.textContent = maximo ? 'O ovo lendário do nível 100 pulsa… toque para chocar' : 'Toque no ovo para chocar';
     if (aberto || pref.pular) { feito = true; mostrarCarta(false); }
   });

@@ -853,10 +853,13 @@ export function criarTelaBatalha() {
   const passoFundo = () => 650 / vel(); // duração real de um turno sem animação
   const emFundo = () => minimizada || document.hidden;
   function avancarFundo() {
-    if (!b || b.fim) return; const agora = Date.now(); let n = Math.min(400, Math.floor((agora - marca) / passoFundo()));
+    if (!b) return;
+    if (b.fim) { b.eventoDomador = null; return; }
+    const agora = Date.now(); let n = Math.min(400, Math.floor((agora - marca) / passoFundo()));
     while (n-- > 0 && !b.fim) { const u = atorAtual(b); if (!u) break; if (u.lado === 'a' && !auto) { marca = agora; break; } executar(b, decidir(b, u, rng), rng); marca += passoFundo(); }
     if (agora - marca > passoFundo() * 2) marca = agora - passoFundo();
-    b.antes = []; if (b.evento) b.evento.mostrado = true; // eventos pulados não são reanimados ao voltar
+    b.antes = []; b.eventoDomador = null;
+    if (b.evento) b.evento.mostrado = true; // eventos pulados não são reanimados ao voltar
   }
   function voltarDoFundo() { if (!emFundoAntes) return; emFundoAntes = false; avancarFundo(); if (!minimizada && arena) { arena.montar(b); render(); if (b.fim) terminar(); } }
   document.addEventListener('visibilitychange', () => {
