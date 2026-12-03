@@ -35,8 +35,15 @@ test('Ficha & Evolução mostra o nível atual', () => {
   assert.match(expansao, /class="ficha-nivel"[^>]*>Nv\.\$\{f\.nivel\}/);
 });
 
-test('Códex: moldura do tier no contorno do card e número acima dela', () => {
-  assert.match(codex, /\.cx-card > img\[data-moldura-tier\] \{[^}]*z-index:1/);
+test('Equipe: o tier contorna o card da lista, sem moldura sobre a arte', () => {
+  assert.match(expansao, /class="mini eq-col[^>]+--eq-card-tier:/);
+  assert.match(expansao, /\.eq-col \{[^}]*border-color:var\(--eq-card-tier\)/);
+  assert.doesNotMatch(expansao, /eq-moldura-palco|<img data-moldura-tier/);
+});
+
+test('Códex: o contorno é parte do card e não sobrepõe arte, número ou a ficha', () => {
+  assert.match(codex, /\.cx-card \{[^}]*border:1px solid var\(--cx-card-tier,#959fb580\)/);
   assert.match(codex, /\.cx-id \{[^}]*z-index:3/);
-  assert.doesNotMatch(codex, /\.cx-arte > img\[data-moldura-tier\]/);
+  assert.match(codex, /--cx-card-tier:\$\{corBorda\}/);
+  assert.doesNotMatch(codex, /data-moldura-tier/);
 });
