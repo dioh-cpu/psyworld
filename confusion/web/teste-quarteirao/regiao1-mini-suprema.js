@@ -45,3 +45,11 @@ export function concluirTurnoSupremaMini(u, { ataque = false, usou = false } = {
   else if (s.recarga > 0) s.recarga -= 1;
   else if (ataque && s.ataques < ATAQUES_PARA_LIBERAR) s.ataques += 1;
 }
+
+// Death Time adianta um único turno da própria Suprema, inclusive na primeira carga.
+export function adiantarSupremaMini(u, turnos) {
+  const s = u.supremaMini;
+  if (!s || !turnos) return;
+  if (s.recarga > 0) s.recarga = Math.max(0, s.recarga - turnos);
+  else s.ataques = Math.min(ATAQUES_PARA_LIBERAR, s.ataques + turnos);
+}

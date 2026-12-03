@@ -29,6 +29,7 @@ function efeitoTexto(e) {
     case 'invencivel': return 'Impede que o alvo receba dano.';
     case 'veloz': return 'Reduz imediatamente em 1 rodada as outras recargas em andamento.';
     case 'panico': {
+      if (e.velocidade != null) return `+${pct(e.velocidade)} de Velocidade (uma rodada a menos nas recargas em andamento), +${pct(e.critico)} de chance de crítico e ${pct(e.rouboVida)} de roubo de vida sobre HP retirado. O sangramento permanece.`;
       const panico = EFEITOS.panico;
       return `Reduz imediatamente em 2 rodadas as outras recargas em andamento e recupera ${pct(panico.rouboVida)} do HP que retira dos inimigos. Cada golpe tem ${pct(panico.sangraNoGolpe.chance)} de chance base de causar sangramento por ${unidade(panico.sangraNoGolpe.turnos, 'turno')}.`;
     }
@@ -73,6 +74,8 @@ export function detalhesHabilidadeEquipe(h, ficha) {
     if (h.limpa) detalhes.push(['Purificação', 'Remove os efeitos negativos do alvo.']);
     if (h.escudo) detalhes.push(['Escudo', `Absorve dano equivalente a ${pct(h.escudo)} do HP máximo do alvo${luz ? ', com bônus de 50% por ser de Luz' : ''}, antes de equipamentos. Dura ${unidade(h.escudoTurnos || 3, 'turno')}.`]);
   }
+  if (h.provocaInimigos) detalhes.push(['Provocação', `Por ${unidade(h.provocaInimigos, 'turno')}, inimigos vivos miram o Abyssar nos golpes que escolhem alvo. Ataques em área continuam em área.`]);
+  if (h.adiantaSuprema) detalhes.push(['Suprema', 'Adianta a carga ou a recarga em um turno, uma vez por uso.']);
   detalhes.push(...(h.efeitos || []).map((e) => descreverEfeito(e, h.alvo === 'si')));
   detalhes.push(...(h.efeitosSi || []).map((e) => descreverEfeito(e, true)));
   if (h.enxame || h.efeitos?.some((e) => h.alvo !== 'si' && EFEITOS[e.id]?.debuff)) {

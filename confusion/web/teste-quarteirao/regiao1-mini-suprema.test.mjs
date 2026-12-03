@@ -165,3 +165,39 @@ test('Perseguição sorteia até três vivos e nunca atinge um quarto, inclusive
   assert.equal(abates.alvos[3].hp, 1);
   assert.equal(clipeFormaAbyssar('Abyssar', '', 'perseguicao')?.porAlvo, true);
 });
+
+test('Death Time provoca todos os inimigos, aplica os bônus próprios e adianta a Suprema uma vez', () => {
+  const a = criarUnidade({ id: 'aby', especie: 'Abyssar', nivel: 50, lado: 'a', tier: 5 });
+  Object.assign(a, { hp: 30000, hpMax: 100000, atk: 180, def: 0 });
+  const aliado = unidade('parceiro', 'a'), foes = ['i0', 'i1', 'i2', 'i3'].map(id => unidade(id, 'i'));
+  const b = criarBatalha([a, aliado], foes, { campanhaMini: true });
+  const atual = b.aliados[0];
+  const vez = id => { b.fila = [id]; b.iniciado = ''; b.jaIniciou = true; };
+  vez('aby'); atorAtual(b); atual.cd[1] = 3;
+  atual.supremaMini.ataques = 1;
+  executar(b, usar(2), () => .99);
+  assert.equal(atual.cd[1], 2);
+  assert.equal(atual.cd[2], 6);
+  assert.equal(atual.efeitos.panico.critico, .10);
+  assert.equal(atual.efeitos.panico.rouboVida, .15);
+  assert.deepEqual(b.evento.provocados, foes.map(u => u.id));
+  assert.equal(estado(atual).liberada, true);
+  for (const u of foes) {
+    vez(u.id);
+    executar(b, { tipo: 'atacar', alvo: 'parceiro' }, () => .99);
+    assert.equal(b.evento.alvo, 'aby');
+  }
+  assert.equal(aliado.hp, aliado.hpMax);
+  vez('aby');
+  const antes = foes[0].hp;
+  executar(b, { tipo: 'atacar', alvo: 'i0' }, (()=>{
+    const rolls = [.5,.19,.99]; let i=0; return ()=> rolls[i++ % rolls.length];
+  })());
+  assert.equal(b.evento.alvos[0].critico, true);
+  assert.equal(b.evento.roubo, Math.round((antes - foes[0].hp) * .15));
+  atual.cd[2] = 0; atual.supremaMini.recarga = 4; vez('aby');
+  executar(b, usar(2), () => .99);
+  assert.equal(estado(atual).recarga, 2, 'turno normal mais um pelo uso de Death Time');
+  vez('aby'); executar(b, defesa, () => .99);
+  assert.equal(estado(atual).recarga, 1, 'o bônus não reaplica em outro turno');
+});

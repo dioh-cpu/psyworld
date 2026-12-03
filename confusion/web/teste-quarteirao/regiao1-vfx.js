@@ -1139,6 +1139,7 @@ export async function tocarEvento(ctx, ev) {
   for (const r of ev.alvos || []) { const n = r.morreu ? ctx.no(r.id) : null; if (n?.dataset?.chefe) await derrotaChefe(ctx, n); }
   // roubo de vida (modo de pânico)
   if (ev.roubo) { const c = corpo(ctx, A); for (const r of ev.alvos || []) { const el = ctx.no(r.id); if (!el) continue; const t = corpo(ctx, el); for (let k = 0; k < M.n(5); k++) projetil(M, t.x + R(-10, 10), t.y + R(-10, 10), c.x, c.y, { tipo: 'orbe', cor: '#dc2626', cor2: '#fecaca', tam: 6, arco: R(20, 60), vida: 0.45, atraso: k * 0.04 }); } numero(ctx, A, `🩸 +${ev.roubo}`, '#86efac', { dy: -20 }); ctx.aplicarHp(ev.ator); }
+  for (const id of ev.provocados || []) { const el = ctx.no(id); if (el) statusFx(ctx, M, el, 'provocacao', 0); }
   A._pose?.mostrar(false); // garante o retorno ao repouso ao fim do evento
   return ev;
 }
