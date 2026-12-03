@@ -5,8 +5,8 @@
     "modo": "RGBA",
     "margem_minima": 0.2
   },
-  "linhagens": 16,
-  "pngs": 52,
+  "linhagens": 18,
+  "pngs": 58,
   "artes": [
     {
       "tier": "T1",
@@ -475,6 +475,60 @@
       "nome": "Sobralasca",
       "exclusivo_banner": false,
       "caminho": "Dragões novos banner png/T3/dracortica/dracortica-f3-sobralasca.png"
+    },
+    {
+      "tier": "T1",
+      "especie": "Pedravil",
+      "slug": "pedravil",
+      "forma": "F1",
+      "nome": "Seixobico",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/T1/pedravil/pedravil-f1-seixobico.png"
+    },
+    {
+      "tier": "T1",
+      "especie": "Pedravil",
+      "slug": "pedravil",
+      "forma": "F2",
+      "nome": "Fendasil",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/T1/pedravil/pedravil-f2-fendasil.png"
+    },
+    {
+      "tier": "T1",
+      "especie": "Pedravil",
+      "slug": "pedravil",
+      "forma": "F3",
+      "nome": "Escavargo",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/T1/pedravil/pedravil-f3-escavargo.png"
+    },
+    {
+      "tier": "T2",
+      "especie": "Clarágua",
+      "slug": "claragua",
+      "forma": "F1",
+      "nome": "Jadisco",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/T2/claragua/claragua-f1-jadisco.png"
+    },
+    {
+      "tier": "T2",
+      "especie": "Clarágua",
+      "slug": "claragua",
+      "forma": "F2",
+      "nome": "Remajade",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/T2/claragua/claragua-f2-remajade.png"
+    },
+    {
+      "tier": "T2",
+      "especie": "Clarágua",
+      "slug": "claragua",
+      "forma": "F3",
+      "nome": "Jadessal",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/T2/claragua/claragua-f3-jadessal.png"
     }
   ]
 }
