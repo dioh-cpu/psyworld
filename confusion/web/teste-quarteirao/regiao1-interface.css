@@ -1064,6 +1064,11 @@ input:not([type="checkbox"]):not([type="range"]), select {
   }
   #tela-batalha[data-previa-hud-mini-302] .un[data-forma-fase="2"] {--mini-h:21dvh;--mini-w:clamp(72px,15vw,250px);}
   #tela-batalha[data-previa-hud-mini-302] .un[data-forma-fase="3"] {--mini-h:28dvh;--mini-w:clamp(88px,21vw,340px);}
+  /* A prévia F4 tem 120% da altura visível da F3, já descontada a largura do clipe. */
+  #tela-batalha[data-previa-hud-mini-302] .tb-campo > .un[data-forma-fase="4"][data-especie="Carvalhópio Oracular"] {
+    --mini-h:calc(1.2 * min(28dvh, calc(clamp(88px,21vw,340px) / 1.9193)));
+    --largura-un:min(28vw,410px);
+  }
   #tela-batalha[data-previa-hud-mini-302] .un[data-especie="Abyssar"] {--mini-h:30dvh;--mini-w:clamp(88px,22vw,360px);}
   #tela-batalha[data-previa-hud-mini-302] .tb-campo > .un.frente {
     top:var(--mini-frente);

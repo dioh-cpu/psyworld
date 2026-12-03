@@ -9,7 +9,10 @@ const previa = (nome, slug, forma = 3) => ({
 });
 const novidades = [
   previa('Corvessério', 'corvesserio'), previa('Coffrimorde', 'coffrimorde'),
-  previa('Carvalhópio Oracular', 'carvalhopio-oracular', 4),
+  ...[['Cortujim', 'cortujim'], ['Cascovera', 'cascovera'],
+    ['Carvalhópio', 'carvalhopio'], ['Carvalhópio Oracular', 'carvalhopio-oracular']]
+    .map(([nome, slug], i) => ({ nome, arte: `assets/confusion/animacoes/corujas-de-casca/${slug}.webp`,
+      formaOrigem: i + 1, prototipo: true })),
 ];
 const canonico = entradasCodex({});
 const catalogo = [...novidades, ...entradasCodexComEvolucoes(canonico).flatMap((e) =>
