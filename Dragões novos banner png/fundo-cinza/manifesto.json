@@ -7,8 +7,8 @@
     "margem_minima": 0.2
   },
   "meta_pngs": 160,
-  "pngs": 148,
-  "linhagens": 46,
+  "pngs": 160,
+  "linhagens": 50,
   "f4_banner": 10,
   "artes": [
     {
@@ -1342,6 +1342,114 @@
       "nome": "Veneníspora",
       "exclusivo_banner": false,
       "caminho": "Dragões novos banner png/fundo-cinza/T3/vinhassombra/vinhassombra-f3-venenispora.png"
+    },
+    {
+      "tier": "T3",
+      "especie": "Curvatim",
+      "slug": "curvatim",
+      "forma": "F1",
+      "nome": "Rosalisco",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/fundo-cinza/T3/curvatim/curvatim-f1-rosalisco.png"
+    },
+    {
+      "tier": "T3",
+      "especie": "Curvatim",
+      "slug": "curvatim",
+      "forma": "F3",
+      "nome": "Sirpicor",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/fundo-cinza/T3/curvatim/curvatim-f3-sirpicor.png"
+    },
+    {
+      "tier": "T4",
+      "especie": "Bronzeclasto",
+      "slug": "bronzeclasto",
+      "forma": "F1",
+      "nome": "Cobrulito",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/fundo-cinza/T4/bronzeclasto/bronzeclasto-f1-cobrulito.png"
+    },
+    {
+      "tier": "T4",
+      "especie": "Vestagrifo",
+      "slug": "vestagrifo",
+      "forma": "F3",
+      "nome": "Corvovesta",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/fundo-cinza/T4/vestagrifo/vestagrifo-f3-corvovesta.png"
+    },
+    {
+      "tier": "T4",
+      "especie": "Vestagrifo",
+      "slug": "vestagrifo",
+      "forma": "F2",
+      "nome": "Penacresc",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/fundo-cinza/T4/vestagrifo/vestagrifo-f2-penacresc.png"
+    },
+    {
+      "tier": "T4",
+      "especie": "Nóctibordo",
+      "slug": "noctibordo",
+      "forma": "F3",
+      "nome": "Borgalume",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/fundo-cinza/T4/noctibordo/noctibordo-f3-borgalume.png"
+    },
+    {
+      "tier": "T4",
+      "especie": "Nóctibordo",
+      "slug": "noctibordo",
+      "forma": "F1",
+      "nome": "Uvarrim",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/fundo-cinza/T4/noctibordo/noctibordo-f1-uvarrim.png"
+    },
+    {
+      "tier": "T3",
+      "especie": "Curvatim",
+      "slug": "curvatim",
+      "forma": "F2",
+      "nome": "Falcinal",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/fundo-cinza/T3/curvatim/curvatim-f2-falcinal.png"
+    },
+    {
+      "tier": "T4",
+      "especie": "Nóctibordo",
+      "slug": "noctibordo",
+      "forma": "F2",
+      "nome": "Fanalúrio",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/fundo-cinza/T4/noctibordo/noctibordo-f2-fanalurio.png"
+    },
+    {
+      "tier": "T4",
+      "especie": "Bronzeclasto",
+      "slug": "bronzeclasto",
+      "forma": "F2",
+      "nome": "Pátinarrio",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/fundo-cinza/T4/bronzeclasto/bronzeclasto-f2-patinarrio.png"
+    },
+    {
+      "tier": "T4",
+      "especie": "Vestagrifo",
+      "slug": "vestagrifo",
+      "forma": "F1",
+      "nome": "Penumbo",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/fundo-cinza/T4/vestagrifo/vestagrifo-f1-penumbo.png"
+    },
+    {
+      "tier": "T4",
+      "especie": "Bronzeclasto",
+      "slug": "bronzeclasto",
+      "forma": "F3",
+      "nome": "Bronzarranco",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/fundo-cinza/T4/bronzeclasto/bronzeclasto-f3-bronzarranco.png"
     }
   ],
   "refinamentos": [
