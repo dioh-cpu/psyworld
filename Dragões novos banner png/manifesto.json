@@ -5,8 +5,8 @@
     "modo": "RGBA",
     "margem_minima": 0.2
   },
-  "linhagens": 43,
-  "pngs": 139,
+  "linhagens": 46,
+  "pngs": 148,
   "artes": [
     {
       "tier": "T1",
@@ -1258,6 +1258,87 @@
       "nome": "Tenebril",
       "exclusivo_banner": false,
       "caminho": "Dragões novos banner png/T4/neolombra/neolombra-f3-tenebril.png"
+    },
+    {
+      "tier": "T1",
+      "especie": "Veiagrão",
+      "slug": "veiagrao",
+      "forma": "F1",
+      "nome": "Granvico",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/T1/veiagrao/veiagrao-f1-granvico.png"
+    },
+    {
+      "tier": "T1",
+      "especie": "Veiagrão",
+      "slug": "veiagrao",
+      "forma": "F2",
+      "nome": "Cobretriz",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/T1/veiagrao/veiagrao-f2-cobretriz.png"
+    },
+    {
+      "tier": "T1",
+      "especie": "Veiagrão",
+      "slug": "veiagrao",
+      "forma": "F3",
+      "nome": "Terralastro",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/T1/veiagrao/veiagrao-f3-terralastro.png"
+    },
+    {
+      "tier": "T2",
+      "especie": "Raizéu",
+      "slug": "raizeu",
+      "forma": "F1",
+      "nome": "Raizico",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/T2/raizeu/raizeu-f1-raizico.png"
+    },
+    {
+      "tier": "T2",
+      "especie": "Raizéu",
+      "slug": "raizeu",
+      "forma": "F2",
+      "nome": "Ramiouro",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/T2/raizeu/raizeu-f2-ramiouro.png"
+    },
+    {
+      "tier": "T2",
+      "especie": "Raizéu",
+      "slug": "raizeu",
+      "forma": "F3",
+      "nome": "Radicaule",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/T2/raizeu/raizeu-f3-radicaule.png"
+    },
+    {
+      "tier": "T3",
+      "especie": "Vinhassombra",
+      "slug": "vinhassombra",
+      "forma": "F1",
+      "nome": "Vinhabrin",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/T3/vinhassombra/vinhassombra-f1-vinhabrin.png"
+    },
+    {
+      "tier": "T3",
+      "especie": "Vinhassombra",
+      "slug": "vinhassombra",
+      "forma": "F2",
+      "nome": "Oxivinha",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/T3/vinhassombra/vinhassombra-f2-oxivinha.png"
+    },
+    {
+      "tier": "T3",
+      "especie": "Vinhassombra",
+      "slug": "vinhassombra",
+      "forma": "F3",
+      "nome": "Veneníspora",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/T3/vinhassombra/vinhassombra-f3-venenispora.png"
     }
   ]
 }
