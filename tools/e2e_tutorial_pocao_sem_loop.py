@@ -64,7 +64,7 @@ with sync_playwright() as p:
         luta.click()
         aviso.get_by_role('button',name='Abrir Equipe').click()
         expect(eq).to_be_visible()
-        eq.locator('.eq-leitura-ficha').click()
+        eq.locator('.eq-col-ficha[data-cw-tut-alvo]').click()
         eq.locator('[data-eq-pocao="pocao_xp_p"][data-cw-tut-alvo]').first.click()
         assert pg.evaluate("window.regiao1.save().idle.exp.tut.trilha_interativa")=='concluido'
         assert pg.evaluate("window.regiao1.save().idle.exp.pulls")==antes+10
