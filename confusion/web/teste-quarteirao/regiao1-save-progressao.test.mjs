@@ -180,7 +180,7 @@ test('Convidado -> criar conta -> recarregar -> trocar de aparelho preserva 100%
   s.recompensas.diamantes += 120;
   s.idle.equipe[0].nivel = 18;
   s.idle.equipe[0].xp = 2100;
-  const rel = concederReliquia(s, { parte: 'coroa', elemento: 'agua', raridade: 'rara', conjunto: 'impeto' }).reliquia;
+  const rel = concederReliquia(s, { parte: 'coroa', elemento: 'agua', raridade: 'rara', conjunto: 'impeto', rng: () => 0 }).reliquia;
   equiparReliquia(s, s.idle.equipe[0].uid, rel.id);
   const v3 = { fim: 'vitoria', todosVivos: true, classes: { mago: 1 }, elementos: { agua: 2 }, supremasUsadas: 1 };
   concluirFaseCampanhaMini(s, '1-1', v3, { batalhaId: 'conv_1_1', agoraMs: t0 + 10_000 });
