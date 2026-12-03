@@ -1257,3 +1257,16 @@ input:not([type="checkbox"]):not([type="range"]), select {
     top:min(var(--mini-y,80%),calc(100% - clamp(111px,17dvh,150px) - env(safe-area-inset-bottom,0px)));
   }
 }
+
+/* O aviso de nascimento permanece legível também sobre os demais menus. */
+#nascimento-incubadora {
+  position: fixed; z-index: 1000; inset: auto max(10px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) auto;
+  max-width: min(28rem, calc(100vw - 20px)); box-sizing: border-box; margin: 0;
+  background: #183229; color: #fff3db; font: 600 14px/1.35 system-ui;
+  border: 1px solid #9bd8af; border-radius: 10px; padding: 10px 14px;
+  box-shadow: 0 6px 18px #0008; pointer-events: none;
+}
+#nascimento-incubadora:empty { display: none; }
+#mochila-incubadora .cw-nascimentos { padding-left: 1.5em; margin: 8px 0; }
+#mochila-incubadora .cw-nascimentos li { margin: 5px 0; }
+@media (pointer: coarse) { #btn-incubadora-ovos, #btn-chocar-ovo { min-height: 44px; } }

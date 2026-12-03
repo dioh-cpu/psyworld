@@ -2855,6 +2855,7 @@ document.addEventListener('visibilitychange', () => {
     salvarEstado();
   } else {
     idleUI?.liquidarSegundoPlano?.({ avisar: true });
+    idleUI?.atualizarIncubadora?.();
   }
 });
 window.addEventListener('pagehide', () => {
@@ -2863,4 +2864,5 @@ window.addEventListener('pagehide', () => {
 setInterval(() => {
   if (afkInicialVerificado && document.hidden) idleUI?.liquidarSegundoPlano?.();
 }, 60000);
+setInterval(() => idleUI?.atualizarIncubadora?.(), 1000);
 if (renderer) requestAnimationFrame(quadro);

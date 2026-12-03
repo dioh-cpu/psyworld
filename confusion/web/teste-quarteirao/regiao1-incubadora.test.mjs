@@ -80,3 +80,23 @@ test('Incubadora: vaga também sai por materiais da Fazenda, à escolha do jogad
   assert.equal(comprarVagaIncubadora(s, 'materiais').ok, false);
   assert.equal(s.recompensas.gold, 0); // ouro intocado
 });
+
+test('Incubadora: histórico ordenado sobrevive recarga sem repetir nascimento', async () => {
+  const { serializarEstado, desserializarEstado } = await import('./regiao1-estado.js');
+  const s = novo();
+  const inicio = 1000;
+  const fim = inicio + 10 * MIN;
+  s.idle.mochila.ovos = [{ especie: 'Cervomusgo', tier: 2 }, { especie: 'Mortalio', tier: 3, evento: 'hw-2026' }];
+  incubarOvo(s, 0, inicio, () => 0.9);
+  incubarOvo(s, 0, inicio, () => 0.9);
+  assert.deepEqual(chocarProntos(s, fim - 1, () => 0.9), []);
+  assert.deepEqual(estadoIncubadora(s).historico.map(o => o.especie), ['Mortalio']);
+  assert.equal(chocarProntos(s, fim + 10_000, () => 0.9).length, 1);
+  const r = desserializarEstado(serializarEstado(s));
+  assert.deepEqual(estadoIncubadora(r).historico, [
+    { especie:'Cervomusgo', tier:2, nivel:1, quando:fim, brilhante:false },
+    { especie:'Mortalio', tier:3, nivel:1, quando:inicio, brilhante:false },
+  ]);
+  assert.deepEqual(chocarProntos(r, fim + 30_000, () => 0.9), []);
+  assert.equal(r.idle.equipe.filter(o => o.especie === 'Cervomusgo').length, 1);
+});

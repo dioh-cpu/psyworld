@@ -19,6 +19,18 @@ export const INCUBADORA_CFG = Object.freeze({
 });
 
 const MIN = 60_000;
+export const LIMITE_HISTORICO_INCUBADORA = 100;
+
+function registrarNascimento(inc, resultado, quando) {
+  const on = resultado?.onirico;
+  if (!resultado?.ok || !on?.especie) return resultado;
+  const registro = {
+    especie: on.especie, tier: tierDoOvo(on), nivel: on.nivel || 1, quando,
+    brilhante: on.brilhante === true || on.shiny === true,
+  };
+  inc.historico = [registro, ...(Array.isArray(inc.historico) ? inc.historico : [])].slice(0, LIMITE_HISTORICO_INCUBADORA);
+  return resultado;
+}
 export const tierDoOvo = (ovo) => Math.max(1, Math.min(5, Math.floor(Number(ovo?.tier) || 2)));
 
 // Ovos de banner e de eventos (Passe, temporada, Halloween e outros eventos) não passam pela Incubadora.
@@ -49,6 +61,7 @@ export function estadoIncubadora(save, agoraMs = Date.now(), cfg = INCUBADORA_CF
   return {
     vagas,
     livres: Math.max(0, vagas - inc.chocando.length),
+    historico: Array.isArray(inc.historico) ? inc.historico : [],
     custoProximaVaga: proximo,
     custoProximaVagaMateriais: proximoMat,
     chocando: inc.chocando.map((x) => ({ ...x, restanteMs: Math.max(0, x.fim - agoraMs), pronto: agoraMs >= x.fim })),
@@ -62,7 +75,8 @@ export function incubarOvo(save, idx = 0, agoraMs = Date.now(), rng = Math.rando
   if (!ovos[idx]) return { ok: false, motivo: 'Nenhum ovo na mochila.' };
   if (ovoChocaNaHora(ovos[idx])) {
     const [ovo] = ovos.splice(idx, 1);
-    return { ...chocarOvo(save, ovo, rng), naHora: true };
+    const resultado = registrarNascimento(incubadoraDe(save, cfg), chocarOvo(save, ovo, rng), agoraMs);
+    return { ...resultado, naHora: true };
   }
   const inc = incubadoraDe(save, cfg);
   if (inc.chocando.length >= vagasIncubadora(save, cfg)) return { ok: false, motivo: 'Todas as vagas da Incubadora estão ocupadas.' };
@@ -77,7 +91,7 @@ export function chocarProntos(save, agoraMs = Date.now(), rng = Math.random, cfg
   const inc = incubadoraDe(save, cfg);
   const prontos = inc.chocando.filter((x) => agoraMs >= x.fim);
   inc.chocando = inc.chocando.filter((x) => agoraMs < x.fim);
-  return prontos.map((x) => chocarOvo(save, x.ovo, rng));
+  return prontos.sort((a,b) => a.fim - b.fim).map((x) => registrarNascimento(inc, chocarOvo(save, x.ovo, rng), x.fim));
 }
 
 // Abre a próxima vaga pagando em ouro ou em materiais da Fazenda, à escolha do jogador.
