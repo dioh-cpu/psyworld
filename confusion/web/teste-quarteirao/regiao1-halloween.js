@@ -1,3 +1,4 @@
+import { formaExibidaDoIndividuo } from './regiao1-nomes-formas.js';
 import { rotuloChanceBrilhanteBanner } from './regiao1-banner-chances.js';
 import { mostrarResultadoBatalha } from './regiao1-resultado-ui.js';
 import { premiarOvosBrilhantesDaVitoria } from './regiao1-ovos-regras.js';
@@ -212,7 +213,7 @@ export function iniciarHalloween({ getSave, salvar, mostrarToast, abrirModal, fe
         </div>
       </div>
     </div>`;
-    if (ultimos.length) s += `<div class="bl"><h4>Resultado (${ultimos.length})</h4><div class="res">${ultimos.map((r) => { const lin = LINHAGENS_HW.find((l) => l.especie === r.especie); const sp = lin ? lin.arte[formaDoTier(r.tier)] : ''; const cls = infoClasse(lin?.classe || r.especie); return `<div class="res-card" style="color:${COR[r.tier]}"><div class="res-mold ${r.tier >= 5 ? 'm5' : ''}" style="--cor-m:${COR[r.tier]}">${sp ? `<img class="sp" src="../../../${sp}" alt="${esc(r.especie)}">` : ''}<img class="ov" src="../../../assets/confusion/interface/banner/moldura-${r.tier}.png" alt="" onerror="this.style.display='none'"></div><b>#${r.pos} ${esc(r.especie)}</b><br>T${r.tier} · ${r.estrelas || 1}★ · ${esc(cls.nome)}${r.garantia ? `<br>gar.${r.garantia}` : ''}</div>`; }).join('')}</div></div>`;
+    if (ultimos.length) s += `<div class="bl"><h4>Resultado (${ultimos.length})</h4><div class="res">${ultimos.map((r) => { const lin = LINHAGENS_HW.find((l) => l.especie === r.especie); const nome = formaExibidaDoIndividuo(r)?.nome || r.especie; const sp = lin ? lin.arte[formaDoTier(r.tier)] : ''; const cls = infoClasse(lin?.classe || r.especie); return `<div class="res-card" style="color:${COR[r.tier]}"><div class="res-mold ${r.tier >= 5 ? 'm5' : ''}" style="--cor-m:${COR[r.tier]}">${sp ? `<img class="sp" src="../../../${sp}" alt="${esc(r.especie)}">` : ''}<img class="ov" src="../../../assets/confusion/interface/banner/moldura-${r.tier}.png" alt="" onerror="this.style.display='none'"></div><b>#${r.pos} ${esc(nome)}</b><br>T${r.tier} · ${r.estrelas || 1}★ · ${esc(cls.nome)}${r.garantia ? `<br>gar.${r.garantia}` : ''}</div>`; }).join('')}</div></div>`;
     s += `<div class="bl"><h4>Oníricos exclusivos da edição</h4><div class="grade">${LINHAGENS_HW.map((l) => { const cls = infoClasse(l.classe || l.especie); return `<div class="lin">${ph(l, 0)}<b style="color:${COR[l.tier]}">T${l.tier} · ${esc(l.especie)}</b><br><span class="mut">${cls.icone} ${esc(cls.nome)} · ${esc(l.elemento)}</span><p>${esc(l.resumo)}</p>${(KITS[l.especie] || []).map((k) => `<div>${k.icone} ${esc(k.nome)} <span class="mut">⟳${k.cd}</span></div>`).join('')}</div>`; }).join('')}</div></div>`;
     s += `<div class="bl"><h4>Chances e regras</h4><table><tr><th>Tier</th>${[1, 2, 3, 4, 5].map((t) => `<th>T${t}</th>`).join('')}</tr><tr><td>Normal</td>${[1, 2, 3, 4, 5].map((t) => `<td>${(BANNER_HW.chances[t] * 100).toFixed(0)}%</td>`).join('')}</tr><tr><td>A cada 10</td><td>–</td><td>–</td><td>${BANNER_HW.garantia10[3] * 100}%</td><td>${BANNER_HW.garantia10[4] * 100}%</td><td>–</td></tr><tr><td>A cada 50</td><td colspan="3"></td><td>100%</td><td></td></tr><tr><td>Na ${BANNER_HW.garantiaT5}ª sem T5</td><td colspan="4"></td><td>100%</td></tr></table><p class="mut" style="margin-top:4px">A garantia de T5 tem prioridade sobre as demais. As garantias usam a contagem desde o último T5; tickets e contador ficam guardados se a edição voltar.</p></div>`;
     return s;
@@ -339,7 +340,7 @@ export function iniciarHalloween({ getSave, salvar, mostrarToast, abrirModal, fe
   let reveladosHW = [];
   function revelarHW() {
     if (!ultimos.length) return; if (reveladosHW.length !== ultimos.length) reveladosHW = ultimos.map(() => false);
-    const cartas = ultimos.map((r) => { const lin = LINHAGENS_HW.find((l) => l.especie === r.especie); return { especie: r.especie, tier: r.tier, arte: lin ? lin.arte[formaDoTier(r.tier)] : '', elemento: lin?.elemento, shiny: r.shiny === true }; });
+    const cartas = ultimos.map((r) => { const lin = LINHAGENS_HW.find((l) => l.especie === r.especie); return { especie: r.especie, nome: formaExibidaDoIndividuo(r)?.nome, tier: r.tier, arte: lin ? lin.arte[formaDoTier(r.tier)] : '', elemento: lin?.elemento, shiny: r.shiny === true }; });
     revelarInvocacao({ edicao: 'halloween', titulo: `${EDICAO.nome} · ${cartas.length > 1 ? `lote de ${cartas.length}` : 'invocação'}`, cartas, revelados: reveladosHW, aoRevelar: (i) => { reveladosHW[i] = true; } }).then(() => render());
   }
   modal.addEventListener('click', (e) => {

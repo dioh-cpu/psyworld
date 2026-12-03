@@ -1,3 +1,4 @@
+import { formaExibidaDoIndividuo } from './regiao1-nomes-formas.js';
 import { prepararArteBanner } from './regiao1-banner-enquadramento.js';
 import { rotuloChanceBrilhanteBanner } from './regiao1-banner-chances.js';
 import { ehShiny } from './regiao1-mutacao-regras.js';
@@ -1139,7 +1140,8 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       const mN = MOLDURAS_BANNER[p.raridade] || p.tier || 1;
       const tierN = p.tier || mN;
       const cls = infoClasse(p.especie);
-      return `<div class="mini inv-elenco-carta"><div class="mini-mold"><img class="sp" data-arte-banner src="${arteElencoInv(p.especie)}" alt="" loading="lazy"><img class="ov" src="${IMG(molduraUnicaDoTier(tierN))}" alt="" onerror="this.remove()"></div><b class="inv-elenco-nome">${esc(p.especie)}</b><span style="color:${RARO[p.raridade]}">T${tierN} · ${p.raridade}</span><br><span class="mut">${cls.icone} ${esc(cls.nome)}</span><br><small>${marcaElemento(p.elemento)}${p.elementoSecundario ? ` · <span title="Elemento secundário no catálogo; não altera a luta">${marcaElemento(p.elementoSecundario)}</span>` : ''}</small></div>`;
+      const forma = formaExibidaDoIndividuo(p);
+      return `<div class="mini inv-elenco-carta"><div class="mini-mold"><img class="sp" data-arte-banner src="${forma ? IMG(forma.arte) : arteElencoInv(p.especie)}" alt="" loading="lazy"><img class="ov" src="${IMG(molduraUnicaDoTier(tierN))}" alt="" onerror="this.remove()"></div><b class="inv-elenco-nome">${esc(forma?.nome || p.especie)}</b><span style="color:${RARO[p.raridade]}">T${tierN} · ${p.raridade}</span><br><span class="mut">${cls.icone} ${esc(cls.nome)}</span><br><small>${marcaElemento(p.elemento)}${p.elementoSecundario ? ` · <span title="Elemento secundário no catálogo; não altera a luta">${marcaElemento(p.elementoSecundario)}</span>` : ''}</small></div>`;
     }).join('')}</div></div></div>`;
     if (invocacaoTutorial) h += '</div>';
     return h;
@@ -2285,7 +2287,11 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
         const contaInvocada = save();
         resultadosPermanente.set(contaInvocada, { lote: r.resultados, ativo: null });
         salvar();
-        const cartas = r.resultados.map((c) => ({ especie: c.especie, tier: MOLDURAS_BANNER[c.raridade] || c.tier || 1, arte: ARTE_DA_ESPECIE[c.especie] || '', elemento: c.elemento, shiny: c.shiny === true }));
+        const cartas = r.resultados.map((c) => {
+          const forma = formaExibidaDoIndividuo(c);
+          return { especie: c.especie, nome: forma?.nome, tier: MOLDURAS_BANNER[c.raridade] || c.tier || 1,
+            arte: forma?.arte || ARTE_DA_ESPECIE[c.especie] || '', elemento: c.elemento, shiny: c.shiny === true };
+        });
         revelarInvocacao({ titulo: 'Banner de Oníricos', cartas, tutorial: premio }).then(() => {
           if (premio && etapaTutorialInterativo(save()) === 'pocao') {
             mostrarToast('Você recebeu os 10 Oníricos! Agora use a poção de XP da primeira vitória.');

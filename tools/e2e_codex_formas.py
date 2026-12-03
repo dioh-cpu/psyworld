@@ -38,7 +38,7 @@ def play(browser, base, shape, screenshots):
     p.locator('#modal-exp [data-desc-ir="codex"]').click()
     modal = p.locator('#modal-codex.aberto')
     grade = modal.locator('[data-cx-grade]')
-    expect(grade.locator('article')).to_have_count(207)
+    expect(grade.locator('article')).to_have_count(245)
     expect(grade.locator('[data-cx-formas]')).to_have_count(4)
     search = modal.get_by_role('searchbox', name='Buscar Onírico')
     score = modal.locator('#codex-resumo').inner_text()
@@ -118,11 +118,11 @@ def play(browser, base, shape, screenshots):
     expect(abyssar).to_have_attribute('data-cx-estado', 'obtido')
 
     modal.get_by_role('button',name='Limpar').click()
-    expect(grade.locator('article')).to_have_count(207)
+    expect(grade.locator('article')).to_have_count(245)
     assert modal.locator('#codex-resumo').inner_text() == score
     assert p.evaluate(snap) == antes
     p.close()
-    print(f'{w}x{h}: formas oficiais, aliases, imagens, estados e 207 cartões preservados')
+    print(f'{w}x{h}: formas oficiais, aliases, imagens, estados e 245 cartões preservados')
 
 
 @contextmanager

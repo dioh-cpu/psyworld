@@ -39,8 +39,8 @@ def play(browser, base, shape, screenshots):
     modal = p.locator('#modal-codex.aberto')
     grade = modal.get_by_role('region', name='Catálogo de Oníricos: lista rolável')
     cards = grade.locator('article')
-    expect(modal.locator('[data-cx-contagem]')).to_have_text('207 de 207 Oníricos listados')
-    expect(cards).to_have_count(207)
+    expect(modal.locator('[data-cx-contagem]')).to_have_text('245 de 245 Oníricos listados')
+    expect(cards).to_have_count(245)
     expect(modal.locator('#codex-resumo')).to_contain_text('40 pontos')
     expect(modal.locator('#codex-resumo')).to_contain_text('Bônus permanentes da conta')
     expect(grade.locator('[data-cx-nome="Gotalume"]')).to_have_attribute('data-cx-estado','obtido')
@@ -92,13 +92,13 @@ def play(browser, base, shape, screenshots):
     expect(grade.locator('[data-cx-nome="Cristalino"]')).to_have_attribute('data-cx-estado','visto')
     modal.get_by_role('button',name='Limpar').click()
     expect(busca).to_be_focused()
-    expect(cards).to_have_count(207)
+    expect(cards).to_have_count(245)
     p.keyboard.press('Escape')
     expect(modal).to_be_hidden()
     expect(p.locator('#modal-exp.aberto [data-refugio="1"]')).to_be_visible()
     assert p.evaluate(save_snap) == antes
     p.close()
-    print(f'{w}x{h}: 207 entradas, arte inteira, rolagem, filtros e bônus/descobertas preservados')
+    print(f'{w}x{h}: 245 entradas, arte inteira, rolagem, filtros e bônus/descobertas preservados')
 
 
 @contextmanager
