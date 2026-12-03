@@ -13,6 +13,7 @@ import {
   conjuntosAtivosDoOnirico,
   equiparReliquia,
   desequiparReliquia,
+  desequiparTodasReliquias,
   equiparReliquiasRecomendadas,
   nivelMaximoReliquia,
   trancarReliquia,
@@ -303,8 +304,10 @@ export function renderizarPainelReliquias(save, aba, st) {
     const es = [...new Set([elMembro, ...rel.bolsa.map((item) => item.elemento)].filter(Boolean))];
     const botoesEl = [['todos', 'Todos'], ...es.map((el) => [el, nomeElemento(el)])].map(([el,nome]) =>
       `<button type="button" class="${filtroElemento === el ? 'btn-pri' : 'btn-sec'}" data-rel-fel="${esc(el)}" aria-pressed="${filtroElemento === el}">${esc(nome)}</button>`).join('');
+    const equipadasDoMembro = rel.equipadas[membro.uid] || {};
+    const temEquipadas = Object.keys(PARTES_RELIQUIA).some((parte) => Boolean(equipadasDoMembro[parte]));
     const slots = Object.values(PARTES_RELIQUIA).map((p) => {
-      const atual = rel.bolsa.find((item) => item.id === rel.equipadas[membro.uid]?.[p.id]);
+      const atual = rel.bolsa.find((item) => item.id === equipadasDoMembro[p.id]);
       const foco = st.parte === p.id;
       return `<div class="rel-destino-slot ${foco ? 'ativo' : ''}"><button type="button" class="${foco ? 'btn-pri' : 'btn-sec'}" data-rel-fparte="${esc(p.id)}" aria-pressed="${foco}">${iconeReliquia(p.id, atual?.raridade)} ${esc(p.nome)}${foco ? ' · Ativa' : ''}</button><small>${atual ? esc(`${NOME_RAR[atual.raridade] || atual.raridade} +${atual.reforco || 0} · ${fmtAttr(atual.principal?.attr, atual.principal?.valor)}`) : 'Vazia'}</small>${atual && foco ? `<button class="btn-sec" data-rel-deseq="${esc(membro.uid)}:${esc(p.id)}">Tirar</button>` : ''}</div>`;
     }).join('');
@@ -318,7 +321,7 @@ export function renderizarPainelReliquias(save, aba, st) {
       .rel-alvo-stats,.rel-filtro{display:flex;gap:5px;flex-wrap:wrap;align-items:center}.rel-alvo-stats span{background:#20182a;border:1px solid #564451;padding:4px 6px;border-radius:6px}
       .rel-alvo-kit{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:6px 0 9px}.rel-alvo-kit details,.rel-destino-slot{padding:5px;border:1px solid #665063;border-radius:7px;background:#181523;overflow-wrap:anywhere}
       .rel-alvo-kit summary{cursor:pointer}.rel-alvo-slots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin:6px 0}.rel-destino-slot{display:grid;gap:4px}.rel-destino-slot.ativo{border-color:#f0c172}
-      .rel-filtro{margin:8px 0}.rel-filtro b{min-width:51px;color:#ffe0ae}
+      .rel-alvo-acoes{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.rel-filtro{margin:8px 0}.rel-filtro b{min-width:51px;color:#ffe0ae}
       .rel-escolha-equipe button{min-height:42px}.rel-escolha-equipe [data-rel-item] button{min-height:39px}
       @media(max-width:620px){.rel-escolha-equipe{grid-template-columns:1fr}.rel-alvo-portrait{height:115px}}
       @media(max-height:480px) and (orientation:landscape){.rel-alvo-portrait{height:101px}.rel-escolha-equipe :is(aside,section){padding:8px}.rel-alvo-kit{font-size:11px}}
@@ -326,7 +329,7 @@ export function renderizarPainelReliquias(save, aba, st) {
       <aside class="rel-alvo" data-rel-uid-card="${esc(membro.uid)}">${st.contextoEquipe ? `<button type="button" class="btn-sec" data-rel-voltar-equipe="1">${st.voltaFichaUid ? '← Ficha' : '← Equipe'}</button>` : selMembros}<h3>${esc(membro.especie)}</h3><p>Nv.${ficha.nivel} · T${ficha.tier} · ${ficha.estrelas}★ · ${esc(ficha.classe)} · ${esc(nomeElemento(elMembro))}</p>
       <div class="rel-alvo-portrait">${retrato ? `<img src="${esc(IMG(retrato))}" alt="${esc(membro.especie)}">` : ''}</div>
       <div class="rel-alvo-stats"><span>HP ${ficha.hp}</span><span>ATQ ${ficha.ataque}</span><span>DEF ${ficha.defesa}</span><span>VEL ${ficha.velocidade}</span></div>
-      <div class="rel-alvo-kit" aria-label="Habilidades">${habilidades}</div><h4>Relíquias equipadas</h4><div class="rel-alvo-slots">${slots}</div><button class="btn-pri" data-rel-rec="${esc(membro.uid)}">Auto equipar</button>
+      <div class="rel-alvo-kit" aria-label="Habilidades">${habilidades}</div><h4>Relíquias equipadas</h4><div class="rel-alvo-slots">${slots}</div><div class="rel-alvo-acoes"><button type="button" class="btn-pri" data-rel-rec="${esc(membro.uid)}">Auto equipar</button><button type="button" class="btn-sec" data-rel-deseq-todas="${esc(membro.uid)}" ${temEquipadas ? '' : 'disabled'}>Desequipar tudo</button></div>
       ${conjuntosAtivosDoOnirico(save,membro.uid).map((c)=>`<span class="tag">${esc(CONJUNTOS_RELIQUIAS[c.conjunto]?.nome || c.conjunto)} · ${c.pecas} peças</span>`).join('')}
       <details class="rel-opcoes"><summary>Mais opções</summary><button class="btn-sec" data-rel-preset-save="${esc(membro.uid)}">Salvar conjunto</button>
       <button class="btn-sec" data-rel-preset-load="${esc(membro.uid)}">Aplicar conjunto</button>${armaHtml}</details></aside>
@@ -366,6 +369,17 @@ export function tratarCliqueReliquias(d, { save, salvar, mostrarToast, render, s
     const r = equiparReliquia(save, st.uid, d.relEq);
     if (r.ok) { salvar(); mostrarToast('💎 Relíquia equipada!'); render(); }
     else mostrarToast(r.motivo || 'Não foi possível equipar.');
+    return true;
+  }
+  if (d.relDeseqTodas) {
+    // Um comando de uma renderização antiga não pode alterar outro Onírico.
+    if (d.relDeseqTodas !== st.uid) return true;
+    const r = desequiparTodasReliquias(save, st.uid);
+    if (r.ok) {
+      salvar();
+      mostrarToast(r.quantidade === 1 ? '1 relíquia desequipada.' : `${r.quantidade} relíquias desequipadas.`);
+      render(true);
+    } else mostrarToast(r.motivo || 'Não foi possível desequipar.');
     return true;
   }
   if (d.relDeseq) {

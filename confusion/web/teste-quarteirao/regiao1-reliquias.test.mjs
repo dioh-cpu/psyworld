@@ -17,6 +17,7 @@ import {
   desmontarReliquia,
   filtrarReliquias,
   equiparReliquia,
+  desequiparTodasReliquias,
   salvarPredefinicaoReliquias,
   aplicarPredefinicaoReliquias,
   equiparReliquiasRecomendadas,
@@ -256,4 +257,28 @@ test('20% é teto por slot, mas dois slots de ataque de 20% somam 40%', () => {
   assert.deepEqual(rel.secundarios.slice(0,2).map(a => a.valor),[0.20,0.20]);
   assert.equal(equiparReliquia(s,'f0',rel.id).ok,true);
   assert.equal(calcularBonusEquipamentoOnirico(s,'f0').atributos.ataque_pct,0.4);
+});
+
+test('Desequipar tudo limpa só o Onírico selecionado; mantém peças, reforços, trava e conjunto salvo', () => {
+  const s = novoSave();
+  s.recompensas.gold = 1_000;
+  const fogo = ['coroa', 'amuleto', 'anel', 'talisma'].map((parte) =>
+    concederReliquia(s, { parte, elemento: 'fogo', raridade: 'comum', conjunto: 'furia' }).reliquia);
+  const agua = concederReliquia(s, { parte: 'coroa', elemento: 'agua', raridade: 'comum' }).reliquia;
+  fogo.forEach((r) => assert.equal(equiparReliquia(s, 'f0', r.id).ok, true));
+  assert.equal(equiparReliquia(s, 'w0', agua.id).ok, true);
+  assert.equal(reforcarReliquia(s, fogo[0].id, { rng: () => 0 }).ok, true);
+  assert.equal(trancarReliquia(s, fogo[0].id, true).ok, true);
+  salvarPredefinicaoReliquias(s, 'f0', 'chefes');
+
+  const bolsaAntes = structuredClone(reliquiasDe(s).bolsa);
+  assert.equal(desequiparTodasReliquias(s, 'inexistente').ok, false);
+  assert.deepEqual(desequiparTodasReliquias(s, 'f0'), { ok: true, uid: 'f0', quantidade: 4 });
+  assert.equal(desequiparTodasReliquias(s, 'f0').ok, false);
+  assert.equal(reliquiasDe(s).equipadas.f0, undefined);
+  assert.deepEqual(reliquiasDe(s).equipadas.w0, { coroa: agua.id });
+  assert.deepEqual(reliquiasDe(s).bolsa, bolsaAntes);
+  const reaberto = desserializarEstado(serializarEstado(s));
+  assert.equal(reliquiasDe(reaberto).equipadas.f0, undefined);
+  assert.deepEqual(aplicarPredefinicaoReliquias(reaberto, 'f0', 'chefes').equipadas, fogo.map((r) => r.id));
 });
