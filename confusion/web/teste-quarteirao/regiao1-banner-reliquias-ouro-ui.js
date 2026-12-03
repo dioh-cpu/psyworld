@@ -8,7 +8,31 @@ const icoParte = { coroa: '👑', amuleto: '📿', anel: '💍', talisma: '🔮'
 const fmt = (v) => v.toLocaleString('pt-BR');
 const titulo = 'Cofre de Topázio · Relíquias por Ouro';
 const CSS = `
-.rel-ouro-banner{padding:12px;border:1px solid #866439;border-radius:12px;background:linear-gradient(90deg,#21152bef,#33202098),url(../../../assets/confusion/interface/reliquias/cofre-topazio.webp) center 54%/cover #21152b;color:#fff2dc}
+.rel-ouro-banner{padding:12px;border:1px solid #866439;border-radius:12px;background:#21152b;color:#fff2dc}
+.rel-ouro-arte {
+  position: relative;
+  overflow: hidden;
+  height: clamp(118px, 31vw, 248px);
+  margin-bottom: 10px;
+  border-radius: 8px;
+  background: #21152b url(../../../assets/confusion/interface/reliquias/cofre-topazio.png) center 49% / cover;
+}
+.rel-ouro-arte.aberto::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 49% 12% at 50% 37%, #fff3c8d9, #ffb73c80 40%, transparent);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .rel-ouro-arte.aberto::after {
+    animation: rel-ouro-abrir 640ms ease-out both;
+  }
+  @keyframes rel-ouro-abrir {
+    0% { opacity: 0; transform: scaleX(.18); }
+    32% { opacity: 1; transform: scaleX(1); }
+    100% { opacity: 0; transform: scaleX(1.45); }
+  }
+}
 .rel-ouro-banner header,.rel-ouro-banner .rel-ouro-acoes{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .rel-ouro-banner :is(h3,p){margin:0 0 5px}.rel-ouro-banner h3{font-size:clamp(16px,2vw,23px);color:#ffdc94}
 .rel-ouro-banner p,.rel-ouro-banner small{font-size:12px;color:#eee0d7}
@@ -31,6 +55,7 @@ export function renderizarBannerReliquiasOuro(save, st) {
   const { quantidade, preco, chances } = BANNER_RELIQUIAS_OURO;
   const obtidas = st.bannerOuroObtidas;
   return `<style>${CSS}</style><section class="bl rel-ouro-banner" aria-label="${titulo}">
+    <div class="rel-ouro-arte${obtidas ? ' aberto' : ''}" aria-hidden="true"></div>
     <header><h3>${titulo}</h3><strong data-rel-ouro-saldo>${fmt(ouro)} Gold disponível</strong></header>
     <p>${Object.entries(chances).map(([rar, peso]) => `${peso}% ${nomeRar[rar]}`).join(' · ')} por peça.</p>
     <p>Lote de ${quantidade} por ${fmt(preco)} Gold. Elementos variados, sem usar diamantes, tickets ou moedas de calabouço.</p>
