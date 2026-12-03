@@ -845,7 +845,7 @@ export function criarControladorIdleUI(ctx) {
     const corpo = $('mochila-corpo');
     if (corpo) corpo.scrollTop = 0;
   }
-  function mostrarDetalheMochila({ nome, categoria, qtd, desc, icone, iconeAlvo, ovo }) {
+  function mostrarDetalheMochila({ nome, categoria, qtd, desc, icone, iconeAlvo, ovo, chocarAgora }) {
     const det = $('mochila-detalhe');
     if (!det) return;
     det.style.display = 'flex';
@@ -854,7 +854,8 @@ export function criarControladorIdleUI(ctx) {
         ? `<span class="mv1-item-icone detalhe"><img src="${icone}" alt=""><img class="mv1-item-alvo" src="${iconeAlvo}" alt=""></span>`
         : `<img src="${icone}" alt="" style="width:36px;height:36px;object-fit:contain">`) : ''}
       <div><b>${escMochila(nome)}</b> <span class="tag">${escMochila(categoria)}</span> <b style="color:#facc15">×${escMochila(qtd)}</b><div class="sub">${escMochila(desc)}</div></div>
-    </div>`;
+    </div>${chocarAgora ? '<button type="button" class="btn-pri" data-chocar-agora>Chocar agora</button>' : ''}`;
+    if (chocarAgora) det.querySelector('[data-chocar-agora]').addEventListener('click', chocarAgora);
   }
   $('hud-card-domador')?.addEventListener('click', () => abrirMochila('domador'));
   $('modal-mochila')?.querySelectorAll('[data-mochila-cat]').forEach((botao) => {
@@ -1155,7 +1156,7 @@ export function criarControladorIdleUI(ctx) {
         : '<p class="sub">Nenhum nascimento registrado ainda.</p>'}`;
       ovosEl.innerHTML = (idle.mochila.ovos.length
         ? `<div class="card-row" style="border-color:#fbbf2466;margin-bottom:6px">
-            <div><b>Ovos disponíveis: ${idle.mochila.ovos.length}</b><div class="sub">Coloca o primeiro ovo da fila na Incubadora (ovo de banner ou evento choca na hora).</div></div>
+            <div><b>Ovos disponíveis: ${idle.mochila.ovos.length}</b><div class="sub">Incuba o primeiro ovo da fila. Para chocar um ovo de banner ou evento na hora, selecione o ovo.</div></div>
             <button class="btn-pri" id="btn-chocar-ovo" ${inc.livres || ovoChocaNaHora(idle.mochila.ovos[0]) ? '' : 'disabled'}>🥚 Incubar Próximo</button>
           </div>
           <div class="mv1-grade">${idle.mochila.ovos.map((o, idx) => {
@@ -1177,7 +1178,15 @@ export function criarControladorIdleUI(ctx) {
         btn.onclick = () => {
           ovosEl.querySelectorAll('.mv1-slot').forEach((x) => x.classList.remove('ativo'));
           btn.classList.add('ativo');
-          mostrarDetalheMochila({ nome: btn.dataset.itemNome, categoria: btn.dataset.itemCat, qtd: btn.dataset.itemQtd, desc: btn.dataset.itemDesc, ovo: idle.mochila.ovos[Number(btn.dataset.ovoIdx)] });
+          const ovo = idle.mochila.ovos[Number(btn.dataset.ovoIdx)];
+          mostrarDetalheMochila({
+            nome: btn.dataset.itemNome, categoria: btn.dataset.itemCat, qtd: btn.dataset.itemQtd, desc: btn.dataset.itemDesc, ovo,
+            chocarAgora: ovoChocaNaHora(ovo) ? () => {
+              if (ctx.getSave() !== save) return;
+              const idx = idle.mochila.ovos.indexOf(ovo);
+              if (idx >= 0) incubarDaMochila(idx);
+            } : null,
+          });
         };
       });
       incEl.querySelectorAll('[data-moeda]').forEach((btn) => btn.addEventListener('click', () => {
@@ -1187,8 +1196,9 @@ export function criarControladorIdleUI(ctx) {
         renderOvosMochila(save);
         (incEl.querySelector(`button[data-moeda="${btn.dataset.moeda}"]`) || $('btn-incubadora-ovos'))?.focus({ preventScroll: true });
       }));
-      $('btn-chocar-ovo')?.addEventListener('click', () => {
-        const r = incubarOvo(save, 0, Date.now());
+      function incubarDaMochila(idx) {
+        if (ctx.getSave() !== save) return;
+        const r = incubarOvo(save, idx, Date.now());
         if (!r.ok) { ctx.mostrarToast(r.motivo, 2600); return; }
         if (!r.naHora) {
           const x = r.incubado;
@@ -1216,7 +1226,8 @@ export function criarControladorIdleUI(ctx) {
             abrirMochila('ovos');
           }
         }
-      });
+      }
+      $('btn-chocar-ovo')?.addEventListener('click', () => incubarDaMochila(0));
     }
 
   }

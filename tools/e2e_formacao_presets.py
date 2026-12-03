@@ -12,6 +12,8 @@ def pos(locator):
 
 
 def arrastar(page, origem, destino, toque):
+    origem.scroll_into_view_if_needed()
+    destino.scroll_into_view_if_needed()
     x, y = pos(origem)
     fim_x, fim_y = pos(destino)
     if not toque:
@@ -20,6 +22,10 @@ def arrastar(page, origem, destino, toque):
         page.mouse.move(fim_x, fim_y, steps=12)
         page.mouse.up()
         return
+    assert page.evaluate("""([x,y,X,Y]) =>
+      Boolean(document.elementFromPoint(x,y)?.closest('[data-form-puxador]')) &&
+      Boolean(document.elementFromPoint(X,Y)?.closest('[data-form-vaga],[data-form-colecao]'))""",
+                         [x, y, fim_x, fim_y]), (x, y, fim_x, fim_y)
     cdp = page.context.new_cdp_session(page)
     def enviar(tipo, pontos):
         cdp.send("Input.dispatchTouchEvent", {"type": tipo, "touchPoints": pontos})
