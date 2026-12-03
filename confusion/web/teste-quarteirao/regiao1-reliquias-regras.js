@@ -279,6 +279,7 @@ export function gerarReliquia({
     elemento,
     raridade: rar,
     reforco: 0,
+    ouroReforcoPago: 0,
     versaoAtributos,
     principal: { attr, valor: valorPrincipalNoNivel(attr, rar, 0) },
     secundarios,
@@ -333,6 +334,18 @@ export function custoReforcoReliquia(reforcoAtual, raridade = 'comum') {
   return { ouro };
 }
 
+// Peças novas registram a despesa real; saves anteriores não tinham
+// histórico de preços e recebem o equivalente dos níveis na tabela atual.
+export function ouroInvestidoReforcoReliquia(rel) {
+  const nivel = Math.max(0, Math.min(nivelMaximoReliquia(rel?.raridade), Math.floor(Number(rel?.reforco) || 0)));
+  if (!nivel) return 0;
+  const registrado = rel?.ouroReforcoPago;
+  if (Number.isSafeInteger(registrado) && registrado >= 0) return registrado;
+  let ouro = 0;
+  for (let n = 0; n < nivel; n++) ouro += custoReforcoReliquia(n, rel.raridade).ouro;
+  return ouro;
+}
+
 export function reforcarReliquia(save, relId, { rng = Math.random } = {}) {
   const r = reliquiasDe(save);
   const rel = acharReliquia(save, relId);
@@ -347,7 +360,9 @@ export function reforcarReliquia(save, relId, { rng = Math.random } = {}) {
   if ((save.recompensas.gold || 0) < custo.ouro) {
     return { ok: false, motivo: `Ouro insuficiente (precisa ${custo.ouro}, saldo ${save.recompensas.gold || 0}).` };
   }
+  const ouroInvestido = ouroInvestidoReforcoReliquia(rel);
   save.recompensas.gold -= custo.ouro;
+  rel.ouroReforcoPago = ouroInvestido + custo.ouro;
   rel.reforco = (rel.reforco || 0) + 1;
   rel.principal.valor = valorPrincipalNoNivel(rel.principal.attr, rel.raridade, rel.reforco);
 
