@@ -5,8 +5,8 @@
     "modo": "RGBA",
     "margem_minima": 0.2
   },
-  "linhagens": 24,
-  "pngs": 79,
+  "linhagens": 26,
+  "pngs": 86,
   "artes": [
     {
       "tier": "T1",
@@ -718,6 +718,69 @@
       "nome": "Cinerisco",
       "exclusivo_banner": false,
       "caminho": "Dragões novos banner png/T2/cinzalio/cinzalio-f3-cinerisco.png"
+    },
+    {
+      "tier": "T5",
+      "especie": "Obsidiana-Régia",
+      "slug": "obsidiana-regia",
+      "forma": "F1",
+      "nome": "Onixume",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/T5/obsidiana-regia/obsidiana-regia-f1-onixume.png"
+    },
+    {
+      "tier": "T5",
+      "especie": "Obsidiana-Régia",
+      "slug": "obsidiana-regia",
+      "forma": "F2",
+      "nome": "Basalouro",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/T5/obsidiana-regia/obsidiana-regia-f2-basalouro.png"
+    },
+    {
+      "tier": "T5",
+      "especie": "Obsidiana-Régia",
+      "slug": "obsidiana-regia",
+      "forma": "F3",
+      "nome": "Onixregente",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/T5/obsidiana-regia/obsidiana-regia-f3-onixregente.png"
+    },
+    {
+      "tier": "T5",
+      "especie": "Obsidiana-Régia",
+      "slug": "obsidiana-regia",
+      "forma": "F4",
+      "nome": "Basaltrono",
+      "exclusivo_banner": true,
+      "caminho": "Dragões novos banner png/T5/obsidiana-regia/obsidiana-regia-f4-basaltrono-banner.png"
+    },
+    {
+      "tier": "T1",
+      "especie": "Lajunho",
+      "slug": "lajunho",
+      "forma": "F1",
+      "nome": "Lajisco",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/T1/lajunho/lajunho-f1-lajisco.png"
+    },
+    {
+      "tier": "T1",
+      "especie": "Lajunho",
+      "slug": "lajunho",
+      "forma": "F2",
+      "nome": "Fornalaje",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/T1/lajunho/lajunho-f2-fornalaje.png"
+    },
+    {
+      "tier": "T1",
+      "especie": "Lajunho",
+      "slug": "lajunho",
+      "forma": "F3",
+      "nome": "Lajastor",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/T1/lajunho/lajunho-f3-lajastor.png"
     }
   ]
 }
