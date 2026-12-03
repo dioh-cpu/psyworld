@@ -127,7 +127,7 @@ export const CLIPES_ELEMENTAIS = {
 };
 // Abyssar na forma final (T5): a Perseguição vira o clipe dos cortes vermelhos. Só vale para o Abyssar (a Hora do Terror é exclusiva dele).
 export const CLIPE_ABYSSAR_FINAL = {
-  perseguicao: { clip: `${FLOW3}cortes-rubros-hd.mp4`, impactoMs: 940, centro: 0.49, escala: 3.6, duracaoMs: 2400, ult: true },
+  perseguicao: { clip: `${FLOW3}cortes-rubros-hd.mp4`, porAlvo: true, impactoMs: 940, centro: 0.49, escala: 1.65, duracaoMs: 2400, ult: true },
   facada: { clip: `${FLOW3}anel-de-cortes-hd.mp4`, impactoMs: 1080, centro: 0.5, escala: 3.4, duracaoMs: 2000 }, // anel de cortes rubros
   // O vídeo original termina antes da aura em campo.
   mini_suprema_abyssar: { clip: "assets/videos/abyssar/1000359516.mp4", cinema: true, duracaoMs: 10000, ult: true },
@@ -136,7 +136,7 @@ export const CLIPE_ABYSSAR_FINAL = {
 // A Hora do Terror é exclusiva do Abyssar, mesmo quando a Mini usa outro retrato/arquivo Idle na vaga.
 export function clipeFormaAbyssar(especie, arte, id) {
   const arteFinal = /\/abyssar\/03/.test(arte || '');
-  return (especie === 'Abyssar' || (!especie && arteFinal)) && (id === 'hora_terror' || id === 'mini_suprema_abyssar' || arteFinal)
+  return (especie === 'Abyssar' || (!especie && arteFinal)) && (id === 'hora_terror' || id === 'mini_suprema_abyssar' || id === 'perseguicao' || arteFinal)
     ? CLIPE_ABYSSAR_FINAL[id] : undefined;
 }
 const CHEFE_ESPECIAL = new Set(Object.values(HAB.KITS_CHEFES || {}).map((k) => k[2]?.id));
@@ -1210,11 +1210,11 @@ async function tocarClipe(ctx, M, cfg, ev, src, A = null) {
   const els = alvosDe(ctx, ev).map((x) => x.el), base = els.length ? els : [ctx.no(ev.alvo) || ctx.no(ev.ator)].filter(Boolean); if (!base.length) return false;
   const v = await carregarVideo(src); if (!v) return false;
   // ancora: o chão do efeito nos pés do alvo (grupo: no centro da formação, largura cobrindo todos). porAlvo: um clipe em cada alvo.
-  const grupos = cfg.porAlvo && base.length > 1 ? base.map((e) => [e]) : [base];
+  const grupos = cfg.porAlvo ? [...new Set(base)].map((e) => [e]) : [base];
   const vs = [v, ...(await Promise.all(grupos.slice(1).map(() => carregarVideo(src))))].filter(Boolean);
   // Área (todos/aliados): o clipe cai no centro do time inteiro daquele lado (as 4 vagas, vivas ou não) e o EFEITO (não só o quadro
   // do vídeo) cobre a formação toda (caixa medida de cada clipe em regiao1-vfx-caixas.js).
-  const emArea = grupos.length === 1 && (base.length > 1 || ['todos', 'aliados'].includes(ev.hab?.alvo));
+  const emArea = !cfg.porAlvo && grupos.length === 1 && (base.length > 1 || ['todos', 'aliados'].includes(ev.hab?.alvo));
   const ladoArea = base[0]?.classList.contains('i') ? 'i' : 'a';
   const time = emArea ? [...ctx.campo.querySelectorAll(`.un.${ladoArea}`)].filter((e) => e.isConnected) : [];
   const medir = (grupo, vid) => {

@@ -48,7 +48,7 @@ export function detalhesHabilidadeEquipe(h, ficha) {
   const dados = [
     ['Tipo', h.tipo === 'dano' ? (h.distancia ? 'Dano à distância' : 'Dano corpo a corpo') :
       (h.tipo === 'cura' ? 'Cura' : 'Apoio')],
-    ['Alvo', alvo[h.alvo] || h.alvo || 'Alvo da habilidade'],
+    ['Alvo', h.alvo === 'aleatorio' && h.maxAlvos ? `Até ${h.maxAlvos} inimigos vivos sorteados por uso` : (alvo[h.alvo] || h.alvo || 'Alvo da habilidade')],
     ['Elemento', nomeElemento(h.elemento || ficha.elemento)],
     ['Recarga base', h.cd > 0 ? unidade(h.cd, 'rodada') : 'Sem recarga'],
   ];
@@ -63,7 +63,7 @@ export function detalhesHabilidadeEquipe(h, ficha) {
     if (h.pctVidaMax) detalhes.push(['Dano adicional', `Soma ${pct(h.pctVidaMax)} do HP máximo do alvo; contra chefes, essa parte é limitada a ${n(h.limiteChefe || 4)} × Ataque.`]);
     if (h.alvo === 'aleatorio') detalhes.push(['Golpes', `Até ${unidade(h.golpes || 1, 'golpe')}; pode acertar o mesmo inimigo mais de uma vez.`]);
     if (h.bonusVagaVazia) detalhes.push(['Vagas vazias', `+ ${pct(h.bonusVagaVazia)} de dano por vaga inimiga sem inimigo vivo (até 3 vagas).`]);
-    if (h.reinicia) detalhes.push(['Repetição', `Se derrotar um inimigo e ainda houver outro vivo, repete a sequência até ${unidade(h.reinicia.max, 'vez', 'vezes')}, com ${pct(h.reinicia.fator)} do dano da sequência anterior a cada repetição.`]);
+    if (h.reinicia) detalhes.push(['Repetição', `Se derrotar um inimigo e ainda houver outro ${h.maxAlvos ? 'alvo sorteado vivo' : 'vivo'}, repete a sequência até ${unidade(h.reinicia.max, 'vez', 'vezes')}, com ${pct(h.reinicia.fator)} do dano da sequência anterior a cada repetição.`]);
     if (h.enxame) detalhes.push(['Enxame', `Atinge todos os inimigos no começo de cada rodada seguinte, por ${unidade(h.enxame.turnos, 'rodada')}: ${n(h.enxame.mult)} × Ataque por alvo e ${pct(h.enxame.chance)} de chance base de veneno por 3 turnos se tirar HP.`]);
   } else {
     const cura = h.tipo === 'cura' ? h.mult : h.cura;

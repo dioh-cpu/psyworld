@@ -83,7 +83,7 @@ export const KITS = {
   ],
   Abyssar: [
     { id: 'facada', nome: 'Facada', icone: '🔪', tipo: 'dano', alvo: 'um', mult: 1.0, cd: 1, elemento: 'trevas', pctVidaMax: 0.10, limiteChefe: 4, efeitos: [{ id: 'sangramento', turnos: 3, chance: 0.5, valorMult: 2.0 }] },
-    { id: 'perseguicao', nome: 'Perseguição', icone: '🏃', tipo: 'dano', alvo: 'aleatorio', golpes: 5, mult: 2.0, bonusVagaVazia: 0.2, reinicia: { fator: 0.5, max: 3 }, cd: 4, elemento: 'trevas', distancia: true, efeitosSi: [{ id: 'veloz', turnos: 2 }], efeitos: [] },
+    { id: 'perseguicao', nome: 'Perseguição', icone: '🏃', tipo: 'dano', alvo: 'aleatorio', maxAlvos: 3, golpes: 5, mult: 2.0, bonusVagaVazia: 0.2, reinicia: { fator: 0.5, max: 3 }, cd: 4, elemento: 'trevas', distancia: true, efeitosSi: [{ id: 'veloz', turnos: 2 }], efeitos: [] },
     // Suprema EXCLUSIVA do Abyssar (regra do usuário): nenhuma outra espécie recebe esta habilidade, o Pânico ou o clipe dela.
     { id: 'hora_terror', nome: 'Death Time', icone: '😱', tipo: 'apoio', alvo: 'si', cd: 6, elemento: 'trevas', efeitos: [{ id: 'panico', turnos: 3 }] },
   ],

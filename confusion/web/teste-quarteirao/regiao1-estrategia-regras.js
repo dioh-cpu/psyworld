@@ -522,16 +522,27 @@ export function executar(b, acao, rng) {
     };
     if (hab?.alvo === 'aleatorio') {
       // Perseguição: N impactos em inimigos vivos sorteados; +X% por vaga inimiga vazia; ao derrotar alguém, reinicia com metade do dano
+      // Sorteia o grupo uma vez, sem reposição; os reinícios não alcançam um quarto inimigo.
+      const grupo = hab.maxAlvos ? [] : null;
+      if (grupo) {
+        const candidatos = [...inimigos];
+        while (candidatos.length && grupo.length < hab.maxAlvos) {
+          grupo.push(candidatos.splice(Math.floor(rng() * candidatos.length) % candidatos.length, 1)[0]);
+        }
+      }
       let fator = 1, rep = 0;
       do {
         let derrotou = false;
         for (let g = 0; g < (hab.golpes || 1); g++) {
           const vivosI = vivos(inimigosDe(b, u)); if (!vivosI.length) break;
           const vazias = Math.min(3, Math.max(0, 4 - vivosI.length));
-          const a = vivosI[Math.floor(rng() * vivosI.length) % vivosI.length];
+          const elegiveis = grupo ? vivos(grupo) : vivosI;
+          if (!elegiveis.length) break;
+          const a = (grupo && !rep && grupo[g]?.hp > 0 ? grupo[g] : null)
+            || elegiveis[Math.floor(rng() * elegiveis.length) % elegiveis.length];
           if (golpear(a, hab.mult * fator * (1 + (hab.bonusVagaVazia || 0) * vazias)).morreu) derrotou = true;
         }
-        if (!derrotou || !hab.reinicia || rep >= hab.reinicia.max || !vivos(inimigosDe(b, u)).length) break;
+        if (!derrotou || !hab.reinicia || rep >= hab.reinicia.max || !(grupo ? vivos(grupo) : vivos(inimigosDe(b, u))).length) break;
         rep += 1; fator *= hab.reinicia.fator; b.log.push(`${u.especie} reinicia a ${hab.nome} (${Math.round(fator * 100)}% do dano).`);
       } while (true);
       ev.repeticoes = rep; ev.area = true;
