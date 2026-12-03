@@ -1,8 +1,8 @@
-import { custoReforcoReliquia, nivelMaximoReliquia, reliquiasDe, reforcarReliquia } from './regiao1-reliquias-regras.js';
+import { custoReforcoReliquia, nivelMaximoReliquia, reliquiasDe, reforcarReliquia, valorPrincipalReliquia } from './regiao1-reliquias-regras.js';
 import { registrarMarco } from './regiao1-missoes-regras.js';
 const amounts = [1, 5, 10];
 export { amounts as LOTES_REFORCO };
-const foto = r => ({ nivel: r.reforco || 0, principal: { ...r.principal }, secundarios: (r.secundarios || []).map(s => ({ ...s })) });
+const foto = r => ({ nivel: r.reforco || 0, principal: { ...r.principal, valor: valorPrincipalReliquia(r) }, secundarios: (r.secundarios || []).map(s => ({ ...s })) });
 export function planoReforco(save, id, qtd) {
   if (!amounts.includes(qtd)) return { ok: false, motivo: 'Escolha +1, +5 ou +10.' };
   const rel = save?.idle?.reliquias?.bolsa?.find(x => x?.id === id);

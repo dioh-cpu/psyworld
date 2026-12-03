@@ -1878,7 +1878,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     if (painel === 'campanhaMini') h += `${renderBalaoTutorialModo(save(), 'campanha_mini')}<div class="bl"><h4>🗺️ Campanha Mini (12 Capítulos)</h4><p>10 fases por capítulo + fase escondida ao chegar a 30★. Jogue livremente no seu ritmo.</p><div class="ln"><button class="btn-pri" data-desc-ir="descanso">← Voltar ao Refúgio</button></div></div>`;
     if (painel === 'torres') h += renderBalaoTutorialModo(save(), 'torres') + `<div class="torres-arte">${renderizarPainelTorres(save(), aba, torresUi)}</div>`;
     if (painel === 'calaboucos') h += renderBalaoTutorialModo(save(), 'calaboucos_rel') + renderizarPainelCalaboucos(save(), calaboucosUi);
-    if (painel === 'reliquias') h += renderBalaoTutorialModo(save(), 'reliquias') + renderizarPainelReliquias(save(), aba, reliquiasUi);
+    if (painel === 'reliquias') h += renderizarPainelReliquias(save(), aba, reliquiasUi, { tutorialHtml: renderBalaoTutorialModo(save(), 'reliquias'), arteDoOnirico: arteFrontalDoRefugio });
     if (painel === 'equipe') h += aba === 1 ? (renderBalaoTutorialModo(save(), 'domadores') + renderizarPainelDomadores(save())) : (`<div class="equipe-layout">${resumoDomadorAtivoHtml(save())}${abaEquipe()}</div>`);
     if (painel === 'formacao') {
       const atual = save(), idle = atual.idle;
@@ -2057,6 +2057,14 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     }
     if (painel === 'formacao' && e.target.matches?.('select[data-form-elemento], select[data-form-minimo]')) {
       atualizarPedidoFormacao(e.target.closest('details'));
+      return;
+    }
+    if (painel === 'reliquias' && e.target.matches?.('select[data-rel-filtro]')) {
+      const campo = e.target.dataset.relFiltro;
+      if (['relFel', 'relFparte', 'relFrar'].includes(campo)) {
+        tratarCliqueReliquias({ [campo]: e.target.value }, { save: save(), salvar, mostrarToast, render, st: reliquiasUi });
+        modal.querySelector(`select[data-rel-filtro="${campo}"]`)?.focus({ preventScroll: true });
+      }
       return;
     }
     if (painel === 'reliquias' && e.target.matches?.('select[data-rel-alvo]')) {

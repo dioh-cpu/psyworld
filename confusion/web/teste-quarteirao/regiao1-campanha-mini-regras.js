@@ -796,7 +796,7 @@ export function concluirFaseCampanhaMini(save, faseId, batalhaOuResumo, { batalh
 
   save.recompensas = save.recompensas || { gold: 0, diamantes: 0, xp: 0 };
   const premios = { ouro: 0, diamantes: 0, doces: 0, ovos: 0, xpFormacao: 0, pocoes: {}, essencias: {}, reliquias: [], ticketsPermanentes: 0, ticketsSemanais: 0 };
-  const farmRel = bonusFarmReliquias(save);
+  const farmRel = bonusFarmReliquias(save, { incluirCacador: true });
   premios.xpPasse = ganharXpPasse(save, 'campanhaMiniFase', 10, agoraMs).ganho;
   const totalInimigosFase = (fase.ondas || []).reduce((acc, onda) => acc + (onda?.length || 0), 0) || (fase.inimigos?.length || 1);
   for (let i = 0; i < totalInimigosFase; i++) {
@@ -936,7 +936,7 @@ export function batalhaRapidaCampanhaMini(save, faseId, { agoraMs = Date.now(), 
   if (!g.ok) return g;
 
   const cap = CAPITULOS_CAMPANHA_MINI[fase.capitulo - 1];
-  const farmRel = bonusFarmReliquias(save);
+  const farmRel = bonusFarmReliquias(save, { incluirCacador: true });
   const ouro = Math.round(ouroDaFaseMini(fase, save, 'rapida') * (1 + farmRel.ouro));
   const xpFormacaoBase = Math.round((60 + fase.nivel * 8) * 0.5 * (1 + farmRel.xp));
   const dropouEssencia = rng() < Math.min(1, 0.15 * (1 + farmRel.drop));

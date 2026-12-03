@@ -1,6 +1,7 @@
 // Relíquias (reforço por raridade, recalibração nv.100, 13 conjuntos), Bolsa 200 vagas e Armas Únicas (5º espaço).
 // Regras 100% puras (sem DOM). Teto testado de +70% de poder sobre o Onírico.
 import { registrarGeradorReliquiaCampanha, parEssenciaDoElemento } from './regiao1-campanha-mini-regras.js';
+import { CACADOR_POR_PECAS } from './regiao1-reliquias-farm.js';
 import { registrarGeradorReliquiaRegiao } from './regiao1-regioes-regras.js';
 import { registrarMarco } from './regiao1-missoes-regras.js';
 import { linhagemArmaUnicaDe, LINHAGENS_ARMAS_UNICAS, TORRES_CFG } from './regiao1-torres-regras.js';
@@ -81,8 +82,8 @@ export const CONJUNTOS_RELIQUIAS = {
     id: 'cacador',
     nome: 'Caçador',
     todosCalaboucos: true,
-    pecas2: { xpMult: 0.15, ouroMult: 0.15, desc: '+15% XP e ouro' },
-    pecas4: { xpMult: 0.30, ouroMult: 0.30, dropRaroExtra: 0.10, desc: '+30% XP e ouro e +10% drop raro' },
+    pecas2: CACADOR_POR_PECAS[2],
+    pecas4: CACADOR_POR_PECAS[4],
   },
   sanguessuga: {
     id: 'sanguessuga',
@@ -234,7 +235,20 @@ export function reliquiasDe(save) {
 export function valorPrincipalNoNivel(attr, raridade, reforco = 0) {
   const base = BASE_PRINCIPAL[attr] ?? BASE_PRINCIPAL.ataque_pct;
   const nv = Math.max(0, Math.min(nivelMaximoReliquia(raridade), Math.floor(Number(reforco) || 0)));
-  return precisao(base * (ESCALA_RARIDADE[raridade] || ESCALA_RARIDADE.comum) * multReforco(nv));
+  const escala = ESCALA_RARIDADE[raridade] || ESCALA_RARIDADE.comum;
+  // ATQ fixo é o principal exclusivo de Amuletos. Comum fica em 4,20;
+  // Incomum começa em 15, preservando os multiplicadores dos degraus acima.
+  const principal = attr === 'ataque_flat' && escala > ESCALA_RARIDADE.comum
+    ? 15 * escala / ESCALA_RARIDADE.incomum
+    : base * escala;
+  return precisao(principal * multReforco(nv));
+}
+
+export function valorPrincipalReliquia(rel) {
+  if (rel?.parte === 'amuleto' && rel.principal?.attr === 'ataque_flat') {
+    return valorPrincipalNoNivel(rel.principal.attr, rel.raridade, rel.reforco);
+  }
+  return rel?.principal?.valor;
 }
 
 function sortearValorSecundario(attr, raridade, rng) {
@@ -537,8 +551,21 @@ export function equiparReliquiasRecomendadas(save, uid, { priorizarConjunto = nu
     });
     if (!cands.length) continue;
     cands.sort((a, b) => {
-      const sc = (x) => (x.conjunto === conjPref ? 100 : 0) + RARIDADES_ORDEM.indexOf(x.raridade) * 20 + (x.reforco || 0);
-      return sc(b) - sc(a);
+      const qualidade = (x) => {
+        const attr = x.principal?.attr;
+        const principal = (Number(valorPrincipalReliquia(x)) || 0) / valorPrincipalNoNivel(attr, x.raridade);
+        // Compara a força do roll como fração do máximo da faixa, sem
+        // dar a Dano Crítico peso extra apenas porque usa outra escala.
+        const secundarios = (x.secundarios || []).reduce((total, s) =>
+          total + (Number(s.valor) || 0) / (faixaSecundario(s.attr, x.raridade)[1] || 1), 0);
+        return precisao(principal + secundarios);
+      };
+      return RARIDADES_ORDEM.indexOf(b.raridade) - RARIDADES_ORDEM.indexOf(a.raridade)
+        || qualidade(b) - qualidade(a)
+        || (b.reforco || 0) - (a.reforco || 0)
+        || Number(b.conjunto === conjPref) - Number(a.conjunto === conjPref)
+        || Number(b.id === r.equipadas[uid]?.[parte]) - Number(a.id === r.equipadas[uid]?.[parte])
+        || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
     });
     const res = equiparReliquia(save, uid, cands[0].id);
     if (res.ok) equipadas.push(cands[0]);
@@ -706,10 +733,14 @@ export function calcularBonusEquipamentoOnirico(save, unidadeOuUid, statsBase = 
   };
 
   const slots = (uid && r.equipadas[uid]) || {};
+  let pisoAtaqueAmuleto = 0;
   for (const parte of Object.keys(PARTES_RELIQUIA)) {
     const rel = slots[parte] ? acharReliquia(save, slots[parte]) : null;
     if (!rel) continue;
-    if (rel.principal?.attr in mods) mods[rel.principal.attr] += Number(rel.principal.valor) || 0;
+    if (rel.principal?.attr in mods) mods[rel.principal.attr] += Number(valorPrincipalReliquia(rel)) || 0;
+    // O ATQ inicial prometido do Amuleto Incomum+ é efetivo ao equipar;
+    // o excedente continua escalando pelos atributos reais ou pelo nível.
+    if (parte === 'amuleto' && rel.principal?.attr === 'ataque_flat' && RARIDADES_ORDEM.indexOf(rel.raridade) >= 1) pisoAtaqueAmuleto = 15;
     for (const s of rel.secundarios || []) {
       if (s?.attr in mods) mods[s.attr] += Number(s.valor) || 0;
     }
@@ -744,7 +775,7 @@ export function calcularBonusEquipamentoOnirico(save, unidadeOuUid, statsBase = 
   const fatorHpFlat = usouStatsReais ? Math.max(0.15, Math.min(1, hpBase / REF_STATS_NV100.hp)) : fatorNivelFlat;
   const fatorAtkFlat = usouStatsReais ? Math.max(0.15, Math.min(1, atkBase / REF_STATS_NV100.atk)) : fatorNivelFlat;
   mods.vida_flat = Math.round(mods.vida_flat * fatorHpFlat);
-  mods.ataque_flat = Math.round(mods.ataque_flat * fatorAtkFlat);
+  mods.ataque_flat = Math.round(pisoAtaqueAmuleto + (mods.ataque_flat - pisoAtaqueAmuleto) * fatorAtkFlat);
 
   // Poder relativo em combate: soma valor esperado do crítico ao ataque, pesa ataque ×1,6 (dano líquido pós-defesa)
   // e mantém todas as builds dentro do teto estrito de +70%.
