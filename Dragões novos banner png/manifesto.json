@@ -5,8 +5,8 @@
     "modo": "RGBA",
     "margem_minima": 0.2
   },
-  "linhagens": 5,
-  "pngs": 17,
+  "linhagens": 7,
+  "pngs": 23,
   "artes": [
     {
       "tier": "T1",
@@ -160,6 +160,60 @@
       "nome": "Eclipsarca",
       "exclusivo_banner": true,
       "caminho": "Dragões novos banner png/T5/umbrafenda/umbrafenda-f4-eclipsarca-banner.png"
+    },
+    {
+      "tier": "T2",
+      "especie": "Marévítrea",
+      "slug": "marevitrea",
+      "forma": "F1",
+      "nome": "Espumir",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/T2/marevitrea/marevitrea-f1-espumir.png"
+    },
+    {
+      "tier": "T2",
+      "especie": "Marévítrea",
+      "slug": "marevitrea",
+      "forma": "F2",
+      "nome": "Ondaclara",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/T2/marevitrea/marevitrea-f2-ondaclara.png"
+    },
+    {
+      "tier": "T2",
+      "especie": "Marévítrea",
+      "slug": "marevitrea",
+      "forma": "F3",
+      "nome": "Marévítrea",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/T2/marevitrea/marevitrea-f3-marevitrea.png"
+    },
+    {
+      "tier": "T3",
+      "especie": "Frimantél",
+      "slug": "frimantel",
+      "forma": "F1",
+      "nome": "Nevíolo",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/T3/frimantel/frimantel-f1-neviolo.png"
+    },
+    {
+      "tier": "T3",
+      "especie": "Frimantél",
+      "slug": "frimantel",
+      "forma": "F2",
+      "nome": "Geoluz",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/T3/frimantel/frimantel-f2-geoluz.png"
+    },
+    {
+      "tier": "T3",
+      "especie": "Frimantél",
+      "slug": "frimantel",
+      "forma": "F3",
+      "nome": "Frimantél",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/T3/frimantel/frimantel-f3-frimantel.png"
     }
   ]
 }
