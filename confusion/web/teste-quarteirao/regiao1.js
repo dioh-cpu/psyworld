@@ -835,6 +835,7 @@ function fecharModal(id) {
     el.style.zIndex = '';
   }
   if (id === 'modal-exp' || id === 'modal-campanha-mini') window.regiaoCampanhaMini?.suspenderParaEquipe(false);
+  if (id === 'modal-temporada' || id === 'modal-hw') window.regiaoExp?.atualizarAvisosAcoes?.();
   garantirRefugioSemCampanha();
   if (id === 'modal-dialogo') clearInterval(timerDigitacao);
   if (id === 'modal-dialogo' && autoRotaQuestId) {
