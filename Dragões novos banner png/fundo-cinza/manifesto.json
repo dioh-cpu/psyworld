@@ -7,8 +7,8 @@
     "margem_minima": 0.2
   },
   "meta_pngs": 160,
-  "pngs": 112,
-  "linhagens": 34,
+  "pngs": 121,
+  "linhagens": 37,
   "f4_banner": 10,
   "artes": [
     {
@@ -1018,6 +1018,87 @@
       "nome": "Soljambar",
       "exclusivo_banner": false,
       "caminho": "Dragões novos banner png/fundo-cinza/T4/areiassol/areiassol-f3-soljambar.png"
+    },
+    {
+      "tier": "T1",
+      "especie": "Campossauro",
+      "slug": "campossauro",
+      "forma": "F1",
+      "nome": "Campocisco",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/fundo-cinza/T1/campossauro/campossauro-f1-campocisco.png"
+    },
+    {
+      "tier": "T1",
+      "especie": "Campossauro",
+      "slug": "campossauro",
+      "forma": "F2",
+      "nome": "Capinervia",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/fundo-cinza/T1/campossauro/campossauro-f2-capinervia.png"
+    },
+    {
+      "tier": "T1",
+      "especie": "Campossauro",
+      "slug": "campossauro",
+      "forma": "F3",
+      "nome": "Campestrivo",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/fundo-cinza/T1/campossauro/campossauro-f3-campestrivo.png"
+    },
+    {
+      "tier": "T2",
+      "especie": "Talascrina",
+      "slug": "talascrina",
+      "forma": "F1",
+      "nome": "Ondalil",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/fundo-cinza/T2/talascrina/talascrina-f1-ondalil.png"
+    },
+    {
+      "tier": "T2",
+      "especie": "Talascrina",
+      "slug": "talascrina",
+      "forma": "F2",
+      "nome": "Costalina",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/fundo-cinza/T2/talascrina/talascrina-f2-costalina.png"
+    },
+    {
+      "tier": "T2",
+      "especie": "Talascrina",
+      "slug": "talascrina",
+      "forma": "F3",
+      "nome": "Talasquilha",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/fundo-cinza/T2/talascrina/talascrina-f3-talasquilha.png"
+    },
+    {
+      "tier": "T3",
+      "especie": "Malvapico",
+      "slug": "malvapico",
+      "forma": "F1",
+      "nome": "Malvito",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/fundo-cinza/T3/malvapico/malvapico-f1-malvito.png"
+    },
+    {
+      "tier": "T3",
+      "especie": "Malvapico",
+      "slug": "malvapico",
+      "forma": "F2",
+      "nome": "Picoverde",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/fundo-cinza/T3/malvapico/malvapico-f2-picoverde.png"
+    },
+    {
+      "tier": "T3",
+      "especie": "Malvapico",
+      "slug": "malvapico",
+      "forma": "F3",
+      "nome": "Mitravolta",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/fundo-cinza/T3/malvapico/malvapico-f3-mitravolta.png"
     }
   ],
   "refinamentos": [
