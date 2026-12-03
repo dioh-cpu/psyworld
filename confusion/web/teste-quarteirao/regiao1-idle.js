@@ -458,8 +458,12 @@ export function calcularStatusDetalhado(save, agoraMs = Date.now()) {
   const def = Math.round(baseDef + attrDef);
   const capturaExtra = 0;
   const farmRel = bonusFarmReliquias(save);
-  const xpMult = multiplicadorXpDomador(idle.jogador) * (1 + farmRel.xp);
-  const goldMult = multiplicadorOuroDomador(idle.jogador) * (1 + farmRel.ouro);
+  const xpDomador = multiplicadorXpDomador(idle.jogador);
+  const ouroDomador = multiplicadorOuroDomador(idle.jogador);
+  const xpMult = xpDomador * (1 + farmRel.xp);
+  const goldMult = ouroDomador * (1 + farmRel.ouro);
+  const temBonusFarm = farmRel.xp > 0 || farmRel.ouro > 0;
+  const pct = (fator) => `+${Math.round((fator - 1) * 100)}%`;
   const pontosDisponiveis = pontosDomadorDisponiveis(save, agoraMs);
 
   return {
@@ -481,7 +485,12 @@ export function calcularStatusDetalhado(save, agoraMs = Date.now()) {
       { nome: 'HP Máximo', total: hpMax, detalhe: `Base Nv.${nivel} (${baseHp}) + VIT (${attrHp}) + Codex (+${codex.hpPct}%)` },
       { nome: 'Ataque', total: atk, detalhe: `Base Nv.${nivel} (${baseAtk}) + FOR/MEN (${attrAtk}) + Codex (+${codex.atkPct}%)` },
       { nome: 'Defesa', total: def, detalhe: `Base Nv.${nivel} (${baseDef}) + VIT (${attrDef})` },
-      { nome: 'Multiplicadores (Domador e Relíquias)', total: `XP ×${xpMult.toFixed(2)} · Gold ×${goldMult.toFixed(2)}`, detalhe: `Domador + Relíquias: +${Math.round((xpMult - 1) * 100)}% XP · +${Math.round((goldMult - 1) * 100)}% Gold` },
+      {
+        nome: temBonusFarm ? 'Multiplicadores (Domador e Relíquias)' : 'Multiplicadores (Domador)',
+        total: `XP ×${xpMult.toFixed(2)} · Gold ×${goldMult.toFixed(2)}`,
+        detalhe: `Domador: ${pct(xpDomador)} XP · ${pct(ouroDomador)} Gold` +
+          (temBonusFarm ? ` | Relíquias: ${pct(1 + farmRel.xp)} XP · ${pct(1 + farmRel.ouro)} Gold` : ''),
+      },
       { nome: 'Sanidade', total: `${idle.jogador.sanidade}/100`, detalhe: `Faixa atual: ${banda.name}` },
     ],
   };

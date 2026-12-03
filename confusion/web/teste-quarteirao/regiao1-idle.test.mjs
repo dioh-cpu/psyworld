@@ -239,3 +239,23 @@ test('Códex: Oníricos obtidos fora da captura (gacha, ovo, passe, inicial) dã
   assert.match(st.fontes.find((f) => f.nome === 'HP Máximo').detalhe, /Codex \(\+6%\)/);
   assert.match(st.fontes.find((f) => f.nome === 'Ataque').detalhe, /Codex \(\+4\.5%\)/);
 });
+
+
+test('Idle: status nomeia relíquias só quando elas contribuem com XP/ouro, sem mudar o cálculo', () => {
+  const save = criarEstadoInicial();
+  const idle = garantirEstadoIdle(save);
+  const membro = { uid: 'qa-brasinha', especie: 'Brasinha', nivel: 1, estrelas: 1, tier: 4 };
+  idle.equipe = [membro];
+  idle.formacao = [membro.uid, null, null, null];
+  const peca = { id: 'qa-anel', parte: 'anel', secundarios: [{ attr: 'ganho_xp', valor: .12 }, { attr: 'ganho_ouro', valor: .08 }] };
+  idle.reliquias = { bolsa: [peca], equipadas: {} };
+  const sem = calcularStatusDetalhado(save);
+  assert.ok(sem.fontes.some(f => f.nome === 'Multiplicadores (Domador)'));
+  assert.ok(!sem.fontes.some(f => /Relíquias/.test(f.nome + f.detalhe)));
+  idle.reliquias.equipadas[membro.uid] = { anel: peca.id };
+  const com = calcularStatusDetalhado(save);
+  const fonte = com.fontes.find(f => f.nome === 'Multiplicadores (Domador e Relíquias)');
+  assert.match(fonte.detalhe, /Relíquias: \+12% XP · \+8% Gold/);
+  assert.equal(com.xpMult, sem.xpMult * 1.12);
+  assert.equal(com.goldMult, sem.goldMult * 1.08);
+});

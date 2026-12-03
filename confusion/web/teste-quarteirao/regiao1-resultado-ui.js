@@ -141,7 +141,9 @@ export function mostrarResultadoBatalha(op = {}) {
     acrescentarOvo({ especie, shiny: true }, ovosBrilhantes.filter(e => e === especie).length);
   }
   if (premios.ovoLuzTrevas) acrescentarOvo({ especie: premios.ovoLuzTrevas }, 1);
-  acrescentarOvo({ especie: premios.ovoComum }, Math.max(0, Number(premios.ovos || 0) - Number(Boolean(premios.ovoLuzTrevas))));
+  // O total já inclui os ovos brilhantes e o prêmio especial, exibidos acima.
+  const ovosComuns = (Number(premios.ovos) || 0) - ovosBrilhantes.length - Number(Boolean(premios.ovoLuzTrevas));
+  acrescentarOvo({ especie: premios.ovoComum }, ovosComuns);
   if (premios.doces) addLoot('Doces de evento', premios.doces, 'eventos/halloween/itens/doce.webp');
   if (premios.fragmentos) addLoot(`Fragmento ${premios.linhagemSorteada || 'Único'}`, premios.fragmentos, 'feedback-rodada/icones-loot/fragmento-base.png');
   if (premios.fragmentoArma) addLoot('Fragmento de Arma Única', qtdDoLoot(premios.fragmentoArma), 'feedback-rodada/icones-loot/arma-unica-base.png');
