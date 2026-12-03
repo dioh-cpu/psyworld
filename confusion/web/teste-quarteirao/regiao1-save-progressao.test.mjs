@@ -275,3 +275,17 @@ test('Nome legado sem membro persistido não concede Penumbrio nem Solinho', asy
     assert.deepEqual(antigaSemMembro.idle.equipe.map((m) => m.especie), ['Brasinha']);
   }
 });
+
+test('novo teste local só na Lab e nunca carrega o parâmetro legado de reset ao voltar', async () => {
+  const { modoTesteLocalRegiao1 } = await import('./regiao1-conta.js');
+  const caminho = '/psyworld/confusion/web/teste-quarteirao/regiao1.html';
+  const normal = modoTesteLocalRegiao1('https://dioh-cpu.github.io' + caminho + '?mapa=E8&novosave=1');
+  assert.equal(normal.lab, true);
+  assert.equal(normal.ativo, false);
+  assert.equal(new URL(normal.partidaTeste).search, '?mapa=C0&testeLocal=1');
+  const teste = modoTesteLocalRegiao1(normal.partidaTeste);
+  assert.equal(teste.ativo, true);
+  assert.equal(new URL(teste.partidaPrincipal).search, '?mapa=C0');
+  assert.equal(modoTesteLocalRegiao1('https://cwdp-lake.vercel.app/jogar?testeLocal=1').ativo, false);
+  assert.equal(modoTesteLocalRegiao1('https://dioh-cpu.github.io.example.invalid' + caminho + '?testeLocal=1').ativo, false);
+});

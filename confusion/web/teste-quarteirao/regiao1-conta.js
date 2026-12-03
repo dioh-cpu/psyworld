@@ -138,8 +138,26 @@ export function prepararInicialLocal(s, inicial, agora = Date.now()) {
   return s;
 }
 
+// A Lab do GitHub Pages não tem o serviço de contas. Um teste tem save de aba separado,
+// nunca autentica nem lê/escreve a partida principal. Não habilitar este fluxo em /jogar.
+export function modoTesteLocalRegiao1(url) {
+  const u = new URL(url);
+  const lab = u.origin === 'https://dioh-cpu.github.io' && u.pathname === '/psyworld/confusion/web/teste-quarteirao/regiao1.html';
+  const ativo = lab && u.searchParams.get('testeLocal') === '1';
+  const destino = (teste) => {
+    const nova = new URL(u);
+    if (teste) { nova.searchParams.set('testeLocal', '1'); nova.searchParams.set('mapa', 'C0'); }
+    else nova.searchParams.delete('testeLocal');
+    nova.searchParams.delete('novosave'); // legado: não permitir que resete o save principal ao voltar
+    return nova.toString();
+  };
+  return { lab, ativo, partidaPrincipal: destino(false), partidaTeste: destino(true) };
+}
+export const CHAVE_SAVE_TESTE_LOCAL = 'cw-partida-teste-local';
+
 // ---------- interface ----------
 export function iniciarConta({ getSave, salvar, mostrarToast, chaveSave, resetarSave, serializar }) {
+  const teste = modoTesteLocalRegiao1(location.href);
   const css = document.createElement('style');
   css.textContent = `
     #conta-gate { position: fixed; inset: 0; z-index: 90; display: none; align-items: center; justify-content: center; padding: 12px; background: radial-gradient(ellipse at 50% 30%, #3b1a46ee, #0d0713f5); color: #fff3e7; font: 14px system-ui, sans-serif; overflow-y: auto; }
@@ -206,7 +224,15 @@ export function iniciarConta({ getSave, salvar, mostrarToast, chaveSave, resetar
     const convidado = ehConvidadoComProgresso(getSave());
     if (aba === 'criar' && convidado && !escolhido) escolhido = getSave().conta.inicial;
     let corpo = '';
-    if (!A.isEnabled()) corpo = `<p class="sub">Contas indisponíveis no momento. Você pode jogar com o save deste aparelho.</p><div class="ln"><button class="btn-pri" data-acao="local">${CAMPANHA_PRINCIPAL_ATIVA ? 'Continuar campanha' : 'Continuar jogo'}</button></div>`;
+    if (teste.lab && !A.isEnabled()) {
+      const texto = teste.ativo
+        ? 'Partida de teste. O progresso deste teste fica só nesta aba; sua partida principal está preservada.'
+        : 'A Lab não usa conta online. Continuar abre o progresso salvo neste navegador.';
+      const acao = teste.ativo ? (saveNovo(getSave()) ? 'Escolher inicial' : 'Continuar teste') : 'Continuar jogo';
+      corpo = `<p class="sub">${texto}</p><div class="ln"><button class="btn-pri" data-acao="local">${acao}</button>
+        <button class="btn-sec" data-acao="novo-teste">${teste.ativo ? 'Recomeçar este teste do zero' : 'Nova partida de teste'}</button>
+        ${teste.ativo ? '<button class="btn-sec" data-acao="partida-principal">Voltar à partida principal</button>' : ''}</div>`;
+    } else if (!A.isEnabled()) corpo = `<p class="sub">Contas indisponíveis no momento. Você pode jogar com o save deste aparelho.</p><div class="ln"><button class="btn-pri" data-acao="local">${CAMPANHA_PRINCIPAL_ATIVA ? 'Continuar campanha' : 'Continuar jogo'}</button></div>`;
     else if (email) corpo = `<p>Conectado como <b>${esc(email)}</b>.</p><div class="ln"><button class="btn-pri" data-acao="continuar">${CAMPANHA_PRINCIPAL_ATIVA ? 'Continuar campanha' : 'Continuar jogo'}</button><button class="btn-sec" data-acao="sair">Sair da conta</button></div>`;
     else corpo = `<div class="abas"><button class="btn-sec" aria-selected="${aba === 'entrar'}" data-aba="entrar">Entrar</button><button class="btn-sec" aria-selected="${aba === 'criar'}" data-aba="criar">Criar conta</button></div>
       ${aba === 'criar'
@@ -335,6 +361,17 @@ export function iniciarConta({ getSave, salvar, mostrarToast, chaveSave, resetar
     if (t.dataset.ini) { escolhido = t.dataset.ini; gate.querySelectorAll('.ini').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.ini === escolhido))); return; }
     const a = t.dataset.acao;
     if (a === 'local') { entrarLocal(); return; }
+    if (teste.lab && !A.isEnabled() && (a === 'novo-teste' || (a === 'partida-principal' && teste.ativo))) {
+      try {
+        if (a === 'novo-teste') {
+          // Apaga só a partida de teste desta aba, nunca localStorage ou o save/backups principais.
+          for (const sufixo of ['', '.backup', '.corrompido']) sessionStorage.removeItem(CHAVE_SAVE_TESTE_LOCAL + sufixo);
+        }
+        sessionStorage.removeItem(LIBERADO);
+      } catch { msg('Esta aba não permite criar uma partida de teste. Tente uma aba anônima.'); return; }
+      location.assign(a === 'novo-teste' ? teste.partidaTeste : teste.partidaPrincipal);
+      return;
+    }
     if (a === 'comecar-local') {
       if (!escolhido) { msg('Escolha um inicial.'); return; }
       if (saveNovo(getSave())) { prepararInicialLocal(getSave(), escolhido); iniciarTutorialInterativo(getSave()); salvar(); }
@@ -369,11 +406,14 @@ export function iniciarConta({ getSave, salvar, mostrarToast, chaveSave, resetar
   (async () => {
     const geracao = geracaoEntrada;
     const jaLiberado = (() => { try { return sessionStorage.getItem(LIBERADO) === '1'; } catch { return false; } })();
-    await A.init(); limparUrl();
+    if (!teste.ativo) await A.init();
+    limparUrl();
+    const botaoSair = document.getElementById('btn-sair-conta');
+    if (teste.lab && !A.isEnabled() && botaoSair) botaoSair.textContent = '🚪 Voltar à tela inicial';
     const u = A.user();
     if (u && getSave().conta?.uid === u.id) { logado = true; try { const r = await A.pull(); versao = r.version || 0; cloudExtra = r.save ? { ...r.save } : {}; delete cloudExtra.regiao1; } catch {} }
     if (geracao !== geracaoEntrada) return;
-    if (jaLiberado && (!u || logado)) {
+    if (jaLiberado && (!u || logado) && (!teste.ativo || !saveNovo(getSave()))) {
       if (consumirToastBonusBoasVindas(typeof sessionStorage !== 'undefined' ? sessionStorage : null)) {
         setTimeout(() => mostrarToast?.(MENSAGEM_BONUS_BOAS_VINDAS, 6000), 250);
       }
@@ -405,7 +445,7 @@ export function iniciarConta({ getSave, salvar, mostrarToast, chaveSave, resetar
     try {
       sessionStorage.removeItem(LIBERADO);
       sessionStorage.removeItem(BONUS_TOAST_PENDENTE);
-      localStorage.removeItem(PENDENTE);
+      if (!teste.ativo) localStorage.removeItem(PENDENTE);
     } catch {}
     desenhar();
     gate.classList.add('vis');
