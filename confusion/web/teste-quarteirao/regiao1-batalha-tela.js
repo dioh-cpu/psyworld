@@ -172,20 +172,13 @@ const CSS = `
 .arena .tb-onda { position: absolute; left: 50%; top: 32%; translate: -50% 0; z-index: 60; pointer-events: none; padding: 8px 26px; border-radius: 10px; background: linear-gradient(90deg, transparent, rgba(14,10,26,.85) 20%, rgba(14,10,26,.85) 80%, transparent); animation: tb-onda 1.3s ease-out both; }
 .arena .tb-onda b { font: 800 clamp(20px, 5vh, 34px) Georgia, serif; color: #fde68a; text-shadow: 0 2px 6px #000, 0 0 14px #f59e0b88; letter-spacing: .04em; }
 @keyframes tb-onda { 0% { opacity: 0; scale: .7; } 25% { opacity: 1; scale: 1.05; } 80% { opacity: 1; scale: 1; } 100% { opacity: 0; } }
-.arena .un.andando .un-fig { animation: tb-andar .32s ease-in-out infinite alternate; }
 @media (orientation:landscape) and (min-height:300px) {
   #tela-batalha[data-previa-hud-mini-302].arena .tb-campo > .un[data-formacao-solo] {
     top:min(var(--mini-y),calc(100% - clamp(104px,17dvh,150px) - env(safe-area-inset-bottom,0px)));
   }
 }
-@keyframes tb-andar { from { translate: 0 0; } to { translate: 6px -5px; } }
-/* A câmera acompanha a equipe: só o chão desliza no eixo X; as vagas ficam fixas. */
+/* Só o cenário desliza no eixo X; as vagas e poses ficam estáveis. */
 .arena .tb-fundo-ondas { position:absolute; inset:0 -4%; pointer-events:none; background-position:center; background-size:cover; background-repeat:no-repeat; }
-.arena .un.marcha-onda-mini .un-fig:not([data-anim-ativo]) { animation: tb-passo-onda-mini .28s ease-in-out infinite alternate; }
-@keyframes tb-passo-onda-mini { from { translate:0 0; } to { translate:0 -2px; } }
-@media (prefers-reduced-motion:reduce) {
-  .arena .un.marcha-onda-mini .un-fig:not([data-anim-ativo]) { animation:none; }
-}
 /* figura ampliada: o HUD fica no lugar (sempre visível) e por cima do corpo */
 .arena .un .un-hud { z-index: 6; translate: 0 calc((1 - var(--zoom-sprite, 1)) * var(--largura-sprite) / var(--proporcao-sprite, 1)); }
 .arena .un { position: absolute; top: min(var(--posicao-y), calc(100% - var(--espaco-rodape) - 3px)); z-index: 49; width: var(--largura-un); display: flex; flex-direction: column; align-items: center; translate: -50% -100%; background: none; border: 0; padding: 0; color: inherit; cursor: default; transition: opacity .5s; --largura-vaga: clamp(80px, 14vw, 170px); --altura-base-sprite: clamp(55px, 22vh, 156px); --largura-un: calc(var(--largura-vaga) * var(--escala-evolucao, 1)); --altura-sprite: calc(var(--altura-base-sprite) * var(--escala-altura-sprite, 1) * var(--escala-evolucao, 1)); --largura-sprite: min(var(--largura-un), calc(var(--altura-sprite) * var(--proporcao-sprite, 1))); }
@@ -202,7 +195,8 @@ const CSS = `
 .arena .un.vez .un-sombra { background: radial-gradient(closest-side, rgba(255,214,140,.0) 60%, #ffd58c 64%, transparent 70%); border: 2px solid #ffd58c; box-shadow: 0 0 10px #ffd58c88; }
 .arena .un.alvo .un-sombra { border: 2px solid #fb7185; background: radial-gradient(closest-side, transparent 60%, #fb7185 64%, transparent 70%); }
 .arena .un.morto { opacity: 0; pointer-events: none; } .arena .un.entrando { animation: tb-entra .7s ease-out; }
-@keyframes tb-entra { from { opacity: 0; transform: translateX(70px); } to { opacity: 1; transform: translateX(0); } }
+.arena .un.entrando[data-entrada-onda] { --deslocamento-entrada: 0px; }
+@keyframes tb-entra { from { opacity: 0; transform: translateX(var(--deslocamento-entrada, 70px)); } to { opacity: 1; transform: translateX(0); } }
 .arena .un-hud { position: relative; order: 1; display: flex; flex-direction: column; align-items: center; gap: 1px; width: 68%; min-width: 74px; margin-bottom: 2px; pointer-events: none; z-index: 3; }
 .arena .un-boss-capitulo { display: block; padding: 1px 7px; border: 1px solid #f8c476; border-radius: 5px; background: #35101aed; color: #ffe2ac; font: 900 clamp(9px, 2.6dvh, 12px)/1.15 system-ui, sans-serif; letter-spacing: .08em; text-align: center; white-space: nowrap; }
 .arena .un-lin { display: flex; align-items: center; gap: 3px; width: 100%; } .arena .un-nv { flex: 0 0 auto; min-width: 22px; padding: 1px 3px; text-align: center; font-weight: 800; font-size: 11px; background: rgba(20,12,30,.85); border: 1px solid #c8b08a; border-radius: 4px; }
@@ -473,7 +467,7 @@ export function criarArena(host, { artes = {} } = {}) {
   const no = (id) => nos.get(id)?.el;
   const reforcosPendentes = () => b.inimigos.filter(u => !nos.has(u.id));
   function vagaDe(u) { if (Number.isInteger(u.vaga)) return u.vaga; const lista = u.lado === 'a' ? b.aliados : b.inimigos; return Math.max(0, lista.indexOf(u)); }
-  function criarNo(u, entrando) {
+  function criarNo(u, entrando, entradaOnda = false) {
     const vaga = vagaDe(u);
     // Formação de um não usa as coordenadas de uma fileira 4×4: a vaga
     // real permanece a mesma, mas o único corpo ocupa o centro do seu lado.
@@ -487,6 +481,7 @@ export function criarArena(host, { artes = {} } = {}) {
     const sprite = spriteVisualArena(u, opArt);
     const elemento = Object.hasOwn(NOME_ELEMENTO, u.elemento) ? u.elemento : 'neutro';
     const el = document.createElement('button'); el.className = `un ${u.lado}${frente ? ' frente' : ''}${entrando ? ' entrando' : ''}`; el.dataset.un = u.id; el.dataset.especie = u.especie; if (sprite.srcRetrato) el.dataset.poseRetrato = '1'; if (u.chefe) { el.dataset.chefe = '1'; el.dataset.elemento = elemento; }
+    if (entradaOnda) el.dataset.entradaOnda = '1';
     if (u.brilhante) marcarBrilhante(el, u.especie); // mesmo quadro-chave e caixa; só a paleta muda
     el.style.setProperty('--posicao-x', `${x.toFixed(1)}%`);
     el.style.setProperty('--posicao-x-retrato', `${xRetrato}%`);
@@ -518,11 +513,11 @@ export function criarArena(host, { artes = {} } = {}) {
     if (srcAtaque) { el._pose = criarPose({ fig: el.querySelector('.un-fig'), base: imagem, src: srcAtaque, lado: u.lado, escalaX: sprite.escalaX, zoom: sprite.zoom, bbox: () => bboxCache.get(imagem.currentSrc || imagem.src), especie: u.especie }); imagem.addEventListener('load', () => el._pose.preparar(), { once: true }); }
     // forma da evolução em uso (1/2/3): pelo save ou pela arte (…/0N.png) — cada forma toca o próprio loop
     el._anim = criarLoopAnimacao({ fig: el.querySelector('.un-fig'), base: imagem, especie: u.especie, lado: u.lado, forma: sprite.forma });
-    el._anim.definirAcao(entrando ? 'andar' : 'idle');
+    el._anim.definirAcao(entrando && !entradaOnda ? 'andar' : 'idle');
     imagem.addEventListener('error', () => { const ph = document.createElement('span'); ph.textContent = '🎃'; ph.title = 'Arte pendente'; ph.style.cssText = 'font-size:clamp(36px,12vh,80px);line-height:1'; imagem.replaceWith(ph); }, { once: true });
     campo.append(el); nos.set(u.id, { el, u, vaga, escudo: escudoRestante(u) }); hpVis.set(u.id, u.hp);
     avisarEntradaBrilhante(host, b, u);
-    if (entrando) setTimeout(() => { el.classList.remove('entrando'); el._anim?.definirAcao('idle'); }, 800);
+    if (entrando) setTimeout(() => { el.classList.remove('entrando'); if (!entradaOnda) el._anim?.definirAcao('idle'); }, 800);
     return el;
   }
   const escudoRestante = (u) => {
@@ -625,7 +620,7 @@ export function criarArena(host, { artes = {} } = {}) {
     }
     if (animacao !== atual || !campo.isConnected) return;
     for (const id of nos.keys()) aplicarHp(id);
-    // Troca de onda: some o que caiu, aliados "andam" para a direita, o cenário rola e os novos inimigos entram pela direita
+    // Troca de onda: cenário e faixa sinalizam a transição; os aliados mantêm o Idle.
     const ondaEv = ev?.onda || ev?.antes?.find?.((x) => x.tipo === 'onda');
     if (ondaEv) { await transicaoOnda(ondaEv, rapido); if (animacao !== atual || !campo.isConnected) return; }
     // O motor já trocou a vaga. Na tela, espere o corpo anterior sumir antes de inserir o reforço.
@@ -637,7 +632,7 @@ export function criarArena(host, { artes = {} } = {}) {
         .filter(a => a.transitionProperty === 'opacity').map(a => a.finished)));
       if (animacao !== atual || !campo.isConnected) return;
       for (const { el, u } of derrotados) { el._anim?.destruir?.(); el.remove(); nos.delete(u.id); hpVis.delete(u.id); }
-      const entradas = reforcos.map(u => criarNo(u, true));
+      const entradas = reforcos.map(u => criarNo(u, true, Boolean(ondaEv)));
       desenharTopo(ultimaOp);
       await Promise.allSettled(entradas.flatMap(el => el.getAnimations()
         .filter(a => a.animationName === 'tb-entra').map(a => a.finished)));
@@ -650,53 +645,32 @@ export function criarArena(host, { artes = {} } = {}) {
     const t = rapido ? 650 : 1300, espera = (ms) => new Promise((r) => setTimeout(r, ms));
     for (const [id, n] of [...nos]) if (n.u.lado === 'i' && n.u.hp <= 0) { n.el._anim?.destruir?.(); n.el.remove(); nos.delete(id); hpVis.delete(id); }
     const faixa = document.createElement('div'); faixa.className = 'tb-onda'; faixa.innerHTML = `<b>Onda ${o.para}${o.endless ? " · ∞" : "/" + o.total}</b>`; host.append(faixa);
-    const aliados = [...nos.values()].filter((n) => n.u.lado === 'a' && n.u.hp > 0);
+    const reduzido = matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (fundoOndas && b.campanhaMini) {
       const camada = fundoOndas;
+      const inicio = camada.style.transform;
       const destino = posicaoOndaMini(o.para, o.total);
-      const reduzido = matchMedia('(prefers-reduced-motion: reduce)').matches;
-      if (!reduzido) {
-        const andantes = aliados.filter(({ el }) => {
-          el.classList.add('marcha-onda-mini');
-          return el._anim?.definirAcao('andar', 'direita', { fallbackEstatico: true }) === true;
-        });
-        // Quem tem clipe de andar precisa estar andando quando o chão começa a
-        // rolar; senão a troca de vídeo esconde a caminhada em boa parte da marcha.
-        const marcador = { cancel() {} };
-        rolagemOndas = marcador;
-        const limiteEspera = performance.now() + (rapido ? 400 : 800);
-        while (andantes.some(({ el }) => el.isConnected && !el._anim?.ativo?.()) && performance.now() < limiteEspera) {
-          await new Promise((r) => requestAnimationFrame(r));
-        }
-        if (rolagemOndas !== marcador || !campo.isConnected) { faixa.remove(); return; }
-        const inicio = camada.style.transform;
-        camada.style.transform = destino;
-        // Velocidade constante acompanha o ciclo do clipe de andar.
+      camada.style.transform = destino;
+      if (reduzido) await espera(t);
+      else {
         const anim = camada.animate([{ transform: inicio }, { transform: destino }], { duration: t, easing: 'linear' });
         rolagemOndas = anim;
         await anim.finished.catch(() => {});
-        if (rolagemOndas === anim) {
-          rolagemOndas = null;
-          aliados.forEach(({ el }) => {
-            el.classList.remove('marcha-onda-mini');
-            el._anim?.definirAcao('idle', 'direita', { fallbackEstatico: true });
-          });
-        }
-      } else {
-        camada.style.transform = destino;
-        await espera(t);
+        if (rolagemOndas === anim) rolagemOndas = null;
       }
-      faixa.remove();
-      return;
+    } else {
+      const fundo = host.id === 'tela-batalha' ? host : campo;
+      const pos = fundo.style.backgroundPositionX || '50%';
+      const alvo = `${Math.min(100, (o.para - 1) * (100 / Math.max(1, o.total - 1)))}%`;
+      const anim = reduzido ? null : fundo.animate([{ backgroundPositionX: pos }, { backgroundPositionX: alvo }], { duration: t, easing: 'ease-in-out' });
+      fundo.style.backgroundPositionX = alvo;
+      if (anim) {
+        rolagemOndas = anim;
+        await anim.finished.catch(() => {});
+        if (rolagemOndas === anim) rolagemOndas = null;
+      } else await espera(t);
     }
-    aliados.forEach((n) => { n.el.classList.add('andando'); n.el._anim?.definirAcao('andar'); });
-    const fundo = host.id === 'tela-batalha' ? host : campo;
-    const pos = (fundo.style.backgroundPositionX || '50%'); const alvo = `${Math.min(100, (o.para - 1) * (100 / Math.max(1, o.total - 1)))}%`;
-    fundo.animate([{ backgroundPositionX: pos }, { backgroundPositionX: alvo }], { duration: t, easing: 'ease-in-out', fill: 'forwards' });
-    fundo.style.backgroundPositionX = alvo;
-    await espera(t);
-    aliados.forEach((n) => { n.el.classList.remove('andando'); n.el._anim?.definirAcao('idle'); });
-    setTimeout(() => faixa.remove(), t);
+    faixa.remove();
   }
   function desenharTopo(op) {
     const ondas = b.endless ? ` · Onda ${b.onda} · ∞` : b.totalOndas > 1 ? ` · Onda ${Number(b.onda) || 1}/${Number(b.totalOndas)}` : '';
