@@ -16,7 +16,10 @@ try:
             start = page.locator('#iniciar')
             select = page.locator('#onirico')
             search = page.locator('#busca')
-            assert select.locator('option').count() >= 500
+            expect(select.locator('option').first).to_be_attached()
+            count = page.evaluate("""async () => { const { entradasCodex, entradasCodexComEvolucoes } = await import('./regiao1-codex-ui.js');
+                return 2 + entradasCodexComEvolucoes(entradasCodex({})).reduce((n, e) => n + Math.max(1, e.formas?.length || 0), 0); }""")
+            assert select.locator('option').count() == count
             for termo, nome, slug in [('corvesserio','Corvessério','corvesserio'),('coffri','Coffrimorde','coffrimorde'),('brasinha','Brasinha',None)]:
                 search.fill(termo)
                 expect(select.locator('option:checked')).to_contain_text(nome)
