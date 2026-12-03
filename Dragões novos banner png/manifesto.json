@@ -1,0 +1,93 @@
+{
+  "canvas": {
+    "largura": 2400,
+    "altura": 1600,
+    "modo": "RGBA",
+    "margem_minima": 0.2
+  },
+  "linhagens": 3,
+  "pngs": 9,
+  "artes": [
+    {
+      "tier": "T1",
+      "especie": "Cobrevão",
+      "slug": "cobrevao",
+      "forma": "F1",
+      "nome": "Nacovento",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/T1/cobrevao/cobrevao-f1-nacovento.png"
+    },
+    {
+      "tier": "T1",
+      "especie": "Cobrevão",
+      "slug": "cobrevao",
+      "forma": "F2",
+      "nome": "Velcorvo",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/T1/cobrevao/cobrevao-f2-velcorvo.png"
+    },
+    {
+      "tier": "T1",
+      "especie": "Cobrevão",
+      "slug": "cobrevao",
+      "forma": "F3",
+      "nome": "Ventalforge",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/T1/cobrevao/cobrevao-f3-ventalforge.png"
+    },
+    {
+      "tier": "T2",
+      "especie": "Safirnuvem",
+      "slug": "safirnuvem",
+      "forma": "F1",
+      "nome": "Nimbari",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/T2/safirnuvem/safirnuvem-f1-nimbari.png"
+    },
+    {
+      "tier": "T2",
+      "especie": "Safirnuvem",
+      "slug": "safirnuvem",
+      "forma": "F2",
+      "nome": "Trufalante",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/T2/safirnuvem/safirnuvem-f2-trufalante.png"
+    },
+    {
+      "tier": "T2",
+      "especie": "Safirnuvem",
+      "slug": "safirnuvem",
+      "forma": "F3",
+      "nome": "Vazulário",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/T2/safirnuvem/safirnuvem-f3-vazulario.png"
+    },
+    {
+      "tier": "T3",
+      "especie": "Coralunho",
+      "slug": "coralunho",
+      "forma": "F1",
+      "nome": "Brincoral",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/T3/coralunho/coralunho-f1-brincoral.png"
+    },
+    {
+      "tier": "T3",
+      "especie": "Coralunho",
+      "slug": "coralunho",
+      "forma": "F2",
+      "nome": "Nácarfenda",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/T3/coralunho/coralunho-f2-nacarfenda.png"
+    },
+    {
+      "tier": "T3",
+      "especie": "Coralunho",
+      "slug": "coralunho",
+      "forma": "F3",
+      "nome": "Tropirral",
+      "exclusivo_banner": false,
+      "caminho": "Dragões novos banner png/T3/coralunho/coralunho-f3-tropirral.png"
+    }
+  ]
+}
