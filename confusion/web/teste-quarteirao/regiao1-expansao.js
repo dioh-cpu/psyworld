@@ -999,7 +999,6 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
         <button class="destaque-modo" data-desc-ir="campanhaMini"${marcaAcaoPronta(a.baus, "Baú pronto para resgatar")}><img src="${DESCANSO_V1('icones/campanha.png')}" alt=""><span>Campanha Mini</span></button>
         <button data-desc-ir="torres"><img src="${DESCANSO_V1('icones/torre.png')}" alt=""><span>Torres</span></button>
         <button data-desc-ir="calaboucos"><img src="${DESCANSO_V1('icones/calabouco.png')}" alt=""><span>Calabouços</span></button>
-        <button data-desc-ir="reliquias"><img src="${DESCANSO_V1('icones/mochila.png')}" alt=""><span>Relíquias</span></button>
         <button type="button" data-desc-pop="${descPop === 'missoes' ? '' : 'missoes'}" data-ref-guia-missoes aria-expanded="${descPop === 'missoes'}"${marcaAcaoPronta(a.marcos || a.secundarias, "Missão ou recompensa disponível")}><img src="${DESCANSO_V1('icones/missoes.png')}" alt=""><span>Missões</span></button>
         <button data-desc-ir="eventos"${marcaAcaoPronta(hwOn ? a.halloween : premiosPasse > 0)}><img src="${DESCANSO_V1('icones/eventos.png')}" alt=""><span>Eventos</span></button>
       </div>
@@ -1013,6 +1012,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       <div class="ref-rodape">
         <div class="ref-grupo">
           <button class="ref-dock" data-desc-ir="equipe"${marcaAcaoPronta(a.equipe, "Poção de XP disponível para o tutorial")}><img src="${DESCANSO_V1('icones/equipe.png')}" alt=""><span>Equipe</span></button>
+          <button class="ref-dock" data-desc-ir="reliquias"><img src="${IMG('assets/confusion/interface/feedback-rodada/icones-loot/amuleto-base.png')}" alt=""><span>Relíquias</span></button>
           <button class="ref-dock" data-desc-ir="formacao"><img src="${DESCANSO_V1('icones/batalhas.png')}" alt=""><span>Formação</span></button>
           <button class="ref-dock destaque" data-desc-ir="oniricos"${marcaAcaoPronta(a.permanente || a.halloween, "Invocação disponível")}><img src="${DESCANSO_V1('icones/invocacao.png')}" alt=""><span>Invocação</span></button>
           <button class="ref-dock" data-desc-ir="codex"><img src="${DESCANSO_V1('icones/colecao.png')}" alt=""><span>Coleção</span></button>
