@@ -32,6 +32,7 @@ const CSS_RES = `
 #res-batalha-overlay{position:fixed;inset:0;background:linear-gradient(180deg,rgba(2,6,23,.72),rgba(2,6,23,.88)),url('../../../assets/confusion/interface/feedback-rodada/fundo-proxima-fase.png') center / cover no-repeat;z-index:80;display:flex;align-items:center;justify-content:center;padding:calc(10px + env(safe-area-inset-top,0px)) calc(10px + env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) calc(10px + env(safe-area-inset-left,0px))}
 .rb-card{width:min(540px,96vw);max-height:92dvh;overflow-y:auto;-webkit-overflow-scrolling:touch;background:linear-gradient(180deg,rgba(26,18,48,.88),rgba(12,8,24,.94)),url('../../../assets/confusion/interface/feedback-rodada/glamour/painel-resultados.png') center / 100% 100% no-repeat;border:2px solid #fde68a;border-radius:16px;padding:14px 16px;color:#fff3e7;display:flex;flex-direction:column;gap:10px;box-shadow:0 18px 44px rgba(0,0,0,.68);text-align:center}
 .rb-card.derrota{border-color:#f87171}
+.rb-mini-recorde{text-align:center;color:#d6dbe4;font-size:11.5px;margin-top:4px}
 .rb-estrelas{display:flex;justify-content:center;gap:10px;font-size:32px;line-height:1}
 .rb-est{opacity:.22;transform:scale(.65);filter:grayscale(1)}
 .rb-est.on{animation:rbEst .42s ease-out forwards}
@@ -233,12 +234,16 @@ export function mostrarResultadoBatalha(op = {}) {
       </div>`
     : '';
 
-  const estrelasHtml = typeof op.estrelas === 'number'
-    ? `<div class="rb-estrelas" role="img" aria-label="${op.estrelas} de 3 estrelas">
-        <span class="rb-est ${op.estrelas >= 1 ? 'on d1' : ''}">★</span>
-        <span class="rb-est ${op.estrelas >= 2 ? 'on d2' : ''}">★</span>
-        <span class="rb-est ${op.estrelas >= 3 ? 'on d3' : ''}">★</span>
-      </div>`
+  const mostraRecorde = op.origem === 'campanha-mini' && typeof op.estrelasMaximasFase === 'number'
+    && op.estrelasMaximasFase > op.estrelas;
+  const estrelasExibidas = mostraRecorde ? op.estrelasMaximasFase : op.estrelas;
+  const estrelasHtml = typeof estrelasExibidas === 'number'
+    ? `<div>
+      <div class="rb-estrelas" role="img" aria-label="${mostraRecorde ? 'Melhor resultado da fase: ' : ''}${estrelasExibidas} de 3 estrelas">
+        ${[1, 2, 3].map((i) => `<span class="rb-est ${estrelasExibidas >= i ? `on d${i}` : ''}">★</span>`).join('')}
+      </div>
+      ${mostraRecorde ? `<div class="rb-mini-recorde">Melhor da fase · Nesta tentativa: ${op.estrelas} de 3</div>` : ''}
+    </div>`
     : '';
 
   const condsHtml = op.detalhesEstrelas && !op.rapida

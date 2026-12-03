@@ -700,6 +700,8 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
     const pendencia = ['invocacao_11', 'pocao'].includes(etapaTutorialInterativo(getSave()));
     const ensinarInvocacao = etapaTutorialInterativo(getSave()) === 'invocacao_11';
     const estrelas = res.rapida ? 3 : (res.estrelas || 0);
+    const estrelasMaximasFase = res.estrelasMaximasFase
+      ?? getSave().idle?.campanhaMini?.fases?.[fase.id]?.estrelas ?? estrelas;
     const destaqueBanner = res.premios?.ticketsPermanentes
       ? `🎉 Capítulo ${fase.capitulo} concluído! +${res.premios.ticketsPermanentes} Tickets Permanentes${res.premios.ticketsSemanais ? ` + ${res.premios.ticketsSemanais} Tickets Semanais!` : '!'}`
       : null;
@@ -714,6 +716,7 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
       venceu: res.venceu !== false,
       rapida: Boolean(res.rapida),
       estrelas,
+      estrelasMaximasFase,
       detalhesEstrelas: res.detalhesEstrelas,
       condicaoEstrela3Texto: fase.condicaoEstrela3?.texto || '',
       destaqueBanner,
