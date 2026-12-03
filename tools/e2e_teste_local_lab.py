@@ -17,12 +17,20 @@ def servir(route):
     if not url.path.startswith('/psyworld/'):
         return route.fulfill(status=404, body='')
     f = REPO / url.path[len('/psyworld/'):]
+    # Simula módulos antigos persistindo em cache nas URLs sem versão.
+    if f.name in {'regiao1.js', 'regiao1-conta.js'} and not parse_qs(url.query).get('v'):
+        return route.fulfill(body='throw new Error("módulo antigo em cache")', content_type='text/javascript')
     return (route.fulfill(path=str(f), content_type=guess_type(f.name)[0] or 'text/javascript')
             if f.is_file() else route.fulfill(status=404, body=''))
 
 
 def escolher(gate, inicial):
     gate.locator('[data-acao=local]').click()
+    semente = gate.locator('[data-ini=Sementil]')
+    assert semente.locator('video').count() == 0
+    assert semente.locator('img.sp').get_attribute('src').endswith('sementil-f1-parado.webp')
+    assert gate.locator('[data-ini=Brasinha] video').count() == 1
+    assert gate.locator('[data-ini=Gotalume] video').count() == 1
     gate.locator(f'[data-ini={inicial}]').click()
     gate.locator('[data-acao=comecar-local]').click()
     gate.wait_for(state='hidden')
@@ -71,6 +79,12 @@ with sync_playwright() as pw:
         principal = pagina.evaluate('(k) => localStorage.getItem(k)', SAVE)
         escolher(gate, 'Sementil')
         assert pagina.evaluate('window.regiao1.save().conta.inicial') == 'Sementil'
+        semente = pagina.locator('#modal-exp .ref-onirico').filter(has=pagina.get_by_alt_text('Sementil'))
+        semente.wait_for()
+        assert semente.locator('video').count() == 0
+        assert semente.locator('img.ref-sprite').get_attribute('src').endswith('sementil-f1-parado.webp')
+        semente.locator('img.ref-sprite').evaluate("async (el) => { await el.decode(); if (!el.naturalWidth) throw new Error('arte do Sementil ausente'); }")
+        assert semente.locator('img.ref-sprite').evaluate('(el) => getComputedStyle(el).animationName') == 'none'
         assert pagina.evaluate('(k) => localStorage.getItem(k)', SAVE) == principal
         print(w, h, 'Sair, teste do zero, reload, volta à principal e novo teste sem tocar no principal', flush=True)
         pagina.close()

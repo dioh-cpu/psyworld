@@ -202,7 +202,8 @@ export function iniciarConta({ getSave, salvar, mostrarToast, chaveSave, resetar
   function cartoes() {
     const reduzir = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     return `<div class="iniciais" role="group" aria-label="Oníricos iniciais">${INICIAIS.map((l) => {
-      const clip = resolverAnimacaoOnirico(l.especie, 'idle', 'direita', 1)?.url;
+      // Sementil usa o quadro inteiro neste card: o clipe corta a silhueta em movimento.
+      const clip = l.especie === 'Sementil' ? null : resolverAnimacaoOnirico(l.especie, 'idle', 'direita', 1)?.url;
       const quadro = QUADRO_IDLE_INICIAL[l.especie] ? PASTA_QUADROS_INICIAIS + QUADRO_IDLE_INICIAL[l.especie] : null;
       const fundo = PAISAGENS_INICIAIS[l.elementoId];
       const estilo = fundo ? ` style="--ini-arte:url('../../../${esc(fundo)}')"` : '';
@@ -221,6 +222,7 @@ export function iniciarConta({ getSave, salvar, mostrarToast, chaveSave, resetar
   }, true);
   function desenhar() {
     const email = A.email();
+    const vinculado = Boolean(getSave().conta?.uid);
     const convidado = ehConvidadoComProgresso(getSave());
     if (aba === 'criar' && convidado && !escolhido) escolhido = getSave().conta.inicial;
     let corpo = '';
@@ -232,7 +234,9 @@ export function iniciarConta({ getSave, salvar, mostrarToast, chaveSave, resetar
       corpo = `<p class="sub">${texto}</p><div class="ln"><button class="btn-pri" data-acao="local">${acao}</button>
         <button class="btn-sec" data-acao="novo-teste">${teste.ativo ? 'Recomeçar este teste do zero' : 'Nova partida de teste'}</button>
         ${teste.ativo ? '<button class="btn-sec" data-acao="partida-principal">Voltar à partida principal</button>' : ''}</div>`;
-    } else if (!A.isEnabled()) corpo = `<p class="sub">Contas indisponíveis no momento. Você pode jogar com o save deste aparelho.</p><div class="ln"><button class="btn-pri" data-acao="local">${CAMPANHA_PRINCIPAL_ATIVA ? 'Continuar campanha' : 'Continuar jogo'}</button></div>`;
+    } else if (!A.isEnabled()) corpo = vinculado
+      ? '<p class="sub">Não foi possível conectar às contas. Entre novamente quando a conexão voltar para acessar a partida vinculada. Seu progresso foi preservado.</p><button class="btn-pri" data-acao="tentar-conexao">Tentar novamente</button>'
+      : `<p class="sub">Contas indisponíveis no momento. Você pode jogar com o save deste aparelho.</p><div class="ln"><button class="btn-pri" data-acao="local">${CAMPANHA_PRINCIPAL_ATIVA ? 'Continuar campanha' : 'Continuar jogo'}</button></div>`;
     else if (email) corpo = `<p>Conectado como <b>${esc(email)}</b>.</p><div class="ln"><button class="btn-pri" data-acao="continuar">${CAMPANHA_PRINCIPAL_ATIVA ? 'Continuar campanha' : 'Continuar jogo'}</button><button class="btn-sec" data-acao="sair">Sair da conta</button></div>`;
     else corpo = `<div class="abas"><button class="btn-sec" aria-selected="${aba === 'entrar'}" data-aba="entrar">Entrar</button><button class="btn-sec" aria-selected="${aba === 'criar'}" data-aba="criar">Criar conta</button></div>
       ${aba === 'criar'
@@ -241,7 +245,7 @@ export function iniciarConta({ getSave, salvar, mostrarToast, chaveSave, resetar
           : `<div class="bonus">🎁 Conta nova: escolha seu inicial e ganhe <b>20.000 💎</b> e <b>10 dias de VIP</b>.</div><label>Escolha seu inicial</label>${cartoes()}`)
         : ''}
       <form id="cg-form"><label>E-mail<input type="email" id="cg-email" autocomplete="email" required></label><label>Senha<input type="password" id="cg-senha" autocomplete="${aba === 'criar' ? 'new-password' : 'current-password'}" minlength="6" required></label>
-      <div class="ln"><button class="btn-pri" type="submit">${aba === 'criar' ? 'Criar conta e jogar' : 'Entrar'}</button>${aba === 'entrar' ? '<button class="btn-sec" type="button" data-acao="esqueci">Esqueci a senha</button>' : ''}<button class="btn-sec" type="button" data-acao="local">${convidado ? 'Continuar como convidado' : 'Jogar sem conta'}</button></div></form>`;
+      <div class="ln"><button class="btn-pri" type="submit">${aba === 'criar' ? 'Criar conta e jogar' : 'Entrar'}</button>${aba === 'entrar' ? '<button class="btn-sec" type="button" data-acao="esqueci">Esqueci a senha</button>' : ''}${vinculado ? '<p class="sub">Entre para acessar sua partida vinculada.</p>' : `<button class="btn-sec" type="button" data-acao="local">${convidado ? 'Continuar como convidado' : 'Jogar sem conta'}</button>`}</div></form>`;
     const avisoGrafico = document.body.classList.contains('cw-lab-sem-webgl')
       ? '<p class="sub" role="status" data-cw-sem-webgl>Gráficos 3D indisponíveis neste navegador. O Refúgio e a Campanha Mini abrem em 2D.</p>' : '';
     gate.innerHTML = `<div class="cg"><h1>Confusion Waves: Double Perspective</h1><p class="sub">Idle Game · ${CAMPANHA_PRINCIPAL_ATIVA ? 'a campanha começa na Praia Inicial.' : 'comece pelo Refúgio do Farol.'}</p>${avisoGrafico}${corpo}<p class="msg"></p></div>`;
@@ -254,7 +258,10 @@ export function iniciarConta({ getSave, salvar, mostrarToast, chaveSave, resetar
     cg.innerHTML = `<h1>Escolha seu inicial</h1><p class="sub">Ele ocupa a primeira vaga da sua equipe.</p>${cartoes()}<div class="ln"><button class="btn-pri" data-acao="${esc(acao)}" ${indicador}>Começar</button></div><p class="msg" role="status"></p>`;
   }
   function escolherInicialLocal() { desenharEscolhaExclusiva('comecar-local', setaTutorial()); }
-  function entrarLocal() { if (saveNovo(getSave())) escolherInicialLocal(); else liberarJogo(); }
+  function entrarLocal() {
+    if (!teste.lab && getSave().conta?.uid) { msg('Entre para acessar sua partida vinculada.'); return; }
+    if (saveNovo(getSave())) escolherInicialLocal(); else liberarJogo();
+  }
   function abrirRefugioPrimeiro() {
     const etapa = etapaTutorialInterativo(getSave());
     document.body.classList.toggle('cw-primeira-entrada', etapa === 'campanha' || etapa === 'campanha_11' || etapa === 'invocacao_11');
@@ -363,6 +370,7 @@ export function iniciarConta({ getSave, salvar, mostrarToast, chaveSave, resetar
     if (t.dataset.ini) { escolhido = t.dataset.ini; gate.querySelectorAll('.ini').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.ini === escolhido))); return; }
     const a = t.dataset.acao;
     if (a === 'local') { entrarLocal(); return; }
+    if (a === 'tentar-conexao') { location.reload(); return; }
     if (teste.lab && !A.isEnabled() && (a === 'novo-teste' || (a === 'partida-principal' && teste.ativo))) {
       try {
         if (a === 'novo-teste') {
@@ -401,6 +409,10 @@ export function iniciarConta({ getSave, salvar, mostrarToast, chaveSave, resetar
   });
 
   A.onChange((event) => {
+    if (event === 'SIGNED_OUT' && !saindo) {
+      apresentarContaDesconectada();
+      return;
+    }
     if (event === 'SIGNED_IN' && !logado && !sincronizando && gate.classList.contains('vis')) sincronizarAoEntrar();
   });
 
@@ -415,7 +427,7 @@ export function iniciarConta({ getSave, salvar, mostrarToast, chaveSave, resetar
     const u = A.user();
     if (u && getSave().conta?.uid === u.id) { logado = true; try { const r = await A.pull(); versao = r.version || 0; cloudExtra = r.save ? { ...r.save } : {}; delete cloudExtra.regiao1; } catch {} }
     if (geracao !== geracaoEntrada) return;
-    if (jaLiberado && (!u || logado) && (!teste.ativo || !saveNovo(getSave()))) {
+    if (jaLiberado && (u ? logado : teste.lab || !getSave().conta?.uid) && (!teste.ativo || !saveNovo(getSave()))) {
       if (consumirToastBonusBoasVindas(typeof sessionStorage !== 'undefined' ? sessionStorage : null)) {
         setTimeout(() => mostrarToast?.(MENSAGEM_BONUS_BOAS_VINDAS, 6000), 250);
       }
@@ -442,6 +454,12 @@ export function iniciarConta({ getSave, salvar, mostrarToast, chaveSave, resetar
     } finally {
       saindo = false;
     }
+    apresentarContaDesconectada();
+    return true;
+  }
+  function apresentarContaDesconectada() {
+    geracaoEntrada += 1;
+    sincronizando = false;
     logado = false;
     aba = 'entrar'; escolhido = null; versao = 0; ultimoEnviado = ''; cloudExtra = {};
     try {
@@ -451,7 +469,6 @@ export function iniciarConta({ getSave, salvar, mostrarToast, chaveSave, resetar
     } catch {}
     desenhar();
     gate.classList.add('vis');
-    return true;
   }
   const apiConta = {
     vipAtivo: () => vipAtivo(getSave()),
