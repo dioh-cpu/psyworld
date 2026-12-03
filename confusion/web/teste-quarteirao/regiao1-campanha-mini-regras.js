@@ -740,6 +740,7 @@ export function concluirFaseCampanhaMini(save, faseId, batalhaOuResumo, { batalh
     save.idle.mochila.ovos ||= [];
     save.idle.mochila.ovos.push({ especie, forma: 'natural', origem: 'campanha-mini', obtidoEm: agoraMs });
     premios.ovos = 1;
+    premios.ovoComum = especie; // Só identifica o prêmio visual; o ovo já foi concedido acima.
   }
 
   const fatorOndasXp = (fase.ondas?.length || 2) >= 3 ? 1.35 : 1.15;

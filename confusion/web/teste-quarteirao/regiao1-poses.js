@@ -177,10 +177,12 @@ export function resolverAnimacaoArena(especie, acao, direcao, forma) {
     const slug = `${slugAnim(especie)}-f${forma}`;
     // As duas vistas laterais animadas desse lote mostram vários quadros da folha.
     if (lateral && slug === 'trovoresta-f2') return null;
-    // O focinho já chega achatado nos dois arquivos laterais do F1.
-    // Até chegarem clips aprovados, a arena mostra o perfil lateral inteiro.
-    if (slug === 'sementil-f1' && lateral && ['idle','andar'].includes(acao)) return null;
     const r = resolverAnimacaoOnirico(especie, acao, direcao, forma);
+    if (r && lateral && slug === 'sementil-f1' && ['idle','andar'].includes(acao)) {
+      // A versão anterior cortava o focinho na extração. A nova caixa é comum aos
+      // dois vídeos, mantém linha dos pés e só mostra mídia com alfa decodificado.
+      return { ...r, url: r.url + '?v=remaster-f1', exigirAlfa: true, pilotoVale: true };
+    }
     // Em F2 o WebM lateral tem muito alfa vazio, ao contrário da arte parada.
     // Mesma caixa medida em todos os quadros dos dois clipes para evitar salto
     // ao trocar de idle para andar. A margem extra protege patas e cauda.
@@ -200,7 +202,7 @@ export function resolverAnimacaoArena(especie, acao, direcao, forma) {
 
 // Caixa do alfa do clipe (tools/medir_caixas_animacoes.py), em inset CSS e proporção largura/altura.
 export function caixaDoClipe(url) {
-  const m = /animacoes\/([^/]+)\/(?:idle|andar)-([a-z]+)\.webm$/.exec(url || '');
+  const m = /animacoes\/([^/]+)\/(?:idle|andar)-([a-z]+)\.webm(?:[?#].*)?$/.exec(url || '');
   const c = m && CAIXAS_ANIMACOES[`${m[1]}/${m[2]}`];
   if (!c) return null;
   const [w, h, x0, y0, x1, y1] = c;

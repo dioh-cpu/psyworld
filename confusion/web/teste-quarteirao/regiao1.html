@@ -290,6 +290,11 @@
   .btn-cinza:active:not(:disabled) { background-image: url('../../../assets/confusion/interface/feedback-rodada/glamour/botao-cinza-pressionado.png'), #1e293b; }
   .btn-cinza:disabled { background-image: url('../../../assets/confusion/interface/feedback-rodada/glamour/botao-cinza-desabilitado.png'), #1e293b; opacity: .72; cursor: not-allowed; }
   /* kit-v2: abas ativa/inativa */
+  #modal-mochila .mochila-ovos-abas { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #modal-mochila .mochila-ovos-abas button[aria-pressed="true"] { color: #fff; border-color: #a9e7c2; background: #17473a; }
+  #mochila-mini-fazenda > .bl { padding: 12px; margin: 8px 0; border: 1px solid #3a5e54; border-radius: 10px; background: #162823; }
+  #mochila-mini-fazenda h4 { margin: 0 0 6px; }
+  #mochila-mini-fazenda p { margin: 5px 0; }
   .mochila-atalhos button, #modal-exp .exp-abas button {
     background: #24162b;
     border: 0; color: #e2d4c8; padding: 7px 12px; font-weight: 700;
@@ -607,8 +612,15 @@
         <div id="mochila-chefes"></div>
       </div>
       <div data-cat-pane="ovos" hidden>
-        <div class="sec-tit" id="ovos-secao">Ovos na Mochila</div>
-        <div id="mochila-ovos"></div>
+        <div class="mochila-atalhos mochila-ovos-abas" role="group" aria-label="Inventário de ovos">
+          <button type="button" class="btn-sec" id="btn-mochila-ovos" aria-controls="mochila-lista-ovos" aria-pressed="true">🥚 Ovos e Incubadora</button>
+          <button type="button" class="btn-sec" id="btn-mini-fazenda" aria-controls="mochila-mini-fazenda" aria-pressed="false">🌱 Mini Fazenda</button>
+        </div>
+        <section id="mochila-lista-ovos">
+          <div class="sec-tit" id="ovos-secao">Ovos na Mochila</div>
+          <div id="mochila-ovos"></div>
+        </section>
+        <section id="mochila-mini-fazenda" aria-label="Mini Fazenda" hidden></section>
       </div>
       <div data-cat-pane="itens" hidden>
         <div class="sec-tit">Materiais, Poções &amp; Consumíveis</div>

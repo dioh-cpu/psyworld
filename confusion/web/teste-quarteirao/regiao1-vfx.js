@@ -1144,32 +1144,84 @@ export async function tocarEvento(ctx, ev) {
   return ev;
 }
 
-// VFX dedicado à ação automática do Domador (b.eventoDomador): pulso no retrato, ondas nos alvos e números flutuantes.
-export async function tocarEventoDomador(ctx, evDom) {
-  if (!evDom) return;
-  injetar();
-  const M = camada(ctx);
-  const elDom = ctx.arena?.querySelector?.('.tb-domador');
-  if (elDom) {
-    elDom.animate([
-      { boxShadow: '0 0 0 0 rgba(251,191,36,.85)', transform: 'scale(1)' },
-      { boxShadow: '0 0 22px 4px rgba(251,191,36,.75)', transform: 'scale(1.06)', offset: 0.35 },
-      { boxShadow: '0 3px 12px rgba(0,0,0,.55)', transform: 'scale(1)' },
-    ], { duration: Math.round(520 * ctx.k) });
+// Só a apresentação: o motor já decidiu os alvos e executou valores/efeitos.
+const ESTILO_DOMADOR = new Map([
+  ['comando_sombrio', { desenho:'corte', cor:'#dd6fe6', brilho:'#ffd9f2' }],
+  ['impeto_sombrio', { desenho:'impeto', cor:'#a78bfa', brilho:'#e9d5ff' }],
+  ['decreto_do_domador', { desenho:'decreto', cor:'#c45dff', brilho:'#f5d0fe' }],
+  ['danca_oito_laminas', { desenho:'danca', cor:'#a5d9f8', brilho:'#f0f9ff' }],
+  ['sincronia_telecinetica', { desenho:'sincronia', cor:'#5eead4', brilho:'#ccfbf1' }],
+  ['tempestade_oito_laminas', { desenho:'tempestade', cor:'#9ab6ff', brilho:'#eff6ff' }],
+]);
+
+export function planoVfxDomador(ev) {
+  if (ev?.tipo !== 'domador' || !ev.hab) return null;
+  const dano = ev.hab.tipo === 'dano';
+  const estilo = ESTILO_DOMADOR.get(ev.hab.id)
+    || { desenho: dano ? 'corte' : 'impeto', cor:dano ? '#fbbf24' : '#6ee7b7', brilho:'#fff3d6' };
+  const alvos = (ev.alvos || []).filter(r => r.id && (dano || r.valor > 0 || r.efeitos?.length))
+    .map(r => ({ ...r, texto: r.valor > 0 ? `${dano ? '−' : '+'}${r.valor}`
+      : dano ? '0' : (EFEITOS[r.efeitos[0]]?.nome || 'Apoio') }));
+  return { ...estilo, dano, alvos };
+}
+
+function desenharImpactoDomador(M, c, { desenho, cor, brilho }) {
+  const raio = Math.max(22, Math.min(76, c.w * .48));
+  const cortar = (ang, extra = {}) => corte(M, c.x, c.y, { raio, ang, cor:brilho, esp:5, vida:.40, ...extra });
+  const anel = (tamanho, y = c.pe, extra = {}) => onda(M, c.x, y, { cor, r1:raio*tamanho, esp:3.5, vida:.52, ...extra });
+  if (desenho === 'corte') {
+    cortar(-.85); luz(M,c.x,c.y,{cor,raio:raio*1.12,vida:.34});
+  } else if (desenho === 'impeto' || desenho === 'sincronia') {
+    anel(1.28);
+    anel(.94, c.y, { cor:brilho });
+    if (desenho === 'sincronia') anel(1.62,c.pe,{ cor:brilho, esp:2 });
+  } else if (desenho === 'decreto') {
+    anel(1.75);
+    cortar(-.95,{cor,raio:raio*1.45});
+    cortar(.38,{raio:raio*.88});
+  } else if (desenho === 'danca') {
+    cortar(-1.12); cortar(.42,{cor,raio:raio*.8});
+  } else if (desenho === 'tempestade') {
+    anel(1.7); cortar(-.96); cortar(.66,{cor}); cortar(1.55,{raio:raio*.76});
   }
-  flash(ctx, '#f59e0b', 120, 0.16);
-  for (const r of evDom.alvos || []) {
-    const elAlvo = ctx.no(r.id);
-    if (!elAlvo) continue;
-    const c = corpo(ctx, elAlvo);
-    const ehCura = (r.cura || 0) > 0 || r.tipo === 'buff';
-    const cor = ehCura ? '#4ade80' : '#fbbf24';
-    onda(M, c.x, c.y, { cor, r1: c.w * 1.25, vida: 0.5 });
-    const txt = r.dano ? `✨ −${r.dano}` : r.cura ? `✨ +${r.cura}` : `✨ ${evDom.hab?.nome || 'Apoio'}`;
-    numero(ctx, elAlvo, txt, cor, { grande: Boolean(r.dano), dy: -14 });
+  rajada(M,c.x,c.y,{n:7,forma:'faisca',cor,tam:3,v:145,vida:.43});
+}
+
+export async function tocarEventoDomador(ctx, evDom) {
+  const plano = planoVfxDomador(evDom);
+  if (!plano) return;
+  // Uma aba suspensa ou um palco desmontado não repete a animação atrasada.
+  if (globalThis.document?.hidden || !ctx.campo?.isConnected) return;
+  injetar();
+  const reduzido = pref.reduzir;
+  const elDom = ctx.arena?.querySelector?.('.tb-domador:not([hidden])');
+  const faixa = novo(ctx,
+    'left:50%;top:16%;max-width:68%;transform:translateX(-50%);z-index:91;padding:4px 10px;border-radius:7px;background:#151122f2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font:700 clamp(10px,2.7dvh,18px)/1.15 system-ui;text-shadow:0 1px 2px #000',
+    '', ctx.arena);
+  faixa.style.color = plano.brilho;
+  faixa.style.border = `1px solid ${plano.cor}`;
+  faixa.dataset.vfxDomador = evDom.hab.id;
+  faixa.setAttribute('aria-hidden','true');
+  faixa.textContent = `${evDom.nome} · ${evDom.hab.nome}`;
+  limpa(faixa, Math.max(410, 800 * ctx.k));
+  if (!reduzido && elDom) {
+    elDom.animate([{ boxShadow:`0 0 18px 3px ${plano.cor}` },{ boxShadow:'none' }], { duration:480*ctx.k });
+  }
+  const M = reduzido ? null : camada(ctx);
+  for (const r of plano.alvos) {
+    const el = ctx.no(r.id);
+    if (!el) continue;
+    const c = corpo(ctx,el);
+    if (M) desenharImpactoDomador(M,c,plano);
+    const bolha = novo(ctx,
+      `left:${c.x}px;top:${Math.max(12,c.topo+8)}px;transform:translateX(-50%);z-index:92;color:${plano.brilho};background:#1b152bd9;border:1px solid ${plano.cor};border-radius:5px;padding:2px 5px;white-space:nowrap;font:800 clamp(10px,2.8dvh,19px)/1 system-ui`);
+    bolha.dataset.vfxDomadorAlvo = r.id;
+    bolha.textContent = r.texto;
+    if (!reduzido) bolha.animate([{ opacity:1 },{ opacity:1,offset:.65 },{opacity:0}], {duration:Math.max(390,660*ctx.k)});
+    limpa(bolha, Math.max(410, 720 * ctx.k));
     ctx.aplicarHp(r.id);
   }
-  await ESP(360 * ctx.k);
+  if (!reduzido) await ESP(430 * ctx.k);
 }
 // Fúria do chefe: tela escurece, faixa com o nome, onda vermelha nos pés, tremor e o número "Fúria!"
 async function furiaChefe(ctx, M, f) {

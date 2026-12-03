@@ -1,3 +1,4 @@
+import { garantirEstiloOvos, renderIconeOvo, visualOvo } from './regiao1-ovo-ui.js';
 import { ehOvoBrilhanteCombate } from './regiao1-ovos-regras.js';
 import { incubarOvo, chocarProntos as chocarProntosIncubadora, estadoIncubadora, comprarVagaIncubadora, ovoChocaNaHora } from './regiao1-incubadora-regras.js';
 import { apresentacaoElemento } from './regiao1-icone-elemento.js';
@@ -781,8 +782,44 @@ export function criarControladorIdleUI(ctx) {
 
   // ---- Mochila, Atributos do Domador, Fragmentos, Chefes, Ovos & Itens por categoria ----
   let mochilaCat = 'domador';
+  function selecionarAbaOvos(miniFazenda) {
+    const painel = $('mochila-mini-fazenda');
+    if (!painel) return;
+    painel.hidden = !miniFazenda;
+    $('mochila-lista-ovos').hidden = miniFazenda;
+    $('btn-mini-fazenda').setAttribute('aria-pressed', String(miniFazenda));
+    $('btn-mochila-ovos').setAttribute('aria-pressed', String(!miniFazenda));
+    if (miniFazenda) painel.innerHTML = window.regiaoExp?.renderMiniFazenda?.() ?? '';
+    else painel.replaceChildren();
+    const det = $('mochila-detalhe');
+    if (det) det.style.display = 'none';
+    const corpo = $('mochila-corpo');
+    if (corpo) corpo.scrollTop = 0;
+  }
+  $('btn-mochila-ovos')?.addEventListener('click', () => {
+    abrirMochila('ovos');
+    $('btn-mochila-ovos').focus();
+  });
+  $('btn-mini-fazenda')?.addEventListener('click', () => {
+    selecionarAbaOvos(true);
+    $('btn-mini-fazenda').focus();
+  });
+  $('mochila-mini-fazenda')?.addEventListener('click', (event) => {
+    const alvo = event.target.closest('button');
+    const painel = $('mochila-mini-fazenda');
+    if (!alvo || painel.hidden) return;
+    window.regiaoExp?.acaoMiniFazenda?.(alvo.dataset, () => {
+      painel.innerHTML = window.regiaoExp.renderMiniFazenda();
+      const atributo = alvo.hasAttribute('data-coletar') ? 'data-coletar' : alvo.hasAttribute('data-melhorar') ? 'data-melhorar' : null;
+      const correspondente = atributo && [...painel.querySelectorAll(`button[${atributo}]`)]
+        .find((b) => b.getAttribute(atributo) === alvo.getAttribute(atributo));
+      (correspondente || $('btn-mini-fazenda'))?.focus({ preventScroll: true });
+    });
+  });
+
   function selecionarCatMochila(cat) {
     mochilaCat = cat || 'domador';
+    if (mochilaCat === 'ovos') selecionarAbaOvos(false);
     $('modal-mochila')?.querySelectorAll('[data-mochila-cat]').forEach((b) => {
       b.setAttribute('aria-selected', String(b.dataset.mochilaCat === mochilaCat));
     });
@@ -794,12 +831,12 @@ export function criarControladorIdleUI(ctx) {
     const corpo = $('mochila-corpo');
     if (corpo) corpo.scrollTop = 0;
   }
-  function mostrarDetalheMochila({ nome, categoria, qtd, desc, icone, iconeAlvo }) {
+  function mostrarDetalheMochila({ nome, categoria, qtd, desc, icone, iconeAlvo, ovo }) {
     const det = $('mochila-detalhe');
     if (!det) return;
     det.style.display = 'flex';
     det.innerHTML = `<div style="display:flex;align-items:center;gap:10px">
-      ${icone ? (iconeAlvo
+      ${ovo ? renderIconeOvo(ovo, { tamanho: 38, decorativo: true }) : icone ? (iconeAlvo
         ? `<span class="mv1-item-icone detalhe"><img src="${icone}" alt=""><img class="mv1-item-alvo" src="${iconeAlvo}" alt=""></span>`
         : `<img src="${icone}" alt="" style="width:36px;height:36px;object-fit:contain">`) : ''}
       <div><b>${escMochila(nome)}</b> <span class="tag">${escMochila(categoria)}</span> <b style="color:#facc15">×${escMochila(qtd)}</b><div class="sub">${escMochila(desc)}</div></div>
@@ -1148,6 +1185,7 @@ export function criarControladorIdleUI(ctx) {
 
     const ovosEl = $('mochila-ovos');
     if (ovosEl) {
+      garantirEstiloOvos();
       const agoraInc = Date.now();
       const prontosAgora = chocarProntosIncubadora(save, agoraInc);
       if (prontosAgora.length) {
@@ -1165,7 +1203,8 @@ export function criarControladorIdleUI(ctx) {
         const x = inc.chocando[i];
         if (!x) return '<div class="mv1-slot" style="opacity:.55"><b>Vaga livre</b><span>—</span></div>';
         const t = Math.max(1, Math.min(5, Number(x.ovo.tier) || 2));
-        return `<div class="mv1-slot"><img src="${MV1(`passe/ovo-t${t}.png`)}" alt=""><b>${x.ovo.especie || 'Ovo'}</b><span style="color:#fbbf24">T${t} · ${x.pronto ? 'pronto' : minutos(x.restanteMs)}</span></div>`;
+        const v = visualOvo(x.ovo);
+        return `<div class="mv1-slot">${renderIconeOvo(x.ovo, { decorativo: true })}<b>${escMochila(x.ovo.especie || 'Ovo')}</b><span style="color:#fbbf24">T${t} · ${x.pronto ? 'pronto' : minutos(x.restanteMs)}</span><span style="color:${v.cor}">${escMochila(v.nomeElemento)}${v.shiny ? ' · Brilhante' : ''}</span></div>`;
       }).join('');
       const incHtml = `<div class="card-row" style="border-color:#4ade8066;margin-bottom:6px">
             <div><b>Incubadora: ${inc.chocando.length}/${inc.vagas} vagas</b><div class="sub">T1 5 min · T2 10 · T3 20 · T4 25 · T5 50. Ovos de banner e de eventos chocam na hora. Vagas extras: ouro ou materiais da Fazenda.</div></div>
@@ -1182,15 +1221,16 @@ export function criarControladorIdleUI(ctx) {
           </div>
           <div class="mv1-grade">${idle.mochila.ovos.map((o, idx) => {
             const t = Math.max(1, Math.min(5, Number(o.tier) || 2));
-            const ic = MV1(`passe/ovo-t${t}.png`);
+            const v = visualOvo(o);
             const ovoDeCombate = ehOvoBrilhanteCombate(o);
             const nome = ovoDeCombate ? `Ovo Shiny de ${o.especie}` : o.nome || o.especie || 'Ovo Onírico';
             const origem = ovoDeCombate ? 'Onírico Shiny derrotado' : o.origem === 'reproducao' ? 'Reprodução' : o.origem;
-            const desc = `Ovo T${t} (${o.forma || 'natural'})${o.temporada ? ` · Temporada ${o.temporada}` : ''}${origem ? ` · Origem: ${origem}` : ''}.`;
-            return `<button type="button" class="mv1-slot" data-ovo-idx="${idx}" data-item-nome="${nome}" data-item-cat="Ovo T${t}" data-item-qtd="1" data-item-ic="${ic}" data-item-desc="${desc}">
-              <img src="${ic}" alt="${nome}">
-              <b>${nome}</b>
+            const desc = `Ovo T${t} · ${v.nomeElemento}${v.shiny ? ' · Brilhante' : ''} (${o.forma || 'natural'})${o.temporada ? ` · Temporada ${o.temporada}` : ''}${origem ? ` · Origem: ${origem}` : ''}.`;
+            return `<button type="button" class="mv1-slot" data-ovo-idx="${idx}" data-item-nome="${escMochila(nome)}" data-item-cat="Ovo T${t}" data-item-qtd="1" data-item-desc="${escMochila(desc)}">
+              ${renderIconeOvo(o, { decorativo: true })}
+              <b>${escMochila(nome)}</b>
               <span style="color:#fbbf24">T${t}</span>
+              <span style="color:${v.cor}">${escMochila(v.nomeElemento)}${v.shiny ? ' · Brilhante' : ''}</span>
             </button>`;
           }).join('')}</div>`
         : '<div class="sub">Nenhum ovo na mochila ainda. Avance no Passe, reproduza Oníricos ou cace no Idle para obter ovos.</div>');
@@ -1198,7 +1238,7 @@ export function criarControladorIdleUI(ctx) {
         btn.onclick = () => {
           ovosEl.querySelectorAll('.mv1-slot').forEach((x) => x.classList.remove('ativo'));
           btn.classList.add('ativo');
-          mostrarDetalheMochila({ nome: btn.dataset.itemNome, categoria: btn.dataset.itemCat, qtd: btn.dataset.itemQtd, desc: btn.dataset.itemDesc, icone: btn.dataset.itemIc });
+          mostrarDetalheMochila({ nome: btn.dataset.itemNome, categoria: btn.dataset.itemCat, qtd: btn.dataset.itemQtd, desc: btn.dataset.itemDesc, ovo: idle.mochila.ovos[Number(btn.dataset.ovoIdx)] });
         };
       });
       ovosEl.querySelectorAll('[data-moeda]').forEach((btn) => btn.addEventListener('click', () => {
@@ -1226,8 +1266,8 @@ export function criarControladorIdleUI(ctx) {
           if (r.ovo.tipo === 'ovoT5' || r.ovo.temporada) {
             revelarOvo({
               edicao: r.ovo.tema || 'dinossauros',
-              ovo: { nome: r.ovo.nome || 'Ovo de Dinossauro', tier: r.ovo.tier || 5 },
-              recompensa: { especie: on.especie, tier: on.tier || 5, nivel: on.nivel || 1, estrelas: on.estrelas || 1, arte: ARTE_DA_ESPECIE[on.especie] || '' },
+              ovo: { nome: r.ovo.nome || 'Ovo de Dinossauro', tier: r.ovo.tier || 5, especie: r.ovo.especie, elemento: r.ovo.elemento, shiny: visualOvo(r.ovo).shiny },
+              recompensa: { especie: on.especie, tier: on.tier || 5, nivel: on.nivel || 1, estrelas: on.estrelas || 1, arte: ARTE_DA_ESPECIE[on.especie] || '', shiny: on.shiny === true || on.brilhante === true },
               nivel: 100,
             }).then(() => abrirMochila('ovos'));
           } else {
@@ -1762,6 +1802,11 @@ export function criarControladorIdleUI(ctx) {
     abrirAtlas,
     abrirCodex,
     abrirMochila,
+    abrirMiniFazenda: () => {
+      abrirMochila('ovos');
+      selecionarAbaOvos(true);
+      $('btn-mini-fazenda')?.focus();
+    },
     abrirTemporada,
     abrirConfigAutoCaca,
     abrirConfig,
