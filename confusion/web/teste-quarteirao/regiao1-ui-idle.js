@@ -1,3 +1,4 @@
+import { ehOvoBrilhanteCombate } from './regiao1-ovos-regras.js';
 import { incubarOvo, chocarProntos as chocarProntosIncubadora, estadoIncubadora, comprarVagaIncubadora, ovoChocaNaHora } from './regiao1-incubadora-regras.js';
 import { apresentacaoElemento } from './regiao1-icone-elemento.js';
 import { montarCodex } from './regiao1-codex-ui.js';
@@ -1182,8 +1183,10 @@ export function criarControladorIdleUI(ctx) {
           <div class="mv1-grade">${idle.mochila.ovos.map((o, idx) => {
             const t = Math.max(1, Math.min(5, Number(o.tier) || 2));
             const ic = MV1(`passe/ovo-t${t}.png`);
-            const nome = o.nome || o.especie || 'Ovo Onírico';
-            const desc = `Ovo T${t} (${o.forma || 'natural'})${o.temporada ? ` · Temporada ${o.temporada}` : ''}${o.origem ? ` · Origem: ${o.origem}` : ''}.`;
+            const ovoDeCombate = ehOvoBrilhanteCombate(o);
+            const nome = ovoDeCombate ? `Ovo Shiny de ${o.especie}` : o.nome || o.especie || 'Ovo Onírico';
+            const origem = ovoDeCombate ? 'Onírico Shiny derrotado' : o.origem === 'reproducao' ? 'Reprodução' : o.origem;
+            const desc = `Ovo T${t} (${o.forma || 'natural'})${o.temporada ? ` · Temporada ${o.temporada}` : ''}${origem ? ` · Origem: ${origem}` : ''}.`;
             return `<button type="button" class="mv1-slot" data-ovo-idx="${idx}" data-item-nome="${nome}" data-item-cat="Ovo T${t}" data-item-qtd="1" data-item-ic="${ic}" data-item-desc="${desc}">
               <img src="${ic}" alt="${nome}">
               <b>${nome}</b>

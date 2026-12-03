@@ -626,11 +626,21 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     #modal-exp .eq-palco-leitura .eq-hab-icone { aspect-ratio:1; display:grid; place-items:center; border:1px solid #d0a769; border-radius:7px; background:radial-gradient(ellipse,color-mix(in srgb,var(--hab-luz) 34%,#120f19),#100c16 74%); box-shadow:inset 0 0 0 2px #d0a76938; color:var(--hab-luz); }
     #modal-exp .eq-palco-leitura .eq-hab-icone :is(img,svg) { width:86%; height:86%; object-fit:contain; filter:drop-shadow(0 0 5px currentColor); }
     #modal-exp .eq-palco-leitura .eq-leitura-ficha { z-index:2; grid-column:1/-1; justify-self:center; align-self:end; margin:4px 0 2px; min-height:40px; min-width:min(270px,85%); white-space:normal; background:linear-gradient(180deg,#48283d,#211820) !important; border:1px solid #edc083; border-radius:999px; box-shadow:inset 0 0 0 2px #b88c5350,0 4px 12px #0008; font:700 clamp(13px,1.65vw,25px)/1.08 Georgia,serif; color:#ffe8ce; }
-    #modal-exp .eq-palco-leitura .eq-roster-top { position:relative; flex:0 0 auto; margin-bottom:4px; }
+    #modal-exp .eq-palco-leitura .eq-roster-top { flex:0 0 auto; margin-bottom:4px; }
+    #modal-exp .eq-palco-leitura .eq-sheet-roster-list { flex:1 1 auto; }
     #modal-exp .eq-palco-leitura .eq-roster-top h4 { color:#f3d5a7; font:600 clamp(12px,1.4vw,20px)/1 Georgia,serif; margin:0 0 6px; }
     #modal-exp .eq-palco-leitura .eq-filtros-menu > summary { cursor:pointer; border:1px solid #cba979; background:#1c2333; color:#fbebd4; border-radius:6px; padding:7px 9px; font:700 clamp(13px,1.45vw,20px)/1 Georgia,serif; min-height:36px; box-sizing:border-box; }
     #modal-exp .eq-palco-leitura .eq-filtros-menu:not([open]) > .eq-filtros { display:none; }
-    #modal-exp[data-tela="equipe"] .eq-palco-leitura .eq-filtros-menu[open] > .eq-filtros { display:grid; grid-template-columns:1fr 1fr; position:absolute; inset:100% 0 auto; z-index:5; overflow:auto; max-height:min(42dvh,220px); padding:7px; box-sizing:border-box; overscroll-behavior:contain; background:#121926; border:1px solid #ad8960; border-radius:7px; box-shadow:0 6px 16px #0008; }
+    /* O painel faz parte do cabeçalho da coleção. A lista começa abaixo dele,
+       sem sobreposição; em paisagem curta os dois trechos rolam separadamente. */
+    #modal-exp[data-tela="equipe"] .eq-palco-leitura .eq-filtros-menu[open] > .eq-filtros {
+      display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); overflow:auto;
+      max-height:min(25dvh,205px); margin:4px 0 0; padding:5px; box-sizing:border-box;
+      overscroll-behavior:contain; background:#121926; border:1px solid #6e8baa; border-radius:7px;
+    }
+    @media (orientation:landscape) and (max-height:360px) {
+      #modal-exp[data-tela="equipe"] .eq-palco-leitura .eq-filtros-menu[open] > .eq-filtros { max-height:16dvh; }
+    }
     #modal-exp[data-tela="equipe"] .eq-palco-leitura .eq-filtros-menu > .eq-filtros::after { content:none; }
     #modal-exp .eq-palco-leitura .eq-filtros-menu select { background:#13253e; border-color:#6e8baa; }
     #modal-exp .eq-palco-leitura :is(button,summary):focus-visible { outline:2px solid #b3dfff; outline-offset:-2px; }
@@ -832,10 +842,11 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     const fase = Math.max(1, Math.min(3, Math.floor(Number(m.formaFase ?? 1) || 1)));
     return lin.formas[fase - 1] ? { fase, arte: lin.formas[fase - 1] } : null;
   }
-  const sementilBaseRefugio = (m) => slugArt(m?.especie) === 'sementil' && Number(m?.formaFase || 1) === 1;
+  const ARTE_SEMENTIL_F1 = IMG('assets/confusion/interface/kit-boas-vindas/sementil-f1-parado.webp');
+  const sementilF1 = (m) => slugArt(m?.especie) === 'sementil' && Number(m?.formaFase || 1) === 1;
   function arteRepouso(m) {
     const sl = slugArt(m?.especie);
-    if (sementilBaseRefugio(m)) return IMG('assets/confusion/interface/kit-boas-vindas/sementil-f1-parado.webp');
+    if (sementilF1(m)) return ARTE_SEMENTIL_F1;
     if (sl === 'abyssar') return IMG('assets/confusion/interface/eventos/halloween/oniricos/abyssar/03-capa.png');
     // A capa promocional não determina a forma registrada do indivíduo.
     if (['abobrisco', 'velalume', 'mortalio', 'vitrarco'].includes(sl)) {
@@ -860,7 +871,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     return esquerdaArena.includes(m.especie) && Boolean(ARTE_DA_ESPECIE[m.especie]) && url.endsWith(ARTE_DA_ESPECIE[m.especie]);
   }
   function animacaoRefugio(m, tier, faseCatalogo) {
-    if (sementilBaseRefugio(m)) return null;
+    if (sementilF1(m)) return null;
     const forma = faseCatalogo ?? formaAnimacaoRepouso(m, tier);
     const direta = resolverAnimacaoOnirico(m?.especie, 'idle', 'direita', forma);
     const frontal = resolverAnimacaoOnirico(m?.especie, 'idle', 'frente', forma);
@@ -1250,6 +1261,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     // Fora da forma 2, a arte da forma atual vence o retrato padrão da espécie (que é a forma 2).
     const formaCatalogoEquipe = (m) => { const a = arteFormaReino(m); return a && !/\/02\.png$/.test(a) ? { arte: a } : null; };
     const arteCatalogoEquipe = (m) => {
+      if (sementilF1(m)) return ARTE_SEMENTIL_F1;
       const forma = formaCatalogoEquipe(m);
       return forma ? IMG(forma.arte) : arteDe(m);
     };
@@ -1258,14 +1270,15 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       const tier = tierDaUnidade(m), est = estrelasDaUnidade(m);
       return `<div class="mini eq-col${sel ? ' em-foco' : ''}" style="--eq-card-tier:${corMolduraDoTier(tier)}">
         <button class="eq-col-focus" data-eq-foco="${esc(m.uid)}" aria-label="Selecionar ${esc(m.especie)}" aria-pressed="${sel ? 'true' : 'false'}">
-        <div class="eq-retrato" data-eq-centro${attrsPalcoBrilhante(m)}><img src="${esc(formaCatalogoEquipe(m) ? arteCatalogoEquipe(m) : (retratoEquipe(m.especie) ? IMG(retratoEquipe(m.especie)) : arteCatalogoEquipe(m)))}" alt="" loading="lazy"></div>
+        <div class="eq-retrato" data-eq-centro${attrsPalcoBrilhante(m)}><img src="${esc(sementilF1(m) || formaCatalogoEquipe(m) ? arteCatalogoEquipe(m) : (retratoEquipe(m.especie) ? IMG(retratoEquipe(m.especie)) : arteCatalogoEquipe(m)))}" alt="" loading="lazy"></div>
         <span class="eq-roster-info"><b style="color:${apresentacaoElemento(m.elemento || ELEMENTO_DA_ESPECIE[m.especie]).cor}">${esc(m.especie)}</b><small>${marcaElemento(m.elemento || ELEMENTO_DA_ESPECIE[m.especie])}</small><small>Nv.${m.nivel || 1} · <span style="color:${COR_TIER[tier] || '#cbd5e1'}">T${tier}</span> · ${badgeEstrelas(est, true)}</small></span>
         </button><button class="btn-sec eq-col-ficha" data-ficha-abrir="${m.uid}" aria-label="Abrir ficha de ${esc(m.especie)}">Ficha</button>
       </div>`;
     }).join('');
     const ff = emFoco ? fichaOnirico(emFoco, save()) : null;
     const xpNoNivel = ff ? Math.max(0, Math.min(xpPara(ff.nivel), ff.xp - xpTotal(ff.nivel))) : 0;
-    const ladoFoco = emFoco ? arteLadoEquipe(emFoco, arteCatalogoEquipe(emFoco)) : null;
+    const ladoFoco = !emFoco ? null : sementilF1(emFoco)
+      ? { src: ARTE_SEMENTIL_F1, espelhar: false } : arteLadoEquipe(emFoco, arteCatalogoEquipe(emFoco));
     const tema = temaDeEquipe(ff?.elemento);
     const rel = emFoco ? reliquiasDe(save()) : null;
     const pecas = emFoco ? Object.values(PARTES_RELIQUIA).map((p) => {

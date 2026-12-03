@@ -48,7 +48,7 @@ import {
   infoLogin7Dias,
   abrirOvoPasse,
 } from './regiao1-passe-regras.js';
-import { OVOS_DROP_CFG, sortearOvo } from './regiao1-ovos-regras.js';
+import { OVOS_DROP_CFG, sortearOvo, tentarOvoBrilhanteDerrotado, ehOvoBrilhanteCombate } from './regiao1-ovos-regras.js';
 import { adicionarFragmentoSonho } from './regiao1-criacao-regras.js';
 import { darPocao } from './regiao1-halloween-regras.js';
 import { ESPECIES, ELEMENTO_DA_ESPECIE, HABILIDADES_DA_ESPECIE } from '../species.js';
@@ -607,11 +607,14 @@ function resolverAbateAutoDireto(save, monstro, rng = Math.random, agoraMs = Dat
   // Inimigo shiny no Idle (DESIGN_SHINY.md): 0,1% por abate. Sorteado por último para não mexer nos outros drops.
   const brilhante = sortearShiny('inimigoIdle', rng);
   if (brilhante) registrarShinyIdle(idle, monstro.especie, agoraMs);
+  // Só abates identificados da Caça ativa: offline não conhece a espécie individual.
+  const ovoBrilhante = brilhante && monstro.derrotaId && fragmentoSonho.jaPago === false
+    ? tentarOvoBrilhanteDerrotado(save, monstro.especie, { rng, agoraMs }) : null;
 
-  return { gold, xp, xpOniricos, oniricosXp, danoRecebido, subiuNivel: ganho.subiu > 0, novoNivel: ganho.depois, capturado, ovoDrop, descansou, fragmentoSonho, brilhante, especie: monstro.especie };
+  return { gold, xp, xpOniricos, oniricosXp, danoRecebido, subiuNivel: ganho.subiu > 0, novoNivel: ganho.depois, capturado, ovoDrop, descansou, fragmentoSonho, brilhante, ovoBrilhante, especie: monstro.especie };
 }
 
-// Contagem dos shinies derrotados no Idle/AFK (os drops de essência e ovo ainda não existem).
+// Histórico dos shinies derrotados no Idle/AFK; ovos exigem a espécie exata da Caça ativa.
 export function registrarShinyIdle(idle, especie, agoraMs = Date.now(), qtd = 1) {
   const sh = idle.shinyIdle && typeof idle.shinyIdle === 'object' ? idle.shinyIdle : (idle.shinyIdle = {});
   sh.derrotados = Math.max(0, Math.floor(Number(sh.derrotados) || 0)) + qtd;
@@ -798,6 +801,7 @@ export function chocarOvo(save, ovo, rng = Math.random) {
       };
   // Ovo da Reprodução já vem rolado; os demais rolam a chance de ovo ao chocar.
   if (ovo.origem === 'reproducao') aplicarMutacao(novo, { mutacao: mutacaoDe(ovo), shiny: ovo.shiny === true });
+  else if (ehOvoBrilhanteCombate(ovo)) aplicarMutacao(novo, { shiny: true });
   else aplicarMutacao(novo, rolarMutacao('ovo', rng));
   idle.equipe.push(novo);
   registrarCodexEspecie(idle, novo.especie, { captura: true });

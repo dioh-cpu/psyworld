@@ -85,6 +85,11 @@ with sync_playwright() as pw:
         assert semente.locator('img.ref-sprite').get_attribute('src').endswith('sementil-f1-parado.webp')
         semente.locator('img.ref-sprite').evaluate("async (el) => { await el.decode(); if (!el.naturalWidth) throw new Error('arte do Sementil ausente'); }")
         assert semente.locator('img.ref-sprite').evaluate('(el) => getComputedStyle(el).animationName') == 'none'
+        pagina.evaluate("window.regiaoExp.abrir('equipe')")
+        for retrato in (pagina.locator('.eq-sheet-art img[alt=Sementil]'),
+                        pagina.locator('button[aria-label="Selecionar Sementil"] .eq-retrato img')):
+            assert retrato.get_attribute('src').endswith('sementil-f1-parado.webp')
+            retrato.evaluate("async (el) => { await el.decode(); if (!el.naturalWidth) throw new Error('retrato sem arte'); }")
         assert pagina.evaluate('(k) => localStorage.getItem(k)', SAVE) == principal
         print(w, h, 'Sair, teste do zero, reload, volta à principal e novo teste sem tocar no principal', flush=True)
         pagina.close()

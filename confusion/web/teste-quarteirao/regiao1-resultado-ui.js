@@ -124,6 +124,10 @@ export function mostrarResultadoBatalha(op = {}) {
   if (premios.ticketsPermanentes) addLoot('Tickets', premios.ticketsPermanentes, 'kit-v2/recursos/ticket.png');
   if (premios.ticketsSemanais) addLoot('Tickets semanais', premios.ticketsSemanais, 'kit-v2/recursos/ticket.png');
   if (premios.ticketsEvento) addLoot('Tickets de evento', premios.ticketsEvento, 'eventos/halloween/itens/ticket.webp');
+  const ovosBrilhantes = Array.isArray(premios.ovosBrilhantes) ? premios.ovosBrilhantes : [];
+  for (const especie of new Set(ovosBrilhantes)) {
+    addLoot(`Ovo Shiny de ${especie}`, ovosBrilhantes.filter((e) => e === especie).length, 'expansao1/itens/ovos.webp');
+  }
   if (premios.ovoLuzTrevas) addLoot(`Ovo de ${premios.ovoLuzTrevas}`, 1, 'expansao1/itens/ovos.webp');
   if (premios.doces) addLoot('Doces de evento', premios.doces, 'eventos/halloween/itens/doce.webp');
   if (premios.fragmentos) addLoot(`Fragmento ${premios.linhagemSorteada || 'Único'}`, premios.fragmentos, 'feedback-rodada/icones-loot/fragmento-base.png');

@@ -8,7 +8,7 @@ import { ENCONTROS_ALTOS_AMBAR, CHEFES_R2 } from './regiao2-altos-ambar.js';
 import { FORMAS_LINHAGENS_REINOS } from '../formas-reinos.js';
 import { resolverEncontroCatalogo } from './regiao1-encontros-regras.js';
 import { darPocao, talvezDoce } from './regiao1-halloween-regras.js';
-import { OVOS_DROP_CFG, sortearOvo } from './regiao1-ovos-regras.js';
+import { OVOS_DROP_CFG, sortearOvo, tentarOvoBrilhanteDerrotado } from './regiao1-ovos-regras.js';
 import { ganharXpPasse } from './regiao1-passe-regras.js';
 import { CAPITULO_LIBERA_BANNER_LUZ_TREVAS, expDe, membrosFormacao } from './regiao1-exp-regras.js';
 import * as EstrategiaRegras from './regiao1-estrategia-regras.js';
@@ -809,6 +809,21 @@ export function concluirFaseCampanhaMini(save, faseId, batalhaOuResumo, { batalh
   for (const [pocId, q] of Object.entries(premios.pocoes)) darPocao(save, pocId, q);
   if (premios.essencias.menor) adicionarEssencia(save, cap.parEssencia, 'menor', premios.essencias.menor);
   if (premios.essencias.media) adicionarEssencia(save, cap.parEssencia, 'media', premios.essencias.media);
+
+  // Paga só uma vez pelo ID de uma batalha jogada, depois das rolagens já existentes.
+  if (batalhaId && Array.isArray(aval.resumo?.shiniesDerrotados)) {
+    const vistos = new Set(), ovosBrilhantes = [];
+    for (const { id, especie } of aval.resumo.shiniesDerrotados) {
+      if (!id || vistos.has(id)) continue;
+      vistos.add(id);
+      const ovo = tentarOvoBrilhanteDerrotado(save, especie, { rng, agoraMs });
+      if (ovo) ovosBrilhantes.push(ovo.especie);
+    }
+    if (ovosBrilhantes.length) {
+      premios.ovos += ovosBrilhantes.length;
+      premios.ovosBrilhantes = ovosBrilhantes;
+    }
+  }
 
   if (batalhaId) marcarBatalhaPaga(cm, batalhaId);
 
