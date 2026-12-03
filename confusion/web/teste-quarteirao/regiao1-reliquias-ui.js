@@ -1,3 +1,7 @@
+import { LOTES_REFORCO, planoReforco, reforcarReliquiaLote } from './regiao1-reforco-lote.js';
+import { exibirReforcoReliquia } from './regiao1-reforco-lote-ui.js';
+import { renderizarBannerReliquiasOuro, tratarCliqueBannerReliquiasOuro } from './regiao1-banner-reliquias-ouro-ui.js';
+import { renderTravasSecundariosReliquia, tocarTravaSecundarioReliquia } from './regiao1-travas-reliquias-ui.js';
 // Interface de Relíquias (4 espaços + 1 Arma Única) e Essências — padrão gacha premium
 import { abrirFusaoReliquias } from './regiao1-fusao-reliquias-ui.js';
 import {
@@ -10,9 +14,7 @@ import {
   equiparReliquia,
   desequiparReliquia,
   equiparReliquiasRecomendadas,
-  custoReforcoReliquia,
   nivelMaximoReliquia,
-  reforcarReliquia,
   trancarReliquia,
   desmontarReliquia,
   salvarPredefinicaoReliquias,
@@ -77,8 +79,10 @@ function fmtAttr(attr, val) {
   if (val == null) return '';
   const nomes = {
     hp_pct: 'HP', hp_flat: 'HP', atk_pct: 'ATQ', atk_flat: 'ATQ', def_pct: 'DEF', def_flat: 'DEF',
-    velocidade: 'VEL', critico_pct: 'Crítico', dano_critico_pct: 'Dano Crít.', roubo_vida_pct: 'Roubo de Vida',
-    cura_pct: 'Cura', escudo_pct: 'Escudo',
+    velocidade: 'VEL', velocidade_pct: 'VEL', critico_pct: 'Crítico', dano_critico_pct: 'Dano Crít.', roubo_vida_pct: 'Roubo de Vida',
+    cura_pct: 'Cura', escudo_pct: 'Escudo', critico: 'Chance de crítico', dano_critico: 'Dano crítico',
+    roubo_vida: 'Roubo de vida', ganho_ouro: 'Ganho de ouro', ganho_xp: 'Ganho de XP', chance_drop: 'Chance de drop',
+    vida_flat: 'HP', ataque_flat: 'ATQ', defesa_pct: 'DEF', ataque_pct: 'ATQ', vida_pct: 'HP',
   };
   const rot = nomes[attr] || String(attr).replace(/_pct|_flat/g, '').toUpperCase();
   const fmt = (n) => Number(n).toLocaleString('pt-BR', { maximumFractionDigits: 2 });
@@ -127,7 +131,7 @@ function painelOndeConseguirHtml(elMembro) {
   const nomeEl = elMembro ? (NOME_ELEMENTO[elMembro] || elMembro) : 'seu elemento';
   return `<div class="bl" style="border:1.5px solid rgba(125,211,252,.48);background:linear-gradient(180deg,rgba(16,24,48,.96),rgba(10,12,26,.98))">
     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px">
-      <b style="color:#7dd3fc;font-size:13px">🗺️ Onde conseguir Relíquias, Armas Únicas e Pó de Reforço</b>
+      <b style="color:#7dd3fc;font-size:13px">🗺️ Onde conseguir Relíquias, Armas Únicas e moedas de Calabouço</b>
       <button class="btn-sec" data-rel-toggle-fontes="1" style="padding:2px 8px;font-size:11px">Fechar</button>
     </div>
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px;font-size:11.5px;color:#f1e7dd;line-height:1.45">
@@ -140,8 +144,8 @@ function painelOndeConseguirHtml(elMembro) {
         ${renderListaFontes(ONDE_CONSEGUIR_RELIQUIAS.armaUnica.fontes)}
       </div>
       <div style="background:rgba(10,6,20,.78);border:1px solid rgba(255,255,255,.14);border-radius:8px;padding:7px 9px">
-        <b style="color:#fde68a">✨ ${esc(ONDE_CONSEGUIR_RELIQUIAS.poReforco.nome)}</b><br>
-        ${renderListaFontes(ONDE_CONSEGUIR_RELIQUIAS.poReforco.fontes)}
+        <b style="color:#fde68a">✨ ${esc(ONDE_CONSEGUIR_RELIQUIAS.moedasCalabouco.nome)}</b><br>
+        ${renderListaFontes(ONDE_CONSEGUIR_RELIQUIAS.moedasCalabouco.fontes)}
       </div>
     </div>
   </div>`;
@@ -300,7 +304,10 @@ export function renderizarPainelReliquias(save, aba, st) {
   const limite = Math.max(ABA_RELIQUIAS_TAMANHO, st.limite || 0);
 
   const listaHtml = itens.slice(0, limite).map((it) => {
-    const custo = custoReforcoReliquia(it.reforco || 0, it.raridade);
+    const acoesReforco = LOTES_REFORCO.map(n => {
+      const plano = planoReforco(save, it.id, n);
+      return `<button type="button" class="btn-sec" ${n === 1 ? 'data-rel-ref' : 'data-rel-ref-lote'}="${esc(it.id)}" data-rel-ref-qtd="${n}" ${plano.ouro == null ? 'disabled' : ''} title="${esc(plano.motivo || 'Fortalecer relíquia')}">+${n}${plano.ouro == null ? '' : ` · ${plano.ouro.toLocaleString('pt-BR')} ouro`}</button>`;
+    }).join('');
     const donoUid = equipadasPorId.get(it.id) || null;
     const equipadaNoAtual = Boolean(membro && donoUid === membro.uid);
     const podeEq = Boolean(membro && it.elemento === elMembro && !equipadaNoAtual);
@@ -309,7 +316,7 @@ export function renderizarPainelReliquias(save, aba, st) {
     const infoElemento = precisaOutro
       ? `<div data-rel-requer-elemento="${esc(it.elemento)}" style="color:#ffe1ac;font-weight:700;margin-top:4px">Só equipa em Oníricos de ${esc(nomeElemento(it.elemento))}.${alvoCompativel ? '' : ' Nenhum compatível na sua coleção.'}</div>`
       : '';
-    const secs = (it.secundarios || []).map((s) => fmtAttr(s.attr, s.valor)).join(' · ');
+    const secs = (it.secundarios || []).map((s) => `${s.trancado === true ? '🔒 ' : ''}${fmtAttr(s.attr, s.valor)}`).join(' · ');
     const cor = corRar(it.raridade);
     return `<div data-rel-item="${esc(it.id)}" style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;margin-top:6px;border-radius:9px;background:rgba(12,8,24,.86);border:1px solid rgba(255,255,255,.14);border-left:4px solid ${cor};flex-wrap:wrap">
       <div style="font-size:11.5px;min-width:180px;flex:1">
@@ -323,10 +330,11 @@ export function renderizarPainelReliquias(save, aba, st) {
       <div style="display:flex;gap:5px;flex-wrap:wrap">
         ${alvoCompativel && !contexto ? `<button class="btn-sec" data-rel-uid="${esc(alvoCompativel.uid)}" data-rel-foco="${esc(it.id)}">Selecionar ${esc(alvoCompativel.especie)}</button>` : ''}
         <button class="btn-pri" data-rel-eq="${esc(it.id)}" ${podeEq ? '' : 'disabled'} title="${equipadaNoAtual ? 'Já equipada neste Onírico' : podeEq ? 'Equipar no Onírico selecionado' : 'Só equipa em Onírico do mesmo elemento'}">${equipadaNoAtual ? '✓ Equipada' : contexto && donoUid && podeEq ? 'Transferir' : 'Equipar'}</button>
-        <button class="btn-sec" data-rel-ref="${esc(it.id)}" ${(it.reforco || 0) >= nivelMaximoReliquia(it.raridade) ? 'disabled' : ''}>Fortalecer +1 · ${custo.ouro} ouro${custo.poReforco ? ` + ${custo.poReforco} pó` : ''}</button>
+        <div role="group" aria-label="Fortalecer relíquia">${acoesReforco}</div>
         <button class="btn-sec" data-rel-trancar="${esc(it.id)}">${it.trancada ? '🔒' : '🔓'}</button>
         <button class="btn-sec" data-rel-desm="${esc(it.id)}" ${it.trancada || donoUid ? 'disabled' : ''}>🗑️</button>
       </div>
+      ${renderTravasSecundariosReliquia(save, it, fmtAttr)}
     </div>`;
   }).join('');
 
@@ -370,7 +378,7 @@ export function renderizarPainelReliquias(save, aba, st) {
 
   return `<div class="bl">
     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px">
-      <b style="color:#fde68a">💎 Bolsa de Relíquias (${rel.bolsa.length}/${rel.capacidade}) · ✨ Pó de Reforço: ${rel.poReforco}</b>
+      <b style="color:#fde68a">💎 Bolsa de Relíquias (${rel.bolsa.length}/${rel.capacidade}) · Moedas de Calabouço: ${Math.max(0, Number(save.idle?.calaboucos?.moedas) || 0)}</b>
       <div style="display:flex;gap:5px;flex-wrap:wrap">
         <button type="button" class="btn-sec" data-rel-fundir="1">Fundir relíquias</button>
         <button class="${st.guiaAberto ? 'btn-pri' : 'btn-sec'}" data-rel-toggle-guia="1" style="padding:4px 9px;font-size:11px">📖 Como funciona</button>
@@ -382,6 +390,7 @@ export function renderizarPainelReliquias(save, aba, st) {
   </div>
   ${st.guiaAberto ? painelComoFuncionaHtml() : ''}
   ${st.fontesAberto ? painelOndeConseguirHtml(elMembro) : ''}
+  ${renderizarBannerReliquiasOuro(save, st)}
   ${equipHtml}
   <div class="bl">
     <div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:6px;align-items:center"><span style="font-size:11px;color:#f1e7dd;font-weight:700">Parte:</span>${filtrosParte}</div>
@@ -392,7 +401,9 @@ export function renderizarPainelReliquias(save, aba, st) {
 }
 
 export function tratarCliqueReliquias(d, { save, salvar, mostrarToast, render, st, focarItem }) {
+  if (tratarCliqueBannerReliquiasOuro(d, { save, salvar, mostrarToast, render, st })) return true;
   if (d.relFundir) { abrirFusaoReliquias({ save, salvar, render, getSave: () => window.regiao1?.save?.() || save }); return true; }
+  if (tocarTravaSecundarioReliquia(d, { save, salvar, mostrarToast, render, focarItem })) return true;
   if (d.relToggleGuia) { st.guiaAberto = !st.guiaAberto; render(); return true; }
   if (d.relToggleFontes) { st.fontesAberto = !st.fontesAberto; render(); return true; }
   if (d.relUid) {
@@ -436,10 +447,15 @@ export function tratarCliqueReliquias(d, { save, salvar, mostrarToast, render, s
     else mostrarToast(r.motivo || 'Nenhuma predefinição salva.');
     return true;
   }
-  if (d.relRef) {
-    const r = reforcarReliquia(save, d.relRef);
-    if (r.ok) { salvar(); mostrarToast(`⬆️ Relíquia reforçada para +${r.reliquia.reforco}!`); render(); }
-    else mostrarToast(r.motivo || 'Recursos insuficientes.');
+  if (d.relRef || d.relRefLote) {
+    if (document.querySelector('dialog[data-rel-ref-feedback][open]')) return true;
+    const id = d.relRef || d.relRefLote, origem = document.activeElement;
+    const r = reforcarReliquiaLote(save, id, Number(d.relRefQtd || 1));
+    if (r.ok) { salvar(); render(); }
+    exibirReforcoReliquia(r, fmtAttr, () => {
+      const alvo = origem?.isConnected ? origem : [...document.querySelectorAll('[data-rel-ref]')].find(b => b.dataset.relRef === id);
+      alvo?.focus({ preventScroll: true });
+    });
     return true;
   }
   if (d.relTrancar) {
@@ -453,7 +469,7 @@ export function tratarCliqueReliquias(d, { save, salvar, mostrarToast, render, s
   }
   if (d.relDesm) {
     const r = desmontarReliquia(save, d.relDesm);
-    if (r.ok) { salvar(); mostrarToast(`🗑️ Desmontada! +${r.poGanho || 0} ✨ Pó de Reforço.`); render(); }
+    if (r.ok) { salvar(); mostrarToast(`🗑️ Desmontada! +${r.ouroGanho || 0} ouro.`); render(); }
     else mostrarToast(r.motivo || 'Não foi possível desmontar.');
     return true;
   }

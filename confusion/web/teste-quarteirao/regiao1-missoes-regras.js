@@ -63,7 +63,7 @@ const ACOES_PARALELAS_MODELOS = [
   { tipoAcao: 'fortalecer_reliquia', metaBase: 5, texto: (m) => `Fortalecer relíquias ${m} vezes` },
   { tipoAcao: 'subir_nivel_onirico', metaBase: 3, texto: (m) => `Subir o nível de Oníricos ${m} vezes` },
   { tipoAcao: 'vencer_batalha_campanha', metaBase: 2, texto: (m) => `Vencer ${m} batalhas na Campanha Mini` },
-  { tipoAcao: 'vencer_andar_torre', metaBase: 2, texto: (m) => `Concluir ${m} andares nas Torres` },
+  { tipoAcao: 'vencer_andar_torre', metaBase: 2, texto: (m) => `Vencer ${m} batalhas de Torre (Estrelas, Elemental ou Única)` },
   { tipoAcao: 'vencer_calabouco', metaBase: 1, texto: (m) => `Concluir ${m} descida(s) em Calabouços de Relíquias` },
   { tipoAcao: 'invocar_banner', metaBase: 1, texto: (m) => `Realizar ${m} invocação(ões) no Banner` },
 ];
@@ -205,7 +205,7 @@ export const CATALOGO_MARCOS = [
     meta,
     premio: {
       diamantes: [30, 60, 120][idx],
-      poReforco: [10, 25, 50][idx],
+      moedasCalabouco: 20,
       reliquia: { raridade: ['rara', 'epica', 'lendaria'][idx], calabouco: c.id },
     },
   }))),
@@ -221,15 +221,15 @@ export const CATALOGO_MARCOS = [
   // Oníricos
   { id: 'marco_3_nv_20', categoria: 'Oníricos', titulo: 'Eleve 3 Oníricos ao nível 20', chave: 'oniricosNv20', meta: 3, premio: { pocao_xp_p: 2, diamantes: 40 } },
   { id: 'marco_3_nv_50', categoria: 'Oníricos', titulo: 'Eleve 3 Oníricos ao nível 50', chave: 'oniricosNv50', meta: 3, premio: { pocao_xp_m: 2, diamantes: 80 } },
-  { id: 'marco_3_nv_100', categoria: 'Oníricos', titulo: 'Eleve 3 Oníricos ao nível 100', chave: 'oniricosNv100', meta: 3, premio: { pocao_xp_g: 2, diamantes: 150, ticketsSemanais: 1 } },
+  { id: 'marco_3_nv_100', categoria: 'Oníricos', titulo: 'Eleve 3 Oníricos ao nível 100', chave: 'oniricosNv100', meta: 3, premio: { pocao_xp_g: 2, diamantes: 150, ticketsPermanentes: 1 } },
   { id: 'marco_evo_1', categoria: 'Oníricos', titulo: 'Evolua 1 Onírico', chave: 'evolucoes', meta: 1, premio: { diamantes: 25, essencia: { par: 'verde', tamanho: 'menor', qtd: 5 } } },
   { id: 'marco_evo_5', categoria: 'Oníricos', titulo: 'Evolua 5 Oníricos', chave: 'evolucoes', meta: 5, premio: { diamantes: 60, essencia: { par: 'mineral', tamanho: 'media', qtd: 5 } } },
   { id: 'marco_evo_20', categoria: 'Oníricos', titulo: 'Evolua 20 Oníricos', chave: 'evolucoes', meta: 20, premio: { diamantes: 120, essencia: { par: 'sombria', tamanho: 'maior', qtd: 3 } } },
-  { id: 'marco_6_estrelas', categoria: 'Oníricos', titulo: 'Tenha um Onírico 6★', chave: 'estrelasMax', meta: 6, premio: { ticketsSemanais: 1 } },
+  { id: 'marco_6_estrelas', categoria: 'Oníricos', titulo: 'Tenha um Onírico 6★', chave: 'estrelasMax', meta: 6, premio: { ticketsPermanentes: 1 } },
 
   // Relíquias e Armas Únicas
   { id: 'marco_rel_conj_4', categoria: 'Relíquias', titulo: 'Equipe um conjunto completo de 4 peças', chave: 'conjunto4Pecas', meta: 1, premio: { diamantes: 50 } },
-  { id: 'marco_rel_mais_15', categoria: 'Relíquias', titulo: 'Reforce uma relíquia até +15', chave: 'reforcoMax', meta: 15, premio: { poReforco: 20 } },
+  { id: 'marco_rel_mais_15', categoria: 'Relíquias', titulo: 'Reforce uma relíquia até +15', chave: 'reforcoMax', meta: 15, premio: { moedasCalabouco: 20 } },
   { id: 'marco_arma_unica_1', categoria: 'Armas Únicas', titulo: 'Crie a primeira arma única', chave: 'armasUnicasCriadas', meta: 1, premio: { diamantes: 100 } },
 
   // Coleção e Social
@@ -540,6 +540,12 @@ export function registrarMarco(save, tipo, dados = {}) {
       break;
   }
 
+  // Este é o Passe em uso, não a configuração de rotação sem tela.
+  const diariaTipo = { campanha_fase: 'batalhas', calabouco: 'calaboucos', reliquia_reforco: 'fortalecerReliquia' }[tipo];
+  if (diariaTipo) for (const d of save.idle?.diarias?.itens || []) {
+    if (d.tipo === diariaTipo && !d.resgatada) d.progresso = Math.min(d.meta, (Number(d.progresso) || 0) + qtd);
+  }
+
   // Registra ações reais automaticamente para Missões Secundárias (sem concluir clicando sem fazer nada)
   const mapaAcao = {
     campanha_fase: 'vencer_batalha_campanha',
@@ -561,15 +567,67 @@ export function registrarMarco(save, tipo, dados = {}) {
   return sincronizarMarcosDoSave(save);
 }
 
+const PREFIXO_MARCO_INVOCACOES = 'marco_invocacoes_permanentes_';
+const PASSO_MARCO_INVOCACOES = 50;
+
+function totalInvocacoesPermanentes(save) {
+  const total = Number(save?.idle?.exp?.pulls);
+  return Number.isSafeInteger(total) && total > 0 ? total : 0;
+}
+
+function ultimoMarcoInvocacoesResgatado(m) {
+  const meta = m.marcoInvocacoesPermanentesResgatado;
+  return Number.isSafeInteger(meta) && meta >= 100 && meta % PASSO_MARCO_INVOCACOES === 0 ? meta : 50;
+}
+
+function definirMarcoInvocacoes(meta, qtd) {
+  return {
+    id: PREFIXO_MARCO_INVOCACOES + meta,
+    categoria: 'Invocações',
+    titulo: `Realize ${meta} invocações no Banner Permanente${qtd > 1 ? ` · ${qtd} marcos acumulados` : ''}`,
+    meta,
+    premio: { ticketsPermanentes: 5 * qtd },
+  };
+}
+
+function listarMarcoInvocacoes(save, m) {
+  const total = totalInvocacoesPermanentes(save);
+  const pago = ultimoMarcoInvocacoesResgatado(m);
+  const atingido = Math.floor(total / PASSO_MARCO_INVOCACOES) * PASSO_MARCO_INVOCACOES;
+  const pronto = atingido > pago;
+  const meta = pronto ? atingido : pago + PASSO_MARCO_INVOCACOES;
+  const qtd = pronto ? (atingido - pago) / PASSO_MARCO_INVOCACOES : 1;
+  return { ...definirMarcoInvocacoes(meta, qtd), atual: Math.min(total, meta), coletado: false, pronto };
+}
+
+function coletarMarcoInvocacoes(save, marcoId) {
+  const sufixo = marcoId.slice(PREFIXO_MARCO_INVOCACOES.length);
+  const meta = Number(sufixo);
+  if (!Number.isSafeInteger(meta) || String(meta) !== sufixo || meta < 100 || meta % PASSO_MARCO_INVOCACOES !== 0) {
+    return { ok: false, motivo: 'Marco não encontrado.' };
+  }
+  const m = missoesDe(save);
+  const pago = ultimoMarcoInvocacoesResgatado(m);
+  if (meta <= pago) return { ok: false, jaColetado: true, motivo: 'Prêmio já coletado.' };
+  const atual = totalInvocacoesPermanentes(save);
+  if (atual < meta) return { ok: false, motivo: `Progresso insuficiente (${atual}/${meta}).` };
+  const def = definirMarcoInvocacoes(meta, (meta - pago) / PASSO_MARCO_INVOCACOES);
+  const e = expDe(save);
+  e.tickets = (e.tickets || 0) + def.premio.ticketsPermanentes;
+  m.marcoInvocacoesPermanentesResgatado = meta;
+  return { ok: true, marco: def, premio: { ...def.premio } };
+}
+
 export function listarMarcos(save) {
   const m = missoesDe(save);
   const p = sincronizarMarcosDoSave(save);
-  return CATALOGO_MARCOS.map((def) => {
+  const existentes = CATALOGO_MARCOS.map((def) => {
     const atual = Math.min(def.meta, Number(p[def.chave]) || 0);
     const coletado = Boolean(m.marcosColetados[def.id]);
     const pronto = !coletado && (Number(p[def.chave]) || 0) >= def.meta;
     return { ...def, atual, coletado, pronto };
   });
+  return [...existentes, listarMarcoInvocacoes(save, m)];
 }
 
 export function listarMarcosPorCategoria(save) {
@@ -585,6 +643,7 @@ export function temPremioMissaoPendente(save) {
 }
 
 export function coletarMarco(save, marcoId, rng = Math.random) {
+  if (typeof marcoId === 'string' && marcoId.startsWith(PREFIXO_MARCO_INVOCACOES)) return coletarMarcoInvocacoes(save, marcoId);
   const def = MARCOS_POR_ID[marcoId];
   if (!def) return { ok: false, motivo: 'Marco não encontrado.' };
   const m = missoesDe(save);
@@ -609,10 +668,10 @@ export function coletarMarco(save, marcoId, rng = Math.random) {
     adicionarEssencia(save, pr.essencia.par, pr.essencia.tamanho, pr.essencia.qtd);
     entregue.essencia = { ...pr.essencia };
   }
-  if (pr.poReforco) {
-    const rel = save.idle.reliquias || (save.idle.reliquias = { bolsa: [], equipadas: {}, predefinicoes: {}, capacidade: 200, poReforco: 0, seq: 0 });
-    rel.poReforco = (rel.poReforco || 0) + pr.poReforco;
-    entregue.poReforco = pr.poReforco;
+  if (pr.moedasCalabouco) {
+    const cal = (save.idle.calaboucos ||= {});
+    cal.moedas = (Number(cal.moedas) || 0) + pr.moedasCalabouco;
+    entregue.moedasCalabouco = pr.moedasCalabouco;
   }
   if (pr.reliquia) {
     const res = concederReliquiaCampanha(save, { elemento: pr.reliquia.elemento || 'fogo', raridade: pr.reliquia.raridade || 'lendaria', fonte: `marco:${marcoId}`, rng });

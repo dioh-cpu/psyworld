@@ -13,9 +13,32 @@ export function licaoDomadorMiniPendente(save) {
   return cm?.dicaPrimeiraDerrotaVista === true && cm?.licaoDomadorMiniPendente === true;
 }
 
-export function mostrarLicaoDomadorMini(save, salvar) {
+export function abrirFichaDomadorMini(save, salvar) {
   if (!licaoDomadorMiniPendente(save)) return false;
-  if (document.querySelector('#cm-licao-domador')) return true;
+  const mochila = document.getElementById('modal-mochila');
+  const abrir = globalThis.window?.regiao1?.idleUI?.abrirMochila;
+  if (!mochila || typeof abrir !== 'function') return false;
+  abrir('domador');
+  if (!mochila.classList.contains('aberto')) return false;
+  document.querySelector('#cm-licao-domador')?.close();
+
+  // Ao fechar a ficha (X, Esc ou Voltar), retome a lição já na lista
+  // de atributos. Nenhuma flag é concluída só por visitar a ficha.
+  const aoFechar = new MutationObserver(() => {
+    if (mochila.classList.contains('aberto')) return;
+    aoFechar.disconnect();
+    if ((globalThis.window?.regiao1?.save?.() || save) !== save) return;
+    mostrarLicaoDomadorMini(save, salvar, { jaVisitou: true });
+  });
+  aoFechar.observe(mochila, { attributes: true, attributeFilter: ['class'] });
+  return true;
+}
+
+export function mostrarLicaoDomadorMini(save, salvar, { jaVisitou = false } = {}) {
+  if (!licaoDomadorMiniPendente(save)) return false;
+  const existente = document.querySelector('#cm-licao-domador');
+  if (existente?.open) return true;
+  existente?.remove();
   const dlg = document.createElement('dialog');
   if (typeof dlg.showModal !== 'function') return false;
   dlg.id = 'cm-licao-domador';
@@ -29,8 +52,8 @@ export function mostrarLicaoDomadorMini(save, salvar) {
     #cm-licao-domador dt{font-weight:700;color:#fde68a}
     #cm-licao-domador h2{margin:0;font-size:18px}</style>
     <h2 id="cm-licao-domador-titulo">Seu Domador ajuda na batalha</h2>
-    <p>Toque no ícone do seu Domador para ver como os atributos ajudam sua equipe.</p>
-    <button type="button" data-cm-avatar-domador ${setaTutorial()} autofocus><span aria-hidden="true">👤</span> Domador</button>`;
+    <p>Abra a ficha do Domador para ver seus pontos e como eles ajudam sua equipe.</p>
+    <button type="button" data-cm-avatar-domador ${setaTutorial()} autofocus><span aria-hidden="true">👤</span> Ir ao Domador</button>`;
   const avatar = document.querySelector('[data-refugio] .ref-perfil img') || document.querySelector('#jog-avatar');
   if (avatar?.getAttribute('src')) {
     const img = document.createElement('img');
@@ -43,7 +66,7 @@ export function mostrarLicaoDomadorMini(save, salvar) {
     botao.prepend(img);
   }
   dlg.addEventListener('close', () => dlg.remove(), { once: true });
-  dlg.querySelector('[data-cm-avatar-domador]').addEventListener('click', () => {
+  const mostrarAtributos = () => {
     dlg.querySelector('p').outerHTML = '<p>Estes bônus valem na Campanha Mini. Ataque, Vida, Defesa e Ataque Elemental dos Oníricos crescem com o nível e a classe.</p>';
     dlg.querySelector('[data-cm-avatar-domador]').outerHTML = `<dl data-cm-atributos-domador>${ATRIBUTOS_LICAO_DOMADOR_MINI.map(([nome, desc]) => `<dt>${nome}</dt><dd>${desc}</dd>`).join('')}</dl>
       <button type="button" data-cm-fim-licao-domador>Entendi, voltar ao mapa</button>`;
@@ -60,8 +83,12 @@ export function mostrarLicaoDomadorMini(save, salvar) {
     titulo.tabIndex = -1;
     titulo.focus({ preventScroll: true });
     dlg.scrollTop = 0;
+  };
+  dlg.querySelector('[data-cm-avatar-domador]').addEventListener('click', () => {
+    if (!abrirFichaDomadorMini(save, salvar)) mostrarAtributos();
   }, { once: true });
   document.body.append(dlg);
   dlg.showModal();
+  if (jaVisitou) mostrarAtributos();
   return true;
 }

@@ -30,9 +30,10 @@ test('Diárias e Semanais dos modos novos: metas alinhadas a ECONOMIA_DIARIA.md,
   const eco = resumoEconomiaRotacao();
   assert.equal(eco.diariaMissoes.diamantes, 60);
   assert.equal(eco.diariaMissoes.ouro, 950);
-  assert.equal(eco.diariaMissoes.poReforco, 10);
+  assert.equal(eco.diariaMissoes.moedasCalabouco, 10);
   assert.equal(eco.semanalComBau.ticketsPermanentes, 2);
   assert.equal(eco.semanalComBau.ticketsSemanais, 2);
+  assert.equal(eco.semanalComBau.moedasCalabouco, 20);
 
   const t0 = ROTACAO_MISSOES_CFG.semanaMs * 10;
   const s = novoSave(t0);
@@ -72,6 +73,8 @@ test('Diárias e Semanais dos modos novos: metas alinhadas a ECONOMIA_DIARIA.md,
   assert.equal(coletarBauRotacao(s, 'semanal', t0 + ROTACAO_MISSOES_CFG.diaMs).ok, true);
   assert.equal(expDe(s).tickets, 2);
   assert.equal(expDe(s).ticketsSemanais, 2);
+  assert.equal(s.idle.calaboucos.moedas, 30);
+  assert.equal(s.idle.reliquias?.poReforco || 0, 0);
   assert.equal(saldoEssencia(s, 'ignea', 'media'), 3);
 
   // Save/nuvem preserva estado e bloqueia recoleta após reload

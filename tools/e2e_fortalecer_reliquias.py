@@ -48,10 +48,13 @@ with sync_playwright() as pw:
         mini.locator('[data-mis-par-iniciar]').click()
         expect(mini.locator('.mis-objetivo')).to_contain_text('0/5')
         mini.get_by_role('button', name='Abrir Relíquias para fortalecer', exact=True).click()
-        reforco = mini.locator('[data-rel-ref="'+dados['id']+'"]')
+        reforco = mini.locator('[data-rel-ref-lote="'+dados['id']+'"][data-rel-ref-qtd="5"]')
         expect(reforco).to_be_visible()
-        for _ in range(5):
-            reforco.click()
+        reforco.click()
+        dlg = pg.locator('dialog[data-rel-ref-feedback]')
+        expect(dlg.locator('progress')).to_have_attribute('value', '5')
+        expect(dlg.locator('[role="status"]')).to_contain_text('+5')
+        dlg.locator('[data-rel-ref-fechar]').click()
         v = pg.evaluate("""id => { const s=regiao1.save(), r=s.idle.reliquias; return { ouro:s.recompensas.gold,pó:r.poReforco,p:r.bolsa.find(x=>x.id===id).principal.valor,hp:qaRel() }; }""",dados['id'])
         assert v['ouro']==1947 and v['pó']==0 and abs(v['p']-dados['base']*1.1)<1e-7 and v['hp']>dados['hp'], v
         mini.locator('#exp-fechar').click()

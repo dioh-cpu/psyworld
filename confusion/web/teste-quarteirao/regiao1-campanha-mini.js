@@ -1,4 +1,4 @@
-import { mostrarLicaoDomadorMini } from './regiao1-tutorial-domador-mini.js';
+import { abrirFichaDomadorMini, mostrarLicaoDomadorMini } from './regiao1-tutorial-domador-mini.js';
 import { previaBrilhanteAtiva } from './regiao1-brilhante.js';
 import { renderRecursosHud } from './regiao1-recursos-hud.js';
 // Campanha Mini — tela inteira do modo história (12 capítulos com 10 a 20 fases + fase escondida)
@@ -580,12 +580,11 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
     limparControleRepeticao?.();
     pintarRepeticaoAntes();
   }
-  document.addEventListener('visibilitychange', () => { if (document.hidden) pararRepeticao(); });
   window.addEventListener('pagehide', pararRepeticao);
 
   function repeticaoPodeContinuar(save, contaUid) {
     const seletorBloqueio = '#conta-gate.vis, #modal-exp.aberto:not([data-tela="descanso"]), #modal-config.aberto';
-    return !document.hidden && modal.classList.contains('aberto') && !modal.inert
+    return modal.classList.contains('aberto') && !modal.inert
       && !document.querySelector(seletorBloqueio) && getSave() === save && save.conta?.uid === contaUid;
   }
 
@@ -621,17 +620,17 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
       if (!podeContinuar()) { pararRepeticao(); return; }
       suspenderAutoProxima?.();
       repeticao = { fase: fase.id, save, contaUid };
-      let segundos = 3;
-      pintar(segundos);
+      const prazo = performance.now() + 3000;
+      pintar(3);
       timer = setInterval(() => {
         if (!podeContinuar()) { pararRepeticao(); return; }
-        segundos -= 1;
+        const segundos = Math.ceil((prazo - performance.now()) / 1000);
         if (segundos > 0) { pintar(segundos); return; }
         parar();
         removeuParaRepetir = true;
         fecharResultadoBatalha();
         if (!iniciarLuta(fase.id, { repetirAuto: true })) pararRepeticao();
-      }, 1000);
+      }, 500);
     }
     botao.addEventListener('click', () => { if (timer) pararRepeticao(); else armar(); });
     const teclado = (e) => {
@@ -707,6 +706,11 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
       dicaPrimeiraDerrota: res.primeiraDerrota === true
         ? 'Não desanime, você pode repetir quantas vezes quiser as batalhas anteriores, pegar relíquias, equipar, e então passar novas fases! Verifique se você tem invocações ou poções para utilizar! Bom jogo <3'
         : '',
+      onDomadorMini: res.primeiraDerrota === true ? () => {
+        pararRepeticao();
+        renderMapa();
+        if (!abrirFichaDomadorMini(getSave(), salvar)) mostrarLicaoDomadorMini(getSave(), salvar);
+      } : null,
       save: getSave(),
       xpPorOnirico: res.premios?.xpFormacao || 0,
       premios: res.premios,
@@ -721,7 +725,7 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
         window.regiaoExp?.abrir('equipe', 0, 'campanhaMini');
       } : null,
       podeProxima: !res.primeiraDerrota && proxDesbl && !pendencia,
-      suspenderAutoProxima: Boolean(repeticao),
+      suspenderAutoProxima: Boolean(repeticao) || document.hidden,
       aoIniciarAutoProxima: pararRepeticao,
       aoPrepararSuspensaoAutoProxima: (suspender) => { suspenderAutoProxima = suspender; },
       rotuloProxima: 'Próxima fase →',
@@ -762,6 +766,7 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
     salvar?.();
     atualizarRecursosTop();
     const fase = ini.fase;
+    const contaUidDaLuta = save.conta?.uid;
     const previa = new URLSearchParams(window.location.search).get('batalha-preview') === '302' || previaBrilhanteAtiva();
     const idle = garantirEstadoIdle(save);
     const aliados = membrosFormacao(idle).map(({ m, vaga }) => ({
@@ -797,8 +802,9 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
       // A arena abre os espólios ou a derrota sem outro botão. Só a
       // repetição escolhida no resultado pode iniciar outra luta.
       resultadoDireto: true,
-      autoContinuar: (b) => Boolean(b.fim) && !document.hidden && !tela.minimizada(),
+      autoContinuar: (b) => Boolean(b.fim) && !tela.minimizada(),
       onFim: (venceu, _frac, _eraMin, resumo) => {
+        if (getSave() !== save || save.conta?.uid !== contaUidDaLuta) { pararRepeticao(); return; }
         const resumoFinal = resumo || { venceu: Boolean(venceu), todosVivos: false, classes: {}, elementos: {}, supremasUsadas: 0 };
         const res = concluirFaseCampanhaMini(getSave(), fase.id, resumoFinal, { batalhaId: ini.batalhaId, previa });
         if (res.venceu) definirVitoriaTutorial11(getSave(), fase.id);

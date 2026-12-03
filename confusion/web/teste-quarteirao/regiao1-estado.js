@@ -676,9 +676,10 @@ export function sanitizarIdleProgressao(idle) {
             ? { attr: String(x.principal.attr || 'vida_flat').slice(0, 24), valor: Number.isFinite(Number(x.principal.valor)) ? Number(x.principal.valor) : 0 }
             : { attr: 'vida_flat', valor: 0 },
           secundarios: Array.isArray(x.secundarios)
-            ? x.secundarios.slice(0, 4).filter((s) => s && typeof s === 'object').map((s) => ({
+            ? x.secundarios.slice(0, 10).filter((s) => s && typeof s === 'object').map((s) => ({
                 attr: String(s.attr || 'ataque_pct').slice(0, 24),
                 valor: Number.isFinite(Number(s.valor)) ? Number(s.valor) : 0,
+                ...(s.trancado === true ? { trancado: true } : {}),
               }))
             : [],
           trancada: Boolean(x.trancada),
@@ -740,6 +741,8 @@ export function sanitizarIdleProgressao(idle) {
       titulos: sanitizarMapaSeguro(m.titulos, 300, 'bool'),
       progresso: sanitizarMapaSeguro(m.progresso, 100, 'int'),
       marcosColetados: sanitizarMapaSeguro(m.marcosColetados, 100, 'bool'),
+      ...(Number.isSafeInteger(m.marcoInvocacoesPermanentesResgatado) && m.marcoInvocacoesPermanentesResgatado >= 100 &&
+        m.marcoInvocacoesPermanentesResgatado % 50 === 0 ? { marcoInvocacoesPermanentesResgatado: m.marcoInvocacoesPermanentesResgatado } : {}),
     };
   }
 

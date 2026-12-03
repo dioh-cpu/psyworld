@@ -1,3 +1,4 @@
+import { bonusFarmReliquias } from './regiao1-reliquias-farm.js';
 // Campanha Mini (modo história no estilo Epic Seven) + contratos compartilhados de Energia e Essências.
 // Regras 100% puras (sem DOM). Reaproveita REGIOES, LINHAGENS_REINOS, specChefeReino, ENCONTROS_ALTOS_AMBAR e resumoBatalha.
 import { REGIOES, CLASSE_DA_ESPECIE, aplicarXp, aplicarXpDomador, multiplicadorXpDomador, multiplicadorOuroDomador } from './regiao1-progressao.js';
@@ -724,12 +725,13 @@ export function concluirFaseCampanhaMini(save, faseId, batalhaOuResumo, { batalh
 
   save.recompensas = save.recompensas || { gold: 0, diamantes: 0, xp: 0 };
   const premios = { ouro: 0, diamantes: 0, doces: 0, ovos: 0, xpFormacao: 0, pocoes: {}, essencias: {}, reliquias: [], ticketsPermanentes: 0, ticketsSemanais: 0 };
+  const farmRel = bonusFarmReliquias(save);
   premios.xpPasse = ganharXpPasse(save, 'campanhaMiniFase', 10, agoraMs).ganho;
   const totalInimigosFase = (fase.ondas || []).reduce((acc, onda) => acc + (onda?.length || 0), 0) || (fase.inimigos?.length || 1);
   for (let i = 0; i < totalInimigosFase; i++) {
     premios.doces += talvezDoce(save, 'campanha_mini', rng, new Date(agoraMs), { qtdOniricosFase: totalInimigosFase });
   }
-  if (sortearOvo(rng, OVOS_DROP_CFG.campanhaMini)) {
+  if (sortearOvo(rng, OVOS_DROP_CFG.campanhaMini * (1 + farmRel.drop))) {
     const inimigos = (fase.ondas || []).flat().map((inimigo) => Array.isArray(inimigo) ? inimigo[0] : inimigo?.especie).filter(Boolean);
     const especie = inimigos.length ? inimigos[Math.floor(rng() * inimigos.length)] : 'Fanalino';
     save.idle ||= {};
@@ -795,7 +797,7 @@ export function concluirFaseCampanhaMini(save, faseId, batalhaOuResumo, { batalh
   }
 
   // Uma rolagem por vitória jogada, adicional às recompensas garantidas.
-  const chanceReliquia = rng();
+  const chanceReliquia = rng() / (1 + farmRel.drop);
   const liberaIncomum = fase.capitulo > 1 || fase.numero >= 5;
   const raridade = chanceReliquia < 0.5 ? 'comum' : liberaIncomum && chanceReliquia < 0.7 ? 'incomum' : null;
   if (raridade) {
@@ -809,6 +811,8 @@ export function concluirFaseCampanhaMini(save, faseId, batalhaOuResumo, { batalh
     if (drop.ok && drop.reliquia) premios.reliquias.push(drop.reliquia);
   }
 
+  premios.ouro = Math.round(premios.ouro * (1 + farmRel.ouro));
+  premios.xpFormacao = Math.round(premios.xpFormacao * (1 + farmRel.xp));
   save.recompensas.gold += premios.ouro;
   save.recompensas.diamantes += premios.diamantes;
   Object.assign(premios, creditarXpVitoriaDomador(save, premios.xpFormacao));
@@ -850,9 +854,10 @@ export function batalhaRapidaCampanhaMini(save, faseId, { agoraMs = Date.now(), 
   if (!g.ok) return g;
 
   const cap = CAPITULOS_CAMPANHA_MINI[fase.capitulo - 1];
-  const ouro = ouroDaFaseMini(fase, save, 'rapida');
-  const xpFormacaoBase = Math.round((60 + fase.nivel * 8) * 0.5);
-  const dropouEssencia = rng() < 0.15;
+  const farmRel = bonusFarmReliquias(save);
+  const ouro = Math.round(ouroDaFaseMini(fase, save, 'rapida') * (1 + farmRel.ouro));
+  const xpFormacaoBase = Math.round((60 + fase.nivel * 8) * 0.5 * (1 + farmRel.xp));
+  const dropouEssencia = rng() < Math.min(1, 0.15 * (1 + farmRel.drop));
   save.recompensas = save.recompensas || { gold: 0, diamantes: 0, xp: 0 };
   save.recompensas.gold += ouro;
   const { xpFormacao, xpDomador } = creditarXpVitoriaDomador(save, xpFormacaoBase);

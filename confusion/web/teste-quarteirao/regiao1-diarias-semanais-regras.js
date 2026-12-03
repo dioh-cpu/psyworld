@@ -4,6 +4,7 @@ import { darPocaoEnergia } from './regiao1-campanha-mini-regras.js';
 import { adicionarEssencia } from './regiao1-regras-sonho.js';
 import { darPocao } from './regiao1-halloween-regras.js';
 import { expDe } from './regiao1-exp-regras.js';
+import { calaboucosDe } from './regiao1-calaboucos-regras.js';
 import { ganharXpPasse } from './regiao1-passe-regras.js';
 
 export const ROTACAO_MISSOES_CFG = {
@@ -14,8 +15,8 @@ export const ROTACAO_MISSOES_CFG = {
 export const CATALOGO_DIARIAS_MODOS = [
   { id: 'dm_cm_2', tipo: 'campanha_mini', titulo: 'Conclua 2 fases da Campanha Mini', meta: 2, premio: { diamantes: 15, ouro: 200, xpPasse: 150 } },
   { id: 'dm_torre_1', tipo: 'torre', titulo: 'Vença 1 andar em qualquer Torre', meta: 1, premio: { diamantes: 10, ouro: 150, xpPasse: 150 } },
-  { id: 'dm_calabouco_2', tipo: 'calabouco', titulo: 'Conclua 2 vezes qualquer Calabouço', meta: 2, premio: { diamantes: 15, ouro: 250, poReforco: 5, xpPasse: 150 } },
-  { id: 'dm_reliquia_1', tipo: 'reliquia', titulo: 'Reforce ou equipe 1 relíquia', meta: 1, premio: { diamantes: 10, ouro: 150, poReforco: 5, xpPasse: 100 } },
+  { id: 'dm_calabouco_2', tipo: 'calabouco', titulo: 'Conclua 2 vezes qualquer Calabouço', meta: 2, premio: { diamantes: 15, ouro: 250, moedasCalabouco: 5, xpPasse: 150 } },
+  { id: 'dm_reliquia_1', tipo: 'reliquia', titulo: 'Reforce ou equipe 1 relíquia', meta: 1, premio: { diamantes: 10, ouro: 150, moedasCalabouco: 5, xpPasse: 100 } },
   { id: 'dm_domador_1', tipo: 'domador', titulo: 'Treine ou use o Domador auxiliar em 1 batalha', meta: 1, premio: { diamantes: 10, ouro: 200, xpPasse: 100 } },
 ];
 
@@ -27,7 +28,7 @@ export const BAU_DIARIO_MODOS = {
 export const CATALOGO_SEMANAIS_MODOS = [
   { id: 'sm_cm_10', tipo: 'campanha_mini', titulo: 'Conclua 10 fases da Campanha Mini na semana', meta: 10, premio: { diamantes: 50, ticketsPermanentes: 1 } },
   { id: 'sm_torres_7', tipo: 'torre', titulo: 'Vença 7 andares de Torre na semana', meta: 7, premio: { diamantes: 50, essencia: { par: 'ignea', tamanho: 'media', qtd: 3 } } },
-  { id: 'sm_calaboucos_12', tipo: 'calabouco', titulo: 'Conclua 12 calabouços na semana', meta: 12, premio: { diamantes: 60, poReforco: 25 } },
+  { id: 'sm_calaboucos_12', tipo: 'calabouco', titulo: 'Conclua 12 calabouços na semana', meta: 12, premio: { diamantes: 60, moedasCalabouco: 20 } },
   { id: 'sm_reliquia_5', tipo: 'reliquia', titulo: 'Reforce 5 vezes relíquias na semana', meta: 5, premio: { diamantes: 40, ticketsPermanentes: 1 } },
   { id: 'sm_domador_5', tipo: 'domador', titulo: 'Atue com Domador auxiliar 5 vezes na semana', meta: 5, premio: { diamantes: 50, ticketsSemanais: 1 } },
 ];
@@ -129,10 +130,9 @@ function pagarPremioRotacao(save, pr, agoraMs) {
   save.recompensas = save.recompensas || { gold: 0, diamantes: 0, xp: 0 };
   if (pr.diamantes) { save.recompensas.diamantes += pr.diamantes; entregue.diamantes = pr.diamantes; }
   if (pr.ouro) { save.recompensas.gold += pr.ouro; entregue.ouro = pr.ouro; }
-  if (pr.poReforco) {
-    const rel = save.idle.reliquias || (save.idle.reliquias = { bolsa: [], equipadas: {}, predefinicoes: {}, capacidade: 200, poReforco: 0, seq: 0 });
-    rel.poReforco = (rel.poReforco || 0) + pr.poReforco;
-    entregue.poReforco = pr.poReforco;
+  if (pr.moedasCalabouco) {
+    calaboucosDe(save).moedas += pr.moedasCalabouco;
+    entregue.moedasCalabouco = pr.moedasCalabouco;
   }
   if (pr.ticketsPermanentes) {
     const e = expDe(save);
@@ -151,7 +151,7 @@ function pagarPremioRotacao(save, pr, agoraMs) {
     entregue.essencia = { ...pr.essencia };
   }
   if (pr.xpPasse && save.idle) {
-    ganharXpPasse(save.idle, pr.xpPasse, agoraMs);
+    ganharXpPasse(save.idle, 'missao', pr.xpPasse, agoraMs);
     entregue.xpPasse = pr.xpPasse;
   }
   return entregue;
@@ -194,19 +194,19 @@ export function resumoEconomiaRotacao() {
     diariaMissoes: {
       diamantes: soma(CATALOGO_DIARIAS_MODOS, 'diamantes'),
       ouro: soma(CATALOGO_DIARIAS_MODOS, 'ouro'),
-      poReforco: soma(CATALOGO_DIARIAS_MODOS, 'poReforco'),
+      moedasCalabouco: soma(CATALOGO_DIARIAS_MODOS, 'moedasCalabouco'),
       xpPasse: soma(CATALOGO_DIARIAS_MODOS, 'xpPasse'),
     },
     diariaComBau: {
       diamantes: soma(CATALOGO_DIARIAS_MODOS, 'diamantes') + BAU_DIARIO_MODOS.premio.diamantes,
       ouro: soma(CATALOGO_DIARIAS_MODOS, 'ouro'),
-      poReforco: soma(CATALOGO_DIARIAS_MODOS, 'poReforco'),
+      moedasCalabouco: soma(CATALOGO_DIARIAS_MODOS, 'moedasCalabouco'),
     },
     semanalComBau: {
       diamantes: soma(CATALOGO_SEMANAIS_MODOS, 'diamantes') + BAU_SEMANAL_MODOS.premio.diamantes,
       ticketsPermanentes: soma(CATALOGO_SEMANAIS_MODOS, 'ticketsPermanentes'),
       ticketsSemanais: soma(CATALOGO_SEMANAIS_MODOS, 'ticketsSemanais') + BAU_SEMANAL_MODOS.premio.ticketsSemanais,
-      poReforco: soma(CATALOGO_SEMANAIS_MODOS, 'poReforco'),
+      moedasCalabouco: soma(CATALOGO_SEMANAIS_MODOS, 'moedasCalabouco'),
     },
   };
 }

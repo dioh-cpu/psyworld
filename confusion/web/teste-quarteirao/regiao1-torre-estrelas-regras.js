@@ -6,6 +6,7 @@ import { fragmentosMiticosDe, TIER_MIN, TIER_MAX } from './regiao1-progressao.js
 import { poolBanner, membrosFormacao } from './regiao1-exp-regras.js';
 import { aplicarXp } from './regiao1-progressao.js';
 import { capituloConcluido } from './regiao1-torres-regras.js';
+import { registrarAcaoParalela } from './regiao1-missoes-regras.js';
 import { ganharXpPasse } from './regiao1-passe-regras.js';
 
 export const TORRE_ESTRELAS_CFG = {
@@ -179,6 +180,7 @@ export function concluirAndarTorreEstrelas(save, tier, andar, resultado = { venc
     fragmentosMiticosDe(save)[t] += 1;
     premios.fragmentosMiticos = 1;
   }
+  registrarAcaoParalela(save, 'vencer_andar_torre', 1);
   avancarDiariaPasse(save.idle, 'torreEstrelas', 1);
   avancarDiariaPasse(save.idle, 'batalhas', 1);
   ganharXpPasse(save.idle, 'torre', null, agoraMs);
