@@ -108,7 +108,8 @@ def verificar(browser, base, width, height):
     filtros.locator('summary').click()
     if arquivo := os.getenv("QA_EQUIPE_CAPTURA_DIR"):
         page.screenshot(path=f"{arquivo}/equipe-{width}x{height}.png")
-    ficha.locator('.eq-leitura-ficha').click()
+    assert not ficha.locator('.eq-leitura-ficha').count()
+    ficha.locator('.eq-col.em-foco .eq-col-ficha').click()
     p = page.locator('.equipe-pocoes [data-eq-pocao="pocao_xp_p"]')
     assert p.is_visible() and '+80 XP' in p.get_attribute('title')
     assert page.get_by_role('button', name='Equipamentos e relíquias').is_visible()

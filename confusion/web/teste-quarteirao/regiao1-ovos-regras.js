@@ -21,3 +21,20 @@ export function tentarOvoBrilhanteDerrotado(save, especie, { rng = Math.random, 
   (mochila.ovos ||= []).push(ovo);
   return ovo;
 }
+
+// Recebe apenas o resumo do motor já aceito pelo liquidante de vitória do modo jogado.
+// Prêmios de derrota/rápida ou lutas de prévia/editor não são fontes de ovo.
+export function premiarOvosBrilhantesDaVitoria(save, resumo, premios, { batalhaId, rng, agoraMs } = {}) {
+  if (!batalhaId || !Array.isArray(resumo?.shiniesDerrotados)) return;
+  const vistos = new Set(), ovosBrilhantes = [];
+  for (const { id, especie } of resumo.shiniesDerrotados) {
+    if (!id || vistos.has(id)) continue;
+    vistos.add(id);
+    const ovo = tentarOvoBrilhanteDerrotado(save, especie, { rng, agoraMs });
+    if (ovo) ovosBrilhantes.push(ovo.especie);
+  }
+  if (ovosBrilhantes.length) {
+    premios.ovos = (premios.ovos || 0) + ovosBrilhantes.length;
+    premios.ovosBrilhantes = ovosBrilhantes;
+  }
+}

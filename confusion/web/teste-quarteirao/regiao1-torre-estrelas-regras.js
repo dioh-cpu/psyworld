@@ -1,3 +1,4 @@
+import { premiarOvosBrilhantesDaVitoria } from './regiao1-ovos-regras.js';
 // Torre de Estrelas (decidida em 02/12/2026): uma torre por tier (T1 a T5), 20 andares cada.
 // Única fonte de Fragmentos Míticos, que sobem as estrelas dos Oníricos do mesmo tier.
 // Regras puras (sem DOM). Estado em save.idle.torreEstrelas; saldo em save.idle.fragmentosMiticos.
@@ -181,5 +182,6 @@ export function concluirAndarTorreEstrelas(save, tier, andar, resultado = { venc
   avancarDiariaPasse(save.idle, 'torreEstrelas', 1);
   avancarDiariaPasse(save.idle, 'batalhas', 1);
   ganharXpPasse(save.idle, 'torre', null, agoraMs);
+  premiarOvosBrilhantesDaVitoria(save, resultado, premios, { batalhaId, rng, agoraMs });
   return { ok: true, venceu: true, primeiraVitoria: primeira, premios };
 }
