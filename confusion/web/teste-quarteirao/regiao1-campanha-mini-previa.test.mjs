@@ -34,3 +34,23 @@ test('todos os retratos resolvidos nas ondas existem no checkout e fases bloquea
   assert.doesNotMatch(html, /<img|A vantagem|Ferroada/);
   assert.match(renderPreviaFase({ ...fase, desbloqueada: true }), /chefe-ferroada\.webp/);
 });
+
+test('Mini 1-10 destaca as fraquezas do Guardião do Sino, mesmo fora das três dicas gerais', () => {
+  const fase = capitulos[0].fases.find(f => f.id === '1-10');
+  const { ataques, chefes } = previaFase(fase);
+  assert.ok(ataques.slice(0, 3).every(d => !d.contra.includes('luz')));
+  assert.deepEqual(chefes, [{ nome:'Guardião do Sino', elemento:'luz', fraquezas:['luz','trevas'] }]);
+  assert.match(renderPreviaFase({ ...fase, desbloqueada:true }), /data-cm-previa-chefe><strong>Guardião do Sino · Diurno<\/strong> <span>· Vulnerável a Diurno, Noturno/);
+  assert.doesNotMatch(renderPreviaFase({ ...fase, desbloqueada:false }), /Guardião do Sino|Noturno|data-cm-previa-chefe/);
+});
+
+test('prévia deduplica o chefe repetido e preserva elementos especiais', () => {
+  const op = { chefe:true, nome:'Chefe de teste' };
+  const fase = { id:'qa', nivel:18, capitulo:2, desbloqueada:true, ondas:[
+    [['Fanalino',18,'trevas',op]], [['Fanalino',18,'trevas',op]], [['Xistolim',18,'fada',{chefe:true,nome:'Chefe Fada'}]],
+  ] };
+  const html = renderPreviaFase(fase);
+  assert.equal((html.match(/data-cm-previa-chefe/g) || []).length, 2);
+  assert.match(html, /Chefe de teste · Noturno.*Vulnerável a Diurno, Noturno/);
+  assert.match(html, /Chefe Fada · Fada.*Vulnerável a Veneno, Aço/);
+});
