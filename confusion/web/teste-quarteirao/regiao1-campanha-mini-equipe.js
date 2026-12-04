@@ -1,7 +1,7 @@
 import { ARTE_DA_ESPECIE, ELEMENTO_DA_ESPECIE } from '../species.js';
 import { membrosFormacao } from './regiao1-exp-regras.js';
 import { arteDoIndividuo } from './regiao1-halloween-dados.js';
-import { arteDaFormaAliado, prepararAliadoDaArena, spriteNoCampo } from './regiao1-batalha-tela.js';
+import { arteDaFormaAliado, prepararAliadoDaArena, spriteVisualArena } from './regiao1-batalha-tela.js';
 import { apresentacaoElemento } from './regiao1-icone-elemento.js';
 import { bonusDoMembro } from './regiao1-halloween-regras.js';
 import { classeDaEspecie, formaEfetiva, infoClasse } from './regiao1-progressao.js';
@@ -45,7 +45,7 @@ function artePrevia(m) {
   const arte = [m.arteForma, m.arte, arteDoIndividuo(m), arteDaFormaAliado(m.especie, forma), ARTE_DA_ESPECIE[m.especie]]
     .find(x => typeof x === 'string' && x.startsWith('assets/')) || null;
   if (!arte) return '';
-  const lado = spriteNoCampo({ ...m, arte, lado:'a' });
+  const lado = spriteVisualArena({ ...m, arte, lado:'a', formaVisual: forma });
   return `<img src="${esc(lado.src)}" alt="" ${lado.escalaX < 0 ? 'data-cm-espelha' : ''} onerror="this.remove()">`;
 }
 
