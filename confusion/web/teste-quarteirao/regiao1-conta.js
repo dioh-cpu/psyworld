@@ -12,7 +12,7 @@ import { xpTotal, estrelasIniciais, infoClasse } from './regiao1-progressao.js';
 import { FRAGMENTOS_SONHO_CFG, aplicarInicialContaNova, linhagemInicialLegada } from './regiao1-regras-sonho.js';
 import { molduraDoTier, raridadeRotulo } from './regiao1-criacao-regras.js';
 import { resolverAnimacaoOnirico } from './regiao1-poses.js';
-import { ARTE_PERFIL_SEMENTIL_F1 } from './regiao1-sementil-arte.js';
+import { arteSementilF1 } from './regiao1-sementil-arte.js';
 
 export const BOAS_VINDAS = { diamantes: 20000, vipDias: 10 };
 const DIA = 86400000;
@@ -185,8 +185,8 @@ export function iniciarConta({ getSave, salvar, mostrarToast, chaveSave, resetar
     /* Recorta somente margem transparente; bounds dos 45/46 quadros oficiais mais folga. */
     #conta-gate [data-ini="Brasinha"] .ini-palco :is(video,img) { object-view-box:inset(43% 0 3% 30%); }
     #conta-gate [data-ini="Gotalume"] .ini-palco :is(video,img) { object-view-box:inset(24% 0 3% 0); }
-    /* Sementil já é um quadro fixo com margem própria. Preserve o canvas inteiro. */
-    #conta-gate [data-ini="Sementil"] .ini-palco img { transform:scaleX(-1);box-sizing:border-box;padding:4px 3px;filter:brightness(1.08); }
+    /* O idle de Sementil tem margem própria em todos os quadros. */
+    #conta-gate [data-ini="Sementil"] .ini-palco img { object-position:center;box-sizing:border-box;padding:4px 3px;filter:brightness(1.08); }
     #conta-gate .ini-palco [hidden] { display:none !important; }
     #conta-gate .ini b { display:block; font-size:clamp(12px,2vw,16px); overflow-wrap:anywhere; }
     #conta-gate .ini small { display:block; color:#d5e0ee; font-size:clamp(10.5px,1.5vw,12px); overflow-wrap:anywhere; }
@@ -211,9 +211,9 @@ export function iniciarConta({ getSave, salvar, mostrarToast, chaveSave, resetar
   function cartoes() {
     const reduzir = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     return `<div class="iniciais" role="group" aria-label="Oníricos iniciais">${INICIAIS.map((l) => {
-      // Sementil usa o quadro inteiro neste card: o clipe corta a silhueta em movimento.
+      // Sementil usa o WebP animado com alfa, sem depender do suporte a vídeo transparente.
       const clip = l.especie === 'Sementil' ? null : resolverAnimacaoOnirico(l.especie, 'idle', 'direita', 1)?.url;
-      const quadro = l.especie === 'Sementil' ? `../../../${ARTE_PERFIL_SEMENTIL_F1}`
+      const quadro = l.especie === 'Sementil' ? `../../../${arteSementilF1({ reduzirMovimento: reduzir })}`
         : QUADRO_IDLE_INICIAL[l.especie] ? PASTA_QUADROS_INICIAIS + QUADRO_IDLE_INICIAL[l.especie] : null;
       const fundo = PAISAGENS_INICIAIS[l.elementoId];
       const estilo = fundo ? ` style="--ini-arte:url('../../../${esc(fundo)}')"` : '';

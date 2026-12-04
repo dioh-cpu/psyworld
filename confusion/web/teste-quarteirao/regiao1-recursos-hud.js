@@ -20,10 +20,27 @@ export function saldosTicketsHud(save) {
   };
 }
 
+export function sincronizarSaldosENiveisHud(save, raiz = document) {
+  const valores = {
+    ouro: fmt.format(saldo(save?.recompensas?.gold)),
+    diamante: fmt.format(saldo(save?.recompensas?.diamantes)),
+  };
+  for (const no of raiz.querySelectorAll('[data-cw-saldo]')) {
+    const valor = valores[no.dataset.cwSaldo];
+    if (typeof valor === 'string' && no.textContent !== valor) no.textContent = valor;
+  }
+  const equipe = new Map((save?.idle?.equipe || []).map(m => [m.uid, m.nivel || 1]));
+  for (const no of raiz.querySelectorAll('[data-cw-nivel-uid]')) {
+    const nivel = equipe.get(no.dataset.cwNivelUid);
+    if (nivel != null && no.textContent !== `Nv.${nivel}`) no.textContent = `Nv.${nivel}`;
+  }
+}
+
+
 export function renderRecursosHud(save) {
   const { invocacao, torres } = saldosTicketsHud(save);
   const linhas = (pares) => pares.map(([nome,n]) => `<div><dt>${esc(nome)}</dt><dd>${fmt.format(n)}</dd></div>`).join('');
-  const moeda = (nome, chave, quantidade) => `<span class="modal-rec-pill" title="${nome}"><img class="kit-rec-ico" src="${icone(chave)}" alt="${nome}"> ${fmt.format(saldo(quantidade))}</span>`;
+  const moeda = (nome, chave, quantidade) => `<span class="modal-rec-pill" title="${nome}"><img class="kit-rec-ico" src="${icone(chave)}" alt="${nome}"> <span data-cw-saldo="${chave}">${fmt.format(saldo(quantidade))}</span></span>`;
   return `${moeda('Ouro', 'ouro', save?.recompensas?.gold)}
     ${moeda('Diamantes', 'diamante', save?.recompensas?.diamantes)}
     <details class="cw-tickets-hud"><summary class="modal-rec-pill"><img class="kit-rec-ico" src="${icone('ticket')}" alt=""> Tickets <span aria-hidden="true">▾</span></summary>

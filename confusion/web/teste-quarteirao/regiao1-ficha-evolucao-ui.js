@@ -37,7 +37,7 @@ export function renderEssenciasEvolucao(evo, esc, img) {
   return itens ? `<ul class="cw-evo-essencias" aria-label="Essências necessárias" style="--cw-evo-essencia-cor:${cor}">${itens}</ul>` : '';
 }
 
-export function renderTrilhaEvolucao({ u, arv, evo, esc, img, requisitosNormal, acoesFicha = '' }) {
+export function renderTrilhaEvolucao({ u, arv, evo, esc, img, requisitosNormal, acoesFicha = '', arteAtual = null }) {
   const m = modeloFormas(u, arv, evo);
   return `<section class="cw-evo-trilha" aria-label="Formas e evolução">
     <h4>Formas e evolução</h4><p class="cw-evo-nota">O tier de origem não muda. As estrelas podem subir.</p>
@@ -46,9 +46,10 @@ export function renderTrilhaEvolucao({ u, arv, evo, esc, img, requisitosNormal, 
       const estado = !no ? 'indisponivel' : i === m.atual ? 'atual' : m.sazonal ? (no.arte ? 'distinta' : 'indisponivel') : i < m.atual ? 'evoluida' :
         i === m.proxima && m.pode ? 'elegivel' : 'bloqueada';
       const rotulo = { indisponivel:'Indisponível', atual:'Atual', distinta:'Forma distinta · desbloqueio indisponível', evoluida:'Já evoluída', elegivel:'Pronta para evoluir', bloqueada:'Bloqueada' }[estado];
+      const arte = estado === 'atual' && arteAtual ? arteAtual : no?.arte;
       return `<li data-evo-estado="${estado}"${estado === 'atual' ? ' aria-current="step"' : ''}>
         <small>${i + 1}ª forma</small>
-        <div class="cw-evo-arte">${no?.arte ? `<img src="${esc(img(no.arte))}" alt="" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span hidden>Arte indisponível</span>` :
+        <div class="cw-evo-arte">${arte ? `<img src="${esc(img(arte))}" alt="" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span hidden>Arte indisponível</span>` :
           `<span>${no ? 'Arte indisponível' : 'Sem forma cadastrada'}</span>`}</div>
         ${no ? `<strong>${esc(no.especie)}</strong>` : ''}<span class="cw-evo-estado">${rotulo}</span>
       </li>`;

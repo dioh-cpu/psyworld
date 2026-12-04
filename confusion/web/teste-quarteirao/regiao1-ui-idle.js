@@ -25,6 +25,7 @@ import {
   perfilDomadorDe,
 } from './regiao1-perfil-regras.js';
 import { aplicarFundoTelaSobDemanda } from './regiao1-perf-mobile.js';
+import { sincronizarSaldosENiveisHud } from './regiao1-recursos-hud.js';
 import { criarTelaIdleTempoReal } from './regiao1-idle-tempo-real-tela.mjs';
 import { PASSO_MS, COOLDOWNS } from './regiao1-tempo-real-ia.mjs';
 import { obterAreaFarm } from './regiao1-tempo-real-areas.mjs';
@@ -62,6 +63,27 @@ import { CHEFES_REVANCHE_CATALOGO, saldoFragmentosChefe } from './regiao1-revanc
 import { revelarOvo, mostrarRecompensas } from './regiao1-revelacao.js';
 import { ARTE_DA_ESPECIE } from '../species.js';
 import { POCOES, rotuloXpPocaoOnirico } from './regiao1-progressao.js';
+
+// O acumulador é só apresentação: os prêmios continuam sendo liquidados pelas regras de Idle.
+export function acumularAvisoAfk(anterior, res) {
+  if (!res || res.jaPago) return anterior;
+  const aviso = anterior || { ouro: 0, abates: 0, brilhantes: 0, niveis: new Map() };
+  aviso.ouro += res.gold + 4 * (res.colheitaFazenda || 0);
+  aviso.abates += res.abates;
+  aviso.brilhantes += res.shinies || 0;
+  for (const up of res.oniricosXp || []) {
+    if (!up.uid || up.subiu <= 0) continue;
+    const primeiro = aviso.niveis.get(up.uid);
+    aviso.niveis.set(up.uid, { ...up, antes: primeiro?.antes ?? up.antes });
+  }
+  return aviso;
+}
+export function textoAvisoAfk(aviso, origem = 'Segundo plano') {
+  const ups = [...aviso.niveis.values()];
+  const niveis = ups.slice(0, 2).map(up => `${up.especie} Nv.${up.antes}→${up.depois}`);
+  if (ups.length > 2) niveis.push(`+${ups.length - 2} na equipe`);
+  return `⏱️ ${origem}: +${aviso.ouro.toLocaleString('pt-BR')} ouro · ${aviso.abates} ${aviso.abates === 1 ? 'abate' : 'abates'}${niveis.length ? ` · ${niveis.join(' · ')}` : ''}${aviso.brilhantes ? ` · ✨ ${aviso.brilhantes}` : ''}`;
+}
 
 export function podeAbrirPilotoIdleAgua(urlIdle) {
   const emLabIdle = urlIdle.origin === 'https://dioh-cpu.github.io'
@@ -1783,6 +1805,20 @@ export function criarControladorIdleUI(ctx) {
 
   // ---- Modal de Recompensa Offline (AFK) ----
   let ganhoOfflinePendente = null;
+  const avisosAfk = new WeakMap();
+  let timerAvisoAfk;
+  function notificarGanhoAfk(aviso, origem) {
+    const status = $('aviso-afk');
+    if (!status || !aviso) return;
+    clearTimeout(timerAvisoAfk);
+    status.textContent = textoAvisoAfk(aviso, origem);
+    status.hidden = false;
+    timerAvisoAfk = setTimeout(() => { status.hidden = true; status.textContent = ''; }, 5600);
+  }
+  function atualizarHudAposAfk(save) {
+    atualizarHudIdle();
+    sincronizarSaldosENiveisHud(save);
+  }
   function verificarGanhoOffline(forcar = false) {
     const save = ctx.getSave();
     const mapa = ctx.getMapaAtual();
@@ -1806,11 +1842,18 @@ export function criarControladorIdleUI(ctx) {
     const ws = selvagensDaArea(mapa);
     const nvMed = ws.length ? Math.round(ws.reduce((a, b) => a + b.nivel, 0) / ws.length) : 6;
     const res = liquidarPeriodoIdle(save, { nivelArea: nvMed, especiePadrao: ws[0]?.especie || 'Cervomusgo' });
-    if (res) {
+    if (res && !res.jaPago) {
       registrarLogIdle(garantirEstadoIdle(save), `⏱️ Segundo plano: +${res.abates} abates, +${res.gold}g, +${res.xpPasseGanho} XP Passe`, 'farm');
-      if (avisar || document.visibilityState === 'visible') ctx.mostrarToast?.(`⏱️ Enquanto você estava fora: +${res.abates} abates, +${res.gold}g${res.shinies ? ` · ✨ ${res.shinies} brilhante(s)` : ''}`, 4200);
+      avisosAfk.set(save, acumularAvisoAfk(avisosAfk.get(save), res));
       ctx.salvar();
-      atualizarHudIdle();
+    }
+    // O último minuto pode já ter sido pago pelo timer enquanto a aba estava oculta.
+    // Ainda assim o retorno visível exibe um único resumo e atualiza os números.
+    const pendente = avisosAfk.get(save);
+    if (pendente && avisar && document.visibilityState === 'visible') {
+      avisosAfk.delete(save);
+      atualizarHudAposAfk(save);
+      notificarGanhoAfk(pendente);
     }
     return res;
   }
@@ -1821,7 +1864,8 @@ export function criarControladorIdleUI(ctx) {
       registrarLogIdle(garantirEstadoIdle(save), `⏱️ AFK coletado: +${ganhoOfflinePendente.resumo.gold}g, +${ganhoOfflinePendente.resumo.xp} XP, +${res?.xpPasseGanho ?? 0} XP Passe`, 'farm');
       ganhoOfflinePendente = null;
       ctx.salvar();
-      atualizarHudIdle();
+      atualizarHudAposAfk(save);
+      notificarGanhoAfk(acumularAvisoAfk(null, res), 'AFK coletado');
     }
     fechar('modal-offline');
   });

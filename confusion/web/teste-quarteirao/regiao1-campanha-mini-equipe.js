@@ -1,7 +1,7 @@
 import { ARTE_DA_ESPECIE, ELEMENTO_DA_ESPECIE } from '../species.js';
 import { membrosFormacao } from './regiao1-exp-regras.js';
 import { arteDoIndividuo } from './regiao1-halloween-dados.js';
-import { arteDaFormaAliado, prepararAliadoDaArena, spriteNoCampo } from './regiao1-batalha-tela.js';
+import { arteDaFormaAliado, prepararAliadoDaArena, spriteVisualArena } from './regiao1-batalha-tela.js';
 import { apresentacaoElemento } from './regiao1-icone-elemento.js';
 import { bonusDoMembro } from './regiao1-halloween-regras.js';
 import { classeDaEspecie, formaEfetiva, infoClasse } from './regiao1-progressao.js';
@@ -45,7 +45,7 @@ function artePrevia(m) {
   const arte = [m.arteForma, m.arte, arteDoIndividuo(m), arteDaFormaAliado(m.especie, forma), ARTE_DA_ESPECIE[m.especie]]
     .find(x => typeof x === 'string' && x.startsWith('assets/')) || null;
   if (!arte) return '';
-  const lado = spriteNoCampo({ ...m, arte, lado:'a' });
+  const lado = spriteVisualArena({ ...m, arte, lado:'a', formaVisual: forma });
   return `<img src="${esc(lado.src)}" alt="" ${lado.escalaX < 0 ? 'data-cm-espelha' : ''} onerror="this.remove()">`;
 }
 
@@ -85,7 +85,7 @@ export function renderEquipePreviaMini(slots, feedback = null, save = null) {
       const anterior = feedback?.nomesAntes?.[i] || 'Vazia';
       return `<li data-cm-equipe-vaga="${i+1}" aria-label="Vaga ${i+1}${alterada ? ` alterada, antes ${esc(anterior)}` : ''}: ${m ? esc(m.especie) : 'vazia'}" ${alterada ? `data-cm-vaga-alterada title="Antes: ${esc(anterior)}"` : ''} ${m ? 'data-cm-vaga-ocupada' : ''}>
         <span class="cm-eq-retrato">${m ? artePrevia(m) : ''}<span aria-hidden="true">${m ? '◇' : '+'}</span></span>
-        <span class="cm-eq-texto"><small class="cm-eq-vaga-label">Vaga ${i+1}${alterada ? ' · Alterada' : ''}</small><b>${m ? esc(m.especie) : 'Vazia'}</b>${m ? `<small>Nv. ${esc(m.nivel || 1)}</small>` : ''}</span>
+        <span class="cm-eq-texto"><small class="cm-eq-vaga-label">Vaga ${i+1}${alterada ? ' · Alterada' : ''}</small><b>${m ? esc(m.especie) : 'Vazia'}</b>${m ? `<small data-cw-nivel-uid="${esc(m.uid)}">Nv.${esc(m.nivel || 1)}</small>` : ''}</span>
         ${u ? `<span class="cm-eq-tipo"><span style="color:${tipo.cor}">${esc(tipo.nome)}</span> · ${esc(infoClasse(m.especie).nome)}</span>
         <dl class="cm-eq-stats" aria-label="Atributos no início da batalha">${[
           ['HP',u.hpMax],['ATQ',u.atk],['DEF',u.def],['VEL',u.velocidadeNivel * (1 + (u.velMutacao || 0))],

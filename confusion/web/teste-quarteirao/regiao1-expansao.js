@@ -47,7 +47,7 @@ import { renderBalaoTutorialModo, renderGuiaJogadorNovo, tratarCliqueTutorialMod
 import { avancarTutorialInterativo, etapaTutorialInterativo, renderTutorialInterativo, instrucaoTutorialInterativo } from './regiao1-tutorial-interativo.js';
 import { aplicarFundoTelaSobDemanda } from './regiao1-perf-mobile.js';
 import { aplicarCamadasTela } from './regiao1-skins-v2.js';
-import { ARTE_PERFIL_SEMENTIL_F1 } from './regiao1-sementil-arte.js';
+import { arteSementilF1 } from './regiao1-sementil-arte.js';
 import { enquadrarMediaRefugio } from './regiao1-refugio-enquadramento.js';
 import { reliquiasDe, PARTES_RELIQUIA, armaUnicaDaLinhagem, armasUnicasDe, perfilCombateEquipamento } from './regiao1-reliquias-regras.js';
 
@@ -502,6 +502,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     #modal-exp .eq-sheet-art { position:relative; }
     #modal-exp .eq-sheet-art img, #modal-exp .eq-sheet-art video { width:190%; height:100%; max-width:none; max-height:min(82vh,700px); object-fit:contain; object-position:center bottom; }
     #modal-exp img[data-ref-espelhar="1"] { scale:-1 1; }
+    #modal-exp .eq-sheet-art img[data-idle-sementil] { width:100%; max-width:100%; object-position:center; }
     #modal-exp .eq-sheet-art video { position:absolute; left:50%; top:0; margin:0; transform:translateX(-50%); }
     #modal-exp .eq-gear-col { position:relative;z-index:2; display:flex; flex-direction:column; justify-content:space-evenly; gap:8px; height:100%; }
     #modal-exp .eq-gear { display:grid; place-items:center; gap:2px; width:68px; min-height:66px; padding:5px 3px; color:#f8ebd9; border:1px solid #b98e5e; border-radius:10px; background:linear-gradient(145deg,#352441ed,#120d1def); box-shadow:0 3px 12px #0009,inset 0 0 12px #f6d09513; font-size:9px; text-align:center; cursor:pointer; }
@@ -555,7 +556,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       #modal-exp[data-tela="equipe"] .eq-level-menu { width:min(240px,100%); }
       #modal-exp[data-tela="equipe"] .eq-sheet-stage { min-height:0; }
       #modal-exp[data-tela="equipe"] .eq-sheet-art { min-height:0; }
-      #modal-exp[data-tela="equipe"] .eq-sheet-art img { height:100%; max-height:calc(100dvh - 105px); transform:scale(1.35); transform-origin:center bottom; }
+      #modal-exp[data-tela="equipe"] .eq-sheet-art img:not([data-idle-sementil]) { height:100%; max-height:calc(100dvh - 105px); transform:scale(1.35); transform-origin:center bottom; }
       #modal-exp[data-tela="equipe"] .eq-sheet-art video { top:10px; height:100%; max-height:calc(100dvh - 105px); transform:translateX(-50%) scale(1.1); transform-origin:center bottom; }
       #modal-exp[data-tela="equipe"] .eq-gear { width:54px; min-height:43px; padding:2px; gap:1px; font-size:8px; }
       #modal-exp[data-tela="equipe"] .eq-gear img { width:20px; height:20px; }
@@ -881,8 +882,8 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     return lin.formas[fase - 1] ? { fase, arte: lin.formas[fase - 1] } : null;
   }
   const sementilF1 = (m) => slugArt(m?.especie) === 'sementil' && formaEfetiva(m.especie, m.formaFase) === 1;
-  const perfilSementilF1 = () => IMG(ARTE_PERFIL_SEMENTIL_F1);
-  const espelhoSementilF1 = (m) => sementilF1(m) ? ' data-ref-espelhar="1"' : '';
+  const perfilSementilF1 = (animar = false) => IMG(arteSementilF1({ animar }));
+  const marcaIdleSementilF1 = (m) => sementilF1(m) ? ' data-idle-sementil' : '';
   function arteRepouso(m) {
     if (sementilF1(m)) return perfilSementilF1();
     const sl = slugArt(m?.especie);
@@ -944,14 +945,14 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     const palcoHtml = listaEq.map((m, i) => {
       const tier = tierDaUnidade(m);
       const porte = listaEq.length === 1 ? 1 : ([0.68, 0.76, 0.83, 0.91, 1][tier - 1] ?? .83);
-      const repouso = arteFrontalDoRefugio(m);
+      const repouso = sementilF1(m) ? perfilSementilF1(true) : arteFrontalDoRefugio(m);
       const art = esc(repouso);
       const fallback = arteRepouso(m);
       const arteAlternativa = fallback !== repouso
         ? ` data-ref-arte-alternativa="${esc(new URL(fallback, import.meta.url).href)}"` : '';
       return `<button class="ref-onirico" data-desc-ficha="${m.uid}" style="--ref-porte:${porte}" title="Abrir ficha de ${esc(m.especie)}">
-        <span class="ref-sprite-wrap"${attrsPalcoBrilhante(m)}><img class="ref-sprite" src="${art}" alt="${esc(m.especie)}"${arteAlternativa}${espelhoSementilF1(m)}></span>
-        <span class="ref-tag"><b style="color:${apresentacaoElemento(m.elemento || ELEMENTO_DA_ESPECIE[m.especie]).cor}">${esc(m.especie)}</b><small>${marcaElemento(m.elemento || ELEMENTO_DA_ESPECIE[m.especie])} · Nv.${m.nivel || 1} · T${tier}</small></span>
+        <span class="ref-sprite-wrap"${attrsPalcoBrilhante(m)}><img class="ref-sprite" src="${art}" alt="${esc(m.especie)}"${arteAlternativa}${marcaIdleSementilF1(m)}></span>
+        <span class="ref-tag"><b style="color:${apresentacaoElemento(m.elemento || ELEMENTO_DA_ESPECIE[m.especie]).cor}">${esc(m.especie)}</b><small>${marcaElemento(m.elemento || ELEMENTO_DA_ESPECIE[m.especie])} · <span data-cw-nivel-uid="${esc(m.uid)}">Nv.${m.nivel || 1}</span> · T${tier}</small></span>
       </button>`;
     }).join('');
 
@@ -1195,10 +1196,11 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
         ${!evo.temEssencias ? '<button class="btn-sec" data-desc-ir="torres">Onde conseguir essências</button>' : ''}
         ${renderBalaoTutorialModo(save(), 'evolucao_essencias')}
       </div>` : `<p class="cw-evo-requisitos">${arv.possuiArvore ? 'Forma final alcançada.' : 'Esta espécie não tem outra forma cadastrada.'}</p>`;
-    const arvoreHtml = renderTrilhaEvolucao({ u:m, arv, evo, esc, img:IMG, requisitosNormal, acoesFicha });
+    const arteAtual = sementilF1(m) ? arteSementilF1() : null;
+    const arvoreHtml = renderTrilhaEvolucao({ u:m, arv, evo, esc, img:IMG, requisitosNormal, acoesFicha, arteAtual });
     return `<div class="bl mv1-ficha cw-ficha-evo" id="ficha-onirico">
       <div class="card-on" style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap">
-        <h4>${esc(f.especie)} <small class="ficha-nivel" style="font-size:.82em;color:#fde68a;white-space:nowrap">Nv.${f.nivel} · T${f.tier ?? tierDaUnidade(m)} · ${estrelasDaUnidade(m)}★</small></h4>
+        <h4>${esc(f.especie)} <small class="ficha-nivel" style="font-size:.82em;color:#fde68a;white-space:nowrap"><span data-cw-nivel-uid="${esc(m.uid)}">Nv.${f.nivel}</span> · T${f.tier ?? tierDaUnidade(m)} · ${estrelasDaUnidade(m)}★</small></h4>
         <button class="btn-sec" data-ficha-fechar="1">← ${fichaDiretaMini ? 'Voltar à Campanha Mini' : 'Voltar à Equipe'}</button>
       </div>
       ${arvoreHtml}
@@ -1304,15 +1306,15 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       const tier = tierDaUnidade(m), est = estrelasDaUnidade(m);
       return `<div class="mini eq-col${sel ? ' em-foco' : ''}" style="--eq-card-tier:${corMolduraDoTier(tier)}">
         <button class="eq-col-focus" data-eq-foco="${esc(m.uid)}" aria-label="Selecionar ${esc(m.especie)}" aria-pressed="${sel ? 'true' : 'false'}">
-        <div class="eq-retrato" data-eq-centro${attrsPalcoBrilhante(m)}><img src="${esc(sementilF1(m) || formaCatalogoEquipe(m) ? arteCatalogoEquipe(m) : (retratoEquipe(m.especie) ? IMG(retratoEquipe(m.especie)) : arteCatalogoEquipe(m)))}" alt="" loading="lazy"${espelhoSementilF1(m)}></div>
-        <span class="eq-roster-info"><b style="color:${apresentacaoElemento(m.elemento || ELEMENTO_DA_ESPECIE[m.especie]).cor}">${esc(m.especie)}</b><small>${marcaElemento(m.elemento || ELEMENTO_DA_ESPECIE[m.especie])}</small><small>Nv.${m.nivel || 1} · <span style="color:${COR_TIER[tier] || '#cbd5e1'}">T${tier}</span> · ${badgeEstrelas(est, true)}</small></span>
+        <div class="eq-retrato" data-eq-centro${attrsPalcoBrilhante(m)}><img src="${esc(sementilF1(m) || formaCatalogoEquipe(m) ? arteCatalogoEquipe(m) : (retratoEquipe(m.especie) ? IMG(retratoEquipe(m.especie)) : arteCatalogoEquipe(m)))}" alt="" loading="lazy"${marcaIdleSementilF1(m)}></div>
+        <span class="eq-roster-info"><b style="color:${apresentacaoElemento(m.elemento || ELEMENTO_DA_ESPECIE[m.especie]).cor}">${esc(m.especie)}</b><small>${marcaElemento(m.elemento || ELEMENTO_DA_ESPECIE[m.especie])}</small><small><span data-cw-nivel-uid="${esc(m.uid)}">Nv.${m.nivel || 1}</span> · <span style="color:${COR_TIER[tier] || '#cbd5e1'}">T${tier}</span> · ${badgeEstrelas(est, true)}</small></span>
         </button><button class="btn-sec eq-col-ficha" data-ficha-abrir="${m.uid}" aria-label="Abrir ficha de ${esc(m.especie)}">Ficha</button>
       </div>`;
     }).join('');
     const ff = emFoco ? fichaOnirico(emFoco, save()) : null;
     const xpNoNivel = ff ? Math.max(0, Math.min(xpPara(ff.nivel), ff.xp - xpTotal(ff.nivel))) : 0;
     const ladoFoco = !emFoco ? null : sementilF1(emFoco)
-      ? { src: arteCatalogoEquipe(emFoco), espelhar: true } : arteLadoEquipe(emFoco, arteCatalogoEquipe(emFoco));
+      ? { src: perfilSementilF1(true), espelhar: false } : arteLadoEquipe(emFoco, arteCatalogoEquipe(emFoco));
     const tema = temaDeEquipe(ff?.elemento);
     const rel = emFoco ? reliquiasDe(save()) : null;
     const pecas = emFoco ? Object.values(PARTES_RELIQUIA).map((p) => {
@@ -1352,7 +1354,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       </section>
       <section class="eq-sheet-panel eq-sheet-stage" aria-label="Retrato de corpo inteiro e equipamentos do Onírico">
         <div class="eq-gear-col">${pecas.slice(0,2).join('')}</div>
-        <div class="eq-sheet-art" data-eq-enquadrar="1"${emFoco ? attrsPalcoBrilhante(emFoco) : ''}>${emFoco ? `<img src="${esc(ladoFoco.src)}" alt="${esc(emFoco.especie)}" loading="eager" data-eq-lado${ladoFoco.espelhar ? ' data-ref-espelhar="1"' : ''}>` : '<span>Selecione um Onírico</span>'}</div>
+        <div class="eq-sheet-art" data-eq-enquadrar="1"${emFoco ? attrsPalcoBrilhante(emFoco) : ''}>${emFoco ? `<img src="${esc(ladoFoco.src)}" alt="${esc(emFoco.especie)}" loading="eager" data-eq-lado${marcaIdleSementilF1(emFoco)}${ladoFoco.espelhar ? ' data-ref-espelhar="1"' : ''}>` : '<span>Selecione um Onírico</span>'}</div>
         <div class="eq-gear-col">${pecas.slice(2).join('')}</div>
       </section>
       <section class="eq-sheet-panel eq-sheet-roster" aria-label="Oníricos da conta">
@@ -1955,7 +1957,9 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     }
     if (painel === 'descanso') {
       const enquadrarVaga = (vaga) => {
-        for (const media of vaga.children) enquadrarMediaRefugio(media, vaga);
+        for (const media of vaga.children) {
+          if (!media.hasAttribute('data-idle-sementil')) enquadrarMediaRefugio(media, vaga);
+        }
       };
       if (typeof ResizeObserver === 'function') {
         observadorRefugio = new ResizeObserver((entradas) => entradas.forEach(({ target }) => enquadrarVaga(target)));
@@ -1970,7 +1974,8 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     }
     const retratosEquipe = [...modal.querySelectorAll('[data-eq-centro]')];
     const ajustarRetratoEquipe = (vaga) => {
-      if (vaga.isConnected && vaga.firstElementChild) enquadrarMediaRefugio(vaga.firstElementChild, vaga, { centrar: true });
+      const foto = vaga.firstElementChild;
+      if (vaga.isConnected && foto && !foto.hasAttribute('data-idle-sementil')) enquadrarMediaRefugio(foto, vaga, { centrar: true });
     };
     for (const retrato of retratosEquipe) {
       const foto = retrato.querySelector('img');
@@ -1982,7 +1987,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       const imagem = palcoEquipe.querySelector('img[data-eq-lado]');
       const ajustarPalco = () => {
         if (!palcoEquipe.isConnected) return;
-        if (imagem) enquadrarMediaRefugio(imagem, palcoEquipe, { centrar: true });
+        if (imagem && !imagem.hasAttribute('data-idle-sementil')) enquadrarMediaRefugio(imagem, palcoEquipe, { centrar: true });
       };
       if (typeof ResizeObserver === 'function') {
         observadorRefugio = new ResizeObserver((entradas) => entradas.forEach(({ target }) =>

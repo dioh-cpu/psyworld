@@ -29,18 +29,28 @@ export function previaFase(fase) {
   })).filter((d) => d.cobertura > 0).sort((a, b) =>
     b.cobertura - a.cobertura || a.resistem - b.resistem || nomeEl(a.ataque).localeCompare(nomeEl(b.ataque), 'pt-BR')
   );
-  return { ondas, ataques };
+  // A recomendação geral é resumida; as fraquezas do chefe aparecem à parte.
+  const chefesUnicos = new Map(inimigos.filter(i => i.chefe).map(i => [`${i.nome}:${i.elemento}`, i]));
+  const chefes = [...chefesUnicos.values()].map(({ nome, elemento }) => ({
+    nome, elemento, fraquezas: ELEMENTOS.filter(ataque => multElemento(ataque, elemento) > 1),
+  }));
+  return { ondas, ataques, chefes };
 }
 
 export function renderPreviaFase(fase) {
   if (!fase.desbloqueada) return `<section class="cm-box cm-previa-fase" data-cm-previa-fase="${esc(fase.id)}"><b>🔒 Fase bloqueada</b><p>Avance na campanha para ver os inimigos e as vantagens elementais desta fase.</p></section>`;
-  const { ondas, ataques } = previaFase(fase);
+  const { ondas, ataques, chefes } = previaFase(fase);
   const dicas = ataques.slice(0, 3).map(({ ataque, contra }) =>
     `<li><strong>${esc(nomeEl(ataque))}</strong> <span>contra ${esc(contra.map(nomeEl).join(', '))}</span></li>`
   ).join('');
+  const dicasChefes = chefes.map(({ nome, elemento, fraquezas }) =>
+    `<li data-cm-previa-chefe><strong>${esc(nome)} · ${esc(nomeEl(elemento))}</strong> <span>${fraquezas.length
+      ? `· Vulnerável a ${esc(fraquezas.map(nomeEl).join(', '))}`
+      : '· Sem fraqueza elemental'}</span></li>`
+  ).join('');
   return `<section class="cm-box cm-previa-fase" data-cm-previa-fase="${esc(fase.id)}" aria-label="Prévia da fase">
     <div class="cm-previa-meta"><span>Nível recomendado <b>${esc(fase.nivel)}</b></span><span><b>${ondas.length}</b> ${ondas.length === 1 ? 'onda' : 'ondas'}</span></div>
-    ${dicas ? `<div class="cm-previa-dicas"><b>Ataques com vantagem</b><ul>${dicas}</ul><small>A vantagem é do elemento da habilidade, não do Onírico que a usa.</small></div>` : ''}
+    ${dicas || dicasChefes ? `<div class="cm-previa-dicas"><b>Ataques com vantagem</b><ul>${dicasChefes}${dicas}</ul><small>A vantagem é do elemento da habilidade, não do Onírico que a usa.</small></div>` : ''}
     <h5>Inimigos por onda</h5>
     ${ondas.map((inimigos, idx) => `<details class="cm-previa-onda" name="cm-previa-ondas" ${idx === 0 ? 'open' : ''}>
       <summary><b>Onda ${idx + 1}</b><span>${inimigos.length} ${inimigos.length === 1 ? 'inimigo' : 'inimigos'}</span></summary>

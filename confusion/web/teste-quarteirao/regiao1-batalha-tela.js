@@ -474,11 +474,11 @@ export function spriteNoCampo(u, artes) {
 
 export function spriteVisualArena(u, artes, { reduzirMovimento = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches } = {}) {
   const sprite = spriteNoCampo(u, artes);
-  if (u.especie !== 'Sementil' || sprite.forma !== 1) return sprite;
+  if (u.especie !== 'Sementil' || (sprite.forma != null && Number(sprite.forma) !== 1)) return sprite;
   // O idle lateral remasterizado olha à direita. O WebP preserva o alfa
   // também nos navegadores que não o decodificam em vídeo.
   const midia = reduzirMovimento ? 'arena-idle-rest.webp' : 'arena-idle-loop.webp';
-  return { ...sprite, src: `../../../assets/confusion/animacoes/sementil-f1/${midia}`, srcRetrato: null,
+  return { ...sprite, forma: 1, src: `../../../assets/confusion/animacoes/sementil-f1/${midia}`, srcRetrato: null,
     escalaX: u.lado === 'i' ? -1 : 1, escalaAltura: sprite.escalaAltura * 1.23, idleSementil: true };
 }
 
