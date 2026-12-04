@@ -244,6 +244,20 @@ const CSS = `
 .arena .tb-hab { display: flex; gap: 6px; flex: 1; justify-content: flex-end; } .arena .tb-hab button { position: relative; flex: 0 1 clamp(78px, 17vw, 150px); min-height: var(--altura-botao); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding: 3px 6px; border: 1px solid rgba(243,194,122,.35); border-radius: 9px; background: linear-gradient(180deg, rgba(46,28,66,.94), rgba(26,15,40,.96)), url('../../../assets/confusion/interface/kit-v2/botao-secundario-normal.png') center / 100% 100% no-repeat; background-color: #211433; color: #fff3e7; font-size: clamp(10px, 2.6vh, 13px); font-weight: 700; line-height: 1.15; cursor: pointer; text-shadow: 0 1px 3px rgba(0,0,0,.85); }
 .arena .tb-hab button:hover:not(:disabled) { background-color: #2d1b44; border-color: #fde68a; }
 .arena .tb-hab button:focus-visible { outline: 2px solid #fff0a6; outline-offset: 2px; }
+.arena .tb-hab-slot-legado { position:relative; display:flex; flex:0 1 clamp(78px, 17vw, 150px); min-width:0; }
+.arena .tb-hab-slot-legado > [data-hab] { flex:1 1 0; min-width:0; }
+.arena .tb-hab .tb-hab-info { position:absolute; inset:0 auto auto 0; z-index:2; display:flex; align-items:flex-start; justify-content:flex-start; width:25px; height:25px; min-height:25px; padding:2px; border:0; background:none; color:#fff0c8; box-shadow:none; touch-action:manipulation; }
+.arena .tb-hab .tb-hab-info.sobre-card { inset:0; width:100%; height:100%; }
+.arena .tb-hab .tb-hab-info:hover { background:none; }
+.arena .tb-hab .tb-hab-info > span { display:grid; place-items:center; box-sizing:border-box; width:18px; height:18px; flex:none; border:1px solid #f5d48f; border-radius:50%; background:#211631; font:800 11px/1 system-ui,sans-serif; }
+.arena .tb-ficha-hab { box-sizing:border-box; width:min(360px,calc(100vw - 24px)); max-height:calc(100dvh - 24px); overflow:auto; padding:14px; color:#fff0e3; background:#20182e; border:1px solid #e7c584; border-radius:12px; font:14px/1.4 system-ui,sans-serif; }
+.arena .tb-ficha-hab::backdrop { background:#0805129c; }
+.arena .tb-ficha-hab h2 { margin:0; color:#ffe4a8; font-size:19px; }
+.arena .tb-ficha-hab p { margin:7px 0; }
+.arena .tb-ficha-hab dl { margin:8px 0; }
+.arena .tb-ficha-hab dl div { display:flex; justify-content:space-between; gap:8px; border-bottom:1px solid #d6bb8755; padding:4px 0; }
+.arena .tb-ficha-hab dd { margin:0; text-align:right; }
+.arena .tb-ficha-hab button { min-height:34px; padding:3px 11px; color:#fff3dc; background:#372447; border:1px solid #e7c584; border-radius:6px; }
 .arena .tb-hab .tb-acao-arte { display: block; width: 100%; height: 100%; }
 .arena .tb-hab button i { font-style: normal; font-size: clamp(14px, 4vh, 20px); } .arena .tb-hab button small { color: #d6dbe4; font-size: 9.5px; }
 .arena .tb-hab button.dest { background: linear-gradient(180deg, rgba(130,60,12,.94), rgba(84,36,8,.96)), url('../../../assets/confusion/interface/kit-v2/botao-principal-normal.png') center / 100% 100% no-repeat; background-color: #6b310a; border-color: #fde047; color: #fff7ed; }
@@ -297,6 +311,7 @@ const CSS = `
   .arena .tb-ativo img { width: 32px; height: 32px; }
   .arena .tb-hab { flex: 1 1 100%; gap: 3px; }
   .arena .tb-hab button { flex: 1 1 0; min-width: 0; padding-inline: 2px; font-size: 9px; overflow-wrap: anywhere; }
+  .arena .tb-hab-slot-legado { flex:1 1 0; }
   .arena .tb-hab button i { font-size: 14px; }
   .arena .tb-hab button small { font-size: 8px; }
   .arena .tb-tut-dom .cw-tut-balao { padding: 4px 7px; font-size: 10px; }
@@ -499,6 +514,36 @@ export function estadoPainelHabilidades(atual, aliados, ultimoAliado, { campanha
   return { dono, controlador, manual: Boolean(controlador && atual?.lado === 'a' && !auto) };
 }
 
+const TIPO_FICHA_HAB = { dano:'Ataque', cura:'Cura', apoio:'Apoio' };
+const ALVO_FICHA_HAB = { um:'Um inimigo', todos:'Todos os inimigos', aleatorio:'Inimigos aleatórios', si:'Si mesmo', aliado:'Um aliado', aliados:'Todos os aliados' };
+const turnosFicha = n => `${n} ${n === 1 ? 'turno' : 'turnos'}`;
+const numFichaHab = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 2 });
+let seqFichaHab = 0;
+
+export function detalhesHabilidadeBatalha(u, h, indice, { auto = false, turnoInimigo = false } = {}) {
+  const sup = h.supremaMini ? estadoSupremaMini(u) : null;
+  const rc = sup?.recarga ?? (u.cd?.[indice] || 0), falta = sup?.faltamAtaques || 0;
+  const elemento = h.elemento || u.elemento;
+  const linhas = [['Tipo', `${h.supremaMini ? 'Suprema · ' : ''}${TIPO_FICHA_HAB[h.tipo] || 'Habilidade'}`],
+    ['Elemento', NOME_ELEMENTO[elemento] || elemento || 'Normal'],
+    ['Alvo', ALVO_FICHA_HAB[h.alvo] || 'Conforme a habilidade'],
+    ['Recarga base', h.cd > 0 ? turnosFicha(h.cd) : 'Sem recarga']];
+  const efeitos = [
+    ...(h.efeitos || []).map(e => EFEITOS[e.id]?.nome || e.id),
+    ...(h.efeitosSi || []).map(e => `${EFEITOS[e.id]?.nome || e.id} em si mesmo`),
+  ];
+  if (h.limpa) efeitos.push('Remove efeitos negativos do alvo');
+  if (h.provocaInimigos) efeitos.push('Provoca inimigos');
+  if (h.reviver) efeitos.push('Pode reviver um aliado');
+  if (h.escudo) efeitos.push(`Escudo base: ${numFichaHab.format(h.escudo * 100)}% do HP máximo do alvo`);
+  if (h.tipo === 'dano' && Number.isFinite(h.mult)) linhas.push(['Multiplicador base', `×${numFichaHab.format(h.mult)}`]);
+  const estado = rc > 0 ? `Recarga: ${turnosFicha(rc)}`
+    : falta > 0 ? `Suprema: ${falta === 1 ? 'falta 1 ataque' : `faltam ${falta} ataques`}`
+      : u.efeitos?.silencio ? 'Silenciada' : 'Pronta';
+  const contexto = [turnoInimigo ? 'turno do inimigo' : '', auto ? 'Auto ligado' : ''].filter(Boolean);
+  return { linhas, efeitos, estado: [estado, ...contexto].join(' · ') };
+}
+
 export function criarArena(host, { artes = {} } = {}) {
   injetar(); host.classList.add('arena');
   host.innerHTML = '<div class="tb-campo"></div><div class="tb-topo"><div class="tb-tit"></div><div class="tb-ordem"></div><div class="tb-btns"></div></div><div class="tb-domador" hidden></div><div class="tb-fila"></div><div class="tb-base"></div><div class="tb-sobre"></div>';
@@ -519,6 +564,38 @@ export function criarArena(host, { artes = {} } = {}) {
   let b = null, nos = new Map(), hpVis = new Map(), pend = new Set(), alvoSel = null;
   let animacao = null, ultimaOp = {}, opArt = artes, extraTopoHtml = null, ultimoAliadoHud = null;
   let fundoOndas = null, rolagemOndas = null;
+  const baseHabilidades = q('.tb-base');
+  baseHabilidades.addEventListener('click', e => {
+    const botao = e.target.closest('[data-hab-info]');
+    if (!botao) return;
+    // Não passa pelo executor de turnos, inclusive nas arenas incorporadas.
+    e.stopPropagation();
+    if (!b || b.fim || q('[data-tb-ficha-hab][open]')) return;
+    const u = b.aliados.find(a => a.id === botao.dataset.habInfoUid);
+    const indice = Number(botao.dataset.habInfo);
+    const hab = u?.kit[indice];
+    if (!hab) return;
+    const turnoInimigo = atorAtualSemEfeito(b)?.lado === 'i';
+    const dados = detalhesHabilidadeBatalha(u, hab, indice, { auto: Boolean(ultimaOp.auto), turnoInimigo });
+    const dlg = document.createElement('dialog');
+    const titulo = `cw-ficha-hab-${++seqFichaHab}`;
+    dlg.className = 'tb-ficha-hab';
+    dlg.dataset.tbFichaHab = '';
+    dlg.setAttribute('aria-labelledby', titulo);
+    dlg.innerHTML = `<h2 id="${titulo}">${esc(hab.nome)}</h2><p>${esc(u.especie)} · ${esc(dados.estado)} <small>(ao abrir)</small></p>
+      <dl>${dados.linhas.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
+      ${dados.efeitos.length ? `<p><b>Efeitos:</b> ${esc(dados.efeitos.join(' · '))}</p>` : ''}
+      <button type="button" data-tb-ficha-fechar autofocus>Fechar</button>`;
+    dlg.querySelector('button').addEventListener('click', e => { e.stopPropagation(); dlg.close(); });
+    dlg.addEventListener('close', () => {
+      dlg.remove();
+      const origem = [...baseHabilidades.querySelectorAll('[data-hab-info]')].find(alvo =>
+        alvo.dataset.habInfoUid === u.id && Number(alvo.dataset.habInfo) === indice);
+      origem?.focus({ preventScroll:true });
+    }, { once:true });
+    host.append(dlg);
+    dlg.showModal();
+  });
   const posicaoOndaMini = (numero, total) => `translateX(${-3.6 * (numero - 1) / Math.max(1, total - 1)}%)`;
   const no = (id) => nos.get(id)?.el;
   const reforcosPendentes = () => b.inimigos.filter(u => !nos.has(u.id));
@@ -819,21 +896,27 @@ export function criarArena(host, { artes = {} } = {}) {
       const sup = h.supremaMini ? estadoSupremaMini(u) : null;
       const rc = sup?.recarga ?? (u.cd?.[i] || 0);
       const bloq = rc > 0 || Boolean(sup?.faltamAtaques) || Object.keys(u.efeitos || {}).includes('silencio');
+      const desativado = !manual || bloq;
       if (sup) {
         const status = sup.faltamAtaques === 2 ? 'Faltam 2 ataques' : sup.faltamAtaques === 1 ? 'Falta 1 ataque'
           : rc > 1 ? `${rc} turnos de recarga` : rc === 1 ? '1 turno de recarga' : bloq ? 'Silenciado' : 'Disponível';
-        return `<button data-hab="${i}" data-hab-suprema ${manual && !bloq ? '' : 'disabled'} class="${bloq ? '' : 'dest'}" title="${esc(h.nome)}" aria-label="Suprema: ${esc(h.nome)}. ${status}">${glifo(h)}${esc(h.nome)}<small>Suprema · ${status}</small></button>`;
+        return agruparHabilidade(u, h, i, `<button data-hab="${i}" data-hab-suprema ${desativado ? 'disabled' : ''} class="${bloq ? '' : 'dest'}" title="${esc(h.nome)}" aria-label="Suprema: ${esc(h.nome)}. ${status}">${glifo(h)}${esc(h.nome)}<small>Suprema · ${status}</small></button>`, desativado);
       }
-      return `<button data-hab="${i}" ${manual && !bloq ? '' : 'disabled'} class="${!bloq && i === 1 ? 'dest' : ''}" title="${esc(h.nome)}">${glifo(h)}${esc(h.nome)}<small>⟳ recarga ${h.cd}${rc ? ` · aguarde ${rc}` : ''}</small>${rc ? `<span class="rc">${rc}</span>` : ''}</button>`;
+      return agruparHabilidade(u, h, i, `<button data-hab="${i}" ${desativado ? 'disabled' : ''} class="${!bloq && i === 1 ? 'dest' : ''}" title="${esc(h.nome)}">${glifo(h)}${esc(h.nome)}<small>⟳ recarga ${h.cd}${rc ? ` · aguarde ${rc}` : ''}</small>${rc ? `<span class="rc">${rc}</span>` : ''}</button>`, desativado);
     };
     const simples = (acao, nome) => `<button data-acao="${acao}" class="basico" ${manual ? '' : 'disabled'}>${glifo({ id: acao, nome })}${esc(nome)}<small>sem recarga</small></button>`;
     base.innerHTML = ativo + `<div class="tb-hab" role="group" aria-label="Ações de batalha">${simples('atacar', 'Atacar')}${u.kit.map(btn).join('')}${simples('defender', 'Defender')}</div>`;
   }
-  function comControleAuto(u, h, i, botao) {
-    if (!b.campanhaMini) return botao;
-    const ligado = permiteHabilidadeAuto(u, h);
-    const label = `Auto de ${u.especie}: ${h.nome}. ${ligado ? 'Ativa' : 'Desativada'}`;
-    return `<div class="tb-hab-slot"><button type="button" class="tb-hab-auto" data-hab-auto="${i}" data-hab-un="${esc(u.id)}" aria-pressed="${ligado}" aria-label="${esc(label)}" title="${esc(label)}">${ligado ? '◯' : '✕'}</button>${botao}</div>`;
+  function agruparHabilidade(u, h, i, botao, desativado, hudNovo = false) {
+    const label = esc(`Ver detalhes de ${h.nome}`);
+    const info = `<button type="button" class="tb-hab-info${desativado ? ' sobre-card' : ''}" data-hab-info="${i}" data-hab-info-uid="${esc(u.id)}" aria-haspopup="dialog" aria-label="${label}" title="${label}"><span aria-hidden="true">i</span></button>`;
+    let controleAuto = '';
+    if (hudNovo && b.campanhaMini) {
+      const ligado = permiteHabilidadeAuto(u, h);
+      const textoAuto = esc(`Auto de ${u.especie}: ${h.nome}. ${ligado ? 'Ativa' : 'Desativada'}`);
+      controleAuto = `<button type="button" class="tb-hab-auto" data-hab-auto="${i}" data-hab-un="${esc(u.id)}" aria-pressed="${ligado}" aria-label="${textoAuto}" title="${textoAuto}">${ligado ? '◯' : '✕'}</button>`;
+    }
+    return `<div class="${hudNovo ? 'tb-hab-slot' : 'tb-hab-slot-legado'}">${controleAuto}${botao}${info}</div>`;
   }
   // Painel de habilidades do HUD da Mini: placa com ícone exclusivo (regiao1-habilidade-icones.js), nome curto embaixo
   // e o estado (recarga, suprema carregando, silêncio) desenhado sobre a placa. O texto completo fica no aria-label/title.
@@ -870,7 +953,7 @@ export function criarArena(host, { artes = {} } = {}) {
       }
       if (sup) { classe += ' suprema'; status = `Suprema · ${status}`; }
       const principal = botao({ attrs: `data-hab="${i}"${sup ? ' data-hab-suprema' : ''}`, classe, hab: { ...h, id: h.id || h.nome }, nome: h.nome, status, sobre, desativado: !manual || bloq });
-      return comControleAuto(u, h, i, principal);
+      return agruparHabilidade(u, h, i, principal, !manual || bloq, true);
     };
     return `<span class="tb-hab-sep" aria-hidden="true"></span><div class="tb-hab tb-hab-mini" role="group" aria-label="Ações de batalha">${simples('atacar', 'Atacar', 'atacar')}${u.kit.map(hab).join('')}${simples('defender', 'Defender', 'defender')}</div>`;
   }

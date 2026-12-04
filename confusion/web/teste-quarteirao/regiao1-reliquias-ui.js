@@ -104,20 +104,23 @@ function descreverEfeitoConjunto(id, pecas, efeito) {
 function blocoConjuntosReliquias(save, uid, inventario, equipadas) {
   const porId = new Map(inventario.map((it) => [it.id, it]));
   const quantidades = {};
-  for (const id of Object.values(equipadas)) {
-    const conjunto = porId.get(id)?.conjunto;
+  // A Bolsa e as relíquias de outros Oníricos nunca entram na contagem.
+  for (const parte of Object.keys(PARTES_RELIQUIA)) {
+    const conjunto = porId.get(equipadas[parte])?.conjunto;
     if (conjunto) quantidades[conjunto] = (quantidades[conjunto] || 0) + 1;
   }
-  const ativos = new Map(conjuntosAtivosDoOnirico(save, uid).map((c) => [c.conjunto, c.pecas]));
-  const linhas = Object.entries(quantidades).flatMap(([id, quantidade]) => {
-    const def = CONJUNTOS_RELIQUIAS[id];
-    if (!def) return [];
-    return [[2, def.pecas2], [4, def.pecas4]].filter(([, e]) => e).map(([pecas, efeito]) => {
-      const estado = ativos.get(id) === pecas ? 'Ativo' : ativos.has(id) && quantidade >= pecas ? 'Substituído por 4 peças' : 'Inativo';
-      return `<li><b>${esc(def.nome)} · bônus de ${pecas} peças · ${esc(estado)}</b><br>${quantidade} equipada(s). ${esc(descreverEfeitoConjunto(id, pecas, efeito))}</li>`;
-    });
+  const ativos = new Map(conjuntosAtivosDoOnirico(save, uid).map((c) => [c.conjunto, c]));
+  const linhas = Object.entries(quantidades).map(([id, quantidade]) => {
+    const def = CONJUNTOS_RELIQUIAS[id], ativo = ativos.get(id);
+    if (!def) return '';
+    const proximo = [2, 4].find(pecas => pecas > quantidade && def[`pecas${pecas}`]);
+    const falta = proximo ? `<small>Faltam ${proximo - quantidade} peça(s) para o bônus de ${proximo}.</small>` : '';
+    const efetivo = ativo ? `<div data-rel-bonus-conjunto-ativo="${esc(id)}"><b>Ativo · ${ativo.pecas} peças</b>: ${esc(descreverEfeitoConjunto(id, ativo.pecas, ativo.bonus))}</div>` : '';
+    return `<li><b>${esc(def.nome)}</b> · ${quantidade} ${quantidade === 1 ? 'peça equipada' : 'peças equipadas'}${efetivo}${falta ? `<div>${falta}</div>` : ''}</li>`;
   }).join('');
-  return linhas ? `<div class="rel-conjuntos" aria-label="Bônus dos conjuntos"><h4>Bônus dos conjuntos</h4><ul>${linhas}</ul></div>` : '';
+  return `<div class="rel-conjuntos" aria-label="Conjuntos do Onírico selecionado"><h4>Conjuntos equipados</h4>
+    ${ativos.size ? '' : '<p>Nenhum bônus de conjunto ativo.</p>'}
+    ${linhas ? `<ul>${linhas}</ul>` : ''}</div>`;
 }
 
 function corRar(r) {
@@ -343,7 +346,7 @@ export function renderizarPainelReliquias(save, aba, st, { tutorialHtml = '', ar
         <button class="btn-sec" data-rel-desm="${esc(it.id)}" ${it.trancada || donoUid ? 'disabled' : ''}>🗑️</button>
       </div>
       ${renderTravasSecundariosReliquia(save, it, fmtAttr)}
-      ${efeitosConjunto ? `<details class="rel-efeitos-conjunto"><summary>Bônus de ${esc(defConjunto.nome)}</summary>${efeitosConjunto}</details>` : ''}
+      ${efeitosConjunto ? `<details class="rel-efeitos-conjunto"><summary>Prévia do conjunto: ${esc(defConjunto.nome)}</summary><small>Não é um bônus desta peça isolada. Só se aplica ao equipar 2 ou 4 peças desse conjunto no mesmo Onírico.</small>${efeitosConjunto}</details>` : ''}
     </div>`;
   }).join('');
 
@@ -391,7 +394,7 @@ export function renderizarPainelReliquias(save, aba, st, { tutorialHtml = '', ar
     const slots = Object.values(PARTES_RELIQUIA).map((p) => {
       const atual = rel.bolsa.find((item) => item.id === equipadasDoMembro[p.id]);
       const foco = st.parte === p.id;
-      return `<div class="rel-destino-slot ${foco ? 'ativo' : ''}"><button type="button" class="${foco ? 'btn-pri' : 'btn-sec'}" data-rel-fparte="${esc(p.id)}" aria-pressed="${foco}">${iconeReliquia(p.id, atual?.raridade)} ${esc(p.nome)}${foco ? '<span class="rel-slot-ativo-label"> · Ativa</span>' : ''}</button><small>${atual ? esc(`${NOME_RAR[atual.raridade] || atual.raridade} +${atual.reforco || 0} · ${fmtAttr(atual.principal?.attr, valorPrincipalReliquia(atual))}`) : 'Vazia'}</small>${atual ? `<button type="button" class="btn-sec rel-melhorar-slot" data-rel-melhorar="${esc(atual.id)}" aria-label="Melhorar ${esc(p.nome)}">Melhorar</button>` : ''}${atual && foco ? `<button class="btn-sec" data-rel-deseq="${esc(membro.uid)}:${esc(p.id)}">Tirar</button>` : ''}</div>`;
+      return `<div class="rel-destino-slot ${foco ? 'ativo' : ''}"><button type="button" class="${foco ? 'btn-pri' : 'btn-sec'}" data-rel-fparte="${esc(p.id)}" aria-pressed="${foco}">${iconeReliquia(p.id, atual?.raridade)} ${esc(p.nome)}${foco ? '<span class="rel-slot-selecionado-label"> · Selecionada</span>' : ''}</button><small>${atual ? esc(`${NOME_RAR[atual.raridade] || atual.raridade} +${atual.reforco || 0} · ${fmtAttr(atual.principal?.attr, valorPrincipalReliquia(atual))}`) : 'Vazia'}</small>${atual ? `<button type="button" class="btn-sec rel-melhorar-slot" data-rel-melhorar="${esc(atual.id)}" aria-label="Melhorar ${esc(p.nome)}">Melhorar</button>` : ''}${atual && foco ? `<button class="btn-sec" data-rel-deseq="${esc(membro.uid)}:${esc(p.id)}">Tirar</button>` : ''}</div>`;
     }).join('');
     const habilidades = ficha.habilidades.map((h) => `<details><summary>${esc(h.icone)} ${esc(h.nome)}</summary><small>Recarga: ${h.recarga} turno(s)${h.efeitos.length ? ` · ${h.efeitos.map((e) => esc(e.nome)).join(' · ')}` : ''}</small></details>`).join('');
     return `<style>
@@ -461,7 +464,7 @@ export function renderizarPainelReliquias(save, aba, st, { tutorialHtml = '', ar
         .rel-filtros-compactos label{display:grid;gap:1px;min-width:0}
         #modal-exp[data-tela="reliquias"] .exp-corpo .rel-filtros-compactos :is(label,span){font-size:11px!important;line-height:1.15}
         .rel-filtros-compactos select{background:#241c30;color:#fff4e5;border:1px solid #8e735d;border-radius:6px;min-height:32px;width:100%;min-width:0;padding:2px}
-        .rel-slot-ativo-label{display:none}
+        .rel-slot-selecionado-label{display:none}
         #modal-exp[data-tela="reliquias"] .exp-corpo .rel-alvo :is(h3,h4,p){font-size:13px!important;line-height:1.2}
         #modal-exp[data-tela="reliquias"] .exp-corpo .rel-alvo :is(label,small,.rel-alvo-stats span){font-size:11px!important;line-height:1.1}
         #modal-exp[data-tela="reliquias"] .exp-corpo .rel-picker-head :is(h3,p){font-size:12px!important;line-height:1.15}
