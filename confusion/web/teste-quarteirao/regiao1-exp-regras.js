@@ -701,9 +701,27 @@ export function pontuarOniricoParaFase(m, elementosFase = []) {
     vantagemMedia = soma / elementosFase.length;
   }
 
-  const forcaBase = nivel * 12 + (tier - 1) * 35 + (estrelas - 1) * 14;
+  // Raridade e estrelas diferenciam membros treinados; não fazem um recém-invocado
+  // contar como vários níveis de treino por si só. Mantém o peso original a partir do nível 10.
+  const treino = Math.min(1, nivel / 10);
+  const forcaBase = nivel * 12 + ((tier - 1) * 35 + (estrelas - 1) * 14) * treino;
   const score = Math.round(forcaBase * vantagemMedia * 100) / 100;
   return { score, forcaBase, vantagemMedia: Math.round(vantagemMedia * 100) / 100, elemento: el, nivel, tier, estrelas };
+}
+
+function nivelDeReferenciaAutoFormar(faseOuInimigos) {
+  const listas = Array.isArray(faseOuInimigos)
+    ? [faseOuInimigos]
+    : [faseOuInimigos?.inimigos, ...(Array.isArray(faseOuInimigos?.ondas) ? faseOuInimigos.ondas : [])];
+  let maior = 0;
+  for (const lista of listas) {
+    if (!Array.isArray(lista)) continue;
+    for (const inimigo of lista) {
+      const n = Number(Array.isArray(inimigo) ? inimigo[1] : inimigo?.nivel);
+      if (Number.isFinite(n) && n > maior) maior = n;
+    }
+  }
+  return maior;
 }
 
 export function autoFormarParaFase(save, faseOuInimigos, { aplicar = true, maxVagas = 4 } = {}) {
@@ -716,6 +734,9 @@ export function autoFormarParaFase(save, faseOuInimigos, { aplicar = true, maxVa
 
   const uidsDaColecao = new Set(equipe.map(m => m?.uid).filter(Boolean));
   const vistos = new Set();
+  // Usa as ondas reais, não o nível indicado na capa. É preferência, não trava:
+  // um elenco curto ainda pode preencher as vagas e tentar a fase.
+  const nivelPronto = Math.ceil(nivelDeReferenciaAutoFormar(faseOuInimigos) * 2 / 3);
   const candidatos = equipe
     .map((m, idx) => {
       if (!m) return null;
@@ -736,7 +757,9 @@ export function autoFormarParaFase(save, faseOuInimigos, { aplicar = true, maxVa
     .filter(Boolean);
 
   candidatos.sort((a, b) =>
-    b.prioridade - a.prioridade
+    Number(b.nivel >= nivelPronto) - Number(a.nivel >= nivelPronto)
+    || (a.nivel < nivelPronto && b.nivel < nivelPronto ? b.nivel - a.nivel : 0)
+    || b.prioridade - a.prioridade
     || Number(b.brilhante) - Number(a.brilhante)
     || b.score - a.score
     || b.nivel - a.nivel

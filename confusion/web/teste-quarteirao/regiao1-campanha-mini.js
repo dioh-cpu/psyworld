@@ -35,7 +35,7 @@ import { etapaTutorialInterativo, definirVitoriaTutorial11 } from './regiao1-tut
 
 import { renderPreviaFase, CSS_PREVIA_FASE, enquadrarRetratoPrevia } from './regiao1-campanha-mini-previa.js';
 
-import { CSS_EQUIPE_PREVIA_MINI, equipeDaPreviaMini, idsDaPreviaMini, prepararEquipeDaMini, renderEquipePreviaMini, vagasMudadasPreviaMini } from './regiao1-campanha-mini-equipe.js';
+import { avisoComposicaoPreviaMini, CSS_EQUIPE_PREVIA_MINI, equipeDaPreviaMini, idsDaPreviaMini, prepararEquipeDaMini, renderEquipePreviaMini, vagasMudadasPreviaMini } from './regiao1-campanha-mini-equipe.js';
 
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const pad2 = (n) => String(n).padStart(2, '0');
@@ -82,7 +82,9 @@ const COR_EL = {
 
 const CSS_CM = `
 #modal-campanha-mini.modal-bg{padding:0!important;z-index:55}
-#modal-campanha-mini.cm-equipe-aberta{display:none!important}
+#modal-campanha-mini.cm-equipe-aberta,
+body.cw-mini-arena-aberta #modal-campanha-mini,
+body.cw-mini-arena-aberta #modal-exp:has([data-refugio="1"]){display:none!important}
 #modal-campanha-mini .cm-shell{width:100vw;height:100dvh;max-width:100vw;max-height:100dvh;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);box-sizing:border-box;background:linear-gradient(180deg,rgba(14,9,24,.84),rgba(8,6,18,.95));background-size:cover;background-position:center;color:#fff3e7;display:flex;flex-direction:column;overflow:hidden}
 .cm-top{display:flex;align-items:center;gap:8px;padding:7px 14px;background:linear-gradient(180deg,rgba(24,13,36,.92),rgba(12,7,22,.96)),url('../../../assets/confusion/interface/kit-v2/cabecalho.png') center / 100% 100% no-repeat;border-bottom:1px solid rgba(243,194,122,.38);flex-shrink:0}
 .cm-top h3{margin:0;font-size:15px;color:#fde68a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 3px rgba(0,0,0,.85)}
@@ -315,7 +317,7 @@ function formatarPremiosChips(premios) {
   return chips.map((c) => `<span class="cm-tag">${esc(c)}</span>`).join('');
 }
 
-export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal, fecharModal, tela, batalhaBloqueando, atualizarHud }) {
+export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal, fecharModal, tela, batalhaBloqueando, atualizarHud: atualizarHudGeral }) {
   garantirEstilo();
   const modal = garantirModal();
   const titEl = modal.querySelector('#cm-titulo');
@@ -338,7 +340,19 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
   let voltarOrigem = null;
   let faseSelId = '1-1';
   let feedbackEquipeMini = null;
-  let resultadoOverlay = null;
+  let batalhaMiniEmCurso = false;
+  function sincronizarCamadaArena() {
+    if (batalhaMiniEmCurso && !tela.ativa()) batalhaMiniEmCurso = false;
+    document.body.classList.toggle('cw-mini-arena-aberta', batalhaMiniEmCurso && tela.aberta());
+  }
+  // A arena continua no mesmo nó ao minimizar, restaurar ou encerrar silenciosamente.
+  // Preservamos o histórico dos modais: ocultar nesta camada não é fechar o mapa.
+  const noArena = document.getElementById('tela-batalha');
+  if (noArena) new MutationObserver(sincronizarCamadaArena).observe(noArena, { attributes: true, attributeFilter: ['style'] });
+  function atualizarHud() {
+    atualizarHudGeral?.();
+    window.regiaoExp?.atualizarAvisosAcoes?.();
+  }
   // Só a Mini adota o HUD novo. A preferência de teste dura nesta aba e não entra no save.
   const CHAVE_HUD_MINI = 'cw_mini_hud_antigo';
   let previaHudMini302 = true;
@@ -460,6 +474,7 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
 
 
     const slots = equipeDaPreviaMini(save);
+    const avisoComposicao = avisoComposicaoPreviaMini(faseSel, slots, save.idle?.equipe);
     const idSlots = idsDaPreviaMini(slots).join('|');
     const feedback = feedbackEquipeMini?.save === save && feedbackEquipeMini.fase === faseSel.id && feedbackEquipeMini.idSlots === idSlots ? feedbackEquipeMini : null;
     const alturaTrilha = st.fasesStatus.length > 15 ? 254 : 210;
@@ -511,10 +526,11 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
         </div>
         ${!faseSel.escondida && faseSel.vencida && faseSel.desbloqueada && !ensino
           ? `<button type="button" class="cm-btn cm-antes-repetir" data-cm-repetir-antes="${esc(faseSel.id)}" aria-label="Repetição automática" aria-pressed="${repeticaoPreparada(faseSel.id, save)}" title="Só começa ao tocar em Lutar. Recomeça esta fase após cada vitória.">${textoRepeticaoAntes(repeticaoPreparada(faseSel.id, save))}</button>` : ''}
+        ${avisoComposicao ? `<p class="cm-box mut" id="cm-aviso-composicao" role="status">${esc(avisoComposicao)}</p>` : ''}
         <div class="cm-acoes">
           <button class="cm-btn" data-cm-formacao="1">🛡️ Formação</button>
           ${!faseSel.escondida ? `<button class="cm-btn" data-cm-rapida="${faseSel.id}" ${podeRapida ? '' : 'disabled'} title="${podeRapida ? 'Concluir instantaneamente (já tem 3★)' : 'Libera ao atingir 3★ nesta fase'}">⏩ Batalha rápida</button>` : ""}
-          ${typeof regrasExpansao.autoFormarParaFase === 'function' ? `<button class="cm-btn" data-cm-auto-formar="${faseSel.id}" aria-label="Auto formar para a fase, sem mínimos da Formação" title="Seleciona Oníricos para esta fase. Não usa os mínimos da Formação.">✨ Auto formar fase</button>` : ''}
+          ${typeof regrasExpansao.autoFormarParaFase === 'function' ? `<button class="cm-btn" data-cm-auto-formar="${faseSel.id}" ${avisoComposicao ? 'aria-describedby="cm-aviso-composicao"' : ''} aria-label="Auto formar para a fase, sem mínimos da Formação" title="Seleciona Oníricos para esta fase. Não usa os mínimos da Formação.">✨ Auto formar fase</button>` : ''}
           <button class="cm-btn pri full" data-cm-lutar="${faseSel.id}" ${faseSel.desbloqueada ? '' : 'disabled'}>${faseSel.escondida ? `⚔️ Entrar na onda ${faseSel.endless.inicio}` : "⚔️ Lutar"}</button>
         </div>
       </div>
@@ -750,8 +766,7 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
       rotuloProxima: 'Próxima fase →',
       onProxima: () => {
         faseSelId = proxId;
-        renderMapa();
-        iniciarLuta(proxId);
+        if (!iniciarLuta(proxId)) renderMapa();
       },
       podeRepetir: !res.primeiraDerrota && !pendencia,
       onRepetir: () => iniciarLuta(fase.id),
@@ -803,6 +818,7 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
     const arenaPanorama = previaHudMini302 && fase.capitulo === 1 && fase.tipo !== 'chefe' && !fase.arena
       ? 'assets/confusion/interface/batalha-v2/cap-01-panorama.webp'
       : null;
+    batalhaMiniEmCurso = true;
     tela.abrir({
       titulo: progEndless ? 'Endless Zone' : `Campanha Mini · ${fase.id}`,
       campanhaMini: true,
@@ -840,6 +856,7 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
       resultadoDireto: true,
       autoContinuar: (b) => Boolean(b.fim) && !tela.minimizada(),
       onFim: (venceu, _frac, _eraMin, resumo) => {
+        sincronizarCamadaArena();
         if (getSave() !== save || save.conta?.uid !== contaUidDaLuta) { pararRepeticao(); return; }
         const resumoFinal = resumo || { venceu: Boolean(venceu), todosVivos: false, classes: {}, elementos: {}, supremasUsadas: 0 };
         if (progEndless) {
@@ -875,6 +892,7 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
         mostrarResultado(fase, res, _eraMin, estatisticas, xpParticipantes);
       },
     });
+    sincronizarCamadaArena();
     return true;
   }
 
