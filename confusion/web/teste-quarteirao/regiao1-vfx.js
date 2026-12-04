@@ -1313,11 +1313,12 @@ async function tocarClipe(ctx, M, cfg, ev, src, A = null) {
   const time = emArea ? [...ctx.campo.querySelectorAll(`.un.${ladoArea}`)].filter((e) => e.isConnected) : [];
   const caixaEfeito = caixaDoClipe(src);
   const limitarMini = ctx.campanhaMini && !cfg.ocultarAtor && cfg.auraFinalEmMs == null;
-  const opacidade = limitarMini ? Math.min(cfg.opacidade ?? 1, emArea ? .64 : .76) : (cfg.opacidade ?? 1);
+  const cascalhoMini = limitarMini && ['cascalho_de_xistolim', 'cascalho_duplo_de_xistolim'].includes(ev.hab?.id);
+  const opacidade = limitarMini ? Math.min(cfg.opacidade ?? 1, cascalhoMini ? .52 : emArea ? .64 : .76) : (cfg.opacidade ?? 1);
   const medir = (grupo, vid) => {
     const prop = vid.videoHeight / vid.videoWidth || 9 / 16;
     const limitar = (larg) => limitarMini
-      ? limitarLarguraVfxMini(larg, prop, caixaEfeito, ctx.campo.clientWidth, ctx.campo.clientHeight, emArea)
+      ? limitarLarguraVfxMini(larg, prop, caixaEfeito, ctx.campo.clientWidth, ctx.campo.clientHeight, emArea) * (cascalhoMini ? .76 : 1)
       : larg;
     let x, larg, top;
     // Cobertura pela caixa real do efeito: em área, a caixa do time inteiro (das cabeças aos pés mais baixos, com margem); no suporte

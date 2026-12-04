@@ -41,7 +41,7 @@ import { CSS_MISSOES_NORMAIS, renderizarMissoesNormais, planoMissoesNormais } fr
 import { renderizarPainelTorres, tratarCliqueTorres } from './regiao1-torres-ui.js';
 import { renderResultadoPermanente } from './regiao1-invocacao-resultado-ui.js';
 import { renderizarPainelCalaboucos, tratarCliqueCalaboucos } from './regiao1-calaboucos-ui.js';
-import { renderizarPainelReliquias, tratarCliqueReliquias } from './regiao1-reliquias-ui.js';
+import { limparFiltrosBolsaReliquias, renderizarPainelReliquias, tratarCliqueReliquias } from './regiao1-reliquias-ui.js';
 import { resumoDomadorAtivoHtml, renderizarPainelDomadores, tratarCliqueDomadores } from './regiao1-domadores-ui.js';
 import { renderBalaoTutorialModo, renderGuiaJogadorNovo, tratarCliqueTutorialModo, marcarAlvoTutorial, setaTutorial } from './regiao1-tutoriais-modos.js';
 import { avancarTutorialInterativo, etapaTutorialInterativo, renderTutorialInterativo, instrucaoTutorialInterativo } from './regiao1-tutorial-interativo.js';
@@ -2049,7 +2049,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     } else if (!modal.classList.contains('aberto')) {
       historicoExp.length = 0;
     }
-    if (p === 'reliquias') Object.assign(reliquiasUi, { contextoEquipe: false, parte: null, elemento: null, focoReforco: null });
+    if (p === 'reliquias') limparFiltrosBolsaReliquias(reliquiasUi, { abrirGeral:true });
     origemPainelExp = p === 'descanso' ? 'campanha' : origem;
     painel = p; aba = PAINEIS[p]?.abas[a] ? a : 0; revendo = null; hvEstado = null; fichaUid = null; selEq = null; descPop = null; verCapaInv = false;
     fichaDiretaMini = p === 'equipe' && origem === 'campanhaMini' && Boolean(abrirFichaUid &&
@@ -2303,7 +2303,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       }
       if (dest === 'formacao') { abrirFormacao(); return; }
       if (PAINEIS[dest]) {
-        if (dest === 'reliquias') Object.assign(reliquiasUi, { contextoEquipe: false, parte: null, elemento: null, focoReforco: null });
+        if (dest === 'reliquias') limparFiltrosBolsaReliquias(reliquiasUi, { abrirGeral:true });
         if (painel === 'descanso' && dest !== 'descanso') origemPainelExp = 'descanso';
         painel = dest; aba = 0; fichaUid = null; selEq = null; verCapaInv = false; render(true); return;
       }

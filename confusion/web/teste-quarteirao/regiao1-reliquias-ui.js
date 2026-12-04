@@ -202,6 +202,11 @@ function focarControleReforco(raiz, id, qtd = null, { rolar = false } = {}) {
   alvo.focus({ preventScroll: true });
 }
 
+export function limparFiltrosBolsaReliquias(st, { abrirGeral = false } = {}) {
+  if (abrirGeral) st.contextoEquipe = false;
+  Object.assign(st, { parte:null, raridade:null, elemento:'todos', limite:0, focoReforco:null });
+}
+
 export function renderizarPainelReliquias(save, aba, st, { tutorialHtml = '', arteDoOnirico = null } = {}) {
   if (aba === 1) {
     const ess = essenciasDe(save);
@@ -310,6 +315,10 @@ export function renderizarPainelReliquias(save, aba, st, { tutorialHtml = '', ar
 
   const focoReforco = itens.find(it => it.id === st.focoReforco && equipadasPorId.get(it.id) === st.uid);
   const visiveis = focoReforco ? [focoReforco, ...itens.filter(it => it.id !== focoReforco.id)].slice(0, limite) : itens.slice(0, limite);
+  const ocultas = rel.bolsa.length - itens.length;
+  const filtrando = Boolean(st.parte || st.raridade || (filtroElemento && filtroElemento !== 'todos'));
+  const estadoBolsa = `<div class="rel-filtro" aria-label="Exibição da Bolsa"><small data-rel-contagem>Mostrando ${visiveis.length} de ${rel.bolsa.length} peças${ocultas > 0 ? ` · ${ocultas} fora dos filtros` : ''}.</small>
+    ${filtrando ? '<button type="button" class="btn-sec" data-rel-limpar-filtros="1">Limpar filtros</button>' : ''}</div>`;
   const listaHtml = visiveis.map((it) => {
     const acoesReforco = LOTES_REFORCO.map(n => {
       const plano = planoReforco(save, it.id, n);
@@ -335,7 +344,7 @@ export function renderizarPainelReliquias(save, aba, st, { tutorialHtml = '', ar
         · <span class="tag" style="color:${cor};border-color:${cor}">${esc(NOME_RAR[it.raridade] || it.raridade)}</span>
         · <span class="tag">${esc(NOME_ELEMENTO[it.elemento] || it.elemento)}</span>
         · <span style="color:#f1e7dd">${esc(CONJUNTOS_RELIQUIAS[it.conjunto]?.nome || it.conjunto)}</span>${donoUid ? ` · <span style="color:#4ade80;font-weight:700">✓ ${contexto && !equipadaNoAtual ? esc(col.find((m) => m.uid === donoUid)?.especie || 'Outro Onírico') : 'Equipada'}</span>` : ''}
-        <div style="color:#fde68a;font-weight:700;margin-top:3px">${esc(fmtAttr(it.principal?.attr, valorPrincipalReliquia(it)))}${secs ? ` <span style="color:#f1e7dd;font-weight:400">| ${esc(secs)}</span>` : ''}</div>
+        <div style="color:#fde68a;font-weight:700;margin-top:3px"><small>${donoUid ? 'Atributos da peça equipada' : 'Atributos ao equipar'}:</small> ${esc(fmtAttr(it.principal?.attr, valorPrincipalReliquia(it)))}${secs ? ` <span style="color:#f1e7dd;font-weight:400">| ${esc(secs)}</span>` : ''}</div>
         ${infoElemento}
       </div>
       <div style="display:flex;gap:5px;flex-wrap:wrap">
@@ -488,7 +497,7 @@ export function renderizarPainelReliquias(save, aba, st, { tutorialHtml = '', ar
         <div class="rel-formacao" role="group" aria-label="Oníricos na formação">${cardsFormacao}</div>
         ${selMembros}
         <div class="rel-filtros-visuais"><div class="rel-filtro" aria-label="Parte"><b>Parte</b>${filtrosParte}</div><div class="rel-filtro" aria-label="Elemento"><b>Elemento</b>${botoesEl}</div><div class="rel-filtro" aria-label="Raridade"><b>Raridade</b>${filtrosRar}</div></div>
-        ${filtrosCompactos}${dica}
+        ${filtrosCompactos}${estadoBolsa}${dica}
         ${areaFerramentas}
         ${listaHtml || '<p>Nenhuma relíquia corresponde aos filtros.</p>'}
         ${itens.length>limite ? `<button class="btn-sec" data-rel-mais="1">Mostrar mais (${itens.length - limite})</button>` : ''}
@@ -496,7 +505,7 @@ export function renderizarPainelReliquias(save, aba, st, { tutorialHtml = '', ar
   }
 
   return `<div class="bl">${botaoInvocar}${dica}${botaoFerramentas}${areaFerramentas}
-    ${selMembros}
+    ${selMembros}${estadoBolsa}
     ${listaHtml || '<p>Nenhuma relíquia na bolsa.</p>'}
     ${itens.length > limite ? `<button type="button" class="btn-sec" data-rel-mais="1">Mostrar mais (${itens.length - limite})</button>` : ''}
   </div>`;
@@ -515,6 +524,7 @@ export function tratarCliqueReliquias(d, { save, salvar, mostrarToast, render, s
     document.querySelector('#modal-exp [data-rel-toggle-ferramentas]')?.focus({ preventScroll: true });
     return true;
   }
+  if (d.relLimparFiltros) { limparFiltrosBolsaReliquias(st); render(true); return true; }
   if (d.relToggleGuia) { st.guiaAberto = !st.guiaAberto; render(); return true; }
   if (d.relToggleFontes) { st.fontesAberto = !st.fontesAberto; render(); return true; }
   if (d.relUid) {
