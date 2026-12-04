@@ -558,15 +558,96 @@ export function registrarOndaEndlessMini(save, faseId, onda, { fim = false } = {
   return true;
 }
 
-export function gerarOndaEndlessMini(fase, numero) {
+export const PANORAMAS_CAPITULO_DISPONIVEIS = Object.freeze([1, 2, 3, 4]);
+
+export function caminhoPanoramaCapitulo(capitulo) {
+  const cap = Math.floor(Number(capitulo) || 0);
+  if (!PANORAMAS_CAPITULO_DISPONIVEIS.includes(cap)) return null;
+  return `assets/confusion/interface/batalha-v2/cap-${String(cap).padStart(2, '0')}-panorama.webp`;
+}
+
+const POOL_ONIRICOS_CAPITULO = new Map(
+  CAPITULOS_CAMPANHA_MINI.map((cap) => {
+    const mapa = new Map();
+    for (const f of cap.fases) {
+      for (const onda of f.ondas || []) {
+        for (const [especie, , elemento, op = {}] of onda) {
+          if (op?.chefe) continue;
+          const forma = Math.max(1, Math.floor(Number(op?.forma) || 1));
+          const el = elemento || ELEMENTO_DA_ESPECIE[especie] || cap.elemento;
+          const chave = `${especie}#${forma}`;
+          if (!mapa.has(chave)) mapa.set(chave, Object.freeze({ especie, elemento: el, forma }));
+        }
+      }
+    }
+    return [cap.capitulo, Object.freeze([...mapa.values()])];
+  }),
+);
+
+// Pool oficial do capítulo: somente os elementos e as formas que aparecem nas fases dele.
+export function poolOniricosCapituloMini(capitulo) {
+  const cap = Math.max(1, Math.min(CAPITULOS_CAMPANHA_MINI.length, Math.floor(Number(capitulo) || 1)));
+  return POOL_ONIRICOS_CAPITULO.get(cap) || [];
+}
+
+export function elementosDoCapituloMini(capitulo) {
+  return [...new Set(poolOniricosCapituloMini(capitulo).map((item) => item.elemento))];
+}
+
+export function formasDoCapituloMini(capitulo) {
+  return [...new Set(poolOniricosCapituloMini(capitulo).map((item) => item.forma))].sort((a, b) => a - b);
+}
+
+// Gera uma onda aleatória da Endless (e do Idle AFK) usando somente oníricos,
+// elementos e formas que aparecem no capítulo da fase.
+export function gerarOndaEndlessMini(fase, numero, { rng = Math.random, quantidade = null, elemento = null } = {}) {
   const onda = Math.max(1, Math.floor(Number(numero) || 1));
-  const molde = fase.ondas[(onda - 1) % fase.ondas.length];
+  const cap = Math.max(1, Math.min(CAPITULOS_CAMPANHA_MINI.length, Math.floor(Number(fase?.capitulo) || 1)));
+  const molde = fase?.ondas?.length ? fase.ondas[(onda - 1) % fase.ondas.length] : null;
   const aumento = onda - 1;
-  // Degraus no nível e nos atributos, por cima da dificuldade do capítulo.
-  return molde.map(([especie, nv, elemento, op = {}]) => [especie, nv + aumento, elemento, {
-    ...op,
-    bonus: { ...op.bonus, hp: (op.bonus?.hp || 0) + aumento * .06, atk: (op.bonus?.atk || 0) + aumento * .04, def: (op.bonus?.def || 0) + aumento * .04 },
-  }]);
+
+  const poolBase = poolOniricosCapituloMini(cap);
+  const poolFiltrado = elemento ? poolBase.filter((item) => item.elemento === elemento) : poolBase;
+  const pool = poolFiltrado.length ? poolFiltrado : poolBase;
+
+  if (!pool.length && molde) {
+    return molde.map(([especie, nv, el, op = {}]) => [especie, nv + aumento, el, {
+      ...op,
+      bonus: { ...op.bonus, hp: (op.bonus?.hp || 0) + aumento * .06, atk: (op.bonus?.atk || 0) + aumento * .04, def: (op.bonus?.def || 0) + aumento * .04 },
+    }]);
+  }
+
+  const qtd = Math.max(1, Math.min(4, Math.floor(Number(quantidade) || molde?.length || 3)));
+  const disponiveis = [...pool];
+  const nivelPadrao = Math.max(1, Number(fase?.nivel) || CAPITULOS_CAMPANHA_MINI[cap - 1]?.faixaNivel?.[1] || 10);
+  const saida = [];
+
+  for (let i = 0; i < qtd; i++) {
+    const lista = disponiveis.length ? disponiveis : pool;
+    const raw = Number(rng());
+    const frac = Number.isFinite(raw) ? Math.min(0.999999, Math.max(0, raw)) : 0;
+    const idx = Math.floor(frac * lista.length);
+    const escolhido = disponiveis.length ? disponiveis.splice(idx, 1)[0] : lista[idx];
+    const nvMolde = molde?.[i]?.[1] ?? molde?.[0]?.[1] ?? nivelPadrao;
+    const opMolde = molde?.[i]?.[3] || {};
+    const bonusBase = opMolde.bonus || {};
+    saida.push([
+      escolhido.especie,
+      Math.max(1, nvMolde + aumento),
+      escolhido.elemento,
+      {
+        forma: escolhido.forma,
+        bonus: {
+          ...bonusBase,
+          hp: (bonusBase.hp || 0) + aumento * 0.06,
+          atk: (bonusBase.atk || 0) + aumento * 0.04,
+          def: (bonusBase.def || 0) + aumento * 0.04,
+        },
+      },
+    ]);
+  }
+
+  return saida;
 }
 
 // ---- Estado no save ----

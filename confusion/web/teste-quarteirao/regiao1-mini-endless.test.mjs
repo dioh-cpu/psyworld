@@ -1,8 +1,25 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { criarEstadoInicial, serializarEstado, desserializarEstado } from './regiao1-estado.js';
 import { criarBatalha, criarUnidade, atorAtual, executar, resumoBatalha } from './regiao1-estrategia-regras.js';
-import { CAPITULOS_CAMPANHA_MINI, campanhaMiniDe, gerarOndaEndlessMini, registrarOndaEndlessMini, progressoEndlessMini, statusCapitulo, batalhaRapidaCampanhaMini } from './regiao1-campanha-mini-regras.js';
+import {
+  CAPITULOS_CAMPANHA_MINI,
+  campanhaMiniDe,
+  gerarOndaEndlessMini,
+  registrarOndaEndlessMini,
+  progressoEndlessMini,
+  statusCapitulo,
+  batalhaRapidaCampanhaMini,
+  poolOniricosCapituloMini,
+  elementosDoCapituloMini,
+  formasDoCapituloMini,
+  caminhoPanoramaCapitulo,
+  PANORAMAS_CAPITULO_DISPONIVEIS,
+} from './regiao1-campanha-mini-regras.js';
+const RAIZ_REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
 const sec = '1-escondida';
 
 test('checkpoint só a cada dez ondas vencidas; recorde no fim e retomada sobrevivem ao reload', () => {
@@ -52,12 +69,44 @@ test('fluxo contínuo gera só a próxima onda, mantém aliados, supera 60 rodad
   assert.equal(b.fim,'derrota');
 });
 
-test('todos os capítulos geram encontros válidos além da onda dez mil', () => {
-  for (const cap of CAPITULOS_CAMPANHA_MINI) for(const m of [1,2,3]) {
-    const base = gerarOndaEndlessMini(cap.faseEscondida,m);
-    const alta = gerarOndaEndlessMini(cap.faseEscondida,m+10002);
-    assert.equal(base.length,alta.length);
-    assert.ok(alta.every((e,i)=>e[0]===base[i][0] && e[1]>base[i][1] && e[3].bonus.atk>base[i][3].bonus.atk));
+test('todos os capítulos geram ondas aleatórias válidas somente com elementos e formas do capítulo além da onda dez mil', () => {
+  for (const cap of CAPITULOS_CAMPANHA_MINI) {
+    const pool = poolOniricosCapituloMini(cap.capitulo);
+    const chavesPool = new Set(pool.map((p) => `${p.especie}#${p.forma}#${p.elemento}`));
+    const elsCap = new Set(elementosDoCapituloMini(cap.capitulo));
+    const formasCap = new Set(formasDoCapituloMini(cap.capitulo));
+    assert.ok(pool.length > 0, `Cap ${cap.capitulo} deve ter pool`);
+
+    const rngA = (() => { let i = 0; const v = [0.05, 0.35, 0.75, 0.15]; return () => v[i++ % v.length]; })();
+    const rngB = (() => { let i = 0; const v = [0.85, 0.55, 0.15, 0.95]; return () => v[i++ % v.length]; })();
+    const ondaA = gerarOndaEndlessMini(cap.faseEscondida, 1, { rng: rngA });
+    const ondaB = gerarOndaEndlessMini(cap.faseEscondida, 1, { rng: rngB });
+    assert.notDeepEqual(
+      ondaA.map((e) => `${e[0]}#${e[3].forma}`),
+      ondaB.map((e) => `${e[0]}#${e[3].forma}`),
+      `Cap ${cap.capitulo} deve variar aleatoriamente com rng diferente`,
+    );
+
+    for (const m of [1, 2, 3]) {
+      const base = gerarOndaEndlessMini(cap.faseEscondida, m, { rng: () => 0.25 });
+      const alta = gerarOndaEndlessMini(cap.faseEscondida, m + 10002, { rng: () => 0.25 });
+      assert.equal(base.length, alta.length);
+      for (let i = 0; i < alta.length; i++) {
+        const [esp, nv, el, op] = alta[i];
+        assert.ok(chavesPool.has(`${esp}#${op.forma}#${el}`), `Cap ${cap.capitulo}: ${esp} F${op.forma} (${el}) fora do pool do capítulo`);
+        assert.ok(elsCap.has(el));
+        assert.ok(formasCap.has(op.forma));
+        assert.ok(nv > base[i][1]);
+        assert.ok(op.bonus.atk > base[i][3].bonus.atk);
+      }
+    }
+    const pan = caminhoPanoramaCapitulo(cap.capitulo);
+    if (PANORAMAS_CAPITULO_DISPONIVEIS.includes(cap.capitulo)) {
+      assert.equal(pan, `assets/confusion/interface/batalha-v2/cap-${String(cap.capitulo).padStart(2, '0')}-panorama.webp`);
+      assert.ok(fs.existsSync(path.join(RAIZ_REPO, pan)), `Panorama ausente no disco: ${pan}`);
+    } else {
+      assert.equal(pan, null);
+    }
   }
 });
 

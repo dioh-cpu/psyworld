@@ -2722,6 +2722,9 @@ idleUI = criarControladorIdleUI({
     if (ligarAuto && mapaAtual?.id === mapaId) definirAutoCaca(true);
   },
   exportarSaveJson: () => serializarEstado(save),
+  tela: telaBatalha,
+  batalhaBloqueando,
+  atualizarHud: atualizarHudEstado,
 });
 
 // ---- API de inspeção e testes automatizados ----

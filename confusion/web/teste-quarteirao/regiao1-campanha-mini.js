@@ -18,7 +18,7 @@ import {
   bausDisponiveisCampanhaMini,
   coletarBausDisponiveisCampanhaMini,
   chancesPocaoVitoriaMini,
-  progressoEndlessMini, registrarOndaEndlessMini, gerarOndaEndlessMini,
+  progressoEndlessMini, registrarOndaEndlessMini, gerarOndaEndlessMini, caminhoPanoramaCapitulo,
   ESSENCIAS_PARES,
 } from './regiao1-campanha-mini-regras.js';
 import { botaoBauMini, itensDoBau, somarItensDoBau, mostrarBauMini, CSS_BAU_MINI } from './regiao1-bau-mini-ui.js';
@@ -817,14 +817,13 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
       brilhante: m.brilhante === true || m.shiny === true,
     }));
     const arenaUrl = fase.arena || `assets/confusion/interface/estrategia/reinos/${pad2(fase.capitulo)}/arena-chefe.webp`;
-    // Os panoramas da Mini colocam as duas fileiras no chão da pintura.
-    // As arenas explícitas e o Capítulo 1 mantêm o comportamento original.
-    const capituloComArenaNova = fase.capitulo === 2;
-    const arenaPanorama = fase.arena ? null
-      : capituloComArenaNova ? `assets/confusion/interface/batalha-v2/cap-${pad2(fase.capitulo)}-panorama.webp`
-      : previaHudMini302 && fase.capitulo === 1 && fase.tipo !== 'chefe'
-        ? 'assets/confusion/interface/batalha-v2/cap-01-panorama.webp'
-        : null;
+    // Os panoramas da Mini colocam as duas fileiras no chão da pintura, no
+    // enquadramento do Capítulo 1. Arenas explícitas mantêm seu cenário.
+    const panoramaCap = caminhoPanoramaCapitulo(fase.capitulo);
+    const arenaPanorama = fase.arena || !panoramaCap ? null
+      : fase.capitulo >= 2 ? panoramaCap
+      : previaHudMini302 && fase.tipo !== 'chefe' ? panoramaCap
+      : null;
     batalhaMiniEmCurso = true;
     tela.abrir({
       titulo: progEndless ? 'Endless Zone' : `Campanha Mini · ${fase.id}`,

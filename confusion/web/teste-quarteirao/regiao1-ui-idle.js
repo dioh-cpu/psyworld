@@ -56,7 +56,21 @@ import {
   resgatarLojaVoto,
   resumoEventosAtuais,
   registrarLogIdle,
+  resolverAbateAuto,
 } from './regiao1-idle.js';
+import {
+  CAPITULOS_CAMPANHA_MINI,
+  gerarOndaEndlessMini,
+  poolOniricosCapituloMini,
+  elementosDoCapituloMini,
+  formasDoCapituloMini,
+  caminhoPanoramaCapitulo,
+} from './regiao1-campanha-mini-regras.js';
+import { membrosFormacao } from './regiao1-exp-regras.js';
+import { arteDoIndividuo } from './regiao1-halloween-dados.js';
+import { prepararEquipeDaMini } from './regiao1-campanha-mini-equipe.js';
+import { mostrarResultadoBatalha } from './regiao1-resultado-ui.js';
+import { capturarXpDaBatalha, medirXpDaBatalha } from './regiao1-resultado-xp.js';
 import { fragmentosSonhoDe, ONDE_CONSEGUIR_FRAGMENTOS } from './regiao1-regras-sonho.js';
 import { NOME_ELEMENTO } from '../core.js';
 import { CHEFES_REVANCHE_CATALOGO, saldoFragmentosChefe } from './regiao1-revanche-regras.js';
@@ -551,78 +565,186 @@ export function criarControladorIdleUI(ctx) {
     $('btn-idle-tempo-real')?.classList.remove('ativo');
   }
 
-  // Áreas de caça do protótipo (cenários 16:9 em assets/confusion/interface/idle-areas/).
-  const AREAS_CACA_TEMPO_REAL = [
-    { id: 'fogo', nome: 'Fogo', areaFarm: 'farm-r1', fundo: '../../../assets/confusion/interface/idle-areas/fogo-area-16x9.webp' },
-    { id: 'planta', nome: 'Planta', areaFarm: 'farm-r1', fundo: '../../../assets/confusion/interface/idle-areas/planta-area-16x9.webp' },
-    { id: 'agua', nome: 'Água', areaFarm: 'farm-r1', fundo: '../../../assets/confusion/interface/idle-areas/agua-area-16x9.webp' },
-  ];
-  // O piloto não altera a lista/arte padrão; o endereço é o único opt-in.
-  const habilitarAguaPiloto = podeAbrirPilotoIdleAgua(window.location);
-  let rtAreaEscolhida = AREAS_CACA_TEMPO_REAL[0];
+  // Idle AFK baseado na Endless existente: ondas aleatórias infinitas somente com os
+  // elementos e formas do capítulo, no mesmo enquadramento da Campanha 1.
+  const pad2Cap = (n) => String(Math.max(1, Number(n) || 1)).padStart(2, '0');
+  let capituloIdleEscolhido = 1;
+  let idleEndlessAtivo = false;
+
+  function capituloIdleLiberado(save, cap) {
+    if (cap <= 1) return true;
+    const cm = save?.idle?.campanhaMini;
+    return Boolean(cm?.capitulosConcluidos?.[cap - 1]);
+  }
+
+  function abrirIdleEndless(capitulo = capituloIdleEscolhido) {
+    fecharIdleTempoReal({ salvarEstado: false });
+    if (ctx.batalhaBloqueando?.()) {
+      ctx.mostrarToast?.('Já existe uma batalha em andamento.');
+      return false;
+    }
+    if (!ctx.tela?.abrir) {
+      ctx.mostrarToast?.('Arena de batalha indisponível no momento.');
+      return false;
+    }
+    const save = ctx.getSave();
+    const idle = garantirEstadoIdle(save);
+    const capNum = Math.max(1, Math.min(CAPITULOS_CAMPANHA_MINI.length, Math.floor(Number(capitulo) || 1)));
+    if (!capituloIdleLiberado(save, capNum)) {
+      ctx.mostrarToast?.(`Conclua o Capítulo ${capNum - 1} na Campanha Mini para liberar este capítulo no Idle AFK.`);
+      return false;
+    }
+    capituloIdleEscolhido = capNum;
+    idle.capituloIdleAfk = capNum;
+    idle.modoTempoReal = true;
+    ctx.salvar?.();
+
+    const capInfo = CAPITULOS_CAMPANHA_MINI[capNum - 1];
+    const faseEndless = capInfo.faseEscondida;
+    const contaUidDaLuta = save.conta?.uid;
+    const aliados = membrosFormacao(idle).map(({ m, vaga }) => ({
+      ...prepararEquipeDaMini(m),
+      vaga,
+      arte: arteDoIndividuo(m),
+      brilhante: m.brilhante === true || m.shiny === true,
+    }));
+    const antesXp = capturarXpDaBatalha(save, aliados);
+    const ondasGeradas = new Map();
+    const gerarOnda = (numero) => {
+      const onda = gerarOndaEndlessMini(faseEndless, numero);
+      ondasGeradas.set(numero, onda);
+      return onda;
+    };
+
+    let ondasVencidas = 0;
+    const acumulado = { gold: 0, xp: 0, abates: 0, ovos: 0, doces: 0 };
+    const arenaUrl = `assets/confusion/interface/estrategia/reinos/${pad2Cap(capNum)}/arena-chefe.webp`;
+    const arenaPanorama = caminhoPanoramaCapitulo(capNum);
+
+    idleEndlessAtivo = true;
+    $('btn-idle-tempo-real')?.classList.add('ativo');
+
+    ctx.tela.abrir({
+      titulo: 'Idle AFK · Endless',
+      sub: `Cap. ${capNum} · ${capInfo.nome}`,
+      campanhaMini: true,
+      previaHudMini302: true,
+      arena: arenaUrl,
+      arenaPanorama,
+      aliados,
+      inimigos: gerarOnda(1),
+      endless: {
+        inicio: 1,
+        gerar: gerarOnda,
+        aoVencer: (numero) => {
+          if (ctx.getSave() !== save || save.conta?.uid !== contaUidDaLuta) return;
+          ondasVencidas++;
+          const inimigosOnda = ondasGeradas.get(numero) || [];
+          ondasGeradas.delete(numero);
+          for (const [especie, nivel, elemento] of inimigosOnda) {
+            const r = resolverAbateAuto(save, { especie, nivel, elemento }, Math.random, Date.now());
+            acumulado.gold += r.gold || 0;
+            acumulado.xp += r.xp || 0;
+            acumulado.abates += 1;
+            if (r.ovoDrop) acumulado.ovos += 1;
+            if (r.brilhante) ctx.mostrarToast?.(`✨ Você derrotou um ${especie} brilhante!`, 4200);
+          }
+          ctx.salvar?.();
+          atualizarHudIdle?.();
+          ctx.atualizarHud?.();
+        },
+      },
+      ritmo: 420,
+      regiao: capNum,
+      save,
+      auto: true,
+      resultadoDireto: true,
+      autoContinuar: (b) => Boolean(b.fim) && !ctx.tela.minimizada(),
+      onFim: (_venceu, _frac, _eraMin, resumo) => {
+        idleEndlessAtivo = false;
+        $('btn-idle-tempo-real')?.classList.remove('ativo');
+        if (ctx.getSave() === save && save.conta?.uid === contaUidDaLuta) {
+          const idleAtual = garantirEstadoIdle(save);
+          idleAtual.modoTempoReal = false;
+          ctx.salvar?.();
+          atualizarHudIdle?.();
+          ctx.atualizarHud?.();
+          window.regiaoExp?.atualizarGuildaAberta?.();
+          const xpParticipantes = medirXpDaBatalha(save, antesXp);
+          mostrarResultadoBatalha({
+            origem: 'idle-endless',
+            venceu: ondasVencidas > 0,
+            titulo: `Idle AFK · Cap. ${capNum} (${capInfo.nome})`,
+            subtitulo: `${ondasVencidas} onda(s) vencida(s) · ${acumulado.abates} abate(s)`,
+            save,
+            premios: {
+              gold: acumulado.gold,
+              xp: acumulado.xp,
+              ...(acumulado.ovos ? { ovos: acumulado.ovos } : {}),
+            },
+            xpParticipantes,
+            estatisticas: resumo?.estatisticas,
+            rotuloRepetir: '↻ Continuar Idle',
+            onRepetir: () => abrirIdleEndless(capNum),
+            rotuloVoltar: '🗺️ Capítulos',
+            onVoltar: () => abrirMenuCacaTempoReal(),
+          });
+        }
+      },
+    });
+    return true;
+  }
 
   function abrirMenuCacaTempoReal() {
     document.getElementById('menu-caca-tempo-real')?.remove();
+    const save = ctx.getSave();
     const focoAnterior = document.activeElement;
     const menu = document.createElement('div');
     menu.id = 'menu-caca-tempo-real';
     menu.setAttribute('role', 'dialog');
     menu.setAttribute('aria-modal', 'true');
     menu.setAttribute('aria-labelledby', 'menu-caca-tempo-real-titulo');
-    menu.style.cssText = 'position:fixed;inset:0;z-index:125;background:rgba(5,10,20,.88);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:16px;box-sizing:border-box;overflow:hidden;font:700 14px system-ui;color:#e0f2fe;';
+    menu.style.cssText = 'position:fixed;inset:0;z-index:125;background:rgba(5,10,20,.9);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px;box-sizing:border-box;overflow:hidden;font:700 14px system-ui;color:#e0f2fe;';
     const titulo = document.createElement('h2');
     titulo.id = 'menu-caca-tempo-real-titulo';
-    titulo.textContent = 'Onde caçar?';
+    titulo.textContent = 'Idle AFK · Endless por Capítulo';
     titulo.style.cssText = 'font-size:18px;font-weight:800;margin:0;flex:none;';
     const materiais = document.createElement('p');
-    materiais.textContent = `Após vencer a Mini 1-1, a patrulha ativa rende ${TEXTO_MATERIAIS_PATRULHA}.`;
-    materiais.style.cssText = 'text-align:center;margin:0;font-size:12px;flex:none;';
+    materiais.textContent = `Ondas aleatórias e infinitas somente com os elementos e formas do capítulo. ${TEXTO_MATERIAIS_PATRULHA}.`;
+    materiais.style.cssText = 'text-align:center;margin:0;font-size:12px;opacity:.9;flex:none;max-width:720px;';
     const linha = document.createElement('div');
     linha.className = 'cw-caca-areas';
-    linha.style.cssText = 'display:flex;flex-wrap:wrap;gap:12px;justify-content:center;min-height:0;width:100%;overflow-y:auto;overscroll-behavior:contain;padding:4px;box-sizing:border-box;';
-    for (const normal of AREAS_CACA_TEMPO_REAL) {
-      const piloto = habilitarAguaPiloto && normal.id === 'agua';
-      const area = piloto ? { ...normal, nome: 'Santuário das Marés de Vidro', fragmentos: true,
-        fundo: '../../../assets/confusion/interface/idle-areas/agua-piloto-preview.webp' } : normal;
+    linha.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fill,minmax(min(220px,42vw),1fr));gap:10px;min-height:0;width:min(980px,100%);overflow-y:auto;overscroll-behavior:contain;padding:4px;box-sizing:border-box;';
+
+    for (const cap of CAPITULOS_CAMPANHA_MINI) {
+      const liberado = capituloIdleLiberado(save, cap.capitulo);
+      const els = elementosDoCapituloMini(cap.capitulo).map((e) => NOME_ELEMENTO[e] || e).join(' · ');
+      const formas = formasDoCapituloMini(cap.capitulo).map((f) => `F${f}`).join('/');
+      const panoramaRel = caminhoPanoramaCapitulo(cap.capitulo);
+      const fallbackArena = `../../../assets/confusion/interface/estrategia/reinos/${pad2Cap(cap.capitulo)}/arena-chefe.webp`;
+      const panorama = panoramaRel ? `../../../${panoramaRel}` : fallbackArena;
       const card = document.createElement('button');
       card.type = 'button';
-      card.dataset.area = area.id;
-      card.style.cssText = `width:min(260px,38vw);border-radius:12px;border:2px solid #38bdf8;background:#0e1e3a;padding:6px;cursor:pointer;color:#e0f2fe;font:700 13px system-ui;`;
-      card.innerHTML = `<img src="${normal.fundo}" alt="" style="width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:8px;display:block"><div style="margin-top:6px">${area.nome}</div>`;
-      card.addEventListener('click', () => {
-        rtAreaEscolhida = area;
-        menu.remove();
-        if (!piloto) {
-          abrirIdleTempoReal();
-          return;
-        }
-        const manual = new URLSearchParams(window.location.search).get('idleAguaEquipe') === '1';
-        Promise.all([import('./regiao1-idle-agua-piloto.mjs'), manual ? import('./regiao1-idle-agua-equipe.mjs') : null])
-          .then(([{ criarTelaIdleTempoReal: criarTelaPiloto }, ferramentas]) => {
-          if (rtAreaEscolhida !== area) return;
-          if (!document.getElementById('cw-rt-agua-piloto-css')) {
-            const css = document.createElement('link');
-            css.id = 'cw-rt-agua-piloto-css';
-            css.rel = 'stylesheet';
-            css.href = './regiao1-idle-agua-piloto.css';
-            document.head.appendChild(css);
-          }
-          abrirIdleTempoReal(criarTelaPiloto, ferramentas);
-        }).catch(() => {
-          if (rtAreaEscolhida !== area) return;
-          rtAreaEscolhida = normal;
-          abrirIdleTempoReal();
+      card.dataset.area = `cap-${cap.capitulo}`;
+      card.dataset.capitulo = String(cap.capitulo);
+      card.disabled = !liberado;
+      card.style.cssText = `text-align:left;border-radius:12px;border:2px solid ${liberado ? '#38bdf8' : '#334155'};background:${liberado ? '#0e1e3a' : '#0b1222'};opacity:${liberado ? '1' : '.52'};padding:6px;cursor:${liberado ? 'pointer' : 'not-allowed'};color:#e0f2fe;font:700 12px system-ui;`;
+      card.innerHTML = `<img src="${panorama}" onerror="this.onerror=null;this.src='${fallbackArena}'" alt="" style="width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:8px;display:block"><div style="margin-top:6px;font-size:13px">${liberado ? '' : '🔒 '}Cap. ${cap.capitulo} · ${escMochila(cap.nome)}</div><div style="margin-top:2px;font-size:11px;font-weight:600;color:#bae6fd">${escMochila(els)}</div><div style="margin-top:2px;font-size:11px;font-weight:600;color:#fde68a">Formas: ${escMochila(formas)} · Ondas ∞</div>`;
+      if (liberado) {
+        card.addEventListener('click', () => {
+          menu.remove();
+          abrirIdleEndless(cap.capitulo);
         });
-      });
+      }
       linha.appendChild(card);
     }
+
     const voltar = document.createElement('button');
     voltar.type = 'button';
     voltar.textContent = 'Cancelar';
     voltar.style.cssText = 'flex:none;padding:8px 14px;border-radius:10px;border:1.5px solid #facc15;background:rgba(15,23,42,.92);color:#fde68a;font:800 12px system-ui;cursor:pointer;';
     const cancelar = () => {
       menu.remove();
-      // O Refúgio pode reconstruir o botão disparador antes de abrir o diálogo.
       const retorno = focoAnterior?.isConnected && focoAnterior !== document.body
         ? focoAnterior
         : document.querySelector('#modal-exp.aberto [data-desc-ir="idle"]');
@@ -635,7 +757,7 @@ export function criarControladorIdleUI(ctx) {
         e.stopPropagation();
         cancelar();
       } else if (e.key === 'Tab') {
-        const primeiro = linha.querySelector('button');
+        const primeiro = linha.querySelector('button:not(:disabled)');
         if ((!e.shiftKey && document.activeElement === voltar) || (e.shiftKey && document.activeElement === primeiro)) {
           e.preventDefault();
           (e.shiftKey ? voltar : primeiro)?.focus();
@@ -646,9 +768,7 @@ export function criarControladorIdleUI(ctx) {
     css.textContent = `
       #menu-caca-tempo-real button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
       @media (orientation: landscape) and (max-width: 800px) {
-        #menu-caca-tempo-real .cw-caca-areas { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)); }
-        #menu-caca-tempo-real .cw-caca-areas > button { width: 100% !important; min-width: 0; }
-        #menu-caca-tempo-real .cw-caca-areas > button > img { max-height: 31dvh; }
+        #menu-caca-tempo-real .cw-caca-areas { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
         #menu-caca-tempo-real > button { min-height: 44px; }
       }
     `;
@@ -657,119 +777,8 @@ export function criarControladorIdleUI(ctx) {
     voltar.focus({ preventScroll: true });
   }
 
-  function abrirIdleTempoReal(criarTela = criarTelaIdleTempoReal, ferramentas = null) {
-    fecharIdleTempoReal({ salvarEstado: false });
-    garantirCssTempoReal();
-    rtAguaManual = Boolean(ferramentas && criarTela !== criarTelaIdleTempoReal && habilitarAguaPiloto);
-    // No opt-in manual, nem a preparação nem a saída alteram a conta.
-    const save = rtAguaManual ? structuredClone(ctx.getSave()) : ctx.getSave();
-    const idle = garantirEstadoIdle(save);
-    if (!rtAguaManual) {
-      idle.modoTempoReal = true;
-      ctx.salvar?.();
-    }
-    $('btn-idle-tempo-real')?.classList.add('ativo');
-
-    const overlay = document.createElement('div');
-    overlay.id = 'overlay-idle-tempo-real';
-    overlay.style.cssText = 'position:fixed;inset:0;z-index:120;background:#0b1322;';
-    const palco = document.createElement('div');
-    palco.id = 'palco-idle-tempo-real';
-    palco.style.cssText = 'width:100%;height:100%;';
-    const btnVoltar = document.createElement('button');
-    btnVoltar.id = 'btn-fechar-idle-tempo-real';
-    btnVoltar.type = 'button';
-    const buscarDockIdle = () => document.querySelector('#modal-exp.aberto [data-refugio="1"] [data-desc-ir="idle"]');
-    const buscarAtalhoGuilda = () => document.querySelector('#modal-exp.aberto[data-tela="guilda"] [data-desc-ir="idle"]');
-    const fecharCampo = () => {
-      fecharIdleTempoReal({ salvarEstado: true });
-      window.regiaoExp?.atualizarGuildaAberta?.();
-      const retorno = document.body.classList.contains('bloqueio-paisagem')
-        ? $('btn-forcar-paisagem') : buscarAtalhoGuilda() || buscarDockIdle() || $('btn-idle-tempo-real');
-      retorno?.focus({ preventScroll: true });
-    };
-    btnVoltar.className = 'cw-rt-voltar';
-    btnVoltar.textContent = buscarAtalhoGuilda() ? '← Voltar à Guilda' : buscarDockIdle() ? '← Voltar ao Refúgio' : '← Voltar';
-    btnVoltar.addEventListener('click', fecharCampo);
-    rtTeclado = new AbortController();
-    window.addEventListener('keydown', (e) => {
-      if (e.key !== 'Escape') return;
-      e.preventDefault();
-      e.stopPropagation();
-      fecharCampo();
-    }, { capture: true, signal: rtTeclado.signal });
-    // Em retrato o aviso global bloqueia o campo, mas ainda precisa oferecer a saída.
-    const voltarEmRetrato = document.createElement('button');
-    voltarEmRetrato.id = 'btn-voltar-idle-retrato';
-    voltarEmRetrato.type = 'button';
-    voltarEmRetrato.className = 'cw-rt-voltar cw-rt-voltar--retrato';
-    voltarEmRetrato.textContent = btnVoltar.textContent;
-    voltarEmRetrato.addEventListener('click', fecharCampo);
-    $('aviso-girar')?.appendChild(voltarEmRetrato);
-    overlay.append(btnVoltar, palco);
-    document.body.appendChild(overlay);
-    rtOverlay = overlay;
-    btnVoltar.focus({ preventScroll: true });
-
-    const nvArea = Math.max(1, Number(idle.jogador?.nivel) || 5);
-    const areaFarm = obterAreaFarm(rtAreaEscolhida.areaFarm);
-    const zonas = Array.isArray(areaFarm?.zonasSpawn) ? areaFarm.zonasSpawn : [];
-    const pos = (i) => ({ x: Number(zonas[i]?.x) || 20, z: Number(zonas[i]?.y ?? zonas[i]?.z) || 12 });
-    const inimigos = [
-      { uid: 'rt-i0', especie: 'Fanalino', nivel: nvArea, elemento: 'fogo', ...pos(1), hp: 35, hpMax: 35 },
-      { uid: 'rt-i1', especie: 'Fanalino', nivel: nvArea, elemento: 'fogo', ...pos(4), hp: 40, hpMax: 40 },
-    ];
-    rtEstado = criarLoopIdleTempoReal(save, { inimigos, area: areaFarm });
-    const manual = rtAguaManual ? ferramentas.prepararApresentacaoAguaQA(idle,inimigos) : null;
-    rtTela = criarTela({ raiz: palco, duracoesCooldown: COOLDOWNS,
-      ...(manual ? { obterApresentacao: manual.obterApresentacao } : {}) });
-    rtTela.definirArea?.({ ...(obterAreaFarm(rtAreaEscolhida.areaFarm) || {}), ...rtAreaEscolhida });
-    // A patrulha é sempre a entrada padrão. O controle manual só existe
-    // dentro de Água no ambiente piloto, sem pedir outra opção no endereço.
-    if (criarTela !== criarTelaIdleTempoReal && habilitarAguaPiloto && rtAreaEscolhida.id === 'agua') {
-      const alternar = document.createElement('button');
-      alternar.type = 'button';
-      alternar.className = 'cw-rt-agua-alternar';
-      alternar.textContent = manual ? 'Voltar à patrulha automática' : 'Explorar com a equipe';
-      alternar.addEventListener('click', async () => {
-        if (manual) {
-          abrirIdleTempoReal(criarTela);
-          rtOverlay?.querySelector('.cw-rt-agua-alternar')?.focus({ preventScroll: true });
-          return;
-        }
-        alternar.disabled = true;
-        try {
-          const equipePiloto = await import('./regiao1-idle-agua-equipe.mjs');
-          if (rtOverlay !== overlay) return;
-          fecharIdleTempoReal({ salvarEstado: true });
-          abrirIdleTempoReal(criarTela, equipePiloto);
-        } catch {
-          if (rtOverlay !== overlay) return;
-          alternar.disabled = false;
-          alternar.textContent = 'Tentar abrir a exploração';
-        }
-      });
-      overlay.append(alternar);
-    }
-    if (manual) {
-      manual.mostrar(rtTela,rtEstado);
-      ferramentas.ligarControleAguaQA(overlay,tecla=>{
-        if (manual.mover(tecla) && rtTela && rtEstado) manual.mostrar(rtTela,rtEstado);
-      }, { signal: rtTeclado.signal });
-      return;
-    }
-    rtTela.atualizar(rtEstado);
-
-    rtTimer = setInterval(() => {
-      if (!rtEstado || !rtTela) return;
-      const r = avancarLoopIdleTempoReal(ctx.getSave(), rtEstado, { abaVisivel: !document.hidden, passoMs: PASSO_MS });
-      rtTela.atualizar(rtEstado);
-      if (r.abatesNoPasso > 0) {
-        for (const rec of r.recompensas || []) if (rec?.brilhante) ctx.mostrarToast?.(`✨ Você derrotou um ${rec.especie} brilhante!`, 4200);
-        ctx.salvar?.();
-        atualizarHudIdle?.();
-      }
-    }, PASSO_MS);
+  function abrirIdleTempoReal(capitulo = capituloIdleEscolhido) {
+    return abrirIdleEndless(typeof capitulo === 'number' ? capitulo : capituloIdleEscolhido);
   }
 
   const btnAutoBase = $('btn-autocaca');
@@ -777,7 +786,7 @@ export function criarControladorIdleUI(ctx) {
     const btnRt = document.createElement('button');
     btnRt.id = 'btn-idle-tempo-real';
     btnRt.type = 'button';
-    btnRt.textContent = '⚡ Idle em tempo real';
+    btnRt.textContent = '⚡ Idle AFK · Endless';
     btnRt.style.cssText = 'padding:9px 12px;border-radius:10px;border:2px solid #38bdf8;background:rgba(14,30,58,.92);color:#e0f2fe;font:800 12px system-ui;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.5);';
     btnRt.addEventListener('click', () => {
       if (rtOverlay) fecharIdleTempoReal({ salvarEstado: true });
@@ -792,9 +801,10 @@ export function criarControladorIdleUI(ctx) {
   window.regiaoIdleTempoReal = {
     escolherArea: escolherAreaTempoReal,
     abrir: abrirIdleTempoReal,
+    abrirCapitulo: abrirIdleEndless,
     fechar: fecharIdleTempoReal,
-    ativo: () => Boolean(rtOverlay),
-    estado: () => rtEstado,
+    ativo: () => Boolean(idleEndlessAtivo || rtOverlay),
+    estado: () => ({ capitulo: capituloIdleEscolhido, endless: true, ativo: idleEndlessAtivo }),
   };
 
   // ---- Codex Onírico ----
@@ -1819,15 +1829,22 @@ export function criarControladorIdleUI(ctx) {
     atualizarHudIdle();
     sincronizarSaldosENiveisHud(save);
   }
+  function contextoAfkDoCapitulo(save) {
+    const idle = garantirEstadoIdle(save);
+    const capNum = Math.max(1, Math.min(CAPITULOS_CAMPANHA_MINI.length, Math.floor(Number(idle.capituloIdleAfk || capituloIdleEscolhido) || 1)));
+    const capInfo = CAPITULOS_CAMPANHA_MINI[capNum - 1];
+    const pool = poolOniricosCapituloMini(capNum);
+    const nvMed = capInfo?.faixaNivel ? Math.round((capInfo.faixaNivel[0] + capInfo.faixaNivel[1]) / 2) : 6;
+    const especie = pool.length ? pool[Math.floor(Math.random() * pool.length)].especie : 'Tatuveludo';
+    return { nvMed, especie, capNum };
+  }
   function verificarGanhoOffline(forcar = false) {
     const save = ctx.getSave();
-    const mapa = ctx.getMapaAtual();
-    const ws = selvagensDaArea(mapa);
-    const nvMed = ws.length ? Math.round(ws.reduce((a, b) => a + b.nivel, 0) / ws.length) : 6;
+    const { nvMed, especie } = contextoAfkDoCapitulo(save);
     const resumo = calcularGanhoOffline(save, nvMed);
     if (!resumo && !forcar) return;
     if (!resumo) return;
-    ganhoOfflinePendente = { resumo, especie: ws[0]?.especie || 'Cervomusgo' };
+    ganhoOfflinePendente = { resumo, especie };
     $('afk-detalhe').innerHTML = `
       <b>Tempo fora:</b> ${Math.floor(resumo.minutos / 60)}h ${resumo.minutos % 60}m<br>
       ⚔️ Abates estimados: <b>${resumo.abates}</b> · 🎟️ Passe: <b>+${resumo.xpPasseBruto ?? resumo.abates} XP</b> (1 XP/abate, sujeito à cota)<br>
@@ -1838,10 +1855,8 @@ export function criarControladorIdleUI(ctx) {
   }
   function liquidarSegundoPlano({ avisar = false } = {}) {
     const save = ctx.getSave();
-    const mapa = ctx.getMapaAtual();
-    const ws = selvagensDaArea(mapa);
-    const nvMed = ws.length ? Math.round(ws.reduce((a, b) => a + b.nivel, 0) / ws.length) : 6;
-    const res = liquidarPeriodoIdle(save, { nivelArea: nvMed, especiePadrao: ws[0]?.especie || 'Cervomusgo' });
+    const { nvMed, especie } = contextoAfkDoCapitulo(save);
+    const res = liquidarPeriodoIdle(save, { nivelArea: nvMed, especiePadrao: especie });
     if (res && !res.jaPago) {
       registrarLogIdle(garantirEstadoIdle(save), `⏱️ Segundo plano: +${res.abates} abates, +${res.gold}g, +${res.xpPasseGanho} XP Passe`, 'farm');
       avisosAfk.set(save, acumularAvisoAfk(avisosAfk.get(save), res));
