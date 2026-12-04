@@ -1,6 +1,9 @@
-import { CONJUNTOS_RELIQUIAS, PARTES_RELIQUIA } from './regiao1-reliquias-regras.js';
+import { CONJUNTOS_RELIQUIAS, PARTES_RELIQUIA, valorPrincipalNoNivel, valorPrincipalReliquia } from './regiao1-reliquias-regras.js';
 import { candidatasFusaoReliquias, fundirReliquias, RECEITAS_FUSAO_RELIQUIAS, saldoMoedasFusaoReliquias, ouroADevolverNaFusao } from './regiao1-fusao-reliquias.js';
 import { NOME_ELEMENTO } from '../core.js';
+import { LOTES_REFORCO, planoReforco, reforcarReliquiaLote } from './regiao1-reforco-lote.js';
+import { exibirReforcoReliquia } from './regiao1-reforco-lote-ui.js';
+import { previaEquipamentoMini } from './regiao1-ficha-equip-mini.js';
 
 const nomes = { comum: 'Comum', incomum: 'Incomum', rara: 'Rara', epica: 'Épica', lendaria: 'Lendária', mitica: 'Mítica' };
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -14,7 +17,83 @@ const arte = (it, rar = it?.raridade) => {
 };
 const blocoPrevia = (titulo, texto, it, rar) => `${arte(it, rar)}<div><span class="rf-eyebrow">Resultado da Forja</span><strong>${esc(titulo)}</strong><small>${esc(texto)}</small></div>`;
 
-export function abrirFusaoReliquias({ save, salvar, render, getSave = () => save }) {
+function montarReforcoNaForja(dlg, { save, salvar, render, getSave, reforco }) {
+  const { id, uid, fmtAttr, origem } = reforco;
+  const encontrar = () => {
+    if (getSave() !== save) return null;
+    const rel = save.idle?.reliquias;
+    const item = rel?.bolsa?.find(x => x.id === id);
+    if (!item || (uid && rel.equipadas?.[uid]?.[item.parte] !== id)) return null;
+    return item;
+  };
+  if (!encontrar()) return;
+  dlg.dataset.rfModo = 'reforco';
+  const css = dlg.querySelector('style');
+  dlg.replaceChildren(css);
+  dlg.insertAdjacentHTML('beforeend', `
+    <header><div><span class="rf-eyebrow">Oficina de Relíquias · Reforço</span><h2 id="rel-fusao-titulo">Forja Escarlate</h2></div><button type="button" data-rf-sair autofocus>Fechar</button></header>
+    <div class="rf-layout">
+      <section class="rf-stage" aria-label="Relíquia na bancada"><div class="rf-preview" data-rf-ref-peca></div></section>
+      <section class="rf-vault" aria-label="Opções de reforço"><div data-rf-ref-opcoes></div></section>
+    </div>`);
+  const peca = dlg.querySelector('[data-rf-ref-peca]');
+  const opcoes = dlg.querySelector('[data-rf-ref-opcoes]');
+  function atualizar() {
+    const item = encontrar();
+    if (!item) {
+      opcoes.innerHTML = '<p role="status">Esta relíquia já não está disponível. Nenhum ouro foi gasto.</p>';
+      return;
+    }
+    const nv = item.reforco || 0;
+    const attr = item.principal?.attr;
+    const nome = `${parte(item)} +${nv}`;
+    const ultimo = planoReforco(save, id, 1);
+    const proximo = ultimo.ouro == null ? 'Nível máximo atingido.' :
+      `Próximo nível +${nv + 1}: ${fmtAttr(attr, valorPrincipalNoNivel(attr, item.raridade, nv + 1))}`;
+    const titular = uid || Object.entries(save.idle.reliquias.equipadas || {})
+      .find(([, slots]) => slots?.[item.parte] === id)?.[0];
+    const membro = save.idle.equipe?.find(x => x.uid === titular);
+    const efetivo = membro && previaEquipamentoMini(save, membro);
+    peca.innerHTML = `${arte(item)}<div><span class="rf-eyebrow">Relíquia selecionada</span><strong>${esc(nome)}</strong><small>${esc(nomes[item.raridade] || item.raridade)} · ${esc(descrever(item))}</small></div>`;
+    const lotes = LOTES_REFORCO.map(n => {
+      const plano = planoReforco(save, id, n);
+      return `<button type="button" data-rf-ref-lote="${n}" ${plano.ouro == null ? 'disabled' : ''} title="${esc(plano.motivo || 'Fortalecer relíquia')}">+${n}${plano.ouro == null ? '' : ` · ${plano.ouro.toLocaleString('pt-BR')} ouro`}</button>`;
+    }).join('');
+    opcoes.innerHTML = `
+      <h3>Melhorar ${esc(nome)}</h3>
+      <p data-rf-ref-atual>Atributo atual: ${esc(fmtAttr(attr, valorPrincipalReliquia(item)))}</p>
+      <p data-rf-ref-previa>${esc(proximo)}</p>
+      <p data-rf-ref-saldo>Saldo: ${(Number(save.recompensas?.gold) || 0).toLocaleString('pt-BR')} ouro</p>
+      <div class="rf-recipe" role="group" aria-label="Lotes de reforço">${lotes}</div>
+      ${efetivo ? `<p data-rf-ref-onirico>Na Mini, ${esc(membro.especie)}: HP ${efetivo.hp.total} · ATQ ${efetivo.atk.total} · DEF ${efetivo.def.total}</p>` : ''}`;
+  }
+  dlg.addEventListener('click', e => {
+    const botao = e.target.closest('button');
+    if (!botao) return;
+    if (botao.hasAttribute('data-rf-sair')) { dlg.close(); return; }
+    if (!botao.dataset.rfRefLote || document.querySelector('dialog[data-rel-ref-feedback][open]')) return;
+    if (!encontrar()) { atualizar(); return; }
+    const qtd = Number(botao.dataset.rfRefLote);
+    const r = reforcarReliquiaLote(save, id, qtd);
+    if (r.ok) { salvar(); render(); atualizar(); }
+    exibirReforcoReliquia(r, fmtAttr, () => {
+      const salvo = opcoes.querySelector(`button[data-rf-ref-lote="${qtd}"]:not(:disabled)`);
+      (salvo || dlg.querySelector('[data-rf-sair]'))?.focus({ preventScroll:true });
+    });
+  });
+  dlg.addEventListener('close', () => {
+    dlg.remove();
+    const alvo = origem?.isConnected ? origem :
+      [...document.querySelectorAll('#modal-exp [data-rel-melhorar], #modal-exp [data-eq-reliquias-uid]')].find(el =>
+        el.dataset.relMelhorar === id || (uid && el.dataset.eqReliquiasUid === uid && el.dataset.eqReliquiasParte === encontrar()?.parte));
+    (alvo || document.getElementById('exp-fechar'))?.focus({ preventScroll:true });
+  }, { once: true });
+  atualizar();
+  document.body.append(dlg);
+  dlg.showModal();
+}
+
+export function abrirFusaoReliquias({ save, salvar, render, getSave = () => save, reforco = null }) {
   if (document.querySelector('#rel-fusao-dialog')) return;
   const dlg = document.createElement('dialog');
   dlg.id = 'rel-fusao-dialog';
@@ -31,6 +110,9 @@ export function abrirFusaoReliquias({ save, salvar, render, getSave = () => save
     #rel-fusao-dialog .rf-stage,#rel-fusao-dialog .rf-vault{min-width:0;padding:clamp(10px,2vw,20px)}
     #rel-fusao-dialog .rf-stage{background:linear-gradient(#22101a35,#190d16d9 66%,#24131b 100%),url(../../../assets/confusion/interface/reliquias/forja-escarlate-v2.webp) center top/cover,#24131b;display:grid;align-content:start;gap:10px}
     #rel-fusao-dialog .rf-vault{background:#1e1321}
+    #rel-fusao-dialog[data-rf-modo="reforco"] .rf-stage{min-height:145px}
+    #rel-fusao-dialog [data-rf-ref-opcoes]{display:grid;gap:8px}
+    #rel-fusao-dialog [data-rf-ref-opcoes] h3{margin:0;color:#ffe2b9}
     #rel-fusao-dialog .rf-recipe{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-weight:700}
     #rel-fusao-dialog .rf-note{font-size:12px;color:#eccebd;text-shadow:0 1px 4px #000}
     #rel-fusao-dialog button,#rel-fusao-dialog select{min-height:44px;max-width:100%;padding:5px 12px;border:1px solid #ac7659;border-radius:8px;background:#38202a;color:#fff1df;font:inherit;cursor:pointer}
@@ -79,6 +161,7 @@ export function abrirFusaoReliquias({ save, salvar, render, getSave = () => save
   </div>
   <p data-rf-confirmacao hidden>Esta tentativa tem <strong>50% de chance</strong>. As <strong>10 Lendárias e 5.000 moedas de calabouço serão consumidas, mesmo se a fusão falhar</strong>. Só o ouro já gasto em reforço volta.</p>
   <footer><p role="status" data-rf-status></p><button type="button" data-rf-nova hidden>Nova fusão</button><button type="button" data-rf-voltar hidden>Rever seleção</button><button type="button" data-rf-fundir disabled>Fundir</button><button type="button" data-rf-confirmar hidden>Confirmar: 10 Lendárias + 5.000 moedas</button></footer>`;
+  if (reforco) return montarReforcoNaForja(dlg, { save, salvar, render, getSave, reforco });
   const seletor = dlg.querySelector('[data-rf-receita]');
   const lista = dlg.querySelector('[data-rf-lista]');
   const previa = dlg.querySelector('[data-rf-previa]');

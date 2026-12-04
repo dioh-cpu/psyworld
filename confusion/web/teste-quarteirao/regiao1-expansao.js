@@ -41,7 +41,7 @@ import { CSS_MISSOES_NORMAIS, renderizarMissoesNormais, planoMissoesNormais } fr
 import { renderizarPainelTorres, tratarCliqueTorres } from './regiao1-torres-ui.js';
 import { renderResultadoPermanente } from './regiao1-invocacao-resultado-ui.js';
 import { renderizarPainelCalaboucos, tratarCliqueCalaboucos } from './regiao1-calaboucos-ui.js';
-import { limparFiltrosBolsaReliquias, renderizarPainelReliquias, tratarCliqueReliquias } from './regiao1-reliquias-ui.js';
+import { abrirForjaReforco, limparFiltrosBolsaReliquias, renderizarPainelReliquias, tratarCliqueReliquias } from './regiao1-reliquias-ui.js';
 import { resumoDomadorAtivoHtml, renderizarPainelDomadores, tratarCliqueDomadores } from './regiao1-domadores-ui.js';
 import { renderBalaoTutorialModo, renderGuiaJogadorNovo, tratarCliqueTutorialModo, marcarAlvoTutorial, setaTutorial } from './regiao1-tutoriais-modos.js';
 import { avancarTutorialInterativo, etapaTutorialInterativo, renderTutorialInterativo, instrucaoTutorialInterativo } from './regiao1-tutorial-interativo.js';
@@ -2200,7 +2200,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       return;
     }
     if (tratarCliqueReliquias(d, {
-      save: save(), salvar, mostrarToast, render, st: reliquiasUi,
+      save: save(), salvar, mostrarToast, render, st: reliquiasUi, getSave, origem: t,
       focarItem: (id) => modal.querySelector(`button[data-rel-eq="${CSS.escape(id)}"]`)?.focus(),
     })) return;
     if (tratarCliqueDomadores(d, {
@@ -2366,6 +2366,14 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     if (Date.now() - (window.__eqArrastou || 0) < 300 && d.eqVaga !== undefined) return;
     const qtdPocao = d.eqPocao && t.closest('.eq-pocao-lote')?.querySelector('[data-eq-pocao-qtd]');
     if (qtdPocao && !qtdPocao.reportValidity()) return;
+    if (d.eqReliquiasUid && d.eqReliquiasParte) {
+      const estado = save();
+      const id = estado.idle?.reliquias?.equipadas?.[d.eqReliquiasUid]?.[d.eqReliquiasParte];
+      if (id && estado.idle.reliquias.bolsa?.some(peca => peca.id === id)) {
+        abrirForjaReforco(id, { save: estado, salvar, render, getSave, uid: d.eqReliquiasUid, origem: t });
+        return;
+      }
+    }
     if (tocarEquipe(d, t)) {
       render();
       if (d.fichaFechar) modal.querySelector('.eq-col.em-foco .eq-col-ficha')?.focus({ preventScroll: true });
