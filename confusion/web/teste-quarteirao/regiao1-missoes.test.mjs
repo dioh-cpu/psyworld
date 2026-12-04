@@ -515,3 +515,88 @@ test('Mini libera uma secundária e avisa cada etapa uma vez; painel e save mant
     assert.doesNotMatch(renderizarPainelMissoes(rec,1,{st:{selId:id}}),/data-mis-par-resgatar="par_1_1"/);
   } finally { registrarAvisosParalelas(null); }
 });
+
+function montarResultadoSecundaria(t, { outras = false } = {}) {
+  const nos = new Map();
+  const rodape = [];
+  const elemento = () => ({
+    dataset: {}, classList: { contains: () => false },
+    eventos: {},
+    addEventListener(tipo, f) { this.eventos[tipo] = f; },
+    remove() { nos.delete(this.id); },
+    querySelector(sel) {
+      if (sel === '.rb-bts') {
+        rodape.length = 0;
+        return { prepend: (botao) => rodape.unshift(botao) };
+      }
+      return { focus() {} };
+    },
+  });
+  const inserir = (el) => nos.set(el.id, el);
+  t.mock.method(globalThis, 'setInterval', () => { assert.fail('Resultado de missão não deve ativar batalha automática'); });
+  const anteriores = { document: globalThis.document, localStorage: globalThis.localStorage, window: globalThis.window };
+  globalThis.window = {};
+  globalThis.document = { createElement: elemento, getElementById: (id) => nos.get(id), head: { appendChild: inserir }, body: { appendChild: inserir } };
+  globalThis.localStorage = { getItem: () => '1' }; // preferência da Mini já ativa
+  t.after(() => {
+    for (const [chave, valor] of Object.entries(anteriores)) {
+      if (valor === undefined) delete globalThis[chave]; else globalThis[chave] = valor;
+    }
+  });
+  const save = novoSave();
+  save.idle.campanhaMini.fases['1-3'] = { vencida: true };
+  if (outras) save.idle.campanhaMini.fases['1-6'] = { vencida: true };
+  const aberturas = [], avisos = [];
+  const ctx = { save, salvar() {}, mostrarToast: texto => avisos.push(texto), render() {},
+    tela: { abrir: (b) => aberturas.push(b) }, aliadosDoSave: () => [], capParalela: 1, st: {} };
+  tratarCliqueMissoes({ misParLutar: 'par_1_1' }, ctx);
+  return { save, ctx, aberturas, avisos, rodape, nos };
+}
+
+test('Resultado secundário vencido oferece próximo combate manual da mesma missão, sem ativar o auto da Mini', t => {
+  const { save, aberturas, rodape, nos } = montarResultadoSecundaria(t, { outras: true });
+  const primeira = aberturas[0];
+  primeira.onFim(true, 1, false, { venceu: true });
+  assert.equal(aberturas.length, 1);
+  assert.doesNotMatch(nos.get('res-batalha-overlay').innerHTML, /data-rb-toggle-auto/);
+  assert.equal(rodape[0].textContent, 'Próxima missão secundária de batalha');
+  rodape[0].eventos.click();
+  assert.equal(aberturas.length, 2);
+  assert.equal(aberturas[1].titulo, primeira.titulo);
+  assert.deepEqual(aberturas[1].inimigos, listarParalelasCapitulo(save, 1)[0].etapaAtual.inimigos);
+  assert.equal(nos.has('res-batalha-overlay'), false);
+  aberturas[1].onFim(true, 1, false, { venceu: true });
+  assert.equal(listarParalelasCapitulo(save, 1)[0].premioPronto, true);
+  rodape[0].eventos.click();
+  assert.notEqual(aberturas[2].titulo, primeira.titulo);
+  assert.equal(listarParalelasCapitulo(save, 1)[0].premioPronto, true);
+});
+
+test('Resultado secundário em derrota oferece outra missão sem repetir a batalha perdida', t => {
+  const { aberturas, rodape } = montarResultadoSecundaria(t, { outras: true });
+  aberturas[0].onFim(false, 0, false, { venceu: false });
+  assert.equal(aberturas.length, 1);
+  rodape[0].eventos.click();
+  assert.notEqual(aberturas[1].titulo, aberturas[0].titulo);
+});
+
+test('Resultado secundário sem outra batalha mantém Voltar e não oferece a missão apenas com prêmio', t => {
+  const { save, aberturas, rodape, nos } = montarResultadoSecundaria(t);
+  aberturas[0].onFim(true, 1, false, { venceu: true });
+  rodape[0].eventos.click();
+  aberturas[1].onFim(true, 1, false, { venceu: true });
+  assert.equal(listarParalelasCapitulo(save, 1)[0].premioPronto, true);
+  assert.deepEqual(rodape, []);
+  assert.match(nos.get('res-batalha-overlay').innerHTML, /data-rb-voltar/);
+});
+
+test('Próxima secundária revalida a disponibilidade no clique e mantém o resultado se não houver destino', t => {
+  const { save, aberturas, avisos, rodape, nos } = montarResultadoSecundaria(t);
+  aberturas[0].onFim(true, 1, false, { venceu: true });
+  assert.ok(avancarEtapaParalela(save, 'par_1_1', { venceu: true }, { etapaEsperada: 'b2' }).premioPronto);
+  rodape[0].eventos.click();
+  assert.equal(aberturas.length, 1);
+  assert.equal(rodape[0].disabled, true);
+  assert.match(avisos.at(-1), /Nenhuma outra batalha secundária disponível/);
+  assert.ok(nos.has('res-batalha-overlay'));
+});
