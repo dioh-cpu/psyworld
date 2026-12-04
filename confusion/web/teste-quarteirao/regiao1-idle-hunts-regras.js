@@ -1,8 +1,7 @@
 // Regras puras do novo Idle AFK por Hunts (baseado na Campanha Mini + Endless existente).
 // - Dividido por capítulos (1..12), somente com os elementos e formas que aparecem no capítulo.
 // - Separado por fases/níveis da Campanha Mini, só com oníricos do mesmo elemento.
-// - Reaproveita diretamente o motor de ondas infinitas da Endless (gerarOndaEndlessMini,
-//   progressoEndlessMini, registrarOndaEndlessMini) e o mesmo drop/chances da Campanha Mini.
+// - Usa ondas infinitas sem a progressão de dificuldade da Endless.
 
 import { NOME_ELEMENTO } from '../core.js';
 import {
@@ -10,7 +9,6 @@ import {
   caminhoPanoramaCapitulo,
   concederDropsRepeticaoMini,
   faseDesbloqueada,
-  gerarOndaEndlessMini,
   progressoEndlessMini,
   registrarOndaEndlessMini,
   statusCapitulo,
@@ -65,7 +63,8 @@ function montarOndasHuntFase(fase, elemento, elencoCapitulo) {
       const nv = Math.max(1, Number(ref?.[1]) || fase.nivel || 1);
       const mob = elenco[cursor % elenco.length];
       cursor += 1;
-      saida.push([mob.especie, nv, elemento, { forma: mob.forma }]);
+      const referenciaHunt = ref ? [ref[0], ref[1], ref[2], ref[3] || {}] : null;
+      saida.push([mob.especie, nv, elemento, { forma: mob.forma, referenciaHunt }]);
     }
     return saida;
   });
@@ -157,11 +156,13 @@ export function capituloHuntDesbloqueado(save, capitulo) {
   return Boolean(statusCapitulo(save, capitulo)?.desbloqueado);
 }
 
-// Reaproveita diretamente o gerador e o progresso da Endless existente, filtrado pelo elemento da hunt.
-export function gerarOndaHuntIdle(huntOuId, numero, op = {}) {
+// Repete exatamente a formação e a ficha de níveis da fase; nenhuma
+// propriedade do inimigo depende do número da onda, XP aliado ou recorde.
+export function gerarOndaHuntIdle(huntOuId, numero) {
   const hunt = typeof huntOuId === 'string' ? obterHuntIdle(huntOuId) : huntOuId;
-  if (!hunt) return [];
-  return gerarOndaEndlessMini(hunt, numero, { ...op, elemento: hunt.elemento });
+  if (!hunt?.ondas.length) return [];
+  const indice = (Math.max(1, Math.floor(Number(numero) || 1)) - 1) % hunt.ondas.length;
+  return hunt.ondas[indice];
 }
 
 export function progressoHuntIdle(save, huntId) {
@@ -177,7 +178,7 @@ export function concluirCicloHuntIdle(
   save,
   huntOuId,
   resumo,
-  { batalhaId = null, agoraMs = Date.now(), rng = Math.random, previa = false } = {},
+  { batalhaId = null, agoraMs = Date.now(), rng = Math.random, previa = false, uidsFormacao = null } = {},
 ) {
   const hunt = typeof huntOuId === 'string' ? obterHuntIdle(huntOuId) : huntOuId;
   if (!hunt) return { ok: false, motivo: 'Hunt não encontrada.' };
@@ -190,6 +191,7 @@ export function concluirCicloHuntIdle(
     elementoReliquia: hunt.elemento,
     fonte: `idle-hunt:${hunt.id}`,
     multiplicadorXp: MULTIPLICADOR_XP_IDLE_HUNT,
+    uidsFormacao,
   });
 }
 
@@ -234,7 +236,7 @@ export function acumularPremiosHunt(acumulado, ganho) {
 
 // Monta a configuração da tela de batalha usando o enquadramento idêntico ao da Campanha 1
 // (campanhaMini: true + previaHudMini302: true) e o motor de ondas infinitas da Endless.
-export function montarConfigBatalhaHuntIdle(hunt, { aliados, save, inicio = 1, aoVencer, onFim, autoContinuar } = {}) {
+export function montarConfigBatalhaHuntIdle(hunt, { aliados, save, inicio = 1, aoVencer, onFim, autoContinuar, continuacaoHunt = null } = {}) {
   const arenaPanorama = caminhoPanoramaCapitulo(hunt.capitulo);
   return {
     titulo: `Idle AFK · ${hunt.nome}`,
@@ -254,6 +256,10 @@ export function montarConfigBatalhaHuntIdle(hunt, { aliados, save, inicio = 1, a
     },
     ritmo: 420,
     xpFugaMultiplicador: MULTIPLICADOR_XP_IDLE_HUNT,
+    continuacaoHunt,
+    inimigosFixosHunt: true,
+    extraTopo: '<button data-min="1">Minimizar</button><button data-fugir="1">Encerrar Hunt</button>',
+    indicador: b => b.fim ? 'Hunt concluída · Ver resultado' : `Hunt em andamento · Onda ${b.onda}`,
     regiao: hunt.capitulo,
     save,
     resultadoDireto: true,

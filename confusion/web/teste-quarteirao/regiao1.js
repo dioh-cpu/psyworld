@@ -858,7 +858,7 @@ function garantirRefugioSemCampanha() {
   });
 }
 function algumModalAberto() { return Boolean(document.querySelector('.modal-bg.aberto')); }
-function batalhaBloqueando() { return Boolean(batalhaAtiva || document.getElementById('modal-batalha')?.classList.contains('aberto')); }
+function batalhaBloqueando() { return Boolean(batalhaAtiva || window.regiaoIdleHunts?.emAndamento?.() || document.getElementById('modal-batalha')?.classList.contains('aberto')); }
 function dialogoAberto() { return Boolean(document.getElementById('modal-dialogo')?.classList.contains('aberto')); }
 
 document.querySelectorAll('[data-fechar]').forEach((btn) => {
@@ -2862,7 +2862,7 @@ const cargaInicial = CAMPANHA_PRINCIPAL_ATIVA ? entrarNoMapa(inicialId, spawnIni
 cargaInicial.then(() => {
   if (CAMPANHA_PRINCIPAL_ATIVA) registrarCodexArea(garantirEstadoIdle(save), inicialId);
   idleUI.atualizarHudIdle();
-  idleUI.verificarGanhoOffline(false);
+  if (!window.regiaoIdleHunts.retomar()) idleUI.verificarGanhoOffline(false);
   afkInicialVerificado = true;
 });
 

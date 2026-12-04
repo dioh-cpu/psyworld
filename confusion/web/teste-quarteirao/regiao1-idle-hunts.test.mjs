@@ -6,7 +6,6 @@ import {
   CAPITULOS_CAMPANHA_MINI,
   campanhaMiniDe,
   chancesPocaoVitoriaMini,
-  gerarOndaEndlessMini,
   ouroDaFaseMini,
 } from './regiao1-campanha-mini-regras.js';
 import {
@@ -77,18 +76,16 @@ test('desbloqueio de hunts segue a progressão da Campanha Mini', () => {
   assert.equal(huntDesbloqueada(save, 'hunt:1-2:agua'), true);
 });
 
-test('ondas infinitas reaproveitam gerarOndaEndlessMini e o motor Endless existente além de 60 rodadas', () => {
+test('Hunt repete os exatos slots da Mini sem escalar; o motor mantém ondas infinitas', () => {
   const hunt = obterHuntIdle('hunt:1-1:fogo');
-  assert.ok(hunt);
-  const rngFixo = () => 0.25;
-  assert.deepEqual(
-    gerarOndaHuntIdle(hunt, 1, { rng: rngFixo }),
-    gerarOndaEndlessMini(hunt, 1, { rng: rngFixo, elemento: 'fogo' }),
-  );
-  assert.deepEqual(
-    gerarOndaHuntIdle(hunt, 25, { rng: rngFixo }),
-    gerarOndaEndlessMini(hunt, 25, { rng: rngFixo, elemento: 'fogo' }),
-  );
+  const fase = CAPITULOS_CAMPANHA_MINI[0].fases[0];
+  for (const n of [1, 2, 25, 400]) {
+    const molde = fase.ondas[(n - 1) % fase.ondas.length];
+    const onda = gerarOndaHuntIdle(hunt, n);
+    assert.deepEqual(onda.map(x => x[1]), molde.map(x => x[1]));
+    assert.deepEqual(onda.map(x => x[3].referenciaHunt), molde);
+    assert.ok(onda.every(x => x[2] === 'fogo'));
+  }
 
   const aliado = criarUnidade({ id: 'a0', especie: 'Sementil', nivel: 50, lado: 'a' });
   aliado.hp = 40;
