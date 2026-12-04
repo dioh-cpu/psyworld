@@ -1,3 +1,4 @@
+import { avancarRelogioHunt, atualizarAtributosAliadoHunt, criarRngHunt, fotografarCombateHunt, restaurarCombateHunt } from './regiao1-idle-hunts-continuacao.js';
 import { chaveAutoHabilidades, lerAutoHabilidades, alternarHabilidadeAuto, permiteHabilidadeAuto } from './regiao1-auto-habilidades.js';
 import { avisarEntradaBrilhante, CSS_ALERTA_BRILHANTE } from './regiao1-alerta-brilhante.js';
 // Arena de batalha em tela inteira (paisagem): até 4 aliados e 4 inimigos em campo, até 2 inimigos na fila, HP legível acima de cada
@@ -672,7 +673,10 @@ export function criarArena(host, { artes = {} } = {}) {
   };
   const aplicarHp = (id) => { pend.delete(id); const n = nos.get(id); if (!n) return; hpVis.set(id, n.u.hp); n.escudo = escudoRestante(n.u); pintar(n); };
   function pintar(n) {
-    const u = n.u, hp = hpVis.get(u.id) ?? u.hp; n.el.querySelector('.un-hp i').style.width = `${Math.max(0, Math.round(hp / u.hpMax * 100))}%`;
+    const u = n.u, hp = hpVis.get(u.id) ?? u.hp;
+    const nivel = n.el.querySelector('.un-nv');
+    if (nivel.textContent !== String(u.nivel)) nivel.textContent = u.nivel;
+    n.el.querySelector('.un-hp i').style.width = `${Math.max(0, Math.round(hp / u.hpMax * 100))}%`;
     const barra = n.el.querySelector('.un-escudo'), escudo = n.escudo;
     barra.hidden = !escudo;
     barra.firstElementChild.style.width = `${Math.min(100, 100 * escudo / Math.max(1, u.hpMax))}%`;
@@ -1029,12 +1033,46 @@ export function criarTelaBatalha({ getSaveAtivo, aoReceberXpFuga } = {}) {
   let rng = criarRng(Date.now() % 100000); let b = null, cfg = null, timer = null, auto = true, arena = null, minimizada = false;
   // Segundo plano: com a janela minimizada (ou a aba oculta/suspensa) a luta automática segue pelo tempo decorrido, sem animação.
   // Ao voltar, a arena é remontada no estado atual (ou mostra o resultado). onFim é chamado uma única vez.
-  let fechado = false, emFundoAntes = false, marca = 0, avisadoFim = false;
+  let fechado = false, emFundoAntes = false, marca = 0, avisadoFim = false, restauracaoHuntPendente = false;
   const vel = () => pref.velocidade;
   const passoFundo = () => 650 / vel(); // duração real de um turno sem animação
   const emFundo = () => minimizada || document.hidden;
+  const hunt = () => cfg?.continuacaoHunt;
+  function gravarHunt({ fundo = false, forcar = false } = {}) {
+    const c = hunt(); if (!c || !b) return;
+    if (!fundo) { c.sessao.marca = Date.now(); c.sessao.velocidade = vel(); }
+    c.sessao.auto = auto;
+    c.sessao.combate = fotografarCombateHunt(b);
+    c.persistir({ forcar: forcar || Boolean(b.fim) });
+  }
+  function atualizarAliadosHunt() {
+    if (!hunt()?.valida()) return;
+    for (const [i, u] of b.aliados.entries()) {
+      const anterior = cfg.aliados[i], nivel = hunt().nivelDoAliado(anterior?.uid);
+      if (!Number.isFinite(nivel) || nivel <= u.nivel) continue;
+      atualizarAtributosAliadoHunt(u, prepararAliadoDaArena({ ...anterior, nivel }, i, cfg));
+    }
+  }
   function avancarFundo() {
     if (!b) return;
+    const c = hunt();
+    if (c) {
+      if (!c.valida()) { encerrarSilencioso(); return; }
+      if (b.fim) return;
+      const lote = avancarRelogioHunt(c.sessao, Date.now(), () => {
+        atualizarAliadosHunt();
+        const u = atorAtual(b);
+        if (u) executar(b, decidir(b, u, rng), rng);
+        // Nível do XP pago numa onda vale já para a próxima.
+        atualizarAliadosHunt();
+        return Boolean(u && !b.fim);
+      });
+      c.pendente = lote.pendente;
+      if (lote.passos) gravarHunt({ fundo: true });
+      b.antes = []; b.eventoDomador = null;
+      if (b.evento) b.evento.mostrado = true;
+      return;
+    }
     if (b.fim) { b.eventoDomador = null; return; }
     const agora = Date.now(); let n = Math.min(400, Math.floor((agora - marca) / passoFundo()));
     while (n-- > 0 && !b.fim) { const u = atorAtual(b); if (!u) break; if (u.lado === 'a' && !auto) { marca = agora; break; } executar(b, decidir(b, u, rng), rng); marca += passoFundo(); }
@@ -1042,11 +1080,21 @@ export function criarTelaBatalha({ getSaveAtivo, aoReceberXpFuga } = {}) {
     b.antes = []; b.eventoDomador = null;
     if (b.evento) b.evento.mostrado = true; // eventos pulados não são reanimados ao voltar
   }
-  function voltarDoFundo() { if (!emFundoAntes) return; emFundoAntes = false; avancarFundo(); if (!minimizada && arena) { arena.montar(b); render(); if (b.fim) terminar(); } }
+  function voltarDoFundo() {
+    if (!emFundoAntes) return;
+    avancarFundo();
+    if (!b) return;
+    if (hunt()?.pendente) {
+      // Muitas horas são reprocessadas em lotes sem perder o tempo que falta.
+      minimizada = true; el.style.display = 'none'; desenharInd(); return;
+    }
+    emFundoAntes = false;
+    if (!minimizada && arena) { arena.montar(b); render(); if (b.fim) terminar(); }
+  }
   document.addEventListener('visibilitychange', () => {
     if (!b) return;
     if (document.hidden) {
-      if (!emFundoAntes) { emFundoAntes = true; marca = Date.now(); }
+      if (!emFundoAntes) { emFundoAntes = true; marca = Date.now(); if (hunt()) gravarHunt({ forcar: true }); }
       agendar(400);
     } else {
       if (!minimizada) voltarDoFundo();
@@ -1061,7 +1109,7 @@ export function criarTelaBatalha({ getSaveAtivo, aoReceberXpFuga } = {}) {
   function desenharInd() {
     ind.style.display = minimizada && b ? 'flex' : 'none';
     if (!minimizada || !b) return;
-    const texto = cfg.indicador ? cfg.indicador(b) : b.fim ? (b.fim === 'vitoria' ? '🏆 Vitória concluída' : '💀 Derrota') : `Combate em segundo plano · turno ${b.rodada}`;
+    const texto = hunt()?.pendente ? 'Hunt · recuperando ondas…' : cfg.indicador ? cfg.indicador(b) : b.fim ? (b.fim === 'vitoria' ? '🏆 Vitória concluída' : '💀 Derrota') : `Combate em segundo plano · turno ${b.rodada}`;
     let label = ind.querySelector('[data-ind-label]');
     let abrir = ind.querySelector('[data-ind-abrir]');
     if (!label || !abrir) {
@@ -1073,19 +1121,22 @@ export function criarTelaBatalha({ getSaveAtivo, aoReceberXpFuga } = {}) {
     const acao = b.fim ? 'Ver resultado' : 'Abrir';
     if (abrir.textContent !== acao) abrir.textContent = acao;
   }
-  function minimizar() { if (!b) return; minimizada = true; el.style.display = 'none'; desenharInd(); agendar(200); }
-  function restaurar() { if (!b) return; avancarFundo(); emFundoAntes = false; minimizada = false; el.style.display = 'block'; arena = criarArena(el, { artes: cfg.artes }); arena.montar(b); render(); if (b.fim && !cfg.resultadoDireto) terminar(); desenharInd(); agendar(300); }
+  function minimizar() { if (!b) return; if (hunt()) { if (!emFundoAntes) gravarHunt({ forcar: true }); emFundoAntes = true; } minimizada = true; el.style.display = 'none'; desenharInd(); agendar(200); }
+  function restaurar() { if (!b) return; avancarFundo(); if (!b || hunt()?.pendente) { if (b) { restauracaoHuntPendente = true; agendar(16); } return; } restauracaoHuntPendente = false; emFundoAntes = false; minimizada = false; el.style.display = 'block'; arena = criarArena(el, { artes: cfg.artes }); arena.montar(b); render(); if (b.fim && !cfg.resultadoDireto) terminar(); desenharInd(); agendar(300); }
   ind.addEventListener('click', (e) => { if (e.target.closest('[data-ind-abrir]')) restaurar(); });
   function agendar(delay) { clearTimeout(timer); timer = setTimeout(passo, delay); }
   function passo() {
     if (!b) return;
+    if (hunt() && !hunt().valida()) { encerrarSilencioso(); return; }
     if (emFundo()) {
       if (!emFundoAntes) { emFundoAntes = true; marca = Date.now(); }
       avancarFundo(); desenharInd();
+      if (!b) return;
+      if (restauracaoHuntPendente && !hunt()?.pendente && !document.hidden) { restaurar(); return; }
       if (b.fim) { if (cfg.autoContinuar?.(b)) fechar(b.fim === 'vitoria'); else if (!avisadoFim) { avisadoFim = true; cfg.notificarFim?.(b); } return; } // sem autoContinuar, o resultado espera o jogador voltar (com aviso)
-      agendar(500); return;
+      agendar(hunt()?.pendente && !document.hidden ? 16 : 500); return;
     }
-    if (emFundoAntes) voltarDoFundo();
+    if (emFundoAntes) { voltarDoFundo(); if (!b || minimizada) { if (b) agendar(16); return; } }
     if (arena.ocupada()) { agendar(arena.restante() + 30); return; }
     if (b.fim) {
       if (cfg.autoContinuar?.(b)) {
@@ -1101,16 +1152,24 @@ export function criarTelaBatalha({ getSaveAtivo, aoReceberXpFuga } = {}) {
       }
       terminar(); return;
     }
+    atualizarAliadosHunt();
     const u = atorAtual(b);
-    if (!u || b.antes?.length) { const d = render(); if (b.fim || u) agendar(d + 120); return; }
-    if (u.lado === 'i' || auto) { executar(b, decidir(b, u, rng), rng); const d = render(); agendar(d + (b.fim ? 350 : (cfg.ritmo || 380) + 120) / vel()); }
+    if (!u || b.antes?.length) { gravarHunt(); const d = render(); if (b.fim || u) agendar(d + 120); return; }
+    if (u.lado === 'i' || auto) { if (hunt()) hunt().sessao.marca = Date.now(); executar(b, decidir(b, u, rng), rng); atualizarAliadosHunt(); gravarHunt(); const d = render(); agendar(d + (b.fim ? 350 : (cfg.ritmo || 380) + 120) / vel()); }
     else { render(); agendar(300); }
   }
   function terminar() { arena.fim(`<b>${b.fim === 'vitoria' ? '🏆 Vitória!' : '💀 Derrota'}</b><button class="btn-pri" data-continuar="1">Continuar</button>`); }
   function abrir(c) {
     el.toggleAttribute('data-previa-hud-mini-302', Boolean(c.previaHudMini302));
     nivelDomadorJogador = c.campanhaMini && c.save ? progressoDoDomador(c.save).nivel : null;
-    cfg = c; auto = c.auto !== false; minimizada = Boolean(c.iniciarMinimizada); fechado = false; emFundoAntes = false; avisadoFim = false; if (c.semente != null) rng = criarRng(c.semente); el.style.display = minimizada ? 'none' : 'block'; desenharInd(); arena = criarArena(el, { artes: c.artes });
+    cfg = c; auto = c.auto !== false; minimizada = Boolean(c.iniciarMinimizada); fechado = false; emFundoAntes = false; avisadoFim = false; restauracaoHuntPendente = false; if (c.semente != null) rng = criarRng(c.semente); el.style.display = minimizada ? 'none' : 'block'; desenharInd(); arena = criarArena(el, { artes: c.artes });
+    const cont = c.continuacaoHunt;
+    const huntFixa = c.inimigosFixosHunt === true;
+    if (cont) {
+      rng = criarRngHunt(cont.sessao, 'rngCombate', c.semente);
+      auto = cont.sessao.auto !== false;
+      emFundoAntes = Boolean(c.iniciarMinimizada);
+    }
     const papeis = c.papeis || {};
     for (const m of c.aliados) if (m.arte) c.artes = { ...(c.artes || {}), [m.especie]: m.arte }; // arte conforme o tier do indivíduo
     if (arena && c.artes) arena = criarArena(el, { artes: c.artes });
@@ -1132,6 +1191,18 @@ export function criarTelaBatalha({ getSaveAtivo, aoReceberXpFuga } = {}) {
     const montarInimigos = (lista, pre) => lista.slice(0, 6).map(([esp, nv, elemento, op], i) => {
       const f = formaDoEncontro(esp, nv, op || {}, c.regiao ?? 1); // forma definida no encontro (e regra dos iniciais)
       const u = criarUnidade({ id: `${pre}${i}`, especie: f.especie, nivel: nv, lado: 'i', papeis, elemento: f.substituido ? undefined : elemento, bonus: bonusInimigoShiny(op), curvaNivelMiniPiloto: c.campanhaMini === true });
+      if (huntFixa && op?.referenciaHunt) {
+        const [espRef, nvRef, elRef, opRef] = op.referenciaHunt;
+        const refForma = formaDoEncontro(espRef, nvRef, opRef, c.regiao ?? 1);
+        const ref = criarUnidade({ id: u.id, especie: refForma.especie, nivel: nvRef, lado: 'i', papeis,
+          elemento: refForma.substituido ? undefined : elRef, bonus: bonusInimigoShiny(opRef), curvaNivelMiniPiloto: true });
+        for (const k of ['hp', 'hpMax', 'atk', 'def', 'velocidadeNivel', 'velMutacao']) {
+          if (ref[k] == null) delete u[k]; else u[k] = ref[k];
+        }
+        // Arte/kit do elenco selecionado; o elemento primário continua o da Hunt.
+        u.elemento = elemento;
+        if (u.elementoSecundario === elemento) delete u.elementoSecundario;
+      }
       if (op?.brilhante === true || op?.shiny === true || previaBrilhanteAtiva()) u.brilhante = true;
       u.brilhanteReal = !c.semShiny && !previaBrilhanteAtiva() && ehBrilhante(op);
       if (u.brilhanteReal) u.especieOvoBrilhante = f.especie;
@@ -1149,12 +1220,15 @@ export function criarTelaBatalha({ getSaveAtivo, aoReceberXpFuga } = {}) {
     });
     // Inimigo shiny (DESIGN_SHINY.md): 1% por inimigo em toda batalha; chefe só na repetição (c.chefeRepeticao).
     // Com semente (testes), o sorteio usa outra sequência fixa para não mexer no rng da luta.
-    const rngShiny = c.semente != null ? criarRng(Number(c.semente) + 7919) : Math.random;
+    const rngShiny = cont ? criarRngHunt(cont.sessao, 'rngBrilhantes', c.semente + 7919) : c.semente != null ? criarRng(Number(c.semente) + 7919) : Math.random;
     const sortearShinyLista = (lista) => (c.semShiny ? lista : sortearInimigosShiny(lista, { rng: rngShiny, chefeLiberado: c.chefeRepeticao === true }));
-    const baseEndless = c.endless ? montarInimigos(c.endless.gerar(1), 'base_') : null;
+    const baseEndless = c.endless && !huntFixa ? montarInimigos(c.endless.gerar(1), 'base_') : null;
     const metasEndless = baseEndless ? Object.fromEntries(['hpMax', 'atk', 'def'].map(k => [k, baseEndless.reduce((s, u) => s + u[k], 0)])) : null;
-    const gerarEndless = numero => escalarOndaEndless(montarInimigos(sortearShinyLista(c.endless.gerar(numero)), `w${numero}_`), metasEndless, numero);
-    const ini = c.endless ? gerarEndless(c.endless.inicio) : montarInimigos(sortearShinyLista(c.inimigos), 'i');
+    const gerarEndless = numero => {
+      const unidades = montarInimigos(sortearShinyLista(c.endless.gerar(numero)), `w${numero}_`);
+      return huntFixa ? unidades : escalarOndaEndless(unidades, metasEndless, numero);
+    };
+    const ini = cont?.sessao.combate ? [] : c.endless ? gerarEndless(c.endless.inicio) : montarInimigos(sortearShinyLista(c.inimigos), 'i');
     const ondas = (c.ondas || []).map((lista, k) => montarInimigos(sortearShinyLista(lista), `w${k + 2}_`)); // ondas seguintes (formato de c.inimigos)
     const domador = c.domador || (c.save ? criarEstadoDomadorBatalha(c.save) : null);
     const endless = c.endless ? {
@@ -1162,7 +1236,17 @@ export function criarTelaBatalha({ getSaveAtivo, aoReceberXpFuga } = {}) {
       aoVencer: c.endless.aoVencer,
       gerar: gerarEndless,
     } : null;
-    b = criarBatalha(al, ini, { domador, ondas, endless, campanhaMini: c.campanhaMini === true, atributosDomadorMini }); b.log.push(`${c.titulo}: ${ini.length} inimigo(s).`); for (const u of [...ini, ...ondas.flat()]) if (u.brilhante && !previaBrilhanteAtiva()) b.log.push(`✨ ${u.especie} brilhante apareceu!`); arena.montar(b); render();
+    if (cont?.sessao.combate) {
+      b = restaurarCombateHunt(cont.sessao.combate, endless);
+      if (!b) { encerrarSilencioso(); return false; }
+    } else {
+      b = criarBatalha(al, ini, { domador, ondas, endless, campanhaMini: c.campanhaMini === true, atributosDomadorMini });
+      b.log.push(`${c.titulo}: ${ini.length} inimigo(s).`);
+      for (const u of [...ini, ...ondas.flat()]) if (u.brilhante && !previaBrilhanteAtiva()) b.log.push(`✨ ${u.especie} brilhante apareceu!`);
+      if (cont) gravarHunt({ forcar: true });
+    }
+    if (cont) b.rngCampo = rng;
+    arena.montar(b); render();
     if (c.save && domador && !minimizada) {
       const tutHtml = renderBalaoTutorialModo(c.save, 'domador_batalha');
       if (tutHtml) {
@@ -1219,9 +1303,10 @@ export function criarTelaBatalha({ getSaveAtivo, aoReceberXpFuga } = {}) {
       const label = `Auto de ${aliado.especie}: ${h.nome}. ${ligado ? 'Ativa' : 'Desativada'}`;
       t.setAttribute('aria-label', label); t.title = label;
       t.textContent = ligado ? '◯' : '✕';
+      gravarHunt({ fundo: true, forcar: true });
       return;
     }
-    if (t.dataset.auto) { auto = !auto; render(); if (auto) agendar(200); return; }
+    if (t.dataset.auto) { auto = !auto; gravarHunt({ fundo: true, forcar: true }); render(); if (auto) agendar(200); return; }
     if (t.dataset.fugir) {
       // Se o combate já concluiu (p.ex. durante o último VFX), não reclassifique a vitória/derrota.
       if (b.fim) { fechar(b.fim === 'vitoria'); return; }
@@ -1230,12 +1315,15 @@ export function criarTelaBatalha({ getSaveAtivo, aoReceberXpFuga } = {}) {
     if (t.dataset.continuar) { fechar(b.fim === 'vitoria'); return; }
     if (t.dataset.un) { const u = b.ordem.find((x) => x.id === t.dataset.un); if (u?.hp > 0 && u.lado === 'i') arena.definirAlvo(u.id); return; }
     if (arena.ocupada()) return;
+    atualizarAliadosHunt();
     const u = atorAtual(b);
-    if (!u || b.antes?.length) { agendar(render() + 120); return; }
+    if (!u || b.antes?.length) { gravarHunt(); agendar(render() + 120); return; }
     if (u.lado !== 'a') return;
+    if (hunt()) hunt().sessao.marca = Date.now();
     if (t.dataset.hab !== undefined) executar(b, { tipo: 'habilidade', idx: Number(t.dataset.hab), alvo: arena.alvo() || undefined }, rng);
     else if (t.dataset.acao) executar(b, { tipo: t.dataset.acao, alvo: arena.alvo() || undefined }, rng);
     else return;
+    atualizarAliadosHunt(); gravarHunt();
     arena.limparAlvo(); const d = render(); agendar(d + (b.fim ? 350 : 250) / vel());
   });
   return { abrir, aberta: () => el.style.display === 'block', ativa: () => Boolean(b), batalha: () => b, fechar, encerrarSilencioso, minimizar, restaurar, minimizada: () => minimizada, render };

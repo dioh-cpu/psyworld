@@ -1,8 +1,7 @@
 // Regras puras do novo Idle AFK por Hunts (baseado na Campanha Mini + Endless existente).
 // - Dividido por capítulos (1..12), somente com os elementos e formas que aparecem no capítulo.
 // - Separado por fases/níveis da Campanha Mini, só com oníricos do mesmo elemento.
-// - Reaproveita diretamente o motor de ondas infinitas da Endless (gerarOndaEndlessMini,
-//   progressoEndlessMini, registrarOndaEndlessMini) e o mesmo drop/chances da Campanha Mini.
+// - Usa ondas infinitas sem a progressão de dificuldade da Endless.
 
 import { NOME_ELEMENTO } from '../core.js';
 import {
@@ -10,7 +9,6 @@ import {
   caminhoPanoramaCapitulo,
   concederDropsRepeticaoMini,
   faseDesbloqueada,
-  gerarOndaEndlessMini,
   progressoEndlessMini,
   registrarOndaEndlessMini,
   statusCapitulo,
@@ -65,7 +63,8 @@ function montarOndasHuntFase(fase, elemento, elencoCapitulo) {
       const nv = Math.max(1, Number(ref?.[1]) || fase.nivel || 1);
       const mob = elenco[cursor % elenco.length];
       cursor += 1;
-      saida.push([mob.especie, nv, elemento, { forma: mob.forma }]);
+      const referenciaHunt = ref ? [ref[0], ref[1], ref[2], ref[3] || {}] : null;
+      saida.push([mob.especie, nv, elemento, { forma: mob.forma, referenciaHunt }]);
     }
     return saida;
   });
@@ -157,11 +156,13 @@ export function capituloHuntDesbloqueado(save, capitulo) {
   return Boolean(statusCapitulo(save, capitulo)?.desbloqueado);
 }
 
-// Reaproveita diretamente o gerador e o progresso da Endless existente, filtrado pelo elemento da hunt.
-export function gerarOndaHuntIdle(huntOuId, numero, op = {}) {
+// Repete exatamente a formação e a ficha de níveis da fase; nenhuma
+// propriedade do inimigo depende do número da onda, XP aliado ou recorde.
+export function gerarOndaHuntIdle(huntOuId, numero) {
   const hunt = typeof huntOuId === 'string' ? obterHuntIdle(huntOuId) : huntOuId;
-  if (!hunt) return [];
-  return gerarOndaEndlessMini(hunt, numero, { ...op, elemento: hunt.elemento });
+  if (!hunt?.ondas.length) return [];
+  const indice = (Math.max(1, Math.floor(Number(numero) || 1)) - 1) % hunt.ondas.length;
+  return hunt.ondas[indice];
 }
 
 export function progressoHuntIdle(save, huntId) {
@@ -177,7 +178,7 @@ export function concluirCicloHuntIdle(
   save,
   huntOuId,
   resumo,
-  { batalhaId = null, agoraMs = Date.now(), rng = Math.random, previa = false } = {},
+  { batalhaId = null, agoraMs = Date.now(), rng = Math.random, previa = false, uidsFormacao = null } = {},
 ) {
   const hunt = typeof huntOuId === 'string' ? obterHuntIdle(huntOuId) : huntOuId;
   if (!hunt) return { ok: false, motivo: 'Hunt não encontrada.' };
@@ -190,6 +191,7 @@ export function concluirCicloHuntIdle(
     elementoReliquia: hunt.elemento,
     fonte: `idle-hunt:${hunt.id}`,
     multiplicadorXp: MULTIPLICADOR_XP_IDLE_HUNT,
+    uidsFormacao,
   });
 }
 
@@ -204,13 +206,58 @@ export function criarPremiosHuntVazio() {
     xpPasse: 0,
     pocoes: {},
     essencias: {},
-    reliquias: [],
-    ovosBrilhantes: [],
+    reliquiasAgrupadas: [],
+    ovosBrilhantesPorEspecie: {},
+    ovosComunsPorEspecie: {},
   };
 }
 
+// Só o resumo conserva grupos. As fichas completas já foram pagas na
+// mochila/bolsa, e nunca devem ser duplicadas no checkpoint.
+function somarReliquiaHunt(resumo, item) {
+  const { parte = 'coroa', raridade = 'comum', elemento = '', conjunto = '' } = item;
+  const grupos = (resumo.reliquiasAgrupadas ||= []);
+  let grupo = grupos.find(r => r.parte === parte && r.raridade === raridade && r.elemento === elemento && r.conjunto === conjunto);
+  if (!grupo) { grupo = { parte, raridade, elemento, conjunto, qtd: 0 }; grupos.push(grupo); }
+  grupo.qtd++;
+}
+
+function somarOvoHunt(mapa, especie, qtd = 1) {
+  if (qtd > 0) mapa[especie || ''] = (mapa[especie || ''] || 0) + qtd;
+}
+
+export function compactarPremiosHunt(resumo) {
+  // Migração de uma Hunt já em curso: mantém a contagem, os itens ficam na bolsa.
+  resumo.reliquiasAgrupadas ||= [];
+  resumo.ovosBrilhantesPorEspecie ||= {};
+  resumo.ovosComunsPorEspecie ||= {};
+  if (Array.isArray(resumo.reliquias)) {
+    for (const item of resumo.reliquias) if (item) somarReliquiaHunt(resumo, item);
+    delete resumo.reliquias;
+  }
+  if (Array.isArray(resumo.ovosBrilhantes)) {
+    for (const especie of resumo.ovosBrilhantes) somarOvoHunt(resumo.ovosBrilhantesPorEspecie, especie);
+    // O formato antigo só sabia a espécie do último ovo comum. Não atribua
+    // aos outros ovos a espécie errada: mostre a contagem sem espécie.
+    somarOvoHunt(resumo.ovosComunsPorEspecie, '', (resumo.ovos || 0) - resumo.ovosBrilhantes.length);
+    delete resumo.ovosBrilhantes;
+    delete resumo.ovoComum;
+  }
+  return resumo;
+}
+
+export function ondaDoInimigoHunt(id, primeira) {
+  const onda = /^w(\d+)_/.exec(id);
+  return onda ? Number(onda[1]) : primeira;
+}
+
+export function reterShiniesNaoPagosHunt(b, sessao) {
+  if (!Array.isArray(b?.shiniesReais)) return;
+  b.shiniesReais = b.shiniesReais.filter(u => u.hp > 0 || ondaDoInimigoHunt(u.id, sessao.inicio) > sessao.ultimaOndaPaga);
+}
+
 export function acumularPremiosHunt(acumulado, ganho) {
-  const dst = acumulado || criarPremiosHuntVazio();
+  const dst = compactarPremiosHunt(acumulado || criarPremiosHuntVazio());
   if (!ganho) return dst;
   dst.ouro += Number(ganho.ouro) || 0;
   dst.diamantes += Number(ganho.diamantes) || 0;
@@ -226,15 +273,16 @@ export function acumularPremiosHunt(acumulado, ganho) {
     if (typeof qtd === 'number' && qtd > 0) dst.essencias[k] = (dst.essencias[k] || 0) + qtd;
     else if (k === 'par' && qtd) dst.essencias.par = qtd;
   }
-  if (Array.isArray(ganho.reliquias)) dst.reliquias.push(...ganho.reliquias);
-  if (Array.isArray(ganho.ovosBrilhantes)) dst.ovosBrilhantes.push(...ganho.ovosBrilhantes);
-  if (ganho.ovoComum) dst.ovoComum = ganho.ovoComum;
+  for (const item of ganho.reliquias || []) if (item) somarReliquiaHunt(dst, item);
+  const shinies = ganho.ovosBrilhantes || [];
+  for (const especie of shinies) somarOvoHunt(dst.ovosBrilhantesPorEspecie, especie);
+  somarOvoHunt(dst.ovosComunsPorEspecie, ganho.ovoComum, (Number(ganho.ovos) || 0) - shinies.length);
   return dst;
 }
 
 // Monta a configuração da tela de batalha usando o enquadramento idêntico ao da Campanha 1
 // (campanhaMini: true + previaHudMini302: true) e o motor de ondas infinitas da Endless.
-export function montarConfigBatalhaHuntIdle(hunt, { aliados, save, inicio = 1, aoVencer, onFim, autoContinuar } = {}) {
+export function montarConfigBatalhaHuntIdle(hunt, { aliados, save, inicio = 1, aoVencer, onFim, autoContinuar, continuacaoHunt = null } = {}) {
   const arenaPanorama = caminhoPanoramaCapitulo(hunt.capitulo);
   return {
     titulo: `Idle AFK · ${hunt.nome}`,
@@ -254,6 +302,10 @@ export function montarConfigBatalhaHuntIdle(hunt, { aliados, save, inicio = 1, a
     },
     ritmo: 420,
     xpFugaMultiplicador: MULTIPLICADOR_XP_IDLE_HUNT,
+    continuacaoHunt,
+    inimigosFixosHunt: true,
+    extraTopo: '<button data-min="1">Minimizar</button><button data-fugir="1">Encerrar Hunt</button>',
+    indicador: b => b.fim ? 'Hunt concluída · Ver resultado' : `Hunt em andamento · Onda ${b.onda}`,
     regiao: hunt.capitulo,
     save,
     resultadoDireto: true,

@@ -1,3 +1,4 @@
+import { criarRngHunt, restaurarCombateHunt, temSessaoHuntSalva, VERSAO_SESSAO_HUNT } from './regiao1-idle-hunts-continuacao.js';
 // Tela do novo Idle AFK por Hunts (baseada na Campanha Mini + Endless existente).
 // Substitui o antigo Idle em tempo real (estilo Poketibia) por hunts divididas em
 // capítulos/fases/elementos, com ondas infinitas da Endless e enquadramento idêntico ao da Campanha 1.
@@ -11,12 +12,15 @@ import {
   acumularPremiosHunt,
   capituloHuntDesbloqueado,
   concluirCicloHuntIdle,
+  compactarPremiosHunt,
   criarPremiosHuntVazio,
   huntDesbloqueada,
   listarElementosCapituloHunt,
   listarHuntsDoCapitulo,
   montarConfigBatalhaHuntIdle,
   obterHuntIdle,
+  ondaDoInimigoHunt,
+  reterShiniesNaoPagosHunt,
   progressoHuntIdle,
   registrarOndaHuntIdle,
 } from './regiao1-idle-hunts-regras.js';
@@ -75,7 +79,7 @@ export function iniciarIdleHunts({
         <div class="modal-head">
           <div>
             <h3 id="ih-titulo" style="margin:0">⚔️ Idle AFK · Hunts</h3>
-            <p class="ih-sub">Hunts por capítulo, elemento e fase da Campanha Mini · Ondas infinitas (Endless) · Mesmo drop e chances da Campanha Mini.</p>
+            <p class="ih-sub">Hunts por capítulo, elemento e fase da Campanha Mini · Ondas contínuas com níveis fixos da fase · XP reduzido em 30%, mesmas chances de saque.</p>
           </div>
           <button class="btn-fechar" data-fechar="modal-idle-hunts" aria-label="Fechar">✕</button>
         </div>
@@ -86,7 +90,29 @@ export function iniciarIdleHunts({
 
   let capAtual = 1;
   let elAtual = listarElementosCapituloHunt(1)[0]?.elemento || 'terra';
-  let seqSessao = 0;
+  let sessaoAberta = null;
+  let abrindo = false;
+  let liberarLock = null;
+
+  // Uma sessão de Hunt não pode ser executada simultaneamente em duas abas.
+  // Sem Web Locks o recibo/cursor no save ainda protege a retomada sequencial.
+  function travarHunt(contaUid) {
+    if (!globalThis.navigator?.locks?.request) return Promise.resolve(true);
+    return new Promise((resolve) => {
+      navigator.locks.request(`cw-idle-hunt:${contaUid || 'local'}`, { ifAvailable: true }, lock => {
+        if (!lock) { resolve(false); return; }
+        return new Promise(liberar => { liberarLock = liberar; resolve(true); });
+      }).catch(() => resolve(false));
+    });
+  }
+
+  function temSessao() {
+    const save = getSave(), s = save?.idle?.huntSessao;
+    return temSessaoHuntSalva(save) && Boolean(obterHuntIdle(s.huntId));
+  }
+
+  function liberar() { const fimLock = liberarLock; liberarLock = null; fimLock?.(); }
+
 
   function garantirElementoDoCap() {
     const els = listarElementosCapituloHunt(capAtual);
@@ -136,7 +162,7 @@ export function iniciarIdleHunts({
           <span class="ih-pill">Nv.${h.nivel} · ${tipoLabel}</span>
         </div>
         <div class="ih-mobs">${mobsTxt}</div>
-        <div class="ih-meta">∞ Endless · ${h.ondasPorCiclo} ondas/ciclo de drop · Recorde: Onda ${prog.recorde}</div>
+        <div class="ih-meta">∞ Ondas fixas · ${h.ondasPorCiclo} ondas por ciclo · Recorde: Onda ${prog.recorde}</div>
         <div class="ih-acoes">
           ${desbl
             ? `<button type="button" class="btn-pri" data-ih-iniciar="${esc(h.id)}" data-ih-onda="1">▶ Iniciar (Onda 1)</button>
@@ -156,11 +182,13 @@ export function iniciarIdleHunts({
     `;
   }
 
-  function iniciarHunt(huntId, ondaInicio = null) {
+  async function iniciarHunt(huntId, ondaInicio = null) {
     const hunt = obterHuntIdle(huntId);
-    if (!hunt) return false;
-    if (batalhaBloqueando?.()) {
+    if (!hunt || abrindo) return false;
+    if (temSessao() || tela.ativa?.() || batalhaBloqueando?.()) {
       mostrarToast?.('Já existe uma batalha em andamento.');
+      if (sessaoAberta) tela.restaurar?.();
+      else if (temSessao()) retomar();
       return false;
     }
     const save = getSave();
@@ -179,52 +207,85 @@ export function iniciarIdleHunts({
       mostrarToast?.('Monte ao menos 1 Onírico na sua formação antes de iniciar a Hunt.');
       return false;
     }
+    abrindo = true;
+    try {
+      if (!await travarHunt(save.conta?.uid)) {
+        mostrarToast?.('A Hunt está em outra aba deste jogo.');
+        return false;
+      }
+      if (getSave() !== save || tela.ativa?.()) { liberar(); return false; }
+      const prog = progressoHuntIdle(save, hunt.id);
+      const pedido = Math.max(1, Math.floor(Number(ondaInicio) || prog.inicio || 1));
+      const inicio = pedido === prog.inicio ? pedido : 1;
+      const sessao = {
+        versao: VERSAO_SESSAO_HUNT, huntId, contaUid: save.conta?.uid ?? null,
+        id: globalThis.crypto?.randomUUID?.() || `${Date.now()}_${Math.random()}`,
+        semente: Math.floor(Math.random() * 4294967295) + 1,
+        aliados, inicio, marca: Date.now(), velocidade: 1, auto: true,
+        ondasVencidas: 0, ciclosConcluidos: 0, ultimaOndaPaga: inicio - 1,
+        premios: criarPremiosHuntVazio(), antesXp: capturarXpDaBatalha(save, aliados), combate: null,
+      };
+      idle.huntSessao = sessao;
+      return abrirSessao(save, hunt, sessao, false);
+    } finally { abrindo = false; }
+  }
 
-    const prog = progressoHuntIdle(save, hunt.id);
-    const inicio = Math.max(1, Number(ondaInicio) || prog.inicio || 1);
-    const contaUid = save.conta?.uid;
-    const sessaoId = `${Date.now()}_${++seqSessao}`;
-    let ondasVencidas = 0;
-    let ciclosConcluidos = 0;
-    const premiosAcumulados = criarPremiosHuntVazio();
-    const antesXp = capturarXpDaBatalha(save, aliados);
-
+  function abrirSessao(save, hunt, s, retomada) {
+    const aliados = s.aliados;
+    s.premios = compactarPremiosHunt(s.premios || criarPremiosHuntVazio());
+    reterShiniesNaoPagosHunt(s.combate, s);
+    sessaoAberta = s;
+    let sujo = false, ultimoSave = 0;
+    const valido = () => getSave() === save && save.idle?.huntSessao === s && (save.conta?.uid ?? null) === s.contaUid;
+    const rng = criarRngHunt(s, 'rngDrop', s.semente + 17321);
+    const continuacaoHunt = {
+      sessao: s, valida: valido,
+      nivelDoAliado: uid => save.idle.equipe?.find(m => m.uid === uid)?.nivel,
+      persistir: ({ forcar = false } = {}) => {
+        if (!valido()) return;
+        const agora = Date.now();
+        // O AFK antigo não recebe o intervalo que pertence a esta Hunt.
+        save.idle.ultimoTickMs = agora;
+        if (forcar || sujo || agora - ultimoSave >= 5000) {
+          salvar?.();
+          if (sujo && !document.hidden) atualizarHud?.();
+          sujo = false; ultimoSave = agora;
+        }
+      },
+    };
     const cfg = montarConfigBatalhaHuntIdle(hunt, {
-      aliados,
-      save,
-      inicio,
+      aliados, save, inicio: s.inicio, continuacaoHunt,
       autoContinuar: (b) => Boolean(b.fim) && !tela.minimizada(),
       aoVencer: (numero, resumo) => {
-        if (getSave() !== save || save.conta?.uid !== contaUid) return;
-        ondasVencidas += 1;
-        const marcou = registrarOndaHuntIdle(save, hunt.id, numero);
-        if (ondasVencidas % hunt.ondasPorCiclo === 0) {
-          const r = concluirCicloHuntIdle(
-            save,
-            hunt,
-            { ...resumo, venceu: true, todosVivos: resumo.vivosNoFim === resumo.tamanhoTime },
-            { batalhaId: `${hunt.id}:${sessaoId}:${numero}` },
-          );
-          if (r.ok && !r.jaPago && r.premios) {
-            ciclosConcluidos += 1;
-            acumularPremiosHunt(premiosAcumulados, r.premios);
-          }
-          atualizarHud?.();
-          salvar?.();
-          if (marcou) mostrarToast?.(`Checkpoint salvo na Hunt: onda ${numero} vencida.`);
-          return r.ok === true;
-        } else if (marcou) {
-          salvar?.();
+        if (!valido()) return;
+        s.ondasVencidas = numero - s.inicio + 1;
+        sujo = registrarOndaHuntIdle(save, hunt.id, numero) || sujo;
+        if (s.ondasVencidas % hunt.ondasPorCiclo !== 0) return;
+        if (numero <= s.ultimaOndaPaga) return true;
+        const novosShinies = (resumo.shiniesDerrotados || [])
+          .filter(u => ondaDoInimigoHunt(u.id, s.inicio) > s.ultimaOndaPaga);
+        const r = concluirCicloHuntIdle(save, hunt, {
+          ...resumo, venceu: true, todosVivos: resumo.vivosNoFim === resumo.tamanhoTime, shiniesDerrotados: novosShinies,
+        }, { batalhaId: `${hunt.id}:${s.id}:${numero}`, agoraMs: Math.floor(s.marca), rng, uidsFormacao: aliados.map(a => a.uid) });
+        if (!r.ok) return;
+        s.ultimaOndaPaga = numero;
+        reterShiniesNaoPagosHunt(tela.batalha(), s);
+        if (!r.jaPago && r.premios) {
+          s.ciclosConcluidos += 1;
+          acumularPremiosHunt(s.premios, r.premios);
         }
-        if (marcou) mostrarToast?.(`Checkpoint salvo na Hunt: onda ${numero} vencida.`);
+        sujo = true; // salvar só após o motor concluir a troca de onda
+        return true;
       },
       onFim: (_venceu, _frac, _eraMin, resumo) => {
-        if (getSave() !== save || save.conta?.uid !== contaUid) return;
-        const ate = inicio + ondasVencidas - 1;
-        if (ondasVencidas > 0 && registrarOndaHuntIdle(save, hunt.id, ate, { fim: true })) {
-          salvar?.();
-        }
-        const xpParticipantes = medirXpDaBatalha(save, antesXp);
+        const valida = valido();
+        sessaoAberta = null; liberar();
+        if (!valida) return;
+        if (s.ondasVencidas > 0) registrarOndaHuntIdle(save, hunt.id, s.inicio + s.ondasVencidas - 1, { fim: true });
+        delete save.idle.huntSessao;
+        save.idle.ultimoTickMs = Date.now();
+        salvar?.();
+        const xpParticipantes = medirXpDaBatalha(save, s.antesXp);
         const estatisticas = resumo?.estatisticas?.map((stat) => {
           const entrada = aliados[Number(/^a(\d+)$/.exec(stat.id)?.[1])];
           const arte = entrada?.arte || ARTE_DA_ESPECIE[stat.nome] || (stat.nome ? `assets/monsters/${stat.nome.toLowerCase()}/sprite-front.png` : '');
@@ -232,25 +293,49 @@ export function iniciarIdleHunts({
         });
         atualizarHud?.();
         render();
+        const xpFuga = resumo?.xpFuga?.xpPorOnirico || 0;
+        const xpTotal = (s.premios.xpFormacao || 0) + xpFuga;
+        const estado = resumo?.motivoFim === 'fuga' ? 'Encerrada' : resumo?.derrota ? 'Equipe derrotada' : 'Concluída';
         mostrarResultadoBatalha({
           origem: 'idle-hunt',
-          venceu: ondasVencidas > 0,
+          venceu: s.ondasVencidas > 0,
           titulo: `Idle AFK · ${hunt.nome}`,
-          subtitulo: `${ondasVencidas} onda(s) vencida(s) · ${ciclosConcluidos} ciclo(s) de drop da Campanha Mini`,
+          subtitulo: `${estado} · ${s.ondasVencidas} onda(s) vencida(s) · ${s.ciclosConcluidos} ciclo(s) de recompensas`,
           save,
-          xpPorOnirico: premiosAcumulados.xpFormacao || 0,
-          premios: premiosAcumulados,
+          xpPorOnirico: xpTotal,
+          premios: { ...s.premios, xpFormacao: xpTotal },
           xpParticipantes,
           estatisticas,
           podeRepetir: true,
-          onRepetir: () => iniciarHunt(hunt.id, inicio),
+          onRepetir: () => iniciarHunt(hunt.id, s.inicio),
           rotuloVoltar: '← Hunts',
-          onVoltar: () => render(),
+          onVoltar: () => abrir(hunt.capitulo, hunt.elemento),
         });
       },
     });
+    const aberta = tela.abrir({ ...cfg, semente: s.semente, iniciarMinimizada: retomada });
+    if (aberta === false) { sessaoAberta = null; liberar(); return false; }
+    fecharModal('modal-idle-hunts');
+    return true;
+  }
 
-    tela.abrir(cfg);
+  function retomar() {
+    if (!temSessao()) return false;
+    if (sessaoAberta || abrindo) return true;
+    const save = getSave(), s = save.idle.huntSessao, hunt = obterHuntIdle(s.huntId);
+    // A corrupção/versão antiga não pode abrir uma nova luta nem repetir um recibo.
+    if (!Number.isFinite(s.marca) || !Array.isArray(s.aliados) || !restaurarCombateHunt(s.combate, null)) {
+      delete save.idle.huntSessao;
+      save.idle.ultimoTickMs = Date.now();
+      salvar?.();
+      return true;
+    }
+    abrindo = true;
+    void travarHunt(s.contaUid).then(ok => {
+      if (!ok) return;
+      if (getSave() !== save || save.idle.huntSessao !== s || tela.ativa?.()) { liberar(); return; }
+      abrirSessao(save, hunt, s, true);
+    }).finally(() => { abrindo = false; });
     return true;
   }
 
@@ -279,9 +364,11 @@ export function iniciarIdleHunts({
   function abrir(capitulo = null, elemento = null) {
     if (capitulo) capAtual = Number(capitulo) || 1;
     if (elemento) elAtual = elemento;
+    if (sessaoAberta && tela.minimizada?.()) { tela.restaurar(); return; }
+    if (temSessao() && !sessaoAberta) retomar();
     render();
     abrirModal('modal-idle-hunts');
   }
 
-  return { abrir, render, iniciarHunt };
+  return { abrir, render, iniciarHunt, retomar, temSessao, emAndamento: () => Boolean(sessaoAberta) && tela.ativa?.() };
 }

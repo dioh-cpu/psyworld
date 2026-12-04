@@ -789,11 +789,12 @@ export function iniciarFaseCampanhaMini(save, faseId, { agoraMs = Date.now(), ba
   return { ok: true, batalhaId: id, fase, energiaRestante: g.atual };
 }
 
-function creditarXpFormacao(save, xp) {
+function creditarXpFormacao(save, xp, uids = null) {
   const idle = save?.idle;
   if (!idle || xp <= 0) return;
   let subiram = 0;
-  for (const { m } of membrosFormacao(idle)) if (aplicarXp(m, xp).subiu > 0) subiram += 1;
+  const equipe = uids ? (idle.equipe || []).filter(m => uids.includes(m.uid)) : membrosFormacao(idle).map(({ m }) => m);
+  for (const m of equipe) if (aplicarXp(m, xp).subiu > 0) subiram += 1;
   if (subiram) _ganchoMarco?.(save, 'nivel_onirico', { qtd: subiram });
 }
 
@@ -1013,7 +1014,7 @@ export function concederDropsRepeticaoMini(
   save,
   fase,
   batalhaOuResumo,
-  { batalhaId = null, agoraMs = Date.now(), rng = Math.random, previa = false, elementoReliquia = null, fonte = null, multiplicadorXp = 1 } = {},
+  { batalhaId = null, agoraMs = Date.now(), rng = Math.random, previa = false, elementoReliquia = null, fonte = null, uidsFormacao = null, multiplicadorXp = 1 } = {},
 ) {
   if (!fase) return { ok: false, motivo: 'Fase não encontrada.' };
   const cm = campanhaMiniDe(save);
@@ -1062,7 +1063,7 @@ export function concederDropsRepeticaoMini(
   save.recompensas.gold += premios.ouro;
   save.recompensas.diamantes += premios.diamantes;
   Object.assign(premios, creditarXpVitoriaDomador(save, premios.xpFormacao, multiplicadorXp));
-  creditarXpFormacao(save, premios.xpFormacao);
+  creditarXpFormacao(save, premios.xpFormacao, uidsFormacao);
   for (const [pocId, q] of Object.entries(premios.pocoes)) darPocao(save, pocId, q);
 
   premiarOvosBrilhantesDaVitoria(save, batalhaOuResumo, premios, { batalhaId, rng, agoraMs });

@@ -1,3 +1,4 @@
+import { temSessaoHuntSalva } from './regiao1-idle-hunts-continuacao.js';
 import { garantirEstiloOvos, renderIconeOvo, visualOvo } from './regiao1-ovo-ui.js';
 import { ehOvoBrilhanteCombate } from './regiao1-ovos-regras.js';
 import { incubarOvo, chocarProntos as chocarProntosIncubadora, estadoIncubadora, comprarVagaIncubadora, ovoChocaNaHora } from './regiao1-incubadora-regras.js';
@@ -1849,6 +1850,7 @@ export function criarControladorIdleUI(ctx) {
   }
   function verificarGanhoOffline(forcar = false) {
     const save = ctx.getSave();
+    if (temSessaoHuntSalva(save)) return;
     const { nvMed, especie } = contextoAfkDoCapitulo(save);
     const resumo = calcularGanhoOffline(save, nvMed);
     if (!resumo && !forcar) return;
@@ -1864,6 +1866,7 @@ export function criarControladorIdleUI(ctx) {
   }
   function liquidarSegundoPlano({ avisar = false } = {}) {
     const save = ctx.getSave();
+    if (temSessaoHuntSalva(save)) return;
     const { nvMed, especie } = contextoAfkDoCapitulo(save);
     const res = liquidarPeriodoIdle(save, { nivelArea: nvMed, especiePadrao: especie });
     if (res && !res.jaPago) {
@@ -1884,6 +1887,7 @@ export function criarControladorIdleUI(ctx) {
   $('btn-coletar-afk')?.addEventListener('click', () => {
     if (ganhoOfflinePendente) {
       const save = ctx.getSave();
+      if (temSessaoHuntSalva(save)) { ganhoOfflinePendente = null; fechar('modal-offline'); return; }
       const res = aplicarGanhoOffline(save, ganhoOfflinePendente.resumo, ganhoOfflinePendente.especie);
       registrarLogIdle(garantirEstadoIdle(save), `⏱️ AFK coletado: +${ganhoOfflinePendente.resumo.gold}g, +${ganhoOfflinePendente.resumo.xp} XP, +${res?.xpPasseGanho ?? 0} XP Passe`, 'farm');
       ganhoOfflinePendente = null;

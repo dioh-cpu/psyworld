@@ -137,13 +137,22 @@ export function mostrarResultadoBatalha(op = {}) {
     lootCards.push(`<div class="rb-loot-card" title="${esc(nome)} · ${esc(v.nomeElemento)} ×${qtd}">${renderIconeOvo(ovo, { tamanho: 38 })}<b>×${qtd}</b><small>${esc(nome)}</small></div>`);
   };
   const ovosBrilhantes = Array.isArray(premios.ovosBrilhantes) ? premios.ovosBrilhantes : [];
-  for (const especie of new Set(ovosBrilhantes)) {
-    acrescentarOvo({ especie, shiny: true }, ovosBrilhantes.filter(e => e === especie).length);
+  const shiniesPorEspecie = premios.ovosBrilhantesPorEspecie;
+  if (shiniesPorEspecie) {
+    for (const [especie, qtd] of Object.entries(shiniesPorEspecie)) acrescentarOvo({ especie, shiny: true }, qtd);
+  } else {
+    for (const especie of new Set(ovosBrilhantes)) {
+      acrescentarOvo({ especie, shiny: true }, ovosBrilhantes.filter(e => e === especie).length);
+    }
   }
   if (premios.ovoLuzTrevas) acrescentarOvo({ especie: premios.ovoLuzTrevas }, 1);
-  // O total já inclui os ovos brilhantes e o prêmio especial, exibidos acima.
-  const ovosComuns = (Number(premios.ovos) || 0) - ovosBrilhantes.length - Number(Boolean(premios.ovoLuzTrevas));
-  acrescentarOvo({ especie: premios.ovoComum }, ovosComuns);
+  if (premios.ovosComunsPorEspecie) {
+    for (const [especie, qtd] of Object.entries(premios.ovosComunsPorEspecie)) acrescentarOvo({ especie }, qtd);
+  } else {
+    // O total já inclui os ovos brilhantes e o prêmio especial, exibidos acima.
+    const ovosComuns = (Number(premios.ovos) || 0) - ovosBrilhantes.length - Number(Boolean(premios.ovoLuzTrevas));
+    acrescentarOvo({ especie: premios.ovoComum }, ovosComuns);
+  }
   if (premios.doces) addLoot('Doces de evento', premios.doces, 'eventos/halloween/itens/doce.webp');
   if (premios.fragmentos) addLoot(`Fragmento ${premios.linhagemSorteada || 'Único'}`, premios.fragmentos, 'feedback-rodada/icones-loot/fragmento-base.png');
   if (premios.fragmentoArma) addLoot('Fragmento de Arma Única', qtdDoLoot(premios.fragmentoArma), 'feedback-rodada/icones-loot/arma-unica-base.png');
@@ -165,7 +174,8 @@ export function mostrarResultadoBatalha(op = {}) {
   const extrasHtml = Array.isArray(premios.extras) ? premios.extras.filter(Boolean).map((txt) => `<span class="rb-chip">${esc(txt)}</span>`).join('') : '';
   const lootHtml = lootCards.length || extrasHtml ? `${lootCards.join('')}${extrasHtml}` : '<span style="font-size:11.5px;color:#d6dbe4">Sem recompensas extras.</span>';
 
-  const reliquias = Array.isArray(premios.reliquias) ? premios.reliquias : [];
+  const reliquias = Array.isArray(premios.reliquiasAgrupadas) ? premios.reliquiasAgrupadas
+    : Array.isArray(premios.reliquias) ? premios.reliquias : [];
   const relHtml = reliquias.length
     ? `<div class="rb-rel-grid">${reliquias.map((r) => {
         const cor = COR_RAR[r.raridade] || '#cbd5e1';
@@ -180,7 +190,7 @@ export function mostrarResultadoBatalha(op = {}) {
         return `<div class="rb-rel" style="--cor-rar:${cor}" title="${esc(fontesR.map((f) => `${f.modo}: ${f.local}`).join(' · '))}">
           <img src="${asset(`feedback-rodada/icones-loot/raridades/${tipo}-${raridadeSlug}.png`)}" alt="" onerror="this.src='${asset(`feedback-rodada/icones-loot/${tipo}-base.png`)}'">
           <div class="rb-rel-rar">${esc(r.raridade || 'comum')} · ${esc(elNome)}</div>
-          <div><b>${esc(parte)}</b></div>
+          <div><b>${esc(parte)}${r.qtd > 1 ? ` ×${Math.floor(Number(r.qtd))}` : ''}</b></div>
           <div style="color:#d6dbe4;font-size:9px;line-height:1.2">${esc(r.conjunto || ondeR)}</div>
         </div>`;
       }).join('')}</div>`
