@@ -8,15 +8,63 @@ import {
   coletarMarco,
   temPremioMissaoPendente,
   listarParalelasCapitulo,
-  iniciarParalela,
+  registrarAvisosParalelas,
+  resgatarPremioParalela,
   avancarEtapaParalela,
   resgatarReliquiaMareNasRedes,
   MISSOES_CAMPANHA_NPC_CATALOGO,
 } from './regiao1-missoes-regras.js';
-import { validarContatoInteracao } from './regiao1-estado.js';
 import { CAPITULOS_CAMPANHA_MINI } from './regiao1-campanha-mini-regras.js';
 
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+
+const ID_AVISO_PARALELAS = 'cw-aviso-secundarias';
+const DURACAO_AVISO_PARALELAS = 4600;
+const CSS_AVISO_PARALELAS = `
+#${ID_AVISO_PARALELAS} {
+  position:fixed;z-index:12000;inset-block-start:calc(env(safe-area-inset-top,0px) + 10px);
+  inset-inline-start:50%;transform:translateX(-50%);box-sizing:border-box;
+  width:max-content;max-width:min(430px,calc(100vw - 24px));padding:8px 12px;
+  border:1px solid #e1bc85;border-radius:8px;background:#231b34;color:#fff6de;
+  box-shadow:0 4px 20px #0008;text-align:center;font:600 clamp(12px,2.7vw,15px)/1.35 system-ui;
+  overflow-wrap:anywhere;pointer-events:none;
+}
+#${ID_AVISO_PARALELAS}:empty{opacity:0;padding:0;border:0;box-shadow:none}
+`;
+
+export function conectarAvisosParalelas(getSave) {
+  if (!globalThis.document?.body) return;
+  let aviso = document.getElementById(ID_AVISO_PARALELAS);
+  if (!aviso) {
+    const css = document.createElement('style');
+    css.textContent = CSS_AVISO_PARALELAS;
+    document.head.append(css);
+    aviso = document.createElement('div');
+    aviso.id = ID_AVISO_PARALELAS;
+    aviso.setAttribute('role', 'status');
+    aviso.setAttribute('aria-live', 'polite');
+    aviso.setAttribute('aria-atomic', 'true');
+    document.body.append(aviso);
+  }
+  let limpar;
+  registrarAvisosParalelas((dono, eventos) => {
+    if (getSave() !== dono || !eventos.length) return;
+    let mensagem;
+    if (eventos.length === 1) {
+      const e = eventos[0];
+      mensagem = e.tipo === 'premio' ? `🎁 Prêmio pronto: ${e.titulo} · Missões Secundárias`
+        : `⚔️ Batalha disponível: ${e.titulo} · Missões Secundárias`;
+    } else {
+      const batalhas = eventos.filter(e => e.tipo === 'batalha').length;
+      const premios = eventos.length - batalhas;
+      const resumo = [batalhas ? `${batalhas} batalha(s) disponível(is)` : '', premios ? `${premios} prêmio(s) pronto(s)` : ''].filter(Boolean);
+      mensagem = `Missões Secundárias: ${resumo.join(' · ')}`;
+    }
+    aviso.textContent = mensagem;
+    clearTimeout(limpar);
+    limpar = setTimeout(() => { aviso.textContent = ''; }, DURACAO_AVISO_PARALELAS);
+  });
+}
 
 const ROTULO_CAT = {
   campanha: '🗺️ Campanha',
@@ -92,7 +140,7 @@ export function renderizarPainelMissoes(save, aba, { capParalela = 1, st = {} } 
   const seletores = CAPITULOS_CAMPANHA_MINI.map((c) => `<button class="${c.capitulo === capParalela ? 'btn-pri' : 'btn-sec'}" data-mis-cap="${c.capitulo}" aria-pressed="${c.capitulo === capParalela}">Cap. ${c.capitulo}</button>`).join('');
   const listaTotal = listarParalelasCapitulo(save, capParalela);
   const concluidasCap = listaTotal.filter((p) => p.concluida).length;
-  const statusDe = (p) => (p.concluida ? 'concluidas' : !p.desbloqueada ? 'bloqueadas' : p.estado === 'disponivel' ? 'disponiveis' : 'andamento');
+  const statusDe = (p) => (p.concluida ? 'concluidas' : !p.desbloqueada ? 'bloqueadas' : p.premioPronto || p.etapaAtual?.tipo === 'batalha' ? 'disponiveis' : 'andamento');
   const disponiveis = listaTotal.filter((p) => statusDe(p) === 'disponiveis');
   const guiaSecundarias = save.idle?.campanhaMini?.tutorialSecundariasPendente === true;
   const lista = filtro === 'todas' ? listaTotal : listaTotal.filter((p) => statusDe(p) === filtro);
@@ -107,43 +155,44 @@ export function renderizarPainelMissoes(save, aba, { capParalela = 1, st = {} } 
   ].map(([k, rot]) => `<button class="${filtro === k ? 'btn-pri' : 'btn-sec'}" data-mis-filtro="${k}" aria-pressed="${filtro === k}" ${guiaSecundarias && filtro !== 'disponiveis' && k === 'disponiveis' ? setaTutorial() : ''}>${esc(rot)}</button>`).join('');
 
   const statusRotulo = { concluidas: 'Concluída', bloqueadas: 'Bloqueada', disponiveis: 'Disponível', andamento: 'Em andamento' };
-  const rotuloDe = (p) => p.reliquiaPendente ? 'Relíquia a resgatar' : statusRotulo[statusDe(p)];
+  const rotuloDe = (p) => p.reliquiaPendente ? 'Relíquia a resgatar' : p.premioPronto ? 'Prêmio pronto'
+    : p.desbloqueada && !p.concluida && p.etapaAtual?.tipo === 'batalha' ? 'Batalha disponível' : statusRotulo[statusDe(p)];
   const acaoDe = (p) => (p.concluida
     ? (p.reliquiaPendente
       ? '<button class="btn-pri" type="button" data-mis-resgatar-reliquia-mare="1">Resgatar relíquia</button>'
       : '<span class="tag" style="color:#86efac">✓ Concluída</span>')
     : !p.desbloqueada
       ? `<span class="mut" style="font-size:11px">🔒 Vença a fase ${esc(p.faseRequisitoId)}</span>`
-      : p.estado === 'disponivel'
-        ? `<button class="btn-pri" data-mis-par-iniciar="${esc(p.id)}">▶ Iniciar</button>`
+      : p.premioPronto
+        ? `<button type="button" class="btn-pri" data-mis-par-resgatar="${esc(p.id)}">🎁 Resgatar prêmio</button>`
         : p.etapaAtual?.tipo === 'batalha'
           ? `<button class="btn-pri" data-mis-par-lutar="${esc(p.id)}">⚔️ Lutar etapa</button>`
-          : p.etapaAtual?.tipo === 'acao'
-            ? `<button type="button" class="btn-pri" data-mis-par-avancar="${esc(p.id)}" ${p.acaoPronta === true ? '' : 'disabled'}>Validar objetivo</button>`
-            : `<button type="button" class="btn-pri" data-mis-par-avancar="${esc(p.id)}">Conversar</button>`);
+          : '<span class="mut">O objetivo avança automaticamente ao realizar a ação.</span>');
 
   const itensLista = lista.map((p) => {
     const ativo = sel?.id === p.id;
     return `<button type="button" class="mis-par-item" data-mis-par-sel="${esc(p.id)}" aria-pressed="${ativo}">
       <strong>${esc(p.titulo)}</strong>
-      <small data-estado="${statusDe(p)}">${rotuloDe(p)}${!p.concluida && p.desbloqueada ? ` · Etapa ${(p.etapaIdx || 0) + 1}/${p.etapas?.length || 1}` : ''}</small>
+      <small data-estado="${statusDe(p)}">${rotuloDe(p)}${!p.concluida && !p.premioPronto && p.desbloqueada ? ` · Etapa ${(p.etapaIdx || 0) + 1}/${p.etapas?.length || 1}` : ''}</small>
     </button>`;
   }).join('');
 
   const detalheHtml = sel ? `<article class="mis-par-detalhe" aria-labelledby="mis-par-titulo">
     <div class="mis-selo" data-estado="${statusDe(sel)}">${rotuloDe(sel)}</div>
     <h4 id="mis-par-titulo">${esc(sel.titulo)}</h4>
-    <progress aria-label="Etapas concluídas" value="${sel.concluida ? (sel.etapas?.length || 1) : sel.etapaIdx || 0}" max="${sel.etapas?.length || 1}"></progress>
+    <progress aria-label="Etapas concluídas" value="${sel.concluida || sel.premioPronto ? (sel.etapas?.length || 1) : sel.etapaIdx || 0}" max="${sel.etapas?.length || 1}"></progress>
     ${sel.npc ? `<div class="sub" style="margin-bottom:4px">NPC: <b>${esc(sel.npc)}</b></div>` : ''}
     <div style="font-size:12px;margin-bottom:6px">${sel.concluida
       ? '<span class="ok">✓ Missão concluída neste capítulo.</span>'
-      : sel.etapaAtual
-        ? `<b>Etapa ${sel.etapaIdx + 1}/${sel.etapas.length}:</b> ${esc(sel.etapaAtual.texto || sel.descricao || 'Conclua o objetivo desta etapa.')}`
+      : sel.premioPronto
+        ? '<span class="ok">✓ Objetivos concluídos. Resgate o prêmio quando quiser.</span>'
+        : sel.etapaAtual
+        ? `<b>Etapa ${sel.etapaIdx + 1}/${sel.etapas.length}:</b> ${esc(sel.etapaAtual.texto || sel.objetivo || 'Conclua o objetivo desta etapa.')}`
         : esc(sel.descricao || 'Conclua as etapas para receber as recompensas.')}</div>
     ${sel.etapaAtual?.tipo === 'acao' && !sel.concluida && sel.desbloqueada ? `
       <div class="mis-objetivo" role="status"><b>Progresso do objetivo: ${sel.progressoAcao ?? 0}/${sel.metaAcao ?? sel.etapaAtual?.qtd ?? 1}</b>
       <progress aria-label="Progresso do objetivo" value="${sel.progressoAcao ?? 0}" max="${sel.metaAcao ?? 1}"></progress>
-      <small>${sel.acaoPronta ? 'Objetivo atingido.' : 'Faça a ação indicada para avançar.'}${sel.acaoHistoricoLegado ? ' Esta missão em andamento mantém seu progresso anterior.' : ''}</small></div>` : ''}
+      <small>O progresso é registrado automaticamente ao fazer a ação.${sel.acaoHistoricoLegado ? ' Esta missão em andamento mantém seu progresso anterior.' : ''}</small></div>` : ''}
     ${!sel.desbloqueada ? `<div class="ruim" style="font-size:11.5px;margin-bottom:6px">🔒 Requisito: vença a fase ${esc(sel.faseRequisitoId)} na Campanha Mini.</div>` : ''}
     <div style="font-size:11.5px;color:#fde68a;margin-bottom:8px">Recompensa ao concluir: 💎 ${sel.recompensa?.diamantes || 0}${sel.recompensa?.ouro ? ` · 🪙 ${sel.recompensa.ouro}` : ''}${sel.recompensa?.reliquiaRaridade ? ` · 🏺 Relíquia ${esc(sel.recompensa.reliquiaRaridade)}` : ''}${sel.recompensa?.tituloPerfil ? ` · 🏷️ ${esc(sel.recompensa.tituloPerfil)}` : ''}</div>
     ${sel.reliquiaPendente ? '<p role="status">Relíquia guardada. Libere uma vaga na bolsa de relíquias e resgate aqui. Não é preciso lutar de novo.</p>' : ''}
@@ -163,14 +212,13 @@ export function renderizarPainelMissoes(save, aba, { capParalela = 1, st = {} } 
       <div class="mis-par-navegacao">
         <div class="mis-acoes" role="group" aria-label="Capítulos">${seletores}</div>
         <div class="mis-acoes" role="group" aria-label="Estado da missão">${filtrosHtml}</div>
-        ${guiaSecundarias ? '<p role="note">Vencer fases da Campanha Mini libera novas missões secundárias. Abra Disponíveis e toque em Aceitar todas.</p>' : ''}
-        ${filtro === 'disponiveis' ? `<div class="mis-acoes" role="group" aria-label="Aceitar missões"><button type="button" class="btn-pri" data-mis-par-aceitar-todas="1" ${disponiveis.length ? (guiaSecundarias ? setaTutorial() : '') : 'disabled'}>Aceitar todas</button><small>${disponiveis.length} disponíveis neste capítulo</small>${guiaSecundarias && !disponiveis.length ? '<button type="button" class="btn-sec" data-mis-guia-secundarias-ok="1">Entendi</button>' : ''}</div>` : ''}
+        ${guiaSecundarias ? '<p role="note">Ao vencer fases da Mini, as missões se abrem sozinhas. Veja as batalhas e os prêmios na aba Disponíveis. <button type="button" class="btn-sec" data-mis-guia-secundarias-ok="1">Entendi</button></p>' : ''}
       </div></header>
     <div class="mis-par-grid"><div class="mis-par-lista" aria-label="Missões do capítulo">${itensLista || '<p>Sem missões neste filtro.</p>'}</div>
       ${detalheHtml}</div>${npcsHtml}</section>`;
 }
 
-export function tratarCliqueMissoes(d, { save, salvar, mostrarToast, render, tela, batalhaBloqueando, aliadosDoSave, setCapParalela, capParalela, st = {} }) {
+export function tratarCliqueMissoes(d, { save, salvar, mostrarToast, render, tela, batalhaBloqueando, aliadosDoSave, setCapParalela, capParalela, getSave, st = {} }) {
   if (d.misAbrir === 'diarias') {
     window.regiao1?.idleUI?.abrirTemporada?.();
     return true;
@@ -223,23 +271,6 @@ export function tratarCliqueMissoes(d, { save, salvar, mostrarToast, render, tel
     else mostrarToast(r.motivo);
     return true;
   }
-  if (d.misParAceitarTodas) {
-    if (st.filtro !== 'disponiveis') return true;
-    const topo = document.querySelector('#modal-exp .mis-par-lista')?.scrollTop ?? 0;
-    let qtd = 0;
-    for (const p of listarParalelasCapitulo(save, capParalela)) {
-      if (p.desbloqueada && !p.concluida && p.estado === 'disponivel' && iniciarParalela(save, p.id).ok) qtd++;
-    }
-    if (!qtd) { mostrarToast('Nenhuma missão disponível neste capítulo.'); return true; }
-    if (save.idle?.campanhaMini?.tutorialSecundariasPendente) save.idle.campanhaMini.tutorialSecundariasPendente = false;
-    salvar();
-    render(true);
-    const nova = document.querySelector('#modal-exp .mis-par-lista');
-    if (nova) nova.scrollTop = topo;
-    document.querySelector('#modal-exp [data-mis-filtro="disponiveis"]')?.focus({ preventScroll: true });
-    mostrarToast(qtd === 1 ? 'Missão secundária aceita.' : `${qtd} missões secundárias aceitas.`);
-    return true;
-  }
   if (d.misGuiaSecundariasOk) {
     if (save.idle?.campanhaMini?.tutorialSecundariasPendente) {
       save.idle.campanhaMini.tutorialSecundariasPendente = false;
@@ -247,23 +278,14 @@ export function tratarCliqueMissoes(d, { save, salvar, mostrarToast, render, tel
     }
     return true;
   }
-  if (d.misParIniciar) {
-    const r = iniciarParalela(save, d.misParIniciar);
-    if (r.ok) { salvar(); mostrarToast(`Missão iniciada: ${r.missao.titulo}`); render(); }
-    else mostrarToast(r.motivo || 'Bloqueada.');
-    return true;
-  }
-  if (d.misParAvancar) {
-    if (d.distanciaPx != null && !validarContatoInteracao({ distanciaPx: Number(d.distanciaPx) })) {
-      mostrarToast('Aproxime-se do NPC/objeto para interagir.');
-      return true;
-    }
-    const r = avancarEtapaParalela(save, d.misParAvancar);
-    if (r.ok) {
-      salvar();
-      mostrarToast(r.concluida ? '🏆 Missão secundária concluída!' : '✓ Etapa concluída!');
-      render();
-    } else mostrarToast(r.motivo || 'Não foi possível avançar.');
+  if (d.misParResgatar) {
+    const r = resgatarPremioParalela(save, d.misParResgatar);
+    if (!r.ok) { mostrarToast(r.motivo || 'Prêmio indisponível.'); return true; }
+    salvar();
+    mostrarToast(r.premios.reliquiaPendente
+      ? 'Prêmio recebido. Libere espaço na bolsa e resgate a relíquia guardada aqui.'
+      : '🎁 Prêmio da missão secundária recebido!');
+    render();
     return true;
   }
   if (d.misParLutar) {
@@ -287,7 +309,7 @@ export function tratarCliqueMissoes(d, { save, salvar, mostrarToast, render, tel
       resultadoDireto: true,
       autoContinuar: (b) => Boolean(b.fim) && !globalThis.document?.hidden && !tela.minimizada?.(),
       onFim: (venceu, _f, _m, resumo) => {
-        if (liquidada) return;
+        if (liquidada || (getSave && getSave() !== save)) return;
         liquidada = true;
         const antesXp = capturarXpDaBatalha(save, aliados);
         const r = venceu ? avancarEtapaParalela(save, p.id, resumo || { venceu: true }, { etapaEsperada: etapa.id }) : null;
@@ -295,26 +317,14 @@ export function tratarCliqueMissoes(d, { save, salvar, mostrarToast, render, tel
         if (r?.ok) salvar();
         render();
         if (venceu && !r?.ok) { mostrarToast(r?.motivo || 'Não foi possível registrar esta etapa.'); return; }
-        const pr = r?.premios;
-        const premios = pr ? {
-          ouro: pr.ouro, diamantes: pr.diamantes,
-          reliquias: pr.reliquia ? [pr.reliquia] : [],
-          extras: [
-            pr.tituloPerfil ? `Título: ${pr.tituloPerfil}` : '',
-            pr.enfeiteLiberado?.nome ? `Enfeite: ${pr.enfeiteLiberado.nome}` : '',
-          ].filter(Boolean),
-        } : {};
         mostrarResultadoBatalha({
           origem: 'missao-secundaria',
           titulo: venceu ? `🏆 ${p.titulo}` : 'Derrota na missão secundária',
           subtitulo: venceu
-            ? `${p.titulo} · ${r.concluida ? 'Missão concluída' : 'Batalha vencida. Prêmios ao concluir todas as etapas.'}`
+            ? `${p.titulo} · ${r.premioPronto ? 'Prêmio pronto para resgatar em Missões Secundárias.' : 'Etapa concluída. A próxima batalha já está disponível.'}`
             : `${p.titulo} · Esta etapa continua disponível.`,
-          destaqueBanner: pr?.reliquiaPendente
-            ? 'Bolsa cheia. Resgate a relíquia em Missões Secundárias após liberar espaço.'
-            : null,
-          venceu, save, premios, estatisticas: resumo?.estatisticas, xpParticipantes,
-          ocultarRecompensas: !pr,
+          venceu, save, premios: {}, estatisticas: resumo?.estatisticas, xpParticipantes,
+          ocultarRecompensas: true,
           rotuloVoltar: 'Voltar às Missões Secundárias',
         });
       },

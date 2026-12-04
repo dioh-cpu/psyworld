@@ -20,7 +20,7 @@ export function avisosAcoes(save, agora = Date.now()) {
   const marcos = temPremioMissaoPendente(leitura);
   const secundarias = CAPITULOS_CAMPANHA_MINI.some(({ capitulo }) =>
     listarParalelasCapitulo(leitura, capitulo).some(m => m.reliquiaPendente ||
-      (m.desbloqueada && (m.estado === 'disponivel' || (m.estado === 'ativa' && m.acaoPronta)))));
+      (m.desbloqueada && (m.premioPronto || m.etapaAtual?.tipo === 'batalha'))));
   const baus = CAPITULOS_CAMPANHA_MINI.some(({ capitulo }) => {
     const s = statusCapitulo(leitura, capitulo);
     return s.desbloqueado && (s.baus.some(x => x.atingido && !x.coletado) ||
