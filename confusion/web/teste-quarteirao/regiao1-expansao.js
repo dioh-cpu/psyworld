@@ -520,6 +520,10 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     #modal-exp .eq-level-menu b { display:block; margin-bottom:4px; color:#ffe3a1; font-size:10px; }
     #modal-exp .eq-level-potions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:4px; }
     #modal-exp .eq-level-potions button { min-width:0; padding:4px 5px; font-size:9px; white-space:normal; }
+    #modal-exp .eq-pocao-lote { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:3px 5px; align-items:end; padding:4px; border:1px solid #9476a457; border-radius:6px; }
+    #modal-exp .eq-pocao-lote > b, #modal-exp .eq-pocao-lote > small { grid-column:1 / -1; overflow-wrap:anywhere; }
+    #modal-exp .eq-pocao-lote label { min-width:0; font-size:9px; }
+    #modal-exp .eq-pocao-lote input { box-sizing:border-box; width:100%; min-width:0; display:block; margin-top:2px; color:#fff3e7; background:#20132d; border:1px solid #a786b7; border-radius:4px; padding:3px; font-size:16px; }
     #modal-exp .eq-sheet-roster { display:flex; flex-direction:column; }
     #modal-exp .eq-sheet-roster h4 { margin:0 0 7px; color:#ffe3a1; }
     #modal-exp .eq-sheet-roster .eq-filtros { grid-template-columns:1fr 1fr; }
@@ -1225,6 +1229,16 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
   }
   // A ficha usa a ilustração transparente em resolução completa. Os previews de idle
   // (256×256) são sprites de jogo e não devem ser ampliados como retrato principal.
+  function renderPocaoEmLote(m, id, p, estoque) {
+    const qtd = Math.max(0, Math.floor(Number(estoque[id]) || 0));
+    const nome = esc(p.nome);
+    const xp = xpEfetivoPocaoOnirico(m, p).toLocaleString('pt-BR');
+    return `<div class="eq-pocao-lote" title="${nome} · ${esc(rotuloXpPocaoOnirico(p))}">
+      <b>${esc(p.icone)} ${nome} ×${qtd}</b><small>+${xp} XP na próxima dose</small>
+      <label>Qtd. <input data-eq-pocao-qtd type="number" inputmode="numeric" min="1" step="1" max="${qtd || 1}" value="1" required ${qtd ? '' : 'disabled'} aria-label="Quantidade de ${nome}"></label>
+      <button type="button" class="btn-sec" data-eq-pocao="${esc(id)}" data-eq-pocao-alvo="${esc(m.uid)}" ${qtd ? '' : 'disabled'} aria-label="Usar ${nome}">Usar</button>
+    </div>`;
+  }
   function renderAcoesFicha(eq, m) {
     if (!m) return '';
     const idx = eq.findIndex((u) => u.uid === m.uid);
@@ -1248,10 +1262,9 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
         <button type="button" data-eq-star-up="${esc(m.uid)}" title="${esc(previewEstrela.motivo || resumoEstrela)}">Star Up · ${estrelasDaUnidade(m)}★</button>
         <small>${esc(resumoEstrela)}</small>
       </div>
-      <div class="eq-level-menu" ${pocoesAbertas ? '' : 'hidden'}><b>Escolha uma poção para ${esc(m.especie)}</b><div class="eq-level-potions">${Object.entries(POCOES).map(([id, p]) => {
-        const qtd = estoquePocoes[id] || 0;
-        return `<button type="button" class="btn-sec" data-eq-pocao="${esc(id)}" data-eq-pocao-alvo="${esc(m.uid)}" ${qtd ? '' : 'disabled'} title="${esc(p.nome)} · ${esc(rotuloXpPocaoOnirico(p))}">🧪 ${esc(p.nome)} ×${qtd} <small>+${xpEfetivoPocaoOnirico(m, p).toLocaleString('pt-BR')} XP nesta dose</small></button>`;
-      }).join('')}</div></div>
+      <div class="eq-level-menu" ${pocoesAbertas ? '' : 'hidden'}><b>Escolha a poção e a quantidade para ${esc(m.especie)}</b><div class="eq-level-potions">
+        ${Object.entries(POCOES).map(([id, p]) => renderPocaoEmLote(m, id, p, estoquePocoes)).join('')}
+      </div></div>
     </div>`;
   }
   function abaEquipe() {
@@ -1476,7 +1489,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     const foco = d.formUid ? Array.from(modal.querySelectorAll('[data-form-uid]')).find((b) => b.dataset.formUid === d.formUid) : modal.querySelector(`[data-form-vaga="${vagaFormacao}"]`);
     foco?.focus({ preventScroll: true });
   }
-  function tocarEquipe(d) {
+  function tocarEquipe(d, botao) {
     const idle = save().idle;
     if (d.eqFoco) {
       if ((idle.equipe || []).some((m) => m.uid === d.eqFoco)) uidEquipeFoco = d.eqFoco;
@@ -1501,8 +1514,11 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       const alvo = String(d.eqPocaoAlvo || fichaUid || '');
       const idx = (idle.equipe || []).findIndex((m) => m.uid === alvo);
       if (idx < 0 || !Object.hasOwn(POCOES, d.eqPocao)) return true;
-      const resultado = usarPocao(save(), String(idx), d.eqPocao);
-      mostrarToast(resultado.ok ? `+${resultado.xpAplicado.toLocaleString('pt-BR')} XP · Nível ${resultado.antes} → ${resultado.depois}` : resultado.motivo, 3000);
+      const campo = botao?.closest('.eq-pocao-lote')?.querySelector('[data-eq-pocao-qtd]');
+      const qtd = campo ? campo.valueAsNumber : 1;
+      if (!Number.isSafeInteger(qtd) || qtd < 1) return true;
+      const resultado = usarPocao(save(), String(idx), d.eqPocao, qtd);
+      mostrarToast(resultado.ok ? `${resultado.qtdUsada} ${resultado.qtdUsada === 1 ? 'poção' : 'poções'} · +${resultado.xpAplicado.toLocaleString('pt-BR')} XP · Nível ${resultado.antes} → ${resultado.depois}` : resultado.motivo, 3000);
       if (resultado.ok) {
         if (avancarTutorialInterativo(save(), 'pocao')) mostrarToast('Pronto! Seu Onírico recebeu XP. Continue sua aventura.', 3500);
         salvar();
@@ -2308,20 +2324,23 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       const r = premio ? R.invocarPremioTutorial11(save()) : R.invocarMultiplo(save(), qtd);
       if (r.ok) {
         const contaInvocada = save();
-        resultadosPermanente.set(contaInvocada, { lote: r.resultados, ativo: null });
+        resultadosPermanente.delete(contaInvocada);
         salvar();
         const cartas = r.resultados.map((c) => {
           const forma = formaExibidaDoIndividuo(c);
           return { especie: c.especie, nome: forma?.nome, tier: MOLDURAS_BANNER[c.raridade] || c.tier || 1,
             arte: forma?.arte || ARTE_DA_ESPECIE[c.especie] || '', elemento: c.elemento, shiny: c.shiny === true };
         });
-        revelarInvocacao({ titulo: 'Banner de Oníricos', cartas, tutorial: premio }).then(() => {
+        revelarInvocacao({ titulo: 'Banner de Oníricos', cartas, tutorial: premio, fichas: !premio }).then(({ fichaIndice }) => {
+          if (save() !== contaInvocada) return;
+          const ativo = Number.isInteger(fichaIndice) ? r.resultados[fichaIndice]?.uid || null : null;
+          resultadosPermanente.set(contaInvocada, { lote: r.resultados, ativo });
           if (premio && etapaTutorialInterativo(save()) === 'pocao') {
             mostrarToast('Você recebeu os 10 Oníricos! Agora use a poção de XP da primeira vitória.');
             abrir('equipe', 0, origem);
           } else {
             render();
-            if (save() === contaInvocada && painel === 'oniricos') focarResultadoPermanente('[data-inv-resultado-uid]');
+            if (painel === 'oniricos') focarResultadoPermanente(ativo ? '[data-inv-resultado-voltar]' : '[data-inv-resultado-uid]');
           }
         });
       } else {
@@ -2330,7 +2349,9 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       render(); return;
     }
     if (Date.now() - (window.__eqArrastou || 0) < 300 && d.eqVaga !== undefined) return;
-    if (tocarEquipe(d)) {
+    const qtdPocao = d.eqPocao && t.closest('.eq-pocao-lote')?.querySelector('[data-eq-pocao-qtd]');
+    if (qtdPocao && !qtdPocao.reportValidity()) return;
+    if (tocarEquipe(d, t)) {
       render();
       if (d.fichaFechar) modal.querySelector('.eq-col.em-foco .eq-col-ficha')?.focus({ preventScroll: true });
       return;
