@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { prepararAliadoDaArena } from './regiao1-batalha-tela.js';
 import { bonusDoMembro } from './regiao1-halloween-regras.js';
-import { atributosPreviaMini, equipeDaPreviaMini, idsDaPreviaMini, renderEquipePreviaMini, vagasMudadasPreviaMini } from './regiao1-campanha-mini-equipe.js';
+import { CSS_EQUIPE_PREVIA_MINI, atributosPreviaMini, equipeDaPreviaMini, idsDaPreviaMini, renderEquipePreviaMini, vagasMudadasPreviaMini } from './regiao1-campanha-mini-equipe.js';
 import { autoFormarParaFase } from './regiao1-exp-regras.js';
 import { FASES_CAMPANHA_POR_ID } from './regiao1-campanha-mini-regras.js';
 
@@ -70,4 +70,24 @@ test('Prévia oferece troca arriscada só depois do aviso explícito do Auto for
   assert.match(html, /Grifinho Nv\. 1 abaixo do nível sugerido/);
   assert.match(html, /data-cm-auto-formar="1-5" data-cm-forcar-objetivo="1"/);
   assert.match(html, />Incluir mesmo assim<\/button>/);
+});
+
+test('prévia da Mini preserva o idle real do Sementil F1 em uma miniatura legível', () => {
+  const sementil = { uid:'mini-s', especie:'Sementil', nivel:6, formaFase:1 };
+  const slots = [sementil, { uid:'mini-b', especie:'Brotavel', nivel:20, formaFase:2 }, null, null];
+  const anterior = globalThis.matchMedia;
+  try {
+    globalThis.matchMedia = () => ({ matches:false });
+    const normal = renderEquipePreviaMini(slots);
+    assert.match(normal, /<img src="[^"]*sementil-f1\/arena-idle-loop\.webp" alt="" data-cm-idle-sementil/);
+    assert.equal((normal.match(/data-cm-idle-sementil/g) || []).length, 1);
+    globalThis.matchMedia = () => ({ matches:true });
+    const semMovimento = renderEquipePreviaMini(slots);
+    assert.match(semMovimento, /<img src="[^"]*sementil-f1\/arena-idle-rest\.webp" alt="" data-cm-idle-sementil/);
+    assert.match(CSS_EQUIPE_PREVIA_MINI, /li:has\(\[data-cm-idle-sementil\]\)\{grid-template-columns:clamp\(46px/);
+    assert.match(CSS_EQUIPE_PREVIA_MINI, /cm-eq-retrato:has\(\[data-cm-idle-sementil\]\)\{width:min\(46px,100%\);height:auto\}/);
+  } finally {
+    if (anterior) globalThis.matchMedia = anterior;
+    else delete globalThis.matchMedia;
+  }
 });

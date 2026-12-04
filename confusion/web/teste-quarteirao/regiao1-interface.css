@@ -1048,14 +1048,14 @@ input:not([type="checkbox"]):not([type="range"]), select {
 
 /* Sementil F1: luz e área útil também no HUD clássico da Mini. */
 body.cw-mini-arena-aberta #tela-batalha .un[data-idle-sementil="1"] .un-fig {
-  filter:brightness(1.42) saturate(1.06) drop-shadow(0 0 5px #ffde852e);
+  filter:contrast(.85) brightness(1.41) saturate(1.06) drop-shadow(0 0 5px #ffde852e);
 }
 body.cw-mini-arena-aberta #tela-batalha:not([data-previa-hud-mini-302]) .un[data-idle-sementil="1"] {
-  --altura-sprite:calc(var(--altura-base-sprite) * 1.32);
+  --altura-sprite:calc(var(--altura-base-sprite) * 1.43);
 }
 @media (orientation:portrait) and (max-width:600px) {
   body.cw-mini-arena-aberta #tela-batalha .un[data-idle-sementil="1"] {
-    --altura-sprite:calc(var(--altura-base-sprite) * 1.32);
+    --altura-sprite:calc(var(--altura-base-sprite) * 1.43);
   }
 }
 
@@ -1075,7 +1075,7 @@ body.cw-mini-arena-aberta #tela-batalha:not([data-previa-hud-mini-302]) .un[data
     --altura-sprite:min(var(--mini-h,15dvh),var(--mini-teto,100dvh));
     --largura-sprite:calc(min(var(--largura-un),calc(var(--altura-sprite) * var(--proporcao-sprite,1))) / var(--zoom-sprite,1));
   }
-  #tela-batalha[data-previa-hud-mini-302] .un[data-idle-sementil="1"] {--mini-h:19dvh;}
+  #tela-batalha[data-previa-hud-mini-302] .un[data-idle-sementil="1"] {--mini-h:20.5dvh;}
   #tela-batalha[data-previa-hud-mini-302] .un[data-forma-fase="2"] {--mini-h:21dvh;--mini-w:clamp(72px,15vw,250px);}
   #tela-batalha[data-previa-hud-mini-302] .un[data-forma-fase="3"] {--mini-h:28dvh;--mini-w:clamp(88px,21vw,340px);}
   /* A prévia F4 tem 120% da altura visível da F3, já descontada a largura do clipe. */
