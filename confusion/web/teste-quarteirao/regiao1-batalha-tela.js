@@ -489,6 +489,13 @@ export function donoPainelHabilidades(atual, aliados, ultimoAliado, manterAliado
     || aliados.find(u => u.hp > 0) || null;
 }
 
+// Política de interação independe da disposição visual escolhida no Lab.
+export function estadoPainelHabilidades(atual, aliados, ultimoAliado, { campanhaMini = false, auto = false } = {}) {
+  const dono = donoPainelHabilidades(atual, aliados, ultimoAliado, campanhaMini);
+  const controlador = dono?.lado === 'a' ? dono : null;
+  return { dono, controlador, manual: Boolean(controlador && atual?.lado === 'a' && !auto) };
+}
+
 export function criarArena(host, { artes = {} } = {}) {
   injetar(); host.classList.add('arena');
   host.innerHTML = '<div class="tb-campo"></div><div class="tb-topo"><div class="tb-tit"></div><div class="tb-ordem"></div><div class="tb-btns"></div></div><div class="tb-domador" hidden></div><div class="tb-fila"></div><div class="tb-base"></div><div class="tb-sobre"></div>';
@@ -782,12 +789,12 @@ export function criarArena(host, { artes = {} } = {}) {
   }
   function desenharBase(op, atual) {
     const base = q('.tb-base'); if (b.fim) { base.innerHTML = ''; return; }
-    const u = atual && atual.lado === 'a' ? atual : null, manual = Boolean(u) && !op.auto;
     if (!atual) { base.innerHTML = ''; return; }
     const hudNovo = host.hasAttribute('data-previa-hud-mini-302');
-    const manterAliado = hudNovo && b.campanhaMini;
-    if (u) ultimoAliadoHud = u;
-    const dono = donoPainelHabilidades(atual, b.aliados, ultimoAliadoHud, manterAliado);
+    if (atual.lado === 'a') ultimoAliadoHud = atual;
+    const { dono, controlador: u, manual } = estadoPainelHabilidades(atual, b.aliados, ultimoAliadoHud, {
+      campanhaMini: b.campanhaMini, auto: op.auto,
+    });
     if (!dono) { base.innerHTML = '<span class="tb-aguarde">Turno do inimigo…</span>'; return; }
     const nome = esc(dono.especie);
     const hp = hpVis.get(dono.id) ?? dono.hp;
@@ -796,7 +803,6 @@ export function criarArena(host, { artes = {} } = {}) {
     const ativo = hudNovo
       ? `<div class="tb-ativo ${dono.lado}"><span class="tb-ativo-ret"><img src="${caminhoU(dono, opArt)}"${attrsBrilhante(dono.brilhante ? dono : null)} alt=""></span><div class="tb-ativo-info"><b title="${nome}"><i class="tb-ativo-el" style="--el:${acentoDoElemento(dono.elemento)}" title="${esc(nomeEl)}" aria-label="${esc(nomeEl)}"></i><span>${nome}</span></b><div class="tb-ativo-linha"><em>HP</em><span class="tb-ativo-hp" aria-hidden="true"><i style="width:${pctHp}%"></i></span><small>${hp} / ${dono.hpMax}</small></div></div></div>`
       : `<div class="tb-ativo ${dono.lado}"><img src="${caminhoU(dono, opArt)}"${attrsBrilhante(dono.brilhante ? dono : null)} alt=""><div class="tb-ativo-info"><b title="${nome}">${nome}</b><span class="tb-ativo-hp" aria-hidden="true"><i style="width:${pctHp}%"></i></span><small>${hp} / ${dono.hpMax} HP</small></div></div>`;
-    if (!u && manterAliado) { base.innerHTML = ativo + painelHabilidadesMini(dono, false); return; }
     if (!u) { base.innerHTML = ativo + (hudNovo ? '<span class="tb-hab-sep" aria-hidden="true"></span>' : '') + `<span class="tb-aguarde">${atual.lado === 'i' ? 'Turno do inimigo…' : 'Atacando automaticamente…'}</span>`; return; }
     if (hudNovo) { base.innerHTML = ativo + painelHabilidadesMini(u, manual); return; }
     const glifo = (h) => {
@@ -1037,7 +1043,7 @@ export function criarTelaBatalha() {
     }
     // entrada do chefe: o primeiro turno espera o clipe (fora do modo minimizado)
     const temChefe = ini.some((u) => u.chefe) && !minimizada;
-    if (temChefe) entradaChefe(criarCtx({ arena: el, campo: el.querySelector('.tb-campo') || el, no: (id) => el.querySelector(`[data-un="${id}"]`), aplicarHp: () => {} })).catch(() => {});
+    if (temChefe) entradaChefe(criarCtx({ arena: el, campo: el.querySelector('.tb-campo') || el, no: (id) => el.querySelector(`[data-un="${id}"]`), aplicarHp: () => {}, campanhaMini: Boolean(b?.campanhaMini) })).catch(() => {});
     agendar((700 + (temChefe ? 2300 : 0)) / vel());
   }
   function fechar(venceu) { if (fechado) return; fechado = true; const eraMinimizada = minimizada; clearTimeout(timer); minimizada = false; ind.style.display = 'none'; const frac = b ? b.ordem.filter((u) => u.lado === 'a').reduce((a, u) => a + Math.max(0, u.hp), 0) / Math.max(1, b.ordem.filter((u) => u.lado === 'a').reduce((a, u) => a + u.hpMax, 0)) : 1; const resumo = b ? resumoBatalha(b) : null; if (resumo && b.motivoFim) resumo.motivoFim = b.motivoFim; window.__cwFimMotivo = b?.motivoFim || null; el.style.display = 'none'; el._observarFaixasArena?.disconnect(); el.innerHTML = ''; liberarVideosBatalha(); const f = cfg?.onFim; b = null; f?.(venceu, frac, eraMinimizada, resumo); }
