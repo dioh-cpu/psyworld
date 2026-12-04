@@ -49,6 +49,10 @@ const CSS = `
 .rv-grade{display:grid;gap:var(--gap,10px);grid-template-columns:repeat(var(--cols,5),var(--w));justify-content:center}
 .rv-grade-invocacao{display:flex;flex-wrap:wrap;width:calc(var(--cols)*var(--w) + (var(--cols) - 1)*var(--gap))}
 .rv-grade-invocacao .rv-carta{flex:none}
+.rv-grade-invocacao .rv-ver-ficha{position:absolute;inset:0;z-index:3;display:flex;align-items:flex-start;justify-content:center;padding:4px 2px 0;border:0;border-radius:8px;background:transparent;color:#fff6df;cursor:pointer}
+.rv-grade-invocacao .rv-ver-ficha span{padding:2px 4px;border:1px solid #f8d78c99;border-radius:4px;background:#221630ef;font:700 clamp(9px,1.4vw,12px)/1.15 system-ui,sans-serif}
+.rv-grade-invocacao .rv-ver-ficha:hover span,.rv-grade-invocacao .rv-ver-ficha:focus-visible span{background:#6b401b}
+.rv-grade-invocacao .rv-ver-ficha:focus-visible{outline:2px solid #ffe6a5;outline-offset:2px}
 .rv-carta{position:relative;width:var(--w);height:calc(var(--w)*1.25);perspective:900px;cursor:pointer}
 .rv-gira{position:absolute;inset:0;transform-style:preserve-3d}
 .rv-carta.aberta .rv-gira{transform:rotateY(180deg)}
@@ -185,7 +189,7 @@ function ajustarGradeInvocacao(P, grade, total) {
 }
 
 // cartas: [{ especie, nome?, tier 1–5, arte, elemento?, lado? ('luz'|'sombra'), extra?: { nome, arte } }]
-export function revelarInvocacao({ edicao = 'padrao', titulo, cartas = [], revelados = [], aoRevelar, tutorial = false, raiz = '../../../' } = {}) {
+export function revelarInvocacao({ edicao = 'padrao', titulo, cartas = [], revelados = [], aoRevelar, tutorial = false, fichas = false, raiz = '../../../' } = {}) {
   return new Promise((fim) => {
     const P = criarPalco({ titulo: titulo || `Invocação · ${(EDICOES[edicao] || EDICOES.padrao).nome}`, ed: edicao, raiz }); P.aoRevelar = aoRevelar;
     P.el.toggleAttribute('data-rv-shiny-reduzir', pref.reduzir);
@@ -200,11 +204,34 @@ export function revelarInvocacao({ edicao = 'padrao', titulo, cartas = [], revel
     revelados.forEach((v, i) => { if (v && els[i]) abrirSemEfeito(els[i], cartas[i], { aoRevelar: null }, i); });
     const topo = P.el.querySelector('.rv-topo');
     const bTudo = document.createElement('button'); bTudo.className = 'pri'; bTudo.textContent = 'Revelar tudo'; bTudo.dataset.tudo = '1'; if (n > 1) topo.insertBefore(bTudo, topo.querySelector('[data-vol]'));
-    const bFim = document.createElement('button'); bFim.className = 'pri'; bFim.textContent = 'Continuar'; bFim.dataset.fim = '1';
+    const bFim = document.createElement('button'); bFim.className = 'pri'; bFim.textContent = fichas ? 'Ver resultado' : 'Continuar'; bFim.dataset.fim = '1';
     if (tutorial) { bTudo.setAttribute(setaTutorial(), ''); bFim.setAttribute(setaTutorial(), ''); }
     let ocupado = false;
     const faltam = () => els.filter((e) => !e.classList.contains('aberta'));
-    const atualizar = () => { const f = faltam().length; P.dica.textContent = f ? (n > 1 ? `Toque numa carta para revelar (${f} restantes)` : 'Toque na carta para revelar') : ''; if (!f) { bTudo.remove(); P.el.querySelector('[data-pular]')?.remove(); if (!bFim.isConnected) topo.append(bFim); } };
+    const atualizar = () => {
+      const f = faltam().length;
+      P.dica.textContent = f ? (n > 1 ? `Toque numa carta para revelar (${f} restantes)` : 'Toque na carta para revelar')
+        : fichas ? 'Abra a ficha de uma carta ou veja o resultado completo.' : '';
+      if (f) return;
+      bTudo.remove();
+      P.el.querySelector('[data-pular]')?.remove();
+      if (!bFim.isConnected) topo.append(bFim);
+      if (fichas) for (const [i, el] of els.entries()) {
+        if (el.querySelector('[data-rv-ficha]')) continue;
+        const botao = document.createElement('button');
+        botao.type = 'button';
+        botao.className = 'rv-ver-ficha';
+        botao.dataset.rvFicha = String(i);
+        botao.setAttribute('aria-label', `Ver ficha de ${cartas[i].nome || cartas[i].especie}, resultado ${i + 1}`);
+        botao.innerHTML = '<span>Ver ficha</span>';
+        el.append(botao);
+      }
+    };
+    function fechar(fichaIndice = null) {
+      resize.disconnect();
+      P.el.remove();
+      fim({ revelados: els.map(x => x.classList.contains('aberta')), fichaIndice });
+    }
     async function tudo() {
       if (ocupado) return; ocupado = true;
       const pend = faltam(), fortes = pend.filter((e) => cartas[e.dataset.i].tier >= 5), leves = pend.filter((e) => cartas[e.dataset.i].tier < 5);
@@ -214,7 +241,9 @@ export function revelarInvocacao({ edicao = 'padrao', titulo, cartas = [], revel
       ocupado = false; atualizar();
     }
     P.el.addEventListener('click', async (e) => {
-      if (e.target.closest('[data-fim]')) { resize.disconnect(); P.el.remove(); fim({ revelados: els.map((x) => x.classList.contains('aberta')) }); return; }
+      if (e.target.closest('[data-fim]')) { fechar(); return; }
+      const ficha = e.target.closest('[data-rv-ficha]');
+      if (fichas && ficha && !ocupado && !faltam().length) { fechar(Number(ficha.dataset.rvFicha)); return; }
       if (e.target.closest('[data-pular]')) { els.forEach((x, i) => abrirSemEfeito(x, cartas[i], P, i, true)); atualizar(); return; }
       if (e.target.closest('[data-tudo]')) { tudo(); return; }
       const c = e.target.closest('.rv-carta'); if (!c || ocupado || c.classList.contains('aberta')) return;

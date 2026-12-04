@@ -219,9 +219,9 @@ const injetar = () => {
 const filtroClipe = 'contrast(1.18) saturate(1.25) url(#cw-fx-sem-preto)';
 
 // Velocidade ×1/×2/×3 (preferência do jogador): divide todas as durações. Dano, recarga e resultado não dependem dela.
-export function criarCtx({ arena, campo, no, aplicarHp, rapido = false, mobile, velocidade = pref.velocidade }) {
+export function criarCtx({ arena, campo, no, aplicarHp, rapido = false, campanhaMini = false, mobile, velocidade = pref.velocidade }) {
   const m = mobile ?? (typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches);
-  return { arena, campo, no, aplicarHp, rapido, k: 1 / velocidade, dens: m ? 0.5 : 1, blur: !m, som: !(typeof document !== 'undefined' && document.hidden) };
+  return { arena, campo, no, aplicarHp, rapido, campanhaMini, k: 1 / velocidade, dens: m ? 0.5 : 1, blur: !m, som: !(typeof document !== 'undefined' && document.hidden) };
 }
 const caixa = (ctx, el) => {
   const a = ctx.campo.getBoundingClientRect(), r = el.getBoundingClientRect();
@@ -1258,6 +1258,15 @@ function escalaSpriteCampo(unidade) {
     (Number.parseFloat(estilo.getPropertyValue('--escala-evolucao')) || 1);
   return escalaNova;
 }
+// Limita a parte visível e o quadro do clipe, preservando proporção.
+export function limitarLarguraVfxMini(larg, prop, caixa, W, H, emArea) {
+  if (!(W > 0 && H > 0 && prop > 0)) return larg;
+  const [x0, y0, x1, y1] = caixa;
+  const larguraVisivel = Math.max(0.1, x1 - x0), alturaVisivel = Math.max(0.1, y1 - y0);
+  const maxX = emArea ? 0.56 : 0.42, maxY = emArea ? 0.50 : 0.42;
+  return Math.min(larg, W * maxX / larguraVisivel, H * maxY / (prop * alturaVisivel), W * 0.8, H * 0.72 / prop);
+}
+
 async function tocarClipe(ctx, M, cfg, ev, src, A = null) {
   if (clipesFalhos.has(src)) return false;
   const els = alvosDe(ctx, ev).map((x) => x.el), base = els.length ? els : [ctx.no(ev.alvo) || ctx.no(ev.ator)].filter(Boolean); if (!base.length) return false;
@@ -1270,23 +1279,28 @@ async function tocarClipe(ctx, M, cfg, ev, src, A = null) {
   const emArea = !cfg.porAlvo && grupos.length === 1 && (base.length > 1 || ['todos', 'aliados'].includes(ev.hab?.alvo));
   const ladoArea = base[0]?.classList.contains('i') ? 'i' : 'a';
   const time = emArea ? [...ctx.campo.querySelectorAll(`.un.${ladoArea}`)].filter((e) => e.isConnected) : [];
+  const caixaEfeito = caixaDoClipe(src);
   const medir = (grupo, vid) => {
     const prop = vid.videoHeight / vid.videoWidth || 9 / 16;
+    const limitar = (larg) => ctx.campanhaMini && !cfg.ocultarAtor && cfg.auraFinalEmMs == null
+      ? limitarLarguraVfxMini(larg, prop, caixaEfeito, ctx.campo.clientWidth, ctx.campo.clientHeight, emArea)
+      : larg;
     let x, larg, top;
     // Cobertura pela caixa real do efeito: em área, a caixa do time inteiro (das cabeças aos pés mais baixos, com margem); no suporte
     // em um alvo, o corpo todo. Efeito de chão (chao): a base do efeito fica nos pés mais baixos; senão, centralizado.
     const cobrir = emArea && time.length ? time : (cfg.chao != null && ev.hab && ev.hab.tipo !== 'dano' ? grupo : null);
     if (cobrir) {
-      const cs = cobrir.map((e) => corpo(ctx, e)), [cx0, cy0, cx1, cy1] = caixaDoClipe(src);
+      const cs = cobrir.map((e) => corpo(ctx, e)), [cx0, cy0, cx1, cy1] = caixaEfeito;
       const X0 = Math.min(...cs.map((c) => c.x - c.w / 2)), X1 = Math.max(...cs.map((c) => c.x + c.w / 2)), Y0 = Math.min(...cs.map((c) => c.topo)), Y1 = Math.max(...cs.map((c) => c.pe));
       const mx = (X1 - X0) * 0.08, my = (Y1 - Y0) * 0.1, wT = X1 - X0 + mx * 2, hT = Y1 - Y0 + my * 2;
-      larg = Math.max(wT / (cx1 - cx0), hT / ((cy1 - cy0) * prop)); const alt0 = larg * prop;
+      larg = limitar(Math.max(wT / (cx1 - cx0), hT / ((cy1 - cy0) * prop))); const alt0 = larg * prop;
       x = (X0 + X1) / 2 + larg * (0.5 - (cx0 + cx1) / 2);
       top = cfg.chao != null ? Y1 + my * 0.6 - alt0 * cy1 : (Y0 + Y1) / 2 - alt0 * ((cy0 + cy1) / 2);
     } else {
       const cs = grupo.map((e) => corpo(ctx, e)), pe = Math.max(...cs.map((c) => c.pe)), meio = cs.reduce((s, c) => s + c.y, 0) / cs.length;
       x = cs.reduce((s, c) => s + c.x, 0) / cs.length;
       larg = cs.length > 1 ? (Math.max(...cs.map((c) => c.x + c.w / 2)) - Math.min(...cs.map((c) => c.x - c.w / 2))) * 1.25 : cs[0].w * (cfg.escala || 3) / escalaSpriteCampo(grupo[0]);
+      larg = limitar(larg);
       top = cfg.centro != null ? meio - larg * prop * cfg.centro : pe - larg * prop * (cfg.chao ?? 0.86);
     }
     if (emArea) { const W = ctx.campo.clientWidth || 0, l0 = x - larg / 2, r0 = x + larg / 2, lim = larg * 0.18; if (W) { if (l0 < 0 && r0 < W) x += Math.min(-l0, W - r0, lim); else if (r0 > W && l0 > 0) x -= Math.min(r0 - W, l0, lim); } }

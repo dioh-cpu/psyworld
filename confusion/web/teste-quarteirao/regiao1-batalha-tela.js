@@ -482,6 +482,13 @@ export function spriteVisualArena(u, artes, { reduzirMovimento = globalThis.matc
     escalaX: u.lado === 'i' ? -1 : 1, escalaAltura: sprite.escalaAltura * 1.23, idleSementil: true };
 }
 
+// O cabeçalho descreve o mesmo aliado cujas cartas aparecem no painel.
+export function donoPainelHabilidades(atual, aliados, ultimoAliado, manterAliado) {
+  if (!atual || atual.lado === 'a' || !manterAliado) return atual;
+  return aliados.find(u => u.id === ultimoAliado?.id && u.hp > 0)
+    || aliados.find(u => u.hp > 0) || null;
+}
+
 export function criarArena(host, { artes = {} } = {}) {
   injetar(); host.classList.add('arena');
   host.innerHTML = '<div class="tb-campo"></div><div class="tb-topo"><div class="tb-tit"></div><div class="tb-ordem"></div><div class="tb-btns"></div></div><div class="tb-domador" hidden></div><div class="tb-fila"></div><div class="tb-base"></div><div class="tb-sobre"></div>';
@@ -649,7 +656,7 @@ export function criarArena(host, { artes = {} } = {}) {
     const atual = { ate: performance.now() + duracao };
     animacao = atual;
     const ctx = criarCtx({
-      arena: host, campo, rapido,
+      arena: host, campo, rapido, campanhaMini: b?.campanhaMini === true,
       no: id => animacao === atual ? no(id) : null,
       aplicarHp: id => { if (animacao === atual) aplicarHp(id); },
     });
@@ -777,19 +784,19 @@ export function criarArena(host, { artes = {} } = {}) {
     const base = q('.tb-base'); if (b.fim) { base.innerHTML = ''; return; }
     const u = atual && atual.lado === 'a' ? atual : null, manual = Boolean(u) && !op.auto;
     if (!atual) { base.innerHTML = ''; return; }
-    const nome = esc(atual.especie);
-    const hp = hpVis.get(atual.id) ?? atual.hp;
-    const pctHp = Math.max(0, Math.min(100, hp * 100 / (atual.hpMax || 1)));
     const hudNovo = host.hasAttribute('data-previa-hud-mini-302');
-    const nomeEl = NOME_ELEMENTO[atual.elemento] || atual.elemento || '';
-    const ativo = hudNovo
-      ? `<div class="tb-ativo ${atual.lado}"><span class="tb-ativo-ret"><img src="${caminhoU(atual, opArt)}"${attrsBrilhante(atual.brilhante ? atual : null)} alt=""></span><div class="tb-ativo-info"><b title="${nome}"><i class="tb-ativo-el" style="--el:${acentoDoElemento(atual.elemento)}" title="${esc(nomeEl)}" aria-label="${esc(nomeEl)}"></i><span>${nome}</span></b><div class="tb-ativo-linha"><em>HP</em><span class="tb-ativo-hp" aria-hidden="true"><i style="width:${pctHp}%"></i></span><small>${hp} / ${atual.hpMax}</small></div></div></div>`
-      : `<div class="tb-ativo ${atual.lado}"><img src="${caminhoU(atual, opArt)}"${attrsBrilhante(atual.brilhante ? atual : null)} alt=""><div class="tb-ativo-info"><b title="${nome}">${nome}</b><span class="tb-ativo-hp" aria-hidden="true"><i style="width:${pctHp}%"></i></span><small>${hp} / ${atual.hpMax} HP</small></div></div>`;
+    const manterAliado = hudNovo && b.campanhaMini;
     if (u) ultimoAliadoHud = u;
-    if (!u && hudNovo && b.campanhaMini) {
-      const parceiro = ultimoAliadoHud?.hp > 0 ? ultimoAliadoHud : b.aliados.find(a => a.hp > 0);
-      if (parceiro) { base.innerHTML = ativo + painelHabilidadesMini(parceiro, false); return; }
-    }
+    const dono = donoPainelHabilidades(atual, b.aliados, ultimoAliadoHud, manterAliado);
+    if (!dono) { base.innerHTML = '<span class="tb-aguarde">Turno do inimigo…</span>'; return; }
+    const nome = esc(dono.especie);
+    const hp = hpVis.get(dono.id) ?? dono.hp;
+    const pctHp = Math.max(0, Math.min(100, hp * 100 / (dono.hpMax || 1)));
+    const nomeEl = NOME_ELEMENTO[dono.elemento] || dono.elemento || '';
+    const ativo = hudNovo
+      ? `<div class="tb-ativo ${dono.lado}"><span class="tb-ativo-ret"><img src="${caminhoU(dono, opArt)}"${attrsBrilhante(dono.brilhante ? dono : null)} alt=""></span><div class="tb-ativo-info"><b title="${nome}"><i class="tb-ativo-el" style="--el:${acentoDoElemento(dono.elemento)}" title="${esc(nomeEl)}" aria-label="${esc(nomeEl)}"></i><span>${nome}</span></b><div class="tb-ativo-linha"><em>HP</em><span class="tb-ativo-hp" aria-hidden="true"><i style="width:${pctHp}%"></i></span><small>${hp} / ${dono.hpMax}</small></div></div></div>`
+      : `<div class="tb-ativo ${dono.lado}"><img src="${caminhoU(dono, opArt)}"${attrsBrilhante(dono.brilhante ? dono : null)} alt=""><div class="tb-ativo-info"><b title="${nome}">${nome}</b><span class="tb-ativo-hp" aria-hidden="true"><i style="width:${pctHp}%"></i></span><small>${hp} / ${dono.hpMax} HP</small></div></div>`;
+    if (!u && manterAliado) { base.innerHTML = ativo + painelHabilidadesMini(dono, false); return; }
     if (!u) { base.innerHTML = ativo + (hudNovo ? '<span class="tb-hab-sep" aria-hidden="true"></span>' : '') + `<span class="tb-aguarde">${atual.lado === 'i' ? 'Turno do inimigo…' : 'Atacando automaticamente…'}</span>`; return; }
     if (hudNovo) { base.innerHTML = ativo + painelHabilidadesMini(u, manual); return; }
     const glifo = (h) => {

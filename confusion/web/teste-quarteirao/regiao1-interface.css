@@ -1062,6 +1062,7 @@ input:not([type="checkbox"]):not([type="range"]), select {
     --altura-sprite:min(var(--mini-h,15dvh),var(--mini-teto,100dvh));
     --largura-sprite:calc(min(var(--largura-un),calc(var(--altura-sprite) * var(--proporcao-sprite,1))) / var(--zoom-sprite,1));
   }
+  #tela-batalha[data-previa-hud-mini-302] .un[data-idle-sementil="1"] {--mini-h:16.8dvh;}
   #tela-batalha[data-previa-hud-mini-302] .un[data-forma-fase="2"] {--mini-h:21dvh;--mini-w:clamp(72px,15vw,250px);}
   #tela-batalha[data-previa-hud-mini-302] .un[data-forma-fase="3"] {--mini-h:28dvh;--mini-w:clamp(88px,21vw,340px);}
   /* A prévia F4 tem 120% da altura visível da F3, já descontada a largura do clipe. */
