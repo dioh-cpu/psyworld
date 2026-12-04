@@ -1,3 +1,4 @@
+import { XP_ONIRICO_ABATE } from './regiao1-xp-fuga.js';
 import { bonusCodex } from './regiao1-codex-bonus.js';
 export { bonusCodex } from './regiao1-codex-bonus.js';
 import { bonusFarmReliquias } from './regiao1-reliquias-farm.js';
@@ -517,8 +518,8 @@ export function escolherHabilidadeAuto(especieAtacante, especieAlvo, preferirVan
 
 export const XP_IDLE_CFG = {
   // Reduzido para ficar abaixo do XP da Campanha Mini e manter os Oníricos sincronizados com o nível do Domador
-  ativoOniricoBase: 4,
-  ativoOniricoPorNivel: 0.6,    // Nv.6 = 8 XP/abate (antes: 36 XP/abate; Campanha Mini 1-1 = ~78 XP)
+  ativoOniricoBase: XP_ONIRICO_ABATE.base,
+  ativoOniricoPorNivel: XP_ONIRICO_ABATE.porNivel,
   ativoDomadorBase: 4,
   ativoDomadorPorNivel: 0.8,    // Nv.6 = 9 XP/abate (Domador acompanha os Oníricos sem defasagem de 70 níveis)
   offlineAbatesPorMinuto: 1.6,

@@ -16,6 +16,8 @@ import {
   statusCapitulo,
 } from './regiao1-campanha-mini-regras.js';
 
+export const MULTIPLICADOR_XP_IDLE_HUNT = 0.70;
+
 const pad2 = (n) => String(n).padStart(2, '0');
 
 function coletarElencoElementoCapitulo(cap) {
@@ -187,6 +189,7 @@ export function concluirCicloHuntIdle(
     previa,
     elementoReliquia: hunt.elemento,
     fonte: `idle-hunt:${hunt.id}`,
+    multiplicadorXp: MULTIPLICADOR_XP_IDLE_HUNT,
   });
 }
 
@@ -250,6 +253,7 @@ export function montarConfigBatalhaHuntIdle(hunt, { aliados, save, inicio = 1, a
       aoVencer,
     },
     ritmo: 420,
+    xpFugaMultiplicador: MULTIPLICADOR_XP_IDLE_HUNT,
     regiao: hunt.capitulo,
     save,
     resultadoDireto: true,

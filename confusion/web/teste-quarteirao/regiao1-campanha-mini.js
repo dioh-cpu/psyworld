@@ -843,20 +843,24 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
           if (getSave() !== save || save.conta?.uid !== contaUidDaLuta || previa) return;
           ondasEndlessVencidas++;
           const marcou = registrarOndaEndlessMini(save, fase.id, numero);
+          let xpPago = false;
           if (ondasEndlessVencidas === fase.ondas.length) {
             const antes = capturarXpDaBatalha(save, aliados);
-            const { premios } = concluirFaseCampanhaMini(save, fase.id, { ...resumo, venceu: true, todosVivos: resumo.vivosNoFim === resumo.tamanhoTime }, { batalhaId: ini.batalhaId });
+            const { premios, venceu } = concluirFaseCampanhaMini(save, fase.id, { ...resumo, venceu: true, todosVivos: resumo.vivosNoFim === resumo.tamanhoTime }, { batalhaId: ini.batalhaId });
+            xpPago = venceu === true;
             premiosEndless = premios || {};
             xpEndless = medirXpDaBatalha(save, antes);
             atualizarHud?.();
           }
           if (marcou || ondasEndlessVencidas === fase.ondas.length) salvar?.();
           if (marcou) mostrarToast?.(`Checkpoint salvo: onda ${numero} vencida.`);
+          return xpPago;
         },
       } } : { ondas: fase.ondas?.slice(1) || [] }), // asutaroto: fase.ondas = [[onda1], [onda2], [onda3]]
       ritmo: 420,
       regiao: fase.capitulo,
       save,
+      xpFuga: !previa,
       // A arena abre os espólios ou a derrota sem outro botão. Só a
       // repetição escolhida no resultado pode iniciar outra luta.
       resultadoDireto: true,

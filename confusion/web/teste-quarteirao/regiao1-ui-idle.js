@@ -652,6 +652,7 @@ export function criarControladorIdleUI(ctx) {
           ctx.salvar?.();
           atualizarHudIdle?.();
           ctx.atualizarHud?.();
+          return true; // Todos os abates desta onda já receberam XP no resolverAbateAuto.
         },
       },
       ritmo: 420,

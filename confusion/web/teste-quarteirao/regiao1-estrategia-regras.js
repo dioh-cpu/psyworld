@@ -1,3 +1,4 @@
+import { registrarAbateXpFuga } from './regiao1-xp-fuga.js';
 import { bonusCodex } from './regiao1-codex-bonus.js';
 import { permiteHabilidadeAuto } from './regiao1-auto-habilidades.js';
 import { melhorarKitPelaForma, resolverTecnicaEvoluida } from './regiao1-habilidades-formas.js';
@@ -304,6 +305,7 @@ function receberDano(b, alvo, d) {
     if (escudo.valor <= 0) delete alvo.efeitos.escudo;
   }
   const perdido = d - abs; alvo.hp = Math.max(0, alvo.hp - perdido);
+  if (hpAntes > 0 && alvo.hp <= 0) registrarAbateXpFuga(b, alvo);
   if (perdido > 0 && alvo.efeitos?.sono) delete alvo.efeitos.sono;
   return { perdido, abs, efetivo: Math.min(perdido, hpAntes) };
 }
@@ -358,7 +360,8 @@ const verificarFim = (b) => {
   if (vivos(b.inimigos).length || b.esperaI.length) return;
   if (b.endless) {
     b.ondasVencidas++;
-    b.endless.aoVencer?.(b.onda, resumoBatalha(b));
+    // O chamador confirma se o XP desse ciclo já foi liquidado; checkpoints sem saque não apagam os abates.
+    if (b.endless.aoVencer?.(b.onda, resumoBatalha(b)) === true) b.abatesFuga = null;
     proximaOnda(b);
     return;
   }

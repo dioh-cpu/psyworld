@@ -797,13 +797,13 @@ function creditarXpFormacao(save, xp) {
   if (subiram) _ganchoMarco?.(save, 'nivel_onirico', { qtd: subiram });
 }
 
-function creditarXpVitoriaDomador(save, xpFormacao) {
+function creditarXpVitoriaDomador(save, xpFormacao, multiplicadorXp = 1) {
   const jogador = (save.idle ||= {}).jogador ||= { xp: 0 };
   const mult = multiplicadorXpDomador(jogador);
-  const xp = Math.max(1, Math.round(xpFormacao * 0.1 * mult));
+  const xp = Math.round(Math.max(1, Math.round(xpFormacao * 0.1 * mult)) * multiplicadorXp);
   aplicarXpDomador(jogador, xp);
   save.recompensas.xp = (Number(save.recompensas.xp) || 0) + xp;
-  return { xpDomador: xp, xpFormacao: Math.round(xpFormacao * mult) };
+  return { xpDomador: xp, xpFormacao: Math.round(Math.round(xpFormacao * mult) * multiplicadorXp) };
 }
 
 function marcarBatalhaPaga(cm, batalhaId) {
@@ -1013,7 +1013,7 @@ export function concederDropsRepeticaoMini(
   save,
   fase,
   batalhaOuResumo,
-  { batalhaId = null, agoraMs = Date.now(), rng = Math.random, previa = false, elementoReliquia = null, fonte = null } = {},
+  { batalhaId = null, agoraMs = Date.now(), rng = Math.random, previa = false, elementoReliquia = null, fonte = null, multiplicadorXp = 1 } = {},
 ) {
   if (!fase) return { ok: false, motivo: 'Fase não encontrada.' };
   const cm = campanhaMiniDe(save);
@@ -1061,7 +1061,7 @@ export function concederDropsRepeticaoMini(
   premios.xpFormacao = Math.round(premios.xpFormacao * (1 + farmRel.xp));
   save.recompensas.gold += premios.ouro;
   save.recompensas.diamantes += premios.diamantes;
-  Object.assign(premios, creditarXpVitoriaDomador(save, premios.xpFormacao));
+  Object.assign(premios, creditarXpVitoriaDomador(save, premios.xpFormacao, multiplicadorXp));
   creditarXpFormacao(save, premios.xpFormacao);
   for (const [pocId, q] of Object.entries(premios.pocoes)) darPocao(save, pocId, q);
 

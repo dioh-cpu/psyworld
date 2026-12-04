@@ -5,6 +5,7 @@ import { avisarEntradaBrilhante, CSS_ALERTA_BRILHANTE } from './regiao1-alerta-b
 // regiao1-vfx.js, disparados uma única vez por evento. `criarArena` serve à Estratégia, aos Reinos e à Campanha; `criarTelaBatalha`
 // é o overlay completo usado por missões e capítulos.
 import { criarRng, criarUnidade, criarBatalha, escalarOndaEndless, atorAtual, executar, decidir, resumoBatalha, statsDoNivel, bonusAtributosDomadorMini, EFEITOS, LIMITE_ALIADOS } from './regiao1-estrategia-regras.js';
+import { pagarXpFuga } from './regiao1-xp-fuga.js';
 import { estadoSupremaMini } from './regiao1-mini-suprema.js';
 import { perfilCombateEquipamento } from './regiao1-reliquias-regras.js';
 import { caminhoIconeHabilidade, iconeHabilidade, acentoDoElemento } from './regiao1-habilidade-icones.js';
@@ -1023,7 +1024,7 @@ export function prepararAliadoDaArena(m, i, c, papeis = c.papeis || {},
   return criarUnidade({ id: `a${i}`, especie: m.especie, nivel: m.nivel || 1, lado: 'a', papeis, tier: m.tier ?? m.tierHW ?? m.raridade, estrelas: m.estrelas ?? m.stars ?? m.star, formaFase: m.formaFase, cadencia: m.cadencia, categoriaPoder: m.categoriaPoder, chefeRecrutado: m.chefeRecrutado, exclusivoBanner: m.exclusivoBanner, bonus: { ...(c.bonus || {}), ...(m.bonus || {}) }, equip, curvaNivelMiniPiloto: c.campanhaMini === true, baseClasseMini: c.campanhaMini === true, atributosDomadorMini });
 }
 
-export function criarTelaBatalha() {
+export function criarTelaBatalha({ getSaveAtivo, aoReceberXpFuga } = {}) {
   const el = document.createElement('div'); el.id = 'tela-batalha'; el.style.cssText = 'position:fixed;inset:0;z-index:58;display:none'; document.body.append(el);
   let rng = criarRng(Date.now() % 100000); let b = null, cfg = null, timer = null, auto = true, arena = null, minimizada = false;
   // Segundo plano: com a janela minimizada (ou a aba oculta/suspensa) a luta automática segue pelo tempo decorrido, sem animação.
@@ -1116,6 +1117,7 @@ export function criarTelaBatalha() {
     const atributosDomadorMini = c.campanhaMini ? bonusAtributosDomadorMini(c.save) : null;
     const al = c.aliados.slice(0, LIMITE_ALIADOS).map((m, i) => {
       const u = prepararAliadoDaArena(m, i, c, papeis, atributosDomadorMini);
+      if (m.uid) u.uid = m.uid;
       // A Arena de Teste pode exibir uma F4 provisória sem alterar o cálculo ou o save.
       if (c.arenaDeTeste === true && m.formaFase === 4) u.formaVisual = 4;
       if (ehBrilhante(m)) u.brilhante = true;
@@ -1181,7 +1183,28 @@ export function criarTelaBatalha() {
     if (temChefe) entradaChefe(criarCtx({ arena: el, campo: el.querySelector('.tb-campo') || el, no: (id) => el.querySelector(`[data-un="${id}"]`), aplicarHp: () => {}, campanhaMini: Boolean(b?.campanhaMini) })).catch(() => {});
     agendar((700 + (temChefe ? 2300 : 0)) / vel());
   }
-  function fechar(venceu) { if (fechado) return; fechado = true; const eraMinimizada = minimizada; clearTimeout(timer); minimizada = false; ind.style.display = 'none'; const frac = b ? b.ordem.filter((u) => u.lado === 'a').reduce((a, u) => a + Math.max(0, u.hp), 0) / Math.max(1, b.ordem.filter((u) => u.lado === 'a').reduce((a, u) => a + u.hpMax, 0)) : 1; const resumo = b ? resumoBatalha(b) : null; if (resumo && b.motivoFim) resumo.motivoFim = b.motivoFim; window.__cwFimMotivo = b?.motivoFim || null; el.style.display = 'none'; el._observarFaixasArena?.disconnect(); el.innerHTML = ''; liberarVideosBatalha(); const f = cfg?.onFim; b = null; f?.(venceu, frac, eraMinimizada, resumo); }
+  function fechar(venceu) {
+    if (fechado) return;
+    fechado = true;
+    const eraMinimizada = minimizada;
+    clearTimeout(timer);
+    minimizada = false;
+    ind.style.display = 'none';
+    const frac = b ? b.ordem.filter(u => u.lado === 'a').reduce((a, u) => a + Math.max(0, u.hp), 0) / Math.max(1, b.ordem.filter(u => u.lado === 'a').reduce((a, u) => a + u.hpMax, 0)) : 1;
+    const resumo = b ? resumoBatalha(b) : null;
+    if (resumo && b.motivoFim) resumo.motivoFim = b.motivoFim;
+    const saveDaLuta = cfg?.save;
+    const xpFuga = resumo?.motivoFim === 'fuga' && saveDaLuta && saveDaLuta === getSaveAtivo?.()
+      && cfg.xpFuga !== false && !cfg.arenaDeTeste && !previaBrilhanteAtiva()
+      ? pagarXpFuga(saveDaLuta, b, b.aliados, cfg.xpFugaMultiplicador) : null;
+    if (xpFuga) resumo.xpFuga = xpFuga;
+    window.__cwFimMotivo = b?.motivoFim || null;
+    el.style.display = 'none'; el._observarFaixasArena?.disconnect(); el.innerHTML = ''; liberarVideosBatalha();
+    const f = cfg?.onFim; b = null;
+    // O modo encerra o checkpoint antes do salvamento final do XP da fuga.
+    try { f?.(venceu, frac, eraMinimizada, resumo); }
+    finally { if (xpFuga && saveDaLuta === getSaveAtivo?.()) aoReceberXpFuga?.(xpFuga); }
+  }
   function encerrarSilencioso() { clearTimeout(timer); el.style.display = 'none'; el._observarFaixasArena?.disconnect(); el.innerHTML = ''; liberarVideosBatalha(); b = null; }
   el.addEventListener('click', (e) => {
     const t = e.target.closest('button'); if (!t || !b) return;

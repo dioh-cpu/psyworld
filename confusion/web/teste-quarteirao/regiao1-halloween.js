@@ -238,7 +238,7 @@ export function iniciarHalloween({ getSave, salvar, mostrarToast, abrirModal, fe
     }
     return s;
   }
-  function equipeTorre() { return membrosFormacao(save().idle).map(({ m, vaga }) => ({ especie: m.especie, nivel: m.nivel || 1, bonus: H.bonusDoMembro(m), vaga, arte: arteDoIndividuo(m), brilhante: m.brilhante === true || m.shiny === true })); }
+  function equipeTorre() { return membrosFormacao(save().idle).map(({ m, vaga }) => ({ uid: m.uid, especie: m.especie, nivel: m.nivel || 1, bonus: H.bonusDoMembro(m), vaga, arte: arteDoIndividuo(m), brilhante: m.brilhante === true || m.shiny === true })); }
   function abaTorre() {
     const h = hw(), t = h.torre;
     if (!torreAberta()) return `<img class="capa" src="../../../${ARTES_HW.torre}" alt="Torre"><div class="bl"><h4>🔒 Torre de Halloween</h4><p>${AVISO_TORRE_HALLOWEEN}</p></div>`;
@@ -314,7 +314,7 @@ export function iniciarHalloween({ getSave, salvar, mostrarToast, abrirModal, fe
     const batalhaId = `hw-shiny:${d}:${n}:${Date.now()}`;
     let resultadoLiquidado = false;
     tela.abrir({
-      titulo: () => `🎃 Torre · Dificuldade ${d}`, sub: () => `Andar ${n}/100 · recomendado nv.${a.recomendado}`, arena: a.arena, aliados: equipeTorre(), inimigos: a.inimigos, ritmo: 360,
+      titulo: () => `🎃 Torre · Dificuldade ${d}`, sub: () => `Andar ${n}/100 · recomendado nv.${a.recomendado}`, arena: a.arena, aliados: equipeTorre(), inimigos: a.inimigos, ritmo: 360, save: save(),
       extraTopo: () => `<button data-hw-auto="1" class="${autoAvancar ? 'on' : ''}">Avançar auto</button><button data-min="1">Minimizar</button><button data-fugir="1">Sair</button>`,
       indicador: (b) => `🎃 Torre D${d} · andar ${n} · ${b.fim ? (b.fim === 'vitoria' ? 'vitória' : 'derrota') : 'em combate'}`,
       onBotao: (ds, { render: r }) => { if (ds.hwAuto) { autoAvancar = !autoAvancar; r(); return true; } return false; },
