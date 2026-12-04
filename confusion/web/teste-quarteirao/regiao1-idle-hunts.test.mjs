@@ -5,12 +5,15 @@ import { criarBatalha, criarUnidade, atorAtual, executar, resumoBatalha } from '
 import {
   CAPITULOS_CAMPANHA_MINI,
   campanhaMiniDe,
+  concederReliquiaCampanha,
   chancesPocaoVitoriaMini,
   ouroDaFaseMini,
 } from './regiao1-campanha-mini-regras.js';
 import {
   CAPITULOS_IDLE_HUNTS,
   acumularPremiosHunt,
+  compactarPremiosHunt,
+  reterShiniesNaoPagosHunt,
   concluirCicloHuntIdle,
   criarPremiosHuntVazio,
   gerarOndaHuntIdle,
@@ -169,4 +172,51 @@ test('enquadramento da batalha de hunt é idêntico ao da Campanha 1 (campanhaMi
   assert.equal(cfg2.previaHudMini302, true);
   assert.equal(cfg2.arenaPanorama, 'assets/confusion/interface/batalha-v2/cap-02-panorama.webp');
   assert.equal(cfg2.regiao, 2);
+});
+
+test('Hunt mantém 1000 recompensas em grupos pequenos com contagens exatas, sem IDs de itens', () => {
+  const resumo = criarPremiosHuntVazio();
+  for (let id = 0; id < 1000; id++) {
+    acumularPremiosHunt(resumo,{ ouro: 43, xpFormacao: 12, ovos: 2, ovoComum:id % 2 ? 'Gotalume' : 'Salinho',
+      ovosBrilhantes:['Pexinho'], reliquias:[{ id: 'rel_'+id, parte:'anel', raridade:'incomum', elemento:'agua',
+        conjunto:'cacador', principal:{attr:'ataque_pct',base:.01}, secundarios:[{attr:'outro',base:42}] }] });
+  }
+  assert.equal(resumo.ouro,43000);
+  assert.equal(resumo.xpFormacao,12000);
+  assert.equal(resumo.ovos,2000);
+  assert.deepEqual(resumo.ovosBrilhantesPorEspecie,{Pexinho:1000});
+  assert.deepEqual(resumo.ovosComunsPorEspecie,{Gotalume:500,Salinho:500});
+  assert.deepEqual(resumo.reliquiasAgrupadas,[{parte:'anel',raridade:'incomum',elemento:'agua',conjunto:'cacador',qtd:1000}]);
+  assert.ok(Buffer.byteLength(JSON.stringify(resumo))<650);
+});
+
+test('Hunt migra o resumo velho uma vez e mantém vivos e shinies derrotados ainda não pagos', () => {
+  const legado = {ovos:3,ovoComum:'Salinho',ovosBrilhantes:['Pexinho'],reliquias:[
+    {id:'rel_1',parte:'anel',raridade:'incomum',elemento:'agua',conjunto:'cacador'},
+  ]};
+  const resumo=compactarPremiosHunt(legado);
+  assert.deepEqual(resumo.ovosComunsPorEspecie,{'':2});
+  assert.deepEqual(resumo.ovosBrilhantesPorEspecie,{Pexinho:1});
+  assert.equal(resumo.reliquiasAgrupadas[0].qtd,1);
+  const antes=JSON.stringify(resumo);
+  assert.equal(JSON.stringify(compactarPremiosHunt(resumo)),antes);
+  const b={shiniesReais:[
+    {id:'i0',hp:0},{id:'w5_1',hp:0},{id:'w6_0',hp:0},{id:'w6_1',hp:4},
+  ]};
+  reterShiniesNaoPagosHunt(b,{inicio:4,ultimaOndaPaga:5});
+  assert.deepEqual(b.shiniesReais.map(u=>u.id),['w6_0','w6_1']);
+});
+
+test('com bolsa quase cheia, resumo conta só o drop que entrou e repetição não duplica', () => {
+  const save=criarEstadoInicial(), hunt=obterHuntIdle('hunt:1-1:fogo'), resumo=criarPremiosHuntVazio();
+  for(let i=0;i<199;i++) assert.ok(concederReliquiaCampanha(save,{elemento:'fogo',rng:()=>.01}).ok);
+  const pagar=(batalhaId)=>concluirCicloHuntIdle(save,hunt,{venceu:true},{ batalhaId,rng:()=>.001 });
+  const r=pagar('proximo');
+  acumularPremiosHunt(resumo,r.premios);
+  assert.equal(save.idle.reliquias.bolsa.length,200);
+  assert.equal(resumo.reliquiasAgrupadas[0].qtd,1);
+  assert.equal(pagar('proximo').jaPago,true);
+  acumularPremiosHunt(resumo,pagar('lotada').premios);
+  assert.equal(save.idle.reliquias.bolsa.length,200);
+  assert.equal(resumo.reliquiasAgrupadas[0].qtd,1);
 });

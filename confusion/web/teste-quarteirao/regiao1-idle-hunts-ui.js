@@ -12,12 +12,15 @@ import {
   acumularPremiosHunt,
   capituloHuntDesbloqueado,
   concluirCicloHuntIdle,
+  compactarPremiosHunt,
   criarPremiosHuntVazio,
   huntDesbloqueada,
   listarElementosCapituloHunt,
   listarHuntsDoCapitulo,
   montarConfigBatalhaHuntIdle,
   obterHuntIdle,
+  ondaDoInimigoHunt,
+  reterShiniesNaoPagosHunt,
   progressoHuntIdle,
   registrarOndaHuntIdle,
 } from './regiao1-idle-hunts-regras.js';
@@ -229,6 +232,8 @@ export function iniciarIdleHunts({
 
   function abrirSessao(save, hunt, s, retomada) {
     const aliados = s.aliados;
+    s.premios = compactarPremiosHunt(s.premios || criarPremiosHuntVazio());
+    reterShiniesNaoPagosHunt(s.combate, s);
     sessaoAberta = s;
     let sujo = false, ultimoSave = 0;
     const valido = () => getSave() === save && save.idle?.huntSessao === s && (save.conta?.uid ?? null) === s.contaUid;
@@ -257,15 +262,14 @@ export function iniciarIdleHunts({
         sujo = registrarOndaHuntIdle(save, hunt.id, numero) || sujo;
         if (s.ondasVencidas % hunt.ondasPorCiclo !== 0) return;
         if (numero <= s.ultimaOndaPaga) return true;
-        const novosShinies = (resumo.shiniesDerrotados || []).filter(u => {
-          const onda = /^w(\d+)_/.exec(u.id);
-          return (onda ? Number(onda[1]) : s.inicio) > s.ultimaOndaPaga;
-        });
+        const novosShinies = (resumo.shiniesDerrotados || [])
+          .filter(u => ondaDoInimigoHunt(u.id, s.inicio) > s.ultimaOndaPaga);
         const r = concluirCicloHuntIdle(save, hunt, {
           ...resumo, venceu: true, todosVivos: resumo.vivosNoFim === resumo.tamanhoTime, shiniesDerrotados: novosShinies,
         }, { batalhaId: `${hunt.id}:${s.id}:${numero}`, agoraMs: Math.floor(s.marca), rng, uidsFormacao: aliados.map(a => a.uid) });
         if (!r.ok) return;
         s.ultimaOndaPaga = numero;
+        reterShiniesNaoPagosHunt(tela.batalha(), s);
         if (!r.jaPago && r.premios) {
           s.ciclosConcluidos += 1;
           acumularPremiosHunt(s.premios, r.premios);

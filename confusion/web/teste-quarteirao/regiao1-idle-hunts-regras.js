@@ -206,13 +206,58 @@ export function criarPremiosHuntVazio() {
     xpPasse: 0,
     pocoes: {},
     essencias: {},
-    reliquias: [],
-    ovosBrilhantes: [],
+    reliquiasAgrupadas: [],
+    ovosBrilhantesPorEspecie: {},
+    ovosComunsPorEspecie: {},
   };
 }
 
+// Só o resumo conserva grupos. As fichas completas já foram pagas na
+// mochila/bolsa, e nunca devem ser duplicadas no checkpoint.
+function somarReliquiaHunt(resumo, item) {
+  const { parte = 'coroa', raridade = 'comum', elemento = '', conjunto = '' } = item;
+  const grupos = (resumo.reliquiasAgrupadas ||= []);
+  let grupo = grupos.find(r => r.parte === parte && r.raridade === raridade && r.elemento === elemento && r.conjunto === conjunto);
+  if (!grupo) { grupo = { parte, raridade, elemento, conjunto, qtd: 0 }; grupos.push(grupo); }
+  grupo.qtd++;
+}
+
+function somarOvoHunt(mapa, especie, qtd = 1) {
+  if (qtd > 0) mapa[especie || ''] = (mapa[especie || ''] || 0) + qtd;
+}
+
+export function compactarPremiosHunt(resumo) {
+  // Migração de uma Hunt já em curso: mantém a contagem, os itens ficam na bolsa.
+  resumo.reliquiasAgrupadas ||= [];
+  resumo.ovosBrilhantesPorEspecie ||= {};
+  resumo.ovosComunsPorEspecie ||= {};
+  if (Array.isArray(resumo.reliquias)) {
+    for (const item of resumo.reliquias) if (item) somarReliquiaHunt(resumo, item);
+    delete resumo.reliquias;
+  }
+  if (Array.isArray(resumo.ovosBrilhantes)) {
+    for (const especie of resumo.ovosBrilhantes) somarOvoHunt(resumo.ovosBrilhantesPorEspecie, especie);
+    // O formato antigo só sabia a espécie do último ovo comum. Não atribua
+    // aos outros ovos a espécie errada: mostre a contagem sem espécie.
+    somarOvoHunt(resumo.ovosComunsPorEspecie, '', (resumo.ovos || 0) - resumo.ovosBrilhantes.length);
+    delete resumo.ovosBrilhantes;
+    delete resumo.ovoComum;
+  }
+  return resumo;
+}
+
+export function ondaDoInimigoHunt(id, primeira) {
+  const onda = /^w(\d+)_/.exec(id);
+  return onda ? Number(onda[1]) : primeira;
+}
+
+export function reterShiniesNaoPagosHunt(b, sessao) {
+  if (!Array.isArray(b?.shiniesReais)) return;
+  b.shiniesReais = b.shiniesReais.filter(u => u.hp > 0 || ondaDoInimigoHunt(u.id, sessao.inicio) > sessao.ultimaOndaPaga);
+}
+
 export function acumularPremiosHunt(acumulado, ganho) {
-  const dst = acumulado || criarPremiosHuntVazio();
+  const dst = compactarPremiosHunt(acumulado || criarPremiosHuntVazio());
   if (!ganho) return dst;
   dst.ouro += Number(ganho.ouro) || 0;
   dst.diamantes += Number(ganho.diamantes) || 0;
@@ -228,9 +273,10 @@ export function acumularPremiosHunt(acumulado, ganho) {
     if (typeof qtd === 'number' && qtd > 0) dst.essencias[k] = (dst.essencias[k] || 0) + qtd;
     else if (k === 'par' && qtd) dst.essencias.par = qtd;
   }
-  if (Array.isArray(ganho.reliquias)) dst.reliquias.push(...ganho.reliquias);
-  if (Array.isArray(ganho.ovosBrilhantes)) dst.ovosBrilhantes.push(...ganho.ovosBrilhantes);
-  if (ganho.ovoComum) dst.ovoComum = ganho.ovoComum;
+  for (const item of ganho.reliquias || []) if (item) somarReliquiaHunt(dst, item);
+  const shinies = ganho.ovosBrilhantes || [];
+  for (const especie of shinies) somarOvoHunt(dst.ovosBrilhantesPorEspecie, especie);
+  somarOvoHunt(dst.ovosComunsPorEspecie, ganho.ovoComum, (Number(ganho.ovos) || 0) - shinies.length);
   return dst;
 }
 
