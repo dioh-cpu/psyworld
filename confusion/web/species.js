@@ -163,6 +163,13 @@ for (const [especie, elemento, elementoSecundario] of [
   ['Musguito', 'veneno', 'planta'],
 ]) Object.assign(ESPECIES[especie], { elemento, elementoSecundario });
 
+// Segundos elementos do catálogo, sem trocar o principal usado no combate.
+for (const [especie, elementoSecundario] of [
+  ['Lavândria', 'fada'],
+  ['Hortigão', 'agua'],
+  ['Riscoar', 'fogo'],
+]) ESPECIES[especie].elementoSecundario = elementoSecundario;
+
 // Elemento de cada espécie (v1.34). Sem elemento explícito, vale o da pureza: luz, trevas ou neutro.
 const ELEMENTO_PELA_PUREZA = { luz: 'luz', trevas: 'trevas', neutra: 'neutro' };
 export const ELEMENTO_DA_ESPECIE = Object.fromEntries(Object.entries(ESPECIES).map(([k, e]) => [k, e.elemento ?? ELEMENTO_PELA_PUREZA[e.pureza]]));

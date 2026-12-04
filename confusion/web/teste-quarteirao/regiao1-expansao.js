@@ -1148,6 +1148,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     tier: String(tierDaUnidade(m)),
     elemento: m.elemento || ELEMENTO_DA_ESPECIE[m.especie] || 'neutro',
     classe: infoClasse(m.especie).nome,
+    elementoSecundario: ESPECIES[m.especie]?.elementoSecundario,
     estrelas: String(estrelasDaUnidade(m)),
     shiny: ehShiny(m) ? 'brilhante' : 'normal',
   });
@@ -1207,14 +1208,20 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       ${arvoreHtml}
     </div>`;
   }
-  function renderComparacaoMini(m) {
-    const perfil = previaEquipamentoMini(save(), m);
+  // A ficha e a Formação usam a mesma prévia, sem alterar a unidade nem o save.
+  function atributosExibidosNaEquipe(m, estado, ficha = fichaOnirico(m, estado)) {
+    const equipamento = previaEquipamentoMini(estado, m);
+    return { hp: equipamento?.hp.total ?? ficha.hp, atq: equipamento?.atk.total ?? ficha.ataque,
+      def: equipamento?.def.total ?? ficha.defesa, vel: ficha.velocidade,
+      elemental: ficha.ataqueElementalMini, equipamento };
+  }
+  function renderComparacaoMini(perfil) {
     if (!perfil || !Object.values(perfil).some((v) => v.delta !== 0)) return '';
     const num = (n) => n.toLocaleString('pt-BR');
     const itens = [['HP', perfil.hp], ['Ataque', perfil.atk], ['Defesa', perfil.def]].map(([rotulo, v]) =>
       `<span>${rotulo} <b>${num(v.total)}</b>${v.delta ? ` <span class="ficha-equip-mini-ganho">(${v.delta > 0 ? '+' : ''}${num(v.delta)})</span>` : ''}</span>`
     ).join('');
-    return `<details class="ficha-equip-mini"><summary>Com equipamento na Mini normal</summary>
+    return `<details class="ficha-equip-mini"><summary>Detalhar bônus do equipamento na Mini</summary>
       <p class="ficha-equip-mini-resultados">${itens}</p><small>Relíquias e arma única; sem buffs ou Curva de teste.</small></details>`;
   }
   function renderPocoesEquipe(uid) {
@@ -1329,7 +1336,8 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     const elementoSecundarioFicha = ff ? ESPECIES[emFoco.especie]?.elementoSecundario : null;
     const formaMostrada = emFoco ? formaEfetiva(emFoco.especie, emFoco.formaFase) : 1;
     const bonusDaForma = formaMostrada === 3 ? 50 : formaMostrada === 2 ? 30 : 0;
-    const conjuntosAtributos = ff ? [['♥','HP',ff.hp],['⚔','Ataque',ff.ataque],['⛨','Defesa',ff.defesa],['➤','Velocidade',ff.velocidade],
+    const statusExibido = ff ? atributosExibidosNaEquipe(emFoco, save(), ff) : null;
+    const conjuntosAtributos = ff ? [['♥','HP',statusExibido.hp],['⚔','Ataque',statusExibido.atq],['⛨','Defesa',statusExibido.def],['➤','Velocidade',statusExibido.vel],
       ['✧','Crítico (Mini)',criticoMini * 100,'%'],
       ...(ff.ataqueElementalMini ? [['✦','Poder elemental (Mini)',ff.ataqueElementalMini]] : [])] : [];
     const guiaPocao = etapaTutorialInterativo(save()) === 'pocao' ? `<section class="eq-pocao-guia" aria-label="Tutorial de poções">
@@ -1345,7 +1353,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
           ${bonusDaForma ? `<small class="eq-ident" data-eq-bonus-forma>F${formaMostrada} · +${bonusDaForma}% de HP, Ataque, Defesa e Velocidade em relação à F1</small>` : ''}
           ${conjuntosAtributos.map(([icone,nome,valor,sufixo = '']) => `<div class="eq-sheet-stat"><span><i aria-hidden="true">${icone}</i> ${nome}</span><b>${Number(valor).toLocaleString('pt-BR')}${sufixo}</b></div>`).join('')}
           ${ff.ataqueElementalMini ? '<small>Só em habilidades que causam dano elemental; não aumenta o ataque simples.</small>' : ''}
-          ${renderComparacaoMini(emFoco)}
+          ${renderComparacaoMini(statusExibido.equipamento)}
           <h4>Habilidades</h4>
           <ul class="eq-hab-lista">${ff.kitCombate.map((hb) => {
             const arte = arteHabilidadeEquipe(hb, ff.elemento);
@@ -1919,11 +1927,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       h += renderFormacao({ equipe: idle.equipe || [], formacao: R.formacaoDe(idle), vaga: vagaFormacao, arteDe, esc,
         presets: presetsFormacao(idle), elementos: Object.entries(NOME_ELEMENTO), mostrarDetalhes: detalhesFormacao,
         busca: buscaFormacao, filtros: filtrosFormacao, atributos: atributosFiltroEquipe,
-        lerStatus: (m) => {
-          const f = fichaOnirico(m, atual);
-          const p = previaEquipamentoMini(atual, m);
-          return { hp: p?.hp.total ?? f.hp, atq: p?.atk.total ?? f.ataque, def: p?.def.total ?? f.defesa, vel: f.velocidade, elemental: f.ataqueElementalMini };
-        } });
+        lerStatus: (m) => atributosExibidosNaEquipe(m, atual) });
     }
     if (painel === 'oniricos') h += abaBanner();
     if (painel === 'cacadas') h += [abaCacadas, abaCalabouco, abaChefes][aba]();

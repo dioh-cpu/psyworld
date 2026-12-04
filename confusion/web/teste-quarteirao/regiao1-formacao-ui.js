@@ -24,7 +24,7 @@ export const CSS_FORMACAO = `
   #modal-exp .formacao-colecao-busca { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:end; gap:6px; }
   #modal-exp .formacao-colecao-busca button { min-height:32px; margin-bottom:4px; padding:3px 7px; font-size:11px; }
   #modal-exp .formacao-colecao-busca button:disabled { opacity:.55; }
-  #modal-exp .formacao-colecao-campos { display:grid; grid-template-columns:repeat(3,minmax(0,.88fr)) minmax(0,1.25fr); gap:4px; margin-bottom:4px; }
+  #modal-exp .formacao-colecao-campos { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:4px; margin-bottom:4px; }
   #modal-exp .formacao-colecao-campos label { min-width:0; margin:0; }
   #modal-exp .formacao-colecao-campos select { box-sizing:border-box; display:block; width:100%; min-height:38px; padding:2px; background:#0e182a; border:1px solid #587798; border-radius:6px; color:#eff6ff; font-size:11px; }
   #modal-exp .formacao-colecao-titulo { display:flex; align-items:baseline; justify-content:space-between; gap:4px; }
@@ -124,10 +124,9 @@ export const CSS_FORMACAO = `
     #modal-exp[data-tela="formacao"] .formacao-slots button { min-height:146px; padding:5px; }
     #modal-exp .formacao-puxador { min-width:18px; padding-inline:0; }
     #modal-exp .formacao-lista { max-height:max(88px,calc(100dvh - 168px)); }
-    /* O quinto filtro (Shiny) não deve empurrar a lista para fora da tela
-       em paisagem. A coleção rola dentro do próprio painel. */
+    /* Mantenha os filtros legíveis em paisagem; a lista rola no próprio painel. */
     #modal-exp[data-tela="formacao"] [data-form-colecao] { max-height:calc(100dvh - 96px); }
-    #modal-exp [data-form-colecao] .formacao-colecao-campos { grid-template-columns:repeat(5,minmax(0,1fr)); }
+    #modal-exp [data-form-colecao] .formacao-colecao-campos { grid-template-columns:repeat(3,minmax(0,1fr)); }
   }
   @media(max-width:475px) {
     #modal-exp[data-tela="formacao"] .formacao-pane {grid-template-columns:minmax(0,1fr);gap:6px}
@@ -196,9 +195,11 @@ function renderOpcoes({ presets, elementos, esc }) {
   </div>`;
 }
 const puxador = '<span class="formacao-puxador" data-form-puxador aria-hidden="true" title="Arrastar">⠿</span>';
+const marcasFormacao = (principal, secundario) => marcaElemento(principal) +
+  (secundario && secundario !== principal ? ` / ${marcaElemento(secundario)}` : '');
 
 export function novosFiltrosFormacao() {
-  return { nivel: '', tier: '', estrelas: '', elemento: '', shiny: '' };
+  return { nivel: '', tier: '', estrelas: '', elemento: '', classe: '', shiny: '' };
 }
 
 function normalizarBusca(texto) {
@@ -233,10 +234,11 @@ function renderFiltrosColecao(dados, filtros, elementos, esc) {
     ['nivel', 'Nível', (v) => `Nv. ${v}`],
     ['tier', 'Tier', (v) => `T${v}`],
     ['estrelas', 'Estrelas', (v) => `${v}★`],
+    ['classe', 'Classe', (v) => v],
     ['elemento', 'Elemento', (v) => nomes.get(v) || v],
     ['shiny', 'Shiny', (v) => v === 'brilhante' ? 'Brilhantes' : 'Normais'],
   ].map(([id, rotulo, formatar]) => {
-    const valores = new Set(id === 'shiny' ? ['brilhante', 'normal'] : dados.map((m) => m[id]));
+    const valores = new Set(id === 'shiny' ? ['brilhante', 'normal'] : dados.map((m) => m[id]).filter(Boolean));
     if (filtros[id]) valores.add(filtros[id]);
     const opcoes = [...valores].sort((a, b) => formatar(a).localeCompare(formatar(b), 'pt-BR', { numeric: true }));
     return `<label>${rotulo}<select data-form-filtro="${id}"><option value="">Todos</option>${opcoes.map((v) => `<option value="${esc(v)}"${v === filtros[id] ? ' selected' : ''}>${esc(formatar(v))}</option>`).join('')}</select></label>`;
@@ -257,19 +259,19 @@ export function renderFormacao({ equipe, formacao, vaga, arteDe, esc, presets, e
       <span class="formacao-vaga-arte">${m ? `<img class="formacao-retrato" src="${esc(arteDe(m))}" alt=""><img class="formacao-moldura-tier" data-moldura-tier src="../../../${molduraUnicaDoTier(a.tier)}" alt="" aria-hidden="true">` : '<span aria-hidden="true">+</span>'}</span>
       <span class="formacao-ident">
       <b${elemento ? ` style="color:${elemento.cor}"` : ''}>${m ? esc(m.especie) : 'Vazia'}</b>
-      ${a ? `<small class="formacao-classificacao">${esc(a.classe || '')} ${marcaElemento(a.elemento)}</small>` : ''}
+      ${a ? `<small class="formacao-classificacao">${esc(a.classe || '')} ${marcasFormacao(a.elemento, a.elementoSecundario)}</small>` : ''}
       ${valores.length ? `<span class="formacao-status">${valores.map(([rotulo, valor]) => `<span><strong>${rotulo}</strong> ${Number(valor).toLocaleString('pt-BR')}</span>`).join('')}</span>` : ''}
       </span>${m ? puxador : ''}</button>`;
   }).join('');
   const dados = [...equipe].sort((a, b) => a.especie.localeCompare(b.especie, 'pt-BR')).map((m) => {
-    const { tier, estrelas, elemento, classe, shiny } = atributos(m);
-    return { m, nivel: String(m.nivel || 1), tier, estrelas, elemento, classe, shiny };
+    const { tier, estrelas, elemento, elementoSecundario, classe, shiny } = atributos(m);
+    return { m, nivel: String(m.nivel || 1), tier, estrelas, elemento, elementoSecundario, classe, shiny };
   });
-  const lista = dados.map(({ m, nivel, tier, estrelas, elemento, classe, shiny }) => {
+  const lista = dados.map(({ m, nivel, tier, estrelas, elemento, elementoSecundario, classe, shiny }) => {
     const atual = formacao.indexOf(m.uid);
     return `<button type="button" class="btn-sec" data-form-uid="${esc(m.uid)}" data-form-nome="${esc(m.especie)}" data-form-classe="${esc(classe || '')}"
-      data-colecao-nivel="${esc(nivel)}" data-colecao-tier="${esc(tier)}" data-colecao-estrelas="${esc(estrelas)}" data-colecao-elemento="${esc(elemento)}" data-colecao-shiny="${esc(shiny)}">
-      <span class="formacao-lista-retrato"><img src="${esc(arteDe(m))}" alt="" loading="lazy"><img class="formacao-moldura-tier" data-moldura-tier src="../../../${molduraUnicaDoTier(tier)}" alt="" aria-hidden="true"></span><span class="formacao-ident"><b style="color:${apresentacaoElemento(elemento).cor}">${esc(m.especie)}</b><small class="formacao-classificacao">${esc(classe || '')} ${marcaElemento(elemento)}</small><small>Nv. ${esc(nivel)} · T${esc(tier)} · ${esc(estrelas)}★ · ${atual < 0 ? 'Coleção' : `Posição ${atual + 1}`}</small></span>${puxador}</button>`;
+      data-colecao-nivel="${esc(nivel)}" data-colecao-tier="${esc(tier)}" data-colecao-estrelas="${esc(estrelas)}" data-colecao-elemento="${esc(elemento)}" data-colecao-classe="${esc(classe || '')}" data-colecao-shiny="${esc(shiny)}">
+      <span class="formacao-lista-retrato"><img src="${esc(arteDe(m))}" alt="" loading="lazy"><img class="formacao-moldura-tier" data-moldura-tier src="../../../${molduraUnicaDoTier(tier)}" alt="" aria-hidden="true"></span><span class="formacao-ident"><b style="color:${apresentacaoElemento(elemento).cor}">${esc(m.especie)}</b><small class="formacao-classificacao">${esc(classe || '')} ${marcasFormacao(elemento, elementoSecundario)}</small><small>Nv. ${esc(nivel)} · T${esc(tier)} · ${esc(estrelas)}★ · ${atual < 0 ? 'Coleção' : `Posição ${atual + 1}`}</small></span>${puxador}</button>`;
   }).join('');
   return `<div class="formacao-pane">
     <section class="formacao-vagas" aria-label="Vagas de combate"><h3>Vagas · ${ocupadas}/${formacao.length}</h3>
