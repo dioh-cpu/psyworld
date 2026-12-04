@@ -368,11 +368,11 @@ function montarInimigosFase(cap, faseNum, nivel, tipo, elementoRegiao) {
 // Calibração auditada em 300 lutas/fase por inicial (Cap. 1) via fonte única tools/simular_iniciais_cap1.mjs
 // (time realista de 4 Oníricos das 10 invocações grátis + Azazel + curva de XP Campanha/Idle AFK):
 // 1-1..1-3 >=95% para CADA um dos 5 iniciais, 1-4..1-7 ~85%, 1-8..1-10 ~70%.
-// 1-1 é uma introdução solo: preserve as duas ondas e reduza apenas o ataque dos inimigos,
-// para que qualquer inicial de conta nova possa vencer antes das 10 invocações grátis.
+// 1-1 é uma introdução solo: mantém a formação e sobe os níveis gradualmente.
+// Os adversários F1 estão nos Nv.2–3, com ataque reduzido para preservar a estreia solo.
 // Da 1-2 em diante vale o time de 4.
 export const CALIBRACAO_ONDAS_CAP1 = {
-  1: { qtds: [1, 2], nvs: [1, 1], especies: [['Tatuveludo'], ['Olarinho', 'Tatuveludo']], bonus: { atk: -0.4 }, bonusPorVaga: { '1:1': { atk: -0.8, hp: -0.25 } } },
+  1: { qtds: [1, 2], nvs: [2, 3], especies: [['Tatuveludo'], ['Olarinho', 'Tatuveludo']], bonus: { atk: -0.55 }, bonusPorVaga: { '1:1': { atk: -0.8, hp: -0.25 } } },
   2: { qtds: [2, 2], nvs: [6, 7], especies: [['Salinho', 'Pexinho'], ['Hortinha', 'Coralito']], bonus: { atk: -0.12, hp: -0.06 } },
   3: { qtds: [2, 3], nvs: [6, 7], especies: [['Peninha', 'Vermelita'], ['Cindrinha', 'Peninha', 'Vermelita']], bonus: { atk: -0.22, hp: -0.10 } },
   4: { qtds: [2, 2, 3], nvs: [8, 9, 10], especies: [['Manguito', 'Mentinho'], ['Mentinho', 'Manguito'], ['Manguito', 'Mentinho', 'Mentinho']] },

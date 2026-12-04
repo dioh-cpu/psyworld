@@ -663,7 +663,8 @@ test('1-1: Sementil solo Nv.5 ou Nv.6 carrega a Suprema com dois ataques e conse
   const fase = FASES_CAMPANHA_POR_ID['1-1'];
   assert.equal(fase.condicaoEstrela3.tipo, 'suprema');
   assert.deepEqual(fase.ondas.map((onda) => onda.length), [1, 2]);
-  assert.ok(fase.ondas.flat().every(([, nivel, , op]) => nivel === 1 && op.forma === 1));
+  assert.deepEqual(fase.ondas.map(onda => onda.map(([especie, nivel, , op]) => [especie, nivel, op.forma])),
+    [[['Tatuveludo', 2, 1]], [['Olarinho', 3, 1], ['Tatuveludo', 3, 1]]]);
   for (const nivel of [5, 6]) {
     for (let semente = 1; semente <= 100; semente++) {
       const rng = criarRng(semente * 8137);
