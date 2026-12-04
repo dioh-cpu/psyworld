@@ -1,3 +1,4 @@
+import { CSS_BAU_MINI, itensDoBau, mostrarBauMini, somarItensDoBau } from './regiao1-bau-mini-ui.js';
 import { capturarXpDaBatalha, medirXpDaBatalha } from './regiao1-resultado-xp.js';
 import { setaTutorial } from './regiao1-tutoriais-modos.js';
 import { fecharResultadoBatalha, mostrarResultadoBatalha } from './regiao1-resultado-ui.js';
@@ -10,7 +11,8 @@ import {
   listarParalelasCapitulo,
   registrarAvisosParalelas,
   resgatarPremioParalela,
-  avancarEtapaParalela,
+  concluirBatalhaParalela,
+  inimigosBatalhaParalela,
   resgatarReliquiaMareNasRedes,
   MISSOES_CAMPANHA_NPC_CATALOGO,
 } from './regiao1-missoes-regras.js';
@@ -90,6 +92,34 @@ function textoPremioMarco(pr) {
   if (pr.reliquia) p.push(`🏺 Relíquia ${pr.reliquia.raridade || ''}`);
   if (pr.fragmentoEscolha) p.push(`⚔️ Escolha Arma Única ×${pr.fragmentoEscolha}`);
   return p.join(' · ');
+}
+
+const ITENS_EXTRAS_MARCOS = [
+  ['ouro', 'ouro', 'Ouro'], ['ticketsPermanentes', 'tickets', 'Tickets Permanentes'],
+  ['ticketsSemanais', 'tickets', 'Tickets Semanais'], ['moedasCalabouco', 'calabouco', 'Moedas de Calabouço'],
+  ['fragmentoEscolha', 'arma', 'Escolha de Arma Única'],
+];
+
+export function itensDoReciboMarcos(resultados) {
+  return somarItensDoBau(resultados.filter(r => r.ok).map(({ premio }) => [
+    ...itensDoBau(premio),
+    ...ITENS_EXTRAS_MARCOS.flatMap(([chave, tipo, nome]) => Number(premio?.[chave]) > 0
+      ? [{ tipo, nome, qtd: Number(premio[chave]), detalhe: '' }] : []),
+  ]));
+}
+
+function mostrarReciboMarcos(op) {
+  if (!document.getElementById('cw-css-recibo-marcos')) {
+    const css = document.createElement('style');
+    css.id = 'cw-css-recibo-marcos';
+    css.textContent = CSS_BAU_MINI;
+    document.head.append(css);
+  }
+  mostrarBauMini({ ...op, novo: true, emLote: true, origem: 'marcos', aoFechar: () => {
+    const alvo = document.querySelector('#modal-exp [data-mis-coletar-tudo]:not([disabled])') ||
+      document.getElementById('exp-fechar');
+    alvo?.focus({ preventScroll: true });
+  }});
 }
 
 function renderMarcos(save) {
@@ -271,12 +301,19 @@ export function tratarCliqueMissoes(d, contexto) {
   }
   if (d.misColetarTudo) {
     const prontos = listarMarcos(save).filter((x) => x.pronto);
-    let qtd = 0;
-    for (const m of prontos) {
-      if (coletarMarco(save, m.id).ok) qtd++;
-    }
-    if (qtd > 0) { salvar(); mostrarToast(`🎁 ${qtd} marco(s) coletado(s)!`); render(); }
-    else mostrarToast('Nenhum prêmio pronto para coletar.');
+    if (globalThis.document?.querySelector('#cm-bau-recibo[open]')) return true;
+    const resultados = prontos.map(m => ({ ...coletarMarco(save, m.id), titulo: m.titulo }));
+    const coletados = resultados.filter(r => r.ok);
+    if (!coletados.length) { mostrarToast('Nenhum prêmio pronto para coletar.'); return true; }
+    salvar();
+    render();
+    const falhas = resultados.flatMap(r => !r.ok ? [{ titulo: r.titulo, motivo: r.motivo || 'Não coletado.' }]
+      : r.marco.premio?.reliquia && !r.premio.reliquia ? [{ titulo: r.titulo, motivo: 'Relíquia não entregue.' }] : []);
+    (contexto.mostrarReciboMarcos || mostrarReciboMarcos)({
+      titulo: coletados.length === 1 ? '1 marco coletado' : `${coletados.length} marcos coletados`,
+      itens: itensDoReciboMarcos(coletados),
+      falhas,
+    });
     return true;
   }
   if (d.misResgatarReliquiaMare) {
@@ -316,17 +353,19 @@ export function tratarCliqueMissoes(d, contexto) {
       sub: etapa.texto || 'Batalha de missão secundária',
       arena: p.capitulo === 1 ? 'assets/confusion/interface/feedback-rodada/cenario-missao-capitulo1.png' : `assets/confusion/interface/estrategia/reinos/${capPad}/arena-chefe.webp`,
       aliados,
-      inimigos: etapa.inimigos || [['Brumacervo', Math.max(5, p.capitulo * 12), p.recompensa?.reliquiaElemento || 'planta', {}]],
+      inimigos: inimigosBatalhaParalela(p, etapa),
       ritmo: 420,
       regiao: p.capitulo,
       save,
       resultadoDireto: true,
       autoContinuar: (b) => Boolean(b.fim) && !globalThis.document?.hidden && !tela.minimizada?.(),
-      onFim: (venceu, _f, _m, resumo) => {
+      onFim: (vitoria, _f, _m, resumo) => {
         if (liquidada || (getSave && getSave() !== save)) return;
         liquidada = true;
         const antesXp = capturarXpDaBatalha(save, aliados);
-        const r = venceu ? avancarEtapaParalela(save, p.id, resumo || { venceu: true }, { etapaEsperada: etapa.id }) : null;
+        const fuga = resumo?.motivoFim === 'fuga';
+        const venceu = vitoria === true && !fuga;
+        const r = venceu ? concluirBatalhaParalela(save, p.id, etapa.id, resumo || { venceu: true }) : null;
         const xpParticipantes = medirXpDaBatalha(save, antesXp);
         if (r?.ok) salvar();
         render();
@@ -334,12 +373,12 @@ export function tratarCliqueMissoes(d, contexto) {
         const proxima = proximaBatalhaParalela(save, p, etapa);
         const resultado = mostrarResultadoBatalha({
           origem: 'missao-secundaria',
-          titulo: venceu ? `🏆 ${p.titulo}` : 'Derrota na missão secundária',
+          titulo: venceu ? `🏆 ${p.titulo}` : fuga ? 'Batalha abandonada' : 'Derrota na missão secundária',
           subtitulo: venceu
             ? `${p.titulo} · ${r.premioPronto ? 'Prêmio pronto para resgatar em Missões Secundárias.' : 'Etapa concluída.'}`
             : `${p.titulo} · Esta etapa continua disponível.`,
-          venceu, save, premios: {}, estatisticas: resumo?.estatisticas, xpParticipantes,
-          ocultarRecompensas: true,
+          venceu, save, premios: r?.premios, estatisticas: resumo?.estatisticas, xpParticipantes,
+          ocultarRecompensas: !venceu,
           rotuloVoltar: 'Voltar às Missões Secundárias',
         });
         const rodape = resultado.querySelector('.rb-bts');

@@ -8,14 +8,14 @@ import {
   CATALOGO_MARCOS,
   listarParalelasCapitulo,
   iniciarParalela, resgatarPremioParalela, registrarAvisosParalelas,
-  avancarEtapaParalela,
+  avancarEtapaParalela, concluirBatalhaParalela,
   resgatarReliquiaMareNasRedes,
   registrarMarco,
   listarMarcosPorCategoria,
   temPremioMissaoPendente,
   coletarMarco,
 } from './regiao1-missoes-regras.js';
-import { concluirFaseCampanhaMini } from './regiao1-campanha-mini-regras.js';
+import { concluirFaseCampanhaMini, concederDropsRepeticaoMini, FASES_CAMPANHA_POR_ID } from './regiao1-campanha-mini-regras.js';
 import { criarEstadoInicial, serializarEstado, desserializarEstado } from './regiao1-estado.js';
 import { garantirEstadoIdle } from './regiao1-idle.js';
 import { expDe, invocarMultiplo, invocarPremioTutorial11, invocacoesGratisDe } from './regiao1-exp-regras.js';
@@ -516,7 +516,7 @@ test('Mini libera uma secundária e avisa cada etapa uma vez; painel e save mant
   } finally { registrarAvisosParalelas(null); }
 });
 
-function montarResultadoSecundaria(t, { outras = false } = {}) {
+function montarResultadoSecundaria(t, { outras = false, comDrops = false } = {}) {
   const nos = new Map();
   const rodape = [];
   const elemento = () => ({
@@ -536,7 +536,7 @@ function montarResultadoSecundaria(t, { outras = false } = {}) {
   t.mock.method(globalThis, 'setInterval', () => { assert.fail('Resultado de missão não deve ativar batalha automática'); });
   const anteriores = { document: globalThis.document, localStorage: globalThis.localStorage, window: globalThis.window };
   globalThis.window = {};
-  globalThis.document = { createElement: elemento, getElementById: (id) => nos.get(id), head: { appendChild: inserir }, body: { appendChild: inserir } };
+  globalThis.document = { documentElement: { toggleAttribute() {} }, createElement: elemento, getElementById: (id) => nos.get(id), head: { appendChild: inserir, append: inserir }, body: { appendChild: inserir } };
   globalThis.localStorage = { getItem: () => '1' }; // preferência da Mini já ativa
   t.after(() => {
     for (const [chave, valor] of Object.entries(anteriores)) {
@@ -544,11 +544,13 @@ function montarResultadoSecundaria(t, { outras = false } = {}) {
     }
   });
   const save = novoSave();
+  if (comDrops) save.idle.equipe.forEach(m => { m.nivel = 10; });
+  t.mock.method(Math, 'random', () => comDrops ? 0 : 0.99);
   save.idle.campanhaMini.fases['1-3'] = { vencida: true };
   if (outras) save.idle.campanhaMini.fases['1-6'] = { vencida: true };
   const aberturas = [], avisos = [];
   const ctx = { save, salvar() {}, mostrarToast: texto => avisos.push(texto), render() {},
-    tela: { abrir: (b) => aberturas.push(b) }, aliadosDoSave: () => [], capParalela: 1, st: {} };
+    tela: { abrir: (b) => aberturas.push(b) }, aliadosDoSave: () => comDrops ? save.idle.equipe : [], capParalela: 1, st: {} };
   tratarCliqueMissoes({ misParLutar: 'par_1_1' }, ctx);
   return { save, ctx, aberturas, avisos, rodape, nos };
 }
@@ -599,4 +601,80 @@ test('Próxima secundária revalida a disponibilidade no clique e mantém o resu
   assert.equal(rodape[0].disabled, true);
   assert.match(avisos.at(-1), /Nenhuma outra batalha secundária disponível/);
   assert.ok(nos.has('res-batalha-overlay'));
+});
+
+test('vitória secundária paga a tabela normal de drops, com XP real e prêmio final independente', () => {
+  const save = novoSave();
+  save.idle.equipe.forEach(m => { m.nivel = 10; });
+  save.idle.campanhaMini.fases['1-3'] = { vencida: true };
+  const missao = listarParalelasCapitulo(save, 1)[0];
+  const campanhaAntes = structuredClone(save.idle.campanhaMini.fases);
+  const antes = { ...save.recompensas };
+  const outroSave = structuredClone(save);
+  const deterministico = { rng: () => 0, agoraMs: 10_001_000 };
+  const esperado = concederDropsRepeticaoMini(outroSave, {
+    ...FASES_CAMPANHA_POR_ID['1-3'], ondas: [missao.etapaAtual.inimigos],
+  }, { venceu: true }, { ...deterministico, batalhaId: 'qa', fonte: 'qa' }).premios;
+  const r = concluirBatalhaParalela(save, missao.id, 'b1', { venceu: true }, deterministico);
+  assert.ok(r.ok);
+  for (const chave of ['xpFormacao', 'xpDomador', 'xpPasse', 'ouro', 'ovoComum', 'ovos']) assert.equal(r.premios[chave], esperado[chave], chave);
+  assert.deepEqual(r.premios.pocoes, { pocao_xp_p: 1 });
+  assert.equal(r.premios.reliquias.length, 1);
+  assert.equal(r.premios.reliquias[0].raridade, 'comum');
+  assert.equal(r.premios.reliquias[0].elemento, missao.etapaAtual.inimigos[0][2]);
+  assert.equal(save.idle.mochila.ovos.at(-1).especie, missao.etapaAtual.inimigos[0][0]);
+  assert.equal(save.idle.mochila.ovos.at(-1).origem, 'missao-secundaria:par_1_1:b1');
+  assert.equal(save.idle.equipe[0].xp, outroSave.idle.equipe[0].xp);
+  assert.ok(save.idle.equipe[0].xp > 0);
+  assert.equal(save.recompensas.gold, antes.gold + r.premios.ouro);
+  assert.equal(save.recompensas.xp, antes.xp + r.premios.xpDomador);
+  assert.equal(save.recompensas.diamantes, antes.diamantes);
+  assert.deepEqual(save.idle.campanhaMini.fases, campanhaAntes);
+  assert.equal(resgatarPremioParalela(save, missao.id).ok, false);
+
+  const reaberto = desserializarEstado(serializarEstado(save));
+  const saldosAntes = JSON.stringify(reaberto.recompensas);
+  const ovosAntes = reaberto.idle.mochila.ovos.length;
+  assert.equal(concluirBatalhaParalela(reaberto, missao.id, 'b1', { venceu: true }, deterministico).etapaAlterada, true);
+  assert.equal(JSON.stringify(reaberto.recompensas), saldosAntes);
+  assert.equal(reaberto.idle.mochila.ovos.length, ovosAntes);
+
+  const etapa2 = concluirBatalhaParalela(reaberto, missao.id, 'b2', { venceu: true }, { ...deterministico, rng: () => 0.99 });
+  assert.equal(etapa2.premioPronto, true);
+  assert.ok(etapa2.premios.xpFormacao > 0);
+  assert.equal(etapa2.premios.ovos, 0);
+  assert.deepEqual(etapa2.premios.pocoes, {});
+  assert.deepEqual(etapa2.premios.reliquias, []);
+  assert.equal(resgatarPremioParalela(reaberto, missao.id).ok, true);
+  assert.equal(reaberto.recompensas.diamantes, antes.diamantes + 30);
+});
+
+test('derrota, fuga e retorno obsoleto não pagam nem pulam a etapa de batalha secundária', () => {
+  const save = novoSave();
+  save.idle.campanhaMini.fases['1-3'] = { vencida: true };
+  const missao = listarParalelasCapitulo(save, 1)[0];
+  const antes = serializarEstado(save);
+  const opts = { rng: () => assert.fail('não pode rolar drop'), agoraMs: 10_001_000 };
+  for (const [etapa, resumo] of [
+    ['b1', { venceu: false, derrota: true }], ['b1', { venceu: true, motivoFim: 'fuga' }], ['b2', { venceu: true }],
+  ]) assert.equal(concluirBatalhaParalela(save, missao.id, etapa, resumo, opts).ok, false);
+  assert.equal(serializarEstado(save), antes);
+});
+
+test('resultado da missão mostra XP ganho, poção e ovo reais e ignora segundo callback', t => {
+  const { save, aberturas, nos } = montarResultadoSecundaria(t, { comDrops: true });
+  aberturas[0].onFim(true, 1, false, { venceu: true });
+  const html = nos.get('res-batalha-overlay').innerHTML;
+  assert.match(html, /XP por Onírico.*\+\d+ XP/);
+  assert.match(html, /XP do Domador.*\+\d+ XP/);
+  assert.match(html, /rb-xp-membro/);
+  assert.match(html, /Poção.*XP|Poção de Experiência/);
+  assert.match(html, /Ovo de /);
+  assert.match(html, /rb-rel-grid/);
+  const saldo = { ...save.recompensas };
+  const ovos = save.idle.mochila.ovos.length;
+  aberturas[0].onFim(true, 1, false, { venceu: true });
+  assert.deepEqual(save.recompensas, saldo);
+  assert.equal(save.idle.mochila.ovos.length, ovos);
+  assert.equal(listarParalelasCapitulo(save, 1)[0].etapaAtual.id, 'b2');
 });
