@@ -187,6 +187,11 @@ export function resolverAnimacaoArena(especie, acao, direcao, forma) {
     const lateral = ['direita', 'esquerda'].includes(direcao);
     const slug = `${slugAnim(especie)}-f${forma}`;
     const r = resolverAnimacaoOnirico(especie, acao, direcao, forma);
+    // O andar lateral legado perde a cauda dentro do vídeo. Na arena, use o idle reparado também na entrada.
+    if (r && lateral && slug === 'ignaraz-f3' && ['idle', 'andar'].includes(acao)) {
+      const idle = resolverAnimacaoOnirico(especie, 'idle', direcao, forma);
+      return { ...idle, url: idle.url + '?v=ignaraz-f3-cauda-20261204', exigirAlfa: true, pilotoVale: true };
+    }
     // Remaster publicado de uma única vista lateral, em vez da folha tripla.
     if (r && lateral && slug === 'trovoresta-f2' && ['idle','andar'].includes(acao)) {
       return { ...r, url: r.url + '?v=trovoresta-f2-hd', exigirAlfa: true, pilotoVale: true };
@@ -357,4 +362,3 @@ export function criarLoopAnimacao({ fig, base, especie, lado = 'a', forma = null
 
   return { definirAcao, destruir, ativo: () => ativo };
 }
-

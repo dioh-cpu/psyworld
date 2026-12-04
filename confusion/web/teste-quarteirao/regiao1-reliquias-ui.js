@@ -181,6 +181,24 @@ function painelOndeConseguirHtml(elMembro) {
   </div>`;
 }
 
+// Mantém a seleção do Onírico e aponta o reforço para a peça da Bolsa.
+export function prepararAtalhoReforco(save, st, id) {
+  const rel = save?.idle?.reliquias;
+  const item = rel?.bolsa?.find(x => x.id === id);
+  if (!item || !st.uid || rel.equipadas?.[st.uid]?.[item.parte] !== item.id) return false;
+  Object.assign(st, { parte: item.parte, elemento: item.elemento, raridade: null, focoReforco: item.id });
+  return true;
+}
+
+function focarControleReforco(raiz, id, qtd = null, { rolar = false } = {}) {
+  const card = [...(raiz?.querySelectorAll('[data-rel-item]') || [])].find(el => el.dataset.relItem === id);
+  if (!card) return;
+  const acoes = [...card.querySelectorAll('button[data-rel-ref-qtd]:not(:disabled)')];
+  const alvo = (qtd != null && acoes.find(b => Number(b.dataset.relRefQtd) === qtd)) || acoes[0] || card;
+  if (rolar) card.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  alvo.focus({ preventScroll: true });
+}
+
 export function renderizarPainelReliquias(save, aba, st, { tutorialHtml = '', arteDoOnirico = null } = {}) {
   if (aba === 1) {
     const ess = essenciasDe(save);
@@ -287,7 +305,9 @@ export function renderizarPainelReliquias(save, aba, st, { tutorialHtml = '', ar
   }).reverse(); // Mais recentes primeiro, inclusive o último drop da Campanha Mini.
   const limite = Math.max(ABA_RELIQUIAS_TAMANHO, st.limite || 0);
 
-  const listaHtml = itens.slice(0, limite).map((it) => {
+  const focoReforco = itens.find(it => it.id === st.focoReforco && equipadasPorId.get(it.id) === st.uid);
+  const visiveis = focoReforco ? [focoReforco, ...itens.filter(it => it.id !== focoReforco.id)].slice(0, limite) : itens.slice(0, limite);
+  const listaHtml = visiveis.map((it) => {
     const acoesReforco = LOTES_REFORCO.map(n => {
       const plano = planoReforco(save, it.id, n);
       return `<button type="button" class="btn-sec" ${n === 1 ? 'data-rel-ref' : 'data-rel-ref-lote'}="${esc(it.id)}" data-rel-ref-qtd="${n}" ${plano.ouro == null ? 'disabled' : ''} title="${esc(plano.motivo || 'Fortalecer relíquia')}">+${n}${plano.ouro == null ? '' : ` · ${plano.ouro.toLocaleString('pt-BR')} ouro`}</button>`;
@@ -306,7 +326,7 @@ export function renderizarPainelReliquias(save, aba, st, { tutorialHtml = '', ar
       : '';
     const secs = (it.secundarios || []).map((s) => `${s.trancado === true ? '🔒 ' : ''}${fmtAttr(s.attr, s.valor)}`).join(' · ');
     const cor = corRar(it.raridade);
-    return `<div data-rel-item="${esc(it.id)}" style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;margin-top:6px;border-radius:9px;background:rgba(12,8,24,.86);border:1px solid rgba(255,255,255,.14);border-left:4px solid ${cor};flex-wrap:wrap">
+    return `<div data-rel-item="${esc(it.id)}" tabindex="-1"${it === focoReforco ? ' data-rel-foco-reforco' : ''} style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;margin-top:6px;border-radius:9px;background:rgba(12,8,24,.86);border:1px solid rgba(255,255,255,.14);border-left:4px solid ${cor};flex-wrap:wrap">
       <div style="font-size:11.5px;min-width:180px;flex:1">
         <b style="color:#fff3e7">${iconeReliquia(it.parte, it.raridade)} ${esc(PARTES_RELIQUIA[it.parte]?.nome || it.parte)} +${it.reforco || 0}</b>
         · <span class="tag" style="color:${cor};border-color:${cor}">${esc(NOME_RAR[it.raridade] || it.raridade)}</span>
@@ -376,6 +396,7 @@ export function renderizarPainelReliquias(save, aba, st, { tutorialHtml = '', ar
     const habilidades = ficha.habilidades.map((h) => `<details><summary>${esc(h.icone)} ${esc(h.nome)}</summary><small>Recarga: ${h.recarga} turno(s)${h.efeitos.length ? ` · ${h.efeitos.map((e) => esc(e.nome)).join(' · ')}` : ''}</small></details>`).join('');
     return `<style>
       .rel-escolha-equipe{display:grid;grid-template-columns:minmax(230px,.92fr) minmax(0,1.35fr);gap:12px;align-items:start;color:#fff1e5}
+      .rel-picker [data-rel-foco-reforco]{outline:2px solid #fde68a;outline-offset:-2px}
       .rel-formacao{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:5px 0;min-width:0}
       .rel-forma-card{position:relative;min-width:0;display:grid;justify-items:center;gap:1px;align-content:center;text-align:center;padding:4px;border:1px solid #755d69;border-radius:8px;color:#fff4e9;background:radial-gradient(ellipse at 48% 20%,#48415d,#1b1525 80%)}
       .rel-forma-card[aria-pressed="true"]{border:2px solid #ffcf83;box-shadow:inset 0 0 12px #e5ad5540}
@@ -478,50 +499,6 @@ export function renderizarPainelReliquias(save, aba, st, { tutorialHtml = '', ar
   </div>`;
 }
 
-function abrirReforcoDaEquipada({ save, uid, item, salvar, render }) {
-  if (document.querySelector('dialog:is([data-rel-ref-escolher],[data-rel-ref-feedback])[open]')) return;
-  const dlg = document.createElement('dialog');
-  dlg.dataset.relRefEscolher = '';
-  dlg.setAttribute('aria-labelledby', 'rel-ref-escolher-titulo');
-  dlg.style.cssText = 'box-sizing:border-box;width:min(430px,calc(100vw - 24px));max-height:86dvh;overflow:auto;background:#231a32;color:#fff4ea;border:1px solid #cdad73;border-radius:12px;padding:14px;font:14px system-ui';
-  const origem = document.activeElement;
-  const parte = PARTES_RELIQUIA[item.parte]?.nome || 'Relíquia';
-  const opcoes = LOTES_REFORCO.map((qtd) => ({ qtd, ...planoReforco(save, item.id, qtd) }));
-  const restaurar = () => {
-    const alvo = origem?.isConnected && origem.dataset.relMelhorar === item.id ? origem : Array.from(document.querySelectorAll('[data-rel-melhorar]')).find((b) => b.dataset.relMelhorar === item.id);
-    alvo?.focus({ preventScroll: true });
-  };
-  dlg.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
-      <h2 id="rel-ref-escolher-titulo" style="margin:0">Melhorar relíquia</h2>
-      <button type="button" class="btn-sec" data-rel-ref-sair>Fechar</button>
-    </div>
-    <p>${iconeReliquia(item.parte, item.raridade)} <b>${esc(parte)} · ${esc(NOME_RAR[item.raridade] || item.raridade)} +${Number(item.reforco) || 0}</b><br>
-    ${esc(fmtAttr(item.principal?.attr, valorPrincipalReliquia(item)))} · Limite +${nivelMaximoReliquia(item.raridade)}<br>
-    Saldo: ${(Number(save.recompensas?.gold) || 0).toLocaleString('pt-BR')} ouro</p>
-    <div role="group" aria-label="Escolha quantos níveis fortalecer" style="display:flex;flex-wrap:wrap;gap:6px">
-      ${opcoes.map((op) => `<button type="button" class="btn-pri" style="padding:6px;min-height:44px" data-rel-ref-escolha="${op.qtd}" ${op.ok ? '' : 'disabled'} title="${esc(op.motivo || 'Aplicar reforço')}">+${op.qtd} · ${op.ouro == null ? 'Fora do limite' : op.ouro.toLocaleString('pt-BR') + ' ouro'}</button>`).join('')}
-    </div>
-    ${opcoes.some((op) => op.ouro != null && !op.ok) ? '<p>Saldo insuficiente para as opções desativadas.</p>' : ''}`;
-  let enviado = false;
-  dlg.querySelector('[data-rel-ref-sair]').onclick = () => dlg.close();
-  dlg.addEventListener('close', () => { dlg.remove(); if (!enviado) restaurar(); }, { once: true });
-  dlg.addEventListener('click', (e) => {
-    const botao = e.target.closest?.('button[data-rel-ref-escolha]');
-    const qtd = Number(botao?.dataset.relRefEscolha);
-    if (!botao || botao.disabled || enviado || !LOTES_REFORCO.includes(qtd)) return;
-    enviado = true;
-    const atual = window.regiao1?.save?.() || save;
-    const mesmoItem = atual === save && save.idle?.reliquias?.equipadas?.[uid]?.[item.parte] === item.id;
-    const r = mesmoItem ? reforcarReliquiaLote(save, item.id, qtd)
-      : { ok: false, motivo: 'A relíquia selecionada mudou. Abra o menu novamente.' };
-    dlg.close();
-    if (r.ok) { salvar(); render(true); }
-    exibirReforcoReliquia(r, fmtAttr, restaurar);
-  });
-  document.body.append(dlg);
-  dlg.showModal();
-}
-
 export function tratarCliqueReliquias(d, { save, salvar, mostrarToast, render, st, focarItem }) {
   if (d.relInvocarAbrir) {
     abrirInvocacoesReliquias({ save, salvar, mostrarToast, render, st, origem: document.querySelector('#modal-exp [data-rel-invocar-abrir]') });
@@ -540,14 +517,15 @@ export function tratarCliqueReliquias(d, { save, salvar, mostrarToast, render, s
   if (d.relUid) {
     if (!(save?.idle?.equipe || []).some((m) => m.uid === d.relUid)) return true;
     st.uid = d.relUid;
+    st.focoReforco = null;
     if (d.relFoco || d.relMudarOnirico) st.elemento = null;
     render(!d.relFoco);
     if (d.relFoco) focarItem?.(d.relFoco);
     return true;
   }
-  if (d.relFel !== undefined) { st.elemento = d.relFel || null; st.limite = 0; render(true); return true; }
-  if (d.relFparte !== undefined) { st.parte = d.relFparte || null; st.limite = 0; render(true); return true; }
-  if (d.relFrar !== undefined) { st.raridade = d.relFrar || null; st.limite = 0; render(true); return true; }
+  if (d.relFel !== undefined) { st.focoReforco = null; st.elemento = d.relFel || null; st.limite = 0; render(true); return true; }
+  if (d.relFparte !== undefined) { st.focoReforco = null; st.parte = d.relFparte || null; st.limite = 0; render(true); return true; }
+  if (d.relFrar !== undefined) { st.focoReforco = null; st.raridade = d.relFrar || null; st.limite = 0; render(true); return true; }
   if (d.relMais) { st.limite = Math.max(ABA_RELIQUIAS_TAMANHO, st.limite || 0) + ABA_RELIQUIAS_TAMANHO; render(); return true; }
   if (d.relEq) {
     const r = equiparReliquia(save, st.uid, d.relEq);
@@ -556,10 +534,9 @@ export function tratarCliqueReliquias(d, { save, salvar, mostrarToast, render, s
     return true;
   }
   if (d.relMelhorar) {
-    const r = reliquiasDe(save);
-    const item = r.bolsa.find((x) => x.id === d.relMelhorar);
-    if (!item || r.equipadas[st.uid]?.[item.parte] !== item.id) return true;
-    abrirReforcoDaEquipada({ save, uid: st.uid, item, salvar, render });
+    if (!prepararAtalhoReforco(save, st, d.relMelhorar)) return true;
+    render();
+    focarControleReforco(document.getElementById('modal-exp'), d.relMelhorar, null, { rolar: true });
     return true;
   }
   if (d.relDeseqTodas) {
@@ -599,12 +576,12 @@ export function tratarCliqueReliquias(d, { save, salvar, mostrarToast, render, s
   }
   if (d.relRef || d.relRefLote) {
     if (document.querySelector('dialog[data-rel-ref-feedback][open]')) return true;
-    const id = d.relRef || d.relRefLote, origem = document.activeElement;
-    const r = reforcarReliquiaLote(save, id, Number(d.relRefQtd || 1));
+    const id = d.relRef || d.relRefLote, origem = document.activeElement, qtd = Number(d.relRefQtd || 1);
+    const r = reforcarReliquiaLote(save, id, qtd);
     if (r.ok) { salvar(); render(); }
     exibirReforcoReliquia(r, fmtAttr, () => {
-      const alvo = origem?.isConnected ? origem : [...document.querySelectorAll('[data-rel-ref]')].find(b => b.dataset.relRef === id);
-      alvo?.focus({ preventScroll: true });
+      if (origem?.isConnected && !origem.disabled) origem.focus({ preventScroll: true });
+      else focarControleReforco(document.getElementById('modal-exp'), id, qtd);
     });
     return true;
   }
