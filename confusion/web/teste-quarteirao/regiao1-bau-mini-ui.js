@@ -4,7 +4,7 @@ import { PARTES_RELIQUIA, CONJUNTOS_RELIQUIAS } from './regiao1-reliquias-regras
 import { normalizarItensRecibo } from './regiao1-bau-recibo.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'})[c]);
-const ICONE = { diamantes: '💎', essencia: '✧', pocao: '⚗', reliquia: '◈' };
+const ICONE = { diamantes: '💎', essencia: '✧', pocao: '⚗', reliquia: '◈', ouro: '🪙', tickets: '🎟️', calabouco: '🏰', arma: '⚔️' };
 const pt = new Intl.NumberFormat('pt-BR');
 const TAMANHOS = ['menor', 'media', 'maior'];
 let arteSeq = 0;
@@ -74,7 +74,7 @@ export function somarItensDoBau(grupos) {
   return [...totais.values()];
 }
 
-export function mostrarBauMini({ titulo, itens = [], novo, aoFechar, emLote = false, falhas = [] }) {
+export function mostrarBauMini({ titulo, itens = [], novo, aoFechar, emLote = false, falhas = [], origem = 'bau' }) {
   let modal = document.getElementById('cm-bau-recibo');
   if (!modal) {
     modal = document.createElement('dialog');
@@ -88,14 +88,15 @@ export function mostrarBauMini({ titulo, itens = [], novo, aoFechar, emLote = fa
     document.body.append(modal);
   }
   if (modal.open) return;
+  const marcos = origem === 'marcos';
   modal.classList.toggle('novo', Boolean(novo));
   modal.innerHTML = `<div class="cm-bau-recibo-grid">
-    <div class="cm-bau-palco">${arteBau(true)}</div>
-    <div class="cm-bau-painel"><p class="cm-bau-chamada">${emLote ? 'COLETA EM LOTE' : novo ? 'RESGATE CONCLUÍDO' : 'HISTÓRICO DO BAÚ'}</p>
+    <div class="cm-bau-palco">${marcos ? '<div class="cm-marcos-presente" aria-hidden="true">🎁</div>' : arteBau(true)}</div>
+    <div class="cm-bau-painel"><p class="cm-bau-chamada">${marcos ? 'MARCOS DE PROGRESSÃO' : emLote ? 'COLETA EM LOTE' : novo ? 'RESGATE CONCLUÍDO' : 'HISTÓRICO DO BAÚ'}</p>
     <h2 id="cm-bau-titulo">${esc(titulo)}</h2>
     <p id="cm-bau-desc">${itens.length ? 'Recompensas recebidas:' : emLote ? 'Nenhuma recompensa foi recebida.' : novo ? 'Nenhum item foi entregue por este baú.' : 'Resgatado anteriormente. Este baú não tem um recibo registrado.'}</p>
     ${itens.length ? `<ul class="cm-bau-itens">${itens.map((item) => { const { tipo, nome, qtd } = item; const detalhe = detalheAtualItemDoBau(item); return `<li><span class="cm-bau-item-icone" aria-hidden="true">${ICONE[tipo] || '✧'}</span><span><b>${esc(nome)}</b>${detalhe ? `<small>${esc(detalhe)}</small>` : ''}</span><strong aria-label="${pt.format(qtd)} unidades">×${pt.format(qtd)}</strong></li>`; }).join('')}</ul>` : ''}
-    ${falhas.length ? `<details class="cm-bau-falhas" open><summary>${falhas.length} ${falhas.length === 1 ? 'baú ficou pendente' : 'baús ficaram pendentes'}</summary>
+    ${falhas.length ? `<details class="cm-bau-falhas" open><summary>${falhas.length} ${marcos ? 'avisos da coleta' : falhas.length === 1 ? 'baú ficou pendente' : 'baús ficaram pendentes'}</summary>
       <ul>${falhas.map(({ titulo, motivo }) => `<li>${esc(titulo)}: ${esc(motivo)}</li>`).join('')}</ul></details>` : ''}
     </div>
   </div><form method="dialog"><button type="submit" autofocus>Continuar</button></form>`;
@@ -121,6 +122,7 @@ export const CSS_BAU_MINI = `
 .cm-bau-recibo{border:1px solid #e5ac58;border-radius:15px;width:min(620px, calc(100vw - 30px));max-height:calc(100dvh - 24px);box-sizing:border-box;overflow:auto;padding:clamp(12px,3vw,23px);background:radial-gradient(ellipse at 19% 30%,#3d2a35 0,transparent 50%),#151122;color:#fff3e7;box-shadow:0 22px 80px #000b}
 .cm-bau-recibo::backdrop{background:#080610bc}
 .cm-bau-recibo-grid{display:grid;grid-template-columns:minmax(84px,1fr) minmax(0,1.7fr);gap:clamp(9px,3vw,24px);align-items:center}
+.cm-marcos-presente{text-align:center;font-size:clamp(38px,12vw,84px)}
 .cm-bau-palco .cm-bau-arte{display:block;width:100%;max-height:160px}
 .cm-bau-chamada{letter-spacing:.16em;font-size:10px;font-weight:800;color:#ecc16e}
 .cm-bau-recibo h2{font-size:clamp(17px,3.5vw,26px);line-height:1.12;margin:.15em 0 .32em}

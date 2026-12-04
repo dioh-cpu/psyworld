@@ -2,6 +2,8 @@
 // Regras 100% puras (sem DOM).
 import {
   CAPITULOS_CAMPANHA_MINI,
+  FASES_CAMPANHA_POR_ID,
+  concederDropsRepeticaoMini,
   campanhaMiniDe,
   estrelasDoCapitulo,
   adicionarEssencia,
@@ -448,6 +450,31 @@ export function avancarEtapaParalela(save, missaoId, resultadoBatalha = null, { 
   if (aviso) aoMudarParalelas?.(save, [aviso]);
   return { ok:true, concluida:false, premioPronto: prox === def.etapas.length, etapaIdx:prox, etapaAtual,
     ...dadosAcaoParalela(m, def, etapaAtual, true) };
+}
+
+// Mesma formação inimiga usada pela arena e pela seleção de ovos/relíquias do combate.
+export function inimigosBatalhaParalela(def, etapa) {
+  return etapa.inimigos || [['Brumacervo', Math.max(5, def.capitulo * 12), def.recompensa?.reliquiaElemento || 'planta', {}]];
+}
+
+// Uma etapa jogada paga os drops normais de batalha, sem liberar estrelas ou
+// prêmios únicos da campanha. O prêmio da missão segue no resgate manual.
+export function concluirBatalhaParalela(save, missaoId, etapaId, resumo, { rng = Math.random, agoraMs = Date.now() } = {}) {
+  if (!resumo || resumo.motivoFim === 'fuga' || !(resumo.venceu === true || resumo.fim === 'vitoria')) {
+    return { ok: false, motivo: 'Vença a batalha para avançar.' };
+  }
+  const def = PARALELAS_POR_ID[missaoId];
+  const etapa = def?.etapas.find(e => e.id === etapaId && e.tipo === 'batalha');
+  const faseBase = FASES_CAMPANHA_POR_ID[def?.faseRequisitoId];
+  if (!etapa || !faseBase) return { ok: false, motivo: 'Etapa de batalha inválida.' };
+
+  const r = avancarEtapaParalela(save, missaoId, resumo, { etapaEsperada: etapaId });
+  if (!r.ok) return r; // O progresso persistido também barra o callback duplicado após recarregar.
+  const fonte = `missao-secundaria:${missaoId}:${etapaId}`;
+  const { premios } = concederDropsRepeticaoMini(save, {
+    ...faseBase, ondas: [inimigosBatalhaParalela(def, etapa)],
+  }, resumo, { batalhaId: fonte, fonte, rng, agoraMs });
+  return { ...r, premios };
 }
 
 export function resgatarPremioParalela(save, missaoId) {
