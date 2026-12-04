@@ -54,7 +54,10 @@ for (const [i, [especie, elemento, classe]] of esperado.entries()) {
       assert.deepEqual([u.hpMax, u.atk, u.def], [f.hp, f.ataque, f.defesa]);
       const catalogo = dinossauroDoPasse(especie).kit;
       assert.deepEqual(u.kit.map(h => h.id), catalogo.map(h => h.id));
-      assert.ok(u.kit.every(h => h.elemento === elemento && h.icone && h.efeitos.every(e => EFEITOS[e.id])));
+      assert.deepEqual(f.habilidades.map(h => h.id), catalogo.map(h => h.id));
+      assert.deepEqual(u.kit.map(h => h.alvo), catalogo.map(h => h.alvo));
+      assert.ok(u.kit.every(h => h.elemento === elemento && h.icone
+        && [...h.efeitos, ...(h.efeitosSi || [])].every(e => EFEITOS[e.id])));
       const inimigo = criarUnidade({ id: 'i', especie: 'Gotalume', nivel: 12, lado: 'i' });
       const b = criarBatalha([u], [inimigo], { campanhaMini: true });
       b.fila = [u.id];
@@ -63,6 +66,13 @@ for (const [i, [especie, elemento, classe]] of esperado.entries()) {
       assert.equal(atorAtual(b).id, u.id);
       executar(b, { tipo: 'habilidade', idx: 0, alvo: inimigo.id }, () => 0.1);
       assert.ok(inimigo.hp < inimigo.hpMax);
+      for (const efeito of catalogo[0].efeitos) {
+        if (EFEITOS[efeito.id].debuff) assert.ok(inimigo.efeitos[efeito.id]);
+        else {
+          assert.ok(u.efeitos[efeito.id]);
+          assert.equal(inimigo.efeitos[efeito.id], undefined);
+        }
+      }
       assert.ok(b.log.some(l => l.includes(catalogo[0].nome)));
     }
   });
