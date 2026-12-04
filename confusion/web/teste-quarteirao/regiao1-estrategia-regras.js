@@ -6,7 +6,7 @@ import { adiantarSupremaMini, INDICE_SUPREMA_MINI, configurarSupremaMini, estado
 //  - Combate por turnos 6 contra 6, com papéis: ataque (dano), defesa (atrai golpes e resiste), suporte (cura aliados).
 //  - Expedição: rota com fases progressivas; cada vitória paga material UMA vez e pode liberar um Onírico novo.
 //  - Obras: custo em materiais, efeito visível e prosperidade, com a origem de cada ganho registrada.
-import { ELEMENTO_DA_ESPECIE, HABILIDADES_DA_ESPECIE } from '../species.js';
+import { ELEMENTO_DA_ESPECIE, ESPECIES, HABILIDADES_DA_ESPECIE } from '../species.js';
 import { multElemento } from '../core.js';
 import { EFEITOS, kitDe, PAPEL_PADRAO } from './regiao1-batalha-habilidades.js';
 import { dinossauroDoPasse } from './regiao1-dinossauros-dados.js';
@@ -135,8 +135,10 @@ export function criarUnidade({ id, especie, nivel, lado, papeis = {}, bonus = {}
   const kit = lado === 'a'
     ? melhorarKitPelaForma(resolverTecnicaEvoluida(kitBase, { ...forma, especie, elemento, tier: tEfetivo }), forma)
     : kitBase;
+  const segundoElemento = ESPECIES[especie]?.elementoSecundario;
   const unidade = {
     id, especie, nivel, lado, papel, classe: cls, tier: tEfetivo, estrelas: estEfetivas, formaFase: formaEfetivaUnidade, elemento, cadencia: cat.cadencia || cadenciaEfetiva, categoriaPoder: cat.categoria,
+    ...(segundoElemento && segundoElemento !== elemento ? { elementoSecundario: segundoElemento } : {}),
     habilidades: nomesHabilidades,
     kit, cd: [0, 0, 0], efeitos: {},
     hpMax, hp: hpMax, atk: Math.round(org('atk')), def: Math.round(org('def')),
@@ -280,7 +282,7 @@ function tickCampos(b) {
   for (const c of [...b.campos]) {
     const fonte = b.ordem.find((x) => x.id === c.fonte), alvos = vivos(c.lado === 'a' ? b.aliados : b.inimigos);
     if (fonte) for (const a of alvos) {
-      const r = receberDano(b, a, dano(b, fonte, a, c.mult, rng)); registrarDano(b, fonte.id, r); const ok = r.perdido && a.hp > 0 ? aplicarEfeito(a, fonte, { id: 'veneno', turnos: 3, chance: c.chance }, rng) : null;
+      const r = receberDano(b, a, dano(b, fonte, a, c.mult, rng, { elemento: c.elemento })); registrarDano(b, fonte.id, r); const ok = r.perdido && a.hp > 0 ? aplicarEfeito(a, fonte, { id: 'veneno', turnos: 3, chance: c.chance }, rng) : null;
       antes(b, { tipo: 'dot', efeito: 'enxame', alvo: a.id, valor: r.perdido, veneno: Boolean(ok), morreu: a.hp <= 0 });
     }
     if (alvos.length) b.log.push(`${c.nome} pica ${alvos.length} alvo(s).`);
@@ -450,8 +452,18 @@ function escolherAlvo(b, u, rng) {
 // A Mini tem uma chance base por classe, somada uma vez ao equipamento.
 export const chanceCriticoCampanhaMini = (classe, equipamento = 0) =>
   Math.max(0, Math.min(1, ((classe === 'assassino' ? 15 : 10) + (Number(equipamento) || 0) * 100) / 100));
+// Golpes usam o tipo primário, ou o secundário quando a própria habilidade for daquele tipo.
+// Kits legados com outro rótulo não mudam de elemento por causa desta regra.
+const elementoDoGolpe = (u, elemento) =>
+  elemento && elemento === u.elementoSecundario ? elemento : u.elemento;
+export function multiplicadorElementalDeCombate(u, alvo, elementoDaHabilidade) {
+  const ataque = elementoDoGolpe(u, elementoDaHabilidade);
+  const secundario = alvo.elementoSecundario;
+  const mult = multElemento(ataque, alvo.elemento);
+  return secundario && secundario !== alvo.elemento ? mult * multElemento(ataque, secundario) : mult;
+}
 function dano(b, u, alvo, mult, rng, opc = {}) {
-  const el = multElemento(u.elemento, alvo.elemento);
+  const el = multiplicadorElementalDeCombate(u, alvo, opc.elemento);
   let base = (efetivo(u, 'atk') + (opc.atkElemental || 0)) * mult * el * (0.9 + rng() * 0.2);
   // O dano extra e a rolagem por impacto permanecem os mesmos.
   const bonusCritico = (u.equip?.critico || 0) + (u.efeitos?.panico?.critico || 0);
@@ -591,7 +603,7 @@ export function executar(b, acao, rng) {
     const golpear = (a, mult) => {
       const info = {};
       mult *= (1 + (armaAmp?.valor || 0) + (armaArea?.valor || 0) + (armaPerf && a.efeitos?.escudo ? armaPerf.valor : 0));
-      let d = dano(b, u, a, mult, rng, { info, ignorarDef: armaPen?.valor || 0, atkElemental });
+      let d = dano(b, u, a, mult, rng, { info, ignorarDef: armaPen?.valor || 0, atkElemental, elemento: hab?.elemento });
       if (hab?.pctVidaMax) { let extra = Math.round(a.hpMax * hab.pctVidaMax); if (a.chefe) extra = Math.min(extra, Math.round(u.atk * (hab.limiteChefe || 4))); d += extra; }
       const r = receberDano(b, a, d);
       registrarDano(b, u.id, r);
@@ -658,7 +670,7 @@ export function executar(b, acao, rng) {
     for (const e of hab?.efeitosSi || []) aplicarEfeito(u, u, e, rng);
     const esc = armaDe(u, idx, 'escudo_proprio'); if (esc && u.hp > 0) { const valorEscudo = Math.round(u.hpMax * esc.valor * (1 + (u.equip?.bonusCura || 0) + (u.curaMutacao || 0))); u.efeitos.escudo = { turnos: 3, valor: valorEscudo, fonte: u.id }; registrarEstatistica(b, u.id, 'escudo', valorEscudo); ev.escudoProprio = true; }
     // Enxame: fica sobre o time alvo e causa dano em todos no começo de cada rodada seguinte, com chance de veneno
-    if (hab?.enxame) { const id = `enx${b.turnos}_${u.id}`; (b.campos ||= []).push({ id, lado: u.lado === 'a' ? 'i' : 'a', fonte: u.id, turnos: hab.enxame.turnos, mult: hab.enxame.mult, chance: hab.enxame.chance, nome: hab.nome }); ev.enxame = { id, lado: u.lado === 'a' ? 'i' : 'a' }; }
+    if (hab?.enxame) { const id = `enx${b.turnos}_${u.id}`; (b.campos ||= []).push({ id, lado: u.lado === 'a' ? 'i' : 'a', fonte: u.id, turnos: hab.enxame.turnos, mult: hab.enxame.mult, elemento: hab.elemento, chance: hab.enxame.chance, nome: hab.nome }); ev.enxame = { id, lado: u.lado === 'a' ? 'i' : 'a' }; }
     ev.alvo = ev.alvos[0]?.id || principal.id; ev.valor = ev.alvos[0]?.valor || 0; ev.morreu = ev.alvos[0]?.morreu;
     b.log.push(`${u.especie} ${hab ? `usou ${hab.nome} em` : 'atacou'} ${ev.alvos.length > 1 ? `${ev.alvos.length} golpes` : principal.especie} (−${ev.alvos.map((x) => x.valor).join('/−')})${ev.alvos.some((x) => x.morreu) ? ' e derrotou' : ''}${ev.roubo ? `, roubando ${ev.roubo} de vida` : ''}.`);
     if (ev.alvos.some((x) => x.efeitos.length)) b.log.push(`Efeitos: ${ev.alvos.flatMap((x) => x.efeitos).map((id) => EFEITOS[id].nome).join(', ')}.`);
@@ -697,7 +709,7 @@ function alvoTaticoMini(u, alvos, hab = null, idx = -1) {
   const pen = armaDe(u, idx, 'ignorar_defesa')?.valor || 0;
   const perf = armaDe(u, idx, 'perfuracao')?.valor || 0;
   const rank = candidatos.map((a) => {
-    const elemento = multElemento(u.elemento, a.elemento);
+    const elemento = multiplicadorElementalDeCombate(u, a, hab?.elemento);
     const base = efetivo(u, 'atk') * (hab?.mult ?? 1) * elemento * (fator + (a.efeitos?.escudo ? perf : 0));
     const reducao = efetivo(a, 'def') * (a.defendendo ? 1.1 : 0.55) * (1 - pen);
     const extraMax = hab?.pctVidaMax ? Math.round(a.hpMax * hab.pctVidaMax) : 0;

@@ -156,14 +156,14 @@ const ESPECIES_NATIVAS_ELEMENTOS = {
 for (const [nome, def] of Object.entries(ESPECIES_NATIVAS_ELEMENTOS)) {
   if (!ESPECIES[nome]) ESPECIES[nome] = def;
 }
-// Tipagem de catálogo das formas base. O motor continua usando só o elemento principal.
+// Tipagem primária e secundária das formas base.
 for (const [especie, elemento, elementoSecundario] of [
   ['Manguito', 'planta', 'terra'],
   ['Hortinha', 'agua', 'planta'],
   ['Musguito', 'veneno', 'planta'],
 ]) Object.assign(ESPECIES[especie], { elemento, elementoSecundario });
 
-// Segundos elementos do catálogo, sem trocar o principal usado no combate.
+// Segundos elementos do catálogo, sem substituir o elemento principal.
 for (const [especie, elementoSecundario] of [
   ['Lavândria', 'fada'],
   ['Hortigão', 'agua'],
