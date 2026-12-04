@@ -716,7 +716,7 @@ export function criarArena(host, { artes = {} } = {}) {
       const fundo = op.arena ? `url('../../../${op.arena}')` : 'none';
       // A pintura nova é opaca. Manter o original abaixo garante fallback
       // se a requisição falhar ou se a imagem não puder ser decodificada.
-      host.style.backgroundImage = op.arenaPanorama && host.hasAttribute('data-previa-hud-mini-302')
+      host.style.backgroundImage = op.arenaPanorama
         ? `url('../../../${op.arenaPanorama}'), ${fundo}`
         : fundo;
       if (fundoOndas) fundoOndas.style.backgroundImage = host.style.backgroundImage;
