@@ -140,6 +140,7 @@ import { LINHAGENS_REINOS } from './regiao1-kits-reinos.js';
 import { FORMAS_LINHAGENS_REINOS } from '../formas-reinos.js';
 import { dinossauroDoPasse } from './regiao1-dinossauros-dados.js';
 import { efeitosMutacao } from './regiao1-mutacao-regras.js';
+import { F4_SEMANAIS } from './regiao1-semanal-dados.js';
 
 export const CLASSE_DA_ESPECIE = {
   // Exclusivos de Halloween
@@ -171,6 +172,8 @@ for (const lin of LINHAGENS_REINOS) {
   if (formas?.base) CLASSE_DA_ESPECIE[formas.base] = lin.classe;
   if (formas?.final) CLASSE_DA_ESPECIE[formas.final] = lin.classe;
 }
+// F4 do Banner Semanal (classe própria de cada forma exclusiva)
+for (const f of F4_SEMANAIS) CLASSE_DA_ESPECIE[f.especie] ??= f.classe;
 
 // Referência fora da Mini; a ficha da Mini usa a velocidade do motor de combate.
 const VELOCIDADE_FICHA_BASE = Object.freeze({ assassino: 120, guerreiro: 110, suporte: 105, mago: 105, tanque: 90 });

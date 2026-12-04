@@ -75,6 +75,7 @@ import { iniciarExpansao } from './regiao1-expansao.js';
 import { iniciarCampanhaMini } from './regiao1-campanha-mini.js';
 import { mostrarResultadoBatalha } from './regiao1-resultado-ui.js';
 import { iniciarHalloween } from './regiao1-halloween.js';
+import { iniciarSemanal } from './regiao1-semanal.js';
 import { CHAVE_SAVE_TESTE_LOCAL, consumirReinicioTesteLocal, iniciarConta, modoTesteLocalRegiao1 } from './regiao1-conta.js?v=teste-reset-20261203';
 import { migrarHW } from './regiao1-halloween-regras.js';
 import { darPocao, bonusDoMembro } from './regiao1-halloween-regras.js';
@@ -836,7 +837,7 @@ function fecharModal(id) {
     el.style.zIndex = '';
   }
   if (id === 'modal-exp' || id === 'modal-campanha-mini') window.regiaoCampanhaMini?.suspenderParaEquipe(false);
-  if (id === 'modal-temporada' || id === 'modal-hw') window.regiaoExp?.atualizarAvisosAcoes?.();
+  if (id === 'modal-temporada' || id === 'modal-hw' || id === 'modal-semanal') window.regiaoExp?.atualizarAvisosAcoes?.();
   garantirRefugioSemCampanha();
   if (id === 'modal-dialogo') clearInterval(timerDigitacao);
   if (id === 'modal-dialogo' && autoRotaQuestId) {
@@ -2776,6 +2777,7 @@ if (CAMPANHA_PRINCIPAL_ATIVA) window.regiaoReinos = iniciarReinos({
 window.regiaoEstrategia.aoSair = () => window.regiaoReinos?.voltar();
 window.regiaoConta = iniciarConta({ getSave: () => save, salvar: salvarEstado, mostrarToast, chaveSave: chaveDeSave, resetarSave: () => { save = criarEstadoInicial(); garantirEstadoIdle(save); migrarHW(save); }, serializar: (s) => serializarEstado(s) });
 window.regiaoHW = iniciarHalloween({ getSave: () => save, salvar: salvarEstado, mostrarToast, abrirModal, fecharModal, tela: telaBatalha, batalhaBloqueando, atualizarHud: atualizarHudEstado, questFeita: (q) => save.quests?.[q] === 'concluida' });
+window.regiaoSemanal = iniciarSemanal({ getSave: () => save, salvar: salvarEstado, mostrarToast, abrirModal, fecharModal, tela: telaBatalha, batalhaBloqueando, atualizarHud: atualizarHudEstado });
 const voltarAoPonto = async (r) => { if (mapaAtual?.id !== r.mapa) await entrarNoMapa(r.mapa, [r.px, r.py], false); const w = P(r.px, r.py); estado.x = w.x; estado.z = w.z; primeiroQuadro = true; };
 // Expansão 1: banner, caçadas, guilda, fazenda, oficina, calabouço, crises e herói × vilão (regras em regiao1-exp-regras.js)
 window.regiaoExp = iniciarExpansao({

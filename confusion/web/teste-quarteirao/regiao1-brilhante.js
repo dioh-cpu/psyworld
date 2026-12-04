@@ -45,6 +45,12 @@ export const PALETA_DA_FAMILIA = Object.freeze({
   'Perolinha': 'violeta', 'Nacarito': 'menta', 'Coralito': 'gelo', 'Nautinho': 'aurora', 'Mantinha': 'coral',
   'Abobrisco': 'oceano', 'Velalume': 'esmeralda', 'Mortálio': 'gelo', 'Vitrarco': 'ametista', 'Pugilume': 'cobalto',
   'Peçonhito': 'lima', 'Mentálio': 'ouro', 'Dracovelo': 'rubi', 'Silfélia': 'lima',
+  // F4 do Banner Semanal: paleta oposta à cor dominante da arte
+  'Zênit de Safira': 'ouro', 'Noctissangue': 'esmeralda', 'Vitrieclipse': 'gelo', 'Catedralis': 'oceano', 'Selenimperatriz': 'lima',
+  'Astranegra': 'coral', 'Heliocoroa': 'ametista', 'Basaltrono': 'aurora', 'Ramaprimevo': 'cobalto', 'Cabacouro-Soberano': 'eletrico',
+  'Abissarca': 'fenix', 'Alabastrarca': 'violeta', 'Eclipsarca': 'menta', 'Mantissarca': 'lima', 'Rubrimperador': 'gelo',
+  'Umbrossantuário': 'esmeralda', 'Orvalceleste': 'galaxia', 'Velassoberano': 'cobalto', 'Grisabismo': 'ouro', 'Escurazenite': 'fenix',
+  'Jaspidespota': 'violeta', 'Brasaimperial': 'menta', 'Cacarametista': 'oceano', 'Fumecoroado': 'esmeralda',
 });
 
 // Artes escuras clareiam antes do gradiente para o brilho não ficar só nos tons de sombra.
@@ -55,6 +61,9 @@ export const GAMA_DA_FAMILIA = Object.freeze({
   'Peninha': 0.91, 'Manguito': 0.89, 'Salinho': 0.91, 'Argilita': 0.91, 'Olarinho': 0.83, 'Cindrinha': 0.76,
   'Vermelita': 0.82, 'Lapinha': 0.78, 'Ferrinho': 0.77, 'Brasito': 0.74, 'Magmita': 0.72, 'Escorita': 0.76,
   'Rochinha': 0.63, 'Abobrisco': 0.68, 'Mortálio': 0.6, 'Vitrarco': 0.73,
+  'Noctissangue': 0.66, 'Catedralis': 0.68, 'Astranegra': 0.72, 'Basaltrono': 0.7, 'Abissarca': 0.8, 'Eclipsarca': 0.68,
+  'Mantissarca': 0.7, 'Rubrimperador': 0.72, 'Umbrossantuário': 0.62, 'Grisabismo': 0.72, 'Escurazenite': 0.66,
+  'Brasaimperial': 0.66, 'Cacarametista': 0.74, 'Fumecoroado': 0.64,
 });
 
 const RESERVA = Object.keys(RAMPAS_BRILHANTE).filter((k) => k !== 'brasa');

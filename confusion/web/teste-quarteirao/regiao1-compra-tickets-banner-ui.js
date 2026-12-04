@@ -1,9 +1,9 @@
-import { CATALOGO_BANNERS, comprarPacoteBanner, saldoTicketsBanner } from './regiao1-exp-regras.js';
+import { CATALOGO_BANNERS, comprarPacoteBanner, saldoTicketsBanner, bannerLuzTrevasLiberado, CAPITULO_LIBERA_BANNER_LUZ_TREVAS } from './regiao1-exp-regras.js';
 import { halloweenCapitulo8Concluido } from './regiao1-halloween-regras.js';
 
 const fmt = new Intl.NumberFormat('pt-BR');
 const TEMATICO = 'tematico';
-const PREVIAS = new Set(['semanal', 'quinzenal', 'mensal']);
+const PREVIAS = new Set(['quinzenal', 'mensal']);
 
 export function abrirCompraTicketsBanner({ save, saldoAtual, salvar, render, atualizarHud, tipo = 'permanente' }) {
   if (document.querySelector('#comprar-tickets-banner[open]')) return;
@@ -44,6 +44,7 @@ export function abrirCompraTicketsBanner({ save, saldoAtual, salvar, render, atu
     get('saldos').textContent = `Saldo: ${fmt.format(saldoDiamantes)} diamantes · ${fmt.format(saldoTicketsBanner(save, id))} tickets deste banner`;
     get('aviso').textContent = bloqueado ? 'Conclua o capítulo 8 da Campanha Mini para liberar o Sazonal.' :
       PREVIAS.has(id) ? 'Os tickets ficam guardados. A invocação deste banner ainda não está disponível.' :
+      id === 'semanal' && !bannerLuzTrevasLiberado(save) ? `Os tickets ficam guardados. O Banner Semanal abre com o capítulo ${CAPITULO_LIBERA_BANNER_LUZ_TREVAS} da Campanha Mini.` :
       saldoDiamantes < total ? 'Diamantes insuficientes.' : '';
     confirmar.disabled = acabouDeComprar || bloqueado || saldoDiamantes < total;
   }
@@ -65,7 +66,7 @@ export function abrirCompraTicketsBanner({ save, saldoAtual, salvar, render, atu
   dlg.addEventListener('close', () => {
     dlg.remove();
     if (alterou) render?.();
-    (origem?.isConnected ? origem : document.querySelector('[data-inv-comprar-ticket], [data-hw-comprar-ticket]'))?.focus({ preventScroll: true });
+    (origem?.isConnected ? origem : document.querySelector('[data-inv-comprar-ticket], [data-hw-comprar-ticket], [data-sm-comprar-ticket]'))?.focus({ preventScroll: true });
   }, { once: true });
   atualizar();
   document.body.append(dlg);

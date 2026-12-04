@@ -11,6 +11,7 @@ import {
 import { darPocao, registrarGanchoMarcoPocao } from './regiao1-halloween-regras.js';
 import { expDe, registrarGanchoMarcoInvocacao } from './regiao1-exp-regras.js';
 import { registrarGanchoMarcoEvolucao } from './regiao1-regras-sonho.js';
+import { registrarProgressoEventoSemanal, registrarGanchoMarcoSemanal } from './regiao1-semanal-regras.js';
 
 const MARE_NAS_REDES_ID = 'par_1_1';
 const PARALELAS_ESPECIFICAS = {
@@ -478,6 +479,8 @@ export function registrarMarco(save, tipo, dados = {}) {
   const m = missoesDe(save);
   const p = m.progresso;
   const qtd = Math.max(1, Math.floor(Number(dados.qtd) || 1));
+  // Evento da Semana: Mini, Torres, Calabouços e invocações também rendem progresso de selos.
+  registrarProgressoEventoSemanal(save, tipo, qtd, dados.agoraMs);
 
   switch (tipo) {
     case 'campanha_fase': {
@@ -774,3 +777,4 @@ registrarGanchoMarcoCampanha(registrarMarco);
 registrarGanchoMarcoEvolucao(registrarMarco);
 registrarGanchoMarcoPocao(registrarMarco);
 registrarGanchoMarcoInvocacao(registrarMarco);
+registrarGanchoMarcoSemanal(registrarMarco);

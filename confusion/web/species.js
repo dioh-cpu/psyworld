@@ -13,6 +13,7 @@ import { REINOS } from './reinos.js';
 import { FORMAS_LINHAGENS_REINOS } from './formas-reinos.js';
 import { LINHAGENS_REINOS } from './teste-quarteirao/regiao1-kits-reinos.js';
 import { LINHAGENS_HW } from './teste-quarteirao/regiao1-halloween-dados.js';
+import { F4_SEMANAIS } from './teste-quarteirao/regiao1-semanal-dados.js';
 import { KITS } from './teste-quarteirao/regiao1-batalha-habilidades.js';
 export const ESPECIES = {
   Noctarn: {
@@ -106,6 +107,24 @@ for (const [esp, arq] of Object.entries({ Penumbrio: 'noctarn/01-penumbrio', Noc
 for (const l of LINHAGENS_HW) {
   if (ESPECIES[l.especie]) { ESPECIES[l.especie].arte = l.arte[0]; ESPECIES[l.especie].elemento ??= l.elemento; continue; } // Abyssar já existia: ganha a arte nova
   ESPECIES[l.especie] = { origem: 'evento', pureza: 'neutra', elemento: l.elemento, aptidoes: {}, habilidades: [...(KITS[l.especie] || []).map((h) => h.nome), `Instinto de ${l.especie}`], passiva: { nome: `Aura de ${l.especie}`, texto: l.resumo }, arte: l.arte[0] };
+}
+
+// F4 do Banner Semanal e do Ovo F4 do Evento da Semana (origem 'evento': fora de encontro, ovo comum e invocação base).
+// Habilidades próprias (regiao1-semanal-dados.js); aptidão por elemento, com os elementos que faltavam na tabela antiga.
+const APTIDAO_F4 = { ...APTIDAO_DO_TIPO, dragao: { transportar: 2, minerar: 1 }, veneno: { colher: 2 }, fada: { plantar: 2 }, gelo: { garimpar: 2 }, lutador: { cortar: 2 }, psiquico: { fabricar: 2 } };
+const COLECAO_F4 = { dragoes: 'Dragões', dinossauros: 'Dinossauros', halloween: 'Halloween' };
+for (const f of F4_SEMANAIS) {
+  if (ESPECIES[f.especie]) continue;
+  ESPECIES[f.especie] = {
+    origem: 'evento',
+    pureza: purezaPorElemento(f.elemento),
+    elemento: f.elemento,
+    classe: f.classe,
+    aptidoes: APTIDAO_F4[f.elemento] || { transportar: 2 },
+    habilidades: [...f.habilidades],
+    passiva: { nome: `Coroa de ${f.especie}`, texto: `Forma F4 da coleção ${COLECAO_F4[f.colecao] || f.colecao}. Sai no Banner Semanal da sua semana.` },
+    arte: f.arte,
+  };
 }
 
 // Lista de problemas de uma espécie. Vazia quando está completa.

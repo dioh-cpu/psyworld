@@ -1001,7 +1001,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
         <button data-desc-ir="torres"><img src="${DESCANSO_V1('icones/torre.png')}" alt=""><span>Torres</span></button>
         <button data-desc-ir="calaboucos"><img src="${DESCANSO_V1('icones/calabouco.png')}" alt=""><span>Calabouços</span></button>
         <button type="button" data-desc-pop="${descPop === 'missoes' ? '' : 'missoes'}" data-ref-guia-missoes aria-expanded="${descPop === 'missoes'}"${marcaAcaoPronta(a.marcos || a.secundarias, "Missão ou recompensa disponível")}><img src="${DESCANSO_V1('icones/missoes.png')}" alt=""><span>Missões</span></button>
-        <button data-desc-ir="eventos"${marcaAcaoPronta(hwOn ? a.halloween : premiosPasse > 0)}><img src="${DESCANSO_V1('icones/eventos.png')}" alt=""><span>Eventos</span></button>
+        <button data-desc-ir="eventos"${marcaAcaoPronta(a.semanal?.evento || (hwOn ? a.halloween : premiosPasse > 0))}><img src="${DESCANSO_V1('icones/eventos.png')}" alt=""><span>Eventos</span></button>
       </div>
       <button class="ref-passe" data-desc-ir="passe"${marcaAcaoPronta(premiosPasse > 0, "Recompensa do Passe pronta para resgatar")}>
         <small>Passe da Temporada</small>
@@ -1072,7 +1072,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       <section class="inv-cadencias" aria-labelledby="inv-cadencias-titulo">
         <h5 id="inv-cadencias-titulo">Artes dos banners por cadência</h5>
         <div class="inv-cadencia-grade">
-          <figure class="inv-cadencia-arte" data-cadencia-banner="semanal"><img src="${ARTE_BANNER_CADENCIA('semanal')}" alt="Paisagem do Banner Semanal" loading="lazy" decoding="async"><figcaption>Semanal<br>T5 previsto: ${R.CATALOGO_BANNERS.semanal.chanceT5Pct}% · sem invocação</figcaption></figure>
+          <figure class="inv-cadencia-arte" data-cadencia-banner="semanal"><img src="${ARTE_BANNER_CADENCIA('semanal')}" alt="Paisagem do Banner Semanal" loading="lazy" decoding="async"><figcaption>Semanal · 3 F4<br>T5: ${R.CATALOGO_BANNERS.semanal.chanceT5Pct}%</figcaption></figure>
           <figure class="inv-cadencia-arte" data-cadencia-banner="quinzenal"><img src="${ARTE_BANNER_CADENCIA('quinzenal')}" alt="Paisagem do Banner Quinzenal" loading="lazy" decoding="async"><figcaption>Quinzenal<br>T5 previsto: ${R.CATALOGO_BANNERS.quinzenal.chanceT5Pct}% · sem invocação</figcaption></figure>
           <figure class="inv-cadencia-arte" data-cadencia-banner="mensal"><img src="${ARTE_BANNER_CADENCIA('mensal')}" alt="Paisagem do Banner Mensal" loading="lazy" decoding="async"><figcaption>Mensal · Passe<br>T5 previsto: ${R.CATALOGO_BANNERS.mensal.chanceT5Pct}% · sem invocação</figcaption></figure>
           <figure class="inv-cadencia-arte" data-cadencia-banner="halloween"><img src="${ARTE_BANNER_CADENCIA('halloween')}" alt="Paisagem do Banner de Halloween" loading="lazy" decoding="async"><figcaption>Sazonal · Halloween<br>T5: ${R.CATALOGO_BANNERS.tematico.chanceT5Pct}%</figcaption></figure>
@@ -1081,6 +1081,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       <div class="inv-grid">
         <div class="inv-rail" role="tablist" aria-label="Banners disponíveis">
           ${hwOn ? `<button class="inv-thumb" data-desc-ir="halloween"${marcaAcaoPronta(avisos.halloween)}><img src="${miniaturaBannerAtual('halloween')}" alt="Banner de Halloween"><span>Halloween</span></button>` : ''}
+          ${invocacaoTutorial ? '' : `<button class="inv-thumb" data-desc-ir="semanal"${marcaAcaoPronta(avisos.semanal?.banner)}><img src="${ARTE_BANNER_CADENCIA('semanal')}" alt="Banner Semanal" style="object-fit:cover"><span>Semanal${R.bannerLuzTrevasLiberado(s) ? '' : ' 🔒'}</span></button>`}
           <button class="inv-thumb ativo" aria-selected="true"${marcaAcaoPronta(avisos.permanente)}><img src="${miniaturaBannerAtual('adventurer')}" alt="Banner Permanente Adventurer"><span>Adventurer</span></button>
         </div>
         <div class="inv-main">
@@ -2255,7 +2256,8 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       if (dest === 'config') { window.regiao1?.idleUI?.abrirConfig?.(); return; }
       if (dest === 'menu') { window.regiao1?.idleUI?.abrirMenu?.(); return; }
       if (dest === 'eventos') {
-        if (window.regiaoHW?.liberado?.()) window.regiaoHW.abrir(0);
+        if (window.regiaoSemanal?.liberado?.()) window.regiaoSemanal.abrir(1);
+        else if (window.regiaoHW?.liberado?.()) window.regiaoHW.abrir(0);
         else window.regiao1?.idleUI?.abrirTemporada?.();
         return;
       }
@@ -2265,6 +2267,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
         return;
       }
       if (dest === 'halloween') { window.regiaoHW?.abrir?.(0); return; }
+      if (dest === 'semanal') { window.regiaoSemanal?.abrir?.(0); return; }
       if (dest === 'torre') { window.regiaoHW?.abrir?.(2); return; }
       if (dest === 'calabouco') { origemPainelExp = 'descanso'; painel = 'cacadas'; aba = 1; fichaUid = null; selEq = null; render(true); return; }
       if (dest === 'reinos') { window.regiaoReinos?.abrirSeletor?.(); return; }

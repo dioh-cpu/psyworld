@@ -2,6 +2,7 @@
 // Código puro (sem DOM/Three.js) para permitir testes automatizados determinísticos.
 
 import { sanitizarRecibosBauMini } from './regiao1-bau-recibo.js';
+import { SEMANAL_CFG } from './regiao1-semanal-dados.js';
 
 export const SAVE_KEY_REGIAO1 = 'psyworld_regiao1_save_v1';
 
@@ -600,7 +601,7 @@ const isObj = (v) => Boolean(v && typeof v === 'object' && !Array.isArray(v));
 export function sanitizarIdleProgressao(idle) {
   if (!isObj(idle)) return {};
   const out = { ...idle };
-  for (const k of ['energia', 'essencias', 'campanhaMini', 'reliquias', 'missoes', 'missoesRotacao', 'armasUnicas', 'torres', 'calaboucos', 'domadores']) {
+  for (const k of ['energia', 'essencias', 'campanhaMini', 'reliquias', 'missoes', 'missoesRotacao', 'armasUnicas', 'torres', 'calaboucos', 'domadores', 'semanal']) {
     if (k in out && !isObj(out[k])) delete out[k];
   }
 
@@ -910,6 +911,27 @@ export function sanitizarIdleProgressao(idle) {
       desbloqueados,
       progresso,
       eventosPagos: sanitizarMapaSeguro(d.eventosPagos, 300, 'bool'),
+    };
+  }
+
+  // Banner Semanal e Evento da Semana (regras em regiao1-semanal-regras.js)
+  if (isObj(idle.semanal)) {
+    const sm = idle.semanal;
+    const int0 = (v) => Math.max(0, Math.floor(Number(v) || 0));
+    const g = isObj(sm.garantias) ? sm.garantias : {};
+    const ev = isObj(sm.evento) ? sm.evento : {};
+    out.semanal = {
+      semana: int0(sm.semana),
+      puxadas: int0(sm.puxadas),
+      garantias: Object.fromEntries(['rara', 'epica', 'lendaria'].map((r) => [r, Math.min(SEMANAL_CFG.garantias[r], int0(g[r]))])),
+      total: int0(sm.total),
+      historico: (Array.isArray(sm.historico) ? sm.historico : []).filter((x) => typeof x === 'string').slice(-60).map((x) => x.slice(0, 120)),
+      evento: {
+        selos: int0(ev.selos),
+        progresso: sanitizarMapaSeguro(ev.progresso, 16, 'int'),
+        coletadas: sanitizarMapaSeguro(ev.coletadas, 32, 'bool'),
+        compras: sanitizarMapaSeguro(ev.compras, 16, 'int'),
+      },
     };
   }
 

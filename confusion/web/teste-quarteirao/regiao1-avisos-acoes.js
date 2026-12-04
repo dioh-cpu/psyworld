@@ -4,6 +4,7 @@ import { CAPITULOS_CAMPANHA_MINI, statusCapitulo } from './regiao1-campanha-mini
 import { listarParalelasCapitulo, temPremioMissaoPendente } from './regiao1-missoes-regras.js';
 import { etapaTutorialInterativo } from './regiao1-tutorial-interativo.js';
 import { eventoAtivo, halloweenCapitulo8Concluido } from './regiao1-halloween-regras.js';
+import { avisoSemanal } from './regiao1-semanal-regras.js';
 
 export function avisosAcoes(save, agora = Date.now()) {
   // Esses seletores também normalizam saves. Apenas os ramos que alteram são
@@ -18,6 +19,8 @@ export function avisosAcoes(save, agora = Date.now()) {
     invocacoesGratisDe(leitura, agora).saldo >= 1;
   const halloween = eventoAtivo(new Date(agora)) && halloweenCapitulo8Concluido(leitura) && Number(idle.hw?.tickets) >= 1;
   const marcos = temPremioMissaoPendente(leitura);
+  // Banner Semanal: ticket para invocar; Evento da Semana: selos para coletar.
+  const semanal = avisoSemanal(leitura, agora);
   const secundarias = CAPITULOS_CAMPANHA_MINI.some(({ capitulo }) =>
     listarParalelasCapitulo(leitura, capitulo).some(m => m.reliquiaPendente ||
       (m.desbloqueada && (m.estado === 'disponivel' || (m.estado === 'ativa' && m.acaoPronta)))));
@@ -26,7 +29,7 @@ export function avisosAcoes(save, agora = Date.now()) {
     return s.desbloqueado && (s.baus.some(x => x.atingido && !x.coletado) ||
       s.fasesStatus.some(x => x.desbloqueada && x.estrelas >= 3 && !x.bauColetado));
   });
-  return { passe, permanente, halloween, baus, marcos, secundarias, equipe: etapa === 'pocao' };
+  return { passe, permanente, halloween, semanal, baus, marcos, secundarias, equipe: etapa === 'pocao' };
 }
 
 export function marcaAcaoPronta(ativo, descricao = 'Ação disponível') {
