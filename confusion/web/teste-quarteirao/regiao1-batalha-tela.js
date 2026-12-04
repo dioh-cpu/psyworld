@@ -884,8 +884,10 @@ export function criarArena(host, { artes = {} } = {}) {
     if (!novo || !anterior || anterior.className !== novo.className
       || anterior.children.length !== novo.children.length
       || anterior.dataset.dono !== novo.dataset.dono) { base.replaceChildren(rascunho.content); return; }
+    // Mover uma carta do template altera sua coleção de filhos ao vivo.
+    const novasCartas = [...novo.children];
     [...anterior.children].forEach((slot, i) => {
-      const outro = novo.children[i];
+      const outro = novasCartas[i];
       const botao = slot.querySelector(':scope > .tb-hab-consulta');
       const prox = outro.querySelector(':scope > .tb-hab-consulta');
       if (slot.outerHTML === outro.outerHTML) return;

@@ -83,7 +83,7 @@ export const CLIPES_ELEMENTAIS = {
   folhas: { clip: `${FLOW4}folhas-espiral.mp4`, impactoMs: 1000, centro: 0.52, escala: 2.6, duracaoMs: 2000 },       // planta
   bencao: { clip: `${FLOW4}bencao-rosa.mp4`, impactoMs: 770, centro: 0.49, escala: 2.4, duracaoMs: 2600 },          // apoio (bônus) fora de luz
   cruzAco: { clip: `${FLOW4}cruz-aco.mp4`, impactoMs: 720, centro: 0.5, escala: 2.4, duracaoMs: 2600 },             // aço
-  gelo: { clip: `${FLOW4}gelo-cristais.mp4`, impactoMs: 600, centro: 0.49, escala: 2.6, duracaoMs: 2400 },          // água em área ou com congelamento
+  gelo: { clip: `${FLOW5}gelo.mp4`, impactoMs: 600, centro: 0.49, escala: 2.6, duracaoMs: 2400 },          // água em área ou com congelamento
   enxame: { clip: `${FLOW4}enxame-verde.mp4`, impactoMs: 630, centro: 0.51, escala: 2.6, duracaoMs: 2400 },         // inseto
   espiralFogo: { clip: `${FLOW4}espiral-fogo.mp4`, impactoMs: 800, centro: 0.49, escala: 2.4, duracaoMs: 2300 },    // fogo em um alvo
   nevoaToxica: { clip: `${FLOW4}nevoa-toxica.mp4`, impactoMs: 900, centro: 0.48, escala: 2.6, duracaoMs: 2600 },   // veneno em área
@@ -214,10 +214,34 @@ const injetar = () => {
   const defs = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   defs.setAttribute('aria-hidden', 'true');
   defs.style.cssText = 'position:absolute;width:0;height:0;pointer-events:none';
-  defs.innerHTML = '<defs><filter id="cw-fx-sem-preto" color-interpolation-filters="sRGB"><feColorMatrix in="SourceGraphic" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  1 1 1 0 0"/><feComponentTransfer result="mascara"><feFuncA type="linear" slope="2.5" intercept="-0.08"/></feComponentTransfer><feComposite in="SourceGraphic" in2="mascara" operator="in"/></filter></defs>';
+  const filtros = [
+    ['cw-fx-sem-preto', 2.5, -0.08],
+    // Certos vídeos do Flow têm névoa opaca gravada até a borda do quadro.
+    // Remova o pedestal mais claro sem perder os brilhos e sem rever o clipe.
+    ['cw-fx-sem-matte', 2.6, -1.13],
+  ];
+  defs.innerHTML = `<defs>${filtros.map(([id, slope, intercept]) => `<filter id="${id}" color-interpolation-filters="sRGB"><feColorMatrix in="SourceGraphic" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  1 1 1 0 0"/><feComponentTransfer result="mascara"><feFuncA type="linear" slope="${slope}" intercept="${intercept}"/></feComponentTransfer><feComposite in="SourceGraphic" in2="mascara" operator="in"/></filter>`).join('')}</defs>`;
   document.body.append(defs);
 };
 const filtroClipe = 'contrast(1.18) saturate(1.25) url(#cw-fx-sem-preto)';
+const filtroClipeMatte = 'contrast(1.18) saturate(1.25) url(#cw-fx-sem-matte)';
+const CLIPES_COM_MATTE = new Set([
+  `${FLOW}impacto-ciano.mp4`,
+  `${FLOW8}fenda_estelar.mp4`,
+  `${FLOW3}eclipse.mp4`,
+  `${FLOW4}tornado-branco.mp4`,
+  `${FLOW4}espiral-fogo.mp4`,
+  `${FLOW4}bencao-rosa.mp4`,
+]);
+
+export function composicaoClipeHabilidade(src, { chroma = false } = {}) {
+  const matte = !chroma && CLIPES_COM_MATTE.has(src);
+  return {
+    filtro: chroma ? 'none' : matte ? filtroClipeMatte : filtroClipe,
+    mistura: chroma ? 'normal' : 'plus-lighter',
+    margem: matte ? 0.24 : 0.12,
+  };
+}
 
 // Velocidade ×1/×2/×3 (preferência do jogador): divide todas as durações. Dano, recarga e resultado não dependem dela.
 export function criarCtx({ arena, campo, no, aplicarHp, rapido = false, campanhaMini = false, mobile, velocidade = pref.velocidade }) {
@@ -1272,11 +1296,11 @@ async function furiaChefe(ctx, M, f) {
 const clipesFalhos = new Set(); // não tenta de novo um clipe que não carregou nesta sessão
 // Bordas suaves em todo clipe: o desvanecer termina na borda do próprio vídeo ou na beira da tela, o que vier antes, para o efeito
 // nunca acabar numa linha reta (nem quando o clipe passa da arena). Coordenadas no espaço do vídeo; espelhado inverte esquerda/direita.
-function mascaraClipe(ctx, left, top, w, h, espelhado) {
+function mascaraClipe(ctx, left, top, w, h, espelhado, margem = 0.12) {
   const W = ctx.campo.clientWidth || w, H = ctx.campo.clientHeight || h;
   let l = Math.max(0, -left), r = Math.min(w, W - left); const t = Math.max(0, -top), b = Math.min(h, H - top);
   if (espelhado) [l, r] = [w - r, w - l];
-  const fx = Math.max(24, (r - l) * 0.12), fy = Math.max(20, (b - t) * 0.12);
+  const fx = Math.max(24, (r - l) * margem), fy = Math.max(20, (b - t) * margem);
   const g = `linear-gradient(90deg,transparent ${l}px,#000 ${l + fx}px,#000 ${r - fx}px,transparent ${r}px),linear-gradient(180deg,transparent ${t}px,#000 ${t + fy}px,#000 ${b - fy}px,transparent ${b}px)`;
   return `;-webkit-mask-image:${g};-webkit-mask-composite:source-in;mask-image:${g};mask-composite:intersect`;
 }
@@ -1312,6 +1336,7 @@ async function tocarClipe(ctx, M, cfg, ev, src, A = null) {
   const ladoArea = base[0]?.classList.contains('i') ? 'i' : 'a';
   const time = emArea ? [...ctx.campo.querySelectorAll(`.un.${ladoArea}`)].filter((e) => e.isConnected) : [];
   const caixaEfeito = caixaDoClipe(src);
+  const composicao = composicaoClipeHabilidade(src, cfg);
   const limitarMini = ctx.campanhaMini && !cfg.ocultarAtor && cfg.auraFinalEmMs == null;
   const cascalhoMini = limitarMini && ['cascalho_de_xistolim', 'cascalho_duplo_de_xistolim'].includes(ev.hab?.id);
   const opacidade = limitarMini ? Math.min(cfg.opacidade ?? 1, cascalhoMini ? .52 : emArea ? .64 : .76) : (cfg.opacidade ?? 1);
@@ -1348,12 +1373,12 @@ async function tocarClipe(ctx, M, cfg, ev, src, A = null) {
     el.style.width = `${larg}px`; el.style.height = `${alt}px`;
     el.style.transform = `scale(${esp ? -escala : escala},${escala})`;
     el.style.clipPath = corte ? `inset(0 0 ${corte}% 0)` : '';
-    const mask = mascaraClipe(ctx, left, top, larg, alt, esp);
+    const mask = mascaraClipe(ctx, left, top, larg, alt, esp, composicao.margem);
     if (el._mascaraClipe !== mask) { el.style.cssText += mask; el._mascaraClipe = mask; }
   };
   const pecas = grupos.slice(0, vs.length).map((grupo, k) => {
     const vid = vs[k], el = cfg.chroma ? telaChroma(vid) : vid;
-    el.style.cssText = `position:absolute;mix-blend-mode:${cfg.chroma ? 'normal' : 'plus-lighter'};filter:${cfg.chroma ? 'none' : filtroClipe};z-index:${cfg.atras ? 3 : 87};pointer-events:none;opacity:0`;
+    el.style.cssText = `position:absolute;mix-blend-mode:screen;mix-blend-mode:${composicao.mistura};filter:${composicao.filtro};z-index:${cfg.atras ? 3 : 87};pointer-events:none;opacity:0`;
     const medirAtual = () => medir(grupo.map((e) => (e.dataset.un && ctx.no(e.dataset.un)) || e), vid);
     posicionar(el, medirAtual());
     return { el, v: vid, medirAtual };
