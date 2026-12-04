@@ -786,15 +786,23 @@ export function criarControladorIdleUI(ctx) {
     const btnRt = document.createElement('button');
     btnRt.id = 'btn-idle-tempo-real';
     btnRt.type = 'button';
-    btnRt.textContent = '⚡ Idle AFK · Endless';
+    btnRt.textContent = '⚔️ Idle AFK · Hunts';
     btnRt.style.cssText = 'padding:9px 12px;border-radius:10px;border:2px solid #38bdf8;background:rgba(14,30,58,.92);color:#e0f2fe;font:800 12px system-ui;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.5);';
     btnRt.addEventListener('click', () => {
+      if (window.regiaoIdleHunts?.abrir) {
+        window.regiaoIdleHunts.abrir();
+        return;
+      }
       if (rtOverlay) fecharIdleTempoReal({ salvarEstado: true });
       else abrirMenuCacaTempoReal();
     });
     btnAutoBase.insertAdjacentElement('afterend', btnRt);
   }
   function escolherAreaTempoReal() {
+    if (window.regiaoIdleHunts?.abrir) {
+      window.regiaoIdleHunts.abrir();
+      return;
+    }
     if (rtOverlay) fecharIdleTempoReal({ salvarEstado: true });
     abrirMenuCacaTempoReal();
   }

@@ -536,18 +536,20 @@ export const FASES_CAMPANHA_POR_ID = Object.fromEntries(
 
 export const ONDAS_POR_CHECKPOINT_MINI = 10;
 
-export function progressoEndlessMini(save, faseId) {
-  const fase = FASES_CAMPANHA_POR_ID[faseId];
-  if (!fase?.escondida) return { checkpoint: 0, recorde: 0, inicio: 1 };
+const chaveEndlessValida = (faseId, permitirHunt = false) =>
+  Boolean(FASES_CAMPANHA_POR_ID[faseId]?.escondida || (permitirHunt && typeof faseId === 'string' && faseId.startsWith('hunt:')));
+
+export function progressoEndlessMini(save, faseId, { permitirHunt = false } = {}) {
+  if (!chaveEndlessValida(faseId, permitirHunt)) return { checkpoint: 0, recorde: 0, inicio: 1 };
   const registro = campanhaMiniDe(save).fases[faseId] || {};
   const seguro = n => Number.isSafeInteger(n) && n >= 0 ? n : 0;
   const checkpoint = Math.floor(seguro(registro.checkpointEndless) / ONDAS_POR_CHECKPOINT_MINI) * ONDAS_POR_CHECKPOINT_MINI;
   return { checkpoint, recorde: Math.max(seguro(registro.recordeEndlessOnda), checkpoint), inicio: checkpoint + 1 };
 }
 
-export function registrarOndaEndlessMini(save, faseId, onda, { fim = false } = {}) {
-  if (!FASES_CAMPANHA_POR_ID[faseId]?.escondida || !Number.isSafeInteger(onda) || onda < 1) return false;
-  const prog = progressoEndlessMini(save, faseId);
+export function registrarOndaEndlessMini(save, faseId, onda, { fim = false, permitirHunt = false } = {}) {
+  if (!chaveEndlessValida(faseId, permitirHunt) || !Number.isSafeInteger(onda) || onda < 1) return false;
+  const prog = progressoEndlessMini(save, faseId, { permitirHunt });
   const checkpoint = onda % ONDAS_POR_CHECKPOINT_MINI === 0 ? Math.max(onda, prog.checkpoint) : prog.checkpoint;
   if (!fim && checkpoint === prog.checkpoint) return false;
   if (checkpoint === prog.checkpoint && onda <= prog.recorde) return false;
@@ -1003,6 +1005,77 @@ export function concluirFaseCampanhaMini(save, faseId, batalhaOuResumo, { batalh
     premios,
     agoraMs,
   };
+}
+
+// Reaproveita exatamente o mesmo drop e as mesmas chances de repetição da Campanha Mini
+// (ouro, XP da formação/domador/passe, doces, ovos, relíquias, ovos brilhantes e poções).
+export function concederDropsRepeticaoMini(
+  save,
+  fase,
+  batalhaOuResumo,
+  { batalhaId = null, agoraMs = Date.now(), rng = Math.random, previa = false, elementoReliquia = null, fonte = null } = {},
+) {
+  if (!fase) return { ok: false, motivo: 'Fase não encontrada.' };
+  const cm = campanhaMiniDe(save);
+  if (batalhaId && cm.batalhasPagas[batalhaId]) {
+    return { ok: true, jaPago: true, venceu: false, premios: {} };
+  }
+  const cap = CAPITULOS_CAMPANHA_MINI[(fase.capitulo || 1) - 1] || CAPITULOS_CAMPANHA_MINI[0];
+  save.recompensas = save.recompensas || { gold: 0, diamantes: 0, xp: 0 };
+  const premios = { ouro: 0, diamantes: 0, doces: 0, ovos: 0, xpFormacao: 0, pocoes: {}, essencias: {}, reliquias: [], ticketsPermanentes: 0, ticketsSemanais: 0 };
+  const farmRel = bonusFarmReliquias(save, { incluirCacador: true });
+  premios.xpPasse = ganharXpPasse(save, 'campanhaMiniFase', 10, agoraMs).ganho;
+  const totalInimigosFase = (fase.ondas || []).reduce((acc, onda) => acc + (onda?.length || 0), 0) || (fase.inimigos?.length || 1);
+  for (let i = 0; i < totalInimigosFase; i++) {
+    premios.doces += talvezDoce(save, 'campanha_mini', rng, new Date(agoraMs), { qtdOniricosFase: totalInimigosFase });
+  }
+  if (sortearOvo(rng, OVOS_DROP_CFG.campanhaMini * (1 + farmRel.drop))) {
+    const inimigos = (fase.ondas || []).flat().map((inimigo) => Array.isArray(inimigo) ? inimigo[0] : inimigo?.especie).filter(Boolean);
+    const especie = inimigos.length ? inimigos[Math.floor(rng() * inimigos.length)] : 'Fanalino';
+    save.idle ||= {};
+    save.idle.mochila ||= {};
+    save.idle.mochila.ovos ||= [];
+    save.idle.mochila.ovos.push({ especie, forma: 'natural', origem: fonte || 'campanha-mini', obtidoEm: agoraMs });
+    premios.ovos = 1;
+    premios.ovoComum = especie;
+  }
+
+  const fatorOndasXp = (fase.ondas?.length || 2) >= 3 ? 1.35 : 1.15;
+  premios.ouro = ouroDaFaseMini(fase, save, 'repetir');
+  premios.xpFormacao = Math.round((30 + fase.nivel * 4) * fatorOndasXp);
+
+  const chanceReliquia = rng() / (1 + farmRel.drop);
+  const liberaIncomum = fase.capitulo > 1 || fase.numero >= 5;
+  const raridade = chanceReliquia < 0.5 ? 'comum' : liberaIncomum && chanceReliquia < 0.7 ? 'incomum' : null;
+  if (raridade) {
+    const inimigos = fase.ondas?.length ? fase.ondas.flat() : (fase.inimigos || []);
+    const elementos = [...new Set(inimigos.map((inimigo) => inimigo?.[2]).filter(Boolean))];
+    const elemento = elementoReliquia || (elementos.length > 1 ? elementos[Math.floor(rng() * elementos.length)] : elementos[0]);
+    const drop = concederReliquiaCampanha(save, {
+      elemento: elemento || cap.elemento, raridade, fonte: fonte || `cm:drop:${fase.id}`, rng,
+    });
+    if (drop.ok && drop.reliquia) premios.reliquias.push(drop.reliquia);
+  }
+
+  premios.ouro = Math.round(premios.ouro * (1 + farmRel.ouro));
+  premios.xpFormacao = Math.round(premios.xpFormacao * (1 + farmRel.xp));
+  save.recompensas.gold += premios.ouro;
+  save.recompensas.diamantes += premios.diamantes;
+  Object.assign(premios, creditarXpVitoriaDomador(save, premios.xpFormacao));
+  creditarXpFormacao(save, premios.xpFormacao);
+  for (const [pocId, q] of Object.entries(premios.pocoes)) darPocao(save, pocId, q);
+
+  premiarOvosBrilhantesDaVitoria(save, batalhaOuResumo, premios, { batalhaId, rng, agoraMs });
+  if (!previa) {
+    const pocaoExtra = sortearPocaoVitoriaMini(fase, rng);
+    if (pocaoExtra) {
+      darPocao(save, pocaoExtra, 1);
+      premios.pocoes[pocaoExtra] = (premios.pocoes[pocaoExtra] || 0) + 1;
+    }
+  }
+  if (batalhaId) marcarBatalhaPaga(cm, batalhaId);
+
+  return { ok: true, jaPago: false, venceu: true, premios, agoraMs };
 }
 
 export function batalhaRapidaCampanhaMini(save, faseId, { agoraMs = Date.now(), rng = Math.random } = {}) {

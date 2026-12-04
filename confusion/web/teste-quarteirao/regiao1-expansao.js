@@ -2257,8 +2257,12 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       descPop = null;
       if (dest === 'campanha') { fecharModal('modal-exp'); painel = null; return; }
       if (dest === 'idle') {
+        render();
+        if (window.regiaoIdleHunts?.abrir) {
+          window.regiaoIdleHunts.abrir();
+          return;
+        }
         if (!CAMPANHA_PRINCIPAL_ATIVA) {
-          render();
           window.regiaoIdleTempoReal?.escolherArea?.();
           return;
         }

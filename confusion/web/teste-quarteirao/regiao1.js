@@ -73,6 +73,7 @@ import { arteDoIndividuo } from './regiao1-halloween-dados.js';
 const telaBatalha = criarTelaBatalha();
 import { iniciarExpansao } from './regiao1-expansao.js';
 import { iniciarCampanhaMini } from './regiao1-campanha-mini.js';
+import { iniciarIdleHunts } from './regiao1-idle-hunts-ui.js';
 import { mostrarResultadoBatalha } from './regiao1-resultado-ui.js';
 import { iniciarHalloween } from './regiao1-halloween.js';
 import { CHAVE_SAVE_TESTE_LOCAL, consumirReinicioTesteLocal, iniciarConta, modoTesteLocalRegiao1 } from './regiao1-conta.js?v=teste-reset-20261203';
@@ -2787,6 +2788,10 @@ window.regiaoExp = iniciarExpansao({
   voltarAoPonto, batalhaBloqueando, tela: telaBatalha,
 });
 window.regiaoCampanhaMini = iniciarCampanhaMini({
+  getSave: () => save, salvar: salvarEstado, mostrarToast, abrirModal, fecharModal,
+  tela: telaBatalha, batalhaBloqueando, atualizarHud: atualizarHudEstado,
+});
+window.regiaoIdleHunts = iniciarIdleHunts({
   getSave: () => save, salvar: salvarEstado, mostrarToast, abrirModal, fecharModal,
   tela: telaBatalha, batalhaBloqueando, atualizarHud: atualizarHudEstado,
 });

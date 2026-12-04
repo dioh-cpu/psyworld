@@ -634,13 +634,13 @@ export function sanitizarIdleProgressao(idle) {
     const cm = idle.campanhaMini;
     const fases = {};
     if (cm.fases && typeof cm.fases === 'object') {
-      for (const [k, v] of Object.entries(cm.fases).slice(0, 256)) {
+      for (const [k, v] of Object.entries(cm.fases).slice(0, 512)) {
         if (v && typeof v === 'object') {
           fases[String(k).slice(0, 32)] = {
             vencida: Boolean(v.vencida),
             estrelas: Math.max(0, Math.min(3, Math.floor(Number(v.estrelas) || 0))),
             concluidas: Math.max(0, Math.floor(Number(v.concluidas) || 0)),
-            ...(/^([1-9]|1[0-2])-escondida$/.test(k) ? Object.fromEntries(
+            ...(/^(?:([1-9]|1[0-2])-escondida|hunt:([1-9]|1[0-2])-\d{1,2}:[a-z]+)$/.test(k) ? Object.fromEntries(
               ['checkpointEndless', 'recordeEndlessOnda'].filter(c => Number.isSafeInteger(v[c]) && v[c] >= 0).map(c => [c, v[c]]),
             ) : {}),
           };
