@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { autoFormarParaFase, membrosFormacao } from './regiao1-exp-regras.js';
+import { autoFormarParaFase, membrosFormacao, nivelRecomendadoAutoFormar } from './regiao1-exp-regras.js';
 import { avaliarEstrelasFase, campanhaMiniDe, iniciarFaseCampanhaMini, FASES_CAMPANHA_POR_ID } from './regiao1-campanha-mini-regras.js';
 import { atributosPreviaMini, avisoComposicaoPreviaMini, equipeDaPreviaMini, prepararEquipeDaMini } from './regiao1-campanha-mini-equipe.js';
 
@@ -13,17 +13,60 @@ const base = ['Brasinha','Gotalume','Sementil','Penacrista'].map((especie,i) => 
 const criarSave = (...extras) => ({idle:{equipe:[...base,...extras],formacao:base.map(m=>m.uid)}});
 const aviso = (s) => avisoComposicaoPreviaMini(fase, equipeDaPreviaMini(s), s.idle.equipe);
 
-test('Mini 1-5 inclui um Assassino da reserva e a própria arena reconhece a classe', () => {
+test('Mini 1-5 preserva a formação treinada, mas permite tentar 3★ com Grifinho Nv.1', () => {
   assert.deepEqual([fase.condicaoEstrela3.valor, fase.condicaoEstrela3.minimo], ['assassino', 1]);
-  const s = criarSave({uid:'res', especie:'Vesprata', nivel:4});
-  assert.match(aviso(s), /Auto formar inclui/);
-  const r = autoFormarParaFase(s, fase);
+  assert.equal(nivelRecomendadoAutoFormar(fase), 9);
+  const s = criarSave({uid:'res', especie:'Grifinho', nivel:1});
+  const preview = autoFormarParaFase(s, fase, { aplicar:false });
+  assert.equal(preview.objetivoPendente?.risco, true);
+  assert.equal(preview.objetivoPendente?.selecionados, 0);
+  assert.match(preview.objetivoPendente.mensagem, /Grifinho.*Nv.1.*Nv.9/);
+  assert.deepEqual(s.idle.formacao, base.map(m => m.uid));
+  const padrao = autoFormarParaFase(s, fase);
+  assert.deepEqual(new Set(padrao.formacao), new Set(base.map(m => m.uid)));
+  assert.equal(padrao.avisoRiscoObjetivo, undefined);
+
+  const r = autoFormarParaFase(s, fase, { forcarObjetivo:true });
   assert.ok(r.formacao.includes('res'));
   assert.equal(r.objetivoPendente, undefined);
+  assert.deepEqual(r.avisoRiscoObjetivo?.candidatos, [{ uid:'res', especie:'Grifinho', nivel:1 }]);
   assert.equal(aviso(s), '');
   const aliados = atributosPreviaMini(s, equipeDaPreviaMini(s));
   assert.equal(aliados.filter(u => u.classe === 'assassino').length, 1);
   assert.equal(avaliarEstrelasFase(fase, { fim:'vitoria', aliados }).estrela3, true);
+});
+
+test('Mini 1-2 mantém Cindrário Nv.1 quando ele não desaloja candidato treinado', () => {
+  const f = FASES_CAMPANHA_POR_ID['1-2'];
+  assert.equal(nivelRecomendadoAutoFormar(f), 5);
+  assert.equal(f.condicaoEstrela3.valor, 'mago');
+  const equipe = [
+    { uid:'ini', especie:'Sementil', nivel:6 },
+    { uid:'cind', especie:'Cindrário', nivel:1 },
+    { uid:'tatu', especie:'Tatuveludo', nivel:1 },
+    { uid:'fan', especie:'Fanalino', nivel:1 },
+  ];
+  const r = autoFormarParaFase({ idle:{ equipe } }, f);
+  assert.deepEqual(new Set(r.formacao), new Set(equipe.map(m => m.uid)));
+  assert.equal(r.objetivoPendente, undefined);
+  assert.match(r.avisoRiscoObjetivo?.mensagem, /Cindrário.*Nv.1.*Nv.5/);
+});
+
+test('Mini 1-8 não troca sobrevivência por Geadante Nv.1; Suporte treinado continua válido', () => {
+  const f = FASES_CAMPANHA_POR_ID['1-8'];
+  assert.equal(nivelRecomendadoAutoFormar(f), 15);
+  assert.equal(f.condicaoEstrela3.valor, 'suporte');
+  const s = criarSave({ uid:'gea', especie:'Geadante', nivel:1 });
+  const seguro = autoFormarParaFase(s, f);
+  assert.ok(!seguro.formacao.includes('gea'));
+  assert.equal(seguro.objetivoPendente?.risco, true);
+  assert.ok(autoFormarParaFase(s, f, { forcarObjetivo:true }).formacao.includes('gea'));
+
+  s.idle.equipe.push({ uid:'fan', especie:'Fanalino', nivel:16 });
+  const pronto = autoFormarParaFase(s, f);
+  assert.ok(pronto.formacao.includes('fan') && !pronto.formacao.includes('gea'));
+  assert.equal(pronto.objetivoPendente, undefined);
+  assert.equal(pronto.avisoRiscoObjetivo, undefined);
 });
 
 test('Mini 1-5 sem Assassino explica a limitação, sem impedir luta nem conceder a estrela', () => {
