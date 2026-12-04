@@ -191,7 +191,7 @@ const CSS = `
 .arena .tb-fundo-ondas { position:absolute; inset:0 -4%; pointer-events:none; background-position:center; background-size:cover; background-repeat:no-repeat; }
 /* figura ampliada: o HUD fica no lugar (sempre visível) e por cima do corpo */
 .arena .un .un-hud { z-index: 6; translate: 0 calc((1 - var(--zoom-sprite, 1)) * var(--largura-sprite) / var(--proporcao-sprite, 1)); }
-.arena .un { position: absolute; top: min(var(--posicao-y), calc(100% - var(--espaco-rodape) - 3px)); z-index: 49; width: var(--largura-un); display: flex; flex-direction: column; align-items: center; translate: -50% -100%; background: none; border: 0; padding: 0; color: inherit; cursor: default; transition: opacity .5s; --largura-vaga: clamp(80px, 14vw, 170px); --altura-base-sprite: clamp(55px, 22vh, 156px); --largura-un: calc(var(--largura-vaga) * var(--escala-evolucao, 1)); --altura-sprite: calc(var(--altura-base-sprite) * var(--escala-altura-sprite, 1) * var(--escala-evolucao, 1)); --largura-sprite: min(var(--largura-un), calc(var(--altura-sprite) * var(--proporcao-sprite, 1))); }
+.arena .un { position: absolute; top: min(var(--posicao-y), calc(100% - var(--espaco-rodape) - 3px)); z-index: 49; width: var(--largura-un); display: flex; flex-direction: column; align-items: center; translate: -50% -100%; background: none; border: 0; padding: 0; color: inherit; cursor: default; transition: opacity var(--tempo-saida-un, .5s); --largura-vaga: clamp(80px, 14vw, 170px); --altura-base-sprite: clamp(55px, 22vh, 156px); --largura-un: calc(var(--largura-vaga) * var(--escala-evolucao, 1)); --altura-sprite: calc(var(--altura-base-sprite) * var(--escala-altura-sprite, 1) * var(--escala-evolucao, 1)); --largura-sprite: min(var(--largura-un), calc(var(--altura-sprite) * var(--proporcao-sprite, 1))); }
 .arena .un.frente { z-index: 79; --altura-base-sprite: clamp(58px, 24vh, 170px); }
 .arena .un-fig { position: relative; display: flex; justify-content: center; align-items: flex-end; width: 100%; order: 2; } .arena .un-fig picture { display: flex; justify-content: center; align-items: flex-end; width: 100%; } .arena .un-fig img { width: var(--largura-sprite); height: calc(var(--largura-sprite) / var(--proporcao-sprite, 1)); object-fit: contain; visibility: hidden; filter: var(--cw-brilho,) drop-shadow(0 4px 3px rgba(0,0,0,.55)); }
 .arena .un[data-idle-sementil="1"] .un-fig { filter: brightness(1.24); }
@@ -205,7 +205,7 @@ const CSS = `
 .arena .un-sombra { position: absolute; left: 50%; bottom: -3%; width: calc(var(--largura-sprite) * .76); height: 9%; transform: translateX(-50%); border-radius: 50%; background: radial-gradient(closest-side, rgba(0,0,0,.55), transparent); }
 .arena .un.vez .un-sombra { background: radial-gradient(closest-side, rgba(255,214,140,.0) 60%, #ffd58c 64%, transparent 70%); border: 2px solid #ffd58c; box-shadow: 0 0 10px #ffd58c88; }
 .arena .un.alvo .un-sombra { border: 2px solid #fb7185; background: radial-gradient(closest-side, transparent 60%, #fb7185 64%, transparent 70%); }
-.arena .un.morto { opacity: 0; pointer-events: none; } .arena .un.entrando { animation: tb-entra .7s ease-out; }
+.arena .un.morto { opacity: 0; pointer-events: none; } .arena .un.entrando { animation: tb-entra var(--tempo-entrada-un, .7s) ease-out; }
 .arena .un.entrando[data-entrada-onda] { --deslocamento-entrada: 0px; }
 @keyframes tb-entra { from { opacity: 0; transform: translateX(var(--deslocamento-entrada, 70px)); } to { opacity: 1; transform: translateX(0); } }
 .arena .un-hud { position: relative; order: 1; display: flex; flex-direction: column; align-items: center; gap: 1px; width: 68%; min-width: 74px; margin-bottom: 2px; pointer-events: none; z-index: 3; }
@@ -506,6 +506,7 @@ export function criarArena(host, { artes = {} } = {}) {
   const no = (id) => nos.get(id)?.el;
   const reforcosPendentes = () => b.inimigos.filter(u => !nos.has(u.id));
   function vagaDe(u) { if (Number.isInteger(u.vaga)) return u.vaga; const lista = u.lado === 'a' ? b.aliados : b.inimigos; return Math.max(0, lista.indexOf(u)); }
+  const fatorTransicaoMini = () => b?.campanhaMini && pref.velocidade === 3 ? 3 : 1;
   function criarNo(u, entrando, entradaOnda = false) {
     const vaga = vagaDe(u);
     // Formação de um não usa as coordenadas de uma fileira 4×4: a vaga
@@ -560,7 +561,7 @@ export function criarArena(host, { artes = {} } = {}) {
     imagem.addEventListener('error', () => { const ph = document.createElement('span'); ph.textContent = '🎃'; ph.title = 'Arte pendente'; ph.style.cssText = 'font-size:clamp(36px,12vh,80px);line-height:1'; imagem.replaceWith(ph); }, { once: true });
     campo.append(el); nos.set(u.id, { el, u, vaga, escudo: escudoRestante(u) }); hpVis.set(u.id, u.hp);
     avisarEntradaBrilhante(host, b, u);
-    if (entrando) setTimeout(() => { el.classList.remove('entrando'); if (!entradaOnda) el._anim?.definirAcao('idle'); }, 800);
+    if (entrando) setTimeout(() => { el.classList.remove('entrando'); if (!entradaOnda) el._anim?.definirAcao('idle'); }, 800 / fatorTransicaoMini());
     return el;
   }
   const escudoRestante = (u) => {
@@ -686,7 +687,7 @@ export function criarArena(host, { artes = {} } = {}) {
     atualizar(b, ultimaOp);
   }
   async function transicaoOnda(o, rapido) {
-    const t = rapido ? 650 : 1300, espera = (ms) => new Promise((r) => setTimeout(r, ms));
+    const t = (rapido ? 650 : 1300) / fatorTransicaoMini(), espera = (ms) => new Promise((r) => setTimeout(r, ms));
     for (const [id, n] of [...nos]) if (n.u.lado === 'i' && n.u.hp <= 0) { n.el._anim?.destruir?.(); n.el.remove(); nos.delete(id); hpVis.delete(id); }
     const faixa = document.createElement('div'); faixa.className = 'tb-onda'; faixa.innerHTML = `<b>Onda ${o.para}${o.endless ? " · ∞" : "/" + o.total}</b>`; host.append(faixa);
     const reduzido = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -733,6 +734,9 @@ export function criarArena(host, { artes = {} } = {}) {
     if (extraTopoHtml !== novoExtra) { extra.innerHTML = novoExtra; extraTopoHtml = novoExtra; }
     const textoVelocidade = `×${pref.velocidade}`;
     if (velocidade.textContent !== textoVelocidade) velocidade.textContent = textoVelocidade;
+    const fator = fatorTransicaoMini();
+    host.style.setProperty('--tempo-entrada-un', `${700 / fator}ms`);
+    host.style.setProperty('--tempo-saida-un', `${500 / fator}ms`);
     autoBtn.classList.toggle('on', Boolean(op.auto));
     const totalRetratos = host.id === 'tela-batalha' ? 8 : 5;
     const prox = [...b.fila].map((id) => b.ordem.find((x) => x.id === id)).filter((u) => u && nos.has(u.id) && u.hp > 0).slice(0, totalRetratos);
@@ -743,7 +747,9 @@ export function criarArena(host, { artes = {} } = {}) {
     faixa.setAttribute('aria-label', hudMini ? 'Oníricos em campo' : 'Ordem de turnos');
     faixa.innerHTML = ordemVisivel.map((u) => `<span class="${u.lado === 'a' ? '' : 'i'} ${u.id === prox[0]?.id ? 'cur' : ''}" title="${esc(u.especie)}"><img src="${caminhoU(u, opArt)}"${attrsBrilhante(u.brilhante ? u : null)} alt="${esc(u.especie)}"></span>`).join('');
     const fila = [...reforcosPendentes(), ...b.esperaI];
-    const f = q('.tb-fila'); f.style.display = fila.length ? 'flex' : 'none'; f.innerHTML = `Fila +${fila.length} ${fila.map((u) => `<img src="${caminhoU(u, opArt)}"${attrsBrilhante(u.brilhante ? u : null)} alt="">`).join('')}`;
+    const f = q('.tb-fila'); f.style.display = fila.length ? 'flex' : 'none'; f.title = 'Oníricos inimigos que entram quando uma vaga fica livre.';
+    f.setAttribute('aria-label', `Reforços inimigos: ${fila.length}`);
+    f.innerHTML = `Reforços: ${fila.length} ${fila.map((u) => `<img src="${caminhoU(u, opArt)}"${attrsBrilhante(u.brilhante ? u : null)} alt="${esc(u.especie)}">`).join('')}`;
   }
   function desenharDomador(op) {
     const elDom = q('.tb-domador');

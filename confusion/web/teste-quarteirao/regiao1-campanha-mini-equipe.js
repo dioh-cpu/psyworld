@@ -1,10 +1,11 @@
-import { ARTE_DA_ESPECIE } from '../species.js';
+import { ARTE_DA_ESPECIE, ELEMENTO_DA_ESPECIE } from '../species.js';
 import { membrosFormacao } from './regiao1-exp-regras.js';
 import { arteDoIndividuo } from './regiao1-halloween-dados.js';
 import { arteDaFormaAliado, prepararAliadoDaArena, spriteNoCampo } from './regiao1-batalha-tela.js';
 import { apresentacaoElemento } from './regiao1-icone-elemento.js';
 import { bonusDoMembro } from './regiao1-halloween-regras.js';
-import { formaEfetiva, infoClasse } from './regiao1-progressao.js';
+import { classeDaEspecie, formaEfetiva, infoClasse } from './regiao1-progressao.js';
+import { objetivoComposicaoMini } from './regiao1-mini-objetivo-time.js';
 
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
@@ -21,6 +22,23 @@ export const idsDaPreviaMini = (slots) => slots.map(m => m?.uid || null);
 // podem ter stats diferentes e ocupar vagas distintas.
 export const vagasMudadasPreviaMini = (antes, depois) =>
   depois.flatMap((uid, vaga) => uid !== antes[vaga] ? [vaga] : []);
+
+// Veja o requisito antes de clicar, sem alterar a formação manual ou os
+// critérios da estrela. A classificação é a mesma usada na arena.
+export function avisoComposicaoPreviaMini(fase, slots, equipe) {
+  const objetivo = objetivoComposicaoMini(fase?.condicaoEstrela3);
+  if (!objetivo || fase?.escondida) return '';
+  const confere = (m) => m?.especie && objetivo.valor === (objetivo.campo === 'classe'
+    ? classeDaEspecie(m.especie) : (ELEMENTO_DA_ESPECIE[m.especie] || 'neutro'));
+  const presentes = (slots || []).filter(confere).length;
+  if (presentes >= objetivo.minimo) return '';
+  const disponiveis = (equipe || []).filter(confere).length;
+  if (disponiveis >= objetivo.minimo) {
+    return '3ª estrela: falta cumprir a condição na formação atual. Auto formar inclui os Oníricos necessários que você já tem.';
+  }
+  const alvo = objetivo.campo === 'classe' ? infoClasse(objetivo.valor).nome : `elemento ${apresentacaoElemento(objetivo.valor).nome}`;
+  return `3ª estrela: sua coleção tem ${disponiveis} de ${objetivo.minimo} Oníricos do requisito (${alvo}). Você pode lutar, mas precisa completar a condição para ganhar essa estrela.`;
+}
 
 function artePrevia(m) {
   const forma = formaEfetiva(m.especie, m.formaFase);
