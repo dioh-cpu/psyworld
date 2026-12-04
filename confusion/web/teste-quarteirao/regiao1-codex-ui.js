@@ -7,7 +7,7 @@ import { NOME_ELEMENTO } from '../core.js';
 import { PASSE_CFG } from './regiao1-passe-regras.js';
 import { CATALOGO_DINOSSAUROS } from './regiao1-dinossauros-dados.js';
 import { CHEFES_REVANCHE_CATALOGO } from './regiao1-revanche-regras.js';
-import { apresentacaoElemento } from './regiao1-icone-elemento.js';
+import { apresentacaoElemento, apresentacoesElementos, chavesElementos, condizComElemento } from './regiao1-icone-elemento.js';
 import { atributosBaseCodex, confirmarTierCodex } from './regiao1-codex-base.js';
 import { LINHAGENS_HW, formaDoTier } from './regiao1-halloween-dados.js';
 
@@ -56,10 +56,26 @@ function elencoPublicado(agora) {
     .flatMap((t) => t.elencoT5?.length ? t.elencoT5 : [t.especieT5]));
 }
 
+// Numeração pública reservada às três linhas originais, na ordem da seleção de iniciais.
+const NUMEROS_INICIAIS = new Map([
+  'Brasinha', 'Ignavor', 'Ignaraz',
+  'Gotalume', 'Vaelith', 'Vaelirion',
+  'Sementil', 'Brotavel', 'Florivel',
+].map((nome, i) => [nome, i + 1]));
+
+function idsDoCatalogo(ordenado) {
+  const deslocados = ordenado.filter((e, i) => i < NUMEROS_INICIAIS.size && !NUMEROS_INICIAIS.has(e.nome));
+  const antigosDosIniciais = ordenado.flatMap((e, i) =>
+    i >= NUMEROS_INICIAIS.size && NUMEROS_INICIAIS.has(e.nome) ? [i + 1] : []);
+  const reassinados = new Map(deslocados.map((e, i) => [e.nome, antigosDosIniciais[i]]));
+  return new Map(ordenado.map((e, i) =>
+    [e.nome, NUMEROS_INICIAIS.get(e.nome) ?? reassinados.get(e.nome) ?? (i < NUMEROS_INICIAIS.size ? ordenado.length + i + 1 : i + 1)]));
+}
+
 export function entradasCodex(idle, agora = Date.now()) {
   const catalogo = new Map(Object.entries(ESPECIES).map(([nome, e]) => [nome, {
     nome, elemento: ELEMENTO_DA_ESPECIE[nome] || 'neutro', arte: e.arte || SPRITES_PUBLICOS[nome],
-    habilidades: e.habilidades || [],
+    habilidades: e.habilidades || [], ...(e.elementoSecundario ? { elementoSecundario: e.elementoSecundario } : {}),
   }]));
   for (const chefe of Object.values(CHEFES_REVANCHE_CATALOGO)) {
     const nome = chefe.especieRecrutavel;
@@ -92,7 +108,9 @@ export function entradasCodex(idle, agora = Date.now()) {
     if (!primeiroPorEspecie.has(m.especie) || !primeiroPorEspecie.get(m.especie).arte) primeiroPorEspecie.set(m.especie, m);
   }
   const registros = idle?.codex?.especies || {};
-  return [...catalogo.values()].sort((a, b) => locale.compare(a.nome, b.nome)).map((e, i) => {
+  const ordenado = [...catalogo.values()].sort((a, b) => locale.compare(a.nome, b.nome));
+  const ids = idsDoCatalogo(ordenado);
+  return ordenado.map(e => {
     const registro = Object.hasOwn(registros, e.nome) ? registros[e.nome] : null;
     const membro = primeiroPorEspecie.get(e.nome);
     const capturas = Math.max(0, Number(registro?.capturas) || 0);
@@ -111,9 +129,9 @@ export function entradasCodex(idle, agora = Date.now()) {
     const tierOrigem = tiers.length === 1 ? tiers[0] : null;
     const formaOrigem = formasPossuidas.length === 1 ? formasPossuidas[0] : null;
     const tiersConhecidos = tiers.filter(t => t != null).sort((a, b) => a - b);
-    return { ...e, id: i + 1, estado, abates, capturas, tierRetrato, tierOrigem, formaOrigem, tiersConhecidos, possesPorForma: formasLegadasComNome(e.nome).map(f => possesDaForma.get(`${e.nome}:${f.indice}`) || []), variantesNaColecao: [...(variantesDaColecao.get(e.nome) || [])], arte: arteIndividual || arteLocal(e.arte),
+    return { ...e, id: ids.get(e.nome), estado, abates, capturas, tierRetrato, tierOrigem, formaOrigem, tiersConhecidos, possesPorForma: formasLegadasComNome(e.nome).map(f => possesDaForma.get(`${e.nome}:${f.indice}`) || []), variantesNaColecao: [...(variantesDaColecao.get(e.nome) || [])], arte: arteIndividual || arteLocal(e.arte),
       retrato: !arteIndividual && e.retrato, formas, formaPreferida };
-  });
+  }).sort((a, b) => a.id - b.id);
 }
 
 // Catálogo visual expandido: IDs antigos permanecem; evoluções são vistas
@@ -141,7 +159,7 @@ export function filtrarEntradasCodex(entradas, { busca = '', estado = '', elemen
   const termo = texto(busca).trim();
   return entradas.filter((e) => (!termo || texto(e.nome).includes(termo) ||
     e.formas?.some((f) => f.nome && texto(f.nome).includes(termo))) && (!estado || e.estado === estado) &&
-    (!elemento || e.elemento === elemento) && (!shiny || e.variantesNaColecao?.includes(shiny)));
+    condizComElemento(e.elemento, e.elementoSecundario, elemento) && (!shiny || e.variantesNaColecao?.includes(shiny)));
 }
 
 const CSS_CODEX = `
@@ -275,16 +293,17 @@ function painelFormasCodex(e, indice, aberto) {
 
 function cardCodex(e, indiceForma, mostrarFormas) {
   const el = apresentacaoElemento(e.elemento);
+  const rotuloElementos = apresentacoesElementos(e.elemento, e.elementoSecundario).map(t => t.nome).join(' / ');
   const base = atributosBaseCodex(e.nomeCanonico ? { ...e, nome:e.nomeCanonico } : e, e.formas.length ? indiceForma : null);
   const tierRetrato = e.tierRetrato ?? base?.tier;
   const corBorda = tierRetrato ? corMolduraDoTier(tierRetrato) : '';
-  const numero = String(e.id).padStart(3, '0');
+  const numero = String(e.id).padStart(typeof e.id === 'number' && e.id <= NUMEROS_INICIAIS.size ? 2 : 3, '0');
   return `<article class="cx-card" data-cx-nome="${esc(e.nome)}" data-cx-estado="${e.estado}" style="--cx-cor:${el.cor}${corBorda ? `;--cx-card-tier:${corBorda}` : ''}">
     <div class="cx-arte"><span class="cx-id">#${numero}</span>
       ${e.arte ? `<img src="${raiz + esc(e.arte)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ''}
       <span class="cx-sem-arte"><b aria-hidden="true">✧</b>Arte indisponível</span></div>
     <div class="cx-card-corpo"><h4>${esc(e.nome)}</h4>${e.nomeCanonico ? `<small>${esc(ETAPAS_FORMAS_HW[e.formaOrigem - 1])} · ${esc(e.nomeCanonico)}</small>` : ''}
-      <div class="cx-card-tags"><span class="cx-elemento">${esc(el.nome)}</span><span class="cx-status">${rotulos[e.estado]}</span>${e.variantesNaColecao?.includes('brilhante') ? '<span class="cx-status" title="Você tem um exemplar Brilhante na coleção">✦ Brilhante na coleção</span>' : ''}</div>
+      <div class="cx-card-tags"><span class="cx-elemento">${esc(rotuloElementos || el.nome)}</span><span class="cx-status">${rotulos[e.estado]}</span>${e.variantesNaColecao?.includes('brilhante') ? '<span class="cx-status" title="Você tem um exemplar Brilhante na coleção">✦ Brilhante na coleção</span>' : ''}</div>
       <details><summary>Ficha do Códex</summary>
         <div data-cx-atributos>${fichaAtributosBase(base, e)}</div>
         ${e.nomeCanonico && e.formaOrigem > 1 ? '<p>Histórico de descoberta contado na linhagem.</p>' : e.estado !== 'desconhecido' ? `<p>Abates: ${pt.format(e.abates)} · Capturas: ${pt.format(e.capturas)}</p>` : '<p>Sem registro de descoberta nesta conta.</p>'}
@@ -309,7 +328,7 @@ export function montarCodex(modal, idle, { bonus, areas, chefes }) {
   const resumo = modal.querySelector('#codex-resumo');
   montagens.get(lista)?.disconnect();
   const entradas = entradasCodexComEvolucoes(entradasCodex(idle));
-  const elementos = [...new Set(entradas.map((e) => e.elemento))].sort((a, b) =>
+  const elementos = [...new Set(entradas.flatMap(e => chavesElementos(e.elemento, e.elementoSecundario)))].sort((a, b) =>
     locale.compare(NOME_ELEMENTO[a] || a, NOME_ELEMENTO[b] || b));
   resumo.innerHTML = `<div class="cx-resumo">
     <span><b>${pt.format(bonus.pontos)}</b> pontos · <b>${pt.format(bonus.marcos)}</b> marcos</span>

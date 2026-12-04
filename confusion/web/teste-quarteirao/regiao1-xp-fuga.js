@@ -10,6 +10,7 @@ export function registrarAbateXpFuga(b, inimigo) {
   const nivel = Math.max(1, Number(inimigo.nivel) || 1);
   saldo.n += 1;
   saldo.xp += Math.max(1, Math.round(XP_ONIRICO_ABATE.base + XP_ONIRICO_ABATE.porNivel * nivel));
+  return true;
 }
 
 export function pagarXpFuga(save, b, aliados = [], multiplicador = 1) {

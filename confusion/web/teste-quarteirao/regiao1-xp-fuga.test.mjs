@@ -80,3 +80,19 @@ test('a taxa da Hunt incide uma vez sobre o saldo dos abates restantes', () => {
   assert.equal(s.idle.equipe[0].xp,16);
   assert.equal(pagarXpFuga(s,b,[{uid:'a'}],0.7),null);
 });
+
+test('abate em Hunt dispara a patrulha só uma vez por inimigo, inclusive por dano contínuo', () => {
+  const a = u('a','a',30), i = u('i','i',5), j = u('j','i',10);
+  a.atk = 10000;
+  let abates = 0;
+  const b = criarBatalha([a],[i,j],{ endless: { inicio: 1, aoAbater: () => abates++, gerar: n => [u('w'+n,'i',12)] } });
+  atacar(b,a,i);
+  i.hp = i.hpMax;
+  atacar(b,a,i);
+  assert.equal(abates,1);
+  j.efeitos.queimadura = { turnos: 1, valor: j.hp, fonte: a.id };
+  focar(b,j.id);
+  atorAtual(b);
+  assert.equal(abates,2);
+  assert.equal(b.abatesFuga.n,2);
+});

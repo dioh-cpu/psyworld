@@ -649,7 +649,7 @@ export function criarArena(host, { artes = {} } = {}) {
     const imgMarkup = `<img src="${sprite.src}" ${imgStyle} alt="${esc(u.especie)}">`;
     const picture = sprite.srcRetrato ? `<picture><source media="(orientation: portrait)" srcset="${sprite.srcRetrato}">${imgMarkup}</picture>` : imgMarkup;
     const seloBoss = u.lado === 'i' && u.chefe && u.bossCapituloMini ? '<span class="un-boss-capitulo">BOSS</span>' : '';
-    el.innerHTML = `<span class="un-sombra"></span><span class="un-fig">${picture}</span><span class="un-hud">${seloBoss}<b class="un-nome">${esc(u.especie)}</b><span class="un-lin"><b class="un-nv">${u.nivel}</b><span class="un-pv"><span class="un-hp"><i style="width:100%"></i></span><span class="un-escudo" role="img" hidden><i></i></span></span>${u.brilhante ? '<span class="un-shiny" role="img" aria-label="Brilhante" title="Brilhante">★</span>' : ''}</span><span class="un-elemento" style="--cor-elemento:${COR_ELEMENTO[elemento]}">${esc(nomeTipos)}</span><span class="un-efs"></span></span>`;
+    el.innerHTML = `<span class="un-sombra"></span><span class="un-fig">${picture}</span><span class="un-hud">${seloBoss}<b class="un-nome" title="${esc(u.especie)}">${esc(u.especie)}</b><span class="un-lin"><b class="un-nv">${u.nivel}</b><span class="un-pv"><span class="un-hp"><i style="width:100%"></i></span><span class="un-escudo" role="img" hidden><i></i></span></span>${u.brilhante ? '<span class="un-shiny" role="img" aria-label="Brilhante" title="Brilhante">★</span>' : ''}</span><span class="un-elemento" style="--cor-elemento:${COR_ELEMENTO[elemento]}">${esc(nomeTipos)}</span><span class="un-efs"></span></span>`;
     const imagem = el.querySelector('.un-fig img');
     imagem.addEventListener('load', () => recortar(imagem));
     // pose de ataque da forma em uso (voltada para a direita; inimigos espelhados), pronta para o momento do golpe
@@ -1033,7 +1033,7 @@ export function criarTelaBatalha({ getSaveAtivo, aoReceberXpFuga } = {}) {
   let rng = criarRng(Date.now() % 100000); let b = null, cfg = null, timer = null, auto = true, arena = null, minimizada = false;
   // Segundo plano: com a janela minimizada (ou a aba oculta/suspensa) a luta automática segue pelo tempo decorrido, sem animação.
   // Ao voltar, a arena é remontada no estado atual (ou mostra o resultado). onFim é chamado uma única vez.
-  let fechado = false, emFundoAntes = false, marca = 0, avisadoFim = false, restauracaoHuntPendente = false;
+  let fechado = false, emFundoAntes = false, marca = 0, avisadoFim = false, restauracaoHuntPendente = false, processandoFundoHunt = false;
   const vel = () => pref.velocidade;
   const passoFundo = () => 650 / vel(); // duração real de um turno sem animação
   const emFundo = () => minimizada || document.hidden;
@@ -1061,8 +1061,12 @@ export function criarTelaBatalha({ getSaveAtivo, aoReceberXpFuga } = {}) {
       if (b.fim) return;
       const lote = avancarRelogioHunt(c.sessao, Date.now(), () => {
         atualizarAliadosHunt();
-        const u = atorAtual(b);
-        if (u) executar(b, decidir(b, u, rng), rng);
+        let u;
+        processandoFundoHunt = true;
+        try {
+          u = atorAtual(b);
+          if (u) executar(b, decidir(b, u, rng), rng);
+        } finally { processandoFundoHunt = false; }
         // Nível do XP pago numa onda vale já para a próxima.
         atualizarAliadosHunt();
         return Boolean(u && !b.fim);
@@ -1234,6 +1238,9 @@ export function criarTelaBatalha({ getSaveAtivo, aoReceberXpFuga } = {}) {
     const endless = c.endless ? {
       inicio: c.endless.inicio,
       aoVencer: c.endless.aoVencer,
+      aoAbater: c.endless.aoAbater ? () => {
+        if (!emFundo() && !processandoFundoHunt) c.endless.aoAbater();
+      } : undefined,
       gerar: gerarEndless,
     } : null;
     if (cont?.sessao.combate) {

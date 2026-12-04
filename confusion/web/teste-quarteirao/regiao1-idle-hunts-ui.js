@@ -5,8 +5,9 @@ import { criarRngHunt, restaurarCombateHunt, temSessaoHuntSalva, VERSAO_SESSAO_H
 
 import { ARTE_DA_ESPECIE } from '../species.js';
 import { arteDoIndividuo } from './regiao1-halloween-dados.js';
-import { membrosFormacao } from './regiao1-exp-regras.js';
+import { creditarMateriaisPatrulha, membrosFormacao } from './regiao1-exp-regras.js';
 import { garantirEstadoIdle } from './regiao1-idle.js';
+import { TEXTO_MATERIAIS_PATRULHA } from './regiao1-exp-dados.js';
 import {
   CAPITULOS_IDLE_HUNTS,
   acumularPremiosHunt,
@@ -79,7 +80,7 @@ export function iniciarIdleHunts({
         <div class="modal-head">
           <div>
             <h3 id="ih-titulo" style="margin:0">⚔️ Idle AFK · Hunts</h3>
-            <p class="ih-sub">Hunts por capítulo, elemento e fase da Campanha Mini · Ondas contínuas com níveis fixos da fase · XP reduzido em 30%, mesmas chances de saque.</p>
+            <p class="ih-sub">Hunts por capítulo, elemento e fase da Campanha Mini · Ondas contínuas com níveis fixos da fase · XP reduzido em 30%, mesmas chances de saque. Guilda: com a arena da Hunt aberta, ${TEXTO_MATERIAIS_PATRULHA}.</p>
           </div>
           <button class="btn-fechar" data-fechar="modal-idle-hunts" aria-label="Fechar">✕</button>
         </div>
@@ -255,6 +256,11 @@ export function iniciarIdleHunts({
     };
     const cfg = montarConfigBatalhaHuntIdle(hunt, {
       aliados, save, inicio: s.inicio, continuacaoHunt,
+      aoAbater: () => {
+        if (!valido()) return;
+        const ganhos = creditarMateriaisPatrulha(save);
+        sujo ||= Object.keys(ganhos).length > 0;
+      },
       autoContinuar: (b) => Boolean(b.fim) && !tela.minimizada(),
       aoVencer: (numero, resumo) => {
         if (!valido()) return;

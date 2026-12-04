@@ -305,7 +305,7 @@ function receberDano(b, alvo, d) {
     if (escudo.valor <= 0) delete alvo.efeitos.escudo;
   }
   const perdido = d - abs; alvo.hp = Math.max(0, alvo.hp - perdido);
-  if (hpAntes > 0 && alvo.hp <= 0) registrarAbateXpFuga(b, alvo);
+  if (hpAntes > 0 && alvo.hp <= 0 && registrarAbateXpFuga(b, alvo)) b.endless?.aoAbater?.();
   if (perdido > 0 && alvo.efeitos?.sono) delete alvo.efeitos.sono;
   return { perdido, abs, efetivo: Math.min(perdido, hpAntes) };
 }
