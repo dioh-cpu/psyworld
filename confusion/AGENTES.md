@@ -287,3 +287,10 @@ Preparada em `confusion/web/teste-quarteirao/regiao1-batalha-habilidades.js` sem
 ### Regressão de entrada com Sementil F1
 
 - Equipe deve renderizar o perfil oficial inteiro de Sementil F1, espelhado para a direita, sem depender de uma referência antiga de arte. O teste de sessão local abre a Equipe após iniciar com Sementil e verifica que o retrato carrega sem erros e que o save principal fica intacto.
+
+### Passe Dinossauros — kit na Mini e na Ficha (04/12)
+
+- A varredura da base `1407af07` encontrou quatro falhas: o Passe reconhecia as quatro espécies, mas o motor copiava apenas os nomes das habilidades e substituía seus alvos, efeitos e recargas por um kit genérico.
+- Tiranox, Tricerax, Veloxar e Pteronox passam a usar os kits já definidos no catálogo na Ficha e na arena. Efeitos benéficos de golpes ficam em quem usa a habilidade; efeitos negativos continuam no alvo. Sem alteração de save, sorteios, recompensas ou dificuldade das fases.
+- QA: suíte geral e teste de regressão por espécie com ovo, save recarregado, Ficha e turno da Mini. Fora deste lote: banners semanal e sazonal, artes e balanceamento global.
+- Para reverter, reverta somente o PR desta correção na `lab`; não reverta a progressão da Guilda/Torres do #468.

@@ -3,6 +3,7 @@
 
 import { LINHAGENS_REINOS, PAPEL_DA_CLASSE, CHEFES_REINOS, CHEFES_REGIAO } from './regiao1-kits-reinos.js';
 import { FORMAS_LINHAGENS_REINOS } from '../formas-reinos.js';
+import { dinossauroDoPasse } from './regiao1-dinossauros-dados.js';
 import { LINHAGENS_HW } from './regiao1-halloween-dados.js';
 // Efeitos de status. dot: dano a cada turno; cc: perde o turno; debuff: removido por purificação.
 export const EFEITOS = {
@@ -235,6 +236,18 @@ export function kitDe(especie, papel, elemento, nomes = []) {
   if (KITS_CHEFES[especie]) return KITS_CHEFES[especie];
   if (KITS_REINOS[especie]) return KITS_REINOS[especie];
   if (KITS_REINOS[LINHA_DO_KIT[especie]]) return KITS_REINOS[LINHA_DO_KIT[especie]];
+  const dino = dinossauroDoPasse(especie);
+  if (dino) return dino.kit.map((h) => {
+    // Os efeitos benéficos de um golpe ficam no conjurador, não no inimigo atingido.
+    const efeitos = h.efeitos.map((e) => ({ ...e }));
+    const efeitosSi = h.tipo === 'dano' ? efeitos.filter((e) => EFEITOS[e.id] && !EFEITOS[e.id].debuff) : [];
+    return {
+      ...h,
+      icone: ICONE_EL[dino.elemento] || '⭐',
+      efeitos: efeitos.filter((e) => !efeitosSi.includes(e)),
+      ...(efeitosSi.length ? { efeitosSi } : {}),
+    };
+  });
   const E = POR_ELEMENTO[elemento] || POR_ELEMENTO.neutro, n = (i) => nomes[Math.min(i, nomes.length - 1)] || 'Golpe';
   const mk = (i, h) => ({ id: slug(n(i)), nome: n(i), elemento, ...h });
   if (papel === 'defesa') return [
