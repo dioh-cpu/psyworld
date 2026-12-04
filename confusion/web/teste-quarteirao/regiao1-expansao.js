@@ -1508,6 +1508,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       reliquiasUi.voltaParte = reliquiasUi.parte;
       reliquiasUi.elemento = null;
       reliquiasUi.limite = 0;
+      reliquiasUi.focoReforco = null;
       painel = 'reliquias'; aba = 0;
       return true;
     }
@@ -2047,7 +2048,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     } else if (!modal.classList.contains('aberto')) {
       historicoExp.length = 0;
     }
-    if (p === 'reliquias') Object.assign(reliquiasUi, { contextoEquipe: false, parte: null, elemento: null });
+    if (p === 'reliquias') Object.assign(reliquiasUi, { contextoEquipe: false, parte: null, elemento: null, focoReforco: null });
     origemPainelExp = p === 'descanso' ? 'campanha' : origem;
     painel = p; aba = PAINEIS[p]?.abas[a] ? a : 0; revendo = null; hvEstado = null; fichaUid = null; selEq = null; descPop = null; verCapaInv = false;
     fichaDiretaMini = p === 'equipe' && origem === 'campanhaMini' && Boolean(abrirFichaUid &&
@@ -2186,7 +2187,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       const uid = reliquiasUi.uid, parte = reliquiasUi.voltaParte, fichaOrigem = reliquiasUi.voltaFichaUid;
       if ((save()?.idle?.equipe || []).some((m) => m.uid === uid)) uidEquipeFoco = uid;
       reliquiasUi.contextoEquipe = false; painel = 'equipe'; aba = 0; fichaUid = fichaOrigem;
-      reliquiasUi.voltaFichaUid = reliquiasUi.voltaParte = null;
+      reliquiasUi.voltaFichaUid = reliquiasUi.voltaParte = reliquiasUi.focoReforco = null;
       render(true);
       const entrada = [...modal.querySelectorAll('[data-eq-reliquias-uid]')].find((el) =>
         el.dataset.eqReliquiasUid === (fichaOrigem || uid) && (el.dataset.eqReliquiasParte || null) === parte);
@@ -2301,7 +2302,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       }
       if (dest === 'formacao') { abrirFormacao(); return; }
       if (PAINEIS[dest]) {
-        if (dest === 'reliquias') Object.assign(reliquiasUi, { contextoEquipe: false, parte: null, elemento: null });
+        if (dest === 'reliquias') Object.assign(reliquiasUi, { contextoEquipe: false, parte: null, elemento: null, focoReforco: null });
         if (painel === 'descanso' && dest !== 'descanso') origemPainelExp = 'descanso';
         painel = dest; aba = 0; fichaUid = null; selEq = null; verCapaInv = false; render(true); return;
       }
