@@ -43,3 +43,14 @@ test('Classe combina com busca e elemento e Limpar restaura a lista', () => {
   assert.deepEqual(itens.map(i=>i.hidden),[false,false,false]);
   assert.equal(limpar.disabled,true);
 });
+
+test('Só T5 recebe o acabamento nas bordas do retrato fixo da vaga e da coleção', () => {
+  const equipe = [{ uid:'t4', especie:'Penacrista', tier:4 }, { uid:'t5', especie:'Vaelirion', tier:5 }];
+  const html = renderFormacao({ equipe, formacao:['t4','t5',null,null], vaga:1,
+    arteDe:m=>m.especie+'.png', esc:String, presets:[], elementos:[],
+    atributos:m=>({ ...m, classe:'guerreiro', elemento:'agua', estrelas:1, shiny:false }) });
+  assert.equal((html.match(/data-moldura-tier="5" src="[^"]+moldura-t5.png"/g) || []).length, 2);
+  assert.equal((html.match(/data-moldura-tier="" src="[^"]+t4.svg"/g) || []).length, 2);
+  assert.match(html, /formacao-vaga-arte"><img class="formacao-retrato" src="Vaelirion.png" alt=""><img class="formacao-moldura-tier" data-moldura-tier="5"/);
+  assert.match(html, /formacao-lista-retrato"><img src="Vaelirion.png" alt="" loading="lazy"><img class="formacao-moldura-tier" data-moldura-tier="5"/);
+});

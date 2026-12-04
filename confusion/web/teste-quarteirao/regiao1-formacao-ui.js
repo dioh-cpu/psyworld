@@ -1,4 +1,4 @@
-import { molduraUnicaDoTier } from './regiao1-molduras-tier.js';
+import { corMolduraDoTier, molduraUnicaDoTier } from './regiao1-molduras-tier.js';
 import { apresentacaoElemento, marcaElemento } from './regiao1-icone-elemento.js';
 
 // A formação muda só as quatro vagas de combate, nunca a coleção.
@@ -104,6 +104,13 @@ export const CSS_FORMACAO = `
   #modal-exp .formacao-lista-retrato { position:relative; width:28px; height:30px; flex:none; }
   #modal-exp .formacao-lista-retrato > img { position:absolute; inset:0; }
   #modal-exp .formacao-pane button .formacao-moldura-tier { position:absolute; z-index:1; inset:0; margin:0; width:100%; height:100%; max-height:none; object-fit:fill; pointer-events:none; }
+  /* No PNG T5, o relevo dourado recua no meio dos lados. Esta luz de borda
+     fica no retrato fixo, sem recortar a coroa nem alterar a escala do Onírico. */
+  #modal-exp .formacao-pane :is(.formacao-vaga-arte,.formacao-lista-retrato):has(> [data-moldura-tier="5"])::before {
+    content:""; position:absolute; z-index:1; inset:0; border-radius:3px; pointer-events:none;
+    box-shadow:inset 0 0 0 1px color-mix(in srgb,${corMolduraDoTier(5)} 62%,transparent),
+      inset 0 0 7px color-mix(in srgb,${corMolduraDoTier(5)} 16%,transparent);
+  }
   #modal-exp[data-tela="formacao"] .formacao-slots button[data-form-origem],
   #modal-exp[data-tela="formacao"] .formacao-lista button[data-form-uid] { border-color:transparent; }
   #modal-exp .formacao-vaga-arte > span { color:#8aa8c6; font-size:38px; line-height:1; }
@@ -245,6 +252,8 @@ function renderFiltrosColecao(dados, filtros, elementos, esc) {
   }).join('');
 }
 
+const molduraFormacao = tier => `<img class="formacao-moldura-tier" data-moldura-tier="${Number(tier) >= 5 ? '5' : ''}" src="../../../${molduraUnicaDoTier(tier)}" alt="" aria-hidden="true">`;
+
 export function renderFormacao({ equipe, formacao, vaga, arteDe, esc, presets, elementos, mostrarDetalhes,
   busca = '', filtros = novosFiltrosFormacao(), atributos, lerStatus }) {
   const ocupadas = formacao.filter(Boolean).length;
@@ -256,7 +265,7 @@ export function renderFormacao({ equipe, formacao, vaga, arteDe, esc, presets, e
     const elemento = a ? apresentacaoElemento(a.elemento) : null;
     return `<button type="button" class="btn-sec" data-form-vaga="${i}" ${m ? `data-form-origem="${i}" data-form-nome="${esc(m.especie)}"` : ''} aria-pressed="${i === vaga}"${elemento ? ` style="--formacao-elemento:${elemento.cor}"` : ''}>
       <small class="formacao-vaga-numero">Posição ${i + 1}${m ? ` · Nv.${Number(m.nivel) || 1}` : ''}</small>
-      <span class="formacao-vaga-arte">${m ? `<img class="formacao-retrato" src="${esc(arteDe(m))}" alt=""><img class="formacao-moldura-tier" data-moldura-tier src="../../../${molduraUnicaDoTier(a.tier)}" alt="" aria-hidden="true">` : '<span aria-hidden="true">+</span>'}</span>
+      <span class="formacao-vaga-arte">${m ? `<img class="formacao-retrato" src="${esc(arteDe(m))}" alt="">${molduraFormacao(a.tier)}` : '<span aria-hidden="true">+</span>'}</span>
       <span class="formacao-ident">
       <b${elemento ? ` style="color:${elemento.cor}"` : ''}>${m ? esc(m.especie) : 'Vazia'}</b>
       ${a ? `<small class="formacao-classificacao">${esc(a.classe || '')} ${marcasFormacao(a.elemento, a.elementoSecundario)}</small>` : ''}
@@ -271,7 +280,7 @@ export function renderFormacao({ equipe, formacao, vaga, arteDe, esc, presets, e
     const atual = formacao.indexOf(m.uid);
     return `<button type="button" class="btn-sec" data-form-uid="${esc(m.uid)}" data-form-nome="${esc(m.especie)}" data-form-classe="${esc(classe || '')}"
       data-colecao-nivel="${esc(nivel)}" data-colecao-tier="${esc(tier)}" data-colecao-estrelas="${esc(estrelas)}" data-colecao-elemento="${esc(elemento)}" data-colecao-classe="${esc(classe || '')}" data-colecao-shiny="${esc(shiny)}">
-      <span class="formacao-lista-retrato"><img src="${esc(arteDe(m))}" alt="" loading="lazy"><img class="formacao-moldura-tier" data-moldura-tier src="../../../${molduraUnicaDoTier(tier)}" alt="" aria-hidden="true"></span><span class="formacao-ident"><b style="color:${apresentacaoElemento(elemento).cor}">${esc(m.especie)}</b><small class="formacao-classificacao">${esc(classe || '')} ${marcasFormacao(elemento, elementoSecundario)}</small><small>Nv. ${esc(nivel)} · T${esc(tier)} · ${esc(estrelas)}★ · ${atual < 0 ? 'Coleção' : `Posição ${atual + 1}`}</small></span>${puxador}</button>`;
+      <span class="formacao-lista-retrato"><img src="${esc(arteDe(m))}" alt="" loading="lazy">${molduraFormacao(tier)}</span><span class="formacao-ident"><b style="color:${apresentacaoElemento(elemento).cor}">${esc(m.especie)}</b><small class="formacao-classificacao">${esc(classe || '')} ${marcasFormacao(elemento, elementoSecundario)}</small><small>Nv. ${esc(nivel)} · T${esc(tier)} · ${esc(estrelas)}★ · ${atual < 0 ? 'Coleção' : `Posição ${atual + 1}`}</small></span>${puxador}</button>`;
   }).join('');
   return `<div class="formacao-pane">
     <section class="formacao-vagas" aria-label="Vagas de combate"><h3>Vagas · ${ocupadas}/${formacao.length}</h3>
