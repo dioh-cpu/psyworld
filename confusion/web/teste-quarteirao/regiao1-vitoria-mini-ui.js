@@ -29,6 +29,7 @@ export const CSS_VITORIA_MINI = `
 .rb-mini-nome { grid-column:1 / 3; min-width:0; display:flex; gap:5px; align-items:center; font-size:clamp(11px,1.35vw,15px); overflow-wrap:anywhere; color:#fff3e0; }
 .rb-mini-identidade { min-width:0; display:grid; gap:2px; }
 .rb-mini-mvp { justify-self:start; padding:1px 5px; border-radius:4px; background:#ffe19a; color:#302010; font:bold 10px/1.15 system-ui,sans-serif; letter-spacing:.06em; }
+.rb-mini-caido { justify-self:start; padding:1px 5px; border-radius:4px; background:#722c3c; color:#fff1f3; font:bold 10px/1.15 system-ui,sans-serif; }
 .rb-mini-nome img { width:clamp(25px,4.5vw,50px); height:clamp(29px,5vw,50px); object-fit:contain; flex-shrink:0; }
 .rb-mini-classe { color:#d6deed; font:600 clamp(10px,1.1vw,12px)/1.15 system-ui,sans-serif; }
 .rb-mini-elemento { grid-column:3; display:flex; justify-self:end; align-items:center; gap:4px; min-width:0; max-width:100%; padding:2px 5px; border-radius:6px; background:#111926; border:1px solid #ffffff30; color:var(--rb-mini-elemento,#e8ebf0); font:700 clamp(10px,1.1vw,12px)/1.15 system-ui,sans-serif; }
@@ -104,8 +105,10 @@ export function renderParticipantesMini({ estatisticas, rapida, venceu, esc }) {
     const tipo = s.elemento ? apresentacaoElemento(s.elemento) : null;
     const brilhante = s.brilhante === true;
     const selo = participante === mvp ? '<span class="rb-mini-mvp" data-rb-mvp>MVP</span>' : '';
+    const caido = !rapida && s.derrotadoNoFim === true
+      ? '<span class="rb-mini-caido" data-rb-caido title="Terminou a batalha sem HP">Caiu</span>' : '';
     return `<li class="rb-mini-membro" data-rb-participante="${esc(s.id)}">
-      <span class="rb-mini-nome">${s.arte ? `<img src="${esc(s.arte)}" alt="" onerror="this.remove()">` : ''}<span class="rb-mini-identidade">${selo}<b>${esc(s.nome)}</b>${classe ? `<small class="rb-mini-classe">${esc(classe)}</small>` : ''}</span></span>
+      <span class="rb-mini-nome">${s.arte ? `<img src="${esc(s.arte)}" alt="" onerror="this.remove()">` : ''}<span class="rb-mini-identidade">${selo}<b>${esc(s.nome)}</b>${classe ? `<small class="rb-mini-classe">${esc(classe)}</small>` : ''}${caido}</span></span>
       ${tipo || brilhante ? `<span class="rb-mini-elemento"${tipo ? ` style="--rb-mini-elemento:${esc(tipo.cor)}"` : ''}><span>${tipo ? esc(tipo.nome) : ''}</span>${brilhante ? '<span class="rb-mini-brilhante" role="img" aria-label="Brilhante" title="Brilhante">★</span>' : ''}</span>` : ''}
       ${metrica(s, 'danoHp', 'Dano (HP)')}${metrica(s, 'hpRecuperado', 'Cura efetiva', 'cura')}${metrica(s, 'escudoAbsorvido', 'Escudo')}
     </li>`;

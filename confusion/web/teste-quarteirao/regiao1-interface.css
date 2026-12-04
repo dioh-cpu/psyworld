@@ -1059,6 +1059,21 @@ body.cw-mini-arena-aberta #tela-batalha:not([data-previa-hud-mini-302]) .un[data
   }
 }
 
+/* Gotalume F1: corpo legível sem trocar a pose/idle nem aumentar outras formas. */
+body.cw-mini-arena-aberta #tela-batalha .un.a[data-especie="Gotalume"] .un-fig {
+  filter:contrast(.89) brightness(1.26) saturate(1.06) drop-shadow(0 0 4px #70e4fc3d);
+}
+body.cw-mini-arena-aberta #tela-batalha:not([data-previa-hud-mini-302]) .un.a[data-especie="Gotalume"] {
+  --largura-un:calc(var(--largura-vaga) * var(--escala-evolucao,1) * 1.22);
+  --altura-sprite:calc(var(--altura-base-sprite) * var(--escala-evolucao,1) * 1.22);
+}
+@media (orientation:portrait) and (max-width:600px) {
+  body.cw-mini-arena-aberta #tela-batalha[data-previa-hud-mini-302] .un.a[data-especie="Gotalume"] {
+    --largura-un:calc(var(--largura-vaga) * 1.22);
+    --altura-sprite:calc(var(--altura-base-sprite) * 1.22);
+  }
+}
+
 /* Limites do campo 4×4: cada coluna tem espaço próprio, com altura
    limitada pela distância entre as fileiras. O fator de zoom do PNG
    conta dentro da caixa; vídeo e PNG não podem transbordar para outra vaga. */
@@ -1076,6 +1091,10 @@ body.cw-mini-arena-aberta #tela-batalha:not([data-previa-hud-mini-302]) .un[data
     --largura-sprite:calc(min(var(--largura-un),calc(var(--altura-sprite) * var(--proporcao-sprite,1))) / var(--zoom-sprite,1));
   }
   #tela-batalha[data-previa-hud-mini-302] .un[data-idle-sementil="1"] {--mini-h:20.5dvh;}
+  #tela-batalha[data-previa-hud-mini-302] .un.a[data-especie="Gotalume"] {
+    --mini-h:19dvh;
+    --mini-w:clamp(66px,13.5vw,200px);
+  }
   #tela-batalha[data-previa-hud-mini-302] .un[data-forma-fase="2"] {--mini-h:21dvh;--mini-w:clamp(72px,15vw,250px);}
   #tela-batalha[data-previa-hud-mini-302] .un[data-forma-fase="3"] {--mini-h:28dvh;--mini-w:clamp(88px,21vw,340px);}
   /* A prévia F4 tem 120% da altura visível da F3, já descontada a largura do clipe. */

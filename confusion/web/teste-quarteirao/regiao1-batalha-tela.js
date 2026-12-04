@@ -247,7 +247,8 @@ const CSS = `
 .arena .tb-hab-slot-legado { position:relative; display:flex; flex:0 1 clamp(78px, 17vw, 150px); min-width:0; }
 .arena .tb-hab-slot-legado > [data-hab] { flex:1 1 0; min-width:0; }
 .arena .tb-hab .tb-hab-info { position:absolute; inset:0 auto auto 0; z-index:2; display:flex; align-items:flex-start; justify-content:flex-start; width:25px; height:25px; min-height:25px; padding:2px; border:0; background:none; color:#fff0c8; box-shadow:none; touch-action:manipulation; }
-.arena .tb-hab .tb-hab-info.sobre-card { inset:0; width:100%; height:100%; }
+.arena .tb-hab [data-hab-info].tb-hab-consulta { cursor: pointer; touch-action: manipulation; }
+.arena .tb-hab [data-hab-info].tb-hab-consulta * { pointer-events: none; }
 .arena .tb-hab .tb-hab-info:hover { background:none; }
 .arena .tb-hab .tb-hab-info > span { display:grid; place-items:center; box-sizing:border-box; width:18px; height:18px; flex:none; border:1px solid #f5d48f; border-radius:50%; background:#211631; font:800 11px/1 system-ui,sans-serif; }
 .arena .tb-ficha-hab { box-sizing:border-box; width:min(360px,calc(100vw - 24px)); max-height:calc(100dvh - 24px); overflow:auto; padding:14px; color:#fff0e3; background:#20182e; border:1px solid #e7c584; border-radius:12px; font:14px/1.4 system-ui,sans-serif; }
@@ -262,7 +263,7 @@ const CSS = `
 .arena .tb-hab button i { font-style: normal; font-size: clamp(14px, 4vh, 20px); } .arena .tb-hab button small { color: #d6dbe4; font-size: 9.5px; }
 .arena .tb-hab button.dest { background: linear-gradient(180deg, rgba(130,60,12,.94), rgba(84,36,8,.96)), url('../../../assets/confusion/interface/kit-v2/botao-principal-normal.png') center / 100% 100% no-repeat; background-color: #6b310a; border-color: #fde047; color: #fff7ed; }
 .arena .tb-hab button.dest:hover:not(:disabled) { background-color: #7c3a0f; }
-.arena .tb-hab button:disabled { background: linear-gradient(180deg, rgba(28,22,38,.96), rgba(18,14,26,.98)); background-color: #181322; border-color: rgba(214,219,228,.25); color: #d6dbe4; opacity: 1; filter: none; cursor: not-allowed; }
+.arena .tb-hab button:is(:disabled,.tb-hab-consulta) { background: linear-gradient(180deg, rgba(28,22,38,.96), rgba(18,14,26,.98)); background-color: #181322; border-color: rgba(214,219,228,.25); color: #d6dbe4; opacity: 1; filter: none; cursor: not-allowed; }
 .arena .tb-hab button .rc { position: absolute; top: 2px; right: 4px; padding: 1px 5px; border-radius: 999px; background: #4c0519; border: 1px solid #fda4af; font-size: 10px; font-weight: 800; color: #ffe4e6; text-shadow: none; }
 .arena .tb-aguarde { color: #d6dbe4; font-size: 12px; margin-left: auto; text-shadow: 0 1px 3px #000; }
 .arena .tb-fim { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; background: rgba(13,7,19,.82); font-size: 20px; z-index: 60; text-align: center; padding: 20px; }
@@ -867,15 +868,49 @@ export function criarArena(host, { artes = {} } = {}) {
       ? `<div class="tb-domador-nv">Domador · Nv.${nivelJogador}</div>` : '';
     elDom.innerHTML = `<img src="${retrato}" alt="${esc(dom.nome || 'Domador')}"><div class="tb-domador-info"><div class="tb-domador-tit">${esc(dom.nome || 'Domador')} · Nv.${dom.nivel || 1}</div>${nivelInfo}<div class="tb-domador-bar"><i style="width:${pct}%"></i></div>${habNome ? `<div class="tb-domador-hab">✨ ${esc(habNome)}</div>` : ''}</div>`;
   }
+  // O motor e o VFX podem atualizar entre o início e o fim de um toque.
+  // Atualiza apenas o conteúdo do cartão, preservando seu botão e foco enquanto
+  // o mesmo aliado pode consultar a mesma habilidade.
+  function pintarBaseHabilidades(base, html) {
+    if (base._tbMarkup === html) return;
+    base._tbMarkup = html;
+    const rascunho = document.createElement('template');
+    rascunho.innerHTML = html;
+    const novo = rascunho.content.querySelector('.tb-hab');
+    const anterior = base.querySelector('.tb-hab');
+    if (!novo || !anterior || anterior.className !== novo.className
+      || anterior.children.length !== novo.children.length
+      || anterior.dataset.dono !== novo.dataset.dono) { base.replaceChildren(rascunho.content); return; }
+    [...anterior.children].forEach((slot, i) => {
+      const outro = novo.children[i];
+      const botao = slot.querySelector(':scope > .tb-hab-consulta');
+      const prox = outro.querySelector(':scope > .tb-hab-consulta');
+      if (slot.outerHTML === outro.outerHTML) return;
+      if (!botao || !prox || botao.dataset.habInfo !== prox.dataset.habInfo) { slot.replaceWith(outro); return; }
+      for (const { name, value } of prox.attributes) {
+        if (botao.getAttribute(name) !== value) botao.setAttribute(name, value);
+      }
+      if (botao.innerHTML !== prox.innerHTML) botao.innerHTML = prox.innerHTML;
+      const novoAuto = outro.querySelector('[data-hab-auto]');
+      const auto = slot.querySelector('[data-hab-auto]');
+      if (auto && novoAuto && auto.outerHTML !== novoAuto.outerHTML) auto.replaceWith(novoAuto);
+    });
+    // A ficha do dono e os números de HP não são alvos de toque.
+    for (const node of [...base.children]) if (node !== anterior) node.remove();
+    for (const node of [...rascunho.content.children]) {
+      if (node === novo) break;
+      base.insertBefore(node, anterior);
+    }
+  }
   function desenharBase(op, atual) {
-    const base = q('.tb-base'); if (b.fim) { base.innerHTML = ''; return; }
-    if (!atual) { base.innerHTML = ''; return; }
+    const base = q('.tb-base'); const pintar = html => pintarBaseHabilidades(base, html);
+    if (b.fim || !atual) { pintar(''); return; }
     const hudNovo = host.hasAttribute('data-previa-hud-mini-302');
     if (atual.lado === 'a') ultimoAliadoHud = atual;
     const { dono, controlador: u, manual } = estadoPainelHabilidades(atual, b.aliados, ultimoAliadoHud, {
       campanhaMini: b.campanhaMini, auto: op.auto,
     });
-    if (!dono) { base.innerHTML = '<span class="tb-aguarde">Turno do inimigo…</span>'; return; }
+    if (!dono) { pintar('<span class="tb-aguarde">Turno do inimigo…</span>'); return; }
     const nome = esc(dono.especie);
     const hp = hpVis.get(dono.id) ?? dono.hp;
     const pctHp = Math.max(0, Math.min(100, hp * 100 / (dono.hpMax || 1)));
@@ -883,8 +918,8 @@ export function criarArena(host, { artes = {} } = {}) {
     const ativo = hudNovo
       ? `<div class="tb-ativo ${dono.lado}"><span class="tb-ativo-ret"><img src="${caminhoU(dono, opArt)}"${attrsBrilhante(dono.brilhante ? dono : null)} alt=""></span><div class="tb-ativo-info"><b title="${nome}"><i class="tb-ativo-el" style="--el:${acentoDoElemento(dono.elemento)}" title="${esc(nomeEl)}" aria-label="${esc(nomeEl)}"></i><span>${nome}</span></b><div class="tb-ativo-linha"><em>HP</em><span class="tb-ativo-hp" aria-hidden="true"><i style="width:${pctHp}%"></i></span><small>${hp} / ${dono.hpMax}</small></div></div></div>`
       : `<div class="tb-ativo ${dono.lado}"><img src="${caminhoU(dono, opArt)}"${attrsBrilhante(dono.brilhante ? dono : null)} alt=""><div class="tb-ativo-info"><b title="${nome}">${nome}</b><span class="tb-ativo-hp" aria-hidden="true"><i style="width:${pctHp}%"></i></span><small>${hp} / ${dono.hpMax} HP</small></div></div>`;
-    if (!u) { base.innerHTML = ativo + (hudNovo ? '<span class="tb-hab-sep" aria-hidden="true"></span>' : '') + `<span class="tb-aguarde">${atual.lado === 'i' ? 'Turno do inimigo…' : 'Atacando automaticamente…'}</span>`; return; }
-    if (hudNovo) { base.innerHTML = ativo + painelHabilidadesMini(u, manual); return; }
+    if (!u) { pintar(ativo + (hudNovo ? '<span class="tb-hab-sep" aria-hidden="true"></span>' : '') + `<span class="tb-aguarde">${atual.lado === 'i' ? 'Turno do inimigo…' : 'Atacando automaticamente…'}</span>`); return; }
+    if (hudNovo) { pintar(ativo + painelHabilidadesMini(u, manual)); return; }
     const glifo = (h) => {
       const ic = ARTE_ACAO_BASICA[h.id] || iconeHabilidade(h, u.elemento);
       const classe = 'style="display:inline-block;width:32px;height:32px;line-height:0" aria-hidden="true"';
@@ -905,18 +940,22 @@ export function criarArena(host, { artes = {} } = {}) {
       return agruparHabilidade(u, h, i, `<button data-hab="${i}" ${desativado ? 'disabled' : ''} class="${!bloq && i === 1 ? 'dest' : ''}" title="${esc(h.nome)}">${glifo(h)}${esc(h.nome)}<small>⟳ recarga ${h.cd}${rc ? ` · aguarde ${rc}` : ''}</small>${rc ? `<span class="rc">${rc}</span>` : ''}</button>`, desativado);
     };
     const simples = (acao, nome) => `<button data-acao="${acao}" class="basico" ${manual ? '' : 'disabled'}>${glifo({ id: acao, nome })}${esc(nome)}<small>sem recarga</small></button>`;
-    base.innerHTML = ativo + `<div class="tb-hab" role="group" aria-label="Ações de batalha">${simples('atacar', 'Atacar')}${u.kit.map(btn).join('')}${simples('defender', 'Defender')}</div>`;
+    pintar(ativo + `<div class="tb-hab" data-dono="${esc(u.id)}" role="group" aria-label="Ações de batalha">${simples('atacar', 'Atacar')}${u.kit.map(btn).join('')}${simples('defender', 'Defender')}</div>`);
   }
   function agruparHabilidade(u, h, i, botao, desativado, hudNovo = false) {
     const label = esc(`Ver detalhes de ${h.nome}`);
-    const info = `<button type="button" class="tb-hab-info${desativado ? ' sobre-card' : ''}" data-hab-info="${i}" data-hab-info-uid="${esc(u.id)}" aria-haspopup="dialog" aria-label="${label}" title="${label}"><span aria-hidden="true">i</span></button>`;
+    const attrsInfo = `data-hab-info="${i}" data-hab-info-uid="${esc(u.id)}" aria-haspopup="dialog"`;
+    const info = desativado ? '' : `<button type="button" class="tb-hab-info" ${attrsInfo} aria-label="${label}" title="${label}"><span aria-hidden="true">i</span></button>`;
     let controleAuto = '';
     if (hudNovo && b.campanhaMini) {
       const ligado = permiteHabilidadeAuto(u, h);
       const textoAuto = esc(`Auto de ${u.especie}: ${h.nome}. ${ligado ? 'Ativa' : 'Desativada'}`);
       controleAuto = `<button type="button" class="tb-hab-auto" data-hab-auto="${i}" data-hab-un="${esc(u.id)}" aria-pressed="${ligado}" aria-label="${textoAuto}" title="${textoAuto}">${ligado ? '◯' : '✕'}</button>`;
     }
-    return `<div class="${hudNovo ? 'tb-hab-slot' : 'tb-hab-slot-legado'}">${controleAuto}${botao}${info}</div>`;
+    return `<div class="${hudNovo ? 'tb-hab-slot' : 'tb-hab-slot-legado'}">${controleAuto}${desativado ? botao
+      .replace(/^<button(?: type="button")? data-hab="\d+"(?: data-hab-suprema)?/, `<button type="button" ${attrsInfo}`)
+      .replace(/ disabled(?=[ >])/, '').replace('class="', 'class="tb-hab-consulta ')
+      : botao}${info}</div>`;
   }
   // Painel de habilidades do HUD da Mini: placa com ícone exclusivo (regiao1-habilidade-icones.js), nome curto embaixo
   // e o estado (recarga, suprema carregando, silêncio) desenhado sobre a placa. O texto completo fica no aria-label/title.
@@ -955,7 +994,7 @@ export function criarArena(host, { artes = {} } = {}) {
       const principal = botao({ attrs: `data-hab="${i}"${sup ? ' data-hab-suprema' : ''}`, classe, hab: { ...h, id: h.id || h.nome }, nome: h.nome, status, sobre, desativado: !manual || bloq });
       return agruparHabilidade(u, h, i, principal, !manual || bloq, true);
     };
-    return `<span class="tb-hab-sep" aria-hidden="true"></span><div class="tb-hab tb-hab-mini" role="group" aria-label="Ações de batalha">${simples('atacar', 'Atacar', 'atacar')}${u.kit.map(hab).join('')}${simples('defender', 'Defender', 'defender')}</div>`;
+    return `<span class="tb-hab-sep" aria-hidden="true"></span><div class="tb-hab tb-hab-mini" data-dono="${esc(u.id)}" role="group" aria-label="Ações de batalha">${simples('atacar', 'Atacar', 'atacar')}${u.kit.map(hab).join('')}${simples('defender', 'Defender', 'defender')}</div>`;
   }
   function fim(html) { q('.tb-sobre').innerHTML = html ? `<div class="tb-fim">${html}</div>` : ''; }
   return { atualizar, montar, fim, alvo: () => alvoSel, definirAlvo: (id) => { alvoSel = alvoSel === id ? null : id; for (const n of nos.values()) n.el.classList.toggle('alvo', alvoSel === n.u.id); }, limparAlvo: () => { alvoSel = null; }, ocupada: () => Boolean(animacao), restante: () => animacao ? Math.max(16, animacao.ate - performance.now()) : 0, campo, raiz: host };
