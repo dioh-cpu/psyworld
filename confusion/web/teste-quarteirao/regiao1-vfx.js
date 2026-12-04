@@ -201,6 +201,7 @@ const CSS = `
 .fx-cutin .ci-nome small{display:block;font-size:.34em;letter-spacing:.32em;opacity:.9;margin-bottom:.3em;-webkit-text-stroke:0}
 .fx-num{position:absolute;pointer-events:none;font:italic 900 21px/1 system-ui,sans-serif;white-space:nowrap;z-index:92;letter-spacing:-.02em}
 .fx-num.g{font-size:31px}.fx-num.p{font-size:14px;font-style:normal;font-weight:800}
+.fx-num[data-fx-estado]{padding:2px 5px;border:1px solid currentColor;border-radius:5px;background:#170f24f0;font-size:clamp(10px,1.7vw,13px);letter-spacing:0}
 .fx-combo{position:absolute;pointer-events:none;z-index:93;font:italic 900 30px/1 system-ui,sans-serif;color:#fff;-webkit-text-stroke:1.5px #b91c1c;text-shadow:0 0 14px #ef4444,3px 3px 0 #000;white-space:nowrap}
 .fx-combo small{font-size:.5em;margin-left:4px;-webkit-text-stroke:0;color:#fecaca}
 .fx-veu{position:absolute;inset:0;pointer-events:none;z-index:3}`;
@@ -254,8 +255,10 @@ function reacao(ctx, el, dir, forca = 1, cor = '#fff') { fig(el).animate([{ tran
 function numero(ctx, el, txt, cor, o = {}) {
   injetar(); const b = corpo(ctx, el);
   const e = novo(ctx, `left:${b.x + (o.dx || 0)}px;top:${b.topo + 6 + (o.dy || 0)}px;color:${cor};text-shadow:0 0 10px ${cor},0 2px 0 #000,0 0 3px #000;opacity:0`, txt); e.className = `fx-num${o.grande ? ' g' : ''}${o.pequeno ? ' p' : ''}`;
+  if (o.estado) e.dataset.fxEstado = o.estado;
   const rot = o.grande ? R(-8, 8) : 0;
-  e.animate([{ transform: `translate(-50%,0) scale(${o.grande ? 2.2 : 1.6}) rotate(${rot}deg)`, opacity: 0 }, { transform: `translate(-50%,-10px) scale(1) rotate(${rot}deg)`, opacity: 1, offset: 0.14 }, { transform: `translate(-50%,-16px) scale(1.05) rotate(${rot}deg)`, opacity: 1, offset: 0.55 }, { transform: `translate(-50%,-50px) scale(.9) rotate(${rot}deg)`, opacity: 0 }], { duration: 1150 * ctx.k, delay: (o.atraso || 0) * ctx.k, easing: 'ease-out', fill: 'forwards' }); limpa(e, 1500 + (o.atraso || 0));
+  const fimY = o.estado ? -22 : -50;
+  e.animate([{ transform: `translate(-50%,0) scale(${o.grande ? 2.2 : 1.6}) rotate(${rot}deg)`, opacity: 0 }, { transform: `translate(-50%,-10px) scale(1) rotate(${rot}deg)`, opacity: 1, offset: 0.14 }, { transform: `translate(-50%,-16px) scale(1.05) rotate(${rot}deg)`, opacity: 1, offset: 0.55 }, { transform: `translate(-50%,${fimY}px) scale(.9) rotate(${rot}deg)`, opacity: 0 }], { duration: 1150 * ctx.k, delay: (o.atraso || 0) * ctx.k, easing: 'ease-out', fill: 'forwards' }); limpa(e, 1500 + (o.atraso || 0));
 }
 function fantasma(ctx, unEl, cor, sombra = false) { const img = unEl.querySelector('img'); if (!img) return; const b = caixa(ctx, img); const g = novo(ctx, `left:${b.x}px;top:${b.y}px;width:${b.w}px;height:${b.h}px;z-index:47;opacity:.6;transform:translate(-50%,-50%);filter:${sombra ? `brightness(0) drop-shadow(0 0 5px ${cor}) drop-shadow(0 0 2px ${cor})` : `brightness(.3) sepia(1) saturate(4) drop-shadow(0 0 8px ${cor})`}`); const c = img.cloneNode(); c.style.cssText = `width:100%;height:100%;object-fit:contain;transform:${img.style.transform || 'none'};transform-origin:50% 100%`; g.append(c); g.animate([{ opacity: 0.6 }, { opacity: 0 }], { duration: 380 * ctx.k, fill: 'forwards' }); limpa(g, 560); }
 function escurecer(ctx, cor = 'rgba(6,3,14,.62)', ms = 1400) { injetar(); const e = novo(ctx, `background:radial-gradient(ellipse at 50% 60%, transparent 0, ${cor} 70%);opacity:0`); e.className = 'fx-veu'; e.animate([{ opacity: 0 }, { opacity: 1, offset: 0.15 }, { opacity: 1, offset: 0.8 }, { opacity: 0 }], { duration: ms * ctx.k, fill: 'forwards' }); limpa(e, ms * ctx.k + 100); }
@@ -1072,7 +1075,14 @@ function inicioDeTurno(ctx, M, x) {
     if (x.efeito === 'queimadura') { rajada(M, c.x, c.pe - c.h * 0.2, { n: 16, forma: 'brasa', cor: '#f97316', cor2: '#fde047', tam: 9, v: 120, sobe: 160, vida: 0.7 }); luz(M, c.x, c.pe, { cor: '#f97316', raio: c.w * 0.8, vida: 0.6 }); }
     else if (x.efeito === 'veneno') { for (let k = 0; k < M.n(10); k++) particula(M, { x: c.x + R(-c.w * 0.3, c.w * 0.3), y: c.y + R(-10, c.h * 0.3), vx: 0, vy: R(-60, -20), forma: 'bolha', cor: '#a3e635', tam: R(3, 7), tamFim: 9, vida: 0.7, atraso: R(0, 0.2) }); }
     else { corte(M, c.x, c.y, { raio: c.w * 0.3, cor: '#dc2626', esp: 7, ang: R(-1, 1), vida: 0.26 }); rajada(M, c.x, c.y, { n: 8, forma: 'gota', cor: '#b91c1c', tam: 3.5, v: 140, grav: 700, sobe: 80, achata: 1, vida: 0.6, atrito: 0.3 }); }
-    reacao(ctx, el, 1, 0.4, d.cor); numero(ctx, el, `${(d.icone || '').slice(0, 2)} ${x.valor}`, d.cor || '#fff'); ctx.aplicarHp(x.alvo);
+    reacao(ctx, el, 1, 0.4, d.cor);
+    // O início do turno pode coincidir com a animação do golpe seguinte.
+    // Nome + faixa abaixo do número de impacto mantêm este tique separado.
+    const sinal = x.valor > 0 ? '−' : '';
+    numero(ctx, el, `${d.icone || ''} ${d.nome || 'Efeito'} ${sinal}${x.valor}`, d.cor || '#fff', {
+      pequeno: true, estado: x.efeito, dy: Math.max(35, Math.min(56, c.h * 0.24)),
+    });
+    ctx.aplicarHp(x.alvo);
   } else if (x.tipo === 'regen') { for (let k = 0; k < M.n(10); k++) particula(M, { x: c.x + R(-c.w * 0.35, c.w * 0.35), y: c.pe - R(0, 10), vx: 0, vy: R(-120, -60), atrito: 0.5, forma: k % 3 ? 'brilho' : 'folha', cor: '#4ade80', cor2: '#d9f99d', tam: R(4, 7), vida: 0.9 }); numero(ctx, el, `💚 +${x.valor}`, '#4ade80'); ctx.aplicarHp(x.alvo); }
   else if (x.tipo === 'pular') {
     if (x.efeito === 'congelamento') { rajada(M, c.x, c.y, { n: 12, forma: 'caco', cor: '#7dd3fc', cor2: '#f0f9ff', tam: 8, v: 160, grav: 500, vida: 0.7 }); fig(el).animate([{ transform: 'translateX(0)' }, { transform: 'translateX(3px)' }, { transform: 'translateX(-3px)' }, { transform: 'translateX(0)' }], { duration: 260 * ctx.k, iterations: 2 }); }
