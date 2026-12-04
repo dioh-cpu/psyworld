@@ -13,9 +13,8 @@ import { criarEstadoDomadorBatalha } from './regiao1-domadores-regras.js';
 import { criarCtx, tocarEvento, tocarEventoDomador, duracaoEstimada, entradaChefe } from './regiao1-vfx.js';
 import { ARTE_DA_ESPECIE, LINHAS } from '../species.js';
 import { pref, proximaVelocidade } from './regiao1-sfx.js';
-import { resolverEncontroCatalogo, SUBSTITUTO_R1 } from './regiao1-encontros-regras.js';
+import { arteDaFormaNoCatalogo, resolverEncontroCatalogo, SUBSTITUTO_R1 } from './regiao1-encontros-regras.js';
 import { arteAtaque, criarPose, criarLoopAnimacao } from './regiao1-poses.js';
-import { ARTE_PERFIL_SEMENTIL_F1 } from './regiao1-sementil-arte.js';
 import { ehBrilhante, marcarBrilhante, attrsBrilhante, previaBrilhanteAtiva } from './regiao1-brilhante.js';
 import { bonusInimigoShiny, sortearInimigosShiny } from './regiao1-mutacao-regras.js';
 import { NOME_ELEMENTO } from '../core.js';
@@ -50,6 +49,11 @@ const ARTE_CHEFE_REINO = {
   'Soberano de Torre do Eclipse': 'assets/confusion/interface/estrategia/reinos/02/chefe.webp',
 };
 
+// Ilustrações de ações básicas usam a mesma placa das habilidades, sem depender de emoji ou rede.
+const ARTE_ACAO_BASICA = Object.freeze({
+  atacar: { luz: '#fbbf72', svg: '<svg class="tb-acao-arte" viewBox="0 0 64 64" aria-hidden="true"><path fill="#3d1c37" d="M3 8h58v48H3z"/><path fill="#6e2341" d="M2 52C23 53 45 33 59 7l3 19C52 49 28 61 2 60Z"/><path fill="#a83746" d="M2 49c20-5 42-22 55-43C46 33 27 52 6 56Z"/><path fill="#ffac57" d="M4 48C27 36 43 21 53 9 44 28 24 46 4 51Z"/><path fill="#512639" stroke="#fee7bd" stroke-linejoin="round" stroke-width="1.6" d="m14 51 10-12-5-4 3-4 6 4 19-21 9-4-2 10-20 24 4 5-4 3-5-5-11 10Z"/><path fill="#fce5be" d="m28 37 20-22 7-4-3 8-19 23Z"/><path stroke="#fdd28b" stroke-linecap="round" d="m9 20 6-4m-3 12 3-2m34 22 5-5m-1 10 5-2"/><path fill="#ffe0a3" d="m18 14 2-4 1 4 4 1-4 1-1 4-2-4-4-1Zm28 38 1-3 1 3 3 1-3 1-1 3-1-3-3-1Z"/></svg>' },
+  defender: { luz: '#85e6ff', svg: '<svg class="tb-acao-arte" viewBox="0 0 64 64" aria-hidden="true"><path fill="#152442" d="M3 8h58v48H3z"/><path fill="#243d68" d="M3 52 14 20l18-12 18 12 11 32-5 8H8Z"/><path fill="none" stroke="#4bd0e9" stroke-width="1.2" d="m4 48 9-25 19-12 19 12 9 25m-52 7 9-7m39 7-9-7M4 28l6-9m50 9-6-9"/><path fill="#2c6c92" stroke="#c4f5ff" stroke-width="2" stroke-linejoin="round" d="M32 12 49 19v14c0 9-6 18-17 24-11-6-17-15-17-24V19Z"/><path fill="#428ca9" d="M32 16v35c-9-5-13-12-13-19V22Z"/><path fill="#1c4169" d="m32 16 13 6v10c0 7-4 14-13 19Z"/><path fill="#9eedf7" d="m32 22 8 10-8 12-8-12Z"/><path fill="#eeffff" d="m32 22 3 10-3 12-3-12Z"/><path fill="#aaebff" d="m8 31 1-4 1 4 4 1-4 1-1 4-1-4-4-1Zm47 9 1-4 1 4 4 1-4 1-1 4-1-4-4-1Z"/></svg>' },
+});
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 // Duas fileiras desencontradas por lado. As vagas (e o alvo do motor) não mudam
 // de ordem: só a posição no palco, com espaço entre as silhuetas.
@@ -110,6 +114,12 @@ function recortar(img) {
   const fig = img.closest?.('.un-fig');
   if (!fig || (fig.dataset.animAtivo !== '1' && fig.dataset.poseAtiva !== '1')) {
     img.style.visibility = 'visible';
+  }
+  if (fig?.closest('.un')?.dataset.idleSementil === '1' && img.naturalWidth && img.naturalHeight) {
+    // Este WebP já foi recortado pela união dos quadros. Recortar só o
+    // primeiro cortaria chifres ou focinho conforme a cabeça se move.
+    fig.closest('.un').style.setProperty('--proporcao-sprite', img.naturalWidth / img.naturalHeight);
+    return;
   }
   const b = medirSilhuetaDaArte(img);
   if (!b) return;
@@ -184,6 +194,7 @@ const CSS = `
 .arena .un { position: absolute; top: min(var(--posicao-y), calc(100% - var(--espaco-rodape) - 3px)); z-index: 49; width: var(--largura-un); display: flex; flex-direction: column; align-items: center; translate: -50% -100%; background: none; border: 0; padding: 0; color: inherit; cursor: default; transition: opacity .5s; --largura-vaga: clamp(80px, 14vw, 170px); --altura-base-sprite: clamp(55px, 22vh, 156px); --largura-un: calc(var(--largura-vaga) * var(--escala-evolucao, 1)); --altura-sprite: calc(var(--altura-base-sprite) * var(--escala-altura-sprite, 1) * var(--escala-evolucao, 1)); --largura-sprite: min(var(--largura-un), calc(var(--altura-sprite) * var(--proporcao-sprite, 1))); }
 .arena .un.frente { z-index: 79; --altura-base-sprite: clamp(58px, 24vh, 170px); }
 .arena .un-fig { position: relative; display: flex; justify-content: center; align-items: flex-end; width: 100%; order: 2; } .arena .un-fig picture { display: flex; justify-content: center; align-items: flex-end; width: 100%; } .arena .un-fig img { width: var(--largura-sprite); height: calc(var(--largura-sprite) / var(--proporcao-sprite, 1)); object-fit: contain; visibility: hidden; filter: var(--cw-brilho,) drop-shadow(0 4px 3px rgba(0,0,0,.55)); }
+.arena .un[data-idle-sementil="1"] .un-fig { filter: brightness(1.24); }
 .arena .un-fig img.pose-ataque { position: absolute; left: 0; bottom: 0; }
 /* Loop em vídeo recortado pela caixa do alfa: mesmo encaixe da arte parada (altura de referência, limite da vaga, pés embaixo). */
 .arena .un-fig > video.anim-loop.com-caixa { --largura-video: min(var(--largura-un), calc(var(--altura-sprite) * var(--proporcao-video, 1))); width: var(--largura-video) !important; height: calc(var(--largura-video) / var(--proporcao-video, 1)) !important; max-width: none !important; object-fit: contain !important; object-position: center bottom !important; filter: var(--cw-brilho,) drop-shadow(0 4px 3px rgba(0,0,0,.55)); }
@@ -198,6 +209,8 @@ const CSS = `
 .arena .un.entrando[data-entrada-onda] { --deslocamento-entrada: 0px; }
 @keyframes tb-entra { from { opacity: 0; transform: translateX(var(--deslocamento-entrada, 70px)); } to { opacity: 1; transform: translateX(0); } }
 .arena .un-hud { position: relative; order: 1; display: flex; flex-direction: column; align-items: center; gap: 1px; width: 68%; min-width: 74px; margin-bottom: 2px; pointer-events: none; z-index: 3; }
+.arena .un-nome { display: block; max-width: 100%; box-sizing: border-box; padding: 1px 5px; border: 1px solid #67a4d3; border-radius: 5px; background: #10192bf5; color: #eff9ff; font: 800 clamp(9px, 1.95dvh, 13px)/1.25 system-ui, sans-serif; text-align: center; overflow-wrap: anywhere; text-shadow: 0 1px 2px #000; }
+.arena .un.i .un-nome { border-color: #fb91a8; background: #2b1225f5; color: #fff4f7; }
 .arena .un-boss-capitulo { display: block; padding: 1px 7px; border: 1px solid #f8c476; border-radius: 5px; background: #35101aed; color: #ffe2ac; font: 900 clamp(9px, 2.6dvh, 12px)/1.15 system-ui, sans-serif; letter-spacing: .08em; text-align: center; white-space: nowrap; }
 .arena .un-lin { display: flex; align-items: center; gap: 3px; width: 100%; } .arena .un-nv { flex: 0 0 auto; min-width: 22px; padding: 1px 3px; text-align: center; font-weight: 800; font-size: 11px; background: rgba(20,12,30,.85); border: 1px solid #c8b08a; border-radius: 4px; }
 .arena .un-shiny { flex: 0 0 auto; color: #ffe17c; font: 800 12px/1 system-ui, sans-serif; text-shadow: 0 0 3px #231328, 0 1px 2px #231328; }
@@ -230,7 +243,9 @@ const CSS = `
 .arena .tb-ativo.i .tb-ativo-hp i { background: linear-gradient(90deg, #bd496d, #fb9aac); }
 .arena .tb-hab { display: flex; gap: 6px; flex: 1; justify-content: flex-end; } .arena .tb-hab button { position: relative; flex: 0 1 clamp(78px, 17vw, 150px); min-height: var(--altura-botao); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding: 3px 6px; border: 1px solid rgba(243,194,122,.35); border-radius: 9px; background: linear-gradient(180deg, rgba(46,28,66,.94), rgba(26,15,40,.96)), url('../../../assets/confusion/interface/kit-v2/botao-secundario-normal.png') center / 100% 100% no-repeat; background-color: #211433; color: #fff3e7; font-size: clamp(10px, 2.6vh, 13px); font-weight: 700; line-height: 1.15; cursor: pointer; text-shadow: 0 1px 3px rgba(0,0,0,.85); }
 .arena .tb-hab button:hover:not(:disabled) { background-color: #2d1b44; border-color: #fde68a; }
-.arena .tb-hab button.basico { flex-basis: clamp(60px, 12vw, 100px); } .arena .tb-hab button i { font-style: normal; font-size: clamp(14px, 4vh, 20px); } .arena .tb-hab button small { color: #d6dbe4; font-size: 9.5px; }
+.arena .tb-hab button:focus-visible { outline: 2px solid #fff0a6; outline-offset: 2px; }
+.arena .tb-hab .tb-acao-arte { display: block; width: 100%; height: 100%; }
+.arena .tb-hab button i { font-style: normal; font-size: clamp(14px, 4vh, 20px); } .arena .tb-hab button small { color: #d6dbe4; font-size: 9.5px; }
 .arena .tb-hab button.dest { background: linear-gradient(180deg, rgba(130,60,12,.94), rgba(84,36,8,.96)), url('../../../assets/confusion/interface/kit-v2/botao-principal-normal.png') center / 100% 100% no-repeat; background-color: #6b310a; border-color: #fde047; color: #fff7ed; }
 .arena .tb-hab button.dest:hover:not(:disabled) { background-color: #7c3a0f; }
 .arena .tb-hab button:disabled { background: linear-gradient(180deg, rgba(28,22,38,.96), rgba(18,14,26,.98)); background-color: #181322; border-color: rgba(214,219,228,.25); color: #d6dbe4; opacity: 1; filter: none; cursor: not-allowed; }
@@ -352,6 +367,14 @@ export function formaDoEncontro(especie, nivel = 1, op = {}, regiao = 1) {
     return { especie: formas[i], forma: i + 1, arte: op.arte || null, tier: i === 2 ? 5 : null };
   }
   let arte = op.arte || null; const f = typeof op.forma === 'number' ? op.forma : FASES.indexOf(op.forma) + 1;
+  if (especie === 'Tatuveludo' && !arte) {
+    // Sem forma explícita, só a arte segue o mapa; não altera o combate.
+    if (f < 1 || f > 3) {
+      const entrada = resolverEncontroCatalogo({ especie, nivel }, { regiao });
+      return { especie, forma: null, arte: entrada.arteForma };
+    }
+    return { especie, forma: f, arte: arteDaFormaNoCatalogo(especie, f) };
+  }
   if (!arte && f >= 1 && f <= 3) {
     const hw = LINHAGENS_HW.find((l) => l.especie === especie);
     if (hw?.arte) arte = hw.arte[f - 1];
@@ -449,11 +472,14 @@ export function spriteNoCampo(u, artes) {
   };
 }
 
-export function spriteVisualArena(u, artes) {
+export function spriteVisualArena(u, artes, { reduzirMovimento = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches } = {}) {
   const sprite = spriteNoCampo(u, artes);
   if (u.especie !== 'Sementil' || sprite.forma !== 1) return sprite;
-  // O arquivo inteiro olha à esquerda: só o aliado precisa de espelho.
-  return { ...sprite, src: `../../../${ARTE_PERFIL_SEMENTIL_F1}`, srcRetrato: null, escalaX: u.lado === 'a' ? -1 : 1 };
+  // O idle lateral remasterizado olha à direita. O WebP preserva o alfa
+  // também nos navegadores que não o decodificam em vídeo.
+  const midia = reduzirMovimento ? 'arena-idle-rest.webp' : 'arena-idle-loop.webp';
+  return { ...sprite, src: `../../../assets/confusion/animacoes/sementil-f1/${midia}`, srcRetrato: null,
+    escalaX: u.lado === 'i' ? -1 : 1, escalaAltura: sprite.escalaAltura * 1.23, idleSementil: true };
 }
 
 export function criarArena(host, { artes = {} } = {}) {
@@ -495,6 +521,7 @@ export function criarArena(host, { artes = {} } = {}) {
     const elemento = Object.hasOwn(NOME_ELEMENTO, u.elemento) ? u.elemento : 'neutro';
     const el = document.createElement('button'); el.className = `un ${u.lado}${frente ? ' frente' : ''}${entrando ? ' entrando' : ''}`; el.dataset.un = u.id; el.dataset.especie = u.especie; if (sprite.srcRetrato) el.dataset.poseRetrato = '1'; if (u.chefe) { el.dataset.chefe = '1'; el.dataset.elemento = elemento; }
     if (entradaOnda) el.dataset.entradaOnda = '1';
+    if (sprite.idleSementil) el.dataset.idleSementil = '1';
     if (u.brilhante) marcarBrilhante(el, u.especie); // mesmo quadro-chave e caixa; só a paleta muda
     el.style.setProperty('--posicao-x', `${x.toFixed(1)}%`);
     el.style.setProperty('--posicao-x-retrato', `${xRetrato}%`);
@@ -518,15 +545,18 @@ export function criarArena(host, { artes = {} } = {}) {
     const imgMarkup = `<img src="${sprite.src}" ${imgStyle} alt="${esc(u.especie)}">`;
     const picture = sprite.srcRetrato ? `<picture><source media="(orientation: portrait)" srcset="${sprite.srcRetrato}">${imgMarkup}</picture>` : imgMarkup;
     const seloBoss = u.lado === 'i' && u.chefe && u.bossCapituloMini ? '<span class="un-boss-capitulo">BOSS</span>' : '';
-    el.innerHTML = `<span class="un-sombra"></span><span class="un-fig">${picture}</span><span class="un-hud">${seloBoss}<span class="un-lin"><b class="un-nv">${u.nivel}</b><span class="un-pv"><span class="un-hp"><i style="width:100%"></i></span><span class="un-escudo" role="img" hidden><i></i></span></span>${u.brilhante ? '<span class="un-shiny" role="img" aria-label="Brilhante" title="Brilhante">★</span>' : ''}</span><span class="un-elemento" style="--cor-elemento:${COR_ELEMENTO[elemento]}">${NOME_ELEMENTO[elemento]}</span><span class="un-efs"></span></span>`;
+    el.innerHTML = `<span class="un-sombra"></span><span class="un-fig">${picture}</span><span class="un-hud">${seloBoss}<b class="un-nome">${esc(u.especie)}</b><span class="un-lin"><b class="un-nv">${u.nivel}</b><span class="un-pv"><span class="un-hp"><i style="width:100%"></i></span><span class="un-escudo" role="img" hidden><i></i></span></span>${u.brilhante ? '<span class="un-shiny" role="img" aria-label="Brilhante" title="Brilhante">★</span>' : ''}</span><span class="un-elemento" style="--cor-elemento:${COR_ELEMENTO[elemento]}">${NOME_ELEMENTO[elemento]}</span><span class="un-efs"></span></span>`;
     const imagem = el.querySelector('.un-fig img');
     imagem.addEventListener('load', () => recortar(imagem));
     // pose de ataque da forma em uso (voltada para a direita; inimigos espelhados), pronta para o momento do golpe
-    const srcAtaque = u.especie === 'Sementil' && sprite.forma === 1 ? null : arteAtaque(u.especie, u.arte || arteRaiz(u.especie, opArt));
+    const manterRepouso = sprite.idleSementil || (u.especie === 'Tatuveludo' && sprite.forma === 1);
+    const srcAtaque = manterRepouso ? null : arteAtaque(u.especie, u.arte || arteRaiz(u.especie, opArt));
     if (srcAtaque) { el._pose = criarPose({ fig: el.querySelector('.un-fig'), base: imagem, src: srcAtaque, lado: u.lado, escalaX: sprite.escalaX, zoom: sprite.zoom, bbox: () => bboxCache.get(imagem.currentSrc || imagem.src), especie: u.especie }); imagem.addEventListener('load', () => el._pose.preparar(), { once: true }); }
     // forma da evolução em uso (1/2/3): pelo save ou pela arte (…/0N.png) — cada forma toca o próprio loop
-    el._anim = criarLoopAnimacao({ fig: el.querySelector('.un-fig'), base: imagem, especie: u.especie, lado: u.lado, forma: sprite.forma });
-    el._anim.definirAcao(entrando && !entradaOnda ? 'andar' : 'idle');
+    if (!sprite.idleSementil) {
+      el._anim = criarLoopAnimacao({ fig: el.querySelector('.un-fig'), base: imagem, especie: u.especie, lado: u.lado, forma: sprite.forma });
+      el._anim.definirAcao(entrando && !entradaOnda ? 'andar' : 'idle');
+    }
     imagem.addEventListener('error', () => { const ph = document.createElement('span'); ph.textContent = '🎃'; ph.title = 'Arte pendente'; ph.style.cssText = 'font-size:clamp(36px,12vh,80px);line-height:1'; imagem.replaceWith(ph); }, { once: true });
     campo.append(el); nos.set(u.id, { el, u, vaga, escudo: escudoRestante(u) }); hpVis.set(u.id, u.hp);
     avisarEntradaBrilhante(host, b, u);
@@ -757,7 +787,7 @@ export function criarArena(host, { artes = {} } = {}) {
     if (!u) { base.innerHTML = ativo + (hudNovo ? '<span class="tb-hab-sep" aria-hidden="true"></span>' : '') + `<span class="tb-aguarde">${atual.lado === 'i' ? 'Turno do inimigo…' : 'Atacando automaticamente…'}</span>`; return; }
     if (hudNovo) { base.innerHTML = ativo + painelHabilidadesMini(u, manual); return; }
     const glifo = (h) => {
-      const ic = iconeHabilidade(h, u.elemento);
+      const ic = ARTE_ACAO_BASICA[h.id] || iconeHabilidade(h, u.elemento);
       const classe = 'style="display:inline-block;width:32px;height:32px;line-height:0" aria-hidden="true"';
       const caminho = caminhoIconeHabilidade(h);
       const img = caminho ? `<img src="../../../${esc(caminho)}" style="width:100%;height:100%;object-fit:contain" alt="">` : ic.svg;
@@ -775,7 +805,7 @@ export function criarArena(host, { artes = {} } = {}) {
       return `<button data-hab="${i}" ${manual && !bloq ? '' : 'disabled'} class="${!bloq && i === 1 ? 'dest' : ''}" title="${esc(h.nome)}">${glifo(h)}${esc(h.nome)}<small>⟳ recarga ${h.cd}${rc ? ` · aguarde ${rc}` : ''}</small>${rc ? `<span class="rc">${rc}</span>` : ''}</button>`;
     };
     const simples = (acao, nome) => `<button data-acao="${acao}" class="basico" ${manual ? '' : 'disabled'}>${glifo({ id: acao, nome })}${esc(nome)}<small>sem recarga</small></button>`;
-    base.innerHTML = ativo + `<div class="tb-hab">${simples('atacar', 'Atacar')}${u.kit.map(btn).join('')}${simples('defender', 'Defender')}</div>`;
+    base.innerHTML = ativo + `<div class="tb-hab" role="group" aria-label="Ações de batalha">${simples('atacar', 'Atacar')}${u.kit.map(btn).join('')}${simples('defender', 'Defender')}</div>`;
   }
   function comControleAuto(u, h, i, botao) {
     if (!b.campanhaMini) return botao;
@@ -788,7 +818,7 @@ export function criarArena(host, { artes = {} } = {}) {
   function painelHabilidadesMini(u, manual) {
     const silenciado = Object.keys(u.efeitos || {}).includes('silencio');
     const placa = (hab, elemento, sobre = '') => {
-      const ic = iconeHabilidade(hab, elemento);
+      const ic = ARTE_ACAO_BASICA[hab.id] || iconeHabilidade(hab, elemento);
       const caminho = caminhoIconeHabilidade(hab);
       const arte = caminho ? `<img class="tb-hab-arte" src="../../../${esc(caminho)}" ${hab.arteSuprema?.icone ? '' : 'style="object-fit:contain"'} alt="" draggable="false">` : ic.svg;
       return `<span class="tb-hab-placa${caminho ? ' com-arte' : ''}" aria-hidden="true" style="--hab-acento:${ic.luz}">${arte}${sobre}</span>`;
@@ -820,7 +850,7 @@ export function criarArena(host, { artes = {} } = {}) {
       const principal = botao({ attrs: `data-hab="${i}"${sup ? ' data-hab-suprema' : ''}`, classe, hab: { ...h, id: h.id || h.nome }, nome: h.nome, status, sobre, desativado: !manual || bloq });
       return comControleAuto(u, h, i, principal);
     };
-    return `<span class="tb-hab-sep" aria-hidden="true"></span><div class="tb-hab tb-hab-mini">${simples('atacar', 'Atacar', 'atacar')}${u.kit.map(hab).join('')}${simples('defender', 'Defender', 'defender')}</div>`;
+    return `<span class="tb-hab-sep" aria-hidden="true"></span><div class="tb-hab tb-hab-mini" role="group" aria-label="Ações de batalha">${simples('atacar', 'Atacar', 'atacar')}${u.kit.map(hab).join('')}${simples('defender', 'Defender', 'defender')}</div>`;
   }
   function fim(html) { q('.tb-sobre').innerHTML = html ? `<div class="tb-fim">${html}</div>` : ''; }
   return { atualizar, montar, fim, alvo: () => alvoSel, definirAlvo: (id) => { alvoSel = alvoSel === id ? null : id; for (const n of nos.values()) n.el.classList.toggle('alvo', alvoSel === n.u.id); }, limparAlvo: () => { alvoSel = null; }, ocupada: () => Boolean(animacao), restante: () => animacao ? Math.max(16, animacao.ate - performance.now()) : 0, campo, raiz: host };

@@ -501,7 +501,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     #modal-exp .eq-sheet-art { z-index:1; min-width:0; height:100%; min-height:300px; display:flex; align-items:center; justify-content:center; }
     #modal-exp .eq-sheet-art { position:relative; }
     #modal-exp .eq-sheet-art img, #modal-exp .eq-sheet-art video { width:190%; height:100%; max-width:none; max-height:min(82vh,700px); object-fit:contain; object-position:center bottom; }
-    #modal-exp .eq-sheet-art img[data-ref-espelhar="1"] { scale:-1 1; }
+    #modal-exp img[data-ref-espelhar="1"] { scale:-1 1; }
     #modal-exp .eq-sheet-art video { position:absolute; left:50%; top:0; margin:0; transform:translateX(-50%); }
     #modal-exp .eq-gear-col { position:relative;z-index:2; display:flex; flex-direction:column; justify-content:space-evenly; gap:8px; height:100%; }
     #modal-exp .eq-gear { display:grid; place-items:center; gap:2px; width:68px; min-height:66px; padding:5px 3px; color:#f8ebd9; border:1px solid #b98e5e; border-radius:10px; background:linear-gradient(145deg,#352441ed,#120d1def); box-shadow:0 3px 12px #0009,inset 0 0 12px #f6d09513; font-size:9px; text-align:center; cursor:pointer; }
@@ -876,8 +876,11 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     const fase = Math.max(1, Math.min(3, Math.floor(Number(m.formaFase ?? 1) || 1)));
     return lin.formas[fase - 1] ? { fase, arte: lin.formas[fase - 1] } : null;
   }
-  const sementilF1 = (m) => slugArt(m?.especie) === 'sementil' && Number(m?.formaFase || 1) === 1;
+  const sementilF1 = (m) => slugArt(m?.especie) === 'sementil' && formaEfetiva(m.especie, m.formaFase) === 1;
+  const perfilSementilF1 = () => IMG(ARTE_PERFIL_SEMENTIL_F1);
+  const espelhoSementilF1 = (m) => sementilF1(m) ? ' data-ref-espelhar="1"' : '';
   function arteRepouso(m) {
+    if (sementilF1(m)) return perfilSementilF1();
     const sl = slugArt(m?.especie);
     if (sl === 'abyssar') return IMG('assets/confusion/interface/eventos/halloween/oniricos/abyssar/03-capa.png');
     // A capa promocional não determina a forma registrada do indivíduo.
@@ -892,6 +895,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     return arteDe(m);
   }
   function arteFrontalDoRefugio(m) {
+    if (sementilF1(m)) return perfilSementilF1();
     const sl = slugArt(m.especie);
     // As formas sazonais incluídas no indivíduo já escolhem uma ilustração
     // própria. Para as demais espécies, use o original, nunca um frame de vídeo.
@@ -942,7 +946,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       const arteAlternativa = fallback !== repouso
         ? ` data-ref-arte-alternativa="${esc(new URL(fallback, import.meta.url).href)}"` : '';
       return `<button class="ref-onirico" data-desc-ficha="${m.uid}" style="--ref-porte:${porte}" title="Abrir ficha de ${esc(m.especie)}">
-        <span class="ref-sprite-wrap"${attrsPalcoBrilhante(m)}><img class="ref-sprite" src="${art}" alt="${esc(m.especie)}"${arteAlternativa}></span>
+        <span class="ref-sprite-wrap"${attrsPalcoBrilhante(m)}><img class="ref-sprite" src="${art}" alt="${esc(m.especie)}"${arteAlternativa}${espelhoSementilF1(m)}></span>
         <span class="ref-tag"><b style="color:${apresentacaoElemento(m.elemento || ELEMENTO_DA_ESPECIE[m.especie]).cor}">${esc(m.especie)}</b><small>${marcaElemento(m.elemento || ELEMENTO_DA_ESPECIE[m.especie])} · Nv.${m.nivel || 1} · T${tier}</small></span>
       </button>`;
     }).join('');
@@ -1278,7 +1282,8 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     // Fora da forma 2, a arte da forma atual vence o retrato padrão da espécie (que é a forma 2).
     const formaCatalogoEquipe = (m) => { const a = arteFormaReino(m); return a && !/\/02\.png$/.test(a) ? { arte: a } : null; };
     const arteCatalogoEquipe = (m) => {
-        const forma = formaCatalogoEquipe(m);
+      if (sementilF1(m)) return perfilSementilF1();
+      const forma = formaCatalogoEquipe(m);
       return forma ? IMG(forma.arte) : arteDe(m);
     };
     const col = visiveis.map((m) => {
@@ -1286,7 +1291,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       const tier = tierDaUnidade(m), est = estrelasDaUnidade(m);
       return `<div class="mini eq-col${sel ? ' em-foco' : ''}" style="--eq-card-tier:${corMolduraDoTier(tier)}">
         <button class="eq-col-focus" data-eq-foco="${esc(m.uid)}" aria-label="Selecionar ${esc(m.especie)}" aria-pressed="${sel ? 'true' : 'false'}">
-        <div class="eq-retrato" data-eq-centro${attrsPalcoBrilhante(m)}><img src="${esc(sementilF1(m) || formaCatalogoEquipe(m) ? arteCatalogoEquipe(m) : (retratoEquipe(m.especie) ? IMG(retratoEquipe(m.especie)) : arteCatalogoEquipe(m)))}" alt="" loading="lazy"></div>
+        <div class="eq-retrato" data-eq-centro${attrsPalcoBrilhante(m)}><img src="${esc(sementilF1(m) || formaCatalogoEquipe(m) ? arteCatalogoEquipe(m) : (retratoEquipe(m.especie) ? IMG(retratoEquipe(m.especie)) : arteCatalogoEquipe(m)))}" alt="" loading="lazy"${espelhoSementilF1(m)}></div>
         <span class="eq-roster-info"><b style="color:${apresentacaoElemento(m.elemento || ELEMENTO_DA_ESPECIE[m.especie]).cor}">${esc(m.especie)}</b><small>${marcaElemento(m.elemento || ELEMENTO_DA_ESPECIE[m.especie])}</small><small>Nv.${m.nivel || 1} · <span style="color:${COR_TIER[tier] || '#cbd5e1'}">T${tier}</span> · ${badgeEstrelas(est, true)}</small></span>
         </button><button class="btn-sec eq-col-ficha" data-ficha-abrir="${m.uid}" aria-label="Abrir ficha de ${esc(m.especie)}">Ficha</button>
       </div>`;
@@ -1294,7 +1299,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     const ff = emFoco ? fichaOnirico(emFoco, save()) : null;
     const xpNoNivel = ff ? Math.max(0, Math.min(xpPara(ff.nivel), ff.xp - xpTotal(ff.nivel))) : 0;
     const ladoFoco = !emFoco ? null : sementilF1(emFoco)
-      ? { src: IMG(ARTE_PERFIL_SEMENTIL_F1), espelhar: true } : arteLadoEquipe(emFoco, arteCatalogoEquipe(emFoco));
+      ? { src: arteCatalogoEquipe(emFoco), espelhar: true } : arteLadoEquipe(emFoco, arteCatalogoEquipe(emFoco));
     const tema = temaDeEquipe(ff?.elemento);
     const rel = emFoco ? reliquiasDe(save()) : null;
     const pecas = emFoco ? Object.values(PARTES_RELIQUIA).map((p) => {
