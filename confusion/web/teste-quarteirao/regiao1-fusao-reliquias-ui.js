@@ -17,6 +17,28 @@ const arte = (it, rar = it?.raridade) => {
 };
 const blocoPrevia = (titulo, texto, it, rar) => `${arte(it, rar)}<div><span class="rf-eyebrow">Resultado da Forja</span><strong>${esc(titulo)}</strong><small>${esc(texto)}</small></div>`;
 
+// A prévia usa o mesmo reforço e a mesma preparação da Mini, só numa cópia.
+export function previaLoteReforcoNaMini(save, membro, id, plano, antes = previaEquipamentoMini(save, membro)) {
+  const item = save.idle?.reliquias?.bolsa?.find(x => x.id === id);
+  if (!antes || plano?.ouro == null || !item ||
+      save.idle.reliquias.equipadas?.[membro.uid]?.[item.parte] !== id) return null;
+  const copia = structuredClone(save);
+  // Mesmo sem saldo, é útil saber o que o lote ofereceria; o custo real é intacto.
+  copia.recompensas = { ...copia.recompensas, gold: plano.ouro };
+  if (!reforcarReliquiaLote(copia, id, plano.qtd).ok) return null;
+  const depois = previaEquipamentoMini(copia, membro);
+  if (!depois) return null;
+  return Object.fromEntries(['hp', 'atk', 'def'].map(k => [k, depois[k].total - antes[k].total]));
+}
+
+const impactoReforco = delta => {
+  const rotulos = { hp: 'HP', atk: 'ATQ', def: 'DEF' };
+  const valores = Object.entries(delta).filter(([, n]) => n !== 0)
+    .map(([k, n]) => `${rotulos[k]} ${n > 0 ? '+' : ''}${n}`);
+  if (!valores.length) return 'Não muda HP, ATQ nem DEF na Mini.';
+  return valores.join(' · ') + (delta.hp === 0 ? ' · HP sem mudança' : '');
+};
+
 function montarReforcoNaForja(dlg, { save, salvar, render, getSave, reforco }) {
   const { id, uid, fmtAttr, origem } = reforco;
   const encontrar = () => {
@@ -57,15 +79,18 @@ function montarReforcoNaForja(dlg, { save, salvar, render, getSave, reforco }) {
     peca.innerHTML = `${arte(item)}<div><span class="rf-eyebrow">Relíquia selecionada</span><strong>${esc(nome)}</strong><small>${esc(nomes[item.raridade] || item.raridade)} · ${esc(descrever(item))}</small></div>`;
     const lotes = LOTES_REFORCO.map(n => {
       const plano = planoReforco(save, id, n);
-      return `<button type="button" data-rf-ref-lote="${n}" ${plano.ouro == null ? 'disabled' : ''} title="${esc(plano.motivo || 'Fortalecer relíquia')}">+${n}${plano.ouro == null ? '' : ` · ${plano.ouro.toLocaleString('pt-BR')} ouro`}</button>`;
+      const delta = previaLoteReforcoNaMini(save, membro, id, plano, efetivo);
+      const detalheId = `rf-ref-impacto-${n}`;
+      return `<div class="rf-ref-lote"><button type="button" data-rf-ref-lote="${n}" ${delta ? `aria-describedby="${detalheId}"` : ''} ${plano.ouro == null ? 'disabled' : ''} title="${esc(plano.motivo || 'Fortalecer relíquia')}">+${n}${plano.ouro == null ? '' : ` · ${plano.ouro.toLocaleString('pt-BR')} ouro`}</button>
+        ${delta ? `<small id="${detalheId}" data-rf-ref-impacto="${n}">${esc(impactoReforco(delta))}</small>` : ''}</div>`;
     }).join('');
     opcoes.innerHTML = `
       <h3>Melhorar ${esc(nome)}</h3>
       <p data-rf-ref-atual>Atributo atual: ${esc(fmtAttr(attr, valorPrincipalReliquia(item)))}</p>
       <p data-rf-ref-previa>${esc(proximo)}</p>
       <p data-rf-ref-saldo>Saldo: ${(Number(save.recompensas?.gold) || 0).toLocaleString('pt-BR')} ouro</p>
-      <div class="rf-recipe" role="group" aria-label="Lotes de reforço">${lotes}</div>
-      ${efetivo ? `<p data-rf-ref-onirico>Na Mini, ${esc(membro.especie)}: HP ${efetivo.hp.total} · ATQ ${efetivo.atk.total} · DEF ${efetivo.def.total}</p>` : ''}`;
+      ${efetivo ? `<p data-rf-ref-onirico>Na Mini, ${esc(membro.especie)}: HP ${efetivo.hp.total} · ATQ ${efetivo.atk.total} · DEF ${efetivo.def.total}</p>` : '<p>Equipe esta peça para ver o impacto no Onírico.</p>'}
+      <div class="rf-recipe rf-ref-lotes" role="group" aria-label="Lotes de reforço">${lotes}</div>`;
   }
   dlg.addEventListener('click', e => {
     const botao = e.target.closest('button');
@@ -114,6 +139,9 @@ export function abrirFusaoReliquias({ save, salvar, render, getSave = () => save
     #rel-fusao-dialog [data-rf-ref-opcoes]{display:grid;gap:8px}
     #rel-fusao-dialog [data-rf-ref-opcoes] h3{margin:0;color:#ffe2b9}
     #rel-fusao-dialog .rf-recipe{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-weight:700}
+    #rel-fusao-dialog .rf-ref-lotes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(120px,100%),1fr));align-items:start}
+    #rel-fusao-dialog .rf-ref-lote{display:grid;gap:4px;min-width:0}
+    #rel-fusao-dialog [data-rf-ref-impacto]{color:#ffdcab;font-weight:600;line-height:1.25}
     #rel-fusao-dialog .rf-note{font-size:12px;color:#eccebd;text-shadow:0 1px 4px #000}
     #rel-fusao-dialog button,#rel-fusao-dialog select{min-height:44px;max-width:100%;padding:5px 12px;border:1px solid #ac7659;border-radius:8px;background:#38202a;color:#fff1df;font:inherit;cursor:pointer}
     #rel-fusao-dialog button:disabled{opacity:.48;cursor:not-allowed}

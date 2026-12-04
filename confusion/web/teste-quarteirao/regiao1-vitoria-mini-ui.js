@@ -1,5 +1,5 @@
 import { botaoBauMini } from './regiao1-bau-mini-ui.js';
-import { apresentacaoElemento } from './regiao1-icone-elemento.js';
+import { apresentacoesElementos } from './regiao1-icone-elemento.js';
 import { infoClasse } from './regiao1-progressao.js';
 
 export const CSS_VITORIA_MINI = `
@@ -102,14 +102,15 @@ export function renderParticipantesMini({ estatisticas, rapida, venceu, esc }) {
   return `<section class="rb-sec" aria-label="Oníricos da batalha">${titulo}<ul class="rb-mini-lista">${participantes.map((participante) => {
     const { s } = participante;
     const classe = s.classe ? infoClasse(s.classe)?.nome : null;
-    const tipo = s.elemento ? apresentacaoElemento(s.elemento) : null;
+    const tipos = apresentacoesElementos(s.elemento, s.elementoSecundario);
+    const rotuloTipos = tipos.map((tipo) => esc(tipo.nome)).join(' / ');
     const brilhante = s.brilhante === true;
     const selo = participante === mvp ? '<span class="rb-mini-mvp" data-rb-mvp>MVP</span>' : '';
     const caido = !rapida && s.derrotadoNoFim === true
       ? '<span class="rb-mini-caido" data-rb-caido title="Terminou a batalha sem HP">Caiu</span>' : '';
     return `<li class="rb-mini-membro" data-rb-participante="${esc(s.id)}">
       <span class="rb-mini-nome">${s.arte ? `<img src="${esc(s.arte)}" alt="" onerror="this.remove()">` : ''}<span class="rb-mini-identidade">${selo}<b>${esc(s.nome)}</b>${classe ? `<small class="rb-mini-classe">${esc(classe)}</small>` : ''}${caido}</span></span>
-      ${tipo || brilhante ? `<span class="rb-mini-elemento"${tipo ? ` style="--rb-mini-elemento:${esc(tipo.cor)}"` : ''}><span>${tipo ? esc(tipo.nome) : ''}</span>${brilhante ? '<span class="rb-mini-brilhante" role="img" aria-label="Brilhante" title="Brilhante">★</span>' : ''}</span>` : ''}
+      ${tipos.length || brilhante ? `<span class="rb-mini-elemento"${tipos[0] ? ` style="--rb-mini-elemento:${esc(tipos[0].cor)}"` : ''}><span>${rotuloTipos}</span>${brilhante ? '<span class="rb-mini-brilhante" role="img" aria-label="Brilhante" title="Brilhante">★</span>' : ''}</span>` : ''}
       ${metrica(s, 'danoHp', 'Dano (HP)')}${metrica(s, 'hpRecuperado', 'Cura efetiva', 'cura')}${metrica(s, 'escudoAbsorvido', 'Escudo')}
     </li>`;
   }).join('')}</ul>${dica}</section>`;
