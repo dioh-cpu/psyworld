@@ -1,3 +1,5 @@
+import { renderizarPainelMissoes, tratarCliqueMissoes } from './regiao1-missoes-ui.js';
+import { avisosAcoes } from './regiao1-avisos-acoes.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
@@ -5,7 +7,7 @@ import {
   missoesDe,
   CATALOGO_MARCOS,
   listarParalelasCapitulo,
-  iniciarParalela,
+  iniciarParalela, resgatarPremioParalela, registrarAvisosParalelas,
   avancarEtapaParalela,
   resgatarReliquiaMareNasRedes,
   registrarMarco,
@@ -53,25 +55,29 @@ test('Missões paralelas: 20 por capítulo (240 total), diálogo + batalhas, rel
   assert.equal(listaCap2[0].titulo, 'O apicultor desaparecido');
   assert.equal(listaCap2[1].titulo, 'Resina nas Cristas');
   assert.equal(listaCap2[2].titulo, 'O sino de bronze');
-  assert.equal(listaCap2.slice(0, 3).every((p) => p.estado === 'disponivel'), true);
+  assert.equal(listaCap2.slice(0, 3).every((p) => p.estado === 'ativa' && p.etapaAtual.tipo === 'batalha'), true);
   assert.ok(listaCap2.every((p) => Boolean(p.titulo && p.objetivo && p.faseRequisitoId)));
 
   // Executa as 3 paralelas principais do Cap 2: derrota não avança, diálogo + vitórias avançam, paga uma única vez
   for (const p of listaCap2.slice(0, 3)) {
     const ini = iniciarParalela(s, p.id);
     assert.equal(ini.ok, true);
-    assert.equal(ini.etapaAtual.tipo, 'dialogo');
-    assert.equal(avancarEtapaParalela(s, p.id).ok, true); // -> batalha 1
+    assert.equal(ini.etapaAtual.tipo, 'batalha');
+    assert.equal(resgatarPremioParalela(s, p.id).ok, false);
     assert.equal(avancarEtapaParalela(s, p.id, { fim: 'derrota' }).ok, false);
     for (let k = 1; k < p.etapas.length; k++) {
       const r = avancarEtapaParalela(s, p.id, { fim: 'vitoria' });
       assert.equal(r.ok, true);
       if (k === p.etapas.length - 1) {
-        assert.equal(r.concluida, true);
-        assert.equal(r.premios.diamantes, 30);
-        assert.equal(r.premios.reliquia.raridade, 'rara');
+        assert.equal(r.premioPronto, true);
+        assert.equal(r.premios, undefined);
+        const resgate = resgatarPremioParalela(s, p.id);
+        assert.equal(resgate.concluida, true);
+        assert.equal(resgate.premios.diamantes, 30);
+        assert.equal(resgate.premios.reliquia.raridade, 'rara');
+        assert.equal(resgatarPremioParalela(s, p.id).jaConcluida, true);
         assert.ok(s.idle.missoes.titulos[p.recompensa.tituloPerfil]);
-        if (p.id === 'par_2_3') assert.ok(r.premios.enfeiteLiberado);
+        if (p.id === 'par_2_3') assert.ok(resgate.premios.enfeiteLiberado);
       }
     }
     assert.equal(avancarEtapaParalela(s, p.id, { fim: 'vitoria' }).ok, false);
@@ -148,7 +154,7 @@ test('Treino conta uma subida real de Onírico por poção e vitória, nunca rec
   assert.ok(concluirFaseCampanhaMini(s,'1-1',win,op).jaPago);
   assert.equal(acao(),3);
   const antes = structuredClone(s.recompensas);
-  assert.equal(avancarEtapaParalela(s,'par_1_5').etapaAtual.tipo,'batalha');
+  assert.equal(listarParalelasCapitulo(s,1).find(p => p.id === 'par_1_5').etapaAtual.tipo,'batalha');
   assert.deepEqual(s.recompensas,antes);
 });
 
@@ -178,7 +184,7 @@ test('Chamado conta pelo resultado real no Permanente, inclui grátis/tutorial s
   assert.equal(invocarMultiplo(s,1,() => 0.24).qtd,1);
   assert.equal(acao(),11);
   const antes = structuredClone(s.recompensas);
-  assert.equal(avancarEtapaParalela(s,'par_1_9').etapaAtual.tipo,'batalha');
+  assert.equal(listarParalelasCapitulo(s,1).find(p => p.id === 'par_1_9').etapaAtual.tipo,'batalha');
   assert.deepEqual(s.recompensas,antes);
   s.idle.missoes.paralelasConcluidas.par_1_9 = true;
   assert.equal(avancarEtapaParalela(s,'par_1_9').jaConcluida,true);
@@ -193,8 +199,9 @@ test('Maré nas Redes guarda só a relíquia com bolsa cheia, persiste e permite
   s.idle.campanhaMini.fases['1-3'] = { vencida: true };
   const p = listarParalelasCapitulo(s, 1).find(x => x.id === 'par_1_1');
   iniciarParalela(s, p.id);
-  for (const etapa of p.etapas.slice(0,-1)) assert.ok(avancarEtapaParalela(s,p.id,{venceu:true}).ok);
-  const r = avancarEtapaParalela(s,p.id,{venceu:true});
+  for (const etapa of p.etapas.filter(e => e.tipo === 'batalha')) assert.ok(avancarEtapaParalela(s,p.id,{venceu:true},{etapaEsperada:etapa.id}).ok);
+  assert.equal(s.recompensas.diamantes, 0);
+  const r = resgatarPremioParalela(s,p.id);
   assert.equal(r.premios.reliquiaPendente,true);
   assert.equal(r.premios.reliquia,null);
   assert.equal(s.recompensas.diamantes,30);
@@ -290,17 +297,17 @@ test('Saves antigos conservam os tickets e não reabrem marcos de 30★ já cole
   assert.equal(expDe(r).tickets,24);
 });
 
-test('Forja aceita só reforços reais após aceitar; preserva etapas antigas e pagamento único', () => {
+test('Forja usa só reforços reais após desbloqueio; preserva etapa legada e prêmio único', () => {
   const s = novoSave(), id = 'par_1_4';
   const abrir = save => listarParalelasCapitulo(save, 1).find(p => p.id === id);
   assert.equal(iniciarParalela(s, id).ok, false);
-  s.idle.campanhaMini.fases['1-1'] = { vencida: true, estrelas: 3 };
   const rel = concederReliquia(s, { elemento: 'fogo', raridade: 'rara', rng: () => 0.1 }).reliquia;
   s.recompensas.gold = 100_000;
   reliquiasDe(s).poReforco = 100_000;
   for (let n = 0; n < 5; n++) assert.equal(reforcarReliquia(s, rel.id).ok, true);
-  assert.equal(avancarEtapaParalela(s, id).ok, false); // não aceita silenciosamente pelo botão
-  assert.equal(iniciarParalela(s, id).progressoAcao, 0);
+  s.idle.campanhaMini.fases['1-1'] = { vencida: true, estrelas: 3 };
+  registrarMarco(s, 'campanha_fase', { faseId:'1-1', capitulo:1 });
+  assert.equal(abrir(s).progressoAcao, 0);
   assert.equal(abrir(s).etapaAtual.texto, 'Fortalecer relíquias 5 vezes');
   assert.equal(abrir(s).acaoPronta, false);
   assert.equal(abrir(s).acaoHistoricoLegado, false);
@@ -312,19 +319,18 @@ test('Forja aceita só reforços reais após aceitar; preserva etapas antigas e 
   assert.equal(abrir(rest).progressoAcao, 1);
   assert.equal(iniciarParalela(rest, id).progressoAcao, 1); // reabrir não redefine início
   for (let n = 0; n < 4; n++) assert.equal(reforcarReliquia(rest, rel.id).ok, true);
-  assert.equal(abrir(rest).acaoPronta, true);
-  assert.equal(avancarEtapaParalela(rest, id).etapaAtual.tipo, 'batalha');
+  assert.equal(abrir(rest).etapaAtual.tipo, 'batalha');
   assert.equal(avancarEtapaParalela(rest, id).ok, false);
-  assert.equal(avancarEtapaParalela(rest, id, { venceu: true }).concluida, true);
+  assert.equal(avancarEtapaParalela(rest, id, { venceu: true }).premioPronto, true);
+  assert.equal(resgatarPremioParalela(rest, id).concluida, true);
   assert.equal(avancarEtapaParalela(rest, id, { venceu: true }).jaConcluida, true);
   delete missoesDe(s).paralelasInicioAcao[id]; // save anterior ao snapshot por missão
   rest = desserializarEstado(serializarEstado(s));
-  assert.equal(abrir(rest).acaoHistoricoLegado, true);
-  assert.equal(abrir(rest).progressoAcao, 5);
-  assert.equal(abrir(rest).acaoPronta, true);
+  assert.equal(abrir(rest).etapaAtual.tipo, 'batalha'); // save legado mantém contagem acumulada
+  assert.equal(abrir(rest).premioPronto, false);
 });
 
-test('Marcha usa só vitórias jogadas no próprio capítulo após aceitar, com derrota/repetição idêntica excluídas', () => {
+test('Marcha usa só vitórias jogadas no próprio capítulo após desbloquear, com derrota/repetição idêntica excluídas', () => {
   let s = novoSave();
   const id = 'par_1_6';
   s.idle.campanhaMini.fases['1-2'] = { vencida: true };
@@ -340,7 +346,7 @@ test('Marcha usa só vitórias jogadas no próprio capítulo após aceitar, com 
   assert.ok(concluirFaseCampanhaMini(s, '1-1', win, op).jaPago);
   assert.equal(avancarEtapaParalela(s, id).progresso, 1);
   assert.ok(concluirFaseCampanhaMini(s, '1-1', win, { batalhaId: 'win2' }).venceu);
-  assert.equal(avancarEtapaParalela(s, id).etapaAtual.tipo, 'batalha');
+  assert.equal(listarParalelasCapitulo(s, 1).find(p=>p.id === id).etapaAtual.tipo, 'batalha');
 });
 
 test('Vitórias reais na Torre e no Calabouço cumprem Ascensão e Caça, sem contar derrota nem duplicata', () => {
@@ -361,9 +367,9 @@ test('Vitórias reais na Torre e no Calabouço cumprem Ascensão e Caça, sem co
     assert.ok(concluirAndarTorreElemental(s, 'chama', n, { venceu: true }, op).jaPago);
     if (n === 1) assert.equal(avancarEtapaParalela(s, torre).progresso, 1);
   }
-  assert.equal(avancarEtapaParalela(s, torre).etapaAtual.tipo, 'batalha');
+  assert.equal(listarParalelasCapitulo(s, 1).find(p=>p.id === torre).etapaAtual.tipo, 'batalha');
   assert.ok(concluirCalaboucoNivel(s, 'forja-rubra', 1, { venceu: true }, { batalhaId: 'calabouco-1' }).venceu);
-  assert.equal(avancarEtapaParalela(s, caca).etapaAtual.tipo, 'batalha');
+  assert.equal(listarParalelasCapitulo(s, 1).find(p=>p.id === caca).etapaAtual.tipo, 'batalha');
 });
 
 test('Maré vincula vitória aos Batedores ou à Guarda; replay, derrota e recarga não antecipam o saque', () => {
@@ -371,7 +377,7 @@ test('Maré vincula vitória aos Batedores ou à Guarda; replay, derrota e recar
   s.idle.campanhaMini.fases['1-3'] = { vencida: true };
   const id = 'par_1_1', rels = () => reliquiasDe(s).bolsa.filter(x => x.fonte === `par:${id}`);
   assert.ok(iniciarParalela(s, id).ok);
-  assert.ok(avancarEtapaParalela(s, id).ok);
+  assert.equal(avancarEtapaParalela(s, id).ok, false);
   assert.equal(rels().length,0);
   assert.equal(resgatarReliquiaMareNasRedes(s).ok,false);
   assert.equal(avancarEtapaParalela(s,id,{venceu:false},{etapaEsperada:'b1'}).ok,false);
@@ -385,8 +391,14 @@ test('Maré vincula vitória aos Batedores ou à Guarda; replay, derrota e recar
   assert.equal(rels().length,0);
   assert.equal(s.recompensas.diamantes,0);
   const r2 = avancarEtapaParalela(s,id,{venceu:true},{etapaEsperada:'b2'});
-  assert.equal(r2.premios.diamantes,30);
-  assert.equal(r2.premios.reliquia.raridade,'rara');
+  assert.equal(r2.premioPronto,true);
+  assert.equal(rels().length,0);
+  assert.equal(s.recompensas.diamantes,0);
+  const aindaPronta = desserializarEstado(serializarEstado(s));
+  assert.equal(listarParalelasCapitulo(aindaPronta,1).find(p=>p.id === id).premioPronto,true);
+  const premio = resgatarPremioParalela(s,id).premios;
+  assert.equal(premio.diamantes,30);
+  assert.equal(premio.reliquia.raridade,'rara');
   assert.equal(rels().length,1);
   assert.equal(avancarEtapaParalela(s,id,{venceu:true},{etapaEsperada:'b2'}).jaConcluida,true);
   assert.equal(resgatarReliquiaMareNasRedes(s).ok,false);
@@ -456,4 +468,50 @@ test('Save antigo que resgatou aos 100 mantém saldo e só recebe o próximo mar
   assert.equal(m.premio.ticketsPermanentes, 10);
   assert.equal(coletarMarco(salvo, m.id).ok, true);
   assert.equal(expDe(salvo).tickets, 15);
+});
+
+test('Mini libera uma secundária e avisa cada etapa uma vez; painel e save mantêm o resgate manual', () => {
+  const id = 'par_1_1';
+  const s = novoSave();
+  s.idle.campanhaMini.fases['1-2'] = { vencida:true };
+  const eventos = [];
+  registrarAvisosParalelas((dono, transicoes) => {
+    assert.equal(dono,s);
+    eventos.push(...transicoes.filter(x=>x.id===id).map(x=>x.tipo));
+  });
+  try {
+    assert.equal(resgatarPremioParalela(s,id).ok,false);
+    const opt = { batalhaId:'libera-secundaria' };
+    const vitoria = { fim:'vitoria', aliados:[{ hp:10, classe:'guerreiro', elemento:'fogo' }] };
+    concluirFaseCampanhaMini(s,'1-3',vitoria,opt);
+    assert.deepEqual(eventos,['batalha']);
+    assert.ok(concluirFaseCampanhaMini(s,'1-3',vitoria,opt).jaPago);
+    let html = renderizarPainelMissoes(s,1,{ st:{ selId:id } });
+    assert.match(html,/Batalha disponível/);
+    assert.match(html,/data-mis-par-lutar="par_1_1"/);
+    assert.doesNotMatch(html,/Validar objetivo|Aceitar todas|data-mis-par-iniciar|data-mis-par-avancar/);
+    assert.equal(avisosAcoes(s).secundarias,true);
+
+    const antes = structuredClone(s.recompensas);
+    assert.ok(avancarEtapaParalela(s,id,{venceu:true},{etapaEsperada:'b1'}).ok);
+    assert.ok(avancarEtapaParalela(s,id,{venceu:true},{etapaEsperada:'b1'}).etapaAlterada);
+    assert.ok(avancarEtapaParalela(s,id,{venceu:true},{etapaEsperada:'b2'}).premioPronto);
+    assert.equal(avancarEtapaParalela(s,id,{venceu:true},{etapaEsperada:'b2'}).ok,false);
+    assert.deepEqual(eventos,['batalha','batalha','premio']);
+    assert.deepEqual(s.recompensas,antes);
+
+    const rec = desserializarEstado(serializarEstado(s));
+    assert.equal(validateSave({ game:'confusion-waves', regiao1:JSON.parse(serializarEstado(rec)), conta:rec.conta }).ok,true);
+    html = renderizarPainelMissoes(rec,1,{ st:{ selId:id } });
+    assert.match(html,/data-mis-par-resgatar="par_1_1"/);
+    assert.equal(avisosAcoes(rec).secundarias,true);
+    assert.deepEqual(eventos,['batalha','batalha','premio']); // consultar ou recarregar não avisa de novo
+    let salvos=0;
+    const deps={save:rec,salvar:()=>salvos++,mostrarToast:()=>{},render:()=>{}};
+    assert.ok(tratarCliqueMissoes({misParResgatar:id},deps));
+    assert.ok(tratarCliqueMissoes({misParResgatar:id},deps));
+    assert.equal(salvos,1);
+    assert.equal(rec.recompensas.diamantes, antes.diamantes+30);
+    assert.doesNotMatch(renderizarPainelMissoes(rec,1,{st:{selId:id}}),/data-mis-par-resgatar="par_1_1"/);
+  } finally { registrarAvisosParalelas(null); }
 });

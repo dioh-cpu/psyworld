@@ -36,7 +36,7 @@ import { BOSSES_REGIAO1 } from './regiao1-estado.js';
 import { CHEFES_REVANCHE_CATALOGO, statusRevancheChefe, iniciarRevancheChefe, concluirRevancheChefe, previsaoCraftChefe, craftarChefe, bonusCategoriaPoder } from './regiao1-revanche-regras.js';
 import { essenciasDe, ESSENCIAS_PARES } from './regiao1-campanha-mini-regras.js';
 import { consultarEvolucaoForma } from './regiao1-regras-sonho.js';
-import { renderizarPainelMissoes, tratarCliqueMissoes } from './regiao1-missoes-ui.js';
+import { conectarAvisosParalelas, renderizarPainelMissoes, tratarCliqueMissoes } from './regiao1-missoes-ui.js';
 import { CSS_MISSOES_NORMAIS, renderizarMissoesNormais, planoMissoesNormais } from './regiao1-missoes-normais-ui.js';
 import { renderizarPainelTorres, tratarCliqueTorres } from './regiao1-torres-ui.js';
 import { renderResultadoPermanente } from './regiao1-invocacao-resultado-ui.js';
@@ -121,6 +121,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
   const save = () => getSave();
   const exp = () => R.expDe(save());
   const fab = () => R.fabEstado(save());
+  conectarAvisosParalelas(getSave);
 
   // ---------- Caçadas: mapas exclusivos reaproveitando arte e máscara de um mapa existente ----------
   for (const c of CACADAS) {
@@ -2169,7 +2170,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       return;
     }
     if (tratarCliqueMissoes(d, {
-      save: save(), salvar, mostrarToast, render, tela, batalhaBloqueando,
+      save: save(), getSave, salvar, mostrarToast, render, tela, batalhaBloqueando,
       aliadosDoSave: aliadosAtuais,
       setCapParalela: (n) => { capParalela = n; missoesUi.selId = null; },
       capParalela,
