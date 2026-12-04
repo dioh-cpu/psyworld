@@ -54,3 +54,19 @@ test('prévia deduplica o chefe repetido e preserva elementos especiais', () => 
   assert.match(html, /Chefe de teste · Noturno.*Vulnerável a Diurno, Noturno/);
   assert.match(html, /Chefe Fada · Fada.*Vulnerável a Veneno, Aço/);
 });
+
+test('prévia mostra as duas tipagens e não recomenda uma fraqueza cancelada pela outra', () => {
+  const fase = { id:'dupla', nivel:18, capitulo:1, desbloqueada:true, ondas:[
+    [['Hortigão', 18, 'planta', { chefe:true, nome:'Hortigão de teste' }]],
+    [['Riscoar', 10, 'voador']],
+  ] };
+  const { ondas, ataques, chefes } = previaFase(fase);
+  assert.equal(ondas[0][0].elementoSecundario, 'agua');
+  assert.equal(ondas[1][0].elementoSecundario, 'fogo');
+  assert.equal(ataques.some(({ ataque }) => ataque === 'fogo'), false);
+  assert.deepEqual(ataques.find(({ ataque }) => ataque === 'pedra')?.contra, ['voador/fogo']);
+  assert.equal(chefes[0].fraquezas.includes('fogo'), false);
+  const html = renderPreviaFase(fase);
+  assert.match(html, /Hortigão de teste · Planta \/ Água/);
+  assert.match(html, /Voador \/ Fogo/);
+});

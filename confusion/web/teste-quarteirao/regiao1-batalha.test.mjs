@@ -182,3 +182,76 @@ test('chefes da Região 2 com elementos do Reino 2 e kits próprios', async () =
   for (const nome of Object.keys(H.KITS_CHEFES)) for (const h of H.KITS_CHEFES[nome]) { assert.ok(!ids.has(h.id), h.id); ids.add(h.id); }
   for (const c of CHEFES_REGIAO) { assert.equal(H.kitDe(c.nome)[0].elemento, c.elemento); assert.equal(CHEFE_POR_NOME[c.nome].furia, 0.5); }
 });
+
+test('dupla tipagem sai do catálogo atual nos dois lados, sem precisar migrar save', () => {
+  const casos = [
+    ['Brasinha', 'fogo', undefined], ['Lavândria', 'inseto', 'fada'],
+    ['Hortigão', 'planta', 'agua'], ['Riscoar', 'voador', 'fogo'], ['Vaelirion', 'agua', 'dragao'],
+    ['Manguito', 'planta', 'terra'], ['Hortinha', 'agua', 'planta'], ['Musguito', 'veneno', 'planta'],
+  ];
+  for (const [especie, elemento, segundo] of casos) {
+    for (const lado of ['a', 'i']) {
+      const unidade = u('u', especie, lado);
+      assert.deepEqual([unidade.elemento, unidade.elementoSecundario], [elemento, segundo], especie);
+    }
+  }
+  // Configuração explícita do encontro pode conservar seu tipo primário sem repetir o secundário.
+  assert.equal(M.criarUnidade({ id: 'h', especie: 'Hortigão', nivel: 10, lado: 'i', elemento: 'agua' }).elementoSecundario, undefined);
+});
+
+const danoControlado = (especieA, especieD, lado, { elemento, idx } = {}) => {
+  const atacante = M.criarUnidade({ id: 'at', especie: especieA, nivel: 11, lado, elemento });
+  const defensor = u('df', especieD, lado === 'a' ? 'i' : 'a');
+  atacante.atk = 100;
+  atacante.velocidadeNivel = 100;
+  defensor.hp = defensor.hpMax = 1000;
+  defensor.def = 0;
+  const b = M.criarBatalha(lado === 'a' ? [atacante] : [defensor], lado === 'a' ? [defensor] : [atacante], { campanhaMini: true });
+  assert.equal(M.atorAtual(b).id, atacante.id);
+  M.executar(b, { tipo: idx == null ? 'atacar' : 'habilidade', idx, alvo: defensor.id }, () => 0.5);
+  assert.equal(b.evento.alvos[0].valor, 1000 - defensor.hp);
+  return b.evento.alvos[0].valor;
+};
+
+test('dano da Mini combina as duas defesas: cancela, acumula fraqueza ou acumula resistência dos dois lados', () => {
+  for (const lado of ['a', 'i']) {
+    assert.equal(danoControlado('Brasinha', 'Hortigão', lado), 99); // Fogo 2 × 0,5
+    assert.equal(danoControlado('Brasinha', 'Sementil', lado), 199); // Fogo 2, mono
+    assert.equal(danoControlado('Tatuveludo', 'Riscoar', lado, { elemento: 'pedra' }), 399); // Pedra 2 × 2
+    assert.equal(danoControlado('Gotalume', 'Vaelirion', lado), 24); // Água 0,5 × 0,5
+    assert.equal(danoControlado('Gotalume', 'Brasinha', lado), 199); // Água 2, mono
+    assert.equal(danoControlado('Tatuveludo', 'Lavândria', lado, { elemento: 'dragao' }), 2); // Fada zera multiplicador; piso existente do motor
+    assert.equal(danoControlado('Tatuveludo', 'Riscoar', lado, { elemento: 'terra' }), 2); // Voador zera multiplicador
+  }
+  assert.equal(M.multiplicadorElementalDeCombate({ elemento: 'fogo' }, { elemento: 'planta', elementoSecundario: 'planta' }), 2);
+  assert.equal(M.multiplicadorElementalDeCombate({ elemento: 'luz' }, { elemento: 'trevas', elementoSecundario: 'planta' }), 2);
+  assert.equal(M.multiplicadorElementalDeCombate({ elemento: 'luz' }, { elemento: 'neutro', elementoSecundario: 'planta' }), 1);
+});
+
+test('habilidade existente de Hortinha usa Planta; ataques normais continuam Água e kits mono legados são preservados', () => {
+  for (const lado of ['a', 'i']) {
+    const hab = u('h', 'Hortinha', lado, 11).kit[0];
+    assert.equal(hab.elemento, 'planta');
+    assert.equal(danoControlado('Hortinha', 'Gotalume', lado), 49);
+    assert.equal(danoControlado('Hortinha', 'Gotalume', lado, { idx: 0 }), Math.round(100 * hab.mult * 2 - 0.55));
+    const golpe = u('g', 'Uivaneve', lado, 11).kit[0];
+    assert.equal(golpe.elemento, 'agua'); // O rótulo legado não altera a lógica mono anterior, de Gelo.
+    assert.equal(danoControlado('Uivaneve', 'Sementil', lado, { idx: 0 }), Math.round(100 * golpe.mult * 2 - 0.55));
+  }
+});
+
+test('a IA tática da Mini prevê a mesma dupla tipagem aplicada no golpe real', () => {
+  const inimigo = u('i', 'Brasinha', 'i', 11);
+  const duplo = u('d', 'Hortigão', 'a'), mono = u('m', 'Sementil', 'a');
+  inimigo.atk = 100;
+  inimigo.kit = [{ tipo: 'dano', alvo: 'um', mult: 1, cd: 2, elemento: 'fogo' }];
+  inimigo.cd = [0];
+  for (const a of [duplo, mono]) { a.hpMax = a.hp = 500; a.def = 0; }
+  const b = M.criarBatalha([duplo, mono], [inimigo], { campanhaMini: true });
+  assert.equal(M.atorAtual(b).id, inimigo.id);
+  const acao = M.decidir(b, inimigo, () => 0.05);
+  assert.equal(acao.alvo, mono.id);
+  M.executar(b, acao, () => 0.5);
+  assert.equal(mono.hp, 301);
+  assert.equal(duplo.hp, 500);
+});

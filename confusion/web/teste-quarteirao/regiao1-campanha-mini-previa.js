@@ -1,11 +1,15 @@
-import { ELEMENTOS, NOME_ELEMENTO, multElemento } from '../core.js';
-import { ELEMENTO_DA_ESPECIE } from '../species.js';
+import { ELEMENTOS, NOME_ELEMENTO } from '../core.js';
+import { ELEMENTO_DA_ESPECIE, ESPECIES } from '../species.js';
+import { multiplicadorElementalDeCombate } from './regiao1-estrategia-regras.js';
 import { medirSilhuetaDaArte, retratoDoEncontro } from './regiao1-batalha-tela.js';
 import { CHEFES_R2 } from './regiao2-altos-ambar.js';
 const RETRATOS_CHEFES_R2 = new Map(Object.values(CHEFES_R2).map(({ nome, sprite }) => [nome, sprite.replace(/^([.][.]\/)+/, '')]));
 
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const nomeEl = (el) => NOME_ELEMENTO[el] || 'Normal';
+const chaveTipos = ({ elemento, elementoSecundario }) => elementoSecundario ? `${elemento}/${elementoSecundario}` : elemento;
+const nomeTipos = (tipos) => tipos.split('/').map(nomeEl).join(' / ');
+const multContra = (elemento, alvo) => multiplicadorElementalDeCombate({ elemento }, alvo);
 
 export function enquadrarRetratoPrevia(img) {
   medirSilhuetaDaArte(img);
@@ -17,22 +21,24 @@ export function previaFase(fase) {
   const ondas = listas.map((grupo) => grupo.slice(0, 6).map(([especie, nivel, el, op = {}]) => {
     const f = retratoDoEncontro(especie, nivel, op, fase.capitulo, true);
     const elemento = (!f.substituido && el) || ELEMENTO_DA_ESPECIE[f.especie] || 'neutro';
-    return { nome: f.nome, nivel, elemento, retrato: RETRATOS_CHEFES_R2.get(f.nome) || f.retrato, chefe: !!op.chefe, elite: !!op.elite };
+    const secundario = ESPECIES[f.especie]?.elementoSecundario;
+    return { nome: f.nome, nivel, elemento, ...(secundario && secundario !== elemento ? { elementoSecundario: secundario } : {}), retrato: RETRATOS_CHEFES_R2.get(f.nome) || f.retrato, chefe: !!op.chefe, elite: !!op.elite };
   }));
   const inimigos = ondas.flat();
-  const tipos = [...new Set(inimigos.map((i) => i.elemento))];
-  const ataques = ELEMENTOS.map((ataque) => ({
-    ataque,
-    contra: tipos.filter((el) => multElemento(ataque, el) > 1),
-    cobertura: inimigos.filter((i) => multElemento(ataque, i.elemento) > 1).length,
-    resistem: inimigos.filter((i) => multElemento(ataque, i.elemento) < 1).length,
-  })).filter((d) => d.cobertura > 0).sort((a, b) =>
+  const ataques = ELEMENTOS.map((ataque) => {
+    const vulneraveis = inimigos.filter((i) => multContra(ataque, i) > 1);
+    return {
+      ataque, contra: [...new Set(vulneraveis.map(chaveTipos))], cobertura: vulneraveis.length,
+      resistem: inimigos.filter((i) => multContra(ataque, i) < 1).length,
+    };
+  }).filter((d) => d.cobertura > 0).sort((a, b) =>
     b.cobertura - a.cobertura || a.resistem - b.resistem || nomeEl(a.ataque).localeCompare(nomeEl(b.ataque), 'pt-BR')
   );
   // A recomendação geral é resumida; as fraquezas do chefe aparecem à parte.
-  const chefesUnicos = new Map(inimigos.filter(i => i.chefe).map(i => [`${i.nome}:${i.elemento}`, i]));
-  const chefes = [...chefesUnicos.values()].map(({ nome, elemento }) => ({
-    nome, elemento, fraquezas: ELEMENTOS.filter(ataque => multElemento(ataque, elemento) > 1),
+  const chefesUnicos = new Map(inimigos.filter(i => i.chefe).map(i => [`${i.nome}:${chaveTipos(i)}`, i]));
+  const chefes = [...chefesUnicos.values()].map((i) => ({
+    nome: i.nome, elemento: i.elemento, ...(i.elementoSecundario ? { elementoSecundario: i.elementoSecundario } : {}),
+    fraquezas: ELEMENTOS.filter(ataque => multContra(ataque, i) > 1),
   }));
   return { ondas, ataques, chefes };
 }
@@ -41,22 +47,22 @@ export function renderPreviaFase(fase) {
   if (!fase.desbloqueada) return `<section class="cm-box cm-previa-fase" data-cm-previa-fase="${esc(fase.id)}"><b>🔒 Fase bloqueada</b><p>Avance na campanha para ver os inimigos e as vantagens elementais desta fase.</p></section>`;
   const { ondas, ataques, chefes } = previaFase(fase);
   const dicas = ataques.slice(0, 3).map(({ ataque, contra }) =>
-    `<li><strong>${esc(nomeEl(ataque))}</strong> <span>contra ${esc(contra.map(nomeEl).join(', '))}</span></li>`
+    `<li><strong>${esc(nomeEl(ataque))}</strong> <span>contra ${esc(contra.map(nomeTipos).join(', '))}</span></li>`
   ).join('');
-  const dicasChefes = chefes.map(({ nome, elemento, fraquezas }) =>
-    `<li data-cm-previa-chefe><strong>${esc(nome)} · ${esc(nomeEl(elemento))}</strong> <span>${fraquezas.length
+  const dicasChefes = chefes.map(({ nome, fraquezas, ...tipos }) =>
+    `<li data-cm-previa-chefe><strong>${esc(nome)} · ${esc(nomeTipos(chaveTipos(tipos)))}</strong> <span>${fraquezas.length
       ? `· Vulnerável a ${esc(fraquezas.map(nomeEl).join(', '))}`
       : '· Sem fraqueza elemental'}</span></li>`
   ).join('');
   return `<section class="cm-box cm-previa-fase" data-cm-previa-fase="${esc(fase.id)}" aria-label="Prévia da fase">
     <div class="cm-previa-meta"><span>Nível recomendado <b>${esc(fase.nivel)}</b></span><span><b>${ondas.length}</b> ${ondas.length === 1 ? 'onda' : 'ondas'}</span></div>
-    ${dicas || dicasChefes ? `<div class="cm-previa-dicas"><b>Ataques com vantagem</b><ul>${dicasChefes}${dicas}</ul><small>A vantagem é do elemento da habilidade, não do Onírico que a usa.</small></div>` : ''}
+    ${dicas || dicasChefes ? `<div class="cm-previa-dicas"><b>Ataques com vantagem</b><ul>${dicasChefes}${dicas}</ul><small>A vantagem depende do tipo do golpe contra todos os elementos do alvo.</small></div>` : ''}
     <h5>Inimigos por onda</h5>
     ${ondas.map((inimigos, idx) => `<details class="cm-previa-onda" name="cm-previa-ondas" ${idx === 0 ? 'open' : ''}>
       <summary><b>Onda ${idx + 1}</b><span>${inimigos.length} ${inimigos.length === 1 ? 'inimigo' : 'inimigos'}</span></summary>
       <ul>${inimigos.map((i) => `<li class="cm-previa-inimigo${i.chefe ? ' chefe' : ''}">
         <span class="cm-previa-retrato" aria-hidden="true"><span>✦</span><img data-cm-retrato loading="lazy" decoding="async" src="../../../${esc(i.retrato)}" alt=""></span>
-        <div><b>${esc(i.nome)}</b><small>Nv. ${esc(i.nivel)} · ${esc(nomeEl(i.elemento))}${i.chefe ? ' · Chefe' : i.elite ? ' · Elite' : ''}</small></div>
+        <div><b>${esc(i.nome)}</b><small>Nv. ${esc(i.nivel)} · ${esc(nomeTipos(chaveTipos(i)))}${i.chefe ? ' · Chefe' : i.elite ? ' · Elite' : ''}</small></div>
       </li>`).join('')}</ul>
     </details>`).join('')}
   </section>`;
