@@ -1,5 +1,5 @@
 import { corMolduraDoTier, molduraUnicaDoTier } from './regiao1-molduras-tier.js';
-import { apresentacaoElemento, marcaElemento } from './regiao1-icone-elemento.js';
+import { apresentacaoElemento, marcaElemento, chavesElementos, condizComElemento } from './regiao1-icone-elemento.js';
 
 // A formação muda só as quatro vagas de combate, nunca a coleção.
 export const CSS_FORMACAO = `
@@ -224,7 +224,9 @@ export function atualizarColecaoFormacao(colecao, busca, filtros) {
   for (const botao of itens) {
     const combinaBusca = normalizarBusca(botao.dataset.formNome).includes(nome) ||
       normalizarBusca(botao.dataset.formClasse || '').includes(nome);
-    botao.hidden = !combinaBusca || !selecionados.every(([id, v]) => botao.getAttribute(`data-colecao-${id}`) === v);
+    botao.hidden = !combinaBusca || !selecionados.every(([id, v]) => id === 'elemento'
+      ? condizComElemento(botao.getAttribute('data-colecao-elemento'), botao.getAttribute('data-colecao-elemento-secundario'), v)
+      : botao.getAttribute(`data-colecao-${id}`) === v);
     if (!botao.hidden) visiveis += 1;
   }
   lista.querySelector('[data-form-vazio]').hidden = visiveis !== 0;
@@ -245,7 +247,9 @@ function renderFiltrosColecao(dados, filtros, elementos, esc) {
     ['elemento', 'Elemento', (v) => nomes.get(v) || v],
     ['shiny', 'Shiny', (v) => v === 'brilhante' ? 'Brilhantes' : 'Normais'],
   ].map(([id, rotulo, formatar]) => {
-    const valores = new Set(id === 'shiny' ? ['brilhante', 'normal'] : dados.map((m) => m[id]).filter(Boolean));
+    const valores = new Set(id === 'shiny' ? ['brilhante', 'normal'] :
+      id === 'elemento' ? dados.flatMap(m => chavesElementos(m.elemento, m.elementoSecundario)) :
+        dados.map((m) => m[id]).filter(Boolean));
     if (filtros[id]) valores.add(filtros[id]);
     const opcoes = [...valores].sort((a, b) => formatar(a).localeCompare(formatar(b), 'pt-BR', { numeric: true }));
     return `<label>${rotulo}<select data-form-filtro="${id}"><option value="">Todos</option>${opcoes.map((v) => `<option value="${esc(v)}"${v === filtros[id] ? ' selected' : ''}>${esc(formatar(v))}</option>`).join('')}</select></label>`;
@@ -279,7 +283,7 @@ export function renderFormacao({ equipe, formacao, vaga, arteDe, esc, presets, e
   const lista = dados.map(({ m, nivel, tier, estrelas, elemento, elementoSecundario, classe, shiny }) => {
     const atual = formacao.indexOf(m.uid);
     return `<button type="button" class="btn-sec" data-form-uid="${esc(m.uid)}" data-form-nome="${esc(m.especie)}" data-form-classe="${esc(classe || '')}"
-      data-colecao-nivel="${esc(nivel)}" data-colecao-tier="${esc(tier)}" data-colecao-estrelas="${esc(estrelas)}" data-colecao-elemento="${esc(elemento)}" data-colecao-classe="${esc(classe || '')}" data-colecao-shiny="${esc(shiny)}">
+      data-colecao-nivel="${esc(nivel)}" data-colecao-tier="${esc(tier)}" data-colecao-estrelas="${esc(estrelas)}" data-colecao-elemento="${esc(elemento)}" data-colecao-elemento-secundario="${esc(elementoSecundario || '')}" data-colecao-classe="${esc(classe || '')}" data-colecao-shiny="${esc(shiny)}">
       <span class="formacao-lista-retrato"><img src="${esc(arteDe(m))}" alt="" loading="lazy">${molduraFormacao(tier)}</span><span class="formacao-ident"><b style="color:${apresentacaoElemento(elemento).cor}">${esc(m.especie)}</b><small class="formacao-classificacao">${esc(classe || '')} ${marcasFormacao(elemento, elementoSecundario)}</small><small>Nv. ${esc(nivel)} · T${esc(tier)} · ${esc(estrelas)}★ · ${atual < 0 ? 'Coleção' : `Posição ${atual + 1}`}</small></span>${puxador}</button>`;
   }).join('');
   return `<div class="formacao-pane">

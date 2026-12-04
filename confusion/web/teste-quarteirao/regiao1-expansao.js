@@ -6,7 +6,7 @@ import { ehShiny } from './regiao1-mutacao-regras.js';
 import { avisosAcoes, marcaAcaoPronta, CSS_ACOES_PRONTAS } from './regiao1-avisos-acoes.js';
 import { corMolduraDoTier, molduraUnicaDoTier } from './regiao1-molduras-tier.js';
 import { renderRecursosHud } from './regiao1-recursos-hud.js';
-import { apresentacaoElemento, marcaElemento, marcaElementos } from './regiao1-icone-elemento.js';
+import { apresentacaoElemento, marcaElemento, marcaElementos, chavesElementos, condizComElemento } from './regiao1-icone-elemento.js';
 import { previaEquipamentoMini } from './regiao1-ficha-equip-mini.js';
 import { CSS_FICHA_EVOLUCAO, renderEssenciasEvolucao, renderTrilhaEvolucao } from './regiao1-ficha-evolucao-ui.js';
 import { temaDeEquipe, retratoEquipe, arteHabilidadeEquipe } from './regiao1-equipe-arte.js';
@@ -1161,7 +1161,9 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       ['shiny', 'Shiny', (id) => id === 'brilhante' ? 'Brilhantes' : 'Normais'],
     ];
     return `<div class="eq-filtros"><label>Ordenar<select data-eq-filtro="ordem"><option value="nivel-desc" ${filtrosEquipe.ordem === 'nivel-desc' ? 'selected' : ''}>Nível ↓</option><option value="nivel-asc" ${filtrosEquipe.ordem === 'nivel-asc' ? 'selected' : ''}>Nível ↑</option><option value="nome" ${filtrosEquipe.ordem === 'nome' ? 'selected' : ''}>Nome A–Z</option><option value="classe" ${filtrosEquipe.ordem === 'classe' ? 'selected' : ''}>Função</option><option value="elemento" ${filtrosEquipe.ordem === 'elemento' ? 'selected' : ''}>Elemento</option></select></label>${campos.map(([id, nome, formatar]) => {
-      const valores = new Set(id === 'shiny' ? ['brilhante', 'normal'] : atributos.map((m) => m[id]));
+      const valores = new Set(id === 'shiny' ? ['brilhante', 'normal'] :
+        id === 'elemento' ? atributos.flatMap(m => chavesElementos(m.elemento, m.elementoSecundario)) :
+          atributos.map(m => m[id]));
       if (filtrosEquipe[id]) valores.add(filtrosEquipe[id]);
       const opcoes = [...valores].sort((a, b) => formatar(a).localeCompare(formatar(b), 'pt-BR', { numeric: true }));
       return `<label>${nome}<select data-eq-filtro="${id}"><option value="">Todos</option>${opcoes.map((v) => `<option value="${esc(v)}" ${v === filtrosEquipe[id] ? 'selected' : ''}>${esc(formatar(v))}</option>`).join('')}</select></label>`;
@@ -1291,7 +1293,12 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       return pocoesTutorial + renderFichaOnirico(eq, fichaUid, melhorias);
     }
     const atributos = eq.map(atributosFiltroEquipe);
-    const visiveis = eq.filter((_, i) => Object.entries(filtrosEquipe).every(([chave, valor]) => chave === 'ordem' || !valor || atributos[i][chave] === valor));
+    const visiveis = eq.filter((_, i) => Object.entries(filtrosEquipe).every(([chave, valor]) => {
+      const a = atributos[i];
+      return !valor || chave === 'ordem' || (chave === 'elemento'
+        ? condizComElemento(a.elemento, a.elementoSecundario, valor)
+        : a[chave] === valor);
+    }));
     visiveis.sort((a, b) => {
       if (filtrosEquipe.ordem === 'nome') return a.especie.localeCompare(b.especie, 'pt-BR');
       if (filtrosEquipe.ordem === 'classe') return infoClasse(a.especie).nome.localeCompare(infoClasse(b.especie).nome, 'pt-BR') || a.especie.localeCompare(b.especie, 'pt-BR');
@@ -1918,7 +1925,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     if (painel === 'missoes') h += aba === 2
       ? renderizarMissoesNormais(save(), missoesNormaisUi)
       : renderBalaoTutorialModo(save(), 'missoes') + renderizarPainelMissoes(save(), aba, { capParalela, st: missoesUi });
-    if (painel === 'campanhaMini') h += `${renderBalaoTutorialModo(save(), 'campanha_mini')}<div class="bl"><h4>🗺️ Campanha Mini (12 Capítulos)</h4><p>10 fases por capítulo + fase escondida ao chegar a 30★. Jogue livremente no seu ritmo.</p><div class="ln"><button class="btn-pri" data-desc-ir="descanso">← Voltar ao Refúgio</button></div></div>`;
+    if (painel === 'campanhaMini') h += `${renderBalaoTutorialModo(save(), 'campanha_mini')}<div class="bl"><h4>🗺️ Campanha Mini (12 Capítulos)</h4><p>Ganhe 3★ em cada fase regular do capítulo para revelar a fase escondida. Jogue no seu ritmo.</p><div class="ln"><button class="btn-pri" data-desc-ir="descanso">← Voltar ao Refúgio</button></div></div>`;
     if (painel === 'torres') h += renderBalaoTutorialModo(save(), 'torres') + `<div class="torres-arte">${renderizarPainelTorres(save(), aba, torresUi)}</div>`;
     if (painel === 'calaboucos') h += renderBalaoTutorialModo(save(), 'calaboucos_rel') + renderizarPainelCalaboucos(save(), calaboucosUi);
     if (painel === 'reliquias') h += renderizarPainelReliquias(save(), aba, reliquiasUi, { tutorialHtml: renderBalaoTutorialModo(save(), 'reliquias'), arteDoOnirico: arteFrontalDoRefugio });

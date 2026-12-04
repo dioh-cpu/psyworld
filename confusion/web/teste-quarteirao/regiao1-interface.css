@@ -1137,6 +1137,37 @@ body.cw-mini-arena-aberta #tela-batalha:not([data-previa-hud-mini-302]) .un.a[da
   #tela-batalha[data-previa-hud-mini-302] .tb-campo {--mini-rodape:max(103px,15dvh);}
 }
 
+/* A etiqueta reserva sua própria largura, sem alargar a vaga nem mudar o
+   sprite. Nomes longos continuam disponíveis por inteiro no título. */
+@media (orientation:portrait) and (max-width:600px) {
+  #tela-batalha[data-previa-hud-mini-302].arena .tb-campo > .un .un-nome {
+    inline-size:max-content;max-inline-size:min(20vw,112px);
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+    overflow-wrap:normal;font-size:clamp(10px,3vw,12px);
+  }
+  /* Separe o HUD da fileira da frente do corpo que está logo atrás. */
+  #tela-batalha[data-previa-hud-mini-302].arena .tb-campo > .un:not(.frente):not([data-formacao-solo]) {
+    top:calc(var(--posicao-y) - clamp(14px,4.2dvh,38px));
+  }
+  #tela-batalha[data-previa-hud-mini-302].arena .tb-campo > .un.frente:not([data-formacao-solo]) {
+    top:calc(var(--posicao-y) + clamp(7px,2.3dvh,19px));
+  }
+}
+@media (orientation:landscape) and (min-height:300px) and (max-height:500px) {
+  #tela-batalha[data-previa-hud-mini-302].arena .tb-campo > .un .un-nome {
+    inline-size:max-content;max-inline-size:clamp(72px,13vw,126px);
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap;overflow-wrap:normal;
+  }
+  #tela-batalha[data-previa-hud-mini-302] .tb-campo > .un:not(.frente):not([data-formacao-solo]) {
+    /* Reutiliza a altura real do topo medida pelo ResizeObserver. Se a vaga
+       não couber, reduz só seu teto para não desenhar nome e HP atrás do HUD. */
+    --mini-teto:max(24px,calc(var(--mini-recuo) - var(--mini-hud-superior,56px) - var(--mini-reserva-nome,47px)));
+  }
+  #tela-batalha[data-previa-hud-mini-302] .tb-campo > .un:not(.frente):not([data-formacao-solo]):has(.un-boss-capitulo,.un-efs:not(:empty)) {
+    --mini-reserva-nome:61px;
+  }
+}
+
 /* Equipe > Domadores Auxiliares: mantém a arte do salão e libera espaço para os cards. */
 #modal-exp[data-tela="equipe"] .exp-card:has(> .exp-corpo > .dom-aux) {
   width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh;

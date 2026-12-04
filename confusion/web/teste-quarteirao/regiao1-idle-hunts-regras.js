@@ -282,7 +282,7 @@ export function acumularPremiosHunt(acumulado, ganho) {
 
 // Monta a configuração da tela de batalha usando o enquadramento idêntico ao da Campanha 1
 // (campanhaMini: true + previaHudMini302: true) e o motor de ondas infinitas da Endless.
-export function montarConfigBatalhaHuntIdle(hunt, { aliados, save, inicio = 1, aoVencer, onFim, autoContinuar, continuacaoHunt = null } = {}) {
+export function montarConfigBatalhaHuntIdle(hunt, { aliados, save, inicio = 1, aoVencer, aoAbater, onFim, autoContinuar, continuacaoHunt = null } = {}) {
   const arenaPanorama = caminhoPanoramaCapitulo(hunt.capitulo);
   return {
     titulo: `Idle AFK · ${hunt.nome}`,
@@ -299,6 +299,7 @@ export function montarConfigBatalhaHuntIdle(hunt, { aliados, save, inicio = 1, a
       inicio,
       gerar: (numero) => gerarOndaHuntIdle(hunt, numero),
       aoVencer,
+      aoAbater,
     },
     ritmo: 420,
     xpFugaMultiplicador: MULTIPLICADOR_XP_IDLE_HUNT,

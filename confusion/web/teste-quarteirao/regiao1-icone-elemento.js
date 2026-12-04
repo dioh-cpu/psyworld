@@ -20,9 +20,17 @@ export function apresentacaoElemento(elemento) {
     : `feedback-rodada/elementos-glamour/individuais/${k}.png`) };
 }
 
-export function apresentacoesElementos(principal, secundario) {
+export function chavesElementos(principal, secundario) {
   const primario = principal ? chaveElemento(principal) || 'neutro' : null;
-  return [...new Set([primario, chaveElemento(secundario)].filter(Boolean))].map(apresentacaoElemento);
+  return [...new Set([primario, chaveElemento(secundario)].filter(Boolean))];
+}
+
+export function apresentacoesElementos(principal, secundario) {
+  return chavesElementos(principal, secundario).map(apresentacaoElemento);
+}
+
+export function condizComElemento(principal, secundario, filtro) {
+  return !filtro || chavesElementos(principal, secundario).includes(chaveElemento(filtro));
 }
 
 const marcaDaApresentacao = (v) => `<span class="marca-elemento"><img class="icone-elemento" src="${v.icone}" alt="">${v.nome}</span>`;
