@@ -6,7 +6,7 @@ import { CAIXAS_ANIMACOES } from './regiao1-animacoes-caixas.js';
 
 // Caminho da pose de ataque a partir da arte da forma em uso (ou da espécie, nas linhas iniciais). null = sem pose cadastrada.
 // Poses com enquadramento diferente da arte de repouso (o corpo encolhe na troca): ficam desligadas até a arte ser refeita
-const POSE_DESLIGADA = new Set(['Ignavor', 'Brasinha', 'Ignaraz']);
+const POSE_DESLIGADA = new Set(['Ignavor', 'Brasinha', 'Ignaraz', 'Abobrisco']); // Sem trocar para as poses antigas durante ataques do Abobrisco.
 export function arteAtaque(especie, arte) {
   if (POSE_DESLIGADA.has(especie)) return null;
   if (especie === 'Abyssar') return null; // a pose antiga não combina com a arte da capa; as habilidades dele são os vídeos
