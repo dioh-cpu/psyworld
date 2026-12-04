@@ -1,4 +1,6 @@
-import { NOMES_FORMAS_HW, formaExibidaDoIndividuo, formasLegadasComNome } from './regiao1-nomes-formas.js';
+import { NOMES_FORMAS_HW, formaExibidaDoIndividuo, formasComNome } from './regiao1-nomes-formas.js';
+import { F4_BETA_CODEX } from './regiao1-codex-beta.js';
+import { ordemCodex } from './regiao1-codex-ordem.js';
 import { formaEfetiva } from './regiao1-progressao.js';
 import { ehShiny } from './regiao1-mutacao-regras.js';
 import { corMolduraDoTier } from './regiao1-molduras-tier.js';
@@ -73,6 +75,9 @@ export function entradasCodex(idle, agora = Date.now()) {
     catalogo.set(d.nome, { nome: d.nome, elemento: d.elemento, arte: retrato, retrato: Boolean(retrato),
       habilidades: d.kit?.map((h) => h.nome).filter(Boolean) || [] });
   }
+  for (const [ordemBeta, f] of F4_BETA_CODEX.entries()) if (!catalogo.has(f.nome)) {
+    catalogo.set(f.nome, { nome: f.nome, elemento: f.elemento, arte: f.arte, habilidades: [], beta: true, semanaBeta: f.semana, ordemBeta });
+  }
   const equipe = Array.isArray(idle?.equipe) ? idle.equipe : [];
   const primeiroPorEspecie = new Map(), variantesDaColecao = new Map(), tiersDaColecao = new Map(), formasDaColecao = new Map(), possesDaForma = new Map();
   for (const m of equipe) {
@@ -82,7 +87,7 @@ export function entradasCodex(idle, agora = Date.now()) {
     tiersDaColecao.get(m.especie).add(confirmarTierCodex(m.tier ?? m.tierHW ?? m.raridade));
     formasDaColecao.get(m.especie).add(formaEfetiva(m.especie, m.formaFase));
     const forma = formaExibidaDoIndividuo(m);
-    if (forma && formasLegadasComNome(m.especie).length) {
+    if (forma && formasComNome(m.especie).length) {
       const chave = `${m.especie}:${forma.indice}`;
       if (!possesDaForma.has(chave)) possesDaForma.set(chave, []);
       possesDaForma.get(chave).push({ tier: confirmarTierCodex(m.tier ?? m.tierHW ?? m.raridade), shiny: ehShiny(m) });
@@ -111,7 +116,7 @@ export function entradasCodex(idle, agora = Date.now()) {
     const tierOrigem = tiers.length === 1 ? tiers[0] : null;
     const formaOrigem = formasPossuidas.length === 1 ? formasPossuidas[0] : null;
     const tiersConhecidos = tiers.filter(t => t != null).sort((a, b) => a - b);
-    return { ...e, id: i + 1, estado, abates, capturas, tierRetrato, tierOrigem, formaOrigem, tiersConhecidos, possesPorForma: formasLegadasComNome(e.nome).map(f => possesDaForma.get(`${e.nome}:${f.indice}`) || []), variantesNaColecao: [...(variantesDaColecao.get(e.nome) || [])], arte: arteIndividual || arteLocal(e.arte),
+    return { ...e, id: i + 1, estado, abates, capturas, tierRetrato, tierOrigem, formaOrigem, tiersConhecidos, possesPorForma: formasComNome(e.nome).map(f => possesDaForma.get(`${e.nome}:${f.indice}`) || []), variantesNaColecao: [...(variantesDaColecao.get(e.nome) || [])], arte: arteIndividual || arteLocal(e.arte),
       retrato: !arteIndividual && e.retrato, formas, formaPreferida };
   });
 }
@@ -119,8 +124,8 @@ export function entradasCodex(idle, agora = Date.now()) {
 // Catálogo visual expandido: IDs antigos permanecem; evoluções são vistas
 // separadas, sem inventar captura ou repetir bônus de Códex.
 export function entradasCodexComEvolucoes(entradas) {
-  return entradas.flatMap(e => {
-    const formas = formasLegadasComNome(e.nome);
+  return ordemCodex(entradas.flatMap(e => {
+    const formas = formasComNome(e.nome);
     if (!formas.length) return [e];
     return formas.map(f => {
       const posses = e.possesPorForma[f.indice];
@@ -134,7 +139,7 @@ export function entradasCodexComEvolucoes(entradas) {
         variantesNaColecao: [...new Set(posses.map(m=>m.shiny?'brilhante':'normal'))],
       };
     });
-  });
+  }));
 }
 
 export function filtrarEntradasCodex(entradas, { busca = '', estado = '', elemento = '', shiny = '' } = {}) {
@@ -192,6 +197,7 @@ const CSS_CODEX = `
 #modal-codex .cx-elemento { color:var(--cx-cor,#ecc9a1); font-weight:700; }
 #modal-codex .cx-status { padding:2px 4px; border-radius:4px; color:#e4e6ef; background:#33384f; }
 #modal-codex .cx-card[data-cx-estado="visto"] .cx-status { color:#d8efff; background:#1e475f; }
+#modal-codex .cx-status.cx-beta { color:#ffe7af; background:#5a3d14; }
 #modal-codex .cx-card[data-cx-estado="obtido"] .cx-status { color:#c7f7d4; background:#1b4b39; }
 #modal-codex .cx-card details:not([open]) > :not(summary) { display:none; }
 #modal-codex .cx-card summary { padding:4px 0 2px; color:#eed3a3; font-size:11px; cursor:pointer; }
@@ -260,22 +266,9 @@ function fichaAtributosBase(base, entrada) {
   </section>`;
 }
 
-function painelFormasCodex(e, indice, aberto) {
-  if (e.formas.length < 2) return '';
-  const atual = e.formas.find((f) => f.indice === indice) || e.formas[0];
-  return `<details class="cx-formas" data-cx-formas ${aberto ? 'open' : ''}>
-    <summary>Formas · ${e.formas.length}</summary>
-    <label>Forma exibida<select data-cx-forma-select>${e.formas.map((f) =>
-      `<option value="${f.indice}" ${atual.indice === f.indice ? 'selected' : ''}>${esc(f.rotulo)}</option>`).join('')}</select></label>
-    <figure><div class="cx-forma-retrato"><img data-cx-forma-arte src="${raiz + esc(atual.arte)}" alt="${esc(atual.nome || e.nome)} · ${esc(atual.etapa)}"
-      loading="lazy" decoding="async" onerror="this.hidden=true"><p class="cx-forma-sem-arte">Arte indisponível</p></div>
-      <figcaption data-cx-forma-legenda>${esc(atual.rotulo)}</figcaption></figure>
-  </details>`;
-}
-
-function cardCodex(e, indiceForma, mostrarFormas) {
+function cardCodex(e, indiceForma) {
   const el = apresentacaoElemento(e.elemento);
-  const base = atributosBaseCodex(e.nomeCanonico ? { ...e, nome:e.nomeCanonico } : e, e.formas.length ? indiceForma : null);
+  const base = atributosBaseCodex(e.nomeCanonico ? { ...e, nome:e.nomeCanonico } : e, e.formas.length ? indiceForma : e.nomeCanonico ? e.formaOrigem - 1 : null);
   const tierRetrato = e.tierRetrato ?? base?.tier;
   const corBorda = tierRetrato ? corMolduraDoTier(tierRetrato) : '';
   const numero = String(e.id).padStart(3, '0');
@@ -284,14 +277,13 @@ function cardCodex(e, indiceForma, mostrarFormas) {
       ${e.arte ? `<img src="${raiz + esc(e.arte)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ''}
       <span class="cx-sem-arte"><b aria-hidden="true">✧</b>Arte indisponível</span></div>
     <div class="cx-card-corpo"><h4>${esc(e.nome)}</h4>${e.nomeCanonico ? `<small>${esc(ETAPAS_FORMAS_HW[e.formaOrigem - 1])} · ${esc(e.nomeCanonico)}</small>` : ''}
-      <div class="cx-card-tags"><span class="cx-elemento">${esc(el.nome)}</span><span class="cx-status">${rotulos[e.estado]}</span>${e.variantesNaColecao?.includes('brilhante') ? '<span class="cx-status" title="Você tem um exemplar Brilhante na coleção">✦ Brilhante na coleção</span>' : ''}</div>
+      <div class="cx-card-tags"><span class="cx-elemento">${esc(el.nome)}</span><span class="cx-status">${rotulos[e.estado]}</span>${e.beta ? `<span class="cx-status cx-beta" title="Entra no Banner Semanal quando o Beta lançar">Beta · Banner Semanal</span>` : ''}${e.variantesNaColecao?.includes('brilhante') ? '<span class="cx-status" title="Você tem um exemplar Brilhante na coleção">✦ Brilhante na coleção</span>' : ''}</div>
       <details><summary>Ficha do Códex</summary>
         <div data-cx-atributos>${fichaAtributosBase(base, e)}</div>
         ${e.nomeCanonico && e.formaOrigem > 1 ? '<p>Histórico de descoberta contado na linhagem.</p>' : e.estado !== 'desconhecido' ? `<p>Abates: ${pt.format(e.abates)} · Capturas: ${pt.format(e.capturas)}</p>` : '<p>Sem registro de descoberta nesta conta.</p>'}
         ${e.habilidades.length ? `<p>Habilidades: ${esc(e.habilidades.slice(0, 3).join(' · '))}</p>` : ''}
         ${e.retrato ? '<p>Retrato da temporada; arte de corpo inteiro ainda indisponível.</p>' : ''}
       </details>
-      ${painelFormasCodex(e, indiceForma, mostrarFormas)}
     </div>
   </article>`;
 }
@@ -341,15 +333,10 @@ export function montarCodex(modal, idle, { bonus, areas, chefes }) {
     mais.textContent = fim ? '↑ Voltar ao início' : '↓ Role para ver mais';
     mais.dataset.cxTopo = String(fim);
   };
-  const porNome = new Map(entradas.map((e) => [e.nome, e]));
-  const selecoesFormas = new Map();
   function render() {
     const visiveis = filtrarEntradasCodex(entradas, { busca: busca.value, estado: estado.value, elemento: elemento.value, shiny: shiny.value });
-    const termo = texto(busca.value).trim();
     grade.innerHTML = visiveis.length ? visiveis.map((e) => {
-      const achada = termo && !texto(e.nome).includes(termo)
-        ? e.formas.find((f) => f.nome && texto(f.nome).includes(termo)) : null;
-      return cardCodex(e, achada?.indice ?? selecoesFormas.get(e.nome) ?? e.formaPreferida, Boolean(achada));
+      return cardCodex(e, e.formaPreferida);
     }).join('') : '<p>Nenhum Onírico corresponde à busca e aos filtros.</p>';
     grade.scrollTop = 0;
     contagem.textContent = `${pt.format(visiveis.length)} de ${pt.format(entradas.length)} Oníricos listados`;
@@ -365,22 +352,6 @@ export function montarCodex(modal, idle, { bonus, areas, chefes }) {
     const behavior = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth';
     if (mais.dataset.cxTopo === 'true') grade.scrollTo({ top: 0, behavior });
     else grade.scrollBy({ top: Math.max(90, grade.clientHeight - 10), behavior });
-  });
-  grade.addEventListener('change', (ev) => {
-    const select = ev.target.closest('[data-cx-forma-select]');
-    const painel = select?.closest('[data-cx-formas]');
-    if (!painel) return;
-    const entrada = porNome.get(painel.closest('[data-cx-nome]')?.dataset.cxNome);
-    const forma = entrada?.formas.find((f) => f.indice === Number(select.value));
-    if (!forma) return;
-    selecoesFormas.set(entrada.nome, forma.indice);
-    const img = painel.querySelector('[data-cx-forma-arte]');
-    img.hidden = false;
-    img.alt = `${forma.nome || entrada.nome} · ${forma.etapa}`;
-    img.src = raiz + forma.arte;
-    painel.querySelector('[data-cx-forma-legenda]').textContent = forma.rotulo;
-    const atributos = painel.closest('[data-cx-nome]')?.querySelector('[data-cx-atributos]');
-    if (atributos) atributos.innerHTML = fichaAtributosBase(atributosBaseCodex(entrada, forma.indice), entrada);
   });
   grade.addEventListener('scroll', atualizarRolagem, { passive: true });
   grade.addEventListener('toggle', atualizarRolagem, true);

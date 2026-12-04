@@ -48,9 +48,10 @@ with sync_playwright() as p:
         gry3,stats3=ficha('Meligrifão')
         expect(gry3).to_have_attribute('data-cx-estado','desconhecido')
         expect(stats3).to_contain_text('Referência T1')
-        ab,_=ficha('Abobrisco')
-        ab.locator('[data-cx-formas] summary').click()
-        expect(ab.locator('[data-cx-forma-select] option[value="2"]')).to_contain_text('Abobralto')
+        # Formas de Halloween também viram cartões próprios, sem menu suspenso.
+        ab3,_=ficha('Abobralto')
+        expect(ab3.locator('.cx-arte img')).to_have_attribute('src','../../../assets/confusion/interface/eventos/halloween/oniricos/abobrisco/03.png')
+        expect(ab3.locator('[data-cx-forma-select]')).to_have_count(0)
         assert pg.evaluate("JSON.stringify(window.regiao1.save().idle.equipe)")==antes
         invocacao=pg.evaluate("""async () => {
           const {renderResultadoPermanente}=await import('./regiao1-invocacao-resultado-ui.js');

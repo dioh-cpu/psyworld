@@ -38,91 +38,59 @@ def play(browser, base, shape, screenshots):
     p.locator('#modal-exp [data-desc-ir="codex"]').click()
     modal = p.locator('#modal-codex.aberto')
     grade = modal.locator('[data-cx-grade]')
-    expect(grade.locator('article')).to_have_count(245)
-    expect(grade.locator('[data-cx-formas]')).to_have_count(4)
+    total = p.evaluate("""async () => { const C = await import('./regiao1-codex-ui.js');
+      return C.entradasCodexComEvolucoes(C.entradasCodex(window.regiao1.save().idle)).length; }""")
+    expect(grade.locator('article')).to_have_count(total)
+    expect(grade.locator('[data-cx-formas], [data-cx-forma-select]')).to_have_count(0)  # formas são cartões, sem menu
+    # Numeração: #001–#009 são as três linhas iniciais, forma a forma.
+    ids = grade.locator('.cx-id').all_inner_texts()[:9]
+    nomes = grade.locator('h4').all_inner_texts()[:9]
+    assert ids == [f'#{i:03d}' for i in range(1, 10)], ids
+    assert nomes == ['Brasinha','Ignavor','Ignaraz','Gotalume','Vaelith','Vaelirion','Sementil','Brotavel','Florivel'], nomes
     search = modal.get_by_role('searchbox', name='Buscar Onírico')
     score = modal.locator('#codex-resumo').inner_text()
     assets = '/assets/confusion/interface/eventos/halloween/oniricos'
 
-    def assert_art(card, pasta, numero):
-        url = f'{assets}/{pasta}/0{numero}.png'
-        img = card.locator('[data-cx-forma-arte]')
-        img.scroll_into_view_if_needed()
-        expect(img).to_have_attribute('src', '../../..' + url)
-        expect(img).to_be_in_viewport()
-        assert img.evaluate("""async e => {
-          try { await e.decode(); return e.naturalWidth > 0 && getComputedStyle(e).objectFit === 'contain'; }
-          catch { return false; }
-        }"""), url
+    def cartao(nome, pasta, numero, estado):
+        search.fill(nome)
+        card = grade.locator(f'[data-cx-nome="{nome}"]')
+        expect(card).to_have_count(1)
+        expect(card).to_have_attribute('data-cx-estado', estado)
+        img = card.locator('.cx-arte img')
+        expect(img).to_have_attribute('src', f'../../..{assets}/{pasta}/0{numero}.png')
+        assert img.evaluate("""async e => { try { await e.decode(); return e.naturalWidth > 0; } catch { return false; } }"""), nome
+        return card
 
-    search.fill('Abobrisco')
-    card = grade.locator('[data-cx-nome="Abobrisco"]')
-    expect(card).to_have_attribute('data-cx-estado', 'visto')
-    ficha = card.locator('details').filter(has=p.get_by_text('Ficha do Códex', exact=True))
-    forms = card.locator('[data-cx-formas]')
-    expect(ficha).to_have_count(1)
-    stats = ficha.locator('.cx-stats')
-    expect(stats).to_be_hidden()
-    ficha.locator('summary').click()
-    expect(stats).to_be_visible()
-    expect(stats.locator('dt')).to_have_text(['HP', 'Ataque', 'Defesa', 'Velocidade'])
-    valores = stats.locator('dd').all_text_contents()
-    assert len(valores) == 4 and all(int(v) > 0 for v in valores), valores
-    expect(stats).to_contain_text('Nv. 1')
-    expect(stats).to_contain_text('Sem bônus da conta ou equipamentos')
-    ficha.locator('summary').click()
-    picker = forms.get_by_role('combobox', name='Forma exibida')
-    expect(picker).to_be_hidden()
-    summary = forms.locator('summary')
-    if w < 1000:
-        summary.tap()
-    else:
-        summary.press('Enter')
-    expect(picker).to_be_visible()
-    for i, nome in enumerate(['Abobrisco', 'Abobruxo', 'Abobralto']):
-        picker.select_option(str(i))
-        expect(picker.locator('option:checked')).to_contain_text(nome)
-        expect(forms.locator('[data-cx-forma-legenda]')).to_contain_text(nome)
-        assert_art(card, 'abobrisco', i+1)
-        expect(card).to_have_attribute('data-cx-estado','visto')
-    if screenshots:
-        p.screenshot(path=screenshots / f'{w}x{h}-abobralto.png', animations='disabled')
-
-    for termo, nome, pasta, idx, rotulo in [
-        ('abobruxo', 'Abobrisco', 'abobrisco', 2, 'Abobruxo'),
-        ('abobralto', 'Abobrisco', 'abobrisco', 3, 'Abobralto'),
-        ('mortereo', 'Mortálio', 'mortalio', 2, 'Mortéreo'),
-        ('mortuario', 'Mortálio', 'mortalio', 3, 'Mortuário'),
-        ('velabrasa', 'Velalume', 'velalume', 2, 'Velabrasa'),
-        ('velafantasma', 'Velalume', 'velalume', 3, 'Velafantasma'),
-        ('vitraguarda', 'Vitrarco', 'vitrarco', 2, 'Vitraguarda'),
-        ('vitrabastiao', 'Vitrarco', 'vitrarco', 3, 'Vitrabastião'),
+    for nome, pasta, numero, estado in [
+        ('Abobrisco', 'abobrisco', 1, 'visto'), ('Abobruxo', 'abobrisco', 2, 'desconhecido'), ('Abobralto', 'abobrisco', 3, 'desconhecido'),
+        ('Mortéreo', 'mortalio', 2, 'desconhecido'), ('Mortuário', 'mortalio', 3, 'desconhecido'),
+        ('Velabrasa', 'velalume', 2, 'desconhecido'), ('Velafantasma', 'velalume', 3, 'desconhecido'),
+        ('Vitraguarda', 'vitrarco', 2, 'desconhecido'), ('Vitrabastião', 'vitrarco', 3, 'desconhecido'),
     ]:
-        search.fill(termo)
-        expect(grade.locator('article')).to_have_count(1)
-        item = grade.locator(f'[data-cx-nome="{nome}"]')
-        expect(item.locator('[data-cx-formas][open]')).to_have_count(1)
-        expect(item.locator('[data-cx-forma-select] option:checked')).to_contain_text(rotulo)
-        assert_art(item, pasta, idx)
-
-    search.fill('Velalume')
-    item = grade.locator('[data-cx-nome="Velalume"]')
-    expect(item.locator('[data-cx-forma-select] option')).to_have_count(3)
-    item.locator('[data-cx-formas] summary').click()
-    item.locator('[data-cx-forma-select]').select_option('2')
-    assert_art(item, 'velalume', 3)
+        cartao(nome, pasta, numero, estado)
+    if screenshots:
+        search.fill('Abob')
+        p.screenshot(path=screenshots / f'{w}x{h}-abobrisco-cartoes.png', animations='disabled')
+    # Linha em sequência: as três formas do Abobrisco têm números seguidos.
+    search.fill('Abob')
+    seq = [int(t.strip('#')) for t in grade.locator('.cx-id').all_inner_texts()]
+    assert len(seq) == 3 and seq == list(range(seq[0], seq[0] + 3)), seq
     search.fill('Abyssar')
     abyssar = grade.locator('[data-cx-nome="Abyssar"]')
-    expect(abyssar.locator('[data-cx-formas]')).to_have_count(0)
     expect(abyssar.locator('.cx-arte img')).to_have_attribute('src', re.compile('abyssar/03-capa.png$'))
     expect(abyssar).to_have_attribute('data-cx-estado', 'obtido')
+    # F4 que entram no Banner Semanal no Beta já aparecem marcadas.
+    search.fill('Ramaprimevo')
+    beta = grade.locator('[data-cx-nome="Ramaprimevo"]')
+    expect(beta.locator('.cx-beta')).to_have_text('Beta · Banner Semanal')
+    expect(beta.locator('.cx-arte img')).to_have_attribute('src', re.compile('semanal/f4/ramaprimevo.webp$'))
 
     modal.get_by_role('button',name='Limpar').click()
-    expect(grade.locator('article')).to_have_count(245)
+    expect(grade.locator('article')).to_have_count(total)
     assert modal.locator('#codex-resumo').inner_text() == score
     assert p.evaluate(snap) == antes
     p.close()
-    print(f'{w}x{h}: formas oficiais, aliases, imagens, estados e 245 cartões preservados')
+    print(f'{w}x{h}: formas em cartões, numeração das linhas, F4 do Beta e {total} cartões')
 
 
 @contextmanager
