@@ -1,6 +1,6 @@
 import { capturarXpDaBatalha, medirXpDaBatalha } from './regiao1-resultado-xp.js';
 import { setaTutorial } from './regiao1-tutoriais-modos.js';
-import { mostrarResultadoBatalha } from './regiao1-resultado-ui.js';
+import { fecharResultadoBatalha, mostrarResultadoBatalha } from './regiao1-resultado-ui.js';
 import { CAMPANHA_PRINCIPAL_ATIVA } from './regiao1-acesso-campanha.js';
 // Interface de Missões (Marcos por categoria + Paralelas dos 12 capítulos + atalhos para Diárias/Temporada e Diário R1)
 import {
@@ -218,7 +218,21 @@ export function renderizarPainelMissoes(save, aba, { capParalela = 1, st = {} } 
       ${detalheHtml}</div>${npcsHtml}</section>`;
 }
 
-export function tratarCliqueMissoes(d, { save, salvar, mostrarToast, render, tela, batalhaBloqueando, aliadosDoSave, setCapParalela, capParalela, getSave, st = {} }) {
+const batalhaParalelaDisponivel = (p) => p?.estado === 'ativa' && p.desbloqueada && p.etapaAtual?.tipo === 'batalha';
+
+function proximaBatalhaParalela(save, anterior, etapaAnterior) {
+  const capitulos = [anterior.capitulo, ...CAPITULOS_CAMPANHA_MINI.map(c => c.capitulo).filter(n => n !== anterior.capitulo)];
+  for (const cap of capitulos) {
+    const candidatas = listarParalelasCapitulo(save, cap).filter(p =>
+      batalhaParalelaDisponivel(p) && (p.id !== anterior.id || p.etapaAtual.id !== etapaAnterior.id));
+    const proxima = candidatas.find(p => p.id === anterior.id) || candidatas[0];
+    if (proxima) return proxima;
+  }
+  return null;
+}
+
+export function tratarCliqueMissoes(d, contexto) {
+  const { save, salvar, mostrarToast, render, tela, batalhaBloqueando, aliadosDoSave, setCapParalela, capParalela, getSave, st = {} } = contexto;
   if (d.misAbrir === 'diarias') {
     window.regiao1?.idleUI?.abrirTemporada?.();
     return true;
@@ -293,7 +307,7 @@ export function tratarCliqueMissoes(d, { save, salvar, mostrarToast, render, tel
     const lista = listarParalelasCapitulo(save, capParalela);
     const p = lista.find((x) => x.id === d.misParLutar);
     const etapa = p?.etapaAtual;
-    if (p?.estado !== 'ativa' || !p.desbloqueada || etapa?.tipo !== 'batalha') return true;
+    if (!batalhaParalelaDisponivel(p)) return true;
     let liquidada = false;
     const aliados = aliadosDoSave();
     const capPad = String(p.capitulo).padStart(2, '0');
@@ -317,16 +331,42 @@ export function tratarCliqueMissoes(d, { save, salvar, mostrarToast, render, tel
         if (r?.ok) salvar();
         render();
         if (venceu && !r?.ok) { mostrarToast(r?.motivo || 'Não foi possível registrar esta etapa.'); return; }
-        mostrarResultadoBatalha({
+        const proxima = proximaBatalhaParalela(save, p, etapa);
+        const resultado = mostrarResultadoBatalha({
           origem: 'missao-secundaria',
           titulo: venceu ? `🏆 ${p.titulo}` : 'Derrota na missão secundária',
           subtitulo: venceu
-            ? `${p.titulo} · ${r.premioPronto ? 'Prêmio pronto para resgatar em Missões Secundárias.' : 'Etapa concluída. A próxima batalha já está disponível.'}`
+            ? `${p.titulo} · ${r.premioPronto ? 'Prêmio pronto para resgatar em Missões Secundárias.' : 'Etapa concluída.'}`
             : `${p.titulo} · Esta etapa continua disponível.`,
           venceu, save, premios: {}, estatisticas: resumo?.estatisticas, xpParticipantes,
           ocultarRecompensas: true,
           rotuloVoltar: 'Voltar às Missões Secundárias',
         });
+        const rodape = resultado.querySelector('.rb-bts');
+        if (!proxima || !rodape) return;
+        // O botão comum de Próxima é vinculado à batalha automática da Mini.
+        // Aqui a próxima luta exige sempre um clique explícito.
+        const botao = document.createElement('button');
+        botao.type = 'button';
+        botao.className = 'rb-btn pri';
+        botao.dataset.misParProxima = '1';
+        botao.textContent = 'Próxima missão secundária de batalha';
+        botao.addEventListener('click', () => {
+          if (getSave && getSave() !== save) return;
+          if (batalhaBloqueando?.()) { mostrarToast('Já existe uma batalha em andamento.'); return; }
+          const destino = proximaBatalhaParalela(save, p, etapa);
+          if (!destino) {
+            botao.disabled = true;
+            mostrarToast('Nenhuma outra batalha secundária disponível no momento.');
+            return;
+          }
+          botao.disabled = true;
+          fecharResultadoBatalha();
+          if (destino.capitulo !== capParalela) setCapParalela?.(destino.capitulo);
+          st.selId = destino.id;
+          tratarCliqueMissoes({ misParLutar: destino.id }, { ...contexto, capParalela: destino.capitulo });
+        });
+        rodape.prepend(botao);
       },
     });
     return true;
