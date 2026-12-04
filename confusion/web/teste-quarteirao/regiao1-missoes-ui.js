@@ -24,7 +24,7 @@ const ID_AVISO_PARALELAS = 'cw-aviso-secundarias';
 const DURACAO_AVISO_PARALELAS = 4600;
 const CSS_AVISO_PARALELAS = `
 #${ID_AVISO_PARALELAS} {
-  position:fixed;z-index:12000;inset-block-start:calc(env(safe-area-inset-top,0px) + 10px);
+  position:fixed;z-index:12000;inset-block-start:var(--aviso-abaixo-da-arena,calc(env(safe-area-inset-top,0px) + 10px));
   inset-inline-start:50%;transform:translateX(-50%);box-sizing:border-box;
   width:max-content;max-width:min(430px,calc(100vw - 24px));padding:8px 12px;
   border:1px solid #e1bc85;border-radius:8px;background:#231b34;color:#fff6de;
@@ -33,6 +33,38 @@ const CSS_AVISO_PARALELAS = `
 }
 #${ID_AVISO_PARALELAS}:empty{opacity:0;padding:0;border:0;box-shadow:none}
 `;
+
+// Usa a altura real da fila (que passa para a segunda linha no retrato)
+// enquanto o aviso está visível. Fora da arena volta ao topo normal.
+export function acompanharTopoAvisoParalelas(aviso, arena) {
+  if (!arena) return () => {};
+  let topo = null;
+  const atualizar = () => {
+    const atual = arena.querySelector('.tb-topo');
+    if (atual !== topo) {
+      redimensionar?.disconnect();
+      topo = atual;
+      if (topo) redimensionar?.observe(topo);
+    }
+    const caixa = topo?.getBoundingClientRect();
+    if (caixa?.height > 0 && caixa.bottom > 0) {
+      aviso.style.setProperty('--aviso-abaixo-da-arena', `${Math.ceil(caixa.bottom) + 8}px`);
+    } else {
+      aviso.style.removeProperty('--aviso-abaixo-da-arena');
+    }
+  };
+  const redimensionar = typeof ResizeObserver === 'function' ? new ResizeObserver(atualizar) : null;
+  const remontar = typeof MutationObserver === 'function' ? new MutationObserver(atualizar) : null;
+  remontar?.observe(arena, { childList: true, attributes: true, attributeFilter: ['style', 'hidden', 'class'] });
+  window.addEventListener('resize', atualizar);
+  atualizar();
+  return () => {
+    remontar?.disconnect();
+    redimensionar?.disconnect();
+    window.removeEventListener('resize', atualizar);
+    aviso.style.removeProperty('--aviso-abaixo-da-arena');
+  };
+}
 
 export function conectarAvisosParalelas(getSave) {
   if (!globalThis.document?.body) return;
@@ -48,7 +80,7 @@ export function conectarAvisosParalelas(getSave) {
     aviso.setAttribute('aria-atomic', 'true');
     document.body.append(aviso);
   }
-  let limpar;
+  let limpar, pararAcompanhamento;
   registrarAvisosParalelas((dono, eventos) => {
     if (getSave() !== dono || !eventos.length) return;
     let mensagem;
@@ -62,9 +94,15 @@ export function conectarAvisosParalelas(getSave) {
       const resumo = [batalhas ? `${batalhas} batalha(s) disponível(is)` : '', premios ? `${premios} prêmio(s) pronto(s)` : ''].filter(Boolean);
       mensagem = `Missões Secundárias: ${resumo.join(' · ')}`;
     }
+    pararAcompanhamento?.();
+    pararAcompanhamento = acompanharTopoAvisoParalelas(aviso, document.getElementById('tela-batalha'));
     aviso.textContent = mensagem;
     clearTimeout(limpar);
-    limpar = setTimeout(() => { aviso.textContent = ''; }, DURACAO_AVISO_PARALELAS);
+    limpar = setTimeout(() => {
+      aviso.textContent = '';
+      pararAcompanhamento();
+      pararAcompanhamento = null;
+    }, DURACAO_AVISO_PARALELAS);
   });
 }
 

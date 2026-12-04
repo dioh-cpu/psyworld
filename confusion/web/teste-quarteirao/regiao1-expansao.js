@@ -6,7 +6,7 @@ import { ehShiny } from './regiao1-mutacao-regras.js';
 import { avisosAcoes, marcaAcaoPronta, CSS_ACOES_PRONTAS } from './regiao1-avisos-acoes.js';
 import { corMolduraDoTier, molduraUnicaDoTier } from './regiao1-molduras-tier.js';
 import { renderRecursosHud } from './regiao1-recursos-hud.js';
-import { apresentacaoElemento, marcaElemento } from './regiao1-icone-elemento.js';
+import { apresentacaoElemento, marcaElemento, marcaElementos } from './regiao1-icone-elemento.js';
 import { previaEquipamentoMini } from './regiao1-ficha-equip-mini.js';
 import { CSS_FICHA_EVOLUCAO, renderEssenciasEvolucao, renderTrilhaEvolucao } from './regiao1-ficha-evolucao-ui.js';
 import { temaDeEquipe, retratoEquipe, arteHabilidadeEquipe } from './regiao1-equipe-arte.js';
@@ -1315,7 +1315,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       return `<div class="mini eq-col${sel ? ' em-foco' : ''}" style="--eq-card-tier:${corMolduraDoTier(tier)}">
         <button class="eq-col-focus" data-eq-foco="${esc(m.uid)}" aria-label="Selecionar ${esc(m.especie)}" aria-pressed="${sel ? 'true' : 'false'}">
         <div class="eq-retrato" data-eq-centro${attrsPalcoBrilhante(m)}><img src="${esc(sementilF1(m) || formaCatalogoEquipe(m) ? arteCatalogoEquipe(m) : (retratoEquipe(m.especie) ? IMG(retratoEquipe(m.especie)) : arteCatalogoEquipe(m)))}" alt="" loading="lazy"${marcaIdleSementilF1(m)}></div>
-        <span class="eq-roster-info"><b style="color:${apresentacaoElemento(m.elemento || ELEMENTO_DA_ESPECIE[m.especie]).cor}">${esc(m.especie)}</b><small>${marcaElemento(m.elemento || ELEMENTO_DA_ESPECIE[m.especie])}</small><small><span data-cw-nivel-uid="${esc(m.uid)}">Nv.${m.nivel || 1}</span> · <span style="color:${COR_TIER[tier] || '#cbd5e1'}">T${tier}</span> · ${badgeEstrelas(est, true)}</small></span>
+        <span class="eq-roster-info"><b style="color:${apresentacaoElemento(m.elemento || ELEMENTO_DA_ESPECIE[m.especie]).cor}">${esc(m.especie)}</b><small>${marcaElementos(m.elemento || ELEMENTO_DA_ESPECIE[m.especie] || 'neutro', ESPECIES[m.especie]?.elementoSecundario)}</small><small><span data-cw-nivel-uid="${esc(m.uid)}">Nv.${m.nivel || 1}</span> · <span style="color:${COR_TIER[tier] || '#cbd5e1'}">T${tier}</span> · ${badgeEstrelas(est, true)}</small></span>
         </button><button class="btn-sec eq-col-ficha" data-ficha-abrir="${m.uid}" aria-label="Abrir ficha de ${esc(m.especie)}">Ficha</button>
       </div>`;
     }).join('');
@@ -1345,7 +1345,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     </section>` : '';
     return guiaPocao + `<div class="eq-sheet eq-palco-ficha eq-palco-leitura" data-tema-equipe="${tema.id}">
       <section class="eq-sheet-panel eq-sheet-left" aria-label="Atributos e habilidades do Onírico selecionado">
-        ${ff ? `<div class="eq-classe-acoes"><p class="eq-ident">${marcaElemento(ff.elemento)}${elementoSecundarioFicha && elementoSecundarioFicha !== ff.elemento ? ` / ${marcaElemento(elementoSecundarioFicha)}` : ''} · ${ff.classeInfo?.icone || ''} ${esc(ff.classe)}</p>
+        ${ff ? `<div class="eq-classe-acoes"><p class="eq-ident">${marcaElementos(ff.elemento, elementoSecundarioFicha)} · ${ff.classeInfo?.icone || ''} ${esc(ff.classe)}</p>
           <button type="button" class="btn-pri eq-gear-auto" data-eq-auto-equipar="1" data-rel-rec="${esc(emFoco.uid)}" title="Equipar as relíquias recomendadas neste Onírico">Auto equipar</button></div>
           <h3 style="color:${apresentacaoElemento(ff.elemento).cor}">${esc(emFoco.especie)}</h3><span class="eq-ident">Nv. ${ff.nivel} · T${ff.tier} · F${formaMostrada} · ${badgeEstrelas(ff.estrelas)}</span>
           <progress class="eq-medidor-xp" value="${xpNoNivel}" max="${xpPara(ff.nivel)}" title="${xpNoNivel} / ${xpPara(ff.nivel)} XP" aria-label="Experiência para o próximo nível"></progress>

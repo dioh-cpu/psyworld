@@ -1,6 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { criarBatalha, criarUnidade, executar, resumoBatalha } from './regiao1-estrategia-regras.js';
+import { renderParticipantesMini } from './regiao1-vitoria-mini-ui.js';
+import { marcaElementos } from './regiao1-icone-elemento.js';
+import { mostrarResultadoBatalha } from './regiao1-resultado-ui.js';
 
 const u = (id, especie, lado = 'a') => criarUnidade({ id, especie, lado, nivel: 10 });
 const b = (time, inimigos) => criarBatalha(time, inimigos, { campanhaMini: true });
@@ -80,4 +83,43 @@ test('contra-ataque aliado credita ao contra-atacante apenas o HP efetivo', () =
   agir(jogo, i, { tipo: 'atacar', alvo: a.id });
   assert.equal(i.hp, 0);
   assert.equal(stat(jogo, a.id).danoHp, 2);
+});
+
+test('resultado e cards compactos mostram a dupla tipagem sem inventar duplicatas nem mudar objetivos', () => {
+  const time = [u('a0', 'Vaelirion'), u('a1', 'Brasinha'), u('a2', 'Lavândria')];
+  time[0].brilhante = true;
+  const resumo = resumoBatalha(b(time, [u('i0', 'Sementil', 'i')]));
+  assert.deepEqual(resumo.elementos, { agua: 1, fogo: 1, inseto: 1 });
+  assert.deepEqual(resumo.estatisticas.map(s => [s.elemento, s.elementoSecundario]), [
+    ['agua', 'dragao'], ['fogo', undefined], ['inseto', 'fada'],
+  ]);
+  const html = renderParticipantesMini({ estatisticas: resumo.estatisticas, venceu: true, esc: String });
+  assert.match(html, /<b>Vaelirion<\/b><small class="rb-mini-classe">[^<]+<\/small>/);
+  assert.match(html, /Água \/ Dragão<\/span><span class="rb-mini-brilhante"/);
+  assert.match(html, /Inseto \/ Fada/);
+  assert.match(html, /<span>Fogo<\/span><\/span>/);
+  assert.equal((html.match(/aria-label="Brilhante"/g) || []).length, 1);
+  assert.match(marcaElementos('agua', 'dragao'), /Água<\/span> \/ <span[^]*Dragão/);
+  assert.equal((marcaElementos('agua', 'Água').match(/marca-elemento/g) || []).length, 1);
+  assert.doesNotMatch(marcaElementos('fogo', 'n/a'), /Normal| \/ /);
+});
+
+test('resultado compacto das Torres também mostra os dois tipos sem alterar o valor de dano', (t) => {
+  const anteriores = { document: globalThis.document, window: globalThis.window };
+  t.after(() => {
+    for (const [chave, valor] of Object.entries(anteriores)) {
+      if (valor === undefined) delete globalThis[chave]; else globalThis[chave] = valor;
+    }
+  });
+  globalThis.window = {};
+  globalThis.document = {
+    getElementById: () => null,
+    createElement: () => ({ dataset: {}, addEventListener() {} }),
+    head: { appendChild() {} }, body: { appendChild() {} },
+  };
+  const { innerHTML } = mostrarResultadoBatalha({ origem:'torre-estrelas', venceu:true,
+    estatisticas:[{ nome:'Vaelirion', elemento:'agua', elementoSecundario:'dragao', dano:45 }],
+  });
+  assert.match(innerHTML, /Vaelirion<small[^>]+>Água \/ Dragão<\/small>/);
+  assert.match(innerHTML, /⚔️ Mais dano: Vaelirion \(45\)/);
 });

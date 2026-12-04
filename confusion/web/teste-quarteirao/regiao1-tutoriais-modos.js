@@ -44,7 +44,7 @@ export const TUTORIAIS_MODOS = {
     id: 'campanha_mini',
     icone: '🗺️',
     titulo: 'Campanha Mini',
-    texto: '12 capítulos com 10 fases cada. Conquiste 3★ para abrir baús, liberar a Batalha Rápida e revelar a fase escondida (30★).',
+    texto: 'São 12 capítulos: 10 fases no primeiro, 13 no segundo, 15 no terceiro e 20 em cada um dos demais. Junte estrelas para abrir baús e faça 3★ numa fase para liberar a Batalha Rápida nela. Faça 3★ em todas as fases regulares do capítulo para revelar a Endless Zone.',
   },
   missoes: {
     id: 'missoes',

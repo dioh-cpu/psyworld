@@ -8,14 +8,28 @@ const UI_ELEMENTOS = Object.freeze({
   dragao: '#ffa8dd', aco: '#bdd3ef', fada: '#ffc1d8',
 });
 const BASE = '../../../assets/confusion/interface/';
-export function apresentacaoElemento(elemento) {
+function chaveElemento(elemento) {
   const chave = String(elemento || '').toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu, '');
-  const k = chave === 'sombra' ? 'trevas' : Object.hasOwn(UI_ELEMENTOS, chave) ? chave : 'neutro';
+  return chave === 'sombra' ? 'trevas' : Object.hasOwn(UI_ELEMENTOS, chave) ? chave : null;
+}
+
+export function apresentacaoElemento(elemento) {
+  const k = chaveElemento(elemento) || 'neutro';
   return { nome: NOME_ELEMENTO[k], cor: UI_ELEMENTOS[k], icone: BASE + (k === 'neutro'
     ? 'menus-v1/ficha/sonho-neutro.png'
     : `feedback-rodada/elementos-glamour/individuais/${k}.png`) };
 }
+
+export function apresentacoesElementos(principal, secundario) {
+  const primario = principal ? chaveElemento(principal) || 'neutro' : null;
+  return [...new Set([primario, chaveElemento(secundario)].filter(Boolean))].map(apresentacaoElemento);
+}
+
+const marcaDaApresentacao = (v) => `<span class="marca-elemento"><img class="icone-elemento" src="${v.icone}" alt="">${v.nome}</span>`;
 export function marcaElemento(elemento) {
-  const v = apresentacaoElemento(elemento);
-  return `<span class="marca-elemento"><img class="icone-elemento" src="${v.icone}" alt="">${v.nome}</span>`;
+  return marcaDaApresentacao(apresentacaoElemento(elemento));
+}
+
+export function marcaElementos(principal, secundario) {
+  return apresentacoesElementos(principal, secundario).map(marcaDaApresentacao).join(' / ');
 }

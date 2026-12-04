@@ -7,6 +7,8 @@ import { membrosFormacao, invocacoesGratisDe, expDe } from './regiao1-exp-regras
 import { PARTES_RELIQUIA, fontesDeReliquia, ONDE_CONSEGUIR_RELIQUIAS } from './regiao1-reliquias-regras.js';
 import { ONDE_CONSEGUIR_ESSENCIAS, ONDE_CONSEGUIR_FRAGMENTOS } from './regiao1-regras-sonho.js';
 import { NOME_ELEMENTO } from '../core.js';
+import { ELEMENTO_DA_ESPECIE, ESPECIES } from '../species.js';
+import { apresentacoesElementos } from './regiao1-icone-elemento.js';
 import { setaTutorial } from './regiao1-tutoriais-modos.js';
 import { CSS_VITORIA_MINI, renderBauVitoriaMini, renderParticipantesMini } from './regiao1-vitoria-mini-ui.js';
 
@@ -222,7 +224,8 @@ export function mostrarResultadoBatalha(op = {}) {
   const stats = op.estatisticas || op.resumo?.estatisticas || [];
   const listaStats = vitoriaMini ? [] : Array.isArray(stats) && stats.length
     ? stats
-    : formacao.map(({ m }) => ({ nome: m.especie, dano: m.danoCausado || 0, cura: m.curaFeita || 0, escudo: m.escudoDado || 0 }));
+    : formacao.map(({ m }) => ({ nome: m.especie, elemento: m.elemento || ELEMENTO_DA_ESPECIE[m.especie],
+      elementoSecundario: ESPECIES[m.especie]?.elementoSecundario, dano: m.danoCausado || 0, cura: m.curaFeita || 0, escudo: m.escudoDado || 0 }));
   const maxDano = Math.max(1, ...listaStats.map((s) => Number(s.dano) || 0));
   const topDano = [...listaStats].sort((a, b) => (b.dano || 0) - (a.dano || 0))[0];
   const topCura = [...listaStats].sort((a, b) => (b.cura || 0) - (a.cura || 0))[0];
@@ -237,8 +240,10 @@ export function mostrarResultadoBatalha(op = {}) {
         </div>
         <div style="display:flex;flex-direction:column;gap:4px">${listaStats.map((s) => {
           const pct = Math.min(100, Math.round(((Number(s.dano) || 0) / maxDano) * 100));
+          const tipos = apresentacoesElementos(s.elemento, s.elementoSecundario);
+          const dupla = tipos.length > 1 ? `<small style="display:block;color:#d6deed;white-space:normal;overflow-wrap:anywhere">${esc(tipos.map(t => t.nome).join(' / '))}</small>` : '';
           return `<div style="display:flex;align-items:center;gap:6px;font-size:11px">
-            <span style="width:92px;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(s.nome)}</span>
+            <span style="width:92px;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(s.nome)}${dupla}</span>
             <div style="flex:1;height:7px;background:#0a1528;border-radius:999px;overflow:hidden"><div style="width:${pct}%;height:100%;background:linear-gradient(90deg,#f59e0b,#fde047)"></div></div>
             <span style="width:44px;text-align:right;color:#fde68a">${s.dano || 0}</span>
           </div>`;
