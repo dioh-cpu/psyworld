@@ -1,0 +1,34 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { estadoPainelHabilidades } from './regiao1-batalha-tela.js';
+
+const a = (id, especie, hp = 30) => ({ id, especie, hp, lado: 'a' });
+const chefe = { id: 'i0', especie: 'Chefe do Vale', hp: 200, lado: 'i' };
+
+test('Mini: escolhe o último aliado vivo durante o turno do chefe, sem depender do HUD ou Auto', () => {
+  const primeiro = a('a0', 'Sementil');
+  const ultimo = a('a1', 'Gotalume');
+  for (const auto of [true, false]) {
+    const estado = estadoPainelHabilidades(chefe, [primeiro, ultimo], ultimo, { campanhaMini: true, auto });
+    assert.deepEqual(estado, { dono: ultimo, controlador: ultimo, manual: false });
+  }
+  const morto = { ...ultimo, hp: 0 };
+  const alternativa = estadoPainelHabilidades(chefe, [primeiro, morto], ultimo, { campanhaMini: true });
+  assert.deepEqual(alternativa, { dono: primeiro, controlador: primeiro, manual: false });
+  assert.deepEqual(estadoPainelHabilidades(chefe, [morto], ultimo, { campanhaMini: true }), {
+    dono: null, controlador: null, manual: false,
+  });
+});
+
+test('Mini: controle de cartas é do aliado no turno manual; fora da Mini o retrato de turno segue igual', () => {
+  const sementil = a('a0', 'Sementil');
+  assert.deepEqual(estadoPainelHabilidades(sementil, [sementil], null, { campanhaMini: true, auto: false }), {
+    dono: sementil, controlador: sementil, manual: true,
+  });
+  assert.deepEqual(estadoPainelHabilidades(sementil, [sementil], null, { campanhaMini: true, auto: true }), {
+    dono: sementil, controlador: sementil, manual: false,
+  });
+  assert.deepEqual(estadoPainelHabilidades(chefe, [sementil], sementil, { campanhaMini: false }), {
+    dono: chefe, controlador: null, manual: false,
+  });
+});

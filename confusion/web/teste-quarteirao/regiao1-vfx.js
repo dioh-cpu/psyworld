@@ -238,8 +238,21 @@ const fig = (el) => el.querySelector('.un-fig') || el;
 function novo(ctx, css, html = '', pai = ctx.campo) { const e = document.createElement('i'); e.style.cssText = `position:absolute;pointer-events:none;font-style:normal;${css}`; if (html) e.innerHTML = html; pai.append(e); return e; }
 const anim = (e, kf, o) => { const a = e.animate(kf, { fill: 'forwards', ...o }); return a.finished.catch(() => {}).then(() => a); };
 const limpa = (e, ms) => setTimeout(() => e.remove(), ms);
-function flash(ctx, cor, ms = 180, op = 0.35) { const e = novo(ctx, `inset:0;background:${cor};opacity:0;z-index:95`, '', ctx.arena); e.animate([{ opacity: op }, { opacity: 0 }], { duration: ms * ctx.k }); limpa(e, ms * 2); }
+export function limitarProceduralMini(ctx, px, fracao, eixo = 'menor') {
+  if (!ctx.campanhaMini) return px;
+  const W = ctx.campo.clientWidth || Infinity, H = ctx.campo.clientHeight || Infinity;
+  const limite = eixo === 'largura' ? W : eixo === 'altura' ? H : Math.min(W, H);
+  return Math.min(px, limite * fracao);
+}
+function flash(ctx, cor, ms = 180, op = 0.35) {
+  // Na Mini, a luz de fundo não cobre os personagens nem os controles.
+  const { campanhaMini } = ctx;
+  const e = novo(ctx, `inset:0;background:${cor};opacity:0;z-index:${campanhaMini ? 3 : 95}`, '', campanhaMini ? ctx.campo : ctx.arena);
+  e.animate([{ opacity: campanhaMini ? Math.min(op, .13) : op }, { opacity: 0 }], { duration: ms * ctx.k });
+  limpa(e, ms * 2);
+}
 function camera(ctx, foco, { zoom = 1.05, tremor = 0, ms = 420 } = {}) {
+  if (ctx.campanhaMini) { zoom = Math.min(zoom, 1.035); tremor = Math.min(tremor, 7); }
   if (ctx.rapido && tremor < 8) tremor *= 0.4;
   ctx.campo.style.transformOrigin = `${foco.x}px ${foco.y}px`;
   const kf = [{ transform: 'scale(1) translate(0,0)' }, { transform: `scale(${zoom}) translate(0,0)`, offset: 0.16 }];
@@ -248,7 +261,9 @@ function camera(ctx, foco, { zoom = 1.05, tremor = 0, ms = 420 } = {}) {
   ctx.campo.animate(kf, { duration: ms * ctx.k, easing: 'ease-out' });
 }
 // Quadro de impacto (inversão rápida, típico de anime) para golpes pesados
-function quadroImpacto(ctx, forte = true) { ctx.campo.animate([{ filter: 'none' }, { filter: forte ? 'invert(1) contrast(1.8) grayscale(1)' : 'brightness(2.2) contrast(1.3)', offset: 0.2 }, { filter: 'brightness(1.6) saturate(.4)', offset: 0.5 }, { filter: 'none' }], { duration: 150 * ctx.k }); }
+function quadroImpacto(ctx, forte = true) {
+  if (ctx.campanhaMini) { flash(ctx, '#fff5df', 150, forte ? .13 : .09); return; }
+  ctx.campo.animate([{ filter: 'none' }, { filter: forte ? 'invert(1) contrast(1.8) grayscale(1)' : 'brightness(2.2) contrast(1.3)', offset: 0.2 }, { filter: 'brightness(1.6) saturate(.4)', offset: 0.5 }, { filter: 'none' }], { duration: 150 * ctx.k }); }
 // Pose de ataque no momento do golpe: troca para a imagem de ataque da forma e volta ao repouso sem piscar (regiao1-poses.js)
 function golpePose(ctx, A, ms = 380) { const p = A?._pose; if (p) p.mostrar(true, ms * ctx.k); }
 function reacao(ctx, el, dir, forca = 1, cor = '#fff') { fig(el).animate([{ transform: 'translate(0,0)', filter: 'brightness(4) saturate(0)' }, { transform: `translate(${dir * 16 * forca}px,-5px) rotate(${dir * 5 * forca}deg)`, filter: `brightness(1.9) drop-shadow(0 0 10px ${cor})`, offset: 0.25 }, { transform: `translate(${-dir * 4 * forca}px,0)`, offset: 0.62 }, { transform: 'translate(0,0)', filter: 'none' }], { duration: 430 * ctx.k, easing: 'ease-out' }); }
@@ -261,7 +276,9 @@ function numero(ctx, el, txt, cor, o = {}) {
   e.animate([{ transform: `translate(-50%,0) scale(${o.grande ? 2.2 : 1.6}) rotate(${rot}deg)`, opacity: 0 }, { transform: `translate(-50%,-10px) scale(1) rotate(${rot}deg)`, opacity: 1, offset: 0.14 }, { transform: `translate(-50%,-16px) scale(1.05) rotate(${rot}deg)`, opacity: 1, offset: 0.55 }, { transform: `translate(-50%,${fimY}px) scale(.9) rotate(${rot}deg)`, opacity: 0 }], { duration: 1150 * ctx.k, delay: (o.atraso || 0) * ctx.k, easing: 'ease-out', fill: 'forwards' }); limpa(e, 1500 + (o.atraso || 0));
 }
 function fantasma(ctx, unEl, cor, sombra = false) { const img = unEl.querySelector('img'); if (!img) return; const b = caixa(ctx, img); const g = novo(ctx, `left:${b.x}px;top:${b.y}px;width:${b.w}px;height:${b.h}px;z-index:47;opacity:.6;transform:translate(-50%,-50%);filter:${sombra ? `brightness(0) drop-shadow(0 0 5px ${cor}) drop-shadow(0 0 2px ${cor})` : `brightness(.3) sepia(1) saturate(4) drop-shadow(0 0 8px ${cor})`}`); const c = img.cloneNode(); c.style.cssText = `width:100%;height:100%;object-fit:contain;transform:${img.style.transform || 'none'};transform-origin:50% 100%`; g.append(c); g.animate([{ opacity: 0.6 }, { opacity: 0 }], { duration: 380 * ctx.k, fill: 'forwards' }); limpa(g, 560); }
-function escurecer(ctx, cor = 'rgba(6,3,14,.62)', ms = 1400) { injetar(); const e = novo(ctx, `background:radial-gradient(ellipse at 50% 60%, transparent 0, ${cor} 70%);opacity:0`); e.className = 'fx-veu'; e.animate([{ opacity: 0 }, { opacity: 1, offset: 0.15 }, { opacity: 1, offset: 0.8 }, { opacity: 0 }], { duration: ms * ctx.k, fill: 'forwards' }); limpa(e, ms * ctx.k + 100); }
+function escurecer(ctx, cor = 'rgba(6,3,14,.62)', ms = 1400) { injetar();
+  const opacidade = ctx.campanhaMini ? .45 : 1;
+  const e = novo(ctx, `background:radial-gradient(ellipse at 50% 60%, transparent 0, ${cor} 70%);opacity:0`); e.className = 'fx-veu'; e.animate([{ opacity: 0 }, { opacity: opacidade, offset: 0.15 }, { opacity: opacidade, offset: 0.8 }, { opacity: 0 }], { duration: ms * ctx.k, fill: 'forwards' }); limpa(e, ms * ctx.k + 100); }
 // Cut-in de ultimate removido (faixa diagonal cortava a sprite do Onírico)
 async function cutIn() { return; }
 async function _cutInLegado(ctx, A, hab, c1, c2) {
@@ -425,12 +442,12 @@ async function genArea(ctx, M, A, ev, hab, elem) {
   const E = ELEM[elem] || ELEM.neutro, alvos = alvosDe(ctx, ev); if (!alvos.length) return; const a = corpo(ctx, A), cs = alvos.map((x) => corpo(ctx, x.el)), dir = cs[0].x > a.x ? 1 : -1;
   const cx = cs.reduce((s, c) => s + c.x, 0) / cs.length, cy = cs.reduce((s, c) => s + c.pe, 0) / cs.length;
   await preparo(ctx, M, A, E.cor, { ms: 360, circ: true });
-  circulo(M, cx, cy, { cor: E.cor, raio: Math.max(120, Math.abs(cs[0].x - cs[cs.length - 1].x) * 0.7), vida: 1.2, giro: 3 });
+  circulo(M, cx, cy, { cor: E.cor, raio: limitarProceduralMini(ctx, Math.max(120, Math.abs(cs[0].x - cs[cs.length - 1].x) * 0.7), .28), vida: 1.2, giro: 3 });
   await ESP(260 * ctx.k);
   for (let i = 0; i < cs.length; i++) { const c = cs[i]; setTimeout(() => {
-    recorte(M, 'erupcao', c.x, c.pe, { cor: E.cor, tam: c.w * 2.1, vida: 1.0, fadeIn: 0.08, fadeOut: 0.4 });
+    recorte(M, 'erupcao', c.x, c.pe, { cor: E.cor, tam: limitarProceduralMini(ctx, c.w * 2.1, .40), vida: 1.0, fadeIn: 0.08, fadeOut: 0.4 });
     if (elem === 'eletrico') relampago(M, c.x + R(-20, 20), -10, c.x, c.y, { cor: E.cor, vida: 0.35, ramos: 2, amp: 40 });
-    else if (elem === 'luz') coluna(M, c.x, c.pe, { cor: E.cor, larg: c.w * 0.4, alt: c.h * 2, vida: 0.6 });
+    else if (elem === 'luz') coluna(M, c.x, c.pe, { cor: E.cor, larg: c.w * 0.4, alt: limitarProceduralMini(ctx, c.h * 2, .44, 'altura'), vida: 0.6 });
     else if (elem === 'planta' || elem === 'terra' || elem === 'pedra') espinhos(M, c, E.cor, E.cor2);
     else feixe(M, c.x + R(-30, 30), -20, c.x, c.y, { cor: E.cor, larg: 12, vida: 0.32 });
     setTimeout(() => { impacto(ctx, M, c.x, c.y, elem, { dir, pe: c.pe }); aplicar(ctx, M, alvos[i].el, alvos[i].r, { dir, cor: E.cor }); }, 120 * ctx.k);
@@ -457,8 +474,10 @@ function espinhos(M, c, cor, cor2, n = 6, atraso = 0, base = '#14532d') {
 // ---------- tremor, cura por elemento e peças especiais ----------
 // Tremor forte da tela (terremotos, maremotos, meteoros, quedas pesadas)
 function tremer(ctx, forca = 10, ms = 700) {
+  if (ctx.campanhaMini) forca = Math.min(forca, 7);
+  const curvaZoom = ctx.campanhaMini ? 0.015 : 0.035;
   const n = Math.max(6, Math.round(ms / 34)), kf = [];
-  for (let i = 0; i <= n; i++) { const q = 1 - i / n, f = forca * Math.pow(q, 1.2); kf.push({ transform: `scale(${1 + 0.035 * q}) translate(${R(-f, f)}px, ${R(-f, f) * 0.8}px)` }); }
+  for (let i = 0; i <= n; i++) { const q = 1 - i / n, f = forca * Math.pow(q, 1.2); kf.push({ transform: `scale(${1 + curvaZoom * q}) translate(${R(-f, f)}px, ${R(-f, f) * 0.8}px)` }); }
   kf[n] = { transform: 'none' }; ctx.campo.style.transformOrigin = '50% 60%';
   ctx.campo.animate(kf, { duration: ms * ctx.k, easing: 'linear' });
 }
@@ -587,7 +606,7 @@ async function terremoto(ctx, M, A, ev, hab, elem) {
   await preparo(ctx, M, A, E.cor, { ms: 280 });
   await anim(fig(A), [{ transform: 'translateY(0)' }, { transform: 'translateY(-34px) scale(1.05)' }], { duration: 200 * ctx.k, easing: 'ease-out' });
   await anim(fig(A), [{ transform: 'translateY(-34px) scale(1.05)' }, { transform: 'translateY(4px) scaleY(.9)' }], { duration: 110 * ctx.k, easing: 'ease-in' }); fig(A).getAnimations().forEach((x) => x.cancel());
-  tremer(ctx, 17, 1500); quadroImpacto(ctx, false); onda(M, a.x, a.pe, { cor: E.cor2, r1: 260, esp: 8, vida: 0.7 }); rachadura(M, a.x, a.pe, { cor: '#f59e0b', raio: 90 });
+  tremer(ctx, 17, 1500); quadroImpacto(ctx, false); onda(M, a.x, a.pe, { cor: E.cor2, r1: limitarProceduralMini(ctx, 260, .28), esp: 8, vida: 0.7 }); rachadura(M, a.x, a.pe, { cor: '#f59e0b', raio: 90 });
   const xMax = dir > 0 ? Math.max(...cs.map((c) => c.x)) : Math.min(...cs.map((c) => c.x)), yM = cs.reduce((s, c) => s + c.pe, 0) / cs.length;
   for (let i = 1; i <= 5; i++) { const t = i / 5; rachadura(M, a.x + (xMax - a.x) * t, a.pe + (yM - a.pe) * t, { cor: '#f59e0b', raio: 70, n: 5, atraso: t * 0.35 }); }
   for (let i = 0; i < M.n(18); i++) particula(M, { x: R(0, M.w), y: -10, vx: R(-20, 20), vy: R(100, 200), grav: 700, atrito: 0.1, forma: 'caco', cor: E.cor, cor2: E.cor2, tam: R(4, 8), vida: 1, atraso: R(0.1, 0.8), blend: 'source-over' });
@@ -601,10 +620,12 @@ async function terremoto(ctx, M, A, ev, hab, elem) {
 async function maremoto(ctx, M, A, ev) {
   const al = alvosDe(ctx, ev); if (!al.length) return; const a = corpo(ctx, A), cs = al.map((x) => corpo(ctx, x.el)), dir = cs[0].x > a.x ? 1 : -1;
   await preparo(ctx, M, A, '#38bdf8', { ms: 320, circ: true });
-  const x0 = a.x + dir * a.w * 0.3, x1 = dir > 0 ? Math.max(...cs.map((c) => c.x)) + 180 : Math.min(...cs.map((c) => c.x)) - 180, base = Math.max(...cs.map((c) => c.pe)) + 16, alt = base - Math.min(...cs.map((c) => c.topo)) + 50, dur = 1.05;
+  const x0 = a.x + dir * a.w * 0.3, x1 = dir > 0 ? Math.max(...cs.map((c) => c.x)) + 180 : Math.min(...cs.map((c) => c.x)) - 180, base = Math.max(...cs.map((c) => c.pe)) + 16, alt = limitarProceduralMini(ctx, base - Math.min(...cs.map((c) => c.topo)) + 50, .40, 'altura'), dur = 1.05;
   livre(M, { vida: dur, blend: 'source-over', draw(g, u) {
-    const fr = x0 + (x1 - x0) * u, a2 = u < 0.82 ? 1 : 1 - (u - 0.82) / 0.18, h = alt * Math.min(1, u * 2.2) * (1 - Math.max(0, u - 0.7) * 1.4), tras = x0 - dir * 120;
-    g.globalAlpha = a2 * 0.9; const gr = g.createLinearGradient(0, base - h, 0, base); gr.addColorStop(0, '#e0f2fe'); gr.addColorStop(0.2, '#38bdf8'); gr.addColorStop(0.7, '#0369a1'); gr.addColorStop(1, '#082f49'); g.fillStyle = gr;
+    const fr = x0 + (x1 - x0) * u, a2 = u < 0.82 ? 1 : 1 - (u - 0.82) / 0.18, h = alt * Math.min(1, u * 2.2) * (1 - Math.max(0, u - 0.7) * 1.4), tras = ctx.campanhaMini
+      ? fr - dir * limitarProceduralMini(ctx, Math.abs(fr - x0) + 120, .36, 'largura')
+      : x0 - dir * 120;
+    g.globalAlpha = a2 * (ctx.campanhaMini ? .52 : .9); const gr = g.createLinearGradient(0, base - h, 0, base); gr.addColorStop(0, '#e0f2fe'); gr.addColorStop(0.2, '#38bdf8'); gr.addColorStop(0.7, '#0369a1'); gr.addColorStop(1, '#082f49'); g.fillStyle = gr;
     g.beginPath(); g.moveTo(tras, base); for (let i = 0; i <= 26; i++) { const t = i / 26, xx = tras + (fr - tras) * t, yy = base - h * Math.pow(t, 1.5) * (0.92 + 0.08 * Math.sin(t * 22 + u * 30)); g.lineTo(xx, yy); }
     g.quadraticCurveTo(fr + dir * h * 0.4, base - h * 1.08, fr + dir * h * 0.28, base - h * 0.55); g.lineTo(fr + dir * 30, base); g.closePath(); g.fill();
     g.globalCompositeOperation = 'lighter'; g.strokeStyle = 'rgba(240,249,255,.85)'; g.lineWidth = 5; g.beginPath(); g.moveTo(fr - dir * h * 0.3, base - h * 0.85); g.quadraticCurveTo(fr + dir * h * 0.4, base - h * 1.08, fr + dir * h * 0.28, base - h * 0.55); g.stroke();
@@ -625,7 +646,7 @@ async function meteoros(ctx, M, A, ev) {
       cs.forEach((c, i) => setTimeout(() => { impacto(ctx, M, c.x, c.y, 'fogo', { forte: true, dir, pe: c.pe }); tremer(ctx, 10, 340); aplicar(ctx, M, al[i].el, al[i].r, { dir, forte: true, cor: '#f97316', forca: 1.5 }); }, i * 160 * ctx.k));
       await ESP((cs.length * 160 + 200) * ctx.k); ctx.som = somAntes; await cin.fim(); return; }
   }
-  luz(M, cx, -20, { cor: '#f97316', raio: 320, chao: false, vida: 1.6, forca: 0.6 });
+  luz(M, cx, -20, { cor: '#f97316', raio: limitarProceduralMini(ctx, 320, .32), chao: false, vida: 1.6, forca: 0.6 });
   const quedas = [...cs.map((c, i) => ({ c, i })), ...Array.from({ length: 3 }, () => ({ c: { x: cx + R(-200, 200), y: cs[0].pe - 20, pe: cs[0].pe + R(-20, 30), w: 60, h: 60 }, i: -1 }))].sort(() => Math.random() - 0.5);
   quedas.forEach(({ c, i }, k) => setTimeout(() => {
     projetil(M, c.x - dir * R(150, 260), -70, c.x, i >= 0 ? c.y : c.pe, { tipo: 'cometa', cor: '#f97316', cor2: '#fde047', tam: i >= 0 ? 26 : 18, arco: 0, vida: 0.36, ease: 'linear' }).then(() => {
@@ -1240,8 +1261,8 @@ async function furiaChefe(ctx, M, f) {
   const c = corpo(ctx, B);
   escurecer(ctx, 'rgba(40,0,6,.66)', 1300);
   await cutIn(ctx, B, { nome: 'Fúria', icone: '👑' }, '#7f1d1d', '#f87171');
-  onda(M, c.x, c.pe, { cor: '#ef4444', r1: c.w * 1.6, vida: 0.7 });
-  onda(M, c.x, c.pe, { cor: '#fca5a5', r1: c.w * 2.4, vida: 0.9 });
+  onda(M, c.x, c.pe, { cor: '#ef4444', r1: limitarProceduralMini(ctx, c.w * 1.6, .23), vida: 0.7 });
+  onda(M, c.x, c.pe, { cor: '#fca5a5', r1: limitarProceduralMini(ctx, c.w * 2.4, .30), vida: 0.9 });
   tremer(ctx, 12, 700); flash(ctx, '#ef4444', 160, 0.3);
   numero(ctx, B, '👑 Fúria!', '#fca5a5', { grande: true });
   await ESP(620 * ctx.k);
@@ -1274,7 +1295,8 @@ export function limitarLarguraVfxMini(larg, prop, caixa, W, H, emArea) {
   const [x0, y0, x1, y1] = caixa;
   const larguraVisivel = Math.max(0.1, x1 - x0), alturaVisivel = Math.max(0.1, y1 - y0);
   const maxX = emArea ? 0.56 : 0.42, maxY = emArea ? 0.50 : 0.42;
-  return Math.min(larg, W * maxX / larguraVisivel, H * maxY / (prop * alturaVisivel), W * 0.8, H * 0.72 / prop);
+  const limiteQuadroW = emArea ? .66 : .56, limiteQuadroH = emArea ? .62 : .52;
+  return Math.min(larg, W * maxX / larguraVisivel, H * maxY / (prop * alturaVisivel), W * limiteQuadroW, H * limiteQuadroH / prop);
 }
 
 async function tocarClipe(ctx, M, cfg, ev, src, A = null) {
@@ -1290,9 +1312,11 @@ async function tocarClipe(ctx, M, cfg, ev, src, A = null) {
   const ladoArea = base[0]?.classList.contains('i') ? 'i' : 'a';
   const time = emArea ? [...ctx.campo.querySelectorAll(`.un.${ladoArea}`)].filter((e) => e.isConnected) : [];
   const caixaEfeito = caixaDoClipe(src);
+  const limitarMini = ctx.campanhaMini && !cfg.ocultarAtor && cfg.auraFinalEmMs == null;
+  const opacidade = limitarMini ? Math.min(cfg.opacidade ?? 1, emArea ? .64 : .76) : (cfg.opacidade ?? 1);
   const medir = (grupo, vid) => {
     const prop = vid.videoHeight / vid.videoWidth || 9 / 16;
-    const limitar = (larg) => ctx.campanhaMini && !cfg.ocultarAtor && cfg.auraFinalEmMs == null
+    const limitar = (larg) => limitarMini
       ? limitarLarguraVfxMini(larg, prop, caixaEfeito, ctx.campo.clientWidth, ctx.campo.clientHeight, emArea)
       : larg;
     let x, larg, top;
@@ -1335,7 +1359,7 @@ async function tocarClipe(ctx, M, cfg, ev, src, A = null) {
   });
   const figAtor = cfg.ocultarAtor && A ? A.querySelector('.un-fig') : null; if (figAtor) figAtor.style.visibility = 'hidden';
   ligarAudio(ctx, v); // o som sai só do primeiro clipe
-  for (const pc of pecas) { ctx.campo.append(pc.el); if (pc.el !== pc.v) { pc.el._vivo = true; pc.v.style.display = 'none'; ctx.campo.append(pc.v); } pc.el.animate([{ opacity: 0 }, { opacity: cfg.opacidade ?? 1 }], { duration: 120, fill: 'forwards' }); }
+  for (const pc of pecas) { ctx.campo.append(pc.el); if (pc.el !== pc.v) { pc.el._vivo = true; pc.v.style.display = 'none'; ctx.campo.append(pc.v); } pc.el.animate([{ opacity: 0 }, { opacity: opacidade }], { duration: 120, fill: 'forwards' }); }
   const iniciou = await Promise.all(pecas.map(async ({ v: video }) => {
     try { await video.play(); return true; }
     catch {
@@ -1432,13 +1456,23 @@ const ENTRADA_CHEFE = { luz: 'entrada-luz', eletrico: 'entrada-luz', inseto: 'en
 const ENTRADA_POR_NOME = { 'Urso da Aurora Fraturada': 'entrada-gelo' };
 const DERROTA_ESCURA = new Set(['trevas', 'agua', 'pedra', 'aco', 'fantasma']);
 export const DURACAO_ENTRADA_CHEFE = 2300, DURACAO_DERROTA_CHEFE = 1700;
+export function medirClipeNoCorpo(ctx, c, caixaEfeito, prop, chao, escala) {
+  const [cx0, cy0, cx1, cy1] = caixaEfeito;
+  const wT = c.w * escala, hT = c.h * escala;
+  const larguraOriginal = Math.max(wT / (cx1 - cx0), hT / ((cy1 - cy0) * prop));
+  const larg = ctx.campanhaMini
+    ? limitarLarguraVfxMini(larguraOriginal, prop, caixaEfeito, ctx.campo.clientWidth, ctx.campo.clientHeight, false)
+    : larguraOriginal;
+  const alt = larg * prop;
+  const left = c.x - larg * ((cx0 + cx1) / 2);
+  const top = chao ? c.pe + c.h * 0.04 - alt * cy1 : c.y - alt * ((cy0 + cy1) / 2);
+  return { left, top, larg, alt, opacidade: ctx.campanhaMini ? .72 : 1 };
+}
 async function clipeNoCorpo(ctx, el, arq, { ms = 2000, chao = true, escala = 1.25 } = {}) {
   const src = `${FLOW7}${arq}.mp4`; const v = await carregarVideo(src); if (!v || !el?.isConnected) return;
-  const c = corpo(ctx, el), [cx0, cy0, cx1, cy1] = caixaDoClipe(src), prop = v.videoHeight / v.videoWidth || 9 / 16;
-  const wT = c.w * escala, hT = c.h * escala, larg = Math.max(wT / (cx1 - cx0), hT / ((cy1 - cy0) * prop)), alt = larg * prop;
-  const left = c.x + larg * (0.5 - (cx0 + cx1) / 2) - larg / 2, top = chao ? c.pe + c.h * 0.04 - alt * cy1 : c.y - alt * ((cy0 + cy1) / 2);
+  const { left, top, larg, alt, opacidade } = medirClipeNoCorpo(ctx, corpo(ctx, el), caixaDoClipe(src), v.videoHeight / v.videoWidth || 9 / 16, chao, escala);
   v.style.cssText = `position:absolute;left:${left}px;top:${top}px;width:${larg}px;height:${alt}px;mix-blend-mode:plus-lighter;filter:${filtroClipe};z-index:87;pointer-events:none;opacity:0${mascaraClipe(ctx, left, top, larg, alt, false)}`;
-  ligarAudio(ctx, v); ctx.campo.append(v); v.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160, fill: 'forwards' });
+  ligarAudio(ctx, v); ctx.campo.append(v); v.animate([{ opacity: 0 }, { opacity: opacidade }], { duration: 160, fill: 'forwards' });
   await v.play().catch(() => {}); await ESP(ms * ctx.k); dissolverClipe(ctx, v);
 }
 export async function entradaChefe(ctx) {
