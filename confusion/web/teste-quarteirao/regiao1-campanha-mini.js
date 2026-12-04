@@ -1021,7 +1021,7 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
       const resultado = regrasExpansao.autoFormarParaFase(save, fase, { forcarObjetivo });
       const depois = idsDaPreviaMini(equipeDaPreviaMini(save));
       const vagas = vagasMudadasPreviaMini(antes, depois);
-      const erro = resultado.ok ? (resultado.objetivoPendente?.mensagem || null) : (resultado.motivo || 'Não foi possível formar a equipe.');
+      const erro = resultado.ok ? (resultado.objetivoPendente?.mensagem || resultado.avisoRiscoObjetivo?.mensagem || null) : (resultado.motivo || 'Não foi possível formar a equipe.');
       const risco = resultado.ok && resultado.objetivoPendente?.risco === true;
       feedbackEquipeMini = { save, fase: fase.id, idSlots: depois.join('|'), vagas, nomesAntes, erro, risco };
       if (resultado.ok && vagas.length) salvar?.();
