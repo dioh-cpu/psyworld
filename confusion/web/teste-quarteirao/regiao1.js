@@ -70,7 +70,13 @@ import { criarTelaBatalha, resolverEncontrosMapa } from './regiao1-batalha-tela.
 import { indicesEquipeCombate, membrosFormacao, autoFormarParaFase } from './regiao1-exp-regras.js';
 import { aplicarXp } from './regiao1-progressao.js';
 import { arteDoIndividuo } from './regiao1-halloween-dados.js';
-const telaBatalha = criarTelaBatalha();
+const telaBatalha = criarTelaBatalha({
+  getSaveAtivo: () => save,
+  aoReceberXpFuga: ({ xpPorOnirico }) => {
+    salvarEstado(); atualizarHudEstado();
+    mostrarToast(`Fuga · +${xpPorOnirico} XP para cada Onírico da batalha.`, 3800);
+  },
+});
 import { iniciarExpansao } from './regiao1-expansao.js';
 import { iniciarCampanhaMini } from './regiao1-campanha-mini.js';
 import { iniciarIdleHunts } from './regiao1-idle-hunts-ui.js';
@@ -1232,7 +1238,7 @@ function iniciarBatalha(tipo, entidade, { autoFormar = false } = {}) {
     sub: ehBoss ? (ehR3Mais ? `Região ${regAtualNum}` : ehR2 ? 'Região 2 · Altos do Âmbar' : 'Campanha') : entidade.especie,
     arena: arenaUrl,
     aliados, inimigos, artes, ritmo: 420, regiao: regAtualNum, save,
-    onFim: (venceu, frac) => { if (batalhaAtiva) { batalhaAtiva.hpJog = Math.max(1, Math.round(batalhaAtiva.maxJog * (venceu ? Math.max(0.3, frac) : 0.5))); } encerrarBatalha(venceu); },
+    onFim: (venceu, frac, _mini, resumo) => { if (batalhaAtiva) { batalhaAtiva.hpJog = Math.max(1, Math.round(batalhaAtiva.maxJog * (venceu ? Math.max(0.3, frac) : 0.5))); } encerrarBatalha(venceu, resumo?.motivoFim === 'fuga'); },
   });
 }
 if (typeof window !== 'undefined') {
@@ -1276,7 +1282,7 @@ function renderizarBatalha() {
     const fugir = document.createElement('button');
     fugir.className = 'btn-sec';
     fugir.textContent = 'Recuar';
-    fugir.onclick = () => encerrarBatalha(false);
+    fugir.onclick = () => encerrarBatalha(false, true);
     acoes.appendChild(fugir);
   }
 }
@@ -1310,7 +1316,7 @@ function executarTurno(golpe) {
   renderizarBatalha();
 }
 
-function encerrarBatalha(vitoria) {
+function encerrarBatalha(vitoria, fugiu = false) {
   if (!batalhaAtiva) return;
   const b = batalhaAtiva;
   const idle = garantirEstadoIdle(save);
@@ -1319,6 +1325,11 @@ function encerrarBatalha(vitoria) {
   fecharModal('modal-batalha');
   if (telaBatalha.aberta()) telaBatalha.encerrarSilencioso();
 
+  if (fugiu) {
+    bloqueioEncontroAte = performance.now() + 2500;
+    atualizarHudEstado(); salvarEstado();
+    return;
+  }
   const ehBoss = b.tipo === 'boss';
   const defBoss = ehBoss ? definicaoBoss(b.entidade.id) : null;
   const nvIni = (ehBoss ? defBoss?.nivel : b.entidade?.nivel) || 1;
@@ -1434,7 +1445,7 @@ function encerrarBatalha(vitoria) {
   }
 }
 
-document.getElementById('btn-fugir-x')?.addEventListener('click', () => encerrarBatalha(false));
+document.getElementById('btn-fugir-x')?.addEventListener('click', () => encerrarBatalha(false, true));
 
 // ---- Navegação entre as 48 áreas ----
 let mapaAtual = null;

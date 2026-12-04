@@ -205,12 +205,14 @@ export function iniciarIdleHunts({
             { ...resumo, venceu: true, todosVivos: resumo.vivosNoFim === resumo.tamanhoTime },
             { batalhaId: `${hunt.id}:${sessaoId}:${numero}` },
           );
-          if (r.ok && r.premios) {
+          if (r.ok && !r.jaPago && r.premios) {
             ciclosConcluidos += 1;
             acumularPremiosHunt(premiosAcumulados, r.premios);
           }
           atualizarHud?.();
           salvar?.();
+          if (marcou) mostrarToast?.(`Checkpoint salvo na Hunt: onda ${numero} vencida.`);
+          return r.ok === true;
         } else if (marcou) {
           salvar?.();
         }
