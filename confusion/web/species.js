@@ -156,10 +156,11 @@ const ESPECIES_NATIVAS_ELEMENTOS = {
 for (const [nome, def] of Object.entries(ESPECIES_NATIVAS_ELEMENTOS)) {
   if (!ESPECIES[nome]) ESPECIES[nome] = def;
 }
-// Tipagem primária e secundária das formas base.
+// Tipagem primária e secundária específica de cada forma.
 for (const [especie, elemento, elementoSecundario] of [
   ['Manguito', 'planta', 'terra'],
   ['Hortinha', 'agua', 'planta'],
+  ['Hortigardo', 'agua', 'veneno'],
   ['Musguito', 'veneno', 'planta'],
 ]) Object.assign(ESPECIES[especie], { elemento, elementoSecundario });
 

@@ -188,6 +188,7 @@ test('dupla tipagem sai do catálogo atual nos dois lados, sem precisar migrar s
     ['Brasinha', 'fogo', undefined], ['Lavândria', 'inseto', 'fada'],
     ['Hortigão', 'planta', 'agua'], ['Riscoar', 'voador', 'fogo'], ['Vaelirion', 'agua', 'dragao'],
     ['Manguito', 'planta', 'terra'], ['Hortinha', 'agua', 'planta'], ['Musguito', 'veneno', 'planta'],
+    ['Hortigardo', 'agua', 'veneno'],
   ];
   for (const [especie, elemento, segundo] of casos) {
     for (const lado of ['a', 'i']) {
@@ -218,6 +219,7 @@ test('dano da Mini combina as duas defesas: cancela, acumula fraqueza ou acumula
     assert.equal(danoControlado('Brasinha', 'Hortigão', lado), 99); // Fogo 2 × 0,5
     assert.equal(danoControlado('Brasinha', 'Sementil', lado), 199); // Fogo 2, mono
     assert.equal(danoControlado('Tatuveludo', 'Riscoar', lado, { elemento: 'pedra' }), 399); // Pedra 2 × 2
+    assert.equal(danoControlado('Brasinha', 'Hortigardo', lado), 49); // Fogo ×0,5 contra Água/Veneno
     assert.equal(danoControlado('Gotalume', 'Vaelirion', lado), 24); // Água 0,5 × 0,5
     assert.equal(danoControlado('Gotalume', 'Brasinha', lado), 199); // Água 2, mono
     assert.equal(danoControlado('Tatuveludo', 'Lavândria', lado, { elemento: 'dragao' }), 2); // Fada zera multiplicador; piso existente do motor
