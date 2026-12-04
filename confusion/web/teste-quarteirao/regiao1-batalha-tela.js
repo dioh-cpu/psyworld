@@ -618,6 +618,9 @@ export function criarArena(host, { artes = {} } = {}) {
     const frente = vaga % 2 === 1;
     const sprite = spriteVisualArena(u, opArt);
     const elemento = Object.hasOwn(NOME_ELEMENTO, u.elemento) ? u.elemento : 'neutro';
+    const tipoSecundario = u.elementoSecundario !== elemento && Object.hasOwn(NOME_ELEMENTO, u.elementoSecundario)
+      ? u.elementoSecundario : null;
+    const nomeTipos = [elemento, tipoSecundario].filter(Boolean).map(e => NOME_ELEMENTO[e]).join(' / ');
     const el = document.createElement('button'); el.className = `un ${u.lado}${frente ? ' frente' : ''}${entrando ? ' entrando' : ''}`; el.dataset.un = u.id; el.dataset.especie = u.especie; if (sprite.srcRetrato) el.dataset.poseRetrato = '1'; if (u.chefe) { el.dataset.chefe = '1'; el.dataset.elemento = elemento; }
     if (entradaOnda) el.dataset.entradaOnda = '1';
     if (sprite.idleSementil) el.dataset.idleSementil = '1';
@@ -644,7 +647,7 @@ export function criarArena(host, { artes = {} } = {}) {
     const imgMarkup = `<img src="${sprite.src}" ${imgStyle} alt="${esc(u.especie)}">`;
     const picture = sprite.srcRetrato ? `<picture><source media="(orientation: portrait)" srcset="${sprite.srcRetrato}">${imgMarkup}</picture>` : imgMarkup;
     const seloBoss = u.lado === 'i' && u.chefe && u.bossCapituloMini ? '<span class="un-boss-capitulo">BOSS</span>' : '';
-    el.innerHTML = `<span class="un-sombra"></span><span class="un-fig">${picture}</span><span class="un-hud">${seloBoss}<b class="un-nome">${esc(u.especie)}</b><span class="un-lin"><b class="un-nv">${u.nivel}</b><span class="un-pv"><span class="un-hp"><i style="width:100%"></i></span><span class="un-escudo" role="img" hidden><i></i></span></span>${u.brilhante ? '<span class="un-shiny" role="img" aria-label="Brilhante" title="Brilhante">★</span>' : ''}</span><span class="un-elemento" style="--cor-elemento:${COR_ELEMENTO[elemento]}">${NOME_ELEMENTO[elemento]}</span><span class="un-efs"></span></span>`;
+    el.innerHTML = `<span class="un-sombra"></span><span class="un-fig">${picture}</span><span class="un-hud">${seloBoss}<b class="un-nome">${esc(u.especie)}</b><span class="un-lin"><b class="un-nv">${u.nivel}</b><span class="un-pv"><span class="un-hp"><i style="width:100%"></i></span><span class="un-escudo" role="img" hidden><i></i></span></span>${u.brilhante ? '<span class="un-shiny" role="img" aria-label="Brilhante" title="Brilhante">★</span>' : ''}</span><span class="un-elemento" style="--cor-elemento:${COR_ELEMENTO[elemento]}">${esc(nomeTipos)}</span><span class="un-efs"></span></span>`;
     const imagem = el.querySelector('.un-fig img');
     imagem.addEventListener('load', () => recortar(imagem));
     // pose de ataque da forma em uso (voltada para a direita; inimigos espelhados), pronta para o momento do golpe
@@ -919,9 +922,11 @@ export function criarArena(host, { artes = {} } = {}) {
     const nome = esc(dono.especie);
     const hp = hpVis.get(dono.id) ?? dono.hp;
     const pctHp = Math.max(0, Math.min(100, hp * 100 / (dono.hpMax || 1)));
-    const nomeEl = NOME_ELEMENTO[dono.elemento] || dono.elemento || '';
+    const tiposDono = [...new Set([dono.elemento, dono.elementoSecundario])]
+      .filter(tipo => Object.hasOwn(NOME_ELEMENTO, tipo));
+    const marcasDono = tiposDono.map(tipo => `<i class="tb-ativo-el" role="img" style="--el:${acentoDoElemento(tipo)}" title="${esc(NOME_ELEMENTO[tipo])}" aria-label="${esc(NOME_ELEMENTO[tipo])}"></i>`).join('');
     const ativo = hudNovo
-      ? `<div class="tb-ativo ${dono.lado}"><span class="tb-ativo-ret"><img src="${caminhoU(dono, opArt)}"${attrsBrilhante(dono.brilhante ? dono : null)} alt=""></span><div class="tb-ativo-info"><b title="${nome}"><i class="tb-ativo-el" style="--el:${acentoDoElemento(dono.elemento)}" title="${esc(nomeEl)}" aria-label="${esc(nomeEl)}"></i><span>${nome}</span></b><div class="tb-ativo-linha"><em>HP</em><span class="tb-ativo-hp" aria-hidden="true"><i style="width:${pctHp}%"></i></span><small>${hp} / ${dono.hpMax}</small></div></div></div>`
+      ? `<div class="tb-ativo ${dono.lado}"><span class="tb-ativo-ret"><img src="${caminhoU(dono, opArt)}"${attrsBrilhante(dono.brilhante ? dono : null)} alt=""></span><div class="tb-ativo-info"><b title="${nome}">${marcasDono}<span>${nome}</span></b><div class="tb-ativo-linha"><em>HP</em><span class="tb-ativo-hp" aria-hidden="true"><i style="width:${pctHp}%"></i></span><small>${hp} / ${dono.hpMax}</small></div></div></div>`
       : `<div class="tb-ativo ${dono.lado}"><img src="${caminhoU(dono, opArt)}"${attrsBrilhante(dono.brilhante ? dono : null)} alt=""><div class="tb-ativo-info"><b title="${nome}">${nome}</b><span class="tb-ativo-hp" aria-hidden="true"><i style="width:${pctHp}%"></i></span><small>${hp} / ${dono.hpMax} HP</small></div></div>`;
     if (!u) { pintar(ativo + (hudNovo ? '<span class="tb-hab-sep" aria-hidden="true"></span>' : '') + `<span class="tb-aguarde">${atual.lado === 'i' ? 'Turno do inimigo…' : 'Atacando automaticamente…'}</span>`); return; }
     if (hudNovo) { pintar(ativo + painelHabilidadesMini(u, manual)); return; }

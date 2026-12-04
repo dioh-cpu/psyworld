@@ -1132,7 +1132,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       const tierN = p.tier || mN;
       const cls = infoClasse(p.especie);
       const forma = formaExibidaDoIndividuo(p);
-      return `<div class="mini inv-elenco-carta"><div class="mini-mold"><img class="sp" data-arte-banner src="${forma ? IMG(forma.arte) : arteElencoInv(p.especie)}" alt="" loading="lazy"><img class="ov" src="${IMG(molduraUnicaDoTier(tierN))}" alt="" onerror="this.remove()"></div><b class="inv-elenco-nome">${esc(forma?.nome || p.especie)}</b><span style="color:${RARO[p.raridade]}">T${tierN} · ${p.raridade}</span><br><span class="mut">${cls.icone} ${esc(cls.nome)}</span><br><small>${marcaElemento(p.elemento)}${p.elementoSecundario ? ` · <span title="Elemento secundário no catálogo; não altera a luta">${marcaElemento(p.elementoSecundario)}</span>` : ''}</small></div>`;
+      return `<div class="mini inv-elenco-carta"><div class="mini-mold"><img class="sp" data-arte-banner src="${forma ? IMG(forma.arte) : arteElencoInv(p.especie)}" alt="" loading="lazy"><img class="ov" src="${IMG(molduraUnicaDoTier(tierN))}" alt="" onerror="this.remove()"></div><b class="inv-elenco-nome">${esc(forma?.nome || p.especie)}</b><span style="color:${RARO[p.raridade]}">T${tierN} · ${p.raridade}</span><br><span class="mut">${cls.icone} ${esc(cls.nome)}</span><br><small>${marcaElemento(p.elemento)}${p.elementoSecundario ? ` · <span title="O segundo elemento conta na defesa e nos golpes do mesmo tipo">${marcaElemento(p.elementoSecundario)}</span>` : ''}</small></div>`;
     }).join('')}</div></div></div>`;
     if (invocacaoTutorial) h += '</div>';
     return h;
