@@ -433,6 +433,9 @@ if (typeof document !== 'undefined' && !window.__velArena) { window.__velArena =
 
 // A arte efetivamente desenhada pode ter direção diferente da arte padrão da espécie.
 const DIRECAO_SPRITE_ARENA = new Map([
+  ['assets/confusion/interface/estrategia/reinos/03/oniricos/corujalva/01.png', 'direita'],
+  ['assets/confusion/interface/estrategia/reinos/03/oniricos/corujalva/02.png', 'direita'],
+  ['assets/confusion/interface/estrategia/reinos/03/oniricos/corujalva/03.png', 'direita'],
   // As artes F1 da segunda onda da Mini 1–7 olham para a direita no arquivo.
   ['assets/confusion/interface/estrategia/reinos/04/oniricos/saligarra/01.png', 'direita'],
   ['assets/confusion/interface/estrategia/reinos/12/oniricos/madrepulso/01.png', 'direita'],

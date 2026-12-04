@@ -55,3 +55,16 @@ test('fallback estático orienta a arte final exata, não toda uma espécie', ()
     assert.equal(Math.sign(spriteNoCampo({especie,formaFase,arte,lado:'i'}).escalaX),-sinal || 1,especie);
   }
 });
+
+
+test('Corujalva tem as três artes viradas para o oponente dos dois lados', () => {
+  for (const formaFase of [1, 2, 3]) {
+    const arte = `assets/confusion/interface/estrategia/reinos/03/oniricos/corujalva/0${formaFase}.png`;
+    for (const [lado, sinal] of [['a',1], ['i',-1]]) {
+      const sprite = spriteNoCampo({ especie:'Corujalva', formaFase, arte, lado });
+      assert.equal(sprite.src, `../../../${arte}`);
+      assert.equal(sprite.forma, formaFase);
+      assert.equal(Math.sign(sprite.escalaX), sinal);
+    }
+  }
+});
