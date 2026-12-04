@@ -61,3 +61,13 @@ test('Prévia reutiliza atributos da batalha por UID, incluindo equipamento, for
   assert.match(html,/Água/);
   assert.deepEqual(save,snapshot);
 });
+
+test('Prévia oferece troca arriscada só depois do aviso explícito do Auto formar', () => {
+  const vagas = [null, null, null, null];
+  const estado = { fase: '1-5', vagas: [], erro: 'Grifinho Nv. 1 abaixo do nível sugerido.' };
+  assert.doesNotMatch(renderEquipePreviaMini(vagas, estado), /data-cm-forcar-objetivo/);
+  const html = renderEquipePreviaMini(vagas, { ...estado, risco: true });
+  assert.match(html, /Grifinho Nv\. 1 abaixo do nível sugerido/);
+  assert.match(html, /data-cm-auto-formar="1-5" data-cm-forcar-objetivo="1"/);
+  assert.match(html, />Incluir mesmo assim<\/button>/);
+});

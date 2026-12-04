@@ -724,7 +724,13 @@ function nivelDeReferenciaAutoFormar(faseOuInimigos) {
   return maior;
 }
 
-export function autoFormarParaFase(save, faseOuInimigos, { aplicar = true, maxVagas = 4 } = {}) {
+// É uma referência de prontidão, nunca um requisito para entrar na luta.
+export function nivelRecomendadoAutoFormar(faseOuInimigos) {
+  return Math.ceil(nivelDeReferenciaAutoFormar(faseOuInimigos) * 2 / 3);
+}
+export const nivelProntoAutoFormar = nivelRecomendadoAutoFormar;
+
+export function autoFormarParaFase(save, faseOuInimigos, { aplicar = true, maxVagas = 4, forcarObjetivo = false } = {}) {
   const idle = save?.idle;
   const equipe = Array.isArray(idle?.equipe) ? idle.equipe : [];
   const elementosFase = extrairElementosFase(faseOuInimigos);
@@ -736,7 +742,7 @@ export function autoFormarParaFase(save, faseOuInimigos, { aplicar = true, maxVa
   const vistos = new Set();
   // Usa as ondas reais, não o nível indicado na capa. É preferência, não trava:
   // um elenco curto ainda pode preencher as vagas e tentar a fase.
-  const nivelPronto = Math.ceil(nivelDeReferenciaAutoFormar(faseOuInimigos) * 2 / 3);
+  const nivelPronto = nivelRecomendadoAutoFormar(faseOuInimigos);
   const candidatos = equipe
     .map((m, idx) => {
       if (!m) return null;
@@ -774,7 +780,22 @@ export function autoFormarParaFase(save, faseOuInimigos, { aplicar = true, maxVa
   const confere = (c) => objetivo && objetivo.valor === (objetivo.campo === 'classe'
     ? classeDaEspecie(c.especie) : (ELEMENTO_DA_ESPECIE[c.especie] || 'neutro'));
   const compativeis = objetivo ? candidatos.filter(confere) : [];
-  const reservados = new Set(compativeis.slice(0, Math.min(objetivo?.minimo || 0, vagas)).map(c => c.uid));
+  const pedidoObjetivo = compativeis.slice(0, Math.min(objetivo?.minimo || 0, vagas));
+  // Reserva vagas para objetivos sem tirar do time alguém que já está pronto.
+  // Se ainda há espaço, candidatos abaixo da recomendação continuam elegíveis.
+  const prontosNaBase = candidatos.slice(0, vagas).filter(c => c.nivel >= nivelPronto).length;
+  let espacoSemDeslocarPronto = vagas - prontosNaBase;
+  const poupados = [];
+  const incluidosComRisco = [];
+  const reservados = new Set();
+  for (const c of pedidoObjetivo) {
+    if (c.nivel < nivelPronto) {
+      if (!forcarObjetivo && espacoSemDeslocarPronto <= 0) { poupados.push(c); continue; }
+      espacoSemDeslocarPronto--;
+      incluidosComRisco.push(c);
+    }
+    reservados.add(c.uid);
+  }
   const restantes = candidatos.filter(c => !reservados.has(c.uid)).slice(0, vagas - reservados.size);
   const idsEscolhidos = new Set([...reservados, ...restantes.map(c => c.uid)]);
   const escolhidos = candidatos.filter(c => idsEscolhidos.has(c.uid));
@@ -782,15 +803,23 @@ export function autoFormarParaFase(save, faseOuInimigos, { aplicar = true, maxVa
   let objetivoPendente;
   if (objetivo && reservados.size < objetivo.minimo) {
     const requisito = faseOuInimigos.condicaoEstrela3.texto || `${objetivo.minimo} de ${objetivo.valor}`;
-    const motivo = compativeis.length < objetivo.minimo
-      ? `A coleção tem ${compativeis.length} de ${objetivo.minimo} Oníricos compatíveis.`
-      : `A formação comporta ${vagas} de ${objetivo.minimo} Oníricos exigidos.`;
-    objetivoPendente = { ...objetivo, selecionados: reservados.size, mensagem: `3ª estrela pendente: ${requisito}. ${motivo}` };
+    const risco = poupados.length > 0 && pedidoObjetivo.length === objetivo.minimo;
+    const motivo = risco
+      ? `Mantivemos os Oníricos mais preparados: ${poupados.map(c => `${c.especie} (Nv.${c.nivel})`).join(', ')} abaixo do Nv.${nivelPronto} sugerido.`
+      : compativeis.length < objetivo.minimo
+        ? `A coleção tem ${compativeis.length} de ${objetivo.minimo} Oníricos compatíveis.`
+        : `A formação comporta ${vagas} de ${objetivo.minimo} Oníricos exigidos.`;
+    objetivoPendente = { ...objetivo, selecionados: reservados.size, mensagem: `3ª estrela pendente: ${requisito}. ${motivo}`, ...(risco ? { risco: true } : {}) };
   }
+  const avisoRiscoObjetivo = incluidosComRisco.length ? {
+    nivelPronto,
+    candidatos: incluidosComRisco.map(({ uid, especie, nivel }) => ({ uid, especie, nivel })),
+    mensagem: `Objetivo da 3ª estrela: ${incluidosComRisco.map(c => `${c.especie} (Nv.${c.nivel})`).join(', ')} na formação, abaixo do Nv.${nivelPronto} sugerido.`,
+  } : null;
   while (formacao.length < 4) formacao.push(null);
 
   if (aplicar && idle) {
     idle.formacao = [...formacao];
   }
-  return { ok: true, elementosFase, formacao, selecionados: escolhidos, ...(objetivoPendente ? { objetivoPendente } : {}) };
+  return { ok: true, elementosFase, formacao, selecionados: escolhidos, ...(objetivoPendente ? { objetivoPendente } : {}), ...(avisoRiscoObjetivo ? { avisoRiscoObjetivo } : {}) };
 }

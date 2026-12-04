@@ -34,7 +34,7 @@ export function avisoComposicaoPreviaMini(fase, slots, equipe) {
   if (presentes >= objetivo.minimo) return '';
   const disponiveis = (equipe || []).filter(confere).length;
   if (disponiveis >= objetivo.minimo) {
-    return '3ª estrela: falta cumprir a condição na formação atual. Auto formar inclui os Oníricos necessários que você já tem.';
+    return '3ª estrela: falta cumprir a condição na formação atual. Auto formar inclui os Oníricos necessários quando a equipe pode comportar a troca.';
   }
   const alvo = objetivo.campo === 'classe' ? infoClasse(objetivo.valor).nome : `elemento ${apresentacaoElemento(objetivo.valor).nome}`;
   return `3ª estrela: sua coleção tem ${disponiveis} de ${objetivo.minimo} Oníricos do requisito (${alvo}). Você pode lutar, mas precisa completar a condição para ganhar essa estrela.`;
@@ -78,6 +78,7 @@ export function renderEquipePreviaMini(slots, feedback = null, save = null) {
   return `<aside class="cm-equipe-pre" data-cm-equipe-pre aria-label="Equipe atual">
     <header><h4>Equipe atual</h4><span aria-label="${ativos} de 4 vagas ocupadas">${ativos}/4</span></header>
     ${mensagem ? `<p class="cm-eq-retorno" role="status">${esc(mensagem)}</p>` : ''}
+    ${feedback?.risco ? `<button type="button" class="cm-btn" data-cm-auto-formar="${esc(feedback.fase)}" data-cm-forcar-objetivo="1" title="Inclui o Onírico abaixo do nível recomendado, dificultando terminar com todos vivos">Incluir mesmo assim</button>` : ''}
     <ol>${slots.map((m,i) => {
       const alterada = feedback?.vagas.includes(i);
       const u = atributos[i];

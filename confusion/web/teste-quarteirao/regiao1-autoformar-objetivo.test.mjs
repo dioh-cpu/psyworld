@@ -15,15 +15,18 @@ const forte = [
 const p1 = {uid:'p1', especie:'Sementil', nivel:1};
 const batalhao = (r) => ({ fim:'vitoria', aliados:r.selecionados.map(c=>criarUnidade({id:c.uid,especie:c.especie,nivel:c.nivel,lado:'a'})) });
 
-test('Mini 1-3: reserva um Planta de baixo nível; não conta Terra ou elemento fantasma do save', () => {
+test('Mini 1-3: Planta de baixo nível só ocupa a vaga preparada por escolha explícita', () => {
   assert.deepEqual([faseReal.condicaoEstrela3.tipo,faseReal.condicaoEstrela3.valor,faseReal.condicaoEstrela3.minimo],['elemento','planta',1]);
   const s=montar(...forte,p1);
   const normal=autoFormarParaFase(s,faseReal.ondas.flat(),{aplicar:false});
-  const r=autoFormarParaFase(s,faseReal);
+  const segura=autoFormarParaFase(s,faseReal,{aplicar:false});
+  assert.deepEqual(segura.formacao,normal.formacao);
+  assert.equal(segura.objetivoPendente.risco,true);
+  const r=autoFormarParaFase(s,faseReal,{forcarObjetivo:true});
   assert.deepEqual(r.formacao,[...normal.formacao.slice(0,3),'p1']);
   assert.equal(r.objetivoPendente,undefined);
   assert.ok(avaliarEstrelasFase(faseReal,batalhao(r)).estrela3);
-  assert.deepEqual(autoFormarParaFase(s,faseReal).formacao,r.formacao);
+  assert.deepEqual(autoFormarParaFase(s,faseReal,{forcarObjetivo:true}).formacao,r.formacao);
 });
 
 test('Mini 1-3: sem Planta, forma pelo melhor score e explica o requisito pendente', () => {
@@ -39,7 +42,7 @@ test('Classes usam espécie e quantidade, sem duplicar UID nem chamar o mesmo On
   const outro={uid:'g1',especie:'Brasinha',nivel:4};
   const guerreiro={ ...faseReal, condicaoEstrela3:{tipo:'classe',valor:'guerreiro',minimo:2,texto:'Vencer com 2 Guerreiros'} };
   const s=montar(...forte,outro,{...outro});
-  const r=autoFormarParaFase(s,guerreiro,{aplicar:false});
+  const r=autoFormarParaFase(s,guerreiro,{aplicar:false,forcarObjetivo:true});
   assert.ok(r.formacao.includes('g1'));
   assert.ok(r.formacao.includes('t2'));
   assert.equal(new Set(r.formacao).size,4);

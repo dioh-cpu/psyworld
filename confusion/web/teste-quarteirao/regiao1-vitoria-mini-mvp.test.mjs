@@ -27,3 +27,15 @@ test('Sem MVP para zero, estatística indisponível, derrota ou batalha rápida'
   ];
   for (const c of casos) assert.doesNotMatch(renderParticipantesMini({ ...c, esc }), /data-rb-mvp/);
 });
+
+test('Resultado Mini mostra classe logo após nome e elemento com estrela só no brilhante', () => {
+  const html = renderParticipantesMini({ estatisticas: [
+    { id:'a0',nome:'Sementil',classe:'tanque',elemento:'planta',brilhante:true,danoHp:0,escudoAbsorvido:42 },
+    { id:'a1',nome:'Cindrário',classe:'mago',elemento:'fogo',brilhante:false,danoHp:10 },
+  ], rapida:false, venceu:true, esc });
+  assert.match(html, /<b>Sementil<\/b><small class="rb-mini-classe">Tanque<\/small>/);
+  assert.match(html, /<b>Cindrário<\/b><small class="rb-mini-classe">Mago<\/small>/);
+  assert.match(html, /Planta<\/span><span class="rb-mini-brilhante" role="img" aria-label="Brilhante"/);
+  assert.match(html, /data-rb-metrica="escudoAbsorvido">42<\/b>/);
+  assert.equal((html.match(/aria-label="Brilhante"/g)||[]).length,1);
+});

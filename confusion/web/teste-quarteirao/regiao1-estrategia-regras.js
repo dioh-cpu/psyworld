@@ -401,7 +401,9 @@ export function resumoBatalha(b) {
     venceu: b.fim === 'vitoria', derrota: b.fim === 'derrota', rodadas: b.rodada || 1, turnos: b.turnos || 0,
     todosVivos: b.fim === 'vitoria' && vivosNoFim === time.length, vivosNoFim, tamanhoTime: time.length,
     classes: conta('classe'), elementos: conta('elemento'), especies: time.map((u) => u.especie),
-    estatisticas: time.map((u) => ({ ...(b.estatisticas?.[u.id] || { id: u.id, nome: u.especie, dano: 0, cura: 0, escudo: 0 }) })),
+    estatisticas: time.map((u) => ({ ...(b.estatisticas?.[u.id] || { id: u.id, nome: u.especie, dano: 0, cura: 0, escudo: 0 }),
+      classe: u.classe, elemento: u.elemento, brilhante: u.brilhante === true,
+    })),
     shiniesDerrotados: (b.shiniesReais || []).filter((u) => u.hp <= 0)
       .map((u) => ({ id: u.id, especie: u.especieOvoBrilhante })),
     supremasUsadas: b.supremas?.a || 0, supremasInimigas: b.supremas?.i || 0,
