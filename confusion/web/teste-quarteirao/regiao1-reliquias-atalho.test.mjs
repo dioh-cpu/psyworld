@@ -20,8 +20,8 @@ test('Atalho da equipada abre a peça certa na Bolsa, mesmo antiga, e mantém re
   const html = renderizarPainelReliquias(save, 0, st);
   assert.equal(/data-rel-item="([^"]+)"/.exec(html)?.[1], peça.id, 'Peça antiga exibida mesmo fora da primeira página');
   assert.match(html, /data-rel-foco-reforco/);
-  assert.ok(html.includes(`data-rel-ref="${peça.id}"`));
-  assert.ok(html.includes(`data-rel-ref-lote="${peça.id}"`));
+  assert.ok(html.includes(`data-rel-melhorar="${peça.id}"`));
+  assert.doesNotMatch(html, /data-rel-ref(?:-lote)?=/);
   assert.match(html, /data-rel-voltar-equipe="1">← Ficha/);
 });
 
@@ -34,4 +34,29 @@ test('Atalho rejeita item fora do slot, dono incorreto e item ausente', () => {
   assert.deepEqual(st, antes);
   save.idle.reliquias.equipadas.a.coroa = 'trocada';
   assert.equal(prepararAtalhoReforco(save, { uid:'a' }, 'r1'), false);
+});
+
+test('Todas as peças equipadas oferecem o atalho nos dois lados, mas sem ações de gasto na Bolsa', () => {
+  const save = prepararContaNova(criarEstadoInicial(), { inicial:'Sementil', agora:1_000 });
+  const uid = save.idle.equipe[0].uid;
+  for (const parte of ['coroa', 'amuleto', 'anel', 'talisma']) {
+    const item = concederReliquia(save, { parte, elemento:'planta', raridade:'incomum', rng:()=>0.5 }).reliquia;
+    assert.equal(equiparReliquia(save, uid, item.id).ok, true);
+    const st = { uid, contextoEquipe:true };
+    assert.equal(prepararAtalhoReforco(save, st, item.id), true);
+    const html = renderizarPainelReliquias(save, 0, st);
+    const esquerda = html.slice(html.indexOf('<aside class="rel-alvo"'), html.indexOf('</aside>'));
+    const direita = html.slice(html.indexOf('<section class="rel-picker"'));
+    assert.ok(esquerda.includes(`data-rel-melhorar="${item.id}" data-rel-melhorar-uid="${uid}"`));
+    assert.ok(direita.includes(`data-rel-melhorar="${item.id}"`));
+    assert.doesNotMatch(html, /data-rel-ref(?:-lote)?=/);
+  }
+});
+
+test('Bolsa geral oferece Forja Escarlate sem abrir o menu de guias', () => {
+  const save = prepararContaNova(criarEstadoInicial(), { inicial:'Sementil', agora:1_000 });
+  const html = renderizarPainelReliquias(save, 0, {});
+  assert.match(html, /data-rel-fundir="1">Forja Escarlate/);
+  assert.match(html, /id="rel-ferramentas" hidden/);
+  assert.doesNotMatch(html, /Forja e guia/);
 });

@@ -1,5 +1,4 @@
-import { LOTES_REFORCO, planoReforco, reforcarReliquiaLote } from './regiao1-reforco-lote.js';
-import { exibirReforcoReliquia } from './regiao1-reforco-lote-ui.js';
+import { previaEquipamentoMini } from './regiao1-ficha-equip-mini.js';
 import { abrirInvocacoesReliquias } from './regiao1-reliquias-invocacao-ui.js';
 import { renderTravasSecundariosReliquia, tocarTravaSecundarioReliquia } from './regiao1-travas-reliquias-ui.js';
 // Interface de Relíquias (4 espaços + 1 Arma Única) e Essências — padrão gacha premium
@@ -193,13 +192,8 @@ export function prepararAtalhoReforco(save, st, id) {
   return true;
 }
 
-function focarControleReforco(raiz, id, qtd = null, { rolar = false } = {}) {
-  const card = [...(raiz?.querySelectorAll('[data-rel-item]') || [])].find(el => el.dataset.relItem === id);
-  if (!card) return;
-  const acoes = [...card.querySelectorAll('button[data-rel-ref-qtd]:not(:disabled)')];
-  const alvo = (qtd != null && acoes.find(b => Number(b.dataset.relRefQtd) === qtd)) || acoes[0] || card;
-  if (rolar) card.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-  alvo.focus({ preventScroll: true });
+export function abrirForjaReforco(id, { save, salvar, render, getSave, uid = null, origem }) {
+  abrirFusaoReliquias({ save, salvar, render, getSave, reforco: { id, uid, fmtAttr, origem } });
 }
 
 export function limparFiltrosBolsaReliquias(st, { abrirGeral = false } = {}) {
@@ -320,10 +314,6 @@ export function renderizarPainelReliquias(save, aba, st, { tutorialHtml = '', ar
   const estadoBolsa = `<div class="rel-filtro" aria-label="Exibição da Bolsa"><small data-rel-contagem>Mostrando ${visiveis.length} de ${rel.bolsa.length} peças${ocultas > 0 ? ` · ${ocultas} fora dos filtros` : ''}.</small>
     ${filtrando ? '<button type="button" class="btn-sec" data-rel-limpar-filtros="1">Limpar filtros</button>' : ''}</div>`;
   const listaHtml = visiveis.map((it) => {
-    const acoesReforco = LOTES_REFORCO.map(n => {
-      const plano = planoReforco(save, it.id, n);
-      return `<button type="button" class="btn-sec" ${n === 1 ? 'data-rel-ref' : 'data-rel-ref-lote'}="${esc(it.id)}" data-rel-ref-qtd="${n}" ${plano.ouro == null ? 'disabled' : ''} title="${esc(plano.motivo || 'Fortalecer relíquia')}">+${n}${plano.ouro == null ? '' : ` · ${plano.ouro.toLocaleString('pt-BR')} ouro`}</button>`;
-    }).join('');
     const defConjunto = CONJUNTOS_RELIQUIAS[it.conjunto];
     const efeitosConjunto = [[2, defConjunto?.pecas2], [4, defConjunto?.pecas4]]
       .filter(([, e]) => e)
@@ -338,7 +328,7 @@ export function renderizarPainelReliquias(save, aba, st, { tutorialHtml = '', ar
       : '';
     const secs = (it.secundarios || []).map((s) => `${s.trancado === true ? '🔒 ' : ''}${fmtAttr(s.attr, s.valor)}`).join(' · ');
     const cor = corRar(it.raridade);
-    return `<div data-rel-item="${esc(it.id)}" tabindex="-1"${it === focoReforco ? ' data-rel-foco-reforco' : ''} style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;margin-top:6px;border-radius:9px;background:rgba(12,8,24,.86);border:1px solid rgba(255,255,255,.14);border-left:4px solid ${cor};flex-wrap:wrap">
+    return `<div data-rel-item="${esc(it.id)}" data-rel-raridade="${esc(it.raridade)}" tabindex="-1"${it === focoReforco ? ' data-rel-foco-reforco' : ''} style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;margin-top:6px;border-radius:9px;background:rgba(12,8,24,.86);border:1px solid rgba(255,255,255,.14);border-left:4px solid ${cor};flex-wrap:wrap">
       <div style="font-size:11.5px;min-width:180px;flex:1">
         <b style="color:#fff3e7">${iconeReliquia(it.parte, it.raridade)} ${esc(PARTES_RELIQUIA[it.parte]?.nome || it.parte)} +${it.reforco || 0}</b>
         · <span class="tag" style="color:${cor};border-color:${cor}">${esc(NOME_RAR[it.raridade] || it.raridade)}</span>
@@ -350,7 +340,7 @@ export function renderizarPainelReliquias(save, aba, st, { tutorialHtml = '', ar
       <div style="display:flex;gap:5px;flex-wrap:wrap">
         ${alvoCompativel && !st.contextoEquipe ? `<button class="btn-sec" data-rel-uid="${esc(alvoCompativel.uid)}" data-rel-foco="${esc(it.id)}">Selecionar ${esc(alvoCompativel.especie)}</button>` : ''}
         <button class="btn-pri" data-rel-eq="${esc(it.id)}" ${podeEq ? '' : 'disabled'} title="${equipadaNoAtual ? 'Já equipada neste Onírico' : podeEq ? 'Equipar no Onírico selecionado' : 'Só equipa em Onírico do mesmo elemento'}">${equipadaNoAtual ? '✓ Equipada' : contexto && donoUid && podeEq ? 'Transferir' : 'Equipar'}</button>
-        <div role="group" aria-label="Fortalecer relíquia">${acoesReforco}</div>
+        <button type="button" class="btn-sec" data-rel-melhorar="${esc(it.id)}" aria-label="Melhorar ${esc(PARTES_RELIQUIA[it.parte]?.nome || it.parte)} na Forja Escarlate">Melhorar</button>
         <button class="btn-sec" data-rel-trancar="${esc(it.id)}">${it.trancada ? '🔒' : '🔓'}</button>
         <button class="btn-sec" data-rel-desm="${esc(it.id)}" ${it.trancada || donoUid ? 'disabled' : ''}>🗑️</button>
       </div>
@@ -364,7 +354,6 @@ export function renderizarPainelReliquias(save, aba, st, { tutorialHtml = '', ar
     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px">
       <b style="color:#fde68a">💎 Bolsa de Relíquias (${rel.bolsa.length}/${rel.capacidade}) · Moedas de Calabouço: ${Math.max(0, Number(save.idle?.calaboucos?.moedas) || 0)}</b>
       <div style="display:flex;gap:5px;flex-wrap:wrap">
-        <button type="button" class="btn-sec" data-rel-fundir="1">Fundir relíquias</button>
         <button class="${st.guiaAberto ? 'btn-pri' : 'btn-sec'}" data-rel-toggle-guia="1" style="padding:4px 9px;font-size:11px">📖 Como funciona</button>
         <button class="${st.fontesAberto ? 'btn-pri' : 'btn-sec'}" data-rel-toggle-fontes="1" style="padding:4px 9px;font-size:11px">🗺️ Onde conseguir</button>
       </div>
@@ -374,12 +363,14 @@ export function renderizarPainelReliquias(save, aba, st, { tutorialHtml = '', ar
   ${st.fontesAberto ? painelOndeConseguirHtml(elMembro) : ''}` : '';
 
   const botaoInvocar = '<button type="button" class="btn-pri" data-rel-invocar-abrir="1">Invocar relíquias</button>';
-  const botaoFerramentas = !st.contextoEquipe ? `<button type="button" class="btn-sec rel-abrir-ferramentas" data-rel-toggle-ferramentas="1" aria-expanded="${ferramentasAbertas}" aria-controls="rel-ferramentas">Forja e guia ${ferramentasAbertas ? '▴' : '▾'}</button>` : '';
+  const botaoForja = !st.contextoEquipe ? '<button type="button" class="btn-sec" data-rel-fundir="1">Forja Escarlate</button>' : '';
+  const botaoFerramentas = !st.contextoEquipe ? `<button type="button" class="btn-sec rel-abrir-ferramentas" data-rel-toggle-ferramentas="1" aria-expanded="${ferramentasAbertas}" aria-controls="rel-ferramentas">Guias ${ferramentasAbertas ? '▴' : '▾'}</button>` : '';
   const dica = tutorialHtml ? `<details class="rel-dica"><summary>Dica: Relíquias e conjuntos</summary>${tutorialHtml}</details>` : '';
   const areaFerramentas = !st.contextoEquipe ? `<div id="rel-ferramentas" ${ferramentasAbertas ? '' : 'hidden'}>${ferramentas}</div>` : '';
 
   if (contexto) {
     const ficha = fichaOnirico(membro, save);
+    const efetivoMini = previaEquipamentoMini(save, membro);
     const retrato = retratoDe(membro);
     const cardsFormacao = formacao.map((uid, vaga) => {
       const o = col.find((m) => uid && m.uid === uid);
@@ -403,7 +394,7 @@ export function renderizarPainelReliquias(save, aba, st, { tutorialHtml = '', ar
     const slots = Object.values(PARTES_RELIQUIA).map((p) => {
       const atual = rel.bolsa.find((item) => item.id === equipadasDoMembro[p.id]);
       const foco = st.parte === p.id;
-      return `<div class="rel-destino-slot ${foco ? 'ativo' : ''}"><button type="button" class="${foco ? 'btn-pri' : 'btn-sec'}" data-rel-fparte="${esc(p.id)}" aria-pressed="${foco}">${iconeReliquia(p.id, atual?.raridade)} ${esc(p.nome)}${foco ? '<span class="rel-slot-selecionado-label"> · Selecionada</span>' : ''}</button><small>${atual ? esc(`${NOME_RAR[atual.raridade] || atual.raridade} +${atual.reforco || 0} · ${fmtAttr(atual.principal?.attr, valorPrincipalReliquia(atual))}`) : 'Vazia'}</small>${atual ? `<button type="button" class="btn-sec rel-melhorar-slot" data-rel-melhorar="${esc(atual.id)}" aria-label="Melhorar ${esc(p.nome)}">Melhorar</button>` : ''}${atual && foco ? `<button class="btn-sec" data-rel-deseq="${esc(membro.uid)}:${esc(p.id)}">Tirar</button>` : ''}</div>`;
+      return `<div class="rel-destino-slot ${foco ? 'ativo' : ''}"${atual ? ` data-rel-raridade="${esc(atual.raridade)}" style="--rel-raridade:${corRar(atual.raridade)}"` : ''}><button type="button" class="${foco ? 'btn-pri' : 'btn-sec'}" data-rel-fparte="${esc(p.id)}" aria-pressed="${foco}">${iconeReliquia(p.id, atual?.raridade)} ${esc(p.nome)}${foco ? '<span class="rel-slot-selecionado-label"> · Selecionada</span>' : ''}</button><small>${atual ? `<span class="rel-slot-raridade">${esc(NOME_RAR[atual.raridade] || atual.raridade)}</span> ${esc(`+${atual.reforco || 0} · ${fmtAttr(atual.principal?.attr, valorPrincipalReliquia(atual))}`)}` : 'Vazia'}</small>${atual ? `<button type="button" class="btn-sec rel-melhorar-slot" data-rel-melhorar="${esc(atual.id)}" data-rel-melhorar-uid="${esc(membro.uid)}" aria-label="Melhorar ${esc(p.nome)}">Melhorar</button>` : ''}${atual && foco ? `<button class="btn-sec" data-rel-deseq="${esc(membro.uid)}:${esc(p.id)}">Tirar</button>` : ''}</div>`;
     }).join('');
     const habilidades = ficha.habilidades.map((h) => `<details><summary>${esc(h.icone)} ${esc(h.nome)}</summary><small>Recarga: ${h.recarga} turno(s)${h.efeitos.length ? ` · ${h.efeitos.map((e) => esc(e.nome)).join(' · ')}` : ''}</small></details>`).join('');
     return `<style>
@@ -435,7 +426,7 @@ export function renderizarPainelReliquias(save, aba, st, { tutorialHtml = '', ar
       .rel-alvo-portrait img{display:block;width:100%;height:100%;object-fit:contain}
       .rel-alvo-stats,.rel-filtro{display:flex;gap:5px;flex-wrap:wrap;align-items:center}.rel-alvo-stats span{background:#20182a;border:1px solid #564451;padding:4px 6px;border-radius:6px}
       .rel-alvo-kit{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:6px 0 9px}.rel-alvo-kit details,.rel-destino-slot{padding:5px;border:1px solid #665063;border-radius:7px;background:#181523;overflow-wrap:anywhere}
-      .rel-alvo-kit summary{cursor:pointer}.rel-alvo-slots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin:6px 0}.rel-destino-slot{display:grid;gap:4px}.rel-destino-slot.ativo{border-color:#f0c172}
+      .rel-alvo-kit summary{cursor:pointer}.rel-alvo-slots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin:6px 0}.rel-destino-slot{display:grid;gap:4px}.rel-destino-slot[data-rel-raridade]{border-left:4px solid var(--rel-raridade)}.rel-destino-slot.ativo{outline:1px solid #f0c172;outline-offset:-1px}.rel-slot-raridade{color:var(--rel-raridade);font-weight:700}
       .rel-efeitos-conjunto{margin-top:6px}.rel-efeitos-conjunto summary{cursor:pointer}.rel-conjuntos{margin:8px 0}.rel-conjuntos ul{padding-left:19px;margin:5px 0}.rel-conjuntos li{margin:4px 0}.rel-alvo-acoes{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.rel-filtro{margin:8px 0}.rel-filtro b{min-width:51px;color:#ffe0ae}
       .rel-escolha-equipe button{min-height:42px}.rel-escolha-equipe [data-rel-item] button{min-height:39px}
       @media(orientation:landscape) and (max-width:1450px){.rel-escolha-equipe .rel-picker{padding-right:35px}}
@@ -487,13 +478,13 @@ export function renderizarPainelReliquias(save, aba, st, { tutorialHtml = '', ar
       <div class="rel-alvo-ident">${st.contextoEquipe ? `<div class="rel-alvo-escolha"><button type="button" class="btn-sec" data-rel-voltar-equipe="1">${st.voltaFichaUid ? '← Ficha' : '← Equipe'}</button></div>` : ''}
       <div class="rel-alvo-portrait">${retrato ? `<img src="${esc(retrato)}" alt="${esc(membro.especie)}">` : ''}</div>
       <div><h3>${esc(membro.especie)}</h3>${!formacao.includes(membro.uid) ? '<span class="rel-fora-indicador">Fora da formação</span>' : ''}<p>Nv.${ficha.nivel} · T${ficha.tier} · ${ficha.estrelas}★ · ${esc(ficha.classe)} · ${esc(nomeElemento(elMembro))}</p>
-      <div class="rel-alvo-stats"><span>HP ${ficha.hp}</span><span>ATQ ${ficha.ataque}</span><span>DEF ${ficha.defesa}</span><span>VEL ${ficha.velocidade}</span></div></div></div>
+      <div class="rel-alvo-stats" aria-label="Atributos do Onírico na Mini"><span data-rel-stat="hp">HP ${efetivoMini?.hp.total ?? ficha.hp}</span><span data-rel-stat="atk">ATQ ${efetivoMini?.atk.total ?? ficha.ataque}</span><span data-rel-stat="def">DEF ${efetivoMini?.def.total ?? ficha.defesa}</span><span>VEL base ${ficha.velocidade}</span></div></div></div>
       <h4>Relíquias equipadas</h4><div class="rel-alvo-slots">${slots}</div><div class="rel-alvo-acoes"><button type="button" class="btn-pri" data-rel-rec="${esc(membro.uid)}" title="Prioriza raridade, atributos, reforço e, em empate, o conjunto da classe">Auto equipar</button><button type="button" class="btn-sec" data-rel-deseq-todas="${esc(membro.uid)}" ${temEquipadas ? '' : 'disabled'}>Desequipar tudo</button></div>
       <div class="rel-alvo-kit" aria-label="Habilidades">${habilidades}</div>
       ${conjuntoDetalhes}
       <details class="rel-opcoes"><summary>Mais opções</summary><button class="btn-sec" data-rel-preset-save="${esc(membro.uid)}">Salvar conjunto</button>
       <button class="btn-sec" data-rel-preset-load="${esc(membro.uid)}">Aplicar conjunto</button>${armaHtml}</details></aside>
-      <section class="rel-picker" aria-label="Bolsa de Relíquias"><div class="rel-picker-head"><div><h3>Bolsa de Relíquias</h3><p><b>${esc(PARTES_RELIQUIA[st.parte]?.nome || 'Todas as partes')}</b> para ${esc(membro.especie)} · ${rel.bolsa.length}/${rel.capacidade} peças</p></div><div class="rel-picker-acoes">${botaoInvocar}${botaoFerramentas}</div></div>
+      <section class="rel-picker" aria-label="Bolsa de Relíquias"><div class="rel-picker-head"><div><h3>Bolsa de Relíquias</h3><p><b>${esc(PARTES_RELIQUIA[st.parte]?.nome || 'Todas as partes')}</b> para ${esc(membro.especie)} · ${rel.bolsa.length}/${rel.capacidade} peças</p></div><div class="rel-picker-acoes">${botaoInvocar}${botaoForja}${botaoFerramentas}</div></div>
         <div class="rel-formacao" role="group" aria-label="Oníricos na formação">${cardsFormacao}</div>
         ${selMembros}
         <div class="rel-filtros-visuais"><div class="rel-filtro" aria-label="Parte"><b>Parte</b>${filtrosParte}</div><div class="rel-filtro" aria-label="Elemento"><b>Elemento</b>${botoesEl}</div><div class="rel-filtro" aria-label="Raridade"><b>Raridade</b>${filtrosRar}</div></div>
@@ -504,19 +495,19 @@ export function renderizarPainelReliquias(save, aba, st, { tutorialHtml = '', ar
       </section></div>`;
   }
 
-  return `<div class="bl">${botaoInvocar}${dica}${botaoFerramentas}${areaFerramentas}
+  return `<div class="bl">${botaoInvocar}${botaoForja}${dica}${botaoFerramentas}${areaFerramentas}
     ${selMembros}${estadoBolsa}
     ${listaHtml || '<p>Nenhuma relíquia na bolsa.</p>'}
     ${itens.length > limite ? `<button type="button" class="btn-sec" data-rel-mais="1">Mostrar mais (${itens.length - limite})</button>` : ''}
   </div>`;
 }
 
-export function tratarCliqueReliquias(d, { save, salvar, mostrarToast, render, st, focarItem }) {
+export function tratarCliqueReliquias(d, { save, salvar, mostrarToast, render, st, focarItem, getSave, origem }) {
   if (d.relInvocarAbrir) {
     abrirInvocacoesReliquias({ save, salvar, mostrarToast, render, st, origem: document.querySelector('#modal-exp [data-rel-invocar-abrir]') });
     return true;
   }
-  if (d.relFundir) { abrirFusaoReliquias({ save, salvar, render, getSave: () => window.regiao1?.save?.() || save }); return true; }
+  if (d.relFundir) { abrirFusaoReliquias({ save, salvar, render, getSave }); return true; }
   if (tocarTravaSecundarioReliquia(d, { save, salvar, mostrarToast, render, focarItem })) return true;
   if (d.relToggleFerramentas) {
     st.ferramentasAbertas = !st.ferramentasAbertas;
@@ -547,9 +538,13 @@ export function tratarCliqueReliquias(d, { save, salvar, mostrarToast, render, s
     return true;
   }
   if (d.relMelhorar) {
-    if (!prepararAtalhoReforco(save, st, d.relMelhorar)) return true;
-    render();
-    focarControleReforco(document.getElementById('modal-exp'), d.relMelhorar, null, { rolar: true });
+    const item = save?.idle?.reliquias?.bolsa?.find(x => x.id === d.relMelhorar);
+    const uid = d.relMelhorarUid || null;
+    if (!item || (uid && save.idle.reliquias.equipadas?.[uid]?.[item.parte] !== item.id)) {
+      mostrarToast('Esta relíquia já não está disponível neste espaço.');
+      return true;
+    }
+    abrirForjaReforco(item.id, { save, salvar, render, getSave, uid, origem });
     return true;
   }
   if (d.relDeseqTodas) {
@@ -585,17 +580,6 @@ export function tratarCliqueReliquias(d, { save, salvar, mostrarToast, render, s
     const r = aplicarPredefinicaoReliquias(save, d.relPresetLoad, 'padrao');
     if (r.ok) { salvar(); mostrarToast('📥 Predefinição aplicada!'); render(); }
     else mostrarToast(r.motivo || 'Nenhuma predefinição salva.');
-    return true;
-  }
-  if (d.relRef || d.relRefLote) {
-    if (document.querySelector('dialog[data-rel-ref-feedback][open]')) return true;
-    const id = d.relRef || d.relRefLote, origem = document.activeElement, qtd = Number(d.relRefQtd || 1);
-    const r = reforcarReliquiaLote(save, id, qtd);
-    if (r.ok) { salvar(); render(); }
-    exibirReforcoReliquia(r, fmtAttr, () => {
-      if (origem?.isConnected && !origem.disabled) origem.focus({ preventScroll: true });
-      else focarControleReforco(document.getElementById('modal-exp'), id, qtd);
-    });
     return true;
   }
   if (d.relTrancar) {
