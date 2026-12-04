@@ -817,11 +817,14 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
       brilhante: m.brilhante === true || m.shiny === true,
     }));
     const arenaUrl = fase.arena || `assets/confusion/interface/estrategia/reinos/${pad2(fase.capitulo)}/arena-chefe.webp`;
-    // Só o panorama comum do Vale usa a pintura nova. Chefes e arenas
-    // explícitas conservam seus cenários, assim como o layout antigo.
-    const arenaPanorama = previaHudMini302 && fase.capitulo === 1 && fase.tipo !== 'chefe' && !fase.arena
-      ? 'assets/confusion/interface/batalha-v2/cap-01-panorama.webp'
-      : null;
+    // Os panoramas da Mini colocam as duas fileiras no chão da pintura.
+    // As arenas explícitas e o Capítulo 1 mantêm o comportamento original.
+    const capituloComArenaNova = fase.capitulo === 2;
+    const arenaPanorama = fase.arena ? null
+      : capituloComArenaNova ? `assets/confusion/interface/batalha-v2/cap-${pad2(fase.capitulo)}-panorama.webp`
+      : previaHudMini302 && fase.capitulo === 1 && fase.tipo !== 'chefe'
+        ? 'assets/confusion/interface/batalha-v2/cap-01-panorama.webp'
+        : null;
     batalhaMiniEmCurso = true;
     tela.abrir({
       titulo: progEndless ? 'Endless Zone' : `Campanha Mini · ${fase.id}`,
