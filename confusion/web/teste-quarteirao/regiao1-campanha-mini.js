@@ -475,6 +475,9 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
 
     const slots = equipeDaPreviaMini(save);
     const avisoComposicao = avisoComposicaoPreviaMini(faseSel, slots, save.idle?.equipe);
+    const nivelSugerido = faseSel.desbloqueada && !faseSel.escondida ? regrasExpansao.nivelRecomendadoAutoFormar?.(faseSel) : null;
+    const abaixo = nivelSugerido > 1 ? slots.filter(m => m && (Number(m.nivel) || 1) < nivelSugerido).sort((a,b) => (Number(a.nivel) || 1) - (Number(b.nivel) || 1)) : [];
+    const alertaSobrevivencia = abaixo.length ? `${abaixo[0].especie} Nv. ${Number(abaixo[0].nivel) || 1}${abaixo.length > 1 ? ` e mais ${abaixo.length - 1}` : ''} abaixo do nível sugerido (${nivelSugerido}). Treinar ajuda a terminar com todos vivos.` : '';
     const idSlots = idsDaPreviaMini(slots).join('|');
     const feedback = feedbackEquipeMini?.save === save && feedbackEquipeMini.fase === faseSel.id && feedbackEquipeMini.idSlots === idSlots ? feedbackEquipeMini : null;
     const alturaTrilha = st.fasesStatus.length > 15 ? 254 : 210;
@@ -527,6 +530,7 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
         ${!faseSel.escondida && faseSel.vencida && faseSel.desbloqueada && !ensino
           ? `<button type="button" class="cm-btn cm-antes-repetir" data-cm-repetir-antes="${esc(faseSel.id)}" aria-label="Repetição automática" aria-pressed="${repeticaoPreparada(faseSel.id, save)}" title="Só começa ao tocar em Lutar. Recomeça esta fase após cada vitória.">${textoRepeticaoAntes(repeticaoPreparada(faseSel.id, save))}</button>` : ''}
         ${avisoComposicao ? `<p class="cm-box mut" id="cm-aviso-composicao" role="status">${esc(avisoComposicao)}</p>` : ''}
+        ${alertaSobrevivencia && !feedback?.risco ? `<p class="cm-box mut" data-cm-alerta-sobrevivencia>${esc(alertaSobrevivencia)}</p>` : ''}
         <div class="cm-acoes">
           <button class="cm-btn" data-cm-formacao="1">🛡️ Formação</button>
           ${!faseSel.escondida ? `<button class="cm-btn" data-cm-rapida="${faseSel.id}" ${podeRapida ? '' : 'disabled'} title="${podeRapida ? 'Concluir instantaneamente (já tem 3★)' : 'Libera ao atingir 3★ nesta fase'}">⏩ Batalha rápida</button>` : ""}
@@ -1013,11 +1017,13 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
       const slotsAntes = equipeDaPreviaMini(save);
       const antes = idsDaPreviaMini(slotsAntes);
       const nomesAntes = slotsAntes.map(m => m?.especie || 'Vazia');
-      const resultado = regrasExpansao.autoFormarParaFase(save, fase);
+      const forcarObjetivo = t.dataset.cmForcarObjetivo === '1';
+      const resultado = regrasExpansao.autoFormarParaFase(save, fase, { forcarObjetivo });
       const depois = idsDaPreviaMini(equipeDaPreviaMini(save));
       const vagas = vagasMudadasPreviaMini(antes, depois);
       const erro = resultado.ok ? (resultado.objetivoPendente?.mensagem || null) : (resultado.motivo || 'Não foi possível formar a equipe.');
-      feedbackEquipeMini = { save, fase: fase.id, idSlots: depois.join('|'), vagas, nomesAntes, erro };
+      const risco = resultado.ok && resultado.objetivoPendente?.risco === true;
+      feedbackEquipeMini = { save, fase: fase.id, idSlots: depois.join('|'), vagas, nomesAntes, erro, risco };
       if (resultado.ok && vagas.length) salvar?.();
       renderMapa();
       body.querySelector('[data-cm-auto-formar]')?.focus({ preventScroll:true });
