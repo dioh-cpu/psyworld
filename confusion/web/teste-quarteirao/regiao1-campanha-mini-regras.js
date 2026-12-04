@@ -560,7 +560,7 @@ export function registrarOndaEndlessMini(save, faseId, onda, { fim = false, perm
   return true;
 }
 
-export const PANORAMAS_CAPITULO_DISPONIVEIS = Object.freeze([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
+export const PANORAMAS_CAPITULO_DISPONIVEIS = Object.freeze([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
 
 export function caminhoPanoramaCapitulo(capitulo) {
   const cap = Math.floor(Number(capitulo) || 0);
