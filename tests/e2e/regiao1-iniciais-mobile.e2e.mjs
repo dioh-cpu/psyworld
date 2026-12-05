@@ -58,12 +58,49 @@ const mim={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript',
    await p.waitForFunction(()=>document.querySelector('#conta-gate [data-ini="Sementil"] .ini-palco img')?.naturalWidth>0);
    assert.match(await card('Sementil').locator('.ini-palco img').getAttribute('src'),/arena-idle-loop.webp/);
  }
+ const nickBotao = gate.locator('[data-ini-nick]');
+ const painelNick = gate.getByRole('dialog', { name: 'Escolher nick' });
+ const campoNick = painelNick.getByLabel('Nick do Domador');
+ const nomeSalvo = () => p.evaluate(() => window.regiao1?.save?.()?.conta?.nome);
+ const textoNick = 'João do Vale Nebuloso';
+ await nickBotao.focus();
+ await p.keyboard.press('Enter');
+ await painelNick.waitFor();
+ assert.ok(await campoNick.evaluate(i => i === document.activeElement));
+ const painelBox = await painelNick.boundingBox();
+ assert.ok(painelBox.y >= 0 && painelBox.y + painelBox.height <= height);
+ if (screenshots) await p.screenshot({path:path.join(screenshots,`escolher-nick-${width}x${height}.png`)});
+ await campoNick.fill('Descartado pelo Escape');
+ await p.keyboard.press('Escape');
+ await painelNick.waitFor({ state:'hidden' });
+ await p.waitForFunction(() => document.activeElement?.hasAttribute('data-ini-nick'));
+ assert.equal(await nickBotao.textContent(), 'Escolher nick');
+ await nickBotao.tap();
+ await campoNick.fill('Descartado pelo botão');
+ await painelNick.getByRole('button', { name:'Cancelar', exact:true }).tap();
+ assert.equal(await nickBotao.textContent(), 'Escolher nick');
+ assert.equal(await nomeSalvo(), undefined);
+ await nickBotao.tap();
+ await campoNick.fill('<nick inválido>');
+ await painelNick.getByRole('button', { name:'Usar nick',exact:true }).tap();
+ assert.equal(await campoNick.getAttribute('aria-invalid'), 'true');
+ await campoNick.fill(textoNick);
+ await p.keyboard.press('Enter');
+ await painelNick.waitFor({state:'hidden'});
+ assert.equal(await nickBotao.textContent(), `Nick: ${textoNick}`);
+ assert.equal(await nomeSalvo(), undefined);
+ assert.equal(await cta.isDisabled(), true);
+ if (width === 740) {
+   await nickBotao.tap();
+   await painelNick.getByRole('button',{name:'Usar padrão',exact:true}).tap();
+   assert.equal(await nickBotao.textContent(), 'Escolher nick');
+ }
  const initial=()=>p.evaluate(()=>window.regiao1?.save?.()?.conta?.inicial || null);
  assert.equal(await initial(),null);
  if (screenshots) await p.screenshot({path:path.join(screenshots,`escolha-combinada-${width}x${height}${reduz?'-reduz':''}.png`)});
  const medir = () => gate.evaluate(g => {
    const miolo = g.querySelector('.ini-miolo'); const area = miolo.getBoundingClientRect();
-   const elements = [...g.querySelectorAll('.ini,.ini-hab-acao,.ini-hab-ficha>div,.ini-demonstracao,.ini-demonstracao button,[data-confirmar-escolha]')];
+   const elements = [...g.querySelectorAll('.ini,.ini-hab-acao,.ini-hab-ficha>div,.ini-demonstracao,.ini-demonstracao button,[data-ini-nick],[data-confirmar-escolha]')];
    const findings = elements.map(el => {
      const b = el.getBoundingClientRect(), nome = el.dataset.ini || el.dataset.iniHabilidade || el.className || el.tagName;
      const centro = document.elementFromPoint(b.x+b.width/2,b.y+b.height/2);
@@ -115,11 +152,16 @@ const mim={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript',
  await p.locator('#conta-gate').waitFor({state:'hidden'});
  await p.locator('[data-desc-ir="campanhaMini"]:visible').first().waitFor({timeout:15000});
  assert.equal(await initial(),escolhido);
+ const esperado = width === 740 ? undefined : textoNick;
+ assert.equal(await nomeSalvo(), esperado);
+ const perfil = p.locator('.ref-perfil b:visible');
+ await perfil.waitFor();
+ assert.equal(await perfil.textContent(), esperado || 'Azazel');
  const saldo=await p.evaluate(()=>window.regiao1.save().recompensas.diamantes);assert.equal(saldo,20000);
  await p.reload({waitUntil:'domcontentloaded'});await p.waitForFunction(()=>window.regiao1?.save?.().conta?.inicial);
- assert.equal(await initial(),escolhido);assert.equal(await p.evaluate(()=>window.regiao1.save().recompensas.diamantes),20000);assert.deepEqual(posted,[]);
+ assert.equal(await initial(),escolhido);assert.equal(await nomeSalvo(), esperado);assert.equal(await p.evaluate(()=>window.regiao1.save().recompensas.diamantes),20000);assert.deepEqual(posted,[]);
  assert.deepEqual(errs,[]);
- console.log('PASS escolha real',width,height,'reduz',reduz,escolhido,saldo);
+ console.log('PASS escolha real',width,height,'reduz',reduz,escolhido,esperado ?? 'padrão',saldo);
  await c.close();
  } }finally{await br.close();srv.close();}
 })().catch(e=>{console.error(e);process.exitCode=1});

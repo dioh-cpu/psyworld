@@ -17,6 +17,7 @@ import { criarUnidade, EFEITOS } from './regiao1-estrategia-regras.js';
 import { configurarSupremaMini, estadoSupremaMini } from './regiao1-mini-suprema.js';
 import { CLIPES_FLOW } from './regiao1-vfx.js';
 import { arteHabilidadeEquipe } from './regiao1-equipe-arte.js';
+import { LIMITE_NICK_REGIAO1, validarNickRegiao1 } from './regiao1-nick.js';
 
 export const BOAS_VINDAS = { diamantes: 20000, vipDias: 10 };
 const DIA = 86400000;
@@ -154,7 +155,7 @@ export function decidirEntradaConta({ remoto = null, local = null, userId = null
 }
 
 // Aplica o inicial e o bônus numa conta (nova ou antiga ainda sem bônus), uma única vez.
-export function prepararContaNova(save, { userId, inicial, agora = Date.now(), novo = true }) {
+export function prepararContaNova(save, { userId, inicial, nick, agora = Date.now(), novo = true }) {
   // Uma escolha removida só vale quando o próprio save registra a escolha e ainda contém o inicial.
   // Metadados de login ou uma escolha pendente não comprovam posse.
   const legado = linhagemInicialLegada(save.conta?.inicial);
@@ -169,7 +170,11 @@ export function prepararContaNova(save, { userId, inicial, agora = Date.now(), n
   const primeiraEscolha = novo && !save.conta?.uid && !save.conta?.bonusEm && saveNovo(save);
   const lin = INICIAIS.find((l) => l.especie === inicial || l.linha === inicial || l.id === inicial) || INICIAIS[0];
   aplicarInicialContaNova(save, { userId, inicial: lin.especie, agora, novo });
-  if (primeiraEscolha) darPocao(save, 'pocao_xp_p', 10);
+  if (primeiraEscolha) {
+    const nome = validarNickRegiao1(nick);
+    if (nome) save.conta.nome = nome;
+    darPocao(save, 'pocao_xp_p', 10);
+  }
   garantirBonusBoasVindasTodos(save, agora);
   const ini = save.idle?.equipe?.find((m) => m?.inicial);
   if (ini && !ini.estrelas) ini.estrelas = estrelasIniciais('inicial');
@@ -185,9 +190,9 @@ export function saveNovo(s) {
   return !Object.values(s.quests || {}).includes('concluida');
 }
 // Entrada sem conta: grava o inicial escolhido e garante o bônus único de 20.000💎 + 10d VIP para todos
-export function prepararInicialLocal(s, inicial, agora = Date.now()) {
+export function prepararInicialLocal(s, inicial, agora = Date.now(), nick) {
   const conta = { ...(s.conta || {}) };
-  prepararContaNova(s, { userId: null, inicial, agora, novo: true });
+  prepararContaNova(s, { userId: null, inicial, nick, agora, novo: true });
   s.conta.uid = conta.uid ?? null;
   garantirBonusBoasVindasTodos(s, agora);
   return s;
@@ -309,9 +314,29 @@ export function iniciarConta({ getSave, salvar, mostrarToast, chaveSave, resetar
     #conta-gate .ini-demonstracao button:is(:hover,:focus-visible) { border-color:#f3dba4; }
     @media(max-width:580px) { #conta-gate .ini-lista-habilidades { grid-template-columns:repeat(2,minmax(0,1fr)); } }
     #conta-gate .ini-rodape {
-      display:grid;flex:none;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:7px 16px;
+      display:grid;flex:none;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:7px 12px;
       border-top:1px solid #aa91bd61;margin-top:8px;padding-top:9px;
     }
+    #conta-gate .ini-nick {
+      min-height:44px;max-width:148px;padding:6px 10px;border:1px solid #beadd3;border-radius:8px;
+      background:#29233f;color:#f3e6fe;font:700 clamp(11px,1.5vw,14px) system-ui,sans-serif;
+      overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer;
+    }
+    #conta-gate .ini-nick:focus-visible { outline:2px solid #a0dfff;outline-offset:2px; }
+    #conta-gate .ini-painel-nick {
+      position:fixed;inset:0;margin:auto;width:min(400px,calc(100% - 24px));max-height:calc(100dvh - 24px);
+      box-sizing:border-box;overflow:auto;border:1px solid #cda792aa;border-radius:14px;padding:14px;
+      background:#232039;color:#f5eafc;
+    }
+    #conta-gate .ini-painel-nick::backdrop { background:#110c1bd0; }
+    #conta-gate .ini-painel-nick h2 { color:#fff1d5;font:700 22px/1.1 Georgia,serif;margin:0 0 8px; }
+    #conta-gate .ini-painel-nick label { display:block;font-weight:700;margin-bottom:3px; }
+    #conta-gate .ini-painel-nick input { min-height:44px;font-size:16px; }
+    #conta-gate .ini-painel-nick :is(.ini-nick-dica,.ini-nick-erro) { font-size:12px;margin:0 0 5px; }
+    #conta-gate .ini-nick-erro { color:#ffc2c2; }
+    #conta-gate .ini-nick-erro:empty { display:none; }
+    #conta-gate .ini-nick-acoes { display:flex;flex-wrap:wrap;justify-content:flex-end;gap:5px; }
+    #conta-gate .ini-nick-acoes button { min-height:44px;padding:4px 8px; }
     #conta-gate .ini-resumo { margin:0;color:#e7dbea;font-size:clamp(11px,1.45vw,14px); }
     #conta-gate .ini-rodape .btn-pri {
       border-radius:8px;min-height:44px;padding:7px clamp(12px,2.7vw,28px);color:#25182c;
@@ -363,7 +388,8 @@ export function iniciarConta({ getSave, salvar, mostrarToast, chaveSave, resetar
         display:grid;place-items:center;min-height:clamp(107px,40dvh,172px);text-align:center;color:#ded2e6;
         border:1px solid #a088b265;border-radius:10px;background:#171529b0;
       }
-      #conta-gate .ini-rodape { margin-top:4px;padding-top:4px; }
+      #conta-gate .ini-rodape { margin-top:4px;padding-top:4px;column-gap:7px; }
+      #conta-gate .ini-nick { max-width:104px;padding-inline:6px; }
       #conta-gate .ini-rodape .btn-pri { min-width:134px; }
     }
     @media (min-width:550px) and (max-width:900px) and (max-height:530px) and (orientation:landscape) {
@@ -395,6 +421,9 @@ export function iniciarConta({ getSave, salvar, mostrarToast, chaveSave, resetar
       #conta-gate .ini-miolo { grid-template-columns:minmax(0,4fr) minmax(0,5fr); }
       #conta-gate .ini-miolo .ini-info .ini-habilidade { display:none; }
       #conta-gate .ini-miolo .ini-hab-acao { padding-inline:1px;font-size:10.5px; }
+      #conta-gate .ini-resumo { position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%); }
+      #conta-gate .ini-rodape { grid-template-columns:minmax(0,1fr) auto; }
+      #conta-gate .ini-nick { justify-self:start; }
     }
     @media (max-width:540px) and (orientation:portrait) {
       #conta-gate .cg[data-etapa="iniciais"] { padding:13px; }
@@ -416,10 +445,58 @@ export function iniciarConta({ getSave, salvar, mostrarToast, chaveSave, resetar
     #conta-gate .bonus { font-size: 12px; background: #3a1f3f; border-radius: 8px; padding: 6px 8px; margin-bottom: 8px; }`;
   document.head.append(css);
   const gate = document.createElement('div'); gate.id = 'conta-gate'; document.body.append(gate);
-  let aba = 'entrar', escolhido = null, versao = 0, ultimoEnviado = '', cloudExtra = {}, logado = false, sincronizando = false, saindo = false, geracaoEntrada = 0;
+  let aba = 'entrar', escolhido = null, nickEscolhido = '', versao = 0, ultimoEnviado = '', cloudExtra = {}, logado = false, sincronizando = false, saindo = false, geracaoEntrada = 0;
   const msg = (t, ok = false) => { const m = gate.querySelector('.msg'); if (m) { m.textContent = t; m.classList.toggle('ok', ok); } };
   const urlJogar = () => `${location.origin}/jogar`;
   const limparUrl = () => { if (location.pathname.startsWith('/jogar') && (location.hash || location.search)) history.replaceState(null, '', '/jogar'); };
+
+  function botaoNick() {
+    return `<button type="button" class="ini-nick" data-ini-nick aria-haspopup="dialog" aria-controls="ini-painel-nick">${esc(nickEscolhido ? `Nick: ${nickEscolhido}` : 'Escolher nick')}</button>`;
+  }
+
+  function painelNick() {
+    return `<dialog id="ini-painel-nick" class="ini-painel-nick" aria-labelledby="ini-nick-titulo">
+      <form class="ini-nick-form" method="dialog">
+        <h2 id="ini-nick-titulo">Escolher nick</h2>
+        <label for="ini-nick-input">Nick do Domador</label>
+        <input id="ini-nick-input" aria-describedby="ini-nick-dica ini-nick-erro" placeholder="Azazel (padrão)" autocomplete="off" autofocus>
+        <p class="ini-nick-dica" id="ini-nick-dica">Até ${LIMITE_NICK_REGIAO1} caracteres. Use letras, números, espaço, ponto, hífen, apóstrofo ou sublinhado.</p>
+        <p class="ini-nick-erro" id="ini-nick-erro" role="alert"></p>
+        <div class="ini-nick-acoes">
+          <button type="button" class="btn-sec" data-nick-cancelar>Cancelar</button>
+          <button type="button" class="btn-sec" data-nick-padrao>Usar padrão</button>
+          <button type="submit" class="btn-pri">Usar nick</button>
+        </div>
+      </form>
+    </dialog>`;
+  }
+
+  function abrirPainelNick(botao) {
+    const painel = gate.querySelector('.ini-painel-nick');
+    if (!painel || painel.open) return;
+    const campo = painel.querySelector('input');
+    campo.value = nickEscolhido;
+    campo.removeAttribute('aria-invalid');
+    painel.querySelector('.ini-nick-erro').textContent = '';
+    painel.addEventListener('close', () => botao.focus(), { once: true });
+    painel.showModal();
+    campo.focus();
+    campo.select();
+  }
+
+  function escolherNick(painel, valor) {
+    const nick = validarNickRegiao1(valor);
+    const campo = painel.querySelector('input');
+    if (nick === null) {
+      campo.setAttribute('aria-invalid', 'true');
+      painel.querySelector('.ini-nick-erro').textContent = 'Esse nick não é válido. Veja os caracteres permitidos.';
+      campo.focus();
+      return;
+    }
+    nickEscolhido = nick;
+    gate.querySelector('[data-ini-nick]').textContent = nick ? `Nick: ${nick}` : 'Escolher nick';
+    painel.close();
+  }
 
   function cartoes() {
     const reduzir = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -506,7 +583,7 @@ export function iniciarConta({ getSave, salvar, mostrarToast, chaveSave, resetar
       ${aba === 'criar'
         ? (convidado
           ? `<div class="bonus">🎁 Criar conta preserva todo o seu progresso de convidado (inicial <b>${esc(escolhido)}</b>) e libera na hora <b>+20.000 💎</b> e <b>10 dias de VIP</b>.</div>`
-          : `<div class="bonus">🎁 Conta nova: escolha seu inicial e ganhe <b>20.000 💎</b> e <b>10 dias de VIP</b>.</div><label>Escolha seu inicial</label>${cartoes()}<section class="ini-previa" aria-label="Prévia de habilidades" hidden></section>`)
+          : `<div class="bonus">🎁 Conta nova: escolha seu inicial e ganhe <b>20.000 💎</b> e <b>10 dias de VIP</b>.</div><label>Escolha seu inicial</label>${botaoNick()}${cartoes()}<section class="ini-previa" aria-label="Prévia de habilidades" hidden></section>${painelNick()}`)
         : ''}
       <form id="cg-form"><label>E-mail<input type="email" id="cg-email" autocomplete="email" required></label><label>Senha<input type="password" id="cg-senha" autocomplete="${aba === 'criar' ? 'new-password' : 'current-password'}" minlength="6" required></label>
       <div class="ln"><button class="btn-pri" type="submit">${aba === 'criar' ? 'Criar conta e jogar' : 'Entrar'}</button>${aba === 'entrar' ? '<button class="btn-sec" type="button" data-acao="esqueci">Esqueci a senha</button>' : ''}${vinculado ? '<p class="sub">Entre para acessar sua partida vinculada.</p>' : `<button class="btn-sec" type="button" data-acao="local">${convidado ? 'Continuar como convidado' : 'Jogar sem conta'}</button>`}</div></form>`;
@@ -518,6 +595,7 @@ export function iniciarConta({ getSave, salvar, mostrarToast, chaveSave, resetar
   // Primeira entrada sem conta: escolha do inicial → Refúgio com o inicial em repouso; a Praia só abre pelo botão Campanha
   function desenharEscolhaExclusiva(acao, indicador = '') {
     escolhido = null;
+    nickEscolhido = '';
     const cg = gate.querySelector('.cg');
     cg.dataset.etapa = 'iniciais';
     cg.innerHTML = `<header class="ini-cabeca"><p class="ini-pre">Confusion Waves · Primeira jornada</p><h1>Escolha seu inicial</h1>
@@ -525,7 +603,7 @@ export function iniciarConta({ getSave, salvar, mostrarToast, chaveSave, resetar
       <div class="ini-miolo">${cartoes()}<section class="ini-previa" aria-label="Prévia de habilidades" hidden></section>
         <div class="ini-previa-vazia" aria-hidden="true">Toque em um Onírico para ver suas habilidades.</div></div>
       <div class="ini-rodape"><p class="ini-resumo" role="status">Selecione um Onírico para liberar a confirmação.</p>
-        <button class="btn-pri" data-acao="${esc(acao)}" data-confirmar-escolha ${indicador} disabled>Começar jornada</button></div><p class="msg" role="status"></p>`;
+        ${botaoNick()}<button class="btn-pri" data-acao="${esc(acao)}" data-confirmar-escolha ${indicador} disabled>Começar jornada</button></div><p class="msg" role="status"></p>${painelNick()}`;
   }
   function escolherInicialLocal() { desenharEscolhaExclusiva('comecar-local', setaTutorial()); }
   function entrarLocal() {
@@ -553,7 +631,7 @@ export function iniciarConta({ getSave, salvar, mostrarToast, chaveSave, resetar
   function trocarSave(obj) { localStorage.setItem(chaveSave, typeof obj === 'string' ? obj : JSON.stringify(obj)); try { sessionStorage.setItem(LIBERADO, '1'); } catch {} location.replace(location.pathname.startsWith('/jogar') ? '/jogar' : location.pathname); }
 
   // Decide o save ao entrar: nuvem (se mais recente ou de outro aparelho), save local da mesma conta, ou conta elegível ao bônus único
-  async function sincronizarAoEntrar() {
+  async function sincronizarAoEntrar(nickConfirmado) {
     const u = A.user(); if (!u || sincronizando || saindo) return;
     const geracao = geracaoEntrada;
     const entradaAtual = () => !saindo && geracao === geracaoEntrada && A.user()?.id === u.id;
@@ -592,7 +670,7 @@ export function iniciarConta({ getSave, salvar, mostrarToast, chaveSave, resetar
       if (dec.resetarLocal) resetarSave();
       const primeiraEntrada = Boolean(dec.novo && saveNovo(getSave()));
       const tinhaBonus = Boolean(getSave().conta?.bonusEm);
-      const s = prepararContaNova(getSave(), { userId: u.id, inicial, novo: dec.novo });
+      const s = prepararContaNova(getSave(), { userId: u.id, inicial, nick: nickConfirmado ?? u.user_metadata?.cw_nick, novo: dec.novo });
       if (primeiraEntrada) iniciarTutorialInterativo(s);
       if (!tinhaBonus && s.conta?.bonusEm) {
         try { sessionStorage.setItem(BONUS_TOAST_PENDENTE, '1'); } catch {}
@@ -636,7 +714,10 @@ export function iniciarConta({ getSave, salvar, mostrarToast, chaveSave, resetar
 
   gate.addEventListener('click', async (e) => {
     const t = e.target.closest('button'); if (!t) return;
-    if (t.dataset.aba) { aba = t.dataset.aba; desenhar(); return; }
+    if (t.dataset.aba) { aba = t.dataset.aba; nickEscolhido = ''; desenhar(); return; }
+    if (t.hasAttribute('data-ini-nick')) { abrirPainelNick(t); return; }
+    if (t.hasAttribute('data-nick-cancelar')) { t.closest('dialog').close(); return; }
+    if (t.hasAttribute('data-nick-padrao')) { escolherNick(t.closest('dialog'), ''); return; }
     if (t.hasAttribute('data-ini-rever')) {
       const v = t.closest('.ini-demonstracao')?.querySelector('video');
       if (v) { v.currentTime = 0; v.play().catch(() => {}); }
@@ -672,15 +753,21 @@ export function iniciarConta({ getSave, salvar, mostrarToast, chaveSave, resetar
     }
     if (a === 'comecar-local') {
       if (!escolhido) { msg('Escolha um inicial.'); return; }
-      if (saveNovo(getSave())) { prepararInicialLocal(getSave(), escolhido); iniciarTutorialInterativo(getSave()); salvar(); }
+      if (saveNovo(getSave())) { prepararInicialLocal(getSave(), escolhido, Date.now(), nickEscolhido); iniciarTutorialInterativo(getSave()); salvar(); }
       liberarJogo(); return;
     }
     if (a === 'sair') { await sairDaConta(); return; }
     if (a === 'continuar') { await sincronizarAoEntrar(); return; }
-    if (a === 'confirmar-inicial') { if (!escolhido) { msg('Escolha um inicial.'); return; } localStorage.setItem(PENDENTE, escolhido); await sincronizarAoEntrar(); return; }
+    if (a === 'confirmar-inicial') { if (!escolhido) { msg('Escolha um inicial.'); return; } localStorage.setItem(PENDENTE, escolhido); await sincronizarAoEntrar(nickEscolhido); return; }
     if (a === 'esqueci') { const em = gate.querySelector('#cg-email')?.value; if (!em) { msg('Digite seu e-mail.'); return; } try { await A.resetPassword(em, urlJogar()); msg('Enviamos um link para redefinir a senha.', true); } catch (err) { msg(err.message || 'Falha ao enviar.'); } }
   });
   gate.addEventListener('submit', async (e) => {
+    if (e.target.matches('.ini-nick-form')) {
+      e.preventDefault();
+      escolherNick(e.target.closest('dialog'), e.target.querySelector('input').value);
+      return;
+    }
+    if (!e.target.matches('#cg-form')) return;
     e.preventDefault();
     const em = gate.querySelector('#cg-email').value.trim(), pw = gate.querySelector('#cg-senha').value;
     try {
@@ -689,7 +776,8 @@ export function iniciarConta({ getSave, salvar, mostrarToast, chaveSave, resetar
         if (!iniEscolhido) { msg('Escolha um inicial.'); return; }
         escolhido = iniEscolhido;
         localStorage.setItem(PENDENTE, iniEscolhido);
-        const r = await A.signUp(em, pw, { emailRedirectTo: urlJogar(), data: { inicial: iniEscolhido } });
+        const nick = validarNickRegiao1(ehConvidadoComProgresso(getSave()) ? getSave().conta?.nome : nickEscolhido);
+        const r = await A.signUp(em, pw, { emailRedirectTo: urlJogar(), data: { inicial: iniEscolhido, ...(nick ? { cw_nick: nick } : {}) } });
         if (!r.session) { msg('Conta criada! Confirme pelo link enviado ao seu e-mail; ele volta para esta página.', true); return; }
       } else await A.signIn(em, pw);
       await sincronizarAoEntrar();
@@ -749,7 +837,7 @@ export function iniciarConta({ getSave, salvar, mostrarToast, chaveSave, resetar
     geracaoEntrada += 1;
     sincronizando = false;
     logado = false;
-    aba = 'entrar'; escolhido = null; versao = 0; ultimoEnviado = ''; cloudExtra = {};
+    aba = 'entrar'; escolhido = null; nickEscolhido = ''; versao = 0; ultimoEnviado = ''; cloudExtra = {};
     try {
       sessionStorage.removeItem(LIBERADO);
       sessionStorage.removeItem(BONUS_TOAST_PENDENTE);

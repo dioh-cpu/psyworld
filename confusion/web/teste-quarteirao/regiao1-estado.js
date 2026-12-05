@@ -1,3 +1,4 @@
+import { validarNickRegiao1 } from './regiao1-nick.js';
 // Estado jogável, quests, rede de teleportes, progressão do trem e persistência da Região 1.
 // Código puro (sem DOM/Three.js) para permitir testes automatizados determinísticos.
 
@@ -1047,7 +1048,8 @@ export function desserializarEstado(texto) {
     // conta da versão pública: inicial escolhido, concessão do bônus e validade do VIP
     if (salvo.conta && typeof salvo.conta === 'object') {
       const c = salvo.conta;
-      base.conta = { uid: typeof c.uid === 'string' ? c.uid : undefined, inicial: typeof c.inicial === 'string' ? c.inicial : undefined, bonusEm: Number(c.bonusEm) || undefined, vipAte: Number(c.vipAte) || undefined };
+      const nome = validarNickRegiao1(c.nome);
+      base.conta = { ...(nome ? { nome } : {}), uid: typeof c.uid === 'string' ? c.uid : undefined, inicial: typeof c.inicial === 'string' ? c.inicial : undefined, bonusEm: Number(c.bonusEm) || undefined, vipAte: Number(c.vipAte) || undefined };
     }
     return base;
   } catch {

@@ -1,7 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { INICIAIS, destaqueDaEscolhaInicial, habilidadesDaEscolhaInicial } from './regiao1-conta.js';
+import { INICIAIS, destaqueDaEscolhaInicial, habilidadesDaEscolhaInicial, prepararInicialLocal, prepararContaNova } from './regiao1-conta.js';
 import { criarUnidade, EFEITOS } from './regiao1-estrategia-regras.js';
+import { criarEstadoInicial, desserializarEstado, serializarEstado } from './regiao1-estado.js';
+import { validarNickRegiao1 } from './regiao1-nick.js';
 
 test('as três escolhas continuam equivalentes e os destaques vêm do kit real da forma base', () => {
   assert.deepEqual(INICIAIS.map(({especie,elemento,classe,tier}) => [especie,elemento,classe,tier]), [
@@ -34,4 +36,36 @@ test('a ficha da escolha inclui as quatro habilidades reais da Mini e seus clipe
   assert.equal(agua.alvo, 'Todos os aliados');
   assert.match(agua.efeitos.join(' '), /Cura base: .* do HP máximo do alvo/);
   assert.ok(agua.efeitos.includes('Remove efeitos negativos'));
+});
+
+test('validar nick guarda acentos e espaços, sem aceitar comandos, e-mail ou controle invisível', () => {
+  assert.equal(validarNickRegiao1('  Ague\u0301   do Sol  '), 'Agué do Sol');
+  assert.equal(validarNickRegiao1("João_D’Ávila-03."), "João_D’Ávila-03.");
+  assert.equal(validarNickRegiao1(' '), '');
+  assert.equal(validarNickRegiao1('a'.repeat(24)), 'a'.repeat(24));
+  for (const invalido of ['a'.repeat(25), '<img>', 'j@exemplo.com', 'A\u202eB', 'A\nB', '___', null]) {
+    assert.equal(validarNickRegiao1(invalido), null);
+  }
+});
+
+test('nick é salvo com o inicial e não altera contas/nomes existentes ao vincular progresso', () => {
+  const save = criarEstadoInicial();
+  prepararInicialLocal(save, 'Brasinha', 100, '  Lume da Serra  ');
+  const reaberto = desserializarEstado(serializarEstado(save));
+  assert.equal(reaberto.conta.nome, 'Lume da Serra');
+  assert.equal(reaberto.conta.inicial, 'Brasinha');
+  assert.equal(reaberto.recompensas.diamantes, 20000);
+  prepararContaNova(reaberto, { userId: 'teste-uid', inicial: 'Gotalume', nick: 'Não sobrescreva', agora: 200 });
+  assert.equal(reaberto.conta.uid, 'teste-uid');
+  assert.equal(reaberto.conta.nome, 'Lume da Serra');
+
+  const padrao = criarEstadoInicial();
+  prepararInicialLocal(padrao, 'Sementil', 100);
+  assert.equal(desserializarEstado(serializarEstado(padrao)).conta.nome, undefined);
+  padrao.conta.nome = '<img>';
+  assert.equal(desserializarEstado(serializarEstado(padrao)).conta.nome, undefined);
+
+  const contaNova = criarEstadoInicial();
+  prepararContaNova(contaNova, { userId: 'novo-uid', inicial: 'Gotalume', nick: 'Névoa', agora: 100 });
+  assert.equal(desserializarEstado(serializarEstado(contaNova)).conta.nome, 'Névoa');
 });
