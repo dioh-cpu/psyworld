@@ -2516,8 +2516,12 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       render(); return;
     }
     if (d.invAberturaSemanal !== undefined) {
+      const aviso = $('[data-inv-abertura-aviso]');
+      if (aviso) aviso.textContent = '';
       tocarAberturaBanner(ABERTURA_BANNER_NEBULIMPERATRIZ).then((resultado) => {
-        if (resultado === 'erro' || resultado === 'trava') mostrarToast('Não deu para carregar a abertura. Tente novamente.', 3000);
+        if (aviso?.isConnected && (resultado === 'erro' || resultado === 'trava')) {
+          aviso.textContent = 'Não deu para carregar a abertura. Tente novamente.';
+        }
       });
       return;
     }
