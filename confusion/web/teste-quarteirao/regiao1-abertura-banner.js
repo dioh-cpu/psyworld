@@ -7,13 +7,9 @@ export const ABERTURA_BANNER_HW = {
   limiteMs: 11500, // trava de segurança: se o vídeo travar, o banner aparece mesmo assim
 };
 
-// Abertura do Banner Semanal da Nebulimperatriz: cinemática canónica dela
-// (10 s, 9:16, perfil lateral, dragão certo, sem texto — fonte canónica:
-// ~/workspace/imagine_media/nebulimperatriz/nebulimperatriz-cinematica-final.mp4,
-// gerada pelo João em 2026-12-05 02:16 -03). A v4 do Vassago
-// (nebulimperatriz-cinematica.mp4) está descartada.
+// Abertura aprovada: Nebulimperatriz no galho, vídeo horizontal completo.
 export const ABERTURA_BANNER_NEBULIMPERATRIZ = {
-  clip: '../../../assets/confusion/interface/eventos/semanais/nebulimperatriz/abertura/nebulimperatriz-abertura-banner.mp4',
+  clip: new URL('../../../assets/confusion/interface/eventos/semanais/nebulimperatriz/abertura/nebulimperatriz-abertura-banner.mp4?v=galho-1', import.meta.url).href,
   rotulo: 'Abertura do Banner Semanal da Nebulimperatriz',
   duracaoMs: 10000,
   saidaMs: 600,

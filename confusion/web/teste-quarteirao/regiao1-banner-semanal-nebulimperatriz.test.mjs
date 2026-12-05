@@ -12,7 +12,7 @@ import {
   garantiaSemanalNebulimperatriz,
   resumoBannerSemanalNebulimperatriz,
 } from './regiao1-banner-semanal-nebulimperatriz-regras.js';
-import { renderPalcoSemanalNebulimperatriz } from './regiao1-banner-semanal-nebulimperatriz-ui.js';
+import { renderPalcoSemanalNebulimperatriz, renderVitrineSemanal } from './regiao1-banner-semanal-nebulimperatriz-ui.js';
 import { comprarPacoteBanner, saldoTicketsBanner } from './regiao1-exp-regras.js';
 import { pagarDiamantesCodex, DIAMANTES_CODEX_POR_TIER } from './regiao1-codex-bonus.js';
 import { confirmarTierCodex } from './regiao1-codex-base.js';
@@ -208,8 +208,34 @@ test('palco semanal mostra pity, saldo e botões (sem DOM, só HTML)', () => {
   assert.ok(html.includes('data-invocar-semanal="1"'));
   assert.ok(html.includes('data-invocar-semanal="10"'));
   assert.ok(html.includes('data-inv-abertura-semanal="1"'));
-  assert.ok(html.includes('<b>7</b>')); // sem destaque há 7
+  assert.match(html, /<b>7 \/ 200<\/b>/);
+  assert.match(html, /<progress[^>]+value="7" max="200"/);
+  assert.match(html, /<b>3<\/b> tickets semanais/);
+  assert.match(html, /200 diamantes por ticket/);
+  assert.match(html, /Chance do destaque<\/dt><dd>1%/);
+  assert.match(html, /Ovo brilhante<\/dt><dd>0,3%/);
+  assert.match(html, /data-invocar-semanal="10" disabled/);
+  assert.doesNotMatch(html, /data-invocar-semanal="1" disabled/);
   const resumo = resumoBannerSemanalNebulimperatriz(s);
   assert.equal(resumo.tickets, 3);
   assert.equal(resumo.faltaParaGarantido, 193);
+});
+
+test('rotação semanal troca apenas o conteúdo do palco, não recria a configuração dos controles', () => {
+  const base = {
+    arteUrl: (arquivo) => '../../artes/' + arquivo,
+    progresso: { garantia: 200, semDestaque: 10, faltaParaGarantido: 190, tickets: 20, total: 14 },
+    chanceDestaque: '1',
+    chanceOvoBrilhante: '0,3',
+    precoTicket: 200,
+  };
+  const render = (destaque) => renderVitrineSemanal({ ...base, destaque });
+  const a = render({ nome: 'Fada', meta: 'T6', cenario: 'mata.webp', retrato: 'fada.webp' });
+  const b = render({ nome: 'Dragão', meta: 'T6', cenario: 'montanha.webp', retrato: 'dragao.webp' });
+  assert.equal(a.split('<figure')[0], b.split('<figure')[0]);
+  assert.match(a, /class="sem-cenario" src="\.\.\/\.\.\/artes\/mata\.webp"/);
+  assert.match(a, /class="sem-retrato" src="\.\.\/\.\.\/artes\/fada\.webp" alt="Fada"/);
+  assert.match(b, /class="sem-cenario" src="\.\.\/\.\.\/artes\/montanha\.webp"/);
+  assert.match(b, /class="sem-retrato" src="\.\.\/\.\.\/artes\/dragao\.webp" alt="Dragão"/);
+  assert.doesNotMatch(render({ nome: 'Sem arte', meta: 'T6' }), /<img/);
 });

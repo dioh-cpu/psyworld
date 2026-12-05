@@ -20,23 +20,13 @@ export const NEBULIMPERATRIZ_ARTE = {
   // F5 fundo cinza #787878, 2400×1600 (fonte: ~/workspace/imagine_media/nebulimperatriz/nebulimperatriz-f5-fundo-cinza.jpg).
   fundoCinza: `${NEBULIMPERATRIZ_PASTA}/oniricos/nebulimperatriz-f5-banner.png`,
   // Versão transparente RGBA 2400×1600 (a converter a partir da fundo cinza).
-  transparente: `${NEBULIMPERATRIZ_PASTA}/oniricos/nebulimperatriz-f5-banner-transparente.png`,
-  // Capa 9:16 (fonte: nebulimperatriz-f5-fundo-escuro-9x16.jpg).
+  transparente: `${NEBULIMPERATRIZ_PASTA}/oniricos/nebulimperatriz-f5-banner-transparente.webp`,
+  // Cenário e personagem são camadas separadas no painel do Semanal.
+  cenario: `${NEBULIMPERATRIZ_PASTA}/cenario.webp`,
+  // Miniatura da abertura oficial.
   capa: `${NEBULIMPERATRIZ_PASTA}/banner.webp`,
 };
-// Cinemática do banner (CANÔNICA, 2026-12-05 02:16 -03): gerada pelo próprio
-// João com os prompts do Vassago — 10,03 s, 9:16, 720×1280, 24 fps, com som.
-// ESTA é ela: perfil lateral virada para a direita, lilás-branca pálida,
-// asas e rabo de penas, floresta ao luar, espiral da galáxia, energia verde
-// da Suprema, borboletas, cristais roxos, corpo todo no quadro no final,
-// sem texto. Fonte:
-// ~/workspace/imagine_media/nebulimperatriz/nebulimperatriz-cinematica-final.mp4
-// Identidade da F5: dragão lilás-branca pálida, asas e rabo de penas com luas
-// crescentes (nebulimperatriz-f5-fundo-cinza.jpg). O dragão roxo escuro de asas
-// com padrão de galáxia NÃO é ela. Rascunhos descartados: v1 humanoide, v2
-// (dragão errado), v3 (com texto), v4 (nebulimperatriz-cinematica.mp4 — pose
-// frontal, asas e rabo errados, cores e olhos errados).
-// O ficheiro a colocar no repo é a cinemática final do João (ver §6).
+// Abertura horizontal aprovada pelo João: Nebulimperatriz no galho.
 export const NEBULIMPERATRIZ_CINEMATICA = `${NEBULIMPERATRIZ_PASTA}/abertura/nebulimperatriz-abertura-banner.mp4`;
 // Idle 4 s em loop, fundo cinza #787878 (fonte: ~/workspace/imagine_media/nebulimperatriz/nebulimperatriz-idle.mp4).
 export const NEBULIMPERATRIZ_IDLE = `${NEBULIMPERATRIZ_PASTA}/idle/nebulimperatriz-idle.mp4`;
