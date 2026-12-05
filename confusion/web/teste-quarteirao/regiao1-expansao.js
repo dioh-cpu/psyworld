@@ -2,7 +2,7 @@ import { abrirCompraTicketsBanner } from './regiao1-compra-tickets-banner-ui.js'
 import { formaExibidaDoIndividuo } from './regiao1-nomes-formas.js';
 import { prepararArteBanner } from './regiao1-banner-enquadramento.js';
 import { CSS_ADVENTURER, renderVitrineAdventurer } from './regiao1-adventurer-vitrine.js';
-import { renderPalcoSemanalNebulimperatriz } from './regiao1-banner-semanal-nebulimperatriz-ui.js';
+import { CSS_VITRINE_SEMANAL, renderPalcoSemanalNebulimperatriz } from './regiao1-banner-semanal-nebulimperatriz-ui.js';
 import { invocarSemanalNebulimperatriz } from './regiao1-banner-semanal-nebulimperatriz-regras.js';
 import { ABERTURA_BANNER_NEBULIMPERATRIZ, tocarAberturaBanner } from './regiao1-abertura-banner.js';
 import { NEBULIMPERATRIZ_ARTE } from './regiao1-banner-semanal-nebulimperatriz-dados.js';
@@ -841,7 +841,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       #modal-exp #exp-corpo > .inv-v1 .inv-stage { order: 3; min-height: 160px; }
       #modal-exp #exp-corpo > .inv-v1 .inv-cadencias { order: 4; }
     }
-  ` + CSS_ACOES_PRONTAS + CSS_EQUIPE_SANTUARIO + CSS_ADVENTURER;
+  ` + CSS_ACOES_PRONTAS + CSS_EQUIPE_SANTUARIO + CSS_ADVENTURER + CSS_VITRINE_SEMANAL;
   document.head.append(css);
 
   const nav = document.createElement('div'); nav.id = 'exp-nav'; (document.getElementById('hud-rodape') || document.body).append(nav);
@@ -1080,7 +1080,8 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     const s = save(), e = exp(), pool = R.poolBanner(), gInv = R.invocacoesGratisDe(s);
     const avisos = avisosAcoes(s);
     const invocacaoTutorial = etapaTutorialInterativo(s) === 'invocacao_11';
-    const novaVitrine = !invocacaoTutorial && !verSemanal;
+    const vitrineVisual = !invocacaoTutorial;
+    const novaVitrine = vitrineVisual && !verSemanal;
     const hwOn = Boolean(window.regiaoHW?.liberado?.());
     // Elenco de destaque real do Banner Permanente (com Tatuveludo T5 Lendária centralizado)
     const ordemPalco = ['Cervomusgo', 'Fanalino', 'Tatuveludo', 'Cobrabúfalo', 'Xistolim'];
@@ -1097,8 +1098,8 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       <span>Prêmio da primeira vitória na Campanha Mini 1-1 · Banner Permanente</span>
       <button type="button" class="btn-pri" data-invocar="10" data-invocar-premio="11" ${setaTutorial()}>Invocar ×10 grátis</button>
     </aside>` : '';
-    const palcoSemanalHtml = verSemanal ? renderPalcoSemanalNebulimperatriz({ save: s, resultados: resultadosSemanal.get(s) || null, arteDestaque: arteElencoInv('Nebulimperatriz') }) : '';
-    h += `<div class="inv-v1${novaVitrine ? ' inv-adventurer' : ''}">
+    const palcoSemanalHtml = verSemanal ? renderPalcoSemanalNebulimperatriz({ save: s, resultados: resultadosSemanal.get(s) || null, arteUrl: IMG }) : '';
+    h += `<div class="inv-v1${vitrineVisual ? ' inv-adventurer' : ''}${verSemanal ? ' inv-vitrine-semanal' : ''}">
       <div class="inv-topo">
         <div class="inv-topo-esq">
           <button class="btn-sec" data-desc-ir="descanso">← Refúgio</button>
@@ -1107,23 +1108,23 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
         <div class="ref-moedas">
           <div class="modal-recursos">${renderRecursosHud(s)}</div>
           <span class="ref-pill" title="Invocações grátis: +${gInv.porDia} por dia, acumulam até ${gInv.max}">🎁 ${gInv.saldo}/${gInv.max}${gInv.proximaEmMs != null ? ` · +${gInv.porDia} em ${Math.floor(gInv.proximaEmMs / 3600000)}h${String(Math.floor(gInv.proximaEmMs / 60000) % 60).padStart(2, '0')}` : ' · cheio'}</span>
-          ${novaVitrine ? '' : `<button class="btn-sec" data-inv-capa="1" style="padding:4px 8px;font-size:11px">${verCapaInv ? 'Ver Elenco' : 'Ver Capa'}</button>`}
+          ${vitrineVisual ? '' : `<button class="btn-sec" data-inv-capa="1" style="padding:4px 8px;font-size:11px">${verCapaInv ? 'Ver Elenco' : 'Ver Capa'}</button>`}
         </div>
       </div>
-      ${novaVitrine ? `<details class="inv-cadencias"><summary>Artes dos banners por cadência</summary>` : `<section class="inv-cadencias" aria-labelledby="inv-cadencias-titulo"><h5 id="inv-cadencias-titulo">Artes dos banners por cadência</h5>`}
+      ${vitrineVisual ? `<details class="inv-cadencias"><summary>Artes dos banners por cadência</summary>` : `<section class="inv-cadencias" aria-labelledby="inv-cadencias-titulo"><h5 id="inv-cadencias-titulo">Artes dos banners por cadência</h5>`}
         <div class="inv-cadencia-grade">
           <figure class="inv-cadencia-arte" data-cadencia-banner="semanal"><img src="${ARTE_BANNER_CADENCIA('semanal')}" alt="Paisagem do Banner Semanal" loading="lazy" decoding="async"><figcaption>Semanal · Nebulimperatriz<br>Destaque 1% · garantido em 200</figcaption></figure>
           <figure class="inv-cadencia-arte" data-cadencia-banner="quinzenal"><img src="${ARTE_BANNER_CADENCIA('quinzenal')}" alt="Paisagem do Banner Quinzenal" loading="lazy" decoding="async"><figcaption>Quinzenal<br>T5 previsto: ${R.CATALOGO_BANNERS.quinzenal.chanceT5Pct}% · sem invocação</figcaption></figure>
           <figure class="inv-cadencia-arte" data-cadencia-banner="mensal"><img src="${ARTE_BANNER_CADENCIA('mensal')}" alt="Paisagem do Banner Mensal" loading="lazy" decoding="async"><figcaption>Mensal · Passe<br>T5 previsto: ${R.CATALOGO_BANNERS.mensal.chanceT5Pct}% · sem invocação</figcaption></figure>
           <figure class="inv-cadencia-arte" data-cadencia-banner="halloween"><img src="${ARTE_BANNER_CADENCIA('halloween')}" alt="Paisagem do Banner de Halloween" loading="lazy" decoding="async"><figcaption>Sazonal · Halloween<br>T5: ${R.CATALOGO_BANNERS.tematico.chanceT5Pct}%</figcaption></figure>
         </div>
-      ${novaVitrine ? '</details>' : '</section>'}
+      ${vitrineVisual ? '</details>' : '</section>'}
       <div class="inv-grid">
         <div class="inv-rail" role="tablist" aria-label="Banners disponíveis">
-          ${!novaVitrine && hwOn ? `<button class="inv-thumb" data-desc-ir="halloween"${marcaAcaoPronta(avisos.halloween)}><img src="${miniaturaBannerAtual('halloween')}" alt="Banner de Halloween"><span>Halloween</span></button>` : ''}
-          <button class="inv-thumb${verSemanal ? '' : ' ativo'}" aria-selected="${!verSemanal}" data-inv-banner-semanal="0"${marcaAcaoPronta(avisos.permanente)}><img src="${miniaturaBannerAtual('adventurer')}" alt="Banner Permanente Adventurer"><span>Adventurer${novaVitrine ? '<small>Banner Permanente</small>' : ''}</span></button>
-          <button class="inv-thumb${verSemanal ? ' ativo' : ''}" aria-selected="${verSemanal}" data-inv-banner-semanal="1"><img src="${novaVitrine ? IMG(NEBULIMPERATRIZ_ARTE.capa) : NEBULIMPERATRIZ_ARTE.capa}" alt="${novaVitrine ? '' : 'Banner Semanal da Nebulimperatriz'}" ${novaVitrine ? 'onerror="this.remove()"' : ''}><span>${novaVitrine ? 'Nebulimperatriz<small>Semanal</small>' : 'Semanal · Nebulimperatriz'}</span></button>
-          ${novaVitrine ? `<button type="button" class="inv-thumb" ${hwOn ? `data-desc-ir="halloween"${marcaAcaoPronta(avisos.halloween)}` : 'disabled'}><img src="${miniaturaBannerAtual('halloween')}" alt=""><span>Halloween<small>${!hwOn ? 'Sazonal · fora de temporada' : halloweenCapitulo8Concluido(s) ? 'Sazonal' : 'Invocação · requer Capítulo 8'}</small></span></button>` : ''}
+          ${!vitrineVisual && hwOn ? `<button class="inv-thumb" data-desc-ir="halloween"${marcaAcaoPronta(avisos.halloween)}><img src="${miniaturaBannerAtual('halloween')}" alt="Banner de Halloween"><span>Halloween</span></button>` : ''}
+          <button class="inv-thumb${verSemanal ? '' : ' ativo'}" aria-selected="${!verSemanal}" data-inv-banner-semanal="0"${marcaAcaoPronta(avisos.permanente)}><img src="${miniaturaBannerAtual('adventurer')}" alt="Banner Permanente Adventurer"><span>Adventurer${vitrineVisual ? '<small>Banner Permanente</small>' : ''}</span></button>
+          <button class="inv-thumb${verSemanal ? ' ativo' : ''}" aria-selected="${verSemanal}" data-inv-banner-semanal="1"><img src="${IMG(NEBULIMPERATRIZ_ARTE.capa)}" alt="" data-fallback="${ARTE_BANNER_CADENCIA('semanal')}" onerror="if(this.dataset.fallback){const s=this.dataset.fallback;delete this.dataset.fallback;this.src=s}else{this.remove()}"><span>${vitrineVisual ? 'Nebulimperatriz<small>Semanal</small>' : 'Semanal · Nebulimperatriz'}</span></button>
+          ${vitrineVisual ? `<button type="button" class="inv-thumb" ${hwOn ? `data-desc-ir="halloween"${marcaAcaoPronta(avisos.halloween)}` : 'disabled'}><img src="${miniaturaBannerAtual('halloween')}" alt=""><span>Halloween<small>${!hwOn ? 'Sazonal · fora de temporada' : halloweenCapitulo8Concluido(s) ? 'Sazonal' : 'Invocação · requer Capítulo 8'}</small></span></button>` : ''}
         </div>
         ${verSemanal ? palcoSemanalHtml
           : novaVitrine ? renderVitrineAdventurer({ pool, progresso: e, saldoGratis: gInv.saldo, verCapa: verCapaInv, capa: capaBannerAtual('adventurer') })
@@ -1155,6 +1156,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
         </div>`}
       </div>
     </div>`;
+    if (verSemanal) return h; // O elenco geral é do Permanente, não deste banner.
     h += '<div class="inv-extra">';
     const resultado = resultadosPermanente.get(s);
     if (resultado) h += renderResultadoPermanente({
@@ -2514,7 +2516,9 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       render(); return;
     }
     if (d.invAberturaSemanal !== undefined) {
-      tocarAberturaBanner(ABERTURA_BANNER_NEBULIMPERATRIZ);
+      tocarAberturaBanner(ABERTURA_BANNER_NEBULIMPERATRIZ).then((resultado) => {
+        if (resultado === 'erro' || resultado === 'trava') mostrarToast('Não deu para carregar a abertura. Tente novamente.', 3000);
+      });
       return;
     }
     if (d.invocarSemanal) {
