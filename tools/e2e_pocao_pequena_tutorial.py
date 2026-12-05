@@ -46,7 +46,8 @@ def verificar(browser, base, width, height):
       const s = window.regiao1.save(), u = s.idle.equipe.find(entry => entry.uid === 'qa-pocao-nv5');
       return [u.nivel, u.xp, s.idle.hw.pocoes.pocao_xp_p, s.idle.exp.tut.trilha_interativa];
     }""")
-    assert depois == [6, 324, 0, 'concluido'] and not erros, (depois, erros)
+    # Conta nova começa com 10 poções pequenas (#361); a da 1-1 é a que foi usada.
+    assert depois == [6, 324, 10, 'concluido'] and not erros, (depois, erros)
     print(f"{width}×{height}: XP da poção 80; nível 5 → 6, 24 XP preservados, tutorial concluído")
     page.close()
 

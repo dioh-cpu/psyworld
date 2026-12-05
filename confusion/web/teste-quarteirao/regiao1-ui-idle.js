@@ -1699,7 +1699,7 @@ export function criarControladorIdleUI(ctx) {
     if (btnPrem) {
       const ativoPrem = Boolean(info.premium);
       btnPrem.disabled = ativoPrem;
-      btnPrem.textContent = ativoPrem ? 'Passe Premium Ativo' : `Ativar Premium (${(PASSE_CFG.custoPremium || 5000).toLocaleString('pt-BR')} 💎)`;
+      btnPrem.textContent = ativoPrem ? 'Passe Premium Ativo' : `Ativar Premium (${(PASSE_CFG.precoPremium || 5000).toLocaleString('pt-BR')} 💎)`;
     }
     const tempCorpo = $('temp-corpo');
     if (!preservarPosicao && tempCorpo) tempCorpo.scrollTop = 0;

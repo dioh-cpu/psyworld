@@ -93,7 +93,10 @@ def verificar(browser, base, width, height, reduzir):
     revelar = page.locator('.rv-topo [data-pular]')
     revelar.wait_for()
     assert page.locator('.rv-carta').count() == 10
-    assert totais() == [antes[0] + 10, antes[1] + 10, *antes[2:]]
+    # Nada é cobrado. Os diamantes só podem subir: o Códex paga por espécie nova.
+    depois = totais()
+    assert depois[:4] == [antes[0] + 10, antes[1] + 10, *antes[2:4]] and depois[5] == antes[5], (antes, depois)
+    assert depois[4] >= antes[4], (antes, depois)
     # A animação pode ser pulada, mas não o passo de gastar a recompensa da vitória.
     revelar.press('Enter')
     continua = page.locator('.rv-topo [data-fim]')
