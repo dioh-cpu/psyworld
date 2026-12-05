@@ -45,6 +45,7 @@ export function renderVitrineSemanal({ destaque, arteUrl, progresso, chanceDesta
           <button type="button" class="btn-sec" data-invocar-semanal="1"${progresso.tickets < 1 ? ' disabled' : ''}>Invocar ×1</button>
           <button type="button" class="btn-pri" data-invocar-semanal="10"${progresso.tickets < 10 ? ' disabled' : ''}>Invocar ×10</button>
         </div>
+        <p class="sem-abertura-aviso" data-inv-abertura-aviso role="status"></p>
       </section>
       <figure class="sem-palco" aria-label="Onírico exclusivo do Banner Semanal">
         ${img(destaque.cenario, 'sem-cenario', '')}
@@ -105,6 +106,8 @@ export const CSS_VITRINE_SEMANAL = `
   #modal-exp .sem-acoes button {min-width:0;min-height:44px;padding:5px 6px;border:1px solid #9b94b9;border-radius:8px;color:#fff7eb;background:linear-gradient(135deg,#394462,#28283e)}
   #modal-exp .sem-acoes .btn-pri {border-color:#dab67f;color:#21172c;background:linear-gradient(135deg,#f9dbab,#cba5da)}
   #modal-exp .sem-acoes button:disabled {opacity:.58;cursor:not-allowed}
+  #modal-exp .sem-abertura-aviso {margin:0;color:#ffdcab;font-size:clamp(12px,1vw,14px)}
+  #modal-exp .sem-abertura-aviso:empty {position:absolute;width:1px;height:1px;overflow:hidden}
   #modal-exp .sem-acoes button:focus-visible {outline:2px solid #ffdfac;outline-offset:2px}
   #modal-exp .sem-palco {isolation:isolate;min-width:0;min-height:clamp(280px,45vh,545px);position:relative;margin:0;display:flex;align-items:end;overflow:hidden;background:radial-gradient(ellipse at 55% 40%,#483e68,#211b3b 65%,#17172c)}
   #modal-exp .sem-palco::before {content:'';position:absolute;z-index:1;inset:0;background:linear-gradient(180deg,#15172815 5%,transparent 52%,#151728ce 100%);pointer-events:none}
