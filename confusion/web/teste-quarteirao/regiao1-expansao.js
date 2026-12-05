@@ -328,6 +328,13 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     #modal-exp .ref-cena::before { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(16,9,24,.46) 0%, rgba(16,9,24,0) 24%, rgba(16,9,24,0) 68%, rgba(12,7,18,.78) 100%); pointer-events: none; z-index: 1; }
     #modal-exp .ref-topo { position: relative; z-index: 8; display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; padding: 10px 54px 4px 12px; }
     #modal-exp .ref-cena:has(.ref-olho) .ref-topo { padding-right: 104px; }
+    #modal-exp .ref-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; object-position: center; pointer-events: none; visibility: hidden; }
+    #modal-exp .ref-cena.ref-cinematica-pronta > .ref-video { visibility: visible; background: radial-gradient(ellipse at 50% 55%, #282440f2, #141023fc 78%); }
+    #modal-exp .ref-cena.ref-cinematica-pronta > .ref-palco { display: none; }
+    #modal-exp .ref-som { position: absolute; top: 54px; right: 10px; z-index: 24; min-height: 44px; padding: 0 12px; border: 1px solid #dac1f1a6; border-radius: 15px; background: #201c36e6; color: #f7edff; cursor: pointer; font: inherit; font-size: 12px; }
+    #modal-exp .ref-som[hidden] { display: none; }
+    #modal-exp .ref-som:focus-visible { outline: 2px solid #fff0ff; outline-offset: 2px; }
+    #modal-exp .ref-cena:has(.ref-som:not([hidden])) .ref-passe { top: 104px; }
     #modal-exp .ref-olho { position: absolute; top: 5px; right: 52px; z-index: 24; width: 44px; height: 44px; display: grid; place-items: center; border: 1px solid #dac1f1a6; border-radius: 50%; background: #201c36e6; color: #f7edff; cursor: pointer; }
     #modal-exp .ref-olho:focus-visible { outline: 2px solid #fff0ff; outline-offset: 2px; }
     #modal-exp .ref-olho svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
@@ -397,6 +404,8 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       #modal-exp .ref-lado button { width: 100%; min-height: 44px; padding: 4px 2px; }
       #modal-exp .ref-passe { position: relative; inset: auto; grid-area: 3 / 2; align-self: start; width: auto; margin-right: 8px; padding: 6px 8px; }
       #modal-exp .ref-passe b { font-size: 11.5px; }
+      #modal-exp .ref-cena:has(.ref-som:not([hidden])) .ref-passe { top: auto; }
+      #modal-exp .ref-som { top: auto; bottom: 115px; }
       #modal-exp .ref-cena > :is(.cw-guia-novo, .trilha-interativa) { position: relative; inset: auto; transform: none; grid-area: 4 / 1 / 5 / -1; max-width: none; margin-inline: 8px; }
       #modal-exp .ref-palco { position: relative; inset: auto; grid-area: 5 / 1 / 6 / -1; display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; padding-inline: 8px; gap: 6px; }
       #modal-exp .ref-palco:has(> :nth-child(2)) { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); }
@@ -757,6 +766,8 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       #modal-exp .ref-lado img { width: 18px; height: 18px; }
       #modal-exp .ref-passe { top: 52px; right: 10px; width: 148px; padding: 6px 8px; }
       #modal-exp .ref-passe b { font-size: 11.5px; }
+      #modal-exp .ref-cena:has(.ref-som:not([hidden])) .ref-passe { top: auto; }
+      #modal-exp .ref-som { top: auto; bottom: 115px; }
       #modal-exp .ref-tag { padding: 2px 6px; }
       #modal-exp .ref-tag b { font-size: 12px; }
       #modal-exp .ref-tag small { font-size: 10px; }
@@ -1014,6 +1025,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
 
     return `<div class="ref-cena" data-refugio="1">
       ${olhoDisponivel ? '<button type="button" class="ref-olho" data-ref-olho aria-pressed="false" aria-label="Ocultar interface" title="Ocultar interface"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.7-6 10-6 10 6 10 6-3.7 6-10 6-10-6-10-6Z"/><circle cx="12" cy="12" r="2.55"/><path class="ref-olho-risco" d="M4 3.5 20 20.5"/></svg></button>' : ''}
+      ${olhoDisponivel ? '<span data-ref-video-vaga hidden></span><button type="button" class="ref-som" data-ref-som aria-label="Som da cinemática" aria-pressed="false" hidden>Som: desligado</button>' : ''}
       <div class="ref-topo">
         <button class="ref-perfil" data-desc-ir="mochila" title="Abrir Domador e Mochila">
           <img src="${DESCANSO_V1('avatar-azazel.webp')}" alt="${esc(nomeJogador)}">
@@ -1898,6 +1910,90 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
 
   // ---------- render do painel ----------
   let observadorRefugio = null;
+  let videoRefugio = null;
+  let falhaVideoRefugio = false;
+
+  function liberarVideoRefugio() {
+    const video = videoRefugio;
+    if (!video) return;
+    videoRefugio = null;
+    video.muted = true;
+    video.pause();
+    video.parentElement?.classList.remove('ref-cinematica-pronta');
+    const botao = $('[data-ref-som]');
+    if (botao) botao.hidden = true;
+    video.removeAttribute('src');
+    video.load();
+    video.remove();
+  }
+
+  function atualizarSomRefugio() {
+    const botao = $('[data-ref-som]');
+    if (!botao || !videoRefugio) return;
+    const som = !videoRefugio.muted;
+    botao.setAttribute('aria-pressed', String(som));
+    botao.textContent = som ? 'Som: ligado' : 'Som: desligado';
+    botao.hidden = !videoRefugio.parentElement?.classList.contains('ref-cinematica-pronta');
+  }
+
+  function refugioEmPrimeiroPlano() {
+    const camada = Number(modal.style.zIndex);
+    return !document.hidden && !Array.from(document.querySelectorAll('.modal-bg.aberto')).some((outro) =>
+      outro !== modal && Number(outro.style.zIndex) >= camada);
+  }
+
+  function sincronizarVideoRefugio() {
+    const vaga = $('[data-ref-video-vaga]');
+    if (painel !== 'descanso' || !vaga || !modal.classList.contains('aberto')) {
+      liberarVideoRefugio();
+      falhaVideoRefugio = false;
+      return;
+    }
+    if (falhaVideoRefugio) return;
+    if (!refugioEmPrimeiroPlano()) {
+      videoRefugio?.pause();
+      return;
+    }
+    if (!videoRefugio) {
+      const video = document.createElement('video');
+      video.className = 'ref-video';
+      video.autoplay = true;
+      video.defaultMuted = true;
+      video.muted = true;
+      video.playsInline = true;
+      video.loop = true;
+      video.setAttribute('aria-hidden', 'true');
+      video.addEventListener('playing', () => {
+        if (videoRefugio !== video) return;
+        video.parentElement?.classList.add('ref-cinematica-pronta');
+        atualizarSomRefugio();
+      });
+      video.addEventListener('error', () => {
+        if (videoRefugio === video) {
+          falhaVideoRefugio = true;
+          liberarVideoRefugio();
+        }
+      });
+      videoRefugio = video;
+      vaga.before(video);
+      video.src = DESCANSO_V1('nebulimperatriz-loop.mp4');
+    }
+    const video = videoRefugio;
+    if (video.paused) video.play().catch(() => {
+      // Em navegadores sem suporte a autoplay, mantém a imagem de fundo aprovada.
+      if (videoRefugio === video && refugioEmPrimeiroPlano() && video.paused) {
+        falhaVideoRefugio = true;
+        liberarVideoRefugio();
+      }
+    });
+  }
+
+  new MutationObserver((mudancas) => {
+    if (mudancas.some(({ target }) => target.classList.contains('modal-bg'))) sincronizarVideoRefugio();
+  }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class'] });
+  document.addEventListener('visibilitychange', sincronizarVideoRefugio);
+  window.addEventListener('pagehide', liberarVideoRefugio);
+  window.addEventListener('pageshow', sincronizarVideoRefugio);
   let leituraEquipe = null;
   function render(zerarScroll = false, { reiniciarListaEquipe = false } = {}) {
     const scrollFormacao = painel === 'formacao' && !zerarScroll ? modal.querySelector('.formacao-lista')?.scrollTop : 0;
@@ -1966,7 +2062,16 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     if (painel === 'cronicas') h += aba === 0 ? abaCrise() : abaHV();
     observadorRefugio?.disconnect();
     observadorRefugio = null;
+    if (painel !== 'descanso') liberarVideoRefugio();
     $('#exp-corpo').innerHTML = h;
+    const vagaVideo = $('[data-ref-video-vaga]');
+    if (videoRefugio && vagaVideo) {
+      // Renderizações de atalhos não devem reiniciar a mídia nem desligar o som.
+      vagaVideo.before(videoRefugio);
+      if (videoRefugio.readyState >= 2 && videoRefugio.currentTime > 0) vagaVideo.parentElement.classList.add('ref-cinematica-pronta');
+      atualizarSomRefugio();
+    }
+    sincronizarVideoRefugio();
     if (modal.classList.contains('ref-sem-hud')) alternarHudRefugio(painel === 'descanso');
     if (save().idle?.campanhaMini?.tutorialSecundariasPendente) {
       if (painel === 'descanso') marcarAlvoTutorial(modal, descPop === 'missoes' ? '[data-desc-missoes="1"]' : '[data-ref-guia-missoes]');
@@ -2188,6 +2293,16 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
   }, true);
   modal.addEventListener('click', (e) => {
     const t = e.target.closest('button'); if (!t) return; const d = t.dataset;
+    if (painel === 'descanso' && d.refSom !== undefined && videoRefugio) {
+      const video = videoRefugio;
+      video.muted = !video.muted;
+      if (!video.muted) video.play().catch(() => {
+        video.muted = true;
+        atualizarSomRefugio();
+      });
+      atualizarSomRefugio();
+      return;
+    }
     if (painel === 'descanso' && d.refOlho !== undefined) {
       alternarHudRefugio(!modal.classList.contains('ref-sem-hud'), true);
       return;
