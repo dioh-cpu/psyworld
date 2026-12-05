@@ -142,6 +142,105 @@ export const CSS_FORMACAO = `
     #modal-exp .formacao-pane { grid-template-columns:minmax(0,1fr); height:auto; }
     #modal-exp .formacao-lista { max-height:45dvh; }
   }
+
+  /* Em telefones, painel e coleção permanecem visíveis juntos. Só a lista da
+     coleção rola; as quatro vagas ativas não desaparecem durante a escolha. */
+  @media (max-width:475px) {
+    #modal-exp[data-tela="formacao"] .exp-card {
+      width:100vw; height:100dvh; max-height:100dvh; padding:calc(4px + env(safe-area-inset-top,0px)) calc(5px + env(safe-area-inset-right,0px)) calc(4px + env(safe-area-inset-bottom,0px)) calc(5px + env(safe-area-inset-left,0px)); border-radius:0;
+    }
+    #modal-exp[data-tela="formacao"] .modal-head { min-height:30px; margin:0; padding:1px 2px; }
+    #modal-exp[data-tela="formacao"] #exp-recursos { display:none !important; }
+    #modal-exp[data-tela="formacao"] .modal-head h3 { font-size:15px; }
+    #modal-exp[data-tela="formacao"] .exp-corpo { flex:1 1 0; min-height:0; overflow:hidden; padding-bottom:0; }
+    #modal-exp[data-tela="formacao"] .formacao-pane {
+      display:grid; width:100%; height:100%; min-height:0; box-sizing:border-box;
+      grid-template-columns:minmax(0,1fr); grid-template-rows:minmax(190px,.44fr) minmax(0,.56fr);
+      gap:4px; padding:3px; overflow:hidden;
+    }
+    #modal-exp[data-tela="formacao"] .formacao-pane section { min-height:0; padding:5px; overflow:hidden; }
+    #modal-exp[data-tela="formacao"] .formacao-pane h3 { font-size:13px; }
+    #modal-exp[data-tela="formacao"] .formacao-pane section > p { margin:2px 0; font-size:9px; line-height:1.1; }
+    #modal-exp[data-tela="formacao"] .formacao-vagas { display:flex; flex-direction:column; overflow:hidden; }
+    #modal-exp[data-tela="formacao"] .formacao-slots {
+      display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); grid-template-rows:minmax(0,1fr);
+      flex:1 1 auto; min-height:0; gap:3px; margin-block:2px;
+    }
+    #modal-exp[data-tela="formacao"] .formacao-slots button {
+      display:grid; grid-template-rows:auto minmax(48px,1fr) auto; gap:1px;
+      min-width:0; min-height:0; padding:3px 2px; overflow:hidden;
+    }
+    #modal-exp .formacao-vaga-numero { display:flex; align-items:center; gap:3px; max-width:100%; padding:0 14px 0 0; font-size:8px; white-space:nowrap; overflow:hidden; }
+    #modal-exp .formacao-slots .formacao-vaga-arte { min-height:48px; }
+    #modal-exp .formacao-pane button .formacao-retrato { max-height:78px; }
+    #modal-exp .formacao-slots .formacao-ident { padding:1px; }
+    #modal-exp .formacao-slots button b { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:9px; }
+    #modal-exp .formacao-slots .formacao-classificacao { justify-content:center; gap:0 2px; font-size:8px; line-height:1.05; }
+    #modal-exp[data-tela="formacao"] .formacao-pane .marca-elemento > img.icone-elemento { width:11px; height:11px; }
+    #modal-exp .formacao-slots .formacao-status { grid-template-columns:repeat(2,minmax(0,1fr)); gap:0 2px; margin-top:1px; font-size:8px; }
+    #modal-exp .formacao-slots .formacao-status strong { font-size:8px; }
+    #modal-exp .formacao-puxador { min-width:15px; padding:0; font-size:12px; }
+    #modal-exp .formacao-slots .formacao-puxador { top:0; right:1px; }
+    #modal-exp[data-tela="formacao"] .formacao-acoes { gap:3px; margin-top:1px; }
+    #modal-exp[data-tela="formacao"] .formacao-acoes button { min-height:28px; padding:2px 5px; font-size:9px; }
+    #modal-exp[data-tela="formacao"] .formacao-opcoes { gap:3px; }
+    #modal-exp[data-tela="formacao"] .formacao-opcoes summary { min-height:27px; padding:2px 6px; font-size:10px; }
+    #modal-exp[data-tela="formacao"] [data-form-colecao] { display:flex; flex-direction:column; }
+    #modal-exp[data-tela="formacao"] [data-form-colecao] > p { display:none; }
+    #modal-exp[data-tela="formacao"] .formacao-colecao-titulo { flex:none; }
+    #modal-exp[data-tela="formacao"] .formacao-colecao-busca { flex:none; gap:4px; }
+    #modal-exp[data-tela="formacao"] .formacao-colecao-busca label { margin:2px 0; }
+    #modal-exp[data-tela="formacao"] .formacao-colecao-busca :is(input,button) { min-height:32px; margin:0; font-size:10px; }
+    #modal-exp[data-tela="formacao"] .formacao-colecao-campos { flex:none; grid-template-columns:repeat(3,minmax(0,1fr)); gap:3px; margin:2px 0; }
+    #modal-exp[data-tela="formacao"] .formacao-colecao-campos label { margin:0; font-size:9px; }
+    #modal-exp[data-tela="formacao"] .formacao-colecao-campos select { min-height:28px; font-size:9px; }
+    #modal-exp[data-tela="formacao"] .formacao-lista { flex:1 1 0; min-height:0; max-height:none; overflow:auto; gap:3px; }
+    #modal-exp[data-tela="formacao"] .formacao-lista button { min-height:38px; padding:2px 4px; }
+    #modal-exp .formacao-lista-retrato { width:30px; height:32px; }
+    #modal-exp .formacao-lista .formacao-ident b { font-size:10px; }
+    #modal-exp .formacao-lista .formacao-ident small { font-size:8px; line-height:1.05; }
+  }
+  @media (min-width:476px) and (max-height:410px) {
+    #modal-exp[data-tela="formacao"] .exp-card { height:100dvh; max-height:100dvh; padding-block:3px; }
+    #modal-exp[data-tela="formacao"] .modal-head #exp-fechar { margin-inline-end:24px; }
+    #modal-exp[data-tela="formacao"] #exp-recursos { display:none !important; }
+    #modal-exp[data-tela="formacao"] .formacao-pane {
+      height:auto; flex:1 1 0; min-height:0; grid-template-columns:minmax(0,1.1fr) minmax(0,1fr); gap:5px; padding:3px;
+    }
+    #modal-exp[data-tela="formacao"] .formacao-pane section { padding:5px; }
+    #modal-exp[data-tela="formacao"] .formacao-vagas { max-height:none; }
+    #modal-exp[data-tela="formacao"] .formacao-vagas > p { display:none; }
+    #modal-exp[data-tela="formacao"] .formacao-slots {
+      flex:1 1 0; min-height:0; grid-template-columns:repeat(4,minmax(0,1fr));
+      grid-template-rows:minmax(0,1fr); gap:3px;
+    }
+    #modal-exp[data-tela="formacao"] .formacao-slots button {
+      min-width:0; min-height:0; grid-template-rows:auto minmax(30px,1fr) auto; gap:1px; padding:3px 2px; overflow:hidden;
+    }
+    #modal-exp .formacao-slots .formacao-vaga-arte { min-height:42px; }
+    #modal-exp .formacao-pane button .formacao-retrato { max-height:86px; }
+    #modal-exp[data-tela="formacao"] .formacao-slots .formacao-status { font-size:8px; }
+    #modal-exp[data-tela="formacao"] .formacao-pane section > p { margin:1px 0; font-size:9px; }
+    #modal-exp[data-tela="formacao"] .formacao-lista { max-height:none; }
+    #modal-exp[data-tela="formacao"] .formacao-colecao-busca label { margin:1px 0; font-size:9px; }
+    #modal-exp[data-tela="formacao"] .formacao-colecao-busca :is(input,button) { min-height:28px; padding:2px 4px; font-size:9px; }
+    #modal-exp[data-tela="formacao"] .formacao-colecao-campos { grid-template-columns:repeat(3,minmax(0,1fr)); gap:2px; margin:1px 0; }
+    #modal-exp[data-tela="formacao"] .formacao-colecao-campos label { margin:0; font-size:8px; }
+    #modal-exp[data-tela="formacao"] .formacao-colecao-campos select { min-height:24px; padding:1px; font-size:8px; }
+    #modal-exp[data-tela="formacao"] .formacao-slots .formacao-ident { padding:1px; }
+    #modal-exp[data-tela="formacao"] .formacao-slots button b { font-size:9px; }
+    #modal-exp[data-tela="formacao"] .formacao-slots .formacao-classificacao { font-size:7px; line-height:1; gap:0 1px; }
+    #modal-exp[data-tela="formacao"] .formacao-slots .marca-elemento > img.icone-elemento { width:10px; height:10px; }
+    #modal-exp[data-tela="formacao"] .formacao-slots .formacao-status { grid-template-columns:repeat(2,minmax(0,1fr)); gap:0 2px; font-size:8px; }
+    #modal-exp[data-tela="formacao"] .formacao-slots .formacao-vaga-arte { min-height:26px; }
+    #modal-exp[data-tela="formacao"] .formacao-nivel-vaga { display:none; }
+    #modal-exp[data-tela="formacao"] .formacao-slots .formacao-status span { font-size:8px; line-height:1; }
+    #modal-exp[data-tela="formacao"] .formacao-slots .formacao-acoes button { min-height:27px; }
+
+  }
+  @media (min-width:476px) and (max-width:600px) and (max-height:410px) {
+    #modal-exp[data-tela="formacao"] .formacao-slots .formacao-status span { font-size:7px; }
+  }
 `;
 
 export function lerMinimosFormacao(opcoes) {
@@ -268,7 +367,7 @@ export function renderFormacao({ equipe, formacao, vaga, arteDe, esc, presets, e
     const valores = v ? [['HP', v.hp], ['ATQ', v.atq], ['DEF', v.def], ['VEL', v.vel], ['MEN', v.men ?? v.elemental ?? 0]] : [];
     const elemento = a ? apresentacaoElemento(a.elemento) : null;
     return `<button type="button" class="btn-sec" data-form-vaga="${i}" ${m ? `data-form-origem="${i}" data-form-nome="${esc(m.especie)}"` : ''} aria-pressed="${i === vaga}"${elemento ? ` style="--formacao-elemento:${elemento.cor}"` : ''}>
-      <small class="formacao-vaga-numero">Posição ${i + 1}${m ? ` · Nv.${Number(m.nivel) || 1}` : ''}</small>
+      <small class="formacao-vaga-numero"><span>Pos. ${i + 1}</span>${m ? `<span class="formacao-nivel-vaga">Nv.${Number(m.nivel) || 1}</span>` : ''}</small>
       <span class="formacao-vaga-arte">${m ? `<img class="formacao-retrato" src="${esc(arteDe(m))}" alt="">${molduraFormacao(a.tier)}` : '<span aria-hidden="true">+</span>'}</span>
       <span class="formacao-ident">
       <b${elemento ? ` style="color:${elemento.cor}"` : ''}>${m ? esc(m.especie) : 'Vazia'}</b>
