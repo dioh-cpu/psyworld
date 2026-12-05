@@ -13,6 +13,7 @@ import { renderRecursosHud } from './regiao1-recursos-hud.js';
 import { apresentacaoElemento, marcaElemento, marcaElementos, chavesElementos, condizComElemento } from './regiao1-icone-elemento.js';
 import { previaEquipamentoMini } from './regiao1-ficha-equip-mini.js';
 import { CSS_FICHA_EVOLUCAO, renderEssenciasEvolucao, renderTrilhaEvolucao } from './regiao1-ficha-evolucao-ui.js';
+import { CSS_EQUIPE_SANTUARIO } from './regiao1-equipe-santuario-css.js';
 import { temaDeEquipe, retratoEquipe, arteHabilidadeEquipe } from './regiao1-equipe-arte.js';
 import { CSS_HABILIDADES_EQUIPE, instalarDetalhesHabilidadesEquipe, renderHabilidadeEquipe } from './regiao1-equipe-habilidades-ui.js';
 import { atualizarColecaoFormacao, atualizarPedidoFormacao, CSS_FORMACAO, lerMinimosFormacao, novosFiltrosFormacao, renderFormacao } from './regiao1-formacao-ui.js';
@@ -814,7 +815,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       #modal-exp #exp-corpo > .inv-v1 .inv-stage { order: 3; min-height: 160px; }
       #modal-exp #exp-corpo > .inv-v1 .inv-cadencias { order: 4; }
     }
-  ` + CSS_ACOES_PRONTAS;
+  ` + CSS_ACOES_PRONTAS + CSS_EQUIPE_SANTUARIO;
   document.head.append(css);
 
   const nav = document.createElement('div'); nav.id = 'exp-nav'; (document.getElementById('hud-rodape') || document.body).append(nav);
@@ -1341,7 +1342,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     const pecas = emFoco ? Object.values(PARTES_RELIQUIA).map((p) => {
       const equipada = rel.bolsa.find((item) => item.id === rel.equipadas?.[emFoco.uid]?.[p.id]);
       const texto = equipada ? `${p.nome} · ${equipada.conjunto} +${equipada.reforco || 0}` : `${p.nome} · Vazio`;
-      return `<button type="button" class="eq-gear" data-eq-reliquias-uid="${esc(emFoco.uid)}" data-eq-reliquias-parte="${p.id}" data-vazio="${!equipada}" aria-label="${esc(texto)}" title="${esc(texto)}"><img src="${IMG(`assets/confusion/interface/feedback-rodada/icones-loot/${p.id}-base.png`)}" alt=""></button>`;
+      return `<button type="button" class="eq-gear" data-eq-reliquias-uid="${esc(emFoco.uid)}" data-eq-reliquias-parte="${p.id}" data-vazio="${!equipada}" aria-label="${esc(texto)}" title="${esc(texto)}"><img src="${IMG(`assets/confusion/interface/feedback-rodada/icones-loot/${p.id}-base.png`)}" alt=""><span class="eq-gear-label" aria-hidden="true">${esc(p.nome)}</span></button>`;
     }) : [];
 
     const criticoEquip = emFoco ? perfilCombateEquipamento(save(), emFoco.uid).critico : 0;
@@ -1375,9 +1376,11 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
           }).join('')}</ul>` : '<h3>Nenhum Onírico</h3><p>Nenhum Onírico corresponde aos filtros.</p>'}
       </section>
       <section class="eq-sheet-panel eq-sheet-stage" aria-label="Retrato de corpo inteiro e equipamentos do Onírico">
+        <p class="eq-palco-label" aria-hidden="true">Onírico selecionado</p>
         <div class="eq-gear-col">${pecas.slice(0,2).join('')}</div>
         <div class="eq-sheet-art" data-eq-enquadrar="1"${emFoco ? attrsPalcoBrilhante(emFoco) : ''}>${emFoco ? `<img src="${esc(ladoFoco.src)}" alt="${esc(emFoco.especie)}" loading="eager" data-eq-lado${marcaIdleSementilF1(emFoco)}${ladoFoco.espelhar ? ' data-ref-espelhar="1"' : ''}>` : '<span>Selecione um Onírico</span>'}</div>
         <div class="eq-gear-col">${pecas.slice(2).join('')}</div>
+        ${emFoco ? '<p class="eq-palco-legenda">Relíquias · Selecione um espaço para equipar</p>' : ''}
       </section>
       <section class="eq-sheet-panel eq-sheet-roster" aria-label="Oníricos da conta">
         <div class="eq-roster-top"><h4>Oníricos · ${visiveis.length}/${eq.length}</h4>
