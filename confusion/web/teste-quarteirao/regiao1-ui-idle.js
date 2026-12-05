@@ -1,3 +1,4 @@
+import { abrirVisitaFazenda } from './regiao1-fazenda-visita.js';
 import { temSessaoHuntSalva } from './regiao1-idle-hunts-continuacao.js';
 import { garantirEstiloOvos, renderIconeOvo, visualOvo } from './regiao1-ovo-ui.js';
 import { ehOvoBrilhanteCombate } from './regiao1-ovos-regras.js';
@@ -866,6 +867,11 @@ export function criarControladorIdleUI(ctx) {
     const alvo = event.target.closest('button');
     const painel = $('mochila-mini-fazenda');
     if (!alvo || painel.hidden) return;
+    if (alvo.hasAttribute('data-fazenda-visitar')) {
+      const dados = window.regiaoExp?.dadosVisitaFazenda?.();
+      if (dados) abrirVisitaFazenda(dados, alvo);
+      return;
+    }
     window.regiaoExp?.acaoMiniFazenda?.(alvo.dataset, () => {
       painel.innerHTML = window.regiaoExp.renderMiniFazenda();
       const atributo = alvo.hasAttribute('data-coletar') ? 'data-coletar' : alvo.hasAttribute('data-melhorar') ? 'data-melhorar' : null;
@@ -1186,22 +1192,25 @@ export function criarControladorIdleUI(ctx) {
       const inc = estadoIncubadora(save);
       const vagasHtml = Array.from({ length: inc.vagas }, (_, i) => {
         const x = inc.chocando[i];
-        if (!x) return '<div class="mv1-slot" style="opacity:.55"><b>Vaga livre</b><span>—</span></div>';
+        if (!x) return `<div class="cw-ovo-vaga livre"><span class="cw-vaga-num">Vaga ${i + 1}</span><i aria-hidden="true"></i><b>Disponível</b></div>`;
         const t = Math.max(1, Math.min(5, Number(x.ovo.tier) || 2));
         const v = visualOvo(x.ovo);
-        return `<div class="mv1-slot">${renderIconeOvo(x.ovo, { decorativo: true })}<b>${escMochila(x.ovo.especie || 'Ovo')}</b><span style="color:#fbbf24">T${t} · <time data-incubacao-fim="${Number(x.fim)}">${x.pronto ? 'pronto' : minutosIncubacao(x.restanteMs)}</time></span><span style="color:${v.cor}">${escMochila(v.nomeElemento)}${v.shiny ? ' · Brilhante' : ''}</span></div>`;
+        return `<div class="cw-ovo-vaga ocupada"><span class="cw-vaga-num">Vaga ${i + 1}</span>${renderIconeOvo(x.ovo, { decorativo: true })}<b>${escMochila(x.ovo.especie || 'Ovo')}</b><span class="cw-vaga-tier">T${t} · <time data-incubacao-fim="${Number(x.fim)}">${x.pronto ? 'Pronto' : minutosIncubacao(x.restanteMs)}</time></span><span class="cw-vaga-elemento" style="color:${v.cor}">${escMochila(v.nomeElemento)}${v.shiny ? ' · Brilhante' : ''}</span></div>`;
       }).join('');
-      const incHtml = `<div class="card-row" style="border-color:#4ade8066;margin-bottom:6px">
-            <div><b>Incubadora: ${inc.chocando.length}/${inc.vagas} vagas</b><div class="sub">T1 5 min · T2 10 · T3 20 · T4 25 · T5 50. Ovos de banner e de eventos chocam na hora. Vagas extras: ouro ou materiais da Fazenda.</div></div>
-            ${inc.custoProximaVaga ? `<div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">
+      const incHtml = `<header class="cw-ovos-hero cw-inc-cena"><div>
+            <img src="../../../assets/confusion/interface/mochila-v2/incubadora.webp" alt="">
+            <div><h4>Incubadora</h4><p>Ovos de banner e evento chocam na hora.</p></div>
+          </div><span class="cw-ovos-badge">${inc.chocando.length}/${inc.vagas} vagas ocupadas</span></header>
+          <div class="cw-ovos-painel"><div class="cw-inc-vagas">${vagasHtml}</div>
+            <div class="cw-inc-rodape"><p class="sub">T1 · 5 min &nbsp; T2 · 10 min &nbsp; T3 · 20 min &nbsp; T4 · 25 min &nbsp; T5 · 50 min</p>
+            ${inc.custoProximaVaga ? `<div class="cw-inc-ampliar">
               <button class="btn-sec" id="btn-vaga-incubadora" data-moeda="ouro">+1 vaga · ${inc.custoProximaVaga.toLocaleString('pt-BR')} ouro</button>
               <button class="btn-sec" id="btn-vaga-incubadora-mat" data-moeda="materiais">+1 vaga · ${Object.entries(inc.custoProximaVagaMateriais).map(([k, q]) => `${q} ${k}`).join(' · ')}</button>
-            </div>` : ''}
-          </div>
-          <div class="mv1-grade" style="margin-bottom:8px">${vagasHtml}</div>`;
-      incEl.innerHTML = incHtml + `<div class="sec-tit">Histórico de nascimentos</div>${inc.historico.length
+            </div>` : ''}</div>
+          </div>`;
+      incEl.innerHTML = incHtml + `<section class="cw-ovos-painel cw-inc-historico" aria-label="Histórico de nascimentos"><h5>Histórico de nascimentos</h5>${inc.historico.length
         ? `<ul class="cw-nascimentos">${inc.historico.map((o) => `<li><b>${escMochila(o.especie)}</b> · T${escMochila(o.tier)} · Nv.${escMochila(o.nivel)}${o.brilhante ? ' · Brilhante' : ''} · <span class="sub">${escMochila(new Date(o.quando).toLocaleString('pt-BR'))}</span></li>`).join('')}</ul>`
-        : '<p class="sub">Nenhum nascimento registrado ainda.</p>'}`;
+        : '<p class="sub">Nenhum nascimento registrado ainda.</p>'}</section>`;
       ovosEl.innerHTML = (idle.mochila.ovos.length
         ? `<div class="card-row" style="border-color:#fbbf2466;margin-bottom:6px">
             <div><b>Ovos disponíveis: ${idle.mochila.ovos.length}</b><div class="sub">Incuba o primeiro ovo da fila. Para chocar um ovo de banner ou evento na hora, selecione o ovo.</div></div>

@@ -1781,12 +1781,51 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     }
     return h;
   }
+  function dadosVisitaFazenda() {
+    if (!exp().fazenda) return null;
+    const {idle} = save();
+    const eq = idle?.equipe || [];
+    const membros = (idle?.formacao || []).filter(Boolean).map((uid) => eq.find(m=>m.uid===uid)).filter(Boolean);
+    const elenco = membros.length ? membros : (idle?.equipeCombate || []).map(i=>eq[i]).filter(Boolean);
+    const s = fab(), pronto = prontoParaColetar(s,FAB);
+    return {
+      membros: (elenco.length ? elenco : eq).slice(0,4).map(m=>({
+        especie:m.especie, forma:formaEfetiva(m.especie,m.formaFase), arte:arteRepouso(m),
+        idleImagem:sementilF1(m) ? perfilSementilF1(true) : null,
+      })),
+      postos: FAB.locais.map(l=>{
+        const e = FAB.estruturas.find(e=>e.categoria===l.categoria);
+        return {loc:l.id,nome:e.nome,material:FAB.materiais[e.producao.tipo].nome,nivel:s.estruturas[l.id]?.nivel || 0,qtd:pronto[l.id]?.qtd || 0};
+      }),
+    };
+  }
+
   function abaFazenda() {
-    const e = exp(); if (!e.fazenda) return '<div class="bl"><h4>🔒 Fazenda</h4><p>Conclua o contrato "Fibras para o balcão" na Guilda.</p></div>';
+    const e = exp();
+    const cabecalho = (rotulo) => `<header class="cw-ovos-hero cw-faz-cena"><div>
+        <img src="../../../assets/confusion/interface/mochila-v2/mini-fazenda.webp" alt="">
+        <div><h4>Mini Fazenda</h4><p>A produção continua com o jogo fechado.</p></div></div>
+        <div class="cw-faz-visita-acoes"><span class="cw-ovos-badge">${rotulo}</span>
+        ${e.fazenda ? '<button class="btn-sec" type="button" data-fazenda-visitar>Ir para a Fazenda</button>' : ''}</div></header>`;
+    if (!e.fazenda) return cabecalho('Bloqueada') + '<div class="cw-ovos-painel"><p>Conclua o contrato “Fibras para o balcão” na Guilda.</p></div>';
     const s = fab(), g = gestaoDe(s), pronto = prontoParaColetar(s, FAB);
-    let h = resumoHtml() + `<div class="bl"><h4>📦 Produção pronta</h4><p>${Object.keys(pronto).length ? Object.entries(pronto).map(([loc, it]) => `${FAB.materiais[it.tipo].icone} ${it.qtd}`).join(' · ') : 'Nada pronto ainda. A Fazenda produz mesmo com o jogo fechado.'}</p><p class="mut">Estoque: ${Object.entries(FAB.materiais).map(([k, m]) => `${m.icone} ${s.materiais[k] || 0}/${capacidade(FAB, k)}`).join(' · ')}</p><div class="ln"><button class="btn-pri" data-coletar="1">Coletar tudo</button></div></div>`;
-    h += `<div class="bl"><h4>🏗️ Melhorias (${g.obras.length}/${FAB.gestao.vagasObra})</h4>${g.obras.map((o) => `<p>⏳ ${esc(FAB.estruturas.find((x) => x.id === o.tipo).nome)} nv.${o.nivel}: ${dur(o.fimEm - Date.now())}</p>`).join('')}${candidatasObra(s, FAB).map((c) => c.maximo ? `<p>${esc(c.est.nome)}: <span class="ok">nível máximo</span></p>` : `<p>${esc(c.est.nome)} → nv.${c.nivel}: ${Object.entries(c.custo).map(([k, v]) => `${FAB.materiais[k].icone} ${v}`).join(' ')} · ⏱️ ${dur(c.duracao)} ${c.emObra ? '<span class="mut">em obra</span>' : `<button class="btn-sec" data-melhorar="${c.loc}">Melhorar</button>`}</p>`).join('')}</div>`;
-    return h;
+    const arteMaterial = (k) => `<img src="../../../assets/confusion/interface/expansao1/itens/${k}.webp" alt="">`;
+    const recursos = Object.entries(FAB.materiais).map(([k, m]) =>
+      `<li>${arteMaterial(k)}<div><b>${esc(m.nome)}</b><span>${s.materiais[k] || 0}/${capacidade(FAB, k)}</span></div></li>`).join('');
+    const obras = candidatasObra(s, FAB).map((c) => {
+      const obra = g.obras.find((o) => o.loc === c.loc), nivelAtual = s.estruturas[c.loc]?.nivel || 0;
+      const tipo = c.est.producao.tipo, qtd = pronto[c.loc]?.qtd || 0;
+      return `<article class="cw-faz-local"><header>${arteMaterial(tipo)}<div><h5>${esc(c.est.nome)}</h5><span>Nível ${nivelAtual} · ${esc(FAB.materiais[tipo].nome)}</span></div></header>
+        <p><b>${qtd}</b> pronto${qtd === 1 ? '' : 's'} para coletar</p>
+        ${obra ? `<span class="cw-ovos-badge">Obra nv.${obra.nivel} · ${dur(obra.fimEm - Date.now())}</span>` : ''}
+        ${c.maximo && !obra ? '<span class="sub">Nível máximo</span>' : !c.maximo && !c.emObra
+          ? `<div class="cw-faz-custo"><span class="sub">Nv.${c.nivel} · ${Object.entries(c.custo).map(([k, v]) => `${v} ${esc(FAB.materiais[k].nome)}`).join(' + ')} · ${dur(c.duracao)}</span>
+            <button class="btn-sec" data-melhorar="${esc(c.loc)}">Melhorar</button></div>` : ''}</article>`;
+    }).join('');
+    return cabecalho(`${g.obras.length}/${FAB.gestao.vagasObra} obras`) + resumoHtml() +
+      `<div class="cw-ovos-painel cw-faz-estoque"><div class="cw-faz-titulo"><h5>Estoque</h5><button class="btn-pri" data-coletar="1">Coletar tudo</button></div>
+      <ul class="cw-faz-materiais">${recursos}</ul></div>
+      <section class="cw-faz-locais" aria-label="Produção e melhorias">${obras}</section>`;
   }
   function atalhoFazenda() {
     return '<div class="bl"><h4>🌱 Mini Fazenda</h4><p>A produção e as melhorias da Fazenda agora ficam em Mochila › Ovos.</p><button class="btn-pri" data-guilda-mini-fazenda="1">Abrir Mini Fazenda</button></div>';
@@ -2704,5 +2743,5 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
   }, 1500);
   processar(false); atualizarNav();
 
-  return { abrir, renderMiniFazenda, acaoMiniFazenda, aoAbater, entrarCacada, sairCacada, desenharCrise, tela, estado: exp, fab, processar, atualizarNav, atualizarGuildaAberta: () => { if (painel === 'guilda' && modal.classList.contains('aberto')) render(); }, atualizarAvisosAcoes: () => { if (['descanso','oniricos'].includes(painel) && modal.classList.contains('aberto')) render(); }, abrirCrise: desenharCrise, sair };
+  return { abrir, renderMiniFazenda, acaoMiniFazenda, dadosVisitaFazenda, aoAbater, entrarCacada, sairCacada, desenharCrise, tela, estado: exp, fab, processar, atualizarNav, atualizarGuildaAberta: () => { if (painel === 'guilda' && modal.classList.contains('aberto')) render(); }, atualizarAvisosAcoes: () => { if (['descanso','oniricos'].includes(painel) && modal.classList.contains('aberto')) render(); }, abrirCrise: desenharCrise, sair };
 }
