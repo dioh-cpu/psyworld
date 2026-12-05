@@ -1,3 +1,5 @@
+import { fasesDoCapitulo, ultimaFaseDoCapitulo, numeroFaseEscondida } from './regiao1-mini-capitulos.js';
+export { FASES_POR_CAPITULO, fasesDoCapitulo, ultimaFaseDoCapitulo, numeroFaseEscondida } from './regiao1-mini-capitulos.js';
 import { objetivoComposicaoMini } from './regiao1-mini-objetivo-time.js';
 import { bonusFarmReliquias } from './regiao1-reliquias-farm.js';
 // Campanha Mini (modo história no estilo Epic Seven) + contratos compartilhados de Energia e Essências.
@@ -12,7 +14,7 @@ import { resolverEncontroCatalogo } from './regiao1-encontros-regras.js';
 import { darPocao, talvezDoce } from './regiao1-halloween-regras.js';
 import { OVOS_DROP_CFG, sortearOvo, premiarOvosBrilhantesDaVitoria } from './regiao1-ovos-regras.js';
 import { ganharXpPasse } from './regiao1-passe-regras.js';
-import { CAPITULO_LIBERA_BANNER_LUZ_TREVAS, expDe, membrosFormacao } from './regiao1-exp-regras.js';
+import { expDe, membrosFormacao } from './regiao1-exp-regras.js';
 import * as EstrategiaRegras from './regiao1-estrategia-regras.js';
 import {
   ESSENCIAS_PARES,
@@ -162,22 +164,6 @@ export function concederReliquiaCampanha(save, { elemento = 'planta', raridade =
 }
 
 // ---- Catálogo da Campanha Mini: 12 capítulos × 10 fases + 1 fase escondida ----
-// Fases por capítulo (VIGENTE_CONFUSION_WAVES.md, seção 2):
-// 1 = 10; 2 = 13; 3 = 15; 4 em diante = 20 (fixo).
-export const FASES_POR_CAPITULO = { 1: 10, 2: 13, 3: 15 };
-export function fasesDoCapitulo(capitulo) {
-  const n = Math.floor(Number(capitulo) || 0);
-  if (n <= 0) return 0;
-  return FASES_POR_CAPITULO[n] ?? 20;
-}
-export function ultimaFaseDoCapitulo(capitulo) {
-  return fasesDoCapitulo(capitulo);
-}
-// O acesso à Endless Zone vem depois da trilha regular e não libera Torre.
-export function numeroFaseEscondida(capitulo) {
-  return fasesDoCapitulo(capitulo) + 1;
-}
-
 // +100 por etapa regular, sem reiniciar entre capítulos; a escondida usa
 // o valor da última etapa e não conta na trilha principal.
 export function ouroDaFaseMini(fase, save, modalidade = 'primeira') {
@@ -942,11 +928,11 @@ export function concluirFaseCampanhaMini(save, faseId, batalhaOuResumo, { batalh
 
   // Também permite receber o ovo ao revisitar o chefe em saves que já concluíram
   // o capítulo antes da recompensa existir, sem reabrir os demais bônus únicos.
-  if (fase.tipo === 'chefe' && fase.capitulo === CAPITULO_LIBERA_BANNER_LUZ_TREVAS && !cm.ovoLuzTrevasPago) {
+  if (fase.tipo === 'chefe' && fase.capitulo === 4 && !cm.ovoLuzTrevasPago) {
     const especie = rng() < 0.5 ? 'Penumbrio' : 'Solinho';
     save.idle.mochila ||= {};
     save.idle.mochila.ovos ||= [];
-    save.idle.mochila.ovos.push({ especie, forma: 'natural', origem: 'campanha-mini-capitulo-8', obtidoEm: agoraMs });
+    save.idle.mochila.ovos.push({ especie, forma: 'natural', origem: 'campanha-mini-capitulo-4', obtidoEm: agoraMs });
     cm.ovoLuzTrevasPago = true;
     premios.ovos += 1;
     premios.ovoLuzTrevas = especie;

@@ -1197,10 +1197,9 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     const arv = f.arvore;
     const evo = consultarEvolucaoForma(save(), idx);
     const essHtml = renderEssenciasEvolucao(evo, esc, IMG);
-    const requisitosNormal = arv.bloqueada
-      ? `<p class="cw-evo-requisitos">${esc(arv.motivoBloqueio || 'Evolução bloqueada.')}</p>`
-      : arv.proxima ? `<div class="cw-evo-requisitos">
+    const requisitosNormal = arv.proxima ? `<div class="cw-evo-requisitos">
         <b>Próxima forma: ${esc(arv.proxima.para)}</b>
+        ${arv.bloqueada ? `<p role="status">${esc(arv.motivoBloqueio || 'Evolução bloqueada.')}</p>` : ''}
         <p>Nível: ${f.nivel}/${evo.nivelMinimo} · Fragmentos (${esc(NOME_ELEMENTO[evo.elemento] || evo.elemento)}): ${evo.saldo}/${evo.custo}</p>
         ${essHtml}
         <button class="btn-pri" data-evo-forma="${idx}" ${evo.podeEvoluir ? '' : 'disabled'}>Evoluir</button>

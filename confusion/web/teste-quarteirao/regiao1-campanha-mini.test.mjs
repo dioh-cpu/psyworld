@@ -34,6 +34,8 @@ import { hwDe } from './regiao1-halloween-regras.js';
 import { bannerLuzTrevasLiberado, expDe, poolBanner } from './regiao1-exp-regras.js';
 import { ENCONTROS_ALTOS_AMBAR } from './regiao2-altos-ambar.js';
 import { OVOS_DROP_CFG, sortearOvo } from './regiao1-ovos-regras.js';
+import { adicionarFragmentoSonho, adicionarEssencia, saldoFragmentoSonho, consultarEvolucaoForma, evoluirFormaPorFragmentos } from './regiao1-regras-sonho.js';
+import { iniciarAndarTorreElemental } from './regiao1-torres-regras.js';
 import { validateSave } from '../../../api/_lib/confusion-save-lib.js';
 
 const novoSave = () => {
@@ -317,7 +319,7 @@ test('Baú 20★ do capítulo 1 mantém essência e os capítulos 2/3 dão P, 4�
   }
 });
 
-test('Luz e Trevas exige concluir o capítulo 8; o chefe concede um só ovo de Penumbrio ou Solinho', () => {
+test('Chefe do capítulo 4 concede um ovo de Penumbrio ou Solinho; banner continua no capítulo 8', () => {
   const win = { fim: 'vitoria', aliados: [{ hp: 10 }], supremas: { a: 1 } };
   const prepararChefe = (save, cap) => {
     const cm = save.idle.campanhaMini ||= {};
@@ -331,33 +333,35 @@ test('Luz e Trevas exige concluir o capítulo 8; o chefe concede um só ovo de P
     const save = novoSave();
     const donoAntigo = { uid: 'preexistente', especie: 'Penumbrio', nivel: 5, xp: 220, tier: 4, estrelas: 1, origem: 'inicial', inicial: true };
     save.idle.equipe.push(donoAntigo);
-    const fim7 = concluirFaseCampanhaMini(save, prepararChefe(save, 7), win, op('chefe7', () => 0.99));
-    assert.equal(fim7.venceu, true);
-    assert.equal(fim7.premios.ovos, 0);
+    const fim3 = concluirFaseCampanhaMini(save, prepararChefe(save, 3), win, op('chefe3', () => 0.99));
+    assert.equal(fim3.venceu, true);
+    assert.equal(fim3.premios.ovos, 0);
     assert.equal(bannerLuzTrevasLiberado(save), false);
-    const chefe8 = prepararChefe(save, 8);
-    assert.equal(faseDesbloqueada(save, '8-1'), true);
+    const chefe4 = prepararChefe(save, 4);
+    assert.equal(faseDesbloqueada(save, '4-1'), true);
     assert.equal(bannerLuzTrevasLiberado(save), false);
-    const derrota = concluirFaseCampanhaMini(save, chefe8, { fim: 'derrota' }, op('chefe8d', () => sorte));
+    const derrota = concluirFaseCampanhaMini(save, chefe4, { fim: 'derrota' }, op('chefe4d', () => sorte));
     assert.equal(derrota.venceu, false);
     assert.equal(bannerLuzTrevasLiberado(save), false);
-    const fim8 = concluirFaseCampanhaMini(save, chefe8, win, op('chefe8', () => sorte));
-    assert.equal(fim8.venceu, true);
-    assert.equal(fim8.premios.ticketsPermanentes, 10);
-    assert.equal(fim8.premios.ovos, 1);
-    assert.equal(fim8.premios.ovoLuzTrevas, especie);
-    assert.equal(bannerLuzTrevasLiberado(save), true);
+    const fim4 = concluirFaseCampanhaMini(save, chefe4, win, op('chefe4', () => sorte));
+    assert.equal(fim4.venceu, true);
+    assert.equal(fim4.premios.ticketsPermanentes, 10);
+    assert.equal(fim4.premios.ovos, 1);
+    assert.equal(fim4.premios.ovoLuzTrevas, especie);
+    assert.equal(bannerLuzTrevasLiberado(save), false);
     assert.equal(save.idle.mochila.ovos[0].especie, especie);
     assert.equal(save.idle.equipe.find((m) => m.uid === donoAntigo.uid), donoAntigo);
-    assert.equal(concluirFaseCampanhaMini(save, chefe8, win, op('chefe8', () => sorte)).jaPago, true);
+    assert.equal(concluirFaseCampanhaMini(save, chefe4, win, op('chefe4', () => sorte)).jaPago, true);
 
+    const fim8 = concluirFaseCampanhaMini(save, prepararChefe(save, 8), win, op('chefe8', () => 0.99));
+    assert.equal(fim8.premios.ovoLuzTrevas, undefined);
     const rec = salvarEReabrir(save);
     assert.equal(bannerLuzTrevasLiberado(rec), true);
     assert.equal(rec.idle.equipe.find((m) => m.uid === donoAntigo.uid)?.especie, donoAntigo.especie);
     const hatch = chocarPrimeiroOvo(rec);
     assert.equal(hatch.ok, true);
     assert.equal(hatch.onirico.especie, especie);
-    const rep = concluirFaseCampanhaMini(rec, chefe8, win, op('chefe8rep', () => sorte));
+    const rep = concluirFaseCampanhaMini(rec, chefe4, win, op('chefe4rep', () => sorte));
     assert.equal(rep.premios.ovos, 0);
     assert.equal(rep.premios.ticketsPermanentes, 0);
   }
@@ -365,14 +369,21 @@ test('Luz e Trevas exige concluir o capítulo 8; o chefe concede um só ovo de P
   // Save anterior à novidade: abre pelo progresso existente e recebe só o ovo
   // ao vencer o chefe de novo, junto do drop normal quando ele é sorteado.
   const antigo = novoSave();
-  const chefe = prepararChefe(antigo, 8);
-  antigo.idle.campanhaMini.capitulosConcluidos = { 8: true };
+  const chefe = prepararChefe(antigo, 4);
+  antigo.idle.campanhaMini.capitulosConcluidos = { 4: true };
   antigo.idle.campanhaMini.primeiraVitoriaPagas = { [chefe]: true };
-  assert.equal(bannerLuzTrevasLiberado(antigo), true);
+  assert.equal(bannerLuzTrevasLiberado(antigo), false);
   const rec = concluirFaseCampanhaMini(antigo, chefe, win, op('legado', () => 0));
   assert.equal(rec.premios.ovos, 2);
   assert.equal(rec.premios.ticketsPermanentes, 0);
-  assert.deepEqual(antigo.idle.mochila.ovos.map((ovo) => ovo.origem), ['campanha-mini', 'campanha-mini-capitulo-8']);
+  assert.deepEqual(antigo.idle.mochila.ovos.map((ovo) => ovo.origem), ['campanha-mini', 'campanha-mini-capitulo-4']);
+
+  // O marcador histórico continua valendo mesmo quando o ovo do capítulo 8 já foi chocado.
+  const legadoPago = novoSave();
+  const chefe4 = prepararChefe(legadoPago, 4);
+  legadoPago.idle.campanhaMini.ovoLuzTrevasPago = true;
+  const replay = concluirFaseCampanhaMini(salvarEReabrir(legadoPago), chefe4, win, op('legado-pago', () => 0.99));
+  assert.equal(replay.premios.ovoLuzTrevas, undefined);
 });
 
 test('Campanha Mini em ondas: fases 1-3 têm 2 ondas, 4-10 e escondida têm 3 ondas, sem custo de energia', async () => {
@@ -741,3 +752,50 @@ test('Mini C1 separa os quatro elementos nas fases, sem mudá-los na 1-10', () =
   assert.equal(fases[9].inimigos[1][3].forma,2);
 });
 const ELemOk = (sp,el,op) => ELEMENTO_DA_ESPECIE[sp] === el && op.forma === 1;
+
+test('Luz e Trevas: Torres e F2 no capítulo 4, F3 só no capítulo 8; materiais e formas persistem', () => {
+  for (const [f1, f2, f3, el, torre] of [
+    ['Penumbrio', 'Noctarn', 'Noctarion', 'trevas', 'umbra'],
+    ['Solinho', 'Solarin', 'Helíssio', 'luz', 'aurora'],
+  ]) {
+    let s = criarEstadoInicial();
+    garantirEstadoIdle(s);
+    s.idle.equipe = [{ uid: 'ini0', especie: f1, inicial: true, formaFase: 1, tier: 2, nivel: 81 }];
+    s.idle.campanhaMini = { fases: {} };
+    const vencerChefe = (n) => { s.idle.campanhaMini.fases[`${n}-${ultimaFaseDoCapitulo(n)}`] = { vencida: true }; };
+    const consultar = () => consultarEvolucaoForma(s, 0);
+    const evoluir = () => evoluirFormaPorFragmentos(s, 0);
+    for (const [tam, qtd] of [['menor', 20], ['media', 35], ['maior', 10]]) adicionarEssencia(s, el, tam, qtd);
+    adicionarFragmentoSonho(s, el, 40);
+    assert.equal(iniciarAndarTorreElemental(s, torre, 1).ok, false);
+    assert.equal(consultar().para, f2);
+    assert.match(consultar().motivo, /capítulo 4/);
+    assert.equal(evoluir().ok, false);
+    assert.equal(saldoFragmentoSonho(s, el), 40);
+    assert.equal(saldoEssencia(s, el, 'menor'), 20);
+    vencerChefe(4);
+    assert.equal(iniciarAndarTorreElemental(s, torre, 1).ok, true);
+    assert.equal(evoluir().ok, true);
+    s = desserializarEstado(serializarEstado(s));
+    garantirEstadoIdle(s);
+    assert.equal(s.idle.equipe[0].especie, f2);
+    assert.equal(s.idle.equipe[0].tier, 2);
+    assert.equal(consultar().para, f3);
+    assert.match(consultar().motivo, /capítulo 8/);
+    assert.equal(evoluir().ok, false);
+    assert.equal(saldoFragmentoSonho(s, el), 30);
+    assert.equal(saldoEssencia(s, el, 'media'), 30);
+    vencerChefe(8);
+    s.idle.equipe[0].nivel = 80;
+    assert.match(consultar().motivo, /nível 81/);
+    s.idle.equipe[0].nivel = 81;
+    assert.equal(evoluir().ok, true);
+    assert.equal(s.idle.equipe[0].especie, f3);
+    assert.equal(s.idle.equipe[0].tier, 2);
+
+    // Saves que já tinham a forma final mantêm a evolução, sem novo requisito retroativo.
+    delete s.idle.campanhaMini.fases[`8-${ultimaFaseDoCapitulo(8)}`];
+    assert.equal(consultar().faseAtual, 3);
+    assert.equal(consultar().bloqueada, false);
+  }
+});

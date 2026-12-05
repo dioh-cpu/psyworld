@@ -202,7 +202,7 @@ test('Interfaces da Prévia: controles de Esferas/Captura/Relíquias removidos, 
   assert.equal(fs.existsSync(path.join(DIR, 'regiao1-montaria.js')), true);
 });
 
-test('Regras Noctarn integradas: Penumbrio → Noctarn bloqueada e cópia de banner preservada em T4', () => {
+test('Regras Noctarn integradas: Penumbrio bloqueado antes do capítulo 4; cópia de banner preservada em T4', () => {
   const save = criarEstadoInicial();
   garantirEstadoIdle(save);
   prepararContaNova(save, { userId: 'viajante_sombra', inicial: 'Brasinha' });
@@ -210,7 +210,7 @@ test('Regras Noctarn integradas: Penumbrio → Noctarn bloqueada e cópia de ban
   assert.equal(save.idle.equipe.length, 1);
   assert.equal(save.idle.equipe[0].especie, 'Penumbrio');
 
-  // Mesmo com fragmentos suficientes, Penumbrio → Noctarn fica bloqueada
+  // Mesmo com fragmentos suficientes, a F2 fica bloqueada antes do capítulo 4
   adicionarFragmentoSonho(save, 'trevas', 50);
   const fichaPen = fichaOnirico(save.idle.equipe[0], save);
   assert.equal(fichaPen.arvore.bloqueada, true);
