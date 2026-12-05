@@ -1339,6 +1339,7 @@ export function criarControladorIdleUI(ctx) {
       </article>
     `).join('');
 
+    const mochilaArte = (nome) => `../../../assets/confusion/interface/mochila-v2/${nome}.webp`;
     const MV1 = (p) => `../../../assets/confusion/interface/menus-v1/${p}`;
 
     const fragEl = $('mochila-fragmentos');
@@ -1377,7 +1378,7 @@ export function criarControladorIdleUI(ctx) {
         const qtd = saldoFragmentosChefe(save, bossId);
         return `<div class="card-row">
           <div style="display:flex;align-items:center;gap:10px">
-            <img src="${MV1('chefes/fragmento.png')}" alt="" style="width:32px;height:32px;object-fit:contain">
+            <img src="${mochilaArte('chefes')}" alt="" style="width:32px;height:32px;object-fit:contain">
             <div><b>Fragmento · ${def.nome}</b><div class="sub">Junte 10 para criar ${def.especieRecrutavel} (Nv.1 · T5 · +20%) em Caçadas &amp; Chefes.</div></div>
           </div>
           <b style="color:#fbbf24">${qtd}/10</b>
@@ -1401,11 +1402,13 @@ export function criarControladorIdleUI(ctx) {
       const itensOf = Object.entries(fab.gestao?.itens || {}).filter(([, q]) => q > 0).map(([k, q]) => ({
         nome: k.replace(/_/g, ' '), cat: 'Oficina', qtd: q, desc: 'Consumível produzido na Oficina para Calabouço, Crise ou contratos.', ic: '',
       }));
-      const pocoes = itensPocoesXpParaMochila(idle.hw?.pocoes || {});
+      const artesPocao = { pocao_xp_p: 'pocao-pequena', pocao_xp_m: 'pocao-media' };
+      const pocoes = itensPocoesXpParaMochila(idle.hw?.pocoes || {}).map((it) =>
+        artesPocao[it.id] ? { ...it, ic: mochilaArte(artesPocao[it.id]) } : it);
       const tickets = [
-        { nome: 'Tickets de Invocação', cat: 'Banner', qtd: idle.exp?.tickets || 0, desc: 'Usados no Banner de Invocação (×1 ou ×10).', ic: MV1('passe/ticket-dinossauros.png') },
+        { nome: 'Tickets de Invocação', cat: 'Banner', qtd: idle.exp?.tickets || 0, desc: 'Usados no Banner de Invocação (×1 ou ×10).', ic: mochilaArte('ticket-invocacao') },
         { nome: 'Tickets de Halloween', cat: 'Evento', qtd: idle.hw?.tickets || 0, desc: 'Saldo separado usado no Banner Sazonal de Halloween.', ic: '../../../assets/confusion/interface/eventos/halloween/itens/ticket.webp' },
-        { nome: 'Doces de Halloween', cat: 'Evento', qtd: idle.hw?.doces || 0, desc: 'Compram itens na Loja da Torre de Halloween.', ic: '../../../assets/confusion/interface/eventos/halloween/itens/doce.webp' },
+        { nome: 'Doces de Halloween', cat: 'Evento', qtd: idle.hw?.doces || 0, desc: 'Compram itens na Loja da Torre de Halloween.', ic: mochilaArte('doce-halloween') },
       ];
       const listaItens = [...tickets, ...mats, ...itensOf, ...pocoes];
       itensEl.innerHTML = `${pocoes.length ? '<p class="sub mochila-pocoes-info">As poções de XP de Onírico não podem ser usadas no Domador principal.</p>' : ''}<div class="mv1-grade">${listaItens.map((it) => `
