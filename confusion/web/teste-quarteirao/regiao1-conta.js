@@ -13,6 +13,10 @@ import { FRAGMENTOS_SONHO_CFG, aplicarInicialContaNova, linhagemInicialLegada } 
 import { molduraDoTier, raridadeRotulo } from './regiao1-criacao-regras.js';
 import { resolverAnimacaoOnirico } from './regiao1-poses.js';
 import { arteSementilF1 } from './regiao1-sementil-arte.js';
+import { criarUnidade, EFEITOS } from './regiao1-estrategia-regras.js';
+import { configurarSupremaMini, estadoSupremaMini } from './regiao1-mini-suprema.js';
+import { CLIPES_FLOW } from './regiao1-vfx.js';
+import { arteHabilidadeEquipe } from './regiao1-equipe-arte.js';
 
 export const BOAS_VINDAS = { diamantes: 20000, vipDias: 10 };
 const DIA = 86400000;
@@ -51,6 +55,57 @@ export const INICIAIS = LINHAS.filter((l) => INICIAIS_ESCOLHA_IDS.includes(l.id)
     arte: ARTE_DA_ESPECIE[l.inicial] || '',
   };
 });
+// Mostra uma técnica real de cada forma base, sem duplicar seus nomes ou seus efeitos no layout.
+const VITRINE_INICIAL = Object.freeze({
+  Brasinha: { tecnica: 'juba_flamejante', papel: 'Dano direto e Queimadura', resumo: 'Ataca todos os inimigos e pode causar Queimadura.' },
+  Gotalume: { tecnica: 'veu_gelado', papel: 'Mago de apoio · evolui para Vaelirion', resumo: 'Cura os aliados e remove efeitos negativos.' },
+  Sementil: { tecnica: 'espora_verde', papel: 'Guardião que protege e regenera', resumo: 'Concede Escudo e Regeneração aos aliados.' },
+});
+export function destaqueDaEscolhaInicial(especie) {
+  const vitrine = VITRINE_INICIAL[especie];
+  const habilidades = vitrine ? habilidadesDaEscolhaInicial(especie) : [];
+  const habilidade = habilidades.find((h) => h.id === vitrine.tecnica);
+  if (!habilidade) return null;
+  const sangramento = especie === 'Brasinha' && habilidades.find((h) => h.idsEfeitos.includes('sangramento'));
+  const papel = sangramento ? 'Dano direto, Queimadura e Sangramento' : vitrine.papel;
+  const resumo = sangramento
+    ? `Dano em área; ${sangramento.nome} pode causar Sangramento.`
+    : especie === 'Sementil' && habilidade.curaInstantanea
+      ? 'Cura, protege com Escudo e dá Regeneração.' : vitrine.resumo;
+  return { ...vitrine, papel, resumo, nome: habilidade.nome };
+}
+const POR_TIPO_INICIAL = { dano: 'Ataque', cura: 'Cura', apoio: 'Apoio' };
+const ALVO_INICIAL = { um: 'Um inimigo', todos: 'Todos os inimigos', aleatorio: 'Inimigos aleatórios', si: 'Si mesmo', aliado: 'Um aliado', aliados: 'Todos os aliados' };
+const NUM_INICIAL = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 2 });
+const percentualInicial = n => `${NUM_INICIAL.format(n * 100)}%`;
+export function habilidadesDaEscolhaInicial(especie) {
+  const inicial = INICIAIS.find((i) => i.especie === especie);
+  if (!inicial) return [];
+  const u = criarUnidade({ id: 'previa-inicial', especie, nivel: 5, tier: inicial.tier, lado: 'a' });
+  configurarSupremaMini(u);
+  const efeito = (e) => {
+    const duracao = e.turnos > 0 ? ` por ${e.turnos} ${e.turnos === 1 ? 'turno' : 'turnos'}` : '';
+    const chance = Number.isFinite(e.chance) && e.chance < 1 ? ` (chance base: ${percentualInicial(e.chance)})` : '';
+    return `${EFEITOS[e.id]?.nome || e.id}${duracao}${chance}`;
+  };
+  return u.kit.map((h) => ({
+    id: h.id, nome: h.nome,
+    idsEfeitos: (h.efeitos || []).map((e) => e.id), curaInstantanea: h.tipo === 'cura' ? h.mult : (h.cura || 0),
+    tipo: POR_TIPO_INICIAL[h.tipo] || 'Habilidade', alvo: ALVO_INICIAL[h.alvo] || 'Conforme a habilidade',
+    recarga: h.cd > 0 ? `${h.cd} ${h.cd === 1 ? 'turno' : 'turnos'}` : 'Sem recarga',
+    clip: h.arteSuprema?.clip || CLIPES_FLOW[h.id]?.clip || null,
+    icone: arteHabilidadeEquipe(h, u.elemento),
+    efeitos: [
+      ...(h.efeitos || []).map(efeito), ...(h.efeitosSi || []).map((e) => `${efeito(e)} em si mesmo`),
+      ...(h.tipo === 'dano' && Number.isFinite(h.mult) ? [`Dano base ×${NUM_INICIAL.format(h.mult)}`] : []),
+      ...((h.tipo === 'cura' ? h.mult : h.cura) ? [`Cura base: ${percentualInicial(h.tipo === 'cura' ? h.mult : h.cura)} do HP máximo do alvo + 60% do Ataque do usuário`] : []),
+      ...(h.escudo ? [`Escudo de ${percentualInicial(h.escudo)} do HP máximo`] : []),
+      ...(h.limpa ? ['Remove efeitos negativos'] : []),
+      ...(h.supremaMini ? [`Suprema da Campanha Mini · libera após ${estadoSupremaMini(u).faltamAtaques} ataques`] : []),
+    ],
+  }));
+}
+const ICONE_ELEMENTO_INICIAL = '../../../assets/confusion/interface/feedback-rodada/elementos-glamour/individuais/';
 const PENDENTE = 'cw-inicial-pendente', LIBERADO = 'cw-gate-ok', BONUS_TOAST_PENDENTE = 'cw-bonus-boas-vindas-toast';
 export const MENSAGEM_BONUS_BOAS_VINDAS = '🎁 Conta criada! +20.000 💎 e 10 dias de VIP creditados.';
 
@@ -173,31 +228,118 @@ export function iniciarConta({ getSave, salvar, mostrarToast, chaveSave, resetar
     #conta-gate h1 { margin: 0 0 2px; font: 700 clamp(18px, 4vh, 26px) Georgia, serif; color: #fdba74; } #conta-gate .sub { opacity: .8; margin: 0 0 10px; font-size: 12.5px; }
     #conta-gate .abas { display: flex; gap: 6px; margin-bottom: 10px; } #conta-gate .abas button[aria-selected="true"] { background: #fb923c; color: #21110c; }
     #conta-gate input { width: 100%; box-sizing: border-box; margin: 4px 0 8px; padding: 9px 10px; border-radius: 8px; border: 1px solid #6b4a52; background: #1a0f22; color: #fff3e7; font: inherit; }
-    #conta-gate .cg[data-etapa="iniciais"] { width:min(860px,100%); border:0; border-radius:12px; background:#141d2e; color:#f5f7fc; box-sizing:border-box; }
-    #conta-gate .cg[data-etapa="iniciais"] h1 { color:#fff3d6; }
-    #conta-gate .iniciais { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:clamp(5px,1.5vw,14px); margin:6px 0 10px; }
-    #conta-gate .ini { position:relative; min-width:0; min-height:44px; background:#1b283a; border:1px solid #536988; border-radius:10px; padding:5px; color:#eff5ff; font:inherit; text-align:center; cursor:pointer; -webkit-tap-highlight-color:transparent; }
-    #conta-gate .ini[data-elemento="fogo"] { --ini-cor:#f1ad80; --ini-fundo:radial-gradient(ellipse at 54% 68%,#67412e,#251b27 70%); }
-    #conta-gate .ini[data-elemento="agua"] { --ini-cor:#98d4ff; --ini-fundo:radial-gradient(ellipse at 54% 68%,#2d6179,#15263e 70%); }
-    #conta-gate .ini[data-elemento="planta"] { --ini-cor:#b8df96; --ini-fundo:radial-gradient(ellipse at 54% 68%,#435b40,#182b28 70%); }
-    #conta-gate .ini-palco { position:relative; height:clamp(104px,28dvh,180px); border-radius:7px; overflow:hidden; display:block; margin-bottom:6px; background:linear-gradient(180deg,#08142120 20%,#08142135 70%,#08142190), var(--ini-arte,var(--ini-fundo,#243b50)) center 58% / cover no-repeat; }
-    #conta-gate .ini-palco :is(video,img) { position:absolute; inset:0; display:block; max-width:100%; width:100%; height:100%; object-fit:contain; object-position:center bottom; }
+    #conta-gate.vis:has(.cg[data-etapa="iniciais"]) {
+      background:radial-gradient(ellipse at 50% 18%,#41426570,transparent 57%),linear-gradient(180deg,#100c1aaf,#100f1cf4),url('../../../assets/confusion/interface/telas-v2/equipe.webp') center / cover no-repeat,#131125;
+    }
+    #conta-gate .cg[data-etapa="iniciais"] {
+      width:min(1180px,100%);display:flex;flex-direction:column;overflow:hidden;border:1px solid #cda79290;border-radius:20px;
+      padding:clamp(13px,1.7vw,24px);background:radial-gradient(ellipse at 50% 0%,#37374de8,transparent 58%),linear-gradient(150deg,#1f2235f8,#151426f5);
+      color:#f5f7fc;box-sizing:border-box;box-shadow:0 20px 70px #0a071ec0,inset 0 0 0 4px #c7a27315;
+    }
+    #conta-gate .ini-cabeca { text-align:center;position:relative;flex:none;padding:0 0 clamp(3px,.85vw,9px); }
+    #conta-gate .ini-pre { margin:0 0 4px;color:#eed7a8;letter-spacing:.18em;font:bold clamp(10px,1.15vw,13px) system-ui,sans-serif;text-transform:uppercase; }
+    #conta-gate .cg[data-etapa="iniciais"] h1 { font:700 clamp(23px,5.2vw,48px)/1.06 Georgia,serif;color:#fff4dd;margin:0 0 7px; }
+    #conta-gate .ini-cabeca .sub { color:#e2d9e6;font-size:clamp(11px,1.55vw,15px);margin:0;opacity:1; }
+    #conta-gate .ini-miolo {
+      min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#976fa8 #1b192d;
+      padding:2px 4px 5px;margin-inline:-4px;
+    }
+    #conta-gate .iniciais { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(7px,1.5vw,17px);margin:8px 0 10px; }
+    #conta-gate .ini {
+      position:relative;display:flex;flex-direction:column;align-items:stretch;min-width:0;min-height:44px;
+      background:linear-gradient(155deg,#272941,#181a2f 79%);border:1px solid #8c879e;
+      border-radius:13px;padding:0;color:#f7f1e8;font:inherit;text-align:left;cursor:pointer;
+      -webkit-tap-highlight-color:transparent;box-shadow:0 6px 22px #100b1e50;transition:border-color .2s,box-shadow .2s;
+    }
+    #conta-gate .ini[data-elemento="fogo"] { --ini-cor:#ffd2ae;--ini-fundo:radial-gradient(ellipse at 54% 68%,#67412e,#251b27 70%); }
+    #conta-gate .ini[data-elemento="agua"] { --ini-cor:#b9e1ff;--ini-fundo:radial-gradient(ellipse at 54% 68%,#2d6179,#15263e 70%); }
+    #conta-gate .ini[data-elemento="planta"] { --ini-cor:#d1efb3;--ini-fundo:radial-gradient(ellipse at 54% 68%,#435b40,#182b28 70%); }
+    #conta-gate .ini-palco {
+      position:relative;isolation:isolate;height:clamp(112px,24dvh,226px);
+      border-radius:12px 12px 0 0;overflow:hidden;display:block;
+      background:linear-gradient(180deg,#08142128 10%,#08142100 50%,#0c0c1796),var(--ini-arte,var(--ini-fundo,#243b50)) center 58% / cover no-repeat;
+    }
+    #conta-gate .ini-palco :is(video,img) { position:absolute;inset:4%;display:block;max-width:92%;width:92%;height:92%;object-fit:contain;object-position:center bottom;filter:drop-shadow(0 5px 8px #10091b95); }
     /* Recorta somente margem transparente; bounds dos 45/46 quadros oficiais mais folga. */
     #conta-gate [data-ini="Brasinha"] .ini-palco :is(video,img) { object-view-box:inset(43% 0 3% 30%); }
     #conta-gate [data-ini="Gotalume"] .ini-palco :is(video,img) { object-view-box:inset(24% 0 3% 0); }
-    /* O idle de Sementil tem margem própria em todos os quadros. */
-    #conta-gate [data-ini="Sementil"] .ini-palco img { object-position:center;box-sizing:border-box;padding:4px 3px;filter:brightness(1.08); }
+    #conta-gate [data-ini="Sementil"] .ini-palco img { object-position:center;box-sizing:border-box;padding:4px 3px;filter:brightness(1.08) drop-shadow(0 5px 8px #10091b95); }
     #conta-gate .ini-palco [hidden] { display:none !important; }
-    #conta-gate .ini b { display:block; font-size:clamp(12px,2vw,16px); overflow-wrap:anywhere; }
-    #conta-gate .ini small { display:block; color:#d5e0ee; font-size:clamp(10.5px,1.5vw,12px); overflow-wrap:anywhere; }
-    #conta-gate .ini .ini-elemento { color:var(--ini-cor,#fff); font-weight:700; }
-    #conta-gate .ini[aria-pressed="true"] { border-color:#8ed5ff; box-shadow:0 0 0 2px #8ed5ff78; background:#25354a; }
-    #conta-gate :is(.ini, .cg[data-etapa="iniciais"] .btn-pri):focus-visible { outline:2px solid #8ed5ff; outline-offset:2px; }
-    #conta-gate .cg[data-etapa="iniciais"] [data-acao] { min-height:44px; }
-    @media (max-height:440px) and (orientation:landscape) { #conta-gate .cg[data-etapa="iniciais"] { padding:10px 12px; } #conta-gate .cg[data-etapa="iniciais"] .msg:empty { display:none; } }
-    @media (max-width:920px) and (orientation:landscape) {
-      body:has(#conta-gate.vis .cg[data-etapa="iniciais"]) #btn-tela-cheia-global { top:12px; bottom:auto; transform:none; }
+    #conta-gate .ini-tier,#conta-gate .ini-estado {
+      position:absolute;z-index:1;top:8px;padding:3px 7px;border-radius:6px;border:1px solid #e9decc65;
+      font:bold clamp(9px,1.2vw,12px)/1.1 system-ui,sans-serif;background:#191624e8;color:#fff0d1;
     }
+    #conta-gate .ini-tier { left:8px; }
+    #conta-gate .ini-estado { right:8px;opacity:0; }
+    #conta-gate .ini[aria-pressed="true"] .ini-estado { opacity:1;color:#271d24;background:#f3deaf; }
+    #conta-gate .ini-info { display:grid;gap:3px;padding:clamp(6px,1.2vw,14px);border-top:1px solid #e8dbe154;flex:1;align-content:start; }
+    #conta-gate .ini-nome { font:bold clamp(15px,2.5vw,29px)/1 Georgia,serif;overflow-wrap:anywhere;letter-spacing:.01em;color:#fff4dc; }
+    #conta-gate .ini-elemento { color:var(--ini-cor,#fff);font:700 clamp(10px,1.55vw,14px)/1.2 system-ui,sans-serif;display:flex;flex-wrap:wrap;align-items:center;gap:2px 5px; }
+    #conta-gate .ini-elemento img { width:clamp(12px,1.9vw,18px);height:clamp(12px,1.9vw,18px);object-fit:contain; }
+    #conta-gate .ini-habilidade { display:grid;gap:2px;font-size:clamp(10px,1.35vw,13px);line-height:1.26;color:#eee5f2;overflow-wrap:anywhere; }
+    #conta-gate .ini-habilidade strong { color:var(--ini-cor,#fff);font-weight:700; }
+    #conta-gate .ini-habilidade small { display:block;font:inherit; }
+    #conta-gate .ini[aria-pressed="true"] { border-color:#ffe2a4;box-shadow:0 0 0 2px #ffd58c88,0 8px 22px #0b061e60; }
+    #conta-gate .ini:hover:not([aria-pressed="true"]) { border-color:var(--ini-cor,#ffdfb1); }
+    #conta-gate :is(.ini,.cg[data-etapa="iniciais"] .btn-pri):focus-visible { outline:2px solid #a0dfff;outline-offset:3px; }
+    #conta-gate .ini-previa { min-width:0;border:1px solid #a088b265;border-radius:10px;background:#171529b0;padding:clamp(7px,1.35vw,13px); }
+    #conta-gate .ini-previa[hidden] { display:none; }
+    #conta-gate .ini-previa-topo { display:flex;justify-content:space-between;align-items:baseline;gap:4px 12px;flex-wrap:wrap; }
+    #conta-gate .ini-previa h2 { color:#fff1d5;font:700 clamp(16px,2vw,22px)/1.13 Georgia,serif;margin:0; }
+    #conta-gate .ini-previa-topo p { margin:0;color:#ded2e6;font-size:clamp(10px,1.3vw,13px); }
+    #conta-gate .ini-lista-habilidades { display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:6px; }
+    #conta-gate .ini-hab-acao { display:flex;min-width:0;min-height:44px;gap:6px;align-items:center;border-radius:8px;
+      padding:3px 7px;background:#29233d;border:1px solid #837690;font:700 clamp(10px,1.4vw,13px) system-ui,sans-serif;color:#f3e9f6;text-align:left;overflow-wrap:anywhere;cursor:pointer; }
+    #conta-gate .ini-hab-acao:is(:hover,:focus-visible) { border-color:#fbdda8; }
+    #conta-gate .ini-hab-acao[aria-pressed="true"] { background:#423448;border:1px solid #f3dba4;color:#fff3dc; }
+    #conta-gate .ini-hab-icone { flex:none;display:grid;place-items:center;width:clamp(16px,2.75vw,28px);height:clamp(16px,2.75vw,28px);color:#e4d8fa; }
+    #conta-gate .ini-hab-icone :is(img,svg) { display:block;width:100%;height:100%;object-fit:contain; }
+    #conta-gate .ini-hab-ficha { display:flex;gap:6px 12px;flex-wrap:wrap;align-items:center; }
+    #conta-gate .ini-hab-ficha:not(:empty) { margin-top:8px; }
+    #conta-gate .ini-hab-ficha > div { flex:1 1 260px; }
+    #conta-gate .ini-hab-ficha h3,#conta-gate .ini-hab-ficha p { margin:0 0 3px; }
+    #conta-gate .ini-hab-ficha h3 { font-size:14px;color:#fff0d0; }
+    #conta-gate .ini-hab-ficha p { font-size:12px;color:#efe4f2; }
+    #conta-gate .ini-demonstracao { position:relative;margin:0;width:clamp(142px,25vw,205px);height:64px; }
+    #conta-gate .ini-demonstracao video { display:block;width:100%;height:100%;object-fit:contain;background:#090811;border-radius:7px; }
+    #conta-gate .ini-demonstracao button { position:absolute;right:3px;bottom:3px;border:1px solid #a895b8;border-radius:6px;padding:3px 6px;
+      background:#221832ee;color:#fff4de;font:700 11px/1.17 system-ui,sans-serif;cursor:pointer; }
+    @media(max-width:580px) { #conta-gate .ini-lista-habilidades { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+    #conta-gate .ini-rodape {
+      display:grid;flex:none;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:7px 16px;
+      border-top:1px solid #aa91bd61;margin-top:8px;padding-top:9px;
+    }
+    #conta-gate .ini-resumo { margin:0;color:#e7dbea;font-size:clamp(11px,1.45vw,14px); }
+    #conta-gate .ini-rodape .btn-pri {
+      border-radius:8px;min-height:44px;padding:7px clamp(12px,2.7vw,28px);color:#25182c;
+      background:linear-gradient(145deg,#ffe6b5,#d9a775);border:1px solid #f2d3ae;font-weight:800;
+    }
+    #conta-gate .ini-rodape .btn-pri:disabled { opacity:.58;cursor:not-allowed; }
+    #conta-gate .cg[data-etapa="iniciais"] .msg { margin:4px 0 0;min-height:0; }
+    #conta-gate .cg[data-etapa="iniciais"] .msg:empty { display:none; }
+    #conta-gate .cg:not([data-etapa="iniciais"]) .ini-palco { height:clamp(90px,25dvh,140px); }
+    @media (max-height:440px) and (orientation:landscape) {
+      #conta-gate .cg[data-etapa="iniciais"] { padding:13px 15px; }
+      #conta-gate .cg[data-etapa="iniciais"] h1 { font-size:clamp(20px,3.65vw,33px);margin-bottom:4px; }
+      #conta-gate .ini-palco { height:clamp(78px,25dvh,110px); }
+      #conta-gate .ini-info { padding:6px 8px; }
+      #conta-gate .ini-rodape { margin-top:6px;padding-top:6px; }
+    }
+    @media (max-width:540px) and (orientation:portrait) {
+      #conta-gate .cg[data-etapa="iniciais"] { padding:13px; }
+      #conta-gate .cg[data-etapa="iniciais"] .iniciais { grid-template-columns:1fr;gap:8px; }
+      #conta-gate .cg[data-etapa="iniciais"] .ini { display:grid;grid-template-columns:42% minmax(0,1fr); }
+      #conta-gate .cg[data-etapa="iniciais"] .ini-palco { height:100%;min-height:92px;border-radius:12px 0 0 12px; }
+      #conta-gate .cg[data-etapa="iniciais"] .ini-info { border-top:0;align-content:center; }
+      #conta-gate .ini-rodape { grid-template-columns:1fr; }
+      #conta-gate .ini-tier,#conta-gate .ini-estado { top:5px;padding:2px 4px; }
+      #conta-gate .ini-tier { left:4px; }
+      #conta-gate .ini-estado { right:4px; }
+    }
+    @media (max-width:920px) and (orientation:landscape) {
+      body:has(#conta-gate.vis .cg[data-etapa="iniciais"]) #btn-tela-cheia-global { top:12px;bottom:auto;transform:none; }
+    }
+    @media (prefers-reduced-motion:reduce) { #conta-gate .ini { transition:none; } }
     #conta-gate .ln { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; } #conta-gate .msg { min-height: 18px; font-size: 12.5px; color: #fca5a5; } #conta-gate .ok { color: #86efac; }
     body.cw-primeira-entrada #exp-fechar { display: none !important; }
     #conta-gate .bonus { font-size: 12px; background: #3a1f3f; border-radius: 8px; padding: 6px 8px; margin-bottom: 8px; }`;
@@ -220,12 +362,49 @@ export function iniciarConta({ getSave, salvar, mostrarToast, chaveSave, resetar
       const figura = clip && quadro && !reduzir
         ? `<video class="sp" autoplay muted loop playsinline preload="metadata" src="${esc(clip)}" poster="${esc(quadro)}" aria-hidden="true"></video><img class="sp" hidden alt="">`
         : quadro ? `<img class="sp" src="${esc(quadro)}" alt="">` : '';
-      return `<button type="button" class="ini" aria-pressed="${escolhido === l.especie}" data-ini="${esc(l.especie)}" data-elemento="${esc(l.elementoId)}"><span class="ini-palco"${estilo}>${figura}</span><b>${esc(l.especie)} · T${l.tier}</b><small class="ini-elemento">${esc(l.elemento)} · ${esc(l.papel)}</small><small>Forma base · ${esc(l.raridade)}</small></button>`;
+      const destaque = destaqueDaEscolhaInicial(l.especie);
+      return `<button type="button" class="ini" aria-pressed="${escolhido === l.especie}" data-ini="${esc(l.especie)}" data-elemento="${esc(l.elementoId)}">
+        <span class="ini-palco"${estilo}>${figura}<span class="ini-tier" title="${esc(l.raridade)}">T${l.tier} · F1</span><span class="ini-estado" aria-hidden="true">✓ Escolhido</span></span>
+        <span class="ini-info"><b class="ini-nome">${esc(l.especie)}</b>
+          <span class="ini-elemento"><img src="${ICONE_ELEMENTO_INICIAL}${esc(l.elementoId)}.png" alt="" onerror="this.hidden=true">${esc(l.elemento)} · ${esc(l.classe)}</span>
+          ${destaque ? `<span class="ini-habilidade"><strong>${esc(destaque.nome)}</strong><small>${esc(destaque.resumo)}</small></span>` : ''}</span>
+      </button>`;
     }).join('')}</div>`;
+  }
+  function desenharPreviaInicial() {
+    const previa = gate.querySelector('.ini-previa');
+    if (!previa) return;
+    const habs = habilidadesDaEscolhaInicial(escolhido);
+    previa.hidden = !habs.length;
+    previa.innerHTML = habs.length ? `<div class="ini-previa-topo"><h2>Habilidades de ${esc(escolhido)}</h2><p>Toque numa habilidade para conferir.</p></div>
+      <div class="ini-lista-habilidades" role="group" aria-label="Habilidades iniciais">${habs.map((h) => {
+        const icon = h.icone?.caminho ? `<img src="../../../${esc(h.icone.caminho)}" alt="" onerror="this.hidden=true">` : h.icone?.svg || '';
+        return `<button type="button" class="ini-hab-acao" data-ini-habilidade="${esc(h.id)}" aria-pressed="false">
+          ${icon ? `<span class="ini-hab-icone" aria-hidden="true">${icon}</span>` : ''}${esc(h.nome)}</button>`;
+      }).join('')}</div><div class="ini-hab-ficha" aria-live="polite"></div>` : '';
+  }
+  function mostrarPreviaHabilidade(id) {
+    const h = habilidadesDaEscolhaInicial(escolhido).find((h) => h.id === id);
+    const ficha = gate.querySelector('.ini-hab-ficha');
+    if (!h || !ficha) return;
+    const reduzir = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    gate.querySelectorAll('[data-ini-habilidade]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.iniHabilidade === id)));
+    ficha.innerHTML = `<div><h3>${esc(h.nome)}</h3><p>${esc(h.tipo)} · ${esc(h.alvo)} · Recarga: ${esc(h.recarga)}</p>
+      ${h.efeitos.length ? `<p>${h.efeitos.map(esc).join(' · ')}</p>` : ''}</div>${h.clip
+      ? `<figure class="ini-demonstracao"><video src="../../../${esc(h.clip)}" aria-label="Efeito visual de ${esc(h.nome)}" preload="metadata" muted playsinline ${reduzir ? '' : 'autoplay'}></video>
+        <button type="button" data-ini-rever>Reproduzir efeito</button></figure>` : ''}`;
+    if (ficha.closest('.ini-miolo')) ficha.scrollIntoView({ block: 'nearest' });
   }
   gate.addEventListener('error', (e) => {
     const video = e.target;
-    if (!(video instanceof HTMLVideoElement) || !video.matches('.ini-palco video') || !video.poster) return;
+    if (!(video instanceof HTMLVideoElement)) return;
+    if (video.matches('.ini-hab-ficha video')) {
+      const aviso = document.createElement('p');
+      aviso.textContent = 'Prévia em vídeo indisponível.';
+      (video.closest('.ini-demonstracao') || video).replaceWith(aviso);
+      return;
+    }
+    if (!video.matches('.ini-palco video') || !video.poster) return;
     const quadro = video.nextElementSibling;
     video.hidden = true;
     if (quadro instanceof HTMLImageElement) { quadro.src = video.poster; quadro.hidden = false; }
@@ -252,20 +431,25 @@ export function iniciarConta({ getSave, salvar, mostrarToast, chaveSave, resetar
       ${aba === 'criar'
         ? (convidado
           ? `<div class="bonus">🎁 Criar conta preserva todo o seu progresso de convidado (inicial <b>${esc(escolhido)}</b>) e libera na hora <b>+20.000 💎</b> e <b>10 dias de VIP</b>.</div>`
-          : `<div class="bonus">🎁 Conta nova: escolha seu inicial e ganhe <b>20.000 💎</b> e <b>10 dias de VIP</b>.</div><label>Escolha seu inicial</label>${cartoes()}`)
+          : `<div class="bonus">🎁 Conta nova: escolha seu inicial e ganhe <b>20.000 💎</b> e <b>10 dias de VIP</b>.</div><label>Escolha seu inicial</label>${cartoes()}<section class="ini-previa" aria-label="Prévia de habilidades" hidden></section>`)
         : ''}
       <form id="cg-form"><label>E-mail<input type="email" id="cg-email" autocomplete="email" required></label><label>Senha<input type="password" id="cg-senha" autocomplete="${aba === 'criar' ? 'new-password' : 'current-password'}" minlength="6" required></label>
       <div class="ln"><button class="btn-pri" type="submit">${aba === 'criar' ? 'Criar conta e jogar' : 'Entrar'}</button>${aba === 'entrar' ? '<button class="btn-sec" type="button" data-acao="esqueci">Esqueci a senha</button>' : ''}${vinculado ? '<p class="sub">Entre para acessar sua partida vinculada.</p>' : `<button class="btn-sec" type="button" data-acao="local">${convidado ? 'Continuar como convidado' : 'Jogar sem conta'}</button>`}</div></form>`;
     const avisoGrafico = document.body.classList.contains('cw-lab-sem-webgl')
       ? '<p class="sub" role="status" data-cw-sem-webgl>Gráficos 3D indisponíveis neste navegador. O Refúgio e a Campanha Mini abrem em 2D.</p>' : '';
     gate.innerHTML = `<div class="cg"><h1>Confusion Waves: Double Perspective</h1><p class="sub">Idle Game · ${CAMPANHA_PRINCIPAL_ATIVA ? 'a campanha começa na Praia Inicial.' : 'comece pelo Refúgio do Farol.'}</p>${avisoGrafico}${corpo}<p class="msg"></p></div>`;
+    desenharPreviaInicial();
   }
   // Primeira entrada sem conta: escolha do inicial → Refúgio com o inicial em repouso; a Praia só abre pelo botão Campanha
   function desenharEscolhaExclusiva(acao, indicador = '') {
     escolhido = null;
     const cg = gate.querySelector('.cg');
     cg.dataset.etapa = 'iniciais';
-    cg.innerHTML = `<h1>Escolha seu inicial</h1><p class="sub">Ele ocupa a primeira vaga da sua equipe.</p>${cartoes()}<div class="ln"><button class="btn-pri" data-acao="${esc(acao)}" ${indicador}>Começar</button></div><p class="msg" role="status"></p>`;
+    cg.innerHTML = `<header class="ini-cabeca"><p class="ini-pre">Confusion Waves · Primeira jornada</p><h1>Escolha seu inicial</h1>
+      <p class="sub">Compare os três Oníricos e escolha o primeiro companheiro da sua equipe.</p></header>
+      <div class="ini-miolo">${cartoes()}<section class="ini-previa" aria-label="Prévia de habilidades" hidden></section></div>
+      <div class="ini-rodape"><p class="ini-resumo" role="status">Selecione um Onírico para liberar a confirmação.</p>
+        <button class="btn-pri" data-acao="${esc(acao)}" data-confirmar-escolha ${indicador} disabled>Começar jornada</button></div><p class="msg" role="status"></p>`;
   }
   function escolherInicialLocal() { desenharEscolhaExclusiva('comecar-local', setaTutorial()); }
   function entrarLocal() {
@@ -377,7 +561,26 @@ export function iniciarConta({ getSave, salvar, mostrarToast, chaveSave, resetar
   gate.addEventListener('click', async (e) => {
     const t = e.target.closest('button'); if (!t) return;
     if (t.dataset.aba) { aba = t.dataset.aba; desenhar(); return; }
-    if (t.dataset.ini) { escolhido = t.dataset.ini; gate.querySelectorAll('.ini').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.ini === escolhido))); return; }
+    if (t.hasAttribute('data-ini-rever')) {
+      const v = t.closest('.ini-demonstracao')?.querySelector('video');
+      if (v) { v.currentTime = 0; v.play().catch(() => {}); }
+      return;
+    }
+    if (t.dataset.iniHabilidade) { mostrarPreviaHabilidade(t.dataset.iniHabilidade); return; }
+    if (t.dataset.ini) {
+      const l = INICIAIS.find((i) => i.especie === t.dataset.ini);
+      if (!l) return;
+      escolhido = l.especie;
+      gate.querySelectorAll('.ini').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.ini === escolhido)));
+      const confirmar = gate.querySelector('[data-confirmar-escolha]');
+      const resumo = gate.querySelector('.ini-resumo');
+      if (confirmar) { confirmar.disabled = false; confirmar.textContent = `Começar com ${l.especie}`; }
+      if (resumo) resumo.textContent = `${l.especie} · ${l.elemento} · ${l.classe}. ${destaqueDaEscolhaInicial(l.especie)?.papel || ''}`.trim();
+      desenharPreviaInicial();
+      gate.querySelector('.ini-miolo .ini-previa')?.scrollIntoView({ block: 'nearest' });
+      msg('');
+      return;
+    }
     const a = t.dataset.acao;
     if (a === 'local') { entrarLocal(); return; }
     if (a === 'tentar-conexao') { location.reload(); return; }

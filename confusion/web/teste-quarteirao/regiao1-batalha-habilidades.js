@@ -171,6 +171,28 @@ const POR_ELEMENTO = {
 };
 // Formas base e finais usam o kit da linha
 export const LINHA_DO_KIT = { Penumbrio: 'Noctarn', Noctarion: 'Noctarn', Brasinha: 'Ignavor', Ignaraz: 'Ignavor', Gotalume: 'Vaelith', Vaelirion: 'Vaelith', Sementil: 'Brotavel', Florivel: 'Brotavel', Solinho: 'Solarin', 'Helíssio': 'Solarin' };
+// Os iniciais escolhidos pelo jogador (e as evoluções) têm papéis mais
+// definidos; as cópias inimigas continuam com o kit canônico, sem buff.
+export function ajustarKitInicialAliado(kit, especie) {
+  const linha = LINHA_DO_KIT[especie] || especie;
+  if (!['Ignavor', 'Vaelith', 'Brotavel'].includes(linha)) return kit;
+  return kit.map((h) => {
+    if (linha === 'Ignavor') {
+      if (h.id === 'brasa_imperial') return { ...h, mult: 1.30, efeitos: [...h.efeitos, ef('sangramento', 2, 0.60)] };
+    }
+    if (linha === 'Vaelith') {
+      if (h.id === 'arco_ciano') return { ...h, efeitos: [ef('ataque_baixo', 2, 0.70)] };
+      if (h.id === 'veu_gelado') return { ...h, mult: 0.24 };
+    }
+    if (linha === 'Brotavel') {
+      // Provocado força ataques de alvo único a mirarem quem usou a técnica;
+      // o efeito antigo dava prioridade ao inimigo acertado, não ao tanque.
+      if (h.id === 'raiz_viva') return { ...h, efeitos: [ef('provocado', 2)] };
+      if (h.id === 'espora_verde') return { ...h, escudo: 0.12, cura: 0.05 };
+    }
+    return h;
+  });
+}
 export const temKitProprio = (esp) => Boolean(KITS[esp] || KITS[LINHA_DO_KIT[esp]]);
 // Noctarion (3ª forma): a Chama Violeta evolui para a Chama Noturna, erupção de fogo violeta que atinge todos os inimigos.
 // Mesma recarga; dano por alvo um pouco menor que o golpe único (área), mantendo a queimadura.

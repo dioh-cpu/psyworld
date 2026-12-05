@@ -25,6 +25,7 @@ function efeitoTexto(e) {
     case 'congelamento': return 'Impede o alvo de agir.';
     case 'sono': return 'Impede o alvo de agir; acaba se ele sofrer dano.';
     case 'silencio': return 'Impede o uso de habilidades, mas não ataques básicos.';
+    case 'provocado': return 'O inimigo mira em quem provocou ao usar golpes de alvo único. Golpes em área não mudam.';
     case 'provocacao': return 'Aumenta a chance de o alvo receber ataques escolhidos automaticamente.';
     case 'invencivel': return 'Impede que o alvo receba dano.';
     case 'veloz': return 'Reduz imediatamente em 1 rodada as outras recargas em andamento.';
