@@ -324,17 +324,15 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     #modal-exp .exp-card.modo-refugio > .exp-corpo { overflow: hidden; }
     #modal-exp:has(.exp-card.modo-refugio) { padding: 0 !important; background: #140c1d !important; align-items: stretch; justify-content: stretch; }
     #modal-exp .exp-card.modo-refugio { width: 100vw !important; max-width: 100vw !important; height: 100dvh !important; max-height: 100dvh !important; border-radius: 0 !important; margin: 0 !important; }
-    #modal-exp .ref-cena { position: relative; flex: 1 1 auto; min-height: 0; width: 100%; height: 100%; background: url('../../../assets/confusion/interface/descanso-v1/refugio-floresta-lilas.jpg') center / cover no-repeat, url('../../../assets/confusion/interface/descanso-v1/sala.webp') center 55% / cover no-repeat; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between; }
+    #modal-exp .ref-cena { position: relative; flex: 1 1 auto; min-height: 0; width: 100%; height: 100%; background: #171325 url('../../../assets/confusion/interface/descanso-v1/nebulimperatriz-galho-poster.webp') 66% 36% / cover no-repeat; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between; }
     #modal-exp .ref-cena::before { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(16,9,24,.46) 0%, rgba(16,9,24,0) 24%, rgba(16,9,24,0) 68%, rgba(12,7,18,.78) 100%); pointer-events: none; z-index: 1; }
     #modal-exp .ref-topo { position: relative; z-index: 8; display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; padding: 10px 54px 4px 12px; }
     #modal-exp .ref-cena:has(.ref-olho) .ref-topo { padding-right: 104px; }
-    #modal-exp .ref-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; object-position: center; pointer-events: none; visibility: hidden; }
-    #modal-exp .ref-cena.ref-cinematica-pronta > .ref-video { visibility: visible; background: radial-gradient(ellipse at 50% 55%, #282440f2, #141023fc 78%); }
-    #modal-exp .ref-cena.ref-cinematica-pronta > .ref-palco { display: none; }
+    #modal-exp .ref-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 66% 36%; pointer-events: none; visibility: hidden; }
+    #modal-exp .ref-cena.ref-cinematica-pronta > .ref-video { visibility: visible; }
     #modal-exp .ref-som { position: absolute; top: 54px; right: 10px; z-index: 24; min-height: 44px; padding: 0 12px; border: 1px solid #dac1f1a6; border-radius: 15px; background: #201c36e6; color: #f7edff; cursor: pointer; font: inherit; font-size: 12px; }
     #modal-exp .ref-som[hidden] { display: none; }
     #modal-exp .ref-som:focus-visible { outline: 2px solid #fff0ff; outline-offset: 2px; }
-    #modal-exp .ref-cena:has(.ref-som:not([hidden])) .ref-passe { top: 104px; }
     #modal-exp .ref-olho { position: absolute; top: 5px; right: 52px; z-index: 24; width: 44px; height: 44px; display: grid; place-items: center; border: 1px solid #dac1f1a6; border-radius: 50%; background: #201c36e6; color: #f7edff; cursor: pointer; }
     #modal-exp .ref-olho:focus-visible { outline: 2px solid #fff0ff; outline-offset: 2px; }
     #modal-exp .ref-olho svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
@@ -345,9 +343,6 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     #modal-exp.ref-sem-hud .ref-cena::before,
     #modal-exp.ref-sem-hud .ref-cena > :not(.ref-olho):not(.ref-video) { display: none !important; }
     body:has(#modal-exp.aberto.ref-sem-hud) :is(#btn-tela-cheia-global, #estado-tela-cheia) { display: none !important; }
-    @media (orientation: landscape) and (max-height: 440px) {
-      #modal-exp .ref-cena { background-position: center top, center 55%; }
-    }
     #modal-exp .ref-perfil { display: flex; align-items: center; gap: 8px; background: rgba(24,14,34,.82); border: 1px solid rgba(243,194,122,.45); border-radius: 999px; padding: 3px 12px 3px 4px; color: #fff3e7; cursor: pointer; text-align: left; }
     #modal-exp .ref-perfil img { width: 36px; height: 36px; border-radius: 50%; object-fit: cover; border: 1.5px solid #f3c27a; background: #1e1129; }
     #modal-exp .ref-perfil b { display: block; font-size: 12.5px; line-height: 1.15; color: #fde68a; }
@@ -355,6 +350,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     #modal-exp .ref-moedas { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
     #modal-exp .ref-pill { display: inline-flex; align-items: center; gap: 5px; background: rgba(24,14,34,.84); border: 1px solid rgba(243,194,122,.36); border-radius: 10px; padding: 5px 10px; font-size: 12px; font-weight: 700; color: #fff3e7; }
     #modal-exp .ref-btn-ico { width: 34px; height: 34px; display: inline-flex; align-items: center; justify-content: center; background: rgba(24,14,34,.86); border: 1.5px solid rgba(125,211,252,.55); border-radius: 10px; cursor: pointer; padding: 4px; }
+    #modal-exp .ref-config { color:#fff0c8; font-size:19px; line-height:1; }
     #modal-exp .ref-btn-ico img { width: 22px; height: 22px; object-fit: contain; }
     #modal-exp .ref-titulo { position: absolute; left: 14px; top: 58px; z-index: 6; border-left: 3px solid #f3c27a; padding-left: 9px; text-shadow: 0 2px 8px rgba(0,0,0,.85); pointer-events: none; }
     #modal-exp .ref-titulo small { display: block; font-size: 11px; color: #fde68a; opacity: .92; letter-spacing: .3px; }
@@ -371,10 +367,6 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       #modal-exp .ref-lado button { width: 62px; padding: 4px 2px; font-size: 9px; }
       #modal-exp .ref-lado img { width: 17px; height: 17px; }
     }
-    #modal-exp .ref-passe { position: absolute; right: 12px; top: 58px; z-index: 8; width: 176px; padding: 8px 10px; border-radius: 11px; text-align: left; cursor: pointer; color: #fff7ed; border: 1px solid rgba(243,194,122,.55); background: linear-gradient(95deg, rgba(20,11,28,.92) 48%, rgba(20,11,28,.36)), url('../../../assets/confusion/interface/menus-v1/passe/fundo.webp') right center / cover no-repeat; box-shadow: 0 4px 14px rgba(0,0,0,.5); }
-    #modal-exp .ref-passe small { display: block; font-size: 9.5px; color: #fde68a; opacity: .92; }
-    #modal-exp .ref-passe b { display: block; font-size: 13px; line-height: 1.2; margin: 1px 0; font-family: Georgia, serif; }
-    #modal-exp .ref-passe span { font-size: 10px; opacity: .86; }
     #modal-exp .ref-palco { position: absolute; inset: clamp(122px, 23vh, 180px) clamp(22px, 5vw, 96px) clamp(62px, 14vh, 118px) clamp(154px, 16vw, 275px); z-index: 4; pointer-events: none; display: grid; grid-template-columns: repeat(var(--ref-vagas), minmax(0, 1fr)); gap: clamp(5px, 1.35vw, 22px); place-items: end center; }
     #modal-exp .ref-onirico { min-width: 0; width: 100%; height: min(100%, 39vh); display: flex; flex-direction: column; align-items: center; justify-content: flex-end; background: transparent; border: 0; padding: 0; cursor: pointer; pointer-events: auto; }
     #modal-exp .ref-sprite-wrap { position: relative; display: block; flex: 0 1 auto; width: 100%; max-width: 310px; height: calc((100% - 35px) * var(--ref-porte)); min-height: 0; overflow: hidden; }
@@ -392,7 +384,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     #modal-exp .ref-dock.ativo-on { border-color: #4ade80; color: #86efac; }
     #modal-exp .ref-dock[disabled] { opacity: .45; cursor: not-allowed; }
     @media (orientation: portrait) and (max-width: 600px) {
-      #modal-exp .ref-cena { background-image: url('../../../assets/confusion/interface/descanso-v1/refugio-floresta-lilas.jpg'), url('../../../assets/confusion/interface/descanso-v1/sala-retrato.png'); background-position: 76% center, center; background-size: cover; }
+      #modal-exp .ref-cena, #modal-exp .ref-cena > .ref-video { background-position: 76% center; object-position: 76% center; }
       #modal-exp .ref-cena { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); grid-template-rows: auto auto auto auto minmax(0, 1fr) auto; gap: 5px 6px; }
       #modal-exp .ref-topo { grid-area: 1 / 1 / 2 / -1; padding-bottom: 0; }
       #modal-exp .ref-titulo { position: relative; inset: auto; grid-area: 2 / 1 / 3 / -1; margin-inline: 8px; }
@@ -402,9 +394,6 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       #modal-exp .ref-dock img { width: 19px; height: 19px; }
       #modal-exp .ref-lado { position: relative; inset: auto; transform: none; grid-area: 3 / 1; margin-left: 8px; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
       #modal-exp .ref-lado button { width: 100%; min-height: 44px; padding: 4px 2px; }
-      #modal-exp .ref-passe { position: relative; inset: auto; grid-area: 3 / 2; align-self: start; width: auto; margin-right: 8px; padding: 6px 8px; }
-      #modal-exp .ref-passe b { font-size: 11.5px; }
-      #modal-exp .ref-cena:has(.ref-som:not([hidden])) .ref-passe { top: auto; }
       #modal-exp .ref-som { top: auto; bottom: 115px; }
       #modal-exp .ref-cena > :is(.cw-guia-novo, .trilha-interativa) { position: relative; inset: auto; transform: none; grid-area: 4 / 1 / 5 / -1; max-width: none; margin-inline: 8px; }
       #modal-exp .ref-palco { position: relative; inset: auto; grid-area: 5 / 1 / 6 / -1; display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; padding-inline: 8px; gap: 6px; }
@@ -764,9 +753,6 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       #modal-exp .ref-lado { left: 8px; top: 53%; gap: 4px; }
       #modal-exp .ref-lado button { width: 52px; padding: 5px 2px; font-size: 9.5px; }
       #modal-exp .ref-lado img { width: 18px; height: 18px; }
-      #modal-exp .ref-passe { top: 52px; right: 10px; width: 148px; padding: 6px 8px; }
-      #modal-exp .ref-passe b { font-size: 11.5px; }
-      #modal-exp .ref-cena:has(.ref-som:not([hidden])) .ref-passe { top: auto; }
       #modal-exp .ref-som { top: auto; bottom: 115px; }
       #modal-exp .ref-tag { padding: 2px 6px; }
       #modal-exp .ref-tag b { font-size: 12px; }
@@ -960,7 +946,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     return base;
   }
   function abaDescanso() {
-    const s = save(), idle = s.idle || {}, listaEq = ordenarEquipeRefugio(s, idle);
+    const s = save(), idle = s.idle || {};
     const mapaAtual = MAPAS[getMapaId()]?.nome || getMapaId() || 'Região 1';
     const autoOn = Boolean(idle.autoCaca?.ativo);
     const nvDomador = progressoDoDomador(s).nivel;
@@ -973,20 +959,6 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     const calaboucoOn = R.aberto(s, 'calabouco');
     const cronicasOn = R.aberto(s, 'cronicas');
     const reinosOn = R.aberto(s, 'reinos');
-
-    const palcoHtml = listaEq.map((m, i) => {
-      const tier = tierDaUnidade(m);
-      const porte = listaEq.length === 1 ? 1 : ([0.68, 0.76, 0.83, 0.91, 1][tier - 1] ?? .83);
-      const repouso = sementilF1(m) ? perfilSementilF1(true) : arteFrontalDoRefugio(m);
-      const art = esc(repouso);
-      const fallback = arteRepouso(m);
-      const arteAlternativa = fallback !== repouso
-        ? ` data-ref-arte-alternativa="${esc(new URL(fallback, import.meta.url).href)}"` : '';
-      return `<button class="ref-onirico" data-desc-ficha="${m.uid}" style="--ref-porte:${porte}" title="Abrir ficha de ${esc(m.especie)}">
-        <span class="ref-sprite-wrap"${attrsPalcoBrilhante(m)}><img class="ref-sprite" src="${art}" alt="${esc(m.especie)}"${arteAlternativa}${marcaIdleSementilF1(m)}></span>
-        <span class="ref-tag"><b style="color:${apresentacaoElemento(m.elemento || ELEMENTO_DA_ESPECIE[m.especie]).cor}">${esc(m.especie)}</b><small>${marcaElemento(m.elemento || ELEMENTO_DA_ESPECIE[m.especie])} · <span data-cw-nivel-uid="${esc(m.uid)}">Nv.${m.nivel || 1}</span> · T${tier}</small></span>
-      </button>`;
-    }).join('');
 
     const olhoDisponivel = !etapaTutorialInterativo(s) && !idle.campanhaMini?.tutorialSecundariasPendente;
     let popHtml = '';
@@ -1025,7 +997,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
 
     return `<div class="ref-cena" data-refugio="1">
       ${olhoDisponivel ? '<button type="button" class="ref-olho" data-ref-olho aria-pressed="false" aria-label="Ocultar interface" title="Ocultar interface"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.7-6 10-6 10 6 10 6-3.7 6-10 6-10-6-10-6Z"/><circle cx="12" cy="12" r="2.55"/><path class="ref-olho-risco" d="M4 3.5 20 20.5"/></svg></button>' : ''}
-      ${olhoDisponivel ? '<span data-ref-video-vaga hidden></span><button type="button" class="ref-som" data-ref-som aria-label="Som da cinemática" aria-pressed="false" hidden>Som: desligado</button>' : ''}
+      <span data-ref-video-vaga hidden></span><button type="button" class="ref-som" data-ref-som aria-label="Som da cinemática" aria-pressed="false" hidden>Ativar som</button>
       <div class="ref-topo">
         <button class="ref-perfil" data-desc-ir="mochila" title="Abrir Domador e Mochila">
           <img src="${DESCANSO_V1('avatar-azazel.webp')}" alt="${esc(nomeJogador)}">
@@ -1033,6 +1005,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
         </button>
         <div class="ref-moedas">
           <div class="modal-recursos">${renderRecursosHud(s)}</div>
+          <button type="button" class="ref-btn-ico ref-config" data-desc-ir="config" title="Configurações" aria-label="Configurações"><span aria-hidden="true">⚙</span></button>
           <button class="ref-btn-ico" data-desc-pop="${descPop === 'atalhos' ? '' : 'atalhos'}" title="Atalhos" aria-label="Atalhos"><img src="${DESCANSO_V1('icones/atalhos.png')}" alt=""></button>
         </div>
       </div>
@@ -1046,12 +1019,6 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
         <button data-desc-ir="eventos"${marcaAcaoPronta(hwOn ? a.halloween : premiosPasse > 0)}><img src="${DESCANSO_V1('icones/eventos.png')}" alt=""><span>Eventos</span></button>
         <button type="button" data-ref-menu-idle data-desc-pop="${descPop === 'idle' ? '' : 'idle'}" aria-expanded="${descPop === 'idle'}"><img src="${DESCANSO_V1('icones/idle.png')}" alt=""><span>${CAMPANHA_PRINCIPAL_ATIVA && autoOn ? 'Idle ON' : 'Idle'}</span></button>
       </div>
-      <button class="ref-passe" data-desc-ir="passe"${marcaAcaoPronta(premiosPasse > 0, "Recompensa do Passe pronta para resgatar")}>
-        <small>Passe da Temporada</small>
-        <b>${esc(passe.edicao?.tema?.nome || 'Dinossauros')}</b>
-        <span>Nv.${passe.nivel}/${passe.niveis}${premiosPasse ? ` · ${premiosPasse} pronto(s)` : ''}</span>
-      </button>
-      <div class="ref-palco" style="--ref-vagas:${Math.max(1, listaEq.length)}">${palcoHtml}</div>
       ${popHtml}
       <div class="ref-rodape">
         <div class="ref-grupo">
@@ -1062,6 +1029,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
           <button class="ref-dock" data-desc-ir="codex"><img src="${DESCANSO_V1('icones/colecao.png')}" alt=""><span>Coleção</span></button>
           <button class="ref-dock ${guildaOn ? '' : 'bloqueado'}" data-desc-ir="guilda" title="${guildaOn ? 'Abrir Guilda dos Aventureiros' : 'Vença a fase 1-1 da Campanha Mini para abrir a Guilda'}"><img src="${DESCANSO_V1('icones/guilda.png')}" alt=""><span>Guilda</span></button>
           <button class="ref-dock" data-desc-ir="mochila"><img src="${DESCANSO_V1('icones/mochila.png')}" alt=""><span>Mochila</span></button>
+          <button class="ref-dock" data-desc-ir="passe" title="Passe da Temporada · Nv.${passe.nivel}/${passe.niveis}"${marcaAcaoPronta(premiosPasse > 0, "Recompensa do Passe pronta para resgatar")}><img src="${DESCANSO_V1('icones/passe.png')}" alt=""><span>Passe</span></button>
         </div>
         ${CAMPANHA_PRINCIPAL_ATIVA ? `<div class="ref-grupo"><button class="ref-dock pri" data-desc-ir="campanha"><img src="${DESCANSO_V1('icones/campanha.png')}" alt=""><span>Campanha</span></button></div>` : ''}
       </div>
@@ -1914,6 +1882,26 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
   let observadorRefugio = null;
   let videoRefugio = null;
   let falhaVideoRefugio = false;
+  let prefereSomRefugio = true;
+  try { prefereSomRefugio = localStorage.getItem('cw-refugio-som') !== 'off'; } catch { /* armazenamento indisponível */ }
+
+  function gravarPreferenciaSomRefugio(ativado) {
+    prefereSomRefugio = ativado;
+    try { localStorage.setItem('cw-refugio-som', ativado ? 'on' : 'off'); } catch { /* vale nesta sessão */ }
+  }
+
+  function tocarSomRefugio() {
+    const video = videoRefugio;
+    if (!video || !prefereSomRefugio || !refugioEmPrimeiroPlano()) return;
+    video.muted = false;
+    atualizarSomRefugio();
+    video.play().catch(() => {
+      if (video !== videoRefugio || !prefereSomRefugio) return;
+      video.muted = true;
+      if (refugioEmPrimeiroPlano()) video.play().catch(() => {});
+      atualizarSomRefugio();
+    });
+  }
 
   function liberarVideoRefugio() {
     const video = videoRefugio;
@@ -1934,7 +1922,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     if (!botao || !videoRefugio) return;
     const som = !videoRefugio.muted;
     botao.setAttribute('aria-pressed', String(som));
-    botao.textContent = som ? 'Som: ligado' : 'Som: desligado';
+    botao.textContent = som ? 'Som: ligado' : 'Ativar som';
     botao.hidden = !videoRefugio.parentElement?.classList.contains('ref-cinematica-pronta');
   }
 
@@ -1961,10 +1949,11 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       video.className = 'ref-video';
       video.autoplay = true;
       video.defaultMuted = true;
-      video.muted = true;
+      video.muted = !(prefereSomRefugio && navigator.userActivation?.hasBeenActive);
       video.playsInline = true;
       video.loop = true;
       video.setAttribute('aria-hidden', 'true');
+      video.poster = DESCANSO_V1('nebulimperatriz-galho-poster.webp');
       video.addEventListener('playing', () => {
         if (videoRefugio !== video) return;
         video.parentElement?.classList.add('ref-cinematica-pronta');
@@ -1981,18 +1970,22 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       video.src = DESCANSO_V1('nebulimperatriz-loop-galho.mp4');
     }
     const video = videoRefugio;
-    if (video.paused) video.play().catch(() => {
-      // Em navegadores sem suporte a autoplay, mantém a imagem de fundo aprovada.
-      if (videoRefugio === video && refugioEmPrimeiroPlano() && video.paused) {
-        falhaVideoRefugio = true;
-        liberarVideoRefugio();
-      }
+    if (video.paused) video.play().catch((erro) => {
+      if (video !== videoRefugio || !refugioEmPrimeiroPlano() || !video.paused || erro?.name === 'AbortError') return;
+      // Autoplay com som pode ser bloqueado: continua o vídeo mudo até um gesto.
+      video.muted = true;
+      atualizarSomRefugio();
+      video.play().catch(() => {}); // se a mídia não carregar, só fica o pôster do próprio vídeo
     });
   }
 
   new MutationObserver((mudancas) => {
     if (mudancas.some(({ target }) => target.classList.contains('modal-bg'))) sincronizarVideoRefugio();
   }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class'] });
+  modal.addEventListener('click', (e) => {
+    if (!e.isTrusted || painel !== 'descanso' || !videoRefugio?.muted || e.target.closest?.('[data-ref-som]')) return;
+    tocarSomRefugio(); // primeiro toque permitido, mesmo em navegadores sem autoplay com áudio
+  }, true);
   document.addEventListener('visibilitychange', sincronizarVideoRefugio);
   window.addEventListener('pagehide', liberarVideoRefugio);
   window.addEventListener('pageshow', sincronizarVideoRefugio);
@@ -2296,13 +2289,10 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
   modal.addEventListener('click', (e) => {
     const t = e.target.closest('button'); if (!t) return; const d = t.dataset;
     if (painel === 'descanso' && d.refSom !== undefined && videoRefugio) {
-      const video = videoRefugio;
-      video.muted = !video.muted;
-      if (!video.muted) video.play().catch(() => {
-        video.muted = true;
-        atualizarSomRefugio();
-      });
-      atualizarSomRefugio();
+      const ativar = videoRefugio.muted;
+      gravarPreferenciaSomRefugio(ativar);
+      if (ativar) tocarSomRefugio();
+      else { videoRefugio.muted = true; atualizarSomRefugio(); }
       return;
     }
     if (painel === 'descanso' && d.refOlho !== undefined) {
