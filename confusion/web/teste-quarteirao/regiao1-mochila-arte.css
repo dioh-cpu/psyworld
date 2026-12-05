@@ -166,3 +166,161 @@
   #modal-mochila #mochila-corpo .dom-perfil-card .dom-retrato-wrap{max-width:76px;margin:0 auto 4px}
   #modal-mochila #mochila-corpo .dom-col-origem{grid-column:1/-1}
 }
+
+/* Incubadora e Mini Fazenda: cenários e cartões de dados reais. */
+#mochila-incubadora,#mochila-mini-fazenda{
+  --ovo-gold:#ffe4b2;
+  --ovo-ink:#171729ef;
+  --ovo-line:#c7a77865;
+  color:#f5f2ff;
+}
+#modal-mochila #mochila-corpo .cw-ovos-hero{
+  border:1px solid var(--ovo-line);border-radius:12px;min-height:68px;display:flex;
+  align-items:center;justify-content:space-between;gap:10px;padding:8px 12px;
+  background:linear-gradient(93deg,#171323eb 0%,#17132385 45%,#17132329 100%),
+    var(--ovo-cena) right 55%/cover no-repeat #251a31;margin:0 0 7px;
+  box-shadow:0 3px 15px #07061264;
+}
+.cw-inc-cena{--ovo-cena:url('../../../assets/confusion/interface/mochila-ovos/incubatorio.webp')}
+.cw-faz-cena{--ovo-cena:url('../../../assets/confusion/interface/mochila-ovos/mini-fazenda.webp')}
+#modal-mochila #mochila-corpo .cw-ovos-hero > div{display:flex;align-items:center;gap:8px;min-width:0}
+#modal-mochila #mochila-corpo .cw-ovos-hero img{flex:none;width:clamp(34px,6vw,63px);aspect-ratio:1;object-fit:contain}
+#modal-mochila #mochila-corpo .cw-ovos-hero h4{
+  margin:0;color:var(--ovo-gold);font:700 clamp(18px,2.8vw,27px)/1.08 Georgia,serif;text-shadow:0 2px 4px #120d1e;
+}
+#modal-mochila #mochila-corpo .cw-ovos-hero p{margin:4px 0 0;font-size:clamp(11px,1.6vw,14px);color:#e6dcfa;text-shadow:0 2px 5px #150d21}
+#modal-mochila #mochila-corpo .cw-ovos-badge{
+  border:1px solid #ccaf7d91;border-radius:99px;padding:3px 8px;
+  color:#ffe8bf;background:#291f36f1;line-height:1.2;font-size:11px;
+  font-weight:650;text-align:center;min-width:0;
+}
+#modal-mochila #mochila-corpo :is(.cw-ovos-painel,.cw-faz-local,.cw-faz-materiais li){
+  background:var(--ovo-ink);border:1px solid var(--ovo-line);border-radius:9px;padding:7px;
+}
+#modal-mochila #mochila-corpo :is(.cw-ovos-painel,.cw-faz-locais){margin-block:0 7px}
+#modal-mochila #mochila-corpo :is(.cw-ovos-painel,.cw-faz-locais) h5{margin:0;color:var(--ovo-gold);font:700 16px/1.15 Georgia,serif}
+#modal-mochila #mochila-corpo .cw-faz-cena ~ .bl{
+  background:var(--ovo-ink);border:1px solid var(--ovo-line);border-radius:9px;padding:7px;margin-bottom:7px;
+}
+#modal-mochila #mochila-corpo .cw-inc-vagas{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+#modal-mochila #mochila-corpo .cw-ovo-vaga{
+  min-width:0;display:flex;flex-direction:column;align-items:center;gap:1px;padding:4px;
+  border:1px solid #ad91da75;border-radius:8px;text-align:center;
+  background:radial-gradient(ellipse at center,#654a8759,transparent 87%),#211c34;
+  font-size:12px;line-height:1.17;overflow-wrap:anywhere;
+}
+#modal-mochila #mochila-corpo .cw-ovo-vaga.livre{border-style:dashed;background:#211a31d9}
+#modal-mochila #mochila-corpo .cw-ovo-vaga.livre i{width:36px;height:38px;opacity:.33;background:url('../../../assets/confusion/interface/mochila-v2/incubadora.webp') center/contain no-repeat}
+#modal-mochila #mochila-corpo .cw-vaga-num{color:#d3c5eb;font-size:10px}
+#modal-mochila #mochila-corpo .cw-vaga-tier{color:#ffe0a6;font-variant-numeric:tabular-nums}
+#modal-mochila #mochila-corpo .cw-vaga-elemento{font-size:11px}
+#modal-mochila #mochila-corpo .cw-inc-rodape{display:flex;align-items:center;justify-content:space-between;gap:4px 8px;flex-wrap:wrap;margin-top:6px}
+#modal-mochila #mochila-corpo .cw-inc-ampliar{display:flex;gap:4px;flex-wrap:wrap}
+#modal-mochila #mochila-corpo :is(.cw-inc-ampliar,.cw-faz-custo) .btn-sec{margin:0;min-height:31px}
+#modal-mochila #mochila-corpo .cw-inc-historico p{margin:3px 0 0}
+#modal-mochila #mochila-corpo .cw-faz-titulo{display:flex;align-items:center;justify-content:space-between;gap:6px;padding-bottom:5px}
+#modal-mochila #mochila-corpo .cw-faz-titulo button{margin:0;min-height:31px}
+#modal-mochila #mochila-corpo .cw-faz-materiais{
+  margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;
+}
+#modal-mochila #mochila-corpo .cw-faz-materiais li{display:flex;align-items:center;gap:4px;background:#24253ad9;padding:3px;font-size:11px;min-width:0}
+#modal-mochila #mochila-corpo .cw-faz-materiais span{display:block;color:#ddd0ee;font-variant-numeric:tabular-nums}
+#modal-mochila #mochila-corpo .cw-faz-locais{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+#modal-mochila #mochila-corpo .cw-faz-local{min-width:0}
+#modal-mochila #mochila-corpo .cw-faz-local header{display:flex;align-items:center;gap:5px}
+#modal-mochila #mochila-corpo .cw-faz-local header span{color:#ddd0ee;font-size:11px}
+#modal-mochila #mochila-corpo :is(.cw-faz-local,.cw-faz-materiais) img{width:28px;height:28px;object-fit:contain;flex:none}
+#modal-mochila #mochila-corpo .cw-faz-local header img{width:34px;height:34px}
+#modal-mochila #mochila-corpo .cw-faz-local p{margin:3px 0;color:#e9ddf7;font-size:12px}
+#modal-mochila #mochila-corpo .cw-faz-custo{display:flex;align-items:center;gap:3px 5px;flex-wrap:wrap}
+@media(min-width:521px) and (max-height:385px){
+  #modal-mochila #mochila-corpo .cw-ovos-hero{min-height:48px;padding:3px 8px}
+  #modal-mochila #mochila-corpo .cw-ovos-hero img{width:32px}
+  #modal-mochila #mochila-corpo .cw-ovos-hero p{margin-top:2px}
+  #modal-mochila #mochila-corpo .cw-faz-locais{gap:4px}
+}
+@media(max-width:460px){
+  #modal-mochila #mochila-corpo .cw-inc-vagas{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #modal-mochila #mochila-corpo .cw-faz-materiais{grid-template-columns:repeat(3,minmax(0,1fr))}
+  #modal-mochila #mochila-corpo .cw-faz-locais{grid-template-columns:minmax(0,1fr)}
+}
+/* O mesmo ambiente toma o fundo da aba ativa, em vez de ficar preso na faixa de título. */
+#modal-mochila:has([data-cat-pane="ovos"]:not([hidden]) #mochila-incubadora:not([hidden])) > .modal-card{
+  --mochila-art:url('../../../assets/confusion/interface/mochila-ovos/incubatorio.webp');
+}
+#modal-mochila:has([data-cat-pane="ovos"]:not([hidden]) #mochila-mini-fazenda:not([hidden])) > .modal-card{
+  --mochila-art:url('../../../assets/confusion/interface/mochila-ovos/mini-fazenda.webp');
+}
+#modal-mochila #mochila-corpo .cw-inc-rodape p{margin:0}
+@media(min-width:521px) and (max-height:410px){
+  #modal-mochila #mochila-corpo .cw-faz-cena{min-height:56px;padding:4px 10px}
+  #modal-mochila #mochila-corpo .cw-faz-cena img{width:36px}
+  #modal-mochila #mochila-corpo :is(.cw-faz-estoque,.cw-faz-local){padding:5px}
+}
+
+/* Visita separada: o cenário é a arte aprovada e os clipes são os Idles oficiais. */
+#modal-mochila #mochila-corpo .cw-ovos-hero .cw-faz-visita-acoes{
+  display:flex;justify-content:flex-end;flex-wrap:wrap;gap:3px 6px;min-width:0;
+}
+#modal-mochila #mochila-corpo [data-fazenda-visitar]{min-height:36px;margin:0}
+.cw-fazenda-visita{
+  position:fixed;inset:0;padding:0;border:0;margin:auto;width:100%;height:100%;
+  max-width:none;max-height:none;overflow:hidden;box-sizing:border-box;
+  background:#110f1d;color:#fff1db;font-family:system-ui,sans-serif;
+}
+.cw-fazenda-visita[open]{display:grid;place-items:center}
+.cw-fazenda-visita::backdrop{background:#0a0814}
+.cw-fv-cena{
+  position:relative;width:min(100vw,calc(100dvh * 16 / 9));height:auto;aspect-ratio:16 / 9;
+  background:url('../../../assets/confusion/interface/mochila-ovos/mini-fazenda.webp') center/cover no-repeat;
+  box-shadow:0 0 65px #0e0a18;
+}
+.cw-fv-cab{
+  position:absolute;inset:0 0 auto;display:flex;align-items:center;gap:12px;
+  padding:max(6px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) 8px max(8px,env(safe-area-inset-left));
+  background:linear-gradient(180deg,#100c22f0,#15122596 78%,transparent);
+}
+.cw-fv-cab h3{margin:0;color:#ffe4af;font:700 clamp(17px,4.3dvh,33px)/1.12 Georgia,serif;text-shadow:0 1px 4px #0b0815}
+.cw-fv-volta,.cw-fv-local{
+  box-sizing:border-box;border:1px solid #ad8a62;border-radius:8px;
+  background:linear-gradient(145deg,#49355c,#241d34);color:#fff1d7;
+  font-weight:700;font-size:clamp(11px,2.5dvh,15px);text-shadow:0 1px 2px #120e20;
+  cursor:pointer;box-shadow:0 2px 8px #120b1dba;
+}
+.cw-fv-local{position:absolute;left:var(--x);top:var(--y);transform:translate(-50%,-50%);min-height:32px;padding:3px 8px;white-space:nowrap;z-index:3}
+.cw-fv-local[aria-pressed=true]{color:#272035;background:#f2c983;border-color:#f3e4bc;text-shadow:none}
+.cw-fv-volta{min-height:36px;padding:4px 9px;white-space:nowrap}
+.cw-fv-onirico{
+  position:absolute;left:var(--x);top:var(--y);transform:translate(-50%,-100%);
+  margin:0;width:clamp(64px,18dvh,148px);height:auto;
+  display:flex;flex-direction:column;align-items:center;z-index:2;
+}
+.cw-fv-sprite{position:relative;width:100%;height:clamp(48px,14dvh,115px);isolation:isolate}
+.cw-fv-sprite::before{
+  content:"";position:absolute;bottom:-1px;left:20%;width:60%;height:9px;border-radius:50%;
+  background:#110b1da3;filter:blur(3px);
+}
+.cw-fv-frame{position:absolute;left:0;bottom:0;width:100%;height:100%;object-fit:contain;object-position:center bottom}
+.cw-fv-onirico figcaption{
+  box-sizing:border-box;max-width:100%;padding:1px 4px;border-radius:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  background:#141124de;color:#fff1db;text-shadow:0 1px 2px #0a0712;font-size:clamp(9px,2.4dvh,14px);
+}
+.cw-fv-detalhe{
+  position:absolute;bottom:0;left:0;right:0;min-height:26px;z-index:4;pointer-events:none;padding:3px 8px;
+  background:linear-gradient(0deg,#110c20ff,#1b122ee0 75%,transparent);text-align:center;
+}
+.cw-fv-detalhe p{margin:2px 0;color:#f3eafa;font-size:clamp(11px,2.55dvh,14px)}
+.cw-fv-detalhe .cw-fv-posto-dado{font-weight:750;color:#ffe2a6}
+.cw-fazenda-visita :is(button):focus-visible{outline:2px solid #fff6cf;outline-offset:2px}
+@media (max-height:360px){
+  #modal-mochila #mochila-corpo [data-fazenda-visitar]{min-height:30px;padding:2px 7px}
+  .cw-fv-volta{min-height:35px}
+  .cw-fv-local{min-height:32px}
+}
+.cw-fazenda-visita[open]::before{
+  content:"";position:absolute;inset:-18px;
+  background:linear-gradient(#110c2091,#110c20b3),url('../../../assets/confusion/interface/mochila-ovos/mini-fazenda.webp') center/cover;
+  filter:blur(13px);pointer-events:none;
+}
+.cw-fv-onirico{width:clamp(76px,21dvh,158px)}
+.cw-fv-sprite{height:clamp(56px,16.5dvh,125px);filter:drop-shadow(0 1px 3px #351f27)}
