@@ -37,10 +37,23 @@ export function hwDe(save) {
   return h;
 }
 const dia = (d) => new Date(`${d}T00:00:00`);
+// A compra sazonal usa a mesma convenção do reset diário de Invocações: dia
+// civil local do dispositivo, persistido como um ordinal UTC para comparar datas.
+const diaTicketSazonal = (agora) => {
+  const d = new Date(agora);
+  return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000);
+};
+export const LIMITE_TICKETS_SAZONAIS_DIA = 20;
+export function ticketsCompradosHojeHW(save, agora = new Date()) {
+  const registro = save?.idle?.hw?.comprasTicketsDia;
+  return Number(registro?.dia) === diaTicketSazonal(agora)
+    ? Math.max(0, Number(registro.quantidade) || 0)
+    : 0;
+}
 export const eventoAtivo = (agora = new Date(), ed = EDICAO) => agora >= dia(ed.inicio) && agora < new Date(dia(ed.fim).getTime() + 86400000);
 
 // ---------- tickets ----------
-export function comprarPacote(save, confirmado, quantidade = BANNER_HW.pacote.tickets) {
+export function comprarPacote(save, confirmado, quantidade = BANNER_HW.pacote.tickets, { agora = new Date() } = {}) {
   if (!halloweenCapitulo8Concluido(save)) return { ok: false, bloqueado: true, motivo: AVISO_BANNER_HALLOWEEN };
   if (!Number.isInteger(quantidade) || quantidade < 1 || quantidade > BANNER_HW.pacote.tickets) {
     return { ok: false, motivo: 'Escolha de 1 a 10 tickets.' };
@@ -48,10 +61,22 @@ export function comprarPacote(save, confirmado, quantidade = BANNER_HW.pacote.ti
   const diamantes = quantidade * BANNER_HW.pacote.diamantes / BANNER_HW.pacote.tickets;
   if (!confirmado) return { ok: false, precisaConfirmar: true, motivo: `Comprar ${quantidade} Tickets de Halloween por ${diamantes}💎?` };
   if ((save.recompensas?.diamantes || 0) < diamantes) return { ok: false, motivo: `Faltam diamantes (${diamantes}💎).` };
+  const compradosHoje = ticketsCompradosHojeHW(save, agora);
+  const restantesHoje = Math.max(0, LIMITE_TICKETS_SAZONAIS_DIA - compradosHoje);
+  if (quantidade > restantesHoje) return {
+    ok: false,
+    limiteDiario: true,
+    compradosHoje,
+    restantesHoje,
+    motivo: restantesHoje
+      ? `Você pode comprar mais ${restantesHoje} ticket(s) sazonais hoje (limite diário: ${LIMITE_TICKETS_SAZONAIS_DIA}).`
+      : `Limite diário de ${LIMITE_TICKETS_SAZONAIS_DIA} tickets sazonais atingido.`,
+  };
   const h = hwDe(save);
   save.recompensas.diamantes -= diamantes;
   h.tickets = (Number(h.tickets) || 0) + quantidade;
-  return { ok: true, tipo: 'tematico', tickets: h.tickets, saldo: h.tickets, ticketsGanhos: quantidade, custoDiamantes: diamantes };
+  h.comprasTicketsDia = { dia: diaTicketSazonal(agora), quantidade: compradosHoje + quantidade };
+  return { ok: true, tipo: 'tematico', tickets: h.tickets, saldo: h.tickets, ticketsGanhos: quantidade, custoDiamantes: diamantes, compradosHoje: h.comprasTicketsDia.quantidade, restantesHoje: Math.max(0, LIMITE_TICKETS_SAZONAIS_DIA - h.comprasTicketsDia.quantidade) };
 }
 
 // ---------- banner: a posição no contador define a garantia daquela invocação ----------
