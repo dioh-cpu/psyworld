@@ -323,7 +323,8 @@ export function iniciarConta({ getSave, salvar, mostrarToast, chaveSave, resetar
     #conta-gate .cg:not([data-etapa="iniciais"]) .ini-palco { height:clamp(90px,25dvh,140px); }
     /* Paisagem baixa: vitrine e habilidades lado a lado, sem empilhar dois painéis altos.
        Mantém .ini-miolo rolável como saída para zoom e tamanhos abaixo do suportado. */
-    @media (min-width:600px) and (max-height:530px) and (orientation:landscape) {
+    @media (min-width:550px) and (max-height:530px) and (orientation:landscape),
+           (min-width:901px) and (max-height:760px) and (orientation:landscape) {
       #conta-gate.vis:has(.cg[data-etapa="iniciais"]) {
         padding:max(6px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right))
           max(6px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));
@@ -365,7 +366,7 @@ export function iniciarConta({ getSave, salvar, mostrarToast, chaveSave, resetar
       #conta-gate .ini-rodape { margin-top:4px;padding-top:4px; }
       #conta-gate .ini-rodape .btn-pri { min-width:134px; }
     }
-    @media (min-width:600px) and (max-width:900px) and (max-height:530px) and (orientation:landscape) {
+    @media (min-width:550px) and (max-width:900px) and (max-height:530px) and (orientation:landscape) {
       #conta-gate .ini-miolo { grid-template-columns:repeat(2,minmax(0,1fr)); }
       #conta-gate .ini-miolo .iniciais { grid-template-columns:1fr;gap:4px; }
       #conta-gate .ini-miolo .ini { display:grid;grid-template-columns:32% minmax(0,1fr); }
@@ -380,14 +381,20 @@ export function iniciarConta({ getSave, salvar, mostrarToast, chaveSave, resetar
       #conta-gate .ini-miolo .ini-hab-icone { width:16px;height:16px; }
       #conta-gate .ini-miolo .ini-hab-ficha:not(:empty):has(.ini-demonstracao) { grid-template-columns:minmax(0,1fr) minmax(65px,25%); }
     }
-    @media (min-width:600px) and (max-height:360px) and (orientation:landscape) {
+    @media (min-width:550px) and (max-height:360px) and (orientation:landscape) {
       #conta-gate .ini-cabeca .sub,#conta-gate .ini-miolo .ini-previa-topo p { display:none; }
       #conta-gate .ini-cabeca { padding-bottom:3px; }
       #conta-gate .ini-miolo { padding-bottom:1px; }
       #conta-gate .ini-pre { margin-bottom:0; }
     }
-    @media (min-width:600px) and (max-height:330px) and (orientation:landscape) {
+    @media (min-width:550px) and (max-height:330px) and (orientation:landscape) {
       #conta-gate .ini-pre { display:none; }
+    }
+    @media (min-width:550px) and (max-width:599px) and (max-height:530px) and (orientation:landscape),
+           (min-width:550px) and (max-width:900px) and (max-height:310px) and (orientation:landscape) {
+      #conta-gate .ini-miolo { grid-template-columns:minmax(0,4fr) minmax(0,5fr); }
+      #conta-gate .ini-miolo .ini-info .ini-habilidade { display:none; }
+      #conta-gate .ini-miolo .ini-hab-acao { padding-inline:1px;font-size:10.5px; }
     }
     @media (max-width:540px) and (orientation:portrait) {
       #conta-gate .cg[data-etapa="iniciais"] { padding:13px; }

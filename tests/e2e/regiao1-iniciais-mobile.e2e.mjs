@@ -23,7 +23,8 @@ const mim={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript',
  await new Promise(ok=>srv.listen(0,'127.0.0.1',ok)); const origin='http://127.0.0.1:'+srv.address().port;
  const br=await chromium.launch({executablePath:process.env.CW_CHROMIUM,args:['--no-sandbox','--no-zygote','--disable-webgl','--disable-gpu']});
  try {
- for(const [width,height] of [[667,320],[740,360],[844,390],[800,360],[1600,720]]){
+ const tamanhos = [[1600,720],[568,320],[640,300],[667,320],[740,360],[844,390],[800,360]];
+ for(const [width,height] of tamanhos.filter(([w,h]) => !process.argv[2] || process.argv[2] === `${w}x${h}`)){
   const reduz=width===800; const c=await br.newContext({viewport:{width,height},hasTouch:true,isMobile:width<1000,deviceScaleFactor:width===800?2:1,reducedMotion:reduz?'reduce':'no-preference'}),p=await c.newPage();
   const errs=[];p.on('pageerror',e=>errs.push(e.message));
   await c.route('**/*',route=>{
