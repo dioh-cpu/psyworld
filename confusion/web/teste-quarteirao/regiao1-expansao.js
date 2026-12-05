@@ -1976,7 +1976,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       });
       videoRefugio = video;
       vaga.before(video);
-      video.src = DESCANSO_V1('nebulimperatriz-loop.mp4');
+      video.src = DESCANSO_V1('nebulimperatriz-loop-galho.mp4');
     }
     const video = videoRefugio;
     if (video.paused) video.play().catch(() => {
