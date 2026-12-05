@@ -1,0 +1,215 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  NEBULIMPERATRIZ,
+  TABELA_BANNER_SEMANAL_NEBULIMPERATRIZ,
+  SET_ZENITH_FAIRY_QUEEN,
+} from './regiao1-banner-semanal-nebulimperatriz-dados.js';
+import {
+  sortearBannerSemanalNebulimperatriz,
+  invocarSemanalNebulimperatriz,
+  concederPremioBannerSemanal,
+  garantiaSemanalNebulimperatriz,
+  resumoBannerSemanalNebulimperatriz,
+} from './regiao1-banner-semanal-nebulimperatriz-regras.js';
+import { renderPalcoSemanalNebulimperatriz } from './regiao1-banner-semanal-nebulimperatriz-ui.js';
+import { comprarPacoteBanner, saldoTicketsBanner } from './regiao1-exp-regras.js';
+import { pagarDiamantesCodex, DIAMANTES_CODEX_POR_TIER } from './regiao1-codex-bonus.js';
+import { confirmarTierCodex } from './regiao1-codex-base.js';
+import { TIER_MAX, tierDe, bonusTier, fragmentosMiticosDe } from './regiao1-progressao.js';
+import { CONJUNTOS_RELIQUIAS, concederReliquia, equiparReliquia, conjuntosAtivosDoOnirico } from './regiao1-reliquias-regras.js';
+import { criarUnidade, criarBatalha } from './regiao1-estrategia-regras.js';
+import { estadoSupremaMini } from './regiao1-mini-suprema.js';
+
+const novo = () => ({ idle: {}, recompensas: { diamantes: 10000, gold: 0 } });
+const rngFixo = (v) => () => v;
+const linha = (id) => TABELA_BANNER_SEMANAL_NEBULIMPERATRIZ.find((l) => l.id === id);
+
+test('tabela do banner semanal soma exatamente 100% em 23 linhas', () => {
+  assert.equal(TABELA_BANNER_SEMANAL_NEBULIMPERATRIZ.length, 23);
+  const soma = TABELA_BANNER_SEMANAL_NEBULIMPERATRIZ.reduce((a, l) => a + l.pct, 0);
+  assert.ok(Math.abs(soma - 100) < 1e-9, `soma ${soma}`);
+});
+
+test('pity: 199 sem destaque → a 200ª é destaque garantido e o contador zera', () => {
+  const s = novo();
+  // roll 50 nunca cai no destaque (1%) nem em prémio de espécie.
+  for (let i = 0; i < 199; i++) {
+    const r = sortearBannerSemanalNebulimperatriz(s, rngFixo(0.5));
+    assert.notEqual(r.id, 'destaque');
+  }
+  assert.equal(garantiaSemanalNebulimperatriz(s).semDestaque, 199);
+  const r200 = sortearBannerSemanalNebulimperatriz(s, rngFixo(0.5));
+  assert.equal(r200.id, 'destaque');
+  assert.equal(r200.garantido, true);
+  assert.equal(garantiaSemanalNebulimperatriz(s).semDestaque, 0);
+  assert.equal(garantiaSemanalNebulimperatriz(s).total, 200);
+});
+
+test('pity não depende de semana: o estado só tem contadores, nunca data', () => {
+  const g = garantiaSemanalNebulimperatriz(novo());
+  assert.deepEqual(Object.keys(g).sort(), ['semDestaque', 'total']);
+});
+
+test('destaque concede a F5 T6 com classe suporte e paga 250💎 do Códex só na primeira vez', () => {
+  const s = novo();
+  const r1 = sortearBannerSemanalNebulimperatriz(s, rngFixo(0.005)); // roll 0,5 < 1 → destaque
+  assert.equal(r1.id, 'destaque');
+  assert.equal(r1.especie, NEBULIMPERATRIZ);
+  const m = s.idle.equipe[0];
+  assert.equal(m.tier, 6);
+  assert.equal(m.raridade, 6);
+  assert.equal(m.classe, 'suporte');
+  assert.equal(m.elemento, 'fada');
+  assert.equal(m.elementoSecundario, 'veneno');
+  assert.equal(m.cadencia, 'semanal');
+  assert.equal(r1.codexDiamantes, 250);
+  assert.equal(s.recompensas.diamantes, 10000 + 250);
+  // Segunda F5: o membro entra, mas o Códex não paga de novo.
+  const r2 = sortearBannerSemanalNebulimperatriz(s, rngFixo(0.005));
+  assert.equal(r2.id, 'destaque');
+  assert.equal(r2.codexDiamantes, 0);
+  assert.equal(s.idle.equipe.length, 2);
+  assert.equal(s.recompensas.diamantes, 10250);
+});
+
+test('cada prémio cai no sítio certo', () => {
+  const s = novo();
+  concederPremioBannerSemanal(s, linha('diamantes_500'), rngFixo(0.5));
+  assert.equal(s.recompensas.diamantes, 10500);
+  concederPremioBannerSemanal(s, linha('ouro_100k'), rngFixo(0.5));
+  assert.equal(s.recompensas.gold, 100000);
+  concederPremioBannerSemanal(s, linha('tickets_permanentes_5'), rngFixo(0.5));
+  assert.equal(s.idle.exp.tickets, 5);
+  concederPremioBannerSemanal(s, linha('tickets_semanais_10'), rngFixo(0.5));
+  assert.equal(s.idle.exp.ticketsSemanais, 10);
+  concederPremioBannerSemanal(s, linha('pocoes_grandes_10'), rngFixo(0.5));
+  assert.equal(s.idle.hw.pocoes.pocao_xp_g, 10);
+  const rel = concederPremioBannerSemanal(s, linha('reliquia_epica'), rngFixo(0.5));
+  assert.equal(s.idle.reliquias.bolsa.length, 1);
+  assert.equal(s.idle.reliquias.bolsa[0].raridade, 'epica');
+  assert.equal(rel.id, 'reliquia_epica');
+  concederPremioBannerSemanal(s, linha('set_exclusivo'), rngFixo(0.5));
+  assert.equal(s.idle.reliquias.bolsa[1].conjunto, SET_ZENITH_FAIRY_QUEEN.id);
+  assert.equal(s.idle.reliquias.bolsa[1].elemento, 'fada');
+  concederPremioBannerSemanal(s, linha('arma_exclusiva'), rngFixo(0.5));
+  assert.equal(s.idle.armasUnicas.fragmentos.nebulimperatriz, 1);
+  concederPremioBannerSemanal(s, linha('fragmentos_miticos_t6'), rngFixo(0.5));
+  assert.equal(fragmentosMiticosDe(s)[6], 1);
+  concederPremioBannerSemanal(s, linha('fragmentos_miticos_t1'), rngFixo(0.5));
+  assert.equal(fragmentosMiticosDe(s)[1], 1);
+  concederPremioBannerSemanal(s, linha('reliquia_comum_incomum'), rngFixo(0.3));
+  assert.equal(s.idle.reliquias.bolsa[2].raridade, 'comum');
+  // Ovo aleatório: 0,1% dela, resto espécie do permanente.
+  const ovoEla = concederPremioBannerSemanal(s, linha('ovo_aleatorio'), rngFixo(0.0005));
+  assert.equal(s.idle.mochila.ovos[0].especie, NEBULIMPERATRIZ);
+  assert.equal(ovoEla.detalhe.includes('ela no ovo'), true);
+  concederPremioBannerSemanal(s, linha('ovo_aleatorio'), rngFixo(0.5));
+  assert.equal(typeof s.idle.mochila.ovos[1].especie, 'string');
+  assert.equal(s.idle.mochila.ovos[1].shiny, false);
+  // Ovo brilhante: 1% dela, resto brilhante do permanente.
+  concederPremioBannerSemanal(s, linha('ovo_shiny'), rngFixo(0.005));
+  assert.equal(s.idle.mochila.ovos[2].especie, NEBULIMPERATRIZ);
+  assert.equal(s.idle.mochila.ovos[2].shiny, true);
+  concederPremioBannerSemanal(s, linha('ovo_shiny'), rngFixo(0.5));
+  assert.equal(s.idle.mochila.ovos[3].shiny, true);
+});
+
+test('invocar semanal gasta tickets semanais e recusa sem saldo, sem mutação', () => {
+  const s = novo();
+  s.idle.exp = { ticketsSemanais: 10 };
+  const r = invocarSemanalNebulimperatriz(s, 10, rngFixo(0.5));
+  assert.equal(r.ok, true);
+  assert.equal(r.qtd, 10);
+  assert.equal(saldoTicketsBanner(s, 'semanal'), 0);
+  const semSaldo = novo();
+  const antes = structuredClone(semSaldo);
+  assert.equal(invocarSemanalNebulimperatriz(semSaldo, 1, rngFixo(0.5)).ok, false);
+  assert.deepEqual(semSaldo, antes);
+});
+
+test('ticket semanal custa 200💎 e a compra recusa saldo insuficiente sem mutação', () => {
+  const s = novo();
+  assert.equal(comprarPacoteBanner(s, 'semanal', 2).ticketsGanhos, 2);
+  assert.equal(s.recompensas.diamantes, 10000 - 400);
+  assert.equal(saldoTicketsBanner(s, 'semanal'), 2);
+  const pobre = novo();
+  pobre.recompensas.diamantes = 199;
+  const antes = structuredClone(pobre);
+  assert.equal(comprarPacoteBanner(pobre, 'semanal', 1).ok, false);
+  assert.deepEqual(pobre, antes);
+});
+
+test('Códex paga por tier uma só vez por espécie (T1 30 … T6 250)', () => {
+  assert.deepEqual(DIAMANTES_CODEX_POR_TIER, { 1: 30, 2: 40, 3: 50, 4: 70, 5: 100, 6: 250 });
+  const s = novo();
+  assert.deepEqual(pagarDiamantesCodex(s, 'Brasinha', 4), { pago: true, diamantes: 70, tier: 4 });
+  assert.equal(s.recompensas.diamantes, 10070);
+  assert.deepEqual(pagarDiamantesCodex(s, 'Brasinha', 4), { pago: false, diamantes: 0, motivo: 'já pago' });
+  assert.equal(s.recompensas.diamantes, 10070);
+});
+
+test('tier 6 existe: TIER_MAX 6, tierDe preserva 6, bónus T6 e Códex aceitam 6', () => {
+  assert.equal(TIER_MAX, 6);
+  assert.equal(tierDe({ tier: 6 }), 6);
+  assert.deepEqual(bonusTier(6), { hp: 1.2, atk: 1.2, def: 1.2 });
+  assert.equal(confirmarTierCodex(6), 6);
+  assert.equal(confirmarTierCodex(7), null);
+});
+
+test('set Zenith of the Fairy Queen: 2/2, 3/3 e 4/4 definidos, só ela equipa', () => {
+  const set = CONJUNTOS_RELIQUIAS[SET_ZENITH_FAIRY_QUEEN.id];
+  assert.equal(set.nome, 'Zenith of the Fairy Queen');
+  assert.deepEqual(set.exclusivoPara, [NEBULIMPERATRIZ]);
+  assert.equal(set.pecas2.ataque_pct, 0.5);
+  assert.equal(set.pecas2.bonusCuraEscudo, 0.5);
+  assert.equal(set.pecas3.supremaProntaInicio, true);
+  assert.equal(set.pecas4.curaAoAtacar.chance, 0.2);
+  assert.equal(set.pecas4.curaAoAtacar.multAtaque, 1.5);
+  // 3 peças equipadas → conjunto ativo de 3 peças.
+  const s = novo();
+  s.idle.equipe = [{ uid: 'u1', especie: NEBULIMPERATRIZ, nivel: 1, tier: 6, estrelas: 1 }];
+  for (const parte of ['coroa', 'amuleto', 'anel']) {
+    const rel = concederReliquia(s, { parte, conjunto: SET_ZENITH_FAIRY_QUEEN.id, elemento: 'fada', raridade: 'epica', rng: rngFixo(0.5) }).reliquia;
+    assert.equal(equiparReliquia(s, 'u1', rel.id).ok, true);
+  }
+  const ativos = conjuntosAtivosDoOnirico(s, 'u1');
+  assert.equal(ativos.length, 1);
+  assert.equal(ativos[0].conjunto, SET_ZENITH_FAIRY_QUEEN.id);
+  assert.equal(ativos[0].pecas, 3);
+  assert.equal(ativos[0].bonus.supremaProntaInicio, true);
+  // Outra espécie de Fada não pode equipar o set exclusivo.
+  s.idle.equipe.push({ uid: 'u2', especie: 'Silfélia', nivel: 1, tier: 1, estrelas: 1 });
+  const rel2 = concederReliquia(s, { parte: 'talisma', conjunto: SET_ZENITH_FAIRY_QUEEN.id, elemento: 'fada', raridade: 'epica', rng: rngFixo(0.5) }).reliquia;
+  const negado = equiparReliquia(s, 'u2', rel2.id);
+  assert.equal(negado.ok, false);
+  assert.equal(negado.exclusivoPara, true);
+});
+
+test('set 3/3: a Suprema já começa pronta na batalha da Mini', () => {
+  const aliadoComSet = criarUnidade({
+    id: 'a0', especie: NEBULIMPERATRIZ, nivel: 10, lado: 'a',
+    equip: { conjuntosAtivos: [{ conjunto: SET_ZENITH_FAIRY_QUEEN.id, pecas: 3, bonus: SET_ZENITH_FAIRY_QUEEN.pecas3 }] },
+  });
+  const aliadoSemSet = criarUnidade({ id: 'a1', especie: NEBULIMPERATRIZ, nivel: 10, lado: 'a' });
+  const inimigo = criarUnidade({ id: 'i0', especie: 'Brasinha', nivel: 1, lado: 'i' });
+  const bCom = criarBatalha([aliadoComSet], [inimigo], { campanhaMini: true });
+  const bSem = criarBatalha([aliadoSemSet], [inimigo], { campanhaMini: true });
+  assert.equal(estadoSupremaMini(bCom.aliados[0]).liberada, true);
+  assert.equal(estadoSupremaMini(bSem.aliados[0]).liberada, false);
+});
+
+test('palco semanal mostra pity, saldo e botões (sem DOM, só HTML)', () => {
+  const s = novo();
+  s.idle.exp = { ticketsSemanais: 3, garantiaSemanalNebulimperatriz: { semDestaque: 7, total: 12 } };
+  const html = renderPalcoSemanalNebulimperatriz({ save: s });
+  assert.ok(html.includes(NEBULIMPERATRIZ));
+  assert.ok(html.includes('T6'));
+  assert.ok(html.includes('data-invocar-semanal="1"'));
+  assert.ok(html.includes('data-invocar-semanal="10"'));
+  assert.ok(html.includes('data-inv-abertura-semanal="1"'));
+  assert.ok(html.includes('<b>7</b>')); // sem destaque há 7
+  const resumo = resumoBannerSemanalNebulimperatriz(s);
+  assert.equal(resumo.tickets, 3);
+  assert.equal(resumo.faltaParaGarantido, 193);
+});

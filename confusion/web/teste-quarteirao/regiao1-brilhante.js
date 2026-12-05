@@ -44,7 +44,7 @@ export const PALETA_DA_FAMILIA = Object.freeze({
   'Duninha': 'esmeralda', 'Vitrita': 'galaxia', 'Mirinha': 'ouro', 'Sabulito': 'ametista', 'Escarabito': 'eletrico',
   'Perolinha': 'violeta', 'Nacarito': 'menta', 'Coralito': 'gelo', 'Nautinho': 'aurora', 'Mantinha': 'coral',
   'Abobrisco': 'oceano', 'Velalume': 'esmeralda', 'Mortálio': 'gelo', 'Vitrarco': 'ametista', 'Pugilume': 'cobalto',
-  'Peçonhito': 'lima', 'Mentálio': 'ouro', 'Dracovelo': 'rubi', 'Silfélia': 'lima',
+  'Peçonhito': 'lima', 'Mentálio': 'ouro', 'Dracovelo': 'rubi', 'Silfélia': 'lima', 'Nebulimperatriz': 'galaxia',
 });
 
 // Artes escuras clareiam antes do gradiente para o brilho não ficar só nos tons de sombra.

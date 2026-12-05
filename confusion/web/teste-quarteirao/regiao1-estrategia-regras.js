@@ -3,6 +3,7 @@ import { bonusCodex } from './regiao1-codex-bonus.js';
 import { permiteHabilidadeAuto } from './regiao1-auto-habilidades.js';
 import { melhorarKitPelaForma, resolverTecnicaEvoluida } from './regiao1-habilidades-formas.js';
 import { adiantarSupremaMini, INDICE_SUPREMA_MINI, configurarSupremaMini, estadoSupremaMini, concluirTurnoSupremaMini } from './regiao1-mini-suprema.js';
+import { SET_ZENITH_FAIRY_QUEEN } from './regiao1-banner-semanal-nebulimperatriz-dados.js';
 // Regras do modo Estratégia (sem DOM, testáveis em Node). Genérico: rotas, inimigos, obras e papéis vêm dos dados da região.
 //  - Combate por turnos 6 contra 6, com papéis: ataque (dano), defesa (atrai golpes e resiste), suporte (cura aliados).
 //  - Expedição: rota com fases progressivas; cada vitória paga material UMA vez e pode liberar um Onírico novo.
@@ -173,6 +174,9 @@ export function criarUnidade({ id, especie, nivel, lado, papeis = {}, bonus = {}
       atk: Math.round((org('atk') + (q.ataqueFlat || 0)) * (1 + (q.ataquePct || 0))),
       def: Math.round(org('def') * (1 + (q.defesaPct || 0))),
       velBonus: (q.velocidadePct || 0) + (q.velocidadeFlat || 0) / 100,
+      // Conjuntos ativos vão na unidade para efeitos de início de batalha
+      // (ex.: 3/3 do Zenith of the Fairy Queen — Suprema já pronta).
+      conjuntosAtivos: q.conjuntosAtivos || [],
       equip: {
         critico: q.critico || 0, danoCritico: q.danoCritico || 0, rouboVida: q.rouboVida || 0,
         precisao: q.precisaoEfeito || 0, resistencia: q.resistenciaEfeito || 0, bonusCura: q.bonusCuraEscudo || 0,
@@ -225,8 +229,11 @@ export function criarBatalha(aliados, inimigos, { ativos = LIMITE_ALIADOS, domad
   const vagas = Math.min(ativos, LIMITE_ALIADOS);
   const emCampoA = aliados.slice(0, vagas), emCampoI = inimigos.slice(0, vagas);
   for (const u of emCampoA) {
-    if (campanhaMini) configurarSupremaMini(u);
-    else if (u.supremaMini) { u.kit = u.kit.slice(0, INDICE_SUPREMA_MINI); delete u.supremaMini; }
+    if (campanhaMini) {
+      configurarSupremaMini(u);
+      // Set Zenith of the Fairy Queen 3/3: começa a batalha já com a Suprema sem recarga.
+      if (u.conjuntosAtivos?.some((c) => c.conjunto === SET_ZENITH_FAIRY_QUEEN.id && c.pecas >= 3)) adiantarSupremaMini(u, 99);
+    } else if (u.supremaMini) { u.kit = u.kit.slice(0, INDICE_SUPREMA_MINI); delete u.supremaMini; }
   }
   for (const u of [...inimigos, ...aliados]) if (u.chefe && CHEFE_POR_NOME[u.especie] && u.furia == null) u.furia = CHEFE_POR_NOME[u.especie].furia;
   const estatisticas = Object.fromEntries(emCampoA.map((u) => [u.id, { id: u.id, nome: u.especie, dano: 0, cura: 0, escudo: 0, danoHp: 0, hpRecuperado: 0, escudoAbsorvido: 0 }]));

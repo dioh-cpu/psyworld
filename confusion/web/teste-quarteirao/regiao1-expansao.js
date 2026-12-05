@@ -1,6 +1,10 @@
 import { abrirCompraTicketsBanner } from './regiao1-compra-tickets-banner-ui.js';
 import { formaExibidaDoIndividuo } from './regiao1-nomes-formas.js';
 import { prepararArteBanner } from './regiao1-banner-enquadramento.js';
+import { renderPalcoSemanalNebulimperatriz } from './regiao1-banner-semanal-nebulimperatriz-ui.js';
+import { invocarSemanalNebulimperatriz } from './regiao1-banner-semanal-nebulimperatriz-regras.js';
+import { ABERTURA_BANNER_NEBULIMPERATRIZ, tocarAberturaBanner } from './regiao1-abertura-banner.js';
+import { NEBULIMPERATRIZ_ARTE } from './regiao1-banner-semanal-nebulimperatriz-dados.js';
 import { rotuloChanceBrilhanteBanner } from './regiao1-banner-chances.js';
 import { ehShiny } from './regiao1-mutacao-regras.js';
 import { avisosAcoes, marcaAcaoPronta, CSS_ACOES_PRONTAS } from './regiao1-avisos-acoes.js';
@@ -836,7 +840,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
   }, true);
 
   // ---------- estado de tela ----------
-  let painel = null, aba = 0, revendo = null, resumoUlt = null, loteRec = 'tonico', loteQtd = 1, hvEstado = null, fichaUid = null, descPop = null, verCapaInv = false, capParalela = 1; let cap = 'cap1';
+  let painel = null, aba = 0, revendo = null, resumoUlt = null, loteRec = 'tonico', loteQtd = 1, hvEstado = null, fichaUid = null, descPop = null, verCapaInv = false, verSemanal = false, capParalela = 1; let cap = 'cap1';
   const missoesUi = { filtro: 'todas', selId: null };
   const missoesNormaisUi = { capitulo: null, fase: null };
   const torresUi = { torreElId: null, andarEl: 1, torreUnId: null, andarUn: 1, elementoFiltro: 'todos' };
@@ -1039,6 +1043,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     </div>`;
   }
   const resultadosPermanente = new WeakMap(); // isola lotes de contas abertas na mesma sessão.
+  const resultadosSemanal = new WeakMap(); // recibos do Banner Semanal, por conta.
   function focarResultadoPermanente(seletor, uid = null) {
     const alvo = Array.from(modal.querySelectorAll(seletor)).find((node) => !uid || node.dataset.invResultadoUid === uid);
     alvo?.scrollIntoView({ block: 'nearest' });
@@ -1067,6 +1072,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       <span>Prêmio da primeira vitória na Campanha Mini 1-1 · Banner Permanente</span>
       <button type="button" class="btn-pri" data-invocar="10" data-invocar-premio="11" ${setaTutorial()}>Invocar ×10 grátis</button>
     </aside>` : '';
+    const palcoSemanalHtml = verSemanal ? renderPalcoSemanalNebulimperatriz({ save: s, resultados: resultadosSemanal.get(s) || null, arteDestaque: arteElencoInv('Nebulimperatriz') }) : '';
     h += `<div class="inv-v1">
       <div class="inv-topo">
         <div class="inv-topo-esq">
@@ -1082,7 +1088,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       <section class="inv-cadencias" aria-labelledby="inv-cadencias-titulo">
         <h5 id="inv-cadencias-titulo">Artes dos banners por cadência</h5>
         <div class="inv-cadencia-grade">
-          <figure class="inv-cadencia-arte" data-cadencia-banner="semanal"><img src="${ARTE_BANNER_CADENCIA('semanal')}" alt="Paisagem do Banner Semanal" loading="lazy" decoding="async"><figcaption>Semanal<br>T5 previsto: ${R.CATALOGO_BANNERS.semanal.chanceT5Pct}% · sem invocação</figcaption></figure>
+          <figure class="inv-cadencia-arte" data-cadencia-banner="semanal"><img src="${ARTE_BANNER_CADENCIA('semanal')}" alt="Paisagem do Banner Semanal" loading="lazy" decoding="async"><figcaption>Semanal · Nebulimperatriz<br>Destaque 1% · garantido em 200</figcaption></figure>
           <figure class="inv-cadencia-arte" data-cadencia-banner="quinzenal"><img src="${ARTE_BANNER_CADENCIA('quinzenal')}" alt="Paisagem do Banner Quinzenal" loading="lazy" decoding="async"><figcaption>Quinzenal<br>T5 previsto: ${R.CATALOGO_BANNERS.quinzenal.chanceT5Pct}% · sem invocação</figcaption></figure>
           <figure class="inv-cadencia-arte" data-cadencia-banner="mensal"><img src="${ARTE_BANNER_CADENCIA('mensal')}" alt="Paisagem do Banner Mensal" loading="lazy" decoding="async"><figcaption>Mensal · Passe<br>T5 previsto: ${R.CATALOGO_BANNERS.mensal.chanceT5Pct}% · sem invocação</figcaption></figure>
           <figure class="inv-cadencia-arte" data-cadencia-banner="halloween"><img src="${ARTE_BANNER_CADENCIA('halloween')}" alt="Paisagem do Banner de Halloween" loading="lazy" decoding="async"><figcaption>Sazonal · Halloween<br>T5: ${R.CATALOGO_BANNERS.tematico.chanceT5Pct}%</figcaption></figure>
@@ -1091,9 +1097,10 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       <div class="inv-grid">
         <div class="inv-rail" role="tablist" aria-label="Banners disponíveis">
           ${hwOn ? `<button class="inv-thumb" data-desc-ir="halloween"${marcaAcaoPronta(avisos.halloween)}><img src="${miniaturaBannerAtual('halloween')}" alt="Banner de Halloween"><span>Halloween</span></button>` : ''}
-          <button class="inv-thumb ativo" aria-selected="true"${marcaAcaoPronta(avisos.permanente)}><img src="${miniaturaBannerAtual('adventurer')}" alt="Banner Permanente Adventurer"><span>Adventurer</span></button>
+          <button class="inv-thumb${verSemanal ? '' : ' ativo'}" aria-selected="${!verSemanal}" data-inv-banner-semanal="0"${marcaAcaoPronta(avisos.permanente)}><img src="${miniaturaBannerAtual('adventurer')}" alt="Banner Permanente Adventurer"><span>Adventurer</span></button>
+          <button class="inv-thumb${verSemanal ? ' ativo' : ''}" aria-selected="${verSemanal}" data-inv-banner-semanal="1"><img src="${NEBULIMPERATRIZ_ARTE.capa}" alt="Banner Semanal da Nebulimperatriz"><span>Semanal · Nebulimperatriz</span></button>
         </div>
-        <div class="inv-main">
+        ${verSemanal ? palcoSemanalHtml : `<div class="inv-main">
           <div class="inv-stage ${verCapaInv ? 'capa-modo' : ''}">
             ${verCapaInv
               ? `<img class="inv-capa-full" src="${capaBannerAtual('adventurer')}" alt="Capa do Banner Permanente Adventurer">`
@@ -1118,7 +1125,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
             </div>
           </div>
           <p class="inv-marco inv-shiny-chance" data-inv-chance-brilhante>✦ ${rotuloChanceBrilhanteBanner()}</p>
-        </div>
+        </div>`}
       </div>
     </div>`;
     h += '<div class="inv-extra">';
@@ -2063,7 +2070,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     }
     if (p === 'reliquias') limparFiltrosBolsaReliquias(reliquiasUi, { abrirGeral:true });
     origemPainelExp = p === 'descanso' ? 'campanha' : origem;
-    painel = p; aba = PAINEIS[p]?.abas[a] ? a : 0; revendo = null; hvEstado = null; fichaUid = null; selEq = null; descPop = null; verCapaInv = false;
+    painel = p; aba = PAINEIS[p]?.abas[a] ? a : 0; revendo = null; hvEstado = null; fichaUid = null; selEq = null; descPop = null; verCapaInv = false; verSemanal = false;
     fichaDiretaMini = p === 'equipe' && origem === 'campanhaMini' && Boolean(abrirFichaUid &&
       save().idle?.equipe?.some(m => m.uid === abrirFichaUid));
     if (fichaDiretaMini) fichaUid = abrirFichaUid;
@@ -2219,12 +2226,12 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       if (historicoExp.length) {
         const ant = historicoExp.pop();
         if (ant.filtrosAntes) { Object.assign(filtrosEquipe, ant.filtrosAntes); uidEquipeFoco = ant.uidEquipeFoco; }
-        painel = ant.painel; aba = ant.aba || 0; fichaUid = ant.fichaUid || null; selEq = null; descPop = null; verCapaInv = false;
+        painel = ant.painel; aba = ant.aba || 0; fichaUid = ant.fichaUid || null; selEq = null; descPop = null; verCapaInv = false; verSemanal = false;
         render(true);
         return;
       }
       if (painel !== 'descanso' && origemPainelExp === 'descanso') {
-        painel = 'descanso'; aba = 0; fichaUid = null; selEq = null; descPop = null; verCapaInv = false;
+        painel = 'descanso'; aba = 0; fichaUid = null; selEq = null; descPop = null; verCapaInv = false; verSemanal = false;
         render(true);
         return;
       }
@@ -2258,7 +2265,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     }
     if (d.invComprarTicket !== undefined) {
       if (etapaTutorialInterativo(save()) !== 'invocacao_11') {
-        abrirCompraTicketsBanner({ save: save(), saldoAtual: save, salvar, render });
+        abrirCompraTicketsBanner({ save: save(), saldoAtual: save, salvar, render, tipo: d.invComprarTicket === 'semanal' ? 'semanal' : 'permanente' });
       }
       return;
     }
@@ -2321,7 +2328,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       if (PAINEIS[dest]) {
         if (dest === 'reliquias') limparFiltrosBolsaReliquias(reliquiasUi, { abrirGeral:true });
         if (painel === 'descanso' && dest !== 'descanso') origemPainelExp = 'descanso';
-        painel = dest; aba = 0; fichaUid = null; selEq = null; verCapaInv = false; render(true); return;
+        painel = dest; aba = 0; fichaUid = null; selEq = null; verCapaInv = false; verSemanal = false; render(true); return;
       }
     }
     if (painel === 'oniricos' && (d.invResultadoUid || d.invResultadoVoltar)) {
@@ -2338,6 +2345,25 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
         focarResultadoPermanente('[data-inv-resultado-uid]', uid);
       }
       return;
+    }
+    if (d.invBannerSemanal !== undefined) {
+      verSemanal = d.invBannerSemanal === '1';
+      render(); return;
+    }
+    if (d.invAberturaSemanal !== undefined) {
+      tocarAberturaBanner(ABERTURA_BANNER_NEBULIMPERATRIZ);
+      return;
+    }
+    if (d.invocarSemanal) {
+      const qtd = Number(d.invocarSemanal) === 10 ? 10 : 1;
+      const r = invocarSemanalNebulimperatriz(save(), qtd);
+      if (r.ok) {
+        resultadosSemanal.set(save(), r.resultados);
+        salvar();
+      } else {
+        mostrarToast(r.motivo, 2800);
+      }
+      render(); return;
     }
     if (d.invocar) {
       const qtd = Number(d.invocar) === 10 ? 10 : 1;

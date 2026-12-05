@@ -123,7 +123,7 @@ export function entradasCodex(idle, agora = Date.now()) {
       ?? formaDoTier(membro?.tierHW ?? membro?.tier ?? 1);
     // O Códex não atribui tiers a espécies desconhecidas para decorar retratos.
     const tierIndividual = Number(membro?.tier ?? membro?.tierHW ?? membro?.raridade);
-    const tierRetrato = Number.isInteger(tierIndividual) && tierIndividual >= 1 && tierIndividual <= 5
+    const tierRetrato = Number.isInteger(tierIndividual) && tierIndividual >= 1 && tierIndividual <= 6
       ? tierIndividual : undefined;
     const tiers = [...(tiersDaColecao.get(e.nome) || [])], formasPossuidas = [...(formasDaColecao.get(e.nome) || [])];
     const tierOrigem = tiers.length === 1 ? tiers[0] : null;

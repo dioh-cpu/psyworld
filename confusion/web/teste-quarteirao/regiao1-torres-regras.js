@@ -181,6 +181,7 @@ export const LINHAGENS_ARMAS_UNICAS = [
   'noctarn', 'ignavor', 'vaelith', 'brotavel', 'solarin',
   ...LINHAGENS_HW.map((h) => h.slug || slugLinhagem(h.especie || h.nome)),
   'fanalino', 'cervomusgo', 'cobrabufalo', 'tatuveludo', 'xistolim',
+  'nebulimperatriz', // Banner Semanal da Nebulimperatriz (arma exclusiva dela)
   ...[...new Set(ENCONTROS_ALTOS_AMBAR.map((e) => slugLinhagem(e.especie)))],
   ...LINHAGENS_REINOS.map((l) => slugLinhagem(l.nome)),
 ];
@@ -735,6 +736,18 @@ export function concluirAndarTorreUnica(save, torreId, andar, resultado = { venc
   registrarMarco(save, 'torre_unica', { torre: torreId, andar });
   premiarOvosBrilhantesDaVitoria(save, resultado, premios, { batalhaId, rng, agoraMs });
   return { ok: true, jaPago: false, venceu: true, premios };
+}
+
+// Banner Semanal da Nebulimperatriz: credita fragmentos da arma exclusiva dela
+// (prémio do banner; 10 fragmentos = 1 arma, igual à Torre). Nome e efeito da
+// arma ainda por definir pelo João — a arma criada usa o modelo genérico.
+export function darFragmentoArmaUnica(save, especieOuLinhagem, qtd = 1) {
+  const n = Math.max(1, Math.floor(Number(qtd) || 1));
+  const linhagem = linhagemArmaUnicaDe(especieOuLinhagem);
+  if (!linhagem) return { ok: false, motivo: 'Linhagem inválida.' };
+  const armas = armasUnicasState(save);
+  armas.fragmentos[linhagem] = (armas.fragmentos[linhagem] || 0) + n;
+  return { ok: true, linhagem, ganhos: n, saldoFragmentos: armas.fragmentos[linhagem] };
 }
 
 export function trocarPoUnicoPorFragmento(save, especieOuLinhagem, qtd = 1) {

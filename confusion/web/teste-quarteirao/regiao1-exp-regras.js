@@ -1,5 +1,5 @@
 import { objetivoComposicaoMini } from './regiao1-mini-objetivo-time.js';
-import { bonusCodex } from './regiao1-codex-bonus.js';
+import { bonusCodex, pagarDiamantesCodex } from './regiao1-codex-bonus.js';
 import { CHANCE_T5_BANNER_PCT } from './regiao1-banner-chances.js';
 import { BANNER_HW } from './regiao1-halloween-dados.js';
 // Regras puras da Expansão 1: banner/tickets, contratos da Guilda, Calabouço com Sanidade, Crise da cidade e Herói × Vilão.
@@ -19,7 +19,7 @@ import { avancarTutorialInterativo, etapaTutorialInterativo } from './regiao1-tu
 export function expDe(save) {
   const idle = save.idle || (save.idle = {});
   const e = idle.exp || (idle.exp = {});
-  Object.assign(e, { tickets: 0, concedidos: {}, pulls: 0, tut: {}, visitouCidade: false, cacadas: { ativa: null, retorno: null, abates: 0 }, guilda: { contratos: {}, diarios: null }, fazenda: false, oficina: false, calabouco: { run: null, feitos: 0 }, crise: null, hv: {}, ...e });
+  Object.assign(e, { tickets: 0, concedidos: {}, pulls: 0, tut: {}, visitouCidade: false, cacadas: { ativa: null, retorno: null, abates: 0 }, guilda: { contratos: {}, diarios: null }, fazenda: false, oficina: false, calabouco: { run: null, feitos: 0 }, crise: null, hv: {}, garantiaSemanalNebulimperatriz: { semDestaque: 0, total: 0 }, ...e });
   e.cacadas = { ativa: null, retorno: null, abates: 0, ...e.cacadas }; e.guilda = { contratos: {}, diarios: null, ...e.guilda }; e.calabouco = { run: null, feitos: 0, ...e.calabouco }; e.hv = e.hv || {}; e.tut = e.tut || {}; e.concedidos = e.concedidos || {};
   return e;
 }
@@ -241,10 +241,16 @@ function sortearPermanente(save, e, rng, gratis) {
   const shiny = sortearShiny('banner', rng);
   const novo = { especie: sorteado.especie, nivel, xp: 0, tier, raridade: tier, estrelas, forma: 'natural', origem: 'banner', fonteBanner: BANNER_PERMANENTE_ID, uid };
   if (shiny) novo.shiny = true;
+  // Códex: espécie nova paga diamantes pelo tier, uma só vez (regra do João).
+  const registro = idle.codex?.especies?.[sorteado.especie];
+  const jaTinha = equipe.some((m) => m?.especie === sorteado.especie)
+    || (idle.banco || []).some((m) => m?.especie === sorteado.especie)
+    || Boolean(registro?.obtido) || (Number(registro?.capturas) || 0) > 0;
+  const codexDiamantes = jaTinha ? 0 : pagarDiamantesCodex(save, sorteado.especie, tier).diamantes;
   equipe.push(novo);
   for (const m of idle.diarias?.itens || []) if (m.tipo === 'invocacao' && !m.resgatada) m.progresso = Math.min(m.meta, (m.progresso || 0) + 1);
   _ganchoMarcoInvocacao?.(save, 'invocacao');
-  return { ok: true, ...sorteado, uid, tier, estrelas, gratis, shiny };
+  return { ok: true, ...sorteado, uid, tier, estrelas, gratis, shiny, codexDiamantes };
 }
 export function invocarMultiplo(save, qtd = 10, rng = Math.random) {
   const n = qtd === 10 ? 10 : 1;

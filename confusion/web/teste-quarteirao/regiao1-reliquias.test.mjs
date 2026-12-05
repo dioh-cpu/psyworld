@@ -41,7 +41,7 @@ const novoSave = () => {
 };
 
 test('Relíquias: teto por raridade (10/20/30/50/80/200), Gold obrigatório, lendária +80 exata, recalibração nv.100, trancar e desmontar', () => {
-  assert.equal(Object.keys(CONJUNTOS_RELIQUIAS).length, 13);
+  assert.equal(Object.keys(CONJUNTOS_RELIQUIAS).length, 14);
   assert.equal(valorPrincipalNoNivel('ataque_pct', 'lendaria', 80), 0.14309568);
   assert.equal(valorPrincipalNoNivel('critico', 'lendaria', 80), 0.1192464);
   assert.equal(valorPrincipalNoNivel('velocidade', 'lendaria', 80), 11.92464);

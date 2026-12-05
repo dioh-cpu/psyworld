@@ -47,6 +47,11 @@ export const ESPECIES = {
   'Ignaraz': { origem: 'linha', pureza: 'luz', elemento: 'fogo', aptidoes: { plantar: 4, cortar: 4, transportar: 3 }, habilidades: ['Couraça Ardente', 'Clarão Imperial', 'Juba Fúria', 'Investida Dourada', 'Escudo Vulcânico'] },
   'Gotalume': { origem: 'linha', pureza: 'luz', elemento: 'agua', aptidoes: { colher: 1, fabricar: 1 }, habilidades: ['Gota Fria', 'Borrifo', 'Véu Leve', 'Bolha Calma'] },
   'Vaelirion': { origem: 'linha', pureza: 'luz', elemento: 'agua', elementoSecundario: 'dragao', aptidoes: { colher: 4, fabricar: 3, garimpar: 4 }, habilidades: ['Pulso Astral Maior', 'Lâmina de Gelo', 'Cauda Cristalina', 'Névoa Ciano', 'Trovão Ártico'] },
+  // Nebulimperatriz F5 (Banner Semanal, decisão do João 2026-12-05): só uma forma,
+  // tier 6, classe Suporte. A Suprema tem nome ('Véu Estelar da Imperatriz'); os
+  // nomes das outras habilidades são PROVISÓRIOS — o João só definiu os efeitos.
+  // Arte ainda por colocar no repo (clone esparso sem assets/); sem ela, silhueta.
+  'Nebulimperatriz': { origem: 'linha', pureza: 'luz', elemento: 'fada', elementoSecundario: 'veneno', classe: 'suporte', aptidoes: { colher: 3, fabricar: 2, plantar: 2 }, habilidades: ['Pólen Errante', 'Véu da Rainha', 'Enxame Venenoso', 'Bênção Estelar', 'Véu Estelar da Imperatriz'], passiva: { nome: 'Graça da Rainha das Fadas', texto: 'Ao conceder cura, também concede fortalecimento de ataque, defesa e 10% de chance crítica; ao causar crítico, toda a equipe ganha regeneração de 10% da vida máxima por 3 turnos.' }, arte: 'assets/confusion/interface/eventos/semanais/nebulimperatriz/oniricos/nebulimperatriz-f5-banner.png' },
   'Sementil': { origem: 'linha', pureza: 'luz', elemento: 'planta', aptidoes: { plantar: 1, colher: 1 }, habilidades: ['Broto Tímido', 'Casca Leve', 'Pólen Doce', 'Raiz Curiosa'] },
   'Florivel': { origem: 'linha', pureza: 'luz', elemento: 'planta', aptidoes: { plantar: 4, colher: 4, garimpar: 2 }, habilidades: ['Floração Mestra', 'Espinhos Vivos', 'Chuva de Pétalas', 'Galho Ancestral', 'Seiva Curativa'] },
   'Solinho': { origem: 'linha', pureza: 'luz', elemento: 'luz', aptidoes: { cortar: 1, fabricar: 1 }, habilidades: ['Brilho Morno', 'Asinha Quente', 'Faísca Solar', 'Calor Suave'] },

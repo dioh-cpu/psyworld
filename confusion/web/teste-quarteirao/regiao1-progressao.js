@@ -148,6 +148,8 @@ export const CLASSE_DA_ESPECIE = {
   Abyssar: 'assassino',
   Abobrisco: 'tanque',
   Vitrarco: 'guerreiro',
+  // Banner Semanal — Nebulimperatriz F5 (decisão do João 2026-12-05 01:55)
+  Nebulimperatriz: 'suporte',
   // Cinco linhas iniciais (base, atual e evolução)
   Penumbrio: 'assassino', Noctarn: 'assassino', Noctarion: 'assassino',
   Brasinha: 'guerreiro', Ignavor: 'guerreiro', Ignaraz: 'guerreiro',
@@ -190,12 +192,12 @@ export function classeDaEspecie(especie) {
 }
 export const infoClasse = (classeOuEspecie) => CLASSES_ONIRICOS[classeOuEspecie] || CLASSES_ONIRICOS[classeDaEspecie(classeOuEspecie)];
 
-// ---------- Tier (1 a 5): bônus direto sobre os atributos ----------
+// ---------- Tier (1 a 6): bônus direto sobre os atributos ----------
 const clampInt = (v, min, max) => Math.max(min, Math.min(max, Math.floor(Number(v) || min)));
 const r4 = (x) => Math.round(x * 10000) / 10000;
 
 export const TIER_MIN = 1;
-export const TIER_MAX = 5;
+export const TIER_MAX = 6;
 export const TIER_CFG = {
   min: TIER_MIN,
   max: TIER_MAX,
@@ -207,6 +209,9 @@ export const TIER_CFG = {
     3: { hp: 0.30, atk: 0.30, def: 0.30 },
     4: { hp: 0.50, atk: 0.50, def: 0.50 },
     5: { hp: 0.80, atk: 0.80, def: 0.80 },
+    // PROVISÓRIO — bónus do T6 (nova tier da Nebulimperatriz F5) ainda por
+    // definir pelo João; segue a progressão 10/20/30/50/80 → 120.
+    6: { hp: 1.20, atk: 1.20, def: 1.20 },
   },
 };
 

@@ -1,6 +1,7 @@
-// Relíquias (reforço por raridade, recalibração nv.100, 13 conjuntos), Bolsa 200 vagas e Armas Únicas (5º espaço).
+// Relíquias (reforço por raridade, recalibração nv.100, 14 conjuntos), Bolsa 200 vagas e Armas Únicas (5º espaço).
 // Regras 100% puras (sem DOM). Teto testado de +70% de poder sobre o Onírico.
 import { registrarGeradorReliquiaCampanha, parEssenciaDoElemento } from './regiao1-campanha-mini-regras.js';
+import { SET_ZENITH_FAIRY_QUEEN } from './regiao1-banner-semanal-nebulimperatriz-dados.js';
 import { CACADOR_POR_PECAS } from './regiao1-reliquias-farm.js';
 import { registrarGeradorReliquiaRegiao } from './regiao1-regioes-regras.js';
 import { registrarMarco } from './regiao1-missoes-regras.js';
@@ -76,7 +77,7 @@ function aplicarNivelSecundario(attr, valor, raridade, fator) {
   return precisao(Math.min(teto, valor * fator));
 }
 
-// 13 conjuntos como dados puros (Claude aplica em combate)
+// 14 conjuntos como dados puros (Claude aplica em combate)
 export const CONJUNTOS_RELIQUIAS = {
   cacador: {
     id: 'cacador',
@@ -170,6 +171,11 @@ export const CONJUNTOS_RELIQUIAS = {
     pecas2: null,
     pecas4: { panicoContido: { limiarHp: 0.30, ataque_pct: 0.20, turnos: 2, usosPorBatalha: 1 }, desc: 'Abaixo de 30% de vida, +20% ataque por 2 turnos (1×/batalha)' },
   },
+  // Set exclusivo do Banner Semanal da Nebulimperatriz (decisão do João 2026-12-05):
+  // só a Nebulimperatriz pode equipar (exclusivoPara). É o único set com bónus de
+  // 3 peças (pecas3) — ver conjuntosAtivosDoOnirico. O bónus de 4 peças é dado
+  // puro por enquanto (efeito de combate pendente no motor).
+  'zenith-fairy-queen': SET_ZENITH_FAIRY_QUEEN,
 };
 
 const CONJUNTO_DEFAULT_POR_PAR = {
@@ -462,6 +468,7 @@ export function conjuntosAtivosDoOnirico(save, uid) {
     const def = CONJUNTOS_RELIQUIAS[cid];
     if (!def) continue;
     if (qtd >= 4 && def.pecas4) ativos.push({ conjunto: cid, pecas: 4, bonus: def.pecas4 });
+    else if (qtd >= 3 && def.pecas3) ativos.push({ conjunto: cid, pecas: 3, bonus: def.pecas3 });
     else if (qtd >= 2 && def.pecas2) ativos.push({ conjunto: cid, pecas: 2, bonus: def.pecas2 });
   }
   return ativos;
@@ -480,6 +487,16 @@ export function equiparReliquia(save, uid, relId) {
       ok: false,
       elementoIncompativel: true,
       motivo: `Elemento incompatível: relíquia ${rel.elemento} só equipa em Onírico ${rel.elemento} (atual: ${elUnidade}).`,
+    };
+  }
+
+  // Sets exclusivos por espécie (ex.: Zenith of the Fairy Queen, só a Nebulimperatriz).
+  const defConjunto = rel.conjunto ? CONJUNTOS_RELIQUIAS[rel.conjunto] : null;
+  if (Array.isArray(defConjunto?.exclusivoPara) && !defConjunto.exclusivoPara.includes(unidade.especie)) {
+    return {
+      ok: false,
+      exclusivoPara: true,
+      motivo: `O set ${defConjunto.nome || rel.conjunto} só pode ser equipado por ${defConjunto.exclusivoPara.join(', ')}.`,
     };
   }
 

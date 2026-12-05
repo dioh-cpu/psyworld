@@ -9,8 +9,8 @@ import { bonusPassivoDomadorAtivo } from './regiao1-domadores-regras.js';
 import { criarEstadoInicial } from './regiao1-estado.js';
 import { garantirEstadoIdle } from './regiao1-idle.js';
 
-test('Contrato de Equilíbrio para o Claude: 13 conjuntos, perfilCombateEquipamento e simulações todas <= +70%', () => {
-  assert.equal(Object.keys(CONJUNTOS_RELIQUIAS).length, 13);
+test('Contrato de Equilíbrio para o Claude: 14 conjuntos, perfilCombateEquipamento e simulações todas <= +70%', () => {
+  assert.equal(Object.keys(CONJUNTOS_RELIQUIAS).length, 14);
 
   const tabela = simularTabelaEquilibrioReliquias();
   assert.ok(tabela.length >= 14);

@@ -10,7 +10,7 @@ const tiersDoHalloween = new Map(LINHAGENS_HW.map(c => [c.especie, c.tier]));
 export const confirmarTierCodex = (valor) => {
   if (typeof valor !== 'number' && typeof valor !== 'string') return null;
   const n = Number(valor);
-  return Number.isInteger(n) && n >= 1 && n <= 5 ? n : null;
+  return Number.isInteger(n) && n >= 1 && n <= 6 ? n : null;
 };
 
 // Referência do motor da Mini normal no Nv.1, 1★. Nenhum bônus de conta ou equipamento.

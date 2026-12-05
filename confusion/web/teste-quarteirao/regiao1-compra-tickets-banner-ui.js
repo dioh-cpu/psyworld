@@ -3,7 +3,8 @@ import { halloweenCapitulo8Concluido } from './regiao1-halloween-regras.js';
 
 const fmt = new Intl.NumberFormat('pt-BR');
 const TEMATICO = 'tematico';
-const PREVIAS = new Set(['semanal', 'quinzenal', 'mensal']);
+// Semanal já tem invocação (Banner da Nebulimperatriz); quinzenal e mensal ainda não.
+const PREVIAS = new Set(['quinzenal', 'mensal']);
 
 export function abrirCompraTicketsBanner({ save, saldoAtual, salvar, render, atualizarHud, tipo = 'permanente' }) {
   if (document.querySelector('#comprar-tickets-banner[open]')) return;

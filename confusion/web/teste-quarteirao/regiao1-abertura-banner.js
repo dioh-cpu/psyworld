@@ -7,6 +7,19 @@ export const ABERTURA_BANNER_HW = {
   limiteMs: 11500, // trava de segurança: se o vídeo travar, o banner aparece mesmo assim
 };
 
+// Abertura do Banner Semanal da Nebulimperatriz: cinemática canónica dela
+// (10 s, 9:16, perfil lateral, dragão certo, sem texto — fonte canónica:
+// ~/workspace/imagine_media/nebulimperatriz/nebulimperatriz-cinematica-final.mp4,
+// gerada pelo João em 2026-12-05 02:16 -03). A v4 do Vassago
+// (nebulimperatriz-cinematica.mp4) está descartada.
+export const ABERTURA_BANNER_NEBULIMPERATRIZ = {
+  clip: '../../../assets/confusion/interface/eventos/semanais/nebulimperatriz/abertura/nebulimperatriz-abertura-banner.mp4',
+  rotulo: 'Abertura do Banner Semanal da Nebulimperatriz',
+  duracaoMs: 10000,
+  saidaMs: 600,
+  limiteMs: 11500,
+};
+
 // Decide se a abertura toca ao abrir o modal.
 export function deveTocarAbertura({ aba, liberado, jaVista, rapido = false }) {
   return aba === 0 && Boolean(liberado) && !jaVista && !rapido;
@@ -32,7 +45,7 @@ export function tocarAberturaBanner(cfg = ABERTURA_BANNER_HW) {
   injetarEstilo();
   document.getElementById('abertura-hw')?.remove();
   const el = document.createElement('div');
-  el.id = 'abertura-hw'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Abertura do Banner de Halloween');
+  el.id = 'abertura-hw'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', cfg.rotulo || 'Abertura do Banner de Halloween');
   el.innerHTML = `<video playsinline preload="auto" src="${cfg.clip}"></video><button class="som" type="button">🔊 Ativar som</button><button class="pular" type="button">Pular ⏭</button>`;
   document.body.append(el);
   const v = el.querySelector('video'), som = el.querySelector('.som');
