@@ -18,25 +18,25 @@ const concluir = (s, batalhaId, resultado = vencido, agoraMs = agora) =>
 
 test('abrir, perder, fugir e interromper não gastam nenhuma tentativa', () => {
   const s = novo();
-  for (let i = 0; i < 8; i++) {
+  for (let i = 0; i < 12; i++) {
     const id = iniciar(s, `loss-${i}`);
     assert.equal(concluir(s, id, i % 2 ? { fim: 'derrota' } : { venceu: false }).venceu, false);
   }
   iniciar(s, 'interrompida');
   const reaberto = JSON.parse(JSON.stringify(s));
   iniciar(reaberto, 'apos-reload');
-  assert.equal(restantes(reaberto), 5);
+  assert.equal(restantes(reaberto), 10);
   assert.equal(reaberto.recompensas.gold, 0);
 });
 
 test('cada vitória cobra uma vez; ID repetido não paga nem no dia seguinte', () => {
   const s = novo(), id = iniciar(s, 'vit-1');
   assert.equal(concluir(s, id).venceu, true);
-  assert.equal(restantes(s), 4);
+  assert.equal(restantes(s), 9);
   const gold = s.recompensas.gold;
   assert.equal(concluir(s, id).jaPago, true);
   assert.equal(concluir(s, id, vencido, agora + DIA).jaPago, true);
-  assert.equal(restantes(s, agora + DIA), 5);
+  assert.equal(restantes(s, agora + DIA), 10);
   assert.equal(s.recompensas.gold, gold);
 });
 
@@ -46,13 +46,13 @@ test('preserva cota antiga e debita no dia da vitória após a virada', () => {
   const id = iniciar(s, 'virada', agora - 1);
   assert.deepEqual(s.idle.torreEstrelas.tentativas.usadas, { 1: 4, 2: 3 });
   assert.equal(concluir(s, id).venceu, true);
-  assert.equal(restantes(s), 4);
+  assert.equal(restantes(s), 9);
   assert.deepEqual(s.idle.torreEstrelas.tentativas.usadas, { 1: 1 });
 });
 
-test('duas batalhas abertas com uma vaga restante não geram sexta vitória nem recompensa extra', () => {
+test('duas batalhas abertas com uma vaga restante não geram 11ª vitória nem recompensa extra', () => {
   const s = novo();
-  s.idle.torreEstrelas = { tentativas: { dia: 10, usadas: { 1: 4 } } };
+  s.idle.torreEstrelas = { tentativas: { dia: 10, usadas: { 1: 9 } } };
   const a = iniciar(s, 'simul-a'), b = iniciar(s, 'simul-b');
   assert.equal(concluir(s, a).venceu, true);
   const gold = s.recompensas.gold;
@@ -76,5 +76,18 @@ test('derrota real conserva XP parcial; fuga não concede XP nem reduz tentativa
   assert.equal(m.xp, xp);
   assert.equal(concluir(s, perdeu, { venceu: false, derrota: true }).jaPago, true);
   assert.equal(m.xp, xp);
-  assert.equal(restantes(s), 5);
+  assert.equal(restantes(s), 10);
+});
+
+test('save antigo esgotado recupera cinco vitórias no mesmo dia sem alterar os gastos por tier', () => {
+  const s = novo();
+  s.idle.torreEstrelas = { tentativas: { dia: 10, usadas: { 1: 5, 2: 3 } } };
+  const r = JSON.parse(JSON.stringify(s));
+  assert.equal(restantes(r), 5);
+  assert.equal(tentativasRestantesTorreEstrelas(r, 2, agora), 7);
+  for (let i = 0; i < 5; i++) assert.equal(concluir(r, iniciar(r, `nova-${i}`)).venceu, true);
+  assert.equal(restantes(r), 0);
+  assert.equal(tentativasRestantesTorreEstrelas(r, 2, agora), 7);
+  assert.equal(restantes(r, agora + DIA), 10);
+  assert.equal(tentativasRestantesTorreEstrelas(r, 2, agora + DIA), 10);
 });

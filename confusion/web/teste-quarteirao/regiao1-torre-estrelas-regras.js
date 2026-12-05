@@ -11,7 +11,7 @@ import { ganharXpPasse } from './regiao1-passe-regras.js';
 
 export const TORRE_ESTRELAS_CFG = {
   andares: 20,
-  tentativasPorDia: 5,
+  tentativasPorDia: 10,
   diaMs: 86_400_000,
   // Chance de 1 Fragmento Mítico por vitória (bem pequena: o fragmento aumenta muitos atributos).
   chanceDrop(andar) {
