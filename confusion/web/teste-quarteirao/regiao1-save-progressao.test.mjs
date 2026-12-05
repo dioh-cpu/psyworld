@@ -8,7 +8,7 @@ import {
   coletarBauCapitulo,
   energiaDe,
 } from './regiao1-campanha-mini-regras.js';
-import { iniciarParalela, avancarEtapaParalela, coletarMarco } from './regiao1-missoes-regras.js';
+import { iniciarParalela, avancarEtapaParalela, resgatarPremioParalela, coletarMarco } from './regiao1-missoes-regras.js';
 import {
   concluirAndarTorreElemental,
   concluirAndarTorreUnica,
@@ -100,7 +100,10 @@ test('Save lotado (200 relíquias +15, 12 caps, 36 paralelas, torres, calabouço
   iniciarParalela(s, 'par_1_1');
   avancarEtapaParalela(s, 'par_1_1');
   avancarEtapaParalela(s, 'par_1_1', { fim: 'vitoria' });
-  const fimPar = avancarEtapaParalela(s, 'par_1_1', { fim: 'vitoria' });
+  const prontaPar = avancarEtapaParalela(s, 'par_1_1', { fim: 'vitoria' });
+  assert.equal(prontaPar.premioPronto, true);
+  // Desde #484 o prêmio da secundária é resgatado à mão.
+  const fimPar = resgatarPremioParalela(s, 'par_1_1');
   assert.equal(fimPar.concluida, true);
   assert.equal(coletarMarco(s, 'marco_cap_1').ok, true);
 

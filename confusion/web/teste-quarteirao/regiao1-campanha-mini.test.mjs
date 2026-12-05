@@ -117,6 +117,8 @@ test('Campanha Mini: 12 capítulos × 10 fases + fase escondida e elenco real do
   assert.equal(cap2.fases[12].inimigos[0][2], 'aco');
   assert.equal(cap2.fases[12].inimigos[0][3].chefe, true);
   assert.ok(cap2.fases[12].inimigos[0][3].bonus?.hp > 0);
+  // O nome da Rainha fica só na fase em que ela aparece (o chefe 2-13); a 2-10 é uma fase normal.
+  assert.deepEqual(cap2.fases.filter((f) => f.nome.includes('Rainha da Colmeia Dourada')).map((f) => f.id), ['2-13']);
 });
 
 test('Campanha Mini: 3 estrelas via resumoBatalha(b) (reviver conta), liberação em fila, escondida em 30★ e recompensas únicas', () => {

@@ -290,7 +290,9 @@ test('primeira vitória 1-1: lote permanente do tutorial dá dez, não gasta rec
   const r = R.invocarPremioTutorial11(s, rngSeq(.1, .1));
   assert.equal(r.qtd, 10);
   assert.equal(r.resultados.every(x => x.gratis && R.poolBanner().some(y => y.especie === x.especie)), true);
-  assert.deepEqual([R.expDe(s).tickets, R.expDe(s).gratis.saldo, s.recompensas.diamantes], [7, 42, 80]);
+  // Tickets e invocações grátis intactos; diamantes só sobem pelo Códex (espécie nova paga pelo tier, regra de 05/12).
+  const codexPago = r.resultados.reduce((a, x) => a + (x.codexDiamantes || 0), 0);
+  assert.deepEqual([R.expDe(s).tickets, R.expDe(s).gratis.saldo, s.recompensas.diamantes], [7, 42, 80 + codexPago]);
   assert.equal(s.idle.equipe.length, antes + 10);
   assert.equal(R.expDe(s).pulls, 10);
   const rec = desserializarEstado(serializarEstado(s));

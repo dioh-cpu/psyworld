@@ -464,7 +464,7 @@ export const CAPITULOS_CAMPANHA_MINI = REGIOES.map((faixa, idx) => {
     const coords = CAMPANHA_MINI_CFG.coordenadasPadrao;
     const [x, y] = coords[num - 1] || coords[coords.length - 1];
     const nomeEspecialCap2 = cap === 2
-      ? (num === 3 ? '2-3 · Ferroada Rubra' : num === 5 ? '2-5 · Matriarca de Resina' : num === 8 ? '2-8 · Sentinela de Geoda' : num === 10 ? '2-10 · Rainha da Colmeia Dourada' : null)
+      ? (num === 3 ? '2-3 · Ferroada Rubra' : num === 5 ? '2-5 · Matriarca de Resina' : num === 8 ? '2-8 · Sentinela de Geoda' : null)
       : null;
     const ondas = montarOndasFase(cap, num, nivel, tipo, elemento);
     fases.push({
