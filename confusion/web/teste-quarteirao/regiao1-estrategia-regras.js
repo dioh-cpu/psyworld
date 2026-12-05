@@ -10,7 +10,7 @@ import { SET_ZENITH_FAIRY_QUEEN } from './regiao1-banner-semanal-nebulimperatriz
 //  - Obras: custo em materiais, efeito visível e prosperidade, com a origem de cada ganho registrada.
 import { ELEMENTO_DA_ESPECIE, ESPECIES, HABILIDADES_DA_ESPECIE } from '../species.js';
 import { multElemento } from '../core.js';
-import { EFEITOS, kitDe, PAPEL_PADRAO } from './regiao1-batalha-habilidades.js';
+import { ajustarKitInicialAliado, EFEITOS, kitDe, PAPEL_PADRAO } from './regiao1-batalha-habilidades.js';
 import { dinossauroDoPasse } from './regiao1-dinossauros-dados.js';
 import { CHEFE_POR_NOME, PAPEL_DA_CLASSE } from './regiao1-kits-reinos.js';
 import { bonusCategoriaPoder } from './regiao1-revanche-regras.js';
@@ -135,7 +135,7 @@ export function criarUnidade({ id, especie, nivel, lado, papeis = {}, bonus = {}
   const kitBase = kitDe(especie, papel, elemento, nomesHabilidades);
   const forma = { forma: formaEfetivaUnidade, classe: cls };
   const kit = lado === 'a'
-    ? melhorarKitPelaForma(resolverTecnicaEvoluida(kitBase, { ...forma, especie, elemento, tier: tEfetivo }), forma)
+    ? melhorarKitPelaForma(resolverTecnicaEvoluida(ajustarKitInicialAliado(kitBase, especie), { ...forma, especie, elemento, tier: tEfetivo }), forma)
     : kitBase;
   const segundoElemento = ESPECIES[especie]?.elementoSecundario;
   const unidade = {
