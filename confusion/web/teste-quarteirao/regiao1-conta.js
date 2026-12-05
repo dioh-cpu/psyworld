@@ -283,7 +283,7 @@ export function iniciarConta({ getSave, salvar, mostrarToast, chaveSave, resetar
     #conta-gate .ini:hover:not([aria-pressed="true"]) { border-color:var(--ini-cor,#ffdfb1); }
     #conta-gate :is(.ini,.cg[data-etapa="iniciais"] .btn-pri):focus-visible { outline:2px solid #a0dfff;outline-offset:3px; }
     #conta-gate .ini-previa { min-width:0;border:1px solid #a088b265;border-radius:10px;background:#171529b0;padding:clamp(7px,1.35vw,13px); }
-    #conta-gate .ini-previa[hidden] { display:none; }
+    #conta-gate .ini-previa[hidden],#conta-gate .ini-previa-vazia { display:none; }
     #conta-gate .ini-previa-topo { display:flex;justify-content:space-between;align-items:baseline;gap:4px 12px;flex-wrap:wrap; }
     #conta-gate .ini-previa h2 { color:#fff1d5;font:700 clamp(16px,2vw,22px)/1.13 Georgia,serif;margin:0; }
     #conta-gate .ini-previa-topo p { margin:0;color:#ded2e6;font-size:clamp(10px,1.3vw,13px); }
@@ -302,8 +302,11 @@ export function iniciarConta({ getSave, salvar, mostrarToast, chaveSave, resetar
     #conta-gate .ini-hab-ficha p { font-size:12px;color:#efe4f2; }
     #conta-gate .ini-demonstracao { position:relative;margin:0;width:clamp(142px,25vw,205px);height:64px; }
     #conta-gate .ini-demonstracao video { display:block;width:100%;height:100%;object-fit:contain;background:#090811;border-radius:7px; }
-    #conta-gate .ini-demonstracao button { position:absolute;right:3px;bottom:3px;border:1px solid #a895b8;border-radius:6px;padding:3px 6px;
-      background:#221832ee;color:#fff4de;font:700 11px/1.17 system-ui,sans-serif;cursor:pointer; }
+    #conta-gate .ini-demonstracao button { position:absolute;inset:0;display:grid;align-items:end;justify-items:end;
+      width:100%;height:100%;padding:0;background:transparent;border:1px solid transparent;border-radius:7px;
+      color:#fff4de;font:700 11px/1.17 system-ui,sans-serif;cursor:pointer; }
+    #conta-gate .ini-demonstracao button span { background:#221832ee;padding:4px 6px;border-radius:5px; }
+    #conta-gate .ini-demonstracao button:is(:hover,:focus-visible) { border-color:#f3dba4; }
     @media(max-width:580px) { #conta-gate .ini-lista-habilidades { grid-template-columns:repeat(2,minmax(0,1fr)); } }
     #conta-gate .ini-rodape {
       display:grid;flex:none;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:7px 16px;
@@ -318,12 +321,80 @@ export function iniciarConta({ getSave, salvar, mostrarToast, chaveSave, resetar
     #conta-gate .cg[data-etapa="iniciais"] .msg { margin:4px 0 0;min-height:0; }
     #conta-gate .cg[data-etapa="iniciais"] .msg:empty { display:none; }
     #conta-gate .cg:not([data-etapa="iniciais"]) .ini-palco { height:clamp(90px,25dvh,140px); }
-    @media (max-height:440px) and (orientation:landscape) {
-      #conta-gate .cg[data-etapa="iniciais"] { padding:13px 15px; }
-      #conta-gate .cg[data-etapa="iniciais"] h1 { font-size:clamp(20px,3.65vw,33px);margin-bottom:4px; }
-      #conta-gate .ini-palco { height:clamp(78px,25dvh,110px); }
-      #conta-gate .ini-info { padding:6px 8px; }
-      #conta-gate .ini-rodape { margin-top:6px;padding-top:6px; }
+    /* Paisagem baixa: vitrine e habilidades lado a lado, sem empilhar dois painéis altos.
+       Mantém .ini-miolo rolável como saída para zoom e tamanhos abaixo do suportado. */
+    @media (min-width:550px) and (max-height:530px) and (orientation:landscape),
+           (min-width:901px) and (max-height:760px) and (orientation:landscape) {
+      #conta-gate.vis:has(.cg[data-etapa="iniciais"]) {
+        padding:max(6px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right))
+          max(6px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));
+      }
+      #conta-gate .cg[data-etapa="iniciais"] {
+        max-height:calc(100dvh - max(6px,env(safe-area-inset-top)) - max(6px,env(safe-area-inset-bottom)));
+        padding:7px 10px; -webkit-text-size-adjust:100%; text-size-adjust:100%;
+      }
+      #conta-gate .ini-cabeca { padding:0 45px 5px; }
+      #conta-gate .ini-pre { margin-bottom:2px;font-size:10px; }
+      #conta-gate .cg[data-etapa="iniciais"] h1 { font-size:clamp(21px,6.4dvh,34px);margin-bottom:2px; }
+      #conta-gate .ini-cabeca .sub { font-size:11px; }
+      #conta-gate .ini-miolo { display:grid;grid-template-columns:minmax(0,6fr) minmax(0,5fr);gap:8px;align-items:start;padding-block:3px; }
+      #conta-gate .ini-miolo .iniciais { margin:0;gap:6px; }
+      #conta-gate .ini-miolo .ini-palco { height:clamp(86px,30dvh,158px); }
+      #conta-gate .ini-miolo .ini-info { padding:5px 6px;gap:3px; }
+      #conta-gate .ini-miolo .ini-nome { font-size:clamp(15px,2.35vw,24px); }
+      #conta-gate .ini-miolo .ini-elemento { font-size:clamp(10px,1.45vw,13px); }
+      #conta-gate .ini-miolo .ini-tier,#conta-gate .ini-miolo .ini-estado { top:5px;padding:3px 4px;font-size:9px; }
+      #conta-gate .ini-miolo .ini-tier { left:4px; }
+      #conta-gate .ini-miolo .ini-estado { right:4px; }
+      #conta-gate .ini-miolo .ini-previa,#conta-gate .ini-previa-vazia { padding:6px; }
+      #conta-gate .ini-miolo .ini-previa-topo { gap:2px 8px; }
+      #conta-gate .ini-miolo .ini-previa h2 { font-size:16px; }
+      #conta-gate .ini-miolo .ini-lista-habilidades { grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;margin-top:4px; }
+      #conta-gate .ini-miolo .ini-hab-acao { padding:3px 4px;gap:4px;font-size:clamp(11px,1.35vw,13px); }
+      #conta-gate .ini-miolo .ini-hab-ficha:not(:empty) {
+        display:grid;grid-template-columns:minmax(0,1fr) minmax(65px,29%);gap:5px 8px;margin-top:5px;align-items:start;
+      }
+      #conta-gate .ini-miolo .ini-hab-ficha:not(:has(.ini-demonstracao)) { grid-template-columns:minmax(0,1fr); }
+      #conta-gate .ini-miolo .ini-hab-ficha > div { min-width:0; }
+      #conta-gate .ini-miolo .ini-hab-ficha h3 { font-size:13px; }
+      #conta-gate .ini-miolo .ini-hab-ficha p { font-size:11px;line-height:1.25; }
+      #conta-gate .ini-miolo .ini-demonstracao { width:100%;height:clamp(64px,22dvh,112px); }
+      #conta-gate .ini-miolo .ini-previa[hidden] + .ini-previa-vazia {
+        display:grid;place-items:center;min-height:clamp(107px,40dvh,172px);text-align:center;color:#ded2e6;
+        border:1px solid #a088b265;border-radius:10px;background:#171529b0;
+      }
+      #conta-gate .ini-rodape { margin-top:4px;padding-top:4px; }
+      #conta-gate .ini-rodape .btn-pri { min-width:134px; }
+    }
+    @media (min-width:550px) and (max-width:900px) and (max-height:530px) and (orientation:landscape) {
+      #conta-gate .ini-miolo { grid-template-columns:repeat(2,minmax(0,1fr)); }
+      #conta-gate .ini-miolo .iniciais { grid-template-columns:1fr;gap:4px; }
+      #conta-gate .ini-miolo .ini { display:grid;grid-template-columns:32% minmax(0,1fr); }
+      #conta-gate .ini-miolo .ini-palco { height:100%;min-height:clamp(54px,calc((100dvh - 190px) / 3),106px);border-radius:12px 0 0 12px; }
+      #conta-gate .ini-miolo .ini-info { padding:3px 6px;gap:2px;align-content:center;border-top:0; }
+      #conta-gate .ini-miolo .ini-nome { font-size:clamp(15px,2.3vw,23px); }
+      #conta-gate .ini-miolo .ini-habilidade { gap:1px;font-size:10px;line-height:1.16; }
+      #conta-gate .ini-miolo .ini-habilidade strong { display:none; }
+      #conta-gate .ini-miolo .ini-estado { top:auto;bottom:4px; }
+      #conta-gate .ini-miolo .ini-lista-habilidades { grid-template-columns:repeat(4,minmax(0,1fr)); }
+      #conta-gate .ini-miolo .ini-hab-acao { display:grid;justify-items:center;align-content:start;text-align:center;gap:2px;padding-inline:2px;font-size:11px;line-height:1.12; }
+      #conta-gate .ini-miolo .ini-hab-icone { width:16px;height:16px; }
+      #conta-gate .ini-miolo .ini-hab-ficha:not(:empty):has(.ini-demonstracao) { grid-template-columns:minmax(0,1fr) minmax(65px,25%); }
+    }
+    @media (min-width:550px) and (max-height:360px) and (orientation:landscape) {
+      #conta-gate .ini-cabeca .sub,#conta-gate .ini-miolo .ini-previa-topo p { display:none; }
+      #conta-gate .ini-cabeca { padding-bottom:3px; }
+      #conta-gate .ini-miolo { padding-bottom:1px; }
+      #conta-gate .ini-pre { margin-bottom:0; }
+    }
+    @media (min-width:550px) and (max-height:330px) and (orientation:landscape) {
+      #conta-gate .ini-pre { display:none; }
+    }
+    @media (min-width:550px) and (max-width:599px) and (max-height:530px) and (orientation:landscape),
+           (min-width:550px) and (max-width:900px) and (max-height:310px) and (orientation:landscape) {
+      #conta-gate .ini-miolo { grid-template-columns:minmax(0,4fr) minmax(0,5fr); }
+      #conta-gate .ini-miolo .ini-info .ini-habilidade { display:none; }
+      #conta-gate .ini-miolo .ini-hab-acao { padding-inline:1px;font-size:10.5px; }
     }
     @media (max-width:540px) and (orientation:portrait) {
       #conta-gate .cg[data-etapa="iniciais"] { padding:13px; }
@@ -336,8 +407,8 @@ export function iniciarConta({ getSave, salvar, mostrarToast, chaveSave, resetar
       #conta-gate .ini-tier { left:4px; }
       #conta-gate .ini-estado { right:4px; }
     }
-    @media (max-width:920px) and (orientation:landscape) {
-      body:has(#conta-gate.vis .cg[data-etapa="iniciais"]) #btn-tela-cheia-global { top:12px;bottom:auto;transform:none; }
+    @media (max-width:920px) and (orientation:landscape), (max-height:530px) and (orientation:landscape) {
+      body:has(#conta-gate.vis .cg[data-etapa="iniciais"]) #btn-tela-cheia-global { top:max(6px,env(safe-area-inset-top));bottom:auto;translate:none; }
     }
     @media (prefers-reduced-motion:reduce) { #conta-gate .ini { transition:none; } }
     #conta-gate .ln { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; } #conta-gate .msg { min-height: 18px; font-size: 12.5px; color: #fca5a5; } #conta-gate .ok { color: #86efac; }
@@ -383,6 +454,10 @@ export function iniciarConta({ getSave, salvar, mostrarToast, chaveSave, resetar
           ${icon ? `<span class="ini-hab-icone" aria-hidden="true">${icon}</span>` : ''}${esc(h.nome)}</button>`;
       }).join('')}</div><div class="ini-hab-ficha" aria-live="polite"></div>` : '';
   }
+  function revelarPreviaSePreciso(painel) {
+    const miolo = painel?.closest('.ini-miolo');
+    if (miolo && miolo.scrollHeight > miolo.clientHeight) painel.scrollIntoView({ block: 'nearest' });
+  }
   function mostrarPreviaHabilidade(id) {
     const h = habilidadesDaEscolhaInicial(escolhido).find((h) => h.id === id);
     const ficha = gate.querySelector('.ini-hab-ficha');
@@ -392,8 +467,8 @@ export function iniciarConta({ getSave, salvar, mostrarToast, chaveSave, resetar
     ficha.innerHTML = `<div><h3>${esc(h.nome)}</h3><p>${esc(h.tipo)} · ${esc(h.alvo)} · Recarga: ${esc(h.recarga)}</p>
       ${h.efeitos.length ? `<p>${h.efeitos.map(esc).join(' · ')}</p>` : ''}</div>${h.clip
       ? `<figure class="ini-demonstracao"><video src="../../../${esc(h.clip)}" aria-label="Efeito visual de ${esc(h.nome)}" preload="metadata" muted playsinline ${reduzir ? '' : 'autoplay'}></video>
-        <button type="button" data-ini-rever>Reproduzir efeito</button></figure>` : ''}`;
-    if (ficha.closest('.ini-miolo')) ficha.scrollIntoView({ block: 'nearest' });
+        <button type="button" data-ini-rever aria-label="Reproduzir efeito" title="Reproduzir efeito"><span aria-hidden="true">► Rever</span></button></figure>` : ''}`;
+    revelarPreviaSePreciso(ficha);
   }
   gate.addEventListener('error', (e) => {
     const video = e.target;
@@ -447,7 +522,8 @@ export function iniciarConta({ getSave, salvar, mostrarToast, chaveSave, resetar
     cg.dataset.etapa = 'iniciais';
     cg.innerHTML = `<header class="ini-cabeca"><p class="ini-pre">Confusion Waves · Primeira jornada</p><h1>Escolha seu inicial</h1>
       <p class="sub">Compare os três Oníricos e escolha o primeiro companheiro da sua equipe.</p></header>
-      <div class="ini-miolo">${cartoes()}<section class="ini-previa" aria-label="Prévia de habilidades" hidden></section></div>
+      <div class="ini-miolo">${cartoes()}<section class="ini-previa" aria-label="Prévia de habilidades" hidden></section>
+        <div class="ini-previa-vazia" aria-hidden="true">Toque em um Onírico para ver suas habilidades.</div></div>
       <div class="ini-rodape"><p class="ini-resumo" role="status">Selecione um Onírico para liberar a confirmação.</p>
         <button class="btn-pri" data-acao="${esc(acao)}" data-confirmar-escolha ${indicador} disabled>Começar jornada</button></div><p class="msg" role="status"></p>`;
   }
@@ -577,7 +653,7 @@ export function iniciarConta({ getSave, salvar, mostrarToast, chaveSave, resetar
       if (confirmar) { confirmar.disabled = false; confirmar.textContent = `Começar com ${l.especie}`; }
       if (resumo) resumo.textContent = `${l.especie} · ${l.elemento} · ${l.classe}. ${destaqueDaEscolhaInicial(l.especie)?.papel || ''}`.trim();
       desenharPreviaInicial();
-      gate.querySelector('.ini-miolo .ini-previa')?.scrollIntoView({ block: 'nearest' });
+      revelarPreviaSePreciso(gate.querySelector('.ini-miolo .ini-previa'));
       msg('');
       return;
     }

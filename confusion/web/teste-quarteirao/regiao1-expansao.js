@@ -2305,7 +2305,8 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     if (painel === 'formacao' && (d.formVaga !== undefined || d.formRemover !== undefined || d.formUid)) { tocarFormacao(d); return; }
     if (!destinoCampanhaAtivo(d.descIr) || (!CAMPANHA_PRINCIPAL_ATIVA && d.reinos)) return;
     const etapa = etapaTutorialInterativo(save());
-    if (painel === 'descanso' && etapa && (d.descIr || d.descPop !== undefined || d.descFicha)) {
+    // A trilha continua obrigatória, mas ajustes de volume e acessibilidade ficam disponíveis.
+    if (painel === 'descanso' && etapa && d.descIr !== 'config' && (d.descIr || d.descPop !== undefined || d.descFicha)) {
       const instrucao = instrucaoTutorialInterativo(etapa);
       if (d.descIr !== instrucao.destino) {
         mostrarToast(instrucao.texto);
