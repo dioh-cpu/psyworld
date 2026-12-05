@@ -33,6 +33,8 @@ const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 
 const CSS_IDLE_HUNTS = `
 #modal-idle-hunts .ih-card { display:flex; flex-direction:column; gap:8px; height:100%; box-sizing:border-box; }
+/* O cabeçalho (título, moedas, Refúgio) não encolhe: em celular deitado ele cobria as abas de capítulo. */
+#modal-idle-hunts .ih-card > .modal-head { flex:none; }
 #modal-idle-hunts .ih-sub { font-size:12px; color:#d6dbe4; margin:0; line-height:1.35; }
 #modal-idle-hunts .ih-caps { display:flex; gap:6px; overflow-x:auto; padding-bottom:4px; flex:none; }
 #modal-idle-hunts .ih-cap { flex:0 0 auto; padding:6px 10px; border-radius:10px; border:1px solid rgba(243,194,122,.35); background:#161d34; color:#fff3e7; font:700 11.5px system-ui; cursor:pointer; text-align:left; }

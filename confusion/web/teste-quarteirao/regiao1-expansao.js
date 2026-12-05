@@ -256,6 +256,8 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     #modal-exp .inv-tutorial .inv-acoes { order: -1; }
     #modal-exp .inv-tutorial-acao { position: sticky; top: 42px; z-index: 20; display: flex; align-items: center; justify-content: space-between; gap: 8px; max-width: 1080px; margin: 6px auto; padding: 6px 8px; box-sizing: border-box; background: #142033; border: 1px solid #facc15; border-radius: 9px; font-size: 12px; }
     #modal-exp .inv-tutorial-acao button { flex-shrink: 0; min-height: 44px; }
+    /* Até 900px o botão de tela cheia fica no topo à direita; o CTA do tutorial não pode ficar por baixo dele. */
+    @media (max-width: 900px) { #modal-exp .inv-tutorial-acao { padding-inline-end: calc(52px + env(safe-area-inset-right, 0px)); } }
     @media (orientation: portrait) and (max-width: 600px) {
       #modal-exp .inv-tutorial .inv-grid { grid-template-columns: minmax(0, 1fr); }
       #modal-exp .inv-tutorial .inv-rail { flex-direction: row; }
