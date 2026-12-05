@@ -326,6 +326,20 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     #modal-exp .ref-cena { position: relative; flex: 1 1 auto; min-height: 0; width: 100%; height: 100%; background: url('../../../assets/confusion/interface/descanso-v1/refugio-floresta-lilas.jpg') center / cover no-repeat, url('../../../assets/confusion/interface/descanso-v1/sala.webp') center 55% / cover no-repeat; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between; }
     #modal-exp .ref-cena::before { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(16,9,24,.46) 0%, rgba(16,9,24,0) 24%, rgba(16,9,24,0) 68%, rgba(12,7,18,.78) 100%); pointer-events: none; z-index: 1; }
     #modal-exp .ref-topo { position: relative; z-index: 8; display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; padding: 10px 54px 4px 12px; }
+    #modal-exp .ref-cena:has(.ref-olho) .ref-topo { padding-right: 104px; }
+    #modal-exp .ref-olho { position: absolute; top: 5px; right: 52px; z-index: 24; width: 44px; height: 44px; display: grid; place-items: center; border: 1px solid #dac1f1a6; border-radius: 50%; background: #201c36e6; color: #f7edff; cursor: pointer; }
+    #modal-exp .ref-olho:focus-visible { outline: 2px solid #fff0ff; outline-offset: 2px; }
+    #modal-exp .ref-olho svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+    #modal-exp .ref-olho .ref-olho-risco { display: none; }
+    #modal-exp.ref-sem-hud .ref-olho { right: 10px; background: #15152b80; }
+    #modal-exp.ref-sem-hud .ref-olho-risco { display: block; }
+    #modal-exp.ref-sem-hud .modo-refugio > .modal-head,
+    #modal-exp.ref-sem-hud .ref-cena::before,
+    #modal-exp.ref-sem-hud .ref-cena > :not(.ref-olho):not(.ref-video) { display: none !important; }
+    body:has(#modal-exp.aberto.ref-sem-hud) :is(#btn-tela-cheia-global, #estado-tela-cheia) { display: none !important; }
+    @media (orientation: landscape) and (max-height: 440px) {
+      #modal-exp .ref-cena { background-position: center top, center 55%; }
+    }
     #modal-exp .ref-perfil { display: flex; align-items: center; gap: 8px; background: rgba(24,14,34,.82); border: 1px solid rgba(243,194,122,.45); border-radius: 999px; padding: 3px 12px 3px 4px; color: #fff3e7; cursor: pointer; text-align: left; }
     #modal-exp .ref-perfil img { width: 36px; height: 36px; border-radius: 50%; object-fit: cover; border: 1.5px solid #f3c27a; background: #1e1129; }
     #modal-exp .ref-perfil b { display: block; font-size: 12.5px; line-height: 1.15; color: #fde68a; }
@@ -962,19 +976,18 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       </button>`;
     }).join('');
 
+    const olhoDisponivel = !etapaTutorialInterativo(s) && !idle.campanhaMini?.tutorialSecundariasPendente;
     let popHtml = '';
-    if (descPop === 'batalhas') {
+    if (descPop === 'idle') {
       const modosBat = [
-        { acao: 'torres', ico: 'torre.png', tit: 'Torres' },
-        { acao: 'calaboucos', ico: 'calabouco.png', tit: 'Calabouços' },
+        { acao: 'idle', ico: 'idle.png', tit: !CAMPANHA_PRINCIPAL_ATIVA ? 'Caçadas AFK' : autoOn ? 'Idle (Auto ON)' : 'Ativar Idle' },
         { acao: 'atlas', ico: 'cacas.png', tit: CAMPANHA_PRINCIPAL_ATIVA ? 'Atlas de Caça' : 'Onde caçar?' },
-        { acao: 'idle', ico: 'idle.png', tit: !CAMPANHA_PRINCIPAL_ATIVA ? 'Idle em tempo real' : autoOn ? 'Idle (Auto ON)' : 'Ativar Idle' },
         ...(cacadasOn ? [{ acao: 'cacadas', ico: 'batalhas.png', tit: 'Caçadas & Chefes' }] : []),
         ...(hwOn ? [{ acao: 'torre', ico: 'torre.png', tit: 'Torre Halloween' }] : []),
         ...(cronicasOn ? [{ acao: 'cronicas', ico: 'cronicas.png', tit: 'Crônicas & H×V' }] : []),
       ];
-      popHtml = `<div class="ref-pop"><h5><span>⚔️ Modos de Batalha</span><button class="btn-sec" data-desc-pop="" style="padding:2px 7px;font-size:11px">✕</button></h5>
-        <div class="ref-pop-grid">${modosBat.map((b) => `<button class="ref-pop-btn" data-desc-ir="${b.acao}"><img src="${DESCANSO_V1(`icones/${b.ico}`)}" alt=""><span>${esc(b.tit)}</span></button>`).join('')}</div></div>`;
+      popHtml = `<section class="ref-pop topo" aria-label="Atalhos de Idle"><h5><span>Idle e caçadas</span><button class="btn-sec" type="button" aria-label="Fechar Idle" data-desc-pop="" style="padding:2px 7px;font-size:11px">✕</button></h5>
+        <div class="ref-pop-grid">${modosBat.map((b) => `<button class="ref-pop-btn" data-desc-ir="${b.acao}"><img src="${DESCANSO_V1(`icones/${b.ico}`)}" alt=""><span>${esc(b.tit)}</span></button>`).join('')}</div></section>`;
     } else if (descPop === 'missoes') {
       popHtml = `<section class="ref-pop ref-guia-missoes" aria-label="Guia de missões">
         <h5><span>Não sabe por onde continuar?</span><button type="button" class="btn-sec" aria-label="Fechar guia de missões" data-desc-pop="" style="padding:2px 7px;font-size:11px">✕</button></h5>
@@ -999,6 +1012,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     }
 
     return `<div class="ref-cena" data-refugio="1">
+      ${olhoDisponivel ? '<button type="button" class="ref-olho" data-ref-olho aria-pressed="false" aria-label="Ocultar interface" title="Ocultar interface"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.7-6 10-6 10 6 10 6-3.7 6-10 6-10-6-10-6Z"/><circle cx="12" cy="12" r="2.55"/><path class="ref-olho-risco" d="M4 3.5 20 20.5"/></svg></button>' : ''}
       <div class="ref-topo">
         <button class="ref-perfil" data-desc-ir="mochila" title="Abrir Domador e Mochila">
           <img src="${DESCANSO_V1('avatar-azazel.webp')}" alt="${esc(nomeJogador)}">
@@ -1017,6 +1031,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
         <button data-desc-ir="calaboucos"><img src="${DESCANSO_V1('icones/calabouco.png')}" alt=""><span>Calabouços</span></button>
         <button type="button" data-desc-pop="${descPop === 'missoes' ? '' : 'missoes'}" data-ref-guia-missoes aria-expanded="${descPop === 'missoes'}"${marcaAcaoPronta(a.marcos || a.secundarias, "Missão ou recompensa disponível")}><img src="${DESCANSO_V1('icones/missoes.png')}" alt=""><span>Missões</span></button>
         <button data-desc-ir="eventos"${marcaAcaoPronta(hwOn ? a.halloween : premiosPasse > 0)}><img src="${DESCANSO_V1('icones/eventos.png')}" alt=""><span>Eventos</span></button>
+        <button type="button" data-ref-menu-idle data-desc-pop="${descPop === 'idle' ? '' : 'idle'}" aria-expanded="${descPop === 'idle'}"><img src="${DESCANSO_V1('icones/idle.png')}" alt=""><span>${CAMPANHA_PRINCIPAL_ATIVA && autoOn ? 'Idle ON' : 'Idle'}</span></button>
       </div>
       <button class="ref-passe" data-desc-ir="passe"${marcaAcaoPronta(premiosPasse > 0, "Recompensa do Passe pronta para resgatar")}>
         <small>Passe da Temporada</small>
@@ -1035,11 +1050,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
           <button class="ref-dock ${guildaOn ? '' : 'bloqueado'}" data-desc-ir="guilda" title="${guildaOn ? 'Abrir Guilda dos Aventureiros' : 'Vença a fase 1-1 da Campanha Mini para abrir a Guilda'}"><img src="${DESCANSO_V1('icones/guilda.png')}" alt=""><span>Guilda</span></button>
           <button class="ref-dock" data-desc-ir="mochila"><img src="${DESCANSO_V1('icones/mochila.png')}" alt=""><span>Mochila</span></button>
         </div>
-        <div class="ref-grupo">
-          <button class="ref-dock ${autoOn ? 'ativo-on' : ''}" data-desc-ir="idle"><img src="${DESCANSO_V1('icones/idle.png')}" alt=""><span>${CAMPANHA_PRINCIPAL_ATIVA && autoOn ? 'Idle ON' : 'Idle'}</span></button>
-          <button class="ref-dock ${descPop === 'batalhas' ? 'destaque' : ''}" data-desc-pop="${descPop === 'batalhas' ? '' : 'batalhas'}"><img src="${DESCANSO_V1('icones/batalhas.png')}" alt=""><span>Batalhas</span></button>
-          ${CAMPANHA_PRINCIPAL_ATIVA ? `<button class="ref-dock pri" data-desc-ir="campanha"><img src="${DESCANSO_V1('icones/campanha.png')}" alt=""><span>Campanha</span></button>` : ''}
-        </div>
+        ${CAMPANHA_PRINCIPAL_ATIVA ? `<div class="ref-grupo"><button class="ref-dock pri" data-desc-ir="campanha"><img src="${DESCANSO_V1('icones/campanha.png')}" alt=""><span>Campanha</span></button></div>` : ''}
       </div>
     </div>`;
   }
@@ -1953,6 +1964,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     observadorRefugio?.disconnect();
     observadorRefugio = null;
     $('#exp-corpo').innerHTML = h;
+    if (modal.classList.contains('ref-sem-hud')) alternarHudRefugio(painel === 'descanso');
     if (save().idle?.campanhaMini?.tutorialSecundariasPendente) {
       if (painel === 'descanso') marcarAlvoTutorial(modal, descPop === 'missoes' ? '[data-desc-missoes="1"]' : '[data-ref-guia-missoes]');
       if (painel === 'missoes' && aba !== 1) marcarAlvoTutorial(modal, '[data-aba="1"]');
@@ -2146,8 +2158,37 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     assegurarFichaTutorialVisivel();
     modal.querySelector(`[data-eq-filtro="${chave}"]`)?.focus({ preventScroll: true });
   });
+  function alternarHudRefugio(ocultar, focar = false) {
+    const olho = $('[data-ref-olho]');
+    const oculto = Boolean(olho && ocultar);
+    modal.classList.toggle('ref-sem-hud', oculto);
+    if (!olho) return;
+    const rotulo = oculto ? 'Mostrar interface' : 'Ocultar interface';
+    olho.setAttribute('aria-pressed', String(oculto));
+    olho.setAttribute('aria-label', rotulo);
+    olho.title = rotulo;
+    if (focar) olho.focus({ preventScroll: true });
+  }
+  window.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || painel !== 'descanso' || !modal.classList.contains('aberto')) return;
+    if (modal.classList.contains('ref-sem-hud')) {
+      e.preventDefault();
+      e.stopPropagation();
+      alternarHudRefugio(false, true);
+    } else if (descPop === 'idle') {
+      e.preventDefault();
+      e.stopPropagation();
+      descPop = null;
+      render();
+      $('[data-ref-menu-idle]')?.focus({ preventScroll: true });
+    }
+  }, true);
   modal.addEventListener('click', (e) => {
     const t = e.target.closest('button'); if (!t) return; const d = t.dataset;
+    if (painel === 'descanso' && d.refOlho !== undefined) {
+      alternarHudRefugio(!modal.classList.contains('ref-sem-hud'), true);
+      return;
+    }
     if (painel === 'formacao' && d.formLimpar !== undefined) { limparFiltrosFormacao(); return; }
     if (painel === 'formacao' && d.formDetalhes) { abrirDetalhesFormacao(d.formDetalhes); return; }
     if (painel === 'formacao' && (d.formFecharOpcoes || d.formPedirExclusao || d.formAuto || d.formSalvarPreset || d.formAplicar || d.formExcluir)) { tocarOpcoesFormacao(t); return; }
@@ -2260,9 +2301,11 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     }
     if (d.descPop !== undefined) {
       const guiaMissoes = descPop === 'missoes' || d.descPop === 'missoes';
+      const menuIdle = descPop === 'idle' || d.descPop === 'idle';
       descPop = d.descPop || null;
       render();
       if (guiaMissoes) modal.querySelector(descPop === 'missoes' ? '[data-desc-missoes="2"]' : '[data-ref-guia-missoes]')?.focus({ preventScroll: true });
+      if (menuIdle) modal.querySelector(descPop === 'idle' ? '.ref-pop [data-desc-ir="idle"]' : '[data-ref-menu-idle]')?.focus({ preventScroll: true });
       return;
     }
     if (d.invComprarTicket !== undefined) {
