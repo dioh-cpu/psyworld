@@ -173,7 +173,7 @@ test('Iniciais mantêm T4 em todas as formas, evolução por 10/30 Fragmentos de
   assert.equal(e2.saldoRestante, 0);
   assert.equal(arvoreEvolucaoDe(ini, s).proxima, null);
 
-  // Penumbrio → Noctarn permanece bloqueada (Noctarn exclusivo de banner T4)
+  // Penumbrio → Noctarn permanece bloqueada antes do capítulo 4
   s.idle.equipe.push({ uid: 'pen1', especie: 'Penumbrio', nivel: 5, tier: 4, raridade: 4, estrelas: 1 });
   adicionarFragmentoSonho(s, 'trevas', 40);
   adicionarEssencia(s, 'trevas', 'menor', 20);

@@ -3,6 +3,7 @@
 import { ELEMENTOS } from '../core.js';
 import { LINHAS, linhaDaEspecie, ELEMENTO_DA_ESPECIE, ARTE_DA_ESPECIE } from '../species.js';
 import { REINOS } from '../reinos.js';
+import { capituloMiniConcluido } from './regiao1-mini-capitulos.js';
 import { xpTotal, estrelasDe } from './regiao1-progressao.js';
 
 let _ganchoMarcoEvolucao = null;
@@ -373,7 +374,7 @@ export function consultarEvolucaoForma(save, unidadeOuIdx, cfg = FRAGMENTOS_SONH
   let para = null;
   let arteNova = null;
   let linhagemInicial = false;
-  let bloqueada = false;
+  let capituloNecessario = null;
   let elemento = ELEMENTO_DA_ESPECIE[u.especie] || u.elemento || 'neutro';
 
   if (lin) {
@@ -384,13 +385,10 @@ export function consultarEvolucaoForma(save, unidadeOuIdx, cfg = FRAGMENTOS_SONH
     linhagemInicial = true;
     if (faseAtual < 3) {
       const alvoPara = formas[faseAtual];
-      if (u.especie === NOCTARN_REGRA.evolucaoBloqueadaDe && alvoPara === NOCTARN_REGRA.especie) {
-        bloqueada = true;
-      } else {
-        proximaFase = faseAtual + 1;
-        para = alvoPara;
-        arteNova = ARTE_DA_ESPECIE[para] || null;
-      }
+      proximaFase = faseAtual + 1;
+      para = alvoPara;
+      arteNova = ARTE_DA_ESPECIE[para] || null;
+      if (lin.id === 'noctarn' || lin.id === 'solarin') capituloNecessario = proximaFase === 2 ? 4 : 8;
     }
   } else if (reinoLin) {
     faseAtual = Math.max(1, Math.min(3, Math.floor(Number(u.formaFase ?? 1) || 1)));
@@ -423,9 +421,10 @@ export function consultarEvolucaoForma(save, unidadeOuIdx, cfg = FRAGMENTOS_SONH
   );
   const nivelMinimo = proximaFase ? (cfg.nivelPorFase?.[proximaFase] ?? cfg.nivelIniciaisPorFase?.[proximaFase] ?? 0) : 0;
   const nivelAtual = Math.max(1, Math.floor(Number(u?.nivel) || 1)), faltaNivel = Math.max(0, nivelMinimo - nivelAtual);
+  const bloqueada = Boolean(capituloNecessario && !capituloMiniConcluido(save, capituloNecessario));
   const podeEvoluir = Boolean(!bloqueada && custo != null && saldo >= custo && temEssencias && !faltaNivel);
   const motivo = bloqueada
-    ? NOCTARN_REGRA.bloqueioMotivo
+    ? `Conclua o capítulo ${capituloNecessario} da Campanha Mini para liberar a ${proximaFase}ª forma.`
     : !proximaFase
       ? (lin || reinoLin ? 'Este Onírico já está na 3ª forma.' : 'Esta espécie não possui evolução de forma.')
       : faltaNivel > 0
@@ -492,6 +491,7 @@ export function evoluirFormaPorFragmentos(
   frags[consulta.elemento] = saldoAntes - consulta.custo;
   const saldoDepois = frags[consulta.elemento];
 
+  if (consulta.de === 'Penumbrio' && consulta.para === 'Noctarn') u.evoluiuDePenumbrio = true;
   if (consulta.linhagemInicial) u.especie = consulta.para;
   u.formaFase = consulta.proximaFase;
   if (consulta.arteNova) u.arteForma = consulta.arteNova;
@@ -553,9 +553,6 @@ export const NOCTARN_REGRA = {
   formaBaseInicial: 'Penumbrio',
   elemento: 'trevas',
   tier: 4,
-  exclusivoBanner: true,
-  evolucaoBloqueadaDe: 'Penumbrio',
-  bloqueioMotivo: 'Noctarn é exclusivo de banners (Sombra/temáticos, T4) e não pode ser obtido evoluindo Penumbrio.',
   noBannerPermanente: false,
   elementosForaPermanente: ['trevas', 'sombra'],
   bannersPermitidos: ['sombra', 'tematico', 'evento'],
@@ -573,12 +570,13 @@ export function migrarInicialNoctarn(save) {
   const idle = save?.idle;
   if (!idle || !Array.isArray(idle.equipe)) return { migrou: false, migradoUid: null, copiasPreservadas: 0 };
   const eq = idle.equipe;
-  const idxMarcado = eq.findIndex((m) => m?.especie === 'Noctarn' && (m.inicial === true || m.uid === 'ini0') && !ehCopiaDeBanner(m));
+  const ehNoctarnLegado = (m) => m?.especie === 'Noctarn' && m.evoluiuDePenumbrio !== true && !ehCopiaDeBanner(m);
+  const idxMarcado = eq.findIndex((m) => ehNoctarnLegado(m) && (m.inicial === true || m.uid === 'ini0'));
   const idxConta = save.conta?.inicial === 'Noctarn'
-    ? eq.findIndex((m) => m?.especie === 'Noctarn' && !ehCopiaDeBanner(m))
+    ? eq.findIndex(ehNoctarnLegado)
     : -1;
   const codexNoctarn = idle.codex?.especies?.Noctarn;
-  const idxDefault = eq.findIndex((m, i) => i === 0 && m?.especie === 'Noctarn' && !ehCopiaDeBanner(m)
+  const idxDefault = eq.findIndex((m, i) => i === 0 && ehNoctarnLegado(m)
     && (m.uid === 'o0' || !m.uid) && (Number(m.nivel) || 0) >= 5
     && (codexNoctarn?.capturas || 0) > 0 && !(codexNoctarn?.abates > 0));
   const idx = idxMarcado >= 0 ? idxMarcado : idxConta >= 0 ? idxConta : idxDefault;

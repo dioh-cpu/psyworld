@@ -442,7 +442,7 @@ test('Noctarn e Sombra ficam fora do banner permanente (Adventurer); Noctarn é 
   const criadoHw = s.idle.equipe[s.idle.equipe.length - 1];
   assert.equal(criadoHw.origem, 'banner');
 
-  // Penumbrio não evolui para Noctarn (única fonte do Noctarn é banner), mas Noctarn de banner evolui para Noctarion (mesmo tier) no Nv.81
+  // Penumbrio ainda não pode evoluir sem o capítulo 4; Noctarn de banner também exige o capítulo 8 para a F3.
   s.idle.equipe = [
     criarUnidadeInicial('Penumbrio', { nivel: 41, uid: 'pen0', estrelas: 2 }),
     { especie: 'Noctarn', nivel: 81, xp: 2000, tier: 4, raridade: 4, estrelas: 2, forma: 'natural', origem: 'banner', fonteBanner: 'sombra', uid: 'noc_b' },
@@ -542,7 +542,7 @@ test('Percurso 2 (Save antigo): equipe → evolução → revanche 10m → retor
   assert.equal(idle.diarias.itens[0].id, 'dm_batalhas_3');
   assert.equal(migrarInicialNoctarn(s).migrou, false); // idempotente
 
-  // 2) Evolução por Fragmentos de Sonho + Essências: Penumbrio bloqueado de virar Noctarn; Noctarn de banner evolui 30/30 → Noctarion no tier original mantendo nível e estrelas
+  // 2) Evolução por Fragmentos de Sonho + Essências antes e depois de concluir o capítulo 8.
   adicionarFragmentoSonho(s, 'trevas', 30);
   adicionarEssencia(s, 'trevas', 'menor', 20);
   adicionarEssencia(s, 'trevas', 'media', 30);
@@ -553,6 +553,8 @@ test('Percurso 2 (Save antigo): equipe → evolução → revanche 10m → retor
   assert.equal(idle.equipe[0].especie, 'Penumbrio');
   assert.equal(saldoFragmentoSonho(s, 'trevas'), 30);
 
+  assert.equal(evoluirFormaPorFragmentos(s, 1).ok, false);
+  (s.idle.campanhaMini ||= {}).capitulosConcluidos = { 4: true, 8: true };
   const evNoc = evoluirFormaPorFragmentos(s, 1, { operacaoId: 'p2_ev_noc' });
   assert.equal(evNoc.ok, true);
   assert.equal(idle.equipe[1].especie, 'Noctarion');
@@ -886,6 +888,7 @@ test('Tier fixo em reload: Noctarn de banner T1 chega a Noctarion T1 e os aliase
   adicionarFragmentoSonho(r,'trevas',30);
   adicionarEssencia(r,'trevas','media',30);
   adicionarEssencia(r,'trevas','maior',10);
+  (r.idle.campanhaMini ||= {}).capitulosConcluidos = { 4: true, 8: true };
   const ev = evoluirFormaPorFragmentos(r,0);
   assert.equal(ev.ok,true);
   assert.equal(ev.tier,1);
