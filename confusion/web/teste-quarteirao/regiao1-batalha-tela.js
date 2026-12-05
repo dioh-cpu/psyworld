@@ -378,8 +378,14 @@ export { SUBSTITUTO_R1 }; // mesma tabela do catálogo (#59)
 export function formaDoEncontro(especie, nivel = 1, op = {}, regiao = 1) {
   const lin = LINHAS.find((l) => l.inicial === especie || l.atual === especie || l.evolucao === especie);
   if (lin) {
-    if (regiao <= 1) return { especie: SUBSTITUTO_R1[lin.id], substituido: especie, forma: null, arte: null };
     const formas = [lin.inicial, lin.atual, lin.evolucao];
+    if (op.especieFixa === true) {
+      // Calabouços selecionam uma espécie completa (ex.: Vaelirion), não
+      // uma linhagem a rebaixar pela faixa de nível da Região 1.
+      const forma = formas.indexOf(especie) + 1;
+      return { especie, forma, arte: op.arte || arteRaiz(especie), tier: forma === 3 ? 5 : null };
+    }
+    if (regiao <= 1) return { especie: SUBSTITUTO_R1[lin.id], substituido: especie, forma: null, arte: null };
     let i = typeof op.forma === 'number' ? op.forma - 1 : FASES.indexOf(op.forma); if (i < 0 || i > 2) i = formas.indexOf(especie);
     if (i === 2 && nivel < 41) i = 1;
     return { especie: formas[i], forma: i + 1, arte: op.arte || null, tier: i === 2 ? 5 : null };

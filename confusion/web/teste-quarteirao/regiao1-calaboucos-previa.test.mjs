@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { criarEstadoInicial } from './regiao1-estado.js';
-import { calaboucosDe, CALABOUCOS_POR_ID } from './regiao1-calaboucos-regras.js';
+import { calaboucosDe, CALABOUCOS_CATALOGO, CALABOUCOS_POR_ID } from './regiao1-calaboucos-regras.js';
+import { formaDoEncontro } from './regiao1-batalha-tela.js';
 import { enquadramentoRetratoCalabouco, previaInimigosCalabouco, renderizarPainelCalaboucos } from './regiao1-calaboucos-ui.js';
 
 test('Forja Rubra andar 3: a prévia conserva nome, nível, elemento e arte reais do combate', () => {
@@ -10,11 +11,46 @@ test('Forja Rubra andar 3: a prévia conserva nome, nível, elemento e arte reai
   const lista = previaInimigosCalabouco(dados.inimigos);
   assert.deepEqual(lista.map(({ nome, nivel, elemento, chefe }) => [nome, nivel, elemento, chefe]), [
     ['Salamandra-forja', 55, 'fogo', true],
-    ['Cobrabúfalo', 51, 'neutro', false],
+    ['Ignaraz', 51, 'fogo', false],
     ['Cerifogo', 51, 'fogo', false],
   ]);
   assert.match(lista[0].retrato, /estrategia\/reinos\/09\/chefe\.png$/);
   assert.ok(lista.every(({ retrato }) => retrato));
+});
+
+test('Gruta das Marés 1: os dois guardas de Água mantêm o nome e o retrato da forma cadastrada', () => {
+  const configurados = CALABOUCOS_POR_ID['gruta-mares'].niveis[0].inimigos;
+  const lista = previaInimigosCalabouco(configurados);
+  assert.deepEqual(lista.map(({ nome, nivel, elemento }) => [nome, nivel, elemento]), [
+    ['Leviatã de coral', 19, 'agua'],
+    ['Gotalume', 15, 'agua'],
+    ['Vaelirion', 15, 'agua'],
+  ]);
+  assert.match(lista[0].retrato, /reinos\/04\/chefe\.png$/);
+  assert.match(lista[1].retrato, /gotalume[^/]*\.png$/i);
+  assert.match(lista[2].retrato, /vaelirion[^/]*\.png$/i);
+  for (const [especie, nivel, , op] of configurados.slice(1)) {
+    assert.equal(formaDoEncontro(especie, nivel, op, 1).especie, especie, 'mesmo resolvedor da arena');
+  }
+  assert.equal(formaDoEncontro('Vaelirion', 15, configurados[2][3], 1).forma, 3);
+  assert.equal(formaDoEncontro('Vaelirion', 15, {}, 1).especie, 'Tatuveludo', 'mapa ainda substitui os iniciais');
+  assert.equal(formaDoEncontro('Vaelirion', 15, {}, 2).especie, 'Vaelith', 'região 2 ainda restringe a F3 abaixo do nível 41');
+});
+
+test('Todos os andares preservam o elenco temático e o nível configurado', () => {
+  for (const cal of CALABOUCOS_CATALOGO) {
+    for (const { inimigos } of cal.niveis) {
+      const renderizados = previaInimigosCalabouco(inimigos);
+      assert.deepEqual(renderizados.map(({ nome, nivel, elemento }) => [nome, nivel, elemento]),
+        inimigos.map(([especie, nivel, elemento, op]) => [op.nome || especie, nivel, elemento]), cal.nome);
+      for (const [i, [especie, nivel, elemento, op]] of inimigos.entries()) {
+        const arena = formaDoEncontro(especie, nivel, op, 1);
+        assert.equal(arena.especie, especie, cal.nome);
+        assert.ok(!arena.substituido && cal.elementos.includes(elemento), cal.nome);
+        assert.ok(renderizados[i].retrato, cal.nome);
+      }
+    }
+  }
 });
 
 test('Calabouços: preview só após desbloquear o andar, sem mudar saldo nem sorteios', () => {

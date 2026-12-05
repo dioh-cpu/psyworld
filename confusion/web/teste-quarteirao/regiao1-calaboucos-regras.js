@@ -140,10 +140,13 @@ function montarInimigosCalabouco(def, nivelNum) {
   const pool = Object.entries(ELEMENTO_DA_ESPECIE).filter(([, el]) => def.elementos.includes(el));
   const e1 = pool[nivelNum % pool.length] || ['Brasinha', def.elementos[0]];
   const e2 = pool[(nivelNum + 1) % pool.length] || e1;
+  // O elenco temático é escolhido acima; não aplique aqui as trocas de
+  // espécie por região/nível usadas na campanha e nos encontros de mapa.
+  const guarda = { especieFixa: true, forma: nivel <= 40 ? 1 : nivel <= 80 ? 2 : 3 };
   return [
-    [def.chefe, nivel + 4, def.elementos[0], { chefe: true, nome: def.chefe, bonus: { hp: 2.1, atk: 0.25, def: 0.2 }, ...(def.arteChefe ? { arte: def.arteChefe } : {}) }],
-    [e1[0], nivel, e1[1], { forma: nivel <= 40 ? 1 : nivel <= 80 ? 2 : 3 }],
-    [e2[0], nivel, e2[1], { forma: nivel <= 40 ? 1 : nivel <= 80 ? 2 : 3 }],
+    [def.chefe, nivel + 4, def.elementos[0], { especieFixa: true, chefe: true, nome: def.chefe, bonus: { hp: 2.1, atk: 0.25, def: 0.2 }, ...(def.arteChefe ? { arte: def.arteChefe } : {}) }],
+    [e1[0], nivel, e1[1], { ...guarda }],
+    [e2[0], nivel, e2[1], { ...guarda }],
   ];
 }
 
