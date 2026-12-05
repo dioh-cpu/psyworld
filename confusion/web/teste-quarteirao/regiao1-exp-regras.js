@@ -178,13 +178,13 @@ export function saldoTicketsBanner(save, tipo) {
   return (Number(e?.[carteira]) || 0) + (tipo === 'permanente' ? 0 : Number(e?.ticketsPorBanner?.[tipo]) || 0);
 }
 
-export function comprarPacoteBanner(save, tipo = 'permanente', quantidade = 10) {
+export function comprarPacoteBanner(save, tipo = 'permanente', quantidade = 10, opcoes = {}) {
   const cfg = Object.hasOwn(CATALOGO_BANNERS, tipo) ? CATALOGO_BANNERS[tipo] : null;
   if (!cfg) return { ok: false, motivo: 'Tipo de banner inválido.' };
   if (!Number.isInteger(quantidade) || quantidade < 1 || quantidade > 10) {
     return { ok: false, motivo: 'Escolha de 1 a 10 tickets.' };
   }
-  if (tipo === 'tematico') return comprarPacoteHalloween(save, true, quantidade);
+  if (tipo === 'tematico') return comprarPacoteHalloween(save, true, quantidade, opcoes);
   const custoDiamantes = cfg.custoUnitario * quantidade;
   if ((save.recompensas?.diamantes || 0) < custoDiamantes) {
     return { ok: false, motivo: `Faltam diamantes (${custoDiamantes}💎 para ${quantidade} ticket(s)).` };
