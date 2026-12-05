@@ -331,7 +331,11 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     #modal-exp .ref-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 66% 36%; pointer-events: none; visibility: hidden; }
     #modal-exp .ref-cena.ref-cinematica-pronta > .ref-video { visibility: visible; }
     #modal-exp .ref-som { position: absolute; top: 54px; right: 10px; z-index: 24; min-height: 44px; padding: 0 12px; border: 1px solid #dac1f1a6; border-radius: 15px; background: #201c36e6; color: #f7edff; cursor: pointer; font: inherit; font-size: 12px; }
-    #modal-exp .ref-som[hidden] { display: none; }
+    #modal-exp .ref-som[hidden],
+    #modal-exp.aberto .ref-cena:has(.ref-pop) > .ref-som { display: none; }
+    body:has(#modal-exp.aberto .ref-cena .ref-pop) :is(#btn-tela-cheia-global, #estado-tela-cheia) {
+      display: none !important;
+    }
     #modal-exp .ref-som:focus-visible { outline: 2px solid #fff0ff; outline-offset: 2px; }
     #modal-exp .ref-olho { position: absolute; top: 5px; right: 52px; z-index: 24; width: 44px; height: 44px; display: grid; place-items: center; border: 1px solid #dac1f1a6; border-radius: 50%; background: #201c36e6; color: #f7edff; cursor: pointer; }
     #modal-exp .ref-olho:focus-visible { outline: 2px solid #fff0ff; outline-offset: 2px; }
