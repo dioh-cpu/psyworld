@@ -5,14 +5,14 @@ import { garantirEstadoIdle, chocarPrimeiroOvo } from './regiao1-idle.js';
 import { rolarMutacao, efeitosMutacao, MUTACAO_CFG } from './regiao1-mutacao-regras.js';
 import { bonusCombateIndividuo, evoluirEstrela, fragmentosMiticosDe } from './regiao1-progressao.js';
 import { criarUnidade } from './regiao1-estrategia-regras.js';
-import { FUSAO_CFG, candidatosFusao, gruposFusao, fundir, motivoBloqueioIngrediente } from './regiao1-fusao-regras.js';
+import { FUSAO_CFG, candidatosFusao, planoFusao, elementosFusao, temIngredientesFusao, fundir, motivoBloqueioIngrediente } from './regiao1-fusao-regras.js';
 import {
   TORRE_ESTRELAS_CATALOGO, torreEstrelasLiberada, iniciarAndarTorreEstrelas, concluirAndarTorreEstrelas,
   tentativasRestantesTorreEstrelas, TORRE_ESTRELAS_CFG,
 } from './regiao1-torre-estrelas-regras.js';
-import { poolBanner } from './regiao1-exp-regras.js';
-import { ELEMENTO_DA_ESPECIE } from '../species.js';
-import { renderTorreEstrelas, renderFusao, tratarCliqueTorreEstrelas } from './regiao1-torre-estrelas-ui.js';
+import { renderTorreEstrelas, renderFusao } from './regiao1-torre-estrelas-ui.js';
+
+import { renderizarPainelTorres, tratarCliqueTorres } from './regiao1-torres-ui.js';
 
 const seq = (...v) => { let i = 0; return () => v[i++ % v.length]; };
 const novoSave = () => { const s = criarEstadoInicial(); garantirEstadoIdle(s); s.recompensas = { gold: 0, diamantes: 0, xp: 0 }; s.idle.formacao = [s.idle.equipe[0].uid, null, null, null]; return s; };
@@ -57,47 +57,65 @@ test('ovos: Reprodução carrega a mutação; os demais rolam a chance de ovo ao
   assert.equal(r2.onirico.mutacao, 'corrupcao');
 });
 
-test('fusão: pool do mesmo elemento e tier, a própria espécie sempre entra, nunca ganha elemento', () => {
-  const pool = poolBanner();
-  const t1 = pool.find((p) => p.tier === 1 && p.elemento === 'agua');
-  const cand = candidatosFusao(t1.especie, 1);
-  assert.ok(cand.includes(t1.especie));
-  assert.ok(cand.length > 1);
-  for (const n of cand) {
-    const p = pool.find((x) => x.especie === n);
-    assert.equal(p.tier, 1);
-    assert.ok([p.elemento, p.elementoSecundario].includes(ELEMENTO_DA_ESPECIE[t1.especie]));
+const mistos = () => [copia('Manguito', 3, 0), copia('Mentinho', 1, 1), copia('Hortinha', 4, 2), copia('Musguito', 1, 3)];
+
+test('fusão: cruza tipagens, prefere espécie diferente e mantém o elemento se faltar tier no pool', () => {
+  const ingredientes = mistos();
+  const p = planoFusao(ingredientes);
+  assert.equal(p.elemento, 'planta'); // Hortinha é Água/Planta
+  assert.equal(p.tierBase, 4);
+  assert.equal(p.custo, 100000);
+  for (const n of [...p.candidatosBase, ...p.candidatosT5]) {
+    assert.ok(elementosFusao(n).includes('planta'));
+    assert.ok(!ingredientes.some((m) => m.especie === n));
   }
-  // T5 só dá T5 e, sem outro T5 do elemento, devolve a mesma espécie
-  assert.deepEqual(candidatosFusao('Ignaraz', 5), ['Ignaraz']);
+  const semPool = [copia('Solarin', 3, 0)];
+  assert.deepEqual(candidatosFusao('luz', 5, semPool), ['Solarin']);
+  assert.equal(planoFusao([...ingredientes.slice(0, 3), copia('Brasinha', 1, 3)]), null);
   assert.deepEqual(FUSAO_CFG.ouroPorTier, { 1: 5000, 2: 20000, 3: 50000, 4: 100000, 5: 200000 });
 });
 
-test('fusão: consome 4 cópias e ouro, gera Nv.1 do mesmo tier e rola mutação só quando repete', () => {
-  const pool = poolBanner();
-  const alvo = pool.find((p) => p.tier === 3 && candidatosFusao(p.especie, 3).length > 1);
+test('fusão: T5 e Shiny têm sorteios independentes, com fronteiras exatas e custo do maior tier', () => {
+  for (const [t5, shiny, tierEsperado, shinyEsperado] of [[0.0199,0.0099,5,true],[0.02,0.0099,4,true],[0.0199,0.01,5,false],[0.02,0.01,4,false]]) {
+    const s = novoSave();
+    const ingredientes = mistos();
+    s.recompensas.gold = 100001;
+    s.idle.equipe.push(...ingredientes);
+    s.idle.reliquias = { equipadas: { [ingredientes[0].uid]: { coroa: 'r1' }, outro: { coroa: 'r2' } } };
+    const r = fundir(s, ingredientes.map((m) => m.uid), seq(t5, 0.1, shiny));
+    assert.equal(r.ok, true);
+    assert.equal(r.onirico.tier, tierEsperado);
+    assert.equal(r.onirico.nivel, 1);
+    assert.equal(r.shiny, shinyEsperado);
+    assert.ok(elementosFusao(r.onirico.especie).includes('planta'));
+    assert.equal(s.recompensas.gold, 1);
+    assert.equal(s.idle.equipe.length, 2);
+    assert.deepEqual(s.idle.reliquias.equipadas, { outro: { coroa: 'r2' } });
+  }
+});
+
+test('fusão: quatro T5 não garantem T5; espécie repetida de elemento sem pool ainda pode sofrer mutação', () => {
   const s = novoSave();
-  s.recompensas.gold = 60000;
-  s.idle.equipe.push(...[0, 1, 2, 3, 4].map((i) => copia(alvo.especie, 3, i)));
-  const grupos = gruposFusao(s);
-  const g = grupos.find((x) => x.especie === alvo.especie);
-  assert.equal(g.qtd, 5);
-  assert.deepEqual(g.sugeridos, [0, 1, 2, 3].map((i) => `c_${alvo.especie}_${i}`));
-  const cand = candidatosFusao(alvo.especie, 3);
-  const idxMesma = cand.indexOf(alvo.especie);
-  const r = fundir(s, g.sugeridos, seq((idxMesma + 0.5) / cand.length, 0.05, 0.9));
-  assert.equal(r.shiny, false);
-  assert.equal(r.ok, true);
-  assert.equal(r.repetiu, true);
-  assert.equal(r.mutacao, 'corrupcao');
-  assert.equal(r.onirico.tier, 3);
-  assert.equal(r.onirico.nivel, 1);
-  assert.equal(s.recompensas.gold, 10000);
-  assert.equal(s.idle.equipe.filter((m) => m.especie === alvo.especie && m.origem === 'banner').length, 1);
-  // Sem ouro suficiente para outra fusão T3
-  s.idle.equipe.push(...[5, 6, 7].map((i) => copia(alvo.especie, 3, i)));
-  const g2 = gruposFusao(s).find((x) => x.especie === alvo.especie);
-  assert.equal(fundir(s, g2.sugeridos).ok, false);
+  const ingredientes = [0, 1, 2, 3].map((i) => copia('Solarin', 5, i));
+  s.recompensas.gold = 200000;
+  s.idle.equipe.push(...ingredientes);
+  const r = fundir(s, ingredientes.map((m) => m.uid), seq(0.02, 0.5, 0.0099, 0.05));
+  assert.deepEqual([r.ok, r.onirico.especie, r.onirico.tier, r.mutacao, r.shiny], [true, 'Solarin', 4, 'corrupcao', true]);
+});
+
+test('fusão: falhas não consomem ouro, ingredientes nem sorteios', () => {
+  const s = novoSave();
+  const ingredientes = mistos();
+  s.recompensas.gold = 99999;
+  s.idle.equipe.push(...ingredientes, copia('Brasinha', 1, 3));
+  const snapshot = structuredClone(s);
+  const ids = ingredientes.map((m) => m.uid);
+  const naoRolar = () => assert.fail('falha de validação não deve sortear');
+  assert.match(fundir(s, ids, naoRolar).motivo, /Falta ouro/);
+  assert.match(fundir(s, [...ids.slice(0, 3), 'c_Brasinha_3'], naoRolar).motivo, /elemento em comum/);
+  assert.match(fundir(s, [...ids, ids[0]], naoRolar).motivo, /exatamente/);
+  assert.deepEqual(s, snapshot);
+  assert.equal(temIngredientesFusao(s), true);
 });
 
 test('fusão: bloqueia formação ativa, inicial, estrelas acima de 1 e exclusivos de Halloween/Passe', () => {
@@ -113,7 +131,7 @@ test('fusão: bloqueia formação ativa, inicial, estrelas acima de 1 e exclusiv
   assert.match(motivoBloqueioIngrediente(s, livre), /formação/);
 });
 
-test('Torre de Estrelas: 5 torres de 20 andares, T4 após cap. 1, T5 após cap. 8, 5 tentativas por dia', () => {
+test('Torre de Estrelas: 5 torres de 20 andares, T4 após cap. 1, T5 após cap. 8, limite diário de vitórias', () => {
   assert.equal(TORRE_ESTRELAS_CATALOGO.length, 5);
   assert.ok(TORRE_ESTRELAS_CATALOGO.every((t) => t.andares.length === 20));
   assert.ok(TORRE_ESTRELAS_CATALOGO[4].andares[0].nivel > TORRE_ESTRELAS_CATALOGO[0].andares[19].nivel);
@@ -138,14 +156,14 @@ test('Torre de Estrelas: 5 torres de 20 andares, T4 após cap. 1, T5 após cap. 
   const comDrop = concluirAndarTorreEstrelas(s, 1, 2, { venceu: true }, { agoraMs: agora, batalhaId: ini2.batalhaId, rng: () => 0.001 });
   assert.equal(comDrop.premios.fragmentosMiticos, 1);
   assert.equal(fragmentosMiticosDe(s)[1], 1);
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; i < TORRE_ESTRELAS_CFG.tentativasPorDia - 2; i++) {
     const r = iniciarAndarTorreEstrelas(s, 1, 1, { agoraMs: agora + i + 1 });
     assert.equal(r.ok, true);
     assert.equal(concluirAndarTorreEstrelas(s, 1, 1, { venceu: true }, { agoraMs: agora + i + 1, batalhaId: r.batalhaId }).venceu, true);
   }
   assert.equal(tentativasRestantesTorreEstrelas(s, 1, agora), 0);
   assert.equal(iniciarAndarTorreEstrelas(s, 1, 1, { agoraMs: agora }).ok, false);
-  assert.equal(tentativasRestantesTorreEstrelas(s, 1, agora + 86_400_000), 5);
+  assert.equal(tentativasRestantesTorreEstrelas(s, 1, agora + 86_400_000), TORRE_ESTRELAS_CFG.tentativasPorDia);
 });
 
 test('estrelas sobem só com Fragmentos Míticos do tier do Onírico', () => {
@@ -176,24 +194,31 @@ test('telas da Torre de Estrelas e da Fusão renderizam sem DOM', () => {
   assert.match(renderFusao(novoSave(), {}), /data-fus-vazio/);
 });
 
-test('seletor escolhe e consome os quatro UIDs explícitos, não os sugeridos; protege inicial e outro tier', () => {
+test('Torres → Fusão: bloqueia elemento incompatível e consome só os quatro UIDs confirmados', () => {
   const s = novoSave(), st = {};
-  s.recompensas.gold = 15000;
-  s.idle.equipe.push(...[0, 1, 2, 3, 4].map((i) => copia('Mentinho', 1, i)));
-  s.idle.equipe.push(copia('Mentinho', 3, 5));
-  const etapa = (d) => tratarCliqueTorreEstrelas(d, { save:s, st, salvar(){}, render(){}, mostrarToast(){} });
+  s.recompensas.gold = 123456;
+  const ingredientes = mistos();
+  s.idle.equipe.push(...ingredientes, copia('Brasinha', 1, 7), copia('Mentinho', 1, 8));
+  const etapa = (d) => tratarCliqueTorres(d, { save:s, st, salvar(){}, render(){}, mostrarToast(){} });
+  const html = () => renderizarPainelTorres(s, 3, st);
+  assert.match(html(), /2% de chance de T5 e 1% de Shiny/);
   etapa({ fusItem:s.idle.equipe[0].uid });
-  for (const i of [1,2,3,4,5]) etapa({fusItem:`c_Mentinho_${i}`});
-  assert.deepEqual(st.fusIds, [1,2,3,4].map((i)=>`c_Mentinho_${i}`));
-  etapa({fusFiltro:'tier',fusValor:'1'});
-  assert.doesNotMatch(renderFusao(s,st), /data-fus-item="c_Mentinho_5"/);
+  for (const m of ingredientes.slice(0, 3)) etapa({ fusItem:m.uid });
+  etapa({ fusItem:'c_Brasinha_7' });
+  assert.equal(st.fusIds.length, 3);
+  etapa({ fusItem:ingredientes[3].uid });
+  assert.deepEqual(st.fusIds, ingredientes.map((m)=>m.uid));
+  etapa({fusFiltro:'elemento',fusValor:'planta'});
+  assert.match(html(), /Hortinha/);
+  assert.doesNotMatch(html(), /data-fus-item="c_Brasinha_7"/);
   etapa({fusFundir:'1'});
-  assert.match(renderFusao(s,st), /data-fus-confirmar="1"/);
-  assert.equal(s.recompensas.gold,15000);
+  assert.match(html(), /data-fus-confirmar="1"/);
+  assert.equal(s.recompensas.gold,123456);
   etapa({fusConfirmar:'1'});
-  assert.equal(s.recompensas.gold,10000);
-  assert(s.idle.equipe.some((m)=>m.uid==='c_Mentinho_0'));
-  assert(!s.idle.equipe.some((m)=>st.fusUltimo.uid!==m.uid && /c_Mentinho_[1-4]/.test(m.uid)));
+  assert.equal(s.recompensas.gold,23456);
+  assert.match(html(), /data-fus-resultado/);
+  assert(s.idle.equipe.some((m)=>m.uid==='c_Mentinho_8'));
+  assert(!s.idle.equipe.some((m)=>ingredientes.some((i)=>i.uid===m.uid)));
   etapa({fusConfirmar:'1'});
-  assert.equal(s.recompensas.gold,10000);
+  assert.equal(s.recompensas.gold,23456);
 });
