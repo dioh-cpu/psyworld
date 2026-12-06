@@ -455,6 +455,16 @@ export function renderizarPainelReliquias(save, aba, st, { tutorialHtml = '', ar
       .rel-forja-dica{margin-top:12px;padding-top:8px;border-top:1px solid #cfb98959}
       @media(orientation:landscape) and (min-height:481px){.rel-alvo-cena{position:relative}.rel-alvo-cena .rel-alvo-acoes{position:absolute;top:12px;left:0;z-index:1;display:grid;justify-items:start}.rel-alvo-cena .rel-alvo-acoes button{min-height:36px}.rel-alvo-portrait{height:clamp(130px,29dvh,440px)}.rel-troca-rapida .rel-forma-arte{height:clamp(33px,5.4dvh,62px)}.rel-destino-slot [data-rel-fparte] img{height:35px!important;width:35px!important}}
       @media(orientation:landscape) and (max-height:480px){#modal-exp[data-tela="reliquias"] .rel-escolha-equipe .rel-alvo-nome h3,#modal-exp[data-tela="reliquias"] .rel-escolha-equipe .rel-picker-head h3{font-size:16px!important}.rel-troca-rapida{padding:4px;margin-top:4px}}
+      @media(orientation:landscape) and (min-height:481px){
+        #modal-exp[data-tela="reliquias"]:has(.rel-escolha-equipe)>.exp-card{width:98vw!important}
+        #modal-exp[data-tela="reliquias"] .rel-alvo .rel-destino-slot{grid-template-columns:repeat(2,minmax(0,1fr))}
+        #modal-exp[data-tela="reliquias"] .rel-alvo .rel-destino-slot > :is([data-rel-fparte],small){grid-column:1/-1}
+        #modal-exp[data-tela="reliquias"] .rel-alvo .rel-destino-slot>button{min-height:32px;padding:2px 4px}
+        #modal-exp[data-tela="reliquias"] .rel-alvo .rel-destino-slot>[data-rel-fparte]{display:flex;justify-content:center;gap:6px;padding-block:3px;background:#172038;color:#ffecd4}
+        #modal-exp[data-tela="reliquias"] .rel-alvo .rel-destino-slot.ativo>[data-rel-fparte]{border-color:#e8c084;background:linear-gradient(100deg,#5a422c,#24334c)}
+        #modal-exp[data-tela="reliquias"] .rel-alvo .rel-destino-slot>.rel-melhorar-slot:last-child{grid-column:1/-1}
+        #modal-exp[data-tela="reliquias"] .rel-escolher-reserva:has(select:disabled){display:none}
+      }
       .rel-alvo-stats,.rel-filtro{display:flex;gap:5px;flex-wrap:wrap;align-items:center}.rel-alvo-stats span{background:#20182a;border:1px solid #564451;padding:4px 6px;border-radius:6px}
       .rel-alvo-kit{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:6px 0 9px}.rel-alvo-kit details,.rel-destino-slot{padding:5px;border:1px solid #665063;border-radius:9px;background:linear-gradient(145deg,#273549f0,#141d30);overflow-wrap:anywhere}
       .rel-alvo-kit summary{cursor:pointer}.rel-alvo-slots{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:6px 0}.rel-destino-slot{display:grid;align-content:start;gap:4px;min-width:0;text-align:center}.rel-destino-slot [data-rel-fparte]{display:grid;justify-items:center;align-content:center;gap:3px;min-width:0}.rel-destino-slot [data-rel-fparte] img{width:clamp(24px,4.3vw,46px)!important;height:clamp(24px,4.3vw,46px)!important}.rel-destino-slot[data-rel-raridade]{border-left:4px solid var(--rel-raridade)}.rel-destino-slot.ativo{outline:1px solid #f0c172;outline-offset:-1px}.rel-slot-raridade{color:var(--rel-raridade);font-weight:700}
