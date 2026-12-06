@@ -67,6 +67,21 @@ export const CSS_VITORIA_MINI = `
   #res-batalha-overlay[data-rb-vitoria-mini] .rb-sec { padding:5px 6px; }
   #res-batalha-overlay[data-rb-vitoria-mini] .rb-btn { padding-inline:6px; font-size:11px; }
 }
+/* Em celular pequeno deitado, deixe as ações juntas sem tirar área das estatísticas. */
+@media(max-height:390px) and (max-width:750px) and (orientation:landscape) {
+  #res-batalha-overlay[data-rb-vitoria-mini] .rb-mini-cabecalho { padding-right:43px; }
+  #res-batalha-overlay[data-rb-vitoria-mini] .rb-rodape:has(#rb-auto-box) {
+    display:grid; grid-template-columns:minmax(104px,23%) minmax(0,1fr); align-items:start; gap:5px;
+  }
+  #res-batalha-overlay[data-rb-vitoria-mini] #rb-auto-box { gap:2px!important; justify-content:flex-start!important; }
+  #res-batalha-overlay[data-rb-vitoria-mini] #rb-auto-box > [data-rb-toggle-auto] { width:100%; }
+  #res-batalha-overlay[data-rb-vitoria-mini] #rb-auto-timer:empty { display:none; }
+  #res-batalha-overlay[data-rb-vitoria-mini] .rb-bts { display:flex; flex-wrap:nowrap; gap:4px; }
+  #res-batalha-overlay[data-rb-vitoria-mini] .rb-bts > :not([hidden]) { flex:1 1 0; min-width:44px; }
+  #res-batalha-overlay[data-rb-vitoria-mini] :is(.rb-bts,#rb-auto-box) .rb-btn {
+    min-height:44px; padding:3px 4px; font-size:10px; line-height:1.15; white-space:normal;
+  }
+}
 @media(max-width:510px) and (orientation:portrait) {
   .rb-mini-corpo { grid-template-columns:minmax(0,1fr); }
 }
