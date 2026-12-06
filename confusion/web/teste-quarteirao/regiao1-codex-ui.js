@@ -17,13 +17,6 @@ const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 const pt = new Intl.NumberFormat('pt-BR');
 const texto = (t) => String(t ?? '').normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
 const rotulos = { obtido: 'Obtido', visto: 'Visto', desconhecido: 'Não descoberto' };
-const SPRITES_PUBLICOS = {
-  Lumivela: 'assets/monsters/lumivela/sprite-front.png',
-  Cristalino: 'assets/monsters/cristalino/sprite-front.png',
-  'Titã de Cinza': 'assets/monsters/tita-de-cinza/sprite-front.png',
-  'Serpe do Abismo': 'assets/monsters/serpe-do-abismo/sprite-front.png',
-  'Coroa Solar': 'assets/monsters/coroa-solar/sprite-front.png',
-};
 const RETRATOS_PASSE = new Set(['tiranox', 'tricerax', 'veloxar', 'pteronox']);
 const arteLocal = (path) => typeof path === 'string' && /^assets\/(?!.*(?:\.\.|\\|\?|#))/.test(path) ? path : '';
 
@@ -74,7 +67,7 @@ function idsDoCatalogo(ordenado) {
 
 export function entradasCodex(idle, agora = Date.now()) {
   const catalogo = new Map(Object.entries(ESPECIES).map(([nome, e]) => [nome, {
-    nome, elemento: ELEMENTO_DA_ESPECIE[nome] || 'neutro', arte: e.arte || SPRITES_PUBLICOS[nome],
+    nome, elemento: ELEMENTO_DA_ESPECIE[nome] || 'neutro', arte: e.arte,
     habilidades: e.habilidades || [], ...(e.elementoSecundario ? { elementoSecundario: e.elementoSecundario } : {}),
   }]));
   for (const chefe of Object.values(CHEFES_REVANCHE_CATALOGO)) {

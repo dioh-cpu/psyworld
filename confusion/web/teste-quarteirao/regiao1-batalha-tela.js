@@ -13,7 +13,7 @@ import { caminhoIconeHabilidade, iconeHabilidade, acentoDoElemento } from './reg
 import { progressoDoDomador } from './regiao1-progressao.js';
 import { criarEstadoDomadorBatalha } from './regiao1-domadores-regras.js';
 import { criarCtx, tocarEvento, tocarEventoDomador, duracaoEstimada, entradaChefe } from './regiao1-vfx.js';
-import { ARTE_DA_ESPECIE, LINHAS } from '../species.js';
+import { ARTE_DA_ESPECIE, ARTE_PENDENTE_ONIRICO, LINHAS } from '../species.js';
 import { pref, proximaVelocidade } from './regiao1-sfx.js';
 import { arteDaFormaNoCatalogo, resolverEncontroCatalogo, SUBSTITUTO_R1 } from './regiao1-encontros-regras.js';
 import { arteAtaque, criarPose, criarLoopAnimacao } from './regiao1-poses.js';
@@ -326,7 +326,7 @@ export const ARTE_ANIMACOES_V2 = {
   Calquelon: 'assets/confusion/interface/estrategia/reinos/02/oniricos/calquelon/02.png',
   Zunifaisca: 'assets/confusion/interface/estrategia/reinos/02/oniricos/zunifaisca/02.png',
 };
-const arteRaiz = (esp, arte) => arte?.[esp] || ARTE_DA_ESPECIE[esp] || ARTE_ANIMACOES_V2[esp] || ARTE_CHEFE_REINO[esp] || `assets/monsters/${String(esp).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')}/sprite-front.png`;
+const arteRaiz = (esp, arte) => arte?.[esp] || ARTE_DA_ESPECIE[esp] || ARTE_ANIMACOES_V2[esp] || ARTE_CHEFE_REINO[esp] || ARTE_PENDENTE_ONIRICO;
 // Linhagens dos Reinos mantêm o mesmo nome nas três formas; a arte padrão da
 // espécie é a forma 2. Na batalha o aliado usa a arte da própria forma, como no Refúgio.
 const FORMAS_LINHAGEM_REINO = new Map(Object.values(REINOS).flatMap((r) => r.linhagens || []).filter((l) => l.formas?.length === 3).map((l) => [l.nome, l.formas]));
@@ -667,7 +667,7 @@ export function criarArena(host, { artes = {} } = {}) {
       el._anim = criarLoopAnimacao({ fig: el.querySelector('.un-fig'), base: imagem, especie: u.especie, lado: u.lado, forma: sprite.forma });
       el._anim.definirAcao(entrando && !entradaOnda ? 'andar' : 'idle');
     }
-    imagem.addEventListener('error', () => { const ph = document.createElement('span'); ph.textContent = '🎃'; ph.title = 'Arte pendente'; ph.style.cssText = 'font-size:clamp(36px,12vh,80px);line-height:1'; imagem.replaceWith(ph); }, { once: true });
+    imagem.addEventListener('error', () => { imagem.title = 'Arte pendente'; imagem.src = `../../../${ARTE_PENDENTE_ONIRICO}`; }, { once: true });
     campo.append(el); nos.set(u.id, { el, u, vaga, escudo: escudoRestante(u) }); hpVis.set(u.id, u.hp);
     avisarEntradaBrilhante(host, b, u);
     if (entrando) setTimeout(() => { el.classList.remove('entrando'); if (!entradaOnda) el._anim?.definirAcao('idle'); }, 800 / fatorTransicaoMini());

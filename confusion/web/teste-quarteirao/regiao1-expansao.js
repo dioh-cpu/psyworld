@@ -27,7 +27,7 @@ import { CAMPANHA_PRINCIPAL_ATIVA, destinoCampanhaAtivo } from './regiao1-acesso
 import * as R from './regiao1-exp-regras.js';
 import { MARCOS, CACADAS, POS_CACADA, FAB, PROFISSOES, CONTRATOS, TEXTO_MATERIAIS_PATRULHA, ICONE_CONTRATO, CALABOUCO, CRISE, HV, MOLDURAS_BANNER, arteMoldura } from './regiao1-exp-dados.js';
 import { coletarTudo, prontoParaColetar, candidatasObra, enfileirarObras, previsaoLote, fabricarLote, repetirUltimoLote, gestaoDe, capacidade, bonusProfissao } from './regiao1-gestao-regras.js';
-import { ARTE_DA_ESPECIE, ELEMENTO_DA_ESPECIE, ESPECIES, linhaDaEspecie } from '../species.js';
+import { ARTE_DA_ESPECIE, ARTE_PENDENTE_ONIRICO, ELEMENTO_DA_ESPECIE, ESPECIES, linhaDaEspecie } from '../species.js';
 import { REINOS } from '../reinos.js';
 import { NOME_ELEMENTO } from '../core.js';
 import { LIMITE_ALIADOS, criarUnidade, chanceCriticoCampanhaMini } from './regiao1-estrategia-regras.js';
@@ -919,7 +919,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
   const fabD = () => FAB;
 
   // ---------- Área de Descanso (Refúgio do Farol), Invocação (×1/×10) & Equipe ----------
-  function artePequena(esp) { const p = ARTE_DA_ESPECIE[esp] || `assets/monsters/${esp.toLowerCase()}/sprite-front.png`; return IMG(p); }
+  function artePequena(esp) { const p = ARTE_DA_ESPECIE[esp] || ARTE_PENDENTE_ONIRICO; return IMG(p); }
   function arteElencoInv(esp) {
     const sl = slugArt(esp);
     if (ELENCO_INV_V1.has(sl)) return INV_V1(`elenco/${sl}.webp`);
