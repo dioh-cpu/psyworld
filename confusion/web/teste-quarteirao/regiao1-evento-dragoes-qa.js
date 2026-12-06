@@ -4,7 +4,13 @@ import { NEBULIMPERATRIZ, NEBULIMPERATRIZ_ARTE } from './regiao1-banner-semanal-
 const escapes = { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' };
 const esc = valor => String(valor).replace(/[&<>"']/g, ch=>escapes[ch]);
 
-export function modoEventosDragoesQA(busca) {
+export function modoEventosDragoesQA(busca, local = globalThis.location) {
+  // A prévia só pode abrir na própria Lab ou em um servidor local de QA.
+  const rota = '/confusion/web/teste-quarteirao/regiao1.html';
+  const naLab = local?.origin === 'https://dioh-cpu.github.io' && local.pathname === '/psyworld' + rota;
+  const emQA = ['localhost', '127.0.0.1'].includes(local?.hostname) &&
+    [rota, '/psyworld' + rota].includes(local.pathname);
+  if (!(naLab || emQA)) return false;
   const params = new URLSearchParams(busca);
   return params.get('testeLocal') === '1' && params.get('eventosDragoesQA') === '1';
 }

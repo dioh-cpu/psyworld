@@ -90,9 +90,11 @@ test('cada T6 é o chefe final da semana; só a vitória jogada contra Nebulimpe
 });
 
 test('prévia exige dois flags, mantém atalhos e não oferece botão de batalha',()=>{
-  assert.equal(modoEventosDragoesQA('?eventosDragoesQA=1'),false);
-  assert.equal(modoEventosDragoesQA('?testeLocal=1'),false);
-  assert.equal(modoEventosDragoesQA('?testeLocal=1&eventosDragoesQA=1'),true);
+  const lab = new URL('https://dioh-cpu.github.io/psyworld/confusion/web/teste-quarteirao/regiao1.html');
+  assert.equal(modoEventosDragoesQA('?testeLocal=1&eventosDragoesQA=1', new URL('https://confusionwaves.com/jogar')),false);
+  assert.equal(modoEventosDragoesQA('?eventosDragoesQA=1',lab),false);
+  assert.equal(modoEventosDragoesQA('?testeLocal=1',lab),false);
+  assert.equal(modoEventosDragoesQA('?testeLocal=1&eventosDragoesQA=1',lab),true);
   const html=renderEventosDragoesQA({capitulo:4,temHalloween:true});
   assert.match(html,/Capítulo 4 · 11 fases/);
   assert.match(html,/Prévia de desenvolvimento/);
