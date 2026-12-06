@@ -7,7 +7,7 @@ import { NOME_ELEMENTO } from '../core.js';
 import { PASSE_CFG } from './regiao1-passe-regras.js';
 import { CATALOGO_DINOSSAUROS } from './regiao1-dinossauros-dados.js';
 import { CHEFES_REVANCHE_CATALOGO } from './regiao1-revanche-regras.js';
-import { apresentacaoElemento, apresentacoesElementos, chavesElementos, condizComElemento } from './regiao1-icone-elemento.js';
+import { apresentacaoElemento, chavesElementos, condizComElemento, marcaElementos, marcaElemento } from './regiao1-icone-elemento.js';
 import { atributosBaseCodex, confirmarTierCodex } from './regiao1-codex-base.js';
 import { LINHAGENS_HW, formaDoTier } from './regiao1-halloween-dados.js';
 
@@ -207,7 +207,9 @@ const CSS_CODEX = `
 #modal-codex .cx-card-corpo { padding:5px 10px 10px; }
 #modal-codex .cx-card h4 { margin:0; font:700 clamp(13px,1.25vw,20px)/1.13 Georgia,serif; color:#fff0d2; overflow-wrap:anywhere; }
 #modal-codex .cx-card-tags { display:flex; gap:3px 7px; flex-wrap:wrap; align-items:center; margin-top:3px; font-size:11px; }
-#modal-codex .cx-elemento { color:var(--cx-cor,#ecc9a1); font-weight:700; }
+#modal-codex .cx-elemento { display:inline-flex; align-items:center; flex-wrap:wrap; gap:4px; color:var(--cx-cor,#ecc9a1); font-weight:700; }
+#modal-codex .cx-elemento .marca-elemento { display:inline-flex; align-items:center; gap:3px; }
+#modal-codex .cx-elemento .icone-elemento { width:17px; height:17px; object-fit:contain; }
 #modal-codex .cx-status { padding:2px 4px; border-radius:4px; color:#e4e6ef; background:#33384f; }
 #modal-codex .cx-card[data-cx-estado="visto"] .cx-status { color:#d8efff; background:#1e475f; }
 #modal-codex .cx-card[data-cx-estado="obtido"] .cx-status { color:#c7f7d4; background:#1b4b39; }
@@ -251,8 +253,12 @@ const CSS_CODEX = `
   #modal-codex .cx-grade { padding:3px; }
 }
 @media (max-height:335px) and (orientation:landscape) {
-  #modal-codex .cx-controles label { display:grid; grid-template-columns:auto minmax(0,1fr); align-items:center; gap:4px; }
-  #modal-codex .cx-controles :is(input,select) { margin-top:0; }
+  #modal-codex .cx-controles { grid-template-columns:minmax(104px,1.45fr) repeat(3,minmax(62px,1fr)) auto; align-items:end; }
+  #modal-codex .cx-controles :is(input,select,button) { min-height:44px; }
+  #modal-codex .cx-controles :is(input,select) { margin-top:1px; padding:2px 4px; }
+  #modal-codex #codex-resumo { width:calc(100% - 42px); margin-left:0; }
+  #modal-codex .cx-arte { min-height:70px; height:23dvh; }
+  #modal-codex .cx-card-corpo { padding-inline:7px; }
   #modal-codex .cx-interface { gap:3px; }
   #modal-codex .cx-rodape { padding-block:2px; }
 }
@@ -293,7 +299,7 @@ function painelFormasCodex(e, indice, aberto) {
 
 function cardCodex(e, indiceForma, mostrarFormas) {
   const el = apresentacaoElemento(e.elemento);
-  const rotuloElementos = apresentacoesElementos(e.elemento, e.elementoSecundario).map(t => t.nome).join(' / ');
+  const rotuloElementos = marcaElementos(e.elemento, e.elementoSecundario) || marcaElemento(e.elemento);
   const base = atributosBaseCodex(e.nomeCanonico ? { ...e, nome:e.nomeCanonico } : e, e.formas.length ? indiceForma : null);
   const tierRetrato = e.tierRetrato ?? base?.tier;
   const corBorda = tierRetrato ? corMolduraDoTier(tierRetrato) : '';
@@ -303,7 +309,7 @@ function cardCodex(e, indiceForma, mostrarFormas) {
       ${e.arte ? `<img src="${raiz + esc(e.arte)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ''}
       <span class="cx-sem-arte"><b aria-hidden="true">✧</b>Arte indisponível</span></div>
     <div class="cx-card-corpo"><h4>${esc(e.nome)}</h4>${e.nomeCanonico ? `<small>${esc(ETAPAS_FORMAS_HW[e.formaOrigem - 1])} · ${esc(e.nomeCanonico)}</small>` : ''}
-      <div class="cx-card-tags"><span class="cx-elemento">${esc(rotuloElementos || el.nome)}</span><span class="cx-status">${rotulos[e.estado]}</span>${e.variantesNaColecao?.includes('brilhante') ? '<span class="cx-status" title="Você tem um exemplar Brilhante na coleção">✦ Brilhante na coleção</span>' : ''}</div>
+      <div class="cx-card-tags"><span class="cx-elemento">${rotuloElementos}</span><span class="cx-status">${rotulos[e.estado]}</span>${e.variantesNaColecao?.includes('brilhante') ? '<span class="cx-status" title="Você tem um exemplar Brilhante na coleção">✦ Brilhante na coleção</span>' : ''}</div>
       <details><summary>Ficha do Códex</summary>
         <div data-cx-atributos>${fichaAtributosBase(base, e)}</div>
         ${e.nomeCanonico && e.formaOrigem > 1 ? '<p>Histórico de descoberta contado na linhagem.</p>' : e.estado !== 'desconhecido' ? `<p>Abates: ${pt.format(e.abates)} · Capturas: ${pt.format(e.capturas)}</p>` : '<p>Sem registro de descoberta nesta conta.</p>'}
@@ -339,7 +345,7 @@ export function montarCodex(modal, idle, { bonus, areas, chefes }) {
   lista.innerHTML = `<div class="cx-controles">
     <label>Buscar Onírico<input type="search" data-cx-busca placeholder="Nome do Onírico" autocomplete="off"></label>
     <label>Status<select data-cx-filtro="estado"><option value="">Todos</option>${Object.entries(rotulos).map(([id, nome]) => `<option value="${id}">${nome}</option>`).join('')}</select></label>
-    <label>Shiny na coleção<select data-cx-filtro="shiny"><option value="">Todos</option><option value="brilhante">Com Brilhante</option><option value="normal">Com Normal</option></select></label>
+    <label>Shiny<select data-cx-filtro="shiny"><option value="">Todos</option><option value="brilhante">Shiny</option><option value="normal">Normal</option></select></label>
     <label>Elemento<select data-cx-filtro="elemento"><option value="">Todos</option>${elementos.map((id) => `<option value="${esc(id)}">${esc(NOME_ELEMENTO[id] || id)}</option>`).join('')}</select></label>
     <button type="button" class="btn-sec" data-cx-limpar>Limpar</button>
   </div>
