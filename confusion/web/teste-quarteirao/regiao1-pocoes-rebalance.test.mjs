@@ -60,16 +60,18 @@ test('Domador auxiliar mantém potência independente e não usa o teto de Onír
   }
 });
 
-test('Baú de 20★ mantém quantidades, preserva pagos antigos, M no 2/3, G só do 4 em diante', () => {
+test('Baú de 20★ mantém quantidades, preserva pagos antigos, M começa no capítulo 4 e G no capítulo 8', () => {
   const save = saveComOnirico(25);
   const cm = campanhaMiniDe(save);
-  for (let cap=1; cap<=5; cap++) for (let fase=1; fase<=10; fase++) {
+  for (let cap=1; cap<=8; cap++) for (let fase=1; fase<=10; fase++) {
     cm.fases[`${cap}-${fase}`] = { estrelas:3, vencida:true };
   }
   assert.deepEqual(coletarBauCapitulo(save,1,20).premios.essencias, { par:'verde', menor:4, media:1 });
-  assert.deepEqual(coletarBauCapitulo(save,2,20).premios, { pocao_xp_m:1 });
-  assert.deepEqual(coletarBauCapitulo(save,3,20).premios, { pocao_xp_m:1 });
-  assert.deepEqual(coletarBauCapitulo(save,4,20).premios, { pocao_xp_g:1 });
+  assert.deepEqual(coletarBauCapitulo(save,2,20).premios, { pocao_xp_p:1 });
+  assert.deepEqual(coletarBauCapitulo(save,3,20).premios, { pocao_xp_p:1 });
+  assert.deepEqual(coletarBauCapitulo(save,4,20).premios, { pocao_xp_m:1 });
+  assert.deepEqual(coletarBauCapitulo(save,7,20).premios, { pocao_xp_m:1 });
+  assert.deepEqual(coletarBauCapitulo(save,8,20).premios, { pocao_xp_g:1 });
   assert.equal(hwDe(save).pocoes.pocao_xp_g, 5);
   assert.equal(hwDe(save).pocoes.pocao_xp_m, 6);
   const legado = { ...save, idle: { ...save.idle, campanhaMini: { ...cm, bausCapituloPagos: { '2:20': true }} } };
@@ -79,14 +81,14 @@ test('Baú de 20★ mantém quantidades, preserva pagos antigos, M no 2/3, G só
   assert.equal(recibo.detalhe, '+90.000 XP por unidade');
 });
 
-test('M continua primeira vitória de chefe/fase escondida, nem repetição manual nem rápida dá outra', () => {
+test('No capítulo 1 poção pequena é garantida na primeira vitória de chefe/fase escondida, nem repetição manual nem rápida dá outra', () => {
   const save = saveComOnirico(45);
   const cm = campanhaMiniDe(save);
   for (let fase=1; fase<=9; fase++) cm.fases[`1-${fase}`] = { estrelas:3, vencida:true };
   const resumo = { venceu:true, todosVivos:true, classes:{}, elementos:{ planta:4 }, supremasUsadas:4 };
   for (const fase of ['1-10',CAPITULOS_CAMPANHA_MINI[0].faseEscondida.id]) {
     const primeira = concluirFaseCampanhaMini(save, fase, resumo, { batalhaId:'v-' + fase, rng:() => .99 });
-    assert.equal(primeira.premios.pocoes.pocao_xp_m, 1, fase);
+    assert.deepEqual(primeira.premios.pocoes, { pocao_xp_p: 1 }, fase);
     const repetir = concluirFaseCampanhaMini(save, fase, resumo, { batalhaId:'rep-' + fase, rng:() => .99 });
     assert.deepEqual(repetir.premios.pocoes, {});
   }
@@ -94,5 +96,6 @@ test('M continua primeira vitória de chefe/fase escondida, nem repetição manu
   const rapida = batalhaRapidaCampanhaMini(save,'1-10',{ rng:() => .99 });
   assert.equal(rapida.ok, true);
   assert.equal(rapida.premios.pocoes, undefined);
-  assert.equal(hwDe(save).pocoes.pocao_xp_m, 6);
+  assert.equal(hwDe(save).pocoes.pocao_xp_m, 4);
+  assert.equal(hwDe(save).pocoes.pocao_xp_p, 3);
 });

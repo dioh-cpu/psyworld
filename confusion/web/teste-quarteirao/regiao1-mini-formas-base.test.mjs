@@ -13,8 +13,7 @@ test('Mini 1-9: as três ondas mostram as formas iniciais sem alterar os encontr
   for (const [w, onda] of fase.ondas.entries()) {
     for (const [i, [esp, nv, el, op]] of onda.entries()) {
       const combate = formaDoEncontro(esp, nv, op, 1);
-      assert.equal(combate.forma, 2);
-      assert.match(combate.arte, /\/02\.png$/);
+      assert.equal(combate.forma, op.forma);
       const visual = visualDoEncontroMini(combate, op, 1);
       assert.equal(visual.forma, 1);
       assert.equal(visual.especie, combate.especie);

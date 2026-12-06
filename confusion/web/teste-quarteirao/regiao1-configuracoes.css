@@ -2,7 +2,11 @@
 #modal-config > .cfg-cartao {
   box-sizing:border-box; width:min(850px,calc(100vw - 22px)); max-height:94dvh;
   padding:clamp(7px,1.2vw,16px); border:0; color:#f6eee3;
-  background:linear-gradient(145deg,#10203465,#15162684),url('../../../assets/confusion/interface/telas-v2/config-observatorio.webp') center/cover no-repeat,#162235!important;
+  --config-observatorio:url('../../../assets/confusion/interface/telas-v2/config-observatorio.webp');
+  background:linear-gradient(145deg,#10203465,#15162684),var(--config-observatorio) center/cover no-repeat,#162235!important;
+}
+@media (max-width: 900px) {
+  #modal-config > .cfg-cartao { --config-observatorio:url('../../../assets/confusion/interface/telas-v2/mobile/config-observatorio.webp'); }
 }
 #modal-config .modal-head { border:0; background:#111c2dde; padding:5px 10px; }
 #modal-config .modal-head h3 { font:700 clamp(17px,2.4vw,29px)/1.2 Georgia,serif; color:#ffe0a6; }

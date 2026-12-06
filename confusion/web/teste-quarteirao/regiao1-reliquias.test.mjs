@@ -182,7 +182,8 @@ test('Relíquias, Essências e Fragmentos: guia 4 espaços + Arma Única e mapa 
   const { ONDE_CONSEGUIR_ESSENCIAS, ONDE_CONSEGUIR_FRAGMENTOS } = await import('./regiao1-regras-sonho.js');
   assert.equal(GUIA_SISTEMA_RELIQUIAS.espacosReliquias, 4);
   assert.equal(GUIA_SISTEMA_RELIQUIAS.espacosArmaUnica, 1);
-  assert.equal(Object.keys(ONDE_CONSEGUIR_RELIQUIAS.conjuntos).length, 13);
+  assert.equal(Object.keys(ONDE_CONSEGUIR_RELIQUIAS.conjuntos).length, 14);
+  assert.ok(ONDE_CONSEGUIR_RELIQUIAS.conjuntos['zenith-fairy-queen']);
   assert.equal(Object.keys(ONDE_CONSEGUIR_RELIQUIAS.partes).length, 4);
   assert.ok(fontesDeReliquia('furia').length >= 2);
   assert.ok(fontesDeReliquia('armaUnica').length >= 2);

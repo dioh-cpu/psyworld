@@ -38,8 +38,7 @@ with sync_playwright() as p:
    gate.locator('#cg-email').fill(id+'@example.invalid');gate.locator('#cg-senha').fill('qa-throwaway-password');gate.locator('button[type=submit]').click()
   def config():
    pg.evaluate("window.regiao1.save().idle.exp.tut.trilha_interativa='concluido';document.body.classList.remove('cw-primeira-entrada')")
-   pg.locator('#modal-exp [data-desc-pop="atalhos"]').click()
-   pg.locator('#modal-exp [data-desc-ir="config"]').click()
+   pg.locator('#modal-exp [data-desc-ir="config"].ref-config').click()
    pg.locator('#btn-sair-conta').click()
   gate.get_by_role('button',name='Jogar sem conta').wait_for()
   entrar('qa-a')

@@ -24,8 +24,8 @@ function jogar(save, id, rng, batalhaId = id, resumo = vitoria) {
   return concluirFaseCampanhaMini(save, id, resumo, { agoraMs, batalhaId: inicio.batalhaId, rng });
 }
 
-test('1-1 dá Comum e escolhe Pedra ou Terra das ondas, não apenas Planta', () => {
-  for (const [roll, elemento] of [[0, 'pedra'], [0.999, 'terra']]) {
+test('1-1 dá Comum de Terra, elemento presente nas ondas atuais', () => {
+  for (const [roll, elemento] of [[0, 'terra'], [0.999, 'terra']]) {
     const save = novo();
     const [drop] = drops(jogar(save, '1-1', fila(0.99, 0.499999, roll)));
     assert.deepEqual([drop.elemento, drop.raridade], [elemento, 'comum']);

@@ -63,13 +63,14 @@ const montar = (fase, inicial, nivel, miniIA = true) => {
     ondas: ondas.slice(1), campanhaMini: miniIA });
 };
 
-test('1-3 e 1-4 reais: Xistolim escolhe Fanalino com vantagem e o motor aplica o golpe nele', () => {
-  for (const id of ['1-3', '1-4']) {
-    const b = montar(FASES_CAMPANHA_POR_ID[id], 'Gotalume', 10);
-    const x = b.inimigos.find(u => u.especie === 'Xistolim');
-    const f = b.aliados.find(u => u.especie === 'Fanalino');
-    assert.equal(f.elemento, 'inseto');
-    assert.ok(multElemento(x.elemento, f.elemento) > 1);
+test('Mini 1-3 e 1-4: um golpe da onda real prefere alvo com vantagem', () => {
+  for (const [id, inimigo, alvo] of [['1-3','Peninha','Fanalino'], ['1-4','Manguito','Tatuveludo']]) {
+    const b = montar(FASES_CAMPANHA_POR_ID[id], 'Brasinha', 10);
+    const x = b.inimigos.find(u => u.especie === inimigo);
+    const f = b.aliados.find(u => u.especie === alvo);
+    assert.ok(x && f, id);
+    assert.ok(multElemento(x.elemento, f.elemento) > 1, id);
+    for (const u of b.aliados) { u.hp = u.hpMax = 10000; u.def = 0; }
     b.fila = [x.id]; x.kit = [golpe]; x.cd = [0];
     assert.equal(atorAtual(b).id, x.id);
     assert.equal(decidir(b, x, fixo).alvo, f.id);

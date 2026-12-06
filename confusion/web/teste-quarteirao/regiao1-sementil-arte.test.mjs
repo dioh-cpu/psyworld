@@ -15,11 +15,12 @@ test('Sementil usa o WebP animado na escolha, sem espelhar ou cortar o enquadram
   assert.doesNotMatch(css,/scaleX|object-view-box/);
 });
 
-test('Refúgio e palco da Equipe usam o mesmo idle F1, sem tocar evolução ou miniatura', () => {
+test('Equipe usa o idle F1; Refúgio cinematográfico não exibe o Onírico', () => {
   const exp = ler('regiao1-expansao.js');
   assert.match(exp, /formaEfetiva\(m.especie, m.formaFase\) === 1/);
   assert.match(exp, /const perfilSementilF1 = \(animar = false\) => IMG\(arteSementilF1\(\{ animar \}\)\)/);
-  assert.match(exp, /const repouso = sementilF1\(m\) \? perfilSementilF1\(true\) : arteFrontalDoRefugio\(m\)/);
+  assert.doesNotMatch(exp, /const repouso = sementilF1/);
+  assert.match(exp, /ref-cinematica-pronta/);
   assert.match(exp, /\{ src: perfilSementilF1\(true\), espelhar: false \}/);
   assert.match(exp, /const arteCatalogoEquipe = \(m\) => \{\n +if \(sementilF1\(m\)\) return perfilSementilF1\(\);/);
   assert.match(exp, /\[data-idle-sementil\] \{ width:100%; max-width:100%; object-position:center;/);

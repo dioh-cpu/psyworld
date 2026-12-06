@@ -70,7 +70,7 @@ test('Save antigo preserva tudo, inicializa os 8 blocos novos e rejeita dados ma
   }
 });
 
-test('Save lotado (200 relíquias +15, 12 caps, 36 paralelas, torres, calabouços, armas únicas) passa em /api/confusion-save e mantém idempotência após reload', () => {
+test('Save lotado (200 relíquias +15, 12 caps, 36 paralelas, torres, calabouços, armas únicas) passa em /api/confusion-save e mantém idempotência após reload', async () => {
   const t0 = 86_400_000 * 200;
   const s = criarEstadoInicial();
   garantirEstadoIdle(s, t0);
@@ -96,12 +96,12 @@ test('Save lotado (200 relíquias +15, 12 caps, 36 paralelas, torres, calabouço
   assert.equal(coletarBauFase(s, '1-1').ok, true);
   assert.equal(coletarBauCapitulo(s, 1, 10).ok, true);
 
-  // 2) Missão paralela + Marco
-  iniciarParalela(s, 'par_1_1');
-  avancarEtapaParalela(s, 'par_1_1');
-  avancarEtapaParalela(s, 'par_1_1', { fim: 'vitoria' });
-  const fimPar = avancarEtapaParalela(s, 'par_1_1', { fim: 'vitoria' });
-  assert.equal(fimPar.concluida, true);
+  // 2) Missão secundária: diálogo opcional, duas vitórias e resgate.
+  const { concluirBatalhaParalela, resgatarPremioParalela } = await import('./regiao1-missoes-regras.js');
+  assert.equal(iniciarParalela(s, 'par_1_1').etapaAtual.id, 'b1');
+  assert.equal(concluirBatalhaParalela(s, 'par_1_1', 'b1', { fim: 'vitoria' }).ok, true);
+  assert.equal(concluirBatalhaParalela(s, 'par_1_1', 'b2', { fim: 'vitoria' }).premioPronto, true);
+  assert.equal(resgatarPremioParalela(s, 'par_1_1').ok, true);
   assert.equal(coletarMarco(s, 'marco_cap_1').ok, true);
 
   // 3) Torre Elemental + Torre Única + Calabouço
