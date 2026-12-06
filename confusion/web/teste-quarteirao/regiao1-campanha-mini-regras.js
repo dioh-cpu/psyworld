@@ -462,9 +462,13 @@ function inserirVisitaMini(id, ondas) {
   const { onda, vaga, especie } = visita;
   const anterior = ondas[onda]?.[vaga];
   if (!anterior || anterior[3]?.chefe || !ARTE_DA_ESPECIE[especie]) return ondas;
-  const [, nivel, , op] = anterior;
+  const [especieOriginal, nivel, elementoOriginal, op] = anterior;
+  // Só substitui um oponente duplicado: o ovo continua podendo vir de
+  // um Onírico realmente enfrentado, com o mesmo peso e ordem anteriores.
+  if (!ondas.some((grupo, i) => grupo.some((u, j) =>
+    (i !== onda || j !== vaga) && u[0] === especieOriginal))) return ondas;
   ondas[onda][vaga] = [especie, nivel, ELEMENTO_DA_ESPECIE[especie], {
-    ...op, especieFixa: true, visitaMini: true,
+    ...op, especieFixa: true, visitaMini: { especieOriginal, elementoOriginal },
   }];
   return ondas;
 }
@@ -488,10 +492,13 @@ export function elementosCombatidosCapituloMini(capitulo) {
 function visitasDaFaseMini(fase) {
   return new Set((fase.ondas || []).flat().filter((i) => i?.[3]?.visitaMini).map((i) => i[0]));
 }
-function podeSortearOvoMini(inimigo, visitas) {
-  const especie = Array.isArray(inimigo) ? inimigo[0] : inimigo?.especie;
-  return especie && !visitas.has(especie) ? especie : null;
+function especieOvoMini(inimigo) {
+  return Array.isArray(inimigo)
+    ? (inimigo[3]?.visitaMini?.especieOriginal ?? inimigo[0])
+    : inimigo?.especie;
 }
+const elementoReliquiaDoEncontroMini = (inimigo) =>
+  inimigo?.[3]?.visitaMini?.elementoOriginal ?? inimigo?.[2];
 function resumoSemOvosDeVisitasMini(resumo, visitas) {
   if (!visitas.size || !Array.isArray(resumo?.shiniesDerrotados)) return resumo;
   return { ...resumo, shiniesDerrotados: resumo.shiniesDerrotados.filter((u) => !visitas.has(u.especie)) };
@@ -922,7 +929,7 @@ export function concluirFaseCampanhaMini(save, faseId, batalhaOuResumo, { batalh
   }
   const visitas = visitasDaFaseMini(fase);
   if (sortearOvo(rng, OVOS_DROP_CFG.campanhaMini * (1 + farmRel.drop))) {
-    const inimigos = (fase.ondas || []).flat().map((inimigo) => podeSortearOvoMini(inimigo, visitas)).filter(Boolean);
+    const inimigos = (fase.ondas || []).flat().map(especieOvoMini).filter(Boolean);
     const especie = inimigos.length ? inimigos[Math.floor(rng() * inimigos.length)] : 'Fanalino';
     save.idle ||= {};
     save.idle.mochila ||= {};
@@ -994,7 +1001,7 @@ export function concluirFaseCampanhaMini(save, faseId, batalhaOuResumo, { batalh
   if (raridade) {
     // Sorteia entre os elementos distintos de todas as ondas, sem pesar espécies repetidas.
     const inimigos = fase.ondas?.length ? fase.ondas.flat() : (fase.inimigos || []);
-    const elementos = [...new Set(inimigos.filter((inimigo) => !inimigo?.[3]?.visitaMini).map((inimigo) => inimigo?.[2]).filter(Boolean))];
+    const elementos = [...new Set(inimigos.map(elementoReliquiaDoEncontroMini).filter(Boolean))];
     const elemento = elementos.length > 1 ? elementos[Math.floor(rng() * elementos.length)] : elementos[0];
     const drop = concederReliquiaCampanha(save, {
       elemento: elemento || cap.elemento, raridade, fonte: `cm:drop:${fase.id}`, rng,
@@ -1067,7 +1074,7 @@ export function concederDropsRepeticaoMini(
   }
   const visitas = visitasDaFaseMini(fase);
   if (sortearOvo(rng, OVOS_DROP_CFG.campanhaMini * (1 + farmRel.drop))) {
-    const inimigos = (fase.ondas || []).flat().map((inimigo) => podeSortearOvoMini(inimigo, visitas)).filter(Boolean);
+    const inimigos = (fase.ondas || []).flat().map(especieOvoMini).filter(Boolean);
     const especie = inimigos.length ? inimigos[Math.floor(rng() * inimigos.length)] : 'Fanalino';
     save.idle ||= {};
     save.idle.mochila ||= {};
@@ -1086,7 +1093,7 @@ export function concederDropsRepeticaoMini(
   const raridade = chanceReliquia < 0.5 ? 'comum' : liberaIncomum && chanceReliquia < 0.7 ? 'incomum' : null;
   if (raridade) {
     const inimigos = fase.ondas?.length ? fase.ondas.flat() : (fase.inimigos || []);
-    const elementos = [...new Set(inimigos.filter((inimigo) => !inimigo?.[3]?.visitaMini).map((inimigo) => inimigo?.[2]).filter(Boolean))];
+    const elementos = [...new Set(inimigos.map(elementoReliquiaDoEncontroMini).filter(Boolean))];
     const elemento = elementoReliquia || (elementos.length > 1 ? elementos[Math.floor(rng() * elementos.length)] : elementos[0]);
     const drop = concederReliquiaCampanha(save, {
       elemento: elemento || cap.elemento, raridade, fonte: fonte || `cm:drop:${fase.id}`, rng,
