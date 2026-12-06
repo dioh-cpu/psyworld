@@ -21,12 +21,8 @@ export function racaDaEspecie(especie) {
   return Object.hasOwn(RACAS_CONFIRMADAS, especie) ? RACAS_CONFIRMADAS[especie] : null;
 }
 
-// Prévia em uma partida descartável. Não grava o modo no save e não muda
-// a fusão canônica enquanto faltarem categorias confirmadas no Permanente.
-export function fusaoPorRacaEmTeste(local = globalThis.location) {
-  // Mesmo portão da sessão descartável; /jogar ignora os dois parâmetros.
-  if (local?.origin !== 'https://dioh-cpu.github.io' ||
-      local?.pathname !== '/psyworld/confusion/web/teste-quarteirao/regiao1.html') return false;
-  const q = new URLSearchParams(local.search);
-  return q.get('testeLocal') === '1' && q.get('fusaoRacas') === '1';
+// A Lab pública usa raça por padrão; outras rotas mantêm a regra publicada nelas.
+export function fusaoPorRacaNaLab(local = globalThis.location) {
+  return local?.origin === 'https://dioh-cpu.github.io' &&
+    local?.pathname === '/psyworld/confusion/web/teste-quarteirao/regiao1.html';
 }
