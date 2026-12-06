@@ -2,7 +2,7 @@ import { ARTE_DA_ESPECIE, ELEMENTO_DA_ESPECIE } from '../species.js';
 import { membrosFormacao } from './regiao1-exp-regras.js';
 import { arteDoIndividuo } from './regiao1-halloween-dados.js';
 import { arteDaFormaAliado, prepararAliadoDaArena, spriteVisualArena } from './regiao1-batalha-tela.js';
-import { apresentacaoElemento } from './regiao1-icone-elemento.js';
+import { apresentacaoElemento, marcaElementos } from './regiao1-icone-elemento.js';
 import { bonusDoMembro } from './regiao1-halloween-regras.js';
 import { classeDaEspecie, formaEfetiva, infoClasse } from './regiao1-progressao.js';
 import { objetivoComposicaoMini } from './regiao1-mini-objetivo-time.js';
@@ -40,11 +40,12 @@ export function avisoComposicaoPreviaMini(fase, slots, equipe) {
   return `3ª estrela: sua coleção tem ${disponiveis} de ${objetivo.minimo} Oníricos do requisito (${alvo}). Você pode lutar, mas precisa completar a condição para ganhar essa estrela.`;
 }
 
-function artePrevia(m) {
+function artePrevia(m, estatico = false) {
   const forma = formaEfetiva(m.especie, m.formaFase);
   const arte = [m.arteForma, m.arte, arteDoIndividuo(m), arteDaFormaAliado(m.especie, forma), ARTE_DA_ESPECIE[m.especie]]
     .find(x => typeof x === 'string' && x.startsWith('assets/')) || null;
   if (!arte) return '';
+  if (estatico) return `<img src="../../../${esc(arte)}" alt="" decoding="async" onerror="this.remove()">`;
   const lado = spriteVisualArena({ ...m, arte, lado:'a', formaVisual: forma });
   return `<img src="${esc(lado.src)}" alt=""${lado.escalaX < 0 ? ' data-cm-espelha' : ''}${lado.idleSementil ? ' data-cm-idle-sementil' : ''} onerror="this.remove()">`;
 }
@@ -67,7 +68,7 @@ export function atributosPreviaMini(save, slots) {
 
 const numero = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 });
 
-export function renderEquipePreviaMini(slots, feedback = null, save = null) {
+export function renderEquipePreviaMini(slots, feedback = null, save = null, painel = false) {
   const atributos = atributosPreviaMini(save, slots);
   const ativos = slots.filter(Boolean).length;
   const mensagem = feedback?.erro ? feedback.erro
@@ -85,9 +86,9 @@ export function renderEquipePreviaMini(slots, feedback = null, save = null) {
       const tipo = u ? apresentacaoElemento(u.elemento) : null;
       const anterior = feedback?.nomesAntes?.[i] || 'Vazia';
       return `<li data-cm-equipe-vaga="${i+1}" aria-label="Vaga ${i+1}${alterada ? ` alterada, antes ${esc(anterior)}` : ''}: ${m ? esc(m.especie) : 'vazia'}" ${alterada ? `data-cm-vaga-alterada title="Antes: ${esc(anterior)}"` : ''} ${m ? 'data-cm-vaga-ocupada' : ''}>
-        <span class="cm-eq-retrato">${m ? artePrevia(m) : ''}<span aria-hidden="true">${m ? '◇' : '+'}</span></span>
+        <span class="cm-eq-retrato">${m ? artePrevia(m, painel) : ''}<span aria-hidden="true">${m ? '◇' : '+'}</span></span>
         <span class="cm-eq-texto"><small class="cm-eq-vaga-label">Vaga ${i+1}${alterada ? ' · Alterada' : ''}</small><b>${m ? esc(m.especie) : 'Vazia'}</b>${m ? `<small data-cw-nivel-uid="${esc(m.uid)}">Nv.${esc(m.nivel || 1)}</small>` : ''}</span>
-        ${u ? `<span class="cm-eq-tipo"><span style="color:${tipo.cor}">${esc(tipo.nome)}</span> · ${esc(infoClasse(m.especie).nome)}</span>
+        ${u ? `<span class="cm-eq-tipo">${painel ? marcaElementos(u.elemento, u.elementoSecundario) : `<span style="color:${tipo.cor}">${esc(tipo.nome)}</span>`} · ${esc(infoClasse(m.especie).nome)}</span>
         <dl class="cm-eq-stats" aria-label="Atributos no início da batalha">${[
           ['HP',u.hpMax],['ATQ',u.atk],['DEF',u.def],['VEL',u.velocidadeNivel * (1 + (u.velMutacao || 0))],
         ].map(([k, n]) => `<div><dt>${k}</dt><dd>${numero.format(n)}</dd></div>`).join('')}</dl>` : ''}
