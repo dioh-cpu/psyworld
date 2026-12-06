@@ -9,7 +9,7 @@ fallback=Path(os.environ.get('CW_QA_ASSET_ROOT', here)).resolve()
 root='confusion/web/teste-quarteirao/'
 with sync_playwright() as p:
  b=p.chromium.launch(executable_path=os.environ.get('CW_QA_CHROMIUM') or None,args=['--no-sandbox','--disable-dev-shm-usage'])
- for w,h in [(740,360),(1280,720)]:
+ for w,h in [(568,320),(667,300),(740,360),(1280,720)]:
   pg=b.new_page(viewport={'width':w,'height':h},has_touch=w<900)
   pg.set_default_timeout(11000)
   pg.on('pageerror',lambda e: print('pageerror',e,flush=True))
@@ -38,6 +38,15 @@ with sync_playwright() as p:
   resultado=pg.locator('#res-batalha-overlay')
   assert pre.get_attribute('aria-pressed')=='false'
   assert pre.bounding_box()['height']>=44
+  for alvo in (pre, hud.locator('[data-cm-lutar="2-1"]')):
+   assert alvo.evaluate('e => {const b=e.getBoundingClientRect();return b.top>=0 && b.bottom<=innerHeight && b.left>=0 && b.right<=innerWidth && e.contains(document.elementFromPoint(b.x+b.width/2,b.y+b.height/2));}')
+  if h <= 320:
+   pre.click()
+   assert pre.get_attribute('aria-pressed')=='true'
+   assert not arena.is_visible() and pg.evaluate(pagos)==0
+   print(w,h,'repetição com 44 px e Lutar visível sem iniciar luta',flush=True)
+   pg.close()
+   continue
   pre.click()
   assert pre.get_attribute('aria-pressed')=='true'
   pg.wait_for_timeout(3350)

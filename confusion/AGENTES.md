@@ -21,6 +21,10 @@ Lote isolado, sobre `b7048e8`; nenhum asset/kit da Nebulimperatriz, curva, taxa,
 - A separação entre invocações grátis e Tickets Permanentes na tela de derrota já consta na Lab pública em `regiao1-resultado-ui.js`. Não reaplicar a mesma mudança a partir do PR antigo [#488](https://github.com/dioh-cpu/psyworld/pull/488).
 - As notas abaixo são históricas. Esta atualização é só documental: para revertê-la, reverter apenas o commit do Markdown, sem impacto no jogo ou nos saves.
 
+## Campanha Mini: toque de repetição antes da luta
+
+- O botão de preparar repetição da mesma fase recupera a altura mínima de 44 px no painel atual. **Lutar** continua acessível em paisagem compacta. Sem alterar repetição, prêmios ou saves. Para desfazer, reverter apenas este PR na Lab.
+
 ## Campanha Mini: barra do jogador
 
 - A barra não exibe mais «Layout antigo», «Prévia 4×4» ou «Moldura». Refúgio, recursos e Tickets continuam acessíveis. O HUD atual é padrão, inclusive em abas com a antiga preferência de teste.
