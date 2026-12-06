@@ -279,6 +279,37 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     #modal-exp[data-tela="guilda"] .exp-corpo > .bl:not(.cw-tut-balao) { border: 1px solid rgba(243,194,122,.58) !important; border-image: none !important; border-radius: 11px; padding: 13px 15px !important; background: linear-gradient(145deg, rgba(24,14,34,.97), rgba(38,23,49,.96)) !important; animation: none !important; box-shadow: 0 4px 14px rgba(0,0,0,.32); }
     #modal-exp[data-tela="guilda"] .exp-corpo > .bl:not(.cw-tut-balao) h4 { margin: 0 0 7px; font-size: 15px; line-height: 1.25; color: #ffe08a; }
     #modal-exp[data-tela="guilda"] .exp-corpo > .bl:not(.cw-tut-balao) p { margin: 4px 0; font-size: 14px; line-height: 1.45; color: #fff3e7; }
+    #modal-exp[data-tela="guilda"] > .exp-card {
+      background: linear-gradient(90deg,#211329db,#1b132376 63%,#17101bcc),
+        url('../../../assets/confusion/interface/telas-v2/guilda.webp') center 44% / cover no-repeat, #1e1425;
+    }
+    #modal-exp[data-tela="guilda"] .exp-abas > button { min-height:44px; }
+    #modal-exp[data-tela="guilda"] .exp-corpo > .bl:not(.cw-tut-balao) {
+      background:linear-gradient(145deg,#291b2ef0,#342338db) !important;
+    }
+    #modal-exp[data-tela="guilda"] .exp-corpo .bl button { min-height:44px; }
+    #modal-exp[data-tela="guilda"] .exp-corpo:has(> .cw-guilda-patrulha) {
+      display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; align-content:start;
+    }
+    #modal-exp[data-tela="guilda"] .exp-corpo:has(> .cw-guilda-patrulha) > .bl { margin:0; }
+    #modal-exp[data-tela="guilda"] .exp-corpo :is(.cw-guilda-patrulha,.cw-tut-balao,.cw-guilda-diarios) { grid-column:1 / -1; }
+    #modal-exp[data-tela="guilda"] .cw-guilda-patrulha {
+      display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; column-gap:10px;
+    }
+    #modal-exp[data-tela="guilda"] .cw-guilda-patrulha h4 { grid-column:1; }
+    #modal-exp[data-tela="guilda"] .cw-guilda-patrulha p { grid-column:1; }
+    #modal-exp[data-tela="guilda"] .cw-guilda-patrulha button { grid-column:2; grid-row:1 / span 2; }
+    @media (max-height:480px) and (orientation:landscape) {
+      #modal-exp[data-tela="guilda"] > .exp-card > .modal-head { width:calc(100% - 42px); margin-left:0; }
+      #modal-exp[data-tela="guilda"] #exp-titulo { font-size:15px; line-height:1.15; }
+
+      #modal-exp[data-tela="guilda"] .exp-corpo > .bl:not(.cw-tut-balao) { padding:6px 8px !important; }
+      #modal-exp[data-tela="guilda"] .exp-corpo > .bl:not(.cw-tut-balao) h4 { font-size:12px; margin:0 0 3px; }
+      #modal-exp[data-tela="guilda"] .exp-corpo > .bl:not(.cw-tut-balao) p { font-size:11px; line-height:1.25; margin:2px 0; }
+    }
+    @media (orientation:portrait) {
+      #modal-exp[data-tela="guilda"] .exp-corpo:has(> .cw-guilda-patrulha) { grid-template-columns:minmax(0,1fr); }
+    }
     #modal-exp .tut { border-color: #7dd3fc; background: #14304a; } #modal-exp .tut-destaque { outline: 2px solid #f3a458; box-shadow: 0 0 0 4px #f3a45844; animation: expnovo 1.4s ease-in-out infinite; }
     #modal-exp .ln { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 6px; } #modal-exp .ok { color: #4ade80; } #modal-exp .ruim { color: #fb7185; } #modal-exp .mut { color: #f1e7dd; opacity: 1; }
     #modal-exp .exp-est { color: var(--cor-est, #facc15); font-weight: 600; }
@@ -1762,7 +1793,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
   function abaContratos() {
     processar(false); // liquida a fabricação concluída antes de desenhar os contratos
     const { mat } = R.estoqueDaFab(save());
-    let h = `<div class="bl"><h4>🌿 Materiais da patrulha</h4><p>No Idle, a patrulha ativa entrega ${TEXTO_MATERIAIS_PATRULHA}. Os materiais vão direto para o estoque: 🌿 <b>${mat.fibra}</b> · 💠 <b>${mat.cristal}</b>.</p><button class="btn-pri" data-desc-ir="idle">Ir para o Idle</button></div>`;
+    let h = `<div class="bl cw-guilda-patrulha"><h4>🌿 Materiais da patrulha</h4><p>No Idle, a patrulha ativa entrega ${TEXTO_MATERIAIS_PATRULHA}. Os materiais vão direto para o estoque: 🌿 <b>${mat.fibra}</b> · 💠 <b>${mat.cristal}</b>.</p><button class="btn-pri" data-desc-ir="idle">Ir para o Idle</button></div>`;
     const icoC = icoItem({ arte: ICONE_CONTRATO, icone: '📜' }, '📜');
     for (const c of CONTRATOS) {
       const st = R.estadoContrato(save(), c); if (st === 'bloqueado') { h += `<div class="bl mut"><h4>🔒 ${esc(c.titulo)}</h4><p>Conclua o contrato anterior.</p></div>`; continue; }
@@ -1771,10 +1802,10 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     }
     const diarios = R.contratosDiariosEstado(save());
     if (!diarios.liberado) {
-      h += '<div class="bl mut"><h4>🔒 Contratos Diários da Guilda</h4><p>Conclua o contrato "Encomenda de alquimia" para desbloquear 3 contratos por dia (ouro, diamantes e Tickets), renovados à meia-noite.</p></div>';
+      h += '<div class="bl mut cw-guilda-diarios"><h4>🔒 Contratos Diários da Guilda</h4><p>Conclua o contrato "Encomenda de alquimia" para desbloquear 3 contratos por dia (ouro, diamantes e Tickets), renovados à meia-noite.</p></div>';
       return h;
     }
-    h += `<div class="bl" style="border-color:#f3a458"><h4>📅 Contratos Diários (${esc(diarios.data)} · renovam à meia-noite)</h4><p class="mut">Três encomendas sorteadas por dia com materiais da Fazenda e itens da Oficina. Cada contrato paga ouro, diamantes e Tickets uma vez por dia.</p></div>`;
+    h += `<div class="bl cw-guilda-diarios" style="border-color:#f3a458"><h4>📅 Contratos Diários (${esc(diarios.data)} · renovam à meia-noite)</h4><p class="mut">Três encomendas sorteadas por dia com materiais da Fazenda e itens da Oficina. Cada contrato paga ouro, diamantes e Tickets uma vez por dia.</p></div>`;
     for (const c of diarios.lista) {
       const st = c.estado, pode = R.podeEntregar(save(), c);
       h += `<div class="bl"><h4>${icoC} ${esc(c.titulo)} ${st === 'entregue' ? '<span class="ok">✓ entregue hoje</span>' : ''}</h4><p>${esc(c.texto)}</p><p>Pede: ${matTxt(c.pede)} · Recompensa: <b>${recTxt(c.recompensa)}</b></p>${st === 'disponivel' ? `<div class="ln"><button class="btn-pri" data-aceitar="${c.id}">Aceitar</button></div>` : st === 'ativo' ? `<div class="ln"><button class="btn-pri" data-entregar="${c.id}" ${pode ? '' : 'disabled'}>Entregar</button>${pode ? '' : '<span class="mut">faltam materiais ou itens da Oficina</span>'}</div>` : `<p class="ok">${esc(c.fim)}</p>`}</div>`;
