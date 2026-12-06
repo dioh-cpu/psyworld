@@ -1084,7 +1084,8 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
       ritmo: 420,
       regiao: fase.capitulo,
       save,
-      xpFuga: !previa,
+      // Abandonar não paga XP; vitórias e checkpoints já liquidados ficam intactos.
+      xpFuga: false,
       // A arena abre os espólios ou a derrota sem outro botão. Só a
       // repetição escolhida no resultado pode iniciar outra luta.
       resultadoDireto: true,
