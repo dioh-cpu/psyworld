@@ -3,7 +3,7 @@ import { premiarOvosBrilhantesDaVitoria } from './regiao1-ovos-regras.js';
 // 9 Calabouços de Relíquias (13 níveis cada), raridades escalonadas, batalha rápida com todos vivos e invocação por moedas.
 // Regras 100% puras (sem DOM).
 import { ENERGIA_CFG, gastarEnergia, concederReliquiaCampanha, ultimaFaseDoCapitulo } from './regiao1-campanha-mini-regras.js';
-import './regiao1-reliquias-regras.js'; // garante gerador real de relíquias plugado mesmo se importado isoladamente
+import { reliquiasDe } from './regiao1-reliquias-regras.js';
 import { registrarMarco } from './regiao1-missoes-regras.js';
 import { talvezDoce } from './regiao1-halloween-regras.js';
 import { ELEMENTO_DA_ESPECIE } from '../species.js';
@@ -260,6 +260,8 @@ export function iniciarCalaboucoNivel(save, calaboucoId, nivel, { agoraMs = Date
   const bloqueio = bloqueioCalabouco(save, calaboucoId);
   if (bloqueio) return { ok: false, motivo: bloqueio };
   if (!nivelCalaboucoDesbloqueado(save, calaboucoId, nivel)) return { ok: false, motivo: 'Nível ainda bloqueado.' };
+  const r = reliquiasDe(save);
+  if (r.bolsa.length >= r.capacidade) return { ok: false, lotada: true, motivo: 'Bolsa de Relíquias cheia. Libere espaço antes de lutar.' };
   const g = gastarEnergia(save, nvDef.energia, agoraMs);
   if (!g.ok) return g;
   return { ok: true, batalhaId: batalhaId || `cal_${calaboucoId}_${nivel}_${agoraMs}`, calabouco: cal, nivel: nvDef, energiaRestante: g.atual };
@@ -346,6 +348,8 @@ export function batalhaRapidaCalabouco(save, calaboucoId, nivel, { agoraMs = Dat
   if (!podeBatalhaRapidaCalabouco(save, calaboucoId, nivel)) {
     return { ok: false, motivo: 'Batalha rápida exige vencer este nível com todos vivos.' };
   }
+  const r = reliquiasDe(save);
+  if (r.bolsa.length >= r.capacidade) return { ok: false, lotada: true, motivo: 'Bolsa de Relíquias cheia. Libere espaço antes de lutar.' };
   const g = gastarEnergia(save, nvDef.energia, agoraMs);
   if (!g.ok) return g;
   const premios = sortearRecompensasCalabouco(save, cal, nivel, rng);

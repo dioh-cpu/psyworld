@@ -43,11 +43,10 @@ test('Calabouço separa relíquias recebidas das sorteadas sem vaga e diferencia
   assert.match(premiosVisiveisCalabouco(luta.premios).extras[0], /Bolsa de Relíquias cheia.*1× Mítica/);
   assert.equal(luta.premios.moedas, 7);
 
-  const rapida = batalhaRapidaCalabouco(s, cid, 1, { rng:()=>0 });
-  assert.equal(rapida.premios.reliquias.length, 0);
-  assert.deepEqual(rapida.premios.reliquiasSemVaga, { comum:2 });
+  const rapida = batalhaRapidaCalabouco(s, cid, 1, { rng:()=>assert.fail('Bolsa cheia não sorteia') });
+  assert.equal(rapida.lotada, true);
   assert.equal(s.idle.reliquias.bolsa.length, 200);
-  assert.match(premiosVisiveisCalabouco(rapida.premios).extras[0], /2× Comum/);
+  assert.equal(calaboucosDe(s).moedas, 7);
 });
 
 test('Concluir Calabouço exige identificador persistível antes de sortear ou avançar', () => {

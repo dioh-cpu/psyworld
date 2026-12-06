@@ -1,3 +1,4 @@
+import { abrirExpansaoBolsaReliquias } from './regiao1-capacidade-reliquias-ui.js';
 import { previaEquipamentoMini } from './regiao1-ficha-equip-mini.js';
 import { abrirInvocacoesReliquias } from './regiao1-reliquias-invocacao-ui.js';
 import { renderTravasSecundariosReliquia, tocarTravaSecundarioReliquia } from './regiao1-travas-reliquias-ui.js';
@@ -359,6 +360,7 @@ export function renderizarPainelReliquias(save, aba, st, { tutorialHtml = '', ar
   ${st.guiaAberto ? painelComoFuncionaHtml() : ''}
   ${st.fontesAberto ? painelOndeConseguirHtml(elMembro) : ''}` : '';
 
+  const botaoCapacidade = '<button type="button" class="btn-sec" data-rel-ampliar-bolsa="1">Ampliar bolsa</button>';
   const botaoInvocar = '<button type="button" class="btn-pri" data-rel-invocar-abrir="1">Invocar relíquias</button>';
   const botaoForja = !st.contextoEquipe ? '<button type="button" class="btn-sec" data-rel-fundir="1">Forja Escarlate</button>' : '';
   const botaoFerramentas = !st.contextoEquipe ? `<button type="button" class="btn-sec rel-abrir-ferramentas" data-rel-toggle-ferramentas="1" aria-expanded="${ferramentasAbertas}" aria-controls="rel-ferramentas">Guias ${ferramentasAbertas ? '▴' : '▾'}</button>` : '';
@@ -530,7 +532,7 @@ export function renderizarPainelReliquias(save, aba, st, { tutorialHtml = '', ar
       ${conjuntoDetalhes}
       <details class="rel-opcoes"><summary>Mais opções</summary><button class="btn-sec" data-rel-preset-save="${esc(membro.uid)}">Salvar conjunto</button>
       <button class="btn-sec" data-rel-preset-load="${esc(membro.uid)}">Aplicar conjunto</button>${armaHtml}</details></aside>
-      <section class="rel-picker" aria-label="Bolsa de Relíquias"><div class="rel-picker-head"><div><span class="rel-kicker">Inventário</span><h3>Bolsa de Relíquias</h3><p>Escolha ${st.parte ? `uma peça de <b>${esc(PARTES_RELIQUIA[st.parte]?.nome || st.parte)}</b>` : 'uma relíquia'} para <b>${esc(membro.especie)}</b> · ${rel.bolsa.length}/${rel.capacidade} peças</p></div><div class="rel-picker-acoes">${botaoInvocar}${botaoForja}${botaoFerramentas}</div></div>
+      <section class="rel-picker" aria-label="Bolsa de Relíquias"><div class="rel-picker-head"><div><span class="rel-kicker">Inventário</span><h3>Bolsa de Relíquias</h3><p>Escolha ${st.parte ? `uma peça de <b>${esc(PARTES_RELIQUIA[st.parte]?.nome || st.parte)}</b>` : 'uma relíquia'} para <b>${esc(membro.especie)}</b> · ${rel.bolsa.length}/${rel.capacidade} peças</p></div><div class="rel-picker-acoes">${botaoInvocar}${botaoForja}${botaoCapacidade}${botaoFerramentas}</div></div>
         ${filtrosCompactos}${estadoBolsa}${dica}
         ${areaFerramentas}
         <div class="rel-bolsa-lista">${listaHtml || '<p>Nenhuma relíquia corresponde aos filtros.</p>'}</div>
@@ -539,7 +541,7 @@ export function renderizarPainelReliquias(save, aba, st, { tutorialHtml = '', ar
       </section></div>`;
   }
 
-  return `<div class="bl">${botaoInvocar}${botaoForja}${dica}${botaoFerramentas}${areaFerramentas}
+  return `<div class="bl">${botaoInvocar}${botaoForja}${botaoCapacidade}${dica}${botaoFerramentas}${areaFerramentas}
     ${selMembros}${estadoBolsa}
     ${listaHtml || '<p>Nenhuma relíquia na bolsa.</p>'}
     ${itens.length > limite ? `<button type="button" class="btn-sec" data-rel-mais="1">Mostrar mais (${itens.length - limite})</button>` : ''}
@@ -547,6 +549,7 @@ export function renderizarPainelReliquias(save, aba, st, { tutorialHtml = '', ar
 }
 
 export function tratarCliqueReliquias(d, { save, salvar, mostrarToast, render, st, focarItem, getSave, origem }) {
+  if (d.relAmpliarBolsa) { abrirExpansaoBolsaReliquias({ save, salvar, render, mostrarToast }); return true; }
   if (d.relInvocarAbrir) {
     abrirInvocacoesReliquias({ save, salvar, mostrarToast, render, st, origem: document.querySelector('#modal-exp [data-rel-invocar-abrir]') });
     return true;
