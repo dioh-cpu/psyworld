@@ -175,6 +175,7 @@ export function renderizarPainelTorres(save, aba, st) {
     const andarSaz = Math.max(1, Math.min(total, st.andarSaz || proxSaz));
     const andarDefSaz = est.andares?.[andarSaz - 1] || {};
     const desblSaz = andarSaz <= maiorSaz + 1;
+    const encontroPronto = Array.isArray(andarDefSaz.inimigos) && andarDefSaz.inimigos.length > 0;
     const dias = Math.floor((est.restanteMs || 0) / 86_400_000);
     const horas = Math.floor(((est.restanteMs || 0) % 86_400_000) / 3_600_000);
     const pctSaz = Math.min(100, Math.round((maiorSaz / Math.max(1, total)) * 100));
@@ -197,9 +198,10 @@ export function renderizarPainelTorres(save, aba, st) {
       </div>
         ${renderInimigosTorre(andarDefSaz.inimigos, 2, desblSaz)}
       <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:8px">
-        ${botaoAutoFormar('saz', est.id, andarSaz)}
-        <button class="btn-pri" data-tor-lutar-saz="${esc(est.id)}:${andarSaz}" ${desblSaz ? '' : 'disabled'}>${desblSaz ? `⚔️ Lutar Andar ${andarSaz}` : '🔒 Bloqueado'}</button>
+        ${encontroPronto ? botaoAutoFormar('saz', est.id, andarSaz) : ''}
+        <button class="btn-pri" data-tor-lutar-saz="${esc(est.id)}:${andarSaz}" ${desblSaz && encontroPronto ? '' : 'disabled'}>${!desblSaz ? '🔒 Bloqueado' : encontroPronto ? `⚔️ Lutar Andar ${andarSaz}` : 'Andar indisponível'}</button>
       </div>
+      ${desblSaz && !encontroPronto ? '<small role="status">Este andar ainda não tem inimigos definidos.</small>' : ''}
       <div class="torre-paginacao" aria-label="Navegar andares">
         <button class="btn-sec" data-tor-andar-saz="${Math.max(1, andarSaz - 10)}" style="padding:4px 7px;font-size:11px">« -10</button>
         ${btnsSaz.join('')}
@@ -335,6 +337,11 @@ export function tratarCliqueTorres(d, { save, salvar, mostrarToast, render, tela
     if (batalhaBloqueando?.()) { mostrarToast('Já existe uma batalha em andamento.'); return true; }
     const [tid, aStr] = d.torLutarSaz.split(':');
     const andarNum = Number(aStr);
+    const andarDef = TORRES_SAZONAIS_CATALOGO.find(torre => torre.id === tid)?.andares?.[andarNum - 1];
+    if (andarDef && (!Array.isArray(andarDef.inimigos) || andarDef.inimigos.length === 0)) {
+      mostrarToast('Este andar ainda não tem inimigos definidos.');
+      return true;
+    }
     const ini = iniciarAndarTorreSazonal(save, tid, andarNum);
     if (!ini.ok) { mostrarToast(ini.motivo || 'Não foi possível iniciar o andar.'); render(); return true; }
     salvar();
