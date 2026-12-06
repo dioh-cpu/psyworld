@@ -1189,7 +1189,8 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       </div>` : `<p class="cw-evo-requisitos">${arv.possuiArvore ? 'Forma final alcançada.' : 'Esta espécie não tem outra forma cadastrada.'}</p>`;
     const arteAtual = sementilF1(m) ? arteSementilF1() : null;
     const arvoreHtml = renderTrilhaEvolucao({ u:m, arv, evo, esc, img:IMG, requisitosNormal, acoesFicha, arteAtual });
-    return `<div class="bl mv1-ficha cw-ficha-evo" id="ficha-onirico">
+    const temaFicha = temaDeEquipe(f.elemento);
+    return `<div class="bl mv1-ficha cw-ficha-evo" id="ficha-onirico" data-tema-evolucao="${temaFicha.id}" style="--evo-cenario:url('${IMG(temaFicha.cenario)}');--evo-acento:${temaFicha.brilho};--evo-cor:${temaFicha.fundo}">
       <div class="card-on" style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap">
         <h4>${esc(f.especie)} <small class="ficha-nivel" style="font-size:.82em;color:#fde68a;white-space:nowrap"><span data-cw-nivel-uid="${esc(m.uid)}">Nv.${f.nivel}</span> · T${f.tier ?? tierDaUnidade(m)} · ${estrelasDaUnidade(m)}★</small></h4>
         <button class="btn-sec" data-ficha-fechar="1">← ${fichaDiretaMini ? 'Voltar à Campanha Mini' : 'Voltar à Equipe'}</button>
