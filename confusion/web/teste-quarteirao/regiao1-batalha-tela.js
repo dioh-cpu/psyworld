@@ -16,6 +16,7 @@ import { criarCtx, tocarEvento, tocarEventoDomador, duracaoEstimada, entradaChef
 import { ARTE_DA_ESPECIE, ARTE_PENDENTE_ONIRICO, LINHAS } from '../species.js';
 import { pref, proximaVelocidade } from './regiao1-sfx.js';
 import { arteDaFormaNoCatalogo, resolverEncontroCatalogo, SUBSTITUTO_R1 } from './regiao1-encontros-regras.js';
+import { temEscudoVisualNebulimperatriz, temVisualOriginalNebulimperatriz } from './regiao1-nebulimperatriz-arena.js';
 import { arteAtaque, criarPose, criarLoopAnimacao } from './regiao1-poses.js';
 import { ehBrilhante, marcarBrilhante, attrsBrilhante, previaBrilhanteAtiva } from './regiao1-brilhante.js';
 import { bonusInimigoShiny, sortearInimigosShiny } from './regiao1-mutacao-regras.js';
@@ -693,6 +694,15 @@ export function criarArena(host, { artes = {} } = {}) {
       barra.removeAttribute('title'); barra.removeAttribute('aria-label');
     }
     n.el.querySelector('.un-efs').innerHTML = Object.entries(u.efeitos || {}).map(([id, e]) => `<span title="${esc(EFEITOS[id]?.nome || id)}">${(EFEITOS[id]?.icone || '').slice(0, 2)}<small>${e.turnos}</small></span>`).join('');
+    if (temVisualOriginalNebulimperatriz(u) && n.el._anim) {
+      const ativo = temEscudoVisualNebulimperatriz(u, escudo);
+      if (ativo !== Boolean(n.escudoNebulimperatriz)) {
+        n.escudoNebulimperatriz = ativo;
+        if (ativo && !globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+          n.el._anim.definirAcao('idle-escudo', undefined, { fallbackEstatico: true });
+        } else n.el._anim.destruir();
+      }
+    }
     const morto = u.hp <= 0 && !pend.has(u.id); n.el.classList.toggle('morto', morto);
     const aura = AURA.find((id) => u.efeitos?.[id]) || ''; if (n.el.dataset.aura !== aura) n.el.dataset.aura = aura;
   }

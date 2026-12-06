@@ -1,6 +1,7 @@
 // Poses de ataque na arena. Cada Onírico ilustrado tem `ataque-0N.png` ao lado da arte da forma N (mesmo quadro e mesma escala;
 // todas viradas para a DIREITA). A arena troca para a pose no momento do golpe e volta ao repouso sem piscar: a pose é uma
 // segunda imagem, já decodificada, sobreposta à de repouso e alinhada pelo mesmo ponto dos pés; só a visibilidade muda.
+import { IDLE_ESCUDO_NEBULIMPERATRIZ } from './regiao1-nebulimperatriz-arena.js';
 import { LINHAS } from '../species.js';
 import { CAIXAS_ANIMACOES } from './regiao1-animacoes-caixas.js';
 
@@ -163,6 +164,10 @@ const LOOPS_VALE_ARENA = new Map([
 ]);
 
 export function resolverAnimacaoArena(especie, acao, direcao, forma) {
+  if (especie === 'Nebulimperatriz' && acao === 'idle-escudo' && ['direita', 'esquerda'].includes(direcao)) {
+    return { url: `../../../${IDLE_ESCUDO_NEBULIMPERATRIZ}`, espelhar: direcao === 'esquerda',
+      exigirAlfa: true, caixaAlfa: 'inset(4.5% 16% 8.5% 14%)' };
+  }
   if (especie === 'Carvalhópio') {
     if (forma !== 3 || acao !== 'idle' || !['direita', 'esquerda'].includes(direcao)) return null;
     return { url: '../../../assets/confusion/animacoes/carvalhopio-oracular-f4/idle-direita.webm',
@@ -226,7 +231,7 @@ export function caixaDoClipe(url) {
   return { inset: `inset(${pct(y0 / h)} ${pct(1 - x1 / w)} ${pct(1 - y1 / h)} ${pct(x0 / w)})`, proporcao: +((x1 - x0) / (y1 - y0)).toFixed(4) };
 }
 
-function temFundoTransparente(video) {
+export function temFundoTransparente(video) {
   // Alguns decodificadores exibem WebM VP9 mas descartam o alfa. Neles,
   // continuamos mostrando a arte parada em vez de um retângulo preto.
   if (video.readyState < 2) return null;
