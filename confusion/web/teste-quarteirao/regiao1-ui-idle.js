@@ -1,7 +1,7 @@
 import { abrirVisitaFazenda } from './regiao1-fazenda-visita.js';
 import { temSessaoHuntSalva } from './regiao1-idle-hunts-continuacao.js';
 import { garantirEstiloOvos, renderIconeOvo, visualOvo } from './regiao1-ovo-ui.js';
-import { ehOvoBrilhanteCombate } from './regiao1-ovos-regras.js';
+import { ehOvoBrilhanteCombate, tierDoOvo } from './regiao1-ovos-regras.js';
 import { incubarOvo, chocarProntos as chocarProntosIncubadora, estadoIncubadora, comprarVagaIncubadora, ovoChocaNaHora } from './regiao1-incubadora-regras.js';
 import { apresentacaoElemento } from './regiao1-icone-elemento.js';
 import { montarCodex } from './regiao1-codex-ui.js';
@@ -1193,7 +1193,7 @@ export function criarControladorIdleUI(ctx) {
       const vagasHtml = Array.from({ length: inc.vagas }, (_, i) => {
         const x = inc.chocando[i];
         if (!x) return `<div class="cw-ovo-vaga livre"><span class="cw-vaga-num">Vaga ${i + 1}</span><i aria-hidden="true"></i><b>Disponível</b></div>`;
-        const t = Math.max(1, Math.min(5, Number(x.ovo.tier) || 2));
+        const t = tierDoOvo(x.ovo);
         const v = visualOvo(x.ovo);
         return `<div class="cw-ovo-vaga ocupada"><span class="cw-vaga-num">Vaga ${i + 1}</span>${renderIconeOvo(x.ovo, { decorativo: true })}<b>${escMochila(x.ovo.especie || 'Ovo')}</b><span class="cw-vaga-tier">T${t} · <time data-incubacao-fim="${Number(x.fim)}">${x.pronto ? 'Pronto' : minutosIncubacao(x.restanteMs)}</time></span><span class="cw-vaga-elemento" style="color:${v.cor}">${escMochila(v.nomeElemento)}${v.shiny ? ' · Brilhante' : ''}</span></div>`;
       }).join('');
@@ -1217,7 +1217,7 @@ export function criarControladorIdleUI(ctx) {
             <button class="btn-pri" id="btn-chocar-ovo" ${inc.livres || ovoChocaNaHora(idle.mochila.ovos[0]) ? '' : 'disabled'}>🥚 Incubar Próximo</button>
           </div>
           <div class="mv1-grade">${idle.mochila.ovos.map((o, idx) => {
-            const t = Math.max(1, Math.min(5, Number(o.tier) || 2));
+            const t = tierDoOvo(o);
             const v = visualOvo(o);
             const ovoDeCombate = ehOvoBrilhanteCombate(o);
             const nome = ovoDeCombate ? `Ovo Shiny de ${o.especie}` : o.nome || o.especie || 'Ovo Onírico';

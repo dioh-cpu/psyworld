@@ -2,6 +2,8 @@
 // Decisão do usuário (02/12/2026): até 4 ovos chocando ao mesmo tempo, upgrades abrem mais vagas;
 // ovos T1/T2/T3/T4/T5 chocam em 5/10/20/25/50 minutos. Ovos de banner e de eventos chocam na hora.
 import { garantirEstadoIdle, chocarOvo } from './regiao1-idle.js';
+import { tierDoOvo } from './regiao1-ovos-regras.js';
+import { tierDe } from './regiao1-progressao.js';
 import { fabEstado } from './regiao1-exp-regras.js';
 
 export const INCUBADORA_CFG = Object.freeze({
@@ -25,13 +27,13 @@ function registrarNascimento(inc, resultado, quando) {
   const on = resultado?.onirico;
   if (!resultado?.ok || !on?.especie) return resultado;
   const registro = {
-    especie: on.especie, tier: tierDoOvo(on), nivel: on.nivel || 1, quando,
+    especie: on.especie, tier: tierDe(on), nivel: on.nivel || 1, quando,
     brilhante: on.brilhante === true || on.shiny === true,
   };
   inc.historico = [registro, ...(Array.isArray(inc.historico) ? inc.historico : [])].slice(0, LIMITE_HISTORICO_INCUBADORA);
   return resultado;
 }
-export const tierDoOvo = (ovo) => Math.max(1, Math.min(5, Math.floor(Number(ovo?.tier) || 2)));
+export { tierDoOvo };
 
 // Ovos de banner e de eventos (Passe, temporada, Halloween e outros eventos) não passam pela Incubadora.
 export function ovoChocaNaHora(ovo) {

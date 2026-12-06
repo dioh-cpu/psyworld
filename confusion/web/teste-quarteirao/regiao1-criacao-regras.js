@@ -53,7 +53,7 @@ export function estrelasDaUnidade(u, cfg = ESTRELAS_CFG) {
 
 export function normalizarUnidade(u) {
   if (!u || typeof u !== 'object') return u;
-  const tier = tierDaUnidade(u);
+  const tier = tierDe(u) === 6 ? 6 : tierDaUnidade(u);
   const estrelas = estrelasDaUnidade(u);
   u.tier = tier;
   u.raridade = tier;
