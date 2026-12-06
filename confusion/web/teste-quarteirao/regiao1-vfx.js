@@ -3,6 +3,7 @@
 // cut-in, números, câmera e reações ficam no DOM. Cada habilidade escrita à mão tem coreografia própria em FX_HABILIDADES (com `clip`
 // pronto para clipes do Flow); as geradas por arquétipo usam coreografias por elemento. Ultimates (recarga ≥ 5) têm cut-in.
 import * as HAB from './regiao1-batalha-habilidades.js';
+import { temFundoTransparente } from './regiao1-poses.js';
 import { caixaDoClipe } from './regiao1-vfx-caixas.js';
 import { pref, tocar } from './regiao1-sfx.js';
 const { EFEITOS } = HAB;
@@ -1555,8 +1556,13 @@ function ligarAudio(ctx, v) { v.playbackRate = 1 / ctx.k; v.muted = !ctx.som || 
 async function tocarSupremaCinematica(ctx, M, ev, cfg, A) {
   const v = await carregarVideo(cfg.clip);
   if (!v) return false;
+  if (cfg.transparente && !temFundoTransparente(v)) {
+    v.removeAttribute('src'); v.load();
+    return false;
+  }
   v.dataset.supremaCinematica = ev.hab.id;
   v.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000;z-index:89;pointer-events:none';
+  if (cfg.transparente) v.style.background = 'rgba(17, 11, 37, .62)';
   ligarAudio(ctx, v);
   ctx.arena.append(v);
   let tocou = false;
@@ -1595,6 +1601,7 @@ async function cinemaMeteoros(ctx) {
 export const duracaoEstimada = (ev, rapido = false, velocidade = pref.velocidade) => {
   if (!ev) return 0; const k = 1 / velocidade, hab = ev.hab, cfg = hab && (hab.arteSuprema || FX_HABILIDADES[hab.id]), n = ev.alvos?.length || 0;
   const formaFinal = hab && clipeFormaAbyssar(ev.especieAtor, ev.arteAtor, hab.id);
+  if (cfg?.cinema && !formaFinal) return (cfg.duracaoMs + (cfg.auraDepoisMs || 240) + (cfg.ult ? 820 : 0) + (ev.antes?.length ? 560 : 0)) * k;
   if (formaFinal?.cinema) return (formaFinal.duracaoMs + (formaFinal.auraDepoisMs || 240) + (ev.antes?.length ? 560 : 0)) * k;
   if (formaFinal?.auraFinalEmMs != null) return (formaFinal.duracaoMs + (ev.antes?.length ? 560 : 0)) * k;
   if (formaFinal) return (formaFinal.impactoMs + 220 + (formaFinal.posMs ?? Math.min(1000, Math.max(400, formaFinal.duracaoMs - formaFinal.impactoMs))) + 240 + (formaFinal.ult ? 820 : 0) + (ev.antes?.length ? 560 : 0)) * k;
