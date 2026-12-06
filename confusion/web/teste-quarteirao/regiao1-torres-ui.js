@@ -1,3 +1,4 @@
+import { renderInimigosTorre } from './regiao1-torre-encontros.js';
 import { capturarXpDaBatalha, medirXpDaBatalha } from './regiao1-resultado-xp.js';
 // Interface de Torres: 6 Torres Elementais (50 andares + treino diário 3×/dia) e 3 Torres Únicas (30 andares + Pó Único 5:1)
 import {
@@ -156,6 +157,7 @@ export function renderizarPainelTorres(save, aba, st) {
         <button class="btn-pri" data-tor-lutar-el="${esc(torre.id)}:${andarSel}" ${desbl ? '' : 'disabled'}>⚔️ Lutar Andar ${andarSel}</button>
         </div>
       </div>
+        ${renderInimigosTorre(andarDef.inimigos, 1, desbl)}
       <div class="torre-paginacao" aria-label="Navegar andares">
         <button class="btn-sec" data-tor-andar-el="${Math.max(1, andarSel - 10)}" style="padding:4px 7px;font-size:11px">« -10</button>
         ${andaresBtns.join('')}
@@ -193,6 +195,7 @@ export function renderizarPainelTorres(save, aba, st) {
       <div style="width:100%;max-width:340px;height:7px;border-radius:999px;background:rgba(0,0,0,.55);border:1px solid rgba(243,194,122,.35);overflow:hidden;margin:6px 0">
         <div style="width:${pctSaz}%;height:100%;background:linear-gradient(90deg,#38bdf8,#fde047)"></div>
       </div>
+        ${renderInimigosTorre(andarDefSaz.inimigos, 2, desblSaz)}
       <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:8px">
         ${botaoAutoFormar('saz', est.id, andarSaz)}
         <button class="btn-pri" data-tor-lutar-saz="${esc(est.id)}:${andarSaz}" ${desblSaz ? '' : 'disabled'}>${desblSaz ? `⚔️ Lutar Andar ${andarSaz}` : '🔒 Bloqueado'}</button>
@@ -261,6 +264,7 @@ export function renderizarPainelTorres(save, aba, st) {
       ${botaoAutoFormar('un', torre.id, andarSel)}
         <button class="btn-pri" data-tor-lutar-un="${esc(torre.id)}:${andarSel}" ${desbl && podeHoje ? '' : 'disabled'}>${!desbl ? '🔒 Bloqueado' : !podeHoje ? '✓ Feito hoje' : `⚔️ Lutar Andar ${andarSel}`}</button>
     </div>
+        ${renderInimigosTorre(andarDef.inimigos, 2, desbl)}
     <div class="torre-paginacao" aria-label="Navegar andares">
       <button class="btn-sec" data-tor-andar-un="${Math.max(1, andarSel - 10)}" style="padding:4px 7px;font-size:11px">« -10</button>
       ${andaresBtns.join('')}

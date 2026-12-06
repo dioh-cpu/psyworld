@@ -1,3 +1,4 @@
+import { renderInimigosTorre } from './regiao1-torre-encontros.js';
 import { capturarXpDaBatalha, medirXpDaBatalha } from './regiao1-resultado-xp.js';
 // Abas "Torre de Estrelas" e "Fusão" do painel de Torres (02/12/2026).
 import {
@@ -53,14 +54,13 @@ export function renderTorreEstrelas(save, st) {
     const ok = andarTorreEstrelasDesbloqueado(save, tier, a.andar);
     return `<button class="${a.andar === andarSel ? 'btn-pri' : 'btn-sec'}" data-tes-andar="${a.andar}" aria-pressed="${a.andar === andarSel}" style="padding:4px 7px;font-size:11px;${ok ? '' : 'opacity:.5'}">${a.chefe ? '👑 ' : ''}${a.andar}${a.andar <= maior ? ' ✓' : ok ? '' : ' 🔒'}</button>`;
   }).join('');
-  const inimigos = andarDef.inimigos.map(([esp, nv, el, o]) => `<li>${esc(o?.nome || esp)} · Nv.${nv} · ${esc(NOME_ELEMENTO[el] || el)}${o?.chefe ? ' 👑' : ''}</li>`).join('');
   const corpoTorre = liberada
     ? `<div style="display:flex;gap:4px;flex-wrap:wrap;margin:6px 0">${andares}</div>
       <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:flex-start">
         <div style="flex:1;min-width:200px">
           <h4 style="margin:0 0 4px;color:#fde68a">${esc(torre.nome)} · Andar ${andarSel}/${torre.totalAndares}${andarDef.chefe ? ' · 👑 Chefe' : ''}</h4>
           <div style="font-size:12px">Nível recomendado <b>${andarDef.nivel}</b> · Chance de Fragmento Mítico T${tier}: <b>${pct(andarDef.chanceFragmento)}</b> por vitória</div>
-          <ul style="margin:6px 0 0 16px;padding:0;font-size:11.5px">${inimigos}</ul>
+          ${renderInimigosTorre(andarDef.inimigos, 1, andarTorreEstrelasDesbloqueado(save, tier, andarSel))}
         </div>
         <div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end">
           <span class="tag">Vitórias restantes hoje: <b>${tent}/${TORRE_ESTRELAS_CFG.tentativasPorDia}</b></span>
