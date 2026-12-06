@@ -88,12 +88,11 @@ test('Auto-Caça: abate concede XP, Gold, avança Passe de 30 níveis e diárias
   const r = resolverAbateAuto(s, { especie: 'Brotavel', nivel: 6 }, () => 0.1);
   assert.ok(r.gold > 0 && r.xp > 0);
   assert.ok(idle.passe.xp > 0);
-  assert.equal(idle.diarias.itens[0].progresso, 1);
+  assert.equal(idle.diarias.itens.find(m=>m.tipo==='abates').progresso, 1);
 
-  // Reroll de missão diária funciona e desconta contador
-  const rTroca = trocarMissaoDiaria(s, idle.diarias.itens[0].id);
-  assert.equal(rTroca.ok, true);
-  assert.equal(idle.diarias.rerollsRestantes, 2);
+  const antes = structuredClone(idle.diarias);
+  assert.equal(trocarMissaoDiaria(s, idle.diarias.itens[0].id).ok, false);
+  assert.deepEqual(idle.diarias, antes);
 });
 
 test('Login 7 dias, Passe (systems.js), Relíquias e Vote & Ganhe funcionam integrados', () => {

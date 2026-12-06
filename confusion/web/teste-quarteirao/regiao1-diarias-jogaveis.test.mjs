@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { criarEstadoInicial, serializarEstado, desserializarEstado } from './regiao1-estado.js';
-import { garantirEstadoIdle, trocarMissaoDiaria, resgatarDiaria } from './regiao1-idle.js';
+import { garantirEstadoIdle, trocarMissaoDiaria, resgatarDiaria, resgatarLoginDiario, resgatarMarcoDiario, infoReputacaoDiaria } from './regiao1-idle.js';
 import { concluirFaseCampanhaMini } from './regiao1-campanha-mini-regras.js';
 import { concluirCalaboucoNivel, batalhaRapidaCalabouco } from './regiao1-calaboucos-regras.js';
 import { concederReliquia, reforcarReliquia, reliquiasDe } from './regiao1-reliquias-regras.js';
@@ -18,12 +18,35 @@ const tarefa = (s, id) => s.idle.diarias.itens.find((m) => m.id === id);
 const vitoria = { venceu:true, todosVivos:true, classes:{}, elementos:{}, supremasUsadas:1 };
 const opts = (id) => ({ batalhaId:id, agoraMs:quando, rng:()=>.8 });
 
-test('Diárias do Passe: mantém 6 objetivos, 720 Ouro, 1220 XP e atalhos para modos ativos', () => {
+test('Diárias fixas: 5 de 8 atividades, mesmas funções e mesmo orçamento sem reroll', () => {
   const s = novo(), itens = s.idle.diarias.itens;
-  assert.equal(itens.length,6);
-  assert.equal(itens.reduce((a,m)=>a+m.gold,0),720);
-  assert.equal(itens.reduce((a,m)=>a+m.xpPasse,0),1220);
-  assert.deepEqual(itens.map(m=>m.painel), ['idle','idle','campanhaMini','calaboucos','torres:2','oniricos:0']);
+  assert.equal(itens.length, 8);
+  assert.equal(new Set(itens.map(m=>m.tipo)).size, 8);
+  assert.equal(trocarMissaoDiaria(s,itens[0].id,quando).ok,false);
+  assert.equal(resgatarMarcoDiario(s,20,quando),null);
+  for (const m of itens.slice(0,5)) m.progresso=m.meta;
+  const info = infoReputacaoDiaria(s.idle);
+  assert.equal(info.pontos,100);
+  assert.equal(info.marcos.reduce((a,m)=>a+m.gold,0),720);
+  assert.equal(info.marcos.reduce((a,m)=>a+m.xpPasse,0),1220);
+  assert.ok(resgatarMarcoDiario(s,20,quando));
+  assert.equal(resgatarMarcoDiario(s,20,quando),null);
+  const rec=desserializarEstado(serializarEstado(s));
+  assert.equal(infoReputacaoDiaria(rec.idle).marcos[0].resgatado,true);
+  for(const m of itens) m.progresso=m.meta;
+  assert.equal(infoReputacaoDiaria(s.idle).pontos,100);
+  garantirEstadoIdle(s, quando+86400000);
+  assert.equal(infoReputacaoDiaria(s.idle).pontos,0);
+  assert.deepEqual(s.idle.diarias.itens.map(m=>m.id),itens.map(m=>m.id));
+});
+
+test('Login real completa uma atividade sem resgatar o marco automaticamente', () => {
+  const s = novo(), antes = s.recompensas.gold;
+  assert.equal(resgatarLoginDiario(s,quando).ok,true);
+  assert.equal(tarefa(s,'dm_login_1').progresso,1);
+  assert.equal(resgatarLoginDiario(s,quando).ok,false);
+  assert.equal(infoReputacaoDiaria(s.idle).pontos,20);
+  assert.equal(s.recompensas.gold,antes);
 });
 
 test('Vitória real de Mini contabiliza uma vez; derrota e id repetido não contam', () => {
@@ -36,8 +59,9 @@ test('Vitória real de Mini contabiliza uma vez; derrota e id repetido não cont
     assert.equal(m.progresso,i);
   }
   const antes=s.recompensas.gold;
-  assert.equal(resgatarDiaria(s,m.id,quando).gold,120);
-  assert.equal(s.recompensas.gold,antes+120);
+  assert.equal(infoReputacaoDiaria(s.idle).pontos,20);
+  assert.equal(resgatarMarcoDiario(s,20,quando).gold,144);
+  assert.equal(s.recompensas.gold,antes+144);
   assert.equal(resgatarDiaria(s,m.id,quando),null);
 });
 
@@ -53,14 +77,9 @@ test('Derrota de calabouço não soma; vitória e rápida já desbloqueada somam
 });
 
 test('Objetivo de reforço só registra quando realmente fortalece; preserva orçamento', () => {
-  const s=novo(), dst=tarefa(s,'dm_abates_15');
-  assert.equal(trocarMissaoDiaria(s,dst.id,quando).ok,true);
-  // Simula uma diária de chefe já ativa em um save anterior.
-  s.idle.diarias.itens[0] = {id:'dm_boss_1',tipo:'boss',meta:1,progresso:0,resgatada:false};
-  garantirEstadoIdle(s,quando);
+  const s=novo();
   const m=tarefa(s,'dm_boss_1');
   assert.equal(m.tipo,'fortalecerReliquia');
-  assert.deepEqual([m.gold,m.xpPasse],[220,360]);
   const r=concederReliquia(s,{elemento:'fogo',raridade:'comum',rng:()=>.5}).reliquia;
   s.recompensas.gold=0;
   assert.equal(reforcarReliquia(s,r.id).ok,false);
@@ -71,11 +90,13 @@ test('Objetivo de reforço só registra quando realmente fortalece; preserva or�
   assert.equal(m.progresso,1);
 });
 
-test('Troca preserva progresso proporcional e marcos Semanais antigos não duplicam prêmio', () => {
+test('Migração preserva progresso proporcional e marcos Semanais antigos não duplicam prêmio', () => {
   const s=novo(), d=tarefa(s,'dm_areas_5');
+  delete s.idle.diarias.modelo;
   Object.assign(d,{ tipo:'areas',titulo:'Explorar 5 áreas diferentes',meta:5,progresso:4 });
   garantirEstadoIdle(s,quando);
   assert.equal(tarefa(s,'dm_areas_5').progresso,1);
+  assert.equal(infoReputacaoDiaria(s.idle),null);
   const m=missoesDe(s), e=expDe(s);
   m.marcosColetados.marco_3_nv_100=true; // Save já pago pela versão anterior.
   m.progresso.oniricosNv100=3;

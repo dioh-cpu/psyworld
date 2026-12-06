@@ -9,6 +9,7 @@ import {
   bloqueioCalabouco,
   moedasPorVitoriaCalabouco,
   chanceSegundaReliquiaCalabouco,
+  pesosRaridadeRecompensaCalabouco,
   nivelCalaboucoDesbloqueado,
   podeBatalhaRapidaCalabouco,
   iniciarCalaboucoNivel,
@@ -16,6 +17,7 @@ import {
   batalhaRapidaCalabouco,
   invocarReliquiaCalabouco,
 } from './regiao1-calaboucos-regras.js';
+import { bonusDropRaroCacador } from './regiao1-reliquias-farm.js';
 import { NOME_ELEMENTO } from '../core.js';
 import { ELEMENTO_DA_ESPECIE } from '../species.js';
 import { medirSilhuetaDaArte, retratoDoEncontro } from './regiao1-batalha-tela.js';
@@ -296,7 +298,8 @@ export function renderizarPainelCalaboucos(save, st) {
   const textoPecas = vagas === 0 ? 'Bolsa cheia · libere espaço para receber relíquias.'
     : vagas === 1 ? '1 garantida · só resta 1 vaga na bolsa.'
     : `1 garantida · ${pct(chanceSegundaReliquiaCalabouco(save))} de chance de uma segunda`;
-  const soma = Object.values(nvDef.pesosRaridade).reduce((total, p) => total + p, 0);
+  const pesosRaridade = pesosRaridadeRecompensaCalabouco(nvSel, bonusDropRaroCacador(save));
+  const soma = Object.values(pesosRaridade).reduce((total, p) => total + p, 0);
   const filtro = (el, nome) => `<button type="button" class="${elFiltro === el ? 'btn-pri' : 'btn-sec'}" data-cal-filtro-el="${el}" aria-pressed="${elFiltro === el}">${el !== 'todos' ? `<img src="${icoEl(el)}" alt="" loading="lazy" onerror="this.hidden=true">` : ''}${esc(nome)}</button>`;
 
   return `<style>${CSS}</style><section class="cal-dg" aria-label="Calabouços de Relíquias">
@@ -332,7 +335,7 @@ export function renderizarPainelCalaboucos(save, st) {
         <details class="cal-dg-chances"><summary>Elementos, conjuntos e chances por raridade</summary>
         <p>Os elementos têm a mesma chance entre: <strong>${esc(cal.elementos.map(nomeEl).join(', '))}</strong>.</p>
         <p>Conjuntos possíveis: <strong>${esc(cal.conjuntos.map(nomeConjunto).join(', '))}</strong>. As peças começam em <strong>+0</strong> e precisam de espaço na bolsa.</p>
-        <dl class="cal-dg-raridades" aria-label="Chances de raridade por peça">${Object.entries(nvDef.pesosRaridade).map(([rar, peso]) =>
+        <dl class="cal-dg-raridades" aria-label="Chances de raridade por peça">${Object.entries(pesosRaridade).map(([rar, peso]) =>
           `<div><dt>${RAR[rar] || esc(rar)}</dt><dd>${pct(peso / soma * (1 - CALABOUCOS_CFG.chanceMiticaVitoria))}<small>Limite de melhoria: +${nivelMaximoReliquia(rar)}</small></dd></div>`).join('')}
           <div><dt>Mítica</dt><dd>${pct(CALABOUCOS_CFG.chanceMiticaVitoria)}<small>Só na vitória jogada · +${nivelMaximoReliquia('mitica')}</small></dd></div></dl>
         <p>Na Batalha Rápida, as chances das outras raridades são proporcionais, sem Mítica. Ovos Shiny só podem cair em batalhas jogadas.</p>

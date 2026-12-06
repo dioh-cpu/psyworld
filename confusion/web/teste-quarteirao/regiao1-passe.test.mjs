@@ -5,7 +5,7 @@ import {
   PASSE_CFG, cotaDia, edicaoDe, cotaLiberada, nivelPasse, premioNivel,
   passeDe, ganharXpPasse, resgatarPasse, comprarNivelPasse, comprarPassePremium, infoPasse, trilhaPasse, infoLogin7Dias,
 } from './regiao1-passe-regras.js';
-import { garantirEstadoIdle, resolverAbateAuto, calcularGanhoOffline, aplicarGanhoOffline, liquidarPeriodoIdle, resgatarDiaria, resgatarLoginDiario, chocarPrimeiroOvo } from './regiao1-idle.js';
+import { garantirEstadoIdle, resolverAbateAuto, calcularGanhoOffline, aplicarGanhoOffline, liquidarPeriodoIdle, resgatarMarcoDiario, resgatarLoginDiario, chocarPrimeiroOvo } from './regiao1-idle.js';
 import { darXpCampanha, iniciarCalabouco, avancarSala, resolverLutaCalabouco, aceitarContrato, entregarContrato, fabEstado, concluirMissaoHV, acaoCrise } from './regiao1-exp-regras.js';
 import { vencerAndar } from './regiao1-halloween-regras.js';
 
@@ -162,7 +162,7 @@ test('Passe: todos os modos avançam o Passe e o teto sazonal não trava ouro/XP
   assert.ok(idle.passe.xp > antes); antes = idle.passe.xp;
 
   idle.diarias.itens[0].progresso = idle.diarias.itens[0].meta;
-  resgatarDiaria(s, idle.diarias.itens[0].id, d10.getTime());
+  resgatarMarcoDiario(s, 20, d10.getTime());
   assert.ok(idle.passe.xp > antes); antes = idle.passe.xp;
 
   vencerAndar(s, 1, 1, () => 0.9, d10);

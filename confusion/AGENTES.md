@@ -1,5 +1,11 @@
 # Confusion Waves — divisão de trabalho entre agentes
 
+## Decisões da rodada de auditoria da Lab
+
+- **Diárias:** lista fixa, sem troca; cinco das oito atividades bastam para 100 de Reputação diária. Cinco marcos repartem os mesmos 720 de Ouro e 1.220 XP nominais de Passe, respeitando sua cota vigente. O save que já começou o dia no modelo antigo mantém objetivos, progresso e prêmios até virar o dia. Inspiração: Diário das Três Irmãs (Orbis Guide), com metas e prêmios próprios do jogo.
+- **Derrota:** Torres Elementais, Únicas, de Estrelas e de Halloween não pagam XP. Derrotas na Campanha Mini mantêm sua regra anterior.
+- **Caçador (4 peças):** bônus relativo de até 10%, pela média da formação, nos Fragmentos Míticos da Torre de Estrelas, poções Média/Grande e drops de relíquias melhores já elegíveis. Não afeta a chance fixa de relíquia Mítica, invocação, prêmios garantidos ou raids.
+
 ## Auditoria funcional da Lab — 6 de dezembro de 2026
 
 Lote isolado, sobre `b7048e8`; nenhum asset/kit da Nebulimperatriz, curva, taxa, preço ou elenco foi alterado. Para desfazer, reverta só o PR desta auditoria na Lab; não limpe saves. A recuperação de tickets antigos do Passe é idempotente; não recopie os saldos manualmente.
@@ -10,7 +16,7 @@ Lote isolado, sobre `b7048e8`; nenhum asset/kit da Nebulimperatriz, curva, taxa,
 - **Mensagens e navegação (#7, #16–20, #43, #45–48, #55):** tickets do Passe entram na carteira sazonal; ovos T5 do Premium mostram a revelação; resultados legados de Idle mostram XP. Removido indicador fictício, Temporada acessível, quantidades reais, erro de foto não simula moderação, foto aprovada pode alternar com ícone sem ser apagada, mini-log preserva leitura e Mochila exibe saldos antigos. O comentário obsoleto de missões não era um limite do catálogo.
 - **Compatibilidade (#4, #10, #13, #26, #36, #38, #44):** a apresentação do Brumacervo já está no repositório; se falhar, não repete o download por quadro nem acelera a caminhada. Formas corretas no helper de animação; vistas vazias da Trovoresta ficam estáticas. Capítulos legados comprovados pelo chefe são recuperados sem duplicar prêmio, pontos inválidos são rejeitados, HP inicial não passa do máximo, histórico de patrulha é limitado sem reduzir voltas.
 - **Intencional/sem regressão confirmada:** #5/#6 (Diário e Mapa legados ocultos; não voltar Campanha antiga), #11 (o arquivo tem nome histórico f4, mas a arte aprovada é a F3; F4 sem clipe), #27 (recarga e relógio à meia-noite local no teste de São Paulo; 21h refere-se ao reset UTC de outro sistema), #29 (fusão usual termina em Épica), #34 (NPCs estáticos na rotina atual), #53 (Suprema indisponível não consome turno).
-- **Pendente de regra/conteúdo:** elenco/prêmios/calendário de ativação da Torre de Natal, começo oficial do Halloween, paridade de XP rápida/manual (#9), armazenamento ou recuperação de relíquia que não coube (#21), elenco de guardas (#22/#51), definição de drop raro para o conjunto (#23), rotação e reroll de diárias (#35), XP de derrota (#37) e exigência de desbloqueio/vitória para o Altar (#39/#49). Não alterar essas regras por inferência.
+- **Pendente de regra/conteúdo:** elenco/prêmios/calendário de ativação da Torre de Natal, começo oficial do Halloween, paridade de XP rápida/manual (#9), armazenamento ou recuperação de relíquia que não coube (#21), elenco de guardas (#22/#51), e exigência de desbloqueio/vitória para o Altar (#39/#49). Não alterar essas regras por inferência.
 
 ## Direção atual — 6 de dezembro de 2026
 

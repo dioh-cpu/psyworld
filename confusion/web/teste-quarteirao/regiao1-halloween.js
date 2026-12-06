@@ -370,9 +370,9 @@ export function iniciarHalloween({ getSave, salvar, mostrarToast, abrirModal, fe
         if (resultadoLiquidado) return;
         resultadoLiquidado = true;
         if (resumo?.motivoFim === 'fuga') { emTorre = null; abrir(2); return; }
-        // XP da equipe em campo (vitória inteira; derrota rende 30%), sem teto e preservando o excedente
-        const xp = H.xpAndarHalloween(a.nivel, venceu); for (const { m } of membrosFormacao(save().idle)) aplicarXp(m, xp);
         if (!venceu) { emTorre = null; mostrarToast(`Derrota no andar ${n}. Fortaleça a equipe e tente de novo.`, 3200); salvar(); abrir(2); return; }
+        // Só a vitória concede XP à equipe em campo.
+        const xp = H.xpAndarHalloween(a.nivel); for (const { m } of membrosFormacao(save().idle)) aplicarXp(m, xp);
         const r = H.vencerAndar(save(), d, n);
         let doces = 0; for (let k = 0; k < a.inimigos.length; k++) doces += H.talvezDoce(save(), 'abate');
         if (r.ok) premiarOvosBrilhantesDaVitoria(save(), resumo, r, { batalhaId });

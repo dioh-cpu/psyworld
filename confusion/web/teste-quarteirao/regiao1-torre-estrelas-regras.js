@@ -1,3 +1,4 @@
+import { bonusDropRaroCacador } from './regiao1-reliquias-farm.js';
 import { premiarOvosBrilhantesDaVitoria } from './regiao1-ovos-regras.js';
 // Torre de Estrelas (decidida em 02/12/2026): uma torre por tier (T1 a T5), 20 andares cada.
 // Única fonte de Fragmentos Míticos, que sobem as estrelas dos Oníricos do mesmo tier.
@@ -28,6 +29,10 @@ export const TORRE_ESTRELAS_CFG = {
   ouroPrimeiraVitoria: (tier, andar) => 200 * tier + andar * 40 * tier,
   ouroRepeticao: (tier) => 80 * tier,
 };
+
+export function chanceFragmentoTorreEstrelas(save, andar) {
+  return TORRE_ESTRELAS_CFG.chanceDrop(andar) * (1 + bonusDropRaroCacador(save));
+}
 
 // Mesmo efeito de avancarDiaria (regiao1-idle.js), sem importar o módulo do Idle.
 export function avancarDiariaPasse(idle, tipo, qtd = 1) {
@@ -157,11 +162,9 @@ export function concluirAndarTorreEstrelas(save, tier, andar, resultado = { venc
     const ks = Object.keys(est.batalhasPagas);
     if (ks.length > 50) for (const k of ks.slice(0, ks.length - 50)) delete est.batalhasPagas[k];
   }
+  if (!venceu) return { ok: true, venceu: false, premios: { xpFormacao: 0 } };
+
   const xpBase = Math.round(10 + andarDef.nivel * 0.6);
-  if (!venceu) {
-    const derrota = resultado?.derrota === true || resultado?.fim === 'derrota';
-    return { ok: true, venceu: false, premios: { xpFormacao: derrota ? creditarXp(save, Math.round(xpBase * 0.3)) : 0 } };
-  }
 
   if (anteriores >= TORRE_ESTRELAS_CFG.tentativasPorDia) {
     return { ok: false, limiteDiario: true, motivo: 'Limite de vitórias de hoje nesta torre atingido.' };
@@ -176,7 +179,7 @@ export function concluirAndarTorreEstrelas(save, tier, andar, resultado = { venc
   const ouro = primeira ? TORRE_ESTRELAS_CFG.ouroPrimeiraVitoria(t, andarDef.andar) : TORRE_ESTRELAS_CFG.ouroRepeticao(t);
   save.recompensas.gold = (save.recompensas.gold || 0) + ouro;
   const premios = { ouro, fragmentosMiticos: 0, tier: t, xpFormacao: creditarXp(save, primeira ? xpBase : Math.round(xpBase * 0.5)) };
-  if (rng() < andarDef.chanceFragmento) {
+  if (rng() < chanceFragmentoTorreEstrelas(save, andarDef.andar)) {
     fragmentosMiticosDe(save)[t] += 1;
     premios.fragmentosMiticos = 1;
   }

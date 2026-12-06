@@ -1,3 +1,4 @@
+import { bonusDropRaroCacador } from './regiao1-reliquias-farm.js';
 import { marcaElemento } from './regiao1-icone-elemento.js';
 import { capturarXpDaBatalha, medirXpDaBatalha } from './regiao1-resultado-xp.js';
 import { abrirFichaDomadorMini, mostrarLicaoDomadorMini } from './regiao1-tutorial-domador-mini.js';
@@ -744,8 +745,8 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
             <b>${faseSel.escondida ? "Recompensas nas três primeiras ondas da tentativa:" : "Recompensas (1ª vitória):"}</b>
             <div style="margin-top:3px;color:#fde68a">${esc(faseSel.escondida && faseSel.vencida ? `🪙 ${ouroPrev("repetir")} · XP e chance de espólios` : recompPrev)}</div>
             <div class="mut" data-cm-pocao-drop>🧪 Poções de XP ${faseSel.escondida ? "ao completar três ondas na tentativa" : "ao vencer (inclusive ao repetir)"}:
-              ${Object.entries(chancesPocaoVitoriaMini(faseSel)).filter(([,chance]) => chance > 0)
-                .map(([id,chance]) => `${NOME_POCAO_MINI[id]} ${chance}%`).join(' · ')}
+              ${Object.entries(chancesPocaoVitoriaMini(faseSel, bonusDropRaroCacador(save))).filter(([,chance]) => chance > 0)
+                .map(([id,chance]) => `${NOME_POCAO_MINI[id]} ${chance.toLocaleString('pt-BR', { maximumFractionDigits: 2 })}%`).join(' · ')}
             </div>
             ${faseSel.vencida && !faseSel.escondida ? `<div class="mut">Ouro ao repetir: ${ouroPrev('repetir')}${podeRapida ? ` · rápida: ${ouroPrev('rapida')}` : ''}</div>` : ''}
             ${!faseSel.escondida ? `<div style="margin-top:6px">${botaoBauMini({ fase: faseSel.id, pronto: faseSel.estrelas >= 3, coletado: faseSel.bauColetado })}</div>` : ''}
