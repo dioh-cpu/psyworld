@@ -18,7 +18,7 @@ import {
 import { NOME_ELEMENTO } from '../core.js';
 import { ELEMENTO_DA_ESPECIE } from '../species.js';
 import { medirSilhuetaDaArte, retratoDoEncontro } from './regiao1-batalha-tela.js';
-import { apresentacaoElemento } from './regiao1-icone-elemento.js';
+import { apresentacaoElemento, marcaElementos } from './regiao1-icone-elemento.js';
 import { CONJUNTOS_RELIQUIAS, PARTES_RELIQUIA, nivelMaximoReliquia, reliquiasDe } from './regiao1-reliquias-regras.js';
 import { mostrarResultadoBatalha } from './regiao1-resultado-ui.js';
 import { criarRepeticaoAuto } from './regiao1-repeticao-auto.js';
@@ -26,6 +26,8 @@ import { ARTE_DA_ESPECIE } from '../species.js';
 import * as regrasExpansao from './regiao1-exp-regras.js';
 
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const ARTE_VITRINE = '../../../assets/confusion/interface/calaboucos/vitrine/';
+const arteLocal = (id) => `${ARTE_VITRINE}${esc(id)}.webp`;
 const ARENA_FALLBACK = 'assets/confusion/interface/estrategia/reinos/01/arena-chefe.webp';
 const ELEMENTOS = [...new Set(CALABOUCOS_CATALOGO.flatMap((c) => c.elementos))];
 const icoEl = (el) => `../../../assets/confusion/interface/feedback-rodada/elementos-glamour/individuais/${el === 'sombra' ? 'trevas' : el}.png`;
@@ -151,7 +153,66 @@ const CSS = `
 }
 @media (pointer:coarse) { .cal-dg button { min-height:44px; } }
 @media (max-width:900px) { .cal-dg .cal-dg-locais { max-height:clamp(145px,52dvh,260px); overflow:auto; padding:2px 4px 2px 2px; scrollbar-color:#8d79a8 transparent; } }
-@media (max-width:580px) { .cal-dg .cal-dg-layout { grid-template-columns:minmax(0,1fr); grid-template-areas:"locais" "andar" "inimigos"; } }
+/* Vitrine de duas colunas baseada na arte revisada. Os comandos continuam nativos. */
+#modal-exp[data-tela="calaboucos"] .cal-dg{--cal-ouro:#f6ebd4;--cal-mudo:#c4d3e3;
+ background:linear-gradient(110deg,#0a1726a8,#0a14266b),url('../../../assets/confusion/interface/calaboucos/vitrine/fundo.webp') center / cover,#101a29;border-color:#4c7086}
+#modal-exp[data-tela="calaboucos"] .cal-dg :is(article,aside){background:#101d30ed;border-color:#487489;padding:clamp(6px,1.15vw,16px)}
+.cal-dg .cal-dg-banner{background:none;min-height:0;align-items:center;border:0;padding:3px 2px 5px}
+.cal-dg .cal-dg-layout{grid-template-columns:minmax(0,.87fr) minmax(0,1fr);grid-template-areas:"locais andar";gap:clamp(5px,1.2vw,16px)}
+.cal-dg .cal-dg-filtros{flex-wrap:wrap;gap:3px}
+.cal-dg .cal-dg-filtros button{min-height:28px;padding:2px 5px}
+.cal-dg .cal-dg-locais{grid-template-columns:repeat(3,minmax(0,1fr));max-height:none;overflow:visible}
+.cal-dg .cal-dg-local:is(.btn-sec,.btn-pri),.cal-dg .cal-dg-local-hero{background:linear-gradient(0deg,#0c1529f5,#0f21365c),var(--cal-local) center / cover,#132742;color:#fff6dd;border:1px solid #4d8b9d;text-shadow:0 1px 3px #01060f}
+.cal-dg .cal-dg-local:is(.btn-sec,.btn-pri){min-height:clamp(72px,11vw,130px);align-content:end;padding:5px;box-sizing:border-box}
+.cal-dg .cal-dg-local:is(.btn-sec,.btn-pri) small{color:#d5e8ee}
+.cal-dg .cal-dg-local[aria-pressed="true"]{box-shadow:inset 0 0 0 1px #91eaf3}
+.cal-dg .cal-dg-local-hero{border-radius:7px;min-height:58px;padding:5px 8px;box-sizing:border-box}
+.cal-dg .cal-dg-local-hero :is(img,.icone-elemento), .cal-dg .cal-dg-inimigo-info .icone-elemento{height:13px;width:13px}
+.cal-dg .cal-dg-niveis{grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
+.cal-dg .cal-dg-nv{min-height:29px;padding:2px}
+.cal-dg .cal-dg-grade-inimigos{margin:3px 0 8px}
+.cal-dg .cal-dg-inimigo{display:grid;grid-template-columns:clamp(29px,4.35vw,63px) minmax(0,1fr);align-items:center;background:#1c3047;border-color:#3a6177}
+.cal-dg .cal-dg-arte-inimigo{background:transparent}
+.cal-dg .cal-dg-inimigo-info{padding:3px;gap:1px}
+.cal-dg .cal-dg-chances{border-top:1px solid #487489;margin-top:4px;padding:4px 1px;color:#ceecf6;font-size:11px}
+.cal-dg .cal-dg-chances summary{cursor:pointer}
+.cal-dg .cal-dg-premios{grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;margin:4px 0}
+.cal-dg :is(.cal-dg-premios,.cal-dg-raridades)>div{background:#1a2d43}
+.cal-dg .cal-dg-andar .btn-pri,.cal-dg .cal-dg-filtros .btn-pri{background:#254f62;color:#effcff;border-color:#89cbd8}
+@media (orientation:landscape) and (max-height:480px){
+ #modal-exp[data-tela="calaboucos"] .cal-dg{padding:4px}
+ .cal-dg .cal-dg-banner h3{font-size:16px}
+ .cal-dg .cal-dg-banner p,.cal-dg .cal-dg-catalogo>p{display:none}
+ .cal-dg .cal-dg-saldo{font-size:10px;padding:2px 4px}
+ .cal-dg .cal-dg-layout{margin-top:2px}
+ .cal-dg .cal-dg-local:is(.btn-sec,.btn-pri){min-height:44px;font-size:9px;padding:2px}
+ .cal-dg .cal-dg-local small{font-size:8px;line-height:1.12}
+ .cal-dg .cal-dg-filtros button{min-height:22px;font-size:8px;gap:2px;padding:1px 3px}
+ .cal-dg .cal-dg-filtros img{width:10px;height:10px}
+ .cal-dg .cal-dg-local-hero{min-height:31px;padding:3px 4px}
+ .cal-dg .cal-dg-local-hero div>small{display:none}
+ .cal-dg .cal-dg-local-hero h4{font-size:11px}
+ .cal-dg .cal-dg-local-hero div>div{font-size:9px}
+ .cal-dg .cal-dg-niveis{margin:3px 0}
+ .cal-dg .cal-dg-nv{min-height:19px;font-size:9px}
+ .cal-dg .cal-dg-inimigos h4,.cal-dg .cal-dg-andar h5{font-size:10px}
+ .cal-dg .cal-dg-grade-inimigos{gap:3px;margin:2px 0 4px}
+ .cal-dg .cal-dg-inimigo-info>b,.cal-dg .cal-dg-inimigo-info>small{font-size:8px;line-height:1.1}
+ .cal-dg .cal-dg-premios>div{padding:3px}
+ .cal-dg :is(dt,dd){font-size:8px}
+ .cal-dg .cal-dg-andar{display:flex;flex-direction:column}
+ .cal-dg .cal-dg-andar .cal-dg-acoes{order:1;margin:3px 0;gap:3px}
+ .cal-dg .cal-dg-andar > :is(h5,.cal-dg-premios,.cal-dg-chances,p){order:2}
+ .cal-dg .cal-dg-arte-inimigo{max-height:35px}
+ .cal-dg .cal-dg-inimigo{grid-template-columns:clamp(24px,4vw,38px) minmax(0,1fr)}
+ .cal-dg .cal-dg-inimigo-info .icone-elemento{width:9px;height:9px}
+ .cal-dg .cal-dg-acoes .btn-pri{min-height:34px}
+ .cal-dg .cal-dg-acoes .btn-sec{min-height:30px}
+ .cal-dg .cal-dg-acoes button{font-size:9px}
+}
+@media (orientation:portrait) and (max-width:680px){
+ .cal-dg .cal-dg-layout{grid-template-columns:minmax(0,1fr);grid-template-areas:"locais" "andar"}
+}
 `;
 
 // Usado tanto no Calabouço quanto no atalho "Invocar relíquias".
@@ -239,24 +300,37 @@ export function renderizarPainelCalaboucos(save, st) {
       <aside class="cal-dg-catalogo" aria-label="Locais e filtros">
         <h4>Escolha um local</h4><p>Vários elementos podem levar ao mesmo local. O filtro não muda os elementos sorteados.</p>
         <div class="cal-dg-filtros" role="group" aria-label="Filtrar locais por elemento">${filtro('todos','Todos')} ${ELEMENTOS.map((el) => filtro(el,nomeEl(el))).join('')}</div>
-        <div class="cal-dg-locais">${locais.map((x) => `<button type="button" class="cal-dg-local ${x.id === cal.id ? 'btn-pri' : 'btn-sec'}" data-cal-id="${esc(x.id)}" aria-pressed="${x.id === cal.id}">
+        <div class="cal-dg-locais">${locais.map((x) => `<button type="button" class="cal-dg-local ${x.id === cal.id ? 'btn-pri' : 'btn-sec'}" data-cal-id="${esc(x.id)}" aria-pressed="${x.id === cal.id}" style="--cal-local:url('${arteLocal(x.id)}')">
           <strong>${esc(x.nome)}</strong><small>${esc(x.elementos.map(nomeEl).join(' · '))}</small><small>${bloqueioCalabouco(save, x.id) ? '🔒 Capítulo 8' : `${Number(c.maiorNivel[x.id]) || 0}/${CALABOUCOS_CFG.maxNiveis} andares vencidos`}</small></button>`).join('')}</div>
       </aside>
       <article class="cal-dg-andar" aria-label="Andar e recompensas">
-        <header><h4>${esc(cal.nome)} · Andar ${nvSel}</h4>${!desbl ? '<span>🔒 Bloqueado</span>' : ''}</header>
+        <header class="cal-dg-local-hero" style="--cal-local:url('${arteLocal(cal.id)}')"><div><small>Local selecionado</small><h4>${esc(cal.nome)} · Andar ${nvSel}</h4><div>${cal.elementos.map((el) => marcaElementos(el)).join(' ')}</div></div>${!desbl ? '<span>🔒 Bloqueado</span>' : ''}</header>
         <div class="cal-dg-niveis" role="group" aria-label="Escolher andar">${cal.niveis.map((n) => {
           const aberto = nivelCalaboucoDesbloqueado(save, cal.id, n.nivel);
           const rapido = podeBatalhaRapidaCalabouco(save, cal.id, n.nivel);
           return `<button type="button" class="cal-dg-nv ${n.nivel === nvSel ? 'btn-pri' : 'btn-sec'}" data-cal-nv="${n.nivel}" aria-pressed="${n.nivel === nvSel}" aria-label="Andar ${n.nivel}${!aberto ? ', bloqueado' : rapido ? ', batalha rápida disponível' : ''}" ${aberto ? '' : 'data-bloqueado'}>${n.nivel}${rapido ? ' ⏩' : aberto ? '' : ' 🔒'}</button>`;
         }).join('')}</div>
+      <section class="cal-dg-inimigos" aria-label="Inimigos deste andar">
+        <h4>Inimigos do andar · ${nvSel}</h4>
+        ${desbl ? `<ul class="cal-dg-grade-inimigos">${previaInimigosCalabouco(nvDef.inimigos).map((i) => {
+          const elemento = apresentacaoElemento(i.elemento);
+          return `<li class="cal-dg-inimigo" ${i.chefe ? 'data-chefe' : ''} style="--cal-el:${elemento.cor}">
+            <span class="cal-dg-arte-inimigo" aria-hidden="true"><span>${i.chefe ? '♛' : '✦'}</span>
+              ${i.retrato ? `<img src="../../../${esc(i.retrato)}" alt="" loading="lazy" decoding="async" data-cal-retrato onerror="this.remove()">` : ''}</span>
+            <div class="cal-dg-inimigo-info"><b>${esc(i.nome)}</b><small>Nv. ${esc(i.nivel)} · ${marcaElementos(i.elemento)}</small>${i.chefe ? '<small class="cal-dg-chefe">Chefe</small>' : ''}</div>
+          </li>`;
+        }).join('')}</ul>` : `<p>${esc(bloqueioLocal || 'Desbloqueie este andar para ver os inimigos.')}</p>`}
+      </section>
         <h5>Recompensas por vitória</h5>
-        <dl class="cal-dg-premios"><div><dt>Moedas de calabouço</dt><dd data-cal-moedas-vitoria>+${moedasPorVitoriaCalabouco(nvSel)}</dd></div><div><dt>Peças de relíquia</dt><dd>1 garantida · ${pct(CALABOUCOS_CFG.chanceSegundaReliquia)} de chance de uma segunda</dd></div></dl>
+        <dl class="cal-dg-premios"><div><dt>Moedas de calabouço</dt><dd data-cal-moedas-vitoria>+${moedasPorVitoriaCalabouco(nvSel)}</dd></div><div><dt>Peças de relíquia</dt><dd>1 garantida · ${pct(CALABOUCOS_CFG.chanceSegundaReliquia)} de chance de uma segunda</dd></div><div><dt>Mítica · só na vitória jogada</dt><dd>${pct(CALABOUCOS_CFG.chanceMiticaVitoria)}</dd></div></dl>
+        <details class="cal-dg-chances"><summary>Elementos, conjuntos e chances por raridade</summary>
         <p>Os elementos têm a mesma chance entre: <strong>${esc(cal.elementos.map(nomeEl).join(', '))}</strong>.</p>
         <p>Conjuntos possíveis: <strong>${esc(cal.conjuntos.map(nomeConjunto).join(', '))}</strong>. As peças começam em <strong>+0</strong> e precisam de espaço na bolsa.</p>
         <dl class="cal-dg-raridades" aria-label="Chances de raridade por peça">${Object.entries(nvDef.pesosRaridade).map(([rar, peso]) =>
           `<div><dt>${RAR[rar] || esc(rar)}</dt><dd>${pct(peso / soma * (1 - CALABOUCOS_CFG.chanceMiticaVitoria))}<small>Limite de melhoria: +${nivelMaximoReliquia(rar)}</small></dd></div>`).join('')}
           <div><dt>Mítica</dt><dd>${pct(CALABOUCOS_CFG.chanceMiticaVitoria)}<small>Só na vitória jogada · +${nivelMaximoReliquia('mitica')}</small></dd></div></dl>
         <p>Na Batalha Rápida, as chances das outras raridades são proporcionais, sem Mítica.</p>
+        </details>
         <div class="cal-dg-acoes">
           <button type="button" class="btn-pri" data-cal-lutar="${cal.id}:${nvSel}" ${desbl ? '' : 'disabled'}>⚔️ Lutar · Andar ${nvSel}</button>
           <button type="button" class="btn-sec" data-cal-rapida="${cal.id}:${nvSel}" ${rapidaOk ? '' : 'disabled'}>⏩ Rápida</button>
@@ -265,17 +339,6 @@ export function renderizarPainelCalaboucos(save, st) {
         </div>
         ${bloqueioLocal ? `<p>${esc(bloqueioLocal)}</p>` : rapidaOk ? '' : '<p>Vença este andar com todos vivos para liberar a batalha rápida.</p>'}
       </article>
-      <aside class="cal-dg-inimigos" aria-label="Inimigos deste andar">
-        <h4>Inimigos · Andar ${nvSel}</h4>
-        ${desbl ? `<ul class="cal-dg-grade-inimigos">${previaInimigosCalabouco(nvDef.inimigos).map((i) => {
-          const elemento = apresentacaoElemento(i.elemento);
-          return `<li class="cal-dg-inimigo" ${i.chefe ? 'data-chefe' : ''} style="--cal-el:${elemento.cor}">
-            <span class="cal-dg-arte-inimigo" aria-hidden="true"><span>${i.chefe ? '♛' : '✦'}</span>
-              ${i.retrato ? `<img src="../../../${esc(i.retrato)}" alt="" loading="lazy" decoding="async" data-cal-retrato onerror="this.remove()">` : ''}</span>
-            <div class="cal-dg-inimigo-info"><b>${esc(i.nome)}</b><small>Nv. ${esc(i.nivel)} · ${esc(nomeEl(i.elemento))}</small>${i.chefe ? '<small class="cal-dg-chefe">Chefe</small>' : ''}</div>
-          </li>`;
-        }).join('')}</ul>` : `<p>${esc(bloqueioLocal || 'Desbloqueie este andar para ver os inimigos.')}</p>`}
-      </aside>
     </div>
     ${renderizarAltarAmetista(save, st, cal)}
   </section>`;
