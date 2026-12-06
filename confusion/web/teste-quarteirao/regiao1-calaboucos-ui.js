@@ -8,6 +8,7 @@ import {
   calaboucosDe,
   bloqueioCalabouco,
   moedasPorVitoriaCalabouco,
+  chanceSegundaReliquiaCalabouco,
   nivelCalaboucoDesbloqueado,
   podeBatalhaRapidaCalabouco,
   iniciarCalaboucoNivel,
@@ -290,6 +291,11 @@ export function renderizarPainelCalaboucos(save, st) {
   const nvDef = cal.niveis[nvSel - 1];
   const desbl = nivelCalaboucoDesbloqueado(save, cal.id, nvSel);
   const rapidaOk = podeBatalhaRapidaCalabouco(save, cal.id, nvSel);
+  const bolsa = reliquiasDe(save);
+  const vagas = Math.max(0, bolsa.capacidade - bolsa.bolsa.length);
+  const textoPecas = vagas === 0 ? 'Bolsa cheia · libere espaço para receber relíquias.'
+    : vagas === 1 ? '1 garantida · só resta 1 vaga na bolsa.'
+    : `1 garantida · ${pct(chanceSegundaReliquiaCalabouco(save))} de chance de uma segunda`;
   const soma = Object.values(nvDef.pesosRaridade).reduce((total, p) => total + p, 0);
   const filtro = (el, nome) => `<button type="button" class="${elFiltro === el ? 'btn-pri' : 'btn-sec'}" data-cal-filtro-el="${el}" aria-pressed="${elFiltro === el}">${el !== 'todos' ? `<img src="${icoEl(el)}" alt="" loading="lazy" onerror="this.hidden=true">` : ''}${esc(nome)}</button>`;
 
@@ -322,7 +328,7 @@ export function renderizarPainelCalaboucos(save, st) {
         }).join('')}</ul>` : `<p>${esc(bloqueioLocal || 'Desbloqueie este andar para ver os inimigos.')}</p>`}
       </section>
         <h5>Recompensas por vitória</h5>
-        <dl class="cal-dg-premios"><div><dt>Moedas de calabouço</dt><dd data-cal-moedas-vitoria>+${moedasPorVitoriaCalabouco(nvSel)}</dd></div><div><dt>Peças de relíquia</dt><dd>1 garantida · ${pct(CALABOUCOS_CFG.chanceSegundaReliquia)} de chance de uma segunda</dd></div><div><dt>Mítica · só na vitória jogada</dt><dd>${pct(CALABOUCOS_CFG.chanceMiticaVitoria)}</dd></div></dl>
+        <dl class="cal-dg-premios"><div><dt>Moedas de calabouço</dt><dd data-cal-moedas-vitoria>+${moedasPorVitoriaCalabouco(nvSel)}</dd></div><div><dt>Peças de relíquia</dt><dd>${textoPecas}</dd></div><div><dt>Mítica por peça · só na vitória jogada</dt><dd>${pct(CALABOUCOS_CFG.chanceMiticaVitoria)}</dd></div></dl>
         <details class="cal-dg-chances"><summary>Elementos, conjuntos e chances por raridade</summary>
         <p>Os elementos têm a mesma chance entre: <strong>${esc(cal.elementos.map(nomeEl).join(', '))}</strong>.</p>
         <p>Conjuntos possíveis: <strong>${esc(cal.conjuntos.map(nomeConjunto).join(', '))}</strong>. As peças começam em <strong>+0</strong> e precisam de espaço na bolsa.</p>

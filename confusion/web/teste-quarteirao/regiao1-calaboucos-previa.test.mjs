@@ -108,3 +108,25 @@ test('Calabouços de Luz e Trevas ganham aviso do capítulo, sem ações nem pr�
   assert.doesNotMatch(aberto, /data-cal-invocar="[^"]+" disabled/);
   assert.equal(cal.moedas, 1000);
 });
+
+test('Calabouços: texto reflete bônus equipado e vagas sem cobrar, premiar ou sortear', () => {
+  const save = criarEstadoInicial();
+  const estado = { calId: 'forja-rubra', nivel: 1, elementoFiltro: 'todos' };
+  const ui = () => renderizarPainelCalaboucos(save, estado);
+  const uid = 'formacao-qa';
+  ui();
+  save.idle.equipe = [{ uid, especie: 'Brasinha' }];
+  save.idle.formacao = [uid, null, null, null];
+  const r = save.idle.reliquias;
+  r.equipadas[uid] = { coroa: 'drop-qa' };
+  r.bolsa = [{ id: 'drop-qa', parte: 'coroa', secundarios: [{ attr: 'chance_drop', valor: 0.20 }] }];
+  assert.match(ui(), /1 garantida · 36% de chance de uma segunda/);
+  while (r.bolsa.length < r.capacidade - 1) r.bolsa.push({ id: `qa-${r.bolsa.length}`, parte: 'coroa' });
+  assert.match(ui(), /1 garantida · só resta 1 vaga/);
+  r.bolsa.push({ id: 'ultima-qa', parte: 'coroa' });
+  const cheio = ui();
+  assert.match(cheio, /Bolsa cheia · libere espaço para receber relíquias/);
+  assert.doesNotMatch(cheio, /1 garantida/);
+  assert.equal(r.bolsa.length, r.capacidade);
+  assert.equal(calaboucosDe(save).moedas, 0);
+});

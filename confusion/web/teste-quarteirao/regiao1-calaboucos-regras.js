@@ -52,6 +52,10 @@ export function sortearRaridadeInvocacaoReliquia(rng = Math.random) {
   return sortearPorPesos(PESOS_INVOCACAO_RELIQUIA, rng());
 }
 
+export function chanceSegundaReliquiaCalabouco(save) {
+  return Math.min(1, CALABOUCOS_CFG.chanceSegundaReliquia * (1 + bonusFarmReliquias(save).drop));
+}
+
 export const moedasPorVitoriaCalabouco = (nivel) => 5 + nivel * 2;
 
 export function energiaCalabouco() {
@@ -261,7 +265,7 @@ function sortearRecompensasCalabouco(save, cal, nivelNum, rng, vitoriaJogada = f
   };
   sortearUma();
   const farmRel = bonusFarmReliquias(save);
-  if (rng() < Math.min(1, CALABOUCOS_CFG.chanceSegundaReliquia * (1 + farmRel.drop))) sortearUma();
+  if (rng() < chanceSegundaReliquiaCalabouco(save)) sortearUma();
 
   const moedas = moedasPorVitoriaCalabouco(nivelNum);
   const ouro = Math.round((250 + nivelNum * 75) * (1 + farmRel.ouro));
