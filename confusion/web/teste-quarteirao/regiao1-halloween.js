@@ -65,7 +65,7 @@ export function iniciarHalloween({ getSave, salvar, mostrarToast, abrirModal, fe
     #modal-hw .hw-elenco { position: relative; z-index: 3; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)) minmax(0, 1.65fr) repeat(2, minmax(0, 1fr)); gap: 6px; align-items: end; margin-top: auto; padding-top: 4px; }
     #modal-hw .hw-ator { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; min-width: 0; }
     #modal-hw .hw-ator img { width: 100%; height: 150px; object-fit: contain; object-position: center bottom; filter: drop-shadow(0 6px 9px rgba(0,0,0,.78)); }
-    #modal-hw .hw-ator.hw-hero-fig img { height: 214px; }
+    #modal-hw .hw-ator.hw-hero-fig img { height: 214px; object-position: center; border-radius: 8px; }
     #modal-hw .hw-ator-info { width: 100%; text-align: center; background: rgba(20,10,28,.84); border: 1px solid rgba(251,146,60,.3); border-radius: 7px; padding: 3px 4px; margin-top: 2px; line-height: 1.18; }
     #modal-hw .hw-ator-info b { display: block; font-size: 11px; color: #fff7ed; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     #modal-hw .hw-ator-info span { font-size: 9.5px; }
@@ -187,7 +187,7 @@ export function iniciarHalloween({ getSave, salvar, mostrarToast, abrirModal, fe
   modal.innerHTML = '<div class="modal-card hw-card" role="dialog" aria-modal="true"><header class="modal-head"><h3>🎃 Halloween</h3><button class="btn-fechar" id="hw-fechar" aria-label="Fechar">✕</button></header><nav class="abas" id="hw-abas"></nav><div class="corpo" id="hw-corpo"></div></div>';
   document.body.append(modal); const $ = (q) => modal.querySelector(q);
   const ABAS = ['Banner', 'Coleção', 'Torre', 'Loja'];
-  let aba = 0, confirmar = null, ultimos = [], dif = 1, autoAvancar = false, emTorre = null, verCapaHW = false, aberturaVista = false;
+  let aba = 0, confirmar = null, ultimos = [], dif = 1, autoAvancar = false, emTorre = null, verCapaHW = true, aberturaVista = false;
 
   // O banner continua condicionado apenas à edição; apenas Banner e Torre exigem o capítulo da Mini.
   let sequenciaRapida = 0;
@@ -196,11 +196,12 @@ export function iniciarHalloween({ getSave, salvar, mostrarToast, abrirModal, fe
   const torreAberta = () => H.halloweenCapitulo8Concluido(save());
   const I = (p, cls = 'ico') => `<img class="${cls}" src="../../../${p}" alt="">`;
   const INV_HW = (p) => `../../../assets/confusion/interface/invocacao-v1/${p}`;
+  const CAPA_ABYSSAR = '../../../assets/confusion/interface/banners-v2/abyssar-destaque.webp';
   const ph = (lin, forma) => `<img class="ph" src="../../../${lin.arte[forma]}" alt="${esc(lin.especie)}" loading="lazy">`;
 
   function abaBanner() {
     if (!H.halloweenCapitulo8Concluido(save())) return `<section class="bl">
-      <img class="hw-capa-full" src="../../../assets/confusion/interface/banners-v2/halloween.webp" onerror="this.onerror=null;this.src='${INV_HW('capas/halloween.webp')}'" alt="Oníricos do Banner de Halloween">
+      <img class="hw-capa-full" src="${CAPA_ABYSSAR}" onerror="this.onerror=null;this.src='${INV_HW('capas/halloween.webp')}'" alt="Abyssar, destaque do Banner de Halloween">
       <h4>🔒 Banner de Halloween</h4><p>${H.AVISO_BANNER_HALLOWEEN}</p>
       <div class="ln"><button class="btn-sec" data-hw-abertura="1">▶ Ver abertura</button></div>
     </section>`;
@@ -222,17 +223,17 @@ export function iniciarHalloween({ getSave, salvar, mostrarToast, abrirModal, fe
       </div>
       <div class="hw-grid">
         <div class="hw-rail" role="tablist" aria-label="Banners disponíveis">
-          <button class="hw-thumb ativo" aria-selected="true"><img src="../../../assets/confusion/interface/banners-v2/halloween.webp" onerror="this.src='${INV_HW('miniaturas/halloween.webp')}'" alt="Banner de Halloween"><span>Halloween</span></button>
+          <button class="hw-thumb ativo" aria-selected="true"><img src="${CAPA_ABYSSAR}" onerror="this.onerror=null;this.src='${INV_HW('miniaturas/halloween.webp')}'" alt="Banner de Halloween"><span>Halloween</span></button>
           <button class="hw-thumb" data-hw-adventurer="1"><img src="../../../assets/confusion/interface/banners-v2/adventurer.webp" onerror="this.src='${INV_HW('miniaturas/adventurer.webp')}'" alt="Banner Permanente Adventurer"><span>Adventurer</span></button>
         </div>
         <div class="hw-main">
           <div class="hw-stage ${verCapaHW ? 'capa-modo' : ''}">
             ${verCapaHW
-              ? `<img class="hw-capa-full" src="../../../assets/confusion/interface/banners-v2/halloween.webp" onerror="this.src='${INV_HW('capas/halloween.webp')}'" alt="${esc(EDICAO.nome)}">`
+              ? `<img class="hw-capa-full" src="${CAPA_ABYSSAR}" onerror="this.onerror=null;this.src='${INV_HW('capas/halloween.webp')}'" alt="Abyssar, destaque do Banner de Halloween">`
               : `<div class="hw-stage-head"><div><small>Evento · ${EDICAO.inicio} a ${EDICAO.fim}</small><b>${esc(EDICAO.nome)}</b></div></div>
                  <div class="hw-elenco">${elencoHW.map((l) => `
                    <div class="hw-ator ${l.slug === 'abyssar' ? 'hw-hero-fig' : ''}">
-                     <img src="${l.slug === 'abyssar' ? `../../../${l.arte[2]}` : INV_HW(`elenco/${l.slug}.webp`)}" alt="${esc(l.especie)}" onerror="this.onerror=null;this.src='../../../${l.arte[l.tier >= 5 ? 2 : 0]}'">
+                     <img src="${l.slug === 'abyssar' ? CAPA_ABYSSAR : INV_HW(`elenco/${l.slug}.webp`)}" alt="${esc(l.especie)}" onerror="this.onerror=null;this.src='../../../${l.arte[l.tier >= 5 ? 2 : 0]}'">
                      <div class="hw-ator-info"><b>${esc(l.especie)}</b><span style="color:${COR[l.tier]}">T${l.tier} · ${esc(l.elemento)}</span></div>
                    </div>`).join('')}</div>`}
           </div>
@@ -337,7 +338,7 @@ export function iniciarHalloween({ getSave, salvar, mostrarToast, abrirModal, fe
   }
   function abrir(a = aba) {
     if (emTorre && tela.ativa() && tela.minimizada()) { tela.restaurar(); return; } // voltar à Torre reabre a arena da luta em segundo plano
-    if (batalhaBloqueando() || tela.aberta()) return; aba = Number.isInteger(a) && a >= 0 && a < ABAS.length ? a : 0; confirmar = null; verCapaHW = false; render(true); abrirModal('modal-hw');
+    if (batalhaBloqueando() || tela.aberta()) return; aba = Number.isInteger(a) && a >= 0 && a < ABAS.length ? a : 0; confirmar = null; verCapaHW = true; render(true); abrirModal('modal-hw');
     // abertura do Abyssar: toca na primeira vez que o banner abre nesta sessão, mesmo antes do capítulo 8
     if (deveTocarAbertura({ aba, liberado: liberado(), jaVista: aberturaVista })) { aberturaVista = true; tocarAberturaBanner(); }
   }
