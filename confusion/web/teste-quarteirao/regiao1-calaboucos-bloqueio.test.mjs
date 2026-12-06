@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { renderizarAltarAmetista } from './regiao1-calaboucos-ui.js';
 import assert from 'node:assert/strict';
 import {
   CALABOUCOS_CATALOGO,
@@ -50,9 +51,24 @@ test('Luz e Trevas (inclui Fantasma no mesmo calabouço) ficam bloqueados até c
     assert.equal(iniciarCalaboucoNivel(s, d.id, 1).motivo, msg);
     assert.equal(concluirCalaboucoNivel(s, d.id, 1, vencedor, { batalhaId: 'bloqueada', rng }).motivo, msg);
     assert.equal(batalhaRapidaCalabouco(s, d.id, c.maiorNivel[d.id], { rng }).motivo, msg);
-    assert.equal(invocarReliquiaCalabouco(s, d.id, d.conjuntos[0], { rng }).motivo, msg);
   }
   assert.deepEqual(s, antes); // consulta e todas as ações bloqueadas preservam estado/saldo
+});
+
+test('Altar aceita Luz e Trevas sem liberar as lutas, desde que haja moedas e espaço', () => {
+  const s = criarEstadoInicial(), c = calaboucosDe(s);
+  for (const id of [diurno, noturno]) {
+    const cal = CALABOUCOS_CATALOGO.find(d => d.id === id);
+    assert.equal(bloqueioCalabouco(s,id),msg);
+    assert.match(invocarReliquiaCalabouco(s,id,cal.conjuntos[0],{rng}).motivo,/moedas/);
+    c.moedas = 1000;
+    assert.doesNotMatch(renderizarAltarAmetista(s, {}, cal), /data-cal-invocar="[^"]+" disabled/);
+    const sorteio = invocarReliquiaCalabouco(s,id,cal.conjuntos[0],{rng});
+    assert.ok(sorteio.ok);
+    assert.ok(cal.elementos.includes(sorteio.reliquia.elemento));
+    assert.equal(c.moedas,0);
+    assert.equal(iniciarCalaboucoNivel(s,id,1).ok,false);
+  }
 });
 
 test('Marco do C8 ou vitória histórica no chefe habilitam os dois locais e preservam progresso', () => {

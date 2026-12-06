@@ -1,5 +1,5 @@
 import { renderizarBannerReliquiasOuro, tratarCliqueBannerReliquiasOuro } from './regiao1-banner-reliquias-ouro-ui.js';
-import { CALABOUCOS_CATALOGO, CALABOUCOS_POR_ID, bloqueioCalabouco, calaboucosDe } from './regiao1-calaboucos-regras.js';
+import { CALABOUCOS_CATALOGO, CALABOUCOS_POR_ID, calaboucosDe } from './regiao1-calaboucos-regras.js';
 import { renderizarAltarAmetista, tratarCliqueAltarAmetista } from './regiao1-calaboucos-ui.js';
 
 const esc = t => String(t ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -45,7 +45,7 @@ export function abrirInvocacoesReliquias({ save, salvar, mostrarToast, render, s
       const cal = CALABOUCOS_POR_ID[dados.calId] || CALABOUCOS_CATALOGO[0];
       corpo.innerHTML = `<strong>Saldo: ${calaboucosDe(save).moedas.toLocaleString('pt-BR')} moedas de calabouço</strong>
         <label>Local de origem <select data-rel-invocar-local aria-label="Local de origem da relíquia">
-          ${CALABOUCOS_CATALOGO.map((local) => `<option value="${esc(local.id)}" ${local.id === cal.id ? 'selected' : ''} ${bloqueioCalabouco(save, local.id) ? 'disabled' : ''}>${esc(local.nome)}${bloqueioCalabouco(save, local.id) ? ' · Bloqueado' : ''}</option>`).join('')}
+          ${CALABOUCOS_CATALOGO.map((local) => `<option value="${esc(local.id)}" ${local.id === cal.id ? 'selected' : ''}>${esc(local.nome)}</option>`).join('')}
         </select></label>${renderizarAltarAmetista(save, dados, cal)}`;
     }
   };

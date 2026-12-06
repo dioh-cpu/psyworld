@@ -222,7 +222,6 @@ const CSS = `
 export function renderizarAltarAmetista(save, st, cal) {
   const c = calaboucosDe(save);
   const bolsa = reliquiasDe(save);
-  const bloqueioLocal = bloqueioCalabouco(save, cal.id);
   const preco = CALABOUCOS_CFG.custoInvocacaoReliquia;
   const faltam = Math.max(0, preco - c.moedas);
   const recebida = st.ultimaInvocacao?.calId === cal.id ? st.ultimaInvocacao.reliquia : null;
@@ -270,14 +269,14 @@ export function renderizarAltarAmetista(save, st, cal) {
       </style>
       <div class="cal-altar-ametista-arte${recebida ? ' ativo' : ''}" aria-hidden="true"></div>
       <header><h4>Altar Ametista · ${esc(cal.nome)}</h4><b>${preco.toLocaleString('pt-BR')} moedas de calabouço</b></header>
-      <p>Escolha o conjunto. O elemento do local e a peça são sorteados. A relíquia começa em +0 e precisa de espaço na bolsa.</p>
+      <p>Escolha o conjunto. O elemento do local e a peça são sorteados. A relíquia começa em +0. Não é preciso desbloquear o combate.</p>
       <p data-cal-invocacao-chances>${Object.entries(PESOS_INVOCACAO_RELIQUIA).map(([rar, peso]) => `${pct(peso / 100)} ${RAR[rar]}`).join(' · ')}</p>
-      <p>${bloqueioLocal ? esc(bloqueioLocal) : `${faltam === 1 ? 'Falta 1 moeda.' : faltam ? `Faltam ${faltam.toLocaleString('pt-BR')} moedas.` : 'Saldo suficiente.'} ${lotada ? 'Bolsa de relíquias cheia.' : ''}`}</p>
+      <p>${faltam === 1 ? 'Falta 1 moeda.' : faltam ? `Faltam ${faltam.toLocaleString('pt-BR')} moedas.` : 'Saldo suficiente.'} ${lotada ? 'Bolsa de relíquias cheia.' : ''}</p>
       ${recebida ? `<div class="cal-dg-revelacao" style="--cal-rar:${COR_RELIQUIA[recebida.raridade]}">
         <img src="../../../assets/confusion/interface/feedback-rodada/icones-loot/raridades/${esc(recebida.parte)}-${esc(recebida.raridade)}.png" alt="" onerror="this.hidden=true">
         <div role="status"><strong>${ICO_RELIQUIA[recebida.parte] || ''} ${esc(PARTES_RELIQUIA[recebida.parte]?.nome || recebida.parte)} ${esc(RAR[recebida.raridade])} +0</strong><small>${esc(nomeConjunto(recebida.conjunto))} · ${esc(nomeEl(recebida.elemento))} · Enviada à bolsa</small></div>
         <button type="button" class="btn-sec" data-cal-fechar-invocacao="sim">Concluir</button></div>` : ''}
-      <div class="cal-dg-compras">${cal.conjuntos.map((conj) => `<button type="button" class="btn-sec" data-cal-invocar="${cal.id}:${esc(conj)}" ${bloqueioLocal || faltam || lotada || recebida ? 'disabled' : ''}>Invocar · ${esc(nomeConjunto(conj))}</button>`).join('')}</div>
+      <div class="cal-dg-compras">${cal.conjuntos.map((conj) => `<button type="button" class="btn-sec" data-cal-invocar="${cal.id}:${esc(conj)}" ${faltam || lotada || recebida ? 'disabled' : ''}>Invocar · ${esc(nomeConjunto(conj))}</button>`).join('')}</div>
     </section>`;
 }
 
