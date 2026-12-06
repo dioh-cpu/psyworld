@@ -52,28 +52,26 @@ def verificar(browser, base, w, h):
     modal.locator('[data-aceitar=g1]').click()
     expect(modal.locator('[data-entregar=g1]')).to_be_disabled()
     modal.get_by_role('button', name='Ir para o Idle').click()
-    menu = pg.locator('#menu-caca-tempo-real')
+    menu = pg.locator('#modal-idle-hunts')
     expect(menu).to_contain_text('1 Fibra a cada 2 abates')
-    # Capta o callback que a tela agenda. Executar a mesma função pela página
-    # comprime a espera, mas não injeta vitórias, abates ou qualquer material.
-    pg.evaluate("""() => {
-      const intervalo = window.setInterval.bind(window);
-      window.setInterval = (passo, ms, ...args) => {
-        if (ms === 100 && document.querySelector('#overlay-idle-tempo-real')) window.passoPatrulhaQA = passo;
-        return intervalo(passo, ms, ...args);
-      };
-    }""")
-    menu.locator('[data-area]').first.click()
-    print(f'{w}×{h}: venceu 1-1 e abriu a patrulha pelo contrato', flush=True)
-    pg.wait_for_function("typeof window.passoPatrulhaQA === 'function'")
-    pg.evaluate("""() => {
-      for (let i = 0; i < 1800 && (regiao1.save().idle.exp.fab?.materiais.fibra || 0) < 8; i++)
-        window.passoPatrulhaQA();
-    }""")
-    assert pg.evaluate("regiao1.save().idle.exp.fab?.materiais.fibra >= 8")
-    print(f'{w}×{h}: estoque gerado por abates (8 fibras, 4 cristais)', flush=True)
+    # A rota atual é Caçadas AFK. Os materiais da Guilda vêm dos abates
+    # reais enquanto a arena está visível; só aceleramos a luta pela UI.
+    menu.locator('[data-ih-iniciar="hunt:1-1:terra"]').first.click()
+    arena = pg.locator('#tela-batalha')
+    expect(arena.locator('[data-fugir]')).to_be_visible()
+    pg.evaluate("if (!document.querySelector('#tela-batalha [data-auto]').classList.contains('on')) document.querySelector('#tela-batalha [data-auto]').click()")
+    velo = arena.locator('[data-vel]')
+    if velo.count():
+        for _ in range(3):
+            if '3' in velo.inner_text():
+                break
+            velo.click()
+    pg.wait_for_function("(regiao1.save().idle.exp.fab?.materiais.fibra || 0) >= 8", timeout=90000)
     assert pg.evaluate("regiao1.save().idle.exp.fab.materiais.cristal >= 4")
-    pg.locator('#btn-fechar-idle-tempo-real').click()
+    arena.locator('[data-fugir]').click()
+    pg.locator('#res-batalha-overlay [data-rb-voltar]').click()
+    menu.get_by_role('button', name='Fechar').click()
+    pg.evaluate("regiaoExp.abrir('guilda')")
     g1 = modal.locator('[data-entregar=g1]')
     expect(g1).to_be_enabled()
     g1.click()
