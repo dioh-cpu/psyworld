@@ -7,6 +7,7 @@ import { renderRecursosHud } from './regiao1-recursos-hud.js';
 // Conectada às regras puras em regiao1-campanha-mini-regras.js e à arena existente (telaBatalha).
 import {
   CAPITULOS_CAMPANHA_MINI,
+  elementosCombatidosCapituloMini,
   FASES_CAMPANHA_POR_ID,
   statusCapitulo,
   ultimaFaseDoCapitulo,
@@ -118,7 +119,10 @@ body.cw-mini-arena-aberta #modal-exp:has([data-refugio="1"]){display:none!import
 .cm-cap-img{height:98px;width:100%;object-fit:cover;display:block;background:#0a162b}
 .cm-cap-info{padding:8px 10px;display:flex;flex-direction:column;gap:4px}
 .cm-cap-tit{display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:12.5px;font-weight:700;color:#fff3e7;text-shadow:0 1px 2px rgba(0,0,0,.8)}
-.cm-cap-meta{display:flex;justify-content:space-between;align-items:center;font-size:11px;color:#d6dbe4}
+.cm-cap-meta{display:flex;flex-direction:column;align-items:flex-start;gap:5px;font-size:11px;color:#d6dbe4}
+.cm-cap-elementos{display:flex;flex-wrap:wrap;gap:3px;min-width:0}
+#modal-campanha-mini .cm-cap-elementos .cm-tag{padding:1px 4px;font-size:9.5px}
+#modal-campanha-mini .cm-cap-elementos img.icone-elemento{width:12px;height:12px}
 .cm-tag{display:inline-flex;align-items:center;padding:2px 7px;border-radius:999px;font-size:10.5px;font-weight:700;background:rgba(15,23,42,.88);color:#fff3e7;border:1px solid rgba(255,255,255,.22)}
 .cm-cap-lock{position:absolute;top:7px;right:7px;background:rgba(8,6,18,.88);border:1px solid rgba(243,194,122,.4);color:#fff3e7;border-radius:999px;padding:2px 8px;font-size:11px;font-weight:700}
 .cm-cap-estrelas{color:#fde047;font-weight:800;font-size:11.5px;text-shadow:0 1px 2px rgba(0,0,0,.85)}
@@ -527,7 +531,10 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
 
     const cards = CAPITULOS_CAMPANHA_MINI.map((cap) => {
       const st = statusCapitulo(save, cap.capitulo);
-      const cor = COR_EL[cap.elemento] || '#38bdf8';
+      const tipos = elementosCombatidosCapituloMini(cap.capitulo).map((elemento) => {
+        const cor = COR_EL[elemento] || '#38bdf8';
+        return `<span class="cm-tag" data-elemento="${elemento}" style="border-color:${cor};color:${cor}">${marcaElemento(elemento)}</span>`;
+      }).join('');
       const faixa = cap.faixaNivel ? `Nv. ${cap.faixaNivel[0]}–${cap.faixaNivel[1]}` : '';
       return `<button type="button" class="cm-cap ${st.desbloqueado ? '' : 'bloq'}" data-cm-cap="${cap.capitulo}" aria-disabled="${!st.desbloqueado}">
         <img class="cm-cap-img" src="${arteMapaCapitulo(cap.capitulo)}" ${cap.capitulo === 1 ? `onerror="this.onerror=null;this.src='${capaCapitulo(1)}'"` : ''} alt="${esc(cap.nome)}" loading="lazy" />
@@ -538,7 +545,7 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
             <span class="cm-cap-estrelas">★ ${st.estrelas}/${st.estrelasMax}</span>
           </span>
           <span class="cm-cap-meta">
-            <span class="cm-tag" style="border-color:${cor};color:${cor}">${marcaElemento(cap.elemento)}</span>
+            <span class="cm-cap-elementos" aria-label="Elementos dos inimigos">${tipos}</span>
             <span>${esc(faixa)}</span>
           </span>
         </span>
