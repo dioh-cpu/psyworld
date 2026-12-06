@@ -25,7 +25,7 @@ import {
   bausDeFaseDisponiveisCampanhaMini,
   coletarBausDeFaseDisponiveisCampanhaMini,
   campanhaMiniDe,
-  elementosCombatidosCapituloMini, poolOniricosCapituloMini, concederDropsRepeticaoMini,
+  elementosCombatidosCapituloMini, poolOniricosCapituloMini, concederDropsRepeticaoMini, registrarGeradorReliquiaCampanha,
 } from './regiao1-campanha-mini-regras.js';
 import { ELEMENTO_DA_ESPECIE, HABILIDADES_DA_ESPECIE } from '../species.js';
 import { criarEstadoInicial, serializarEstado, desserializarEstado } from './regiao1-estado.js';
@@ -819,37 +819,46 @@ test('Mini: tipos dos cards dos 12 capítulos correspondem ao elenco real das on
   assert.equal(cobertura.has('dinossauro'), false);
 });
 
-test('Mini: visitas ilustradas não liberam capturas, caçadas, Shiny ou recompensa sazonal', () => {
-  for (const [id, especie, tipo, retrato] of [
-    ['11-6', 'Mortálio', 'fantasma', /mortalio\/03\.png$/],
-    ['12-7', 'Vaelirion', 'dragao', /03-vaelirion\.png$/],
+test('Mini: visitas mantêm os sorteios de ovos e relíquias, sem virar fontes de aquisição', () => {
+  for (const [id, especie, tipo, retrato, especiesOriginais, elementosOriginais] of [
+    ['11-6', 'Mortálio', 'fantasma', /mortalio\/03\.png$/,
+      ['Sabulâmina', 'Escarassol', 'Dunaroc', 'Vitraluz', 'Miragália', 'Vitraluz', 'Miragália'], ['terra', 'inseto', 'luz']],
+    ['12-7', 'Vaelirion', 'dragao', /03-vaelirion\.png$/,
+      ['Madremaré', 'Coralrecife', 'Nautifarol', 'Mantarraia', 'Perolfarol', 'Nautifarol', 'Madremaré'], ['agua', 'eletrico', 'luz']],
   ]) {
     const fase = FASES_CAMPANHA_POR_ID[id];
-    const visitante = fase.ondas.flat().find((u) => u[0] === especie);
+    const elenco = fase.ondas.flat();
+    const visitante = elenco.find((u) => u[0] === especie);
     const previa = previaFase(fase).ondas.flat().find((u) => u.nome === especie);
     assert.ok(visitante?.[3]?.visitaMini);
+    assert.ok(elenco.some((u) => u[0] === visitante[3].visitaMini.especieOriginal));
     assert.ok([previa.elemento, previa.elementoSecundario].includes(tipo));
     assert.match(previa.retrato, retrato);
     assert.equal(poolOniricosCapituloMini(fase.capitulo).some((u) => u.especie === especie), false);
     assert.equal(sortearInimigosShiny([visitante], { rng: () => 0 })[0], visitante);
     const resumo = { venceu: true, todosVivos: true, classes: {}, elementos: {}, supremasUsadas: 1, shiniesDerrotados: [{ id: 'visita-0', especie }] };
-    for (const repeticao of [false, true]) {
-      // Primeiro valor é sorteio do ovo (depois de eventuais doces);
-      // percorre a seleção inteira, inclusive a vaga original da visita.
-      for (let i = 0; i < 7; i++) {
-        const s = novoSave();
-        campanhaMiniDe(s).fases[`${fase.capitulo}-${fase.numero - 1}`] = { vencida: true };
-        let rolouOvo = false;
-        const rng = () => { if (!rolouOvo) { rolouOvo = true; return 0; } return i / 7; };
-        const opt = { batalhaId: 'teste-visita', agoraMs: Date.UTC(2026, 0, 1), rng };
+    let elementoSorteado;
+    registrarGeradorReliquiaCampanha((_, { elemento }) => { elementoSorteado = elemento; return { ok: true, reliquia: { elemento } }; });
+    try {
+      for (const repeticao of [false, true]) for (let i = 0; i < especiesOriginais.length; i++) {
+        const save = novoSave();
+        campanhaMiniDe(save).fases[`${fase.capitulo}-${fase.numero - 1}`] = { vencida: true };
+        const relIdx = i % elementosOriginais.length;
+        // Fora do Halloween: chance de ovo, vaga do ovo, raridade da relíquia, elemento.
+        const rolagens = [0, (i + .5) / especiesOriginais.length, 0, (relIdx + .5) / elementosOriginais.length];
+        elementoSorteado = null;
+        const opt = { batalhaId: 'teste-visita', agoraMs: Date.UTC(2026, 0, 1), rng: () => rolagens.shift() ?? 0.9 };
         const r = repeticao
-          ? concederDropsRepeticaoMini(s, fase, resumo, opt)
-          : concluirFaseCampanhaMini(s, id, resumo, opt);
+          ? concederDropsRepeticaoMini(save, fase, resumo, opt)
+          : concluirFaseCampanhaMini(save, id, resumo, opt);
         assert.ok(r.ok);
-        assert.ok(r.premios.ovoComum);
+        assert.equal(r.premios.ovoComum, especiesOriginais[i]);
+        assert.equal(elementoSorteado, elementosOriginais[relIdx]);
         assert.equal(r.premios.ovosBrilhantes, undefined);
-        assert.ok(s.idle.mochila.ovos.every((ovo) => ovo.especie !== especie));
+        assert.ok(save.idle.mochila.ovos.every((ovo) => ovo.especie !== especie));
       }
+    } finally {
+      registrarGeradorReliquiaCampanha(null);
     }
   }
 });
