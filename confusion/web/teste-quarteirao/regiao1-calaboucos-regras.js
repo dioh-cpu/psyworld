@@ -361,8 +361,7 @@ export function batalhaRapidaCalabouco(save, calaboucoId, nivel, { agoraMs = Dat
 export function invocarReliquiaCalabouco(save, calaboucoId, conjunto, { rng = Math.random } = {}) {
   const cal = CALABOUCOS_POR_ID[calaboucoId];
   if (!cal) return { ok: false, motivo: 'Calabouço inválido.' };
-  const bloqueio = bloqueioCalabouco(save, calaboucoId);
-  if (bloqueio) return { ok: false, motivo: bloqueio };
+  // O Altar é independente da liberação dos combates.
   if (!cal.conjuntos.includes(conjunto)) {
     return { ok: false, motivo: `Conjunto ${conjunto} não está disponível neste local: ${cal.nome}.` };
   }
