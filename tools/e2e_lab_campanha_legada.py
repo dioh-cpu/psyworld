@@ -49,15 +49,8 @@ def verificar(browser, base, width, height):
     page.locator('[data-desc-ir="campanhaMini"]').click()
     page.locator('#modal-campanha-mini.aberto [data-cm-cap="1"]').click()
     mini = page.locator('#modal-campanha-mini')
-    for seletor in ('[data-cm-previa]', '[data-cm-moldura]'):
-        link = mini.locator(seletor)
-        assert link.is_visible()
-        assert link.evaluate("(el) => el.getBoundingClientRect().right <= innerWidth")
-        with page.expect_popup() as popup:
-            link.click()
-        imagem = popup.value
-        imagem.wait_for_function("document.querySelector('img')?.naturalWidth >= 1600")
-        imagem.close()
+    assert mini.locator('[data-cm-hud-piloto], [data-cm-previa], [data-cm-moldura]').count() == 0
+    assert mini.locator('#cm-recursos').is_visible()
     formacao = page.locator('#modal-exp.aberto[data-tela="formacao"]')
     for fechar in ('botao', 'escape'):
         mini.locator('[data-cm-formacao]').click()
