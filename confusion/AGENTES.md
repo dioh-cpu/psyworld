@@ -18,6 +18,11 @@
 
 - A capa aprovada do Abyssar é o primeiro visual do banner; **Ver Elenco** mostra os cinco Oníricos da edição e **Ver Capa** retorna à ilustração. O resultado da invocação, as regras e o Abyssar jogável (T5 de Trevas) permanecem iguais. Para desfazer, reverter só o PR da vitrine na `lab`.
 
+## Campanha Mini: elementos dos capítulos — 6 de dezembro de 2026
+
+- Os 12 cards da Mini mostram os elementos reais dos encontros regulares, inclusive secundários, sem alterar o elemento de recompensa. Mortálio (Fantasma) entra em 11-6 e Vaelirion (Água/Dragão) em 12-7, ocupando vagas repetidas. São 17 elementos com arte oficial; Lutador e Psíquico aguardam sprites de Pugilume e Mentálio. Dinossauro não é elemento.
+- Os visitantes não entram em caçadas ou Endless e não geram Shiny nem novos ovos. Os sorteios de ovos naturais e de elementos de relíquia mantêm a ordem e o peso originais; cada adversário substituído ainda aparece na mesma fase. Mantidos 1-10, chefes de capítulo, níveis, condições de estrelas e saves. Para desfazer, reverter só o PR #553 na `lab`.
+
 ## Varredura da Arena de Teste 1×4 — 3 de dezembro de 2026
 
 - Hortinha mantém o Idle: o controle de caminhada fica desativado quando não há clipe, em vez de derrubar o vídeo existente. Escape volta ao seletor, bloqueado para foco durante a arena.

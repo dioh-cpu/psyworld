@@ -7,6 +7,7 @@ import { renderRecursosHud } from './regiao1-recursos-hud.js';
 // Conectada às regras puras em regiao1-campanha-mini-regras.js e à arena existente (telaBatalha).
 import {
   CAPITULOS_CAMPANHA_MINI,
+  elementosCombatidosCapituloMini,
   FASES_CAMPANHA_POR_ID,
   statusCapitulo,
   ultimaFaseDoCapitulo,
@@ -114,7 +115,10 @@ body.cw-mini-arena-aberta #modal-exp:has([data-refugio="1"]){display:none!import
 .cm-cap-img{height:98px;width:100%;object-fit:cover;display:block;background:#0a162b}
 .cm-cap-info{padding:8px 10px;display:flex;flex-direction:column;gap:4px}
 .cm-cap-tit{display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:12.5px;font-weight:700;color:#fff3e7;text-shadow:0 1px 2px rgba(0,0,0,.8)}
-.cm-cap-meta{display:flex;justify-content:space-between;align-items:center;font-size:11px;color:#d6dbe4}
+.cm-cap-meta{display:flex;flex-direction:column;align-items:flex-start;gap:5px;font-size:11px;color:#d6dbe4}
+.cm-cap-elementos{display:flex;flex-wrap:wrap;gap:3px;min-width:0}
+#modal-campanha-mini .cm-cap-elementos .cm-tag{padding:1px 4px;font-size:9.5px}
+#modal-campanha-mini .cm-cap-elementos img.icone-elemento{width:12px;height:12px}
 .cm-tag{display:inline-flex;align-items:center;padding:2px 7px;border-radius:999px;font-size:10.5px;font-weight:700;background:rgba(15,23,42,.88);color:#fff3e7;border:1px solid rgba(255,255,255,.22)}
 .cm-cap-lock{position:absolute;top:7px;right:7px;background:rgba(8,6,18,.88);border:1px solid rgba(243,194,122,.4);color:#fff3e7;border-radius:999px;padding:2px 8px;font-size:11px;font-weight:700}
 .cm-cap-estrelas{color:#fde047;font-weight:800;font-size:11.5px;text-shadow:0 1px 2px rgba(0,0,0,.85)}
@@ -297,7 +301,7 @@ body.cw-mini-arena-aberta #modal-exp:has([data-refugio="1"]){display:none!import
  background:#09182bf5;border:1px solid #62a5b9;border-radius:clamp(7px,1.2vw,17px);box-shadow:none
 }
 #modal-campanha-mini .cm-rail-cap{display:flex;flex-direction:column;min-height:0;padding:clamp(4px,1.1vw,16px);gap:5px}
-#modal-campanha-mini .cm-rail-cap h4,#modal-campanha-mini .cm-painel-titulo span,#modal-campanha-mini .cm-painel-objetivo b,#modal-campanha-mini .cm-equipe-pre h4,
+#modal-campanha-mini .cm-rail-cap h4,#modal-campanha-mini .cm-painel-titulo>span:first-child,#modal-campanha-mini .cm-painel-objetivo b,#modal-campanha-mini .cm-equipe-pre h4,
 #modal-campanha-mini .cm-painel-aprovado .cm-previa-fase h5{font:800 clamp(10px,1.1vw,17px)/1.12 system-ui;color:#86e4eb;letter-spacing:.04em;text-transform:uppercase;margin:0}
 #modal-campanha-mini .cm-rail-cap>div{display:grid;align-content:start;gap:5px;overflow:auto;min-height:0}
 #modal-campanha-mini .cm-rail-cap button,#modal-campanha-mini .cm-painel-aprovado .cm-mapa-canvas button{
@@ -310,7 +314,9 @@ body.cw-mini-arena-aberta #modal-exp:has([data-refugio="1"]){display:none!import
 #modal-campanha-mini .cm-rail-cap strong,#modal-campanha-mini .cm-rail-cap small{display:block;font-size:clamp(9px,1vw,14px);line-height:1.1}
 #modal-campanha-mini .cm-rail-cap small{color:#b1cbd9;margin-top:3px}
 #modal-campanha-mini .cm-painel-aprovado .cm-ficha{min-height:0;padding:clamp(5px,1vw,16px);gap:5px}
-#modal-campanha-mini .cm-painel-titulo{flex:none}
+#modal-campanha-mini .cm-painel-titulo{flex:none;min-width:0}
+#modal-campanha-mini .cm-painel-titulo .cm-cap-elementos{margin:2px 0 5px}
+@media(orientation:landscape) and (max-height:430px){#modal-campanha-mini .cm-painel-titulo .cm-cap-elementos{gap:2px;margin:1px 0 2px}#modal-campanha-mini .cm-painel-titulo .cm-cap-elementos .cm-tag{padding:0 3px;line-height:1.15}}
 #modal-campanha-mini .cm-painel-titulo h4{font:700 clamp(14px,2.1vw,32px)/1.05 Georgia,serif;color:#ffedcf;padding:3px 0}
 #modal-campanha-mini .cm-painel-titulo progress{display:block;width:100%;height:6px;accent-color:#48c0cd}
 #modal-campanha-mini .cm-painel-aprovado .cm-mapa-canvas{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;flex:none;overflow:auto;
@@ -502,6 +508,14 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
     return st.fasesStatus[st.fasesStatus.length - 1]?.id || `${st.capitulo}-1`;
   }
 
+  function renderElementosCapitulo(capitulo) {
+    const tipos = elementosCombatidosCapituloMini(capitulo).map((elemento) => {
+      const cor = COR_EL[elemento] || '#38bdf8';
+      return `<span class="cm-tag" data-elemento="${elemento}" style="border-color:${cor};color:${cor}">${marcaElemento(elemento)}</span>`;
+    }).join('');
+    return `<span class="cm-cap-elementos" aria-label="Elementos dos inimigos">${tipos}</span>`;
+  }
+
   function renderCapitulos() {
     const save = getSave();
     const ensino = orientarPrimeiraBatalha(save, 'Abra o Capítulo 1 e vença a fase 1-1.');
@@ -512,7 +526,6 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
 
     const cards = CAPITULOS_CAMPANHA_MINI.map((cap) => {
       const st = statusCapitulo(save, cap.capitulo);
-      const cor = COR_EL[cap.elemento] || '#38bdf8';
       const faixa = cap.faixaNivel ? `Nv. ${cap.faixaNivel[0]}–${cap.faixaNivel[1]}` : '';
       return `<button type="button" class="cm-cap ${st.desbloqueado ? '' : 'bloq'}" data-cm-cap="${cap.capitulo}" aria-disabled="${!st.desbloqueado}">
         <img class="cm-cap-img" src="${arteMapaCapitulo(cap.capitulo)}" ${cap.capitulo === 1 ? `onerror="this.onerror=null;this.src='${capaCapitulo(1)}'"` : ''} alt="${esc(cap.nome)}" loading="lazy" />
@@ -523,7 +536,7 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
             <span class="cm-cap-estrelas">★ ${st.estrelas}/${st.estrelasMax}</span>
           </span>
           <span class="cm-cap-meta">
-            <span class="cm-tag" style="border-color:${cor};color:${cor}">${marcaElemento(cap.elemento)}</span>
+            ${renderElementosCapitulo(cap.capitulo)}
             <span>${esc(faixa)}</span>
           </span>
         </span>
@@ -568,6 +581,7 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
     const cab = document.createElement('header');
     cab.className = 'cm-painel-titulo';
     cab.innerHTML = `<span>Capítulo ${st.capitulo}</span><h4>${esc(st.nome)}</h4>
+      ${renderElementosCapitulo(st.capitulo)}
       <progress max="${Math.max(1,st.fasesStatus.length)}" value="${st.fasesStatus.filter(f=>f.vencida).length}" aria-label="Fases vencidas"></progress>`;
     for (const n of fases.querySelectorAll(':scope > :not(button)')) n.remove();
     // Mantemos exatamente os botões existentes para preservar tutorial e atalhos.

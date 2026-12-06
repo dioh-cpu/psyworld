@@ -59,7 +59,8 @@ export function sortearInimigosShiny(lista, { rng = Math.random, chefeLiberado =
   return lista.map((spec) => {
     if (!Array.isArray(spec)) return spec;
     const op = spec[3] || {};
-    if (ehShiny(op)) return spec;
+    // Participações temáticas sem recompensa não geram um Shiny incapturável.
+    if (op.visitaMini || ehShiny(op)) return spec;
     if (op.chefe && !chefeLiberado) return spec;
     if (!sortearShiny(origem, rng, cfg)) return spec;
     const novo = spec.slice();
