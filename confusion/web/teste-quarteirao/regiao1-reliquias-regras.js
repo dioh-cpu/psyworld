@@ -438,6 +438,7 @@ export function desmontarReliquia(save, relId) {
 
   const ouroGanho = (OURO_DESMONTE_BASE[rel.raridade] || 40) + (rel.reforco || 0) * 5;
   save.recompensas ||= { gold: 0, diamantes: 0, xp: 0 };
+  r.bolsa.splice(idx, 1);
   save.recompensas.gold = (Number(save.recompensas.gold) || 0) + ouroGanho;
   return { ok: true, ouroGanho, removida: rel };
 }
@@ -978,8 +979,7 @@ export const ONDE_CONSEGUIR_RELIQUIAS = {
       const fontes = [];
       if (c.todosCalaboucos) {
         fontes.push({ modo: 'Calabouços', local: 'Todos os 9 Calabouços', detalhe: 'Cai em qualquer calabouço de relíquias (Nv.1–13).' });
-      }
-      if (c.calabouco && NOME_CALABOUCO_POR_ID[c.calabouco]) {
+      } else if (c.calabouco && NOME_CALABOUCO_POR_ID[c.calabouco]) {
         fontes.push({ modo: 'Calabouço', local: NOME_CALABOUCO_POR_ID[c.calabouco], detalhe: 'Drop dedicado do calabouço e disponível na Loja de Moedas do Calabouço.' });
       }
       fontes.push({ modo: 'Campanha Mini', local: 'Fases Elite (X-5), Escondidas e Baú 30★', detalhe: 'Recompensa garantida de primeira vitória e baús de estrelas.' });
@@ -1009,7 +1009,7 @@ export const ONDE_CONSEGUIR_RELIQUIAS = {
   armaUnica: {
     nome: 'Arma Única e Fragmentos Únicos',
     fontes: [
-      { modo: 'Torres Únicas', local: '3 Torres Únicas (Ascensão, Legado, Soberania)', detalhe: 'Fragmentos da linhagem e Pó Único (5 Pós = 1 fragmento à escolha).' },
+      { modo: 'Torres Únicas', local: '3 Torres Únicas (Ascensão, Abismo, Eclipse)', detalhe: 'Fragmentos da linhagem e Pó Único (5 Pós = 1 fragmento à escolha).' },
       { modo: 'Progressão', local: 'Nível 100 do Onírico', detalhe: 'Libera a criação gratuita da Arma Única da linhagem.' },
     ],
   },

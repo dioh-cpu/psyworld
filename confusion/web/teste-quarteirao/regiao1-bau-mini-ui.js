@@ -24,7 +24,7 @@ export function itensDoBau(premios = {}) {
   if (premios.reliquia) {
     const { parte, conjunto, raridade } = premios.reliquia;
     const peca = PARTES_RELIQUIA[parte]?.nome || parte || 'Relíquia';
-    const faixa = { comum: 'Comum', rara: 'Rara', epica: 'Épica', lendaria: 'Lendária' }[raridade] || raridade;
+    const faixa = { comum: 'Comum', incomum: 'Incomum', rara: 'Rara', epica: 'Épica', lendaria: 'Lendária', mitica: 'Mítica' }[raridade] || raridade;
     por('reliquia', peca, 1, [faixa, CONJUNTOS_RELIQUIAS[conjunto]?.nome || conjunto].filter(Boolean).join(' · '));
   }
   return normalizarItensRecibo(itens);

@@ -1,4 +1,4 @@
-import { fasesDoCapitulo, ultimaFaseDoCapitulo, numeroFaseEscondida } from './regiao1-mini-capitulos.js';
+import { fasesDoCapitulo, ultimaFaseDoCapitulo, numeroFaseEscondida, reconciliarCapitulosMini } from './regiao1-mini-capitulos.js';
 export { FASES_POR_CAPITULO, fasesDoCapitulo, ultimaFaseDoCapitulo, numeroFaseEscondida } from './regiao1-mini-capitulos.js';
 import { objetivoComposicaoMini } from './regiao1-mini-objetivo-time.js';
 import { bonusFarmReliquias } from './regiao1-reliquias-farm.js';
@@ -704,10 +704,9 @@ export function campanhaMiniDe(save) {
   cm.primeiraVitoriaPagas ||= {};
   cm.bausFasePagos ||= {};
   cm.bausCapituloPagos ||= {};
-  cm.capitulosConcluidos ||= {};
   cm.semanaisPagos ||= {};
   cm.batalhasPagas ||= {};
-  return cm;
+  return reconciliarCapitulosMini(cm);
 }
 
 export function estrelasDoCapitulo(save, capitulo) {
@@ -913,6 +912,9 @@ export function concluirFaseCampanhaMini(save, faseId, batalhaOuResumo, { batalh
 
   const cap = CAPITULOS_CAMPANHA_MINI[fase.capitulo - 1];
   const prev = cm.fases[fase.id] || { vencida: false, estrelas: 0, concluidas: 0 };
+  // Capture antes de registrar a vitória: os leitores reconciliam o marcador
+  // com a fase final, mas a primeira conclusão real ainda precisa pagar.
+  const capituloJaConcluido = Boolean(cm.capitulosConcluidos[fase.capitulo]);
   const estAntes = prev.estrelas || 0;
   prev.vencida = true;
   prev.estrelas = Math.max(estAntes, aval.total);
@@ -970,7 +972,7 @@ export function concluirFaseCampanhaMini(save, faseId, batalhaOuResumo, { batalh
   }
 
   // Conclusão de capítulo (vencer o chefe pela 1ª vez): 10 tickets permanentes + 10 semanais a cada 3 capítulos
-  if (fase.tipo === 'chefe' && !cm.capitulosConcluidos[fase.capitulo]) {
+  if (fase.tipo === 'chefe' && !capituloJaConcluido) {
     cm.capitulosConcluidos[fase.capitulo] = true;
     const e = expDe(save);
     e.tickets = (e.tickets || 0) + CAMPANHA_MINI_CFG.ticketsPorCapitulo;

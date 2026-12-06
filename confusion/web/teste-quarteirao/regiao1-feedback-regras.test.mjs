@@ -7,11 +7,10 @@ import { concluirFaseCampanhaMini } from './regiao1-campanha-mini-regras.js';
 import {
   concluirAndarTorreElemental,
   concluirAndarTorreUnica,
+  iniciarAndarTorreUnica,
   TORRES_UNICAS_POR_ID,
   TAXAS_ESSENCIA_TORRES,
   estadoTorreSazonal,
-  concluirAndarTorreSazonal,
-  TORRES_SAZONAIS_CFG,
 } from './regiao1-torres-regras.js';
 import {
   TETO_NIVEL_RELIQUIA_POR_RARIDADE,
@@ -42,6 +41,7 @@ const novoSave = () => {
     { uid: 'a1', especie: 'Cervomusgo', nivel: 10, xp: 720, tier: 3, estrelas: 1 },
   ];
   s.idle.formacao = ['a0', 'a1', null, null];
+  Object.assign(s.idle.campanhaMini.capitulosConcluidos, { 4: true, 10: true });
   return s;
 };
 
@@ -97,9 +97,9 @@ test('Feedback: Relíquias teto 10/20/30/50/80/200, Gold obrigatório e persist�
   assert.equal(rec.idle.reliquias.bolsa[0].reforco, 200);
 });
 
-test('Feedback: Torre da Aurora (taxas) + Fragmento Diurno + Torres Únicas distintas + Sazonais Quinzenal/Mensal', () => {
+test('Feedback: Torre da Aurora (taxas) + Fragmento Diurno + Torres Únicas distintas + histórico de torres', () => {
   const aurora = TAXAS_ESSENCIA_TORRES.find((x) => x.id === 'aurora');
-  assert.ok(aurora && aurora.parEssencia === 'solar' && aurora.andares1a15.qtd === 3);
+  assert.ok(aurora && aurora.parEssencia === 'solar' && aurora.andares1a30.qtd === 3);
   assert.equal(ONDE_CONSEGUIR_FRAGMENTOS.luz.nome, 'Fragmento Diurno');
   assert.equal(ONDE_CONSEGUIR_FRAGMENTOS.luz.torreNome, 'Torre da Aurora');
   assert.equal(ONDE_CONSEGUIR_ESSENCIAS.solar.torreNome, 'Torre da Aurora');
@@ -110,26 +110,27 @@ test('Feedback: Torre da Aurora (taxas) + Fragmento Diurno + Torres Únicas dist
 
   const s = novoSave();
   const t0 = 60_000_000_000;
+  assert.ok(iniciarAndarTorreUnica(s, 'ascensao', 1, { agoraMs: t0, batalhaId: 'tu_1' }).ok);
   const u1 = concluirAndarTorreUnica(s, 'ascensao', 1, { venceu: true }, { agoraMs: t0, batalhaId: 'tu_1' });
+  assert.ok(iniciarAndarTorreUnica(s, 'abismo', 1, { agoraMs: t0, batalhaId: 'tu_2' }).ok);
   const u2 = concluirAndarTorreUnica(s, 'abismo', 1, { venceu: true }, { agoraMs: t0, batalhaId: 'tu_2' });
+  assert.ok(iniciarAndarTorreUnica(s, 'eclipse', 1, { agoraMs: t0, batalhaId: 'tu_3' }).ok);
   const u3 = concluirAndarTorreUnica(s, 'eclipse', 1, { venceu: true }, { agoraMs: t0, batalhaId: 'tu_3' });
   assert.equal(u1.premios.recompensaTorre.id, 'brasa_ascensao');
   assert.equal(u2.premios.recompensaTorre.id, 'nucleo_abismo');
   assert.equal(u3.premios.recompensaTorre.id, 'prisma_eclipse');
   assert.ok(u1.premios.essencia && u2.premios.moedasCalabouco === 20 && u3.premios.diamantes > 0);
 
-  // Torres Sazonais: Quinzenal (15d) e Mensal (30d) com reset automático e save na nuvem
-  assert.equal(TORRES_SAZONAIS_CFG.quinzenal.cicloDias, 15);
-  assert.equal(TORRES_SAZONAIS_CFG.mensal.cicloDias, 30);
-  const rQ = concluirAndarTorreSazonal(s, 'quinzenal', 1, { venceu: true }, { agoraMs: t0, batalhaId: 'ts_q1' });
-  const rM = concluirAndarTorreSazonal(s, 'mensal', 1, { venceu: true }, { agoraMs: t0, batalhaId: 'ts_m1' });
-  assert.equal(rQ.ok && rM.ok, true);
-  assert.equal(estadoTorreSazonal(s, 'quinzenal', t0).maiorAndar, 1);
-  // 15 dias depois reinicia o ciclo da quinzenal
-  assert.equal(estadoTorreSazonal(s, 'quinzenal', t0 + 15 * 86_400_000).maiorAndar, 0);
+  // Os registros antigos sobrevivem à serialização e não reiniciam ao abrir.
+  s.idle.torres.sazonais = {
+    quinzenal: { ciclo: 51, maiorAndar: 6, pagas: { 6: true } },
+    mensal: { ciclo: 29, maiorAndar: 12, pagas: { 12: true } },
+  };
+  assert.equal(estadoTorreSazonal(s, 'quinzenal', t0).maiorAndar, 6);
+  assert.equal(estadoTorreSazonal(s, 'quinzenal', t0 + 15 * 86_400_000).maiorAndar, 6);
 
   const rec = desserializarEstado(serializarEstado(s));
-  assert.equal(rec.idle.torres.sazonais.mensal.maiorAndar, 1);
+  assert.deepEqual(rec.idle.torres.sazonais, s.idle.torres.sazonais);
   assert.equal(validateSave({ game: 'confusion-waves', regiao1: JSON.parse(serializarEstado(rec)), conta: rec.conta }).ok, true);
 });
 

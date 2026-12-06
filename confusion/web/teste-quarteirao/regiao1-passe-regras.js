@@ -3,6 +3,7 @@
 // O calendário libera uma cota cumulativa por dia; a cota não usada fica para recuperar depois e o XP que passa do teto é descartado.
 // O XP normal, o farm do Idle e os recursos de cada modo seguem as próprias regras: aqui só se conta o XP de Passe.
 
+import { hwDe } from './regiao1-halloween-regras.js';
 import { ELENCO_OVO_PASSE_DINOSSAUROS } from './regiao1-dinossauros-dados.js';
 
 export const PASSE_CFG = {
@@ -161,7 +162,7 @@ export function premioNivelPremium(n, tema = PASSE_CFG.temas[0]) {
     const [id, nome] = ICONES_PREMIUM_DINO[n];
     return { tipo: 'iconePerfil', id, nome, texto: `Ícone: ${nome}` };
   }
-  if (n % 10 === 2) return { tipo: 'ticketsEvento', qtd: 2, texto: '2 Tickets de Evento' };
+  if (n % 10 === 2) return { tipo: 'ticketsEvento', qtd: 2, texto: '2 Tickets de Halloween' };
   if (n % 10 === 4) return { tipo: 'ticketsMensais', qtd: 2, texto: '2 Tickets Mensais' };
   if (n % 10 === 6) return { tipo: 'ticketsQuinzenais', qtd: 2, texto: '2 Tickets Quinzenais' };
   const gratis = premioNivel(n, tema);
@@ -200,7 +201,7 @@ function entregar(save, idle, pr, n, ed, agora) {
   switch (pr.tipo) {
     case 'diamantes': save.recompensas.diamantes = (save.recompensas.diamantes || 0) + pr.qtd; break;
     case 'tickets': { const e = idle.exp || (idle.exp = {}); e.tickets = (e.tickets || 0) + pr.qtd; break; }
-    case 'ticketsEvento': { const e = idle.exp || (idle.exp = {}); e.ticketsEvento = (e.ticketsEvento || 0) + pr.qtd; break; }
+    case 'ticketsEvento': { const h = hwDe(save); h.tickets = (Number(h.tickets) || 0) + pr.qtd; break; }
     case 'ticketsMensais': { const e = idle.exp || (idle.exp = {}); e.ticketsMensais = (e.ticketsMensais || 0) + pr.qtd; break; }
     case 'ticketsQuinzenais': { const e = idle.exp || (idle.exp = {}); e.ticketsQuinzenais = (e.ticketsQuinzenais || 0) + pr.qtd; break; }
     case 'essencia': {

@@ -352,6 +352,7 @@ test('Marcha usa só vitórias jogadas no próprio capítulo após desbloquear, 
 test('Vitórias reais na Torre e no Calabouço cumprem Ascensão e Caça, sem contar derrota nem duplicata', () => {
   const s = novoSave();
   const torre = 'par_1_7', caca = 'par_1_8';
+  s.idle.campanhaMini.capitulosConcluidos[4] = true;
   for (const n of [3, 4]) s.idle.campanhaMini.fases['1-' + n] = { vencida: true };
   assert.ok(iniciarParalela(s, torre).ok);
   assert.ok(iniciarParalela(s, caca).ok);

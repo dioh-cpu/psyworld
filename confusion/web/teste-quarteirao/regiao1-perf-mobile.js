@@ -3,6 +3,7 @@
 // 2. Pool LRU com limite de vídeos simultâneos em memória (6 no celular, 10 no desktop) e liberação explícita de buffers/decoders.
 // 3. Agendamento ocioso para recursos não críticos na abertura e telemetria leve (window.regiaoPerf).
 // Não altera regiao1-vfx.js (consome apenas seus mapas exportados em modo somente leitura).
+import { resolverAnimacaoOnirico } from './regiao1-poses.js?v=vistas-validas-20261206';
 import { FX_HABILIDADES, CLIPES_POR_ESPECIE, clipeFormaAbyssar, clipeElemental } from './regiao1-vfx.js';
 
 export const LIMITE_VIDEOS_MOBILE = 6;
@@ -245,47 +246,27 @@ export function aplicarFundoTelaSobDemanda(el, telaId, fallback = null) {
   return tentar([principal, alternativo, fallback].filter(Boolean));
 }
 
-export const RAIZ_ANIMACOES_ONIRICOS = 'assets/confusion/animacoes';
-
-export function slugEspecieAnimacao(especie) {
-  return String(especie || '')
-    .trim()
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/[^a-z0-9_-]+/g, '');
+// Share the presented form/direction with the animation resolver; never
+// manufacture a request for an unconfigured species or evolution.
+export function urlAnimacaoOnirico(especie, acao = 'idle', direcao = 'direita', { forma = null, formato = 'webm' } = {}) {
+  const clip = resolverAnimacaoOnirico(especie, acao === 'andar' ? 'andar' : 'idle', direcao, forma);
+  if (!clip) return null;
+  return clip.url.replace(/^\.\.\/\.\.\/\.\.\//, '').replace(/\.webm$/, formato === 'webp' ? '.webp' : '.webm');
 }
 
-export function urlAnimacaoOnirico(especie, acao = 'idle', direcao = 'direita', { formato = 'webm' } = {}) {
-  const slug = slugEspecieAnimacao(especie);
-  if (!slug) return null;
-  const ac = acao === 'andar' ? 'andar' : 'idle';
-  const dir = ['frente', 'direita', 'costas', 'esquerda'].includes(direcao) ? direcao : 'direita';
-  const ext = formato === 'webp' ? 'webp' : 'webm';
-  return `${RAIZ_ANIMACOES_ONIRICOS}/${slug}/${ac}-${dir}.${ext}`;
-}
-
-// Coleta apenas as animações (idle/andar) dos Oníricos efetivamente em campo na batalha atual (aliados + inimigos da onda atual),
-// evitando pré-carregar o catálogo inteiro no celular.
 export function coletarAnimacoesEmCampo(b, { incluirAndar = true, formato = 'webm' } = {}) {
-  if (!b) return [];
-  const vistos = new Set();
-  const urls = [];
-  const adicionar = (esp, direcao) => {
-    const uIdle = urlAnimacaoOnirico(esp, 'idle', direcao, { formato });
-    if (uIdle && !vistos.has(uIdle)) { vistos.add(uIdle); urls.push(uIdle); }
-    if (incluirAndar) {
-      const uAndar = urlAnimacaoOnirico(esp, 'andar', direcao, { formato });
-      if (uAndar && !vistos.has(uAndar)) { vistos.add(uAndar); urls.push(uAndar); }
+  const urls = new Set();
+  const adicionar = (u, direcao) => {
+    if (!u?.especie) return;
+    const forma = u.formaFase ?? u.forma;
+    for (const acao of incluirAndar ? ['idle', 'andar'] : ['idle']) {
+      const url = urlAnimacaoOnirico(u.especie, acao, direcao, { forma, formato });
+      if (url) urls.add(url);
     }
   };
-  for (const a of (Array.isArray(b.aliados) ? b.aliados : [])) {
-    if (a?.especie) adicionar(a.especie, 'direita');
-  }
-  for (const i of (Array.isArray(b.inimigos) ? b.inimigos : [])) {
-    if (i?.especie) adicionar(i.especie, 'esquerda');
-  }
-  return urls;
+  for (const a of (Array.isArray(b?.aliados) ? b.aliados : [])) adicionar(a, 'direita');
+  for (const i of (Array.isArray(b?.inimigos) ? b.inimigos : [])) adicionar(i, 'esquerda');
+  return [...urls];
 }
 
 export function medirFpsBatalha(duracaoMs = 900) {

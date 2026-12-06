@@ -170,12 +170,14 @@ export const ATRIBUTOS_DOMADOR = [
   { id: 'sor', sigla: 'SOR', nome: 'Sorte', desc: '+3% Gold e +4% Fazenda por ponto' },
 ];
 
+const HP_INICIAL_DOMADOR = 120;
+
 export function criarEstadoIdle(agoraMs = Date.now()) {
   return {
     perspectiva: 'vilao', // 'vilao' (Azazel/Trevas) ou 'heroi' (Luz)
     jogador: {
       xp: 0,
-      hp: 130,
+      hp: HP_INICIAL_DOMADOR,
       sanidade: 100,
       abatesTotais: 0,
       capturasTotais: 0,
@@ -384,8 +386,9 @@ export function pontosDomadorDisponiveis(save, agoraMs = Date.now()) {
 }
 
 export function distribuirAtributoDomador(save, attrId, qtd = 1) {
-  const idle = garantirEstadoIdle(save);
   if (!['for', 'vit', 'men', 'vin', 'sor'].includes(attrId)) return { ok: false, motivo: 'Atributo inválido.' };
+  if (!Number.isSafeInteger(qtd) || qtd <= 0) return { ok: false, motivo: 'Quantidade de pontos inválida.' };
+  const idle = garantirEstadoIdle(save);
   const disp = pontosDomadorDisponiveis(save);
   if (disp < qtd) return { ok: false, motivo: 'Sem pontos de Domador disponíveis.' };
   idle.jogador.atributos[attrId] = (idle.jogador.atributos[attrId] || 0) + qtd;
@@ -448,7 +451,7 @@ export function calcularStatusDetalhado(save, agoraMs = Date.now()) {
   const a = idle.jogador.atributos || { for: 0, vit: 0, men: 0, vin: 0, sor: 0 };
 
   // Esferas e relíquias compráveis foram removidas dos fluxos ativos e atributos.
-  const baseHp = 120 + (nivel - 1) * 18;
+  const baseHp = HP_INICIAL_DOMADOR + (nivel - 1) * 18;
   const baseAtk = 22 + (nivel - 1) * 4;
   const baseDef = 10 + (nivel - 1) * 2;
   const attrHp = (a.vit || 0) * 15;
@@ -476,6 +479,7 @@ export function calcularStatusDetalhado(save, agoraMs = Date.now()) {
     xpPct,
     pontosDisponiveis,
     hpMax,
+    hpAtual: Math.max(0, Math.min(hpMax, Number(idle.jogador.hp) || 0)),
     atk,
     def,
     sanidade: idle.jogador.sanidade,

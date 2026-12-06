@@ -16,6 +16,12 @@ test('recibo nomeia os itens efetivamente pagos, incluindo prêmio regional e re
   assert.deepEqual(itensDoBau({ reliquia: null }), []);
 });
 
+test('recibo de relíquia nomeia as raridades Incomum e Mítica', () => {
+  for (const [raridade, rotulo] of [['incomum','Incomum'], ['mitica','Mítica']]) {
+    assert.equal(itensDoBau({ reliquia:{ parte:'anel', conjunto:'furia', raridade } })[0].detalhe, `${rotulo} · Fúria`);
+  }
+});
+
 test('recibo sobrevive ao save sem inventar recibos para resgates anteriores', () => {
   const cm = { bausFasePagos: {'1-1':true}, bausCapituloPagos:{'1:10':true}, recibosBau: {'cap:1:10': itensDoBau({ diamantes:50 }), 'cap:1:forgot': [{ tipo:'reliquia',nome:'Anel',qtd:1 }] }};
   const salvo = sanitizarIdleProgressao({ campanhaMini:cm }).campanhaMini;

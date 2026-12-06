@@ -36,7 +36,7 @@ const FORMAS_CONFIRMADAS = [
 const DIRECOES = ['frente', 'direita', 'costas'];
 const ARQUIVOS_VAELIRION = { direita: 'costas', costas: 'direita' };
 
-test('23 formas confirmadas têm idle/andar nas três vistas entregues e cadastradas para o renderizador', () => {
+test('as vistas de animação disponíveis são resolvidas; quadros vazios não ocultam a arte', () => {
   for (const [especie, slug, forma, chroma, layout] of FORMAS_CONFIRMADAS) {
     assert.ok(ANIMACOES_V2_ESPECIES.has(slug), `${slug} está na whitelist`);
     const arte = ARTE_DA_ESPECIE[especie] || ARTE_ANIMACOES_V2[especie];
@@ -60,6 +60,10 @@ test('23 formas confirmadas têm idle/andar nas três vistas entregues e cadastr
         assert.ok(kb > 1 && kb <= 600, `${slug}/${acao}-${direcao}.webm: ${kb.toFixed(1)} KB`);
         assert.ok(meta.acoes?.[acao]?.[direcao], `${slug}: metadata ${acao}-${direcao} ausente`);
         const result = resolverAnimacaoOnirico(especie, acao, direcao, forma);
+        if (slug === 'trovoresta-f2' && acao === 'idle' && direcao !== 'direita') {
+          assert.equal(result, null, 'Idle vazio não deve substituir a arte estática');
+          continue;
+        }
         const vista = especie === 'Vaelirion' ? ARQUIVOS_VAELIRION[direcao] || direcao : direcao;
         assert.equal(
           result?.url,

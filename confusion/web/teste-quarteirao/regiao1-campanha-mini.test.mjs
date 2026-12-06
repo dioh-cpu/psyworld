@@ -862,3 +862,33 @@ test('Mini: visitas mantêm os sorteios de ovos e relíquias, sem virar fontes d
     }
   }
 });
+
+test('save legado recupera capítulos pela vitória do chefe normal, sem repetir seus tickets', async () => {
+  const { sincronizarMarcosDoSave } = await import('./regiao1-missoes-regras.js');
+  const antigo = novoSave();
+  const cm = antigo.idle.campanhaMini;
+  cm.capitulosConcluidos = { 1: true, 3: false };
+  cm.fases = {
+    '2-12': { vencida: true },
+    '2-escondida': { vencida: true },
+    '3-14': { vencida: true },
+    '3-15': { vencida: true, estrelas: 1 },
+    '8-20': { vencida: true, estrelas: 1 },
+  };
+  cm.primeiraVitoriaPagas = { '3-15': true };
+  assert.equal(bannerLuzTrevasLiberado(antigo), true);
+  const rec = desserializarEstado(serializarEstado(antigo));
+  assert.deepEqual(rec.idle.campanhaMini.capitulosConcluidos, { 1: true, 3: true, 8: true });
+  assert.equal(statusCapitulo(rec, 3).concluido, true);
+  assert.equal(statusCapitulo(rec, 2).concluido, false);
+  sincronizarMarcosDoSave(rec);
+  assert.equal(rec.idle.missoes.progresso.capitulosConcluidos, 3);
+
+  const { tickets, ticketsSemanais } = expDe(rec);
+  const r = concluirFaseCampanhaMini(rec, '3-15', { fim: 'vitoria', aliados: [{ hp: 10 }] }, { batalhaId: 'fixture-cap-legado', rng: () => 0.99 });
+  assert.equal(r.venceu, true);
+  assert.equal(r.premios.ticketsPermanentes, 0);
+  assert.equal(r.premios.ticketsSemanais, 0);
+  assert.equal(expDe(rec).tickets, tickets);
+  assert.equal(expDe(rec).ticketsSemanais, ticketsSemanais);
+});

@@ -70,20 +70,23 @@ test('Caça ativa usa a espécie exata do abate identificado e impede duplicar o
   assert.equal(s.idle.mochila.ovos.filter(ehOvoBrilhanteCombate).length, 1);
 });
 
-test('liquidantes jogados de quatro Torres e Calabouço pagam uma única vez; derrota e Rápida não pagam', async () => {
+test('liquidantes jogados de três Torres e Calabouço pagam uma única vez; derrota e Rápida não pagam', async () => {
   const T = await import('./regiao1-torres-regras.js');
   const E = await import('./regiao1-torre-estrelas-regras.js');
   const C = await import('./regiao1-calaboucos-regras.js');
   const funcoes = [
     (s,r,o) => T.concluirAndarTorreElemental(s,'mare',1,r,o),
-    (s,r,o) => T.concluirAndarTorreUnica(s,'abismo',1,r,o),
-    (s,r,o) => T.concluirAndarTorreSazonal(s,'mensal',1,r,o),
+    (s,r,o) => {
+      T.iniciarAndarTorreUnica(s,'abismo',1,o);
+      return T.concluirAndarTorreUnica(s,'abismo',1,r,o);
+    },
     (s,r,o) => E.concluirAndarTorreEstrelas(s,1,1,r,o),
     (s,r,o) => C.concluirCalaboucoNivel(s,'gruta-mares',1,r,o),
   ];
   for (const concluir of funcoes) {
     const s = criarEstadoInicial();
     garantirEstadoIdle(s, agoraMs);
+    s.idle.campanhaMini = { capitulosConcluidos: { 4: true, 10: true } };
     const resumo = { venceu: true, todosVivos: true, shiniesDerrotados: [{ id:'i2',especie:'Xistolim' }] };
     const op = { agoraMs, rng: () => 0, batalhaId:'v-test' };
     assert.equal(concluir(s,{...resumo,venceu:false},{...op,batalhaId:'derrota-test'}).premios.ovosBrilhantes,undefined);

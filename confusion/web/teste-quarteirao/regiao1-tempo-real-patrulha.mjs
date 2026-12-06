@@ -8,6 +8,7 @@ import { obterAreaFarm } from './regiao1-tempo-real-areas.mjs';
 export const PATRULHA_CFG = Object.freeze({
   velocidadeBase: u(160),       // unidades/segundo sem montaria
   fatorMontaria: 1.5,           // montaria apenas acelera
+  historicoMaximo: 128,         // trilha recente de diagnóstico; não limita as voltas
   toleranciaChegada: u(4),      // tolerância para considerar waypoint alcançado
 });
 
@@ -70,6 +71,7 @@ export function avancarPatrulha(patrulha, { emAggro = false, passoMs = PASSO_MS 
     patrulha.x = alvo.x;
     patrulha.z = alvo.z;
     patrulha.visitados.push(alvo.id);
+    if (patrulha.visitados.length > PATRULHA_CFG.historicoMaximo) patrulha.visitados.shift();
     const proximo = (patrulha.indiceAlvo + 1) % patrulha.waypoints.length;
     if (proximo === 0) patrulha.voltas += 1;
     patrulha.indiceAlvo = proximo;

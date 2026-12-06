@@ -244,24 +244,24 @@ test('urlFundoTela seleciona versão 1280 mobile no celular e 2560 no desktop, c
   }
 });
 
-test('coletarAnimacoesEmCampo carrega apenas os Oníricos em campo (aliados à direita, inimigos à esquerda)', () => {
+test('coletarAnimacoesEmCampo usa a forma das unidades em campo e não inventa caminhos', () => {
   const b = {
-    aliados: [{ especie: 'Brasinha' }, { especie: 'Cervomusgo' }, { especie: 'Brasinha' }],
+    aliados: [{ especie: 'Brasinha', forma: 1 }, { especie: 'Cervomusgo', formaFase: 2 }, { especie: 'Brasinha', forma: 1 }],
     inimigos: [{ especie: 'Abobrisco' }],
   };
   const urls = coletarAnimacoesEmCampo(b);
   assert.deepEqual(urls, [
-    'assets/confusion/animacoes/brasinha/idle-direita.webm',
-    'assets/confusion/animacoes/brasinha/andar-direita.webm',
-    'assets/confusion/animacoes/cervomusgo/idle-direita.webm',
-    'assets/confusion/animacoes/cervomusgo/andar-direita.webm',
-    'assets/confusion/animacoes/abobrisco/idle-esquerda.webm',
-    'assets/confusion/animacoes/abobrisco/andar-esquerda.webm',
+    'assets/confusion/animacoes/brasinha-f1/idle-direita.webm',
+    'assets/confusion/animacoes/brasinha-f1/andar-direita.webm',
+    'assets/confusion/animacoes/cervomusgo-f2/idle-direita.webm',
+    'assets/confusion/animacoes/cervomusgo-f2/andar-direita.webm',
   ]);
-  assert.equal(
-    urlAnimacaoOnirico('Ignavor', 'andar', 'costas', { formato: 'webp' }),
-    'assets/confusion/animacoes/ignavor/andar-costas.webp',
-  );
+  for (const url of urls) assert.ok(fs.existsSync(path.join(REPO_ROOT, url)));
+  assert.equal(urlAnimacaoOnirico('Ignavor', 'andar', 'costas', { forma: 2, formato: 'webp' }),
+    'assets/confusion/animacoes/ignavor-f2/andar-costas.webp');
+  assert.equal(urlAnimacaoOnirico('Trovoresta', 'idle', 'frente', { forma: 2 }), null);
+  assert.equal(urlAnimacaoOnirico('Trovoresta', 'idle', 'costas', { forma: 2 }), null);
+  assert.ok(urlAnimacaoOnirico('Trovoresta', 'idle', 'direita', { forma: 2 }));
 });
 
 test('Cervomusgo: animações idle e andar nas 4 direções (.webm + .webp) para as 3 formas (cervomusgo-f1/f2/f3) e abaixo de 600 KB', () => {

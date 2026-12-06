@@ -211,7 +211,7 @@ export function mostrarResultadoBatalha(op = {}) {
   }
   if (premios.fragmentoArma || premios.poUnico) {
     const fArma = ONDE_CONSEGUIR_RELIQUIAS?.armaUnica?.fontes?.[0];
-    dicasFontes.push(`⚔️ Arma Única: ${fArma ? `${fArma.modo} (${fArma.local})` : 'Torres Únicas (Ascensão, Legado, Soberania)'}`);
+    dicasFontes.push(`⚔️ Arma Única: ${fArma ? `${fArma.modo} (${fArma.local})` : 'Torres Únicas (Ascensão, Abismo, Eclipse)'}`);
   }
   const fontesResumoHtml = dicasFontes.length
     ? `<div style="margin-top:6px;padding-top:5px;border-top:1px solid rgba(255,255,255,.12);font-size:10.5px;color:#d6dbe4;line-height:1.4"><b style="color:#7dd3fc">🗺️ Onde conseguir mais:</b> ${dicasFontes.map((x) => esc(x)).join(' · ')}</div>`

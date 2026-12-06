@@ -81,3 +81,12 @@ test('Determinismo da patrulha e integração no loop (para no aggro, retoma ap�
   assert.equal(st.patrulha.pausadaPorAggro, false);
   assert.equal(PATRULHA_CFG.fatorMontaria > 1, true);
 });
+
+test('A patrulha mantém a rota e limita o histórico recente em sessões longas', () => {
+  const p = criarEstadoPatrulha({ waypoints: [{ id: 'a', x: 0, z: 0 }, { id: 'b', x: 0, z: 0 }] });
+  for (let i = 0; i < 600; i++) avancarPatrulha(p);
+  assert.equal(p.voltas, 300);
+  assert.equal(p.indiceAlvo, 0);
+  assert.equal(p.visitados.length, PATRULHA_CFG.historicoMaximo);
+  assert.deepEqual(p.visitados.slice(-4), ['a', 'b', 'a', 'b']);
+});

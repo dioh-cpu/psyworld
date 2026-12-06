@@ -1,4 +1,4 @@
-// Missões paralelas por capítulo (36 ao todo) e Missões de Marco (conquistas com coleta única).
+// Missões secundárias do catálogo por capítulo e Missões de Marco (conquistas com coleta única).
 // Regras 100% puras (sem DOM).
 import {
   CAPITULOS_CAMPANHA_MINI,

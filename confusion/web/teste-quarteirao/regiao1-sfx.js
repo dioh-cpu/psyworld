@@ -47,6 +47,7 @@ function ruido(a, { t0 = 0, dur = 0.4, g = 0.3, de = 800, para = 3000, tipo = 'b
 // Sons nomeados. `tier` (1–5) escala brilho e peso.
 export function tocar(nome, tier = 1) {
   const a = audio(); if (!a) return;
+  tier = Math.max(1, Math.min(5, Math.trunc(Number(tier) || 1)));
   try {
     if (nome === 'toque') tom(a, { f: 660, f2: 880, tipo: 'triangle', dur: 0.08, g: 0.15 });
     else if (nome === 'revelacao_brilhante') {

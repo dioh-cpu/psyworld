@@ -259,3 +259,30 @@ test('Idle: status nomeia relíquias só quando elas contribuem com XP/ouro, sem
   assert.equal(com.xpMult, sem.xpMult * 1.12);
   assert.equal(com.goldMult, sem.goldMult * 1.08);
 });
+
+test('Domador rejeita quantidades inválidas sem mexer nos pontos e mantém a atribuição inteira positiva', () => {
+  const save = criarEstadoInicial();
+  const idle = garantirEstadoIdle(save);
+  idle.jogador.xp = 1_000;
+  idle.jogador.atributos.vit = 1;
+  const antes = pontosDomadorDisponiveis(save);
+  for (const qtd of [-1, 0, 0.5, NaN, Infinity, '1', null]) {
+    assert.equal(distribuirAtributoDomador(save, 'vit', qtd).ok, false);
+    assert.equal(idle.jogador.atributos.vit, 1);
+    assert.equal(pontosDomadorDisponiveis(save), antes);
+  }
+  assert.equal(distribuirAtributoDomador(save, 'vit').ok, true);
+  assert.equal(pontosDomadorDisponiveis(save), antes - 1);
+});
+
+test('HP inicial do Domador coincide com o máximo e a UI recebe HP legado limitado', () => {
+  const save = criarEstadoInicial();
+  const idle = garantirEstadoIdle(save);
+  const st = calcularStatusDetalhado(save);
+  assert.equal(idle.jogador.hp, st.hpMax);
+  assert.equal(st.hpAtual, st.hpMax);
+  idle.jogador.hp = st.hpMax + 10;
+  assert.equal(calcularStatusDetalhado(save).hpAtual, st.hpMax);
+  idle.jogador.hp = 65;
+  assert.equal(calcularStatusDetalhado(save).hpAtual, 65);
+});

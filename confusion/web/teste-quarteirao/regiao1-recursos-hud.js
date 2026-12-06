@@ -1,4 +1,4 @@
-import { TORRES_ELEMENTAIS_CATALOGO, TORRES_UNICAS_CATALOGO, TORRES_SAZONAIS_CATALOGO } from './regiao1-torres-regras.js';
+import { TORRES_ELEMENTAIS_CATALOGO, TORRES_UNICAS_CATALOGO } from './regiao1-torres-regras.js';
 
 const fmt = new Intl.NumberFormat('pt-BR');
 const saldo = (x) => Number.isFinite(Number(x)) ? Math.max(0, Math.floor(Number(x))) : 0;
@@ -10,11 +10,10 @@ export function saldosTicketsHud(save) {
   return {
     invocacao: [
       ['Permanente', saldo(exp?.tickets)], ['Semanal', saldo(exp?.ticketsSemanais)],
-      ['Quinzenal', saldo(exp?.ticketsQuinzenais)], ['Mensal', saldo(exp?.ticketsMensais)],
       ['Halloween (sazonal)', saldo(hw?.tickets)],
     ],
     torres: [
-      ...[...TORRES_ELEMENTAIS_CATALOGO, ...TORRES_UNICAS_CATALOGO, ...TORRES_SAZONAIS_CATALOGO]
+      ...[...TORRES_ELEMENTAIS_CATALOGO, ...TORRES_UNICAS_CATALOGO]
         .map(t => [t.nome || t.id, saldo(idle?.torres?.tickets?.[t.id])]).filter(([,n]) => n > 0),
     ],
   };

@@ -1141,7 +1141,10 @@ function inicioDeTurno(ctx, M, x) {
 export async function tocarEvento(ctx, ev) {
   injetar(); precarregarRecortes(); const M = camada(ctx); ctx.corCura = corCura(ev.hab?.elemento);
   ctx.poseAtaque = ev.hab ? ev.hab.tipo === 'dano' : ev.tipo === 'atacar'; ctx.no(ev.ator)?._pose?.preparar();
-  for (const x of ev.antes || []) inicioDeTurno(ctx, M, x);
+  for (const x of ev.antes || []) {
+    if (x.tipo === 'furia') await furiaChefe(ctx, M, x);
+    else inicioDeTurno(ctx, M, x);
+  }
   if (ev.antes?.length) await ESP(560 * ctx.k);
   const A = ctx.no(ev.ator); if (!A) return;
   const hab = ev.hab, cfg = hab && (hab.arteSuprema || FX_HABILIDADES[hab.id]), elem = hab?.elemento || 'neutro'; // arteSuprema: suprema por elemento (regiao1-supremas-elementais.js)
@@ -1174,19 +1177,20 @@ export async function tocarEvento(ctx, ev) {
       tremer(ctx, 8, 220);
       numero(ctx, elAlvo, '💥 CRÍTICO!', '#fde047', { grande: true, dy: -26 });
     }
-    if (r.contra) {
-      const ca = corpo(ctx, elAlvo);
-      onda(M, ca.x, ca.y, { cor: '#38bdf8', r1: ca.w * 1.15, vida: 0.4 });
-      numero(ctx, elAlvo, `⚔️ Contra −${r.contra}`, '#7dd3fc', { dy: -16 });
-    }
   }
-  for (const caEv of ev.contraAtaques || []) {
-    const elAlvo = ctx.no(caEv.alvoId || caEv.id);
+  for (const caEv of ev.contras || []) {
+    const elAlvo = ctx.no(caEv.em);
     if (!elAlvo) continue;
     const ca = corpo(ctx, elAlvo);
     onda(M, ca.x, ca.y, { cor: '#38bdf8', r1: ca.w * 1.25, vida: 0.45 });
-    numero(ctx, elAlvo, `⚔️ Contra-ataque${caEv.dano ? ` −${caEv.dano}` : '!'}`, '#7dd3fc', { grande: true, dy: -20 });
-    ctx.aplicarHp(caEv.alvoId || caEv.id);
+    numero(ctx, elAlvo, `⚔️ Contra-ataque −${caEv.valor}`, '#7dd3fc', { grande: true, dy: -20 });
+    ctx.aplicarHp(caEv.em);
+  }
+  for (const id of ev.panicos || []) {
+    const el = ctx.no(id); if (!el) continue;
+    const c = corpo(ctx, el);
+    onda(M, c.x, c.pe, { cor: '#f97316', r1: c.w, vida: 0.5 });
+    numero(ctx, el, '🔥 Pânico Contido', '#fdba74', { pequeno: true, dy: -34 });
   }
   if (hab?.tipo === 'dano' && (hab.efeitos || []).some((e) => e.id === 'provocacao') && CLIPES_ELEMENTAIS.provocacao) {
     const pc = CLIPES_ELEMENTAIS.provocacao; tocarClipe(ctx, M, { ...pc, impactoMs: 500 }, { tipo: 'apoio', alvos: [], ator: ev.ator, hab: { alvo: 'si', tipo: 'apoio' } }, pc.clip, A).catch(() => {});
@@ -1601,11 +1605,13 @@ async function cinemaMeteoros(ctx) {
 export const duracaoEstimada = (ev, rapido = false, velocidade = pref.velocidade) => {
   if (!ev) return 0; const k = 1 / velocidade, hab = ev.hab, cfg = hab && (hab.arteSuprema || FX_HABILIDADES[hab.id]), n = ev.alvos?.length || 0;
   const formaFinal = hab && clipeFormaAbyssar(ev.especieAtor, ev.arteAtor, hab.id);
-  if (cfg?.cinema && !formaFinal) return (cfg.duracaoMs + (cfg.auraDepoisMs || 240) + (cfg.ult ? 820 : 0) + (ev.antes?.length ? 560 : 0)) * k;
-  if (formaFinal?.cinema) return (formaFinal.duracaoMs + (formaFinal.auraDepoisMs || 240) + (ev.antes?.length ? 560 : 0)) * k;
-  if (formaFinal?.auraFinalEmMs != null) return (formaFinal.duracaoMs + (ev.antes?.length ? 560 : 0)) * k;
-  if (formaFinal) return (formaFinal.impactoMs + 220 + (formaFinal.posMs ?? Math.min(1000, Math.max(400, formaFinal.duracaoMs - formaFinal.impactoMs))) + 240 + (formaFinal.ult ? 820 : 0) + (ev.antes?.length ? 560 : 0)) * k;
-  const ult = cfg?.ult || hab?.id === 'mini_suprema_abyssar' || (hab && hab.cd >= 5);
+  const antesMs = (ev.antes?.length ? 560 : 0) + (ev.antes || []).filter(x => x.tipo === 'furia').length * 620;
+  // Preserva a duração do Véu Estelar nesta rodada; os demais não têm mais cut-in.
+  if (cfg?.cinema && !formaFinal) return (cfg.duracaoMs + (cfg.auraDepoisMs || 240) + (hab.id === 'mini_suprema_nebulimperatriz' && cfg.ult ? 820 : 0) + antesMs) * k;
+  if (formaFinal?.cinema) return (formaFinal.duracaoMs + (formaFinal.auraDepoisMs || 240) + antesMs) * k;
+  if (formaFinal?.auraFinalEmMs != null) return (formaFinal.duracaoMs + antesMs) * k;
+  if (formaFinal) return (formaFinal.impactoMs + 220 + (formaFinal.posMs ?? Math.min(1000, Math.max(400, formaFinal.duracaoMs - formaFinal.impactoMs))) + 240 + antesMs) * k;
+  if (!ev.ator && ev.antes?.length) return antesMs * k;
   let base;
   if (cfg?.fx === 'perseguicao') base = Math.max(700 + n * 215 + (ev.repeticoes || 0) * 160, 2200);
   else if (hab?.enxame && ev.enxame) base = 1450;
@@ -1618,5 +1624,5 @@ export const duracaoEstimada = (ev, rapido = false, velocidade = pref.velocidade
   else if (ev.tipo === 'reviver') base = FX_HABILIDADES.retorno_alma.ms;
   else if (ev.tipo === 'defender') base = 650;
   else base = 1250 + n * 90;
-  return (base + (ult ? 820 : 0) + (ev.antes?.length ? 560 : 0) + (ev.fases?.length || 0) * 1430 + (ev.alvos || []).filter((r) => r.morreu && r.chefe).length * DURACAO_DERROTA_CHEFE) * k;
+  return (base + antesMs + (ev.fases?.length || 0) * 620 + (ev.alvos || []).filter((r) => r.morreu && r.chefe).length * DURACAO_DERROTA_CHEFE) * k;
 };

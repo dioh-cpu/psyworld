@@ -1,4 +1,5 @@
 import { validarNickRegiao1 } from './regiao1-nick.js';
+import { reconciliarCapitulosMini } from './regiao1-mini-capitulos.js';
 // Estado jogável, quests, rede de teleportes, progressão do trem e persistência da Região 1.
 // Código puro (sem DOM/Three.js) para permitir testes automatizados determinísticos.
 
@@ -648,7 +649,7 @@ export function sanitizarIdleProgressao(idle) {
         }
       }
     }
-    out.campanhaMini = {
+    out.campanhaMini = reconciliarCapitulosMini({
       fases,
       primeiraVitoriaPagas: sanitizarMapaSeguro(cm.primeiraVitoriaPagas, 256, 'bool'),
       bausFasePagos: sanitizarMapaSeguro(cm.bausFasePagos, 256, 'bool'),
@@ -661,7 +662,7 @@ export function sanitizarIdleProgressao(idle) {
       licaoDomadorMiniPendente: cm.licaoDomadorMiniPendente === true,
       tutorialSecundariasPendente: cm.tutorialSecundariasPendente === true,
       batalhasPagas: sanitizarMapaSeguro(cm.batalhasPagas, 300, 'bool'),
-    };
+    });
   }
 
   if (idle.reliquias && typeof idle.reliquias === 'object') {
@@ -953,6 +954,7 @@ export function sanitizarIdleProgressao(idle) {
       perfil: {
         moldura: typeof pf.moldura === 'string' ? pf.moldura.slice(0, 48) : 'farol',
         icone: typeof pf.icone === 'string' ? pf.icone.slice(0, 48) : 'padrao',
+        retrato: pf.retrato === 'icone' ? 'icone' : 'foto',
         desbloqueadas: limpaLista(pf.desbloqueadas, 'farol'),
         iconesDesbloqueados: limpaLista(pf.iconesDesbloqueados, 'padrao'),
         foto,

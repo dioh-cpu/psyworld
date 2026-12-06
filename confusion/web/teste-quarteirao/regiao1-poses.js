@@ -115,6 +115,9 @@ export function resolverAnimacaoOnirico(especie, acao = 'idle', direcao = 'direi
   const temEsquerda = meta.temEsquerda !== false;
   const simetrica = meta.simetrica !== false;
   const dir = ['frente', 'costas', 'direita', 'esquerda'].includes(direcao) ? direcao : 'direita';
+  // Estes dois arquivos do lote antigo têm todos os quadros vazios. Mantém
+  // a arte estática nessas vistas, em vez de recortar um alfa que não existe.
+  if (sl === 'trovoresta-f2' && acao === 'idle' && (dir === 'frente' || dir === 'costas')) return null;
   const url = (d) => `../../../assets/confusion/animacoes/${sl}/${acao}-${meta.arquivos?.[d] || d}.webm`;
   if (dir === 'esquerda') {
     if (temEsquerda) {

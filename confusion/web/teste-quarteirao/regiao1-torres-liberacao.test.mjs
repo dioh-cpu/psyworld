@@ -11,8 +11,6 @@ const chefe = (cap) => `${cap}-${ultimaFaseDoCapitulo(cap)}`;
 const salvar = (campanhaMini) => ({ idle: { campanhaMini } });
 const casos = [
   { chave: 'elemental', cap: 4, iniciar: (s) => iniciarAndarTorreElemental(s, 'chama', 1) },
-  { chave: 'quinzenal', cap: 4, iniciar: (s) => iniciarAndarTorreSazonal(s, 'quinzenal', 1) },
-  { chave: 'mensal', cap: 4, iniciar: (s) => iniciarAndarTorreSazonal(s, 'mensal', 1) },
   { chave: 'unica', cap: 10, iniciar: (s) => iniciarAndarTorreUnica(s, 'ascensao', 1) },
   { tier: 4, cap: 1, iniciar: (s) => iniciarAndarTorreEstrelas(s, 4, 1) },
   { tier: 5, cap: 8, iniciar: (s) => iniciarAndarTorreEstrelas(s, 5, 1) },
@@ -54,4 +52,15 @@ test('Torres de Estrelas T1–T3 não exigem progresso de campanha', () => {
     assert.equal(torreEstrelasLiberada(save, tier), true);
     assert.equal(iniciarAndarTorreEstrelas(save, tier, 1).ok, true);
   }
+});
+
+test('Torres de ciclo apagaram os atalhos, não os registros de jogadores', () => {
+  const save = salvar({ capitulosConcluidos: { 4: true, 10: true } });
+  for (const chave of ['quinzenal', 'mensal']) {
+    assert.equal(liberacaoTorres(save)[chave], undefined);
+    assert.equal(torreLiberada(save, chave), false);
+    assert.equal(torresDesbloqueadas(save).includes(chave), false);
+    assert.equal(iniciarAndarTorreSazonal(save, chave, 1).aposentada, true);
+  }
+  assert.deepEqual(save, salvar({ capitulosConcluidos: { 4: true, 10: true } }));
 });

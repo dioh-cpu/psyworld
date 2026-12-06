@@ -254,7 +254,7 @@ function registrarDano(b, fonteId, resultado) {
 }
 // Fúria do chefe (uma vez por batalha): abaixo do limiar, limpa os efeitos negativos, recupera 10% da vida, ganha ataque e
 // defesa elevados por 3 turnos e o golpe especial volta pronto. O evento leva `fases` para o VFX anunciar.
-function verificarFuria(b) {
+function verificarFuria(b, evento = null) {
   for (const u of b.ordem) {
     if (!u.chefe || u.furia == null || u.emFuria || u.hp <= 0 || u.hp / u.hpMax > u.furia) continue;
     u.emFuria = true;
@@ -263,7 +263,9 @@ function verificarFuria(b) {
     u.efeitos = u.efeitos || {}; u.efeitos.ataque_alto = { turnos: 3 }; u.efeitos.defesa_alta = { turnos: 3 };
     if (Array.isArray(u.cd)) u.cd[u.cd.length - 1] = 0;
     b.log.push(`${u.especie} entra em fúria!`);
-    if (b.evento) (b.evento.fases ||= []).push({ id: u.id, nome: u.especie });
+    const fase = { id: u.id, nome: u.especie };
+    if (evento) (evento.fases ||= []).push(fase);
+    else antes(b, { tipo: 'furia', alvo: u.id, ...fase });
   }
 }
 export const vivos = (l) => l.filter((u) => u.hp > 0);
@@ -352,6 +354,7 @@ const limpar = (alvo) => { const tirados = []; for (const id of Object.keys(alvo
 // Início do turno: energia, dano e cura por turno. Quem está sob controle perde o turno.
 function iniciarTurno(b, u) {
   for (const [id, e] of Object.entries(u.efeitos || {})) {
+    if (u.hp <= 0) break; // Cura periódica não é ressurreição.
     if (EFEITOS[id]?.dot) { const r = receberDano(b, u, e.valor); registrarDano(b, e.fonte, r); antes(b, { tipo: 'dot', efeito: id, alvo: u.id, valor: r.perdido }); b.log.push(`${u.especie} sofre ${EFEITOS[id].nome.toLowerCase()} (−${r.perdido}).`); }
     else if (id === 'regeneracao') { const c = Math.min(e.valor, u.hpMax - u.hp); u.hp += c; registrarEstatistica(b, e.fonte, 'cura', c); registrarEstatistica(b, e.fonte, 'hpRecuperado', c); if (c) antes(b, { tipo: 'regen', alvo: u.id, valor: c }); }
   }
@@ -362,22 +365,23 @@ function fimDoTurno(u, acaoMini) {
   u.idxEmUso = null;
   for (const [id, e] of Object.entries(u.efeitos || {})) { e.turnos -= 1; if (e.turnos <= 0) delete u.efeitos[id]; }
 }
-const verificarFim = (b) => {
+const verificarFim = (b, evento = null) => {
+  if (b.fim) return;
   if (!vivos(b.aliados).length) { b.fim = 'derrota'; return; }
   if (vivos(b.inimigos).length || b.esperaI.length) return;
   if (b.endless) {
     b.ondasVencidas++;
     // O chamador confirma se o XP desse ciclo já foi liquidado; checkpoints sem saque não apagam os abates.
     if (b.endless.aoVencer?.(b.onda, resumoBatalha(b)) === true) b.abatesFuga = null;
-    proximaOnda(b);
+    proximaOnda(b, evento);
     return;
   }
-  if (b.ondasRestantes?.length) { proximaOnda(b); return; }
+  if (b.ondasRestantes?.length) { proximaOnda(b, evento); return; }
   b.fim = 'vitoria';
 };
 // Próxima onda: os inimigos novos entram pela direita; aliados vivos seguem com a vida atual. A tela recebe o evento
 // { tipo: 'onda', de, para, total } para tocar a transição (andar para a direita + rolar o cenário).
-function proximaOnda(b) {
+function proximaOnda(b, evento) {
   const de = b.onda;
   const nova = b.endless ? b.endless.gerar(de + 1).slice(0, LIMITE_ALIADOS) : b.ondasRestantes.shift();
   if (b.endless) {
@@ -400,7 +404,7 @@ function proximaOnda(b) {
     atualizarBarraDomador(b.domador);
   }
   const ev = { tipo: 'onda', de, para: b.onda, total: b.totalOndas, endless: Boolean(b.endless), entram: nova.map((u) => u.id) };
-  if (b.evento) b.evento.onda = ev; else antes(b, ev);
+  if (evento) evento.onda = ev; else antes(b, ev);
   b.log.push(b.endless ? `Onda ${b.onda}!` : `Onda ${b.onda}/${b.totalOndas}!`);
 }
 // Resumo para as estrelas da Campanha Mini e para as missões: o time no fim (todos vivos vale mesmo após reviver), classes e
@@ -423,7 +427,8 @@ export function resumoBatalha(b) {
     supremasUsadas: b.supremas?.a || 0, supremasInimigas: b.supremas?.i || 0,
   };
 }
-export function atorAtual(b) {
+export function atorAtual(b, { pausarParaVisual = false } = {}) {
+  if (!b.fim && !vivos(b.aliados).length) verificarFim(b);
   if (b.fim) return null;
   const maxRod = b.maxRodadas || LIMITE_RODADAS_BATALHA;
   for (let guarda = 0; guarda < 400; guarda++) {
@@ -437,12 +442,15 @@ export function atorAtual(b) {
       }
       b.jaIniciou = true;
       iniciarRodada(b);
+      verificarFuria(b); reforcar(b); verificarFim(b);
+      if (b.fim || (pausarParaVisual && b.antes?.some(x => x.tipo === 'onda'))) return null;
+      if (!b.fila.length) continue; // Campo limpou a onda; a fila seguinte é nova.
     }
     const u = b.ordem.find((x) => x.id === b.fila[0] && x.hp > 0);
     if (!u) { b.fila.shift(); continue; }
     if (b.iniciado !== `${b.rodada}:${u.id}`) {
-      b.iniciado = `${b.rodada}:${u.id}`; iniciarTurno(b, u); reforcar(b); verificarFim(b);
-      if (b.fim) return null;
+      b.iniciado = `${b.rodada}:${u.id}`; iniciarTurno(b, u); verificarFuria(b); reforcar(b); verificarFim(b);
+      if (b.fim || (pausarParaVisual && b.antes?.some(x => x.tipo === 'onda'))) return null;
       if (u.hp <= 0) { b.fila.shift(); continue; }
       const cc = Object.keys(u.efeitos || {}).find((id) => EFEITOS[id]?.cc);
       if (cc) { antes(b, { tipo: 'pular', alvo: u.id, efeito: cc }); b.log.push(`${u.especie} perde o turno (${EFEITOS[cc].nome.toLowerCase()}).`); fimDoTurno(u); b.fila.shift(); continue; }
@@ -485,12 +493,12 @@ function dano(b, u, alvo, mult, rng, opc = {}) {
   return Math.max(2, Math.round(base - reduz));
 }
 // Depois de perder vida: Pânico Contido (uma vez, abaixo do limiar ganha ataque) e barra do domador quando um aliado apanha
-function posDano(b, a, perdido, rr) {
+function posDano(b, a, perdido, rr, evento) {
   if (perdido <= 0) return;
   const pc = a.equip?.panicoContido;
   if (pc && a.hp > 0 && a.hp / a.hpMax < pc.limiarHp && pc.usos < (pc.usosPorBatalha || 1)) {
     pc.usos += 1; (a.efeitos ||= {}).ataque_alto = { turnos: pc.turnos || 2, valor: 0, fonte: a.id };
-    if (rr) rr.panicoContido = true; antes(b, { tipo: 'panicoContido', alvo: a.id }); b.log.push(`${a.especie} entra em Pânico Contido!`);
+    if (rr) rr.panicoContido = true; (evento.panicos ||= []).push(a.id); b.log.push(`${a.especie} entra em Pânico Contido!`);
   }
 }
 // Domador: 5º aliado fora do campo (não ocupa vaga, não é alvo, não recebe dano). Sem barra: cada habilidade tem a própria
@@ -503,7 +511,7 @@ function prepararDomador(d) {
 }
 function atualizarBarraDomador(d) { // HUD: progresso até a próxima habilidade ficar pronta
   const i = d.recargas.reduce((m, c, k) => (c < d.recargas[m] ? k : m), 0);
-  d.barraMax = 100; d.barraEnergia = Math.round(100 * (1 - d.recargas[i] / Math.max(1, d.recargasMax[i])));
+  d.barraMax = 100; d.barraEnergia = d.recargas.length ? Math.round(100 * (1 - d.recargas[i] / Math.max(1, d.recargasMax[i]))) : 0;
 }
 function tickDomador(b) { const d = b.domador; if (!d) return; d.recargas = d.recargas.map((c) => Math.max(0, c - 1)); atualizarBarraDomador(d); }
 function agirDomador(b, rng) {
@@ -541,7 +549,7 @@ function agirDomador(b, rng) {
     }
   }
   b.domador.ultimaHabilidade = h.nome; b.log.push(`${acao.nomeDomador} usou ${h.nome}.`);
-  b.eventoDomador = ev; verificarFim(b);
+  b.eventoDomador = ev; verificarFim(b, b.evento);
 }
 // acao: { tipo: 'atacar'|'habilidade'|'defender'|'esperar', idx?: 0..3, alvo?: id }. Cada ação gera b.evento (que a tela toca uma vez).
 export function executar(b, acao, rng) {
@@ -625,12 +633,12 @@ export function executar(b, acao, rng) {
       // Roubo de vida do equipamento
       if (u.equip?.rouboVida && r.perdido > 0) { const c = Math.min(u.hpMax - u.hp, Math.round(r.perdido * u.equip.rouboVida)); u.hp += c; ev.roubo += c; registrarEstatistica(b, u.id, 'hpRecuperado', c); }
       if (rr.morreu && armaDe(u, idx, 'recarga_abate')) u.cd[idx] = Math.max(0, u.cd[idx] - 1);
-      posDano(b, a, r.perdido, rr);
+      posDano(b, a, r.perdido, rr, ev);
       // Contra-ataque (4p): golpe simples de volta, sem encadear
       if (a.hp > 0 && u.hp > 0 && a.equip?.contraAtaque && !ev.contraDe?.includes(a.id) && rng() < a.equip.contraAtaque) {
         const rc = receberDano(b, u, dano(b, a, u, 0.6, rng)); (ev.contraDe ||= []).push(a.id);
         if (!rc.invencivel) registrarEstatistica(b, a.id, 'danoHp', rc.efetivo);
-        (ev.contras ||= []).push({ de: a.id, em: u.id, valor: rc.perdido, morreu: u.hp <= 0 }); posDano(b, u, rc.perdido, null);
+        (ev.contras ||= []).push({ de: a.id, em: u.id, valor: rc.perdido, morreu: u.hp <= 0 }); posDano(b, u, rc.perdido, null, ev);
         b.log.push(`${a.especie} contra-ataca (−${rc.perdido}).`);
       }
       const pan = u.efeitos?.panico && EFEITOS.panico;
@@ -692,12 +700,12 @@ export function executar(b, acao, rng) {
   if (hab?.adiantaSuprema) adiantarSupremaMini(u, hab.adiantaSuprema);
   b.fila.shift();
   if (b.domador && u.lado === 'a') agirDomador(b, rng);
-  verificarFuria(b); reforcar(b); verificarFim(b);
+  verificarFuria(b, ev); reforcar(b, ev); verificarFim(b, ev);
   if (b.log.length > 40) b.log = b.log.slice(-40);
   return b;
 }
 // O reforço entra na vaga do derrotado, no mesmo ponto do campo
-function reforcar(b) {
+function reforcar(b, evento = null) {
   for (let i = 0; i < b.inimigos.length && b.esperaI.length; i++) {
     const caido = b.inimigos[i];
     if (caido.hp > 0) continue;
@@ -707,7 +715,7 @@ function reforcar(b) {
     novo.entrouNaVaga = i;
     b.log.push(`Reforço: ${novo.especie} entra no lugar de ${caido.especie}.`);
     const reforco = { sai: caido.id, entra: novo.id, lado: 'inimigo', vaga: i };
-    if (b.evento) b.evento.reforco = reforco;
+    if (evento) evento.reforco = reforco;
     else antes(b, { tipo: 'reforco', ...reforco });
   }
 }

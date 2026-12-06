@@ -14,6 +14,17 @@ export function numeroFaseEscondida(capitulo) {
   return fasesDoCapitulo(capitulo) + 1;
 }
 
+// A vitória da fase final regular é a evidência disponível nos saves legados.
+export function reconciliarCapitulosMini(cm) {
+  const concluidos = cm.capitulosConcluidos ||= {};
+  for (let cap = 1; cap <= 12; cap++) {
+    if (concluidos[cap] !== true && cm.fases?.[`${cap}-${ultimaFaseDoCapitulo(cap)}`]?.vencida === true) {
+      concluidos[cap] = true;
+    }
+  }
+  return cm;
+}
+
 // Progresso da Mini também persistido pela fase nos saves anteriores ao marcador do capítulo.
 export function capituloMiniConcluido(save, capitulo) {
   const cm = save?.idle?.campanhaMini;

@@ -10,6 +10,10 @@ import {
   iniciarAndarTorreElemental,
   concluirAndarTorreElemental,
   concluirAndarTorreSazonal,
+  iniciarAndarTorreSazonal,
+  comprarTicketTorre,
+  podeFazerTorreUnicaHoje,
+  saldoTicketTorre,
   concluirTreinoDiarioTorre,
   usosRestantesTreinoTorre,
   iniciarAndarTorreUnica,
@@ -41,7 +45,7 @@ const novoSave = () => {
   return s;
 };
 
-test('Torres Elementais: 9 torres × 50 andares cobrindo os 18 elementos (sem Normal), níveis, 1ª vitória única e treino 3×/dia só Essências', async () => {
+test('Torres Elementais: 9 torres × 100 andares cobrindo os 18 elementos (sem Normal), níveis, 1ª vitória única e treino 3×/dia só Essências', async () => {
   const { ELEMENTOS_TORRES_CALABOUCOS, MAPA_DROP_FRAGMENTOS_SONHO } = await import('./regiao1-regras-sonho.js');
   assert.equal(TORRES_ELEMENTAIS_CATALOGO.length, 9);
   assert.equal(CALABOUCOS_CATALOGO.length, 9);
@@ -100,7 +104,7 @@ test('Torres Elementais: 9 torres × 50 andares cobrindo os 18 elementos (sem No
   assert.equal(saldoEssencia(s, 'fogo', 'menor'), 12); // 3 da 1ª + 3*3 treino
 });
 
-test('Torres Únicas: 3×100 andares (60..200), 1×/dia/andar, Pó Único para espécie não possuída e troca 5:1', () => {
+test('Torres Únicas: 3×100 andares (60..200), 1 vitória grátis/dia/andar, Pó Único para espécie não possuída e troca 5:1', () => {
   assert.equal(TORRES_UNICAS_CATALOGO.length, 3);
   assert.equal(nivelAndarTorreUnica(1), 60);
   assert.equal(nivelAndarTorreUnica(100), 200);
@@ -121,14 +125,34 @@ test('Torres Únicas: 3×100 andares (60..200), 1×/dia/andar, Pó Único para e
   assert.equal(res1.premios.virouPoUnico, true);
   assert.equal(s.idle.armasUnicas.poUnico, 1);
 
-  // Não permite repetir o mesmo andar no mesmo dia
+  // A próxima entrada no mesmo dia depende de ingresso pago
   assert.equal(iniciarAndarTorreUnica(s, 'ascensao', 1, { agoraMs: t0 + 3600_000 }).limiteDiario, true);
 
-  // Dia seguinte permite repetir o andar 1 com 1 Ticket da torre (e sorteando 'ignavor' que o jogador possui em Brasinha)
+  // O ticket autoriza esta repetição e mantém livre a vitória grátis depois da virada.
+  s.idle.torres.tickets.ascensao = 3;
+  const pagoNoDia = iniciarAndarTorreUnica(s, 'ascensao', 1, { agoraMs: t0 + 5000 });
+  assert.equal(pagoNoDia.gastouTicket, true);
+  const voltaNoDia = concluirAndarTorreUnica(s, 'ascensao', 1, { venceu: true }, { agoraMs: t0 + 6000, batalhaId: pagoNoDia.batalhaId, rng: rngNaoPossuida });
+  assert.equal(voltaNoDia.venceu, true);
+  assert.ok(voltaNoDia.premios.ouro > 0);
+  assert.equal(voltaNoDia.premios.doces, 0);
+
+  const pago = iniciarAndarTorreUnica(s, 'ascensao', 1, { agoraMs: t0 + 86_399_999, batalhaId: 'tu_pago' });
+  assert.equal(pago.gastouTicket, true);
+  assert.equal(saldoTicketTorre(s, 'ascensao'), 1);
+  const fimPago = concluirAndarTorreUnica(s, 'ascensao', 1, { venceu: true }, { agoraMs: t0 + 86_400_000, batalhaId: pago.batalhaId, rng: rngNaoPossuida });
+  assert.equal(fimPago.venceu, true);
+  assert.ok(fimPago.premios.ouro > 0);
+  assert.equal(concluirAndarTorreUnica(s, 'ascensao', 1, { venceu: true }, { agoraMs: t0 + 86_400_000, batalhaId: pago.batalhaId }).jaPago, true);
+  assert.equal(podeFazerTorreUnicaHoje(s, 'ascensao', 1, t0 + 86_400_000), true);
+
+  // No novo dia, a inédita vitória diária não desconta ticket.
   const idxIgnavor = pool.indexOf('ignavor');
   const rngIgnavor = () => (idxIgnavor + 0.1) / pool.length;
-  s.idle.torres.tickets = { ...(s.idle.torres.tickets || {}), ascensao: 1 };
-  assert.equal(iniciarAndarTorreUnica(s, 'ascensao', 1, { agoraMs: t0 + 86_400_000, batalhaId: 'tu_2' }).ok, true);
+  const gratis = iniciarAndarTorreUnica(s, 'ascensao', 1, { agoraMs: t0 + 86_400_000, batalhaId: 'tu_2' });
+  assert.equal(gratis.ok, true);
+  assert.equal(gratis.gastouTicket, false);
+  assert.equal(saldoTicketTorre(s, 'ascensao'), 1);
   const res2 = concluirAndarTorreUnica(s, 'ascensao', 1, { venceu: true }, { agoraMs: t0 + 86_400_000, batalhaId: 'tu_2', rng: rngIgnavor });
   assert.equal(res2.premios.virouPoUnico, false);
   assert.equal(s.idle.armasUnicas.fragmentos.ignavor, 1);
@@ -181,6 +205,7 @@ test('Calabouços: 9×13 níveis cobrindo os 18 elementos, sem custo de energia,
   assert.equal(s.idle.calaboucos.moedas, 0);
 
   // Persistência em save e nuvem (inclui torres + calabouços)
+  s.idle.campanhaMini = { capitulosConcluidos: { 4: true } };
   concluirAndarTorreElemental(s, 'chama', 1, { venceu: true }, { batalhaId: 'te_save', agoraMs: t0 + 1000 });
   const rec = desserializarEstado(serializarEstado(s));
   assert.equal(rec.idle.torres.elementais.chama.maiorAndar, 1);
@@ -219,7 +244,7 @@ test('Invocação do Calabouço: 1000 moedas por uma peça, sem débito se falta
 });
 
 test('Fuga das Torres não credita XP, não sorteia e não muda prêmio existente', () => {
-  for (const concluir of [concluirAndarTorreElemental, concluirAndarTorreUnica, concluirAndarTorreSazonal]) {
+  for (const concluir of [concluirAndarTorreElemental, concluirAndarTorreUnica]) {
     const s = novoSave();
     s.recompensas.gold = 250;
     const antes = serializarEstado(s);
@@ -229,4 +254,26 @@ test('Fuga das Torres não credita XP, não sorteia e não muda prêmio existent
     assert.deepEqual(r, { ok:true, fugiu:true, venceu:false, premios:{} });
     assert.equal(serializarEstado(s), antes);
   }
+});
+
+test('Torres só liquidam após a liberação de capítulo, e legadas não abrem nem cobram', () => {
+  const s = novoSave();
+  s.idle.campanhaMini = { capitulosConcluidos: {} };
+  const antes = {...s.recompensas};
+  const naoSorteia = { rng: () => assert.fail('Andar bloqueado não concede prêmio') };
+  assert.match(concluirAndarTorreElemental(s,'chama',1,{venceu:true},naoSorteia).motivo, /Capítulo 4/);
+  assert.match(concluirTreinoDiarioTorre(s,'chama',1).motivo, /Capítulo 4/);
+  assert.match(concluirAndarTorreUnica(s,'ascensao',1,{venceu:true},naoSorteia).motivo, /Capítulo 10/);
+  assert.deepEqual(s.recompensas, antes);
+  s.idle.campanhaMini.capitulosConcluidos[4] = true;
+  const t = (s.idle.torres = { sazonais: { quinzenal: { ciclo: 52, maiorAndar: 4 } }, tickets: { quinzenal: 5 } });
+  const dadosLegados = structuredClone(t);
+  for (const id of ['quinzenal','mensal']) {
+    assert.equal(iniciarAndarTorreSazonal(s,id,1).aposentada, true);
+    assert.equal(concluirAndarTorreSazonal(s,id,1,{venceu:true},naoSorteia).aposentada, true);
+    assert.equal(comprarTicketTorre(s,id,1).aposentada, true);
+  }
+  assert.equal(saldoTicketTorre(s,'quinzenal'), 5);
+  assert.deepEqual(s.idle.torres, dadosLegados);
+  assert.deepEqual(s.recompensas, antes);
 });

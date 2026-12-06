@@ -6,15 +6,28 @@ import * as THREE from 'three';
 
 const DIRS = ['frente', 'esquerda', 'direita', 'costas']; // mesma ordem de quadro do Azazel: 0 frente, 1 esquerda, 2 direita, 3 costas
 
-export function criarDomadorMontado(base, altura, meta) {
+export async function criarDomadorMontado(base, altura, meta) {
   const { celula: { largura: W, altura: H }, colunas: COLS, fps = 24, pe, topo } = meta;
   const k = altura / (pe - topo);                    // altura do conjunto (cabeça do domador até os cascos)
-  const carregar = (arq) => { const t = new THREE.TextureLoader().load(`${base}${arq}`); t.colorSpace = THREE.SRGBColorSpace; t.magFilter = THREE.LinearFilter; return t; };
+  const loader = new THREE.TextureLoader();
+  const texturas = [];
+  const carregar = async (arq) => {
+    const t = await loader.loadAsync(`${base}${arq}`);
+    t.colorSpace = THREE.SRGBColorSpace; t.magFilter = THREE.LinearFilter;
+    texturas.push(t);
+    return t;
+  };
   const andar = {}, parado = {};
-  for (const d of DIRS) {
-    const n = meta.direcoes[d].quadros, linhas = Math.ceil(n / COLS), t = carregar(`caminhada-${d}.webp`);
-    t.repeat.set(1 / COLS, 1 / linhas); andar[d] = { t, n, linhas };
-    parado[d] = carregar(`repouso-${d}.webp`);
+  const carregadas = await Promise.allSettled(DIRS.flatMap(d => [
+    carregar(`caminhada-${d}.webp`).then(t => {
+      const n = meta.direcoes[d].quadros, linhas = Math.ceil(n / COLS);
+      t.repeat.set(1 / COLS, 1 / linhas); andar[d] = { t, n, linhas };
+    }),
+    carregar(`repouso-${d}.webp`).then(t => { parado[d] = t; }),
+  ]));
+  if (carregadas.some(r => r.status === 'rejected')) {
+    for (const t of texturas) t.dispose();
+    throw new Error('Apresentação da montaria incompleta');
   }
   const material = new THREE.MeshBasicMaterial({ map: parado.frente, transparent: true, alphaTest: 0.5 });
   const malha = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), material);

@@ -335,7 +335,7 @@ export function renderizarPainelCalaboucos(save, st) {
         <dl class="cal-dg-raridades" aria-label="Chances de raridade por peça">${Object.entries(nvDef.pesosRaridade).map(([rar, peso]) =>
           `<div><dt>${RAR[rar] || esc(rar)}</dt><dd>${pct(peso / soma * (1 - CALABOUCOS_CFG.chanceMiticaVitoria))}<small>Limite de melhoria: +${nivelMaximoReliquia(rar)}</small></dd></div>`).join('')}
           <div><dt>Mítica</dt><dd>${pct(CALABOUCOS_CFG.chanceMiticaVitoria)}<small>Só na vitória jogada · +${nivelMaximoReliquia('mitica')}</small></dd></div></dl>
-        <p>Na Batalha Rápida, as chances das outras raridades são proporcionais, sem Mítica.</p>
+        <p>Na Batalha Rápida, as chances das outras raridades são proporcionais, sem Mítica. Ovos Shiny só podem cair em batalhas jogadas.</p>
         </details>
         <div class="cal-dg-acoes">
           <button type="button" class="btn-pri" data-cal-lutar="${cal.id}:${nvSel}" ${desbl ? '' : 'disabled'}>⚔️ Lutar · Andar ${nvSel}</button>
@@ -441,7 +441,7 @@ export function tratarCliqueCalaboucos(d, ctx) {
         rapida: true,
         origem: 'calabouco',
         save,
-        premios: r.premios,
+        premios: premiosVisiveisCalabouco(r.premios),
         xpParticipantes,
         podeRepetir: true,
         onRepetir: () => tratarCliqueCalaboucos({ calRapida: `${cid}:${nv}` }, ctx),
@@ -465,6 +465,14 @@ export function tratarCliqueCalaboucos(d, ctx) {
 }
 
 // ---- Luta e resultado (menu global de pós-batalha) ----
+export function premiosVisiveisCalabouco(premios) {
+  const semVaga = Object.entries(premios?.reliquiasSemVaga || {});
+  if (!semVaga.length) return premios;
+  const detalhes = semVaga.map(([raridade, qtd]) => `${qtd}× ${RAR[raridade] || raridade}`).join(' · ');
+  const aviso = `Bolsa de Relíquias cheia: não recebidas (${detalhes}). Libere espaço antes da próxima vitória.`;
+  return { ...premios, extras: [...(premios.extras || []), aviso] };
+}
+
 const textoRepeticaoAntes = (ativo) => `🔁 Repetição automática: ${ativo ? 'Ligada' : 'Desligada'}`;
 let ctxRepeticao = null;
 
@@ -565,7 +573,7 @@ function mostrarResultadoCalabouco({ ctx, cal, cid, nv, res, minimizada, estatis
       : 'Calabouço de Relíquias',
     venceu,
     save,
-    premios: res.premios,
+    premios: premiosVisiveisCalabouco(res.premios),
     estatisticas,
     xpParticipantes,
     onEquipeMini: () => {

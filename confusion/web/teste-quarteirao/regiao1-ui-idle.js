@@ -17,7 +17,7 @@ import { MAPAS, ORDEM_MAPAS } from './regiao1-mapas.js';
 import { MONSTROS_SELVAGENS, MONSTROS_SELVAGENS_R2, ENTIDADES_BOSS } from './regiao1-entidades.js';
 import { QUESTS_DEFINICOES } from './regiao1-estado.js';
 import { regiaoDesbloqueada } from './regiao1-regioes-regras.js';
-import { comprarPassePremium, PASSE_CFG } from './regiao1-passe-regras.js';
+import { comprarPassePremium, edicaoDe, PASSE_CFG } from './regiao1-passe-regras.js';
 import {
   listarMoldurasPerfil,
   listarIconesPerfil,
@@ -234,9 +234,10 @@ export function criarControladorIdleUI(ctx) {
     }
     const elHp = $('bar-hp-fill');
     const elHpTxt = $('bar-hp-txt');
-    const hpPct = Math.max(0, Math.min(100, (idle.jogador.hp / st.hpMax) * 100));
+    const hpAtual = st.hpAtual ?? Math.max(0, Math.min(st.hpMax, Number(idle.jogador.hp) || 0));
+    const hpPct = st.hpMax > 0 ? hpAtual * 100 / st.hpMax : 0;
     if (elHp) elHp.style.width = `${hpPct}%`;
-    if (elHpTxt) elHpTxt.textContent = `HP ${idle.jogador.hp}/${st.hpMax}`;
+    if (elHpTxt) elHpTxt.textContent = `HP ${hpAtual}/${st.hpMax}`;
 
     const elSan = $('bar-san-fill');
     const elSanTxt = $('bar-san-txt');
@@ -273,7 +274,6 @@ export function criarControladorIdleUI(ctx) {
     const buffsEl = $('barra-buffs');
     if (buffsEl) {
       const buffs = [
-        { ic: '🛡️', nome: 'Escudo 7d', desc: '+20% Encontros e proteção inicial nos primeiros 7 dias.' },
         { ic: '🌙', nome: ev.semanal.nome, desc: `Evento semanal ativo: ${ev.semanal.efeito}` },
       ];
       if (ev.raid?.aberto) {
@@ -299,7 +299,7 @@ export function criarControladorIdleUI(ctx) {
       eco.classList.toggle('ativo', Boolean(idle.config.economiaEnergia));
       if (idle.config.economiaEnergia) {
         $('eco-mapa').textContent = `${ctx.getMapaAtual()?.id || 'C0'} · ${ctx.getMapaAtual()?.nome || ''}`;
-        $('eco-status').textContent = `Nv.${st.nivel} · HP ${idle.jogador.hp}/${st.hpMax} · SAN ${idle.jogador.sanidade} · ${save.recompensas.gold}g · Abates: ${idle.jogador.abatesTotais}`;
+        $('eco-status').textContent = `Nv.${st.nivel} · HP ${hpAtual}/${st.hpMax} · SAN ${idle.jogador.sanidade} · ${save.recompensas.gold}g · Abates: ${idle.jogador.abatesTotais}`;
       }
     }
   }
@@ -313,23 +313,25 @@ export function criarControladorIdleUI(ctx) {
       if (!logVistos.has(k)) { logVistos.add(k); logSessao.push(l); }
     }
   }
-  function renderizarMiniLog() {
+  function renderizarMiniLog(seguir = false) {
     const corpo = $('minilog-corpo');
     if (!corpo) return;
+    const scroll = corpo.scrollTop;
+    const noFim = corpo.scrollHeight - corpo.clientHeight - scroll <= 8;
     const idle = garantirEstadoIdle(ctx.getSave());
     sincronizarLogSessao(idle.logs);
     const filtrados = logSessao.filter((l) => abaLogAtiva === 'todos' || l.tipo === abaLogAtiva);
     corpo.innerHTML = filtrados.length
       ? filtrados.map((l) => `<div class="ml-ln">${l.texto}</div>`).join('')
       : '<div class="ml-ln" style="color:#cbd5e1">Ligue Auto · ON ou cace monstros para ver o registro.</div>';
-    corpo.scrollTop = corpo.scrollHeight;
+    corpo.scrollTop = seguir || noFim ? corpo.scrollHeight : scroll;
   }
 
   document.querySelectorAll('[data-log-aba]').forEach((btn) => {
     btn.addEventListener('click', () => {
       abaLogAtiva = btn.dataset.logAba;
       document.querySelectorAll('[data-log-aba]').forEach((b) => b.classList.toggle('ativo', b === btn));
-      renderizarMiniLog();
+      renderizarMiniLog(true);
     });
   });
   $('btn-minilog-toggle')?.addEventListener('click', () => {
@@ -362,6 +364,14 @@ export function criarControladorIdleUI(ctx) {
   });
 
   // Atalhos do Menu Unificado
+  if (!CAMPANHA_PRINCIPAL_ATIVA) {
+    const atlas = $('m-atlas');
+    if (atlas) atlas.querySelector('strong').textContent = 'Caçadas AFK';
+    for (const id of ['minimapa-wrap', 'hud-card-domador']) {
+      $(id)?.setAttribute('title', 'Abrir Caçadas AFK');
+      $(id)?.setAttribute('aria-label', 'Abrir Caçadas AFK');
+    }
+  }
   const abrirDoMenu = (fn) => { fechar('modal-menu'); fn(); };
   $('m-descanso')?.addEventListener('click', () => abrirDoMenu(() => window.regiaoExp?.abrir('descanso')));
   $('m-formacao')?.addEventListener('click', () => abrirDoMenu(() => window.regiaoExp?.abrir?.('formacao')));
@@ -681,8 +691,8 @@ export function criarControladorIdleUI(ctx) {
             subtitulo: `${ondasVencidas} onda(s) vencida(s) · ${acumulado.abates} abate(s)`,
             save,
             premios: {
-              gold: acumulado.gold,
-              xp: acumulado.xp,
+              ouro: acumulado.gold,
+              xpDomador: acumulado.xp,
               ...(acumulado.ovos ? { ovos: acumulado.ovos } : {}),
             },
             xpParticipantes,
@@ -929,10 +939,13 @@ export function criarControladorIdleUI(ctx) {
   let persAberto = false;
   let previaFotoLocal = null;
 
+  const temFotoAprovada = pf => Boolean(pf.foto?.status === 'aprovada' && pf.foto.url);
+  const usaFotoAprovada = pf => pf.retrato !== 'icone' && temFotoAprovada(pf);
+
   function imagemAtivaPerfil(save, icones) {
     const pf = perfilDomadorDe(save);
     // Foto pessoal só é exibida após aprovação da moderação; enquanto pendente ou reprovada mantém o retrato padrão/ícone
-    if (pf.foto?.status === 'aprovada' && pf.foto.url) return pf.foto.url;
+    if (usaFotoAprovada(pf)) return pf.foto.url;
     const ic = icones.find((x) => x.equipado || x.id === pf.icone);
     return ic ? srcIconePerfil(ic) : AVATAR_PADRAO;
   }
@@ -981,7 +994,7 @@ export function criarControladorIdleUI(ctx) {
     if (!persAberto) { persEl.innerHTML = ''; return; }
 
     const previaSrc = previaFotoLocal || fotoAtiva;
-    const iconeEquipado = (ic) => Boolean(ic.equipado && pf.foto?.status !== 'aprovada');
+    const iconeEquipado = (ic) => Boolean(ic.equipado && !usaFotoAprovada(pf));
     const renderOpcao = ({ id, nome, req, livre, ativa, src }, tipo) => `
       <button type="button" class="dom-pers-item ${ativa ? 'ativo' : ''} ${livre ? '' : 'bloqueado'}" data-${tipo}-id="${escMochila(id)}" aria-pressed="${ativa}" title="${escMochila(livre ? nome : `Bloqueada: ${req}`)}">
         <span class="dom-pers-quadro"><img src="${escMochila(src)}" alt="" ${tipo === 'icone' ? `onerror="this.onerror=null;this.src='${AVATAR_PADRAO}'"` : ''}></span>
@@ -1019,6 +1032,7 @@ export function criarControladorIdleUI(ctx) {
               <div class="dom-pers-acoes">
                 <label class="btn-sec dom-pers-acao-foto">📷 Escolher foto<input type="file" id="dom-input-foto" accept="image/jpeg,image/png,image/webp"></label>
                 <button type="button" class="btn-pri" id="btn-dom-enviar-foto" ${previaFotoLocal ? '' : 'disabled'}>Enviar para moderação</button>
+                ${temFotoAprovada(pf) && !usaFotoAprovada(pf) ? '<button type="button" class="btn-sec" id="btn-dom-usar-foto">Usar foto aprovada</button>' : ''}
                 ${pf.foto?.status && pf.foto.status !== 'nenhuma' ? '<button type="button" class="btn-danger" id="btn-dom-remover-foto">Remover foto</button>' : ''}
               </div>
               <div id="dom-foto-msg" class="sub" role="status" style="margin-top:5px;color:${stFoto === 'reprovada' ? '#fca5a5' : stFoto === 'aprovada' ? '#86efac' : '#fde68a'}">${escMochila(pf.foto?.motivo || '')}</div>
@@ -1047,12 +1061,19 @@ export function criarControladorIdleUI(ctx) {
       b.onclick = () => {
         const r = equiparIconePerfil(save, b.dataset.iconeId);
         if (!r.ok) { ctx.mostrarToast(`🔒 ${r.motivo}`, 2600); return; }
-        if (pf.foto?.status === 'aprovada') pf.foto = { status: 'nenhuma', url: null, motivo: '' };
+        pf.retrato = 'icone';
         ctx.salvar();
         ctx.mostrarToast(`Ícone "${r.icone.nome}" equipado!`, 2000);
         renderizarCardDomador(save, st);
         [...persEl.querySelectorAll('[data-icone-id]')].find(el => el.dataset.iconeId === b.dataset.iconeId)?.focus({ preventScroll: true });
       };
+    });
+    $('btn-dom-usar-foto')?.addEventListener('click', () => {
+      if (!temFotoAprovada(pf)) return;
+      pf.retrato = 'foto';
+      ctx.salvar();
+      renderizarCardDomador(save, st);
+      $('btn-dom-pers-fechar')?.focus({ preventScroll: true });
     });
     $('dom-input-foto')?.addEventListener('change', (ev) => {
       const file = ev.target.files?.[0];
@@ -1081,18 +1102,17 @@ export function criarControladorIdleUI(ctx) {
       };
       reader.readAsDataURL(file);
     });
-    $('btn-dom-enviar-foto')?.addEventListener('click', async () => {
+    $('btn-dom-enviar-foto')?.addEventListener('click', async (ev) => {
       if (!previaFotoLocal) return;
+      const botao = ev.currentTarget;
+      botao.disabled = true;
       const msgEl = $('dom-foto-msg');
       if (msgEl) { msgEl.style.color = '#fde68a'; msgEl.textContent = 'Enviando para moderação...'; }
       try {
         const token = window.confusionConta?.getToken?.() || localStorage.getItem('confusion_access_token') || '';
         if (!token) {
-          pf.foto = { status: 'pendente', url: null, motivo: 'Foto em moderação local. Entre em uma conta para enviar ao servidor; o retrato padrão permanece ativo.' };
-          previaFotoLocal = null;
-          ctx.salvar();
-          ctx.mostrarToast('⏳ Foto enviada para moderação (retrato padrão mantido).', 2800);
-          renderizarCardDomador(save, st);
+          if (msgEl) { msgEl.style.color = '#fca5a5'; msgEl.textContent = 'Foto não enviada. Entre em uma conta para enviar à moderação.'; }
+          ctx.mostrarToast('Foto não enviada. Entre em uma conta para continuar.', 2800);
           return;
         }
         const resp = await fetch('/api/perfil-foto', {
@@ -1101,7 +1121,12 @@ export function criarControladorIdleUI(ctx) {
           body: JSON.stringify({ dataUrl: previaFotoLocal }),
         });
         const data = await resp.json().catch(() => ({}));
+        if (ctx.getSave() !== save) return;
         if (resp.status === 422 || data.status === 'reprovada') {
+          if (temFotoAprovada(pf)) {
+            if (msgEl) { msgEl.style.color = '#fca5a5'; msgEl.textContent = 'A nova foto foi reprovada. A foto aprovada anterior foi preservada.'; }
+            return;
+          }
           pf.foto = { status: 'reprovada', url: null, motivo: data.motivo || 'Foto reprovada pela moderação.' };
           previaFotoLocal = null;
           ctx.salvar();
@@ -1109,7 +1134,7 @@ export function criarControladorIdleUI(ctx) {
           renderizarCardDomador(save, st);
           return;
         }
-        if (!resp.ok) {
+        if (!resp.ok || !['aprovada', 'pendente'].includes(data.status)) {
           if (msgEl) { msgEl.style.color = '#fca5a5'; msgEl.textContent = data.motivo || 'Falha no envio da foto.'; }
           return;
         }
@@ -1118,15 +1143,17 @@ export function criarControladorIdleUI(ctx) {
           url: data.status === 'aprovada' ? (data.url || null) : null,
           motivo: data.motivo || '',
         };
+        if (pf.foto.status === 'aprovada') pf.retrato = 'foto';
         previaFotoLocal = null;
         ctx.salvar();
         ctx.mostrarToast(pf.foto.status === 'aprovada' ? '✓ Foto aprovada e aplicada!' : '⏳ Foto em moderação (retrato padrão mantido).', 2800);
         renderizarCardDomador(save, st);
       } catch {
-        pf.foto = { status: 'pendente', url: null, motivo: 'Sem conexão com o servidor; foto mantida em análise e retrato padrão ativo.' };
-        previaFotoLocal = null;
-        ctx.salvar();
-        renderizarCardDomador(save, st);
+        if (ctx.getSave() !== save) return;
+        if (msgEl) { msgEl.style.color = '#fca5a5'; msgEl.textContent = 'Não foi possível enviar a foto. Confira a conexão e tente novamente.'; }
+        ctx.mostrarToast('Foto não enviada. Você pode tentar novamente.', 2800);
+      } finally {
+        if (botao.isConnected) botao.disabled = !previaFotoLocal;
       }
     });
     $('btn-dom-remover-foto')?.addEventListener('click', async () => {
@@ -1416,6 +1443,9 @@ export function criarControladorIdleUI(ctx) {
         artesPocao[it.id] ? { ...it, ic: mochilaArte(artesPocao[it.id]) } : it);
       const tickets = [
         { nome: 'Tickets de Invocação', cat: 'Banner', qtd: idle.exp?.tickets || 0, desc: 'Usados no Banner de Invocação (×1 ou ×10).', ic: mochilaArte('ticket-invocacao') },
+        { nome: 'Tickets Semanais', cat: 'Banner', qtd: idle.exp?.ticketsSemanais || 0, desc: 'Usados no banner semanal.', ic: mochilaArte('ticket-invocacao') },
+        ...(Number(idle.exp?.ticketsQuinzenais) > 0 ? [{ nome: 'Tickets Quinzenais', cat: 'Legado', qtd: idle.exp.ticketsQuinzenais, desc: 'Saldo preservado; o antigo banner quinzenal não está disponível.', ic: mochilaArte('ticket-invocacao') }] : []),
+        ...(Number(idle.exp?.ticketsMensais) > 0 ? [{ nome: 'Tickets Mensais', cat: 'Legado', qtd: idle.exp.ticketsMensais, desc: 'Saldo preservado; o antigo banner mensal não está disponível.', ic: mochilaArte('ticket-invocacao') }] : []),
         { nome: 'Tickets de Halloween', cat: 'Evento', qtd: idle.hw?.tickets || 0, desc: 'Saldo separado usado no Banner Sazonal de Halloween.', ic: '../../../assets/confusion/interface/eventos/halloween/itens/ticket.webp' },
         { nome: 'Doces de Halloween', cat: 'Evento', qtd: idle.hw?.doces || 0, desc: 'Compram itens na Loja da Torre de Halloween.', ic: mochilaArte('doce-halloween') },
       ];
@@ -1471,7 +1501,7 @@ export function criarControladorIdleUI(ctx) {
     switch (premio.tipo) {
       case 'diamantes': return { ic: ASSET_P('kit-v2/recursos/diamante.png'), qtd: q, nome: 'Diamantes' };
       case 'tickets': return { ic: MV1_P('passe/ticket-dinossauros.png'), qtd: q, nome: plural(q, 'Ticket de Invocação', 'Tickets de Invocação') };
-      case 'ticketsEvento': return { ic: ASSET_P('eventos/halloween/itens/ticket.webp'), qtd: q, nome: plural(q, 'Ticket de Evento', 'Tickets de Evento') };
+      case 'ticketsEvento': return { ic: ASSET_P('eventos/halloween/itens/ticket.webp'), qtd: q, nome: plural(q, 'Ticket de Halloween', 'Tickets de Halloween') };
       case 'ticketsMensais': return { ic: ASSET_P('invocacao-v1/tickets/mensal.png'), qtd: q, nome: plural(q, 'Ticket Mensal', 'Tickets Mensais') };
       case 'ticketsQuinzenais': return { ic: ASSET_P('invocacao-v1/tickets/quinzenal.png'), qtd: q, nome: plural(q, 'Ticket Quinzenal', 'Tickets Quinzenais') };
       case 'fragmentosSonho': return { ic: ASSET_P('kit-v2/recursos/fragmento-de-sonho.png'), qtd: q, nome: 'Fragmentos de Sonho' };
@@ -1753,13 +1783,24 @@ export function criarControladorIdleUI(ctx) {
     ctx.mostrarToast(resumo, 3200);
     ctx.salvar();
     atualizarHudIdle();
-    const ovoT5 = r.pagos.find((p) => p.tipo === 'ovoT5');
-    if (ovoT5) {
-      revelarOvo({ edicao: 'dinossauros', ovo: { nome: ovoT5.texto, tier: 5 }, nivel: 100 }).then(() => abrirTemporada(true));
-    } else {
-      if (pagos.length) mostrarRecompensas(pagos.slice(0, 6).map((p) => ({ nome: p.texto, icone: p.tipo === 'diamantes' ? '💎' : p.tipo.startsWith('tickets') ? '🎫' : p.tipo.startsWith('ovo') ? '🥚' : '🎁', qtd: 1 })));
+    const revelacoes = pagos.filter(p => ['ovoT5', 'ovoT5Permanente', 'ovoT5Temporada'].includes(p.tipo));
+    const comuns = pagos.filter(p => !revelacoes.includes(p));
+    const temaRevelacao = edicaoDe().tema.id;
+    const apresentar = async () => {
+      for (const p of revelacoes) {
+        if (ctx.getSave() !== save) return;
+        const permanente = p.tipo === 'ovoT5Permanente';
+        await revelarOvo({ edicao: permanente ? 'padrao' : temaRevelacao,
+          ovo: { nome: p.texto, tier: 5 }, nivel: permanente ? 50 : 100 });
+      }
+      if (ctx.getSave() !== save) return;
+      if (comuns.length) mostrarRecompensas(comuns.slice(0, 6).map((p) => {
+        const d = descPremioPasse(p, r.pagosPremium.includes(p));
+        return { nome: d.nome, arte: d.ic?.replace(/^\.\.\/\.\.\/\.\.\//, ''), qtd: d.qtd };
+      }));
       abrirTemporada(true);
-    }
+    };
+    void apresentar();
   });
   $('btn-passe-comprar')?.addEventListener('click', () => {
     const save = ctx.getSave();

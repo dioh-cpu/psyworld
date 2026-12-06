@@ -414,3 +414,11 @@ test('Cadência e saldo de materiais da patrulha sobrevivem ao save e passam a v
   assert.equal(rec.idle.exp.cadenciaPatrulhaMateriais, 3);
   assert.deepEqual(R.creditarMateriaisPatrulha(rec), { fibra: 1, cristal: 1 });
 });
+
+test('o relógio de invocações grátis bate com o crédito na meia-noite do navegador', () => {
+  const s = novo();
+  const vespera = new Date(2026, 11, 6, 23, 59, 59, 900).getTime();
+  assert.equal(R.invocacoesGratisDe(s, vespera).proximaEmMs, 100);
+  assert.equal(R.invocacoesGratisDe(s, vespera + 99).saldo, 10);
+  assert.equal(R.invocacoesGratisDe(s, vespera + 100).saldo, 20);
+});
