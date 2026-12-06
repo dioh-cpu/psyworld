@@ -28,3 +28,22 @@
 @media(pointer:coarse) {
  #modal-exp .mis-trilha button {min-height:44px!important;white-space:normal}
 }
+
+/* Paisagem baixa: lista e controles essenciais continuam ao alcance. */
+@media (orientation:landscape) and (max-height:480px) {
+ #modal-exp[data-tela="missoes"] .mis-trilha {gap:6px}
+ #modal-exp[data-tela="missoes"] .mis-trilha .mis-cabecalho {padding:6px 8px;gap:4px}
+ #modal-exp[data-tela="missoes"] .mis-trilha .mis-cabecalho h3 {margin:0;font:700 clamp(14px,2.5vw,20px)/1.15 Georgia,serif}
+ #modal-exp[data-tela="missoes"] .mis-trilha .mis-cabecalho>div:first-child {font-size:11px}
+ #modal-exp[data-tela="missoes"] .mis-trilha .mis-cabecalho>div:first-child>small {font-size:8px}
+ #modal-exp[data-tela="missoes"] .mis-trilha .mis-cabecalho progress {height:4px;margin:3px 0}
+ #modal-exp[data-tela="missoes"] .mis-trilha .mis-proximo {padding:5px 8px;gap:1px;font-size:11px}
+ #modal-exp[data-tela="missoes"] .mis-marcos .mis-cabecalho {display:grid;grid-template-columns:minmax(0,1fr) auto}
+ #modal-exp[data-tela="missoes"] .mis-paralelas .mis-cabecalho {display:grid;grid-template-columns:minmax(0,1fr);align-items:start}
+ #modal-exp[data-tela="missoes"] .mis-par-navegacao {gap:4px;min-width:0}
+ #modal-exp[data-tela="missoes"] .mis-par-navegacao [aria-label="Capítulos"] {flex-wrap:nowrap;overflow-x:auto;padding-bottom:1px;scrollbar-width:thin}
+ #modal-exp[data-tela="missoes"] .mis-par-navegacao [aria-label="Capítulos"] button {flex:none}
+ #modal-exp[data-tela="missoes"] .mis-trilha .mis-acoes button {min-height:30px!important;padding:3px 6px;font-size:10px}
+ #modal-exp[data-tela="missoes"] .mis-trilha .mis-par-grid {grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:5px}
+ #modal-exp[data-tela="missoes"] .mis-trilha :is(.mis-par-lista,.mis-par-detalhe) {padding:5px}
+}
