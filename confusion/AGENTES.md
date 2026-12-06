@@ -9,6 +9,11 @@
 - A separação entre invocações grátis e Tickets Permanentes na tela de derrota já consta na Lab pública em `regiao1-resultado-ui.js`. Não reaplicar a mesma mudança a partir do PR antigo [#488](https://github.com/dioh-cpu/psyworld/pull/488).
 - As notas abaixo são históricas. Esta atualização é só documental: para revertê-la, reverter apenas o commit do Markdown, sem impacto no jogo ou nos saves.
 
+## Campanha Mini: barra do jogador
+
+- A barra não exibe mais «Layout antigo», «Prévia 4×4» ou «Moldura». Refúgio, recursos e Tickets continuam acessíveis. O HUD atual é padrão, inclusive em abas com a antiga preferência de teste.
+- QA manual do HUD antigo continua disponível só via parâmetro `batalha-preview=antigo`; a prévia de ondas dentro da fase permanece. Não há mudança de save. Reverter apenas o PR da barra na `lab`.
+
 ## Destaque do Halloween — 6 de dezembro de 2026
 
 - A capa aprovada do Abyssar é o primeiro visual do banner; **Ver Elenco** mostra os cinco Oníricos da edição e **Ver Capa** retorna à ilustração. O resultado da invocação, as regras e o Abyssar jogável (T5 de Trevas) permanecem iguais. Para desfazer, reverter só o PR da vitrine na `lab`.

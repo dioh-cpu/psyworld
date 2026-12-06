@@ -93,7 +93,6 @@ body.cw-mini-arena-aberta #modal-exp:has([data-refugio="1"]){display:none!import
 .cm-top .cm-dir{margin-left:auto;display:flex;align-items:center;gap:6px;flex-shrink:0}
 .cm-guia-interativo{flex:none;padding:5px 12px;background:#142033;border-bottom:1px solid #facc15;font-size:12px;color:#fff3e7}
 .cm-btn{background:url('../../../assets/confusion/interface/kit-v2/botao-secundario-normal.png') center / 100% 100% no-repeat,#221836;border:1px solid rgba(243,194,122,.28);color:#fff3e7;border-radius:8px;padding:6px 12px;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap;text-shadow:0 1px 2px rgba(0,0,0,.85)}
-.cm-previa{text-decoration:none;display:inline-flex;align-items:center;min-height:34px;box-sizing:border-box}
 .cm-tutorial-pocao{box-sizing:border-box;max-width:min(92vw,460px);max-height:90dvh;overflow:auto;padding:20px;color:#fff3dc;background:#20172e;border:2px solid #e1b875;border-radius:14px}
 .cm-tutorial-pocao::backdrop{background:#0b0715c9}
 .cm-tutorial-pocao h2{font:700 clamp(19px,4vw,25px)/1.15 Georgia,serif;margin:0 0 10px}
@@ -101,9 +100,6 @@ body.cw-mini-arena-aberta #modal-exp:has([data-refugio="1"]){display:none!import
 .cm-tutorial-pocao form{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}
 .cm-tutorial-pocao .cm-btn{min-height:44px}
 .cm-tutorial-pocao .pri::before{content:"↓";display:inline-block;margin-right:.5em;color:#fff1a1;font-weight:900}
-.cm-btn[data-cm-hud-piloto]{min-height:44px;white-space:nowrap;border:1px solid #6087a5;background:#142638;color:#e4f3ff}
-.cm-btn[data-cm-hud-piloto][aria-pressed="true"]{border-color:#90eadc;background:#174343;color:#eafffb}
-.cm-btn[data-cm-hud-piloto]:focus-visible{outline:2px solid #a9eaff;outline-offset:2px}
 @media(max-width:700px){.cm-top{flex-wrap:wrap}.cm-top .cm-dir{flex-wrap:wrap;flex-shrink:1}}
 .cm-btn:hover:not(:disabled){background-image:url('../../../assets/confusion/interface/kit-v2/botao-secundario-hover.png');border-color:#fde68a}
 .cm-btn.pri{background:url('../../../assets/confusion/interface/kit-v2/botao-principal-normal.png') center / 100% 100% no-repeat,linear-gradient(135deg,#c9863f,#8a4f21);border-color:#fde68a;color:#fff7ed}
@@ -409,9 +405,6 @@ function garantirModal() {
       <button class="cm-btn" data-cm-voltar="1">← Refúgio</button>
       <div style="min-width:0"><h3 id="cm-titulo">Campanha Mini</h3><div class="cm-sub" id="cm-sub"></div></div>
       <div class="cm-dir">
-        <button class="cm-btn" type="button" data-cm-hud-piloto aria-pressed="false">Layout antigo</button>
-        <a class="cm-btn cm-previa" data-cm-previa href="../../../assets/confusion/interface/batalha-v2/previa-formacao-4x4.webp" target="_blank" rel="noopener" aria-label="Prévia visual da formação 4 contra 4 (abre nova aba)">Prévia 4×4</a>
-        <a class="cm-btn cm-previa" data-cm-moldura href="../../../assets/confusion/interface/batalha-v2/moldura-vazia.webp" target="_blank" rel="noopener" aria-label="Moldura vazia da arena (abre nova aba)">Moldura</a>
         <div id="cm-recursos" class="modal-recursos"></div>
       </div>
     </div>
@@ -490,16 +483,8 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
     atualizarHudGeral?.();
     window.regiaoExp?.atualizarAvisosAcoes?.();
   }
-  // Só a Mini adota o HUD novo. A preferência de teste dura nesta aba e não entra no save.
-  const CHAVE_HUD_MINI = 'cw_mini_hud_antigo';
-  let previaHudMini302 = true;
-  try { previaHudMini302 = window.sessionStorage.getItem(CHAVE_HUD_MINI) !== '1'; } catch {}
-  if (new URLSearchParams(window.location.search).get('batalha-preview') === '302') previaHudMini302 = true;
-  const btnHudPiloto = modal.querySelector('[data-cm-hud-piloto]');
-  function atualizarHudPiloto() {
-    btnHudPiloto.setAttribute('aria-pressed', String(!previaHudMini302));
-  }
-  atualizarHudPiloto();
+  // HUD atual para jogadores; a comparação antiga fica acessível apenas por URL de QA.
+  const previaHudMini302 = new URLSearchParams(window.location.search).get('batalha-preview') !== 'antigo';
   function atualizarRecursosTop() {
     const save = getSave();
     const disponiveis = bausDisponiveisCampanhaMini(save, visao === 'mapa' ? capAtual : null).length;
@@ -1167,12 +1152,6 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
       return;
     }
     pararRepeticao();
-    if (t.hasAttribute('data-cm-hud-piloto')) {
-      previaHudMini302 = !previaHudMini302;
-      try { window.sessionStorage.setItem(CHAVE_HUD_MINI, previaHudMini302 ? '0' : '1'); } catch {}
-      atualizarHudPiloto();
-      return;
-    }
     if (tratarCliqueTutorialModo(t.dataset, { save: getSave(), salvar, aoFechar: () => render() })) return;
     if (t.dataset.cmGuiaSecundarias) {
       fecharResultado(); fecharModal('modal-campanha-mini'); window.regiaoExp?.abrir('descanso');
