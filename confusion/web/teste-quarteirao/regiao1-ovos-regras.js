@@ -1,4 +1,16 @@
 // Chances fixas para ovos de Oníricos obtidos em combate.
+import { NEBULIMPERATRIZ, NEBULIMPERATRIZ_TIER } from './regiao1-banner-semanal-nebulimperatriz-dados.js';
+
+export const ORIGEM_OVO_SEMANAL = 'banner-semanal-nebulimperatriz';
+export const ORIGEM_OVO_BRILHANTE_SEMANAL = 'banner-semanal-nebulimperatriz-shiny';
+export const ehOvoImperatrizSemanal = (ovo) => ovo?.especie === NEBULIMPERATRIZ
+  && (ovo.origem === ORIGEM_OVO_SEMANAL || ovo.origem === ORIGEM_OVO_BRILHANTE_SEMANAL);
+export const ehOvoBrilhanteSemanal = (ovo) => ovo?.origem === ORIGEM_OVO_BRILHANTE_SEMANAL && ovo.shiny === true;
+
+// A origem também reconstitui o T6 dos ovos já guardados antes da correção.
+export const tierDoOvo = (ovo) => ehOvoImperatrizSemanal(ovo) ? NEBULIMPERATRIZ_TIER
+  : Math.max(1, Math.min(5, Math.floor(Number(ovo?.tier) || 2)));
+
 export const OVOS_DROP_CFG = Object.freeze({
   autoIdle: 0.01,
   campanhaMini: 0.03,

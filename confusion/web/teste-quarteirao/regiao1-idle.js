@@ -52,7 +52,8 @@ import {
   infoLogin7Dias,
   abrirOvoPasse,
 } from './regiao1-passe-regras.js';
-import { OVOS_DROP_CFG, sortearOvo, tentarOvoBrilhanteDerrotado, ehOvoBrilhanteCombate } from './regiao1-ovos-regras.js';
+import { NEBULIMPERATRIZ_ARTE, NEBULIMPERATRIZ_CLASSE } from './regiao1-banner-semanal-nebulimperatriz-dados.js';
+import { OVOS_DROP_CFG, sortearOvo, tentarOvoBrilhanteDerrotado, ehOvoBrilhanteCombate, ehOvoBrilhanteSemanal, ehOvoImperatrizSemanal, tierDoOvo } from './regiao1-ovos-regras.js';
 import { adicionarFragmentoSonho } from './regiao1-criacao-regras.js';
 import { darPocao } from './regiao1-halloween-regras.js';
 import { ESPECIES, ELEMENTO_DA_ESPECIE, HABILIDADES_DA_ESPECIE } from '../species.js';
@@ -771,7 +772,7 @@ export function chocarPrimeiroOvo(save, rng = Math.random) {
 export function chocarOvo(save, ovo, rng = Math.random) {
   const idle = garantirEstadoIdle(save);
   if (!ovo) return { ok: false, motivo: 'Nenhum ovo para chocar.' };
-  const tier = Math.max(1, Math.min(5, Math.floor(Number(ovo.tier) || 2)));
+  const tier = tierDoOvo(ovo);
   const usarPoolPasse = (ovo.tipo === 'ovoT5' || ovo.temporada) && (Array.isArray(ovo.elenco) && ovo.elenco.length > 0 || !ovo.especie);
   const novo = usarPoolPasse
     ? abrirOvoPasse(ovo, rng)
@@ -787,10 +788,14 @@ export function chocarOvo(save, ovo, rng = Math.random) {
         ...(ovo.evento ? { evento: ovo.evento } : {}),
         ...(ovo.origem === 'loja-torre-halloween' && ovo.evento ? { tierHW: tier, cadencia: 'sazonal' } : {}),
         ...(ovo.origem ? { origem: ovo.origem } : {}),
+        ...(ehOvoImperatrizSemanal(ovo) ? {
+          formaFase: 1, classe: NEBULIMPERATRIZ_CLASSE, elemento: 'fada', elementoSecundario: 'veneno',
+          cadencia: 'semanal', exclusivoBanner: true, fonteBanner: 'semanal', arte: NEBULIMPERATRIZ_ARTE.fundoCinza,
+        } : {}),
       };
   // Ovo da Reprodução já vem rolado; os demais rolam a chance de ovo ao chocar.
   if (ovo.origem === 'reproducao') aplicarMutacao(novo, { mutacao: mutacaoDe(ovo), shiny: ovo.shiny === true });
-  else if (ehOvoBrilhanteCombate(ovo)) aplicarMutacao(novo, { shiny: true });
+  else if (ehOvoBrilhanteCombate(ovo) || ehOvoBrilhanteSemanal(ovo)) aplicarMutacao(novo, { shiny: true });
   else aplicarMutacao(novo, rolarMutacao('ovo', rng));
   idle.equipe.push(novo);
   registrarCodexEspecie(idle, novo.especie, { captura: true });

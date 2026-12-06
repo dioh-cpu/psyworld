@@ -239,3 +239,48 @@ test('rotação semanal troca apenas o conteúdo do palco, não recria a configu
   assert.match(b, /class="sem-retrato" src="\.\.\/\.\.\/artes\/dragao\.webp" alt="Dragão"/);
   assert.doesNotMatch(render({ nome: 'Sem arte', meta: 'T6' }), /<img/);
 });
+
+test('os ovos do Semanal mantêm tier e Shiny da concessão à Incubadora e à recarga', async () => {
+  const { incubarOvo, estadoIncubadora, tierDoOvo } = await import('./regiao1-incubadora-regras.js');
+  const { garantirEstadoIdle } = await import('./regiao1-idle.js');
+  const { ehShiny, efeitosMutacao } = await import('./regiao1-mutacao-regras.js');
+  const { normalizarUnidade } = await import('./regiao1-criacao-regras.js');
+  const recarga = (s) => JSON.parse(JSON.stringify(s));
+  for (const exemplo of [
+    { id: 'ovo_aleatorio', rng: 0.0005, destaque: true, shiny: false },
+    { id: 'ovo_shiny', rng: 0.005, destaque: true, shiny: true },
+    { id: 'ovo_shiny', rng: 0.5, destaque: false, shiny: true },
+    { id: 'ovo_aleatorio', rng: 0.5, destaque: false, shiny: false },
+  ]) for (const legado of [false, true]) {
+    let s = novo();
+    concederPremioBannerSemanal(s, linha(exemplo.id), rngFixo(exemplo.rng), 10);
+    const ovo = s.idle.mochila.ovos[0];
+    assert.equal(ovo.especie === NEBULIMPERATRIZ, exemplo.destaque);
+    const esperado = exemplo.destaque ? 6 : 2;
+    assert.equal(ovo.tier, esperado);
+    if (legado) delete ovo.tier;
+    s = recarga(s);
+    assert.equal(tierDoOvo(s.idle.mochila.ovos[0]), esperado);
+    assert.equal(incubarOvo(s, 0, 20, rngFixo(0.5)).naHora, true);
+    s = recarga(s);
+    const membro = garantirEstadoIdle(s).equipe.find((m) => m.especie === ovo.especie);
+    assert.ok(membro);
+    assert.equal(tierDe(membro), esperado);
+    assert.equal(normalizarUnidade({ ...membro }).tier, esperado);
+    assert.equal(ehShiny(membro), exemplo.shiny);
+    assert.equal(efeitosMutacao(membro).hp, exemplo.shiny ? 0.3 : 0);
+    if (exemplo.destaque) {
+      assert.equal(membro.exclusivoBanner, true);
+      assert.equal(membro.classe, 'suporte');
+      assert.equal(membro.elemento, 'fada');
+      assert.equal(membro.elementoSecundario, 'veneno');
+    }
+    const inc = estadoIncubadora(s);
+    assert.equal(inc.chocando.length, 0);
+    assert.deepEqual(inc.historico[0], {
+      especie: ovo.especie, tier: esperado, nivel: 1, quando: 20, brilhante: exemplo.shiny,
+    });
+    assert.equal(s.idle.mochila.ovos.length, 0);
+    assert.equal(s.recompensas.diamantes, 10000);
+  }
+});

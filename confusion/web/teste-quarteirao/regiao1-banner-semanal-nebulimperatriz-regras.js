@@ -21,6 +21,7 @@ import { concederReliquia } from './regiao1-reliquias-regras.js';
 import { fragmentosMiticosDe, estrelasIniciais } from './regiao1-progressao.js';
 import { darFragmentoArmaUnica } from './regiao1-torres-regras.js';
 import { darPocao } from './regiao1-halloween-regras.js';
+import { ORIGEM_OVO_SEMANAL, ORIGEM_OVO_BRILHANTE_SEMANAL, tierDoOvo } from './regiao1-ovos-regras.js';
 import { pagarDiamantesCodex } from './regiao1-codex-bonus.js';
 
 const GARANTIA = BANNER_SEMANAL_NEBULIMPERATRIZ_GARANTIA;
@@ -138,14 +139,16 @@ export function concederPremioBannerSemanal(save, linha, rng = Math.random, agor
       const especie = rng() < OVO_BANNER_SEMANAL.chanceElaNoOvoAleatorio
         ? NEBULIMPERATRIZ
         : (especieAleatoriaDoPermanente(rng) || NEBULIMPERATRIZ);
-      mochilaOvos(save).push({ especie, forma: 'natural', shiny: false, origem: 'banner-semanal-nebulimperatriz', obtidoEm: agoraMs });
+      const ovo = { especie, forma: 'natural', shiny: false, origem: ORIGEM_OVO_SEMANAL, obtidoEm: agoraMs };
+      mochilaOvos(save).push({ ...ovo, tier: tierDoOvo(ovo) });
       return detalhe(especie === NEBULIMPERATRIZ ? 'Veio ela no ovo! 🥚✨' : `Ovo de ${especie}.`);
     }
     case 'ovo_shiny': {
       const especie = rng() < OVO_BANNER_SEMANAL.chanceElaNoOvoShiny
         ? NEBULIMPERATRIZ
         : (especieAleatoriaDoPermanente(rng) || NEBULIMPERATRIZ);
-      mochilaOvos(save).push({ especie, forma: 'natural', shiny: true, origem: 'banner-semanal-nebulimperatriz-shiny', obtidoEm: agoraMs });
+      const ovo = { especie, forma: 'natural', shiny: true, origem: ORIGEM_OVO_BRILHANTE_SEMANAL, obtidoEm: agoraMs };
+      mochilaOvos(save).push({ ...ovo, tier: tierDoOvo(ovo) });
       return detalhe(especie === NEBULIMPERATRIZ ? 'Ovo brilhante dela! 🥚✨' : `Ovo brilhante de ${especie}.`);
     }
     case 'tickets_semanais_5':

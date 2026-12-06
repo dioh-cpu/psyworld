@@ -1153,7 +1153,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
   let uidEquipeFoco = null;
   const filtrosEquipe = { tier: '', elemento: '', classe: '', estrelas: '', shiny: '', ordem: 'nivel-desc' };
   const atributosFiltroEquipe = (m) => ({
-    tier: String(tierDaUnidade(m)),
+    tier: String(tierDe(m)),
     elemento: m.elemento || ELEMENTO_DA_ESPECIE[m.especie] || 'neutro',
     classe: infoClasse(m.especie).nome,
     elementoSecundario: ESPECIES[m.especie]?.elementoSecundario,
@@ -1325,7 +1325,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     };
     const col = visiveis.map((m) => {
       const sel = m.uid === emFoco?.uid;
-      const tier = tierDaUnidade(m), est = estrelasDaUnidade(m);
+      const tier = tierDe(m), est = estrelasDaUnidade(m);
       return `<div class="mini eq-col${sel ? ' em-foco' : ''}" style="--eq-card-tier:${corMolduraDoTier(tier)}">
         <button class="eq-col-focus" data-eq-foco="${esc(m.uid)}" aria-label="Selecionar ${esc(m.especie)}" aria-pressed="${sel ? 'true' : 'false'}">
         <div class="eq-retrato" data-eq-centro${attrsPalcoBrilhante(m)}><img src="${esc(sementilF1(m) || formaCatalogoEquipe(m) ? arteCatalogoEquipe(m) : (retratoEquipe(m.especie) ? IMG(retratoEquipe(m.especie)) : arteCatalogoEquipe(m)))}" alt="" loading="lazy"${marcaIdleSementilF1(m)}></div>
