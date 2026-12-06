@@ -16,7 +16,7 @@ import { fragmentosMiticosDe, tierDe, estrelasDe, textoEstrelas, custoEvoluirEst
 import { ehShiny, rotuloMutacao, mutacaoDe, MUTACAO_CFG, NOME_MUTACAO, DESCRICAO_MUTACAO } from './regiao1-mutacao-regras.js';
 import { ARTE_DA_ESPECIE } from '../species.js';
 import { arteDoIndividuo } from './regiao1-halloween-dados.js';
-import { NOMES_RACAS, fusaoPorRacaEmTeste } from './regiao1-racas.js';
+import { NOMES_RACAS, fusaoPorRacaNaLab } from './regiao1-racas.js';
 import { NOME_ELEMENTO } from '../core.js';
 import { mostrarResultadoBatalha } from './regiao1-resultado-ui.js';
 
@@ -162,7 +162,7 @@ const fusNormalizar = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\
 
 export function renderFusao(save, st) {
   const col = (save.idle?.equipe || []).filter((m) => m?.uid);
-  const porRaca = fusaoPorRacaEmTeste();
+  const porRaca = fusaoPorRacaNaLab();
   const opcoes = { porRaca };
   const nomes = porRaca ? NOMES_RACAS : NOME_ELEMENTO;
   const rotuloFiltro = porRaca ? 'Raça' : 'Elemento';
@@ -214,7 +214,7 @@ export function renderFusao(save, st) {
   }).join('');
   const temIngredientes = temIngredientesFusao(save, opcoes);
   return `<style>${FUS_CSS}</style><section class="fus-painel" aria-label="Fusão de Oníricos">
-    <header><h4>🔮 Fusão de Oníricos</h4><b>${num(ouro)} ouro</b><p>Escolha 4 Oníricos livres ${compativel}. ${porRaca ? 'Prévia com raças catalogadas. Raça não muda vantagens no combate.' : ''} Cada fusão tem 2% de chance de T5 e 1% de Shiny, em sorteios separados.</p></header>
+    <header><h4>🔮 Fusão de Oníricos</h4><b>${num(ouro)} ouro</b><p>Escolha 4 Oníricos livres ${compativel}. ${porRaca ? 'O resultado é da mesma raça, mas pode ter outro elemento. Raça não muda vantagens no combate.' : ''} Cada fusão tem 2% de chance de T5 e 1% de Shiny, em sorteios separados.</p></header>
     ${resultado}
     <div class="fus-layout">
       <section class="fus-selecao" aria-label="Ingredientes da fusão">
@@ -267,7 +267,7 @@ export function tratarCliqueTorreEstrelas(d, { save, salvar, mostrarToast, rende
     render();
     return true;
   }
-  const opcoesFusao = { porRaca: fusaoPorRacaEmTeste() };
+  const opcoesFusao = { porRaca: fusaoPorRacaNaLab() };
   if (d.fusFiltro) {
     if (!Object.hasOwn({ busca:1, tier:1, elemento:1, raca:1, shiny:1, estrelas:1, nivel:1, ordem:1, estado:1 }, d.fusFiltro)) return true;
     (st.fusFiltros ||= {})[d.fusFiltro] = String(d.fusValor || '');

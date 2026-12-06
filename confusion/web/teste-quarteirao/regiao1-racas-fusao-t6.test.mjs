@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ELEMENTO_DA_ESPECIE, ESPECIES } from '../species.js';
-import { racaDaEspecie, fusaoPorRacaEmTeste } from './regiao1-racas.js';
+import { racaDaEspecie, fusaoPorRacaNaLab } from './regiao1-racas.js';
 import { fundir, planoFusao, temIngredientesFusao } from './regiao1-fusao-regras.js';
 import { preverSubirEstrela, subirEstrela } from './regiao1-criacao-regras.js';
 import { evoluirEstrela } from './regiao1-progressao.js';
@@ -28,12 +28,14 @@ test('raças explícitas não alteram atributos elementais nem se inferem deles'
   assert.equal(racaDaEspecie('toString'), null);
 });
 
-test('prévia somente na partida descartável da Lab', () => {
-  assert.equal(fusaoPorRacaEmTeste(new URL(urlLab+'?testeLocal=1&fusaoRacas=1')), true);
-  for (const url of [urlLab, urlLab+'?fusaoRacas=1', urlLab+'?testeLocal=1',
+test('raça é o padrão da Lab, com ou sem parâmetros, e não muda a produção', () => {
+  for (const busca of ['', '?mapa=C0', '?testeLocal=1', '?testeLocal=1&fusaoRacas=1']) {
+    assert.equal(fusaoPorRacaNaLab(new URL(urlLab + busca)), true);
+  }
+  for (const url of ['https://dioh-cpu.github.io/psyworld/jogar',
     'https://dioh-cpu.github.io.example.invalid/psyworld/confusion/web/teste-quarteirao/regiao1.html?testeLocal=1&fusaoRacas=1',
     'https://cwdp-lake.vercel.app/jogar?testeLocal=1&fusaoRacas=1']) {
-    assert.equal(fusaoPorRacaEmTeste(new URL(url)), false);
+    assert.equal(fusaoPorRacaNaLab(new URL(url)), false);
   }
 });
 
@@ -57,16 +59,16 @@ test('fusões por raça atravessam elementos, mas não misturam raças', () => {
   assert.deepEqual(s.idle.equipe.map((m)=>m.uid), ['ativo', r.onirico.uid]);
 });
 
-test('prévia mostra filtro Raça e permite revisão de ingredientes de elementos diferentes', (t) => {
+test('Lab normal confirma a fusão entre elementos e bloqueia ingredientes de outra raça', (t) => {
   const original = Object.getOwnPropertyDescriptor(globalThis, 'location');
   t.after(() => original ? Object.defineProperty(globalThis, 'location', original) : delete globalThis.location);
-  globalThis.location = new URL(urlLab+'?testeLocal=1&fusaoRacas=1');
+  globalThis.location = new URL(urlLab+'?mapa=C0');
   const s = saveCom(...[
     ['Ignavor','ativo'], ['Sementil','a'], ['Brasinha','b'], ['Gotalume','c'], ['Vaelith','d'], ['Tiranox','e'], ['Abyssar','f'],
   ].map(([n,u])=>copia(n,1,u)));
   s.idle.formacao[0]='ativo';
   const st={};
-  const ctx = { save:s, st, render() {}, mostrarToast() {} };
+  const ctx = { save:s, st, render() {}, salvar() {}, mostrarToast() {} };
   for(const uid of ['a','b','c','d']) tratarCliqueTorreEstrelas({fusItem:uid}, ctx);
   assert.deepEqual(st.fusIds, ['a','b','c','d']);
   const html=renderFusao(s, st);
@@ -75,6 +77,17 @@ test('prévia mostra filtro Raça e permite revisão de ingredientes de elemento
   assert.match(html, /Raça ainda não catalogada/);
   assert.match(html, /Raça diferente dos espaços preenchidos/);
   assert.doesNotMatch(html, /data-fus-filtro="elemento"/);
+  const antes = structuredClone(s);
+  tratarCliqueTorreEstrelas({fusItem:'e'}, ctx);
+  tratarCliqueTorreEstrelas({fusItem:'f'}, ctx);
+  assert.deepEqual(st.fusIds, ['a','b','c','d']);
+  tratarCliqueTorreEstrelas({fusFundir:'1'}, ctx);
+  assert.deepEqual(s, antes);
+  tratarCliqueTorreEstrelas({fusConfirmar:'1'}, ctx);
+  assert.ok(st.fusUltimo);
+  assert.equal(racaDaEspecie(st.fusUltimo.especie), 'fauna');
+  assert.equal(s.recompensas.gold, antes.recompensas.gold - 5000);
+  assert.deepEqual(s.idle.equipe.map(m => m.uid), ['ativo','e','f',st.fusUltimo.uid]);
 });
 
 test('T6 exige uma cópia T6 desde 1★ e não gasta fragmentos nem ouro', () => {

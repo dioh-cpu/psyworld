@@ -12,14 +12,14 @@ em `species.js`. Não inferir raça pelo elemento, banner de origem, nome ou art
   prévia sem assumir classificação, fechar o mapeamento do Permanente e
   registrar os novos Dragões/Robôs no catálogo por espécie.
 
-## Prévia sem alteração do fluxo padrão
+## Fusão na Lab
 
-Na rota oficial da Lab, acrescente `&testeLocal=1&fusaoRacas=1` e abra
-**Torres → Fusão**. A sessão descartável permite combinar quatro Oníricos
-livres da mesma raça (elementos podem diferir). A lista de resultados oferece
-só a mesma raça. Oníricos sem classificação aparecem com motivo de bloqueio.
-A seleção e as proteções, o custo, o tier normal e as rolagens existentes não
-mudaram. Sem os dois parâmetros, a fusão atual por elemento continua.
+Abra **Torres → Fusão** na Lab normal, sem parâmetros especiais. Combine
+quatro Oníricos livres da mesma raça, mesmo que tenham elementos diferentes.
+O resultado é da mesma raça; o elemento não é um requisito. Oníricos sem raça
+catalogada ficam bloqueados de forma explícita, sem consumo. Custo, proteções,
+chance de 2% T5 e 1% Shiny continuam. Fora da rota da Lab permanece a regra
+por elemento. Não há migração de saves.
 
 ## Regra de evolução T6
 
