@@ -11,11 +11,12 @@ import {
   iniciarAndarTorreEstrelas,
   concluirAndarTorreEstrelas,
 } from './regiao1-torre-estrelas-regras.js';
-import { FUSAO_CFG, temIngredientesFusao, fundir, planoFusao, motivoBloqueioIngrediente, elementosFusao, elementosEmComum } from './regiao1-fusao-regras.js';
+import { FUSAO_CFG, temIngredientesFusao, fundir, planoFusao, motivoBloqueioIngrediente, categoriasFusao, categoriasEmComum } from './regiao1-fusao-regras.js';
 import { fragmentosMiticosDe, tierDe, estrelasDe, textoEstrelas, custoEvoluirEstrela, evoluirEstrela, corEstrela } from './regiao1-progressao.js';
 import { ehShiny, rotuloMutacao, mutacaoDe, MUTACAO_CFG, NOME_MUTACAO, DESCRICAO_MUTACAO } from './regiao1-mutacao-regras.js';
 import { ARTE_DA_ESPECIE } from '../species.js';
 import { arteDoIndividuo } from './regiao1-halloween-dados.js';
+import { NOMES_RACAS, fusaoPorRacaEmTeste } from './regiao1-racas.js';
 import { NOME_ELEMENTO } from '../core.js';
 import { mostrarResultadoBatalha } from './regiao1-resultado-ui.js';
 
@@ -86,7 +87,7 @@ export function renderTorreEstrelas(save, st) {
       <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center">
         <b style="color:#fde68a">⭐ Torre de Estrelas</b><span style="display:flex;gap:4px;flex-wrap:wrap">${chipsFragmentos(save)}</span>
       </div>
-      <p style="margin:6px 0;font-size:12px">Estrelas só sobem com Fragmentos Míticos do mesmo tier do Onírico. Cada torre tem ${TORRE_ESTRELAS_CFG.andares} andares. Você pode registrar até ${TORRE_ESTRELAS_CFG.tentativasPorDia} vitórias por dia por tier.</p>
+      <p style="margin:6px 0;font-size:12px">T1 a T5 podem usar Fragmentos Míticos do próprio tier. T6 usa cópias T6 da mesma espécie na Ficha. Cada torre tem ${TORRE_ESTRELAS_CFG.andares} andares. Você pode registrar até ${TORRE_ESTRELAS_CFG.tentativasPorDia} vitórias por dia por tier.</p>
       <div style="display:flex;gap:6px;flex-wrap:wrap">${abasTier}</div>
       ${corpoTorre}
     </div>
@@ -149,27 +150,32 @@ const fusArte = (m) => {
   return (url ? `<img class="fus-arte" src="../../../${esc(url)}" alt="" loading="lazy" decoding="async" onerror="this.hidden=true">` : '') +
     '<span class="fus-arte fus-vazio-arte" aria-hidden="true">✦</span>';
 };
-const compativelFusao = (escolhidos, m) => elementosEmComum([...escolhidos, m]).length > 0;
-function escolhaFusao(save, st) {
+const compativelFusao = (escolhidos, m, opcoes) => categoriasEmComum([...escolhidos, m], opcoes).length > 0;
+function escolhaFusao(save, st, opcoes) {
   const col = (save.idle?.equipe || []).filter((m) => m?.uid);
   const ids = Array.isArray(st.fusIds) ? st.fusIds : [];
   const membros = ids.map((uid) => col.find((m) => m.uid === uid)).filter(Boolean)
-    .filter((m, i, todos) => todos.findIndex((x) => x.uid === m.uid) === i && !motivoBloqueioIngrediente(save, m));
-  return membros.reduce((lista, m) => lista.length < FUSAO_CFG.copias && compativelFusao(lista, m) ? [...lista, m] : lista, []);
+    .filter((m, i, todos) => todos.findIndex((x) => x.uid === m.uid) === i && !motivoBloqueioIngrediente(save, m, opcoes));
+  return membros.reduce((lista, m) => lista.length < FUSAO_CFG.copias && compativelFusao(lista, m, opcoes) ? [...lista, m] : lista, []);
 }
 const fusNormalizar = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 
 export function renderFusao(save, st) {
   const col = (save.idle?.equipe || []).filter((m) => m?.uid);
-  const escolhidos = escolhaFusao(save, st);
-  const plano = planoFusao(escolhidos);
-  const chave = plano?.elemento;
+  const porRaca = fusaoPorRacaEmTeste();
+  const opcoes = { porRaca };
+  const nomes = porRaca ? NOMES_RACAS : NOME_ELEMENTO;
+  const rotuloFiltro = porRaca ? 'Raça' : 'Elemento';
+  const compativel = porRaca ? 'da mesma raça' : 'com um elemento em comum';
+  const escolhidos = escolhaFusao(save, st, opcoes);
+  const plano = planoFusao(escolhidos, opcoes);
+  const chave = porRaca ? plano?.raca : plano?.elemento;
   const selecionado = new Set(escolhidos.map((m) => m.uid));
-  const metas = new Map(col.map((m) => [m.uid, { motivo: motivoBloqueioIngrediente(save, m), tipos: elementosFusao(m.especie) }]));
+  const metas = new Map(col.map((m) => [m.uid, { motivo: motivoBloqueioIngrediente(save, m, opcoes), tipos: categoriasFusao(m.especie, opcoes) }]));
   const ult = st.fusUltimo;
   const chanceMut = Object.values(MUTACAO_CFG.chances.fusaoRepetida).reduce((a, b) => a + b, 0);
   const resultado = ult ? `<div data-fus-resultado role="status"><b>✨ Nasceu ${esc(ult.especie)} T${ult.tier}</b>${SELO_MUT(ult)}
-    <p>${ult.repetiu ? (ult.mutacao ? `Espécie repetida com ${esc(NOME_MUTACAO[ult.mutacao])}: ${esc(DESCRICAO_MUTACAO[ult.mutacao])}.` : 'Espécie repetida, sem Mutação desta vez.') : 'Outra espécie compatível com o elemento.'}${ult.shiny ? ' Saiu Shiny: +30% de HP, ATQ e DEF.' : ''}</p></div>` : '';
+    <p>${ult.repetiu ? (ult.mutacao ? `Espécie repetida com ${esc(NOME_MUTACAO[ult.mutacao])}: ${esc(DESCRICAO_MUTACAO[ult.mutacao])}.` : 'Espécie repetida, sem Mutação desta vez.') : (porRaca ? 'Outra espécie da mesma raça.' : 'Outra espécie compatível com o elemento.')}${ult.shiny ? ' Saiu Shiny: +30% de HP, ATQ e DEF.' : ''}</p></div>` : '';
   const custo = chave ? plano.custo : 0;
   const ouro = Number(save.recompensas?.gold || 0);
   const pronto = escolhidos.length === FUSAO_CFG.copias && ouro >= custo;
@@ -183,16 +189,17 @@ export function renderFusao(save, st) {
   const f = st.fusFiltros || {};
   const sel = (k, titulo, lista, padrao = '') => `<label>${titulo}<select aria-label="${esc(titulo)}" data-fus-filtro="${k}">${lista.map(([v, t]) => `<option value="${esc(v)}" ${String(f[k] ?? padrao) === String(v) ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`;
   const elementos = [...new Set([...metas.values()].flatMap((x) => x.tipos))]
-    .sort((a,b) => (NOME_ELEMENTO[a] || a).localeCompare(NOME_ELEMENTO[b] || b, 'pt-BR'));
+    .sort((a,b) => (nomes[a] || a).localeCompare(nomes[b] || b, 'pt-BR'));
   const filtrados = col.filter((m) => {
     const { motivo, tipos } = metas.get(m.uid);
     if (f.busca && !fusNormalizar(m.especie).includes(fusNormalizar(f.busca))) return false;
     if (f.tier && tierDe(m) !== Number(f.tier)) return false;
-    if (f.elemento && !tipos.includes(f.elemento)) return false;
+    const filtro = porRaca ? f.raca : f.elemento;
+    if (filtro && !tipos.includes(filtro)) return false;
     if (f.shiny && (ehShiny(m) ? 'brilhante' : 'normal') !== f.shiny) return false;
     if (f.estrelas && estrelasDe(m) !== Number(f.estrelas)) return false;
     if (f.nivel && (Number(m.nivel) || 1) !== Number(f.nivel)) return false;
-    if (f.estado === 'livres' && (motivo || chave && !compativelFusao(escolhidos, m)) || f.estado === 'bloqueados' && !(motivo || chave && !compativelFusao(escolhidos, m))) return false;
+    if (f.estado === 'livres' && (motivo || chave && !compativelFusao(escolhidos, m, opcoes)) || f.estado === 'bloqueados' && !(motivo || chave && !compativelFusao(escolhidos, m, opcoes))) return false;
     return true;
   }).sort((a,b) => (f.ordem === 'alto' ? (b.nivel || 1) - (a.nivel || 1) : f.ordem === 'baixo' ? (a.nivel || 1) - (b.nivel || 1) : 0)
     || a.especie.localeCompare(b.especie,'pt-BR') || (a.nivel || 1) - (b.nivel || 1));
@@ -202,19 +209,19 @@ export function renderFusao(save, st) {
   const cartas = filtrados.slice(0, limite).map((m) => {
     const { motivo, tipos } = metas.get(m.uid);
     const escolhido = selecionado.has(m.uid);
-    const bloqueio = !escolhido && (motivo || (chave && !compativelFusao(escolhidos, m) ? 'Sem elemento em comum com os espaços preenchidos.' : escolhidos.length >= FUSAO_CFG.copias ? 'As quatro vagas estão preenchidas.' : null));
-    return `<button type="button" class="fus-item" data-fus-item="${esc(m.uid)}" aria-pressed="${escolhido}" aria-disabled="${Boolean(bloqueio)}">${fusArte(m)}<b>${esc(m.especie)}</b><small>T${tierDe(m)} · Nv.${m.nivel || 1} · ${estrelasDe(m)}★</small><small>${esc(tipos.map((el) => NOME_ELEMENTO[el] || el).join(' / '))}</small>${escolhido ? '<small>✓ Selecionado</small>' : bloqueio ? `<small>🔒 ${esc(bloqueio)}</small>` : ''}</button>`;
+    const bloqueio = !escolhido && (motivo || (chave && !compativelFusao(escolhidos, m, opcoes) ? (porRaca ? 'Raça diferente dos espaços preenchidos.' : 'Sem elemento em comum com os espaços preenchidos.') : escolhidos.length >= FUSAO_CFG.copias ? 'As quatro vagas estão preenchidas.' : null));
+    return `<button type="button" class="fus-item" data-fus-item="${esc(m.uid)}" aria-pressed="${escolhido}" aria-disabled="${Boolean(bloqueio)}">${fusArte(m)}<b>${esc(m.especie)}</b><small>T${tierDe(m)} · Nv.${m.nivel || 1} · ${estrelasDe(m)}★</small><small>${esc(tipos.map((el) => nomes[el] || el).join(' / ') || 'Raça a catalogar')}</small>${escolhido ? '<small>✓ Selecionado</small>' : bloqueio ? `<small>🔒 ${esc(bloqueio)}</small>` : ''}</button>`;
   }).join('');
-  const temIngredientes = temIngredientesFusao(save);
+  const temIngredientes = temIngredientesFusao(save, opcoes);
   return `<style>${FUS_CSS}</style><section class="fus-painel" aria-label="Fusão de Oníricos">
-    <header><h4>🔮 Fusão de Oníricos</h4><b>${num(ouro)} ouro</b><p>Escolha 4 Oníricos livres com um elemento em comum. Cada fusão tem 2% de chance de T5 e 1% de Shiny, em sorteios separados.</p></header>
+    <header><h4>🔮 Fusão de Oníricos</h4><b>${num(ouro)} ouro</b><p>Escolha 4 Oníricos livres ${compativel}. ${porRaca ? 'Prévia com raças catalogadas. Raça não muda vantagens no combate.' : ''} Cada fusão tem 2% de chance de T5 e 1% de Shiny, em sorteios separados.</p></header>
     ${resultado}
     <div class="fus-layout">
       <section class="fus-selecao" aria-label="Ingredientes da fusão">
         <div class="fus-toplinha"><h5>Ingredientes</h5><b role="status">${escolhidos.length}/${FUSAO_CFG.copias}</b></div>
         <div class="fus-slots">${slots}</div>
         ${chave ? `<p><b>Custo: ${num(custo)} ouro</b>${ouro < custo ? ` · Faltam ${num(custo - ouro)}` : ''}</p>` : `<small>Custo por tier: ${Object.entries(FUSAO_CFG.ouroPorTier).map(([t, v]) => `T${t} ${num(v)}`).join(' · ')} ouro</small>`}
-        ${plano ? `<details><summary>Resultados possíveis · ${esc(NOME_ELEMENTO[chave] || chave)}</summary><p>T${plano.tierBase} (${pct(1 - FUSAO_CFG.chanceT5)}): ${plano.candidatosBase.map(esc).join(', ')}.</p><p>T5 (${pct(FUSAO_CFG.chanceT5)}): ${plano.candidatosT5.map(esc).join(', ')}.</p><p>As espécies têm a mesma chance dentro de cada lista. Se repetir uma espécie usada, ${pct(chanceMut)} de Mutação.</p></details>` : ''}
+        ${plano ? `<details><summary>Resultados possíveis · ${esc(nomes[chave] || chave)}</summary><p>T${plano.tierBase} (${pct(1 - FUSAO_CFG.chanceT5)}): ${plano.candidatosBase.map(esc).join(', ')}.</p><p>T5 (${pct(FUSAO_CFG.chanceT5)}): ${plano.candidatosT5.map(esc).join(', ')}.</p><p>As espécies têm a mesma chance dentro de cada lista. Se repetir uma espécie usada, ${pct(chanceMut)} de Mutação.</p></details>` : ''}
         ${confirmando ? `<p role="status">Esta fusão consome os 4 Oníricos escolhidos e ${num(custo)} ouro. O resultado será T${plano.tierBase}, exceto se sair T5 (2%).</p><div class="fus-acoes"><button class="btn-pri" type="button" data-fus-confirmar="1">Confirmar fusão</button><button class="btn-sec" type="button" data-fus-cancelar="1">Cancelar</button></div>`
          : `<div class="fus-acoes"><button class="btn-pri" type="button" data-fus-fundir="1" ${pronto ? '' : 'disabled'}>Revisar fusão</button>${chave ? '<button class="btn-sec" type="button" data-fus-limpar="1">Limpar vagas</button>' : ''}</div>`}
       </section>
@@ -223,7 +230,7 @@ export function renderFusao(save, st) {
         <div class="fus-filtros" id="fus-filtros"${st.fusMaisFiltros ? ' data-aberto' : ''}>
           <label>Espécie<input type="search" data-fus-filtro="busca" value="${esc(f.busca || '')}" placeholder="Buscar"></label>
           ${sel('tier','Tier',[['','Todos'],...[1,2,3,4,5].map((t) => [t,`T${t}`])])}
-          ${sel('elemento','Elemento',[['','Todos'],...elementos.map((el) => [el,NOME_ELEMENTO[el] || el])])}
+          ${sel(porRaca ? 'raca' : 'elemento',rotuloFiltro,[['','Todos'],...elementos.map((el) => [el,nomes[el] || el])])}
           ${sel('shiny','Shiny',[['','Todos'],['brilhante','Brilhantes'],['normal','Normais']])}
           ${sel('estrelas','Estrelas',[['','Todas'],...opcoesNum(col.map((m)=>estrelasDe(m)),f.estrelas,(n)=>`${n}★`)])}
           ${sel('nivel','Nível',[['','Todos'],...opcoesNum(col.map((m)=>Number(m.nivel)||1),f.nivel,(n)=>`Nv. ${n}`)])}
@@ -231,7 +238,7 @@ export function renderFusao(save, st) {
           ${sel('estado','Disponibilidade',[['','Todos'],['livres','Livres / compatíveis'],['bloqueados','Bloqueados']])}
         </div>
         <button class="btn-sec" type="button" data-fus-filtros-mais="1" aria-controls="fus-filtros" aria-expanded="${Boolean(st.fusMaisFiltros)}">${st.fusMaisFiltros ? 'Menos filtros' : 'Mais filtros'}${Object.values({nivel:f.nivel,shiny:f.shiny,estrelas:f.estrelas,ordem:f.ordem,estado:f.estado}).some(Boolean) ? ' · ativos' : ''}</button>
-        ${temIngredientes ? '' : '<small data-fus-vazio>Não há 4 Oníricos livres com um elemento em comum. O inicial, membros da formação ativa, cópias acima de 1★ e exclusivos de Halloween/Passe são protegidos.</small>'}
+        ${temIngredientes ? '' : `<small data-fus-vazio>Não há 4 Oníricos livres ${compativel}. O inicial, membros da formação ativa, cópias acima de 1★ e exclusivos de Halloween/Passe são protegidos.</small>`}
         <div class="fus-inventario">${cartas || '<p>Nenhum Onírico neste filtro.</p>'}</div>
         ${filtrados.length > limite ? `<button class="btn-sec" type="button" data-fus-mais="1">Mostrar mais (${filtrados.length - limite})</button>` : ''}
       </section>
@@ -260,22 +267,23 @@ export function tratarCliqueTorreEstrelas(d, { save, salvar, mostrarToast, rende
     render();
     return true;
   }
+  const opcoesFusao = { porRaca: fusaoPorRacaEmTeste() };
   if (d.fusFiltro) {
-    if (!Object.hasOwn({ busca:1, tier:1, elemento:1, shiny:1, estrelas:1, nivel:1, ordem:1, estado:1 }, d.fusFiltro)) return true;
+    if (!Object.hasOwn({ busca:1, tier:1, elemento:1, raca:1, shiny:1, estrelas:1, nivel:1, ordem:1, estado:1 }, d.fusFiltro)) return true;
     (st.fusFiltros ||= {})[d.fusFiltro] = String(d.fusValor || '');
     st.fusLimite = 0; render(); return true;
   }
   if (d.fusFiltrosMais) { st.fusMaisFiltros = !st.fusMaisFiltros; renderFusaoComFoco(render, '.fus-painel [data-fus-filtros-mais]'); return true; }
   if (d.fusMais) { st.fusLimite = Math.max(48, Number(st.fusLimite) || 0) + 48; render(); return true; }
   if (d.fusItem) {
-    const escolhidos = escolhaFusao(save, st);
+    const escolhidos = escolhaFusao(save, st, opcoesFusao);
     const ids = escolhidos.map((m) => m.uid);
     const i = ids.indexOf(d.fusItem);
     if (i >= 0) ids.splice(i, 1);
     else {
       const m = (save.idle?.equipe || []).find((x) => x.uid === d.fusItem);
-      const motivo = motivoBloqueioIngrediente(save, m)
-        || (!compativelFusao(escolhidos, m) ? 'Escolha Oníricos com um elemento em comum.' : null)
+      const motivo = motivoBloqueioIngrediente(save, m, opcoesFusao)
+        || (!compativelFusao(escolhidos, m, opcoesFusao) ? (opcoesFusao.porRaca ? 'Escolha Oníricos da mesma raça.' : 'Escolha Oníricos com um elemento em comum.') : null)
         || (ids.length >= FUSAO_CFG.copias ? 'As quatro vagas estão ocupadas.' : null);
       if (motivo) { mostrarToast(motivo); return true; }
       ids.push(m.uid);
@@ -285,20 +293,20 @@ export function tratarCliqueTorreEstrelas(d, { save, salvar, mostrarToast, rende
   }
   if (d.fusLimpar) { st.fusIds = []; st.fusConfirmar = null; render(); return true; }
   if (d.fusFundir) {
-    const membros = escolhaFusao(save, st);
-    if (membros.length !== FUSAO_CFG.copias || (save.recompensas?.gold || 0) < planoFusao(membros).custo) return true;
+    const membros = escolhaFusao(save, st, opcoesFusao);
+    if (membros.length !== FUSAO_CFG.copias || (save.recompensas?.gold || 0) < planoFusao(membros, opcoesFusao).custo) return true;
     st.fusConfirmar = JSON.stringify(membros.map((m) => m.uid));
     renderFusaoComFoco(render, '.fus-painel [data-fus-confirmar]'); return true;
   }
   if (d.fusCancelar) { st.fusConfirmar = null; renderFusaoComFoco(render, '.fus-painel [data-fus-fundir]'); return true; }
   if (d.fusConfirmar) {
-    const ids = escolhaFusao(save, st).map((m) => m.uid);
+    const ids = escolhaFusao(save, st, opcoesFusao).map((m) => m.uid);
     const esperado = st.fusConfirmar;
     st.fusConfirmar = null;
     if (ids.length !== FUSAO_CFG.copias || esperado !== JSON.stringify(ids)) {
       mostrarToast('As cópias mudaram. Revise antes de confirmar.'); render(); return true;
     }
-    const r = fundir(save, ids);
+    const r = fundir(save, ids, Math.random, Date.now(), opcoesFusao);
     if (r.ok) {
       salvar();
       st.fusIds = [];

@@ -73,22 +73,33 @@ export function custoCopiasEstrela(estrelasAtuais, cfg = ESTRELAS_CFG) {
 }
 
 // Prevê a subida de estrela e lista exatamente quais cópias da mesma espécie serão consumidas.
-export function preverSubirEstrela(equipe, idxPrincipal, idxsCopias = null, cfg = ESTRELAS_CFG) {
+export function uidsProtegidosCopiaT6(save) {
+  const idle = save?.idle;
+  const formacao = Array.isArray(idle?.formacao) ? idle.formacao : [];
+  const equipadas = Object.entries(idle?.reliquias?.equipadas || {})
+    .filter(([, partes]) => Object.values(partes || {}).some(Boolean)).map(([uid]) => uid);
+  return new Set([...formacao, ...equipadas].filter(Boolean));
+}
+
+export function preverSubirEstrela(equipe, idxPrincipal, idxsCopias = null, cfg = ESTRELAS_CFG, bloqueadasT6 = new Set()) {
   const principal = equipe?.[idxPrincipal];
   if (!principal) return { ok: false, motivo: 'Onírico principal não encontrado.' };
   const de = estrelasDaUnidade(principal, cfg);
   if (de >= cfg.max) return { ok: false, motivo: 'Estrelas já estão no máximo.' };
-  const custo = custoCopiasEstrela(de, cfg);
+  const t6 = tierDe(principal) === 6;
+  const custo = t6 && de < cfg.inicioCopias ? 1 : custoCopiasEstrela(de, cfg);
   if (custo === null) {
     return { ok: false, motivo: 'Custo de cópias além do 7º degrau ainda está em aberto.' };
   }
   const candidatas = [];
+  const uidsVistos = new Set(principal.uid ? [principal.uid] : []);
   for (let i = 0; i < equipe.length; i++) {
     if (i === idxPrincipal) continue;
     const u = equipe[i];
-    if (u && u.especie === principal.especie) {
-      candidatas.push({ idx: i, uid: u.uid || null, especie: u.especie, nivel: Math.max(1, Number(u.nivel) || 1), tier: tierDaUnidade(u), estrelas: estrelasDaUnidade(u, cfg) });
-    }
+    if (!u || u.especie !== principal.especie) continue;
+    if (t6 && (tierDe(u) !== 6 || u === principal || u.uid && (uidsVistos.has(u.uid) || bloqueadasT6.has(u.uid)))) continue;
+    if (t6 && u.uid) uidsVistos.add(u.uid);
+    candidatas.push({ idx: i, uid: u.uid || null, especie: u.especie, nivel: Math.max(1, Number(u.nivel) || 1), tier: t6 ? 6 : tierDaUnidade(u), estrelas: estrelasDaUnidade(u, cfg) });
   }
   let escolhidas = [];
   if (custo > 0) {
@@ -97,7 +108,7 @@ export function preverSubirEstrela(equipe, idxPrincipal, idxsCopias = null, cfg 
       for (const i of idxsCopias) {
         if (i === idxPrincipal || vistos.has(i)) return { ok: false, motivo: 'Seleção de cópias inválida.' };
         const cand = candidatas.find((c) => c.idx === i);
-        if (!cand) return { ok: false, motivo: 'Todas as cópias precisam ser da mesma espécie.' };
+        if (!cand) return { ok: false, motivo: t6 ? 'Escolha cópias T6 livres da mesma espécie, fora da formação e sem relíquias equipadas.' : 'Todas as cópias precisam ser da mesma espécie.' };
         vistos.add(i);
         escolhidas.push(cand);
       }
@@ -106,18 +117,18 @@ export function preverSubirEstrela(equipe, idxPrincipal, idxsCopias = null, cfg 
       // Ordena pelas menos evoluídas primeiro (menor nível, estrelas e tier) para proteger unidades mais investidas.
       candidatas.sort((a, b) => a.nivel - b.nivel || a.estrelas - b.estrelas || a.tier - b.tier || a.idx - b.idx);
       if (candidatas.length < custo) {
-        return { ok: false, motivo: `Faltam cópias de ${principal.especie}: precisa de ${custo}, tem ${candidatas.length}.`, custo, disponiveis: candidatas.length };
+        return { ok: false, motivo: `Faltam cópias de ${principal.especie}${t6 ? ' T6 livres' : ''}: precisa de ${custo}, tem ${candidatas.length}.`, custo, disponiveis: candidatas.length };
       }
       escolhidas = candidatas.slice(0, custo);
     }
   }
-  return { ok: true, de, para: de + 1, custo, copias: escolhidas };
+  return { ok: true, de, para: de + 1, custo, copias: escolhidas, ...(t6 ? { disponiveis: candidatas.length } : {}) };
 }
 
 // Sobe 1 estrela consumindo apenas as cópias selecionadas e preservando integralmente a unidade principal.
 export function subirEstrela(save, idxPrincipal, idxsCopias = null, cfg = ESTRELAS_CFG) {
   const equipe = save?.idle?.equipe;
-  const prev = preverSubirEstrela(equipe, idxPrincipal, idxsCopias, cfg);
+  const prev = preverSubirEstrela(equipe, idxPrincipal, idxsCopias, cfg, uidsProtegidosCopiaT6(save));
   if (!prev.ok) return prev;
   const principal = normalizarUnidade(equipe[idxPrincipal]);
   const remover = prev.copias.map((c) => c.idx).sort((a, b) => b - a);

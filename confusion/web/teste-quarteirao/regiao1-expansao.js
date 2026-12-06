@@ -36,7 +36,7 @@ import { hwDe, bonusDoMembro, usarPocao, halloweenCapitulo8Concluido } from './r
 import { tierDe, estrelasDe, faixaEstrela, bonusTier, bonusEstrelas, infoClasse, custoEvoluirEstrela, progressoDoDomador, POCOES, xpEfetivoPocaoOnirico, rotuloXpPocaoOnirico, xpPara, xpTotal, formaEfetiva } from './regiao1-progressao.js';
 import { medirSilhuetaDaArte, POSICOES, spriteNoCampo, arteDaFormaAliado } from './regiao1-batalha-tela.js';
 import { ganharXpPasse } from './regiao1-passe-regras.js';
-import { fichaOnirico, evoluirFormaOnirico, tierDaUnidade, estrelasDaUnidade, raridadeRotulo, molduraDoTier, subirEstrela, preverSubirEstrela, ESTRELAS_CFG } from './regiao1-criacao-regras.js';
+import { fichaOnirico, evoluirFormaOnirico, tierDaUnidade, estrelasDaUnidade, raridadeRotulo, molduraDoTier, subirEstrela, preverSubirEstrela, uidsProtegidosCopiaT6, ESTRELAS_CFG } from './regiao1-criacao-regras.js';
 import { revelarInvocacao } from './regiao1-revelacao.js';
 import { BOSSES_REGIAO1 } from './regiao1-estado.js';
 import { CHEFES_REVANCHE_CATALOGO, statusRevancheChefe, iniciarRevancheChefe, concluirRevancheChefe, previsaoCraftChefe, craftarChefe, bonusCategoriaPoder } from './regiao1-revanche-regras.js';
@@ -1295,8 +1295,9 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     if (idx < 0) return '';
     const estoquePocoes = hwDe(save()).pocoes || {};
     const totalPocoes = Object.values(estoquePocoes).reduce((soma, n) => soma + (Number(n) || 0), 0);
-    const previewEstrela = preverSubirEstrela(eq, idx);
-    const copiasDisponiveis = eq.filter((u) => u.uid !== m.uid && u.especie === m.especie).length;
+    const t6 = tierDe(m) === 6;
+    const previewEstrela = preverSubirEstrela(eq, idx, null, ESTRELAS_CFG, t6 ? uidsProtegidosCopiaT6(save()) : undefined);
+    const copiasDisponiveis = t6 ? (previewEstrela.disponiveis ?? 0) : eq.filter((u) => u.uid !== m.uid && u.especie === m.especie).length;
     const custoEstrela = previewEstrela.custo;
     const resumoEstrela = estrelasDaUnidade(m) >= ESTRELAS_CFG.max
       ? `Máximo ${ESTRELAS_CFG.max}★`
@@ -1310,7 +1311,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       </div>
       <div class="eq-sheet-action">
         <button type="button" data-eq-star-up="${esc(m.uid)}" title="${esc(previewEstrela.motivo || resumoEstrela)}">Star Up · ${estrelasDaUnidade(m)}★</button>
-        <small>${esc(resumoEstrela)}</small>
+        <small>${esc(t6 && custoEstrela != null ? `Cópias T6 idênticas: ${copiasDisponiveis}/${custoEstrela}` : resumoEstrela)}</small>
       </div>
       <div class="eq-level-menu" ${pocoesAbertas ? '' : 'hidden'}><b>Escolha a poção e a quantidade para ${esc(m.especie)}</b><div class="eq-level-potions">
         ${Object.entries(POCOES).map(([id, p]) => renderPocaoEmLote(m, id, p, estoquePocoes)).join('')}
