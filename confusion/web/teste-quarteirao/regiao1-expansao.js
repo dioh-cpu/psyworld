@@ -1,3 +1,4 @@
+import { abrirEventosDragoesQA, modoEventosDragoesQA } from './regiao1-evento-dragoes-qa.js';
 import { abrirCompraTicketsBanner } from './regiao1-compra-tickets-banner-ui.js';
 import { formaExibidaDoIndividuo } from './regiao1-nomes-formas.js';
 import { prepararArteBanner } from './regiao1-banner-enquadramento.js';
@@ -2536,6 +2537,11 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       if (dest === 'config') { window.regiao1?.idleUI?.abrirConfig?.(); return; }
       if (dest === 'menu') { window.regiao1?.idleUI?.abrirMenu?.(); return; }
       if (dest === 'eventos') {
+        if (modoEventosDragoesQA(window.location.search) && abrirEventosDragoesQA({
+          temHalloween: Boolean(window.regiaoHW?.liberado?.()),
+          abrirHalloween: () => window.regiaoHW?.abrir?.(0),
+          abrirPasse: () => window.regiao1?.idleUI?.abrirTemporada?.(),
+        })) return;
         if (window.regiaoHW?.liberado?.()) window.regiaoHW.abrir(0);
         else window.regiao1?.idleUI?.abrirTemporada?.();
         return;
