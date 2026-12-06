@@ -4,6 +4,8 @@ import { formaExibidaDoIndividuo } from './regiao1-nomes-formas.js';
 import { prepararArteBanner } from './regiao1-banner-enquadramento.js';
 import { CSS_ADVENTURER, renderVitrineAdventurer } from './regiao1-adventurer-vitrine.js';
 import { CSS_VITRINE_SEMANAL, renderPalcoSemanalNebulimperatriz } from './regiao1-banner-semanal-nebulimperatriz-ui.js';
+import { CSS_VISUAIS_NEBULIMPERATRIZ, renderizarPainelVisuais, tratarCliqueVisuais } from './regiao1-nebulimperatriz-visuais-ui.js';
+import { normalizarVisuaisSave } from './regiao1-nebulimperatriz-visuais-regras.js';
 import { invocarSemanalNebulimperatriz } from './regiao1-banner-semanal-nebulimperatriz-regras.js';
 import { ABERTURA_BANNER_NEBULIMPERATRIZ, tocarAberturaBanner } from './regiao1-abertura-banner.js';
 import { NEBULIMPERATRIZ_ARTE } from './regiao1-banner-semanal-nebulimperatriz-dados.js';
@@ -863,7 +865,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       #modal-exp #exp-corpo > .inv-v1 .inv-stage { order: 3; min-height: 160px; }
       #modal-exp #exp-corpo > .inv-v1 .inv-cadencias { order: 4; }
     }
-  ` + CSS_ACOES_PRONTAS + CSS_EQUIPE_SANTUARIO + CSS_ADVENTURER + CSS_VITRINE_SEMANAL;
+  ` + CSS_ACOES_PRONTAS + CSS_EQUIPE_SANTUARIO + CSS_ADVENTURER + CSS_VITRINE_SEMANAL + CSS_VISUAIS_NEBULIMPERATRIZ;
   document.head.append(css);
 
   const nav = document.createElement('div'); nav.id = 'exp-nav'; (document.getElementById('hud-rodape') || document.body).append(nav);
@@ -902,7 +904,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     calaboucos: { titulo: '🏰 Calabouços', abas: ['Calabouços'], tut: null },
     reliquias: { titulo: '💎 Relíquias & Essências', abas: ['Relíquias', 'Essências'], tut: null },
     missoes: { titulo: '📜 Missões', abas: ['Marcos', 'Secundárias', 'Campanha'], tut: null },
-    equipe: { titulo: '⚔️ Equipe', abas: ['Oníricos', 'Domadores'], tut: null },
+    equipe: { titulo: '⚔️ Equipe', abas: ['Oníricos', 'Domadores', 'Visuais'], tut: null },
     formacao: { titulo: '⚔️ Formação', abas: ['Formação'], tut: null },
     oniricos: { titulo: '🎫 Invocação', abas: ['Invocação'], tut: 'banner' },
     cacadas: { titulo: '🏹 Caçadas & Chefes', abas: ['Caçadas', 'Calabouço', 'Chefes'], tut: 'cacadas' },
@@ -2067,6 +2069,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
   window.addEventListener('pageshow', sincronizarVideoRefugio);
   let leituraEquipe = null;
   function render(zerarScroll = false, { reiniciarListaEquipe = false } = {}) {
+    normalizarVisuaisSave(save()); // Nebulimperatriz: arte do visual em uso (saves antigos apontavam para um PNG inexistente)
     const scrollFormacao = painel === 'formacao' && !zerarScroll ? modal.querySelector('.formacao-lista')?.scrollTop : 0;
     // Em paisagem a ficha e a bolsa têm rolagens separadas. Ao aplicar uma
     // ação sem trocar o filtro/alvo, restaure as duas depois do innerHTML.
@@ -2119,7 +2122,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     if (painel === 'torres') h += renderBalaoTutorialModo(save(), 'torres') + `<div class="torres-arte">${renderizarPainelTorres(save(), aba, torresUi)}</div>`;
     if (painel === 'calaboucos') h += renderBalaoTutorialModo(save(), 'calaboucos_rel') + renderizarPainelCalaboucos(save(), calaboucosUi);
     if (painel === 'reliquias') h += renderizarPainelReliquias(save(), aba, reliquiasUi, { tutorialHtml: renderBalaoTutorialModo(save(), 'reliquias'), arteDoOnirico: arteFrontalDoRefugio });
-    if (painel === 'equipe') h += aba === 1 ? (renderBalaoTutorialModo(save(), 'domadores') + renderizarPainelDomadores(save())) : (`<div class="equipe-layout">${resumoDomadorAtivoHtml(save())}${abaEquipe()}</div>`);
+    if (painel === 'equipe') h += aba === 1 ? (renderBalaoTutorialModo(save(), 'domadores') + renderizarPainelDomadores(save())) : aba === 2 ? renderizarPainelVisuais(save()) : (`<div class="equipe-layout">${resumoDomadorAtivoHtml(save())}${abaEquipe()}</div>`);
     if (painel === 'formacao') {
       const atual = save(), idle = atual.idle;
       h += renderFormacao({ equipe: idle.equipe || [], formacao: R.formacaoDe(idle), vaga: vagaFormacao, arteDe, esc,
@@ -2375,6 +2378,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       alternarHudRefugio(!modal.classList.contains('ref-sem-hud'), true);
       return;
     }
+    if (tratarCliqueVisuais(t, { save, salvar, render, mostrarToast })) return; // cabidinho de visuais e presença no banner
     if (painel === 'formacao' && d.formLimpar !== undefined) { limparFiltrosFormacao(); return; }
     if (painel === 'formacao' && d.formDetalhes) { abrirDetalhesFormacao(d.formDetalhes); return; }
     if (painel === 'formacao' && (d.formFecharOpcoes || d.formPedirExclusao || d.formAuto || d.formSalvarPreset || d.formAplicar || d.formExcluir)) { tocarOpcoesFormacao(t); return; }

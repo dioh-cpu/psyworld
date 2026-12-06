@@ -7,6 +7,8 @@ import {
   TABELA_BANNER_SEMANAL_NEBULIMPERATRIZ,
 } from './regiao1-banner-semanal-nebulimperatriz-dados.js';
 import { resumoBannerSemanalNebulimperatriz } from './regiao1-banner-semanal-nebulimperatriz-regras.js';
+import { renderPresencaVisualBanner } from './regiao1-nebulimperatriz-visuais-ui.js';
+import { MUTACAO_CFG } from './regiao1-mutacao-regras.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const fmt = (n) => Number(n).toLocaleString('pt-BR');
@@ -21,7 +23,7 @@ export function renderReciboSemanalNebulimperatriz(resultados) {
   return `<section class="inv-sem-recibo" aria-label="Resultado do Banner Semanal"><h4>Resultado (${resultados.length})</h4><ol>${linhas}</ol><p><small>Os Oníricos recebidos estão na Equipe · as relíquias, na Bolsa · os ovos, na Mochila.</small></p></section>`;
 }
 
-export function renderVitrineSemanal({ destaque, arteUrl, progresso, chanceDestaque, chanceOvoBrilhante, precoTicket, recibo = '' }) {
+export function renderVitrineSemanal({ destaque, arteUrl, progresso, chanceDestaque, chanceOvoBrilhante, precoTicket, recibo = '', chanceBrilhante = null, presenca = '' }) {
   const nome = esc(destaque.nome);
   const meta = esc(destaque.meta);
   const img = (arquivo, classe, alt) => arquivo ? `<img class="${classe}" src="${esc(arteUrl(arquivo))}" alt="${alt}" onerror="this.remove()">` : '';
@@ -32,6 +34,7 @@ export function renderVitrineSemanal({ destaque, arteUrl, progresso, chanceDesta
         <dl class="sem-chances">
           <div><dt>Chance do destaque</dt><dd>${esc(chanceDestaque)}%</dd></div>
           <div><dt>Ovo brilhante</dt><dd>${esc(chanceOvoBrilhante)}%</dd></div>
+          ${chanceBrilhante != null ? `<div class="sem-chance-brilhante"><dt>✨ Ela Brilhante (visual fada lilás e menta)</dt><dd>${esc(chanceBrilhante)}%</dd></div>` : ''}
         </dl>
         <div class="sem-garantia">
           <div><span>Garantia do destaque</span><b>${fmt(progresso.semDestaque)} / ${fmt(progresso.garantia)}</b></div>
@@ -39,6 +42,7 @@ export function renderVitrineSemanal({ destaque, arteUrl, progresso, chanceDesta
           <small>Faltam ${fmt(progresso.faltaParaGarantido)} · não zera na rotação</small>
         </div>
         <div class="sem-saldo"><span><b>${fmt(progresso.tickets)}</b> tickets semanais</span><small>${fmt(precoTicket)} diamantes por ticket · ${fmt(progresso.total)} invocações</small></div>
+        ${presenca}
         <div class="sem-acoes" aria-label="Ações do Banner Semanal">
           <button type="button" class="btn-sec" data-inv-comprar-ticket="semanal">Comprar tickets</button>
           <button type="button" class="btn-sec" data-inv-abertura-semanal="1"><span aria-hidden="true">▶</span> Ver abertura</button>
@@ -71,6 +75,8 @@ export function renderPalcoSemanalNebulimperatriz({ save, resultados = null, art
     chanceOvoBrilhante: chanceSemanal('ovo_shiny'),
     precoTicket: BANNER_SEMANAL_NEBULIMPERATRIZ_PRECO_TICKET,
     recibo: renderReciboSemanalNebulimperatriz(resultados),
+    chanceBrilhante: fmt(MUTACAO_CFG.chancesShiny.banner * 100),
+    presenca: renderPresencaVisualBanner(save),
   });
 }
 
@@ -93,6 +99,7 @@ export const CSS_VITRINE_SEMANAL = `
   #modal-exp .sem-chances div {padding:6px 7px;border:1px solid #b8adcc60;border-radius:8px;background:#1518289c}
   #modal-exp .sem-chances dt,#modal-exp .sem-garantia span,#modal-exp .sem-saldo span {font-size:clamp(12px,1.05vw,15px);color:#e5e4ef}
   #modal-exp .sem-chances dd {margin:2px 0 0;color:#ffe6b9;font-weight:800}
+  #modal-exp .sem-chances .sem-chance-brilhante {grid-column:1 / -1}
   #modal-exp .sem-garantia {display:grid;gap:4px}
   #modal-exp .sem-garantia div {display:flex;gap:4px;justify-content:space-between;flex-wrap:wrap}
   #modal-exp .sem-garantia b,#modal-exp .sem-saldo b {color:#ffe6b9}

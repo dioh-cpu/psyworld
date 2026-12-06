@@ -1,7 +1,8 @@
 // A quarta habilidade existe apenas na formação aliada da Campanha Mini.
 // Seu contador não é a recarga comum (que pode ser encurtada por equipamento).
 import { melhorarKitPelaForma } from './regiao1-habilidades-formas.js';
-import { arteSupremaElemental } from './regiao1-supremas-elementais.js';
+import { arteSupremaElemental, TIER_MAX_SUPREMA_ELEMENTAL } from './regiao1-supremas-elementais.js';
+import { supremaCinematicaNebulimperatriz } from './regiao1-nebulimperatriz-visuais-regras.js';
 export const INDICE_SUPREMA_MINI = 3;
 const ATAQUES_PARA_LIBERAR = 2;
 const RECARGA = 4;
@@ -27,7 +28,10 @@ export function configurarSupremaMini(u) {
     ].map(([id, turnos]) => ({ id, turnos, chance: 0.5, chanceFixa: true })),
   } : deClasse[classe];
   // Visual pelo elemento (T1–T4): clipe e ícone das artes do usuário; Abyssar mantém uma Suprema própria.
-  const arte = arteSupremaElemental({ especie: u.especie, elemento: u.elemento, classe, tier: u.tier, tipo: hab.tipo });
+  // Nebulimperatriz: mesma mecânica do protótipo da classe; o visual dela troca só a cinemática da Suprema.
+  // (Ela só existe em T6; T1–T4 continuam com a regra das supremas por elemento.)
+  const arte = u.especie === 'Nebulimperatriz' && (Number(u.tier) || 1) > TIER_MAX_SUPREMA_ELEMENTAL ? supremaCinematicaNebulimperatriz(u)
+    : arteSupremaElemental({ especie: u.especie, elemento: u.elemento, classe, tier: u.tier, tipo: hab.tipo });
   const poder = u.especie === 'Abyssar' ? hab : melhorarKitPelaForma([hab], { forma: u.formaFase, classe })[0];
   u.kit = [...kit, { ...comum, ...poder, ...(arte ? { arteSuprema: arte } : {}) }];
   u.supremaMini = { ataques: 0, recarga: 0 };

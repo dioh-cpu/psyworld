@@ -23,6 +23,8 @@ import { darFragmentoArmaUnica } from './regiao1-torres-regras.js';
 import { darPocao } from './regiao1-halloween-regras.js';
 import { ORIGEM_OVO_SEMANAL, ORIGEM_OVO_BRILHANTE_SEMANAL, tierDoOvo } from './regiao1-ovos-regras.js';
 import { pagarDiamantesCodex } from './regiao1-codex-bonus.js';
+import { sortearShiny } from './regiao1-mutacao-regras.js';
+import { aplicarVisualPadrao } from './regiao1-nebulimperatriz-visuais-regras.js';
 
 const GARANTIA = BANNER_SEMANAL_NEBULIMPERATRIZ_GARANTIA;
 
@@ -88,13 +90,16 @@ export function concederPremioBannerSemanal(save, linha, rng = Math.random, agor
         estrelas: estrelasIniciais('banner'), forma: 'natural', formaFase: 1,
         classe: NEBULIMPERATRIZ_CLASSE, elemento: 'fada', elementoSecundario: 'veneno',
         cadencia: 'semanal', exclusivoBanner: true, origem: 'banner',
-        fonteBanner: 'semanal', arte: NEBULIMPERATRIZ_ARTE.fundoCinza, uid,
+        fonteBanner: 'semanal', arte: NEBULIMPERATRIZ_ARTE.transparente, uid,
       };
+      // Brilhante (shiny): 0,3% por invocação, como nos outros banners; o visual dela é a variação 4.
+      if (sortearShiny('banner', rng)) membro.shiny = true;
+      aplicarVisualPadrao(save, membro);
       equipe.push(membro);
       const codex = pagarDiamantesCodex(save, NEBULIMPERATRIZ, NEBULIMPERATRIZ_TIER);
       return {
-        ...detalhe(codex.pago ? `Nova na coleção: +${codex.diamantes}💎 do Códex (T${NEBULIMPERATRIZ_TIER}).` : 'Já estava na coleção.'),
-        especie: NEBULIMPERATRIZ, tier: NEBULIMPERATRIZ_TIER, uid,
+        ...detalhe(`${membro.shiny ? '✨ BRILHANTE! Visual fada lilás e menta. ' : ''}${codex.pago ? `Nova na coleção: +${codex.diamantes}💎 do Códex (T${NEBULIMPERATRIZ_TIER}).` : 'Já estava na coleção.'}`),
+        especie: NEBULIMPERATRIZ, tier: NEBULIMPERATRIZ_TIER, uid, shiny: membro.shiny === true,
         codexDiamantes: codex.pago ? codex.diamantes : 0,
       };
     }

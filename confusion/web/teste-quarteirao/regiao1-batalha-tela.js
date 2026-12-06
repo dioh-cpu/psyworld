@@ -1190,6 +1190,7 @@ export function criarTelaBatalha({ getSaveAtivo, aoReceberXpFuga } = {}) {
       // A Arena de Teste pode exibir uma F4 provisória sem alterar o cálculo ou o save.
       if (c.arenaDeTeste === true && m.formaFase === 4) u.formaVisual = 4;
       if (ehBrilhante(m)) u.brilhante = true;
+      if (m.visual) { u.visual = m.visual; if (m.arte) u.arte = m.arte; } // visual próprio (Nebulimperatriz): arte e cinemática da Suprema
       if (Number.isInteger(m.vaga)) u.vaga = m.vaga;
       if (c.campanhaMini) {
         u.chaveAutoHabilidades = chaveAutoHabilidades(c.save?.conta?.uid, m.uid);

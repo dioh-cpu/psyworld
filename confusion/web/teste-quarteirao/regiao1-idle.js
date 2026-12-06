@@ -53,6 +53,7 @@ import {
   abrirOvoPasse,
 } from './regiao1-passe-regras.js';
 import { NEBULIMPERATRIZ_ARTE, NEBULIMPERATRIZ_CLASSE } from './regiao1-banner-semanal-nebulimperatriz-dados.js';
+import { aplicarVisualPadrao } from './regiao1-nebulimperatriz-visuais-regras.js';
 import { OVOS_DROP_CFG, sortearOvo, tentarOvoBrilhanteDerrotado, ehOvoBrilhanteCombate, ehOvoBrilhanteSemanal, ehOvoImperatrizSemanal, tierDoOvo } from './regiao1-ovos-regras.js';
 import { adicionarFragmentoSonho } from './regiao1-criacao-regras.js';
 import { darPocao } from './regiao1-halloween-regras.js';
@@ -790,13 +791,14 @@ export function chocarOvo(save, ovo, rng = Math.random) {
         ...(ovo.origem ? { origem: ovo.origem } : {}),
         ...(ehOvoImperatrizSemanal(ovo) ? {
           formaFase: 1, classe: NEBULIMPERATRIZ_CLASSE, elemento: 'fada', elementoSecundario: 'veneno',
-          cadencia: 'semanal', exclusivoBanner: true, fonteBanner: 'semanal', arte: NEBULIMPERATRIZ_ARTE.fundoCinza,
+          cadencia: 'semanal', exclusivoBanner: true, fonteBanner: 'semanal', arte: NEBULIMPERATRIZ_ARTE.transparente,
         } : {}),
       };
   // Ovo da Reprodução já vem rolado; os demais rolam a chance de ovo ao chocar.
   if (ovo.origem === 'reproducao') aplicarMutacao(novo, { mutacao: mutacaoDe(ovo), shiny: ovo.shiny === true });
   else if (ehOvoBrilhanteCombate(ovo) || ehOvoBrilhanteSemanal(ovo)) aplicarMutacao(novo, { shiny: true });
   else aplicarMutacao(novo, rolarMutacao('ovo', rng));
+  aplicarVisualPadrao(save, novo); // Nebulimperatriz: Brilhante usa a variação 4 (sem efeito nas outras espécies)
   idle.equipe.push(novo);
   registrarCodexEspecie(idle, novo.especie, { captura: true });
   avancarDiaria(idle, 'ovos', 1);

@@ -51,7 +51,8 @@ function artePrevia(m, estatico = false) {
 }
 
 export function prepararEquipeDaMini(m) {
-  return { uid: m.uid, especie: m.especie, nivel: m.nivel || 1, bonus: bonusDoMembro(m) };
+  // Visual próprio (Nebulimperatriz): a luta usa a arte e a cinemática da Suprema do visual escolhido no cabidinho.
+  return { uid: m.uid, especie: m.especie, nivel: m.nivel || 1, bonus: bonusDoMembro(m), ...(m.visual ? { visual: m.visual, arte: m.arte } : {}) };
 }
 
 export function atributosPreviaMini(save, slots) {

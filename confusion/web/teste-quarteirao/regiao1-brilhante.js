@@ -128,6 +128,11 @@ export function previaBrilhanteAtiva(janela = globalThis.window) {
   } catch { return false; }
 }
 
+// Espécies com visuais próprios (regiao1-nebulimperatriz-visuais-regras.js): a arte do visual já traz as cores,
+// então o filtro de paleta do Brilhante não é aplicado por cima. A marca shiny (bônus, contagem) continua valendo.
+export const ESPECIES_COM_VISUAL_PROPRIO = new Set(['Nebulimperatriz']);
+const pintaPaleta = (especie) => !ESPECIES_COM_VISUAL_PROPRIO.has(especie);
+
 export function ehBrilhante(onirico) {
   return onirico?.brilhante === true || onirico?.shiny === true || (Boolean(onirico) && previaBrilhanteAtiva());
 }
@@ -135,7 +140,7 @@ export function ehBrilhante(onirico) {
 // Marca um <img>/<video> ou um contêiner: define --cw-brilho e o atributo que liga a regra de CSS.
 export function marcarBrilhante(el, especie, ativo = true) {
   if (!el) return el;
-  if (!ativo) { delete el.dataset.brilhante; el.style.removeProperty('--cw-brilho'); return el; }
+  if (!ativo || !pintaPaleta(especie)) { delete el.dataset.brilhante; el.style.removeProperty('--cw-brilho'); return el; }
   garantirFiltroBrilhante(especie, el.ownerDocument);
   el.dataset.brilhante = paletaBrilhante(especie);
   el.style.setProperty('--cw-brilho', filtroBrilhante(especie));
@@ -144,14 +149,14 @@ export function marcarBrilhante(el, especie, ativo = true) {
 
 // Para HTML montado em texto: atributos prontos para colar num <img>/<video> (garante o filtro no documento).
 export function attrsBrilhante(onirico) {
-  if (!ehBrilhante(onirico)) return '';
+  if (!ehBrilhante(onirico) || !pintaPaleta(onirico.especie)) return '';
   garantirFiltroBrilhante(onirico.especie);
   return ` data-brilhante="${paletaBrilhante(onirico.especie)}" style="--cw-brilho:${filtroBrilhante(onirico.especie)}"`;
 }
 
 // Para um contêiner cujo <img>/<video> filho direto é o Onírico (Equipe, Ficha, Refúgio). Molduras ficam de fora.
 export function attrsPalcoBrilhante(onirico) {
-  if (!ehBrilhante(onirico)) return '';
+  if (!ehBrilhante(onirico) || !pintaPaleta(onirico.especie)) return '';
   garantirFiltroBrilhante(onirico.especie);
   return ` data-brilhante-palco="${paletaBrilhante(onirico.especie)}" style="--cw-brilho:${filtroBrilhante(onirico.especie)}"`;
 }
