@@ -32,25 +32,51 @@ import { mostrarResultadoBatalha } from './regiao1-resultado-ui.js';
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
 const CSS_IDLE_HUNTS = `
-#modal-idle-hunts .ih-card { display:flex; flex-direction:column; gap:8px; height:100%; box-sizing:border-box; }
-#modal-idle-hunts .ih-sub { font-size:12px; color:#d6dbe4; margin:0; line-height:1.35; }
-#modal-idle-hunts .ih-caps { display:flex; gap:6px; overflow-x:auto; padding-bottom:4px; flex:none; }
-#modal-idle-hunts .ih-cap { flex:0 0 auto; padding:6px 10px; border-radius:10px; border:1px solid rgba(243,194,122,.35); background:#161d34; color:#fff3e7; font:700 11.5px system-ui; cursor:pointer; text-align:left; }
-#modal-idle-hunts .ih-cap.ativo { background:#2a1840; border:2px solid #fde68a; color:#fde68a; }
-#modal-idle-hunts .ih-cap.bloq { opacity:.65; }
-#modal-idle-hunts .ih-els { display:flex; flex-wrap:wrap; gap:6px; flex:none; }
-#modal-idle-hunts .ih-el { padding:6px 10px; border-radius:999px; border:1px solid rgba(148,163,184,.45); background:#13203a; color:#fff3e7; font:700 11.5px system-ui; cursor:pointer; }
-#modal-idle-hunts .ih-el.ativo { background:#1e3a5f; border:2px solid #7dd3fc; color:#e0f2fe; }
-#modal-idle-hunts .ih-info { background:#12182b; border:1px solid rgba(243,194,122,.28); border-radius:10px; padding:8px 10px; font-size:12px; color:#e2e8f0; flex:none; }
-#modal-idle-hunts .ih-fases { display:grid; grid-template-columns:repeat(auto-fill, minmax(230px, 1fr)); gap:8px; overflow-y:auto; min-height:0; flex:1 1 auto; padding-right:2px; }
-#modal-idle-hunts .ih-fase { background:#141b30; border:1px solid rgba(148,163,184,.32); border-radius:12px; padding:10px; display:flex; flex-direction:column; gap:6px; color:#fff3e7; }
-#modal-idle-hunts .ih-fase.bloq { opacity:.62; }
-#modal-idle-hunts .ih-fase-topo { display:flex; justify-content:space-between; align-items:center; gap:6px; }
-#modal-idle-hunts .ih-pill { background:#160c24; color:#fde68a; border:1px solid rgba(253,230,138,.45); border-radius:999px; padding:1px 7px; font:700 10.5px system-ui; }
-#modal-idle-hunts .ih-mobs { font-size:11.5px; color:#cbd5e1; line-height:1.35; }
-#modal-idle-hunts .ih-meta { font-size:11px; color:#93c5fd; }
-#modal-idle-hunts .ih-acoes { display:flex; gap:6px; flex-wrap:wrap; margin-top:auto; padding-top:4px; }
-#modal-idle-hunts .ih-acoes button { flex:1 1 auto; min-height:34px; font-size:12px; }
+#modal-idle-hunts > .ih-card {
+  display:flex; flex-direction:column; gap:12px; height:100%; padding:clamp(9px,2.4vw,30px);
+  box-sizing:border-box; overflow:hidden; color:#f2f4eb;
+  background:linear-gradient(90deg,rgba(5,15,17,.91),rgba(5,16,20,.55) 55%,rgba(7,17,22,.83)),
+    url("../../../assets/confusion/interface/telas-v2/idle.webp") center 44% / cover no-repeat, #0a1b20;
+}
+#modal-idle-hunts .ih-head { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; flex:none; margin:0; padding:0; }
+#modal-idle-hunts #ih-titulo { color:#ffdfac; font:700 clamp(20px,3.1vw,42px)/1 Georgia,serif; }
+#modal-idle-hunts .ih-sub { font-size:12px; color:#dcece5; margin:6px 0 0; line-height:1.35; max-width:92ch; }
+#modal-idle-hunts .btn-fechar { flex:none; min-width:44px; min-height:44px; }
+#modal-idle-hunts #ih-corpo { display:grid; grid-template-columns:clamp(150px,20vw,278px) minmax(0,1fr); gap:12px; flex:1; min-height:0; }
+#modal-idle-hunts .ih-caps { display:flex; flex-direction:column; gap:6px; overflow:auto; min-height:0; padding:8px; }
+#modal-idle-hunts .ih-caps, #modal-idle-hunts .ih-conteudo { border:1px solid #a88b565e; border-radius:14px; background:#0c1d22ba; }
+#modal-idle-hunts .ih-conteudo { display:flex; flex-direction:column; gap:8px; min-width:0; min-height:0; padding:10px; }
+#modal-idle-hunts .ih-cap { flex:none; min-height:44px; padding:6px 10px; border-radius:9px; border:1px solid #99b5a743; background:#142930; color:#e7efe7; font:700 12px system-ui; cursor:pointer; text-align:left; }
+#modal-idle-hunts .ih-cap.ativo { background:#3a3528; border-color:#e7bc7b; color:#ffe3ae; }
+#modal-idle-hunts .ih-cap.bloq { opacity:.72; }
+#modal-idle-hunts .ih-els { display:flex; gap:6px; flex:none; overflow-x:auto; }
+#modal-idle-hunts .ih-el { display:flex; align-items:center; gap:5px; flex:none; min-height:38px; padding:4px 9px; border-radius:9px; border:1px solid #a0bfb45c; background:#153037; color:#eaf4ec; font:700 12px system-ui; cursor:pointer; }
+#modal-idle-hunts .ih-el.ativo { background:#24534c; border-color:#a2edd0; color:#f2fff7; }
+#modal-idle-hunts .ih-el img { height:18px; width:18px; object-fit:contain; }
+#modal-idle-hunts .ih-info { color:#d9eee5; font-size:12px; flex:none; line-height:1.25; }
+#modal-idle-hunts .ih-fases { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(240px,100%),1fr)); align-content:start; gap:8px; overflow:auto; min-height:0; flex:1; padding:1px 3px 2px 1px; margin:0; }
+#modal-idle-hunts .ih-fase { background:linear-gradient(145deg,#203940f2,#10232beb); border:1px solid #9db5a656; border-radius:12px; padding:10px; display:flex; flex-direction:column; gap:6px; color:#fff3e7; }
+#modal-idle-hunts .ih-fase.bloq { opacity:.75; }
+#modal-idle-hunts .ih-fase-topo { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:4px; }
+#modal-idle-hunts .ih-pill { background:#191d22; color:#ffe0a0; border:1px solid #e7c07a68; border-radius:999px; padding:2px 7px; font:700 10.5px system-ui; }
+#modal-idle-hunts .ih-mobs { font-size:12px; color:#eff8ef; line-height:1.28; }
+#modal-idle-hunts .ih-meta { font-size:11px; color:#b9e0d5; }
+#modal-idle-hunts .ih-acoes { display:flex; gap:5px; flex-wrap:wrap; margin-top:auto; padding-top:2px; }
+#modal-idle-hunts .ih-acoes button { flex:1 1 auto; min-height:44px; font-size:12px; }
+#modal-idle-hunts button:focus-visible { outline:2px solid #fee5ad; outline-offset:-3px; }
+@media (max-height:480px) and (orientation:landscape) {
+  #modal-idle-hunts > .ih-card { padding:7px 12px; gap:5px; }
+  #modal-idle-hunts #ih-corpo { grid-template-columns:142px minmax(0,1fr); gap:6px; margin-right:42px; }
+  #modal-idle-hunts .ih-conteudo, #modal-idle-hunts .ih-caps { padding:5px; gap:5px; }
+  #modal-idle-hunts .ih-sub { font-size:10px; margin-top:3px; }
+  #modal-idle-hunts .ih-el { min-height:44px; font-size:11px; }
+  #modal-idle-hunts .ih-info { font-size:10px; max-height:2.5em; overflow:auto; }
+  #modal-idle-hunts .ih-fase { padding:6px 7px; gap:4px; }
+}
+@media (orientation:portrait) {
+  #modal-idle-hunts #ih-corpo { grid-template-columns:minmax(0,1fr); grid-template-rows:auto minmax(0,1fr); gap:7px; }
+  #modal-idle-hunts .ih-caps { flex-direction:row; }
+}
 `;
 
 export function iniciarIdleHunts({
@@ -77,14 +103,14 @@ export function iniciarIdleHunts({
     modal.className = 'modal-bg';
     modal.innerHTML = `
       <div class="modal-card ih-card" role="dialog" aria-modal="true" aria-labelledby="ih-titulo">
-        <div class="modal-head">
+        <div class="ih-head">
           <div>
-            <h3 id="ih-titulo" style="margin:0">⚔️ Idle AFK · Hunts</h3>
-            <p class="ih-sub">Hunts por capítulo, elemento e fase da Campanha Mini · Ondas contínuas com níveis fixos da fase · XP reduzido em 30%, mesmas chances de saque. Guilda: com a arena da Hunt aberta, ${TEXTO_MATERIAIS_PATRULHA}.</p>
+            <h3 id="ih-titulo" style="margin:0">Caçadas AFK</h3>
+            <p class="ih-sub">Capítulos, elementos e fases da Campanha Mini. Ondas com nível fixo, −30% de XP e mesmas chances de saque. Guilda: com a arena aberta, ${TEXTO_MATERIAIS_PATRULHA}.</p>
           </div>
           <button class="btn-fechar" data-fechar="modal-idle-hunts" aria-label="Fechar">✕</button>
         </div>
-        <div id="ih-corpo" style="display:flex;flex-direction:column;gap:8px;flex:1 1 auto;min-height:0"></div>
+        <div id="ih-corpo"></div>
       </div>`;
     document.body.appendChild(modal);
   }
@@ -134,7 +160,7 @@ export function iniciarIdleHunts({
     const capsHtml = CAPITULOS_IDLE_HUNTS.map((c) => {
       const aberto = capituloHuntDesbloqueado(save, c.capitulo);
       const ativo = c.capitulo === capAtual;
-      return `<button type="button" class="ih-cap ${ativo ? 'ativo' : ''} ${aberto ? '' : 'bloq'}" data-ih-cap="${c.capitulo}">
+      return `<button type="button" class="ih-cap ${ativo ? 'ativo' : ''} ${aberto ? '' : 'bloq'}" data-ih-cap="${c.capitulo}" aria-pressed="${ativo}">
         <div>${aberto ? '' : '🔒 '}Cap. ${c.capitulo} · ${esc(c.nome)}</div>
         <div style="font-size:10px;opacity:.9">Nv.${c.faixaNivel[0]}–${c.faixaNivel[1]} · ${c.elementos.length} elem.</div>
       </button>`;
@@ -143,7 +169,8 @@ export function iniciarIdleHunts({
     const elsHtml = els.map((e) => {
       const ativo = e.elemento === elAtual;
       const formasTxt = e.formas.map((f) => `F${f}`).join('/');
-      return `<button type="button" class="ih-el ${ativo ? 'ativo' : ''}" data-ih-el="${esc(e.elemento)}">
+      return `<button type="button" class="ih-el ${ativo ? 'ativo' : ''}" data-ih-el="${esc(e.elemento)}" aria-pressed="${ativo}">
+        <img src="../../../assets/confusion/interface/feedback-rodada/elementos-glamour/individuais/${esc(e.elemento === 'sombra' ? 'trevas' : e.elemento)}.png" alt="" onerror="this.hidden=true">
         ${esc(e.nome)} (${e.especies.length} · ${formasTxt})
       </button>`;
     }).join('');
@@ -173,14 +200,24 @@ export function iniciarIdleHunts({
       </div>`;
     }).join('');
 
+    const anterior = corpo.querySelector('.ih-caps')?.scrollTop || 0;
+    const esquerdo = corpo.querySelector('.ih-caps')?.scrollLeft || 0;
+    const trilha = Number(corpo.dataset.cap) === capAtual ? corpo.querySelector('.ih-els')?.scrollLeft || 0 : 0;
+    corpo.dataset.cap = String(capAtual);
     corpo.innerHTML = `
-      <div class="ih-caps">${capsHtml}</div>
-      <div class="ih-els">${elsHtml}</div>
+      <nav class="ih-caps" aria-label="Capítulos">${capsHtml}</nav>
+      <section class="ih-conteudo" aria-label="Caçadas do capítulo">
+      <div class="ih-els" aria-label="Elementos">${elsHtml}</div>
       <div class="ih-info">
         <b>Somente ${esc(elInfo?.nome || '')} (Cap. ${capAtual}):</b> ${elencoResumo}
       </div>
       <div class="ih-fases">${fasesHtml}</div>
+      </section>
     `;
+    const lista = corpo.querySelector('.ih-caps');
+    lista.scrollTop = anterior;
+    lista.scrollLeft = esquerdo;
+    corpo.querySelector('.ih-els').scrollLeft = trilha;
   }
 
   async function iniciarHunt(huntId, ondaInicio = null) {
