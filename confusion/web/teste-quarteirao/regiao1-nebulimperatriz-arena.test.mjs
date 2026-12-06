@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { atorAtual, criarBatalha, criarUnidade, executar } from './regiao1-estrategia-regras.js';
-import { ID_VEU_ESTELAR, ARTE_VEU_ESTELAR, temEscudoVisualNebulimperatriz } from './regiao1-nebulimperatriz-arena.js';
+import { ID_VEU_ESTELAR, ARTE_VEU_ESTELAR, temEscudoVisualNebulimperatriz, VISUAIS_NEBULIMPERATRIZ, visualNebulimperatriz } from './regiao1-nebulimperatriz-arena.js';
 import { resolverAnimacaoArena } from './regiao1-poses.js';
 import { duracaoEstimada } from './regiao1-vfx.js';
 
@@ -56,5 +56,26 @@ test('loop não fica ligado se o escudo quebra, vem de outro Onírico ou a unida
   assert.equal(r.exigirAlfa,true);
   assert.match(r.url,/idle-escudo-arena\.webm$/);
   assert.equal(resolverAnimacaoArena('Nebulimperatriz','idle-escudo','esquerda',5).espelhar,true);
-  assert.equal(resolverAnimacaoArena('Nebulimperatriz','idle','direita',5),null);
+  assert.match(resolverAnimacaoArena('Nebulimperatriz','idle','direita',5).url,/visuais\/original\/idle-arena\.webm$/);
+  assert.equal(resolverAnimacaoArena('Nebulimperatriz','idle','direita',5,null),null, 'Brilhante fica na arte parada');
+});
+
+test('cada visual da Nebulimperatriz tem idle próprio sem escudo e idle com escudo', async () => {
+  const { existsSync } = await import('node:fs');
+  const { fileURLToPath } = await import('node:url');
+  const raiz = fileURLToPath(new URL('../../../', import.meta.url));
+  assert.equal(VISUAIS_NEBULIMPERATRIZ.length, 7);
+  const urls = new Set();
+  for (const v of VISUAIS_NEBULIMPERATRIZ) {
+    const idle = resolverAnimacaoArena('Nebulimperatriz','idle','direita',5,v.id);
+    const esc = resolverAnimacaoArena('Nebulimperatriz','idle-escudo','esquerda',5,v.id);
+    assert.equal(idle.url, `../../../${v.idle}`); assert.equal(esc.url, `../../../${v.idleEscudo}`);
+    assert.equal(esc.espelhar, true); assert.match(idle.caixaAlfa, /^inset\(/);
+    assert.ok(existsSync(raiz + v.idle), v.idle); assert.ok(existsSync(raiz + v.idleEscudo), v.idleEscudo);
+    urls.add(v.idle);
+  }
+  assert.equal(urls.size, 7, 'idles diferentes entre os visuais');
+  assert.equal(visualNebulimperatriz({ visualNebulimperatriz: 3 }), 3);
+  assert.equal(visualNebulimperatriz({ visualNebulimperatriz: 99 }), 0);
+  assert.equal(visualNebulimperatriz({}), 0);
 });
