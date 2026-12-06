@@ -15,10 +15,13 @@ em `species.js`. Não inferir raça pelo elemento, banner de origem, nome ou art
 ## Fusão na Lab
 
 Abra **Torres → Fusão** na Lab normal, sem parâmetros especiais. Combine
-quatro Oníricos livres da mesma raça, mesmo que tenham elementos diferentes.
+quatro Oníricos livres da mesma raça e do mesmo tier, mesmo que tenham
+elementos diferentes.
 O resultado é da mesma raça; o elemento não é um requisito. Oníricos sem raça
-catalogada ficam bloqueados de forma explícita, sem consumo. Custo, proteções,
-chance de 2% T5 e 1% Shiny continuam. Fora da rota da Lab permanece a regra
+catalogada ficam bloqueados sem consumo. T6 não é ingrediente nem resultado.
+Só quatro T4 rolam 2% de chance de T5. T1–T3 mantêm o tier; quatro T5
+continuam sujeitos ao teto de resultado base T4. Custo, proteções e chance
+de 1% Shiny continuam. Fora da rota da Lab permanece a regra
 por elemento. Não há migração de saves.
 
 ## Regra de evolução T6

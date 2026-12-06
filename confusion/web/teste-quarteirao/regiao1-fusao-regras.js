@@ -1,4 +1,4 @@
-// Fusão: quatro Oníricos com um elemento em comum. O tier e o Shiny são sorteios separados.
+// Fusão: compatibilidade por raça e tier na Lab; outras rotas mantêm o modo por elemento.
 import { poolBanner, formacaoDe } from './regiao1-exp-regras.js';
 import { ELEMENTO_DA_ESPECIE, ESPECIES } from '../species.js';
 import { tierDe, estrelasDe } from './regiao1-progressao.js';
@@ -22,7 +22,7 @@ export function ehExclusivoEvento(m) {
 // Motivo para um Onírico não poder ser ingrediente, ou null se pode.
 export function motivoBloqueioIngrediente(save, m, { porRaca = false } = {}) {
   if (!m) return 'Onírico inválido.';
-  if (tierDe(m) > 5) return 'Oníricos acima de T5 não entram nesta fusão.';
+  if (tierDe(m) > 5) return 'T6 não entra na fusão.';
   if (porRaca && !racaDaEspecie(m.especie)) return 'Raça ainda não catalogada.';
   if (m.inicial || String(m.origem || '').startsWith('inicial')) return 'O Onírico inicial não entra na fusão.';
   if (ehExclusivoEvento(m)) return 'Oníricos de Halloween e do Passe não entram na fusão.';
@@ -50,7 +50,8 @@ export function categoriasFusao(especie, { porRaca = false } = {}) {
 export function categoriasEmComum(ingredientes, { porRaca = false } = {}) {
   if (!porRaca) return elementosEmComum(ingredientes);
   const raca = racaDaEspecie(ingredientes[0]?.especie);
-  return raca && ingredientes.every((m) => racaDaEspecie(m.especie) === raca) ? [raca] : [];
+  const tier = tierDe(ingredientes[0]);
+  return tier <= 5 && raca && ingredientes.every((m) => racaDaEspecie(m.especie) === raca && tierDe(m) === tier) ? [raca] : [];
 }
 
 export function candidatosFusao(categoria, tier, ingredientes, { porRaca = false } = {}) {
@@ -73,9 +74,10 @@ export function planoFusao(ingredientes, opcoes = {}) {
   if (!categoria) return null;
   const tierMaior = Math.max(...ingredientes.map((m) => tierDe(m)));
   const tierBase = Math.min(4, tierMaior);
-  return { ...(opcoes.porRaca ? { raca: categoria } : { elemento: categoria }), tierBase, custo: custoFusao(tierMaior),
+  const chanceT5 = !opcoes.porRaca || tierMaior === 4 ? FUSAO_CFG.chanceT5 : 0;
+  return { ...(opcoes.porRaca ? { raca: categoria } : { elemento: categoria }), tierBase, chanceT5, custo: custoFusao(tierMaior),
     candidatosBase: candidatosFusao(categoria, tierBase, ingredientes, opcoes),
-    candidatosT5: candidatosFusao(categoria, 5, ingredientes, opcoes) };
+    candidatosT5: chanceT5 ? candidatosFusao(categoria, 5, ingredientes, opcoes) : [] };
 }
 
 export function temIngredientesFusao(save, opcoes = {}) {
@@ -83,8 +85,9 @@ export function temIngredientesFusao(save, opcoes = {}) {
   for (const m of save?.idle?.equipe || []) {
     if (!m?.uid || motivoBloqueioIngrediente(save, m, opcoes)) continue;
     for (const el of categoriasFusao(m.especie, opcoes)) {
-      if (!porElemento.has(el)) porElemento.set(el, new Set());
-      const ids = porElemento.get(el);
+      const grupo = opcoes.porRaca ? `${el}:${tierDe(m)}` : el;
+      if (!porElemento.has(grupo)) porElemento.set(grupo, new Set());
+      const ids = porElemento.get(grupo);
       ids.add(m.uid);
       if (ids.size >= FUSAO_CFG.copias) return true;
     }
@@ -101,11 +104,11 @@ export function fundir(save, uids, rng = Math.random, agoraMs = Date.now(), opco
   if (ingredientes.some((m) => !m)) return { ok: false, motivo: 'Uma das cópias não está mais na coleção.' };
   for (const m of ingredientes) { const motivo = motivoBloqueioIngrediente(save, m, opcoes); if (motivo) return { ok: false, motivo }; }
   const plano = planoFusao(ingredientes, opcoes);
-  if (!plano) return { ok: false, motivo: opcoes.porRaca ? 'Os 4 Oníricos precisam ser da mesma raça.' : 'Os 4 Oníricos precisam ter um elemento em comum.' };
+  if (!plano) return { ok: false, motivo: opcoes.porRaca ? 'Os 4 Oníricos precisam ser da mesma raça e do mesmo tier.' : 'Os 4 Oníricos precisam ter um elemento em comum.' };
   const { custo } = plano;
   if ((save.recompensas?.gold || 0) < custo) return { ok: false, motivo: `Falta ouro (${custo.toLocaleString('pt-BR')}).` };
 
-  const t5 = rng() < FUSAO_CFG.chanceT5;
+  const t5 = plano.chanceT5 > 0 && rng() < plano.chanceT5;
   const tier = t5 ? 5 : plano.tierBase;
   const candidatos = t5 ? plano.candidatosT5 : plano.candidatosBase;
   if (!candidatos.length) return { ok: false, motivo: 'Nenhum resultado catalogado para esta fusão.' };

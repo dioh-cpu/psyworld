@@ -64,8 +64,8 @@ test('Lab normal confirma a fusão entre elementos e bloqueia ingredientes de ou
   t.after(() => original ? Object.defineProperty(globalThis, 'location', original) : delete globalThis.location);
   globalThis.location = new URL(urlLab+'?mapa=C0');
   const s = saveCom(...[
-    ['Ignavor','ativo'], ['Sementil','a'], ['Brasinha','b'], ['Gotalume','c'], ['Vaelith','d'], ['Tiranox','e'], ['Abyssar','f'],
-  ].map(([n,u])=>copia(n,1,u)));
+    ['Ignavor','ativo'], ['Sementil','a'], ['Brasinha','b'], ['Gotalume','c'], ['Vaelith','d'], ['Tiranox','e'], ['Abyssar','f'], ['Brasinha','g'], ['Gotalume','t6'],
+  ].map(([n,u])=>copia(n,u==='g'?2:u==='t6'?6:1,u)));
   s.idle.formacao[0]='ativo';
   const st={};
   const ctx = { save:s, st, render() {}, salvar() {}, mostrarToast() {} };
@@ -76,10 +76,15 @@ test('Lab normal confirma a fusão entre elementos e bloqueia ingredientes de ou
   assert.match(html, /Resultados possíveis · Fauna/);
   assert.match(html, /Raça ainda não catalogada/);
   assert.match(html, /Raça diferente dos espaços preenchidos/);
+  assert.match(html, /Tier diferente dos espaços preenchidos/);
+  assert.match(html, /T6 não entra na fusão/);
+  assert.doesNotMatch(html, /<p>T5 \(/);
   assert.doesNotMatch(html, /data-fus-filtro="elemento"/);
   const antes = structuredClone(s);
   tratarCliqueTorreEstrelas({fusItem:'e'}, ctx);
   tratarCliqueTorreEstrelas({fusItem:'f'}, ctx);
+  tratarCliqueTorreEstrelas({fusItem:'g'}, ctx);
+  tratarCliqueTorreEstrelas({fusItem:'t6'}, ctx);
   assert.deepEqual(st.fusIds, ['a','b','c','d']);
   tratarCliqueTorreEstrelas({fusFundir:'1'}, ctx);
   assert.deepEqual(s, antes);
@@ -87,7 +92,7 @@ test('Lab normal confirma a fusão entre elementos e bloqueia ingredientes de ou
   assert.ok(st.fusUltimo);
   assert.equal(racaDaEspecie(st.fusUltimo.especie), 'fauna');
   assert.equal(s.recompensas.gold, antes.recompensas.gold - 5000);
-  assert.deepEqual(s.idle.equipe.map(m => m.uid), ['ativo','e','f',st.fusUltimo.uid]);
+  assert.deepEqual(s.idle.equipe.map(m => m.uid), ['ativo','e','f','g','t6',st.fusUltimo.uid]);
 });
 
 test('T6 exige uma cópia T6 desde 1★ e não gasta fragmentos nem ouro', () => {
@@ -127,4 +132,46 @@ test('T6 mantém quantidade antiga de degraus definidos e bloqueia os sem custo'
   assert.equal(s.idle.equipe[0].estrelas,12);
   const legado=saveCom(copia('Gotalume',4,'legado',1));
   assert.equal(subirEstrela(legado,0).para,2);
+});
+
+const quatroDaFauna = (tier) => ['Sementil','Brasinha','Gotalume','Vaelith'].map((n,i) => copia(n,tier,`m${i}`));
+const saveGrupo = (grupo) => {
+  const s = saveCom(copia('Ignavor',1,'ativo'), ...grupo);
+  s.idle.formacao[0] = 'ativo';
+  return s;
+};
+
+test('raça e tier formam o grupo; misturas e T6 não gastam ouro nem rolam sorte', () => {
+  for (const grupo of [
+    quatroDaFauna(4).map((m,i)=>i === 3 ? { ...m, tier: 3 } : m),
+    quatroDaFauna(6),
+  ]) {
+    const s = saveGrupo(grupo);
+    const antes = structuredClone(s);
+    assert.equal(temIngredientesFusao(s, emRacas), false);
+    const r = fundir(s, grupo.map(m=>m.uid), () => assert.fail('não deveria sortear'), 1, emRacas);
+    assert.equal(r.ok, false);
+    assert.match(r.motivo, /mesmo tier|T6/);
+    assert.deepEqual(s, antes);
+  }
+});
+
+test('apenas quatro T4 têm a rolagem T5 da mesma raça; Shiny continua independente', () => {
+  for (const [tier, sorteios, tierEsperado, shiny] of [
+    [1, [0, 0], 1, true],
+    [2, [0, 0], 2, true],
+    [3, [0, 0], 3, true],
+    [4, [0.019999, 0, 0], 5, true],
+    [4, [0.02, 0, 0.01], 4, false],
+    [5, [0, 0], 4, true],
+  ]) {
+    const grupo = quatroDaFauna(tier);
+    const s = saveGrupo(grupo);
+    assert.equal(temIngredientesFusao(s, emRacas), true);
+    const r = fundir(s, grupo.map(m=>m.uid), () => sorteios.shift() ?? 0.9, 1, emRacas);
+    assert.equal(r.ok, true);
+    assert.equal(r.onirico.tier, tierEsperado);
+    assert.equal(r.shiny, shiny);
+    assert.equal(racaDaEspecie(r.onirico.especie), 'fauna');
+  }
 });
