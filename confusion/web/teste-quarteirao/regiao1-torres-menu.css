@@ -147,3 +147,28 @@
   outline: 2px solid #d1f9ff;
   outline-offset: 2px;
 }
+
+/* Retratos escalam pelo quadro, nunca pela altura do sprite de combate. */
+#modal-exp[data-tela="torres"] .torres-arte {
+  background:linear-gradient(125deg,#141b29b0,#101c2aee 64%),url('../../../assets/confusion/interface/torres/vitrine-elemental.webp') center top/cover no-repeat,#161c29;
+}
+#modal-exp[data-tela="torres"] .torre-encontro{width:100%;margin:5px 0;min-width:0}
+#modal-exp[data-tela="torres"] .torre-encontro h5{font:700 13px/1.3 Georgia,serif;margin:0 0 5px;color:#ffe1a0}
+#modal-exp[data-tela="torres"] .torre-encontro ul{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,135px),1fr));margin:0;padding:0;gap:6px;list-style:none}
+#modal-exp[data-tela="torres"] .torre-encontro li{display:grid;grid-template-columns:47px minmax(0,1fr);gap:6px;align-items:center;padding:4px;background:#17232f;border:1px solid #766553;border-radius:7px;box-sizing:border-box}
+#modal-exp[data-tela="torres"] .torre-encontro .torre-inimigo-chefe{border-color:#e6ad65}
+#modal-exp[data-tela="torres"] .torre-inimigo-arte{width:100%;aspect-ratio:1;display:grid;place-items:center;background:radial-gradient(#465565,#262b3a);border-radius:4px}
+#modal-exp[data-tela="torres"] .torre-inimigo-arte img{max-width:100%;width:100%;height:47px;object-fit:contain}
+#modal-exp[data-tela="torres"] .torre-encontro li b,#modal-exp[data-tela="torres"] .torre-encontro li small{display:block;padding:0;font-size:11px;line-height:1.2;overflow-wrap:anywhere}
+#modal-exp[data-tela="torres"] .torre-encontro li small{color:#ecddcc;margin-top:2px}
+#modal-exp[data-tela="torres"] .torre-encontro .marca-elemento{display:inline-flex;align-items:center;gap:3px}
+#modal-exp[data-tela="torres"] .torre-encontro img.icone-elemento{width:13px;height:13px;object-fit:contain}
+#modal-exp[data-tela="torres"] .torres-arte>:first-child:not(.torre-capa){
+  background-color:#17283bc7;
+}
+@media (orientation:landscape) and (max-height:500px){
+  #modal-exp[data-tela="torres"] .torre-encontro ul{display:flex;overflow-x:auto;overscroll-behavior-inline:contain;padding-bottom:4px}
+  #modal-exp[data-tela="torres"] .torre-encontro li{flex:0 0 96px;grid-template-columns:1fr;align-content:start;text-align:center}
+  #modal-exp[data-tela="torres"] .torre-inimigo-arte img{height:40px}
+  #modal-exp[data-tela="torres"] .torre-inimigo-arte{aspect-ratio:auto;height:40px}
+}
