@@ -233,6 +233,25 @@ export function iniciarConta({ getSave, salvar, mostrarToast, chaveSave, resetar
     #conta-gate h1 { margin: 0 0 2px; font: 700 clamp(18px, 4vh, 26px) Georgia, serif; color: #fdba74; } #conta-gate .sub { opacity: .8; margin: 0 0 10px; font-size: 12.5px; }
     #conta-gate .abas { display: flex; gap: 6px; margin-bottom: 10px; } #conta-gate .abas button[aria-selected="true"] { background: #fb923c; color: #21110c; }
     #conta-gate input { width: 100%; box-sizing: border-box; margin: 4px 0 8px; padding: 9px 10px; border-radius: 8px; border: 1px solid #6b4a52; background: #1a0f22; color: #fff3e7; font: inherit; }
+    #conta-gate.vis:not(:has(.cg[data-etapa="iniciais"])) {
+      justify-content:flex-start; box-sizing:border-box; padding-inline:clamp(12px,7vw,110px);
+      background:linear-gradient(90deg,#1413249e,#1d1d3620 61%,#0c14203a),
+        url('../../../assets/confusion/interface/telas-v2/entrada-farol.webp') center / cover no-repeat, #111426;
+    }
+    #conta-gate .cg:not([data-etapa="iniciais"]) {
+      box-sizing:border-box; width:min(540px,100%); padding:clamp(12px,2.2vw,26px);
+      border-color:#d7ab6a82; box-shadow:0 12px 38px #080f1ac7;
+      background:linear-gradient(150deg,#1b2033f0,#111a2de8);
+    }
+    #conta-gate .cg:not([data-etapa="iniciais"]) h1 { color:#ffe1a3; font-size:clamp(20px,3vw,38px); }
+    #conta-gate .cg:not([data-etapa="iniciais"]) .sub { color:#ede7db; opacity:1; line-height:1.35; }
+    #conta-gate .cg:not([data-etapa="iniciais"]) button { min-height:44px; }
+    #conta-gate .cg:not([data-etapa="iniciais"]) :focus-visible { outline:2px solid #ffdfa7; outline-offset:2px; }
+    @media (max-height:430px) and (orientation:landscape) {
+      #conta-gate.vis:not(:has(.cg[data-etapa="iniciais"])) { padding:8px max(56px,9vw) 8px 10px; }
+      #conta-gate .cg:not([data-etapa="iniciais"]) .sub { margin-bottom:7px; }
+      #conta-gate .cg:not([data-etapa="iniciais"]) :is(.ln,.abas) { gap:5px; }
+    }
     #conta-gate.vis:has(.cg[data-etapa="iniciais"]) {
       background:radial-gradient(ellipse at 50% 18%,#41426570,transparent 57%),linear-gradient(180deg,#100c1aaf,#100f1cf4),url('../../../assets/confusion/interface/telas-v2/equipe.webp') center / cover no-repeat,#131125;
     }
