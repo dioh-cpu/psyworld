@@ -13,6 +13,7 @@ import { REINOS } from './reinos.js';
 import { FORMAS_LINHAGENS_REINOS } from './formas-reinos.js';
 import { LINHAGENS_REINOS } from './teste-quarteirao/regiao1-kits-reinos.js';
 import { LINHAGENS_HW } from './teste-quarteirao/regiao1-halloween-dados.js';
+import { NEBULIMPERATRIZ_ARTE } from './teste-quarteirao/regiao1-banner-semanal-nebulimperatriz-dados.js';
 import { KITS } from './teste-quarteirao/regiao1-batalha-habilidades.js';
 export const ESPECIES = {
   Noctarn: {
@@ -31,15 +32,15 @@ export const ESPECIES = {
     passiva: { nome: 'Eco Astral', texto: 'Tem 10% de chance de repetir a última habilidade usada.' },
   },
   // Exclusivos de evento (nomes e habilidades provisórios).
-  Lumivela: { origem: 'evento', pureza: 'luz', aptidoes: { colher: 2, transportar: 2 }, habilidades: ['Pétala Lunar', 'Brilho Sereno', 'Véu Prateado', 'Canto da Lua', 'Orvalho Astral'], passiva: { nome: 'Luz da Lua', texto: 'Vencer um andar da zona dá 5 XP a mais.' } },
+  Lumivela: { arte: 'assets/monsters/lumivela/sprite-front.png', origem: 'evento', pureza: 'luz', aptidoes: { colher: 2, transportar: 2 }, habilidades: ['Pétala Lunar', 'Brilho Sereno', 'Véu Prateado', 'Canto da Lua', 'Orvalho Astral'], passiva: { nome: 'Luz da Lua', texto: 'Vencer um andar da zona dá 5 XP a mais.' } },
   Brotavel: { arte: 'assets/monsters/brotavel/sprite-front.png', origem: 'evento', pureza: 'luz', elemento: 'planta', aptidoes: { plantar: 3, colher: 2 }, habilidades: ['Raiz Viva', 'Espora Verde', 'Broto Fértil', 'Chuva Doce', 'Casca Firme'], passiva: { nome: 'Raiz Generosa', texto: 'A coleta da fazenda rende 10% a mais.' } },
-  Cristalino: { origem: 'evento', pureza: 'neutra', elemento: 'gelo', aptidoes: { garimpar: 3, minerar: 2 }, habilidades: ['Lasca Prismática', 'Eco Glacial', 'Facetas', 'Brilho Frio', 'Núcleo Puro'], passiva: { nome: 'Prisma', texto: 'O garimpo rende 10% a mais.' } },
+  Cristalino: { arte: 'assets/monsters/cristalino/sprite-front.png', origem: 'evento', pureza: 'neutra', elemento: 'gelo', aptidoes: { garimpar: 3, minerar: 2 }, habilidades: ['Lasca Prismática', 'Eco Glacial', 'Facetas', 'Brilho Frio', 'Núcleo Puro'], passiva: { nome: 'Prisma', texto: 'O garimpo rende 10% a mais.' } },
   Abyssar: { origem: 'evento', pureza: 'trevas', aptidoes: { minerar: 2, cortar: 2 }, habilidades: ['Sombra Funda', 'Fenda Negra', 'Garra Abissal', 'Sussurro', 'Maré Escura'], passiva: { nome: 'Sombra Faminta', texto: 'Ganha 1 de vínculo por dia.' } },
   Solarin: { arte: 'assets/monsters/solarin/sprite-front.png', origem: 'evento', pureza: 'luz', elemento: 'luz', aptidoes: { cortar: 2, fabricar: 2 }, habilidades: ['Chama Solar', 'Raio Dourado', 'Asas de Sol', 'Calor Lento', 'Aurora'], passiva: { nome: 'Sol Permanente', texto: 'Dá 1 de sanidade ao dono por dia.' } },
   // Bosses de raid (v1.33): ovos de raid saem com essas espécies. Não aparecem em encontro, ovo comum nem invocação.
-  'Titã de Cinza': { origem: 'raid', pureza: 'neutra', elemento: 'fogo', aptidoes: { minerar: 3, cortar: 2 }, habilidades: ['Pisão Sísmico', 'Pele de Pedra', 'Rachadura', 'Eco da Montanha', 'Grito Cinza'] },
-  'Serpe do Abismo': { origem: 'raid', pureza: 'trevas', elemento: 'trevas', aptidoes: { garimpar: 2, minerar: 2 }, habilidades: ['Bote Profundo', 'Sopro Sombrio', 'Escamas Negras', 'Chamado Abissal', 'Anel Gélido'] },
-  'Coroa Solar': { origem: 'raid', pureza: 'luz', elemento: 'luz', aptidoes: { fabricar: 2, colher: 2 }, habilidades: ['Raio Coroado', 'Halo Ardente', 'Eclipse Breve', 'Ouro Vivo', 'Manto de Luz'] },
+  'Titã de Cinza': { arte: 'assets/monsters/tita-de-cinza/sprite-front.png', origem: 'raid', pureza: 'neutra', elemento: 'fogo', aptidoes: { minerar: 3, cortar: 2 }, habilidades: ['Pisão Sísmico', 'Pele de Pedra', 'Rachadura', 'Eco da Montanha', 'Grito Cinza'] },
+  'Serpe do Abismo': { arte: 'assets/monsters/serpe-do-abismo/sprite-front.png', origem: 'raid', pureza: 'trevas', elemento: 'trevas', aptidoes: { garimpar: 2, minerar: 2 }, habilidades: ['Bote Profundo', 'Sopro Sombrio', 'Escamas Negras', 'Chamado Abissal', 'Anel Gélido'] },
+  'Coroa Solar': { arte: 'assets/monsters/coroa-solar/sprite-front.png', origem: 'raid', pureza: 'luz', elemento: 'luz', aptidoes: { fabricar: 2, colher: 2 }, habilidades: ['Raio Coroado', 'Halo Ardente', 'Eclipse Breve', 'Ouro Vivo', 'Manto de Luz'] },
   // Formas de linha (origem 'linha'): não saem em encontro, ovo comum nem invocação; entram pelo ovo ou pela evolução.
   'Penumbrio': { origem: 'linha', pureza: 'trevas', elemento: 'trevas', aptidoes: { cortar: 1, transportar: 1 }, habilidades: ['Sopro Tímido', 'Mordida Pequena', 'Brilho Violeta', 'Sono Leve'] },
   'Noctarion': { origem: 'linha', pureza: 'trevas', elemento: 'trevas', aptidoes: { minerar: 5, garimpar: 3 }, habilidades: ['Eclipse Umbral', 'Asas Sombrias', 'Garra Violeta', 'Uivo Abissal', 'Chama Noturna'] },
@@ -50,8 +51,8 @@ export const ESPECIES = {
   // Nebulimperatriz F5 (Banner Semanal, decisão do João 2026-12-05): só uma forma,
   // tier 6, classe Suporte. A Suprema tem nome ('Véu Estelar da Imperatriz'); os
   // nomes das outras habilidades são PROVISÓRIOS — o João só definiu os efeitos.
-  // Arte ainda por colocar no repo (clone esparso sem assets/); sem ela, silhueta.
-  'Nebulimperatriz': { origem: 'linha', pureza: 'luz', elemento: 'fada', elementoSecundario: 'veneno', classe: 'suporte', aptidoes: { colher: 3, fabricar: 2, plantar: 2 }, habilidades: ['Pólen Errante', 'Véu da Rainha', 'Enxame Venenoso', 'Bênção Estelar', 'Véu Estelar da Imperatriz'], passiva: { nome: 'Graça da Rainha das Fadas', texto: 'Ao conceder cura, também concede fortalecimento de ataque, defesa e 10% de chance crítica; ao causar crítico, toda a equipe ganha regeneração de 10% da vida máxima por 3 turnos.' }, arte: 'assets/confusion/interface/eventos/semanais/nebulimperatriz/oniricos/nebulimperatriz-f5-banner.png' },
+  // O catálogo e o Semanal usam o mesmo retrato oficial transparente.
+  'Nebulimperatriz': { origem: 'linha', pureza: 'luz', elemento: 'fada', elementoSecundario: 'veneno', classe: 'suporte', aptidoes: { colher: 3, fabricar: 2, plantar: 2 }, habilidades: ['Pólen Errante', 'Véu da Rainha', 'Enxame Venenoso', 'Bênção Estelar', 'Véu Estelar da Imperatriz'], passiva: { nome: 'Graça da Rainha das Fadas', texto: 'Ao conceder cura, também concede fortalecimento de ataque, defesa e 10% de chance crítica; ao causar crítico, toda a equipe ganha regeneração de 10% da vida máxima por 3 turnos.' }, arte: NEBULIMPERATRIZ_ARTE.transparente },
   'Sementil': { origem: 'linha', pureza: 'luz', elemento: 'planta', aptidoes: { plantar: 1, colher: 1 }, habilidades: ['Broto Tímido', 'Casca Leve', 'Pólen Doce', 'Raiz Curiosa'] },
   'Florivel': { origem: 'linha', pureza: 'luz', elemento: 'planta', aptidoes: { plantar: 4, colher: 4, garimpar: 2 }, habilidades: ['Floração Mestra', 'Espinhos Vivos', 'Chuva de Pétalas', 'Galho Ancestral', 'Seiva Curativa'] },
   'Solinho': { origem: 'linha', pureza: 'luz', elemento: 'luz', aptidoes: { cortar: 1, fabricar: 1 }, habilidades: ['Brilho Morno', 'Asinha Quente', 'Faísca Solar', 'Calor Suave'] },
@@ -137,6 +138,7 @@ export const ESPECIES_BASE = porOrigem('base');
 export const ESPECIES_EVENTO = porOrigem('evento');
 export const HABILIDADES_DA_ESPECIE = Object.fromEntries(Object.entries(ESPECIES).map(([k, e]) => [k, e.habilidades]));
 export const APTIDOES_DA_ESPECIE = Object.fromEntries(Object.entries(ESPECIES).map(([k, e]) => [k, e.aptidoes || {}]));
+export const ARTE_PENDENTE_ONIRICO = 'assets/confusion/interface/onirico-arte-pendente.svg';
 export const ARTE_DA_ESPECIE = Object.fromEntries(Object.entries(ESPECIES).filter(([, e]) => e.arte).map(([k, e]) => [k, e.arte]));
 export const PASSIVA_DA_ESPECIE = Object.fromEntries(Object.entries(ESPECIES).filter(([, e]) => e.passiva).map(([k, e]) => [k, e.passiva]));
 // Auditoria de elementos por coerência com nome/arte (Reino 10: linhagens de gelo/neve + linha Foquinha)
