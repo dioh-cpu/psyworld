@@ -14,7 +14,7 @@ import {
   ouroDaFaseMini,
   iniciarFaseCampanhaMini,
   concluirFaseCampanhaMini,
-  batalhaRapidaCampanhaMini,
+  batalhaRapidaCampanhaMini, comprarTicketsRapidaMini, saldoTicketsRapidaMini, PRECO_TICKET_RAPIDA_MINI,
   coletarBauFase,
   coletarBauCapitulo,
   bausDisponiveisCampanhaMini,
@@ -694,6 +694,7 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
           : `${ouroPrimeira} · 💎 10 · 🧪 Poção XP`;
 
     const podeRapida = !faseSel.escondida && faseSel.estrelas >= 3 && faseSel.desbloqueada;
+    const saldoRapida = saldoTicketsRapidaMini(save);
 
 
     const slots = equipeDaPreviaMini(save);
@@ -756,8 +757,9 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
         ${alertaSobrevivencia && !feedback?.risco ? `<p class="cm-box mut" data-cm-alerta-sobrevivencia>${esc(alertaSobrevivencia)}</p>` : ''}
         <div class="cm-acoes">
           <button class="cm-btn" data-cm-formacao="1">🛡️ Formação</button>
-          ${!faseSel.escondida ? `<button class="cm-btn" data-cm-rapida="${faseSel.id}" ${podeRapida ? '' : 'disabled'} title="${podeRapida ? 'Concluir instantaneamente (já tem 3★)' : 'Libera ao atingir 3★ nesta fase'}">⏩ Batalha rápida</button>` : ""}
+          ${!faseSel.escondida ? `<button class="cm-btn" data-cm-rapida="${faseSel.id}" ${podeRapida ? '' : 'disabled'} title="${podeRapida ? 'Usa 1 Ticket de Batalha Rápida' : 'Libera ao atingir 3★ nesta fase'}">${podeRapida && !saldoRapida ? 'Comprar tickets' : `⏩ Batalha rápida${podeRapida ? ` (${saldoRapida})` : ''}`}</button>` : ""}
           ${typeof regrasExpansao.autoFormarParaFase === 'function' ? `<button class="cm-btn" data-cm-auto-formar="${faseSel.id}" ${avisoComposicao ? 'aria-describedby="cm-aviso-composicao"' : ''} aria-label="Auto formar para a fase, sem mínimos da Formação" title="Seleciona Oníricos para esta fase. Não usa os mínimos da Formação.">✨ Auto formar fase</button>` : ''}
+          ${podeRapida && saldoRapida ? `<button type="button" class="cm-btn" data-cm-comprar-rapida="1">Comprar tickets</button>` : ''}
           <button class="cm-btn pri full" data-cm-lutar="${faseSel.id}" ${faseSel.desbloqueada ? '' : 'disabled'}>${faseSel.escondida ? `⚔️ Entrar na onda ${faseSel.endless.inicio}` : "⚔️ Lutar"}</button>
         </div>
       </div>
@@ -817,6 +819,46 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
       caixa.remove();
       if (escolha === 'equipe') abrirPendenciaTutorial({ atalhoEquipe:true });
     }, { once:true });
+    document.body.append(caixa);
+    caixa.showModal();
+  }
+
+  function abrirCompraRapida() {
+    if (document.getElementById('cm-compra-rapida')?.open) return;
+    const estado = getSave();
+    const caixa = document.createElement('dialog');
+    caixa.id = 'cm-compra-rapida';
+    caixa.className = 'cm-tutorial-pocao';
+    caixa.setAttribute('aria-labelledby', 'cm-compra-rapida-titulo');
+    caixa.innerHTML = `<h2 id="cm-compra-rapida-titulo">Tickets de Batalha Rápida</h2>
+      <p>${PRECO_TICKET_RAPIDA_MINI} diamantes por ticket. Válidos na Campanha Mini em fases com 3★.</p>
+      <form>
+        <label>Quantidade <input type="number" name="qtd" min="1" step="1" value="1" required></label>
+        <p role="status" data-rapida-total></p>
+        <button type="button" class="cm-btn" data-rapida-cancelar>Voltar</button>
+        <button class="cm-btn pri" type="submit">Comprar</button>
+      </form>`;
+    const form = caixa.querySelector('form'), input = form.elements.qtd;
+    const aviso = caixa.querySelector('[data-rapida-total]');
+    const atualizar = () => {
+      const total = input.valueAsNumber * PRECO_TICKET_RAPIDA_MINI;
+      aviso.textContent = `Saldo: ${saldoTicketsRapidaMini(estado)} tickets · Total: ${Number.isSafeInteger(total) && total > 0 ? total : '—'} diamantes`;
+    };
+    caixa.addEventListener('keydown', e => { if (e.key === 'Escape') e.stopPropagation(); });
+    caixa.addEventListener('close', () => caixa.remove(), { once: true });
+    caixa.querySelector('[data-rapida-cancelar]').onclick = () => caixa.close();
+    input.addEventListener('input', atualizar);
+    form.addEventListener('submit', e => {
+      e.preventDefault();
+      if (getSave() !== estado) { caixa.close(); return; }
+      const r = comprarTicketsRapidaMini(estado, input.valueAsNumber);
+      if (!r.ok) { aviso.textContent = r.motivo; return; }
+      salvar?.();
+      atualizarHud?.();
+      renderMapa();
+      atualizar();
+    });
+    atualizar();
     document.body.append(caixa);
     caixa.showModal();
   }
@@ -1261,10 +1303,12 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
       body.querySelector('.cm-eq-retorno')?.scrollIntoView({ block:'nearest', inline:'nearest' });
       return;
     }
+    if (t.dataset.cmComprarRapida) { abrirCompraRapida(); return; }
     if (t.dataset.cmRapida) {
       if (abrirPendenciaTutorial({ luta:true }) || mostrarLicaoDomadorMini(getSave(), salvar)) return;
       const fase = FASES_CAMPANHA_POR_ID[t.dataset.cmRapida];
       const estado = getSave();
+      if (!saldoTicketsRapidaMini(estado)) { abrirCompraRapida(); return; }
       const antesXp = capturarXpDaBatalha(estado);
       const r = batalhaRapidaCampanhaMini(estado, t.dataset.cmRapida);
       const xpParticipantes = medirXpDaBatalha(estado, antesXp);

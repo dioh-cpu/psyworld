@@ -652,6 +652,8 @@ export function sanitizarIdleProgressao(idle) {
     out.campanhaMini = reconciliarCapitulosMini({
       fases,
       primeiraVitoriaPagas: sanitizarMapaSeguro(cm.primeiraVitoriaPagas, 256, 'bool'),
+      ...(Number.isSafeInteger(cm.ticketsBatalhaRapida) && cm.ticketsBatalhaRapida > 0
+        ? { ticketsBatalhaRapida: cm.ticketsBatalhaRapida } : {}),
       bausFasePagos: sanitizarMapaSeguro(cm.bausFasePagos, 256, 'bool'),
       bausCapituloPagos: sanitizarMapaSeguro(cm.bausCapituloPagos, 60, 'bool'),
       ...(cm.recibosBau ? { recibosBau: sanitizarRecibosBauMini(cm.recibosBau) } : {}),

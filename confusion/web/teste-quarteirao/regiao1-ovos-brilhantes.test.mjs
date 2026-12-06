@@ -41,6 +41,7 @@ test('Mini usa um drop por abate real único em vitória; derrota, callback repe
   assert.equal(jogar('vit', true, () => { throw Error('callback já pago'); }).jaPago, true);
   assert.equal(s.idle.mochila.ovos.filter(ehOvoBrilhanteCombate).length, 2);
   campanhaMiniDe(s).fases['1-1'].estrelas = 3;
+  campanhaMiniDe(s).ticketsBatalhaRapida = 1;
   assert.equal(batalhaRapidaCampanhaMini(s, '1-1', { agoraMs, rng: () => 0 }).ok, true);
   assert.equal(s.idle.mochila.ovos.filter(ehOvoBrilhanteCombate).length, 2);
 });

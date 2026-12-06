@@ -838,6 +838,31 @@ function creditarXpFormacao(save, xp, uids = null) {
   if (subiram) _ganchoMarco?.(save, 'nivel_onirico', { qtd: subiram });
 }
 
+function xpVitoriaMini(fase, primeira = false) {
+  const base = primeira ? 60 + fase.nivel * 8 : 30 + fase.nivel * 4;
+  return Math.round(base * ((fase.ondas?.length || 2) >= 3 ? 1.35 : 1.15));
+}
+
+export const PRECO_TICKET_RAPIDA_MINI = 10;
+
+export function saldoTicketsRapidaMini(save) {
+  const n = save?.idle?.campanhaMini?.ticketsBatalhaRapida;
+  return Number.isSafeInteger(n) && n > 0 ? n : 0;
+}
+
+export function comprarTicketsRapidaMini(save, quantidade) {
+  const custo = quantidade * PRECO_TICKET_RAPIDA_MINI;
+  const saldo = saldoTicketsRapidaMini(save);
+  if (!Number.isSafeInteger(quantidade) || quantidade < 1 ||
+      !Number.isSafeInteger(custo) || !Number.isSafeInteger(saldo + quantidade)) {
+    return { ok: false, motivo: 'Escolha uma quantidade inteira de tickets maior que zero.' };
+  }
+  if (!(save?.recompensas?.diamantes >= custo)) return { ok: false, motivo: 'Diamantes insuficientes.' };
+  save.recompensas.diamantes -= custo;
+  campanhaMiniDe(save).ticketsBatalhaRapida = saldo + quantidade;
+  return { ok: true, custo, quantidade, ticketsRestantes: saldo + quantidade };
+}
+
 function creditarXpVitoriaDomador(save, xpFormacao, multiplicadorXp = 1) {
   const jogador = (save.idle ||= {}).jogador ||= { xp: 0 };
   const mult = multiplicadorXpDomador(jogador);
@@ -941,7 +966,6 @@ export function concluirFaseCampanhaMini(save, faseId, batalhaOuResumo, { batalh
     premios.ovoComum = especie; // Só identifica o prêmio visual; o ovo já foi concedido acima.
   }
 
-  const fatorOndasXp = (fase.ondas?.length || 2) >= 3 ? 1.35 : 1.15;
 
   if (!cm.primeiraVitoriaPagas[fase.id]) {
     cm.primeiraVitoriaPagas[fase.id] = true;
@@ -964,11 +988,11 @@ export function concluirFaseCampanhaMini(save, faseId, batalhaOuResumo, { batalh
       const r = concederReliquiaCampanha(save, { elemento: cap.elemento, raridade: 'rara', fonte: `cm:${fase.id}`, rng });
       if (r.ok) premios.reliquias.push(r.reliquia);
     }
-    premios.xpFormacao = Math.round((60 + fase.nivel * 8) * fatorOndasXp);
+    premios.xpFormacao = xpVitoriaMini(fase, true);
   } else {
     // Repetição manual da fase dá recompensa base reduzida (sem repetir prêmios únicos)
     premios.ouro = ouroDaFaseMini(fase, save, 'repetir');
-    premios.xpFormacao = Math.round((30 + fase.nivel * 4) * fatorOndasXp);
+    premios.xpFormacao = xpVitoriaMini(fase);
   }
 
   // Conclusão de capítulo (vencer o chefe pela 1ª vez): 10 tickets permanentes + 10 semanais a cada 3 capítulos
@@ -1086,9 +1110,8 @@ export function concederDropsRepeticaoMini(
     premios.ovoComum = especie;
   }
 
-  const fatorOndasXp = (fase.ondas?.length || 2) >= 3 ? 1.35 : 1.15;
   premios.ouro = ouroDaFaseMini(fase, save, 'repetir');
-  premios.xpFormacao = Math.round((30 + fase.nivel * 4) * fatorOndasXp);
+  premios.xpFormacao = xpVitoriaMini(fase);
 
   const chanceReliquia = rng() / (1 + farmRel.drop);
   const liberaIncomum = fase.capitulo > 1 || fase.numero >= 5;
@@ -1132,23 +1155,27 @@ export function batalhaRapidaCampanhaMini(save, faseId, { agoraMs = Date.now(), 
   if ((cm.fases[faseId]?.estrelas || 0) < 3) {
     return { ok: false, motivo: 'Batalha rápida exige 3★ nesta fase.' };
   }
+  const saldo = saldoTicketsRapidaMini(save);
+  if (!saldo) return { ok: false, motivo: 'Você precisa de 1 Ticket de Batalha Rápida.' };
   const g = gastarEnergia(save, fase.energia, agoraMs);
   if (!g.ok) return g;
 
   const cap = CAPITULOS_CAMPANHA_MINI[fase.capitulo - 1];
   const farmRel = bonusFarmReliquias(save, { incluirCacador: true });
   const ouro = Math.round(ouroDaFaseMini(fase, save, 'rapida') * (1 + farmRel.ouro));
-  const xpFormacaoBase = Math.round((60 + fase.nivel * 8) * 0.5 * (1 + farmRel.xp));
+  const xpFormacaoBase = Math.round(xpVitoriaMini(fase) * (1 + farmRel.xp));
   const dropouEssencia = rng() < Math.min(1, 0.15 * (1 + farmRel.drop));
   save.recompensas = save.recompensas || { gold: 0, diamantes: 0, xp: 0 };
   save.recompensas.gold += ouro;
   const { xpFormacao, xpDomador } = creditarXpVitoriaDomador(save, xpFormacaoBase);
   creditarXpFormacao(save, xpFormacao);
   if (dropouEssencia) adicionarEssencia(save, cap.parEssencia, 'menor', 1);
+  cm.ticketsBatalhaRapida = saldo - 1;
 
   return {
     ok: true,
     rapida: true,
+    ticketsRestantes: saldo - 1,
     energiaRestante: g.atual,
     premios: { ouro, xpFormacao, xpDomador, essencia: dropouEssencia ? { par: cap.parEssencia, tamanho: 'menor', qtd: 1 } : null },
   };
