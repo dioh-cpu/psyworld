@@ -378,6 +378,7 @@ export function evoluirEstrela(save, idx, cfg = ESTRELAS_CFG) {
   const custo = custoEvoluirEstrela(estrelasDe(m, cfg), cfg);
   if (!custo) return { ok: false, motivo: 'Estrelas no máximo (30★).' };
   const tier = tierDe(m);
+  if (tier === 6) return { ok: false, motivo: 'T6 só sobe estrelas na Ficha com cópias T6 da mesma espécie.' };
   const frags = fragmentosMiticosDe(save), gold = save.recompensas?.gold || 0;
   if (frags[tier] < custo.fragmentos) return { ok: false, motivo: `Faltam Fragmentos Míticos T${tier} (${frags[tier]}/${custo.fragmentos}).` };
   if (gold < custo.gold) return { ok: false, motivo: `Falta ouro (${custo.gold}g).` };

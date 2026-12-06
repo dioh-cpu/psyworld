@@ -3,6 +3,7 @@ import { poolBanner, formacaoDe } from './regiao1-exp-regras.js';
 import { ELEMENTO_DA_ESPECIE, ESPECIES } from '../species.js';
 import { tierDe, estrelasDe } from './regiao1-progressao.js';
 import { MUTACAO_CFG, rolarMutacao, aplicarMutacao, mutacaoDe, sortearShiny } from './regiao1-mutacao-regras.js';
+import { racaDaEspecie } from './regiao1-racas.js';
 import { avancarDiariaPasse } from './regiao1-torre-estrelas-regras.js';
 
 export const FUSAO_CFG = {
@@ -19,9 +20,10 @@ export function ehExclusivoEvento(m) {
 }
 
 // Motivo para um Onírico não poder ser ingrediente, ou null se pode.
-export function motivoBloqueioIngrediente(save, m) {
+export function motivoBloqueioIngrediente(save, m, { porRaca = false } = {}) {
   if (!m) return 'Onírico inválido.';
   if (tierDe(m) > 5) return 'Oníricos acima de T5 não entram nesta fusão.';
+  if (porRaca && !racaDaEspecie(m.especie)) return 'Raça ainda não catalogada.';
   if (m.inicial || String(m.origem || '').startsWith('inicial')) return 'O Onírico inicial não entra na fusão.';
   if (ehExclusivoEvento(m)) return 'Oníricos de Halloween e do Passe não entram na fusão.';
   if (estrelasDe(m) > 1) return 'Cópias com estrelas acima de 1★ não entram na fusão.';
@@ -41,34 +43,46 @@ export function elementosEmComum(ingredientes) {
       || a.localeCompare(b, 'pt-BR'));
 }
 
-export function candidatosFusao(elemento, tier, ingredientes) {
-  const pool = poolBanner().filter((p) => [p.elemento, p.elementoSecundario, ...elementosFusao(p.especie)].includes(elemento));
+export function categoriasFusao(especie, { porRaca = false } = {}) {
+  return porRaca ? [racaDaEspecie(especie)].filter(Boolean) : elementosFusao(especie);
+}
+
+export function categoriasEmComum(ingredientes, { porRaca = false } = {}) {
+  if (!porRaca) return elementosEmComum(ingredientes);
+  const raca = racaDaEspecie(ingredientes[0]?.especie);
+  return raca && ingredientes.every((m) => racaDaEspecie(m.especie) === raca) ? [raca] : [];
+}
+
+export function candidatosFusao(categoria, tier, ingredientes, { porRaca = false } = {}) {
+  const pool = poolBanner().filter((p) => porRaca
+    ? racaDaEspecie(p.especie) === categoria
+    : [p.elemento, p.elementoSecundario, ...elementosFusao(p.especie)].includes(categoria));
   const doTier = pool.filter((p) => p.tier === tier);
   // Se o Permanente não tem aquele tier no elemento, o resultado ainda nasce no
   // tier sorteado, com espécie do elemento. Ingredientes são a última alternativa.
   const nomes = [...new Set(doTier.length ? doTier.map((p) => p.especie)
-    : pool.length ? pool.map((p) => p.especie) : ingredientes.map((m) => m.especie))];
+    : pool.length ? pool.map((p) => p.especie) : ingredientes.filter((m) => !porRaca || racaDaEspecie(m.especie) === categoria).map((m) => m.especie))];
   const novas = nomes.filter((n) => !ingredientes.some((m) => m.especie === n));
   return (novas.length ? novas : nomes).sort((a, b) => a.localeCompare(b, 'pt-BR'));
 }
 
 export const custoFusao = (tier) => FUSAO_CFG.ouroPorTier[Math.max(1, Math.min(5, Math.floor(Number(tier) || 1)))];
 
-export function planoFusao(ingredientes) {
-  const elemento = elementosEmComum(ingredientes)[0];
-  if (!elemento) return null;
+export function planoFusao(ingredientes, opcoes = {}) {
+  const categoria = categoriasEmComum(ingredientes, opcoes)[0];
+  if (!categoria) return null;
   const tierMaior = Math.max(...ingredientes.map((m) => tierDe(m)));
   const tierBase = Math.min(4, tierMaior);
-  return { elemento, tierBase, custo: custoFusao(tierMaior),
-    candidatosBase: candidatosFusao(elemento, tierBase, ingredientes),
-    candidatosT5: candidatosFusao(elemento, 5, ingredientes) };
+  return { ...(opcoes.porRaca ? { raca: categoria } : { elemento: categoria }), tierBase, custo: custoFusao(tierMaior),
+    candidatosBase: candidatosFusao(categoria, tierBase, ingredientes, opcoes),
+    candidatosT5: candidatosFusao(categoria, 5, ingredientes, opcoes) };
 }
 
-export function temIngredientesFusao(save) {
+export function temIngredientesFusao(save, opcoes = {}) {
   const porElemento = new Map();
   for (const m of save?.idle?.equipe || []) {
-    if (!m?.uid || motivoBloqueioIngrediente(save, m)) continue;
-    for (const el of elementosFusao(m.especie)) {
+    if (!m?.uid || motivoBloqueioIngrediente(save, m, opcoes)) continue;
+    for (const el of categoriasFusao(m.especie, opcoes)) {
       if (!porElemento.has(el)) porElemento.set(el, new Set());
       const ids = porElemento.get(el);
       ids.add(m.uid);
@@ -78,22 +92,23 @@ export function temIngredientesFusao(save) {
   return false;
 }
 
-export function fundir(save, uids, rng = Math.random, agoraMs = Date.now()) {
+export function fundir(save, uids, rng = Math.random, agoraMs = Date.now(), opcoes = {}) {
   const idle = save?.idle;
   const equipe = idle?.equipe || [];
   const lista = [...new Set(Array.isArray(uids) ? uids : [])];
   if (lista.length !== FUSAO_CFG.copias || uids.length !== FUSAO_CFG.copias || lista.some((uid) => !uid)) return { ok: false, motivo: `Escolha exatamente ${FUSAO_CFG.copias} cópias.` };
   const ingredientes = lista.map((u) => equipe.find((m) => m.uid === u));
   if (ingredientes.some((m) => !m)) return { ok: false, motivo: 'Uma das cópias não está mais na coleção.' };
-  for (const m of ingredientes) { const motivo = motivoBloqueioIngrediente(save, m); if (motivo) return { ok: false, motivo }; }
-  const plano = planoFusao(ingredientes);
-  if (!plano) return { ok: false, motivo: 'Os 4 Oníricos precisam ter um elemento em comum.' };
-  const { custo, elemento } = plano;
+  for (const m of ingredientes) { const motivo = motivoBloqueioIngrediente(save, m, opcoes); if (motivo) return { ok: false, motivo }; }
+  const plano = planoFusao(ingredientes, opcoes);
+  if (!plano) return { ok: false, motivo: opcoes.porRaca ? 'Os 4 Oníricos precisam ser da mesma raça.' : 'Os 4 Oníricos precisam ter um elemento em comum.' };
+  const { custo } = plano;
   if ((save.recompensas?.gold || 0) < custo) return { ok: false, motivo: `Falta ouro (${custo.toLocaleString('pt-BR')}).` };
 
   const t5 = rng() < FUSAO_CFG.chanceT5;
   const tier = t5 ? 5 : plano.tierBase;
   const candidatos = t5 ? plano.candidatosT5 : plano.candidatosBase;
+  if (!candidatos.length) return { ok: false, motivo: 'Nenhum resultado catalogado para esta fusão.' };
   const sorteada = candidatos[Math.min(candidatos.length - 1, Math.floor(rng() * candidatos.length))];
   const repetiu = ingredientes.some((m) => m.especie === sorteada);
   const shiny = sortearShiny('fusaoRepetida', rng);
@@ -115,5 +130,5 @@ export function fundir(save, uids, rng = Math.random, agoraMs = Date.now()) {
   idle.equipe.push(novo);
 
   avancarDiariaPasse(idle, 'fusao', 1);
-  return { ok: true, custo, elemento, consumidos: lista, onirico: novo, repetiu, mutacao: mutacaoDe(novo), shiny: novo.shiny === true, candidatos };
+  return { ok: true, custo, ...(opcoes.porRaca ? { raca: plano.raca } : { elemento: plano.elemento }), consumidos: lista, onirico: novo, repetiu, mutacao: mutacaoDe(novo), shiny: novo.shiny === true, candidatos };
 }

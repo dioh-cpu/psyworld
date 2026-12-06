@@ -1,0 +1,117 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { ELEMENTO_DA_ESPECIE, ESPECIES } from '../species.js';
+import { racaDaEspecie, fusaoPorRacaEmTeste } from './regiao1-racas.js';
+import { fundir, planoFusao, temIngredientesFusao } from './regiao1-fusao-regras.js';
+import { preverSubirEstrela, subirEstrela } from './regiao1-criacao-regras.js';
+import { evoluirEstrela } from './regiao1-progressao.js';
+import { renderFusao, tratarCliqueTorreEstrelas } from './regiao1-torre-estrelas-ui.js';
+
+const copia = (especie, tier, uid, estrelas = 1) => ({ especie, tier, uid, estrelas, nivel: 1 });
+const saveCom = (...equipe) => ({
+  idle: { equipe, formacao: [null, null, null, null], fragmentosMiticos: { 5: 300, 6: 300 } },
+  recompensas: { gold: 5000000 },
+});
+const emRacas = { porRaca: true };
+const urlLab = 'https://dioh-cpu.github.io/psyworld/confusion/web/teste-quarteirao/regiao1.html';
+
+test('raças explícitas não alteram atributos elementais nem se inferem deles', () => {
+  for (const n of ['Sementil','Brotavel','Florivel','Brasinha','Ignavor','Ignaraz','Gotalume','Vaelith','Vaelirion']) {
+    assert.equal(racaDaEspecie(n), 'fauna');
+  }
+  assert.equal(racaDaEspecie('Nebulimperatriz'), 'fada');
+  assert.equal(racaDaEspecie('Dracotiran'), 'dinossauro');
+  assert.equal(racaDaEspecie('Escamadon'), 'dinossauro');
+  assert.equal(ESPECIES.Vaelirion.elementoSecundario, 'dragao');
+  assert.equal(ELEMENTO_DA_ESPECIE.Vaelirion, 'agua');
+  assert.equal(racaDaEspecie('Abyssar'), null);
+  assert.equal(racaDaEspecie('toString'), null);
+});
+
+test('prévia somente na partida descartável da Lab', () => {
+  assert.equal(fusaoPorRacaEmTeste(new URL(urlLab+'?testeLocal=1&fusaoRacas=1')), true);
+  for (const url of [urlLab, urlLab+'?fusaoRacas=1', urlLab+'?testeLocal=1',
+    'https://dioh-cpu.github.io.example.invalid/psyworld/confusion/web/teste-quarteirao/regiao1.html?testeLocal=1&fusaoRacas=1',
+    'https://cwdp-lake.vercel.app/jogar?testeLocal=1&fusaoRacas=1']) {
+    assert.equal(fusaoPorRacaEmTeste(new URL(url)), false);
+  }
+});
+
+test('fusões por raça atravessam elementos, mas não misturam raças', () => {
+  const eq = [copia('Sementil', 1, 'a'), copia('Brasinha', 1, 'b'), copia('Gotalume', 1, 'c'), copia('Vaelith', 1, 'd')];
+  const s = saveCom(copia('Ignavor', 1, 'ativo'), ...eq);
+  s.idle.formacao[0] = 'ativo';
+  assert.equal(planoFusao(eq), null);
+  assert.equal(temIngredientesFusao(s, emRacas), true);
+  assert.equal(planoFusao(eq, emRacas).raca, 'fauna');
+  assert.equal(planoFusao([...eq.slice(0,3), copia('Tiranox',5,'e')], emRacas), null);
+  const antes = structuredClone(s);
+  assert.equal(fundir(s, ['a','b','c','d'], () => 0.5, 1).ok, false);
+  assert.deepEqual(s, antes);
+  const r = fundir(s, ['a','b','c','d'], () => 0.5, 1, emRacas);
+  assert.equal(r.ok, true);
+  assert.equal(r.raca, 'fauna');
+  assert.ok(r.candidatos.every((especie) => racaDaEspecie(especie) === 'fauna'));
+  assert.equal(r.onirico.tier, 1);
+  assert.equal(s.recompensas.gold, antes.recompensas.gold - r.custo);
+  assert.deepEqual(s.idle.equipe.map((m)=>m.uid), ['ativo', r.onirico.uid]);
+});
+
+test('prévia mostra filtro Raça e permite revisão de ingredientes de elementos diferentes', (t) => {
+  const original = Object.getOwnPropertyDescriptor(globalThis, 'location');
+  t.after(() => original ? Object.defineProperty(globalThis, 'location', original) : delete globalThis.location);
+  globalThis.location = new URL(urlLab+'?testeLocal=1&fusaoRacas=1');
+  const s = saveCom(...[
+    ['Ignavor','ativo'], ['Sementil','a'], ['Brasinha','b'], ['Gotalume','c'], ['Vaelith','d'], ['Tiranox','e'], ['Abyssar','f'],
+  ].map(([n,u])=>copia(n,1,u)));
+  s.idle.formacao[0]='ativo';
+  const st={};
+  const ctx = { save:s, st, render() {}, mostrarToast() {} };
+  for(const uid of ['a','b','c','d']) tratarCliqueTorreEstrelas({fusItem:uid}, ctx);
+  assert.deepEqual(st.fusIds, ['a','b','c','d']);
+  const html=renderFusao(s, st);
+  assert.match(html, /data-fus-filtro="raca"/);
+  assert.match(html, /Resultados possíveis · Fauna/);
+  assert.match(html, /Raça ainda não catalogada/);
+  assert.match(html, /Raça diferente dos espaços preenchidos/);
+  assert.doesNotMatch(html, /data-fus-filtro="elemento"/);
+});
+
+test('T6 exige uma cópia T6 desde 1★ e não gasta fragmentos nem ouro', () => {
+  const s = saveCom(copia('Nebulimperatriz',6,'principal'), copia('Nebulimperatriz',5,'tier5'), copia('T6 diferente',6,'outra'));
+  const antes = structuredClone(s);
+  assert.equal(evoluirEstrela(s,0).ok, false);
+  assert.equal(subirEstrela(s,0).ok, false);
+  assert.deepEqual(s,antes);
+  s.idle.equipe.push(copia('Nebulimperatriz',6,'copia'));
+  assert.equal(preverSubirEstrela(s.idle.equipe, 0,[1]).ok,false);
+  assert.equal(preverSubirEstrela(s.idle.equipe, 0,[2]).ok,false);
+  assert.equal(subirEstrela(s,0).para,2);
+  assert.deepEqual(s.idle.equipe.map((m)=>m.uid), ['principal','tier5','outra']);
+  assert.deepEqual(s.idle.fragmentosMiticos,antes.idle.fragmentosMiticos);
+  assert.deepEqual(s.recompensas,antes.recompensas);
+});
+
+test('T6 não consome cópia equipada, em formação ou com UID da unidade principal', () => {
+  const s = saveCom(copia('Nebulimperatriz',6,'principal'), copia('Nebulimperatriz',6,'principal'),
+    copia('Nebulimperatriz',6,'equipe'), copia('Nebulimperatriz',6,'reliquia'));
+  s.idle.formacao[0]='equipe';
+  s.idle.reliquias={equipadas:{reliquia:{anel:'peca'}}};
+  const antes = structuredClone(s);
+  assert.equal(subirEstrela(s,0).ok,false);
+  assert.equal(subirEstrela(s,0,[2]).ok,false);
+  assert.equal(subirEstrela(s,0,[3]).ok,false);
+  assert.deepEqual(s,antes);
+});
+
+test('T6 mantém quantidade antiga de degraus definidos e bloqueia os sem custo', () => {
+  const s = saveCom(copia('Nebulimperatriz',6,'principal',6), copia('Nebulimperatriz',6,'uma'));
+  assert.equal(subirEstrela(s,0).ok,false);
+  s.idle.equipe.push(copia('Nebulimperatriz',6,'duas'));
+  assert.equal(subirEstrela(s,0).consumidas.length,2);
+  s.idle.equipe[0].estrelas=12;
+  assert.equal(subirEstrela(s,0).ok,false);
+  assert.equal(s.idle.equipe[0].estrelas,12);
+  const legado=saveCom(copia('Gotalume',4,'legado',1));
+  assert.equal(subirEstrela(legado,0).para,2);
+});
