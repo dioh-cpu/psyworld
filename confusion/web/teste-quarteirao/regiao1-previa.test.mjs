@@ -291,13 +291,17 @@ test('Integração descanso-v1 e invocacao-v1 (PR #68): artes presentes em disco
   assert.equal(exp.includes('capas/adventurer.webp'), true);
   assert.equal(hw.includes('feedback-rodada/eventos/banner-halloween.png'), true);
   assert.equal(exp.includes('feedback-rodada/eventos/banner-${id}.png'), true);
-  for (const id of ['semanal', 'quinzenal', 'mensal', 'halloween']) {
-    assert.equal(exp.includes(`data-cadencia-banner="${id}"`), true, `Arte de cadência ausente no Banner: ${id}`);
-  }
   assert.equal(hw.includes('capas/halloween.webp'), true);
   // Sem banners inventados (Elementais/Quinzenal/Mensal genérico fora das edições reais)
   assert.equal(exp.includes('miniaturas/quinzenal.webp'), false);
   assert.equal(exp.includes('miniaturas/elementais.webp'), false);
   assert.equal(hw.includes('miniaturas/quinzenal.webp'), false);
   assert.equal(hw.includes('miniaturas/elementais.webp'), false);
+});
+
+test('Invocação não exibe edições aposentadas e o prêmio usa a vitrine atual', () => {
+  const exp = fs.readFileSync(path.join(DIR, 'regiao1-expansao.js'), 'utf8');
+  assert.doesNotMatch(exp, /data-cadencia-banner="(?:quinzenal|mensal)"|T5 previsto:|Mensal · Passe/);
+  assert.match(exp, /inv-adventurer-tutorial/);
+  assert.match(exp, /renderVitrineAdventurer\(\{[^}]+invocacaoTutorial/);
 });

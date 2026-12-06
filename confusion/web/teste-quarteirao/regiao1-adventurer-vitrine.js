@@ -1,5 +1,6 @@
 import { NOME_ELEMENTO } from '../core.js';
 import { CATALOGO_BANNERS, CHANCES_BANNER_PERMANENTE_PCT, GARANTIAS_BANNER, T5_BANNER } from './regiao1-exp-regras.js';
+import { setaTutorial } from './regiao1-tutoriais-modos.js';
 import { rotuloChanceBrilhanteBanner } from './regiao1-banner-chances.js';
 
 const ARTE = '../../../assets/confusion/interface/invocacao-adventurer/';
@@ -19,7 +20,7 @@ const esc = (s) => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','
 
 // Obtem nomes, tiers, valores e disponibilidade da conta e das regras atuais.
 // Não sorteia nem modifica o save. Ações continuam no delegador do Refúgio.
-export function renderVitrineAdventurer({ pool, progresso, saldoGratis, verCapa, capa }) {
+export function renderVitrineAdventurer({ pool, progresso, saldoGratis, verCapa, capa, invocacaoTutorial = false }) {
   const livres = Math.max(0, Number(saldoGratis) || 0);
   const disponiveis = livres + Math.max(0, Number(progresso.tickets) || 0);
   const retratos = T5_BANNER.flatMap((especie) => {
@@ -43,13 +44,17 @@ export function renderVitrineAdventurer({ pool, progresso, saldoGratis, verCapa,
       ${verCapa ? `<img class="adv-capa" alt="Capa do Banner Permanente Adventurer" src="${esc(capa)}">` : `<ul class="adv-elenco" aria-label="Destaques do Permanente">${retratos}</ul>`}
     </div>
     <div class="adv-controles">
+      ${invocacaoTutorial ? `<section class="adv-painel adv-premio" aria-label="Tutorial de invocação">
+        <div><span class="adv-chapeu">Primeira vitória · Mini 1-1</span><h4>10 invocações de presente</h4></div>
+        <button type="button" class="btn-pri" data-invocar="10" data-invocar-premio="11" ${setaTutorial()}>Invocar ×10 grátis</button>
+      </section>` : ''}
       <section class="adv-painel" aria-label="Chances e garantias">
         <span class="adv-chapeu">Regras do Permanente</span>
         <h4>Chances por invocação</h4><ul class="adv-chances">${rows}</ul>
         <div class="adv-garantias" aria-label="Invocações restantes até a garantia">${garantias}<span class="adv-chip">Total: <b>${fmt(progresso.pulls || 0)}</b></span></div>
         <p class="adv-brilhante" data-inv-chance-brilhante>✦ Brilhante: ${esc(rotuloChanceBrilhanteBanner())}</p>
       </section>
-      <section class="adv-painel adv-compra" aria-label="Tickets permanentes"><div>
+      ${invocacaoTutorial ? '' : `<section class="adv-painel adv-compra" aria-label="Tickets permanentes"><div>
         <span class="adv-chapeu">Ticket permanente</span><h4>${fmt(CATALOGO_BANNERS.permanente.custoUnitario)} diamantes por ticket</h4>
         <p>Escolha de 1 a 10 na compra.</p></div><button type="button" class="btn-sec" data-inv-comprar-ticket="1">Comprar tickets</button>
       </section>
@@ -57,7 +62,7 @@ export function renderVitrineAdventurer({ pool, progresso, saldoGratis, verCapa,
         <button type="button" class="btn-sec" data-invocar="1" ${disponiveis < 1 ? 'disabled' : ''}>Invocar ×1${livres >= 1 ? ' (grátis)' : ''}</button>
         <button type="button" class="btn-pri" data-invocar="10" ${disponiveis < 10 ? 'disabled' : ''}>Invocar ×10${livres >= 10 ? ' (grátis)' : ''}</button>
       </div>
-      <p class="adv-rodape">Usa invocações grátis ou tickets disponíveis.</p>
+      <p class="adv-rodape">Usa invocações grátis ou tickets disponíveis.</p>`}
     </div>
   </section>`;
 }
@@ -122,6 +127,14 @@ export const CSS_ADVENTURER = `
   #modal-exp .adv-garantias{display:flex;gap:4px;flex-wrap:wrap;border-top:1px solid #b2c3db3d;padding-top:6px;margin-top:7px}
   #modal-exp .adv-chip{background:#102034;color:#e9eef8;border:1px solid #a3c2d052;padding:2px 5px;border-radius:5px;font-size:clamp(10px,1.1vw,13px)}
   #modal-exp .adv-brilhante{margin:6px 0 0;color:#f1d8ff;font-size:clamp(11px,1.1vw,14px)}
+  #modal-exp .adv-premio{display:flex;align-items:center;justify-content:space-between;gap:8px;border-color:#e3c36e}
+  #modal-exp .adv-premio h4{margin:2px 0}
+  #modal-exp .adv-premio .btn-pri{flex-shrink:0}
+  #modal-exp .inv-adventurer-tutorial .adv-vitrine{align-items:start}
+  @media(orientation:landscape) and (min-width:520px) and (max-width:599px) {
+    #modal-exp .inv-adventurer-tutorial .adv-vitrine{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+    #modal-exp .inv-adventurer-tutorial .adv-premio{flex-wrap:wrap}
+  }
   #modal-exp .adv-compra{display:flex;justify-content:space-between;align-items:center;gap:5px}
   #modal-exp .adv-compra h4{font-size:clamp(13px,1.6vw,21px);margin:1px 0}
   #modal-exp .adv-compra p,#modal-exp .adv-rodape{margin:0;color:#d7e4f0;font-size:clamp(10px,1.03vw,13px)}

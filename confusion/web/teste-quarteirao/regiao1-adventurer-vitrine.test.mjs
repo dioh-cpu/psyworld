@@ -32,3 +32,12 @@ test('compra, capa e invocação mantêm os nomes de ações e a disponibilidade
   assert.match(capa, /src="cape\.webp\?q=1&amp;v=2"/);
   assert.doesNotMatch(capa,/class="adv-card"/);
 });
+
+test('prêmio da Mini 1-1 usa a vitrine atual e só oferece os dez grátis', () => {
+  const html = render({ invocacaoTutorial: true, progresso: { tickets: 10 }, saldoGratis: 10 });
+  assert.match(html, /class="adv-vitrine"/);
+  assert.match(html, /Primeira vitória · Mini 1-1/);
+  assert.match(html, /data-invocar="10" data-invocar-premio="11" data-cw-tut-alvo/);
+  assert.equal([...html.matchAll(/data-invocar=/g)].length, 1);
+  assert.doesNotMatch(html, /data-inv-comprar-ticket/);
+});
