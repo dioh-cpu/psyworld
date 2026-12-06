@@ -491,13 +491,13 @@ export function concluirAndarTorreElemental(save, torreId, andar, resultado = { 
   const t = torresDe(save);
   if (batalhaId && t.batalhasPagas[batalhaId]) return { ok: true, jaPago: true, venceu: false, premios: {} };
 
-  const xpBase = xpAndarTorre(andar);
   const venceu = Boolean(resultado?.venceu || resultado?.fim === 'vitoria');
   if (!venceu) {
-    const xpDerrota = creditarXpFormacaoTorre(save, Math.round(xpBase * 0.3));
     if (batalhaId) marcarBatalhaTorrePaga(t, batalhaId);
-    return { ok: true, jaPago: false, venceu: false, premios: { xpFormacao: xpDerrota } };
+    return { ok: true, jaPago: false, venceu: false, premios: { xpFormacao: 0 } };
   }
+
+  const xpBase = xpAndarTorre(andar);
 
   const est = (t.elementais[torreId] ||= { maiorAndar: 0, pagas: {} });
   est.maiorAndar = Math.max(est.maiorAndar || 0, andar);
@@ -654,13 +654,13 @@ export function concluirAndarTorreUnica(save, torreId, andar, resultado = { venc
     return { ok: false, limiteDiario: true, motivo: 'Andar já concluído hoje (use 1 Ticket da torre para repetir).' };
   }
 
-  const xpBase = xpAndarTorre(andar);
   const venceu = Boolean(resultado?.venceu || resultado?.fim === 'vitoria');
   if (!venceu) {
-    const xpDerrota = creditarXpFormacaoTorre(save, Math.round(xpBase * 0.3));
     if (batalhaId) marcarBatalhaTorrePaga(t, batalhaId);
-    return { ok: true, jaPago: false, venceu: false, premios: { xpFormacao: xpDerrota } };
+    return { ok: true, jaPago: false, venceu: false, premios: { xpFormacao: 0 } };
   }
+
+  const xpBase = xpAndarTorre(andar);
 
   const dia = Math.floor(agoraMs / TORRES_CFG.diaMs);
   const estUnica = (t.unicas[torreId] ||= { maiorAndar: 0, pagas: {} });

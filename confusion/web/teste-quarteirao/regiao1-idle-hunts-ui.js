@@ -6,7 +6,7 @@ import { criarRngHunt, restaurarCombateHunt, temSessaoHuntSalva, VERSAO_SESSAO_H
 import { ARTE_DA_ESPECIE } from '../species.js';
 import { arteDoIndividuo } from './regiao1-halloween-dados.js';
 import { creditarMateriaisPatrulha, membrosFormacao } from './regiao1-exp-regras.js';
-import { garantirEstadoIdle } from './regiao1-idle.js';
+import { garantirEstadoIdle, avancarDiaria } from './regiao1-idle.js';
 import { TEXTO_MATERIAIS_PATRULHA } from './regiao1-exp-dados.js';
 import {
   CAPITULOS_IDLE_HUNTS,
@@ -295,8 +295,9 @@ export function iniciarIdleHunts({
       aliados, save, inicio: s.inicio, continuacaoHunt,
       aoAbater: () => {
         if (!valido()) return;
+        const missao = avancarDiaria(save.idle, 'abates');
         const ganhos = creditarMateriaisPatrulha(save);
-        sujo ||= Object.keys(ganhos).length > 0;
+        sujo ||= missao || Object.keys(ganhos).length > 0;
       },
       autoContinuar: (b) => Boolean(b.fim) && !tela.minimizada(),
       aoVencer: (numero, resumo) => {

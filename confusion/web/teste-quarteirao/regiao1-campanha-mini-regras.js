@@ -889,18 +889,18 @@ function pocaoMediaOuPequenaMini(capitulo) {
 }
 
 // Um drop adicional por vitória jogada, inclusive na repetição. Os
-// percentuais somam 25%; o restante não concede poção.
-export function chancesPocaoVitoriaMini(fase) {
+// percentuais base somam 25%. O bônus de raros eleva só Média/Grande.
+export function chancesPocaoVitoriaMini(fase, dropRaroExtra = 0) {
   if (!fase) return {};
   const especial = fase.tipo !== 'normal';
   const media = fase.capitulo >= CAPITULO_POCAO_MEDIA_MINI ? (especial ? 8 : 5) : 0;
   const grande = fase.capitulo >= CAPITULO_POCAO_GRANDE_MINI ? (especial ? 4 : 2) : 0;
-  return { pocao_xp_p: 25 - media - grande, pocao_xp_m: media, pocao_xp_g: grande };
+  return { pocao_xp_p: 25 - media - grande, pocao_xp_m: media * (1 + dropRaroExtra), pocao_xp_g: grande * (1 + dropRaroExtra) };
 }
 
-export function sortearPocaoVitoriaMini(fase, rng = Math.random) {
+export function sortearPocaoVitoriaMini(fase, rng = Math.random, dropRaroExtra = 0) {
   let prob = rng() * 100;
-  for (const [id, chance] of Object.entries(chancesPocaoVitoriaMini(fase))) {
+  for (const [id, chance] of Object.entries(chancesPocaoVitoriaMini(fase, dropRaroExtra))) {
     if (prob < chance) return id;
     prob -= chance;
   }
@@ -1023,7 +1023,7 @@ export function concluirFaseCampanhaMini(save, faseId, batalhaOuResumo, { batalh
   // Uma rolagem por vitória jogada, adicional às recompensas garantidas.
   const chanceReliquia = rng() / (1 + farmRel.drop);
   const liberaIncomum = fase.capitulo > 1 || fase.numero >= 5;
-  const raridade = chanceReliquia < 0.5 ? 'comum' : liberaIncomum && chanceReliquia < 0.7 ? 'incomum' : null;
+  const raridade = chanceReliquia < 0.5 ? 'comum' : liberaIncomum && chanceReliquia < 0.7 + 0.2 * farmRel.dropRaroExtra ? 'incomum' : null;
   if (raridade) {
     // Sorteia entre os elementos distintos de todas as ondas, sem pesar espécies repetidas.
     const inimigos = fase.ondas?.length ? fase.ondas.flat() : (fase.inimigos || []);
@@ -1049,7 +1049,7 @@ export function concluirFaseCampanhaMini(save, faseId, batalhaOuResumo, { batalh
   // Rola depois dos prêmios existentes para não mudar as chances de ovos,
   // relíquias ou doces. Batalha rápida usa outra função e não passa por aqui.
   if (!previa) {
-    const pocaoExtra = sortearPocaoVitoriaMini(fase, rng);
+    const pocaoExtra = sortearPocaoVitoriaMini(fase, rng, farmRel.dropRaroExtra);
     if (pocaoExtra) {
       darPocao(save, pocaoExtra, 1);
       premios.pocoes[pocaoExtra] = (premios.pocoes[pocaoExtra] || 0) + 1;
@@ -1115,7 +1115,7 @@ export function concederDropsRepeticaoMini(
 
   const chanceReliquia = rng() / (1 + farmRel.drop);
   const liberaIncomum = fase.capitulo > 1 || fase.numero >= 5;
-  const raridade = chanceReliquia < 0.5 ? 'comum' : liberaIncomum && chanceReliquia < 0.7 ? 'incomum' : null;
+  const raridade = chanceReliquia < 0.5 ? 'comum' : liberaIncomum && chanceReliquia < 0.7 + 0.2 * farmRel.dropRaroExtra ? 'incomum' : null;
   if (raridade) {
     const inimigos = fase.ondas?.length ? fase.ondas.flat() : (fase.inimigos || []);
     const elementos = [...new Set(inimigos.map(elementoReliquiaDoEncontroMini).filter(Boolean))];
@@ -1136,7 +1136,7 @@ export function concederDropsRepeticaoMini(
 
   premiarOvosBrilhantesDaVitoria(save, resumoSemOvosDeVisitasMini(batalhaOuResumo, visitas), premios, { batalhaId, rng, agoraMs });
   if (!previa) {
-    const pocaoExtra = sortearPocaoVitoriaMini(fase, rng);
+    const pocaoExtra = sortearPocaoVitoriaMini(fase, rng, farmRel.dropRaroExtra);
     if (pocaoExtra) {
       darPocao(save, pocaoExtra, 1);
       premios.pocoes[pocaoExtra] = (premios.pocoes[pocaoExtra] || 0) + 1;

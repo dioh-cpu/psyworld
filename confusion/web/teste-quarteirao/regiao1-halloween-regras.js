@@ -318,7 +318,7 @@ export function iniciarAndarHW(save, dif, n) {
   return { ok: true, andar: andar(dif, n), gastouTicket: false, ticketsRestantes: saldoTicketRapidaHalloween(save) };
 }
 
-export const xpAndarHalloween = (nivel, venceu = true) => Math.round((40 + 12 * nivel) * (venceu ? 1 : 0.3));
+export const xpAndarHalloween = (nivel, venceu = true) => venceu ? Math.round(40 + 12 * nivel) : 0;
 
 export function batalhaRapidaHalloween(save, dif, n, { rng = Math.random, agora = new Date(), acaoId = null } = {}) {
   if (!halloweenCapitulo8Concluido(save)) return { ok: false, motivo: 'Conclua o capítulo 8 da Campanha Mini para liberar a Torre de Halloween.' };

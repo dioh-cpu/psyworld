@@ -47,7 +47,7 @@ import {
   aplicarGanhoOffline,
   liquidarPeriodoIdle,
   resgatarDiaria,
-  trocarMissaoDiaria,
+  infoReputacaoDiaria, resgatarMarcoDiario,
   resgatarLoginDiario,
   resgatarTudoPasse,
   comprarNivelPasse,
@@ -1637,6 +1637,7 @@ export function criarControladorIdleUI(ctx) {
   function fecharLogin7dParaTrilha() {
     const p = $('painel-login-7d');
     if (p) p.style.display = 'none';
+    abrirTemporada(true);
     const trilhaEl = $('temp-trilha');
     if (trilhaEl) trilhaEl.scrollLeft = trilhaScrollSalvo;
   }
@@ -1685,43 +1686,49 @@ export function criarControladorIdleUI(ctx) {
     }
     renderizarTrilhaPasse(save);
 
+    const reputacao = infoReputacaoDiaria(idle);
     $('temp-diarias').innerHTML = `
-      <div class="sub" style="margin-bottom:6px">Trocas (reroll) restantes hoje: <b>${idle.diarias.rerollsRestantes}</b></div>
+      ${reputacao ? `<section aria-label="Reputação diária" class="reputacao-diaria">
+        <b>Reputação diária · ${reputacao.pontos}/100</b>
+        <progress aria-label="Pontos de reputação diária" max="100" value="${reputacao.pontos}"></progress>
+        <p class="sub">Conclua 5 atividades à sua escolha. Cada uma vale 20 pontos; não é preciso fazer todas.</p>
+        <div class="reputacao-marcos">${reputacao.marcos.map(m =>
+          `<button type="button" class="${m.pronto && !m.resgatado ? 'btn-pri' : 'btn-sec'}" data-marco-diario="${m.meta}" aria-label="${m.resgatado ? 'Resgatado' : 'Resgatar'} marco diário de ${m.meta} pontos" ${!m.pronto || m.resgatado ? 'disabled' : ''}>${m.resgatado ? '✓' : '🎁'} ${m.meta}<small>${escMochila(m.gold)} Ouro · ${escMochila(m.xpPasse)} XP</small></button>`
+        ).join('')}</div>
+      </section>` : '<p class="sub">O progresso e os prêmios de hoje foram mantidos. A trilha de Reputação começa na próxima virada diária.</p>'}
       ${idle.diarias.itens.map((m) => `
         <div class="card-row">
           <div>
-            <b>${m.titulo}</b> (${m.progresso}/${m.meta})
-            <div class="sub">Recompensa: +${m.gold}g · +${m.xpPasse} XP Passe</div>
+            <b>${escMochila(m.titulo)}</b> (${escMochila(m.progresso)}/${m.meta})
+            <div class="sub">${reputacao ? '+20 pontos de reputação' : `Recompensa: +${escMochila(m.gold)}g · +${escMochila(m.xpPasse)} XP Passe`}</div>
           </div>
           <div style="display:flex;gap:5px">
-            ${!m.resgatada && m.progresso >= m.meta
-              ? `<button class="btn-pri" style="padding:4px 9px;font-size:11px" data-resg-dm="${m.id}">Resgatar</button>`
-              : !m.resgatada
-                ? `<button class="btn-sec" style="padding:4px 8px;font-size:11px" ${m.painel ? `data-ir-painel="${m.painel}"` : `data-ir-dm="${m.mapaSugerido}"`}>${m.acaoRotulo || 'Ir caçar'}</button>
-                   <button class="btn-sec" style="padding:4px 8px;font-size:11px" data-troca-dm="${m.id}">↻ Trocar</button>`
-                : '<span class="tag" style="color:#4ade80">✓ Feita</span>'}
+            ${m.resgatada || (reputacao && m.progresso >= m.meta) ? '<span class="tag" style="color:#4ade80">✓ Feita</span>'
+              : m.progresso >= m.meta
+                ? `<button class="btn-pri" data-resg-dm="${escMochila(m.id)}">Resgatar</button>`
+                : `<button class="btn-sec" ${m.painel ? `data-ir-painel="${escMochila(m.painel)}"` : `data-ir-dm="${escMochila(m.mapaSugerido)}"`}>${escMochila(m.acaoRotulo || 'Ir caçar')}</button>`}
           </div>
         </div>
       `).join('')}
     `;
-
+    $('temp-diarias').querySelectorAll('[data-marco-diario]').forEach(b => {
+      b.onclick = () => {
+        const r = resgatarMarcoDiario(save, Number(b.dataset.marcoDiario));
+        if (!r) return;
+        ctx.mostrarToast(`+${r.gold}g · +${r.xpPasse} XP do Passe`, 2400);
+        ctx.salvar(); atualizarHudIdle(); abrirTemporada(true);
+      };
+    });
     $('temp-diarias').querySelectorAll('[data-resg-dm]').forEach((b) => {
       b.onclick = () => {
         const ok = resgatarDiaria(save, b.dataset.resgDm);
         if (ok) { ctx.mostrarToast(`+${ok.gold}g e +${ok.xpPasse} XP do Passe!`, 2400); ctx.salvar(); atualizarHudIdle(); abrirTemporada(true); }
       };
     });
-    $('temp-diarias').querySelectorAll('[data-troca-dm]').forEach((b) => {
-      b.onclick = () => {
-        const r = trocarMissaoDiaria(save, b.dataset.trocaDm);
-        ctx.mostrarToast(r.ok ? `Nova missão: ${r.nova.titulo}` : r.motivo, 2200);
-        ctx.salvar();
-        abrirTemporada(true);
-      };
-    });
     $('temp-diarias').querySelectorAll('[data-ir-painel]').forEach((b) => {
       b.onclick = () => {
         const [painel, aba] = String(b.dataset.irPainel).split(':');
+        if (painel === 'login-diario') { abrirLogin7dSobrePasse(); return; }
         fechar('modal-temporada');
         if (painel === 'idle') escolherAreaTempoReal();
         else if (painel === 'mochila-ovos') abrirMochila('ovos');
@@ -2008,6 +2015,7 @@ export function criarControladorIdleUI(ctx) {
       $('btn-mini-fazenda')?.focus();
     },
     abrirTemporada,
+    abrirDiarias: () => { abrirTemporada(); $('temp-diarias')?.scrollIntoView({ block: 'start' }); },
     abrirConfigAutoCaca,
     abrirConfig,
     abrirDiario: () => ctx.abrirDiario?.(),

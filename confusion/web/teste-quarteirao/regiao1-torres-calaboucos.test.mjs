@@ -243,6 +243,38 @@ test('Invocação do Calabouço: 1000 moedas por uma peça, sem débito se falta
   assert.equal(bolsa.bolsa.length, tamanho);
 });
 
+test('Derrota repetida nas Torres Elementais e Únicas não dá XP nem gasta vitória diária', () => {
+  for (const [id, iniciar, concluir] of [
+    ['chama', iniciarAndarTorreElemental, concluirAndarTorreElemental],
+    ['ascensao', iniciarAndarTorreUnica, concluirAndarTorreUnica],
+  ]) {
+    const s = novoSave();
+    s.idle.campanhaMini = { capitulosConcluidos: { 4: true, 10: true } };
+    s.idle.formacao = ['u0', 'u1', null, null];
+    const antes = s.idle.equipe.map(m => m.xp);
+    const recompensas = { ...s.recompensas };
+    const agoraMs = 86_400_000 * 50;
+    const naoSorteia = () => assert.fail('Derrota não sorteia');
+    for (let i = 1; i <= 3; i++) {
+      const batalhaId = `derrota-${i}`;
+      const entrada = iniciar(s, id, 1, { agoraMs, batalhaId });
+      assert.equal(entrada.ok, true);
+      assert.equal(entrada.gastouTicket, false);
+      const fim = concluir(s, id, 1, { fim: 'derrota' }, { agoraMs, batalhaId, rng: naoSorteia });
+      assert.equal(fim.venceu, false);
+      assert.equal(fim.premios.xpFormacao, 0);
+      assert.equal(concluir(s, id, 1, { fim: 'derrota' }, { agoraMs, batalhaId, rng: naoSorteia }).jaPago, true);
+    }
+    assert.deepEqual(s.idle.equipe.map(m => m.xp), antes);
+    assert.deepEqual(s.recompensas, recompensas);
+    const batalhaId = 'vitoria';
+    assert.equal(iniciar(s, id, 1, { agoraMs, batalhaId }).gastouTicket, false);
+    const fim = concluir(s, id, 1, { fim: 'vitoria' }, { agoraMs, batalhaId, rng: () => 0.99 });
+    assert.ok(fim.premios.xpFormacao > 0);
+    assert.ok(s.idle.equipe.every(m => m.xp > 0));
+  }
+});
+
 test('Fuga das Torres não credita XP, não sorteia e não muda prêmio existente', () => {
   for (const concluir of [concluirAndarTorreElemental, concluirAndarTorreUnica]) {
     const s = novoSave();

@@ -10,6 +10,7 @@ import {
   andarTorreEstrelasDesbloqueado,
   iniciarAndarTorreEstrelas,
   concluirAndarTorreEstrelas,
+  chanceFragmentoTorreEstrelas,
 } from './regiao1-torre-estrelas-regras.js';
 import { FUSAO_CFG, temIngredientesFusao, fundir, planoFusao, motivoBloqueioIngrediente, categoriasFusao, categoriasEmComum } from './regiao1-fusao-regras.js';
 import { fragmentosMiticosDe, tierDe, estrelasDe, textoEstrelas, custoEvoluirEstrela, evoluirEstrela, corEstrela } from './regiao1-progressao.js';
@@ -23,7 +24,7 @@ import { mostrarResultadoBatalha } from './regiao1-resultado-ui.js';
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const ARENA = 'assets/confusion/interface/estrategia/reinos/01/arena-chefe.webp';
 const num = (n) => Math.round(Number(n) || 0).toLocaleString('pt-BR');
-const pct = (x) => `${Math.round(x * 1000) / 10}%`.replace('.', ',');
+const pct = (x) => `${Math.round(x * 10000) / 100}%`.replace('.', ',');
 const CAIXA = 'box-sizing:border-box;border-radius:12px;padding:10px 12px;margin-bottom:8px;background:linear-gradient(145deg,rgba(31,20,43,.96),rgba(13,10,25,.96));border:1px solid rgba(243,194,122,.35);color:#fff3e7';
 const SELO_MUT = (m) => {
   const rot = rotuloMutacao(m);
@@ -60,7 +61,7 @@ export function renderTorreEstrelas(save, st) {
       <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:flex-start">
         <div style="flex:1;min-width:200px">
           <h4 style="margin:0 0 4px;color:#fde68a">${esc(torre.nome)} · Andar ${andarSel}/${torre.totalAndares}${andarDef.chefe ? ' · 👑 Chefe' : ''}</h4>
-          <div style="font-size:12px">Nível recomendado <b>${andarDef.nivel}</b> · Chance de Fragmento Mítico T${tier}: <b>${pct(andarDef.chanceFragmento)}</b> por vitória</div>
+          <div style="font-size:12px">Nível recomendado <b>${andarDef.nivel}</b> · Chance de Fragmento Mítico T${tier}: <b>${pct(chanceFragmentoTorreEstrelas(save, andarSel))}</b> por vitória</div>
           ${renderInimigosTorre(andarDef.inimigos, 1, andarTorreEstrelasDesbloqueado(save, tier, andarSel))}
         </div>
         <div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end">

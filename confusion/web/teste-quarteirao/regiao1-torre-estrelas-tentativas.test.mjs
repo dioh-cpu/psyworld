@@ -63,7 +63,7 @@ test('duas batalhas abertas com uma vaga restante não geram 11ª vitória nem r
   assert.equal(iniciarAndarTorreEstrelas(s, 1, 1, { agoraMs: agora }).ok, false);
 });
 
-test('derrota real conserva XP parcial; fuga não concede XP nem reduz tentativas', () => {
+test('derrota real e fuga não concedem XP nem reduzem tentativas', () => {
   const s = novo();
   const m = { uid: 'q1', especie: 'Brasinha', nivel: 1, xp: 0, tier: 4 };
   s.idle.equipe = [m];
@@ -71,12 +71,14 @@ test('derrota real conserva XP parcial; fuga não concede XP nem reduz tentativa
   assert.equal(concluir(s, iniciar(s, 'fuga'), { venceu: false, derrota: false }).premios.xpFormacao, 0);
   assert.equal(m.xp, 0);
   const perdeu = iniciar(s, 'derrota');
-  const xp = concluir(s, perdeu, { venceu: false, derrota: true }).premios.xpFormacao;
-  assert.ok(xp > 0);
-  assert.equal(m.xp, xp);
+  assert.equal(concluir(s, perdeu, { venceu: false, derrota: true }).premios.xpFormacao, 0);
+  assert.equal(m.xp, 0);
   assert.equal(concluir(s, perdeu, { venceu: false, derrota: true }).jaPago, true);
-  assert.equal(m.xp, xp);
+  assert.equal(m.xp, 0);
   assert.equal(restantes(s), 10);
+  assert.ok(concluir(s, iniciar(s, 'vitória')).premios.xpFormacao > 0);
+  assert.ok(m.xp > 0);
+  assert.equal(restantes(s), 9);
 });
 
 test('save antigo esgotado recupera cinco vitórias no mesmo dia sem alterar os gastos por tier', () => {

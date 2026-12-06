@@ -176,7 +176,7 @@ function renderMarcos(save) {
     <header class="mis-cabecalho"><div><small>RECOMPENSAS DE PROGRESSÃO</small><h3>Marcos de Progressão</h3>
       <div>${feitos} de ${todos.length} resgatados · ${prontos.length} disponíveis</div>
       <progress max="${todos.length || 1}" value="${feitos}" aria-label="Marcos resgatados"></progress>
-      </div><div class="mis-acoes"><button type="button" class="btn-sec" data-mis-abrir="diarias">Diárias &amp; Temporada</button>
+      </div><div class="mis-acoes"><button type="button" class="btn-sec" data-mis-abrir="diarias">Missões Diárias</button>
       ${CAMPANHA_PRINCIPAL_ATIVA ? '<button type="button" class="btn-sec" data-mis-abrir="diario">Diário Região 1</button>' : ''}
       <button type="button" class="btn-pri" data-mis-coletar-tudo="1" ${prontos.length ? '' : 'disabled'}>Coletar tudo (${prontos.length})</button></div></header>
     <div class="mis-proximo"><small>${prontos.length ? 'PRONTO PARA RESGATAR' : 'PRÓXIMO OBJETIVO'}</small>
@@ -302,7 +302,7 @@ function proximaBatalhaParalela(save, anterior, etapaAnterior) {
 export function tratarCliqueMissoes(d, contexto) {
   const { save, salvar, mostrarToast, render, tela, batalhaBloqueando, aliadosDoSave, setCapParalela, capParalela, getSave, st = {} } = contexto;
   if (d.misAbrir === 'diarias') {
-    window.regiao1?.idleUI?.abrirTemporada?.();
+    window.regiao1?.idleUI?.abrirDiarias?.();
     return true;
   }
   if (d.misAbrir === 'diario') {

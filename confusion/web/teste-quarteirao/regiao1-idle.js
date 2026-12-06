@@ -157,8 +157,16 @@ const POOL_MISSOES_DIARIAS = [
   { id: 'dm_torre_estrelas_1', titulo: 'Vencer 1 andar da Torre de Estrelas', tipo: 'torreEstrelas', meta: 1, xpPasse: 150, gold: 150, painel: 'torres:2', acaoRotulo: 'Ir à Torre' },
   { id: 'dm_invocar_10', titulo: 'Fazer 10 invocações', tipo: 'invocacao', meta: 10, xpPasse: 150, gold: 100, painel: 'oniricos:0', acaoRotulo: 'Invocar' },
 ];
-// Fixas do dia: as 4 primeiras do pool + Torre de Estrelas e invocações. A fusão entra pela troca.
-const DIARIAS_DO_DIA = ['dm_abates_15', 'dm_abates_30', 'dm_batalhas_3', 'dm_areas_5', 'dm_torre_estrelas_1', 'dm_invocar_10'];
+// Lista fixa: cinco de oito atividades completam a trilha, sem trocar missões.
+const DIARIAS_DO_DIA = [
+  { id: 'dm_login_1', titulo: 'Resgatar o Login de 7 Dias', tipo: 'login', meta: 1, painel: 'login-diario', acaoRotulo: 'Abrir Login' },
+  ...['dm_abates_15', 'dm_batalhas_3', 'dm_areas_5', 'dm_torre_estrelas_1', 'dm_boss_1']
+    .map((id) => POOL_MISSOES_DIARIAS.find((m) => m.id === id)),
+  { id: 'dm_chocar_1', titulo: 'Chocar 1 ovo', tipo: 'nascimento', meta: 1, painel: 'mochila-ovos', acaoRotulo: 'Abrir Incubadora' },
+  { id: 'dm_invocar_1', titulo: 'Invocar 1 Onírico (a grátis conta)', tipo: 'invocacao', meta: 1, painel: 'oniricos:0', acaoRotulo: 'Invocar' },
+];
+const MARCOS_DIARIOS = Object.freeze([20, 40, 60, 80, 100]);
+const RECOMPENSA_MARCO_DIARIO = Object.freeze({ gold: 144, xpPasse: 244 });
 
 export const PONTOS_POR_NIVEL = 3;
 
@@ -242,13 +250,16 @@ function gerarDiariasIniciais(agoraMs) {
   const dia = Math.floor(agoraMs / 86400000);
   return {
     dia,
-    rerollsRestantes: 3,
-    itens: DIARIAS_DO_DIA.map((id) => POOL_MISSOES_DIARIAS.find((m) => m.id === id)).map((m) => ({ ...m, progresso: 0, resgatada: false })),
+    modelo: 'reputacao',
+    marcosResgatados: {},
+    itens: DIARIAS_DO_DIA.map(({id, titulo, tipo, meta, painel, acaoRotulo}) =>
+      ({ id, titulo, tipo, meta, painel, acaoRotulo, progresso: 0, resgatada: false })),
   };
 }
 
 function migrarMissoesCaptura(diarias) {
-  if (!diarias || !Array.isArray(diarias.itens)) return;
+  if (!diarias || diarias.modelo === 'reputacao' || !Array.isArray(diarias.itens)) return;
+  delete diarias.rerollsRestantes;
   diarias.itens = diarias.itens.map((m) => {
     if (!m || m.resgatada) return m;
     const capturaLegada = m.id === 'dm_capturas_3' || m.tipo === 'capturas';
@@ -692,18 +703,22 @@ export function liquidarPeriodoIdle(save, { nivelArea = 6, especiePadrao = 'Fana
   return aplicarGanhoOffline(save, resumo, especiePadrao, agoraMs, rng);
 }
 
-// ---- Missões Diárias + Reroll + Passe + Login 7 Dias ----
+// ---- Missões Diárias fixas + Passe + Login 7 Dias ----
 export function avancarDiaria(idle, tipo, qtd = 1) {
-  if (!idle.diarias?.itens) return;
-  for (const m of idle.diarias.itens) {
+  let mudou = false;
+  for (const m of idle.diarias?.itens || []) {
     if (m.tipo === tipo && !m.resgatada) {
-      m.progresso = Math.min(m.meta, m.progresso + qtd);
+      const antes = Number(m.progresso) || 0;
+      m.progresso = Math.min(m.meta, antes + qtd);
+      mudou ||= m.progresso !== antes;
     }
   }
+  return mudou;
 }
 
 export function resgatarDiaria(save, id, agoraMs = Date.now()) {
   const idle = garantirEstadoIdle(save, agoraMs);
+  if (idle.diarias.modelo === 'reputacao') return null;
   const m = idle.diarias.itens.find((x) => x.id === id);
   if (!m || m.resgatada || m.progresso < m.meta) return null;
   m.resgatada = true;
@@ -712,17 +727,36 @@ export function resgatarDiaria(save, id, agoraMs = Date.now()) {
   return m;
 }
 
-export function trocarMissaoDiaria(save, id, agoraMs = Date.now()) {
+export function infoReputacaoDiaria(idle) {
+  const d = idle?.diarias;
+  if (d?.modelo !== 'reputacao') return null;
+  const concluidas = DIARIAS_DO_DIA.filter((def) => d.itens?.some(m =>
+    m.id === def.id && Number(m.progresso) >= def.meta)).length;
+  const pontos = Math.min(100, concluidas * 20);
+  return {
+    pontos,
+    marcos: MARCOS_DIARIOS.map(meta => ({
+      meta, ...RECOMPENSA_MARCO_DIARIO,
+      pronto: pontos >= meta,
+      resgatado: d.marcosResgatados?.[meta] === true,
+    })),
+  };
+}
+
+export function resgatarMarcoDiario(save, meta, agoraMs = Date.now()) {
   const idle = garantirEstadoIdle(save, agoraMs);
-  if (idle.diarias.rerollsRestantes <= 0) return { ok: false, motivo: 'Sem trocas restantes hoje.' };
-  const idx = idle.diarias.itens.findIndex((x) => x.id === id);
-  if (idx < 0 || idle.diarias.itens[idx].resgatada) return { ok: false, motivo: 'Missão indisponível para troca.' };
-  const atuais = new Set(idle.diarias.itens.map((x) => x.id));
-  const cand = POOL_MISSOES_DIARIAS.find((p) => !atuais.has(p.id));
-  if (!cand) return { ok: false, motivo: 'Sem missões alternativas.' };
-  idle.diarias.itens[idx] = { ...cand, progresso: 0, resgatada: false };
-  idle.diarias.rerollsRestantes -= 1;
-  return { ok: true, nova: idle.diarias.itens[idx] };
+  const marco = infoReputacaoDiaria(idle)?.marcos.find(m => m.meta === meta);
+  if (!marco?.pronto || marco.resgatado) return null;
+  idle.diarias.marcosResgatados ||= {};
+  idle.diarias.marcosResgatados[meta] = true;
+  save.recompensas.gold += marco.gold;
+  const xp = ganharXpPasse(idle, 'missao', marco.xpPasse, agoraMs);
+  return { gold: marco.gold, xpPasse: xp.ganho };
+}
+
+// API antiga fica inativa para não substituir nem resetar progresso em saves legados.
+export function trocarMissaoDiaria() {
+  return { ok: false, motivo: 'As missões diárias são fixas.' };
 }
 
 export function resgatarLoginDiario(save, agoraMs = Date.now()) {
@@ -731,6 +765,7 @@ export function resgatarLoginDiario(save, agoraMs = Date.now()) {
   if (info.jaColetouHoje || !info.diaDisponivel) return { ok: false, motivo: 'Login de hoje já resgatado!' };
   const item = LOGIN_7D_CATALOGO.find((x) => x.dia === info.diaDisponivel) || LOGIN_7D_CATALOGO[0];
   idle.login = { streak: item.dia, lastDay: info.hoje };
+  avancarDiaria(idle, 'login');
   if (item.tipo === 'diamantes') {
     save.recompensas.diamantes = (save.recompensas.diamantes || 0) + item.qtd;
   } else if (item.tipo === 'tickets') {

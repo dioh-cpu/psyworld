@@ -12,6 +12,11 @@ test('Torre de Halloween: vitória com avanço automático inicia o próximo and
   assert.equal(proximoAndarAutomatico(false, true, 1), null);
   assert.equal(proximoAndarAutomatico(true, true, 100), null);
 });
+test('Torre de Halloween: XP fica reservado à vitória', () => {
+  assert.equal(H.xpAndarHalloween(5, false), 0);
+  assert.equal(H.xpAndarHalloween(5, true), 100);
+  assert.equal(H.xpAndarHalloween(5), 100);
+});
 test('capítulo 8 da Mini libera só o acesso da Torre, inclusive no save com vitória histórica no chefe', () => {
   const s = novo();
   s.quests = { r1_q4: 'concluida', 'O que a maré devolveu': 'concluida' };

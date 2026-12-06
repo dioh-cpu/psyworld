@@ -1,4 +1,4 @@
-import { bonusFarmReliquias } from './regiao1-reliquias-farm.js';
+import { bonusFarmReliquias, bonusDropRaroCacador } from './regiao1-reliquias-farm.js';
 import { premiarOvosBrilhantesDaVitoria } from './regiao1-ovos-regras.js';
 // 9 Calabouços de Relíquias (13 níveis cada), raridades escalonadas, batalha rápida com todos vivos e invocação por moedas.
 // Regras 100% puras (sem DOM).
@@ -41,11 +41,28 @@ function sortearPorPesos(pesos, rolagem) {
   return entradas[entradas.length - 1][0];
 }
 
-export function sortearRaridadeCalabouco(nivel, rng = Math.random, vitoriaJogada = false) {
+// Só promove a qualidade de um drop já previsto. Nas faixas com Comum ou
+// Incomum, Rara/Épica são as melhores; no topo o bônus favorece só Épica.
+// A chance Mítica (manual) continua à parte, na taxa fixa da regra.
+export function pesosRaridadeRecompensaCalabouco(nivel, dropRaroExtra = 0) {
+  const base = pesosRaridadePorNivel(nivel);
+  if (!(dropRaroExtra > 0)) return base;
+  const melhor = rar => rar === 'epica' || (rar === 'rara' && (base.comum > 0 || base.incomum > 0));
+  const { superiores, inferiores } = Object.entries(base).reduce((totais, [rar, p]) => {
+    totais[melhor(rar) ? 'superiores' : 'inferiores'] += p;
+    return totais;
+  }, { superiores: 0, inferiores: 0 });
+  if (!superiores || !inferiores) return base;
+  const delta = Math.min(inferiores, superiores * dropRaroExtra);
+  return Object.fromEntries(Object.entries(base).map(([rar, p]) =>
+    [rar, p * (melhor(rar) ? 1 + delta / superiores : 1 - delta / inferiores)]));
+}
+
+export function sortearRaridadeCalabouco(nivel, rng = Math.random, vitoriaJogada = false, dropRaroExtra = 0) {
   const r = rng();
   const chance = vitoriaJogada ? CALABOUCOS_CFG.chanceMiticaVitoria : 0;
   if (r < chance) return 'mitica';
-  return sortearPorPesos(pesosRaridadePorNivel(nivel), (r - chance) / (1 - chance));
+  return sortearPorPesos(pesosRaridadeRecompensaCalabouco(nivel, dropRaroExtra), (r - chance) / (1 - chance));
 }
 
 export function sortearRaridadeInvocacaoReliquia(rng = Math.random) {
@@ -251,10 +268,11 @@ export function iniciarCalaboucoNivel(save, calaboucoId, nivel, { agoraMs = Date
 function sortearRecompensasCalabouco(save, cal, nivelNum, rng, vitoriaJogada = false) {
   const reliquias = [];
   const reliquiasSemVaga = {};
+  const dropRaroExtra = bonusDropRaroCacador(save);
   const sortearUma = () => {
     const elemento = cal.elementos[Math.floor(rng() * cal.elementos.length) % cal.elementos.length];
     const conjunto = cal.conjuntos[Math.floor(rng() * cal.conjuntos.length) % cal.conjuntos.length];
-    const raridade = sortearRaridadeCalabouco(nivelNum, rng, vitoriaJogada);
+    const raridade = sortearRaridadeCalabouco(nivelNum, rng, vitoriaJogada, dropRaroExtra);
     const res = concederReliquiaCampanha(save, {
       elemento,
       raridade,
