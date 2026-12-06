@@ -37,14 +37,14 @@ export const FX_HABILIDADES = {
 const CUT = { abobora: ['#c2410c', '#fde047'], vela: ['#b45309', '#fef3c7'], ecto: ['#047857', '#a7f3d0'], vitral: ['#5b21b6', '#fde68a'], sangue: ['#7f1d1d', '#ef4444'] };
 for (const [ids, c] of [[['muralha_ramas', 'pancada_abobora', 'casca_encantada'], CUT.abobora], [['procissao_luz'], CUT.vela], [['retorno_alma'], CUT.ecto], [['noite_imaculada'], CUT.vitral], [['facada', 'perseguicao', 'hora_terror'], CUT.sangue]]) for (const id of ids) FX_HABILIDADES[id].cut = c;
 // Manto Violeta do Mortálio (contrato do PR #57): clipe do Flow quando publicado; senão, coreografia violeta procedural.
-const VIOLETA = HAB.MORTALIO_VIOLETA_CFG || { id: 'manto_violeta', clip: 'assets/confusion/interface/vfx/mortalio-violeta.mp4', impactoMs: 520 };
+const VIOLETA = HAB.MORTALIO_VIOLETA_CFG;
 FX_HABILIDADES[VIOLETA.id] = { fx: 'mantoVioleta', ult: true, ms: 1750, cut: ['#5b21b6', '#ddd6fe'] };
 // Clipes do Flow, lote 1 (PR #61). impactoMs = ataque do pico de áudio do próprio clipe; chao = altura relativa do chão do efeito no
 // quadro (ancorado nos pés do alvo); escala = largura do clipe em relação ao corpo do alvo. Sem o arquivo, vale a coreografia procedural.
 const FLOW8 = 'assets/confusion/interface/vfx/flow-lote-8/';
 const FLOW = 'assets/confusion/interface/vfx/flow-lote-1/', FLOW2 = 'assets/confusion/interface/vfx/flow-lote-2/', FLOW3 = 'assets/confusion/interface/vfx/flow-lote-3/', FLOW4 = 'assets/confusion/interface/vfx/flow-lote-4/', FLOW5 = 'assets/confusion/interface/vfx/flow-lote-5/', FLOW6 = 'assets/confusion/interface/vfx/flow-lote-6/', FLOW7 = 'assets/confusion/interface/vfx/flow-lote-7/';
 export const CLIPES_FLOW = {
-  manto_violeta: { clip: `${FLOW}mortalio-violeta.mp4`, impactoMs: 1250, chao: 0.86, escala: 3.4, duracaoMs: 3000 },
+  [VIOLETA.id]: { clip: VIOLETA.clip, impactoMs: 1250, chao: 0.86, escala: 3.4, duracaoMs: 3000 },
   chama_solar: { clip: `${FLOW}cura-dourada.mp4`, impactoMs: 1200, chao: 0.86, escala: 3.0, duracaoMs: 3000 }, // Solarin: cura de um aliado (chama dourada; também é a cura de fogo)
   // impacto-ciano.mp4 é a cura de água (respingo com símbolos de cura): fica no Véu Gelado; o Arco Ciano volta à coreografia própria
   veu_gelado: { clip: `${FLOW}impacto-ciano.mp4`, impactoMs: 1250, chao: 0.88, escala: 3.0, duracaoMs: 3000 }, // Vaelith: cura do grupo (água)

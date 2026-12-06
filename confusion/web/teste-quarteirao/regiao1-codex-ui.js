@@ -1,3 +1,4 @@
+import { NOMES_NA_ORDEM_NUMERICA } from './regiao1-codex-numeros.js';
 import { NOMES_FORMAS_HW, formaExibidaDoIndividuo, formasLegadasComNome } from './regiao1-nomes-formas.js';
 import { formaEfetiva } from './regiao1-progressao.js';
 import { ehShiny } from './regiao1-mutacao-regras.js';
@@ -49,21 +50,7 @@ function elencoPublicado(agora) {
     .flatMap((t) => t.elencoT5?.length ? t.elencoT5 : [t.especieT5]));
 }
 
-// Numeração pública reservada às três linhas originais, na ordem da seleção de iniciais.
-const NUMEROS_INICIAIS = new Map([
-  'Brasinha', 'Ignavor', 'Ignaraz',
-  'Gotalume', 'Vaelith', 'Vaelirion',
-  'Sementil', 'Brotavel', 'Florivel',
-].map((nome, i) => [nome, i + 1]));
-
-function idsDoCatalogo(ordenado) {
-  const deslocados = ordenado.filter((e, i) => i < NUMEROS_INICIAIS.size && !NUMEROS_INICIAIS.has(e.nome));
-  const antigosDosIniciais = ordenado.flatMap((e, i) =>
-    i >= NUMEROS_INICIAIS.size && NUMEROS_INICIAIS.has(e.nome) ? [i + 1] : []);
-  const reassinados = new Map(deslocados.map((e, i) => [e.nome, antigosDosIniciais[i]]));
-  return new Map(ordenado.map((e, i) =>
-    [e.nome, NUMEROS_INICIAIS.get(e.nome) ?? reassinados.get(e.nome) ?? (i < NUMEROS_INICIAIS.size ? ordenado.length + i + 1 : i + 1)]));
-}
+const NUMEROS_CANONICOS = new Map(NOMES_NA_ORDEM_NUMERICA.map((nome, i) => [nome, i + 1]));
 
 export function entradasCodex(idle, agora = Date.now()) {
   const catalogo = new Map(Object.entries(ESPECIES).map(([nome, e]) => [nome, {
@@ -102,7 +89,10 @@ export function entradasCodex(idle, agora = Date.now()) {
   }
   const registros = idle?.codex?.especies || {};
   const ordenado = [...catalogo.values()].sort((a, b) => locale.compare(a.nome, b.nome));
-  const ids = idsDoCatalogo(ordenado);
+  const ids = new Map(NUMEROS_CANONICOS);
+  // Entradas inéditas não renumeram o catálogo publicado. O teste de catálogo
+  // exige reservar todo nome publicado em NOMES_NA_ORDEM_NUMERICA.
+  for (const e of ordenado) if (!ids.has(e.nome)) ids.set(e.nome, ids.size + 1);
   return ordenado.map(e => {
     const registro = Object.hasOwn(registros, e.nome) ? registros[e.nome] : null;
     const membro = primeiroPorEspecie.get(e.nome);
@@ -296,7 +286,7 @@ function cardCodex(e, indiceForma, mostrarFormas) {
   const base = atributosBaseCodex(e.nomeCanonico ? { ...e, nome:e.nomeCanonico } : e, e.formas.length ? indiceForma : null);
   const tierRetrato = e.tierRetrato ?? base?.tier;
   const corBorda = tierRetrato ? corMolduraDoTier(tierRetrato) : '';
-  const numero = String(e.id).padStart(typeof e.id === 'number' && e.id <= NUMEROS_INICIAIS.size ? 2 : 3, '0');
+  const numero = String(e.id).padStart(typeof e.id === 'number' && e.id <= 9 ? 2 : 3, '0');
   return `<article class="cx-card" data-cx-nome="${esc(e.nome)}" data-cx-estado="${e.estado}" style="--cx-cor:${el.cor}${corBorda ? `;--cx-card-tier:${corBorda}` : ''}">
     <div class="cx-arte"><span class="cx-id">#${numero}</span>
       ${e.arte ? `<img src="${raiz + esc(e.arte)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ''}
