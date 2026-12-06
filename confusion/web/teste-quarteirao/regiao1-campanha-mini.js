@@ -288,6 +288,105 @@ body.cw-mini-arena-aberta #modal-exp:has([data-refugio="1"]){display:none!import
   #modal-campanha-mini .cm-com-equipe .cm-equipe-pre ol{grid-template-columns:minmax(0,1fr)}
 }
 @media(prefers-reduced-motion:reduce){#modal-campanha-mini .cm-no.atual{animation:none}}
+/* Painel aprovado: capítulos, fases/ondas e equipe/objetivo na mesma tela. */
+#modal-campanha-mini .cm-shell:has(.cm-painel-aprovado){
+ background-image:linear-gradient(110deg,#0713206b,#07132046),url('../../../assets/confusion/interface/campanha-mini/vitrine-vale.webp')!important;
+}
+#modal-campanha-mini .cm-body:has(.cm-painel-aprovado){padding:clamp(5px,1.1vw,18px);gap:7px}
+#modal-campanha-mini .cm-painel-aprovado{
+ display:grid;grid-template-columns:minmax(99px,.39fr) minmax(0,1fr) minmax(0,1.08fr);
+ grid-template-rows:minmax(0,1fr);gap:clamp(4px,1.2vw,16px);flex:1;overflow:hidden;color:#edf4fc
+}
+#modal-campanha-mini .cm-painel-aprovado :is(.cm-ficha,.cm-rail-cap,.cm-equipe-pre,.cm-painel-objetivo), #modal-campanha-mini .cm-painel-dock{
+ background:#09182bf5;border:1px solid #62a5b9;border-radius:clamp(7px,1.2vw,17px);box-shadow:none
+}
+#modal-campanha-mini .cm-rail-cap{display:flex;flex-direction:column;min-height:0;padding:clamp(4px,1.1vw,16px);gap:5px}
+#modal-campanha-mini .cm-rail-cap h4,#modal-campanha-mini .cm-painel-titulo span,#modal-campanha-mini .cm-painel-objetivo b,#modal-campanha-mini .cm-equipe-pre h4,
+#modal-campanha-mini .cm-painel-aprovado .cm-previa-fase h5{font:800 clamp(10px,1.1vw,17px)/1.12 system-ui;color:#86e4eb;letter-spacing:.04em;text-transform:uppercase;margin:0}
+#modal-campanha-mini .cm-rail-cap>div{display:grid;align-content:start;gap:5px;overflow:auto;min-height:0}
+#modal-campanha-mini .cm-rail-cap button,#modal-campanha-mini .cm-painel-aprovado .cm-mapa-canvas button{
+ display:flex;align-items:center;gap:6px;text-align:left;min-height:44px;min-width:0;border:1px solid #5795a8;
+ border-radius:9px;padding:4px 7px;background:#11273b;color:#fff0d6;cursor:pointer
+}
+#modal-campanha-mini .cm-rail-cap button[aria-current=step],#modal-campanha-mini .cm-painel-aprovado .cm-mapa-canvas button.sel{border-color:#82f4f2;background:#175762;box-shadow:none}
+#modal-campanha-mini .cm-rail-cap button[aria-disabled=true]{opacity:.67}
+#modal-campanha-mini .cm-rail-cap button b{font:700 clamp(12px,1.65vw,26px)/1 Georgia,serif}
+#modal-campanha-mini .cm-rail-cap strong,#modal-campanha-mini .cm-rail-cap small{display:block;font-size:clamp(9px,1vw,14px);line-height:1.1}
+#modal-campanha-mini .cm-rail-cap small{color:#b1cbd9;margin-top:3px}
+#modal-campanha-mini .cm-painel-aprovado .cm-ficha{min-height:0;padding:clamp(5px,1vw,16px);gap:5px}
+#modal-campanha-mini .cm-painel-titulo{flex:none}
+#modal-campanha-mini .cm-painel-titulo h4{font:700 clamp(14px,2.1vw,32px)/1.05 Georgia,serif;color:#ffedcf;padding:3px 0}
+#modal-campanha-mini .cm-painel-titulo progress{display:block;width:100%;height:6px;accent-color:#48c0cd}
+#modal-campanha-mini .cm-painel-aprovado .cm-mapa-canvas{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;flex:none;overflow:auto;
+ min-height:0;min-width:0;max-height:clamp(48px,16vh,150px);padding:1px;border:0;background:none;box-shadow:none;border-radius:0}
+#modal-campanha-mini .cm-painel-aprovado .cm-mapa-canvas button{position:static;width:auto;height:auto;min-width:0;min-height:44px;transform:none;
+ flex-direction:column;justify-content:center;animation:none;padding:2px;font-size:clamp(9px,1vw,15px);box-shadow:none;white-space:nowrap}
+#modal-campanha-mini .cm-painel-direito{min-width:0;min-height:0;display:flex;gap:5px;flex-direction:column}
+#modal-campanha-mini .cm-painel-direito .cm-equipe-pre{flex:1;align-self:stretch;padding:clamp(5px,1vw,15px);overflow:auto}
+#modal-campanha-mini .cm-painel-direito .cm-equipe-pre li{display:grid;grid-template-columns:clamp(33px,4.6vw,68px) minmax(0,1fr) auto;
+ grid-template-rows:auto auto auto;align-items:center;justify-items:stretch;text-align:left;padding:4px 6px;background:#10273b;border-color:#509aae}
+#modal-campanha-mini .cm-painel-direito .cm-equipe-pre ol{display:grid;grid-template-columns:1fr;gap:5px}
+#modal-campanha-mini .cm-painel-direito .cm-eq-retrato{grid-row:1/4;width:100%;height:auto;max-width:none;aspect-ratio:1;
+ border-radius:50%;background:#09182b;border:1px solid #5babbd;box-sizing:border-box}
+#modal-campanha-mini .cm-painel-direito .cm-eq-texto{grid-column:2;grid-row:1;min-width:0}
+#modal-campanha-mini .cm-painel-direito .cm-eq-texto b{font:700 clamp(11px,1.65vw,24px)/1.12 Georgia,serif}
+#modal-campanha-mini .cm-painel-direito .cm-eq-vaga-label{display:none!important}
+#modal-campanha-mini .cm-painel-direito .cm-eq-tipo{grid-column:2;grid-row:2;line-height:1.1;color:#c0dfeb}
+#modal-campanha-mini .cm-painel-direito .cm-eq-tipo img.icone-elemento{width:13px;height:13px}
+#modal-campanha-mini .cm-painel-direito .cm-eq-ficha{grid-column:3;grid-row:1/4;min-height:40px;padding:3px 7px}
+#modal-campanha-mini .cm-painel-direito .cm-eq-stats{grid-column:2;grid-row:3;display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+#modal-campanha-mini :is(.cm-painel-objetivo,.cm-painel-dock){display:flex;align-items:center;justify-content:space-between;gap:4px;padding:clamp(4px,.7vw,11px)}
+#modal-campanha-mini .cm-painel-objetivo{flex-wrap:wrap}
+#modal-campanha-mini .cm-painel-objetivo .cm-acoes{display:flex!important;gap:4px;border:0;padding:0;flex-wrap:wrap;min-width:0;max-width:100%}
+#modal-campanha-mini .cm-painel-objetivo small{display:block;font-size:clamp(9px,1vw,13px)}
+#modal-campanha-mini .cm-painel-objetivo [data-cm-lutar],#modal-campanha-mini .cm-equipe-pre header [data-cm-auto-formar]{background:#146577!important;color:#f4ffff;border-color:#88e3ed;font-weight:800}
+#modal-campanha-mini .cm-painel-objetivo .cm-antes-repetir{min-height:27px;padding:3px 5px;white-space:normal;font-size:10px}
+#modal-campanha-mini .cm-painel-ondas{display:flex;gap:4px;overflow:auto;padding-bottom:3px}
+#modal-campanha-mini .cm-painel-ondas button,#modal-campanha-mini .cm-painel-dock :is(button,span){flex:none;
+ border:1px solid #528c9e;border-radius:7px;background:#132d40;color:#fff0d6;padding:3px 7px;font:700 clamp(10px,1vw,14px)/1.12 system-ui;min-height:28px}
+#modal-campanha-mini .cm-painel-ondas button[aria-pressed=true],#modal-campanha-mini .cm-painel-dock [aria-current=page]{background:#146577;border-color:#82dbe3}
+#modal-campanha-mini .cm-painel-aprovado .cm-previa-onda summary{display:none}
+#modal-campanha-mini .cm-painel-aprovado .cm-previa-inimigo{background:#142c40}
+#modal-campanha-mini .cm-painel-aprovado .cm-previa-fase{padding:4px;background:#0d2032}
+#modal-campanha-mini .cm-painel-dock{flex:none;overflow:auto}
+@media(orientation:portrait),(min-height:431px){#modal-campanha-mini .cm-rail-cap .cm-atalho-baus{display:none}}
+#modal-campanha-mini .cm-painel-dock span{display:grid;align-items:center}
+@media(orientation:landscape) and (max-height:430px){
+ #modal-campanha-mini .cm-shell:has(.cm-painel-aprovado) .cm-bau-resgates{display:none}
+ #modal-campanha-mini .cm-painel-aprovado .cm-ficha>h4{font-size:10px}
+ #modal-campanha-mini .cm-painel-aprovado .cm-rail-cap button{gap:4px;padding:3px;font-size:9px}
+ #modal-campanha-mini .cm-painel-aprovado .cm-rail-cap button small{display:none}
+ #modal-campanha-mini .cm-painel-aprovado .cm-rail-cap button.cm-atalho-baus{margin-top:auto;min-height:28px}
+ #modal-campanha-mini .cm-painel-aprovado .cm-rail-cap .cm-atalho-baus:disabled{opacity:.5}
+ #modal-campanha-mini .cm-painel-direito .cm-equipe-pre li{grid-template-columns:25px minmax(0,1fr) auto;min-height:26px;padding:1px 3px;gap:1px 4px}
+ #modal-campanha-mini .cm-painel-direito .cm-eq-ficha{min-height:24px;font-size:9px;padding:1px 3px}
+ #modal-campanha-mini .cm-painel-direito .cm-eq-texto small[data-cw-nivel-uid]{display:inline;margin-left:4px;font-size:8px}
+ #modal-campanha-mini .cm-painel-aprovado .cm-mapa-canvas{max-height:45px}
+ #modal-campanha-mini .cm-painel-aprovado .cm-mapa-canvas button{min-height:39px}
+ #modal-campanha-mini .cm-painel-aprovado .cm-previa-fase .cm-previa-inimigo{min-height:26px}
+ #modal-campanha-mini .cm-painel-direito .cm-eq-tipo{font-size:8px}
+ #modal-campanha-mini .cm-painel-direito .cm-equipe-pre ol{gap:2px}
+ #modal-campanha-mini .cm-painel-direito .cm-equipe-pre{gap:3px}
+ #modal-campanha-mini .cm-painel-direito .cm-equipe-pre header .cm-btn{padding:2px 5px}
+ #modal-campanha-mini .cm-painel-aprovado .cm-previa-fase .cm-previa-meta{font-size:9px}
+ #modal-campanha-mini .cm-shell:has(.cm-painel-aprovado) .cm-top{flex-wrap:nowrap}
+ #modal-campanha-mini .cm-shell:has(.cm-painel-aprovado) .cm-dir{flex:1 1 0;min-width:0;overflow-x:auto;flex-wrap:nowrap}
+ #modal-campanha-mini .cm-shell:has(.cm-painel-aprovado) .cm-dir>*{flex:none}
+ #modal-campanha-mini .cm-painel-aprovado{grid-template-columns:minmax(76px,.35fr) minmax(0,1fr) minmax(0,1.04fr)}
+ #modal-campanha-mini .cm-painel-direito .cm-equipe-pre li::before{content:none}
+ #modal-campanha-mini .cm-painel-direito .cm-eq-stats{display:none}
+ #modal-campanha-mini .cm-painel-titulo progress,#modal-campanha-mini .cm-painel-objetivo div:first-child small{display:none}
+ #modal-campanha-mini .cm-painel-objetivo .cm-acoes .cm-btn{min-height:35px;padding:2px 4px;font-size:9px}
+ #modal-campanha-mini .cm-painel-dock button{font-size:10px;padding-inline:4px}
+}
+@media(orientation:portrait) and (max-width:660px){
+ #modal-campanha-mini .cm-painel-aprovado{grid-template-columns:1fr;grid-template-rows:auto auto auto;flex:none;overflow:visible}
+ #modal-campanha-mini .cm-rail-cap>div{display:flex;overflow:auto}
+ #modal-campanha-mini .cm-rail-cap button{flex:0 0 91px}
+ #modal-campanha-mini .cm-painel-aprovado .cm-mapa-canvas{max-height:148px}
+ #modal-campanha-mini .cm-painel-dock{position:sticky;bottom:0;z-index:5}
+}
+
 `;
 
 function garantirEstilo() {
@@ -373,6 +472,8 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
 
   let visao = 'capitulos'; // 'capitulos' | 'mapa'
   let capAtual = 1;
+  // Disponível primeiro com a rota de prévia, para comparar com a tela atual sem tocar nos saves.
+  const painelAprovado = new URLSearchParams(location.search).get('miniLayout') !== 'antigo';
   let voltarOrigem = null;
   let faseSelId = '1-1';
   let feedbackEquipeMini = null;
@@ -448,13 +549,101 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
     inserirGuiaSecundarias();
   }
 
+  function montarPainelAprovado(save, st, fase, faseAtualId) {
+    const grid = body.querySelector('.cm-mapa-wrap');
+    if (!grid) return;
+    grid.classList.add('cm-painel-aprovado');
+    grid.classList.remove('cm-com-equipe','vale-outono','cm-mapa-denso');
+    const mapa = grid.querySelector('.cm-mapa-col');
+    const ficha = grid.querySelector('.cm-ficha');
+    const equipe = grid.querySelector('.cm-equipe-pre');
+    const fases = grid.querySelector('.cm-mapa-canvas');
+    const trilha = grid.querySelector('.cm-mapa-viewport');
+    const baus = mapa.querySelector('.cm-baus');
+    const lista = document.createElement('aside');
+    lista.className = 'cm-rail-cap';
+    lista.setAttribute('aria-label','Capítulos');
+    lista.innerHTML = `<h4>Capítulos</h4><div>
+      ${CAPITULOS_CAMPANHA_MINI.map(({capitulo,nome})=>{
+        const atual = capitulo === st.capitulo;
+        const concluido = Boolean(save.idle?.campanhaMini?.capitulosConcluidos?.[capitulo]);
+        const liberado = capitulo === 1 || concluido || Boolean(save.idle?.campanhaMini?.capitulosConcluidos?.[capitulo - 1]) || statusCapitulo(save,capitulo)?.desbloqueado;
+        return `<button type="button" data-cm-cap="${capitulo}" aria-current="${atual ? 'step' : 'false'}" aria-disabled="${!liberado}">
+          <b>${String(capitulo).padStart(2,'0')}</b><span><strong>${atual ? 'Atual' : concluido ? 'Concluído' : liberado ? 'Disponível' : 'Bloqueado'}</strong><small>${esc(nome)}</small></span></button>`;
+      }).join('')}
+    </div>`;
+    const atalhoBaus = document.createElement('button');
+    atalhoBaus.type='button';
+    atalhoBaus.className='cm-atalho-baus';
+    atalhoBaus.textContent='Coletar baús';
+    atalhoBaus.disabled=coletarBausBtn.disabled;
+    atalhoBaus.addEventListener('click',()=>coletarBausBtn.click());
+    lista.append(atalhoBaus);
+    grid.prepend(lista);
+    const cab = document.createElement('header');
+    cab.className = 'cm-painel-titulo';
+    cab.innerHTML = `<span>Capítulo ${st.capitulo}</span><h4>${esc(st.nome)}</h4>
+      <progress max="${Math.max(1,st.fasesStatus.length)}" value="${st.fasesStatus.filter(f=>f.vencida).length}" aria-label="Fases vencidas"></progress>`;
+    for (const n of fases.querySelectorAll(':scope > :not(button)')) n.remove();
+    // Mantemos exatamente os botões existentes para preservar tutorial e atalhos.
+    fases.querySelectorAll('[data-cm-fase]').forEach(n=>{n.removeAttribute('style');});
+    ficha.querySelector('.cm-ficha-scroll').before(fases);
+    ficha.prepend(cab);
+    mapa.remove();
+    ficha.querySelector('.cm-ficha-scroll').append(baus);
+    trilha.remove();
+    const ac = ficha.querySelector('.cm-acoes');
+    const auto = ac.querySelector('[data-cm-auto-formar]');
+    if (auto) {
+      auto.textContent = 'Autoformar';
+      equipe.querySelector('header').append(auto);
+    }
+    const comandos = document.createElement('div');
+    comandos.className = 'cm-painel-objetivo';
+    const obj = document.createElement('div');
+    obj.innerHTML = `<b>Objetivo</b><small>${!fase.desbloqueada ? 'Conclua a fase anterior' : fase.escondida ? 'Sobreviva a novas ondas' : 'Vença a batalha para concluir a fase'}</small>`;
+    comandos.append(obj,ac);
+    const repetir = ficha.querySelector('.cm-antes-repetir');
+    if (repetir) comandos.append(repetir);
+    const painelDireito = document.createElement('div');
+    painelDireito.className = 'cm-painel-direito';
+    equipe.before(painelDireito);
+    painelDireito.append(equipe,comandos);
+    const caixaOndas = ficha.querySelector('.cm-previa-fase');
+    const ondas = [...(caixaOndas?.querySelectorAll('.cm-previa-onda') || [])];
+    if (ondas.length) {
+      const nav = document.createElement('div');
+      nav.className = 'cm-painel-ondas';
+      nav.setAttribute('role','group');
+      nav.setAttribute('aria-label','Ondas da fase selecionada');
+      ondas.forEach((item,i)=>{
+        const sum=item.querySelector('summary'), b=document.createElement('button');
+        const qtd=sum.querySelector('span')?.textContent;
+        b.type='button'; b.textContent=`Onda ${i+1} · ${qtd}`;
+        b.setAttribute('aria-pressed',String(item.open));
+        b.addEventListener('click',()=>{ ondas.forEach((o,j)=>{o.open=j===i;}); [...nav.children].forEach((c,j)=>c.setAttribute('aria-pressed',String(j===i))); });
+        nav.appendChild(b);
+      });
+      ondas[0].before(nav);
+      const dicas=caixaOndas.querySelector('.cm-previa-dicas');
+      if (dicas) caixaOndas.append(dicas);
+    }
+    const dock = document.createElement('nav');
+    dock.className='cm-painel-dock';
+    dock.setAttribute('aria-label','Atalhos');
+    dock.innerHTML=`${[['descanso','Refúgio'],['equipe','Equipe'],['formacao','Formação'],['reliquias','Relíquias'],['missoes','Missões']].map(([id,nome])=>`<button type="button" data-cm-painel-atalho="${id}">${nome}</button>`).join('')}<span aria-current="page">Campanha Mini</span>`;
+    body.append(dock);
+    grid.querySelector(`[data-cm-fase="${CSS.escape(fase.id || faseAtualId)}"]`)?.scrollIntoView({block:'nearest',inline:'nearest'});
+    lista.querySelector('[aria-current="step"]')?.scrollIntoView({block:'nearest',inline:'nearest'});
+  }
+
   function renderMapa() {
     const save = getSave();
     const ensino = orientarPrimeiraBatalha(save, 'Selecione a fase 1-1 e toque em Lutar.');
     const st = statusCapitulo(save, capAtual);
     if (!st) { visao = 'capitulos'; renderCapitulos(); return; }
     voltarBtn.textContent = voltarOrigem ? '← Missões' : '← Capítulos';
-    titEl.textContent = `Cap. ${st.capitulo} · ${st.nome}`;
+    titEl.textContent = painelAprovado ? 'Campanha Mini' : `Cap. ${st.capitulo} · ${st.nome}`;
     const estrelasParaEscondida = st.escondidaStatus.requisitoEstrelas ?? st.estrelasMax;
     subEl.textContent = `★ ${st.estrelas}/${st.estrelasMax} · ${st.escondidaAberta ? 'Endless Zone liberada!' : `Endless Zone: ${estrelasParaEscondida}★`}`;
     atualizarRecursosTop();
@@ -573,8 +762,9 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
           <button class="cm-btn pri full" data-cm-lutar="${faseSel.id}" ${faseSel.desbloqueada ? '' : 'disabled'}>${faseSel.escondida ? `⚔️ Entrar na onda ${faseSel.endless.inicio}` : "⚔️ Lutar"}</button>
         </div>
       </div>
-      ${renderEquipePreviaMini(slots, feedback, save)}
+      ${renderEquipePreviaMini(slots, feedback, save, painelAprovado)}
     </div>`;
+    if (painelAprovado) montarPainelAprovado(save, st, faseSel, faseAtualId);
     const viewport = body.querySelector('.cm-mapa-viewport');
     if (viewport) {
       if (scroll) viewport.scrollTo(...scroll);
@@ -988,6 +1178,12 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
       fecharResultado(); fecharModal('modal-campanha-mini'); window.regiaoExp?.abrir('descanso');
       return;
     }
+    if (t.dataset.cmPainelAtalho) {
+      const painel = t.dataset.cmPainelAtalho;
+      if (painel === 'formacao' || painel === 'equipe') window.regiaoExp?.abrir(painel, 0, 'campanhaMini');
+      else { fecharResultado(); fecharModal('modal-campanha-mini'); window.regiaoExp?.abrir(painel); }
+      return;
+    }
     if (t.dataset.cmVoltar) {
       if (voltarOrigem) { fecharResultado(); fecharModal('modal-campanha-mini'); return; }
       if (visao === 'mapa') { visao = 'capitulos'; renderCapitulos(); }
@@ -1090,6 +1286,10 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
   function abrir(capitulo = null, { faseId, aoVoltar } = {}) {
     pararRepeticao();
     if (abrirPendenciaTutorial()) return;
+    if (painelAprovado && !capitulo && !faseId && !['campanha','campanha_11'].includes(etapaTutorialInterativo(getSave()))) {
+      capitulo = [...CAPITULOS_CAMPANHA_MINI].reverse().find(({capitulo:n})=>statusCapitulo(getSave(),n)?.desbloqueado)?.capitulo || 1;
+      faseSelId = null;
+    }
     const cap = capitulo ? statusCapitulo(getSave(), capitulo) : null;
     const destino = faseId ? [...(cap?.fasesStatus || []), cap?.escondidaStatus]
       .find((f) => f?.id === faseId && f.desbloqueada) : null;
