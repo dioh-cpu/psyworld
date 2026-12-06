@@ -46,7 +46,7 @@ export function renderEventosDragoesQA({ capitulo = 1, temHalloween = false } = 
   <p class="ev-nota">Combates indisponíveis nesta prévia. Calendário e chefes aguardam definição.</p>
   <div class="ev-miolo">
     <nav class="ev-capitulos" aria-label="Capítulos do evento">${capitulos}</nav>
-    <section class="ev-fases" aria-label="Fases previstas"><h3>Capítulo ${cap} · 11 fases</h3><ol>${fases}<li><span>Fase 11 · final</span><b>Exclusivo T6</b></li></ol><p>3★: 2 tickets semanais por fase, uma única vez. A fase 11 abre com 3★ nas 10 fases deste capítulo e vale 10 tickets na primeira conclusão com 3★.</p></section>
+    <section class="ev-fases" aria-label="Fases previstas"><h3>Capítulo ${cap} · 11 fases</h3><p>Os mesmos 5 dragões, de T1 a T5, voltam toda semana. Só o exclusivo T6 da final muda.</p><ol>${fases}<li><span>Fase 11 · final</span><b>Exclusivo T6</b></li></ol><p>3★: 2 tickets semanais por fase, uma única vez. A fase 11 abre com 3★ nas 10 fases deste capítulo e vale 10 tickets na primeira conclusão com 3★.</p></section>
     <figure class="ev-palco"><img class="ev-cenario" alt="" src="${esc(cenario)}"><img class="ev-personagem" alt="" src="${esc(retrato)}"><figcaption><p class="ev-rotulo">Destaque atual do Semanal</p><h3>${esc(NEBULIMPERATRIZ)}</h3></figcaption></figure>
   </div>
   <nav class="ev-legado" aria-label="Outros eventos">${temHalloween ? '<button type="button" data-ev-halloween>Halloween</button>' : ''}<button type="button" data-ev-passe>Passe</button></nav>`;

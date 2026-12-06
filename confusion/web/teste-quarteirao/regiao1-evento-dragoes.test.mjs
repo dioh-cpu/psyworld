@@ -2,13 +2,13 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   DRAGOES_SEMANA_MS, CHANCE_OVO_NEBULIMPERATRIZ_EVENTO, tierChefeFaseDragoes,
-  planoFaseDragoes, comecarTentativaDragoes, liquidarTentativaDragoes, faseFinalDragoes,
+  planoFaseDragoes, validarChefesComunsDragoes, comecarTentativaDragoes, liquidarTentativaDragoes, faseFinalDragoes,
 } from './regiao1-evento-dragoes-regras.js';
 import { modoEventosDragoesQA, renderEventosDragoesQA } from './regiao1-evento-dragoes-qa.js';
 
-const cap = { chefes: Object.fromEntries(Array.from({length:5},(_,i)=>[i+1,{tier:i+1,especie:'Fixture T'+(i+1)}])) };
-const cfg = { idTemporada:'dragoes-teste', inicioMs:1, ativado:true,
-  capitulos:['Fixture T6 A','Fixture T6 B','Fixture T6 C','Nebulimperatriz'].map(especie=>({...cap,destaque:{especie,tier:6}})) };
+const chefesComuns = Object.fromEntries(Array.from({length:5},(_,i)=>[i+1,{tier:i+1,especie:'Fixture T'+(i+1)}]));
+const cfg = { idTemporada:'dragoes-teste', inicioMs:1, ativado:true, chefesComuns,
+  capitulos:['Fixture T6 A','Fixture T6 B','Fixture T6 C','Nebulimperatriz'].map(especie=>({destaque:{especie,tier:6}})) };
 const agora = 1 + 3 * DRAGOES_SEMANA_MS;
 
 function batalha(doCfg, save, c, f, estrelas, rng, resultado = {}) {
@@ -34,8 +34,21 @@ test('sem config ou chefe confirmado, nenhuma tentativa e nenhuma mudança de sa
   const s = {};
   assert.equal(comecarTentativaDragoes({...cfg, ativado:false},s,1,1,agora),null);
   assert.equal(comecarTentativaDragoes({...cfg, inicioMs:undefined},s,1,1,agora),null);
-  assert.equal(comecarTentativaDragoes({...cfg, capitulos:[]},s,1,1,agora),null);
+  assert.equal(comecarTentativaDragoes({...cfg, chefesComuns:{}},s,1,1,agora),null);
   assert.deepEqual(s,{});
+});
+
+test('cinco espécies fixas repetem as duas fases de cada tier nos quatro capítulos',()=>{
+  const aguardados = Array.from({length:10},(_,i)=>'Fixture T'+Math.ceil((i+1)/2));
+  for (let c=1;c<=4;c++) {
+    const nomes = Array.from({length:10},(_,i)=>planoFaseDragoes(cfg,{},c,i+1,agora).chefe?.especie);
+    assert.deepEqual(nomes,aguardados);
+  }
+  assert.equal(validarChefesComunsDragoes({...chefesComuns, 5:{tier:4,especie:'Fixture T5'}}),null);
+  assert.equal(validarChefesComunsDragoes({...chefesComuns, 5:{tier:5,especie:'fixture T4'}}),null);
+  assert.equal(validarChefesComunsDragoes({...chefesComuns, 6:{tier:6,especie:'Fixture T6'}}),null);
+  const comSubstituicao = {...cfg,capitulos:[{...cfg.capitulos[0],chefes:{1:{tier:1,especie:'Intruso'}}}]};
+  assert.equal(planoFaseDragoes(comSubstituicao,{},1,1,agora).chefe.especie, 'Fixture T1');
 });
 
 test('recompensa é única por fase, sem rerrolagem no mesmo callback e sem regressão de estrelas', ()=>{
@@ -84,6 +97,7 @@ test('prévia exige dois flags, mantém atalhos e não oferece botão de batalha
   assert.match(html,/Capítulo 4 · 11 fases/);
   assert.match(html,/Prévia de desenvolvimento/);
   assert.match(html,/Nebulimperatriz/);
+  assert.match(html,/Os mesmos 5 dragões/);
   assert.match(html,/data-ev-halloween/);
   assert.match(html,/data-ev-passe/);
   assert.equal((html.match(/Chefe T/g)||[]).length,10);

@@ -30,8 +30,9 @@ export function planoFaseDragoes(cfg, save, capitulo, fase, agora = Date.now()) 
   const final = fase === 11;
   const tier = final ? 6 : tierChefeFaseDragoes(fase);
   const dados = cfg?.capitulos?.[capitulo - 1];
-  const slot = final ? dados?.destaque : dados?.chefes?.[tier];
-  const chefe = typeof slot?.especie === 'string' && slot.especie && slot.tier === tier ? slot : null;
+  const comuns = validarChefesComunsDragoes(cfg?.chefesComuns);
+  const slot = final ? dados?.destaque : comuns?.[tier];
+  const chefe = validoChefe(slot, tier) ? slot : null;
   const id = idFase(capitulo, fase);
   const r = cfg?.idTemporada && registro(save, cfg.idTemporada);
   const temProgresso = final ? faseFinalDragoes(cfg, save, capitulo) === id
@@ -40,11 +41,24 @@ export function planoFaseDragoes(cfg, save, capitulo, fase, agora = Date.now()) 
   return {
     id, capitulo, fase, final, tier, chefe, semanaLiberada, temProgresso,
     jogavel: Boolean(cfg?.ativado === true && cfg.idTemporada && chefe
-      && semanaLiberada && temProgresso),
+      && comuns && semanaLiberada && temProgresso),
     estrelas: r?.fases?.[id]?.estrelas || 0,
     recompensaRecebida: r?.fases?.[id]?.ticketsConcedidos === true,
     ticketsTresEstrelas: final ? 10 : 2,
   };
+}
+
+function validoChefe(chefe, tier) {
+  return typeof chefe?.especie === 'string' && Boolean(chefe.especie.trim()) && chefe.tier === tier;
+}
+
+// Um único elenco para todas as semanas: a configuração de capítulo só escolhe o destaque T6.
+export function validarChefesComunsDragoes(chefes) {
+  if (!chefes || typeof chefes !== 'object' || Object.keys(chefes).length !== 5) return null;
+  const tiers = [1, 2, 3, 4, 5];
+  if (!tiers.every(tier => Object.hasOwn(chefes, tier) && validoChefe(chefes[tier], tier))) return null;
+  if (new Set(tiers.map(tier => chefes[tier].especie.trim().toLocaleLowerCase('pt-BR'))).size !== 5) return null;
+  return chefes;
 }
 
 const temporadaValida = id => typeof id === 'string'
