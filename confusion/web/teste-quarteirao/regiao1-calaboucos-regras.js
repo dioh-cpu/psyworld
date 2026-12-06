@@ -250,6 +250,7 @@ export function iniciarCalaboucoNivel(save, calaboucoId, nivel, { agoraMs = Date
 
 function sortearRecompensasCalabouco(save, cal, nivelNum, rng, vitoriaJogada = false) {
   const reliquias = [];
+  const reliquiasSemVaga = {};
   const sortearUma = () => {
     const elemento = cal.elementos[Math.floor(rng() * cal.elementos.length) % cal.elementos.length];
     const conjunto = cal.conjuntos[Math.floor(rng() * cal.conjuntos.length) % cal.conjuntos.length];
@@ -262,6 +263,7 @@ function sortearRecompensasCalabouco(save, cal, nivelNum, rng, vitoriaJogada = f
       rng,
     });
     if (res.ok && res.reliquia) reliquias.push(res.reliquia);
+    else if (res.lotada) reliquiasSemVaga[raridade] = (reliquiasSemVaga[raridade] || 0) + 1;
   };
   sortearUma();
   const farmRel = bonusFarmReliquias(save);
@@ -272,22 +274,25 @@ function sortearRecompensasCalabouco(save, cal, nivelNum, rng, vitoriaJogada = f
   calaboucosDe(save).moedas += moedas;
   save.recompensas = save.recompensas || { gold: 0, diamantes: 0, xp: 0 };
   save.recompensas.gold += ouro;
-  return { reliquias, moedas, ouro };
+  return { reliquias, moedas, ouro, ...(Object.keys(reliquiasSemVaga).length ? { reliquiasSemVaga } : {}) };
 }
 
-export function concluirCalaboucoNivel(save, calaboucoId, nivel, batalhaOuResumo = { venceu: true, todosVivos: true }, { batalhaId = null, agoraMs = Date.now(), rng = Math.random } = {}) {
+export function concluirCalaboucoNivel(save, calaboucoId, nivel, batalhaOuResumo, { batalhaId = null, agoraMs = Date.now(), rng = Math.random } = {}) {
   const cal = CALABOUCOS_POR_ID[calaboucoId];
   const nvDef = cal?.niveis?.[nivel - 1];
   if (!nvDef) return { ok: false, motivo: 'Nível de calabouço inválido.' };
   const bloqueio = bloqueioCalabouco(save, calaboucoId);
   if (bloqueio) return { ok: false, motivo: bloqueio };
   if (!nivelCalaboucoDesbloqueado(save, calaboucoId, nivel)) return { ok: false, motivo: 'Nível ainda bloqueado.' };
+  if (typeof batalhaId !== 'string' || !batalhaId.trim() || Object.hasOwn(Object.prototype, batalhaId)) {
+    return { ok: false, motivo: 'Identificador da batalha obrigatório.' };
+  }
   const c = calaboucosDe(save);
-  if (batalhaId && c.batalhasPagas[batalhaId]) return { ok: true, jaPago: true, venceu: false, premios: {} };
+  if (Object.hasOwn(c.batalhasPagas, batalhaId)) return { ok: true, jaPago: true, venceu: false, premios: {} };
 
   const desfecho = extrairDesfechoCalabouco(batalhaOuResumo);
   if (!desfecho.venceu) {
-    if (batalhaId) marcarBatalhaCalaboucoPaga(c, batalhaId);
+    marcarBatalhaCalaboucoPaga(c, batalhaId);
     return { ok: true, jaPago: false, venceu: false, premios: {} };
   }
 
@@ -301,7 +306,7 @@ export function concluirCalaboucoNivel(save, calaboucoId, nivel, batalhaOuResumo
   }
   premios.doces = docesDrop;
   premiarOvosBrilhantesDaVitoria(save, batalhaOuResumo, premios, { batalhaId, rng, agoraMs });
-  if (batalhaId) marcarBatalhaCalaboucoPaga(c, batalhaId);
+  marcarBatalhaCalaboucoPaga(c, batalhaId);
   registrarMarco(save, 'calabouco', { calabouco: calaboucoId, nivel, qtd: 1 });
   return {
     ok: true,

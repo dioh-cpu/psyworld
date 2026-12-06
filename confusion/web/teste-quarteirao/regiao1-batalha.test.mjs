@@ -257,3 +257,107 @@ test('a IA tática da Mini prevê a mesma dupla tipagem aplicada no golpe real',
   assert.equal(mono.hp, 301);
   assert.equal(duplo.hp, 500);
 });
+
+test('DoT letal impede regeneração no mesmo turno', () => {
+  const a = u('a', 'Noctarn', 'a', 40), i = u('i', 'Brotavel', 'i', 1);
+  a.hp = 5;
+  a.efeitos = { sangramento: { valor: 5, turnos: 2, fonte: i.id }, regeneracao: { valor: 25, turnos: 2, fonte: a.id } };
+  const b = M.criarBatalha([a], [i]);
+  assert.equal(M.atorAtual(b), null);
+  assert.equal(a.hp, 0);
+  assert.equal(b.fim, 'derrota');
+  assert.deepEqual(b.antes.map(x => x.tipo), ['dot']);
+});
+
+test('fim simultâneo por campos persistentes no endless é derrota sem nova onda', () => {
+  const a = u('a', 'Noctarn', 'a'), i = u('i', 'Brotavel', 'i');
+  a.hp = i.hp = 1;
+  let ondas = 0;
+  const b = M.criarBatalha([a], [i], { endless: { gerar: () => { ondas++; return [u('i2', 'Brotavel', 'i')]; } } });
+  b.campos = [
+    { fonte: a.id, lado: 'i', mult: 5, chance: 0, turnos: 1 },
+    { fonte: i.id, lado: 'a', mult: 5, chance: 0, turnos: 1 },
+  ];
+  assert.equal(M.atorAtual(b), null);
+  assert.equal(b.fim, 'derrota');
+  assert.equal(ondas, 0);
+});
+
+test('campo ou DoT publica entrada da próxima onda depois do evento anterior já mostrado', () => {
+  for (const fonte of ['campo', 'dot']) {
+    const a = u('a', 'Noctarn', 'a', 2), i = u('i', 'Brotavel', 'i', 10);
+    i.hp = 1;
+    const b = M.criarBatalha([a], [i], { ondas: [[u('i2', 'Brotavel', 'i', 10)]] });
+    if (fonte === 'campo') b.campos = [{ fonte: a.id, lado: 'i', mult: 5, chance: 0, turnos: 1 }];
+    else i.efeitos.veneno = { valor: 1, turnos: 1, fonte: a.id };
+    b.evento = { tipo: 'defender', mostrado: true };
+    assert.equal(M.atorAtual(b, { pausarParaVisual: true }), null);
+    assert.equal(b.onda, 2);
+    assert.equal(b.evento.onda, undefined);
+    assert.equal(b.antes.find(x => x.tipo === 'onda')?.para, 2, fonte);
+    b.antes = []; // animação consumida pela arena
+    assert.equal(M.atorAtual(b).id, 'i2');
+  }
+});
+
+test('chefe faz Fúria ao perder vida no DoT, antes de agir', () => {
+  const a = u('a', 'Noctarn', 'a', 1), i = u('i', 'Brotavel', 'i', 10);
+  i.chefe = true; i.furia = 0.5; i.hpMax = 100; i.hp = 52;
+  i.efeitos.veneno = { valor: 5, turnos: 1, fonte: a.id };
+  const b = M.criarBatalha([a], [i]);
+  assert.equal(M.atorAtual(b), i);
+  assert.equal(i.emFuria, true);
+  assert.equal(i.hp, 57);
+  assert.equal(i.efeitos.veneno, undefined);
+  assert.deepEqual(b.antes.map(x => x.tipo), ['dot', 'furia']);
+});
+
+test('Domador sem habilidades tem barra finita e vazia mesmo depois de agir', () => {
+  const domador = { habilidades: [] };
+  const b = M.criarBatalha([u('a', 'Noctarn', 'a')], [u('i', 'Brotavel', 'i')], { domador });
+  assert.equal(domador.barraEnergia, 0);
+  M.executar(b, { tipo: 'defender' }, () => 0.5);
+  assert.equal(domador.barraEnergia, 0);
+  assert.equal(b.eventoDomador, undefined);
+});
+
+test('Suprema Mini bloqueada rejeita sem gastar turno, como o botão desativado no HUD', () => {
+  const a = u('a', 'Noctarn', 'a', 40), i = u('i', 'Brotavel', 'i', 1);
+  const b = M.criarBatalha([a], [i], { campanhaMini: true });
+  assert.equal(M.atorAtual(b), a);
+  M.executar(b, { tipo: 'habilidade', idx: 3 }, () => 0.5);
+  assert.equal(b.turnos, 0);
+  assert.equal(M.atorAtual(b), a);
+  assert.equal(b.evento, undefined);
+});
+
+test('estimativa de animação não cobra tempo de faixa de Suprema desativada', async () => {
+  const { duracaoEstimada } = await import('./regiao1-vfx.js');
+  const ev = { tipo: 'habilidade', ator: 'a', hab: { id: 'tiro_qa', tipo: 'dano', cd: 5 }, alvos: [] };
+  const semUlt = { ...ev, hab: { ...ev.hab, cd: 1 } };
+  assert.equal(duracaoEstimada(ev, false, 1), duracaoEstimada(semUlt, false, 1));
+  assert.equal(duracaoEstimada({ antes: [{ tipo: 'dot' }, { tipo: 'furia' }] }, false, 1), 1180);
+});
+
+test('som de impacto T6 usa todas as notas de T5 em vez de interromper o acorde', async () => {
+  const original = globalThis.window;
+  let osciladores = 0;
+  const param = { setValueAtTime() {}, exponentialRampToValueAtTime() {} };
+  const no = () => ({ connect() {}, start() {}, stop() {}, frequency: param, gain: { ...param }, Q: {} });
+  globalThis.window = { AudioContext: class {
+    constructor() { this.currentTime = 0; this.sampleRate = 20; }
+    createOscillator() { osciladores++; return no(); }
+    createGain() { return no(); }
+    createBiquadFilter() { return no(); }
+    createBufferSource() { return no(); }
+    createBuffer(ch, n) { return { getChannelData: () => new Float32Array(n) }; }
+  } };
+  try {
+    const { tocar } = await import('./regiao1-sfx.js?teste-impacto-t6');
+    tocar('impacto', 6);
+    assert.equal(osciladores, 6); // um impacto grave + cinco notas
+  } finally {
+    if (original === undefined) delete globalThis.window;
+    else globalThis.window = original;
+  }
+});

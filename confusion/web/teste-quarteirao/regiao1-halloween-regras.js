@@ -34,6 +34,13 @@ export function hwDe(save) {
   h.tickets = h.tickets || 0; h.contador = h.contador || {}; h.doces = h.doces || 0; h.pocoes = h.pocoes || {}; h.loja = h.loja || {};
   h.torre = h.torre || { liberada: 1, maior: {}, pagos: {}, dif: 1, andar: 1 }; h.torre.maior ||= {}; h.torre.pagos ||= {};
   h.historico = h.historico || [];
+  // Créditos antigos do Passe ficaram isolados numa carteira que o banner não lia.
+  // Consuma esse saldo uma única vez sem alterar recibos ou quantias de resgate.
+  if (Object.hasOwn(idle.exp || {}, 'ticketsEvento')) {
+    const legado = Math.floor(Number(idle.exp.ticketsEvento));
+    if (Number.isFinite(legado) && legado > 0) h.tickets = (Number(h.tickets) || 0) + legado;
+    delete idle.exp.ticketsEvento;
+  }
   return h;
 }
 const dia = (d) => new Date(`${d}T00:00:00`);

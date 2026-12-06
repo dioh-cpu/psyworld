@@ -87,7 +87,8 @@ test('Passe Premium Dinossauros: 5.000💎, dobro de diamantes, 20+20+20 tickets
   const res = resgatarPasse(s, data);
   assert.equal(res.nivel, 100);
   assert.equal(res.pagosPremium.length, 100);
-  assert.equal(s.idle.exp.ticketsEvento, 20);
+  assert.equal(s.idle.hw.tickets, 20);
+  assert.equal(s.idle.exp.ticketsEvento, undefined);
   assert.equal(s.idle.exp.ticketsMensais, 20);
   assert.equal(s.idle.exp.ticketsQuinzenais, 20);
 
@@ -160,4 +161,15 @@ test('Molduras e ícones de perfil: 8 molduras do #156, desbloqueio por Passe/co
   assert.ok(rec.idle.jogador.perfil.desbloqueadas.includes('ignaraz'));
   assert.ok(rec.idle.jogador.perfil.iconesDesbloqueados.includes('icone-tiranox'));
   assert.equal(validateSave({ game: 'confusion-waves', regiao1: JSON.parse(serializarEstado(rec)), conta: rec.conta }).ok, true);
+});
+
+test('tickets antigos do Passe são transferidos uma única vez para a carteira de Halloween', async () => {
+  const { hwDe } = await import('./regiao1-halloween-regras.js');
+  const save = novoSave();
+  save.idle.exp ??= {};
+  save.idle.exp.ticketsEvento = 6;
+  hwDe(save).tickets += 2;
+  assert.equal(hwDe(save).tickets, 8);
+  assert.equal(save.idle.exp.ticketsEvento, undefined);
+  assert.equal(hwDe(JSON.parse(JSON.stringify(save))).tickets, 8);
 });

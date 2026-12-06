@@ -1,5 +1,6 @@
 // Molduras e Ícones de Perfil do Domador (regras puras, sem DOM).
 // Alinhado às 8 molduras do #156 (kit-v2/perfil/) e ao Passe Premium Dinossauros, eventos e conquistas.
+import { capituloMiniConcluido } from './regiao1-mini-capitulos.js';
 import { infoPasse, passeDe } from './regiao1-passe-regras.js';
 
 export const MOLDURAS_PERFIL_CATALOGO = [
@@ -75,7 +76,7 @@ export function iconePerfilDesbloqueado(save, iconeId, agora = Date.now()) {
   if (pf.iconesDesbloqueados.includes(def.id)) return true;
   if (save?.idle?.colecao?.icones?.includes(def.id)) return true;
   if (def.fonte === 'padrao') return true;
-  if (def.id === 'icone-campeao-cap1') return Boolean(save?.idle?.campanhaMini?.capitulosConcluidos?.[1]);
+  if (def.id === 'icone-campeao-cap1') return capituloMiniConcluido(save, 1);
   if (def.id === 'icone-halloween') return Boolean(save?.idle?.hw && Object.keys(save.idle.hw.invocacoes || {}).length > 0 || (save?.idle?.hw?.totalInvocacoes || 0) > 0);
   if (def.fonte === 'passe-dinossauros') {
     const info = infoPasse(save, agora);

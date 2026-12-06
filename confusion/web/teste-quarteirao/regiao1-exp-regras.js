@@ -1,4 +1,5 @@
 import { objetivoComposicaoMini } from './regiao1-mini-objetivo-time.js';
+import { capituloMiniConcluido } from './regiao1-mini-capitulos.js';
 import { bonusCodex, pagarDiamantesCodex } from './regiao1-codex-bonus.js';
 import { CHANCE_T5_BANNER_PCT } from './regiao1-banner-chances.js';
 import { BANNER_HW } from './regiao1-halloween-dados.js';
@@ -154,7 +155,7 @@ export function poolBannerSombra() {
 // Portão do futuro banner dedicado: não muda o elenco nem as moedas do Permanente.
 export const CAPITULO_LIBERA_BANNER_LUZ_TREVAS = 8;
 export function bannerLuzTrevasLiberado(save) {
-  return save?.idle?.campanhaMini?.capitulosConcluidos?.[CAPITULO_LIBERA_BANNER_LUZ_TREVAS] === true;
+  return capituloMiniConcluido(save, CAPITULO_LIBERA_BANNER_LUZ_TREVAS);
 }
 
 // ---- Catálogo oficial de Banners separados por cadência ----

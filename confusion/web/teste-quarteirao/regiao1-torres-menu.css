@@ -88,7 +88,7 @@
   background-color: #253d55;
   color: #f3f8ff;
 }
-#modal-exp[data-tela="torres"] .torres-arte :is([aria-pressed="true"],[data-tor-lutar-el],[data-tor-lutar-un],[data-tor-lutar-saz]):not(.torre-card) {
+#modal-exp[data-tela="torres"] .torres-arte :is([aria-pressed="true"],[data-tor-lutar-el],[data-tor-lutar-un]):not(.torre-card) {
   background-color: #276180;
 }
 #modal-exp[data-tela="torres"] .torres-arte :is(button,summary):focus-visible {
@@ -105,7 +105,7 @@
 #modal-exp[data-tela="torres"] .torre-paginacao button {
   min-width: 42px;
 }
-#modal-exp[data-tela="torres"] .torres-arte :is(button[data-tor-lutar-el],button[data-tor-lutar-un],button[data-tor-lutar-saz]) {
+#modal-exp[data-tela="torres"] .torres-arte :is(button[data-tor-lutar-el],button[data-tor-lutar-un]) {
   min-height: 44px;
 }
 #modal-exp[data-tela="torres"] :is(.exp-corpo > .bl:not(.cw-tut-balao),.exp-card,.modal-head) {border-image: none !important;}
@@ -171,4 +171,18 @@
   #modal-exp[data-tela="torres"] .torre-encontro li{flex:0 0 96px;grid-template-columns:1fr;align-content:start;text-align:center}
   #modal-exp[data-tela="torres"] .torre-inimigo-arte img{height:40px}
   #modal-exp[data-tela="torres"] .torre-inimigo-arte{aspect-ratio:auto;height:40px}
+}
+
+#modal-exp[data-tela="torres"] .torres-arte > .torre-feriados {
+  display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px;
+}
+#modal-exp[data-tela="torres"] .torre-feriado {
+  padding:clamp(8px,2vw,16px); background:#142231eb; border:1px solid #75644f; border-radius:10px;
+  color:#fff3e7; line-height:1.35;
+}
+#modal-exp[data-tela="torres"] .torre-feriado h4 { margin:0 0 4px; color:#ffe1a0; }
+#modal-exp[data-tela="torres"] .torre-feriado p { margin:0 0 6px; font-size:clamp(11px,1.8vw,14px); }
+#modal-exp[data-tela="torres"] .torre-feriado button { min-height:44px; }
+@media (orientation:portrait) {
+  #modal-exp[data-tela="torres"] .torres-arte > .torre-feriados {grid-template-columns:1fr;}
 }

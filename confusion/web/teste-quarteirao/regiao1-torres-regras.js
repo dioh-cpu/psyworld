@@ -1,5 +1,5 @@
 import { premiarOvosBrilhantesDaVitoria } from './regiao1-ovos-regras.js';
-// Torres Elementais (6 torres × 50 andares) e Torres Únicas (3 torres × 30 andares).
+// Torres Elementais (9 × 100 andares) e Torres Únicas (3 × 100 andares).
 // Regras 100% puras (sem DOM). Reutiliza Energia e Essências de regiao1-campanha-mini-regras.js.
 import {
   ENERGIA_CFG,
@@ -18,7 +18,7 @@ import {
 } from './regiao1-campanha-mini-regras.js';
 import { registrarMarco } from './regiao1-missoes-regras.js';
 import { aplicarXp } from './regiao1-progressao.js';
-import { membrosFormacao, expDe } from './regiao1-exp-regras.js';
+import { membrosFormacao } from './regiao1-exp-regras.js';
 import { adicionarFragmentoSonho } from './regiao1-regras-sonho.js';
 import { hwDe, docesGraduaisAndar, talvezDoce } from './regiao1-halloween-regras.js';
 import { LINHAGENS_REINOS } from './regiao1-kits-reinos.js';
@@ -59,7 +59,7 @@ export const TORRES_CFG = {
   fragmentosParaArma: 10,
   diaMs: 86_400_000,
   // Liberação por capítulo concluído da Campanha Mini (VIGENTE_CONFUSION_WAVES.md, seção 7).
-  capituloLiberaEventos: 4,   // elementais, sazonal, quinzenal, mensal, passe e luz/trevas
+  capituloLiberaEventos: 4,   // elementais, passe e luz/trevas
   capituloLiberaUnica: 10,    // Torre Única
 };
 
@@ -68,8 +68,6 @@ export const TORRES_CFG = {
 export const TIPOS_TORRE = {
   elemental: { liberaEm: TORRES_CFG.capituloLiberaEventos, rotulo: 'Torre Elemental' },
   sazonal: { liberaEm: TORRES_CFG.capituloLiberaEventos, rotulo: 'Torre Sazonal' },
-  quinzenal: { liberaEm: TORRES_CFG.capituloLiberaEventos, rotulo: 'Torre Quinzenal' },
-  mensal: { liberaEm: TORRES_CFG.capituloLiberaEventos, rotulo: 'Torre Mensal' },
   passe: { liberaEm: TORRES_CFG.capituloLiberaEventos, rotulo: 'Torre do Passe' },
   luz_trevas: { liberaEm: TORRES_CFG.capituloLiberaEventos, rotulo: 'Torres de Luz e Trevas' },
   unica: { liberaEm: TORRES_CFG.capituloLiberaUnica, rotulo: 'Torre Única' },
@@ -128,10 +126,15 @@ export function nivelAndarTorreUnica(andar) {
   return Math.round(60 + ((a - 1) * 140) / (TORRES_CFG.maxAndaresUnica - 1));
 }
 
+const FAIXAS_ESSENCIA_TORRE = [
+  { ate: 30, chave: 'andares1a30', tamanho: 'menor', qtd: 3 },
+  { ate: 70, chave: 'andares31a70', tamanho: 'media', qtd: 2 },
+  { ate: TORRES_CFG.maxAndaresElemental, chave: 'andares71a100', tamanho: 'maior', qtd: 1 },
+];
+
 export function essenciaDoAndarElemental(parEssencia, andar) {
-  if (andar <= 30) return { par: parEssencia, tamanho: 'menor', qtd: 3 };
-  if (andar <= 70) return { par: parEssencia, tamanho: 'media', qtd: 2 };
-  return { par: parEssencia, tamanho: 'maior', qtd: 1 };
+  const { tamanho, qtd } = FAIXAS_ESSENCIA_TORRE.find(faixa => andar <= faixa.ate) || FAIXAS_ESSENCIA_TORRE.at(-1);
+  return { par: parEssencia, tamanho, qtd };
 }
 
 export function xpAndarTorre(andar) {
@@ -271,12 +274,7 @@ export const TAXAS_ESSENCIA_TORRES = TORRES_ELEMENTAIS_CATALOGO.map((t) => ({
   elementos: [...t.elementos],
   parEssencia: t.parEssencia,
   essenciaNome: ESSENCIAS_PARES[t.parEssencia]?.nome || t.parEssencia,
-  andares1a30: { tamanho: 'menor', qtd: 3, taxa: 1.0 },
-  andares31a70: { tamanho: 'media', qtd: 2, taxa: 1.0 },
-  andares71a100: { tamanho: 'maior', qtd: 1, taxa: 1.0 },
-  andares1a15: { tamanho: 'menor', qtd: 3, taxa: 1.0 },
-  andares16a35: { tamanho: 'media', qtd: 2, taxa: 1.0 },
-  andares36a50: { tamanho: 'maior', qtd: 1, taxa: 1.0 },
+  ...Object.fromEntries(FAIXAS_ESSENCIA_TORRE.map(({ chave, tamanho, qtd }) => [chave, { tamanho, qtd, taxa: 1 }])),
   dropFragmentoSonhoPorInimigo: 0.01,
 }));
 
@@ -373,12 +371,15 @@ export function torresDe(save) {
 }
 
 export function saldoTicketTorre(save, torreId) {
-  return Math.max(0, Math.floor(Number(torresDe(save).tickets?.[torreId]) || 0));
+  return Math.max(0, Math.floor(Number(save?.idle?.torres?.tickets?.[torreId]) || 0));
 }
 
 export function comprarTicketTorre(save, torreId, qtd = 1, { agoraMs = Date.now() } = {}) {
   const n = Math.max(1, Math.floor(Number(qtd) || 1));
-  if (!torreId) return { ok: false, motivo: 'Torre inválida.' };
+  if (TORRES_LEGADAS.has(torreId)) return torreLegadaIndisponivel();
+  if (!Object.hasOwn(TORRES_ELEMENTAIS_POR_ID, torreId) && !Object.hasOwn(TORRES_UNICAS_POR_ID, torreId)) {
+    return { ok: false, motivo: 'Torre inválida.' };
+  }
   const t = torresDe(save);
   const dia = Math.floor(agoraMs / TORRES_CFG.diaMs);
   const reg = t.comprasTickets[torreId] || { dia, qtd: 0 };
@@ -484,6 +485,8 @@ export function concluirAndarTorreElemental(save, torreId, andar, resultado = { 
   const torre = TORRES_ELEMENTAIS_POR_ID[torreId];
   const andarDef = torre?.andares?.[andar - 1];
   if (!andarDef) return { ok: false, motivo: 'Andar inválido.' };
+  const bloqueio = bloqueioTorre(save, 'elemental');
+  if (bloqueio) return bloqueio;
   if (!andarTorreElementalDesbloqueado(save, torreId, andar)) return { ok: false, motivo: 'Andar ainda bloqueado.' };
   const t = torresDe(save);
   if (batalhaId && t.batalhasPagas[batalhaId]) return { ok: true, jaPago: true, venceu: false, premios: {} };
@@ -557,6 +560,8 @@ export function usosRestantesTreinoTorre(save, agoraMs = Date.now()) {
 export function concluirTreinoDiarioTorre(save, torreId, andar, { agoraMs = Date.now(), batalhaId = null } = {}) {
   const torre = TORRES_ELEMENTAIS_POR_ID[torreId];
   if (!torre || andar < 1 || andar > torre.totalAndares) return { ok: false, motivo: 'Andar inválido.' };
+  const bloqueio = bloqueioTorre(save, 'elemental');
+  if (bloqueio) return bloqueio;
   const t = torresDe(save);
   if (batalhaId && t.batalhasPagas[batalhaId]) return { ok: true, jaPago: true, premios: {} };
   const maior = Number(t.elementais[torreId]?.maiorAndar) || 0;
@@ -599,6 +604,10 @@ export function podeFazerTorreUnicaHoje(save, torreId, andar, agoraMs = Date.now
   return Number(t.unicasDiarias?.[torreId]?.[String(andar)]) !== dia;
 }
 
+// A arena não sobrevive à recarga. O ingresso acompanha apenas a batalha
+// ativa deste save, sem gravar autorização reutilizável no save persistido.
+const ingressosTorreUnica = new WeakMap();
+
 export function iniciarAndarTorreUnica(save, torreId, andar, { agoraMs = Date.now(), batalhaId = null } = {}) {
   const torre = TORRES_UNICAS_POR_ID[torreId];
   const andarDef = torre?.andares?.[andar - 1];
@@ -607,45 +616,41 @@ export function iniciarAndarTorreUnica(save, torreId, andar, { agoraMs = Date.no
   if (bloqueio) return bloqueio;
   if (!andarTorreUnicaDesbloqueado(save, torreId, andar)) return { ok: false, motivo: 'Andar ainda bloqueado.' };
   const t = torresDe(save);
-  const jaVencido = Boolean(t.unicas[torreId]?.pagas?.[String(andar)]);
-  const feitoHoje = !podeFazerTorreUnicaHoje(save, torreId, andar, agoraMs);
-  let gastouTicket = false;
-  if (jaVencido || feitoHoje) {
-    if (saldoTicketTorre(save, torreId) < 1) {
-      return {
-        ok: false,
-        precisaTicket: true,
-        limiteDiario: feitoHoje,
-        motivo: feitoHoje
-          ? 'Este andar da Torre Única já foi concluído hoje. Use 1 Ticket desta torre para repetir.'
-          : 'Repetir andar já vencido exige 1 Ticket desta torre.',
-      };
-    }
-    t.tickets[torreId] -= 1;
-    gastouTicket = true;
+  const id = batalhaId || `tu_${torreId}_${andar}_${agoraMs}`;
+  if (t.batalhasPagas[id] || ingressosTorreUnica.get(save)?.id === id) {
+    return { ok: false, motivo: 'Esta batalha da Torre Única já foi iniciada ou registrada.' };
+  }
+  const gastouTicket = !podeFazerTorreUnicaHoje(save, torreId, andar, agoraMs);
+  if (gastouTicket && saldoTicketTorre(save, torreId) < 1) {
+    return { ok: false, precisaTicket: true, limiteDiario: true,
+      motivo: 'Este andar da Torre Única já foi concluído hoje. Use 1 Ticket desta torre para repetir.' };
   }
   const g = gastarEnergia(save, andarDef.energia, agoraMs);
   if (!g.ok) return g;
-  return {
-    ok: true,
-    batalhaId: batalhaId || `tu_${torreId}_${andar}_${agoraMs}`,
-    torre,
-    andar: andarDef,
-    gastouTicket,
-    ticketsRestantes: saldoTicketTorre(save, torreId),
-    energiaRestante: g.atual,
-  };
+  if (gastouTicket) t.tickets[torreId] -= 1;
+  ingressosTorreUnica.set(save, { id, torreId, andar, gastouTicket });
+  return { ok: true, batalhaId: id, torre, andar: andarDef, gastouTicket,
+    ticketsRestantes: saldoTicketTorre(save, torreId), energiaRestante: g.atual };
 }
 
-export function concluirAndarTorreUnica(save, torreId, andar, resultado = { venceu: true }, { agoraMs = Date.now(), batalhaId = null, rng = Math.random, comTicket = false } = {}) {
-  if (resultado?.motivoFim === 'fuga') return { ok: true, fugiu: true, venceu: false, premios: {} };
+export function concluirAndarTorreUnica(save, torreId, andar, resultado = { venceu: true }, { agoraMs = Date.now(), batalhaId = null, rng = Math.random } = {}) {
+  const entrada = ingressosTorreUnica.get(save);
+  const corresponde = entrada && entrada.id === batalhaId && entrada.torreId === torreId && entrada.andar === andar;
+  if (resultado?.motivoFim === 'fuga') {
+    if (corresponde) ingressosTorreUnica.delete(save);
+    return { ok: true, fugiu: true, venceu: false, premios: {} };
+  }
   const torre = TORRES_UNICAS_POR_ID[torreId];
   const andarDef = torre?.andares?.[andar - 1];
   if (!andarDef) return { ok: false, motivo: 'Andar da Torre Única inválido.' };
+  const bloqueio = bloqueioTorre(save, 'unica');
+  if (bloqueio) return bloqueio;
   if (!andarTorreUnicaDesbloqueado(save, torreId, andar)) return { ok: false, motivo: 'Andar ainda bloqueado.' };
   const t = torresDe(save);
   if (batalhaId && t.batalhasPagas[batalhaId]) return { ok: true, jaPago: true, venceu: false, premios: {} };
-  if (!comTicket && !podeFazerTorreUnicaHoje(save, torreId, andar, agoraMs)) {
+  if (!corresponde) return { ok: false, semIngresso: true, motivo: 'Inicie o andar antes de concluir a batalha.' };
+  ingressosTorreUnica.delete(save);
+  if (!entrada.gastouTicket && !podeFazerTorreUnicaHoje(save, torreId, andar, agoraMs)) {
     return { ok: false, limiteDiario: true, motivo: 'Andar já concluído hoje (use 1 Ticket da torre para repetir).' };
   }
 
@@ -663,7 +668,8 @@ export function concluirAndarTorreUnica(save, torreId, andar, resultado = { venc
   const primeiraVezUnica = !estUnica.pagas[String(andar)];
   estUnica.maiorAndar = Math.max(Number(estUnica.maiorAndar) || 0, andar);
   estUnica.pagas[String(andar)] = true;
-  (t.unicasDiarias[torreId] ||= {})[String(andar)] = dia;
+  // Uma repetição com ticket que termina depois da virada não gasta a vitória grátis do novo dia.
+  if (!entrada.gastouTicket) (t.unicasDiarias[torreId] ||= {})[String(andar)] = dia;
 
   const pool = torre.poolLinhagens;
   const linhagemSorteada = pool[Math.floor(rng() * pool.length) % pool.length] || pool[0];
@@ -774,159 +780,25 @@ export function resgatarEscolhaFragmentoUnico(save, especieOuLinhagem) {
   return { ok: true, linhagem, saldoFragmentos: armas.fragmentos[linhagem], escolhasRestantes: armas.escolhasPendentes };
 }
 
-// ---- Torres Sazonais: Quinzenal (15 dias) e Mensal (30 dias) — 100 andares cada ----
-export const TORRES_SAZONAIS_CFG = {
-  quinzenal: {
-    id: 'quinzenal',
-    nome: 'Torre Quinzenal da Convergência',
-    cicloDias: 15,
-    cicloMs: 15 * TORRES_CFG.diaMs,
-    totalAndares: 100,
-    nivelBase: 15,
-    nivelPorAndar: 2,
-    desc: 'Reinicia a cada 15 dias (100 andares). Foco em Tickets Permanentes, 10 💎/andar, Doces graduais e Essências.',
-  },
-  mensal: {
-    id: 'mensal',
-    nome: 'Torre Mensal do Zênite',
-    cicloDias: 30,
-    cicloMs: 30 * TORRES_CFG.diaMs,
-    totalAndares: 100,
-    nivelBase: 25,
-    nivelPorAndar: 2.5,
-    desc: 'Reinicia a cada 30 dias (100 andares). Foco em Tickets de Evento, 10 💎/andar, Doces graduais e Escolhas de Arma Única.',
-  },
-};
+// Quinzenal e Mensal são históricos, não um catálogo jogável. Leitura
+// não roda a antiga virada de ciclo nem cria campos numa partida nova.
+const TORRES_LEGADAS = new Set(['quinzenal', 'mensal']);
+const torreLegadaIndisponivel = () => ({
+  ok: false, aposentada: true, motivo: 'Esta torre foi aposentada. Veja as Torres de Feriados.',
+});
 
-export const TORRES_SAZONAIS_CATALOGO = Object.values(TORRES_SAZONAIS_CFG).map((cfg) => ({
-  ...cfg,
-  andares: Array.from({ length: cfg.totalAndares }, (_, idx) => {
-    const andar = idx + 1;
-    const nivel = Math.round(cfg.nivelBase + (andar - 1) * cfg.nivelPorAndar);
-    const chefe = andar % 10 === 0;
-    const isMensal = cfg.id === 'mensal';
-    return {
-      andar,
-      nivel,
-      chefe,
-      energia: 0,
-      recompensa: {
-        ouro: (isMensal ? 500 : 350) + andar * (isMensal ? 90 : 60),
-        diamantes: TORRES_CFG.diamantesPorAndar,
-        doces: docesGraduaisAndar(andar, cfg.totalAndares),
-        ticketsEvento: chefe ? TORRES_CFG.marcoTicketsEvento : 0,
-        ticketsPermanentes: chefe ? (isMensal ? 2 : 1) : 0,
-        ticketsSemanais: isMensal && chefe ? 2 : 0,
-        escolhaFragmento: isMensal && andar === cfg.totalAndares ? 1 : 0,
-        xpFormacao: xpAndarTorre(andar),
-      },
-    };
-  }),
-}));
-
-export const TORRES_SAZONAIS_POR_ID = Object.fromEntries(TORRES_SAZONAIS_CATALOGO.map((t) => [t.id, t]));
-
-export function infoCicloTorreSazonal(torreId, agoraMs = Date.now()) {
-  const cfg = TORRES_SAZONAIS_CFG[torreId];
-  if (!cfg) return null;
-  const t = Math.max(0, Math.floor(Number(agoraMs) || Date.now()));
-  const ciclo = Math.floor(t / cfg.cicloMs);
-  const inicioMs = ciclo * cfg.cicloMs;
-  const fimMs = inicioMs + cfg.cicloMs;
-  const restanteMs = Math.max(0, fimMs - t);
-  return { id: cfg.id, ciclo, cicloDias: cfg.cicloDias, inicioMs, fimMs, restanteMs };
+export function estadoTorreSazonal(save, torreId) {
+  if (!TORRES_LEGADAS.has(torreId)) return null;
+  const recebido = save?.idle?.torres?.sazonais?.[torreId];
+  return { id: torreId, aposentada: true, ciclo: recebido?.ciclo ?? null,
+    maiorAndar: recebido?.maiorAndar ?? 0, pagas: { ...recebido?.pagas } };
 }
 
-export function estadoTorreSazonal(save, torreId, agoraMs = Date.now()) {
-  const torre = TORRES_SAZONAIS_POR_ID[torreId];
-  if (!torre) return null;
-  const info = infoCicloTorreSazonal(torreId, agoraMs);
-  const t = torresDe(save);
-  const cur = t.sazonais[torreId];
-  if (!cur || cur.ciclo !== info.ciclo) {
-    t.sazonais[torreId] = { ciclo: info.ciclo, maiorAndar: 0, pagas: {} };
-  }
-  const est = t.sazonais[torreId];
-  return { ...torre, ...info, maiorAndar: est.maiorAndar || 0, pagas: { ...(est.pagas || {}) } };
+// Assinaturas sobrevivem para referências antigas; não entram em combate nem liquidam.
+export function iniciarAndarTorreSazonal(_save, torreId) {
+  return TORRES_LEGADAS.has(torreId) ? torreLegadaIndisponivel() : { ok: false, motivo: 'Torre inválida.' };
 }
 
-export function iniciarAndarTorreSazonal(save, torreId, andar, { agoraMs = Date.now(), batalhaId = null } = {}) {
-  const andarDef = TORRES_SAZONAIS_POR_ID[torreId]?.andares?.[andar - 1];
-  if (!andarDef) return { ok: false, motivo: 'Andar da Torre Sazonal inválido.' };
-  const bloqueio = bloqueioTorre(save, torreId);
-  if (bloqueio) return bloqueio;
-  const est = estadoTorreSazonal(save, torreId, agoraMs);
-  if (andar > 1 && andar > est.maiorAndar + 1) return { ok: false, motivo: 'Andar ainda bloqueado neste ciclo.' };
-  const t = torresDe(save);
-  const jaVencido = Boolean(est.pagas?.[String(andar)]);
-  let gastouTicket = false;
-  if (jaVencido) {
-    if (saldoTicketTorre(save, torreId) < 1) {
-      return { ok: false, precisaTicket: true, motivo: 'Repetir andar já vencido exige 1 Ticket desta torre.' };
-    }
-    t.tickets[torreId] -= 1;
-    gastouTicket = true;
-  }
-  return {
-    ok: true,
-    batalhaId: batalhaId || `ts_${torreId}_c${est.ciclo}_a${andar}_${agoraMs}`,
-    torre: est,
-    andar: andarDef,
-    custoEnergia: 0,
-    gastouTicket,
-    ticketsRestantes: saldoTicketTorre(save, torreId),
-  };
-}
-
-export function concluirAndarTorreSazonal(save, torreId, andar, resultado = { venceu: true }, { agoraMs = Date.now(), batalhaId = null, rng = Math.random } = {}) {
-  if (resultado?.motivoFim === 'fuga') return { ok: true, fugiu: true, venceu: false, premios: {} };
-  const est = estadoTorreSazonal(save, torreId, agoraMs);
-  const andarDef = est?.andares?.[andar - 1];
-  if (!est || !andarDef) return { ok: false, motivo: 'Andar da Torre Sazonal inválido.' };
-  if (andar > 1 && andar > est.maiorAndar + 1) return { ok: false, motivo: 'Andar ainda bloqueado neste ciclo.' };
-  const t = torresDe(save);
-  if (batalhaId && t.batalhasPagas[batalhaId]) return { ok: true, jaPago: true, venceu: false, premios: {} };
-
-  const xpBase = andarDef.recompensa.xpFormacao;
-  const venceu = Boolean(resultado?.venceu || resultado?.fim === 'vitoria');
-  if (!venceu) {
-    const xpDerrota = creditarXpFormacaoTorre(save, Math.round(xpBase * 0.3));
-    if (batalhaId) marcarBatalhaTorrePaga(t, batalhaId);
-    return { ok: true, jaPago: false, venceu: false, premios: { xpFormacao: xpDerrota } };
-  }
-
-  const slot = t.sazonais[torreId];
-  slot.maiorAndar = Math.max(slot.maiorAndar || 0, andar);
-  const chave = String(andar);
-  const premios = { ouro: 0, diamantes: 0, doces: 0, ticketsEvento: 0, ticketsPermanentes: 0, ticketsSemanais: 0, escolhaFragmento: 0, xpFormacao: 0 };
-  save.recompensas = save.recompensas || { gold: 0, diamantes: 0, xp: 0 };
-
-  if (!slot.pagas[chave]) {
-    slot.pagas[chave] = true;
-    const r = andarDef.recompensa;
-    premios.ouro = r.ouro;
-    premios.diamantes = r.diamantes;
-    premios.doces = r.doces;
-    premios.ticketsEvento = r.ticketsEvento;
-    premios.ticketsPermanentes = r.ticketsPermanentes;
-    premios.ticketsSemanais = r.ticketsSemanais;
-    premios.escolhaFragmento = r.escolhaFragmento;
-    save.recompensas.gold += r.ouro;
-    save.recompensas.diamantes += r.diamantes;
-    hwDe(save).doces += r.doces;
-    if (r.ticketsEvento) hwDe(save).tickets += r.ticketsEvento;
-    const e = expDe(save);
-    if (r.ticketsPermanentes) e.tickets = (e.tickets || 0) + r.ticketsPermanentes;
-    if (r.ticketsSemanais) e.ticketsSemanais = (e.ticketsSemanais || 0) + r.ticketsSemanais;
-    if (r.escolhaFragmento) armasUnicasState(save).escolhasPendentes += r.escolhaFragmento;
-    premios.xpFormacao = creditarXpFormacaoTorre(save, xpBase);
-  } else {
-    premios.ouro = 120;
-    save.recompensas.gold += 120;
-    premios.xpFormacao = creditarXpFormacaoTorre(save, Math.round(xpBase * 0.5));
-  }
-
-  if (batalhaId) marcarBatalhaTorrePaga(t, batalhaId);
-  premiarOvosBrilhantesDaVitoria(save, resultado, premios, { batalhaId, rng, agoraMs });
-  return { ok: true, jaPago: false, venceu: true, ciclo: est.ciclo, premios };
+export function concluirAndarTorreSazonal(_save, torreId) {
+  return iniciarAndarTorreSazonal(_save, torreId);
 }

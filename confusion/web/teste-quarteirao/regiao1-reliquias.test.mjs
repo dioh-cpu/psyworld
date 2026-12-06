@@ -82,7 +82,9 @@ test('Relíquias: teto por raridade (10/20/30/50/80/200), Gold obrigatório, len
   const ouroAntes = s.recompensas.gold;
   const des = desmontarReliquia(s, rCom.id);
   assert.equal(des.ok, true);
-  assert.ok(s.recompensas.gold > ouroAntes);
+  assert.equal(s.recompensas.gold, ouroAntes + des.ouroGanho);
+  assert.equal(des.removida.id, rCom.id);
+  assert.deepEqual(reliquiasDe(s).bolsa.map((r) => r.id), [rLen.id]);
 });
 
 test('Relíquias: só equipa no mesmo elemento, bolsa 200 vagas, filtros, predefinições e teto de +70% de poder', () => {

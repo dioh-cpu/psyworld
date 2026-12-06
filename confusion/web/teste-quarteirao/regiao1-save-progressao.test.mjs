@@ -12,6 +12,7 @@ import { iniciarParalela, avancarEtapaParalela, coletarMarco } from './regiao1-m
 import {
   concluirAndarTorreElemental,
   concluirAndarTorreUnica,
+  iniciarAndarTorreUnica,
 } from './regiao1-torres-regras.js';
 import { concluirCalaboucoNivel } from './regiao1-calaboucos-regras.js';
 import {
@@ -106,6 +107,7 @@ test('Save lotado (200 relíquias +15, 12 caps, 36 paralelas, torres, calabouço
 
   // 3) Torre Elemental + Torre Única + Calabouço
   assert.equal(concluirAndarTorreElemental(s, 'chama', 1, { venceu: true }, { batalhaId: 'save_te_1', agoraMs: t0 }).ok, true);
+  assert.ok(iniciarAndarTorreUnica(s, 'ascensao', 1, { batalhaId: 'save_tu_1', agoraMs: t0 }).ok);
   assert.equal(concluirAndarTorreUnica(s, 'ascensao', 1, { venceu: true }, { batalhaId: 'save_tu_1', agoraMs: t0 }).ok, true);
   assert.equal(concluirCalaboucoNivel(s, 'forja-rubra', 1, { venceu: true, todosVivos: true }, { batalhaId: 'save_cal_1', agoraMs: t0 }).ok, true);
 
@@ -159,7 +161,7 @@ test('Save lotado (200 relíquias +15, 12 caps, 36 paralelas, torres, calabouço
   assert.equal(avancarEtapaParalela(rec, 'par_1_1', { fim: 'vitoria' }).jaConcluida, true);
   assert.equal(coletarMarco(rec, 'marco_cap_1').jaColetado, true);
   assert.equal(concluirAndarTorreElemental(rec, 'chama', 1, { venceu: true }, { batalhaId: 'save_te_1' }).jaPago, true);
-  assert.equal(concluirAndarTorreUnica(rec, 'ascensao', 1, { venceu: true }, { agoraMs: t0 + 600_000, batalhaId: 'tu_retry' }).limiteDiario, true);
+  assert.equal(iniciarAndarTorreUnica(rec, 'ascensao', 1, { agoraMs: t0 + 600_000, batalhaId: 'tu_retry' }).limiteDiario, true);
   assert.equal(concluirCalaboucoNivel(rec, 'forja-rubra', 1, { venceu: true }, { batalhaId: 'save_cal_1' }).jaPago, true);
   assert.equal(evoluirFormaPorFragmentos(rec, 0, { operacaoId: 'save_evo_1' }).jaAplicado, true);
 });

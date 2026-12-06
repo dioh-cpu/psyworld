@@ -29,20 +29,6 @@ export function avancar(a, t, { distancia = false, arena = null } = {}) {
   if (arena) { injetarCssBatalha(); const ar = arena.getBoundingClientRect(), p = document.createElement('i'); p.className = 'fx-proj'; p.style.left = `${ra.left - ar.left + ra.width / 2}px`; p.style.top = `${ra.top - ar.top + ra.height / 3}px`; arena.append(p); const pa = p.animate([{ transform: 'translate(0,0)' }, { transform: `translate(${dx}px,${dy}px)` }], { duration: 320, delay: 120, easing: 'ease-in', fill: 'both' }); pa.onfinish = () => p.remove(); }
   return 400;
 }
-// Anima um evento de executar(): { tipo, ator, alvo, valor, distancia }. `raiz` contém elementos com data-un=<id>.
-export function animarEvento(raiz, ev, arenaSel = '.est-arena') {
-  if (!ev || ev.mostrado) return; ev.mostrado = true;
-  const q = (id) => raiz.querySelector(`[data-un="${id}"]`);
-  const A = q(ev.ator), T = q(ev.alvo); if (!A || !T || !A.animate) return;
-  if (ev.tipo === 'atacar' || ev.tipo === 'habilidade') {
-    const atraso = avancar(A, T, { distancia: ev.tipo === 'habilidade' && ev.distancia, arena: raiz.querySelector(arenaSel) });
-    setTimeout(() => { piscar(T); numeroFlutuante(T, `−${ev.valor}`, '#fb7185'); efeito(T, ev.tipo === 'habilidade' ? 'hab' : 'golpe'); }, atraso);
-  } else if (ev.tipo === 'curar') {
-    efeito(T, 'cura'); numeroFlutuante(T, `+${ev.valor}`, '#4ade80');
-    raiz.querySelectorAll('.un.a:not(.morto)').forEach((u) => u.animate([{ filter: 'drop-shadow(0 0 0 #4ade80)' }, { filter: 'drop-shadow(0 0 8px #4ade80)' }, { filter: 'none' }], { duration: 600 }));
-  } else if (ev.tipo === 'defender') efeito(T, 'escudo');
-}
-
 // Golpe 1x1 da Campanha: avanço, piscada, número e efeito; depois o contra-ataque do inimigo
 export function golpeCampanha({ jog, ini, danoIni = 0, danoJog = 0, cura = 0, habilidade = false }) {
   if (!jog || !ini) return;

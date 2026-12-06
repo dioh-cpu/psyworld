@@ -25,5 +25,18 @@ export const montariasPossuidas = (save) => ['brumacervo', ...(Array.isArray(sav
 export const montariaEquipada = (save) => { const v = save?.idle?.montaria; const id = v === undefined ? 'brumacervo' : v; return id && montariasPossuidas(save).includes(id) ? id : null; };
 export const apresentacaoMontaria = (save) => { const id = montariaEquipada(save); return id && MONTARIAS[id] ? MONTARIAS[id] : null; };
 // Montado de verdade só quando a montaria está equipada e os clipes estão prontos; senão, a pé.
-export const montadoVisivel = (save) => Boolean(apresentacaoMontaria(save)?.clipes);
-export const multVelocidade = (save) => (montadoVisivel(save) ? apresentacaoMontaria(save).velocidade : 1);
+export const montadoVisivel = (save, idPronto) => Boolean(idPronto && idPronto === montariaEquipada(save) && apresentacaoMontaria(save)?.clipes);
+export const multVelocidade = (save, idPronto) => (montadoVisivel(save, idPronto) ? apresentacaoMontaria(save).velocidade : 1);
+
+// Uma tentativa por apresentação por abertura do mapa, inclusive quando a
+// resposta é 404. O quadro de animação nunca precisa refazer a mesma busca.
+export function criarCarregadorMontaria(carregar) {
+  const tentativas = new Map();
+  return (id, apresentacao) => {
+    if (!id || !apresentacao?.clipes) return null;
+    if (tentativas.has(id)) return null;
+    const tentativa = Promise.resolve().then(() => carregar(apresentacao)).catch(() => null);
+    tentativas.set(id, tentativa);
+    return tentativa;
+  };
+}

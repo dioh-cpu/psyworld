@@ -5,7 +5,6 @@ import {
   TORRES_CFG,
   TORRES_ELEMENTAIS_CATALOGO,
   TORRES_UNICAS_CATALOGO,
-  TORRES_SAZONAIS_CATALOGO,
   TORRES_POR_ELEMENTO,
   torreDoElemento,
   comprarTicketTorre,
@@ -13,7 +12,6 @@ import {
   iniciarAndarTorreElemental,
   concluirAndarTorreElemental,
   concluirAndarTorreUnica,
-  concluirAndarTorreSazonal,
   xpAndarTorre,
   docesGraduaisAndar,
 } from './regiao1-torres-regras.js';
@@ -36,6 +34,7 @@ import {
 } from './regiao1-regras-sonho.js';
 import { ELEMENTO_DA_ESPECIE } from '../species.js';
 import { criarEstadoInicial } from './regiao1-estado.js';
+import { saldosTicketsHud } from './regiao1-recursos-hud.js';
 
 function saveTeste() {
   const s = criarEstadoInicial();
@@ -51,7 +50,6 @@ function saveTeste() {
 test('A. Torres: todas com 100 andares, 10 diamantes fixo, doces 1..20, tickets 10/dia, marcos 3 tickets/10 andares e XP <= 10%', () => {
   for (const t of TORRES_ELEMENTAIS_CATALOGO) assert.equal(t.totalAndares, 100);
   for (const t of TORRES_UNICAS_CATALOGO) assert.equal(t.totalAndares, 100);
-  for (const t of TORRES_SAZONAIS_CATALOGO) assert.equal(t.totalAndares, 100);
   assert.equal(TORRE.totalAndares, 100);
   assert.equal(TORRE.diamantesPorAndar, 10);
   assert.equal(TORRE.ticketsPorMarco, 3);
@@ -95,6 +93,7 @@ test('A. Torres: todas com 100 andares, 10 diamantes fixo, doces 1..20, tickets 
 
   // Marco de 10 andares dá 3 tickets do evento e 1 fragmento garantido na Torre Elemental
   const s2 = saveTeste();
+  s2.idle.campanhaMini = { capitulosConcluidos: { 4: true } };
   for (let a = 1; a <= 10; a++) {
     concluirAndarTorreElemental(s2, 'chama', a, { venceu: true }, { agoraMs: dia0, rng: () => 0.99 });
   }
@@ -139,15 +138,14 @@ test('C. Loja Temática: tabela completa, Ovos T4/T5 limite 1 por conta e ticket
   assert.equal(comprarLoja(s, 'ovo_t5').limiteConta, true);
 });
 
-test('D. Banners: Permanente 1000💎/10 + 10 grátis/dia; Eventos separados por cadência com sazonal 2500💎/10', () => {
+test('D. Banners: Permanente 1000💎/10 + 10 grátis/dia; Semanal 2000💎/10, sazonal 2500💎/10 e cadências antigas fora do HUD', () => {
   assert.equal(CATALOGO_BANNERS.permanente.custoLote10, 1000);
   assert.equal(CATALOGO_BANNERS.permanente.rollsGratisDia, 10);
   assert.equal(CATALOGO_BANNERS.tematico.custoLote10, 2500);
-  for (const k of ['semanal', 'quinzenal', 'mensal']) {
-    assert.equal(CATALOGO_BANNERS[k].custoLote10, 2000);
-  }
+  assert.equal(CATALOGO_BANNERS.semanal.custoLote10, 2000);
   const s = saveTeste();
   assert.equal(invocacoesGratisDe(s).porDia, 10);
+  assert.deepEqual(saldosTicketsHud(s).invocacao.map(([nome]) => nome), ['Permanente', 'Semanal', 'Halloween (sazonal)']);
   assert.equal(comprarPacoteBanner(s, 'permanente').custoDiamantes, 1000);
   assert.equal(comprarPacoteBanner(s, 'semanal').custoDiamantes, 2000);
 });

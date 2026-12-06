@@ -752,6 +752,7 @@ export function criarArena(host, { artes = {} } = {}) {
     const ev = proximoEfeito();
     if (ev) {
       for (const r of ev.alvos || []) pend.add(r.id);
+      for (const c of ev.contras || []) pend.add(c.em);
       for (const x of ev.antes || []) if (x.alvo) pend.add(x.alvo);
       if (ev.escudoProprio || ev.hab?.tipo === 'cura' || ev.hab?.tipo === 'apoio') pend.add(ev.ator);
       for (const r of b.eventoDomador?.alvos || []) pend.add(r.id);
@@ -1173,8 +1174,8 @@ export function criarTelaBatalha({ getSaveAtivo, aoReceberXpFuga } = {}) {
       terminar(); return;
     }
     atualizarAliadosHunt();
-    const u = atorAtual(b);
-    if (!u || b.antes?.length) { gravarHunt(); const d = render(); if (b.fim || u) agendar(d + 120); return; }
+    const u = atorAtual(b, { pausarParaVisual: true });
+    if (!u || b.antes?.length) { gravarHunt(); const d = render(); agendar(d + 120); return; }
     if (u.lado === 'i' || auto) { if (hunt()) hunt().sessao.marca = Date.now(); executar(b, decidir(b, u, rng), rng); atualizarAliadosHunt(); gravarHunt(); const d = render(); agendar(d + (b.fim ? 350 : (cfg.ritmo || 380) + 120) / vel()); }
     else { render(); agendar(300); }
   }
@@ -1340,7 +1341,7 @@ export function criarTelaBatalha({ getSaveAtivo, aoReceberXpFuga } = {}) {
     if (t.dataset.un) { const u = b.ordem.find((x) => x.id === t.dataset.un); if (u?.hp > 0 && u.lado === 'i') arena.definirAlvo(u.id); return; }
     if (arena.ocupada()) return;
     atualizarAliadosHunt();
-    const u = atorAtual(b);
+    const u = atorAtual(b, { pausarParaVisual: true });
     if (!u || b.antes?.length) { gravarHunt(); agendar(render() + 120); return; }
     if (u.lado !== 'a') return;
     if (hunt()) hunt().sessao.marca = Date.now();

@@ -16,7 +16,7 @@ test('Torres Elementais continuam bloqueadas sem capítulo concluído, inclusive
   assert.doesNotMatch(html, /data-tor-lutar-el=/);
 });
 
-test('Capítulo 4 libera Elementais e torres de ciclo, mas mantém Torre Única fechada', () => {
+test('Capítulo 4 libera Elementais; seletores legados não oferecem torres de ciclo', () => {
   const save = saveComCapitulos(4);
   const elementais = renderizarPainelTorres(save, 0, {});
   assert.match(elementais, /Torres Elementais \(/);
@@ -24,11 +24,13 @@ test('Capítulo 4 libera Elementais e torres de ciclo, mas mantém Torre Única 
 
   const quinzenal = renderizarPainelTorres(save, 1, { subTorre: 'quinzenal' });
   const mensal = renderizarPainelTorres(save, 1, { subTorre: 'mensal' });
-  assert.match(quinzenal, /Torre Quinzenal|Torre.*Quinzenal/);
-  assert.match(mensal, /Torre Mensal|Torre.*Mensal/);
+  for (const legado of [quinzenal, mensal]) {
+    assert.match(legado, /data-torres-bloqueadas="10"/);
+    assert.doesNotMatch(legado, /(?:Quinzenal|Mensal|data-tor-lutar-saz)/);
+  }
 
   const unicas = renderizarPainelTorres(save, 1, { subTorre: 'unicas' });
-  assert.match(unicas, /data-tor-sub="quinzenal"/);
+  assert.match(unicas, /data-tor-sub="feriados"/);
   assert.match(unicas, /data-torres-bloqueadas="10"/);
   assert.match(unicas, /Torre Única bloqueada/);
   assert.doesNotMatch(unicas, /data-tor-lutar-un=/);
@@ -54,4 +56,17 @@ test('fachadas acompanham Torre selecionada; filtro, ações e estados seguem ac
   assert.match(un, /torres\/abismo\/fachada\.webp/);
   assert.match(un, /data-tor-un="abismo" aria-pressed="true"/);
   assert.match(un, /data-tor-lutar-un="abismo:1"/);
+});
+
+test('Feriados: Natal exibe só o anúncio, sem combate nem alteração do save legado', () => {
+  const save = saveComCapitulos(4, 8, 10);
+  save.idle.torres = { sazonais: { quinzenal: { ciclo: 1, maiorAndar: 24 }, mensal: { ciclo: 2, maiorAndar: 10 } } };
+  const antes = structuredClone(save);
+  const feriados = renderizarPainelTorres(save, 1, { subTorre: 'feriados' });
+  assert.match(feriados, /Torre de Halloween/);
+  assert.match(feriados, /Torre de Natal/);
+  assert.match(feriados, /data-tor-feriado="natal" data-estado="preparacao"/);
+  assert.match(feriados, /datetime="2026-12-24">24\/12\/2026/);
+  assert.doesNotMatch(feriados, /data-tor-lutar|data-tor-auto-formar|Quinzenal|Mensal/);
+  assert.deepEqual(save, antes);
 });

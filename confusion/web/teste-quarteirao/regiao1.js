@@ -58,7 +58,7 @@ import {
   registrarLogIdle,
   ganharXpPasse,
 } from './regiao1-idle.js';
-import { criarControladorIdleUI } from './regiao1-ui-idle.js';
+import { criarControladorIdleUI } from './regiao1-ui-idle.js?v=auditoria-20261206';
 import { iniciarMundo } from './regiao1-mundo.js';
 import { iniciarLayout } from './regiao1-layout.js';
 import { iniciarCiclo } from './regiao1-ciclo.js';
@@ -88,9 +88,9 @@ import { darPocao, bonusDoMembro } from './regiao1-halloween-regras.js';
 import { ESTRATEGIA_C1 } from './regiao1-estrategia-c1.js';
 import { ESTRATEGIA_R2 } from './regiao1-estrategia-r2.js';
 import { ESTRATEGIA_R3_R12 } from './regiao1-estrategia-r3-r12.js';
-import { multVelocidade, montariaEquipada, montadoVisivel, apresentacaoMontaria } from './regiao1-montaria.js';
-import { agendarOcioso, mapaCobertoNaAbertura, iniciarPerfMobile, aplicarFundoTelaSobDemanda } from './regiao1-perf-mobile.js';
-import { criarDomadorMontado } from './domador-montado.js';
+import { multVelocidade, montariaEquipada, montadoVisivel, apresentacaoMontaria, criarCarregadorMontaria } from './regiao1-montaria.js?v=auditoria-20261206';
+import { agendarOcioso, mapaCobertoNaAbertura, iniciarPerfMobile, aplicarFundoTelaSobDemanda } from './regiao1-perf-mobile.js?v=auditoria-20261206';
+import { criarDomadorMontado } from './domador-montado.js?v=auditoria-20261206';
 
 // ---- Constantes de mundo, escala (+30% aplicado uma vez) e câmera calibrada ----
 const LARG = 106;
@@ -385,16 +385,24 @@ const jogador = new THREE.Group();
 jogador.add(azazel.malha);
 // Domador montado: carrega a apresentação da montaria equipada (folhas recortadas) e troca no mesmo ponto dos pés, direção e escala
 let montado = null, montadoId = null;
+const carregarMontado = criarCarregadorMontaria(async (ap) => {
+  const base = `../../../${ap.base}`;
+  const resposta = await fetch(`${base}${ap.clipes.meta}`);
+  if (!resposta.ok) return null;
+  return criarDomadorMontado(base, ALTURA_PERSONAGEM * ap.alturaRelativa, await resposta.json());
+});
 async function prepararMontado() {
-  const ap = apresentacaoMontaria(save), id = montariaEquipada(save);
-  if (!ap?.clipes || id === montadoId) return; montadoId = id;
-  try {
-    const meta = await (await fetch(`../../../${ap.base}${ap.clipes.meta}`)).json();
-    if (montado) jogador.remove(montado.malha);
-    montado = criarDomadorMontado(`../../../${ap.base}`, ALTURA_PERSONAGEM * ap.alturaRelativa, meta);
-    montado.malha.traverse((o) => { if (o.material) { o.material.depthTest = false; o.renderOrder = 4; } });
-    jogador.add(montado.malha);
-  } catch { montadoId = null; }
+  const id = montariaEquipada(save);
+  const tentativa = carregarMontado(id, apresentacaoMontaria(save));
+  if (!tentativa) return;
+  const pronto = await tentativa;
+  if (!pronto) return;
+  if (montado) jogador.remove(montado.malha);
+  montado = pronto;
+  montadoId = id;
+  montado.malha.visible = false;
+  montado.malha.traverse((o) => { if (o.material) { o.material.depthTest = false; o.renderOrder = 4; } });
+  jogador.add(montado.malha);
 }
 if (!mapaCobertoNaAbertura()) agendarOcioso(() => { if (!mapaCobertoNaAbertura()) prepararMontado(); }, 600);
 jogador.traverse((o) => {
@@ -2530,7 +2538,7 @@ function atualizarAutoCaca(agora, dt, vel) {
 let ultimo = performance.now();
 
 function velocidadeAtual() {
-  return VELOCIDADE_BASE * multVelocidade(save); // montado: ganho da montaria; a pé: base
+  return VELOCIDADE_BASE * multVelocidade(save, montadoId); // montado: ganho da montaria; a pé: base
 }
 
 function quadro(agora) {
@@ -2635,8 +2643,8 @@ function quadro(agora) {
   if (emp) { estado.x = emp.x; estado.z = emp.z; }
   jogador.position.set(estado.x, camada(estado.z), estado.z);
   sombra.position.set(estado.x, camada(estado.z) - 0.005, estado.z);
-  const montar = Boolean(montado) && montadoVisivel(save);
-  if (!mapaCobertoNaAbertura() && montadoVisivel(save) && montariaEquipada(save) !== montadoId) prepararMontado();
+  const montar = montadoVisivel(save, montadoId);
+  if (!mapaCobertoNaAbertura() && apresentacaoMontaria(save)?.clipes && montariaEquipada(save) !== montadoId) prepararMontado();
   azazel.malha.visible = !montar; if (montado) montado.malha.visible = montar;
   if (montar) montado.atualizar(andando, rot, 0); else azazel.atualizar(andando, rot, 0);
 
@@ -2820,7 +2828,7 @@ window.regiao1 = {
   salvar: salvarEstado,
   resetarSave: () => { guardarSave().removeItem(chaveDeSave); save = criarEstadoInicial(); garantirEstadoIdle(save); salvarEstado(); },
   forma: () => 'azazel', // sem transformação: o domador é sempre o personagem do mapa
-  montaria: () => ({ equipada: montariaEquipada(save), visivel: montadoVisivel(save) }),
+  montaria: () => ({ equipada: montariaEquipada(save), visivel: montadoVisivel(save, montadoId) }),
   velocidadeAtual,
   definirAutoCaca,
   iniciarAutoRota,

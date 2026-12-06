@@ -1,6 +1,6 @@
 import { renderInimigosTorre } from './regiao1-torre-encontros.js';
 import { capturarXpDaBatalha, medirXpDaBatalha } from './regiao1-resultado-xp.js';
-// Interface de Torres: 6 Torres Elementais (50 andares + treino diário 3×/dia) e 3 Torres Únicas (30 andares + Pó Único 5:1)
+// Interface de Torres Elementais, Únicas, Sazonais, de Estrelas e Fusão.
 import {
   TORRES_CFG,
   TORRES_ELEMENTAIS_CATALOGO,
@@ -15,17 +15,16 @@ import {
   concluirTreinoDiarioTorre,
   andarTorreUnicaDesbloqueado,
   podeFazerTorreUnicaHoje,
+  saldoTicketTorre,
   iniciarAndarTorreUnica,
   concluirAndarTorreUnica,
   trocarPoUnicoPorFragmento,
   resgatarEscolhaFragmentoUnico,
-  TORRES_SAZONAIS_CATALOGO,
-  estadoTorreSazonal,
   liberacaoTorres,
-  iniciarAndarTorreSazonal,
-  concluirAndarTorreSazonal,
 } from './regiao1-torres-regras.js';
 import { NOME_ELEMENTO } from '../core.js';
+import { eventoAtivo as halloweenAtivo, halloweenCapitulo8Concluido } from './regiao1-halloween-regras.js';
+import { TORRE_NATAL_PREVIA } from './regiao1-torres-feriados.js';
 import { mostrarResultadoBatalha } from './regiao1-resultado-ui.js';
 import * as regrasExpansao from './regiao1-exp-regras.js';
 import { renderTorreEstrelas, renderFusao, tratarCliqueTorreEstrelas } from './regiao1-torre-estrelas-ui.js';
@@ -55,6 +54,24 @@ function instalarCssTorres() {
 const botaoAutoFormar = (tipo, id, andar) => typeof regrasExpansao.autoFormarParaFase === 'function'
   ? `<button class="btn-sec" data-tor-auto-formar="${esc(tipo)}:${esc(id)}:${andar}" aria-label="Auto formar com melhores Oníricos para este andar">✨ Auto formar</button>` : '';
 
+function renderizarFeriados(save) {
+  const halloween = halloweenAtivo();
+  const halloweenLiberada = halloween && halloweenCapitulo8Concluido(save);
+  const [ano, mes, dia] = TORRE_NATAL_PREVIA.bannerEm.split('-');
+  return `<section class="bl torre-feriados" aria-label="Torres de feriados">
+    <div class="torre-feriado">
+      <h4>🎃 Torre de Halloween</h4>
+      <p>${halloween ? 'Edição de teste da Lab em andamento.' : 'Fora da temporada na Lab.'}</p>
+      ${halloweenLiberada ? '<button class="btn-pri" data-desc-ir="torre">Abrir Torre de Halloween</button>' : halloween ? '<p>Requer o capítulo 8 da Campanha Mini.</p>' : ''}
+    </div>
+    <div class="torre-feriado" data-tor-feriado="${esc(TORRE_NATAL_PREVIA.id)}" data-estado="${esc(TORRE_NATAL_PREVIA.estado)}">
+      <h4>🎄 ${esc(TORRE_NATAL_PREVIA.nome)}</h4>
+      <p><b>Em preparação</b></p>
+      <p>Banner de Natal previsto para <time datetime="${esc(TORRE_NATAL_PREVIA.bannerEm)}">${dia}/${mes}/${ano}</time>. A torre ainda não está disponível.</p>
+    </div>
+  </section>`;
+}
+
 export function renderizarPainelTorres(save, aba, st) {
   instalarCssTorres();
   if (aba === 2) return renderTorreEstrelas(save, st);
@@ -64,17 +81,14 @@ export function renderizarPainelTorres(save, aba, st) {
     <h4 style="margin:0 0 6px;color:#fde68a">🔒 ${esc(nome)} bloqueada</h4>
     <p style="margin:0;color:#fff3e7">Conclua o Capítulo ${capitulo} da Campanha Mini para liberar este conteúdo.</p>
   </div>`;
-  const subTorre = st.subTorre || 'unicas';
+  const subTorre = st.subTorre === 'feriados' ? 'feriados' : 'unicas';
   const subAbasHtml = aba === 0 ? '' : `<div class="torres-subabas torres-subabas-lisas" aria-label="Tipos de torre" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">
     <button class="${subTorre === 'unicas' ? 'btn-pri' : 'btn-sec'}" data-tor-sub="unicas" aria-pressed="${subTorre === 'unicas'}" style="padding:5px 10px;font-size:11.5px">⚔️ Únicas${liberacoes.unica.liberada ? '' : ' 🔒'}</button>
-    ${TORRES_SAZONAIS_CATALOGO.map((s) => `<button class="${subTorre === s.id ? 'btn-pri' : 'btn-sec'}" data-tor-sub="${esc(s.id)}" aria-pressed="${subTorre === s.id}" style="padding:5px 10px;font-size:11.5px">${s.id === 'quinzenal' ? '🗓️ Quinzenal' : '🌙 Mensal'}${liberacoes[s.id]?.liberada ? '' : ' 🔒'}</button>`).join('')}
+    <button class="${subTorre === 'feriados' ? 'btn-pri' : 'btn-sec'}" data-tor-sub="feriados" aria-pressed="${subTorre === 'feriados'}" style="padding:5px 10px;font-size:11.5px">🎉 Feriados</button>
   </div>`;
   if (aba === 0 && !liberacoes.elemental.liberada) return avisoBloqueio('Torres Elementais', liberacoes.elemental.liberaEm);
-  if (aba !== 0) {
-    const tipo = subTorre === 'unicas' ? 'unica' : subTorre;
-    const liberacao = liberacoes[tipo];
-    if (liberacao && !liberacao.liberada) return `${subAbasHtml}${avisoBloqueio(liberacao.rotulo, liberacao.liberaEm)}`;
-  }
+  if (aba === 1 && subTorre === 'feriados') return subAbasHtml + renderizarFeriados(save);
+  if (aba === 1 && !liberacoes.unica.liberada) return subAbasHtml + avisoBloqueio('Torre Única', liberacoes.unica.liberaEm);
   const t = torresDe(save);
   const armas = save?.idle?.armasUnicas || { fragmentos: {}, poUnico: 0, escolhasPendentes: 0 };
 
@@ -166,50 +180,6 @@ export function renderizarPainelTorres(save, aba, st) {
     </div>`;
   }
 
-  // Aba 1: Torres Únicas + Torres Sazonais (Quinzenal e Mensal)
-  if (subTorre === 'quinzenal' || subTorre === 'mensal') {
-    const est = estadoTorreSazonal(save, subTorre);
-    const total = est.totalAndares || est.andares?.length || 1;
-    const maiorSaz = Number(est.maiorAndar) || 0;
-    const proxSaz = Math.min(total, maiorSaz + 1);
-    const andarSaz = Math.max(1, Math.min(total, st.andarSaz || proxSaz));
-    const andarDefSaz = est.andares?.[andarSaz - 1] || {};
-    const desblSaz = andarSaz <= maiorSaz + 1;
-    const encontroPronto = Array.isArray(andarDefSaz.inimigos) && andarDefSaz.inimigos.length > 0;
-    const dias = Math.floor((est.restanteMs || 0) / 86_400_000);
-    const horas = Math.floor(((est.restanteMs || 0) % 86_400_000) / 3_600_000);
-    const pctSaz = Math.min(100, Math.round((maiorSaz / Math.max(1, total)) * 100));
-    const iniSaz = Math.max(1, andarSaz - 4);
-    const fimSaz = Math.min(total, iniSaz + 9);
-    const btnsSaz = [];
-    for (let a = iniSaz; a <= fimSaz; a++) {
-      const ok = a <= maiorSaz + 1;
-      const venc = a <= maiorSaz;
-      btnsSaz.push(`<button class="${a === andarSaz ? 'btn-pri' : 'btn-sec'}" data-tor-andar-saz="${a}" aria-pressed="${a === andarSaz}" style="padding:4px 8px;font-size:11px;${ok ? '' : 'opacity:.5'}">${a % 10 === 0 ? '👑 ' : ''}${a}${venc ? ' ✓' : ok ? '' : ' 🔒'}</button>`);
-    }
-    return `${subAbasHtml}<div class="bl torre-capa" ${CAPA_TORRE(est.id, 'saz')}>
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px">
-        <b style="color:#fde68a">${est.id === 'quinzenal' ? '🗓️' : '🌙'} ${esc(est.nome)} · Ciclo #${est.ciclo}</b>
-        <span class="tag">⏳ Tempo restante: ${dias}d ${horas}h</span>
-      </div>
-      <div style="font-size:12px;color:#fff3e7">Andar ${andarSaz}/${total} · Nível ${andarDefSaz.nivel || 1} · Progresso: <b>${maiorSaz}/${total} (${pctSaz}%)</b></div>
-      <div style="width:100%;max-width:340px;height:7px;border-radius:999px;background:rgba(0,0,0,.55);border:1px solid rgba(243,194,122,.35);overflow:hidden;margin:6px 0">
-        <div style="width:${pctSaz}%;height:100%;background:linear-gradient(90deg,#38bdf8,#fde047)"></div>
-      </div>
-        ${renderInimigosTorre(andarDefSaz.inimigos, 2, desblSaz)}
-      <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:8px">
-        ${encontroPronto ? botaoAutoFormar('saz', est.id, andarSaz) : ''}
-        <button class="btn-pri" data-tor-lutar-saz="${esc(est.id)}:${andarSaz}" ${desblSaz && encontroPronto ? '' : 'disabled'}>${!desblSaz ? '🔒 Bloqueado' : encontroPronto ? `⚔️ Lutar Andar ${andarSaz}` : 'Andar indisponível'}</button>
-      </div>
-      ${desblSaz && !encontroPronto ? '<small role="status">Este andar ainda não tem inimigos definidos.</small>' : ''}
-      <div class="torre-paginacao" aria-label="Navegar andares">
-        <button class="btn-sec" data-tor-andar-saz="${Math.max(1, andarSaz - 10)}" style="padding:4px 7px;font-size:11px">« -10</button>
-        ${btnsSaz.join('')}
-        <button class="btn-sec" data-tor-andar-saz="${Math.min(total, andarSaz + 10)}" style="padding:4px 7px;font-size:11px">+10 »</button>
-      </div>
-    </div>`;
-  }
-
   const torreId = st.torreUnId && TORRES_UNICAS_POR_ID[st.torreUnId] ? st.torreUnId : TORRES_UNICAS_CATALOGO[0].id;
   const torre = TORRES_UNICAS_POR_ID[torreId];
   const maior = Number(t.unicas[torre.id]?.maiorAndar) || 0;
@@ -219,6 +189,7 @@ export function renderizarPainelTorres(save, aba, st) {
   const andarDef = torre.andares[andarSel - 1];
   const desbl = andarTorreUnicaDesbloqueado(save, torre.id, andarSel);
   const podeHoje = podeFazerTorreUnicaHoje(save, torre.id, andarSel);
+  const tickets = saldoTicketTorre(save, torre.id);
 
   const seletores = TORRES_UNICAS_CATALOGO.map((x) => {
     const m = Number(t.unicas[x.id]?.maiorAndar) || 0;
@@ -248,7 +219,7 @@ export function renderizarPainelTorres(save, aba, st) {
 
   return `${subAbasHtml}<div class="bl torres-unicas-lista">
     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">
-      <b style="color:#fde68a">⚔️ Torres Únicas (3 × 30 andares · Nv. 60–120 · 1×/dia por andar)</b>
+      <b style="color:#fde68a">⚔️ Torres Únicas (${TORRES_UNICAS_CATALOGO.length} × ${torre.totalAndares} andares · Nv. ${torre.andares[0].nivel}–${torre.andares.at(-1).nivel} · 1 vitória grátis/dia por andar)</b>
       <span class="tag">✨ Pó Único: ${armas.poUnico || 0}${armas.escolhasPendentes ? ` · 🎁 Escolhas: ${armas.escolhasPendentes}` : ''}</span>
     </div>
     <div class="torre-seletores">${seletores}</div>
@@ -264,7 +235,7 @@ export function renderizarPainelTorres(save, aba, st) {
         <div style="font-size:11.5px;color:#fef08a;margin-top:4px;text-shadow:0 1px 2px rgba(0,0,0,.85)">Nível ${andarDef.nivel} · Prêmio: 1 Fragmento de Arma Única (ou 1 Pó Único se ainda não possui a linhagem)${rpTxt}</div>
       </div>
       ${botaoAutoFormar('un', torre.id, andarSel)}
-        <button class="btn-pri" data-tor-lutar-un="${esc(torre.id)}:${andarSel}" ${desbl && podeHoje ? '' : 'disabled'}>${!desbl ? '🔒 Bloqueado' : !podeHoje ? '✓ Feito hoje' : `⚔️ Lutar Andar ${andarSel}`}</button>
+        <button class="btn-pri" data-tor-lutar-un="${esc(torre.id)}:${andarSel}" ${desbl && (podeHoje || tickets > 0) ? '' : 'disabled'}>${!desbl ? '🔒 Bloqueado' : podeHoje ? `⚔️ Lutar Andar ${andarSel}` : tickets > 0 ? `⚔️ Repetir · 1 Ticket (saldo: ${tickets})` : '✓ Feito hoje · Sem Tickets'}</button>
     </div>
         ${renderInimigosTorre(andarDef.inimigos, 2, desbl)}
     <div class="torre-paginacao" aria-label="Navegar andares">
@@ -314,8 +285,7 @@ export function tratarCliqueTorres(d, { save, salvar, mostrarToast, render, tela
     const [tipo, id, numero] = d.torAutoFormar.split(':');
     const andar = Number(numero);
     const fase = tipo === 'el' ? TORRES_ELEMENTAIS_POR_ID[id]?.andares?.[andar - 1]
-      : tipo === 'un' ? TORRES_UNICAS_POR_ID[id]?.andares?.[andar - 1]
-      : tipo === 'saz' ? estadoTorreSazonal(save, id)?.andares?.[andar - 1] : null;
+      : tipo === 'un' ? TORRES_UNICAS_POR_ID[id]?.andares?.[andar - 1] : null;
     if (!fase || typeof regrasExpansao.autoFormarParaFase !== 'function') return true;
     const resultado = regrasExpansao.autoFormarParaFase(save, fase);
     if (resultado.ok) { salvar(); mostrarToast('Formação ajustada para este andar.'); }
@@ -324,60 +294,9 @@ export function tratarCliqueTorres(d, { save, salvar, mostrarToast, render, tela
     return true;
   }
   if (d.torSub) {
+    if (d.torSub !== 'unicas' && d.torSub !== 'feriados') return true;
     st.subTorre = d.torSub;
     renderNavegacaoTorres(render, 'torSub', d.torSub);
-    return true;
-  }
-  if (d.torAndarSaz) {
-    st.andarSaz = Number(d.torAndarSaz);
-    renderNavegacaoTorres(render, 'torAndarSaz', d.torAndarSaz, true);
-    return true;
-  }
-  if (d.torLutarSaz) {
-    if (batalhaBloqueando?.()) { mostrarToast('Já existe uma batalha em andamento.'); return true; }
-    const [tid, aStr] = d.torLutarSaz.split(':');
-    const andarNum = Number(aStr);
-    const andarDef = TORRES_SAZONAIS_CATALOGO.find(torre => torre.id === tid)?.andares?.[andarNum - 1];
-    if (andarDef && (!Array.isArray(andarDef.inimigos) || andarDef.inimigos.length === 0)) {
-      mostrarToast('Este andar ainda não tem inimigos definidos.');
-      return true;
-    }
-    const ini = iniciarAndarTorreSazonal(save, tid, andarNum);
-    if (!ini.ok) { mostrarToast(ini.motivo || 'Não foi possível iniciar o andar.'); render(); return true; }
-    salvar();
-    render();
-    const aliados = aliadosDoSave();
-    tela.abrir({
-      titulo: `${ini.torre.nome} · Andar ${andarNum}`,
-      sub: `Ciclo #${ini.torre.ciclo} · Nível ${ini.andar.nivel}`,
-      arena: ARENA_FALLBACK,
-      aliados,
-      inimigos: ini.andar.inimigos,
-      ritmo: 420,
-      save,
-      regiao: 2,
-      onFim: (venceu, _f, _m, resumo) => {
-        const antesXp = capturarXpDaBatalha(save, aliados);
-        const res = concluirAndarTorreSazonal(save, tid, andarNum, resumo || { venceu: Boolean(venceu) }, { batalhaId: ini.batalhaId });
-        if (res.fugiu) { render(); return; }
-        const xpParticipantes = medirXpDaBatalha(save, antesXp);
-        salvar();
-        if (res.venceu) st.andarSaz = Math.min(ini.torre.totalAndares || 30, andarNum + 1);
-        render();
-        mostrarResultadoBatalha({
-          titulo: res.venceu ? `🏆 ${ini.torre.nome} · Andar ${andarNum}` : `💀 Derrota no Andar ${andarNum}`,
-          subtitulo: ini.torre.nome,
-          venceu: Boolean(res.venceu),
-          save,
-          premios: res.premios,
-          resumo: resumo || { venceu: Boolean(venceu) },
-          xpParticipantes,
-          podeRepetir: !res.venceu,
-          onRepetir: () => tratarCliqueTorres({ torLutarSaz: `${tid}:${andarNum}` }, { save, salvar, mostrarToast, render, tela, batalhaBloqueando, aliadosDoSave, st }),
-          rotuloVoltar: '⚔️ Voltar às Torres',
-        });
-      },
-    });
     return true;
   }
   if (d.torFiltroEl) {
@@ -459,6 +378,8 @@ export function tratarCliqueTorres(d, { save, salvar, mostrarToast, render, tela
         const antesXp = capturarXpDaBatalha(save, aliados);
         const res = concluirAndarTorreElemental(save, tid, andarNum, resumo || { venceu: Boolean(venceu) }, { batalhaId: ini.batalhaId });
         if (res.fugiu) { render(); return; }
+        if (!res.ok) { mostrarToast(res.motivo || 'Não foi possível registrar o resultado.'); render(); return; }
+        if (res.jaPago) return;
         const xpParticipantes = medirXpDaBatalha(save, antesXp);
         salvar();
         if (res.venceu) st.andarEl = Math.min(TORRES_CFG.maxAndaresElemental, andarNum + 1);
@@ -508,26 +429,28 @@ export function tratarCliqueTorres(d, { save, salvar, mostrarToast, render, tela
         const antesXp = capturarXpDaBatalha(save, aliados);
         const res = concluirAndarTorreUnica(save, tid, andarNum, resumo || { venceu: Boolean(venceu) }, { batalhaId: ini.batalhaId });
         if (res.fugiu) { render(); return; }
+        if (!res.ok) { mostrarToast(res.motivo || 'Não foi possível registrar o resultado.'); render(); return; }
+        if (res.jaPago) return;
         const xpParticipantes = medirXpDaBatalha(save, antesXp);
         salvar();
         if (res.venceu) st.andarUn = Math.min(TORRES_CFG.maxAndaresUnica, andarNum + 1);
         render();
         mostrarResultadoBatalha({
           titulo: res.venceu ? `🏆 ${ini.torre.nome} · Andar ${andarNum}` : `💀 Derrota no Andar ${andarNum}`,
-          subtitulo: res.venceu ? '1×/dia concluído neste andar' : ini.torre.nome,
+          subtitulo: res.venceu ? (ini.gastouTicket ? 'Repetição com Ticket concluída' : 'Vitória gratuita do dia concluída') : ini.torre.nome,
           venceu: Boolean(res.venceu),
           save,
           premios: res.premios,
           resumo: resumo || { venceu: Boolean(venceu) },
           xpParticipantes,
-          podeProxima: Boolean(res.venceu && andarNum < TORRES_CFG.maxAndaresUnica),
+          podeProxima: Boolean(res.venceu && andarNum < TORRES_CFG.maxAndaresUnica && podeFazerTorreUnicaHoje(save, tid, andarNum + 1)),
           rotuloProxima: `Andar ${andarNum + 1} →`,
           onProxima: () => {
             st.andarUn = andarNum + 1;
             render();
             tratarCliqueTorres({ torLutarUn: `${tid}:${andarNum + 1}` }, { save, salvar, mostrarToast, render, tela, batalhaBloqueando, aliadosDoSave, st });
           },
-          podeRepetir: !res.venceu,
+          podeRepetir: !res.venceu && podeFazerTorreUnicaHoje(save, tid, andarNum),
           onRepetir: () => tratarCliqueTorres({ torLutarUn: `${tid}:${andarNum}` }, { save, salvar, mostrarToast, render, tela, batalhaBloqueando, aliadosDoSave, st }),
           rotuloVoltar: '⚔️ Voltar às Torres',
         });
