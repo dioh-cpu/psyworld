@@ -175,6 +175,10 @@ export function iniciarHalloween({ getSave, salvar, mostrarToast, abrirModal, fe
       #modal-hw .hw-torre-painel .hw-lado>div>.ln {gap:4px}
       #modal-hw .hw-torre-painel .hw-lado>div>.ln :is(button,label) {font-size:10px;min-height:28px}
       #modal-hw .hw-galeria-pintada .hw-vitrine-topo {padding:3px 6px;margin-bottom:4px}
+      #modal-hw .hw-galeria-pintada .hw-vitrine-topo small {display:none}
+      #modal-hw .hw-galeria-pintada .hw-vitrine-topo h4 {font-size:15px}
+      #modal-hw .hw-torre-painel .torre-encontro h5 {margin:3px 0 2px}
+      #modal-hw .hw-torre-painel .torre-encontro img:not(.icone-elemento) {height:29px}
     }
     @media (orientation:portrait) and (max-width:520px) { #modal-hw .hw-torre-painel {grid-template-columns:1fr} }
     #modal-hw table { width: 100%; border-collapse: collapse; font-size: 11.5px; } #modal-hw td, #modal-hw th { padding: 2px 4px; text-align: left; border-bottom: 1px solid #4a2a50; }`;
@@ -284,9 +288,9 @@ export function iniciarHalloween({ getSave, salvar, mostrarToast, abrirModal, fe
     const nvEq = Math.max(0, ...equipeTorre().map((m) => m.nivel));
     s += `<div class="bl"><h4>Dificuldade ${dif} · andar ${prox}${maior >= 100 ? ' (concluída)' : ''}</h4>
       <div class="ln"><button class="btn-pri" data-entrar="${prox}">Entrar no andar ${prox}</button><label><input type="checkbox" id="hw-auto" ${autoAvancar ? 'checked' : ''}> Avançar automaticamente</label></div>
+      ${renderInimigosTorre(a.inimigos, 1, true)}
       <p>Maior andar vencido: <b>${maior}</b>/100 · nível recomendado: <b>${a.recomendado}</b> · sua equipe: nv. ${nvEq} ${nvEq + 5 < a.recomendado ? '<span class="ruim">(abaixo do recomendado)</span>' : ''}</p>
       <p>Inimigos: ${a.inimigos.length} (até 4 em campo, ${Math.max(0, a.inimigos.length - 4)} na fila)${a.marco ? ' · <b>andar de chefe</b>' : ''}</p>
-      ${renderInimigosTorre(a.inimigos, 1, true)}
       <p>Próxima recompensa: ${rec ? `🎫 ${rec.tickets} tickets no andar ${rec.andar}` : 'marcos desta dificuldade já pagos'} · chance de 🍬 (${(0.01 * 100).toFixed(0)}% por andar) e de poção de XP.</p>
 </div>`;
     const saldo = H.saldoTicketRapidaHalloween(save());
