@@ -170,7 +170,23 @@ export function abrirFusaoReliquias({ save, salvar, render, getSave = () => save
     #rel-fusao-dialog[data-rf-desfecho] .rf-layout{grid-template-columns:1fr}
     #rel-fusao-dialog[data-rf-desfecho] .rf-stage{min-height:180px;align-content:center}
     #rel-fusao-dialog[data-rf-desfecho="falha"] .rf-preview{border-color:#fb7185}
-    @media(max-width:630px){#rel-fusao-dialog .rf-layout{grid-template-columns:1fr}#rel-fusao-dialog .rf-grid{max-height:none}#rel-fusao-dialog header{padding-block:10px}}
+    @media(max-width:630px){#rel-fusao-dialog header{padding-block:10px}}
+    @media(max-width:630px) and (orientation:portrait), (max-width:480px){
+      #rel-fusao-dialog .rf-layout{grid-template-columns:1fr}
+      #rel-fusao-dialog .rf-grid{max-height:none}
+    }
+    @media (min-width:481px) and (max-width:630px) and (orientation:landscape){
+      #rel-fusao-dialog:not([data-rf-desfecho]) .rf-layout{grid-template-columns:minmax(0,2fr) minmax(0,3fr)}
+      #rel-fusao-dialog .rf-stage,#rel-fusao-dialog .rf-vault{padding:8px;gap:6px}
+      #rel-fusao-dialog .rf-preview{grid-template-columns:46px minmax(0,1fr);gap:6px;padding:6px;min-height:54px}
+      #rel-fusao-dialog .rf-preview img{width:46px;height:44px}
+    }
+    @media (min-width:481px) and (max-height:420px) and (orientation:landscape){
+      #rel-fusao-dialog[data-rf-modo="reforco"] header{padding-block:8px}
+      #rel-fusao-dialog [data-rf-ref-opcoes]{gap:4px;font-size:12px}
+      #rel-fusao-dialog .rf-ref-lotes{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+      #rel-fusao-dialog .rf-ref-lotes button{padding-inline:4px;overflow-wrap:anywhere}
+    }
     @media(prefers-reduced-motion:no-preference){#rel-fusao-dialog[data-rf-desfecho="sucesso"] .rf-preview{animation:rel-escarlate-acesa .85s ease-out both}@keyframes rel-escarlate-acesa{35%{box-shadow:inset 0 0 38px #ff743b99,0 0 15px #ff743b88;transform:translateY(-3px)}100%{box-shadow:0 0 8px #ff743b55}}}
   </style>
   <header><div><span class="rf-eyebrow">Oficina de Relíquias</span><h2 id="rel-fusao-titulo">Forja Escarlate</h2></div><button type="button" data-rf-sair aria-label="Fechar fusão">Fechar</button></header>

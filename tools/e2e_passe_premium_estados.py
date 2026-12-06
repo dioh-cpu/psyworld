@@ -41,14 +41,13 @@ def run_viewport(base_url: str, nome: str, cfg: dict[str, object]) -> dict[str, 
         page.evaluate("""async () => {
           const s = window.regiao1.save();
           const regras = await import('/confusion/web/teste-quarteirao/regiao1-passe-regras.js');
-          const agora = new Date(2026, 10, 29, 12).getTime();
           const p = s.idle.passe;
           p.xp = 0; p.resgatado = 0; p.resgatadoPremium = 0; p.premium = false;
           p.premiumPagoEm = null; p.t5Pagos = {}; p.t5PremiumPagos = {};
           s.recompensas.diamantes = 5000;
           window.regiao1.salvar();
           window.regiao1.idleUI.abrirTemporada();
-          window.__passeQA = { regras, agora };
+          window.__passeQA = { regras };
         }""")
         page.wait_for_selector("#modal-temporada.aberto #temp-trilha .passe-col-dupla", timeout=10000)
 
@@ -79,7 +78,7 @@ def run_viewport(base_url: str, nome: str, cfg: dict[str, object]) -> dict[str, 
 
         page.evaluate("""() => {
           const s = window.regiao1.save();
-          window.__passeQA.regras.ganharXpPasse(s, 'manual', 1000, window.__passeQA.agora);
+          window.__passeQA.regras.ganharXpPasse(s, 'manual', 1000);
           window.regiao1.salvar();
           window.regiao1.idleUI.abrirTemporada(true);
         }""")
