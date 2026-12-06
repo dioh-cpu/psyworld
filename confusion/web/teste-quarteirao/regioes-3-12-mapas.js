@@ -19,7 +19,7 @@ const SPRITES_NPC = [
   '../../../assets/confusion/interface/halloween/npcs/zeladora_c1.webp',
   '../../../assets/confusion/interface/halloween/npcs/jardineira_c1.webp',
   '../../../assets/confusion/interface/halloween/npcs/mensageiro_c1.webp',
-  '../../../assets/confusion/interface/halloween/npcs/engenheira_c2.webp',
+  '../../../assets/confusion/interface/halloween/npcs/maquinista.webp',
 ];
 
 const BORDAS = {

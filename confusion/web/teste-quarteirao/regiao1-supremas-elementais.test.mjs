@@ -1,3 +1,4 @@
+import { ARTE_VEU_ESTELAR, ID_VEU_ESTELAR } from './regiao1-nebulimperatriz-arena.js';
 import test from 'node:test'; import assert from 'node:assert/strict';
 import { existsSync, statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -32,10 +33,10 @@ test('supremas por elemento: cada arte tem vídeo, ícone e caixa medida publica
   }
 });
 
-test('supremas por elemento: T1 a T4 de toda espécie (menos o Abyssar) ganham a arte do próprio elemento, com cut-in', () => {
+test('supremas por elemento: T1 a T4 sem Suprema exclusiva ganham a arte do próprio elemento, com cut-in', () => {
   let ligadas = 0;
   for (const especie of especies) {
-    if (especie === 'Abyssar') continue;
+    if (['Abyssar', 'Nebulimperatriz'].includes(especie)) continue;
     for (let tier = 1; tier <= TIER_MAX_SUPREMA_ELEMENTAL; tier++) {
       const u = unidade(especie, tier), h = suprema(u);
       assert.ok(h.supremaMini && h.arteSuprema, `${especie} T${tier} sem arte`);
@@ -46,7 +47,13 @@ test('supremas por elemento: T1 a T4 de toda espécie (menos o Abyssar) ganham a
       ligadas += 1;
     }
   }
-  assert.equal(ligadas, (especies.length - 1) * 4);
+  assert.equal(ligadas, (especies.length - 2) * 4);
+});
+
+test('supremas por elemento: Nebulimperatriz T6 usa o Véu Estelar, não a cinemática genérica de Fada', () => {
+  const h = suprema(unidade('Nebulimperatriz', 6));
+  assert.equal(h.id, ID_VEU_ESTELAR);
+  assert.deepEqual(h.arteSuprema, ARTE_VEU_ESTELAR);
 });
 
 test('supremas por elemento: T5 segue como estava (sem arte) e a mecânica da classe não muda', () => {

@@ -1,3 +1,4 @@
+import { NOMES_NA_ORDEM_NUMERICA } from './regiao1-codex-numeros.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { entradasCodex, entradasCodexComEvolucoes, filtrarEntradasCodex } from './regiao1-codex-ui.js';
@@ -19,6 +20,16 @@ test('Codex reserva os números 01–09, mantém números das outras formas e n�
   assert.deepEqual(vael.map(e => [e.id,e.elemento,e.elementoSecundario]), [[6, 'agua', 'dragao']]);
   assert.equal(filtrarEntradasCodex(expandido, { busca: 'Vaelirion', elemento: 'agua', estado: 'obtido' }).length, 0);
   assert.equal(filtrarEntradasCodex(expandido, { busca: 'Vaelirion', elemento: 'fogo' }).length, 0);
+});
+
+test('Códex mantém os números publicados ao acrescentar um destaque ou mudar de temporada', () => {
+  const antes = entradasCodex({}, new Date(2026, 11, 4, 12));
+  const depois = entradasCodex({}, new Date(2030, 11, 4, 12));
+  const ids = new Map(depois.map(e => [e.nome, e.id]));
+  assert.equal(new Set(NOMES_NA_ORDEM_NUMERICA).size, NOMES_NA_ORDEM_NUMERICA.length);
+  for (const e of depois) assert.equal(e.nome, NOMES_NA_ORDEM_NUMERICA[e.id - 1], 'Reserve o número de cada nova espécie');
+  for (const e of antes) assert.equal(ids.get(e.nome), e.id, e.nome);
+  assert.ok(ids.get('Nebulimperatriz') > ids.get('Tatuveludo'));
 });
 
 test('Formação oferece tipo secundário e intersecciona filtro de classe sem perder o primário', () => {

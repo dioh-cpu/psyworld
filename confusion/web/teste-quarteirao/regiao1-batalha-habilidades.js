@@ -118,7 +118,7 @@ export const MORTALIO_VIOLETA_CFG = {
   cura: 0,                      // em aberto (fração opcional do hpMax)
   escudo: 0.20,                 // em aberto (fração do hpMax do alvo)
   turnos: 3,                    // 3 turnos para os quatro efeitos
-  clip: 'assets/confusion/interface/vfx/mortalio-violeta.mp4', // caminho previsto para o clipe violeta ligado pelo Claude
+  clip: 'assets/confusion/interface/vfx/flow-lote-1/mortalio-violeta.mp4', // clipe oficial do Manto Violeta
   impactoMs: 520,
 };
 
