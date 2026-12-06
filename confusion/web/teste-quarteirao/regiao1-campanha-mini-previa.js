@@ -1,3 +1,4 @@
+import { marcaElementos } from './regiao1-icone-elemento.js';
 import { ELEMENTOS, NOME_ELEMENTO } from '../core.js';
 import { ELEMENTO_DA_ESPECIE, ESPECIES } from '../species.js';
 import { multiplicadorElementalDeCombate } from './regiao1-estrategia-regras.js';
@@ -62,7 +63,7 @@ export function renderPreviaFase(fase) {
       <summary><b>Onda ${idx + 1}</b><span>${inimigos.length} ${inimigos.length === 1 ? 'inimigo' : 'inimigos'}</span></summary>
       <ul>${inimigos.map((i) => `<li class="cm-previa-inimigo${i.chefe ? ' chefe' : ''}">
         <span class="cm-previa-retrato" aria-hidden="true"><span>✦</span><img data-cm-retrato loading="lazy" decoding="async" src="../../../${esc(i.retrato)}" alt=""></span>
-        <div><b>${esc(i.nome)}</b><small>Nv. ${esc(i.nivel)} · ${esc(nomeTipos(chaveTipos(i)))}${i.chefe ? ' · Chefe' : i.elite ? ' · Elite' : ''}</small></div>
+        <div><b>${esc(i.nome)}</b><small class="cm-previa-tipos"><span>Nv. ${esc(i.nivel)}</span><span>${marcaElementos(i.elemento, i.elementoSecundario)}</span><span>${i.chefe ? ' · Chefe' : i.elite ? ' · Elite' : ''}</span></small></div>
       </li>`).join('')}</ul>
     </details>`).join('')}
   </section>`;
@@ -91,6 +92,8 @@ export const CSS_PREVIA_FASE = `
 .cm-previa-inimigo.chefe{border-color:#b79b6b}
 .cm-previa-inimigo b,.cm-previa-inimigo small{display:block;line-height:1.22;overflow-wrap:anywhere}
 .cm-previa-inimigo small{color:#e2d2bf;margin-top:2px}
+.cm-previa-inimigo .cm-previa-tipos{display:flex;align-items:center;flex-wrap:wrap;gap:2px 5px}
+.cm-previa-tipos>span:empty{display:none}
 .cm-previa-retrato{position:relative;display:grid;place-items:center;aspect-ratio:1;min-width:0;background:radial-gradient(#51617e,#141b2a);border-radius:4px;color:#aebfdc;font-size:18px}
 .cm-previa-retrato img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 .cm-previa-retrato:has(img[data-carregado])>span{visibility:hidden}

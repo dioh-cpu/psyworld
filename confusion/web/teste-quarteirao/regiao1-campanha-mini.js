@@ -1,3 +1,4 @@
+import { marcaElemento } from './regiao1-icone-elemento.js';
 import { capturarXpDaBatalha, medirXpDaBatalha } from './regiao1-resultado-xp.js';
 import { abrirFichaDomadorMini, mostrarLicaoDomadorMini } from './regiao1-tutorial-domador-mini.js';
 import { previaBrilhanteAtiva } from './regiao1-brilhante.js';
@@ -26,7 +27,6 @@ import { garantirEstadoIdle } from './regiao1-idle.js';
 import { membrosFormacao } from './regiao1-exp-regras.js';
 import * as regrasExpansao from './regiao1-exp-regras.js';
 import { arteDoIndividuo } from './regiao1-halloween-dados.js';
-import { NOME_ELEMENTO } from '../core.js';
 import { ARTE_DA_ESPECIE } from '../species.js';
 import { mostrarResultadoBatalha, fecharResultadoBatalha } from './regiao1-resultado-ui.js';
 import { marcarAlvoTutorial, renderBalaoTutorialModo, tratarCliqueTutorialModo } from './regiao1-tutoriais-modos.js';
@@ -45,6 +45,7 @@ const capaCapitulo = (num) => (CAMPANHA_MINI_V2_ATIVO
   ? `../../../assets/confusion/interface/campanha-mini-v2/cap-${pad2(num)}.webp`
   : `../../../assets/confusion/interface/estrategia/reinos/${pad2(num)}/cidade-conceito.webp`);
 const MAPA_VALE_OUTONO = '../../../assets/confusion/interface/campanha-mini-v2/vale-outono-mapa-v1.webp';
+const ARTE_VITRINE_VALE = '../../../assets/confusion/interface/campanha-mini/vitrine-vale.webp';
 const arteMapaCapitulo = (num) => Number(num) === 1 ? MAPA_VALE_OUTONO : capaCapitulo(num);
 
 // O Capítulo 1 conserva a trilha desenhada para o Vale de Outono.
@@ -252,6 +253,41 @@ body.cw-mini-arena-aberta #modal-exp:has([data-refugio="1"]){display:none!import
   .cm-ficha{overflow:visible}
   .cm-mapa-denso .cm-mapa-viewport{min-height:var(--cm-trilha-altura)}
 }
+/* A arte envolve o mapa; é decoração e nunca recebe clique. */
+#modal-campanha-mini .cm-shell{
+  background:linear-gradient(90deg,rgba(10,21,27,.7),rgba(13,24,32,.31) 48%,rgba(11,18,28,.78)),url('../../../assets/confusion/interface/campanha-mini/vitrine-vale.webp') center / cover no-repeat,#111f2a;
+}
+#modal-campanha-mini .cm-top{background:linear-gradient(105deg,rgba(30,45,45,.98),rgba(18,28,38,.91));border-bottom-color:#9e8864}
+#modal-campanha-mini .cm-cap{background:linear-gradient(150deg,#233338,#121d28);border-color:#9a8161}
+#modal-campanha-mini .cm-cap-info{background:linear-gradient(140deg,rgba(76,69,53,.47),transparent 70%)}
+#modal-campanha-mini .cm-cap-tit>span:first-child{min-width:0}
+#modal-campanha-mini .cm-cap-estrelas{white-space:nowrap}
+#modal-campanha-mini .cm-tag{display:inline-flex;align-items:center;gap:4px}
+#modal-campanha-mini .marca-elemento{display:inline-flex;align-items:center;gap:3px;white-space:nowrap}
+#modal-campanha-mini img.icone-elemento{display:inline-block;width:15px;height:15px;object-fit:contain}
+#modal-campanha-mini .cm-btn:focus-visible,
+#modal-campanha-mini .cm-cap:focus-visible{outline:2px solid #ffe5a8;outline-offset:-3px}
+@media (orientation:landscape) and (max-width:570px){
+  #modal-campanha-mini .cm-mapa-wrap.cm-com-equipe{
+    grid-template-columns:minmax(0,1fr) minmax(152px,34%) minmax(92px,21%);
+    grid-template-rows:minmax(0,1fr);overflow:hidden;flex:1;gap:5px;
+  }
+  #modal-campanha-mini .cm-top{flex-wrap:nowrap}
+  #modal-campanha-mini .cm-dir{flex:1 1 0;min-width:0;overflow-x:auto;flex-wrap:nowrap}
+  #modal-campanha-mini .cm-dir>.modal-recursos{flex-wrap:nowrap;flex:none}
+  #modal-campanha-mini .cm-dir>:is(a,button){flex:none}
+  #modal-campanha-mini .cm-top>div:nth-child(2){max-width:29%}
+  #modal-campanha-mini .cm-com-equipe .cm-mapa-viewport{min-height:0}
+  #modal-campanha-mini .cm-com-equipe.vale-outono .cm-mapa-canvas{min-width:246px}
+  #modal-campanha-mini .cm-com-equipe .cm-ficha{overflow:hidden;padding:4px;gap:4px}
+  #modal-campanha-mini .cm-com-equipe .cm-ficha-scroll{min-height:38px}
+  #modal-campanha-mini .cm-com-equipe .cm-antes-repetir{min-height:32px;max-width:100%;white-space:normal;line-height:1.12}
+  #modal-campanha-mini .cm-com-equipe .cm-acoes:has([data-cm-auto-formar]){grid-template-columns:repeat(4,minmax(0,1fr))}
+  #modal-campanha-mini .cm-com-equipe .cm-acoes .cm-btn{font-size:9px;padding-inline:1px;overflow-wrap:anywhere}
+  #modal-campanha-mini .cm-com-equipe .cm-equipe-pre{height:auto;max-height:100%;overflow:auto}
+  #modal-campanha-mini .cm-com-equipe .cm-equipe-pre ol{grid-template-columns:minmax(0,1fr)}
+}
+@media(prefers-reduced-motion:reduce){#modal-campanha-mini .cm-no.atual{animation:none}}
 `;
 
 function garantirEstilo() {
@@ -391,7 +427,6 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
     const cards = CAPITULOS_CAMPANHA_MINI.map((cap) => {
       const st = statusCapitulo(save, cap.capitulo);
       const cor = COR_EL[cap.elemento] || '#38bdf8';
-      const nomeEl = NOME_ELEMENTO[cap.elemento] || cap.elemento;
       const faixa = cap.faixaNivel ? `Nv. ${cap.faixaNivel[0]}–${cap.faixaNivel[1]}` : '';
       return `<button type="button" class="cm-cap ${st.desbloqueado ? '' : 'bloq'}" data-cm-cap="${cap.capitulo}" aria-disabled="${!st.desbloqueado}">
         <img class="cm-cap-img" src="${arteMapaCapitulo(cap.capitulo)}" ${cap.capitulo === 1 ? `onerror="this.onerror=null;this.src='${capaCapitulo(1)}'"` : ''} alt="${esc(cap.nome)}" loading="lazy" />
@@ -402,7 +437,7 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
             <span class="cm-cap-estrelas">★ ${st.estrelas}/${st.estrelasMax}</span>
           </span>
           <span class="cm-cap-meta">
-            <span class="cm-tag" style="border-color:${cor};color:${cor}">${esc(nomeEl)}</span>
+            <span class="cm-tag" style="border-color:${cor};color:${cor}">${marcaElemento(cap.elemento)}</span>
             <span>${esc(faixa)}</span>
           </span>
         </span>
@@ -485,7 +520,7 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
       <div class="cm-mapa-col">
         <div class="cm-mapa-viewport" data-capitulo="${st.capitulo}">
         <div class="cm-mapa-canvas">
-          <img class="cm-mapa-bg" src="${arteMapaCapitulo(st.capitulo)}" ${valeOutono ? `onerror="this.onerror=null;this.src='${capaCapitulo(1)}'"` : ''} alt="" />
+          <img class="cm-mapa-bg" src="${valeOutono ? ARTE_VITRINE_VALE : arteMapaCapitulo(st.capitulo)}" ${valeOutono ? `onerror="this.onerror=null;this.src='${capaCapitulo(1)}'"` : ''} alt="" />
           <div class="cm-mapa-scrim"></div>
           <svg class="cm-mapa-svg" viewBox="0 0 100 100" preserveAspectRatio="none">
             ${valeOutono ? `<polyline class="cm-rota-fundo" points="${pontosStr}" fill="none" stroke-linecap="round" stroke-linejoin="round" />` : ''}
