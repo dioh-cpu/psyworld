@@ -1,3 +1,5 @@
+import { renderInimigosTorre } from './regiao1-torre-encontros.js';
+import { marcaElementos } from './regiao1-icone-elemento.js';
 import { abrirCompraTicketsBanner } from './regiao1-compra-tickets-banner-ui.js';
 import { ehBrilhanteRevelado, garantirEstiloMolduraShiny } from './regiao1-revelacao-brilhante.js';
 import { formaExibidaDoIndividuo } from './regiao1-nomes-formas.js';
@@ -142,6 +144,43 @@ export function iniciarHalloween({ getSave, salvar, mostrarToast, abrirModal, fe
     #modal-hw .hw-item-comprar:disabled { background: linear-gradient(#4a3550, #2c1d33); border-color: #6b4f73; color: #c9b8cf; box-shadow: none; cursor: not-allowed; }
     @media (orientation: landscape) and (max-height: 500px) { #modal-hw .hw-loja-topo { height: 92px; padding: 6px 9px; } #modal-hw .hw-loja-grade { grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); } }
     @media (max-width: 420px) { #modal-hw .hw-loja-grade { grid-template-columns: repeat(3, minmax(0, 1fr)); justify-content: stretch; gap: 8px 5px; } #modal-hw .hw-loja-topo { height: 118px; } #modal-hw .hw-item-comprar { font-size: 11.5px; min-height: 28px; } }
+    #modal-hw .hw-galeria-pintada {
+      padding:clamp(5px,1vw,14px); border-radius:12px; border:1px solid #a77369;
+      background:linear-gradient(105deg,#15112dc2,#2d1838a0),url('../../../assets/confusion/interface/eventos/halloween/santuario-outonal.webp') center / cover,#211532
+    }
+    #modal-hw .hw-vitrine-topo {display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;padding:6px 10px;margin-bottom:8px;
+      border:1px solid #c6856f8f;border-radius:9px;background:linear-gradient(110deg,#22162af0,#331f3bc0)}
+    #modal-hw .hw-vitrine-topo h4 {margin:0;font:700 clamp(18px,3vw,31px) Georgia,serif;color:#ffdeb0}
+    #modal-hw .hw-vitrine-topo small {letter-spacing:.08em;color:#ffd3aa;font-size:10px}
+    #modal-hw .hw-vitrine-topo p {margin:1px 0;font-size:12px;color:#eee0ef}
+    #modal-hw .hw-galeria-pintada .bl {background:#21182cea;border-color:#a07381}
+    #modal-hw .hw-colecao-grade {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:7px}
+    #modal-hw .hw-colecao-grade .hw-colecionado {display:grid;grid-template-columns:minmax(50px,.45fr) 1fr;gap:6px;margin:0;align-items:center}
+    #modal-hw .hw-colecionado>.ph {width:100%;height:auto;min-height:60px;aspect-ratio:1;object-fit:contain;object-position:center}
+    #modal-hw .hw-galeria-pintada .icone-elemento,#modal-hw .hw-colecionado .icone-elemento {width:14px;height:14px;vertical-align:middle}
+    #modal-hw .hw-torre-painel {display:grid;grid-template-columns:minmax(0,.7fr) minmax(0,1.5fr);align-items:start;gap:7px}
+    #modal-hw .hw-torre-painel>.hw-lado {min-width:0}
+    #modal-hw .hw-torre-painel .bl {margin-bottom:5px}
+    #modal-hw .hw-torre-painel .torre-encontro h5 {font-size:12px;margin:6px 0 3px;color:#ffddba}
+    #modal-hw .hw-torre-painel .torre-encontro ul {list-style:none;display:flex;gap:4px;overflow:auto;margin:0;padding:0 1px 3px}
+    #modal-hw .hw-torre-painel .torre-encontro li {display:grid;grid-template-columns:32px 1fr;align-items:center;gap:3px;min-width:98px;padding:3px;background:#382447;border:1px solid #9a6278;border-radius:7px}
+    #modal-hw .hw-torre-painel .torre-encontro li.torre-inimigo-chefe {border-color:#eebe70}
+    #modal-hw .hw-torre-painel .torre-encontro li :is(b,small) {display:block;font-size:10px}
+    #modal-hw .hw-torre-painel .torre-encontro img:not(.icone-elemento) {width:32px;height:36px;object-fit:contain;display:block}
+    #modal-hw .hw-loja.hw-galeria-pintada .hw-loja-topo {background:linear-gradient(0deg,#2c1536ee,#4b254e44),url('../../../assets/confusion/interface/eventos/halloween/santuario-outonal.webp') center 58% / cover;min-height:48px;height:clamp(58px,14dvh,116px);border-radius:8px}
+    #modal-hw .hw-loja.hw-galeria-pintada .hw-loja-corpo {border-radius:8px;background:#27172de6;margin-top:5px}
+    #modal-hw .hw-loja.hw-galeria-pintada .hw-item-card {border:1px solid #b28777;background:radial-gradient(ellipse at 50% 55%,var(--glow),#211331 72%)}
+    @media (orientation:landscape) and (max-height:465px) {
+      #modal-hw .hw-galeria-pintada .bl {padding:5px;font-size:10px;line-height:1.3}
+      #modal-hw .hw-torre-painel .hw-lado>div>.ln {gap:4px}
+      #modal-hw .hw-torre-painel .hw-lado>div>.ln :is(button,label) {font-size:10px;min-height:28px}
+      #modal-hw .hw-galeria-pintada .hw-vitrine-topo {padding:3px 6px;margin-bottom:4px}
+      #modal-hw .hw-galeria-pintada .hw-vitrine-topo small {display:none}
+      #modal-hw .hw-galeria-pintada .hw-vitrine-topo h4 {font-size:15px}
+      #modal-hw .hw-torre-painel .torre-encontro h5 {margin:3px 0 2px}
+      #modal-hw .hw-torre-painel .torre-encontro img:not(.icone-elemento) {height:29px}
+    }
+    @media (orientation:portrait) and (max-width:520px) { #modal-hw .hw-torre-painel {grid-template-columns:1fr} }
     #modal-hw table { width: 100%; border-collapse: collapse; font-size: 11.5px; } #modal-hw td, #modal-hw th { padding: 2px 4px; text-align: left; border-bottom: 1px solid #4a2a50; }`;
   document.head.append(css);
   const modal = document.createElement('div'); modal.id = 'modal-hw'; modal.className = 'modal-bg';
@@ -224,31 +263,36 @@ export function iniciarHalloween({ getSave, salvar, mostrarToast, abrirModal, fe
   function abaColecao() {
     const eq = save().idle.equipe || [], h = hw();
     const lista = eq.filter(H.ehHW);
-    let s = `<div class="bl"><h4>${I(ARTES_HW.doce)} Doces de Halloween: ${h.doces}</h4><p class="mut">O tier de origem é fixo. O nível sobe com XP e as estrelas sobem pela Ficha. Use Doces de Halloween na Loja da Torre.</p></div>`;
-    if (!lista.length) return s + '<div class="bl"><p>Nenhum Onírico de Halloween ainda. Invoque no Banner.</p></div>';
+    let s = `<section class="hw-galeria-pintada" aria-label="Coleção de Halloween"><header class="hw-vitrine-topo"><div><small>Halloween · Coleção</small><h4>Oníricos da edição</h4></div><p>${I(ARTES_HW.doce)} Doces de Halloween: ${h.doces}</p></header><div class="bl"><p class="mut">O tier de origem é fixo. O nível sobe com XP e as estrelas sobem pela Ficha. Use Doces de Halloween na Loja da Torre.</p></div>`;
+    if (!lista.length) return s + '<div class="bl"><p>Nenhum Onírico de Halloween ainda. Invoque no Banner.</p></div></section>';
+    s += '<div class="hw-colecao-grade">';
     for (const m of lista) {
       const lin = LINHAGENS_HW.find((l) => l.especie === m.especie);
       const t = tierDe(m), est = estrelasDe(m), cls = infoClasse(lin?.classe || m.especie);
       const b0 = BONUS_TIER(t), bEst = bonusEstrelas(est);
-      s += `<div class="bl" style="display:grid;grid-template-columns:112px 1fr;gap:10px"><img class="ph" src="../../../${arteDoIndividuo(m)}" alt=""><div><h4 style="color:${COR[t]}">${esc(m.especie)} · T${t} · forma ${FORMA[formaDoTier(t)]} · nv.${m.nivel || 1}</h4>
-        <p>${cls.icone} Classe: <b>${esc(cls.nome)}</b> · Elemento: <b>${esc(lin?.elemento || 'neutro')}</b> · Estrelas: ${htmlEstrelas(est)}</p>
+      s += `<div class="bl hw-colecionado"><img class="ph" src="../../../${arteDoIndividuo(m)}" alt=""><div><h4 style="color:${COR[t]}">${esc(m.especie)} · T${t} · forma ${FORMA[formaDoTier(t)]} · nv.${m.nivel || 1}</h4>
+        <p>${cls.icone} Classe: <b>${esc(cls.nome)}</b> · Elemento: <b>${marcaElementos(lin?.elemento || 'neutro')}</b> · Estrelas: ${htmlEstrelas(est)}</p>
         <p class="mut">Bônus Tier T${t}: ${fmtBonus(b0)} · Bônus ${est}★: ${fmtBonus(bEst)}</p>`;
       s += '<p class="mut">Outras formas: desbloqueio indisponível.</p>';
       s += '</div></div>';
     }
-    return s;
+    return s + '</div></section>';
   }
   function equipeTorre() { return membrosFormacao(save().idle).map(({ m, vaga }) => ({ uid: m.uid, especie: m.especie, nivel: m.nivel || 1, bonus: H.bonusDoMembro(m), vaga, arte: arteDoIndividuo(m), brilhante: m.brilhante === true || m.shiny === true })); }
   function abaTorre() {
     const h = hw(), t = h.torre;
-    if (!torreAberta()) return `<img class="capa" src="../../../${ARTES_HW.torre}" alt="Torre"><div class="bl"><h4>🔒 Torre de Halloween</h4><p>${AVISO_TORRE_HALLOWEEN}</p></div>`;
-    let s = `<img class="capa" src="../../../${ARTES_HW.torre}" alt="Torre"><div class="bl"><h4>Torre de Halloween</h4><p>Quatro dificuldades de 100 andares. A primeira vitória em cada múltiplo de 10 dá <b>5 Tickets de Halloween</b> (50 por dificuldade, 200 no total). Vencer o andar 100 libera a próxima dificuldade.</p><div class="ln">${TORRE.dificuldades.map((d, k) => `<button class="${dif === k + 1 ? 'btn-pri' : 'btn-sec'}" data-dif="${k + 1}" ${k + 1 <= t.liberada ? '' : 'disabled'}>${k + 1 <= t.liberada ? '' : '🔒 '}Dificuldade ${k + 1} (nv. ${d.nivel[0]}–${d.nivel[1]})</button>`).join('')}</div></div>`;
+    const topo = '<header class="hw-vitrine-topo"><div><small>Halloween · Provação</small><h4>Torre de Halloween</h4></div></header>';
+    if (!torreAberta()) return `<section class="hw-galeria-pintada">${topo}<div class="bl"><p>🔒 ${AVISO_TORRE_HALLOWEEN}</p></div></section>`;
+    let s = `<section class="hw-galeria-pintada" aria-label="Torre de Halloween">${topo}<div class="hw-torre-painel"><div class="hw-lado"><div class="bl"><p>Quatro dificuldades de 100 andares. A primeira vitória em cada múltiplo de 10 dá <b>5 Tickets de Halloween</b> (50 por dificuldade, 200 no total). Vencer o andar 100 libera a próxima dificuldade.</p><div class="ln">${TORRE.dificuldades.map((d, k) => `<button class="${dif === k + 1 ? 'btn-pri' : 'btn-sec'}" data-dif="${k + 1}" ${k + 1 <= t.liberada ? '' : 'disabled'}>${k + 1 <= t.liberada ? '' : '🔒 '}Dificuldade ${k + 1} (nv. ${d.nivel[0]}–${d.nivel[1]})</button>`).join('')}</div></div></div><div class="hw-lado">`;
     const maior = t.maior[dif] || 0, prox = Math.min(100, maior + 1), a = H.andar(dif, prox), rec = H.proximaRecompensa(save(), dif);
-    const nvEq = Math.max(...equipeTorre().map((m) => m.nivel));
-    s += `<div class="bl"><h4>Dificuldade ${dif} · andar ${prox}${maior >= 100 ? ' (concluída)' : ''}</h4><p>Maior andar vencido: <b>${maior}</b>/100 · nível recomendado: <b>${a.recomendado}</b> · sua equipe: nv. ${nvEq} ${nvEq + 5 < a.recomendado ? '<span class="ruim">(abaixo do recomendado)</span>' : ''}</p>
+    const nvEq = Math.max(0, ...equipeTorre().map((m) => m.nivel));
+    s += `<div class="bl"><h4>Dificuldade ${dif} · andar ${prox}${maior >= 100 ? ' (concluída)' : ''}</h4>
+      <div class="ln"><button class="btn-pri" data-entrar="${prox}">Entrar no andar ${prox}</button><label><input type="checkbox" id="hw-auto" ${autoAvancar ? 'checked' : ''}> Avançar automaticamente</label></div>
+      ${renderInimigosTorre(a.inimigos, 1, true)}
+      <p>Maior andar vencido: <b>${maior}</b>/100 · nível recomendado: <b>${a.recomendado}</b> · sua equipe: nv. ${nvEq} ${nvEq + 5 < a.recomendado ? '<span class="ruim">(abaixo do recomendado)</span>' : ''}</p>
       <p>Inimigos: ${a.inimigos.length} (até 4 em campo, ${Math.max(0, a.inimigos.length - 4)} na fila)${a.marco ? ' · <b>andar de chefe</b>' : ''}</p>
       <p>Próxima recompensa: ${rec ? `🎫 ${rec.tickets} tickets no andar ${rec.andar}` : 'marcos desta dificuldade já pagos'} · chance de 🍬 (${(0.01 * 100).toFixed(0)}% por andar) e de poção de XP.</p>
-      <div class="ln"><button class="btn-pri" data-entrar="${prox}">Entrar no andar ${prox}</button><label><input type="checkbox" id="hw-auto" ${autoAvancar ? 'checked' : ''}> Avançar automaticamente</label></div></div>`;
+</div>`;
     const saldo = H.saldoTicketRapidaHalloween(save());
     const maxRapido = Math.max(0, Math.min(100, Math.floor(Number(maior) || 0)));
     const selecionado = Math.min(maxRapido, escolhaRapida[dif] || maxRapido);
@@ -258,7 +302,7 @@ export function iniciarHalloween({ getSave, salvar, mostrarToast, abrirModal, fe
       ${maxRapido ? `<div class="ln"><label>Andar já vencido <select data-hw-andar-rapido>${Array.from({length:maxRapido}, (_, i) =>
         `<option value="${i + 1}" ${selecionado === i + 1 ? 'selected' : ''}>Andar ${i + 1}</option>`).join('')}</select></label>
       <button class="btn-pri" data-hw-rapida="hw:${Date.now()}:${++sequenciaRapida}" ${!saldo || !liberado() ? 'disabled' : ''}>⚡ Batalha Rápida · 1 ticket</button></div>` : '<p>Vença um andar na arena para liberar a Batalha Rápida.</p>'}</div>`;
-    return s;
+    return s + '</div></div></section>';
   }
   function abaLoja() {
     const h = hw(), dia = Math.floor(Date.now() / 86400000), diamantes = save().recompensas?.diamantes || 0;
@@ -280,7 +324,7 @@ export function iniciarHalloween({ getSave, salvar, mostrarToast, abrirModal, fe
     const secoes = LOJA_VISUAL.secoes.map((sec) => { const itens = sec.itens.map((id) => porId.get(id)).filter(Boolean); itens.forEach((it) => usados.add(it.id)); return { ...sec, itens }; });
     const resto = LOJA_TORRE.filter((it) => !usados.has(it.id));
     if (resto.length) secoes.push({ id: 'outros', nome: 'Outros', icone: '🎁', itens: resto });
-    return `<section class="hw-loja" aria-label="Loja da Torre">
+    return `<section class="hw-loja hw-galeria-pintada" aria-label="Loja da Torre">
       <header class="hw-loja-topo"><div class="hw-loja-titulo"><small>Halloween · Doces da Torre</small><b>Loja da Torre</b></div>
         <div class="hw-loja-saldo"><span title="Doces de Halloween"><img src="../../../${ARTES_HW.doce}" alt="">${h.doces.toLocaleString('pt-BR')}</span><span title="Diamantes">💎 ${diamantes.toLocaleString('pt-BR')}</span></div></header>
       <div class="hw-loja-corpo">${secoes.filter((sec) => sec.itens.length).map((sec) => `<h5 class="hw-loja-sec">${sec.icone} ${esc(sec.nome)}</h5><div class="hw-loja-grade">${sec.itens.map(card).join('')}</div>`).join('')}</div>
