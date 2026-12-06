@@ -1,13 +1,13 @@
-/* Salão outonal sob contraste opaco, sem moldura decorativa. */
+/* Observatório do Farol, com contraste de leitura nos controles. */
 #modal-config > .cfg-cartao {
   box-sizing:border-box; width:min(850px,calc(100vw - 22px)); max-height:94dvh;
   padding:clamp(7px,1.2vw,16px); border:0; color:#f6eee3;
-  background:linear-gradient(145deg,#102034db,#151626ed),url('../../../assets/confusion/interface/telas-v2/equipe.webp') center/cover no-repeat,#162235;
+  background:linear-gradient(145deg,#10203465,#15162684),url('../../../assets/confusion/interface/telas-v2/config-observatorio.webp') center/cover no-repeat,#162235!important;
 }
 #modal-config .modal-head { border:0; background:#111c2dde; padding:5px 10px; }
 #modal-config .modal-head h3 { font:700 clamp(17px,2.4vw,29px)/1.2 Georgia,serif; color:#ffe0a6; }
 #modal-config .cfg-corpo { display:grid; grid-template-columns:1.1fr 1fr; gap:clamp(8px,1.2vw,16px); }
-#modal-config .cfg-secao { min-width:0; border-radius:9px; background:#111d30e9; padding:clamp(6px,1vw,14px); }
+#modal-config .cfg-secao { min-width:0; border-radius:9px; background:#111d30cd; padding:clamp(6px,1vw,14px); }
 #modal-config .cfg-secao h4 { margin:0 0 6px; color:#ffe0a6; font-size:clamp(12px,1.3vw,16px); }
 #modal-config .cfg-linha { display:flex; gap:6px; align-items:center; justify-content:space-between; min-height:36px; padding:4px 0; font-size:clamp(11px,1.2vw,15px); line-height:1.15; }
 #modal-config .cfg-linha + .cfg-linha { border-top:1px solid #a5bcce29; }
@@ -51,4 +51,27 @@
 .cw-tickets-painel[data-cw-scroll-hint]::after { content:none; }
 @media (max-height:430px) and (orientation:landscape) {
   #modal-exp .inv-topo .cw-tickets-painel { top:auto; bottom:calc(100% + 5px); }
+}
+
+@media (max-height:480px) and (orientation:landscape) {
+  #modal-config > .cfg-cartao > .modal-head { width:100%; }
+  #modal-config .cfg-acoes { grid-template-columns:repeat(2,minmax(0,1fr)); gap:5px; }
+  #modal-config .cfg-acoes button { min-height:44px; padding:4px 6px; white-space:normal; font-size:11px; line-height:1.15; }
+  #modal-config .cfg-linha select { padding:3px 5px; }
+  #modal-config #btn-cfg-salvar, #modal-config .btn-fechar { min-height:44px; }
+}
+
+@media (max-height:380px) and (orientation:landscape) {
+  #modal-config > .cfg-cartao > .modal-head { min-height:44px!important; padding:2px 6px!important; margin-bottom:4px; gap:4px!important; flex-wrap:nowrap!important; }
+  #modal-config .cfg-secao { padding:4px 5px; }
+  #modal-config .cfg-secao h4 { margin-bottom:2px; }
+  #modal-config .cfg-linha { min-height:36px; padding:1px 0; }
+  #modal-config .cfg-linha select { min-height:32px; }
+  #modal-config .cfg-linha input[type=checkbox] { flex:none; }
+}
+
+#modal-config > .cfg-cartao > .modal-head h3 { white-space:nowrap; }
+@media (max-height:380px) and (orientation:landscape) {
+  #modal-config > .cfg-cartao > .modal-head :is(.modal-recursos,.btn-fechar,.btn-sec) { flex-shrink:0; }
+  #modal-config > .cfg-cartao > .modal-head .btn-fechar { min-width:44px; }
 }
