@@ -150,6 +150,12 @@ const fusArte = (m) => {
   return (url ? `<img class="fus-arte" src="../../../${esc(url)}" alt="" loading="lazy" decoding="async" onerror="this.hidden=true">` : '') +
     '<span class="fus-arte fus-vazio-arte" aria-hidden="true">✦</span>';
 };
+const motivoIncompativelFusao = (escolhidos, m, opcoes) => {
+  if (compativelFusao(escolhidos, m, opcoes)) return null;
+  if (!opcoes.porRaca) return 'Sem elemento em comum com os espaços preenchidos.';
+  const mesmaRaca = categoriasFusao(escolhidos[0]?.especie, opcoes)[0] === categoriasFusao(m.especie, opcoes)[0];
+  return mesmaRaca ? 'Tier diferente dos espaços preenchidos.' : 'Raça diferente dos espaços preenchidos.';
+};
 const compativelFusao = (escolhidos, m, opcoes) => categoriasEmComum([...escolhidos, m], opcoes).length > 0;
 function escolhaFusao(save, st, opcoes) {
   const col = (save.idle?.equipe || []).filter((m) => m?.uid);
@@ -166,7 +172,7 @@ export function renderFusao(save, st) {
   const opcoes = { porRaca };
   const nomes = porRaca ? NOMES_RACAS : NOME_ELEMENTO;
   const rotuloFiltro = porRaca ? 'Raça' : 'Elemento';
-  const compativel = porRaca ? 'da mesma raça' : 'com um elemento em comum';
+  const compativel = porRaca ? 'da mesma raça e do mesmo tier' : 'com um elemento em comum';
   const escolhidos = escolhaFusao(save, st, opcoes);
   const plano = planoFusao(escolhidos, opcoes);
   const chave = porRaca ? plano?.raca : plano?.elemento;
@@ -209,20 +215,20 @@ export function renderFusao(save, st) {
   const cartas = filtrados.slice(0, limite).map((m) => {
     const { motivo, tipos } = metas.get(m.uid);
     const escolhido = selecionado.has(m.uid);
-    const bloqueio = !escolhido && (motivo || (chave && !compativelFusao(escolhidos, m, opcoes) ? (porRaca ? 'Raça diferente dos espaços preenchidos.' : 'Sem elemento em comum com os espaços preenchidos.') : escolhidos.length >= FUSAO_CFG.copias ? 'As quatro vagas estão preenchidas.' : null));
+    const bloqueio = !escolhido && (motivo || (chave && motivoIncompativelFusao(escolhidos, m, opcoes)) || (escolhidos.length >= FUSAO_CFG.copias ? 'As quatro vagas estão preenchidas.' : null));
     return `<button type="button" class="fus-item" data-fus-item="${esc(m.uid)}" aria-pressed="${escolhido}" aria-disabled="${Boolean(bloqueio)}">${fusArte(m)}<b>${esc(m.especie)}</b><small>T${tierDe(m)} · Nv.${m.nivel || 1} · ${estrelasDe(m)}★</small><small>${esc(tipos.map((el) => nomes[el] || el).join(' / ') || 'Raça a catalogar')}</small>${escolhido ? '<small>✓ Selecionado</small>' : bloqueio ? `<small>🔒 ${esc(bloqueio)}</small>` : ''}</button>`;
   }).join('');
   const temIngredientes = temIngredientesFusao(save, opcoes);
   return `<style>${FUS_CSS}</style><section class="fus-painel" aria-label="Fusão de Oníricos">
-    <header><h4>🔮 Fusão de Oníricos</h4><b>${num(ouro)} ouro</b><p>Escolha 4 Oníricos livres ${compativel}. ${porRaca ? 'O resultado é da mesma raça, mas pode ter outro elemento. Raça não muda vantagens no combate.' : ''} Cada fusão tem 2% de chance de T5 e 1% de Shiny, em sorteios separados.</p></header>
+    <header><h4>🔮 Fusão de Oníricos</h4><b>${num(ouro)} ouro</b><p>Escolha 4 Oníricos livres ${compativel}. ${porRaca ? 'O resultado é da mesma raça, mas pode ter outro elemento. Só quatro T4 têm 2% de chance de gerar um T5. T6 não entra na fusão. A chance de Shiny é de 1%, em sorteio separado.' : 'Cada fusão tem 2% de chance de T5 e 1% de Shiny, em sorteios separados.'}</p></header>
     ${resultado}
     <div class="fus-layout">
       <section class="fus-selecao" aria-label="Ingredientes da fusão">
         <div class="fus-toplinha"><h5>Ingredientes</h5><b role="status">${escolhidos.length}/${FUSAO_CFG.copias}</b></div>
         <div class="fus-slots">${slots}</div>
         ${chave ? `<p><b>Custo: ${num(custo)} ouro</b>${ouro < custo ? ` · Faltam ${num(custo - ouro)}` : ''}</p>` : `<small>Custo por tier: ${Object.entries(FUSAO_CFG.ouroPorTier).map(([t, v]) => `T${t} ${num(v)}`).join(' · ')} ouro</small>`}
-        ${plano ? `<details><summary>Resultados possíveis · ${esc(nomes[chave] || chave)}</summary><p>T${plano.tierBase} (${pct(1 - FUSAO_CFG.chanceT5)}): ${plano.candidatosBase.map(esc).join(', ')}.</p><p>T5 (${pct(FUSAO_CFG.chanceT5)}): ${plano.candidatosT5.map(esc).join(', ')}.</p><p>As espécies têm a mesma chance dentro de cada lista. Se repetir uma espécie usada, ${pct(chanceMut)} de Mutação.</p></details>` : ''}
-        ${confirmando ? `<p role="status">Esta fusão consome os 4 Oníricos escolhidos e ${num(custo)} ouro. O resultado será T${plano.tierBase}, exceto se sair T5 (2%).</p><div class="fus-acoes"><button class="btn-pri" type="button" data-fus-confirmar="1">Confirmar fusão</button><button class="btn-sec" type="button" data-fus-cancelar="1">Cancelar</button></div>`
+        ${plano ? `<details><summary>Resultados possíveis · ${esc(nomes[chave] || chave)}</summary><p>T${plano.tierBase} (${pct(1 - plano.chanceT5)}): ${plano.candidatosBase.map(esc).join(', ')}.</p>${plano.chanceT5 ? `<p>T5 (${pct(plano.chanceT5)}): ${plano.candidatosT5.map(esc).join(', ')}.</p>` : ''}<p>As espécies têm a mesma chance dentro de cada lista. Se repetir uma espécie usada, ${pct(chanceMut)} de Mutação.</p></details>` : ''}
+        ${confirmando ? `<p role="status">Esta fusão consome os 4 Oníricos escolhidos e ${num(custo)} ouro. O resultado será T${plano.tierBase}${plano.chanceT5 ? ', exceto se sair T5 (2%)' : ''}.</p><div class="fus-acoes"><button class="btn-pri" type="button" data-fus-confirmar="1">Confirmar fusão</button><button class="btn-sec" type="button" data-fus-cancelar="1">Cancelar</button></div>`
          : `<div class="fus-acoes"><button class="btn-pri" type="button" data-fus-fundir="1" ${pronto ? '' : 'disabled'}>Revisar fusão</button>${chave ? '<button class="btn-sec" type="button" data-fus-limpar="1">Limpar vagas</button>' : ''}</div>`}
       </section>
       <section class="fus-colecao" aria-label="Coleção de Oníricos">
@@ -283,7 +289,7 @@ export function tratarCliqueTorreEstrelas(d, { save, salvar, mostrarToast, rende
     else {
       const m = (save.idle?.equipe || []).find((x) => x.uid === d.fusItem);
       const motivo = motivoBloqueioIngrediente(save, m, opcoesFusao)
-        || (!compativelFusao(escolhidos, m, opcoesFusao) ? (opcoesFusao.porRaca ? 'Escolha Oníricos da mesma raça.' : 'Escolha Oníricos com um elemento em comum.') : null)
+        || motivoIncompativelFusao(escolhidos, m, opcoesFusao)
         || (ids.length >= FUSAO_CFG.copias ? 'As quatro vagas estão ocupadas.' : null);
       if (motivo) { mostrarToast(motivo); return true; }
       ids.push(m.uid);
