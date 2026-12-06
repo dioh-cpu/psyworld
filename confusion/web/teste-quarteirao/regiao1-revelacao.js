@@ -61,7 +61,16 @@ const CSS = `
 .rv-frente{transform:rotateY(180deg)}
 .rv-fundo{position:absolute;inset:6%;border-radius:4%}
 .rv-arte{position:absolute;z-index:2;left:9%;top:20%;width:82%;height:62%;object-fit:contain;object-position:center;filter:drop-shadow(0 0 5px rgba(255,255,255,.35)) drop-shadow(0 6px 6px rgba(0,0,0,.6))}
-.rv-grade-invocacao .rv-nome{font-size:clamp(10px,calc(var(--w)*.11),19px)}
+/* Molduras da invocação: mesmo metal e cores de raridade do jogo, com uma
+   placa própria para o nome, sem alterar escala, verso ou ordem das cartas. */
+.rv:has(.rv-grade-invocacao) .rv-topo b{font-family:Georgia,"Times New Roman",serif;font-weight:700}
+.rv-grade-invocacao .rv-frente{isolation:isolate;background:#17101f}
+.rv-grade-invocacao .rv-frente::before{content:"";position:absolute;inset:7%;z-index:0;border-radius:5%;pointer-events:none;background:linear-gradient(180deg,#08061280 0%,transparent 28%,transparent 62%,#080612cc 100%);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--tc) 50%,transparent)}
+.rv-grade-invocacao .rv-moldura{z-index:3;filter:drop-shadow(0 1px 1px #0e0a14) drop-shadow(0 0 calc(var(--w)*.025) color-mix(in srgb,var(--tc) 48%,transparent))}
+.rv-grade-invocacao .rv-arte{filter:drop-shadow(0 5px 7px #090510b0)}
+.rv-grade-invocacao .rv-nome{z-index:2;left:9%;right:9%;bottom:6.5%;min-height:13%;display:flex;align-items:center;justify-content:center;padding:2px 3px;border-block:1px solid color-mix(in srgb,var(--tc) 60%,transparent);background:linear-gradient(180deg,#2a1d35,#140e20);color:#fff0d6;font:700 clamp(10px,calc(var(--w)*.105),22px)/1.08 Georgia,"Times New Roman",serif;white-space:normal;overflow-wrap:anywhere;text-shadow:0 1px 2px #080610}
+.rv-grade-invocacao .rv-tier{z-index:4}
+.rv-grade-invocacao .rv-frente .rv-fundo{z-index:-1}
 .rv-moldura{position:absolute;z-index:1;inset:0;width:100%;height:100%;pointer-events:none}
 .rv-nome{position:absolute;z-index:3;left:8%;right:8%;bottom:7%;text-align:center;font-weight:800;font-size:calc(var(--w)*.095);line-height:1.1;text-shadow:0 1px 2px #000,0 0 8px #000;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rv-tier{position:absolute;z-index:3;left:50%;top:10.5%;translate:-50% 0;padding:0 .5em;border-radius:1em;background:rgba(10,5,16,.78);border:1px solid var(--tc);color:var(--tc);font-weight:900;font-size:calc(var(--w)*.075);white-space:nowrap;text-shadow:0 0 6px var(--tc)}
