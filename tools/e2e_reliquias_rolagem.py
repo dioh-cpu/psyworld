@@ -55,7 +55,10 @@ def verificar(browser, base, w, h):
     left.get_by_role('button', name='Auto equipar').click()
     left.get_by_role('button', name='Desequipar tudo').click()
     expect(left.get_by_role('button', name='Desequipar tudo')).to_be_disabled()
-    picker.locator('[data-rel-formacao-vaga="2"]').click()
+    quick = left.get_by_role('region', name='Troca rápida de Oníricos')
+    expect(quick.locator('[data-rel-vaga-vazia]')).to_have_count(2)
+    quick.locator('[data-rel-formacao-vaga="2"]').click()
+    expect(picker.get_by_role('heading', name='Bolsa de Relíquias')).to_be_visible()
     expect(left).to_have_attribute('data-rel-uid-card','qa-agua')
     expect(left.get_by_role('button', name='Desequipar tudo')).to_be_enabled()
     assert page.evaluate("""() => {
