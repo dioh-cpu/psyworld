@@ -1301,8 +1301,9 @@ export function criarTelaBatalha({ getSaveAtivo, aoReceberXpFuga } = {}) {
     const resumo = b ? resumoBatalha(b) : null;
     if (resumo && b.motivoFim) resumo.motivoFim = b.motivoFim;
     const saveDaLuta = cfg?.save;
+    // Fugir não paga XP em batalhas normais. Encerrar uma Hunt tem liquidação própria.
     const xpFuga = resumo?.motivoFim === 'fuga' && saveDaLuta && saveDaLuta === getSaveAtivo?.()
-      && cfg.xpFuga !== false && !cfg.arenaDeTeste && !previaBrilhanteAtiva()
+      && cfg.xpFuga === true && !cfg.arenaDeTeste && !previaBrilhanteAtiva()
       ? pagarXpFuga(saveDaLuta, b, b.aliados, cfg.xpFugaMultiplicador) : null;
     if (xpFuga) resumo.xpFuga = xpFuga;
     window.__cwFimMotivo = b?.motivoFim || null;

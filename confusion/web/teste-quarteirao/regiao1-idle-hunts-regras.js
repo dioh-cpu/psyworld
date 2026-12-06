@@ -302,6 +302,7 @@ export function montarConfigBatalhaHuntIdle(hunt, { aliados, save, inicio = 1, a
       aoAbater,
     },
     ritmo: 420,
+    xpFuga: true, // Encerrar Hunt liquida os abates já feitos no ciclo ainda aberto.
     xpFugaMultiplicador: MULTIPLICADOR_XP_IDLE_HUNT,
     continuacaoHunt,
     inimigosFixosHunt: true,

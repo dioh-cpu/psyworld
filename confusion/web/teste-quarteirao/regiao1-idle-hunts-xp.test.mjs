@@ -14,7 +14,9 @@ test('Hunt repete a fase desbloqueada com 70% do XP, sem reduzir ouro, Passe ou 
   assert.equal(idle.ok, true);
   for (const k of ['xpFormacao', 'xpDomador']) assert.equal(idle.premios[k], Math.round(mini.premios[k] * .70), k);
   for (const k of ['ouro', 'xpPasse', 'pocoes', 'doces', 'ovos']) assert.deepEqual(idle.premios[k], mini.premios[k], k);
-  assert.equal(montarConfigBatalhaHuntIdle(hunt, { aliados: [], save: saveHunt }).xpFugaMultiplicador, .70);
+  const config = montarConfigBatalhaHuntIdle(hunt, { aliados: [], save: saveHunt });
+  assert.equal(config.xpFuga, true);
+  assert.equal(config.xpFugaMultiplicador, .70);
   const antes = JSON.stringify(saveHunt);
   assert.equal(concluirCicloHuntIdle(saveHunt, hunt, resumo, op).jaPago, true);
   assert.equal(JSON.stringify(saveHunt), antes);
