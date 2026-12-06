@@ -135,3 +135,52 @@
 @media (orientation: portrait) and (max-width: 600px) {
   #modal-temporada #temp-trilha .passe-col-dupla { flex-basis:min(132px,38vw); }
 }
+
+/* A trilha não fica abaixo dos painéis de resumo e compra em paisagem. */
+#modal-temporada #temp-corpo {
+  display:grid; grid-template-columns:minmax(210px, 28%) minmax(0,1fr);
+  align-items:start; align-content:start; gap:10px; min-height:0;
+}
+#modal-temporada .passe-painel, #modal-temporada .passe-vitrine, #modal-temporada .passe-diarias {
+  min-width:0; padding:9px; border-radius:12px; border:1px solid #d6b37856; background:#1a1426d9;
+}
+#modal-temporada .passe-diarias { grid-column:1 / -1; }
+#modal-temporada .passe-vitrine > .sec-tit, #modal-temporada .passe-diarias > .sec-tit { margin-top:0; color:#ffdc9c; }
+#modal-temporada #temp-passe-cosmetico { margin-bottom:0; }
+#modal-temporada #temp-corpo .passe-acoes { display:grid !important; grid-template-columns:repeat(2,minmax(0,1fr)); }
+#modal-temporada #temp-corpo .passe-acoes button { min-width:0; min-height:44px; white-space:normal; overflow-wrap:anywhere; line-height:1.2; }
+#modal-temporada #temp-trilha-nav button { min-height:44px; }
+@media (orientation:portrait) {
+  #modal-temporada #temp-corpo { grid-template-columns:minmax(0,1fr); }
+}
+@media (max-height:480px) and (orientation:landscape) {
+  #modal-temporada #temp-corpo { grid-template-columns:minmax(180px,30%) minmax(0,1fr); gap:6px; }
+  #modal-temporada .passe-painel, #modal-temporada .passe-vitrine, #modal-temporada .passe-diarias { padding:5px; }
+  #modal-temporada .passe-ajuda { display:none; }
+  #modal-temporada #temp-trilha-nav { display:grid !important; grid-template-columns:repeat(4,minmax(0,1fr)); gap:3px !important; }
+  #modal-temporada #temp-trilha-nav button { min-width:0; padding:3px; font-size:10px; }
+  #modal-temporada #temp-resumo { font-size:11px; padding:5px; }
+  #modal-temporada #temp-corpo .passe-acoes { gap:4px !important; margin:4px 0 !important; }
+  #modal-temporada #temp-corpo .passe-acoes button { font-size:10px; padding:4px; }
+  #modal-temporada #temp-trilha .passe-col-dupla { grid-template-rows:21px repeat(2, minmax(74px, auto)); gap:3px; }
+  #modal-temporada #temp-trilha .passe-nivel { min-height:21px; }
+  #modal-temporada #temp-trilha .mv1-passe-card { min-height:74px; padding:4px 5px; gap:1px; }
+  #modal-temporada #temp-trilha .passe-premio-ico { width:33px; height:33px; }
+  #modal-temporada #temp-trilha .passe-premio-ico img.prem { width:28px; height:28px; }
+  #modal-temporada #temp-trilha .passe-premio-ico.moldura img.prem { width:33px; height:33px; }
+  #modal-temporada #temp-trilha .passe-premio-nome { min-height:0; line-height:1.1; }
+}
+@media (max-height:480px) and (orientation:landscape) {
+  #modal-temporada #temp-corpo .passe-acoes button { white-space:normal; line-height:1.12; overflow-wrap:anywhere; }
+  #modal-temporada #temp-corpo #temp-resumo :is(.passe-progresso,.passe-proxima) { padding:5px; gap:2px; }
+  #modal-temporada #temp-corpo #temp-resumo :is(.passe-progresso,.passe-proxima) strong { font-size:12px; }
+  #modal-temporada .passe-vitrine > .sec-tit { padding:0; margin:0 36px 2px 0; font-size:10px; line-height:12px; }
+  #modal-temporada #temp-trilha { padding:2px 2px 3px !important; margin-bottom:0 !important; }
+  #modal-temporada #temp-trilha .passe-col-dupla { grid-template-rows:20px repeat(2, minmax(74px, max-content)); }
+  #modal-temporada #temp-trilha .mv1-passe-card { justify-content:start; height:78px; min-height:78px; padding:2px 4px; box-sizing:border-box; }
+  #modal-temporada #temp-trilha .passe-premio-ico { width:27px; height:27px; }
+  #modal-temporada #temp-trilha .passe-premio-ico img.prem,
+  #modal-temporada #temp-trilha .passe-premio-ico.moldura img.prem { width:25px; height:25px; }
+  #modal-temporada #temp-trilha .passe-premio-status { font-size:8px; }
+  #modal-temporada #temp-trilha .mv1-passe-tag { font-size:8px; line-height:1.1; padding:1px 4px; }
+}

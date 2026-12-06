@@ -639,20 +639,26 @@
   <div class="modal-card modal-flex" style="position:relative">
     <div class="modal-head modal-head-fixo passe-cabecalho"><h3>Temporada &amp; Passe</h3><button class="btn-fechar" data-fechar="modal-temporada" aria-label="Fechar">✕</button></div>
     <div id="temp-corpo" class="modal-corpo">
-      <details id="temp-passe-cosmetico"></details>
-      <div id="temp-resumo" class="card-row" style="display:block;line-height:1.5"></div>
+      <section class="passe-painel" aria-label="Progresso e ações do Passe">
       <div class="passe-acoes" style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0">
         <button class="btn-pri" id="btn-passe-coletar">Resgatar recompensas</button>
         <button class="btn-sec" id="btn-login-diario">🎁 Login 7 Dias</button>
         <button class="btn-sec" id="btn-passe-premium">Ativar Premium (5.000 💎)</button>
         <button class="btn-sec" id="btn-passe-comprar">💎 Comprar Nível (150💎)</button>
       </div>
+      <div id="temp-resumo" class="card-row" style="display:block;line-height:1.5"></div>
+      <details id="temp-passe-cosmetico"></details>
+      </section>
+      <section class="passe-vitrine" aria-label="Trilha de recompensas">
       <div class="sec-tit">Trilha de recompensas</div>
       <p class="passe-ajuda">Escolha uma faixa e deslize a trilha para ver mais níveis. Cada nível tem uma recompensa grátis e outra Premium.</p>
       <div id="temp-trilha-nav" role="group" aria-label="Faixas de níveis do Passe" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px"></div>
       <div id="temp-trilha" role="region" tabindex="0" aria-label="Recompensas por nível, com rolagem horizontal" style="display:flex;gap:6px;overflow-x:auto;padding:4px 2px 8px;margin-bottom:8px"></div>
+      </section>
+      <section class="passe-diarias" aria-label="Missões Diárias">
       <div class="sec-tit">Missões Diárias</div>
       <div id="temp-diarias"></div>
+      </section>
     </div>
     <div id="painel-login-7d" style="display:none;position:absolute;inset:0;border-radius:inherit;padding:12px;overflow-y:auto;z-index:10">
       <div class="modal-head modal-head-fixo"><h3>🎁 Login de 7 Dias</h3><button class="btn-sec" id="btn-login-7d-fechar">Voltar à trilha</button></div>
