@@ -38,6 +38,8 @@ import { ELEMENTO_DA_ESPECIE } from '../species.js';
 import { NOME_ELEMENTO } from '../core.js';
 import { fichaOnirico } from './regiao1-criacao-regras.js';
 import { formacaoDe } from './regiao1-exp-regras.js';
+import { formaEfetiva } from './regiao1-progressao.js';
+import { NEBULIMPERATRIZ } from './regiao1-banner-semanal-nebulimperatriz-dados.js';
 
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const icoEl = (el) => `../../../assets/confusion/interface/feedback-rodada/elementos-glamour/individuais/${el === 'sombra' ? 'trevas' : el}.png`;
@@ -329,7 +331,7 @@ export function renderizarPainelReliquias(save, aba, st, { tutorialHtml = '', ar
         · <span class="tag" style="color:${cor};border-color:${cor}">${esc(NOME_RAR[it.raridade] || it.raridade)}</span>
         · <span class="tag">${esc(NOME_ELEMENTO[it.elemento] || it.elemento)}</span>
         · <span style="color:#f1e7dd">${esc(CONJUNTOS_RELIQUIAS[it.conjunto]?.nome || it.conjunto)}</span>${donoUid ? ` · <span style="color:#4ade80;font-weight:700">✓ ${contexto && !equipadaNoAtual ? esc(col.find((m) => m.uid === donoUid)?.especie || 'Outro Onírico') : 'Equipada'}</span>` : ''}
-        <div style="color:#fde68a;font-weight:700;margin-top:3px"><small>${donoUid ? 'Atributos da peça equipada' : 'Atributos ao equipar'}:</small> ${esc(fmtAttr(it.principal?.attr, valorPrincipalReliquia(it)))}${secs ? ` <span style="color:#f1e7dd;font-weight:400">| ${esc(secs)}</span>` : ''}</div>
+        <div style="color:#fde68a;font-weight:700;margin-top:3px"><small>${donoUid ? 'Atributos da peça equipada' : 'Atributos ao equipar'}:</small> ${esc(fmtAttr(it.principal?.attr, valorPrincipalReliquia(it)))}${secs ? ` <span class="rel-bonus-sec-inline" style="color:#f1e7dd;font-weight:400">| ${esc(secs)}</span>` : ''}</div>
         ${infoElemento}
       </div>
       <div style="display:flex;gap:5px;flex-wrap:wrap">
@@ -389,12 +391,15 @@ export function renderizarPainelReliquias(save, aba, st, { tutorialHtml = '', ar
       const foco = st.parte === p.id;
       return `<div class="rel-destino-slot ${foco ? 'ativo' : ''}"${atual ? ` data-rel-raridade="${esc(atual.raridade)}" style="--rel-raridade:${corRar(atual.raridade)}"` : ''}><button type="button" class="${foco ? 'btn-pri' : 'btn-sec'}" data-rel-fparte="${esc(p.id)}" title="Selecione esta parte na Bolsa" aria-pressed="${foco}">${iconeReliquia(p.id, atual?.raridade)} ${esc(p.nome)}</button><small>${atual ? `<span class="rel-slot-raridade">${esc(NOME_RAR[atual.raridade] || atual.raridade)}</span> ${esc(`+${atual.reforco || 0} · ${fmtAttr(atual.principal?.attr, valorPrincipalReliquia(atual))}`)}` : 'Vazia'}</small>${atual ? `<button type="button" class="btn-sec rel-melhorar-slot" data-rel-melhorar="${esc(atual.id)}" data-rel-melhorar-uid="${esc(membro.uid)}" aria-label="Melhorar ${esc(p.nome)}">Melhorar</button>` : ''}${atual && foco ? `<button class="btn-sec" data-rel-deseq="${esc(membro.uid)}:${esc(p.id)}">Tirar</button>` : ''}</div>`;
     }).join('');
+    const emFormacao = formacao.includes(membro.uid);
+    const formaFicha = membro.especie === NEBULIMPERATRIZ ? 5 : formaEfetiva(membro.especie, membro.formaFase);
+    const acoesEquipar = `<div class="rel-alvo-acoes"><button type="button" class="btn-pri" data-rel-rec="${esc(membro.uid)}" title="Prioriza raridade, atributos, reforço e, em empate, o conjunto da classe">Auto equipar</button><button type="button" class="btn-sec" data-rel-deseq-todas="${esc(membro.uid)}" ${temEquipadas ? '' : 'disabled'}>Desequipar tudo</button></div>`;
     const habilidades = ficha.habilidades.map((h) => `<details><summary>${esc(h.icone)} ${esc(h.nome)}</summary><small>Recarga: ${h.recarga} turno(s)${h.efeitos.length ? ` · ${h.efeitos.map((e) => esc(e.nome)).join(' · ')}` : ''}</small></details>`).join('');
     return `<style>
       #modal-exp[data-tela="reliquias"]:has(.rel-escolha-equipe) > .exp-card {
         background: linear-gradient(100deg,#11182738,#10172691), url('../../../assets/confusion/interface/reliquias/bolsa-reliquias-cenario.webp') center/cover no-repeat, url('../../../assets/confusion/interface/reliquias/cofre-topazio-otimizado.webp') center/cover no-repeat #172036 !important;
       }
-      .rel-escolha-equipe{display:grid;grid-template-columns:minmax(230px,1.13fr) minmax(0,1fr);gap:12px;align-items:start;color:#fff1e5}
+      .rel-escolha-equipe{display:grid;grid-template-columns:minmax(230px,1.36fr) minmax(0,1fr);gap:clamp(8px,2vw,32px);align-items:start;color:#fff1e5}
       .rel-picker [data-rel-foco-reforco]{outline:2px solid #fde68a;outline-offset:-2px}
       .rel-formacao{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:5px 0;min-width:0}
       .rel-forma-card{position:relative;min-width:0;display:grid;justify-items:center;gap:1px;align-content:center;text-align:center;padding:4px;border:1px solid #755d69;border-radius:8px;color:#fff4e9;background:radial-gradient(ellipse at 48% 20%,#293749,#121c2d 80%)}
@@ -425,10 +430,41 @@ export function renderizarPainelReliquias(save, aba, st, { tutorialHtml = '', ar
       .rel-escolha-equipe .rel-alvo-nome p{margin-block:3px}
       .rel-cofre-kicker{display:block;color:#f4cc8e;font-size:10px;text-transform:uppercase;letter-spacing:.17em}
       .rel-bolsa-lista [data-rel-item] > div:first-child{min-width:min(180px,100%)!important}
+      @media(min-width:1220px) and (min-height:580px){
+        .rel-bolsa-lista{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;align-items:stretch}
+        .rel-bolsa-lista>p{grid-column:1/-1}
+        .rel-bolsa-lista [data-rel-item]{display:flex!important;flex-direction:column;align-items:stretch!important;justify-content:start!important;min-width:0;margin:0!important;background:linear-gradient(145deg,#27364b,#172036)!important}
+        .rel-bolsa-lista [data-rel-item]>div:first-child{min-width:0!important;flex:1}
+        .rel-bolsa-lista [data-rel-item]>div:first-child>b{display:block;text-align:center}
+        .rel-bolsa-lista [data-rel-item]>div:first-child>b img{display:block;margin:0 auto 3px;width:44px!important;height:44px!important}
+        .rel-bolsa-lista [data-rel-item] button{padding-inline:5px}
+        .rel-bolsa-lista [data-rel-item]>details{flex:0 0 auto!important;width:100%;min-width:0;overflow-wrap:anywhere}
+        .rel-bolsa-lista .rel-bonus-sec-inline{display:none}
+        .rel-bolsa-lista [data-rel-item] button{min-height:33px}
+      }
       #modal-exp[data-tela="reliquias"] .rel-escolha-equipe button:focus-visible,#modal-exp[data-tela="reliquias"] .rel-escolha-equipe select:focus-visible{outline:2px solid #ffe3ae;outline-offset:-2px}
       .rel-escolha-equipe h3,.rel-escolha-equipe h4{margin:0;color:#ffe2b0}.rel-escolha-equipe p{margin:5px 0 9px}
       .rel-alvo-portrait{display:flex;align-items:center;justify-content:center;box-sizing:border-box;background:radial-gradient(ellipse at 50% 73%,#bb996f40,transparent 67%);margin:2px 0 6px;height:clamp(135px,46dvh,500px);padding:5px 6px 4px}
       .rel-alvo-portrait img{display:block;min-width:0;min-height:0;width:100%;height:100%;object-fit:contain;object-position:center bottom}
+      #modal-exp[data-tela="reliquias"] .exp-corpo .rel-kicker{display:block;color:#f4cc8e;font-size:clamp(10px,1vw,14px)!important;font-weight:700;text-transform:uppercase;letter-spacing:.13em}
+      #modal-exp[data-tela="reliquias"] .rel-escolha-equipe .rel-alvo-nome h3,#modal-exp[data-tela="reliquias"] .rel-escolha-equipe .rel-picker-head h3{font:700 clamp(20px,3.1vw,45px)/1.1 Georgia,serif!important;color:#fff0da;margin:3px 0}
+      .rel-troca-rapida{min-width:0;border:1px solid #c7aa7c8a;border-radius:12px;background:#162039e8;padding:8px;margin-top:8px}
+      .rel-picker-acoes button,.rel-alvo-acoes button{border:1px solid #d5ae76a6;background:#182238;color:#fff0d9;text-shadow:none}
+      .rel-picker-acoes .btn-pri,.rel-alvo-acoes .btn-pri{border-color:#edc98d;background:linear-gradient(110deg,#695035,#283247)}
+      .rel-picker-acoes button:disabled,.rel-alvo-acoes button:disabled{opacity:.5}
+      .rel-forja-dica{margin-top:12px;padding-top:8px;border-top:1px solid #cfb98959}
+      @media(orientation:landscape) and (min-height:481px){.rel-alvo-cena{position:relative}.rel-alvo-cena .rel-alvo-acoes{position:absolute;top:12px;left:0;z-index:1;display:grid;justify-items:start}.rel-alvo-cena .rel-alvo-acoes button{min-height:36px}.rel-alvo-portrait{height:clamp(130px,29dvh,440px)}.rel-troca-rapida .rel-forma-arte{height:clamp(33px,5.4dvh,62px)}.rel-destino-slot [data-rel-fparte] img{height:35px!important;width:35px!important}}
+      @media(orientation:landscape) and (max-height:480px){#modal-exp[data-tela="reliquias"] .rel-escolha-equipe .rel-alvo-nome h3,#modal-exp[data-tela="reliquias"] .rel-escolha-equipe .rel-picker-head h3{font-size:16px!important}.rel-troca-rapida{padding:4px;margin-top:4px}}
+      @media(orientation:landscape) and (min-height:481px){
+        #modal-exp[data-tela="reliquias"]:has(.rel-escolha-equipe)>.exp-card{width:98vw!important}
+        #modal-exp[data-tela="reliquias"] .rel-alvo .rel-destino-slot{grid-template-columns:repeat(2,minmax(0,1fr))}
+        #modal-exp[data-tela="reliquias"] .rel-alvo .rel-destino-slot > :is([data-rel-fparte],small){grid-column:1/-1}
+        #modal-exp[data-tela="reliquias"] .rel-alvo .rel-destino-slot>button{min-height:32px;padding:2px 4px}
+        #modal-exp[data-tela="reliquias"] .rel-alvo .rel-destino-slot>[data-rel-fparte]{display:flex;justify-content:center;gap:6px;padding-block:3px;background:#172038;color:#ffecd4}
+        #modal-exp[data-tela="reliquias"] .rel-alvo .rel-destino-slot.ativo>[data-rel-fparte]{border-color:#e8c084;background:linear-gradient(100deg,#5a422c,#24334c)}
+        #modal-exp[data-tela="reliquias"] .rel-alvo .rel-destino-slot>.rel-melhorar-slot:last-child{grid-column:1/-1}
+        #modal-exp[data-tela="reliquias"] .rel-escolher-reserva:has(select:disabled){display:none}
+      }
       .rel-alvo-stats,.rel-filtro{display:flex;gap:5px;flex-wrap:wrap;align-items:center}.rel-alvo-stats span{background:#20182a;border:1px solid #564451;padding:4px 6px;border-radius:6px}
       .rel-alvo-kit{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:6px 0 9px}.rel-alvo-kit details,.rel-destino-slot{padding:5px;border:1px solid #665063;border-radius:9px;background:linear-gradient(145deg,#273549f0,#141d30);overflow-wrap:anywhere}
       .rel-alvo-kit summary{cursor:pointer}.rel-alvo-slots{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:6px 0}.rel-destino-slot{display:grid;align-content:start;gap:4px;min-width:0;text-align:center}.rel-destino-slot [data-rel-fparte]{display:grid;justify-items:center;align-content:center;gap:3px;min-width:0}.rel-destino-slot [data-rel-fparte] img{width:clamp(24px,4.3vw,46px)!important;height:clamp(24px,4.3vw,46px)!important}.rel-destino-slot[data-rel-raridade]{border-left:4px solid var(--rel-raridade)}.rel-destino-slot.ativo{outline:1px solid #f0c172;outline-offset:-1px}.rel-slot-raridade{color:var(--rel-raridade);font-weight:700}
@@ -449,7 +485,7 @@ export function renderizarPainelReliquias(save, aba, st, { tutorialHtml = '', ar
         .rel-escolha-equipe :is(.rel-alvo,.rel-picker){padding:5px}
         .rel-escolha-equipe .rel-picker{padding-right:30px}
         .rel-alvo-ident{margin-bottom:3px}
-        .rel-alvo-portrait{height:clamp(105px,36dvh,166px);margin-bottom:2px;padding:2px 4px}
+        .rel-alvo-portrait{height:clamp(82px,27dvh,142px);margin-bottom:2px;padding:2px 4px}
         .rel-alvo-ident p{margin:2px 0;line-height:1.12}.rel-alvo-ident h3{font-size:14px}
         .rel-alvo-stats{gap:3px}.rel-alvo-stats span{font-size:10px;padding:1px 3px}
         .rel-alvo-kit{font-size:10px;margin:2px 0 4px;gap:3px}.rel-alvo-kit details{padding:2px}
@@ -482,21 +518,24 @@ export function renderizarPainelReliquias(save, aba, st, { tutorialHtml = '', ar
       </style><div class="rel-escolha-equipe">
       <aside class="rel-alvo" data-rel-uid-card="${esc(membro.uid)}">
       <div class="rel-alvo-ident">${st.contextoEquipe ? `<div class="rel-alvo-escolha"><button type="button" class="btn-sec" data-rel-voltar-equipe="1">${st.voltaFichaUid ? '← Ficha' : '← Equipe'}</button></div>` : ''}
-      <div class="rel-alvo-nome"><h3>${esc(membro.especie)}</h3>${!formacao.includes(membro.uid) ? '<span class="rel-fora-indicador">Fora da formação</span>' : ''}<p>Nv.${ficha.nivel} · T${ficha.tier} · ${ficha.estrelas}★ · ${esc(ficha.classe)} · <img class="rel-elemento-ico" src="${icoEl(elMembro)}" alt="" onerror="this.hidden=true">${esc(nomeElemento(elMembro))}</p>
+      <div class="rel-alvo-nome"><span class="rel-kicker">${emFormacao ? 'Em formação' : 'Reserva'} · Relíquias equipadas</span><h3>${esc(membro.especie)}</h3>${!formacao.includes(membro.uid) ? '<span class="rel-fora-indicador">Fora da formação</span>' : ''}<p>Nv.${ficha.nivel} · F${formaFicha} · T${ficha.tier} · ${ficha.estrelas}★ · ${esc(ficha.classe)} · <img class="rel-elemento-ico" src="${icoEl(elMembro)}" alt="" onerror="this.hidden=true">${esc(nomeElemento(elMembro))}</p>
       <div class="rel-alvo-stats" aria-label="Atributos do Onírico na Mini"><span data-rel-stat="hp">HP ${efetivoMini?.hp.total ?? ficha.hp}</span><span data-rel-stat="atk">ATQ ${efetivoMini?.atk.total ?? ficha.ataque}</span><span data-rel-stat="def">DEF ${efetivoMini?.def.total ?? ficha.defesa}</span><span>VEL base ${ficha.velocidade}</span></div></div></div>
-      <div class="rel-alvo-portrait">${retrato ? `<img src="${esc(retrato)}" alt="${esc(membro.especie)}">` : ''}</div>
-      <h4>Relíquias equipadas</h4><div class="rel-alvo-slots">${slots}</div><div class="rel-alvo-acoes"><button type="button" class="btn-pri" data-rel-rec="${esc(membro.uid)}" title="Prioriza raridade, atributos, reforço e, em empate, o conjunto da classe">Auto equipar</button><button type="button" class="btn-sec" data-rel-deseq-todas="${esc(membro.uid)}" ${temEquipadas ? '' : 'disabled'}>Desequipar tudo</button></div>
+      <div class="rel-alvo-cena">${acoesEquipar}<div class="rel-alvo-portrait">${retrato ? `<img src="${esc(retrato)}" alt="${esc(membro.especie)}">` : ''}</div></div>
+      <div class="rel-alvo-slots" role="group" aria-label="Relíquias equipadas">${slots}</div>
+      <section class="rel-troca-rapida" aria-label="Troca rápida de Oníricos"><span class="rel-kicker">Troca rápida · Oníricos em formação</span>
+        <div class="rel-formacao" role="group" aria-label="Oníricos na formação">${cardsFormacao}</div>
+        ${selMembros}
+      </section>
       <div class="rel-alvo-kit" aria-label="Habilidades">${habilidades}</div>
       ${conjuntoDetalhes}
       <details class="rel-opcoes"><summary>Mais opções</summary><button class="btn-sec" data-rel-preset-save="${esc(membro.uid)}">Salvar conjunto</button>
       <button class="btn-sec" data-rel-preset-load="${esc(membro.uid)}">Aplicar conjunto</button>${armaHtml}</details></aside>
-      <section class="rel-picker" aria-label="Bolsa de Relíquias"><div class="rel-picker-head"><div><span class="rel-cofre-kicker">Refúgio</span><h3>Bolsa de Relíquias</h3><p><b>${esc(PARTES_RELIQUIA[st.parte]?.nome || 'Todas as partes')}</b> para ${esc(membro.especie)} · ${rel.bolsa.length}/${rel.capacidade} peças</p></div><div class="rel-picker-acoes">${botaoInvocar}${botaoForja}${botaoFerramentas}</div></div>
-        <div class="rel-formacao" role="group" aria-label="Oníricos na formação">${cardsFormacao}</div>
-        ${selMembros}
+      <section class="rel-picker" aria-label="Bolsa de Relíquias"><div class="rel-picker-head"><div><span class="rel-kicker">Inventário</span><h3>Bolsa de Relíquias</h3><p>Escolha ${st.parte ? `uma peça de <b>${esc(PARTES_RELIQUIA[st.parte]?.nome || st.parte)}</b>` : 'uma relíquia'} para <b>${esc(membro.especie)}</b> · ${rel.bolsa.length}/${rel.capacidade} peças</p></div><div class="rel-picker-acoes">${botaoInvocar}${botaoForja}${botaoFerramentas}</div></div>
         ${filtrosCompactos}${estadoBolsa}${dica}
         ${areaFerramentas}
         <div class="rel-bolsa-lista">${listaHtml || '<p>Nenhuma relíquia corresponde aos filtros.</p>'}</div>
         ${itens.length>limite ? `<button class="btn-sec" data-rel-mais="1">Mostrar mais (${itens.length - limite})</button>` : ''}
+        <section class="rel-forja-dica"><h4>Forja Escarlate</h4><p>Use <b>Melhorar</b> ao lado da peça equipada.</p></section>
       </section></div>`;
   }
 
