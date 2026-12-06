@@ -18,6 +18,28 @@ export const RELIQUIAS_CFG = {
   tetoPoderTotal: 0.70,
 };
 
+export const EXPANSAO_BOLSA_RELIQUIAS = Object.freeze({ vagas: 5, custoInicial: 10_000, aumento: 1.2 });
+
+export function estadoExpansaoBolsaReliquias(save) {
+  const r = reliquiasDe(save);
+  const { vagas, custoInicial, aumento } = EXPANSAO_BOLSA_RELIQUIAS;
+  const etapas = Math.floor((r.capacidade - RELIQUIAS_CFG.capacidadeBase) / vagas);
+  const podeExpandir = r.capacidade + vagas <= RELIQUIAS_CFG.capacidadeMax;
+  const custo = podeExpandir ? Math.round(custoInicial * aumento ** etapas) : null;
+  const ouro = Math.max(0, Number(save?.recompensas?.gold) || 0);
+  return { usadas: r.bolsa.length, capacidade: r.capacidade, vagas, custo, ouro, lotada: r.bolsa.length >= r.capacidade,
+    podeExpandir, temOuro: podeExpandir && ouro >= custo };
+}
+
+export function comprarEspacoBolsaReliquias(save) {
+  const e = estadoExpansaoBolsaReliquias(save);
+  if (!e.podeExpandir) return { ok: false, motivo: 'A Bolsa de Relíquias atingiu o limite de expansão.' };
+  if (!e.temOuro) return { ok: false, motivo: 'Ouro insuficiente para ampliar a bolsa.' };
+  save.recompensas.gold -= e.custo;
+  reliquiasDe(save).capacidade += e.vagas;
+  return { ok: true, custo: e.custo, vagas: e.vagas, capacidade: e.capacidade + e.vagas };
+}
+
 export const TETO_NIVEL_RELIQUIA_POR_RARIDADE = {
   comum: 10,
   incomum: 20,

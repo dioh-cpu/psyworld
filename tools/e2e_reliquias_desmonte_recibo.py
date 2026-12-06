@@ -1,4 +1,4 @@
-"""Relíquias e Calabouço em Chromium: desmonte real, persistência e recibo com bolsa cheia."""
+"""Relíquias e Calabouço em Chromium: desmonte real, bloqueio com bolsa cheia e ampliação persistente."""
 import os
 
 from playwright.sync_api import expect, sync_playwright
@@ -44,17 +44,42 @@ def verificar(browser, base, largura, altura):
         const r = s.idle.reliquias;
         while (r.bolsa.length < r.capacidade) concederReliquia(s,{parte:'coroa',elemento:'fogo'});
         const c = calaboucosDe(s);
+        s.recompensas.gold = 25000;
         c.maiorNivel['forja-rubra'] = 1;
         c.todosVivos['forja-rubra:1'] = true; // pré-condição de Batalha Rápida, sem alterar o motor.
         regiaoExp.abrir('calaboucos');
     }""")
     modal.locator('[data-cal-nv="1"]').click()
+    aviso = page.get_by_role('dialog', name='Bolsa de Relíquias cheia')
+    modal.locator('[data-cal-lutar="forja-rubra:1"]').click()
+    expect(aviso).to_be_visible()
+    expect(aviso.get_by_text('10.000 de ouro', exact=False)).to_be_visible()
+    assert not page.locator('.arena.aberta').is_visible()
+    expect(aviso.get_by_role('button', name='Abrir bolsa')).to_be_enabled()
+    aviso.get_by_role('button', name='Fusão', exact=True).click()
+    forja = page.locator('#rel-fusao-dialog[open]')
+    expect(forja).to_be_visible()
+    forja.get_by_role('button', name='Fechar fusão').click()
+    modal.locator('[data-cal-rapida="forja-rubra:1"]').click()
+    expect(aviso).to_be_visible()
+    assert page.evaluate("regiao1.save().idle.calaboucos.moedas") == 0
+    aviso.locator('[data-rel-vagas-comprar]').click()
+    expect(aviso).not_to_be_visible()
+    assert page.evaluate("regiao1.save().idle.reliquias.capacidade") == 205
+    assert page.evaluate("regiao1.save().recompensas.gold") == 15000
     modal.locator('[data-cal-rapida="forja-rubra:1"]').click()
     resultado = page.locator("#res-batalha-overlay")
-    expect(resultado.locator(".rb-chip").filter(has_text="Bolsa de Relíquias cheia")).to_be_visible()
-    assert page.evaluate("regiao1.save().idle.reliquias.bolsa.length") == 200
+    expect(resultado).to_be_visible()
     assert page.evaluate("regiao1.save().idle.calaboucos.moedas") == 7
-    print(f"{largura}×{altura}: desmonte persiste e Calabouço avisa a peça sem vaga", flush=True)
+    resultado.locator('[data-rb-voltar]').click()
+    page.evaluate("regiaoExp.abrir('reliquias')")
+    modal.locator('[data-rel-ampliar-bolsa]').click()
+    expect(page.locator('[data-rel-vagas]')).to_contain_text('12.000 de ouro')
+    page.locator('[data-rel-vagas-comprar]').click()
+    page.reload(wait_until="domcontentloaded")
+    page.wait_for_function("!!window.regiao1?.idleUI")
+    assert page.evaluate("regiao1.save().idle.reliquias.capacidade") == 210
+    print(f"{largura}×{altura}: desmonte, bloqueio da luta e rápida, compra a 10.000/12.000 e persistência", flush=True)
     page.close()
 
 

@@ -8,6 +8,8 @@
 
 - **Altar Ametista:** todos os locais de origem podem ser escolhidos desde o início, sem abrir ou vencer combates. Ainda custa 1.000 moedas e exige espaço na Bolsa; lutas de Luz e Trevas continuam bloqueadas até concluir o capítulo 8.
 
+- **Bolsa cheia:** Calabouços avisam antes de lutar ou fazer uma Rápida e oferecem acesso à bolsa, Fusão ou expansão. Ampliação compra +5 vagas por 10.000 Gold na primeira vez, +20% por compra e até 500 vagas. Vaga única ainda permite lutar; o resultado alerta se o segundo drop não coube.
+
 ## Auditoria funcional da Lab — 6 de dezembro de 2026
 
 Lote isolado, sobre `b7048e8`; nenhum asset/kit da Nebulimperatriz, curva, taxa, preço ou elenco foi alterado. Para desfazer, reverta só o PR desta auditoria na Lab; não limpe saves. A recuperação de tickets antigos do Passe é idempotente; não recopie os saldos manualmente.
@@ -18,7 +20,7 @@ Lote isolado, sobre `b7048e8`; nenhum asset/kit da Nebulimperatriz, curva, taxa,
 - **Mensagens e navegação (#7, #16–20, #43, #45–48, #55):** tickets do Passe entram na carteira sazonal; ovos T5 do Premium mostram a revelação; resultados legados de Idle mostram XP. Removido indicador fictício, Temporada acessível, quantidades reais, erro de foto não simula moderação, foto aprovada pode alternar com ícone sem ser apagada, mini-log preserva leitura e Mochila exibe saldos antigos. O comentário obsoleto de missões não era um limite do catálogo.
 - **Compatibilidade (#4, #10, #13, #26, #36, #38, #44):** a apresentação do Brumacervo já está no repositório; se falhar, não repete o download por quadro nem acelera a caminhada. Formas corretas no helper de animação; vistas vazias da Trovoresta ficam estáticas. Capítulos legados comprovados pelo chefe são recuperados sem duplicar prêmio, pontos inválidos são rejeitados, HP inicial não passa do máximo, histórico de patrulha é limitado sem reduzir voltas.
 - **Intencional/sem regressão confirmada:** #5/#6 (Diário e Mapa legados ocultos; não voltar Campanha antiga), #11 (o arquivo tem nome histórico f4, mas a arte aprovada é a F3; F4 sem clipe), #27 (recarga e relógio à meia-noite local no teste de São Paulo; 21h refere-se ao reset UTC de outro sistema), #29 (fusão usual termina em Épica), #34 (NPCs estáticos na rotina atual), #53 (Suprema indisponível não consome turno).
-- **Pendente de regra/conteúdo:** elenco/prêmios/calendário de ativação da Torre de Natal, começo oficial do Halloween, paridade de XP rápida/manual (#9), armazenamento ou recuperação de relíquia que não coube (#21), elenco de guardas (#22/#51). Não alterar essas regras por inferência.
+- **Pendente de regra/conteúdo:** elenco/prêmios/calendário de ativação da Torre de Natal, começo oficial do Halloween, paridade de XP rápida/manual (#9), tratamento de relíquia que não coube mesmo iniciando a batalha com espaço (#21), elenco de guardas (#22/#51). Não alterar essas regras por inferência.
 
 ## Direção atual — 6 de dezembro de 2026
 

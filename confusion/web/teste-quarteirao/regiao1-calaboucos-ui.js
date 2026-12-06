@@ -1,3 +1,5 @@
+import { abrirExpansaoBolsaReliquias } from './regiao1-capacidade-reliquias-ui.js';
+import { abrirFusaoReliquias } from './regiao1-fusao-reliquias-ui.js';
 import { capturarXpDaBatalha, medirXpDaBatalha } from './regiao1-resultado-xp.js';
 // Interface de Calabouços de Relíquias e invocação de relíquias por moedas.
 import {
@@ -374,6 +376,16 @@ export function tratarCliqueAltarAmetista(d, { save, salvar, mostrarToast, st, r
   return false;
 }
 
+function avisarBolsaCheiaCalabouco(ctx) {
+  repeticaoCal.parar();
+  const { save, salvar, render, mostrarToast } = ctx;
+  abrirExpansaoBolsaReliquias({
+    save, salvar, render, mostrarToast,
+    abrirBolsa: () => globalThis.regiaoExp?.abrir?.('reliquias', 0, 'calaboucos'),
+    abrirFusao: () => abrirFusaoReliquias({ save, salvar, render, getSave: () => globalThis.regiao1?.save?.() || save }),
+  });
+}
+
 export function tratarCliqueCalaboucos(d, ctx) {
   const { save, salvar, mostrarToast, render, tela, batalhaBloqueando, aliadosDoSave, st } = ctx;
   if (d.calRepetirAntes) {
@@ -449,7 +461,8 @@ export function tratarCliqueCalaboucos(d, ctx) {
         onRepetir: () => tratarCliqueCalaboucos({ calRapida: `${cid}:${nv}` }, ctx),
         rotuloVoltar: '🏰 Voltar',
       });
-    } else mostrarToast(r.motivo || 'Batalha rápida indisponível.');
+    } else if (r.lotada) avisarBolsaCheiaCalabouco(ctx);
+    else mostrarToast(r.motivo || 'Batalha rápida indisponível.');
     return true;
   }
   if (d.calAutoFormar) {
@@ -525,7 +538,13 @@ function iniciarLutaCalabouco(chave, ctx, { repetirAuto = false } = {}) {
   // Chefe shiny só na repetição de nível já vencido (DESIGN_SHINY.md).
   const nivelJaVencido = (Number(save?.idle?.calaboucos?.maiorNivel?.[cid]) || 0) >= nv;
   const ini = iniciarCalaboucoNivel(save, cid, nv);
-  if (!ini.ok) { repeticaoCal.parar(); mostrarToast(ini.motivo || 'Não foi possível iniciar o calabouço.'); render(); return true; }
+  if (!ini.ok) {
+    repeticaoCal.parar();
+    if (ini.lotada) avisarBolsaCheiaCalabouco(ctx);
+    else mostrarToast(ini.motivo || 'Não foi possível iniciar o calabouço.');
+    render();
+    return true;
+  }
   ctxRepeticao = ctx;
   salvar();
   render();

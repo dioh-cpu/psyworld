@@ -100,7 +100,7 @@ test('Calabouços de Luz e Trevas ganham aviso do capítulo, sem ações nem pr�
     assert.doesNotMatch(html, /data-cal-retrato\s+onerror/);
     assert.match(html, /data-cal-lutar="[^"]+" disabled/);
     assert.match(html, /data-cal-rapida="[^"]+" disabled/);
-    assert.match(html, /data-cal-invocar="[^"]+" disabled/);
+    assert.doesNotMatch(html, /data-cal-invocar="[^"]+" disabled/);
   }
   save.idle.campanhaMini = { capitulosConcluidos: { 8: true } };
   const aberto = renderizarPainelCalaboucos(save, { ...estado, calId: 'cripta-velada', elementoFiltro: 'fantasma' });
