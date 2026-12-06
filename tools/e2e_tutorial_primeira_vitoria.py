@@ -88,12 +88,21 @@ def verificar(browser, base, width, height, reduzir):
     claim.wait_for()
     seta(claim, reduzir)
     assert claim.is_enabled()
-    assert page.locator('[data-invocar="1"]').is_disabled()
+    vitrine = page.locator('#modal-exp .adv-vitrine')
+    assert vitrine.is_visible()
+    assert vitrine.locator('[data-invocar="1"],[data-inv-comprar-ticket]').count() == 0
+    assert page.locator('#modal-exp .inv-stage,#modal-exp [data-cadencia-banner]').count() == 0
+    assert page.locator('#modal-exp .inv-rail .inv-thumb').count() == 3
+    alvo = claim.bounding_box()
+    assert alvo and alvo['y'] >= 0 and alvo['y'] + alvo['height'] <= height, alvo
     claim.press('Enter')
     revelar = page.locator('.rv-topo [data-pular]')
     revelar.wait_for()
     assert page.locator('.rv-carta').count() == 10
-    assert totais() == [antes[0] + 10, antes[1] + 10, *antes[2:]]
+    depois = totais()
+    assert depois[:4] == [antes[0] + 10, antes[1] + 10, *antes[2:4]]
+    assert depois[4] >= antes[4]  # Descobertas novas podem render diamantes do Códex.
+    assert depois[5] == antes[5]
     # A animação pode ser pulada, mas não o passo de gastar a recompensa da vitória.
     revelar.press('Enter')
     continua = page.locator('.rv-topo [data-fim]')
@@ -130,6 +139,7 @@ def main():
             browser = p.chromium.launch(executable_path=os.getenv('PLAYWRIGHT_CHROMIUM_EXECUTABLE', '/usr/bin/chromium'), args=['--no-sandbox','--disable-dev-shm-usage'])
             verificar(browser, base, 1280, 720, False)
             verificar(browser, base, 800, 360, True)
+            verificar(browser, base, 568, 320, False)
             browser.close()
     finally:
         servidor.shutdown()
