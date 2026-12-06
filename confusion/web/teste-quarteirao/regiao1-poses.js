@@ -1,7 +1,7 @@
 // Poses de ataque na arena. Cada Onírico ilustrado tem `ataque-0N.png` ao lado da arte da forma N (mesmo quadro e mesma escala;
 // todas viradas para a DIREITA). A arena troca para a pose no momento do golpe e volta ao repouso sem piscar: a pose é uma
 // segunda imagem, já decodificada, sobreposta à de repouso e alinhada pelo mesmo ponto dos pés; só a visibilidade muda.
-import { IDLE_ESCUDO_NEBULIMPERATRIZ } from './regiao1-nebulimperatriz-arena.js';
+import { dadosVisualNebulimperatriz } from './regiao1-nebulimperatriz-arena.js';
 import { LINHAS } from '../species.js';
 import { CAIXAS_ANIMACOES } from './regiao1-animacoes-caixas.js';
 
@@ -163,10 +163,13 @@ const LOOPS_VALE_ARENA = new Map([
   ['Musguito', { andar: 'inset(3.9773% 2.5%)' }],
 ]);
 
-export function resolverAnimacaoArena(especie, acao, direcao, forma) {
-  if (especie === 'Nebulimperatriz' && acao === 'idle-escudo' && ['direita', 'esquerda'].includes(direcao)) {
-    return { url: `../../../${IDLE_ESCUDO_NEBULIMPERATRIZ}`, espelhar: direcao === 'esquerda',
-      exigirAlfa: true, caixaAlfa: 'inset(4.5% 16% 8.5% 14%)' };
+export function resolverAnimacaoArena(especie, acao, direcao, forma, visual = 0) {
+  if (especie === 'Nebulimperatriz' && ['idle', 'idle-escudo'].includes(acao) && ['direita', 'esquerda'].includes(direcao)) {
+    if (visual === null) return null; // Brilhante usa a arte parada com filtro
+    const v = dadosVisualNebulimperatriz(visual);
+    const escudo = acao === 'idle-escudo';
+    return { url: `../../../${escudo ? v.idleEscudo : v.idle}`, espelhar: direcao === 'esquerda',
+      exigirAlfa: true, caixaAlfa: escudo ? v.caixaEscudo : v.caixaIdle };
   }
   if (especie === 'Carvalhópio') {
     if (forma !== 3 || acao !== 'idle' || !['direita', 'esquerda'].includes(direcao)) return null;
@@ -246,7 +249,7 @@ export function temFundoTransparente(video) {
   } catch { return false; }
 }
 
-export function criarLoopAnimacao({ fig, base, especie, lado = 'a', forma = null }) {
+export function criarLoopAnimacao({ fig, base, especie, lado = 'a', forma = null, visual = 0 }) {
   let vid = null, acaoAtual = null, ativo = false, tentouFallback = false, alfaDecodificado = null;
   const direcaoPadrao = lado === 'i' ? 'esquerda' : 'direita';
 
@@ -276,7 +279,7 @@ export function criarLoopAnimacao({ fig, base, especie, lado = 'a', forma = null
   }
 
   function definirAcao(acao = 'idle', direcao = direcaoPadrao, { fallbackEstatico = false } = {}) {
-    const res = resolverAnimacaoArena(especie, acao, direcao, forma);
+    const res = resolverAnimacaoArena(especie, acao, direcao, forma, visual);
     if (!res) {
       // Uma ação ainda sem clipe aprovado volta à arte parada. Assim o
       // repouso não substitui a marcha, nem a marcha substitui o repouso.

@@ -11,3 +11,30 @@ export const temVisualOriginalNebulimperatriz = (u) =>
 export const temEscudoVisualNebulimperatriz = (u, valorVisivel = u?.efeitos?.escudo?.valor) =>
   temVisualOriginalNebulimperatriz(u) && u.hp > 0 && Number(valorVisivel) > 0 &&
   u.efeitos?.escudo?.habilidade === ID_VEU_ESTELAR && u.efeitos.escudo.fonte === u.id;
+
+// Visuais da Nebulimperatriz (só aparência; não mudam atributos nem kit).
+// 0 = forma base; 1–6 = visuais extras. Cada um tem idle sem escudo e, nos
+// extras, idle com o escudo da Suprema. O jogador escolhe em `u.visualNebulimperatriz`.
+const VIS = `${BASE}/visuais`;
+const caixa = (t, r, b, l) => `inset(${t}% ${r}% ${b}% ${l}%)`;
+export const VISUAIS_NEBULIMPERATRIZ = Object.freeze([
+  { id: 0, nome: 'Original', idle: `${VIS}/original/idle-arena.webm`, caixaIdle: caixa(7.1, 17.7, 9.3, 14.1),
+    idleEscudo: IDLE_ESCUDO_NEBULIMPERATRIZ, caixaEscudo: caixa(4.5, 16, 8.5, 14) },
+  { id: 1, nome: 'Aurora Rosa', idle: `${VIS}/visual-1/idle-arena.webm`, caixaIdle: caixa(6.5, 17.5, 4.9, 12.3),
+    idleEscudo: `${VIS}/visual-1/idle-escudo-arena.webm`, caixaEscudo: caixa(5.9, 17.7, 5.9, 13.9) },
+  { id: 2, nome: 'Brasa Rubra', idle: `${VIS}/visual-2/idle-arena.webm`, caixaIdle: caixa(6.8, 17.7, 3.4, 12.7),
+    idleEscudo: `${VIS}/visual-2/idle-escudo-arena.webm`, caixaEscudo: caixa(5.9, 17.7, 5.6, 13.5) },
+  { id: 3, nome: 'Ametista', idle: `${VIS}/visual-3/idle-arena.webm`, caixaIdle: caixa(6.5, 17.5, 3.4, 12.2),
+    idleEscudo: `${VIS}/visual-3/idle-escudo-arena.webm`, caixaEscudo: caixa(5.9, 17.7, 5.6, 13.7) },
+  { id: 4, nome: 'Brisa Menta', idle: `${VIS}/visual-4/idle-arena.webm`, caixaIdle: caixa(6.5, 17.7, 4.9, 12.7),
+    idleEscudo: `${VIS}/visual-4/idle-escudo-arena.webm`, caixaEscudo: caixa(5.9, 17.7, 5.9, 13.9) },
+  { id: 5, nome: 'Galáxia', idle: `${VIS}/visual-5/idle-arena.webm`, caixaIdle: caixa(6.2, 17.2, 3.5, 11.6),
+    idleEscudo: `${VIS}/visual-5/idle-escudo-arena.webm`, caixaEscudo: caixa(5.9, 17.7, 5.9, 13.7) },
+  { id: 6, nome: 'Orquídea', idle: `${VIS}/visual-6/idle-arena.webm`, caixaIdle: caixa(6.5, 17.5, 3.7, 12.2),
+    idleEscudo: `${VIS}/visual-6/idle-escudo-arena.webm`, caixaEscudo: caixa(5.9, 17.7, 5.9, 13.9) },
+].map(Object.freeze));
+export function visualNebulimperatriz(u) {
+  const v = Math.trunc(Number(u?.visualNebulimperatriz ?? u?.visual ?? 0));
+  return Number.isFinite(v) && v >= 0 && v < VISUAIS_NEBULIMPERATRIZ.length ? v : 0;
+}
+export const dadosVisualNebulimperatriz = (v) => VISUAIS_NEBULIMPERATRIZ[visualNebulimperatriz({ visualNebulimperatriz: v })];

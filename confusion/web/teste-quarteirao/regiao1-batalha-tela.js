@@ -16,7 +16,7 @@ import { criarCtx, tocarEvento, tocarEventoDomador, duracaoEstimada, entradaChef
 import { ARTE_DA_ESPECIE, ARTE_PENDENTE_ONIRICO, LINHAS } from '../species.js';
 import { pref, proximaVelocidade } from './regiao1-sfx.js';
 import { arteDaFormaNoCatalogo, resolverEncontroCatalogo, SUBSTITUTO_R1 } from './regiao1-encontros-regras.js';
-import { temEscudoVisualNebulimperatriz, temVisualOriginalNebulimperatriz } from './regiao1-nebulimperatriz-arena.js';
+import { temEscudoVisualNebulimperatriz, temVisualOriginalNebulimperatriz, visualNebulimperatriz } from './regiao1-nebulimperatriz-arena.js';
 import { arteAtaque, criarPose, criarLoopAnimacao } from './regiao1-poses.js';
 import { ehBrilhante, marcarBrilhante, attrsBrilhante, previaBrilhanteAtiva } from './regiao1-brilhante.js';
 import { bonusInimigoShiny, sortearInimigosShiny } from './regiao1-mutacao-regras.js';
@@ -665,7 +665,8 @@ export function criarArena(host, { artes = {} } = {}) {
     if (srcAtaque) { el._pose = criarPose({ fig: el.querySelector('.un-fig'), base: imagem, src: srcAtaque, lado: u.lado, escalaX: sprite.escalaX, zoom: sprite.zoom, bbox: () => bboxCache.get(imagem.currentSrc || imagem.src), especie: u.especie }); imagem.addEventListener('load', () => el._pose.preparar(), { once: true }); }
     // forma da evolução em uso (1/2/3): pelo save ou pela arte (…/0N.png) — cada forma toca o próprio loop
     if (!sprite.idleSementil) {
-      el._anim = criarLoopAnimacao({ fig: el.querySelector('.un-fig'), base: imagem, especie: u.especie, lado: u.lado, forma: sprite.forma });
+      const visual = u.especie !== 'Nebulimperatriz' ? 0 : temVisualOriginalNebulimperatriz(u) ? visualNebulimperatriz(u) : null;
+      el._anim = criarLoopAnimacao({ fig: el.querySelector('.un-fig'), base: imagem, especie: u.especie, lado: u.lado, forma: sprite.forma, visual });
       el._anim.definirAcao(entrando && !entradaOnda ? 'andar' : 'idle');
     }
     imagem.addEventListener('error', () => { imagem.title = 'Arte pendente'; imagem.src = `../../../${ARTE_PENDENTE_ONIRICO}`; }, { once: true });
@@ -698,9 +699,8 @@ export function criarArena(host, { artes = {} } = {}) {
       const ativo = temEscudoVisualNebulimperatriz(u, escudo);
       if (ativo !== Boolean(n.escudoNebulimperatriz)) {
         n.escudoNebulimperatriz = ativo;
-        if (ativo && !globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
-          n.el._anim.definirAcao('idle-escudo', undefined, { fallbackEstatico: true });
-        } else n.el._anim.destruir();
+        if (globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches) n.el._anim.destruir();
+        else n.el._anim.definirAcao(ativo ? 'idle-escudo' : 'idle', undefined, { fallbackEstatico: true });
       }
     }
     const morto = u.hp <= 0 && !pend.has(u.id); n.el.classList.toggle('morto', morto);
