@@ -25,6 +25,7 @@ import {
   bausDeFaseDisponiveisCampanhaMini,
   coletarBausDeFaseDisponiveisCampanhaMini,
   campanhaMiniDe,
+  elementosCombatidosCapituloMini, poolOniricosCapituloMini, concederDropsRepeticaoMini,
 } from './regiao1-campanha-mini-regras.js';
 import { ELEMENTO_DA_ESPECIE, HABILIDADES_DA_ESPECIE } from '../species.js';
 import { criarEstadoInicial, serializarEstado, desserializarEstado } from './regiao1-estado.js';
@@ -33,6 +34,8 @@ import { criarUnidade, criarBatalha, resumoBatalha } from './regiao1-estrategia-
 import { hwDe } from './regiao1-halloween-regras.js';
 import { bannerLuzTrevasLiberado, expDe, poolBanner } from './regiao1-exp-regras.js';
 import { ENCONTROS_ALTOS_AMBAR } from './regiao2-altos-ambar.js';
+import { previaFase } from './regiao1-campanha-mini-previa.js';
+import { sortearInimigosShiny } from './regiao1-mutacao-regras.js';
 import { OVOS_DROP_CFG, sortearOvo } from './regiao1-ovos-regras.js';
 import { adicionarFragmentoSonho, adicionarEssencia, saldoFragmentoSonho, consultarEvolucaoForma, evoluirFormaPorFragmentos } from './regiao1-regras-sonho.js';
 import { iniciarAndarTorreElemental } from './regiao1-torres-regras.js';
@@ -797,5 +800,56 @@ test('Luz e Trevas: Torres e F2 no capítulo 4, F3 só no capítulo 8; materiais
     delete s.idle.campanhaMini.fases[`8-${ultimaFaseDoCapitulo(8)}`];
     assert.equal(consultar().faseAtual, 3);
     assert.equal(consultar().bloqueada, false);
+  }
+});
+
+test('Mini: tipos dos cards dos 12 capítulos correspondem ao elenco real das ondas', () => {
+  const cobertura = new Set();
+  for (const cap of CAPITULOS_CAMPANHA_MINI) {
+    const elementos = elementosCombatidosCapituloMini(cap.capitulo);
+    const encontrados = cap.fases.flatMap((fase) => previaFase(fase).ondas.flatMap(
+      (onda) => onda.flatMap((u) => [u.elemento, u.elementoSecundario].filter(Boolean)),
+    ));
+    assert.deepEqual(new Set(elementos), new Set(encontrados));
+    for (const el of elementos) cobertura.add(el);
+  }
+  for (const el of ['fogo','agua','planta','terra','luz','trevas','neutro','voador','veneno','inseto','pedra','fantasma','eletrico','gelo','dragao','aco','fada']) {
+    assert.ok(cobertura.has(el), el);
+  }
+  assert.equal(cobertura.has('dinossauro'), false);
+});
+
+test('Mini: visitas ilustradas não liberam capturas, caçadas, Shiny ou recompensa sazonal', () => {
+  for (const [id, especie, tipo, retrato] of [
+    ['11-6', 'Mortálio', 'fantasma', /mortalio\/03\.png$/],
+    ['12-7', 'Vaelirion', 'dragao', /03-vaelirion\.png$/],
+  ]) {
+    const fase = FASES_CAMPANHA_POR_ID[id];
+    const visitante = fase.ondas.flat().find((u) => u[0] === especie);
+    const previa = previaFase(fase).ondas.flat().find((u) => u.nome === especie);
+    assert.ok(visitante?.[3]?.visitaMini);
+    assert.ok([previa.elemento, previa.elementoSecundario].includes(tipo));
+    assert.match(previa.retrato, retrato);
+    assert.equal(poolOniricosCapituloMini(fase.capitulo).some((u) => u.especie === especie), false);
+    assert.equal(sortearInimigosShiny([visitante], { rng: () => 0 })[0], visitante);
+    const resumo = { venceu: true, todosVivos: true, classes: {}, elementos: {}, supremasUsadas: 1, shiniesDerrotados: [{ id: 'visita-0', especie }] };
+    for (const repeticao of [false, true]) {
+      // Primeiro valor é sorteio do ovo (depois de eventuais doces);
+      // percorre a seleção inteira, inclusive a vaga original da visita.
+      for (let i = 0; i < 7; i++) {
+        const s = novoSave();
+        campanhaMiniDe(s).fases[`${fase.capitulo}-${fase.numero - 1}`] = { vencida: true };
+        let rolouOvo = false;
+        const rng = () => { if (!rolouOvo) { rolouOvo = true; return 0; } return i / 7; };
+        const opt = { batalhaId: 'teste-visita', agoraMs: Date.UTC(2026, 0, 1), rng };
+        const r = repeticao
+          ? concederDropsRepeticaoMini(s, fase, resumo, opt)
+          : concluirFaseCampanhaMini(s, id, resumo, opt);
+        assert.ok(r.ok);
+        assert.ok(r.premios.ovoComum);
+        assert.equal(r.premios.ovosBrilhantes, undefined);
+        assert.ok(s.idle.mochila.ovos.every((ovo) => ovo.especie !== especie));
+      }
+    }
   }
 });
