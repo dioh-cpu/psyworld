@@ -342,7 +342,7 @@ body.cw-mini-arena-aberta #modal-exp:has([data-refugio="1"]){display:none!import
 #modal-campanha-mini .cm-painel-objetivo .cm-acoes{display:flex!important;gap:4px;border:0;padding:0;flex-wrap:wrap;min-width:0;max-width:100%}
 #modal-campanha-mini .cm-painel-objetivo small{display:block;font-size:clamp(9px,1vw,13px)}
 #modal-campanha-mini .cm-painel-objetivo [data-cm-lutar],#modal-campanha-mini .cm-equipe-pre header [data-cm-auto-formar]{background:#146577!important;color:#f4ffff;border-color:#88e3ed;font-weight:800}
-#modal-campanha-mini .cm-painel-objetivo .cm-antes-repetir{min-height:27px;padding:3px 5px;white-space:normal;font-size:10px}
+#modal-campanha-mini .cm-painel-objetivo .cm-antes-repetir{min-height:44px;padding:3px 5px;white-space:normal;font-size:10px}
 #modal-campanha-mini .cm-painel-ondas{display:flex;gap:4px;overflow:auto;padding-bottom:3px}
 #modal-campanha-mini .cm-painel-ondas button,#modal-campanha-mini .cm-painel-dock :is(button,span){flex:none;
  border:1px solid #528c9e;border-radius:7px;background:#132d40;color:#fff0d6;padding:3px 7px;font:700 clamp(10px,1vw,14px)/1.12 system-ui;min-height:28px}
