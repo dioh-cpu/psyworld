@@ -1,5 +1,14 @@
 # Confusion Waves — divisão de trabalho entre agentes
 
+## Direção atual — 6 de dezembro de 2026
+
+- **Idle abre Caçadas AFK**: o jogador escolhe uma caçada com Oníricos definidos, organizada por capítulo e elemento. O progresso na Campanha Mini libera novas caçadas. A direção aprovada é permitir que a caçada prossiga enquanto o jogador está fora ou em outro conteúdo do jogo. O **Idle em tempo real no estilo PokéTibia** é um projeto futuro: não trazer os pilotos antigos, mapas ou caminhada de volta ao fluxo padrão da Lab.
+- A tela de Caçadas AFK foi publicada no [#544](https://github.com/dioh-cpu/psyworld/pull/544). A revisão confirmou o bloqueio do capítulo 12 no save de teste e o início de uma caçada de Água. Isso não é uma medição do rendimento em segundo plano.
+- **Cobertura da revisão de menus** (telas abertas em 568×320, 844×390 e 1280×720): Campanha Mini, Torres, Calabouços, Equipe, Relíquias, Formação, Invocação, Códex, Guilda, Mochila, Passe/Login de 7 dias, Configurações, Idle, Missões e Eventos/Halloween. Foram 45 aberturas, sem erro JavaScript não tratado nessas verificações. Não equivale a repetir todo o E2E.
+- Pendências fora desse lote: destaque do Halloween aguarda a confirmação da arte e do personagem; as Torres Quinzenal e Mensal exibem aviso enquanto não têm elenco. Não preencher elenco, alterar chances nem trocar o destaque por suposição.
+- A separação entre invocações grátis e Tickets Permanentes na tela de derrota já consta na Lab pública em `regiao1-resultado-ui.js`. Não reaplicar a mesma mudança a partir do PR antigo [#488](https://github.com/dioh-cpu/psyworld/pull/488).
+- As notas abaixo são históricas. Esta atualização é só documental: para revertê-la, reverter apenas o commit do Markdown, sem impacto no jogo ou nos saves.
+
 ## Varredura da Arena de Teste 1×4 — 3 de dezembro de 2026
 
 - Hortinha mantém o Idle: o controle de caminhada fica desativado quando não há clipe, em vez de derrubar o vídeo existente. Escape volta ao seletor, bloqueado para foco durante a arena.
