@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   CAPITULOS_CAMPANHA_MINI, campanhaMiniDe, iniciarFaseCampanhaMini,
-  concluirFaseCampanhaMini, batalhaRapidaCampanhaMini, coletarBauCapitulo,
+  concluirFaseCampanhaMini, batalhaRapidaCampanhaMini, comprarTicketsRapidaMini, coletarBauCapitulo,
 } from './regiao1-campanha-mini-regras.js';
 import { reliquiasDe } from './regiao1-reliquias-regras.js';
 
@@ -68,6 +68,7 @@ test('Já pago, derrota e rápida não concedem drop extra', () => {
   const naoRola = () => { throw Error('RNG não faz parte desse fluxo'); };
   assert.equal(jogar(save, '1-1', naoRola, 'unica').jaPago, true);
   assert.equal(jogar(save, '1-1', naoRola, 'perdeu', { ...vitoria, venceu: false }).venceu, false);
+  assert.equal(comprarTicketsRapidaMini(save, 1).ok, true);
   assert.equal(batalhaRapidaCampanhaMini(save, '1-1', { agoraMs, rng: () => 0.1 }).ok, true);
   assert.equal(reliquiasDe(save).bolsa.length, 1);
 });

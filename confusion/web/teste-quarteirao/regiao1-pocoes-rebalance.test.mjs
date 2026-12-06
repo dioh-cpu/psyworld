@@ -93,6 +93,7 @@ test('No capítulo 1 poção pequena é garantida na primeira vitória de chefe/
     assert.deepEqual(repetir.premios.pocoes, {});
   }
   cm.fases['1-10'].estrelas = 3;
+  cm.ticketsBatalhaRapida = 1;
   const rapida = batalhaRapidaCampanhaMini(save,'1-10',{ rng:() => .99 });
   assert.equal(rapida.ok, true);
   assert.equal(rapida.premios.pocoes, undefined);

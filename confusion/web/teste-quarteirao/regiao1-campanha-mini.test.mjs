@@ -19,7 +19,7 @@ import {
   avaliarEstrelasFase,
   iniciarFaseCampanhaMini,
   concluirFaseCampanhaMini,
-  batalhaRapidaCampanhaMini,
+  batalhaRapidaCampanhaMini, comprarTicketsRapidaMini, saldoTicketsRapidaMini,
   coletarBauFase,
   coletarBauCapitulo,
   bausDeFaseDisponiveisCampanhaMini,
@@ -222,8 +222,9 @@ test('Campanha Mini: 3 estrelas via resumoBatalha(b) (reviver conta), liberaçã
   assert.equal(coletarBauCapitulo(s, 1, 30).premios.reliquia.raridade, 'rara');
   assert.equal(coletarBauCapitulo(s, 1, 30).ok, false);
 
-  // Batalha rápida em 3★ não gasta energia (livre) e paga 50%
+  // Batalha rápida em 3★ usa ticket em vez de energia
   const enAntes = energiaDe(s, t0 + 60_000).atual;
+  assert.equal(comprarTicketsRapidaMini(s, 1).ok, true);
   const rap = batalhaRapidaCampanhaMini(s, '1-1', { agoraMs: t0 + 60_000, rng: () => 0.1 });
   assert.equal(rap.ok, true);
   assert.equal(rap.energiaRestante, enAntes);
@@ -581,12 +582,13 @@ test('XP do protagonista da Mini: vitória normal e rápida, Vínculo, sem derro
   assert.equal(s.idle.jogador.xp, 8);
   campanhaMiniDe(s).fases['1-1'].estrelas = 3;
   s.idle.jogador.atributos.vin = 10;
+  assert.equal(comprarTicketsRapidaMini(s, 1).ok, true);
   const rapida = batalhaRapidaCampanhaMini(s, '1-1', { agoraMs, rng });
-  assert.equal(rapida.premios.xpFormacao, 44);
-  assert.equal(rapida.premios.xpDomador, 4);
-  assert.equal(s.idle.jogador.xp, 12);
-  assert.equal(s.recompensas.xp, 12);
-  assert.equal(desserializarEstado(serializarEstado(s)).idle.jogador.xp, 12);
+  assert.equal(rapida.premios.xpFormacao, 51);
+  assert.equal(rapida.premios.xpDomador, 5);
+  assert.equal(s.idle.jogador.xp, 13);
+  assert.equal(s.recompensas.xp, 13);
+  assert.equal(desserializarEstado(serializarEstado(s)).idle.jogador.xp, 13);
 
   // O protagonista usa o XP base, não os 101 XP já multiplicados dos Oníricos.
   const comVinculo = novoSave();
@@ -632,6 +634,8 @@ test('Mini usa Sorte uma vez no ouro de primeira, repetição e rápida, sem pag
   const repeticao = res('ouro2');
   assert.equal(repeticao.premios.ouro, 530);
   assert.equal(repeticao.premios.diamantes, 0);
+  campanhaMiniDe(s).fases['1-1'].estrelas = 3;
+  assert.equal(comprarTicketsRapidaMini(s, 1).ok, true);
   const rapida = batalhaRapidaCampanhaMini(s, '1-1', { rng: () => 0.99 });
   assert.equal(rapida.premios.ouro, 530);
   assert.equal(saldo(), antes + 2120);
@@ -891,4 +895,42 @@ test('save legado recupera capítulos pela vitória do chefe normal, sem repetir
   assert.equal(r.premios.ticketsSemanais, 0);
   assert.equal(expDe(rec).tickets, tickets);
   assert.equal(expDe(rec).ticketsSemanais, ticketsSemanais);
+});
+
+test('Tickets da Mini custam 10 cada, compras não têm limite diário e saldo sobrevive ao reload', () => {
+  const s = novoSave();
+  s.recompensas.diamantes = 413;
+  for (const n of [0, -1, 1.2, '1', Infinity]) assert.equal(comprarTicketsRapidaMini(s, n).ok, false);
+  assert.equal(comprarTicketsRapidaMini(s, 21).custo, 210);
+  assert.equal(comprarTicketsRapidaMini(s, 20).ticketsRestantes, 41);
+  assert.equal(comprarTicketsRapidaMini(s, 1).ok, false);
+  assert.equal(s.recompensas.diamantes, 3);
+  const carregado = desserializarEstado(serializarEstado(s));
+  assert.equal(saldoTicketsRapidaMini(carregado), 41);
+  assert.equal(batalhaRapidaCampanhaMini(carregado, '1-1').ok, false);
+  assert.equal(saldoTicketsRapidaMini(carregado), 41);
+});
+
+test('Batalha Rápida paga o mesmo XP da repetição manual em 2 e 3 ondas, e consome só um ticket', () => {
+  const rng = () => 0.99;
+  for (const id of ['1-1', '1-10']) {
+    const s = novoSave();
+    const cm = campanhaMiniDe(s);
+    const fase = FASES_CAMPANHA_POR_ID[id];
+    if (fase.numero > 1) cm.fases[`1-${fase.numero - 1}`] = { vencida: true, estrelas: 3 };
+    cm.fases[id] = { vencida: true, estrelas: 3 };
+    cm.primeiraVitoriaPagas[id] = true;
+    s.idle.jogador.atributos.vin = 10;
+    s.recompensas.diamantes = 20;
+    assert.equal(batalhaRapidaCampanhaMini(s, id, { rng }).ok, false);
+    assert.equal(s.recompensas.diamantes, 20);
+    assert.ok(comprarTicketsRapidaMini(s, 2).ok);
+    const manual = concluirFaseCampanhaMini(structuredClone(s), id, { venceu: true, todosVivos: true, classes: {}, elementos: {} }, { rng, batalhaId: 'manual' });
+    const rapida = batalhaRapidaCampanhaMini(s, id, { rng });
+    assert.equal(rapida.ok, true);
+    assert.equal(rapida.premios.xpFormacao, manual.premios.xpFormacao);
+    assert.equal(rapida.premios.xpDomador, manual.premios.xpDomador);
+    assert.equal(saldoTicketsRapidaMini(s), 1);
+    assert.equal(s.recompensas.diamantes, 0);
+  }
 });
