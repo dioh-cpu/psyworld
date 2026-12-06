@@ -18,7 +18,7 @@ def servir(route):
 
 with sync_playwright() as p:
     browser=p.chromium.launch(executable_path=os.getenv('CW_QA_CHROMIUM') or None,args=['--no-sandbox','--disable-dev-shm-usage'])
-    for i,(w,h) in enumerate([(1577,872),(740,360)]):
+    for i,(w,h) in enumerate([(1577,872),(740,360),(568,320)]):
         page=browser.new_page(viewport={'width':w,'height':h},has_touch=w<1000)
         page.route('**/*',servir)
         page.goto(BASE+'confusion/web/teste-quarteirao/regiao1.html?mapa=C0&testeLocal=1')
@@ -45,6 +45,11 @@ with sync_playwright() as p:
         page.locator('#modal-exp [data-rel-fundir]').click()
         dlg=page.locator('#rel-fusao-dialog[open]')
         expect(dlg).to_be_visible()
+        assert dlg.evaluate("""el => {
+          const a = el.querySelector('.rf-stage').getBoundingClientRect();
+          const b = el.querySelector('.rf-vault').getBoundingClientRect();
+          return a.right <= b.left + .5 && el.scrollWidth <= el.clientWidth + 1;
+        }"""), 'Bancada e Bolsa devem ficar lado a lado sem rolagem lateral'
         expect(dlg.locator('[data-rf-custo]')).to_contain_text('Custo: 20')
         saldo='window.regiao1.save().idle.calaboucos.moedas'
         boxes=dlg.locator('input[type=checkbox]')
@@ -89,6 +94,6 @@ with sync_playwright() as p:
         page.wait_for_function('!!window.regiao1')
         assert page.evaluate(count_legendarias)==2
         assert page.evaluate(saldo)==0
-        assert page.evaluate("window.regiao1.save().idle.reliquias.bolsa.filter(r=>r.raridade==='mitica').length")==1-i
+        assert page.evaluate("window.regiao1.save().idle.reliquias.bolsa.filter(r=>r.raridade==='mitica').length")==int(i==0)
         print(w,h,'fusão comum, confirmação Mítica, retenção bloqueadas e persistência',flush=True)
         page.close()
