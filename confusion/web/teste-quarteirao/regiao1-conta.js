@@ -235,8 +235,12 @@ export function iniciarConta({ getSave, salvar, mostrarToast, chaveSave, resetar
     #conta-gate input { width: 100%; box-sizing: border-box; margin: 4px 0 8px; padding: 9px 10px; border-radius: 8px; border: 1px solid #6b4a52; background: #1a0f22; color: #fff3e7; font: inherit; }
     #conta-gate.vis:not(:has(.cg[data-etapa="iniciais"])) {
       justify-content:flex-start; box-sizing:border-box; padding-inline:clamp(12px,7vw,110px);
+      --entrada-farol:url('../../../assets/confusion/interface/telas-v2/entrada-farol.webp');
       background:linear-gradient(90deg,#1413249e,#1d1d3620 61%,#0c14203a),
-        url('../../../assets/confusion/interface/telas-v2/entrada-farol.webp') center / cover no-repeat, #111426;
+        var(--entrada-farol) center / cover no-repeat, #111426;
+    }
+    @media (max-width: 900px) {
+      #conta-gate.vis:not(:has(.cg[data-etapa="iniciais"])) { --entrada-farol:url('../../../assets/confusion/interface/telas-v2/mobile/entrada-farol.webp'); }
     }
     #conta-gate .cg:not([data-etapa="iniciais"]) {
       box-sizing:border-box; width:min(540px,100%); padding:clamp(12px,2.2vw,26px);

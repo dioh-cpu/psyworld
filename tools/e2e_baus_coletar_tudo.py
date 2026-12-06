@@ -1,5 +1,6 @@
 """Valida o resgate global de baús de fase e marcos do capítulo aberto na entrada real da Campanha Mini."""
 import os
+import re
 
 from playwright.sync_api import sync_playwright
 from e2e_jogador_novo import REPO_ROOT, start_static_server
@@ -27,7 +28,7 @@ def verificar(browser, base, width, height):
     }""")
     entrar = lambda: page.locator('[data-desc-ir="campanhaMini"]').first.click()
     entrar()
-    botao = page.get_by_role('button', name='Coletar tudo')
+    botao = page.get_by_role('button', name=re.compile('Coletar tudo|Coletar baús'))
     status = page.locator('[data-cm-contagem-baus]')
     assert status.inner_text() == '3 baús disponíveis'
     page.locator('[data-cm-cap="1"]').first.click()
@@ -88,7 +89,7 @@ def verificar_so_marco(browser, base, width, height):
     }""")
     page.locator('[data-desc-ir="campanhaMini"]').first.click()
     page.locator('[data-cm-cap="1"]').first.click()
-    botao = page.locator('[data-cm-coletar-baus]')
+    botao = page.get_by_role('button', name=re.compile('Coletar tudo|Coletar baús'))
     assert page.locator('[data-cm-contagem-baus]').inner_text() == '1 baú disponível'
     assert botao.is_enabled()
     antes = page.evaluate('window.regiao1.save().recompensas.diamantes')

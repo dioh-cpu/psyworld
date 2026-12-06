@@ -255,10 +255,10 @@ test('Ajustes de telas (dioh293): evento semanal sem undefined, Mochila em categ
   assert.equal(hw.includes("$('#hw-corpo').scrollTop = 0"), true);
 });
 
-test('Integração descanso-v1 e invocacao-v1 (PR #68): artes presentes em disco, poses de repouso e banners reais sem invenção', () => {
+test('Refúgio cinematográfico e Invocação: preservam recursos e usam as vitrines atuais', () => {
   const ROOT = path.resolve(DIR, '..', '..', '..');
   const assetsEsperados = [
-    'assets/confusion/interface/descanso-v1/sala.webp',
+    'assets/confusion/interface/descanso-v1/nebulimperatriz-loop-galho.mp4',
     'assets/confusion/interface/descanso-v1/avatar-azazel.webp',
     'assets/confusion/interface/descanso-v1/iniciais/brasinha.webp',
     'assets/confusion/interface/descanso-v1/iniciais/gotalume.webp',
@@ -285,9 +285,8 @@ test('Integração descanso-v1 e invocacao-v1 (PR #68): artes presentes em disco
   }
   const exp = fs.readFileSync(path.join(DIR, 'regiao1-expansao.js'), 'utf8');
   const hw = fs.readFileSync(path.join(DIR, 'regiao1-halloween.js'), 'utf8');
-  assert.equal(exp.includes('descanso-v1/sala.webp'), true);
-  assert.equal(exp.includes('arteRepouso'), true);
-  assert.equal(exp.includes('invocacao-v1/palco-adventurer.webp'), true);
+  assert.ok(exp.includes("DESCANSO_V1('nebulimperatriz-loop-galho.mp4')"));
+  assert.ok(exp.includes('renderVitrineAdventurer'));
   assert.equal(exp.includes('capas/adventurer.webp'), true);
   assert.equal(hw.includes('feedback-rodada/eventos/banner-halloween.png'), true);
   assert.equal(exp.includes('feedback-rodada/eventos/banner-${id}.png'), true);

@@ -25,7 +25,7 @@ import {
   ONDE_CONSEGUIR_ESSENCIAS,
 } from './regiao1-regras-sonho.js';
 import {
-  avancarEtapaParalela,
+  avancarEtapaParalela, listarParalelasCapitulo,
   registrarAcaoParalela,
   aceitarMissaoCampanhaNpc,
   registrarProgressoMissaoCampanhaNpc,
@@ -143,7 +143,9 @@ test('Feedback: Missões Paralelas exigem ação real, Campanha exige ciclo NPC 
   assert.equal(bloq.acaoPendente, true);
   registrarAcaoParalela(s, 'fortalecer_reliquia', 5);
   const okAcao = avancarEtapaParalela(s, 'par_1_4');
-  assert.equal(okAcao.ok, true);
+  assert.equal(okAcao.ok, false); // Já avançou sozinho; ainda é preciso vencer a batalha.
+  const etapaForja = listarParalelasCapitulo(s, 1).find(p => p.id === 'par_1_4').etapaAtual;
+  assert.equal(etapaForja.tipo, 'batalha');
 
   // Missão da Campanha com NPC: encostar -> cumprir no local -> encostar para entregar
   assert.equal(aceitarMissaoCampanhaNpc(s, 'camp_npc_r1_praia', { encostouNpc: false }).semContato, true);

@@ -64,7 +64,7 @@ test('normaliza posição recebida do líder para desenho sem modificar a entrad
 
 test('enquadra as coordenadas 40×24 sqm da área no campo 16:9', () => {
   assert.deepEqual(escalaCameraAreaFarm({ larguraSqm: 40, alturaSqm: 24, pontoEntrada: { x: 20, y: 12 } }), {
-    x: 20, z: 12, pixelsPorUnidade: 30,
+    x: 20, z: 12, pixelsPorUnidade: 30, larguraSqm: 40, alturaSqm: 24,
   });
   assert.equal(escalaCameraAreaFarm({ larguraSqm: 0, alturaSqm: 24 }), null);
 });

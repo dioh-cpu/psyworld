@@ -33,7 +33,7 @@ test('Card da Equipe: frame parado de lado, sem vídeo nem drop-shadow', () => {
 });
 
 test('Ficha & Evolução mostra o nível atual', () => {
-  assert.match(expansao, /class="ficha-nivel"[^>]*>Nv\.\$\{f\.nivel\}/);
+  assert.match(expansao, /class="ficha-nivel"[^>]*><span data-cw-nivel-uid="[^"]+">Nv\.\$\{f\.nivel\}/);
 });
 
 test('Equipe: o tier contorna o card da lista, sem moldura sobre a arte', () => {
