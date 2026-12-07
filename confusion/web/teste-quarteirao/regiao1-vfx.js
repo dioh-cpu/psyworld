@@ -5,6 +5,7 @@
 import * as HAB from './regiao1-batalha-habilidades.js';
 import { temFundoTransparente } from './regiao1-poses.js';
 import { caixaDoClipe } from './regiao1-vfx-caixas.js';
+import { arteHabilidadeNebulimperatriz } from './regiao1-nebulimperatriz-arena.js';
 import { pref, tocar } from './regiao1-sfx.js';
 const { EFEITOS } = HAB;
 import { camada, particula, rajada, convergir, onda, luz, corte, feixe, relampago, linhasFoco, circulo, coluna, raiosLuz, rachadura, projetil, livre, R, recorte, precarregarRecortes } from './regiao1-vfx-motor.js';
@@ -1147,7 +1148,7 @@ export async function tocarEvento(ctx, ev) {
   }
   if (ev.antes?.length) await ESP(560 * ctx.k);
   const A = ctx.no(ev.ator); if (!A) return;
-  const hab = ev.hab, cfg = hab && (hab.arteSuprema || FX_HABILIDADES[hab.id]), elem = hab?.elemento || 'neutro'; // arteSuprema: suprema por elemento (regiao1-supremas-elementais.js)
+  const hab = ev.hab, cfg = hab && (hab.arteSuprema || arteHabilidadeNebulimperatriz(ev.especieAtor, hab.id, ev.visualAtor) || FX_HABILIDADES[hab.id]), elem = hab?.elemento || 'neutro'; // arteSuprema: suprema por elemento (regiao1-supremas-elementais.js)
   const especie = ev.especieAtor || A.dataset.especie;
   const arte = ev.arteAtor || A.querySelector('.un-fig img')?.getAttribute('src');
   const varForma = hab && (CLIPES_POR_ESPECIE[especie]?.[hab.id] || clipeFormaAbyssar(especie, arte, hab.id));
@@ -1603,7 +1604,7 @@ async function cinemaMeteoros(ctx) {
 }
 // Duração aproximada (para o ritmo do automático). Precisa cobrir a coreografia inteira.
 export const duracaoEstimada = (ev, rapido = false, velocidade = pref.velocidade) => {
-  if (!ev) return 0; const k = 1 / velocidade, hab = ev.hab, cfg = hab && (hab.arteSuprema || FX_HABILIDADES[hab.id]), n = ev.alvos?.length || 0;
+  if (!ev) return 0; const k = 1 / velocidade, hab = ev.hab, cfg = hab && (hab.arteSuprema || arteHabilidadeNebulimperatriz(ev.especieAtor, hab.id, ev.visualAtor) || FX_HABILIDADES[hab.id]), n = ev.alvos?.length || 0;
   const formaFinal = hab && clipeFormaAbyssar(ev.especieAtor, ev.arteAtor, hab.id);
   const antesMs = (ev.antes?.length ? 560 : 0) + (ev.antes || []).filter(x => x.tipo === 'furia').length * 620;
   // Preserva a duração do Véu Estelar nesta rodada; os demais não têm mais cut-in.
