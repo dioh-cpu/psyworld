@@ -743,8 +743,16 @@ export function equiparArmaUnica(save, uid, especieOuLinhagem = null) {
   }
   const a = armasUnicasDe(save);
   if (!a.possuidas[slug]) return { ok: false, motivo: 'Arma única ainda não criada.' };
+  // Arma Única é uma só por linhagem: equipar noutra unidade des-equipa a anterior (N1).
+  let desequipadaDe = null;
+  for (const [outroUid, slugEquipada] of Object.entries(a.equipadas || {})) {
+    if (outroUid !== uid && slugEquipada === slug) {
+      delete a.equipadas[outroUid];
+      desequipadaDe = outroUid;
+    }
+  }
   a.equipadas[uid] = slug;
-  return { ok: true, uid, linhagem: slug, arma: armaUnicaDaLinhagem(slug), reforco: a.possuidas[slug].reforco };
+  return { ok: true, uid, linhagem: slug, arma: armaUnicaDaLinhagem(slug), reforco: a.possuidas[slug].reforco, desequipadaDe };
 }
 
 // ---- Agregação de bônus e garantia de teto <= +70% de poder ----

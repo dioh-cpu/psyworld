@@ -285,3 +285,25 @@ test('Desequipar tudo limpa só o Onírico selecionado; mantém peças, reforço
   assert.equal(reliquiasDe(reaberto).equipadas.f0, undefined);
   assert.deepEqual(aplicarPredefinicaoReliquias(reaberto, 'f0', 'chefes').equipadas, fogo.map((r) => r.id));
 });
+
+test('Arma Única: equipar noutra unidade da mesma linhagem des-equipa a anterior (N1)', () => {
+  const s = novoSave();
+  s.idle.equipe.push({ uid: 'f1', especie: 'Brasinha', nivel: 100, xp: 0, tier: 4, estrelas: 5 });
+  // f0 está em nível 100 -> cria grátis pelo marco de nível 100
+  assert.equal(criarArmaUnica(s, 'Brasinha').ok, true);
+  assert.equal(equiparArmaUnica(s, 'f0').ok, true);
+  assert.equal(armasUnicasDe(s).equipadas.f0, 'ignavor');
+  assert.ok(calcularBonusEquipamentoOnirico(s, 'f0').armaUnica, 'f0 deveria ter o bônus da arma');
+  // Equipar na segunda unidade da mesma linhagem des-equipa a primeira
+  const r2 = equiparArmaUnica(s, 'f1');
+  assert.equal(r2.ok, true);
+  assert.equal(r2.desequipadaDe, 'f0');
+  assert.equal(armasUnicasDe(s).equipadas.f0, undefined);
+  assert.equal(armasUnicasDe(s).equipadas.f1, 'ignavor');
+  assert.equal(calcularBonusEquipamentoOnirico(s, 'f0').armaUnica, null);
+  assert.ok(calcularBonusEquipamentoOnirico(s, 'f1').armaUnica, 'f1 deveria ter o bônus da arma');
+  // Voltar para f0 des-equipa f1
+  assert.equal(equiparArmaUnica(s, 'f0').desequipadaDe, 'f1');
+  assert.equal(armasUnicasDe(s).equipadas.f1, undefined);
+  assert.equal(armasUnicasDe(s).equipadas.f0, 'ignavor');
+});
