@@ -59,14 +59,14 @@ test('pacote de tickets pede confirmação e custa 2000💎; saldo separado dos 
   const s = novo(); assert.equal(H.comprarPacote(s, false).precisaConfirmar, true);
   assert.ok(H.comprarPacote(s, true).ok); assert.equal(H.hwDe(s).tickets, 10); assert.equal(s.recompensas.diamantes, 2500); assert.equal(s.idle.exp, undefined);
 });
-test('Halloween: 150 garante Abyssar, 100 ainda é T4 e a chance normal de T5 é de 1%', () => {
+test('Halloween: 150 garante Abyssar, 100 ainda é T4 e a chance normal de T5 é de 4% (T6 1% = Nebulimperatriz)', () => {
   for (const n of [50, 100]) assert.deepEqual(H.tierDaPosicao(n, () => 0.999), { tier: 4, garantia: 50 });
   assert.deepEqual(H.tierDaPosicao(150, () => 0), { tier: 5, garantia: 150 });
   assert.equal(H.tierDaPosicao(10, () => 0.5).tier, 3);
   assert.equal(H.tierDaPosicao(10, () => 0.95).tier, 4);
-  assert.equal(H.tierDaPosicao(7, () => 0.989).tier, 4);
-  assert.equal(H.tierDaPosicao(7, () => 0.991).tier, 5);
-  assert.deepEqual(BANNER_HW.chances, { 1: 0.50, 2: 0.28, 3: 0.15, 4: 0.06, 5: 0.01 });
+  assert.equal(H.tierDaPosicao(7, () => 0.989).tier, 5);
+  assert.equal(H.tierDaPosicao(7, () => 0.991).tier, 6);
+  assert.deepEqual(BANNER_HW.chances, { 1: 0.46, 2: 0.28, 3: 0.15, 4: 0.06, 5: 0.04, 6: 0.01 });
   const s = novo(); H.hwDe(s).tickets = 150; let t5 = 0, t4 = 0;
   for (let i = 0; i < 15; i++) {
     const r = H.invocarHW(s, 10, () => 0.01);
@@ -81,11 +81,34 @@ test('Halloween: 150 garante Abyssar, 100 ainda é T4 e a chance normal de T5 é
   assert.equal(s.idle.equipe.length, 151);
   assert.equal(H.invocarHW(s, 1).ok, false);
 });
+test('Halloween: roll de T6 (1%) concede a Nebulimperatriz, sem tierHW e sem zerar o contador de T5; Códex 250💎 só na primeira', () => {
+  const s = novo(); const h = H.hwDe(s);
+  h.tickets = 2;
+  const r1 = H.invocarHW(s, 1, () => 0.995);
+  assert.equal(r1.ok, true);
+  assert.equal(r1.resultados[0].tier, 6);
+  assert.equal(r1.resultados[0].especie, 'Nebulimperatriz');
+  const m = s.idle.equipe.at(-1);
+  assert.equal(m.especie, 'Nebulimperatriz');
+  assert.equal(m.tier, 6);
+  assert.equal(m.raridade, 6);
+  assert.equal(m.cadencia, 'sazonal');
+  assert.equal(m.exclusivoBanner, true);
+  assert.equal(m.tierHW, undefined);
+  assert.equal(m.elementoSecundario, 'veneno');
+  assert.equal(s.recompensas.diamantes, 5250);
+  assert.equal(h.contador[EDICAO.id], 1);
+  const r2 = H.invocarHW(s, 1, () => 0.995);
+  assert.equal(r2.resultados[0].tier, 6);
+  assert.equal(s.recompensas.diamantes, 5250);
+  assert.equal(h.contador[EDICAO.id], 2);
+});
 test('Halloween: preserva saldo e contador antigo; repetidos não dão diamantes ou tickets extra', () => {
   const s = novo(); const h = H.hwDe(s);
   h.tickets = 3; h.contador[EDICAO.id] = 148;
   const carregado = JSON.parse(JSON.stringify(s));
-  const r = H.invocarHW(carregado, 3, () => 0.999);
+  // rng 0,97 cai em T5 (0,95–0,99); 0,999 hoje cai em T6.
+  const r = H.invocarHW(carregado, 3, () => 0.97);
   assert.deepEqual(r.resultados.map(({ pos, tier, garantia }) => [pos, tier, garantia]), [
     [149, 5, null], [1, 5, null], [1, 5, null],
   ]);
@@ -144,10 +167,10 @@ test('habilidades exclusivas: ressurreição na vaga, invencibilidade e dano por
 });
 test('as cinco linhagens têm tier, papel e três habilidades', () => { assert.deepEqual(LINHAGENS_HW.map((l) => l.tier), [1, 2, 3, 4, 5]); for (const l of LINHAGENS_HW) assert.equal(M.kitDe(l.especie, l.papel, l.elemento).length, 3); assert.equal(Object.values(BANNER_HW.chances).reduce((a, b) => a + b, 0).toFixed(2), '1.00'); });
 
-test('Tier 5 por sorte (1%) reinicia a contagem; T3/T4 não', () => {
+test('Tier 5 por sorte (4%) reinicia a contagem; T3/T4 não', () => {
   const s = novo(); const h = H.hwDe(s); h.tickets = 3; h.contador[EDICAO.id] = 36;
   H.invocarHW(s, 1, () => 0.5); assert.equal(h.contador[EDICAO.id], 37);
-  const r = H.invocarHW(s, 1, () => 0.999); assert.equal(r.resultados[0].tier, 5); assert.equal(r.resultados[0].garantia, null); assert.equal(h.contador[EDICAO.id], 0);
+  const r = H.invocarHW(s, 1, () => 0.97); assert.equal(r.resultados[0].tier, 5); assert.equal(r.resultados[0].garantia, null); assert.equal(h.contador[EDICAO.id], 0);
   H.invocarHW(s, 1, () => 0.9); assert.equal(h.contador[EDICAO.id], 1);
 });
 test('exclusivos são mais fortes que um Onírico comum do mesmo nível e papel', () => {

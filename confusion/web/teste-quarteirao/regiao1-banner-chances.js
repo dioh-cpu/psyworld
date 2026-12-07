@@ -7,6 +7,17 @@ export const CHANCE_T5_BANNER_PCT = Object.freeze({
   semanal: 4,
   quinzenal: 3,
   mensal: 2,
+  sazonal: 4,
+});
+
+// Chance de T6 no sorteio por cadência (fonte única). Semanal = destaque 1%
+// da tabela do semanal; sazonal = novo roll de tier 6 (decisão do João
+// 2026-12-07); as demais cadências não têm T6 no sorteio.
+export const CHANCE_T6_BANNER_PCT = Object.freeze({
+  permanente: 0,
+  semanal: 1,
+  quinzenal: 0,
+  mensal: 0,
   sazonal: 1,
 });
 

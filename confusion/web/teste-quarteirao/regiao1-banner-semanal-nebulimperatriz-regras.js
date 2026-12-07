@@ -105,9 +105,9 @@ export function concederPremioBannerSemanal(save, linha, rng = Math.random, agor
         : detalhe('Bolsa de relíquias lotada — prémio perdido.');
     }
     case 'set_exclusivo': {
-      // PROVISÓRIO — raridade da peça do set ainda por confirmar pelo João (usa épica).
+      // Decisão do João 2026-12-07 17:01: peça do set exclusivo é MÍTICA (era épica).
       const r = concederReliquia(save, {
-        raridade: 'epica', conjunto: SET_ZENITH_FAIRY_QUEEN.id, elemento: 'fada',
+        raridade: 'mitica', conjunto: SET_ZENITH_FAIRY_QUEEN.id, elemento: 'fada',
         fonte: 'banner-semanal-nebulimperatriz', rng,
       });
       return r.ok

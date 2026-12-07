@@ -1,6 +1,8 @@
 // Regras do evento sazonal de Halloween: banner com contador e garantias, tickets separados, doces, Torre de 4
 // dificuldades × 100 andares com marcos pagos uma única vez, loja da Torre e poções de XP. Estado em save.idle.hw.
 import { EDICAO, BANNER_HW, LINHAGENS_HW, DOCES, LOJA_TORRE, TORRE, RENOMEAR_HW, NOME_TICKET_RAPIDA_HALLOWEEN } from './regiao1-halloween-dados.js';
+import { NEBULIMPERATRIZ, NEBULIMPERATRIZ_TIER, NEBULIMPERATRIZ_CLASSE, NEBULIMPERATRIZ_ARTE } from './regiao1-banner-semanal-nebulimperatriz-dados.js';
+import { pagarDiamantesCodex } from './regiao1-codex-bonus.js';
 import { aplicarXp, previsaoXp, POCOES, xpEfetivoPocaoOnirico, xpTotal, migrarProgressaoOniricos, bonusCombateIndividuo, estrelasIniciais } from './regiao1-progressao.js';
 import { ganharXpPasse } from './regiao1-passe-regras.js';
 import { sortearShiny } from './regiao1-mutacao-regras.js';
@@ -92,7 +94,7 @@ export function tierDaPosicao(pos, rng = Math.random, cfg = BANNER_HW) {
   if (pos % 50 === 0) return { tier: cfg.marco50, garantia: 50 };
   if (pos % 10 === 0) { const r = rng(); return { tier: r < cfg.garantia10[3] ? 3 : 4, garantia: 10 }; }
   let r = rng(), acc = 0;
-  for (const t of [1, 2, 3, 4, 5]) { acc += cfg.chances[t]; if (r < acc) return { tier: t, garantia: null }; }
+  for (const t of [1, 2, 3, 4, 5, 6]) { acc += cfg.chances[t]; if (r < acc) return { tier: t, garantia: null }; }
   return { tier: 1, garantia: null };
 }
 // Bônus combinado de tier (1–5) + estrelas (1–30) de um membro da equipe
@@ -115,6 +117,18 @@ export function invocarHW(save, quantos = 1, rng = Math.random, ed = EDICAO) {
     const pos = (h.contador[ed.id] || 0) + 1; h.contador[ed.id] = pos; h.total = (h.total || 0) + 1;
     const { tier, garantia } = tierDaPosicao(pos, rng);
     if (tier === 5) h.contador[ed.id] = 0; // Tier 5 (sorte ou garantia) reinicia a contagem
+    if (tier === 6) {
+      // T6 do sazonal = Nebulimperatriz, única T6 do jogo (decisão do João 2026-12-07).
+      // Sem pity próprio; não zera o contador de T5 (T6 não é T5).
+      const estrelas6 = estrelasIniciais('bannerHW');
+      const novo6 = { especie: NEBULIMPERATRIZ, nivel: 1, xp: 0, tier: 6, raridade: 6, estrelas: estrelas6, forma: 'natural', formaFase: 1, classe: NEBULIMPERATRIZ_CLASSE, elemento: 'fada', elementoSecundario: 'veneno', cadencia: 'sazonal', exclusivoBanner: true, origem: 'banner', fonteBanner: ed.id, arte: NEBULIMPERATRIZ_ARTE.fundoCinza, uid: `h${ed.id.slice(-4)}${h.total || 0}_${i}` };
+      pagarDiamantesCodex(save, NEBULIMPERATRIZ, NEBULIMPERATRIZ_TIER);
+      const shiny6 = sortearShiny('banner', rng);
+      if (shiny6) novo6.shiny = true;
+      (save.idle.equipe ||= []).push(novo6);
+      resultados.push({ pos, tier, estrelas: estrelas6, garantia, especie: NEBULIMPERATRIZ, uid: novo6.uid, shiny: shiny6 });
+      continue;
+    }
     const lin = LINHAGENS_HW.find((l) => l.tier === tier);
     const estrelas = estrelasIniciais('bannerHW');
     const novo = { especie: lin.especie, nivel: 1, xp: 0, tier, raridade: tier, estrelas, forma: 'natural', tierHW: tier, evento: ed.id, cadencia: lin.cadencia, origem: 'banner', fonteBanner: ed.id, uid: `h${ed.id.slice(-4)}${h.total || 0}_${i}` };

@@ -8,6 +8,7 @@ import {
   FAIXAS_SECUNDARIOS,
   reliquiasDe,
   armasUnicasDe,
+  nivelMaximoReliquia,
   valorPrincipalNoNivel,
   custoReforcoReliquia,
   concederReliquia,
@@ -44,6 +45,8 @@ const novoSave = () => {
 
 test('Relíquias: teto por raridade (10/20/30/50/80/200), Gold obrigatório, lendária +80 exata, recalibração nv.100, trancar e desmontar', () => {
   assert.equal(Object.keys(CONJUNTOS_RELIQUIAS).length, 14);
+  // Teto de reforço por raridade: mítica vai até +200 (set Zenith, decisão do João 2026-12-07).
+  assert.deepEqual(['comum', 'incomum', 'rara', 'epica', 'lendaria', 'mitica'].map(nivelMaximoReliquia), [10, 20, 30, 50, 80, 200]);
   assert.equal(valorPrincipalNoNivel('ataque_pct', 'lendaria', 80), 0.14309568);
   assert.equal(valorPrincipalNoNivel('critico', 'lendaria', 80), 0.1192464);
   assert.equal(valorPrincipalNoNivel('velocidade', 'lendaria', 80), 11.92464);
