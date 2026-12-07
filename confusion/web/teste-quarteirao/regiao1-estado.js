@@ -606,6 +606,32 @@ export function sanitizarIdleProgressao(idle) {
     if (k in out && !isObj(out[k])) delete out[k];
   }
 
+  // N264 — ultimoTickMs precisa ser número finito (mesmo padrão de energia.ultimoTickMs):
+  // string corrompida vira NaN no ganho offline e envenena o ouro para sempre. 0 é falsy
+  // em calcularGanhoOffline (idle.ultimoTickMs || agoraMs) e zera o ganho sem NaN.
+  if ('ultimoTickMs' in out) {
+    out.ultimoTickMs = Math.max(0, Math.floor(Number(idle.ultimoTickMs) || 0));
+  }
+
+  // N355 — banco precisa ser array: leitores usam (idle.banco || []).some/.find e string
+  // truthy quebra. Sem teto: o jogo não tem teto para o banco; só descarta não-objetos.
+  if ('banco' in out) {
+    out.banco = Array.isArray(idle.banco) ? idle.banco.filter((m) => m && typeof m === 'object') : [];
+  }
+
+  // N261 — derrotasPagas precisa ser { ids: mapa bool, ordem: string[] }: ids string
+  // sobrevive a derrotasPagasDe e quebra marcarDerrotaPaga (re-pagamento infinito do offline).
+  // Teto 500 = maxDerrotasHistorico de marcarDerrotaPaga.
+  if (isObj(idle.derrotasPagas)) {
+    const dp = idle.derrotasPagas;
+    out.derrotasPagas = {
+      ids: sanitizarMapaSeguro(dp.ids, 500, 'bool'),
+      ordem: Array.isArray(dp.ordem) ? dp.ordem.filter((x) => typeof x === 'string').map((x) => x.slice(0, 64)).slice(0, 500) : [],
+    };
+  } else if ('derrotasPagas' in out) {
+    out.derrotasPagas = { ids: {}, ordem: [] };
+  }
+
   if (isObj(idle.energia)) {
     const e = idle.energia;
     const max = Math.max(120, Math.floor(Number(e.max) || 120));
@@ -934,6 +960,41 @@ export function sanitizarIdleProgressao(idle) {
         coletadas: sanitizarMapaSeguro(sem.coletadas, 24, 'bool'),
         bauColetado: Boolean(sem.bauColetado),
       },
+    };
+  }
+
+  // N276 — jogador precisa ser objeto: com string/número, o ramo _pronto de
+  // garantirEstadoIdle lança ao escrever jogador.atributos e o boot quebra.
+  // Espelho de criarEstadoIdle (regiao1-idle.js:186-193); hp 120 = HP_INICIAL_DOMADOR.
+  if (!isObj(idle.jogador)) {
+    out.jogador = { xp: 0, hp: 120, sanidade: 100, abatesTotais: 0, capturasTotais: 0, atributos: { for: 0, vit: 0, men: 0, vin: 0, sor: 0 } };
+  }
+
+  // N275 — codex precisa ser um mapa válido: especies string quebra registrarCodexEquipe
+  // (especies[nome] = ... sobre string lança em strict) e o boot quebra. Entradas com a
+  // forma { visto, abates, capturas, obtido? } de registrarCodexEspecie.
+  if (!isObj(idle.codex)) {
+    out.codex = { especies: {}, areasVisitadas: {}, bosses: {}, itens: {} };
+  } else {
+    const cx = idle.codex;
+    const especies = {};
+    if (isObj(cx.especies)) {
+      for (const [nome, v] of Object.entries(cx.especies).slice(0, 512)) {
+        if (v && typeof v === 'object' && !Array.isArray(v)) {
+          especies[String(nome).slice(0, 64)] = {
+            visto: Boolean(v.visto),
+            abates: Math.max(0, Math.floor(Number(v.abates) || 0)),
+            capturas: Math.max(0, Math.floor(Number(v.capturas) || 0)),
+            ...(v.obtido === true ? { obtido: true } : {}),
+          };
+        }
+      }
+    }
+    out.codex = {
+      especies,
+      areasVisitadas: sanitizarMapaSeguro(cx.areasVisitadas, 512, 'bool'),
+      bosses: sanitizarMapaSeguro(cx.bosses, 512, 'bool'),
+      itens: sanitizarMapaSeguro(cx.itens, 512, 'bool'),
     };
   }
 
