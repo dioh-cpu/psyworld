@@ -48,12 +48,32 @@ const IMG = (p) => `../../../${p}`;
 
 const ICO_PARTE = { coroa: '👑', amuleto: '📿', anel: '💍', talisma: '🔮' };
 const IMG_LOOT = '../../../assets/confusion/interface/feedback-rodada/icones-loot';
-function iconeReliquia(parte, raridade) {
+const RARIDADES_RELIQUIA = ['comum', 'incomum', 'rara', 'epica', 'lendaria', 'mitica'];
+// Caminho do ícone da relíquia (por parte + raridade); null se a parte não existe.
+// Ícones no repo: icones-loot/raridades/<parte>-<raridade>.png (4 partes × 6 raridades);
+// sem raridade válida, cai no <parte>-base.png (comportamento antigo da Bolsa).
+export function caminhoIconeReliquia(parte, raridade) {
   const p = Object.hasOwn(ICO_PARTE, parte) ? parte : null;
-  if (!p) return '💎';
-  const r = ['comum', 'incomum', 'rara', 'epica', 'lendaria', 'mitica'].includes(raridade) ? raridade : null;
-  const caminho = r ? `${IMG_LOOT}/raridades/${p}-${r}.png` : `${IMG_LOOT}/${p}-base.png`;
-  return `<img src="${caminho}" alt="" style="width:24px;height:24px;object-fit:contain;vertical-align:middle" onerror="this.replaceWith(document.createTextNode('${ICO_PARTE[p]}'))">`;
+  if (!p) return null;
+  const r = RARIDADES_RELIQUIA.includes(raridade) ? raridade : null;
+  return r ? `${IMG_LOOT}/raridades/${p}-${r}.png` : `${IMG_LOOT}/${p}-base.png`;
+}
+function iconeReliquia(parte, raridade) {
+  const caminho = caminhoIconeReliquia(parte, raridade);
+  if (!caminho) return '💎';
+  return `<img src="${caminho}" alt="" style="width:24px;height:24px;object-fit:contain;vertical-align:middle" onerror="this.replaceWith(document.createTextNode('${ICO_PARTE[parte]}'))">`;
+}
+// Ícone do slot da Equipe, sem tamanho inline (o CSS .eq-gear img dimensiona).
+export function iconeReliquiaSlot(parte, raridade) {
+  const caminho = caminhoIconeReliquia(parte, raridade);
+  if (!caminho) return '';
+  return `<img src="${caminho}" alt="" onerror="this.replaceWith(document.createTextNode('${ICO_PARTE[parte]}'))">`;
+}
+// Regra do slot da Equipe (ordem do João, 07/12 17:47): slot vazio = SEM ícone
+// nenhum (só moldura/rótulo); equipado = ícone DESSA relíquia equipada.
+export function htmlIconeSlotReliquia(parte, equipada) {
+  if (!equipada) return '';
+  return iconeReliquiaSlot(parte, equipada.raridade);
 }
 function iconeEssencia(tamanho) {
   return `<img src="../../../assets/confusion/interface/kit-v2/recursos/essencia-${tamanho}.png" alt="" style="width:32px;height:32px;object-fit:contain;vertical-align:middle" onerror="this.style.display='none'">`;

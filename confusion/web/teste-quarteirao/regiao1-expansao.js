@@ -48,7 +48,7 @@ import { CSS_MISSOES_NORMAIS, renderizarMissoesNormais, planoMissoesNormais } fr
 import { renderizarPainelTorres, tratarCliqueTorres } from './regiao1-torres-ui.js';
 import { renderResultadoPermanente } from './regiao1-invocacao-resultado-ui.js';
 import { renderizarPainelCalaboucos, tratarCliqueCalaboucos } from './regiao1-calaboucos-ui.js';
-import { abrirForjaReforco, limparFiltrosBolsaReliquias, renderizarPainelReliquias, tratarCliqueReliquias } from './regiao1-reliquias-ui.js';
+import { abrirForjaReforco, htmlIconeSlotReliquia, limparFiltrosBolsaReliquias, renderizarPainelReliquias, tratarCliqueReliquias } from './regiao1-reliquias-ui.js';
 import { resumoDomadorAtivoHtml, renderizarPainelDomadores, tratarCliqueDomadores } from './regiao1-domadores-ui.js';
 import { renderBalaoTutorialModo, renderGuiaJogadorNovo, tratarCliqueTutorialModo, marcarAlvoTutorial, setaTutorial } from './regiao1-tutoriais-modos.js';
 import { avancarTutorialInterativo, etapaTutorialInterativo, renderTutorialInterativo, instrucaoTutorialInterativo } from './regiao1-tutorial-interativo.js';
@@ -1329,7 +1329,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       const texto = equipada ? `${p.nome} · ${equipada.conjunto} +${equipada.reforco || 0}` : `${p.nome} · Vazio`;
       // Botões NÃO aninhados no <button class="eq-gear"> (HTML inválido e o clique cairia na Forja):
       // o wrapper carrega o slot + Trocar/Desequipar quando há peça equipada.
-      return `<span class="eq-gear-wrap"><button type="button" class="eq-gear" data-eq-reliquias-uid="${esc(emFoco.uid)}" data-eq-reliquias-parte="${p.id}" data-vazio="${!equipada}" aria-label="${esc(texto)}" title="${esc(texto)}"><img src="${IMG(`assets/confusion/interface/feedback-rodada/icones-loot/${p.id}-base.png`)}" alt=""><span class="eq-gear-label" aria-hidden="true">${esc(p.nome)}</span></button>${equipada ? `<span class="eq-gear-mini-acoes"><button type="button" class="btn-sec eq-gear-mini" data-eq-trocar-reliquia="${esc(emFoco.uid)}:${esc(p.id)}" aria-label="Trocar ${esc(p.nome)}">Trocar</button><button type="button" class="btn-sec eq-gear-mini" data-rel-deseq="${esc(emFoco.uid)}:${esc(p.id)}" aria-label="Desequipar ${esc(p.nome)}">Tirar</button></span>` : ''}</span>`;
+      return `<span class="eq-gear-wrap"><button type="button" class="eq-gear" data-eq-reliquias-uid="${esc(emFoco.uid)}" data-eq-reliquias-parte="${p.id}" data-vazio="${!equipada}" aria-label="${esc(texto)}" title="${esc(texto)}">${htmlIconeSlotReliquia(p.id, equipada)}<span class="eq-gear-label" aria-hidden="true">${esc(p.nome)}</span></button>${equipada ? `<span class="eq-gear-mini-acoes"><button type="button" class="btn-sec eq-gear-mini" data-eq-trocar-reliquia="${esc(emFoco.uid)}:${esc(p.id)}" aria-label="Trocar ${esc(p.nome)}">Trocar</button><button type="button" class="btn-sec eq-gear-mini" data-rel-deseq="${esc(emFoco.uid)}:${esc(p.id)}" aria-label="Desequipar ${esc(p.nome)}">Tirar</button></span>` : ''}</span>`;
     }) : [];
 
     const criticoEquip = emFoco ? perfilCombateEquipamento(save(), emFoco.uid).critico : 0;

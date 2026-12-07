@@ -123,3 +123,50 @@ test('slots da Equipe têm wrapper com Trocar e Tirar quando equipado; Trocar ab
   assert.match(src, /reliquiasUi\.voltaParte = parte;/);
   assert.match(src, /\.eq-gear-mini-acoes/);
 });
+
+// Ícone do slot da Equipe (ordem do João, 07/12 17:47): vazio = sem ícone;
+// equipado = ícone DESSA relíquia; trocar atualiza; desequipar volta a vazio.
+test('slot da Equipe: vazio sem ícone, equipar mostra o ícone certo, trocar atualiza, tirar volta a vazio', async () => {
+  const { caminhoIconeReliquia, htmlIconeSlotReliquia, iconeReliquiaSlot } = await import('./regiao1-reliquias-ui.js');
+  const { concederReliquia, desequiparReliquia, equiparReliquia } = await import('./regiao1-reliquias-regras.js');
+  const save = start(), uid = save.idle.equipe[0].uid;
+  const equipada = () => {
+    const id = save.idle.reliquias?.equipadas?.[uid]?.coroa;
+    return save.idle.reliquias?.bolsa?.find((it) => it.id === id) || null;
+  };
+  // (1) Vazio: literalmente sem ícone.
+  assert.equal(equipada(), null);
+  assert.equal(htmlIconeSlotReliquia('coroa', null), '');
+  assert.equal(htmlIconeSlotReliquia('coroa', undefined), '');
+  // (2) Equipar mostra o ícone DESSA relíquia (parte + raridade).
+  const comum = concederReliquia(save, { parte: 'coroa', conjunto: 'furia', elemento: 'agua', raridade: 'comum', principalAttr: 'vida_pct', rng: () => 0.5 }).reliquia;
+  assert.ok(equiparReliquia(save, uid, comum.id).ok);
+  assert.match(htmlIconeSlotReliquia('coroa', equipada()), /raridades\/coroa-comum\.png/);
+  assert.equal(caminhoIconeReliquia('coroa', 'comum'), '../../../assets/confusion/interface/feedback-rodada/icones-loot/raridades/coroa-comum.png');
+  // (3) Trocar a relíquia atualiza o ícone (mesmo slot, outra raridade).
+  const mitica = concederReliquia(save, { parte: 'coroa', conjunto: 'furia', elemento: 'agua', raridade: 'mitica', principalAttr: 'vida_pct', rng: () => 0.5 }).reliquia;
+  assert.ok(equiparReliquia(save, uid, mitica.id).ok);
+  assert.match(htmlIconeSlotReliquia('coroa', equipada()), /raridades\/coroa-mitica\.png/);
+  assert.doesNotMatch(htmlIconeSlotReliquia('coroa', equipada()), /coroa-comum/);
+  // (4) Desequipar volta a vazio (sem ícone).
+  assert.ok(desequiparReliquia(save, uid, 'coroa').ok);
+  assert.equal(equipada(), null);
+  assert.equal(htmlIconeSlotReliquia('coroa', equipada()), '');
+  // Bordas: parte inválida não rende ícone; raridade inválida cai no base.
+  assert.equal(caminhoIconeReliquia('elmo', 'epica'), null);
+  assert.equal(iconeReliquiaSlot('elmo', 'epica'), '');
+  assert.match(caminhoIconeReliquia('anel', 'desconhecida'), /anel-base\.png$/);
+  assert.match(iconeReliquiaSlot('talisma', 'lendaria'), /raridades\/talisma-lendaria\.png/);
+});
+
+test('slot da Equipe usa htmlIconeSlotReliquia; o ícone fixo -base.png saiu do render', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { dirname, resolve } = await import('node:path');
+  const { fileURLToPath } = await import('node:url');
+  const src = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), 'regiao1-expansao.js'), 'utf8');
+  const linha = src.split('\n').find((l) => l.includes('eq-gear-wrap') && l.includes('data-eq-reliquias-uid'));
+  assert.ok(linha, 'render dos slots');
+  assert.match(linha, /\$\{htmlIconeSlotReliquia\(p\.id, equipada\)\}/);
+  assert.doesNotMatch(linha, /icones-loot\/\$\{p\.id\}-base\.png/);
+  assert.match(src, /htmlIconeSlotReliquia.*from '\.\/regiao1-reliquias-ui\.js'/);
+});
