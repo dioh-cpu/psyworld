@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  TORRES_CFG,
   TORRES_ELEMENTAIS_CATALOGO,
   TORRES_UNICAS_CATALOGO,
   nivelAndarTorreElemental,
@@ -360,4 +361,53 @@ test('Torres só liquidam após a liberação de capítulo, e legadas não abrem
   assert.equal(saldoTicketTorre(s,'quinzenal'), 5);
   assert.deepEqual(s.idle.torres, dadosLegados);
   assert.deepEqual(s.recompensas, antes);
+});
+
+test('Torres: xpMaxFracaoCampanha não existe mais em TORRES_CFG (N8)', () => {
+  // Config órfã: nenhum leitor em todo o código (só a definição em
+  // regiao1-torres-regras.js:57); xpAndarTorre só menciona "10%" num comentário.
+  assert.equal('xpMaxFracaoCampanha' in TORRES_CFG, false);
+});
+
+test('Torres Únicas: vitória descartada pelo limite diário não queima o ingresso (N212)', () => {
+  const s = novoSave();
+  s.idle.campanhaMini = { capitulosConcluidos: { 10: true } };
+  const t0 = 86_400_000 * 100;
+  const dia = Math.floor(t0 / TORRES_CFG.diaMs);
+  const ini = iniciarAndarTorreUnica(s, 'ascensao', 1, { agoraMs: t0, batalhaId: 'tu_n212' });
+  assert.equal(ini.ok, true);
+  assert.equal(ini.gastouTicket, false);
+  // O andar é concluído hoje por outro caminho entre iniciar e concluir.
+  s.idle.torres.unicasDiarias.ascensao = { '1': dia };
+  const fim1 = concluirAndarTorreUnica(s, 'ascensao', 1, { venceu: true }, { agoraMs: t0, batalhaId: 'tu_n212', rng: () => 0.99 });
+  assert.equal(fim1.ok, false);
+  assert.equal(fim1.limiteDiario, true);
+  // O ingresso sobrevive à validação: a mesma tentativa pode ser concluída
+  // de novo e volta limiteDiario (não semIngresso).
+  const fim2 = concluirAndarTorreUnica(s, 'ascensao', 1, { venceu: true }, { agoraMs: t0, batalhaId: 'tu_n212', rng: () => 0.99 });
+  assert.equal(fim2.ok, false);
+  assert.equal(fim2.limiteDiario, true);
+  assert.equal(fim2.semIngresso, undefined);
+});
+
+test('Torres Elementais: vitória já paga volta com venceu:true e sem prêmios (N214)', () => {
+  const s = novoSave();
+  s.idle.campanhaMini = { capitulosConcluidos: { 4: true } };
+  const t0 = 86_400_000 * 50;
+  const ini = iniciarAndarTorreElemental(s, 'chama', 1, { agoraMs: t0, batalhaId: 'te_n214' });
+  assert.equal(ini.ok, true);
+  const fim1 = concluirAndarTorreElemental(s, 'chama', 1, { venceu: true }, { batalhaId: 'te_n214', agoraMs: t0 });
+  assert.equal(fim1.ok, true);
+  assert.equal(fim1.venceu, true);
+  assert.equal(fim1.jaPago, false);
+  // 2ª conclusão da mesma batalhaId com vitória: já paga, sem prêmios novos,
+  // mas o resultado real (vitória) não pode voltar como derrota.
+  const fim2 = concluirAndarTorreElemental(s, 'chama', 1, { venceu: true }, { batalhaId: 'te_n214', agoraMs: t0 });
+  assert.equal(fim2.jaPago, true);
+  assert.equal(fim2.venceu, true);
+  assert.deepEqual(fim2.premios, {});
+  // Derrota já paga segue como derrota.
+  const fim3 = concluirAndarTorreElemental(s, 'chama', 1, { venceu: false }, { batalhaId: 'te_n214', agoraMs: t0 });
+  assert.equal(fim3.jaPago, true);
+  assert.equal(fim3.venceu, false);
 });
