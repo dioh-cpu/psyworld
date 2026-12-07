@@ -12,7 +12,6 @@ import { NPCS_REGIAO1, PISTAS_MUNDO, MONSTROS_SELVAGENS, MONSTROS_SELVAGENS_R2, 
 import { resolverEncontroCatalogo, reforcosDoChefe } from './regiao1-encontros-regras.js';
 import { CHEFE_POR_NOME } from './regiao1-kits-reinos.js';
 import { aplicarDropsBatalhaManual } from './regiao1-regras-sonho.js';
-import { iniciarSeletorRegioes } from './regiao1-regioes.js';
 import {
   criarEstadoPasseio,
   atualizarPasseioSelvagem,
@@ -59,12 +58,8 @@ import {
   ganharXpPasse,
 } from './regiao1-idle.js';
 import { criarControladorIdleUI } from './regiao1-ui-idle.js?v=auditoria-20261206';
-import { iniciarMundo } from './regiao1-mundo.js';
 import { iniciarLayout } from './regiao1-layout.js';
-import { iniciarCiclo } from './regiao1-ciclo.js';
-import { CICLO_C1 } from './regiao1-ciclo-c1.js';
 import { iniciarEstrategia } from './regiao1-estrategia.js';
-import { iniciarReinos } from './regiao1-reinos.js';
 import { golpeCampanha } from './regiao1-batalha-fx.js';
 import { criarTelaBatalha, resolverEncontrosMapa } from './regiao1-batalha-tela.js';
 import { indicesEquipeCombate, membrosFormacao, autoFormarParaFase } from './regiao1-exp-regras.js';
@@ -2748,55 +2743,8 @@ idleUI = criarControladorIdleUI({
 });
 
 // ---- API de inspeção e testes automatizados ----
-// Mundo: os 50 sistemas ligados ao jogo (Sistemas 01-10 ativos no mapa, campanha, NPCs e painel "Mundo")
-if (CAMPANHA_PRINCIPAL_ATIVA) window.regiaoMundo = iniciarMundo({
-  getSave: () => save, salvar: salvarEstado, mostrarToast, atualizarHud: atualizarHudEstado,
-  getMapaAtual: () => mapaAtual, abrirModal, fecharModal, abrirDialogo, tela: telaBatalha, batalhaBloqueando,
-  entrarNoMapa: (id) => entrarNoMapa(id, null, false),
-  mapaCtx: {
-    cena, camera, P, camada,
-    getJogador: () => ({ x: estado.x, z: estado.z }),
-    // piso livre com folga da colisão (grade 128x71); false se a máscara do mapa ainda não carregou
-    caminhavel: (mapaId, px, py) => {
-      const g = gradeComFolga(mapaId);
-      return Boolean(g && g[Math.min(GRID_H - 1, Math.floor(py / IMG_H * GRID_H)) * GRID_W + Math.min(GRID_W - 1, Math.floor(px / IMG_W * GRID_W))]);
-    },
-    // pontos que o mundo não pode cobrir: saídas, chegadas, spawn, NPCs, pistas, monstros e chefes do mapa
-    ocupados: (mapaId) => {
-      const m = MAPAS[mapaId]; if (!m) return [];
-      const L = [m.spawnPadrao, ...(m.marco ? [m.marco.interacao || m.marco.pos] : [])];
-      for (const sa of m.saidas) L.push([(sa.rect[0] + sa.rect[2]) / 2, (sa.rect[1] + sa.rect[3]) / 2]);
-      for (const o of Object.values(MAPAS)) for (const sa of o.saidas) if (sa.destino === mapaId && sa.chegada) L.push(sa.chegada);
-      for (const l of [NPCS_REGIAO1, PISTAS_MUNDO, MONSTROS_SELVAGENS, MONSTROS_SELVAGENS_R2, MONSTROS_SELVAGENS_R3_R12, ENTIDADES_BOSS]) for (const e of l) if (e.mapa === mapaId) L.push(e.pos);
-      return L;
-    },
-  },
-});
-
-if (CAMPANHA_PRINCIPAL_ATIVA) window.regiaoRegioes = iniciarSeletorRegioes({
-  getSave: () => save,
-  salvar: salvarEstado,
-  mostrarToast,
-  abrirModal,
-  fecharModal,
-  entrarNoMapa,
-});
-
-// Ciclo jogável de C1 (regras genéricas em regiao1-ciclo.js, dados em regiao1-ciclo-c1.js)
-if (CAMPANHA_PRINCIPAL_ATIVA) window.regiaoC1 = iniciarCiclo({
-  dados: CICLO_C1, cena, camera, P, camada,
-  getMapaAtual: () => mapaAtual, getJogador: () => ({ x: estado.x, z: estado.z }), getEntidades: () => entidadesMapa,
-  getSave: () => save, salvar: salvarEstado, mostrarToast, abrirDialogo, fecharModal, atualizarHud: atualizarHudEstado,
-});
 // Modo Estratégia da cidade (regras em regiao1-estrategia-regras.js, dados por cidade em regiao1-estrategia-c1.js)
 window.regiaoEstrategia = iniciarEstrategia({ dados: [ESTRATEGIA_C1, ESTRATEGIA_R2, ...ESTRATEGIA_R3_R12], getSave: () => save, salvar: salvarEstado, mostrarToast, abrirModal, fecharModal, atualizarHud: atualizarHudEstado });
-if (CAMPANHA_PRINCIPAL_ATIVA) window.regiaoReinos = iniciarReinos({
-  getSave: () => save, salvar: salvarEstado, mostrarToast, abrirModal, fecharModal,
-  getMapaId: () => (mapaAtual ? mapaAtual.id : null), getPosPx: () => W2P(estado.x, estado.z),
-  voltarAoPonto: async (r) => { if (mapaAtual?.id !== r.mapa) await entrarNoMapa(r.mapa, [r.px, r.py], false); const w = P(r.px, r.py); estado.x = w.x; estado.z = w.z; primeiroQuadro = true; },
-  estrategia: () => window.regiaoEstrategia,
-});
-window.regiaoEstrategia.aoSair = () => window.regiaoReinos?.voltar();
 window.regiaoConta = iniciarConta({ getSave: () => save, salvar: salvarEstado, mostrarToast, chaveSave: chaveDeSave, resetarSave: () => { save = criarEstadoInicial(); garantirEstadoIdle(save); migrarHW(save); }, serializar: (s) => serializarEstado(s) });
 window.regiaoHW = iniciarHalloween({ getSave: () => save, salvar: salvarEstado, mostrarToast, abrirModal, fecharModal, tela: telaBatalha, batalhaBloqueando, atualizarHud: atualizarHudEstado, questFeita: (q) => save.quests?.[q] === 'concluida' });
 const voltarAoPonto = async (r) => { if (mapaAtual?.id !== r.mapa) await entrarNoMapa(r.mapa, [r.px, r.py], false); const w = P(r.px, r.py); estado.x = w.x; estado.z = w.z; primeiroQuadro = true; };
