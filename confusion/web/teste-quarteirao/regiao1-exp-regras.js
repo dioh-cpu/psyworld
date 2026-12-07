@@ -6,7 +6,7 @@ import { BANNER_HW } from './regiao1-halloween-dados.js';
 // Regras puras da Expansão 1: banner/tickets, contratos da Guilda, Calabouço com Sanidade, Crise da cidade e Herói × Vilão.
 // O estado fica em save.idle.exp. Cada recompensa é paga uma única vez (marcadores em exp.concedidos / contratos / hv).
 import { criarRng, criarUnidade, criarBatalha, atorAtual, executar, decidir, LIMITE_ALIADOS } from './regiao1-estrategia-regras.js';
-import { MATERIAIS_PATRULHA, MARCOS, MISSOES_HISTORIA, CONTRATOS, CONTRATOS_DIARIOS_GRUPOS, CALABOUCO, CRISE, HV, FAB } from './regiao1-exp-dados.js';
+import { MATERIAIS_PATRULHA, MARCOS, CONTRATOS, CONTRATOS_DIARIOS_GRUPOS, CALABOUCO, CRISE, HV, FAB } from './regiao1-exp-dados.js';
 import { REINOS } from '../reinos.js';
 import { ESPECIES, ELEMENTO_DA_ESPECIE, LINHAS, LINHAS_REINOS } from '../species.js';
 import { gestaoDe, avancar as avancarGestao, configurarTaxaProducaoFazenda, capacidade } from './regiao1-gestao-regras.js';
@@ -82,10 +82,21 @@ export const aberto = (save, modo) => {
   }
 };
 
-// ---- Tickets: 1 por missão de história, na primeira conclusão ----
+// ---- Tickets: 2 por capítulo da Mini (caps 1–10), 1 nos caps 11–12 — total 22 (N390) ----
+// Decisão do João (07/12/2026): os 22 tickets de história passam a ser pagos pelos
+// 12 capítulos da Mini; as missões de MISSOES_HISTORIA só se concluem no fluxo morto
+// do mapa 3D e nunca pagavam. Marcador idempotente e.concedidos['capitulo-N'].
+const TICKETS_POR_CAPITULO_MINI = (cap) => (cap <= 10 ? 2 : 1);
 export function concederTickets(save) {
   const e = expDe(save); let n = 0;
-  for (const q of MISSOES_HISTORIA) if (questFeita(save, q) && !e.concedidos[q]) { e.concedidos[q] = true; e.tickets += 1; n += 1; }
+  for (let cap = 1; cap <= 12; cap++) {
+    const chave = `capitulo-${cap}`;
+    if (capituloMiniConcluido(save, cap) && !e.concedidos[chave]) {
+      e.concedidos[chave] = true;
+      const qtd = TICKETS_POR_CAPITULO_MINI(cap);
+      e.tickets += qtd; n += qtd;
+    }
+  }
   return n;
 }
 
