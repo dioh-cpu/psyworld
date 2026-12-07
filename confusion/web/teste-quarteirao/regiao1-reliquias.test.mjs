@@ -308,6 +308,18 @@ test('Arma Única: equipar noutra unidade da mesma linhagem des-equipa a anterio
   assert.equal(armasUnicasDe(s).equipadas.f0, 'ignavor');
 });
 
+test('Arma Única (N6): chave legada com nome da espécie ainda libera a forja grátis', () => {
+  const s = novoSave();
+  s.idle.armasUnicas.liberadasPorNivel100.Brasinha = true; // save antigo, pré-fix
+  // Unidade Nv.100 fora de equipe/banco (consumida em subirEstrela/fusão).
+  s.idle.equipe = s.idle.equipe.filter((u) => u.especie !== 'Brasinha');
+  s.idle.banco = [];
+  const cr = criarArmaUnica(s, 'Brasinha');
+  assert.equal(cr.ok, true);
+  assert.equal(cr.estado.viaNivel100, true);
+  assert.equal(s.idle.armasUnicas.fragmentos.ignavor || 0, 0); // grátis: não gastou fragmentos
+});
+
 test('Predefinição de relíquias (N10): retorno verídico, salvar vazio não sobrescreve, desmontar limpa o preset', () => {
   const s = novoSave();
   s.recompensas.gold = 1_000;
