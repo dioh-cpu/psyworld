@@ -19,3 +19,17 @@
 
 Validação: 42 testes e Chromium em 568×320 e 1280×720, mostrando o clipe,
 iniciando o loop no escudo, expirando em dois turnos e restaurando a arte.
+
+## Habilidades H1–H3 (07/12/2026)
+
+- Pólen Errante (H1), Véu da Rainha (H2) e Enxame Venenoso (H3) tocam a
+  cinemática transparente da Imperatriz (VP9 alfa 512×288, som do clipe):
+  `vfx/nebulimperatriz/habilidades/original/h{1,2,3}-arena.webm`, 5 MB no total.
+- Cada visual procura `habilidades/visual-N/`; enquanto não estiver em
+  `VISUAIS_COM_HABILIDADES`, usa os clipes da original (sem arquivo duplicado).
+  Brilhante continua no efeito genérico sobre a arte com filtro.
+- Kit novo (decisão do usuário): H2 cura a equipe (20% + 0,6×ATQ) e dá escudo
+  de 10% da vida máxima por 3 turnos; H3 acerta todos com dano igual a 100% da
+  vida máxima dela e 50% de chance de veneno por 3 turnos.
+- Validação: `tools/e2e_nebulimperatriz_habilidades.py` (7 visuais + Brilhante,
+  1280×720 e 844×390) e `regiao1-nebulimperatriz-arena.test.mjs`.

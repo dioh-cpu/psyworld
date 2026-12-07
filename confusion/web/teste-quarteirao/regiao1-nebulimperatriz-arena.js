@@ -38,3 +38,23 @@ export function visualNebulimperatriz(u) {
   return Number.isFinite(v) && v >= 0 && v < VISUAIS_NEBULIMPERATRIZ.length ? v : 0;
 }
 export const dadosVisualNebulimperatriz = (v) => VISUAIS_NEBULIMPERATRIZ[visualNebulimperatriz({ visualNebulimperatriz: v })];
+
+// Habilidades H1–H3 da Imperatriz: cinemática com fundo transparente (VP9 alfa,
+// 512×288, som do próprio clipe). Cada visual aponta para a pasta dele; enquanto
+// o visual não tiver clipes próprios, usa os da forma original (sem duplicar arquivos).
+const HAB = `${BASE}/habilidades`;
+export const HABILIDADES_NEBULIMPERATRIZ = Object.freeze({
+  polen_errante: { arquivo: 'h1-arena.webm', duracaoMs: 5600 },
+  veu_da_rainha: { arquivo: 'h2-arena.webm', duracaoMs: 7100 },
+  enxame_venenoso: { arquivo: 'h3-arena.webm', duracaoMs: 7600 },
+});
+// Visuais que já têm clipes próprios em habilidades/visual-N/ (preencher ao subir).
+export const VISUAIS_COM_HABILIDADES = new Set([]);
+export function arteHabilidadeNebulimperatriz(especie, habId, visual = 0) {
+  if (especie !== 'Nebulimperatriz' || visual === null) return null; // Brilhante: efeito genérico sobre a arte com filtro
+  const h = HABILIDADES_NEBULIMPERATRIZ[habId];
+  if (!h) return null;
+  const v = visualNebulimperatriz({ visualNebulimperatriz: visual });
+  const pasta = v && VISUAIS_COM_HABILIDADES.has(v) ? `visual-${v}` : 'original';
+  return { clip: `${HAB}/${pasta}/${h.arquivo}`, cinema: true, transparente: true, duracaoMs: h.duracaoMs, impactoMs: h.duracaoMs - 200 };
+}

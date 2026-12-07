@@ -79,3 +79,38 @@ test('cada visual da Nebulimperatriz tem idle próprio sem escudo e idle com esc
   assert.equal(visualNebulimperatriz({ visualNebulimperatriz: 99 }), 0);
   assert.equal(visualNebulimperatriz({}), 0);
 });
+
+test('H2 cura e dá escudo de 10% por 3 turnos; H3 acerta todos com 100% da vida máxima dela', async () => {
+  const { arteHabilidadeNebulimperatriz, HABILIDADES_NEBULIMPERATRIZ } = await import('./regiao1-nebulimperatriz-arena.js');
+  const a=make('a','Nebulimperatriz','a',6), p=make('p','Gotalume','a',1);
+  const i1=make('i1','Brasinha','i',1), i2=make('i2','Brasinha','i',1);
+  assert.deepEqual(a.kit.map((h)=>h.id), Object.keys(HABILIDADES_NEBULIMPERATRIZ));
+  const b=criarBatalha([a,p],[i1,i2],{});
+  const n=b.aliados[0], par=b.aliados[1];
+  turno(b,'a'); par.hp-=3000;
+  executar(b,{tipo:'habilidade',idx:1},rng);
+  assert.ok(par.hp>7000,'curou a equipe');
+  assert.equal(par.efeitos.escudo.valor, Math.round(par.hpMax*0.10*(1+(n.equip?.bonusCura||0)+(n.curaMutacao||0))));
+  assert.equal(par.efeitos.escudo.turnos,3);
+  assert.equal(b.evento.visualAtor,0);
+  assert.match(arteHabilidadeNebulimperatriz('Nebulimperatriz','veu_da_rainha',0).clip,/habilidades\/original\/h2-arena\.webm$/);
+  turno(b,'a'); n.cd=[0,0,0];
+  const hp=[b.inimigos[0].hp,b.inimigos[1].hp];
+  executar(b,{tipo:'habilidade',idx:2},rng);
+  const perdas=b.evento.alvos.map((r)=>r.valor);
+  assert.equal(b.evento.alvos.length,2,'acerta todos');
+  for (const v of perdas) assert.ok(v>=Math.min(n.hpMax, 10000)*0.9, `dano pela vida máxima dela (${v})`);
+  assert.ok(hp[0]>b.inimigos[0].hp && hp[1]>b.inimigos[1].hp);
+});
+
+test('clipes das habilidades: visual sem clipe próprio usa o original; Brilhante e outras espécies ficam sem', async () => {
+  const { arteHabilidadeNebulimperatriz } = await import('./regiao1-nebulimperatriz-arena.js');
+  for (const v of [0,1,2,3,4,5,6]) {
+    const c=arteHabilidadeNebulimperatriz('Nebulimperatriz','enxame_venenoso',v);
+    assert.equal(c.cinema,true); assert.equal(c.transparente,true);
+    assert.match(c.clip,/habilidades\/original\/h3-arena\.webm$/);
+  }
+  assert.equal(arteHabilidadeNebulimperatriz('Nebulimperatriz','enxame_venenoso',null),null);
+  assert.equal(arteHabilidadeNebulimperatriz('Gotalume','enxame_venenoso',0),null);
+  assert.equal(arteHabilidadeNebulimperatriz('Nebulimperatriz','mini_suprema_nebulimperatriz',0),null);
+});

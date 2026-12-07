@@ -4,6 +4,7 @@ import { permiteHabilidadeAuto } from './regiao1-auto-habilidades.js';
 import { melhorarKitPelaForma, resolverTecnicaEvoluida } from './regiao1-habilidades-formas.js';
 import { adiantarSupremaMini, INDICE_SUPREMA_MINI, configurarSupremaMini, estadoSupremaMini, concluirTurnoSupremaMini } from './regiao1-mini-suprema.js';
 import { SET_ZENITH_FAIRY_QUEEN } from './regiao1-banner-semanal-nebulimperatriz-dados.js';
+import { temVisualOriginalNebulimperatriz, visualNebulimperatriz } from './regiao1-nebulimperatriz-arena.js';
 // Regras do modo Estratégia (sem DOM, testáveis em Node). Genérico: rotas, inimigos, obras e papéis vêm dos dados da região.
 //  - Combate por turnos 6 contra 6, com papéis: ataque (dano), defesa (atrai golpes e resiste), suporte (cura aliados).
 //  - Expedição: rota com fases progressivas; cada vitória paga material UMA vez e pode liberar um Onírico novo.
@@ -561,6 +562,7 @@ export function executar(b, acao, rng) {
   if (tipo === 'habilidade') { hab = u.kit[idx]; if (!hab || (u.cd?.[idx] || 0) > 0 || temEfeito(u, 'silencio')) { tipo = 'atacar'; hab = null; } }
   b.turnos = (b.turnos || 0) + 1;
   const ev = { tipo: 'atacar', hab, idx, ator: u.id, especieAtor: u.especie, alvos: [], antes: b.antes || [] }; b.antes = [];
+  if (u.especie === 'Nebulimperatriz') ev.visualAtor = temVisualOriginalNebulimperatriz(u) ? visualNebulimperatriz(u) : null; // clipes das habilidades por visual
   u.idxEmUso = hab ? idx : null;
   if (hab) {
     const redVelEquip = Math.floor((u.velBonus || 0) / 0.5 + 1e-9);
@@ -624,6 +626,7 @@ export function executar(b, acao, rng) {
       const info = {};
       mult *= (1 + (armaAmp?.valor || 0) + (armaArea?.valor || 0) + (armaPerf && a.efeitos?.escudo ? armaPerf.valor : 0));
       let d = dano(b, u, a, mult, rng, { info, ignorarDef: armaPen?.valor || 0, atkElemental, elemento: hab?.elemento });
+      if (hab?.danoVidaMaxConjurador) d = Math.round(u.hpMax * hab.danoVidaMaxConjurador * (info.critico ? 1.5 : 1)); // dano fixo pela vida máxima do conjurador
       if (hab?.pctVidaMax) { let extra = Math.round(a.hpMax * hab.pctVidaMax); if (a.chefe) extra = Math.min(extra, Math.round(u.atk * (hab.limiteChefe || 4))); d += extra; }
       const r = receberDano(b, a, d);
       registrarDano(b, u.id, r);

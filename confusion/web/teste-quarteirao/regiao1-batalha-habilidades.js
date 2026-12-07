@@ -272,6 +272,13 @@ export function kitDe(especie, papel, elemento, nomes = []) {
   });
   const E = POR_ELEMENTO[elemento] || POR_ELEMENTO.neutro, n = (i) => nomes[Math.min(i, nomes.length - 1)] || 'Golpe';
   const mk = (i, h) => ({ id: slug(n(i)), nome: n(i), elemento, ...h });
+  // Nebulimperatriz (F5, T6): H2 cura a equipe e dá escudo de 10% da vida máxima por 3 turnos;
+  // H3 acerta todos com dano igual a 100% da vida máxima dela e 50% de chance de envenenar (decisão do usuário, 07/12/2026).
+  if (especie === 'Nebulimperatriz') return [
+    mk(0, { icone: '⚔️', tipo: 'dano', alvo: 'um', mult: 1.2, cd: 1, efeitos: [ef(E.dot, 3, 0.7)] }),
+    mk(1, { icone: '🛡️', tipo: 'cura', alvo: 'aliados', mult: 0.2, cd: 3, escudo: 0.10, escudoTurnos: 3, efeitos: [] }),
+    mk(2, { icone: '🦋', tipo: 'dano', alvo: 'todos', mult: 1, cd: 5, distancia: true, danoVidaMaxConjurador: 1, efeitos: [ef('veneno', 3, 0.5)] }),
+  ];
   if (papel === 'defesa') return [
     mk(0, { icone: '🛡️', tipo: 'dano', alvo: 'um', mult: 1.1, cd: 1, efeitos: [ef('provocacao', 2)] }),
     mk(1, { icone: '🔰', tipo: 'apoio', alvo: 'aliados', cd: 3, escudo: 0.12, efeitos: [ef('defesa_alta', 3)] }),
