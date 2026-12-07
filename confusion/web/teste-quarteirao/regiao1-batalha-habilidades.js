@@ -46,7 +46,7 @@ export const KITS = {
     { id: 'fenda_estelar', nome: 'Fenda Estelar', icone: '✨', tipo: 'dano', alvo: 'todos', mult: 1.2, cd: 5, distancia: true, elemento: 'agua', efeitos: [ef('congelamento', 1, 0.45)] },
   ],
   Brotavel: [
-    { id: 'raiz_viva', nome: 'Raiz Viva', icone: '🌱', tipo: 'dano', alvo: 'um', mult: 1.0, cd: 1, elemento: 'planta', efeitos: [ef('provocacao', 2)] },
+    { id: 'raiz_viva', nome: 'Raiz Viva', icone: '🌱', tipo: 'dano', alvo: 'um', mult: 1.0, cd: 1, elemento: 'planta', efeitos: [ef('provocado', 2)] },
     { id: 'espora_verde', nome: 'Espora Verde', icone: '🍃', tipo: 'apoio', alvo: 'aliados', cd: 3, elemento: 'planta', escudo: 0.1, efeitos: [ef('regeneracao', 3)] },
     { id: 'broto_fertil', nome: 'Broto Fértil', icone: '🌿', tipo: 'dano', alvo: 'todos', mult: 1.1, cd: 5, elemento: 'planta', efeitos: [ef('veneno', 3, 0.7)] },
   ],
@@ -57,7 +57,7 @@ export const KITS = {
   ],
   // ---- Exclusivos do evento sazonal de Halloween ----
   'Abobrisco': [
-    { id: 'pancada_abobora', nome: 'Pancada de Abóbora', icone: '🎃', tipo: 'dano', alvo: 'um', mult: 1.1, cd: 1, elemento: 'planta', efeitos: [ef('provocacao', 2)] },
+    { id: 'pancada_abobora', nome: 'Pancada de Abóbora', icone: '🎃', tipo: 'dano', alvo: 'um', mult: 1.1, cd: 1, elemento: 'planta', efeitos: [ef('provocado', 2)] },
     { id: 'casca_encantada', nome: 'Casca Encantada', icone: '🔰', tipo: 'apoio', alvo: 'aliados', cd: 3, elemento: 'planta', escudo: 0.15, efeitos: [ef('defesa_alta', 2)] },
     { id: 'muralha_ramas', nome: 'Muralha de Ramas', icone: '🛡️', tipo: 'apoio', alvo: 'si', cd: 5, elemento: 'planta', escudo: 0.4, efeitos: [ef('provocacao', 3), ef('defesa_alta', 3)] },
   ],
@@ -217,7 +217,7 @@ const MOLDES = {
     { icone: '☄️', tipo: 'dano', alvo: 'todos', mult: 1.6, cd: 5, distancia: true, efeitos: [ef(E.cc, 1, 0.5)] },
   ],
   tanque: (E) => [
-    { icone: '🛡️', tipo: 'dano', alvo: 'um', mult: 1.1, cd: 1, efeitos: [ef('provocacao', 2)] },
+    { icone: '🛡️', tipo: 'dano', alvo: 'um', mult: 1.1, cd: 1, efeitos: [ef('provocado', 2)] },
     { icone: '🔰', tipo: 'apoio', alvo: 'aliados', cd: 3, escudo: 0.12, efeitos: [ef('defesa_alta', 3)] },
     { tipo: 'dano', alvo: 'todos', mult: 1.4, cd: 5, distancia: true, efeitos: [ef(E.cc, 1, 0.55)] },
   ],
@@ -280,7 +280,7 @@ export function kitDe(especie, papel, elemento, nomes = []) {
     mk(2, { icone: '🦋', tipo: 'dano', alvo: 'todos', mult: 1, cd: 5, distancia: true, danoVidaMaxConjurador: 1, efeitos: [ef('veneno', 3, 0.5)] }),
   ];
   if (papel === 'defesa') return [
-    mk(0, { icone: '🛡️', tipo: 'dano', alvo: 'um', mult: 1.1, cd: 1, efeitos: [ef('provocacao', 2)] }),
+    mk(0, { icone: '🛡️', tipo: 'dano', alvo: 'um', mult: 1.1, cd: 1, efeitos: [ef('provocado', 2)] }),
     mk(1, { icone: '🔰', tipo: 'apoio', alvo: 'aliados', cd: 3, escudo: 0.12, efeitos: [ef('defesa_alta', 3)] }),
     mk(2, { icone: '💥', tipo: 'dano', alvo: 'todos', mult: 1.5, cd: 5, distancia: true, efeitos: [ef(E.cc, 1, 0.55)] }),
   ];
