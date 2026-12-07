@@ -17,11 +17,56 @@ import { ehShiny, sortearShiny } from './regiao1-mutacao-regras.js';
 import { ehElementoForaBannerPermanente, NOCTARN_REGRA } from './regiao1-regras-sonho.js';
 import { avancarTutorialInterativo, etapaTutorialInterativo } from './regiao1-tutorial-interativo.js';
 
+// Sanitizador do lote expde (N305/N306/N310/N320/N321): string corrompida não
+// pode sobreviver ao spread nem ao `|| {}` — campo corrompido volta ao default.
+const ehMapa = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
+const numIntOu = (v, padrao) => { const n = Number(v); return Number.isFinite(n) ? Math.max(0, Math.floor(n)) : padrao; };
+
 export function expDe(save) {
   const idle = save.idle || (save.idle = {});
   const e = idle.exp || (idle.exp = {});
   Object.assign(e, { tickets: 0, concedidos: {}, pulls: 0, tut: {}, visitouCidade: false, cacadas: { ativa: null, retorno: null, abates: 0 }, guilda: { contratos: {}, diarios: null }, fazenda: false, oficina: false, calabouco: { run: null, feitos: 0 }, crise: null, hv: {}, garantiaSemanalNebulimperatriz: { semDestaque: 0, total: 0 }, ...e });
   e.cacadas = { ativa: null, retorno: null, abates: 0, ...e.cacadas }; e.guilda = { contratos: {}, diarios: null, ...e.guilda }; e.calabouco = { run: null, feitos: 0, ...e.calabouco }; e.hv = e.hv || {}; e.tut = e.tut || {}; e.concedidos = e.concedidos || {};
+  // N305 — concedidos precisa ser mapa: string sobrevive a `|| {}` e quebra concederTickets.
+  e.concedidos = ehMapa(e.concedidos) ? e.concedidos : {};
+  // N306 — contratos/diarios.status precisam ser objetos: o spread mantém as strings.
+  if (!ehMapa(e.guilda)) e.guilda = { contratos: {}, diarios: null };
+  e.guilda.contratos = ehMapa(e.guilda.contratos) ? e.guilda.contratos : {};
+  if (e.guilda.diarios !== null && !ehMapa(e.guilda.diarios)) e.guilda.diarios = null;
+  if (ehMapa(e.guilda.diarios)) e.guilda.diarios.status = ehMapa(e.guilda.diarios.status) ? e.guilda.diarios.status : {};
+  // N310 — crise precisa ser objeto com sub-campos válidos (estado conhecido, historico array, contadores número).
+  if (e.crise !== null && !ehMapa(e.crise)) e.crise = null;
+  if (ehMapa(e.crise)) {
+    const c = e.crise;
+    if (!CRISE.estados.includes(c.estado)) c.estado = 'saudavel';
+    if (!Array.isArray(c.historico)) c.historico = ['saudavel'];
+    c.tonicosDados = numIntOu(c.tonicosDados, 0);
+    c.servicoEm = numIntOu(c.servicoEm, 0);
+    c.zumbis = numIntOu(c.zumbis, CRISE.zumbis[c.estado] ?? 0);
+  }
+  // N320 — hv precisa ser mapa; entradas de capítulo também (mesmo padrão `||` em hvDe).
+  e.hv = ehMapa(e.hv) ? e.hv : {};
+  for (const k of Object.keys(e.hv)) {
+    const h = e.hv[k];
+    if (!ehMapa(h)) { e.hv[k] = { atual: 1, feitas: {}, escolha: null, fim: false }; continue; }
+    if (!ehMapa(h.feitas)) h.feitas = {};
+  }
+  // N321 — calabouco.run precisa ser objeto ou null; feitos número; sub-campos da run válidos.
+  if (!ehMapa(e.calabouco)) e.calabouco = { run: null, feitos: 0 };
+  e.calabouco.feitos = numIntOu(e.calabouco.feitos, 0);
+  if (e.calabouco.run !== null && !ehMapa(e.calabouco.run)) e.calabouco.run = null;
+  if (ehMapa(e.calabouco.run)) {
+    const r = e.calabouco.run;
+    r.ganhos = ehMapa(r.ganhos) ? r.ganhos : {};
+    r.salasPagas = ehMapa(r.salasPagas) ? r.salasPagas : {};
+    r.log = Array.isArray(r.log) ? r.log : [];
+    r.vida = ehMapa(r.vida) ? r.vida : {};
+    r.sala = numIntOu(r.sala, 0);
+    const san = Number(r.sanidade);
+    r.sanidade = Number.isFinite(san) ? Math.max(0, Math.floor(san)) : CALABOUCO.sanidadeMax;
+    const hp = Number(r.hpMedia);
+    r.hpMedia = Number.isFinite(hp) ? Math.max(0, Math.min(1, hp)) : 1;
+  }
   return e;
 }
 export const questFeita = (save, q) => save.quests?.[q] === 'concluida';
