@@ -48,7 +48,7 @@ test('loja mantém o item/saldo existentes; invocação e marco continuam com ti
   const s = novo(), t = s.idle.hw.torre;
   const it = LOJA_TORRE.find(x=>x.id==='ticket_torre_diario');
   assert.equal(it.nome,NOME_TICKET_RAPIDA_HALLOWEEN);
-  assert.equal(comprarLoja(s,it.id,{},agora).ok,true);
+  assert.equal(comprarLoja(s, it.id, {}, { agoraMs: agora.getTime(), confirmado: true }).ok, true);
   assert.equal(t.tickets,3);
   assert.equal(s.idle.hw.tickets,9);
   assert.equal(s.recompensas.diamantes,500-it.custo);

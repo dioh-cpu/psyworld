@@ -204,11 +204,15 @@ function migrarOvosLojaHW(save, agoraMs = Date.now()) {
   }
   return mudou;
 }
-export function comprarLoja(save, id, aplicar = {}, { agoraMs = Date.now() } = {}) {
+export function comprarLoja(save, id, aplicar = {}, { agoraMs = Date.now(), confirmado = false } = {}) {
   const h = hwDe(save), it = LOJA_TORRE.find((x) => x.id === id);
   if (!it) return { ok: false, motivo: 'Item inexistente.' };
   const ovo = it.tipo === 'ovo' ? ovoDaLojaHW(it, agoraMs) : null;
   if (it.tipo === 'ovo' && !ovo) return { ok: false, motivo: 'Ovo indisponível.' };
+  // Cosmético é único por conta: comprar de novo só cobraria de novo sem entregar nada.
+  if (it.tipo === 'cosmetico' && h.cosmeticos?.[id]) {
+    return { ok: false, motivo: `Você já possui ${it.nome}.` };
+  }
   const comprados = Number(h.loja[id]) || 0;
   if (it.limiteConta && comprados >= it.limiteConta) {
     return { ok: false, limiteConta: true, motivo: `Limite de ${it.limiteConta} por conta atingido para ${it.nome}.` };
@@ -224,6 +228,7 @@ export function comprarLoja(save, id, aplicar = {}, { agoraMs = Date.now() } = {
     h.lojaDiaria[id] = reg;
   }
   const moeda = it.moeda || 'doces';
+  if (!confirmado) return { ok: false, precisaConfirmar: true, motivo: `Comprar ${it.nome} por ${it.custo}${moeda === 'diamantes' ? '💎' : '🍬'}?` };
   if (moeda === 'diamantes') {
     save.recompensas = save.recompensas || { gold: 0, diamantes: 0, xp: 0 };
     if ((save.recompensas.diamantes || 0) < it.custo) return { ok: false, motivo: `Faltam diamantes (${it.custo}💎).` };

@@ -90,7 +90,7 @@ export const LOJA_VISUAL = {
   // Nome curto na plaquinha do card (o nome completo fica no título e no aviso de compra)
   curto: {
     ouro_50k: '50.000 Ouro', buff_xp_20: 'Reforço de XP', buff_drop_20: 'Reforço de Drop', buff_ouro_20: 'Reforço de Ouro', icone_evento: 'Ícone temático', moldura_evento: 'Moldura temática',
-    ovo_t1: 'Ovo T1', ovo_t2: 'Ovo T2', ovo_t4: 'Ovo T4', ovo_t5: 'Ovo T5', ticket_torre_diario: NOME_TICKET_RAPIDA_HALLOWEEN,
+    ovo_t1: 'Ovo T1', ovo_t2: 'Ovo T2', ovo_t4: 'Ovo T4', ovo_t5: 'Ovo T5', ticket_torre_diario: 'Batalha Rápida',
     pocao_xp_p: 'Poção XP P', pocao_xp_m: 'Poção XP M', pocao_xp_g: 'Poção XP G', acelerador: 'Acelerador 15 min', materiais: 'Materiais ×20',
   },
 };

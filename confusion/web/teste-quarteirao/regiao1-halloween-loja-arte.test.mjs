@@ -12,3 +12,13 @@ test('Loja de Halloween: todo item tem arte própria, nome curto e seção na vi
   }
   for (const p of [LOJA_VISUAL.fundo, LOJA_VISUAL.card]) assert.ok(existsSync(resolve(RAIZ, p)), `${p} não existe`);
 });
+
+// N364: o nome curto cabe na plaquinha do card (no máximo 2 linhas no card mais estreito:
+// plaquinha com 72% da largura do card mínimo de 118 px, a 11 px, ≈ 13 caracteres/linha).
+test('nome curto de todo item da loja cabe na plaquinha; o do ticket é curto e difere do nome completo', () => {
+  for (const [id, curto] of Object.entries(LOJA_VISUAL.curto)) {
+    assert.ok(curto.length <= 26, `${id}: curto '${curto}' tem ${curto.length} caracteres (máx 26)`);
+  }
+  assert.equal(LOJA_VISUAL.curto.ticket_torre_diario, 'Batalha Rápida');
+  assert.notEqual(LOJA_VISUAL.curto.ticket_torre_diario, LOJA_TORRE.find((it) => it.id === 'ticket_torre_diario').nome);
+});
