@@ -30,9 +30,16 @@ export const NEBULIMPERATRIZ_ARTE = {
 export const NEBULIMPERATRIZ_CINEMATICA = `${NEBULIMPERATRIZ_PASTA}/abertura/nebulimperatriz-abertura-banner.mp4`;
 // Idle 4 s em loop, fundo cinza #787878 (fonte: ~/workspace/imagine_media/nebulimperatriz/nebulimperatriz-idle.mp4).
 export const NEBULIMPERATRIZ_IDLE = `${NEBULIMPERATRIZ_PASTA}/idle/nebulimperatriz-idle.mp4`;
-// Idle com fundo temático (jardim místico ao entardecer — fonte:
-// ~/workspace/imagine_media/dragoes-fundo-tematico/nebulimperatriz-fundo-tematico.mp4).
-export const NEBULIMPERATRIZ_IDLE_TEMATICO = `${NEBULIMPERATRIZ_PASTA}/idle/nebulimperatriz-idle-tematico.mp4`;
+// Idle que JÁ EXISTE no jogo (arena, webm 576×324, fundo #787878) — é o que a
+// vitrine do banner mostra, animado. Os MP4 NEBULIMPERATRIZ_IDLE /
+// NEBULIMPERATRIZ_IDLE_TEMATICO acima NÃO existem no repo (só a constante).
+export const NEBULIMPERATRIZ_IDLE_ARENA = 'assets/confusion/interface/vfx/nebulimperatriz/visuais/original/idle-arena.webm';
+// Vídeo das 4 habilidades, feito pelo Cláudio (9:16, 1080×1920, 30,6 s).
+// A VERSÃO FINAL vem do João (ele melhora no Gemini) e o binário entra por
+// upload, fora do git — o popup "Assistir habilidades" tem fallback até lá.
+// NÃO usar o concat nebulimperatriz-4-habilidades.mp4 (55 s, 16:9) como vídeo
+// do banner; ele é só fallback local.
+export const NEBULIMPERATRIZ_HABILIDADES_VIDEO = `${NEBULIMPERATRIZ_PASTA}/abertura/nebulimperatriz-4-habilidades.mp4`;
 
 // Set exclusivo: só a Nebulimperatriz pode usar (decisão 2026-12-05 01:49).
 export const SET_ZENITH_FAIRY_QUEEN = Object.freeze({

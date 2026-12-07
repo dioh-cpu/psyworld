@@ -219,9 +219,27 @@ test('palco semanal mostra pity, saldo e botões (sem DOM, só HTML)', () => {
   assert.match(html, /Ovo brilhante<\/dt><dd>0,37%/);
   assert.match(html, /data-invocar-semanal="10" disabled/);
   assert.doesNotMatch(html, /data-invocar-semanal="1" disabled/);
+  // NOVO 2: idle animado do jogo no palco + botão de assistir as habilidades.
+  assert.match(html, /data-inv-habilidades-semanal="1"/);
+  assert.match(html, /class="sem-idle"[^>]+idle-arena\.webm/);
+  assert.match(html, /data-inv-chances-semanal="1"/);
+  assert.doesNotMatch(html, /sem-chances-tabela/);
   const resumo = resumoBannerSemanalNebulimperatriz(s);
   assert.equal(resumo.tickets, 3);
   assert.equal(resumo.faltaParaGarantido, 193);
+});
+
+test('aba Chances do semanal lista as 23 linhas da tabela (set 2%, destaque 1%)', () => {
+  const s = novo();
+  s.idle.exp = { ticketsSemanais: 3, garantiaSemanalNebulimperatriz: { semDestaque: 7, total: 12 } };
+  const com = renderPalcoSemanalNebulimperatriz({ save: s, mostrarChances: true });
+  assert.match(com, /Peça do set Zenith of the Fairy Queen<\/td><td>2%/);
+  assert.match(com, /Nebulimperatriz F5 · T6<\/td><td>1%/);
+  assert.match(com, /Ovo brilhante<\/td><td>0,37%/);
+  assert.match(com, /Destaque garantido na 200ª invocação sem destaque/);
+  assert.equal((com.match(/<tr>/g) || []).length, 23);
+  const sem = renderPalcoSemanalNebulimperatriz({ save: s, mostrarChances: false });
+  assert.doesNotMatch(sem, /Peça do set Zenith of the Fairy Queen<\/td>/);
 });
 
 test('rotação semanal troca apenas o conteúdo do palco, não recria a configuração dos controles', () => {

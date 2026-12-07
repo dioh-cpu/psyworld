@@ -265,3 +265,21 @@ test('Cosmético comprado não compra de novo nem com confirmação; repetível 
   assert.ok(H.comprarLoja(s, 'buff_xp_20', {}, { confirmado: true }).ok);
   assert.equal(h.doces, 300); assert.equal(h.loja.buff_xp_20, 2);
 });
+
+// Aba "Chances" do sazonal (PR 2): a tabela fica atrás do botão e ganha a coluna T6.
+// A tela do Halloween só renderiza com DOM, então o teste é sobre o fonte (mesmo
+// padrão do teste da abertura em regiao1-abertura-banner.test.mjs).
+test('aba Chances do sazonal: botão, estado e tabela com T6 1% e T5 4%', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { dirname, resolve } = await import('node:path');
+  const { fileURLToPath } = await import('node:url');
+  const src = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), 'regiao1-halloween.js'), 'utf8');
+  assert.match(src, /verChancesHW = false/);
+  assert.match(src, /data-hw-chances="1"/);
+  assert.match(src, /d\.hwChances !== undefined\) \{ verChancesHW = !verChancesHW; render\(\); return; \}/);
+  assert.match(src, /verChancesHW \? `<div class="bl"><h4>Chances e regras<\/h4>/);
+  assert.match(src, /\[1, 2, 3, 4, 5, 6\]\.map\(\(t\) => `<th>T\$\{t\}<\/th>`\)/);
+  assert.match(src, /Nebulimperatriz \(T6\): \$\{Math\.round\(BANNER_HW\.chances\[6\] \* 100\)\}% por invocação normal/);
+  assert.equal(BANNER_HW.chances[6], 0.01);
+  assert.equal(BANNER_HW.chances[5], 0.04);
+});

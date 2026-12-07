@@ -91,3 +91,35 @@ test('mesmo save de visitante conserva as peças após 10 poções, derrota e vi
   assert.match(renderizarPainelReliquias(fim,0,{uid:fim.idle.equipe[0].uid}),/Mostrando 2 de 2 peças/);
   assert.deepEqual(fim.idle.reliquias.equipadas,{});
 });
+
+// Extra Equipe (PR 2): o botão "Tirar" do slot usa o dispatch existente (relDeseq).
+test('Desequipar pelo slot da Equipe (relDeseq) tira só aquela peça e mantém a Bolsa', async () => {
+  const { concederReliquia, equiparReliquia } = await import('./regiao1-reliquias-regras.js');
+  const save = start(), uid = save.idle.equipe[0].uid;
+  const coroa = concederReliquia(save, { parte: 'coroa', conjunto: 'furia', elemento: 'agua', raridade: 'comum', principalAttr: 'vida_pct', rng: () => 0.5 }).reliquia;
+  assert.ok(equiparReliquia(save, uid, coroa.id).ok);
+  assert.equal(save.idle.reliquias.equipadas[uid].coroa, coroa.id);
+  const toasts = [];
+  const ok = tratarCliqueReliquias({ relDeseq: `${uid}:coroa` }, {
+    save, st: { uid }, render: () => {}, salvar: () => {},
+    mostrarToast: (msg) => toasts.push(msg),
+  });
+  assert.equal(ok, true);
+  assert.equal(save.idle.reliquias.equipadas[uid].coroa, undefined);
+  assert.ok(save.idle.reliquias.bolsa.some((it) => it.id === coroa.id));
+  assert.deepEqual(toasts, ['Relíquia desequipada.']);
+});
+
+// Extra Equipe (PR 2): slots da Equipe renderizam Trocar/Desequipar fora do botão do slot.
+test('slots da Equipe têm wrapper com Trocar e Tirar quando equipado; Trocar abre a Bolsa no slot', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { dirname, resolve } = await import('node:path');
+  const { fileURLToPath } = await import('node:url');
+  const src = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), 'regiao1-expansao.js'), 'utf8');
+  assert.match(src, /class="eq-gear-wrap"/);
+  assert.match(src, /data-eq-trocar-reliquia="\$\{esc\(emFoco\.uid\)\}:\$\{esc\(p\.id\)\}"/);
+  assert.match(src, /data-rel-deseq="\$\{esc\(emFoco\.uid\)\}:\$\{esc\(p\.id\)\}"/);
+  assert.match(src, /if \(d\.eqTrocarReliquia\) \{/);
+  assert.match(src, /reliquiasUi\.voltaParte = parte;/);
+  assert.match(src, /\.eq-gear-mini-acoes/);
+});
