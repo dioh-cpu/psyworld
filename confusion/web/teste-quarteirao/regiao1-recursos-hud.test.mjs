@@ -27,7 +27,7 @@ test('carteira distingue tickets de invocação dos tickets por Torre, sem agreg
   assert.doesNotMatch(renderRecursosHud(s), /9\.999|Torre de Halloween/);
 });
 
-// N360: o saldo de doces aparece no topo, no mesmo padrão de ouro e diamantes.
+// N363: o saldo de doces aparece no topo, no mesmo padrão de ouro e diamantes.
 test('HUD mostra os doces de Halloween ao lado de ouro e diamantes', () => {
   const s = { recompensas: { gold: 217499, diamantes: 6810 }, idle: { exp: {}, hw: { doces: 1234, tickets: 0 } } };
   const html = renderRecursosHud(s);

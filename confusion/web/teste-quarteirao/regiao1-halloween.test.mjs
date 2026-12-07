@@ -220,7 +220,7 @@ test('Hora do Terror (e o Pânico dela) só existe no kit do Abyssar', async () 
   assert.equal(Object.values(HB.LINHA_DO_KIT).includes('Abyssar'), false, 'nenhuma espécie herda o kit do Abyssar');
 });
 
-// N359: a loja pede confirmação antes de cobrar; sem confirmar, nada muda.
+// N362: a loja pede confirmação antes de cobrar; sem confirmar, nada muda.
 test('Loja pede confirmação antes de cobrar; sem confirmar nada muda', () => {
   const s = novo(); const h = H.hwDe(s); h.doces = 500;
   const previa = H.comprarLoja(s, 'moldura_evento', {}, { confirmado: false });
@@ -231,7 +231,7 @@ test('Loja pede confirmação antes de cobrar; sem confirmar nada muda', () => {
   assert.equal(r.ok, true); assert.equal(h.doces, 400); assert.equal(h.cosmeticos.moldura_evento, true); assert.equal(h.loja.moldura_evento, 1);
 });
 
-// N359: cosmético é único por conta — comprar de novo não cobra nem entrega nada.
+// N362: cosmético é único por conta — comprar de novo não cobra nem entrega nada.
 test('Cosmético comprado não compra de novo nem com confirmação; repetível continua comprável', () => {
   const s = novo(); const h = H.hwDe(s); h.doces = 500;
   assert.ok(H.comprarLoja(s, 'icone_evento', {}, { confirmado: true }).ok);
