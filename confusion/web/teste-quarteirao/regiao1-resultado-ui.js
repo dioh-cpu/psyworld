@@ -229,9 +229,11 @@ export function mostrarResultadoBatalha(op = {}) {
 
   // Gráfico de dano e destaques (mais dano, mais cura, mais escudo)
   const stats = op.estatisticas || op.resumo?.estatisticas || [];
-  const listaStats = vitoriaMini ? [] : Array.isArray(stats) && stats.length
-    ? stats
-    : formacao.map(({ m }) => ({ nome: m.especie, elemento: m.elemento || ELEMENTO_DA_ESPECIE[m.especie],
+  const temStatsReais = Array.isArray(stats) && stats.length > 0;
+  // Batalha rápida não simula golpes: sem estatísticas reais não há o que
+  // desenhar — a nota abaixo substitui o gráfico zerado do fallback.
+  const listaStats = vitoriaMini ? [] : temStatsReais ? stats
+    : op.rapida ? [] : formacao.map(({ m }) => ({ nome: m.especie, elemento: m.elemento || ELEMENTO_DA_ESPECIE[m.especie],
       elementoSecundario: ESPECIES[m.especie]?.elementoSecundario, dano: m.danoCausado || 0, cura: m.curaFeita || 0, escudo: m.escudoDado || 0 }));
   const maxDano = Math.max(1, ...listaStats.map((s) => Number(s.dano) || 0));
   const topDano = [...listaStats].sort((a, b) => (b.dano || 0) - (a.dano || 0))[0];
@@ -256,7 +258,9 @@ export function mostrarResultadoBatalha(op = {}) {
           </div>`;
         }).join('')}</div>
       </div>`
-    : '';
+    : (!vitoriaMini && op.rapida
+      ? `<div class="rb-sec"><div class="rb-sec-tit">📊 Desempenho da Batalha</div><p class="rb-mini-aviso" data-rb-sem-stats>A Batalha Rápida não simula golpes nem curas.</p></div>`
+      : '');
 
   const mostraRecorde = op.origem === 'campanha-mini' && typeof op.estrelasMaximasFase === 'number'
     && op.estrelasMaximasFase > op.estrelas;

@@ -1241,7 +1241,7 @@ function iniciarBatalha(tipo, entidade, { autoFormar = false } = {}) {
     sub: ehBoss ? (ehR3Mais ? `Região ${regAtualNum}` : ehR2 ? 'Região 2 · Altos do Âmbar' : 'Campanha') : entidade.especie,
     arena: arenaUrl,
     aliados, inimigos, artes, ritmo: 420, regiao: regAtualNum, save,
-    onFim: (venceu, frac, _mini, resumo) => { if (batalhaAtiva) { batalhaAtiva.hpJog = Math.max(1, Math.round(batalhaAtiva.maxJog * (venceu ? Math.max(0.3, frac) : 0.5))); } encerrarBatalha(venceu, resumo?.motivoFim === 'fuga'); },
+    onFim: (venceu, frac, _mini, resumo) => { if (batalhaAtiva) { batalhaAtiva.hpJog = Math.max(1, Math.round(batalhaAtiva.maxJog * (venceu ? Math.max(0.3, frac) : 0.5))); } encerrarBatalha(venceu, resumo?.motivoFim === 'fuga', resumo); },
   });
 }
 if (typeof window !== 'undefined') {
@@ -1319,7 +1319,7 @@ function executarTurno(golpe) {
   renderizarBatalha();
 }
 
-function encerrarBatalha(vitoria, fugiu = false) {
+function encerrarBatalha(vitoria, fugiu = false, resumo = null) {
   if (!batalhaAtiva) return;
   const b = batalhaAtiva;
   const idle = garantirEstadoIdle(save);
@@ -1421,6 +1421,7 @@ function encerrarBatalha(vitoria, fugiu = false) {
         subtitulo: mapaAtual ? `${mapaAtual.id} · ${mapaAtual.nome}` : 'Campanha',
         venceu: true,
         save,
+        estatisticas: resumo?.estatisticas,
         xpPorOnirico: xpForm,
         premios: { ouro: ehBoss ? 0 : (regiaoDoMapa(b.entidade.mapa || mapaAtual?.id) === 'r2' ? 60 : 25), extras: extrasRes },
         podeRepetir: false,
@@ -1439,6 +1440,7 @@ function encerrarBatalha(vitoria, fugiu = false) {
       subtitulo: mapaAtual ? `${mapaAtual.id} · ${mapaAtual.nome}` : 'Campanha',
       venceu: false,
       save,
+      estatisticas: resumo?.estatisticas,
       xpPorOnirico: xpForm,
       premios: {},
       podeRepetir: true,
