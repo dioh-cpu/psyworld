@@ -5,7 +5,7 @@ import { prepararArteBanner } from './regiao1-banner-enquadramento.js';
 import { CSS_ADVENTURER, renderVitrineAdventurer } from './regiao1-adventurer-vitrine.js';
 import { CSS_VITRINE_SEMANAL, renderPalcoSemanalNebulimperatriz } from './regiao1-banner-semanal-nebulimperatriz-ui.js';
 import { invocarSemanalNebulimperatriz } from './regiao1-banner-semanal-nebulimperatriz-regras.js';
-import { ABERTURA_BANNER_NEBULIMPERATRIZ, tocarAberturaBanner } from './regiao1-abertura-banner.js';
+import { ABERTURA_BANNER_NEBULIMPERATRIZ, HABILIDADES_BANNER_NEBULIMPERATRIZ, tocarAberturaBanner } from './regiao1-abertura-banner.js';
 import { NEBULIMPERATRIZ_ARTE } from './regiao1-banner-semanal-nebulimperatriz-dados.js';
 import { rotuloChanceBrilhanteBanner } from './regiao1-banner-chances.js';
 import { ehShiny } from './regiao1-mutacao-regras.js';
@@ -561,6 +561,9 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     #modal-exp .eq-sheet-art video { position:absolute; left:50%; top:0; margin:0; transform:translateX(-50%); }
     #modal-exp .eq-gear-col { position:relative;z-index:2; display:flex; flex-direction:column; justify-content:space-evenly; gap:8px; height:100%; }
     #modal-exp .eq-gear { display:grid; place-items:center; gap:2px; width:68px; min-height:66px; padding:5px 3px; color:#f8ebd9; border:1px solid #b98e5e; border-radius:10px; background:linear-gradient(145deg,#352441ed,#120d1def); box-shadow:0 3px 12px #0009,inset 0 0 12px #f6d09513; font-size:9px; text-align:center; cursor:pointer; }
+    #modal-exp .eq-gear-wrap { display:grid; gap:3px; justify-items:center; }
+    #modal-exp .eq-gear-mini-acoes { display:flex; gap:3px; }
+    #modal-exp .eq-gear-mini { min-height:22px; padding:1px 6px; font-size:9px; border-radius:6px; }
     #modal-exp .eq-gear img { width:28px; height:28px; object-fit:contain; filter:drop-shadow(0 2px 3px #000b); }
     #modal-exp .eq-gear b { color:#ffe3a1; font-size:10px; }
     #modal-exp .eq-gear-foot { grid-column:1/-1; display:flex; justify-content:center; gap:8px; padding:3px 0 0; z-index:2; }
@@ -889,7 +892,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
   }, true);
 
   // ---------- estado de tela ----------
-  let painel = null, aba = 0, revendo = null, resumoUlt = null, loteRec = 'tonico', loteQtd = 1, hvEstado = null, fichaUid = null, descPop = null, verCapaInv = false, verSemanal = false, capParalela = 1; let cap = 'cap1';
+  let painel = null, aba = 0, revendo = null, resumoUlt = null, loteRec = 'tonico', loteQtd = 1, hvEstado = null, fichaUid = null, descPop = null, verCapaInv = false, verSemanal = false, verChancesSemanal = false, verChancesPermanente = false, capParalela = 1; let cap = 'cap1';
   const missoesUi = { filtro: 'todas', selId: null };
   const missoesNormaisUi = { capitulo: null, fase: null };
   const torresUi = { torreElId: null, andarEl: 1, torreUnId: null, andarUn: 1, elementoFiltro: 'todos' };
@@ -1086,7 +1089,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     const invocacaoTutorial = etapaTutorialInterativo(s) === 'invocacao_11';
     const semanalAtivo = !invocacaoTutorial && verSemanal;
     const hwOn = Boolean(window.regiaoHW?.liberado?.());
-    const palcoSemanalHtml = semanalAtivo ? renderPalcoSemanalNebulimperatriz({ save: s, resultados: resultadosSemanal.get(s) || null, arteUrl: IMG }) : '';
+    const palcoSemanalHtml = semanalAtivo ? renderPalcoSemanalNebulimperatriz({ save: s, resultados: resultadosSemanal.get(s) || null, arteUrl: IMG, mostrarChances: verChancesSemanal }) : '';
     let h = `<div class="inv-v1 inv-adventurer${semanalAtivo ? ' inv-vitrine-semanal' : ''}${invocacaoTutorial ? ' inv-adventurer-tutorial' : ''}">
       <div class="inv-topo">
         <div class="inv-topo-esq">
@@ -1106,7 +1109,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
         </div>
         ${semanalAtivo ? palcoSemanalHtml
           : renderVitrineAdventurer({ pool, progresso: e, saldoGratis: gInv.saldo, verCapa: verCapaInv, capa: capaBannerAtual('adventurer'),
-            invocacaoTutorial })}
+            invocacaoTutorial, mostrarChances: verChancesPermanente })}
       </div>
     </div>`;
     if (semanalAtivo) return h; // O elenco geral é do Permanente, não deste banner.
@@ -1324,7 +1327,9 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     const pecas = emFoco ? Object.values(PARTES_RELIQUIA).map((p) => {
       const equipada = rel.bolsa.find((item) => item.id === rel.equipadas?.[emFoco.uid]?.[p.id]);
       const texto = equipada ? `${p.nome} · ${equipada.conjunto} +${equipada.reforco || 0}` : `${p.nome} · Vazio`;
-      return `<button type="button" class="eq-gear" data-eq-reliquias-uid="${esc(emFoco.uid)}" data-eq-reliquias-parte="${p.id}" data-vazio="${!equipada}" aria-label="${esc(texto)}" title="${esc(texto)}"><img src="${IMG(`assets/confusion/interface/feedback-rodada/icones-loot/${p.id}-base.png`)}" alt=""><span class="eq-gear-label" aria-hidden="true">${esc(p.nome)}</span></button>`;
+      // Botões NÃO aninhados no <button class="eq-gear"> (HTML inválido e o clique cairia na Forja):
+      // o wrapper carrega o slot + Trocar/Desequipar quando há peça equipada.
+      return `<span class="eq-gear-wrap"><button type="button" class="eq-gear" data-eq-reliquias-uid="${esc(emFoco.uid)}" data-eq-reliquias-parte="${p.id}" data-vazio="${!equipada}" aria-label="${esc(texto)}" title="${esc(texto)}"><img src="${IMG(`assets/confusion/interface/feedback-rodada/icones-loot/${p.id}-base.png`)}" alt=""><span class="eq-gear-label" aria-hidden="true">${esc(p.nome)}</span></button>${equipada ? `<span class="eq-gear-mini-acoes"><button type="button" class="btn-sec eq-gear-mini" data-eq-trocar-reliquia="${esc(emFoco.uid)}:${esc(p.id)}" aria-label="Trocar ${esc(p.nome)}">Trocar</button><button type="button" class="btn-sec eq-gear-mini" data-rel-deseq="${esc(emFoco.uid)}:${esc(p.id)}" aria-label="Desequipar ${esc(p.nome)}">Tirar</button></span>` : ''}</span>`;
     }) : [];
 
     const criticoEquip = emFoco ? perfilCombateEquipamento(save(), emFoco.uid).critico : 0;
@@ -1518,6 +1523,24 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       reliquiasUi.focoReforco = null;
       painel = 'reliquias'; aba = 0;
       return true;
+    }
+    if (d.eqTrocarReliquia) {
+      // Trocar: mesmo caminho do clique em slot vazio (abre a Bolsa filtrada no slot).
+      const [uid, parte] = String(d.eqTrocarReliquia).split(':');
+      if ((idle.equipe || []).some((m) => m.uid === uid) && Object.hasOwn(PARTES_RELIQUIA, parte || '')) {
+        reliquiasUi.uid = uid;
+        reliquiasUi.parte = parte;
+        reliquiasUi.raridade = null;
+        reliquiasUi.contextoEquipe = true;
+        reliquiasUi.voltaFichaUid = fichaUid;
+        reliquiasUi.voltaParte = parte;
+        reliquiasUi.elemento = null;
+        reliquiasUi.limite = 0;
+        reliquiasUi.focoReforco = null;
+        painel = 'reliquias'; aba = 0;
+        return true;
+      }
+      return false;
     }
     if (d.eqPocoesToggle !== undefined) { pocoesAbertas = !pocoesAbertas; return true; }
     if (d.eqPocao) {
@@ -2212,7 +2235,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     }
     if (p === 'reliquias') limparFiltrosBolsaReliquias(reliquiasUi, { abrirGeral:true });
     origemPainelExp = p === 'descanso' ? 'campanha' : origem;
-    painel = p; aba = PAINEIS[p]?.abas[a] ? a : 0; revendo = null; hvEstado = null; fichaUid = null; selEq = null; descPop = null; verCapaInv = false; verSemanal = false;
+    painel = p; aba = PAINEIS[p]?.abas[a] ? a : 0; revendo = null; hvEstado = null; fichaUid = null; selEq = null; descPop = null; verCapaInv = false; verSemanal = false; verChancesSemanal = false; verChancesPermanente = false;
     fichaDiretaMini = p === 'equipe' && origem === 'campanhaMini' && Boolean(abrirFichaUid &&
       save().idle?.equipe?.some(m => m.uid === abrirFichaUid));
     if (fichaDiretaMini) fichaUid = abrirFichaUid;
@@ -2405,12 +2428,12 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       if (historicoExp.length) {
         const ant = historicoExp.pop();
         if (ant.filtrosAntes) { Object.assign(filtrosEquipe, ant.filtrosAntes); uidEquipeFoco = ant.uidEquipeFoco; }
-        painel = ant.painel; aba = ant.aba || 0; fichaUid = ant.fichaUid || null; selEq = null; descPop = null; verCapaInv = false; verSemanal = false;
+        painel = ant.painel; aba = ant.aba || 0; fichaUid = ant.fichaUid || null; selEq = null; descPop = null; verCapaInv = false; verSemanal = false; verChancesSemanal = false; verChancesPermanente = false;
         render(true);
         return;
       }
       if (painel !== 'descanso' && origemPainelExp === 'descanso') {
-        painel = 'descanso'; aba = 0; fichaUid = null; selEq = null; descPop = null; verCapaInv = false; verSemanal = false;
+        painel = 'descanso'; aba = 0; fichaUid = null; selEq = null; descPop = null; verCapaInv = false; verSemanal = false; verChancesSemanal = false; verChancesPermanente = false;
         render(true);
         return;
       }
@@ -2451,6 +2474,8 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       return;
     }
     if (d.invCapa !== undefined) { verCapaInv = !verCapaInv; render(); return; }
+    if (d.invChancesSemanal !== undefined) { verChancesSemanal = !verChancesSemanal; render(); return; }
+    if (d.invChancesPermanente !== undefined) { verChancesPermanente = !verChancesPermanente; render(); return; }
     if (d.descFicha) { if (painel) historicoExp.push({ painel, aba, fichaUid }); origemPainelExp = 'descanso'; painel = 'equipe'; aba = 0; fichaUid = d.descFicha; selEq = null; descPop = null; render(true); return; }
     if (d.descIr) {
       const dest = d.descIr;
@@ -2514,7 +2539,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       if (PAINEIS[dest]) {
         if (dest === 'reliquias') limparFiltrosBolsaReliquias(reliquiasUi, { abrirGeral:true });
         if (painel === 'descanso' && dest !== 'descanso') origemPainelExp = 'descanso';
-        painel = dest; aba = 0; fichaUid = null; selEq = null; verCapaInv = false; verSemanal = false; render(true); return;
+        painel = dest; aba = 0; fichaUid = null; selEq = null; verCapaInv = false; verSemanal = false; verChancesSemanal = false; verChancesPermanente = false; render(true); return;
       }
     }
     if (painel === 'oniricos' && (d.invResultadoUid || d.invResultadoVoltar)) {
@@ -2542,6 +2567,16 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       tocarAberturaBanner(ABERTURA_BANNER_NEBULIMPERATRIZ).then((resultado) => {
         if (aviso?.isConnected && (resultado === 'erro' || resultado === 'trava')) {
           aviso.textContent = 'Não deu para carregar a abertura. Tente novamente.';
+        }
+      });
+      return;
+    }
+    if (d.invHabilidadesSemanal !== undefined) {
+      const aviso = $('[data-inv-abertura-aviso]');
+      if (aviso) aviso.textContent = '';
+      tocarAberturaBanner(HABILIDADES_BANNER_NEBULIMPERATRIZ).then((resultado) => {
+        if (aviso?.isConnected && (resultado === 'erro' || resultado === 'trava')) {
+          aviso.textContent = 'Não deu para carregar o vídeo das habilidades. A versão final chega em breve.';
         }
       });
       return;

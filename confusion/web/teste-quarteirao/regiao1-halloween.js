@@ -189,7 +189,7 @@ export function iniciarHalloween({ getSave, salvar, mostrarToast, abrirModal, fe
   modal.innerHTML = '<div class="modal-card hw-card" role="dialog" aria-modal="true"><header class="modal-head"><h3>🎃 Halloween</h3><button class="btn-fechar" id="hw-fechar" aria-label="Fechar">✕</button></header><nav class="abas" id="hw-abas"></nav><div class="corpo" id="hw-corpo"></div></div>';
   document.body.append(modal); const $ = (q) => modal.querySelector(q);
   const ABAS = ['Banner', 'Coleção', 'Torre', 'Loja'];
-  let aba = 0, confirmar = null, ultimos = [], dif = 1, autoAvancar = false, emTorre = null, verCapaHW = true, aberturaVista = false;
+  let aba = 0, confirmar = null, ultimos = [], dif = 1, autoAvancar = false, emTorre = null, verCapaHW = true, verChancesHW = false, aberturaVista = false;
 
   // O banner continua condicionado apenas à edição; apenas Banner e Torre exigem o capítulo da Mini.
   let sequenciaRapida = 0;
@@ -247,11 +247,13 @@ export function iniciarHalloween({ getSave, salvar, mostrarToast, abrirModal, fe
               <span class="hw-marco">${BANNER_HW.garantiaT5}★ T5: <b>${m.ateT5}</b></span>
             </div>
             <p class="hw-chance"><b>Abyssar (T5): ${Math.round(BANNER_HW.chances[5] * 100)}% por invocação normal.</b> Garantido na ${BANNER_HW.garantiaT5}ª sem T5. Ao sair, o contador reinicia.</p>
+            <p class="hw-chance"><b>Nebulimperatriz (T6): ${Math.round(BANNER_HW.chances[6] * 100)}% por invocação normal.</b> Sem garantia própria; não zera o contador de T5.</p>
             <p class="hw-chance" data-inv-chance-brilhante>✦ ${rotuloChanceBrilhanteBanner()}</p>
             <div class="hw-acoes">
               <button class="btn-sec" data-inv="1" ${h.tickets >= 1 ? '' : 'disabled'}>Invocar ×1</button>
               <button class="btn-pri" data-inv="10" ${h.tickets >= 10 ? '' : 'disabled'}>Invocar ×10</button>
               <button type="button" class="btn-sec" data-hw-comprar-ticket="1">Comprar tickets</button>
+              <button type="button" class="btn-sec" data-hw-chances="1" aria-pressed="${verChancesHW}">${verChancesHW ? 'Ocultar chances' : 'Chances'}</button>
             </div>
           </div>
         </div>
@@ -260,7 +262,7 @@ export function iniciarHalloween({ getSave, salvar, mostrarToast, abrirModal, fe
     if (ultimos.some(ehBrilhanteRevelado)) garantirEstiloMolduraShiny();
     if (ultimos.length) s += `<div class="bl"><h4>Resultado (${ultimos.length})</h4><div class="res">${ultimos.map((r) => { const lin = LINHAGENS_HW.find((l) => l.especie === r.especie); const nome = formaExibidaDoIndividuo(r)?.nome || r.especie; const sp = lin ? lin.arte[formaDoTier(r.tier)] : ''; const cls = infoClasse(lin?.classe || r.especie); return `<div class="res-card" style="color:${COR[r.tier]}"><div class="res-mold ${r.tier >= 5 ? 'm5' : ''}"${ehBrilhanteRevelado(r) ? ' data-cw-moldura-shiny' : ''} style="--cor-m:${COR[r.tier]}">${sp ? `<img class="sp" src="../../../${sp}" alt="${esc(r.especie)}">` : ''}<img class="ov" src="../../../assets/confusion/interface/banner/moldura-${r.tier}.png" alt="" onerror="this.style.display='none'"></div><b>#${r.pos} ${esc(nome)}${ehBrilhanteRevelado(r) ? ' · Shiny' : ''}</b><br>T${r.tier} · ${r.estrelas || 1}★ · ${esc(cls.nome)}${r.garantia ? `<br>gar.${r.garantia}` : ''}</div>`; }).join('')}</div></div>`;
     s += `<div class="bl"><h4>Oníricos exclusivos da edição</h4><div class="grade">${LINHAGENS_HW.map((l) => { const cls = infoClasse(l.classe || l.especie); return `<div class="lin">${ph(l, 0)}<b style="color:${COR[l.tier]}">T${l.tier} · ${esc(l.especie)}</b><br><span class="mut">${cls.icone} ${esc(cls.nome)} · ${esc(l.elemento)}</span><p>${esc(l.resumo)}</p>${(KITS[l.especie] || []).map((k) => `<div>${k.icone} ${esc(k.nome)} <span class="mut">⟳${k.cd}</span></div>`).join('')}</div>`; }).join('')}</div></div>`;
-    s += `<div class="bl"><h4>Chances e regras</h4><table><tr><th>Tier</th>${[1, 2, 3, 4, 5].map((t) => `<th>T${t}</th>`).join('')}</tr><tr><td>Normal</td>${[1, 2, 3, 4, 5].map((t) => `<td>${(BANNER_HW.chances[t] * 100).toFixed(0)}%</td>`).join('')}</tr><tr><td>A cada 10</td><td>–</td><td>–</td><td>${BANNER_HW.garantia10[3] * 100}%</td><td>${BANNER_HW.garantia10[4] * 100}%</td><td>–</td></tr><tr><td>A cada 50</td><td colspan="3"></td><td>100%</td><td></td></tr><tr><td>Na ${BANNER_HW.garantiaT5}ª sem T5</td><td colspan="4"></td><td>100%</td></tr></table><p class="mut" style="margin-top:4px">A garantia de T5 tem prioridade sobre as demais. As garantias usam a contagem desde o último T5; tickets e contador ficam guardados se a edição voltar.</p></div>`;
+    s += verChancesHW ? `<div class="bl"><h4>Chances e regras</h4><table><tr><th>Tier</th>${[1, 2, 3, 4, 5, 6].map((t) => `<th>T${t}</th>`).join('')}</tr><tr><td>Normal</td>${[1, 2, 3, 4, 5, 6].map((t) => `<td>${(BANNER_HW.chances[t] * 100).toFixed(0)}%</td>`).join('')}</tr><tr><td>A cada 10</td><td>–</td><td>–</td><td>${BANNER_HW.garantia10[3] * 100}%</td><td>${BANNER_HW.garantia10[4] * 100}%</td><td>–</td><td>–</td></tr><tr><td>A cada 50</td><td colspan="3"></td><td>100%</td><td></td><td></td></tr><tr><td>Na ${BANNER_HW.garantiaT5}ª sem T5</td><td colspan="4"></td><td>100%</td><td></td></tr></table><p class="mut" style="margin-top:4px">A garantia de T5 tem prioridade sobre as demais. As garantias usam a contagem desde o último T5; tickets e contador ficam guardados se a edição voltar. T6 só sai no roll normal (1%), sem garantia própria.</p></div>` : '';
     return s;
   }
   function abaColecao() {
@@ -407,6 +409,7 @@ export function iniciarHalloween({ getSave, salvar, mostrarToast, abrirModal, fe
     }
     if (d.hwAbertura) { aberturaVista = true; tocarAberturaBanner(); return; }
     if (d.hwCapa) { verCapaHW = !verCapaHW; render(); return; }
+    if (d.hwChances !== undefined) { verChancesHW = !verChancesHW; render(); return; }
     if (d.aba !== undefined) { const i = Number(d.aba); if (Number.isInteger(i) && i >= 0 && i < ABAS.length) { aba = i; confirmar = null; render(true); } return; }
     if (d.cancelar) { confirmar = null; render(); return; }
     if (d.inv) {

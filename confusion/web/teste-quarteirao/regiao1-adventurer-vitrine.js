@@ -20,7 +20,7 @@ const esc = (s) => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','
 
 // Obtem nomes, tiers, valores e disponibilidade da conta e das regras atuais.
 // Não sorteia nem modifica o save. Ações continuam no delegador do Refúgio.
-export function renderVitrineAdventurer({ pool, progresso, saldoGratis, verCapa, capa, invocacaoTutorial = false }) {
+export function renderVitrineAdventurer({ pool, progresso, saldoGratis, verCapa, capa, invocacaoTutorial = false, mostrarChances = false }) {
   const livres = Math.max(0, Number(saldoGratis) || 0);
   const disponiveis = livres + Math.max(0, Number(progresso.tickets) || 0);
   const retratos = T5_BANNER.flatMap((especie) => {
@@ -40,7 +40,7 @@ export function renderVitrineAdventurer({ pool, progresso, saldoGratis, verCapa,
   return `<section class="adv-vitrine" aria-label="Banner Permanente Adventurer">
     <div class="adv-palco">
       <header><div><span class="adv-chapeu">Banner Permanente</span><h3>Adventurer</h3></div>
-        <button type="button" class="btn-sec" data-inv-capa="1" aria-pressed="${verCapa}">${verCapa ? 'Ver elenco' : 'Ver capa'}</button></header>
+        <span style="display:flex;gap:6px"><button type="button" class="btn-sec" data-inv-chances-permanente="1" aria-pressed="${mostrarChances}">${mostrarChances ? 'Ocultar chances' : 'Chances'}</button><button type="button" class="btn-sec" data-inv-capa="1" aria-pressed="${verCapa}">${verCapa ? 'Ver elenco' : 'Ver capa'}</button></span></header>
       ${verCapa ? `<img class="adv-capa" alt="Capa do Banner Permanente Adventurer" src="${esc(capa)}">` : `<ul class="adv-elenco" aria-label="Destaques do Permanente">${retratos}</ul>`}
     </div>
     <div class="adv-controles">
@@ -48,12 +48,12 @@ export function renderVitrineAdventurer({ pool, progresso, saldoGratis, verCapa,
         <div><span class="adv-chapeu">Primeira vitória · Mini 1-1</span><h4>10 invocações de presente</h4></div>
         <button type="button" class="btn-pri" data-invocar="10" data-invocar-premio="11" ${setaTutorial()}>Invocar ×10 grátis</button>
       </section>` : ''}
-      <section class="adv-painel" aria-label="Chances e garantias">
+      ${mostrarChances ? `<section class="adv-painel" aria-label="Chances e garantias">
         <span class="adv-chapeu">Regras do Permanente</span>
         <h4>Chances por invocação</h4><ul class="adv-chances">${rows}</ul>
         <div class="adv-garantias" aria-label="Invocações restantes até a garantia">${garantias}<span class="adv-chip">Total: <b>${fmt(progresso.pulls || 0)}</b></span></div>
         <p class="adv-brilhante" data-inv-chance-brilhante>✦ Brilhante: ${esc(rotuloChanceBrilhanteBanner())}</p>
-      </section>
+      </section>` : ''}
       ${invocacaoTutorial ? '' : `<section class="adv-painel adv-compra" aria-label="Tickets permanentes"><div>
         <span class="adv-chapeu">Ticket permanente</span><h4>${fmt(CATALOGO_BANNERS.permanente.custoUnitario)} diamantes por ticket</h4>
         <p>Escolha de 1 a 10 na compra.</p></div><button type="button" class="btn-sec" data-inv-comprar-ticket="1">Comprar tickets</button>

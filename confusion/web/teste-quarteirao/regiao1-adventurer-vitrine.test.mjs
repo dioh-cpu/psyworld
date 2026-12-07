@@ -5,7 +5,7 @@ import { poolBanner, GARANTIAS_BANNER, CHANCES_BANNER_PERMANENTE_PCT, T5_BANNER 
 
 const render = (override = {}) => renderVitrineAdventurer({
   pool: poolBanner(), progresso: { tickets: 0 }, saldoGratis: 0,
-  verCapa: false, capa: 'old.webp', ...override,
+  verCapa: false, capa: 'old.webp', mostrarChances: true, ...override,
 });
 
 test('vitrine usa os T5 e as chances permanentes atuais sem mudar a seleção', () => {
@@ -17,6 +17,17 @@ test('vitrine usa os T5 e as chances permanentes atuais sem mudar a seleção', 
   assert.match(html, /0,3%/);
   for (const [i, garantia] of Object.values(GARANTIAS_BANNER).entries()) assert.ok(html.includes(`T${i+3} em até <b>${garantia}</b>`));
   assert.match(html, /100 diamantes por ticket/);
+});
+
+test('aba Chances do permanente: sem ela o painel some, mas os 3 T5 continuam', () => {
+  const com = render({ mostrarChances: true });
+  assert.match(com, /data-inv-chances-permanente="1" aria-pressed="true"/);
+  assert.match(com, /Lendária · T5<\/span><i[^>]*><\/i><strong>5%<\/strong>/);
+  const sem = render({ mostrarChances: false });
+  assert.match(sem, /data-inv-chances-permanente="1" aria-pressed="false"/);
+  assert.doesNotMatch(sem, /Chances e garantias/);
+  assert.doesNotMatch(sem, /Lendária · T5<\/span>/);
+  assert.equal((sem.match(/class="adv-card"/g) || []).length, T5_BANNER.length);
 });
 
 test('compra, capa e invocação mantêm os nomes de ações e a disponibilidade', () => {

@@ -16,6 +16,19 @@ export const ABERTURA_BANNER_NEBULIMPERATRIZ = {
   limiteMs: 11500,
 };
 
+// Vídeo das 4 habilidades da Nebulimperatriz, feito pelo Cláudio (9:16,
+// 1080×1920, 30,6 s, esquete 3D). A VERSÃO FINAL vem do João (melhora no
+// Gemini) e o binário entra por upload, fora do git — enquanto o arquivo não
+// existe no repo, tocarAberturaBanner resolve 'erro' e o botão mostra o aviso.
+// NÃO usar o concat nebulimperatriz-4-habilidades.mp4 (55 s, 16:9); só fallback.
+export const HABILIDADES_BANNER_NEBULIMPERATRIZ = {
+  clip: new URL('../../../assets/confusion/interface/eventos/semanais/nebulimperatriz/abertura/nebulimperatriz-4-habilidades.mp4', import.meta.url).href,
+  rotulo: 'Habilidades da Nebulimperatriz',
+  duracaoMs: 30600,
+  saidaMs: 600,
+  limiteMs: 32000, // trava de segurança: se o vídeo travar, o banner aparece mesmo assim
+};
+
 // Decide se a abertura toca ao abrir o modal.
 export function deveTocarAbertura({ aba, liberado, jaVista, rapido = false }) {
   return aba === 0 && Boolean(liberado) && !jaVista && !rapido;
