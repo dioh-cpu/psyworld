@@ -9,12 +9,47 @@ import { validateSave } from '../../../api/_lib/confusion-save-lib.js';
 
 const novo = (quests = {}) => ({ quests, desbloqueios: {}, recompensas: { gold: 0, diamantes: 0 }, idle: { equipe: [{ especie: 'Noctarn', nivel: 20, xp: 0, raridade: 3, forma: 'natural', uid: 'o0' }] } });
 const rngSeq = (...v) => { let i = 0; return () => v[i++ % v.length]; };
-test('tickets: 1 por missão de história, só na primeira conclusão; banner adiciona Onírico', () => {
-  const s = novo({ q_pegadas: 'concluida', q_sec_canteiro: 'concluida' });
+test('tickets: 2 por capítulo da Mini (caps 1–10) e 1 nos caps 11–12, só na primeira conclusão; banner adiciona Onírico (N390)', () => {
+  const s = novo();
+  s.idle.campanhaMini = { capitulosConcluidos: { 1: true, 2: true } };
   R.expDe(s).gratis = { saldo: 0, dia: 1e9 }; // sem as grátis diárias: testa só os tickets
-  assert.equal(R.concederTickets(s), 1); assert.equal(R.concederTickets(s), 0); assert.equal(R.expDe(s).tickets, 1);
-  const r = R.invocar(s, rngSeq(0.1, 0.1)); assert.ok(r.ok); assert.equal(s.idle.equipe.length, 2); assert.equal(R.expDe(s).tickets, 0);
+  assert.equal(R.concederTickets(s), 4); assert.equal(R.concederTickets(s), 0); assert.equal(R.expDe(s).tickets, 4);
+  const r = R.invocar(s, rngSeq(0.1, 0.1)); assert.ok(r.ok); assert.equal(s.idle.equipe.length, 2); assert.equal(R.expDe(s).tickets, 3);
+  assert.ok(R.invocar(s, rngSeq(0.1, 0.1)).ok); assert.ok(R.invocar(s, rngSeq(0.1, 0.1)).ok); assert.ok(R.invocar(s, rngSeq(0.1, 0.1)).ok);
+  assert.equal(R.expDe(s).tickets, 0);
   assert.equal(R.invocar(s).ok, false);
+});
+test('tickets da Mini: 12 capítulos pagam 22 no total; caps 11–12 pagam 1 cada (N390)', () => {
+  const todos = novo();
+  const concluidos = {};
+  for (let c = 1; c <= 12; c++) concluidos[c] = true;
+  todos.idle.campanhaMini = { capitulosConcluidos: concluidos };
+  assert.equal(R.concederTickets(todos), 22);
+  assert.equal(R.expDe(todos).tickets, 22);
+  const so11 = novo();
+  so11.idle.campanhaMini = { capitulosConcluidos: { 11: true } };
+  assert.equal(R.concederTickets(so11), 1);
+  const so12 = novo();
+  so12.idle.campanhaMini = { capitulosConcluidos: { 12: true } };
+  assert.equal(R.concederTickets(so12), 1);
+  const dez = novo();
+  const dezConcluidos = {};
+  for (let c = 1; c <= 10; c++) dezConcluidos[c] = true;
+  dez.idle.campanhaMini = { capitulosConcluidos: dezConcluidos };
+  assert.equal(R.concederTickets(dez), 20);
+});
+test('tickets da Mini: save legado só com a fase final vencida paga; banner abre com o 1º ticket (N390)', () => {
+  const s = novo();
+  s.idle.campanhaMini = { fases: { '1-10': { vencida: true } } }; // sem o marcador capitulosConcluidos
+  assert.equal(R.aberto(s, 'banner'), false);
+  assert.equal(R.concederTickets(s), 2);
+  assert.equal(R.aberto(s, 'banner'), true);
+  assert.equal(R.concederTickets(s), 0); // não paga de novo
+});
+test('tickets da Mini: missões de história concluídas não pagam mais tickets (N390)', () => {
+  const s = novo({ q_pegadas: 'concluida', q_sec_canteiro: 'concluida', q_boss_e: 'concluida' });
+  assert.equal(R.concederTickets(s), 0);
+  assert.equal(R.expDe(s).tickets, 0);
 });
 test('guilda: aceitar → buscar → entregar uma vez; libera Fazenda e Oficina em sequência', () => {
   const s = novo(); const f = R.fabEstado(s);
