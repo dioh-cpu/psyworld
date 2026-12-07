@@ -54,7 +54,6 @@ export const TORRES_CFG = {
   marcoTicketsEvento: 3,
   ticketsDiariosLimite: 10,
   precoTicketDiamantes: 100,
-  xpMaxFracaoCampanha: 0.10,
   custoPoPorFragmento: 5,
   fragmentosParaArma: 10,
   diaMs: 86_400_000,
@@ -489,7 +488,7 @@ export function concluirAndarTorreElemental(save, torreId, andar, resultado = { 
   if (bloqueio) return bloqueio;
   if (!andarTorreElementalDesbloqueado(save, torreId, andar)) return { ok: false, motivo: 'Andar ainda bloqueado.' };
   const t = torresDe(save);
-  if (batalhaId && t.batalhasPagas[batalhaId]) return { ok: true, jaPago: true, venceu: false, premios: {} };
+  if (batalhaId && t.batalhasPagas[batalhaId]) return { ok: true, jaPago: true, venceu: Boolean(resultado?.venceu || resultado?.fim === 'vitoria'), premios: {} };
 
   const venceu = Boolean(resultado?.venceu || resultado?.fim === 'vitoria');
   if (!venceu) {
@@ -656,10 +655,13 @@ export function concluirAndarTorreUnica(save, torreId, andar, resultado = { venc
   if (!venceu) {
     return { ok: true, jaPago: false, venceu: false, premios: { xpFormacao: 0 } };
   }
-  ingressosTorreUnica.delete(save);
+  // (N212) Validar o limite diário ANTES de apagar o ingresso: uma vitória
+  // descartada pelo limite não pode queimar a tentativa — a mesma batalhaId
+  // precisa poder ser concluída de novo (com ticket ou no dia seguinte).
   if (!entrada.gastouTicket && !podeFazerTorreUnicaHoje(save, torreId, andar, agoraMs)) {
     return { ok: false, limiteDiario: true, motivo: 'Andar já concluído hoje (use 1 Ticket da torre para repetir).' };
   }
+  ingressosTorreUnica.delete(save);
 
   const xpBase = xpAndarTorre(andar);
 

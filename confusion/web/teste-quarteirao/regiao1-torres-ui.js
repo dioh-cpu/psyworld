@@ -379,14 +379,13 @@ export function tratarCliqueTorres(d, { save, salvar, mostrarToast, render, tela
         const res = concluirAndarTorreElemental(save, tid, andarNum, resumo || { venceu: Boolean(venceu) }, { batalhaId: ini.batalhaId });
         if (res.fugiu) { render(); return; }
         if (!res.ok) { mostrarToast(res.motivo || 'Não foi possível registrar o resultado.'); render(); return; }
-        if (res.jaPago) return;
         const xpParticipantes = medirXpDaBatalha(save, antesXp);
         salvar();
         if (res.venceu) st.andarEl = Math.min(TORRES_CFG.maxAndaresElemental, andarNum + 1);
         render();
         mostrarResultadoBatalha({
           titulo: res.venceu ? `🏆 ${ini.torre.nome} · Andar ${andarNum}` : `💀 Derrota no Andar ${andarNum}`,
-          subtitulo: res.primeiraVitoria ? 'Primeira vitória neste andar!' : ini.torre.nome,
+          subtitulo: res.jaPago ? (res.venceu ? 'Vitória já registrada — sem prêmios.' : 'Resultado já registrado — sem prêmios.') : (res.primeiraVitoria ? 'Primeira vitória neste andar!' : ini.torre.nome),
           venceu: Boolean(res.venceu),
           save,
           premios: res.premios,
