@@ -276,8 +276,6 @@ test('Refúgio cinematográfico e Invocação: preservam recursos e usam as vitr
     'assets/confusion/interface/invocacao-v1/elenco/abyssar.webp',
     'assets/confusion/interface/invocacao-v1/elenco/tatuveludo.webp',
     'assets/confusion/interface/feedback-rodada/eventos/banner-halloween.png',
-    'assets/confusion/interface/feedback-rodada/eventos/banner-mensal.png',
-    'assets/confusion/interface/feedback-rodada/eventos/banner-quinzenal.png',
     'assets/confusion/interface/feedback-rodada/eventos/banner-semanal.png',
   ];
   for (const rel of assetsEsperados) {
@@ -299,8 +297,19 @@ test('Refúgio cinematográfico e Invocação: preservam recursos e usam as vitr
 });
 
 test('Invocação não exibe edições aposentadas e o prêmio usa a vitrine atual', () => {
+  const ROOT = path.resolve(DIR, '../../..');
   const exp = fs.readFileSync(path.join(DIR, 'regiao1-expansao.js'), 'utf8');
   assert.doesNotMatch(exp, /data-cadencia-banner="(?:quinzenal|mensal)"|T5 previsto:|Mensal · Passe/);
+  for (const cadencia of ['quinzenal', 'mensal']) {
+    for (const rel of [
+      `feedback-rodada/eventos/banner-${cadencia}.png`,
+      `invocacao-v1/capas/${cadencia}.webp`,
+      `invocacao-v1/miniaturas/${cadencia}.webp`,
+    ]) {
+      assert.equal(fs.existsSync(path.join(ROOT, 'assets/confusion/interface', rel)), false, `Arte de banner aposentado: ${rel}`);
+    }
+    assert.equal(fs.existsSync(path.join(ROOT, 'assets/confusion/interface/invocacao-v1/tickets', cadencia + '.png')), true);
+  }
   assert.match(exp, /inv-adventurer-tutorial/);
   assert.match(exp, /renderVitrineAdventurer\(\{[^}]+invocacaoTutorial/);
 });
