@@ -621,11 +621,18 @@ export function tratarCliqueReliquias(d, { save, salvar, mostrarToast, render, s
   if (d.relPresetSave) {
     const r = salvarPredefinicaoReliquias(save, d.relPresetSave, 'padrao');
     if (r.ok) { salvar(); mostrarToast('💾 Predefinição salva!'); render(); }
+    else mostrarToast(r.motivo || 'Nenhuma relíquia equipada para salvar.');
     return true;
   }
   if (d.relPresetLoad) {
     const r = aplicarPredefinicaoReliquias(save, d.relPresetLoad, 'padrao');
     if (r.ok) { salvar(); mostrarToast('📥 Predefinição aplicada!'); render(); }
+    else if (r.equipadas?.length) {
+      salvar();
+      const total = r.equipadas.length + (r.falhas?.length || 0);
+      mostrarToast(`📥 Predefinição aplicada parcialmente: ${r.equipadas.length} de ${total} relíquia(s) equipada(s).`);
+      render();
+    }
     else mostrarToast(r.motivo || 'Nenhuma predefinição salva.');
     return true;
   }

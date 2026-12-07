@@ -1,4 +1,4 @@
-import { gerarReliquia, ouroInvestidoReforcoReliquia } from './regiao1-reliquias-regras.js';
+import { gerarReliquia, limparPredefinicoesDeReliquias, ouroInvestidoReforcoReliquia } from './regiao1-reliquias-regras.js';
 
 export const RECEITAS_FUSAO_RELIQUIAS = Object.freeze({
   comum: Object.freeze({ raridade: 'incomum', quantidade: 5, chance: 1, moedas: 20 }),
@@ -56,6 +56,7 @@ export function fundirReliquias(save, ids, { rng = Math.random } = {}) {
   if (saldo < receita.moedas) return falha(`Moedas de calabouço insuficientes: ${saldo.toLocaleString('pt-BR')}/${receita.moedas.toLocaleString('pt-BR')}.`);
   const restantes = r.bolsa.filter(it => !escolhidas.has(it.id));
   const ouroDevolvido = ouroADevolverNaFusao(itens);
+  limparPredefinicoesDeReliquias(r, ids);
   if (receita.chance < 1 && rng() >= receita.chance) {
     r.bolsa.splice(0, r.bolsa.length, ...restantes);
     liquidarFusao(save, saldo, receita.moedas, ouroDevolvido);

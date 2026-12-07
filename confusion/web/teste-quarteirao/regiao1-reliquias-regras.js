@@ -461,6 +461,7 @@ export function desmontarReliquia(save, relId) {
   const ouroGanho = (OURO_DESMONTE_BASE[rel.raridade] || 40) + (rel.reforco || 0) * 5;
   save.recompensas ||= { gold: 0, diamantes: 0, xp: 0 };
   r.bolsa.splice(idx, 1);
+  limparPredefinicoesDeReliquias(r, [relId]);
   save.recompensas.gold = (Number(save.recompensas.gold) || 0) + ouroGanho;
   return { ok: true, ouroGanho, removida: rel };
 }
@@ -551,9 +552,23 @@ export function desequiparTodasReliquias(save, uid) {
   return { ok: true, uid, quantidade };
 }
 
+export function limparPredefinicoesDeReliquias(r, ids) {
+  const alvos = new Set(ids);
+  for (const presets of Object.values(r?.predefinicoes || {})) {
+    for (const slots of Object.values(presets || {})) {
+      for (const parte of Object.keys(slots || {})) {
+        if (alvos.has(slots[parte])) delete slots[parte];
+      }
+    }
+  }
+}
+
 export function salvarPredefinicaoReliquias(save, uid, nome = 'padrao') {
   const r = reliquiasDe(save);
   const slots = r.equipadas[uid] || {};
+  if (!Object.values(slots).some(Boolean)) {
+    return { ok: false, motivo: 'Nenhuma relíquia equipada para salvar.' };
+  }
   (r.predefinicoes[uid] ||= {})[nome] = { ...slots };
   return { ok: true, uid, nome, slots: { ...slots } };
 }
@@ -563,12 +578,25 @@ export function aplicarPredefinicaoReliquias(save, uid, nome = 'padrao') {
   const preset = r.predefinicoes[uid]?.[nome];
   if (!preset) return { ok: false, motivo: 'Predefinição não encontrada.' };
   const equipadas = [];
+  const falhas = [];
   for (const parte of Object.keys(PARTES_RELIQUIA)) {
     const id = preset[parte];
     if (id) {
       const res = equiparReliquia(save, uid, id);
       if (res.ok) equipadas.push(id);
+      else falhas.push({ parte, id, motivo: res.motivo || 'Não foi possível equipar.' });
     }
+  }
+  if (!equipadas.length && !falhas.length) {
+    return { ok: false, motivo: 'Predefinição vazia.', equipadas: [] };
+  }
+  if (falhas.length) {
+    return {
+      ok: false,
+      motivo: `${falhas.length} relíquia(s) não puderam ser equipadas.`,
+      equipadas,
+      falhas,
+    };
   }
   return { ok: true, equipadas };
 }
