@@ -130,12 +130,12 @@ test('C. Loja Temática: tabela completa, Ovos T4/T5 limite 1 por conta e ticket
   }
   const s = saveTeste();
   hwDe(s).doces = 5000;
-  assert.equal(comprarLoja(s, 'ouro_50k').ok, true);
+  assert.equal(comprarLoja(s, 'ouro_50k', {}, { confirmado: true }).ok, true);
   assert.equal(s.recompensas.gold, 50000);
-  assert.equal(comprarLoja(s, 'ovo_t4').ok, true);
-  assert.equal(comprarLoja(s, 'ovo_t4').limiteConta, true);
-  assert.equal(comprarLoja(s, 'ovo_t5').ok, true);
-  assert.equal(comprarLoja(s, 'ovo_t5').limiteConta, true);
+  assert.equal(comprarLoja(s, 'ovo_t4', {}, { confirmado: true }).ok, true);
+  assert.equal(comprarLoja(s, 'ovo_t4', {}, { confirmado: true }).limiteConta, true);
+  assert.equal(comprarLoja(s, 'ovo_t5', {}, { confirmado: true }).ok, true);
+  assert.equal(comprarLoja(s, 'ovo_t5', {}, { confirmado: true }).limiteConta, true);
 });
 
 test('D. Banners: Permanente 1000💎/10 + 10 grátis/dia; Semanal 2000💎/10, sazonal 2500💎/10 e cadências antigas fora do HUD', () => {

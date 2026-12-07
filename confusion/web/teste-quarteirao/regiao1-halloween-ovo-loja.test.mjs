@@ -14,7 +14,7 @@ const novo = (doces = 3000) => {
 test('ovos comprados usam a fila da Mochila e chocam espécies sazonais do tier cadastrado', () => {
   const save = novo();
   for (const [tier, especie] of [[1, 'Abobrisco'], [2, 'Velalume'], [4, 'Vitrarco'], [5, 'Abyssar']]) {
-    assert.equal(comprarLoja(save, `ovo_t${tier}`, {}, { agoraMs: 123 }).ok, true);
+    assert.equal(comprarLoja(save, `ovo_t${tier}`, {}, { agoraMs: 123, confirmado: true }).ok, true);
     const r = chocarPrimeiroOvo(save);
     assert.equal(r.ok, true);
     assert.equal(r.ovo.obtidoEm, 123);
@@ -33,9 +33,9 @@ test('ovos comprados usam a fila da Mochila e chocam espécies sazonais do tier 
 
 test('saldo insuficiente e limite de compra continuam sem prêmio ou nova cobrança', () => {
   const save = novo(2000);
-  assert.equal(comprarLoja(save, 'ovo_t5').ok, true);
-  assert.equal(comprarLoja(save, 'ovo_t5').limiteConta, true);
-  assert.equal(comprarLoja(save, 'ovo_t4').ok, false);
+  assert.equal(comprarLoja(save, 'ovo_t5', {}, { confirmado: true }).ok, true);
+  assert.equal(comprarLoja(save, 'ovo_t5', {}, { confirmado: true }).limiteConta, true);
+  assert.equal(comprarLoja(save, 'ovo_t4', {}, { confirmado: true }).ok, false);
   assert.equal(save.idle.hw.doces, 400);
   assert.equal(save.idle.hw.loja.ovo_t5, 1);
   assert.equal(save.idle.mochila.ovos.length, 1);

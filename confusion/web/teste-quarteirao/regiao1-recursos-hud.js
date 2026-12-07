@@ -23,6 +23,7 @@ export function sincronizarSaldosENiveisHud(save, raiz = document) {
   const valores = {
     ouro: fmt.format(saldo(save?.recompensas?.gold)),
     diamante: fmt.format(saldo(save?.recompensas?.diamantes)),
+    doce: fmt.format(saldo(save?.idle?.hw?.doces)),
   };
   for (const no of raiz.querySelectorAll('[data-cw-saldo]')) {
     const valor = valores[no.dataset.cwSaldo];
@@ -39,9 +40,10 @@ export function sincronizarSaldosENiveisHud(save, raiz = document) {
 export function renderRecursosHud(save) {
   const { invocacao, torres } = saldosTicketsHud(save);
   const linhas = (pares) => pares.map(([nome,n]) => `<div><dt>${esc(nome)}</dt><dd>${fmt.format(n)}</dd></div>`).join('');
-  const moeda = (nome, chave, quantidade) => `<span class="modal-rec-pill" title="${nome}"><img class="kit-rec-ico" src="${icone(chave)}" alt="${nome}"> <span data-cw-saldo="${chave}">${fmt.format(saldo(quantidade))}</span></span>`;
+  const moeda = (nome, chave, quantidade, iconeSrc) => `<span class="modal-rec-pill" title="${nome}"><img class="kit-rec-ico" src="${iconeSrc || icone(chave)}" alt="${nome}"> <span data-cw-saldo="${chave}">${fmt.format(saldo(quantidade))}</span></span>`;
   return `${moeda('Ouro', 'ouro', save?.recompensas?.gold)}
     ${moeda('Diamantes', 'diamante', save?.recompensas?.diamantes)}
+    ${moeda('Doces de Halloween', 'doce', save?.idle?.hw?.doces, '../../../assets/confusion/interface/eventos/halloween/itens/doce.webp')}
     <details class="cw-tickets-hud"><summary class="modal-rec-pill"><img class="kit-rec-ico" src="${icone('ticket')}" alt=""> Tickets <span aria-hidden="true">▾</span></summary>
       <div class="cw-tickets-painel" tabindex="0" aria-label="Saldos de tickets"><b>Tickets de invocação</b><dl>${linhas(invocacao)}</dl>
         ${torres.length ? `<b>Tickets de Torres</b><dl>${linhas(torres)}</dl>` : ''}</div>

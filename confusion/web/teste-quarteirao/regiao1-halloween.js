@@ -135,13 +135,15 @@ export function iniciarHalloween({ getSave, salvar, mostrarToast, abrirModal, fe
     #modal-hw .hw-item:hover .hw-item-card { transform: translateY(-2px); filter: brightness(1.08); }
     #modal-hw .hw-item-card .arte { position: absolute; left: 12%; right: 12%; top: 13%; height: 62%; width: 76%; object-fit: contain; filter: drop-shadow(0 6px 8px rgba(0,0,0,.7)); }
     #modal-hw .hw-item-card .moldura { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; pointer-events: none; }
-    #modal-hw .hw-item-card .nome { position: absolute; left: 14%; right: 14%; top: 82.5%; height: 11.5%; display: flex; align-items: center; justify-content: center; text-align: center; font-size: clamp(9px, 1.15vw, 11px); line-height: 1.05; font-weight: 700; color: #fff3e0; text-shadow: 0 1px 2px #000; overflow: hidden; }
+    #modal-hw .hw-item-card .nome { position: absolute; left: 14%; right: 14%; top: 80%; height: 15%; display: flex; align-items: center; justify-content: center; text-align: center; font-size: clamp(9px, 1.15vw, 11px); line-height: 1.05; font-weight: 700; color: #fff3e0; text-shadow: 0 1px 2px #000; overflow: hidden; }
     #modal-hw .hw-item-card .selo { position: absolute; left: 14%; top: 10.4%; transform: translate(-50%, -50%); width: 21%; aspect-ratio: 1; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: clamp(7px, .9vw, 9.5px); letter-spacing: -.02em; font-weight: 900; color: #ffe7c2; background: radial-gradient(#4c1d63, #24092f); text-shadow: 0 1px 2px #000; }
     #modal-hw .hw-item-card .limite { position: absolute; right: 9%; top: 6%; background: rgba(20,8,28,.88); border: 1px solid #d4a24c88; border-radius: 6px; padding: 1px 5px; font-size: 9.5px; font-weight: 700; color: #fcd9a8; }
     #modal-hw .hw-item.esgotado .hw-item-card { filter: grayscale(.85) brightness(.6); }
     #modal-hw .hw-item-comprar { width: 100%; display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-height: 30px; padding: 3px 6px; border-radius: 8px; border: 1px solid #f0b35a; background: linear-gradient(#c2410c, #7c2d12); color: #fff7ed; font-weight: 800; font-size: 13px; cursor: pointer; box-shadow: 0 2px 0 #3b1307, 0 0 10px rgba(251,146,60,.35); }
     #modal-hw .hw-item-comprar img { width: 18px; height: 18px; object-fit: contain; }
     #modal-hw .hw-item-comprar:disabled { background: linear-gradient(#4a3550, #2c1d33); border-color: #6b4f73; color: #c9b8cf; box-shadow: none; cursor: not-allowed; }
+    #modal-hw .hw-item-comprar.confirmando { background: linear-gradient(#15803d, #14532d); border-color: #4ade80; box-shadow: 0 2px 0 #052e16, 0 0 10px rgba(74,222,128,.45); }
+    #modal-hw .hw-item-cancelar { width: 100%; min-height: 26px; padding: 2px 6px; border-radius: 8px; border: 1px solid #6b4f73; background: #2c1d33; color: #e7d6ee; font-weight: 700; font-size: 12px; cursor: pointer; }
     @media (orientation: landscape) and (max-height: 500px) { #modal-hw .hw-loja-topo { height: 92px; padding: 6px 9px; } #modal-hw .hw-loja-grade { grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); } }
     @media (max-width: 420px) { #modal-hw .hw-loja-grade { grid-template-columns: repeat(3, minmax(0, 1fr)); justify-content: stretch; gap: 8px 5px; } #modal-hw .hw-loja-topo { height: 118px; } #modal-hw .hw-item-comprar { font-size: 11.5px; min-height: 28px; } }
     #modal-hw .hw-galeria-pintada {
@@ -311,14 +313,17 @@ export function iniciarHalloween({ getSave, salvar, mostrarToast, abrirModal, fe
     const card = (it) => {
       const diamante = it.moeda === 'diamantes', saldo = diamante ? diamantes : h.doces;
       const comprados = Number(h.loja[it.id]) || 0, hoje = h.lojaDiaria?.[it.id]?.dia === dia ? h.lojaDiaria[it.id].qtd : 0;
-      const esgotado = (it.limiteConta && comprados >= it.limiteConta) || (it.limiteDiario && hoje >= it.limiteDiario);
+      const jaTem = it.tipo === 'cosmetico' && Boolean(h.cosmeticos?.[it.id]);
+      const esgotado = (it.limiteConta && comprados >= it.limiteConta) || (it.limiteDiario && hoje >= it.limiteDiario) || jaTem;
+      const confirmando = confirmar === it.id;
       const selo = it.tier ? `T${it.tier}` : it.tipo === 'buff' ? `+${it.bonusPct}%` : it.tipo === 'pocao' ? 'XP' : it.qtd >= 1000 ? `${it.qtd / 1000}k` : '';
       const limite = it.limiteConta ? `${comprados}/${it.limiteConta}` : it.limiteDiario ? `${hoje}/${it.limiteDiario} hoje` : '';
       const moedaIco = diamante ? '<span aria-hidden="true">💎</span>' : `<img src="../../../${ARTES_HW.doce}" alt="">`;
       const arte = arteItemLoja(it.id);
       return `<div class="hw-item${esgotado ? ' esgotado' : ''}" title="${esc(it.nome)}">
         <div class="hw-item-card" style="--glow:${GLOW[it.id] || '#fb923c44'}">${arte ? `<img class="arte" src="../../../${arte}" alt="" loading="lazy">` : ''}<img class="moldura" src="../../../${LOJA_VISUAL.card}" alt=""><span class="selo">${selo || '✦'}</span>${limite ? `<span class="limite">${limite}</span>` : ''}<span class="nome">${esc(LOJA_VISUAL.curto?.[it.id] || it.nome)}</span></div>
-        <button class="hw-item-comprar" data-loja="${it.id}" ${!esgotado && saldo >= it.custo ? '' : 'disabled'} aria-label="Comprar ${esc(it.nome)} por ${it.custo} ${diamante ? 'diamantes' : 'doces'}">${esgotado ? 'Esgotado' : `${moedaIco}${it.custo.toLocaleString('pt-BR')}`}</button>
+        <button class="hw-item-comprar${confirmando ? ' confirmando' : ''}" data-loja="${it.id}" ${!esgotado && saldo >= it.custo ? '' : 'disabled'} aria-label="${confirmando ? `Confirmar compra de ${esc(it.nome)} por ${it.custo} ${diamante ? 'diamantes' : 'doces'}` : `Comprar ${esc(it.nome)} por ${it.custo} ${diamante ? 'diamantes' : 'doces'}`}">${jaTem ? 'Comprado ✓' : esgotado ? 'Esgotado' : confirmando ? `✓ Confirmar ${moedaIco}${it.custo.toLocaleString('pt-BR')}` : `${moedaIco}${it.custo.toLocaleString('pt-BR')}`}</button>
+        ${confirmando ? `<button class="hw-item-cancelar" data-cancelar="1" aria-label="Cancelar compra">✕ Cancelar</button>` : ''}
       </div>`;
     };
     const porId = new Map(LOJA_TORRE.map((it) => [it.id, it])), usados = new Set();
@@ -447,7 +452,17 @@ export function iniciarHalloween({ getSave, salvar, mostrarToast, abrirModal, fe
       return;
     }
     if (d.entrar) { entrarAndar(dif, Number(d.entrar)); return; }
-    if (d.loja) { const r = H.comprarLoja(save(), d.loja, { acelerador: () => { save().idle.aceleradores = (save().idle.aceleradores || 0) + 1; }, materiais: () => { const st = save().idle.estrategia?.r1; if (st) { st.materiais.madeira = (st.materiais.madeira || 0) + 20; st.materiais.pedra = (st.materiais.pedra || 0) + 20; } } }); mostrarToast(r.ok ? `Comprado: ${r.item.nome}` : r.motivo, 2600); salvar(); if (r.ok && r.item?.moeda === 'diamantes') atualizarHud(); render(); return; }
+    if (d.loja) {
+      const aplicar = { acelerador: () => { save().idle.aceleradores = (save().idle.aceleradores || 0) + 1; }, materiais: () => { const st = save().idle.estrategia?.r1; if (st) { st.materiais.madeira = (st.materiais.madeira || 0) + 20; st.materiais.pedra = (st.materiais.pedra || 0) + 20; } } };
+      if (confirmar !== d.loja) {
+        const previa = H.comprarLoja(save(), d.loja, aplicar, { confirmado: false });
+        if (previa.precisaConfirmar) { confirmar = d.loja; render(); return; }
+        mostrarToast(previa.motivo, 2600); render(); return;
+      }
+      confirmar = null;
+      const r = H.comprarLoja(save(), d.loja, aplicar, { confirmado: true });
+      mostrarToast(r.ok ? `Comprado: ${r.item.nome}` : r.motivo, 2600); salvar(); if (r.ok && r.item?.moeda === 'diamantes') atualizarHud(); render(); return;
+    }
   });
 
   // poções fabricadas na Oficina dos Reinos vão para a mochila

@@ -219,3 +219,26 @@ test('Hora do Terror (e o Pânico dela) só existe no kit do Abyssar', async () 
   assert.deepEqual([...comTerror], ['Abyssar']);
   assert.equal(Object.values(HB.LINHA_DO_KIT).includes('Abyssar'), false, 'nenhuma espécie herda o kit do Abyssar');
 });
+
+// N359: a loja pede confirmação antes de cobrar; sem confirmar, nada muda.
+test('Loja pede confirmação antes de cobrar; sem confirmar nada muda', () => {
+  const s = novo(); const h = H.hwDe(s); h.doces = 500;
+  const previa = H.comprarLoja(s, 'moldura_evento', {}, { confirmado: false });
+  assert.equal(previa.ok, false); assert.equal(previa.precisaConfirmar, true);
+  assert.match(previa.motivo, /Moldura temática do evento/); assert.match(previa.motivo, /100/);
+  assert.equal(h.doces, 500); assert.equal(h.cosmeticos, undefined); assert.equal(h.loja.moldura_evento, undefined);
+  const r = H.comprarLoja(s, 'moldura_evento', {}, { confirmado: true });
+  assert.equal(r.ok, true); assert.equal(h.doces, 400); assert.equal(h.cosmeticos.moldura_evento, true); assert.equal(h.loja.moldura_evento, 1);
+});
+
+// N359: cosmético é único por conta — comprar de novo não cobra nem entrega nada.
+test('Cosmético comprado não compra de novo nem com confirmação; repetível continua comprável', () => {
+  const s = novo(); const h = H.hwDe(s); h.doces = 500;
+  assert.ok(H.comprarLoja(s, 'icone_evento', {}, { confirmado: true }).ok);
+  const deNovo = H.comprarLoja(s, 'icone_evento', {}, { confirmado: true });
+  assert.equal(deNovo.ok, false); assert.match(deNovo.motivo, /já possui/i);
+  assert.equal(h.doces, 400); assert.equal(h.loja.icone_evento, 1);
+  assert.ok(H.comprarLoja(s, 'buff_xp_20', {}, { confirmado: true }).ok);
+  assert.ok(H.comprarLoja(s, 'buff_xp_20', {}, { confirmado: true }).ok);
+  assert.equal(h.doces, 300); assert.equal(h.loja.buff_xp_20, 2);
+});
