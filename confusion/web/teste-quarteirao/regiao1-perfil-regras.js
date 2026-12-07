@@ -77,7 +77,7 @@ export function iconePerfilDesbloqueado(save, iconeId, agora = Date.now()) {
   if (save?.idle?.colecao?.icones?.includes(def.id)) return true;
   if (def.fonte === 'padrao') return true;
   if (def.id === 'icone-campeao-cap1') return capituloMiniConcluido(save, 1);
-  if (def.id === 'icone-halloween') return Boolean(save?.idle?.hw && Object.keys(save.idle.hw.invocacoes || {}).length > 0 || (save?.idle?.hw?.totalInvocacoes || 0) > 0);
+  if (def.id === 'icone-halloween') return Boolean((save?.idle?.hw?.total || 0) > 0 || Object.keys(save?.idle?.hw?.invocacoes || {}).length > 0 || (save?.idle?.hw?.totalInvocacoes || 0) > 0);
   if (def.fonte === 'passe-dinossauros') {
     const info = infoPasse(save, agora);
     const p = passeDe(save, agora);

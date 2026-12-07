@@ -20,6 +20,7 @@ import {
   ICONES_PERFIL_CATALOGO,
   equiparMolduraPerfil,
   equiparIconePerfil,
+  iconePerfilDesbloqueado,
   desbloquearMolduraPerfil,
   desbloquearIconePerfil,
   listarMoldurasPerfil,
@@ -172,4 +173,30 @@ test('tickets antigos do Passe são transferidos uma única vez para a carteira 
   assert.equal(hwDe(save).tickets, 8);
   assert.equal(save.idle.exp.ticketsEvento, undefined);
   assert.equal(hwDe(JSON.parse(JSON.stringify(save))).tickets, 8);
+});
+
+test('Selo de Halloween (N4): invocar no banner de Halloween desbloqueia o ícone de perfil', async () => {
+  const { hwDe, invocarHW } = await import('./regiao1-halloween-regras.js');
+
+  // Save novo, sem nenhuma participação no Halloween: ícone travado.
+  const s = novoSave();
+  assert.equal(iconePerfilDesbloqueado(s, 'icone-halloween'), false);
+  assert.equal(equiparIconePerfil(s, 'icone-halloween').bloqueado, true);
+
+  // O contador que o Halloween escreve é hw.total (invocarHW, regiao1-halloween-regras.js:115).
+  // Os campos antigos hw.invocacoes / hw.totalInvocacoes nunca são escritos.
+  s.idle.hw = { total: 3 };
+  assert.equal(iconePerfilDesbloqueado(s, 'icone-halloween'), true);
+  assert.equal(equiparIconePerfil(s, 'icone-halloween').ok, true);
+
+  // Fluxo real: cap. 8 da Mini concluído + 1 ticket -> invocar -> sincronizar -> ícone livre.
+  const s2 = novoSave();
+  s2.idle.campanhaMini = { capitulosConcluidos: { 8: true } };
+  hwDe(s2).tickets = 1;
+  const r = invocarHW(s2, 1, () => 0.5);
+  assert.equal(r.ok, true);
+  assert.equal(hwDe(s2).total, 1);
+  sincronizarDesbloqueiosPerfil(s2);
+  assert.equal(iconePerfilDesbloqueado(s2, 'icone-halloween'), true);
+  assert.equal(equiparIconePerfil(s2, 'icone-halloween').ok, true);
 });
