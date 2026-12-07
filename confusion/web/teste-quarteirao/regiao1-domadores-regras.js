@@ -184,7 +184,7 @@ export const CATALOGO_DOMADORES = [
         elemento: 'aco',
         efeitos: [{ id: 'ataque_alto', turnos: 2 }, { id: 'veloz', turnos: 2 }],
         arte: 'assets/confusion/interface/personagens/oito-laminas/sincronia-telecinetica.webp',
-        desc: 'Impulsiona ataque e velocidade dos 4 Oníricos por 2 turnos.',
+        desc: 'Eleva o ataque e a velocidade do Onírico mais forte por 2 turnos.',
       },
       {
         id: 'tempestade_oito_laminas',

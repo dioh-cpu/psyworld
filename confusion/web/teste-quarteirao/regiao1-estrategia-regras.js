@@ -240,7 +240,7 @@ export function criarBatalha(aliados, inimigos, { ativos = LIMITE_ALIADOS, domad
   const estatisticas = Object.fromEntries(emCampoA.map((u) => [u.id, { id: u.id, nome: u.especie, dano: 0, cura: 0, escudo: 0, danoHp: 0, hpRecuperado: 0, escudoAbsorvido: 0 }]));
   const shiniesReais = [...inimigos.slice(0, vagas + 2), ...ondas.flatMap((o) => o.slice(0, vagas))]
     .filter((u) => u.brilhanteReal === true && u.especieOvoBrilhante);
-  return { aliados: emCampoA, inimigos: emCampoI, ...(campanhaMini ? { campanhaMini: true, ...(atributosDomadorMini?.atk ? { atkDomadorMini: atributosDomadorMini.atk } : {}) } : {}), esperaI: inimigos.slice(vagas, vagas + 2), rodada: 1, maxRodadas: Math.max(1, Math.floor(Number(maxRodadas) || LIMITE_RODADAS_BATALHA)), fila: [], log: [], shiniesReais, fim: null, motivoFim: null, ordem: [...emCampoA, ...emCampoI], turnos: 0, estatisticas, ...(domador ? { domador: prepararDomador(domador) } : {}), onda: endless?.inicio || 1, totalOndas: 1 + ondas.length, ...(endless ? { endless, ondasVencidas: 0 } : {}), ondasRestantes: ondas.map((o) => o.slice(0, vagas)) };
+  return { aliados: emCampoA, inimigos: emCampoI, ...(campanhaMini ? { campanhaMini: true, ...(atributosDomadorMini?.atk ? { atkDomadorMini: atributosDomadorMini.atk } : {}) } : {}), esperaI: inimigos.slice(vagas, vagas + 2), rodada: 1, maxRodadas: Math.max(1, Math.floor(Number(maxRodadas) || LIMITE_RODADAS_BATALHA)), fila: [], log: [], shiniesReais, fim: null, motivoFim: null, ordem: [...emCampoA, ...emCampoI], turnos: 0, estatisticas, ...(domador ? { domador: prepararDomador(domador, emCampoA) } : {}), onda: endless?.inicio || 1, totalOndas: 1 + ondas.length, ...(endless ? { endless, ondasVencidas: 0 } : {}), ondasRestantes: ondas.map((o) => o.slice(0, vagas)) };
 }
 function registrarEstatistica(b, fonteId, chave, valor) {
   const stat = b.estatisticas?.[fonteId];
@@ -487,7 +487,7 @@ function dano(b, u, alvo, mult, rng, opc = {}) {
   const el = multiplicadorElementalDeCombate(u, alvo, opc.elemento);
   let base = (efetivo(u, 'atk') + (opc.atkElemental || 0)) * mult * el * (0.9 + rng() * 0.2);
   // O dano extra e a rolagem por impacto permanecem os mesmos.
-  const bonusCritico = (u.equip?.critico || 0) + (u.efeitos?.panico?.critico || 0);
+  const bonusCritico = (u.equip?.critico || 0) + (u.efeitos?.panico?.critico || 0) + (u.criticoDomador || 0);
   const critico = b.campanhaMini ? chanceCriticoCampanhaMini(u.classe, bonusCritico) : Math.min(1, bonusCritico);
   if (critico && rng() < critico) { base *= 1.5 + (u.equip?.danoCritico || 0); if (opc.info) opc.info.critico = true; }
   const reduz = efetivo(alvo, 'def') * (alvo.defendendo ? 1.1 : 0.55) * (1 - (opc.ignorarDef || 0));
@@ -505,10 +505,24 @@ function posDano(b, a, perdido, rr, evento) {
 // Domador: 5º aliado fora do campo (não ocupa vaga, não é alvo, não recebe dano). Sem barra: cada habilidade tem a própria
 // recarga, que já começa contando na entrada da batalha e desce 1 por rodada. Age logo após um turno aliado quando alguma está
 // pronta (prioridade Suprema → Técnica → Golpe). Gera b.eventoDomador para a tela tocar.
-export const DOMADOR_BALANCO = { dano: 0.2, apoio: 0.4, turnosBuff: 1 };
-function prepararDomador(d) {
+export const DOMADOR_BALANCO = { dano: 0.2, apoio: 0.4 };
+function prepararDomador(d, aliados = []) {
   d.recargas = (d.habilidades || []).map((h) => Math.max(1, h.cd || 1));
-  d.recargasMax = [...d.recargas]; atualizarBarraDomador(d); return d;
+  d.recargasMax = [...d.recargas]; atualizarBarraDomador(d);
+  // N58: a passiva do Domador ativo (a ficha de batalha já a carrega) nunca era
+  // aplicada — só aparecia na UI. Aplica aos aliados em campo na entrada da batalha.
+  const p = d.passiva || {};
+  if (p.vidaPct || p.ataquePct || p.defesaPct || p.critico) {
+    for (const a of aliados) {
+      if (!a || a.hp <= 0) continue;
+      if (p.vidaPct) { a.hpMax = Math.round(a.hpMax * (1 + p.vidaPct)); a.hp = Math.min(a.hpMax, Math.round(a.hp * (1 + p.vidaPct))); }
+      if (p.ataquePct) a.atk = Math.round(a.atk * (1 + p.ataquePct));
+      if (p.defesaPct) a.def = Math.round(a.def * (1 + p.defesaPct));
+      if (p.critico) a.criticoDomador = (a.criticoDomador || 0) + p.critico;
+    }
+    d.passivaAplicada = { vidaPct: p.vidaPct || 0, ataquePct: p.ataquePct || 0, defesaPct: p.defesaPct || 0, critico: p.critico || 0 };
+  }
+  return d;
 }
 function atualizarBarraDomador(d) { // HUD: progresso até a próxima habilidade ficar pronta
   const i = d.recargas.reduce((m, c, k) => (c < d.recargas[m] ? k : m), 0);
@@ -518,7 +532,12 @@ function tickDomador(b) { const d = b.domador; if (!d) return; d.recargas = d.re
 function agirDomador(b, rng) {
   if (b.fim || !vivos(b.aliados).length) return;
   const d = b.domador, idx = [2, 1, 0].find((i) => d.habilidades?.[i] && d.recargas[i] === 0); if (idx == null) return;
-  const hab = d.habilidades[idx]; d.recargas[idx] = d.recargasMax[idx] = Math.max(1, hab.cd || 1); d.acoesFeitas = (d.acoesFeitas || 0) + 1; atualizarBarraDomador(d);
+  const hab = d.habilidades[idx];
+  // N154: não consumir a recarga se a habilidade de dano não teria alvo — na virada
+  // de onda a onda anterior já acabou (sem inimigos vivos) e verificarFim ainda não
+  // rodou; sem a guarda a recarga sumia e a nova onda começava com ela em recarga.
+  if (hab.tipo === 'dano' && !vivos(b.inimigos).length) return;
+  d.recargas[idx] = d.recargasMax[idx] = Math.max(1, hab.cd || 1); d.acoesFeitas = (d.acoesFeitas || 0) + 1; atualizarBarraDomador(d);
   const acao = { domadorId: d.id, nomeDomador: d.nome, indiceHabilidade: idx, habilidade: hab, atk: d.stats?.atk || 50, poderApoio: d.stats?.poderApoio || 1 };
   const h = acao.habilidade, poder = acao.poderApoio || 1, ev = { tipo: 'domador', domador: acao.domadorId, nome: acao.nomeDomador, hab: h, idx: acao.indiceHabilidade, alvos: [] };
   // Força relativa ao time (não a um valor fixo): o golpe usa a média de ataque dos aliados vivos × DOMADOR_BALANCO.dano
@@ -544,7 +563,7 @@ function agirDomador(b, rng) {
       if (h.cura) { const c = Math.min(a.hpMax - a.hp, Math.round(a.hpMax * h.cura * poder * DOMADOR_BALANCO.apoio)); a.hp += c; rr.valor = c; }
       for (const e of h.efeitos || []) {
         if (e.id === 'escudo') { (a.efeitos ||= {}).escudo = { turnos: e.turnos || 2, valor: Math.round(a.hpMax * (e.pct || 0.1) * poder * DOMADOR_BALANCO.apoio), fonte: fonte.id }; rr.efeitos.push('escudo'); }
-        else { const ok = aplicarEfeito(a, fonte, { ...e, turnos: Math.min(e.turnos || 2, DOMADOR_BALANCO.turnosBuff), chance: a === focoBuff ? e.chance : 0 }, rng); if (ok) rr.efeitos.push(ok); }
+        else { const ok = aplicarEfeito(a, fonte, { ...e, chance: a === focoBuff ? e.chance : 0 }, rng); if (ok) rr.efeitos.push(ok); }
       }
       ev.alvos.push(rr);
     }
@@ -696,7 +715,8 @@ export function executar(b, acao, rng) {
     for (const e of hab?.efeitosSi || []) aplicarEfeito(u, u, e, rng);
     const esc = armaDe(u, idx, 'escudo_proprio'); if (esc && u.hp > 0) { const valorEscudo = Math.round(u.hpMax * esc.valor * (1 + (u.equip?.bonusCura || 0) + (u.curaMutacao || 0))); u.efeitos.escudo = { turnos: 3, valor: valorEscudo, fonte: u.id }; registrarEstatistica(b, u.id, 'escudo', valorEscudo); ev.escudoProprio = true; }
     // Enxame: fica sobre o time alvo e causa dano em todos no começo de cada rodada seguinte, com chance de veneno
-    if (hab?.enxame) { const id = `enx${b.turnos}_${u.id}`; (b.campos ||= []).push({ id, lado: u.lado === 'a' ? 'i' : 'a', fonte: u.id, turnos: hab.enxame.turnos, mult: hab.enxame.mult, elemento: hab.elemento, chance: hab.enxame.chance, nome: hab.nome }); ev.enxame = { id, lado: u.lado === 'a' ? 'i' : 'a' }; }
+    // N103: sem a guarda, um atacante derrubado no meio da habilidade (ex.: por contra-ataque) ainda deixava o campo.
+    if (hab?.enxame && u.hp > 0) { const id = `enx${b.turnos}_${u.id}`; (b.campos ||= []).push({ id, lado: u.lado === 'a' ? 'i' : 'a', fonte: u.id, turnos: hab.enxame.turnos, mult: hab.enxame.mult, elemento: hab.elemento, chance: hab.enxame.chance, nome: hab.nome }); ev.enxame = { id, lado: u.lado === 'a' ? 'i' : 'a' }; }
     ev.alvo = ev.alvos[0]?.id || principal.id; ev.valor = ev.alvos[0]?.valor || 0; ev.morreu = ev.alvos[0]?.morreu;
     b.log.push(`${u.especie} ${hab ? `usou ${hab.nome} em` : 'atacou'} ${ev.alvos.length > 1 ? `${ev.alvos.length} golpes` : principal.especie} (−${ev.alvos.map((x) => x.valor).join('/−')})${ev.alvos.some((x) => x.morreu) ? ' e derrotou' : ''}${ev.roubo ? `, roubando ${ev.roubo} de vida` : ''}.`);
     if (ev.alvos.some((x) => x.efeitos.length)) b.log.push(`Efeitos: ${ev.alvos.flatMap((x) => x.efeitos).map((id) => EFEITOS[id].nome).join(', ')}.`);
