@@ -94,10 +94,17 @@ test('fusão: T5 e Shiny têm sorteios independentes, com fronteiras exatas e cu
   }
 });
 
-test('fusão: quatro T5 não garantem T5; espécie repetida de elemento sem pool ainda pode sofrer mutação', () => {
+test('fusão: quatro T5 não entram mais (alto-r16); espécie repetida de elemento sem pool ainda pode sofrer mutação', () => {
   const s = novoSave();
-  const ingredientes = [0, 1, 2, 3].map((i) => copia('Solarin', 5, i));
+  const t5 = [0, 1, 2, 3].map((i) => copia('Solarin', 5, i));
   s.recompensas.gold = 200000;
+  s.idle.equipe.push(...t5);
+  const bloqueado = fundir(s, t5.map((m) => m.uid), () => assert.fail('T5 bloqueado não deve sortear'), 1);
+  assert.equal(bloqueado.ok, false);
+  assert.match(bloqueado.motivo, /T5/);
+  assert.equal(s.recompensas.gold, 200000);
+  const ingredientes = [0, 1, 2, 3].map((i) => copia('Solarin', 4, i + 10));
+  s.recompensas.gold = 100000;
   s.idle.equipe.push(...ingredientes);
   const r = fundir(s, ingredientes.map((m) => m.uid), seq(0.02, 0.5, 0.0099, 0.05));
   assert.deepEqual([r.ok, r.onirico.especie, r.onirico.tier, r.mutacao, r.shiny], [true, 'Solarin', 4, 'corrupcao', true]);
@@ -129,6 +136,56 @@ test('fusão: bloqueia formação ativa, inicial, estrelas acima de 1 e exclusiv
   assert.match(motivoBloqueioIngrediente(s, { ...s.idle.equipe[0] }), /inicial|formação/);
   s.idle.formacao = [livre.uid, null, null, null];
   assert.match(motivoBloqueioIngrediente(s, livre), /formação/);
+});
+
+test('fusão (alto-r16): cópias T5 não entram — 4× T5 devolveriam T4 pagando 200.000 ouro', () => {
+  const s = novoSave();
+  const t5 = [0, 1, 2, 3].map((i) => copia('Solarin', 5, i));
+  s.recompensas.gold = 200000;
+  s.idle.equipe.push(...t5);
+  assert.match(motivoBloqueioIngrediente(s, t5[0]), /T5/);
+  assert.match(motivoBloqueioIngrediente(s, t5[0], { porRaca: true }), /T5/);
+  const antes = structuredClone(s);
+  const r = fundir(s, t5.map((m) => m.uid), () => assert.fail('T5 bloqueado não deve sortear'), 1);
+  assert.equal(r.ok, false);
+  assert.match(r.motivo, /T5/);
+  assert.deepEqual(s, antes);
+  // Caso misto por elemento (1× T5 + 3× T1) também trava no ingrediente T5.
+  assert.match(motivoBloqueioIngrediente(s, copia('Hortinha', 5, 10)), /T5/);
+});
+
+test('fusão (N344): cópia evoluída (formaFase > 1) não entra como ingrediente', () => {
+  const s = novoSave();
+  assert.match(motivoBloqueioIngrediente(s, copia('Mentinho', 4, 0, { formaFase: 3 })), /evoluída/);
+  assert.match(motivoBloqueioIngrediente(s, copia('Mentinho', 4, 1, { formaFase: 2 })), /evoluída/);
+  assert.equal(motivoBloqueioIngrediente(s, copia('Mentinho', 4, 2, { formaFase: 1 })), null);
+  assert.equal(motivoBloqueioIngrediente(s, copia('Mentinho', 4, 3)), null);
+});
+
+test('fusão (N356): cópia Brilhante (shiny) não entra como ingrediente', () => {
+  const s = novoSave();
+  assert.match(motivoBloqueioIngrediente(s, copia('Mentinho', 4, 0, { shiny: true })), /Brilhante/);
+  assert.match(motivoBloqueioIngrediente(s, copia('Mentinho', 4, 1, { brilhante: true })), /Brilhante/);
+  assert.equal(motivoBloqueioIngrediente(s, copia('Mentinho', 4, 2)), null);
+});
+
+test('fusão (N366): fusão por raça de dinossauros devolve espécies novas do catálogo', () => {
+  const ing = ['Tiranox', 'Tricerax', 'Veloxar', 'Pteronox'].map((n, i) => copia(n, 5, i));
+  const base = candidatosFusao('dinossauro', 4, ing, { porRaca: true });
+  assert.ok(base.length > 4);
+  assert.ok(base.every((n) => !ing.some((m) => m.especie === n)));
+  const t5 = candidatosFusao('dinossauro', 5, ing, { porRaca: true });
+  assert.deepEqual(t5, ['Dracotiran']);
+  // Fim a fim com 4× T4 distintos: o resultado é uma espécie nova da raça, T4.
+  const s = novoSave();
+  const quatro = ['Pirolofo', 'Marissauro', 'Espinomar', 'Frondodoco'].map((n, i) => copia(n, 4, i));
+  s.recompensas.gold = 100000;
+  s.idle.equipe.push(...quatro);
+  const r = fundir(s, quatro.map((m) => m.uid), seq(0.5, 0, 0.5), 1, { porRaca: true });
+  assert.equal(r.ok, true);
+  assert.equal(r.raca, 'dinossauro');
+  assert.equal(r.onirico.tier, 4);
+  assert.ok(!quatro.some((m) => m.especie === r.onirico.especie));
 });
 
 test('Torre de Estrelas: 5 torres de 20 andares, T4 após cap. 1, T5 após cap. 8, limite diário de vitórias', () => {

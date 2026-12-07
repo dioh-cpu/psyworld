@@ -2,8 +2,9 @@
 import { poolBanner, formacaoDe } from './regiao1-exp-regras.js';
 import { ELEMENTO_DA_ESPECIE, ESPECIES } from '../species.js';
 import { tierDe, estrelasDe } from './regiao1-progressao.js';
-import { MUTACAO_CFG, rolarMutacao, aplicarMutacao, mutacaoDe, sortearShiny } from './regiao1-mutacao-regras.js';
+import { MUTACAO_CFG, rolarMutacao, aplicarMutacao, mutacaoDe, sortearShiny, ehShiny } from './regiao1-mutacao-regras.js';
 import { racaDaEspecie } from './regiao1-racas.js';
+import { CATALOGO_DINOSSAUROS } from './regiao1-dinossauros-dados.js';
 import { avancarDiariaPasse } from './regiao1-torre-estrelas-regras.js';
 
 export const FUSAO_CFG = {
@@ -23,10 +24,13 @@ export function ehExclusivoEvento(m) {
 export function motivoBloqueioIngrediente(save, m, { porRaca = false } = {}) {
   if (!m) return 'Onírico inválido.';
   if (tierDe(m) > 5) return 'T6 não entra na fusão.';
+  if (tierDe(m) === 5) return 'Cópias T5 não entram na fusão: quatro T5 devolveriam um T4.';
   if (porRaca && !racaDaEspecie(m.especie)) return 'Raça ainda não catalogada.';
   if (m.inicial || String(m.origem || '').startsWith('inicial')) return 'O Onírico inicial não entra na fusão.';
   if (ehExclusivoEvento(m)) return 'Oníricos de Halloween e do Passe não entram na fusão.';
   if (estrelasDe(m) > 1) return 'Cópias com estrelas acima de 1★ não entram na fusão.';
+  if (Number(m.formaFase) > 1) return 'Cópias evoluídas (F2/F3) não entram na fusão: a evolução se perderia.';
+  if (ehShiny(m)) return 'Cópias Brilhantes (Shiny) não entram na fusão.';
   const formacao = save?.idle ? formacaoDe(save.idle) : [];
   if (m.uid && formacao.includes(m.uid)) return 'Tire o Onírico da formação ativa antes de fundir.';
   return null;
@@ -58,7 +62,12 @@ export function candidatosFusao(categoria, tier, ingredientes, { porRaca = false
   const pool = poolBanner().filter((p) => porRaca
     ? racaDaEspecie(p.especie) === categoria
     : [p.elemento, p.elementoSecundario, ...elementosFusao(p.especie)].includes(categoria));
-  const doTier = pool.filter((p) => p.tier === tier);
+  // Por raça, o Permanente não cobre todas as raças: sem o catálogo da raça o pool
+  // fica vazio e o fallback devolve só os próprios ingredientes (N366).
+  const poolRaca = porRaca && categoria === 'dinossauro'
+    ? [...pool, ...CATALOGO_DINOSSAUROS.map((d) => ({ especie: d.nome, tier: d.tierBase, elemento: d.elemento }))]
+    : pool;
+  const doTier = poolRaca.filter((p) => p.tier === tier);
   // Se o Permanente não tem aquele tier no elemento, o resultado ainda nasce no
   // tier sorteado, com espécie do elemento. Ingredientes são a última alternativa.
   const nomes = [...new Set(doTier.length ? doTier.map((p) => p.especie)

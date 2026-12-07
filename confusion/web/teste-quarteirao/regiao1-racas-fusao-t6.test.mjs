@@ -95,6 +95,17 @@ test('Lab normal confirma a fusão entre elementos e bloqueia ingredientes de ou
   assert.deepEqual(s.idle.equipe.map(m => m.uid), ['ativo','e','f','g','t6',st.fusUltimo.uid]);
 });
 
+test('quatro T5 por raça não entram na fusão (alto-r16)', () => {
+  const grupo = quatroDaFauna(5);
+  const s = saveGrupo(grupo);
+  assert.equal(temIngredientesFusao(s, emRacas), false);
+  const antes = structuredClone(s);
+  const r = fundir(s, grupo.map((m) => m.uid), () => assert.fail('T5 bloqueado não deve sortear'), 1, emRacas);
+  assert.equal(r.ok, false);
+  assert.match(r.motivo, /T5/);
+  assert.deepEqual(s, antes);
+});
+
 test('T6 exige uma cópia T6 desde 1★ e não gasta fragmentos nem ouro', () => {
   const s = saveCom(copia('Nebulimperatriz',6,'principal'), copia('Nebulimperatriz',5,'tier5'), copia('T6 diferente',6,'outra'));
   const antes = structuredClone(s);
@@ -163,7 +174,6 @@ test('apenas quatro T4 têm a rolagem T5 da mesma raça; Shiny continua independ
     [3, [0, 0], 3, true],
     [4, [0.019999, 0, 0], 5, true],
     [4, [0.02, 0, 0.01], 4, false],
-    [5, [0, 0], 4, true],
   ]) {
     const grupo = quatroDaFauna(tier);
     const s = saveGrupo(grupo);
