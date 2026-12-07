@@ -120,3 +120,15 @@ test('falha mítica consome peças e moedas, mas devolve ouro do reforço', () =
   assert.equal(s.idle.calaboucos.moedas,500);
   assert.equal(ids(s).length,0);
 });
+
+test('Fusão (N10): fundir peças limpa as referências penduradas na predefinição', () => {
+  const s = bolsa('comum', 6);
+  const sel = ids(s).slice(0, 5);
+  const sobrevivente = ids(s)[5];
+  s.idle.reliquias.predefinicoes = { f0: { padrao: { coroa: sel[0], anel: sobrevivente } } };
+  const r = fundirReliquias(s, sel, { rng: () => .1 });
+  assert.equal(r.ok, true);
+  assert.equal(r.sucesso, true);
+  assert.equal(s.idle.reliquias.predefinicoes.f0.padrao.coroa, undefined);
+  assert.equal(s.idle.reliquias.predefinicoes.f0.padrao.anel, sobrevivente);
+});

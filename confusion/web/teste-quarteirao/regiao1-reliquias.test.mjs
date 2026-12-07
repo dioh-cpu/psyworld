@@ -307,3 +307,42 @@ test('Arma Única: equipar noutra unidade da mesma linhagem des-equipa a anterio
   assert.equal(armasUnicasDe(s).equipadas.f1, undefined);
   assert.equal(armasUnicasDe(s).equipadas.f0, 'ignavor');
 });
+
+test('Predefinição de relíquias (N10): retorno verídico, salvar vazio não sobrescreve, desmontar limpa o preset', () => {
+  const s = novoSave();
+  s.recompensas.gold = 1_000;
+  const fogo = ['coroa', 'amuleto', 'anel', 'talisma'].map((parte) =>
+    concederReliquia(s, { parte, elemento: 'fogo', raridade: 'comum', conjunto: 'furia' }).reliquia);
+  fogo.forEach((r) => assert.equal(equiparReliquia(s, 'f0', r.id).ok, true));
+
+  // Salvar vazio não sobrescreve o preset bom nem cria preset novo.
+  assert.equal(salvarPredefinicaoReliquias(s, 'f0', 'chefes').ok, true);
+  assert.equal(desequiparTodasReliquias(s, 'f0').ok, true);
+  assert.equal(salvarPredefinicaoReliquias(s, 'f0', 'chefes').ok, false);
+  assert.deepEqual(Object.keys(reliquiasDe(s).predefinicoes.f0.chefes).sort(), ['amuleto', 'anel', 'coroa', 'talisma']);
+  assert.equal(salvarPredefinicaoReliquias(s, 'w0', 'padrao').ok, false);
+  assert.equal(reliquiasDe(s).predefinicoes.w0, undefined);
+
+  // Aplicar preset vazio retorna ok:false sem equipar nada.
+  reliquiasDe(s).predefinicoes.f0.vazia = {};
+  const vazia = aplicarPredefinicaoReliquias(s, 'f0', 'vazia');
+  assert.equal(vazia.ok, false);
+  assert.deepEqual(vazia.equipadas, []);
+
+  // Slot com relíquia inexistente falha com a lista de falhas; o resto equipa.
+  reliquiasDe(s).predefinicoes.f0.chefes.anel = 'rel_inexistente';
+  const parcial = aplicarPredefinicaoReliquias(s, 'f0', 'chefes');
+  assert.equal(parcial.ok, false);
+  assert.equal(parcial.equipadas.length, 3);
+  assert.equal(parcial.falhas.length, 1);
+  assert.equal(parcial.falhas[0].parte, 'anel');
+  assert.equal(parcial.falhas[0].id, 'rel_inexistente');
+
+  // Desmontar limpa a referência pendurada no preset; aplicar volta a dar ok:true.
+  reliquiasDe(s).predefinicoes.f0.chefes.anel = fogo[2].id;
+  assert.equal(desmontarReliquia(s, fogo[2].id).ok, true);
+  assert.equal(reliquiasDe(s).predefinicoes.f0.chefes.anel, undefined);
+  const reaplicada = aplicarPredefinicaoReliquias(s, 'f0', 'chefes');
+  assert.equal(reaplicada.ok, true);
+  assert.equal(reaplicada.equipadas.length, 3);
+});
