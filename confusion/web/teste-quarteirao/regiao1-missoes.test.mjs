@@ -695,3 +695,9 @@ test('resultado da missão mostra XP ganho, poção e ovo reais e ignora segundo
   assert.equal(save.idle.mochila.ovos.length, ovos);
   assert.equal(listarParalelasCapitulo(save, 1)[0].etapaAtual.id, 'b2');
 });
+
+test('N195: painel de Marcos mostra o botão Diário Região 1 com a campanha desligada', () => {
+  const s = novoSave();
+  const html = renderizarPainelMissoes(s, 0);
+  assert.match(html, /data-mis-abrir="diario"/);
+});

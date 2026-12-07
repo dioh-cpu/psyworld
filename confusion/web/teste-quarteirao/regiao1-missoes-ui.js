@@ -2,7 +2,6 @@ import { CSS_BAU_MINI, itensDoBau, mostrarBauMini, somarItensDoBau } from './reg
 import { capturarXpDaBatalha, medirXpDaBatalha } from './regiao1-resultado-xp.js';
 import { setaTutorial } from './regiao1-tutoriais-modos.js';
 import { fecharResultadoBatalha, mostrarResultadoBatalha } from './regiao1-resultado-ui.js';
-import { CAMPANHA_PRINCIPAL_ATIVA } from './regiao1-acesso-campanha.js';
 // Interface de Missões (Marcos por categoria + Paralelas dos 12 capítulos + atalhos para Diárias/Temporada e Diário R1)
 import {
   listarMarcos,
@@ -177,7 +176,7 @@ function renderMarcos(save) {
       <div>${feitos} de ${todos.length} resgatados · ${prontos.length} disponíveis</div>
       <progress max="${todos.length || 1}" value="${feitos}" aria-label="Marcos resgatados"></progress>
       </div><div class="mis-acoes"><button type="button" class="btn-sec" data-mis-abrir="diarias">Missões Diárias</button>
-      ${CAMPANHA_PRINCIPAL_ATIVA ? '<button type="button" class="btn-sec" data-mis-abrir="diario">Diário Região 1</button>' : ''}
+      <button type="button" class="btn-sec" data-mis-abrir="diario">Diário Região 1</button>
       <button type="button" class="btn-pri" data-mis-coletar-tudo="1" ${prontos.length ? '' : 'disabled'}>Coletar tudo (${prontos.length})</button></div></header>
     <div class="mis-proximo"><small>${prontos.length ? 'PRONTO PARA RESGATAR' : 'PRÓXIMO OBJETIVO'}</small>
       <strong>${proximo ? esc(proximo.titulo) : 'Todos os marcos foram resgatados'}</strong>
