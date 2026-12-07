@@ -10,6 +10,7 @@ import {
   embarcarNoTrem,
   serializarEstado,
   desserializarEstado,
+  sanitizarIdleProgressao,
 } from './regiao1-estado.js';
 
 test('Teleporte: C1 só libera missão após descobrir E8 ou D9, e menu só lista outros marcos ativos', () => {
@@ -137,4 +138,74 @@ test('Save/Load preserva descoberta, ativação de teleportes, quests e viagem d
   assert.equal(recarregado.tremLiberado, true);
   assert.equal(recarregado.viagemTremConcluida, true);
   assert.equal(recarregado.quests.q_primeira_partida, 'concluida');
+});
+
+test('Sanitizador (N275/N276/N355/N261/N264): blocos corrompidos do idle voltam a um formato válido', () => {
+  // N275 — codex.especies string vira mapa vazio; entradas válidas são preservadas
+  assert.deepEqual(
+    sanitizarIdleProgressao({ codex: { especies: 'corrompido' } }).codex,
+    { especies: {}, areasVisitadas: {}, bosses: {}, itens: {} },
+  );
+  const cx = sanitizarIdleProgressao({
+    codex: {
+      especies: { Brasinha: { visto: true, abates: '3', capturas: 1, obtido: true }, Fantasma: 'lixo' },
+      areasVisitadas: { C0: true },
+    },
+  }).codex;
+  assert.deepEqual(cx.especies.Brasinha, { visto: true, abates: 3, capturas: 1, obtido: true });
+  assert.equal('Fantasma' in cx.especies, false);
+  assert.deepEqual(cx.areasVisitadas, { C0: true });
+
+  // N276 — jogador não-objeto vira container válido; jogador válido é preservado
+  for (const ruim of ['corrompido', 42, ['x'], null]) {
+    const j = sanitizarIdleProgressao({ jogador: ruim }).jogador;
+    assert.equal(typeof j, 'object');
+    assert.deepEqual(j.atributos, { for: 0, vit: 0, men: 0, vin: 0, sor: 0 });
+  }
+  assert.equal(
+    sanitizarIdleProgressao({ jogador: { xp: 5, hp: 80, atributos: { for: 1, vit: 0, men: 0, vin: 0, sor: 0 } } }).jogador.xp,
+    5,
+  );
+
+  // N355 — banco string vira []; membros não-objeto são descartados
+  assert.deepEqual(sanitizarIdleProgressao({ banco: 'corrompido' }).banco, []);
+  assert.deepEqual(
+    sanitizarIdleProgressao({ banco: [{ uid: 'a', especie: 'X' }, null, 'str', 42] }).banco,
+    [{ uid: 'a', especie: 'X' }],
+  );
+
+  // N261 — derrotasPagas corrompido vira { ids: {}, ordem: [] }; válido é preservado
+  assert.deepEqual(
+    sanitizarIdleProgressao({ derrotasPagas: { ids: 'corrompido', ordem: 'x' } }).derrotasPagas,
+    { ids: {}, ordem: [] },
+  );
+  assert.deepEqual(
+    sanitizarIdleProgressao({ derrotasPagas: { ids: { a: true, b: 1, c: 0 }, ordem: ['a', 5, 'b'] } }).derrotasPagas,
+    { ids: { a: true, b: true }, ordem: ['a', 'b'] },
+  );
+
+  // N264 — ultimoTickMs corrompido vira 0; válido passa (floor + piso 0); ausente continua ausente
+  assert.equal(sanitizarIdleProgressao({ ultimoTickMs: 'corrompido' }).ultimoTickMs, 0);
+  assert.equal(sanitizarIdleProgressao({ ultimoTickMs: '123' }).ultimoTickMs, 123);
+  assert.equal(sanitizarIdleProgressao({ ultimoTickMs: -5 }).ultimoTickMs, 0);
+  assert.equal(sanitizarIdleProgressao({ ultimoTickMs: 123.9 }).ultimoTickMs, 123);
+  assert.equal('ultimoTickMs' in sanitizarIdleProgressao({}), false);
+});
+
+test('Save/Load com idle corrompido (N275/N276/N355/N261/N264): desserializar normaliza antes do boot', () => {
+  const rec = desserializarEstado(JSON.stringify({
+    idle: {
+      codex: { especies: 'corrompido' },
+      jogador: 'corrompido',
+      banco: 'corrompido',
+      derrotasPagas: { ids: 'corrompido', ordem: [] },
+      ultimoTickMs: 'corrompido',
+    },
+  }));
+  assert.deepEqual(rec.idle.codex.especies, {});
+  assert.equal(typeof rec.idle.jogador, 'object');
+  assert.deepEqual(rec.idle.jogador.atributos, { for: 0, vit: 0, men: 0, vin: 0, sor: 0 });
+  assert.deepEqual(rec.idle.banco, []);
+  assert.deepEqual(rec.idle.derrotasPagas, { ids: {}, ordem: [] });
+  assert.equal(rec.idle.ultimoTickMs, 0);
 });
