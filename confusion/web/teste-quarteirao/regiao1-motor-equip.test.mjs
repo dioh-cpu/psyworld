@@ -167,3 +167,23 @@ test('Campanha Mini: relíquia soma só uma vez, preserva multiplicador e não a
   assert.equal(golpeControlado({ ...base, rolagem: 0.1199, equip, campanhaMini: false }).evento.critico, true);
   assert.equal(golpeControlado({ ...base, rolagem: 0.14, equip, campanhaMini: false }).evento.critico, undefined);
 });
+
+for (const alvo of ['todos', 'aleatorio']) {
+  for (const letal of [true, false]) {
+    test(`Contra-ataque ${letal ? 'letal encerra' : 'não letal preserva'} o golpe ${alvo}`, () => {
+      const a = un('a', 'a'), i = un('i', 'i', { contraAtaque: 1 }), j = un('j', 'i');
+      a.kit[1] = { nome: 'Teste em área', tipo: 'dano', alvo, mult: 1, golpes: 2, maxAlvos: 2 };
+      a.hp = letal ? 1 : a.hpMax;
+      a.efeitos.panico = { turnos: 3 };
+      const b = M.criarBatalha([a], [i, j]);
+      b.fila = [a.id];
+      const hpAntes = j.hp;
+      M.executar(b, { tipo: 'habilidade', idx: 1 }, () => 0);
+      assert.equal(b.evento.contras?.[0]?.morreu, letal);
+      assert.equal(a.hp === 0, letal);
+      assert.deepEqual(b.evento.alvos.map((r) => r.id), letal ? ['i'] : ['i', 'j']);
+      assert.equal(j.hp === hpAntes, letal);
+      assert.equal(b.fim ?? null, letal ? 'derrota' : null);
+    });
+  }
+}
