@@ -336,6 +336,12 @@ export function concederReliquia(save, opts = {}) {
     return { ok: false, lotada: true, capacidade: r.capacidade, motivo: `Bolsa de relíquias lotada (${r.bolsa.length}/${r.capacidade}).` };
   }
   r.seq += 1;
+  // Guarda de id único (mesma dos irmãos fundirReliquias/invocarReliquiasOuro):
+  // seq dessincronizado (ex.: save importado) não pode cunhar id duplicado (N418).
+  if (!opts.id) {
+    const ocupadas = new Set(r.bolsa.map((x) => x?.id));
+    while (ocupadas.has(`rel_${r.seq}`)) r.seq += 1;
+  }
   const reliquia = gerarReliquia({ ...opts, id: opts.id || `rel_${r.seq}` });
   r.bolsa.push(reliquia);
   return { ok: true, reliquia };
@@ -525,14 +531,22 @@ export function equiparReliquia(save, uid, relId) {
   }
 
   const antigoDono = findEquippedOwner(r, relId);
-  if (antigoDono) delete r.equipadas[antigoDono.uid][antigoDono.parte];
+  // Transferência de outro Onírico passa a ser informada no retorno (N387;
+  // molde do resíduo do N1: equiparArmaUnica já devolve desequipadaDe).
+  let transferidaDe = null;
+  if (antigoDono) {
+    delete r.equipadas[antigoDono.uid][antigoDono.parte];
+    if (antigoDono.uid !== uid) {
+      transferidaDe = { uid: antigoDono.uid, parte: antigoDono.parte, especie: acharUnidade(save, antigoDono.uid)?.especie || null };
+    }
+  }
 
   const eq = (r.equipadas[uid] ||= {});
   eq[rel.parte] = rel.id;
 
   const ativos = conjuntosAtivosDoOnirico(save, uid);
   if (ativos.some((a) => a.pecas >= 4)) registrarMarco(save, 'reliquia_conjunto4', {});
-  return { ok: true, uid, parte: rel.parte, reliquia: rel, conjuntosAtivos: ativos };
+  return { ok: true, uid, parte: rel.parte, reliquia: rel, conjuntosAtivos: ativos, transferidaDe };
 }
 
 export function desequiparReliquia(save, uid, parte) {
@@ -542,14 +556,25 @@ export function desequiparReliquia(save, uid, parte) {
   return { ok: true, uid, parte };
 }
 
+export function desequiparArmaUnica(save, uid) {
+  const a = armasUnicasDe(save);
+  if (!a.equipadas?.[uid]) return { ok: false, motivo: 'Nenhuma Arma Única equipada.' };
+  const linhagem = a.equipadas[uid];
+  delete a.equipadas[uid];
+  return { ok: true, uid, linhagem };
+}
+
 export function desequiparTodasReliquias(save, uid) {
   if (!acharUnidade(save, uid)) return { ok: false, motivo: 'Onírico não encontrado.' };
   const r = reliquiasDe(save);
   const slots = r.equipadas[uid];
   const quantidade = Object.keys(PARTES_RELIQUIA).filter((parte) => Boolean(slots?.[parte])).length;
-  if (!quantidade) return { ok: false, motivo: 'Nenhuma relíquia equipada.' };
+  // "Desequipar tudo" abrange também o 5º espaço: a Arma Única (N395).
+  const armaUnica = armasUnicasDe(save).equipadas?.[uid] || null;
+  if (!quantidade && !armaUnica) return { ok: false, motivo: 'Nenhuma relíquia equipada.' };
   delete r.equipadas[uid];
-  return { ok: true, uid, quantidade };
+  if (armaUnica) desequiparArmaUnica(save, uid);
+  return { ok: true, uid, quantidade, armaUnica };
 }
 
 export function limparPredefinicoesDeReliquias(r, ids) {
@@ -577,18 +602,31 @@ export function aplicarPredefinicaoReliquias(save, uid, nome = 'padrao') {
   const r = reliquiasDe(save);
   const preset = r.predefinicoes[uid]?.[nome];
   if (!preset) return { ok: false, motivo: 'Predefinição não encontrada.' };
+  // Slots equipados que o preset não cobre são des-equipados (N270): aplicar o
+  // conjunto restaura o conjunto, sem deixar relíquias extras para trás.
+  // A Arma Única NÃO entra aqui: presets não a salvam/restauram (ver N395).
+  const desequipadas = [];
+  for (const parte of Object.keys(PARTES_RELIQUIA)) {
+    if (!preset[parte] && r.equipadas[uid]?.[parte]) {
+      delete r.equipadas[uid][parte];
+      desequipadas.push(parte);
+    }
+  }
   const equipadas = [];
   const falhas = [];
+  const transferencias = [];
   for (const parte of Object.keys(PARTES_RELIQUIA)) {
     const id = preset[parte];
     if (id) {
       const res = equiparReliquia(save, uid, id);
-      if (res.ok) equipadas.push(id);
-      else falhas.push({ parte, id, motivo: res.motivo || 'Não foi possível equipar.' });
+      if (res.ok) {
+        equipadas.push(id);
+        if (res.transferidaDe) transferencias.push(res.transferidaDe);
+      } else falhas.push({ parte, id, motivo: res.motivo || 'Não foi possível equipar.' });
     }
   }
   if (!equipadas.length && !falhas.length) {
-    return { ok: false, motivo: 'Predefinição vazia.', equipadas: [] };
+    return { ok: false, motivo: 'Predefinição vazia.', equipadas: [], desequipadas, transferencias };
   }
   if (falhas.length) {
     return {
@@ -596,9 +634,11 @@ export function aplicarPredefinicaoReliquias(save, uid, nome = 'padrao') {
       motivo: `${falhas.length} relíquia(s) não puderam ser equipadas.`,
       equipadas,
       falhas,
+      desequipadas,
+      transferencias,
     };
   }
-  return { ok: true, equipadas };
+  return { ok: true, equipadas, desequipadas, transferencias };
 }
 
 export function equiparReliquiasRecomendadas(save, uid, { priorizarConjunto = null } = {}) {
@@ -611,6 +651,7 @@ export function equiparReliquiasRecomendadas(save, uid, { priorizarConjunto = nu
   const disponiveis = filtrarReliquias(save, { elemento: el });
   const r = reliquiasDe(save);
   const equipadas = [];
+  const transferencias = [];
   for (const parte of Object.keys(PARTES_RELIQUIA)) {
     const cands = disponiveis.filter((x) => {
       if (x.parte !== parte) return false;
@@ -636,9 +677,12 @@ export function equiparReliquiasRecomendadas(save, uid, { priorizarConjunto = nu
         || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
     });
     const res = equiparReliquia(save, uid, cands[0].id);
-    if (res.ok) equipadas.push(cands[0]);
+    if (res.ok) {
+      equipadas.push(cands[0]);
+      if (res.transferidaDe) transferencias.push(res.transferidaDe);
+    }
   }
-  return { ok: true, equipadas, conjuntosAtivos: conjuntosAtivosDoOnirico(save, uid) };
+  return { ok: true, equipadas, transferencias, conjuntosAtivos: conjuntosAtivosDoOnirico(save, uid) };
 }
 
 // ---- Armas Únicas (5º espaço por linhagem, dados de efeito para o combate) ----
@@ -924,11 +968,6 @@ export function perfilCombateEquipamento(save, unidadeOuUid, statsBase = REF_STA
     ecoRecarga: e.ecoReducaoCdChance || 0,
     imunidadeTurnos: e.imunidadePrimeiroTurno ? 1 : 0,
     panicoContido: e.panicoContido ? { ...e.panicoContido } : null,
-    farmBonus: {
-      xpMult: e.xpMult || 0,
-      ouroMult: e.ouroMult || 0,
-      dropRaroExtra: e.dropRaroExtra || 0,
-    },
     armaUnica: res.armaUnica,
     conjuntosAtivos: res.conjuntosAtivos,
     ganhoPoderBruto: res.ganhoPoderBruto,

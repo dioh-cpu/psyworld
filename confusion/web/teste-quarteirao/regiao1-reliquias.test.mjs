@@ -18,6 +18,7 @@ import {
   filtrarReliquias,
   equiparReliquia,
   desequiparTodasReliquias,
+  desequiparArmaUnica,
   salvarPredefinicaoReliquias,
   aplicarPredefinicaoReliquias,
   equiparReliquiasRecomendadas,
@@ -25,6 +26,7 @@ import {
   reforcarArmaUnica,
   equiparArmaUnica,
   calcularBonusEquipamentoOnirico,
+  perfilCombateEquipamento,
 } from './regiao1-reliquias-regras.js';
 import { criarEstadoInicial, serializarEstado, desserializarEstado } from './regiao1-estado.js';
 import { garantirEstadoIdle } from './regiao1-idle.js';
@@ -276,7 +278,7 @@ test('Desequipar tudo limpa só o Onírico selecionado; mantém peças, reforço
 
   const bolsaAntes = structuredClone(reliquiasDe(s).bolsa);
   assert.equal(desequiparTodasReliquias(s, 'inexistente').ok, false);
-  assert.deepEqual(desequiparTodasReliquias(s, 'f0'), { ok: true, uid: 'f0', quantidade: 4 });
+  assert.deepEqual(desequiparTodasReliquias(s, 'f0'), { ok: true, uid: 'f0', quantidade: 4, armaUnica: null });
   assert.equal(desequiparTodasReliquias(s, 'f0').ok, false);
   assert.equal(reliquiasDe(s).equipadas.f0, undefined);
   assert.deepEqual(reliquiasDe(s).equipadas.w0, { coroa: agua.id });
@@ -357,4 +359,89 @@ test('Predefinição de relíquias (N10): retorno verídico, salvar vazio não s
   const reaplicada = aplicarPredefinicaoReliquias(s, 'f0', 'chefes');
   assert.equal(reaplicada.ok, true);
   assert.equal(reaplicada.equipadas.length, 3);
+});
+
+test('Lote Relíquias N9/N270/N387/N395/N418: farmBonus morto, preset des-equipa ausentes, transferência avisada, desequipar tudo inclui Arma Única, id único com seq dessincronizado', () => {
+  // N9 — perfilCombateEquipamento não devolve mais o campo morto farmBonus
+  const s9 = novoSave();
+  assert.equal('farmBonus' in perfilCombateEquipamento(s9, 'f0'), false);
+
+  // N418 — seq dessincronizado não cunha id duplicado (prova da rodada 114)
+  const s418 = novoSave();
+  const unica418 = concederReliquia(s418, { parte: 'coroa', elemento: 'fogo', raridade: 'comum' }).reliquia;
+  assert.equal(unica418.id, 'rel_1');
+  reliquiasDe(s418).bolsa[0].id = 'rel_2'; // bolsa=[rel_2], seq volta a 0
+  reliquiasDe(s418).seq = 0;
+  const segunda418 = concederReliquia(s418, { parte: 'amuleto', elemento: 'fogo', raridade: 'comum' });
+  assert.equal(segunda418.ok, true);
+  assert.notEqual(segunda418.reliquia.id, 'rel_2');
+  assert.equal(new Set(reliquiasDe(s418).bolsa.map((x) => x.id)).size, reliquiasDe(s418).bolsa.length);
+  // Caminho normal não muda: seq sincronizado cunha rel_{n+1}
+  const terceira418 = concederReliquia(s418, { parte: 'anel', elemento: 'fogo', raridade: 'comum' });
+  assert.equal(terceira418.reliquia.id, `rel_${reliquiasDe(s418).seq}`);
+
+  // N270 + N387 — preset parcial des-equipa os ausentes e avisa a transferência
+  const s270 = novoSave();
+  s270.idle.equipe.push({ uid: 'f1', especie: 'Brasinha', nivel: 100, xp: 0, tier: 4, estrelas: 5 });
+  const pecas270 = {};
+  for (const parte of ['coroa', 'amuleto', 'anel', 'talisma']) {
+    pecas270[parte] = concederReliquia(s270, { parte, elemento: 'fogo', raridade: 'lendaria', conjunto: 'furia' }).reliquia;
+    assert.equal(equiparReliquia(s270, 'f0', pecas270[parte].id).ok, true);
+  }
+  assert.equal(salvarPredefinicaoReliquias(s270, 'f0', 'chefes').ok, true);
+  // Preset parcial: só Coroa + Amuleto (Anel e Talismã ficam fora do preset)
+  delete reliquiasDe(s270).predefinicoes.f0.chefes.anel;
+  delete reliquiasDe(s270).predefinicoes.f0.chefes.talisma;
+  const aplicada270 = aplicarPredefinicaoReliquias(s270, 'f0', 'chefes');
+  assert.equal(aplicada270.ok, true);
+  assert.deepEqual([...aplicada270.desequipadas].sort(), ['anel', 'talisma']);
+  assert.deepEqual(Object.keys(reliquiasDe(s270).equipadas.f0).sort(), ['amuleto', 'coroa']);
+
+  // N387 — transferência manual devolve quem era o dono; via preset também
+  const manual387 = equiparReliquia(s270, 'f1', pecas270.coroa.id);
+  assert.equal(manual387.ok, true);
+  assert.equal(manual387.transferidaDe.uid, 'f0');
+  assert.equal(manual387.transferidaDe.parte, 'coroa');
+  assert.equal(manual387.transferidaDe.especie, 'Brasinha');
+  assert.equal(reliquiasDe(s270).equipadas.f0.coroa, undefined);
+  reliquiasDe(s270).predefinicoes.f0 = { padrao: { coroa: pecas270.coroa.id } };
+  const viaPreset387 = aplicarPredefinicaoReliquias(s270, 'f0', 'padrao');
+  assert.equal(viaPreset387.ok, true);
+  assert.equal(viaPreset387.transferencias.length, 1);
+  assert.equal(viaPreset387.transferencias[0].uid, 'f1');
+  assert.equal(reliquiasDe(s270).equipadas.f1.coroa, undefined);
+  // Sem transferência, o campo vem vazio (não undefined)
+  const semTransferencia387 = equiparReliquia(s270, 'f0', pecas270.amuleto.id);
+  assert.equal(semTransferencia387.transferidaDe, null);
+
+  // N395 — "Desequipar tudo" inclui a Arma Única; desequiparArmaUnica existe
+  const s395 = novoSave();
+  const criada395 = criarArmaUnica(s395, 'Brasinha');
+  assert.equal(criada395.ok, true);
+  assert.equal(equiparArmaUnica(s395, 'f0').ok, true);
+  const tudo395 = desequiparTodasReliquias(s395, 'f0');
+  assert.equal(tudo395.ok, true);
+  assert.equal(tudo395.quantidade, 0);
+  assert.equal(tudo395.armaUnica, 'ignavor');
+  assert.equal(armasUnicasDe(s395).equipadas.f0, undefined);
+  // Caso misto: 2 relíquias + Arma Única
+  const s395b = novoSave();
+  for (const parte of ['coroa', 'amuleto']) {
+    const rel = concederReliquia(s395b, { parte, elemento: 'fogo', raridade: 'lendaria', conjunto: 'furia' }).reliquia;
+    assert.equal(equiparReliquia(s395b, 'f0', rel.id).ok, true);
+  }
+  assert.equal(criarArmaUnica(s395b, 'Brasinha').ok, true);
+  assert.equal(equiparArmaUnica(s395b, 'f0').ok, true);
+  const tudo395b = desequiparTodasReliquias(s395b, 'f0');
+  assert.equal(tudo395b.ok, true);
+  assert.equal(tudo395b.quantidade, 2);
+  assert.equal(tudo395b.armaUnica, 'ignavor');
+  assert.equal(armasUnicasDe(s395b).equipadas.f0, undefined);
+  assert.equal(reliquiasDe(s395b).equipadas.f0, undefined);
+  // desequiparArmaUnica direto
+  assert.equal(equiparArmaUnica(s395b, 'f0').ok, true);
+  const soArma395 = desequiparArmaUnica(s395b, 'f0');
+  assert.equal(soArma395.ok, true);
+  assert.equal(soArma395.linhagem, 'ignavor');
+  assert.equal(desequiparArmaUnica(s395b, 'f0').ok, false);
 });
