@@ -1,0 +1,123 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { criarBatalha, criarUnidade, executar, resumoBatalha } from './regiao1-estrategia-regras.js';
+import { mostrarResultadoBatalha } from './regiao1-resultado-ui.js';
+
+// N52 — o gráfico de desempenho da tela de resultado é sempre zerado nas
+// batalhas do mapa (e na rápida de Halloween).
+// O fix tem duas pernas: (1) regiao1.js encaminha o resumo real do motor ao
+// mostrarResultadoBatalha do mapa; (2) o cartão compacto, numa batalha rápida
+// (sem batalha simulada, sem estatísticas reais), mostra a nota em vez do
+// gráfico zerado do fallback (mesmo texto do layout Mini).
+
+const u = (id, especie, lado = 'a') => criarUnidade({ id, especie, lado, nivel: 10 });
+const b = (time, inimigos) => criarBatalha(time, inimigos, { campanhaMini: true });
+const agir = (batalha, ator, acao, rng = () => .9) => {
+  batalha.fila = [ator.id];
+  batalha.iniciado = '';
+  executar(batalha, acao, rng);
+};
+
+// Mesmo stub de DOM do regiao1-vitoria-mini.test.mjs, com querySelector para
+// o ramo vitoriaMini (layout da Mini / Calabouço).
+globalThis.window = {};
+globalThis.document = {
+  getElementById: () => null,
+  createElement: () => ({
+    dataset: {}, addEventListener() {},
+    querySelector: () => ({ focus() {}, addEventListener() {}, getClientRects: () => [] }),
+    querySelectorAll: () => [],
+  }),
+  head: { appendChild() {} }, body: { appendChild() {} },
+};
+
+const saveComFormacao = () => ({
+  idle: {
+    equipe: [{ uid: 'a', especie: 'Brasinha', nivel: 5, xp: 0 }],
+    formacao: ['a', null, null, null],
+  },
+});
+
+// Batalha real do motor com dano registrado, como a do mapa.
+const resumoComDanoReal = () => {
+  const a = u('a0', 'Brasinha'), i = u('i0', 'Sementil', 'i'), j = u('i1', 'Sementil', 'i');
+  const jogo = b([a], [i, j]);
+  a.atk = 10000;
+  i.hp = 9;
+  i.efeitos.escudo = { turnos: 2, valor: 120 };
+  j.efeitos.invencivel = { turnos: 2 };
+  agir(jogo, a, { tipo: 'atacar', alvo: i.id });
+  return resumoBatalha(jogo);
+};
+
+test('N52: motor registra dano real no resumo da batalha', () => {
+  const resumo = resumoComDanoReal();
+  assert.equal(resumo.estatisticas.find((s) => s.id === 'a0').dano, 129);
+});
+
+test('N52: rápida de Halloween (cartão compacto) mostra a nota, não o gráfico zerado', () => {
+  // É exatamente a chamada de regiao1-halloween.js:446 — rapida, sem origem,
+  // sem estatisticas, com o save (a formação existe, então o fallback antigo
+  // desenhava o gráfico com zeros).
+  const { innerHTML } = mostrarResultadoBatalha({
+    titulo: '⚡ Torre de Halloween · Andar 1',
+    subtitulo: 'Batalha Rápida concluída · 1 ticket usado',
+    venceu: true, rapida: true, save: saveComFormacao(), premios: { doces: 5 },
+    rotuloVoltar: 'Voltar à Torre de Halloween',
+  });
+  assert.match(innerHTML, /A Batalha Rápida não simula golpes nem curas\./);
+  assert.match(innerHTML, /data-rb-sem-stats/);
+  assert.doesNotMatch(innerHTML, /Mais dano:/);
+  assert.doesNotMatch(innerHTML, /Desempenho da Batalha<\/div>\s*<div style="display:flex;gap:6px/);
+});
+
+test('N52: rápida de Calabouço (layout Mini) já mostra a nota sem estatísticas', () => {
+  // Extensão da rodada 57 desatualizada: o layout Mini já trata a rápida sem
+  // stats. Trava o comportamento para a rápida não voltar a zerar.
+  const { innerHTML } = mostrarResultadoBatalha({
+    titulo: '⚡ Calabouço · Nv.1',
+    subtitulo: 'Batalha rápida concluída',
+    venceu: true, rapida: true, origem: 'calabouco',
+    save: saveComFormacao(), premios: {},
+    rotuloVoltar: '🏰 Voltar',
+  });
+  assert.match(innerHTML, /A Batalha Rápida não simula golpes nem curas\./);
+  assert.match(innerHTML, /data-rb-sem-stats/);
+  assert.doesNotMatch(innerHTML, /Mais dano:/);
+});
+
+test('N52: estatísticas reais do resumo aparecem no gráfico (contrato do fix do mapa)', () => {
+  const resumo = resumoComDanoReal();
+  const { innerHTML } = mostrarResultadoBatalha({
+    titulo: '🏆 Vitória sobre Sementil',
+    subtitulo: 'C0 · Quarteirão',
+    venceu: true, save: saveComFormacao(),
+    estatisticas: resumo.estatisticas,
+    rotuloVoltar: 'Continuar',
+  });
+  assert.match(innerHTML, /⚔️ Mais dano: Brasinha \(129\)/);
+  assert.match(innerHTML, /width:100%/);
+  assert.doesNotMatch(innerHTML, /Mais dano: Brasinha \(0\)/);
+});
+
+test('N52: o resumo também é lido via op.resumo.estatisticas', () => {
+  const resumo = resumoComDanoReal();
+  const { innerHTML } = mostrarResultadoBatalha({
+    titulo: '🏆 Vitória sobre Sementil',
+    venceu: true, save: saveComFormacao(),
+    resumo: { estatisticas: resumo.estatisticas },
+    rotuloVoltar: 'Continuar',
+  });
+  assert.match(innerHTML, /⚔️ Mais dano: Brasinha \(129\)/);
+});
+
+test('N52: derrota no mapa com o resumo também mostra os números reais', () => {
+  const resumo = resumoComDanoReal();
+  const { innerHTML } = mostrarResultadoBatalha({
+    titulo: '💀 Derrota contra Sementil',
+    venceu: false, save: saveComFormacao(),
+    estatisticas: resumo.estatisticas,
+    rotuloVoltar: 'Recuar',
+  });
+  assert.match(innerHTML, /⚔️ Mais dano: Brasinha \(129\)/);
+});
