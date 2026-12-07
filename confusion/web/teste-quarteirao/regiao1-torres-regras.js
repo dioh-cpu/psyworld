@@ -493,7 +493,8 @@ export function concluirAndarTorreElemental(save, torreId, andar, resultado = { 
 
   const venceu = Boolean(resultado?.venceu || resultado?.fim === 'vitoria');
   if (!venceu) {
-    if (batalhaId) marcarBatalhaTorrePaga(t, batalhaId);
+    // Derrota não marca a batalha como paga (N2): a derrota não paga
+    // prêmio nenhum, então não há o que proteger contra duplo pagamento.
     return { ok: true, jaPago: false, venceu: false, premios: { xpFormacao: 0 } };
   }
 
@@ -649,15 +650,15 @@ export function concluirAndarTorreUnica(save, torreId, andar, resultado = { venc
   const t = torresDe(save);
   if (batalhaId && t.batalhasPagas[batalhaId]) return { ok: true, jaPago: true, venceu: false, premios: {} };
   if (!corresponde) return { ok: false, semIngresso: true, motivo: 'Inicie o andar antes de concluir a batalha.' };
+  // Derrota não consome o ingresso nem marca a batalha como paga (N2):
+  // a mesma tentativa pode ser concluída de novo sem pagar outra vez.
+  const venceu = Boolean(resultado?.venceu || resultado?.fim === 'vitoria');
+  if (!venceu) {
+    return { ok: true, jaPago: false, venceu: false, premios: { xpFormacao: 0 } };
+  }
   ingressosTorreUnica.delete(save);
   if (!entrada.gastouTicket && !podeFazerTorreUnicaHoje(save, torreId, andar, agoraMs)) {
     return { ok: false, limiteDiario: true, motivo: 'Andar já concluído hoje (use 1 Ticket da torre para repetir).' };
-  }
-
-  const venceu = Boolean(resultado?.venceu || resultado?.fim === 'vitoria');
-  if (!venceu) {
-    if (batalhaId) marcarBatalhaTorrePaga(t, batalhaId);
-    return { ok: true, jaPago: false, venceu: false, premios: { xpFormacao: 0 } };
   }
 
   const xpBase = xpAndarTorre(andar);

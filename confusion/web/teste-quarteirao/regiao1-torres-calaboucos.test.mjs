@@ -263,7 +263,15 @@ test('Derrota repetida nas Torres Elementais e Únicas não dá XP nem gasta vit
       const fim = concluir(s, id, 1, { fim: 'derrota' }, { agoraMs, batalhaId, rng: naoSorteia });
       assert.equal(fim.venceu, false);
       assert.equal(fim.premios.xpFormacao, 0);
-      assert.equal(concluir(s, id, 1, { fim: 'derrota' }, { agoraMs, batalhaId, rng: naoSorteia }).jaPago, true);
+      // Contrato N2 (decisão do João, 07/12 11:27): a derrota não marca a
+      // batalha como paga — repetir a conclusão da derrota volta jaPago:false
+      // e a mesma tentativa ainda pode ser concluída com vitória depois
+      // (coberto pelo teste N2 abaixo); só a vitória marca como paga.
+      const repetida = concluir(s, id, 1, { fim: 'derrota' }, { agoraMs, batalhaId, rng: naoSorteia });
+      assert.equal(repetida.ok, true);
+      assert.equal(repetida.venceu, false);
+      assert.equal(repetida.jaPago, false);
+      assert.equal(s.idle.torres.batalhasPagas[batalhaId], undefined);
     }
     assert.deepEqual(s.idle.equipe.map(m => m.xp), antes);
     assert.deepEqual(s.recompensas, recompensas);
@@ -272,6 +280,50 @@ test('Derrota repetida nas Torres Elementais e Únicas não dá XP nem gasta vit
     const fim = concluir(s, id, 1, { fim: 'vitoria' }, { agoraMs, batalhaId, rng: () => 0.99 });
     assert.ok(fim.premios.xpFormacao > 0);
     assert.ok(s.idle.equipe.every(m => m.xp > 0));
+  }
+});
+
+test('Torres: derrota não consome o ingresso nem marca a batalha como paga (N2)', () => {
+  // Elemental: derrota não marca a batalha como paga — a mesma tentativa
+  // pode ser concluída com vitória depois, sem jaPago.
+  {
+    const s = novoSave();
+    s.idle.campanhaMini = { capitulosConcluidos: { 4: true, 10: true } };
+    s.idle.formacao = ['u0', 'u1', null, null];
+    const agoraMs = 86_400_000 * 50;
+    const batalhaId = 'te_n2';
+    assert.equal(iniciarAndarTorreElemental(s, 'chama', 1, { agoraMs, batalhaId }).ok, true);
+    const derrota = concluirAndarTorreElemental(s, 'chama', 1, { fim: 'derrota' }, { agoraMs, batalhaId, rng: () => assert.fail('Derrota não sorteia') });
+    assert.equal(derrota.ok, true);
+    assert.equal(derrota.venceu, false);
+    assert.equal(derrota.jaPago, false);
+    assert.equal(s.idle.torres.batalhasPagas[batalhaId], undefined);
+    const vitoria = concluirAndarTorreElemental(s, 'chama', 1, { fim: 'vitoria' }, { agoraMs, batalhaId, rng: () => 0.99 });
+    assert.equal(vitoria.venceu, true);
+    assert.equal(vitoria.jaPago, false);
+    assert.equal(vitoria.primeiraVitoria, true);
+    assert.equal(concluirAndarTorreElemental(s, 'chama', 1, { fim: 'vitoria' }, { agoraMs, batalhaId, rng: () => 0.99 }).jaPago, true);
+  }
+  // Única: derrota não consome o ingresso nem marca a batalha como paga —
+  // a mesma tentativa pode ser concluída com vitória depois; só a vitória
+  // consome o ingresso e marca a batalha como paga.
+  {
+    const s = novoSave();
+    s.idle.campanhaMini = { capitulosConcluidos: { 4: true, 10: true } };
+    s.idle.formacao = ['u0', 'u1', null, null];
+    const agoraMs = 86_400_000 * 50;
+    const batalhaId = 'tu_n2';
+    assert.equal(iniciarAndarTorreUnica(s, 'ascensao', 1, { agoraMs, batalhaId }).ok, true);
+    const derrota = concluirAndarTorreUnica(s, 'ascensao', 1, { fim: 'derrota' }, { agoraMs, batalhaId, rng: () => assert.fail('Derrota não sorteia') });
+    assert.equal(derrota.ok, true);
+    assert.equal(derrota.venceu, false);
+    assert.equal(derrota.jaPago, false);
+    assert.equal(s.idle.torres.batalhasPagas[batalhaId], undefined);
+    const vitoria = concluirAndarTorreUnica(s, 'ascensao', 1, { fim: 'vitoria' }, { agoraMs, batalhaId, rng: () => 0.99 });
+    assert.equal(vitoria.venceu, true);
+    assert.equal(vitoria.jaPago, false);
+    assert.ok(vitoria.premios.ouro > 0);
+    assert.equal(concluirAndarTorreUnica(s, 'ascensao', 1, { fim: 'vitoria' }, { agoraMs, batalhaId, rng: () => 0.99 }).jaPago, true);
   }
 });
 
