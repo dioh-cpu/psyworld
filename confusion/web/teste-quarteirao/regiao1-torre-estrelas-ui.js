@@ -221,7 +221,7 @@ export function renderFusao(save, st) {
   }).join('');
   const temIngredientes = temIngredientesFusao(save, opcoes);
   return `<style>${FUS_CSS}</style><section class="fus-painel" aria-label="Fusão de Oníricos">
-    <header><h4>🔮 Fusão de Oníricos</h4><b>${num(ouro)} ouro</b><p>Escolha 4 Oníricos livres ${compativel}. ${porRaca ? 'O resultado é da mesma raça, mas pode ter outro elemento. Só quatro T4 têm 2% de chance de gerar um T5. T6 não entra na fusão. A chance de Shiny é de 1%, em sorteio separado.' : 'Cada fusão tem 2% de chance de T5 e 1% de Shiny, em sorteios separados.'}</p></header>
+    <header><h4>🔮 Fusão de Oníricos</h4><b>${num(ouro)} ouro</b><p>Escolha 4 Oníricos livres ${compativel}. ${porRaca ? 'O resultado é da mesma raça, mas pode ter outro elemento. Só quatro T4 têm 2% de chance de gerar um T5. T5 não entra na fusão. T6 não entra na fusão. A chance de Shiny é de 1%, em sorteio separado.' : 'Cada fusão tem 2% de chance de T5 e 1% de Shiny, em sorteios separados.'}</p></header>
     ${resultado}
     <div class="fus-layout">
       <section class="fus-selecao" aria-label="Ingredientes da fusão">
@@ -245,7 +245,7 @@ export function renderFusao(save, st) {
           ${sel('estado','Disponibilidade',[['','Todos'],['livres','Livres / compatíveis'],['bloqueados','Bloqueados']])}
         </div>
         <button class="btn-sec" type="button" data-fus-filtros-mais="1" aria-controls="fus-filtros" aria-expanded="${Boolean(st.fusMaisFiltros)}">${st.fusMaisFiltros ? 'Menos filtros' : 'Mais filtros'}${Object.values({nivel:f.nivel,shiny:f.shiny,estrelas:f.estrelas,ordem:f.ordem,estado:f.estado}).some(Boolean) ? ' · ativos' : ''}</button>
-        ${temIngredientes ? '' : `<small data-fus-vazio>Não há 4 Oníricos livres ${compativel}. O inicial, membros da formação ativa, cópias acima de 1★ e exclusivos de Halloween/Passe são protegidos.</small>`}
+        ${temIngredientes ? '' : `<small data-fus-vazio>Não há 4 Oníricos livres ${compativel}. O inicial, membros da formação ativa, cópias T5, cópias acima de 1★ e exclusivos de Halloween/Passe são protegidos.</small>`}
         <div class="fus-inventario">${cartas || '<p>Nenhum Onírico neste filtro.</p>'}</div>
         ${filtrados.length > limite ? `<button class="btn-sec" type="button" data-fus-mais="1">Mostrar mais (${filtrados.length - limite})</button>` : ''}
       </section>
