@@ -131,6 +131,13 @@ export function mostrarResultadoBatalha(op = {}) {
   if (premios.ticketsPermanentes) addLoot('Tickets', premios.ticketsPermanentes, 'kit-v2/recursos/ticket.png');
   if (premios.ticketsSemanais) addLoot('Tickets semanais', premios.ticketsSemanais, 'kit-v2/recursos/ticket.png');
   if (premios.ticketsEvento) addLoot('Tickets de evento', premios.ticketsEvento, 'eventos/halloween/itens/ticket.webp');
+  // N46: materiais da patrulha (fibra/cristal) creditados no Idle Endless.
+  if (premios.materiais && typeof premios.materiais === 'object') {
+    const nomesMateriais = { fibra: 'Fibra', cristal: 'Cristal' };
+    for (const [k, v] of Object.entries(premios.materiais)) {
+      addLoot(nomesMateriais[k] || k, v, `expansao1/itens/${k}.webp`);
+    }
+  }
   const acrescentarOvo = (ovo, qtd) => {
     if (qtd <= 0) return;
     const v = visualOvo(ovo);

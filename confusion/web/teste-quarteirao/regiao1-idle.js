@@ -17,7 +17,7 @@ import {
   migrarProgressaoOniricos,
   estrelasIniciais,
 } from './regiao1-progressao.js'; // progressão sem teto + curva exclusiva do Domador + estrelas/tier
-import { membrosFormacao } from './regiao1-exp-regras.js';
+import { membrosFormacao, creditarMateriaisPatrulha, liquidarPeriodoProducaoOffline } from './regiao1-exp-regras.js';
 import { talvezDoce } from './regiao1-halloween-regras.js';
 import {
   sanityBand,
@@ -584,6 +584,9 @@ function resolverAbateAutoDireto(save, monstro, rng = Math.random, agoraMs = Dat
   ganharXpPasse(idle, 'abate', null, agoraMs);
   registrarCodexEspecie(idle, monstro.especie, { abate: true });
   avancarDiaria(idle, 'abates', 1);
+  // N46: o Endless anuncia fibra/cristal da patrulha — todo abate precisa
+  // creditar (mesma função das Hunts; o gate da Guilda é preservado, N205).
+  const patrulha = creditarMateriaisPatrulha(save);
 
   const capturado = false;
   const fragmentoSonho = sortearDropFragmentoSonho(save, {
@@ -615,7 +618,7 @@ function resolverAbateAutoDireto(save, monstro, rng = Math.random, agoraMs = Dat
   const ovoBrilhante = brilhante && monstro.derrotaId && fragmentoSonho.jaPago === false
     ? tentarOvoBrilhanteDerrotado(save, monstro.especie, { rng, agoraMs }) : null;
 
-  return { gold, xp, xpOniricos, oniricosXp, danoRecebido, subiuNivel: ganho.subiu > 0, novoNivel: ganho.depois, capturado, ovoDrop, descansou, fragmentoSonho, brilhante, ovoBrilhante, especie: monstro.especie };
+  return { gold, xp, xpOniricos, oniricosXp, danoRecebido, subiuNivel: ganho.subiu > 0, novoNivel: ganho.depois, capturado, ovoDrop, descansou, fragmentoSonho, brilhante, ovoBrilhante, especie: monstro.especie, patrulha };
 }
 
 // Histórico dos shinies derrotados no Idle/AFK; ovos exigem a espécie exata da Caça ativa.
@@ -629,6 +632,12 @@ export function registrarShinyIdle(idle, especie, agoraMs = Date.now(), qtd = 1)
 }
 
 // ---- Recompensa Offline (AFK) ----
+// N60: ouro total creditado pelo ganho offline = gold + colheita da Fazenda
+// convertida em ouro (4g/un. em aplicarGanhoOffline). O modal e os avisos
+// precisam mostrar exatamente esse total.
+export function ouroTotalGanhoOffline(resumo) {
+  return (Number(resumo?.gold) || 0) + 4 * Math.max(0, Math.floor(Number(resumo?.colheitaFazenda) || 0));
+}
 export function calcularGanhoOffline(save, nivelArea = 6, agoraMs = Date.now(), rng = Math.random) {
   const idle = garantirEstadoIdle(save, agoraMs);
   const diffMs = Math.max(0, agoraMs - (idle.ultimoTickMs || agoraMs));
@@ -661,6 +670,11 @@ export function aplicarGanhoOffline(save, resumo, especiePadrao = 'Fanalino', ag
     return { jaPago: true, fragmentosSonho: { ok: true, jaPago: true, totalDropado: 0, porElemento: {} } };
   }
   save.recompensas.gold += resumo.gold + resumo.colheitaFazenda * 4;
+  // N181: o período offline já foi pago em ouro acima; a produção da Fazenda
+  // não pode pagar os mesmos minutos de novo ao abrir a Expansão.
+  if (Number(resumo.colheitaFazenda) > 0) {
+    liquidarPeriodoProducaoOffline(save, resumo.desdeMs ?? idle.ultimoTickMs ?? 0, resumo.ateMs ?? agoraMs);
+  }
   save.recompensas.xp += resumo.xp;
   aplicarXpDomador(idle.jogador, resumo.xp);
   const xpOniricos = resumo.xpOniricos ?? Math.max(0, Math.round((resumo.xp || 0) * 3.5));

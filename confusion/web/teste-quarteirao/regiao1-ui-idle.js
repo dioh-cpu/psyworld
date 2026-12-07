@@ -46,6 +46,7 @@ import {
   calcularGanhoOffline,
   aplicarGanhoOffline,
   liquidarPeriodoIdle,
+  ouroTotalGanhoOffline,
   resgatarDiaria,
   infoReputacaoDiaria, resgatarMarcoDiario,
   resgatarLoginDiario,
@@ -629,7 +630,7 @@ export function criarControladorIdleUI(ctx) {
     };
 
     let ondasVencidas = 0;
-    const acumulado = { gold: 0, xp: 0, abates: 0, ovos: 0, doces: 0 };
+    const acumulado = { gold: 0, xp: 0, abates: 0, ovos: 0, doces: 0, patrulha: {} };
     const arenaUrl = `assets/confusion/interface/estrategia/reinos/${pad2Cap(capNum)}/arena-chefe.webp`;
     const arenaPanorama = caminhoPanoramaCapitulo(capNum);
 
@@ -659,6 +660,8 @@ export function criarControladorIdleUI(ctx) {
             acumulado.xp += r.xp || 0;
             acumulado.abates += 1;
             if (r.ovoDrop) acumulado.ovos += 1;
+            // N46: fibra/cristal da patrulha creditados no abate.
+            for (const [k, v] of Object.entries(r.patrulha || {})) acumulado.patrulha[k] = (acumulado.patrulha[k] || 0) + v;
             if (r.brilhante) ctx.mostrarToast?.(`✨ Você derrotou um ${especie} brilhante!`, 4200);
           }
           ctx.salvar?.();
@@ -694,6 +697,7 @@ export function criarControladorIdleUI(ctx) {
               ouro: acumulado.gold,
               xpDomador: acumulado.xp,
               ...(acumulado.ovos ? { ovos: acumulado.ovos } : {}),
+              ...(Object.keys(acumulado.patrulha).length ? { materiais: acumulado.patrulha } : {}),
             },
             xpParticipantes,
             estatisticas: resumo?.estatisticas,
@@ -1920,7 +1924,7 @@ export function criarControladorIdleUI(ctx) {
       <b>Tempo fora:</b> ${Math.floor(resumo.minutos / 60)}h ${resumo.minutos % 60}m<br>
       ⚔️ Abates estimados: <b>${resumo.abates}</b> · 🎟️ Passe: <b>+${resumo.xpPasseBruto ?? resumo.abates} XP</b> (1 XP/abate, sujeito à cota)<br>
       🪙 Gold: <b>+${resumo.gold}g</b> · ⭐ XP: <b>+${resumo.xp}</b><br>
-      🥚 Ovos encontrados: <b>${resumo.ovos}</b> ${resumo.colheitaFazenda ? `· 🌱 Fazenda: +${resumo.colheitaFazenda} recursos` : ''}
+      🥚 Ovos encontrados: <b>${resumo.ovos}</b> ${resumo.colheitaFazenda ? `· 🌱 Fazenda: +${resumo.colheitaFazenda * 4}g` : ''}
     `;
     abrir('modal-offline');
   }
@@ -1930,7 +1934,7 @@ export function criarControladorIdleUI(ctx) {
     const { nvMed, especie } = contextoAfkDoCapitulo(save);
     const res = liquidarPeriodoIdle(save, { nivelArea: nvMed, especiePadrao: especie });
     if (res && !res.jaPago) {
-      registrarLogIdle(garantirEstadoIdle(save), `⏱️ Segundo plano: +${res.abates} abates, +${res.gold}g, +${res.xpPasseGanho} XP Passe`, 'farm');
+      registrarLogIdle(garantirEstadoIdle(save), `⏱️ Segundo plano: +${res.abates} abates, +${ouroTotalGanhoOffline(res)}g, +${res.xpPasseGanho} XP Passe`, 'farm');
       avisosAfk.set(save, acumularAvisoAfk(avisosAfk.get(save), res));
       ctx.salvar();
     }

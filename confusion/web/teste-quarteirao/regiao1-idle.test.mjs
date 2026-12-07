@@ -285,3 +285,71 @@ test('HP inicial do Domador coincide com o máximo e a UI recebe HP legado limit
   idle.jogador.hp = 65;
   assert.equal(calcularStatusDetalhado(save).hpAtual, 65);
 });
+
+test('N45: caminho vivo — liberarFazenda destrava a colheita offline (sem setar o flag na mão)', async () => {
+  const { liberarFazenda } = await import('./regiao1-exp-regras.js');
+  const s = criarEstadoInicial();
+  const t0 = Date.UTC(2026, 10, 23, 12, 0, 0);
+  const idle = garantirEstadoIdle(s, t0);
+  liberarFazenda(s, t0);
+  idle.ultimoTickMs = t0 - 3 * 3600000; // 3h fora
+  const ganho = calcularGanhoOffline(s, 6, t0);
+  assert.ok(ganho && ganho.colheitaFazenda > 0);
+});
+
+test('N181: ganho offline não é pago duas vezes pela produção da Fazenda', async () => {
+  const { liberarFazenda, fabEstado, avancarFab } = await import('./regiao1-exp-regras.js');
+  const s = criarEstadoInicial();
+  const t0 = Date.UTC(2026, 10, 23, 12, 0, 0);
+  const idle = garantirEstadoIdle(s, t0);
+  liberarFazenda(s, t0);
+  idle.ultimoTickMs = t0 - 3 * 3600000; // 3h fora
+  const ganho = calcularGanhoOffline(s, 6, t0);
+  assert.ok(ganho && ganho.colheitaFazenda > 0);
+  const fab = fabEstado(s);
+  const acumAntes = fab.gestao.producao.cur.acum;
+  aplicarGanhoOffline(s, ganho, 'Vaelith', t0);
+  // o relógio de produção pula o período já pago em ouro
+  for (const p of Object.values(fab.gestao.producao)) assert.ok(p.desde >= t0);
+  // avançar +1h: só 1h de produção nova, não 4h
+  avancarFab(s, t0 + 3600000);
+  const acum1h = fab.gestao.producao.cur.acum;
+  // controle: fazenda nova, sem offline, avançada 1h a partir de t0
+  const c = criarEstadoInicial();
+  garantirEstadoIdle(c, t0);
+  liberarFazenda(c, t0);
+  avancarFab(c, t0 + 3600000);
+  const acumControle = fabEstado(c).gestao.producao.cur.acum;
+  assert.equal(acum1h, acumControle);
+  assert.ok(acum1h >= acumAntes);
+});
+
+test('N46: abate do Idle Endless (resolverAbateAuto) credita fibra/cristal da patrulha', async () => {
+  const { fabEstado } = await import('./regiao1-exp-regras.js');
+  const s = criarEstadoInicial();
+  const t0 = Date.UTC(2026, 10, 23, 12, 0, 0);
+  garantirEstadoIdle(s, t0);
+  s.idle.campanhaMini = { fases: { '1-1': { vencida: true } } }; // Guilda aberta
+  const ganhos = [];
+  for (let i = 0; i < 4; i++) ganhos.push(resolverAbateAuto(s, { especie: 'Fanalino', nivel: 6, derrotaId: `pat_${i}` }, () => 0.9, t0));
+  assert.deepEqual(ganhos[1].patrulha, { fibra: 1 });
+  assert.deepEqual(ganhos[3].patrulha, { fibra: 1, cristal: 1 });
+  assert.equal(fabEstado(s).materiais.fibra, 2);
+  assert.equal(fabEstado(s).materiais.cristal, 1);
+});
+
+test('N46: sem Guilda, o abate do Endless não credita patrulha (gate do N205 preservado)', () => {
+  const s = criarEstadoInicial();
+  const t0 = Date.UTC(2026, 10, 23, 12, 0, 0);
+  garantirEstadoIdle(s, t0);
+  const r = resolverAbateAuto(s, { especie: 'Fanalino', nivel: 6, derrotaId: 'pat_0' }, () => 0.9, t0);
+  assert.deepEqual(r.patrulha, {});
+});
+
+test('N60: ouro total do ganho offline soma a colheita da Fazenda (4g/un.) ao gold', async () => {
+  const { ouroTotalGanhoOffline } = await import('./regiao1-idle.js');
+  assert.equal(ouroTotalGanhoOffline({ gold: 100, colheitaFazenda: 5 }), 120);
+  assert.equal(ouroTotalGanhoOffline({ gold: 100 }), 100);
+  assert.equal(ouroTotalGanhoOffline({ gold: 100, colheitaFazenda: 0 }), 100);
+  assert.equal(ouroTotalGanhoOffline(null), 0);
+});
