@@ -729,6 +729,7 @@ export function criarArmaUnica(save, especieOuLinhagem) {
   if (a.possuidas[slug]) return { ok: false, jaPossui: true, motivo: 'Arma única desta linhagem já foi criada.' };
 
   const temNv100 = Boolean(a.liberadasPorNivel100[slug])
+    || Object.keys(a.liberadasPorNivel100).some((k) => a.liberadasPorNivel100[k] && linhagemArmaUnicaDe(k) === slug)
     || [...(save?.idle?.equipe || []), ...(save?.idle?.banco || [])].some((u) => u?.especie && linhagemArmaUnicaDe(u.especie) === slug && (Number(u.nivel) || 1) >= 100);
   const frags = a.fragmentos[slug] || 0;
 

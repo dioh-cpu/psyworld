@@ -13,6 +13,7 @@ import {
 import { darPocao, registrarGanchoMarcoPocao } from './regiao1-halloween-regras.js';
 import { expDe, registrarGanchoMarcoInvocacao } from './regiao1-exp-regras.js';
 import { registrarGanchoMarcoEvolucao } from './regiao1-regras-sonho.js';
+import { linhagemArmaUnicaDe } from './regiao1-torres-regras.js';
 
 const MARE_NAS_REDES_ID = 'par_1_1';
 const PARALELAS_ESPECIFICAS = {
@@ -544,7 +545,7 @@ export function sincronizarMarcosDoSave(save) {
     if (nv >= 50) n50 += 1;
     if (nv >= 100) {
       n100 += 1;
-      if (u?.especie) armasUnicasBasico(save).liberadasPorNivel100[u.especie] = true;
+      if (u?.especie) armasUnicasBasico(save).liberadasPorNivel100[linhagemArmaUnicaDe(u.especie)] = true;
     }
     maxEst = Math.max(maxEst, Number(u?.estrelas) || 1);
   }
@@ -588,7 +589,7 @@ export function registrarMarco(save, tipo, dados = {}) {
     }
     case 'nivel_onirico': {
       const nv = Math.floor(Number(dados.nivel) || 1);
-      if (nv >= 100 && dados.especie) armasUnicasBasico(save).liberadasPorNivel100[dados.especie] = true;
+      if (nv >= 100 && dados.especie) armasUnicasBasico(save).liberadasPorNivel100[linhagemArmaUnicaDe(dados.especie)] = true;
       break;
     }
     case 'evolucao': {

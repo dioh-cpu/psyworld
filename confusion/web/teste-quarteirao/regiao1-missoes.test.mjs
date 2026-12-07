@@ -11,6 +11,7 @@ import {
   avancarEtapaParalela, concluirBatalhaParalela,
   resgatarReliquiaMareNasRedes,
   registrarMarco,
+  sincronizarMarcosDoSave,
   listarMarcosPorCategoria,
   temPremioMissaoPendente,
   coletarMarco,
@@ -19,7 +20,7 @@ import { concluirFaseCampanhaMini, concederDropsRepeticaoMini, FASES_CAMPANHA_PO
 import { criarEstadoInicial, serializarEstado, desserializarEstado } from './regiao1-estado.js';
 import { garantirEstadoIdle } from './regiao1-idle.js';
 import { expDe, invocarMultiplo, invocarPremioTutorial11, invocacoesGratisDe } from './regiao1-exp-regras.js';
-import { concederReliquia, reliquiasDe, reforcarReliquia } from './regiao1-reliquias-regras.js';
+import { concederReliquia, reliquiasDe, reforcarReliquia, criarArmaUnica } from './regiao1-reliquias-regras.js';
 import { darPocao, usarPocao } from './regiao1-halloween-regras.js';
 import { concluirAndarTorreElemental } from './regiao1-torres-regras.js';
 import { concluirCalaboucoNivel } from './regiao1-calaboucos-regras.js';
@@ -119,7 +120,8 @@ test('Missões de marco: ganchos, categorias, coleta única, selo pendente e per
   assert.equal(coletarMarco(s, 'marco_arma_unica_1').premio.diamantes, 100);
   assert.equal(coletarMarco(s, 'marco_col_30').premio.ticketsPermanentes, 3);
   assert.equal(expDe(s).ticketsSemanais || 0, 0);
-  assert.ok(s.idle.armasUnicas.liberadasPorNivel100.Brasinha);
+  assert.ok(s.idle.armasUnicas.liberadasPorNivel100.ignavor);
+  assert.equal(s.idle.armasUnicas.liberadasPorNivel100.Brasinha, undefined);
 
   const grupos = listarMarcosPorCategoria(s);
   assert.ok(grupos.Campanha && grupos.Calabouços && grupos.Torres && grupos.Oníricos && grupos.Relíquias);
@@ -129,6 +131,20 @@ test('Missões de marco: ganchos, categorias, coleta única, selo pendente e per
   assert.equal(rec.idle.missoes.marcosColetados.marco_cm_1_5, true);
   assert.equal(rec.idle.armasUnicas.escolhasPendentes, 1);
   assert.equal(validateSave({ game: 'confusion-waves', regiao1: JSON.parse(serializarEstado(rec)), conta: rec.conta }).ok, true);
+});
+
+test('Marcos (N6): sincronizarMarcosDoSave grava liberadasPorNivel100 com o slug da linhagem; forja grátis funciona sem a unidade Nv.100 em equipe/banco', () => {
+  const s = novoSave(); // Brasinha Nv.100 em equipe
+  sincronizarMarcosDoSave(s);
+  assert.ok(s.idle.armasUnicas.liberadasPorNivel100.ignavor);
+  assert.equal(s.idle.armasUnicas.liberadasPorNivel100.Brasinha, undefined);
+  // Unidade consumida (subirEstrela/fusão): sai de equipe/banco.
+  s.idle.equipe = s.idle.equipe.filter((u) => u.especie !== 'Brasinha');
+  s.idle.banco = [];
+  const cr = criarArmaUnica(s, 'Brasinha');
+  assert.equal(cr.ok, true);
+  assert.equal(cr.estado.viaNivel100, true);
+  assert.equal(s.idle.armasUnicas.fragmentos.ignavor || 0, 0); // grátis: não gastou fragmentos
 });
 
 test('Treino conta uma subida real de Onírico por poção e vitória, nunca reconta o mesmo combate', () => {
