@@ -44,7 +44,7 @@ export const dadosVisualNebulimperatriz = (v) => VISUAIS_NEBULIMPERATRIZ[visualN
 // o visual não tiver clipes próprios, usa os da forma original (sem duplicar arquivos).
 const HAB = `${BASE}/habilidades`;
 export const HABILIDADES_NEBULIMPERATRIZ = Object.freeze({
-  polen_errante: { arquivo: 'h1-arena.webm', duracaoMs: 5600 },
+  polen_errante: { arquivo: 'h1-arena.webm', duracaoMs: 8000 },
   veu_da_rainha: { arquivo: 'h2-arena.webm', duracaoMs: 7100 },
   enxame_venenoso: { arquivo: 'h3-arena.webm', duracaoMs: 7600 },
 });

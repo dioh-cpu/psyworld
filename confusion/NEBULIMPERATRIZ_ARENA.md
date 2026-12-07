@@ -23,7 +23,7 @@ iniciando o loop no escudo, expirando em dois turnos e restaurando a arte.
 ## Habilidades H1–H3 (07/12/2026)
 
 - Pólen Errante (H1), Véu da Rainha (H2) e Enxame Venenoso (H3) tocam a
-  cinemática transparente da Imperatriz (VP9 alfa 512×288, som do clipe):
+  cinemática transparente da Imperatriz (VP9 alfa 512×288, som do clipe; H1 = versão nova do usuário, 8 s):
   `vfx/nebulimperatriz/habilidades/original/h{1,2,3}-arena.webm`, 5 MB no total.
 - Cada visual procura `habilidades/visual-N/`; enquanto não estiver em
   `VISUAIS_COM_HABILIDADES`, usa os clipes da original (sem arquivo duplicado).
