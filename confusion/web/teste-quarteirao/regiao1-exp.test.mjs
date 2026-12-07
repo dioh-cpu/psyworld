@@ -457,3 +457,19 @@ test('o relógio de invocações grátis bate com o crédito na meia-noite do na
   assert.equal(R.invocacoesGratisDe(s, vespera + 99).saldo, 10);
   assert.equal(R.invocacoesGratisDe(s, vespera + 100).saldo, 20);
 });
+
+test('N45: liberarFazenda seta save.desbloqueios.fazenda (o flag que o offline e a navegação leem)', () => {
+  const s = novo();
+  assert.equal(s.desbloqueios.fazenda, undefined);
+  R.liberarFazenda(s);
+  assert.equal(R.expDe(s).fazenda, true);
+  assert.equal(s.desbloqueios.fazenda, true);
+});
+
+test('N45: save que já liberou a Fazenda antes do fix ganha o flag ao acessar a Fazenda (migração)', () => {
+  const s = novo();
+  R.expDe(s).fazenda = true; // liberada antes do fix, sem o flag
+  assert.equal(s.desbloqueios.fazenda, undefined);
+  R.fabEstado(s);
+  assert.equal(s.desbloqueios.fazenda, true);
+});

@@ -122,6 +122,23 @@ export function avancar(s, D, agora = Date.now()) {
   g.ts = agora;
   return ev;
 }
+// Marca um período já liquidado por outro sistema (ex.: ganho offline, N181)
+// como processado na produção, sem creditar nada: o mesmo intervalo não pode
+// ser pago duas vezes. Primeiro acumula só o trecho online anterior a
+// `desdeMs` (nada se perde); depois pula o trecho [desdeMs, ateMs].
+export function marcarPeriodoComoLiquidado(s, D, desdeMs, ateMs) {
+  const ini = Number(desdeMs) || 0, fim = Number(ateMs) || 0;
+  if (fim <= ini) return;
+  avancar(s, D, ini);
+  const g = gestaoDe(s, fim);
+  for (const [loc, at] of Object.entries(s.estruturas || {})) {
+    const est = D.estruturas.find((e) => e.id === at.tipo);
+    if (!est?.producao) continue;
+    const p = g.producao[loc];
+    if (!p) continue;
+    p.desde = Math.max(Number(p.desde) || 0, fim);
+  }
+}
 export function prontoParaColetar(s, D) {
   const g = gestaoDe(s); const por = {};
   for (const [loc, p] of Object.entries(g.producao)) {

@@ -9,7 +9,7 @@ import { criarRng, criarUnidade, criarBatalha, atorAtual, executar, decidir, LIM
 import { MATERIAIS_PATRULHA, MARCOS, CONTRATOS, CONTRATOS_DIARIOS_GRUPOS, CALABOUCO, CRISE, HV, FAB } from './regiao1-exp-dados.js';
 import { REINOS } from '../reinos.js';
 import { ESPECIES, ELEMENTO_DA_ESPECIE, LINHAS, LINHAS_REINOS } from '../species.js';
-import { gestaoDe, avancar as avancarGestao, configurarTaxaProducaoFazenda, capacidade } from './regiao1-gestao-regras.js';
+import { gestaoDe, avancar as avancarGestao, marcarPeriodoComoLiquidado, configurarTaxaProducaoFazenda, capacidade } from './regiao1-gestao-regras.js';
 import { darPocao, hwDe, comprarPacote as comprarPacoteHalloween } from './regiao1-halloween-regras.js';
 import { aplicarXp, estrelasIniciais, classeDaEspecie } from './regiao1-progressao.js';
 import { ganharXpPasse } from './regiao1-passe-regras.js';
@@ -327,7 +327,13 @@ export function fabEstado(save) {
   s.materiais = { ...FAB.inicial, ...s.materiais }; s.estruturas = s.estruturas || {}; s.profissoes = s.profissoes || {};
   gestaoDe(s);
   configurarTaxaProducaoFazenda(s, 1 + bonusCodex(idle).fazendaPct / 100);
-  void e; return s;
+  // N45 (migração): saves que liberaram a Fazenda antes do fix têm e.fazenda
+  // mas nunca ganharam o flag que o offline e a navegação leem.
+  if (e.fazenda && save && typeof save === 'object') {
+    if (!save.desbloqueios || typeof save.desbloqueios !== 'object') save.desbloqueios = {};
+    save.desbloqueios.fazenda = true;
+  }
+  return s;
 }
 // Transfere poções de XP fabricadas na Oficina (Elixir de Foco -> pocao_xp_p) para a mochila de Halloween
 export function transferirPocoesFab(save) {
@@ -339,6 +345,11 @@ export function avancarFab(save, agora = Date.now()) {
   const ev = avancarGestao(fabEstado(save), FAB, agora);
   const pocoesMovidas = transferirPocoesFab(save);
   return { ...ev, pocoesMovidas };
+}
+// N181: o período offline já foi pago em ouro por aplicarGanhoOffline; a
+// produção da Fazenda não pode pagá-lo de novo ao abrir a Expansão.
+export function liquidarPeriodoProducaoOffline(save, desdeMs, ateMs) {
+  marcarPeriodoComoLiquidado(fabEstado(save), FAB, desdeMs, ateMs);
 }
 const buscarContrato = (save, id, agora) => CONTRATOS.find((x) => x.id === id) || contratosDiariosEstado(save, agora).lista.find((x) => x.id === id);
 const qtdItemDisponivel = (save, k) => {
@@ -384,6 +395,13 @@ export function liberarFazenda(save, agora = Date.now()) {
   if (!e.fazenda) {
     e.fazenda = true;
     s.estruturas = { ...s.estruturas, cur: { tipo: 'curral', nivel: 1 }, api: { tipo: 'apiario', nivel: 1 }, gal: { tipo: 'galinheiro', nivel: 1 } };
+  }
+  // N45: o desbloqueio que o ganho offline e a navegação leem é
+  // save.desbloqueios.fazenda — sem ele a colheita offline é sempre 0 e o
+  // botão da Fazenda nunca aparece, mesmo com a Fazenda liberada.
+  if (save && typeof save === 'object') {
+    if (!save.desbloqueios || typeof save.desbloqueios !== 'object') save.desbloqueios = {};
+    save.desbloqueios.fazenda = true;
   }
   avancarGestao(s, FAB, agoraMs);
 }
