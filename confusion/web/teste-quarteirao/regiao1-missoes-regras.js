@@ -180,13 +180,25 @@ export const MISSOES_PARALELAS_CATALOGO = CAPITULOS_CAMPANHA_MINI.flatMap((cap) 
 export const PARALELAS_POR_ID = Object.fromEntries(MISSOES_PARALELAS_CATALOGO.map((m) => [m.id, m]));
 
 const CALABOUCOS_NOMES = [
-  { id: 'forja-rubra', label: 'Calabouço de Fogo (Forja Rubra)' },
-  { id: 'gruta-mares', label: 'Calabouço de Água (Gruta das Marés)' },
-  { id: 'bosque-cativo', label: 'Calabouço de Planta (Bosque Cativo)' },
-  { id: 'mina-profunda', label: 'Calabouço de Rocha (Mina Profunda)' },
-  { id: 'templo-alvorecer', label: 'Calabouço de Luz (Templo do Alvorecer)' },
-  { id: 'cripta-velada', label: 'Calabouço de Trevas (Cripta Velada)' },
+  { id: 'forja-rubra', label: 'Calabouço de Fogo (Forja Rubra)', elementos: ['fogo', 'eletrico'] },
+  { id: 'gruta-mares', label: 'Calabouço de Água (Gruta das Marés)', elementos: ['agua', 'voador'] },
+  { id: 'bosque-cativo', label: 'Calabouço de Planta (Bosque Cativo)', elementos: ['planta', 'inseto'] },
+  { id: 'mina-profunda', label: 'Calabouço de Rocha (Mina Profunda)', elementos: ['terra', 'pedra', 'aco'] },
+  { id: 'templo-alvorecer', label: 'Calabouço de Luz (Templo do Alvorecer)', elementos: ['luz'] },
+  { id: 'cripta-velada', label: 'Calabouço de Trevas (Cripta Velada)', elementos: ['trevas', 'fantasma'] },
 ];
+
+// N346: elemento da relíquia do marco de calabouço. Sorteia entre os elementos
+// do calabouço indicado no catálogo (mesmo padrão dos drops do calabouço,
+// regiao1-calaboucos-regras.js). Marcos sem calabouço (nv10/nv13) mantêm o
+// default 'fogo' — não há elemento canônico a derivar para eles.
+function elementoReliquiaDoMarco(premio, rng = Math.random) {
+  if (premio?.reliquia?.elemento) return premio.reliquia.elemento;
+  const cal = CALABOUCOS_NOMES.find((c) => c.id === premio?.reliquia?.calabouco);
+  const elementos = cal?.elementos || [];
+  if (!elementos.length) return 'fogo';
+  return elementos[Math.floor(rng() * elementos.length) % elementos.length];
+}
 
 export const CATALOGO_MARCOS = [
   // Campanha
@@ -629,9 +641,12 @@ export function registrarMarco(save, tipo, dados = {}) {
   }
 
   // Este é o Passe em uso, não a configuração de rotação sem tela.
+  // N407: elemento nulo em diarias.itens não pode quebrar o registro (mesma
+  // regra do N265 — tolerar elemento nulo; o laço só avança diárias válidas).
   const diariaTipo = { campanha_fase: 'batalhas', calabouco: 'calaboucos', reliquia_reforco: 'fortalecerReliquia' }[tipo];
   if (diariaTipo) for (const d of save.idle?.diarias?.itens || []) {
-    if (d.tipo === diariaTipo && !d.resgatada) d.progresso = Math.min(d.meta, (Number(d.progresso) || 0) + qtd);
+    if (!d || d.tipo !== diariaTipo || d.resgatada) continue;
+    d.progresso = Math.min(d.meta, (Number(d.progresso) || 0) + qtd);
   }
 
   // Registra ações reais automaticamente para Missões Secundárias (sem concluir clicando sem fazer nada)
@@ -742,10 +757,32 @@ export function coletarMarco(save, marcoId, rng = Math.random) {
   const atual = Number(p[def.chave]) || 0;
   if (atual < def.meta) return { ok: false, motivo: `Progresso insuficiente (${atual}/${def.meta}).` };
 
-  m.marcosColetados[marcoId] = true;
   const pr = def.premio;
   const entregue = {};
   save.recompensas = save.recompensas || { gold: 0, diamantes: 0, xp: 0 };
+
+  // N434: reparo de save corrompido ANTES de creditar qualquer coisa.
+  // hw.pocoes / idle.exp como string lançam TypeError no crédito (darPocao /
+  // expDe); uma string não guarda contagem alguma, então resetar para {}
+  // não perde nada — e evita marcar o marco antes de um crédito que falha.
+  if (pr.pocao_xp_p || pr.pocao_xp_m || pr.pocao_xp_g) {
+    const hw = save.idle?.hw;
+    if (hw && (typeof hw.pocoes !== 'object' || hw.pocoes === null || Array.isArray(hw.pocoes))) hw.pocoes = {};
+  }
+  if (pr.ticketsPermanentes || pr.ticketsSemanais) {
+    if (save.idle && (typeof save.idle.exp !== 'object' || save.idle.exp === null || Array.isArray(save.idle.exp))) save.idle.exp = {};
+  }
+
+  // N32 + N346: a relíquia é concedida ANTES de marcar o marco e antes dos
+  // demais créditos. Com a bolsa cheia, concederReliquiaCampanha retorna
+  // { ok:false, lotada:true } sem efeitos — a coleta falha sem consumir o
+  // marco e sem creditar o resto, e o retry funciona após liberar espaço.
+  // O elemento vem do calabouço do catálogo (N346), não do default 'fogo'.
+  if (pr.reliquia) {
+    const res = concederReliquiaCampanha(save, { elemento: elementoReliquiaDoMarco(pr, rng), raridade: pr.reliquia.raridade || 'lendaria', fonte: `marco:${marcoId}`, rng });
+    if (!res.ok) return { ok: false, motivo: res.motivo || 'Bolsa de relíquias cheia.', lotada: res.lotada };
+    entregue.reliquia = res.reliquia || null;
+  }
 
   if (pr.ouro) { save.recompensas.gold += pr.ouro; entregue.ouro = pr.ouro; }
   if (pr.diamantes) { save.recompensas.diamantes += pr.diamantes; entregue.diamantes = pr.diamantes; }
@@ -763,14 +800,13 @@ export function coletarMarco(save, marcoId, rng = Math.random) {
     cal.moedas = (Number(cal.moedas) || 0) + pr.moedasCalabouco;
     entregue.moedasCalabouco = pr.moedasCalabouco;
   }
-  if (pr.reliquia) {
-    const res = concederReliquiaCampanha(save, { elemento: pr.reliquia.elemento || 'fogo', raridade: pr.reliquia.raridade || 'lendaria', fonte: `marco:${marcoId}`, rng });
-    entregue.reliquia = res.reliquia || null;
-  }
   if (pr.fragmentoEscolha) {
     armasUnicasBasico(save).escolhasPendentes += pr.fragmentoEscolha;
     entregue.fragmentoEscolha = pr.fragmentoEscolha;
   }
+  // N32 + N434: marcar SÓ após todos os créditos terem sucesso. Se um
+  // crédito falhar, o marco segue não-coletado e o retry entrega o prêmio.
+  m.marcosColetados[marcoId] = true;
   return { ok: true, marco: def, premio: entregue };
 }
 
