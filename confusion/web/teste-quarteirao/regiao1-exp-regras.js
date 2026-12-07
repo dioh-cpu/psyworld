@@ -1,7 +1,7 @@
 import { objetivoComposicaoMini } from './regiao1-mini-objetivo-time.js';
 import { capituloMiniConcluido } from './regiao1-mini-capitulos.js';
 import { bonusCodex, pagarDiamantesCodex } from './regiao1-codex-bonus.js';
-import { CHANCE_T5_BANNER_PCT } from './regiao1-banner-chances.js';
+import { CHANCE_T5_BANNER_PCT, CHANCE_T6_BANNER_PCT } from './regiao1-banner-chances.js';
 import { BANNER_HW } from './regiao1-halloween-dados.js';
 // Regras puras da Expansão 1: banner/tickets, contratos da Guilda, Calabouço com Sanidade, Crise da cidade e Herói × Vilão.
 // O estado fica em save.idle.exp. Cada recompensa é paga uma única vez (marcadores em exp.concedidos / contratos / hv).
@@ -171,11 +171,11 @@ export function bannerLuzTrevasLiberado(save) {
 
 // ---- Catálogo oficial de Banners separados por cadência ----
 export const CATALOGO_BANNERS = {
-  permanente: { id: 'permanente', nome: 'Banner Permanente', cadencia: 'permanente', chanceT5Pct: CHANCE_T5_BANNER_PCT.permanente, custoLote10: 1000, custoUnitario: 100, rollsGratisDia: 10 },
-  semanal:    { id: 'semanal',    nome: 'Banner Semanal',    cadencia: 'semanal', chanceT5Pct: CHANCE_T5_BANNER_PCT.semanal,    custoLote10: 2000, custoUnitario: 200, rollsGratisDia: 0 },
-  quinzenal:  { id: 'quinzenal',  nome: 'Banner Quinzenal',  cadencia: 'quinzenal', chanceT5Pct: CHANCE_T5_BANNER_PCT.quinzenal,  custoLote10: 2000, custoUnitario: 200, rollsGratisDia: 0 },
-  mensal:     { id: 'mensal',     nome: 'Banner Mensal (Passe)', cadencia: 'mensal', chanceT5Pct: CHANCE_T5_BANNER_PCT.mensal, dePasse: true, custoLote10: 2000, custoUnitario: 200, rollsGratisDia: 0 },
-  tematico:   { id: 'tematico',   nome: 'Banner Sazonal · Halloween', cadencia: 'tematico', chanceT5Pct: CHANCE_T5_BANNER_PCT.sazonal, custoLote10: BANNER_HW.pacote.diamantes, custoUnitario: BANNER_HW.pacote.diamantes / BANNER_HW.pacote.tickets, rollsGratisDia: 0, temas: ['halloween', 'natal', 'ano_novo', 'pascoa'] },
+  permanente: { id: 'permanente', nome: 'Banner Permanente', cadencia: 'permanente', chanceT5Pct: CHANCE_T5_BANNER_PCT.permanente, chanceT6Pct: CHANCE_T6_BANNER_PCT.permanente, custoLote10: 1000, custoUnitario: 100, rollsGratisDia: 10 },
+  semanal:    { id: 'semanal',    nome: 'Banner Semanal',    cadencia: 'semanal', chanceT5Pct: CHANCE_T5_BANNER_PCT.semanal,    chanceT6Pct: CHANCE_T6_BANNER_PCT.semanal,    custoLote10: 2000, custoUnitario: 200, rollsGratisDia: 0 },
+  quinzenal:  { id: 'quinzenal',  nome: 'Banner Quinzenal',  cadencia: 'quinzenal', chanceT5Pct: CHANCE_T5_BANNER_PCT.quinzenal,  chanceT6Pct: CHANCE_T6_BANNER_PCT.quinzenal,  custoLote10: 2000, custoUnitario: 200, rollsGratisDia: 0 },
+  mensal:     { id: 'mensal',     nome: 'Banner Mensal (Passe)', cadencia: 'mensal', chanceT5Pct: CHANCE_T5_BANNER_PCT.mensal, chanceT6Pct: CHANCE_T6_BANNER_PCT.mensal, dePasse: true, custoLote10: 2000, custoUnitario: 200, rollsGratisDia: 0 },
+  tematico:   { id: 'tematico',   nome: 'Banner Sazonal · Halloween', cadencia: 'tematico', chanceT5Pct: CHANCE_T5_BANNER_PCT.sazonal, chanceT6Pct: CHANCE_T6_BANNER_PCT.sazonal, custoLote10: BANNER_HW.pacote.diamantes, custoUnitario: BANNER_HW.pacote.diamantes / BANNER_HW.pacote.tickets, rollsGratisDia: 0, temas: ['halloween', 'natal', 'ano_novo', 'pascoa'] },
 };
 
 const CARTEIRA_TICKET_BANNER = Object.freeze({

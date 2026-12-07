@@ -92,6 +92,9 @@ test('cada prémio cai no sítio certo', () => {
   concederPremioBannerSemanal(s, linha('set_exclusivo'), rngFixo(0.5));
   assert.equal(s.idle.reliquias.bolsa[1].conjunto, SET_ZENITH_FAIRY_QUEEN.id);
   assert.equal(s.idle.reliquias.bolsa[1].elemento, 'fada');
+  // Decisão do João 2026-12-07: peça do set exclusivo é MÍTICA (era épica).
+  assert.equal(s.idle.reliquias.bolsa[1].raridade, 'mitica');
+  assert.equal(s.idle.reliquias.bolsa[1].secundarios.length, 10);
   concederPremioBannerSemanal(s, linha('arma_exclusiva'), rngFixo(0.5));
   assert.equal(s.idle.armasUnicas.fragmentos.nebulimperatriz, 1);
   concederPremioBannerSemanal(s, linha('fragmentos_miticos_t6'), rngFixo(0.5));
@@ -213,7 +216,7 @@ test('palco semanal mostra pity, saldo e botões (sem DOM, só HTML)', () => {
   assert.match(html, /<b>3<\/b> tickets semanais/);
   assert.match(html, /200 diamantes por ticket/);
   assert.match(html, /Chance do destaque<\/dt><dd>1%/);
-  assert.match(html, /Ovo brilhante<\/dt><dd>0,3%/);
+  assert.match(html, /Ovo brilhante<\/dt><dd>0,37%/);
   assert.match(html, /data-invocar-semanal="10" disabled/);
   assert.doesNotMatch(html, /data-invocar-semanal="1" disabled/);
   const resumo = resumoBannerSemanalNebulimperatriz(s);

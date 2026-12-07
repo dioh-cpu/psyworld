@@ -2,6 +2,13 @@ import { CATALOGO_BANNERS, comprarPacoteBanner, saldoTicketsBanner } from './reg
 import { halloweenCapitulo8Concluido, ticketsCompradosHojeHW, LIMITE_TICKETS_SAZONAIS_DIA } from './regiao1-halloween-regras.js';
 
 const fmt = new Intl.NumberFormat('pt-BR');
+
+// Rótulo puro e testável das chances do banner no modal de compra de tickets.
+// Ex.: Semanal "200 💎 · 4% T5 · 1% T6"; Permanente "100 💎 · 5% T5".
+export function rotuloChancesBanner(cfg) {
+  const base = `${fmt.format(cfg.custoUnitario)} 💎 · ${cfg.chanceT5Pct}% T5`;
+  return (Number(cfg.chanceT6Pct) || 0) > 0 ? `${base} · ${cfg.chanceT6Pct}% T6` : base;
+}
 const TEMATICO = 'tematico';
 export const TIPOS_POR_ENTRADA = Object.freeze({
   permanente: ['permanente'],
@@ -122,7 +129,7 @@ export function abrirCompraTicketsBanner({ save, saldoAtual, salvar, render, atu
   <div class="ct-banners" data-ct-banners style="--ct-opcoes:${permitidos.length}" role="group" aria-label="Escolha do banner">
     ${permitidos.map((id) => { const cfg = CATALOGO_BANNERS[id]; return `<button type="button" class="ct-banner" data-ct-id="${id}" aria-pressed="false" aria-label="${cfg.nome}">
       <span class="ct-gem" aria-hidden="true">${id === 'tematico' ? '✦' : id === 'semanal' ? '✧' : '◆'}</span>
-      <span><b>${id === 'tematico' ? 'Sazonal' : id === 'semanal' ? 'Semanal' : 'Permanente'}</b><small>${fmt.format(cfg.custoUnitario)} 💎 · ${cfg.chanceT5Pct}% T5</small></span>
+      <span><b>${id === 'tematico' ? 'Sazonal' : id === 'semanal' ? 'Semanal' : 'Permanente'}</b><small>${rotuloChancesBanner(cfg)}</small></span>
     </button>`; }).join('')}
   </div>
   <div class="ct-line">
