@@ -641,7 +641,7 @@ export function executar(b, acao, rng) {
         (ev.contras ||= []).push({ de: a.id, em: u.id, valor: rc.perdido, morreu: u.hp <= 0 }); posDano(b, u, rc.perdido, null, ev);
         b.log.push(`${a.especie} contra-ataca (−${rc.perdido}).`);
       }
-      const pan = u.efeitos?.panico && EFEITOS.panico;
+      const pan = u.hp > 0 && u.efeitos?.panico && EFEITOS.panico;
       if (pan) {
         const c = hab?.curaDanoEfetivo || u.efeitos.panico.rouboVida != null ? 0 : Math.min(u.hpMax - u.hp, Math.round(r.perdido * pan.rouboVida)); u.hp += c; ev.roubo += c; registrarEstatistica(b, u.id, 'hpRecuperado', c);
         if (a.hp > 0 && !hab?.efeitos?.some((e) => e.chanceFixa && e.id === 'sangramento')) { const ok = aplicarEfeito(a, u, { id: 'sangramento', ...pan.sangraNoGolpe }, rng); if (ok && !rr.efeitos.includes(ok)) rr.efeitos.push(ok); }
@@ -661,7 +661,7 @@ export function executar(b, acao, rng) {
       let fator = 1, rep = 0;
       do {
         let derrotou = false;
-        for (let g = 0; g < (hab.golpes || 1); g++) {
+        for (let g = 0; g < (hab.golpes || 1) && u.hp > 0; g++) {
           const vivosI = vivos(inimigosDe(b, u)); if (!vivosI.length) break;
           const vazias = Math.min(3, Math.max(0, 4 - vivosI.length));
           const elegiveis = grupo ? vivos(grupo) : provocador?.hp > 0 ? [provocador] : vivosI;
@@ -670,14 +670,17 @@ export function executar(b, acao, rng) {
             || elegiveis[Math.floor(rng() * elegiveis.length) % elegiveis.length];
           if (golpear(a, hab.mult * fator * (1 + (hab.bonusVagaVazia || 0) * vazias)).morreu) derrotou = true;
         }
-        if (!derrotou || !hab.reinicia || rep >= hab.reinicia.max || !(grupo ? vivos(grupo) : vivos(inimigosDe(b, u))).length) break;
+        if (u.hp <= 0 || !derrotou || !hab.reinicia || rep >= hab.reinicia.max || !(grupo ? vivos(grupo) : vivos(inimigosDe(b, u))).length) break;
         rep += 1; fator *= hab.reinicia.fator; b.log.push(`${u.especie} reinicia a ${hab.nome} (${Math.round(fator * 100)}% do dano).`);
       } while (true);
       ev.repeticoes = rep; ev.area = true;
     } else {
       const alvos = hab && hab.alvo === 'todos' ? inimigos : [principal];
       ev.area = alvos.length > 1;
-      for (const a of alvos) golpear(a, hab ? hab.mult : 1);
+      for (const a of alvos) {
+        if (u.hp <= 0) break; // Contra-ataque letal encerra os próximos impactos.
+        golpear(a, hab ? hab.mult : 1);
+      }
     }
     const rouboFixo = hab?.curaDanoEfetivo ?? u.efeitos?.panico?.rouboVida ?? 0;
     if (rouboFixo && u.hp > 0) {
