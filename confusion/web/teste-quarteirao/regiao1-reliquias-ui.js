@@ -386,7 +386,8 @@ export function renderizarPainelReliquias(save, aba, st, { tutorialHtml = '', ar
     const selectFiltro = (chave, nome, atual, opcoes) => `<label><span>${nome}</span><select aria-label="${nome}" data-rel-filtro="${chave}">${opcoes.map((o) => opcaoFiltro(atual, o)).join('')}</select></label>`;
     const filtrosCompactos = `<div class="rel-filtros-compactos">${selectFiltro('relFparte', 'Parte', st.parte || '', [['','Todas'], ...Object.values(PARTES_RELIQUIA).map((p)=>[p.id,p.nome])])}${selectFiltro('relFel', 'Elemento', filtroElemento, [['todos','Todos'],...es.map((el)=>[el,nomeElemento(el)])])}${selectFiltro('relFrar', 'Raridade', st.raridade || '', [['','Todas'],...RARIDADES_ORDEM.map((r)=>[r,NOME_RAR[r] || r])])}</div>`;
     const equipadasDoMembro = rel.equipadas[membro.uid] || {};
-    const temEquipadas = Object.keys(PARTES_RELIQUIA).some((parte) => Boolean(equipadasDoMembro[parte]));
+    // N395: o botão "Desequipar tudo" nasce habilitado também quando só há Arma Única.
+    const temEquipadas = Object.keys(PARTES_RELIQUIA).some((parte) => Boolean(equipadasDoMembro[parte])) || Boolean(armas.equipadas?.[membro.uid]);
     const conjuntoDetalhes = blocoConjuntosReliquias(save, membro.uid, rel.bolsa, equipadasDoMembro);
     const slots = Object.values(PARTES_RELIQUIA).map((p) => {
       const atual = rel.bolsa.find((item) => item.id === equipadasDoMembro[p.id]);
@@ -580,7 +581,12 @@ export function tratarCliqueReliquias(d, { save, salvar, mostrarToast, render, s
   if (d.relMais) { st.limite = Math.max(ABA_RELIQUIAS_TAMANHO, st.limite || 0) + ABA_RELIQUIAS_TAMANHO; render(); return true; }
   if (d.relEq) {
     const r = equiparReliquia(save, st.uid, d.relEq);
-    if (r.ok) { salvar(); mostrarToast('💎 Relíquia equipada!'); render(); }
+    if (r.ok) {
+      salvar();
+      // N387: transferência de outro Onírico passa a ser avisada (antes era silenciosa).
+      mostrarToast(r.transferidaDe ? `💎 Relíquia equipada! (transferida de ${r.transferidaDe.especie || 'outro Onírico'}.)` : '💎 Relíquia equipada!');
+      render();
+    }
     else mostrarToast(r.motivo || 'Não foi possível equipar.');
     return true;
   }
@@ -600,7 +606,9 @@ export function tratarCliqueReliquias(d, { save, salvar, mostrarToast, render, s
     const r = desequiparTodasReliquias(save, st.uid);
     if (r.ok) {
       salvar();
-      mostrarToast(r.quantidade === 1 ? '1 relíquia desequipada.' : `${r.quantidade} relíquias desequipadas.`);
+      // N395: "Desequipar tudo" inclui a Arma Única; o toast conta tudo.
+      const base = r.quantidade === 1 ? '1 relíquia desequipada.' : `${r.quantidade} relíquias desequipadas.`;
+      mostrarToast(r.armaUnica ? `${base} + Arma Única.` : base);
       render();
     } else mostrarToast(r.motivo || 'Não foi possível desequipar.');
     return true;
@@ -614,7 +622,12 @@ export function tratarCliqueReliquias(d, { save, salvar, mostrarToast, render, s
   }
   if (d.relRec) {
     const r = equiparReliquiasRecomendadas(save, d.relRec);
-    if (r.ok && r.equipadas?.length) { salvar(); mostrarToast(`✨ ${r.equipadas.length} relíquia(s) recomendada(s) equipada(s)!`); render(); }
+    if (r.ok && r.equipadas?.length) {
+      salvar();
+      // N387: avisar se alguma peça veio de outro Onírico.
+      mostrarToast(`✨ ${r.equipadas.length} relíquia(s) recomendada(s) equipada(s)!${r.transferencias?.length ? ` (${r.transferencias.length} transferida(s) de outro(s) Onírico(s).)` : ''}`);
+      render();
+    }
     else mostrarToast(r.motivo || 'Nenhuma relíquia compatível disponível na bolsa.');
     return true;
   }
@@ -626,11 +639,17 @@ export function tratarCliqueReliquias(d, { save, salvar, mostrarToast, render, s
   }
   if (d.relPresetLoad) {
     const r = aplicarPredefinicaoReliquias(save, d.relPresetLoad, 'padrao');
-    if (r.ok) { salvar(); mostrarToast('📥 Predefinição aplicada!'); render(); }
+    // N270: slots fora do preset foram des-equipados; N387: transferências avisadas.
+    const extras = [
+      ...(r.desequipadas?.length ? [`${r.desequipadas.length} extra(s) desequipada(s)`] : []),
+      ...(r.transferencias?.length ? [`${r.transferencias.length} transferida(s) de outro(s) Onírico(s)`] : []),
+    ];
+    const sufixo = extras.length ? ` (${extras.join(' · ')})` : '';
+    if (r.ok) { salvar(); mostrarToast(`📥 Predefinição aplicada!${sufixo}`); render(); }
     else if (r.equipadas?.length) {
       salvar();
       const total = r.equipadas.length + (r.falhas?.length || 0);
-      mostrarToast(`📥 Predefinição aplicada parcialmente: ${r.equipadas.length} de ${total} relíquia(s) equipada(s).`);
+      mostrarToast(`📥 Predefinição aplicada parcialmente: ${r.equipadas.length} de ${total} relíquia(s) equipada(s).${sufixo}`);
       render();
     }
     else mostrarToast(r.motivo || 'Nenhuma predefinição salva.');
