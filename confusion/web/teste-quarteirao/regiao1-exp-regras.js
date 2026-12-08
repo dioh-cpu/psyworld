@@ -72,6 +72,14 @@ export function expDe(save) {
     const h = e.hv[k];
     if (!ehMapa(h)) { e.hv[k] = { atual: 1, feitas: {}, escolha: null, fim: false }; continue; }
     if (!ehMapa(h.feitas)) h.feitas = {};
+    // N515 — atual precisa ser inteiro dentro do capítulo: ausente vira
+    // undefined (estadoMissao 'bloqueada', concluir sempre recusa), string
+    // '2' desloca a missão atual e 99 marca tudo como feita. Capítulo sem
+    // conserto no jogo. Clamp a [1, missoes+1]; capítulo desconhecido não
+    // tem teto (só o piso 1).
+    const total = capitulo(k)?.missoes.length;
+    const teto = Number.isInteger(total) ? total + 1 : Infinity;
+    h.atual = Math.min(Math.max(1, numIntOu(h.atual, 1)), teto);
   }
   // N321 — calabouco.run precisa ser objeto ou null; feitos número; sub-campos da run válidos.
   if (!ehMapa(e.calabouco)) e.calabouco = { run: null, feitos: 0 };
@@ -294,9 +302,15 @@ export function invocacoesGratisDe(save, agora = Date.now(), cfg = INVOCACOES_GR
 export function invocar(save, rng = Math.random, agora = Date.now()) {
   const e = expDe(save), g = invocacoesGratisDe(save, agora);
   if (g.saldo < 1 && e.tickets < 1) return { ok: false, motivo: 'Sem invocações grátis nem tickets. Amanhã chegam mais 10 grátis.' };
-  let gratis = false;
-  if (g.saldo >= 1) { e.gratis.saldo -= 1; gratis = true; } else e.tickets -= 1;
-  return sortearPermanente(save, e, rng, gratis);
+  // N514 — sortear ANTES de debitar: sortearPermanente pode lançar (ex.:
+  // garantias corrompida — `gar.rara = ...` sobre string em strict) e o
+  // ticket já debitado se perdia com o pull. Mesma regra do N442 (semanal)
+  // e do N451 (Halloween), outro banner. O N405 já cobre o throw do null
+  // em diarias.itens; aqui é só a ordem débito/sorteio.
+  const gratis = g.saldo >= 1;
+  const r = sortearPermanente(save, e, rng, gratis);
+  if (gratis) e.gratis.saldo -= 1; else e.tickets -= 1;
+  return r;
 }
 
 let _ganchoMarcoInvocacao = null;
@@ -558,11 +572,19 @@ export function iniciarCalabouco(save) {
 const somar = (run, rec, mult = 1) => { for (const [k, v] of Object.entries(rec)) run.ganhos[k] = (run.ganhos[k] || 0) + Math.round(v * mult); };
 export function encerrarCalabouco(save, run, motivo) {
   const e = expDe(save); if (run.pago) return run;
-  run.pago = true; run.estado = 'fim'; run.luta = null; run.resultado = motivo;
+  // N502 — garantir recompensas ANTES de creditar (padrão N430) e marcar
+  // pago SÓ DEPOIS do crédito: com recompensas corrompida o crédito lançava
+  // TypeError depois de run.pago=true e o retry devolvia o run sem pagar
+  // (100 ouro + 10 diamantes + 2 fibras perdidos). As transições de estado
+  // (pago/estado/luta/resultado) descem junto, para depois do crédito.
+  if (!save.recompensas || typeof save.recompensas !== 'object') save.recompensas = { gold: 0, diamantes: 0, xp: 0 };
+  save.recompensas.gold = numIntOu(save.recompensas.gold, 0);
+  save.recompensas.diamantes = numIntOu(save.recompensas.diamantes, 0);
   const perda = motivo === 'sanidade' || motivo === 'derrota' ? 0.5 : 1; // sair por escolha ou concluir preserva tudo
   const g = {}; for (const [k, v] of Object.entries(run.ganhos)) g[k] = Math.floor(v * perda);
   save.recompensas.gold += g.gold || 0; save.recompensas.diamantes += g.diamantes || 0;
   const s = fabEstado(save); for (const k of ['fibra', 'cristal']) if (g[k]) s.materiais[k] = (s.materiais[k] || 0) + g[k];
+  run.pago = true; run.estado = 'fim'; run.luta = null; run.resultado = motivo;
   run.pagos = g; if (motivo === 'concluido') e.calabouco.feitos += 1;
   run.log.push(motivo === 'concluido' ? 'Calabouço concluído!' : motivo === 'saiu' ? 'Você saiu com os ganhos.' : motivo === 'sanidade' ? 'A Sanidade acabou: você foi arrastado para fora, perdendo metade dos ganhos.' : 'A equipe caiu: metade dos ganhos foi perdida.');
   return run;
@@ -775,8 +797,20 @@ export function concluirMissaoHV(save, capId, n) {
   const h = hvDe(save, capId); const m = missaoResolvida(save, capId, n);
   if (n !== h.atual || h.feitas[n]) return { ok: false, motivo: 'Missão já concluída ou bloqueada.' }; // sem pagamento duplo
   if (m.escolha && !h.escolha) return { ok: false, motivo: 'Faça a escolha da missão antes de concluir.' };
-  h.feitas[n] = true; h.atual = Math.min(capitulo(capId).missoes.length + 1, n + 1);
+  // N501 — garantir recompensas e poções ANTES de creditar (padrão N430) e
+  // marcar a missão SÓ DEPOIS do crédito: com recompensas corrompida o
+  // crédito lançava TypeError depois da marca (retry bloqueado); com
+  // hw.pocoes corrompida o ouro era creditado, darPocao lançava e a poção
+  // se perdia (missão já marcada). Com o crédito garantido e antes da
+  // marca, um throw no meio deixa a missão aberta para retry — nada de
+  // único se perde.
+  if (!save.recompensas || typeof save.recompensas !== 'object') save.recompensas = { gold: 0, diamantes: 0, xp: 0 };
+  save.recompensas.gold = numIntOu(save.recompensas.gold, 0);
+  save.recompensas.diamantes = numIntOu(save.recompensas.diamantes, 0);
+  const hw = hwDe(save);
+  if (!ehMapa(hw.pocoes)) hw.pocoes = {};
   save.recompensas.gold += m.recompensa.gold || 0; save.recompensas.diamantes += m.recompensa.diamantes || 0; darPocao(save, 'pocao_xp_p');
+  h.feitas[n] = true; h.atual = Math.min(capitulo(capId).missoes.length + 1, n + 1);
   ganharXpPasse(save, 'hv');
   if (n === capitulo(capId).missoes.length) h.fim = true;
   return { ok: true, recompensa: m.recompensa, fim: h.fim, epilogo: h.fim ? capitulo(capId).missoes[n - 1].epilogo?.[h.escolha] : null };
