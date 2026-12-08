@@ -1719,7 +1719,7 @@ export function criarControladorIdleUI(ctx) {
           `<button type="button" class="${m.pronto && !m.resgatado ? 'btn-pri' : 'btn-sec'}" data-marco-diario="${m.meta}" aria-label="${m.resgatado ? 'Resgatado' : 'Resgatar'} marco diário de ${m.meta} pontos" ${!m.pronto || m.resgatado ? 'disabled' : ''}>${m.resgatado ? '✓' : '🎁'} ${m.meta}<small>${escMochila(m.gold)} Ouro · ${escMochila(m.xpPasse)} XP</small></button>`
         ).join('')}</div>
       </section>` : '<p class="sub">O progresso e os prêmios de hoje foram mantidos. A trilha de Reputação começa na próxima virada diária.</p>'}
-      ${idle.diarias.itens.map((m) => `
+      ${idle.diarias.itens.filter((m) => m && typeof m === 'object').map((m) => `
         <div class="card-row">
           <div>
             <b>${escMochila(m.titulo)}</b> (${escMochila(m.progresso)}/${m.meta})

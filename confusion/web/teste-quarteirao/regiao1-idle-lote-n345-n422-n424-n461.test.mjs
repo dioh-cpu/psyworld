@@ -62,16 +62,20 @@ test('N345: ganho offline normal continua dropando fragmentos de sonho (1% por a
 });
 
 test('N345: retry com diarias.itens=[null] também não re-paga (guarda de regressão)', () => {
-  // Vetor diárias: no HEAD o throw de avancarDiaria já acontecia DEPOIS da
-  // marcação feita por aplicarDropsOfflineFragmentos, então o retry já era
-  // jaPago. Este teste guarda o comportamento após o fix de ordem.
+  // Vetor diárias: antes do fix N421, avancarDiaria lançava com item null
+  // DEPOIS da marcação feita por aplicarDropsOfflineFragmentos, então o retry
+  // já era jaPago. Com o N421 a 1ª chamada completa SEM lançar (o null é
+  // tolerado); a garantia guardada aqui — gold 1x, retry jaPago sem
+  // re-creditar — continua a mesma. (Precedente N447: teste que pinava o
+  // throw antigo, atualizado para o novo comportamento.)
   const s = criarEstadoInicial();
   const idle = garantirEstadoIdle(s, T0);
   idle.ultimoTickMs = T0 - 3600000;
   idle.diarias.itens = [null];
   const gold0 = s.recompensas.gold;
 
-  assert.throws(() => aplicarGanhoOffline(s, resumoOffline(T0 - 3600000), 'Fanalino', T0, () => 0.99));
+  const r1 = aplicarGanhoOffline(s, resumoOffline(T0 - 3600000), 'Fanalino', T0, () => 0.99);
+  assert.equal(r1.jaPago, false, '1ª chamada completa sem lançar e não é retry');
   assert.equal(s.recompensas.gold - gold0, 1000, '1ª chamada credita o gold 1x');
   const r2 = aplicarGanhoOffline(s, resumoOffline(T0 - 3600000), 'Fanalino', T0, () => 0.99);
   assert.equal(r2.jaPago, true, 'retry do mesmo loteId retorna jaPago');

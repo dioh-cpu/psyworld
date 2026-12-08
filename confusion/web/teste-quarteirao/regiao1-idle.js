@@ -761,6 +761,7 @@ export function liquidarPeriodoIdle(save, { nivelArea = 6, especiePadrao = 'Fana
 export function avancarDiaria(idle, tipo, qtd = 1) {
   let mudou = false;
   for (const m of idle.diarias?.itens || []) {
+    if (!m || typeof m !== 'object') continue; // N421 — item null/corrompido não trava o avanço
     if (m.tipo === tipo && !m.resgatada) {
       const antes = Number(m.progresso) || 0;
       m.progresso = Math.min(m.meta, antes + qtd);
