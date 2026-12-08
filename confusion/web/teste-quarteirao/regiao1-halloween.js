@@ -288,7 +288,7 @@ export function iniciarHalloween({ getSave, salvar, mostrarToast, abrirModal, fe
     const h = hw(), t = h.torre;
     const topo = '<header class="hw-vitrine-topo"><div><small>Halloween · Provação</small><h4>Torre de Halloween</h4></div></header>';
     if (!torreAberta()) return `<section class="hw-galeria-pintada">${topo}<div class="bl"><p>🔒 ${AVISO_TORRE_HALLOWEEN}</p></div></section>`;
-    let s = `<section class="hw-galeria-pintada" aria-label="Torre de Halloween">${topo}<div class="hw-torre-painel"><div class="hw-lado"><div class="bl"><p>Quatro dificuldades de 100 andares. A primeira vitória em cada múltiplo de 10 dá <b>5 Tickets de Halloween</b> (50 por dificuldade, 200 no total). Vencer o andar 100 libera a próxima dificuldade.</p><div class="ln">${TORRE.dificuldades.map((d, k) => `<button class="${dif === k + 1 ? 'btn-pri' : 'btn-sec'}" data-dif="${k + 1}" ${k + 1 <= t.liberada ? '' : 'disabled'}>${k + 1 <= t.liberada ? '' : '🔒 '}Dificuldade ${k + 1} (nv. ${d.nivel[0]}–${d.nivel[1]})</button>`).join('')}</div></div></div><div class="hw-lado">`;
+    let s = `<section class="hw-galeria-pintada" aria-label="Torre de Halloween">${topo}<div class="hw-torre-painel"><div class="hw-lado"><div class="bl"><p>Quatro dificuldades de 100 andares. A primeira vitória em cada múltiplo de 10 dá <b>3 Tickets de Halloween</b> (30 por dificuldade, 120 no total). Vencer o andar 100 libera a próxima dificuldade.</p><div class="ln">${TORRE.dificuldades.map((d, k) => `<button class="${dif === k + 1 ? 'btn-pri' : 'btn-sec'}" data-dif="${k + 1}" ${k + 1 <= t.liberada ? '' : 'disabled'}>${k + 1 <= t.liberada ? '' : '🔒 '}Dificuldade ${k + 1} (nv. ${d.nivel[0]}–${d.nivel[1]})</button>`).join('')}</div></div></div><div class="hw-lado">`;
     const maior = t.maior[dif] || 0, prox = Math.min(100, maior + 1), a = H.andar(dif, prox), rec = H.proximaRecompensa(save(), dif);
     const nvEq = Math.max(0, ...equipeTorre().map((m) => m.nivel));
     s += `<div class="bl"><h4>Dificuldade ${dif} · andar ${prox}${maior >= 100 ? ' (concluída)' : ''}</h4>
@@ -378,8 +378,8 @@ export function iniciarHalloween({ getSave, salvar, mostrarToast, abrirModal, fe
         resultadoLiquidado = true;
         if (resumo?.motivoFim === 'fuga') { emTorre = null; abrir(2); return; }
         if (!venceu) { emTorre = null; mostrarToast(`Derrota no andar ${n}. Fortaleça a equipe e tente de novo.`, 3200); salvar(); abrir(2); return; }
-        // Só a vitória concede XP à equipe em campo.
-        const xp = H.xpAndarHalloween(a.nivel); for (const { m } of membrosFormacao(save().idle)) aplicarXp(m, xp);
+        // Só a vitória concede XP à equipe em campo (N91: com o buff de XP ativo).
+        const xp = H.xpTorreComBuff(save(), a.nivel); for (const { m } of membrosFormacao(save().idle)) aplicarXp(m, xp);
         const r = H.vencerAndar(save(), d, n);
         let doces = 0; for (let k = 0; k < a.inimigos.length; k++) doces += H.talvezDoce(save(), 'abate');
         if (r.ok) premiarOvosBrilhantesDaVitoria(save(), resumo, r, { batalhaId });

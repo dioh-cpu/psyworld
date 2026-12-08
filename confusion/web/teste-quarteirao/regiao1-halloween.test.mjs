@@ -283,3 +283,89 @@ test('aba Chances do sazonal: botão, estado e tabela com T6 1% e T5 4%', async 
   assert.equal(BANNER_HW.chances[6], 0.01);
   assert.equal(BANNER_HW.chances[5], 0.04);
 });
+
+// N67: o texto vivo da Torre promete o valor pago (3 tickets por marco).
+test('N67: texto da Torre promete 3 tickets por marco (30/dificuldade, 120 total)', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { dirname, resolve } = await import('node:path');
+  const { fileURLToPath } = await import('node:url');
+  const src = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), 'regiao1-halloween.js'), 'utf8');
+  assert.match(src, /3 Tickets de Halloween<\/b> \(30 por dificuldade, 120 no total\)/);
+  assert.doesNotMatch(src, /5 Tickets de Halloween/);
+});
+
+// N91: buffs comprados têm leitor — XP da Torre e drop de doce respeitam o buff ativo.
+test('N91: buff +20% XP vale na Torre (rápida e manual) e expira após 1h', () => {
+  const s = novo(); const h = H.hwDe(s);
+  assert.equal(H.bonusBuff(s, 'xp'), 0);
+  assert.equal(H.xpTorreComBuff(s, 5), 100);
+  assert.equal(H.xpTorreComBuff(s, 5, false), 0);
+  h.doces = 500;
+  assert.ok(H.comprarLoja(s, 'buff_xp_20', {}, { confirmado: true }).ok);
+  assert.equal(H.bonusBuff(s, 'xp'), 20);
+  assert.equal(H.xpTorreComBuff(s, 5), 120);
+  // Expirado: volta ao base.
+  h.buffsAtivos.xp.ateMs = Date.now() - 1000;
+  assert.equal(H.bonusBuff(s, 'xp'), 0);
+  assert.equal(H.xpTorreComBuff(s, 5), 100);
+});
+test('N91: Batalha Rápida aplica o buff de XP no xpFormacao exibido e ganho', () => {
+  const s = novo(); const h = H.hwDe(s);
+  h.torre.maior[1] = 10; h.torre.tickets = 5; h.doces = 500;
+  const sem = H.batalhaRapidaHalloween(s, 1, 5, { rng: () => 0.5 });
+  assert.ok(sem.ok); assert.equal(sem.premios.xpFormacao, 100);
+  // aplicarXp soma ao XP acumulado do nível (xpTotal(5) + 100).
+  assert.equal(s.idle.equipe[0].xp, P.xpTotal(5) + 100);
+  assert.ok(H.comprarLoja(s, 'buff_xp_20', {}, { confirmado: true }).ok);
+  const com = H.batalhaRapidaHalloween(s, 1, 5, { rng: () => 0.5 });
+  assert.ok(com.ok); assert.equal(com.premios.xpFormacao, 120);
+  assert.equal(s.idle.equipe[0].xp, P.xpTotal(5) + 220);
+});
+test('N91: buff +20% Drop aumenta a chance do doce (5% -> 6%) enquanto ativo', () => {
+  const s = novo(); const h = H.hwDe(s);
+  const agora = new Date('2026-11-15T12:00:00');
+  const seq = (vals) => { let i = 0; return () => vals[i++ % vals.length]; };
+  assert.equal(H.talvezDoce(s, 'campanha', seq([0.055, 0.1]), agora), 0);
+  h.buffsAtivos = { drop: { bonusPct: 20, ateMs: agora.getTime() + 3600000 } };
+  assert.equal(H.talvezDoce(s, 'campanha', seq([0.055, 0.1]), agora), 1);
+  assert.equal(h.doces, 1);
+  h.buffsAtivos.drop.ateMs = agora.getTime() - 1;
+  assert.equal(H.talvezDoce(s, 'campanha', seq([0.055, 0.1]), agora), 0);
+});
+test('N91: vitória manual da Torre usa o XP com buff (fonte)', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { dirname, resolve } = await import('node:path');
+  const { fileURLToPath } = await import('node:url');
+  const src = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), 'regiao1-halloween.js'), 'utf8');
+  assert.match(src, /const xp = H\.xpTorreComBuff\(save\(\), a\.nivel\);/);
+});
+
+// N451: invocarHW com contador string não lança nem perde tickets (repro sem loader).
+test('N451: contador string não trava o banner nem some com os tickets', () => {
+  const s = novo();
+  s.idle.hw = { tickets: 10, contador: 'x' };
+  const r = H.invocarHW(s, 10, () => 0.5);
+  assert.equal(r.ok, true);
+  assert.equal(r.resultados.length, 10);
+  assert.equal(H.hwDe(s).tickets, 0);
+  assert.deepEqual(H.hwDe(s).contador, { [EDICAO.id]: 10 });
+  assert.equal(s.idle.equipe.length, 11);
+});
+test('N451: variante x1 com contador string perde 0 tickets e devolve 1 prêmio', () => {
+  const s = novo();
+  s.idle.hw = { tickets: 1, contador: 'x' };
+  const r = H.invocarHW(s, 1, () => 0.5);
+  assert.equal(r.ok, true);
+  assert.equal(r.resultados.length, 1);
+  assert.equal(H.hwDe(s).tickets, 0);
+});
+test('N451/N398: hwDe valida contador como objeto e a garantia de 150 volta a valer', () => {
+  const s = novo();
+  s.idle.hw = { tickets: 2, contador: 'x' };
+  assert.deepEqual(H.hwDe(s).contador, {});
+  H.hwDe(s).contador[EDICAO.id] = 149;
+  H.hwDe(s).tickets = 1;
+  const r = H.invocarHW(s, 1, () => 0.5);
+  assert.equal(r.resultados[0].garantia, 150);
+  assert.equal(r.resultados[0].tier, 5);
+});
