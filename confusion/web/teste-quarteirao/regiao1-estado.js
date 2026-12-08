@@ -596,6 +596,18 @@ function sanitizarMapaSeguro(src, limite = 200, tipo = 'bool') {
   return out;
 }
 
+// Mapa cujos valores são OBJETOS (ex.: revanches.concluidas/craftsPagos guardam o
+// resultado da batalha/craft, espalhado no retorno jaPago/jaAplicado): só entram
+// valores-objeto; string/número/bool são descartados, nunca convertidos.
+function sanitizarMapaObjetos(src, limite = 200) {
+  const out = {};
+  if (!src || typeof src !== 'object' || Array.isArray(src)) return out;
+  for (const [k, v] of Object.entries(src).slice(0, limite)) {
+    if (v && typeof v === 'object' && !Array.isArray(v)) out[String(k).slice(0, 64)] = v;
+  }
+  return out;
+}
+
 // Lista branca explícita dos blocos novos em save.idle (mantém campos antigos intactos).
 const isObj = (v) => Boolean(v && typeof v === 'object' && !Array.isArray(v));
 
@@ -991,6 +1003,12 @@ export function sanitizarIdleProgressao(idle) {
     out.hw = {};
   }
 
+  // N309 — hw precisa validar TODOS os sub-campos quando hw JÁ é objeto (o N301
+  // só validava o container): tickets/contador/doces/pocoes/loja/historico/
+  // comprasTicketsDia/total passam crus via ...h e a torre passa crua via
+  // ...h.torre (rapidasPagas) ou inteira quando não-objeto. Reconstruir tudo
+  // explicitamente, sem spread — hwDe é a única guarda depois do load e usa
+  // ||= / atribuição direta, que mantém string truthy e lança em strict.
   if (isObj(idle.hw)) {
     const h = idle.hw;
     const lojaDiaria = {};
@@ -1005,8 +1023,10 @@ export function sanitizarIdleProgressao(idle) {
         if (isObj(v)) buffsAtivos[String(id).slice(0, 24)] = { bonusPct: Math.max(0, Math.min(500, Number(v.bonusPct) || 0)), ateMs: Math.max(0, Math.floor(Number(v.ateMs) || 0)) };
       }
     }
+    // Torre não-objeto vira o default de hwDe; rapidasPagas string quebra
+    // batalhaRapidaHalloween (Object.defineProperty sobre string, depois de
+    // creditar prêmios e consumir o ticket).
     const torreHw = isObj(h.torre) ? {
-      ...h.torre,
       liberada: Math.max(1, Math.min(4, Math.floor(Number(h.torre.liberada) || 1))),
       dif: Math.max(1, Math.min(4, Math.floor(Number(h.torre.dif) || 1))),
       andar: Math.max(1, Math.min(100, Math.floor(Number(h.torre.andar) || 1))),
@@ -1014,15 +1034,83 @@ export function sanitizarIdleProgressao(idle) {
       maior: sanitizarMapaSeguro(h.torre.maior, 8, 'int'),
       pagos: sanitizarMapaSeguro(h.torre.pagos, 80, 'bool'),
       andaresPagos: sanitizarMapaSeguro(h.torre.andaresPagos, 450, 'bool'),
-    } : h.torre;
+      rapidasPagas: sanitizarMapaSeguro(h.torre.rapidasPagas, 450, 'bool'),
+    } : { liberada: 1, maior: {}, pagos: {}, dif: 1, andar: 1 };
     out.hw = {
-      ...h,
+      tickets: Math.max(0, Math.floor(Number(h.tickets) || 0)),
+      contador: sanitizarMapaSeguro(h.contador, 32, 'int'),
+      doces: Math.max(0, Math.floor(Number(h.doces) || 0)),
+      pocoes: sanitizarMapaSeguro(h.pocoes, 32, 'int'),
+      loja: sanitizarMapaSeguro(h.loja, 64, 'int'),
       torre: torreHw,
+      historico: Array.isArray(h.historico)
+        ? h.historico.filter((x) => typeof x === 'string').map((x) => x.slice(0, 120)).slice(-60)
+        : [],
+      comprasTicketsDia: isObj(h.comprasTicketsDia)
+        ? { dia: Math.max(0, Math.floor(Number(h.comprasTicketsDia.dia) || 0)), quantidade: Math.max(0, Math.floor(Number(h.comprasTicketsDia.quantidade) || 0)) }
+        : { dia: 0, quantidade: 0 },
+      total: Math.max(0, Math.floor(Number(h.total) || 0)),
       lojaDiaria,
       ovos: sanitizarMapaSeguro(h.ovos, 32, 'int'),
       buffsAtivos,
       cosmeticos: sanitizarMapaSeguro(h.cosmeticos, 64, 'bool'),
     };
+  }
+
+  // N324 — torreEstrelas precisa ser objeto com sub-mapas válidos: torreEstrelasDe
+  // usa ||=, que mantém string truthy, e concluirAndarTorreEstrelas escreve em
+  // maiorAndar/pagas/batalhasPagas/tentativas.usadas — atribuição sobre string
+  // lança TypeError em strict e trava a Torre de Estrelas na primeira vitória.
+  // Ausente continua ausente (torreEstrelasDe cria {}).
+  if ('torreEstrelas' in out) {
+    const t = idle.torreEstrelas;
+    out.torreEstrelas = isObj(t) ? {
+      maiorAndar: sanitizarMapaSeguro(t.maiorAndar, 8, 'int'),
+      pagas: sanitizarMapaSeguro(t.pagas, 200, 'bool'),
+      batalhasPagas: sanitizarMapaSeguro(t.batalhasPagas, 50, 'bool'),
+      tentativas: isObj(t.tentativas)
+        ? { dia: Math.max(0, Math.floor(Number(t.tentativas.dia) || 0)), usadas: sanitizarMapaSeguro(t.tentativas.usadas, 8, 'int') }
+        : {},
+    } : {};
+  }
+
+  // N337 — incubadora precisa ser objeto com chocando array de entradas válidas:
+  // atualizarIncubadora lê o campo cru e .some lança com chocando string a cada
+  // segundo; entrada com fim não-numérico nunca choca (agora >= 'lixo' é falso)
+  // e estadoIncubadora devolve restanteMs NaN — a vaga fica ocupada para sempre.
+  // Entradas com fim inválido são descartadas (o ovo já estava perdido: com fim
+  // corrompido ele nunca chocaria). Ausente continua ausente.
+  if ('incubadora' in out) {
+    const inc = idle.incubadora;
+    out.incubadora = isObj(inc) ? {
+      upgrades: Math.max(0, Math.floor(Number(inc.upgrades) || 0)),
+      chocando: Array.isArray(inc.chocando)
+        ? inc.chocando
+          .filter((x) => x && typeof x === 'object' && x.ovo && Number.isFinite(Number(x.fim)))
+          .map((x) => ({ ovo: x.ovo, inicio: Math.max(0, Math.floor(Number(x.inicio) || 0)), fim: Math.floor(Number(x.fim)) }))
+          .slice(0, 8)
+        : [],
+      historico: Array.isArray(inc.historico)
+        ? inc.historico.filter((r) => r && typeof r === 'object').slice(0, 100)
+        : [],
+    } : {};
+  }
+
+  // N360 — revanches precisa ser objeto com sub-mapas válidos: revancheDe usa
+  // ||=, que mantém string truthy, e concluirRevancheChefe/craftarChefe escrevem
+  // em cooldowns/concluidas/craftsPagos — atribuição sobre string lança TypeError
+  // e trava a conclusão da revanche (e o craft). concluidas/craftsPagos guardam
+  // OBJETOS resultado (espalhados no retorno jaPago/jaAplicado) — preservar as
+  // entradas-objeto, nunca converter para bool. emAndamento truthy não-objeto
+  // trava a revanche para sempre (Boolean). Ausente continua ausente.
+  if ('revanches' in out) {
+    const r = idle.revanches;
+    out.revanches = isObj(r) ? {
+      cooldowns: sanitizarMapaSeguro(r.cooldowns, 32, 'int'),
+      concluidas: sanitizarMapaObjetos(r.concluidas, 200),
+      craftsPagos: sanitizarMapaObjetos(r.craftsPagos, 64),
+      emAndamento: isObj(r.emAndamento) ? r.emAndamento : null,
+    } : { cooldowns: {}, emAndamento: null, concluidas: {}, craftsPagos: {} };
   }
 
   if (isObj(idle.calaboucos)) {
