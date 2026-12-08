@@ -248,7 +248,6 @@ export function resgatarPasse(save, agora = Date.now(), cfg = PASSE_CFG) {
     const pr = premioNivel(n, ed.tema);
     if (pr.tipo === 'ovoT5') {
       if (!p.t5Pagos[ed.id]) {
-        p.t5Pagos[ed.id] = true;
         idle.mochila = idle.mochila || {}; idle.mochila.ovos = idle.mochila.ovos || [];
         idle.mochila.ovos.push({
           tipo: 'ovoT5',
@@ -262,11 +261,18 @@ export function resgatarPasse(save, agora = Date.now(), cfg = PASSE_CFG) {
           origem: `passe-${ed.id}`,
           obtidoEm: agora,
         });
+        // N428 — o T5 só é marcado como pago DEPOIS do push: se o push lançar,
+        // o retry tenta o nível 100 de novo em vez de pular o ovo para sempre.
+        p.t5Pagos[ed.id] = true;
         pagos.push(pr);
       }
     } else { entregar(save, idle, pr, n, ed, agora); pagos.push(pr); }
+    // N428 — marcar o nível como resgatado AO PAGAR (não só no fim da trilha):
+    // se entregar lançar no meio, o retry retoma do próximo nível sem re-pagar
+    // os anteriores. Marcar depois de entregar (não antes) evita a perda do
+    // N408: o nível que lançou não é marcado e é entregue no retry.
+    p.resgatado = n;
   }
-  p.resgatado = Math.max(p.resgatado, nv);
   const pagosPremium = [];
   if (p.premium) {
     for (let n = p.resgatadoPremium + 1; n <= nv; n++) {
@@ -274,7 +280,6 @@ export function resgatarPasse(save, agora = Date.now(), cfg = PASSE_CFG) {
       if (pr.tipo === 'ovoT5Permanente' || pr.tipo === 'ovoT5Temporada') {
         const chave = `${ed.id}:${pr.tipo}`;
         if (!p.t5PremiumPagos[chave]) {
-          p.t5PremiumPagos[chave] = true;
           idle.mochila = idle.mochila || {}; idle.mochila.ovos = idle.mochila.ovos || [];
           idle.mochila.ovos.push({
             tipo: 'ovoT5',
@@ -289,14 +294,17 @@ export function resgatarPasse(save, agora = Date.now(), cfg = PASSE_CFG) {
             origem: `passe-premium-${ed.id}`,
             obtidoEm: agora,
           });
+          // N428 — idem ao T5 grátis: só marcar depois do push.
+          p.t5PremiumPagos[chave] = true;
           pagosPremium.push(pr);
         }
       } else {
         entregar(save, idle, pr, n, ed, agora);
         pagosPremium.push(pr);
       }
+      // N428 — idem à trilha grátis: marcar o nível Premium ao pagar.
+      p.resgatadoPremium = n;
     }
-    p.resgatadoPremium = Math.max(p.resgatadoPremium, nv);
   }
   return { nivel: nv, pagos, pagosPremium };
 }
