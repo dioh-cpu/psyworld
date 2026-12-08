@@ -871,10 +871,9 @@ document.querySelectorAll('[data-fechar]').forEach((btn) => {
 });
 
 btnFazenda?.addEventListener('click', () => {
-  abrirDialogo('🌱 Fazenda da Cidade', 'Desbloqueio de Missão Secundária (C1)',
-    'A Fazenda está liberada! Os monstros capturados na Região 1 podem produzir suprimentos aqui sem interferir na progressão do trem.',
-    [{ rotulo: 'Fechar', prim: true, aoClicar: () => fecharModal('modal-dialogo') }]
-  );
+  // N160 — o botão abre o painel da Fazenda (Mochila › Ovos › Fazenda), o
+  // mesmo caminho vivo do atalho da Guilda (abrirMiniFazenda).
+  idleUI?.abrirMiniFazenda?.();
 });
 
 // ---- Diário de Quests ----

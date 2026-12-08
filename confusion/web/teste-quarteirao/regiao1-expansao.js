@@ -143,7 +143,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     ${CSS_FORMACAO}
     ${CSS_MISSOES_NORMAIS}
     ${CSS_HABILIDADES_EQUIPE}
-    #btn-fazenda, #btn-reinos, #mochila-esferas, label:has(#ac-capturar), .bar-row:has(#bar-san-fill) { display: none !important; }
+    #btn-reinos, #mochila-esferas, label:has(#ac-capturar), .bar-row:has(#bar-san-fill) { display: none !important; }
     #exp-nav { position: fixed; left: 50%; bottom: calc(8px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 7; display: none; gap: 5px; max-width: calc(100vw - 300px); flex-wrap: wrap; justify-content: center; }
     #exp-nav button { min-height: 34px; padding: 3px 9px; font-size: 12px; }
     #exp-nav button.novo { animation: expnovo 1.2s ease-in-out infinite; } @keyframes expnovo { 50% { box-shadow: 0 0 0 5px #f3a45855; } }
@@ -1857,7 +1857,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       <p class="mut">${esc(pv.rec.uso)} · Profissão: ${PROFISSOES[pv.rec.profissao].nome} (nv.${pv.nivelProfissao}${pv.reducaoTempo ? ` · −${Math.round(pv.reducaoTempo * 100)}% tempo` : ''}${pv.extra ? ` · +${pv.extra} un./lote` : ''})</p>
       <p>Quantidade: <button class="btn-sec" data-qtd="-1">−</button> <b>${loteQtd}</b> <button class="btn-sec" data-qtd="1">+</button></p><p>Produzirá <b>${txt(pv.saida)}</b>${pv.extra ? ` <span class="ok">(inclui +${pv.extra} bônus)</span>` : ''} usando ${txt(pv.insumos)} · ⏱️ ${dur(pv.duracao)}</p>
       ${!pv.nivelOk ? `<p class="ruim">Requer ${PROFISSOES[pv.rec.profissao].nome} nível ${pv.nivelMin} (atual: ${pv.nivelProfissao}).</p>` : pv.ok ? '' : `<p class="ruim">Faltam ${txt(pv.falta)}.</p>`}
-      <div class="ln"><button class="btn-pri" data-fabricar="1" ${pv.ok ? '' : 'disabled'}>Fabricar lote</button><button class="btn-sec" data-repetir="1" ${g.ultimoLote ? '' : 'disabled'}>Repetir último lote${g.ultimoLote ? ` (${g.ultimoLote.qtd}× ${esc(FAB.gestao.receitas.find((r) => r.id === g.ultimoLote.receita).nome)})` : ''}</button></div>
+      <div class="ln"><button class="btn-pri" data-fabricar="1" ${pv.ok ? '' : 'disabled'}>Fabricar lote</button><button class="btn-sec" data-repetir="1" ${g.ultimoLote ? '' : 'disabled'}>Repetir último lote${g.ultimoLote ? ` (${g.ultimoLote.qtd}× ${esc(FAB.gestao.receitas.find((r) => r.id === g.ultimoLote.receita)?.nome || g.ultimoLote.receita)})` : ''}</button></div>
       ${g.fabricacao.map((l) => { const rc = FAB.gestao.receitas.find((r) => r.id === l.receita); return `<p>${l.inicio ? '⚙️' : '⏸️'} ${l.qtd}× ${esc(rc.nome)}${l.extra ? ` (+${l.extra})` : ''} ${l.inicio ? '· ' + dur(l.inicio + (l.seg ?? rc.seg) * 1000 * l.qtd - agora) : '· aguardando'}</p>`; }).join('')}</div>
       <div class="bl"><h4>Profissões</h4><p class="mut">Cada nível acima de 1 reduz 5% do tempo da receita (máx. 40%); a cada 3 níveis, +1 unidade por lote.</p>${Object.entries(PROFISSOES).map(([k, p]) => { const xp = s.profissoes[k] || 0, b = bonusProfissao(xp); return `<p>${p.icone} ${p.nome}: nível <b>${b.nivel}</b> <span class="mut">(${xp} xp${k !== 'fazenda' ? ` · −${Math.round(b.reducaoTempo * 100)}% tempo · +${b.extraLote} un./lote` : ''})</span></p>`; }).join('')}</div>`;
     return h;
@@ -2717,7 +2717,9 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       salvar();
       if (avisar) {
         const partes = [
-          ...ev.concluidas.map((o) => `${FAB.estruturas.find((x) => x.id === o.tipo).nome} nv.${o.nivel}`),
+          // N250 — obra com tipo desconhecido (save corrompido): o toast usa o
+          // id como fallback em vez de lançar em .nome (relógio de 1,5 s).
+          ...ev.concluidas.map((o) => `${FAB.estruturas.find((x) => x.id === o.tipo)?.nome || o.tipo} nv.${o.nivel}`),
           ...ev.fabricados.map((l) => `${l.qtd + (l.extra || 0)}× ${FAB.gestao.receitas.find((r) => r.id === l.receita).nome}`),
         ];
         if (partes.length) mostrarToast(`🏗️ Concluído: ${partes.join(', ')}${ev.pocoesMovidas ? ` · 🧪 +${ev.pocoesMovidas} na mochila de Poções` : ''}`, 3600);
