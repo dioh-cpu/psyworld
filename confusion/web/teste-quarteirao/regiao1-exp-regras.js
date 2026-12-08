@@ -24,7 +24,9 @@ const numIntOu = (v, padrao) => { const n = Number(v); return Number.isFinite(n)
 
 export function expDe(save) {
   const idle = save.idle || (save.idle = {});
-  const e = idle.exp || (idle.exp = {});
+  // N278 — exp precisa ser objeto: string corrompida lança no Object.assign
+  // (Cannot assign to read only property '0') antes de qualquer sub-campo.
+  const e = ehMapa(idle.exp) ? idle.exp : (idle.exp = {});
   Object.assign(e, { tickets: 0, concedidos: {}, pulls: 0, tut: {}, visitouCidade: false, cacadas: { ativa: null, retorno: null, abates: 0 }, guilda: { contratos: {}, diarios: null }, fazenda: false, oficina: false, calabouco: { run: null, feitos: 0 }, crise: null, hv: {}, garantiaSemanalNebulimperatriz: { semDestaque: 0, total: 0 }, ...e });
   // N325 — tut precisa ser mapa: string sobrevive a `|| {}` e quebra as escritas dos tutoriais da Expansão.
   e.cacadas = { ativa: null, retorno: null, abates: 0, ...e.cacadas }; e.guilda = { contratos: {}, diarios: null, ...e.guilda }; e.calabouco = { run: null, feitos: 0, ...e.calabouco }; e.hv = e.hv || {}; e.tut = ehMapa(e.tut) ? e.tut : {}; e.concedidos = e.concedidos || {};

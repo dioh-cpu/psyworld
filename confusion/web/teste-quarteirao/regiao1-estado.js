@@ -613,6 +613,67 @@ export function sanitizarIdleProgressao(idle) {
     out.ultimoTickMs = Math.max(0, Math.floor(Number(idle.ultimoTickMs) || 0));
   }
 
+  // N265 — diarias precisa ser objeto com itens array de objetos: itens string
+  // trava o modal Diárias (itens.map, regiao1-ui-idle.js:1722) e infoReputacaoDiaria
+  // (itens.some, regiao1-idle.js:733); elemento null quebra avancarDiaria (m.tipo,
+  // :707-714) e infoReputacaoDiaria (m.id, :733-735). dia 0 força a regeneração
+  // do dia em garantirEstadoIdle; itens com id desconhecido seguem para
+  // migrarMissoesCaptura (só o modelo legado), com meta/progresso já numéricos.
+  // resgatada usa === true: valor corrompido truthy não pode marcar como resgatada
+  // uma diária que o jogador ainda não coletou.
+  if (!isObj(idle.diarias)) {
+    out.diarias = { dia: 0, modelo: 'reputacao', marcosResgatados: {}, itens: [] };
+  } else {
+    const d = idle.diarias;
+    const itens = Array.isArray(d.itens)
+      ? d.itens.filter((m) => m && typeof m === 'object' && typeof m.id === 'string' && m.id).map((m) => {
+          const meta = Math.max(1, Math.floor(Number(m.meta) || 1));
+          return {
+            id: m.id.slice(0, 48),
+            titulo: typeof m.titulo === 'string' ? m.titulo.slice(0, 120) : '',
+            tipo: typeof m.tipo === 'string' ? m.tipo.slice(0, 32) : '',
+            meta,
+            painel: typeof m.painel === 'string' ? m.painel.slice(0, 48) : '',
+            acaoRotulo: typeof m.acaoRotulo === 'string' ? m.acaoRotulo.slice(0, 64) : '',
+            progresso: Math.max(0, Math.min(meta, Math.floor(Number(m.progresso) || 0))),
+            resgatada: m.resgatada === true,
+            ...(Number.isFinite(Number(m.gold)) ? { gold: Math.max(0, Math.floor(Number(m.gold))) } : {}),
+            ...(Number.isFinite(Number(m.xpPasse)) ? { xpPasse: Math.max(0, Math.floor(Number(m.xpPasse))) } : {}),
+          };
+        })
+      : [];
+    out.diarias = {
+      dia: Math.max(0, Math.floor(Number(d.dia) || 0)),
+      // modelo ausente/não-string NÃO vira 'reputacao': a ausência de modelo é o
+      // marcador de save legado que dispara migrarMissoesCaptura (dm_capturas_3 →
+      // dm_batalhas_3); carimbar 'reputacao' aqui pularia a migração (regressão
+      // detectada por regiao1-regras-asutaroto.test.mjs, Percurso 2).
+      ...(typeof d.modelo === 'string' ? { modelo: d.modelo.slice(0, 32) } : {}),
+      marcosResgatados: sanitizarMapaSeguro(d.marcosResgatados, 16, 'bool'),
+      itens,
+    };
+  }
+
+  // N277 — logs precisa ser array de objetos: registrarLogIdle faz idle.logs.push
+  // e o throw no Coletar AFK pula o salvar (a marca de derrotasPagas fica só em
+  // memória e a mesma janela offline é paga de novo no reload). Entrada não-objeto
+  // também quebra sincronizarLogSessao (l.ts em null).
+  if (!Array.isArray(idle.logs)) {
+    out.logs = [];
+  } else {
+    out.logs = idle.logs.filter((l) => l && typeof l === 'object');
+  }
+
+  // N279 — equipe precisa ser array de objetos: string não tem .forEach (formacaoDe)
+  // e itera caracteres no boot via migrarProgressaoOniricos (m.estrelas em primitiva
+  // lança em strict); elemento null lança em m.estrelas; migrarHW faz .map sobre
+  // a string. Sem teto: o jogo não tem teto para a equipe; só descarta não-objetos.
+  // Equipe ausente continua ausente (garantirEstadoIdle restaura a base); equipe
+  // presente mas corrompida vira [] (o jogo trata equipe vazia sem lançar).
+  if ('equipe' in out) {
+    out.equipe = Array.isArray(idle.equipe) ? idle.equipe.filter((m) => m && typeof m === 'object') : [];
+  }
+
   // N355 — banco precisa ser array: leitores usam (idle.banco || []).some/.find e string
   // truthy quebra. Sem teto: o jogo não tem teto para o banco; só descarta não-objetos.
   if ('banco' in out) {
@@ -871,8 +932,15 @@ export function sanitizarIdleProgressao(idle) {
     };
   }
 
-  if (isObj(idle.exp) && isObj(idle.exp.ticketsPorBanner)) {
-    out.exp = { ...idle.exp, ticketsPorBanner: sanitizarMapaSeguro(idle.exp.ticketsPorBanner, 16, 'int') };
+  // N278 — exp precisa ser objeto: exp string sobrevive ao sanitizador e expDe
+  // lança no Object.assign (Cannot assign to read only property '0') — quebra
+  // menu Expansão, invocação e Login 7d. expDe já preenche os defaults.
+  if ('exp' in out) {
+    if (!isObj(idle.exp)) {
+      out.exp = {};
+    } else if (isObj(idle.exp.ticketsPorBanner)) {
+      out.exp = { ...idle.exp, ticketsPorBanner: sanitizarMapaSeguro(idle.exp.ticketsPorBanner, 16, 'int') };
+    }
   }
 
   if (isObj(idle.hw)) {
@@ -1022,6 +1090,21 @@ export function sanitizarIdleProgressao(idle) {
         iconesDesbloqueados: limpaLista(pf.iconesDesbloqueados, 'padrao'),
         foto,
       },
+    };
+  }
+
+  // N266 — atributos precisam ser números finitos >= 0 (só validação de tipo;
+  // NUNCA muda taxas, valores de SOR, recompensas, chances ou economia): sor = {}
+  // (truthy, passa pelo || 0) dá NaN em multiplicadorOuroDomador
+  // (regiao1-progressao.js:76) e envenena o ouro do Idle/offline; string em for
+  // trava os pontos de Domador (lock-out / NaN). O bloco vai DEPOIS do de perfil,
+  // que reconstrói out.jogador a partir de idle.jogador.
+  if (isObj(out.jogador)) {
+    const atr = out.jogador.atributos;
+    const numAttr = (v) => (Number.isFinite(Number(v)) ? Math.max(0, Math.floor(Number(v))) : 0);
+    out.jogador = {
+      ...out.jogador,
+      atributos: { for: numAttr(atr?.for), vit: numAttr(atr?.vit), men: numAttr(atr?.men), vin: numAttr(atr?.vin), sor: numAttr(atr?.sor) },
     };
   }
 
