@@ -189,8 +189,9 @@ export function criarUnidade({ id, especie, nivel, lado, papeis = {}, bonus = {}
     };
   }
 }
-// Efeito da Arma Única se vale para esta habilidade (técnica = idx 1, suprema = idx 2)
-const armaDe = (u, idx, tipo) => { const a = u.equip?.arma; return a && a.tipo === tipo && ((a.alvo === 'tecnica' && idx === 1) || (a.alvo === 'suprema' && idx === 2)) ? a : null; };
+// Efeito da Arma Única se vale para esta habilidade (técnica = idx 1; suprema = idx 2
+// fora da Mini, idx 3 na Mini — INDICE_SUPREMA_MINI; N247)
+const armaDe = (u, idx, tipo) => { const a = u.equip?.arma; return a && a.tipo === tipo && ((a.alvo === 'tecnica' && idx === 1) || (a.alvo === 'suprema' && idx === (u.supremaMini ? INDICE_SUPREMA_MINI : 2))) ? a : null; };
 
 // ---------- formação inimiga (variável, dentro de faixas previsíveis) ----------
 export function gerarInimigos(fase, papeis, rng, extras = []) {
@@ -300,7 +301,7 @@ function tickCampos(b) {
   for (const c of [...b.campos]) {
     const fonte = b.ordem.find((x) => x.id === c.fonte), alvos = vivos(c.lado === 'a' ? b.aliados : b.inimigos);
     if (fonte) for (const a of alvos) {
-      const r = receberDano(b, a, dano(b, fonte, a, c.mult, rng, { elemento: c.elemento })); registrarDano(b, fonte.id, r); const ok = r.perdido && a.hp > 0 ? aplicarEfeito(a, fonte, { id: 'veneno', turnos: 3, chance: c.chance }, rng) : null;
+      const r = receberDano(b, a, dano(b, fonte, a, c.mult, rng, { elemento: c.elemento })); registrarDano(b, fonte.id, r); posDano(b, a, r.perdido, null, null); const ok = r.perdido && a.hp > 0 ? aplicarEfeito(a, fonte, { id: 'veneno', turnos: 3, chance: c.chance }, rng) : null;
       antes(b, { tipo: 'dot', efeito: 'enxame', alvo: a.id, valor: r.perdido, veneno: Boolean(ok), morreu: a.hp <= 0 });
     }
     if (alvos.length) b.log.push(`${c.nome} pica ${alvos.length} alvo(s).`);
@@ -368,7 +369,7 @@ function iniciarTurno(b, u) {
   u.defendendo = false;
   for (const [id, e] of Object.entries(u.efeitos || {})) {
     if (u.hp <= 0) break; // Cura periódica não é ressurreição.
-    if (EFEITOS[id]?.dot) { const r = receberDano(b, u, e.valor); registrarDano(b, e.fonte, r); antes(b, { tipo: 'dot', efeito: id, alvo: u.id, valor: r.perdido }); b.log.push(`${u.especie} sofre ${EFEITOS[id].nome.toLowerCase()} (−${r.perdido}).`); }
+    if (EFEITOS[id]?.dot) { const r = receberDano(b, u, e.valor); registrarDano(b, e.fonte, r); posDano(b, u, r.perdido, null, null); antes(b, { tipo: 'dot', efeito: id, alvo: u.id, valor: r.perdido }); b.log.push(`${u.especie} sofre ${EFEITOS[id].nome.toLowerCase()} (−${r.perdido}).`); }
     else if (id === 'regeneracao') { const c = Math.min(e.valor, u.hpMax - u.hp); u.hp += c; registrarEstatistica(b, e.fonte, 'cura', c); registrarEstatistica(b, e.fonte, 'hpRecuperado', c); if (c) antes(b, { tipo: 'regen', alvo: u.id, valor: c }); }
   }
 }
@@ -524,7 +525,7 @@ function posDano(b, a, perdido, rr, evento) {
   const pc = a.equip?.panicoContido;
   if (pc && a.hp > 0 && a.hp / a.hpMax < pc.limiarHp && pc.usos < (pc.usosPorBatalha || 1)) {
     pc.usos += 1; (a.efeitos ||= {}).ataque_alto = { turnos: pc.turnos || 2, valor: Number(pc.ataque_pct) || 0.2, fonte: a.id };
-    if (rr) rr.panicoContido = true; (evento.panicos ||= []).push(a.id); b.log.push(`${a.especie} entra em Pânico Contido!`);
+    if (rr) rr.panicoContido = true; if (evento) (evento.panicos ||= []).push(a.id); b.log.push(`${a.especie} entra em Pânico Contido!`);
   }
 }
 // Domador: 5º aliado fora do campo (não ocupa vaga, não é alvo, não recebe dano). Sem barra: cada habilidade tem a própria
@@ -577,6 +578,7 @@ function agirDomador(b, rng) {
     const inim = vivos(b.inimigos); const alvos = h.alvo === 'todos' ? inim : [escolherAlvo(b, { ...fonte, lado: 'a' }, rng) || inim[0]].filter(Boolean);
     for (const a of alvos) {
       const r = receberDano(b, a, dano(b, fonte, a, h.mult || 1, rng)); const rr = { id: a.id, valor: r.perdido, morreu: a.hp <= 0, efeitos: [] };
+      posDano(b, a, r.perdido, rr, ev);
       // N318 — invencibilidade anula o golpe: sem efeitos no alvo.
       if (a.hp > 0 && !r.invencivel) for (const e of h.efeitos || []) { const ok = aplicarEfeito(a, fonte, e, rng); if (ok) rr.efeitos.push(ok); }
       ev.alvos.push(rr);
@@ -588,7 +590,9 @@ function agirDomador(b, rng) {
       const rr = { id: a.id, valor: 0, efeitos: [] };
       if (h.cura) { const c = Math.min(a.hpMax - a.hp, Math.round(a.hpMax * h.cura * poder * DOMADOR_BALANCO.apoio)); a.hp += c; rr.valor = c; }
       for (const e of h.efeitos || []) {
-        if (e.id === 'escudo') { (a.efeitos ||= {}).escudo = { turnos: e.turnos || 2, valor: Math.round(a.hpMax * (e.pct || 0.1) * poder * DOMADOR_BALANCO.apoio), fonte: fonte.id }; rr.efeitos.push('escudo'); }
+        // N386 — o escudo do Domador também perde 1 turno quando o aliado ainda vai agir
+        // nesta rodada (agirDomador roda após o turno aliado, com a fila já sem o atuante).
+        if (e.id === 'escudo') { (a.efeitos ||= {}).escudo = { turnos: (e.turnos || 2) + (b.fila.includes(a.id) ? 1 : 0), valor: Math.round(a.hpMax * (e.pct || 0.1) * poder * DOMADOR_BALANCO.apoio), fonte: fonte.id }; rr.efeitos.push('escudo'); }
         else { const ok = aplicarEfeito(a, fonte, { ...e, chance: a === focoBuff ? e.chance : 0 }, rng); if (ok) rr.efeitos.push(ok); }
       }
       ev.alvos.push(rr);
@@ -646,8 +650,11 @@ export function executar(b, acao, rng) {
       if (pct) { const c = Math.min(a.hpMax - a.hp, Math.round(curaBase * multiplicadorCuraLuz * (1 + bCura))); a.hp += c; r.valor = c; registrarEstatistica(b, u.id, 'cura', c); registrarEstatistica(b, u.id, 'hpRecuperado', c); }
       if (hab.limpa) r.limpos = limpar(a);
       else if (armaDe(u, idx, 'purificar_aliados')) { const id = Object.keys(a.efeitos || {}).find((k) => EFEITOS[k]?.debuff); if (id) { delete a.efeitos[id]; r.limpos.push(id); } }
-      if (hab.escudo && (!hab.escudoSoConjurador || a === u)) { const multiplicadorEscudoLuz = u.elemento === 'luz' ? 1.5 : 1; const valorEscudo = Math.round(a.hpMax * hab.escudo * multiplicadorEscudoLuz * (1 + bCura)); a.efeitos ||= {}; a.efeitos.escudo = { turnos: (hab.escudoTurnos || 3) + (a === u ? 1 : 0), valor: valorEscudo, fonte: u.id, ...(hab.escudoSoConjurador ? { habilidade: hab.id } : {}) }; registrarEstatistica(b, u.id, 'escudo', valorEscudo); r.efeitos.push('escudo'); }
-      for (const e of hab.efeitos || []) { const ok = aplicarEfeito(a, u, e, rng); if (ok) { r.efeitos.push(ok); estender(a, ok); } }
+      if (hab.escudo && (!hab.escudoSoConjurador || a === u)) { const multiplicadorEscudoLuz = u.elemento === 'luz' ? 1.5 : 1; const valorEscudo = Math.round(a.hpMax * hab.escudo * multiplicadorEscudoLuz * (1 + bCura)); a.efeitos ||= {}; a.efeitos.escudo = { turnos: (hab.escudoTurnos || 3) + (b.fila.includes(a.id) ? 1 : 0), valor: valorEscudo, fonte: u.id, ...(hab.escudoSoConjurador ? { habilidade: hab.id } : {}) }; registrarEstatistica(b, u.id, 'escudo', valorEscudo); r.efeitos.push('escudo'); }
+      // N385 — efeito defensivo em aliado que ainda vai agir nesta rodada ganha +1 turno:
+      // o fimDoTurno dele o decrementaria antes da primeira fase inimiga. O conjurador
+      // já ganha +1 dentro de aplicarEfeito; DoT, regeneração e ataque_alto não entram.
+      for (const e of hab.efeitos || []) { const ok = aplicarEfeito(a, u, e, rng); if (ok) { r.efeitos.push(ok); estender(a, ok); if (a !== u && (ok === 'defesa_alta' || ok === 'invencivel') && b.fila.includes(a.id)) a.efeitos[ok].turnos += 1; } }
       ev.alvos.push(r);
     }
     if (hab.provocaInimigos) {
