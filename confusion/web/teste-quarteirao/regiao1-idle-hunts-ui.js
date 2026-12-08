@@ -369,11 +369,13 @@ export function iniciarIdleHunts({
     if (sessaoAberta || abrindo) return true;
     const save = getSave(), s = save.idle.huntSessao, hunt = obterHuntIdle(s.huntId);
     // A corrupção/versão antiga não pode abrir uma nova luta nem repetir um recibo.
+    // N191: descartar a sessão NÃO pode zerar a janela offline nem pular o modal —
+    // a Hunt nunca rodou, então nada dela foi pago e o ganho offline é devido.
     if (!Number.isFinite(s.marca) || !Array.isArray(s.aliados) || !restaurarCombateHunt(s.combate, null)) {
       delete save.idle.huntSessao;
-      save.idle.ultimoTickMs = Date.now();
+      mostrarToast?.('Sessão de Hunt inválida descartada — o ganho offline foi preservado.', 4200);
       salvar?.();
-      return true;
+      return false;
     }
     abrindo = true;
     void travarHunt(s.contaUid).then(ok => {

@@ -649,7 +649,7 @@ export function calcularGanhoOffline(save, nivelArea = 6, agoraMs = Date.now(), 
   const nv = Math.max(1, Number(nivelArea) || 1);
   const abates = Math.max(1, Math.floor(minutos * XP_IDLE_CFG.offlineAbatesPorMinuto));
   const farmRel = bonusFarmReliquias(save);
-  const gold = Math.round(abates * (12 + nv * 2.5) * (1 + farmRel.ouro));
+  const gold = Math.round(abates * (12 + nv * 2.5) * st.goldMult); // N22: SOR (+3% Gold/pt) vale no offline como no ativo (st.goldMult inclui ouroDomador); o +4% Fazenda segue sem leitor (decisão de design pendente)
   const xp = Math.max(1, Math.round(abates * (XP_IDLE_CFG.offlineDomadorBase + nv * XP_IDLE_CFG.offlineDomadorPorNivel) * st.xpMult));
   const xpOniricos = Math.max(1, Math.round(abates * (XP_IDLE_CFG.offlineOniricoBase + nv * XP_IDLE_CFG.offlineOniricoPorNivel) * st.xpMult));
   let ovos = 0;

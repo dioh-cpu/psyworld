@@ -102,6 +102,18 @@ export function textoAvisoAfk(aviso, origem = 'Segundo plano') {
   return `⏱️ ${origem}: +${aviso.ouro.toLocaleString('pt-BR')} ouro · ${aviso.abates} ${aviso.abates === 1 ? 'abate' : 'abates'}${niveis.length ? ` · ${niveis.join(' · ')}` : ''}${aviso.brilhantes ? ` · ✨ ${aviso.brilhantes}` : ''}`;
 }
 
+// Lote ganho offline (N47/N248/N290): fonte única de verdade dos guardas do
+// ganho offline — antes cada função tinha o seu `if (temSessaoHuntSalva(...))`.
+// Regras: (a) Endless aberta é dona do tempo (N248); (b) modal com ganho
+// pendente é dono da janela (N290); (c) Hunt salva SÓ bloqueia se a batalha
+// estiver de fato em andamento — salva-e-parada não apaga a janela (N47).
+export function devePularGanhoOffline({ temSessaoHunt = false, huntEmAndamento = false, endlessAtivo = false, ganhoPendente = false } = {}) {
+  if (endlessAtivo) return true;
+  if (ganhoPendente) return true;
+  if (temSessaoHunt && huntEmAndamento) return true;
+  return false;
+}
+
 export function podeAbrirPilotoIdleAgua(urlIdle) {
   const emLabIdle = urlIdle.origin === 'https://dioh-cpu.github.io'
     && urlIdle.pathname === '/psyworld/confusion/web/teste-quarteirao/regiao1.html';
@@ -664,6 +676,10 @@ export function criarControladorIdleUI(ctx) {
             for (const [k, v] of Object.entries(r.patrulha || {})) acumulado.patrulha[k] = (acumulado.patrulha[k] || 0) + v;
             if (r.brilhante) ctx.mostrarToast?.(`✨ Você derrotou um ${especie} brilhante!`, 4200);
           }
+          // N248: o Endless é dono do tempo enquanto roda — carimba o relógio
+          // do AFK por onda vencida (igual ao `persistir` das Hunts), para o
+          // período nunca ser pago depois como ganho offline.
+          idle.ultimoTickMs = Date.now();
           ctx.salvar?.();
           atualizarHudIdle?.();
           ctx.atualizarHud?.();
@@ -682,6 +698,9 @@ export function criarControladorIdleUI(ctx) {
         if (ctx.getSave() === save && save.conta?.uid === contaUidDaLuta) {
           const idleAtual = garantirEstadoIdle(save);
           idleAtual.modoTempoReal = false;
+          // N248: ao encerrar, o período do Endless é consumido — sem o carimbo,
+          // a próxima liquidação pagaria o mesmo período como ganho offline.
+          idleAtual.ultimoTickMs = Date.now();
           ctx.salvar?.();
           atualizarHudIdle?.();
           ctx.atualizarHud?.();
@@ -1914,7 +1933,12 @@ export function criarControladorIdleUI(ctx) {
   }
   function verificarGanhoOffline(forcar = false) {
     const save = ctx.getSave();
-    if (temSessaoHuntSalva(save)) return;
+    if (devePularGanhoOffline({
+      temSessaoHunt: temSessaoHuntSalva(save),
+      huntEmAndamento: Boolean(window.regiaoIdleHunts?.emAndamento?.()),
+      endlessAtivo: Boolean(idleEndlessAtivo || rtOverlay),
+      ganhoPendente: Boolean(ganhoOfflinePendente),
+    })) return;
     const { nvMed, especie } = contextoAfkDoCapitulo(save);
     const resumo = calcularGanhoOffline(save, nvMed);
     if (!resumo && !forcar) return;
@@ -1930,7 +1954,12 @@ export function criarControladorIdleUI(ctx) {
   }
   function liquidarSegundoPlano({ avisar = false } = {}) {
     const save = ctx.getSave();
-    if (temSessaoHuntSalva(save)) return;
+    if (devePularGanhoOffline({
+      temSessaoHunt: temSessaoHuntSalva(save),
+      huntEmAndamento: Boolean(window.regiaoIdleHunts?.emAndamento?.()),
+      endlessAtivo: Boolean(idleEndlessAtivo || rtOverlay),
+      ganhoPendente: Boolean(ganhoOfflinePendente),
+    })) return;
     const { nvMed, especie } = contextoAfkDoCapitulo(save);
     const res = liquidarPeriodoIdle(save, { nivelArea: nvMed, especiePadrao: especie });
     if (res && !res.jaPago) {
@@ -1948,17 +1977,28 @@ export function criarControladorIdleUI(ctx) {
     }
     return res;
   }
-  $('btn-coletar-afk')?.addEventListener('click', () => {
-    if (ganhoOfflinePendente) {
-      const save = ctx.getSave();
-      if (temSessaoHuntSalva(save)) { ganhoOfflinePendente = null; fechar('modal-offline'); return; }
-      const res = aplicarGanhoOffline(save, ganhoOfflinePendente.resumo, ganhoOfflinePendente.especie);
-      registrarLogIdle(garantirEstadoIdle(save), `⏱️ AFK coletado: +${ganhoOfflinePendente.resumo.gold}g, +${ganhoOfflinePendente.resumo.xp} XP, +${res?.xpPasseGanho ?? 0} XP Passe`, 'farm');
-      ganhoOfflinePendente = null;
-      ctx.salvar();
-      atualizarHudAposAfk(save);
+  // N47/N290: coletar o ganho pendente. Dispensar o modal (✕/Escape) também
+  // cai aqui via `fecharModal` em regiao1.js — nunca descarta o ganho.
+  // N47: ter Hunt salva não descarta o pendente (o resumo é anterior à Hunt).
+  // N290: se o período já foi pago, não loga os valores obsoletos do resumo.
+  function coletarGanhoOfflinePendente() {
+    if (!ganhoOfflinePendente) return false;
+    const save = ctx.getSave();
+    const pendente = ganhoOfflinePendente;
+    const res = aplicarGanhoOffline(save, pendente.resumo, pendente.especie);
+    ganhoOfflinePendente = null;
+    if (res?.jaPago) {
+      ctx.mostrarToast?.('Ganho offline já coletado em segundo plano.', 3600);
+    } else {
+      registrarLogIdle(garantirEstadoIdle(save), `⏱️ AFK coletado: +${pendente.resumo.gold}g, +${pendente.resumo.xp} XP, +${res?.xpPasseGanho ?? 0} XP Passe`, 'farm');
       notificarGanhoAfk(acumularAvisoAfk(null, res), 'AFK coletado');
     }
+    ctx.salvar();
+    atualizarHudAposAfk(save);
+    return true;
+  }
+  $('btn-coletar-afk')?.addEventListener('click', () => {
+    coletarGanhoOfflinePendente();
     fechar('modal-offline');
   });
 
@@ -2009,6 +2049,7 @@ export function criarControladorIdleUI(ctx) {
     spawnFlutuante,
     verificarGanhoOffline,
     liquidarSegundoPlano,
+    coletarGanhoOfflinePendente,
     iniciarTutorial,
     abrirAtlas,
     abrirCodex,

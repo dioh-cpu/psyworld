@@ -837,6 +837,8 @@ function abrirModal(id) {
 }
 
 function fecharModal(id) {
+  // N47: dispensar o modal de ganho offline (✕/Escape) coleta o ganho — nunca o perde.
+  if (id === 'modal-offline') idleUI?.coletarGanhoOfflinePendente?.();
   if (!CAMPANHA_PRINCIPAL_ATIVA && id === 'modal-exp' && document.querySelector('#modal-exp.aberto [data-refugio="1"]')) return;
   const el = document.getElementById(id);
   const idx = pilhaModais.indexOf(id);
@@ -2820,7 +2822,11 @@ const cargaInicial = CAMPANHA_PRINCIPAL_ATIVA ? entrarNoMapa(inicialId, spawnIni
 cargaInicial.then(() => {
   if (CAMPANHA_PRINCIPAL_ATIVA) registrarCodexArea(garantirEstadoIdle(save), inicialId);
   idleUI.atualizarHudIdle();
+  // N47: com Hunt válida retomada, a janela offline anterior à Hunt ainda é
+  // devida — liquida em silêncio (com aviso) em vez de sumir; a Hunt retoma
+  // de forma assíncrona depois e o `persistir` dela carimba o relógio de novo.
   if (!window.regiaoIdleHunts.retomar()) idleUI.verificarGanhoOffline(false);
+  else idleUI.liquidarSegundoPlano({ avisar: true });
   afkInicialVerificado = true;
 });
 
