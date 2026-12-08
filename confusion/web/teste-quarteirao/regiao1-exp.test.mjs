@@ -480,7 +480,15 @@ test('Guilda abre pela vitória da Mini e continua disponível nos saves antigos
 
 test('Materiais da patrulha preservam saldos de saves antigos e só respeitam o teto nos novos ganhos', () => {
   const s = novo();
-  for (let i = 0; i < 4; i++) assert.deepEqual(R.creditarMateriaisPatrulha(s), {});
+  // N205 — a patrulha credita desde o 1º abate, mesmo antes da Guilda abrir:
+  // o gate silencioso (`if (!aberto(save, 'guilda')) return {};`) foi removido
+  // porque o Idle Endless anuncia fibra/cristal sem condição de Guilda. Os 4
+  // primeiros abates já creditam; o resto do teste (saldos antigos preservados,
+  // teto só nos novos ganhos) continua igual.
+  assert.deepEqual(R.creditarMateriaisPatrulha(s), {});
+  assert.deepEqual(R.creditarMateriaisPatrulha(s), { fibra: 1 });
+  assert.deepEqual(R.creditarMateriaisPatrulha(s), {});
+  assert.deepEqual(R.creditarMateriaisPatrulha(s), { fibra: 1, cristal: 1 });
   const fab = R.fabEstado(s);
   Object.assign(fab.materiais, { fibra: 119, cristal: 125, leite: 8 });
   R.expDe(s).visitouCidade = true;

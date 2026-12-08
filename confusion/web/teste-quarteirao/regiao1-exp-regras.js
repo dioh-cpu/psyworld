@@ -28,6 +28,18 @@ export function expDe(save) {
   // (Cannot assign to read only property '0') antes de qualquer sub-campo.
   const e = ehMapa(idle.exp) ? idle.exp : (idle.exp = {});
   Object.assign(e, { tickets: 0, concedidos: {}, pulls: 0, tut: {}, visitouCidade: false, cacadas: { ativa: null, retorno: null, abates: 0 }, guilda: { contratos: {}, diarios: null }, fazenda: false, oficina: false, calabouco: { run: null, feitos: 0 }, crise: null, hv: {}, garantiaSemanalNebulimperatriz: { semDestaque: 0, total: 0 }, ...e });
+  // N397 — tickets precisa ser número inteiro >= 0: string sobrevive ao spread
+  // do Object.assign e burla a guarda de invocar (:273, NaN), vira NaN no
+  // débito (:275), burla invocarMultiplo (:318, concatenação) e destrói os 22
+  // tickets de história em concederTickets (:145, 'x'+2 = 'x2'). Só validação
+  // de tipo, NUNCA muda valores, taxas ou economia.
+  e.tickets = numIntOu(e.tickets, 0);
+  // N323 — gratis precisa ser mapa {saldo, dia}: string/número é truthy e
+  // sobrevive a `e.gratis || ...` em invocacoesGratisDe, onde g.saldo = ...
+  // lança TypeError em strict mode e quebra a aba Invocação. Corrompido volta
+  // a ausente e o default é recriado em invocacoesGratisDe. Sub-campos quando
+  // já é objeto são o N458 (próximo lote).
+  if (e.gratis !== undefined && !ehMapa(e.gratis)) delete e.gratis;
   // N325 — tut precisa ser mapa: string sobrevive a `|| {}` e quebra as escritas dos tutoriais da Expansão.
   e.cacadas = { ativa: null, retorno: null, abates: 0, ...e.cacadas }; e.guilda = { contratos: {}, diarios: null, ...e.guilda }; e.calabouco = { run: null, feitos: 0, ...e.calabouco }; e.hv = e.hv || {}; e.tut = ehMapa(e.tut) ? e.tut : {}; e.concedidos = e.concedidos || {};
   // N305 — concedidos precisa ser mapa: string sobrevive a `|| {}` e quebra concederTickets.
@@ -302,11 +314,12 @@ function sortearPermanente(save, e, rng, gratis) {
   const novo = { especie: sorteado.especie, nivel, xp: 0, tier, raridade: tier, estrelas, forma: 'natural', origem: 'banner', fonteBanner: BANNER_PERMANENTE_ID, uid };
   if (shiny) novo.shiny = true;
   // Códex: espécie nova paga diamantes pelo tier, uma só vez (regra do João).
-  const registro = idle.codex?.especies?.[sorteado.especie];
-  const jaTinha = equipe.some((m) => m?.especie === sorteado.especie)
-    || (idle.banco || []).some((m) => m?.especie === sorteado.especie)
-    || Boolean(registro?.obtido) || (Number(registro?.capturas) || 0) > 0;
-  const codexDiamantes = jaTinha ? 0 : pagarDiamantesCodex(save, sorteado.especie, tier).diamantes;
+  // N292 — o controle de já-pago é codexDiamantesPagos, dentro de
+  // pagarDiamantesCodex: ele mesmo retorna 0 se a espécie já pagou. O gate
+  // jaTinha (equipe/banco/obtido/capturas) bloqueava para sempre o pagamento
+  // de espécie obtida primeiro por fluxo não-pagador (ovo, boot) quando ela
+  // depois vinha do banner. Sem ele, o banner paga exatamente uma vez.
+  const codexDiamantes = pagarDiamantesCodex(save, sorteado.especie, tier).diamantes;
   equipe.push(novo);
   for (const m of idle.diarias?.itens || []) if (m.tipo === 'invocacao' && !m.resgatada) m.progresso = Math.min(m.meta, (m.progresso || 0) + 1);
   _ganchoMarcoInvocacao?.(save, 'invocacao');
@@ -376,6 +389,13 @@ export function fabEstado(save) {
   const e = expDe(save); const idle = save.idle;
   const s = idle.exp.fab || (idle.exp.fab = { materiais: { ...FAB.inicial }, estruturas: {}, trabalho: {}, profissoes: {} });
   s.materiais = { ...FAB.inicial, ...s.materiais }; s.estruturas = s.estruturas || {}; s.profissoes = s.profissoes || {};
+  // N380 — materiais precisam ser números inteiros >= 0: valor corrompido
+  // ('abc') sobrevive ao spread, concatena em creditarMateriaisPatrulha
+  // ('abc'+1 = 'abc1', teto nunca dispara) e vira NaN nos débitos de
+  // materiais (gasta/acaoCrise: 'abc' < 8 é falso, então debita e dá NaN).
+  // Corrompido volta ao inicial (0); válido passa intacto. Só validação de
+  // tipo, NUNCA muda valores, taxas ou economia.
+  for (const k of Object.keys(FAB.inicial)) s.materiais[k] = numIntOu(s.materiais[k], FAB.inicial[k]);
   gestaoDe(s);
   configurarTaxaProducaoFazenda(s, 1 + bonusCodex(idle).fazendaPct / 100);
   // N45 (migração): saves que liberaram a Fazenda antes do fix têm e.fazenda
@@ -460,7 +480,12 @@ export function liberarFazenda(save, agora = Date.now()) {
 // Apenas abates da patrulha ativa. O contador é persistente entre áreas e
 // sessões, sem tocar no RNG de ovos, XP ou drops, e não acumula no offline.
 export function creditarMateriaisPatrulha(save) {
-  if (!aberto(save, 'guilda')) return {};
+  // N205 — sem gate da Guilda: o Idle Endless anuncia fibra/cristal em todo
+  // abate (regiao1-ui-idle.js:749) e resolverAbateAutoDireto (:589) já chama
+  // aqui antes da Guilda abrir; o gate descartava silenciosamente os
+  // materiais anunciados. O estoque é criado sob demanda por fabEstado, o
+  // teto de capacidade continua valendo e os contratos seguem exigindo a
+  // Guilda aberta — nada do fluxo vivo muda, só some o descarte silencioso.
   const e = expDe(save);
   const n = Math.max(0, Math.trunc(Number(e.cadenciaPatrulhaMateriais) || 0)) + 1;
   const materiais = fabEstado(save).materiais;
