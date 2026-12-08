@@ -379,37 +379,6 @@ export const CATALOGO_REGIOES_3_12 = Array.from({ length: 10 }, (_, idx) => {
 
 export const REGIOES_3_12_POR_ID = Object.fromEntries(CATALOGO_REGIOES_3_12.map((r) => [r.id, r]));
 
-export function obterCatalogoRegiao(regiaoId) {
-  return REGIOES_3_12_POR_ID[regiaoId] || null;
-}
-
-export function encontrosDaAreaRegiao(regiaoId, areaId) {
-  return REGIOES_3_12_POR_ID[regiaoId]?.encontrosPorArea?.[areaId] || [];
-}
-
-export function sortearEncontroAreaRegiao(regiaoId, areaId, rng = Math.random) {
-  const lista = encontrosDaAreaRegiao(regiaoId, areaId);
-  if (!lista.length) return null;
-  const totalPeso = lista.reduce((s, e) => s + (e.peso || 1), 0);
-  let alvo = Math.max(0, Math.min(0.999999, rng())) * totalPeso;
-  for (const e of lista) {
-    alvo -= (e.peso || 1);
-    if (alvo <= 0) return { ...e };
-  }
-  return { ...lista[0] };
-}
-
-export function encontroChefeRegiao(regiaoId) {
-  const reg = REGIOES_3_12_POR_ID[regiaoId];
-  if (!reg) return null;
-  return {
-    mapa: reg.mapaChefe,
-    mapaRetorno: reg.ordemAreas[reg.ordemAreas.length - 2],
-    chefe: reg.chefe,
-    inimigos: [reg.chefe.spec, ...reg.chefe.reforcos],
-  };
-}
-
 function garantirRegioesSave(save) {
   if (!save || typeof save !== 'object') return null;
   save.regioes = save.regioes && typeof save.regioes === 'object' ? save.regioes : {};
@@ -417,10 +386,6 @@ function garantirRegioesSave(save) {
   save.regioes.progressoMissoes ||= {};
   save.regioes.chefesDerrotados ||= {};
   return save.regioes;
-}
-
-export function npcDaRegiao(regiaoId) {
-  return REGIOES_3_12_POR_ID[regiaoId]?.npcAreaSegura || null;
 }
 
 export function dialogoNpcRegiao(save, regiaoId) {
