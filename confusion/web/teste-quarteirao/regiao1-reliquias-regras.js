@@ -767,14 +767,24 @@ export function valorAtributoArmaUnica(arma, reforco = 0) {
   return Number((arma.valorBase + nv * arma.incrementoPorReforco).toFixed(4));
 }
 
+// N384: a forja grátis vale quando a linhagem tem Onírico Nv.100 (vivo em
+// equipe/banco) ou o marco de Nv.100 já foi registrado (inclui chaves
+// legadas com nome da espécie, tolerância do N6). Mesmo cálculo que
+// criarArmaUnica usava inline; a UI consulta o mesmo predicado.
+export function linhagemTemNivel100(save, especieOuLinhagem) {
+  const slug = linhagemArmaUnicaDe(especieOuLinhagem);
+  const a = armasUnicasDe(save);
+  return Boolean(a.liberadasPorNivel100[slug])
+    || Object.keys(a.liberadasPorNivel100).some((k) => a.liberadasPorNivel100[k] && linhagemArmaUnicaDe(k) === slug)
+    || [...(save?.idle?.equipe || []), ...(save?.idle?.banco || [])].some((u) => u?.especie && linhagemArmaUnicaDe(u.especie) === slug && (Number(u.nivel) || 1) >= 100);
+}
+
 export function criarArmaUnica(save, especieOuLinhagem) {
   const slug = linhagemArmaUnicaDe(especieOuLinhagem);
   const a = armasUnicasDe(save);
   if (a.possuidas[slug]) return { ok: false, jaPossui: true, motivo: 'Arma única desta linhagem já foi criada.' };
 
-  const temNv100 = Boolean(a.liberadasPorNivel100[slug])
-    || Object.keys(a.liberadasPorNivel100).some((k) => a.liberadasPorNivel100[k] && linhagemArmaUnicaDe(k) === slug)
-    || [...(save?.idle?.equipe || []), ...(save?.idle?.banco || [])].some((u) => u?.especie && linhagemArmaUnicaDe(u.especie) === slug && (Number(u.nivel) || 1) >= 100);
+  const temNv100 = linhagemTemNivel100(save, especieOuLinhagem);
   const frags = a.fragmentos[slug] || 0;
 
   if (!temNv100 && frags < ARMAS_UNICAS_CFG.fragmentosCriacao) {
