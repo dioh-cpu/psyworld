@@ -46,7 +46,12 @@ export function etapaTutorialInterativo(save) {
   if (etapa === 'pocao' && !Object.keys(POCOES).some((id) => save.idle.hw?.pocoes?.[id] > 0)) {
     return venceu11 ? null : 'campanha';
   }
-  return Object.hasOwn(ETAPAS, etapa) ? etapa : null;
+  if (Object.hasOwn(ETAPAS, etapa)) return etapa;
+  // N505 — etapa salva inválida (ex.: 5): volta ao início da trilha. Não
+  // reescreve 'concluido' (terminal legítimo) nem a ausência (trilha nunca
+  // iniciada); 'invocacao' (legado) já foi tratado no primeiro if.
+  if (etapa === 'concluido' || etapa === undefined || etapa === null) return null;
+  return venceu11 ? 'invocacao_11' : 'campanha_11';
 }
 
 export function definirVitoriaTutorial11(save, fase) {

@@ -26,7 +26,8 @@ export function expDe(save) {
   const idle = save.idle || (save.idle = {});
   const e = idle.exp || (idle.exp = {});
   Object.assign(e, { tickets: 0, concedidos: {}, pulls: 0, tut: {}, visitouCidade: false, cacadas: { ativa: null, retorno: null, abates: 0 }, guilda: { contratos: {}, diarios: null }, fazenda: false, oficina: false, calabouco: { run: null, feitos: 0 }, crise: null, hv: {}, garantiaSemanalNebulimperatriz: { semDestaque: 0, total: 0 }, ...e });
-  e.cacadas = { ativa: null, retorno: null, abates: 0, ...e.cacadas }; e.guilda = { contratos: {}, diarios: null, ...e.guilda }; e.calabouco = { run: null, feitos: 0, ...e.calabouco }; e.hv = e.hv || {}; e.tut = e.tut || {}; e.concedidos = e.concedidos || {};
+  // N325 — tut precisa ser mapa: string sobrevive a `|| {}` e quebra as escritas dos tutoriais da Expansão.
+  e.cacadas = { ativa: null, retorno: null, abates: 0, ...e.cacadas }; e.guilda = { contratos: {}, diarios: null, ...e.guilda }; e.calabouco = { run: null, feitos: 0, ...e.calabouco }; e.hv = e.hv || {}; e.tut = ehMapa(e.tut) ? e.tut : {}; e.concedidos = e.concedidos || {};
   // N305 — concedidos precisa ser mapa: string sobrevive a `|| {}` e quebra concederTickets.
   e.concedidos = ehMapa(e.concedidos) ? e.concedidos : {};
   // N306 — contratos/diarios.status precisam ser objetos: o spread mantém as strings.
@@ -325,11 +326,14 @@ export function invocarMultiplo(save, qtd = 10, rng = Math.random) {
 // A primeira vitória habilita um lote próprio. Não mexe em tickets nem no
 // saldo diário, mas usa o mesmo banner, os mesmos resultados e o pity normal.
 export function invocarPremioTutorial11(save, rng = Math.random) {
-  if (etapaTutorialInterativo(save) !== 'invocacao_11' || !avancarTutorialInterativo(save, 'invocacao_11')) {
+  // N490 — só avança a trilha DEPOIS dos 10 sorteios: se um sorteio lançar,
+  // o passo não é consumido e o retry continua possível.
+  if (etapaTutorialInterativo(save) !== 'invocacao_11') {
     return { ok: false, motivo: 'As 10 invocações da primeira vitória já foram usadas ou ainda não foram liberadas.' };
   }
   const e = expDe(save);
   const resultados = Array.from({ length: 10 }, () => sortearPermanente(save, e, rng, true));
+  avancarTutorialInterativo(save, 'invocacao_11');
   return { ok: true, qtd: resultados.length, resultados };
 }
 
