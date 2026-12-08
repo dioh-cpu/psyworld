@@ -354,6 +354,66 @@ test('contas antigas não repetem a trilha nem o lote se já invocaram antes da 
   assert.equal(etapaTutorialInterativo(s), 'invocacao_11');
 });
 
+test('N490: falha no meio do lote do tutorial não consome as 10 invocações — retry é possível', async () => {
+  const { etapaTutorialInterativo } = await import('./regiao1-tutorial-interativo.js');
+  const s = criarEstadoInicial();
+  garantirEstadoIdle(s);
+  const e = R.expDe(s);
+  e.tut.trilha_interativa = 'invocacao_11';
+  s.idle.campanhaMini = { fases: { '1-1': { vencida: true } } };
+  s.idle.diarias = { itens: [null] }; // vetor do N421
+  assert.throws(() => R.invocarPremioTutorial11(s, rngSeq(.1, .1)), /Cannot read properties of null/);
+  assert.equal(e.tut.trilha_interativa, 'invocacao_11');
+  assert.equal(etapaTutorialInterativo(s), 'invocacao_11');
+  s.idle.diarias = { itens: [] };
+  hwDe(s).pocoes.pocao_xp_p = 1; // sem poção, a etapa 'pocao' se encerra sozinha (null)
+  const r = R.invocarPremioTutorial11(s, rngSeq(.1, .1));
+  assert.equal(r.ok, true);
+  assert.equal(r.qtd, 10);
+  assert.equal(etapaTutorialInterativo(s), 'pocao');
+});
+
+test('N505: etapa salva inválida da trilha cai para o início em vez de sumir', async () => {
+  const { etapaTutorialInterativo } = await import('./regiao1-tutorial-interativo.js');
+  const s = criarEstadoInicial();
+  garantirEstadoIdle(s);
+  R.expDe(s).tut.trilha_interativa = 5;
+  assert.equal(etapaTutorialInterativo(s), 'campanha_11');
+  s.idle.campanhaMini = { fases: { '1-1': { vencida: true } } };
+  assert.equal(etapaTutorialInterativo(s), 'invocacao_11');
+  hwDe(s).pocoes.pocao_xp_p = 1; // sem poção, a etapa 'pocao' se encerra sozinha (null)
+  const r = R.invocarPremioTutorial11(s, rngSeq(.1, .1));
+  assert.equal(r.ok, true);
+  assert.equal(r.qtd, 10);
+  assert.equal(etapaTutorialInterativo(s), 'pocao');
+  // controles: terminal e ausência não são reescritos
+  const t = criarEstadoInicial();
+  garantirEstadoIdle(t);
+  R.expDe(t).tut.trilha_interativa = 'concluido';
+  assert.equal(etapaTutorialInterativo(t), null);
+  const u = criarEstadoInicial();
+  garantirEstadoIdle(u);
+  assert.equal(etapaTutorialInterativo(u), null);
+});
+
+test('N325: expDe valida exp.tut como mapa (string não quebra o botão Entendi)', () => {
+  const s = criarEstadoInicial();
+  garantirEstadoIdle(s);
+  R.expDe(s);
+  s.idle.exp.tut = 'x';
+  const t = R.expDe(s).tut;
+  assert.equal(typeof t, 'object');
+  assert.deepEqual(t, {});
+  t.fazenda = true;
+  t['guia_fazenda'] = true;
+  assert.equal(R.expDe(s).tut.fazenda, true);
+  // controle: tut objeto válido é preservado
+  const s2 = criarEstadoInicial();
+  garantirEstadoIdle(s2);
+  R.expDe(s2).tut.fazenda = true;
+  assert.equal(R.expDe(s2).tut.fazenda, true);
+});
+
 test('Permanente disponibiliza as quatro formas iniciais com a tipagem de catálogo', () => {
   const pool = R.poolBanner();
   for (const [especie, tipo, tier, roll, elemento, secundario] of [
