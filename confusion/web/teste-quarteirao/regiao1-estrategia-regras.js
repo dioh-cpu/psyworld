@@ -275,7 +275,7 @@ const aliadosDe = (b, u) => (u.lado === 'a' ? b.aliados : b.inimigos);
 export const temEfeito = (u, id) => Boolean(u.efeitos?.[id]);
 // ataque e defesa efetivos, com buffs e debuffs
 const NOMES_EF = { atk: ['ataque_alto', 'ataque_baixo'], def: ['defesa_alta', 'defesa_baixa'] };
-const efetivo = (u, k) => { const [na, nb] = NOMES_EF[k] || [`${k}_alto`, `${k}_baixo`]; const buff = u.efeitos?.[na] || u.efeitos?.[`${k}_alto`]; const alto = buff ? 0.3 * (buff.fatorForma ?? 1) : 0, baixo = temEfeito(u, nb) || temEfeito(u, `${k}_baixo`) || temEfeito(u, `${k}_baixa`) ? 0.3 : 0; return Math.max(1, u[k] * (1 + alto - baixo)); };
+const efetivo = (u, k) => { const [na, nb] = NOMES_EF[k] || [`${k}_alto`, `${k}_baixo`]; const buff = u.efeitos?.[na] || u.efeitos?.[`${k}_alto`]; const alto = buff ? (Number(buff.valor) > 0 ? Number(buff.valor) : 0.3) * (buff.fatorForma ?? 1) : 0, baixo = temEfeito(u, nb) || temEfeito(u, `${k}_baixo`) || temEfeito(u, `${k}_baixa`) ? 0.3 : 0; return Math.max(1, u[k] * (1 + alto - baixo)); };
 
 function iniciarRodada(b) {
   // A Mini usa iniciativa por velocidade de nível. Outros modos
@@ -498,7 +498,7 @@ function posDano(b, a, perdido, rr, evento) {
   if (perdido <= 0) return;
   const pc = a.equip?.panicoContido;
   if (pc && a.hp > 0 && a.hp / a.hpMax < pc.limiarHp && pc.usos < (pc.usosPorBatalha || 1)) {
-    pc.usos += 1; (a.efeitos ||= {}).ataque_alto = { turnos: pc.turnos || 2, valor: 0, fonte: a.id };
+    pc.usos += 1; (a.efeitos ||= {}).ataque_alto = { turnos: pc.turnos || 2, valor: Number(pc.ataque_pct) || 0.2, fonte: a.id };
     if (rr) rr.panicoContido = true; (evento.panicos ||= []).push(a.id); b.log.push(`${a.especie} entra em Pânico Contido!`);
   }
 }
