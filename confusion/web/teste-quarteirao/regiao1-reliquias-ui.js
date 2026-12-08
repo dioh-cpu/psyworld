@@ -10,6 +10,7 @@ import {
   RARIDADES_ORDEM,
   reliquiasDe,
   filtrarReliquias,
+  elementosDaUnidade,
   conjuntosAtivosDoOnirico,
   valorPrincipalReliquia,
   equiparReliquia,
@@ -164,7 +165,7 @@ function painelComoFuncionaHtml() {
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;font-size:11.5px;color:#f1e7dd;line-height:1.45">
       <div style="background:rgba(10,6,20,.78);border:1px solid rgba(255,255,255,.14);border-radius:8px;padding:7px 9px">
         <b style="color:#fff3e7">1. 4 Relíquias + 1 Arma Única</b><br>
-        ${esc(regras[1] || 'Cada Onírico equipa 4 Relíquias (Coroa, Amuleto, Anel, Talismã) do mesmo elemento + 1 Arma Única exclusiva.')}
+        ${esc(regras[1] || 'Cada Onírico equipa 4 Relíquias (Coroa, Amuleto, Anel, Talismã) de um dos seus elementos + 1 Arma Única exclusiva.')}
       </div>
       <div style="background:rgba(10,6,20,.78);border:1px solid rgba(255,255,255,.14);border-radius:8px;padding:7px 9px">
         <b style="color:#fff3e7">2. Conjuntos (2 e 4 peças) e Reforço</b><br>
@@ -272,13 +273,13 @@ export function renderizarPainelReliquias(save, aba, st, { tutorialHtml = '', ar
   if (!st.uid || !col.some((m) => m.uid === st.uid)) st.uid = formacao.find(Boolean) || col[0]?.uid || null;
   const membro = col.find((m) => m.uid === st.uid) || null;
   const elMembro = membro ? elementoMembro(membro) : null;
+  // N269: o filtro padrão da bolsa cobre os DOIS elementos do membro.
+  const elsMembro = membro ? elementosDaUnidade(membro) : [];
+  const chaveElsMembro = elsMembro.join('+');
   const contexto = Boolean(membro);
-  const filtroElemento = contexto ? (st.elemento || (st.contextoEquipe ? elMembro : 'todos')) : null;
+  const filtroElemento = contexto ? (st.elemento || (st.contextoEquipe ? (elsMembro.length > 1 ? chaveElsMembro : elMembro) : 'todos')) : null;
   const alvosPorElemento = new Map();
-  for (const m of col) {
-    const el = elementoMembro(m);
-    if (m?.uid && !alvosPorElemento.has(el)) alvosPorElemento.set(el, m);
-  }
+  for (const m of col) for (const el of elementosDaUnidade(m)) if (m?.uid && !alvosPorElemento.has(el)) alvosPorElemento.set(el, m);
   const foraDaFormacao = col.filter((m) => m?.uid && !formacao.includes(m.uid));
   const selMembros = contexto ? `<label class="rel-escolher-reserva"><span>Fora da formação</span>
     <select data-rel-alvo aria-label="Escolher Onírico fora da formação" ${foraDaFormacao.length ? '' : 'disabled'}>
@@ -320,9 +321,12 @@ export function renderizarPainelReliquias(save, aba, st, { tutorialHtml = '', ar
     for (const rid of Object.values(slots || {})) if (rid) equipadasPorId.set(rid, uid);
   }
 
+  // N269: a chave do filtro pode ser um elemento só ('agua'), 'todos', ou os
+  // dois elementos do membro ('agua+dragao', o padrão em contextoEquipe).
+  const elementosFiltro = filtroElemento && filtroElemento !== 'todos' ? filtroElemento.split('+') : null;
   const itens = filtrarReliquias(save, {
     ...(st.parte ? { parte: st.parte } : {}),
-    ...(filtroElemento && filtroElemento !== 'todos' ? { elemento: filtroElemento } : {}),
+    ...(elementosFiltro ? { elementos: elementosFiltro } : {}),
     ...(st.raridade ? { raridade: st.raridade } : {}),
   }).reverse(); // Mais recentes primeiro, inclusive o último drop da Campanha Mini.
   const limite = Math.max(ABA_RELIQUIAS_TAMANHO, st.limite || 0);
@@ -340,8 +344,8 @@ export function renderizarPainelReliquias(save, aba, st, { tutorialHtml = '', ar
       .map(([pecas, efeito]) => `<div><b>${pecas} peças:</b> ${esc(descreverEfeitoConjunto(it.conjunto, pecas, efeito))}</div>`).join('');
     const donoUid = equipadasPorId.get(it.id) || null;
     const equipadaNoAtual = Boolean(membro && donoUid === membro.uid);
-    const podeEq = Boolean(membro && it.elemento === elMembro && !equipadaNoAtual);
-    const precisaOutro = Boolean(membro && it.elemento !== elMembro);
+    const podeEq = Boolean(membro && elsMembro.includes(it.elemento) && !equipadaNoAtual);
+    const precisaOutro = Boolean(membro && !elsMembro.includes(it.elemento));
     const alvoCompativel = precisaOutro ? alvosPorElemento.get(it.elemento) : null;
     const infoElemento = precisaOutro
       ? `<div data-rel-requer-elemento="${esc(it.elemento)}" style="color:#ffe1ac;font-weight:700;margin-top:4px">Só equipa em Oníricos de ${esc(nomeElemento(it.elemento))}.${alvoCompativel ? '' : ' Nenhum compatível na sua coleção.'}</div>`
@@ -406,7 +410,7 @@ export function renderizarPainelReliquias(save, aba, st, { tutorialHtml = '', ar
     const es = [...new Set([elMembro, ...rel.bolsa.map((item) => item.elemento)].filter(Boolean))];
     const opcaoFiltro = (escolha, [valor, nome]) => `<option value="${esc(valor)}" ${escolha === valor ? 'selected' : ''}>${esc(nome)}</option>`;
     const selectFiltro = (chave, nome, atual, opcoes) => `<label><span>${nome}</span><select aria-label="${nome}" data-rel-filtro="${chave}">${opcoes.map((o) => opcaoFiltro(atual, o)).join('')}</select></label>`;
-    const filtrosCompactos = `<div class="rel-filtros-compactos">${selectFiltro('relFparte', 'Parte', st.parte || '', [['','Todas'], ...Object.values(PARTES_RELIQUIA).map((p)=>[p.id,p.nome])])}${selectFiltro('relFel', 'Elemento', filtroElemento, [['todos','Todos'],...es.map((el)=>[el,nomeElemento(el)])])}${selectFiltro('relFrar', 'Raridade', st.raridade || '', [['','Todas'],...RARIDADES_ORDEM.map((r)=>[r,NOME_RAR[r] || r])])}</div>`;
+    const filtrosCompactos = `<div class="rel-filtros-compactos">${selectFiltro('relFparte', 'Parte', st.parte || '', [['','Todas'], ...Object.values(PARTES_RELIQUIA).map((p)=>[p.id,p.nome])])}${selectFiltro('relFel', 'Elemento', filtroElemento, [['todos','Todos'], ...(elsMembro.length > 1 ? [[chaveElsMembro, elsMembro.map(nomeElemento).join(' + ')]] : []), ...es.map((el)=>[el,nomeElemento(el)])])}${selectFiltro('relFrar', 'Raridade', st.raridade || '', [['','Todas'],...RARIDADES_ORDEM.map((r)=>[r,NOME_RAR[r] || r])])}</div>`;
     const equipadasDoMembro = rel.equipadas[membro.uid] || {};
     // N395: o botão "Desequipar tudo" nasce habilitado também quando só há Arma Única.
     const temEquipadas = Object.keys(PARTES_RELIQUIA).some((parte) => Boolean(equipadasDoMembro[parte])) || Boolean(armas.equipadas?.[membro.uid]);

@@ -6,7 +6,7 @@ import { CACADOR_POR_PECAS } from './regiao1-reliquias-farm.js';
 import { registrarGeradorReliquiaRegiao } from './regiao1-regioes-regras.js';
 import { registrarMarco } from './regiao1-missoes-regras.js';
 import { linhagemArmaUnicaDe, LINHAGENS_ARMAS_UNICAS, TORRES_CFG } from './regiao1-torres-regras.js';
-import { ELEMENTO_DA_ESPECIE } from '../species.js';
+import { ELEMENTO_DA_ESPECIE, ESPECIES } from '../species.js';
 import { CLASSE_DA_ESPECIE } from './regiao1-progressao.js';
 import { LINHAGENS_REINOS } from './regiao1-kits-reinos.js';
 
@@ -365,6 +365,14 @@ function elementoDaUnidade(u) {
   return u?.elemento || ELEMENTO_DA_ESPECIE[u?.especie] || 'neutro';
 }
 
+// N269 (decisão do João 07/12 21:48): onírico de 2 elementos equipa relíquia
+// de QUALQUER um dos dois elementos (primário ou secundário). Ex.: Vaelirion
+// (água+dragão) equipa relíquia de água e de dragão.
+export function elementosDaUnidade(u) {
+  const els = [elementoDaUnidade(u), u?.elementoSecundario || ESPECIES[u?.especie]?.elementoSecundario].filter(Boolean);
+  return [...new Set(els)];
+}
+
 function findEquippedOwner(r, relId) {
   for (const [uid, slots] of Object.entries(r.equipadas || {})) {
     for (const [parte, id] of Object.entries(slots || {})) {
@@ -476,6 +484,7 @@ export function filtrarReliquias(save, filtros = {}) {
   const r = reliquiasDe(save);
   return r.bolsa.filter((rel) => {
     if (filtros.elemento && rel.elemento !== filtros.elemento) return false;
+    if (filtros.elementos && !filtros.elementos.includes(rel.elemento)) return false;
     if (filtros.parte && rel.parte !== filtros.parte) return false;
     if (filtros.conjunto && rel.conjunto !== filtros.conjunto) return false;
     if (filtros.raridade && rel.raridade !== filtros.raridade) return false;
@@ -511,12 +520,12 @@ export function equiparReliquia(save, uid, relId) {
   const rel = acharReliquia(save, relId);
   if (!rel) return { ok: false, motivo: 'Relíquia não encontrada.' };
 
-  const elUnidade = elementoDaUnidade(unidade);
-  if (elUnidade !== rel.elemento) {
+  const elsUnidade = elementosDaUnidade(unidade);
+  if (!elsUnidade.includes(rel.elemento)) {
     return {
       ok: false,
       elementoIncompativel: true,
-      motivo: `Elemento incompatível: relíquia ${rel.elemento} só equipa em Onírico ${rel.elemento} (atual: ${elUnidade}).`,
+      motivo: `Elemento incompatível: relíquia ${rel.elemento} só equipa em Onírico ${rel.elemento} (este Onírico: ${elsUnidade.join(' + ')}).`,
     };
   }
 
@@ -644,11 +653,10 @@ export function aplicarPredefinicaoReliquias(save, uid, nome = 'padrao') {
 export function equiparReliquiasRecomendadas(save, uid, { priorizarConjunto = null } = {}) {
   const unidade = acharUnidade(save, uid);
   if (!unidade) return { ok: false, motivo: 'Onírico não encontrado.' };
-  const el = elementoDaUnidade(unidade);
   const cls = CLASSE_DA_ESPECIE[unidade.especie] || 'guerreiro';
   const conjPref = priorizarConjunto || (cls === 'tanque' ? 'muralha' : cls === 'suporte' ? 'vinculo' : 'furia');
 
-  const disponiveis = filtrarReliquias(save, { elemento: el });
+  const disponiveis = filtrarReliquias(save, { elementos: elementosDaUnidade(unidade) });
   const r = reliquiasDe(save);
   const equipadas = [];
   const transferencias = [];
@@ -1058,10 +1066,10 @@ export const GUIA_SISTEMA_RELIQUIAS = {
   espacosReliquias: 4,
   espacosArmaUnica: 1,
   partes: ['Coroa (Vida fixa)', 'Amuleto (Ataque fixo)', 'Anel (Atributo variável)', 'Talismã (Atributo variável)'],
-  resumo: 'Cada Onírico equipa 4 Relíquias do próprio elemento (Coroa, Amuleto, Anel e Talismã) + 1 Arma Única exclusiva da sua linhagem.',
+  resumo: 'Cada Onírico equipa 4 Relíquias do próprio elemento (primário ou secundário) (Coroa, Amuleto, Anel e Talismã) + 1 Arma Única exclusiva da sua linhagem.',
   regras: [
     'Conjuntos ativam bônus ao equipar 2 ou 4 peças iguais (o bônus de 4 peças substitui o de 2).',
-    'Relíquias só podem ser equipadas em Oníricos do mesmo elemento.',
+    'Relíquias só podem ser equipadas em Oníricos de um dos seus elementos (primário ou secundário).',
     'Cada nível soma 2% sobre os atributos base. Ouro: 500 no +1 comum, +10% por nível e +20% por raridade. Mítica tem teto +200 e custa 3× o ouro da Lendária no mesmo nível. Só Ouro em todos os níveis. Espaços de atributos: 2, 3, 4, 6, 8 e 10, da Comum à Mítica; reforçar não troca os atributos.',
     'Recalibração libera no nível 100 do Onírico para trocar um atributo secundário.',
     'Arma Única (5º espaço): desbloqueada com 10 fragmentos da linhagem nas Torres Únicas ou grátis ao atingir Nv.100, reforçável até +5.',
