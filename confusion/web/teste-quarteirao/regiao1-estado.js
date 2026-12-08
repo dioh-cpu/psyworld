@@ -613,6 +613,45 @@ export function sanitizarIdleProgressao(idle) {
     out.ultimoTickMs = Math.max(0, Math.floor(Number(idle.ultimoTickMs) || 0));
   }
 
+  // N294 — votos precisa ser objeto com campos numéricos: voteCash/totalVotos
+  // string concatenam em registrarVotoPortal (regiao1-idle.js:868-869, '5'+1 =
+  // '51') e voteCash='x' é fail-open em resgatarLojaVoto (:878-879, 'x' < 2 é
+  // falso → concede 40 diamantes repetido, voteCash vira NaN). ultimoTopIdle /
+  // ultimoIdleRank string também é fail-open (agoraMs - 'x' = NaN, NaN < cd é
+  // falso → 1 voto grátis por corrupção do campo). O ramo _pronto de
+  // garantirEstadoIdle não toca votos; o sanitizador é a única guarda.
+  // Votos ausente continua ausente (garantirEstadoIdle mescla com a base no
+  // ramo não-_pronto); votos presente mas corrompido vira o default zerado.
+  // A correção cobre o mesmo sítio do N282 (duplicata exata — NÃO desduplicar
+  // aqui; a limpeza do estado aguarda aval do João).
+  if ('votos' in out) {
+    const v = idle.votos;
+    out.votos = isObj(v) ? {
+      voteCash: Math.max(0, Math.floor(Number(v.voteCash) || 0)),
+      totalVotos: Math.max(0, Math.floor(Number(v.totalVotos) || 0)),
+      ultimoTopIdle: Math.max(0, Math.floor(Number(v.ultimoTopIdle) || 0)),
+      ultimoIdleRank: Math.max(0, Math.floor(Number(v.ultimoIdleRank) || 0)),
+    } : { voteCash: 0, ultimoTopIdle: 0, ultimoIdleRank: 0, totalVotos: 0 };
+  }
+
+  // N300 — colecao precisa ser objeto com valores array de strings: colecao
+  // string quebra entregar (regiao1-passe-regras.js:199-200, col[k] = ... sobre
+  // string lança em strict) e trava o resgate do Passe no 1º cosmético (moldura
+  // nv 5); colecao={molduras:'x'} quebra no .push. Preserva qualquer chave com
+  // array válido (string-filtrado, teto 200) para não perder coleção futura.
+  // Coleção ausente continua ausente (entregar cria com || {}).
+  if ('colecao' in out) {
+    if (!isObj(idle.colecao)) {
+      out.colecao = {};
+    } else {
+      const col = {};
+      for (const [k, v] of Object.entries(idle.colecao)) {
+        if (Array.isArray(v)) col[String(k).slice(0, 32)] = v.filter((x) => typeof x === 'string').map((x) => x.slice(0, 64)).slice(0, 200);
+      }
+      out.colecao = col;
+    }
+  }
+
   // N265 — diarias precisa ser objeto com itens array de objetos: itens string
   // trava o modal Diárias (itens.map, regiao1-ui-idle.js:1722) e infoReputacaoDiaria
   // (itens.some, regiao1-idle.js:733); elemento null quebra avancarDiaria (m.tipo,
@@ -943,6 +982,15 @@ export function sanitizarIdleProgressao(idle) {
     }
   }
 
+  // N301 — hw precisa ser objeto: o container string passa cru (não está na
+  // lista de exclusão) e hwDe lança TypeError ao atribuir h.tickets = 0 sobre a
+  // string — quebra Fazenda/Mochila/poções/Torre/Halloween e o loop vivo via
+  // talvezDoce. hwDe já preenche os defaults quando o container é {}.
+  // Sub-campos de hw quando hw JÁ é objeto são N309 (próximo disparo).
+  if ('hw' in out && !isObj(idle.hw)) {
+    out.hw = {};
+  }
+
   if (isObj(idle.hw)) {
     const h = idle.hw;
     const lojaDiaria = {};
@@ -1091,6 +1139,21 @@ export function sanitizarIdleProgressao(idle) {
         foto,
       },
     };
+  } else if (isObj(idle.jogador) && 'perfil' in idle.jogador) {
+    // N303 — perfil precisa ser objeto: perfil string passa cru e entregar
+    // atribui perfil.desbloqueadas sobre a string (TypeError) no resgate
+    // Premium do Passe (molduras 10/30/60/90, ícones 20/40/70/80). Reconstrói
+    // com os mesmos defaults do bloco acima (como perfilDomadorDe já faz no
+    // cartão do Domador). Perfil ausente continua ausente (entregar e
+    // perfilDomadorDe recriam com || {}).
+    out.jogador = {
+      ...idle.jogador,
+      perfil: {
+        moldura: 'farol', icone: 'padrao', retrato: 'foto',
+        desbloqueadas: ['farol'], iconesDesbloqueados: ['padrao'],
+        foto: { status: 'nenhuma', url: null, motivo: '' },
+      },
+    };
   }
 
   // N266 — atributos precisam ser números finitos >= 0 (só validação de tipo;
@@ -1099,11 +1162,20 @@ export function sanitizarIdleProgressao(idle) {
   // (regiao1-progressao.js:76) e envenena o ouro do Idle/offline; string em for
   // trava os pontos de Domador (lock-out / NaN). O bloco vai DEPOIS do de perfil,
   // que reconstrói out.jogador a partir de idle.jogador.
+  // N298 — hp precisa ser número finito >= 0 e abatesTotais inteiro >= 0: hp
+  // string vira NaN em resolverAbateAutoDireto (regiao1-idle.js:573) e em hpJog
+  // (regiao1.js:1187) e envenena a batalha manual; o descanso automático nunca
+  // dispara com NaN. abatesTotais string concatena (:574, :690, '5'+1 = '51').
+  // hp não-numérico volta a 120 (HP_INICIAL_DOMADOR, mesmo default do bloco
+  // N276); hp 0 é válido (o descanso restaura) e é preservado. jogador.xp é
+  // seguro (Number()||0 nos leitores) — não tocar. Só validação de tipo.
   if (isObj(out.jogador)) {
     const atr = out.jogador.atributos;
     const numAttr = (v) => (Number.isFinite(Number(v)) ? Math.max(0, Math.floor(Number(v))) : 0);
     out.jogador = {
       ...out.jogador,
+      hp: Number.isFinite(Number(out.jogador.hp)) ? Math.max(0, Math.floor(Number(out.jogador.hp))) : 120,
+      abatesTotais: Math.max(0, Math.floor(Number(out.jogador.abatesTotais) || 0)),
       atributos: { for: numAttr(atr?.for), vit: numAttr(atr?.vit), men: numAttr(atr?.men), vin: numAttr(atr?.vin), sor: numAttr(atr?.sor) },
     };
   }
