@@ -32,6 +32,9 @@ import {
   calaboucosDe,
   invocarReliquiaCalabouco,
 } from './regiao1-calaboucos-regras.js';
+import { renderizarPainelTorres } from './regiao1-torres-ui.js';
+import { mostrarResultadoBatalha } from './regiao1-resultado-ui.js';
+import { hwDe } from './regiao1-halloween-regras.js';
 import { criarEstadoInicial, serializarEstado, desserializarEstado } from './regiao1-estado.js';
 import { garantirEstadoIdle } from './regiao1-idle.js';
 import { validateSave } from '../../../api/_lib/confusion-save-lib.js';
@@ -388,6 +391,157 @@ test('Torres Únicas: vitória descartada pelo limite diário não queima o ingr
   assert.equal(fim2.ok, false);
   assert.equal(fim2.limiteDiario, true);
   assert.equal(fim2.semIngresso, undefined);
+});
+
+test('Torres Únicas: vitória já paga volta com venceu:true e sem prêmios (N215)', () => {
+  const s = novoSave();
+  s.idle.campanhaMini = { capitulosConcluidos: { 10: true } };
+  const t0 = 86_400_000 * 50;
+  const ini = iniciarAndarTorreUnica(s, 'ascensao', 1, { agoraMs: t0, batalhaId: 'tu_n215' });
+  assert.equal(ini.ok, true);
+  const fim1 = concluirAndarTorreUnica(s, 'ascensao', 1, { venceu: true }, { batalhaId: 'tu_n215', agoraMs: t0, rng: () => 0.99 });
+  assert.equal(fim1.ok, true);
+  assert.equal(fim1.venceu, true);
+  assert.equal(fim1.jaPago, false);
+  // 2ª conclusão da mesma batalhaId com vitória: já paga, sem prêmios novos,
+  // mas o resultado real (vitória) não pode voltar como derrota (espelho do N214).
+  const fim2 = concluirAndarTorreUnica(s, 'ascensao', 1, { venceu: true }, { batalhaId: 'tu_n215', agoraMs: t0, rng: () => 0.99 });
+  assert.equal(fim2.jaPago, true);
+  assert.equal(fim2.venceu, true);
+  assert.deepEqual(fim2.premios, {});
+  // Derrota já paga segue como derrota.
+  const fim3 = concluirAndarTorreUnica(s, 'ascensao', 1, { venceu: false }, { batalhaId: 'tu_n215', agoraMs: t0 });
+  assert.equal(fim3.jaPago, true);
+  assert.equal(fim3.venceu, false);
+});
+
+test('Torres: Ticket de Torre pode ser comprado pela UI (N90)', () => {
+  const s = novoSave();
+  s.idle.campanhaMini = { capitulosConcluidos: { 4: true, 10: true } };
+  s.recompensas.diamantes = 5000;
+  const t0 = 86_400_000 * 100;
+  // Contrato já declarado no código: 100💎 por ticket, limite 10/dia.
+  const compra = comprarTicketTorre(s, 'ascensao', 1, { agoraMs: t0 });
+  assert.equal(compra.ok, true);
+  assert.equal(compra.custoDiamantes, TORRES_CFG.precoTicketDiamantes);
+  assert.equal(compra.custoDiamantes, 100);
+  assert.equal(compra.saldo, 1);
+  assert.equal(s.recompensas.diamantes, 4900);
+  assert.equal(compra.restantesHoje, TORRES_CFG.ticketsDiariosLimite - 1);
+  assert.equal(saldoTicketTorre(s, 'ascensao'), 1);
+  // Limite diário: mais 9 compras ok, a 11ª é recusada.
+  for (let i = 0; i < 9; i++) assert.equal(comprarTicketTorre(s, 'ascensao', 1, { agoraMs: t0 }).ok, true);
+  const limite = comprarTicketTorre(s, 'ascensao', 1, { agoraMs: t0 });
+  assert.equal(limite.ok, false);
+  assert.equal(limite.limiteDiario, true);
+  assert.equal(saldoTicketTorre(s, 'ascensao'), 10);
+  // Sem diamantes, não compra.
+  const sPobre = novoSave();
+  sPobre.recompensas.diamantes = 50;
+  assert.equal(comprarTicketTorre(sPobre, 'ascensao', 1, { agoraMs: t0 }).ok, false);
+  assert.equal(saldoTicketTorre(sPobre, 'ascensao'), 0);
+  // A UI precisa expor a compra nos dois painéis (o bug: zero chamadores).
+  const htmlEl = renderizarPainelTorres(s, 0, { torreElId: 'chama', andarEl: 1 });
+  assert.ok(htmlEl.includes('data-tor-comprar-ticket="el:chama"'), 'painel Elemental sem botão de compra de ticket (N90)');
+  const htmlUn = renderizarPainelTorres(s, 1, { subTorre: 'unicas', torreUnId: 'ascensao', andarUn: 1 });
+  assert.ok(htmlUn.includes('data-tor-comprar-ticket="un:ascensao"'), 'painel Única sem botão de compra de ticket (N90)');
+});
+
+test('Torres Únicas: troca de Pó e Escolha Livre usam a linhagem selecionada (N115)', () => {
+  const s = novoSave();
+  s.idle.campanhaMini = { capitulosConcluidos: { 4: true, 10: true } };
+  s.idle.armasUnicas = { fragmentos: {}, poUnico: 5, escolhasPendentes: 1 };
+  const pool = TORRES_UNICAS_CATALOGO[0].poolLinhagens;
+  assert.ok(pool.length > 1);
+  assert.ok(pool.includes('vaelith'));
+  const html = renderizarPainelTorres(s, 1, { subTorre: 'unicas', torreUnId: 'ascensao', andarUn: 1, linhagemTroca: 'vaelith' });
+  assert.ok(html.includes('data-tor-linhagem-troca="vaelith"'), 'sem seletor de linhagem (N115)');
+  assert.ok(html.includes('data-tor-trocar-po="vaelith"'), 'troca de Pó ignora a linhagem selecionada (N115)');
+  assert.ok(html.includes('data-tor-resgatar-escolha="vaelith"'), 'Escolha Livre ignora a linhagem selecionada (N115)');
+  // Sem seleção, o padrão continua sendo a 1ª linhagem do pool.
+  const htmlPadrao = renderizarPainelTorres(s, 1, { subTorre: 'unicas', torreUnId: 'ascensao', andarUn: 1 });
+  assert.ok(htmlPadrao.includes(`data-tor-trocar-po="${pool[0]}"`));
+});
+
+test('Torres Únicas: tela de resultado exibe a recompensa própria (N177)', () => {
+  // A vitória credita a recompensa própria em premios.recompensaTorre.
+  const s = novoSave();
+  s.idle.campanhaMini = { capitulosConcluidos: { 10: true } };
+  const t0 = Date.UTC(2026, 11, 7);
+  assert.equal(iniciarAndarTorreUnica(s, 'ascensao', 1, { agoraMs: t0, batalhaId: 'tu_n177' }).ok, true);
+  const res = concluirAndarTorreUnica(s, 'ascensao', 1, { venceu: true }, { agoraMs: t0, batalhaId: 'tu_n177', rng: () => 0.99 });
+  assert.deepEqual(res.premios.recompensaTorre, { id: 'brasa_ascensao', nome: 'Brasa da Ascensão', qtd: 1 });
+  // ...mas a tela de resultado precisa mostrá-la (o bug: nenhum addLoot).
+  const docAnterior = globalThis.document;
+  const winAnterior = globalThis.window;
+  class FakeEl {
+    constructor() { this.dataset = {}; this.style = {}; this.children = []; this.classList = { toggle() {}, add() {}, remove() {}, contains: () => false }; }
+    set innerHTML(v) { this._html = v; } get innerHTML() { return this._html || ''; }
+    set textContent(v) { this._text = v; } get textContent() { return this._text || ''; }
+    appendChild(c) { this.children.push(c); return c; }
+    addEventListener() {} remove() {} focus() {} querySelector() { return null; } querySelectorAll() { return []; }
+    get isConnected() { return false; } getClientRects() { return []; }
+  }
+  globalThis.window = globalThis;
+  globalThis.document = {
+    getElementById: () => null,
+    createElement: () => new FakeEl(),
+    head: { appendChild() {} },
+    body: { appendChild() {} },
+    activeElement: null,
+  };
+  try {
+    const el = mostrarResultadoBatalha({ venceu: true, titulo: 'Torre da Ascensão · Andar 1', premios: res.premios, save: s });
+    assert.ok(el.innerHTML.includes('Brasa da Ascensão'), 'tela de resultado não exibe a recompensa própria da Torre Única (N177)');
+  } finally {
+    if (docAnterior === undefined) delete globalThis.document; else globalThis.document = docAnterior;
+    if (winAnterior === undefined) delete globalThis.window; else globalThis.window = winAnterior;
+  }
+});
+
+test('Torres: 1ª vitória fora da edição de Halloween não paga doces nem Tickets de evento (N378)', () => {
+  const fora = Date.UTC(2027, 1, 1); // 2027-02-01, após o fim da edição (2026-12-31)
+  const dentro = Date.UTC(2026, 11, 7); // 2026-12-07, dentro da edição
+  // Elemental andar 10 (marco) fora do evento: sem doces, sem tickets de marco.
+  {
+    const s = novoSave();
+    s.idle.campanhaMini = { capitulosConcluidos: { 4: true } };
+    s.idle.torres = s.idle.torres || {};
+    s.idle.torres.elementais = { chama: { maiorAndar: 9, pagas: {} } };
+    assert.equal(iniciarAndarTorreElemental(s, 'chama', 10, { agoraMs: fora, batalhaId: 'te_n378' }).ok, true);
+    const fim = concluirAndarTorreElemental(s, 'chama', 10, { venceu: true }, { agoraMs: fora, batalhaId: 'te_n378', rng: () => 0.99 });
+    assert.equal(fim.premios.doces, 0);
+    assert.equal(fim.premios.ticketsEvento, 0);
+    assert.equal(hwDe(s).doces, 0);
+    assert.equal(hwDe(s).tickets, 0);
+    // Diamantes/ouro/essência da 1ª vitória não mudam.
+    assert.equal(fim.premios.diamantes, TORRES_CFG.diamantesPorAndar);
+    assert.ok(fim.premios.ouro > 0);
+    assert.ok(fim.premios.essencia);
+  }
+  // Única andar 1 fora do evento: sem doces.
+  {
+    const s = novoSave();
+    s.idle.campanhaMini = { capitulosConcluidos: { 10: true } };
+    assert.equal(iniciarAndarTorreUnica(s, 'ascensao', 1, { agoraMs: fora, batalhaId: 'tu_n378' }).ok, true);
+    const fim = concluirAndarTorreUnica(s, 'ascensao', 1, { venceu: true }, { agoraMs: fora, batalhaId: 'tu_n378', rng: () => 0.99 });
+    assert.equal(fim.premios.doces, 0);
+    assert.equal(fim.premios.ticketsEvento, 0);
+    assert.equal(hwDe(s).doces, 0);
+  }
+  // Dentro da edição, as mesmas vitórias continuam pagando doces e tickets.
+  {
+    const s = novoSave();
+    s.idle.campanhaMini = { capitulosConcluidos: { 4: true } };
+    s.idle.torres = s.idle.torres || {};
+    s.idle.torres.elementais = { chama: { maiorAndar: 9, pagas: {} } };
+    assert.equal(iniciarAndarTorreElemental(s, 'chama', 10, { agoraMs: dentro, batalhaId: 'te_n378b' }).ok, true);
+    const fim = concluirAndarTorreElemental(s, 'chama', 10, { venceu: true }, { agoraMs: dentro, batalhaId: 'te_n378b', rng: () => 0.99 });
+    assert.ok(fim.premios.doces > 0);
+    assert.equal(fim.premios.ticketsEvento, TORRES_CFG.marcoTicketsEvento);
+    assert.ok(hwDe(s).doces > 0);
+    assert.equal(hwDe(s).tickets, TORRES_CFG.marcoTicketsEvento);
+  }
 });
 
 test('Torres Elementais: vitória já paga volta com venceu:true e sem prêmios (N214)', () => {
