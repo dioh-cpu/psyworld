@@ -1,4 +1,4 @@
-import { ARTE_DA_ESPECIE, ELEMENTO_DA_ESPECIE } from '../species.js';
+import { ARTE_DA_ESPECIE, ELEMENTO_DA_ESPECIE, ESPECIES } from '../species.js';
 import { membrosFormacao } from './regiao1-exp-regras.js';
 import { arteDoIndividuo } from './regiao1-halloween-dados.js';
 import { arteDaFormaAliado, prepararAliadoDaArena, spriteVisualArena } from './regiao1-batalha-tela.js';
@@ -28,8 +28,15 @@ export const vagasMudadasPreviaMini = (antes, depois) =>
 export function avisoComposicaoPreviaMini(fase, slots, equipe) {
   const objetivo = objetivoComposicaoMini(fase?.condicaoEstrela3);
   if (!objetivo || fase?.escondida) return '';
-  const confere = (m) => m?.especie && objetivo.valor === (objetivo.campo === 'classe'
-    ? classeDaEspecie(m.especie) : (ELEMENTO_DA_ESPECIE[m.especie] || 'neutro'));
+  // N186 — a classificação é a mesma usada na arena: vale o primário (com o
+  // override `elemento` do membro, como em prepararAliadoDaArena) ou o
+  // secundário do catálogo.
+  const confere = (m) => {
+    if (!m?.especie) return false;
+    if (objetivo.campo === 'classe') return classeDaEspecie(m.especie) === objetivo.valor;
+    const primario = m.elemento || ELEMENTO_DA_ESPECIE[m.especie] || 'neutro';
+    return primario === objetivo.valor || ESPECIES[m.especie]?.elementoSecundario === objetivo.valor;
+  };
   const presentes = (slots || []).filter(confere).length;
   if (presentes >= objetivo.minimo) return '';
   const disponiveis = (equipe || []).filter(confere).length;
