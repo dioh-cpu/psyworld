@@ -277,13 +277,20 @@ export const temEfeito = (u, id) => Boolean(u.efeitos?.[id]);
 const NOMES_EF = { atk: ['ataque_alto', 'ataque_baixo'], def: ['defesa_alta', 'defesa_baixa'] };
 const efetivo = (u, k) => { const [na, nb] = NOMES_EF[k] || [`${k}_alto`, `${k}_baixo`]; const buff = u.efeitos?.[na] || u.efeitos?.[`${k}_alto`]; const alto = buff ? (Number(buff.valor) > 0 ? Number(buff.valor) : 0.3) * (buff.fatorForma ?? 1) : 0, baixo = temEfeito(u, nb) || temEfeito(u, `${k}_baixo`) || temEfeito(u, `${k}_baixa`) ? 0.3 : 0; return Math.max(1, u[k] * (1 + alto - baixo)); };
 
+// Monta a fila da rodada sem avançar contadores nem ticks (N339 — virada de
+// onda no início da rodada: só remonta a fila da rodada atual).
+function montarFila(b) {
+  const vel = (u) => (u.velocidadeNivel ?? u.nivel + (u.papel === 'suporte' ? 1 : 0)) * (1 + (u.velMutacao || 0));
+  b.fila = vivos(b.ordem).sort((x, y) => vel(y) - vel(x)).map((u) => u.id);
+}
 function iniciarRodada(b) {
   // A Mini usa iniciativa por velocidade de nível. Outros modos
   // preservam nível (+1 suporte); equipamentos e efeitos não passam por esta fila.
-  const vel = (u) => (u.velocidadeNivel ?? u.nivel + (u.papel === 'suporte' ? 1 : 0)) * (1 + (u.velMutacao || 0));
-  b.fila = vivos(b.ordem).sort((x, y) => vel(y) - vel(x)).map((u) => u.id);
+  montarFila(b);
   tickDomador(b);
-  for (const u of b.ordem) { u.defendendo = false; u.cd = (u.cd || [0, 0, 0]).map((c) => Math.max(0, c - 1)); u.recarga = Math.max(...u.cd); }
+  // N340 — a postura de defesa NÃO é apagada aqui: dura até o próximo turno de
+  // quem defendeu (iniciarTurno) ou até ser atingido (receberDano).
+  for (const u of b.ordem) { u.cd = (u.cd || [0, 0, 0]).map((c) => Math.max(0, c - 1)); u.recarga = Math.max(...u.cd); }
   tickCampos(b);
 }
 // Campos persistentes (Enxame Dourado): a cada rodada, dano em todos os vivos do lado e chance de veneno; some após N rodadas
@@ -315,6 +322,9 @@ function receberDano(b, alvo, d) {
     if (escudo.valor <= 0) delete alvo.efeitos.escudo;
   }
   const perdido = d - abs; alvo.hp = Math.max(0, alvo.hp - perdido);
+  // N340 — a postura de defesa dura até ser atingido: o golpe que a consome
+  // ainda recebe o bônus (dano() já foi calculado antes, com a postura ativa).
+  if (perdido > 0) alvo.defendendo = false;
   if (hpAntes > 0 && alvo.hp <= 0 && registrarAbateXpFuga(b, alvo)) b.endless?.aoAbater?.();
   if (perdido > 0 && alvo.efeitos?.sono) delete alvo.efeitos.sono;
   return { perdido, abs, efetivo: Math.min(perdido, hpAntes) };
@@ -354,6 +364,8 @@ export function chanceEfeitoNegativo(e, fonte, alvo) {
 const limpar = (alvo) => { const tirados = []; for (const id of Object.keys(alvo.efeitos || {})) if (EFEITOS[id]?.debuff) { delete alvo.efeitos[id]; tirados.push(id); } return tirados; };
 // Início do turno: energia, dano e cura por turno. Quem está sob controle perde o turno.
 function iniciarTurno(b, u) {
+  // N340 — a postura de defesa dura até o próximo turno de quem defendeu.
+  u.defendendo = false;
   for (const [id, e] of Object.entries(u.efeitos || {})) {
     if (u.hp <= 0) break; // Cura periódica não é ressurreição.
     if (EFEITOS[id]?.dot) { const r = receberDano(b, u, e.valor); registrarDano(b, e.fonte, r); antes(b, { tipo: 'dot', efeito: id, alvo: u.id, valor: r.perdido }); b.log.push(`${u.especie} sofre ${EFEITOS[id].nome.toLowerCase()} (−${r.perdido}).`); }
@@ -395,7 +407,8 @@ function proximaOnda(b, evento) {
   for (const u of nova) if (u.chefe && CHEFE_POR_NOME[u.especie] && u.furia == null) u.furia = CHEFE_POR_NOME[u.especie].furia;
   b.ordem = [...b.aliados, ...nova]; b.fila = [];
   for (const u of b.aliados) {
-    u.defendendo = false;
+    // N340 — a postura de defesa NÃO é apagada na troca de onda: dura até o
+    // próximo turno de quem defendeu ou até ser atingido.
     u.idxEmUso = null;
     u.cd = (u.cd || [0, 0, 0]).map((c) => Math.max(0, Math.floor(Number(c) || 0)));
     u.recarga = Math.max(...u.cd);
@@ -434,17 +447,29 @@ export function atorAtual(b, { pausarParaVisual = false } = {}) {
   const maxRod = b.maxRodadas || LIMITE_RODADAS_BATALHA;
   for (let guarda = 0; guarda < 400; guarda++) {
     if (!b.fila.length) {
-      if (b.jaIniciou) b.rodada++;
-      if (!b.endless && b.rodada > maxRod) {
-        b.fim = 'derrota';
-        b.motivoFim = 'limite_rodadas';
-        b.log.push(`Limite de ${maxRod} rodadas atingido — batalha encerrada.`);
-        return null;
+      // N339 — a virada de onda no início da rodada (campo limpou a onda) não
+      // pode avançar a rodada nem repetir os ticks: só remonta a fila da
+      // rodada atual, sem turno jogado entre as duas passadas.
+      if (b.rodadaSemAvanco) {
+        b.rodadaSemAvanco = false;
+        montarFila(b);
+      } else {
+        if (b.jaIniciou) b.rodada++;
+        if (!b.endless && b.rodada > maxRod) {
+          b.fim = 'derrota';
+          b.motivoFim = 'limite_rodadas';
+          b.log.push(`Limite de ${maxRod} rodadas atingido — batalha encerrada.`);
+          return null;
+        }
+        b.jaIniciou = true;
+        iniciarRodada(b);
       }
-      b.jaIniciou = true;
-      iniciarRodada(b);
       verificarFuria(b); reforcar(b); verificarFim(b);
-      if (b.fim || (pausarParaVisual && b.antes?.some(x => x.tipo === 'onda'))) return null;
+      if (b.fim) return null;
+      // A fila segue vazia só quando a onda foi limpa no início desta rodada
+      // (proximaOnda zerou a fila); a próxima passada só remonta a fila.
+      if (!b.fila.length) b.rodadaSemAvanco = true;
+      if (pausarParaVisual && b.antes?.some(x => x.tipo === 'onda')) return null;
       if (!b.fila.length) continue; // Campo limpou a onda; a fila seguinte é nova.
     }
     const u = b.ordem.find((x) => x.id === b.fila[0] && x.hp > 0);
@@ -552,7 +577,8 @@ function agirDomador(b, rng) {
     const inim = vivos(b.inimigos); const alvos = h.alvo === 'todos' ? inim : [escolherAlvo(b, { ...fonte, lado: 'a' }, rng) || inim[0]].filter(Boolean);
     for (const a of alvos) {
       const r = receberDano(b, a, dano(b, fonte, a, h.mult || 1, rng)); const rr = { id: a.id, valor: r.perdido, morreu: a.hp <= 0, efeitos: [] };
-      if (a.hp > 0) for (const e of h.efeitos || []) { const ok = aplicarEfeito(a, fonte, e, rng); if (ok) rr.efeitos.push(ok); }
+      // N318 — invencibilidade anula o golpe: sem efeitos no alvo.
+      if (a.hp > 0 && !r.invencivel) for (const e of h.efeitos || []) { const ok = aplicarEfeito(a, fonte, e, rng); if (ok) rr.efeitos.push(ok); }
       ev.alvos.push(rr);
     }
   } else {
@@ -575,10 +601,15 @@ function agirDomador(b, rng) {
 export function executar(b, acao, rng) {
   const u = atorAtual(b); if (!u) return b;
   const alvoPorId = (id, lista) => lista.find((x) => x.id === id && x.hp > 0);
-  let tipo = acao.tipo, idx = Number.isInteger(acao.idx) ? acao.idx : 1, hab = null;
+  // N336 — ataque básico não é técnica nem suprema: sem idx, armaDe não casa
+  // 'tecnica' (idx 1) nem 'suprema' (idx 2) num Atacar.
+  let tipo = acao.tipo, idx = Number.isInteger(acao.idx) ? acao.idx : -1, hab = null;
   const tentouSupremaMini = tipo === 'habilidade' && idx === INDICE_SUPREMA_MINI;
   if (tentouSupremaMini && (!estadoSupremaMini(u)?.liberada || temEfeito(u, 'silencio'))) return b;
-  if (tipo === 'habilidade') { hab = u.kit[idx]; if (!hab || (u.cd?.[idx] || 0) > 0 || temEfeito(u, 'silencio')) { tipo = 'atacar'; hab = null; } }
+  // N336 — o fallback de habilidade em recarga/silenciada para Atacar também
+  // zera o idx: senão o Atacar usaria o slot clicado (ex.: H3 em recarga
+  // dispararia efeitos de alvo 'suprema').
+  if (tipo === 'habilidade') { hab = u.kit[idx]; if (!hab || (u.cd?.[idx] || 0) > 0 || temEfeito(u, 'silencio')) { tipo = 'atacar'; hab = null; idx = -1; } }
   b.turnos = (b.turnos || 0) + 1;
   const ev = { tipo: 'atacar', hab, idx, ator: u.id, especieAtor: u.especie, alvos: [], antes: b.antes || [] }; b.antes = [];
   if (u.especie === 'Nebulimperatriz') ev.visualAtor = temVisualOriginalNebulimperatriz(u) ? visualNebulimperatriz(u) : null; // clipes das habilidades por visual
@@ -651,6 +682,9 @@ export function executar(b, acao, rng) {
       registrarDano(b, u.id, r);
       danoEfetivoTotal += r.efetivo || 0;
       const rr = { id: a.id, valor: r.perdido, absorvido: r.abs, morreu: a.hp <= 0, chefe: Boolean(a.chefe), efeitos: [], limpos: [], ...(info.critico ? { critico: true } : {}) };
+      // N318 — invencibilidade anula o golpe: sem efeitos no alvo, sem
+      // contra-ataque e sem sangramento de pânico (o evento registra o golpe anulado).
+      if (r.invencivel) { ev.alvos.push(rr); return rr; }
       if (a.hp > 0) for (const e of hab?.efeitos || []) { const ok = aplicarEfeito(a, u, e, rng); if (ok) { rr.efeitos.push(ok); if (ok === 'queimadura' && armaDe(u, idx, 'queimadura_extra')) a.efeitos.queimadura.valor = Math.round(a.efeitos.queimadura.valor * 1.5); } }
       // Roubo de vida do equipamento
       if (u.equip?.rouboVida && r.perdido > 0) { const c = Math.min(u.hpMax - u.hp, Math.round(r.perdido * u.equip.rouboVida)); u.hp += c; ev.roubo += c; registrarEstatistica(b, u.id, 'hpRecuperado', c); }
@@ -775,13 +809,16 @@ function alvoTaticoMini(u, alvos, hab = null, idx = -1) {
 export function decidir(b, u, rng) {
   if (!u) return { tipo: 'atacar' };
   const vivosA = vivos(aliadosDe(b, u)), inim = vivos(inimigosDe(b, u));
+  // N348 — unidade provocada deve atacar quem a provocou; a IA não pode
+  // escolher Defender/cura/apoio/invencível no lugar do ataque forçado.
+  const provocador = alvoProvocador(u, inim);
   const taticoMini = b.campanhaMini && u.lado === 'i' && inim.length > 1 &&
-    !alvoProvocador(u, inim) && !inim.some((a) => temEfeito(a, 'provocacao'));
+    !provocador && !inim.some((a) => temEfeito(a, 'provocacao'));
   const chanceTatica = 0.1; // evitar foco perfeito de toda a onda e preservar o ritmo inicial.
   const autoAliadoMini = b.campanhaMini && u.lado === 'a';
   const pode = (h, i) => (!autoAliadoMini || permiteHabilidadeAuto(u, h)) && (h.supremaMini ? estadoSupremaMini(u)?.liberada : (u.cd?.[i] || 0) === 0) && !temEfeito(u, 'silencio');
   if (autoAliadoMini) {
-    const idx = u.kit.findIndex((h, i) => h.supremaMini && pode(h, i));
+    const idx = u.kit.findIndex((h, i) => h.supremaMini && pode(h, i) && (!provocador || h.tipo === 'dano'));
     if (idx >= 0) {
       const h = u.kit[idx];
       const alvos = h.tipo === 'dano' ? inim : vivosA;
@@ -795,6 +832,7 @@ export function decidir(b, u, rng) {
   const temCaido = aliadosDe(b, u).some((x) => x.hp <= 0 && !x.substituido);
   u.kit.forEach((h, i) => {
     if (!pode(h, i)) return;
+    if (provocador && h.tipo !== 'dano') return; // N348 — provocado só ataca
     let pts = 0;
     if (h.reviver && temCaido) pts = 5;
     else if (h.efeitos?.some((e) => e.id === 'invencivel')) pts = ferida < 0.5 ? 4 : 0;
@@ -814,7 +852,7 @@ export function decidir(b, u, rng) {
       : sorte < 0.5 ? fraco?.id : undefined;
     return { tipo: 'habilidade', idx: melhor.i, alvo };
   }
-  if (u.papel === 'defesa' && ferida < 0.4 && rng() < 0.5) return { tipo: 'defender' };
+  if (u.papel === 'defesa' && !provocador && ferida < 0.4 && rng() < 0.5) return { tipo: 'defender' };
   if (taticoMini) {
     const sorte = rng(); // o ataque simples já usa um sorteio ponderado, agora reaproveitado.
     const alvo = sorte < chanceTatica ? alvoTaticoMini(u, inim)
