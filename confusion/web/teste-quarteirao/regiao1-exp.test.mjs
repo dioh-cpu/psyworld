@@ -361,11 +361,19 @@ test('N490: falha no meio do lote do tutorial não consome as 10 invocações �
   const e = R.expDe(s);
   e.tut.trilha_interativa = 'invocacao_11';
   s.idle.campanhaMini = { fases: { '1-1': { vencida: true } } };
-  s.idle.diarias = { itens: [null] }; // vetor do N421
-  assert.throws(() => R.invocarPremioTutorial11(s, rngSeq(.1, .1)), /Cannot read properties of null/);
+  // Injetor de falha no MEIO do lote: o rng completa 1 sorteio (3 chamadas)
+  // e lança no 2º. O vetor antigo (diarias.itens=[null], N421) não serve mais
+  // como injetor: o fix do N405 faz sortearPermanente ignorar o null em vez
+  // de lançar (cobertura em regiao1-exp-lote-n405-...test.mjs). A regra do
+  // N490 é sobre QUALQUER falha no meio do lote, não sobre o null em si.
+  let chamadas = 0;
+  const rngQuebraNoMeio = () => { if (++chamadas > 3) throw new Error('rng quebrou'); return 0.1; };
+  const eqAntes = s.idle.equipe.length;
+  assert.throws(() => R.invocarPremioTutorial11(s, rngQuebraNoMeio), /rng quebrou/);
+  assert.equal(s.idle.equipe.length, eqAntes + 1); // só o 1º sorteio completou
+  assert.equal(e.pulls, 2); // o contador sobe no início de cada sorteio, antes do throw do 2º
   assert.equal(e.tut.trilha_interativa, 'invocacao_11');
   assert.equal(etapaTutorialInterativo(s), 'invocacao_11');
-  s.idle.diarias = { itens: [] };
   hwDe(s).pocoes.pocao_xp_p = 1; // sem poção, a etapa 'pocao' se encerra sozinha (null)
   const r = R.invocarPremioTutorial11(s, rngSeq(.1, .1));
   assert.equal(r.ok, true);

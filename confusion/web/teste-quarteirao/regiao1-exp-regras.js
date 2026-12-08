@@ -40,6 +40,13 @@ export function expDe(save) {
   // a ausente e o default é recriado em invocacoesGratisDe. Sub-campos quando
   // já é objeto são o N458 (próximo lote).
   if (e.gratis !== undefined && !ehMapa(e.gratis)) delete e.gratis;
+  // N458 — sub-campos de gratis precisam ser números inteiros >= 0: saldo
+  // string sobrevive a invocacoesGratisDe quando dias=0 (não reescreve o
+  // saldo) e burla a guarda de invocar ('x' < 1 é false e 'x' >= 1 é false —
+  // cai no débito de tickets, que fica negativo); Infinity dá grátis
+  // permanentes e NaN debita tickets até negativo. String numérica é coagida
+  // e preservada. Só validação de tipo, NUNCA muda valores, taxas ou economia.
+  if (ehMapa(e.gratis)) { e.gratis.saldo = numIntOu(e.gratis.saldo, 0); e.gratis.dia = numIntOu(e.gratis.dia, 0); }
   // N325 — tut precisa ser mapa: string sobrevive a `|| {}` e quebra as escritas dos tutoriais da Expansão.
   e.cacadas = { ativa: null, retorno: null, abates: 0, ...e.cacadas }; e.guilda = { contratos: {}, diarios: null, ...e.guilda }; e.calabouco = { run: null, feitos: 0, ...e.calabouco }; e.hv = e.hv || {}; e.tut = ehMapa(e.tut) ? e.tut : {}; e.concedidos = e.concedidos || {};
   // N305 — concedidos precisa ser mapa: string sobrevive a `|| {}` e quebra concederTickets.
@@ -258,14 +265,18 @@ export function comprarPacoteBanner(save, tipo = 'permanente', quantidade = 10, 
   }
   if (tipo === 'tematico') return comprarPacoteHalloween(save, true, quantidade, opcoes);
   const custoDiamantes = cfg.custoUnitario * quantidade;
-  if ((save.recompensas?.diamantes || 0) < custoDiamantes) {
+  // N500 — diamantes precisa ser número antes da guarda: string 'x' passa
+  // ('x' < custo é false) e o débito vira NaN, zerando a carteira. String
+  // numérica ('150') é coagida e preservada; corrompido vira 0 e recusa.
+  const diamantes = Number(save.recompensas?.diamantes) || 0;
+  if (diamantes < custoDiamantes) {
     return { ok: false, motivo: `Faltam diamantes (${custoDiamantes}💎 para ${quantidade} ticket(s)).` };
   }
   const saldo = saldoTicketsBanner(save, tipo) + quantidade;
   const e = expDe(save);
   e[CARTEIRA_TICKET_BANNER[tipo]] = saldo;
   if (tipo !== 'permanente' && e.ticketsPorBanner) delete e.ticketsPorBanner[tipo];
-  save.recompensas.diamantes -= custoDiamantes;
+  save.recompensas.diamantes = diamantes - custoDiamantes;
   return { ok: true, tipo, custoDiamantes, ticketsGanhos: quantidade, saldo };
 }
 
@@ -321,7 +332,10 @@ function sortearPermanente(save, e, rng, gratis) {
   // depois vinha do banner. Sem ele, o banner paga exatamente uma vez.
   const codexDiamantes = pagarDiamantesCodex(save, sorteado.especie, tier).diamantes;
   equipe.push(novo);
-  for (const m of idle.diarias?.itens || []) if (m.tipo === 'invocacao' && !m.resgatada) m.progresso = Math.min(m.meta, (m.progresso || 0) + 1);
+  // N405 — elemento null em diarias.itens lança em m.tipo depois do ticket
+  // debitado e do Onírico entregue (o sanitizador N265 já filtra nulls no
+  // load, mas este leitor é cru — guarda mínima no ponto do throw).
+  for (const m of idle.diarias?.itens || []) if (m && m.tipo === 'invocacao' && !m.resgatada) m.progresso = Math.min(m.meta, (m.progresso || 0) + 1);
   _ganchoMarcoInvocacao?.(save, 'invocacao');
   return { ok: true, ...sorteado, uid, tier, estrelas, gratis, shiny, codexDiamantes };
 }
@@ -442,6 +456,13 @@ export function entregarContrato(save, id, agora = new Date()) {
   const c = buscarContrato(save, id, agora), e = expDe(save);
   if (!c || estadoContrato(save, c, agora) !== 'ativo') return { ok: false, motivo: 'O contrato precisa estar aceito.' };
   if (!podeEntregar(save, c)) return { ok: false, motivo: 'Faltam itens para entregar.' };
+  // N430 — recompensas precisa existir com valores numéricos ANTES de
+  // qualquer consumo/crédito (padrão coletarMarco): sem ela o crédito lança
+  // TypeError e o contrato já estava marcado como entregue — recompensa,
+  // tickets e desbloqueio (ex.: Fazenda do g1) perdidos, sem retry.
+  if (!save.recompensas || typeof save.recompensas !== 'object') save.recompensas = { gold: 0, diamantes: 0, xp: 0 };
+  save.recompensas.gold = numIntOu(save.recompensas.gold, 0);
+  save.recompensas.diamantes = numIntOu(save.recompensas.diamantes, 0);
   const s = fabEstado(save);
   for (const [k, v] of Object.entries(c.pede.mat || {})) s.materiais[k] -= v;
   for (const [k, v] of Object.entries(c.pede.itens || {})) {
@@ -450,11 +471,13 @@ export function entregarContrato(save, id, agora = new Date()) {
     const resto = v - emFab;
     if (resto > 0 && k.startsWith('pocao_xp')) hwDe(save).pocoes[k] -= resto;
   }
-  if (c.diario) e.guilda.diarios.status[id] = 'entregue'; // uma única vez por dia
-  else e.guilda.contratos[id] = 'entregue'; // uma única vez
+  // N430 — creditar ANTES de marcar como entregue: com o crédito garantido
+  // acima, a marca só acontece depois do prêmio pago.
   save.recompensas.gold += c.recompensa.gold || 0;
   save.recompensas.diamantes += c.recompensa.diamantes || 0;
   if (c.recompensa.tickets) e.tickets += c.recompensa.tickets;
+  if (c.diario) e.guilda.diarios.status[id] = 'entregue'; // uma única vez por dia
+  else e.guilda.contratos[id] = 'entregue'; // uma única vez
   if (c.libera === 'fazenda') liberarFazenda(save, agora);
   if (c.libera === 'oficina') e.oficina = true;
   ganharXpPasse(save, 'contrato', null, agora);
