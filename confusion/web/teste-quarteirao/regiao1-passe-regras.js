@@ -113,7 +113,7 @@ export function passeDe(alvo, agora = Date.now(), cfg = PASSE_CFG) {
 // Soma XP de Passe respeitando a cota liberada pelo calendário. Devolve { ganho, descartado }.
 export function ganharXpPasse(alvo, fonte, quanto = null, agora = Date.now(), cfg = PASSE_CFG) {
   const p = passeDe(alvo, agora, cfg); if (!p) return { ganho: 0, descartado: 0 };
-  const bruto = Math.max(0, Math.round(quanto ?? cfg.fontes[fonte] ?? 0));
+  const bruto = Math.max(0, Math.round(Number(quanto ?? cfg.fontes[fonte] ?? 0) || 0)); // N437 — quanto não-numérico soma 0, nunca NaN
   const espaco = Math.max(0, cotaLiberada(edicaoDe(agora, cfg), cfg) - p.xp);
   const ganho = Math.min(bruto, espaco);
   p.xp += ganho; p.descartado += bruto - ganho;

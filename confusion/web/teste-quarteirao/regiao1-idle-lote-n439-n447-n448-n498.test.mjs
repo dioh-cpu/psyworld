@@ -53,19 +53,17 @@ test('N439: aplicarGanhoOffline com save.recompensas ausente NÃO lança e credi
 test('N447: resgatarLoginDiario com diarias.itens=[null] NÃO perde o dia (retry paga 1x)', () => {
   const s = criarEstadoInicial();
   const idle = garantirEstadoIdle(s, T0);
-  const itensOriginais = idle.diarias.itens;
-  idle.diarias.itens = [null]; // vetor N421: avancarDiaria lança
+  idle.diarias.itens = [null]; // N421: avancarDiaria ignora o item null, sem lançar
   const diam0 = s.recompensas.diamantes;
 
-  assert.throws(() => resgatarLoginDiario(s, T0), TypeError, 'avancarDiaria lança no item null');
-  assert.equal(idle.login.lastDay, -1, 'login NÃO marcado quando o resgate lança');
-  assert.equal(idle.login.streak, 0);
-
-  idle.diarias.itens = itensOriginais;
-  const retry = resgatarLoginDiario(s, T0);
-  assert.equal(retry.ok, true, 'retry após consertar as diárias paga o dia');
+  // N421 mudou o comportamento pinado aqui: o login agora paga de 1ª mesmo com
+  // item null nas diárias (antes, avancarDiaria lançava e só o retry pagava).
+  // A garantia N447 (marcar só após o crédito) segue coberta pelo teste de
+  // login normal abaixo e pela ordem do código em resgatarLoginDiario.
+  const r = resgatarLoginDiario(s, T0);
+  assert.equal(r.ok, true, 'login paga de 1ª mesmo com item null nas diárias');
   assert.equal(s.recompensas.diamantes - diam0, 100, '100💎 do dia 1 pagos exatamente 1x');
-  assert.equal(idle.login.streak, 1, 'login marcado só após o crédito');
+  assert.equal(idle.login.streak, 1, 'login marcado após o crédito');
   assert.equal(idle.login.lastDay, 20795);
 });
 
