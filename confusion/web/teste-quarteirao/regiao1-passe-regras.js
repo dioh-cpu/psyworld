@@ -3,7 +3,7 @@
 // O calendário libera uma cota cumulativa por dia; a cota não usada fica para recuperar depois e o XP que passa do teto é descartado.
 // O XP normal, o farm do Idle e os recursos de cada modo seguem as próprias regras: aqui só se conta o XP de Passe.
 
-import { hwDe } from './regiao1-halloween-regras.js';
+import { hwDe, eventoAtivo } from './regiao1-halloween-regras.js';
 import { ELENCO_OVO_PASSE_DINOSSAUROS } from './regiao1-dinossauros-dados.js';
 
 export const PASSE_CFG = {
@@ -214,7 +214,12 @@ function entregar(save, idle, pr, n, ed, agora) {
   switch (pr.tipo) {
     case 'diamantes': save.recompensas.diamantes = (save.recompensas.diamantes || 0) + pr.qtd; break;
     case 'tickets': { const e = idle.exp || (idle.exp = {}); e.tickets = (e.tickets || 0) + pr.qtd; break; }
-    case 'ticketsEvento': { const h = hwDe(save); h.tickets = (Number(h.tickets) || 0) + pr.qtd; break; }
+    case 'ticketsEvento': {
+      // N209 — prêmio de evento sazonal só é pago dentro da edição do evento
+      // (EDICAO halloween-2026, fim 2026-12-31): fora da janela não credita.
+      if (!eventoAtivo(agora)) break;
+      const h = hwDe(save); h.tickets = (Number(h.tickets) || 0) + pr.qtd; break;
+    }
     case 'ticketsMensais': { const e = idle.exp || (idle.exp = {}); e.ticketsMensais = (e.ticketsMensais || 0) + pr.qtd; break; }
     case 'ticketsQuinzenais': { const e = idle.exp || (idle.exp = {}); e.ticketsQuinzenais = (e.ticketsQuinzenais || 0) + pr.qtd; break; }
     case 'essencia': {
@@ -309,6 +314,10 @@ export function resgatarPasse(save, agora = Date.now(), cfg = PASSE_CFG) {
           p.t5PremiumPagos[chave] = true;
           pagosPremium.push(pr);
         }
+      } else if (pr.tipo === 'ticketsEvento' && !eventoAtivo(agora)) {
+        // N209 — fora da janela do evento o prêmio sazonal não é pago (ver
+        // entregar) nem listado como pago: não há prêmio substituto. O nível é
+        // consumido (resgatadoPremium avança abaixo), como os demais.
       } else {
         entregar(save, idle, pr, n, ed, agora);
         pagosPremium.push(pr);
@@ -341,6 +350,9 @@ export function comprarNivelPasse(save, agora = Date.now(), cfg = PASSE_CFG) {
   const nv = nivelPasse(p.xp, cfg); const alvo = nv + 1;
   if (nv >= cfg.niveis) return { ok: false, motivo: 'Passe concluído.' };
   if (alvo * cfg.xpPorNivel > cotaLiberada(ed, cfg)) return { ok: false, motivo: `O nível ${alvo} abre no dia ${diaQueLibera(alvo, ed, cfg)}.` };
+  // N443 — mesma guarda da irmã comprarPassePremium: sem recompensas a leitura
+  // de .diamantes lançava TypeError antes mesmo de recusar a compra.
+  save.recompensas = save.recompensas || { gold: 0, diamantes: 0, xp: 0 };
   if ((save.recompensas.diamantes || 0) < cfg.precoNivel) return { ok: false, motivo: `Precisa de ${cfg.precoNivel} 💎.` };
   save.recompensas.diamantes -= cfg.precoNivel;
   p.xp = alvo * cfg.xpPorNivel; p.comprados += 1;
