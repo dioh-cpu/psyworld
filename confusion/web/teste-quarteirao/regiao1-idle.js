@@ -732,11 +732,15 @@ export function avancarDiaria(idle, tipo, qtd = 1) {
 
 export function resgatarDiaria(save, id, agoraMs = Date.now()) {
   const idle = garantirEstadoIdle(save, agoraMs);
-  if (idle.diarias.modelo === 'reputacao') return null;
-  const m = idle.diarias.itens.find((x) => x.id === id);
+  // N312 — só o save legado (modelo ausente) resgata direto: qualquer modelo
+  // presente e diferente de 'reputacao' é desconhecido/corrompido e não pode
+  // cair no resgate direto e pagar num save de reputação. Recompensa ausente
+  // ou não-numérica soma 0, nunca NaN nem concatena.
+  if (idle.diarias.modelo !== undefined) return null;
+  const m = idle.diarias.itens.find((x) => x?.id === id);
   if (!m || m.resgatada || m.progresso < m.meta) return null;
   m.resgatada = true;
-  save.recompensas.gold += m.gold;
+  save.recompensas.gold += Math.max(0, Math.floor(Number(m.gold) || 0));
   ganharXpPasse(idle, 'missao', m.xpPasse, agoraMs);
   return m;
 }
