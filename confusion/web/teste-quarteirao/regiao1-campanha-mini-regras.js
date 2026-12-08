@@ -120,6 +120,19 @@ const CONJUNTO_POR_PAR = {
   sombria: 'sanguessuga',
 };
 
+// N512 — mochila.ovos precisa ser array antes do push: string corrompida
+// sobrevive ao ||= e lança no prêmio de ovo (depois da vitória marcada).
+// Mesmo padrão de enfileirarOvoLojaHW (regiao1-halloween-regras.js:194);
+// mochila não-objeto também é reconstruída.
+function mochilaOvosMini(save) {
+  const idle = (save.idle ||= {});
+  const mochila = (idle.mochila && typeof idle.mochila === 'object' && !Array.isArray(idle.mochila))
+    ? idle.mochila
+    : (idle.mochila = {});
+  if (!Array.isArray(mochila.ovos)) mochila.ovos = [];
+  return mochila.ovos;
+}
+
 function garantirBolsaReliquiasBasica(save) {
   const idle = save?.idle || (save ? (save.idle = {}) : {});
   if (!idle.reliquias || typeof idle.reliquias !== 'object') {
@@ -974,10 +987,7 @@ export function concluirFaseCampanhaMini(save, faseId, batalhaOuResumo, { batalh
   if (sortearOvo(rng, OVOS_DROP_CFG.campanhaMini * (1 + farmRel.drop))) {
     const inimigos = (fase.ondas || []).flat().map(especieOvoMini).filter(Boolean);
     const especie = inimigos.length ? inimigos[Math.floor(rng() * inimigos.length)] : 'Fanalino';
-    save.idle ||= {};
-    save.idle.mochila ||= {};
-    save.idle.mochila.ovos ||= [];
-    save.idle.mochila.ovos.push({ especie, forma: 'natural', origem: 'campanha-mini', obtidoEm: agoraMs });
+    mochilaOvosMini(save).push({ especie, forma: 'natural', origem: 'campanha-mini', obtidoEm: agoraMs });
     premios.ovos = 1;
     premios.ovoComum = especie; // Só identifica o prêmio visual; o ovo já foi concedido acima.
   }
@@ -1030,9 +1040,7 @@ export function concluirFaseCampanhaMini(save, faseId, batalhaOuResumo, { batalh
   // o capítulo antes da recompensa existir, sem reabrir os demais bônus únicos.
   if (fase.tipo === 'chefe' && fase.capitulo === 4 && !cm.ovoLuzTrevasPago) {
     const especie = rng() < 0.5 ? 'Penumbrio' : 'Solinho';
-    save.idle.mochila ||= {};
-    save.idle.mochila.ovos ||= [];
-    save.idle.mochila.ovos.push({ especie, forma: 'natural', origem: 'campanha-mini-capitulo-4', obtidoEm: agoraMs });
+    mochilaOvosMini(save).push({ especie, forma: 'natural', origem: 'campanha-mini-capitulo-4', obtidoEm: agoraMs });
     cm.ovoLuzTrevasPago = true;
     premios.ovos += 1;
     premios.ovoLuzTrevas = especie;
@@ -1123,10 +1131,7 @@ export function concederDropsRepeticaoMini(
   if (sortearOvo(rng, OVOS_DROP_CFG.campanhaMini * (1 + farmRel.drop))) {
     const inimigos = (fase.ondas || []).flat().map(especieOvoMini).filter(Boolean);
     const especie = inimigos.length ? inimigos[Math.floor(rng() * inimigos.length)] : 'Fanalino';
-    save.idle ||= {};
-    save.idle.mochila ||= {};
-    save.idle.mochila.ovos ||= [];
-    save.idle.mochila.ovos.push({ especie, forma: 'natural', origem: fonte || 'campanha-mini', obtidoEm: agoraMs });
+    mochilaOvosMini(save).push({ especie, forma: 'natural', origem: fonte || 'campanha-mini', obtidoEm: agoraMs });
     premios.ovos = 1;
     premios.ovoComum = especie;
   }

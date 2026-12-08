@@ -28,9 +28,15 @@ export const ehOvoBrilhanteCombate = (ovo) => ovo?.origem === ORIGEM_OVO_BRILHAN
 // O chamador liquida o combate/abate uma só vez e fornece a espécie canônica realmente derrotada.
 export function tentarOvoBrilhanteDerrotado(save, especie, { rng = Math.random, agoraMs = Date.now() } = {}) {
   if (typeof especie !== 'string' || !especie.trim() || !sortearOvo(rng, OVOS_DROP_CFG.brilhanteDerrotado)) return null;
-  const mochila = ((save.idle ||= {}).mochila ||= {});
+  // N512/N513 — mochila.ovos precisa ser array antes do push: mesmo padrão
+  // de enfileirarOvoLojaHW; mochila não-objeto também é reconstruída.
+  const idle = (save.idle ||= {});
+  const mochila = (idle.mochila && typeof idle.mochila === 'object' && !Array.isArray(idle.mochila))
+    ? idle.mochila
+    : (idle.mochila = {});
+  if (!Array.isArray(mochila.ovos)) mochila.ovos = [];
   const ovo = { especie, forma: 'natural', shiny: true, origem: ORIGEM_OVO_BRILHANTE_COMBATE, obtidoEm: agoraMs };
-  (mochila.ovos ||= []).push(ovo);
+  mochila.ovos.push(ovo);
   return ovo;
 }
 

@@ -731,6 +731,20 @@ export function sanitizarIdleProgressao(idle) {
     out.banco = Array.isArray(idle.banco) ? idle.banco.filter((m) => m && typeof m === 'object') : [];
   }
 
+  // N506 — mochila precisa ser objeto com ovos array de objetos: ovos string
+  // quebra o ganho offline (aplicarGanhoOffline, regiao1-idle.js:718, push
+  // lança depois de creditar o ouro), o abate, a Mini e o banner semanal, e
+  // chocarPrimeiroOvo (:854, shift lança). Só o campo ovos é normalizado; os
+  // demais campos da mochila seguem intactos (garantirEstadoIdle já os mescla).
+  // Sem teto: o jogo não tem teto para ovos (N172, fora do lote); só descarta
+  // não-objetos, como equipe/banco/logs. Mochila ausente continua ausente.
+  if ('mochila' in out) {
+    const m = idle.mochila;
+    out.mochila = (m && typeof m === 'object' && !Array.isArray(m))
+      ? { ...m, ovos: Array.isArray(m.ovos) ? m.ovos.filter((o) => o && typeof o === 'object') : [] }
+      : { ovos: [] };
+  }
+
   // N261 — derrotasPagas precisa ser { ids: mapa bool, ordem: string[] }: ids string
   // sobrevive a derrotasPagasDe e quebra marcarDerrotaPaga (re-pagamento infinito do offline).
   // Teto 500 = maxDerrotasHistorico de marcarDerrotaPaga.

@@ -78,19 +78,22 @@ test('N199/controle: com espaço na bolsa o drop é creditado e não há reliqui
 });
 
 // ---- N349: ciclo de Hunt credita antes de marcar o batalhaId ----
-test('N349: throw no meio do ciclo marca o batalhaId; retry não re-paga', () => {
+test('N349: ciclo com mochila.ovos corrompida marca o batalhaId e paga uma vez; retry não re-paga', () => {
   const save = novo();
-  save.idle.mochila = { ovos: 'x' }; // vetor N171: push do ovo lança
+  save.idle.mochila = { ovos: 'x' }; // vetor N171, corrigido pelo N512: o ovo é concedido sem lançar
   const fase = FASES_CAMPANHA_POR_ID['1-1'];
-  assert.throws(
-    () => concederDropsRepeticaoMini(save, fase, vitoria, { batalhaId: 'b349', agoraMs, rng: () => 0 }),
-    /push is not a function/,
-  );
+  const r = concederDropsRepeticaoMini(save, fase, vitoria, { batalhaId: 'b349', agoraMs, rng: () => 0 });
+  assert.equal(r.ok, true);
+  assert.equal(r.premios.ovos, 1);
   assert.equal(campanhaMiniDe(save).batalhasPagas.b349, true);
-  save.idle.mochila.ovos = [];
+  assert.ok(save.recompensas.gold > 0);
+  assert.equal(save.idle.mochila.ovos.length, 1);
+  // Retry do mesmo batalhaId: jaPago, sem re-pagar ouro nem ovo.
+  const gold1 = save.recompensas.gold;
   const retry = concederDropsRepeticaoMini(save, fase, vitoria, { batalhaId: 'b349', agoraMs, rng: () => 0 });
   assert.equal(retry.jaPago, true);
-  assert.equal(save.recompensas.gold, 0);
+  assert.equal(save.recompensas.gold, gold1);
+  assert.equal(save.idle.mochila.ovos.length, 1);
 });
 
 test('N349/controle: ciclo sem falha marca e paga uma vez', () => {
