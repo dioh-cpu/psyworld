@@ -73,15 +73,25 @@ export function custoCopiasEstrela(estrelasAtuais, cfg = ESTRELAS_CFG) {
 }
 
 // Prevê a subida de estrela e lista exatamente quais cópias da mesma espécie serão consumidas.
+// (N13) Uids que nunca podem ser consumidos como cópia de estrela: formação,
+// relíquias equipadas e Arma Única equipada. Vale para todos os tiers — o nome
+// foi mantido por compatibilidade com a UI; o conjunto devolve uid → motivo.
 export function uidsProtegidosCopiaT6(save) {
   const idle = save?.idle;
-  const formacao = Array.isArray(idle?.formacao) ? idle.formacao : [];
-  const equipadas = Object.entries(idle?.reliquias?.equipadas || {})
-    .filter(([, partes]) => Object.values(partes || {}).some(Boolean)).map(([uid]) => uid);
-  return new Set([...formacao, ...equipadas].filter(Boolean));
+  const motivos = new Map();
+  for (const uid of (Array.isArray(idle?.formacao) ? idle.formacao : [])) {
+    if (uid && !motivos.has(uid)) motivos.set(uid, 'A cópia está na formação ativa.');
+  }
+  for (const [uid, partes] of Object.entries(idle?.reliquias?.equipadas || {})) {
+    if (uid && Object.values(partes || {}).some(Boolean) && !motivos.has(uid)) motivos.set(uid, 'A cópia tem relíquias equipadas.');
+  }
+  for (const [uid, slug] of Object.entries(idle?.armasUnicas?.equipadas || {})) {
+    if (uid && slug && !motivos.has(uid)) motivos.set(uid, 'A cópia tem uma Arma Única equipada.');
+  }
+  return motivos;
 }
 
-export function preverSubirEstrela(equipe, idxPrincipal, idxsCopias = null, cfg = ESTRELAS_CFG, bloqueadasT6 = new Set()) {
+export function preverSubirEstrela(equipe, idxPrincipal, idxsCopias = null, cfg = ESTRELAS_CFG, bloqueadas = new Map()) {
   const principal = equipe?.[idxPrincipal];
   if (!principal) return { ok: false, motivo: 'Onírico principal não encontrado.' };
   const de = estrelasDaUnidade(principal, cfg);
@@ -91,16 +101,31 @@ export function preverSubirEstrela(equipe, idxPrincipal, idxsCopias = null, cfg 
   if (custo === null) {
     return { ok: false, motivo: 'Custo de cópias além do 7º degrau ainda está em aberto.' };
   }
+  // (N13) A proteção de cópias vale para todos os tiers, não só T6. Cada
+  // candidata carrega `bloqueio` (null ou o motivo): o auto-pick só usa as
+  // livres e a seleção manual de uma bloqueada retorna o motivo dela.
+  const motivoProtegido = (u) => {
+    if (!u?.uid) return null;
+    if (bloqueadas instanceof Map) return bloqueadas.get(u.uid) || null;
+    if (bloqueadas instanceof Set) return bloqueadas.has(u.uid) ? 'A cópia está na formação ativa ou tem equipamento.' : null;
+    return null;
+  };
   const candidatas = [];
   const uidsVistos = new Set(principal.uid ? [principal.uid] : []);
   for (let i = 0; i < equipe.length; i++) {
     if (i === idxPrincipal) continue;
     const u = equipe[i];
     if (!u || u.especie !== principal.especie) continue;
-    if (t6 && (tierDe(u) !== 6 || u === principal || u.uid && (uidsVistos.has(u.uid) || bloqueadasT6.has(u.uid)))) continue;
-    if (t6 && u.uid) uidsVistos.add(u.uid);
-    candidatas.push({ idx: i, uid: u.uid || null, especie: u.especie, nivel: Math.max(1, Number(u.nivel) || 1), tier: t6 ? 6 : tierDaUnidade(u), estrelas: estrelasDaUnidade(u, cfg) });
+    let bloqueio = null;
+    if (t6 && tierDe(u) !== 6) bloqueio = 'Cópias T6 precisam ser T6.';
+    else if (u === principal || (u.uid && uidsVistos.has(u.uid))) bloqueio = 'Cópia com o mesmo identificador da unidade principal.';
+    else if (motivoProtegido(u)) bloqueio = motivoProtegido(u);
+    else if (u.inicial === true || String(u.origem || '').startsWith('inicial')) bloqueio = 'O Onírico inicial não pode ser consumido como cópia.'; // (N352, mesmo teste da fusão)
+    else if (ehShiny(u)) bloqueio = 'Cópias Brilhantes (Shiny) não podem ser consumidas como cópia.'; // (N357, mesmo teste da fusão)
+    if (u.uid) uidsVistos.add(u.uid);
+    candidatas.push({ idx: i, uid: u.uid || null, especie: u.especie, nivel: Math.max(1, Number(u.nivel) || 1), tier: t6 ? 6 : tierDaUnidade(u), estrelas: estrelasDaUnidade(u, cfg), ...(bloqueio ? { bloqueio } : {}) });
   }
+  const livres = candidatas.filter((c) => !c.bloqueio);
   let escolhidas = [];
   if (custo > 0) {
     if (Array.isArray(idxsCopias)) {
@@ -109,20 +134,21 @@ export function preverSubirEstrela(equipe, idxPrincipal, idxsCopias = null, cfg 
         if (i === idxPrincipal || vistos.has(i)) return { ok: false, motivo: 'Seleção de cópias inválida.' };
         const cand = candidatas.find((c) => c.idx === i);
         if (!cand) return { ok: false, motivo: t6 ? 'Escolha cópias T6 livres da mesma espécie, fora da formação e sem relíquias equipadas.' : 'Todas as cópias precisam ser da mesma espécie.' };
+        if (cand.bloqueio) return { ok: false, motivo: cand.bloqueio };
         vistos.add(i);
         escolhidas.push(cand);
       }
       if (escolhidas.length !== custo) return { ok: false, motivo: `Selecione exatamente ${custo} cópia(s) de ${principal.especie}.` };
     } else {
       // Ordena pelas menos evoluídas primeiro (menor nível, estrelas e tier) para proteger unidades mais investidas.
-      candidatas.sort((a, b) => a.nivel - b.nivel || a.estrelas - b.estrelas || a.tier - b.tier || a.idx - b.idx);
-      if (candidatas.length < custo) {
-        return { ok: false, motivo: `Faltam cópias de ${principal.especie}${t6 ? ' T6 livres' : ''}: precisa de ${custo}, tem ${candidatas.length}.`, custo, disponiveis: candidatas.length };
+      livres.sort((a, b) => a.nivel - b.nivel || a.estrelas - b.estrelas || a.tier - b.tier || a.idx - b.idx);
+      if (livres.length < custo) {
+        return { ok: false, motivo: `Faltam cópias de ${principal.especie}${t6 ? ' T6 livres' : ''}: precisa de ${custo}, tem ${livres.length}.`, custo, disponiveis: livres.length };
       }
-      escolhidas = candidatas.slice(0, custo);
+      escolhidas = livres.slice(0, custo);
     }
   }
-  return { ok: true, de, para: de + 1, custo, copias: escolhidas, ...(t6 ? { disponiveis: candidatas.length } : {}) };
+  return { ok: true, de, para: de + 1, custo, copias: escolhidas, disponiveis: livres.length };
 }
 
 // Sobe 1 estrela consumindo apenas as cópias selecionadas e preservando integralmente a unidade principal.
@@ -132,7 +158,16 @@ export function subirEstrela(save, idxPrincipal, idxsCopias = null, cfg = ESTREL
   if (!prev.ok) return prev;
   const principal = normalizarUnidade(equipe[idxPrincipal]);
   const remover = prev.copias.map((c) => c.idx).sort((a, b) => b - a);
+  const consumidos = new Set(prev.copias.map((c) => c.uid).filter(Boolean));
   for (const idx of remover) equipe.splice(idx, 1);
+  // (N202) A cópia consumida sai da formação, como a fusão faz (o slot vira null).
+  if (Array.isArray(save.idle.formacao)) save.idle.formacao = save.idle.formacao.map((u) => (consumidos.has(u) ? null : u));
+  // (N30/N495) As relíquias da cópia consumida voltam à bolsa: só o vínculo some, como na fusão.
+  const rel = save.idle.reliquias;
+  for (const uid of consumidos) if (rel?.equipadas?.[uid]) delete rel.equipadas[uid];
+  // (N476) A Arma Única da cópia consumida também não deixa vínculo órfão (a arma segue em possuidas).
+  const armas = save.idle.armasUnicas;
+  for (const uid of consumidos) if (armas?.equipadas?.[uid]) delete armas.equipadas[uid];
   principal.estrelas = prev.para;
   return { ok: true, unidade: principal, de: prev.de, para: prev.para, consumidas: prev.copias };
 }
@@ -145,7 +180,7 @@ export function subirTierUnidade(save, idxUnidade) {
   return { ok: false, codigo: 'tier_fixo', motivo: 'O tier é fixo desde a obtenção. Você pode aumentar as estrelas.' };
 }
 
-import { rolarMutacao, aplicarMutacao } from './regiao1-mutacao-regras.js';
+import { rolarMutacao, aplicarMutacao, ehShiny } from './regiao1-mutacao-regras.js';
 
 // ---- Reprodução ----
 function repDe(save) {
