@@ -35,6 +35,7 @@ import {
 import { renderizarPainelTorres } from './regiao1-torres-ui.js';
 import { mostrarResultadoBatalha } from './regiao1-resultado-ui.js';
 import { hwDe } from './regiao1-halloween-regras.js';
+import { reliquiasDe } from './regiao1-reliquias-regras.js';
 import { criarEstadoInicial, serializarEstado, desserializarEstado } from './regiao1-estado.js';
 import { garantirEstadoIdle } from './regiao1-idle.js';
 import { validateSave } from '../../../api/_lib/confusion-save-lib.js';
@@ -562,6 +563,92 @@ test('Torres Elementais: vitória já paga volta com venceu:true e sem prêmios 
   assert.deepEqual(fim2.premios, {});
   // Derrota já paga segue como derrota.
   const fim3 = concluirAndarTorreElemental(s, 'chama', 1, { venceu: false }, { batalhaId: 'te_n214', agoraMs: t0 });
+  assert.equal(fim3.jaPago, true);
+  assert.equal(fim3.venceu, false);
+});
+
+test('Calabouços: luta só inicia com 2 vagas livres na bolsa (N200)', () => {
+  const s = novoSave();
+  const t0 = 50_000_000;
+  const bolsa = reliquiasDe(s);
+  assert.equal(bolsa.capacidade, 200);
+  // Bolsa cheia bloqueia (regra antiga da PR #575, preservada).
+  bolsa.bolsa = Array.from({ length: 200 }, (_, i) => ({ id: `n200-${i}` }));
+  const cheia = iniciarCalaboucoNivel(s, 'forja-rubra', 1, { agoraMs: t0, batalhaId: 'n200-cheia' });
+  assert.equal(cheia.ok, false);
+  assert.equal(cheia.lotada, true);
+  // 1 vaga livre NÃO basta: a vitória pode dropar 2 relíquias e a 2ª se perderia.
+  bolsa.bolsa.pop();
+  assert.equal(bolsa.bolsa.length, 199);
+  const umaVaga = iniciarCalaboucoNivel(s, 'forja-rubra', 1, { agoraMs: t0, batalhaId: 'n200-1vaga' });
+  assert.equal(umaVaga.ok, false);
+  assert.equal(umaVaga.lotada, true);
+  assert.match(umaVaga.motivo, /2 relíquias/);
+  // 2 vagas livres: pode lutar.
+  bolsa.bolsa.pop();
+  assert.equal(bolsa.bolsa.length, 198);
+  const duasVagas = iniciarCalaboucoNivel(s, 'forja-rubra', 1, { agoraMs: t0, batalhaId: 'n200-2vagas' });
+  assert.equal(duasVagas.ok, true);
+});
+
+test('Calabouços: batalha rápida só inicia com 2 vagas livres na bolsa (N203)', () => {
+  const s = novoSave();
+  const t0 = 50_000_000;
+  const bolsa = reliquiasDe(s);
+  calaboucosDe(s).todosVivos['forja-rubra:1'] = true;
+  bolsa.bolsa = Array.from({ length: 199 }, (_, i) => ({ id: `n203-${i}` }));
+  // 1 vaga livre: bloqueia sem sortear (rng que falha prova que nada foi sorteado).
+  const umaVaga = batalhaRapidaCalabouco(s, 'forja-rubra', 1, { agoraMs: t0, rng: () => assert.fail('Rápida bloqueada não sorteia') });
+  assert.equal(umaVaga.ok, false);
+  assert.equal(umaVaga.lotada, true);
+  assert.equal(bolsa.bolsa.length, 199);
+  // 2 vagas livres: executa e as 2 relíquias cabem (rng 0.1 < 0.30 sorteia a 2ª).
+  bolsa.bolsa.pop();
+  const duasVagas = batalhaRapidaCalabouco(s, 'forja-rubra', 1, { agoraMs: t0, rng: () => 0.1 });
+  assert.equal(duasVagas.ok, true);
+  assert.equal(duasVagas.premios.reliquias.length, 2);
+  assert.equal(duasVagas.premios.reliquiasSemVaga, undefined);
+});
+
+test('Calabouços: falha no meio do crédito não permite pagar a vitória 2x (N494)', () => {
+  const s = novoSave();
+  const t0 = Date.UTC(2026, 11, 7);
+  s.idle.hw = 'x'; // hw corrompido: talvezDoce lança TypeError em hwDe
+  const ouroAntes = s.recompensas.gold;
+  assert.throws(
+    () => concluirCalaboucoNivel(s, 'forja-rubra', 1, { venceu: true, todosVivos: true }, { batalhaId: 'n494', rng: () => 0, agoraMs: t0 }),
+    /Cannot create property 'tickets' on string/,
+  );
+  // O crédito parcial da 1ª tentativa (325 ouro) aconteceu, mas a batalha já
+  // está marcada como paga — o retry não pode creditar de novo.
+  assert.equal(calaboucosDe(s).batalhasPagas.n494, true);
+  assert.equal(s.recompensas.gold - ouroAntes, 325);
+  s.idle.hw = undefined;
+  const retry = concluirCalaboucoNivel(s, 'forja-rubra', 1, { venceu: true, todosVivos: true }, { batalhaId: 'n494', rng: () => 0, agoraMs: t0 });
+  assert.equal(retry.ok, true);
+  assert.equal(retry.jaPago, true);
+  assert.equal(retry.venceu, true);
+  assert.deepEqual(retry.premios, {});
+  assert.equal(s.recompensas.gold - ouroAntes, 325);
+});
+
+test('Calabouços: vitória já paga volta com venceu:true e sem prêmios (N26)', () => {
+  const s = novoSave();
+  const t0 = 50_000_000;
+  const ini = iniciarCalaboucoNivel(s, 'forja-rubra', 1, { agoraMs: t0, batalhaId: 'n26' });
+  assert.equal(ini.ok, true);
+  const fim1 = concluirCalaboucoNivel(s, 'forja-rubra', 1, { venceu: true, todosVivos: true }, { batalhaId: 'n26', agoraMs: t0, rng: () => 0.9 });
+  assert.equal(fim1.ok, true);
+  assert.equal(fim1.venceu, true);
+  assert.equal(fim1.jaPago, false);
+  // 2ª conclusão da mesma batalhaId com vitória: já paga, sem prêmios novos,
+  // mas o resultado real (vitória) não pode voltar como derrota (espelho do N215).
+  const fim2 = concluirCalaboucoNivel(s, 'forja-rubra', 1, { venceu: true, todosVivos: true }, { batalhaId: 'n26', agoraMs: t0, rng: () => 0.9 });
+  assert.equal(fim2.jaPago, true);
+  assert.equal(fim2.venceu, true);
+  assert.deepEqual(fim2.premios, {});
+  // Derrota já paga segue como derrota.
+  const fim3 = concluirCalaboucoNivel(s, 'forja-rubra', 1, { venceu: false }, { batalhaId: 'n26', agoraMs: t0 });
   assert.equal(fim3.jaPago, true);
   assert.equal(fim3.venceu, false);
 });
