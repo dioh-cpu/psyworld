@@ -611,6 +611,81 @@ function sanitizarMapaObjetos(src, limite = 200) {
 // Lista branca explícita dos blocos novos em save.idle (mantém campos antigos intactos).
 const isObj = (v) => Boolean(v && typeof v === 'object' && !Array.isArray(v));
 
+// N250 — fab (idle.exp.fab) precisa ser objeto com sub-campos válidos: o
+// sanitizador é a única guarda no load; fabEstado/gestaoDe usam `||`, que
+// mantém string truthy, e os consumidores lançam em strict (atribuição sobre
+// string, .push/.shift sobre string, .nivel sobre null, '2'+1 = '21').
+// Corrompido volta ao default vazio (o fabEstado recria os iniciais); válido
+// passa intacto. Só validação de tipo, NUNCA muda valores, taxas ou economia.
+function sanitizarGestaoFab(src) {
+  const base = { obras: [], producao: {}, itens: {}, fabricacao: [], ultimoLote: null, log: [], seq: 0, ts: 0 };
+  if (!isObj(src)) return base;
+  const obras = Array.isArray(src.obras) ? src.obras.filter((o) => isObj(o)).map((o) => ({
+    ...o,
+    id: typeof o.id === 'string' ? o.id.slice(0, 64) : '',
+    loc: typeof o.loc === 'string' ? o.loc.slice(0, 32) : '',
+    tipo: typeof o.tipo === 'string' ? o.tipo.slice(0, 32) : '',
+    nivel: Math.max(0, Math.floor(Number(o.nivel) || 0)),
+    inicio: Math.max(0, Math.floor(Number(o.inicio) || 0)),
+    fimEm: Math.max(0, Math.floor(Number(o.fimEm) || 0)),
+  })).slice(0, 64) : [];
+  const producao = {};
+  if (isObj(src.producao)) {
+    for (const [k, v] of Object.entries(src.producao).slice(0, 64)) {
+      if (!isObj(v)) continue;
+      producao[String(k).slice(0, 32)] = {
+        desde: Math.max(0, Math.floor(Number(v.desde) || 0)),
+        acum: Math.max(0, Number(v.acum) || 0),
+      };
+    }
+  }
+  const fabricacao = Array.isArray(src.fabricacao) ? src.fabricacao.filter((l) => isObj(l)).map((l) => ({
+    ...l,
+    receita: typeof l.receita === 'string' ? l.receita.slice(0, 32) : '',
+    qtd: Math.max(0, Math.floor(Number(l.qtd) || 0)),
+    ...(Number.isFinite(Number(l.seg)) ? { seg: Math.max(0, Number(l.seg)) } : {}),
+    extra: Math.max(0, Number(l.extra) || 0),
+    enfileirado: Math.max(0, Math.floor(Number(l.enfileirado) || 0)),
+    inicio: l.inicio == null ? null : Math.max(0, Math.floor(Number(l.inicio) || 0)),
+  })).slice(0, 32) : [];
+  return {
+    obras,
+    producao,
+    itens: isObj(src.itens) ? sanitizarMapaSeguro(src.itens, 64, 'int') : {},
+    fabricacao,
+    // ultimoLote com receita desconhecida mantém a forma: o id é validado no
+    // consumidor (aba Oficina usa ?.nome com fallback); só a forma é exigida.
+    ultimoLote: isObj(src.ultimoLote) && typeof src.ultimoLote.receita === 'string' && src.ultimoLote.receita
+      ? { receita: src.ultimoLote.receita.slice(0, 32), qtd: Math.max(0, Math.floor(Number(src.ultimoLote.qtd) || 0)) }
+      : null,
+    log: Array.isArray(src.log) ? src.log.filter((e) => isObj(e)).slice(-40) : [],
+    seq: Math.max(0, Math.floor(Number(src.seq) || 0)),
+    ts: Math.max(0, Math.floor(Number(src.ts) || 0)),
+    ...(Number.isFinite(Number(src.concluidas)) ? { concluidas: Math.max(0, Math.floor(Number(src.concluidas))) } : {}),
+  };
+}
+
+function sanitizarFab(src) {
+  if (!isObj(src)) return {};
+  const estruturas = {};
+  if (isObj(src.estruturas)) {
+    for (const [k, v] of Object.entries(src.estruturas).slice(0, 64)) {
+      if (!isObj(v)) continue;
+      estruturas[String(k).slice(0, 32)] = {
+        tipo: typeof v.tipo === 'string' ? v.tipo.slice(0, 32) : '',
+        nivel: Math.max(0, Math.floor(Number(v.nivel) || 0)),
+      };
+    }
+  }
+  return {
+    materiais: isObj(src.materiais) ? sanitizarMapaSeguro(src.materiais, 64, 'int') : {},
+    estruturas,
+    trabalho: isObj(src.trabalho) ? sanitizarMapaSeguro(src.trabalho, 64, 'str') : {},
+    profissoes: isObj(src.profissoes) ? sanitizarMapaSeguro(src.profissoes, 32, 'int') : {},
+    gestao: sanitizarGestaoFab(src.gestao),
+  };
+}
+
 export function sanitizarIdleProgressao(idle) {
   if (!isObj(idle)) return {};
   const out = { ...idle };
@@ -1003,8 +1078,17 @@ export function sanitizarIdleProgressao(idle) {
   if ('exp' in out) {
     if (!isObj(idle.exp)) {
       out.exp = {};
-    } else if (isObj(idle.exp.ticketsPorBanner)) {
-      out.exp = { ...idle.exp, ticketsPorBanner: sanitizarMapaSeguro(idle.exp.ticketsPorBanner, 16, 'int') };
+    } else {
+      const exp = { ...idle.exp };
+      if (isObj(idle.exp.ticketsPorBanner)) {
+        exp.ticketsPorBanner = sanitizarMapaSeguro(idle.exp.ticketsPorBanner, 16, 'int');
+      }
+      // N250 — fab precisa ser objeto com sub-campos válidos (sanitizarFab):
+      // o bloco passava cru e travava avancarGestao (gestao/obras/producao/
+      // fabricacao/log string, profissoes/estruturas string, elemento null,
+      // nivel string, ultimoLote corrompido).
+      if ('fab' in idle.exp) exp.fab = sanitizarFab(idle.exp.fab);
+      out.exp = exp;
     }
   }
 
@@ -1326,7 +1410,10 @@ export function desserializarEstado(texto) {
     base.tremLiberado = Boolean(salvo.tremLiberado);
     base.viagemTremConcluida = Boolean(salvo.viagemTremConcluida);
     if (salvo.desbloqueios && typeof salvo.desbloqueios === 'object') {
-      base.desbloqueios.fazenda = Boolean(salvo.desbloqueios.fazenda);
+      // N471 — desbloqueios.fazenda precisa exigir booleano: save com
+      // 'fazenda':'x' virava true com Boolean() e exibia o botão da Fazenda
+      // sem a quest de desbloqueio ter sido concluída.
+      base.desbloqueios.fazenda = salvo.desbloqueios.fazenda === true;
       base.desbloqueios.corrida = Boolean(salvo.desbloqueios.corrida);
     }
     if (salvo.recompensas && typeof salvo.recompensas === 'object') {

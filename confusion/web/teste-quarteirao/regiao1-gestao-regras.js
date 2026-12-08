@@ -5,13 +5,20 @@
 import { custoDoNivel, falta } from './regiao1-estrategia-regras.js';
 
 export const HORA = 3600000;
+// N250 — mapa ou default: sub-campo corrompido (string/número) não pode
+// sobreviver ao `||` e lançar na atribuição em strict; válido passa intacto.
+const mapaOu = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
 export function criarGestao() { return { obras: [], producao: {}, itens: {}, fabricacao: [], ultimoLote: null, log: [], seq: 0, ts: 0 }; }
 export function gestaoDe(s, agora = Date.now()) {
-  const g = s.gestao || (s.gestao = criarGestao());
-  g.obras = g.obras || []; g.producao = g.producao || {}; g.itens = g.itens || {}; g.fabricacao = g.fabricacao || []; g.log = g.log || []; g.seq = g.seq || 0;
+  // N250 — gestao precisa ser objeto com sub-campos válidos: string truthy
+  // sobrevive a `||` e lança em avancar (.push/.shift sobre string); elemento
+  // null em estruturas lança no reduce de concluidas. Corrompido volta ao
+  // default; válido passa intacto.
+  const g = (s.gestao && typeof s.gestao === 'object' && !Array.isArray(s.gestao)) ? s.gestao : (s.gestao = criarGestao());
+  g.obras = Array.isArray(g.obras) ? g.obras : []; g.producao = mapaOu(g.producao); g.itens = mapaOu(g.itens); g.fabricacao = Array.isArray(g.fabricacao) ? g.fabricacao : []; g.log = Array.isArray(g.log) ? g.log : []; g.seq = Math.max(0, Math.floor(Number(g.seq) || 0));
   if (!g.ts) g.ts = agora;
   // construções concluídas (obras novas e melhorias; fila e obras em andamento não contam). Saves antigos: níveis já construídos.
-  if (g.concluidas == null) g.concluidas = Object.values(s.estruturas || {}).reduce((a, e) => a + (e.nivel || 0), 0);
+  if (g.concluidas == null) g.concluidas = Object.values(s.estruturas || {}).reduce((a, e) => a + (e?.nivel || 0), 0);
   return g;
 }
 const registrar = (g, texto, agora) => { g.seq += 1; g.log.push({ id: g.seq, em: agora, t: texto }); if (g.log.length > 40) g.log = g.log.slice(-40); return g.seq; };
@@ -27,7 +34,9 @@ export function candidatasObra(s, D) {
   const g = gestaoDe(s);
   return locaisAtivos(s, D).map((l) => {
     const est = estrDoLocal(D, l.id); const emObra = g.obras.find((o) => o.loc === l.id);
-    const nivel = (s.estruturas[l.id]?.nivel || 0) + 1 + (emObra ? 1 : 0);
+    // N250 — nivel precisa ser número: string '2' concatena ('2'+1 = '21') e
+    // vira maximo: true falsamente, bloqueando a evolução da Fazenda.
+    const nivel = (Number(s.estruturas[l.id]?.nivel) || 0) + 1 + (emObra ? 1 : 0);
     if (!est || nivel > est.niveis) return { loc: l.id, est, maximo: true };
     return { loc: l.id, est, nivel, custo: custoDoNivel(est, nivel), duracao: duracaoDaObra(est, nivel), emObra: !!emObra };
   });
@@ -75,11 +84,15 @@ const D_BONUS_TRAB = 0.1; // Onírico em serviço: +10%; ele continua disponíve
 // Atualiza obras concluídas, produção acumulada e fila de fabricação até `agora`. Devolve o que terminou agora.
 export function avancar(s, D, agora = Date.now()) {
   const g = gestaoDe(s, agora); const ev = { concluidas: [], fabricados: [] };
+  // N250 — estruturas precisa ser mapa: string lança em s.estruturas[o.loc] =
+  // {...} no ramo de obra concluída; elemento null lança em at.tipo.
+  s.estruturas = mapaOu(s.estruturas);
   // produção: acumula por prédio desde a última atualização (limitada pelo teto de horas)
   const capH = D.gestao?.capProducaoHoras ?? 8;
   const taxaCfg = D.id === 'fab' ? multiplicadoresFazenda.get(s) : undefined;
   const taxa = Number.isFinite(taxaCfg) && taxaCfg >= 1 ? taxaCfg : 1;
   for (const [loc, at] of Object.entries(s.estruturas)) {
+    if (!at || typeof at !== 'object') continue;
     const est = D.estruturas.find((e) => e.id === at.tipo); if (!est?.producao) continue;
     const p = g.producao[loc] || (g.producao[loc] = { desde: agora, acum: 0 });
     const ph = producaoPorHora(est, at.nivel, !!s.trabalho?.[loc]) * taxa;
@@ -112,7 +125,8 @@ export function avancar(s, D, agora = Date.now()) {
     if (fim > agora) break;
     for (const [k, v] of Object.entries(rec.saida)) g.itens[k] = (g.itens[k] || 0) + v * l.qtd + extraLote;
     if (rec.profissao) {
-      s.profissoes = s.profissoes || {};
+      // N250 — profissoes string lança na atribuição em strict.
+      s.profissoes = mapaOu(s.profissoes);
       s.profissoes[rec.profissao] = (s.profissoes[rec.profissao] || 0) + l.qtd * 2;
     }
     registrar(g, `Lote pronto: ${l.qtd}× ${rec.nome}${extraLote ? ` (+${extraLote} bônus)` : ''}.`, agora);
@@ -159,7 +173,8 @@ export function coletarTudo(s, D, agora = Date.now()) {
   }
   const totalColhido = Object.values(r.recebido).reduce((a, b) => a + b, 0);
   if (totalColhido > 0) {
-    if (D.id === 'fab') { s.profissoes = s.profissoes || {}; s.profissoes.fazenda = (s.profissoes.fazenda || 0) + Math.max(1, Math.floor(totalColhido / 3)); }
+    // N250 — profissoes string lança na atribuição em strict.
+    if (D.id === 'fab') { s.profissoes = mapaOu(s.profissoes); s.profissoes.fazenda = (s.profissoes.fazenda || 0) + Math.max(1, Math.floor(totalColhido / 3)); }
     registrar(g, `Coleta: ${Object.entries(r.recebido).map(([k, v]) => `${v} ${k}`).join(', ')}.`, agora);
   }
   return r;

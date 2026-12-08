@@ -1990,7 +1990,10 @@ export function criarControladorIdleUI(ctx) {
     if (res?.jaPago) {
       ctx.mostrarToast?.('Ganho offline já coletado em segundo plano.', 3600);
     } else {
-      registrarLogIdle(garantirEstadoIdle(save), `⏱️ AFK coletado: +${pendente.resumo.gold}g, +${pendente.resumo.xp} XP, +${res?.xpPasseGanho ?? 0} XP Passe`, 'farm');
+      // N161 — o log precisa mostrar o ouro total creditado (gold + 4×colheita
+      // da Fazenda), igual ao toast (acumularAvisoAfk) e ao sítio de segundo
+      // plano (:1966, que já usa ouroTotalGanhoOffline).
+      registrarLogIdle(garantirEstadoIdle(save), `⏱️ AFK coletado: +${ouroTotalGanhoOffline(pendente.resumo)}g, +${pendente.resumo.xp} XP, +${res?.xpPasseGanho ?? 0} XP Passe`, 'farm');
       notificarGanhoAfk(acumularAvisoAfk(null, res), 'AFK coletado');
     }
     ctx.salvar();

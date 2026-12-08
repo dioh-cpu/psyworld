@@ -28,6 +28,12 @@ export function expDe(save) {
   // (Cannot assign to read only property '0') antes de qualquer sub-campo.
   const e = ehMapa(idle.exp) ? idle.exp : (idle.exp = {});
   Object.assign(e, { tickets: 0, concedidos: {}, pulls: 0, tut: {}, visitouCidade: false, cacadas: { ativa: null, retorno: null, abates: 0 }, guilda: { contratos: {}, diarios: null }, fazenda: false, oficina: false, calabouco: { run: null, feitos: 0 }, crise: null, hv: {}, garantiaSemanalNebulimperatriz: { semDestaque: 0, total: 0 }, ...e });
+  // N328 — fazenda/oficina/visitouCidade precisam ser booleanos: string truthy
+  // sobrevive ao spread e abre a Guilda falsamente em aberto(..., 'guilda').
+  // Escritores vivos só atribuem `= true`; válido passa intacto.
+  e.visitouCidade = e.visitouCidade === true;
+  e.fazenda = e.fazenda === true;
+  e.oficina = e.oficina === true;
   // N397 — tickets precisa ser número inteiro >= 0: string sobrevive ao spread
   // do Object.assign e burla a guarda de invocar (:273, NaN), vira NaN no
   // débito (:275), burla invocarMultiplo (:318, concatenação) e destrói os 22
@@ -415,8 +421,12 @@ export const estadoContrato = (save, c, agora = new Date()) => {
 export function estoqueDaFab(save) { const s = fabEstado(save); return { mat: s.materiais, itens: s.gestao?.itens || {} }; }
 export function fabEstado(save) {
   const e = expDe(save); const idle = save.idle;
-  const s = idle.exp.fab || (idle.exp.fab = { materiais: { ...FAB.inicial }, estruturas: {}, trabalho: {}, profissoes: {} });
-  s.materiais = { ...FAB.inicial, ...s.materiais }; s.estruturas = s.estruturas || {}; s.profissoes = s.profissoes || {};
+  // N250 — fab precisa ser objeto com sub-campos válidos: string truthy
+  // sobrevive a `||` e lança na atribuição em strict (Cannot create property
+  // sobre string). O sanitizador já normaliza no load; isto cobre o caminho
+  // direto. Corrompido volta ao default; válido passa intacto.
+  const s = ehMapa(idle.exp.fab) ? idle.exp.fab : (idle.exp.fab = { materiais: { ...FAB.inicial }, estruturas: {}, trabalho: {}, profissoes: {} });
+  s.materiais = { ...FAB.inicial, ...s.materiais }; s.estruturas = ehMapa(s.estruturas) ? s.estruturas : {}; s.profissoes = ehMapa(s.profissoes) ? s.profissoes : {};
   // N380 — materiais precisam ser números inteiros >= 0: valor corrompido
   // ('abc') sobrevive ao spread, concatena em creditarMateriaisPatrulha
   // ('abc'+1 = 'abc1', teto nunca dispara) e vira NaN nos débitos de
