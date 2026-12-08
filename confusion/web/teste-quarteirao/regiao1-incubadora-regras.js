@@ -1,7 +1,7 @@
 // Incubadora da Fazenda (Breed Machine): regras puras, sem DOM.
 // Decisão do usuário (02/12/2026): até 4 ovos chocando ao mesmo tempo, upgrades abrem mais vagas;
 // ovos T1/T2/T3/T4/T5 chocam em 5/10/20/25/50 minutos. Ovos de banner e de eventos chocam na hora.
-import { avancarDiaria, garantirEstadoIdle, chocarOvo } from './regiao1-idle.js';
+import { avancarDiaria, garantirEstadoIdle, chocarOvo, mochilaOvosIdle } from './regiao1-idle.js';
 import { tierDoOvo } from './regiao1-ovos-regras.js';
 import { tierDe } from './regiao1-progressao.js';
 import { fabEstado } from './regiao1-exp-regras.js';
@@ -73,7 +73,10 @@ export function estadoIncubadora(save, agoraMs = Date.now(), cfg = INCUBADORA_CF
 // Coloca o ovo `idx` da mochila na Incubadora. Ovo de banner/evento choca na hora, sem ocupar vaga.
 export function incubarOvo(save, idx = 0, agoraMs = Date.now(), rng = Math.random, cfg = INCUBADORA_CFG) {
   const idle = garantirEstadoIdle(save, agoraMs);
-  const ovos = idle.mochila.ovos || [];
+  // N522 — mochila.ovos precisa ser array antes do splice: string corrompida
+  // sobrevive ao || e lança; mochila não-objeto também é reconstruída.
+  // Mesmo padrão de mochilaOvosIdle (PR #628) / mochilaOvos (N508).
+  const ovos = mochilaOvosIdle(idle);
   if (!ovos[idx]) return { ok: false, motivo: 'Nenhum ovo na mochila.' };
   if (ovoChocaNaHora(ovos[idx])) {
     const [ovo] = ovos.splice(idx, 1);

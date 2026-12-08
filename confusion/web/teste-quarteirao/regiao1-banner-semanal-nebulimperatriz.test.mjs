@@ -13,7 +13,7 @@ import {
   resumoBannerSemanalNebulimperatriz,
 } from './regiao1-banner-semanal-nebulimperatriz-regras.js';
 import { renderPalcoSemanalNebulimperatriz, renderVitrineSemanal } from './regiao1-banner-semanal-nebulimperatriz-ui.js';
-import { comprarPacoteBanner, saldoTicketsBanner } from './regiao1-exp-regras.js';
+import { comprarPacoteBanner, saldoTicketsBanner, poolBanner } from './regiao1-exp-regras.js';
 import { pagarDiamantesCodex, DIAMANTES_CODEX_POR_TIER } from './regiao1-codex-bonus.js';
 import { confirmarTierCodex } from './regiao1-codex-base.js';
 import { TIER_MAX, tierDe, bonusTier, fragmentosMiticosDe } from './regiao1-progressao.js';
@@ -267,6 +267,11 @@ test('os ovos do Semanal mantêm tier e Shiny da concessão à Incubadora e à r
   const { ehShiny, efeitosMutacao } = await import('./regiao1-mutacao-regras.js');
   const { normalizarUnidade } = await import('./regiao1-criacao-regras.js');
   const recarga = (s) => JSON.parse(JSON.stringify(s));
+  // N255 — rng 0.5 nos casos do Permanente sorteia a entrada do pool no
+  // índice floor(0.5 * len); o ovo novo carrega o tier dela (antes caía no
+  // fallback 2 de tierDoOvo). A Nebulimperatriz segue T6 pela origem.
+  const pool = poolBanner();
+  const tierPool = pool[Math.floor(0.5 * pool.length) % pool.length].tier;
   for (const exemplo of [
     { id: 'ovo_aleatorio', rng: 0.0005, destaque: true, shiny: false },
     { id: 'ovo_shiny', rng: 0.005, destaque: true, shiny: true },
@@ -277,17 +282,21 @@ test('os ovos do Semanal mantêm tier e Shiny da concessão à Incubadora e à r
     concederPremioBannerSemanal(s, linha(exemplo.id), rngFixo(exemplo.rng), 10);
     const ovo = s.idle.mochila.ovos[0];
     assert.equal(ovo.especie === NEBULIMPERATRIZ, exemplo.destaque);
-    const esperado = exemplo.destaque ? 6 : 2;
+    const esperado = exemplo.destaque ? 6 : tierPool;
     assert.equal(ovo.tier, esperado);
     if (legado) delete ovo.tier;
     s = recarga(s);
-    assert.equal(tierDoOvo(s.idle.mochila.ovos[0]), esperado);
+    // N255 — ovo legado (salvo antes do carimbo de tier) não tem de onde
+    // recuperar o tier e segue no fallback 2 de tierDoOvo; o ovo novo
+    // mantém o tier do pool da concessão ao nascimento.
+    const esperadoAposRecarga = (legado && !exemplo.destaque) ? 2 : esperado;
+    assert.equal(tierDoOvo(s.idle.mochila.ovos[0]), esperadoAposRecarga);
     assert.equal(incubarOvo(s, 0, 20, rngFixo(0.5)).naHora, true);
     s = recarga(s);
     const membro = garantirEstadoIdle(s).equipe.find((m) => m.especie === ovo.especie);
     assert.ok(membro);
-    assert.equal(tierDe(membro), esperado);
-    assert.equal(normalizarUnidade({ ...membro }).tier, esperado);
+    assert.equal(tierDe(membro), esperadoAposRecarga);
+    assert.equal(normalizarUnidade({ ...membro }).tier, esperadoAposRecarga);
     assert.equal(ehShiny(membro), exemplo.shiny);
     assert.equal(efeitosMutacao(membro).hp, exemplo.shiny ? 0.3 : 0);
     if (exemplo.destaque) {
@@ -299,7 +308,7 @@ test('os ovos do Semanal mantêm tier e Shiny da concessão à Incubadora e à r
     const inc = estadoIncubadora(s);
     assert.equal(inc.chocando.length, 0);
     assert.deepEqual(inc.historico[0], {
-      especie: ovo.especie, tier: esperado, nivel: 1, quando: 20, brilhante: exemplo.shiny,
+      especie: ovo.especie, tier: esperadoAposRecarga, nivel: 1, quando: 20, brilhante: exemplo.shiny,
     });
     assert.equal(s.idle.mochila.ovos.length, 0);
     assert.equal(s.recompensas.diamantes, 10000);
