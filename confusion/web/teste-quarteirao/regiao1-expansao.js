@@ -1249,8 +1249,8 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     const estoquePocoes = hwDe(save()).pocoes || {};
     const totalPocoes = Object.values(estoquePocoes).reduce((soma, n) => soma + (Number(n) || 0), 0);
     const t6 = tierDe(m) === 6;
-    const previewEstrela = preverSubirEstrela(eq, idx, null, ESTRELAS_CFG, t6 ? uidsProtegidosCopiaT6(save()) : undefined);
-    const copiasDisponiveis = t6 ? (previewEstrela.disponiveis ?? 0) : eq.filter((u) => u.uid !== m.uid && u.especie === m.especie).length;
+    const previewEstrela = preverSubirEstrela(eq, idx, null, ESTRELAS_CFG, uidsProtegidosCopiaT6(save()));
+    const copiasDisponiveis = previewEstrela.disponiveis ?? eq.filter((u) => u.uid !== m.uid && u.especie === m.especie).length;
     const custoEstrela = previewEstrela.custo;
     const resumoEstrela = estrelasDaUnidade(m) >= ESTRELAS_CFG.max
       ? `Máximo ${ESTRELAS_CFG.max}★`
