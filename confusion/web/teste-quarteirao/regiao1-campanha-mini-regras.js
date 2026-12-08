@@ -801,11 +801,21 @@ function normalizarResumo(batalhaOuResumo) {
     return m;
   }, {});
   const vivos = time.filter((u) => (u?.hp ?? 0) > 0).length;
+  // N186 — o caminho alternativo também conta o elemento secundário
+  // (mesmo critério de resumoBatalha/elementosCombatidosCapituloMini).
+  const contaElementos = time.reduce((m, u) => {
+    const primario = u?.elemento || ELEMENTO_DA_ESPECIE[u?.especie] || 'neutro';
+    for (const el of new Set([primario, u?.elementoSecundario || ESPECIES[u?.especie]?.elementoSecundario])) {
+      if (!el) continue;
+      m[el] = (m[el] || 0) + 1;
+    }
+    return m;
+  }, {});
   return {
     venceu: batalhaOuResumo.fim === 'vitoria',
     todosVivos: batalhaOuResumo.fim === 'vitoria' && vivos === time.length,
     classes: conta('classe', (u) => CLASSE_DA_ESPECIE[u?.especie] || 'guerreiro'),
-    elementos: conta('elemento', (u) => ELEMENTO_DA_ESPECIE[u?.especie] || 'neutro'),
+    elementos: contaElementos,
     supremasUsadas: batalhaOuResumo.supremas?.a || batalhaOuResumo.supremasUsadas || 0,
   };
 }

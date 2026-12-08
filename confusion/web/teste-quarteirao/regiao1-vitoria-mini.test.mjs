@@ -89,7 +89,11 @@ test('resultado e cards compactos mostram a dupla tipagem sem inventar duplicata
   const time = [u('a0', 'Vaelirion'), u('a1', 'Brasinha'), u('a2', 'Lavândria')];
   time[0].brilhante = true;
   const resumo = resumoBatalha(b(time, [u('i0', 'Sementil', 'i')]));
-  assert.deepEqual(resumo.elementos, { agua: 1, fogo: 1, inseto: 1 });
+  // N186 — a contagem de elemento inclui o secundário (a 3ª estrela conta
+  // o elemento secundário): Vaelirion (água/dragão) e Lavândria
+  // (inseto/fada) contam para os dois elementos, uma vez cada. Antes deste
+  // fix o mapa trazia só os primários ({agua:1, fogo:1, inseto:1}).
+  assert.deepEqual(resumo.elementos, { agua: 1, dragao: 1, fogo: 1, inseto: 1, fada: 1 });
   assert.deepEqual(resumo.estatisticas.map(s => [s.elemento, s.elementoSecundario]), [
     ['agua', 'dragao'], ['fogo', undefined], ['inseto', 'fada'],
   ]);

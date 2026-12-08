@@ -1042,7 +1042,11 @@ function armazenamentoAutoHabilidades() {
 export function prepararAliadoDaArena(m, i, c, papeis = c.papeis || {},
   atributosDomadorMini = c.campanhaMini ? bonusAtributosDomadorMini(c.save) : null) {
   const equip = m.equip || (c.save && m.uid ? perfilCombateEquipamento(c.save, m.uid, statsDoNivel(m.nivel || 1, papeis[m.especie])) : null);
-  return criarUnidade({ id: `a${i}`, especie: m.especie, nivel: m.nivel || 1, lado: 'a', papeis, tier: m.tier ?? m.tierHW ?? m.raridade, estrelas: m.estrelas ?? m.stars ?? m.star, formaFase: m.formaFase, cadencia: m.cadencia, categoriaPoder: m.categoriaPoder, chefeRecrutado: m.chefeRecrutado, exclusivoBanner: m.exclusivoBanner, bonus: { ...(c.bonus || {}), ...(m.bonus || {}) }, equip, curvaNivelMiniPiloto: c.campanhaMini === true, baseClasseMini: c.campanhaMini === true, atributosDomadorMini });
+  // N99 — repassar o elemento e o papel declarados do membro (chefes
+  // craftados: craftarChefe grava elemento/papel). criarUnidade já aceita
+  // `elemento` (undefined dispara o default); o papel vai pelo mapa papeis.
+  const papeisEfetivos = m.papel ? { ...papeis, [m.especie]: m.papel } : papeis;
+  return criarUnidade({ id: `a${i}`, especie: m.especie, nivel: m.nivel || 1, lado: 'a', papeis: papeisEfetivos, elemento: m.elemento, tier: m.tier ?? m.tierHW ?? m.raridade, estrelas: m.estrelas ?? m.stars ?? m.star, formaFase: m.formaFase, cadencia: m.cadencia, categoriaPoder: m.categoriaPoder, chefeRecrutado: m.chefeRecrutado, exclusivoBanner: m.exclusivoBanner, bonus: { ...(c.bonus || {}), ...(m.bonus || {}) }, equip, curvaNivelMiniPiloto: c.campanhaMini === true, baseClasseMini: c.campanhaMini === true, atributosDomadorMini });
 }
 
 export function criarTelaBatalha({ getSaveAtivo, aoReceberXpFuga } = {}) {

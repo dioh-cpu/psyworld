@@ -55,7 +55,11 @@ const FATORES_CLASSE_MINI = Object.freeze({
   guerreiro: { hp: 1, atk: 1.15, def: 1 },
 });
 export const statsDoNivel = (nivel, papel, classePiloto = null, classeBaseMini = null, especie = null) => {
-  const base = classePiloto ? atributosBaseNivelPiloto(nivel, classePiloto) : { hp: 58 + nivel * 13, atk: 9 + nivel * 2.8, def: 4 + nivel * 1.4 };
+  // N438 — nível string ('x', null, undefined) gerava stats NaN: coagir para
+  // número com a mesma convenção do arquivo (crescerAtributoNivelPiloto,
+  // crescimentoTierMini, escalarAtributosDomadorMini).
+  const n = Math.max(1, Math.floor(Number(nivel) || 1));
+  const base = classePiloto ? atributosBaseNivelPiloto(n, classePiloto) : { hp: 58 + n * 13, atk: 9 + n * 2.8, def: 4 + n * 1.4 };
   let f = Object.hasOwn(FATORES_PAPEL_ATRIBUTO, papel) ? FATORES_PAPEL_ATRIBUTO[papel] : FATORES_PAPEL_ATRIBUTO.ataque;
   if (classeBaseMini && !classePiloto) {
     // A classe substitui os fatores numéricos, sem alterar papel de IA, alvo ou kit.
@@ -107,6 +111,10 @@ export function crescimentoTierMini(tier, nivel) {
 }
 
 export function criarUnidade({ id, especie, nivel, lado, papeis = {}, bonus = {}, tier, estrelas, formaFase = null, classe, cfgEstrelas = ESTRELAS_CFG, cfgTier = TIER_CFG, elemento = ELEMENTO_DA_ESPECIE[especie] || dinossauroDoPasse(especie)?.elemento || 'neutro', categoriaPoder = null, chefeRecrutado = false, exclusivoBanner = false, cadencia = null, equip = null, curvaNivelMiniPiloto = false, baseClasseMini = false, atributosDomadorMini = null }) {
+  // N438 — coagir o nível aqui também, para o campo unidade.nivel não
+  // guardar a string (statsDoNivel já coage o cálculo; o resto do corpo
+  // usa nivel em velocidadeNivelPiloto/escalarAtributosDomadorMini).
+  nivel = Math.max(1, Math.floor(Number(nivel) || 1));
   const dino = dinossauroDoPasse(especie);
   const papel = papeis[especie] || PAPEL_PADRAO[especie] || PAPEL_DA_CLASSE[dino?.classe] || 'ataque';
   const cls = classe || classeDaEspecie(especie);
@@ -343,6 +351,11 @@ function aplicarEfeito(alvo, fonte, e, rng) {
   else if (e.id === 'queimadura') valor = Math.max(3, Math.round(fonte.atk * 0.6));
   else if (e.id === 'veneno') valor = Math.max(3, Math.round(alvo.hpMax * 0.05));
   else if (e.id === 'regeneracao') valor = Math.max(2, Math.round(alvo.hpMax * 0.07 * (e.fatorForma ?? 1)));
+  // N27 — escudo por efeito (S3 'Despertar Jurássico', pct 0.16): espelha o
+  // cálculo canônico de hab.escudo — fração do hpMax do alvo, 1.5× se o
+  // conjurador é de luz, mais o bônus de cura dele. Sem este ramo o escudo
+  // nascia com valor 0 e ainda apagava um escudo real do alvo.
+  else if (e.id === 'escudo') valor = Math.round(alvo.hpMax * (e.pct || 0.1) * (fonte.elemento === 'luz' ? 1.5 : 1) * (1 + ((fonte.equip?.bonusCura || 0) + (fonte.curaMutacao || 0))));
   // efeito em si mesmo ganha +1 porque o turno de quem usou termina logo em seguida
   (alvo.efeitos ||= {})[e.id] = { turnos: (e.turnos || 2) + (alvo === fonte ? 1 : 0), valor, fonte: fonte.id, ...(e.fatorForma == null ? {} : { fatorForma: e.fatorForma }) };
   // Velocidade = redução de recarga na hora: a cada 50% tira 1 turno das habilidades em recarga do alvo (100% = 2 turnos).
@@ -426,12 +439,22 @@ function proximaOnda(b, evento) {
 // elementos do time aliado, supremas usadas por lado e quantos aliados terminaram de pé. Puro: só lê a batalha.
 export function resumoBatalha(b) {
   const time = [...b.aliados], conta = (campo) => time.reduce((m, u) => { const k = u[campo] || 'neutro'; m[k] = (m[k] || 0) + 1; return m; }, {});
+  // N186 — a contagem de elemento inclui o secundário (uma vez por elemento),
+  // com o mesmo critério de elementosCombatidosCapituloMini: cada unidade
+  // conta para o primário e para o secundário.
+  const contaElementos = (time) => time.reduce((m, u) => {
+    for (const el of new Set([u.elemento || 'neutro', u.elementoSecundario])) {
+      if (!el) continue;
+      m[el] = (m[el] || 0) + 1;
+    }
+    return m;
+  }, {});
   const vivosNoFim = time.filter((u) => u.hp > 0).length;
   return {
     ...(b.endless ? { ondaEndless: b.onda, ondasVencidas: b.ondasVencidas } : {}),
     venceu: b.fim === 'vitoria', derrota: b.fim === 'derrota', rodadas: b.rodada || 1, turnos: b.turnos || 0,
     todosVivos: b.fim === 'vitoria' && vivosNoFim === time.length, vivosNoFim, tamanhoTime: time.length,
-    classes: conta('classe'), elementos: conta('elemento'), especies: time.map((u) => u.especie),
+    classes: conta('classe'), elementos: contaElementos(time), especies: time.map((u) => u.especie),
     estatisticas: time.map((u) => ({ ...(b.estatisticas?.[u.id] || { id: u.id, nome: u.especie, dano: 0, cura: 0, escudo: 0 }),
       classe: u.classe, elemento: u.elemento,
       ...(u.elementoSecundario && u.elementoSecundario !== u.elemento ? { elementoSecundario: u.elementoSecundario } : {}),
