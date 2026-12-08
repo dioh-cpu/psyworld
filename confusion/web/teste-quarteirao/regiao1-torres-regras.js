@@ -20,7 +20,7 @@ import { registrarMarco } from './regiao1-missoes-regras.js';
 import { aplicarXp } from './regiao1-progressao.js';
 import { membrosFormacao } from './regiao1-exp-regras.js';
 import { adicionarFragmentoSonho } from './regiao1-regras-sonho.js';
-import { hwDe, docesGraduaisAndar, talvezDoce } from './regiao1-halloween-regras.js';
+import { hwDe, docesGraduaisAndar, talvezDoce, eventoAtivo } from './regiao1-halloween-regras.js';
 import { LINHAGENS_REINOS } from './regiao1-kits-reinos.js';
 import { FORMAS_LINHAGENS_REINOS } from '../formas-reinos.js';
 import { LINHAS, ELEMENTO_DA_ESPECIE } from '../species.js';
@@ -516,11 +516,15 @@ export function concluirAndarTorreElemental(save, torreId, andar, resultado = { 
     save.recompensas.gold += p1.ouro;
     adicionarEssencia(save, p1.essencia.par, p1.essencia.tamanho, p1.essencia.qtd);
     const doces = docesGraduaisAndar(andar, torre.totalAndares);
-    hwDe(save).doces += doces;
-    premios.doces = doces;
-    if (andar % TORRES_CFG.marcoIntervalo === 0) {
-      hwDe(save).tickets += TORRES_CFG.marcoTicketsEvento;
-      premios.ticketsEvento = TORRES_CFG.marcoTicketsEvento;
+    // (N378) Doces e Tickets de Halloween da 1ª vitória só existem dentro da
+    // edição do evento — fora dela, nada é creditado nem exibido.
+    if (eventoAtivo(new Date(agoraMs))) {
+      hwDe(save).doces += doces;
+      premios.doces = doces;
+      if (andar % TORRES_CFG.marcoIntervalo === 0) {
+        hwDe(save).tickets += TORRES_CFG.marcoTicketsEvento;
+        premios.ticketsEvento = TORRES_CFG.marcoTicketsEvento;
+      }
     }
     premios.xpFormacao = creditarXpFormacaoTorre(save, xpBase);
   } else {
@@ -647,7 +651,7 @@ export function concluirAndarTorreUnica(save, torreId, andar, resultado = { venc
   if (bloqueio) return bloqueio;
   if (!andarTorreUnicaDesbloqueado(save, torreId, andar)) return { ok: false, motivo: 'Andar ainda bloqueado.' };
   const t = torresDe(save);
-  if (batalhaId && t.batalhasPagas[batalhaId]) return { ok: true, jaPago: true, venceu: false, premios: {} };
+  if (batalhaId && t.batalhasPagas[batalhaId]) return { ok: true, jaPago: true, venceu: Boolean(resultado?.venceu || resultado?.fim === 'vitoria'), premios: {} }; // (N215) espelho da Elemental (:491, N214): vitória já paga volta como vitória
   if (!corresponde) return { ok: false, semIngresso: true, motivo: 'Inicie o andar antes de concluir a batalha.' };
   // Derrota não consome o ingresso nem marca a batalha como paga (N2):
   // a mesma tentativa pode ser concluída de novo sem pagar outra vez.
@@ -703,12 +707,16 @@ export function concluirAndarTorreUnica(save, torreId, andar, resultado = { venc
   if (primeiraVezUnica) {
     save.recompensas.diamantes += TORRES_CFG.diamantesPorAndar;
     premios.diamantes += TORRES_CFG.diamantesPorAndar;
-    const doces = docesGraduaisAndar(andar, torre.totalAndares);
-    hwDe(save).doces += doces;
-    premios.doces = doces;
-    if (andar % TORRES_CFG.marcoIntervalo === 0) {
-      hwDe(save).tickets += TORRES_CFG.marcoTicketsEvento;
-      premios.ticketsEvento = TORRES_CFG.marcoTicketsEvento;
+    // (N378) Doces e Tickets de Halloween da 1ª vitória só existem dentro da
+    // edição do evento — fora dela, nada é creditado nem exibido.
+    if (eventoAtivo(new Date(agoraMs))) {
+      const doces = docesGraduaisAndar(andar, torre.totalAndares);
+      hwDe(save).doces += doces;
+      premios.doces = doces;
+      if (andar % TORRES_CFG.marcoIntervalo === 0) {
+        hwDe(save).tickets += TORRES_CFG.marcoTicketsEvento;
+        premios.ticketsEvento = TORRES_CFG.marcoTicketsEvento;
+      }
     }
   }
 

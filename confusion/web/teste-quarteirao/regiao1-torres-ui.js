@@ -16,6 +16,7 @@ import {
   andarTorreUnicaDesbloqueado,
   podeFazerTorreUnicaHoje,
   saldoTicketTorre,
+  comprarTicketTorre,
   iniciarAndarTorreUnica,
   concluirAndarTorreUnica,
   trocarPoUnicoPorFragmento,
@@ -138,6 +139,8 @@ export function renderizarPainelTorres(save, aba, st) {
     }
 
     const p1 = andarDef.recompensaPrimeiraVitoria;
+    const tickets = saldoTicketTorre(save, torre.id);
+    const diamantes = Number(save?.recompensas?.diamantes) || 0;
     const elsBadges = torre.elementos.map((e) => `<span class="tag" style="display:inline-flex;align-items:center;gap:4px;background:rgba(12,8,24,.82);color:#fff3e7;border-color:rgba(243,194,122,.45)"><img src="${icoEl(e)}" alt="" style="width:14px;height:14px;object-fit:contain" onerror="this.style.display='none'">${esc(NOME_ELEMENTO[e] || e)}</span>`).join('');
     return `<div class="bl torres-lista">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px">
@@ -169,6 +172,7 @@ export function renderizarPainelTorres(save, aba, st) {
           <button class="btn-sec" data-tor-treino="${esc(torre.id)}:${andarSel}" ${andarSel <= maior && treinos > 0 ? '' : 'disabled'} title="Custo: Grátis · Recompensa: Essência do elemento · Limite: ${treinos}/${TORRES_CFG.treinosDiariosMax} hoje">💠 Treino (Essência · Grátis · ${treinos}/${TORRES_CFG.treinosDiariosMax}/dia)</button>
           ${botaoAutoFormar('el', torre.id, andarSel)}
         <button class="btn-pri" data-tor-lutar-el="${esc(torre.id)}:${andarSel}" ${desbl ? '' : 'disabled'}>⚔️ Lutar Andar ${andarSel}</button>
+        <button class="btn-sec" data-tor-comprar-ticket="el:${esc(torre.id)}" ${diamantes >= TORRES_CFG.precoTicketDiamantes ? '' : 'disabled'} title="Comprar 1 Ticket desta torre · Limite: ${TORRES_CFG.ticketsDiariosLimite}/dia">🎟️ Comprar Ticket · ${TORRES_CFG.precoTicketDiamantes}💎 (saldo: ${tickets})</button>
         </div>
       </div>
         ${renderInimigosTorre(andarDef.inimigos, 1, desbl)}
@@ -210,7 +214,11 @@ export function renderizarPainelTorres(save, aba, st) {
     andaresBtns.push(`<button class="${a === andarSel ? 'btn-pri' : 'btn-sec'}" data-tor-andar-un="${a}" aria-pressed="${a === andarSel}" style="padding:4px 8px;font-size:11px;${ok ? '' : 'opacity:.5'}">${a % 10 === 0 ? '👑 ' : ''}${a}${feitoHoje ? ' ✓' : ok ? '' : ' 🔒'}</button>`);
   }
 
-  const linhagemAlvo = torre.poolLinhagens[0] || 'brasinha';
+  // (N115) A troca de Pó e a Escolha Livre usam a linhagem selecionada aqui;
+  // sem seleção, o padrão é a 1ª do pool (comportamento anterior).
+  const linhagemAlvo = torre.poolLinhagens.includes(st.linhagemTroca) ? st.linhagemTroca : (torre.poolLinhagens[0] || 'brasinha');
+  const botoesLinhagem = torre.poolLinhagens.map((lg) => `<button class="${lg === linhagemAlvo ? 'btn-pri' : 'btn-sec'}" data-tor-linhagem-troca="${esc(lg)}" aria-pressed="${lg === linhagemAlvo}" style="padding:3px 7px;font-size:10.5px">${esc(lg)}</button>`).join('');
+  const diamantes = Number(save?.recompensas?.diamantes) || 0;
   const fragLista = Object.entries(armas.fragmentos || {}).filter(([, q]) => q > 0).slice(0, 8)
     .map(([k, q]) => `<span class="tag">${esc(k)}: ${q}</span>`).join(' ');
 
@@ -236,6 +244,7 @@ export function renderizarPainelTorres(save, aba, st) {
       </div>
       ${botaoAutoFormar('un', torre.id, andarSel)}
         <button class="btn-pri" data-tor-lutar-un="${esc(torre.id)}:${andarSel}" ${desbl && (podeHoje || tickets > 0) ? '' : 'disabled'}>${!desbl ? '🔒 Bloqueado' : podeHoje ? `⚔️ Lutar Andar ${andarSel}` : tickets > 0 ? `⚔️ Repetir · 1 Ticket (saldo: ${tickets})` : '✓ Feito hoje · Sem Tickets'}</button>
+        <button class="btn-sec" data-tor-comprar-ticket="un:${esc(torre.id)}" ${diamantes >= TORRES_CFG.precoTicketDiamantes ? '' : 'disabled'} title="Comprar 1 Ticket desta torre · Limite: ${TORRES_CFG.ticketsDiariosLimite}/dia">🎟️ Comprar Ticket · ${TORRES_CFG.precoTicketDiamantes}💎 (saldo: ${tickets})</button>
     </div>
         ${renderInimigosTorre(andarDef.inimigos, 2, desbl)}
     <div class="torre-paginacao" aria-label="Navegar andares">
@@ -249,6 +258,7 @@ export function renderizarPainelTorres(save, aba, st) {
       <div>
         <b style="color:#fff3e7">✨ Troca de Pó Único (${TORRES_CFG.custoPoPorFragmento}:1)</b>
         <div style="margin-top:4px">${fragLista || '<span class="mut">Nenhum fragmento de arma única obtido ainda.</span>'}</div>
+        <div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:6px" aria-label="Escolher linhagem do fragmento">${botoesLinhagem}</div>
       </div>
       <div style="display:flex;gap:6px;flex-wrap:wrap">
         <button class="btn-sec" data-tor-trocar-po="${esc(linhagemAlvo)}" ${(armas.poUnico || 0) >= TORRES_CFG.custoPoPorFragmento ? '' : 'disabled'}>Trocar 5 Pó → 1 Frag (${esc(linhagemAlvo)})</button>
@@ -344,6 +354,22 @@ export function tratarCliqueTorres(d, { save, salvar, mostrarToast, render, tela
     } else mostrarToast(r.motivo || 'Treino indisponível.');
     return true;
   }
+  if (d.torLinhagemTroca) {
+    // (N115) Escolhe a linhagem do fragmento da troca de Pó / Escolha Livre.
+    st.linhagemTroca = d.torLinhagemTroca;
+    render();
+    return true;
+  }
+  if (d.torComprarTicket) {
+    // (N90) Compra 1 Ticket da torre (100💎, limite 10/dia — contrato em
+    // TORRES_CFG, aplicado por comprarTicketTorre).
+    const [tipo, tid] = String(d.torComprarTicket).split(':');
+    const nome = (tipo === 'el' ? TORRES_ELEMENTAIS_POR_ID[tid]?.nome : TORRES_UNICAS_POR_ID[tid]?.nome) || tid;
+    const r = comprarTicketTorre(save, tid, 1);
+    if (r.ok) { salvar(); mostrarToast(`🎟️ +1 Ticket ${nome} (saldo: ${r.saldo} · ${r.restantesHoje} restantes hoje).`); render(); }
+    else mostrarToast(r.motivo || 'Não foi possível comprar o ticket.');
+    return true;
+  }
   if (d.torTrocarPo) {
     const r = trocarPoUnicoPorFragmento(save, d.torTrocarPo, 1);
     if (r.ok) { salvar(); mostrarToast(`⚔️ +1 Fragmento de ${r.linhagem} (Pó restante: ${r.poRestante}).`); render(); }
@@ -429,14 +455,15 @@ export function tratarCliqueTorres(d, { save, salvar, mostrarToast, render, tela
         const res = concluirAndarTorreUnica(save, tid, andarNum, resumo || { venceu: Boolean(venceu) }, { batalhaId: ini.batalhaId });
         if (res.fugiu) { render(); return; }
         if (!res.ok) { mostrarToast(res.motivo || 'Não foi possível registrar o resultado.'); render(); return; }
-        if (res.jaPago) return;
         const xpParticipantes = medirXpDaBatalha(save, antesXp);
         salvar();
         if (res.venceu) st.andarUn = Math.min(TORRES_CFG.maxAndaresUnica, andarNum + 1);
         render();
         mostrarResultadoBatalha({
           titulo: res.venceu ? `🏆 ${ini.torre.nome} · Andar ${andarNum}` : `💀 Derrota no Andar ${andarNum}`,
-          subtitulo: res.venceu ? (ini.gastouTicket ? 'Repetição com Ticket concluída' : 'Vitória gratuita do dia concluída') : ini.torre.nome,
+          // (N215) Vitória já paga não some em silêncio: mostra a tela com o
+          // aviso, igual à Elemental (N214).
+          subtitulo: res.jaPago ? (res.venceu ? 'Vitória já registrada — sem prêmios.' : 'Resultado já registrado — sem prêmios.') : (res.venceu ? (ini.gastouTicket ? 'Repetição com Ticket concluída' : 'Vitória gratuita do dia concluída') : ini.torre.nome),
           venceu: Boolean(res.venceu),
           save,
           premios: res.premios,

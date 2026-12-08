@@ -169,6 +169,10 @@ export function mostrarResultadoBatalha(op = {}) {
   if (premios.fragmentoSonho) addLoot('Fragmento de sonho', qtdDoLoot(premios.fragmentoSonho), 'kit-v2/recursos/fragmento-de-sonho.png');
   if (premios.fragmentosSonho) for (const [elemento, qtd] of Object.entries(premios.fragmentosSonho)) addLoot(`Fragmento ${NOME_ELEMENTO[elemento] || elemento}`, qtd, 'kit-v2/recursos/fragmento-de-sonho.png');
   if (premios.poUnico) addLoot('Pó Único', premios.poUnico, 'kit-v2/recursos/po-unico.png');
+  // (N177) Recompensa própria da Torre Única (Brasa da Ascensão / Núcleo do
+  // Abismo / Prisma do Eclipse): só exibição na tela de resultado — sem
+  // inventário, consumo ou forja para o item.
+  if (premios.recompensaTorre) addLoot(premios.recompensaTorre.nome, qtdDoLoot(premios.recompensaTorre), null, '⚔️');
   const iconeEssencia = (tamanho) => {
     const t = String(tamanho || '').toLowerCase();
     return t.includes('maior') || t === 'g' ? 'essencia-maior.png' : t.includes('media') || t.includes('média') || t === 'm' ? 'essencia-media.png' : 'essencia-menor.png';

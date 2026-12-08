@@ -67,7 +67,11 @@ test('A. Torres: todas com 100 andares, 10 diamantes fixo, doces 1..20, tickets 
 
   // Repetir andar já vencido exige ticket; compra limitada a 10/dia
   const s = saveTeste();
-  const dia0 = 1_700_000_000_000;
+  // (N378) Doces e Tickets de Halloween da 1ª vitória só existem dentro da
+  // edição do evento (2026-10-01–2026-12-31): a data deste teste precisa cair
+  // dentro da edição, senão o gate correto zeraria doces/tickets. O antigo
+  // 1_700_000_000_000 (2023-11-14) codificava o bug.
+  const dia0 = Date.UTC(2026, 11, 7);
   s.idle.campanhaMini = { capitulosConcluidos: { 4: true } };
   const i1 = iniciarAndarTorreElemental(s, 'chama', 1, { agoraMs: dia0 });
   assert.equal(i1.ok, true);
