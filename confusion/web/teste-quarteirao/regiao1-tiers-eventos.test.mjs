@@ -107,8 +107,10 @@ test('escudos de habilidade recebem +50% só quando o conjurador é de Luz', () 
     const hp = aliado.hp;
     assert.equal(M.atorAtual(batalha).id, curador.id);
     M.executar(batalha, { tipo: 'habilidade', idx: 0, alvo: aliado.id }, () => 0);
+    // N385 — o aliado ainda vai agir nesta rodada, então o escudo anunciado de 2 turnos
+    // nasce com +1 (3) e cai para 2 no fim do turno dele, cobrindo 2 fases inimigas.
     assert.deepEqual(aliado.efeitos.escudo, {
-      turnos: 2, valor: Math.round(aliado.hpMax * 0.2 * 1.2 * multiplicador), fonte: curador.id,
+      turnos: 3, valor: Math.round(aliado.hpMax * 0.2 * 1.2 * multiplicador), fonte: curador.id,
     });
     assert.equal(aliado.hp, hp);
     assert.ok(batalha.evento.alvos.find((item) => item.id === aliado.id).efeitos.includes('escudo'));
