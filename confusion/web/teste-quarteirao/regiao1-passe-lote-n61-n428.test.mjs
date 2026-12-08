@@ -40,17 +40,16 @@ test('N61: aviso de expiração do Premium junto ao botão de compra', () => {
   assert.match(trecho, /expira no fim do mês/, 'aviso diz que expira no fim do mês');
 });
 
-test('N428: retry do resgate com mochila.ovos corrompida NÃO re-paga os níveis já pagos', () => {
+test('N428/N519: resgate com mochila.ovos corrompida NÃO lança mais — entrega tudo de 1ª, 1x', () => {
+  // N519 mudou o comportamento: mochilaPasse normaliza ovos antes do push,
+  // então o resgate não lança e o retry vira desnecessário. A ordem N428
+  // (marcar depois do push) segue valendo — aqui ela só não é exercida.
   const s = saveNv(12, { ovos: 'x' });
-  assert.throws(() => resgatarPasse(s, DMS), /push is not a function/);
-  const p = passeDe(s, DMS);
-  assert.equal(p.resgatado, 9, 'níveis 1–9 pagos antes do ovo do nv. 10 ficam marcados');
-  assert.equal(s.recompensas.diamantes, 60, 'só os 60 💎 dos nv. 1, 3 e 9 na 1ª tentativa');
-  s.idle.mochila.ovos = [];
   const r = resgatarPasse(s, DMS);
-  assert.equal(passeDe(s, DMS).resgatado, 12);
-  assert.equal(r.pagos.length, 3, 'retry entrega só os níveis 10–12');
-  assert.equal(s.recompensas.diamantes, 80, 'retry paga só o nv. 11 (+20 💎); total 80, sem duplicata');
+  assert.equal(r.pagos.length, 12, 'níveis 1–12 pagos de 1ª');
+  const p = passeDe(s, DMS);
+  assert.equal(p.resgatado, 12, 'todos os níveis marcados');
+  assert.equal(s.recompensas.diamantes, 80, '80 💎 dos nv. 1, 3, 9 e 11, 1x cada');
   assert.equal(s.idle.mochila.ovos.length, 1, 'o ovo T1 do nv. 10 é entregue 1x');
   assert.equal(s.idle.exp.tickets, 5, 'tickets dos nv. 2, 4, 6, 8 e 12, 1x cada');
 });
@@ -65,36 +64,30 @@ test('N428: resgate normal sem falha credita cada prêmio exatamente 1x (regress
   assert.equal(s.idle.mochila.ovos.length, 1, 'só o ovo T1 do nv. 10');
 });
 
-test('N428: T5 do nv. 100 com mochila corrompida NÃO é marcado antes do push — retry entrega o ovo 1x', () => {
+test('N428/N519: T5 do nv. 100 com mochila corrompida é entregue de 1ª, 1x (sem throw)', () => {
+  // N519: o push não lança mais, então o T5 é entregue e marcado na 1ª
+  // tentativa. A marca depois do push (N428) segue no código.
   const s = saveNv(100, { ovos: 'x', resgatado: 99 });
-  assert.throws(() => resgatarPasse(s, DMS), /push is not a function/);
-  const p = passeDe(s, DMS);
-  assert.equal(p.t5Pagos['2026-12'], undefined, 'T5 não marcado quando o push lançou');
-  assert.equal(p.resgatado, 99, 'nível 100 não marcado quando o push lançou');
-  s.idle.mochila.ovos = [];
   const r = resgatarPasse(s, DMS);
   assert.equal(r.pagos.length, 1);
+  const p = passeDe(s, DMS);
   assert.equal(p.t5Pagos['2026-12'], true);
   assert.equal(p.resgatado, 100);
-  assert.equal(s.idle.mochila.ovos.filter((o) => o.tipo === 'ovoT5').length, 1, 'ovo T5 entregue 1x no retry');
+  assert.equal(s.idle.mochila.ovos.filter((o) => o.tipo === 'ovoT5').length, 1, 'ovo T5 entregue 1x');
 });
 
-test('N428: retry do resgate Premium no T5 do nv. 50 não re-paga e entrega o ovo 1x', () => {
-  // Trilha grátis já resgatada: isola o retry só na trilha Premium.
+test('N428/N519: T5 Premium do nv. 50 com mochila corrompida é entregue de 1ª, 1x (sem throw)', () => {
+  // Trilha grátis já resgatada: isola o resgate só na trilha Premium.
   // Na trilha Premium os nv. 10/20/30/40 são moldura/ícone (não ovo): o único
-  // ponto de falha antes do nv. 50 é o push do ovo T5 Permanente.
+  // ponto de falha antes do nv. 50 era o push do ovo T5 Permanente.
+  // N519: o push não lança mais — entrega de 1ª, 1x.
   const s = saveNv(50, { ovos: 'x', premium: true, resgatado: 50 });
-  assert.throws(() => resgatarPasse(s, DMS), /push is not a function/);
-  const p = passeDe(s, DMS);
-  assert.equal(p.resgatadoPremium, 49, 'Premium: níveis 1–49 pagos antes do ovo T5 do nv. 50');
-  assert.equal(p.t5PremiumPagos['2026-12:ovoT5Permanente'], undefined, 'T5 Premium não marcado quando o push lançou');
-  assert.equal(s.recompensas.diamantes, 720, '💎 Premium dos nv. 1–49 (15 níveis de diamantes, dobrados)');
-  s.idle.mochila.ovos = [];
   const r = resgatarPasse(s, DMS);
-  assert.equal(passeDe(s, DMS).resgatadoPremium, 50);
-  assert.equal(r.pagosPremium.length, 1, 'retry Premium entrega só o nv. 50');
-  assert.equal(s.recompensas.diamantes, 720, 'retry não paga 💎 de novo');
+  const p = passeDe(s, DMS);
+  assert.equal(p.resgatadoPremium, 50);
   assert.equal(p.t5PremiumPagos['2026-12:ovoT5Permanente'], true);
+  assert.equal(r.pagosPremium.length, 50, 'trilha Premium 1–50 paga de 1ª');
+  assert.equal(s.recompensas.diamantes, 720, '💎 Premium dos nv. 1–49 (15 níveis de diamantes, dobrados), 1x');
   assert.equal(s.idle.mochila.ovos.filter((o) => o.subtipo === 'ovoT5Permanente').length, 1, 'ovo T5 Permanente entregue 1x');
 });
 

@@ -194,8 +194,21 @@ export function abrirOvoPasse(ovo, rng = Math.random, cfg = PASSE_CFG) {
 }
 
 const ESPECIES_OVO = ['Ignavor', 'Vaelith', 'Brotavel', 'Solarin'];
+
+// N519 — mochila.ovos precisa ser array antes de qualquer push: string
+// corrompida sobrevive ao ||= e lança; mochila não-objeto também é
+// reconstruída (atribuir .ovos sobre string lançaria em strict). Mesmo padrão
+// de mochilaOvosIdle (regiao1-idle.js) e mochilaOvosMini.
+function mochilaPasse(idle) {
+  const mochila = (idle.mochila && typeof idle.mochila === 'object' && !Array.isArray(idle.mochila))
+    ? idle.mochila
+    : (idle.mochila = {});
+  if (!Array.isArray(mochila.ovos)) mochila.ovos = [];
+  return mochila;
+}
+
 function entregar(save, idle, pr, n, ed, agora) {
-  const moch = idle.mochila || (idle.mochila = {}); moch.ovos = moch.ovos || [];
+  const moch = mochilaPasse(idle);
   const col = idle.colecao || (idle.colecao = {});
   const add = (k, id) => { col[k] = col[k] || []; if (!col[k].includes(id)) col[k].push(id); };
   switch (pr.tipo) {
@@ -248,8 +261,7 @@ export function resgatarPasse(save, agora = Date.now(), cfg = PASSE_CFG) {
     const pr = premioNivel(n, ed.tema);
     if (pr.tipo === 'ovoT5') {
       if (!p.t5Pagos[ed.id]) {
-        idle.mochila = idle.mochila || {}; idle.mochila.ovos = idle.mochila.ovos || [];
-        idle.mochila.ovos.push({
+        mochilaPasse(idle).ovos.push({
           tipo: 'ovoT5',
           nome: pr.texto,
           especie: pr.especie,
@@ -280,8 +292,7 @@ export function resgatarPasse(save, agora = Date.now(), cfg = PASSE_CFG) {
       if (pr.tipo === 'ovoT5Permanente' || pr.tipo === 'ovoT5Temporada') {
         const chave = `${ed.id}:${pr.tipo}`;
         if (!p.t5PremiumPagos[chave]) {
-          idle.mochila = idle.mochila || {}; idle.mochila.ovos = idle.mochila.ovos || [];
-          idle.mochila.ovos.push({
+          mochilaPasse(idle).ovos.push({
             tipo: 'ovoT5',
             subtipo: pr.tipo,
             nome: pr.texto,
