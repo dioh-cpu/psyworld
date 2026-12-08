@@ -504,10 +504,16 @@ export function concluirAndarTorreElemental(save, torreId, andar, resultado = { 
   est.pagas ||= {};
   const chave = String(andar);
   const premios = { ouro: 0, diamantes: 0, doces: 0, ticketsEvento: 0, essencia: null, fragmentosSonho: {}, xpFormacao: 0 };
-  save.recompensas = save.recompensas || { gold: 0, diamantes: 0, xp: 0 };
+  // N485 — garantir recompensas ANTES de creditar (padrão N430/N502):
+  // recompensas='x' (truthy) sobrevive ao || e lança no primeiro crédito.
+  if (!save.recompensas || typeof save.recompensas !== 'object') save.recompensas = { gold: 0, diamantes: 0, xp: 0 };
+  save.recompensas.gold = Math.max(0, Math.floor(Number(save.recompensas.gold) || 0));
+  save.recompensas.diamantes = Math.max(0, Math.floor(Number(save.recompensas.diamantes) || 0));
 
-  if (!est.pagas[chave]) {
-    est.pagas[chave] = true;
+  // N485 — primeiraVez lida antes (só leitura), para o ramo de créditos;
+  // a marcação de pago desce para depois de todos os créditos (padrão N502).
+  const primeiraVez = !est.pagas[chave];
+  if (primeiraVez) {
     const p1 = andarDef.recompensaPrimeiraVitoria;
     premios.diamantes = TORRES_CFG.diamantesPorAndar;
     premios.ouro = p1.ouro;
@@ -548,6 +554,10 @@ export function concluirAndarTorreElemental(save, torreId, andar, resultado = { 
     premios.fragmentosSonho[elChefe] = (premios.fragmentosSonho[elChefe] || 0) + 1;
   }
 
+  // N485 — marcar pago SÓ DEPOIS dos créditos (padrão N502/N480): com a
+  // marcação antes, uma falha no meio dos créditos deixava a 1ª vitória
+  // marcada e o retry caía no ramo de repetição (doce da 1ª vitória perdido).
+  est.pagas[chave] = true;
   if (batalhaId) marcarBatalhaTorrePaga(t, batalhaId);
   registrarMarco(save, 'torre_elemental', { torre: torreId, andar });
   premiarOvosBrilhantesDaVitoria(save, resultado, premios, { batalhaId, rng, agoraMs });
@@ -665,25 +675,29 @@ export function concluirAndarTorreUnica(save, torreId, andar, resultado = { venc
   if (!entrada.gastouTicket && !podeFazerTorreUnicaHoje(save, torreId, andar, agoraMs)) {
     return { ok: false, limiteDiario: true, motivo: 'Andar já concluído hoje (use 1 Ticket da torre para repetir).' };
   }
-  ingressosTorreUnica.delete(save);
 
   const xpBase = xpAndarTorre(andar);
 
   const dia = Math.floor(agoraMs / TORRES_CFG.diaMs);
   const estUnica = (t.unicas[torreId] ||= { maiorAndar: 0, pagas: {} });
   estUnica.pagas ||= {};
+  // N486 — primeiraVezUnica lida antes (só leitura), para o ramo de créditos;
+  // maiorAndar é marcador de progresso, não de pagamento — fica onde está.
+  // A marcação de pago, o consumo da diária grátis e o ingresso descem para
+  // depois de todos os créditos (padrão N502).
   const primeiraVezUnica = !estUnica.pagas[String(andar)];
   estUnica.maiorAndar = Math.max(Number(estUnica.maiorAndar) || 0, andar);
-  estUnica.pagas[String(andar)] = true;
-  // Uma repetição com ticket que termina depois da virada não gasta a vitória grátis do novo dia.
-  if (!entrada.gastouTicket) (t.unicasDiarias[torreId] ||= {})[String(andar)] = dia;
 
   const pool = torre.poolLinhagens;
   const linhagemSorteada = pool[Math.floor(rng() * pool.length) % pool.length] || pool[0];
   const armas = armasUnicasState(save);
   const possui = jogadorPossuiLinhagem(save, linhagemSorteada);
   const rp = torre.recompensaPropria || { id: 'po_unico', nome: 'Pó Único', ouroBase: 400 };
-  save.recompensas = save.recompensas || { gold: 0, diamantes: 0, xp: 0 };
+  // N486 — garantir recompensas ANTES de creditar (padrão N430/N502):
+  // recompensas='x' (truthy) sobrevive ao || e lança no primeiro crédito.
+  if (!save.recompensas || typeof save.recompensas !== 'object') save.recompensas = { gold: 0, diamantes: 0, xp: 0 };
+  save.recompensas.gold = Math.max(0, Math.floor(Number(save.recompensas.gold) || 0));
+  save.recompensas.diamantes = Math.max(0, Math.floor(Number(save.recompensas.diamantes) || 0));
   const ouroGanho = (rp.ouroBase || 400) + andar * 35;
   save.recompensas.gold += ouroGanho;
   t.recompensasUnicas[rp.id] = (t.recompensasUnicas[rp.id] || 0) + 1;
@@ -749,6 +763,16 @@ export function concluirAndarTorreUnica(save, torreId, andar, resultado = { venc
     premios.escolhaFragmento = 1;
   }
 
+  // N486 — marcar pago + consumir a diária grátis + apagar o ingresso SÓ
+  // DEPOIS dos créditos (padrão N502/N480): com a marcação antes, uma falha
+  // no meio dos créditos deixava a vitória marcada como paga e a diária
+  // consumida, e o retry pagava repetição — doce da 1ª vitória perdido + 1
+  // ticket à toa. O ingresso é autorização de uso único: só é consumido com
+  // a conclusão completa.
+  estUnica.pagas[String(andar)] = true;
+  // Uma repetição com ticket que termina depois da virada não gasta a vitória grátis do novo dia.
+  if (!entrada.gastouTicket) (t.unicasDiarias[torreId] ||= {})[String(andar)] = dia;
+  ingressosTorreUnica.delete(save);
   if (batalhaId) marcarBatalhaTorrePaga(t, batalhaId);
   registrarMarco(save, 'torre_unica', { torre: torreId, andar });
   premiarOvosBrilhantesDaVitoria(save, resultado, premios, { batalhaId, rng, agoraMs });
