@@ -24,6 +24,7 @@ import {
   armasUnicasDe,
   armaUnicaDaLinhagem,
   criarArmaUnica,
+  linhagemTemNivel100,
   reforcarArmaUnica,
   equiparArmaUnica,
   GUIA_SISTEMA_RELIQUIAS,
@@ -154,7 +155,7 @@ function renderListaFontes(fontes) {
 }
 
 function painelComoFuncionaHtml() {
-  const topicos = Array.isArray(GUIA_SISTEMA_RELIQUIAS?.topicos) ? GUIA_SISTEMA_RELIQUIAS.topicos : [];
+  const regras = Array.isArray(GUIA_SISTEMA_RELIQUIAS?.regras) ? GUIA_SISTEMA_RELIQUIAS.regras : [];
   return `<div class="bl" style="border:1.5px solid rgba(253,230,138,.48);background:linear-gradient(180deg,rgba(32,19,48,.96),rgba(14,9,24,.98))">
     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px">
       <b style="color:#fde68a;font-size:13px">📖 ${esc(GUIA_SISTEMA_RELIQUIAS?.titulo || 'Como funcionam as Relíquias e a Arma Única')}</b>
@@ -163,15 +164,15 @@ function painelComoFuncionaHtml() {
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;font-size:11.5px;color:#f1e7dd;line-height:1.45">
       <div style="background:rgba(10,6,20,.78);border:1px solid rgba(255,255,255,.14);border-radius:8px;padding:7px 9px">
         <b style="color:#fff3e7">1. 4 Relíquias + 1 Arma Única</b><br>
-        ${esc(topicos[0] || 'Cada Onírico equipa 4 Relíquias (Coroa, Amuleto, Anel, Talismã) do mesmo elemento + 1 Arma Única exclusiva.')}
+        ${esc(regras[1] || 'Cada Onírico equipa 4 Relíquias (Coroa, Amuleto, Anel, Talismã) do mesmo elemento + 1 Arma Única exclusiva.')}
       </div>
       <div style="background:rgba(10,6,20,.78);border:1px solid rgba(255,255,255,.14);border-radius:8px;padding:7px 9px">
         <b style="color:#fff3e7">2. Conjuntos (2 e 4 peças) e Reforço</b><br>
-        ${esc(topicos.slice(1, 3).join(' '))}
+        ${esc([regras[0], regras[2], regras[3]].filter(Boolean).join(' '))}
       </div>
       <div style="background:rgba(10,6,20,.78);border:1px solid rgba(255,255,255,.14);border-radius:8px;padding:7px 9px">
         <b style="color:#fff3e7">3. Arma Única e Farm Livre</b><br>
-        ${esc(topicos.slice(3).join(' '))}
+        ${esc(regras.slice(4).join(' '))}
       </div>
     </div>
   </div>`;
@@ -295,8 +296,9 @@ export function renderizarPainelReliquias(save, aba, st, { tutorialHtml = '', ar
   if (membro) {
     const armaDef = armaUnicaDaLinhagem(membro.especie);
     const armaKey = armaDef?.linhagem;
-    const armaPos = armaKey ? armas.criadas?.[armaKey] : null;
+    const armaPos = armaKey ? armas.possuidas?.[armaKey] : null;
     const frags = armaKey ? (armas.fragmentos?.[armaKey] || 0) : 0;
+    const gratisNv100 = armaKey ? linhagemTemNivel100(save, membro.especie) : false;
     const armaEquipada = armas.equipadas?.[membro.uid] === armaKey;
     armaHtml = armaDef ? `<div style="margin-top:8px;padding:8px 10px;border-radius:10px;background:linear-gradient(135deg,rgba(44,24,62,.88),rgba(16,10,28,.95));border:1.5px solid ${armaEquipada ? '#fde047' : 'rgba(243,194,122,.38)'};display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:11.5px">
       <div>
@@ -304,7 +306,7 @@ export function renderizarPainelReliquias(save, aba, st, { tutorialHtml = '', ar
         <div style="font-size:11px;color:#f1e7dd;margin-top:2px">Fragmentos: <b style="color:#fff3e7">${frags}/10</b> · Obtidos nas Torres Únicas</div>
       </div>
       <div style="display:flex;gap:5px;flex-wrap:wrap">
-        ${!armaPos ? `<button class="btn-pri" data-rel-criar-arma="${esc(membro.especie)}" ${frags >= 10 ? '' : 'disabled'}>🔨 Forjar (10 frags)</button>` : `
+        ${!armaPos ? `<button class="btn-pri" data-rel-criar-arma="${esc(membro.especie)}" ${frags >= 10 || gratisNv100 ? '' : 'disabled'}>${gratisNv100 ? '🔨 Forjar (grátis · Nv.100)' : '🔨 Forjar (10 frags)'}</button>` : `
           <button class="btn-sec" data-rel-ref-arma="${esc(membro.especie)}">⬆️ Reforçar</button>
           <button class="btn-pri" data-rel-eq-arma="${esc(membro.uid)}:${esc(membro.especie)}" ${armaEquipada ? 'disabled' : ''}>${armaEquipada ? '✓ Equipada' : 'Equipar Arma'}</button>
         `}
