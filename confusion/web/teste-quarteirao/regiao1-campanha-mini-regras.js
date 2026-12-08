@@ -141,6 +141,9 @@ export function concederReliquiaCampanha(save, { elemento = 'planta', raridade =
   const rel = garantirBolsaReliquiasBasica(save);
   if (rel.bolsa.length >= rel.capacidade) return { ok: false, motivo: 'Bolsa de relíquias cheia.', lotada: true };
   rel.seq += 1;
+  // N425: o id precisa ser único na bolsa — avança o seq enquanto o id já
+  // estiver em uso (mesmo padrão de fundirReliquias / invocarReliquiasOuro).
+  while (rel.bolsa.some((it) => it?.id === `rel_${rel.seq}`)) rel.seq += 1;
   const partes = ['coroa', 'amuleto', 'anel', 'talisma'];
   const p = parte || partes[(rel.seq - 1) % partes.length];
   const conj = conjunto || CONJUNTO_POR_PAR[parEssenciaDoElemento(elemento)] || 'cacador';
@@ -907,6 +910,14 @@ export function sortearPocaoVitoriaMini(fase, rng = Math.random, dropRaroExtra =
   return null;
 }
 
+// N199: a relíquia sorteada que não cabe na bolsa não some em silêncio —
+// registra em premios.reliquiasSemVaga (mesmo formato do Calabouço) para a
+// UI avisar. Não muda taxas nem recompensas.
+function registrarReliquiaSemVaga(premios, raridade) {
+  const mapa = (premios.reliquiasSemVaga ||= {});
+  mapa[raridade] = (mapa[raridade] || 0) + 1;
+}
+
 export function concluirFaseCampanhaMini(save, faseId, batalhaOuResumo, { batalhaId = null, agoraMs = Date.now(), rng = Math.random, previa = false } = {}) {
   const fase = FASES_CAMPANHA_POR_ID[faseId];
   if (!fase) return { ok: false, motivo: 'Fase não encontrada.' };
@@ -934,6 +945,11 @@ export function concluirFaseCampanhaMini(save, faseId, batalhaOuResumo, { batalh
     }
     return { ok: true, jaPago: false, venceu: false, estrelas: 0, detalhesEstrelas: aval, premios: { xpFormacao: xpDerrota }, primeiraDerrota };
   }
+
+  // N480: crédito atômico com a marcação — marcar antes de creditar, para um
+  // throw no meio do crédito (ex.: darPocao com hw.pocoes corrompido) não
+  // permitir re-pagamento do ciclo no retry.
+  if (batalhaId) marcarBatalhaPaga(cm, batalhaId);
 
   const cap = CAPITULOS_CAMPANHA_MINI[fase.capitulo - 1];
   const prev = cm.fases[fase.id] || { vencida: false, estrelas: 0, concluidas: 0 };
@@ -978,6 +994,7 @@ export function concluirFaseCampanhaMini(save, faseId, batalhaOuResumo, { batalh
       premios.pocoes.pocao_xp_p = 2;
       const r = concederReliquiaCampanha(save, { elemento: cap.elemento, raridade: 'comum', fonte: `cm:${fase.id}`, rng });
       if (r.ok) premios.reliquias.push(r.reliquia);
+      else if (r.lotada) registrarReliquiaSemVaga(premios, 'comum');
     } else if (fase.tipo === 'chefe') {
       premios.diamantes = 30;
       premios.pocoes[pocaoMediaOuPequenaMini(fase.capitulo)] = 1;
@@ -987,6 +1004,7 @@ export function concluirFaseCampanhaMini(save, faseId, batalhaOuResumo, { batalh
       premios.pocoes[pocaoMediaOuPequenaMini(fase.capitulo)] = 1;
       const r = concederReliquiaCampanha(save, { elemento: cap.elemento, raridade: 'rara', fonte: `cm:${fase.id}`, rng });
       if (r.ok) premios.reliquias.push(r.reliquia);
+      else if (r.lotada) registrarReliquiaSemVaga(premios, 'rara');
     }
     premios.xpFormacao = xpVitoriaMini(fase, true);
   } else {
@@ -1033,6 +1051,7 @@ export function concluirFaseCampanhaMini(save, faseId, batalhaOuResumo, { batalh
       elemento: elemento || cap.elemento, raridade, fonte: `cm:drop:${fase.id}`, rng,
     });
     if (drop.ok && drop.reliquia) premios.reliquias.push(drop.reliquia);
+    else if (drop.lotada) registrarReliquiaSemVaga(premios, raridade);
   }
 
   premios.ouro = Math.round(premios.ouro * (1 + farmRel.ouro));
@@ -1055,7 +1074,6 @@ export function concluirFaseCampanhaMini(save, faseId, batalhaOuResumo, { batalh
       premios.pocoes[pocaoExtra] = (premios.pocoes[pocaoExtra] || 0) + 1;
     }
   }
-  if (batalhaId) marcarBatalhaPaga(cm, batalhaId);
 
   const estrelasCap = estrelasDoCapitulo(save, fase.capitulo);
   if (_ganchoMarco) {
@@ -1089,6 +1107,9 @@ export function concederDropsRepeticaoMini(
   if (batalhaId && cm.batalhasPagas[batalhaId]) {
     return { ok: true, jaPago: true, venceu: false, premios: {} };
   }
+  // N349: crédito atômico com a marcação — marcar antes de creditar, para um
+  // throw no meio do crédito não permitir re-pagamento integral do ciclo.
+  if (batalhaId) marcarBatalhaPaga(cm, batalhaId);
   const cap = CAPITULOS_CAMPANHA_MINI[(fase.capitulo || 1) - 1] || CAPITULOS_CAMPANHA_MINI[0];
   save.recompensas = save.recompensas || { gold: 0, diamantes: 0, xp: 0 };
   const premios = { ouro: 0, diamantes: 0, doces: 0, ovos: 0, xpFormacao: 0, pocoes: {}, essencias: {}, reliquias: [], ticketsPermanentes: 0, ticketsSemanais: 0 };
@@ -1124,6 +1145,7 @@ export function concederDropsRepeticaoMini(
       elemento: elemento || cap.elemento, raridade, fonte: fonte || `cm:drop:${fase.id}`, rng,
     });
     if (drop.ok && drop.reliquia) premios.reliquias.push(drop.reliquia);
+    else if (drop.lotada) registrarReliquiaSemVaga(premios, raridade);
   }
 
   premios.ouro = Math.round(premios.ouro * (1 + farmRel.ouro));
@@ -1142,7 +1164,6 @@ export function concederDropsRepeticaoMini(
       premios.pocoes[pocaoExtra] = (premios.pocoes[pocaoExtra] || 0) + 1;
     }
   }
-  if (batalhaId) marcarBatalhaPaga(cm, batalhaId);
 
   return { ok: true, jaPago: false, venceu: true, premios, agoraMs };
 }
@@ -1190,10 +1211,12 @@ export function coletarBauFase(save, faseId) {
 
   const cap = CAPITULOS_CAMPANHA_MINI[fase.capitulo - 1];
   const tam = fase.capitulo <= 4 ? 'menor' : fase.capitulo <= 8 ? 'media' : 'maior';
-  cm.bausFasePagos[faseId] = true;
   save.recompensas = save.recompensas || { gold: 0, diamantes: 0, xp: 0 };
   save.recompensas.diamantes += 20;
   adicionarEssencia(save, cap.parEssencia, tam, 1);
+  // N499: marcar só depois de creditar — se o crédito lançar, o retry ainda
+  // paga (antes o prêmio se perdia para sempre).
+  cm.bausFasePagos[faseId] = true;
   return { ok: true, faseId, premios: { diamantes: 20, essencia: { par: cap.parEssencia, tamanho: tam, qtd: 1 } } };
 }
 

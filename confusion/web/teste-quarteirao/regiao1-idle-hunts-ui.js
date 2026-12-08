@@ -26,6 +26,7 @@ import {
   registrarOndaHuntIdle,
 } from './regiao1-idle-hunts-regras.js';
 import { prepararEquipeDaMini } from './regiao1-campanha-mini-equipe.js';
+import { premiosVisiveisCampanhaMini } from './regiao1-campanha-mini.js';
 import { capturarXpDaBatalha, medirXpDaBatalha } from './regiao1-resultado-xp.js';
 import { mostrarResultadoBatalha } from './regiao1-resultado-ui.js';
 
@@ -347,7 +348,7 @@ export function iniciarIdleHunts({
           subtitulo: `${estado} · ${s.ondasVencidas} onda(s) vencida(s) · ${s.ciclosConcluidos} ciclo(s) de recompensas`,
           save,
           xpPorOnirico: xpTotal,
-          premios: { ...s.premios, xpFormacao: xpTotal },
+          premios: premiosVisiveisCampanhaMini({ ...s.premios, xpFormacao: xpTotal }),
           xpParticipantes,
           estatisticas,
           podeRepetir: true,
