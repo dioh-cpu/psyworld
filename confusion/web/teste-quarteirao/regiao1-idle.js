@@ -832,7 +832,7 @@ export function resgatarLoginDiario(save, agoraMs = Date.now()) {
   } else if (item.tipo === 'pocao') {
     for (let i = 0; i < (item.qtd || 1); i++) darPocao(save, item.id || 'pocao_xp_m');
   } else if (item.tipo === 'ovo') {
-    idle.mochila.ovos.push({ especie: item.especie || 'Vaelith', tier: item.tier || 4, forma: 'abencoada', origem: 'login-7d', obtidoEm: agoraMs });
+    mochilaOvosIdle(idle).push({ especie: item.especie || 'Vaelith', tier: item.tier || 4, forma: 'abencoada', origem: 'login-7d', obtidoEm: agoraMs });
   }
   // N447 — o login só é marcado como resgatado DEPOIS do crédito: se
   // avancarDiaria (ou o crédito) lançar, o retry ainda pode pagar o dia.
@@ -941,7 +941,7 @@ export function resgatarLojaVoto(save, item) {
   if (!custo || saldo < custo) return { ok: false, motivo: 'Vote Cash insuficiente.' };
   idle.votos.voteCash = saldo - custo;
   if (item === 'diamantes') save.recompensas.diamantes += 40;
-  if (item === 'ovo_evento') idle.mochila.ovos.push({ especie: 'Solarin', forma: 'abencoada', obtidoEm: Date.now() });
+  if (item === 'ovo_evento') mochilaOvosIdle(idle).push({ especie: 'Solarin', forma: 'abencoada', obtidoEm: Date.now() });
   return { ok: true };
 }
 
