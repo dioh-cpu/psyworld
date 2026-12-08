@@ -18,6 +18,9 @@ export const ELEM = {
   pedra: { cor: '#94a3b8', cor2: '#e2e8f0' }, inseto: { cor: '#a3e635', cor2: '#fde68a' }, voador: { cor: '#bae6fd', cor2: '#ffffff' }, eletrico: { cor: '#facc15', cor2: '#ffffff' },
   aco: { cor: '#cbd5e1', cor2: '#ffffff' }, trevas: { cor: '#8b5cf6', cor2: '#ddd6fe' }, luz: { cor: '#fcd34d', cor2: '#fffbeb' }, neutro: { cor: '#e5e7eb', cor2: '#ffffff' },
   fantasma: { cor: '#67e8f9', cor2: '#e0e7ff' },
+  // N156/N157: veneno = cor do efeito (EFEITOS.veneno); gelo = cor do congelamento; psiquico/dragao/fada/lutador = cores de COR (variacoes.js).
+  veneno: { cor: '#84cc16', cor2: '#d9f99d' }, gelo: { cor: '#7dd3fc', cor2: '#f0f9ff' }, psiquico: { cor: '#ff7fb6', cor2: '#fbcfe8' },
+  dragao: { cor: '#4b5ec9', cor2: '#c7d2fe' }, fada: { cor: '#ffb3d9', cor2: '#fce7f3' }, lutador: { cor: '#b5552e', cor2: '#fdba74' },
 };
 // Configuração por habilidade (id): fx (coreografia), ult (cut-in), ms (duração para o ritmo do automático), clip (vídeo do Flow) e impactoMs.
 export const FX_HABILIDADES = {
@@ -178,6 +181,12 @@ export function clipeElemental(hab) {
     case 'pedra': return area ? C.rochas : C.pedra1;
     case 'aco': return area ? C.cruzAco : C.aco1;
     case 'fantasma': return area ? C.psiquico : C.fantasma1;
+    case 'veneno': return area ? C.nevoaToxica : C.veneno1;
+    case 'gelo': return area ? C.gelo : C.gelo1;
+    case 'psiquico': return C.psiquico;
+    case 'fada': return C.fada;
+    case 'lutador': return C.luta;
+    // dragao: sem clipe próprio em CLIPES_ELEMENTAIS — cai no default até a arte chegar (N156).
     default: return area ? C.esfera : perto ? (efs.includes('sangramento') ? C.cortesRubros : C.luta) : C.normal1;
   }
 }
@@ -418,7 +427,9 @@ function aplicar(ctx, M, el, r, o = {}) {
 const alvosDe = (ctx, ev) => (ev.alvos || []).map((r) => ({ r, el: ctx.no(r.id) })).filter((x) => x.el);
 
 // ---------- impactos por elemento ----------
-const EXPLOSAO_RECORTE = new Set(['fogo', 'trevas', 'luz', 'eletrico', 'fantasma', 'inseto', 'neutro', 'agua']);
+// N157: os 6 elementos sem ramo próprio em impacto() entram no conjunto (como o neutro); os demais fora dele
+// (planta, terra, pedra, voador, aco) têm visual dedicado no próprio ramo. Exportado para o teste de regressão.
+export const EXPLOSAO_RECORTE = new Set(['fogo', 'trevas', 'luz', 'eletrico', 'fantasma', 'inseto', 'neutro', 'agua', 'veneno', 'gelo', 'psiquico', 'dragao', 'fada', 'lutador']);
 function impacto(ctx, M, x, y, elem, { forte = false, dir = 1, pe } = {}) {
   const E = ELEM[elem] || ELEM.neutro, s = forte ? 1.45 : 1, chao = pe ?? y + 30;
   if (EXPLOSAO_RECORTE.has(elem)) recorte(M, 'explosao', x, y, { cor: E.cor, tam: 150 * s, vida: 0.7, ini: 2, fadeOut: 0.35 });
