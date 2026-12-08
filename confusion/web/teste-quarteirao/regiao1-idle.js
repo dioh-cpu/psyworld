@@ -278,6 +278,19 @@ function migrarMissoesCaptura(diarias) {
 
 export function garantirEstadoIdle(save, agoraMs = Date.now()) {
   const diaAtual = Math.floor(agoraMs / 86400000);
+  // N439 — save.recompensas ausente quebra o loop vivo do Idle: o abate
+  // automático e o ganho offline escrevem save.recompensas.gold sem guarda
+  // (o load normal reconstrói, mas o save corrompido chega sem ele).
+  if (!save.recompensas || typeof save.recompensas !== 'object') {
+    save.recompensas = { gold: 0, diamantes: 0, xp: 0 };
+  }
+  // N498 — votos precisam ser números antes de qualquer soma: o spread do
+  // merge preservava strings e totalVotos concatenava ('5' + 1 = '51').
+  if (save.idle && typeof save.idle === 'object' && save.idle.votos && typeof save.idle.votos === 'object') {
+    const v = save.idle.votos;
+    v.voteCash = Math.max(0, Math.floor(Number(v.voteCash) || 0));
+    v.totalVotos = Math.max(0, Math.floor(Number(v.totalVotos) || 0));
+  }
   // Invocações antigas persistiam a tipagem anterior. Corrija somente esses valores;
   // não altere UIDs, nível, itens, habilidades ou a posição na formação.
   if (Array.isArray(save.idle?.equipe)) {
@@ -295,7 +308,10 @@ export function garantirEstadoIdle(save, agoraMs = Date.now()) {
     if ((save.recompensas?.xp || 0) > (save.idle.jogador.xp || 0)) {
       save.idle.jogador.xp = save.recompensas.xp;
     }
-    if (!save.idle.diarias || save.idle.diarias.dia !== diaAtual) {
+    // N448 — dia não-numérico não pode regenerar as diárias e zerar o
+    // progresso: normaliza para hoje e preserva os itens.
+    if (save.idle.diarias && !Number.isFinite(Number(save.idle.diarias.dia))) save.idle.diarias.dia = diaAtual;
+    if (!save.idle.diarias || Number(save.idle.diarias.dia) !== diaAtual) {
       save.idle.diarias = gerarDiariasIniciais(agoraMs);
     } else {
       migrarMissoesCaptura(save.idle.diarias);
@@ -360,7 +376,10 @@ export function garantirEstadoIdle(save, agoraMs = Date.now()) {
   if ((save.recompensas?.xp || 0) > (save.idle.jogador.xp || 0)) {
     save.idle.jogador.xp = save.recompensas.xp;
   }
-  if (!save.idle.diarias || save.idle.diarias.dia !== diaAtual) {
+  // N448 — dia não-numérico não pode regenerar as diárias e zerar o
+  // progresso: normaliza para hoje e preserva os itens.
+  if (save.idle.diarias && !Number.isFinite(Number(save.idle.diarias.dia))) save.idle.diarias.dia = diaAtual;
+  if (!save.idle.diarias || Number(save.idle.diarias.dia) !== diaAtual) {
     save.idle.diarias = gerarDiariasIniciais(agoraMs);
   } else {
     migrarMissoesCaptura(save.idle.diarias);
@@ -789,7 +808,6 @@ export function resgatarLoginDiario(save, agoraMs = Date.now()) {
   const info = infoLogin7Dias(save, agoraMs);
   if (info.jaColetouHoje || !info.diaDisponivel) return { ok: false, motivo: 'Login de hoje já resgatado!' };
   const item = LOGIN_7D_CATALOGO.find((x) => x.dia === info.diaDisponivel) || LOGIN_7D_CATALOGO[0];
-  idle.login = { streak: item.dia, lastDay: info.hoje };
   avancarDiaria(idle, 'login');
   if (item.tipo === 'diamantes') {
     save.recompensas.diamantes = (save.recompensas.diamantes || 0) + item.qtd;
@@ -803,6 +821,11 @@ export function resgatarLoginDiario(save, agoraMs = Date.now()) {
   } else if (item.tipo === 'ovo') {
     idle.mochila.ovos.push({ especie: item.especie || 'Vaelith', tier: item.tier || 4, forma: 'abencoada', origem: 'login-7d', obtidoEm: agoraMs });
   }
+  // N447 — o login só é marcado como resgatado DEPOIS do crédito: se
+  // avancarDiaria (ou o crédito) lançar, o retry ainda pode pagar o dia.
+  // avancarDiaria fica antes do crédito porque é idempotente (progresso
+  // travado na meta) e o retry a re-executa sem efeito.
+  idle.login = { streak: item.dia, lastDay: info.hoje };
   return {
     ok: true,
     dia: item.dia,
@@ -886,7 +909,9 @@ export function registrarVotoPortal(save, portal, agoraMs = Date.now()) {
   // N461: normalizar o saldo para inteiro ≥ 0 antes de incrementar — saldo
   // corrompido (string não-numérica, NaN) voltava a concatenar ('abc1').
   idle.votos.voteCash = Math.max(0, Math.floor(Number(idle.votos.voteCash) || 0)) + 1;
-  idle.votos.totalVotos += 1;
+  // N498 — totalVotos também precisa da normalização (N461): string '5'
+  // concatenava ('51') e inflava o contador a cada voto.
+  idle.votos.totalVotos = Math.max(0, Math.floor(Number(idle.votos.totalVotos) || 0)) + 1;
   return { ok: true, voteCash: idle.votos.voteCash };
 }
 
