@@ -577,6 +577,18 @@ export function resolverAbateAuto(save, monstro, rng = Math.random, agoraMs = Da
   return simularPonteAteAbate(save, monstro, { resolverAbate: resolverAbateAutoDireto, rng, agoraMs });
 }
 
+// N506/N513 — mochila.ovos precisa ser array antes de qualquer push/shift:
+// string corrompida sobrevive ao ||= e lança em strict; mochila não-objeto
+// também é reconstruída (atribuir .ovos sobre string lançaria). Mesmo padrão
+// de enfileirarOvoLojaHW (regiao1-halloween-regras.js:194).
+function mochilaOvosIdle(idle) {
+  const mochila = (idle.mochila && typeof idle.mochila === 'object' && !Array.isArray(idle.mochila))
+    ? idle.mochila
+    : (idle.mochila = {});
+  if (!Array.isArray(mochila.ovos)) mochila.ovos = [];
+  return mochila.ovos;
+}
+
 function resolverAbateAutoDireto(save, monstro, rng = Math.random, agoraMs = Date.now()) {
   const idle = garantirEstadoIdle(save, agoraMs);
   const st = calcularStatusDetalhado(save, agoraMs);
@@ -620,7 +632,7 @@ function resolverAbateAutoDireto(save, monstro, rng = Math.random, agoraMs = Dat
   let ovoDrop = false;
   if (idle.autoCaca.coletarOvos && sortearOvo(rng, OVOS.fatorDrop * (1 + bonusFarmReliquias(save).drop))) {
     ovoDrop = true;
-    idle.mochila.ovos.push({ especie: monstro.especie, forma: 'natural', obtidoEm: agoraMs });
+    mochilaOvosIdle(idle).push({ especie: monstro.especie, forma: 'natural', obtidoEm: agoraMs });
     avancarDiaria(idle, 'ovos', 1);
   }
 
@@ -714,8 +726,9 @@ export function aplicarGanhoOffline(save, resumo, especiePadrao = 'Fanalino', ag
   idle.jogador.abatesTotais += resumo.abates;
   // Idle concede exatamente 1 XP de Passe por Onírico derrotado, respeitando a cota cumulativa da temporada
   const passeRes = ganharXpPasse(idle, 'offline', xpPasseOffline(resumo.abates), agoraMs);
+  const ovosOffline = mochilaOvosIdle(idle);
   for (let i = 0; i < resumo.ovos; i++) {
-    idle.mochila.ovos.push({ especie: especiePadrao, forma: 'natural', obtidoEm: agoraMs });
+    ovosOffline.push({ especie: especiePadrao, forma: 'natural', obtidoEm: agoraMs });
   }
   // N345: o lote já foi marcado antes do crédito (ver acima); o drop desta
   // primeira passagem precisa acontecer — o retry é barrado pelo early-return.
@@ -851,8 +864,9 @@ export function comprarOuEquiparReliquia() {
 
 export function chocarPrimeiroOvo(save, rng = Math.random) {
   const idle = garantirEstadoIdle(save);
-  if (!idle.mochila.ovos.length) return { ok: false, motivo: 'Nenhum ovo na mochila.' };
-  return chocarOvo(save, idle.mochila.ovos.shift(), rng);
+  const ovos = mochilaOvosIdle(idle);
+  if (!ovos.length) return { ok: false, motivo: 'Nenhum ovo na mochila.' };
+  return chocarOvo(save, ovos.shift(), rng);
 }
 
 // Abre um ovo já retirado da mochila (ou da Incubadora) e coloca o Onírico na equipe.

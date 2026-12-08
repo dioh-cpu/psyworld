@@ -28,19 +28,22 @@ test('N345: retry do ganho offline com mochila.ovos corrompida NÃO re-paga (mar
   const s = criarEstadoInicial();
   const idle = garantirEstadoIdle(s, T0);
   idle.ultimoTickMs = T0 - 3600000;
-  idle.mochila.ovos = 'x'; // save corrompido: push lança (vetor N171, segue aberto)
+  idle.mochila.ovos = 'x'; // save corrompido: o N506 normaliza ovos para [] antes do push
   const gold0 = s.recompensas.gold;
   const loteId = `offline:${T0 - 3600000}:${T0}`;
 
-  // 1ª chamada lança no push de ovos, DEPOIS de creditar o gold uma vez.
-  assert.throws(() => aplicarGanhoOffline(s, resumoOffline(T0 - 3600000), 'Fanalino', T0, () => 0.99));
+  // 1ª chamada completa sem lançar (N506) e credita o gold uma só vez.
+  const r1 = aplicarGanhoOffline(s, resumoOffline(T0 - 3600000), 'Fanalino', T0, () => 0.99);
+  assert.equal(r1.jaPago, false, '1ª chamada não é retry');
   assert.equal(s.recompensas.gold - gold0, 1000, '1ª chamada credita o gold 1x');
-  assert.equal(derrotasPagasDe(s).ids[loteId], true, 'o lote já está marcado como pago antes do throw');
+  assert.equal(derrotasPagasDe(s).ids[loteId], true, 'o lote já está marcado como pago');
+  assert.equal(idle.mochila.ovos.length, 1, 'o ovo do período é concedido');
 
   // Retry do mesmo lote: cai no early-return jaPago, sem re-creditar.
   const r2 = aplicarGanhoOffline(s, resumoOffline(T0 - 3600000), 'Fanalino', T0, () => 0.99);
   assert.equal(r2.jaPago, true, 'retry do mesmo loteId retorna jaPago');
   assert.equal(s.recompensas.gold - gold0, 1000, 'retry NÃO re-credita o gold');
+  assert.equal(idle.mochila.ovos.length, 1, 'retry NÃO re-concede o ovo');
 });
 
 test('N345: ganho offline normal continua dropando fragmentos de sonho (1% por abate)', () => {

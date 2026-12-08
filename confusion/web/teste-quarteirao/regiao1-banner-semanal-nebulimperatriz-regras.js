@@ -62,9 +62,18 @@ export function sortearLinhaBannerSemanal(rng = Math.random) {
   return TABELA_BANNER_SEMANAL_NEBULIMPERATRIZ[TABELA_BANNER_SEMANAL_NEBULIMPERATRIZ.length - 1];
 }
 
+// N508 — mochila.ovos precisa ser array antes do push: string corrompida
+// sobrevive ao ||= e lança no prêmio de ovo (depois dos tickets debitados).
+// Mesmo padrão de enfileirarOvoLojaHW (regiao1-halloween-regras.js:194);
+// mochila não-objeto também é reconstruída (atribuir .ovos sobre string
+// lançaria em strict).
 function mochilaOvos(save) {
-  const mochila = ((save.idle ||= {}).mochila ||= {});
-  return (mochila.ovos ||= []);
+  const idle = (save.idle ||= {});
+  const mochila = (idle.mochila && typeof idle.mochila === 'object' && !Array.isArray(idle.mochila))
+    ? idle.mochila
+    : (idle.mochila = {});
+  if (!Array.isArray(mochila.ovos)) mochila.ovos = [];
+  return mochila.ovos;
 }
 
 function especieAleatoriaDoPermanente(rng) {
