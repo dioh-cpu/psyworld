@@ -589,9 +589,13 @@ function mostrarResultadoCalabouco({ ctx, cal, cid, nv, res, minimizada, estatis
   const overlay = mostrarResultadoBatalha({
     origem: 'calabouco',
     titulo: venceu ? `🏆 ${cal.nome} · Andar ${nv}` : `💀 Derrota no Andar ${nv}`,
-    subtitulo: venceu
-      ? `${cal.nome} · Andar ${nv}${res.todosVivos ? ' · Todos vivos, ⚡ Batalha Rápida liberada!' : ''}`
-      : 'Calabouço de Relíquias',
+    // N26: vitória já paga mostra o aviso em vez do subtítulo normal
+    // (espelho de regiao1-torres-ui.js:414/466, N214/N215).
+    subtitulo: res.jaPago
+      ? (venceu ? 'Vitória já registrada — sem prêmios.' : 'Resultado já registrado — sem prêmios.')
+      : (venceu
+        ? `${cal.nome} · Andar ${nv}${res.todosVivos ? ' · Todos vivos, ⚡ Batalha Rápida liberada!' : ''}`
+        : 'Calabouço de Relíquias'),
     venceu,
     save,
     premios: premiosVisiveisCalabouco(res.premios),

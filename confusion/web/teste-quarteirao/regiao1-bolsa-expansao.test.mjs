@@ -15,6 +15,11 @@ test('Calabouço com bolsa lotada bloqueia luta e rápida sem sortear, pagar ou 
   assert.equal(s.recompensas.gold, ouro);
   assert.equal(cal.moedas, 0);
   assert.equal(bolsa.bolsa.length, 200);
+  // N200/N203: 1 vaga livre não basta — a vitória pode dropar 2 relíquias.
+  bolsa.bolsa.pop();
+  assert.equal(bolsa.bolsa.length, 199);
+  assert.equal(iniciarCalaboucoNivel(s, id, 1).lotada, true);
+  assert.equal(batalhaRapidaCalabouco(s, id, 1, { rng: () => assert.fail() }).lotada, true);
   bolsa.bolsa.pop();
   assert.equal(iniciarCalaboucoNivel(s, id, 1).ok, true);
 });

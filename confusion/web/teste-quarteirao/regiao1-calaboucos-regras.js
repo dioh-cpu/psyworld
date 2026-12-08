@@ -260,8 +260,11 @@ export function iniciarCalaboucoNivel(save, calaboucoId, nivel, { agoraMs = Date
   const bloqueio = bloqueioCalabouco(save, calaboucoId);
   if (bloqueio) return { ok: false, motivo: bloqueio };
   if (!nivelCalaboucoDesbloqueado(save, calaboucoId, nivel)) return { ok: false, motivo: 'Nível ainda bloqueado.' };
+  // N200/N203: a vitória pode dropar até 2 relíquias (1 garantida + 1 segunda
+  // chance em sortearRecompensasCalabouco); a pré-checagem precisa cobrir os
+  // 2 drops, não só a bolsa cheia — com 1 vaga livre a 2ª relíquia se perdia.
   const r = reliquiasDe(save);
-  if (r.bolsa.length >= r.capacidade) return { ok: false, lotada: true, motivo: 'Bolsa de Relíquias cheia. Libere espaço antes de lutar.' };
+  if (r.capacidade - r.bolsa.length < 2) return { ok: false, lotada: true, motivo: 'Bolsa de Relíquias sem espaço para as 2 relíquias da vitória. Libere espaço antes de lutar.' };
   const g = gastarEnergia(save, nvDef.energia, agoraMs);
   if (!g.ok) return g;
   return { ok: true, batalhaId: batalhaId || `cal_${calaboucoId}_${nivel}_${agoraMs}`, calabouco: cal, nivel: nvDef, energiaRestante: g.atual };
@@ -308,13 +311,22 @@ export function concluirCalaboucoNivel(save, calaboucoId, nivel, batalhaOuResumo
     return { ok: false, motivo: 'Identificador da batalha obrigatório.' };
   }
   const c = calaboucosDe(save);
-  if (Object.hasOwn(c.batalhasPagas, batalhaId)) return { ok: true, jaPago: true, venceu: false, premios: {} };
-
+  // N26: o desfecho é extraído antes do guarda de já-pago para a vitória já
+  // paga voltar como vitória (sem prêmios), não como derrota (espelho do
+  // N214/N215 nas Torres). extrairDesfechoCalabouco é pura — mover a chamada
+  // não muda nenhum outro ramo.
   const desfecho = extrairDesfechoCalabouco(batalhaOuResumo);
+  if (Object.hasOwn(c.batalhasPagas, batalhaId)) return { ok: true, jaPago: true, venceu: desfecho.venceu, premios: {} };
+
   if (!desfecho.venceu) {
     marcarBatalhaCalaboucoPaga(c, batalhaId);
     return { ok: true, jaPago: false, venceu: false, premios: {} };
   }
+
+  // N494: crédito atômico com a marcação — marcar antes de creditar, para um
+  // throw no meio do crédito (ex.: talvezDoce com hw corrompido) não permitir
+  // re-pagamento do ciclo no retry (padrão N480/N349, PR #609).
+  marcarBatalhaCalaboucoPaga(c, batalhaId);
 
   c.maiorNivel[calaboucoId] = Math.max(Number(c.maiorNivel[calaboucoId]) || 0, nivel);
   if (desfecho.todosVivos) c.todosVivos[`${calaboucoId}:${nivel}`] = true;
@@ -326,7 +338,6 @@ export function concluirCalaboucoNivel(save, calaboucoId, nivel, batalhaOuResumo
   }
   premios.doces = docesDrop;
   premiarOvosBrilhantesDaVitoria(save, batalhaOuResumo, premios, { batalhaId, rng, agoraMs });
-  marcarBatalhaCalaboucoPaga(c, batalhaId);
   registrarMarco(save, 'calabouco', { calabouco: calaboucoId, nivel, qtd: 1 });
   return {
     ok: true,
@@ -349,7 +360,9 @@ export function batalhaRapidaCalabouco(save, calaboucoId, nivel, { agoraMs = Dat
     return { ok: false, motivo: 'Batalha rápida exige vencer este nível com todos vivos.' };
   }
   const r = reliquiasDe(save);
-  if (r.bolsa.length >= r.capacidade) return { ok: false, lotada: true, motivo: 'Bolsa de Relíquias cheia. Libere espaço antes de lutar.' };
+  // N203: mesma regra da N200 — a rápida usa o mesmo sortearRecompensasCalabouco
+  // (até 2 drops), então a pré-checagem também precisa de 2 vagas livres.
+  if (r.capacidade - r.bolsa.length < 2) return { ok: false, lotada: true, motivo: 'Bolsa de Relíquias sem espaço para as 2 relíquias da vitória. Libere espaço antes de lutar.' };
   const g = gastarEnergia(save, nvDef.energia, agoraMs);
   if (!g.ok) return g;
   const premios = sortearRecompensasCalabouco(save, cal, nivel, rng);
