@@ -76,10 +76,13 @@ function mochilaOvos(save) {
   return mochila.ovos;
 }
 
+// N255 — devolve a entrada do pool (com o tier), não só o nome: o ovo do
+// banner precisa carregar o tier da espécie; sem ele, tierDoOvo caía no
+// fallback || 2 e tudo chocava T2.
 function especieAleatoriaDoPermanente(rng) {
   const pool = poolBanner();
   if (!pool.length) return null;
-  return pool[Math.floor(rng() * pool.length) % pool.length].especie;
+  return pool[Math.floor(rng() * pool.length) % pool.length];
 }
 
 // Concede um prémio da tabela e devolve a linha do recibo { id, titulo, detalhe }.
@@ -145,19 +148,28 @@ export function concederPremioBannerSemanal(save, linha, rng = Math.random, agor
       return detalhe(`Saldo: ${save.recompensas.diamantes}💎.`);
     }
     case 'ovo_aleatorio': {
-      const especie = rng() < OVO_BANNER_SEMANAL.chanceElaNoOvoAleatorio
-        ? NEBULIMPERATRIZ
-        : (especieAleatoriaDoPermanente(rng) || NEBULIMPERATRIZ);
+      const sorteada = rng() < OVO_BANNER_SEMANAL.chanceElaNoOvoAleatorio
+        ? null
+        : especieAleatoriaDoPermanente(rng);
+      const especie = sorteada?.especie || NEBULIMPERATRIZ;
       const ovo = { especie, forma: 'natural', shiny: false, origem: ORIGEM_OVO_SEMANAL, obtidoEm: agoraMs };
-      mochilaOvos(save).push({ ...ovo, tier: tierDoOvo(ovo) });
+      // N255 — o ovo carrega o tier da entrada do pool (o mesmo tier que o
+      // banner daria à espécie invocada direto: sortearPermanente usa a mesma
+      // raridade->tier). O sub-caso Nebulimperatriz não muda: a origem faz
+      // tierDoOvo devolver o T6 dela.
+      const tier = especie === NEBULIMPERATRIZ ? tierDoOvo(ovo) : (sorteada?.tier ?? tierDoOvo(ovo));
+      mochilaOvos(save).push({ ...ovo, tier });
       return detalhe(especie === NEBULIMPERATRIZ ? 'Veio ela no ovo! 🥚✨' : `Ovo de ${especie}.`);
     }
     case 'ovo_shiny': {
-      const especie = rng() < OVO_BANNER_SEMANAL.chanceElaNoOvoShiny
-        ? NEBULIMPERATRIZ
-        : (especieAleatoriaDoPermanente(rng) || NEBULIMPERATRIZ);
+      const sorteada = rng() < OVO_BANNER_SEMANAL.chanceElaNoOvoShiny
+        ? null
+        : especieAleatoriaDoPermanente(rng);
+      const especie = sorteada?.especie || NEBULIMPERATRIZ;
       const ovo = { especie, forma: 'natural', shiny: true, origem: ORIGEM_OVO_BRILHANTE_SEMANAL, obtidoEm: agoraMs };
-      mochilaOvos(save).push({ ...ovo, tier: tierDoOvo(ovo) });
+      // N255 — mesmo carimbo de tier do caso ovo_aleatorio (ver acima).
+      const tier = especie === NEBULIMPERATRIZ ? tierDoOvo(ovo) : (sorteada?.tier ?? tierDoOvo(ovo));
+      mochilaOvos(save).push({ ...ovo, tier });
       return detalhe(especie === NEBULIMPERATRIZ ? 'Ovo brilhante dela! 🥚✨' : `Ovo brilhante de ${especie}.`);
     }
     case 'tickets_semanais_5':

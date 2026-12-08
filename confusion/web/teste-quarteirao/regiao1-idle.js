@@ -581,7 +581,8 @@ export function resolverAbateAuto(save, monstro, rng = Math.random, agoraMs = Da
 // string corrompida sobrevive ao ||= e lança em strict; mochila não-objeto
 // também é reconstruída (atribuir .ovos sobre string lançaria). Mesmo padrão
 // de enfileirarOvoLojaHW (regiao1-halloween-regras.js:194).
-function mochilaOvosIdle(idle) {
+// Exportado para a Incubadora (N522): incubarOvo também consome mochila.ovos.
+export function mochilaOvosIdle(idle) {
   const mochila = (idle.mochila && typeof idle.mochila === 'object' && !Array.isArray(idle.mochila))
     ? idle.mochila
     : (idle.mochila = {});
