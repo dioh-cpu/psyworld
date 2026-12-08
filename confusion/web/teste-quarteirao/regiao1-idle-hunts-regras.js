@@ -274,6 +274,10 @@ export function acumularPremiosHunt(acumulado, ganho) {
     else if (k === 'par' && qtd) dst.essencias.par = qtd;
   }
   for (const item of ganho.reliquias || []) if (item) somarReliquiaHunt(dst, item);
+  // N199: a perda por bolsa cheia registrada em cada ciclo sobrevive ao resumo.
+  for (const [rar, qtd] of Object.entries(ganho.reliquiasSemVaga || {})) {
+    if (qtd > 0) { const m = (dst.reliquiasSemVaga ||= {}); m[rar] = (m[rar] || 0) + qtd; }
+  }
   const shinies = ganho.ovosBrilhantes || [];
   for (const especie of shinies) somarOvoHunt(dst.ovosBrilhantesPorEspecie, especie);
   somarOvoHunt(dst.ovosComunsPorEspecie, ganho.ovoComum, (Number(ganho.ovos) || 0) - shinies.length);

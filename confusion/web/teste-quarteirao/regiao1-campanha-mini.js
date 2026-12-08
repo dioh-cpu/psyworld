@@ -452,6 +452,17 @@ function formatarPremiosChips(premios) {
   return chips.map((c) => `<span class="cm-tag">${esc(c)}</span>`).join('');
 }
 
+const RARIDADE_MINI = { comum: 'Comum', incomum: 'Incomum', rara: 'Rara', epica: 'Épica', lendaria: 'Lendária', mitica: 'Mítica' };
+// N199: converte reliquiasSemVaga (regras) no aviso visível do resultado
+// (mesmo padrão de premiosVisiveisCalabouco).
+export function premiosVisiveisCampanhaMini(premios) {
+  const semVaga = Object.entries(premios?.reliquiasSemVaga || {});
+  if (!semVaga.length) return premios;
+  const detalhes = semVaga.map(([raridade, qtd]) => `${qtd}× ${RARIDADE_MINI[raridade] || raridade}`).join(' · ');
+  const aviso = `Bolsa de Relíquias cheia: não recebidas (${detalhes}). Libere espaço antes da próxima vitória.`;
+  return { ...premios, extras: [...(premios.extras || []), aviso] };
+}
+
 export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal, fecharModal, tela, batalhaBloqueando, atualizarHud: atualizarHudGeral }) {
   garantirEstilo();
   const modal = garantirModal();
@@ -1018,7 +1029,7 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
       } : null,
       save: getSave(),
       xpPorOnirico: res.premios?.xpFormacao || 0,
-      premios: res.premios,
+      premios: premiosVisiveisCampanhaMini(res.premios),
       estatisticas,
       xpParticipantes,
       lerBauMini: res.venceu && !fase.escondida ? () => lerBauVitoria(fase) : null,
@@ -1147,7 +1158,7 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
             venceu: false,
             titulo: 'Endless Zone · tentativa encerrada',
             subtitulo: `${ondasEndlessVencidas} onda(s) vencida(s) nesta tentativa · próxima entrada: onda ${inicio}`,
-            save, premios: premiosEndless, xpParticipantes: xpEndless,
+            save, premios: premiosVisiveisCampanhaMini(premiosEndless), xpParticipantes: xpEndless,
             estatisticas: resumo?.estatisticas,
             rotuloVoltar: '🗺️ Mapa', onVoltar: renderMapa,
           });
