@@ -33,7 +33,13 @@ export function migrarHW(save) {
 export function hwDe(save) {
   const idle = save.idle || (save.idle = {});
   const h = idle.hw || (idle.hw = {});
-  h.tickets = h.tickets || 0; h.contador = h.contador || {}; h.doces = h.doces || 0; h.pocoes = h.pocoes || {}; h.loja = h.loja || {};
+  h.tickets = h.tickets || 0;
+  // N451/N398 — contador precisa ser objeto: string truthy sobrevive ao `||`
+  // e `h.contador[ed.id] = pos` lança no meio do lote (com os tickets já
+  // debitados). O sanitizador N309 já reconstrói o campo no load; aqui fica a
+  // guarda para todo caminho direto (testes e chamadas sem loader).
+  if (typeof h.contador !== 'object' || h.contador === null || Array.isArray(h.contador)) h.contador = {};
+  h.doces = h.doces || 0; h.pocoes = h.pocoes || {}; h.loja = h.loja || {};
   h.torre = h.torre || { liberada: 1, maior: {}, pagos: {}, dif: 1, andar: 1 }; h.torre.maior ||= {}; h.torre.pagos ||= {};
   h.historico = h.historico || [];
   // Créditos antigos do Passe ficaram isolados numa carteira que o banner não lia.
@@ -112,8 +118,11 @@ export function invocarHW(save, quantos = 1, rng = Math.random, ed = EDICAO) {
   if (!halloweenCapitulo8Concluido(save)) return { ok: false, bloqueado: true, motivo: AVISO_BANNER_HALLOWEEN };
   const h = hwDe(save);
   if (h.tickets < quantos) return { ok: false, motivo: `Precisa de ${quantos} Ticket(s) de Halloween (você tem ${h.tickets}).` };
-  h.tickets -= quantos; const resultados = [];
+  const resultados = [];
   for (let i = 0; i < quantos; i++) { // o lote de 10 é processado em ordem, contando cada invocação
+    // N451 — debita 1 ticket por sorteio, dentro do loop: se um prêmio lançar
+    // no meio do lote, só os sorteios já feitos foram pagos.
+    h.tickets -= 1;
     const pos = (h.contador[ed.id] || 0) + 1; h.contador[ed.id] = pos; h.total = (h.total || 0) + 1;
     const { tier, garantia } = tierDaPosicao(pos, rng);
     if (tier === 5) h.contador[ed.id] = 0; // Tier 5 (sorte ou garantia) reinicia a contagem
@@ -170,7 +179,8 @@ export function chanceDropDoce({ modo = 'campanha', bonusDropPct = 0, qtdOnirico
 // Drop de doce (1 ou 2 doces por Onírico derrotado em qualquer recurso de batalha).
 export function talvezDoce(save, origem = 'campanha', rng = Math.random, agora = new Date(), { bonusDropPct = 0, qtdOniricosFase = 0 } = {}) {
   if (!eventoAtivo(agora)) return 0;
-  const p = chanceDropDoce({ modo: origem, bonusDropPct, qtdOniricosFase });
+  // N91 — o buff de Drop da Loja soma à chance do doce enquanto ativo.
+  const p = chanceDropDoce({ modo: origem, bonusDropPct: bonusDropPct + bonusBuff(save, 'drop', agora), qtdOniricosFase });
   if (rng() < p) {
     const qtd = rng() < 0.5 ? DOCES.qtdMin : DOCES.qtdMax;
     hwDe(save).doces += qtd;
@@ -339,6 +349,24 @@ export function iniciarAndarHW(save, dif, n) {
 
 export const xpAndarHalloween = (nivel, venceu = true) => venceu ? Math.round(40 + 12 * nivel) : 0;
 
+// N91 — leitores dos buffs da Loja de Halloween (comprarLoja, tipo 'buff').
+// bonusBuff devolve o bônus ativo de um efeito ('xp' | 'drop' | 'ouro') ou 0
+// (sem buff, expirado ou malformado). Não apaga buff expirado: só leitura.
+// O buff de ouro NÃO tem leitor aqui: nenhum caminho vivo do Halloween concede
+// ouro (a Torre paga diamantes/doces/poção) — ver fix-lote-halloween-N91.
+const msDe = (agora) => agora instanceof Date ? agora.getTime() : (Number(agora) || Date.now());
+export function bonusBuff(save, efeito, agora = Date.now()) {
+  const b = hwDe(save).buffsAtivos?.[efeito];
+  if (typeof b !== 'object' || b === null) return 0;
+  const pct = Number(b.bonusPct);
+  if (!Number.isFinite(pct) || pct <= 0) return 0;
+  if (!(Number(b.ateMs) > msDe(agora))) return 0;
+  return Math.min(500, pct);
+}
+// XP da Torre com o buff de XP ativo (vitória manual e Batalha Rápida).
+export const xpTorreComBuff = (save, nivel, venceu = true, agora = Date.now()) =>
+  venceu ? Math.round(xpAndarHalloween(nivel, true) * (1 + bonusBuff(save, 'xp', agora) / 100)) : 0;
+
 export function batalhaRapidaHalloween(save, dif, n, { rng = Math.random, agora = new Date(), acaoId = null } = {}) {
   if (!halloweenCapitulo8Concluido(save)) return { ok: false, motivo: 'Conclua o capítulo 8 da Campanha Mini para liberar a Torre de Halloween.' };
   if (!eventoAtivo(agora)) return { ok: false, motivo: 'A Torre de Halloween não está em uma edição ativa.' };
@@ -361,7 +389,7 @@ export function batalhaRapidaHalloween(save, dif, n, { rng = Math.random, agora 
     const ids = Object.keys(registros);
     if (ids.length > 40) for (const id of ids.slice(0, ids.length - 40)) delete registros[id];
   }
-  premios.xpFormacao = xpAndarHalloween(ini.andar.nivel);
+  premios.xpFormacao = xpTorreComBuff(save, ini.andar.nivel, true, agora);
   for (const { m } of membros) aplicarXp(m, premios.xpFormacao);
   return { ok: true, rapida: true, premios, ticketsRestantes: t.tickets };
 }
