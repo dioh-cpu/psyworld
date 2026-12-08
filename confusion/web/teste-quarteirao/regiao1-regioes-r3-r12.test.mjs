@@ -3,10 +3,6 @@ import assert from 'node:assert/strict';
 import {
   CATALOGO_REGIOES_3_12,
   REGIOES_3_12_POR_ID,
-  encontrosDaAreaRegiao,
-  sortearEncontroAreaRegiao,
-  encontroChefeRegiao,
-  npcDaRegiao,
   dialogoNpcRegiao,
   listarMissoesRegiao,
   registrarProgressoMissaoRegiao,
@@ -60,7 +56,7 @@ test('Regiões 3–12: áreas interligadas sem saída sem volta, encontros por �
     const esperadasReino = new Set(LINHAGENS_REINOS.filter((l) => l.reino === reg.numero).map((l) => l.nome));
     const vistasReino = new Set();
     for (const areaId of reg.ordemAreas.slice(1, 7)) {
-      const lista = encontrosDaAreaRegiao(reg.id, areaId);
+      const lista = reg.encontrosPorArea[areaId];
       assert.equal(lista.length, 4);
       for (const e of lista) {
         assert.ok(ESPECIES[e.especie], `Espécie ausente em ESPECIES: ${e.especie}`);
@@ -69,10 +65,10 @@ test('Regiões 3–12: áreas interligadas sem saída sem volta, encontros por �
         assert.ok(e.nivel >= reg.faixaNivel[0] && e.nivel <= reg.faixaNivel[1]);
         vistasReino.add(e.linhagem);
       }
-      assert.ok(sortearEncontroAreaRegiao(reg.id, areaId, () => 0.3)?.especie);
+      assert.ok(lista.some((e) => e.especie));
     }
     assert.equal(vistasReino.size, 5);
-    assert.ok(encontroChefeRegiao(reg.id).inimigos.length === 3);
+    assert.equal([reg.chefe.spec, ...reg.chefe.reforcos].length, 3);
     assert.equal(regiaoDoMapa(`R${reg.numero}_C0`), reg.id);
     assert.equal(CATALOGO_REGIOES[reg.numero - 1].mapaEntrada, `R${reg.numero}_C0`);
   }
@@ -113,7 +109,7 @@ test('Regiões 3–12: 10 NPCs de área segura com diálogos + 40 missões curta
 
   let totalMissoes = 0;
   for (const reg of CATALOGO_REGIOES_3_12) {
-    const npc = npcDaRegiao(reg.id);
+    const npc = reg.npcAreaSegura;
     assert.ok(npc && npc.mapa === reg.mapaEntrada && npc.dialogos.length >= 3);
     assert.equal(reg.missoes.length, 4);
     totalMissoes += reg.missoes.length;

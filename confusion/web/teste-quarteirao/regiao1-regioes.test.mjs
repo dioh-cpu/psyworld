@@ -19,15 +19,11 @@ import {
   CATALOGO_REGIOES,
   REGIOES_POR_ID,
   regiaoDesbloqueada,
-  progressoDesbloqueioRegiao,
-  listarRegioes,
-  sortearEncontroRegiao,
   registrarVitoriaChefeRegiao,
   chefeDosAltosDerrotado,
   registrarVitoriaChefeDosAltos,
   concluirMissaoRegiao2,
   registrarAbateRegiao2,
-  progressoMissoesRegiao2,
 } from './regiao1-regioes-regras.js';
 import { MAPAS, ORDEM_MAPAS } from './regiao1-mapas.js';
 import { NPCS_REGIAO1, MONSTROS_SELVAGENS_R2, ENTIDADES_BOSS } from './regiao1-entidades.js';
@@ -56,9 +52,6 @@ test('catálogo das 12 regiões: faixas de nível, encontros sem iniciais e vali
       assert.equal(INICIAIS.has(e.especie), false, `Inicial proibido em encontro selvagem: ${e.especie}`);
       assert.ok(e.nivelMin >= reg.faixaNivel[0] && e.nivelMax <= reg.faixaNivel[1]);
     }
-    const sorteado = sortearEncontroRegiao(reg.id, () => 0.42);
-    assert.ok(sorteado && sorteado.nivel >= reg.faixaNivel[0] && sorteado.nivel <= reg.faixaNivel[1]);
-    assert.equal(INICIAIS.has(sorteado.especie), false);
   });
 });
 
@@ -66,11 +59,9 @@ test('desbloqueio em cadeia (r1 -> r2 -> ... -> r12) e recompensa de 1ª vitóri
   const save = criarEstadoInicial();
   assert.equal(regiaoDesbloqueada(save, 'r1'), true);
   assert.equal(regiaoDesbloqueada(save, 'r2'), false);
-  assert.equal(progressoDesbloqueioRegiao(save, 'r2').feitos, 0);
 
   registrarVitoriaBoss(save, 'BOSS_E');
   assert.equal(regiaoDesbloqueada(save, 'r2'), false);
-  assert.equal(progressoDesbloqueioRegiao(save, 'r2').feitos, 1);
 
   registrarVitoriaBoss(save, 'BOSS_D');
   assert.equal(regiaoDesbloqueada(save, 'r2'), true);
@@ -95,13 +86,6 @@ test('desbloqueio em cadeia (r1 -> r2 -> ... -> r12) e recompensa de 1ª vitóri
   assert.equal(r2Segunda.recompensaPaga, null);
   assert.equal(save.recompensas.gold, ouroEsperado);
   assert.equal(save.recompensas.diamantes, diamEsperado);
-
-  const lista = listarRegioes(save);
-  assert.equal(lista.length, 12);
-  assert.equal(lista[0].desbloqueada, true);
-  assert.equal(lista[1].desbloqueada, true);
-  assert.equal(lista[2].desbloqueada, true);
-  assert.equal(lista[3].desbloqueada, false);
 });
 
 test('50 linhagens dos Reinos 03–12: formas base (01), intermediária (02) e final (03) em ELEMENTO_DA_ESPECIE e CLASSE_DA_ESPECIE', () => {
@@ -209,9 +193,6 @@ test('Região 2 jogável: portal, mapas, encontros 20–45, chefe Rainha da Colm
   registrarAbateRegiao2(save);
   const ab3 = registrarAbateRegiao2(save);
   assert.equal(ab3.concluidaAgora, true);
-  const progresso = progressoMissoesRegiao2(save);
-  assert.equal(progresso.find((x) => x.id === 'm_r2_chegada').concluida, true);
-  assert.equal(progresso.find((x) => x.id === 'm_r2_apiarios').concluida, true);
 });
 
 test('Sistemas 01–10 ligados à Região 1 e à Região 2', () => {

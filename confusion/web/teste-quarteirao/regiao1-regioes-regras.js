@@ -146,7 +146,7 @@ export const CATALOGO_REGIOES = DEFINICOES_BASE.map((def, idx) => {
     desbloqueio,
     chefe: ext ? { ...def.chefe, ...ext.chefe, arte: def.chefe.arte, arena: def.chefe.arena } : { ...def.chefe },
     ...(ext?.npcAreaSegura ? { npcAreaSegura: ext.npcAreaSegura } : {}),
-    recompensaPrimeiraVitoria: ext ? { ...ext.recompensaPrimeiraVitoria, ...def.recompensa } : { ...def.recompensa },
+    recompensaPrimeiraVitoria: ext ? { ...def.recompensa, ...ext.recompensaPrimeiraVitoria } : { ...def.recompensa },
     encontros: montarEncontrosDaRegiao(def.numero, faixaNivel),
   };
 });
@@ -226,64 +226,6 @@ export function regiaoDesbloqueada(save, regiaoId) {
   if (reg.numero === 2) return chefeRegiao1Derrotado(save);
   const ant = reg.desbloqueio.regiaoAnterior;
   return Boolean(save?.regioes?.chefesDerrotados?.[ant]);
-}
-
-export function progressoDesbloqueioRegiao(save, regiaoId) {
-  const reg = REGIOES_POR_ID[regiaoId];
-  if (!reg) return { desbloqueada: false, feitos: 0, total: 1, texto: 'Região desconhecida.' };
-  const desbloqueada = regiaoDesbloqueada(save, regiaoId);
-  if (reg.numero === 1) return { desbloqueada: true, feitos: 1, total: 1, texto: 'Liberada' };
-  if (reg.numero === 2) {
-    const e = Boolean(save?.bossesDerrotados?.BOSS_E);
-    const d = Boolean(save?.bossesDerrotados?.BOSS_D);
-    const feitos = desbloqueada ? 2 : (e ? 1 : 0) + (d ? 1 : 0);
-    return { desbloqueada, feitos, total: 2, texto: desbloqueada ? 'Liberada (chefes da R1 derrotados)' : `${feitos}/2 chefes da Região 1 (${reg.desbloqueio.texto})` };
-  }
-  return {
-    desbloqueada,
-    feitos: desbloqueada ? 1 : 0,
-    total: 1,
-    texto: desbloqueada ? `Liberada (${reg.jogavel ? 'jogável' : 'em breve'})` : reg.desbloqueio.texto,
-  };
-}
-
-export function listarRegioes(save) {
-  const st = save?.regioes || {};
-  const atual = (typeof st.atual === 'string' && REGIOES_POR_ID[st.atual]) ? st.atual : regiaoDoMapa(save?.mapaAtual);
-  return CATALOGO_REGIOES.map((reg) => {
-    const progresso = progressoDesbloqueioRegiao(save, reg.id);
-    const chefeDerrotado = reg.numero === 1 ? chefeRegiao1Derrotado(save) : Boolean(st.chefesDerrotados?.[reg.id]);
-    return {
-      ...reg,
-      atual: atual === reg.id,
-      desbloqueada: progresso.desbloqueada,
-      progresso,
-      chefeDerrotado,
-      primeiraVitoriaPaga: Boolean(st.primeiraVitoria?.[reg.id]),
-    };
-  });
-}
-
-export function sortearEncontroRegiao(regiaoId, rng = Math.random) {
-  const reg = REGIOES_POR_ID[regiaoId];
-  if (!reg || !reg.encontros.length) return null;
-  const totalPeso = reg.encontros.reduce((s, e) => s + (e.peso || 1), 0);
-  let alvo = Math.max(0, Math.min(0.999999, rng())) * totalPeso;
-  let escolhido = reg.encontros[0];
-  for (const e of reg.encontros) {
-    alvo -= (e.peso || 1);
-    if (alvo <= 0) { escolhido = e; break; }
-  }
-  const span = Math.max(0, escolhido.nivelMax - escolhido.nivelMin);
-  const nivel = escolhido.nivelMin + Math.floor(Math.max(0, Math.min(0.999999, rng())) * (span + 1));
-  return {
-    regiaoId: reg.id,
-    especie: escolhido.especie,
-    elemento: escolhido.elemento,
-    classe: escolhido.classe,
-    forma: escolhido.forma,
-    nivel,
-  };
 }
 
 function creditarRecompensaUnica(save, rec, regId = 'regiao') {
@@ -369,13 +311,4 @@ export function registrarAbateRegiao2(save) {
     return { abates: st.abatesR2, meta, ...concluirMissaoRegiao2(save, 'm_r2_apiarios') };
   }
   return { abates: st.abatesR2, meta, ok: true, concluidaAgora: false, recompensa: null };
-}
-
-export function progressoMissoesRegiao2(save) {
-  const st = save?.regioes || {};
-  return MISSOES_REGIAO2.map((m) => ({
-    ...m,
-    concluida: st.missoes?.[m.id] === 'concluida',
-    abates: m.metaAbates ? Math.min(m.metaAbates, Number(st.abatesR2) || 0) : null,
-  }));
 }
