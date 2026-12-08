@@ -234,7 +234,7 @@ export function derrotasPagasDe(save) {
   return idle.derrotasPagas;
 }
 
-function marcarDerrotaPaga(save, id, cfg = FRAGMENTOS_SONHO_CFG) {
+export function marcarDerrotaPaga(save, id, cfg = FRAGMENTOS_SONHO_CFG) {
   if (!id) return;
   const reg = derrotasPagasDe(save);
   if (reg.ids[id]) return;
@@ -279,10 +279,13 @@ export function sortearDropFragmentoSonho(
 // Liquidação em lote (Idle offline): cada abate sorteia 1% do seu elemento; loteId garante idempotência.
 export function aplicarDropsOfflineFragmentos(
   save,
-  { loteId = null, abates = 0, especie = null, elemento = null, encontros = null, rng = Math.random } = {},
+  { loteId = null, abates = 0, especie = null, elemento = null, encontros = null, rng = Math.random, loteJaMarcado = false } = {},
   cfg = FRAGMENTOS_SONHO_CFG,
 ) {
-  if (loteId && derrotasPagasDe(save).ids[loteId]) {
+  // N345: quando o chamador já marcou o lote antes de creditar (aplicarGanhoOffline),
+  // o drop desta primeira passagem ainda precisa acontecer — o retry é barrado
+  // pelo early-return do próprio aplicarGanhoOffline, não por este check.
+  if (loteId && !loteJaMarcado && derrotasPagasDe(save).ids[loteId]) {
     return { ok: true, jaPago: true, totalDropado: 0, porElemento: {}, saldo: { ...fragmentosSonhoDe(save) } };
   }
   const total = Math.max(0, Math.floor(Number(abates) || 0));

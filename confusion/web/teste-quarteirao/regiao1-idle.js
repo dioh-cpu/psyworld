@@ -65,6 +65,7 @@ import {
   linhagemInicialLegada,
   derrotasPagasDe,
   essenciasDe,
+  marcarDerrotaPaga,
 } from './regiao1-regras-sonho.js';
 import { revancheDe } from './regiao1-revanche-regras.js';
 import { energiaDe, campanhaMiniDe } from './regiao1-campanha-mini-regras.js';
@@ -669,6 +670,10 @@ export function aplicarGanhoOffline(save, resumo, especiePadrao = 'Fanalino', ag
   if (derrotasPagasDe(save).ids[loteId]) {
     return { jaPago: true, fragmentosSonho: { ok: true, jaPago: true, totalDropado: 0, porElemento: {} } };
   }
+  // N345: marcar o lote ANTES de qualquer crédito — se um passo abaixo lançar
+  // (ex.: mochila.ovos corrompida, diária null), o retry cai no early-return
+  // jaPago e não re-paga o mesmo período.
+  marcarDerrotaPaga(save, loteId);
   save.recompensas.gold += resumo.gold + resumo.colheitaFazenda * 4;
   // N181: o período offline já foi pago em ouro acima; a produção da Fazenda
   // não pode pagar os mesmos minutos de novo ao abrir a Expansão.
@@ -693,7 +698,9 @@ export function aplicarGanhoOffline(save, resumo, especiePadrao = 'Fanalino', ag
   for (let i = 0; i < resumo.ovos; i++) {
     idle.mochila.ovos.push({ especie: especiePadrao, forma: 'natural', obtidoEm: agoraMs });
   }
-  const fragmentosSonho = aplicarDropsOfflineFragmentos(save, { loteId, abates: resumo.abates, especie: especiePadrao, rng });
+  // N345: o lote já foi marcado antes do crédito (ver acima); o drop desta
+  // primeira passagem precisa acontecer — o retry é barrado pelo early-return.
+  const fragmentosSonho = aplicarDropsOfflineFragmentos(save, { loteId, abates: resumo.abates, especie: especiePadrao, rng, loteJaMarcado: true });
   let docesAfk = 0;
   const dataAfk = new Date(agoraMs);
   for (let i = 0; i < Math.min(2000, Math.max(0, Math.floor(Number(resumo.abates) || 0))); i++) {
@@ -749,7 +756,7 @@ export function infoReputacaoDiaria(idle) {
   const d = idle?.diarias;
   if (d?.modelo !== 'reputacao') return null;
   const concluidas = DIARIAS_DO_DIA.filter((def) => d.itens?.some(m =>
-    m.id === def.id && Number(m.progresso) >= def.meta)).length;
+    m && m.id === def.id && Number(m.progresso) >= def.meta)).length;
   const pontos = Math.min(100, concluidas * 20);
   return {
     pontos,
@@ -829,6 +836,13 @@ export function chocarPrimeiroOvo(save, rng = Math.random) {
 export function chocarOvo(save, ovo, rng = Math.random) {
   const idle = garantirEstadoIdle(save);
   if (!ovo) return { ok: false, motivo: 'Nenhum ovo para chocar.' };
+  // N422: ovo não-objeto ou sem espécie string válida não choca — sem criar
+  // membro nem tocar no Codex. Ovo de Passe com elenco segue pelo pool.
+  if (typeof ovo !== 'object') return { ok: false, motivo: 'Ovo inválido.' };
+  const especieValida = typeof ovo.especie === 'string' && ovo.especie.trim().length > 0;
+  const poolPasse = (ovo.tipo === 'ovoT5' || ovo.temporada)
+    && (Array.isArray(ovo.elenco) && ovo.elenco.length > 0 || !ovo.especie);
+  if (!especieValida && !poolPasse) return { ok: false, motivo: 'Ovo inválido: espécie ausente.' };
   const tier = tierDoOvo(ovo);
   const usarPoolPasse = (ovo.tipo === 'ovoT5' || ovo.temporada) && (Array.isArray(ovo.elenco) && ovo.elenco.length > 0 || !ovo.especie);
   const novo = usarPoolPasse
@@ -869,7 +883,9 @@ export function registrarVotoPortal(save, portal, agoraMs = Date.now()) {
     return { ok: false, motivo: 'Voto em recarga para esta plataforma.' };
   }
   idle.votos[campo] = agoraMs;
-  idle.votos.voteCash += 1;
+  // N461: normalizar o saldo para inteiro ≥ 0 antes de incrementar — saldo
+  // corrompido (string não-numérica, NaN) voltava a concatenar ('abc1').
+  idle.votos.voteCash = Math.max(0, Math.floor(Number(idle.votos.voteCash) || 0)) + 1;
   idle.votos.totalVotos += 1;
   return { ok: true, voteCash: idle.votos.voteCash };
 }
@@ -879,8 +895,12 @@ export function resgatarLojaVoto(save, item) {
   if (item === 'esferas') return { ok: false, motivo: 'Esferas de captura foram removidas da loja.' };
   const precos = { diamantes: 2, ovo_evento: 3 };
   const custo = precos[item];
-  if (!custo || idle.votos.voteCash < custo) return { ok: false, motivo: 'Vote Cash insuficiente.' };
-  idle.votos.voteCash -= custo;
+  // N461: normalizar o saldo para inteiro ≥ 0 antes da guarda/débito — saldo
+  // corrompido virava NaN no débito e liberava compras infinitas.
+  const saldo = Math.max(0, Math.floor(Number(idle.votos.voteCash) || 0));
+  idle.votos.voteCash = saldo;
+  if (!custo || saldo < custo) return { ok: false, motivo: 'Vote Cash insuficiente.' };
+  idle.votos.voteCash = saldo - custo;
   if (item === 'diamantes') save.recompensas.diamantes += 40;
   if (item === 'ovo_evento') idle.mochila.ovos.push({ especie: 'Solarin', forma: 'abencoada', obtidoEm: Date.now() });
   return { ok: true };
