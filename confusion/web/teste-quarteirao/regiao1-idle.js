@@ -923,11 +923,16 @@ export function chocarOvo(save, ovo, rng = Math.random) {
 }
 
 // ---- Vote e Ganhe (TopIdle 12h / IdleRank 24h) ----
-export function registrarVotoPortal(save, portal, agoraMs = Date.now()) {
-  const idle = garantirEstadoIdle(save, agoraMs);
+export const PRECOS_LOJA_VOTO = Object.freeze({ diamantes: 2, ovo_evento: 3 });
+export function tempoRestanteVoto(votos, portal, agoraMs = Date.now()) {
   const cd = portal === 'topidle' ? 12 * 3600000 : 24 * 3600000;
   const campo = portal === 'topidle' ? 'ultimoTopIdle' : 'ultimoIdleRank';
-  if (agoraMs - (idle.votos[campo] || 0) < cd) {
+  return Math.max(0, cd - (agoraMs - (votos?.[campo] || 0)));
+}
+export function registrarVotoPortal(save, portal, agoraMs = Date.now()) {
+  const idle = garantirEstadoIdle(save, agoraMs);
+  const campo = portal === 'topidle' ? 'ultimoTopIdle' : 'ultimoIdleRank';
+  if (tempoRestanteVoto(idle.votos, portal, agoraMs) > 0) {
     return { ok: false, motivo: 'Voto em recarga para esta plataforma.' };
   }
   idle.votos[campo] = agoraMs;
@@ -943,8 +948,7 @@ export function registrarVotoPortal(save, portal, agoraMs = Date.now()) {
 export function resgatarLojaVoto(save, item) {
   const idle = garantirEstadoIdle(save);
   if (item === 'esferas') return { ok: false, motivo: 'Esferas de captura foram removidas da loja.' };
-  const precos = { diamantes: 2, ovo_evento: 3 };
-  const custo = precos[item];
+  const custo = PRECOS_LOJA_VOTO[item];
   // N461: normalizar o saldo para inteiro ≥ 0 antes da guarda/débito — saldo
   // corrompido virava NaN no débito e liberava compras infinitas.
   const saldo = Math.max(0, Math.floor(Number(idle.votos.voteCash) || 0));

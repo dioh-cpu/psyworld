@@ -6,7 +6,10 @@ export function instalarArrasteFormacao(modal, { soltar }) {
   const zona = (e) => {
     const ponto = document.elementFromPoint(e.clientX, e.clientY);
     if (!ponto || !modal.contains(ponto)) return null;
-    return ponto.closest('[data-form-vaga], [data-form-colecao]');
+    const alvo = ponto.closest('[data-form-vaga], [data-form-colecao]');
+    const origem = arraste?.fonte.dataset.formOrigem;
+    const destino = alvo?.dataset.formVaga;
+    return alvo && (destino !== undefined ? destino !== origem : origem !== undefined) ? alvo : null;
   };
   const limpar = () => {
     arraste?.fantasma?.remove();

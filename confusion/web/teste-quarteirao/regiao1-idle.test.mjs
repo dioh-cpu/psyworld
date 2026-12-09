@@ -367,3 +367,16 @@ test('N241: vitória no Idle informa ao resultado os doces e o XP do Passe efeti
   assert.equal(hwDe(s).doces - docesAntes, r.doces);
   assert.equal(passeDe(idle, t).xp - xpAntes, r.xpPasse);
 });
+
+test('a recarga da UI de voto usa o intervalo de cada portal, sem votar', async () => {
+  const { tempoRestanteVoto, PRECOS_LOJA_VOTO } = await import('./regiao1-idle.js');
+  const agora = Date.UTC(2026, 11, 9), hora = 3600000;
+  const votos = { voteCash: 2, ultimoTopIdle: agora-11*hora, ultimoIdleRank: agora-23*hora };
+  const antes = {...votos};
+  assert.equal(tempoRestanteVoto(votos,'topidle',agora),hora);
+  assert.equal(tempoRestanteVoto(votos,'idlerank',agora),hora);
+  assert.equal(tempoRestanteVoto(votos,'topidle',agora+hora),0);
+  assert.equal(tempoRestanteVoto(votos,'idlerank',agora+hora),0);
+  assert.deepEqual(PRECOS_LOJA_VOTO,{diamantes:2,ovo_evento:3});
+  assert.deepEqual(votos,antes);
+});

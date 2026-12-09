@@ -71,7 +71,7 @@ test('N371: painel do Autoformar não promete selecionar apenas por força', asy
 test('Esc cancela o arraste da Formação sem fechar o modal nem escalar pelo clique ao soltar', async () => {
   const { instalarArrasteFormacao } = await import('./regiao1-formacao-gestos.js');
   const g = {}, local = {};
-  const alvo = { marcado: false, closest() { return this; }, setAttribute() { this.marcado = true; }, removeAttribute() { this.marcado = false; } };
+  const alvo = { dataset: { formVaga:'0' }, marcado: false, closest() { return this; }, setAttribute() { this.marcado = true; }, removeAttribute() { this.marcado = false; } };
   const fonte = { isConnected: true, dataset: { formNome: 'Sementil' }, closest() { return this; }, setPointerCapture() {} };
   const antes = globalThis.document;
   let drop = 0, fantasmas = 0, fechou = false;

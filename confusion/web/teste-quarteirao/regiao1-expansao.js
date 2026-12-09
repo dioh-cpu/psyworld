@@ -1506,7 +1506,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       }
       vagaFormacao = Number(origem);
     } else return;
-    detalhesFormacao = false;
+    detalhesFormacao = Boolean(R.formacaoDe(idle)[vagaFormacao]);
     salvar(); render();
     modal.querySelector(`[data-form-vaga="${vagaFormacao}"]`)?.focus({ preventScroll: true });
   }
@@ -1526,6 +1526,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       R.colocarNaVaga(idle, d.formUid, vagaFormacao);
       salvar();
     } else return;
+    detalhesFormacao = Boolean(R.formacaoDe(idle)[vagaFormacao]);
     render();
     const foco = d.formUid ? Array.from(modal.querySelectorAll('[data-form-uid]')).find((b) => b.dataset.formUid === d.formUid) : modal.querySelector(`[data-form-vaga="${vagaFormacao}"]`);
     foco?.focus({ preventScroll: true });
@@ -1716,6 +1717,23 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
   }
 
   // ---------- Revanche e Criação de Chefes (#59 + kit visual #63) ----------
+  function rotuloRevancheChefe(st) {
+    if (!st.liberadoCampanha) return `<span class="ruim"><img class="exp-ico" src="${MV1('comum/icone-cadeado.png')}" alt="">Derrote na Campanha primeiro</span>`;
+    if (st.batalhaConcorrente) return '<span class="mut">⚔️ Revanche em andamento</span>';
+    if (st.emCooldown) return `<span class="mut"><img class="exp-ico" src="${MV1('comum/icone-tempo.png')}" alt="">Recarga real: ${dur(st.restanteMs)}</span>`;
+    return `<span class="ok"><img class="exp-ico" src="${MV1('comum/icone-resgatado.png')}" alt="">Pronto para Revanche</span>`;
+  }
+  function atualizarRecargaChefes() {
+    const estado = save(), agora = Date.now();
+    for (const aviso of modal.querySelectorAll('[data-rev-status]')) {
+      const st = statusRevancheChefe(estado, aviso.dataset.revStatus, agora);
+      if (!st.ok) continue;
+      const rotulo = rotuloRevancheChefe(st);
+      if (aviso.innerHTML !== rotulo) aviso.innerHTML = rotulo;
+      const lutar = aviso.closest('.ficha-on')?.querySelector('[data-rev-lutar]');
+      if (lutar && lutar.disabled === st.podeIniciar) lutar.disabled = !st.podeIniciar;
+    }
+  }
   function abaChefes() {
     let h = '<div class="bl mv1-chefes-topo"><h4>👑 Revanche e Criação de Chefes</h4><p class="mut">Derrote um chefe na Campanha para liberar sua Revanche. Cada chefe tem recarga real de <b>10 minutos</b> (velocidade ×2/×3 não acelera). Junte <b>10 fragmentos</b> do mesmo chefe para criá-lo na sua coleção.</p></div>';
     for (const [bossId, def] of Object.entries(CHEFES_REVANCHE_CATALOGO)) {
@@ -1723,18 +1741,11 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       const prev = previsaoCraftChefe(save(), bossId);
       const infoBoss = BOSSES_REGIAO1[bossId];
       const dropsTxt = (def.dropsExclusivos || []).map((d) => `${esc(d.nome)} (${Math.round(d.chance * 100)}%)`).join(', ');
-      const statusTxt = !st.liberadoCampanha
-        ? `<span class="ruim"><img class="exp-ico" src="${MV1('comum/icone-cadeado.png')}" alt="">Derrote na Campanha primeiro</span>`
-        : st.batalhaConcorrente
-          ? '<span class="mut">⚔️ Revanche em andamento</span>'
-          : st.emCooldown
-            ? `<span class="mut"><img class="exp-ico" src="${MV1('comum/icone-tempo.png')}" alt="">Recarga real: ${dur(st.restanteMs)}</span>`
-            : `<span class="ok"><img class="exp-ico" src="${MV1('comum/icone-resgatado.png')}" alt="">Pronto para Revanche</span>`;
       h += `<div class="bl"><div class="ficha-on">
         <img src="${IMG(def.arte)}" alt="${esc(def.nome)}">
         <div>
           <h4>${esc(def.nome)} · Nv.${infoBoss?.nivel || 12} · ${esc(def.elemento)}</h4>
-          <p>${statusTxt} · <img class="exp-ico" src="${MV1('chefes/fragmento.png')}" alt="">Fragmentos: <b>${st.saldoFragmentos}/${st.custoCraft}</b></p>
+          <p><span data-rev-status="${esc(bossId)}">${rotuloRevancheChefe(st)}</span> · <img class="exp-ico" src="${MV1('chefes/fragmento.png')}" alt="">Fragmentos: <b>${st.saldoFragmentos}/${st.custoCraft}</b></p>
           <p class="mut">Vitória garante +${def.fragmentosGarantidos || 1} fragmento · Drops exclusivos: ${dropsTxt || 'nenhum'}</p>
           <div class="mv1-receita">
             <p class="mut" style="margin:0">${esc(prev.avisoRegra)}</p>
@@ -2045,10 +2056,11 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     if (!video || !prefereSomRefugio || !refugioEmPrimeiroPlano()) return;
     video.muted = false;
     atualizarSomRefugio();
-    video.play().catch(() => {
-      if (video !== videoRefugio || !prefereSomRefugio) return;
+    video.play().catch(erro => {
+      // Abrir outro painel pode interromper play(); isso não revoga a preferência de som.
+      if (video !== videoRefugio || !prefereSomRefugio || !refugioEmPrimeiroPlano() || erro?.name === 'AbortError') return;
       video.muted = true;
-      if (refugioEmPrimeiroPlano()) video.play().catch(() => {});
+      video.play().catch(() => {});
       atualizarSomRefugio();
     });
   }
@@ -2945,6 +2957,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
         }
       }
     }
+    if (painel === 'cacadas' && aba === 2 && modal.classList.contains('aberto')) atualizarRecargaChefes();
     if (!livre()) return; const e = exp();
     const novo = Object.entries(MODOS).find(([k, m]) => destinoCampanhaAtivo(k) && R.aberto(save(), m) && !e.avisados[k] && !jaAvisou[k]);
     if (novo) { jaAvisou[novo[0]] = true; const msg = { oniricos: '🎫 Primeiro ticket! Visite o Refúgio para invocar.', cacadas: '🏹 Nova Caçada liberada no Refúgio!', guilda: '🏛️ A Guilda dos Aventureiros abriu no Refúgio.', reinos: '👑 Reinos liberados.', cronicas: '📜 Crônicas liberadas no Refúgio.' }[novo[0]]; if (msg) mostrarToast(msg, 3600); }

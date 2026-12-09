@@ -61,6 +61,8 @@ import {
   trilhaPasse,
   infoLogin7Dias,
   registrarVotoPortal,
+  PRECOS_LOJA_VOTO,
+  tempoRestanteVoto,
   resgatarLojaVoto,
   registrarLogIdle,
   resolverAbateAuto,
@@ -1877,10 +1879,33 @@ export function criarControladorIdleUI(ctx) {
   });
 
   // ---- Vote & Ganhe (TopIdle / IdleRank) ----
+  function atualizarPainelVoto() {
+    const votos = garantirEstadoIdle(ctx.getSave()).votos;
+    const saldo = Math.max(0, Math.floor(Number(votos.voteCash) || 0));
+    $('voto-saldo').textContent = `Saldo: ${saldo} Vote Cash · Total de votos: ${votos.totalVotos}`;
+    for (const b of $('modal-voto').querySelectorAll('[data-voto-loja]')) {
+      const preco = PRECOS_LOJA_VOTO[b.dataset.votoLoja];
+      b.disabled = !preco || saldo < preco;
+      b.setAttribute('aria-describedby', 'voto-saldo');
+    }
+    const agora = Date.now();
+    for (const b of $('modal-voto').querySelectorAll('[data-votar]')) {
+      const minutos = Math.ceil(tempoRestanteVoto(votos, b.dataset.votar, agora) / 60000);
+      b.disabled = minutos > 0;
+      const espera = minutos >= 60 ? `${Math.floor(minutos / 60)}h${minutos % 60 ? ` ${minutos % 60}min` : ''}` : `${minutos}min`;
+      const texto = minutos > 0 ? `Disponível em ${espera}` : 'Votar';
+      if (b.textContent !== texto) b.textContent = texto;
+    }
+  }
+  let timerVoto;
   function abrirVoto() {
-    const idle = garantirEstadoIdle(ctx.getSave());
-    $('voto-saldo').textContent = `Saldo: ${idle.votos.voteCash} Vote Cash · Total de votos: ${idle.votos.totalVotos}`;
+    atualizarPainelVoto();
     abrir('modal-voto');
+    if (timerVoto != null) return;
+    timerVoto = setInterval(() => {
+      if ($('modal-voto')?.classList.contains('aberto')) atualizarPainelVoto();
+      else { clearInterval(timerVoto); timerVoto = null; }
+    }, 15000);
   }
   document.querySelectorAll('[data-votar]').forEach((b) => {
     b.addEventListener('click', () => {
