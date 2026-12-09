@@ -114,3 +114,36 @@ test('Torre Elemental distingue luta inédita, repetição com Ticket e falta de
   st.andarEl = 3;
   assert.match(painel(), /data-tor-lutar-el="chama:3" disabled>🔒 Bloqueado</);
 });
+
+test('paginação das Elementais e Únicas só oferece saltos reais nos extremos', () => {
+  const save = saveComCapitulos(4, 10);
+  for (const [aba, campo, tipo] of [[0, 'andarEl', 'el'], [1, 'andarUn', 'un']]) {
+    const render = (andar) => renderizarPainelTorres(save, aba, { [campo]: andar });
+    assert.match(render(1), new RegExp(`data-tor-andar-${tipo}="1" aria-label="Primeiro andar selecionado" disabled`));
+    assert.match(render(1), new RegExp(`data-tor-andar-${tipo}="11" aria-label="Avançar para o andar 11" style=`));
+    assert.match(render(2), new RegExp(`data-tor-andar-${tipo}="1" aria-label="Voltar para o andar 1" style="[^"]+">« -1<`));
+    assert.match(render(99), new RegExp(`data-tor-andar-${tipo}="100" aria-label="Avançar para o andar 100" style="[^"]+">\\+1 »<`));
+    assert.match(render(100), new RegExp(`data-tor-andar-${tipo}="90" aria-label="Voltar para o andar 90" style=`));
+    assert.match(render(100), new RegExp(`data-tor-andar-${tipo}="100" aria-label="Último andar selecionado" disabled`));
+  }
+});
+
+test('Troca de Pó mostra o saldo da linhagem escolhida mesmo fora do resumo inicial', () => {
+  const save = saveComCapitulos(4, 10);
+  const st = { torreUnId: 'eclipse' };
+  const abrir = () => renderizarPainelTorres(save, 1, st);
+  const alvos = Array.from(abrir().matchAll(/data-tor-linhagem-troca="([^"]+)"/g), (m) => m[1]);
+  assert.ok(alvos.length >= 10, 'a lista do Eclipse vai além do resumo de oito');
+  const fragmentos = Object.fromEntries(alvos.slice(0, 8).map((id) => [id, 1]));
+  fragmentos[alvos[8]] = 3;
+  save.idle.armasUnicas = { fragmentos, poUnico: 5, escolhasPendentes: 0 };
+  let ui = '';
+  const ctx = { save, st, render() { ui = abrir(); } };
+  tratarCliqueTorres({ torLinhagemTroca: alvos[8] }, ctx);
+  assert.match(ui, /\+1 fora do resumo/);
+  assert.match(ui, new RegExp(`data-tor-frag-selecionado="${alvos[8]}">Fragmentos de ${alvos[8]}: <b>3</b>`));
+  tratarCliqueTorres({ torLinhagemTroca: alvos[9] }, ctx);
+  assert.match(ui, new RegExp(`data-tor-frag-selecionado="${alvos[9]}">Fragmentos de ${alvos[9]}: <b>0</b>`));
+  assert.equal(save.idle.armasUnicas.poUnico, 5);
+  assert.equal(fragmentos[alvos[8]], 3);
+});

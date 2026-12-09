@@ -271,3 +271,32 @@ test('ligar o avanço automático na vitória mostra Cancelar; cancelar devolve 
     globalThis.document = doc;
   }
 });
+
+test('resultado de Calabouço distingue o cartão de uma relíquia Mítica do de uma Comum', async () => {
+  const { concluirCalaboucoNivel, batalhaRapidaCalabouco } = await import('./regiao1-calaboucos-regras.js');
+  const { criarEstadoInicial } = await import('./regiao1-estado.js');
+  const save = criarEstadoInicial(), cal = 'forja-rubra';
+  const vitoria = concluirCalaboucoNivel(save, cal, 1, { venceu: true, todosVivos: true }, { batalhaId: 'resultado-visual', rng: () => 0 });
+  assert.equal(vitoria.premios.reliquias[0].raridade,'mitica');
+  const rapida = batalhaRapidaCalabouco(save, cal, 1, { rng: () => 0 });
+  assert.equal(rapida.premios.reliquias[0].raridade,'comum');
+  const html = mostrarResultadoBatalha({ origem:'calabouco', venceu:true, premios:vitoria.premios }).innerHTML;
+  const comum = mostrarResultadoBatalha({ origem:'calabouco', venceu:true, premios:rapida.premios }).innerHTML;
+  assert.match(html, /--cor-rar:#f472d0/);
+  assert.match(comum, /--cor-rar:#cbd5e1/);
+  assert.doesNotMatch(comum, /--cor-rar:#f472d0/);
+});
+
+test('recibo só sugere fonte de fragmentos quando o resultado realmente inclui fragmentos', async () => {
+  const { concluirAndarTorreElemental } = await import('./regiao1-torres-regras.js');
+  const { criarEstadoInicial } = await import('./regiao1-estado.js');
+  const save = criarEstadoInicial();
+  save.idle = { campanhaMini: { capitulosConcluidos: { 4: true } } };
+  const luta = concluirAndarTorreElemental(save, 'chama', 1, { venceu: true }, { rng: () => .99 });
+  assert.ok(luta.ok);
+  assert.deepEqual(luta.premios.fragmentosSonho, {});
+  const mostrar = premios => mostrarResultadoBatalha({ origem:'torre-elemental', venceu:true, premios }).innerHTML;
+  assert.doesNotMatch(mostrar(luta.premios), /✨ Fragmentos:/);
+  assert.doesNotMatch(mostrar({ ...luta.premios, fragmentoSonho: { qtd: 0 }, fragmentosSonho: { fogo: 0 } }), /✨ Fragmentos:/);
+  assert.match(mostrar({ ...luta.premios, fragmentosSonho: { fogo: 5 } }), /✨ Fragmentos:/);
+});

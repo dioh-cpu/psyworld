@@ -936,6 +936,8 @@ export function criarControladorIdleUI(ctx) {
     $('modal-mochila')?.querySelectorAll('[data-cat-pane]').forEach((p) => {
       p.hidden = p.dataset.catPane !== mochilaCat;
     });
+    // A grade de Fragmentos não é redesenhada na troca de categoria.
+    $('mochila-fragmentos')?.querySelector('.mv1-slot.ativo')?.classList.remove('ativo');
     const det = $('mochila-detalhe');
     if (det) det.style.display = 'none';
     const corpo = $('mochila-corpo');

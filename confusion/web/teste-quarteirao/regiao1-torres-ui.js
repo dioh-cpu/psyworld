@@ -104,6 +104,16 @@ const torresNoFiltro = (elemento) => ELEMENTOS_18.includes(elemento)
   : TORRES_ELEMENTAIS_CATALOGO;
 const torreElementalSelecionada = (st, torres) => torres.find((torre) => torre.id === st.torreElId) || torres[0];
 
+function botaoSaltoAndar(tipo, atual, total, salto) {
+  const destino = Math.max(1, Math.min(total, atual + salto));
+  const voltar = salto < 0;
+  const delta = Math.abs(destino - atual) || Math.abs(salto);
+  const texto = voltar ? `« -${delta}` : `+${delta} »`;
+  const rotulo = destino !== atual ? `${voltar ? 'Voltar' : 'Avançar'} para o andar ${destino}`
+    : voltar ? 'Primeiro andar selecionado' : 'Último andar selecionado';
+  return `<button type="button" class="btn-sec" data-tor-andar-${tipo}="${destino}" aria-label="${rotulo}"${destino === atual ? ' disabled' : ''} style="padding:4px 7px;font-size:11px">${texto}</button>`;
+}
+
 function selecionarTorreElemental(save, st, anterior, proxima) {
   st.torreElId = proxima.id;
   if (anterior?.id === proxima.id) return;
@@ -226,9 +236,9 @@ export function renderizarPainelTorres(save, aba, st, { agora = new Date() } = {
       </div>
         ${renderInimigosTorre(andarDef.inimigos, 1, desbl)}
       <div class="torre-paginacao" aria-label="Navegar andares">
-        <button class="btn-sec" data-tor-andar-el="${Math.max(1, andarSel - 10)}" style="padding:4px 7px;font-size:11px">« -10</button>
+        ${botaoSaltoAndar('el', andarSel, torre.totalAndares, -10)}
         ${andaresBtns.join('')}
-        <button class="btn-sec" data-tor-andar-el="${Math.min(torre.totalAndares, andarSel + 10)}" style="padding:4px 7px;font-size:11px">+10 »</button>
+        ${botaoSaltoAndar('el', andarSel, torre.totalAndares, 10)}
       </div>
     </div>`;
   }
@@ -268,8 +278,10 @@ export function renderizarPainelTorres(save, aba, st, { agora = new Date() } = {
   const linhagemAlvo = torre.poolLinhagens.includes(st.linhagemTroca) ? st.linhagemTroca : (torre.poolLinhagens[0] || 'brasinha');
   const botoesLinhagem = torre.poolLinhagens.map((lg) => `<button class="${lg === linhagemAlvo ? 'btn-pri' : 'btn-sec'}" data-tor-linhagem-troca="${esc(lg)}" aria-pressed="${lg === linhagemAlvo}" style="padding:3px 7px;font-size:10.5px">${esc(lg)}</button>`).join('');
   const diamantes = Number(save?.recompensas?.diamantes) || 0;
-  const fragLista = Object.entries(armas.fragmentos || {}).filter(([, q]) => q > 0).slice(0, 8)
-    .map(([k, q]) => `<span class="tag">${esc(k)}: ${q}</span>`).join(' ');
+  const fragEntradas = Object.entries(armas.fragmentos || {}).filter(([, q]) => q > 0);
+  const fragLista = fragEntradas.slice(0, 8).map(([k, q]) => `<span class="tag">${esc(k)}: ${q}</span>`).join(' ');
+  const fragForaDoResumo = Math.max(0, fragEntradas.length - 8);
+  const fragAlvo = num(armas.fragmentos?.[linhagemAlvo] || 0);
 
   const rp = torre.recompensaPropria || { nome: 'Pó Único', ouroBase: 400 };
   const primeiraUnica = !t.unicas[torre.id]?.pagas?.[String(andarSel)];
@@ -311,17 +323,20 @@ export function renderizarPainelTorres(save, aba, st, { agora = new Date() } = {
     </div>
         ${renderInimigosTorre(andarDef.inimigos, 2, desbl)}
     <div class="torre-paginacao" aria-label="Navegar andares">
-      <button class="btn-sec" data-tor-andar-un="${Math.max(1, andarSel - 10)}" style="padding:4px 7px;font-size:11px">« -10</button>
+      ${botaoSaltoAndar('un', andarSel, torre.totalAndares, -10)}
       ${andaresBtns.join('')}
-      <button class="btn-sec" data-tor-andar-un="${Math.min(torre.totalAndares, andarSel + 10)}" style="padding:4px 7px;font-size:11px">+10 »</button>
+      ${botaoSaltoAndar('un', andarSel, torre.totalAndares, 10)}
     </div>
   </div>
   <div class="bl">
     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
       <div>
         <b style="color:#fff3e7">✨ Troca de Pó Único (${TORRES_CFG.custoPoPorFragmento}:1)</b>
-        <div style="margin-top:4px">${fragLista || '<span class="mut">Nenhum fragmento de arma única obtido ainda.</span>'}</div>
+        <div style="margin-top:4px">${fragLista || '<span class="mut">Nenhum fragmento de arma única obtido ainda.</span>'}
+          ${fragForaDoResumo ? `<small class="mut">+${fragForaDoResumo} fora do resumo. Selecione uma linhagem para ver seu saldo.</small>` : ''}
+        </div>
         <div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:6px" aria-label="Escolher linhagem do fragmento">${botoesLinhagem}</div>
+        <p style="margin:4px 0 0" data-tor-frag-selecionado="${esc(linhagemAlvo)}">Fragmentos de ${esc(linhagemAlvo)}: <b>${fragAlvo}</b></p>
       </div>
       <div style="display:flex;gap:6px;flex-wrap:wrap">
         <button class="btn-sec" data-tor-trocar-po="${esc(linhagemAlvo)}" ${(armas.poUnico || 0) >= TORRES_CFG.custoPoPorFragmento ? '' : 'disabled'}>Trocar 5 Pó → 1 Frag (${esc(linhagemAlvo)})</button>

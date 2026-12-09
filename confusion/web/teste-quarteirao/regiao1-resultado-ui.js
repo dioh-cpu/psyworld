@@ -28,6 +28,7 @@ const COR_RAR = {
   rara: '#38bdf8',
   epica: '#c084fc',
   lendaria: '#fde047',
+  mitica: '#f472d0',
 };
 
 const CSS_RES = `
@@ -175,8 +176,10 @@ export function mostrarResultadoBatalha(op = {}) {
   }
   if (premios.fragmentoArma) addLoot('Fragmento de Arma Única', qtdDoLoot(premios.fragmentoArma), 'feedback-rodada/icones-loot/arma-unica-base.png');
   if (premios.escolhaFragmento) addLoot('Escolha de fragmento', premios.escolhaFragmento, 'feedback-rodada/icones-loot/fragmento-base.png');
-  if (premios.fragmentoSonho) addLoot('Fragmento de sonho', qtdDoLoot(premios.fragmentoSonho), 'kit-v2/recursos/fragmento-de-sonho.png');
-  if (premios.fragmentosSonho) for (const [elemento, qtd] of Object.entries(premios.fragmentosSonho)) addLoot(`Fragmento ${NOME_ELEMENTO[elemento] || elemento}`, qtd, 'kit-v2/recursos/fragmento-de-sonho.png');
+  const qtdFragmentoSonho = Number(qtdDoLoot(premios.fragmentoSonho)) || 0;
+  const fragmentosSonho = Object.entries(premios.fragmentosSonho || {}).filter(([, qtd]) => Number(qtd) > 0);
+  if (qtdFragmentoSonho > 0) addLoot('Fragmento de sonho', qtdFragmentoSonho, 'kit-v2/recursos/fragmento-de-sonho.png');
+  for (const [elemento, qtd] of fragmentosSonho) addLoot(`Fragmento ${NOME_ELEMENTO[elemento] || elemento}`, qtd, 'kit-v2/recursos/fragmento-de-sonho.png');
   if (premios.poUnico) addLoot('Pó Único', premios.poUnico, 'kit-v2/recursos/po-unico.png');
   // (N177) Recompensa própria da Torre Única (Brasa da Ascensão / Núcleo do
   // Abismo / Prisma do Eclipse): só exibição na tela de resultado — sem
@@ -234,7 +237,7 @@ export function mostrarResultadoBatalha(op = {}) {
     const fEss = parEssencia && ONDE_CONSEGUIR_ESSENCIAS[parEssencia]?.fontes?.[0];
     dicasFontes.push(`💠 Essências: ${fEss ? `${fEss.modo} (${fEss.local})` : 'Torres Elementais (1–50) e Campanha Mini'}`);
   }
-  if (premios.fragmentoSonho || premios.fragmentosSonho) {
+  if (qtdFragmentoSonho > 0 || fragmentosSonho.length) {
     const elFrag = String(premios.fragmentoSonho?.elemento || '').toLowerCase();
     const fFrag = elFrag && ONDE_CONSEGUIR_FRAGMENTOS[elFrag]?.fontes?.[0];
     dicasFontes.push(`✨ Fragmentos: ${fFrag ? `${fFrag.modo} (${fFrag.local})` : 'Combate, Idle, Campanha Mini e Torres Elementais'}`);
