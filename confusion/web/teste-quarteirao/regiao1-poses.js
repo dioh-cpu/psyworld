@@ -166,7 +166,18 @@ const LOOPS_VALE_ARENA = new Map([
   ['Musguito', { andar: 'inset(3.9773% 2.5%)' }],
 ]);
 
-export function resolverAnimacaoArena(especie, acao, direcao, forma, visual = 0) {
+const BRASINHA_NORMAL_LATERAL = 'brasinha-f1/idle-normal-lateral-20261209.webm';
+
+export function resolverAnimacaoArena(especie, acao, direcao, forma, visual = 0, { brasinhaNormal = false } = {}) {
+  // Seleção opt-in pelo corpo normal na arena; o catálogo antigo (incluindo
+  // as vistas e filtros Brilhantes) continua disponível para outros usos.
+  if (especie === 'Brasinha' && forma === 1 && acao === 'idle' && brasinhaNormal
+      && ['direita', 'esquerda'].includes(direcao)) {
+    return {
+      url: `../../../assets/confusion/animacoes/${BRASINHA_NORMAL_LATERAL}`,
+      espelhar: direcao === 'esquerda', fallbackSimetrico: null, exigirAlfa: true, pilotoVale: true,
+    };
+  }
   if (especie === 'Nebulimperatriz' && ['idle', 'idle-escudo'].includes(acao) && ['direita', 'esquerda'].includes(direcao)) {
     if (visual === null) return null; // Brilhante usa a arte parada com filtro
     const v = dadosVisualNebulimperatriz(visual);
@@ -229,6 +240,12 @@ export function resolverAnimacaoArena(especie, acao, direcao, forma, visual = 0)
 
 // Caixa do alfa do clipe (tools/medir_caixas_animacoes.py), em inset CSS e proporção largura/altura.
 export function caixaDoClipe(url) {
+  if ((url || '').split(/[?#]/, 1)[0].endsWith(`/animacoes/${BRASINHA_NORMAL_LATERAL}`)) {
+    // 640×448, união do alfa >=16 [15,18,624,432]. As patas do corpo
+    // ancoram em y=408; manter as faíscas abaixo delas sem elevar o corpo.
+    return { inset: 'inset(4.0179% 2.5% 3.5714% 2.3438%)', proporcao: 1.471,
+      ajusteChao: '0 5.7971%' };
+  }
   const m = /animacoes\/([^/]+)\/(?:idle|andar)-([a-z]+)\.webm(?:[?#].*)?$/.exec(url || '');
   const c = m && CAIXAS_ANIMACOES[`${m[1]}/${m[2]}`];
   if (!c) return null;
@@ -252,7 +269,7 @@ export function temFundoTransparente(video) {
   } catch { return false; }
 }
 
-export function criarLoopAnimacao({ fig, base, especie, lado = 'a', forma = null, visual = 0 }) {
+export function criarLoopAnimacao({ fig, base, especie, lado = 'a', forma = null, visual = 0, brasinhaNormal = false }) {
   let vid = null, acaoAtual = null, ativo = false, tentouFallback = false, alfaDecodificado = null;
   const direcaoPadrao = lado === 'i' ? 'esquerda' : 'direita';
 
@@ -282,7 +299,7 @@ export function criarLoopAnimacao({ fig, base, especie, lado = 'a', forma = null
   }
 
   function definirAcao(acao = 'idle', direcao = direcaoPadrao, { fallbackEstatico = false } = {}) {
-    const res = resolverAnimacaoArena(especie, acao, direcao, forma, visual);
+    const res = resolverAnimacaoArena(especie, acao, direcao, forma, visual, { brasinhaNormal });
     if (!res) {
       // Uma ação ainda sem clipe aprovado volta à arte parada. Assim o
       // repouso não substitui a marcha, nem a marcha substitui o repouso.
@@ -337,6 +354,7 @@ export function criarLoopAnimacao({ fig, base, especie, lado = 'a', forma = null
     // Recorta o quadro do vídeo pela caixa medida do alfa, como a arena faz
     // com a arte parada: mesma altura de referência e pés na linha da sombra.
     const caixa = caixaDoClipe(res.url);
+    vid.style.translate = caixa?.ajusteChao || '';
     if (caixa) {
       vid.style.setProperty('object-view-box', caixa.inset);
       vid.style.setProperty('--proporcao-video', caixa.proporcao);
