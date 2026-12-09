@@ -188,8 +188,8 @@ test('fusão (N366): fusão por raça de dinossauros devolve espécies novas do 
   assert.ok(!quatro.some((m) => m.especie === r.onirico.especie));
 });
 
-test('Torre de Estrelas: 5 torres de 20 andares, T4 após cap. 1, T5 após cap. 8, limite diário de vitórias', () => {
-  assert.equal(TORRE_ESTRELAS_CATALOGO.length, 5);
+test('Torre de Estrelas: 6 torres de 20 andares, T4 após cap. 1, T5 e T6 após cap. 8, limite diário de vitórias', () => {
+  assert.equal(TORRE_ESTRELAS_CATALOGO.length, 6);
   assert.ok(TORRE_ESTRELAS_CATALOGO.every((t) => t.andares.length === 20));
   assert.ok(TORRE_ESTRELAS_CATALOGO[4].andares[0].nivel > TORRE_ESTRELAS_CATALOGO[0].andares[19].nivel);
   const s = novoSave();
@@ -293,4 +293,33 @@ test('N474: fusão solta o vínculo da Arma Única sem apagar a peça', () => {
   assert.equal(s.idle.armasUnicas.equipadas[itens[0].uid], undefined);
   assert.equal(s.idle.armasUnicas.equipadas[principal], 'outra');
   assert.deepEqual(s.idle.armasUnicas.possuidas, [arma]);
+});
+
+test('Torre T6: entrada tardia, drop no saldo T6 e botão de uso sem custo em ouro', () => {
+  const s = novoSave();
+  s.recompensas.gold = 0;
+  s.idle.equipe = [{ ...copia('Nebulimperatriz', 6, 100), estrelas: 5 }];
+  const alvo = s.idle.equipe[0].uid;
+  const agoraMs = 10 * 86_400_000;
+  assert.match(renderTorreEstrelas(s, { tesTier: 6 }), /data-tes-bloqueada="6"/);
+  assert.equal(iniciarAndarTorreEstrelas(s, 6, 1, { agoraMs }).ok, false);
+  s.idle.campanhaMini = { capitulosConcluidos: { 8: true } };
+  const antes = renderTorreEstrelas(s, { tesTier: 6 });
+  assert.match(antes, /data-tes-lutar="6:1"/);
+  assert.match(antes, new RegExp(`data-tes-estrela="${alvo}" disabled`));
+  const ini = iniciarAndarTorreEstrelas(s, 6, 1, { agoraMs });
+  assert.equal(ini.ok, true);
+  assert.equal(ini.andar.inimigos.length, 3);
+  const fim = concluirAndarTorreEstrelas(s, 6, 1, { venceu: true }, { agoraMs, batalhaId: ini.batalhaId, rng: () => 0.001 });
+  assert.equal(fim.premios.tier, 6);
+  assert.equal(fim.premios.fragmentosMiticos, 1);
+  assert.equal(fragmentosMiticosDe(s)[5], 0);
+  s.recompensas.gold = 0;
+  const depois = renderTorreEstrelas(s, { tesTier: 6, tesAndar: 1 });
+  assert.match(depois, /data-frag-mitico="6"[^>]*>✦ T6: <b>1/);
+  assert.match(depois, /6★ · 1 ✦<\/button>/);
+  assert.doesNotMatch(depois, new RegExp(`data-tes-estrela="${alvo}" disabled`));
+  assert.equal(evoluirEstrela(s, 0).para, 6);
+  assert.equal(fragmentosMiticosDe(s)[6], 0);
+  assert.equal(s.recompensas.gold, 0);
 });

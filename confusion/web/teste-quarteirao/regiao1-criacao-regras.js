@@ -91,13 +91,21 @@ export function uidsProtegidosCopiaT6(save) {
   return motivos;
 }
 
-export function preverSubirEstrela(equipe, idxPrincipal, idxsCopias = null, cfg = ESTRELAS_CFG, bloqueadas = new Map()) {
+export function preverSubirEstrela(equipe, idxPrincipal, idxsCopias = null, cfg = ESTRELAS_CFG, bloqueadas = new Map(), saldoFragmentosT6 = 0) {
   const principal = equipe?.[idxPrincipal];
   if (!principal) return { ok: false, motivo: 'Onírico principal não encontrado.' };
   const de = estrelasDaUnidade(principal, cfg);
   if (de >= cfg.max) return { ok: false, motivo: 'Estrelas já estão no máximo.' };
   const t6 = tierDe(principal) === 6;
-  const custo = t6 && de < cfg.inicioCopias ? 1 : custoCopiasEstrela(de, cfg);
+  if (t6 && de >= T6_INICIO_FRAGMENTOS) {
+    const custoT6 = custoEvoluirEstrelaT6(de);
+    if (!custoT6) return { ok: false, motivo: 'Estrelas já estão no máximo.' };
+    const saldo = Math.max(0, Math.floor(Number(saldoFragmentosT6) || 0));
+    const fragmentosT6 = custoT6.fragmentos;
+    return { ok: saldo >= fragmentosT6, de, para: custoT6.para, fragmentosT6, saldoFragmentosT6: saldo,
+      ...(saldo < fragmentosT6 ? { motivo: `Faltam Fragmentos Míticos T6 (${saldo}/${fragmentosT6}).` } : {}) };
+  }
+  const custo = t6 ? 1 : custoCopiasEstrela(de, cfg);
   if (custo === null) {
     return { ok: false, motivo: 'Custo de cópias além do 7º degrau ainda está em aberto.' };
   }
@@ -154,6 +162,15 @@ export function preverSubirEstrela(equipe, idxPrincipal, idxsCopias = null, cfg 
 // Sobe 1 estrela consumindo apenas as cópias selecionadas e preservando integralmente a unidade principal.
 export function subirEstrela(save, idxPrincipal, idxsCopias = null, cfg = ESTRELAS_CFG) {
   const equipe = save?.idle?.equipe;
+  const alvo = equipe?.[idxPrincipal];
+  if (alvo && tierDe(alvo) === 6 && estrelasDaUnidade(alvo, cfg) >= T6_INICIO_FRAGMENTOS &&
+      estrelasDaUnidade(alvo, cfg) < cfg.max) {
+    if (idxsCopias?.length) return { ok: false, motivo: 'Da 6ª estrela em diante, use somente Fragmentos Míticos T6.' };
+    const resultado = evoluirEstrela(save, idxPrincipal);
+    return resultado.ok
+      ? { ...resultado, unidade: alvo, consumidas: [], fragmentosT6: resultado.fragmentos }
+      : resultado;
+  }
   const prev = preverSubirEstrela(equipe, idxPrincipal, idxsCopias, cfg, uidsProtegidosCopiaT6(save));
   if (!prev.ok) return prev;
   const principal = normalizarUnidade(equipe[idxPrincipal]);
@@ -253,7 +270,7 @@ import { LINHAS, linhaDaEspecie, ELEMENTO_DA_ESPECIE, ARTE_DA_ESPECIE } from '..
 import { REINOS } from '../reinos.js';
 import { bonusAtributosDomadorMini, criarUnidade } from './regiao1-estrategia-regras.js';
 import { EFEITOS } from './regiao1-batalha-habilidades.js';
-import { tierDe, estrelasDe, formaEfetiva, faixaEstrela, bonusTier, bonusEstrelas, infoClasse, classeDaEspecie, velocidadeFichaOnirico } from './regiao1-progressao.js';
+import { tierDe, estrelasDe, formaEfetiva, faixaEstrela, bonusTier, bonusEstrelas, infoClasse, classeDaEspecie, velocidadeFichaOnirico, custoEvoluirEstrelaT6, evoluirEstrela, T6_INICIO_FRAGMENTOS } from './regiao1-progressao.js';
 import {
   FRAGMENTOS_SONHO_CFG,
   fragmentosSonhoDe,

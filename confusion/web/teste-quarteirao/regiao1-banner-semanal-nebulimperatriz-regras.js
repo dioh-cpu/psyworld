@@ -1,3 +1,4 @@
+import { registrarOrbesDaInvocacao } from './regiao1-orbes-banner.js';
 // Banner Semanal da Nebulimperatriz — regras de sorteio (lab, teste-quarteirao).
 // Um ticket semanal = 200💎. Destaque 1% (F5, tier 6), garantido em 200x.
 // O pity é um contador único em save.idle.exp.garantiaSemanalNebulimperatriz
@@ -223,7 +224,7 @@ export function sortearBannerSemanalNebulimperatriz(save, rng = Math.random, ago
 }
 
 // Invoca ×1 ou ×10 no banner semanal (gasta tickets semanais; grátis não vale aqui).
-export function invocarSemanalNebulimperatriz(save, qtd = 1, rng = Math.random, agoraMs = Date.now()) {
+export function invocarSemanalNebulimperatriz(save, qtd = 1, rng = Math.random, agoraMs = Date.now(), rngOrbe) {
   const n = qtd === 10 ? 10 : 1;
   // O saldo é lido antes de normalizar o estado: uma recusa não muda nada no save.
   const saldo = saldoTicketsBanner(save, 'semanal');
@@ -241,5 +242,6 @@ export function invocarSemanalNebulimperatriz(save, qtd = 1, rng = Math.random, 
   }
   const resultados = [];
   for (let i = 0; i < n; i++) resultados.push(sortearBannerSemanalNebulimperatriz(save, rng, agoraMs));
-  return { ok: true, qtd: resultados.length, resultados, resumo: resumoBannerSemanalNebulimperatriz(save) };
+  const orbesGanhos = registrarOrbesDaInvocacao(save, 'semanal', resultados, rngOrbe);
+  return { ok: true, qtd: resultados.length, resultados, orbesGanhos, resumo: resumoBannerSemanalNebulimperatriz(save) };
 }

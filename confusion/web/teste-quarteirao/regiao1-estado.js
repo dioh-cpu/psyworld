@@ -1,3 +1,4 @@
+import { normalizarOrbesBanner } from './regiao1-orbes-banner.js';
 import { validarNickRegiao1 } from './regiao1-nick.js';
 import { reconciliarCapitulosMini } from './regiao1-mini-capitulos.js';
 // Estado jogável, quests, rede de teleportes, progressão do trem e persistência da Região 1.
@@ -1108,6 +1109,7 @@ export function sanitizarIdleProgressao(idle) {
       out.exp = {};
     } else {
       const exp = { ...idle.exp };
+      if (Object.hasOwn(exp, 'orbesBanner')) exp.orbesBanner = normalizarOrbesBanner(exp.orbesBanner);
       if (isObj(idle.exp.ticketsPorBanner)) {
         exp.ticketsPorBanner = sanitizarMapaSeguro(idle.exp.ticketsPorBanner, 16, 'int');
       }

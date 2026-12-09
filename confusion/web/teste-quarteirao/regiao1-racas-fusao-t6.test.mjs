@@ -133,16 +133,43 @@ test('T6 não consome cópia equipada, em formação ou com UID da unidade princ
   assert.deepEqual(s,antes);
 });
 
-test('T6 mantém quantidade antiga de degraus definidos e bloqueia os sem custo', () => {
-  const s = saveCom(copia('Nebulimperatriz',6,'principal',6), copia('Nebulimperatriz',6,'uma'));
-  assert.equal(subirEstrela(s,0).ok,false);
-  s.idle.equipe.push(copia('Nebulimperatriz',6,'duas'));
-  assert.equal(subirEstrela(s,0).consumidas.length,2);
-  s.idle.equipe[0].estrelas=12;
-  assert.equal(subirEstrela(s,0).ok,false);
-  assert.equal(s.idle.equipe[0].estrelas,12);
-  const legado=saveCom(copia('Gotalume',4,'legado',1));
-  assert.equal(subirEstrela(legado,0).para,2);
+test('T6 usa a última cópia em 4★ → 5★ e a partir de 5★ consome somente fragmento T6', () => {
+  const s = saveCom(copia('Nebulimperatriz',6,'principal',4), copia('Nebulimperatriz',6,'ultima'));
+  s.recompensas.gold = 0;
+  s.idle.fragmentosMiticos = { 5: 99, 6: 0 };
+  assert.equal(evoluirEstrela(s,0).ok, false);
+  assert.equal(subirEstrela(s,0).para, 5);
+  assert.deepEqual(s.idle.equipe.map(m => m.uid), ['principal']);
+  s.idle.equipe.push(copia('Nebulimperatriz',6,'extra'));
+  assert.equal(subirEstrela(s,0).ok, false);
+  assert.equal(evoluirEstrela(s,0).ok, false);
+  assert.equal(s.idle.fragmentosMiticos[5], 99);
+  s.idle.fragmentosMiticos[6] = 1;
+  assert.match(subirEstrela(s,0,[1]).motivo, /somente Fragmentos Míticos T6/);
+  const up = subirEstrela(s,0);
+  assert.equal(up.para, 6);
+  assert.equal(up.fragmentosT6, 1);
+  assert.deepEqual(up.consumidas, []);
+  assert.deepEqual(s.idle.equipe.map(m => m.uid), ['principal','extra']);
+  assert.equal(s.idle.fragmentosMiticos[6], 0);
+  assert.equal(s.recompensas.gold, 0);
+  const legado = saveCom(copia('Gotalume',4,'legado',1));
+  assert.equal(subirEstrela(legado,0).para, 2);
+});
+
+test('T6 legado a 12★ usa a tabela até 30★ sem débito retroativo e sem exigir a Torre desbloqueada', () => {
+  const s = saveCom(copia('Nebulimperatriz',6,'principal',12));
+  s.recompensas.gold = 0;
+  // A fila de níveis já atingida continua intacta; o primeiro pagamento é 12→13.
+  const custoTotal = 6 * 3 + 6 * 5 + 6 * 8;
+  s.idle.fragmentosMiticos[6] = custoTotal;
+  assert.equal(subirEstrela(s,0).para, 13);
+  assert.equal(s.idle.fragmentosMiticos[6], custoTotal - 3);
+  for (let destino = 14; destino <= 30; destino++) assert.equal(evoluirEstrela(s,0).para, destino);
+  assert.equal(s.idle.fragmentosMiticos[6], 0);
+  assert.equal(s.recompensas.gold, 0);
+  assert.equal(subirEstrela(s,0).ok, false);
+  assert.equal(evoluirEstrela(s,0).ok, false);
 });
 
 const quatroDaFauna = (tier) => ['Sementil','Brasinha','Gotalume','Vaelith'].map((n,i) => copia(n,tier,`m${i}`));

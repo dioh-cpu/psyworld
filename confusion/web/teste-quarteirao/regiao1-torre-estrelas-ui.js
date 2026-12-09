@@ -13,7 +13,7 @@ import {
   chanceFragmentoTorreEstrelas,
 } from './regiao1-torre-estrelas-regras.js';
 import { FUSAO_CFG, temIngredientesFusao, fundir, planoFusao, motivoBloqueioIngrediente, categoriasFusao, categoriasEmComum } from './regiao1-fusao-regras.js';
-import { fragmentosMiticosDe, tierDe, estrelasDe, textoEstrelas, custoEvoluirEstrela, evoluirEstrela, corEstrela } from './regiao1-progressao.js';
+import { fragmentosMiticosDe, tierDe, estrelasDe, textoEstrelas, custoEvoluirEstrela, custoEvoluirEstrelaT6, T6_INICIO_FRAGMENTOS, evoluirEstrela, corEstrela } from './regiao1-progressao.js';
 import { ehShiny, rotuloMutacao, mutacaoDe, MUTACAO_CFG, NOME_MUTACAO, DESCRICAO_MUTACAO } from './regiao1-mutacao-regras.js';
 import { ARTE_DA_ESPECIE } from '../species.js';
 import { arteDoIndividuo } from './regiao1-halloween-dados.js';
@@ -39,11 +39,11 @@ const SELO_MUT = (m) => {
 
 function chipsFragmentos(save) {
   const f = fragmentosMiticosDe(save);
-  return [1, 2, 3, 4, 5].map((t) => `<span class="tag" data-frag-mitico="${t}" style="background:rgba(12,8,24,.82);color:#fff3e7">✦ T${t}: <b>${f[t]}</b></span>`).join(' ');
+  return TORRE_ESTRELAS_CATALOGO.map(({ tier: t }) => `<span class="tag" data-frag-mitico="${t}" style="background:rgba(12,8,24,.82);color:#fff3e7">✦ T${t}: <b>${f[t]}</b></span>`).join(' ');
 }
 
 export function renderTorreEstrelas(save, st) {
-  const tier = Math.max(1, Math.min(5, Number(st.tesTier) || 1));
+  const tier = Math.max(1, Math.min(TORRE_ESTRELAS_CATALOGO.length, Math.floor(Number(st.tesTier) || 1)));
   const torre = TORRE_ESTRELAS_CATALOGO[tier - 1];
   const est = torreEstrelasDe(save);
   const maior = Number(est.maiorAndar[tier]) || 0;
@@ -81,11 +81,13 @@ export function renderTorreEstrelas(save, st) {
   const doTier = (save?.idle?.equipe || []).filter((m) => m?.uid && tierDe(m) === tier)
     .sort((a, b) => estrelasDe(b) - estrelasDe(a) || (b.nivel || 1) - (a.nivel || 1));
   const linhas = doTier.length ? doTier.map((m) => {
-    const c = custoEvoluirEstrela(estrelasDe(m));
-    const pode = c && frags >= c.fragmentos && (save.recompensas?.gold || 0) >= c.gold;
+    const estrelas = estrelasDe(m);
+    const t6PorCopia = tier === 6 && estrelas < T6_INICIO_FRAGMENTOS;
+    const c = tier === 6 ? custoEvoluirEstrelaT6(estrelas) : custoEvoluirEstrela(estrelas);
+    const pode = c && frags >= c.fragmentos && (tier === 6 || (save.recompensas?.gold || 0) >= c.gold);
     return `<div class="tes-linha" style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:5px 0;border-top:1px solid rgba(243,194,122,.15);flex-wrap:wrap">
       <span><b>${esc(m.especie)}</b> Nv.${m.nivel || 1} · <span style="color:${corEstrela(estrelasDe(m))}">${esc(textoEstrelas(estrelasDe(m)))}</span>${SELO_MUT(m)}</span>
-      ${c ? `<button class="${pode ? 'btn-pri' : 'btn-sec'}" data-tes-estrela="${esc(m.uid)}" ${pode ? '' : 'disabled'} style="padding:4px 9px;font-size:11px">★ ${c.para}★ · ${c.fragmentos} ✦ + ${num(c.gold)}g</button>` : '<span class="tag">30★ máximo</span>'}
+      ${c ? `<button class="${pode ? 'btn-pri' : 'btn-sec'}" data-tes-estrela="${esc(m.uid)}" ${pode ? '' : 'disabled'} style="padding:4px 9px;font-size:11px">★ ${c.para}★ · ${c.fragmentos} ✦${c.gold ? ` + ${num(c.gold)}g` : ''}</button>` : t6PorCopia ? '<span class="tag">Até 5★: 1 cópia T6 da mesma espécie na Ficha</span>' : '<span class="tag">30★ máximo</span>'}
     </div>`;
   }).join('') : `<p class="mut" style="margin:4px 0 0;font-size:12px">Você não tem Oníricos T${tier}.</p>`;
 
@@ -93,12 +95,12 @@ export function renderTorreEstrelas(save, st) {
       <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center">
         <b style="color:#fde68a">⭐ Torre de Estrelas</b><span style="display:flex;gap:4px;flex-wrap:wrap">${chipsFragmentos(save)}</span>
       </div>
-      <p style="margin:6px 0;font-size:12px">T1 a T5 podem usar Fragmentos Míticos do próprio tier. T6 usa cópias T6 da mesma espécie na Ficha. Cada torre tem ${TORRE_ESTRELAS_CFG.andares} andares. Você pode registrar até ${TORRE_ESTRELAS_CFG.tentativasPorDia} vitórias por dia por tier.</p>
+      <p style="margin:6px 0;font-size:12px">T1 a T5 podem usar Fragmentos Míticos do próprio tier. T6 usa uma cópia T6 da mesma espécie por estrela até 5★, na Ficha. Da 6ª à 30ª estrela, usa só Fragmentos Míticos T6. Cada torre tem ${TORRE_ESTRELAS_CFG.andares} andares. Você pode registrar até ${TORRE_ESTRELAS_CFG.tentativasPorDia} vitórias por dia por tier.</p>
       <div style="display:flex;gap:6px;flex-wrap:wrap">${abasTier}</div>
       ${corpoTorre}
     </div>
     <div style="${CAIXA}" class="tes-estrelas">
-      <b style="color:#fde68a">★ Subir estrelas · Oníricos T${tier}</b> <span class="tag">✦ T${tier}: ${frags} · ${num(save.recompensas?.gold)}g</span>
+      <b style="color:#fde68a">★ Subir estrelas · Oníricos T${tier}</b> <span class="tag">✦ T${tier}: ${frags}${tier !== 6 ? ` · ${num(save.recompensas?.gold)}g` : ''}</span>
       ${linhas}
     </div>`;
 }

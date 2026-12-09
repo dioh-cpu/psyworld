@@ -39,6 +39,7 @@ export function renderVitrineSemanal({ destaque, arteUrl, progresso, chanceDesta
         <dl class="sem-chances">
           <div><dt>Chance do destaque</dt><dd>${esc(chanceDestaque)}%</dd></div>
           <div><dt>Ovo brilhante</dt><dd>${esc(chanceOvoBrilhante)}%</dd></div>
+          <div><dt>Orbe Semanal · bônus</dt><dd>1% por invocação</dd></div>
         </dl>
         <button type="button" class="btn-sec" data-inv-chances-semanal="1" aria-pressed="${mostrarChances}">${mostrarChances ? 'Ocultar chances' : 'Chances'}</button>
         ${tabelaChances}

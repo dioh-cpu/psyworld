@@ -70,12 +70,13 @@ test('N13: proteção de cópias vale para todos os tiers — formação, relíq
 });
 
 test('N13 (T6): cópia com Arma Única é protegida mesmo com principal T6 (r133)', () => {
-  const t6 = (uid, extra = {}) => ({ uid, especie: 'Ignaraz', nivel: 50, tier: 6, raridade: 6, estrelas: 5, ...extra });
+  const t6 = (uid, extra = {}) => ({ uid, especie: 'Ignaraz', nivel: 50, tier: 6, raridade: 6, estrelas: 4, ...extra });
   const s = saveCom(
     [t6('main'), t6('c1'), t6('livre')],
     { armasUnicas: { equipadas: { c1: 'ignaraz' } } },
   );
   assert.equal(uidsProtegidosCopiaT6(s).get('c1'), 'A cópia tem uma Arma Única equipada.');
+  assert.match(subirEstrela(s, 0, [1]).motivo, /Arma Única equipada/);
   const r = subirEstrela(s, 0);
   assert.equal(r.ok, true);
   assert.deepEqual(r.consumidas.map((c) => c.uid), ['livre']);
