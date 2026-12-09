@@ -286,10 +286,11 @@ test('os ovos do Semanal mantêm tier e Shiny da concessão à Incubadora e à r
     assert.equal(ovo.tier, esperado);
     if (legado) delete ovo.tier;
     s = recarga(s);
-    // N255 — ovo legado (salvo antes do carimbo de tier) não tem de onde
-    // recuperar o tier e segue no fallback 2 de tierDoOvo; o ovo novo
-    // mantém o tier do pool da concessão ao nascimento.
-    const esperadoAposRecarga = (legado && !exemplo.destaque) ? 2 : esperado;
+    // N71 — ovo legado (salvo antes do carimbo de tier) agora recupera o tier
+    // da espécie pela derivação de tierDoOvo; para a espécie sorteada aqui
+    // (Prismaço, atual de linha dos reinos) o derivado é 3, igual ao tier do
+    // pool — o ovo novo mantém o tier do pool da concessão ao nascimento.
+    const esperadoAposRecarga = esperado;
     assert.equal(tierDoOvo(s.idle.mochila.ovos[0]), esperadoAposRecarga);
     assert.equal(incubarOvo(s, 0, 20, rngFixo(0.5)).naHora, true);
     s = recarga(s);

@@ -907,6 +907,14 @@ export function chocarOvo(save, ovo, rng = Math.random) {
   if (ovo.origem === 'reproducao') aplicarMutacao(novo, { mutacao: mutacaoDe(ovo), shiny: ovo.shiny === true });
   else if (ehOvoBrilhanteCombate(ovo) || ehOvoBrilhanteSemanal(ovo)) aplicarMutacao(novo, { shiny: true });
   else aplicarMutacao(novo, rolarMutacao('ovo', rng));
+  // N23 — toda unidade precisa nascer com uid (formação e relíquias buscam
+  // por uid). Contador monotônico no save + índice na equipe: único por save,
+  // sem consumir o rng do nascimento. Vale para os dois ramos (o uid de
+  // abrirOvoPasse, quando existe, é substituído pelo do contador).
+  {
+    const n = (idle.nascimentos = (Math.max(0, Math.floor(Number(idle.nascimentos) || 0)) + 1));
+    novo.uid = `ovo${n}_${idle.equipe.length}`;
+  }
   idle.equipe.push(novo);
   registrarCodexEspecie(idle, novo.especie, { captura: true });
   avancarDiaria(idle, 'ovos', 1);
@@ -943,7 +951,8 @@ export function resgatarLojaVoto(save, item) {
   if (!custo || saldo < custo) return { ok: false, motivo: 'Vote Cash insuficiente.' };
   idle.votos.voteCash = saldo - custo;
   if (item === 'diamantes') save.recompensas.diamantes += 40;
-  if (item === 'ovo_evento') mochilaOvosIdle(idle).push({ especie: 'Solarin', forma: 'abencoada', obtidoEm: Date.now() });
+  // N101 — Solarin é T5 (espécie T5 do tema astral, PASSE_CFG.temas): o ovo vendido carrega o tier.
+  if (item === 'ovo_evento') mochilaOvosIdle(idle).push({ especie: 'Solarin', tier: 5, forma: 'abencoada', obtidoEm: Date.now() });
   return { ok: true };
 }
 

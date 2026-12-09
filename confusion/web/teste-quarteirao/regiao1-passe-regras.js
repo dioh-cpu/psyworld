@@ -190,6 +190,9 @@ export function abrirOvoPasse(ovo, rng = Math.random, cfg = PASSE_CFG) {
     forma: ovo?.forma || 'abencoada',
     temporada: ovo?.temporada || null,
     tema: ovo?.tema || tema.id,
+    // N23 — rede de segurança: o ovo do Passe nunca devolve unidade sem uid
+    // (no fluxo real, chocarOvo carimba o uid do contador do save por cima).
+    uid: `ovoPasse_${Date.now().toString(36)}_${Math.floor(Math.random() * 1296).toString(36)}`,
   };
 }
 
