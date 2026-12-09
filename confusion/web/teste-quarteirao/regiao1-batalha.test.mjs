@@ -361,3 +361,19 @@ test('som de impacto T6 usa todas as notas de T5 em vez de interromper o acorde'
     else globalThis.window = original;
   }
 });
+
+test('a velocidade ainda alterna 1×/2×/3× se o navegador recusa escrita', async () => {
+  const antes = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  try {
+    Object.defineProperty(globalThis, 'localStorage', { configurable:true, value:{
+      getItem: () => '1',
+      setItem() { throw new Error('Armazenamento de fixture indisponível'); },
+    } });
+    const { pref, proximaVelocidade } = await import('./regiao1-sfx.js?velocidade-sem-gravacao');
+    assert.equal(pref.velocidade, 1);
+    assert.deepEqual([proximaVelocidade(), proximaVelocidade(), proximaVelocidade()], [2,3,1]);
+  } finally {
+    if (antes) Object.defineProperty(globalThis, 'localStorage', antes);
+    else delete globalThis.localStorage;
+  }
+});

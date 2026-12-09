@@ -2,9 +2,10 @@
 // Preferências por aparelho (localStorage, com try/catch): volume 0–1, reduzir movimento (segue o sistema por padrão) e pular revelações.
 const CH = { volume: 'cw_fx_volume', reduzir: 'cw_fx_reduzir', pular: 'cw_fx_pular', velocidade: 'cw_batalha_vel' };
 const ler = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } };
-const gravar = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* sem armazenamento */ } };
+const gravar = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } };
 const sistemaReduz = () => typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+let velocidadeSessao = null;
 export const pref = {
   get volume() { return Math.max(0, Math.min(1, Number(ler(CH.volume, 0.6)) || 0)); },
   set volume(v) { gravar(CH.volume, Math.max(0, Math.min(1, v))); },
@@ -12,8 +13,8 @@ export const pref = {
   set reduzir(v) { gravar(CH.reduzir, Boolean(v)); },
   get pular() { return Boolean(ler(CH.pular, false)); },
   // Velocidade das batalhas na arena compartilhada (×1, ×2, ×3): só muda ritmo e duração das animações
-  get velocidade() { const v = Number(ler(CH.velocidade, 1)); return v === 2 || v === 3 ? v : 1; },
-  set velocidade(v) { gravar(CH.velocidade, v === 2 || v === 3 ? v : 1); },
+  get velocidade() { const v = velocidadeSessao ?? Number(ler(CH.velocidade, 1)); return v === 2 || v === 3 ? v : 1; },
+  set velocidade(v) { const nova = v === 2 || v === 3 ? v : 1; velocidadeSessao = gravar(CH.velocidade, nova) ? null : nova; },
   set pular(v) { gravar(CH.pular, Boolean(v)); },
 };
 // Ciclo do botão de volume: 60% → 30% → mudo → 60%

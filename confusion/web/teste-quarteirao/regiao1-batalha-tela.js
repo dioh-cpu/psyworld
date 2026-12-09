@@ -1170,8 +1170,29 @@ export function criarTelaBatalha({ getSaveAtivo, aoReceberXpFuga } = {}) {
     const acao = b.fim ? 'Ver resultado' : 'Abrir';
     if (abrir.textContent !== acao) abrir.textContent = acao;
   }
-  function minimizar() { if (!b) return; if (hunt()) { if (!emFundoAntes) gravarHunt({ forcar: true }); emFundoAntes = true; } minimizada = true; el.style.display = 'none'; desenharInd(); agendar(200); }
-  function restaurar() { if (!b) return; avancarFundo(); if (!b || hunt()?.pendente) { if (b) { restauracaoHuntPendente = true; agendar(16); } return; } restauracaoHuntPendente = false; emFundoAntes = false; minimizada = false; el.style.display = 'block'; arena = criarArena(el, { artes: cfg.artes }); arena.montar(b); render(); if (b.fim) { terminar(); return; } desenharInd(); agendar(300); }
+  function minimizar(moverFoco = false) {
+    if (!b) return;
+    if (hunt()) { if (!emFundoAntes) gravarHunt({ forcar: true }); emFundoAntes = true; }
+    minimizada = true; el.style.display = 'none'; desenharInd();
+    if (moverFoco) ind.querySelector('[data-ind-abrir]')?.focus({ preventScroll: true });
+    agendar(200);
+  }
+  function restaurar() {
+    if (!b) return;
+    const moverFoco = document.activeElement === ind.querySelector('[data-ind-abrir]');
+    avancarFundo();
+    if (!b || hunt()?.pendente) { if (b) { restauracaoHuntPendente = true; agendar(16); } return; }
+    restauracaoHuntPendente = false; emFundoAntes = false; minimizada = false;
+    el.style.display = 'block'; arena = criarArena(el, { artes: cfg.artes }); arena.montar(b); render();
+    desenharInd();
+    if (b.fim) {
+      terminar();
+      if (moverFoco) el.querySelector('[data-continuar]')?.focus({ preventScroll: true });
+      return;
+    }
+    if (moverFoco) el.querySelector('[data-min]')?.focus({ preventScroll: true });
+    agendar(300);
+  }
   ind.addEventListener('click', (e) => { if (e.target.closest('[data-ind-abrir]')) restaurar(); });
   function agendar(delay) { clearTimeout(timer); timer = setTimeout(passo, delay); }
   function passo() {
@@ -1353,7 +1374,7 @@ export function criarTelaBatalha({ getSaveAtivo, aoReceberXpFuga } = {}) {
   function encerrarSilencioso() { clearTimeout(timer); minimizada = false; ind.style.display = 'none'; el.style.display = 'none'; el._observarFaixasArena?.disconnect(); el.innerHTML = ''; liberarVideosBatalha(); b = null; }
   el.addEventListener('click', (e) => {
     const t = e.target.closest('button'); if (!t || !b) return;
-    if (t.dataset.min) { minimizar(); return; }
+    if (t.dataset.min) { minimizar(document.activeElement === t); return; }
     if (cfg.onBotao && cfg.onBotao(t.dataset, { render, b })) return;
     if (t.dataset.habAuto !== undefined && b.campanhaMini && !b.fim) {
       const aliado = b.aliados.find(a => a.id === t.dataset.habUn && a.hp > 0);

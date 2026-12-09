@@ -23,6 +23,7 @@ import {
   salvarPredefinicaoReliquias,
   aplicarPredefinicaoReliquias,
   armasUnicasDe,
+  ARMAS_UNICAS_CFG,
   armaUnicaDaLinhagem,
   criarArmaUnica,
   linhagemTemNivel100,
@@ -224,7 +225,10 @@ export function abrirForjaReforco(id, { save, salvar, render, getSave, uid = nul
 }
 
 export function limparFiltrosBolsaReliquias(st, { abrirGeral = false } = {}) {
-  if (abrirGeral) st.contextoEquipe = false;
+  if (abrirGeral) {
+    st.contextoEquipe = false;
+    delete st.avisoArma;
+  }
   Object.assign(st, { parte:null, raridade:null, elemento:'todos', limite:0, focoReforco:null });
 }
 
@@ -303,15 +307,28 @@ export function renderizarPainelReliquias(save, aba, st, { tutorialHtml = '', ar
     const frags = armaKey ? (armas.fragmentos?.[armaKey] || 0) : 0;
     const gratisNv100 = armaKey ? linhagemTemNivel100(save, membro.especie) : false;
     const armaEquipada = armas.equipadas?.[membro.uid] === armaKey;
+    const outroDono = Object.entries(armas.equipadas || {})
+      .find(([uid, linhagem]) => uid !== membro.uid && linhagem === armaKey)?.[0];
+    const colecaoComBanco = [...col, ...(Array.isArray(save.idle.banco) ? save.idle.banco : [])];
+    const nomeOutroDono = colecaoComBanco.find(m => m?.uid === outroDono)?.especie || 'outro Onírico';
+    const nivelArma = Number(armaPos?.reforco) || 0;
+    const custoCriacao = ARMAS_UNICAS_CFG.fragmentosCriacao;
+    const maximo = nivelArma >= ARMAS_UNICAS_CFG.maxReforco;
+    const custoProximo = nivelArma + 1;
+    const falta = Math.max(0, custoProximo - frags);
+    const statusReforco = maximo ? `Reforço máximo (+${ARMAS_UNICAS_CFG.maxReforco}).`
+      : `Próximo reforço +${custoProximo}: ${custoProximo} ${custoProximo === 1 ? 'fragmento' : 'fragmentos'}.${falta ? ` Faltam ${falta} ${falta === 1 ? 'fragmento' : 'fragmentos'}.` : ''}`;
     armaHtml = armaDef ? `<div style="margin-top:8px;padding:8px 10px;border-radius:10px;background:linear-gradient(135deg,rgba(44,24,62,.88),rgba(16,10,28,.95));border:1.5px solid ${armaEquipada ? '#fde047' : 'rgba(243,194,122,.38)'};display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:11.5px">
       <div>
         <b style="color:#fde68a">⚔️ Arma Única (5º espaço exclusivo):</b> <b style="color:#fff3e7">${esc(armaDef.nome)}</b> ${armaPos ? `<span class="tag">+${armaPos.reforco || 0}</span>` : '<span style="color:#f1e7dd">(não forjada)</span>'}
-        <div style="font-size:11px;color:#f1e7dd;margin-top:2px">Fragmentos: <b style="color:#fff3e7">${frags}/10</b> · Obtidos nas Torres Únicas</div>
+        <div style="font-size:11px;color:#f1e7dd;margin-top:2px">Fragmentos: <b style="color:#fff3e7">${frags}${armaPos ? '' : `/${custoCriacao}`}</b> · Obtidos nas Torres Únicas</div>
+        ${armaPos ? `<div id="rel-arma-reforco-status">${esc(statusReforco)}</div>` : ''}
+        ${armaPos && !armaEquipada && outroDono ? `<div>Equipada em ${esc(nomeOutroDono)}.</div>` : ''}
       </div>
       <div style="display:flex;gap:5px;flex-wrap:wrap">
-        ${!armaPos ? `<button class="btn-pri" data-rel-criar-arma="${esc(membro.especie)}" ${frags >= 10 || gratisNv100 ? '' : 'disabled'}>${gratisNv100 ? '🔨 Forjar (grátis · Nv.100)' : '🔨 Forjar (10 frags)'}</button>` : `
-          <button class="btn-sec" data-rel-ref-arma="${esc(membro.especie)}">⬆️ Reforçar</button>
-          <button class="btn-pri" data-rel-eq-arma="${esc(membro.uid)}:${esc(membro.especie)}" ${armaEquipada ? 'disabled' : ''}>${armaEquipada ? '✓ Equipada' : 'Equipar Arma'}</button>
+        ${!armaPos ? `<button class="btn-pri" data-rel-criar-arma="${esc(membro.especie)}" ${frags >= custoCriacao || gratisNv100 ? '' : 'disabled'}>${gratisNv100 ? '🔨 Forjar (grátis · Nv.100)' : `🔨 Forjar (${custoCriacao} frags)`}</button>` : `
+          <button class="btn-sec" data-rel-ref-arma="${esc(membro.especie)}" aria-describedby="rel-arma-reforco-status" ${maximo || falta ? 'disabled' : ''}>⬆️ Reforçar</button>
+          <button class="btn-pri" data-rel-eq-arma="${esc(membro.uid)}:${esc(membro.especie)}" ${armaEquipada ? 'disabled' : ''}>${armaEquipada ? '✓ Equipada' : outroDono ? 'Transferir arma' : 'Equipar Arma'}</button>
         `}
       </div>
     </div>` : '';
@@ -562,6 +579,7 @@ export function renderizarPainelReliquias(save, aba, st, { tutorialHtml = '', ar
       </section>
       <div class="rel-alvo-kit" aria-label="Habilidades">${habilidades}</div>
       ${conjuntoDetalhes}
+      ${st.avisoArma?.uid === membro.uid && armas.equipadas[membro.uid] ? `<p data-rel-arma-aviso role="status" tabindex="-1" style="color:#a7f3d0">${esc(st.avisoArma.texto)}</p>` : ''}
       <details class="rel-opcoes"><summary>Mais opções</summary><button class="btn-sec" data-rel-preset-save="${esc(membro.uid)}">Salvar conjunto</button>
       <button class="btn-sec" data-rel-preset-load="${esc(membro.uid)}">Aplicar conjunto</button>${armaHtml}</details></aside>
       <section class="rel-picker" aria-label="Bolsa de Relíquias"><div class="rel-picker-head"><div><span class="rel-kicker">Inventário</span><h3>Bolsa de Relíquias</h3><p>Escolha ${st.parte ? `uma peça de <b>${esc(PARTES_RELIQUIA[st.parte]?.nome || st.parte)}</b>` : 'uma relíquia'} para <b>${esc(membro.especie)}</b> · ${rel.bolsa.length}/${rel.capacidade} peças</p></div><div class="rel-picker-acoes">${botaoInvocar}${botaoForja}${botaoCapacidade}${botaoFerramentas}</div></div>
@@ -601,6 +619,7 @@ export function tratarCliqueReliquias(d, { save, salvar, mostrarToast, render, s
   if (d.relToggleFontes) { st.fontesAberto = !st.fontesAberto; render(); return true; }
   if (d.relUid) {
     if (!(save?.idle?.equipe || []).some((m) => m.uid === d.relUid)) return true;
+    if (st.uid !== d.relUid) delete st.avisoArma;
     st.uid = d.relUid;
     st.focoReforco = null;
     // O atalho nasce numa peça visível da Bolsa geral. Preservar seus
@@ -727,7 +746,17 @@ export function tratarCliqueReliquias(d, { save, salvar, mostrarToast, render, s
   if (d.relEqArma) {
     const [uid, esp] = d.relEqArma.split(':');
     const r = equiparArmaUnica(save, uid, esp);
-    if (r.ok) { salvar(); mostrarToast('⚔️ Arma Única equipada!'); render(); }
+    if (r.ok) {
+      salvar();
+      const antes = r.desequipadaDe && [...(save.idle.equipe || []), ...(Array.isArray(save.idle.banco) ? save.idle.banco : [])]
+        .find(m => m?.uid === r.desequipadaDe);
+      const texto = r.desequipadaDe ? `⚔️ Arma Única transferida de ${antes?.especie || 'outro Onírico'}.` : '⚔️ Arma Única equipada!';
+      st.avisoArma = { uid, texto };
+      mostrarToast(texto);
+      const modal = origem?.closest('#modal-exp');
+      render();
+      modal?.querySelector('[data-rel-arma-aviso]')?.focus();
+    }
     else mostrarToast(r.motivo || 'Não foi possível equipar.');
     return true;
   }
