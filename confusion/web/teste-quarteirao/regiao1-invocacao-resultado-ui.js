@@ -8,6 +8,8 @@ import { corMolduraDoTier, molduraUnicaDoTier } from './regiao1-molduras-tier.js
 import { attrsBrilhante } from './regiao1-brilhante.js';
 
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+export const totalDiamantesCodex = (lote = []) =>
+  lote.reduce((total, item) => total + Math.max(0, Number(item?.codexDiamantes) || 0), 0);
 const fmt = (valor) => Number(valor || 0).toLocaleString('pt-BR');
 
 const CSS = `
@@ -105,5 +107,7 @@ export function renderResultadoPermanente({ save, lote, ativo, arteCarta, arteIn
           <b>${ehBrilhanteRevelado(r) ? '✨ ' : ''}${esc(nome)}${ehBrilhanteRevelado(r) ? ' · Shiny' : ''}</b><span class="inv-lote-meta">T${tier} · ${esc(raridadeRotulo(tier))}<br>${esc(classe.nome)} · Ver ficha</span>
         </button></li>`;
       }).join('')}</ol>`;
-  return `<style>${CSS}</style><section class="inv-lote" aria-labelledby="inv-lote-titulo">${conteudo}</section>`;
+  const diamantes = totalDiamantesCodex(lote);
+  const recibo = !carta && diamantes > 0 ? `<p class="inv-lote-codex">💎 +${fmt(diamantes)} diamantes do Códex</p>` : '';
+  return `<style>${CSS}</style><section class="inv-lote" aria-labelledby="inv-lote-titulo">${recibo}${conteudo}</section>`;
 }

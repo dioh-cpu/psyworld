@@ -223,6 +223,14 @@ export function consumirReinicioTesteLocal(armazenamento) {
   return true;
 }
 
+export function motivoFalhaEnvioSave(status) {
+  if (status === 413) return 'O save está grande demais para sincronizar.';
+  if (status === 401 || status === 403) return 'Sua sessão não permite sincronizar. Entre novamente.';
+  if (status === 400 || status === 422) return 'A nuvem não aceitou este save.';
+  return 'Não foi possível sincronizar o save com a nuvem.';
+}
+const AVISO_SYNC_PENDENTE = 'cw-aviso-sync';
+
 // ---------- interface ----------
 export function iniciarConta({ getSave, salvar, mostrarToast, chaveSave, resetarSave, serializar }) {
   const teste = modoTesteLocalRegiao1(location.href);
@@ -706,6 +714,7 @@ export function iniciarConta({ getSave, salvar, mostrarToast, chaveSave, resetar
       if (geracao === geracaoEntrada) sincronizando = false;
     }
   }
+  let ultimoAvisoSync = '';
   async function enviar(forcar = false) {
     const uid = A.user()?.id;
     if (!uid || saindo) return false;
@@ -717,17 +726,31 @@ export function iniciarConta({ getSave, salvar, mostrarToast, chaveSave, resetar
     const registrarEnvio = (r) => {
       if (!contaAtual()) return false;
       versao = r.version; ultimoEnviado = txt;
+      ultimoAvisoSync = '';
+      try { sessionStorage.removeItem(AVISO_SYNC_PENDENTE); } catch {}
       return true;
     };
     try { return registrarEnvio(await A.push(doc, versao)); }
     catch (e) {
-      if (e.status === 409 && contaAtual()) {
+      if (!contaAtual()) return false;
+      const codigo = Number(e?.status) || 0;
+      if (codigo === 409) {
         try {
           const r = await A.pull();
           if (!contaAtual()) return false;
           versao = r.version || 0;
           return registrarEnvio(await A.push(doc, versao));
         } catch {}
+      } else {
+        const motivo = motivoFalhaEnvioSave(codigo);
+        const chave = uid + ':' + codigo;
+        if (chave !== ultimoAvisoSync) {
+          ultimoAvisoSync = chave;
+          if (gate.classList.contains('vis')) {
+            try { sessionStorage.setItem(AVISO_SYNC_PENDENTE, JSON.stringify({ uid, codigo })); } catch {}
+            msg(motivo);
+          } else mostrarToast?.(motivo, 6000);
+        }
       }
       return false;
     }
@@ -830,6 +853,18 @@ export function iniciarConta({ getSave, salvar, mostrarToast, chaveSave, resetar
       if (consumirToastBonusBoasVindas(typeof sessionStorage !== 'undefined' ? sessionStorage : null)) {
         setTimeout(() => mostrarToast?.(MENSAGEM_BONUS_BOAS_VINDAS, 6000), 250);
       }
+      try {
+        const aviso = JSON.parse(sessionStorage.getItem(AVISO_SYNC_PENDENTE) || 'null');
+        sessionStorage.removeItem(AVISO_SYNC_PENDENTE);
+        if (u && aviso?.uid === u.id) {
+          ultimoAvisoSync = u.id + ':' + aviso.codigo;
+          setTimeout(() => {
+            if (A.user()?.id === aviso.uid && ultimoAvisoSync === aviso.uid + ':' + aviso.codigo) {
+              mostrarToast?.(motivoFalhaEnvioSave(aviso.codigo), 6000);
+            }
+          }, 400);
+        }
+      } catch {}
       abrirRefugioPrimeiro();
       return;
     }

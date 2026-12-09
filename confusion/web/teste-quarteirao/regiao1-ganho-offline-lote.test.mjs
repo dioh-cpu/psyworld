@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { criarEstadoInicial } from './regiao1-estado.js';
 import { garantirEstadoIdle, calcularGanhoOffline } from './regiao1-idle.js';
-import { devePularGanhoOffline } from './regiao1-ui-idle.js';
+import { acumularAvisoAfk, textoAvisoAfk, devePularGanhoOffline } from './regiao1-ui-idle.js';
 
 // Lote ganho offline: N22 (parcial — ouro), N47, N191, N248, N290.
 // N198 foi excluído do lote (decisão de design: qual capítulo conta).
@@ -112,4 +112,12 @@ test('N191: sessão de Hunt corrompida NÃO apaga o ganho offline (retomar volta
   });
   assert.equal(hunts2.retomar(), false);
   assert.equal(idle2.ultimoTickMs, ultimoTickAntes);
+});
+
+test('N242: aviso soma apenas os drops efetivamente coletados', () => {
+  const res = { gold: 8, abates: 2, ovos: 1, doces: 3, fragmentosSonho: { totalDropado: 2 }, xpPasseGanho: 1 };
+  const avisos = acumularAvisoAfk(acumularAvisoAfk(null, res), res);
+  acumularAvisoAfk(avisos, { ...res, jaPago: true });
+  assert.match(textoAvisoAfk(avisos), /\+2 ovos · \+6 doces · \+4 Fragmentos de Sonho · \+2 XP Passe/);
+  assert.doesNotMatch(textoAvisoAfk(acumularAvisoAfk(null, { gold: 2, abates: 1 })), /ovos|doces|Fragmentos|XP Passe/);
 });

@@ -701,3 +701,10 @@ test('N195: painel de Marcos mostra o botão Diário Região 1 com a campanha de
   const html = renderizarPainelMissoes(s, 0);
   assert.match(html, /data-mis-abrir="diario"/);
 });
+
+test('N497: nove cabeçalhos dos Marcos acompanham as categorias do catálogo', () => {
+  const html = renderizarPainelMissoes(novoSave(), 0);
+  const titulos = [...html.matchAll(/<section class="mis-categoria"><h4>([^<]+)<\/h4>/gu)].map(m => m[1]);
+  assert.deepEqual(titulos, ['🗺️ Campanha', '🏰 Calabouços', '🗼 Torres', '✨ Oníricos',
+    '💎 Relíquias', '⚔️ Armas Únicas', '📚 Coleção', '🤝 Social', '🎟️ Invocações']);
+});

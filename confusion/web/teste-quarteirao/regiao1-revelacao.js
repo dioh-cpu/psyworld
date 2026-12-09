@@ -258,7 +258,7 @@ export function revelarInvocacao({ edicao = 'padrao', titulo, cartas = [], revel
       const c = e.target.closest('.rv-carta'); if (!c || ocupado || c.classList.contains('aberta')) return;
       ocupado = true; await virar(P, c, cartas[c.dataset.i], edicao, Number(c.dataset.i)); ocupado = false; atualizar();
     });
-    if (pref.pular) els.forEach((x, i) => abrirSemEfeito(x, cartas[i], P, i, false));
+    if (pref.pular && !tutorial) els.forEach((x, i) => abrirSemEfeito(x, cartas[i], P, i, false));
     atualizar();
     ajustarGrade();
     resize.observe(P.mesa, { box: 'border-box' });

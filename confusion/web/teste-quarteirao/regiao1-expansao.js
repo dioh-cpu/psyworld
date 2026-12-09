@@ -47,7 +47,7 @@ import { consultarEvolucaoForma } from './regiao1-regras-sonho.js';
 import { conectarAvisosParalelas, renderizarPainelMissoes, tratarCliqueMissoes } from './regiao1-missoes-ui.js';
 import { CSS_MISSOES_NORMAIS, renderizarMissoesNormais, planoMissoesNormais } from './regiao1-missoes-normais-ui.js';
 import { renderizarPainelTorres, tratarCliqueTorres } from './regiao1-torres-ui.js';
-import { renderResultadoPermanente } from './regiao1-invocacao-resultado-ui.js';
+import { renderResultadoPermanente, totalDiamantesCodex } from './regiao1-invocacao-resultado-ui.js';
 import { renderizarPainelCalaboucos, tratarCliqueCalaboucos } from './regiao1-calaboucos-ui.js';
 import { abrirForjaReforco, htmlIconeSlotReliquia, limparFiltrosBolsaReliquias, renderizarPainelReliquias, tratarCliqueReliquias } from './regiao1-reliquias-ui.js';
 import { resumoDomadorAtivoHtml, renderizarPainelDomadores, tratarCliqueDomadores } from './regiao1-domadores-ui.js';
@@ -2084,6 +2084,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     }
     $('#exp-abas').innerHTML = P.abas.length > 1 ? P.abas.map((a, i) => `<button class="btn-sec" role="tab" aria-selected="${i === aba}" data-aba="${i}">${esc(a)}</button>`).join('') : '';
     const tid = tutDaAba(painel, aba); const vis = tid && TUTS[tid];
+    $('#exp-fechar').hidden = !CAMPANHA_PRINCIPAL_ATIVA && painel === 'descanso';
     $('#exp-rever').hidden = ehCena || !(vis && exp().tut[tid] && revendo !== tid); $('#exp-rever').dataset.tut = tid || '';
     const etapaTutorial = etapaTutorialInterativo(save());
     let h = tid && !(painel === 'oniricos' && etapaTutorial === 'invocacao_11') ? cartaoTut(tid) : '';
@@ -2623,7 +2624,9 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
           const ativo = Number.isInteger(fichaIndice) ? r.resultados[fichaIndice]?.uid || null : null;
           resultadosPermanente.set(contaInvocada, { lote: r.resultados, ativo });
           if (premio && etapaTutorialInterativo(save()) === 'pocao') {
-            mostrarToast('Você recebeu os 10 Oníricos! Agora use a poção de XP da primeira vitória.');
+            const diamantes = totalDiamantesCodex(r.resultados);
+            const recibo = diamantes > 0 ? ` 💎 +${diamantes.toLocaleString('pt-BR')} diamantes do Códex.` : '';
+            mostrarToast(`Você recebeu os 10 Oníricos!${recibo} Agora use a poção de XP da primeira vitória.`);
             abrir('equipe', 0, origem);
           } else {
             render();

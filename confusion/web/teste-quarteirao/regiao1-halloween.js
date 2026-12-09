@@ -300,12 +300,13 @@ export function iniciarHalloween({ getSave, salvar, mostrarToast, abrirModal, fe
     let s = `<section class="hw-galeria-pintada" aria-label="Torre de Halloween">${topo}<div class="hw-torre-painel"><div class="hw-lado"><div class="bl"><p>Quatro dificuldades de 100 andares. A primeira vitória em cada múltiplo de 10 dá <b>3 Tickets de Halloween</b> (30 por dificuldade, 120 no total). Vencer o andar 100 libera a próxima dificuldade.</p><div class="ln">${TORRE.dificuldades.map((d, k) => `<button class="${dif === k + 1 ? 'btn-pri' : 'btn-sec'}" data-dif="${k + 1}" ${k + 1 <= t.liberada ? '' : 'disabled'}>${k + 1 <= t.liberada ? '' : '🔒 '}Dificuldade ${k + 1} (nv. ${d.nivel[0]}–${d.nivel[1]})</button>`).join('')}</div></div></div><div class="hw-lado">`;
     const maior = t.maior[dif] || 0, prox = Math.min(100, maior + 1), a = H.andar(dif, prox), rec = H.proximaRecompensa(save(), dif);
     const nvEq = Math.max(0, ...equipeTorre().map((m) => m.nivel));
+    const chanceDoce = (modo) => H.chanceDropDoce({ modo }).toLocaleString('pt-BR', { style: 'percent' });
     s += `<div class="bl"><h4>Dificuldade ${dif} · andar ${prox}${maior >= 100 ? ' (concluída)' : ''}</h4>
       <div class="ln"><button class="btn-pri" data-entrar="${prox}">Entrar no andar ${prox}</button><label><input type="checkbox" id="hw-auto" ${autoAvancar ? 'checked' : ''}> Avançar automaticamente</label></div>
       ${renderInimigosTorre(a.inimigos, 1, true)}
       <p>Maior andar vencido: <b>${maior}</b>/100 · nível recomendado: <b>${a.recomendado}</b> · sua equipe: nv. ${nvEq} ${nvEq + 5 < a.recomendado ? '<span class="ruim">(abaixo do recomendado)</span>' : ''}</p>
       <p>Inimigos: ${a.inimigos.length} (até 4 em campo, ${Math.max(0, a.inimigos.length - 4)} na fila)${a.marco ? ' · <b>andar de chefe</b>' : ''}</p>
-      <p>Próxima recompensa: ${rec ? `🎫 ${rec.tickets} tickets no andar ${rec.andar}` : 'marcos desta dificuldade já pagos'} · chance de 🍬 (${(0.01 * 100).toFixed(0)}% por andar) e de poção de XP.</p>
+      <p>Próxima recompensa: ${rec ? `🎫 ${rec.tickets} tickets no andar ${rec.andar}` : 'marcos desta dificuldade já pagos'}.<br>🍬 Chance base: ${chanceDoce('andar')} por vitória no andar. Na vitória jogada, mais ${chanceDoce('abate')} por inimigo derrotado. O bônus de drop ativo pode aumentar essas chances. Também há chance de poção de XP.</p>
 </div>`;
     const saldo = H.saldoTicketRapidaHalloween(save());
     const maxRapido = Math.max(0, Math.min(100, Math.floor(Number(maior) || 0)));

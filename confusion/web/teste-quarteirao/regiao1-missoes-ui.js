@@ -106,12 +106,15 @@ export function conectarAvisosParalelas(getSave) {
 }
 
 const ROTULO_CAT = {
-  campanha: '🗺️ Campanha',
-  torres: '🗼 Torres',
-  calaboucos: '🏰 Calabouços',
-  colecao: '✨ Coleção & Evolução',
-  reliquias: '💎 Relíquias',
-  geral: '🏆 Geral',
+  Campanha: '🗺️ Campanha',
+  Torres: '🗼 Torres',
+  Calabouços: '🏰 Calabouços',
+  Oníricos: '✨ Oníricos',
+  Relíquias: '💎 Relíquias',
+  'Armas Únicas': '⚔️ Armas Únicas',
+  Coleção: '📚 Coleção',
+  Social: '🤝 Social',
+  Invocações: '🎟️ Invocações',
 };
 
 function textoPremioMarco(pr) {

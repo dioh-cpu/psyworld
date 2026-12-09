@@ -20,6 +20,7 @@ import {
   prepararInicialLocal,
   prepararContaNova,
   consumirToastBonusBoasVindas,
+  motivoFalhaEnvioSave,
   vipAtivo,
   diasVip,
 } from './regiao1-conta.js';
@@ -283,3 +284,11 @@ test('Cervomusgo: animações idle e andar nas 4 direções (.webm + .webp) para
 
 
 
+
+test('N249: falhas de sincronização têm avisos distintos sem expor a resposta do servidor', () => {
+  assert.match(motivoFalhaEnvioSave(413), /grande demais/);
+  assert.match(motivoFalhaEnvioSave(401), /Entre novamente/);
+  assert.equal(motivoFalhaEnvioSave(403), motivoFalhaEnvioSave(401));
+  assert.match(motivoFalhaEnvioSave(422), /não aceitou/);
+  assert.doesNotMatch(motivoFalhaEnvioSave('resposta-privada'), /resposta-privada/);
+});

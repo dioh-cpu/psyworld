@@ -73,3 +73,15 @@ test('aplica 2 e 4 peças somente ao dono, retira bônus abaixo de 2 e volta aos
   assert.deepEqual(perfilCombateEquipamento(save,uid),base);
   assert.equal(previaEquipamentoMini(save,membro),null);
 });
+
+test('N517: os quatro destinos vazios têm rótulo, sem fingir peça equipada', () => {
+  const {save,membro} = init();
+  const botoes = () => [...ficha(save, membro.uid).matchAll(
+    /class="rel-destino-slot[^>]*><button[^>]+data-rel-fparte="[^"]+"[^>]*>(.*?)<\/button>/g
+  )].map(m => m[1]);
+  assert.deepEqual(botoes(), ['Coroa', 'Amuleto', 'Anel', 'Talismã']);
+  assert.ok(equiparReliquia(save, membro.uid, gerar(save, 'coroa').id).ok);
+  const html = botoes();
+  assert.match(html[0], /<img.*coroa-comum\.png/);
+  assert.deepEqual(html.slice(1), ['Amuleto', 'Anel', 'Talismã']);
+});
