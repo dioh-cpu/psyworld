@@ -126,6 +126,7 @@ export function mostrarResultadoBatalha(op = {}) {
     lootCards.push(`<div class="rb-loot-card" title="${esc(nome)} ×${n}">${icon}<b>×${n}</b><small>${esc(nome)}</small></div>`);
   };
   const qtdDoLoot = (item) => item && typeof item === 'object' ? (item.qtd ?? item.quantidade ?? 1) : item;
+  if (premios.xpPasse) addLoot('XP do Passe', premios.xpPasse, null, '🎟️');
   if (premios.diamantes) addLoot('Diamantes', premios.diamantes, 'kit-v2/recursos/diamante.png');
   if (premios.moedas) addLoot('Moedas', premios.moedas, 'kit-v2/recursos/ouro.png');
   if (premios.ticketsPermanentes) addLoot('Tickets', premios.ticketsPermanentes, 'kit-v2/recursos/ticket.png');

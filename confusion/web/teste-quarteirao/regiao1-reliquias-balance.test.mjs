@@ -52,18 +52,19 @@ test('Auto equipar mede força dos atributos e só depois prefere o conjunto da 
   assert.equal(equiparReliquiasRecomendadas(s,'fogo').equipadas[0].id,cacador.id);
   assert.equal(equiparReliquiasRecomendadas(s,'fogo').equipadas[0].id,cacador.id);
 });
-test('Caçador: maior limiar uma vez, média da formação e drop raro separado', () => {
+test('Caçador: bônus cumulativos por limiar, média da formação e drop raro separado', () => {
   const s=novo();
   const base=concluirFaseCampanhaMini(structuredClone(s),'1-1',{fim:'vitoria'},{rng:()=>.99,agoraMs:10}).premios;
   for (const [i,parte] of ['amuleto','anel','coroa','talisma'].entries()) {
     const p=dar(s,'cacador','comum',parte);
     p.secundarios=[{attr:'critico',valor:.01},{attr:'dano_critico',valor:.1}];
     assert.ok(equiparReliquia(s,'fogo',p.id).ok);
-    const esperado = [0,.075,.075,.15][i];
-    assert.deepEqual(bonusFarmReliquias(s,{incluirCacador:true}),{ouro:esperado,xp:esperado,drop:0,dropRaroExtra:i === 3 ? .05 : 0});
+    const ouro = i >= 2 ? .15 : 0;
+    const xp = i >= 3 ? .15 : 0;
+    assert.deepEqual(bonusFarmReliquias(s,{incluirCacador:true}),{ouro,xp,drop:0,dropRaroExtra:i >= 1 ? .05 : 0});
     assert.deepEqual(bonusFarmReliquias(s),{ouro:0,xp:0,drop:0,dropRaroExtra:0});
     const { premios } = concluirFaseCampanhaMini(structuredClone(s),'1-1',{fim:'vitoria'},{rng:()=>.99,agoraMs:10});
-    assert.equal(premios.ouro,Math.round(base.ouro*(1+esperado)));
-    assert.equal(premios.xpFormacao,Math.round(base.xpFormacao*(1+esperado)));
+    assert.equal(premios.ouro,Math.round(base.ouro*(1+ouro)));
+    assert.equal(premios.xpFormacao,Math.round(base.xpFormacao*(1+xp)));
   }
 });

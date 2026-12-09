@@ -17,8 +17,9 @@ function save(pecas = 0, membros = 1) {
   } };
 }
 
-test('Caçador: quatro peças, média da formação, chance de drop geral independente', () => {
-  assert.equal(bonusDropRaroCacador(save(3)), 0);
+test('Caçador: duas peças, média da formação, chance de drop geral independente', () => {
+  assert.equal(bonusDropRaroCacador(save(1)), 0);
+  assert.equal(bonusDropRaroCacador(save(2)), .1);
   assert.equal(bonusDropRaroCacador(save(4)), .1);
   assert.equal(bonusDropRaroCacador(save(4, 4)), .025);
   const fora = save(4, 2);
@@ -33,7 +34,7 @@ test('Torre de Estrelas: bônus relativo aparece na interface e na vitória; our
   assert.ok(Math.abs(chanceFragmentoTorreEstrelas(s, 20) - .055) < 1e-9);
   assert.match(renderTorreEstrelas(s, {}), /Fragmento Mítico T1: <b>1,1%<\/b>/);
   const opts = { agoraMs, batalhaId: 'estrela', rng: () => .0105 };
-  const normal = concluirAndarTorreEstrelas(save(3), 1, 1, vitoria, opts).premios;
+  const normal = concluirAndarTorreEstrelas(save(1), 1, 1, vitoria, opts).premios;
   const equipado = concluirAndarTorreEstrelas(s, 1, 1, vitoria, opts).premios;
   assert.equal(normal.fragmentosMiticos, 0);
   assert.equal(equipado.fragmentosMiticos, 1);
@@ -53,7 +54,7 @@ test('Calabouço: melhora raridade possível, sem abrir novo tier ou mudar a Mí
   assert.equal(sortearRaridadeInvocacaoReliquia(() => .9971), 'mitica');
   const rng = () => .947;
   const cal = 'forja-rubra';
-  const normal = concluirCalaboucoNivel(save(3), cal, 1, vitoria, { agoraMs, batalhaId: 'normal', rng }).premios;
+  const normal = concluirCalaboucoNivel(save(1), cal, 1, vitoria, { agoraMs, batalhaId: 'normal', rng }).premios;
   const s = save(4);
   const equipado = concluirCalaboucoNivel(s, cal, 1, vitoria, { agoraMs, batalhaId: 'equipado', rng }).premios;
   assert.deepEqual(equipado.reliquias.map(r => r.raridade), ['rara']);
@@ -77,6 +78,6 @@ test('Mini: bônus não antecipa desbloqueio, mas eleva Incomum e poções Médi
       .premios.reliquias.filter(x => x.fonte.startsWith('cm:drop')).map(x => x.raridade);
   };
   assert.deepEqual(jogar('1-1', 4), []);
-  assert.deepEqual(jogar('1-5', 3), []);
+  assert.deepEqual(jogar('1-5', 1), []);
   assert.deepEqual(jogar('1-5', 4), ['incomum']);
 });

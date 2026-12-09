@@ -90,6 +90,8 @@ test('Torres Elementais: 9 torres × 100 andares cobrindo os 18 elementos (sem N
   assert.equal(concluirAndarTorreElemental(s, 'chama', 1, { venceu: true }, { batalhaId: 'te_1' }).jaPago, true);
 
   // Repetição paga só ouro base (sem diamantes/essência de 1ª vitória)
+  s.idle.torres.tickets.chama = 1;
+  assert.equal(iniciarAndarTorreElemental(s, 'chama', 1, { batalhaId: 'te_1_rep' }).ok, true);
   const rep = concluirAndarTorreElemental(s, 'chama', 1, { venceu: true }, { batalhaId: 'te_1_rep' });
   assert.equal(rep.primeiraVitoria, false);
   assert.equal(rep.premios.diamantes, 0);
@@ -136,15 +138,15 @@ test('Torres Únicas: 3×100 andares (60..200), 1 vitória grátis/dia/andar, P�
   // O ticket autoriza esta repetição e mantém livre a vitória grátis depois da virada.
   s.idle.torres.tickets.ascensao = 3;
   const pagoNoDia = iniciarAndarTorreUnica(s, 'ascensao', 1, { agoraMs: t0 + 5000 });
-  assert.equal(pagoNoDia.gastouTicket, true);
+  assert.equal(pagoNoDia.usaTicket, true);
   const voltaNoDia = concluirAndarTorreUnica(s, 'ascensao', 1, { venceu: true }, { agoraMs: t0 + 6000, batalhaId: pagoNoDia.batalhaId, rng: rngNaoPossuida });
   assert.equal(voltaNoDia.venceu, true);
   assert.ok(voltaNoDia.premios.ouro > 0);
   assert.equal(voltaNoDia.premios.doces, 0);
 
   const pago = iniciarAndarTorreUnica(s, 'ascensao', 1, { agoraMs: t0 + 86_399_999, batalhaId: 'tu_pago' });
-  assert.equal(pago.gastouTicket, true);
-  assert.equal(saldoTicketTorre(s, 'ascensao'), 1);
+  assert.equal(pago.usaTicket, true);
+  assert.equal(saldoTicketTorre(s, 'ascensao'), 2);
   const fimPago = concluirAndarTorreUnica(s, 'ascensao', 1, { venceu: true }, { agoraMs: t0 + 86_400_000, batalhaId: pago.batalhaId, rng: rngNaoPossuida });
   assert.equal(fimPago.venceu, true);
   assert.ok(fimPago.premios.ouro > 0);
@@ -156,7 +158,7 @@ test('Torres Únicas: 3×100 andares (60..200), 1 vitória grátis/dia/andar, P�
   const rngIgnavor = () => (idxIgnavor + 0.1) / pool.length;
   const gratis = iniciarAndarTorreUnica(s, 'ascensao', 1, { agoraMs: t0 + 86_400_000, batalhaId: 'tu_2' });
   assert.equal(gratis.ok, true);
-  assert.equal(gratis.gastouTicket, false);
+  assert.equal(gratis.usaTicket, false);
   assert.equal(saldoTicketTorre(s, 'ascensao'), 1);
   const res2 = concluirAndarTorreUnica(s, 'ascensao', 1, { venceu: true }, { agoraMs: t0 + 86_400_000, batalhaId: 'tu_2', rng: rngIgnavor });
   assert.equal(res2.premios.virouPoUnico, false);
@@ -264,7 +266,7 @@ test('Derrota repetida nas Torres Elementais e Únicas não dá XP nem gasta vit
       const batalhaId = `derrota-${i}`;
       const entrada = iniciar(s, id, 1, { agoraMs, batalhaId });
       assert.equal(entrada.ok, true);
-      assert.equal(entrada.gastouTicket, false);
+      assert.equal(entrada.usaTicket, false);
       const fim = concluir(s, id, 1, { fim: 'derrota' }, { agoraMs, batalhaId, rng: naoSorteia });
       assert.equal(fim.venceu, false);
       assert.equal(fim.premios.xpFormacao, 0);
@@ -281,7 +283,7 @@ test('Derrota repetida nas Torres Elementais e Únicas não dá XP nem gasta vit
     assert.deepEqual(s.idle.equipe.map(m => m.xp), antes);
     assert.deepEqual(s.recompensas, recompensas);
     const batalhaId = 'vitoria';
-    assert.equal(iniciar(s, id, 1, { agoraMs, batalhaId }).gastouTicket, false);
+    assert.equal(iniciar(s, id, 1, { agoraMs, batalhaId }).usaTicket, false);
     const fim = concluir(s, id, 1, { fim: 'vitoria' }, { agoraMs, batalhaId, rng: () => 0.99 });
     assert.ok(fim.premios.xpFormacao > 0);
     assert.ok(s.idle.equipe.every(m => m.xp > 0));
@@ -380,7 +382,7 @@ test('Torres Únicas: vitória descartada pelo limite diário não queima o ingr
   const dia = Math.floor(t0 / TORRES_CFG.diaMs);
   const ini = iniciarAndarTorreUnica(s, 'ascensao', 1, { agoraMs: t0, batalhaId: 'tu_n212' });
   assert.equal(ini.ok, true);
-  assert.equal(ini.gastouTicket, false);
+  assert.equal(ini.usaTicket, false);
   // O andar é concluído hoje por outro caminho entre iniciar e concluir.
   s.idle.torres.unicasDiarias.ascensao = { '1': dia };
   const fim1 = concluirAndarTorreUnica(s, 'ascensao', 1, { venceu: true }, { agoraMs: t0, batalhaId: 'tu_n212', rng: () => 0.99 });
@@ -651,4 +653,33 @@ test('Calabouços: vitória já paga volta com venceu:true e sem prêmios (N26)'
   const fim3 = concluirCalaboucoNivel(s, 'forja-rubra', 1, { venceu: false }, { batalhaId: 'n26', agoraMs: t0 });
   assert.equal(fim3.jaPago, true);
   assert.equal(fim3.venceu, false);
+});
+
+test('tickets das Torres só são debitados na vitória da repetição', () => {
+  for (const [torre, iniciar, concluir] of [
+    ['chama', iniciarAndarTorreElemental, concluirAndarTorreElemental],
+    ['ascensao', iniciarAndarTorreUnica, concluirAndarTorreUnica],
+  ]) {
+    let s = novoSave();
+    s.idle.campanhaMini = { capitulosConcluidos: { 4: true, 10: true } };
+    const agoraMs = 86_400_000 * 50;
+    const op = batalhaId => ({ agoraMs, batalhaId, rng: () => 0.99 });
+    assert.equal(iniciar(s, torre, 1, op('primeira')).ok, true);
+    assert.equal(concluir(s, torre, 1, { venceu: true }, op('primeira')).ok, true);
+    s.idle.torres.tickets[torre] = 1;
+    for (const motivoFim of ['derrota', 'fuga']) {
+      assert.equal(iniciar(s, torre, 1, op(motivoFim)).usaTicket, true);
+      assert.equal(saldoTicketTorre(s, torre), 1);
+      assert.equal(concluir(s, torre, 1, { venceu: false, motivoFim }, op(motivoFim)).venceu, false);
+      assert.equal(saldoTicketTorre(s, torre), 1);
+    }
+    assert.equal(iniciar(s, torre, 1, op('interrompida')).usaTicket, true);
+    s = JSON.parse(JSON.stringify(s));
+    assert.equal(saldoTicketTorre(s, torre), 1);
+    assert.equal(concluir(s, torre, 1, { venceu: true }, op('interrompida')).ok, false);
+    assert.equal(iniciar(s, torre, 1, op('vitoria')).usaTicket, true);
+    assert.equal(concluir(s, torre, 1, { venceu: true }, op('vitoria')).venceu, true);
+    assert.equal(concluir(s, torre, 1, { venceu: true }, op('vitoria')).jaPago, true);
+    assert.equal(saldoTicketTorre(s, torre), 0);
+  }
 });

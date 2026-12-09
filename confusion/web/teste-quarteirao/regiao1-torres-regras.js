@@ -439,6 +439,8 @@ export function jogadorPossuiLinhagem(save, linhagemSlug) {
 }
 
 // ---- Torres Elementais ----
+const ingressosTorreElemental = new WeakMap();
+
 export function andarTorreElementalDesbloqueado(save, torreId, andar) {
   const torre = TORRES_ELEMENTAIS_POR_ID[torreId];
   if (!torre || andar < 1 || andar > torre.totalAndares) return false;
@@ -455,32 +457,34 @@ export function iniciarAndarTorreElemental(save, torreId, andar, { agoraMs = Dat
   if (bloqueio) return bloqueio;
   if (!andarTorreElementalDesbloqueado(save, torreId, andar)) return { ok: false, motivo: 'Andar ainda bloqueado.' };
   const t = torresDe(save);
-  const jaVencido = Boolean(t.elementais[torreId]?.pagas?.[String(andar)]);
-  let gastouTicket = false;
-  if (jaVencido) {
-    if (saldoTicketTorre(save, torreId) < 1) {
-      return { ok: false, precisaTicket: true, motivo: 'Repetir andar já vencido exige 1 Ticket desta torre.' };
-    }
-    t.tickets[torreId] -= 1;
-    gastouTicket = true;
+  const id = batalhaId || `te_${torreId}_${andar}_${agoraMs}`;
+  if (t.batalhasPagas[id] || ingressosTorreElemental.get(save)?.id === id) {
+    return { ok: false, motivo: 'Esta batalha da Torre Elemental já foi iniciada ou registrada.' };
   }
-  const custo = jaVencido ? andarDef.energia : 0; // DESIGN §8: Torres (1ª vitória) não gastam energia
-  const g = custo > 0 ? gastarEnergia(save, custo, agoraMs) : { ok: true, atual: energiaDe(save, agoraMs).atual };
-  if (!g.ok) return g;
+  const usaTicket = Boolean(t.elementais[torreId]?.pagas?.[String(andar)]);
+  if (usaTicket && saldoTicketTorre(save, torreId) < 1) {
+    return { ok: false, precisaTicket: true, motivo: 'Repetir andar já vencido exige 1 Ticket desta torre.' };
+  }
+  ingressosTorreElemental.set(save, { id, torreId, andar });
   return {
     ok: true,
-    batalhaId: batalhaId || `te_${torreId}_${andar}_${agoraMs}`,
+    batalhaId: id,
     torre,
     andar: andarDef,
-    custoEnergia: custo,
-    gastouTicket,
+    custoEnergia: 0,
+    usaTicket,
     ticketsRestantes: saldoTicketTorre(save, torreId),
-    energiaRestante: g.atual,
+    energiaRestante: energiaDe(save, agoraMs).atual,
   };
 }
 
 export function concluirAndarTorreElemental(save, torreId, andar, resultado = { venceu: true }, { batalhaId = null, agoraMs = Date.now(), rng = Math.random } = {}) {
-  if (resultado?.motivoFim === 'fuga') return { ok: true, fugiu: true, venceu: false, premios: {} };
+  const entrada = ingressosTorreElemental.get(save);
+  const corresponde = entrada?.id === batalhaId && entrada.torreId === torreId && entrada.andar === andar;
+  if (resultado?.motivoFim === 'fuga') {
+    if (corresponde) ingressosTorreElemental.delete(save);
+    return { ok: true, fugiu: true, venceu: false, premios: {} };
+  }
   const torre = TORRES_ELEMENTAIS_POR_ID[torreId];
   const andarDef = torre?.andares?.[andar - 1];
   if (!andarDef) return { ok: false, motivo: 'Andar inválido.' };
@@ -492,11 +496,16 @@ export function concluirAndarTorreElemental(save, torreId, andar, resultado = { 
 
   const venceu = Boolean(resultado?.venceu || resultado?.fim === 'vitoria');
   if (!venceu) {
+    if (corresponde && t.elementais[torreId]?.pagas?.[String(andar)]) ingressosTorreElemental.delete(save);
     // Derrota não marca a batalha como paga (N2): a derrota não paga
     // prêmio nenhum, então não há o que proteger contra duplo pagamento.
     return { ok: true, jaPago: false, venceu: false, premios: { xpFormacao: 0 } };
   }
 
+  const usaTicket = Boolean(t.elementais[torreId]?.pagas?.[String(andar)]);
+  if (usaTicket && (!corresponde || saldoTicketTorre(save, torreId) < 1)) {
+    return { ok: false, precisaTicket: true, motivo: 'Inicie a repetição com 1 Ticket desta torre.' };
+  }
   const xpBase = xpAndarTorre(andar);
 
   const est = (t.elementais[torreId] ||= { maiorAndar: 0, pagas: {} });
@@ -557,6 +566,8 @@ export function concluirAndarTorreElemental(save, torreId, andar, resultado = { 
   // N485 — marcar pago SÓ DEPOIS dos créditos (padrão N502/N480): com a
   // marcação antes, uma falha no meio dos créditos deixava a 1ª vitória
   // marcada e o retry caía no ramo de repetição (doce da 1ª vitória perdido).
+  if (usaTicket) t.tickets[torreId] = saldoTicketTorre(save, torreId) - 1;
+  if (corresponde) ingressosTorreElemental.delete(save);
   est.pagas[chave] = true;
   if (batalhaId) marcarBatalhaTorrePaga(t, batalhaId);
   registrarMarco(save, 'torre_elemental', { torre: torreId, andar });
@@ -634,16 +645,15 @@ export function iniciarAndarTorreUnica(save, torreId, andar, { agoraMs = Date.no
   if (t.batalhasPagas[id] || ingressosTorreUnica.get(save)?.id === id) {
     return { ok: false, motivo: 'Esta batalha da Torre Única já foi iniciada ou registrada.' };
   }
-  const gastouTicket = !podeFazerTorreUnicaHoje(save, torreId, andar, agoraMs);
-  if (gastouTicket && saldoTicketTorre(save, torreId) < 1) {
+  const usaTicket = !podeFazerTorreUnicaHoje(save, torreId, andar, agoraMs);
+  if (usaTicket && saldoTicketTorre(save, torreId) < 1) {
     return { ok: false, precisaTicket: true, limiteDiario: true,
       motivo: 'Este andar da Torre Única já foi concluído hoje. Use 1 Ticket desta torre para repetir.' };
   }
   const g = gastarEnergia(save, andarDef.energia, agoraMs);
   if (!g.ok) return g;
-  if (gastouTicket) t.tickets[torreId] -= 1;
-  ingressosTorreUnica.set(save, { id, torreId, andar, gastouTicket });
-  return { ok: true, batalhaId: id, torre, andar: andarDef, gastouTicket,
+  ingressosTorreUnica.set(save, { id, torreId, andar, usaTicket });
+  return { ok: true, batalhaId: id, torre, andar: andarDef, usaTicket,
     ticketsRestantes: saldoTicketTorre(save, torreId), energiaRestante: g.atual };
 }
 
@@ -667,13 +677,18 @@ export function concluirAndarTorreUnica(save, torreId, andar, resultado = { venc
   // a mesma tentativa pode ser concluída de novo sem pagar outra vez.
   const venceu = Boolean(resultado?.venceu || resultado?.fim === 'vitoria');
   if (!venceu) {
+    if (entrada.usaTicket) ingressosTorreUnica.delete(save);
     return { ok: true, jaPago: false, venceu: false, premios: { xpFormacao: 0 } };
   }
   // (N212) Validar o limite diário ANTES de apagar o ingresso: uma vitória
   // descartada pelo limite não pode queimar a tentativa — a mesma batalhaId
   // precisa poder ser concluída de novo (com ticket ou no dia seguinte).
-  if (!entrada.gastouTicket && !podeFazerTorreUnicaHoje(save, torreId, andar, agoraMs)) {
+  if (!entrada.usaTicket && !podeFazerTorreUnicaHoje(save, torreId, andar, agoraMs)) {
     return { ok: false, limiteDiario: true, motivo: 'Andar já concluído hoje (use 1 Ticket da torre para repetir).' };
+  }
+
+  if (entrada.usaTicket && saldoTicketTorre(save, torreId) < 1) {
+    return { ok: false, precisaTicket: true, motivo: 'Repetir andar já vencido exige 1 Ticket desta torre.' };
   }
 
   const xpBase = xpAndarTorre(andar);
@@ -769,9 +784,10 @@ export function concluirAndarTorreUnica(save, torreId, andar, resultado = { venc
   // consumida, e o retry pagava repetição — doce da 1ª vitória perdido + 1
   // ticket à toa. O ingresso é autorização de uso único: só é consumido com
   // a conclusão completa.
+  if (entrada.usaTicket) t.tickets[torreId] = saldoTicketTorre(save, torreId) - 1;
   estUnica.pagas[String(andar)] = true;
   // Uma repetição com ticket que termina depois da virada não gasta a vitória grátis do novo dia.
-  if (!entrada.gastouTicket) (t.unicasDiarias[torreId] ||= {})[String(andar)] = dia;
+  if (!entrada.usaTicket) (t.unicasDiarias[torreId] ||= {})[String(andar)] = dia;
   ingressosTorreUnica.delete(save);
   if (batalhaId) marcarBatalhaTorrePaga(t, batalhaId);
   registrarMarco(save, 'torre_unica', { torre: torreId, andar });

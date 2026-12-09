@@ -157,6 +157,9 @@ export function concluirAndarTorreEstrelas(save, tier, andar, resultado = { venc
   // Revalida o limite aqui também para dois resultados iniciados com a mesma vaga.
   const usadas = venceu ? tentativasDoDia(save, agoraMs) : null;
   const anteriores = usadas ? (Number(usadas[t]) || 0) : 0;
+  if (anteriores >= TORRE_ESTRELAS_CFG.tentativasPorDia) {
+    return { ok: false, limiteDiario: true, motivo: 'Limite de vitórias de hoje nesta torre atingido.' };
+  }
   if (batalhaId) {
     est.batalhasPagas[batalhaId] = true;
     const ks = Object.keys(est.batalhasPagas);
@@ -165,10 +168,6 @@ export function concluirAndarTorreEstrelas(save, tier, andar, resultado = { venc
   if (!venceu) return { ok: true, venceu: false, premios: { xpFormacao: 0 } };
 
   const xpBase = Math.round(10 + andarDef.nivel * 0.6);
-
-  if (anteriores >= TORRE_ESTRELAS_CFG.tentativasPorDia) {
-    return { ok: false, limiteDiario: true, motivo: 'Limite de vitórias de hoje nesta torre atingido.' };
-  }
   usadas[t] = anteriores + 1;
 
   save.recompensas = save.recompensas || { gold: 0, diamantes: 0, xp: 0 };
@@ -186,7 +185,7 @@ export function concluirAndarTorreEstrelas(save, tier, andar, resultado = { venc
   registrarAcaoParalela(save, 'vencer_andar_torre', 1);
   avancarDiariaPasse(save.idle, 'torreEstrelas', 1);
   avancarDiariaPasse(save.idle, 'batalhas', 1);
-  ganharXpPasse(save.idle, 'torre', null, agoraMs);
+  premios.xpPasse = ganharXpPasse(save.idle, 'torre', null, agoraMs).ganho;
   premiarOvosBrilhantesDaVitoria(save, resultado, premios, { batalhaId, rng, agoraMs });
   return { ok: true, venceu: true, primeiraVitoria: primeira, premios };
 }
