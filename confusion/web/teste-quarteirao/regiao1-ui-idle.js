@@ -995,6 +995,7 @@ export function criarControladorIdleUI(ctx) {
       cardEl.innerHTML = `
         <div class="dom-retrato-wrap dom-retrato-simples">
           <div class="dom-retrato-foto"><img src="${escMochila(fotoAtiva)}" alt="" onerror="this.onerror=null;this.src='${AVATAR_PADRAO}'"></div>
+          <img class="dom-retrato-moldura" src="${escMochila(srcMolduraPerfil(moldDef))}" alt="Moldura ${escMochila(moldDef.nome)}">
         </div>
         <div class="dom-perfil-info">
           <b>${escMochila(nome)}</b>

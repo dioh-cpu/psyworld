@@ -809,14 +809,27 @@ export function sanitizarIdleProgressao(idle) {
   // N506 — mochila precisa ser objeto com ovos array de objetos: ovos string
   // quebra o ganho offline (aplicarGanhoOffline, regiao1-idle.js:718, push
   // lança depois de creditar o ouro), o abate, a Mini e o banner semanal, e
-  // chocarPrimeiroOvo (:854, shift lança). Só o campo ovos é normalizado; os
-  // demais campos da mochila seguem intactos (garantirEstadoIdle já os mescla).
+  // chocarPrimeiroOvo (:854, shift lança). Só os campos ovos e fragmentosSonho
+  // (N317) são normalizados; os demais campos da mochila seguem intactos
+  // (garantirEstadoIdle já os mescla).
   // Sem teto: o jogo não tem teto para ovos (N172, fora do lote); só descarta
   // não-objetos, como equipe/banco/logs. Mochila ausente continua ausente.
+  // N317 — fragmentosSonho precisa ser mapa de ints: valor string concatena
+  // em entregar (regiao1-passe-regras.js, '10' + 5 = '105') e infla o saldo.
+  // 'int' descarta não-numéricos e zeros (chave ausente ≡ 0 em
+  // fragmentosSonhoDe); válido passa intacto.
   if ('mochila' in out) {
     const m = idle.mochila;
     out.mochila = (m && typeof m === 'object' && !Array.isArray(m))
-      ? { ...m, ovos: Array.isArray(m.ovos) ? m.ovos.filter((o) => o && typeof o === 'object') : [] }
+      ? {
+          ...m,
+          ovos: Array.isArray(m.ovos) ? m.ovos.filter((o) => o && typeof o === 'object') : [],
+          // Só normaliza quando o campo existe: ausente continua ausente
+          // (entregar usa || {} e fragmentosSonhoDe preenche a base).
+          ...('fragmentosSonho' in m
+            ? { fragmentosSonho: isObj(m.fragmentosSonho) ? sanitizarMapaSeguro(m.fragmentosSonho, 32, 'int') : {} }
+            : {}),
+        }
       : { ovos: [] };
   }
 
