@@ -67,3 +67,24 @@ test('Mini Fazenda atualiza a quantidade que pode coletar sem substituir control
   assert.match(estoque.textContent, /^12\//);
   assert.equal(selecao.value, 'real');
 });
+
+test('visita à Fazenda atualiza só o detalhe do posto aberto, não o cenário', async () => {
+  const { atualizarPostoVisitaFazenda } = await import('./regiao1-fazenda-visita.js');
+  let texto = 'Curral · Nv.1 · 0 leite para coletar', escritas = 0;
+  const linha = {
+    dataset: { posto: 'cur', nome: 'Curral', material: 'Leite' },
+    get textContent() { return texto; },
+    set textContent(s) { escritas++; texto = s; },
+  };
+  const dialog = { open: true, querySelector: sel => {
+    assert.equal(sel, '.cw-fv-posto-dado[data-posto]');
+    return linha;
+  }};
+  atualizarPostoVisitaFazenda(dialog, { cur: { qtd: 12 } }, { cur: { nivel: 2 } });
+  assert.equal(texto, 'Curral · Nv.2 · 12 leite para coletar');
+  atualizarPostoVisitaFazenda(dialog, { cur: { qtd: 12 } }, { cur: { nivel: 2 } });
+  assert.equal(escritas, 1);
+  dialog.open = false;
+  atualizarPostoVisitaFazenda(dialog, {}, {});
+  assert.equal(escritas, 1);
+});

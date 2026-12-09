@@ -757,3 +757,12 @@ test('N226: Marcos de nível e estrelas contam o Banco, sem duplicar a mesma uni
   assert.equal(p.estrelasMax, 6);
   assert.equal(s.idle.armasUnicas?.liberadasPorNivel100?.Gotalume, undefined);
 });
+
+test('Marcos informam o par, o tamanho e a quantidade das essências antes do resgate', () => {
+  const s = novoSave();
+  const painel = renderizarPainelMissoes(s, 0);
+  assert.match(painel, /Essência Ígnea menor ×5/);
+  assert.match(painel, /Essência das Marés média ×5/);
+  assert.match(painel, /Essência Solar maior ×5/);
+  assert.doesNotMatch(painel, /💠 Essência ×/);
+});

@@ -187,6 +187,8 @@ export function renderizarPainelTorres(save, aba, st, { agora = new Date() } = {
       ...(halloween && andarDef.inimigos?.length ? ['Chance de doces de Halloween por inimigo'] : []),
     ];
     const tickets = saldoTicketTorre(save, torre.id);
+    const rotuloLuta = !desbl ? '🔒 Bloqueado' : !pago ? `⚔️ Lutar Andar ${andarSel}`
+      : tickets > 0 ? '⚔️ Repetir · 1 Ticket na vitória' : '✓ Andar vencido · Sem Tickets';
     const diamantes = Number(save?.recompensas?.diamantes) || 0;
     const elsBadges = torre.elementos.map((e) => `<span class="tag" style="display:inline-flex;align-items:center;gap:4px;background:rgba(12,8,24,.82);color:#fff3e7;border-color:rgba(243,194,122,.45)"><img src="${icoEl(e)}" alt="" style="width:14px;height:14px;object-fit:contain" onerror="this.style.display='none'">${esc(NOME_ELEMENTO[e] || e)}</span>`).join('');
     return `<div class="bl torres-lista">
@@ -217,7 +219,7 @@ export function renderizarPainelTorres(save, aba, st, { agora = new Date() } = {
         <div class="torre-acoes" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
           <button class="btn-sec" data-tor-treino="${esc(torre.id)}:${andarSel}" ${andarSel <= maior && treinos > 0 ? '' : 'disabled'} title="Custo: Grátis · Recompensa: Essência do elemento · Limite: ${treinos}/${TORRES_CFG.treinosDiariosMax} hoje">💠 Treino (Essência · Grátis · ${treinos}/${TORRES_CFG.treinosDiariosMax}/dia)</button>
           ${botaoAutoFormar('el', torre.id, andarSel)}
-        <button class="btn-pri" data-tor-lutar-el="${esc(torre.id)}:${andarSel}" ${podeLutarElemental(save, torre.id, andarSel) && gateVagas.ok ? '' : 'disabled'}>⚔️ Lutar Andar ${andarSel}</button>
+        <button class="btn-pri" data-tor-lutar-el="${esc(torre.id)}:${andarSel}" ${podeLutarElemental(save, torre.id, andarSel) && gateVagas.ok ? '' : 'disabled'}>${rotuloLuta}</button>
         ${!gateVagas.ok ? `<button class="btn-sec" data-tor-liberar-vagas>🎒 Bolsa de Relíquias · ${gateVagas.livres}/5 livres</button>` : ''}
         <button class="btn-sec" data-tor-comprar-ticket="el:${esc(torre.id)}" ${diamantes >= TORRES_CFG.precoTicketDiamantes ? '' : 'disabled'} title="Comprar 1 Ticket desta torre · Limite: ${TORRES_CFG.ticketsDiariosLimite}/dia">🎟️ Comprar Ticket · ${TORRES_CFG.precoTicketDiamantes}💎 (saldo: ${tickets})</button>
         </div>

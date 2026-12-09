@@ -1,3 +1,4 @@
+import { acaoProximoOvoMochila, indiceOvoSelecionadoMochila } from './regiao1-mochila-ovo-fila.js';
 import { itensFazendaOficinaMochila } from './regiao1-mochila-estoque-fab.js';
 import { pref as preferenciasFx } from './regiao1-sfx.js';
 import { abrirVisitaFazenda } from './regiao1-fazenda-visita.js';
@@ -863,12 +864,15 @@ export function criarControladorIdleUI(ctx) {
   // ---- Mochila, Atributos do Domador, Fragmentos, Chefes, Ovos & Itens por categoria ----
   const mochilaArte = (nome) => `../../../assets/confusion/interface/mochila-v2/${nome}.webp`;
   let mochilaCat = 'domador';
+  let selecaoOvoMochila = null;
   const abasOvos = {
     ovos: ['btn-mochila-ovos', 'mochila-lista-ovos'],
     incubadora: ['btn-incubadora-ovos', 'mochila-incubadora'],
     fazenda: ['btn-mini-fazenda', 'mochila-mini-fazenda'],
   };
   function selecionarAbaOvos(aba = 'ovos') {
+    selecaoOvoMochila = null;
+    $('mochila-ovos')?.querySelector('.mv1-slot.ativo')?.classList.remove('ativo');
     for (const [chave, [botao, painel]] of Object.entries(abasOvos)) {
       const selecionada = chave === aba;
       $(painel).hidden = !selecionada;
@@ -918,6 +922,7 @@ export function criarControladorIdleUI(ctx) {
 
   function selecionarCatMochila(cat) {
     mochilaCat = cat || 'domador';
+    if (mochilaCat !== 'ovos') selecaoOvoMochila = null;
     if (mochilaCat === 'ovos') {
       selecionarAbaOvos('ovos');
       atualizarIncubadora();
@@ -1265,10 +1270,19 @@ export function criarControladorIdleUI(ctx) {
       incEl.innerHTML = incHtml + `<section class="cw-ovos-painel cw-inc-historico" aria-label="Histórico de nascimentos"><h5>Histórico de nascimentos</h5>${inc.historico.length
         ? `<ul class="cw-nascimentos">${inc.historico.map((o) => `<li><b>${escMochila(o.especie)}</b> · T${escMochila(o.tier)} · Nv.${escMochila(o.nivel)}${o.brilhante ? ' · Brilhante' : ''} · <span class="sub">${escMochila(new Date(o.quando).toLocaleString('pt-BR'))}</span></li>`).join('')}</ul>`
         : '<p class="sub">Nenhum nascimento registrado ainda.</p>'}</section>`;
-      ovosEl.innerHTML = (idle.mochila.ovos.length
+      const acaoFila = acaoProximoOvoMochila(idle.mochila.ovos[0], inc.livres);
+      const selecao = selecaoOvoMochila;
+      const idxSelecionado = indiceOvoSelecionadoMochila(idle.mochila.ovos, selecao?.save === save ? selecao.ovo : null);
+      const focoNaSelecao = document.activeElement?.matches?.('button.mv1-slot.ativo[data-ovo-idx]') && ovosEl.contains(document.activeElement);
+      if (selecao && idxSelecionado < 0) {
+        selecaoOvoMochila = null;
+        const det = $('mochila-detalhe');
+        if (det) det.style.display = 'none';
+      }
+      ovosEl.innerHTML = (acaoFila
         ? `<div class="card-row" style="border-color:#fbbf2466;margin-bottom:6px">
-            <div><b>Ovos disponíveis: ${idle.mochila.ovos.length}</b><div class="sub">Incuba o primeiro ovo da fila. Para chocar um ovo de banner ou evento na hora, selecione o ovo.</div></div>
-            <button class="btn-pri" id="btn-chocar-ovo" ${inc.livres || ovoChocaNaHora(idle.mochila.ovos[0]) ? '' : 'disabled'}>🥚 Incubar Próximo</button>
+            <div><b>Ovos disponíveis: ${idle.mochila.ovos.length}</b><div class="sub" id="mochila-proximo-ovo-info">${escMochila(acaoFila.descricao)}</div></div>
+            <button class="btn-pri" id="btn-chocar-ovo" aria-describedby="mochila-proximo-ovo-info" ${acaoFila.habilitado ? '' : 'disabled'}>🥚 ${escMochila(acaoFila.rotulo)}</button>
           </div>
           <div class="mv1-grade">${idle.mochila.ovos.map((o, idx) => {
             const t = tierDoOvo(o);
@@ -1277,7 +1291,7 @@ export function criarControladorIdleUI(ctx) {
             const nome = ovoDeCombate ? `Ovo Shiny de ${o.especie}` : o.nome || o.especie || 'Ovo Onírico';
             const origem = ovoDeCombate ? 'Onírico Shiny derrotado' : o.origem === 'reproducao' ? 'Reprodução' : o.origem;
             const desc = `Ovo T${t} · ${v.nomeElemento}${v.shiny ? ' · Brilhante' : ''} (${o.forma || 'natural'})${o.temporada ? ` · Temporada ${o.temporada}` : ''}${origem ? ` · Origem: ${origem}` : ''}.`;
-            return `<button type="button" class="mv1-slot" data-ovo-idx="${idx}" data-item-nome="${escMochila(nome)}" data-item-cat="Ovo T${t}" data-item-qtd="1" data-item-desc="${escMochila(desc)}">
+            return `<button type="button" class="mv1-slot${idx === idxSelecionado ? ' ativo' : ''}" data-ovo-idx="${idx}" data-item-nome="${escMochila(nome)}" data-item-cat="Ovo T${t}" data-item-qtd="1" data-item-desc="${escMochila(desc)}">
               ${renderIconeOvo(o, { decorativo: true })}
               <b>${escMochila(nome)}</b>
               <span style="color:#fbbf24">T${t}</span>
@@ -1285,11 +1299,13 @@ export function criarControladorIdleUI(ctx) {
             </button>`;
           }).join('')}</div>`
         : '<div class="sub">Nenhum ovo na mochila ainda. Avance no Passe ou jogue o AFK Farm para obter ovos.</div>');
+      if (focoNaSelecao && idxSelecionado >= 0) ovosEl.querySelector(`[data-ovo-idx="${idxSelecionado}"]`)?.focus({ preventScroll: true });
       ovosEl.querySelectorAll('button.mv1-slot').forEach((btn) => {
         btn.onclick = () => {
           ovosEl.querySelectorAll('.mv1-slot').forEach((x) => x.classList.remove('ativo'));
           btn.classList.add('ativo');
           const ovo = idle.mochila.ovos[Number(btn.dataset.ovoIdx)];
+          selecaoOvoMochila = { save, ovo };
           mostrarDetalheMochila({
             nome: btn.dataset.itemNome, categoria: btn.dataset.itemCat, qtd: btn.dataset.itemQtd, desc: btn.dataset.itemDesc, ovo,
             chocarAgora: ovoChocaNaHora(ovo) ? () => {

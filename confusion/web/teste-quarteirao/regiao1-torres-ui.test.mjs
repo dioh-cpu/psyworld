@@ -100,3 +100,17 @@ test('Torres: filtrar ou tocar na torre atual não desfaz o andar escolhido', ()
   assert.equal(st.andarUn, 4);
   assert.match(renderizarPainelTorres(save, 1, st), /data-tor-andar-un="4" aria-pressed="true"/);
 });
+
+test('Torre Elemental distingue luta inédita, repetição com Ticket e falta de Ticket', () => {
+  const save = saveComCapitulos(4);
+  const st = { torreElId: 'chama', andarEl: 1 };
+  const painel = () => renderizarPainelTorres(save, 0, st);
+  assert.match(painel(), /data-tor-lutar-el="chama:1"\s*>⚔️ Lutar Andar 1</);
+  save.idle.torres.elementais.chama = { maiorAndar: 1, pagas: { 1: true } };
+  assert.match(painel(), /data-tor-lutar-el="chama:1" disabled>✓ Andar vencido · Sem Tickets</);
+  save.idle.torres.tickets.chama = 2;
+  assert.match(painel(), /data-tor-lutar-el="chama:1"\s*>⚔️ Repetir · 1 Ticket na vitória</);
+  assert.equal(save.idle.torres.tickets.chama, 2, 'renderizar não cobra');
+  st.andarEl = 3;
+  assert.match(painel(), /data-tor-lutar-el="chama:3" disabled>🔒 Bloqueado</);
+});

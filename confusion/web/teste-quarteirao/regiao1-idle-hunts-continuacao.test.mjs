@@ -229,3 +229,51 @@ test('remontar a arena elimina apenas o clipe do Enxame que venceu na aba oculta
   removerEnxamesOrfaos(campo);
   assert.equal(ativo.removido, true);
 });
+
+test('encerrar batalha minimizada em silêncio retira o indicador e não chama onFim', async () => {
+  const { criarTelaBatalha } = await import('./regiao1-batalha-tela.js');
+  const anexados = [];
+  class No {
+    constructor() {
+      this.dataset = {}; this.style = { setProperty() {} }; this.nodes = new Map();
+      this.classList = { add() {}, remove() {}, toggle() {} };
+    }
+    getAttribute() { return null; }
+    removeAttribute() {}
+    hasAttribute() { return false; }
+    toggleAttribute() {}
+    setAttribute() {}
+    addEventListener() {}
+    append(...itens) { anexados.push(...itens); }
+    appendChild(x) { this.append(x); }
+    querySelector(s) { if (!this.nodes.has(s)) this.nodes.set(s, new No()); return this.nodes.get(s); }
+    querySelectorAll() { return []; }
+    prepend() {}
+    getAnimations() { return []; }
+    load() {}
+    pause() {}
+    play() { return Promise.resolve(); }
+  }
+  const winAntes = globalThis.window, docAntes = globalThis.document;
+  globalThis.window = {};
+  globalThis.document = { createElement: () => new No(), getElementById: () => new No(), addEventListener() {}, head: new No(), body: new No() };
+  let tela;
+  try {
+    let avisos = 0;
+    tela = criarTelaBatalha();
+    tela.abrir({ titulo: 'Teste', aliados: [{ especie: 'Brasinha', nivel: 10 }],
+      inimigos: [['Sementil', 7, 'planta']], iniciarMinimizada: true, onFim: () => avisos++ });
+    const indicador = anexados.find(el => el.id === 'tela-ind');
+    assert.equal(indicador.style.display, 'flex');
+    assert.equal(tela.minimizada(), true);
+    tela.encerrarSilencioso();
+    assert.equal(indicador.style.display, 'none');
+    assert.equal(tela.minimizada(), false);
+    assert.equal(tela.ativa(), false);
+    assert.equal(avisos, 0);
+  } finally {
+    tela?.encerrarSilencioso();
+    if (winAntes === undefined) delete globalThis.window; else globalThis.window = winAntes;
+    if (docAntes === undefined) delete globalThis.document; else globalThis.document = docAntes;
+  }
+});

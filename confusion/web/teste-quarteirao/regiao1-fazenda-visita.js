@@ -12,6 +12,18 @@ const tag = (nome, classe, texto) => {
   return el;
 };
 
+const textoPosto = (nome, nivel, qtd, material) =>
+  `${nome} · Nv.${nivel} · ${qtd} ${material.toLocaleLowerCase('pt-BR')} para coletar`;
+
+export function atualizarPostoVisitaFazenda(dialog, pronto, estruturas) {
+  const linha = dialog?.open ? dialog.querySelector('.cw-fv-posto-dado[data-posto]') : null;
+  if (!linha) return;
+  const { posto, nome, material } = linha.dataset;
+  if (!Object.hasOwn(POS_POSTOS, posto)) return;
+  const texto = textoPosto(nome, estruturas[posto]?.nivel || 0, pronto[posto]?.qtd || 0, material);
+  if (linha.textContent !== texto) linha.textContent = texto;
+}
+
 export function abrirVisitaFazenda({ membros, postos }, origem) {
   if (document.getElementById('cw-fazenda-visita')) return;
   const dialog = tag('dialog','cw-fazenda-visita');
@@ -46,7 +58,9 @@ export function abrirVisitaFazenda({ membros, postos }, origem) {
       detalhes.querySelector('.cw-fv-posto-dado')?.remove();
       if (!ativo) {
         b.setAttribute('aria-pressed','true');
-        detalhes.prepend(tag('p','cw-fv-posto-dado',`${p.nome} · Nv.${p.nivel} · ${p.qtd} ${p.material.toLocaleLowerCase('pt-BR')} para coletar`));
+        const linha = tag('p','cw-fv-posto-dado',textoPosto(p.nome, p.nivel, p.qtd, p.material));
+        Object.assign(linha.dataset, { posto: p.loc, nome: p.nome, material: p.material });
+        detalhes.prepend(linha);
       }
     });
     cena.append(b);

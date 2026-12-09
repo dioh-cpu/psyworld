@@ -1264,6 +1264,7 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
       const num = Number(t.dataset.cmCap);
       const st = statusCapitulo(getSave(), num);
       if (!st?.desbloqueado) { mostrarToast?.(`Vença o Capítulo ${num - 1} para desbloquear.`); return; }
+      if (visao === 'mapa' && capAtual === num) return;
       capAtual = num;
       faseSelId = proximaFaseDoMapa(st);
       visao = 'mapa';

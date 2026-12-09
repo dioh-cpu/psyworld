@@ -1,3 +1,4 @@
+import { atualizarPostoVisitaFazenda } from './regiao1-fazenda-visita.js';
 import { atualizarContadoresFazenda } from './regiao1-fazenda-contadores.js';
 import { abrirLojaOrbes } from './regiao1-orbes-loja-ui.js';
 import { abrirEventosDragoesQA, modoEventosDragoesQA } from './regiao1-evento-dragoes-qa.js';
@@ -2801,9 +2802,13 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
   setInterval(() => {
     const eventos = processar(true); atualizarNav();
     const fazenda = document.querySelector('#modal-mochila.aberto #mochila-mini-fazenda:not([hidden])');
-    if (fazenda?.getClientRects().length && exp().fazenda) {
+    const visita = document.querySelector('#cw-fazenda-visita[open]');
+    const painelVisivel = fazenda?.getClientRects().length;
+    if ((painelVisivel || visita) && exp().fazenda) {
       const s = fab();
-      atualizarContadoresFazenda(fazenda, prontoParaColetar(s, FAB), s.materiais, k => capacidade(FAB, k));
+      const pronto = prontoParaColetar(s, FAB);
+      if (painelVisivel) atualizarContadoresFazenda(fazenda, pronto, s.materiais, k => capacidade(FAB, k));
+      if (visita) atualizarPostoVisitaFazenda(visita, pronto, s.estruturas);
     }
     if (eventos.fabricados.length && painel === 'guilda' && aba === 0 && modal.classList.contains('aberto')) render();
     if (!livre()) return; const e = exp();

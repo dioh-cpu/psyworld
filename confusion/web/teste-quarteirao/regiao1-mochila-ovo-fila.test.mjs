@@ -1,0 +1,37 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { acaoProximoOvoMochila, indiceOvoSelecionadoMochila } from './regiao1-mochila-ovo-fila.js';
+
+test('o atalho anuncia corretamente eclosão imediata, incubação normal e falta de vaga', () => {
+  const ovo = { especie: 'Sementil' };
+  assert.equal(acaoProximoOvoMochila(null, 1), null);
+  assert.deepEqual(acaoProximoOvoMochila({ ...ovo, origem: 'banner-semanal' }, 0), {
+    rotulo: 'Chocar próximo agora',
+    descricao: 'O primeiro ovo choca na hora e não ocupa vaga na Incubadora.',
+    habilitado: true,
+  });
+  assert.equal(acaoProximoOvoMochila({ ...ovo, evento: 'sazonal' }, 0).habilitado, true);
+  assert.equal(acaoProximoOvoMochila({ ...ovo, origem: 'passe-tema' }, 0).rotulo, 'Chocar próximo agora');
+  const normal = acaoProximoOvoMochila(ovo, 1);
+  assert.equal(normal.rotulo, 'Incubar próximo');
+  assert.equal(normal.habilitado, true);
+  const lotada = acaoProximoOvoMochila(ovo, 0);
+  assert.equal(lotada.habilitado, false);
+  assert.match(lotada.descricao, /Incubadora cheia/);
+});
+
+test('identidade do ovo, e não índice, conserva seleção ao redesenhar', () => {
+  const gemeo1 = { especie: 'Sementil' }, gemeo2 = { especie: 'Sementil' };
+  assert.equal(indiceOvoSelecionadoMochila([gemeo1, gemeo2], gemeo2), 1);
+  assert.equal(indiceOvoSelecionadoMochila([gemeo2], gemeo2), 0);
+  assert.equal(indiceOvoSelecionadoMochila([gemeo1], gemeo2), -1);
+});
+
+test('fila real da Mochila consome rótulo e estado derivados, sem reordenar a ação', () => {
+  const tela = readFileSync(new URL('./regiao1-ui-idle.js', import.meta.url), 'utf8');
+  assert.match(tela, /acaoProximoOvoMochila\(idle\.mochila\.ovos\[0\], inc\.livres\)/);
+  assert.match(tela, /aria-describedby="mochila-proximo-ovo-info"[^\n]*escMochila\(acaoFila\.rotulo\)/);
+  assert.match(tela, /btn-chocar-ovo'\)\?\.addEventListener\('click', \(\) => incubarDaMochila\(0\)\)/);
+  assert.match(tela, /idxSelecionado \? ' ativo' : ''/);
+});

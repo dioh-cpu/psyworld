@@ -25,7 +25,7 @@ export function instalarArrasteFormacao(modal, { soltar }) {
     if (e.target.closest('.formacao-pane')) e.preventDefault();
   });
   document.addEventListener('pointermove', (e) => {
-    if (!arraste || arraste.id !== e.pointerId) return;
+    if (!arraste || arraste.id !== e.pointerId || arraste.cancelado) return;
     if (!arraste.fonte.isConnected) { limpar(); return; }
     if (!arraste.fantasma) {
       if (Math.hypot(e.clientX - arraste.x, e.clientY - arraste.y) < 8) return;
@@ -46,10 +46,10 @@ export function instalarArrasteFormacao(modal, { soltar }) {
   });
   document.addEventListener('pointerup', (e) => {
     if (!arraste || arraste.id !== e.pointerId) return;
-    const { fonte, fantasma } = arraste;
-    const alvo = fantasma && zona(e);
+    const { fonte, fantasma, cancelado } = arraste;
+    const alvo = !cancelado && fantasma && zona(e);
     limpar();
-    if (!fantasma) return;
+    if (!fantasma && !cancelado) return;
     clearTimeout(limparBloqueio);
     bloquearClique = true;
     limparBloqueio = setTimeout(() => { bloquearClique = false; }, 350);
@@ -59,7 +59,14 @@ export function instalarArrasteFormacao(modal, { soltar }) {
     if (arraste?.id === e.pointerId) limpar();
   });
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && arraste?.fantasma) limpar();
+    if (e.key !== 'Escape' || (!arraste?.fantasma && !arraste?.cancelado)) return;
+    e.preventDefault();
+    e.stopPropagation();
+    arraste.fantasma?.remove();
+    arraste.alvo?.removeAttribute('data-form-alvo');
+    arraste.fantasma = null;
+    arraste.alvo = null;
+    arraste.cancelado = true;
   });
   modal.addEventListener('click', (e) => {
     if (!bloquearClique || !e.detail) return;

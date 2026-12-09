@@ -67,3 +67,49 @@ test('N371: painel do Autoformar não promete selecionar apenas por força', asy
   assert.match(ui, /qualquer elemento, com prioridade para Brilhantes/);
   assert.doesNotMatch(ui, /vagas livres por força/);
 });
+
+test('Esc cancela o arraste da Formação sem fechar o modal nem escalar pelo clique ao soltar', async () => {
+  const { instalarArrasteFormacao } = await import('./regiao1-formacao-gestos.js');
+  const g = {}, local = {};
+  const alvo = { marcado: false, closest() { return this; }, setAttribute() { this.marcado = true; }, removeAttribute() { this.marcado = false; } };
+  const fonte = { isConnected: true, dataset: { formNome: 'Sementil' }, closest() { return this; }, setPointerCapture() {} };
+  const antes = globalThis.document;
+  let drop = 0, fantasmas = 0, fechou = false;
+  globalThis.document = {
+    addEventListener: (nome, fn) => { g[nome] = fn; },
+    elementFromPoint: () => alvo,
+    createElement: () => ({ style: {}, remove() { fantasmas--; } }),
+    body: { append() { fantasmas++; } },
+  };
+  try {
+    instalarArrasteFormacao({ addEventListener: (nome, fn) => { local[nome] = fn; }, contains: () => true }, {
+      soltar(o) { assert.equal(o.fonte, fonte); assert.equal(o.alvo, alvo); drop++; },
+    });
+    const mexer = { pointerId: 7, clientX: 40, clientY: 30 };
+    const iniciar = () => local.pointerdown({ ...mexer, clientX: 0, clientY: 0, isPrimary: true, button: 0, pointerType: 'mouse', target: fonte });
+    iniciar();
+    g.pointermove(mexer);
+    assert.equal(fantasmas, 1);
+    assert.equal(alvo.marcado, true);
+    const esc = { key: 'Escape', barrado: false, preventDefault() {}, stopPropagation() { this.barrado = true; } };
+    g.keydown(esc);
+    if (!esc.barrado) fechou = true;
+    assert.equal(fechou, false);
+    assert.equal(fantasmas, 0);
+    assert.equal(alvo.marcado, false);
+    g.pointermove(mexer);
+    assert.equal(fantasmas, 0);
+    g.pointerup(mexer);
+    const clique = { detail: 1, bloqueado: false, preventDefault() { this.bloqueado = true; }, stopImmediatePropagation() {} };
+    local.click(clique);
+    assert.equal(clique.bloqueado, true);
+    assert.equal(drop, 0);
+    iniciar();
+    g.pointermove(mexer);
+    g.pointerup(mexer);
+    assert.equal(drop, 1);
+  } finally {
+    if (antes === undefined) delete globalThis.document;
+    else globalThis.document = antes;
+  }
+});
