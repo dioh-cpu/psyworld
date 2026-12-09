@@ -27,6 +27,15 @@ function criarMotor(campo) {
   const chao = mk(4), frente = mk(86), gc = chao.getContext('2d'), gf = frente.getContext('2d');
   const itens = []; let raf = 0, ult = 0, w = 1, h = 1, dpr = 1;
   const M = { chao, frente, dens: 1, k: 1, itens };
+  let sujoChao = false, sujoFrente = false;
+  const limpar = (g) => {
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.clearRect(0, 0, g.canvas.width, g.canvas.height);
+  };
+  const preparar = (g, sujo) => {
+    if (sujo) limpar(g);
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  };
   M.ajustar = () => {
     const m = typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches;
     dpr = Math.min(m ? 1.5 : 2, window.devicePixelRatio || 1); w = campo.clientWidth || 1; h = campo.clientHeight || 1;
@@ -35,16 +44,26 @@ function criarMotor(campo) {
   };
   function quadro(t) {
     const dt = Math.min(0.05, (t - (ult || t)) / 1000); ult = t;
-    for (const g of [gc, gf]) { g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h); }
+    let pintouChao = false, pintouFrente = false;
     for (let i = itens.length - 1; i >= 0; i--) {
       const it = itens[i]; it.t += dt;
       if (it.t >= it.vida) { itens.splice(i, 1); it.fim?.(); continue; }
       if (it.t < 0) continue;
-      const g = it.chao ? gc : gf; g.save(); g.globalCompositeOperation = it.blend || 'lighter'; g.globalAlpha = 1;
+      // Muitos efeitos só usam a frente. Prepare cada canvas na primeira
+      // pintura, sem invalidar a outra camada se ela já estiver limpa.
+      const g = it.chao ? gc : gf;
+      if (it.chao && !pintouChao) { preparar(g, sujoChao); pintouChao = true; }
+      else if (!it.chao && !pintouFrente) { preparar(g, sujoFrente); pintouFrente = true; }
+      g.save(); g.globalCompositeOperation = it.blend || 'lighter'; g.globalAlpha = 1;
       try { it.draw(g, it.t / it.vida, dt, it); } catch (e) { it.t = it.vida; }
       g.restore();
     }
-    if (itens.length) raf = requestAnimationFrame(quadro); else { raf = 0; ult = 0; for (const g of [gc, gf]) { g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, chao.width, chao.height); } }
+    // Apague o último quadro só uma vez, inclusive durante o atraso de
+    // um próximo efeito. O canvas não pode reter um rastro de item expirado.
+    if (sujoChao && !pintouChao) limpar(gc);
+    if (sujoFrente && !pintouFrente) limpar(gf);
+    sujoChao = pintouChao; sujoFrente = pintouFrente;
+    if (itens.length) raf = requestAnimationFrame(quadro); else { raf = 0; ult = 0; }
   }
   // item: { vida (s), atraso (s), chao, blend, draw(g, u, dt, it) }
   M.add = (it) => { it.vida = Math.max(0.016, (it.vida ?? 0.6) * M.k); it.t = -(it.atraso || 0) * M.k; itens.push(it); if (!raf && campo.isConnected) raf = requestAnimationFrame(quadro); return it; };

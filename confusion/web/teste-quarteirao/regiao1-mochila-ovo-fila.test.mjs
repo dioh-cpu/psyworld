@@ -32,6 +32,15 @@ test('fila real da Mochila consome rótulo e estado derivados, sem reordenar a a
   const tela = readFileSync(new URL('./regiao1-ui-idle.js', import.meta.url), 'utf8');
   assert.match(tela, /acaoProximoOvoMochila\(idle\.mochila\.ovos\[0\], inc\.livres\)/);
   assert.match(tela, /aria-describedby="mochila-proximo-ovo-info"[^\n]*escMochila\(acaoFila\.rotulo\)/);
-  assert.match(tela, /btn-chocar-ovo'\)\?\.addEventListener\('click', \(\) => incubarDaMochila\(0\)\)/);
+  assert.match(tela, /btn-chocar-ovo'\)\?\.addEventListener\('click', \(\) => incubarOvoSelecionadoMochila\(save, 0\)\)/);
   assert.match(tela, /idxSelecionado \? ' ativo' : ''/);
+});
+
+test('a grade usa clique delegado e troca só a seleção anterior', () => {
+  const tela = readFileSync(new URL('./regiao1-ui-idle.js', import.meta.url), 'utf8');
+  const grade = tela.slice(tela.indexOf('  let saveOvosMochilaRenderizados;'), tela.indexOf('  function abrirMochila('));
+  assert.match(grade, /mochila-ovos'\)\?\.addEventListener\('click',/);
+  assert.match(grade, /evento\.target\?\.closest\?\.\('button\.mv1-slot\[data-ovo-idx\]'\)/);
+  assert.match(grade, /ovosEl\.querySelector\('\.mv1-slot\.ativo'\)/);
+  assert.doesNotMatch(grade, /ovosEl\.querySelectorAll|btn\.onclick/);
 });

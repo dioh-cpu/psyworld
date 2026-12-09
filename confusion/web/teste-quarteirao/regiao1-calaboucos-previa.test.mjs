@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { criarEstadoInicial } from './regiao1-estado.js';
 import { calaboucosDe, CALABOUCOS_CATALOGO, CALABOUCOS_POR_ID } from './regiao1-calaboucos-regras.js';
 import { formaDoEncontro } from './regiao1-batalha-tela.js';
-import { enquadramentoRetratoCalabouco, previaInimigosCalabouco, renderizarPainelCalaboucos, repeticaoCal, tratarCliqueCalaboucos } from './regiao1-calaboucos-ui.js';
+import { enquadramentoRetratoCalabouco, previaInimigosCalabouco, renderizarAltarAmetista, renderizarPainelCalaboucos, repeticaoCal, tratarCliqueCalaboucos } from './regiao1-calaboucos-ui.js';
 
 test('Forja Rubra andar 3: a prévia conserva nome, nível, elemento e arte reais do combate', () => {
   const dados = CALABOUCOS_POR_ID['forja-rubra'].niveis[2];
@@ -322,6 +322,33 @@ test('Calabouços: mudar de andar foca a seleção sem medir sua geometria; cat�
     assert.equal(focos, 2);
     assert.equal(medidas, 2);
     assert.equal(st.calId, 'gruta-mares');
+  } finally {
+    if (docAnterior === undefined) delete globalThis.document;
+    else globalThis.document = docAnterior;
+  }
+});
+
+test('Calabouços: folhas de estilo são instaladas uma vez e na ordem certa, mesmo abrindo o Altar primeiro', () => {
+  const save = criarEstadoInicial();
+  const calId = 'gruta-mares';
+  const folhas = [];
+  const docAnterior = globalThis.document;
+  globalThis.document = {
+    addEventListener() {},
+    getElementById: (id) => folhas.find((f) => f.id === id) || null,
+    createElement: () => ({}),
+    head: { insertBefore(folha, antes) { folhas.splice(antes ? folhas.indexOf(antes) : folhas.length, 0, folha); } },
+  };
+  try {
+    const renderAltar = () => renderizarAltarAmetista(save, {}, CALABOUCOS_POR_ID[calId]);
+    assert.doesNotMatch(renderAltar(), /<style>/);
+    assert.deepEqual(folhas.map((f) => f.id), ['estilo-altar-ametista']);
+    for (const nivel of [1, 2, 1, 2]) {
+      assert.doesNotMatch(renderizarPainelCalaboucos(save, { calId, nivel }), /<style>/);
+    }
+    assert.deepEqual(folhas.map((f) => f.id), ['estilo-calaboucos', 'estilo-altar-ametista']);
+    assert.match(folhas[0].textContent, /cal-dg-niveis/);
+    assert.match(folhas[1].textContent, /altar-ametista-otimizado\.webp/);
   } finally {
     if (docAnterior === undefined) delete globalThis.document;
     else globalThis.document = docAnterior;

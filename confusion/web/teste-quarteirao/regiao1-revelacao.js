@@ -96,6 +96,13 @@ const CSS = `
 const injetar = () => { if (cssOk) return; cssOk = true; const s = document.createElement('style'); s.textContent = CSS; document.head.append(s); };
 
 // ---------- estrutura comum ----------
+export function removerPalcoRevelacao(el, campo) {
+  // O motor Canvas mantém um rAF enquanto houver partículas. Não tente
+  // desenhar este palco no quadro em que o painel do jogo está voltando.
+  if (campo._fx) campo._fx.itens.length = 0;
+  el.remove();
+}
+
 function criarPalco({ titulo, ed, raiz }) {
   injetar();
   const E = EDICOES[ed] || EDICOES.padrao, base = E.porElemento ? EDICOES.padrao : ed === 'dragoes' ? E.luz : E;
@@ -106,7 +113,8 @@ function criarPalco({ titulo, ed, raiz }) {
   const mobile = matchMedia('(pointer: coarse)').matches;
   const ctx = { arena: el, campo, k: pref.reduzir ? 0.6 : 1, dens: mobile ? 0.55 : 1 };
   el.addEventListener('click', (e) => { const b = e.target.closest('[data-vol]'); if (b) { proximoVolume(); b.textContent = iconeVolume(); tocar('toque'); } });
-  return { el, mesa: el.querySelector('.rv-mesa'), dica: el.querySelector('.rv-dica'), ctx, M: () => camada(ctx), raiz, mobile };
+  const remover = () => removerPalcoRevelacao(el, campo);
+  return { el, remover, mesa: el.querySelector('.rv-mesa'), dica: el.querySelector('.rv-dica'), ctx, M: () => camada(ctx), raiz, mobile };
 }
 const centro = (P, alvo) => { const a = P.el.getBoundingClientRect(), r = alvo.getBoundingClientRect(); return { x: r.left + r.width / 2 - a.left, y: r.top + r.height / 2 - a.top, w: r.width, h: r.height, topo: r.top - a.top, pe: r.bottom - a.top }; };
 function tremerPalco(P, forca, ms) { if (pref.reduzir) return; const n = Math.round(ms / 34), kf = []; for (let i = 0; i <= n; i++) { const q = 1 - i / n, f = forca * q; kf.push({ transform: `translate(${R(-f, f)}px,${R(-f, f) * 0.7}px)` }); } kf[n] = { transform: 'none' }; P.mesa.animate(kf, { duration: ms }); }
@@ -253,7 +261,7 @@ export function revelarInvocacao({ edicao = 'padrao', titulo, cartas = [], revel
     };
     function fechar(fichaIndice = null) {
       resize.disconnect();
-      P.el.remove();
+      P.remover();
       fim({ revelados: els.map(x => x.classList.contains('aberta')), fichaIndice });
     }
     async function tudo() {
@@ -353,7 +361,7 @@ export function revelarOvo({ edicao = 'padrao', ovo: ovoDado, recompensa = null,
       mostrarCarta(true);
     }
     P.el.addEventListener('click', (e) => {
-      if (e.target.closest('[data-fim]')) { P.el.remove(); fim({ revelado: true }); return; }
+      if (e.target.closest('[data-fim]')) { P.remover(); fim({ revelado: true }); return; }
       if (e.target.closest('[data-pular]')) {
         if (!cartaMostrada && recompensa) {
           feito = true;

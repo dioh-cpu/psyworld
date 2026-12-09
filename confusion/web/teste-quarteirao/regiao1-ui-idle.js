@@ -898,7 +898,7 @@ export function criarControladorIdleUI(ctx) {
     $('btn-mochila-ovos').focus();
   });
   $('btn-incubadora-ovos')?.addEventListener('click', () => {
-    renderOvosMochila(ctx.getSave());
+    renderOvosMochila(ctx.getSave(), 'incubadora');
     selecionarAbaOvos('incubadora');
     $('btn-incubadora-ovos').focus();
   });
@@ -1254,10 +1254,11 @@ export function criarControladorIdleUI(ctx) {
     const agora = Date.now();
     const emAndamento = save?.idle?.incubadora?.chocando;
     const incEl = $('mochila-incubadora');
-    if (incEl && !incEl.hidden && $('modal-mochila')?.classList.contains('aberto')) atualizarAmpliacaoIncubadora(save, incEl);
+    const incubadoraVisivel = mochilaCat === 'ovos' && incEl && !incEl.hidden && $('modal-mochila')?.classList.contains('aberto');
+    if (incubadoraVisivel) atualizarAmpliacaoIncubadora(save, incEl);
     if (!emAndamento?.length) return;
     if (!emAndamento.some((x) => x?.ovo && agora >= x.fim)) {
-      if (!incEl.hidden && $('modal-mochila')?.classList.contains('aberto')) {
+      if (incubadoraVisivel) {
         for (const contador of incEl.querySelectorAll('[data-incubacao-fim]')) {
           const texto = minutosIncubacao(Math.max(0, Number(contador.dataset.incubacaoFim) - agora));
           if (contador.textContent !== texto) contador.textContent = texto;
@@ -1285,16 +1286,78 @@ export function criarControladorIdleUI(ctx) {
     avisoNascimentoTimer = setTimeout(() => { aviso.textContent = ''; }, 8000);
     const ovosListaEl = $('mochila-lista-ovos');
     if (redesenharOvos && mochilaCat === 'ovos' && $('modal-mochila')?.classList.contains('aberto')
-        && ((incEl && !incEl.hidden) || (ovosListaEl && !ovosListaEl.hidden))) renderOvosMochila(save);
+        && ((incEl && !incEl.hidden) || (ovosListaEl && !ovosListaEl.hidden))) {
+      renderOvosMochila(save, incEl && !incEl.hidden ? 'incubadora' : 'ovos');
+    }
   }
 
-  function renderOvosMochila(save) {
+  // Um listener permanente para a grade, independentemente da quantidade de ovos.
+  let saveOvosMochilaRenderizados;
+  $('mochila-ovos')?.addEventListener('click', (evento) => {
+    const ovosEl = evento.currentTarget;
+    const btn = evento.target?.closest?.('button.mv1-slot[data-ovo-idx]');
+    const save = saveOvosMochilaRenderizados;
+    if (!btn || !ovosEl.contains(btn) || save !== ctx.getSave()) return;
+    const ovos = save?.idle?.mochila?.ovos;
+    const ovo = ovos?.[Number(btn.dataset.ovoIdx)];
+    if (!ovo) return;
+    const ativo = ovosEl.querySelector('.mv1-slot.ativo');
+    if (ativo !== btn) {
+      ativo?.classList.remove('ativo');
+      btn.classList.add('ativo');
+    }
+    selecaoOvoMochila = { save, ovo };
+    mostrarDetalheMochila({
+      nome: btn.dataset.itemNome, categoria: btn.dataset.itemCat, qtd: btn.dataset.itemQtd, desc: btn.dataset.itemDesc, ovo,
+      chocarAgora: ovoChocaNaHora(ovo) ? () => {
+        if (ctx.getSave() !== save) return;
+        const idx = save.idle.mochila.ovos.indexOf(ovo);
+        if (idx >= 0) incubarOvoSelecionadoMochila(save, idx);
+      } : null,
+    });
+  });
+
+  function incubarOvoSelecionadoMochila(save, idx) {
+    if (ctx.getSave() !== save) return;
+    const idle = garantirEstadoIdle(save);
+    const r = incubarOvo(save, idx, Date.now());
+    if (!r.ok) { ctx.mostrarToast(r.motivo, 2600); return; }
+    if (!r.naHora) {
+      const x = r.incubado;
+      ctx.mostrarToast(`🥚 ${x.ovo.especie || 'Ovo'} na Incubadora: choca em ${minutosIncubacao(x.fim - x.inicio)}.`, 3000);
+      ctx.salvar();
+      renderOvosMochila(save, 'incubadora');
+      selecionarAbaOvos('incubadora');
+      $('btn-incubadora-ovos').focus();
+      return;
+    }
+    {
+      const on = r.onirico || { especie: r.ovo.especie, tier: r.ovo.tier || 2, nivel: 1, estrelas: 1 };
+      ctx.mostrarToast(`🥚 Nasceu ${on.especie} (T${on.tier || on.raridade || 2} · Nv.${on.nivel || 1})!`, 3200);
+      registrarLogIdle(idle, `🥚 Ovo chocado: ${on.especie} (T${on.tier || 2} · Nv.${on.nivel || 1})!`, 'farm');
+      ctx.salvar();
+      atualizarHudIdle();
+      if (r.ovo.tipo === 'ovoT5' || r.ovo.temporada) {
+        const contexto = contextoRevelacaoOvoMochila(r.ovo);
+        revelarOvo({
+          ...contexto,
+          ovo: { ...contexto.ovo, shiny: visualOvo(r.ovo).shiny },
+          recompensa: { especie: on.especie, tier: on.tier || 5, nivel: on.nivel || 1, estrelas: on.estrelas || 1, arte: ARTE_DA_ESPECIE[on.especie] || '', shiny: on.shiny === true || on.brilhante === true },
+        }).then(() => abrirMochila('ovos'));
+      } else {
+        abrirMochila('ovos');
+      }
+    }
+  }
+
+  function renderOvosMochila(save, aba = 'ovos') {
     const idle = garantirEstadoIdle(save);
     const incEl = $('mochila-incubadora');
     const ovosEl = $('mochila-ovos');
-    if (ovosEl) {
-      garantirEstiloOvos();
-      const inc = estadoIncubadora(save);
+    if (aba === 'incubadora' ? !incEl : !ovosEl) return;
+    garantirEstiloOvos();
+    const inc = estadoIncubadora(save);
+    if (aba === 'incubadora') {
       const vagasHtml = Array.from({ length: inc.vagas }, (_, i) => {
         const x = inc.chocando[i];
         if (!x) return `<div class="cw-ovo-vaga livre"><span class="cw-vaga-num">Vaga ${i + 1}</span><i aria-hidden="true"></i><b>Disponível</b></div>`;
@@ -1322,6 +1385,14 @@ export function criarControladorIdleUI(ctx) {
       atualizarAmpliacaoIncubadora(save, incEl);
       if (focoMoeda) (Array.from(incEl.querySelectorAll('button[data-moeda]:not(:disabled)')).find(b => b.dataset.moeda === focoMoeda)
         || incEl.querySelector('button[data-moeda]:not(:disabled)') || $('btn-incubadora-ovos'))?.focus({ preventScroll: true });
+      incEl.querySelectorAll('[data-moeda]').forEach((btn) => btn.addEventListener('click', () => {
+        const r = comprarVagaIncubadora(save, btn.dataset.moeda);
+        ctx.mostrarToast(r.ok ? `Incubadora agora tem ${r.vagas} vagas.` : r.motivo, 2600);
+        if (r.ok) { ctx.salvar(); atualizarHudIdle(); }
+        renderOvosMochila(save, 'incubadora');
+        (incEl.querySelector(`button[data-moeda="${btn.dataset.moeda}"]`) || $('btn-incubadora-ovos'))?.focus({ preventScroll: true });
+      }));
+    } else {
       const acaoFila = acaoProximoOvoMochila(idle.mochila.ovos[0], inc.livres);
       const selecao = selecaoOvoMochila;
       const idxSelecionado = indiceOvoSelecionadoMochila(idle.mochila.ovos, selecao?.save === save ? selecao.ovo : null);
@@ -1352,61 +1423,8 @@ export function criarControladorIdleUI(ctx) {
           }).join('')}</div>`
         : '<div class="sub">Nenhum ovo na mochila ainda. Avance no Passe ou jogue o AFK Farm para obter ovos.</div>');
       if (focoNaSelecao && idxSelecionado >= 0) ovosEl.querySelector(`[data-ovo-idx="${idxSelecionado}"]`)?.focus({ preventScroll: true });
-      ovosEl.querySelectorAll('button.mv1-slot').forEach((btn) => {
-        btn.onclick = () => {
-          ovosEl.querySelectorAll('.mv1-slot').forEach((x) => x.classList.remove('ativo'));
-          btn.classList.add('ativo');
-          const ovo = idle.mochila.ovos[Number(btn.dataset.ovoIdx)];
-          selecaoOvoMochila = { save, ovo };
-          mostrarDetalheMochila({
-            nome: btn.dataset.itemNome, categoria: btn.dataset.itemCat, qtd: btn.dataset.itemQtd, desc: btn.dataset.itemDesc, ovo,
-            chocarAgora: ovoChocaNaHora(ovo) ? () => {
-              if (ctx.getSave() !== save) return;
-              const idx = idle.mochila.ovos.indexOf(ovo);
-              if (idx >= 0) incubarDaMochila(idx);
-            } : null,
-          });
-        };
-      });
-      incEl.querySelectorAll('[data-moeda]').forEach((btn) => btn.addEventListener('click', () => {
-        const r = comprarVagaIncubadora(save, btn.dataset.moeda);
-        ctx.mostrarToast(r.ok ? `Incubadora agora tem ${r.vagas} vagas.` : r.motivo, 2600);
-        if (r.ok) { ctx.salvar(); atualizarHudIdle(); }
-        renderOvosMochila(save);
-        (incEl.querySelector(`button[data-moeda="${btn.dataset.moeda}"]`) || $('btn-incubadora-ovos'))?.focus({ preventScroll: true });
-      }));
-      function incubarDaMochila(idx) {
-        if (ctx.getSave() !== save) return;
-        const r = incubarOvo(save, idx, Date.now());
-        if (!r.ok) { ctx.mostrarToast(r.motivo, 2600); return; }
-        if (!r.naHora) {
-          const x = r.incubado;
-          ctx.mostrarToast(`🥚 ${x.ovo.especie || 'Ovo'} na Incubadora: choca em ${minutosIncubacao(x.fim - x.inicio)}.`, 3000);
-          ctx.salvar();
-          renderOvosMochila(save);
-          selecionarAbaOvos('incubadora');
-          $('btn-incubadora-ovos').focus();
-          return;
-        }
-        {
-          const on = r.onirico || { especie: r.ovo.especie, tier: r.ovo.tier || 2, nivel: 1, estrelas: 1 };
-          ctx.mostrarToast(`🥚 Nasceu ${on.especie} (T${on.tier || on.raridade || 2} · Nv.${on.nivel || 1})!`, 3200);
-          registrarLogIdle(idle, `🥚 Ovo chocado: ${on.especie} (T${on.tier || 2} · Nv.${on.nivel || 1})!`, 'farm');
-          ctx.salvar();
-          atualizarHudIdle();
-          if (r.ovo.tipo === 'ovoT5' || r.ovo.temporada) {
-            const contexto = contextoRevelacaoOvoMochila(r.ovo);
-            revelarOvo({
-              ...contexto,
-              ovo: { ...contexto.ovo, shiny: visualOvo(r.ovo).shiny },
-              recompensa: { especie: on.especie, tier: on.tier || 5, nivel: on.nivel || 1, estrelas: on.estrelas || 1, arte: ARTE_DA_ESPECIE[on.especie] || '', shiny: on.shiny === true || on.brilhante === true },
-            }).then(() => abrirMochila('ovos'));
-          } else {
-            abrirMochila('ovos');
-          }
-        }
-      }
-      $('btn-chocar-ovo')?.addEventListener('click', () => incubarDaMochila(0));
+      saveOvosMochilaRenderizados = save;
+      $('btn-chocar-ovo')?.addEventListener('click', () => incubarOvoSelecionadoMochila(save, 0));
     }
 
   }

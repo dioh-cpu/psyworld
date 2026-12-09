@@ -2063,7 +2063,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
   });
 
   // ---------- render do painel ----------
-  let observadorRefugio = null;
+  let observadorRefugio = null, observadorRetratosEquipe = null;
   let videoRefugio = null;
   let falhaVideoRefugio = false;
   let prefereSomRefugio = true;
@@ -2243,6 +2243,8 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     if (painel === 'cronicas') h += aba === 0 ? abaCrise() : abaHV();
     observadorRefugio?.disconnect();
     observadorRefugio = null;
+    observadorRetratosEquipe?.disconnect();
+    observadorRetratosEquipe = null;
     if (painel !== 'descanso') liberarVideoRefugio();
     $('#exp-corpo').innerHTML = h;
     const vagaVideo = $('[data-ref-video-vaga]');
@@ -2296,31 +2298,56 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       }
 
     }
-    const retratosEquipe = [...modal.querySelectorAll('[data-eq-centro]')];
-    const ajustarRetratoEquipe = (vaga) => {
-      const foto = vaga.firstElementChild;
-      if (vaga.isConnected && foto && !foto.hasAttribute('data-idle-sementil')) enquadrarMediaRefugio(foto, vaga, { centrar: true });
-    };
-    for (const retrato of retratosEquipe) {
-      const foto = retrato.querySelector('img');
-      if (foto?.complete) ajustarRetratoEquipe(retrato);
-      else foto?.addEventListener('load', () => ajustarRetratoEquipe(retrato), { once: true });
-    }
     const palcoEquipe = modal.querySelector('[data-eq-enquadrar]');
     if (palcoEquipe) {
+      const lista = modal.querySelector('.eq-sheet-roster-list');
+      const retratos = [...modal.querySelectorAll('[data-eq-centro]')].filter((vaga) =>
+        vaga.firstElementChild && !vaga.firstElementChild.hasAttribute('data-idle-sementil'));
       const imagem = palcoEquipe.querySelector('img[data-eq-lado]');
-      const ajustarPalco = () => {
-        if (!palcoEquipe.isConnected) return;
-        if (imagem && !imagem.hasAttribute('data-idle-sementil')) enquadrarMediaRefugio(imagem, palcoEquipe, { centrar: true });
+      const ajustar = (vaga) => {
+        if (!vaga.isConnected) return;
+        if (vaga === palcoEquipe) {
+          if (imagem && !imagem.hasAttribute('data-idle-sementil')) enquadrarMediaRefugio(imagem, palcoEquipe, { centrar: true });
+          return;
+        }
+        const foto = vaga.firstElementChild;
+        if (foto && !foto.hasAttribute('data-idle-sementil')) enquadrarMediaRefugio(foto, vaga, { centrar: true });
       };
-      if (typeof ResizeObserver === 'function') {
-        observadorRefugio = new ResizeObserver((entradas) => entradas.forEach(({ target }) =>
-          target === palcoEquipe ? ajustarPalco() : ajustarRetratoEquipe(target)));
-        for (const retrato of retratosEquipe) observadorRefugio.observe(retrato);
-        observadorRefugio.observe(palcoEquipe);
+      const resize = typeof ResizeObserver === 'function' ? new ResizeObserver((entradas) =>
+        entradas.forEach(({ target }) => ajustar(target))) : null;
+      observadorRefugio = resize;
+      resize?.observe(palcoEquipe);
+      imagem?.addEventListener('load', () => ajustar(palcoEquipe), { once: true });
+      ajustar(palcoEquipe);
+      if (lista && typeof IntersectionObserver === 'function') {
+        // Miniaturas distantes não precisam medir alfa nem monitorar o tamanho.
+        // A margem prepara as próximas antes de aparecerem durante a rolagem.
+        const perto = new WeakSet();
+        observadorRetratosEquipe = new IntersectionObserver((entradas) => {
+          for (const { target, isIntersecting } of entradas) {
+            if (isIntersecting && target.isConnected) {
+              perto.add(target);
+              ajustar(target);
+              resize?.observe(target);
+            } else {
+              perto.delete(target);
+              resize?.unobserve(target);
+            }
+          }
+        }, { root: lista, rootMargin: '120px 0px' });
+        for (const retrato of retratos) observadorRetratosEquipe.observe(retrato);
+        lista.addEventListener('load', ({ target }) => {
+          const vaga = target.parentElement;
+          if (perto.has(vaga)) ajustar(vaga);
+        }, true);
+      } else {
+        for (const retrato of retratos) {
+          const foto = retrato.firstElementChild;
+          if (foto.complete) ajustar(retrato);
+          else foto.addEventListener('load', () => ajustar(retrato), { once: true });
+          resize?.observe(retrato);
+        }
       }
-      imagem?.addEventListener('load', ajustarPalco, { once: true });
-      ajustarPalco();
     }
     const btnVoltarRef = modal.querySelector('.btn-voltar-refugio');
     if (btnVoltarRef) btnVoltarRef.hidden = (painel === 'descanso');

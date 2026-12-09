@@ -961,3 +961,14 @@ test('navegação leve da Mini preserva desbloqueios do painel incluindo saves e
     assert.deepEqual(capitulosLiberadosMini(save), esperado);
   }
 });
+
+test('lista de campanhas compartilha estado normalizado e preserva os status individuais', async () => {
+  const { CAPITULOS_CAMPANHA_MINI, statusCapitulo, statusCapitulosMini } = await import('./regiao1-campanha-mini-regras.js');
+  const campanhaMini = { fases: { '1-1': { vencida: true, estrelas: 3 }, '1-2': { vencida: true, estrelas: 2 } } };
+  const esperado = CAPITULOS_CAMPANHA_MINI.map(({ capitulo }) => statusCapitulo({ idle: { campanhaMini } }, capitulo));
+  let leituras = 0;
+  const save = { idle: { get campanhaMini() { leituras++; return campanhaMini; } } };
+  const atual = statusCapitulosMini(save);
+  assert.deepEqual(atual, esperado);
+  assert.equal(leituras, 3);
+});

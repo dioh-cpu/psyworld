@@ -13,7 +13,7 @@ import {
   CAPITULOS_CAMPANHA_MINI,
   elementosCombatidosCapituloMini,
   FASES_CAMPANHA_POR_ID,
-  statusCapitulo, capitulosLiberadosMini,
+  statusCapitulo, statusCapitulosMini, capitulosLiberadosMini,
   ultimaFaseDoCapitulo,
   ouroDaFaseMini,
   iniciarFaseCampanhaMini,
@@ -557,16 +557,15 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
     subEl.textContent = '12 capítulos · 10 a 20 fases, mais uma Endless Zone secreta por capítulo';
     atualizarRecursosTop();
 
-    const cards = CAPITULOS_CAMPANHA_MINI.map((cap) => {
-      const st = statusCapitulo(save, cap.capitulo);
+    const cards = statusCapitulosMini(save).map((cap) => {
       const faixa = cap.faixaNivel ? `Nv. ${cap.faixaNivel[0]}–${cap.faixaNivel[1]}` : '';
-      return `<button type="button" class="cm-cap ${st.desbloqueado ? '' : 'bloq'}" data-cm-cap="${cap.capitulo}" aria-disabled="${!st.desbloqueado}">
+      return `<button type="button" class="cm-cap ${cap.desbloqueado ? '' : 'bloq'}" data-cm-cap="${cap.capitulo}" aria-disabled="${!cap.desbloqueado}">
         <img class="cm-cap-img" src="${arteMapaCapitulo(cap.capitulo)}" ${cap.capitulo === 1 ? `onerror="this.onerror=null;this.src='${capaCapitulo(1)}'"` : ''} alt="${esc(cap.nome)}" loading="lazy" />
-        ${st.desbloqueado ? '' : '<span class="cm-cap-lock">🔒 Bloqueado</span>'}
+        ${cap.desbloqueado ? '' : '<span class="cm-cap-lock">🔒 Bloqueado</span>'}
         <span class="cm-cap-info">
           <span class="cm-cap-tit">
             <span>Cap. ${cap.capitulo} · ${esc(cap.nome)}</span>
-            <span class="cm-cap-estrelas">★ ${st.estrelas}/${st.estrelasMax}</span>
+            <span class="cm-cap-estrelas">★ ${cap.estrelas}/${cap.estrelasMax}</span>
           </span>
           <span class="cm-cap-meta">
             ${renderElementosCapitulo(cap.capitulo)}

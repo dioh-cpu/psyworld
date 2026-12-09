@@ -599,7 +599,11 @@ const chaveEndlessValida = (faseId, permitirHunt = false) =>
 
 export function progressoEndlessMini(save, faseId, { permitirHunt = false } = {}) {
   if (!chaveEndlessValida(faseId, permitirHunt)) return { checkpoint: 0, recorde: 0, inicio: 1 };
-  const registro = campanhaMiniDe(save).fases[faseId] || {};
+  return progressoEndlessNoEstado(campanhaMiniDe(save), faseId);
+}
+
+function progressoEndlessNoEstado(cm, faseId) {
+  const registro = cm.fases[faseId] || {};
   const seguro = n => Number.isSafeInteger(n) && n >= 0 ? n : 0;
   const checkpoint = Math.floor(seguro(registro.checkpointEndless) / ONDAS_POR_CHECKPOINT_MINI) * ONDAS_POR_CHECKPOINT_MINI;
   return { checkpoint, recorde: Math.max(seguro(registro.recordeEndlessOnda), checkpoint), inicio: checkpoint + 1 };
@@ -729,15 +733,21 @@ export function campanhaMiniDe(save) {
 export function estrelasDoCapitulo(save, capitulo) {
   const cap = CAPITULOS_CAMPANHA_MINI[capitulo - 1];
   if (!cap) return 0;
-  const cm = campanhaMiniDe(save);
+  return estrelasDoCapituloNoEstado(campanhaMiniDe(save), cap);
+}
+
+function estrelasDoCapituloNoEstado(cm, cap) {
   return cap.fases.reduce((acc, f) => acc + Math.max(0, Math.min(3, Number(cm.fases[f.id]?.estrelas) || 0)), 0);
 }
 
 export function faseDesbloqueada(save, faseId) {
   const f = FASES_CAMPANHA_POR_ID[faseId];
   if (!f) return false;
-  const cm = campanhaMiniDe(save);
-  if (f.escondida) return estrelasDoCapitulo(save, f.capitulo) >= (f.requisitoEstrelas ?? 30);
+  return faseDesbloqueadaNoEstado(campanhaMiniDe(save), f);
+}
+
+function faseDesbloqueadaNoEstado(cm, f) {
+  if (f.escondida) return estrelasDoCapituloNoEstado(cm, CAPITULOS_CAMPANHA_MINI[f.capitulo - 1]) >= (f.requisitoEstrelas ?? 30);
   if (f.capitulo === 1 && f.numero === 1) return true;
   if (f.numero === 1) {
     const ant = f.capitulo - 1;
@@ -760,8 +770,12 @@ export function capitulosLiberadosMini(save) {
 export function statusCapitulo(save, capitulo) {
   const cap = CAPITULOS_CAMPANHA_MINI[capitulo - 1];
   if (!cap) return null;
-  const cm = campanhaMiniDe(save);
-  const estrelas = estrelasDoCapitulo(save, capitulo);
+  return statusCapituloNoEstado(campanhaMiniDe(save), cap);
+}
+
+function statusCapituloNoEstado(cm, cap) {
+  const { capitulo } = cap;
+  const estrelas = estrelasDoCapituloNoEstado(cm, cap);
   const desbloqueado = capituloDesbloqueadoNoEstado(cm, capitulo);
   const concluido = Boolean(cm.capitulosConcluidos[capitulo]);
   const escondidaAberta = estrelas >= (cap.faseEscondida?.requisitoEstrelas ?? 30);
@@ -780,19 +794,25 @@ export function statusCapitulo(save, capitulo) {
     baus,
     fasesStatus: cap.fases.map((f) => ({
       ...f,
-      desbloqueada: faseDesbloqueada(save, f.id),
+      desbloqueada: faseDesbloqueadaNoEstado(cm, f),
       vencida: Boolean(cm.fases[f.id]?.vencida),
       estrelas: Number(cm.fases[f.id]?.estrelas) || 0,
       bauColetado: Boolean(cm.bausFasePagos[f.id]),
     })),
     escondidaStatus: {
       ...cap.faseEscondida,
-      endless: progressoEndlessMini(save, cap.faseEscondida.id),
+      endless: progressoEndlessNoEstado(cm, cap.faseEscondida.id),
       desbloqueada: escondidaAberta,
       vencida: Boolean(cm.fases[cap.faseEscondida.id]?.vencida),
       estrelas: Number(cm.fases[cap.faseEscondida.id]?.estrelas) || 0,
     },
   };
+}
+
+// Listagens normalizam o estado uma vez, não uma vez para cada uma das 240 fases.
+export function statusCapitulosMini(save) {
+  const cm = campanhaMiniDe(save);
+  return CAPITULOS_CAMPANHA_MINI.map(cap => statusCapituloNoEstado(cm, cap));
 }
 
 // ---- Avaliação de 3 estrelas usando resumoBatalha(b) ----
