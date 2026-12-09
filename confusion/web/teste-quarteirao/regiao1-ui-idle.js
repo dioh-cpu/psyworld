@@ -1,5 +1,6 @@
+import { AVATAR_PADRAO, imagemAtivaPerfil, srcIconePerfil, temFotoAprovada, usaFotoAprovada } from './regiao1-perfil-retrato.js';
 import { itensExclusivosChefeMochila } from './regiao1-mochila-chefes.js';
-import { acaoProximoOvoMochila, indiceOvoSelecionadoMochila } from './regiao1-mochila-ovo-fila.js';
+import { acaoProximoOvoMochila, contextoRevelacaoOvoMochila, indiceOvoSelecionadoMochila } from './regiao1-mochila-ovo-fila.js';
 import { itensFazendaOficinaMochila } from './regiao1-mochila-estoque-fab.js';
 import { pref as preferenciasFx } from './regiao1-sfx.js';
 import { abrirVisitaFazenda } from './regiao1-fazenda-visita.js';
@@ -967,29 +968,9 @@ export function criarControladorIdleUI(ctx) {
     botao.addEventListener('click', () => selecionarCatMochila(botao.dataset.mochilaCat));
   });
 
-  const AVATAR_PADRAO = '../../../assets/confusion/interface/descanso-v1/avatar-azazel.webp';
-  const AVATAR_ICONE_170 = {
-    padrao: AVATAR_PADRAO,
-    'icone-tiranox': '../../../assets/confusion/interface/passe-dinossauros-v2/icones/tiranox.png',
-    'icone-tricerax': '../../../assets/confusion/interface/passe-dinossauros-v2/icones/tricerax.png',
-    'icone-veloxar': '../../../assets/confusion/interface/passe-dinossauros-v2/icones/veloxar.png',
-    'icone-pteronox': '../../../assets/confusion/interface/passe-dinossauros-v2/icones/pteronox.png',
-  };
-  const srcIconePerfil = (ic) => AVATAR_ICONE_170[ic.id] || (ic.arq ? `../../../${ic.arq}` : AVATAR_PADRAO);
   const srcMolduraPerfil = (m) => (m.arq ? `../../../${m.arq}` : '../../../assets/confusion/interface/kit-v2/perfil/farol.png');
   let persAberto = false;
-  let previaFotoLocal = null;
-
-  const temFotoAprovada = pf => Boolean(pf.foto?.status === 'aprovada' && pf.foto.url);
-  const usaFotoAprovada = pf => pf.retrato !== 'icone' && temFotoAprovada(pf);
-
-  function imagemAtivaPerfil(save, icones) {
-    const pf = perfilDomadorDe(save);
-    // Foto pessoal só é exibida após aprovação da moderação; enquanto pendente ou reprovada mantém o retrato padrão/ícone
-    if (usaFotoAprovada(pf)) return pf.foto.url;
-    const ic = icones.find((x) => x.equipado || x.id === pf.icone);
-    return ic ? srcIconePerfil(ic) : AVATAR_PADRAO;
-  }
+  let previaFotoLocal = null, saveDaPreviaFoto = null, versaoPreviaFoto = 0;
 
   function renderizarCardDomador(save, st) {
     sincronizarDesbloqueiosPerfil(save);
@@ -998,7 +979,14 @@ export function criarControladorIdleUI(ctx) {
     const icones = listarIconesPerfil(save);
     const moldDef = molduras.find((m) => m.equipada) || molduras[0];
     const nome = save.conta?.nome || 'Azazel';
-    const fotoAtiva = imagemAtivaPerfil(save, icones);
+    if (saveDaPreviaFoto !== save) {
+      saveDaPreviaFoto = save;
+      previaFotoLocal = null;
+      versaoPreviaFoto++;
+    }
+    const fotoAtiva = imagemAtivaPerfil(save);
+    const retratoRefugio = document.querySelector('#modal-exp .ref-perfil img');
+    if (retratoRefugio && retratoRefugio.getAttribute('src') !== fotoAtiva) retratoRefugio.setAttribute('src', fotoAtiva);
     const stFoto = pf.foto?.status || 'nenhuma';
     const badgeFoto = stFoto === 'pendente'
       ? '<div class="tag" style="color:#fde68a;border-color:#f59e0b;margin:4px 0 0">⏳ Foto em moderação</div>'
@@ -1119,29 +1107,35 @@ export function criarControladorIdleUI(ctx) {
     });
     $('dom-input-foto')?.addEventListener('change', (ev) => {
       const file = ev.target.files?.[0];
-      const msgEl = $('dom-foto-msg');
       if (!file) return;
+      const versao = ++versaoPreviaFoto;
+      const atualizar = (url, texto, erro = false) => {
+        if (versao !== versaoPreviaFoto || ctx.getSave() !== save) return;
+        previaFotoLocal = url || null;
+        const imagem = $('dom-previa-foto');
+        const enviar = $('btn-dom-enviar-foto');
+        const mensagem = $('dom-foto-msg');
+        if (imagem) imagem.src = previaFotoLocal || imagemAtivaPerfil(save);
+        if (enviar) enviar.disabled = !previaFotoLocal;
+        if (mensagem) {
+          mensagem.style.color = erro ? '#fca5a5' : '#fde68a';
+          mensagem.textContent = texto;
+        }
+        if (erro) ctx.mostrarToast(texto, 2600);
+      };
       if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
-        previaFotoLocal = null;
-        if (msgEl) { msgEl.style.color = '#fca5a5'; msgEl.textContent = 'Formato inválido. Use JPG, PNG ou WEBP.'; }
-        ctx.mostrarToast('Formato inválido: use JPG, PNG ou WEBP.', 2600);
+        atualizar(null, 'Formato inválido. Use JPG, PNG ou WEBP.', true);
         return;
       }
       if (file.size > 2 * 1024 * 1024) {
-        previaFotoLocal = null;
-        if (msgEl) { msgEl.style.color = '#fca5a5'; msgEl.textContent = 'Arquivo muito grande (máximo 2 MB).'; }
-        ctx.mostrarToast('Arquivo muito grande (máximo 2 MB).', 2600);
+        atualizar(null, 'Arquivo muito grande (máximo 2 MB).', true);
         return;
       }
+      atualizar(null, 'Preparando prévia…');
       const reader = new FileReader();
-      reader.onload = () => {
-        previaFotoLocal = String(reader.result || '');
-        const im = $('dom-previa-foto');
-        if (im) im.src = previaFotoLocal;
-        const btnEnv = $('btn-dom-enviar-foto');
-        if (btnEnv) btnEnv.disabled = false;
-        if (msgEl) { msgEl.style.color = '#fde68a'; msgEl.textContent = 'Prévia pronta. Clique em "Enviar p/ Moderação".'; }
-      };
+      const erroLeitura = () => atualizar(null, 'Não foi possível ler a imagem. Escolha outra foto.', true);
+      reader.onerror = erroLeitura;
+      reader.onload = () => reader.result ? atualizar(String(reader.result), 'Prévia pronta. Clique em “Enviar para moderação”.') : erroLeitura();
       reader.readAsDataURL(file);
     });
     $('btn-dom-enviar-foto')?.addEventListener('click', async (ev) => {
@@ -1204,6 +1198,7 @@ export function criarControladorIdleUI(ctx) {
         fetch('/api/perfil-foto', { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } }).catch(() => {});
       }
       pf.foto = { status: 'nenhuma', url: null, motivo: '' };
+      versaoPreviaFoto++;
       previaFotoLocal = null;
       ctx.salvar();
       ctx.mostrarToast('Foto removida. Retrato padrão restaurado.', 2200);
@@ -1354,11 +1349,11 @@ export function criarControladorIdleUI(ctx) {
           ctx.salvar();
           atualizarHudIdle();
           if (r.ovo.tipo === 'ovoT5' || r.ovo.temporada) {
+            const contexto = contextoRevelacaoOvoMochila(r.ovo);
             revelarOvo({
-              edicao: r.ovo.tema || 'dinossauros',
-              ovo: { nome: r.ovo.nome || 'Ovo de Dinossauro', tier: r.ovo.tier || 5, especie: r.ovo.especie, elemento: r.ovo.elemento, shiny: visualOvo(r.ovo).shiny },
+              ...contexto,
+              ovo: { ...contexto.ovo, shiny: visualOvo(r.ovo).shiny },
               recompensa: { especie: on.especie, tier: on.tier || 5, nivel: on.nivel || 1, estrelas: on.estrelas || 1, arte: ARTE_DA_ESPECIE[on.especie] || '', shiny: on.shiny === true || on.brilhante === true },
-              nivel: 100,
             }).then(() => abrirMochila('ovos'));
           } else {
             abrirMochila('ovos');
@@ -1668,26 +1663,37 @@ export function criarControladorIdleUI(ctx) {
     }
   }
 
+  function mostrarLoginSobrePasse(visivel) {
+    const painel = $('painel-login-7d');
+    if (!painel) return;
+    painel.style.display = visivel ? 'block' : 'none';
+    $('temp-corpo').inert = visivel;
+    const cabecalho = $('modal-temporada').querySelector('.passe-cabecalho');
+    if (cabecalho) cabecalho.inert = visivel;
+  }
+
   function abrirLogin7dSobrePasse() {
     const trilhaEl = $('temp-trilha');
     if (trilhaEl) trilhaScrollSalvo = trilhaEl.scrollLeft;
     renderizarPainelLogin7d();
-    const p = $('painel-login-7d');
-    if (p) {
-      p.style.display = 'block';
-      aplicarFundoTelaSobDemanda(p, 'login-7-dias');
+    mostrarLoginSobrePasse(true);
+    const painel = $('painel-login-7d');
+    if (painel) {
+      aplicarFundoTelaSobDemanda(painel, 'login-7-dias');
+      (painel.querySelector('#btn-login-7d-coletar:not(:disabled)') || $('btn-login-7d-fechar'))?.focus();
     }
   }
 
   function fecharLogin7dParaTrilha() {
-    const p = $('painel-login-7d');
-    if (p) p.style.display = 'none';
+    mostrarLoginSobrePasse(false);
     abrirTemporada(true);
     const trilhaEl = $('temp-trilha');
     if (trilhaEl) trilhaEl.scrollLeft = trilhaScrollSalvo;
+    $('btn-login-diario')?.focus({ preventScroll: true });
   }
 
   function abrirTemporada(preservarPosicao = false) {
+    if (!$('modal-temporada')?.classList.contains('aberto')) mostrarLoginSobrePasse(false);
     const save = ctx.getSave();
     const idle = garantirEstadoIdle(save);
     const agora = Date.now();
@@ -1815,6 +1821,12 @@ export function criarControladorIdleUI(ctx) {
   $('btn-login-diario')?.addEventListener('click', abrirLogin7dSobrePasse);
   $('btn-login-7d-fechar')?.addEventListener('click', fecharLogin7dParaTrilha);
   $('btn-login-7d-voltar')?.addEventListener('click', fecharLogin7dParaTrilha);
+  $('painel-login-7d')?.addEventListener('keydown', e => {
+    if (e.key !== 'Escape') return;
+    e.preventDefault();
+    e.stopPropagation();
+    fecharLogin7dParaTrilha();
+  });
   $('btn-login-7d-coletar')?.addEventListener('click', () => {
     const save = ctx.getSave();
     const r = resgatarLoginDiario(save);

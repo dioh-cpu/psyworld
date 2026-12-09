@@ -918,7 +918,7 @@ export function criarArena(host, { artes = {} } = {}) {
     const nivelJogador = op?.nivelDomadorJogador;
     const nivelInfo = nivelJogador != null
       ? `<div class="tb-domador-nv">Domador · Nv.${nivelJogador}</div>` : '';
-    elDom.innerHTML = `<img src="${retrato}" alt="${esc(dom.nome || 'Domador')}"><div class="tb-domador-info"><div class="tb-domador-tit">${esc(dom.nome || 'Domador')} · Nv.${dom.nivel || 1}</div>${nivelInfo}<div class="tb-domador-bar"><i style="width:${pct}%"></i></div>${habNome ? `<div class="tb-domador-hab">✨ ${esc(habNome)}</div>` : ''}</div>`;
+    elDom.innerHTML = `<img src="${retrato}" alt="${esc(dom.nome || 'Domador')}"><div class="tb-domador-info"><div class="tb-domador-tit">${esc(dom.nome || 'Domador')} · Nv.${dom.nivel || 1}</div>${nivelInfo}<div class="tb-domador-bar" role="progressbar" aria-label="Próxima habilidade do Domador" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" title="Progresso da próxima habilidade do Domador"><i style="width:${pct}%"></i></div>${habNome ? `<div class="tb-domador-hab">✨ ${esc(habNome)}</div>` : ''}</div>`;
   }
   // O motor e o VFX podem atualizar entre o início e o fim de um toque.
   // Atualiza apenas o conteúdo do cartão, preservando seu botão e foco enquanto

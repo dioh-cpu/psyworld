@@ -1,3 +1,4 @@
+import { AVATAR_PADRAO, imagemAtivaPerfil } from './regiao1-perfil-retrato.js';
 import { atualizarPostoVisitaFazenda } from './regiao1-fazenda-visita.js';
 import { atualizarContadoresFazenda } from './regiao1-fazenda-contadores.js';
 import { abrirLojaOrbes } from './regiao1-orbes-loja-ui.js';
@@ -1042,7 +1043,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       <span data-ref-video-vaga hidden></span><button type="button" class="ref-som" data-ref-som aria-label="Som da cinemática" aria-pressed="false" hidden>Ativar som</button>
       <div class="ref-topo">
         <button class="ref-perfil" data-desc-ir="mochila" title="Abrir Domador e Mochila">
-          <img src="${DESCANSO_V1('avatar-azazel.webp')}" alt="${esc(nomeJogador)}">
+          <img src="${esc(imagemAtivaPerfil(s))}" alt="" onerror="this.onerror=null;this.src='${AVATAR_PADRAO}'">
           <span><b>${esc(nomeJogador)}</b><small>Domador · Nv.${nvDomador}</small></span>
         </button>
         <div class="ref-moedas">
@@ -1418,11 +1419,23 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     render(true);
     modal.querySelector('.eq-col.em-foco [data-eq-foco]')?.focus({ preventScroll: true });
   }
+  function limparConfirmacaoPreset(opcoes) {
+    const painel = opcoes?.querySelector('[data-form-excluir-painel]');
+    if (!painel) return;
+    painel.hidden = true;
+    delete painel.dataset.nome;
+    painel.querySelector('[data-form-excluir-texto]').textContent = '';
+  }
   function tocarOpcoesFormacao(t) {
     const d = t.dataset, idle = save().idle;
     const opcoes = t.closest('details');
     const ler = (seletor) => opcoes?.querySelector(seletor)?.value || '';
-    if (d.formFecharOpcoes) { opcoes.open = false; opcoes.querySelector('summary')?.focus(); return; }
+    if (d.formFecharOpcoes) { limparConfirmacaoPreset(opcoes); opcoes.open = false; opcoes.querySelector('summary')?.focus(); return; }
+    if (d.formCancelarExclusao) {
+      limparConfirmacaoPreset(opcoes);
+      opcoes.querySelector('[data-form-pedir-exclusao]')?.focus({ preventScroll: true });
+      return;
+    }
     if (d.formPedirExclusao) {
       const nome = ler('[data-form-preset]');
       if (!nome) { mostrarToast('Escolha qual time salvo quer excluir.', 2600); return; }
@@ -1458,7 +1471,13 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       r = aplicarPresetFormacao(idle, ler('[data-form-preset]'));
       aviso = r.ok && `Time “${r.nome}” aplicado com ${r.ocupadas}/4 Oníricos disponíveis.`;
     } else if (d.formExcluir) {
-      r = excluirPresetFormacao(idle, t.closest('[data-form-excluir-painel]')?.dataset.nome);
+      const confirmacao = t.closest('[data-form-excluir-painel]');
+      const nome = ler('[data-form-preset]');
+      if (!nome || !confirmacao || confirmacao.hidden || confirmacao.dataset.nome !== nome) {
+        limparConfirmacaoPreset(opcoes);
+        return;
+      }
+      r = excluirPresetFormacao(idle, nome);
       aviso = r.ok && `Time salvo “${r.nome}” excluído. Seus Oníricos foram mantidos.`;
     } else return;
     if (!r.ok) { mostrarToast(r.motivo, 3600); return; }
@@ -2349,7 +2368,14 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     buscaFormacao = e.target.value;
     atualizarBuscaFormacao();
   });
+  modal.addEventListener('toggle', (e) => {
+    if (e.target.matches?.('.formacao-opcoes details') && !e.target.open) limparConfirmacaoPreset(e.target);
+  }, true);
   modal.addEventListener('change', (e) => {
+    if (painel === 'formacao' && e.target.matches?.('[data-form-preset]')) {
+      limparConfirmacaoPreset(e.target.closest('details'));
+      return;
+    }
     if (e.target.tagName === 'SELECT' && mudarFiltroFusao(e.target)) return;
     if (painel === 'missoes' && aba === 2 && e.target.matches('[data-mis-normal-cap]')) {
       missoesNormaisUi.capitulo = Number(e.target.value);
@@ -2433,7 +2459,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     }
     if (painel === 'formacao' && d.formLimpar !== undefined) { limparFiltrosFormacao(); return; }
     if (painel === 'formacao' && d.formDetalhes) { abrirDetalhesFormacao(d.formDetalhes); return; }
-    if (painel === 'formacao' && (d.formFecharOpcoes || d.formPedirExclusao || d.formAuto || d.formSalvarPreset || d.formAplicar || d.formExcluir)) { tocarOpcoesFormacao(t); return; }
+    if (painel === 'formacao' && (d.formFecharOpcoes || d.formPedirExclusao || d.formCancelarExclusao || d.formAuto || d.formSalvarPreset || d.formAplicar || d.formExcluir)) { tocarOpcoesFormacao(t); return; }
     if (painel === 'formacao' && (d.formVaga !== undefined || d.formRemover !== undefined || d.formUid)) { tocarFormacao(d); return; }
     if (!destinoCampanhaAtivo(d.descIr) || (!CAMPANHA_PRINCIPAL_ATIVA && d.reinos)) return;
     const etapa = etapaTutorialInterativo(save());
@@ -2504,9 +2530,21 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       save: save(), salvar, mostrarToast, render, st: reliquiasUi, getSave, origem: t,
       focarItem: (id) => modal.querySelector(`button[data-rel-eq="${CSS.escape(id)}"]`)?.focus(),
     })) return;
-    if (tratarCliqueDomadores(d, {
-      save: save(), salvar, mostrarToast, render,
-    })) return;
+    if (d.domSel || d.domDesbl || d.domXp) {
+      const domadorOrigem = document.activeElement === t ? t.closest('[data-domador]')?.dataset.domador : null;
+      if (tratarCliqueDomadores(d, {
+        save: save(), salvar, mostrarToast,
+        render: () => {
+          render();
+          if (!domadorOrigem) return;
+          const card = [...modal.querySelectorAll('[data-domador]')].find(el => el.dataset.domador === domadorOrigem);
+          const repetir = d.domXp
+            ? [...(card?.querySelectorAll('[data-dom-xp]:not(:disabled)') || [])].find(el => el.dataset.domXp === d.domXp)
+            : card?.querySelector('[data-dom-sel]:not(:disabled)');
+          (repetir || card?.querySelector('h4[tabindex]'))?.focus({ preventScroll: true });
+        },
+      })) return;
+    }
     if (t.id === 'exp-fechar') {
       if (!CAMPANHA_PRINCIPAL_ATIVA && painel === 'descanso') return;
       if (historicoExp.length) {

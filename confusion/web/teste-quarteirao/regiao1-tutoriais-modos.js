@@ -92,7 +92,7 @@ export const TUTORIAIS_MODOS = {
     id: 'domador_batalha',
     icone: '⚔️',
     titulo: 'Domador na Arena',
-    texto: 'O Domador entra com recargas próprias (sem barra), não sofre ataques e dispara sua habilidade pronta automaticamente no turno.',
+    texto: 'A barra mostra o progresso da próxima habilidade do Domador. Ele não sofre ataques e usa habilidades prontas automaticamente após a ação de um aliado.',
   },
 };
 

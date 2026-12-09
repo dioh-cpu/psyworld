@@ -92,7 +92,7 @@ export function renderizarPainelDomadores(save) {
         <figure class="dom-aux-retrato"><img src="${esc(d.id !== 'azazel' && d.arte?.idle ? IMG(d.arte.idle) : retratoDomador(d))}" alt="" /></figure>
         <div class="dom-aux-ident">
           <span class="dom-aux-status" data-estado="${estado}">${status}</span>
-          <h4 id="dom-aux-nome-${esc(d.id)}">${esc(d.nome)}</h4>
+          <h4 id="dom-aux-nome-${esc(d.id)}" tabindex="-1">${esc(d.nome)}</h4>
           <p>${esc(d.titulo)}</p>
           <div class="dom-aux-nivel"><b>Nv. ${d.nivel}/${DOMADORES_CFG.nivelMax}</b>
             ${d.nivel < DOMADORES_CFG.nivelMax ? `<progress value="${progresso}" max="${xpMax}" aria-label="XP de ${esc(d.nome)}"></progress><span>${fmt.format(progresso)} / ${fmt.format(xpMax)} XP</span>` : '<span>Nível máximo</span>'}

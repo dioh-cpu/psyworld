@@ -19,7 +19,7 @@ function prepararDom(t) {
     return ids.get(id);
   };
   const elemento = () => ({
-    innerHTML: '', style: { setProperty() {} }, classList: { add() {}, remove() {}, toggle() {} },
+    innerHTML: '', style: { setProperty() {} }, classList: { add() {}, remove() {}, toggle() {}, contains() { return false; } },
     setAttribute() {}, getAttribute() { return null; }, removeAttribute() {}, toggleAttribute() {},
     append() {}, appendChild() {}, addEventListener() {}, removeEventListener() {},
     replaceChildren() { this.innerHTML = ''; },
