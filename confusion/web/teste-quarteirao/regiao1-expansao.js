@@ -16,7 +16,7 @@ import { avisosAcoes, marcaAcaoPronta, CSS_ACOES_PRONTAS } from './regiao1-aviso
 import { corMolduraDoTier, molduraUnicaDoTier } from './regiao1-molduras-tier.js';
 import { renderRecursosHud } from './regiao1-recursos-hud.js';
 import { apresentacaoElemento, marcaElemento, marcaElementos, chavesElementos, condizComElemento } from './regiao1-icone-elemento.js';
-import { previaEquipamentoMini } from './regiao1-ficha-equip-mini.js';
+import { previaEquipamentoMini, estadoEquipamentoParaPrevia } from './regiao1-ficha-equip-mini.js';
 import { CSS_FICHA_EVOLUCAO, renderEssenciasEvolucao, renderTrilhaEvolucao } from './regiao1-ficha-evolucao-ui.js';
 import { CSS_EQUIPE_SANTUARIO } from './regiao1-equipe-santuario-css.js';
 import { temaDeEquipe, retratoEquipe, arteHabilidadeEquipe } from './regiao1-equipe-arte.js';
@@ -59,7 +59,7 @@ import { aplicarFundoTelaSobDemanda } from './regiao1-perf-mobile.js';
 import { aplicarCamadasTela } from './regiao1-skins-v2.js';
 import { arteSementilF1 } from './regiao1-sementil-arte.js';
 import { enquadrarMediaRefugio } from './regiao1-refugio-enquadramento.js';
-import { reliquiasDe, PARTES_RELIQUIA, armaUnicaDaLinhagem, armasUnicasDe, perfilCombateEquipamento } from './regiao1-reliquias-regras.js';
+import { PARTES_RELIQUIA, armaUnicaDaLinhagem, armasUnicasDe, perfilCombateEquipamento } from './regiao1-reliquias-regras.js';
 
 // Loops frontais de maior resolução, exclusivos do palco da ficha da Equipe.
 // Refúgio usa o frontal HD do Tatuveludo F2; batalhas mantêm os loops existentes em 256×256.
@@ -1329,16 +1329,16 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     const ladoFoco = !emFoco ? null : sementilF1(emFoco)
       ? { src: perfilSementilF1(true), espelhar: false } : arteLadoEquipe(emFoco, arteCatalogoEquipe(emFoco));
     const tema = temaDeEquipe(ff?.elemento);
-    const rel = emFoco ? reliquiasDe(save()) : null;
+    const rel = emFoco ? save()?.idle?.reliquias : null;
     const pecas = emFoco ? Object.values(PARTES_RELIQUIA).map((p) => {
-      const equipada = rel.bolsa.find((item) => item.id === rel.equipadas?.[emFoco.uid]?.[p.id]);
+      const equipada = (Array.isArray(rel?.bolsa) ? rel.bolsa : []).find(item => item && item.id === rel?.equipadas?.[emFoco.uid]?.[p.id]);
       const texto = equipada ? `${p.nome} · ${equipada.conjunto} +${equipada.reforco || 0}` : `${p.nome} · Vazio`;
       // Botões NÃO aninhados no <button class="eq-gear"> (HTML inválido e o clique cairia na Forja):
       // o wrapper carrega o slot + Trocar/Desequipar quando há peça equipada.
       return `<span class="eq-gear-wrap"><button type="button" class="eq-gear" data-eq-reliquias-uid="${esc(emFoco.uid)}" data-eq-reliquias-parte="${p.id}" data-vazio="${!equipada}" aria-label="${esc(texto)}" title="${esc(texto)}">${htmlIconeSlotReliquia(p.id, equipada)}<span class="eq-gear-label" aria-hidden="true">${esc(p.nome)}</span></button>${equipada ? `<span class="eq-gear-mini-acoes"><button type="button" class="btn-sec eq-gear-mini" data-eq-trocar-reliquia="${esc(emFoco.uid)}:${esc(p.id)}" aria-label="Trocar ${esc(p.nome)}">Trocar</button><button type="button" class="btn-sec eq-gear-mini" data-rel-deseq="${esc(emFoco.uid)}:${esc(p.id)}" aria-label="Desequipar ${esc(p.nome)}">Tirar</button></span>` : ''}</span>`;
     }) : [];
 
-    const criticoEquip = emFoco ? perfilCombateEquipamento(save(), emFoco.uid).critico : 0;
+    const criticoEquip = emFoco ? perfilCombateEquipamento(estadoEquipamentoParaPrevia(save(), emFoco.uid), emFoco.uid).critico : 0;
     const criticoMini = ff ? chanceCriticoCampanhaMini(ff.classeInfo.id, criticoEquip) : 0;
     const elementoSecundarioFicha = ff ? ESPECIES[emFoco.especie]?.elementoSecundario : null;
     const formaMostrada = emFoco ? formaEfetiva(emFoco.especie, emFoco.formaFase) : 1;
@@ -1821,7 +1821,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     const cabecalho = (rotulo) => `<header class="cw-ovos-hero cw-faz-cena"><div>
         <img src="../../../assets/confusion/interface/mochila-v2/mini-fazenda.webp" alt="">
         <div><h4>Mini Fazenda</h4><p>A produção continua com o jogo fechado.</p></div></div>
-        <div class="cw-faz-visita-acoes"><span class="cw-ovos-badge">${rotulo}</span>
+        <div class="cw-faz-visita-acoes"><span class="cw-ovos-badge" data-fazenda-obras-contagem>${rotulo}</span>
         ${e.fazenda ? '<button class="btn-sec" type="button" data-fazenda-visitar>Ir para a Fazenda</button>' : ''}</div></header>`;
     if (!e.fazenda) return cabecalho('Bloqueada') + '<div class="cw-ovos-painel"><p>Conclua o contrato “Fibras para o balcão” na Guilda.</p></div>';
     const s = fab(), g = gestaoDe(s), pronto = prontoParaColetar(s, FAB);
@@ -1843,18 +1843,45 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
         </select>
         <button class="btn-sec" type="button" data-fazenda-designar="${esc(c.loc)}" aria-label="Aplicar Onírico no posto ${esc(c.est.nome)}">Aplicar</button>
       </div>` : '';
-      return `<article class="cw-faz-local"><header>${arteMaterial(tipo)}<div><h5>${esc(c.est.nome)}</h5><span>Nível ${nivelAtual} · ${esc(FAB.materiais[tipo].nome)}</span></div></header>
+      return `<article class="cw-faz-local" data-fazenda-local="${esc(c.loc)}"><header>${arteMaterial(tipo)}<div><h5>${esc(c.est.nome)}</h5><span data-fazenda-nivel>Nível ${nivelAtual} · ${esc(FAB.materiais[tipo].nome)}</span></div></header>
         <p><b data-fazenda-pronto="${esc(c.loc)}">${qtd} pronto${qtd === 1 ? '' : 's'} para coletar</b></p>
         ${postoHtml}
-        ${obra ? `<span class="cw-ovos-badge">Obra nv.${obra.nivel} · ${dur(obra.fimEm - Date.now())}</span>` : ''}
+        <div data-fazenda-obra-acoes>
+        ${obra ? `<span class="cw-ovos-badge">Obra nv.${obra.nivel} · <time data-fazenda-obra-fim="${obra.fimEm}">${dur(obra.fimEm - Date.now())}</time></span>` : ''}
         ${c.maximo && !obra ? '<span class="sub">Nível máximo</span>' : !c.maximo && !c.emObra
           ? `<div class="cw-faz-custo"><span class="sub">Nv.${c.nivel} · ${Object.entries(c.custo).map(([k, v]) => `${v} ${esc(FAB.materiais[k].nome)}`).join(' + ')} · ${dur(c.duracao)}</span>
-            <button class="btn-sec" data-melhorar="${esc(c.loc)}">Melhorar</button></div>` : ''}</article>`;
+            <button class="btn-sec" data-melhorar="${esc(c.loc)}">Melhorar</button></div>` : ''}</div></article>`;
     }).join('');
     return cabecalho(`${g.obras.length}/${FAB.gestao.vagasObra} obras`) + resumoHtml() +
       `<div class="cw-ovos-painel cw-faz-estoque"><div class="cw-faz-titulo"><h5>Estoque</h5><button class="btn-pri" data-coletar="1">Coletar tudo</button></div>
       <ul class="cw-faz-materiais">${recursos}</ul></div>
       <p class="sub">Oníricos em serviço continuam disponíveis para batalhas.</p><section class="cw-faz-locais" aria-label="Produção e melhorias">${obras}</section>`;
+  }
+  function atualizarObrasDaFazenda(painel, concluidas) {
+    if (concluidas.length) {
+      const pronto = document.createElement('template');
+      pronto.innerHTML = abaFazenda();
+      const atual = painel.querySelector('[data-fazenda-obras-contagem]');
+      const novo = pronto.content.querySelector('[data-fazenda-obras-contagem]');
+      if (atual && novo) atual.textContent = novo.textContent;
+      const obrasFeitas = new Set(concluidas.map(obra => obra.loc));
+      for (const card of painel.querySelectorAll('[data-fazenda-local]')) {
+        if (!obrasFeitas.has(card.dataset.fazendaLocal)) continue;
+        const fresco = [...pronto.content.querySelectorAll('[data-fazenda-local]')]
+          .find(outro => outro.dataset.fazendaLocal === card.dataset.fazendaLocal);
+        if (!fresco) continue;
+        card.querySelector('[data-fazenda-nivel]').textContent = fresco.querySelector('[data-fazenda-nivel]').textContent;
+        const acoes = card.querySelector('[data-fazenda-obra-acoes]');
+        const posto = fresco.querySelector('[data-fazenda-posto]');
+        if (posto && !card.querySelector('[data-fazenda-posto]')) acoes.before(posto);
+        acoes.replaceWith(fresco.querySelector('[data-fazenda-obra-acoes]'));
+      }
+    }
+    const agora = Date.now();
+    for (const contador of painel.querySelectorAll('[data-fazenda-obra-fim]')) {
+      const texto = dur(Number(contador.dataset.fazendaObraFim) - agora);
+      if (contador.textContent !== texto) contador.textContent = texto;
+    }
   }
   function atalhoFazenda() {
     return '<div class="bl"><h4>🌱 Mini Fazenda</h4><p>A produção e as melhorias da Fazenda agora ficam em Mochila › Ovos.</p><button class="btn-pri" data-guilda-mini-fazenda="1">Abrir Mini Fazenda</button></div>';
@@ -2682,7 +2709,8 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     }
     if (tocarEquipe(d, t)) {
       render();
-      if (d.fichaFechar) modal.querySelector('.eq-col.em-foco .eq-col-ficha')?.focus({ preventScroll: true });
+      if (d.fichaAbrir) modal.querySelector('#ficha-onirico [data-ficha-fechar]')?.focus({ preventScroll: true });
+      else if (d.fichaFechar) modal.querySelector('.eq-col.em-foco .eq-col-ficha')?.focus({ preventScroll: true });
       return;
     }
     if (d.membroCombate !== undefined) {
@@ -2811,7 +2839,10 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     if ((painelVisivel || visita) && exp().fazenda) {
       const s = fab();
       const pronto = prontoParaColetar(s, FAB);
-      if (painelVisivel) atualizarContadoresFazenda(fazenda, pronto, s.materiais, k => capacidade(FAB, k));
+      if (painelVisivel) {
+        atualizarContadoresFazenda(fazenda, pronto, s.materiais, k => capacidade(FAB, k));
+        atualizarObrasDaFazenda(fazenda, eventos.concluidas);
+      }
       if (visita) atualizarPostoVisitaFazenda(visita, pronto, s.estruturas);
     }
     if (painel === 'guilda' && modal.classList.contains('aberto')) {

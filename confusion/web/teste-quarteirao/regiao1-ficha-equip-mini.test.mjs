@@ -59,3 +59,20 @@ test('N373: abrir a prévia calcula relíquias legadas sem copiar normalização
   assert.deepEqual(previaEquipamentoMini(congelar(save), va), esperado);
   assert.deepEqual(save, antes);
 });
+
+test('abrir Equipe pode ler crítico sem tocar nos objetos antigos da Bolsa', async () => {
+  const { estadoEquipamentoParaPrevia } = await import('./regiao1-ficha-equip-mini.js');
+  const save = { idle: { equipe: [{ ...va }] } };
+  preparar(save, va, [['amuleto','ataque_flat','furia']]);
+  assert.ok(concederReliquia(save, { parte: 'coroa', elemento: 'agua', raridade: 'rara', rng: () => 0.5 }).ok);
+  for (const item of save.idle.reliquias.bolsa) {
+    delete item.versaoAtributos;
+    item.secundarios = [];
+  }
+  const antes = structuredClone(save);
+  const antigo = perfilCombateEquipamento(structuredClone(save), va.uid).critico;
+  const leitura = estadoEquipamentoParaPrevia(congelar(save), va.uid);
+  assert.equal(leitura.idle.reliquias.bolsa.length, 1);
+  assert.equal(perfilCombateEquipamento(leitura, va.uid).critico, antigo);
+  assert.deepEqual(save, antes);
+});
