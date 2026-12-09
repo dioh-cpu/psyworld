@@ -171,7 +171,7 @@ function painelComoFuncionaHtml() {
         ${esc(regras[1] || 'Cada Onírico equipa 4 Relíquias (Coroa, Amuleto, Anel, Talismã) de um dos seus elementos + 1 Arma Única exclusiva.')}
       </div>
       <div style="background:rgba(10,6,20,.78);border:1px solid rgba(255,255,255,.14);border-radius:8px;padding:7px 9px">
-        <b style="color:#fff3e7">2. Conjuntos (2 e 4 peças) e Reforço</b><br>
+        <b style="color:#fff3e7">2. Conjuntos e Reforço</b><br>
         ${esc([regras[0], regras[2], regras[3]].filter(Boolean).join(' '))}
       </div>
       <div style="background:rgba(10,6,20,.78);border:1px solid rgba(255,255,255,.14);border-radius:8px;padding:7px 9px">
@@ -432,7 +432,8 @@ export function renderizarPainelReliquias(save, aba, st, { tutorialHtml = '', ar
         <span class="rel-forma-arte">${arte ? `<img src="${esc(arte)}" alt="" decoding="async">` : ''}</span>
         <strong>${esc(o.especie)}</strong><small><img class="rel-elemento-ico" src="${icoEl(elementoMembro(o))}" alt="" onerror="this.hidden=true">${esc(resumo)}</small></button>`;
     }).join('');
-    const es = [...new Set([elMembro, ...rel.bolsa.map((item) => item.elemento)].filter(Boolean))];
+    // O filtro em uso continua explícito mesmo se a última peça dele sair da Bolsa.
+    const es = [...new Set([elMembro, ...elsMembro, ...rel.bolsa.map(item => item.elemento), ...(elementosFiltro || [])].filter(Boolean))];
     const opcaoFiltro = (escolha, [valor, nome]) => `<option value="${esc(valor)}" ${escolha === valor ? 'selected' : ''}>${esc(nome)}</option>`;
     const selectFiltro = (chave, nome, atual, opcoes) => `<label><span>${nome}</span><select aria-label="${nome}" data-rel-filtro="${chave}">${opcoes.map((o) => opcaoFiltro(atual, o)).join('')}</select></label>`;
     const filtrosCompactos = `<div class="rel-filtros-compactos">${selectFiltro('relFparte', 'Parte', st.parte || '', [['','Todas'], ...Object.values(PARTES_RELIQUIA).map((p)=>[p.id,p.nome])])}${selectFiltro('relFel', 'Elemento', filtroElemento, [['todos','Todos'], ...(elsMembro.length > 1 ? [[chaveElsMembro, elsMembro.map(nomeElemento).join(' + ')]] : []), ...es.map((el)=>[el,nomeElemento(el)])])}${selectFiltro('relFrar', 'Raridade', st.raridade || '', [['','Todas'],...RARIDADES_ORDEM.map((r)=>[r,NOME_RAR[r] || r])])}</div>`;

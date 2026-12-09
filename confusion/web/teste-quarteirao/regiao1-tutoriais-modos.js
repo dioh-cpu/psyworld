@@ -68,7 +68,7 @@ export const TUTORIAIS_MODOS = {
     id: 'reliquias',
     icone: '💎',
     titulo: 'Relíquias & Conjuntos',
-    texto: 'Cada Onírico equipa 4 Relíquias (Coroa, Amuleto, Anel e Talismã) + 1 Arma Única do mesmo elemento. Combine 2 ou 4 peças do mesmo conjunto para ativar bônus extras.',
+    texto: 'Cada Onírico equipa 4 Relíquias (Coroa, Amuleto, Anel e Talismã) + 1 Arma Única do mesmo elemento. Combine peças do mesmo conjunto para ativar os bônus indicados na ficha. No Caçador, os bônus de 2, 3 e 4 peças se acumulam.',
   },
   evolucao_essencias: {
     id: 'evolucao_essencias',

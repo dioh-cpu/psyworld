@@ -1070,7 +1070,7 @@ export const GUIA_SISTEMA_RELIQUIAS = {
   partes: ['Coroa (Vida fixa)', 'Amuleto (Ataque fixo)', 'Anel (Atributo variável)', 'Talismã (Atributo variável)'],
   resumo: 'Cada Onírico equipa 4 Relíquias do próprio elemento (primário ou secundário) (Coroa, Amuleto, Anel e Talismã) + 1 Arma Única exclusiva da sua linhagem.',
   regras: [
-    'Conjuntos ativam bônus ao equipar 2 ou 4 peças iguais (o bônus de 4 peças substitui o de 2).',
+    'Conjuntos ativam bônus nas quantidades indicadas na ficha. Em geral vale o bônus da maior quantidade atingida; o Caçador acumula os de 2, 3 e 4 peças.',
     'Relíquias só podem ser equipadas em Oníricos de um dos seus elementos (primário ou secundário).',
     'Cada nível soma 2% sobre os atributos base. Ouro: 500 no +1 comum, +10% por nível e +20% por raridade. Mítica tem teto +200 e custa 3× o ouro da Lendária no mesmo nível. Só Ouro em todos os níveis. Espaços de atributos: 2, 3, 4, 6, 8 e 10, da Comum à Mítica; reforçar não troca os atributos.',
     'Recalibração libera no nível 100 do Onírico para trocar um atributo secundário.',

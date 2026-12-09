@@ -40,7 +40,7 @@ test('N118: guia "Como funciona" exibe as 6 regras, sem quadros vazios', () => {
   // O guia vive na área de ferramentas da Bolsa (fora do contextoEquipe).
   const html = renderizarPainelReliquias(save, 0, { uid: membro.uid, contextoEquipe: false, parte: 'coroa', ferramentasAbertas: true, guiaAberto: true });
   assert.match(html, /Como funciona/);
-  assert.match(html, /Conjuntos ativam bônus ao equipar 2 ou 4 peças iguais/);
+  assert.match(html, /Conjuntos ativam bônus nas quantidades indicadas na ficha/);
   assert.match(html, /Relíquias só podem ser equipadas em Oníricos de um dos seus elementos \(primário ou secundário\)/);
   assert.match(html, /Cada nível soma 2% sobre os atributos base/);
   assert.match(html, /Recalibração libera no nível 100/);

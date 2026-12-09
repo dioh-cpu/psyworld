@@ -75,7 +75,7 @@ import {
   formasDoCapituloMini,
   caminhoPanoramaCapitulo,
 } from './regiao1-campanha-mini-regras.js';
-import { membrosFormacao, saldoTicketsBanner } from './regiao1-exp-regras.js';
+import { estoqueDaFab, membrosFormacao, saldoTicketsBanner } from './regiao1-exp-regras.js';
 import { arteDoIndividuo } from './regiao1-halloween-dados.js';
 import { prepararEquipeDaMini } from './regiao1-campanha-mini-equipe.js';
 import { mostrarResultadoBatalha } from './regiao1-resultado-ui.js';
@@ -1210,6 +1210,34 @@ export function criarControladorIdleUI(ctx) {
 
   const minutosIncubacao = (ms) => ms >= 60_000 ? `${Math.ceil(ms / 60_000)} min` : `${Math.ceil(ms / 1000)} s`;
 
+  function opcoesAmpliarIncubadora(save, inc) {
+    if (!inc.custoProximaVaga) return {};
+    const ouro = Number(save.recompensas?.gold) || 0;
+    const mat = estoqueDaFab(save).mat;
+    const faltaOuro = Math.max(0, inc.custoProximaVaga - ouro);
+    const faltas = Object.entries(inc.custoProximaVagaMateriais).flatMap(([id, qtd]) => {
+      const falta = qtd - (Number(mat[id]) || 0);
+      return falta > 0 ? [`${falta} ${id}`] : [];
+    });
+    return {
+      ouro: faltaOuro ? `Faltam ${faltaOuro.toLocaleString('pt-BR')} de ouro.` : '',
+      materiais: faltas.length ? `Faltam materiais: ${faltas.join(', ')}.` : '',
+    };
+  }
+
+  function atualizarAmpliacaoIncubadora(save, incEl) {
+    const botoes = incEl.querySelectorAll('button[data-moeda]');
+    if (!botoes.length) return;
+    const opcoes = opcoesAmpliarIncubadora(save, estadoIncubadora(save));
+    for (const b of botoes) {
+      const moeda = b.dataset.moeda;
+      const aviso = opcoes[moeda] ?? 'Capacidade máxima atingida.';
+      b.disabled = Boolean(aviso);
+      const detalhe = incEl.querySelector(`[data-inc-aviso="${moeda}"]`);
+      if (detalhe && detalhe.textContent !== aviso) detalhe.textContent = aviso;
+    }
+  }
+
   let avisoNascimentoTimer;
   function atualizarIncubadora() {
     const contaGate = $('conta-gate');
@@ -1218,8 +1246,9 @@ export function criarControladorIdleUI(ctx) {
     const save = ctx.getSave();
     const agora = Date.now();
     const emAndamento = save?.idle?.incubadora?.chocando;
-    if (!emAndamento?.length) return;
     const incEl = $('mochila-incubadora');
+    if (incEl && !incEl.hidden && $('modal-mochila')?.classList.contains('aberto')) atualizarAmpliacaoIncubadora(save, incEl);
+    if (!emAndamento?.length) return;
     if (!emAndamento.some((x) => x?.ovo && agora >= x.fim)) {
       if (!incEl.hidden && $('modal-mochila')?.classList.contains('aberto')) {
         for (const contador of incEl.querySelectorAll('[data-incubacao-fim]')) {
@@ -1271,13 +1300,19 @@ export function criarControladorIdleUI(ctx) {
           <div class="cw-ovos-painel"><div class="cw-inc-vagas">${vagasHtml}</div>
             <div class="cw-inc-rodape"><p class="sub">T1 · 5 min &nbsp; T2 · 10 min &nbsp; T3 · 20 min &nbsp; T4 · 25 min &nbsp; T5 · 50 min</p>
             ${inc.custoProximaVaga ? `<div class="cw-inc-ampliar">
-              <button class="btn-sec" id="btn-vaga-incubadora" data-moeda="ouro">+1 vaga · ${inc.custoProximaVaga.toLocaleString('pt-BR')} ouro</button>
-              <button class="btn-sec" id="btn-vaga-incubadora-mat" data-moeda="materiais">+1 vaga · ${Object.entries(inc.custoProximaVagaMateriais).map(([k, q]) => `${q} ${k}`).join(' · ')}</button>
+              <button class="btn-sec" id="btn-vaga-incubadora" data-moeda="ouro" aria-describedby="inc-aviso-ouro">+1 vaga · ${inc.custoProximaVaga.toLocaleString('pt-BR')} ouro</button>
+              <button class="btn-sec" id="btn-vaga-incubadora-mat" data-moeda="materiais" aria-describedby="inc-aviso-materiais">+1 vaga · ${Object.entries(inc.custoProximaVagaMateriais).map(([k, q]) => `${q} ${k}`).join(' · ')}</button>
+              <small id="inc-aviso-ouro" data-inc-aviso="ouro"></small><small id="inc-aviso-materiais" data-inc-aviso="materiais"></small>
             </div>` : ''}</div>
           </div>`;
+      const ativoInc = document.activeElement;
+      const focoMoeda = ativoInc?.dataset?.moeda && incEl.contains(ativoInc) ? ativoInc.dataset.moeda : null;
       incEl.innerHTML = incHtml + `<section class="cw-ovos-painel cw-inc-historico" aria-label="Histórico de nascimentos"><h5>Histórico de nascimentos</h5>${inc.historico.length
         ? `<ul class="cw-nascimentos">${inc.historico.map((o) => `<li><b>${escMochila(o.especie)}</b> · T${escMochila(o.tier)} · Nv.${escMochila(o.nivel)}${o.brilhante ? ' · Brilhante' : ''} · <span class="sub">${escMochila(new Date(o.quando).toLocaleString('pt-BR'))}</span></li>`).join('')}</ul>`
         : '<p class="sub">Nenhum nascimento registrado ainda.</p>'}</section>`;
+      atualizarAmpliacaoIncubadora(save, incEl);
+      if (focoMoeda) (Array.from(incEl.querySelectorAll('button[data-moeda]:not(:disabled)')).find(b => b.dataset.moeda === focoMoeda)
+        || incEl.querySelector('button[data-moeda]:not(:disabled)') || $('btn-incubadora-ovos'))?.focus({ preventScroll: true });
       const acaoFila = acaoProximoOvoMochila(idle.mochila.ovos[0], inc.livres);
       const selecao = selecaoOvoMochila;
       const idxSelecionado = indiceOvoSelecionadoMochila(idle.mochila.ovos, selecao?.save === save ? selecao.ovo : null);

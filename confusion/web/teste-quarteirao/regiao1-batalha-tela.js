@@ -574,6 +574,16 @@ export function removerEnxamesOrfaos(campo, ativos = []) {
   }
 }
 
+// O HUD só observa a fila: o motor é quem avança os turnos e abre uma rodada.
+export function atorAtualSemEfeito(bt) {
+  if (bt.fim) return null;
+  for (const id of bt.fila) {
+    const vivo = bt.ordem.find(x => x.id === id && x.hp > 0);
+    if (vivo) return vivo;
+  }
+  return null;
+}
+
 export function criarArena(host, { artes = {} } = {}) {
   injetar(); host.classList.add('arena');
   host.innerHTML = '<div class="tb-campo"></div><div class="tb-topo"><div class="tb-tit"></div><div class="tb-ordem"></div><div class="tb-btns"></div></div><div class="tb-domador" hidden></div><div class="tb-fila"></div><div class="tb-base"></div><div class="tb-sobre"></div>';
@@ -791,8 +801,7 @@ export function criarArena(host, { artes = {} } = {}) {
     if (ev || (!animacao && reforcosPendentes().length)) tocar(ev, rapido, duracao);
     return duracao;
   }
-  // atorAtual pode registrar turnos perdidos; aqui só lemos o primeiro vivo da fila sem avançar o motor
-  function atorAtualSemEfeito(bt) { const id = bt.fila[0]; return bt.ordem.find((x) => x.id === id && x.hp > 0) || bt.ordem.find((x) => x.hp > 0 && x.lado === 'a'); }
+
   async function tocar(ev, rapido, duracao) {
     const atual = { ate: performance.now() + duracao };
     animacao = atual;
@@ -870,8 +879,8 @@ export function criarArena(host, { artes = {} } = {}) {
     const ondas = b.endless ? ` · Onda ${b.onda} · ∞` : b.totalOndas > 1 ? ` · Onda ${Number(b.onda) || 1}/${Number(b.totalOndas)}` : '';
     const hudMini = host.hasAttribute('data-previa-hud-mini-302');
     q('.tb-tit').innerHTML = hudMini
-      ? `<span class="tb-mini-marca" aria-hidden="true">Confusion<br>Waves</span><div class="tb-mini-fase"><b>${esc(op.titulo || '')}</b><small>${esc(op.sub || '')}</small></div><strong class="tb-mini-turno">Turno ${b.rodada}${ondas}</strong>`
-      : `<b>${esc(op.titulo || '')}</b><small>${esc(op.sub || '')}${op.sub ? ' · ' : ''}Turno ${b.rodada}${ondas}</small>`;
+      ? `<span class="tb-mini-marca" aria-hidden="true">Confusion<br>Waves</span><div class="tb-mini-fase"><b>${esc(op.titulo || '')}</b><small>${esc(op.sub || '')}</small></div><strong class="tb-mini-turno">Rodada ${b.rodada}${ondas}</strong>`
+      : `<b>${esc(op.titulo || '')}</b><small>${esc(op.sub || '')}${op.sub ? ' · ' : ''}Rodada ${b.rodada}${ondas}</small>`;
     const topo = q('.tb-btns');
     let velocidade = topo.querySelector('[data-vel]'), autoBtn = topo.querySelector('[data-auto]'), extra = topo.querySelector('[data-extra-topo]');
     if (!velocidade || !autoBtn || !extra) {
@@ -888,13 +897,17 @@ export function criarArena(host, { artes = {} } = {}) {
     host.style.setProperty('--tempo-saida-un', `${500 / fator}ms`);
     autoBtn.classList.toggle('on', Boolean(op.auto));
     const totalRetratos = host.id === 'tela-batalha' ? 8 : 5;
-    const prox = [...b.fila].map((id) => b.ordem.find((x) => x.id === id)).filter((u) => u && nos.has(u.id) && u.hp > 0).slice(0, totalRetratos);
+    const prox = (b.fim ? [] : b.fila).map((id) => b.ordem.find((x) => x.id === id)).filter((u) => u && nos.has(u.id) && u.hp > 0).slice(0, totalRetratos);
     const ordemVisivel = hudMini
       ? [...new Map([...prox, ...b.ordem.filter((u) => nos.has(u.id) && u.hp > 0)].map((u) => [u.id, u])).values()].slice(0, totalRetratos)
       : prox;
     const faixa = q('.tb-ordem');
     faixa.setAttribute('aria-label', hudMini ? 'Oníricos em campo' : 'Ordem de turnos');
-    faixa.innerHTML = ordemVisivel.map((u) => `<span class="${u.lado === 'a' ? '' : 'i'} ${u.id === prox[0]?.id ? 'cur' : ''}" title="${esc(u.especie)}"><img src="${caminhoU(u, opArt)}"${attrsBrilhante(u.brilhante ? u : null)} alt="${esc(u.especie)}"></span>`).join('');
+    const atual = atorAtualSemEfeito(b);
+    faixa.innerHTML = ordemVisivel.map(u => {
+      const emTurno = u.id === atual?.id;
+      return `<span class="${u.lado === 'a' ? '' : 'i'} ${emTurno ? 'cur' : ''}"${emTurno ? ' aria-current="step"' : ''} title="${esc(emTurno ? `Na vez: ${u.especie}` : u.especie)}"><img src="${caminhoU(u, opArt)}"${attrsBrilhante(u.brilhante ? u : null)} alt="${esc(u.especie)}"></span>`;
+    }).join('');
     const fila = [...reforcosPendentes(), ...b.esperaI];
     const f = q('.tb-fila'); f.style.display = fila.length ? 'flex' : 'none'; f.title = 'Oníricos inimigos que entram quando uma vaga fica livre.';
     f.setAttribute('aria-label', `Reforços inimigos: ${fila.length}`);
@@ -960,7 +973,8 @@ export function criarArena(host, { artes = {} } = {}) {
   }
   function desenharBase(op, atual) {
     const base = q('.tb-base'); const pintar = html => pintarBaseHabilidades(base, html);
-    if (b.fim || !atual) { pintar(''); return; }
+    if (b.fim) { pintar(''); return; }
+    if (!atual) { pintar('<span class="tb-aguarde">Preparando o próximo turno…</span>'); return; }
     const hudNovo = host.hasAttribute('data-previa-hud-mini-302');
     if (atual.lado === 'a') ultimoAliadoHud = atual;
     const { dono, controlador: u, manual } = estadoPainelHabilidades(atual, b.aliados, ultimoAliadoHud, {
@@ -1160,7 +1174,7 @@ export function criarTelaBatalha({ getSaveAtivo, aoReceberXpFuga } = {}) {
   function desenharInd() {
     ind.style.display = minimizada && b ? 'flex' : 'none';
     if (!minimizada || !b) return;
-    const texto = hunt()?.pendente ? 'Hunt · recuperando ondas…' : cfg.indicador ? cfg.indicador(b) : b.fim ? (b.fim === 'vitoria' ? '🏆 Vitória concluída' : '💀 Derrota') : `Combate em segundo plano · turno ${b.rodada}`;
+    const texto = hunt()?.pendente ? 'Hunt · recuperando ondas…' : cfg.indicador ? cfg.indicador(b) : b.fim ? (b.fim === 'vitoria' ? '🏆 Vitória concluída' : '💀 Derrota') : `Combate em segundo plano · rodada ${b.rodada}`;
     let label = ind.querySelector('[data-ind-label]');
     let abrir = ind.querySelector('[data-ind-abrir]');
     if (!label || !abrir) {

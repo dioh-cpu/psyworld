@@ -1319,6 +1319,7 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
     if (t.dataset.cmFormacao) {
       // Deixa o capítulo e a fase montados sob a Formação para o X/Escape voltar aqui.
       window.regiaoExp?.abrir('formacao', 0, 'campanhaMini');
+      focoFormacaoMini = modal.inert;
       return;
     }
     if (t.dataset.cmAutoFormar) {
@@ -1388,7 +1389,7 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
     return true;
   }
 
-  let focoFichaMini = null;
+  let focoFichaMini = null, focoFormacaoMini = false;
   function suspenderParaEquipe(ativo) {
     if (ativo) pararRepeticao();
     if (!ativo && voltarOrigem && !modal.classList.contains('aberto')) {
@@ -1401,13 +1402,13 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
     modal.classList.toggle('cm-equipe-aberta', ativo);
     if (!ativo && modal.classList.contains('aberto')) {
       render();
-      if (focoFichaMini) {
-        const alvo = [...body.querySelectorAll('[data-cm-ficha-uid]')].find(b => b.dataset.cmFichaUid === focoFichaMini);
-        alvo?.focus({ preventScroll: true });
-        alvo?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-      }
+      const alvo = focoFichaMini
+        ? [...body.querySelectorAll('[data-cm-ficha-uid]')].find(b => b.dataset.cmFichaUid === focoFichaMini)
+        : focoFormacaoMini ? body.querySelector('[data-cm-formacao]') : null;
+      alvo?.focus({ preventScroll: true });
+      alvo?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     }
-    if (!ativo) focoFichaMini = null;
+    if (!ativo) { focoFichaMini = null; focoFormacaoMini = false; }
   }
-  return { abrir, render, fecharResultado, suspenderParaEquipe };
+  return { abrir, render, fecharResultado, suspenderParaEquipe, descartarRetornoOrigem: () => { voltarOrigem = null; } };
 }
