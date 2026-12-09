@@ -1908,7 +1908,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     }).join('');
     const contagem = `${g.obras.length}/${FAB.gestao.vagasObra} obras`;
     if (somente) return `<span data-fazenda-obras-contagem>${contagem}</span>` + obras;
-    return cabecalho(contagem) + resumoHtml(resumosFazenda.get(save())) +
+    return cabecalho(contagem) + `<div data-fazenda-resumo>${resumoHtml(resumosFazenda.get(save()))}</div>` +
       `<div class="cw-ovos-painel cw-faz-estoque"><div class="cw-faz-titulo"><h5>Estoque</h5><button class="btn-pri" data-coletar="1">Coletar tudo</button></div>
       <ul class="cw-faz-materiais">${recursos}</ul></div>
       <p class="sub">Oníricos em serviço continuam disponíveis para batalhas.</p><section class="cw-faz-locais" aria-label="Produção e melhorias">${obras}</section>`;
@@ -1948,6 +1948,15 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
   function renderMiniFazenda() {
     return (exp().fazenda ? cartaoTut('fazenda') : '') + abaFazenda();
   }
+  function atualizarColetaMiniFazenda(painel) {
+    const resumo = painel.querySelector('[data-fazenda-resumo]');
+    if (!resumo) return false;
+    const html = resumoHtml(resumosFazenda.get(save()));
+    if (resumo.innerHTML !== html) resumo.innerHTML = html;
+    const s = fab();
+    atualizarContadoresFazenda(painel, prontoParaColetar(s, FAB), s.materiais, k => capacidade(FAB, k));
+    return true;
+  }
   function acaoMiniFazenda(d, atualizar) {
     if (!exp().fazenda) return false;
     if (d.tutok === 'fazenda') { exp().tut.fazenda = true; salvar(); atualizar(); return true; }
@@ -1958,7 +1967,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       atualizar();
       return true;
     }
-    if (d.coletar) { processar(false); const r = coletarTudo(fab(), FAB); if (Object.keys(r.recebido).length) ganharXpPasse(save(), 'coleta'); const f = (o) => Object.entries(o).map(([k, v]) => `${v} ${FAB.materiais[k].nome}`).join(' · '); resumosFazenda.set(save(), { t: 'Coleta', p: [Object.keys(r.recebido).length ? `recebido ${f(r.recebido)}` : 'nada pronto', ...(Object.keys(r.pendente).length ? [`pendente (estoque cheio): ${f(r.pendente)}`] : [])] }); salvar(); atualizar(); return true; }
+    if (d.coletar) { const eventos = processar(false); const r = coletarTudo(fab(), FAB); if (Object.keys(r.recebido).length) ganharXpPasse(save(), 'coleta'); const f = (o) => Object.entries(o).map(([k, v]) => `${v} ${FAB.materiais[k].nome}`).join(' · '); resumosFazenda.set(save(), { t: 'Coleta', p: [Object.keys(r.recebido).length ? `recebido ${f(r.recebido)}` : 'nada pronto', ...(Object.keys(r.pendente).length ? [`pendente (estoque cheio): ${f(r.pendente)}`] : [])] }); salvar(); atualizar({ somenteColeta: !eventos.concluidas.length }); return true; }
     if (d.melhorar) { processar(false); const r = enfileirarObras(fab(), FAB, [d.melhorar]); resumosFazenda.set(save(), { t: 'Melhoria', p: r.entraram.length ? ['obra iniciada'] : r.pendentes.map((p) => `${p.motivo}${p.falta ? ' ' + Object.entries(p.falta).map(([k, v]) => `${v} ${k}`).join(' ') : ''}`) }); salvar(); atualizar(); return true; }
     return false;
   }
@@ -3014,5 +3023,5 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
   }, 1500);
   processar(false); atualizarNav();
 
-  return { abrir, renderMiniFazenda, acaoMiniFazenda, dadosVisitaFazenda, aoAbater, entrarCacada, sairCacada, desenharCrise, tela, estado: exp, fab, processar, atualizarNav, atualizarGuildaAberta: () => { if (painel === 'guilda' && modal.classList.contains('aberto')) render(); }, atualizarAvisosAcoes: () => { if (['descanso','oniricos'].includes(painel) && modal.classList.contains('aberto')) render(); }, abrirCrise: desenharCrise, sair };
+  return { abrir, renderMiniFazenda, acaoMiniFazenda, atualizarColetaMiniFazenda, dadosVisitaFazenda, aoAbater, entrarCacada, sairCacada, desenharCrise, tela, estado: exp, fab, processar, atualizarNav, atualizarGuildaAberta: () => { if (painel === 'guilda' && modal.classList.contains('aberto')) render(); }, atualizarAvisosAcoes: () => { if (['descanso','oniricos'].includes(painel) && modal.classList.contains('aberto')) render(); }, abrirCrise: desenharCrise, sair };
 }

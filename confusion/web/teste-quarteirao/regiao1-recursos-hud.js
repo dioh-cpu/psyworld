@@ -19,7 +19,7 @@ export function saldosTicketsHud(save) {
   };
 }
 
-export function sincronizarSaldosENiveisHud(save, raiz = document) {
+export function sincronizarSaldosHud(save, raiz = document) {
   const valores = {
     ouro: fmt.format(saldo(save?.recompensas?.gold)),
     diamante: fmt.format(saldo(save?.recompensas?.diamantes)),
@@ -29,6 +29,10 @@ export function sincronizarSaldosENiveisHud(save, raiz = document) {
     const valor = valores[no.dataset.cwSaldo];
     if (typeof valor === 'string' && no.textContent !== valor) no.textContent = valor;
   }
+}
+
+export function sincronizarSaldosENiveisHud(save, raiz = document) {
+  sincronizarSaldosHud(save, raiz);
   const equipe = new Map((save?.idle?.equipe || []).map(m => [m.uid, m.nivel || 1]));
   for (const no of raiz.querySelectorAll('[data-cw-nivel-uid]')) {
     const nivel = equipe.get(no.dataset.cwNivelUid);

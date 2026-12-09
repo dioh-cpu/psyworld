@@ -125,7 +125,19 @@ export function iniciarIdleHunts({
           </div>
           <button class="btn-fechar" data-fechar="modal-idle-hunts" aria-label="Fechar">✕</button>
         </div>
-        <div id="ih-corpo"></div>
+        <div id="ih-corpo">
+          <nav class="ih-caps" aria-label="Capítulos">
+            ${CAPITULOS_IDLE_HUNTS.map(c => `<button type="button" class="ih-cap" data-ih-cap="${c.capitulo}" aria-pressed="false">
+              <div><span data-ih-cadeado hidden>🔒 </span>Cap. ${c.capitulo} · ${esc(c.nome)}</div>
+              <div style="font-size:10px;opacity:.9">Nv.${c.faixaNivel[0]}–${c.faixaNivel[1]} · ${c.elementos.length} elem.</div>
+            </button>`).join('')}
+          </nav>
+          <section class="ih-conteudo" aria-label="Caçadas do capítulo">
+            <div class="ih-els" aria-label="Elementos"></div>
+            <div class="ih-info"></div>
+            <div class="ih-fases"></div>
+          </section>
+        </div>
       </div>`;
     document.body.appendChild(modal);
   }
@@ -164,6 +176,13 @@ export function iniciarIdleHunts({
     return els;
   }
 
+  const htmlPorTrecho = new WeakMap();
+  function atualizarTrecho(no, html) {
+    if (htmlPorTrecho.get(no) === html) return;
+    no.innerHTML = html;
+    htmlPorTrecho.set(no, html);
+  }
+
   function render() {
     const corpo = modal.querySelector('#ih-corpo');
     if (!corpo) return;
@@ -172,14 +191,19 @@ export function iniciarIdleHunts({
     const elInfo = els.find((e) => e.elemento === elAtual) || els[0];
     const hunts = elInfo ? listarHuntsDoCapitulo(capAtual, elInfo.elemento) : [];
 
-    const capsHtml = CAPITULOS_IDLE_HUNTS.map((c) => {
-      const aberto = capituloHuntDesbloqueado(save, c.capitulo);
-      const ativo = c.capitulo === capAtual;
-      return `<button type="button" class="ih-cap ${ativo ? 'ativo' : ''} ${aberto ? '' : 'bloq'}" data-ih-cap="${c.capitulo}" aria-pressed="${ativo}">
-        <div>${aberto ? '' : '🔒 '}Cap. ${c.capitulo} · ${esc(c.nome)}</div>
-        <div style="font-size:10px;opacity:.9">Nv.${c.faixaNivel[0]}–${c.faixaNivel[1]} · ${c.elementos.length} elem.</div>
-      </button>`;
-    }).join('');
+    for (const botao of corpo.querySelectorAll('[data-ih-cap]')) {
+      const capitulo = Number(botao.dataset.ihCap);
+      const bloqueado = !capituloHuntDesbloqueado(save, capitulo);
+      const ativo = String(capitulo === capAtual);
+      if (botao.getAttribute('aria-pressed') !== ativo) {
+        botao.setAttribute('aria-pressed', ativo);
+        botao.classList.toggle('ativo', ativo === 'true');
+      }
+      if (botao.classList.contains('bloq') !== bloqueado) {
+        botao.classList.toggle('bloq', bloqueado);
+        botao.querySelector('[data-ih-cadeado]').hidden = !bloqueado;
+      }
+    }
 
     const elsHtml = els.map((e) => {
       const ativo = e.elemento === elAtual;
@@ -215,24 +239,16 @@ export function iniciarIdleHunts({
       </div>`;
     }).join('');
 
-    const anterior = corpo.querySelector('.ih-caps')?.scrollTop || 0;
-    const esquerdo = corpo.querySelector('.ih-caps')?.scrollLeft || 0;
-    const trilha = Number(corpo.dataset.cap) === capAtual ? corpo.querySelector('.ih-els')?.scrollLeft || 0 : 0;
-    corpo.dataset.cap = String(capAtual);
-    corpo.innerHTML = `
-      <nav class="ih-caps" aria-label="Capítulos">${capsHtml}</nav>
-      <section class="ih-conteudo" aria-label="Caçadas do capítulo">
-      <div class="ih-els" aria-label="Elementos">${elsHtml}</div>
-      <div class="ih-info">
+    const trilha = corpo.querySelector('.ih-els');
+    const mudouCapitulo = Number(corpo.dataset.cap) !== capAtual;
+    if (mudouCapitulo) corpo.dataset.cap = String(capAtual);
+    const scrollTrilha = mudouCapitulo ? 0 : trilha.scrollLeft;
+    atualizarTrecho(trilha, elsHtml);
+    if (trilha.scrollLeft !== scrollTrilha) trilha.scrollLeft = scrollTrilha;
+    atualizarTrecho(corpo.querySelector('.ih-info'), `
         <b>Somente ${esc(elInfo?.nome || '')} (Cap. ${capAtual}):</b> ${elencoResumo}
-      </div>
-      <div class="ih-fases">${fasesHtml}</div>
-      </section>
-    `;
-    const lista = corpo.querySelector('.ih-caps');
-    lista.scrollTop = anterior;
-    lista.scrollLeft = esquerdo;
-    corpo.querySelector('.ih-els').scrollLeft = trilha;
+      `);
+    atualizarTrecho(corpo.querySelector('.ih-fases'), fasesHtml);
   }
 
   async function iniciarHunt(huntId, ondaInicio = null) {
@@ -432,7 +448,7 @@ export function iniciarIdleHunts({
       if (chave === 'ihCap') capAtual = Number(opcao) || 1;
       else elAtual = opcao;
       render();
-      if (focado) {
+      if (focado && document.activeElement !== btn) {
         const seletor = chave === 'ihCap' ? '[data-ih-cap]' : '[data-ih-el]';
         [...modal.querySelectorAll(seletor)].find(b => b.dataset[chave] === opcao)?.focus({ preventScroll: true });
       }

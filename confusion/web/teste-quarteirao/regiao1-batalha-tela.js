@@ -604,6 +604,14 @@ export function criarArena(host, { artes = {} } = {}) {
   let b = null, nos = new Map(), hpVis = new Map(), pend = new Set(), alvoSel = null;
   let animacao = null, ultimaOp = {}, opArt = artes, extraTopoHtml = null, ultimoAliadoHud = null;
   let fundoOndas = null, rolagemOndas = null;
+  // O controlador também repinta enquanto aguarda uma ação manual. Durante
+  // essas esperas, não recrie retratos e indicadores que não mudaram.
+  const htmlRenderizado = new WeakMap();
+  function atualizarMarkup(el, html) {
+    if (htmlRenderizado.get(el) === html) return;
+    el.innerHTML = html;
+    htmlRenderizado.set(el, html);
+  }
   const baseHabilidades = q('.tb-base');
   baseHabilidades.addEventListener('click', e => {
     const botao = e.target.closest('[data-hab-info]');
@@ -727,7 +735,7 @@ export function criarArena(host, { artes = {} } = {}) {
     } else {
       barra.removeAttribute('title'); barra.removeAttribute('aria-label');
     }
-    n.el.querySelector('.un-efs').innerHTML = Object.entries(u.efeitos || {}).map(([id, e]) => `<span title="${esc(EFEITOS[id]?.nome || id)}">${(EFEITOS[id]?.icone || '').slice(0, 2)}<small>${e.turnos}</small></span>`).join('');
+    atualizarMarkup(n.el.querySelector('.un-efs'), Object.entries(u.efeitos || {}).map(([id, e]) => `<span title="${esc(EFEITOS[id]?.nome || id)}">${(EFEITOS[id]?.icone || '').slice(0, 2)}<small>${e.turnos}</small></span>`).join(''));
     if (temVisualOriginalNebulimperatriz(u) && n.el._anim) {
       const ativo = temEscudoVisualNebulimperatriz(u, escudo);
       if (ativo !== Boolean(n.escudoNebulimperatriz)) {
@@ -878,9 +886,9 @@ export function criarArena(host, { artes = {} } = {}) {
   function desenharTopo(op) {
     const ondas = b.endless ? ` · Onda ${b.onda} · ∞` : b.totalOndas > 1 ? ` · Onda ${Number(b.onda) || 1}/${Number(b.totalOndas)}` : '';
     const hudMini = host.hasAttribute('data-previa-hud-mini-302');
-    q('.tb-tit').innerHTML = hudMini
+    atualizarMarkup(q('.tb-tit'), hudMini
       ? `<span class="tb-mini-marca" aria-hidden="true">Confusion<br>Waves</span><div class="tb-mini-fase"><b>${esc(op.titulo || '')}</b><small>${esc(op.sub || '')}</small></div><strong class="tb-mini-turno">Rodada ${b.rodada}${ondas}</strong>`
-      : `<b>${esc(op.titulo || '')}</b><small>${esc(op.sub || '')}${op.sub ? ' · ' : ''}Rodada ${b.rodada}${ondas}</small>`;
+      : `<b>${esc(op.titulo || '')}</b><small>${esc(op.sub || '')}${op.sub ? ' · ' : ''}Rodada ${b.rodada}${ondas}</small>`);
     const topo = q('.tb-btns');
     let velocidade = topo.querySelector('[data-vel]'), autoBtn = topo.querySelector('[data-auto]'), extra = topo.querySelector('[data-extra-topo]');
     if (!velocidade || !autoBtn || !extra) {
@@ -904,14 +912,14 @@ export function criarArena(host, { artes = {} } = {}) {
     const faixa = q('.tb-ordem');
     faixa.setAttribute('aria-label', hudMini ? 'Oníricos em campo' : 'Ordem de turnos');
     const atual = atorAtualSemEfeito(b);
-    faixa.innerHTML = ordemVisivel.map(u => {
+    atualizarMarkup(faixa, ordemVisivel.map(u => {
       const emTurno = u.id === atual?.id;
       return `<span class="${u.lado === 'a' ? '' : 'i'} ${emTurno ? 'cur' : ''}"${emTurno ? ' aria-current="step"' : ''} title="${esc(emTurno ? `Na vez: ${u.especie}` : u.especie)}"><img src="${caminhoU(u, opArt)}"${attrsBrilhante(u.brilhante ? u : null)} alt="${esc(u.especie)}"></span>`;
-    }).join('');
+    }).join(''));
     const fila = [...reforcosPendentes(), ...b.esperaI];
     const f = q('.tb-fila'); f.style.display = fila.length ? 'flex' : 'none'; f.title = 'Oníricos inimigos que entram quando uma vaga fica livre.';
     f.setAttribute('aria-label', `Reforços inimigos: ${fila.length}`);
-    f.innerHTML = `Reforços: ${fila.length} ${fila.map((u) => `<img src="${caminhoU(u, opArt)}"${attrsBrilhante(u.brilhante ? u : null)} alt="${esc(u.especie)}">`).join('')}`;
+    atualizarMarkup(f, `Reforços: ${fila.length} ${fila.map((u) => `<img src="${caminhoU(u, opArt)}"${attrsBrilhante(u.brilhante ? u : null)} alt="${esc(u.especie)}">`).join('')}`);
   }
   function desenharDomador(op) {
     const elDom = q('.tb-domador');
@@ -933,7 +941,7 @@ export function criarArena(host, { artes = {} } = {}) {
     const nivelJogador = op?.nivelDomadorJogador;
     const nivelInfo = nivelJogador != null
       ? `<div class="tb-domador-nv">Domador · Nv.${nivelJogador}</div>` : '';
-    elDom.innerHTML = `<img src="${retrato}" alt="${esc(dom.nome || 'Domador')}"><div class="tb-domador-info"><div class="tb-domador-tit">${esc(dom.nome || 'Domador')} · Nv.${dom.nivel || 1}</div>${nivelInfo}<div class="tb-domador-bar" role="progressbar" aria-label="Próxima habilidade do Domador" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" title="Progresso da próxima habilidade do Domador"><i style="width:${pct}%"></i></div>${habNome ? `<div class="tb-domador-hab">✨ ${esc(habNome)}</div>` : ''}</div>`;
+    atualizarMarkup(elDom, `<img src="${retrato}" alt="${esc(dom.nome || 'Domador')}"><div class="tb-domador-info"><div class="tb-domador-tit">${esc(dom.nome || 'Domador')} · Nv.${dom.nivel || 1}</div>${nivelInfo}<div class="tb-domador-bar" role="progressbar" aria-label="Próxima habilidade do Domador" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" title="Progresso da próxima habilidade do Domador"><i style="width:${pct}%"></i></div>${habNome ? `<div class="tb-domador-hab">✨ ${esc(habNome)}</div>` : ''}</div>`);
   }
   // O motor e o VFX podem atualizar entre o início e o fim de um toque.
   // Atualiza apenas o conteúdo do cartão, preservando seu botão e foco enquanto

@@ -103,9 +103,10 @@ function criarPalco({ titulo, ed, raiz }) {
   el.innerHTML = `<div class="rv-topo"><b>${esc(titulo)}</b><button data-vol="1" title="Volume">${iconeVolume()}</button><button data-pular="1">Pular</button></div><div class="rv-mesa"></div><div class="rv-campo"></div><div class="rv-dica"></div>`;
   document.body.append(el);
   const campo = el.querySelector('.rv-campo');
-  const ctx = { arena: el, campo, k: pref.reduzir ? 0.6 : 1, dens: matchMedia('(pointer: coarse)').matches ? 0.55 : 1 };
+  const mobile = matchMedia('(pointer: coarse)').matches;
+  const ctx = { arena: el, campo, k: pref.reduzir ? 0.6 : 1, dens: mobile ? 0.55 : 1 };
   el.addEventListener('click', (e) => { const b = e.target.closest('[data-vol]'); if (b) { proximoVolume(); b.textContent = iconeVolume(); tocar('toque'); } });
-  return { el, mesa: el.querySelector('.rv-mesa'), dica: el.querySelector('.rv-dica'), ctx, M: () => camada(ctx), raiz };
+  return { el, mesa: el.querySelector('.rv-mesa'), dica: el.querySelector('.rv-dica'), ctx, M: () => camada(ctx), raiz, mobile };
 }
 const centro = (P, alvo) => { const a = P.el.getBoundingClientRect(), r = alvo.getBoundingClientRect(); return { x: r.left + r.width / 2 - a.left, y: r.top + r.height / 2 - a.top, w: r.width, h: r.height, topo: r.top - a.top, pe: r.bottom - a.top }; };
 function tremerPalco(P, forca, ms) { if (pref.reduzir) return; const n = Math.round(ms / 34), kf = []; for (let i = 0; i <= n; i++) { const q = 1 - i / n, f = forca * q; kf.push({ transform: `translate(${R(-f, f)}px,${R(-f, f) * 0.7}px)` }); } kf[n] = { transform: 'none' }; P.mesa.animate(kf, { duration: ms }); }
@@ -131,11 +132,19 @@ function especial(M, c, ed, pal, carta, forca) {
   else if (ed === 'dragoes') { if (carta.lado === 'sombra') { rajada(M, c.x, c.y, { n: 8, forma: 'fumaca', cor: '#1e0b36', tam: 30, tamFim: 60, v: 110, vida: 1.3, blend: 'source-over' }); rajada(M, c.x, c.y, { n: n + 4, forma: 'faisca', cor: '#a78bfa', tam: 4, v: 420, vida: 0.6 }); } else { raiosLuz(M, c.x, c.y, { cor: '#fde68a', raio: c.h * 1.2, vida: 1, n: 12 }); rajada(M, c.x, c.y, { n: n + 2, forma: 'pena', cor: '#ffffff', cor2: '#fde68a', tam: 7, v: 200, grav: 60, vida: 1.6, atrito: 0.8 }); } }
 }
 // Impacto da revelação, escalonado pelo tier
-function impactoTier(P, M, c, t, ed, pal, carta) {
+function impactoTier(P, M, c, t, ed, pal, carta, loteCompacto = false) {
   const T = TIER[t], forte = t >= 4, red = pref.reduzir;
   tocar('impacto', t);
   luz(M, c.x, c.y, { cor: T.cor, raio: c.w * (0.7 + t * 0.25), vida: 0.7, chao: false, forca: 0.9, nucleo: '#fff' });
   if (red) return;
+  // No Revelar tudo em tela de toque, os impactos de várias cartas dividem
+  // o Canvas. Preserve o brilho, a cor e o pulso de cada carta sem acumular
+  // raios, tremores e flashes de tela inteira. Lendários seguem individuais.
+  if (loteCompacto) {
+    rajada(M, c.x, c.y, { n: t >= 4 ? 12 : Math.min(8, T.n), forma: t >= 3 ? 'estrela' : 'brilho', cor: T.cor, tam: 3 + t, v: 120 + t * 36, vida: 0.45 });
+    if (t >= 3) onda(M, c.x, c.y, { cor: T.cor, r1: c.w * 1.3, esp: 3, vida: 0.42, chao: false, achata: 0.9 });
+    return;
+  }
   rajada(M, c.x, c.y, { n: T.n, forma: t >= 3 ? 'estrela' : 'brilho', cor: T.cor, tam: 4 + t, v: 160 + t * 60, vida: 0.8 + t * 0.08 });
   if (t >= 2) onda(M, c.x, c.y, { cor: T.cor, r1: c.w * (0.9 + t * 0.3), esp: 3 + t, vida: 0.6, chao: false, achata: 0.9 });
   if (t >= 3) raiosLuz(M, c.x, c.y, { cor: pal.c2, raio: c.h * (0.6 + t * 0.18), vida: 0.9, n: 6 + t * 2 });
@@ -144,10 +153,15 @@ function impactoTier(P, M, c, t, ed, pal, carta) {
   if (t === 5) { linhasFoco(M, c.x, c.y, { vida: 0.9, alfa: 0.5, cor: '#fff7d6' }); coluna(M, c.x, c.pe, { cor: '#fbbf24', larg: c.w * 0.6, alt: P.el.clientHeight * 1.1, vida: 1.3 }); onda(M, c.x, c.y, { cor: pal.c2, r1: c.w * 3, esp: 8, vida: 0.9, chao: false, achata: 0.9, atraso: 0.08 }); }
 }
 // Preparação (antes de virar): cresce com o tier; T5 escurece, treme e vaza luz
-async function preparar(P, M, el, t, pal) {
+async function preparar(P, M, el, t, pal, loteCompacto = false) {
   if (pref.reduzir || P.rapido) { await ESP(60); return; }
   const T = TIER[t], c = centro(P, el), ms = T.prep;
   tocar('carga', t);
+  if (loteCompacto) {
+    el.animate([{ transform: 'translateY(0) scale(1)' }, { transform: `translateY(-${4 + t * 2}px) scale(${1 + t * 0.015})` }], { duration: ms, fill: 'forwards', easing: 'ease-out' });
+    await ESP(ms);
+    return;
+  }
   el.animate([{ transform: 'translateY(0) scale(1)', filter: 'none' }, { transform: `translateY(-${4 + t * 2}px) scale(${1 + t * 0.015})`, filter: `drop-shadow(0 0 ${4 + t * 4}px ${T.cor})` }], { duration: ms, fill: 'forwards', easing: 'ease-out' });
   if (t >= 2) convergir(M, c.x, c.y, { cor: T.cor, raio: c.w * (0.8 + t * 0.15), n: 8 + t * 5, vida: ms / 1000 });
   if (t >= 4) { luz(M, c.x, c.y, { cor: pal.c2, raio: c.w * 1.4, vida: ms / 1000 + 0.3, chao: false, forca: 0.6 }); }
@@ -159,16 +173,16 @@ async function preparar(P, M, el, t, pal) {
   }
   await ESP(ms);
 }
-async function virar(P, el, carta, ed, i, rapido = false) {
+async function virar(P, el, carta, ed, i, rapido = false, loteCompacto = false) {
   if (!el.isConnected || el.classList.contains('aberta')) return;
   const t = Math.max(1, Math.min(5, carta.tier || 1)), pal = paleta(ed, carta), M = P.M();
-  await preparar(P, M, el, rapido ? 1 : t, pal);
+  await preparar(P, M, el, rapido ? 1 : t, pal, loteCompacto);
   if (el.classList.contains('aberta') || !el.isConnected) return;
   const gira = el.querySelector('.rv-gira'); tocar('virar');
   if (!pref.reduzir) await gira.animate([{ transform: 'rotateY(0)' }, { transform: 'rotateY(180deg) scale(1.08)', offset: 0.7 }, { transform: 'rotateY(180deg)' }], { duration: rapido ? 200 : 300, easing: 'cubic-bezier(.5,0,.3,1)' }).finished.catch(() => {});
   if (el.classList.contains('aberta') || !el.isConnected) return;
   el.classList.add('aberta'); el.getAnimations().forEach((a) => a.cancel()); marcarMolduraShiny(el, carta); P.avisarBrilhante?.(carta);
-  if (!P.el.hasAttribute('data-rv-shiny-reduzir') || !ehBrilhanteRevelado(carta)) impactoTier(P, M, centro(P, el), t, ed, pal, carta);
+  if (!P.el.hasAttribute('data-rv-shiny-reduzir') || !ehBrilhanteRevelado(carta)) impactoTier(P, M, centro(P, el), t, ed, pal, carta, loteCompacto);
   if (carta.extra) { const x = el.querySelector('.rv-extra'); x.animate([{ opacity: 0, transform: 'scale(.4) rotate(-12deg)' }, { opacity: 1, transform: 'scale(1.15) rotate(6deg)', offset: 0.6 }, { opacity: 1, transform: 'scale(1) rotate(4deg)' }], { duration: pref.reduzir ? 1 : 420, delay: pref.reduzir ? 0 : 260, fill: 'forwards' }); }
   if (t === 5 && !pref.reduzir && !rapido) faixa(P, String(carta.nome || carta.especie).toUpperCase(), pal.c2);
   P.aoRevelar?.(i);
@@ -245,8 +259,9 @@ export function revelarInvocacao({ edicao = 'padrao', titulo, cartas = [], revel
     async function tudo() {
       if (ocupado) return; ocupado = true;
       const pend = faltam(), fortes = pend.filter((e) => cartas[e.dataset.i].tier >= 5), leves = pend.filter((e) => cartas[e.dataset.i].tier < 5);
-      // comuns rápidas em sequência; os Tier 5 ficam para o fim, com apresentação inteira
-      await Promise.all(leves.map((e, k) => ESP(k * (pref.reduzir ? 30 : 130)).then(() => virar(P, e, cartas[e.dataset.i], edicao, Number(e.dataset.i), cartas[e.dataset.i].tier < 4))));
+      // Comuns rápidas em sequência; os Tier 5 ficam para o fim, com apresentação inteira.
+      const loteCompacto = P.mobile && leves.length >= 4;
+      await Promise.all(leves.map((e, k) => ESP(k * (pref.reduzir ? 30 : 130)).then(() => virar(P, e, cartas[e.dataset.i], edicao, Number(e.dataset.i), cartas[e.dataset.i].tier < 4, loteCompacto))));
       for (const e of fortes) {
         if (P.pulou || !P.el.isConnected) break;
         await ESP(250);

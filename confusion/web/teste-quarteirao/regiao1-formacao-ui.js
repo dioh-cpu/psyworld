@@ -312,6 +312,18 @@ function normalizarBusca(texto) {
   return String(texto).normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().trim();
 }
 
+// Os cartões são recriados quando o elenco muda; as teclas só mudam sua visibilidade.
+const termosBuscaColecao = new WeakMap();
+function combinaBuscaColecao(botao, consulta) {
+  if (!consulta) return true;
+  let termos = termosBuscaColecao.get(botao);
+  if (!termos) {
+    termos = [normalizarBusca(botao.dataset.formNome), normalizarBusca(botao.dataset.formClasse || '')];
+    termosBuscaColecao.set(botao, termos);
+  }
+  return termos.some(termo => termo.includes(consulta));
+}
+
 export function atualizarColecaoFormacao(colecao, busca, filtros) {
   if (!colecao) return;
   const nome = normalizarBusca(busca);
@@ -321,12 +333,11 @@ export function atualizarColecaoFormacao(colecao, busca, filtros) {
   const itens = lista.querySelectorAll('[data-form-uid]');
   let visiveis = 0;
   for (const botao of itens) {
-    const combinaBusca = normalizarBusca(botao.dataset.formNome).includes(nome) ||
-      normalizarBusca(botao.dataset.formClasse || '').includes(nome);
-    botao.hidden = !combinaBusca || !selecionados.every(([id, v]) => id === 'elemento'
+    const ocultar = !combinaBuscaColecao(botao, nome) || !selecionados.every(([id, v]) => id === 'elemento'
       ? condizComElemento(botao.getAttribute('data-colecao-elemento'), botao.getAttribute('data-colecao-elemento-secundario'), v)
       : botao.getAttribute(`data-colecao-${id}`) === v);
-    if (!botao.hidden) visiveis += 1;
+    if (botao.hidden !== ocultar) botao.hidden = ocultar;
+    if (!ocultar) visiveis += 1;
   }
   lista.querySelector('[data-form-vazio]').hidden = visiveis !== 0;
   const contagem = colecao.querySelector('[data-form-contagem]');
