@@ -1416,6 +1416,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       if (chave !== 'ordem') filtrosEquipe[chave] = '';
     }
     render(true);
+    modal.querySelector('.eq-col.em-foco [data-eq-foco]')?.focus({ preventScroll: true });
   }
   function tocarOpcoesFormacao(t) {
     const d = t.dataset, idle = save().idle;
@@ -1917,12 +1918,12 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     h += `<div class="bl"><h4>🛠️ Oficina (${g.fabricacao.length}/${FAB.gestao.filaFabricacao} lotes)</h4><p class="mut">Estoque: ${Object.entries(FAB.materiais).map(([k, m]) => `${m.icone} ${s.materiais[k] || 0}`).join(' · ')} · Itens: ${Object.entries(FAB.gestao.itens).map(([k, m]) => `${icoItem(m)} ${qtdItem(k)}`).join(' · ')}</p>
       <div class="ln">${FAB.gestao.receitas.map((r) => { const nv = bonusProfissao(s.profissoes[r.profissao] || 0).nivel, tranc = (r.nivelMin || 1) > nv; return `<button class="${r.id === loteRec ? 'btn-pri' : 'btn-sec'}" data-rec="${r.id}">${icoItem(r)} ${esc(r.nome)}${tranc ? ` 🔒nv.${r.nivelMin}` : (r.nivelMin > 1 ? ` (nv.${r.nivelMin})` : '')}</button>`; }).join('')}</div>
       <p class="mut">${esc(pv.rec.uso)} · Profissão: ${PROFISSOES[pv.rec.profissao].nome} (nv.${pv.nivelProfissao}${pv.reducaoTempo ? ` · −${Math.round(pv.reducaoTempo * 100)}% tempo` : ''}${pv.extra ? ` · +${pv.extra} un./lote` : ''})</p>
-      <p>Quantidade: <button class="btn-sec" data-qtd="-1">−</button> <b>${loteQtd}</b> <button class="btn-sec" data-qtd="1">+</button></p><p>Produzirá <b>${txt(pv.saida)}</b>${pv.extra ? ` <span class="ok">(inclui +${pv.extra} bônus)</span>` : ''} usando ${txt(pv.insumos)} · ⏱️ ${dur(pv.duracao)}</p>
+      <p>Quantidade: <button class="btn-sec" data-qtd="-1" aria-label="Diminuir quantidade" ${loteQtd <= 1 ? 'disabled' : ''}>−</button> <b>${loteQtd}</b> <button class="btn-sec" data-qtd="1" aria-label="Aumentar quantidade" ${loteQtd >= 30 ? 'disabled' : ''}>+</button></p><p>Produzirá <b>${txt(pv.saida)}</b>${pv.extra ? ` <span class="ok">(inclui +${pv.extra} bônus)</span>` : ''} usando ${txt(pv.insumos)} · ⏱️ ${dur(pv.duracao)}</p>
       ${!pv.nivelOk ? `<p class="ruim">Requer ${PROFISSOES[pv.rec.profissao].nome} nível ${pv.nivelMin} (atual: ${pv.nivelProfissao}).</p>` : pv.ok ? '' : `<p class="ruim">Faltam ${txt(pv.falta)}.</p>`}
       ${filaCheia ? '<p class="mut" role="status">Fila cheia. Aguarde a conclusão de um lote.</p>'
         : anterior && !anterior.ok ? `<p class="mut" data-oficina-repetir-aviso>${!anterior.nivelOk ? 'Nível de profissão insuficiente para repetir o último lote.' : `Para repetir o último lote, faltam ${txt(anterior.falta)}.`}</p>` : ''}
       <div class="ln"><button class="btn-pri" data-fabricar="1" ${pv.ok && !filaCheia ? '' : 'disabled'}>Fabricar lote</button><button class="btn-sec" data-repetir="1" ${anterior?.ok && !filaCheia ? '' : 'disabled'}>Repetir último lote${g.ultimoLote ? ` (${g.ultimoLote.qtd}× ${esc(FAB.gestao.receitas.find((r) => r.id === g.ultimoLote.receita)?.nome || g.ultimoLote.receita)})` : ''}</button></div>
-      ${g.fabricacao.map((l) => { const rc = FAB.gestao.receitas.find((r) => r.id === l.receita); return `<p>${l.inicio ? '⚙️' : '⏸️'} ${l.qtd}× ${esc(rc.nome)}${l.extra ? ` (+${l.extra})` : ''} ${l.inicio ? '· ' + dur(l.inicio + (l.seg ?? rc.seg) * 1000 * l.qtd - agora) : '· aguardando'}</p>`; }).join('')}</div>
+      ${g.fabricacao.map((l) => { const rc = FAB.gestao.receitas.find((r) => r.id === l.receita); const fim = l.inicio + (l.seg ?? rc.seg) * 1000 * l.qtd; return `<p>${l.inicio ? '⚙️' : '⏸️'} ${l.qtd}× ${esc(rc.nome)}${l.extra ? ` (+${l.extra})` : ''} ${l.inicio ? `· <time data-oficina-lote-fim="${fim}">${dur(fim - agora)}</time>` : '· aguardando'}</p>`; }).join('')}</div>
       <div class="bl"><h4>Profissões</h4><p class="mut">Cada nível acima de 1 reduz 5% do tempo da receita (máx. 40%); a cada 3 níveis, +1 unidade por lote.</p>${Object.entries(PROFISSOES).map(([k, p]) => { const xp = s.profissoes[k] || 0, b = bonusProfissao(xp); return `<p>${p.icone} ${p.nome}: nível <b>${b.nivel}</b> <span class="mut">(${xp} xp${k !== 'fazenda' ? ` · −${Math.round(b.reducaoTempo * 100)}% tempo · +${b.extraLote} un./lote` : ''})</span></p>`; }).join('')}</div>`;
     return h;
   }
@@ -2755,7 +2756,17 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     if (d.aceitar) { R.aceitarContrato(save(), d.aceitar); salvar(); render(); return; }
     if (d.entregar) { const r = R.entregarContrato(save(), d.entregar); if (r.ok) { mostrarToast(`Contrato entregue! ${r.contrato.fim}`, 4200); salvar(); } else mostrarToast(r.motivo, 2800); render(); return; }
     if (d.rec) { loteRec = d.rec; render(); return; }
-    if (d.qtd) { loteQtd = Math.max(1, Math.min(30, loteQtd + Number(d.qtd))); render(); return; }
+    if (d.qtd) {
+      const passo = Number(d.qtd);
+      const novaQtd = Math.max(1, Math.min(30, loteQtd + passo));
+      if (novaQtd === loteQtd) return;
+      const manterFoco = document.activeElement?.dataset.qtd === d.qtd;
+      loteQtd = novaQtd;
+      render();
+      if (manterFoco) (modal.querySelector(`[data-qtd="${passo}"]:not(:disabled)`)
+        || modal.querySelector(`[data-qtd="${-passo}"]:not(:disabled)`))?.focus({ preventScroll: true });
+      return;
+    }
     if (d.fabricar || d.repetir) { processar(false); const r = d.repetir ? repetirUltimoLote(fab(), FAB) : fabricarLote(fab(), FAB, loteRec, loteQtd); if (r.ok) ganharXpPasse(save(), 'fabricacao'); resumosOficina.set(save(), r.ok ? { t: 'Fabricação', p: [`lote na fila: ${Object.entries(r.previsao.saida).map(([k, v]) => `${v} ${FAB.gestao.itens[k].nome}`).join(', ')} (usou ${Object.entries(r.previsao.insumos).map(([k, v]) => `${v} ${FAB.materiais[k].nome}`).join(', ')})`] } : { t: 'Fabricação', p: [r.motivo] }); salvar(); render(); return; }
     if (d.reinos) { fecharModal('modal-exp'); window.regiaoReinos?.abrirSeletor(); return; }
     if (d.criseAbrir) { fecharModal('modal-exp'); desenharCrise(); return; }
@@ -2867,6 +2878,12 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
         corpo.scrollTop = topo;
         if (chave) [...modal.querySelectorAll(`button[${chave}]:not(:disabled)`)]
           .find(b => b.getAttribute(chave) === valor)?.focus({ preventScroll: true });
+      } else if (aba === 2) {
+        const agora = Date.now();
+        for (const tempo of modal.querySelectorAll('[data-oficina-lote-fim]')) {
+          const restante = dur(Number(tempo.dataset.oficinaLoteFim) - agora);
+          if (tempo.textContent !== restante) tempo.textContent = restante;
+        }
       }
     }
     if (!livre()) return; const e = exp();

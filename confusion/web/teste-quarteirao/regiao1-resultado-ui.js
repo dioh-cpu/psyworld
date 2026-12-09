@@ -133,8 +133,8 @@ export function mostrarResultadoBatalha(op = {}) {
   if (premios.moedas && op.origem !== 'calabouco') addLoot('Moedas', premios.moedas, 'kit-v2/recursos/ouro.png');
   const moedasCalabouco = premios.moedasCalabouco ?? (op.origem === 'calabouco' ? premios.moedas : 0);
   if (moedasCalabouco) addLoot('Moedas de Calabouço', moedasCalabouco, null, '🪙');
-  if (premios.ticketsPermanentes) addLoot('Tickets', premios.ticketsPermanentes, 'kit-v2/recursos/ticket.png');
-  if (premios.ticketsSemanais) addLoot('Tickets semanais', premios.ticketsSemanais, 'kit-v2/recursos/ticket.png');
+  if (premios.ticketsPermanentes) addLoot('Tickets Permanentes', premios.ticketsPermanentes, 'kit-v2/recursos/ticket.png');
+  if (premios.ticketsSemanais) addLoot('Tickets Semanais', premios.ticketsSemanais, 'kit-v2/recursos/ticket.png');
   if (premios.ticketsEvento) addLoot('Tickets de evento', premios.ticketsEvento, 'eventos/halloween/itens/ticket.webp');
   // N46: materiais da patrulha (fibra/cristal) creditados no Idle Endless.
   if (premios.materiais && typeof premios.materiais === 'object') {

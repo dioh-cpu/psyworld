@@ -358,7 +358,12 @@ export function tratarCliqueMissoes(d, contexto) {
   }
   if (d.misColetar) {
     const r = coletarMarco(save, d.misColetar);
-    if (r.ok) { salvar(); mostrarToast(`🎁 Marco coletado: ${r.marco.titulo}`); render(); }
+    if (r.ok) {
+      salvar();
+      const detalhes = textoPremioMarco(r.premio);
+      mostrarToast(`🎁 Marco coletado: ${r.marco.titulo}${detalhes ? ` · ${detalhes}` : ''}`);
+      render();
+    }
     else mostrarToast(r.motivo || 'Não disponível.');
     return true;
   }

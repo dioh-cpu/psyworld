@@ -43,3 +43,18 @@ test('Coletar tudo registra uma única vez e o recibo corresponde ao saldo real'
   assert.equal(renderizado,1);
   assert.deepEqual(mensagens,['Nenhum prêmio pronto para coletar.']);
 });
+
+test('coleta individual informa os diamantes que de fato entraram no saldo', () => {
+  const save = criarEstadoInicial();
+  garantirEstadoIdle(save, 10_000);
+  registrarMarco(save, 'campanha_fase', { faseId: '1-5' });
+  assert.ok(listarMarcos(save).some(m => m.id === 'marco_cm_1_5' && m.pronto));
+  const antes = save.recompensas.diamantes;
+  const avisos = [];
+  const ctx = { save, salvar() {}, render() {}, mostrarToast: texto => avisos.push(texto) };
+  assert.equal(tratarCliqueMissoes({ misColetar: 'marco_cm_1_5' }, ctx), true);
+  assert.equal(save.recompensas.diamantes - antes, 30);
+  assert.match(avisos[0], /Marco coletado:.*💎 30/);
+  tratarCliqueMissoes({ misColetar: 'marco_cm_1_5' }, ctx);
+  assert.equal(save.recompensas.diamantes - antes, 30);
+});

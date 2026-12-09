@@ -275,7 +275,7 @@ export function renderizarAltarAmetista(save, st, cal) {
       <header><h4>Altar Ametista · ${esc(cal.nome)}</h4><b>${preco.toLocaleString('pt-BR')} moedas de calabouço</b></header>
       <p>Escolha o conjunto. O elemento do local e a peça são sorteados. A relíquia começa em +0. Não é preciso desbloquear o combate.</p>
       <p data-cal-invocacao-chances>${Object.entries(PESOS_INVOCACAO_RELIQUIA).map(([rar, peso]) => `${pct(peso / 100)} ${RAR[rar]}`).join(' · ')}</p>
-      <p>${faltam === 1 ? 'Falta 1 moeda.' : faltam ? `Faltam ${faltam.toLocaleString('pt-BR')} moedas.` : 'Saldo suficiente.'} ${lotada ? 'Bolsa de relíquias cheia.' : ''}</p>
+      <p tabindex="-1" data-cal-saldo-altar>${faltam === 1 ? 'Falta 1 moeda.' : faltam ? `Faltam ${faltam.toLocaleString('pt-BR')} moedas.` : 'Saldo suficiente.'} ${lotada ? 'Bolsa de relíquias cheia.' : ''}</p>
       ${recebida ? `<div class="cal-dg-revelacao" style="--cal-rar:${COR_RELIQUIA[recebida.raridade]}">
         <img src="../../../assets/confusion/interface/feedback-rodada/icones-loot/raridades/${esc(recebida.parte)}-${esc(recebida.raridade)}.png" alt="" onerror="this.hidden=true">
         <div role="status"><strong>${ICO_RELIQUIA[recebida.parte] || ''} ${esc(PARTES_RELIQUIA[recebida.parte]?.nome || recebida.parte)} ${esc(RAR[recebida.raridade])} +0</strong><small>${esc(nomeConjunto(recebida.conjunto))} · ${esc(nomeEl(recebida.elemento))} · Enviada à bolsa</small></div>
@@ -436,6 +436,10 @@ export function tratarCliqueCalaboucos(d, ctx) {
       if (chances) chances.open = true;
     }
     const campo = globalThis.document?.querySelector(`.cal-dg [${atributo}="${valor}"]`);
+    if (atributo === 'data-cal-invocar' && (!campo || campo.disabled)) {
+      globalThis.document?.querySelector('.cal-dg [data-cal-saldo-altar]')?.focus();
+      return;
+    }
     if (!campo) return;
     campo.focus({ preventScroll: true });
     const lista = campo.parentElement;
