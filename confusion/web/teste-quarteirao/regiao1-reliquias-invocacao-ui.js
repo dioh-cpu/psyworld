@@ -67,7 +67,9 @@ export function abrirInvocacoesReliquias({ save, salvar, mostrarToast, render, s
     tratarCliqueAltarAmetista(d, { save, salvar, mostrarToast, st: dados,
       renderSelecao: (atributo, valor) => {
         repintar();
-        dlg.querySelector(`[${atributo}="${CSS.escape(valor)}"]`)?.focus();
+        const alvo = dlg.querySelector(`[${atributo}="${CSS.escape(valor)}"]`);
+        if (atributo === 'data-cal-invocar' && (!alvo || alvo.disabled)) dlg.querySelector('[data-cal-saldo-altar]')?.focus();
+        else alvo?.focus();
       },
       aoRevelar: () => dlg.querySelector('.cal-dg-revelacao')?.scrollIntoView({ block: 'nearest' }),
     });

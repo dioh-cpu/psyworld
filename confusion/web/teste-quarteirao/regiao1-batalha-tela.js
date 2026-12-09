@@ -552,7 +552,9 @@ export function detalhesHabilidadeBatalha(u, h, indice, { auto = false, turnoIni
   ];
   if (h.limpa) efeitos.push('Remove efeitos negativos do alvo');
   if (h.provocaInimigos) efeitos.push('Provoca inimigos');
-  if (h.reviver) efeitos.push('Pode reviver um aliado');
+  if (h.reviver) linhas.push(['Ressurreição', `Se houver um aliado caído ainda não substituído, revive com ${numFichaHab.format(h.reviver * 100)}% do HP máximo em vez de curar um aliado vivo.`]);
+  const cura = h.tipo === 'cura' ? h.mult : h.cura;
+  if (cura > 0) linhas.push(['Cura base', `${numFichaHab.format(cura * 100)}% do HP máximo do alvo + 60% do Ataque de quem usa${u.elemento === 'luz' ? ', com bônus de 50% por ser de Luz' : ''}, antes de equipamentos. Limitada ao HP perdido.`]);
   if (h.escudo) efeitos.push(`Escudo base: ${numFichaHab.format(h.escudo * 100)}% do HP máximo do alvo`);
   if (h.tipo === 'dano' && Number.isFinite(h.mult)) linhas.push(['Multiplicador base', `×${numFichaHab.format(h.mult)}`]);
   const estado = rc > 0 ? `Recarga: ${turnosFicha(rc)}`
@@ -617,9 +619,9 @@ export function criarArena(host, { artes = {} } = {}) {
     dlg.querySelector('button').addEventListener('click', e => { e.stopPropagation(); dlg.close(); });
     dlg.addEventListener('close', () => {
       dlg.remove();
-      const origem = [...baseHabilidades.querySelectorAll('[data-hab-info]')].find(alvo =>
-        alvo.dataset.habInfoUid === u.id && Number(alvo.dataset.habInfo) === indice);
-      origem?.focus({ preventScroll:true });
+      const cartas = [...baseHabilidades.querySelectorAll('[data-hab-info]')];
+      const origem = cartas.find(alvo => alvo.dataset.habInfoUid === u.id && Number(alvo.dataset.habInfo) === indice);
+      (origem || cartas[0] || q('[data-auto]'))?.focus({ preventScroll:true });
     }, { once:true });
     host.append(dlg);
     dlg.showModal();

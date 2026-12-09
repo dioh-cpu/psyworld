@@ -1810,22 +1810,29 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
   function abaContratos() {
     processar(false); // liquida a fabricação concluída antes de desenhar os contratos
     const { mat } = R.estoqueDaFab(save());
+    const progresso = c => {
+      const requisitos = [
+        ...Object.entries(c.pede.mat || {}).map(([id, qtd]) => [FAB.materiais[id]?.nome || id, mat[id] || 0, qtd]),
+        ...Object.entries(c.pede.itens || {}).map(([id, qtd]) => [FAB.gestao.itens[id]?.nome || id, R.qtdItemDisponivel(save(), id), qtd]),
+      ];
+      return requisitos.length ? `<p data-guilda-progresso>Para entregar: ${requisitos.map(([nome, tem, qtd]) => `<span class="${tem >= qtd ? 'ok' : 'ruim'}">${esc(nome)} <b>${tem}/${qtd}</b></span>`).join(' · ')}</p>` : '';
+    };
     let h = `<div class="bl cw-guilda-patrulha"><h4>🌿 Materiais da patrulha</h4><p>No Idle, a patrulha ativa entrega ${TEXTO_MATERIAIS_PATRULHA}. Os materiais vão direto para o estoque: 🌿 <b>${mat.fibra}</b> · 💠 <b>${mat.cristal}</b>.</p><button class="btn-pri" data-desc-ir="idle">Ir para o Idle</button></div>`;
     const icoC = icoItem({ arte: ICONE_CONTRATO, icone: '📜' }, '📜');
     for (const c of CONTRATOS) {
       const st = R.estadoContrato(save(), c); if (st === 'bloqueado') { h += `<div class="bl mut"><h4>🔒 ${esc(c.titulo)}</h4><p>Conclua o contrato anterior.</p></div>`; continue; }
       const pode = R.podeEntregar(save(), c);
-      h += `<div class="bl"><h4>${icoC} ${esc(c.titulo)} ${st === 'entregue' ? '<span class="ok">✓ entregue</span>' : ''}</h4><p>${esc(c.texto)}</p><p>Pede: ${matTxt(c.pede)} · Recompensa: ${recTxt(c.recompensa)}</p>${st === 'disponivel' ? '<div class="ln"><button class="btn-pri" data-aceitar="' + c.id + '">Aceitar</button></div>' : st === 'ativo' ? `<div class="ln"><button class="btn-pri" data-entregar="${c.id}" ${pode ? '' : 'disabled'}>Entregar</button>${pode ? '' : '<span class="mut">Faltam itens (veja Idle, Fazenda e Oficina)</span>'}</div>` : `<p class="ok">${esc(c.fim)}</p>`}</div>`;
+      h += `<div class="bl"><h4>${icoC} ${esc(c.titulo)} ${st === 'entregue' ? '<span class="ok">✓ entregue</span>' : ''}</h4><p>${esc(c.texto)}</p><p>Pede: ${matTxt(c.pede)} · Recompensa: ${recTxt(c.recompensa)}</p>${st === 'disponivel' ? '<div class="ln"><button class="btn-pri" data-aceitar="' + c.id + '">Aceitar</button></div>' : st === 'ativo' ? `${progresso(c)}<div class="ln"><button class="btn-pri" data-entregar="${c.id}" ${pode ? '' : 'disabled'}>Entregar</button>${pode ? '' : '<span class="mut">Faltam itens (veja Idle, Fazenda e Oficina)</span>'}</div>` : `<p class="ok">${esc(c.fim)}</p>`}</div>`;
     }
     const diarios = R.contratosDiariosEstado(save());
     if (!diarios.liberado) {
       h += '<div class="bl mut cw-guilda-diarios"><h4>🔒 Contratos Diários da Guilda</h4><p>Conclua o contrato "Encomenda de alquimia" para desbloquear 3 contratos por dia (ouro, diamantes e Tickets), renovados à meia-noite.</p></div>';
       return h;
     }
-    h += `<div class="bl cw-guilda-diarios" style="border-color:#f3a458"><h4>📅 Contratos Diários (${esc(diarios.data)} · renovam à meia-noite)</h4><p class="mut">Três encomendas sorteadas por dia com materiais da Fazenda e itens da Oficina. Cada contrato paga ouro, diamantes e Tickets uma vez por dia.</p></div>`;
+    h += `<div class="bl cw-guilda-diarios" data-guilda-dia="${esc(diarios.data)}" style="border-color:#f3a458"><h4>📅 Contratos Diários (${esc(diarios.data)} · renovam à meia-noite)</h4><p class="mut">Três encomendas sorteadas por dia com materiais da Fazenda e itens da Oficina. Cada contrato paga ouro, diamantes e Tickets uma vez por dia.</p></div>`;
     for (const c of diarios.lista) {
       const st = c.estado, pode = R.podeEntregar(save(), c);
-      h += `<div class="bl"><h4>${icoC} ${esc(c.titulo)} ${st === 'entregue' ? '<span class="ok">✓ entregue hoje</span>' : ''}</h4><p>${esc(c.texto)}</p><p>Pede: ${matTxt(c.pede)} · Recompensa: <b>${recTxt(c.recompensa)}</b></p>${st === 'disponivel' ? `<div class="ln"><button class="btn-pri" data-aceitar="${c.id}">Aceitar</button></div>` : st === 'ativo' ? `<div class="ln"><button class="btn-pri" data-entregar="${c.id}" ${pode ? '' : 'disabled'}>Entregar</button>${pode ? '' : '<span class="mut">faltam materiais ou itens da Oficina</span>'}</div>` : `<p class="ok">${esc(c.fim)}</p>`}</div>`;
+      h += `<div class="bl"><h4>${icoC} ${esc(c.titulo)} ${st === 'entregue' ? '<span class="ok">✓ entregue hoje</span>' : ''}</h4><p>${esc(c.texto)}</p><p>Pede: ${matTxt(c.pede)} · Recompensa: <b>${recTxt(c.recompensa)}</b></p>${st === 'disponivel' ? `<div class="ln"><button class="btn-pri" data-aceitar="${c.id}" data-contrato-dia="${esc(diarios.data)}">Aceitar</button></div>` : st === 'ativo' ? `${progresso(c)}<div class="ln"><button class="btn-pri" data-entregar="${c.id}" data-contrato-dia="${esc(diarios.data)}" ${pode ? '' : 'disabled'}>Entregar</button>${pode ? '' : '<span class="mut">faltam materiais ou itens da Oficina</span>'}</div>` : `<p class="ok">${esc(c.fim)}</p>`}</div>`;
     }
     return h;
   }
@@ -2358,6 +2365,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     render(true);
     abrirModal('modal-exp');
     if (origem === 'campanhaMini') window.regiaoCampanhaMini?.suspenderParaEquipe(true);
+    if (fichaDiretaMini) modal.querySelector('#ficha-onirico [data-ficha-fechar]')?.focus({ preventScroll: true });
   }
 
   function mudarFiltroFusao(campo) {
@@ -2824,8 +2832,18 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       if (r.emBatalha && r.luta) { iniciarCalaboucoBatalha(r.luta); return; }
       render(); return;
     }
-    if (d.aceitar) { R.aceitarContrato(save(), d.aceitar); salvar(); render(); return; }
-    if (d.entregar) { const r = R.entregarContrato(save(), d.entregar); if (r.ok) { mostrarToast(`Contrato entregue! ${r.contrato.fim}`, 4200); salvar(); } else mostrarToast(r.motivo, 2800); render(); return; }
+    if (d.aceitar || d.entregar) {
+      const agora = new Date();
+      if (d.contratoDia && d.contratoDia !== R.contratosDiariosDoDia(agora)[0].data) {
+        render();
+        mostrarToast('Os contratos diários mudaram. Confira a nova lista.', 3600);
+        return;
+      }
+      if (d.aceitar) { R.aceitarContrato(save(), d.aceitar, agora); salvar(); render(); return; }
+      const r = R.entregarContrato(save(), d.entregar, agora);
+      if (r.ok) { mostrarToast(`Contrato entregue! ${r.contrato.fim}`, 4200); salvar(); } else mostrarToast(r.motivo, 2800);
+      render(); return;
+    }
     if (d.rec) { loteRec = d.rec; render(); return; }
     if (d.qtd) {
       const passo = Number(d.qtd);
@@ -2937,7 +2955,10 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       if (visita) atualizarPostoVisitaFazenda(visita, pronto, s.estruturas);
     }
     if (painel === 'guilda' && modal.classList.contains('aberto')) {
-      if (aba === 0 && eventos.fabricados.length) render();
+      if (aba === 0) {
+        const dia = modal.querySelector('[data-guilda-dia]')?.dataset.guildaDia;
+        if (eventos.fabricados.length || (dia && dia !== R.contratosDiariosDoDia()[0].data)) render();
+      }
       if (aba === 2 && (eventos.fabricados.length || eventos.pocoesMovidas)) {
         const corpo = $('#exp-corpo');
         const topo = corpo.scrollTop;

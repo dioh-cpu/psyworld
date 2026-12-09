@@ -486,7 +486,7 @@ export function liquidarPeriodoProducaoOffline(save, desdeMs, ateMs) {
   marcarPeriodoComoLiquidado(fabEstado(save), FAB, desdeMs, ateMs);
 }
 const buscarContrato = (save, id, agora) => CONTRATOS.find((x) => x.id === id) || contratosDiariosEstado(save, agora).lista.find((x) => x.id === id);
-const qtdItemDisponivel = (save, k) => {
+export const qtdItemDisponivel = (save, k) => {
   const { itens } = estoqueDaFab(save);
   return (itens[k] || 0) + (k.startsWith('pocao_xp') ? (hwDe(save).pocoes[k] || 0) : 0);
 };
