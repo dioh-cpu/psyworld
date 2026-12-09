@@ -232,8 +232,8 @@ export function iniciarHalloween({ getSave, salvar, mostrarToast, abrirModal, fe
         <span class="hw-pills"><button class="btn-sec" data-hw-abertura="1" style="padding:4px 9px;font-size:11px">▶ Ver abertura</button><button class="btn-sec" data-hw-capa="1" style="padding:4px 9px;font-size:11px">${verCapaHW ? 'Ver Elenco' : 'Ver Capa'}</button></span>
       </div>
       <div class="hw-grid">
-        <div class="hw-rail" role="tablist" aria-label="Banners disponíveis">
-          <button class="hw-thumb ativo" aria-selected="true"><img src="${CAPA_ABYSSAR}" onerror="this.onerror=null;this.src='${INV_HW('miniaturas/halloween.webp')}'" alt="Banner de Halloween"><span>Halloween</span></button>
+        <div class="hw-rail" role="group" aria-label="Banners disponíveis">
+          <button class="hw-thumb ativo" aria-current="true"><img src="${CAPA_ABYSSAR}" onerror="this.onerror=null;this.src='${INV_HW('miniaturas/halloween.webp')}'" alt="Banner de Halloween"><span>Halloween</span></button>
           <button class="hw-thumb" data-hw-adventurer="1"><img src="../../../assets/confusion/interface/banners-v2/adventurer.webp" onerror="this.src='${INV_HW('miniaturas/adventurer.webp')}'" alt="Banner Permanente Adventurer"><span>Adventurer</span></button>
         </div>
         <div class="hw-main">
@@ -429,8 +429,14 @@ export function iniciarHalloween({ getSave, salvar, mostrarToast, abrirModal, fe
       confirmar = null; mostrarToast(H.AVISO_BANNER_HALLOWEEN, 2800); return;
     }
     if (d.hwAbertura) { aberturaVista = true; tocarAberturaBanner(); return; }
-    if (d.hwCapa) { verCapaHW = !verCapaHW; render(); return; }
-    if (d.hwChances !== undefined) { verChancesHW = !verChancesHW; render(); return; }
+    if (d.hwCapa || d.hwChances !== undefined) {
+      const focado = document.activeElement === t;
+      if (d.hwCapa) verCapaHW = !verCapaHW;
+      else verChancesHW = !verChancesHW;
+      render();
+      if (focado) modal.querySelector(d.hwCapa ? '[data-hw-capa]' : '[data-hw-chances]')?.focus({ preventScroll: true });
+      return;
+    }
     if (d.aba !== undefined) { const i = Number(d.aba); if (Number.isInteger(i) && i >= 0 && i < ABAS.length) { aba = i; confirmar = null; render(true); } return; }
     if (d.cancelar) { confirmar = null; render(); return; }
     if (d.inv) {

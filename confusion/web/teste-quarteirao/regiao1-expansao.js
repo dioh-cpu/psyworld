@@ -1106,9 +1106,9 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
         </div>
       </div>
       <div class="inv-grid">
-        <div class="inv-rail" role="tablist" aria-label="Banners disponíveis">
-          <button class="inv-thumb${semanalAtivo ? '' : ' ativo'}" aria-selected="${!semanalAtivo}" data-inv-banner-semanal="0"${marcaAcaoPronta(avisos.permanente)}><img src="${miniaturaBannerAtual('adventurer')}" alt="Banner Permanente Adventurer"><span>Adventurer<small>Banner Permanente</small></span></button>
-          <button class="inv-thumb${semanalAtivo ? ' ativo' : ''}" aria-selected="${semanalAtivo}" data-inv-banner-semanal="1"${invocacaoTutorial ? ' disabled' : ''}><img src="${IMG(NEBULIMPERATRIZ_ARTE.capa)}" alt="" data-fallback="${ARTE_BANNER_CADENCIA('semanal')}" onerror="if(this.dataset.fallback){const s=this.dataset.fallback;delete this.dataset.fallback;this.src=s}else{this.remove()}"><span>Nebulimperatriz<small>Semanal</small></span></button>
+        <div class="inv-rail" role="group" aria-label="Banners disponíveis">
+          <button class="inv-thumb${semanalAtivo ? '' : ' ativo'}" aria-current="${!semanalAtivo}" data-inv-banner-semanal="0"${marcaAcaoPronta(avisos.permanente)}><img src="${miniaturaBannerAtual('adventurer')}" alt="Banner Permanente Adventurer"><span>Adventurer<small>Banner Permanente</small></span></button>
+          <button class="inv-thumb${semanalAtivo ? ' ativo' : ''}" aria-current="${semanalAtivo}" data-inv-banner-semanal="1"${invocacaoTutorial ? ' disabled' : ''}><img src="${IMG(NEBULIMPERATRIZ_ARTE.capa)}" alt="" data-fallback="${ARTE_BANNER_CADENCIA('semanal')}" onerror="if(this.dataset.fallback){const s=this.dataset.fallback;delete this.dataset.fallback;this.src=s}else{this.remove()}"><span>Nebulimperatriz<small>Semanal</small></span></button>
           <button type="button" class="inv-thumb" ${!invocacaoTutorial && hwOn ? `data-desc-ir="halloween"${marcaAcaoPronta(avisos.halloween)}` : 'disabled'}><img src="${miniaturaBannerAtual('halloween')}" alt=""><span>Halloween<small>${!hwOn ? 'Sazonal · fora de temporada' : halloweenCapitulo8Concluido(s) ? 'Sazonal' : 'Invocação · requer Capítulo 8'}</small></span></button>
         </div>
         ${semanalAtivo ? palcoSemanalHtml
@@ -1829,6 +1829,18 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     if (!e.fazenda) return cabecalho('Bloqueada') + '<div class="cw-ovos-painel"><p>Conclua o contrato “Fibras para o balcão” na Guilda.</p></div>';
     const s = fab(), g = gestaoDe(s), pronto = prontoParaColetar(s, FAB);
     const trabalhadores = R.trabalhadoresMiniFazenda(save());
+    const totais = new Map(), vistos = new Map();
+    const nomes = trabalhadores.map(m => {
+      const nome = `${m.especie} · Nv. ${Number(m.nivel) || 1} · F${formaEfetiva(m.especie, m.formaFase)}${m.brilhante === true || m.shiny === true ? ' · Brilhante' : ''}`;
+      totais.set(nome, (totais.get(nome) || 0) + 1);
+      return nome;
+    });
+    const rotulos = nomes.map(nome => {
+      if (totais.get(nome) === 1) return nome;
+      const n = (vistos.get(nome) || 0) + 1;
+      vistos.set(nome, n);
+      return `${nome} · #${n}`;
+    });
     const arteMaterial = (k) => `<img src="../../../assets/confusion/interface/expansao1/itens/${k}.webp" alt="">`;
     const recursos = Object.entries(FAB.materiais).map(([k, m]) =>
       `<li>${arteMaterial(k)}<div><b>${esc(m.nome)}</b><span data-fazenda-estoque="${esc(k)}">${s.materiais[k] || 0}/${capacidade(FAB, k)}</span></div></li>`).join('');
@@ -1842,7 +1854,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
         <select id="cw-faz-encarregado-${esc(c.loc)}" data-fazenda-trabalhador>
           <option value="" ${uid ? '' : 'selected'}>Sem Onírico</option>
           ${uid && !conhecido ? `<option value="${esc(uid)}" selected disabled>Designação antiga · indisponível</option>` : ''}
-          ${trabalhadores.map(m => `<option value="${esc(m.uid)}" ${uid === m.uid ? 'selected' : ''}>${esc(m.especie)} · Nv. ${Number(m.nivel) || 1}</option>`).join('')}
+          ${trabalhadores.map((m, i) => `<option value="${esc(m.uid)}" ${uid === m.uid ? 'selected' : ''}>${esc(rotulos[i])}</option>`).join('')}
         </select>
         <button class="btn-sec" type="button" data-fazenda-designar="${esc(c.loc)}" aria-label="Aplicar Onírico no posto ${esc(c.est.nome)}">Aplicar</button>
       </div>` : '';
@@ -1906,6 +1918,12 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     if (d.melhorar) { processar(false); const r = enfileirarObras(fab(), FAB, [d.melhorar]); resumosFazenda.set(save(), { t: 'Melhoria', p: r.entraram.length ? ['obra iniciada'] : r.pendentes.map((p) => `${p.motivo}${p.falta ? ' ' + Object.entries(p.falta).map(([k, v]) => `${v} ${k}`).join(' ') : ''}`) }); salvar(); atualizar(); return true; }
     return false;
   }
+  function renderComFocoBanner(origem, seletor) {
+    const focado = document.activeElement === origem;
+    render();
+    if (focado) modal.querySelector(seletor)?.focus({ preventScroll: true });
+  }
+
   function abaOficina() {
     if (!exp().oficina) return '<div class="bl"><h4>🔒 Oficina</h4><p>Conclua o contrato "Leite fresco" na Guilda.</p></div>';
     const s = fab(), g = gestaoDe(s), agora = Date.now(), pocoesMochila = hwDe(save()).pocoes || {}; let h = resumoHtml(resumosOficina.get(save()));
@@ -2552,9 +2570,9 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       }
       return;
     }
-    if (d.invCapa !== undefined) { verCapaInv = !verCapaInv; render(); return; }
-    if (d.invChancesSemanal !== undefined) { verChancesSemanal = !verChancesSemanal; render(); return; }
-    if (d.invChancesPermanente !== undefined) { verChancesPermanente = !verChancesPermanente; render(); return; }
+    if (d.invCapa !== undefined) { verCapaInv = !verCapaInv; renderComFocoBanner(t, '[data-inv-capa]'); return; }
+    if (d.invChancesSemanal !== undefined) { verChancesSemanal = !verChancesSemanal; renderComFocoBanner(t, '[data-inv-chances-semanal]'); return; }
+    if (d.invChancesPermanente !== undefined) { verChancesPermanente = !verChancesPermanente; renderComFocoBanner(t, '[data-inv-chances-permanente]'); return; }
     if (d.descFicha) { if (painel) historicoExp.push({ painel, aba, fichaUid }); origemPainelExp = 'descanso'; painel = 'equipe'; aba = 0; fichaUid = d.descFicha; selEq = null; descPop = null; render(true); return; }
     if (d.descIr) {
       const dest = d.descIr;
@@ -2638,7 +2656,8 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     }
     if (d.invBannerSemanal !== undefined) {
       verSemanal = d.invBannerSemanal === '1';
-      render(); return;
+      renderComFocoBanner(t, verSemanal ? '[data-inv-banner-semanal="1"]' : '[data-inv-banner-semanal="0"]');
+      return;
     }
     if (d.invAberturaSemanal !== undefined) {
       const aviso = $('[data-inv-abertura-aviso]');
@@ -2719,7 +2738,9 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     }
     if (tocarEquipe(d, t)) {
       render();
-      if (d.fichaAbrir) modal.querySelector('#ficha-onirico [data-ficha-fechar]')?.focus({ preventScroll: true });
+      if (d.evoForma !== undefined) (modal.querySelector('#ficha-onirico [data-evo-forma]:not(:disabled)')
+        || modal.querySelector('#ficha-onirico [data-ficha-fechar]'))?.focus({ preventScroll: true });
+      else if (d.fichaAbrir) modal.querySelector('#ficha-onirico [data-ficha-fechar]')?.focus({ preventScroll: true });
       else if (d.fichaFechar) modal.querySelector('.eq-col.em-foco .eq-col-ficha')?.focus({ preventScroll: true });
       return;
     }

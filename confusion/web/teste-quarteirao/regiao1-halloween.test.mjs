@@ -288,7 +288,9 @@ test('aba Chances do sazonal: botão, estado e tabela com T6 1% e T5 4%', async 
   const src = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), 'regiao1-halloween.js'), 'utf8');
   assert.match(src, /verChancesHW = false/);
   assert.match(src, /data-hw-chances="1"/);
-  assert.match(src, /d\.hwChances !== undefined\) \{ verChancesHW = !verChancesHW; render\(\); return; \}/);
+  assert.match(src, /d\.hwChances !== undefined/);
+  assert.match(src, /else verChancesHW = !verChancesHW;\s*render\(\);/);
+  assert.match(src, /if \(focado\) modal\.querySelector\(d\.hwCapa \? '\[data-hw-capa\]' : '\[data-hw-chances\]'\)\?\.focus/);
   assert.match(src, /verChancesHW \? `<div class="bl"><h4>Chances e regras<\/h4>/);
   assert.match(src, /\[1, 2, 3, 4, 5, 6\]\.map\(\(t\) => `<th>T\$\{t\}<\/th>`\)/);
   assert.match(src, /Nebulimperatriz \(T6\): \$\{Math\.round\(BANNER_HW\.chances\[6\] \* 100\)\}% por invocação normal/);
