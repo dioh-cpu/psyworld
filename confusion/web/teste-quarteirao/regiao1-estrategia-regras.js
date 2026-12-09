@@ -510,9 +510,14 @@ export function atorAtual(b, { pausarParaVisual = false } = {}) {
   return null;
 }
 const alvoProvocador = (u, alvos) => alvos.find(a => a.id === u.efeitos?.provocado?.fonte && a.hp > 0);
+const alvosAtacaveis = (alvos) => {
+  const vulneraveis = alvos.filter((a) => !temEfeito(a, 'invencivel'));
+  return vulneraveis.length ? vulneraveis : alvos;
+};
 function escolherAlvo(b, u, rng) {
-  const alvos = vivos(inimigosDe(b, u));
-  const provocador = alvoProvocador(u, alvos); if (provocador) return provocador;
+  const vivosInimigos = vivos(inimigosDe(b, u));
+  const provocador = alvoProvocador(u, vivosInimigos); if (provocador) return provocador;
+  const alvos = alvosAtacaveis(vivosInimigos);
   // provocação atrai com peso 8; defesa, 4; os demais, 1
   const pesos = alvos.map((a) => (temEfeito(a, 'provocacao') ? 8 : a.papel === 'defesa' ? 4 : 1));
   let t = rng() * pesos.reduce((x, y) => x + y, 0);
@@ -851,7 +856,7 @@ export function decidir(b, u, rng) {
     const idx = u.kit.findIndex((h, i) => h.supremaMini && pode(h, i) && (!provocador || h.tipo === 'dano'));
     if (idx >= 0) {
       const h = u.kit[idx];
-      const alvos = h.tipo === 'dano' ? inim : vivosA;
+      const alvos = h.tipo === 'dano' ? alvosAtacaveis(inim) : vivosA;
       const alvo = [...alvos].sort((x, y) => x.hp / x.hpMax - y.hp / y.hpMax)[0];
       if (alvo) return { tipo: 'habilidade', idx, alvo: alvo.id };
     }
@@ -874,7 +879,7 @@ export function decidir(b, u, rng) {
     if (pts > 0 && (!melhor || pts > melhor.pts)) melhor = { pts, i, h };
   });
   if (melhor && (melhor.h.tipo !== 'dano' || rng() < 0.9)) {
-    const fraco = [...inim].sort((x, y) => x.hp - y.hp)[0], ferido = [...vivosA].sort((x, y) => x.hp / x.hpMax - y.hp / y.hpMax)[0];
+    const fraco = [...alvosAtacaveis(inim)].sort((x, y) => x.hp - y.hp)[0], ferido = [...vivosA].sort((x, y) => x.hp / x.hpMax - y.hp / y.hpMax)[0];
     if (melhor.h.tipo !== 'dano') return { tipo: 'habilidade', idx: melhor.i, alvo: ferido?.id };
     const sorte = rng();
     const alvo = taticoMini && sorte < chanceTatica && !['todos', 'aleatorio'].includes(melhor.h.alvo)

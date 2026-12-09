@@ -121,3 +121,31 @@ test('N52: derrota no mapa com o resumo também mostra os números reais', () =>
   });
   assert.match(innerHTML, /⚔️ Mais dano: Brasinha \(129\)/);
 });
+
+test('N148/N240: moedas do Abismo aparecem separadas do ouro no resultado', () => {
+  const { innerHTML } = mostrarResultadoBatalha({
+    venceu: true, origem: 'torre', premios: { ouro: 100, moedasCalabouco: 20 },
+  });
+  assert.match(innerHTML, /Moedas de Calabouço ×20/);
+  assert.doesNotMatch(innerHTML, /Moedas ×20/);
+});
+
+test('N271/N287: essência individual e pacote de chefe mostram o par e a graduação', () => {
+  const torre = mostrarResultadoBatalha({
+    venceu: true, premios: { essencia: { par: 'ignea', tamanho: 'maior', qtd: 1 } },
+  });
+  assert.match(torre.innerHTML, /Ígnea · Maior ×1/);
+  const mini = mostrarResultadoBatalha({
+    venceu: true, origem: 'mini', premios: { essencias: { par: 'ignea', menor: 4, media: 1 } },
+  });
+  assert.match(mini.innerHTML, /Ígnea · Menor ×4/);
+  assert.match(mini.innerHTML, /Ígnea · Média ×1/);
+});
+
+test('N240: resultado de Calabouço rotula moeda legada sem confundir com ouro', () => {
+  const { innerHTML } = mostrarResultadoBatalha({
+    venceu: true, origem: 'calabouco', premios: { ouro: 325, moedas: 7 },
+  });
+  assert.match(innerHTML, /Moedas de Calabouço ×7/);
+  assert.doesNotMatch(innerHTML, /Moedas ×7/);
+});

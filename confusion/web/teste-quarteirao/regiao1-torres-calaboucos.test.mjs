@@ -25,6 +25,7 @@ import {
 import {
   CALABOUCOS_CATALOGO,
   pesosRaridadePorNivel,
+  ouroPorVitoriaCalabouco,
   energiaCalabouco,
   iniciarCalaboucoNivel,
   concluirCalaboucoNivel,
@@ -32,6 +33,7 @@ import {
   calaboucosDe,
   invocarReliquiaCalabouco,
 } from './regiao1-calaboucos-regras.js';
+import { renderizarPainelCalaboucos } from './regiao1-calaboucos-ui.js';
 import { renderizarPainelTorres } from './regiao1-torres-ui.js';
 import { mostrarResultadoBatalha } from './regiao1-resultado-ui.js';
 import { hwDe } from './regiao1-halloween-regras.js';
@@ -682,4 +684,17 @@ test('tickets das Torres só são debitados na vitória da repetição', () => {
     assert.equal(concluir(s, torre, 1, { venceu: true }, op('vitoria')).jaPago, true);
     assert.equal(saldoTicketTorre(s, torre), 0);
   }
+});
+
+
+test('N146: prévia do calabouço mostra o ouro efetivamente pago por vitória', () => {
+  const s = novoSave();
+  const cal = CALABOUCOS_CATALOGO[0];
+  const painel = renderizarPainelCalaboucos(s, { calId: cal.id, nivel: 1 });
+  assert.match(painel, /data-cal-ouro-vitoria>\+325</);
+  assert.equal(ouroPorVitoriaCalabouco(s, 1), 325);
+  const inicio = iniciarCalaboucoNivel(s, cal.id, 1);
+  assert.equal(inicio.ok, true);
+  const res = concluirCalaboucoNivel(s, cal.id, 1, { venceu: true }, { rng: () => 0.9, batalhaId: inicio.batalhaId });
+  assert.equal(res.premios.ouro, 325);
 });

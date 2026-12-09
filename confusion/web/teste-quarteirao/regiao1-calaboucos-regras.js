@@ -74,6 +74,7 @@ export function chanceSegundaReliquiaCalabouco(save) {
 }
 
 export const moedasPorVitoriaCalabouco = (nivel) => 5 + nivel * 2;
+export const ouroPorVitoriaCalabouco = (save, nivel) => Math.round((250 + nivel * 75) * (1 + bonusFarmReliquias(save).ouro));
 
 export function energiaCalabouco() {
   return 0;
@@ -289,11 +290,10 @@ function sortearRecompensasCalabouco(save, cal, nivelNum, rng, vitoriaJogada = f
     else if (res.lotada) reliquiasSemVaga[raridade] = (reliquiasSemVaga[raridade] || 0) + 1;
   };
   sortearUma();
-  const farmRel = bonusFarmReliquias(save);
   if (rng() < chanceSegundaReliquiaCalabouco(save)) sortearUma();
 
   const moedas = moedasPorVitoriaCalabouco(nivelNum);
-  const ouro = Math.round((250 + nivelNum * 75) * (1 + farmRel.ouro));
+  const ouro = ouroPorVitoriaCalabouco(save, nivelNum);
   calaboucosDe(save).moedas += moedas;
   save.recompensas = save.recompensas || { gold: 0, diamantes: 0, xp: 0 };
   save.recompensas.gold += ouro;

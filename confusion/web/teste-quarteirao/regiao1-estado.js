@@ -1267,13 +1267,13 @@ export function sanitizarIdleProgressao(idle) {
         dia: Math.max(0, Math.floor(Number(dia.dia) || 0)),
         progresso: sanitizarMapaSeguro(dia.progresso, 24, 'int'),
         coletadas: sanitizarMapaSeguro(dia.coletadas, 24, 'bool'),
-        bauColetado: Boolean(dia.bauColetado),
+        bauColetado: dia.bauColetado === true,
       },
       semanal: {
         semana: Math.max(0, Math.floor(Number(sem.semana) || 0)),
         progresso: sanitizarMapaSeguro(sem.progresso, 24, 'int'),
         coletadas: sanitizarMapaSeguro(sem.coletadas, 24, 'bool'),
-        bauColetado: Boolean(sem.bauColetado),
+        bauColetado: sem.bauColetado === true,
       },
     };
   }

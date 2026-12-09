@@ -128,7 +128,9 @@ export function mostrarResultadoBatalha(op = {}) {
   const qtdDoLoot = (item) => item && typeof item === 'object' ? (item.qtd ?? item.quantidade ?? 1) : item;
   if (premios.xpPasse) addLoot('XP do Passe', premios.xpPasse, null, '🎟️');
   if (premios.diamantes) addLoot('Diamantes', premios.diamantes, 'kit-v2/recursos/diamante.png');
-  if (premios.moedas) addLoot('Moedas', premios.moedas, 'kit-v2/recursos/ouro.png');
+  if (premios.moedas && op.origem !== 'calabouco') addLoot('Moedas', premios.moedas, 'kit-v2/recursos/ouro.png');
+  const moedasCalabouco = premios.moedasCalabouco ?? (op.origem === 'calabouco' ? premios.moedas : 0);
+  if (moedasCalabouco) addLoot('Moedas de Calabouço', moedasCalabouco, null, '🪙');
   if (premios.ticketsPermanentes) addLoot('Tickets', premios.ticketsPermanentes, 'kit-v2/recursos/ticket.png');
   if (premios.ticketsSemanais) addLoot('Tickets semanais', premios.ticketsSemanais, 'kit-v2/recursos/ticket.png');
   if (premios.ticketsEvento) addLoot('Tickets de evento', premios.ticketsEvento, 'eventos/halloween/itens/ticket.webp');
@@ -178,8 +180,19 @@ export function mostrarResultadoBatalha(op = {}) {
     const t = String(tamanho || '').toLowerCase();
     return t.includes('maior') || t === 'g' ? 'essencia-maior.png' : t.includes('media') || t.includes('média') || t === 'm' ? 'essencia-media.png' : 'essencia-menor.png';
   };
-  if (premios.essencia) addLoot(`Essência ${premios.essencia.tamanho || ''}`, premios.essencia.qtd, `kit-v2/recursos/${iconeEssencia(premios.essencia.tamanho)}`);
-  for (const [tamanho, qtd] of Object.entries(premios.essencias || {})) addLoot(`Essência ${tamanho}`, qtd, `kit-v2/recursos/${iconeEssencia(tamanho)}`);
+  const parEssencia = premios.essencia?.par || premios.essencias?.par || premios.parEssencia;
+  const nomeEssencia = (par, tamanho) => {
+    const nome = ONDE_CONSEGUIR_ESSENCIAS[par]?.nome || 'Essência';
+    const rotulo = { menor: 'Menor', media: 'Média', maior: 'Maior' }[tamanho];
+    return rotulo ? `${nome} · ${rotulo}` : nome;
+  };
+  if (premios.essencia) {
+    const { par, tamanho, qtd } = premios.essencia;
+    addLoot(nomeEssencia(par || parEssencia, tamanho), qtd, `kit-v2/recursos/${iconeEssencia(tamanho)}`);
+  }
+  for (const tamanho of ['menor', 'media', 'maior']) {
+    addLoot(nomeEssencia(premios.essencias?.par || parEssencia, tamanho), premios.essencias?.[tamanho], `kit-v2/recursos/${iconeEssencia(tamanho)}`);
+  }
   if (premios.pocoes) {
     for (const [id, q] of Object.entries(premios.pocoes)) {
       if (q > 0) addLoot(POCOES[id]?.nome || id.replace('pocao_xp_', 'Poção XP '), q, `eventos/halloween/itens/${id}.webp`);
@@ -212,8 +225,7 @@ export function mostrarResultadoBatalha(op = {}) {
 
   const dicasFontes = [];
   if (premios.essencia || premios.essencias?.menor || premios.essencias?.media || premios.essencias?.maior) {
-    const parEss = premios.essencia?.par || premios.parEssencia;
-    const fEss = parEss && ONDE_CONSEGUIR_ESSENCIAS[parEss]?.fontes?.[0];
+    const fEss = parEssencia && ONDE_CONSEGUIR_ESSENCIAS[parEssencia]?.fontes?.[0];
     dicasFontes.push(`💠 Essências: ${fEss ? `${fEss.modo} (${fEss.local})` : 'Torres Elementais (1–50) e Campanha Mini'}`);
   }
   if (premios.fragmentoSonho || premios.fragmentosSonho) {

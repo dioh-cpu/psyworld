@@ -88,3 +88,35 @@ test('Diárias e Semanais dos modos novos: metas alinhadas a ECONOMIA_DIARIA.md,
   const proxSem = listarSemanaisModos(rec, t0 + ROTACAO_MISSOES_CFG.semanaMs);
   assert.equal(proxSem.itens.every((x) => x.progresso === 0 && !x.coletada), true);
 });
+
+test('N463: baú incompleto não credita parcialmente e pode ser resgatado após a falha', () => {
+  const agora = Date.UTC(2026, 10, 4, 12);
+  const s = novoSave(agora);
+  for (const m of CATALOGO_DIARIAS_MODOS) {
+    registrarProgressoRotacao(s, m.tipo, m.meta, agora);
+    assert.equal(coletarMissaoRotacao(s, 'diaria', m.id, agora).ok, true);
+  }
+  const antes = s.recompensas.diamantes;
+  s.idle.hw = { torre: 'indisponível' };
+  assert.equal(coletarBauRotacao(s, 'diaria', agora).ok, false);
+  assert.equal(s.recompensas.diamantes, antes);
+  assert.equal(s.idle.missoesRotacao.diaria.bauColetado, false);
+  delete s.idle.hw.torre;
+  s.idle.hw.pocoes = 'inválido';
+  const pago = coletarBauRotacao(s, 'diaria', agora);
+  assert.equal(pago.ok, true);
+  assert.equal(s.recompensas.diamantes, antes + pago.premio.diamantes);
+  assert.equal(s.idle.hw.pocoes.pocao_xp_p, 1);
+  assert.equal(coletarBauRotacao(s, 'diaria', agora).ok, false);
+});
+
+test('N467: salvar e recarregar não interpreta recibo inválido como baú já resgatado', () => {
+  const agora = Date.UTC(2026, 10, 4, 12);
+  const s = novoSave(agora);
+  const rot = registrarProgressoRotacao(s, 'torre', 1, agora);
+  rot.diaria.bauColetado = 'false';
+  rot.semanal.bauColetado = true;
+  const rec = desserializarEstado(serializarEstado(s));
+  assert.equal(listarDiariasModos(rec, agora).bau.coletado, false);
+  assert.equal(listarSemanaisModos(rec, agora).bau.coletado, true);
+});

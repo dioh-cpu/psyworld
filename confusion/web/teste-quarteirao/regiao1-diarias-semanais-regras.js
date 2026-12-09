@@ -56,14 +56,14 @@ export function rotacaoMissoesDe(save, agoraMs = Date.now()) {
   }
   r.diaria.progresso ||= {};
   r.diaria.coletadas ||= {};
-  r.diaria.bauColetado = Boolean(r.diaria.bauColetado);
+  r.diaria.bauColetado = r.diaria.bauColetado === true;
 
   if (!r.semanal || typeof r.semanal !== 'object' || Number(r.semanal.semana) !== semana) {
     r.semanal = { semana, progresso: {}, coletadas: {}, bauColetado: false };
   }
   r.semanal.progresso ||= {};
   r.semanal.coletadas ||= {};
-  r.semanal.bauColetado = Boolean(r.semanal.bauColetado);
+  r.semanal.bauColetado = r.semanal.bauColetado === true;
 
   return r;
 }
@@ -183,8 +183,22 @@ export function coletarBauRotacao(save, escopo, agoraMs = Date.now()) {
   const concl = cat.filter((m) => Boolean(bloco.coletadas[m.id])).length;
   if (concl < bauDef.metaColetas) return { ok: false, motivo: `Faltam missões (${concl}/${bauDef.metaColetas}).` };
 
+  // Os baús só alteram estas carteiras; calcule primeiro em cópias,
+  // para não perder o baú nem repetir crédito parcial se uma delas falhar.
+  const dados = bauDef.premio;
+  const chaves = ['energia', ...(dados.pocao_xp_p ? ['hw', 'exp'] : []), ...(dados.ticketsSemanais ? ['exp'] : [])];
+  const teste = { recompensas: save.recompensas, idle: {} };
+  let premio;
+  try {
+    teste.recompensas = structuredClone(save.recompensas);
+    for (const chave of chaves) teste.idle[chave] = structuredClone(save.idle[chave]);
+    premio = pagarPremioRotacao(teste, dados, agoraMs);
+  } catch {
+    return { ok: false, motivo: 'Não foi possível creditar o baú. Nenhuma recompensa foi consumida.' };
+  }
+  save.recompensas = teste.recompensas;
+  for (const chave of chaves) if (teste.idle[chave] !== undefined) save.idle[chave] = teste.idle[chave];
   bloco.bauColetado = true;
-  const premio = pagarPremioRotacao(save, bauDef.premio, agoraMs);
   return { ok: true, escopo, premio };
 }
 

@@ -247,3 +247,16 @@ test('N348 controle: sem provocado, a auto-Suprema aliada liberada dispara', () 
   a.supremaMini = { ataques: 2, recarga: 0 };
   assert.deepEqual(M.decidir(b, a, rng0), { tipo: 'habilidade', idx: 3, alvo: 'a' });
 });
+
+test('N453: IA não mira o adversário invencível quando há alvo vulnerável', () => {
+  const imune = un('imune', 'a');
+  imune.efeitos.invencivel = { turnos: 2 };
+  imune.hp = 1;
+  const livre = un('livre', 'a');
+  const inimigo = un('i', 'i');
+  inimigo.kit = [{ tipo: 'dano', alvo: 'um', mult: 1, cd: 0, efeitos: [] }];
+  const b = M.criarBatalha([imune, livre], [inimigo]);
+  assert.equal(M.decidir(b, inimigo, () => 0.2).alvo, livre.id);
+  livre.efeitos.invencivel = { turnos: 2 };
+  assert.equal(M.decidir(b, inimigo, () => 0.2).alvo, imune.id);
+});
