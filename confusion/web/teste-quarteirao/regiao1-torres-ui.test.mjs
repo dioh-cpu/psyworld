@@ -177,3 +177,29 @@ test('selecionar linhagem na Troca de Pó mantém foco no novo botão selecionad
     else globalThis.document = docAnterior;
   }
 });
+
+test('Torre de Estrelas mantém o foco ao selecionar outro tier ou andar', () => {
+  const save = saveComCapitulos(4, 10);
+  const st = {};
+  const docAnterior = globalThis.document;
+  let foco;
+  try {
+    for (const chave of ['tesTier', 'tesAndar']) {
+      const original = { dataset: { [chave]: '2' } };
+      const substituir = {
+        dataset: { [chave]: '2' },
+        getAttribute: (nome) => nome === 'aria-pressed' ? 'true' : null,
+        focus: (opcoes) => { foco = opcoes.preventScroll ? chave : null; },
+      };
+      const raiz = { querySelector: () => null, querySelectorAll: () => [substituir] };
+      globalThis.document = { querySelector: () => raiz, activeElement: original };
+      const render = () => { globalThis.document.activeElement = null; };
+      assert.equal(tratarCliqueTorres({ [chave]: '2' }, { save, st, render }), true);
+      assert.equal(st[chave], 2);
+      assert.equal(foco, chave);
+    }
+  } finally {
+    if (docAnterior === undefined) delete globalThis.document;
+    else globalThis.document = docAnterior;
+  }
+});

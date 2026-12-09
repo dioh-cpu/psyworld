@@ -403,13 +403,13 @@ export function renderizarPainelReliquias(save, aba, st, { tutorialHtml = '', ar
     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px">
       <b style="color:#fde68a">💎 Bolsa de Relíquias (${rel.bolsa.length}/${rel.capacidade}) · Moedas de Calabouço: ${Math.max(0, Number(save.idle?.calaboucos?.moedas) || 0)}</b>
       <div style="display:flex;gap:5px;flex-wrap:wrap">
-        <button class="${st.guiaAberto ? 'btn-pri' : 'btn-sec'}" data-rel-toggle-guia="1" style="padding:4px 9px;font-size:11px">📖 Como funciona</button>
-        <button class="${st.fontesAberto ? 'btn-pri' : 'btn-sec'}" data-rel-toggle-fontes="1" style="padding:4px 9px;font-size:11px">🗺️ Onde conseguir</button>
+        <button class="${st.guiaAberto ? 'btn-pri' : 'btn-sec'}" data-rel-toggle-guia="1" aria-controls="rel-guia" aria-expanded="${Boolean(st.guiaAberto)}" style="padding:4px 9px;font-size:11px">📖 Como funciona</button>
+        <button class="${st.fontesAberto ? 'btn-pri' : 'btn-sec'}" data-rel-toggle-fontes="1" aria-controls="rel-fontes" aria-expanded="${Boolean(st.fontesAberto)}" style="padding:4px 9px;font-size:11px">🗺️ Onde conseguir</button>
       </div>
     </div>
   </div>
-  ${st.guiaAberto ? painelComoFuncionaHtml() : ''}
-  ${st.fontesAberto ? painelOndeConseguirHtml(elMembro) : ''}` : '';
+  <section id="rel-guia"${st.guiaAberto ? '' : ' hidden'}>${st.guiaAberto ? painelComoFuncionaHtml() : ''}</section>
+  <section id="rel-fontes"${st.fontesAberto ? '' : ' hidden'}>${st.fontesAberto ? painelOndeConseguirHtml(elMembro) : ''}</section>` : '';
 
   const botaoCapacidade = '<button type="button" class="btn-sec" data-rel-ampliar-bolsa="1">Ampliar bolsa</button>';
   const botaoInvocar = '<button type="button" class="btn-pri" data-rel-invocar-abrir="1">Invocar relíquias</button>';
@@ -627,8 +627,15 @@ export function tratarCliqueReliquias(d, { save, salvar, mostrarToast, render, s
     return true;
   }
   if (d.relLimparFiltros) { limparFiltrosBolsaReliquias(st); render(true); return true; }
-  if (d.relToggleGuia) { st.guiaAberto = !st.guiaAberto; render(); return true; }
-  if (d.relToggleFontes) { st.fontesAberto = !st.fontesAberto; render(); return true; }
+  if (d.relToggleGuia || d.relToggleFontes) {
+    const modal = origem?.closest('#modal-exp');
+    const painel = d.relToggleGuia ? 'rel-guia' : 'rel-fontes';
+    const chave = d.relToggleGuia ? 'guiaAberto' : 'fontesAberto';
+    st[chave] = !st[chave];
+    render();
+    modal?.querySelector(`[aria-controls="${painel}"]`)?.focus();
+    return true;
+  }
   if (d.relUid) {
     if (!(save?.idle?.equipe || []).some((m) => m.uid === d.relUid)) return true;
     if (st.uid !== d.relUid) {

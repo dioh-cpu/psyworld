@@ -212,6 +212,7 @@ const CSS = `
 .fx-cutin .ci-nome small{display:block;font-size:.34em;letter-spacing:.32em;opacity:.9;margin-bottom:.3em;-webkit-text-stroke:0}
 .fx-num{position:absolute;pointer-events:none;font:italic 900 21px/1 system-ui,sans-serif;white-space:nowrap;z-index:92;letter-spacing:-.02em}
 .fx-num.g{font-size:31px}.fx-num.p{font-size:14px;font-style:normal;font-weight:800}
+.fx-num[data-fx-rotulo]{width:max-content;max-width:82%;font-size:clamp(15px,4vw,31px);line-height:1.08;text-align:center;white-space:normal;overflow-wrap:anywhere}
 .fx-num[data-fx-estado]{padding:2px 5px;border:1px solid currentColor;border-radius:5px;background:#170f24f0;font-size:clamp(10px,1.7vw,13px);letter-spacing:0}
 .fx-combo{position:absolute;pointer-events:none;z-index:93;font:italic 900 30px/1 system-ui,sans-serif;color:#fff;-webkit-text-stroke:1.5px #b91c1c;text-shadow:0 0 14px #ef4444,3px 3px 0 #000;white-space:nowrap}
 .fx-combo small{font-size:.5em;margin-left:4px;-webkit-text-stroke:0;color:#fecaca}
@@ -307,9 +308,25 @@ function numero(ctx, el, txt, cor, o = {}) {
   injetar(); const b = corpo(ctx, el);
   const e = novo(ctx, `left:${b.x + (o.dx || 0)}px;top:${b.topo + 6 + (o.dy || 0)}px;color:${cor};text-shadow:0 0 10px ${cor},0 2px 0 #000,0 0 3px #000;opacity:0`, txt); e.className = `fx-num${o.grande ? ' g' : ''}${o.pequeno ? ' p' : ''}`;
   if (o.estado) e.dataset.fxEstado = o.estado;
-  const rot = o.grande ? R(-8, 8) : 0;
-  const fimY = o.estado ? -22 : -50;
-  e.animate([{ transform: `translate(-50%,0) scale(${o.grande ? 2.2 : 1.6}) rotate(${rot}deg)`, opacity: 0 }, { transform: `translate(-50%,-10px) scale(1) rotate(${rot}deg)`, opacity: 1, offset: 0.14 }, { transform: `translate(-50%,-16px) scale(1.05) rotate(${rot}deg)`, opacity: 1, offset: 0.55 }, { transform: `translate(-50%,${fimY}px) scale(.9) rotate(${rot}deg)`, opacity: 0 }], { duration: 1150 * ctx.k, delay: (o.atraso || 0) * ctx.k, easing: 'ease-out', fill: 'forwards' }); limpa(e, 1500 + (o.atraso || 0));
+  const escalaEntrada = o.rotulo ? 1.12 : o.grande ? 2.2 : 1.6;
+  const fimY = o.rotulo ? -34 : o.estado ? -22 : -50;
+  if (o.rotulo) {
+    e.dataset.fxRotulo = '';
+    const { clientWidth: largura, clientHeight: altura } = ctx.campo;
+    // Mede após aplicar o tamanho responsivo e guarda espaço para a
+    // animação e o tremor de câmera. O rótulo continua perto do alvo.
+    if (largura > 0 && altura > 0) {
+      const margem = 14;
+      const meiaLargura = Math.min(largura / 2, Math.ceil(e.offsetWidth * escalaEntrada / 2) + margem);
+      const meiaExpansao = Math.ceil(e.offsetHeight * (escalaEntrada - 1) / 2);
+      const topoMin = Math.min(altura / 2, margem - fimY + meiaExpansao);
+      const topoMax = Math.max(topoMin, altura - margem - e.offsetHeight - meiaExpansao);
+      e.style.left = `${Math.max(meiaLargura, Math.min(largura - meiaLargura, b.x + (o.dx || 0)))}px`;
+      e.style.top = `${Math.max(topoMin, Math.min(topoMax, b.topo + 6 + (o.dy || 0)))}px`;
+    }
+  }
+  const rot = o.grande && !o.rotulo ? R(-8, 8) : 0;
+  e.animate([{ transform: `translate(-50%,0) scale(${escalaEntrada}) rotate(${rot}deg)`, opacity: 0 }, { transform: `translate(-50%,-10px) scale(1) rotate(${rot}deg)`, opacity: 1, offset: 0.14 }, { transform: `translate(-50%,-16px) scale(1.05) rotate(${rot}deg)`, opacity: 1, offset: 0.55 }, { transform: `translate(-50%,${fimY}px) scale(.9) rotate(${rot}deg)`, opacity: 0 }], { duration: 1150 * ctx.k, delay: (o.atraso || 0) * ctx.k, easing: 'ease-out', fill: 'forwards' }); limpa(e, 1500 + (o.atraso || 0));
 }
 function fantasma(ctx, unEl, cor, sombra = false) { const img = unEl.querySelector('img'); if (!img) return; const b = caixa(ctx, img); const g = novo(ctx, `left:${b.x}px;top:${b.y}px;width:${b.w}px;height:${b.h}px;z-index:47;opacity:.6;transform:translate(-50%,-50%);filter:${sombra ? `brightness(0) drop-shadow(0 0 5px ${cor}) drop-shadow(0 0 2px ${cor})` : `brightness(.3) sepia(1) saturate(4) drop-shadow(0 0 8px ${cor})`}`); const c = img.cloneNode(); c.style.cssText = `width:100%;height:100%;object-fit:contain;transform:${img.style.transform || 'none'};transform-origin:50% 100%`; g.append(c); g.animate([{ opacity: 0.6 }, { opacity: 0 }], { duration: 380 * ctx.k, fill: 'forwards' }); limpa(g, 560); }
 function escurecer(ctx, cor = 'rgba(6,3,14,.62)', ms = 1400) { injetar();
@@ -1188,7 +1205,7 @@ export async function tocarEvento(ctx, ev) {
       onda(M, ca.x, ca.y, { cor: '#fde047', r1: ca.w * 1.4, vida: 0.45 });
       flash(ctx, '#fde047', 110, 0.24);
       tremer(ctx, 8, 220);
-      numero(ctx, elAlvo, '💥 CRÍTICO!', '#fde047', { grande: true, dy: -26 });
+      numero(ctx, elAlvo, '💥 CRÍTICO!', '#fde047', { grande: true, rotulo: true, dy: -26 });
     }
   }
   for (const caEv of ev.contras || []) {
@@ -1196,7 +1213,7 @@ export async function tocarEvento(ctx, ev) {
     if (!elAlvo) continue;
     const ca = corpo(ctx, elAlvo);
     onda(M, ca.x, ca.y, { cor: '#38bdf8', r1: ca.w * 1.25, vida: 0.45 });
-    numero(ctx, elAlvo, ctx.mostrarDano === false ? '⚔️ Contra-ataque' : `⚔️ Contra-ataque −${caEv.valor}`, '#7dd3fc', { grande: true, dy: -20 });
+    numero(ctx, elAlvo, ctx.mostrarDano === false ? '⚔️ Contra-ataque' : `⚔️ Contra-ataque −${caEv.valor}`, '#7dd3fc', { grande: true, rotulo: true, dy: -20 });
     ctx.aplicarHp(caEv.em);
   }
   for (const id of ev.panicos || []) {

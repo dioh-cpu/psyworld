@@ -35,6 +35,7 @@ const COR_RAR = {
 const CSS_RES = `
 #res-batalha-overlay{position:fixed;inset:0;background:linear-gradient(180deg,rgba(2,6,23,.72),rgba(2,6,23,.88)),url('../../../assets/confusion/interface/feedback-rodada/fundo-proxima-fase.png') center / cover no-repeat;z-index:80;display:flex;align-items:center;justify-content:center;padding:calc(10px + env(safe-area-inset-top,0px)) calc(10px + env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) calc(10px + env(safe-area-inset-left,0px))}
 .rb-card{width:min(540px,96vw);max-height:92dvh;overflow-y:auto;-webkit-overflow-scrolling:touch;background:linear-gradient(180deg,rgba(26,18,48,.88),rgba(12,8,24,.94)),url('../../../assets/confusion/interface/feedback-rodada/glamour/painel-resultados.png') center / 100% 100% no-repeat;border:2px solid #fde68a;border-radius:16px;padding:14px 16px;color:#fff3e7;display:flex;flex-direction:column;gap:10px;box-shadow:0 18px 44px rgba(0,0,0,.68);text-align:center}
+.rb-card [data-rb-scroll]:focus-visible{outline:2px solid #fff2b1;outline-offset:-2px}
 .rb-card.derrota{border-color:#f87171}
 .rb-mini-recorde{text-align:center;color:#d6dbe4;font-size:11.5px;margin-top:4px}
 .rb-estrelas{display:flex;justify-content:center;gap:10px;font-size:32px;line-height:1}
@@ -56,11 +57,11 @@ const CSS_RES = `
 .rb-top-reward small{font-size:9px;text-transform:uppercase;letter-spacing:.4px;color:#cbd5e1}
 .rb-top-reward b{font-size:15px;color:#fef3c7;white-space:nowrap}
 .rb-premios{display:grid;grid-template-columns:repeat(auto-fill,minmax(68px,1fr));gap:7px;justify-items:stretch}
-.rb-loot-card{aspect-ratio:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:5px;border:1px solid rgba(148,163,184,.42);border-radius:10px;background:linear-gradient(155deg,rgba(34,49,77,.96),rgba(12,20,39,.98));box-shadow:inset 0 1px rgba(255,255,255,.07),0 4px 9px rgba(0,0,0,.2)}
+.rb-loot-card{min-height:68px;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:5px;border:1px solid rgba(148,163,184,.42);border-radius:10px;background:linear-gradient(155deg,rgba(34,49,77,.96),rgba(12,20,39,.98));box-shadow:inset 0 1px rgba(255,255,255,.07),0 4px 9px rgba(0,0,0,.2)}
 .rb-loot-card img{width:38px;height:38px;object-fit:contain;filter:drop-shadow(0 2px 3px rgba(0,0,0,.45))}
 .rb-loot-emoji{height:38px;display:flex;align-items:center;justify-content:center;font-size:26px}
 .rb-loot-card b{font-size:11px;color:#fef3c7;line-height:1.1}
-.rb-loot-card small{max-width:100%;font-size:8.5px;color:#d6dbe4;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rb-loot-card small{max-width:100%;font-size:8.5px;color:#d6dbe4;line-height:1.1;white-space:normal;overflow-wrap:anywhere;text-align:center}
 .rb-chip{display:inline-flex;align-items:center;gap:4px;padding:4px 8px;border-radius:8px;background:#132645;border:1px solid #335c8a;font-size:11.5px;font-weight:700;color:#f8fafc}
 .rb-rel-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:7px;margin-top:7px}
 .rb-rel{aspect-ratio:1;border-radius:10px;padding:6px;background:linear-gradient(155deg,#172944,#0d1c36);border:2px solid var(--cor-rar,#94a3b8);box-shadow:0 0 10px color-mix(in srgb,var(--cor-rar,#94a3b8) 28%,transparent);font-size:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;overflow:hidden;text-align:center}
@@ -346,7 +347,7 @@ export function mostrarResultadoBatalha(op = {}) {
         ${op.subtitulo ? `<p>${esc(op.subtitulo)}</p>` : ''}</div>
       ${estrelasHtml}
     </header>
-    <div class="rb-mini-corpo">
+    <div class="rb-mini-corpo" data-rb-scroll role="region" aria-label="Detalhes e recompensas da batalha" tabindex="-1">
       <div class="rb-mini-col">
         ${renderParticipantesMini({ estatisticas: op.estatisticas, rapida: op.rapida, venceu: op.venceu !== false, esc })}
         ${condsHtml}
@@ -360,7 +361,7 @@ export function mostrarResultadoBatalha(op = {}) {
       </div>
     </div>` : '';
   el.innerHTML = `<div class="rb-card ${venceu || saiuSemDerrota ? '' : 'derrota'}" role="dialog" aria-modal="true" aria-labelledby="rb-vitoria-titulo" tabindex="-1">
-    ${vitoriaMini ? corpoMini : `<div class="rb-corpo">
+    ${vitoriaMini ? corpoMini : `<div class="rb-corpo" data-rb-scroll role="region" aria-label="Detalhes e recompensas da batalha" tabindex="-1">
     <h3 id="rb-vitoria-titulo" style="margin:0;color:${venceu || saiuSemDerrota ? '#fde047' : '#fca5a5'}">${esc(op.titulo || (venceu ? '🏆 Vitória!' : saiuSemDerrota ? 'Batalha abandonada' : '💀 Derrota'))}</h3>
     ${op.subtitulo ? `<div style="font-size:12px;color:#93c5fd">${esc(op.subtitulo)}</div>` : ''}
     ${resumoTopoHtml}
@@ -488,13 +489,20 @@ export function mostrarResultadoBatalha(op = {}) {
   document.body.appendChild(el);
   const card = el.querySelector?.('.rb-card');
   card?.focus?.({ preventScroll: true });
+  const corpo = el.querySelector?.('[data-rb-scroll]');
+  const atualizarFocoRolagem = () => {
+    if (!corpo?.getClientRects) return;
+    corpo.tabIndex = corpo.getClientRects().length && corpo.scrollHeight > corpo.clientHeight + 1 ? 0 : -1;
+  };
+  atualizarFocoRolagem();
   el.addEventListener('keydown', (event) => {
     if (event.key === 'Escape') {
       event.preventDefault();
       event.stopPropagation();
       el.querySelector('[data-rb-voltar]')?.click();
     } else if (event.key === 'Tab') {
-      const botoes = [...el.querySelectorAll('button:not(:disabled)')].filter((b) => b.getClientRects().length);
+      atualizarFocoRolagem();
+      const botoes = [...el.querySelectorAll('button:not(:disabled), [data-rb-scroll][tabindex="0"]')].filter((b) => b.getClientRects().length);
       const atual = botoes.indexOf(document.activeElement);
       if (botoes.length && (atual < 0 || (event.shiftKey ? atual === 0 : atual === botoes.length - 1))) {
         event.preventDefault();
