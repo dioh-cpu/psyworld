@@ -706,7 +706,9 @@ export function criarArena(host, { artes = {} } = {}) {
     // forma da evolução em uso (1/2/3): pelo save ou pela arte (…/0N.png) — cada forma toca o próprio loop
     if (!sprite.idleSementil) {
       const visual = u.especie !== 'Nebulimperatriz' ? 0 : temVisualOriginalNebulimperatriz(u) ? visualNebulimperatriz(u) : null;
-      el._anim = criarLoopAnimacao({ fig: el.querySelector('.un-fig'), base: imagem, especie: u.especie, lado: u.lado, forma: sprite.forma, visual });
+      const brasinhaNormal = u.especie === 'Brasinha' && sprite.forma === 1 && !u.brilhante
+        && (u.arte || arteRaiz(u.especie, opArt)) === ARTE_DA_ESPECIE.Brasinha;
+      el._anim = criarLoopAnimacao({ fig: el.querySelector('.un-fig'), base: imagem, especie: u.especie, lado: u.lado, forma: sprite.forma, visual, brasinhaNormal });
       el._anim.definirAcao(entrando && !entradaOnda ? 'andar' : 'idle');
     }
     imagem.addEventListener('error', () => { imagem.title = 'Arte pendente'; imagem.src = `../../../${ARTE_PENDENTE_ONIRICO}`; }, { once: true });
