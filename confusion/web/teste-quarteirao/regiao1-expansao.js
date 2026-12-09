@@ -2578,6 +2578,8 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
           const detalhes = [...modal.querySelectorAll('[data-form-detalhes]')]
             .find(btn => btn.dataset.formDetalhes === ant.formacaoDetalhesUid);
           (detalhes || modal.querySelector(`[data-form-vaga="${vagaFormacao}"]`))?.focus({ preventScroll: true });
+        } else if (ant.voltarFonteEssencias) {
+          modal.querySelector('#ficha-onirico [data-desc-ir="torres"]')?.focus();
         }
         return;
       }
@@ -2692,6 +2694,9 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       }
       if (dest === 'formacao') { abrirFormacao(); return; }
       if (PAINEIS[dest]) {
+        if (dest === 'torres' && painel === 'equipe' && fichaUid && t.closest('#ficha-onirico')) {
+          historicoExp.push({ painel, aba, fichaUid, voltarFonteEssencias: true });
+        }
         if (dest === 'reliquias') limparFiltrosBolsaReliquias(reliquiasUi, { abrirGeral:true });
         if (painel === 'descanso' && dest !== 'descanso') origemPainelExp = 'descanso';
         painel = dest; aba = 0; fichaUid = null; selEq = null; verCapaInv = false; verSemanal = false; verChancesSemanal = false; verChancesPermanente = false; render(true); return;

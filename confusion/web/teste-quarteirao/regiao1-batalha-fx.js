@@ -1,7 +1,7 @@
 // Efeitos de batalha compartilhados (provisórios, substituíveis pelos clipes do Flow): avanço no ataque, projétil, piscada no dano,
 // número flutuante, efeitos de habilidade/cura/escudo e atualização visual. A lógica de turno só informa o evento.
 const CSS = `
-.fx-num { position: absolute; left: 50%; top: 10px; margin-left: -14px; font: 800 16px system-ui; text-shadow: 0 1px 3px #000; pointer-events: none; font-style: normal; z-index: 9; }
+.fx-num-legado { position: absolute; left: 50%; top: 10px; margin-left: -14px; font: 800 16px system-ui; text-shadow: 0 1px 3px #000; pointer-events: none; font-style: normal; z-index: 9; }
 .fx-fx { position: absolute; left: 50%; top: 4px; width: 56px; height: 56px; margin-left: -28px; border-radius: 50%; pointer-events: none; z-index: 8; animation: fx-pop .5s ease-out forwards; }
 .fx-fx.golpe { background: radial-gradient(#fff, #fb7185 45%, transparent 70%); } .fx-fx.hab { background: radial-gradient(#fff, #a78bfa 40%, #f3a458 60%, transparent 72%); width: 76px; height: 76px; margin-left: -38px; }
 .fx-fx.cura { background: radial-gradient(#fff, #4ade80 45%, transparent 70%); } .fx-fx.escudo { background: radial-gradient(transparent 50%, #60a5fa 62%, transparent 72%); }
@@ -18,7 +18,7 @@ const CSS = `
 let css = false;
 export function injetarCssBatalha() { if (css) return; css = true; const s = document.createElement('style'); s.textContent = CSS; document.head.append(s); }
 
-export function numeroFlutuante(alvo, txt, cor) { injetarCssBatalha(); const n = document.createElement('i'); n.className = 'fx-num'; n.textContent = txt; n.style.color = cor; alvo.style.position ||= 'relative'; alvo.append(n); const an = n.animate([{ transform: 'translateY(0)', opacity: 1 }, { transform: 'translateY(-38px)', opacity: 0 }], { duration: 850, easing: 'ease-out' }); an.onfinish = () => n.remove(); }
+export function numeroFlutuante(alvo, txt, cor) { injetarCssBatalha(); const n = document.createElement('i'); n.className = 'fx-num-legado'; n.textContent = txt; n.style.color = cor; alvo.style.position ||= 'relative'; alvo.append(n); const an = n.animate([{ transform: 'translateY(0)', opacity: 1 }, { transform: 'translateY(-38px)', opacity: 0 }], { duration: 850, easing: 'ease-out' }); an.onfinish = () => n.remove(); }
 export function efeito(alvo, tipo) { injetarCssBatalha(); const n = document.createElement('i'); n.className = `fx-fx ${tipo}`; alvo.style.position ||= 'relative'; alvo.append(n); setTimeout(() => n.remove(), 520); }
 export function piscar(alvo) { alvo.animate?.([{ filter: 'brightness(3)' }, { filter: 'none' }], { duration: 260 }); }
 // Avanço de `a` na direção de `t` e volta (corpo a corpo), ou recuo curto com projétil (à distância)

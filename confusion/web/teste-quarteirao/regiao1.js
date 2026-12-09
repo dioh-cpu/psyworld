@@ -716,6 +716,7 @@ const pilhaModais = [];
 const MODAIS_SEM_REFUGIO = new Set(['modal-dialogo', 'modal-batalha', 'modal-teleporte', 'modal-tutorial', 'modal-offline']);
 
 function voltarAoRefugioDeQualquerMenu() {
+  window.regiaoCampanhaMini?.descartarRetornoOrigem?.();
   for (const id of [...pilhaModais]) {
     if (id !== 'modal-exp' && id !== 'modal-batalha') fecharModal(id);
   }

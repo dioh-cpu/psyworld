@@ -377,3 +377,16 @@ test('a velocidade ainda alterna 1×/2×/3× se o navegador recusa escrita', asy
     else delete globalThis.localStorage;
   }
 });
+
+test('o HUD lê o primeiro ator vivo e não inventa turno em rodada vazia ou finalizada', async () => {
+  const { atorAtualSemEfeito } = await import('./regiao1-batalha-tela.js');
+  const morto = { id:'i0', hp:0, lado:'i' };
+  const inimigo = { id:'i1', hp:10, lado:'i' };
+  const aliado = { id:'a0', hp:10, lado:'a' };
+  const combate = { fila:[morto.id, inimigo.id, aliado.id], ordem:[aliado,morto,inimigo] };
+  const antes = structuredClone(combate);
+  assert.equal(atorAtualSemEfeito(combate),inimigo);
+  assert.deepEqual(combate, antes);
+  assert.equal(atorAtualSemEfeito({...combate, fila:[]}),null);
+  assert.equal(atorAtualSemEfeito({...combate, fim:'vitoria'}),null);
+});
