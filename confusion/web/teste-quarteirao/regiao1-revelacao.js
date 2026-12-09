@@ -155,12 +155,12 @@ async function preparar(P, M, el, t, pal) {
     const veu = document.createElement('i'); veu.style.cssText = 'position:absolute;inset:0;background:rgba(0,0,0,.65);opacity:0;z-index:2;pointer-events:none'; P.el.append(veu);
     veu.animate([{ opacity: 0 }, { opacity: 1, offset: 0.3 }, { opacity: 1, offset: 0.9 }, { opacity: 0 }], { duration: ms + 900, fill: 'forwards' }); setTimeout(() => veu.remove(), ms + 950);
     raiosLuz(M, c.x, c.y, { cor: '#fbbf24', raio: c.h * 1.1, vida: ms / 1000 + 0.2, n: 14, giro: 1.2 });
-    for (let k = 0; k < 3; k++) setTimeout(() => { el.animate([{ transform: `translateY(-14px) scale(1.075) rotate(0)` }, { transform: `translateY(-14px) scale(1.075) rotate(${k % 2 ? -3 : 3}deg)` }, { transform: `translateY(-14px) scale(1.075) rotate(0)` }], { duration: 160 }); tocar('rachar'); onda(M, c.x, c.y, { cor: '#fbbf24', r1: c.w * (1 + k * 0.3), esp: 3, vida: 0.4, chao: false, achata: 0.9 }); }, ms * (0.3 + k * 0.22));
+    for (let k = 0; k < 3; k++) setTimeout(() => { if (P.pulou || !el.isConnected) return; el.animate([{ transform: `translateY(-14px) scale(1.075) rotate(0)` }, { transform: `translateY(-14px) scale(1.075) rotate(${k % 2 ? -3 : 3}deg)` }, { transform: `translateY(-14px) scale(1.075) rotate(0)` }], { duration: 160 }); tocar('rachar'); onda(M, c.x, c.y, { cor: '#fbbf24', r1: c.w * (1 + k * 0.3), esp: 3, vida: 0.4, chao: false, achata: 0.9 }); }, ms * (0.3 + k * 0.22));
   }
   await ESP(ms);
 }
 async function virar(P, el, carta, ed, i, rapido = false) {
-  if (el.classList.contains('aberta')) return;
+  if (!el.isConnected || el.classList.contains('aberta')) return;
   const t = Math.max(1, Math.min(5, carta.tier || 1)), pal = paleta(ed, carta), M = P.M();
   await preparar(P, M, el, rapido ? 1 : t, pal);
   if (el.classList.contains('aberta') || !el.isConnected) return;
@@ -218,6 +218,7 @@ export function revelarInvocacao({ edicao = 'padrao', titulo, cartas = [], revel
     let ocupado = false;
     const faltam = () => els.filter((e) => !e.classList.contains('aberta'));
     const atualizar = () => {
+      if (!P.el.isConnected) return;
       const f = faltam().length;
       P.dica.textContent = f ? (n > 1 ? `Toque numa carta para revelar (${f} restantes)` : 'Toque na carta para revelar')
         : fichas ? 'Abra a ficha de uma carta ou veja o resultado completo.' : '';
@@ -246,14 +247,30 @@ export function revelarInvocacao({ edicao = 'padrao', titulo, cartas = [], revel
       const pend = faltam(), fortes = pend.filter((e) => cartas[e.dataset.i].tier >= 5), leves = pend.filter((e) => cartas[e.dataset.i].tier < 5);
       // comuns rápidas em sequência; os Tier 5 ficam para o fim, com apresentação inteira
       await Promise.all(leves.map((e, k) => ESP(k * (pref.reduzir ? 30 : 130)).then(() => virar(P, e, cartas[e.dataset.i], edicao, Number(e.dataset.i), cartas[e.dataset.i].tier < 4))));
-      for (const e of fortes) { await ESP(250); await virar(P, e, cartas[e.dataset.i], edicao, Number(e.dataset.i)); await ESP(600); }
+      for (const e of fortes) {
+        if (P.pulou || !P.el.isConnected) break;
+        await ESP(250);
+        if (P.pulou || !P.el.isConnected) break;
+        await virar(P, e, cartas[e.dataset.i], edicao, Number(e.dataset.i));
+        if (P.pulou || !P.el.isConnected) break;
+        await ESP(600);
+      }
       ocupado = false; atualizar();
     }
     P.el.addEventListener('click', async (e) => {
       if (e.target.closest('[data-fim]')) { fechar(); return; }
       const ficha = e.target.closest('[data-rv-ficha]');
       if (fichas && ficha && !ocupado && !faltam().length) { fechar(Number(ficha.dataset.rvFicha)); return; }
-      if (e.target.closest('[data-pular]')) { els.forEach((x, i) => abrirSemEfeito(x, cartas[i], P, i, true)); atualizar(); return; }
+      if (e.target.closest('[data-pular]')) {
+        P.pulou = true;
+        ocupado = false;
+        els.forEach((x, i) => {
+          x.getAnimations({ subtree:true }).forEach((a) => a.cancel());
+          abrirSemEfeito(x, cartas[i], P, i, true);
+        });
+        atualizar();
+        return;
+      }
       if (e.target.closest('[data-tudo]')) { tudo(); return; }
       const c = e.target.closest('.rv-carta'); if (!c || ocupado || c.classList.contains('aberta')) return;
       ocupado = true; await virar(P, c, cartas[c.dataset.i], edicao, Number(c.dataset.i)); ocupado = false; atualizar();

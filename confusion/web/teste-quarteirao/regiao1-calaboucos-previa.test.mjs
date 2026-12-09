@@ -283,3 +283,22 @@ test('Calabouços: indica o andar anterior quando bloqueado antes de explicar a 
   assert.match(html, /data-cal-requisito-acao>Conclua o capítulo 8 da Campanha Mini/);
   assert.doesNotMatch(html, /Vença este andar com todos vivos/);
 });
+
+test('Calabouços: tocar no andar já selecionado não reconstrói o painel', () => {
+  const save = criarEstadoInicial();
+  const cal = calaboucosDe(save);
+  const st = { calId: 'gruta-mares', elementoFiltro: 'todos' };
+  cal.maiorNivel[st.calId] = 1;
+  let renders = 0;
+  const ctx = { save, st, render() { renders++; } };
+  // Antes do primeiro toque, o recomendado já é o andar 2.
+  assert.match(renderizarPainelCalaboucos(save, st), /data-cal-nv="2" aria-pressed="true"/);
+  assert.equal(tratarCliqueCalaboucos({ calNv: '2' }, ctx), true);
+  assert.equal(renders, 0);
+  assert.equal(tratarCliqueCalaboucos({ calNv: '1' }, ctx), true);
+  assert.equal(renders, 1);
+  assert.equal(st.nivel, 1);
+  assert.equal(tratarCliqueCalaboucos({ calNv: '1' }, ctx), true);
+  assert.equal(renders, 1);
+  assert.equal(cal.maiorNivel[st.calId], 1);
+});

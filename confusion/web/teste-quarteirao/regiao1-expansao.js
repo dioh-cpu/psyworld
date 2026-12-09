@@ -1305,9 +1305,11 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       const delta = (Number(b.nivel) || 1) - (Number(a.nivel) || 1);
       return (filtrosEquipe.ordem === 'nivel-asc' ? -delta : delta) || a.especie.localeCompare(b.especie, 'pt-BR');
     });
-    const emFoco = visiveis.find((m) => m.uid === uidEquipeFoco)
-      || visiveis.find((m) => m.uid === R.formacaoDe(idle).find(Boolean))
-      || visiveis[0];
+    let emFoco = visiveis.find((m) => m.uid === uidEquipeFoco);
+    if (!emFoco && visiveis.length) {
+      const uidAtivo = R.formacaoDe(idle).find(Boolean);
+      emFoco = visiveis.find((m) => m.uid === uidAtivo) || visiveis[0];
+    }
     // Fora da forma 2, a arte da forma atual vence o retrato padrão da espécie (que é a forma 2).
     const formaCatalogoEquipe = (m) => { const a = arteFormaReino(m); return a && !/\/02\.png$/.test(a) ? { arte: a } : null; };
     const arteCatalogoEquipe = (m) => {
@@ -1856,7 +1858,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
   }
 
   const resumosFazenda = new WeakMap(), resumosOficina = new WeakMap();
-  function abaFazenda() {
+  function abaFazenda({ somente = null, criarPosto = new Set() } = {}) {
     const e = exp();
     const cabecalho = (rotulo) => `<header class="cw-ovos-hero cw-faz-cena"><div>
         <img src="../../../assets/confusion/interface/mochila-v2/mini-fazenda.webp" alt="">
@@ -1865,7 +1867,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
         ${e.fazenda ? '<button class="btn-sec" type="button" data-fazenda-visitar>Ir para a Fazenda</button>' : ''}</div></header>`;
     if (!e.fazenda) return cabecalho('Bloqueada') + '<div class="cw-ovos-painel"><p>Conclua o contrato “Fibras para o balcão” na Guilda.</p></div>';
     const s = fab(), g = gestaoDe(s), pronto = prontoParaColetar(s, FAB);
-    const trabalhadores = R.trabalhadoresMiniFazenda(save());
+    const trabalhadores = !somente || criarPosto.size ? R.trabalhadoresMiniFazenda(save()) : [];
     const totais = new Map(), vistos = new Map();
     const nomes = trabalhadores.map(m => {
       const nome = `${m.especie} · Nv. ${Number(m.nivel) || 1} · F${formaEfetiva(m.especie, m.formaFase)}${m.brilhante === true || m.shiny === true ? ' · Brilhante' : ''}`;
@@ -1881,12 +1883,12 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     const arteMaterial = (k) => `<img src="../../../assets/confusion/interface/expansao1/itens/${k}.webp" alt="">`;
     const recursos = Object.entries(FAB.materiais).map(([k, m]) =>
       `<li>${arteMaterial(k)}<div><b>${esc(m.nome)}</b><span data-fazenda-estoque="${esc(k)}">${s.materiais[k] || 0}/${capacidade(FAB, k)}</span></div></li>`).join('');
-    const obras = candidatasObra(s, FAB).map((c) => {
+    const obras = candidatasObra(s, FAB).filter(c => !somente || somente.has(c.loc)).map((c) => {
       const obra = g.obras.find((o) => o.loc === c.loc), nivelAtual = s.estruturas[c.loc]?.nivel || 0;
       const tipo = c.est.producao.tipo, qtd = pronto[c.loc]?.qtd || 0;
       const uid = s.trabalho?.[c.loc] || '';
       const conhecido = trabalhadores.some(m => m.uid === uid);
-      const postoHtml = nivelAtual > 0 ? `<div class="cw-faz-custo" data-fazenda-posto>
+      const postoHtml = nivelAtual > 0 && (!somente || criarPosto.has(c.loc)) ? `<div class="cw-faz-custo" data-fazenda-posto>
         <label for="cw-faz-encarregado-${esc(c.loc)}" class="sub">Onírico em serviço · +10% de produção</label>
         <select id="cw-faz-encarregado-${esc(c.loc)}" data-fazenda-trabalhador>
           <option value="" ${uid ? '' : 'selected'}>Sem Onírico</option>
@@ -1904,21 +1906,26 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
           ? `<div class="cw-faz-custo"><span class="sub">Nv.${c.nivel} · ${Object.entries(c.custo).map(([k, v]) => `${v} ${esc(FAB.materiais[k].nome)}`).join(' + ')} · ${dur(c.duracao)}</span>
             <button class="btn-sec" data-melhorar="${esc(c.loc)}">Melhorar</button></div>` : ''}</div></article>`;
     }).join('');
-    return cabecalho(`${g.obras.length}/${FAB.gestao.vagasObra} obras`) + resumoHtml(resumosFazenda.get(save())) +
+    const contagem = `${g.obras.length}/${FAB.gestao.vagasObra} obras`;
+    if (somente) return `<span data-fazenda-obras-contagem>${contagem}</span>` + obras;
+    return cabecalho(contagem) + resumoHtml(resumosFazenda.get(save())) +
       `<div class="cw-ovos-painel cw-faz-estoque"><div class="cw-faz-titulo"><h5>Estoque</h5><button class="btn-pri" data-coletar="1">Coletar tudo</button></div>
       <ul class="cw-faz-materiais">${recursos}</ul></div>
       <p class="sub">Oníricos em serviço continuam disponíveis para batalhas.</p><section class="cw-faz-locais" aria-label="Produção e melhorias">${obras}</section>`;
   }
   function atualizarObrasDaFazenda(painel, concluidas) {
     if (concluidas.length) {
+      const obrasFeitas = new Set(concluidas.map(obra => obra.loc));
+      const cards = [...painel.querySelectorAll('[data-fazenda-local]')]
+        .filter(card => obrasFeitas.has(card.dataset.fazendaLocal));
+      const criarPosto = new Set(cards.filter(card => !card.querySelector('[data-fazenda-posto]'))
+        .map(card => card.dataset.fazendaLocal));
       const pronto = document.createElement('template');
-      pronto.innerHTML = abaFazenda();
+      pronto.innerHTML = abaFazenda({ somente: obrasFeitas, criarPosto });
       const atual = painel.querySelector('[data-fazenda-obras-contagem]');
       const novo = pronto.content.querySelector('[data-fazenda-obras-contagem]');
       if (atual && novo) atual.textContent = novo.textContent;
-      const obrasFeitas = new Set(concluidas.map(obra => obra.loc));
-      for (const card of painel.querySelectorAll('[data-fazenda-local]')) {
-        if (!obrasFeitas.has(card.dataset.fazendaLocal)) continue;
+      for (const card of cards) {
         const fresco = [...pronto.content.querySelectorAll('[data-fazenda-local]')]
           .find(outro => outro.dataset.fazendaLocal === card.dataset.fazendaLocal);
         if (!fresco) continue;

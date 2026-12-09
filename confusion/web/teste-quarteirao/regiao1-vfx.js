@@ -1422,7 +1422,7 @@ async function tocarClipe(ctx, M, cfg, ev, src, A = null) {
   });
   const figAtor = cfg.ocultarAtor && A ? A.querySelector('.un-fig') : null; if (figAtor) figAtor.style.visibility = 'hidden';
   ligarAudio(ctx, v); // o som sai só do primeiro clipe
-  for (const pc of pecas) { ctx.campo.append(pc.el); if (pc.el !== pc.v) { pc.el._vivo = true; pc.v.style.display = 'none'; ctx.campo.append(pc.v); } pc.el.animate([{ opacity: 0 }, { opacity: opacidade }], { duration: 120, fill: 'forwards' }); }
+  for (const pc of pecas) { ctx.campo.append(pc.el); if (pc.el !== pc.v) { pc.v.style.display = 'none'; ctx.campo.append(pc.v); pc.el._iniciarChroma(); } pc.el.animate([{ opacity: 0 }, { opacity: opacidade }], { duration: 120, fill: 'forwards' }); }
   const iniciou = await Promise.all(pecas.map(async ({ v: video }) => {
     try { await video.play(); return true; }
     catch {
@@ -1435,7 +1435,7 @@ async function tocarClipe(ctx, M, cfg, ev, src, A = null) {
   if (!iniciou[0]) {
     for (const pc of pecas) {
       pc.v.pause(); pc.v.remove();
-      if (pc.el !== pc.v) { pc.el._vivo = false; pc.el.remove(); }
+      if (pc.el !== pc.v) { pc.el._pararChroma?.(); pc.el.remove(); }
     }
     if (figAtor) figAtor.style.visibility = '';
     return false;
@@ -1471,7 +1471,7 @@ async function tocarClipe(ctx, M, cfg, ev, src, A = null) {
     await ESP((cfg.auraFinalEmMs - cfg.impactoMs) * ctx.k);
     for (const pc of pecas) {
       pc.v.pause(); pc.v.remove();
-      if (pc.el !== pc.v) { pc.el._vivo = false; pc.el.remove(); }
+      if (pc.el !== pc.v) { pc.el._pararChroma?.(); pc.el.remove(); }
     }
     const cauda = cfg.duracaoMs - cfg.auraFinalEmMs;
     if (A.isConnected) auraFinalAbyssar(ctx, M, A, cauda / 1000);
@@ -1491,16 +1491,24 @@ function dissolverClipe(ctx, el, v = el) {
   const o0 = parseFloat(getComputedStyle(el).opacity) || 1;
   const filtro = el.style.filter && el.style.filter !== 'none' ? el.style.filter + ' ' : '';
   const a = el.animate([{ opacity: o0, filter: filtro + 'brightness(1)', scale: '1' }, { opacity: o0 * 0.55, filter: filtro + 'brightness(.8)', scale: '1.02', offset: 0.45 }, { opacity: 0, filter: filtro + 'brightness(.55)', scale: '1.05' }], { duration: ms, easing: 'ease-in', fill: 'forwards' });
-  a.finished.catch(() => {}).then(() => { v.pause(); v.remove(); el.remove(); });
+  a.finished.catch(() => {}).then(() => { el._pararChroma?.(); v.pause(); v.remove(); el.remove(); });
 }
 // Fundo verde chapado: cada quadro do vídeo vai para um canvas com o verde virando transparência (borda suave) e sem respingo verde
 // no efeito. O laço para quando o canvas sai da página.
 function telaChroma(v) {
   const c = document.createElement('canvas'); c.width = v.videoWidth || 640; c.height = v.videoHeight || 360;
   const g = c.getContext('2d', { willReadFrequently: true });
-  const passo = () => {
-    if (c._vivo && !c.isConnected) return;
-    if (v.readyState >= 2) {
+  const viaVideo = typeof v.requestVideoFrameCallback === 'function' && typeof v.cancelVideoFrameCallback === 'function';
+  let quadro = null, parado = false, ultimoQuadro = null;
+
+  // No rAF de fallback, o contador de frames decodificados evita recortar
+  // várias vezes a mesma imagem quando a tela é mais rápida que o vídeo.
+  function passo(_, metadados) {
+    quadro = null;
+    if (parado || !c.isConnected || !v.isConnected) return;
+    const chave = metadados?.mediaTime ?? (v.getVideoPlaybackQuality?.().totalVideoFrames || v.currentTime);
+    if (v.readyState >= 2 && chave !== ultimoQuadro) {
+      ultimoQuadro = chave;
       g.drawImage(v, 0, 0, c.width, c.height); const d = g.getImageData(0, 0, c.width, c.height), p = d.data;
       for (let i = 0; i < p.length; i += 4) {
         const m = Math.max(p[i], p[i + 2]), k = p[i + 1] - m; if (k <= 0) continue;
@@ -1508,9 +1516,18 @@ function telaChroma(v) {
       }
       g.putImageData(d, 0, 0);
     }
-    requestAnimationFrame(passo);
+    if (!v.ended) quadro = viaVideo ? v.requestVideoFrameCallback(passo) : requestAnimationFrame(passo);
+  }
+  c._iniciarChroma = () => { if (quadro === null) passo(); };
+  c._pararChroma = () => {
+    parado = true;
+    if (quadro !== null) {
+      if (viaVideo) v.cancelVideoFrameCallback(quadro);
+      else cancelAnimationFrame(quadro);
+      quadro = null;
+    }
   };
-  requestAnimationFrame(passo); return c;
+  return c;
 }
 // ---------- Chefes: entrada (quando a batalha começa) e derrota (quando cai) ----------
 // Clipes do lote 7 por elemento; a caixa do efeito cobre o corpo inteiro do chefe (base nos pés). Sem clipe, nada acontece.

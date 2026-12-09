@@ -103,6 +103,7 @@ const NOME_RAR = {
   mitica: 'Mítica',
 };
 
+const numeroAtributoReliquia = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 2 });
 function fmtAttr(attr, val) {
   if (val == null) return '';
   const nomes = {
@@ -113,9 +114,8 @@ function fmtAttr(attr, val) {
     vida_flat: 'HP', ataque_flat: 'ATQ', defesa_pct: 'DEF', ataque_pct: 'ATQ', vida_pct: 'HP',
   };
   const rot = nomes[attr] || String(attr).replace(/_pct|_flat/g, '').toUpperCase();
-  const fmt = (n) => Number(n).toLocaleString('pt-BR', { maximumFractionDigits: 2 });
-  if (String(attr).endsWith('_flat') || attr === 'velocidade') return `${rot} +${fmt(val)}`;
-  return `${rot} +${fmt(val * 100)}%`;
+  if (String(attr).endsWith('_flat') || attr === 'velocidade') return `${rot} +${numeroAtributoReliquia.format(Number(val))}`;
+  return `${rot} +${numeroAtributoReliquia.format(val * 100)}%`;
 }
 
 function descreverEfeitoConjunto(id, efeito) {
