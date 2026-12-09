@@ -20,6 +20,9 @@ import { arteDoIndividuo } from './regiao1-halloween-dados.js';
 import { NOMES_RACAS, fusaoPorRacaNaLab } from './regiao1-racas.js';
 import { NOME_ELEMENTO } from '../core.js';
 import { mostrarResultadoBatalha } from './regiao1-resultado-ui.js';
+import { verificarVagasReliquias } from './regiao1-bloqueio-vagas-reliquias.js';
+import { abrirExpansaoBolsaReliquias } from './regiao1-capacidade-reliquias-ui.js';
+import { abrirFusaoReliquias } from './regiao1-fusao-reliquias-ui.js';
 
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const ARENA = 'assets/confusion/interface/estrategia/reinos/01/arena-chefe.webp';
@@ -48,6 +51,7 @@ export function renderTorreEstrelas(save, st) {
   const andarDef = torre.andares[andarSel - 1];
   const liberada = torreEstrelasLiberada(save, tier);
   const tent = tentativasRestantesTorreEstrelas(save, tier);
+  const gateVagas = verificarVagasReliquias(save);
   const abasTier = TORRE_ESTRELAS_CATALOGO.map((t) => {
     const lib = torreEstrelasLiberada(save, t.tier);
     return `<button class="${t.tier === tier ? 'btn-pri' : 'btn-sec'}" data-tes-tier="${t.tier}" aria-pressed="${t.tier === tier}" style="padding:5px 10px;font-size:11.5px">⭐ T${t.tier}${lib ? ` · ${Number(est.maiorAndar[t.tier]) || 0}/${t.totalAndares}` : ` 🔒 Cap. ${t.liberaEmCapitulo}`}</button>`;
@@ -66,7 +70,8 @@ export function renderTorreEstrelas(save, st) {
         </div>
         <div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end">
           <span class="tag">Vitórias restantes hoje: <b>${tent}/${TORRE_ESTRELAS_CFG.tentativasPorDia}</b></span>
-          <button class="btn-pri" data-tes-lutar="${tier}:${andarSel}" ${andarTorreEstrelasDesbloqueado(save, tier, andarSel) && tent > 0 ? '' : 'disabled'}>⚔️ Lutar</button>
+          <button class="btn-pri" data-tes-lutar="${tier}:${andarSel}" ${andarTorreEstrelasDesbloqueado(save, tier, andarSel) && tent > 0 && gateVagas.ok ? '' : 'disabled'}>⚔️ Lutar</button>
+          ${!gateVagas.ok ? `<button class="btn-sec" data-tes-liberar-vagas>🎒 Bolsa de Relíquias · ${gateVagas.livres}/5 livres</button><p role="status">${esc(gateVagas.motivo)}</p>` : ''}
         </div>
       </div>`
     : `<p style="margin:6px 0 0" data-tes-bloqueada="${tier}">🔒 Conclua o Capítulo ${torre.liberaEmCapitulo} da Campanha Mini para liberar a ${esc(torre.nome)}.</p>`;
@@ -265,6 +270,13 @@ function renderFusaoComFoco(render, seletor, uid = null) {
 }
 
 export function tratarCliqueTorreEstrelas(d, { save, salvar, mostrarToast, render, tela, batalhaBloqueando, aliadosDoSave, st }) {
+  if (d.tesLiberarVagas !== undefined) {
+    abrirExpansaoBolsaReliquias({ save, salvar, render, mostrarToast, minimoLivre: 5,
+      abrirBolsa: () => globalThis.regiaoExp?.abrir?.('reliquias', 0, 'torres'),
+      abrirFusao: () => abrirFusaoReliquias({ save, salvar, render, getSave: () => globalThis.regiao1?.save?.() || save }),
+    });
+    return true;
+  }
   if (d.tesTier) { st.tesTier = Number(d.tesTier); st.tesAndar = null; render(); return true; }
   if (d.tesAndar) { st.tesAndar = Number(d.tesAndar); render(); return true; }
   if (d.tesEstrela) {
@@ -328,7 +340,14 @@ export function tratarCliqueTorreEstrelas(d, { save, salvar, mostrarToast, rende
     const [tStr, aStr] = d.tesLutar.split(':');
     const tier = Number(tStr), andarNum = Number(aStr);
     const ini = iniciarAndarTorreEstrelas(save, tier, andarNum);
-    if (!ini.ok) { mostrarToast(ini.motivo); render(); return true; }
+    if (!ini.ok) {
+      if (ini.lotada) abrirExpansaoBolsaReliquias({ save, salvar, render, mostrarToast, minimoLivre: 5,
+        abrirBolsa: () => globalThis.regiaoExp?.abrir?.('reliquias', 0, 'torres'),
+        abrirFusao: () => abrirFusaoReliquias({ save, salvar, render, getSave: () => globalThis.regiao1?.save?.() || save }),
+      });
+      else mostrarToast(ini.motivo);
+      render(); return true;
+    }
     salvar();
     render();
     const aliados = aliadosDoSave();

@@ -122,6 +122,22 @@ test('Campanha Mini: 12 capítulos × 10 fases + fase escondida e elenco real do
   assert.ok(cap2.fases[12].inimigos[0][3].bonus?.hp > 0);
 });
 
+test('Campanha Mini: 4 vagas bloqueiam entrada manual/rápida; 5 passam pelo gate', () => {
+  const s = novoSave();
+  const bolsa = s.idle.reliquias;
+  bolsa.bolsa = Array.from({ length: 196 }, (_, i) => ({ id: `gate-mini-${i}` }));
+  const antesEnergia = energiaDe(s).atual;
+  const inicioBloqueado = iniciarFaseCampanhaMini(s, '1-1');
+  assert.equal(inicioBloqueado.lotada, true);
+  assert.match(inicioBloqueado.motivo, /5 vagas livres/);
+  const rapidaBloqueada = batalhaRapidaCampanhaMini(s, '1-1');
+  assert.equal(rapidaBloqueada.lotada, true);
+  assert.equal(energiaDe(s).atual, antesEnergia, 'gate não consome energia');
+  bolsa.bolsa.length = 195;
+  assert.equal(iniciarFaseCampanhaMini(s, '1-1').ok, true);
+  assert.notEqual(batalhaRapidaCampanhaMini(s, '1-1').lotada, true);
+});
+
 test('Campanha Mini: 3 estrelas via resumoBatalha(b) (reviver conta), liberação em fila, escondida em 30★ e recompensas únicas', () => {
   const s = novoSave();
   const t0 = 50_000_000;

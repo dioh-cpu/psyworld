@@ -161,6 +161,8 @@ test('Save lotado (200 relíquias +15, 12 caps, 36 paralelas, torres, calabouço
   assert.equal(avancarEtapaParalela(rec, 'par_1_1', { fim: 'vitoria' }).jaConcluida, true);
   assert.equal(coletarMarco(rec, 'marco_cap_1').jaColetado, true);
   assert.equal(concluirAndarTorreElemental(rec, 'chama', 1, { venceu: true }, { batalhaId: 'save_te_1' }).jaPago, true);
+  // A repetição só pode começar com as 5 vagas mínimas livres.
+  rec.idle.reliquias.bolsa.length = rec.idle.reliquias.capacidade - 5;
   assert.equal(iniciarAndarTorreUnica(rec, 'ascensao', 1, { agoraMs: t0 + 600_000, batalhaId: 'tu_retry' }).limiteDiario, true);
   assert.equal(concluirCalaboucoNivel(rec, 'forja-rubra', 1, { venceu: true }, { batalhaId: 'save_cal_1' }).jaPago, true);
   assert.equal(evoluirFormaPorFragmentos(rec, 0, { operacaoId: 'save_evo_1' }).jaAplicado, true);
@@ -290,4 +292,19 @@ test('novo teste local só na Lab e nunca carrega o parâmetro legado de reset a
   assert.equal(new URL(teste.partidaPrincipal).search, '?mapa=C0');
   assert.equal(modoTesteLocalRegiao1('https://cwdp-lake.vercel.app/jogar?testeLocal=1').ativo, false);
   assert.equal(modoTesteLocalRegiao1('https://dioh-cpu.github.io.example.invalid' + caminho + '?testeLocal=1').ativo, false);
+});
+
+test('N342: despesa real de reforço, inclusive zero, sobrevive ao save e não muda fallback legado', async () => {
+  const { ouroInvestidoReforcoReliquia } = await import('./regiao1-reliquias-regras.js');
+  const s = criarEstadoInicial();
+  const idle = garantirEstadoIdle(s);
+  idle.reliquias = { bolsa: [
+    { id: 'r1', raridade: 'comum', reforco: 1, ouroReforcoPago: 42 },
+    { id: 'r2', raridade: 'comum', reforco: 1, ouroReforcoPago: 0 },
+    { id: 'r3', raridade: 'comum', reforco: 1 },
+    { id: 'r4', raridade: 'comum', reforco: 1, ouroReforcoPago: '42' },
+  ] };
+  const rec = desserializarEstado(serializarEstado(s));
+  assert.deepEqual(rec.idle.reliquias.bolsa.map(x => x.ouroReforcoPago), [42, 0, undefined, undefined]);
+  assert.deepEqual(rec.idle.reliquias.bolsa.map(ouroInvestidoReforcoReliquia), [42, 0, 500, 500]);
 });

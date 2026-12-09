@@ -272,6 +272,7 @@ export function saldoTicketsBanner(save, tipo) {
 }
 
 export function comprarPacoteBanner(save, tipo = 'permanente', quantidade = 10, opcoes = {}) {
+  if (tipo === 'quinzenal' || tipo === 'mensal') return { ok: false, motivo: 'Este banner foi encerrado.' };
   const cfg = Object.hasOwn(CATALOGO_BANNERS, tipo) ? CATALOGO_BANNERS[tipo] : null;
   if (!cfg) return { ok: false, motivo: 'Tipo de banner inválido.' };
   if (!Number.isInteger(quantidade) || quantidade < 1 || quantidade > 10) {

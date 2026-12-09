@@ -1,3 +1,4 @@
+import { verificarVagasReliquias } from './regiao1-bloqueio-vagas-reliquias.js';
 import { fasesDoCapitulo, ultimaFaseDoCapitulo, numeroFaseEscondida, reconciliarCapitulosMini } from './regiao1-mini-capitulos.js';
 export { FASES_POR_CAPITULO, fasesDoCapitulo, ultimaFaseDoCapitulo, numeroFaseEscondida } from './regiao1-mini-capitulos.js';
 import { objetivoComposicaoMini } from './regiao1-mini-objetivo-time.js';
@@ -848,6 +849,8 @@ export function avaliarEstrelasFase(faseOuId, batalhaOuResumo) {
 export function iniciarFaseCampanhaMini(save, faseId, { agoraMs = Date.now(), batalhaId = null } = {}) {
   const fase = FASES_CAMPANHA_POR_ID[faseId];
   if (!fase) return { ok: false, motivo: 'Fase não encontrada.' };
+  const espaco = verificarVagasReliquias(save);
+  if (!espaco.ok) return espaco;
   if (!faseDesbloqueada(save, faseId)) return { ok: false, motivo: 'Fase bloqueada.' };
   const g = gastarEnergia(save, fase.energia, agoraMs);
   if (!g.ok) return g;
@@ -1186,6 +1189,8 @@ export function concederDropsRepeticaoMini(
 export function batalhaRapidaCampanhaMini(save, faseId, { agoraMs = Date.now(), rng = Math.random } = {}) {
   const fase = FASES_CAMPANHA_POR_ID[faseId];
   if (!fase) return { ok: false, motivo: 'Fase não encontrada.' };
+  const espaco = verificarVagasReliquias(save);
+  if (!espaco.ok) return espaco;
   if (fase.escondida) return { ok: false, motivo: 'A Endless Zone só pode ser jogada na arena.' };
   const cm = campanhaMiniDe(save);
   if ((cm.fases[faseId]?.estrelas || 0) < 3) {

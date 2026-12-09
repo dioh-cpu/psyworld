@@ -1,3 +1,4 @@
+import { verificarVagasReliquias } from './regiao1-bloqueio-vagas-reliquias.js';
 import { bonusDropRaroCacador } from './regiao1-reliquias-farm.js';
 import { premiarOvosBrilhantesDaVitoria } from './regiao1-ovos-regras.js';
 // Torre de Estrelas (decidida em 02/12/2026): uma torre por tier (T1 a T5), 20 andares cada.
@@ -121,6 +122,8 @@ export function andarTorreEstrelasDesbloqueado(save, tier, andar) {
 }
 
 export function iniciarAndarTorreEstrelas(save, tier, andar, { agoraMs = Date.now(), batalhaId = null } = {}) {
+  const espaco = verificarVagasReliquias(save);
+  if (!espaco.ok) return espaco;
   const t = clampTier(tier);
   const torre = TORRE_ESTRELAS_CATALOGO[t - 1];
   const andarDef = torre.andares[Math.floor(Number(andar) || 0) - 1];
