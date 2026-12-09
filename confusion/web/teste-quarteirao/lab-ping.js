@@ -2,6 +2,9 @@
 // Dispara UMA vez por carregamento da página de teste, somente quando a URL
 // tem ?testeLocal=1 (o link de teste). Todos os acessos contam, inclusive os
 // do João — o próprio F5 dele é o teste vivo de que o ping funciona.
+// O link do João leva &eu=1 no fim e o ping dele sai marcado com "(tu)";
+// sem o &eu=1, o ping sai sem marca — é assim que se conta quem entrou
+// sem ser ele. Nenhum outro dado é enviado.
 // Envio best-effort: nunca bloqueia nem quebra o jogo (try/catch, sem await,
 // keepalive). Sem cabeçalhos personalizados para não disparar preflight CORS.
 // Tópico ntfy: cw-lab-acessos-x7k2q9 — assinar no app ntfy para receber o push
@@ -12,6 +15,7 @@
   try {
     var params = new URLSearchParams(window.location.search || '');
     if (params.get('testeLocal') !== '1') return;
+    var eu = params.get('eu') === '1';
     var hora = new Date().toLocaleString('pt-BR', {
       timeZone: 'America/Fortaleza',
       day: '2-digit',
@@ -21,7 +25,7 @@
     });
     fetch('https://ntfy.sh/cw-lab-acessos-x7k2q9', {
       method: 'POST',
-      body: 'Lab de teste aberta — ' + hora + ' -03 (testeLocal=1)',
+      body: 'Lab de teste aberta — ' + hora + ' -03 (testeLocal=1)' + (eu ? ' — tu' : ''),
       keepalive: true
     }).catch(function () {});
   } catch (_) {}
