@@ -1,8 +1,8 @@
 import { verificarVagasReliquias } from './regiao1-bloqueio-vagas-reliquias.js';
 import { bonusDropRaroCacador } from './regiao1-reliquias-farm.js';
 import { premiarOvosBrilhantesDaVitoria } from './regiao1-ovos-regras.js';
-// Torre de Estrelas (decidida em 02/12/2026): uma torre por tier (T1 a T5), 20 andares cada.
-// Única fonte de Fragmentos Míticos, que sobem as estrelas dos Oníricos do mesmo tier.
+// Torre de Estrelas (decidida em 02/12/2026): uma torre por tier (T1 a T6), 20 andares cada.
+// Fonte jogável de Fragmentos Míticos para Oníricos do mesmo tier.
 // Regras puras (sem DOM). Estado em save.idle.torreEstrelas; saldo em save.idle.fragmentosMiticos.
 import { fragmentosMiticosDe, TIER_MIN, TIER_MAX } from './regiao1-progressao.js';
 import { poolBanner, membrosFormacao } from './regiao1-exp-regras.js';
@@ -22,11 +22,11 @@ export const TORRE_ESTRELAS_CFG = {
     return 0.01;
   },
   // Capítulo da Campanha Mini que libera cada tier. 0 = aberta desde o início.
-  liberaEmCapitulo: { 1: 0, 2: 0, 3: 0, 4: 1, 5: 8 },
-  // Nível do 1º andar e ganho por andar: a dificuldade sobe com o tier.
-  nivelBase: { 1: 12, 2: 30, 3: 50, 4: 75, 5: 100 },
-  nivelPorAndar: { 1: 2, 2: 2.5, 3: 3, 4: 3.5, 5: 4 },
-  bonusInimigo: { 1: 0.10, 2: 0.20, 3: 0.30, 4: 0.50, 5: 0.80 },
+  liberaEmCapitulo: { 1: 0, 2: 0, 3: 0, 4: 1, 5: 8, 6: 8 },
+  // T6 estreia com a curva de combate de T5, sem alterar as cinco torres existentes.
+  nivelBase: { 1: 12, 2: 30, 3: 50, 4: 75, 5: 100, 6: 100 },
+  nivelPorAndar: { 1: 2, 2: 2.5, 3: 3, 4: 3.5, 5: 4, 6: 4 },
+  bonusInimigo: { 1: 0.10, 2: 0.20, 3: 0.30, 4: 0.50, 5: 0.80, 6: 0.80 },
   ouroPrimeiraVitoria: (tier, andar) => 200 * tier + andar * 40 * tier,
   ouroRepeticao: (tier) => 80 * tier,
 };
@@ -51,7 +51,8 @@ export function nivelAndarTorreEstrelas(tier, andar, cfg = TORRE_ESTRELAS_CFG) {
 function montarInimigos(tier, andar, cfg) {
   const pool = poolBanner();
   const doTier = pool.filter((p) => p.tier === tier);
-  const lista = doTier.length >= 3 ? doTier : pool;
+  const reservasT6 = tier === 6 ? pool.filter((p) => p.tier === 5) : [];
+  const lista = doTier.length >= 3 ? doTier : reservasT6.length >= 3 ? reservasT6 : pool;
   const nivel = nivelAndarTorreEstrelas(tier, andar, cfg);
   const forma = nivel <= 40 ? 1 : nivel <= 80 ? 2 : 3;
   const b = cfg.bonusInimigo[tier];
@@ -68,7 +69,7 @@ function montarInimigos(tier, andar, cfg) {
   return inimigos;
 }
 
-export const TORRE_ESTRELAS_CATALOGO = [1, 2, 3, 4, 5].map((tier) => ({
+export const TORRE_ESTRELAS_CATALOGO = [1, 2, 3, 4, 5, 6].map((tier) => ({
   id: `estrelas_t${tier}`,
   tier,
   nome: `Torre de Estrelas T${tier}`,

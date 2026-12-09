@@ -1,3 +1,4 @@
+import { registrarOrbesDaInvocacao } from './regiao1-orbes-banner.js';
 // Regras do evento sazonal de Halloween: banner com contador e garantias, tickets separados, doces, Torre de 4
 // dificuldades × 100 andares com marcos pagos uma única vez, loja da Torre e poções de XP. Estado em save.idle.hw.
 import { EDICAO, BANNER_HW, LINHAGENS_HW, DOCES, LOJA_TORRE, TORRE, RENOMEAR_HW, NOME_TICKET_RAPIDA_HALLOWEEN } from './regiao1-halloween-dados.js';
@@ -115,7 +116,7 @@ export const proximosMarcos = (n) => {
   };
   return { ate10: ate(10, 50), ate50: ate(50), ateT5 };
 };
-export function invocarHW(save, quantos = 1, rng = Math.random, ed = EDICAO) {
+export function invocarHW(save, quantos = 1, rng = Math.random, ed = EDICAO, rngOrbe) {
   if (!halloweenCapitulo8Concluido(save)) return { ok: false, bloqueado: true, motivo: AVISO_BANNER_HALLOWEEN };
   const h = hwDe(save);
   if (h.tickets < quantos) return { ok: false, motivo: `Precisa de ${quantos} Ticket(s) de Halloween (você tem ${h.tickets}).` };
@@ -149,7 +150,8 @@ export function invocarHW(save, quantos = 1, rng = Math.random, ed = EDICAO) {
     resultados.push({ pos, tier, estrelas, garantia, especie: lin.especie, uid: novo.uid, shiny });
   }
   h.historico.push(...resultados.map((r) => `${r.pos}: T${r.tier}${r.garantia ? ` (garantia ${r.garantia})` : ''}${r.shiny ? ' ✨ shiny' : ''}`)); if (h.historico.length > 60) h.historico = h.historico.slice(-60);
-  return { ok: true, resultados, contador: h.contador[ed.id], marcos: proximosMarcos(h.contador[ed.id]) };
+  const orbesGanhos = registrarOrbesDaInvocacao(save, 'sazonal', resultados, rngOrbe);
+  return { ok: true, resultados, orbesGanhos, contador: h.contador[ed.id], marcos: proximosMarcos(h.contador[ed.id]) };
 }
 
 // As formas sazonais existentes continuam legíveis pelo tier histórico.

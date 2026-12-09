@@ -363,7 +363,15 @@ export function custoEvoluirEstrela(estrelasAtuais = 1, cfg = ESTRELAS_CFG) {
   return { de: atual, para: prox, faixa, fragmentos: c.fragmentos || 0, gold: c.gold || 0 };
 }
 
-// Estrelas sobem só com Fragmentos Míticos do tier do Onírico (Torre de Estrelas, 02/12/2026).
+export const T6_INICIO_FRAGMENTOS = 5;
+
+export function custoEvoluirEstrelaT6(estrelasAtuais, cfg = ESTRELAS_CFG) {
+  if (estrelasAtuais < T6_INICIO_FRAGMENTOS) return null;
+  const custo = custoEvoluirEstrela(estrelasAtuais, cfg);
+  return custo ? { ...custo, gold: 0 } : null;
+}
+
+// Saldo de Fragmentos Míticos separado por tier.
 export function fragmentosMiticosDe(save) {
   const idle = save?.idle || (save ? (save.idle = {}) : {});
   const f = idle.fragmentosMiticos && typeof idle.fragmentosMiticos === 'object' ? idle.fragmentosMiticos : {};
@@ -375,13 +383,15 @@ export function fragmentosMiticosDe(save) {
 export function evoluirEstrela(save, idx, cfg = ESTRELAS_CFG) {
   const m = save?.idle?.equipe?.[idx];
   if (!m) return { ok: false, motivo: 'Onírico inválido.' };
-  const custo = custoEvoluirEstrela(estrelasDe(m, cfg), cfg);
+  const tier = tierDe(m), estrelas = estrelasDe(m, cfg);
+  if (tier === 6 && estrelas < T6_INICIO_FRAGMENTOS) {
+    return { ok: false, motivo: 'Até 5★, use uma cópia T6 livre da mesma espécie na Ficha.' };
+  }
+  const custo = tier === 6 ? custoEvoluirEstrelaT6(estrelas, cfg) : custoEvoluirEstrela(estrelas, cfg);
   if (!custo) return { ok: false, motivo: 'Estrelas no máximo (30★).' };
-  const tier = tierDe(m);
-  if (tier === 6) return { ok: false, motivo: 'T6 só sobe estrelas na Ficha com cópias T6 da mesma espécie.' };
   const frags = fragmentosMiticosDe(save), gold = save.recompensas?.gold || 0;
   if (frags[tier] < custo.fragmentos) return { ok: false, motivo: `Faltam Fragmentos Míticos T${tier} (${frags[tier]}/${custo.fragmentos}).` };
-  if (gold < custo.gold) return { ok: false, motivo: `Falta ouro (${custo.gold}g).` };
+  if (tier !== 6 && gold < custo.gold) return { ok: false, motivo: `Falta ouro (${custo.gold}g).` };
   frags[tier] -= custo.fragmentos;
   if (custo.gold) save.recompensas.gold = gold - custo.gold;
   m.estrelas = custo.para;

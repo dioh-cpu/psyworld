@@ -1,3 +1,4 @@
+import { abrirLojaOrbes } from './regiao1-orbes-loja-ui.js';
 import { abrirEventosDragoesQA, modoEventosDragoesQA } from './regiao1-evento-dragoes-qa.js';
 import { abrirCompraTicketsBanner } from './regiao1-compra-tickets-banner-ui.js';
 import { formaExibidaDoIndividuo } from './regiao1-nomes-formas.js';
@@ -34,7 +35,7 @@ import { LIMITE_ALIADOS, criarUnidade, chanceCriticoCampanhaMini } from './regia
 import { arteDoIndividuo } from './regiao1-halloween-dados.js';
 import { attrsPalcoBrilhante } from './regiao1-brilhante.js';
 import { hwDe, bonusDoMembro, usarPocao, halloweenCapitulo8Concluido } from './regiao1-halloween-regras.js';
-import { tierDe, estrelasDe, faixaEstrela, bonusTier, bonusEstrelas, infoClasse, custoEvoluirEstrela, progressoDoDomador, POCOES, xpEfetivoPocaoOnirico, rotuloXpPocaoOnirico, xpPara, xpTotal, formaEfetiva } from './regiao1-progressao.js';
+import { tierDe, estrelasDe, faixaEstrela, bonusTier, bonusEstrelas, infoClasse, progressoDoDomador, POCOES, xpEfetivoPocaoOnirico, rotuloXpPocaoOnirico, xpPara, xpTotal, formaEfetiva } from './regiao1-progressao.js';
 import { medirSilhuetaDaArte, POSICOES, spriteNoCampo, arteDaFormaAliado } from './regiao1-batalha-tela.js';
 import { ganharXpPasse } from './regiao1-passe-regras.js';
 import { fichaOnirico, evoluirFormaOnirico, tierDaUnidade, estrelasDaUnidade, raridadeRotulo, molduraDoTier, subirEstrela, preverSubirEstrela, uidsProtegidosCopiaT6, ESTRELAS_CFG } from './regiao1-criacao-regras.js';
@@ -1095,6 +1096,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
         <div class="inv-topo-esq">
           <button class="btn-sec" data-desc-ir="descanso">← Refúgio</button>
           <h4>Invocação</h4>
+          ${invocacaoTutorial ? '' : `<button type="button" class="btn-sec" data-inv-loja-orbes="${semanalAtivo ? 'semanal' : 'sazonal'}">Loja de Orbes</button>`}
         </div>
         <div class="ref-moedas">
           <div class="modal-recursos">${renderRecursosHud(s)}</div>
@@ -1249,11 +1251,13 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     const estoquePocoes = hwDe(save()).pocoes || {};
     const totalPocoes = Object.values(estoquePocoes).reduce((soma, n) => soma + (Number(n) || 0), 0);
     const t6 = tierDe(m) === 6;
-    const previewEstrela = preverSubirEstrela(eq, idx, null, ESTRELAS_CFG, uidsProtegidosCopiaT6(save()));
+    const previewEstrela = preverSubirEstrela(eq, idx, null, ESTRELAS_CFG, uidsProtegidosCopiaT6(save()), save()?.idle?.fragmentosMiticos?.[6]);
     const copiasDisponiveis = previewEstrela.disponiveis ?? eq.filter((u) => u.uid !== m.uid && u.especie === m.especie).length;
     const custoEstrela = previewEstrela.custo;
     const resumoEstrela = estrelasDaUnidade(m) >= ESTRELAS_CFG.max
       ? `Máximo ${ESTRELAS_CFG.max}★`
+      : previewEstrela.fragmentosT6
+      ? `Fragmentos Míticos T6: ${previewEstrela.saldoFragmentosT6}/${previewEstrela.fragmentosT6}`
       : previewEstrela.ok
       ? (custoEstrela > 0 ? `Cópias: ${copiasDisponiveis}/${custoEstrela}` : 'Sem cópia até 5★')
       : (custoEstrela != null ? `Cópias: ${copiasDisponiveis}/${custoEstrela}` : 'Custo em aberto');
@@ -1563,7 +1567,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       if (idx < 0) { mostrarToast('Onírico não encontrado.', 2600); return true; }
       const resultado = subirEstrela(save(), idx);
       mostrarToast(resultado.ok
-        ? `${resultado.unidade.especie}: ${resultado.de}★ → ${resultado.para}★ · ${resultado.consumidas.length} cópia(s) consumida(s)`
+        ? `${resultado.unidade.especie}: ${resultado.de}★ → ${resultado.para}★ · ${resultado.fragmentosT6 ? `${resultado.fragmentosT6} Fragmento(s) Mítico(s) T6` : `${resultado.consumidas.length} cópia(s) consumida(s)`}`
         : resultado.motivo, 3200);
       if (resultado.ok) salvar();
       return true;
@@ -2467,6 +2471,12 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       if (menuIdle) modal.querySelector(descPop === 'idle' ? '.ref-pop [data-desc-ir="idle"]' : '[data-ref-menu-idle]')?.focus({ preventScroll: true });
       return;
     }
+    if (d.invLojaOrbes !== undefined) {
+      if (etapaTutorialInterativo(save()) !== 'invocacao_11') abrirLojaOrbes({
+        save: save(), getSave: save, salvar, render, categoriaInicial: d.invLojaOrbes,
+      });
+      return;
+    }
     if (d.invComprarTicket !== undefined) {
       if (etapaTutorialInterativo(save()) !== 'invocacao_11') {
         abrirCompraTicketsBanner({ save: save(), saldoAtual: save, salvar, render, tipo: d.invComprarTicket === 'semanal' ? 'semanal' : 'permanente' });
@@ -2587,6 +2597,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       if (r.ok) {
         resultadosSemanal.set(save(), r.resultados);
         salvar();
+        if (r.orbesGanhos) mostrarToast(`+${r.orbesGanhos} · ${r.orbesGanhos === 1 ? 'Orbe Semanal' : 'Orbes Semanais'}`, 4200);
       } else {
         mostrarToast(r.motivo, 2800);
       }
