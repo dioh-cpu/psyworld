@@ -713,6 +713,7 @@ function atualizarHudEstado() {
 
 // Pilha unificada de modais: cada menu abre sobre a tela de onde foi chamado e volta para ela ao fechar
 const pilhaModais = [];
+let retornoFocoConfiguracoes = null;
 const MODAIS_SEM_REFUGIO = new Set(['modal-dialogo', 'modal-batalha', 'modal-teleporte', 'modal-tutorial', 'modal-offline']);
 
 function voltarAoRefugioDeQualquerMenu() {
@@ -785,6 +786,10 @@ function abrirModal(id) {
   if (!modalCampanhaAtivo(id)) return;
   const el = document.getElementById(id);
   if (!el) return;
+  if (id === 'modal-config' && !el.classList.contains('aberto')) {
+    const ativo = document.activeElement;
+    retornoFocoConfiguracoes = ativo instanceof HTMLElement && ativo !== document.body ? ativo : null;
+  }
   const idx = pilhaModais.indexOf(id);
   if (idx >= 0) pilhaModais.splice(idx, 1);
   pilhaModais.push(id);
@@ -798,6 +803,9 @@ function abrirModal(id) {
     const tutorial = document.getElementById('modal-tutorial');
     if (tutorial) tutorial.style.zIndex = String(40 + pilhaModais.length * 2);
   }
+  if (id === 'modal-config' && pilhaModais.at(-1) === id) {
+    el.querySelector('.btn-fechar')?.focus({ preventScroll: true });
+  }
 }
 
 function fecharModal(id) {
@@ -806,6 +814,7 @@ function fecharModal(id) {
   if (!CAMPANHA_PRINCIPAL_ATIVA && id === 'modal-exp' && document.querySelector('#modal-exp.aberto [data-refugio="1"]')) return;
   const el = document.getElementById(id);
   const idx = pilhaModais.indexOf(id);
+  const voltarFoco = id === 'modal-config' && idx >= 0 && idx === pilhaModais.length - 1;
   if (idx >= 0) pilhaModais.splice(idx, 1);
   if (el) {
     el.classList.remove('aberto');
@@ -814,6 +823,15 @@ function fecharModal(id) {
   if (id === 'modal-exp' || id === 'modal-campanha-mini') window.regiaoCampanhaMini?.suspenderParaEquipe(false);
   if (id === 'modal-temporada' || id === 'modal-hw') window.regiaoExp?.atualizarAvisosAcoes?.();
   garantirRefugioSemCampanha();
+  if (id === 'modal-config') {
+    const origem = retornoFocoConfiguracoes;
+    retornoFocoConfiguracoes = null;
+    if (voltarFoco) {
+      const retorno = origem?.isConnected && origem.getClientRects().length
+        ? origem : document.querySelector('#modal-exp.aberto .ref-config');
+      retorno?.focus({ preventScroll: true });
+    }
+  }
   if (id === 'modal-dialogo') clearInterval(timerDigitacao);
   if (id === 'modal-dialogo' && autoRotaQuestId) {
     setTimeout(() => { if (!batalhaBloqueando() && !dialogoAberto() && autoRotaQuestId) planejarPassoAutoRota(); }, 80);
@@ -849,6 +867,12 @@ function renderizarDiario() {
   const bosses = Object.values(save.bossesDerrotados).filter(Boolean).length;
   const marcosAtivos = Object.values(save.teleportes).filter((t) => t.ativo).length;
   resumo.textContent = `Missões concluídas: ${concluidas}/${QUESTS_DEFINICOES.length} · Chefes: ${bosses}/4 · Teleportes ativos: ${marcosAtivos}/6 · Trem: ${save.tremLiberado ? 'Liberado' : 'Bloqueado'}`;
+  const podeNavegar = CAMPANHA_PRINCIPAL_ATIVA && Boolean(mapaAtual);
+  if (!podeNavegar) {
+    const aviso = document.createElement('p');
+    aviso.textContent = 'A navegação da campanha antiga não está disponível nesta versão.';
+    resumo.appendChild(aviso);
+  }
 
   const porCat = new Map();
   for (const q of QUESTS_DEFINICOES) {
@@ -869,7 +893,7 @@ function renderizarDiario() {
         const ok = Boolean(save.pistas[p]);
         return `<li class="${ok ? 'ok' : ''}">${q.rotulosPistas?.[p] || p}</li>`;
       }).join('');
-      const podeSeguir = st === 'ativa' || st === 'disponivel';
+      const podeSeguir = podeNavegar && (st === 'ativa' || st === 'disponivel');
       el.innerHTML = `
         <div class="q-top">
           <b>${q.titulo} <span style="color:#94b3d4;font-weight:500">(${q.mapas.join(' → ')})</span></b>
@@ -886,6 +910,7 @@ function renderizarDiario() {
   }
   lista.querySelectorAll('[data-autorota]').forEach((btn) => {
     btn.addEventListener('click', () => {
+      if (!CAMPANHA_PRINCIPAL_ATIVA || !mapaAtual) return;
       const qid = btn.getAttribute('data-autorota');
       fecharModal('modal-diario');
       iniciarAutoRota(qid);
@@ -2084,6 +2109,17 @@ window.addEventListener('pointerup', () => { arrastandoClique = false; });
 
 const teclas = new Set();
 window.addEventListener('keydown', (e) => {
+  if (!e.defaultPrevented && e.key === 'Tab' && pilhaModais.at(-1) === 'modal-config') {
+    const mod = document.getElementById('modal-config');
+    const controles = [...mod.querySelectorAll('button, input, select, textarea')]
+      .filter((controle) => !controle.disabled && controle.tabIndex >= 0 && controle.getClientRects().length);
+    const i = controles.indexOf(document.activeElement);
+    if (controles.length && (i < 0 || (e.shiftKey ? i === 0 : i === controles.length - 1))) {
+      e.preventDefault();
+      (e.shiftKey ? controles.at(-1) : controles[0]).focus();
+    }
+    return;
+  }
   const alvo = e.target instanceof Element ? e.target : null;
   const campo = alvo?.closest('input, select, textarea, [contenteditable]');
   const botao = alvo?.closest('button, [role="button"]');

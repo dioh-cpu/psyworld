@@ -2365,6 +2365,9 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     render(true);
     abrirModal('modal-exp');
     if (origem === 'campanhaMini') window.regiaoCampanhaMini?.suspenderParaEquipe(true);
+    if (p === 'formacao' && origem === 'campanhaMini') {
+      modal.querySelector('.formacao-slots [data-form-vaga][aria-pressed="true"]')?.focus({ preventScroll: true });
+    }
     if (fichaDiretaMini) modal.querySelector('#ficha-onirico [data-ficha-fechar]')?.focus({ preventScroll: true });
   }
 
@@ -2464,6 +2467,13 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       $('[data-ref-menu-idle]')?.focus({ preventScroll: true });
     }
   }, true);
+  modal.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || e.defaultPrevented || painel !== 'torres' ||
+        !historicoExp.at(-1)?.voltarFonteEssencias || !modal.classList.contains('aberto')) return;
+    e.preventDefault();
+    e.stopPropagation();
+    $('#exp-fechar')?.click();
+  });
   modal.addEventListener('click', (e) => {
     const t = e.target.closest('button'); if (!t) return; const d = t.dataset;
     if (painel === 'descanso' && d.refSom !== undefined && videoRefugio) {
@@ -2661,7 +2671,12 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       // Menus abertos a partir do Refúgio abrem SOBRE o Refúgio e, ao fechar, voltam ao Refúgio (nunca caem na Campanha)
       render();
       if (dest === 'mundo') { window.regiaoMundo?.abrir?.(); return; }
-      if (dest === 'mochila') { window.regiao1?.idleUI?.abrirMochila?.('domador'); return; }
+      if (dest === 'mochila') {
+        // O render do Refúgio já substituiu o botão que abriu a Mochila.
+        const seletor = t.matches('.ref-perfil') ? '.ref-perfil[data-desc-ir="mochila"]' : '.ref-dock[data-desc-ir="mochila"]';
+        window.regiao1?.idleUI?.abrirMochila?.('domador', { devolverFoco: () => modal.querySelector(seletor) });
+        return;
+      }
       if (dest === 'passe') { window.regiao1?.idleUI?.abrirTemporada?.(); return; }
       if (dest === 'codex') { window.regiao1?.idleUI?.abrirCodex?.(); return; }
       if (dest === 'atlas') { window.regiao1?.idleUI?.abrirAtlas?.(); return; }
@@ -2694,12 +2709,14 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       }
       if (dest === 'formacao') { abrirFormacao(); return; }
       if (PAINEIS[dest]) {
-        if (dest === 'torres' && painel === 'equipe' && fichaUid && t.closest('#ficha-onirico')) {
-          historicoExp.push({ painel, aba, fichaUid, voltarFonteEssencias: true });
-        }
+        const veioDasEssencias = dest === 'torres' && painel === 'equipe' && fichaUid && t.closest('#ficha-onirico');
+        if (veioDasEssencias) historicoExp.push({ painel, aba, fichaUid, voltarFonteEssencias: true });
         if (dest === 'reliquias') limparFiltrosBolsaReliquias(reliquiasUi, { abrirGeral:true });
         if (painel === 'descanso' && dest !== 'descanso') origemPainelExp = 'descanso';
-        painel = dest; aba = 0; fichaUid = null; selEq = null; verCapaInv = false; verSemanal = false; verChancesSemanal = false; verChancesPermanente = false; render(true); return;
+        painel = dest; aba = 0; fichaUid = null; selEq = null; verCapaInv = false; verSemanal = false; verChancesSemanal = false; verChancesPermanente = false;
+        render(true);
+        if (veioDasEssencias) $('#exp-fechar')?.focus({ preventScroll: true });
+        return;
       }
     }
     if (painel === 'oniricos' && (d.invResultadoUid || d.invResultadoVoltar)) {

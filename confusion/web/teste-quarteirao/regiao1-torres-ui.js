@@ -380,7 +380,9 @@ export function tratarCliqueTorres(d, { save, salvar, mostrarToast, render, tela
     abrirAvisoVagasTorres({ save, salvar, mostrarToast, render });
     return true;
   }
-  if (tratarCliqueTorreEstrelas(d, ctx)) return true;
+  const chaveEstrelas = d.tesTier ? 'tesTier' : d.tesAndar ? 'tesAndar' : null;
+  if (tratarCliqueTorreEstrelas(d, chaveEstrelas
+    ? { ...ctx, render: () => renderNavegacaoTorres(render, chaveEstrelas, d[chaveEstrelas]) } : ctx)) return true;
   if (d.torAutoFormar) {
     const [tipo, id, numero] = d.torAutoFormar.split(':');
     const andar = Number(numero);

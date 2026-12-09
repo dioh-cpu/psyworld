@@ -1,3 +1,4 @@
+import { instalarFocoMochila } from './regiao1-mochila-foco.js';
 import { AVATAR_PADRAO, imagemAtivaPerfil, srcIconePerfil, temFotoAprovada, usaFotoAprovada } from './regiao1-perfil-retrato.js';
 import { itensExclusivosChefeMochila } from './regiao1-mochila-chefes.js';
 import { acaoProximoOvoMochila, contextoRevelacaoOvoMochila, indiceOvoSelecionadoMochila } from './regiao1-mochila-ovo-fila.js';
@@ -869,6 +870,7 @@ export function criarControladorIdleUI(ctx) {
   // ---- Mochila, Atributos do Domador, Fragmentos, Chefes, Ovos & Itens por categoria ----
   const mochilaArte = (nome) => `../../../assets/confusion/interface/mochila-v2/${nome}.webp`;
   let mochilaCat = 'domador';
+  const antesDeAbrirMochila = instalarFocoMochila($('modal-mochila'));
   let selecaoOvoMochila = null;
   const abasOvos = {
     ovos: ['btn-mochila-ovos', 'mochila-lista-ovos'],
@@ -1402,7 +1404,8 @@ export function criarControladorIdleUI(ctx) {
 
   }
 
-  function abrirMochila(catInicial = null) {
+  function abrirMochila(catInicial = null, { devolverFoco } = {}) {
+    const focarAoAbrir = antesDeAbrirMochila(devolverFoco);
     if (typeof catInicial === 'string') mochilaCat = catInicial;
     const save = ctx.getSave();
     const idle = garantirEstadoIdle(save);
@@ -1512,6 +1515,7 @@ export function criarControladorIdleUI(ctx) {
 
     selecionarCatMochila(mochilaCat);
     abrir('modal-mochila');
+    focarAoAbrir();
   }
 
   function renderItensMochila(save) {
