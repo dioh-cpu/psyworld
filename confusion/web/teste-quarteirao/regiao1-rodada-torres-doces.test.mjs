@@ -75,11 +75,11 @@ test('A. Torres: todas com 100 andares, 10 diamantes fixo, doces 1..20, tickets 
   s.idle.campanhaMini = { capitulosConcluidos: { 4: true } };
   const i1 = iniciarAndarTorreElemental(s, 'chama', 1, { agoraMs: dia0 });
   assert.equal(i1.ok, true);
-  const c1 = concluirAndarTorreElemental(s, 'chama', 1, { venceu: true }, { agoraMs: dia0, rng: () => 0.99 });
+  const c1 = concluirAndarTorreElemental(s, 'chama', 1, { venceu: true }, { agoraMs: dia0, batalhaId: i1.batalhaId, rng: () => 0.99 });
   assert.equal(c1.premios.diamantes, 10);
   assert.equal(c1.premios.doces, 1);
 
-  const repSemTicket = iniciarAndarTorreElemental(s, 'chama', 1, { agoraMs: dia0 });
+  const repSemTicket = iniciarAndarTorreElemental(s, 'chama', 1, { agoraMs: dia0 + 1 });
   assert.equal(repSemTicket.ok, false);
   assert.equal(repSemTicket.precisaTicket, true);
 
@@ -90,9 +90,11 @@ test('A. Torres: todas com 100 andares, 10 diamantes fixo, doces 1..20, tickets 
   assert.equal(comp11.ok, false);
   assert.equal(comp11.limiteDiario, true);
 
-  const repComTicket = iniciarAndarTorreElemental(s, 'chama', 1, { agoraMs: dia0 });
+  const repComTicket = iniciarAndarTorreElemental(s, 'chama', 1, { agoraMs: dia0 + 1 });
   assert.equal(repComTicket.ok, true);
-  assert.equal(repComTicket.gastouTicket, true);
+  assert.equal(repComTicket.usaTicket, true);
+  assert.equal(saldoTicketTorre(s, 'chama'), 10);
+  assert.equal(concluirAndarTorreElemental(s, 'chama', 1, { venceu: true }, { agoraMs: dia0 + 1, batalhaId: repComTicket.batalhaId, rng: () => 0.99 }).ok, true);
   assert.equal(saldoTicketTorre(s, 'chama'), 9);
 
   // Marco de 10 andares dá 3 tickets do evento e 1 fragmento garantido na Torre Elemental

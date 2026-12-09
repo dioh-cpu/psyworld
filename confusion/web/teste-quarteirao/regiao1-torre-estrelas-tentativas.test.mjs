@@ -57,10 +57,12 @@ test('duas batalhas abertas com uma vaga restante não geram 11ª vitória nem r
   assert.equal(concluir(s, a).venceu, true);
   const gold = s.recompensas.gold;
   assert.equal(concluir(s, b).limiteDiario, true);
-  assert.equal(concluir(s, b, vencido, agora + DIA).jaPago, true);
+  assert.equal(concluir(s, b).limiteDiario, true);
   assert.equal(s.recompensas.gold, gold);
   assert.equal(restantes(s), 0);
   assert.equal(iniciarAndarTorreEstrelas(s, 1, 1, { agoraMs: agora }).ok, false);
+  assert.equal(concluir(s, b, vencido, agora + DIA).venceu, true);
+  assert.equal(concluir(s, b, vencido, agora + DIA).jaPago, true);
 });
 
 test('derrota real e fuga não concedem XP nem reduzem tentativas', () => {

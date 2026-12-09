@@ -1,6 +1,7 @@
 export const CACADOR_POR_PECAS = Object.freeze({
-  2: Object.freeze({ xpMult: 0.15, ouroMult: 0.15, desc: '+15% XP e ouro' }),
-  4: Object.freeze({ xpMult: 0.30, ouroMult: 0.30, dropRaroExtra: 0.10, desc: '+30% XP e ouro na Mini e +10% de chance relativa de drops raros elegíveis' }),
+  2: Object.freeze({ dropRaroExtra: 0.10, desc: '+10% de chance relativa de drop' }),
+  3: Object.freeze({ ouroMult: 0.30, desc: '+30% de ouro' }),
+  4: Object.freeze({ xpMult: 0.30, desc: '+30% de XP' }),
 });
 
 // Bônus de recompensa das relíquias equipadas; a média por integrante evita
@@ -32,12 +33,9 @@ export function bonusFarmReliquias(save, { incluirCacador = false } = {}) {
         if (k && Number.isFinite(s.valor) && s.valor > 0) total[k] += s.valor;
       }
     }
-    const bonus = CACADOR_POR_PECAS[cacador >= 4 ? 4 : cacador >= 2 ? 2 : 0];
-    if (bonus) {
-      total.ouro += bonus.ouroMult;
-      total.xp += bonus.xpMult;
-      total.dropRaroExtra += bonus.dropRaroExtra || 0;
-    }
+    if (cacador >= 2) total.dropRaroExtra += CACADOR_POR_PECAS[2].dropRaroExtra;
+    if (cacador >= 3) total.ouro += CACADOR_POR_PECAS[3].ouroMult;
+    if (cacador >= 4) total.xp += CACADOR_POR_PECAS[4].xpMult;
   }
   if (membros.length) for (const k of Object.keys(total)) total[k] /= membros.length;
   return total;

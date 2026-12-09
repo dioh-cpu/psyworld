@@ -90,7 +90,7 @@ test('N485: controles — vitória normal, repetição com ticket e derrota', ()
   torresDe(s).tickets.chama = 1;
   const i2 = iniciarAndarTorreElemental(s, 'chama', 1, { agoraMs: T0, batalhaId: 'te2' });
   assert.equal(i2.ok, true);
-  assert.equal(i2.gastouTicket, true);
+  assert.equal(i2.usaTicket, true);
   const c2 = concluirAndarTorreElemental(s, 'chama', 1, { venceu: true }, { batalhaId: 'te2', agoraMs: T0, rng: RNG });
   assert.equal(c2.premios.ouro, 100);
   assert.equal(c2.premios.diamantes, 0);
@@ -112,7 +112,7 @@ test('N486: throw no meio dos créditos não marca pago, não consome a diária 
   s.idle.hw = 'x';
   const i1 = iniciarAndarTorreUnica(s, 'ascensao', 1, { agoraMs: T0, batalhaId: 'tu1' });
   assert.equal(i1.ok, true);
-  assert.equal(i1.gastouTicket, false, '1ª tentativa do dia é grátis');
+  assert.equal(i1.usaTicket, false, '1ª tentativa do dia é grátis');
   assert.throws(
     () => concluirAndarTorreUnica(s, 'ascensao', 1, { venceu: true }, { agoraMs: T0, batalhaId: 'tu1', rng: RNG }),
     /Cannot create property 'tickets' on string/,
@@ -168,7 +168,7 @@ test('N486: controles — vitória normal, repetição com ticket, derrota prese
   torresDe(s).tickets.ascensao = 1;
   const i2 = iniciarAndarTorreUnica(s, 'ascensao', 1, { agoraMs: T0, batalhaId: 'tu2' });
   assert.equal(i2.ok, true);
-  assert.equal(i2.gastouTicket, true);
+  assert.equal(i2.usaTicket, true);
   const c2 = concluirAndarTorreUnica(s, 'ascensao', 1, { venceu: true }, { agoraMs: T0, batalhaId: 'tu2', rng: RNG });
   assert.equal(c2.premios.ouro, 485);
   assert.equal(c2.premios.diamantes, 0, 'sem diamantes de 1ª vez na repetição');

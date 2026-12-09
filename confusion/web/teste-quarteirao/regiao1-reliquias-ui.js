@@ -117,10 +117,9 @@ function fmtAttr(attr, val) {
   return `${rot} +${fmt(val * 100)}%`;
 }
 
-function descreverEfeitoConjunto(id, pecas, efeito) {
+function descreverEfeitoConjunto(id, efeito) {
   if (id === 'cacador') {
-    if (pecas === 4) return '+30% XP e ouro na Mini, antes da média da formação. O drop raro não está disponível na Mini.';
-    return '+15% XP e ouro na Mini, antes da média da formação.';
+    return `${efeito.desc} antes da média da formação.`;
   }
   return efeito.desc;
 }
@@ -137,9 +136,12 @@ function blocoConjuntosReliquias(save, uid, inventario, equipadas) {
   const linhas = Object.entries(quantidades).map(([id, quantidade]) => {
     const def = CONJUNTOS_RELIQUIAS[id], ativo = ativos.get(id);
     if (!def) return '';
-    const proximo = [2, 4].find(pecas => pecas > quantidade && def[`pecas${pecas}`]);
+    const proximo = [2, 3, 4].find(pecas => pecas > quantidade && def[`pecas${pecas}`]);
     const falta = proximo ? `<small>Faltam ${proximo - quantidade} peça(s) para o bônus de ${proximo}.</small>` : '';
-    const efetivo = ativo ? `<div data-rel-bonus-conjunto-ativo="${esc(id)}"><b>Ativo · ${ativo.pecas} peças</b>: ${esc(descreverEfeitoConjunto(id, ativo.pecas, ativo.bonus))}</div>` : '';
+    const bonusAtivo = id === 'cacador'
+      ? [2, 3, 4].filter(pecas => pecas <= quantidade).map(pecas => def[`pecas${pecas}`].desc).join(' · ')
+      : ativo?.bonus.desc;
+    const efetivo = ativo ? `<div data-rel-bonus-conjunto-ativo="${esc(id)}"><b>Ativo · ${ativo.pecas} peças</b>: ${esc(descreverEfeitoConjunto(id, { desc: bonusAtivo }))}</div>` : '';
     return `<li><b>${esc(def.nome)}</b> · ${quantidade} ${quantidade === 1 ? 'peça equipada' : 'peças equipadas'}${efetivo}${falta ? `<div>${falta}</div>` : ''}</li>`;
   }).join('');
   return `<div class="rel-conjuntos" aria-label="Conjuntos do Onírico selecionado"><h4>Conjuntos equipados</h4>
@@ -339,9 +341,9 @@ export function renderizarPainelReliquias(save, aba, st, { tutorialHtml = '', ar
     ${filtrando ? '<button type="button" class="btn-sec" data-rel-limpar-filtros="1">Limpar filtros</button>' : ''}</div>`;
   const listaHtml = visiveis.map((it) => {
     const defConjunto = CONJUNTOS_RELIQUIAS[it.conjunto];
-    const efeitosConjunto = [[2, defConjunto?.pecas2], [4, defConjunto?.pecas4]]
+    const efeitosConjunto = [[2, defConjunto?.pecas2], [3, defConjunto?.pecas3], [4, defConjunto?.pecas4]]
       .filter(([, e]) => e)
-      .map(([pecas, efeito]) => `<div><b>${pecas} peças:</b> ${esc(descreverEfeitoConjunto(it.conjunto, pecas, efeito))}</div>`).join('');
+      .map(([pecas, efeito]) => `<div><b>${pecas} peças:</b> ${esc(descreverEfeitoConjunto(it.conjunto, efeito))}</div>`).join('');
     const donoUid = equipadasPorId.get(it.id) || null;
     const equipadaNoAtual = Boolean(membro && donoUid === membro.uid);
     const podeEq = Boolean(membro && elsMembro.includes(it.elemento) && !equipadaNoAtual);

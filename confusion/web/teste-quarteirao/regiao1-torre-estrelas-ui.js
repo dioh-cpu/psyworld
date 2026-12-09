@@ -347,6 +347,7 @@ export function tratarCliqueTorreEstrelas(d, { save, salvar, mostrarToast, rende
         if (resumo?.motivoFim === 'fuga') { render(); return; }
         const antesXp = capturarXpDaBatalha(save, aliados);
         const res = concluirAndarTorreEstrelas(save, tier, andarNum, resumo || { venceu: Boolean(venceu) }, { batalhaId: ini.batalhaId });
+        if (!res.ok) { mostrarToast(res.motivo); render(); return; }
         const xpParticipantes = medirXpDaBatalha(save, antesXp);
         salvar();
         if (res.venceu) st.tesAndar = Math.min(TORRE_ESTRELAS_CFG.andares, andarNum + 1);
@@ -357,7 +358,7 @@ export function tratarCliqueTorreEstrelas(d, { save, salvar, mostrarToast, rende
           subtitulo: res.venceu ? (p.fragmentosMiticos ? `✦ +1 Fragmento Mítico T${tier}!` : 'Sem Fragmento Mítico desta vez.') : ini.torre.nome,
           venceu: Boolean(res.venceu),
           save,
-          premios: { ouro: p.ouro || 0, xpFormacao: p.xpFormacao || 0, ovosBrilhantes: p.ovosBrilhantes },
+          premios: { ouro: p.ouro || 0, xpFormacao: p.xpFormacao || 0, xpPasse: p.xpPasse, ovosBrilhantes: p.ovosBrilhantes },
           resumo: resumo || { venceu: Boolean(venceu) },
           xpParticipantes,
           podeProxima: Boolean(res.venceu && andarNum < TORRE_ESTRELAS_CFG.andares && tentativasRestantesTorreEstrelas(save, tier) > 0),

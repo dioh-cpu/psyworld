@@ -73,6 +73,16 @@ function renderizarFeriados(save) {
   </section>`;
 }
 
+function podeLutarElemental(save, torreId, andar) {
+  return andarTorreElementalDesbloqueado(save, torreId, andar)
+    && (!save.idle?.torres?.elementais?.[torreId]?.pagas?.[String(andar)] || saldoTicketTorre(save, torreId) > 0);
+}
+
+function podeLutarUnica(save, torreId, andar) {
+  return andarTorreUnicaDesbloqueado(save, torreId, andar)
+    && (podeFazerTorreUnicaHoje(save, torreId, andar) || saldoTicketTorre(save, torreId) > 0);
+}
+
 export function renderizarPainelTorres(save, aba, st) {
   instalarCssTorres();
   if (aba === 2) return renderTorreEstrelas(save, st);
@@ -171,7 +181,7 @@ export function renderizarPainelTorres(save, aba, st) {
         <div class="torre-acoes" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
           <button class="btn-sec" data-tor-treino="${esc(torre.id)}:${andarSel}" ${andarSel <= maior && treinos > 0 ? '' : 'disabled'} title="Custo: Grátis · Recompensa: Essência do elemento · Limite: ${treinos}/${TORRES_CFG.treinosDiariosMax} hoje">💠 Treino (Essência · Grátis · ${treinos}/${TORRES_CFG.treinosDiariosMax}/dia)</button>
           ${botaoAutoFormar('el', torre.id, andarSel)}
-        <button class="btn-pri" data-tor-lutar-el="${esc(torre.id)}:${andarSel}" ${desbl ? '' : 'disabled'}>⚔️ Lutar Andar ${andarSel}</button>
+        <button class="btn-pri" data-tor-lutar-el="${esc(torre.id)}:${andarSel}" ${podeLutarElemental(save, torre.id, andarSel) ? '' : 'disabled'}>⚔️ Lutar Andar ${andarSel}</button>
         <button class="btn-sec" data-tor-comprar-ticket="el:${esc(torre.id)}" ${diamantes >= TORRES_CFG.precoTicketDiamantes ? '' : 'disabled'} title="Comprar 1 Ticket desta torre · Limite: ${TORRES_CFG.ticketsDiariosLimite}/dia">🎟️ Comprar Ticket · ${TORRES_CFG.precoTicketDiamantes}💎 (saldo: ${tickets})</button>
         </div>
       </div>
@@ -400,6 +410,7 @@ export function tratarCliqueTorres(d, { save, salvar, mostrarToast, render, tela
       ritmo: 420,
       save,
       regiao: 1,
+      resultadoDireto: true,
       onFim: (venceu, _f, _m, resumo) => {
         const antesXp = capturarXpDaBatalha(save, aliados);
         const res = concluirAndarTorreElemental(save, tid, andarNum, resumo || { venceu: Boolean(venceu) }, { batalhaId: ini.batalhaId });
@@ -417,14 +428,14 @@ export function tratarCliqueTorres(d, { save, salvar, mostrarToast, render, tela
           premios: res.premios,
           resumo: resumo || { venceu: Boolean(venceu) },
           xpParticipantes,
-          podeProxima: Boolean(res.venceu && andarNum < TORRES_CFG.maxAndaresElemental),
+          podeProxima: Boolean(res.venceu && podeLutarElemental(save, tid, andarNum + 1)),
           rotuloProxima: `Andar ${andarNum + 1} →`,
           onProxima: () => {
             st.andarEl = andarNum + 1;
             render();
             tratarCliqueTorres({ torLutarEl: `${tid}:${andarNum + 1}` }, { save, salvar, mostrarToast, render, tela, batalhaBloqueando, aliadosDoSave, st });
           },
-          podeRepetir: true,
+          podeRepetir: podeLutarElemental(save, tid, andarNum),
           onRepetir: () => tratarCliqueTorres({ torLutarEl: `${tid}:${andarNum}` }, { save, salvar, mostrarToast, render, tela, batalhaBloqueando, aliadosDoSave, st }),
           rotuloVoltar: '🗼 Voltar às Torres',
         });
@@ -450,6 +461,7 @@ export function tratarCliqueTorres(d, { save, salvar, mostrarToast, render, tela
       ritmo: 420,
       save,
       regiao: 2,
+      resultadoDireto: true,
       onFim: (venceu, _f, _m, resumo) => {
         const antesXp = capturarXpDaBatalha(save, aliados);
         const res = concluirAndarTorreUnica(save, tid, andarNum, resumo || { venceu: Boolean(venceu) }, { batalhaId: ini.batalhaId });
@@ -463,20 +475,20 @@ export function tratarCliqueTorres(d, { save, salvar, mostrarToast, render, tela
           titulo: res.venceu ? `🏆 ${ini.torre.nome} · Andar ${andarNum}` : `💀 Derrota no Andar ${andarNum}`,
           // (N215) Vitória já paga não some em silêncio: mostra a tela com o
           // aviso, igual à Elemental (N214).
-          subtitulo: res.jaPago ? (res.venceu ? 'Vitória já registrada — sem prêmios.' : 'Resultado já registrado — sem prêmios.') : (res.venceu ? (ini.gastouTicket ? 'Repetição com Ticket concluída' : 'Vitória gratuita do dia concluída') : ini.torre.nome),
+          subtitulo: res.jaPago ? (res.venceu ? 'Vitória já registrada — sem prêmios.' : 'Resultado já registrado — sem prêmios.') : (res.venceu ? (ini.usaTicket ? 'Repetição com Ticket concluída' : 'Vitória gratuita do dia concluída') : ini.torre.nome),
           venceu: Boolean(res.venceu),
           save,
           premios: res.premios,
           resumo: resumo || { venceu: Boolean(venceu) },
           xpParticipantes,
-          podeProxima: Boolean(res.venceu && andarNum < TORRES_CFG.maxAndaresUnica && podeFazerTorreUnicaHoje(save, tid, andarNum + 1)),
+          podeProxima: Boolean(res.venceu && podeLutarUnica(save, tid, andarNum + 1)),
           rotuloProxima: `Andar ${andarNum + 1} →`,
           onProxima: () => {
             st.andarUn = andarNum + 1;
             render();
             tratarCliqueTorres({ torLutarUn: `${tid}:${andarNum + 1}` }, { save, salvar, mostrarToast, render, tela, batalhaBloqueando, aliadosDoSave, st });
           },
-          podeRepetir: !res.venceu && podeFazerTorreUnicaHoje(save, tid, andarNum),
+          podeRepetir: podeLutarUnica(save, tid, andarNum),
           onRepetir: () => tratarCliqueTorres({ torLutarUn: `${tid}:${andarNum}` }, { save, salvar, mostrarToast, render, tela, batalhaBloqueando, aliadosDoSave, st }),
           rotuloVoltar: '⚔️ Voltar às Torres',
         });

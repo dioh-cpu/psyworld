@@ -106,6 +106,7 @@ export const CONJUNTOS_RELIQUIAS = {
     nome: 'Caçador',
     todosCalaboucos: true,
     pecas2: CACADOR_POR_PECAS[2],
+    pecas3: CACADOR_POR_PECAS[3],
     pecas4: CACADOR_POR_PECAS[4],
   },
   sanguessuga: {
@@ -507,6 +508,7 @@ export function conjuntosAtivosDoOnirico(save, uid) {
     const def = CONJUNTOS_RELIQUIAS[cid];
     if (!def) continue;
     if (qtd >= 4 && def.pecas4) ativos.push({ conjunto: cid, pecas: 4, bonus: def.pecas4 });
+    else if (qtd >= 3 && def.pecas3) ativos.push({ conjunto: cid, pecas: 3, bonus: def.pecas3 });
     else if (qtd >= 3 && def.pecas3) ativos.push({ conjunto: cid, pecas: 3, bonus: def.pecas3 });
     else if (qtd >= 2 && def.pecas2) ativos.push({ conjunto: cid, pecas: 2, bonus: def.pecas2 });
   }
