@@ -1,5 +1,7 @@
 // Chances fixas para ovos de Oníricos obtidos em combate.
 import { NEBULIMPERATRIZ, NEBULIMPERATRIZ_TIER } from './regiao1-banner-semanal-nebulimperatriz-dados.js';
+import { linhaDaEspecie, faseDaEspecie } from '../species.js';
+import { LINHAGENS_HW } from './regiao1-halloween-dados.js';
 
 export const ORIGEM_OVO_SEMANAL = 'banner-semanal-nebulimperatriz';
 export const ORIGEM_OVO_BRILHANTE_SEMANAL = 'banner-semanal-nebulimperatriz-shiny';
@@ -7,9 +9,33 @@ export const ehOvoImperatrizSemanal = (ovo) => ovo?.especie === NEBULIMPERATRIZ
   && (ovo.origem === ORIGEM_OVO_SEMANAL || ovo.origem === ORIGEM_OVO_BRILHANTE_SEMANAL);
 export const ehOvoBrilhanteSemanal = (ovo) => ovo?.origem === ORIGEM_OVO_BRILHANTE_SEMANAL && ovo.shiny === true;
 
+// N71 — tier canônico da espécie (ver log fix-lote-ovos-n48-n71-n101-n452-n23.md).
+// NÃO usa o poolBanner nem o hash de raridade do gacha: só dados explícitos do
+// jogo e a decisão do João (linhas iniciais: intermediária T4, final T5).
+// Precedência: T5 do Passe > Penumbrio (4, time inicial) > linhagem de
+// Halloween > fase da linhagem > 1 (mínimo do jogo; o fallback 2 não tinha base).
+const ESPECIES_T5_PASSE = new Set(['Tiranox', 'Vaelith', 'Solarin', 'Ignavor']); // PASSE_CFG.temas[].especieT5
+const TIER_HW = new Map(LINHAGENS_HW.map((l) => [l.especie, l.tier]));
+export function tierDaEspecie(especie) {
+  if (typeof especie !== 'string' || !especie) return 1;
+  if (ESPECIES_T5_PASSE.has(especie)) return 5;
+  if (especie === 'Penumbrio') return 4; // time inicial padrão (regiao1-idle.js)
+  if (TIER_HW.has(especie)) return TIER_HW.get(especie);
+  const linha = linhaDaEspecie(especie);
+  if (!linha) return 1;
+  const fase = faseDaEspecie(especie);
+  const dosReinos = linha.reino !== undefined; // LINHAS_REINOS tem `reino`; LINHAS não
+  if (fase === 'inicial') return 1;
+  if (fase === 'atual') return dosReinos ? 3 : 4;
+  if (fase === 'evolucao') return dosReinos ? 4 : 5;
+  return 1;
+}
+
 // A origem também reconstitui o T6 dos ovos já guardados antes da correção.
 export const tierDoOvo = (ovo) => ehOvoImperatrizSemanal(ovo) ? NEBULIMPERATRIZ_TIER
-  : Math.max(1, Math.min(5, Math.floor(Number(ovo?.tier) || 2)));
+  : (Number.isFinite(Number(ovo?.tier)) && Number(ovo.tier) >= 1 && Number(ovo.tier) <= 6
+    ? Math.floor(Number(ovo.tier))
+    : tierDaEspecie(ovo?.especie));
 
 export const OVOS_DROP_CFG = Object.freeze({
   autoIdle: 0.01,

@@ -95,10 +95,21 @@ export function incubarOvo(save, idx = 0, agoraMs = Date.now(), rng = Math.rando
 // Choca todos os ovos cujo tempo acabou. Devolve a lista de resultados (mesmo formato de chocarOvo).
 export function chocarProntos(save, agoraMs = Date.now(), rng = Math.random, cfg = INCUBADORA_CFG) {
   const inc = incubadoraDe(save, cfg);
-  const prontos = inc.chocando.filter((x) => agoraMs >= x.fim);
-  inc.chocando = inc.chocando.filter((x) => agoraMs < x.fim);
-  const resultados = prontos.sort((a,b) => a.fim - b.fim).map((x) => registrarNascimento(inc, chocarOvo(save, x.ovo, rng), x.fim));
-  const qtd = resultados.filter(r => r.ok).length;
+  const prontos = inc.chocando.filter((x) => agoraMs >= x.fim).sort((a, b) => a.fim - b.fim);
+  const restantes = inc.chocando.filter((x) => agoraMs < x.fim);
+  const resultados = [];
+  // N452 — cada ovo só sai de `chocando` depois da sua eclosão retornar: se
+  // uma eclosão lançar, ela volta para a fila (ainda pronta) e as demais seguem.
+  for (const x of prontos) {
+    try {
+      resultados.push(registrarNascimento(inc, chocarOvo(save, x.ovo, rng), x.fim));
+    } catch (e) {
+      restantes.push(x);
+      resultados.push({ ok: false, ovo: x.ovo, motivo: e?.message || String(e) });
+    }
+  }
+  inc.chocando = restantes;
+  const qtd = resultados.filter((r) => r.ok).length;
   if (qtd) avancarDiaria(garantirEstadoIdle(save, agoraMs), 'nascimento', qtd);
   return resultados;
 }

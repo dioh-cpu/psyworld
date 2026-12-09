@@ -24,7 +24,7 @@ test('mutação e Shiny: chances por origem e efeitos (+20% mutação, +30% HP/A
   assert.deepEqual(rolarMutacao('fusaoRepetida', seq(0.25, 0.005)), { mutacao: null, shiny: true });
   assert.deepEqual(rolarMutacao('reproducao', seq(0.09, 0.9)), { mutacao: 'bencao', shiny: false });
   assert.deepEqual(rolarMutacao('reproducao', seq(0.5, 0.0005)), { mutacao: null, shiny: true });
-  assert.deepEqual(rolarMutacao('ovo', seq(0.07, 0.0001)), { mutacao: null, shiny: false });
+  assert.deepEqual(rolarMutacao('ovo', seq(0.07, 0.0001)), { mutacao: null, shiny: true }); // N48 — 'ovo' tem chance de shiny de 1%: 0,0001 < 0,01 sorteia shiny (antes, sem entrada em chancesShiny, era sempre false)
   assert.deepEqual(efeitosMutacao({ mutacao: 'corrupcao' }), { hp: 0, atk: 0.2, def: 0, vel: 0.2, cura: 0 });
   assert.deepEqual(efeitosMutacao({ mutacao: 'bencao', shiny: true }), { hp: 0.5, atk: 0.3, def: 0.3, vel: 0, cura: 0.2 });
   assert.deepEqual(efeitosMutacao({ shiny: true }), { hp: 0.3, atk: 0.3, def: 0.3, vel: 0, cura: 0 });
