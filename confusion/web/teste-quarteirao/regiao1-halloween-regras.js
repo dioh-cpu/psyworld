@@ -24,9 +24,22 @@ export function halloweenCapitulo8Concluido(save) {
 // Saves anteriores: nomes provisórios viram os definitivos; preserva estrelas/tier e garante id estável (para Equipes)
 export function migrarHW(save) {
   let mudou = false, n = 0;
-  for (const m of save.idle?.equipe || []) { if (RENOMEAR_HW[m.especie]) { m.especie = RENOMEAR_HW[m.especie]; mudou = true; } }
-  const usados = new Set((save.idle?.equipe || []).map((m) => m.uid).filter(Boolean));
-  for (const m of save.idle?.equipe || []) if (!m.uid) { while (usados.has(`o${n}`)) n++; m.uid = `o${n}`; usados.add(m.uid); mudou = true; }
+  const membros = [save.idle?.equipe, save.idle?.banco]
+    .flatMap(lista => Array.isArray(lista) ? lista : [])
+    .filter(m => m && typeof m === 'object' && !Array.isArray(m));
+  const usados = new Set(membros.map(m => m.uid).filter(Boolean));
+  for (const m of membros) {
+    if (Object.hasOwn(RENOMEAR_HW, m.especie)) {
+      m.especie = RENOMEAR_HW[m.especie];
+      mudou = true;
+    }
+    if (!m.uid) {
+      while (usados.has(`o${n}`)) n++;
+      m.uid = `o${n}`;
+      usados.add(m.uid);
+      mudou = true;
+    }
+  }
   if (migrarOvosLojaHW(save)) mudou = true;
   if (migrarProgressaoOniricos(save)) mudou = true;
   return mudou;
@@ -116,6 +129,16 @@ export const proximosMarcos = (n) => {
   };
   return { ate10: ate(10, 50), ate50: ate(50), ateT5 };
 };
+function registrarOniricoInvocadoNaDiaria(idle) {
+  const itens = idle.diarias?.itens;
+  if (!Array.isArray(itens)) return;
+  for (const m of itens) {
+    if (m?.tipo !== 'invocacao' || m.resgatada) continue;
+    const meta = Number(m.meta);
+    if (Number.isFinite(meta) && meta > 0) m.progresso = Math.min(meta, (Number(m.progresso) || 0) + 1);
+  }
+}
+
 export function invocarHW(save, quantos = 1, rng = Math.random, ed = EDICAO, rngOrbe) {
   if (!halloweenCapitulo8Concluido(save)) return { ok: false, bloqueado: true, motivo: AVISO_BANNER_HALLOWEEN };
   const h = hwDe(save);
@@ -137,6 +160,7 @@ export function invocarHW(save, quantos = 1, rng = Math.random, ed = EDICAO, rng
       const shiny6 = sortearShiny('banner', rng);
       if (shiny6) novo6.shiny = true;
       (save.idle.equipe ||= []).push(novo6);
+      registrarOniricoInvocadoNaDiaria(save.idle);
       resultados.push({ pos, tier, estrelas: estrelas6, garantia, especie: NEBULIMPERATRIZ, uid: novo6.uid, shiny: shiny6 });
       continue;
     }
@@ -147,6 +171,7 @@ export function invocarHW(save, quantos = 1, rng = Math.random, ed = EDICAO, rng
     const shiny = sortearShiny('banner', rng);
     if (shiny) novo.shiny = true;
     (save.idle.equipe ||= []).push(novo);
+    registrarOniricoInvocadoNaDiaria(save.idle);
     resultados.push({ pos, tier, estrelas, garantia, especie: lin.especie, uid: novo.uid, shiny });
   }
   h.historico.push(...resultados.map((r) => `${r.pos}: T${r.tier}${r.garantia ? ` (garantia ${r.garantia})` : ''}${r.shiny ? ' ✨ shiny' : ''}`)); if (h.historico.length > 60) h.historico = h.historico.slice(-60);
@@ -339,7 +364,12 @@ export const proximaRecompensa = (save, dif) => { const h = hwDe(save); const m 
 export const saldoTicketRapidaHalloween = (save) =>
   Math.max(0, Math.floor(Number(save?.idle?.hw?.torre?.tickets) || 0));
 
+const avisoTorreCapitulo8 = () => ({
+  ok: false, motivo: 'Conclua o capítulo 8 da Campanha Mini para liberar a Torre de Halloween.',
+});
+
 export function iniciarAndarHW(save, dif, n) {
+  if (!halloweenCapitulo8Concluido(save)) return avisoTorreCapitulo8();
   const t = hwDe(save).torre;
   if (!Number.isInteger(dif) || dif < 1 || dif > TORRE.dificuldades.length || dif > t.liberada) {
     return { ok: false, motivo: 'Dificuldade bloqueada.' };
@@ -371,7 +401,7 @@ export const xpTorreComBuff = (save, nivel, venceu = true, agora = Date.now()) =
   venceu ? Math.round(xpAndarHalloween(nivel, true) * (1 + bonusBuff(save, 'xp', agora) / 100)) : 0;
 
 export function batalhaRapidaHalloween(save, dif, n, { rng = Math.random, agora = new Date(), acaoId = null } = {}) {
-  if (!halloweenCapitulo8Concluido(save)) return { ok: false, motivo: 'Conclua o capítulo 8 da Campanha Mini para liberar a Torre de Halloween.' };
+  if (!halloweenCapitulo8Concluido(save)) return avisoTorreCapitulo8();
   if (!eventoAtivo(agora)) return { ok: false, motivo: 'A Torre de Halloween não está em uma edição ativa.' };
   const ini = iniciarAndarHW(save, dif, n);
   if (!ini.ok) return ini;
@@ -398,6 +428,7 @@ export function batalhaRapidaHalloween(save, dif, n, { rng = Math.random, agora 
 }
 // Vitória: registra o andar e paga o marco junto, uma única vez (mesmo recarregando ou repetindo o andar)
 export function vencerAndar(save, dif, n, rng = Math.random, agora = new Date(), { somenteRepeticao = false } = {}) {
+  if (!halloweenCapitulo8Concluido(save)) return avisoTorreCapitulo8();
   const h = hwDe(save), t = h.torre;
   if (dif > t.liberada) return { ok: false, motivo: 'Dificuldade bloqueada.' };
   if (n > (t.maior[dif] || 0) + 1) return { ok: false, motivo: 'Vença o andar anterior primeiro.' };

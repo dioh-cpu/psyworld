@@ -388,12 +388,20 @@ export function iniciarHalloween({ getSave, salvar, mostrarToast, abrirModal, fe
         resultadoLiquidado = true;
         if (resumo?.motivoFim === 'fuga') { emTorre = null; abrir(2); return; }
         if (!venceu) { emTorre = null; mostrarToast(`Derrota no andar ${n}. Fortaleça a equipe e tente de novo.`, 3200); salvar(); abrir(2); return; }
-        // Só a vitória concede XP à equipe em campo (N91: com o buff de XP ativo).
-        const xp = H.xpTorreComBuff(save(), a.nivel); for (const { m } of membrosFormacao(save().idle)) aplicarXp(m, xp);
         const atual = save(), agora = new Date();
         const { resultado: r, xpPasse } = medirLiquidacaoPasseHalloween(atual, () => H.vencerAndar(atual, d, n, Math.random, agora), agora);
-        let doces = 0; for (let k = 0; k < a.inimigos.length; k++) doces += H.talvezDoce(save(), 'abate');
-        if (r.ok) premiarOvosBrilhantesDaVitoria(save(), resumo, r, { batalhaId });
+        if (!r.ok) {
+          emTorre = null;
+          mostrarToast(r.motivo || 'Não foi possível registrar a vitória.', 3200);
+          abrir(2);
+          return;
+        }
+        // Só a vitória registrada concede XP à equipe em campo (N91: com buff).
+        const xp = H.xpTorreComBuff(atual, a.nivel, true, agora);
+        for (const { m } of membrosFormacao(atual.idle)) aplicarXp(m, xp);
+        let doces = 0;
+        for (let k = 0; k < a.inimigos.length; k++) doces += H.talvezDoce(atual, 'abate', Math.random, agora);
+        premiarOvosBrilhantesDaVitoria(atual, resumo, r, { batalhaId });
         salvar();
         const msg = [`Andar ${n} vencido!`, r.tickets ? `+${r.tickets} 🎫` : '', r.diamantes ? `+${r.diamantes} diamantes` : '', xpPasse ? `+${xpPasse} XP do Passe` : '', r.doce + doces ? `+${r.doce + doces} 🍬` : '', r.pocao ? `+1 ${POCOES[r.pocao].nome}` : '', r.liberou ? `Dificuldade ${r.liberou} liberada!` : '', ...(r.ovosBrilhantes || []).map(especie => `Ovo Shiny de ${especie}`)].filter(Boolean).join(' · ');
         mostrarToast(msg, 3800);

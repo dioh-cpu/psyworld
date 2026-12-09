@@ -4,6 +4,7 @@ import { reconciliarCapitulosMini } from './regiao1-mini-capitulos.js';
 // Estado jogável, quests, rede de teleportes, progressão do trem e persistência da Região 1.
 // Código puro (sem DOM/Three.js) para permitir testes automatizados determinísticos.
 
+import { sanitizarProgressoHunts } from './regiao1-hunt-progresso.js';
 import { sanitizarRecibosBauMini } from './regiao1-bau-recibo.js';
 
 export const SAVE_KEY_REGIAO1 = 'psyworld_regiao1_save_v1';
@@ -887,17 +888,19 @@ export function sanitizarIdleProgressao(idle) {
     out.essencias = ess;
   }
 
+  const progressoHunts = sanitizarProgressoHunts(idle.progressoHunts, idle.campanhaMini?.fases);
+  if (Object.keys(progressoHunts).length) out.progressoHunts = progressoHunts;
   if (isObj(idle.campanhaMini)) {
     const cm = idle.campanhaMini;
     const fases = {};
     if (cm.fases && typeof cm.fases === 'object') {
-      for (const [k, v] of Object.entries(cm.fases).slice(0, 512)) {
+      for (const [k, v] of Object.entries(cm.fases).filter(([id]) => !id.startsWith('hunt:')).slice(0, 512)) {
         if (v && typeof v === 'object') {
           fases[String(k).slice(0, 32)] = {
             vencida: Boolean(v.vencida),
             estrelas: Math.max(0, Math.min(3, Math.floor(Number(v.estrelas) || 0))),
             concluidas: Math.max(0, Math.floor(Number(v.concluidas) || 0)),
-            ...(/^(?:([1-9]|1[0-2])-escondida|hunt:([1-9]|1[0-2])-\d{1,2}:[a-z]+)$/.test(k) ? Object.fromEntries(
+            ...(/^([1-9]|1[0-2])-escondida$/.test(k) ? Object.fromEntries(
               ['checkpointEndless', 'recordeEndlessOnda'].filter(c => Number.isSafeInteger(v[c]) && v[c] >= 0).map(c => [c, v[c]]),
             ) : {}),
           };

@@ -33,6 +33,18 @@ test('capítulo 8 da Mini libera só o acesso da Torre, inclusive no save com vi
   assert.equal(H.halloweenCapitulo8Concluido(s), true);
   assert.deepEqual(s.idle.hw, antes.idle.hw);
 });
+test('N291: a entrada manual só libera a Torre após capítulo 8, inclusive pelo registro legado', () => {
+  const s = novo();
+  s.idle.campanhaMini = { capitulosConcluidos: { 7: true } };
+  const antes = structuredClone(s);
+  const entrada = H.iniciarAndarHW(s, 1, 1);
+  assert.equal(entrada.ok, false);
+  assert.match(entrada.motivo, /capítulo 8 da Campanha Mini/);
+  assert.deepEqual(s, antes);
+  s.idle.campanhaMini.fases = { '8-20': { vencida: true } };
+  assert.equal(H.iniciarAndarHW(s, 1, 1).ok, true);
+  assert.equal(H.vencerAndar(s, 1, 1, () => 0.99, new Date('2026-11-01T12:00:00Z')).ok, true);
+});
 test('Banner bloqueado não altera tickets, histórico, garantias ou diamantes nem pede confirmação', () => {
   const s = novo();
   delete s.idle.campanhaMini;
@@ -337,7 +349,15 @@ test('N91: vitória manual da Torre usa o XP com buff (fonte)', async () => {
   const { dirname, resolve } = await import('node:path');
   const { fileURLToPath } = await import('node:url');
   const src = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), 'regiao1-halloween.js'), 'utf8');
-  assert.match(src, /const xp = H\.xpTorreComBuff\(save\(\), a\.nivel\);/);
+  assert.match(src, /const xp = H\.xpTorreComBuff\(atual, a\.nivel, true, agora\);/);
+  const manual = src.slice(src.indexOf('      onFim: (venceu, _frac, mini, resumo)'), src.indexOf('  // Revelação animada'));
+  const liquidar = manual.indexOf('H.vencerAndar(');
+  const validar = manual.slice(liquidar).match(/if \(!r\.ok\) \{[^}]+return;\s+\}/);
+  assert.ok(liquidar >= 0 && validar, 'recusa termina antes dos prêmios complementares');
+  const fimGuarda = liquidar + validar.index + validar[0].length;
+  for (const efeito of ['aplicarXp(', 'H.talvezDoce(', 'premiarOvosBrilhantesDaVitoria(', 'proximoAndarAutomatico(']) {
+    assert.ok(manual.indexOf(efeito) > fimGuarda, `${efeito} depende da conclusão aceita`);
+  }
 });
 
 // N451: invocarHW com contador string não lança nem perde tickets (repro sem loader).
@@ -381,4 +401,17 @@ test('N230/N238: resumo da Torre mede o XP realmente pago pelo Passe e preserva 
   assert.equal(rapida.resultado.ok, true, rapida.resultado.motivo);
   assert.equal(rapida.resultado.premios.diamantes, 0);
   assert.ok(rapida.xpPasse > 0);
+});
+
+test('N379: a diária do Halloween progride apenas pelos Oníricos entregues', () => {
+  const s = novo();
+  s.idle.diarias = { itens:[null, { tipo:'invocacao', meta:1, progresso:0 },
+    { tipo:'invocacao', meta:20, progresso:1 }, { tipo:'invocacao', meta:100, progresso:1, resgatada:true }] };
+  const prog = () => s.idle.diarias.itens.slice(1).map(m => m.progresso);
+  assert.equal(H.invocarHW(s, 1, () => .99, EDICAO, () => .99).ok, false);
+  assert.deepEqual(prog(), [0,1,1]);
+  H.hwDe(s).tickets = 11;
+  assert.equal(H.invocarHW(s, 1, () => .99, EDICAO, () => .99).resultados.length, 1);
+  assert.equal(H.invocarHW(s, 10, () => .99, EDICAO, () => .99).resultados.length, 10);
+  assert.deepEqual(prog(), [1,12,1]);
 });

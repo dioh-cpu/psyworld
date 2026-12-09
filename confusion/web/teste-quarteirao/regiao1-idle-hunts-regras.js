@@ -4,13 +4,13 @@
 // - Usa ondas infinitas sem a progressão de dificuldade da Endless.
 
 import { NOME_ELEMENTO } from '../core.js';
+import { capituloChaveHunt, combinarProgressoHunt } from './regiao1-hunt-progresso.js';
 import {
   CAPITULOS_CAMPANHA_MINI,
   caminhoPanoramaCapitulo,
   concederDropsRepeticaoMini,
   faseDesbloqueada,
-  progressoEndlessMini,
-  registrarOndaEndlessMini,
+  ONDAS_POR_CHECKPOINT_MINI,
   statusCapitulo,
 } from './regiao1-campanha-mini-regras.js';
 
@@ -166,11 +166,23 @@ export function gerarOndaHuntIdle(huntOuId, numero) {
 }
 
 export function progressoHuntIdle(save, huntId) {
-  return progressoEndlessMini(save, huntId, { permitirHunt: true });
+  const cap = capituloChaveHunt(huntId);
+  if (!cap || !Object.hasOwn(HUNTS_IDLE_POR_ID, huntId)) return { checkpoint: 0, recorde: 0, inicio: 1 };
+  const { checkpointEndless: checkpoint, recordeEndlessOnda: recorde } = combinarProgressoHunt(
+    save?.idle?.progressoHunts?.[cap]?.[huntId], save?.idle?.campanhaMini?.fases?.[huntId], ONDAS_POR_CHECKPOINT_MINI,
+  );
+  return { checkpoint, recorde, inicio: checkpoint + 1 };
 }
 
 export function registrarOndaHuntIdle(save, huntId, onda, { fim = false } = {}) {
-  return registrarOndaEndlessMini(save, huntId, onda, { fim, permitirHunt: true });
+  const cap = capituloChaveHunt(huntId);
+  if (!cap || !Object.hasOwn(HUNTS_IDLE_POR_ID, huntId) || !Number.isSafeInteger(onda) || onda < 1) return false;
+  const prog = progressoHuntIdle(save, huntId);
+  const checkpoint = onda % ONDAS_POR_CHECKPOINT_MINI === 0 ? Math.max(onda, prog.checkpoint) : prog.checkpoint;
+  if (checkpoint === prog.checkpoint && (!fim || onda <= prog.recorde)) return false;
+  const todos = ((save.idle ||= {}).progressoHunts ||= {});
+  (todos[cap] ||= {})[huntId] = { checkpointEndless: checkpoint, recordeEndlessOnda: Math.max(onda, prog.recorde) };
+  return true;
 }
 
 // Reaproveita exatamente o mesmo drop e as mesmas chances da Campanha Mini.

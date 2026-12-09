@@ -376,10 +376,10 @@ export function tratarCliqueTorreEstrelas(d, { save, salvar, mostrarToast, rende
         const p = res.premios || {};
         mostrarResultadoBatalha({
           titulo: res.venceu ? `⭐ ${ini.torre.nome} · Andar ${andarNum}` : `💀 Derrota no Andar ${andarNum}`,
-          subtitulo: res.venceu ? (p.fragmentosMiticos ? `✦ +1 Fragmento Mítico T${tier}!` : 'Sem Fragmento Mítico desta vez.') : ini.torre.nome,
+          subtitulo: res.venceu ? (p.fragmentosMiticos ? 'Fragmento Mítico encontrado!' : 'Sem Fragmento Mítico desta vez.') : ini.torre.nome,
           venceu: Boolean(res.venceu),
           save,
-          premios: { ouro: p.ouro || 0, xpFormacao: p.xpFormacao || 0, xpPasse: p.xpPasse, ovosBrilhantes: p.ovosBrilhantes },
+          premios: { ouro: p.ouro || 0, xpFormacao: p.xpFormacao || 0, xpPasse: p.xpPasse, ovosBrilhantes: p.ovosBrilhantes, fragmentosMiticos: p.fragmentosMiticos, tier: p.tier },
           resumo: resumo || { venceu: Boolean(venceu) },
           xpParticipantes,
           podeProxima: Boolean(res.venceu && andarNum < TORRE_ESTRELAS_CFG.andares && tentativasRestantesTorreEstrelas(save, tier) > 0),

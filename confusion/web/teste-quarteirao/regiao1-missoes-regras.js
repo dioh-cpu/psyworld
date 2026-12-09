@@ -550,16 +550,26 @@ export function sincronizarMarcosDoSave(save) {
   p.capitulos30Estrelas = Math.max(p.capitulos30Estrelas || 0, caps30);
 
   const eq = Array.isArray(save?.idle?.equipe) ? save.idle.equipe : [];
+  const banco = Array.isArray(save?.idle?.banco) ? save.idle.banco : [];
+  const membros = [], uids = new Set();
+  for (const u of [...eq, ...banco]) {
+    if (!u?.especie || (u.uid && uids.has(u.uid))) continue;
+    if (u.uid) uids.add(u.uid);
+    membros.push(u);
+  }
   let n20 = 0, n50 = 0, n100 = 0, maxEst = 0;
-  for (const u of eq) {
-    const nv = Number(u?.nivel) || 1;
+  for (const u of membros) {
+    const nv = Number(u.nivel) || 1;
     if (nv >= 20) n20 += 1;
     if (nv >= 50) n50 += 1;
-    if (nv >= 100) {
-      n100 += 1;
-      if (u?.especie) armasUnicasBasico(save).liberadasPorNivel100[linhagemArmaUnicaDe(u.especie)] = true;
+    if (nv >= 100) n100 += 1;
+    maxEst = Math.max(maxEst, Number(u.estrelas) || 1);
+  }
+  // O desbloqueio da Arma Única segue o fluxo preexistente de equipe.
+  for (const u of eq) {
+    if (u?.especie && Number(u.nivel) >= 100) {
+      armasUnicasBasico(save).liberadasPorNivel100[linhagemArmaUnicaDe(u.especie)] = true;
     }
-    maxEst = Math.max(maxEst, Number(u?.estrelas) || 1);
   }
   p.oniricosNv20 = Math.max(p.oniricosNv20 || 0, n20);
   p.oniricosNv50 = Math.max(p.oniricosNv50 || 0, n50);
@@ -572,7 +582,6 @@ export function sincronizarMarcosDoSave(save) {
   for (const [nome, ficha] of Object.entries(save?.idle?.codex?.especies || {})) {
     if (nome && (ficha?.obtido === true || Number(ficha?.capturas) > 0)) especiesObtidas.add(nome);
   }
-  const banco = Array.isArray(save?.idle?.banco) ? save.idle.banco : [];
   for (const membro of [...eq, ...banco]) {
     if (typeof membro?.especie === 'string' && membro.especie) especiesObtidas.add(membro.especie);
   }

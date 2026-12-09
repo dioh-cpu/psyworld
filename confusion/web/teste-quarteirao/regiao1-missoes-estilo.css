@@ -1,6 +1,6 @@
 /* Quadros de missões: objetivos e recompensas em superfícies legíveis, sem alterar suas regras. */
 #modal-exp[data-tela="missoes"] .mis-trilha {display:grid;gap:12px;min-width:0;color:#eef5ff}
-#modal-exp .mis-trilha :is(.mis-cabecalho,.mis-proximo,.mis-marco,.mis-par-lista,.mis-par-detalhe,.mis-par-npcs) {
+#modal-exp .mis-trilha :is(.mis-cabecalho,.mis-proximo,.mis-marco,.mis-par-lista,.mis-par-detalhe,.mis-par-npcs,.mis-par-cosmeticos) {
  box-sizing:border-box;min-width:0;padding:clamp(9px,1.3vw,16px);background:#172336f5;border:1px solid #8196b03d;border-radius:9px;overflow-wrap:anywhere
 }
 #modal-exp .mis-trilha :is(.mis-cabecalho,.mis-titulo-card,.mis-rodape-card,.mis-acoes) {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px}

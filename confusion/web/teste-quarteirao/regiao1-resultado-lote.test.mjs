@@ -164,3 +164,54 @@ test('N231: vitória e derrota do mapa encaminham o valor já creditado de XP do
   assert.match(trecho, /premios: \{ ouro: [^\n]+extras: extrasRes, xpPasse \}/);
   assert.match(trecho, /premios: \{ xpPasse \}/);
 });
+
+test('N211: espólios da Torre exibem só Fragmento Mítico confirmado e com o tier recebido', async () => {
+  const { iniciarAndarTorreEstrelas, concluirAndarTorreEstrelas } = await import('./regiao1-torre-estrelas-regras.js');
+  const s = { idle:{ equipe:[], formacao:[null,null,null,null] }, recompensas:{ gold:0, xp:0, diamantes:0 } };
+  const agoraMs = 864_000_000;
+  const concluir = (batalhaId, sorte) => concluirAndarTorreEstrelas(s, 3, 1, { venceu:true }, { batalhaId, agoraMs, rng:()=>sorte });
+  const a = iniciarAndarTorreEstrelas(s, 3, 1, { batalhaId:'drop', agoraMs });
+  const pago = concluir(a.batalhaId, 0);
+  assert.equal(pago.premios.fragmentosMiticos, 1);
+  assert.equal(s.idle.fragmentosMiticos[3], 1);
+  const render = (r) => mostrarResultadoBatalha({ titulo:'Torre de Estrelas', venceu:true, premios:r.premios }).innerHTML;
+  assert.match(render(pago), /Fragmento Mítico T3[\s\S]*?×1/);
+  assert.doesNotMatch(render(concluir(a.batalhaId, 0)), /Fragmento Mítico/);
+  const b = iniciarAndarTorreEstrelas(s, 3, 1, { batalhaId:'sem-drop', agoraMs });
+  assert.doesNotMatch(render(concluir(b.batalhaId, .99)), /Fragmento Mítico/);
+  assert.equal(s.idle.fragmentosMiticos[3], 1);
+});
+
+test('N252: Mini não anuncia derrota nem avança automaticamente ao receber resultado já registrado', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const src = await readFile(new URL('./regiao1-campanha-mini.js', import.meta.url), 'utf8');
+  const trecho = src.slice(src.indexOf('const res = concluirFaseCampanhaMini(save, fase.id, resumoFinal'));
+  const guarda = trecho.match(/if \(res\.jaPago\) \{([^}]+)\}/);
+  assert.match(guarda?.[1], /pararRepeticao\(\)/);
+  assert.match(guarda?.[1], /já foi registrado/);
+  assert.match(guarda?.[1], /return;/);
+  assert.ok(trecho.indexOf('if (res.jaPago)') < trecho.indexOf('mostrarResultado(fase, res'));
+});
+
+test('N180: fugir da Revanche não exibe derrota e não paga XP do Passe', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const src = await readFile(new URL('./regiao1-expansao.js', import.meta.url), 'utf8');
+  const trecho = src.slice(src.indexOf('  function iniciarRevancheBatalha('));
+  const corpo = trecho.match(/onFim: \(venceu, _frac, _mini, resumo\) => \{([\s\S]*?)\n      \},/)[1];
+  const montar = new Function('concluirRevancheChefe', 'save', 'r', 'ganharXpPasse', 'salvar', 'abrirModal',
+    'mostrarToast', 'render', 'previsaoCraftChefe', 'bossId', 'return (venceu, _frac, _mini, resumo) => {' + corpo + '}');
+  const saidas = [], fontes = [], vitorias = [];
+  const fn = montar((_save, cfg) => { vitorias.push(cfg.vitoria); return { ok:true, fragmentosGanhos:1, saldoFragmentos:2 }; },
+    ()=>({}), { batalha:{ batalhaId:'fixture' } }, (_s, fonte) => { fontes.push(fonte); return { ganho:3 }; },
+    ()=>{}, ()=>{}, texto => saidas.push(texto), ()=>{}, ()=>({ custoFragmentos:5 }), 'chefe-fixture');
+  fn(false, 0, false, { motivoFim:'fuga' });
+  assert.match(saidas[0], /Você fugiu.*Recarga de 10 min/);
+  assert.doesNotMatch(saidas[0], /Derrota/);
+  assert.deepEqual(fontes, []);
+  fn(false, 0, false, {});
+  fn(true, 0, false, {});
+  assert.match(saidas[1], /Derrota/);
+  assert.match(saidas[2], /Revanche vencida/);
+  assert.deepEqual(fontes, ['derrota','batalhaChefe']);
+  assert.deepEqual(vitorias, [false,false,true]);
+});

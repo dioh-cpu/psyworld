@@ -220,3 +220,29 @@ test('com bolsa quase cheia, resumo conta só o drop que entrou e repetição n�
   assert.equal(save.idle.reliquias.bolsa.length,200);
   assert.equal(resumo.reliquiasAgrupadas[0].qtd,1);
 });
+
+test('N113: migração guarda todos os checkpoints e recordes das Hunts sem mudar o limite do save', async () => {
+  const { HUNTS_IDLE_POR_ID } = await import('./regiao1-idle-hunts-regras.js');
+  const { validateSave } = await import('../../../api/_lib/confusion-save-lib.js');
+  const s = criarEstadoInicial();
+  s.idle = { campanhaMini: { fases: {} } };
+  const ids = Object.keys(HUNTS_IDLE_POR_ID);
+  assert.ok(ids.length > 512);
+  for (const id of ids) s.idle.campanhaMini.fases[id] = { checkpointEndless: 20, recordeEndlessOnda: 24 };
+  s.idle.campanhaMini.fases['1-escondida'] = { checkpointEndless:90, recordeEndlessOnda:95 };
+  s.idle.campanhaMini.fases['hunt:1-11:fogo'] = { checkpointEndless:50 };
+  s.idle.progressoHunts = { '1': { [ids[0]]: { checkpointEndless:30, recordeEndlessOnda:34 } } };
+  const salvo = desserializarEstado(serializarEstado(s));
+  assert.equal(Object.values(salvo.idle.progressoHunts).reduce((n, grupo) => n + Object.keys(grupo).length, 0), ids.length);
+  assert.ok(Object.values(salvo.idle.progressoHunts).every(grupo => Object.keys(grupo).length <= 500));
+  assert.deepEqual(progressoHuntIdle(salvo, ids[0]), { checkpoint:30, recorde:34, inicio:31 });
+  assert.deepEqual(progressoHuntIdle(salvo, ids.at(-1)), { checkpoint:20, recorde:24, inicio:21 });
+  assert.equal(salvo.idle.campanhaMini.fases['1-escondida'].recordeEndlessOnda, 95);
+  assert.equal(salvo.idle.progressoHunts[1]['hunt:1-11:fogo'], undefined);
+  assert.ok(Object.keys(salvo.idle.campanhaMini.fases).every(id => !id.startsWith('hunt:')));
+  assert.ok(registrarOndaHuntIdle(salvo, ids.at(-1), 30));
+  const nuvem = validateSave({ game:'confusion-waves', regiao1:JSON.parse(serializarEstado(salvo)) });
+  assert.ok(nuvem.ok);
+  const reaberto = desserializarEstado(JSON.stringify(nuvem.save.regiao1));
+  assert.deepEqual(progressoHuntIdle(reaberto, ids.at(-1)), { checkpoint:30, recorde:30, inicio:31 });
+});
