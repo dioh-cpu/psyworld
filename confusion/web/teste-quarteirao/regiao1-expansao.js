@@ -1747,11 +1747,16 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       artes,
       save: save(),
       onFim: (venceu, _frac, _mini, resumo) => {
+        const fugiu = resumo?.motivoFim === 'fuga';
         const res = concluirRevancheChefe(save(), { batalhaId: r.batalha.batalhaId, vitoria: venceu });
-        const xpPasse = resumo?.motivoFim !== 'fuga' ? ganharXpPasse(save(), venceu ? 'batalhaChefe' : 'derrota').ganho : 0;
+        const xpPasse = !fugiu ? ganharXpPasse(save(), venceu ? 'batalhaChefe' : 'derrota').ganho : 0;
         salvar();
         abrirModal('modal-exp');
-        if (venceu && res.ok) {
+        if (!res.ok) {
+          mostrarToast(res.motivo || 'Não foi possível registrar a revanche.', 3000);
+        } else if (fugiu) {
+          mostrarToast('Você fugiu da revanche. Recarga de 10 min iniciada.', 3000);
+        } else if (venceu) {
           const drops = (res.drops || []).map((dr) => `+${dr.qtd} ${dr.nome}`).join(', ');
           mostrarToast(`👑 Revanche vencida! +${res.fragmentosGanhos} fragmento (${res.saldoFragmentos}/${previsaoCraftChefe(save(), bossId).custoFragmentos})${drops ? ` · ${drops}` : ''}${xpPasse > 0 ? ` · +${xpPasse} XP do Passe` : ''}. Recarga: 10 min.`, 4200);
         } else {

@@ -14,6 +14,7 @@ import {
   inimigosBatalhaParalela,
   resgatarReliquiaMareNasRedes,
   MISSOES_CAMPANHA_NPC_CATALOGO,
+  MISSOES_PARALELAS_CATALOGO,
 } from './regiao1-missoes-regras.js';
 import { CAPITULOS_CAMPANHA_MINI } from './regiao1-campanha-mini-regras.js';
 
@@ -270,6 +271,21 @@ export function renderizarPainelMissoes(save, aba, { capParalela = 1, st = {} } 
       ? '<button type="button" class="btn-sec" data-desc-ir="reliquias">Abrir Relíquias para fortalecer</button>' : ''}</div>
   </article>` : '<article class="mis-par-detalhe"><p>Nenhuma missão secundária corresponde ao filtro selecionado.</p></article>';
 
+  const cosmeticos = save.idle?.missoes;
+  const titulos = new Set(), enfeites = new Map();
+  for (const missao of MISSOES_PARALELAS_CATALOGO) {
+    const titulo = missao.recompensa?.tituloPerfil;
+    const enfeite = missao.enfeiteCapitulo;
+    if (titulo && cosmeticos?.titulos?.[titulo] === true) titulos.add(titulo);
+    if (enfeite?.nome && cosmeticos?.enfeitesRefugio?.[enfeite.id] === true) enfeites.set(enfeite.id, enfeite.nome);
+  }
+  const listaConquistas = itens => itens.length
+    ? `<ul>${itens.map(item => `<li>${esc(item)}</li>`).join('')}</ul>` : '<p>Nenhum ainda.</p>';
+  const cosmeticosHtml = `<details class="mis-par-cosmeticos" data-mis-cosmeticos>
+    <summary>Títulos e enfeites obtidos (${titulos.size + enfeites.size})</summary>
+    <h4>Títulos de perfil</h4>${listaConquistas([...titulos])}
+    <h4>Enfeites do Refúgio</h4>${listaConquistas([...enfeites.values()])}
+  </details>`;
   const npcsHtml = `<details class="mis-par-npcs">
     <summary>Missões de NPC da Campanha (${MISSOES_CAMPANHA_NPC_CATALOGO.length})</summary>
     <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">${MISSOES_CAMPANHA_NPC_CATALOGO.slice(0, 6).map((n) => `<span class="tag">${esc(n.npc || n.titulo)} · ${esc(n.tipoAcao || n.acao || 'contato')}</span>`).join('')}</div>
@@ -284,6 +300,7 @@ export function renderizarPainelMissoes(save, aba, { capParalela = 1, st = {} } 
         <div class="mis-acoes" role="group" aria-label="Estado da missão">${filtrosHtml}</div>
         ${guiaSecundarias ? '<p role="note">Ao vencer fases da Mini, as missões se abrem sozinhas. Veja as batalhas e os prêmios na aba Disponíveis. <button type="button" class="btn-sec" data-mis-guia-secundarias-ok="1">Entendi</button></p>' : ''}
       </div></header>
+    ${cosmeticosHtml}
     <div class="mis-par-grid"><div class="mis-par-lista" aria-label="Missões do capítulo">${itensLista || '<p>Sem missões neste filtro.</p>'}</div>
       ${detalheHtml}</div>${npcsHtml}</section>`;
 }

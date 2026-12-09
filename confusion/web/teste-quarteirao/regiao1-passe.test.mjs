@@ -165,7 +165,8 @@ test('Passe: todos os modos avançam o Passe e o teto sazonal não trava ouro/XP
   resgatarMarcoDiario(s, 20, d10.getTime());
   assert.ok(idle.passe.xp > antes); antes = idle.passe.xp;
 
-  vencerAndar(s, 1, 1, () => 0.9, d10);
+  (idle.campanhaMini ||= {}).capitulosConcluidos = { ...idle.campanhaMini.capitulosConcluidos, 8: true };
+  assert.equal(vencerAndar(s, 1, 1, () => 0.9, d10).ok, true);
   assert.ok(idle.passe.xp > antes); antes = idle.passe.xp;
 
   s.quests = { q_boss_e: 'concluida' };

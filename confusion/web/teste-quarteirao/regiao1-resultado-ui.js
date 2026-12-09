@@ -167,6 +167,11 @@ export function mostrarResultadoBatalha(op = {}) {
   }
   if (premios.doces) addLoot('Doces de evento', premios.doces, 'eventos/halloween/itens/doce.webp');
   if (premios.fragmentos) addLoot(`Fragmento ${premios.linhagemSorteada || 'Único'}`, premios.fragmentos, 'feedback-rodada/icones-loot/fragmento-base.png');
+  if (premios.fragmentosMiticos) {
+    const tier = Number(premios.tier);
+    const rotulo = Number.isInteger(tier) && tier >= 1 && tier <= 6 ? `Fragmento Mítico T${tier}` : 'Fragmento Mítico';
+    addLoot(rotulo, premios.fragmentosMiticos, 'feedback-rodada/icones-loot/fragmento-base.png');
+  }
   if (premios.fragmentoArma) addLoot('Fragmento de Arma Única', qtdDoLoot(premios.fragmentoArma), 'feedback-rodada/icones-loot/arma-unica-base.png');
   if (premios.escolhaFragmento) addLoot('Escolha de fragmento', premios.escolhaFragmento, 'feedback-rodada/icones-loot/fragmento-base.png');
   if (premios.fragmentoSonho) addLoot('Fragmento de sonho', qtdDoLoot(premios.fragmentoSonho), 'kit-v2/recursos/fragmento-de-sonho.png');

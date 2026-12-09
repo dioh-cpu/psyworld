@@ -43,3 +43,19 @@ test('baú de relíquia com mochila cheia não é consumido e aceita nova tentat
   assert.equal(coletarBauCapitulo(save,1,30).jaColetado,true);
   assert.equal(save.idle.reliquias.bolsa.length,200);
 });
+
+test('N31: carregamento preserva recibos de todos os baús regulares e dos marcos', async () => {
+  const { fasesDoCapitulo } = await import('./regiao1-mini-capitulos.js');
+  const recibo = itensDoBau({ diamantes:20 });
+  const cm = { recibosBau: { 'fase:1-11':recibo }, bausFasePagos:{ '12-20':true } };
+  for (let cap = 1; cap <= 12; cap++) {
+    for (let fase = 1; fase <= fasesDoCapitulo(cap); fase++) cm.recibosBau[`fase:${cap}-${fase}`] = recibo;
+    for (const marco of [10, 20, 30]) cm.recibosBau[`cap:${cap}:${marco}`] = recibo;
+  }
+  const { campanhaMini: salvo } = sanitizarIdleProgressao({ campanhaMini: cm });
+  assert.equal(Object.keys(salvo.recibosBau).length, 254);
+  assert.deepEqual(salvo.recibosBau['fase:4-11'], recibo);
+  assert.deepEqual(salvo.recibosBau['fase:12-20'], recibo);
+  assert.equal(salvo.recibosBau['fase:1-11'], undefined);
+  assert.equal(salvo.bausFasePagos['12-20'], true);
+});

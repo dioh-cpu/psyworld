@@ -724,3 +724,36 @@ test('N475: Marcos contam espécies obtidas na coleção e não as apenas vistas
   assert.equal(progresso.especiesColecao, 3);
   assert.equal(missoesDe(s).marcosColetados.marco_col_10, true);
 });
+
+test('N254: Secundárias mostram títulos e enfeites já obtidos, sem entregar prêmios', () => {
+  const s = novoSave();
+  const c = MISSOES_PARALELAS_CATALOGO.find(m => m.recompensa?.tituloPerfil);
+  const d = MISSOES_PARALELAS_CATALOGO.find(m => m.enfeiteCapitulo?.nome);
+  const aba = () => renderizarPainelMissoes(s, 1, { capParalela: 2 })
+    .match(/<details class="mis-par-cosmeticos"[\s\S]*?<\/details>/)?.[0];
+  assert.match(aba(), /Títulos e enfeites obtidos \(0\)/);
+  const m = missoesDe(s);
+  m.titulos[c.recompensa.tituloPerfil] = true;
+  m.enfeitesRefugio[d.enfeiteCapitulo.id] = true;
+  m.titulos['Não deve aparecer'] = true;
+  const antes = JSON.stringify(missoesDe(s));
+  const html = aba();
+  assert.match(html, /Títulos e enfeites obtidos \(2\)/);
+  assert.ok(html.includes(c.recompensa.tituloPerfil));
+  assert.ok(html.includes(d.enfeiteCapitulo.nome));
+  assert.doesNotMatch(html,/Não deve aparecer/);
+  assert.equal(JSON.stringify(missoesDe(s)), antes);
+});
+
+test('N226: Marcos de nível e estrelas contam o Banco, sem duplicar a mesma unidade', () => {
+  const s = criarEstadoInicial();
+  garantirEstadoIdle(s);
+  s.idle.equipe = [{ uid:'origem', especie:'Sementil', nivel:50, estrelas:1 }];
+  s.idle.banco = [{ ...s.idle.equipe[0] }, { uid:'reserva', especie:'Gotalume', nivel:100, estrelas:6 }];
+  const p = sincronizarMarcosDoSave(s);
+  assert.equal(p.oniricosNv20, 2);
+  assert.equal(p.oniricosNv50, 2);
+  assert.equal(p.oniricosNv100, 1);
+  assert.equal(p.estrelasMax, 6);
+  assert.equal(s.idle.armasUnicas?.liberadasPorNivel100?.Gotalume, undefined);
+});

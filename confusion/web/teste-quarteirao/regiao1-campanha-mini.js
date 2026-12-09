@@ -1182,6 +1182,13 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
         const antesXp = capturarXpDaBatalha(save, aliados);
         const res = concluirFaseCampanhaMini(save, fase.id, resumoFinal, { batalhaId: ini.batalhaId, previa });
         if (res.fugiu) { pararRepeticao(); atualizarHud?.(); renderMapa(); return; }
+        if (res.jaPago) {
+          pararRepeticao();
+          atualizarHud?.();
+          renderMapa();
+          mostrarToast?.('O resultado desta batalha já foi registrado.');
+          return;
+        }
         const xpParticipantes = medirXpDaBatalha(save, antesXp);
         if (res.venceu) definirVitoriaTutorial11(getSave(), fase.id);
         salvar?.();
