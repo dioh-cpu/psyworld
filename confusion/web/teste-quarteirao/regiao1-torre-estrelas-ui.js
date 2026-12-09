@@ -42,8 +42,10 @@ function chipsFragmentos(save) {
   return TORRE_ESTRELAS_CATALOGO.map(({ tier: t }) => `<span class="tag" data-frag-mitico="${t}" style="background:rgba(12,8,24,.82);color:#fff3e7">✦ T${t}: <b>${f[t]}</b></span>`).join(' ');
 }
 
+const tierEstrelasSelecionado = (st) => Math.max(1, Math.min(TORRE_ESTRELAS_CATALOGO.length, Math.floor(Number(st.tesTier) || 1)));
+
 export function renderTorreEstrelas(save, st) {
-  const tier = Math.max(1, Math.min(TORRE_ESTRELAS_CATALOGO.length, Math.floor(Number(st.tesTier) || 1)));
+  const tier = tierEstrelasSelecionado(st);
   const torre = TORRE_ESTRELAS_CATALOGO[tier - 1];
   const est = torreEstrelasDe(save);
   const maior = Number(est.maiorAndar[tier]) || 0;
@@ -279,7 +281,14 @@ export function tratarCliqueTorreEstrelas(d, { save, salvar, mostrarToast, rende
     });
     return true;
   }
-  if (d.tesTier) { st.tesTier = Number(d.tesTier); st.tesAndar = null; render(); return true; }
+  if (d.tesTier) {
+    const tier = Number(d.tesTier);
+    if (tier === tierEstrelasSelecionado(st)) return true;
+    st.tesTier = tier;
+    st.tesAndar = null;
+    render();
+    return true;
+  }
   if (d.tesAndar) { st.tesAndar = Number(d.tesAndar); render(); return true; }
   if (d.tesEstrela) {
     const idx = (save.idle?.equipe || []).findIndex((m) => m.uid === d.tesEstrela);

@@ -341,9 +341,12 @@ export function renderizarPainelReliquias(save, aba, st, { tutorialHtml = '', ar
     ${filtrando ? '<button type="button" class="btn-sec" data-rel-limpar-filtros="1">Limpar filtros</button>' : ''}</div>`;
   const listaHtml = visiveis.map((it) => {
     const defConjunto = CONJUNTOS_RELIQUIAS[it.conjunto];
-    const efeitosConjunto = [[2, defConjunto?.pecas2], [3, defConjunto?.pecas3], [4, defConjunto?.pecas4]]
-      .filter(([, e]) => e)
-      .map(([pecas, efeito]) => `<div><b>${pecas} peças:</b> ${esc(descreverEfeitoConjunto(it.conjunto, efeito))}</div>`).join('');
+    const marcosConjunto = [[2, defConjunto?.pecas2], [3, defConjunto?.pecas3], [4, defConjunto?.pecas4]]
+      .filter(([, efeito]) => efeito);
+    const numerosConjunto = marcosConjunto.map(([pecas]) => pecas);
+    const requisitosConjunto = numerosConjunto.length <= 1 ? numerosConjunto[0]
+      : `${numerosConjunto.slice(0, -1).join(', ')} ou ${numerosConjunto.at(-1)}`;
+    const efeitosConjunto = marcosConjunto.map(([pecas, efeito]) => `<div><b>${pecas} peças:</b> ${esc(descreverEfeitoConjunto(it.conjunto, efeito))}</div>`).join('');
     const donoUid = equipadasPorId.get(it.id) || null;
     const equipadaNoAtual = Boolean(membro && donoUid === membro.uid);
     const podeEq = Boolean(membro && elsMembro.includes(it.elemento) && !equipadaNoAtual);
@@ -371,7 +374,7 @@ export function renderizarPainelReliquias(save, aba, st, { tutorialHtml = '', ar
         <button class="btn-sec" data-rel-desm="${esc(it.id)}" ${it.trancada || donoUid ? 'disabled' : ''}>🗑️</button>
       </div>
       ${renderTravasSecundariosReliquia(save, it, fmtAttr)}
-      ${efeitosConjunto ? `<details class="rel-efeitos-conjunto"><summary>Prévia do conjunto: ${esc(defConjunto.nome)}</summary><small>Não é um bônus desta peça isolada. Só se aplica ao equipar 2 ou 4 peças desse conjunto no mesmo Onírico.</small>${efeitosConjunto}</details>` : ''}
+      ${efeitosConjunto ? `<details class="rel-efeitos-conjunto"><summary>Prévia do conjunto: ${esc(defConjunto.nome)}</summary><small>Não é um bônus desta peça isolada. Só se aplica ao equipar ${requisitosConjunto} peças desse conjunto no mesmo Onírico.</small>${efeitosConjunto}</details>` : ''}
     </div>`;
   }).join('');
 
@@ -598,7 +601,9 @@ export function tratarCliqueReliquias(d, { save, salvar, mostrarToast, render, s
     if (!(save?.idle?.equipe || []).some((m) => m.uid === d.relUid)) return true;
     st.uid = d.relUid;
     st.focoReforco = null;
-    if (d.relFoco || d.relMudarOnirico) st.elemento = null;
+    // O atalho nasce numa peça visível da Bolsa geral. Preservar seus
+    // filtros/página garante que a peça continue visível para receber foco.
+    if (d.relMudarOnirico) st.elemento = null;
     render(!d.relFoco);
     if (d.relFoco) focarItem?.(d.relFoco);
     return true;

@@ -85,3 +85,15 @@ test('N517: os quatro destinos vazios têm rótulo, sem fingir peça equipada', 
   assert.match(html[0], /<img.*coroa-comum\.png/);
   assert.deepEqual(html.slice(1), ['Amuleto', 'Anel', 'Talismã']);
 });
+
+test('Caçador anuncia os mesmos marcos que a prévia e ativa o bônus na terceira peça', () => {
+  const {save,membro} = init();
+  const pecas = ['coroa','amuleto','anel'].map(parte => concederReliquia(save, {
+    parte, conjunto:'cacador', elemento:'planta', raridade:'comum', rng:()=>.5,
+  }).reliquia);
+  const previa = /Prévia do conjunto: Caçador.*?Só se aplica ao equipar 2, 3 ou 4 peças desse conjunto no mesmo Onírico/;
+  assert.match(ficha(save,membro.uid), previa);
+  assert.doesNotMatch(ficha(save,membro.uid), /data-rel-bonus-conjunto-ativo="cacador"/);
+  for (const peca of pecas) assert.ok(equiparReliquia(save,membro.uid,peca.id).ok);
+  assert.match(ficha(save,membro.uid), /data-rel-bonus-conjunto-ativo="cacador"><b>Ativo · 3 peças/);
+});

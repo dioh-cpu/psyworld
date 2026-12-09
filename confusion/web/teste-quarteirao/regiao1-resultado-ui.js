@@ -369,7 +369,7 @@ export function mostrarResultadoBatalha(op = {}) {
     ${op.podeProxima ? `<div id="rb-auto-box" style="display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;font-size:11.5px">
       <button class="rb-btn ${autoAtivo ? 'pri' : ''}" data-rb-toggle-auto="1">${autoAtivo ? '⚡ Batalha automática: ATIVA' : '⚡ Habilitar batalha automática'}</button>
       <span id="rb-auto-timer" style="color:#fde047;font-weight:700"></span>
-      ${autoAtivo ? '<button class="rb-btn" data-rb-cancelar-auto="1">✕ Cancelar</button>' : ''}
+      <button type="button" class="rb-btn" data-rb-cancelar-auto="1" ${autoAtivo ? '' : 'hidden'}>✕ Cancelar</button>
     </div>` : ''}
     <div class="rb-bts">
       ${op.podeProxima ? `<button class="rb-btn pri" data-rb-prox="1">${esc(op.rotuloProxima || 'Próxima fase agora →')}</button>` : ''}
@@ -380,6 +380,14 @@ export function mostrarResultadoBatalha(op = {}) {
     </div>
     </div>
   </div>`;
+
+  const exibirCancelarAuto = (mostrar, devolverFoco = false) => {
+    const cancelar = el.querySelector('[data-rb-cancelar-auto]');
+    if (!cancelar) return;
+    const devolver = !mostrar && (devolverFoco || cancelar === document.activeElement);
+    cancelar.hidden = !mostrar;
+    if (devolver) el.querySelector('[data-rb-toggle-auto]')?.focus?.({ preventScroll: true });
+  };
 
   let timerId = null;
   let segRestantes = 3;
@@ -417,6 +425,7 @@ export function mostrarResultadoBatalha(op = {}) {
       try { localStorage.setItem('cw_auto_prox', novo ? '1' : '0'); } catch {}
       b.textContent = novo ? '⚡ Batalha automática: ATIVA' : '⚡ Habilitar batalha automática';
       b.classList.toggle('pri', novo);
+      exibirCancelarAuto(novo);
       if (novo) iniciarTimer(); else pararTimer();
       return;
     }
@@ -425,7 +434,7 @@ export function mostrarResultadoBatalha(op = {}) {
       try { localStorage.setItem('cw_auto_prox', '0'); } catch {}
       const tog = el.querySelector('[data-rb-toggle-auto]');
       if (tog) { tog.textContent = '⚡ Habilitar batalha automática'; tog.classList.remove('pri'); }
-      b.remove();
+      exibirCancelarAuto(false, true);
       return;
     }
     pararTimer();
@@ -462,7 +471,7 @@ export function mostrarResultadoBatalha(op = {}) {
     pararTimer();
     const toggle = el.querySelector('[data-rb-toggle-auto]');
     if (toggle) { toggle.textContent = '⚡ Habilitar batalha automática'; toggle.classList.remove('pri'); }
-    el.querySelector('[data-rb-cancelar-auto]')?.remove();
+    exibirCancelarAuto(false);
   };
   op.aoPrepararSuspensaoAutoProxima?.(suspenderAuto);
   document.body.appendChild(el);

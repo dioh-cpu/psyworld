@@ -41,3 +41,21 @@ test('relíquia legal de velocidade não inventa diferença nas três métricas'
  const x=previaEquipamentoMini(congelar(s),ab);
  assert.deepEqual(Object.values(x).map(z=>z.delta),[0,0,0]);
 });
+
+test('N373: abrir a prévia calcula relíquias legadas sem copiar normalização ao save', () => {
+  const save = { idle: { equipe: [{ ...va }] } };
+  preparar(save, va, opts);
+  const avulsa = concederReliquia(save, { parte: 'coroa', elemento: 'agua', raridade: 'rara', rng: () => 0.5 });
+  assert.ok(avulsa.ok);
+  for (const item of save.idle.reliquias.bolsa) {
+    delete item.versaoAtributos;
+    item.secundarios = [];
+  }
+  const antes = structuredClone(save);
+  const descartavel = structuredClone(save);
+  perfilCombateEquipamento(descartavel, va.uid, statsDoNivel(va.nivel));
+  const esperado = previaEquipamentoMini(descartavel, va);
+  assert.ok(esperado.hp.delta > 0);
+  assert.deepEqual(previaEquipamentoMini(congelar(save), va), esperado);
+  assert.deepEqual(save, antes);
+});

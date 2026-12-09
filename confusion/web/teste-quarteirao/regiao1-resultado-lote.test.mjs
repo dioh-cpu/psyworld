@@ -239,3 +239,35 @@ test('resultado compacto de derrota segura o foco e Esc aciona Voltar em vez do 
     globalThis.document = doc;
   }
 });
+
+test('ligar o avanço automático na vitória mostra Cancelar; cancelar devolve o foco e permite religar', () => {
+  const doc = globalThis.document;
+  const eventos = {};
+  let ligado = false, focou = false, suspender;
+  const toggle = { dataset: { rbToggleAuto: '1' }, focus() { focou = true; },
+    classList: { contains: () => ligado, toggle: (_, novo) => { ligado = novo; }, remove() { ligado = false; } } };
+  const cancelar = { dataset: { rbCancelarAuto: '1' }, hidden: true };
+  const card = { focus() {} };
+  globalThis.document = { ...doc, createElement: () => ({
+    dataset: {}, addEventListener: (nome, fn) => { eventos[nome] = fn; },
+    querySelector: s => ({ '.rb-card': card, '[data-rb-toggle-auto]': toggle, '[data-rb-cancelar-auto]': cancelar })[s],
+  }) };
+  const tocar = b => eventos.click({ target: { closest: () => b } });
+  try {
+    const el = mostrarResultadoBatalha({ origem: 'campanha-mini', venceu: true, podeProxima: true,
+      aoIniciarAutoProxima() {}, aoPrepararSuspensaoAutoProxima(fn) { suspender = fn; } });
+    assert.match(el.innerHTML, /data-rb-cancelar-auto="1" hidden/);
+    tocar(toggle);
+    assert.equal(cancelar.hidden, false);
+    tocar(cancelar);
+    assert.equal(cancelar.hidden, true);
+    assert.equal(focou, true);
+    tocar(toggle);
+    assert.equal(cancelar.hidden, false);
+    tocar(toggle);
+    assert.equal(cancelar.hidden, true);
+  } finally {
+    suspender?.();
+    globalThis.document = doc;
+  }
+});

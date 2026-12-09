@@ -218,9 +218,9 @@ export function renderizarPainelMissoes(save, aba, { capParalela = 1, st = {} } 
   const listaTotal = listarParalelasCapitulo(save, capParalela);
   const concluidasCap = listaTotal.filter((p) => p.concluida).length;
   const statusDe = (p) => (p.concluida ? 'concluidas' : !p.desbloqueada ? 'bloqueadas' : p.premioPronto || p.etapaAtual?.tipo === 'batalha' ? 'disponiveis' : 'andamento');
-  const disponiveis = listaTotal.filter((p) => statusDe(p) === 'disponiveis');
+  const disponiveis = listaTotal.filter((p) => p.reliquiaPendente || statusDe(p) === 'disponiveis');
   const guiaSecundarias = save.idle?.campanhaMini?.tutorialSecundariasPendente === true;
-  const lista = filtro === 'todas' ? listaTotal : listaTotal.filter((p) => statusDe(p) === filtro);
+  const lista = filtro === 'todas' ? listaTotal : filtro === 'disponiveis' ? disponiveis : listaTotal.filter((p) => statusDe(p) === filtro);
   const sel = lista.find((p) => p.id === st.selId) || lista[0] || null;
 
   const filtrosHtml = [

@@ -8,10 +8,12 @@ export function previaEquipamentoMini(save, membro) {
   const uid = membro?.uid;
   if (!uid || !save?.idle) return null;
   const { reliquias, armasUnicas } = save.idle;
-  if (!Object.values(reliquias?.equipadas?.[uid] || {}).some(Boolean) && !armasUnicas?.equipadas?.[uid]) return null;
-  // Os getters de equipamento normalizam os contêineres. Não fazer isso no save
-  // quando a pessoa só abre a ficha; o cálculo lê os itens internos sem gravá-los.
-  const copia = { idle: { ...save.idle, reliquias: { ...reliquias }, armasUnicas: { ...armasUnicas } } };
+  const equipadas = new Set(Object.values(reliquias?.equipadas?.[uid] || {}).filter(Boolean));
+  if (!equipadas.size && !armasUnicas?.equipadas?.[uid]) return null;
+  // A normalização de relíquias pode escrever nos objetos das peças legadas.
+  // A prévia só precisa ler as peças equipadas pelo Onírico selecionado.
+  const bolsa = (Array.isArray(reliquias?.bolsa) ? reliquias.bolsa : []).filter(item => equipadas.has(item?.id));
+  const copia = { idle: { ...save.idle, reliquias: { ...reliquias, bolsa: structuredClone(bolsa) }, armasUnicas: { ...armasUnicas } } };
   const { especie, nivel = 1 } = membro;
   // A Mini passa o nível sem papel extra ao perfil de equipamento.
   const equip = perfilCombateEquipamento(copia, uid, statsDoNivel(nivel || 1));
