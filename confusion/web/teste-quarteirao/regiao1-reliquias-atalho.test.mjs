@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { criarEstadoInicial } from './regiao1-estado.js';
 import { prepararContaNova } from './regiao1-conta.js';
 import { concederReliquia, equiparReliquia } from './regiao1-reliquias-regras.js';
-import { prepararAtalhoReforco, renderizarPainelReliquias } from './regiao1-reliquias-ui.js';
+import { prepararAtalhoReforco, renderizarPainelReliquias, tratarCliqueReliquias } from './regiao1-reliquias-ui.js';
 
 test('Atalho da equipada abre a peça certa na Bolsa, mesmo antiga, e mantém retorno à ficha', () => {
   const save = prepararContaNova(criarEstadoInicial(), { inicial:'Sementil', agora:1_000 });
@@ -59,4 +59,34 @@ test('Bolsa geral oferece Forja Escarlate sem abrir o menu de guias', () => {
   assert.match(html, /data-rel-fundir="1">Forja Escarlate/);
   assert.match(html, /id="rel-ferramentas" hidden/);
   assert.doesNotMatch(html, /Forja e guia/);
+});
+
+test('Selecionar compatível mantém à vista a peça antiga da Bolsa filtrada', () => {
+  const save = prepararContaNova(criarEstadoInicial(), { inicial:'Sementil', agora:1_000 });
+  const uid = save.idle.equipe[0].uid;
+  save.idle.equipe.push({uid:'segundo',especie:'Gotalume',nivel:5,estrelas:1,tier:1});
+  const conceder = (elemento) => concederReliquia(save, { parte:'coroa', elemento, raridade:'comum', rng:() => .5 }).reliquia;
+  const peca = conceder('agua');
+  for (let i = 0; i < 50; i++) conceder('planta');
+  const st = { uid, elemento:'agua', parte:'coroa', raridade:'comum' };
+  const filtro = { elemento:st.elemento, parte:st.parte, raridade:st.raridade };
+  const rota = new RegExp(`data-rel-uid="segundo" data-rel-foco="${peca.id}"`);
+  assert.match(renderizarPainelReliquias(save,0,st), rota);
+  const antes = structuredClone(save);
+  let htmlApos = '';
+  let focou = false;
+  assert.equal(tratarCliqueReliquias({ relUid:'segundo', relFoco:peca.id }, {
+    save, st, salvar: () => assert.fail('selecionar não salva'),
+    render: () => { htmlApos = renderizarPainelReliquias(save,0,st); },
+    focarItem: id => {
+      assert.equal(id, peca.id);
+      const botao = htmlApos.match(new RegExp(`data-rel-eq="${id}"[^>]*`))?.[0];
+      assert.match(botao, /title="Equipar no Onírico selecionado"/);
+      assert.doesNotMatch(botao, /disabled/);
+      focou = true;
+    },
+  }), true);
+  assert.ok(focou);
+  assert.deepEqual(st, { uid:'segundo', ...filtro, focoReforco:null });
+  assert.deepEqual(save, antes);
 });

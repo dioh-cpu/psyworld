@@ -71,7 +71,7 @@ import {
   formasDoCapituloMini,
   caminhoPanoramaCapitulo,
 } from './regiao1-campanha-mini-regras.js';
-import { membrosFormacao } from './regiao1-exp-regras.js';
+import { membrosFormacao, saldoTicketsBanner } from './regiao1-exp-regras.js';
 import { arteDoIndividuo } from './regiao1-halloween-dados.js';
 import { prepararEquipeDaMini } from './regiao1-campanha-mini-equipe.js';
 import { mostrarResultadoBatalha } from './regiao1-resultado-ui.js';
@@ -1484,7 +1484,7 @@ export function criarControladorIdleUI(ctx) {
         artesPocao[it.id] ? { ...it, ic: mochilaArte(artesPocao[it.id]) } : it);
       const tickets = [
         { nome: 'Tickets de Invocação', cat: 'Banner', qtd: idle.exp?.tickets || 0, desc: 'Usados no Banner de Invocação (×1 ou ×10).', ic: mochilaArte('ticket-invocacao') },
-        { nome: 'Tickets Semanais', cat: 'Banner', qtd: idle.exp?.ticketsSemanais || 0, desc: 'Usados no banner semanal.', ic: mochilaArte('ticket-invocacao') },
+        { nome: 'Tickets Semanais', cat: 'Banner', qtd: saldoTicketsBanner(save, 'semanal'), desc: 'Usados no banner semanal.', ic: mochilaArte('ticket-invocacao') },
         ...(Number(idle.exp?.ticketsQuinzenais) > 0 ? [{ nome: 'Tickets Quinzenais', cat: 'Legado', qtd: idle.exp.ticketsQuinzenais, desc: 'Saldo preservado; o antigo banner quinzenal não está disponível.', ic: mochilaArte('ticket-invocacao') }] : []),
         ...(Number(idle.exp?.ticketsMensais) > 0 ? [{ nome: 'Tickets Mensais', cat: 'Legado', qtd: idle.exp.ticketsMensais, desc: 'Saldo preservado; o antigo banner mensal não está disponível.', ic: mochilaArte('ticket-invocacao') }] : []),
         { nome: 'Tickets de Halloween', cat: 'Evento', qtd: idle.hw?.tickets || 0, desc: 'Saldo separado usado no Banner Sazonal de Halloween.', ic: '../../../assets/confusion/interface/eventos/halloween/itens/ticket.webp' },

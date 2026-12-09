@@ -227,11 +227,16 @@ test('Maré nas Redes guarda só a relíquia com bolsa cheia, persiste e permite
   const rec = desserializarEstado(serializarEstado(s));
   assert.equal(validateSave({ game:'confusion-waves', regiao1: JSON.parse(serializarEstado(rec)), conta: rec.conta }).ok,true);
   assert.ok(listarParalelasCapitulo(rec,1).find(x => x.id === p.id).reliquiaPendente);
+  const painel = filtro => renderizarPainelMissoes(rec, 1, { capParalela: 1, st: { filtro, selId: p.id } });
+  assert.match(painel('disponiveis'), /data-mis-resgatar-reliquia-mare/);
+  assert.match(painel('concluidas'), /data-mis-resgatar-reliquia-mare/);
   assert.equal(resgatarReliquiaMareNasRedes(rec).lotada,true);
   rec.idle.reliquias.bolsa.pop();
   const r2 = resgatarReliquiaMareNasRedes(rec);
   assert.ok(r2.ok);
   assert.equal(r2.reliquia.fonte,'par:par_1_1');
+  assert.doesNotMatch(painel('disponiveis'), /data-mis-resgatar-reliquia-mare|data-mis-par-sel="par_1_1"/);
+  assert.match(painel('concluidas'), /data-mis-par-sel="par_1_1"/);
   assert.equal(r2.reliquia.elemento,p.recompensa.reliquiaElemento);
   assert.equal(r2.reliquia.raridade,'rara');
   assert.equal(rec.recompensas.diamantes,30);

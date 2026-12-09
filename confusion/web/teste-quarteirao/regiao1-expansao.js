@@ -1881,6 +1881,8 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     const s = fab(), g = gestaoDe(s), agora = Date.now(), pocoesMochila = hwDe(save()).pocoes || {}; let h = resumoHtml();
     if (!FAB.gestao.receitas.some((r) => r.id === loteRec)) loteRec = FAB.gestao.receitas[0].id;
     const pv = previsaoLote(s, FAB, loteRec, loteQtd);
+    const filaCheia = g.fabricacao.length >= FAB.gestao.filaFabricacao;
+    const anterior = g.ultimoLote && previsaoLote(s, FAB, g.ultimoLote.receita, g.ultimoLote.qtd);
     const txt = (c) => Object.entries(c).map(([k, v]) => { const d = FAB.materiais[k] || FAB.gestao.itens[k]; return `${icoItem(d)} ${v} ${esc(d.nome)}`; }).join(' · ');
     const qtdItem = (k) => (k.startsWith('pocao_xp') ? (g.itens[k] || 0) + (pocoesMochila[k] || 0) : (g.itens[k] || 0));
     h += `<div class="bl"><h4>🛠️ Oficina (${g.fabricacao.length}/${FAB.gestao.filaFabricacao} lotes)</h4><p class="mut">Estoque: ${Object.entries(FAB.materiais).map(([k, m]) => `${m.icone} ${s.materiais[k] || 0}`).join(' · ')} · Itens: ${Object.entries(FAB.gestao.itens).map(([k, m]) => `${icoItem(m)} ${qtdItem(k)}`).join(' · ')}</p>
@@ -1888,7 +1890,9 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       <p class="mut">${esc(pv.rec.uso)} · Profissão: ${PROFISSOES[pv.rec.profissao].nome} (nv.${pv.nivelProfissao}${pv.reducaoTempo ? ` · −${Math.round(pv.reducaoTempo * 100)}% tempo` : ''}${pv.extra ? ` · +${pv.extra} un./lote` : ''})</p>
       <p>Quantidade: <button class="btn-sec" data-qtd="-1">−</button> <b>${loteQtd}</b> <button class="btn-sec" data-qtd="1">+</button></p><p>Produzirá <b>${txt(pv.saida)}</b>${pv.extra ? ` <span class="ok">(inclui +${pv.extra} bônus)</span>` : ''} usando ${txt(pv.insumos)} · ⏱️ ${dur(pv.duracao)}</p>
       ${!pv.nivelOk ? `<p class="ruim">Requer ${PROFISSOES[pv.rec.profissao].nome} nível ${pv.nivelMin} (atual: ${pv.nivelProfissao}).</p>` : pv.ok ? '' : `<p class="ruim">Faltam ${txt(pv.falta)}.</p>`}
-      <div class="ln"><button class="btn-pri" data-fabricar="1" ${pv.ok ? '' : 'disabled'}>Fabricar lote</button><button class="btn-sec" data-repetir="1" ${g.ultimoLote ? '' : 'disabled'}>Repetir último lote${g.ultimoLote ? ` (${g.ultimoLote.qtd}× ${esc(FAB.gestao.receitas.find((r) => r.id === g.ultimoLote.receita)?.nome || g.ultimoLote.receita)})` : ''}</button></div>
+      ${filaCheia ? '<p class="mut" role="status">Fila cheia. Aguarde a conclusão de um lote.</p>'
+        : anterior && !anterior.ok ? `<p class="mut" data-oficina-repetir-aviso>${!anterior.nivelOk ? 'Nível de profissão insuficiente para repetir o último lote.' : `Para repetir o último lote, faltam ${txt(anterior.falta)}.`}</p>` : ''}
+      <div class="ln"><button class="btn-pri" data-fabricar="1" ${pv.ok && !filaCheia ? '' : 'disabled'}>Fabricar lote</button><button class="btn-sec" data-repetir="1" ${anterior?.ok && !filaCheia ? '' : 'disabled'}>Repetir último lote${g.ultimoLote ? ` (${g.ultimoLote.qtd}× ${esc(FAB.gestao.receitas.find((r) => r.id === g.ultimoLote.receita)?.nome || g.ultimoLote.receita)})` : ''}</button></div>
       ${g.fabricacao.map((l) => { const rc = FAB.gestao.receitas.find((r) => r.id === l.receita); return `<p>${l.inicio ? '⚙️' : '⏸️'} ${l.qtd}× ${esc(rc.nome)}${l.extra ? ` (+${l.extra})` : ''} ${l.inicio ? '· ' + dur(l.inicio + (l.seg ?? rc.seg) * 1000 * l.qtd - agora) : '· aguardando'}</p>`; }).join('')}</div>
       <div class="bl"><h4>Profissões</h4><p class="mut">Cada nível acima de 1 reduz 5% do tempo da receita (máx. 40%); a cada 3 níveis, +1 unidade por lote.</p>${Object.entries(PROFISSOES).map(([k, p]) => { const xp = s.profissoes[k] || 0, b = bonusProfissao(xp); return `<p>${p.icone} ${p.nome}: nível <b>${b.nivel}</b> <span class="mut">(${xp} xp${k !== 'fazenda' ? ` · −${Math.round(b.reducaoTempo * 100)}% tempo · +${b.extraLote} un./lote` : ''})</span></p>`; }).join('')}</div>`;
     return h;
@@ -2810,7 +2814,21 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       if (painelVisivel) atualizarContadoresFazenda(fazenda, pronto, s.materiais, k => capacidade(FAB, k));
       if (visita) atualizarPostoVisitaFazenda(visita, pronto, s.estruturas);
     }
-    if (eventos.fabricados.length && painel === 'guilda' && aba === 0 && modal.classList.contains('aberto')) render();
+    if (painel === 'guilda' && modal.classList.contains('aberto')) {
+      if (aba === 0 && eventos.fabricados.length) render();
+      if (aba === 2 && (eventos.fabricados.length || eventos.pocoesMovidas)) {
+        const corpo = $('#exp-corpo');
+        const topo = corpo.scrollTop;
+        const ativo = document.activeElement;
+        const chaves = ['data-rec', 'data-qtd', 'data-fabricar', 'data-repetir', 'data-aba'];
+        const chave = modal.contains(ativo) && chaves.find(k => ativo.hasAttribute(k));
+        const valor = chave && ativo.getAttribute(chave);
+        render();
+        corpo.scrollTop = topo;
+        if (chave) [...modal.querySelectorAll(`button[${chave}]:not(:disabled)`)]
+          .find(b => b.getAttribute(chave) === valor)?.focus({ preventScroll: true });
+      }
+    }
     if (!livre()) return; const e = exp();
     const novo = Object.entries(MODOS).find(([k, m]) => destinoCampanhaAtivo(k) && R.aberto(save(), m) && !e.avisados[k] && !jaAvisou[k]);
     if (novo) { jaAvisou[novo[0]] = true; const msg = { oniricos: '🎫 Primeiro ticket! Visite o Refúgio para invocar.', cacadas: '🏹 Nova Caçada liberada no Refúgio!', guilda: '🏛️ A Guilda dos Aventureiros abriu no Refúgio.', reinos: '👑 Reinos liberados.', cronicas: '📜 Crônicas liberadas no Refúgio.' }[novo[0]]; if (msg) mostrarToast(msg, 3600); }

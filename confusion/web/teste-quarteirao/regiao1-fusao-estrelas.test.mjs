@@ -323,3 +323,19 @@ test('Torre T6: entrada tardia, drop no saldo T6 e botão de uso sem custo em ou
   assert.equal(fragmentosMiticosDe(s)[6], 0);
   assert.equal(s.recompensas.gold, 0);
 });
+
+test('Torre de Estrelas: tocar de novo no tier atual conserva o andar selecionado', () => {
+  const save = novoSave();
+  const st = {};
+  let renders = 0;
+  const ctx = { save, st, render() { renders++; } };
+  assert.equal(tratarCliqueTorres({ tesAndar: '4' }, ctx), true);
+  assert.match(renderTorreEstrelas(save, st), /data-tes-andar="4" aria-pressed="true"/);
+  assert.equal(tratarCliqueTorres({ tesTier: '1' }, ctx), true);
+  assert.equal(renders, 1, 'retocar a aba ativa preserva DOM e foco');
+  assert.match(renderTorreEstrelas(save, st), /data-tes-andar="4" aria-pressed="true"/);
+  assert.equal(tratarCliqueTorres({ tesTier: '2' }, ctx), true);
+  assert.equal(st.tesAndar, null, 'uma torre diferente volta ao andar recomendado');
+  assert.equal(renders, 2);
+  assert.match(renderTorreEstrelas(save, st), /data-tes-tier="2" aria-pressed="true"/);
+});
