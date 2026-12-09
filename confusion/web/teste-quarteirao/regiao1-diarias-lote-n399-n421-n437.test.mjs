@@ -7,7 +7,7 @@ import {
   avancarDiaria,
   resgatarDiaria,
 } from './regiao1-idle.js';
-import { passeDe, ganharXpPasse } from './regiao1-passe-regras.js';
+import { passeDe, ganharXpPasse, cotaLiberada, edicaoDe } from './regiao1-passe-regras.js';
 import * as H from './regiao1-halloween-regras.js';
 
 // Lote Diárias: N399, N421, N437 (regiao1-idle.js, regiao1-halloween-regras.js,
@@ -109,4 +109,23 @@ test('N437: resgatarDiaria legada com xpPasse string paga o gold sem zerar o XP 
   assert.equal(r.resgatada, true);
   assert.equal(s.recompensas.gold - gold0, 100, 'gold da missão pago');
   assert.equal(p.xp, 5000, 'XP do Passe intacto após o resgate com xpPasse string');
+});
+
+
+test('o aviso do resgate diário legado informa o XP efetivamente creditado quando a cota limita o ganho', () => {
+  const s = criarEstadoInicial();
+  const idle = garantirEstadoIdle(s, DMS);
+  const p = passeDe(s, DMS);
+  const cota = cotaLiberada(edicaoDe(DMS));
+  p.xp = cota - 2;
+  idle.diarias.modelo = undefined;
+  idle.diarias.itens = [{ id: 'dm_legado_recibo', titulo: 'Legado', tipo: 'abates', meta: 1, progresso: 1, gold: 100, xpPasse: 150, resgatada: false }];
+  const antes = s.recompensas.gold;
+  const r = resgatarDiaria(s, 'dm_legado_recibo', DMS);
+  assert.equal(r.xpPasse, 2);
+  assert.equal(p.xp, cota);
+  assert.equal(r.gold, 100);
+  assert.equal(s.recompensas.gold - antes, 100);
+  assert.equal(idle.diarias.itens[0].xpPasse, 150);
+  assert.equal(resgatarDiaria(s, 'dm_legado_recibo', DMS), null);
 });

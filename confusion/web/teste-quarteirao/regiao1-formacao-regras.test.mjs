@@ -59,3 +59,11 @@ test('Autoformar pode usar os atributos atuais para ordenar dentro do elemento',
   autoFormarEquipe(idle,[{elemento:'fogo',quantidade:2}],(m) => ({ elemento:m.elemento, hp:80, ataque:m.uid === 'f2' ? 1000 : 20, defesa:10, velocidade:10 }));
   assert.deepEqual(idle.formacao.slice(0,2),['f2','f1']);
 });
+
+test('N371: painel do Autoformar não promete selecionar apenas por força', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const ui = await readFile(new URL('./regiao1-formacao-ui.js', import.meta.url), 'utf8');
+  assert.match(ui, /Sem mínimos\. Até 4 vagas livres, com prioridade para Brilhantes\./);
+  assert.match(ui, /qualquer elemento, com prioridade para Brilhantes/);
+  assert.doesNotMatch(ui, /vagas livres por força/);
+});

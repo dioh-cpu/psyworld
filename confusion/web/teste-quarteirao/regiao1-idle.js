@@ -781,9 +781,10 @@ export function resgatarDiaria(save, id, agoraMs = Date.now()) {
   const m = idle.diarias.itens.find((x) => x?.id === id);
   if (!m || m.resgatada || m.progresso < m.meta) return null;
   m.resgatada = true;
-  save.recompensas.gold += Math.max(0, Math.floor(Number(m.gold) || 0));
-  ganharXpPasse(idle, 'missao', m.xpPasse, agoraMs);
-  return m;
+  const gold = Math.max(0, Math.floor(Number(m.gold) || 0));
+  save.recompensas.gold += gold;
+  const { ganho: xpPasse } = ganharXpPasse(idle, 'missao', m.xpPasse, agoraMs);
+  return { ...m, gold, xpPasse };
 }
 
 export function infoReputacaoDiaria(idle) {

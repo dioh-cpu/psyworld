@@ -43,3 +43,27 @@ test('N93: seletor existente na Mini Fazenda da Mochila encaminha escolha à reg
   assert.match(ler('./regiao1-expansao.js'), /R\.definirTrabalhadorMiniFazenda\(save\(\), d\.fazendaDesignar, d\.fazendaUid\)/);
   assert.match(ler('./regiao1-ui-idle.js'), /fazendaUid: alvo\.closest\('\[data-fazenda-posto\]'\)/);
 });
+
+
+test('Mini Fazenda atualiza a quantidade que pode coletar sem substituir controles', async () => {
+  const { atualizarContadoresFazenda } = await import('./regiao1-fazenda-contadores.js');
+  const { prontoParaColetar, coletarTudo, capacidade } = await import('./regiao1-gestao-regras.js');
+  const { FAB } = await import('./regiao1-exp-dados.js');
+  const save = novo(), s = fabEstado(save);
+  const rotulo = { dataset: { fazendaPronto: 'cur' }, textContent: '0 prontos para coletar' };
+  const estoque = { dataset: { fazendaEstoque: 'leite' }, textContent: '' };
+  const selecao = { value: 'real' };
+  const painel = { querySelectorAll: q => ({ '[data-fazenda-pronto]': [rotulo], '[data-fazenda-estoque]': [estoque] })[q] };
+  const rerender = () => atualizarContadoresFazenda(painel, prontoParaColetar(s, FAB), s.materiais, k => capacidade(FAB, k));
+  avancarFab(save, t);
+  rerender();
+  assert.equal(rotulo.textContent, '0 prontos para coletar');
+  avancarFab(save, t + HORA);
+  rerender();
+  assert.equal(rotulo.textContent, '12 prontos para coletar');
+  coletarTudo(s, FAB, t + HORA);
+  rerender();
+  assert.equal(rotulo.textContent, '0 prontos para coletar');
+  assert.match(estoque.textContent, /^12\//);
+  assert.equal(selecao.value, 'real');
+});

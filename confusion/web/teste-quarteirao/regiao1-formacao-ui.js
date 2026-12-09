@@ -268,11 +268,11 @@ export function atualizarPedidoFormacao(opcoes) {
   }
   const pedido = opcoes.querySelector('[data-form-pedido]');
   const vagas = 4 - total;
-  const livres = vagas === 1 ? '1 vaga livre por força' : `${vagas} vagas livres por força`;
+  const livres = vagas === 1 ? '1 vaga livre' : `${vagas} vagas livres`;
   const minimos = [...totais.values()].map(({ nome, quantidade }) => `${quantidade} de ${nome}`).join(' + ');
   pedido.textContent = total > 4 ? `Pedido: ${minimos}. ${total} para 4 vagas.` :
-    total ? `Pedido: ${minimos}. ${vagas ? livres + ' (qualquer elemento)' : 'Sem vagas livres'}.` :
-      'Sem mínimos. Até 4 vagas livres por força.';
+    total ? `Pedido: ${minimos}. ${vagas ? livres + ' (qualquer elemento, com prioridade para Brilhantes)' : 'Sem vagas livres'}.` :
+      'Sem mínimos. Até 4 vagas livres, com prioridade para Brilhantes.';
   const erro = opcoes.querySelector('[data-form-erro]');
   erro.textContent = '';
   erro.hidden = true;
@@ -284,7 +284,7 @@ function renderOpcoes({ presets, elementos, esc }) {
   return `<div class="formacao-opcoes">
     <details name="formacao-opcoes"><summary>Autoformar</summary><div class="formacao-opcoes-painel">
       <header><h3>Autoformar</h3><button type="button" class="btn-sec" data-form-fechar-opcoes="1" aria-label="Fechar Autoformar">Fechar</button></header>
-      <p data-form-pedido role="status">Sem mínimos. Até 4 vagas livres por força.</p>
+      <p data-form-pedido role="status">Sem mínimos. Até 4 vagas livres, com prioridade para Brilhantes.</p>
       ${quota(1)}${quota(2)}
       <button type="button" class="btn-sec" data-form-auto="1">Aplicar autoformação</button>
       <p data-form-erro role="status" hidden></p>

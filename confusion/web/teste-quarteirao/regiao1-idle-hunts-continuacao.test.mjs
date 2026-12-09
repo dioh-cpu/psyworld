@@ -185,3 +185,47 @@ test('N219: retomada avisa se o navegador não liberar a caçada nesta aba', asy
   assert.equal(save.idle.huntSessao, s);
   assert.equal(save.idle.ultimoTickMs, 1_000);
 });
+
+test('N338: abate confirmado na caçada conta na diária do próprio dia', async () => {
+  const { registrarAbateParaDiariaHunt } = await import('./regiao1-idle-hunts-ui.js');
+  const s = criarEstadoInicial();
+  const hoje = 86400000 * 100 + 1000;
+  const idle = garantirEstadoIdle(s, hoje);
+  idle.diarias = { dia:100, itens:[{ tipo:'abates', meta:2, progresso:0 }] };
+  assert.equal(registrarAbateParaDiariaHunt(s, hoje - 2000, hoje), false);
+  assert.equal(registrarAbateParaDiariaHunt(s, hoje - 300, hoje), true);
+  assert.equal(registrarAbateParaDiariaHunt(s, hoje, hoje), true);
+  assert.equal(registrarAbateParaDiariaHunt(s, hoje, hoje), false);
+  assert.equal(idle.diarias.itens[0].progresso, 2);
+});
+
+test('N338: a arena encaminha abates minimizados somente à Hunt e não paga patrulha em segundo plano', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const arena = await readFile(new URL('./regiao1-batalha-tela.js', import.meta.url), 'utf8');
+  const ui = await readFile(new URL('./regiao1-idle-hunts-ui.js', import.meta.url), 'utf8');
+  assert.match(arena, /if \(cont\) c\.endless\.aoAbater\(\{[\s\S]*?emFundo: emSegundoPlano[\s\S]*?else if \(!emSegundoPlano\) c\.endless\.aoAbater/);
+  assert.match(ui, /const ganhos = emFundo \? \{\} : creditarMateriaisPatrulha\(save\)/);
+});
+
+
+test('remontar a arena elimina apenas o clipe do Enxame que venceu na aba oculta', async () => {
+  const { removerEnxamesOrfaos } = await import('./regiao1-batalha-tela.js');
+  const clip = id => ({
+    dataset: { enxame: id },
+    pausado: false, removido: false,
+    pause() { this.pausado = true; },
+    remove() { this.removido = true; },
+  });
+  const ativo = clip('9'), expirado = clip('8');
+  const campo = { querySelectorAll: sel => {
+    assert.equal(sel, 'video[data-enxame]');
+    return [ativo, expirado].filter(v => !v.removido);
+  }};
+  removerEnxamesOrfaos(campo, [{ id: 9 }]);
+  assert.equal(ativo.pausado, false);
+  assert.equal(ativo.removido, false);
+  assert.equal(expirado.pausado, true);
+  assert.equal(expirado.removido, true);
+  removerEnxamesOrfaos(campo);
+  assert.equal(ativo.removido, true);
+});

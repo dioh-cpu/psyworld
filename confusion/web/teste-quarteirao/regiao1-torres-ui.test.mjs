@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { renderizarPainelTorres } from './regiao1-torres-ui.js';
+import { renderizarPainelTorres, tratarCliqueTorres } from './regiao1-torres-ui.js';
 
 const saveComCapitulos = (...capitulos) => ({
   idle: { campanhaMini: { capitulosConcluidos: Object.fromEntries(capitulos.map((n) => [n, true])) } },
@@ -69,4 +69,34 @@ test('Feriados: Natal exibe só o anúncio, sem combate nem alteração do save 
   assert.match(feriados, /datetime="2026-12-24">24\/12\/2026/);
   assert.doesNotMatch(feriados, /data-tor-lutar|data-tor-auto-formar|Quinzenal|Mensal/);
   assert.deepEqual(save, antes);
+});
+
+test('o recibo do Treino Diário identifica qual Essência entrou', () => {
+  const save = saveComCapitulos(4);
+  save.idle.torres = { elementais: { chama: { maiorAndar:1 } } };
+  const avisos = [];
+  const ui = renderizarPainelTorres(save, 0, { torreElId:'chama', andarEl:1 });
+  const chave = ui.match(/data-tor-treino="([^"]+)"/)?.[1];
+  assert.ok(chave, 'o botão do treino precisa estar disponível no andar vencido');
+  assert.ok(tratarCliqueTorres({ torTreino:chave }, { save, salvar(){}, render(){}, mostrarToast(t){ avisos.push(t); }, st:{} }));
+  assert.match(avisos[0], /Treino concluído.*Ígnea menor ×\d+/i);
+});
+
+test('Torres: filtrar ou tocar na torre atual não desfaz o andar escolhido', () => {
+  const save = saveComCapitulos(4, 10);
+  const st = { torreElId: 'mare', andarEl: 3, elementoFiltro: 'todos', torreUnId: 'abismo', andarUn: 4 };
+  const ctx = { save, st, render() {} };
+  for (const clique of [{ torFiltroEl: 'agua' }, { torFiltroEl: 'voador' }, { torFiltroEl: 'todos' }, { torEl: 'mare' }]) {
+    assert.equal(tratarCliqueTorres(clique, ctx), true);
+    assert.equal(st.torreElId, 'mare');
+    assert.equal(st.andarEl, 3);
+    assert.match(renderizarPainelTorres(save, 0, st), /data-tor-andar-el="3" aria-pressed="true"/);
+  }
+  assert.equal(tratarCliqueTorres({ torFiltroEl: 'fogo' }, ctx), true);
+  assert.equal(st.torreElId, 'chama');
+  assert.equal(st.andarEl, 1);
+  assert.match(renderizarPainelTorres(save, 0, st), /data-tor-andar-el="1" aria-pressed="true"/);
+  assert.equal(tratarCliqueTorres({ torUn: 'abismo' }, ctx), true);
+  assert.equal(st.andarUn, 4);
+  assert.match(renderizarPainelTorres(save, 1, st), /data-tor-andar-un="4" aria-pressed="true"/);
 });

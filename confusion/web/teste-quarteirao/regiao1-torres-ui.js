@@ -99,6 +99,18 @@ function podeLutarUnica(save, torreId, andar) {
     && (podeFazerTorreUnicaHoje(save, torreId, andar) || saldoTicketTorre(save, torreId) > 0);
 }
 
+const torresNoFiltro = (elemento) => ELEMENTOS_18.includes(elemento)
+  ? TORRES_ELEMENTAIS_CATALOGO.filter((torre) => torre.elementos.includes(elemento))
+  : TORRES_ELEMENTAIS_CATALOGO;
+const torreElementalSelecionada = (st, torres) => torres.find((torre) => torre.id === st.torreElId) || torres[0];
+
+function selecionarTorreElemental(save, st, anterior, proxima) {
+  st.torreElId = proxima.id;
+  if (anterior?.id === proxima.id) return;
+  const maior = Number(torresDe(save).elementais[proxima.id]?.maiorAndar) || 0;
+  st.andarEl = Math.min(proxima.totalAndares, maior + 1);
+}
+
 export function renderizarPainelTorres(save, aba, st, { agora = new Date() } = {}) {
   instalarCssTorres();
   if (aba === 2) return renderTorreEstrelas(save, st);
@@ -122,11 +134,8 @@ export function renderizarPainelTorres(save, aba, st, { agora = new Date() } = {
 
   if (aba === 0) {
     const elFiltro = st.elementoFiltro || 'todos';
-    const catalogoFiltrado = elFiltro === 'todos'
-      ? TORRES_ELEMENTAIS_CATALOGO
-      : TORRES_ELEMENTAIS_CATALOGO.filter((x) => (x.elementos || []).includes(elFiltro));
-    const torreId = st.torreElId && TORRES_ELEMENTAIS_POR_ID[st.torreElId] ? st.torreElId : (catalogoFiltrado[0]?.id || TORRES_ELEMENTAIS_CATALOGO[0].id);
-    const torre = TORRES_ELEMENTAIS_POR_ID[torreId];
+    const catalogoFiltrado = torresNoFiltro(elFiltro);
+    const torre = torreElementalSelecionada(st, catalogoFiltrado) || TORRES_ELEMENTAIS_CATALOGO[0];
     const maior = Number(t.elementais[torre.id]?.maiorAndar) || 0;
     const pct = Math.min(100, Math.round((maior / Math.max(1, torre.totalAndares)) * 100));
     const proxAndar = Math.min(torre.totalAndares, maior + 1);
@@ -374,20 +383,18 @@ export function tratarCliqueTorres(d, { save, salvar, mostrarToast, render, tela
     return true;
   }
   if (d.torFiltroEl) {
+    const anterior = torreElementalSelecionada(st, torresNoFiltro(st.elementoFiltro));
     st.elementoFiltro = d.torFiltroEl;
-    const match = d.torFiltroEl === 'todos' ? TORRES_ELEMENTAIS_CATALOGO[0] : TORRES_ELEMENTAIS_CATALOGO.find((x) => (x.elementos || []).includes(d.torFiltroEl));
-    if (match) {
-      st.torreElId = match.id;
-      const m = Number(torresDe(save).elementais[match.id]?.maiorAndar) || 0;
-      st.andarEl = Math.min(match.totalAndares, m + 1);
-    }
+    const proxima = torreElementalSelecionada({ torreElId: anterior?.id }, torresNoFiltro(st.elementoFiltro));
+    if (proxima) selecionarTorreElemental(save, st, anterior, proxima);
     renderNavegacaoTorres(render, 'torFiltroEl', d.torFiltroEl);
     return true;
   }
   if (d.torEl) {
-    st.torreElId = d.torEl;
-    const m = Number(torresDe(save).elementais[d.torEl]?.maiorAndar) || 0;
-    st.andarEl = Math.min(TORRES_CFG.maxAndaresElemental, m + 1);
+    const visiveis = torresNoFiltro(st.elementoFiltro);
+    const proxima = visiveis.find((torre) => torre.id === d.torEl);
+    if (!proxima) return true;
+    selecionarTorreElemental(save, st, torreElementalSelecionada(st, visiveis), proxima);
     renderNavegacaoTorres(render, 'torEl', d.torEl, true);
     return true;
   }
@@ -397,9 +404,14 @@ export function tratarCliqueTorres(d, { save, salvar, mostrarToast, render, tela
     return true;
   }
   if (d.torUn) {
-    st.torreUnId = d.torUn;
-    const m = Number(torresDe(save).unicas[d.torUn]?.maiorAndar) || 0;
-    st.andarUn = Math.min(TORRES_CFG.maxAndaresUnica, m + 1);
+    const torre = TORRES_UNICAS_POR_ID[d.torUn];
+    if (!torre) return true;
+    const anterior = TORRES_UNICAS_POR_ID[st.torreUnId] || TORRES_UNICAS_CATALOGO[0];
+    st.torreUnId = torre.id;
+    if (anterior.id !== torre.id) {
+      const maior = Number(torresDe(save).unicas[torre.id]?.maiorAndar) || 0;
+      st.andarUn = Math.min(torre.totalAndares, maior + 1);
+    }
     renderNavegacaoTorres(render, 'torUn', d.torUn, true);
     return true;
   }
@@ -413,7 +425,7 @@ export function tratarCliqueTorres(d, { save, salvar, mostrarToast, render, tela
     const r = concluirTreinoDiarioTorre(save, tid, Number(aStr));
     if (r.ok) {
       salvar();
-      mostrarToast(`💠 Treino concluído! +${r.premios.essencia.qtd} Essência ${r.premios.essencia.tamanho} (${r.usosRestantes} restantes hoje).`);
+      mostrarToast(`💠 Treino concluído! ${textoEssencia(r.premios.essencia)} (${r.usosRestantes} restantes hoje).`);
       render();
     } else mostrarToast(r.motivo || 'Treino indisponível.');
     return true;

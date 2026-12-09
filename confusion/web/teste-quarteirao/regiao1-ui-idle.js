@@ -1,3 +1,4 @@
+import { itensFazendaOficinaMochila } from './regiao1-mochila-estoque-fab.js';
 import { pref as preferenciasFx } from './regiao1-sfx.js';
 import { abrirVisitaFazenda } from './regiao1-fazenda-visita.js';
 import { temSessaoHuntSalva } from './regiao1-idle-hunts-continuacao.js';
@@ -860,6 +861,7 @@ export function criarControladorIdleUI(ctx) {
   }
 
   // ---- Mochila, Atributos do Domador, Fragmentos, Chefes, Ovos & Itens por categoria ----
+  const mochilaArte = (nome) => `../../../assets/confusion/interface/mochila-v2/${nome}.webp`;
   let mochilaCat = 'domador';
   const abasOvos = {
     ovos: ['btn-mochila-ovos', 'mochila-lista-ovos'],
@@ -921,6 +923,7 @@ export function criarControladorIdleUI(ctx) {
       atualizarIncubadora();
       renderOvosMochila(ctx.getSave());
     }
+    if (mochilaCat === 'itens') renderItensMochila(ctx.getSave());
     $('modal-mochila')?.querySelectorAll('[data-mochila-cat]').forEach((b) => {
       b.setAttribute('aria-selected', String(b.dataset.mochilaCat === mochilaCat));
     });
@@ -1399,7 +1402,6 @@ export function criarControladorIdleUI(ctx) {
       </article>
     `).join('');
 
-    const mochilaArte = (nome) => `../../../assets/confusion/interface/mochila-v2/${nome}.webp`;
     const MV1 = (p) => `../../../assets/confusion/interface/menus-v1/${p}`;
 
     const fragEl = $('mochila-fragmentos');
@@ -1453,15 +1455,14 @@ export function criarControladorIdleUI(ctx) {
 
     renderOvosMochila(save);
 
+    selecionarCatMochila(mochilaCat);
+    abrir('modal-mochila');
+  }
+
+  function renderItensMochila(save) {
+    const idle = garantirEstadoIdle(save);
     const itensEl = $('mochila-itens');
     if (itensEl) {
-      const fab = idle.estrategia?.fab || {};
-      const mats = Object.entries(fab.materiais || {}).filter(([, q]) => q > 0).map(([k, q]) => ({
-        nome: k[0].toUpperCase() + k.slice(1), cat: 'Material', qtd: q, desc: 'Recurso da Fazenda e Caçadas usado em contratos da Guilda e receitas da Oficina.', ic: '',
-      }));
-      const itensOf = Object.entries(fab.gestao?.itens || {}).filter(([, q]) => q > 0).map(([k, q]) => ({
-        nome: k.replace(/_/g, ' '), cat: 'Oficina', qtd: q, desc: 'Consumível produzido na Oficina para Calabouço, Crise ou contratos.', ic: '',
-      }));
       const artesPocao = { pocao_xp_p: 'pocao-pequena', pocao_xp_m: 'pocao-media' };
       const pocoes = itensPocoesXpParaMochila(idle.hw?.pocoes || {}).map((it) =>
         artesPocao[it.id] ? { ...it, ic: mochilaArte(artesPocao[it.id]) } : it);
@@ -1473,7 +1474,7 @@ export function criarControladorIdleUI(ctx) {
         { nome: 'Tickets de Halloween', cat: 'Evento', qtd: idle.hw?.tickets || 0, desc: 'Saldo separado usado no Banner Sazonal de Halloween.', ic: '../../../assets/confusion/interface/eventos/halloween/itens/ticket.webp' },
         { nome: 'Doces de Halloween', cat: 'Evento', qtd: idle.hw?.doces || 0, desc: 'Compram itens na Loja da Torre de Halloween.', ic: mochilaArte('doce-halloween') },
       ];
-      const listaItens = [...tickets, ...mats, ...itensOf, ...pocoes];
+      const listaItens = [...tickets, ...itensFazendaOficinaMochila(save), ...pocoes];
       itensEl.innerHTML = `${pocoes.length ? '<p class="sub mochila-pocoes-info">As poções de XP de Onírico não podem ser usadas no Domador principal.</p>' : ''}<div class="mv1-grade">${listaItens.map((it) => `
         <button type="button" class="mv1-slot" data-item-nome="${escMochila(it.nome)}" data-item-cat="${escMochila(it.cat)}" data-item-qtd="${escMochila(it.qtd)}" data-item-ic="${escMochila(it.ic || '')}" data-item-icone-alvo="${escMochila(it.icAlvo || '')}" data-item-alvo="${escMochila(it.alvo || '')}" data-item-desc="${escMochila(it.desc)}">
           ${it.ic ? (it.icAlvo
@@ -1491,9 +1492,6 @@ export function criarControladorIdleUI(ctx) {
         };
       });
     }
-
-    selecionarCatMochila(mochilaCat);
-    abrir('modal-mochila');
   }
 
   // ---- Temporada, Passe 100 Níveis (trilha navegável), Login 7 Dias (painel próprio) & Missões Diárias ----
