@@ -18,7 +18,7 @@ import {
 } from './regiao1-missoes-regras.js';
 import { concluirFaseCampanhaMini, concederDropsRepeticaoMini, FASES_CAMPANHA_POR_ID } from './regiao1-campanha-mini-regras.js';
 import { criarEstadoInicial, serializarEstado, desserializarEstado } from './regiao1-estado.js';
-import { garantirEstadoIdle } from './regiao1-idle.js';
+import { garantirEstadoIdle, registrarCodexEspecie } from './regiao1-idle.js';
 import { expDe, invocarMultiplo, invocarPremioTutorial11, invocacoesGratisDe } from './regiao1-exp-regras.js';
 import { concederReliquia, reliquiasDe, reforcarReliquia, criarArmaUnica } from './regiao1-reliquias-regras.js';
 import { darPocao, usarPocao } from './regiao1-halloween-regras.js';
@@ -105,7 +105,7 @@ test('Missões de marco: ganchos, categorias, coleta única, selo pendente e per
   registrarMarco(s, 'reliquia_conjunto4');
   registrarMarco(s, 'reliquia_reforco', { nivel: 15 });
   registrarMarco(s, 'arma_unica');
-  registrarMarco(s, 'colecao', { especies: 30 });
+  for (let i = 0; i < 30; i += 1) registrarCodexEspecie(s.idle, 'Espécie de teste ' + i, { captura: true });
 
   assert.equal(coletarMarco(s, 'marco_cal_forja-rubra_10').ok, true);
   assert.equal(coletarMarco(s, 'marco_cal_nv10').premio.reliquia.raridade, 'lendaria');
@@ -707,4 +707,20 @@ test('N497: nove cabeçalhos dos Marcos acompanham as categorias do catálogo', 
   const titulos = [...html.matchAll(/<section class="mis-categoria"><h4>([^<]+)<\/h4>/gu)].map(m => m[1]);
   assert.deepEqual(titulos, ['🗺️ Campanha', '🏰 Calabouços', '🗼 Torres', '✨ Oníricos',
     '💎 Relíquias', '⚔️ Armas Únicas', '📚 Coleção', '🤝 Social', '🎟️ Invocações']);
+});
+
+
+test('N475: Marcos contam espécies obtidas na coleção e não as apenas vistas', () => {
+  const s = novoSave();
+  s.idle.equipe = [{ especie: 'Sementil' }];
+  s.idle.codex.especies = {};
+  s.idle.banco = [{ especie: 'Gotalume' }, { especie: 'Gotalume' }];
+  registrarCodexEspecie(s.idle, 'Sementil', { captura: true });
+  registrarCodexEspecie(s.idle, 'Brasinha', { abate: true });
+  registrarCodexEspecie(s.idle, 'Vaelirion', { captura: true });
+  missoesDe(s).progresso.especiesColecao = 99;
+  missoesDe(s).marcosColetados.marco_col_10 = true;
+  const progresso = sincronizarMarcosDoSave(s);
+  assert.equal(progresso.especiesColecao, 3);
+  assert.equal(missoesDe(s).marcosColetados.marco_col_10, true);
 });

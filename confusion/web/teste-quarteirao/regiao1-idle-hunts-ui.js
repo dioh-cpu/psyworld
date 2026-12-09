@@ -80,6 +80,13 @@ const CSS_IDLE_HUNTS = `
 }
 `;
 
+export function medirXpResultadoHunt(save, antesXp) {
+  const registros = Array.isArray(antesXp) ? antesXp.filter((a) => a
+    && typeof a.uid === 'string' && Number.isFinite(a.xp)
+    && Number.isFinite(a.nivel) && Number.isFinite(a.progresso)) : [];
+  return medirXpDaBatalha(save, registros);
+}
+
 export function iniciarIdleHunts({
   getSave,
   salvar,
@@ -330,7 +337,7 @@ export function iniciarIdleHunts({
         delete save.idle.huntSessao;
         save.idle.ultimoTickMs = Date.now();
         salvar?.();
-        const xpParticipantes = medirXpDaBatalha(save, s.antesXp);
+        const xpParticipantes = medirXpResultadoHunt(save, s.antesXp);
         const estatisticas = resumo?.estatisticas?.map((stat) => {
           const entrada = aliados[Number(/^a(\d+)$/.exec(stat.id)?.[1])];
           const arte = entrada?.arte || ARTE_DA_ESPECIE[stat.nome] || (stat.nome ? `assets/monsters/${stat.nome.toLowerCase()}/sprite-front.png` : '');
@@ -365,13 +372,20 @@ export function iniciarIdleHunts({
   }
 
   function retomar() {
-    if (!temSessao()) return false;
+    const save = getSave();
+    if (!temSessaoHuntSalva(save)) return false;
     if (sessaoAberta || abrindo) return true;
-    const save = getSave(), s = save.idle.huntSessao, hunt = obterHuntIdle(s.huntId);
+    const s = save.idle.huntSessao, hunt = obterHuntIdle(s.huntId);
     // A corrupção/versão antiga não pode abrir uma nova luta nem repetir um recibo.
     // N191: descartar a sessão NÃO pode zerar a janela offline nem pular o modal —
     // a Hunt nunca rodou, então nada dela foi pago e o ganho offline é devido.
-    if (!Number.isFinite(s.marca) || !Array.isArray(s.aliados) || !restaurarCombateHunt(s.combate, null)) {
+    const equipeValida = Array.isArray(s.aliados) && s.aliados.length >= 1 && s.aliados.length <= 4
+      && s.aliados.every(a => typeof a?.especie === 'string' && a.especie.trim());
+    let combateValido = false;
+    if (hunt && equipeValida && Number.isFinite(s.marca)) {
+      try { combateValido = Boolean(restaurarCombateHunt(s.combate, null)); } catch {}
+    }
+    if (!combateValido) {
       delete save.idle.huntSessao;
       mostrarToast?.('Sessão de Hunt inválida descartada — o ganho offline foi preservado.', 4200);
       salvar?.();
@@ -379,9 +393,20 @@ export function iniciarIdleHunts({
     }
     abrindo = true;
     void travarHunt(s.contaUid).then(ok => {
-      if (!ok) return;
+      if (!ok) {
+        if (getSave() === save && save.idle.huntSessao === s) {
+          mostrarToast?.('Não foi possível retomar a caçada nesta aba. Se ela estiver em outra aba, volte por lá.', 4200);
+        }
+        return;
+      }
       if (getSave() !== save || save.idle.huntSessao !== s || tela.ativa?.()) { liberar(); return; }
-      abrirSessao(save, hunt, s, true);
+      try {
+        abrirSessao(save, hunt, s, true);
+      } catch {
+        sessaoAberta = null;
+        liberar();
+        mostrarToast?.('Não foi possível reabrir a caçada. O progresso foi preservado.');
+      }
     }).finally(() => { abrindo = false; });
     return true;
   }

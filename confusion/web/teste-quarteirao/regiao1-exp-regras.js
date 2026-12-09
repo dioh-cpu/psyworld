@@ -445,6 +445,30 @@ export function fabEstado(save) {
   }
   return s;
 }
+export function trabalhadoresMiniFazenda(save) {
+  const equipe = save?.idle?.equipe;
+  return Array.isArray(equipe) ? equipe.filter(m => typeof m?.uid === 'string' && m.uid && typeof m?.especie === 'string') : [];
+}
+
+export function definirTrabalhadorMiniFazenda(save, loc, uid, agora = Date.now()) {
+  if (!expDe(save).fazenda) return { ok: false, motivo: 'Mini Fazenda bloqueada.' };
+  const terreno = FAB.locais.find(x => x.id === loc);
+  const s = fabEstado(save);
+  const construido = terreno && FAB.estruturas.some(x =>
+    x.producao && x.categoria === terreno.categoria && x.id === s.estruturas[loc]?.tipo && s.estruturas[loc]?.nivel > 0);
+  if (!construido) return { ok: false, motivo: 'Construa este posto antes de designar um Onírico.' };
+  if (typeof uid !== 'string' || (uid && !trabalhadoresMiniFazenda(save).some(m => m.uid === uid))) {
+    return { ok: false, motivo: 'Onírico não está disponível para o posto.' };
+  }
+  if ((s.trabalho?.[loc] || '') === uid) return { ok: true, alterou: false };
+  // Liquida o tempo passado na taxa anterior; a nova só vale daqui em diante.
+  avancarFab(save, agora);
+  if (!ehMapa(s.trabalho)) s.trabalho = {};
+  if (uid) s.trabalho[loc] = uid;
+  else delete s.trabalho[loc];
+  return { ok: true, alterou: true };
+}
+
 // Transfere poções de XP fabricadas na Oficina (Elixir de Foco -> pocao_xp_p) para a mochila de Halloween
 export function transferirPocoesFab(save) {
   const s = fabEstado(save), itens = s.gestao?.itens || {}; let mov = 0;

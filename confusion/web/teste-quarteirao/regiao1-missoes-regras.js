@@ -566,9 +566,17 @@ export function sincronizarMarcosDoSave(save) {
   p.oniricosNv100 = Math.max(p.oniricosNv100 || 0, n100);
   p.estrelasMax = Math.max(p.estrelasMax || 0, maxEst);
 
-  const especiesCodex = Object.keys(save?.idle?.codex?.especies || {}).length;
-  const especiesEquipe = new Set(eq.map((u) => u?.especie).filter(Boolean)).size;
-  p.especiesColecao = Math.max(p.especiesColecao || 0, especiesCodex, especiesEquipe);
+  // O Códex diferencia avistar de obter. O valor antigo podia incluir só avistamentos;
+  // recalculamos o progresso sem alterar nenhum recibo já coletado.
+  const especiesObtidas = new Set();
+  for (const [nome, ficha] of Object.entries(save?.idle?.codex?.especies || {})) {
+    if (nome && (ficha?.obtido === true || Number(ficha?.capturas) > 0)) especiesObtidas.add(nome);
+  }
+  const banco = Array.isArray(save?.idle?.banco) ? save.idle.banco : [];
+  for (const membro of [...eq, ...banco]) {
+    if (typeof membro?.especie === 'string' && membro.especie) especiesObtidas.add(membro.especie);
+  }
+  p.especiesColecao = especiesObtidas.size;
   return p;
 }
 
@@ -622,10 +630,6 @@ export function registrarMarco(save, tipo, dados = {}) {
     }
     case 'arma_unica': {
       p.armasUnicasCriadas = (p.armasUnicasCriadas || 0) + qtd;
-      break;
-    }
-    case 'colecao': {
-      if (dados.especies != null) p.especiesColecao = Math.max(p.especiesColecao || 0, Math.floor(Number(dados.especies) || 0));
       break;
     }
     case 'social_guilda': {
