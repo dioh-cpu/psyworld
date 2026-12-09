@@ -224,9 +224,9 @@ export function mostrarResultadoBatalha(op = {}) {
         const slug = (valor) => String(valor || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
         const parteSlug = slug(r.parte);
         const tipo = ['coroa', 'amuleto', 'anel', 'talisma'].includes(parteSlug) ? parteSlug : 'coroa';
-        const raridadeSlug = slug(r.raridade || 'comum');
+        const raridadeSlug = Object.hasOwn(COR_RAR, r.raridade) ? r.raridade : 'comum';
         return `<div class="rb-rel" style="--cor-rar:${cor}" title="${esc(fontesR.map((f) => `${f.modo}: ${f.local}`).join(' · '))}">
-          <img src="${asset(`feedback-rodada/icones-loot/raridades/${tipo}-${raridadeSlug}.png`)}" alt="" onerror="this.src='${asset(`feedback-rodada/icones-loot/${tipo}-base.png`)}'">
+          <img src="${asset(`feedback-rodada/icones-loot/thumbs/raridades/${tipo}-${raridadeSlug}.webp`)}" width="42" height="42" decoding="async" fetchpriority="low" alt="" onerror="if(this.dataset.rbThumbFallback){this.remove();return;}this.dataset.rbThumbFallback='1';this.src='${asset(`feedback-rodada/icones-loot/thumbs/${tipo}-base.webp`)}'">
           <div class="rb-rel-rar">${esc(r.raridade || 'comum')} · ${esc(elNome)}</div>
           <div><b>${esc(parte)}${r.qtd > 1 ? ` ×${Math.floor(Number(r.qtd))}` : ''}</b></div>
           <div style="color:#d6dbe4;font-size:9px;line-height:1.2">${esc(r.conjunto || ondeR)}</div>

@@ -938,7 +938,7 @@ export function criarControladorIdleUI(ctx) {
     if (mochilaCat !== 'ovos') selecaoOvoMochila = null;
     if (mochilaCat === 'ovos') {
       selecionarAbaOvos('ovos');
-      atualizarIncubadora();
+      atualizarIncubadora({ redesenharOvos: false });
       renderOvosMochila(ctx.getSave());
     }
     if (mochilaCat === 'itens') renderItensMochila(ctx.getSave());
@@ -1241,7 +1241,7 @@ export function criarControladorIdleUI(ctx) {
   }
 
   let avisoNascimentoTimer;
-  function atualizarIncubadora() {
+  function atualizarIncubadora({ redesenharOvos = true } = {}) {
     const contaGate = $('conta-gate');
     if (document.hidden || document.body.classList.contains('bloqueio-paisagem') ||
         contaGate?.getClientRects().length) return;
@@ -1278,7 +1278,9 @@ export function criarControladorIdleUI(ctx) {
       : `🥚 Nasceram: ${nomes.join(', ')}! Veja em Ovos → Incubadora.`;
     clearTimeout(avisoNascimentoTimer);
     avisoNascimentoTimer = setTimeout(() => { aviso.textContent = ''; }, 8000);
-    if (mochilaCat === 'ovos' && $('modal-mochila').classList.contains('aberto')) renderOvosMochila(save);
+    const ovosListaEl = $('mochila-lista-ovos');
+    if (redesenharOvos && mochilaCat === 'ovos' && $('modal-mochila')?.classList.contains('aberto')
+        && ((incEl && !incEl.hidden) || (ovosListaEl && !ovosListaEl.hidden))) renderOvosMochila(save);
   }
 
   function renderOvosMochila(save) {
@@ -1510,8 +1512,6 @@ export function criarControladorIdleUI(ctx) {
         : '<div class="sub" style="margin-top:6px">Derrote chefes em Revanche para obter drops exclusivos.</div>';
       chefesEl.innerHTML = chefesHtml + excHtml;
     }
-
-    renderOvosMochila(save);
 
     selecionarCatMochila(mochilaCat);
     abrir('modal-mochila');

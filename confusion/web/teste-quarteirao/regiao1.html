@@ -812,17 +812,55 @@
       const temMais = el.scrollTop + el.clientHeight < el.scrollHeight - 8;
       el.setAttribute('data-cw-scroll-down', String(temMais));
     };
-    const agendarAtualizacao = () => {
+    let tudo = true;
+    const ramos = new Set(), pontos = new Set();
+    const agendarAtualizacao = (completa = true) => {
+      if (completa !== false) tudo = true;
       if (raf) return;
       raf = requestAnimationFrame(() => {
         raf = 0;
-        document.querySelectorAll('*').forEach(atualizarIndicador);
+        if (tudo) document.querySelectorAll('*').forEach(atualizarIndicador);
+        else {
+          const candidatos = new Set(pontos);
+          for (const raiz of ramos) {
+            if (!raiz.isConnected) continue;
+            candidatos.add(raiz);
+            raiz.querySelectorAll('*').forEach(el => candidatos.add(el));
+          }
+          candidatos.forEach(atualizarIndicador);
+        }
+        ramos.clear(); pontos.clear(); tudo = false;
       });
     };
+    const anotarPais = (el) => {
+      for (; el; el = el.parentElement) pontos.add(el);
+    };
     document.addEventListener('scroll', (event) => atualizarIndicador(event.target), true);
+    document.addEventListener('load', (event) => {
+      if (event.target instanceof HTMLImageElement) {
+        anotarPais(event.target.parentElement);
+        agendarAtualizacao(false);
+      } else if (event.target instanceof HTMLLinkElement) agendarAtualizacao();
+    }, true);
     document.addEventListener('DOMContentLoaded', agendarAtualizacao, { once: true });
     addEventListener('resize', agendarAtualizacao, { passive: true });
-    new MutationObserver(agendarAtualizacao).observe(document.documentElement, {
+    new MutationObserver((mudancas) => {
+      for (const m of mudancas) {
+        if (!(m.target instanceof Element)) continue;
+        anotarPais(m.target);
+        if (m.target.matches('style,link[rel=stylesheet]')) tudo = true;
+        if (m.type === 'attributes') {
+          ramos.add(m.target);
+          continue;
+        }
+        for (const no of m.addedNodes) {
+          if (!(no instanceof Element)) continue;
+          if (no.matches('style,link[rel=stylesheet]')) tudo = true;
+          else ramos.add(no);
+        }
+      }
+      agendarAtualizacao(false);
+    }).observe(document.documentElement, {
       subtree: true,
       childList: true,
       attributes: true,

@@ -288,6 +288,7 @@ const locaisNoFiltro = (elemento) => ELEMENTOS.includes(elemento)
   ? CALABOUCOS_CATALOGO.filter((local) => local.elementos.includes(elemento))
   : CALABOUCOS_CATALOGO;
 const localSelecionado = (st, locais) => locais.find((local) => local.id === st.calId) || locais[0];
+const andarSelecionado = (st, maior) => Math.max(1, Math.min(CALABOUCOS_CFG.maxNiveis, st.nivel || maior + 1));
 
 function selecionarLocal(save, st, anterior, proximo) {
   st.calId = proximo.id;
@@ -304,7 +305,7 @@ export function renderizarPainelCalaboucos(save, st) {
   const cal = localSelecionado(st, locais);
   const bloqueioLocal = bloqueioCalabouco(save, cal.id);
   const maior = Number(c.maiorNivel[cal.id]) || 0;
-  const nvSel = Math.max(1, Math.min(CALABOUCOS_CFG.maxNiveis, st.nivel || maior + 1));
+  const nvSel = andarSelecionado(st, maior);
   const nvDef = cal.niveis[nvSel - 1];
   const desbl = nivelCalaboucoDesbloqueado(save, cal.id, nvSel);
   const rapidaOk = podeBatalhaRapidaCalabouco(save, cal.id, nvSel);
@@ -472,8 +473,11 @@ export function tratarCliqueCalaboucos(d, ctx) {
     return true;
   }
   if (d.calNv) {
+    const local = localSelecionado(st, locaisNoFiltro(st.elementoFiltro));
+    const maior = Number(calaboucosDe(save).maiorNivel[local.id]) || 0;
+    const anterior = andarSelecionado(st, maior);
     st.nivel = Number(d.calNv);
-    renderSelecao('data-cal-nv', st.nivel);
+    if (st.nivel !== anterior) renderSelecao('data-cal-nv', st.nivel);
     return true;
   }
   if (tratarCliqueAltarAmetista(d, { save, salvar, mostrarToast, st, renderSelecao,
