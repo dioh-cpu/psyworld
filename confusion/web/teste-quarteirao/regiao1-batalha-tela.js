@@ -182,8 +182,9 @@ const olhaDe = (esp) => (OLHA.direita.includes(esp) ? 'direita' : OLHA.esquerda.
 const CSS = `
 .arena { position: absolute; inset: 0; overflow: hidden; background: #1a0f22; color: #fff3e7; font: 12px system-ui, sans-serif; user-select: none; -webkit-user-select: none; --altura-botao: clamp(44px, 12vh, 62px); --espaco-rodape: calc(var(--altura-botao) + 16px + env(safe-area-inset-bottom, 0px)); }
 .arena .tb-campo { position: absolute; inset: 0; background: center bottom / cover no-repeat #24162b; will-change: transform; }
-.arena .tb-onda { position: absolute; left: 50%; top: 32%; translate: -50% 0; z-index: 60; pointer-events: none; padding: 8px 26px; border-radius: 10px; background: linear-gradient(90deg, transparent, rgba(14,10,26,.85) 20%, rgba(14,10,26,.85) 80%, transparent); animation: tb-onda 1.3s ease-out both; }
+.arena .tb-onda { position: absolute; left: 50%; top: 32%; translate: -50% 0; z-index: 60; pointer-events: none; padding: 8px 26px; border-radius: 10px; background: linear-gradient(90deg, transparent, rgba(14,10,26,.85) 20%, rgba(14,10,26,.85) 80%, transparent); animation: tb-onda var(--tb-onda-ms, 1.3s) ease-out both; }
 .arena .tb-onda b { font: 800 clamp(20px, 5vh, 34px) Georgia, serif; color: #fde68a; text-shadow: 0 2px 6px #000, 0 0 14px #f59e0b88; letter-spacing: .04em; }
+@media (prefers-reduced-motion: reduce) { .arena .tb-onda { animation: none; } }
 @keyframes tb-onda { 0% { opacity: 0; scale: .7; } 25% { opacity: 1; scale: 1.05; } 80% { opacity: 1; scale: 1; } 100% { opacity: 0; } }
 @media (orientation:landscape) and (min-height:300px) {
   #tela-batalha[data-previa-hud-mini-302].arena .tb-campo > .un[data-formacao-solo] {
@@ -718,6 +719,7 @@ export function criarArena(host, { artes = {} } = {}) {
       }
     }
     const morto = u.hp <= 0 && !pend.has(u.id); n.el.classList.toggle('morto', morto);
+    n.el.tabIndex = morto ? -1 : 0;
     const aura = AURA.find((id) => u.efeitos?.[id]) || ''; if (n.el.dataset.aura !== aura) n.el.dataset.aura = aura;
   }
   function montar(nova) {
@@ -827,7 +829,7 @@ export function criarArena(host, { artes = {} } = {}) {
   async function transicaoOnda(o, rapido) {
     const t = (rapido ? 650 : 1300) / fatorTransicaoMini(), espera = (ms) => new Promise((r) => setTimeout(r, ms));
     for (const [id, n] of [...nos]) if (n.u.lado === 'i' && n.u.hp <= 0) { n.el._anim?.destruir?.(); n.el.remove(); nos.delete(id); hpVis.delete(id); }
-    const faixa = document.createElement('div'); faixa.className = 'tb-onda'; faixa.innerHTML = `<b>Onda ${o.para}${o.endless ? " · ∞" : "/" + o.total}</b>`; host.append(faixa);
+    const faixa = document.createElement('div'); faixa.className = 'tb-onda'; faixa.style.setProperty('--tb-onda-ms', `${t}ms`); faixa.innerHTML = `<b>Onda ${o.para}${o.endless ? " · ∞" : "/" + o.total}</b>`; host.append(faixa);
     const reduzido = matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (fundoOndas && b.campanhaMini) {
       const camada = fundoOndas;

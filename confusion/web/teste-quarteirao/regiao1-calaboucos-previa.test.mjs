@@ -112,6 +112,9 @@ test('Calabouços de Luz e Trevas ganham aviso do capítulo, sem ações nem pr�
 test('Calabouços: texto reflete bônus equipado e vagas sem cobrar, premiar ou sortear', () => {
   const save = criarEstadoInicial();
   const estado = { calId: 'forja-rubra', nivel: 1, elementoFiltro: 'todos' };
+  const progresso = calaboucosDe(save);
+  progresso.maiorNivel['forja-rubra'] = 1;
+  progresso.todosVivos['forja-rubra:1'] = true;
   const ui = () => renderizarPainelCalaboucos(save, estado);
   const uid = 'formacao-qa';
   ui();
@@ -121,8 +124,20 @@ test('Calabouços: texto reflete bônus equipado e vagas sem cobrar, premiar ou 
   r.equipadas[uid] = { coroa: 'drop-qa' };
   r.bolsa = [{ id: 'drop-qa', parte: 'coroa', secundarios: [{ attr: 'chance_drop', valor: 0.20 }] }];
   assert.match(ui(), /1 garantida · 36% de chance de uma segunda/);
-  while (r.bolsa.length < r.capacidade - 1) r.bolsa.push({ id: `qa-${r.bolsa.length}`, parte: 'coroa' });
-  assert.match(ui(), /1 garantida · só resta 1 vaga/);
+  while (r.bolsa.length < r.capacidade - 5) r.bolsa.push({ id: `qa-${r.bolsa.length}`, parte: 'coroa' });
+  const limite = ui();
+  assert.match(limite, /<dt>Peças de relíquia<\/dt><dd>1 garantida · 36% de chance de uma segunda/);
+  assert.doesNotMatch(limite, /data-cal-lutar="forja-rubra:1" disabled/);
+  assert.doesNotMatch(limite, /data-cal-rapida="forja-rubra:1" disabled/);
+  for (let vagas = 4; vagas >= 1; vagas--) {
+    r.bolsa.push({ id: `qa-${r.bolsa.length}`, parte: 'coroa' });
+    const bloqueio = ui();
+    const faltam = 5 - vagas;
+    assert.match(bloqueio, new RegExp(`<dt>Peças de relíquia</dt><dd>Libere mais ${faltam} vaga${faltam === 1 ? '' : 's'} antes de lutar`));
+    assert.doesNotMatch(bloqueio, /1 garantida/);
+    assert.match(bloqueio, /data-cal-lutar="forja-rubra:1" disabled/);
+    assert.match(bloqueio, /data-cal-rapida="forja-rubra:1" disabled/);
+  }
   r.bolsa.push({ id: 'ultima-qa', parte: 'coroa' });
   const cheio = ui();
   assert.match(cheio, /Bolsa cheia · libere espaço para receber relíquias/);

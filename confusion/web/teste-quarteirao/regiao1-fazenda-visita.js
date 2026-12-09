@@ -112,6 +112,8 @@ export function abrirVisitaFazenda({ membros, postos }, origem) {
     ciclo.abort();
     observador?.disconnect();
     for (const {anim,imagem} of atores) { imagem(false); anim?.destruir(); }
+    const avisoNascimento = dialog.querySelector('#nascimento-incubadora');
+    if (avisoNascimento) document.body.append(avisoNascimento);
     dialog.remove();
     if (origem?.isConnected && origem.getClientRects().length) origem.focus({preventScroll:true});
   }

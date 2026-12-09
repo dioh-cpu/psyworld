@@ -308,12 +308,12 @@ export function renderizarPainelCalaboucos(save, st) {
   const nvDef = cal.niveis[nvSel - 1];
   const desbl = nivelCalaboucoDesbloqueado(save, cal.id, nvSel);
   const rapidaOk = podeBatalhaRapidaCalabouco(save, cal.id, nvSel);
-  const bolsa = reliquiasDe(save);
-  const vagas = Math.max(0, bolsa.capacidade - bolsa.bolsa.length);
+  reliquiasDe(save);
   const gateVagas = verificarVagasReliquias(save);
-  const textoPecas = vagas === 0 ? 'Bolsa cheia · libere espaço para receber relíquias.'
-    : vagas === 1 ? '1 garantida · só resta 1 vaga na bolsa.'
-    : `1 garantida · ${pct(chanceSegundaReliquiaCalabouco(save))} de chance de uma segunda`;
+  const textoPecas = gateVagas.ok
+    ? `1 garantida · ${pct(chanceSegundaReliquiaCalabouco(save))} de chance de uma segunda`
+    : gateVagas.livres === 0 ? 'Bolsa cheia · libere espaço para receber relíquias.'
+      : `Libere mais ${gateVagas.faltam} ${gateVagas.faltam === 1 ? 'vaga' : 'vagas'} antes de lutar.`;
   const pesosRaridade = pesosRaridadeRecompensaCalabouco(nvSel, bonusDropRaroCacador(save));
   const soma = Object.values(pesosRaridade).reduce((total, p) => total + p, 0);
   const filtro = (el, nome) => `<button type="button" class="${elFiltro === el ? 'btn-pri' : 'btn-sec'}" data-cal-filtro-el="${el}" aria-pressed="${elFiltro === el}">${el !== 'todos' ? `<img src="${icoEl(el)}" alt="" loading="lazy" onerror="this.hidden=true">` : ''}${esc(nome)}</button>`;

@@ -4,16 +4,21 @@ import { bonusAtributosDomadorMini, criarUnidade, statsDoNivel } from './regiao1
 import { bonusCombateIndividuo } from './regiao1-progressao.js';
 import { perfilCombateEquipamento } from './regiao1-reliquias-regras.js';
 
+// A normalização pode escrever nos itens legados. As leituras da ficha usam
+// cópias apenas das peças relevantes, sem reformatar a Bolsa da conta.
+export function estadoEquipamentoParaPrevia(save, uid) {
+  const { reliquias, armasUnicas } = save?.idle || {};
+  const equipadas = new Set(Object.values(reliquias?.equipadas?.[uid] || {}).filter(Boolean));
+  const bolsa = (Array.isArray(reliquias?.bolsa) ? reliquias.bolsa : []).filter(item => equipadas.has(item?.id));
+  return { idle: { ...save?.idle, reliquias: { ...reliquias, bolsa: structuredClone(bolsa) }, armasUnicas: { ...armasUnicas } } };
+}
+
 export function previaEquipamentoMini(save, membro) {
   const uid = membro?.uid;
   if (!uid || !save?.idle) return null;
   const { reliquias, armasUnicas } = save.idle;
-  const equipadas = new Set(Object.values(reliquias?.equipadas?.[uid] || {}).filter(Boolean));
-  if (!equipadas.size && !armasUnicas?.equipadas?.[uid]) return null;
-  // A normalização de relíquias pode escrever nos objetos das peças legadas.
-  // A prévia só precisa ler as peças equipadas pelo Onírico selecionado.
-  const bolsa = (Array.isArray(reliquias?.bolsa) ? reliquias.bolsa : []).filter(item => equipadas.has(item?.id));
-  const copia = { idle: { ...save.idle, reliquias: { ...reliquias, bolsa: structuredClone(bolsa) }, armasUnicas: { ...armasUnicas } } };
+  if (!Object.values(reliquias?.equipadas?.[uid] || {}).some(Boolean) && !armasUnicas?.equipadas?.[uid]) return null;
+  const copia = estadoEquipamentoParaPrevia(save, uid);
   const { especie, nivel = 1 } = membro;
   // A Mini passa o nível sem papel extra ao perfil de equipamento.
   const equip = perfilCombateEquipamento(copia, uid, statsDoNivel(nivel || 1));

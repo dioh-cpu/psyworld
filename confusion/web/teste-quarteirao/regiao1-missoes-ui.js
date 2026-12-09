@@ -396,9 +396,14 @@ export function tratarCliqueMissoes(d, contexto) {
     const r = resgatarPremioParalela(save, d.misParResgatar);
     if (!r.ok) { mostrarToast(r.motivo || 'Prêmio indisponível.'); return true; }
     salvar();
-    mostrarToast(r.premios.reliquiaPendente
+    const recebido = r.premios.reliquiaPendente
       ? 'Prêmio recebido. Libere espaço na bolsa e resgate a relíquia guardada aqui.'
-      : '🎁 Prêmio da missão secundária recebido!');
+      : '🎁 Prêmio da missão secundária recebido!';
+    const extras = [
+      r.premios.tituloPerfil && `Título: ${r.premios.tituloPerfil}`,
+      r.premios.enfeiteLiberado?.nome && `Enfeite do Refúgio: ${r.premios.enfeiteLiberado.nome}`,
+    ].filter(Boolean);
+    mostrarToast([recebido, ...extras].join(' · '), extras.length ? 5000 : undefined);
     render();
     return true;
   }
@@ -440,7 +445,7 @@ export function tratarCliqueMissoes(d, contexto) {
           subtitulo: venceu
             ? `${p.titulo} · ${r.premioPronto ? 'Prêmio pronto para resgatar em Missões Secundárias.' : 'Etapa concluída.'}`
             : `${p.titulo} · Esta etapa continua disponível.`,
-          venceu, save, premios: r?.premios, estatisticas: resumo?.estatisticas, xpParticipantes,
+          venceu, motivo: resumo?.motivoFim, save, premios: r?.premios, estatisticas: resumo?.estatisticas, xpParticipantes,
           ocultarRecompensas: !venceu,
           rotuloVoltar: 'Voltar às Missões Secundárias',
         });

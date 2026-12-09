@@ -771,3 +771,34 @@ test('Marcos informam o par, o tamanho e a quantidade das essências antes do re
   assert.match(painel, /Essência Solar maior ×5/);
   assert.doesNotMatch(painel, /💠 Essência ×/);
 });
+
+test('sair de missão secundária não mostra card ou dicas de derrota', t => {
+  const { save, aberturas, nos } = montarResultadoSecundaria(t);
+  const antes = structuredClone(save.recompensas);
+  aberturas[0].onFim(false, 0, false, { venceu: false, motivoFim: 'fuga' });
+  const html = nos.get('res-batalha-overlay').innerHTML;
+  assert.match(html, /Batalha abandonada/);
+  assert.doesNotMatch(html, /rb-card derrota|Como ficar mais forte/);
+  assert.deepEqual(save.recompensas, antes);
+  assert.equal(listarParalelasCapitulo(save, 1)[0].etapaAtual.tipo, 'batalha');
+});
+
+test('resgatar últimas secundárias principais avisa título e enfeite realmente desbloqueados', () => {
+  const save = novoSave(), avisos = [];
+  save.idle.campanhaMini.capitulosConcluidos[1] = true;
+  for (const id of ['2-3','2-6','2-9']) save.idle.campanhaMini.fases[id] = { vencida: true };
+  const missoes = listarParalelasCapitulo(save, 2).slice(0, 3);
+  for (const missao of missoes) {
+    assert.ok(iniciarParalela(save, missao.id).ok);
+    for (let i = 1; i < missao.etapas.length; i++) {
+      assert.ok(avancarEtapaParalela(save, missao.id, { fim:'vitoria' }).ok);
+    }
+    assert.equal(tratarCliqueMissoes({ misParResgatar: missao.id }, {
+      save, salvar() {}, render() {}, mostrarToast: texto => avisos.push(texto),
+    }), true);
+  }
+  assert.ok(avisos[0].includes(missoes[0].recompensa.tituloPerfil));
+  assert.doesNotMatch(avisos[0], /Enfeite/);
+  assert.ok(avisos[2].includes(missoes[2].enfeiteCapitulo.nome));
+  assert.match(avisos[2], /Enfeite do Refúgio/);
+});

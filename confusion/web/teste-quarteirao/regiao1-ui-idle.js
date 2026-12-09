@@ -1,3 +1,4 @@
+import { itensExclusivosChefeMochila } from './regiao1-mochila-chefes.js';
 import { acaoProximoOvoMochila, indiceOvoSelecionadoMochila } from './regiao1-mochila-ovo-fila.js';
 import { itensFazendaOficinaMochila } from './regiao1-mochila-estoque-fab.js';
 import { pref as preferenciasFx } from './regiao1-sfx.js';
@@ -1233,8 +1234,9 @@ export function criarControladorIdleUI(ctx) {
       aviso = document.createElement('div');
       aviso.id = 'nascimento-incubadora';
       aviso.setAttribute('role', 'status');
-      document.body.append(aviso);
     }
+    const destinoAviso = document.querySelector('#cw-fazenda-visita[open]') || document.body;
+    if (aviso.parentNode !== destinoAviso) destinoAviso.append(aviso);
     aviso.textContent = nomes.length === 1 ? `🥚 Nasceu ${nomes[0]}! Veja em Ovos → Incubadora.`
       : `🥚 Nasceram: ${nomes.join(', ')}! Veja em Ovos → Incubadora.`;
     clearTimeout(avisoNascimentoTimer);
@@ -1462,9 +1464,9 @@ export function criarControladorIdleUI(ctx) {
           <b style="color:#fbbf24">${qtd}/10</b>
         </div>`;
       }).join('');
-      const exclusivos = Object.entries(idle.mochila.itensExclusivosChefe || {}).filter(([, q]) => q > 0);
+      const exclusivos = itensExclusivosChefeMochila(idle.mochila.itensExclusivosChefe);
       const excHtml = exclusivos.length
-        ? `<div class="sec-tit">Drops Exclusivos</div>${exclusivos.map(([id, q]) => `<div class="card-row"><div><b>${id}</b><div class="sub">Drop exclusivo obtido em Revanche de Chefe.</div></div><b>×${q}</b></div>`).join('')}`
+        ? `<div class="sec-tit">Drops Exclusivos</div>${exclusivos.map(({ nome, qtd }) => `<div class="card-row"><div><b>${escMochila(nome)}</b><div class="sub">Drop exclusivo obtido em Revanche de Chefe.</div></div><b>×${escMochila(qtd)}</b></div>`).join('')}`
         : '<div class="sub" style="margin-top:6px">Derrote chefes em Revanche para obter drops exclusivos.</div>';
       chefesEl.innerHTML = chefesHtml + excHtml;
     }
