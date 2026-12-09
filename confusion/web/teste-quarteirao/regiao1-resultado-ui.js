@@ -453,7 +453,7 @@ export function mostrarResultadoBatalha(op = {}) {
       setTimeout(() => { if (alvo === 'afk') document.getElementById('btn-autocaca-cfg')?.click(); else window.regiaoExp?.abrir?.(alvo); }, 60);
       return;
     }
-    if (b.dataset.rbProx) { fecharResultadoBatalha(); op.onProxima?.(); }
+    if (b.dataset.rbProx) { fecharResultadoBatalha(); op.onProxima?.({ manual: true }); }
     else if (b.dataset.rbRep) { fecharResultadoBatalha(); op.onRepetir?.(); }
     else if (b.dataset.rbVoltar) { fecharResultadoBatalha(); op.onVoltar?.(); }
   });

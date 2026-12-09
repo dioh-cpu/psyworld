@@ -1,3 +1,5 @@
+import { historiaMiniAtiva, prepararCenaHistoria, marcarTentativaHistoria, abrirDiarioHistoria, mostrarEpilogoHistoria } from './regiao1-historia-mini-ui.js';
+import { contextoHistoriaMini } from './regiao1-historia-mini-contexto.js';
 import { bonusDropRaroCacador } from './regiao1-reliquias-farm.js';
 import { verificarVagasReliquias } from './regiao1-bloqueio-vagas-reliquias.js';
 import { abrirExpansaoBolsaReliquias } from './regiao1-capacidade-reliquias-ui.js';
@@ -415,6 +417,7 @@ function garantirModal() {
       <button class="cm-btn" data-cm-voltar="1">← Refúgio</button>
       <div style="min-width:0"><h3 id="cm-titulo">Campanha Mini</h3><div class="cm-sub" id="cm-sub"></div></div>
       <div class="cm-dir">
+        ${historiaMiniAtiva() ? '<button class="cm-btn" type="button" data-cm-diario>Diário da história</button>' : ''}
         <div id="cm-recursos" class="modal-recursos"></div>
       </div>
     </div>
@@ -1060,8 +1063,14 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
       aoIniciarAutoProxima: pararRepeticao,
       aoPrepararSuspensaoAutoProxima: (suspender) => { suspenderAutoProxima = suspender; },
       rotuloProxima: 'Próxima fase →',
-      onProxima: () => {
+      onProxima: ({ manual = false } = {}) => {
         faseSelId = proxId;
+        if (manual && historiaMiniAtiva() && FASES_CAMPANHA_POR_ID[proxId]?.capitulo === 1) {
+          renderMapa();
+          const botao = modal.querySelector('[data-cm-lutar]');
+          botao?.focus({ preventScroll: true });
+          if (iniciarComHistoria(proxId, botao)) return;
+        }
         if (!iniciarLuta(proxId)) renderMapa();
       },
       podeRepetir: !res.primeiraDerrota && !pendencia,
@@ -1082,6 +1091,31 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
   function fecharResultado() {
     pararRepeticao();
     fecharResultadoBatalha();
+  }
+
+  // O gatilho de história fica antes de preparar/salvar a luta. Rotas de
+  // repetição, rápida e avanço automático continuam no fluxo original.
+  function iniciarComHistoria(faseId, focoRetorno) {
+    if (!historiaMiniAtiva() || FASES_CAMPANHA_POR_ID[faseId]?.capitulo !== 1) return false;
+    const save = getSave();
+    if (save?.idle?.campanhaMini?.fases?.[faseId]?.vencida === true || batalhaBloqueando?.() || !verificarVagasReliquias(save).ok) return false;
+    // A leitura não deve criar campos de campanha antes de uma tentativa.
+    // Verificações que inicializam o estado ficam no fluxo existente da arena.
+    const estado = save?.idle?.campanhaMini;
+    const fase = FASES_CAMPANHA_POR_ID[faseId];
+    if (fase.escondida) {
+      const estrelas = CAPITULOS_CAMPANHA_MINI[0].fases.reduce((acc, f) => acc + Math.max(0, Math.min(3, Number(estado?.fases?.[f.id]?.estrelas) || 0)), 0);
+      if (estrelas < fase.requisitoEstrelas) return false;
+    } else if (fase.numero > 1 && estado?.fases?.[`1-${fase.numero - 1}`]?.vencida !== true) return false;
+    const uid = save?.conta?.uid;
+    return prepararCenaHistoria({
+      id: `mini:${faseId}:pre`, ...contextoHistoriaMini(save), getSave, focoRetorno,
+      iniciar: () => {
+        if (getSave() !== save || getSave()?.conta?.uid !== uid || !modal.classList.contains('aberto')) return false;
+        return Boolean(iniciarLuta(faseId) && tela.ativa());
+      },
+      onErro: () => mostrarToast?.('Não foi possível iniciar esta fase. Volte ao mapa e tente de novo.'),
+    });
   }
 
   function iniciarLuta(faseId, { repetirAuto = false } = {}) {
@@ -1201,9 +1235,13 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
           return { ...stat, arte: arte ? `../../../${arte}` : '' };
         });
         mostrarResultado(fase, res, _eraMin, estatisticas, xpParticipantes);
+        if (historiaMiniAtiva() && fase.id === '1-10' && res.venceu && !faseJaVencida && !_eraMin) {
+          mostrarEpilogoHistoria({ id: 'mini:1-10:epilogo', ...contextoHistoriaMini(save), getSave, focoRetorno: document.activeElement });
+        }
       },
     });
     sincronizarCamadaArena();
+    if (historiaMiniAtiva() && fase.capitulo === 1 && tela.ativa()) marcarTentativaHistoria({ id: `mini:${fase.id}:pre`, getSave });
     return true;
   }
 
@@ -1225,6 +1263,10 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
   modal.addEventListener('click', (e) => {
     const t = e.target.closest('button, [data-cm-cap]');
     if (!t) return;
+    if (t.hasAttribute('data-cm-diario')) {
+      abrirDiarioHistoria({ ...contextoHistoriaMini(getSave()), getSave, focoRetorno: t });
+      return;
+    }
     if (t.dataset.cmRepetirAntes) {
       const faseId = t.dataset.cmRepetirAntes;
       const save = getSave();
@@ -1239,6 +1281,7 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
       const faseId = t.dataset.cmLutar;
       const save = getSave();
       const repetirAuto = repeticaoPreparada(faseId, save) && repeticaoPodeContinuar(save, save.conta?.uid);
+      if (!repetirAuto && iniciarComHistoria(faseId, t)) return;
       if (!iniciarLuta(faseId, { repetirAuto })) pararRepeticao();
       return;
     }
