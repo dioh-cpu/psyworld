@@ -2087,6 +2087,7 @@ window.addEventListener('keydown', (e) => {
   const campo = alvo?.closest('input, select, textarea, [contenteditable]');
   const botao = alvo?.closest('button, [role="button"]');
   const ativandoBotao = botao && (e.code === 'Space' || e.code === 'Enter');
+  if (e.code === 'Escape' && document.querySelector('dialog[data-historia-mini][open]')) return;
   if (e.code !== 'Escape' && (e.defaultPrevented || campo || ativandoBotao || algumModalAberto())) return;
   if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
   teclas.add(e.code);

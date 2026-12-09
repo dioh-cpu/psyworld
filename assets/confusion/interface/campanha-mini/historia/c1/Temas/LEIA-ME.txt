@@ -1,0 +1,4 @@
+O Sino Entre as Folhas · Vale de Outono
+Composição original sintetizada para o piloto de História da Campanha Mini,
+sem samples de terceiros. OGG para avaliação no Refúgio. Só a faixa do
+Capítulo 1 acompanha este PR. Na cena, música e voz são comandos separados.

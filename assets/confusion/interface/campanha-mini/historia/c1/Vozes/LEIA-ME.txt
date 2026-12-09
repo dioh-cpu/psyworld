@@ -1,0 +1,18 @@
+CONFUSION WAVES / VOZES DO PILOTO
+================================
+Português do Brasil · dublagem sintética provisória
+89 clipes MP3 em mono, 24 kHz. As cenas incluem falas antes das batalhas,
+as 5 variantes do inicial e o epílogo de 1-10. O manifesto, usado pelo
+protótipo, liga cada clipe à fala, à cena e ao seu falante.
+
+As vozes foram geradas localmente com Piper TTS e modelos públicos
+pt_BR-cadu-medium, pt_BR-faber-medium e pt_BR-jeff-medium. As fichas
+dos modelos identificam o conjunto de dados de treinamento como CC0.
+Nenhuma voz da equipe ou amostra pessoal foi usada. São vozes de
+validação, não elenco final nem autorização de uso de voz de terceiros.
+
+Fontes:
+https://github.com/OHF-Voice/piper1-gpl
+https://huggingface.co/rhasspy/piper-voices/blob/main/pt/pt_BR/cadu/medium/MODEL_CARD
+https://huggingface.co/rhasspy/piper-voices/blob/main/pt/pt_BR/faber/medium/MODEL_CARD
+https://huggingface.co/rhasspy/piper-voices/blob/main/pt/pt_BR/jeff/medium/MODEL_CARD

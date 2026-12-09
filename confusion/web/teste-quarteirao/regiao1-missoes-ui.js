@@ -2,6 +2,8 @@ import { CSS_BAU_MINI, itensDoBau, mostrarBauMini, somarItensDoBau } from './reg
 import { capturarXpDaBatalha, medirXpDaBatalha } from './regiao1-resultado-xp.js';
 import { setaTutorial } from './regiao1-tutoriais-modos.js';
 import { fecharResultadoBatalha, mostrarResultadoBatalha } from './regiao1-resultado-ui.js';
+import { historiaMiniAtiva, prepararCenaHistoria } from './regiao1-historia-mini-ui.js';
+import { contextoHistoriaMini } from './regiao1-historia-mini-contexto.js';
 // Interface de Missões (Marcos por categoria + Paralelas dos 12 capítulos + atalhos para Diárias/Temporada e Diário R1)
 import {
   listarMarcos,
@@ -318,7 +320,7 @@ function proximaBatalhaParalela(save, anterior, etapaAnterior) {
   return null;
 }
 
-export function tratarCliqueMissoes(d, contexto) {
+export function tratarCliqueMissoes(d, contexto, transicao = {}) {
   const { save, salvar, mostrarToast, render, tela, batalhaBloqueando, aliadosDoSave, setCapParalela, capParalela, getSave, st = {} } = contexto;
   if (d.misAbrir === 'diarias') {
     window.regiao1?.idleUI?.abrirDiarias?.();
@@ -402,69 +404,106 @@ export function tratarCliqueMissoes(d, contexto) {
     const p = lista.find((x) => x.id === d.misParLutar);
     const etapa = p?.etapaAtual;
     if (!batalhaParalelaDisponivel(p)) return true;
-    let liquidada = false;
-    const aliados = aliadosDoSave();
-    const capPad = String(p.capitulo).padStart(2, '0');
-    tela.abrir({
-      titulo: `Missão · ${p.titulo}`,
-      sub: etapa.texto || 'Batalha de missão secundária',
-      arena: p.capitulo === 1 ? 'assets/confusion/interface/feedback-rodada/cenario-missao-capitulo1.png' : `assets/confusion/interface/estrategia/reinos/${capPad}/arena-chefe.webp`,
-      aliados,
-      inimigos: inimigosBatalhaParalela(p, etapa),
-      ritmo: 420,
-      regiao: p.capitulo,
-      save,
-      resultadoDireto: true,
-      autoContinuar: (b) => Boolean(b.fim) && !globalThis.document?.hidden && !tela.minimizada?.(),
-      onFim: (vitoria, _f, _m, resumo) => {
-        if (liquidada || (getSave && getSave() !== save)) return;
-        liquidada = true;
-        const antesXp = capturarXpDaBatalha(save, aliados);
-        const fuga = resumo?.motivoFim === 'fuga';
-        const venceu = vitoria === true && !fuga;
-        const r = venceu ? concluirBatalhaParalela(save, p.id, etapa.id, resumo || { venceu: true }) : null;
-        const xpParticipantes = medirXpDaBatalha(save, antesXp);
-        if (r?.ok) salvar();
-        render();
-        if (venceu && !r?.ok) { mostrarToast(r?.motivo || 'Não foi possível registrar esta etapa.'); return; }
-        const proxima = proximaBatalhaParalela(save, p, etapa);
-        const resultado = mostrarResultadoBatalha({
-          origem: 'missao-secundaria',
-          titulo: venceu ? `🏆 ${p.titulo}` : fuga ? 'Batalha abandonada' : 'Derrota na missão secundária',
-          subtitulo: venceu
-            ? `${p.titulo} · ${r.premioPronto ? 'Prêmio pronto para resgatar em Missões Secundárias.' : 'Etapa concluída.'}`
-            : `${p.titulo} · Esta etapa continua disponível.`,
-          venceu, save, premios: r?.premios, estatisticas: resumo?.estatisticas, xpParticipantes,
-          ocultarRecompensas: !venceu,
-          rotuloVoltar: 'Voltar às Missões Secundárias',
-        });
-        const rodape = resultado.querySelector('.rb-bts');
-        if (!proxima || !rodape) return;
-        // O botão comum de Próxima é vinculado à batalha automática da Mini.
-        // Aqui a próxima luta exige sempre um clique explícito.
-        const botao = document.createElement('button');
-        botao.type = 'button';
-        botao.className = 'rb-btn pri';
-        botao.dataset.misParProxima = '1';
-        botao.textContent = 'Próxima missão secundária de batalha';
-        botao.addEventListener('click', () => {
-          if (getSave && getSave() !== save) return;
-          if (batalhaBloqueando?.()) { mostrarToast('Já existe uma batalha em andamento.'); return; }
-          const destino = proximaBatalhaParalela(save, p, etapa);
-          if (!destino) {
-            botao.disabled = true;
-            mostrarToast('Nenhuma outra batalha secundária disponível no momento.');
-            return;
-          }
-          botao.disabled = true;
-          fecharResultadoBatalha();
-          if (destino.capitulo !== capParalela) setCapParalela?.(destino.capitulo);
-          st.selId = destino.id;
-          tratarCliqueMissoes({ misParLutar: destino.id }, { ...contexto, capParalela: destino.capitulo });
-        });
-        rodape.prepend(botao);
-      },
-    });
+    let cenaAberta = false;
+    const iniciar = () => {
+      if (cenaAberta) {
+        if (getSave && getSave() !== save) return false;
+        if (batalhaBloqueando?.()) { mostrarToast('Já existe uma batalha em andamento.'); return false; }
+        // A etapa pode mudar entre a abertura da cena e o clique em Iniciar.
+        const atual = listarParalelasCapitulo(save, capParalela).find((x) => x.id === p.id);
+        if (!batalhaParalelaDisponivel(atual) || atual.etapaAtual.id !== etapa.id) {
+          mostrarToast('Esta etapa não está mais disponível.');
+          return false;
+        }
+      }
+      transicao.antesDaBatalha?.();
+      let liquidada = false;
+      const aliados = aliadosDoSave();
+      const capPad = String(p.capitulo).padStart(2, '0');
+      return tela.abrir({
+        titulo: `Missão · ${p.titulo}`,
+        sub: etapa.texto || 'Batalha de missão secundária',
+        arena: p.capitulo === 1 ? 'assets/confusion/interface/feedback-rodada/cenario-missao-capitulo1.png' : `assets/confusion/interface/estrategia/reinos/${capPad}/arena-chefe.webp`,
+        aliados,
+        inimigos: inimigosBatalhaParalela(p, etapa),
+        ritmo: 420,
+        regiao: p.capitulo,
+        save,
+        resultadoDireto: true,
+        autoContinuar: (b) => Boolean(b.fim) && !globalThis.document?.hidden && !tela.minimizada?.(),
+        onFim: (vitoria, _f, _m, resumo) => {
+          if (liquidada || (getSave && getSave() !== save)) return;
+          liquidada = true;
+          const antesXp = capturarXpDaBatalha(save, aliados);
+          const fuga = resumo?.motivoFim === 'fuga';
+          const venceu = vitoria === true && !fuga;
+          const r = venceu ? concluirBatalhaParalela(save, p.id, etapa.id, resumo || { venceu: true }) : null;
+          const xpParticipantes = medirXpDaBatalha(save, antesXp);
+          if (r?.ok) salvar();
+          render();
+          if (venceu && !r?.ok) { mostrarToast(r?.motivo || 'Não foi possível registrar esta etapa.'); return; }
+          const proxima = proximaBatalhaParalela(save, p, etapa);
+          const resultado = mostrarResultadoBatalha({
+            origem: 'missao-secundaria',
+            titulo: venceu ? `🏆 ${p.titulo}` : fuga ? 'Batalha abandonada' : 'Derrota na missão secundária',
+            subtitulo: venceu
+              ? `${p.titulo} · ${r.premioPronto ? 'Prêmio pronto para resgatar em Missões Secundárias.' : 'Etapa concluída.'}`
+              : `${p.titulo} · Esta etapa continua disponível.`,
+            venceu, save, premios: r?.premios, estatisticas: resumo?.estatisticas, xpParticipantes,
+            ocultarRecompensas: !venceu,
+            rotuloVoltar: 'Voltar às Missões Secundárias',
+          });
+          const rodape = resultado.querySelector('.rb-bts');
+          if (!proxima || !rodape) return;
+          // O botão comum de Próxima é vinculado à batalha automática da Mini.
+          // Aqui a próxima luta exige sempre um clique explícito.
+          const botao = document.createElement('button');
+          botao.type = 'button';
+          botao.className = 'rb-btn pri';
+          botao.dataset.misParProxima = '1';
+          botao.textContent = 'Próxima missão secundária de batalha';
+          botao.addEventListener('click', () => {
+            if (getSave && getSave() !== save) return;
+            if (batalhaBloqueando?.()) { mostrarToast('Já existe uma batalha em andamento.'); return; }
+            const destino = proximaBatalhaParalela(save, p, etapa);
+            if (!destino) {
+              botao.disabled = true;
+              mostrarToast('Nenhuma outra batalha secundária disponível no momento.');
+              return;
+            }
+            tratarCliqueMissoes({ misParLutar: destino.id }, { ...contexto, capParalela: destino.capitulo }, {
+              focoRetorno: botao,
+              antesDaBatalha: () => {
+                botao.disabled = true;
+                fecharResultadoBatalha();
+                if (destino.capitulo !== capParalela) setCapParalela?.(destino.capitulo);
+                st.selId = destino.id;
+              },
+            });
+          });
+          rodape.prepend(botao);
+        },
+      }) !== false;
+    };
+    if (p.capitulo === 1 && historiaMiniAtiva()) {
+      const doc = globalThis.document;
+      const focoRetorno = transicao.focoRetorno
+        || [...(doc?.querySelectorAll('#modal-exp [data-mis-par-lutar]') || [])]
+          .find((botao) => botao.dataset.misParLutar === p.id)
+        || doc?.activeElement;
+      if (prepararCenaHistoria({
+        id: `sec:${p.id}:${etapa.id}:pre`,
+        ...contextoHistoriaMini(save, doc),
+        iniciar,
+        getSave,
+        focoRetorno,
+        onErro: () => mostrarToast('Não foi possível iniciar esta batalha.'),
+      })) {
+        cenaAberta = true;
+        return true;
+      }
+    }
+    iniciar();
     return true;
   }
   return false;
