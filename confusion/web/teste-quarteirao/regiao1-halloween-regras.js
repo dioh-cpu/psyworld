@@ -256,9 +256,28 @@ function migrarOvosLojaHW(save, agoraMs = Date.now()) {
   }
   return mudou;
 }
+// A caixa usa o estoque original de Estratégia R1. Não converter para a
+// Fazenda nem criar uma carteira legada numa conta que não tem esse estoque.
+const QTD_CAIXA_MATERIAIS_HW = 20;
+const ITENS_CAIXA_MATERIAIS_HW = ['madeira', 'pedra'];
+function estoqueCaixaMateriaisHW(save) {
+  const estoque = save?.idle?.estrategia?.r1?.materiais;
+  if (!estoque || typeof estoque !== 'object' || Array.isArray(estoque)) return null;
+  for (const nome of ITENS_CAIXA_MATERIAIS_HW) {
+    const d = Object.getOwnPropertyDescriptor(estoque, nome);
+    if (!d ? !Object.isExtensible(estoque) : (!d.writable || !Number.isSafeInteger(d.value)
+      || d.value < 0 || d.value > Number.MAX_SAFE_INTEGER - QTD_CAIXA_MATERIAIS_HW)) return null;
+  }
+  return estoque;
+}
+export const MOTIVO_CAIXA_MATERIAIS_HW = 'Indisponível: esta caixa precisa de um estoque da Estratégia.';
+export const caixaMateriaisLojaDisponivel = save => Boolean(estoqueCaixaMateriaisHW(save));
+
 export function comprarLoja(save, id, aplicar = {}, { agoraMs = Date.now(), confirmado = false } = {}) {
   const h = hwDe(save), it = LOJA_TORRE.find((x) => x.id === id);
   if (!it) return { ok: false, motivo: 'Item inexistente.' };
+  const estoque = it.tipo === 'materiais' ? estoqueCaixaMateriaisHW(save) : null;
+  if (it.tipo === 'materiais' && !estoque) return { ok: false, indisponivel: true, motivo: MOTIVO_CAIXA_MATERIAIS_HW };
   const ovo = it.tipo === 'ovo' ? ovoDaLojaHW(it, agoraMs) : null;
   if (it.tipo === 'ovo' && !ovo) return { ok: false, motivo: 'Ovo indisponível.' };
   // Cosmético é único por conta: comprar de novo só cobraria de novo sem entregar nada.
@@ -297,6 +316,7 @@ export function comprarLoja(save, id, aplicar = {}, { agoraMs = Date.now(), conf
   else if (it.tipo === 'cosmetico') { h.cosmeticos ||= {}; h.cosmeticos[id] = true; }
   else if (ovo) enfileirarOvoLojaHW(save, ovo);
   else if (it.tipo === 'ticket_torre') { h.torre.tickets = (h.torre.tickets || 0) + (it.qtd || 1); }
+  else if (estoque) for (const nome of ITENS_CAIXA_MATERIAIS_HW) estoque[nome] = (estoque[nome] || 0) + QTD_CAIXA_MATERIAIS_HW;
   else aplicar[it.tipo]?.(it);
   return { ok: true, item: it };
 }

@@ -561,6 +561,16 @@ export function detalhesHabilidadeBatalha(u, h, indice, { auto = false, turnoIni
   return { linhas, efeitos, estado: [estado, ...contexto].join(' · ') };
 }
 
+// Ao voltar de uma aba oculta, a fila visual anterior pode ter sido descartada.
+export function removerEnxamesOrfaos(campo, ativos = []) {
+  const ids = new Set(ativos.map(c => String(c.id)));
+  for (const clipe of campo.querySelectorAll('video[data-enxame]')) {
+    if (ids.has(clipe.dataset.enxame)) continue;
+    clipe.pause();
+    clipe.remove();
+  }
+}
+
 export function criarArena(host, { artes = {} } = {}) {
   injetar(); host.classList.add('arena');
   host.innerHTML = '<div class="tb-campo"></div><div class="tb-topo"><div class="tb-tit"></div><div class="tb-ordem"></div><div class="tb-btns"></div></div><div class="tb-domador" hidden></div><div class="tb-fila"></div><div class="tb-base"></div><div class="tb-sobre"></div>';
@@ -711,6 +721,7 @@ export function criarArena(host, { artes = {} } = {}) {
     const aura = AURA.find((id) => u.efeitos?.[id]) || ''; if (n.el.dataset.aura !== aura) n.el.dataset.aura = aura;
   }
   function montar(nova) {
+    removerEnxamesOrfaos(campo, b === nova && !nova.fim ? nova.campos : []);
     if (b !== nova) ultimoAliadoHud = null;
     b = nova; campo.querySelectorAll('.un').forEach((e) => { e._anim?.destruir?.(); e.remove(); }); nos = new Map(); hpVis = new Map(); pend = new Set(); alvoSel = null; animacao = null;
     rolagemOndas?.cancel(); rolagemOndas = null;
@@ -1268,7 +1279,11 @@ export function criarTelaBatalha({ getSaveAtivo, aoReceberXpFuga } = {}) {
       inicio: c.endless.inicio,
       aoVencer: c.endless.aoVencer,
       aoAbater: c.endless.aoAbater ? () => {
-        if (!emFundo() && !processandoFundoHunt) c.endless.aoAbater();
+        const emSegundoPlano = emFundo() || processandoFundoHunt;
+        if (cont) c.endless.aoAbater({
+          emFundo: emSegundoPlano, momento: processandoFundoHunt ? cont.sessao.marca : Date.now(),
+        });
+        else if (!emSegundoPlano) c.endless.aoAbater();
       } : undefined,
       gerar: gerarEndless,
     } : null;

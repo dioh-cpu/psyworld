@@ -5,6 +5,7 @@ import { resolverAnimacaoOnirico } from './regiao1-poses.js';
 export const PRECO_REFERENCIA_KIT = 'R$ 4,99';
 export const INICIAIS_KIT = Object.freeze({ brasinha: 'Brasinha', gotalume: 'Gotalume', sementil: 'Sementil' });
 const ARTE_KIT = '../../../assets/confusion/interface/kit-boas-vindas/';
+const QUADROS_F2 = { Vaelith: 'vaelith', Brotavel: 'brotavel' };
 const QUADROS_OFICIAIS = new Set(['brasinha-f1', 'ignavor-f2', 'ignaraz-f3', 'gotalume-f1', 'vaelirion-f3', 'sementil-f1', 'florivel-f3']);
 
 export function formasDoInicialKit(inicial) {
@@ -15,7 +16,10 @@ export function formasDoInicialKit(inicial) {
     const forma = i + 1;
     const clip = resolverAnimacaoOnirico(nome, 'idle', 'direita', forma)?.url ?? null;
     const pasta = clip?.split('/').at(-2);
-    return { nome, forma, clip, quadro: QUADROS_OFICIAIS.has(pasta) ? `${ARTE_KIT}${pasta}-parado.webp` : null };
+    const oficialF2 = forma === 2 && Object.hasOwn(QUADROS_F2, nome) ? QUADROS_F2[nome] : null;
+    const quadro = QUADROS_OFICIAIS.has(pasta) ? `${ARTE_KIT}${pasta}-parado.webp`
+      : oficialF2 ? `../../../assets/monsters/${oficialF2}/sprite-front.png` : null;
+    return { nome, forma, clip, quadro };
   });
 }
 
@@ -104,19 +108,21 @@ export function montarKitBoasVindas(host) {
       quadro.hidden = false;
       return;
     }
+    quadro.hidden = true;
+    quadro.removeAttribute('src');
     vazio.hidden = !estaVisivel();
   };
   const renderizar = () => {
     exibicao = formasDoInicialKit(seletor.value)[Number(forma.value) - 1] ?? null;
     atualizarPaleta();
-    vazio.hidden = !estaVisivel() || Boolean(exibicao?.clip);
-    if (!estaVisivel() || !exibicao?.clip) {
+    vazio.hidden = !estaVisivel() || Boolean(exibicao?.clip || exibicao?.quadro);
+    if (!estaVisivel()) {
       pararVideo();
       quadro.hidden = true;
       quadro.removeAttribute('src');
       return;
     }
-    if (reduzMovimento?.matches || !video.canPlayType('video/webm; codecs="vp9"')) {
+    if (!exibicao?.clip || reduzMovimento?.matches || !video.canPlayType('video/webm; codecs="vp9"')) {
       mostrarQuadro();
       return;
     }
@@ -135,10 +141,10 @@ export function montarKitBoasVindas(host) {
   const povoarFormas = () => {
     const anterior = forma.value;
     const opcoes = formasDoInicialKit(seletor.value);
-    forma.replaceChildren(...opcoes.map(({ nome, forma: n, clip }) => {
+    forma.replaceChildren(...opcoes.map(({ nome, forma: n, clip, quadro }) => {
       const op = documento.createElement('option');
       op.value = String(n);
-      op.textContent = `${n} · ${nome}${clip ? '' : ' (sem clipe)'}`;
+      op.textContent = `${n} · ${nome}${clip ? '' : quadro ? ' (imagem estática)' : ' (sem clipe)'}`;
       return op;
     }));
     if (opcoes.some(({forma: n}) => String(n) === anterior)) forma.value = anterior;

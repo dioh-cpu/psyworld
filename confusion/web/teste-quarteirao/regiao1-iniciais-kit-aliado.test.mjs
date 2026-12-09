@@ -97,3 +97,14 @@ test('a ficha usa exatamente o kit aliado e dificuldade não ganha buff em clone
   assert.equal(inicial('Gotalume', 'i', 'i').kit[1].mult, .20);
   assert.equal(inicial('Gotalume', 'i', 'i').kit[0].efeitos[0].chance, .60);
 });
+
+test('N370: o Kit oferece as artes oficiais estáticas da Forma 2 de Vaelith e Brotavel', async () => {
+  const { formasDoInicialKit } = await import('./regiao1-kit-boas-vindas.js');
+  const { existsSync } = await import('node:fs');
+  for (const [slug, nome] of [['gotalume','Vaelith'], ['sementil','Brotavel']]) {
+    const f = formasDoInicialKit(slug)[1];
+    assert.deepEqual(f, { nome, forma:2, clip:null, quadro:`../../../assets/monsters/${nome.toLowerCase()}/sprite-front.png` });
+    assert.ok(existsSync(new URL(f.quadro, import.meta.url)));
+  }
+  assert.ok(formasDoInicialKit('brasinha')[1].clip);
+});

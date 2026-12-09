@@ -80,6 +80,13 @@ const CSS_IDLE_HUNTS = `
 }
 `;
 
+export function registrarAbateParaDiariaHunt(save, momento, agora = Date.now()) {
+  const dia = ms => Math.floor(ms / 86400000);
+  if (dia(momento) !== dia(agora)) return false;
+  if (Number(save.idle?.diarias?.dia) !== dia(agora)) garantirEstadoIdle(save, agora);
+  return avancarDiaria(save.idle, 'abates');
+}
+
 export function medirXpResultadoHunt(save, antesXp) {
   const registros = Array.isArray(antesXp) ? antesXp.filter((a) => a
     && typeof a.uid === 'string' && Number.isFinite(a.xp)
@@ -301,10 +308,10 @@ export function iniciarIdleHunts({
     };
     const cfg = montarConfigBatalhaHuntIdle(hunt, {
       aliados, save, inicio: s.inicio, continuacaoHunt,
-      aoAbater: () => {
+      aoAbater: ({ emFundo = false, momento = Date.now() } = {}) => {
         if (!valido()) return;
-        const missao = avancarDiaria(save.idle, 'abates');
-        const ganhos = creditarMateriaisPatrulha(save);
+        const missao = registrarAbateParaDiariaHunt(save, momento);
+        const ganhos = emFundo ? {} : creditarMateriaisPatrulha(save);
         sujo ||= missao || Object.keys(ganhos).length > 0;
       },
       autoContinuar: (b) => Boolean(b.fim) && !tela.minimizada(),

@@ -326,6 +326,7 @@ export function iniciarHalloween({ getSave, salvar, mostrarToast, abrirModal, fe
       const diamante = it.moeda === 'diamantes', saldo = diamante ? diamantes : h.doces;
       const comprados = Number(h.loja[it.id]) || 0, hoje = h.lojaDiaria?.[it.id]?.dia === dia ? h.lojaDiaria[it.id].qtd : 0;
       const jaTem = it.tipo === 'cosmetico' && Boolean(h.cosmeticos?.[it.id]);
+      const semEstoque = it.tipo === 'materiais' && !H.caixaMateriaisLojaDisponivel(save());
       const esgotado = (it.limiteConta && comprados >= it.limiteConta) || (it.limiteDiario && hoje >= it.limiteDiario) || jaTem;
       const confirmando = confirmar === it.id;
       const selo = it.tier ? `T${it.tier}` : it.tipo === 'buff' ? `+${it.bonusPct}%` : it.tipo === 'pocao' ? 'XP' : it.qtd >= 1000 ? `${it.qtd / 1000}k` : '';
@@ -334,8 +335,9 @@ export function iniciarHalloween({ getSave, salvar, mostrarToast, abrirModal, fe
       const arte = arteItemLoja(it.id);
       return `<div class="hw-item${esgotado ? ' esgotado' : ''}" title="${esc(it.nome)}">
         <div class="hw-item-card" style="--glow:${GLOW[it.id] || '#fb923c44'}">${arte ? `<img class="arte" src="../../../${arte}" alt="" loading="lazy">` : ''}<img class="moldura" src="../../../${LOJA_VISUAL.card}" alt=""><span class="selo">${selo || '✦'}</span>${limite ? `<span class="limite">${limite}</span>` : ''}<span class="nome">${esc(LOJA_VISUAL.curto?.[it.id] || it.nome)}</span></div>
-        <button class="hw-item-comprar${confirmando ? ' confirmando' : ''}" data-loja="${it.id}" ${!esgotado && saldo >= it.custo ? '' : 'disabled'} aria-label="${confirmando ? `Confirmar compra de ${esc(it.nome)} por ${it.custo} ${diamante ? 'diamantes' : 'doces'}` : `Comprar ${esc(it.nome)} por ${it.custo} ${diamante ? 'diamantes' : 'doces'}`}">${jaTem ? 'Comprado ✓' : esgotado ? 'Esgotado' : confirmando ? `✓ Confirmar ${moedaIco}${it.custo.toLocaleString('pt-BR')}` : `${moedaIco}${it.custo.toLocaleString('pt-BR')}`}</button>
+        <button class="hw-item-comprar${confirmando ? ' confirmando' : ''}" data-loja="${it.id}" ${!semEstoque && !esgotado && saldo >= it.custo ? '' : 'disabled'} aria-label="${semEstoque ? esc(H.MOTIVO_CAIXA_MATERIAIS_HW) : confirmando ? `Confirmar compra de ${esc(it.nome)} por ${it.custo} ${diamante ? 'diamantes' : 'doces'}` : `Comprar ${esc(it.nome)} por ${it.custo} ${diamante ? 'diamantes' : 'doces'}`}">${semEstoque ? 'Indisponível' : jaTem ? 'Comprado ✓' : esgotado ? 'Esgotado' : confirmando ? `✓ Confirmar ${moedaIco}${it.custo.toLocaleString('pt-BR')}` : `${moedaIco}${it.custo.toLocaleString('pt-BR')}`}</button>
         ${confirmando ? `<button class="hw-item-cancelar" data-cancelar="1" aria-label="Cancelar compra">✕ Cancelar</button>` : ''}
+        ${semEstoque ? `<small data-hw-estoque-legado>${esc(H.MOTIVO_CAIXA_MATERIAIS_HW)}</small>` : ''}
       </div>`;
     };
     const porId = new Map(LOJA_TORRE.map((it) => [it.id, it])), usados = new Set();
@@ -478,14 +480,13 @@ export function iniciarHalloween({ getSave, salvar, mostrarToast, abrirModal, fe
     }
     if (d.entrar) { entrarAndar(dif, Number(d.entrar)); return; }
     if (d.loja) {
-      const aplicar = { materiais: () => { const st = save().idle.estrategia?.r1; if (st) { st.materiais.madeira = (st.materiais.madeira || 0) + 20; st.materiais.pedra = (st.materiais.pedra || 0) + 20; } } };
       if (confirmar !== d.loja) {
-        const previa = H.comprarLoja(save(), d.loja, aplicar, { confirmado: false });
+        const previa = H.comprarLoja(save(), d.loja, undefined, { confirmado: false });
         if (previa.precisaConfirmar) { confirmar = d.loja; render(); return; }
         mostrarToast(previa.motivo, 2600); render(); return;
       }
       confirmar = null;
-      const r = H.comprarLoja(save(), d.loja, aplicar, { confirmado: true });
+      const r = H.comprarLoja(save(), d.loja, undefined, { confirmado: true });
       mostrarToast(r.ok ? `Comprado: ${r.item.nome}` : r.motivo, 2600); salvar(); if (r.ok && (r.item.moeda === 'diamantes' || r.item.tipo === 'ouro')) atualizarHud(); render(); return;
     }
   });

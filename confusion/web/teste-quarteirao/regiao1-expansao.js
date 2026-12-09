@@ -1,3 +1,4 @@
+import { atualizarContadoresFazenda } from './regiao1-fazenda-contadores.js';
 import { abrirLojaOrbes } from './regiao1-orbes-loja-ui.js';
 import { abrirEventosDragoesQA, modoEventosDragoesQA } from './regiao1-evento-dragoes-qa.js';
 import { abrirCompraTicketsBanner } from './regiao1-compra-tickets-banner-ui.js';
@@ -1826,7 +1827,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     const trabalhadores = R.trabalhadoresMiniFazenda(save());
     const arteMaterial = (k) => `<img src="../../../assets/confusion/interface/expansao1/itens/${k}.webp" alt="">`;
     const recursos = Object.entries(FAB.materiais).map(([k, m]) =>
-      `<li>${arteMaterial(k)}<div><b>${esc(m.nome)}</b><span>${s.materiais[k] || 0}/${capacidade(FAB, k)}</span></div></li>`).join('');
+      `<li>${arteMaterial(k)}<div><b>${esc(m.nome)}</b><span data-fazenda-estoque="${esc(k)}">${s.materiais[k] || 0}/${capacidade(FAB, k)}</span></div></li>`).join('');
     const obras = candidatasObra(s, FAB).map((c) => {
       const obra = g.obras.find((o) => o.loc === c.loc), nivelAtual = s.estruturas[c.loc]?.nivel || 0;
       const tipo = c.est.producao.tipo, qtd = pronto[c.loc]?.qtd || 0;
@@ -1842,7 +1843,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
         <button class="btn-sec" type="button" data-fazenda-designar="${esc(c.loc)}" aria-label="Aplicar Onírico no posto ${esc(c.est.nome)}">Aplicar</button>
       </div>` : '';
       return `<article class="cw-faz-local"><header>${arteMaterial(tipo)}<div><h5>${esc(c.est.nome)}</h5><span>Nível ${nivelAtual} · ${esc(FAB.materiais[tipo].nome)}</span></div></header>
-        <p><b>${qtd}</b> pronto${qtd === 1 ? '' : 's'} para coletar</p>
+        <p><b data-fazenda-pronto="${esc(c.loc)}">${qtd} pronto${qtd === 1 ? '' : 's'} para coletar</b></p>
         ${postoHtml}
         ${obra ? `<span class="cw-ovos-badge">Obra nv.${obra.nivel} · ${dur(obra.fimEm - Date.now())}</span>` : ''}
         ${c.maximo && !obra ? '<span class="sub">Nível máximo</span>' : !c.maximo && !c.emObra
@@ -2799,6 +2800,11 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
   let jaAvisou = {};
   setInterval(() => {
     const eventos = processar(true); atualizarNav();
+    const fazenda = document.querySelector('#modal-mochila.aberto #mochila-mini-fazenda:not([hidden])');
+    if (fazenda?.getClientRects().length && exp().fazenda) {
+      const s = fab();
+      atualizarContadoresFazenda(fazenda, prontoParaColetar(s, FAB), s.materiais, k => capacidade(FAB, k));
+    }
     if (eventos.fabricados.length && painel === 'guilda' && aba === 0 && modal.classList.contains('aberto')) render();
     if (!livre()) return; const e = exp();
     const novo = Object.entries(MODOS).find(([k, m]) => destinoCampanhaAtivo(k) && R.aberto(save(), m) && !e.avisados[k] && !jaAvisou[k]);

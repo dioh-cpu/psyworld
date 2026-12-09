@@ -284,12 +284,24 @@ export function renderizarAltarAmetista(save, st, cal) {
     </section>`;
 }
 
+const locaisNoFiltro = (elemento) => ELEMENTOS.includes(elemento)
+  ? CALABOUCOS_CATALOGO.filter((local) => local.elementos.includes(elemento))
+  : CALABOUCOS_CATALOGO;
+const localSelecionado = (st, locais) => locais.find((local) => local.id === st.calId) || locais[0];
+
+function selecionarLocal(save, st, anterior, proximo) {
+  st.calId = proximo.id;
+  if (anterior?.id === proximo.id) return;
+  const maior = Number(calaboucosDe(save).maiorNivel[proximo.id]) || 0;
+  st.nivel = Math.min(CALABOUCOS_CFG.maxNiveis, maior + 1);
+}
+
 export function renderizarPainelCalaboucos(save, st) {
   observarRetratosCalaboucos();
   const c = calaboucosDe(save);
   const elFiltro = ELEMENTOS.includes(st.elementoFiltro) ? st.elementoFiltro : 'todos';
-  const locais = elFiltro === 'todos' ? CALABOUCOS_CATALOGO : CALABOUCOS_CATALOGO.filter((x) => x.elementos.includes(elFiltro));
-  const cal = locais.find((x) => x.id === st.calId) || locais[0];
+  const locais = locaisNoFiltro(elFiltro);
+  const cal = localSelecionado(st, locais);
   const bloqueioLocal = bloqueioCalabouco(save, cal.id);
   const maior = Number(c.maiorNivel[cal.id]) || 0;
   const nvSel = Math.max(1, Math.min(CALABOUCOS_CFG.maxNiveis, st.nivel || maior + 1));
@@ -431,20 +443,18 @@ export function tratarCliqueCalaboucos(d, ctx) {
     }
   }
   if (d.calFiltroEl) {
+    const anterior = localSelecionado(st, locaisNoFiltro(st.elementoFiltro));
     st.elementoFiltro = d.calFiltroEl;
-    const match = d.calFiltroEl === 'todos' ? CALABOUCOS_CATALOGO[0] : CALABOUCOS_CATALOGO.find((x) => (x.elementos || []).includes(d.calFiltroEl));
-    if (match) {
-      st.calId = match.id;
-      const m = Number(calaboucosDe(save).maiorNivel[match.id]) || 0;
-      st.nivel = Math.min(CALABOUCOS_CFG.maxNiveis, m + 1);
-    }
+    const proximo = localSelecionado({ calId: anterior.id }, locaisNoFiltro(st.elementoFiltro));
+    selecionarLocal(save, st, anterior, proximo);
     renderSelecao('data-cal-filtro-el', d.calFiltroEl);
     return true;
   }
   if (d.calId) {
-    st.calId = d.calId;
-    const m = Number(calaboucosDe(save).maiorNivel[d.calId]) || 0;
-    st.nivel = Math.min(CALABOUCOS_CFG.maxNiveis, m + 1);
+    const visiveis = locaisNoFiltro(st.elementoFiltro);
+    const proximo = visiveis.find((local) => local.id === d.calId);
+    if (!proximo) return true;
+    selecionarLocal(save, st, localSelecionado(st, visiveis), proximo);
     renderSelecao('data-cal-id', d.calId);
     return true;
   }

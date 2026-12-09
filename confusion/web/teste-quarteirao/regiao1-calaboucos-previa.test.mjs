@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { criarEstadoInicial } from './regiao1-estado.js';
 import { calaboucosDe, CALABOUCOS_CATALOGO, CALABOUCOS_POR_ID } from './regiao1-calaboucos-regras.js';
 import { formaDoEncontro } from './regiao1-batalha-tela.js';
-import { enquadramentoRetratoCalabouco, previaInimigosCalabouco, renderizarPainelCalaboucos } from './regiao1-calaboucos-ui.js';
+import { enquadramentoRetratoCalabouco, previaInimigosCalabouco, renderizarPainelCalaboucos, tratarCliqueCalaboucos } from './regiao1-calaboucos-ui.js';
 
 test('Forja Rubra andar 3: a prévia conserva nome, nível, elemento e arte reais do combate', () => {
   const dados = CALABOUCOS_POR_ID['forja-rubra'].niveis[2];
@@ -129,4 +129,21 @@ test('Calabouços: texto reflete bônus equipado e vagas sem cobrar, premiar ou 
   assert.doesNotMatch(cheio, /1 garantida/);
   assert.equal(r.bolsa.length, r.capacidade);
   assert.equal(calaboucosDe(save).moedas, 0);
+});
+
+
+test('Calabouços: limpar filtro ou tocar no local atual preserva o andar selecionado', () => {
+  const save = criarEstadoInicial();
+  const st = { calId: 'gruta-mares', nivel: 3, elementoFiltro: 'todos' };
+  const ctx = { save, st, render() {} };
+  for (const clique of [{ calFiltroEl: 'agua' }, { calFiltroEl: 'todos' }, { calId: 'gruta-mares' }]) {
+    assert.equal(tratarCliqueCalaboucos(clique, ctx), true);
+    assert.equal(st.calId, 'gruta-mares');
+    assert.equal(st.nivel, 3);
+    assert.match(renderizarPainelCalaboucos(save, st), /data-cal-nv="3" aria-pressed="true"/);
+  }
+  assert.equal(tratarCliqueCalaboucos({ calFiltroEl: 'fogo' }, ctx), true);
+  assert.equal(st.calId, 'forja-rubra');
+  assert.equal(st.nivel, 1);
+  assert.match(renderizarPainelCalaboucos(save, st), /data-cal-nv="1" aria-pressed="true"/);
 });
