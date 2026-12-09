@@ -680,7 +680,7 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
     const valeOutono = st.capitulo === 1;
     const anterior = body.querySelector(`.cm-mapa-viewport[data-capitulo="${st.capitulo}"]`);
     const scroll = anterior && [anterior.scrollLeft, anterior.scrollTop];
-    const focoFase = anterior?.contains(document.activeElement) ? document.activeElement.dataset.cmFase : null;
+    const focoFase = body.contains(document.activeElement) ? document.activeElement.dataset?.cmFase : null;
     const trilha = coordenadasTrilhaMini(st.capitulo, st.fasesStatus.length);
     const pontosStr = trilha.pontos.map(([x, y]) => `${x},${y}`).join(' ');
     const nosHtml = st.fasesStatus.map((f, idx) => {
@@ -717,6 +717,8 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
         : faseSel.tipo === 'escondida'
           ? `${ouroPrimeira} · 💎 30 · 🏺 Relíquia Rara`
           : `${ouroPrimeira} · 💎 10 · 🧪 Poção XP`;
+    const ovoLuzTrevas = faseSel.tipo === 'chefe' && faseSel.capitulo === 4
+      ? (save.idle?.campanhaMini?.ovoLuzTrevasPago ? 'recebido' : 'disponivel') : '';
 
     const podeRapida = !faseSel.escondida && faseSel.estrelas >= 3 && faseSel.desbloqueada;
     const saldoRapida = saldoTicketsRapidaMini(save);
@@ -773,6 +775,7 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
                 .map(([id,chance]) => `${NOME_POCAO_MINI[id]} ${chance.toLocaleString('pt-BR', { maximumFractionDigits: 2 })}%`).join(' · ')}
             </div>
             ${faseSel.vencida && !faseSel.escondida ? `<div class="mut">Ouro ao repetir: ${ouroPrev('repetir')}${podeRapida ? ` · rápida: ${ouroPrev('rapida')}` : ''}</div>` : ''}
+            ${ovoLuzTrevas ? `<div class="mut" data-cm-ovo-luz-trevas="${ovoLuzTrevas}">🥚 Ovo único de Luz/Trevas · Penumbrio ou Solinho · ${ovoLuzTrevas === 'recebido' ? 'Já recebido' : 'Ao vencer a batalha jogada'}</div>` : ''}
             ${!faseSel.escondida ? `<div style="margin-top:6px">${botaoBauMini({ fase: faseSel.id, pronto: faseSel.estrelas >= 3, coletado: faseSel.bauColetado })}</div>` : ''}
           </div>
         </div>
@@ -796,8 +799,8 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
     if (viewport) {
       if (scroll) viewport.scrollTo(...scroll);
       else viewport.querySelector('.cm-no.sel')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-      if (focoFase) viewport.querySelector(`[data-cm-fase="${CSS.escape(focoFase)}"]`)?.focus({ preventScroll: true });
     }
+    if (focoFase) body.querySelector(`[data-cm-fase="${CSS.escape(focoFase)}"]`)?.focus({ preventScroll: true });
     if (ensino) marcarAlvoTutorial(body, faseSel.id === '1-1' ? '[data-cm-lutar="1-1"]' : '[data-cm-fase="1-1"]');
     inserirGuiaSecundarias();
   }

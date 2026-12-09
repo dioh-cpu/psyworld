@@ -210,7 +210,7 @@ export function iniciarIdleHunts({
           ${desbl
             ? `<button type="button" class="btn-pri" data-ih-iniciar="${esc(h.id)}" data-ih-onda="1">▶ Iniciar (Onda 1)</button>
                ${prog.checkpoint > 0 ? `<button type="button" class="btn-sec" data-ih-iniciar="${esc(h.id)}" data-ih-onda="${prog.inicio}">⏩ Onda ${prog.inicio}</button>` : ''}`
-            : `<button type="button" class="btn-sec" disabled>🔒 Vença na Campanha Mini</button>`}
+            : `<button type="button" class="btn-sec" disabled>🔒 Desbloqueie a fase na Campanha Mini</button>`}
         </div>
       </div>`;
     }).join('');
@@ -246,7 +246,7 @@ export function iniciarIdleHunts({
     }
     const save = getSave();
     if (!huntDesbloqueada(save, hunt)) {
-      mostrarToast?.('Vença esta fase na Campanha Mini primeiro.');
+      mostrarToast?.('Desbloqueie esta fase na Campanha Mini primeiro.');
       return false;
     }
     const idle = garantirEstadoIdle(save);
@@ -425,14 +425,17 @@ export function iniciarIdleHunts({
       fecharModal('modal-idle-hunts');
       return;
     }
-    if (btn.dataset.ihCap) {
-      capAtual = Number(btn.dataset.ihCap) || 1;
+    if (btn.dataset.ihCap || btn.dataset.ihEl) {
+      const chave = btn.dataset.ihCap ? 'ihCap' : 'ihEl';
+      const opcao = btn.dataset[chave];
+      const focado = document.activeElement === btn;
+      if (chave === 'ihCap') capAtual = Number(opcao) || 1;
+      else elAtual = opcao;
       render();
-      return;
-    }
-    if (btn.dataset.ihEl) {
-      elAtual = btn.dataset.ihEl;
-      render();
+      if (focado) {
+        const seletor = chave === 'ihCap' ? '[data-ih-cap]' : '[data-ih-el]';
+        [...modal.querySelectorAll(seletor)].find(b => b.dataset[chave] === opcao)?.focus({ preventScroll: true });
+      }
       return;
     }
     if (btn.dataset.ihIniciar) {

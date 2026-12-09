@@ -21,7 +21,7 @@ import { MAPAS, ORDEM_MAPAS } from './regiao1-mapas.js';
 import { MONSTROS_SELVAGENS, MONSTROS_SELVAGENS_R2, ENTIDADES_BOSS } from './regiao1-entidades.js';
 import { QUESTS_DEFINICOES } from './regiao1-estado.js';
 import { regiaoDesbloqueada } from './regiao1-regioes-regras.js';
-import { comprarPassePremium, edicaoDe, PASSE_CFG } from './regiao1-passe-regras.js';
+import { comprarPassePremium, edicaoDe, PASSE_CFG, premioNivel } from './regiao1-passe-regras.js';
 import {
   listarMoldurasPerfil,
   listarIconesPerfil,
@@ -1687,14 +1687,17 @@ export function criarControladorIdleUI(ctx) {
   function abrirTemporada(preservarPosicao = false) {
     const save = ctx.getSave();
     const idle = garantirEstadoIdle(save);
-    const info = infoPasse(save);
+    const agora = Date.now();
+    const info = infoPasse(save, agora);
+    const nomeOvoFinal = escMochila(premioNivel(info.niveis, edicaoDe(agora).tema).texto);
+    const nivelMaximo = info.nivel >= info.niveis;
     const trilhaEl = $('temp-trilha');
     if (preservarPosicao && trilhaEl) trilhaScrollSalvo = trilhaEl.scrollLeft;
     else if (!preservarPosicao) trilhaFaixa = Math.min(3, Math.floor(Math.max(0, info.nivel) / 25));
 
     const proxTxt = info.proximo
       ? `<small>Próxima recompensa grátis · Nível ${info.proximo.nivel}</small><strong>${info.proximo.premio.texto}</strong><small>${info.proximo.liberado ? `Faltam ${Math.max(0, info.xpPorNivel - info.xpNoNivel).toLocaleString('pt-BR')} XP para subir` : `Calendário: libera dia ${info.proximo.dia} · ${info.proximo.data}`}</small>`
-      : `<small>Trilha completa</small><strong>Nível 100 alcançado</strong><small>Ovo de ${info.tema} T5 · ${info.t5Pago ? 'Entregue' : 'Pronto para resgatar'}</small>`;
+      : `<small>Trilha completa</small><strong>Nível ${info.niveis} alcançado</strong><small>${nomeOvoFinal} · ${info.t5Pago ? 'Entregue' : 'Pronto para resgatar'}</small>`;
     const faixaTxt = info.proximaFaixa
       ? ` · Próxima faixa (Nv.${info.proximaFaixa.ate}) abre dia ${info.proximaFaixa.dia} (${info.proximaFaixa.data})`
       : ' · Todas as faixas liberadas';
@@ -1702,11 +1705,11 @@ export function criarControladorIdleUI(ctx) {
     $('temp-resumo').innerHTML = `
       <div class="passe-visao"><section class="passe-progresso" aria-label="Progresso do Passe">
         <small>Passe ${info.tema} · ${info.edicao}</small><strong>Nível ${info.nivel} de ${info.niveis}</strong>
-        <progress aria-label="XP do nível do Passe" value="${info.nivel >= info.niveis ? info.xpPorNivel : info.xpNoNivel}" max="${info.xpPorNivel}"></progress>
-        <small>${info.xpNoNivel.toLocaleString('pt-BR')} / ${info.xpPorNivel.toLocaleString('pt-BR')} XP no nível · Resgatado até nível ${info.resgatado}</small>
+        <progress aria-label="XP do nível do Passe" value="${nivelMaximo ? info.xpPorNivel : info.xpNoNivel}" max="${info.xpPorNivel}"></progress>
+        <small>${nivelMaximo ? 'Nível máximo alcançado' : `${info.xpNoNivel.toLocaleString('pt-BR')} / ${info.xpPorNivel.toLocaleString('pt-BR')} XP no nível`} · Resgatado até nível ${info.resgatado}</small>
       </section><section class="passe-proxima" aria-label="Próximo prêmio">${proxTxt}</section></div>
       <details class="passe-info"><summary>Calendário do Passe · Dia ${info.dia}/${info.dias}</summary>
-      <b>Marco Nv.100:</b> Ovo de Dinossauro T5 · Na eclosão: Onírico T5 no Nv.1<br>
+      <b>Marco Nv.${info.niveis}:</b> ${nomeOvoFinal} · Na eclosão: Onírico T5 no Nv.1<br>
       <b>Calendário (dia ${info.dia}/${info.dias}):</b> cota ${info.liberada.toLocaleString('pt-BR')} XP (Nv.${info.nivelLiberado} · +${info.cotaDia}/dia) · ${info.noTeto ? '<b>Cota atingida</b> (ouro, XP normal e Idle continuam)' : `Recuperável: <b>${info.recuperavel.toLocaleString('pt-BR')} XP</b>`}${faixaTxt}
       </details>
     `;
@@ -1883,7 +1886,14 @@ export function criarControladorIdleUI(ctx) {
   });
 
   // ---- Configurações (Idioma, Escala HUD, FPS, PWA, Exportar Save) ----
+  function limparExportacaoManual() {
+    const campo = $('cfg-save-json');
+    if (campo) campo.value = '';
+    const area = $('cfg-save-manual');
+    if (area) area.hidden = true;
+  }
   function abrirConfig() {
+    limparExportacaoManual();
     const idle = garantirEstadoIdle(ctx.getSave());
     $('cfg-idioma').value = idle.config.idioma;
     $('cfg-hud-escala').value = idle.config.hudEscala;
@@ -1922,9 +1932,19 @@ export function criarControladorIdleUI(ctx) {
     iniciarTutorial(true);
   });
   $('btn-exportar-save')?.addEventListener('click', async () => {
+    const save = ctx.getSave();
     const txt = ctx.exportarSaveJson();
+    limparExportacaoManual();
     try { await navigator.clipboard.writeText(txt); ctx.mostrarToast('Código do Save copiado para a área de transferência!', 2600); }
-    catch { ctx.mostrarToast('Save pronto no console (window.regiao1.save()).', 2600); }
+    catch {
+      const area = $('cfg-save-manual'), campo = $('cfg-save-json');
+      if (ctx.getSave() !== save || !$('modal-config')?.classList.contains('aberto') || !area || !campo) return;
+      campo.value = txt;
+      area.hidden = false;
+      campo.focus();
+      campo.select();
+      ctx.mostrarToast('A cópia automática foi bloqueada. Copie o código no campo.', 3200);
+    }
   });
 
   // ---- Modal de Recompensa Offline (AFK) ----

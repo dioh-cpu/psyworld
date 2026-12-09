@@ -357,7 +357,9 @@ export function montarCodex(modal, idle, { bonus, areas, chefes }) {
     grade.innerHTML = visiveis.length ? visiveis.map((e) => {
       const achada = termo && !texto(e.nome).includes(termo)
         ? e.formas.find((f) => f.nome && texto(f.nome).includes(termo)) : null;
-      return cardCodex(e, achada?.indice ?? selecoesFormas.get(e.nome) ?? e.formaPreferida, Boolean(achada));
+      const escolha = selecoesFormas.get(e.nome);
+      const indice = escolha?.termo === termo ? escolha.indice : (achada?.indice ?? escolha?.indice ?? e.formaPreferida);
+      return cardCodex(e, indice, Boolean(achada));
     }).join('') : '<p>Nenhum Onírico corresponde à busca e aos filtros.</p>';
     grade.scrollTop = 0;
     contagem.textContent = `${pt.format(visiveis.length)} de ${pt.format(entradas.length)} Oníricos listados`;
@@ -381,7 +383,7 @@ export function montarCodex(modal, idle, { bonus, areas, chefes }) {
     const entrada = porNome.get(painel.closest('[data-cx-nome]')?.dataset.cxNome);
     const forma = entrada?.formas.find((f) => f.indice === Number(select.value));
     if (!forma) return;
-    selecoesFormas.set(entrada.nome, forma.indice);
+    selecoesFormas.set(entrada.nome, { indice: forma.indice, termo: texto(busca.value).trim() });
     const img = painel.querySelector('[data-cx-forma-arte]');
     img.hidden = false;
     img.alt = `${forma.nome || entrada.nome} · ${forma.etapa}`;
