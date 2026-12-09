@@ -147,3 +147,33 @@ test('Troca de Pó mostra o saldo da linhagem escolhida mesmo fora do resumo ini
   assert.equal(save.idle.armasUnicas.poUnico, 5);
   assert.equal(fragmentos[alvos[8]], 3);
 });
+
+test('selecionar linhagem na Troca de Pó mantém foco no novo botão selecionado', () => {
+  const save = saveComCapitulos(4, 10);
+  const st = { torreUnId: 'eclipse' };
+  const linhagem = 'lanurico';
+  const faixa = { scrollLeft: 45 };
+  let focoRestaurado = false;
+  const ativo = { dataset: { torLinhagemTroca: linhagem } };
+  const depois = {
+    dataset: { torLinhagemTroca: linhagem },
+    getAttribute(nome) { return nome === 'aria-pressed' ? 'true' : null; },
+    focus(opcoes) { focoRestaurado = opcoes.preventScroll; },
+  };
+  const raiz = {
+    querySelector: () => faixa,
+    querySelectorAll: () => [depois],
+  };
+  const docAnterior = globalThis.document;
+  globalThis.document = { querySelector: () => raiz, activeElement: ativo };
+  try {
+    const ctx = { save, st, render() { globalThis.document.activeElement = null; faixa.scrollLeft = 0; } };
+    assert.equal(tratarCliqueTorres({ torLinhagemTroca: linhagem }, ctx), true);
+    assert.equal(st.linhagemTroca, linhagem);
+    assert.equal(focoRestaurado, true);
+    assert.equal(faixa.scrollLeft, 45);
+  } finally {
+    if (docAnterior === undefined) delete globalThis.document;
+    else globalThis.document = docAnterior;
+  }
+});

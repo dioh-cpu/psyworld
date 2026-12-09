@@ -450,7 +450,7 @@ export function tratarCliqueTorres(d, { save, salvar, mostrarToast, render, tela
   if (d.torLinhagemTroca) {
     // (N115) Escolhe a linhagem do fragmento da troca de Pó / Escolha Livre.
     st.linhagemTroca = d.torLinhagemTroca;
-    render();
+    renderNavegacaoTorres(render, 'torLinhagemTroca', d.torLinhagemTroca, true);
     return true;
   }
   if (d.torComprarTicket) {

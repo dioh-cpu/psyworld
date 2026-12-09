@@ -796,6 +796,7 @@ export function criarArena(host, { artes = {} } = {}) {
     animacao = atual;
     const ctx = criarCtx({
       arena: host, campo, rapido, campanhaMini: b?.campanhaMini === true,
+      mostrarDano: ultimaOp.mostrarDano !== false,
       no: id => animacao === atual ? no(id) : null,
       aplicarHp: id => { if (animacao === atual) aplicarHp(id); },
     });
@@ -1152,7 +1153,7 @@ export function criarTelaBatalha({ getSaveAtivo, aoReceberXpFuga } = {}) {
   const ind = document.createElement('div'); ind.id = 'tela-ind'; ind.style.cssText = 'position:fixed;left:50%;top:50px;transform:translateX(-50%);z-index:64;display:none;align-items:center;gap:8px;background:rgba(33,19,41,.95);border:1px solid #c59c67;color:#fff3e7;border-radius:99px;padding:5px 8px 5px 12px;font:600 12px system-ui;pointer-events:auto'; document.body.append(ind);
   const extra = () => (typeof cfg.extraTopo === 'function' ? cfg.extraTopo() : cfg.extraTopo) ?? '<button data-fugir="1">Fugir</button>';
   let nivelDomadorJogador = null;
-  const titulo = () => ({ nivelDomadorJogador, titulo: typeof cfg.titulo === 'function' ? cfg.titulo() : cfg.titulo, sub: (typeof cfg.sub === 'function' ? cfg.sub() : cfg.sub) || '', auto, extraTopo: extra(), arena: cfg.arena, arenaPanorama: cfg.arenaPanorama, artes: cfg.artes });
+  const titulo = () => ({ nivelDomadorJogador, titulo: typeof cfg.titulo === 'function' ? cfg.titulo() : cfg.titulo, sub: (typeof cfg.sub === 'function' ? cfg.sub() : cfg.sub) || '', auto, extraTopo: extra(), mostrarDano: (cfg.save ?? getSaveAtivo?.())?.idle?.config?.mostrarDano !== false, arena: cfg.arena, arenaPanorama: cfg.arenaPanorama, artes: cfg.artes });
   function render() { if (minimizada) { desenharInd(); return 0; } return arena.atualizar(b, titulo()); }
   function desenharInd() {
     ind.style.display = minimizada && b ? 'flex' : 'none';

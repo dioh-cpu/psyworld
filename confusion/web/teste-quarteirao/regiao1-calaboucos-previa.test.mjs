@@ -221,3 +221,47 @@ test('Calabouços: trocar de andar conserva a prévia de chances aberta ou recol
     else globalThis.document = docAnterior;
   }
 });
+
+test('Concluir no Altar devolve foco ao botão de invocar ou ao saldo quando ele foi consumido', () => {
+  const save = criarEstadoInicial();
+  const cal = CALABOUCOS_POR_ID['forja-rubra'];
+  const docAnterior = globalThis.document;
+  for (const [saldo, focoEsperado] of [[0, 'saldo'], [1000, 'invocar']]) {
+    calaboucosDe(save).moedas = saldo;
+    const st = {
+      calId: cal.id, nivel: 1, elementoFiltro: 'todos',
+      ultimaInvocacao: { calId: cal.id, reliquia: { parte: 'coroa', raridade: 'rara', conjunto: cal.conjuntos[0] } },
+    };
+    let foco;
+    const btn = {
+      disabled: saldo === 0,
+      focus() { if (!this.disabled) foco = 'invocar'; },
+      parentElement: { getBoundingClientRect: () => ({}) },
+      getBoundingClientRect: () => ({}),
+    };
+    globalThis.document = {
+      querySelector(s) {
+        if (s.includes('[data-cal-invocar=')) return btn;
+        if (s === '.cal-dg [data-cal-saldo-altar]') return { focus() { foco = 'saldo'; } };
+        return null;
+      },
+    };
+    try {
+      let html;
+      const ctx = { save, st, render() {
+        // O teste usa o HTML real do painel; dispense o observador de retratos.
+        const doc = globalThis.document;
+        delete globalThis.document;
+        try { html = renderizarPainelCalaboucos(save, st); } finally { globalThis.document = doc; }
+      } };
+      assert.equal(tratarCliqueCalaboucos({ calFecharInvocacao: 'sim' }, ctx), true);
+      assert.equal(st.ultimaInvocacao, null);
+      assert.match(html, /tabindex="-1" data-cal-saldo-altar/);
+      assert.equal(foco, focoEsperado);
+      assert.equal(calaboucosDe(save).moedas, saldo);
+    } finally {
+      if (docAnterior === undefined) delete globalThis.document;
+      else globalThis.document = docAnterior;
+    }
+  }
+});

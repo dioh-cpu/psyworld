@@ -300,3 +300,12 @@ test('recibo só sugere fonte de fragmentos quando o resultado realmente inclui 
   assert.doesNotMatch(mostrar({ ...luta.premios, fragmentoSonho: { qtd: 0 }, fragmentosSonho: { fogo: 0 } }), /✨ Fragmentos:/);
   assert.match(mostrar({ ...luta.premios, fragmentosSonho: { fogo: 5 } }), /✨ Fragmentos:/);
 });
+
+test('recompensa Mini distingue tickets permanentes de semanais', () => {
+  const { innerHTML } = mostrarResultadoBatalha({
+    titulo: 'Vitória na Campanha Mini', origem: 'mini', venceu: true,
+    save: saveComFormacao(), premios: { ticketsPermanentes: 20, ticketsSemanais: 10 },
+  });
+  assert.match(innerHTML, /Tickets Permanentes ×20/);
+  assert.match(innerHTML, /Tickets Semanais ×10/);
+});

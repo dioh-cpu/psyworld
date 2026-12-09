@@ -255,9 +255,9 @@ export function composicaoClipeHabilidade(src, { chroma = false } = {}) {
 }
 
 // Velocidade ×1/×2/×3 (preferência do jogador): divide todas as durações. Dano, recarga e resultado não dependem dela.
-export function criarCtx({ arena, campo, no, aplicarHp, rapido = false, campanhaMini = false, mobile, velocidade = pref.velocidade }) {
+export function criarCtx({ arena, campo, no, aplicarHp, rapido = false, campanhaMini = false, mostrarDano = true, mobile, velocidade = pref.velocidade }) {
   const m = mobile ?? (typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches);
-  return { arena, campo, no, aplicarHp, rapido, campanhaMini, k: 1 / velocidade, dens: m ? 0.5 : 1, blur: !m, som: !(typeof document !== 'undefined' && document.hidden) };
+  return { arena, campo, no, aplicarHp, rapido, campanhaMini, mostrarDano, k: 1 / velocidade, dens: m ? 0.5 : 1, blur: !m, som: !(typeof document !== 'undefined' && document.hidden) };
 }
 const caixa = (ctx, el) => {
   const a = ctx.campo.getBoundingClientRect(), r = el.getBoundingClientRect();
@@ -303,6 +303,7 @@ function quadroImpacto(ctx, forte = true) {
 function golpePose(ctx, A, ms = 380) { const p = A?._pose; if (p) p.mostrar(true, ms * ctx.k); }
 function reacao(ctx, el, dir, forca = 1, cor = '#fff') { fig(el).animate([{ transform: 'translate(0,0)', filter: 'brightness(4) saturate(0)' }, { transform: `translate(${dir * 16 * forca}px,-5px) rotate(${dir * 5 * forca}deg)`, filter: `brightness(1.9) drop-shadow(0 0 10px ${cor})`, offset: 0.25 }, { transform: `translate(${-dir * 4 * forca}px,0)`, offset: 0.62 }, { transform: 'translate(0,0)', filter: 'none' }], { duration: 430 * ctx.k, easing: 'ease-out' }); }
 function numero(ctx, el, txt, cor, o = {}) {
+  if (ctx.mostrarDano === false && o.dano) return;
   injetar(); const b = corpo(ctx, el);
   const e = novo(ctx, `left:${b.x + (o.dx || 0)}px;top:${b.topo + 6 + (o.dy || 0)}px;color:${cor};text-shadow:0 0 10px ${cor},0 2px 0 #000,0 0 3px #000;opacity:0`, txt); e.className = `fx-num${o.grande ? ' g' : ''}${o.pequeno ? ' p' : ''}`;
   if (o.estado) e.dataset.fxEstado = o.estado;
@@ -415,7 +416,7 @@ function aplicar(ctx, M, el, r, o = {}) {
     fig(el).animate([{ transform: 'translateX(0)' }, { transform: `translateX(${dir * 5}px)` }, { transform: 'translateX(0)' }], { duration: 200 * ctx.k });
   } else {
     reacao(ctx, el, dir, o.forca ?? 1, o.cor);
-    numero(ctx, el, `${r.valor}`, o.forte ? '#fff7d6' : (o.corNum || '#ffffff'), { grande: o.forte, dx: o.dx || 0 });
+    numero(ctx, el, `${r.valor}`, o.forte ? '#fff7d6' : (o.corNum || '#ffffff'), { grande: o.forte, dx: o.dx || 0, dano: true });
     if (r.absorvido) numero(ctx, el, `🔰 ${r.absorvido}`, '#7dd3fc', { pequeno: true, dy: -22, atraso: 120 });
   }
   if (ctx.som && !ctx._somT) { tocar(o.cura ? 'cura' : 'golpe', o.forte ? 3 : 1); ctx._somT = setTimeout(() => { ctx._somT = 0; }, 70); }
@@ -1126,7 +1127,7 @@ function inicioDeTurno(ctx, M, x) {
   if (x.efeito === 'enxame') { // picadas do enxame no começo da rodada
     const el = ctx.no(x.alvo); if (!el) return; const c = corpo(ctx, el);
     rajada(M, c.x, c.y, { n: 12, forma: 'brilho', cor: '#facc15', tam: 3.5, v: 180, vida: 0.5, onda: 4, ondaAmp: 3 });
-    reacao(ctx, el, 1, 0.35, '#facc15'); numero(ctx, el, `🐝 ${x.valor}`, '#fde047'); if (x.veneno) numero(ctx, el, '☠️ Veneno', '#a3e635', { pequeno: true, dy: -18 }); ctx.aplicarHp(x.alvo); return;
+    reacao(ctx, el, 1, 0.35, '#facc15'); numero(ctx, el, ctx.mostrarDano === false ? '🐝 Enxame' : `🐝 ${x.valor}`, '#fde047'); if (x.veneno) numero(ctx, el, '☠️ Veneno', '#a3e635', { pequeno: true, dy: -18 }); ctx.aplicarHp(x.alvo); return;
   }
   const el = ctx.no(x.alvo); if (!el) return; const c = corpo(ctx, el), d = EFEITOS[x.efeito] || {};
   if (x.tipo === 'dot') {
@@ -1137,7 +1138,7 @@ function inicioDeTurno(ctx, M, x) {
     // O início do turno pode coincidir com a animação do golpe seguinte.
     // Nome + faixa abaixo do número de impacto mantêm este tique separado.
     const sinal = x.valor > 0 ? '−' : '';
-    numero(ctx, el, `${d.icone || ''} ${d.nome || 'Efeito'} ${sinal}${x.valor}`, d.cor || '#fff', {
+    numero(ctx, el, `${d.icone || ''} ${d.nome || 'Efeito'}${ctx.mostrarDano === false ? '' : ` ${sinal}${x.valor}`}`, d.cor || '#fff', {
       pequeno: true, estado: x.efeito, dy: Math.max(35, Math.min(56, c.h * 0.24)),
     });
     ctx.aplicarHp(x.alvo);
@@ -1195,7 +1196,7 @@ export async function tocarEvento(ctx, ev) {
     if (!elAlvo) continue;
     const ca = corpo(ctx, elAlvo);
     onda(M, ca.x, ca.y, { cor: '#38bdf8', r1: ca.w * 1.25, vida: 0.45 });
-    numero(ctx, elAlvo, `⚔️ Contra-ataque −${caEv.valor}`, '#7dd3fc', { grande: true, dy: -20 });
+    numero(ctx, elAlvo, ctx.mostrarDano === false ? '⚔️ Contra-ataque' : `⚔️ Contra-ataque −${caEv.valor}`, '#7dd3fc', { grande: true, dy: -20 });
     ctx.aplicarHp(caEv.em);
   }
   for (const id of ev.panicos || []) {
@@ -1285,12 +1286,14 @@ export async function tocarEventoDomador(ctx, evDom) {
     if (!el) continue;
     const c = corpo(ctx,el);
     if (M) desenharImpactoDomador(M,c,plano);
-    const bolha = novo(ctx,
-      `left:${c.x}px;top:${Math.max(12,c.topo+8)}px;transform:translateX(-50%);z-index:92;color:${plano.brilho};background:#1b152bd9;border:1px solid ${plano.cor};border-radius:5px;padding:2px 5px;white-space:nowrap;font:800 clamp(10px,2.8dvh,19px)/1 system-ui`);
-    bolha.dataset.vfxDomadorAlvo = r.id;
-    bolha.textContent = r.texto;
-    if (!reduzido) bolha.animate([{ opacity:1 },{ opacity:1,offset:.65 },{opacity:0}], {duration:Math.max(390,660*ctx.k)});
-    limpa(bolha, Math.max(410, 720 * ctx.k));
+    if (!plano.dano || ctx.mostrarDano !== false) {
+      const bolha = novo(ctx,
+        `left:${c.x}px;top:${Math.max(12,c.topo+8)}px;transform:translateX(-50%);z-index:92;color:${plano.brilho};background:#1b152bd9;border:1px solid ${plano.cor};border-radius:5px;padding:2px 5px;white-space:nowrap;font:800 clamp(10px,2.8dvh,19px)/1 system-ui`);
+      bolha.dataset.vfxDomadorAlvo = r.id;
+      bolha.textContent = r.texto;
+      if (!reduzido) bolha.animate([{ opacity:1 },{ opacity:1,offset:.65 },{opacity:0}], {duration:Math.max(390,660*ctx.k)});
+      limpa(bolha, Math.max(410, 720 * ctx.k));
+    }
     ctx.aplicarHp(r.id);
   }
   if (!reduzido) await ESP(430 * ctx.k);

@@ -567,7 +567,9 @@ export function renderizarPainelReliquias(save, aba, st, { tutorialHtml = '', ar
       <section class="rel-picker" aria-label="Bolsa de Relíquias"><div class="rel-picker-head"><div><span class="rel-kicker">Inventário</span><h3>Bolsa de Relíquias</h3><p>Escolha ${st.parte ? `uma peça de <b>${esc(PARTES_RELIQUIA[st.parte]?.nome || st.parte)}</b>` : 'uma relíquia'} para <b>${esc(membro.especie)}</b> · ${rel.bolsa.length}/${rel.capacidade} peças</p></div><div class="rel-picker-acoes">${botaoInvocar}${botaoForja}${botaoCapacidade}${botaoFerramentas}</div></div>
         ${filtrosCompactos}${estadoBolsa}${dica}
         ${areaFerramentas}
-        <div class="rel-bolsa-lista">${listaHtml || '<p>Nenhuma relíquia corresponde aos filtros.</p>'}</div>
+        <div class="rel-bolsa-lista">${listaHtml || (rel.bolsa.length
+          ? '<p>Nenhuma relíquia corresponde aos filtros.</p>'
+          : '<p>Nenhuma relíquia na bolsa.</p>')}</div>
         ${itens.length>limite ? `<button class="btn-sec" data-rel-mais="1">Mostrar mais (${itens.length - limite})</button>` : ''}
         <section class="rel-forja-dica"><h4>Forja Escarlate</h4><p>Use <b>Melhorar</b> ao lado da peça equipada.</p></section>
       </section></div>`;
@@ -611,7 +613,14 @@ export function tratarCliqueReliquias(d, { save, salvar, mostrarToast, render, s
   if (d.relFel !== undefined) { st.focoReforco = null; st.elemento = d.relFel || null; st.limite = 0; render(true); return true; }
   if (d.relFparte !== undefined) { st.focoReforco = null; st.parte = d.relFparte || null; st.limite = 0; render(true); return true; }
   if (d.relFrar !== undefined) { st.focoReforco = null; st.raridade = d.relFrar || null; st.limite = 0; render(true); return true; }
-  if (d.relMais) { st.limite = Math.max(ABA_RELIQUIAS_TAMANHO, st.limite || 0) + ABA_RELIQUIAS_TAMANHO; render(); return true; }
+  if (d.relMais) {
+    const limiteAnterior = Math.max(ABA_RELIQUIAS_TAMANHO, st.limite || 0);
+    const modal = origem?.closest('#modal-exp');
+    st.limite = limiteAnterior + ABA_RELIQUIAS_TAMANHO;
+    render();
+    modal?.querySelectorAll('[data-rel-item]')[limiteAnterior]?.focus();
+    return true;
+  }
   if (d.relEq) {
     const r = equiparReliquia(save, st.uid, d.relEq);
     if (r.ok) {
