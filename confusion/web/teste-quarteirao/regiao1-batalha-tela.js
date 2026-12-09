@@ -1147,7 +1147,7 @@ export function criarTelaBatalha({ getSaveAtivo, aoReceberXpFuga } = {}) {
     if (abrir.textContent !== acao) abrir.textContent = acao;
   }
   function minimizar() { if (!b) return; if (hunt()) { if (!emFundoAntes) gravarHunt({ forcar: true }); emFundoAntes = true; } minimizada = true; el.style.display = 'none'; desenharInd(); agendar(200); }
-  function restaurar() { if (!b) return; avancarFundo(); if (!b || hunt()?.pendente) { if (b) { restauracaoHuntPendente = true; agendar(16); } return; } restauracaoHuntPendente = false; emFundoAntes = false; minimizada = false; el.style.display = 'block'; arena = criarArena(el, { artes: cfg.artes }); arena.montar(b); render(); if (b.fim && !cfg.resultadoDireto) terminar(); desenharInd(); agendar(300); }
+  function restaurar() { if (!b) return; avancarFundo(); if (!b || hunt()?.pendente) { if (b) { restauracaoHuntPendente = true; agendar(16); } return; } restauracaoHuntPendente = false; emFundoAntes = false; minimizada = false; el.style.display = 'block'; arena = criarArena(el, { artes: cfg.artes }); arena.montar(b); render(); if (b.fim) { terminar(); return; } desenharInd(); agendar(300); }
   ind.addEventListener('click', (e) => { if (e.target.closest('[data-ind-abrir]')) restaurar(); });
   function agendar(delay) { clearTimeout(timer); timer = setTimeout(passo, delay); }
   function passo() {
@@ -1183,7 +1183,10 @@ export function criarTelaBatalha({ getSaveAtivo, aoReceberXpFuga } = {}) {
     if (u.lado === 'i' || auto) { if (hunt()) hunt().sessao.marca = Date.now(); executar(b, decidir(b, u, rng), rng); atualizarAliadosHunt(); gravarHunt(); const d = render(); agendar(d + (b.fim ? 350 : (cfg.ritmo || 380) + 120) / vel()); }
     else { render(); agendar(300); }
   }
-  function terminar() { arena.fim(`<b>${b.fim === 'vitoria' ? '🏆 Vitória!' : '💀 Derrota'}</b><button class="btn-pri" data-continuar="1">Continuar</button>`); }
+  function terminar() {
+    if (cfg.resultadoDireto) { fechar(b.fim === 'vitoria'); return; }
+    arena.fim(`<b>${b.fim === 'vitoria' ? '🏆 Vitória!' : '💀 Derrota'}</b><button class="btn-pri" data-continuar="1">Continuar</button>`);
+  }
   function abrir(c) {
     el.toggleAttribute('data-previa-hud-mini-302', Boolean(c.previaHudMini302));
     nivelDomadorJogador = c.campanhaMini && c.save ? progressoDoDomador(c.save).nivel : null;
@@ -1201,6 +1204,7 @@ export function criarTelaBatalha({ getSaveAtivo, aoReceberXpFuga } = {}) {
     const atributosDomadorMini = c.campanhaMini ? bonusAtributosDomadorMini(c.save) : null;
     const al = c.aliados.slice(0, LIMITE_ALIADOS).map((m, i) => {
       const u = prepararAliadoDaArena(m, i, c, papeis, atributosDomadorMini);
+      if (c.fracaoHpInicial != null) u.hp = Math.max(1, Math.round(u.hpMax * c.fracaoHpInicial));
       if (m.uid) u.uid = m.uid;
       // A Arena de Teste pode exibir uma F4 provisória sem alterar o cálculo ou o save.
       if (c.arenaDeTeste === true && m.formaFase === 4) u.formaVisual = 4;

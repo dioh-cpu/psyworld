@@ -27,6 +27,7 @@ function efeitoTexto(e) {
     case 'silencio': return 'Impede o uso de habilidades, mas não ataques básicos.';
     case 'provocado': return 'O inimigo mira em quem provocou ao usar golpes de alvo único. Golpes em área não mudam.';
     case 'provocacao': return 'Aumenta a chance de o alvo receber ataques escolhidos automaticamente.';
+    case 'escudo': return `Absorve dano equivalente a ${pct(e.pct || .1)} do HP máximo do alvo, antes dos bônus de Luz e de cura.`;
     case 'invencivel': return 'Impede que o alvo receba dano.';
     case 'veloz': return 'Reduz imediatamente em 1 rodada as outras recargas em andamento.';
     case 'panico': {
@@ -114,7 +115,11 @@ export const CSS_HABILIDADES_EQUIPE = `
 export function renderHabilidadeEquipe(h, ficha, arteHtml, esc) {
   const { dados, detalhes } = detalhesHabilidadeEquipe(h, ficha);
   const recarga = dados.find(([chave]) => chave === 'Recarga base')?.[1];
-  const resumo = (h.efeitos || []).map((e) => `${EFEITOS[e.id]?.nome || e.id} (${e.turnos || 2}t)`).join(' · ');
+  const resumoEfeito = (e, proprio) => `${EFEITOS[e.id]?.nome || e.id}${proprio ? ' em si' : ''} (${e.turnos || 2}t)`;
+  const resumo = [
+    ...(h.efeitos || []).map((e) => resumoEfeito(e, h.alvo === 'si')),
+    ...(h.efeitosSi || []).map((e) => resumoEfeito(e, true)),
+  ].join(' · ');
   const pares = (lista) => `<dl>${lista.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v || '—')}</dd></div>`).join('')}</dl>`;
   return `<li data-eq-hab="${esc(h.id)}">
     <button type="button" class="eq-hab-botao" data-eq-hab-abrir aria-haspopup="dialog" aria-label="Detalhes de ${esc(h.nome)}">
