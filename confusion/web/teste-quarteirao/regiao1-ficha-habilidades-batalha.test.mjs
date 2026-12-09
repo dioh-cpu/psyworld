@@ -27,3 +27,15 @@ test('Uma ficha de apoio informa escudo/limpeza e distingue silêncio de habilid
   assert.ok(ativa.efeitos.includes('Remove efeitos negativos do alvo'));
   assert.equal(detalhesHabilidadeBatalha({ ...aliado, efeitos:{ silencio:{ turnos:1 } } }, apoio, 1).estado, 'Silenciada');
 });
+
+test('Ficha informa ressurreição e cura com valores do kit efetivo sem tocar a unidade', () => {
+  const h = { nome:'Retorno da Alma', tipo:'cura', alvo:'aliado', cd:4, reviver:.5, mult:.216 };
+  const antes = structuredClone(h);
+  const detalhes = Object.fromEntries(detalhesHabilidadeBatalha(aliado,h,0).linhas);
+  assert.match(detalhes.Ressurreição, /caído ainda não substituído.*50% do HP máximo/);
+  assert.match(detalhes['Cura base'], /21,6% do HP máximo do alvo \+ 60% do Ataque/);
+  assert.doesNotMatch(detalhes['Cura base'], /bônus de 50%/);
+  const luz = Object.fromEntries(detalhesHabilidadeBatalha({...aliado,elemento:'luz'},h,0).linhas);
+  assert.match(luz['Cura base'], /bônus de 50%/);
+  assert.deepEqual(h, antes);
+});

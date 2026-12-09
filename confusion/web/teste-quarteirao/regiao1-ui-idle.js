@@ -2087,13 +2087,20 @@ export function criarControladorIdleUI(ctx) {
   });
 
   // ---- Tutorial Guiado Curto (6 passos, opcional) ----
-  const PASSOS_TUTORIAL = [
+  const PASSOS_TUTORIAL = CAMPANHA_PRINCIPAL_ATIVA ? [
     { tit: '1/6 · Bem-vindo ao Confusion Waves', txt: 'Você está na Região 1 (48 áreas 2D). No topo ficam seu Nível, HP, Sanidade e recursos.' },
     { tit: '2/6 · Auto-Rota Automática', txt: 'Toque no banner da missão (🧭 Auto-Rota) para andar, coletar pistas, falar com NPCs e avançar missões sozinho.' },
     { tit: '3/6 · Montaria', txt: 'Seu domador anda montado quando uma montaria está equipada; os Oníricos da equipe lutam ao seu lado. Montado, você ganha +100% de velocidade de movimento.' },
     { tit: '4/6 · Modo Idle (⚔️ Auto · ON/OFF)', txt: 'Ligue Auto · ON para caçar monstros direto no mapa com dano flutuante, Fragmentos de Sonho e ganho de XP/Gold.' },
     { tit: '5/6 · Atlas de Caça & Codex', txt: 'No botão Caçar (ou minimapa) você vê as áreas da campanha, o selo de risco e viaja direto. O Codex dá bônus permanentes!' },
     { tit: '6/6 · Economia de Energia & Menu', txt: 'No Menu (☰) você acessa Passe de Temporada, Mochila e Fragmentos, Vote & Ganhe e o Modo Economia de Energia para farmar no celular.' },
+  ] : [
+    { tit: '1/6 · Refúgio do Farol', txt: 'O Refúgio é o ponto de partida. Use os atalhos para abrir a Campanha Mini, a Equipe, a Mochila e os outros modos.' },
+    { tit: '2/6 · Campanha Mini', txt: 'Abra o Capítulo 1, selecione a fase 1-1 e toque em Lutar. Ganhe estrelas para resgatar baús da Campanha Mini.' },
+    { tit: '3/6 · Equipe e Formação', txt: 'Na Equipe, veja os atributos e habilidades dos Oníricos. Na Formação, escolha até quatro para a batalha.' },
+    { tit: '4/6 · Invocação', txt: 'Depois da primeira vitória, siga as instruções do Refúgio para fazer as invocações iniciais. Use a Equipe para conferir os Oníricos que você ganhou.' },
+    { tit: '5/6 · Missões e Recompensas', txt: 'Em Missões, acompanhe os objetivos principais e secundários e consulte os prêmios dos Marcos.' },
+    { tit: '6/6 · Caçadas e outros modos', txt: 'No Refúgio, use o atalho Idle para abrir as Caçadas AFK. Torres, Calabouços e outros modos são liberados conforme você avança.' },
   ];
   let passoTut = 0;
   function iniciarTutorial(forcar = false) {
@@ -2102,6 +2109,7 @@ export function criarControladorIdleUI(ctx) {
     passoTut = 0;
     renderizarTutorial();
     abrir('modal-tutorial');
+    $('btn-tut-prox')?.focus({ preventScroll: true });
   }
   function renderizarTutorial() {
     const p = PASSOS_TUTORIAL[passoTut];

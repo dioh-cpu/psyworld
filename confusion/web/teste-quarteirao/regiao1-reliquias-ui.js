@@ -224,10 +224,13 @@ export function abrirForjaReforco(id, { save, salvar, render, getSave, uid = nul
   abrirFusaoReliquias({ save, salvar, render, getSave, reforco: { id, uid, fmtAttr, origem } });
 }
 
+const contarSlotsPreset = slots => Object.keys(PARTES_RELIQUIA).filter(parte => slots?.[parte]).length;
+
 export function limparFiltrosBolsaReliquias(st, { abrirGeral = false } = {}) {
   if (abrirGeral) {
     st.contextoEquipe = false;
     delete st.avisoArma;
+    delete st.avisoPreset;
   }
   Object.assign(st, { parte:null, raridade:null, elemento:'todos', limite:0, focoReforco:null });
 }
@@ -434,6 +437,8 @@ export function renderizarPainelReliquias(save, aba, st, { tutorialHtml = '', ar
     const selectFiltro = (chave, nome, atual, opcoes) => `<label><span>${nome}</span><select aria-label="${nome}" data-rel-filtro="${chave}">${opcoes.map((o) => opcaoFiltro(atual, o)).join('')}</select></label>`;
     const filtrosCompactos = `<div class="rel-filtros-compactos">${selectFiltro('relFparte', 'Parte', st.parte || '', [['','Todas'], ...Object.values(PARTES_RELIQUIA).map((p)=>[p.id,p.nome])])}${selectFiltro('relFel', 'Elemento', filtroElemento, [['todos','Todos'], ...(elsMembro.length > 1 ? [[chaveElsMembro, elsMembro.map(nomeElemento).join(' + ')]] : []), ...es.map((el)=>[el,nomeElemento(el)])])}${selectFiltro('relFrar', 'Raridade', st.raridade || '', [['','Todas'],...RARIDADES_ORDEM.map((r)=>[r,NOME_RAR[r] || r])])}</div>`;
     const equipadasDoMembro = rel.equipadas[membro.uid] || {};
+    const qtdPreset = contarSlotsPreset(rel.predefinicoes[membro.uid]?.padrao);
+    const podeSalvarPreset = contarSlotsPreset(equipadasDoMembro) > 0;
     // N395: o botão "Desequipar tudo" nasce habilitado também quando só há Arma Única.
     const temEquipadas = Object.keys(PARTES_RELIQUIA).some((parte) => Boolean(equipadasDoMembro[parte])) || Boolean(armas.equipadas?.[membro.uid]);
     const conjuntoDetalhes = blocoConjuntosReliquias(save, membro.uid, rel.bolsa, equipadasDoMembro);
@@ -580,8 +585,14 @@ export function renderizarPainelReliquias(save, aba, st, { tutorialHtml = '', ar
       <div class="rel-alvo-kit" aria-label="Habilidades">${habilidades}</div>
       ${conjuntoDetalhes}
       ${st.avisoArma?.uid === membro.uid && armas.equipadas[membro.uid] ? `<p data-rel-arma-aviso role="status" tabindex="-1" style="color:#a7f3d0">${esc(st.avisoArma.texto)}</p>` : ''}
-      <details class="rel-opcoes"><summary>Mais opções</summary><button class="btn-sec" data-rel-preset-save="${esc(membro.uid)}">Salvar conjunto</button>
-      <button class="btn-sec" data-rel-preset-load="${esc(membro.uid)}">Aplicar conjunto</button>${armaHtml}</details></aside>
+      <details class="rel-opcoes"><summary>Mais opções</summary>
+        <p id="rel-preset-info">${qtdPreset ? `Conjunto salvo: ${qtdPreset} ${qtdPreset === 1 ? 'relíquia' : 'relíquias'}.` : 'Nenhum conjunto salvo.'}
+          ${podeSalvarPreset ? '' : 'Equipe ao menos uma relíquia para salvar.'} A Arma Única não faz parte do conjunto.</p>
+        <button type="button" class="btn-sec" data-rel-preset-save="${esc(membro.uid)}" aria-describedby="rel-preset-info" ${podeSalvarPreset ? '' : 'disabled'}>Salvar conjunto</button>
+        <button type="button" class="btn-sec" data-rel-preset-load="${esc(membro.uid)}" aria-describedby="rel-preset-info" ${qtdPreset ? '' : 'disabled'}>Aplicar conjunto</button>
+        ${st.avisoPreset?.uid === membro.uid ? `<p data-rel-preset-aviso role="status" tabindex="-1" style="color:#fde68a">${esc(st.avisoPreset.texto)}</p>` : ''}
+        ${armaHtml}
+      </details></aside>
       <section class="rel-picker" aria-label="Bolsa de Relíquias"><div class="rel-picker-head"><div><span class="rel-kicker">Inventário</span><h3>Bolsa de Relíquias</h3><p>Escolha ${st.parte ? `uma peça de <b>${esc(PARTES_RELIQUIA[st.parte]?.nome || st.parte)}</b>` : 'uma relíquia'} para <b>${esc(membro.especie)}</b> · ${rel.bolsa.length}/${rel.capacidade} peças</p></div><div class="rel-picker-acoes">${botaoInvocar}${botaoForja}${botaoCapacidade}${botaoFerramentas}</div></div>
         ${filtrosCompactos}${estadoBolsa}${dica}
         ${areaFerramentas}
@@ -619,7 +630,10 @@ export function tratarCliqueReliquias(d, { save, salvar, mostrarToast, render, s
   if (d.relToggleFontes) { st.fontesAberto = !st.fontesAberto; render(); return true; }
   if (d.relUid) {
     if (!(save?.idle?.equipe || []).some((m) => m.uid === d.relUid)) return true;
-    if (st.uid !== d.relUid) delete st.avisoArma;
+    if (st.uid !== d.relUid) {
+      delete st.avisoArma;
+      delete st.avisoPreset;
+    }
     st.uid = d.relUid;
     st.focoReforco = null;
     // O atalho nasce numa peça visível da Bolsa geral. Preservar seus
@@ -692,28 +706,43 @@ export function tratarCliqueReliquias(d, { save, salvar, mostrarToast, render, s
     else mostrarToast(r.motivo || 'Nenhuma relíquia compatível disponível na bolsa.');
     return true;
   }
-  if (d.relPresetSave) {
-    const r = salvarPredefinicaoReliquias(save, d.relPresetSave, 'padrao');
-    if (r.ok) { salvar(); mostrarToast('💾 Predefinição salva!'); render(); }
-    else mostrarToast(r.motivo || 'Nenhuma relíquia equipada para salvar.');
-    return true;
-  }
-  if (d.relPresetLoad) {
-    const r = aplicarPredefinicaoReliquias(save, d.relPresetLoad, 'padrao');
+  if (d.relPresetSave || d.relPresetLoad) {
+    const uid = d.relPresetSave || d.relPresetLoad;
+    const modal = origem?.closest('#modal-exp');
+    const mostrarResultado = texto => {
+      st.avisoPreset = { uid, texto };
+      mostrarToast(texto);
+      render();
+      const detalhes = modal?.querySelector('.rel-opcoes');
+      if (detalhes) detalhes.open = true;
+      detalhes?.querySelector('[data-rel-preset-aviso]')?.focus();
+    };
+    if (d.relPresetSave) {
+      const r = salvarPredefinicaoReliquias(save, uid, 'padrao');
+      if (r.ok) salvar();
+      mostrarResultado(r.ok ? '💾 Predefinição salva!' : r.motivo || 'Nenhuma relíquia equipada para salvar.');
+      return true;
+    }
+    if (!contarSlotsPreset(reliquiasDe(save).predefinicoes[uid]?.padrao)) {
+      mostrarResultado('Nenhum conjunto salvo para aplicar.');
+      return true;
+    }
+    const r = aplicarPredefinicaoReliquias(save, uid, 'padrao');
     // N270: slots fora do preset foram des-equipados; N387: transferências avisadas.
     const extras = [
       ...(r.desequipadas?.length ? [`${r.desequipadas.length} extra(s) desequipada(s)`] : []),
-      ...(r.transferencias?.length ? [`${r.transferencias.length} transferida(s) de outro(s) Onírico(s)`] : []),
+      ...(r.transferencias?.length ? [`${r.transferencias.length} transferida(s) de outro(s) Onírico(s).`] : []),
     ];
     const sufixo = extras.length ? ` (${extras.join(' · ')})` : '';
-    if (r.ok) { salvar(); mostrarToast(`📥 Predefinição aplicada!${sufixo}`); render(); }
-    else if (r.equipadas?.length) {
-      salvar();
+    if (r.ok || r.equipadas?.length) salvar();
+    if (r.ok) {
+      mostrarResultado(`📥 Predefinição aplicada!${sufixo}`);
+    } else if (r.equipadas?.length) {
       const total = r.equipadas.length + (r.falhas?.length || 0);
-      mostrarToast(`📥 Predefinição aplicada parcialmente: ${r.equipadas.length} de ${total} relíquia(s) equipada(s).${sufixo}`);
-      render();
+      mostrarResultado(`📥 Predefinição aplicada parcialmente: ${r.equipadas.length} de ${total} relíquia(s) equipada(s).${sufixo}`);
+    } else {
+      mostrarResultado(r.motivo || 'Nenhuma predefinição salva.');
     }
-    else mostrarToast(r.motivo || 'Nenhuma predefinição salva.');
     return true;
   }
   if (d.relTrancar) {
