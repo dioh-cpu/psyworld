@@ -1,4 +1,7 @@
 import { bonusDropRaroCacador } from './regiao1-reliquias-farm.js';
+import { verificarVagasReliquias } from './regiao1-bloqueio-vagas-reliquias.js';
+import { abrirExpansaoBolsaReliquias } from './regiao1-capacidade-reliquias-ui.js';
+import { abrirFusaoReliquias } from './regiao1-fusao-reliquias-ui.js';
 import { marcaElemento } from './regiao1-icone-elemento.js';
 import { capturarXpDaBatalha, medirXpDaBatalha } from './regiao1-resultado-xp.js';
 import { abrirFichaDomadorMini, mostrarLicaoDomadorMini } from './regiao1-tutorial-domador-mini.js';
@@ -481,6 +484,15 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
   const guiaEl = modal.querySelector('#cm-guia-interativo');
   const voltarBtn = modal.querySelector('[data-cm-voltar]');
 
+  function avisarVagasReliquias() {
+    const save = getSave();
+    abrirExpansaoBolsaReliquias({
+      save, salvar, render: renderMapa, mostrarToast, minimoLivre: 5,
+      abrirBolsa: () => globalThis.regiaoExp?.abrir?.('reliquias', 0, 'campanhaMini'),
+      abrirFusao: () => abrirFusaoReliquias({ save, salvar, render: renderMapa, getSave }),
+    });
+  }
+
   let visao = 'capitulos'; // 'capitulos' | 'mapa'
   let capAtual = 1;
   // Disponível primeiro com a rota de prévia, para comparar com a tela atual sem tocar nos saves.
@@ -663,6 +675,7 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
     const todasFases = [...st.fasesStatus, ...(st.escondidaAberta ? [st.escondidaStatus] : [])];
     if (!todasFases.some((f) => f.id === faseSelId)) faseSelId = faseAtualId;
     const faseSel = todasFases.find((f) => f.id === faseSelId) || st.fasesStatus[0];
+    const gateVagas = verificarVagasReliquias(save);
 
     const valeOutono = st.capitulo === 1;
     const anterior = body.querySelector(`.cm-mapa-viewport[data-capitulo="${st.capitulo}"]`);
@@ -769,10 +782,11 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
         ${alertaSobrevivencia && !feedback?.risco ? `<p class="cm-box mut" data-cm-alerta-sobrevivencia>${esc(alertaSobrevivencia)}</p>` : ''}
         <div class="cm-acoes">
           <button class="cm-btn" data-cm-formacao="1">🛡️ Formação</button>
-          ${!faseSel.escondida ? `<button class="cm-btn" data-cm-rapida="${faseSel.id}" ${podeRapida ? '' : 'disabled'} title="${podeRapida ? 'Usa 1 Ticket de Batalha Rápida' : 'Libera ao atingir 3★ nesta fase'}">${podeRapida && !saldoRapida ? 'Comprar tickets' : `⏩ Batalha rápida${podeRapida ? ` (${saldoRapida})` : ''}`}</button>` : ""}
+          ${!faseSel.escondida ? `<button class="cm-btn" data-cm-rapida="${faseSel.id}" ${podeRapida && gateVagas.ok ? '' : 'disabled'} title="${!gateVagas.ok ? 'Mantenha 5 vagas livres na Bolsa de Relíquias' : podeRapida ? 'Usa 1 Ticket de Batalha Rápida' : 'Libera ao atingir 3★ nesta fase'}">${podeRapida && !saldoRapida ? 'Comprar tickets' : `⏩ Batalha rápida${podeRapida ? ` (${saldoRapida})` : ''}`}</button>` : ""}
           ${typeof regrasExpansao.autoFormarParaFase === 'function' ? `<button class="cm-btn" data-cm-auto-formar="${faseSel.id}" ${avisoComposicao ? 'aria-describedby="cm-aviso-composicao"' : ''} aria-label="Auto formar para a fase, sem mínimos da Formação" title="Seleciona Oníricos para esta fase. Não usa os mínimos da Formação.">✨ Auto formar fase</button>` : ''}
           ${podeRapida && saldoRapida ? `<button type="button" class="cm-btn" data-cm-comprar-rapida="1">Comprar tickets</button>` : ''}
-          <button class="cm-btn pri full" data-cm-lutar="${faseSel.id}" ${faseSel.desbloqueada ? '' : 'disabled'}>${faseSel.escondida ? `⚔️ Entrar na onda ${faseSel.endless.inicio}` : "⚔️ Lutar"}</button>
+          <button class="cm-btn pri full" data-cm-lutar="${faseSel.id}" ${faseSel.desbloqueada && gateVagas.ok ? '' : 'disabled'}>${faseSel.escondida ? `⚔️ Entrar na onda ${faseSel.endless.inicio}` : "⚔️ Lutar"}</button>
+          ${!gateVagas.ok ? `<button class="cm-btn full" data-cm-liberar-vagas>🎒 Bolsa de Relíquias · ${gateVagas.livres}/5 livres</button><p class="cm-box mut full" role="status">${esc(gateVagas.motivo)}</p>` : ''}
         </div>
       </div>
       ${renderEquipePreviaMini(slots, feedback, save, painelAprovado)}
@@ -1078,7 +1092,7 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
     // Chefe shiny só na repetição de fase já vencida (DESIGN_SHINY.md).
     const faseJaVencida = save?.idle?.campanhaMini?.fases?.[faseId]?.vencida === true;
     const ini = iniciarFaseCampanhaMini(save, faseId);
-    if (!ini.ok) { mostrarToast?.(ini.motivo || 'Não foi possível iniciar a fase.'); atualizarRecursosTop(); return; }
+    if (!ini.ok) { if (ini.lotada) avisarVagasReliquias(); else mostrarToast?.(ini.motivo || 'Não foi possível iniciar a fase.'); atualizarRecursosTop(); return; }
     salvar?.();
     atualizarRecursosTop();
     const fase = ini.fase;
@@ -1316,6 +1330,7 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
       return;
     }
     if (t.dataset.cmComprarRapida) { abrirCompraRapida(); return; }
+    if (t.dataset.cmLiberarVagas !== undefined) { avisarVagasReliquias(); return; }
     if (t.dataset.cmRapida) {
       if (abrirPendenciaTutorial({ luta:true }) || mostrarLicaoDomadorMini(getSave(), salvar)) return;
       const fase = FASES_CAMPANHA_POR_ID[t.dataset.cmRapida];
@@ -1324,7 +1339,7 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
       const antesXp = capturarXpDaBatalha(estado);
       const r = batalhaRapidaCampanhaMini(estado, t.dataset.cmRapida);
       const xpParticipantes = medirXpDaBatalha(estado, antesXp);
-      if (!r.ok) { mostrarToast?.(r.motivo || 'Batalha rápida indisponível.'); atualizarRecursosTop(); return; }
+      if (!r.ok) { if (r.lotada) avisarVagasReliquias(); else mostrarToast?.(r.motivo || 'Batalha rápida indisponível.'); atualizarRecursosTop(); return; }
       definirVitoriaTutorial11(getSave(), fase.id);
       salvar?.();
       atualizarHud?.();

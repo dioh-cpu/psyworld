@@ -29,6 +29,9 @@ import { TORRE_NATAL_PREVIA } from './regiao1-torres-feriados.js';
 import { mostrarResultadoBatalha } from './regiao1-resultado-ui.js';
 import * as regrasExpansao from './regiao1-exp-regras.js';
 import { renderTorreEstrelas, renderFusao, tratarCliqueTorreEstrelas } from './regiao1-torre-estrelas-ui.js';
+import { verificarVagasReliquias } from './regiao1-bloqueio-vagas-reliquias.js';
+import { abrirExpansaoBolsaReliquias } from './regiao1-capacidade-reliquias-ui.js';
+import { abrirFusaoReliquias } from './regiao1-fusao-reliquias-ui.js';
 
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const ARENA_FALLBACK = 'assets/confusion/interface/estrategia/reinos/01/arena-chefe.webp';
@@ -101,6 +104,7 @@ export function renderizarPainelTorres(save, aba, st) {
   if (aba === 1 && subTorre === 'feriados') return subAbasHtml + renderizarFeriados(save);
   if (aba === 1 && !liberacoes.unica.liberada) return subAbasHtml + avisoBloqueio('Torre Única', liberacoes.unica.liberaEm);
   const t = torresDe(save);
+  const gateVagas = verificarVagasReliquias(save);
   const armas = save?.idle?.armasUnicas || { fragmentos: {}, poUnico: 0, escolhasPendentes: 0 };
 
   if (aba === 0) {
@@ -181,7 +185,8 @@ export function renderizarPainelTorres(save, aba, st) {
         <div class="torre-acoes" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
           <button class="btn-sec" data-tor-treino="${esc(torre.id)}:${andarSel}" ${andarSel <= maior && treinos > 0 ? '' : 'disabled'} title="Custo: Grátis · Recompensa: Essência do elemento · Limite: ${treinos}/${TORRES_CFG.treinosDiariosMax} hoje">💠 Treino (Essência · Grátis · ${treinos}/${TORRES_CFG.treinosDiariosMax}/dia)</button>
           ${botaoAutoFormar('el', torre.id, andarSel)}
-        <button class="btn-pri" data-tor-lutar-el="${esc(torre.id)}:${andarSel}" ${podeLutarElemental(save, torre.id, andarSel) ? '' : 'disabled'}>⚔️ Lutar Andar ${andarSel}</button>
+        <button class="btn-pri" data-tor-lutar-el="${esc(torre.id)}:${andarSel}" ${podeLutarElemental(save, torre.id, andarSel) && gateVagas.ok ? '' : 'disabled'}>⚔️ Lutar Andar ${andarSel}</button>
+        ${!gateVagas.ok ? `<button class="btn-sec" data-tor-liberar-vagas>🎒 Bolsa de Relíquias · ${gateVagas.livres}/5 livres</button>` : ''}
         <button class="btn-sec" data-tor-comprar-ticket="el:${esc(torre.id)}" ${diamantes >= TORRES_CFG.precoTicketDiamantes ? '' : 'disabled'} title="Comprar 1 Ticket desta torre · Limite: ${TORRES_CFG.ticketsDiariosLimite}/dia">🎟️ Comprar Ticket · ${TORRES_CFG.precoTicketDiamantes}💎 (saldo: ${tickets})</button>
         </div>
       </div>
@@ -253,7 +258,8 @@ export function renderizarPainelTorres(save, aba, st) {
         <div style="font-size:11.5px;color:#fef08a;margin-top:4px;text-shadow:0 1px 2px rgba(0,0,0,.85)">Nível ${andarDef.nivel} · Prêmio: 1 Fragmento de Arma Única (ou 1 Pó Único se ainda não possui a linhagem)${rpTxt}</div>
       </div>
       ${botaoAutoFormar('un', torre.id, andarSel)}
-        <button class="btn-pri" data-tor-lutar-un="${esc(torre.id)}:${andarSel}" ${desbl && (podeHoje || tickets > 0) ? '' : 'disabled'}>${!desbl ? '🔒 Bloqueado' : podeHoje ? `⚔️ Lutar Andar ${andarSel}` : tickets > 0 ? `⚔️ Repetir · 1 Ticket (saldo: ${tickets})` : '✓ Feito hoje · Sem Tickets'}</button>
+        <button class="btn-pri" data-tor-lutar-un="${esc(torre.id)}:${andarSel}" ${desbl && (podeHoje || tickets > 0) && gateVagas.ok ? '' : 'disabled'}>${!desbl ? '🔒 Bloqueado' : podeHoje ? `⚔️ Lutar Andar ${andarSel}` : tickets > 0 ? `⚔️ Repetir · 1 Ticket (saldo: ${tickets})` : '✓ Feito hoje · Sem Tickets'}</button>
+        ${!gateVagas.ok ? `<button class="btn-sec" data-tor-liberar-vagas>🎒 Bolsa de Relíquias · ${gateVagas.livres}/5 livres</button>` : ''}
         <button class="btn-sec" data-tor-comprar-ticket="un:${esc(torre.id)}" ${diamantes >= TORRES_CFG.precoTicketDiamantes ? '' : 'disabled'} title="Comprar 1 Ticket desta torre · Limite: ${TORRES_CFG.ticketsDiariosLimite}/dia">🎟️ Comprar Ticket · ${TORRES_CFG.precoTicketDiamantes}💎 (saldo: ${tickets})</button>
     </div>
         ${renderInimigosTorre(andarDef.inimigos, 2, desbl)}
@@ -299,8 +305,20 @@ function renderNavegacaoTorres(render, chave, valor, manterFaixa = false) {
   alvo?.focus({ preventScroll: true });
 }
 
+function abrirAvisoVagasTorres({ save, salvar, mostrarToast, render }) {
+  abrirExpansaoBolsaReliquias({ save, salvar, render, mostrarToast, minimoLivre: 5,
+    abrirBolsa: () => globalThis.regiaoExp?.abrir?.('reliquias', 0, 'torres'),
+    abrirFusao: () => abrirFusaoReliquias({ save, salvar, render, getSave: () => globalThis.regiao1?.save?.() || save }),
+  });
+}
+
 export function tratarCliqueTorres(d, { save, salvar, mostrarToast, render, tela, batalhaBloqueando, aliadosDoSave, st }) {
-  if (tratarCliqueTorreEstrelas(d, { save, salvar, mostrarToast, render, tela, batalhaBloqueando, aliadosDoSave, st })) return true;
+  const ctx = { save, salvar, mostrarToast, render, tela, batalhaBloqueando, aliadosDoSave, st };
+  if (d.torLiberarVagas !== undefined) {
+    abrirAvisoVagasTorres({ save, salvar, mostrarToast, render });
+    return true;
+  }
+  if (tratarCliqueTorreEstrelas(d, ctx)) return true;
   if (d.torAutoFormar) {
     const [tipo, id, numero] = d.torAutoFormar.split(':');
     const andar = Number(numero);
@@ -397,7 +415,7 @@ export function tratarCliqueTorres(d, { save, salvar, mostrarToast, render, tela
     const [tid, aStr] = d.torLutarEl.split(':');
     const andarNum = Number(aStr);
     const ini = iniciarAndarTorreElemental(save, tid, andarNum);
-    if (!ini.ok) { mostrarToast(ini.motivo || 'Não foi possível iniciar o andar.'); render(); return true; }
+    if (!ini.ok) { if (ini.lotada) abrirAvisoVagasTorres(ctx); else mostrarToast(ini.motivo || 'Não foi possível iniciar o andar.'); render(); return true; }
     salvar();
     render();
     const aliados = aliadosDoSave();
@@ -448,7 +466,7 @@ export function tratarCliqueTorres(d, { save, salvar, mostrarToast, render, tela
     const [tid, aStr] = d.torLutarUn.split(':');
     const andarNum = Number(aStr);
     const ini = iniciarAndarTorreUnica(save, tid, andarNum);
-    if (!ini.ok) { mostrarToast(ini.motivo || 'Não foi possível iniciar o andar.'); render(); return true; }
+    if (!ini.ok) { if (ini.lotada) abrirAvisoVagasTorres(ctx); else mostrarToast(ini.motivo || 'Não foi possível iniciar o andar.'); render(); return true; }
     salvar();
     render();
     const aliados = aliadosDoSave();

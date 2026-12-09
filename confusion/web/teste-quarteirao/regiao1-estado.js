@@ -918,6 +918,7 @@ export function sanitizarIdleProgressao(idle) {
           elemento: String(x.elemento || 'planta').slice(0, 16),
           raridade: String(x.raridade || 'comum').slice(0, 16),
           reforco: Math.max(0, Math.min(x.raridade === 'mitica' ? 200 : 100, Math.floor(Number(x.reforco) || 0))),
+          ...(Number.isSafeInteger(x.ouroReforcoPago) && x.ouroReforcoPago >= 0 ? { ouroReforcoPago: x.ouroReforcoPago } : {}),
           ...(x.versaoAtributos === 2 ? { versaoAtributos: 2 } : {}),
           principal: x.principal && typeof x.principal === 'object'
             ? { attr: String(x.principal.attr || 'vida_flat').slice(0, 24), valor: Number.isFinite(Number(x.principal.valor)) ? Number(x.principal.valor) : 0 }

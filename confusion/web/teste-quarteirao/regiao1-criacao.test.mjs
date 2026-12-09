@@ -219,3 +219,17 @@ test('Iniciais mantêm T4 em todas as formas, evolução por 10/30 Fragmentos de
   }
 });
 
+
+test('N263: subir estrela automático prefere consumir a F1 mesmo se a F3 tiver nível menor', () => {
+  const s = criarEstadoInicial();
+  const idle = garantirEstadoIdle(s);
+  const base = { especie: 'Sementil', nivel: 1, tier: 1, estrelas: 1 };
+  idle.equipe = [
+    { ...base, uid: 'main', estrelas: 5, formaFase: 1 },
+    { ...base, uid: 'f3', formaFase: 3 },
+    { ...base, uid: 'f1', formaFase: 1, nivel: 2 },
+  ];
+  assert.deepEqual(preverSubirEstrela(idle.equipe, 0).copias.map(u => u.uid), ['f1']);
+  assert.equal(subirEstrela(s, 0).ok, true);
+  assert.deepEqual(idle.equipe.map(u => u.uid), ['main', 'f3']);
+});

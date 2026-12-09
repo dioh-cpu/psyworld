@@ -33,8 +33,9 @@ import {
   calaboucosDe,
   invocarReliquiaCalabouco,
 } from './regiao1-calaboucos-regras.js';
-import { renderizarPainelCalaboucos } from './regiao1-calaboucos-ui.js';
+import { acoesResultadoCalabouco, renderizarPainelCalaboucos } from './regiao1-calaboucos-ui.js';
 import { renderizarPainelTorres } from './regiao1-torres-ui.js';
+import { iniciarAndarTorreEstrelas } from './regiao1-torre-estrelas-regras.js';
 import { mostrarResultadoBatalha } from './regiao1-resultado-ui.js';
 import { hwDe } from './regiao1-halloween-regras.js';
 import { reliquiasDe } from './regiao1-reliquias-regras.js';
@@ -571,47 +572,78 @@ test('Torres Elementais: vitória já paga volta com venceu:true e sem prêmios 
   assert.equal(fim3.venceu, false);
 });
 
-test('Calabouços: luta só inicia com 2 vagas livres na bolsa (N200)', () => {
+test('Mini, Torres Elementais/Únicas/Estrelas: 5 vagas livres é o mínimo antes de iniciar', () => {
+  const s = novoSave();
+  s.idle.campanhaMini = { capitulosConcluidos: { 4: true, 10: true } };
+  const bolsa = reliquiasDe(s);
+  bolsa.bolsa = Array.from({ length: 196 }, (_, i) => ({ id: `gate-torre-${i}` }));
+  for (const iniciar of [
+    () => iniciarAndarTorreElemental(s, 'chama', 1),
+    () => iniciarAndarTorreUnica(s, 'ascensao', 1),
+    () => iniciarAndarTorreEstrelas(s, 1, 1),
+  ]) {
+    const bloqueada = iniciar();
+    assert.equal(bloqueada.ok, false);
+    assert.equal(bloqueada.lotada, true);
+    assert.match(bloqueada.motivo, /5 vagas livres/);
+  }
+  bolsa.bolsa.length = 195;
+  for (const iniciar of [
+    () => iniciarAndarTorreElemental(s, 'chama', 1),
+    () => iniciarAndarTorreUnica(s, 'ascensao', 1),
+    () => iniciarAndarTorreEstrelas(s, 1, 1),
+  ]) assert.notEqual(iniciar().lotada, true, '5 vagas passam pelo gate sem alterar desbloqueios');
+
+  bolsa.bolsa.length = 196;
+  const htmlEl = renderizarPainelTorres(s, 0, { torreElId: 'chama', andarEl: 1 });
+  const htmlUn = renderizarPainelTorres(s, 1, { subTorre: 'unicas', torreUnId: 'ascensao', andarUn: 1 });
+  const htmlEst = renderizarPainelTorres(s, 2, { tesTier: 1, tesAndar: 1 });
+  for (const html of [htmlEl, htmlUn, htmlEst]) {
+    assert.match(html, /data-tor-liberar-vagas|data-tes-liberar-vagas/);
+    assert.match(html, /5 livres/);
+    assert.match(html, /disabled/);
+  }
+});
+
+test('Calabouços: lutar exige 5 vagas livres na bolsa (N200)', () => {
   const s = novoSave();
   const t0 = 50_000_000;
   const bolsa = reliquiasDe(s);
   assert.equal(bolsa.capacidade, 200);
-  // Bolsa cheia bloqueia (regra antiga da PR #575, preservada).
+  // Cinco vagas mínimas preservam espaço para recompensas de batalha.
   bolsa.bolsa = Array.from({ length: 200 }, (_, i) => ({ id: `n200-${i}` }));
   const cheia = iniciarCalaboucoNivel(s, 'forja-rubra', 1, { agoraMs: t0, batalhaId: 'n200-cheia' });
   assert.equal(cheia.ok, false);
   assert.equal(cheia.lotada, true);
-  // 1 vaga livre NÃO basta: a vitória pode dropar 2 relíquias e a 2ª se perderia.
-  bolsa.bolsa.pop();
-  assert.equal(bolsa.bolsa.length, 199);
-  const umaVaga = iniciarCalaboucoNivel(s, 'forja-rubra', 1, { agoraMs: t0, batalhaId: 'n200-1vaga' });
-  assert.equal(umaVaga.ok, false);
-  assert.equal(umaVaga.lotada, true);
-  assert.match(umaVaga.motivo, /2 relíquias/);
-  // 2 vagas livres: pode lutar.
-  bolsa.bolsa.pop();
-  assert.equal(bolsa.bolsa.length, 198);
-  const duasVagas = iniciarCalaboucoNivel(s, 'forja-rubra', 1, { agoraMs: t0, batalhaId: 'n200-2vagas' });
-  assert.equal(duasVagas.ok, true);
+  for (const livres of [1, 2, 3, 4]) {
+    bolsa.bolsa.length = 200 - livres;
+    const bloqueada = iniciarCalaboucoNivel(s, 'forja-rubra', 1, { agoraMs: t0, batalhaId: `n200-${livres}vagas` });
+    assert.equal(bloqueada.ok, false);
+    assert.equal(bloqueada.lotada, true);
+    assert.match(bloqueada.motivo, /5 vagas livres/);
+  }
+  bolsa.bolsa.length = 195;
+  const cincoVagas = iniciarCalaboucoNivel(s, 'forja-rubra', 1, { agoraMs: t0, batalhaId: 'n200-5vagas' });
+  assert.equal(cincoVagas.ok, true);
 });
 
-test('Calabouços: batalha rápida só inicia com 2 vagas livres na bolsa (N203)', () => {
+test('Calabouços: batalha rápida exige 5 vagas livres na bolsa (N203)', () => {
   const s = novoSave();
   const t0 = 50_000_000;
   const bolsa = reliquiasDe(s);
   calaboucosDe(s).todosVivos['forja-rubra:1'] = true;
-  bolsa.bolsa = Array.from({ length: 199 }, (_, i) => ({ id: `n203-${i}` }));
-  // 1 vaga livre: bloqueia sem sortear (rng que falha prova que nada foi sorteado).
-  const umaVaga = batalhaRapidaCalabouco(s, 'forja-rubra', 1, { agoraMs: t0, rng: () => assert.fail('Rápida bloqueada não sorteia') });
-  assert.equal(umaVaga.ok, false);
-  assert.equal(umaVaga.lotada, true);
-  assert.equal(bolsa.bolsa.length, 199);
-  // 2 vagas livres: executa e as 2 relíquias cabem (rng 0.1 < 0.30 sorteia a 2ª).
-  bolsa.bolsa.pop();
-  const duasVagas = batalhaRapidaCalabouco(s, 'forja-rubra', 1, { agoraMs: t0, rng: () => 0.1 });
-  assert.equal(duasVagas.ok, true);
-  assert.equal(duasVagas.premios.reliquias.length, 2);
-  assert.equal(duasVagas.premios.reliquiasSemVaga, undefined);
+  bolsa.bolsa = Array.from({ length: 196 }, (_, i) => ({ id: `n203-${i}` }));
+  // 4 vagas livres: bloqueia sem sortear.
+  const quatroVagas = batalhaRapidaCalabouco(s, 'forja-rubra', 1, { agoraMs: t0, rng: () => assert.fail('Rápida bloqueada não sorteia') });
+  assert.equal(quatroVagas.ok, false);
+  assert.equal(quatroVagas.lotada, true);
+  assert.equal(bolsa.bolsa.length, 196);
+  // 5 vagas livres: executa e os espólios continuam cabendo.
+  bolsa.bolsa.length = 195;
+  const cincoVagas = batalhaRapidaCalabouco(s, 'forja-rubra', 1, { agoraMs: t0, rng: () => 0.1 });
+  assert.equal(cincoVagas.ok, true);
+  assert.equal(cincoVagas.premios.reliquias.length, 2);
+  assert.equal(cincoVagas.premios.reliquiasSemVaga, undefined);
 });
 
 test('Calabouços: falha no meio do crédito não permite pagar a vitória 2x (N494)', () => {
@@ -697,4 +729,43 @@ test('N146: prévia do calabouço mostra o ouro efetivamente pago por vitória',
   assert.equal(inicio.ok, true);
   const res = concluirCalaboucoNivel(s, cal.id, 1, { venceu: true }, { rng: () => 0.9, batalhaId: inicio.batalhaId });
   assert.equal(res.premios.ouro, 325);
+});
+
+
+test('N414/N416/N417: resultado do calabouço bloqueia próximo andar e repetições se sobram menos de cinco vagas', () => {
+  const s = novoSave();
+  const { id } = CALABOUCOS_CATALOGO[0];
+  const c = calaboucosDe(s);
+  c.maiorNivel[id] = 1;
+  c.todosVivos[`${id}:1`] = true;
+  const inv = reliquiasDe(s);
+  inv.bolsa = Array.from({ length: inv.capacidade - 4 }, (_, i) => ({ id: `r${i}` }));
+  const manual = acoesResultadoCalabouco(s, id, 1, { venceu: true });
+  const rapida = acoesResultadoCalabouco(s, id, 1, { venceu: true, rapida: true });
+  assert.equal(manual.proxima, false);
+  assert.equal(manual.repetir, false);
+  assert.equal(rapida.repetir, false);
+  assert.match(manual.aviso, /cinco|5/);
+  inv.bolsa.pop();
+  assert.equal(acoesResultadoCalabouco(s, id, 1, { venceu: true }).proxima, true);
+  assert.equal(acoesResultadoCalabouco(s, id, 1, { venceu: true }).repetir, true);
+  assert.equal(acoesResultadoCalabouco(s, id, 1, { venceu: true, rapida: true }).repetir, true);
+});
+
+test('N415: com menos de cinco vagas, painel de Calabouço oferece liberar espaço em vez de iniciar', () => {
+  const s = novoSave();
+  const { id } = CALABOUCOS_CATALOGO[0];
+  calaboucosDe(s).maiorNivel[id] = 1;
+  calaboucosDe(s).todosVivos[`${id}:1`] = true;
+  const inv = reliquiasDe(s);
+  inv.bolsa = Array.from({ length: inv.capacidade - 4 }, (_, i) => ({ id: `r${i}` }));
+  const st = { calId: id, nivel: 1 };
+  const bloqueado = renderizarPainelCalaboucos(s, st);
+  assert.match(bloqueado, /data-cal-lutar="[^"]+" disabled/);
+  assert.match(bloqueado, /data-cal-rapida="[^"]+" disabled/);
+  assert.match(bloqueado, /data-cal-liberar-vagas/);
+  inv.bolsa.pop();
+  const liberado = renderizarPainelCalaboucos(s, st);
+  assert.doesNotMatch(liberado, /data-cal-(?:lutar|rapida)="[^"]+" disabled/);
+  assert.doesNotMatch(liberado, /data-cal-liberar-vagas/);
 });

@@ -1,3 +1,4 @@
+import { verificarVagasReliquias } from './regiao1-bloqueio-vagas-reliquias.js';
 import { bonusFarmReliquias, bonusDropRaroCacador } from './regiao1-reliquias-farm.js';
 import { premiarOvosBrilhantesDaVitoria } from './regiao1-ovos-regras.js';
 // 9 Calabouços de Relíquias (13 níveis cada), raridades escalonadas, batalha rápida com todos vivos e invocação por moedas.
@@ -261,11 +262,8 @@ export function iniciarCalaboucoNivel(save, calaboucoId, nivel, { agoraMs = Date
   const bloqueio = bloqueioCalabouco(save, calaboucoId);
   if (bloqueio) return { ok: false, motivo: bloqueio };
   if (!nivelCalaboucoDesbloqueado(save, calaboucoId, nivel)) return { ok: false, motivo: 'Nível ainda bloqueado.' };
-  // N200/N203: a vitória pode dropar até 2 relíquias (1 garantida + 1 segunda
-  // chance em sortearRecompensasCalabouco); a pré-checagem precisa cobrir os
-  // 2 drops, não só a bolsa cheia — com 1 vaga livre a 2ª relíquia se perdia.
-  const r = reliquiasDe(save);
-  if (r.capacidade - r.bolsa.length < 2) return { ok: false, lotada: true, motivo: 'Bolsa de Relíquias sem espaço para as 2 relíquias da vitória. Libere espaço antes de lutar.' };
+  const espaco = verificarVagasReliquias(save);
+  if (!espaco.ok) return espaco;
   const g = gastarEnergia(save, nvDef.energia, agoraMs);
   if (!g.ok) return g;
   return { ok: true, batalhaId: batalhaId || `cal_${calaboucoId}_${nivel}_${agoraMs}`, calabouco: cal, nivel: nvDef, energiaRestante: g.atual };
@@ -359,10 +357,8 @@ export function batalhaRapidaCalabouco(save, calaboucoId, nivel, { agoraMs = Dat
   if (!podeBatalhaRapidaCalabouco(save, calaboucoId, nivel)) {
     return { ok: false, motivo: 'Batalha rápida exige vencer este nível com todos vivos.' };
   }
-  const r = reliquiasDe(save);
-  // N203: mesma regra da N200 — a rápida usa o mesmo sortearRecompensasCalabouco
-  // (até 2 drops), então a pré-checagem também precisa de 2 vagas livres.
-  if (r.capacidade - r.bolsa.length < 2) return { ok: false, lotada: true, motivo: 'Bolsa de Relíquias sem espaço para as 2 relíquias da vitória. Libere espaço antes de lutar.' };
+  const espaco = verificarVagasReliquias(save);
+  if (!espaco.ok) return espaco;
   const g = gastarEnergia(save, nvDef.energia, agoraMs);
   if (!g.ok) return g;
   const premios = sortearRecompensasCalabouco(save, cal, nivel, rng);

@@ -58,6 +58,18 @@ test('Concluir Calabouço exige identificador persistível antes de sortear ou a
   assert.equal(JSON.stringify(s), anterior);
 });
 
+test('Calabouço: UI desativa combate e oferece liberar espaço quando restam menos de 5 vagas', () => {
+  const save = criarEstadoInicial();
+  calaboucosDe(save);
+  save.idle.reliquias = { capacidade: 200, bolsa: Array.from({ length: 196 }, (_, i) => ({ id: `ui-gate-${i}` })) };
+  const html = renderizarPainelCalaboucos(save, { calId: 'forja-rubra', nivel: 1 });
+  assert.match(html, /data-cal-lutar="forja-rubra:1" disabled/);
+  assert.match(html, /data-cal-rapida="forja-rubra:1" disabled/);
+  assert.match(html, /data-cal-liberar-vagas/);
+  assert.match(html, /4\/5 livres/);
+  assert.match(html, /5 vagas livres/);
+});
+
 test('Sorteio mantém conjunto/elemento e paga só uma vez por revelação, sem tocar em diamantes', () => {
   const save = criarEstadoInicial(), c = calaboucosDe(save), st = { calId: 'forja-rubra' };
   c.moedas = 2001;

@@ -1,3 +1,4 @@
+import { verificarVagasReliquias } from './regiao1-bloqueio-vagas-reliquias.js';
 import { premiarOvosBrilhantesDaVitoria } from './regiao1-ovos-regras.js';
 // Torres Elementais (9 × 100 andares) e Torres Únicas (3 × 100 andares).
 // Regras 100% puras (sem DOM). Reutiliza Energia e Essências de regiao1-campanha-mini-regras.js.
@@ -450,6 +451,8 @@ export function andarTorreElementalDesbloqueado(save, torreId, andar) {
 }
 
 export function iniciarAndarTorreElemental(save, torreId, andar, { agoraMs = Date.now(), batalhaId = null } = {}) {
+  const espaco = verificarVagasReliquias(save);
+  if (!espaco.ok) return espaco;
   const torre = TORRES_ELEMENTAIS_POR_ID[torreId];
   const andarDef = torre?.andares?.[andar - 1];
   if (!andarDef) return { ok: false, motivo: 'Andar de Torre Elemental inválido.' };
@@ -634,6 +637,8 @@ export function podeFazerTorreUnicaHoje(save, torreId, andar, agoraMs = Date.now
 const ingressosTorreUnica = new WeakMap();
 
 export function iniciarAndarTorreUnica(save, torreId, andar, { agoraMs = Date.now(), batalhaId = null } = {}) {
+  const espaco = verificarVagasReliquias(save);
+  if (!espaco.ok) return espaco;
   const torre = TORRES_UNICAS_POR_ID[torreId];
   const andarDef = torre?.andares?.[andar - 1];
   if (!andarDef) return { ok: false, motivo: 'Andar da Torre Única inválido.' };

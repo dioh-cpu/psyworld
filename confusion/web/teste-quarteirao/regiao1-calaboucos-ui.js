@@ -21,6 +21,7 @@ import {
   invocarReliquiaCalabouco,
 } from './regiao1-calaboucos-regras.js';
 import { bonusDropRaroCacador } from './regiao1-reliquias-farm.js';
+import { verificarVagasReliquias } from './regiao1-bloqueio-vagas-reliquias.js';
 import { NOME_ELEMENTO } from '../core.js';
 import { ELEMENTO_DA_ESPECIE } from '../species.js';
 import { medirSilhuetaDaArte, retratoDoEncontro } from './regiao1-batalha-tela.js';
@@ -297,6 +298,7 @@ export function renderizarPainelCalaboucos(save, st) {
   const rapidaOk = podeBatalhaRapidaCalabouco(save, cal.id, nvSel);
   const bolsa = reliquiasDe(save);
   const vagas = Math.max(0, bolsa.capacidade - bolsa.bolsa.length);
+  const gateVagas = verificarVagasReliquias(save);
   const textoPecas = vagas === 0 ? 'Bolsa cheia · libere espaço para receber relíquias.'
     : vagas === 1 ? '1 garantida · só resta 1 vaga na bolsa.'
     : `1 garantida · ${pct(chanceSegundaReliquiaCalabouco(save))} de chance de uma segunda`;
@@ -343,12 +345,13 @@ export function renderizarPainelCalaboucos(save, st) {
         <p>Na Batalha Rápida, as chances das outras raridades são proporcionais, sem Mítica. Ovos Shiny só podem cair em batalhas jogadas.</p>
         </details>
         <div class="cal-dg-acoes">
-          <button type="button" class="btn-pri" data-cal-lutar="${cal.id}:${nvSel}" ${desbl ? '' : 'disabled'}>⚔️ Lutar · Andar ${nvSel}</button>
-          <button type="button" class="btn-sec" data-cal-rapida="${cal.id}:${nvSel}" ${rapidaOk ? '' : 'disabled'}>⏩ Rápida</button>
+          <button type="button" class="btn-pri" data-cal-lutar="${cal.id}:${nvSel}" ${desbl && gateVagas.ok ? '' : 'disabled'}>⚔️ Lutar · Andar ${nvSel}</button>
+          <button type="button" class="btn-sec" data-cal-rapida="${cal.id}:${nvSel}" ${rapidaOk && gateVagas.ok ? '' : 'disabled'}>⏩ Rápida</button>
+          ${!gateVagas.ok ? `<button type="button" class="btn-sec" data-cal-liberar-vagas>🎒 Liberar espaço (${gateVagas.livres}/5 livres)</button>` : ''}
           ${desbl && !bloqueioLocal && maior >= nvSel ? `<button type="button" class="btn-sec cal-dg-antes-repetir" data-cal-repetir-antes="${cal.id}:${nvSel}" aria-label="Repetição automática" aria-pressed="${repeticaoCal.preparada(`${cal.id}:${nvSel}`, save)}" title="Só começa ao tocar em Lutar. Recomeça este andar após cada vitória.">${textoRepeticaoAntes(repeticaoCal.preparada(`${cal.id}:${nvSel}`, save))}</button>` : ''}
           ${typeof regrasExpansao.autoFormarParaFase === 'function' ? `<button type="button" class="btn-sec" data-cal-auto-formar="${cal.id}:${nvSel}" ${bloqueioLocal ? 'disabled' : ''}>✨ Auto formar</button>` : ''}
         </div>
-        ${bloqueioLocal ? `<p>${esc(bloqueioLocal)}</p>` : rapidaOk ? '' : '<p>Vença este andar com todos vivos para liberar a batalha rápida.</p>'}
+        ${bloqueioLocal ? `<p>${esc(bloqueioLocal)}</p>` : !gateVagas.ok ? `<p role="status">${esc(gateVagas.motivo)}</p>` : rapidaOk ? '' : '<p>Vença este andar com todos vivos para liberar a batalha rápida.</p>'}
       </article>
     </div>
     ${renderizarAltarAmetista(save, st, cal)}
@@ -382,9 +385,22 @@ function avisarBolsaCheiaCalabouco(ctx) {
   const { save, salvar, render, mostrarToast } = ctx;
   abrirExpansaoBolsaReliquias({
     save, salvar, render, mostrarToast,
+    minimoLivre: 5,
     abrirBolsa: () => globalThis.regiaoExp?.abrir?.('reliquias', 0, 'calaboucos'),
     abrirFusao: () => abrirFusaoReliquias({ save, salvar, render, getSave: () => globalThis.regiao1?.save?.() || save }),
   });
+}
+
+export function acoesResultadoCalabouco(save, cid, nv, { venceu = false, rapida = false } = {}) {
+  const vagas = verificarVagasReliquias(save);
+  const liberado = vagas.ok && !bloqueioCalabouco(save, cid);
+  return {
+    proxima: Boolean(!rapida && venceu && liberado && nv < CALABOUCOS_CFG.maxNiveis
+      && nivelCalaboucoDesbloqueado(save, cid, nv + 1)),
+    repetir: Boolean(liberado && (rapida ? podeBatalhaRapidaCalabouco(save, cid, nv)
+      : nivelCalaboucoDesbloqueado(save, cid, nv))),
+    aviso: vagas.ok ? '' : vagas.motivo,
+  };
 }
 
 export function tratarCliqueCalaboucos(d, ctx) {
@@ -398,6 +414,7 @@ export function tratarCliqueCalaboucos(d, ctx) {
   }
   // Qualquer outra ação no painel desliga a repetição preparada, como na Mini.
   if (!d.calLutar) repeticaoCal.parar();
+  if (d.calLiberarVagas !== undefined) { avisarBolsaCheiaCalabouco(ctx); return true; }
   function renderSelecao(atributo, valor) {
     render();
     const campo = globalThis.document?.querySelector(`.cal-dg [${atributo}="${valor}"]`);
@@ -449,16 +466,17 @@ export function tratarCliqueCalaboucos(d, ctx) {
     if (r.ok) {
       salvar();
       render();
+      const acoes = acoesResultadoCalabouco(save, cid, nv, { venceu: true, rapida: true });
       mostrarResultadoBatalha({
         titulo: `⚡ ${cal?.nome || 'Calabouço'} · Nv.${nv}`,
-        subtitulo: 'Batalha rápida concluída',
+        subtitulo: acoes.aviso || 'Batalha rápida concluída',
         venceu: true,
         rapida: true,
         origem: 'calabouco',
         save,
         premios: premiosVisiveisCalabouco(r.premios),
         xpParticipantes,
-        podeRepetir: true,
+        podeRepetir: acoes.repetir,
         onRepetir: () => tratarCliqueCalaboucos({ calRapida: `${cid}:${nv}` }, ctx),
         rotuloVoltar: '🏰 Voltar',
       });
@@ -584,7 +602,8 @@ function mostrarResultadoCalabouco({ ctx, cal, cid, nv, res, minimizada, estatis
   const { save, render, st } = ctx;
   const chave = `${cid}:${nv}`;
   const venceu = Boolean(res.venceu);
-  const liberarRepeticao = venceu;
+  const acoes = acoesResultadoCalabouco(save, cid, nv, { venceu });
+  const liberarRepeticao = venceu && acoes.repetir;
   if (!liberarRepeticao || minimizada || !repeticaoCal.preparada(chave, save)) repeticaoCal.parar();
   let suspenderAutoProxima;
   const overlay = mostrarResultadoBatalha({
@@ -592,11 +611,11 @@ function mostrarResultadoCalabouco({ ctx, cal, cid, nv, res, minimizada, estatis
     titulo: venceu ? `🏆 ${cal.nome} · Andar ${nv}` : `💀 Derrota no Andar ${nv}`,
     // N26: vitória já paga mostra o aviso em vez do subtítulo normal
     // (espelho de regiao1-torres-ui.js:414/466, N214/N215).
-    subtitulo: res.jaPago
+    subtitulo: acoes.aviso || (res.jaPago
       ? (venceu ? 'Vitória já registrada — sem prêmios.' : 'Resultado já registrado — sem prêmios.')
       : (venceu
         ? `${cal.nome} · Andar ${nv}${res.todosVivos ? ' · Todos vivos, ⚡ Batalha Rápida liberada!' : ''}`
-        : 'Calabouço de Relíquias'),
+        : 'Calabouço de Relíquias')),
     venceu,
     save,
     premios: premiosVisiveisCalabouco(res.premios),
@@ -606,7 +625,7 @@ function mostrarResultadoCalabouco({ ctx, cal, cid, nv, res, minimizada, estatis
       repeticaoCal.parar();
       globalThis.regiaoExp?.abrir?.('equipe', 0, 'calaboucos');
     },
-    podeProxima: Boolean(venceu && nv < CALABOUCOS_CFG.maxNiveis),
+    podeProxima: acoes.proxima,
     suspenderAutoProxima: Boolean(repeticaoCal.ativa) || Boolean(globalThis.document?.hidden),
     aoIniciarAutoProxima: () => repeticaoCal.parar(),
     aoPrepararSuspensaoAutoProxima: (suspender) => { suspenderAutoProxima = suspender; },
@@ -616,7 +635,7 @@ function mostrarResultadoCalabouco({ ctx, cal, cid, nv, res, minimizada, estatis
       render();
       iniciarLutaCalabouco(`${cid}:${nv + 1}`, ctx);
     },
-    podeRepetir: true,
+    podeRepetir: acoes.repetir,
     onRepetir: () => iniciarLutaCalabouco(chave, ctx),
     rotuloVoltar: '🏰 Voltar',
     onVoltar: () => repeticaoCal.parar(),

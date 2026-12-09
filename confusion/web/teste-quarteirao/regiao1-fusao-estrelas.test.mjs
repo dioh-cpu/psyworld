@@ -279,3 +279,18 @@ test('Torres → Fusão: bloqueia elemento incompatível e consome só os quatro
   etapa({fusConfirmar:'1'});
   assert.equal(s.recompensas.gold,23456);
 });
+
+test('N474: fusão solta o vínculo da Arma Única sem apagar a peça', () => {
+  const s = novoSave();
+  s.recompensas.gold = 100_000;
+  const itens = Array.from({ length: 4 }, (_, i) => copia('Brasinha', 1, i));
+  s.idle.equipe.push(...itens);
+  const principal = s.idle.formacao[0];
+  const arma = { id: 'arma-x', reforco: 4 };
+  s.idle.armasUnicas = { possuidas: [arma], equipadas: { [itens[0].uid]: arma.id, [principal]: 'outra' } };
+  const r = fundir(s, itens.map(x => x.uid), () => 0.6);
+  assert.equal(r.ok, true, r.motivo);
+  assert.equal(s.idle.armasUnicas.equipadas[itens[0].uid], undefined);
+  assert.equal(s.idle.armasUnicas.equipadas[principal], 'outra');
+  assert.deepEqual(s.idle.armasUnicas.possuidas, [arma]);
+});

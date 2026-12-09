@@ -129,6 +129,8 @@ export function fundir(save, uids, rng = Math.random, agoraMs = Date.now(), opco
   // Relíquias equipadas voltam para a bolsa (a bolsa guarda a peça; só o vínculo some).
   const rel = idle.reliquias;
   for (const u of lista) if (rel?.equipadas?.[u]) delete rel.equipadas[u];
+  const armas = idle.armasUnicas;
+  for (const u of lista) if (armas?.equipadas?.[u]) delete armas.equipadas[u];
   idle.equipe = equipe.filter((m) => !lista.includes(m.uid));
   if (Array.isArray(idle.formacao)) idle.formacao = idle.formacao.map((u) => (lista.includes(u) ? null : u));
 

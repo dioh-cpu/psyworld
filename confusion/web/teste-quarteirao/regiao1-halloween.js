@@ -246,7 +246,7 @@ export function iniciarHalloween({ getSave, salvar, mostrarToast, abrirModal, fe
               <span class="hw-marco">50★ T4: <b>${m.ate50 ?? "–"}</b></span>
               <span class="hw-marco">${BANNER_HW.garantiaT5}★ T5: <b>${m.ateT5}</b></span>
             </div>
-            <p class="hw-chance"><b>Abyssar (T5): ${Math.round(BANNER_HW.chances[5] * 100)}% por invocação normal.</b> Garantido na ${BANNER_HW.garantiaT5}ª sem T5. Ao sair, o contador reinicia.</p>
+            <p class="hw-chance"><b>Abyssar (T5): ${Math.round(BANNER_HW.chances[5] * 100)}% por invocação normal.</b> Garantido na ${BANNER_HW.garantiaT5}ª sem T5. O contador desta edição é mantido ao sair da tela.</p>
             <p class="hw-chance"><b>Nebulimperatriz (T6): ${Math.round(BANNER_HW.chances[6] * 100)}% por invocação normal.</b> Sem garantia própria; não zera o contador de T5.</p>
             <p class="hw-chance" data-inv-chance-brilhante>✦ ${rotuloChanceBrilhanteBanner()}</p>
             <div class="hw-acoes">

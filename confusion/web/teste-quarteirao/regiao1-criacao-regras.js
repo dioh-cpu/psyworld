@@ -123,7 +123,7 @@ export function preverSubirEstrela(equipe, idxPrincipal, idxsCopias = null, cfg 
     else if (u.inicial === true || String(u.origem || '').startsWith('inicial')) bloqueio = 'O Onírico inicial não pode ser consumido como cópia.'; // (N352, mesmo teste da fusão)
     else if (ehShiny(u)) bloqueio = 'Cópias Brilhantes (Shiny) não podem ser consumidas como cópia.'; // (N357, mesmo teste da fusão)
     if (u.uid) uidsVistos.add(u.uid);
-    candidatas.push({ idx: i, uid: u.uid || null, especie: u.especie, nivel: Math.max(1, Number(u.nivel) || 1), tier: t6 ? 6 : tierDaUnidade(u), estrelas: estrelasDaUnidade(u, cfg), ...(bloqueio ? { bloqueio } : {}) });
+    candidatas.push({ idx: i, uid: u.uid || null, especie: u.especie, formaFase: formaEfetiva(u.especie, u.formaFase), nivel: Math.max(1, Number(u.nivel) || 1), tier: t6 ? 6 : tierDaUnidade(u), estrelas: estrelasDaUnidade(u, cfg), ...(bloqueio ? { bloqueio } : {}) });
   }
   const livres = candidatas.filter((c) => !c.bloqueio);
   let escolhidas = [];
@@ -140,8 +140,8 @@ export function preverSubirEstrela(equipe, idxPrincipal, idxsCopias = null, cfg 
       }
       if (escolhidas.length !== custo) return { ok: false, motivo: `Selecione exatamente ${custo} cópia(s) de ${principal.especie}.` };
     } else {
-      // Ordena pelas menos evoluídas primeiro (menor nível, estrelas e tier) para proteger unidades mais investidas.
-      livres.sort((a, b) => a.nivel - b.nivel || a.estrelas - b.estrelas || a.tier - b.tier || a.idx - b.idx);
+      // Prefere a forma menos evoluída; os demais critérios desempatarão dentro da mesma forma.
+      livres.sort((a, b) => a.formaFase - b.formaFase || a.nivel - b.nivel || a.estrelas - b.estrelas || a.tier - b.tier || a.idx - b.idx);
       if (livres.length < custo) {
         return { ok: false, motivo: `Faltam cópias de ${principal.especie}${t6 ? ' T6 livres' : ''}: precisa de ${custo}, tem ${livres.length}.`, custo, disponiveis: livres.length };
       }
@@ -253,7 +253,7 @@ import { LINHAS, linhaDaEspecie, ELEMENTO_DA_ESPECIE, ARTE_DA_ESPECIE } from '..
 import { REINOS } from '../reinos.js';
 import { bonusAtributosDomadorMini, criarUnidade } from './regiao1-estrategia-regras.js';
 import { EFEITOS } from './regiao1-batalha-habilidades.js';
-import { tierDe, estrelasDe, faixaEstrela, bonusTier, bonusEstrelas, infoClasse, classeDaEspecie, velocidadeFichaOnirico } from './regiao1-progressao.js';
+import { tierDe, estrelasDe, formaEfetiva, faixaEstrela, bonusTier, bonusEstrelas, infoClasse, classeDaEspecie, velocidadeFichaOnirico } from './regiao1-progressao.js';
 import {
   FRAGMENTOS_SONHO_CFG,
   fragmentosSonhoDe,
