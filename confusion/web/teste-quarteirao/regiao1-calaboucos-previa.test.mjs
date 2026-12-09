@@ -302,3 +302,28 @@ test('Calabouços: tocar no andar já selecionado não reconstrói o painel', ()
   assert.equal(renders, 1);
   assert.equal(cal.maiorNivel[st.calId], 1);
 });
+
+test('Calabouços: mudar de andar foca a seleção sem medir sua geometria; catálogo ainda mede para rolar', () => {
+  const save = criarEstadoInicial();
+  const st = { calId: 'forja-rubra', nivel: 1, elementoFiltro: 'todos' };
+  const docAnterior = globalThis.document;
+  let medidas = 0, focos = 0;
+  const medir = () => { medidas++; return { top: 0, bottom: 0, left: 0, right: 0 }; };
+  const campo = { focus: () => { focos++; }, getBoundingClientRect: medir, parentElement: { getBoundingClientRect: medir } };
+  globalThis.document = { querySelector: (seletor) => seletor.includes('data-cal-') ? campo : null };
+  try {
+    const ctx = { save, st, render() {} };
+    assert.equal(tratarCliqueCalaboucos({ calNv: '2' }, ctx), true);
+    assert.equal(focos, 1);
+    assert.equal(medidas, 0);
+    assert.equal(st.nivel, 2);
+
+    assert.equal(tratarCliqueCalaboucos({ calFiltroEl: 'agua' }, ctx), true);
+    assert.equal(focos, 2);
+    assert.equal(medidas, 2);
+    assert.equal(st.calId, 'gruta-mares');
+  } finally {
+    if (docAnterior === undefined) delete globalThis.document;
+    else globalThis.document = docAnterior;
+  }
+});

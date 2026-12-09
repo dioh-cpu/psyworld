@@ -6,14 +6,14 @@ import { marcaElemento } from './regiao1-icone-elemento.js';
 import { capturarXpDaBatalha, medirXpDaBatalha } from './regiao1-resultado-xp.js';
 import { abrirFichaDomadorMini, mostrarLicaoDomadorMini } from './regiao1-tutorial-domador-mini.js';
 import { previaBrilhanteAtiva } from './regiao1-brilhante.js';
-import { renderRecursosHud } from './regiao1-recursos-hud.js';
+import { renderRecursosHud, sincronizarSaldosHud } from './regiao1-recursos-hud.js';
 // Campanha Mini — tela inteira do modo história (12 capítulos com 10 a 20 fases + fase escondida)
 // Conectada às regras puras em regiao1-campanha-mini-regras.js e à arena existente (telaBatalha).
 import {
   CAPITULOS_CAMPANHA_MINI,
   elementosCombatidosCapituloMini,
   FASES_CAMPANHA_POR_ID,
-  statusCapitulo,
+  statusCapitulo, capitulosLiberadosMini,
   ultimaFaseDoCapitulo,
   ouroDaFaseMini,
   iniciarFaseCampanhaMini,
@@ -515,13 +515,22 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
   }
   // HUD atual para jogadores; a comparação antiga fica acessível apenas por URL de QA.
   const previaHudMini302 = new URLSearchParams(window.location.search).get('batalha-preview') !== 'antigo';
+  let ultimoHtmlRecursos = null;
   function atualizarRecursosTop() {
     const save = getSave();
     const disponiveis = bausDisponiveisCampanhaMini(save, visao === 'mapa' ? capAtual : null).length;
     coletarBausBtn.disabled = disponiveis === 0;
     contagemBaus.textContent = disponiveis ? `${disponiveis} ${disponiveis === 1 ? 'baú disponível' : 'baús disponíveis'}` : 'Nenhum baú disponível';
     if (recEl) {
-      recEl.innerHTML = renderRecursosHud(save);
+      const html = renderRecursosHud(save);
+      if (html !== ultimoHtmlRecursos) {
+        const ticketsAbertos = recEl.querySelector('.cw-tickets-hud')?.open;
+        recEl.innerHTML = html;
+        ultimoHtmlRecursos = html;
+        if (ticketsAbertos) recEl.querySelector('.cw-tickets-hud').open = true;
+      } else {
+        sincronizarSaldosHud(save, recEl);
+      }
     }
   }
 
@@ -585,11 +594,12 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
     const lista = document.createElement('aside');
     lista.className = 'cm-rail-cap';
     lista.setAttribute('aria-label','Capítulos');
+    const liberados = new Set(capitulosLiberadosMini(save));
     lista.innerHTML = `<h4>Capítulos</h4><div>
       ${CAPITULOS_CAMPANHA_MINI.map(({capitulo,nome})=>{
         const atual = capitulo === st.capitulo;
         const concluido = Boolean(save.idle?.campanhaMini?.capitulosConcluidos?.[capitulo]);
-        const liberado = capitulo === 1 || concluido || Boolean(save.idle?.campanhaMini?.capitulosConcluidos?.[capitulo - 1]) || statusCapitulo(save,capitulo)?.desbloqueado;
+        const liberado = capitulo === 1 || concluido || Boolean(save.idle?.campanhaMini?.capitulosConcluidos?.[capitulo - 1]) || liberados.has(capitulo);
         return `<button type="button" data-cm-cap="${capitulo}" aria-current="${atual ? 'step' : 'false'}" aria-disabled="${!liberado}">
           <b>${String(capitulo).padStart(2,'0')}</b><span><strong>${atual ? 'Atual' : concluido ? 'Concluído' : liberado ? 'Disponível' : 'Bloqueado'}</strong><small>${esc(nome)}</small></span></button>`;
       }).join('')}
@@ -609,7 +619,6 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
       <progress max="${Math.max(1,st.fasesStatus.length)}" value="${st.fasesStatus.filter(f=>f.vencida).length}" aria-label="Fases vencidas"></progress>`;
     for (const n of fases.querySelectorAll(':scope > :not(button)')) n.remove();
     // Mantemos exatamente os botões existentes para preservar tutorial e atalhos.
-    fases.querySelectorAll('[data-cm-fase]').forEach(n=>{n.removeAttribute('style');});
     ficha.querySelector('.cm-ficha-scroll').before(fases);
     ficha.prepend(cab);
     mapa.remove();
@@ -681,16 +690,16 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
     const anterior = body.querySelector(`.cm-mapa-viewport[data-capitulo="${st.capitulo}"]`);
     const scroll = anterior && [anterior.scrollLeft, anterior.scrollTop];
     const focoFase = body.contains(document.activeElement) ? document.activeElement.dataset?.cmFase : null;
-    const trilha = coordenadasTrilhaMini(st.capitulo, st.fasesStatus.length);
-    const pontosStr = trilha.pontos.map(([x, y]) => `${x},${y}`).join(' ');
+    const trilha = painelAprovado ? null : coordenadasTrilhaMini(st.capitulo, st.fasesStatus.length);
+    const pontosStr = trilha?.pontos.map(([x, y]) => `${x},${y}`).join(' ');
+    const posicaoNo = (ponto) => ponto ? ` style="left:${ponto[0]}%;top:${ponto[1]}%"` : '';
     const nosHtml = st.fasesStatus.map((f, idx) => {
-      const [x, y] = trilha.pontos[idx];
       const cls = ['cm-no', f.tipo];
       if (!f.desbloqueada) cls.push('bloq');
       if (f.id === faseAtualId && f.desbloqueada && !f.vencida) cls.push('atual');
       if (f.id === faseSel.id) cls.push('sel');
       const icone = !f.desbloqueada ? '🔒' : f.tipo === 'chefe' ? '👑' : f.tipo === 'elite' ? '⚔️' : '';
-      return `<button class="${cls.join(' ')}" style="left:${x}%;top:${y}%" data-cm-fase="${f.id}" aria-pressed="${f.id === faseSel.id}" aria-label="${esc(`Fase ${f.id} · ${f.nome}${f.desbloqueada ? '' : ' · bloqueada'}`)}" title="${esc(f.nome)}">
+      return `<button class="${cls.join(' ')}"${posicaoNo(trilha?.pontos[idx])} data-cm-fase="${f.id}" aria-pressed="${f.id === faseSel.id}" aria-label="${esc(`Fase ${f.id} · ${f.nome}${f.desbloqueada ? '' : ' · bloqueada'}`)}" title="${esc(f.nome)}">
         <span>${icone ? `${icone} ` : ''}${f.id}</span>
         ${f.desbloqueada ? `<span class="cm-no-est">${estrelasTxt(f.estrelas)}</span>` : ''}
       </button>`;
@@ -698,8 +707,7 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
 
     const escNo = st.escondidaAberta ? (() => {
       const f = st.escondidaStatus;
-      const [x, y] = trilha.escondida;
-      return `<button class="cm-no escondida ${f.id === faseSel.id ? 'sel' : ''}" style="left:${x}%;top:${y}%" data-cm-fase="${f.id}" aria-pressed="${f.id === faseSel.id}" title="${esc(f.nome)} · Onda ${f.endless.inicio}">
+      return `<button class="cm-no escondida ${f.id === faseSel.id ? 'sel' : ''}"${posicaoNo(trilha?.escondida)} data-cm-fase="${f.id}" aria-pressed="${f.id === faseSel.id}" title="${esc(f.nome)} · Onda ${f.endless.inicio}">
         <span>∞</span>
         <span class="cm-no-est">Onda ${f.endless.inicio}</span>
       </button>`;
@@ -736,13 +744,13 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
       <div class="cm-mapa-col">
         <div class="cm-mapa-viewport" data-capitulo="${st.capitulo}">
         <div class="cm-mapa-canvas">
-          <img class="cm-mapa-bg" src="${valeOutono ? ARTE_VITRINE_VALE : arteMapaCapitulo(st.capitulo)}" ${valeOutono ? `onerror="this.onerror=null;this.src='${capaCapitulo(1)}'"` : ''} alt="" />
+          ${painelAprovado ? '' : `<img class="cm-mapa-bg" src="${valeOutono ? ARTE_VITRINE_VALE : arteMapaCapitulo(st.capitulo)}" ${valeOutono ? `onerror="this.onerror=null;this.src='${capaCapitulo(1)}'"` : ''} alt="" />
           <div class="cm-mapa-scrim"></div>
           <svg class="cm-mapa-svg" viewBox="0 0 100 100" preserveAspectRatio="none">
             ${valeOutono ? `<polyline class="cm-rota-fundo" points="${pontosStr}" fill="none" stroke-linecap="round" stroke-linejoin="round" />` : ''}
             <polyline class="cm-rota" points="${pontosStr}" fill="none" stroke="rgba(253,230,138,.62)" stroke-width="1.5" stroke-dasharray="2.6 1.8" stroke-linecap="round" stroke-linejoin="round" />
           </svg>
-          ${valeOutono ? '<div class="cm-mapa-local" aria-hidden="true"><span>Capítulo I</span><b>Vale de Outono</b></div>' : ''}
+          ${valeOutono ? '<div class="cm-mapa-local" aria-hidden="true"><span>Capítulo I</span><b>Vale de Outono</b></div>' : ''}`}
           ${nosHtml}
           ${escNo}
         </div>
@@ -1365,7 +1373,7 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
     pararRepeticao();
     if (abrirPendenciaTutorial()) return;
     if (painelAprovado && !capitulo && !faseId && !['campanha','campanha_11'].includes(etapaTutorialInterativo(getSave()))) {
-      capitulo = [...CAPITULOS_CAMPANHA_MINI].reverse().find(({capitulo:n})=>statusCapitulo(getSave(),n)?.desbloqueado)?.capitulo || 1;
+      capitulo = capitulosLiberadosMini(getSave()).at(-1) || 1;
       faseSelId = null;
     }
     const cap = capitulo ? statusCapitulo(getSave(), capitulo) : null;

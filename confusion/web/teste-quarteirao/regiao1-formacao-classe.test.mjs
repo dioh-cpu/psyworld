@@ -54,3 +54,34 @@ test('Só T5 recebe o acabamento nas bordas do retrato fixo da vaga e da coleç�
   assert.match(html, /formacao-vaga-arte"><img class="formacao-retrato" src="Vaelirion.png" alt=""><img class="formacao-moldura-tier" data-moldura-tier="5"/);
   assert.match(html, /formacao-lista-retrato"><img src="Vaelirion.png" alt="" loading="lazy"><img class="formacao-moldura-tier" data-moldura-tier="5"/);
 });
+
+test('Digitar na Formação reusa a busca normalizada e só altera cards cuja visibilidade mudou', () => {
+  let leituras = 0, escritas = 0;
+  const card = (especie, classe) => {
+    let oculto = false;
+    return {
+      dataset: {
+        get formNome() { leituras++; return especie; },
+        get formClasse() { leituras++; return classe; },
+      },
+      get hidden() { return oculto; },
+      set hidden(v) { escritas++; oculto = v; },
+    };
+  };
+  const itens = [card('Quaracó', 'Assassino'), card('Sementil', 'Tanque')];
+  const vazio = {}, contagem = {}, limpar = {};
+  const lista = { scrollTop: 18, querySelectorAll: () => itens, querySelector: () => vazio };
+  const colecao = { querySelector: (s) => ({
+    '.formacao-lista': lista, '[data-form-contagem]': contagem, '[data-form-limpar]': limpar,
+  }[s]) };
+  const filtros = novosFiltrosFormacao();
+  atualizarColecaoFormacao(colecao, '', filtros);
+  assert.deepEqual([leituras, escritas, contagem.textContent], [0, 0, '2 de 2']);
+  atualizarColecaoFormacao(colecao, 'QUARA', filtros);
+  assert.deepEqual([leituras, escritas, contagem.textContent], [4, 1, '1 de 2']);
+  atualizarColecaoFormacao(colecao, 'quaracó', filtros);
+  assert.deepEqual([leituras, escritas, contagem.textContent], [4, 1, '1 de 2']);
+  atualizarColecaoFormacao(colecao, 'tanque', filtros);
+  assert.deepEqual([leituras, escritas, contagem.textContent], [4, 3, '1 de 2']);
+  assert.deepEqual(itens.map(i => i.hidden), [true, false]);
+});

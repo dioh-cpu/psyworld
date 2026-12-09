@@ -919,7 +919,9 @@ export function criarControladorIdleUI(ctx) {
       ? { ...alvo.dataset, fazendaUid: alvo.closest('[data-fazenda-posto]')?.querySelector('[data-fazenda-trabalhador]')?.value }
       : alvo.dataset;
     const escolhas = new Map([...painel.querySelectorAll('[data-fazenda-trabalhador]')].map(select => [select.id, select.value]));
-    window.regiaoExp?.acaoMiniFazenda?.(dados, () => {
+    window.regiaoExp?.acaoMiniFazenda?.(dados, ({ somenteColeta = false } = {}) => {
+      // A coleta não muda os postos. Atualize só números e recibo, mantendo os controles.
+      if (somenteColeta && window.regiaoExp.atualizarColetaMiniFazenda?.(painel)) return;
       painel.innerHTML = window.regiaoExp.renderMiniFazenda();
       for (const select of painel.querySelectorAll('[data-fazenda-trabalhador]')) {
         if (select.closest('[data-fazenda-local]')?.dataset.fazendaLocal === dados.fazendaDesignar) continue;
@@ -941,6 +943,9 @@ export function criarControladorIdleUI(ctx) {
       atualizarIncubadora({ redesenharOvos: false });
       renderOvosMochila(ctx.getSave());
     }
+    if (mochilaCat === 'domador') renderDomadorMochila(ctx.getSave());
+    if (mochilaCat === 'fragmentos') renderFragmentosMochila(ctx.getSave());
+    if (mochilaCat === 'chefes') renderChefesMochila(ctx.getSave());
     if (mochilaCat === 'itens') renderItensMochila(ctx.getSave());
     $('modal-mochila')?.querySelectorAll('[data-mochila-cat]').forEach((b) => {
       b.setAttribute('aria-selected', String(b.dataset.mochilaCat === mochilaCat));
@@ -948,7 +953,7 @@ export function criarControladorIdleUI(ctx) {
     $('modal-mochila')?.querySelectorAll('[data-cat-pane]').forEach((p) => {
       p.hidden = p.dataset.catPane !== mochilaCat;
     });
-    // A grade de Fragmentos não é redesenhada na troca de categoria.
+    // Ao sair de Fragmentos, a ficha compartilhada fecha e o cartão perde o destaque.
     $('mochila-fragmentos')?.querySelector('.mv1-slot.ativo')?.classList.remove('ativo');
     const det = $('mochila-detalhe');
     if (det) det.style.display = 'none';
@@ -1409,7 +1414,12 @@ export function criarControladorIdleUI(ctx) {
   function abrirMochila(catInicial = null, { devolverFoco } = {}) {
     const focarAoAbrir = antesDeAbrirMochila(devolverFoco);
     if (typeof catInicial === 'string') mochilaCat = catInicial;
-    const save = ctx.getSave();
+    selecionarCatMochila(mochilaCat);
+    abrir('modal-mochila');
+    focarAoAbrir();
+  }
+
+  function renderDomadorMochila(save) {
     const idle = garantirEstadoIdle(save);
     const st = calcularStatusDetalhado(save);
     const attrs = idle.jogador.atributos || { for: 0, vit: 0, men: 0, vin: 0, sor: 0 };
@@ -1465,7 +1475,9 @@ export function criarControladorIdleUI(ctx) {
         <p>${escMochila(f.detalhe)}</p>
       </article>
     `).join('');
+  }
 
+  function renderFragmentosMochila(save) {
     const MV1 = (p) => `../../../assets/confusion/interface/menus-v1/${p}`;
 
     const fragEl = $('mochila-fragmentos');
@@ -1493,7 +1505,10 @@ export function criarControladorIdleUI(ctx) {
         };
       });
     }
+  }
 
+  function renderChefesMochila(save) {
+    const idle = garantirEstadoIdle(save);
     const chefesEl = $('mochila-chefes');
     if (chefesEl) {
       const chefesHtml = Object.entries(CHEFES_REVANCHE_CATALOGO).map(([bossId, def]) => {
@@ -1512,10 +1527,6 @@ export function criarControladorIdleUI(ctx) {
         : '<div class="sub" style="margin-top:6px">Derrote chefes em Revanche para obter drops exclusivos.</div>';
       chefesEl.innerHTML = chefesHtml + excHtml;
     }
-
-    selecionarCatMochila(mochilaCat);
-    abrir('modal-mochila');
-    focarAoAbrir();
   }
 
   function renderItensMochila(save) {

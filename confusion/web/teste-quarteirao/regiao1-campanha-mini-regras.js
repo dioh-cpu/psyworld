@@ -746,12 +746,23 @@ export function faseDesbloqueada(save, faseId) {
   return Boolean(cm.fases[`${f.capitulo}-${f.numero - 1}`]?.vencida);
 }
 
+function capituloDesbloqueadoNoEstado(cm, capitulo) {
+  return capitulo === 1 || Boolean(cm.fases[`${capitulo - 1}-${ultimaFaseDoCapitulo(capitulo - 1)}`]?.vencida);
+}
+
+// A navegação só precisa dos bloqueios, sem montar fichas de fases e recompensas.
+export function capitulosLiberadosMini(save) {
+  const cm = campanhaMiniDe(save);
+  return CAPITULOS_CAMPANHA_MINI.filter(({ capitulo }) => capituloDesbloqueadoNoEstado(cm, capitulo))
+    .map(({ capitulo }) => capitulo);
+}
+
 export function statusCapitulo(save, capitulo) {
   const cap = CAPITULOS_CAMPANHA_MINI[capitulo - 1];
   if (!cap) return null;
   const cm = campanhaMiniDe(save);
   const estrelas = estrelasDoCapitulo(save, capitulo);
-  const desbloqueado = capitulo === 1 || Boolean(cm.fases[`${capitulo - 1}-${ultimaFaseDoCapitulo(capitulo - 1)}`]?.vencida);
+  const desbloqueado = capituloDesbloqueadoNoEstado(cm, capitulo);
   const concluido = Boolean(cm.capitulosConcluidos[capitulo]);
   const escondidaAberta = estrelas >= (cap.faseEscondida?.requisitoEstrelas ?? 30);
   const baus = [10, 20, 30].map((marco) => ({

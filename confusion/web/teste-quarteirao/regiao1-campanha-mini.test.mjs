@@ -950,3 +950,14 @@ test('Batalha Rápida paga o mesmo XP da repetição manual em 2 e 3 ondas, e co
     assert.equal(s.recompensas.diamantes, 0);
   }
 });
+
+test('navegação leve da Mini preserva desbloqueios do painel incluindo saves esparsos', async () => {
+  const { capitulosLiberadosMini, statusCapitulo, ultimaFaseDoCapitulo } = await import('./regiao1-campanha-mini-regras.js');
+  for (const save of [{}, { idle: { campanhaMini: { fases: {
+    [`1-${ultimaFaseDoCapitulo(1)}`]: { vencida: true, estrelas: 2 },
+    [`3-${ultimaFaseDoCapitulo(3)}`]: { vencida: true, estrelas: 1 },
+  } } } }]) {
+    const esperado = Array.from({ length: 12 }, (_, i) => i + 1).filter(cap => statusCapitulo(save, cap).desbloqueado);
+    assert.deepEqual(capitulosLiberadosMini(save), esperado);
+  }
+});

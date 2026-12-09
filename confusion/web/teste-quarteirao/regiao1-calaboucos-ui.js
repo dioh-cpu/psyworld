@@ -446,12 +446,15 @@ export function tratarCliqueCalaboucos(d, ctx) {
     }
     if (!campo) return;
     campo.focus({ preventScroll: true });
+    const rolarHorizontal = atributo === 'data-cal-filtro-el';
+    const rolarVertical = atributo === 'data-cal-id';
+    if (!rolarHorizontal && !rolarVertical) return;
     const lista = campo.parentElement;
     const a = campo.getBoundingClientRect(), b = lista.getBoundingClientRect();
-    if (atributo === 'data-cal-filtro-el') {
+    if (rolarHorizontal) {
       if (a.left < b.left) lista.scrollLeft += a.left - b.left;
       else if (a.right > b.right) lista.scrollLeft += a.right - b.right;
-    } else if (atributo === 'data-cal-id') {
+    } else {
       if (a.top < b.top) lista.scrollTop += a.top - b.top;
       else if (a.bottom > b.bottom) lista.scrollTop += a.bottom - b.bottom;
     }
