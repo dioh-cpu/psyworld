@@ -290,3 +290,19 @@ test('Rodada integrada: Idle 1 XP/abate (ao vivo e AFK liquidado), trilha 100 nÃ
   assert.equal(s.idle.exp.tickets, 2);
 });
 
+
+test('N28: login do dia 3 anuncia a quantidade real e os cinco elementos pagos', () => {
+  const save = criarEstadoInicial();
+  const t = dia(2026, 12, 3).getTime();
+  const idle = garantirEstadoIdle(save, t);
+  const hoje = infoLogin7Dias(save, t).hoje;
+  idle.login = { streak:2, lastDay:hoje - 1 };
+  const antes = { ...idle.mochila?.fragmentosSonho };
+  const r = resgatarLoginDiario(save, t);
+  assert.equal(r.dia, 3);
+  assert.match(r.recompensa.texto, /50 no total: Trevas, Fogo, Ãgua, Planta e Luz/);
+  const pagos = Object.entries(idle.mochila.fragmentosSonho)
+    .map(([nome, valor]) => [nome, valor - (antes[nome] || 0)])
+    .filter(([,n]) => n > 0).sort();
+  assert.deepEqual(pagos, [['agua',10],['fogo',10],['luz',10],['planta',10],['trevas',10]]);
+});

@@ -155,3 +155,12 @@ test('N273: encerrar uma Endless voluntariamente não usa cartões de derrota', 
   assert.doesNotMatch(out('fuga'), /rb-dicas|rb-card derrota/);
   assert.match(out('derrota'), /rb-card derrota/);
 });
+
+test('N231: vitória e derrota do mapa encaminham o valor já creditado de XP do Passe', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const entrada = await readFile(new URL('./regiao1.js', import.meta.url), 'utf8');
+  const trecho = entrada.slice(entrada.indexOf('const xpPasse = ganharXpPasse(idle, vitoria'), entrada.indexOf('const xpPasse = ganharXpPasse(idle, vitoria') + 6_500);
+  assert.match(trecho, /ganharXpPasse\(idle, vitoria .*\)\.ganho;/);
+  assert.match(trecho, /premios: \{ ouro: [^\n]+extras: extrasRes, xpPasse \}/);
+  assert.match(trecho, /premios: \{ xpPasse \}/);
+});

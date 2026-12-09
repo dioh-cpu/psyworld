@@ -4,7 +4,7 @@ import { validateSave, MAX_SAVE_BYTES } from '../../../api/_lib/confusion-save-l
 import { criarEstadoInicial, serializarEstado, desserializarEstado } from './regiao1-estado.js';
 import { criarBatalha, criarUnidade, criarRng, atorAtual, decidir, executar } from './regiao1-estrategia-regras.js';
 import { avancarRelogioHunt, atualizarAtributosAliadoHunt, criarRngHunt, fotografarCombateHunt, restaurarCombateHunt, temSessaoHuntSalva } from './regiao1-idle-hunts-continuacao.js';
-import { concluirCicloHuntIdle, obterHuntIdle } from './regiao1-idle-hunts-regras.js';
+import { concluirCicloHuntIdle, obterHuntIdle, compactarPremiosHunt, acumularPremiosHunt } from './regiao1-idle-hunts-regras.js';
 import { garantirEstadoIdle } from './regiao1-idle.js';
 
 test('relógio preserva backlog em lotes e para no turno real da derrota', () => {
@@ -103,4 +103,85 @@ test('save da Hunt passa pela validação da nuvem sem perder o estado de combat
   const retomada = restaurarCombateHunt(desserializarEstado(JSON.stringify(validado.save)).idle.huntSessao.combate, endless);
   assert.ok(retomada);
   assert.deepEqual(fotografarCombateHunt(retomada), foto);
+});
+
+test('N307/N322/N326: a retomada limpa apenas a Hunt órfã ou com equipe inutilizável e preserva AFK', async (t) => {
+  const { iniciarIdleHunts } = await import('./regiao1-idle-hunts-ui.js');
+  const docAnterior = Object.getOwnPropertyDescriptor(globalThis, 'document');
+  Object.defineProperty(globalThis, 'document', { configurable: true, value: {
+    getElementById: () => ({ addEventListener() {} }),
+  } });
+  t.after(() => docAnterior ? Object.defineProperty(globalThis, 'document', docAnterior) : delete globalThis.document);
+  const save = criarEstadoInicial();
+  garantirEstadoIdle(save, 1_000);
+  const anterior = save.idle.ultimoTickMs;
+  let gravacoes = 0;
+  const hunts = iniciarIdleHunts({ getSave: () => save, salvar: () => gravacoes++, tela: {} });
+  const huntIdReal = obterHuntIdle('hunt:1-1:fogo')?.id;
+  assert.ok(huntIdReal);
+  const aliado = { especie: 'Gotalume' };
+  const quebrado = { aliados:[null], inimigos:[], esperaI:[], ordem:[], shiniesReais:[], fila:[] };
+  for (const [huntId, aliados, combate] of [['hunt:aposentada', [aliado]], [huntIdReal, [null]], [huntIdReal, [aliado], quebrado]]) {
+    save.idle.huntSessao = { versao: 1, contaUid: null, huntId, aliados, combate, marca: 1_000 };
+    assert.ok(temSessaoHuntSalva(save));
+    assert.equal(hunts.retomar(), false);
+    assert.equal(save.idle.huntSessao, undefined);
+    assert.equal(save.idle.ultimoTickMs, anterior);
+  }
+  assert.equal(gravacoes, 3);
+});
+
+test('N327: recibo de caçada não quebra por referência antiga de XP malformada', async () => {
+  const { medirXpResultadoHunt } = await import('./regiao1-idle-hunts-ui.js');
+  const save = criarEstadoInicial();
+  garantirEstadoIdle(save);
+  save.idle.equipe = [{ uid:'a1', especie:'Sementil', nivel:1, xp:30 }];
+  assert.deepEqual(medirXpResultadoHunt(save, 'avariado'), []);
+  const dados = medirXpResultadoHunt(save, [null, { uid:'a1', xp:10, nivel:1, progresso:0 }]);
+  assert.equal(dados.length, 1);
+  assert.equal(dados[0].ganho, 20);
+});
+
+test('N259: normalizar resumo antigo corrige recipientes, preserva números e não mexe nos créditos', () => {
+  const zerado = compactarPremiosHunt('resumo inválido');
+  assert.equal(zerado.ouro, 0);
+  const resumo = compactarPremiosHunt({
+    ouro: '15', doces: 3, essencias: { par: 'Fogo e Elétrico', menor: '4' },
+    pocoes: [], reliquiasAgrupadas: [null, { parte:'anel', qtd:'2' }],
+    reliquiasSemVaga: 'inválido', ovosComunsPorEspecie: 42,
+  });
+  const r = acumularPremiosHunt(resumo, { ouro: 2, xpPasse: 3, essencias:{ menor: 1 }, ovos: 1, ovoComum:'Sementil' });
+  assert.equal(r.ouro, 17);
+  assert.equal(r.doces, 3);
+  assert.equal(r.xpPasse, 3);
+  assert.deepEqual(r.essencias, { par:'Fogo e Elétrico', menor:5 });
+  assert.deepEqual(r.ovosComunsPorEspecie,{ Sementil:1 });
+  assert.deepEqual(r.reliquiasAgrupadas,[{ parte:'anel', qtd:2 }]);
+});
+
+test('N219: retomada avisa se o navegador não liberar a caçada nesta aba', async t => {
+  const { iniciarIdleHunts } = await import('./regiao1-idle-hunts-ui.js');
+  for (const [chave, valor] of Object.entries({
+    document: { getElementById: () => ({ addEventListener() {} }) },
+    navigator: { locks: { request: async (_nome, _opcoes, fn) => fn(null) } },
+  })) {
+    const antes = Object.getOwnPropertyDescriptor(globalThis, chave);
+    Object.defineProperty(globalThis, chave, { configurable:true, value:valor });
+    t.after(() => antes ? Object.defineProperty(globalThis, chave, antes) : delete globalThis[chave]);
+  }
+  const save = criarEstadoInicial();
+  garantirEstadoIdle(save, 1_000);
+  const a = criarUnidade({ id:'a0', especie:'Gotalume', nivel:10, lado:'a' });
+  const ei = criarUnidade({ id:'i0', especie:'Tatuveludo', nivel:1, lado:'i' });
+  const combate = fotografarCombateHunt(criarBatalha([a], [ei], { campanhaMini:true }));
+  const s = save.idle.huntSessao = { versao:1, contaUid:null, huntId:'hunt:1-1:fogo',
+    aliados:[{ especie:'Gotalume' }], marca:1_000, combate };
+  const avisos = [];
+  const hunts = iniciarIdleHunts({ getSave: () => save, mostrarToast: texto => avisos.push(texto),
+    salvar: () => assert.fail('não gravar se a outra aba estiver usando a caçada'), tela: {} });
+  assert.equal(hunts.retomar(), true);
+  await new Promise(setImmediate);
+  assert.ok(avisos[0]?.includes('nesta aba'));
+  assert.equal(save.idle.huntSessao, s);
+  assert.equal(save.idle.ultimoTickMs, 1_000);
 });

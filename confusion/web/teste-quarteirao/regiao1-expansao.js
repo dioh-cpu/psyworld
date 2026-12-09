@@ -1818,14 +1818,27 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
         ${e.fazenda ? '<button class="btn-sec" type="button" data-fazenda-visitar>Ir para a Fazenda</button>' : ''}</div></header>`;
     if (!e.fazenda) return cabecalho('Bloqueada') + '<div class="cw-ovos-painel"><p>Conclua o contrato “Fibras para o balcão” na Guilda.</p></div>';
     const s = fab(), g = gestaoDe(s), pronto = prontoParaColetar(s, FAB);
+    const trabalhadores = R.trabalhadoresMiniFazenda(save());
     const arteMaterial = (k) => `<img src="../../../assets/confusion/interface/expansao1/itens/${k}.webp" alt="">`;
     const recursos = Object.entries(FAB.materiais).map(([k, m]) =>
       `<li>${arteMaterial(k)}<div><b>${esc(m.nome)}</b><span>${s.materiais[k] || 0}/${capacidade(FAB, k)}</span></div></li>`).join('');
     const obras = candidatasObra(s, FAB).map((c) => {
       const obra = g.obras.find((o) => o.loc === c.loc), nivelAtual = s.estruturas[c.loc]?.nivel || 0;
       const tipo = c.est.producao.tipo, qtd = pronto[c.loc]?.qtd || 0;
+      const uid = s.trabalho?.[c.loc] || '';
+      const conhecido = trabalhadores.some(m => m.uid === uid);
+      const postoHtml = nivelAtual > 0 ? `<div class="cw-faz-custo" data-fazenda-posto>
+        <label for="cw-faz-encarregado-${esc(c.loc)}" class="sub">Onírico em serviço · +10% de produção</label>
+        <select id="cw-faz-encarregado-${esc(c.loc)}" data-fazenda-trabalhador>
+          <option value="" ${uid ? '' : 'selected'}>Sem Onírico</option>
+          ${uid && !conhecido ? `<option value="${esc(uid)}" selected disabled>Designação antiga · indisponível</option>` : ''}
+          ${trabalhadores.map(m => `<option value="${esc(m.uid)}" ${uid === m.uid ? 'selected' : ''}>${esc(m.especie)} · Nv. ${Number(m.nivel) || 1}</option>`).join('')}
+        </select>
+        <button class="btn-sec" type="button" data-fazenda-designar="${esc(c.loc)}" aria-label="Aplicar Onírico no posto ${esc(c.est.nome)}">Aplicar</button>
+      </div>` : '';
       return `<article class="cw-faz-local"><header>${arteMaterial(tipo)}<div><h5>${esc(c.est.nome)}</h5><span>Nível ${nivelAtual} · ${esc(FAB.materiais[tipo].nome)}</span></div></header>
         <p><b>${qtd}</b> pronto${qtd === 1 ? '' : 's'} para coletar</p>
+        ${postoHtml}
         ${obra ? `<span class="cw-ovos-badge">Obra nv.${obra.nivel} · ${dur(obra.fimEm - Date.now())}</span>` : ''}
         ${c.maximo && !obra ? '<span class="sub">Nível máximo</span>' : !c.maximo && !c.emObra
           ? `<div class="cw-faz-custo"><span class="sub">Nv.${c.nivel} · ${Object.entries(c.custo).map(([k, v]) => `${v} ${esc(FAB.materiais[k].nome)}`).join(' + ')} · ${dur(c.duracao)}</span>
@@ -1834,7 +1847,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     return cabecalho(`${g.obras.length}/${FAB.gestao.vagasObra} obras`) + resumoHtml() +
       `<div class="cw-ovos-painel cw-faz-estoque"><div class="cw-faz-titulo"><h5>Estoque</h5><button class="btn-pri" data-coletar="1">Coletar tudo</button></div>
       <ul class="cw-faz-materiais">${recursos}</ul></div>
-      <section class="cw-faz-locais" aria-label="Produção e melhorias">${obras}</section>`;
+      <p class="sub">Oníricos em serviço continuam disponíveis para batalhas.</p><section class="cw-faz-locais" aria-label="Produção e melhorias">${obras}</section>`;
   }
   function atalhoFazenda() {
     return '<div class="bl"><h4>🌱 Mini Fazenda</h4><p>A produção e as melhorias da Fazenda agora ficam em Mochila › Ovos.</p><button class="btn-pri" data-guilda-mini-fazenda="1">Abrir Mini Fazenda</button></div>';
@@ -1845,6 +1858,13 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
   function acaoMiniFazenda(d, atualizar) {
     if (!exp().fazenda) return false;
     if (d.tutok === 'fazenda') { exp().tut.fazenda = true; salvar(); atualizar(); return true; }
+    if (d.fazendaDesignar !== undefined) {
+      const r = R.definirTrabalhadorMiniFazenda(save(), d.fazendaDesignar, d.fazendaUid);
+      if (!r.ok) { mostrarToast(r.motivo, 2500); return true; }
+      if (r.alterou) salvar();
+      atualizar();
+      return true;
+    }
     if (d.coletar) { processar(false); const r = coletarTudo(fab(), FAB); if (Object.keys(r.recebido).length) ganharXpPasse(save(), 'coleta'); const f = (o) => Object.entries(o).map(([k, v]) => `${v} ${FAB.materiais[k].nome}`).join(' · '); resumoUlt = { t: 'Coleta', p: [Object.keys(r.recebido).length ? `recebido ${f(r.recebido)}` : 'nada pronto', ...(Object.keys(r.pendente).length ? [`pendente (estoque cheio): ${f(r.pendente)}`] : [])] }; salvar(); atualizar(); return true; }
     if (d.melhorar) { processar(false); const r = enfileirarObras(fab(), FAB, [d.melhorar]); resumoUlt = { t: 'Melhoria', p: r.entraram.length ? ['obra iniciada'] : r.pendentes.map((p) => `${p.motivo}${p.falta ? ' ' + Object.entries(p.falta).map(([k, v]) => `${v} ${k}`).join(' ') : ''}`) }; salvar(); atualizar(); return true; }
     return false;

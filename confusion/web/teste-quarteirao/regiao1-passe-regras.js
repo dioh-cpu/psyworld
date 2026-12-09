@@ -50,11 +50,13 @@ export const PASSE_CFG = {
   },
 };
 
+export const ELEMENTOS_FRAGMENTOS_LOGIN = Object.freeze(['trevas', 'fogo', 'agua', 'planta', 'luz']);
+
 // Recompensas exclusivas e úteis do Login de 7 dias (painel próprio sobre o Passe; cada dia paga uma vez por ciclo)
 export const LOGIN_7D_CATALOGO = [
   { dia: 1, tipo: 'diamantes', qtd: 100, icone: '💎', texto: '100 💎' },
   { dia: 2, tipo: 'tickets', qtd: 2, icone: '🎫', texto: '2 Tickets de Invocação' },
-  { dia: 3, tipo: 'fragmentos', qtd: 10, icone: '🔮', texto: '10 Fragmentos de Sonho (todos os elementos)' },
+  { dia: 3, tipo: 'fragmentos', qtd: 10, icone: '🔮', texto: `10 Fragmentos de Sonho por elemento (${10 * ELEMENTOS_FRAGMENTOS_LOGIN.length} no total: Trevas, Fogo, Água, Planta e Luz)` },
   { dia: 4, tipo: 'pocao', id: 'pocao_xp_m', qtd: 2, icone: '🧪', texto: '2 Poções Médias de XP' },
   { dia: 5, tipo: 'diamantes', qtd: 250, icone: '💎', texto: '250 💎' },
   { dia: 6, tipo: 'tickets', qtd: 3, icone: '🎫', texto: '3 Tickets de Invocação' },

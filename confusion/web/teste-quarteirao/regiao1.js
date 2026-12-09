@@ -1308,7 +1308,7 @@ function encerrarBatalha(vitoria, fugiu = false, resumo = null) {
   const nvIni = (ehBoss ? defBoss?.nivel : b.entidade?.nivel) || 1;
   const xpForm = Math.round((40 + 12 * nvIni) * (ehBoss ? 2 : 1) * (vitoria ? 1 : 0.3));
   for (const { m } of membrosFormacao(idle)) aplicarXp(m, xpForm);
-  ganharXpPasse(idle, vitoria ? (ehBoss ? 'batalhaChefe' : 'batalha') : 'derrota');
+  const xpPasse = ganharXpPasse(idle, vitoria ? (ehBoss ? 'batalhaChefe' : 'batalha') : 'derrota').ganho;
 
   if (vitoria) {
     avancarDiaria(idle, 'batalhas', 1);
@@ -1393,7 +1393,7 @@ function encerrarBatalha(vitoria, fugiu = false, resumo = null) {
         save,
         estatisticas: resumo?.estatisticas,
         xpPorOnirico: xpForm,
-        premios: { ouro: ehBoss ? 0 : (regiaoDoMapa(b.entidade.mapa || mapaAtual?.id) === 'r2' ? 60 : 25), extras: extrasRes },
+        premios: { ouro: ehBoss ? 0 : (regiaoDoMapa(b.entidade.mapa || mapaAtual?.id) === 'r2' ? 60 : 25), extras: extrasRes, xpPasse },
         podeRepetir: false,
         rotuloVoltar: 'Continuar',
       });
@@ -1412,7 +1412,7 @@ function encerrarBatalha(vitoria, fugiu = false, resumo = null) {
       save,
       estatisticas: resumo?.estatisticas,
       xpPorOnirico: xpForm,
-      premios: {},
+      premios: { xpPasse },
       podeRepetir: true,
       onRepetir: () => iniciarBatalha(b.tipo, b.entidade),
       rotuloVoltar: 'Recuar',

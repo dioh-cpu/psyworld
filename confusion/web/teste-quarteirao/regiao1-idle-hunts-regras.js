@@ -223,16 +223,34 @@ function somarReliquiaHunt(resumo, item) {
 }
 
 function somarOvoHunt(mapa, especie, qtd = 1) {
-  if (qtd > 0) mapa[especie || ''] = (mapa[especie || ''] || 0) + qtd;
+  const chave = typeof especie === 'string' ? especie : '';
+  if (qtd > 0 && !['__proto__', 'constructor', 'prototype'].includes(chave)) {
+    mapa[chave] = (mapa[chave] || 0) + qtd;
+  }
 }
 
 export function compactarPremiosHunt(resumo) {
-  // Migração de uma Hunt já em curso: mantém a contagem, os itens ficam na bolsa.
-  resumo.reliquiasAgrupadas ||= [];
-  resumo.ovosBrilhantesPorEspecie ||= {};
-  resumo.ovosComunsPorEspecie ||= {};
+  // O inventário e os recibos não dependem deste resumo visual.
+  const mapa = (v) => v && typeof v === 'object' && !Array.isArray(v);
+  const numero = (v) => {
+    const n = typeof v === 'number' || typeof v === 'string' ? Number(v) : 0;
+    return Number.isFinite(n) && n >= 0 ? n : 0;
+  };
+  if (!mapa(resumo)) return criarPremiosHuntVazio();
+  const padrao = criarPremiosHuntVazio();
+  for (const [chave, valor] of Object.entries(padrao)) {
+    if (typeof valor === 'number') resumo[chave] = numero(resumo[chave]);
+  }
+  for (const chave of ['pocoes', 'essencias', 'ovosBrilhantesPorEspecie', 'ovosComunsPorEspecie', 'reliquiasSemVaga']) {
+    if (chave === 'reliquiasSemVaga' && resumo[chave] == null) continue;
+    resumo[chave] = Object.fromEntries(Object.entries(mapa(resumo[chave]) ? resumo[chave] : {})
+      .filter(([k]) => !['__proto__', 'constructor', 'prototype'].includes(k))
+      .map(([k, v]) => [k, chave === 'essencias' && k === 'par' && typeof v === 'string' ? v : numero(v)]));
+  }
+  resumo.reliquiasAgrupadas = Array.isArray(resumo.reliquiasAgrupadas)
+    ? resumo.reliquiasAgrupadas.filter(mapa).map(g => ({ ...g, qtd: numero(g.qtd) })) : [];
   if (Array.isArray(resumo.reliquias)) {
-    for (const item of resumo.reliquias) if (item) somarReliquiaHunt(resumo, item);
+    for (const item of resumo.reliquias) if (mapa(item)) somarReliquiaHunt(resumo, item);
     delete resumo.reliquias;
   }
   if (Array.isArray(resumo.ovosBrilhantes)) {

@@ -39,7 +39,7 @@ import {
 } from '../systems.js';
 import {
   PASSE_CFG,
-  LOGIN_7D_CATALOGO,
+  ELEMENTOS_FRAGMENTOS_LOGIN, LOGIN_7D_CATALOGO,
   passeDe,
   ganharXpPasse,
   xpPasseOffline,
@@ -830,7 +830,7 @@ export function resgatarLoginDiario(save, agoraMs = Date.now()) {
     idle.exp = idle.exp || {};
     idle.exp.tickets = (idle.exp.tickets || 0) + item.qtd;
   } else if (item.tipo === 'fragmentos') {
-    for (const el of ['trevas', 'fogo', 'agua', 'planta', 'luz']) adicionarFragmentoSonho(save, el, item.qtd);
+    for (const el of ELEMENTOS_FRAGMENTOS_LOGIN) adicionarFragmentoSonho(save, el, item.qtd);
   } else if (item.tipo === 'pocao') {
     for (let i = 0; i < (item.qtd || 1); i++) darPocao(save, item.id || 'pocao_xp_m');
   } else if (item.tipo === 'ovo') {

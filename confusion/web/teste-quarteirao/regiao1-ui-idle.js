@@ -902,9 +902,12 @@ export function criarControladorIdleUI(ctx) {
       if (dados) abrirVisitaFazenda(dados, alvo);
       return;
     }
-    window.regiaoExp?.acaoMiniFazenda?.(alvo.dataset, () => {
+    const dados = alvo.hasAttribute('data-fazenda-designar')
+      ? { ...alvo.dataset, fazendaUid: alvo.closest('[data-fazenda-posto]')?.querySelector('[data-fazenda-trabalhador]')?.value }
+      : alvo.dataset;
+    window.regiaoExp?.acaoMiniFazenda?.(dados, () => {
       painel.innerHTML = window.regiaoExp.renderMiniFazenda();
-      const atributo = alvo.hasAttribute('data-coletar') ? 'data-coletar' : alvo.hasAttribute('data-melhorar') ? 'data-melhorar' : null;
+      const atributo = alvo.hasAttribute('data-coletar') ? 'data-coletar' : alvo.hasAttribute('data-melhorar') ? 'data-melhorar' : alvo.hasAttribute('data-fazenda-designar') ? 'data-fazenda-designar' : null;
       const correspondente = atributo && [...painel.querySelectorAll(`button[${atributo}]`)]
         .find((b) => b.getAttribute(atributo) === alvo.getAttribute(atributo));
       (correspondente || $('btn-mini-fazenda'))?.focus({ preventScroll: true });
