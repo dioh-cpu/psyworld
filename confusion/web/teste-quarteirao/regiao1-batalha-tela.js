@@ -629,6 +629,11 @@ export function criarArena(host, { artes = {} } = {}) {
   const reforcosPendentes = () => b.inimigos.filter(u => !nos.has(u.id));
   function vagaDe(u) { if (Number.isInteger(u.vaga)) return u.vaga; const lista = u.lado === 'a' ? b.aliados : b.inimigos; return Math.max(0, lista.indexOf(u)); }
   const fatorTransicaoMini = () => b?.campanhaMini && pref.velocidade === 3 ? 3 : 1;
+  function pintarAlvo({ el, u }) {
+    const selecionado = alvoSel === u.id && u.hp > 0;
+    el.classList.toggle('alvo', selecionado);
+    if (u.lado === 'i') el.setAttribute('aria-pressed', String(selecionado));
+  }
   function criarNo(u, entrando, entradaOnda = false) {
     const vaga = vagaDe(u);
     // Formação de um não usa as coordenadas de uma fileira 4×4: a vaga
@@ -685,6 +690,7 @@ export function criarArena(host, { artes = {} } = {}) {
       el._anim.definirAcao(entrando && !entradaOnda ? 'andar' : 'idle');
     }
     imagem.addEventListener('error', () => { imagem.title = 'Arte pendente'; imagem.src = `../../../${ARTE_PENDENTE_ONIRICO}`; }, { once: true });
+    pintarAlvo({ el, u });
     campo.append(el); nos.set(u.id, { el, u, vaga, escudo: escudoRestante(u) }); hpVis.set(u.id, u.hp);
     avisarEntradaBrilhante(host, b, u);
     if (entrando) setTimeout(() => { el.classList.remove('entrando'); if (!entradaOnda) el._anim?.definirAcao('idle'); }, 800 / fatorTransicaoMini());
@@ -775,7 +781,7 @@ export function criarArena(host, { artes = {} } = {}) {
       for (const r of b.eventoDomador?.alvos || []) pend.add(r.id);
     }
     const atual = b.fim ? null : atorAtualSemEfeito(b);
-    for (const n of nos.values()) { if (!pend.has(n.u.id)) { hpVis.set(n.u.id, n.u.hp); n.escudo = escudoRestante(n.u); } pintar(n); n.el.classList.toggle('vez', Boolean(atual) && n.u === atual); n.el.classList.toggle('alvo', alvoSel === n.u.id); }
+    for (const n of nos.values()) { if (!pend.has(n.u.id)) { hpVis.set(n.u.id, n.u.hp); n.escudo = escudoRestante(n.u); } pintar(n); n.el.classList.toggle('vez', Boolean(atual) && n.u === atual); pintarAlvo(n); }
     desenharTopo(op); desenharDomador(op); desenharBase(op, atual);
     const rapido = Boolean(op.auto);
     if (ev && !ev.arteAtor) ev.arteAtor = nos.get(ev.ator)?.el.querySelector('.un-fig img')?.getAttribute('src') || ''; // forma do atacante (clipes por forma)
@@ -1046,7 +1052,7 @@ export function criarArena(host, { artes = {} } = {}) {
     return `<span class="tb-hab-sep" aria-hidden="true"></span><div class="tb-hab tb-hab-mini" data-dono="${esc(u.id)}" role="group" aria-label="Ações de batalha">${simples('atacar', 'Atacar', 'atacar')}${u.kit.map(hab).join('')}${simples('defender', 'Defender', 'defender')}</div>`;
   }
   function fim(html) { q('.tb-sobre').innerHTML = html ? `<div class="tb-fim">${html}</div>` : ''; }
-  return { atualizar, montar, fim, alvo: () => alvoSel, definirAlvo: (id) => { alvoSel = alvoSel === id ? null : id; for (const n of nos.values()) n.el.classList.toggle('alvo', alvoSel === n.u.id); }, limparAlvo: () => { alvoSel = null; }, ocupada: () => Boolean(animacao), restante: () => animacao ? Math.max(16, animacao.ate - performance.now()) : 0, campo, raiz: host };
+  return { atualizar, montar, fim, alvo: () => alvoSel, definirAlvo: (id) => { alvoSel = alvoSel === id ? null : id; for (const n of nos.values()) pintarAlvo(n); }, limparAlvo: () => { alvoSel = null; for (const n of nos.values()) pintarAlvo(n); }, ocupada: () => Boolean(animacao), restante: () => animacao ? Math.max(16, animacao.ate - performance.now()) : 0, campo, raiz: host };
 }
 
 // ---------- overlay completo (missões e capítulos) ----------

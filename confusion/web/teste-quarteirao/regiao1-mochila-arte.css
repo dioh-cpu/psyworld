@@ -324,3 +324,14 @@
 }
 .cw-fv-onirico{width:clamp(76px,21dvh,158px)}
 .cw-fv-sprite{height:clamp(56px,16.5dvh,125px);filter:drop-shadow(0 1px 3px #351f27)}
+
+/* A ficha deve continuar à vista mesmo para o último item de uma lista longa. */
+#modal-mochila #mochila-corpo > #mochila-detalhe {
+  position:sticky;
+  inset-block-start:0;
+  z-index:3;
+  max-block-size:min(40dvh, 9rem);
+  overflow:auto;
+  overscroll-behavior:contain;
+  background:#1f203a!important;
+}

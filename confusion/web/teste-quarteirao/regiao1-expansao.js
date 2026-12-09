@@ -895,7 +895,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
   }, true);
 
   // ---------- estado de tela ----------
-  let painel = null, aba = 0, revendo = null, resumoUlt = null, loteRec = 'tonico', loteQtd = 1, hvEstado = null, fichaUid = null, descPop = null, verCapaInv = false, verSemanal = false, verChancesSemanal = false, verChancesPermanente = false, capParalela = 1; let cap = 'cap1';
+  let painel = null, aba = 0, revendo = null, loteRec = 'tonico', loteQtd = 1, hvEstado = null, fichaUid = null, descPop = null, verCapaInv = false, verSemanal = false, verChancesSemanal = false, verChancesPermanente = false, capParalela = 1; let cap = 'cap1';
   const missoesUi = { filtro: 'todas', selId: null };
   const missoesNormaisUi = { capitulo: null, fase: null };
   const torresUi = { torreElId: null, andarEl: 1, torreUnId: null, andarUn: 1, elementoFiltro: 'todos' };
@@ -1409,7 +1409,8 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
   function abrirDetalhesFormacao(uid) {
     const idle = save().idle;
     if (R.formacaoDe(idle)[vagaFormacao] !== uid || !idle.equipe?.some((m) => m.uid === uid)) return;
-    historicoExp.push({ painel, aba, fichaUid, filtrosAntes: { ...filtrosEquipe }, uidEquipeFoco });
+    historicoExp.push({ painel, aba, fichaUid, filtrosAntes: { ...filtrosEquipe }, uidEquipeFoco,
+      formacaoDetalhesUid: uid, scrollFormacaoAntes: modal.querySelector('.formacao-lista')?.scrollTop || 0 });
     painel = 'equipe'; aba = 0; fichaUid = null; selEq = null; uidEquipeFoco = uid;
     for (const chave of Object.keys(filtrosEquipe)) {
       if (chave !== 'ordem') filtrosEquipe[chave] = '';
@@ -1816,6 +1817,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     };
   }
 
+  const resumosFazenda = new WeakMap(), resumosOficina = new WeakMap();
   function abaFazenda() {
     const e = exp();
     const cabecalho = (rotulo) => `<header class="cw-ovos-hero cw-faz-cena"><div>
@@ -1852,7 +1854,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
           ? `<div class="cw-faz-custo"><span class="sub">Nv.${c.nivel} · ${Object.entries(c.custo).map(([k, v]) => `${v} ${esc(FAB.materiais[k].nome)}`).join(' + ')} · ${dur(c.duracao)}</span>
             <button class="btn-sec" data-melhorar="${esc(c.loc)}">Melhorar</button></div>` : ''}</div></article>`;
     }).join('');
-    return cabecalho(`${g.obras.length}/${FAB.gestao.vagasObra} obras`) + resumoHtml() +
+    return cabecalho(`${g.obras.length}/${FAB.gestao.vagasObra} obras`) + resumoHtml(resumosFazenda.get(save())) +
       `<div class="cw-ovos-painel cw-faz-estoque"><div class="cw-faz-titulo"><h5>Estoque</h5><button class="btn-pri" data-coletar="1">Coletar tudo</button></div>
       <ul class="cw-faz-materiais">${recursos}</ul></div>
       <p class="sub">Oníricos em serviço continuam disponíveis para batalhas.</p><section class="cw-faz-locais" aria-label="Produção e melhorias">${obras}</section>`;
@@ -1899,13 +1901,13 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       atualizar();
       return true;
     }
-    if (d.coletar) { processar(false); const r = coletarTudo(fab(), FAB); if (Object.keys(r.recebido).length) ganharXpPasse(save(), 'coleta'); const f = (o) => Object.entries(o).map(([k, v]) => `${v} ${FAB.materiais[k].nome}`).join(' · '); resumoUlt = { t: 'Coleta', p: [Object.keys(r.recebido).length ? `recebido ${f(r.recebido)}` : 'nada pronto', ...(Object.keys(r.pendente).length ? [`pendente (estoque cheio): ${f(r.pendente)}`] : [])] }; salvar(); atualizar(); return true; }
-    if (d.melhorar) { processar(false); const r = enfileirarObras(fab(), FAB, [d.melhorar]); resumoUlt = { t: 'Melhoria', p: r.entraram.length ? ['obra iniciada'] : r.pendentes.map((p) => `${p.motivo}${p.falta ? ' ' + Object.entries(p.falta).map(([k, v]) => `${v} ${k}`).join(' ') : ''}`) }; salvar(); atualizar(); return true; }
+    if (d.coletar) { processar(false); const r = coletarTudo(fab(), FAB); if (Object.keys(r.recebido).length) ganharXpPasse(save(), 'coleta'); const f = (o) => Object.entries(o).map(([k, v]) => `${v} ${FAB.materiais[k].nome}`).join(' · '); resumosFazenda.set(save(), { t: 'Coleta', p: [Object.keys(r.recebido).length ? `recebido ${f(r.recebido)}` : 'nada pronto', ...(Object.keys(r.pendente).length ? [`pendente (estoque cheio): ${f(r.pendente)}`] : [])] }); salvar(); atualizar(); return true; }
+    if (d.melhorar) { processar(false); const r = enfileirarObras(fab(), FAB, [d.melhorar]); resumosFazenda.set(save(), { t: 'Melhoria', p: r.entraram.length ? ['obra iniciada'] : r.pendentes.map((p) => `${p.motivo}${p.falta ? ' ' + Object.entries(p.falta).map(([k, v]) => `${v} ${k}`).join(' ') : ''}`) }); salvar(); atualizar(); return true; }
     return false;
   }
   function abaOficina() {
     if (!exp().oficina) return '<div class="bl"><h4>🔒 Oficina</h4><p>Conclua o contrato "Leite fresco" na Guilda.</p></div>';
-    const s = fab(), g = gestaoDe(s), agora = Date.now(), pocoesMochila = hwDe(save()).pocoes || {}; let h = resumoHtml();
+    const s = fab(), g = gestaoDe(s), agora = Date.now(), pocoesMochila = hwDe(save()).pocoes || {}; let h = resumoHtml(resumosOficina.get(save()));
     if (!FAB.gestao.receitas.some((r) => r.id === loteRec)) loteRec = FAB.gestao.receitas[0].id;
     const pv = previsaoLote(s, FAB, loteRec, loteQtd);
     const filaCheia = g.fabricacao.length >= FAB.gestao.filaFabricacao;
@@ -1928,7 +1930,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     const ok = R.aberto(save(), 'reinos');
     return `<div class="bl"><h4>👑 Reinos</h4><p>${ok ? 'A Guilda abriu o acesso aos Reinos: escolha um reino, toque em Ir e administre-o em tela cheia.' : 'Conclua "Recuperação do canteiro" (cidade C1) para liberar os Reinos.'}</p><div class="ln"><button class="btn-pri" data-reinos="1" ${ok ? '' : 'disabled'}>Abrir Reinos</button></div></div>`;
   }
-  const resumoHtml = () => (resumoUlt ? `<div class="bl" style="border-color:#f3a458"><h4>Resumo: ${esc(resumoUlt.t)}</h4>${resumoUlt.p.map((x) => `<p>• ${esc(x)}</p>`).join('')}</div>` : '');
+  const resumoHtml = resumo => (resumo ? `<div class="bl" style="border-color:#f3a458"><h4>Resumo: ${esc(resumo.t)}</h4>${resumo.p.map((x) => `<p>• ${esc(x)}</p>`).join('')}</div>` : '');
 
   // ---------- Crônicas: Herói × Vilão ----------
   function abaHV() {
@@ -2493,6 +2495,13 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
         if (ant.filtrosAntes) { Object.assign(filtrosEquipe, ant.filtrosAntes); uidEquipeFoco = ant.uidEquipeFoco; }
         painel = ant.painel; aba = ant.aba || 0; fichaUid = ant.fichaUid || null; selEq = null; descPop = null; verCapaInv = false; verSemanal = false; verChancesSemanal = false; verChancesPermanente = false;
         render(true);
+        if (ant.formacaoDetalhesUid) {
+          const lista = modal.querySelector('.formacao-lista');
+          if (lista) lista.scrollTop = ant.scrollFormacaoAntes || 0;
+          const detalhes = [...modal.querySelectorAll('[data-form-detalhes]')]
+            .find(btn => btn.dataset.formDetalhes === ant.formacaoDetalhesUid);
+          (detalhes || modal.querySelector(`[data-form-vaga="${vagaFormacao}"]`))?.focus({ preventScroll: true });
+        }
         return;
       }
       if (painel !== 'descanso' && origemPainelExp === 'descanso') {
@@ -2747,7 +2756,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     if (d.entregar) { const r = R.entregarContrato(save(), d.entregar); if (r.ok) { mostrarToast(`Contrato entregue! ${r.contrato.fim}`, 4200); salvar(); } else mostrarToast(r.motivo, 2800); render(); return; }
     if (d.rec) { loteRec = d.rec; render(); return; }
     if (d.qtd) { loteQtd = Math.max(1, Math.min(30, loteQtd + Number(d.qtd))); render(); return; }
-    if (d.fabricar || d.repetir) { processar(false); const r = d.repetir ? repetirUltimoLote(fab(), FAB) : fabricarLote(fab(), FAB, loteRec, loteQtd); if (r.ok) ganharXpPasse(save(), 'fabricacao'); resumoUlt = r.ok ? { t: 'Fabricação', p: [`lote na fila: ${Object.entries(r.previsao.saida).map(([k, v]) => `${v} ${FAB.gestao.itens[k].nome}`).join(', ')} (usou ${Object.entries(r.previsao.insumos).map(([k, v]) => `${v} ${FAB.materiais[k].nome}`).join(', ')})`] } : { t: 'Fabricação', p: [r.motivo] }; salvar(); render(); return; }
+    if (d.fabricar || d.repetir) { processar(false); const r = d.repetir ? repetirUltimoLote(fab(), FAB) : fabricarLote(fab(), FAB, loteRec, loteQtd); if (r.ok) ganharXpPasse(save(), 'fabricacao'); resumosOficina.set(save(), r.ok ? { t: 'Fabricação', p: [`lote na fila: ${Object.entries(r.previsao.saida).map(([k, v]) => `${v} ${FAB.gestao.itens[k].nome}`).join(', ')} (usou ${Object.entries(r.previsao.insumos).map(([k, v]) => `${v} ${FAB.materiais[k].nome}`).join(', ')})`] } : { t: 'Fabricação', p: [r.motivo] }); salvar(); render(); return; }
     if (d.reinos) { fecharModal('modal-exp'); window.regiaoReinos?.abrirSeletor(); return; }
     if (d.criseAbrir) { fecharModal('modal-exp'); desenharCrise(); return; }
     if (d.cap) { cap = d.cap; render(true); return; }

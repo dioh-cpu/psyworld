@@ -428,7 +428,13 @@ export function tratarCliqueCalaboucos(d, ctx) {
   if (!d.calLutar) repeticaoCal.parar();
   if (d.calLiberarVagas !== undefined) { avisarBolsaCheiaCalabouco(ctx); return true; }
   function renderSelecao(atributo, valor) {
+    const seletorChances = '.cal-dg .cal-dg-chances';
+    const chancesAbertas = globalThis.document?.querySelector(seletorChances)?.open;
     render();
+    if (chancesAbertas) {
+      const chances = globalThis.document?.querySelector(seletorChances);
+      if (chances) chances.open = true;
+    }
     const campo = globalThis.document?.querySelector(`.cal-dg [${atributo}="${valor}"]`);
     if (!campo) return;
     campo.focus({ preventScroll: true });

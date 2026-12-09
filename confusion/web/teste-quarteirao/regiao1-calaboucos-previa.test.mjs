@@ -196,3 +196,28 @@ test('Calabouços: mostra imediatamente a repetição preparada antes da primeir
     else globalThis.document = docAnterior;
   }
 });
+
+test('Calabouços: trocar de andar conserva a prévia de chances aberta ou recolhida', () => {
+  const save = criarEstadoInicial();
+  const st = { calId: 'gruta-mares', nivel: 1, elementoFiltro: 'todos' };
+  calaboucosDe(save).maiorNivel[st.calId] = 2;
+  let detalhes = { open: true };
+  const docAnterior = globalThis.document;
+  globalThis.document = {
+    querySelector: (s) => s === '.cal-dg .cal-dg-chances' ? detalhes : null,
+  };
+  // O painel recria o elemento details no render, fechado por padrão.
+  const ctx = { save, st, render() { detalhes = { open: false }; } };
+  try {
+    assert.equal(tratarCliqueCalaboucos({ calNv: '2' }, ctx), true);
+    assert.equal(st.nivel, 2);
+    assert.equal(detalhes.open, true);
+    detalhes.open = false;
+    assert.equal(tratarCliqueCalaboucos({ calNv: '3' }, ctx), true);
+    assert.equal(st.nivel, 3);
+    assert.equal(detalhes.open, false);
+  } finally {
+    if (docAnterior === undefined) delete globalThis.document;
+    else globalThis.document = docAnterior;
+  }
+});
