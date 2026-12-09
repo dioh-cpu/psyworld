@@ -39,6 +39,24 @@ const impactoReforco = delta => {
   return valores.join(' · ') + (delta.hp === 0 ? ' · HP sem mudança' : '');
 };
 
+export function htmlLoteReforcoForja(n, plano, delta = null) {
+  const motivoId = `rf-ref-motivo-${n}`, impactoId = `rf-ref-impacto-${n}`;
+  const ids = [!plano.ok && motivoId, delta && impactoId].filter(Boolean).join(' ');
+  const custo = plano.ouro == null ? '' : ` · ${plano.ouro.toLocaleString('pt-BR')} ouro`;
+  return `<div class="rf-ref-lote"><button type="button" data-rf-ref-lote="${n}" ${ids ? `aria-describedby="${ids}"` : ''} ${plano.ok ? '' : 'disabled'}>+${n}${custo}</button>
+    ${!plano.ok ? `<small id="${motivoId}">${esc(plano.motivo)}</small>` : ''}
+    ${delta ? `<small id="${impactoId}" data-rf-ref-impacto="${n}">${esc(impactoReforco(delta))}</small>` : ''}</div>`;
+}
+
+export function destinoFocoReforco(botoes, { origem, id, uid, parte }) {
+  if (origem?.isConnected) return origem;
+  const candidatos = [...botoes];
+  const daPeca = candidatos.filter(el => el.dataset.relMelhorar === id);
+  const daFicha = candidatos.find(el => uid && el.dataset.eqReliquiasUid === uid && el.dataset.eqReliquiasParte === parte);
+  if (origem?.dataset.eqReliquiasUid && daFicha) return daFicha;
+  return daPeca.find(el => el.dataset.relMelhorarUid === origem?.dataset.relMelhorarUid) || daPeca[0] || daFicha;
+}
+
 function montarReforcoNaForja(dlg, { save, salvar, render, getSave, reforco }) {
   const { id, uid, fmtAttr, origem } = reforco;
   const encontrar = () => {
@@ -80,9 +98,7 @@ function montarReforcoNaForja(dlg, { save, salvar, render, getSave, reforco }) {
     const lotes = LOTES_REFORCO.map(n => {
       const plano = planoReforco(save, id, n);
       const delta = previaLoteReforcoNaMini(save, membro, id, plano, efetivo);
-      const detalheId = `rf-ref-impacto-${n}`;
-      return `<div class="rf-ref-lote"><button type="button" data-rf-ref-lote="${n}" ${delta ? `aria-describedby="${detalheId}"` : ''} ${plano.ouro == null ? 'disabled' : ''} title="${esc(plano.motivo || 'Fortalecer relíquia')}">+${n}${plano.ouro == null ? '' : ` · ${plano.ouro.toLocaleString('pt-BR')} ouro`}</button>
-        ${delta ? `<small id="${detalheId}" data-rf-ref-impacto="${n}">${esc(impactoReforco(delta))}</small>` : ''}</div>`;
+      return htmlLoteReforcoForja(n, plano, delta);
     }).join('');
     opcoes.innerHTML = `
       <h3>Melhorar ${esc(nome)}</h3>
@@ -108,9 +124,9 @@ function montarReforcoNaForja(dlg, { save, salvar, render, getSave, reforco }) {
   });
   dlg.addEventListener('close', () => {
     dlg.remove();
-    const alvo = origem?.isConnected ? origem :
-      [...document.querySelectorAll('#modal-exp [data-rel-melhorar], #modal-exp [data-eq-reliquias-uid]')].find(el =>
-        el.dataset.relMelhorar === id || (uid && el.dataset.eqReliquiasUid === uid && el.dataset.eqReliquiasParte === encontrar()?.parte));
+    const alvo = destinoFocoReforco(document.querySelectorAll('#modal-exp [data-rel-melhorar], #modal-exp [data-eq-reliquias-uid]'), {
+      origem, id, uid, parte: encontrar()?.parte,
+    });
     (alvo || document.getElementById('exp-fechar'))?.focus({ preventScroll:true });
   }, { once: true });
   atualizar();
