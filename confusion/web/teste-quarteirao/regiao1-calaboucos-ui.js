@@ -222,16 +222,7 @@ const CSS = `
 }
 `;
 
-// Usado tanto no Calabouço quanto no atalho "Invocar relíquias".
-export function renderizarAltarAmetista(save, st, cal) {
-  const c = calaboucosDe(save);
-  const bolsa = reliquiasDe(save);
-  const preco = CALABOUCOS_CFG.custoInvocacaoReliquia;
-  const faltam = Math.max(0, preco - c.moedas);
-  const recebida = st.ultimaInvocacao?.calId === cal.id ? st.ultimaInvocacao.reliquia : null;
-  const lotada = bolsa.bolsa.length >= bolsa.capacidade;
-  return `<section class="cal-dg-loja cal-altar-ametista" aria-label="Altar Ametista · Invocação de relíquias">
-      <style>
+const CSS_ALTAR = `
 .cal-dg-loja.cal-altar-ametista {
   background: #160c29;
   border-color: #a98bde;
@@ -270,7 +261,28 @@ export function renderizarAltarAmetista(save, st, cal) {
     to { opacity: 1; transform: translateY(0); }
   }
 }
-      </style>
+`;
+
+function instalarEstiloCalabouco(id, css, antesId) {
+  const doc = globalThis.document;
+  if (!doc?.head?.insertBefore || doc.getElementById(id)) return;
+  const estilo = doc.createElement('style');
+  estilo.id = id;
+  estilo.textContent = css;
+  // Se o Altar foi aberto primeiro pela Bolsa, o estilo geral ainda vem antes do dele.
+  doc.head.insertBefore(estilo, antesId ? doc.getElementById(antesId) : null);
+}
+
+// Usado tanto no Calabouço quanto no atalho "Invocar relíquias".
+export function renderizarAltarAmetista(save, st, cal) {
+  instalarEstiloCalabouco('estilo-altar-ametista', CSS_ALTAR);
+  const c = calaboucosDe(save);
+  const bolsa = reliquiasDe(save);
+  const preco = CALABOUCOS_CFG.custoInvocacaoReliquia;
+  const faltam = Math.max(0, preco - c.moedas);
+  const recebida = st.ultimaInvocacao?.calId === cal.id ? st.ultimaInvocacao.reliquia : null;
+  const lotada = bolsa.bolsa.length >= bolsa.capacidade;
+  return `<section class="cal-dg-loja cal-altar-ametista" aria-label="Altar Ametista · Invocação de relíquias">
       <div class="cal-altar-ametista-arte${recebida ? ' ativo' : ''}" aria-hidden="true"></div>
       <header><h4>Altar Ametista · ${esc(cal.nome)}</h4><b>${preco.toLocaleString('pt-BR')} moedas de calabouço</b></header>
       <p>Escolha o conjunto. O elemento do local e a peça são sorteados. A relíquia começa em +0. Não é preciso desbloquear o combate.</p>
@@ -298,6 +310,7 @@ function selecionarLocal(save, st, anterior, proximo) {
 }
 
 export function renderizarPainelCalaboucos(save, st) {
+  instalarEstiloCalabouco('estilo-calaboucos', CSS, 'estilo-altar-ametista');
   observarRetratosCalaboucos();
   const c = calaboucosDe(save);
   const elFiltro = ELEMENTOS.includes(st.elementoFiltro) ? st.elementoFiltro : 'todos';
@@ -322,7 +335,7 @@ export function renderizarPainelCalaboucos(save, st) {
   const soma = Object.values(pesosRaridade).reduce((total, p) => total + p, 0);
   const filtro = (el, nome) => `<button type="button" class="${elFiltro === el ? 'btn-pri' : 'btn-sec'}" data-cal-filtro-el="${el}" aria-pressed="${elFiltro === el}">${el !== 'todos' ? `<img src="${icoEl(el)}" alt="" loading="lazy" onerror="this.hidden=true">` : ''}${esc(nome)}</button>`;
 
-  return `<style>${CSS}</style><section class="cal-dg" aria-label="Calabouços de Relíquias">
+  return `<section class="cal-dg" aria-label="Calabouços de Relíquias">
     <header class="cal-dg-banner"><div><h3>Calabouços de Relíquias</h3><p>${CALABOUCOS_CATALOGO.length} locais · ${ELEMENTOS.length} elementos · ${CALABOUCOS_CFG.maxNiveis} andares por local</p></div>
       <strong class="cal-dg-saldo">🪙 ${c.moedas.toLocaleString('pt-BR')} moedas de calabouço</strong></header>
     <div class="cal-dg-layout">

@@ -1,5 +1,5 @@
 import {
-  CAMPANHA_MINI_CFG, CAPITULOS_CAMPANHA_MINI, statusCapitulo,
+  CAMPANHA_MINI_CFG, statusCapitulosMini,
 } from './regiao1-campanha-mini-regras.js';
 
 const esc = (valor) => String(valor ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -11,7 +11,7 @@ const fasesDe = (cap) => cap.escondidaAberta ? [...cap.fasesStatus, cap.escondid
 // statusCapitulo normaliza as chaves da campanha. Use apenas um contêiner local para ler saves antigos sem tocar neles.
 export function planoMissoesNormais(save, selecao = {}) {
   const instantaneo = { idle: { campanhaMini: { ...save?.idle?.campanhaMini } } };
-  const caps = CAPITULOS_CAMPANHA_MINI.map(({ capitulo }) => statusCapitulo(instantaneo, capitulo));
+  const caps = statusCapitulosMini(instantaneo);
   const proxima = caps.flatMap((cap) => cap.fasesStatus).find((f) => f.desbloqueada && !f.vencida) || null;
   const cap = caps.find((c) => c.capitulo === selecao.capitulo)
     || caps.find((c) => c.capitulo === proxima?.capitulo) || caps.findLast((c) => c.desbloqueado) || caps[0];

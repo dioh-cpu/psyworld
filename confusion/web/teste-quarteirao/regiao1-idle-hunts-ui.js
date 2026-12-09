@@ -11,7 +11,6 @@ import { TEXTO_MATERIAIS_PATRULHA } from './regiao1-exp-dados.js';
 import {
   CAPITULOS_IDLE_HUNTS,
   acumularPremiosHunt,
-  capituloHuntDesbloqueado,
   concluirCicloHuntIdle,
   compactarPremiosHunt,
   criarPremiosHuntVazio,
@@ -25,6 +24,7 @@ import {
   progressoHuntIdle,
   registrarOndaHuntIdle,
 } from './regiao1-idle-hunts-regras.js';
+import { capitulosLiberadosMini } from './regiao1-campanha-mini-regras.js';
 import { prepararEquipeDaMini } from './regiao1-campanha-mini-equipe.js';
 import { premiosVisiveisCampanhaMini } from './regiao1-campanha-mini.js';
 import { capturarXpDaBatalha, medirXpDaBatalha } from './regiao1-resultado-xp.js';
@@ -191,9 +191,10 @@ export function iniciarIdleHunts({
     const elInfo = els.find((e) => e.elemento === elAtual) || els[0];
     const hunts = elInfo ? listarHuntsDoCapitulo(capAtual, elInfo.elemento) : [];
 
+    const liberados = new Set(capitulosLiberadosMini(save));
     for (const botao of corpo.querySelectorAll('[data-ih-cap]')) {
       const capitulo = Number(botao.dataset.ihCap);
-      const bloqueado = !capituloHuntDesbloqueado(save, capitulo);
+      const bloqueado = !liberados.has(capitulo);
       const ativo = String(capitulo === capAtual);
       if (botao.getAttribute('aria-pressed') !== ativo) {
         botao.setAttribute('aria-pressed', ativo);
@@ -206,9 +207,8 @@ export function iniciarIdleHunts({
     }
 
     const elsHtml = els.map((e) => {
-      const ativo = e.elemento === elAtual;
       const formasTxt = e.formas.map((f) => `F${f}`).join('/');
-      return `<button type="button" class="ih-el ${ativo ? 'ativo' : ''}" data-ih-el="${esc(e.elemento)}" aria-pressed="${ativo}">
+      return `<button type="button" class="ih-el" data-ih-el="${esc(e.elemento)}" aria-pressed="false">
         <img src="../../../assets/confusion/interface/feedback-rodada/elementos-glamour/individuais/${esc(e.elemento === 'sombra' ? 'trevas' : e.elemento)}.png" alt="" onerror="this.hidden=true">
         ${esc(e.nome)} (${e.especies.length} · ${formasTxt})
       </button>`;
@@ -244,6 +244,13 @@ export function iniciarIdleHunts({
     if (mudouCapitulo) corpo.dataset.cap = String(capAtual);
     const scrollTrilha = mudouCapitulo ? 0 : trilha.scrollLeft;
     atualizarTrecho(trilha, elsHtml);
+    for (const botao of trilha.querySelectorAll('[data-ih-el]')) {
+      const ativo = String(botao.dataset.ihEl === elAtual);
+      if (botao.getAttribute('aria-pressed') !== ativo) {
+        botao.setAttribute('aria-pressed', ativo);
+        botao.classList.toggle('ativo', ativo === 'true');
+      }
+    }
     if (trilha.scrollLeft !== scrollTrilha) trilha.scrollLeft = scrollTrilha;
     atualizarTrecho(corpo.querySelector('.ih-info'), `
         <b>Somente ${esc(elInfo?.nome || '')} (Cap. ${capAtual}):</b> ${elencoResumo}
