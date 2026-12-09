@@ -67,10 +67,8 @@ import { aplicarXp } from './regiao1-progressao.js';
 import { arteDoIndividuo } from './regiao1-halloween-dados.js';
 const telaBatalha = criarTelaBatalha({
   getSaveAtivo: () => save,
-  aoReceberXpFuga: ({ xpPorOnirico }) => {
-    salvarEstado(); atualizarHudEstado();
-    mostrarToast(`Fuga · +${xpPorOnirico} XP para cada Onírico da batalha.`, 3800);
-  },
+  // A Hunt já exibe esse XP na tela de resultado; aqui só persistimos.
+  aoReceberXpFuga: () => { salvarEstado(); atualizarHudEstado(); },
 });
 import { iniciarExpansao } from './regiao1-expansao.js';
 import { iniciarCampanhaMini } from './regiao1-campanha-mini.js';
@@ -684,11 +682,6 @@ const aviso = document.getElementById('aviso-saida');
 const containerSetas = document.getElementById('setas-saidas');
 const btnInteragir = document.getElementById('btn-interagir');
 const btnFazenda = document.getElementById('btn-fazenda');
-const questBanner = document.getElementById('quest-banner');
-const qbTitulo = document.getElementById('qb-titulo');
-const qbSub = document.getElementById('qb-sub');
-const qbAuto = document.getElementById('qb-auto');
-let questDestaqueId = null;
 
 for (const id of ORDEM_MAPAS) {
   const m = MAPAS[id];
@@ -713,40 +706,10 @@ function atualizarHudEstado() {
   if (btnFazenda) btnFazenda.style.display = save.desbloqueios.fazenda ? 'inline-flex' : 'none';
   window.regiaoReinos?.botao && (window.regiaoReinos.botao.style.display = save.desbloqueios.fazenda ? 'inline-flex' : 'none');
 
-  // Destaque da quest em auto-rota ou primeira quest ativa no banner
-  const ativa = (autoRotaQuestId && QUESTS_POR_ID[autoRotaQuestId] && save.quests[autoRotaQuestId] !== 'concluida'
-    ? QUESTS_POR_ID[autoRotaQuestId]
-    : null)
-    || QUESTS_DEFINICOES.find((q) => save.quests[q.id] === 'ativa')
-    || QUESTS_DEFINICOES.find((q) => save.quests[q.id] === 'disponivel');
-  questDestaqueId = ativa ? ativa.id : null;
-  if (ativa) {
-    const prog = progressoQuest(save, ativa.id);
-    const proxObj = proximoObjetivoQuest(ativa.id);
-    const linhaCurta = proxObj
-      ? `${proxObj.mapa} · ${proxObj.rotulo}`
-      : `${ativa.mapas[0] || ''} · ${ativa.resumo.split('.')[0]}`;
-    qbTitulo.textContent = `${ativa.titulo} (${prog.feitos}/${prog.total})`;
-    qbSub.textContent = linhaCurta.slice(0, 56) + (linhaCurta.length > 56 ? '…' : '');
-    const rodando = Boolean(autoRotaQuestId);
-    questBanner?.classList.toggle('autorota', rodando);
-    if (qbAuto) qbAuto.textContent = rodando ? '⏹ Parar Rota' : '🧭 Auto-Rota';
-  } else {
-    qbTitulo.textContent = 'Região 1 concluída!';
-    qbSub.textContent = 'Todas as missões concluídas.';
-    questBanner?.classList.remove('autorota');
-    if (qbAuto) qbAuto.textContent = '✓ Concluído';
-  }
   idleUI?.atualizarHudIdle();
 }
 
-questBanner?.addEventListener('click', () => {
-  if (autoRotaQuestId) {
-    pararNavegacao(true);
-  } else if (questDestaqueId) {
-    iniciarAutoRota(questDestaqueId);
-  }
-});
+
 
 // Pilha unificada de modais: cada menu abre sobre a tela de onde foi chamado e volta para ela ao fechar
 const pilhaModais = [];
@@ -1919,7 +1882,7 @@ function planejarPassoAutoRota() {
 }
 
 function iniciarAutoRota(questId) {
-  let id = questId || questDestaqueId;
+  let id = questId;
   if (!id || !QUESTS_POR_ID[id] || save.quests[id] === 'concluida') {
     id = escolherProximaQuestAutoRota();
   }

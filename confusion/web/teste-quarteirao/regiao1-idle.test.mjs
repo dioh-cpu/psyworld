@@ -353,3 +353,17 @@ test('N60: ouro total do ganho offline soma a colheita da Fazenda (4g/un.) ao go
   assert.equal(ouroTotalGanhoOffline({ gold: 100, colheitaFazenda: 0 }), 100);
   assert.equal(ouroTotalGanhoOffline(null), 0);
 });
+
+test('N241: vitória no Idle informa ao resultado os doces e o XP do Passe efetivamente creditados', async () => {
+  const { passeDe } = await import('./regiao1-passe-regras.js');
+  const { hwDe } = await import('./regiao1-halloween-regras.js');
+  const s = criarEstadoInicial();
+  const t = Date.UTC(2026, 10, 24, 12);
+  const idle = garantirEstadoIdle(s, t);
+  const xpAntes = passeDe(idle, t).xp;
+  const docesAntes = hwDe(s).doces;
+  const r = resolverAbateAuto(s, { especie: 'Fanalino', nivel: 6, elemento: 'planta' }, () => 0, t);
+  assert.ok(r.doces > 0 && r.xpPasse > 0);
+  assert.equal(hwDe(s).doces - docesAntes, r.doces);
+  assert.equal(passeDe(idle, t).xp - xpAntes, r.xpPasse);
+});

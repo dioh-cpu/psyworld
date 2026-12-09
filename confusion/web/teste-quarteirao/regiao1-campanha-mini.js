@@ -1170,6 +1170,7 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
           mostrarResultadoBatalha({
             origem: 'endless-mini',
             venceu: false,
+            motivo: resumoFinal.motivoFim,
             titulo: 'Endless Zone · tentativa encerrada',
             subtitulo: `${ondasEndlessVencidas} onda(s) vencida(s) nesta tentativa · próxima entrada: onda ${inicio}`,
             save, premios: premiosVisiveisCampanhaMini(premiosEndless), xpParticipantes: xpEndless,

@@ -614,7 +614,7 @@ function resolverAbateAutoDireto(save, monstro, rng = Math.random, agoraMs = Dat
     ...aplicarXp(m, xpOniricos),
   }));
 
-  ganharXpPasse(idle, 'abate', null, agoraMs);
+  const xpPasse = ganharXpPasse(idle, 'abate', null, agoraMs).ganho;
   registrarCodexEspecie(idle, monstro.especie, { abate: true });
   avancarDiaria(idle, 'abates', 1);
   // N46: o Endless anuncia fibra/cristal da patrulha — todo abate precisa
@@ -651,7 +651,7 @@ function resolverAbateAutoDireto(save, monstro, rng = Math.random, agoraMs = Dat
   const ovoBrilhante = brilhante && monstro.derrotaId && fragmentoSonho.jaPago === false
     ? tentarOvoBrilhanteDerrotado(save, monstro.especie, { rng, agoraMs }) : null;
 
-  return { gold, xp, xpOniricos, oniricosXp, danoRecebido, subiuNivel: ganho.subiu > 0, novoNivel: ganho.depois, capturado, ovoDrop, descansou, fragmentoSonho, brilhante, ovoBrilhante, especie: monstro.especie, patrulha };
+  return { gold, xp, xpPasse, doces: docesIdle, xpOniricos, oniricosXp, danoRecebido, subiuNivel: ganho.subiu > 0, novoNivel: ganho.depois, capturado, ovoDrop, descansou, fragmentoSonho, brilhante, ovoBrilhante, especie: monstro.especie, patrulha };
 }
 
 // Histórico dos shinies derrotados no Idle/AFK; ovos exigem a espécie exata da Caça ativa.
