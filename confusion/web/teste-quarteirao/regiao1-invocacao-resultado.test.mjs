@@ -4,7 +4,7 @@ import { criarEstadoInicial } from './regiao1-estado.js';
 import { garantirEstadoIdle } from './regiao1-idle.js';
 import { invocarMultiplo, invocarPremioTutorial11, expDe } from './regiao1-exp-regras.js';
 import { iniciarTutorialInterativo, definirVitoriaTutorial11 } from './regiao1-tutorial-interativo.js';
-import { membroResultadoPermanente, renderResultadoPermanente } from './regiao1-invocacao-resultado-ui.js';
+import { membroResultadoPermanente, renderResultadoPermanente, totalDiamantesCodex } from './regiao1-invocacao-resultado-ui.js';
 
 test('Permanente ×10: cada resultado aponta para o seu UID, mesmo nas duplicatas', () => {
   const save = criarEstadoInicial();
@@ -46,4 +46,17 @@ test('Lote do tutorial usa o mesmo vínculo de UID sem gastar os tickets', () =>
   assert.equal(r.resultados.length, 10);
   assert.ok(r.resultados.every(x => membroResultadoPermanente(save,x.uid)));
   assert.equal(expDe(save).tickets, tickets);
+});
+
+test('N244: recibo do Permanente mostra apenas os diamantes creditados pelo Códex', () => {
+  const save = criarEstadoInicial();
+  garantirEstadoIdle(save);
+  const antes = save.recompensas.diamantes;
+  const { resultados: lote } = invocarMultiplo(save, 10, () => .01);
+  const valor = totalDiamantesCodex(lote);
+  assert.equal(valor, save.recompensas.diamantes - antes);
+  assert.ok(valor > 0);
+  const render = lote => renderResultadoPermanente({ save, lote, arteCarta: () => '' });
+  assert.ok(render(lote).includes('+' + valor.toLocaleString('pt-BR') + ' diamantes do Códex'));
+  assert.doesNotMatch(render(lote.map(item => ({ ...item, codexDiamantes: 0 }))), /diamantes do Códex/);
 });

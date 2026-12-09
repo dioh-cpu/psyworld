@@ -1,3 +1,4 @@
+import { pref as preferenciasFx } from './regiao1-sfx.js';
 import { abrirVisitaFazenda } from './regiao1-fazenda-visita.js';
 import { temSessaoHuntSalva } from './regiao1-idle-hunts-continuacao.js';
 import { garantirEstiloOvos, renderIconeOvo, visualOvo } from './regiao1-ovo-ui.js';
@@ -57,7 +58,6 @@ import {
   infoLogin7Dias,
   registrarVotoPortal,
   resgatarLojaVoto,
-  resumoEventosAtuais,
   registrarLogIdle,
   resolverAbateAuto,
 } from './regiao1-idle.js';
@@ -88,6 +88,10 @@ export function acumularAvisoAfk(anterior, res) {
   aviso.ouro += res.gold + 4 * (res.colheitaFazenda || 0);
   aviso.abates += res.abates;
   aviso.brilhantes += res.shinies || 0;
+  for (const [tipo, total] of [
+    ['ovos', res.ovos], ['doces', res.doces], ['fragmentos', res.fragmentosSonho?.totalDropado],
+    ['xpPasse', res.xpPasseGanho],
+  ]) aviso[tipo] = (aviso[tipo] || 0) + Math.max(0, Number(total) || 0);
   for (const up of res.oniricosXp || []) {
     if (!up.uid || up.subiu <= 0) continue;
     const primeiro = aviso.niveis.get(up.uid);
@@ -95,11 +99,17 @@ export function acumularAvisoAfk(anterior, res) {
   }
   return aviso;
 }
+function textoPremiosAfk(aviso) {
+  return [
+    [aviso?.ovos, 'ovos'], [aviso?.doces, 'doces'],
+    [aviso?.fragmentos, 'Fragmentos de Sonho'], [aviso?.xpPasse, 'XP Passe'],
+  ].filter(([qtd]) => qtd > 0).map(([qtd, nome]) => ` · +${qtd.toLocaleString('pt-BR')} ${nome}`).join('');
+}
 export function textoAvisoAfk(aviso, origem = 'Segundo plano') {
   const ups = [...aviso.niveis.values()];
   const niveis = ups.slice(0, 2).map(up => `${up.especie} Nv.${up.antes}→${up.depois}`);
   if (ups.length > 2) niveis.push(`+${ups.length - 2} na equipe`);
-  return `⏱️ ${origem}: +${aviso.ouro.toLocaleString('pt-BR')} ouro · ${aviso.abates} ${aviso.abates === 1 ? 'abate' : 'abates'}${niveis.length ? ` · ${niveis.join(' · ')}` : ''}${aviso.brilhantes ? ` · ✨ ${aviso.brilhantes}` : ''}`;
+  return `⏱️ ${origem}: +${aviso.ouro.toLocaleString('pt-BR')} ouro · ${aviso.abates} ${aviso.abates === 1 ? 'abate' : 'abates'}${niveis.length ? ` · ${niveis.join(' · ')}` : ''}${aviso.brilhantes ? ` · ✨ ${aviso.brilhantes}` : ''}${textoPremiosAfk(aviso)}`;
 }
 
 // Lote ganho offline (N47/N248/N290): fonte única de verdade dos guardas do
@@ -234,7 +244,6 @@ export function criarControladorIdleUI(ctx) {
     const idle = garantirEstadoIdle(save);
     const t = I18N[idle.config.idioma] || I18N.pt;
     const st = calcularStatusDetalhado(save);
-    const ev = resumoEventosAtuais();
 
     // Escala HUD & HUD Clean
     document.documentElement.style.setProperty('--hud-scale', String((idle.config.hudEscala || 100) / 100));
@@ -283,25 +292,9 @@ export function criarControladorIdleUI(ctx) {
     const btnAtlas = $('btn-atlas-rapido');
     if (btnAtlas) btnAtlas.textContent = `🗺️ ${t.atlas}`;
 
-    // Buffs ativos na lateral esquerda
+    // A barra não deve anunciar bônus e raids do protótipo legado.
     const buffsEl = $('barra-buffs');
-    if (buffsEl) {
-      const buffs = [
-        { ic: '🌙', nome: ev.semanal.nome, desc: `Evento semanal ativo: ${ev.semanal.efeito}` },
-      ];
-      if (ev.raid?.aberto) {
-        buffs.push({ ic: '🔥', nome: 'Raid', desc: `Raid aberta: ${ev.raid.boss.nome} (${ev.raid.restanteMin}m)` });
-      }
-      buffsEl.innerHTML = buffs.map((b, i) =>
-        `<button class="buff-pill" data-buff="${i}" title="${b.desc}">${b.ic}<span>${b.nome}</span></button>`
-      ).join('');
-      buffsEl.querySelectorAll('[data-buff]').forEach((btn) => {
-        btn.onclick = () => {
-          const b = buffs[Number(btn.dataset.buff)];
-          ctx.mostrarToast(`${b.ic} ${b.nome}: ${b.desc}`, 3400);
-        };
-      });
-    }
+    if (buffsEl) buffsEl.replaceChildren();
 
     // Mini-log de Farm
     renderizarMiniLog();
@@ -1673,7 +1666,6 @@ export function criarControladorIdleUI(ctx) {
   function abrirTemporada(preservarPosicao = false) {
     const save = ctx.getSave();
     const idle = garantirEstadoIdle(save);
-    const ev = resumoEventosAtuais();
     const info = infoPasse(save);
     const trilhaEl = $('temp-trilha');
     if (preservarPosicao && trilhaEl) trilhaScrollSalvo = trilhaEl.scrollLeft;
@@ -1692,10 +1684,9 @@ export function criarControladorIdleUI(ctx) {
         <progress aria-label="XP do nível do Passe" value="${info.nivel >= info.niveis ? info.xpPorNivel : info.xpNoNivel}" max="${info.xpPorNivel}"></progress>
         <small>${info.xpNoNivel.toLocaleString('pt-BR')} / ${info.xpPorNivel.toLocaleString('pt-BR')} XP no nível · Resgatado até nível ${info.resgatado}</small>
       </section><section class="passe-proxima" aria-label="Próximo prêmio">${proxTxt}</section></div>
-      <details class="passe-info"><summary>Calendário e eventos · Dia ${info.dia}/${info.dias}</summary>
+      <details class="passe-info"><summary>Calendário do Passe · Dia ${info.dia}/${info.dias}</summary>
       <b>Marco Nv.100:</b> Ovo de Dinossauro T5 · Na eclosão: Onírico T5 no Nv.1<br>
-      <b>Calendário (dia ${info.dia}/${info.dias}):</b> cota ${info.liberada.toLocaleString('pt-BR')} XP (Nv.${info.nivelLiberado} · +${info.cotaDia}/dia) · ${info.noTeto ? '<b>Cota atingida</b> (ouro, XP normal e Idle continuam)' : `Recuperável: <b>${info.recuperavel.toLocaleString('pt-BR')} XP</b>`}${faixaTxt}<br>
-      <b>Evento Semanal:</b> ${ev.semanal.nome} (${ev.semanal.efeito}) · <b>Raid (2h):</b> ${ev.raid.boss.nome} (${ev.raid.aberto ? `ABERTA · ${ev.raid.restanteMin}m` : `em ${ev.raid.abreEmMin}m`})
+      <b>Calendário (dia ${info.dia}/${info.dias}):</b> cota ${info.liberada.toLocaleString('pt-BR')} XP (Nv.${info.nivelLiberado} · +${info.cotaDia}/dia) · ${info.noTeto ? '<b>Cota atingida</b> (ouro, XP normal e Idle continuam)' : `Recuperável: <b>${info.recuperavel.toLocaleString('pt-BR')} XP</b>`}${faixaTxt}
       </details>
     `;
     const btnComprar = $('btn-passe-comprar');
@@ -1878,6 +1869,8 @@ export function criarControladorIdleUI(ctx) {
     $('cfg-hud-escala-val').textContent = `${idle.config.hudEscala}%`;
     $('cfg-fps').value = String(idle.config.fpsLimite);
     $('cfg-dano').checked = Boolean(idle.config.mostrarDano);
+    const pularRevelacoes = $('cfg-pular-revelacoes');
+    if (pularRevelacoes) pularRevelacoes.checked = preferenciasFx.pular;
     abrir('modal-config');
   }
   $('cfg-hud-escala')?.addEventListener('input', (e) => { $('cfg-hud-escala-val').textContent = `${e.target.value}%`; });
@@ -1887,6 +1880,8 @@ export function criarControladorIdleUI(ctx) {
     idle.config.hudEscala = Number($('cfg-hud-escala').value);
     idle.config.fpsLimite = Number($('cfg-fps').value);
     idle.config.mostrarDano = $('cfg-dano').checked;
+    const pularRevelacoes = $('cfg-pular-revelacoes');
+    if (pularRevelacoes) preferenciasFx.pular = pularRevelacoes.checked;
     ctx.salvar();
     atualizarHudIdle();
     fechar('modal-config');
@@ -1968,7 +1963,7 @@ export function criarControladorIdleUI(ctx) {
     const { nvMed, especie } = contextoAfkDoCapitulo(save);
     const res = liquidarPeriodoIdle(save, { nivelArea: nvMed, especiePadrao: especie });
     if (res && !res.jaPago) {
-      registrarLogIdle(garantirEstadoIdle(save), `⏱️ Segundo plano: +${res.abates} abates, +${ouroTotalGanhoOffline(res)}g, +${res.xpPasseGanho} XP Passe`, 'farm');
+      registrarLogIdle(garantirEstadoIdle(save), `⏱️ Segundo plano: +${res.abates} abates, +${ouroTotalGanhoOffline(res)}g${textoPremiosAfk(acumularAvisoAfk(null, res))}`, 'farm');
       avisosAfk.set(save, acumularAvisoAfk(avisosAfk.get(save), res));
       ctx.salvar();
     }
@@ -1998,7 +1993,7 @@ export function criarControladorIdleUI(ctx) {
       // N161 — o log precisa mostrar o ouro total creditado (gold + 4×colheita
       // da Fazenda), igual ao toast (acumularAvisoAfk) e ao sítio de segundo
       // plano (:1966, que já usa ouroTotalGanhoOffline).
-      registrarLogIdle(garantirEstadoIdle(save), `⏱️ AFK coletado: +${ouroTotalGanhoOffline(pendente.resumo)}g, +${pendente.resumo.xp} XP, +${res?.xpPasseGanho ?? 0} XP Passe`, 'farm');
+      registrarLogIdle(garantirEstadoIdle(save), `⏱️ AFK coletado: +${ouroTotalGanhoOffline(pendente.resumo)}g, +${pendente.resumo.xp} XP${textoPremiosAfk(acumularAvisoAfk(null, res))}`, 'farm');
       notificarGanhoAfk(acumularAvisoAfk(null, res), 'AFK coletado');
     }
     ctx.salvar();

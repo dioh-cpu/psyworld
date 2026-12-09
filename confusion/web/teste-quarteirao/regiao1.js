@@ -922,7 +922,9 @@ function abrirMapaRegional() {
   }).join(' · ');
   const chefes = ehR2 ? BOSSES_REGIAO2 : BOSSES_REGIAO1;
   const bs = Object.values(chefes).map((b) => `${bossJaDerrotado(b.id) ? '✅' : '⚔️'} ${b.nome}`).join(' · ');
-  stEl.innerHTML = `<b>Área atual:</b> ${mapaAtual?.id} · ${mapaAtual?.nome}${ehR2 ? '' : `<br><b>Marcos:</b> ${tps}`}<br><b>Chefes:</b> ${bs}`;
+  const areaAtual = mapaAtual ? `${mapaAtual.id} · ${mapaAtual.nome}`
+    : CAMPANHA_PRINCIPAL_ATIVA ? 'Sem área ativa' : 'Refúgio do Farol';
+  stEl.innerHTML = `<b>Área atual:</b> ${areaAtual}${ehR2 ? '' : `<br><b>Marcos:</b> ${tps}`}<br><b>Chefes:</b> ${bs}`;
   abrirModal('modal-mapa');
 }
 document.getElementById('btn-mapa')?.addEventListener('click', abrirMapaRegional);
