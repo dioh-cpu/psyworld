@@ -1183,7 +1183,7 @@ function iniciarBatalha(tipo, entidade, { autoFormar = false } = {}) {
   const idle = garantirEstadoIdle(save);
   const st = calcularStatusDetalhado(save);
   const maxJog = st.hpMax;
-  const hpJog = Math.max(Math.round(maxJog * 0.5), Math.min(maxJog, idle.jogador.hp));
+  const hpJog = st.hpAtual;
   const nomeIni = ehBoss ? defBoss.nome : `${entidade.especie} (Nv. ${entidade.nivel})`;
   batalhaAtiva = { tipo, entidade, hpJog, maxJog, atkJog: st.atk, defJog: st.def, nivelJog: st.nivel, hpIni: 1, maxIni: 1, nomeIni, regiao: regAtualNum };
   // Equipe (até 4) contra o inimigo e até 2 reforços na fila; a arena ocupa a tela inteira
@@ -1242,7 +1242,11 @@ function iniciarBatalha(tipo, entidade, { autoFormar = false } = {}) {
     sub: ehBoss ? (ehR3Mais ? `Região ${regAtualNum}` : ehR2 ? 'Região 2 · Altos do Âmbar' : 'Campanha') : entidade.especie,
     arena: arenaUrl,
     aliados, inimigos, artes, ritmo: 420, regiao: regAtualNum, save,
-    onFim: (venceu, frac, _mini, resumo) => { if (batalhaAtiva) { batalhaAtiva.hpJog = Math.max(1, Math.round(batalhaAtiva.maxJog * (venceu ? Math.max(0.3, frac) : 0.5))); } encerrarBatalha(venceu, resumo?.motivoFim === 'fuga', resumo); },
+    fracaoHpInicial: hpJog / maxJog,
+    onFim: (venceu, frac, _mini, resumo) => {
+      if (batalhaAtiva) batalhaAtiva.hpJog = Math.round(batalhaAtiva.maxJog * frac);
+      encerrarBatalha(venceu, resumo?.motivoFim === 'fuga', resumo);
+    },
   });
 }
 if (typeof window !== 'undefined') {

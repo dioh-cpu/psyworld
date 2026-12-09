@@ -70,7 +70,6 @@ export const LOJA_TORRE = [
   { id: 'pocao_xp_p', nome: 'Poção de XP pequena', custo: 1, moeda: 'doces', tipo: 'pocao' },
   { id: 'pocao_xp_m', nome: 'Poção de XP média', custo: 3, moeda: 'doces', tipo: 'pocao' },
   { id: 'pocao_xp_g', nome: 'Poção de XP grande', custo: 8, moeda: 'doces', tipo: 'pocao' },
-  { id: 'acelerador', nome: 'Acelerador de obra (15 min)', custo: 2, moeda: 'doces', tipo: 'acelerador' },
   { id: 'materiais', nome: 'Caixa de materiais (20 madeira + 20 pedra)', custo: 2, moeda: 'doces', tipo: 'materiais' },
 ];
 // Vitrine da Loja da Torre: arte de cada item e seções do menu (artes geradas por tools/gerar_loja_halloween.py)
@@ -80,19 +79,19 @@ export const LOJA_VISUAL = {
   arte: {
     ouro_50k: 'ouro', buff_xp_20: 'buff-xp', buff_drop_20: 'buff-drop', buff_ouro_20: 'buff-ouro', icone_evento: 'icone', moldura_evento: 'moldura',
     ovo_t1: 'ovo-t1', ovo_t2: 'ovo-t2', ovo_t4: 'ovo-t4', ovo_t5: 'ovo-t5', ticket_torre_diario: 'ticket-torre',
-    pocao_xp_p: 'pocao-pequena', pocao_xp_m: 'pocao-media', pocao_xp_g: 'pocao-grande', acelerador: 'acelerador', materiais: 'materiais',
+    pocao_xp_p: 'pocao-pequena', pocao_xp_m: 'pocao-media', pocao_xp_g: 'pocao-grande', materiais: 'materiais',
   },
   secoes: [
     { id: 'ovos', nome: 'Ovos do evento', icone: '🥚', itens: ['ovo_t1', 'ovo_t2', 'ovo_t4', 'ovo_t5'] },
     { id: 'reforcos', nome: 'Reforços (1 hora)', icone: '✨', itens: ['buff_xp_20', 'buff_drop_20', 'buff_ouro_20'] },
-    { id: 'consumiveis', nome: 'Consumíveis', icone: '🧪', itens: ['pocao_xp_p', 'pocao_xp_m', 'pocao_xp_g', 'acelerador', 'materiais', 'ouro_50k'] },
+    { id: 'consumiveis', nome: 'Consumíveis', icone: '🧪', itens: ['pocao_xp_p', 'pocao_xp_m', 'pocao_xp_g', 'materiais', 'ouro_50k'] },
     { id: 'especiais', nome: 'Torre e cosméticos', icone: '🎃', itens: ['ticket_torre_diario', 'icone_evento', 'moldura_evento'] },
   ],
   // Nome curto na plaquinha do card (o nome completo fica no título e no aviso de compra)
   curto: {
     ouro_50k: '50.000 Ouro', buff_xp_20: 'Reforço de XP', buff_drop_20: 'Reforço de Drop', buff_ouro_20: 'Reforço de Ouro', icone_evento: 'Ícone temático', moldura_evento: 'Moldura temática',
     ovo_t1: 'Ovo T1', ovo_t2: 'Ovo T2', ovo_t4: 'Ovo T4', ovo_t5: 'Ovo T5', ticket_torre_diario: 'Batalha Rápida',
-    pocao_xp_p: 'Poção XP P', pocao_xp_m: 'Poção XP M', pocao_xp_g: 'Poção XP G', acelerador: 'Acelerador 15 min', materiais: 'Materiais ×20',
+    pocao_xp_p: 'Poção XP P', pocao_xp_m: 'Poção XP M', pocao_xp_g: 'Poção XP G', materiais: 'Materiais ×20',
   },
 };
 export const arteItemLoja = (id) => (LOJA_VISUAL.arte[id] ? `${LOJA_ARTE}/${LOJA_VISUAL.arte[id]}.webp` : null);

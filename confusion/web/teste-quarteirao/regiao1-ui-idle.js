@@ -1281,7 +1281,7 @@ export function criarControladorIdleUI(ctx) {
               <span style="color:${v.cor}">${escMochila(v.nomeElemento)}${v.shiny ? ' · Brilhante' : ''}</span>
             </button>`;
           }).join('')}</div>`
-        : '<div class="sub">Nenhum ovo na mochila ainda. Avance no Passe, reproduza Oníricos ou cace no Idle para obter ovos.</div>');
+        : '<div class="sub">Nenhum ovo na mochila ainda. Avance no Passe ou jogue o AFK Farm para obter ovos.</div>');
       ovosEl.querySelectorAll('button.mv1-slot').forEach((btn) => {
         btn.onclick = () => {
           ovosEl.querySelectorAll('.mv1-slot').forEach((x) => x.classList.remove('ativo'));
@@ -1772,7 +1772,7 @@ export function criarControladorIdleUI(ctx) {
     if (btnPrem) {
       const ativoPrem = Boolean(info.premium);
       btnPrem.disabled = ativoPrem;
-      btnPrem.textContent = ativoPrem ? 'Passe Premium Ativo' : `Ativar Premium (${(PASSE_CFG.custoPremium || 5000).toLocaleString('pt-BR')} 💎)`;
+      btnPrem.textContent = ativoPrem ? 'Passe Premium Ativo' : `Ativar Premium (${(PASSE_CFG.precoPremium).toLocaleString('pt-BR')} 💎)`;
     }
     const tempCorpo = $('temp-corpo');
     if (!preservarPosicao && tempCorpo) tempCorpo.scrollTop = 0;

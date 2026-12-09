@@ -1098,7 +1098,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
         </div>
         <div class="ref-moedas">
           <div class="modal-recursos">${renderRecursosHud(s)}</div>
-          ${invocacaoTutorial ? '' : `<span class="ref-pill" title="Invocações grátis: +${gInv.porDia} por dia, acumulam até ${gInv.max}">🎁 ${gInv.saldo}/${gInv.max}${gInv.proximaEmMs != null ? ` · +${gInv.porDia} em ${Math.floor(gInv.proximaEmMs / 3600000)}h${String(Math.floor(gInv.proximaEmMs / 60000) % 60).padStart(2, '0')}` : ' · cheio'}</span>`}
+          ${invocacaoTutorial ? '' : `<span class="ref-pill" title="Invocações grátis: +${gInv.porDia} às 21h (UTC−3), acumulam até ${gInv.max}">🎁 ${gInv.saldo}/${gInv.max}${gInv.proximaEmMs != null ? ` · +${gInv.porDia} em ${Math.floor(gInv.proximaEmMs / 3600000)}h${String(Math.floor(gInv.proximaEmMs / 60000) % 60).padStart(2, '0')}` : ' · cheio'}</span>`}
         </div>
       </div>
       <div class="inv-grid">

@@ -294,16 +294,16 @@ export function comprarPacoteBanner(save, tipo = 'permanente', quantidade = 10, 
   return { ok: true, tipo, custoDiamantes, ticketsGanhos: quantidade, saldo };
 }
 
-// ---- Invocações grátis diárias: +10 por dia (meia-noite local), acumulam até 100 se não forem usadas ----
+// ---- Invocações grátis diárias: +10 por dia (21h UTC−3), acumulam até 100 se não forem usadas ----
 export const INVOCACOES_GRATIS_CFG = { porDia: 10, max: 100 };
-const diaNum = (agora) => { const d = new Date(agora); return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000); };
+const DIA_INVOCACAO_MS = 86400000;
 export function invocacoesGratisDe(save, agora = Date.now(), cfg = INVOCACOES_GRATIS_CFG) {
-  const e = expDe(save), hoje = diaNum(agora);
+  const e = expDe(save), hoje = Math.floor(agora / DIA_INVOCACAO_MS);
   const g = e.gratis || (e.gratis = { saldo: 0, dia: hoje - 1 });
   const dias = Math.max(0, hoje - (Number(g.dia) || hoje - 1));
   if (dias) { g.saldo = Math.min(cfg.max, (Number(g.saldo) || 0) + dias * cfg.porDia); g.dia = hoje; }
-  const amanha = new Date(agora); amanha.setHours(24, 0, 0, 0);
-  return { saldo: g.saldo, max: cfg.max, porDia: cfg.porDia, proximaEmMs: g.saldo >= cfg.max ? null : amanha.getTime() - agora };
+  const proximaVirada = (hoje + 1) * DIA_INVOCACAO_MS;
+  return { saldo: g.saldo, max: cfg.max, porDia: cfg.porDia, proximaEmMs: g.saldo >= cfg.max ? null : proximaVirada - agora };
 }
 export function invocar(save, rng = Math.random, agora = Date.now()) {
   const e = expDe(save), g = invocacoesGratisDe(save, agora);

@@ -456,7 +456,7 @@ export function iniciarHalloween({ getSave, salvar, mostrarToast, abrirModal, fe
     }
     if (d.entrar) { entrarAndar(dif, Number(d.entrar)); return; }
     if (d.loja) {
-      const aplicar = { acelerador: () => { save().idle.aceleradores = (save().idle.aceleradores || 0) + 1; }, materiais: () => { const st = save().idle.estrategia?.r1; if (st) { st.materiais.madeira = (st.materiais.madeira || 0) + 20; st.materiais.pedra = (st.materiais.pedra || 0) + 20; } } };
+      const aplicar = { materiais: () => { const st = save().idle.estrategia?.r1; if (st) { st.materiais.madeira = (st.materiais.madeira || 0) + 20; st.materiais.pedra = (st.materiais.pedra || 0) + 20; } } };
       if (confirmar !== d.loja) {
         const previa = H.comprarLoja(save(), d.loja, aplicar, { confirmado: false });
         if (previa.precisaConfirmar) { confirmar = d.loja; render(); return; }
@@ -464,7 +464,7 @@ export function iniciarHalloween({ getSave, salvar, mostrarToast, abrirModal, fe
       }
       confirmar = null;
       const r = H.comprarLoja(save(), d.loja, aplicar, { confirmado: true });
-      mostrarToast(r.ok ? `Comprado: ${r.item.nome}` : r.motivo, 2600); salvar(); if (r.ok && r.item?.moeda === 'diamantes') atualizarHud(); render(); return;
+      mostrarToast(r.ok ? `Comprado: ${r.item.nome}` : r.motivo, 2600); salvar(); if (r.ok && (r.item.moeda === 'diamantes' || r.item.tipo === 'ouro')) atualizarHud(); render(); return;
     }
   });
 
