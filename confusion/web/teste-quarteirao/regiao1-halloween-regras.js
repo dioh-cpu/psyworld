@@ -39,7 +39,8 @@ export function hwDe(save) {
   // debitados). O sanitizador N309 já reconstrói o campo no load; aqui fica a
   // guarda para todo caminho direto (testes e chamadas sem loader).
   if (typeof h.contador !== 'object' || h.contador === null || Array.isArray(h.contador)) h.contador = {};
-  h.doces = h.doces || 0; h.pocoes = h.pocoes || {}; h.loja = h.loja || {};
+  h.doces = h.doces || 0; h.loja = h.loja || {};
+  if (!h.pocoes || typeof h.pocoes !== 'object' || Array.isArray(h.pocoes)) h.pocoes = {};
   h.torre = h.torre || { liberada: 1, maior: {}, pagos: {}, dif: 1, andar: 1 }; h.torre.maior ||= {}; h.torre.pagos ||= {};
   h.historico = h.historico || [];
   // Créditos antigos do Passe ficaram isolados numa carteira que o banner não lia.

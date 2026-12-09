@@ -100,3 +100,16 @@ test('Incubadora: histórico ordenado sobrevive recarga sem repetir nascimento',
   assert.deepEqual(chocarProntos(r, fim + 30_000, () => 0.9), []);
   assert.equal(r.idle.equipe.filter(o => o.especie === 'Cervomusgo').length, 1);
 });
+
+test('N523: eclosão instantânea com falha mantém o ovo selecionado na mochila', () => {
+  const s = novo();
+  const invalido = { origem: 'banner-teste' };
+  const valido = { origem: 'banner-teste', especie: 'Sementil' };
+  s.idle.mochila.ovos = [invalido, valido];
+  assert.equal(incubarOvo(s, 0, 0).ok, false);
+  assert.deepEqual(s.idle.mochila.ovos, [invalido, valido]);
+  assert.equal(incubarOvo(s, 1, 0, () => { throw Error('falha simulada'); }).ok, false);
+  assert.deepEqual(s.idle.mochila.ovos, [invalido, valido]);
+  assert.equal(incubarOvo(s, 1, 0, () => 0.99).ok, true);
+  assert.deepEqual(s.idle.mochila.ovos, [invalido]);
+});

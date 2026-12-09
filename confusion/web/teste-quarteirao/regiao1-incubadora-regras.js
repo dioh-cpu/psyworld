@@ -79,9 +79,19 @@ export function incubarOvo(save, idx = 0, agoraMs = Date.now(), rng = Math.rando
   const ovos = mochilaOvosIdle(idle);
   if (!ovos[idx]) return { ok: false, motivo: 'Nenhum ovo na mochila.' };
   if (ovoChocaNaHora(ovos[idx])) {
-    const [ovo] = ovos.splice(idx, 1);
-    const resultado = registrarNascimento(incubadoraDe(save, cfg), chocarOvo(save, ovo, rng), agoraMs);
-    if (resultado.ok) avancarDiaria(idle, 'nascimento');
+    const ovo = ovos[idx];
+    const inc = incubadoraDe(save, cfg);
+    let resultado;
+    try {
+      resultado = chocarOvo(save, ovo, rng);
+    } catch (e) {
+      return { ok: false, naHora: true, motivo: e?.message || 'Não foi possível chocar o ovo.' };
+    }
+    if (resultado.ok) {
+      ovos.splice(idx, 1);
+      registrarNascimento(inc, resultado, agoraMs);
+      avancarDiaria(idle, 'nascimento');
+    }
     return { ...resultado, naHora: true };
   }
   const inc = incubadoraDe(save, cfg);

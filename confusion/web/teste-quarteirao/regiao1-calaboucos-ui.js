@@ -10,6 +10,7 @@ import {
   calaboucosDe,
   bloqueioCalabouco,
   moedasPorVitoriaCalabouco,
+  ouroPorVitoriaCalabouco,
   chanceSegundaReliquiaCalabouco,
   pesosRaridadeRecompensaCalabouco,
   nivelCalaboucoDesbloqueado,
@@ -332,7 +333,7 @@ export function renderizarPainelCalaboucos(save, st) {
         }).join('')}</ul>` : `<p>${esc(bloqueioLocal || 'Desbloqueie este andar para ver os inimigos.')}</p>`}
       </section>
         <h5>Recompensas por vitória</h5>
-        <dl class="cal-dg-premios"><div><dt>Moedas de calabouço</dt><dd data-cal-moedas-vitoria>+${moedasPorVitoriaCalabouco(nvSel)}</dd></div><div><dt>Peças de relíquia</dt><dd>${textoPecas}</dd></div><div><dt>Mítica por peça · só na vitória jogada</dt><dd>${pct(CALABOUCOS_CFG.chanceMiticaVitoria)}</dd></div></dl>
+        <dl class="cal-dg-premios"><div><dt>Moedas de calabouço</dt><dd data-cal-moedas-vitoria>+${moedasPorVitoriaCalabouco(nvSel)}</dd></div><div><dt>Ouro</dt><dd data-cal-ouro-vitoria>+${ouroPorVitoriaCalabouco(save, nvSel)}</dd></div><div><dt>Peças de relíquia</dt><dd>${textoPecas}</dd></div><div><dt>Mítica por peça · só na vitória jogada</dt><dd>${pct(CALABOUCOS_CFG.chanceMiticaVitoria)}</dd></div></dl>
         <details class="cal-dg-chances"><summary>Elementos, conjuntos e chances por raridade</summary>
         <p>Os elementos têm a mesma chance entre: <strong>${esc(cal.elementos.map(nomeEl).join(', '))}</strong>.</p>
         <p>Conjuntos possíveis: <strong>${esc(cal.conjuntos.map(nomeConjunto).join(', '))}</strong>. As peças começam em <strong>+0</strong> e precisam de espaço na bolsa.</p>

@@ -520,6 +520,10 @@ export function donoPainelHabilidades(atual, aliados, ultimoAliado, manterAliado
     || aliados.find(u => u.hp > 0) || null;
 }
 
+// Um clique pendente da carta anterior não pode acionar o novo aliado.
+export const cartaPertenceAoAtor = (painel, ator) =>
+  Boolean(ator && (!painel || painel.dataset.dono === ator.id));
+
 // Política de interação independe da disposição visual escolhida no Lab.
 export function estadoPainelHabilidades(atual, aliados, ultimoAliado, { campanhaMini = false, auto = false } = {}) {
   const dono = donoPainelHabilidades(atual, aliados, ultimoAliado, campanhaMini);
@@ -1352,6 +1356,8 @@ export function criarTelaBatalha({ getSaveAtivo, aoReceberXpFuga } = {}) {
     const u = atorAtual(b, { pausarParaVisual: true });
     if (!u || b.antes?.length) { gravarHunt(); agendar(render() + 120); return; }
     if (u.lado !== 'a') return;
+    const painel = t.closest('.tb-hab');
+    if (!cartaPertenceAoAtor(painel, u)) { agendar(render() + 120); return; }
     if (hunt()) hunt().sessao.marca = Date.now();
     if (t.dataset.hab !== undefined) executar(b, { tipo: 'habilidade', idx: Number(t.dataset.hab), alvo: arena.alvo() || undefined }, rng);
     else if (t.dataset.acao) executar(b, { tipo: t.dataset.acao, alvo: arena.alvo() || undefined }, rng);

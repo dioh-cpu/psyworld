@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { estadoPainelHabilidades } from './regiao1-batalha-tela.js';
+import { cartaPertenceAoAtor, estadoPainelHabilidades } from './regiao1-batalha-tela.js';
 
 const a = (id, especie, hp = 30) => ({ id, especie, hp, lado: 'a' });
 const chefe = { id: 'i0', especie: 'Chefe do Vale', hp: 200, lado: 'i' };
@@ -31,4 +31,14 @@ test('Mini: controle de cartas é do aliado no turno manual; fora da Mini o retr
   assert.deepEqual(estadoPainelHabilidades(chefe, [sementil], sementil, { campanhaMini: false }), {
     dono: chefe, controlador: null, manual: false,
   });
+});
+
+
+test('N354: após trocar de aliado, um clique na carta anterior não é válido', () => {
+  const primeiro = a('a0', 'Sementil');
+  const segundo = a('a1', 'Gotalume');
+  const painelAnterior = { dataset: { dono: primeiro.id } };
+  assert.equal(cartaPertenceAoAtor(painelAnterior, primeiro), true);
+  assert.equal(cartaPertenceAoAtor(painelAnterior, segundo), false);
+  assert.equal(cartaPertenceAoAtor({ dataset: { dono: segundo.id } }, segundo), true);
 });
