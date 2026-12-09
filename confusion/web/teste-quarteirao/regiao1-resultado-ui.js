@@ -309,7 +309,8 @@ export function mostrarResultadoBatalha(op = {}) {
       tickets = Number(expDe(op.save).tickets) || 0;
     } catch { gratis = 0; tickets = 0; }
   }
-  const dicasHtml = venceu ? '' : `<div class="rb-sec rb-dicas" style="background:#160c24;border:1px solid #fde68a;border-radius:10px;padding:8px;color:#fff3e7;font-size:12px;line-height:1.4">
+  const saiuEndless = op.origem === 'endless-mini' && op.motivo === 'fuga';
+  const dicasHtml = venceu || saiuEndless ? '' : `<div class="rb-sec rb-dicas" style="background:#160c24;border:1px solid #fde68a;border-radius:10px;padding:8px;color:#fff3e7;font-size:12px;line-height:1.4">
       <div class="rb-sec-tit" style="color:#fde68a">💡 Como ficar mais forte</div>
       ${op.origem === 'campanha-mini' && op.dicaPrimeiraDerrota ? `<p data-rb-primeira-derrota style="margin:4px 0 8px">${esc(op.dicaPrimeiraDerrota)}</p>` : ''}
       ${tempoEsgotado ? '<div data-rb-tempo="1" style="color:#fff3e7"><b>⏱️ Tempo esgotado</b> — o limite de rodadas acabou antes de vencer. Traga mais dano ou um time mais forte.</div>' : ''}
@@ -346,9 +347,9 @@ export function mostrarResultadoBatalha(op = {}) {
         ${op.ocultarRecompensas ? '' : recompensasHtml}
       </div>
     </div>` : '';
-  el.innerHTML = `<div class="rb-card ${venceu ? '' : 'derrota'}" ${vitoriaMini ? 'role="dialog" aria-modal="true" aria-labelledby="rb-vitoria-titulo" tabindex="-1"' : ''}>
+  el.innerHTML = `<div class="rb-card ${venceu || saiuEndless ? '' : 'derrota'}" ${vitoriaMini ? 'role="dialog" aria-modal="true" aria-labelledby="rb-vitoria-titulo" tabindex="-1"' : ''}>
     ${vitoriaMini ? corpoMini : `<div class="rb-corpo">
-    <h3 style="margin:0;color:${venceu ? '#fde047' : '#fca5a5'}">${esc(op.titulo || (venceu ? '🏆 Vitória!' : '💀 Derrota'))}</h3>
+    <h3 style="margin:0;color:${venceu || saiuEndless ? '#fde047' : '#fca5a5'}">${esc(op.titulo || (venceu ? '🏆 Vitória!' : '💀 Derrota'))}</h3>
     ${op.subtitulo ? `<div style="font-size:12px;color:#93c5fd">${esc(op.subtitulo)}</div>` : ''}
     ${resumoTopoHtml}
     ${estrelasHtml}

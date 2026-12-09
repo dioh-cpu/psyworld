@@ -308,3 +308,29 @@ test('N342: despesa real de reforço, inclusive zero, sobrevive ao save e não m
   assert.deepEqual(rec.idle.reliquias.bolsa.map(x => x.ouroReforcoPago), [42, 0, undefined, undefined]);
   assert.deepEqual(rec.idle.reliquias.bolsa.map(ouroInvestidoReforcoReliquia), [42, 0, 500, 500]);
 });
+
+test('N284: save carregado com configurações ausentes ou inválidas recupera campos básicos utilizáveis', () => {
+  for (const config of [undefined, 'indisponível', []]) {
+    const s = criarEstadoInicial();
+    garantirEstadoIdle(s).config = config;
+    const cfg = garantirEstadoIdle(desserializarEstado(serializarEstado(s))).config;
+    assert.equal(cfg.idioma, 'pt');
+    assert.equal(cfg.hudEscala, 100);
+    assert.equal(cfg.fpsLimite, 60);
+    assert.equal(cfg.tutorialConcluido, false);
+  }
+});
+
+test('N295: flags só são ativadas por booleano verdadeiro, com preferências válidas mantidas', () => {
+  const s = criarEstadoInicial();
+  const idle = garantirEstadoIdle(s);
+  idle.config = { ...idle.config, idioma: 'en', hudEscala: 110, fpsLimite: 30, mostrarDano: false, hudClean: 'false', economiaEnergia: 'false', tutorialConcluido: true };
+  const cfg = garantirEstadoIdle(desserializarEstado(serializarEstado(s))).config;
+  assert.equal(cfg.hudClean, false);
+  assert.equal(cfg.economiaEnergia, false);
+  assert.equal(cfg.tutorialConcluido, true);
+  assert.equal(cfg.mostrarDano, false);
+  assert.equal(cfg.idioma, 'en');
+  assert.equal(cfg.hudEscala, 110);
+  assert.equal(cfg.fpsLimite, 30);
+});

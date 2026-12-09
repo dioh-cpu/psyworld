@@ -689,6 +689,20 @@ function sanitizarFab(src) {
 export function sanitizarIdleProgressao(idle) {
   if (!isObj(idle)) return {};
   const out = { ...idle };
+  if ('config' in idle || idle._pronto === true) {
+    const cfg = isObj(idle.config) ? idle.config : {};
+    const escala = Number(cfg.hudEscala);
+    out.config = {
+      ...cfg,
+      idioma: ['pt', 'en', 'es'].includes(cfg.idioma) ? cfg.idioma : 'pt',
+      hudClean: cfg.hudClean === true,
+      economiaEnergia: cfg.economiaEnergia === true,
+      tutorialConcluido: cfg.tutorialConcluido === true,
+      mostrarDano: typeof cfg.mostrarDano === 'boolean' ? cfg.mostrarDano : true,
+      hudEscala: Number.isFinite(escala) && escala >= 80 && escala <= 115 ? Math.round(escala) : 100,
+      fpsLimite: Number(cfg.fpsLimite) === 30 ? 30 : 60,
+    };
+  }
   for (const k of ['energia', 'essencias', 'campanhaMini', 'reliquias', 'missoes', 'missoesRotacao', 'armasUnicas', 'torres', 'calaboucos', 'domadores']) {
     if (k in out && !isObj(out[k])) delete out[k];
   }

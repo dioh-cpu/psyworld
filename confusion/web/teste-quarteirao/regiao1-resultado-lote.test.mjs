@@ -149,3 +149,9 @@ test('N240: resultado de Calabouço rotula moeda legada sem confundir com ouro',
   assert.match(innerHTML, /Moedas de Calabouço ×7/);
   assert.doesNotMatch(innerHTML, /Moedas ×7/);
 });
+
+test('N273: encerrar uma Endless voluntariamente não usa cartões de derrota', () => {
+  const out = (motivo) => mostrarResultadoBatalha({ venceu: false, motivo, origem: 'endless-mini', titulo: 'Endless Zone · tentativa encerrada' }).innerHTML;
+  assert.doesNotMatch(out('fuga'), /rb-dicas|rb-card derrota/);
+  assert.match(out('derrota'), /rb-card derrota/);
+});

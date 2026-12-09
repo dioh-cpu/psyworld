@@ -3,6 +3,9 @@ import { capturarXpDaBatalha, medirXpDaBatalha } from './regiao1-resultado-xp.js
 // Interface de Torres Elementais, Únicas, Sazonais, de Estrelas e Fusão.
 import {
   TORRES_CFG,
+  ESSENCIAS_PARES,
+  docesGraduaisAndar,
+  xpAndarTorre,
   TORRES_ELEMENTAIS_CATALOGO,
   TORRES_ELEMENTAIS_POR_ID,
   TORRES_UNICAS_CATALOGO,
@@ -58,6 +61,16 @@ function instalarCssTorres() {
 const botaoAutoFormar = (tipo, id, andar) => typeof regrasExpansao.autoFormarParaFase === 'function'
   ? `<button class="btn-sec" data-tor-auto-formar="${esc(tipo)}:${esc(id)}:${andar}" aria-label="Auto formar com melhores Oníricos para este andar">✨ Auto formar</button>` : '';
 
+const num = (n) => Number(n).toLocaleString('pt-BR');
+const textoEssencia = ({ par, tamanho, qtd }) =>
+  `${ESSENCIAS_PARES[par]?.nome || `Essência ${par}`} ${tamanho === 'media' ? 'média' : tamanho} ×${qtd}`;
+const chipsPremios = (premios) => premios.map((texto) => `<span class="tag">${esc(texto)}</span>`).join('');
+function premiosHalloweenPrimeiraVitoria(torre, andar) {
+  const premios = [`${docesGraduaisAndar(andar, torre.totalAndares)} doces de Halloween`];
+  if (andar % TORRES_CFG.marcoIntervalo === 0) premios.push(`${TORRES_CFG.marcoTicketsEvento} Tickets de Evento`);
+  return premios;
+}
+
 function renderizarFeriados(save) {
   const halloween = halloweenAtivo();
   const halloweenLiberada = halloween && halloweenCapitulo8Concluido(save);
@@ -86,7 +99,7 @@ function podeLutarUnica(save, torreId, andar) {
     && (podeFazerTorreUnicaHoje(save, torreId, andar) || saldoTicketTorre(save, torreId) > 0);
 }
 
-export function renderizarPainelTorres(save, aba, st) {
+export function renderizarPainelTorres(save, aba, st, { agora = new Date() } = {}) {
   instalarCssTorres();
   if (aba === 2) return renderTorreEstrelas(save, st);
   if (aba === 3) return renderFusao(save, st);
@@ -153,6 +166,17 @@ export function renderizarPainelTorres(save, aba, st) {
     }
 
     const p1 = andarDef.recompensaPrimeiraVitoria;
+    const halloween = halloweenAtivo(agora);
+    const xpBase = xpAndarTorre(andarSel);
+    const premiosAndar = [
+      `${num(pago ? 100 : p1.ouro)} ouro`,
+      `${pago ? Math.round(xpBase * 0.5) : xpBase} XP de formação`,
+      ...(!pago ? [`${p1.diamantes} diamantes`, textoEssencia(p1.essencia)] : []),
+      ...(!pago && halloween ? premiosHalloweenPrimeiraVitoria(torre, andarSel) : []),
+      ...(andarSel % 10 === 0 ? ['1 Fragmento de Sonho do chefe (garantido)'] : []),
+      ...(andarDef.inimigos?.length ? ['Fragmento de Sonho: 1% por inimigo'] : []),
+      ...(halloween && andarDef.inimigos?.length ? ['Chance de doces de Halloween por inimigo'] : []),
+    ];
     const tickets = saldoTicketTorre(save, torre.id);
     const diamantes = Number(save?.recompensas?.diamantes) || 0;
     const elsBadges = torre.elementos.map((e) => `<span class="tag" style="display:inline-flex;align-items:center;gap:4px;background:rgba(12,8,24,.82);color:#fff3e7;border-color:rgba(243,194,122,.45)"><img src="${icoEl(e)}" alt="" style="width:14px;height:14px;object-fit:contain" onerror="this.style.display='none'">${esc(NOME_ELEMENTO[e] || e)}</span>`).join('');
@@ -177,9 +201,8 @@ export function renderizarPainelTorres(save, aba, st) {
             <div style="width:${pct}%;height:100%;background:linear-gradient(90deg,#d97706,#fde047)"></div>
           </div>
           <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;font-size:11.5px">
-            ${pago
-              ? '<span class="tag" style="background:rgba(20,83,45,.75);color:#bbf7d0;border-color:#4ade80">✓ 1ª vitória coletada · Repetição: 🪙 100 ouro</span>'
-              : `<span class="tag" style="background:rgba(120,53,15,.72);color:#fef08a;border-color:#fde047">🏆 1ª vitória: 💎 ${p1.diamantes} · 🪙 ${p1.ouro} · 💠 Essência ${esc(p1.essencia.tamanho)} ×${p1.essencia.qtd}</span>`}
+            <b data-tor-premios-elemental>${pago ? 'Recompensas da repetição' : 'Recompensas da 1ª vitória'}</b>
+            ${chipsPremios(premiosAndar)}
           </div>
         </div>
         <div class="torre-acoes" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
@@ -237,8 +260,20 @@ export function renderizarPainelTorres(save, aba, st) {
   const fragLista = Object.entries(armas.fragmentos || {}).filter(([, q]) => q > 0).slice(0, 8)
     .map(([k, q]) => `<span class="tag">${esc(k)}: ${q}</span>`).join(' ');
 
-  const rp = torre.recompensaPropria;
-  const rpTxt = rp ? ` · Recompensa própria: ${esc(rp.nome)} (+${rp.ouroBase || 0} 🪙)` : '';
+  const rp = torre.recompensaPropria || { nome: 'Pó Único', ouroBase: 400 };
+  const primeiraUnica = !t.unicas[torre.id]?.pagas?.[String(andarSel)];
+  const diamantesAndar = (rp.diamantes || 0) + (primeiraUnica ? TORRES_CFG.diamantesPorAndar : 0);
+  const premiosUnica = [
+    `${num((rp.ouroBase || 400) + andarSel * 35)} ouro`,
+    `${xpAndarTorre(andarSel)} XP de formação`,
+    `1× ${rp.nome}`,
+    '1 Fragmento de Arma Única ou 1 Pó Único se a linhagem sorteada não estiver na coleção',
+    ...(rp.essenciaPar ? [textoEssencia({ par: rp.essenciaPar, tamanho: andarSel <= 30 ? 'menor' : andarSel <= 70 ? 'media' : 'maior', qtd: 1 })] : []),
+    ...(rp.moedasCalabouco ? [`${rp.moedasCalabouco} moedas de calabouço`] : []),
+    ...(diamantesAndar ? [`${diamantesAndar} diamantes`] : []),
+    ...(rp.escolhaACadaAndares && andarSel % rp.escolhaACadaAndares === 0 ? ['1 Escolha Livre de Fragmento'] : []),
+    ...(primeiraUnica && halloweenAtivo(agora) ? premiosHalloweenPrimeiraVitoria(torre, andarSel) : []),
+  ];
 
   return `${subAbasHtml}<div class="bl torres-unicas-lista">
     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">
@@ -255,7 +290,8 @@ export function renderizarPainelTorres(save, aba, st) {
         <div style="width:100%;max-width:340px;height:7px;border-radius:999px;background:rgba(0,0,0,.55);border:1px solid rgba(243,194,122,.35);overflow:hidden;margin:6px 0">
           <div style="width:${pct}%;height:100%;background:linear-gradient(90deg,#c084fc,#fde047)"></div>
         </div>
-        <div style="font-size:11.5px;color:#fef08a;margin-top:4px;text-shadow:0 1px 2px rgba(0,0,0,.85)">Nível ${andarDef.nivel} · Prêmio: 1 Fragmento de Arma Única (ou 1 Pó Único se ainda não possui a linhagem)${rpTxt}</div>
+        <div style="font-size:11.5px;color:#fef08a;margin-top:4px;text-shadow:0 1px 2px rgba(0,0,0,.85)">Nível ${andarDef.nivel}</div>
+        <div data-tor-premios-unica style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;font-size:11.5px"><b>${primeiraUnica ? 'Recompensas da 1ª vitória' : 'Recompensas da repetição'}</b> ${chipsPremios(premiosUnica)}</div>
       </div>
       ${botaoAutoFormar('un', torre.id, andarSel)}
         <button class="btn-pri" data-tor-lutar-un="${esc(torre.id)}:${andarSel}" ${desbl && (podeHoje || tickets > 0) && gateVagas.ok ? '' : 'disabled'}>${!desbl ? '🔒 Bloqueado' : podeHoje ? `⚔️ Lutar Andar ${andarSel}` : tickets > 0 ? `⚔️ Repetir · 1 Ticket (saldo: ${tickets})` : '✓ Feito hoje · Sem Tickets'}</button>

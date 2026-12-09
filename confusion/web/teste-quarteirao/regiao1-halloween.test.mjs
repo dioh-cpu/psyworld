@@ -4,7 +4,7 @@ import * as P from './regiao1-progressao.js';
 import * as M from './regiao1-estrategia-regras.js';
 import { BANNER_HW, LINHAGENS_HW, EDICAO } from './regiao1-halloween-dados.js';
 import { xpDoNivel } from '../core.js';
-import { proximoAndarAutomatico } from './regiao1-halloween.js';
+import { proximoAndarAutomatico, medirLiquidacaoPasseHalloween } from './regiao1-halloween.js';
 const novo = () => ({ quests: {}, recompensas: { gold: 0, diamantes: 5000 }, idle: { campanhaMini: { capitulosConcluidos: { 8: true } }, equipe: [{ especie: 'Noctarn', nivel: 5, xp: 0 }], jogador: { xp: 0 } } });
 test('Torre de Halloween: vitória com avanço automático inicia o próximo andar imediatamente; derrota, pausa e andar 100 encerram a sequência', () => {
   assert.equal(proximoAndarAutomatico(true, true, 1), 2);
@@ -368,4 +368,17 @@ test('N451/N398: hwDe valida contador como objeto e a garantia de 150 volta a va
   const r = H.invocarHW(s, 1, () => 0.5);
   assert.equal(r.resultados[0].garantia, 150);
   assert.equal(r.resultados[0].tier, 5);
+});
+
+test('N230/N238: resumo da Torre mede o XP realmente pago pelo Passe e preserva os diamantes só da primeira vitória', () => {
+  const s = novo();
+  const agora = new Date('2026-11-24T12:00:00Z');
+  const manual = medirLiquidacaoPasseHalloween(s, () => H.vencerAndar(s, 1, 1, () => 0.9, agora), agora);
+  assert.ok(manual.xpPasse > 0);
+  assert.equal(manual.resultado.diamantes, 10);
+  H.hwDe(s).torre.tickets = 1;
+  const rapida = medirLiquidacaoPasseHalloween(s, () => H.batalhaRapidaHalloween(s, 1, 1, { rng: () => 0.9, agora }), agora);
+  assert.equal(rapida.resultado.ok, true, rapida.resultado.motivo);
+  assert.equal(rapida.resultado.premios.diamantes, 0);
+  assert.ok(rapida.xpPasse > 0);
 });

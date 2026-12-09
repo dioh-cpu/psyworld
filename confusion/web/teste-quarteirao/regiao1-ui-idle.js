@@ -642,7 +642,7 @@ export function criarControladorIdleUI(ctx) {
     };
 
     let ondasVencidas = 0;
-    const acumulado = { gold: 0, xp: 0, abates: 0, ovos: 0, doces: 0, patrulha: {} };
+    const acumulado = { gold: 0, xp: 0, xpPasse: 0, abates: 0, ovos: 0, doces: 0, patrulha: {} };
     const arenaUrl = `assets/confusion/interface/estrategia/reinos/${pad2Cap(capNum)}/arena-chefe.webp`;
     const arenaPanorama = caminhoPanoramaCapitulo(capNum);
 
@@ -670,6 +670,8 @@ export function criarControladorIdleUI(ctx) {
             const r = resolverAbateAuto(save, { especie, nivel, elemento }, Math.random, Date.now());
             acumulado.gold += r.gold || 0;
             acumulado.xp += r.xp || 0;
+            acumulado.xpPasse += r.xpPasse || 0;
+            acumulado.doces += r.doces || 0;
             acumulado.abates += 1;
             if (r.ovoDrop) acumulado.ovos += 1;
             // N46: fibra/cristal da patrulha creditados no abate.
@@ -715,6 +717,8 @@ export function criarControladorIdleUI(ctx) {
             premios: {
               ouro: acumulado.gold,
               xpDomador: acumulado.xp,
+              xpPasse: acumulado.xpPasse,
+              doces: acumulado.doces,
               ...(acumulado.ovos ? { ovos: acumulado.ovos } : {}),
               ...(Object.keys(acumulado.patrulha).length ? { materiais: acumulado.patrulha } : {}),
             },

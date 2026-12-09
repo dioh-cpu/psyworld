@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { CAMPANHA_PRINCIPAL_ATIVA, modalCampanhaAtivo, destinoCampanhaAtivo } from './regiao1-acesso-campanha.js';
 
 // N195 — o portão de modais legados bloqueia o Teleporte e o Diário no jogo vivo.
@@ -33,4 +34,11 @@ test('N195: destinos legados seguem bloqueados (regressão)', () => {
   assert.equal(destinoCampanhaAtivo('regioes'), false);
   assert.equal(destinoCampanhaAtivo('reinos'), false);
   assert.equal(destinoCampanhaAtivo('missoes'), true);
+});
+
+test('Lab oculta cenário e HUD legados no primeiro HTML, antes dos módulos', () => {
+  const html = readFileSync(new URL('./regiao1.html', import.meta.url), 'utf8');
+  assert.match(html, /<body\b[^>]*class="[^"]*cw-campanha-legada-desativada/);
+  assert.match(html, /body\.cw-campanha-legada-desativada :is\(#cena,#hud,[^)]+\) \{ display: none !important; \}/);
+  assert.doesNotMatch(html, /id="quest-banner"|Pegadas que não são minhas/);
 });

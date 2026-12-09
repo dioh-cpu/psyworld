@@ -33,7 +33,7 @@
   }
   * { box-sizing: border-box; }
   html, body { margin: 0; height: 100%; background: var(--bg); overflow: hidden; font-family: system-ui, -apple-system, sans-serif; color: var(--txt); }
-  body.cw-campanha-legada-desativada :is(#cena,#hud,#quest-banner,#barra-buffs,#aviso-saida,#setas-saidas,#cortina-transicao,#joy,#hud-rodape,#exp-fechar) { display: none !important; }
+  body.cw-campanha-legada-desativada :is(#cena,#hud,#barra-buffs,#aviso-saida,#setas-saidas,#cortina-transicao,#joy,#hud-rodape,#exp-fechar) { display: none !important; }
   body.cw-campanha-legada-desativada #modal-exp:not([data-tela="descanso"]) #exp-fechar { display: revert !important; }
   canvas#cena { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
 
@@ -94,19 +94,6 @@
     padding: 4px 6px; font: 600 11px system-ui; cursor: pointer; max-width: 145px;
   }
 
-  /* Banner de Quest (Auto-Rota) + Buffs laterais */
-  #quest-banner {
-    position: fixed; left: 8px; top: 76px; z-index: 8; pointer-events: auto; cursor: pointer;
-    background: rgba(9, 18, 36, .88); border: 1.5px solid rgba(250, 204, 21, .55); border-left: 4px solid var(--gold);
-    border-radius: 6px; padding: 6px 10px; font-size: 11px; max-width: 285px; line-height: 1.3;
-    box-shadow: 0 3px 12px rgba(0,0,0,.5);
-  }
-  #quest-banner.autorota { border-color: var(--cyan); border-left-color: var(--cyan); }
-  #quest-banner .qb-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
-  #quest-banner b { color: var(--gold); font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  #qb-sub { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 262px; opacity: .92; }
-  #qb-auto { background: rgba(56, 189, 248, .18); border: 1px solid var(--cyan); color: #bae6fd; border-radius: 5px; padding: 2px 6px; font: 700 10px system-ui; white-space: nowrap; flex-shrink: 0; }
-  #quest-banner.autorota #qb-auto { background: #0284c7; color: #fff; }
 
   #barra-buffs {
     position: fixed; left: 8px; top: 134px; z-index: 7;
@@ -133,7 +120,6 @@
   .ml-ln { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
   /* HUD Clean oculta painéis secundários */
-  body.hud-clean #quest-banner,
   body.hud-clean #barra-buffs,
   body.hud-clean #minilog-box,
   body.hud-clean #zoom-ctrl,
@@ -396,7 +382,7 @@
     .reputacao-marcos small { display: block; font-size: .7em; }
     .mv1-ico { width: 15px; height: 15px; object-fit: contain; vertical-align: -2px; }
 </style>
-<link rel="stylesheet" href="./regiao1-interface.css?v=lab-nomes-arena-20261204">
+<link rel="stylesheet" href="./regiao1-interface.css?v=entrada-lab-20261209-5">
 <link rel="stylesheet" href="./regiao1-batalha-hud.css">
 <link rel="stylesheet" href="./regiao1-configuracoes.css">
 <link rel="stylesheet" href="./regiao1-missoes-estilo.css">
@@ -405,7 +391,7 @@
 <link rel="stylesheet" href="./regiao1-mochila-arte.css">
 <link rel="stylesheet" href="./regiao1-passe-trilha.css">
 </head>
-<body>
+<body class="cw-campanha-legada-desativada">
 <button id="btn-tela-cheia-global" type="button" aria-label="Entrar em tela cheia" aria-pressed="false" title="Entrar em tela cheia">⛶</button>
 <div id="estado-tela-cheia" role="status" hidden></div>
 <div id="aviso-girar">
@@ -460,10 +446,6 @@
   </div>
 </div>
 
-<div id="quest-banner" title="Clique para iniciar ou parar Auto-Rota automática de missões">
-  <div class="qb-head"><b id="qb-titulo">Pegadas que não são minhas</b><span id="qb-auto">🧭 Auto-Rota</span></div>
-  <span id="qb-sub">C0 · Explore o píer e o bote</span>
-</div>
 <div id="barra-buffs"></div>
 
 <div id="aviso-saida" role="status"></div>
@@ -861,7 +843,7 @@
     if (jogoIniciado || emRetratoMobile()) return;
     jogoIniciado = true;
     try {
-      await carregarModulo('./regiao1.js?v=correcoes-lab-20261206');
+      await carregarModulo('./regiao1.js?v=entrada-lab-20261209-5');
       await carregarModulo('./regiao1-tela-cheia.js');
     } catch (erro) {
       jogoIniciado = false;

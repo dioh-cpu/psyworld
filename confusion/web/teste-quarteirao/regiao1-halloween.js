@@ -1,3 +1,4 @@
+import { passeDe } from './regiao1-passe-regras.js';
 import { renderInimigosTorre } from './regiao1-torre-encontros.js';
 import { marcaElementos } from './regiao1-icone-elemento.js';
 import { abrirCompraTicketsBanner } from './regiao1-compra-tickets-banner-ui.js';
@@ -27,6 +28,13 @@ const htmlEstrelas = (n) => {
   const f = faixaEstrela(n);
   return `<span class="hw-est ${f.arcoIris ? 'arco' : ''}" style="--cor-est:${f.cor}">${'★'.repeat(f.nivelNaFaixa)}${'☆'.repeat(6 - f.nivelNaFaixa)} <b>${f.estrelas}★</b> (${esc(f.nome)})</span>`;
 };
+
+// Só mede o XP efetivamente creditado pela regra existente, incluindo o teto do Passe.
+export function medirLiquidacaoPasseHalloween(save, liquidar, agora) {
+  const antes = passeDe(save, agora)?.xp || 0;
+  const resultado = liquidar();
+  return { resultado, xpPasse: Math.max(0, (passeDe(save, agora)?.xp || 0) - antes) };
+}
 
 export function proximoAndarAutomatico(venceu, autoAvancar, andar) {
   return venceu && autoAvancar && andar < TORRE.totalAndares ? andar + 1 : null;
@@ -380,11 +388,12 @@ export function iniciarHalloween({ getSave, salvar, mostrarToast, abrirModal, fe
         if (!venceu) { emTorre = null; mostrarToast(`Derrota no andar ${n}. Fortaleça a equipe e tente de novo.`, 3200); salvar(); abrir(2); return; }
         // Só a vitória concede XP à equipe em campo (N91: com o buff de XP ativo).
         const xp = H.xpTorreComBuff(save(), a.nivel); for (const { m } of membrosFormacao(save().idle)) aplicarXp(m, xp);
-        const r = H.vencerAndar(save(), d, n);
+        const atual = save(), agora = new Date();
+        const { resultado: r, xpPasse } = medirLiquidacaoPasseHalloween(atual, () => H.vencerAndar(atual, d, n, Math.random, agora), agora);
         let doces = 0; for (let k = 0; k < a.inimigos.length; k++) doces += H.talvezDoce(save(), 'abate');
         if (r.ok) premiarOvosBrilhantesDaVitoria(save(), resumo, r, { batalhaId });
         salvar();
-        const msg = [`Andar ${n} vencido!`, r.tickets ? `+${r.tickets} 🎫` : '', r.doce + doces ? `+${r.doce + doces} 🍬` : '', r.pocao ? `+1 ${POCOES[r.pocao].nome}` : '', r.liberou ? `Dificuldade ${r.liberou} liberada!` : '', ...(r.ovosBrilhantes || []).map(especie => `Ovo Shiny de ${especie}`)].filter(Boolean).join(' · ');
+        const msg = [`Andar ${n} vencido!`, r.tickets ? `+${r.tickets} 🎫` : '', r.diamantes ? `+${r.diamantes} diamantes` : '', xpPasse ? `+${xpPasse} XP do Passe` : '', r.doce + doces ? `+${r.doce + doces} 🍬` : '', r.pocao ? `+1 ${POCOES[r.pocao].nome}` : '', r.liberou ? `Dificuldade ${r.liberou} liberada!` : '', ...(r.ovosBrilhantes || []).map(especie => `Ovo Shiny de ${especie}`)].filter(Boolean).join(' · ');
         mostrarToast(msg, 3800);
         const proximo = proximoAndarAutomatico(venceu, autoAvancar, n);
         if (proximo) lutar(d, proximo, Boolean(mini)); else { emTorre = null; abrir(2); }
@@ -437,7 +446,9 @@ export function iniciarHalloween({ getSave, salvar, mostrarToast, abrirModal, fe
     if (d.hwRapida) {
       if (batalhaBloqueando?.() || emTorre) { mostrarToast('Já existe uma batalha em andamento.'); return; }
       const andarRapido = Number(modal.querySelector('[data-hw-andar-rapido]')?.value);
-      const r = H.batalhaRapidaHalloween(save(), dif, andarRapido, { acaoId: d.hwRapida });
+      const atual = save(), agora = new Date();
+      const { resultado: r, xpPasse } = medirLiquidacaoPasseHalloween(atual,
+        () => H.batalhaRapidaHalloween(atual, dif, andarRapido, { agora, acaoId: d.hwRapida }), agora);
       if (!r.ok) { mostrarToast(r.motivo); return; }
       escolhaRapida[dif] = andarRapido;
       salvar();
@@ -447,7 +458,7 @@ export function iniciarHalloween({ getSave, salvar, mostrarToast, abrirModal, fe
         titulo: `⚡ Torre de Halloween · Andar ${andarRapido}`,
         subtitulo: 'Batalha Rápida concluída · 1 ticket usado',
         venceu: true, rapida: true, save: save(), premios: {
-          doces: r.premios.doce, xpFormacao: r.premios.xpFormacao,
+          doces: r.premios.doce, xpFormacao: r.premios.xpFormacao, xpPasse,
           pocoes: r.premios.pocao ? { [r.premios.pocao]: 1 } : {},
         },
         rotuloVoltar: 'Voltar à Torre de Halloween',
