@@ -1,3 +1,4 @@
+import { ESSENCIAS_PARES } from './regiao1-regras-sonho.js';
 import { CSS_BAU_MINI, itensDoBau, mostrarBauMini, somarItensDoBau } from './regiao1-bau-mini-ui.js';
 import { capturarXpDaBatalha, medirXpDaBatalha } from './regiao1-resultado-xp.js';
 import { setaTutorial } from './regiao1-tutoriais-modos.js';
@@ -128,7 +129,12 @@ function textoPremioMarco(pr) {
   if (pr.pocao_xp_p) p.push(`🧪 XP P ×${pr.pocao_xp_p}`);
   if (pr.pocao_xp_m) p.push(`🧪 XP M ×${pr.pocao_xp_m}`);
   if (pr.pocao_xp_g) p.push(`🧪 XP G ×${pr.pocao_xp_g}`);
-  if (pr.essencia) p.push(`💠 Essência ×${pr.essencia.qtd}`);
+  if (pr.essencia) {
+    const { par, tamanho, qtd } = pr.essencia;
+    const nome = ESSENCIAS_PARES[par]?.nome || 'Essência';
+    const rotuloTamanho = { menor: 'menor', media: 'média', maior: 'maior' }[tamanho];
+    p.push(`💠 ${nome}${rotuloTamanho ? ` ${rotuloTamanho}` : ''} ×${qtd}`);
+  }
   if (pr.moedasCalabouco) p.push(`Moedas de Calabouço ×${pr.moedasCalabouco}`);
   if (pr.reliquia) p.push(`🏺 Relíquia ${pr.reliquia.raridade || ''}`);
   if (pr.fragmentoEscolha) p.push(`⚔️ Escolha Arma Única ×${pr.fragmentoEscolha}`);

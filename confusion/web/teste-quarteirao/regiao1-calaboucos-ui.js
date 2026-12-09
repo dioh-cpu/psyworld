@@ -523,8 +523,9 @@ let ctxRepeticao = null;
 function pintarRepeticaoAntes() {
   const doc = globalThis.document;
   if (!doc) return;
+  const save = repeticaoCal.ativa?.save;
   for (const botao of doc.querySelectorAll('[data-cal-repetir-antes]')) {
-    const ativo = Boolean(ctxRepeticao && repeticaoCal.preparada(botao.dataset.calRepetirAntes, ctxRepeticao.save));
+    const ativo = Boolean(save && repeticaoCal.preparada(botao.dataset.calRepetirAntes, save));
     botao.setAttribute('aria-pressed', String(ativo));
     botao.textContent = textoRepeticaoAntes(ativo);
   }

@@ -215,3 +215,27 @@ test('N180: fugir da Revanche não exibe derrota e não paga XP do Passe', async
   assert.deepEqual(fontes, ['derrota','batalhaChefe']);
   assert.deepEqual(vitorias, [false,false,true]);
 });
+
+test('resultado compacto de derrota segura o foco e Esc aciona Voltar em vez do menu abaixo', () => {
+  const doc = globalThis.document;
+  const eventos = {};
+  let focou = false, escapou = false, voltou = 0;
+  const card = { focus() { focou = true; } };
+  const voltar = { dataset: { rbVoltar: '1' }, click() { eventos.click({ target: { closest: () => voltar } }); } };
+  globalThis.document = { ...doc, createElement: () => ({
+    dataset: {}, addEventListener: (nome, fn) => { eventos[nome] = fn; },
+    querySelector: s => s === '.rb-card' ? card : s === '[data-rb-voltar]' ? voltar : null,
+    querySelectorAll: () => [],
+  }) };
+  try {
+    const el = mostrarResultadoBatalha({ origem: 'campanha-mini', venceu: false, onVoltar: () => { voltou++; } });
+    assert.match(el.innerHTML, /role="dialog" aria-modal="true" aria-labelledby="rb-vitoria-titulo"/);
+    assert.match(el.innerHTML, /<h3 id="rb-vitoria-titulo"/);
+    assert.equal(focou, true);
+    eventos.keydown({ key: 'Escape', preventDefault() {}, stopPropagation() { escapou = true; } });
+    assert.equal(escapou, true);
+    assert.equal(voltou, 1);
+  } finally {
+    globalThis.document = doc;
+  }
+});

@@ -1341,7 +1341,7 @@ export function criarTelaBatalha({ getSaveAtivo, aoReceberXpFuga } = {}) {
     try { f?.(venceu, frac, eraMinimizada, resumo); }
     finally { if (xpFuga && saveDaLuta === getSaveAtivo?.()) aoReceberXpFuga?.(xpFuga); }
   }
-  function encerrarSilencioso() { clearTimeout(timer); el.style.display = 'none'; el._observarFaixasArena?.disconnect(); el.innerHTML = ''; liberarVideosBatalha(); b = null; }
+  function encerrarSilencioso() { clearTimeout(timer); minimizada = false; ind.style.display = 'none'; el.style.display = 'none'; el._observarFaixasArena?.disconnect(); el.innerHTML = ''; liberarVideosBatalha(); b = null; }
   el.addEventListener('click', (e) => {
     const t = e.target.closest('button'); if (!t || !b) return;
     if (t.dataset.min) { minimizar(); return; }

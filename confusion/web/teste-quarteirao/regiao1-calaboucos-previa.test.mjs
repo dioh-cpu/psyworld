@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { criarEstadoInicial } from './regiao1-estado.js';
 import { calaboucosDe, CALABOUCOS_CATALOGO, CALABOUCOS_POR_ID } from './regiao1-calaboucos-regras.js';
 import { formaDoEncontro } from './regiao1-batalha-tela.js';
-import { enquadramentoRetratoCalabouco, previaInimigosCalabouco, renderizarPainelCalaboucos, tratarCliqueCalaboucos } from './regiao1-calaboucos-ui.js';
+import { enquadramentoRetratoCalabouco, previaInimigosCalabouco, renderizarPainelCalaboucos, repeticaoCal, tratarCliqueCalaboucos } from './regiao1-calaboucos-ui.js';
 
 test('Forja Rubra andar 3: a prévia conserva nome, nível, elemento e arte reais do combate', () => {
   const dados = CALABOUCOS_POR_ID['forja-rubra'].niveis[2];
@@ -146,4 +146,38 @@ test('Calabouços: limpar filtro ou tocar no local atual preserva o andar seleci
   assert.equal(st.calId, 'forja-rubra');
   assert.equal(st.nivel, 1);
   assert.match(renderizarPainelCalaboucos(save, st), /data-cal-nv="1" aria-pressed="true"/);
+});
+
+test('Calabouços: mostra imediatamente a repetição preparada antes da primeira luta da sessão', () => {
+  const save = criarEstadoInicial();
+  const st = { calId: 'gruta-mares', nivel: 1, elementoFiltro: 'todos' };
+  calaboucosDe(save).maiorNivel[st.calId] = 1;
+  const chave = `${st.calId}:${st.nivel}`;
+  assert.match(renderizarPainelCalaboucos(save, st), /data-cal-repetir-antes="gruta-mares:1"[^>]+aria-pressed="false"/);
+  const botao = {
+    dataset: { calRepetirAntes: chave },
+    setAttribute(k, v) { this[k] = v; },
+  };
+  const docAnterior = globalThis.document;
+  globalThis.document = {
+    querySelector: () => null,
+    getElementById: () => null,
+    querySelectorAll: (s) => s === '[data-cal-repetir-antes]' ? [botao] : [],
+  };
+  try {
+    repeticaoCal.parar();
+    const ctx = { save, st };
+    assert.equal(tratarCliqueCalaboucos({ calRepetirAntes: chave }, ctx), true);
+    assert.equal(repeticaoCal.preparada(chave, save), true);
+    assert.equal(botao['aria-pressed'], 'true');
+    assert.match(botao.textContent, /Ligada$/);
+    assert.equal(tratarCliqueCalaboucos({ calRepetirAntes: chave }, ctx), true);
+    assert.equal(repeticaoCal.preparada(chave, save), false);
+    assert.equal(botao['aria-pressed'], 'false');
+    assert.match(botao.textContent, /Desligada$/);
+  } finally {
+    repeticaoCal.parar();
+    if (docAnterior === undefined) delete globalThis.document;
+    else globalThis.document = docAnterior;
+  }
 });

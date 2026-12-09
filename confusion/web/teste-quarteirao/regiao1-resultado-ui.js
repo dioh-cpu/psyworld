@@ -352,9 +352,9 @@ export function mostrarResultadoBatalha(op = {}) {
         ${op.ocultarRecompensas ? '' : recompensasHtml}
       </div>
     </div>` : '';
-  el.innerHTML = `<div class="rb-card ${venceu || saiuEndless ? '' : 'derrota'}" ${vitoriaMini ? 'role="dialog" aria-modal="true" aria-labelledby="rb-vitoria-titulo" tabindex="-1"' : ''}>
+  el.innerHTML = `<div class="rb-card ${venceu || saiuEndless ? '' : 'derrota'}" role="dialog" aria-modal="true" aria-labelledby="rb-vitoria-titulo" tabindex="-1">
     ${vitoriaMini ? corpoMini : `<div class="rb-corpo">
-    <h3 style="margin:0;color:${venceu || saiuEndless ? '#fde047' : '#fca5a5'}">${esc(op.titulo || (venceu ? '🏆 Vitória!' : '💀 Derrota'))}</h3>
+    <h3 id="rb-vitoria-titulo" style="margin:0;color:${venceu || saiuEndless ? '#fde047' : '#fca5a5'}">${esc(op.titulo || (venceu ? '🏆 Vitória!' : '💀 Derrota'))}</h3>
     ${op.subtitulo ? `<div style="font-size:12px;color:#93c5fd">${esc(op.subtitulo)}</div>` : ''}
     ${resumoTopoHtml}
     ${estrelasHtml}
@@ -466,23 +466,21 @@ export function mostrarResultadoBatalha(op = {}) {
   };
   op.aoPrepararSuspensaoAutoProxima?.(suspenderAuto);
   document.body.appendChild(el);
-  if (vitoriaMini) {
-    const card = el.querySelector('.rb-card');
-    card.focus({ preventScroll: true });
-    el.addEventListener('keydown', (event) => {
-      if (event.key === 'Escape') {
+  const card = el.querySelector?.('.rb-card');
+  card?.focus?.({ preventScroll: true });
+  el.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      event.stopPropagation();
+      el.querySelector('[data-rb-voltar]')?.click();
+    } else if (event.key === 'Tab') {
+      const botoes = [...el.querySelectorAll('button:not(:disabled)')].filter((b) => b.getClientRects().length);
+      const atual = botoes.indexOf(document.activeElement);
+      if (botoes.length && (atual < 0 || (event.shiftKey ? atual === 0 : atual === botoes.length - 1))) {
         event.preventDefault();
-        event.stopPropagation();
-        el.querySelector('[data-rb-voltar]')?.click();
-      } else if (event.key === 'Tab') {
-        const botoes = [...el.querySelectorAll('button:not(:disabled)')].filter((b) => b.getClientRects().length);
-        const atual = botoes.indexOf(document.activeElement);
-        if (botoes.length && (atual < 0 || (event.shiftKey ? atual === 0 : atual === botoes.length - 1))) {
-          event.preventDefault();
-          (event.shiftKey ? botoes.at(-1) : botoes[0]).focus();
-        }
+        (event.shiftKey ? botoes.at(-1) : botoes[0]).focus();
       }
-    });
-  }
+    }
+  });
   return el;
 }
