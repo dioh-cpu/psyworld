@@ -77,7 +77,8 @@ import { arteDoIndividuo } from './regiao1-halloween-dados.js';
 import { prepararEquipeDaMini } from './regiao1-campanha-mini-equipe.js';
 import { mostrarResultadoBatalha } from './regiao1-resultado-ui.js';
 import { capturarXpDaBatalha, medirXpDaBatalha } from './regiao1-resultado-xp.js';
-import { fragmentosSonhoDe, ONDE_CONSEGUIR_FRAGMENTOS } from './regiao1-regras-sonho.js';
+import { fragmentosSonhoDe } from './regiao1-regras-sonho.js';
+import { guiaFragmentoMochila } from './regiao1-mochila-fragmentos-guia.js';
 import { NOME_ELEMENTO } from '../core.js';
 import { CHEFES_REVANCHE_CATALOGO, saldoFragmentosChefe } from './regiao1-revanche-regras.js';
 import { revelarOvo, mostrarRecompensas } from './regiao1-revelacao.js';
@@ -912,8 +913,14 @@ export function criarControladorIdleUI(ctx) {
     const dados = alvo.hasAttribute('data-fazenda-designar')
       ? { ...alvo.dataset, fazendaUid: alvo.closest('[data-fazenda-posto]')?.querySelector('[data-fazenda-trabalhador]')?.value }
       : alvo.dataset;
+    const escolhas = new Map([...painel.querySelectorAll('[data-fazenda-trabalhador]')].map(select => [select.id, select.value]));
     window.regiaoExp?.acaoMiniFazenda?.(dados, () => {
       painel.innerHTML = window.regiaoExp.renderMiniFazenda();
+      for (const select of painel.querySelectorAll('[data-fazenda-trabalhador]')) {
+        if (select.closest('[data-fazenda-local]')?.dataset.fazendaLocal === dados.fazendaDesignar) continue;
+        const escolha = escolhas.get(select.id);
+        if ([...select.options].some(o => !o.disabled && o.value === escolha)) select.value = escolha;
+      }
       const atributo = alvo.hasAttribute('data-coletar') ? 'data-coletar' : alvo.hasAttribute('data-melhorar') ? 'data-melhorar' : alvo.hasAttribute('data-fazenda-designar') ? 'data-fazenda-designar' : null;
       const correspondente = atributo && [...painel.querySelectorAll(`button[${atributo}]`)]
         .find((b) => b.getAttribute(atributo) === alvo.getAttribute(atributo));
@@ -1430,12 +1437,8 @@ export function criarControladorIdleUI(ctx) {
       const totalSonho = Object.values(fragsSonho).reduce((a, b) => a + (Number(b) || 0), 0);
       const sonhoHtml = Object.entries(fragsSonho).map(([el, qtd]) => {
         const ic = apresentacaoElemento(el).icone;
-        const fontes = ONDE_CONSEGUIR_FRAGMENTOS[el]?.fontes || [];
-        const ondeTxt = fontes.length
-          ? ` Onde conseguir: ${fontes.map((f) => `${f.modo} (${f.local})`).join(' · ')}.`
-          : '';
-        const descCompleta = `Evolui Oníricos do elemento ${NOME_ELEMENTO[el] || el} na Ficha: 10 (Base→2ª forma) e 30 (2ª→3ª forma).${ondeTxt}`;
-        return `<button type="button" class="mv1-slot" title="${descCompleta.replace(/"/g, '&quot;')}" data-item-nome="Fragmento de Sonho (${NOME_ELEMENTO[el] || el})" data-item-cat="Evolução" data-item-qtd="${qtd}" data-item-ic="${ic}" data-item-desc="${descCompleta.replace(/"/g, '&quot;')}">
+        const descCompleta = guiaFragmentoMochila(el);
+        return `<button type="button" class="mv1-slot" title="${escMochila(descCompleta)}" data-item-nome="Fragmento de Sonho (${NOME_ELEMENTO[el] || el})" data-item-cat="Evolução" data-item-qtd="${qtd}" data-item-ic="${ic}" data-item-desc="${escMochila(descCompleta)}">
           <img src="${ic}" alt="${el}" onerror="this.src='${MV1('ficha/sonho-neutro.png')}'">
           <b>${NOME_ELEMENTO[el] || el}</b>
           <span style="color:#d8b4fe">${qtd}</span>

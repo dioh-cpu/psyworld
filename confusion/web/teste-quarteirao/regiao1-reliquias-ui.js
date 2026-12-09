@@ -263,7 +263,7 @@ export function renderizarPainelReliquias(save, aba, st, { tutorialHtml = '', ar
       </div>`;
     }).join('');
     return tutorialHtml + `<div class="bl" style="margin-bottom:8px">
-      <div style="font-size:12px;color:#fff3e7;line-height:1.45"><b style="color:#fde68a">💠 Essências Elementais</b> são usadas para despertar e evoluir seus Oníricos. Cada par de elementos tem sua própria Torre Elemental.</div>
+      <div style="font-size:12px;color:#fff3e7;line-height:1.45"><b style="color:#fde68a">💠 Essências Elementais</b> são usadas para despertar e evoluir seus Oníricos. Cada grupo de elementos tem sua própria Torre Elemental.</div>
     </div>
     <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(265px,1fr));gap:8px">${cards}</div>`;
   }

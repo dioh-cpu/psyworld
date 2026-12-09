@@ -84,7 +84,7 @@ export const ONDE_CONSEGUIR_ESSENCIAS = Object.fromEntries(
           maior: { andares: '71–100', chance: 1.0, qtd: 1 },
         },
         fontes: [
-          { modo: 'Torre Elemental', local: `${torreNome} (Andares 1–100)`, detalhe: '100% garantida: Menor ×3 (andares 1–30), Média ×2 (31–70) e Maior ×1 (71–100); livre de energia.' },
+          { modo: 'Torre Elemental', local: `${torreNome} (Andares 1–100)`, detalhe: '100% garantida na primeira vitória de cada andar: Menor ×3 (andares 1–30), Média ×2 (31–70) e Maior ×1 (71–100). Sem Essência nas repetições; livre de energia.' },
           { modo: 'Campanha Mini', local: 'Chefes de Capítulo, Baús 3★ e Batalha Rápida', detalhe: 'Drop de Essências do par do capítulo.' },
           { modo: 'Missões e Passe', local: 'Marcos, Semanais e Passe Premium', detalhe: 'Pacotes extras de Essências na progressão.' },
         ],
@@ -106,7 +106,7 @@ export const ONDE_CONSEGUIR_FRAGMENTOS = Object.fromEntries(
         torreNome,
         fontes: [
           { modo: 'Combate e Idle', local: 'Batalhas manuais, Auto-Caça, Idle offline e Campanha Mini', detalhe: info.dropCampanhaIdle },
-          ...(torreNome ? [{ modo: 'Torre Elemental', local: torreNome, detalhe: `Inimigos do elemento ${el} na ${torreNome} (1% por abate) + Essência ${ESSENCIAS_PARES[info.parEssencia]?.nome || info.parEssencia} garantida por andar.` }] : []),
+          ...(torreNome ? [{ modo: 'Torre Elemental', local: torreNome, detalhe: `Inimigos do elemento ${el} na ${torreNome} (1% por abate) + Essência ${ESSENCIAS_PARES[info.parEssencia]?.nome || info.parEssencia} garantida na primeira vitória de cada andar.` }] : []),
           { modo: 'Login e Passe', local: 'Login 7 Dias (Dia 3) e Passe Premium', detalhe: 'Entrega direta de Fragmentos de Sonho.' },
         ],
       },

@@ -629,12 +629,13 @@ export function iniciarConta({ getSave, salvar, mostrarToast, chaveSave, resetar
     nickEscolhido = '';
     const cg = gate.querySelector('.cg');
     cg.dataset.etapa = 'iniciais';
-    cg.innerHTML = `<header class="ini-cabeca"><p class="ini-pre">Confusion Waves · Primeira jornada</p><h1>Escolha seu inicial</h1>
+    cg.innerHTML = `<header class="ini-cabeca"><p class="ini-pre">Confusion Waves · Primeira jornada</p><h1 tabindex="-1">Escolha seu inicial</h1>
       <p class="sub">Compare os três Oníricos e escolha o primeiro companheiro da sua equipe.</p></header>
       <div class="ini-miolo">${cartoes()}<section class="ini-previa" aria-label="Prévia de habilidades" hidden></section>
         <div class="ini-previa-vazia" aria-hidden="true">Toque em um Onírico para ver suas habilidades.</div></div>
       <div class="ini-rodape"><p class="ini-resumo" role="status">Selecione um Onírico para liberar a confirmação.</p>
         ${botaoNick()}<button class="btn-pri" data-acao="${esc(acao)}" data-confirmar-escolha ${indicador} disabled>Começar jornada</button></div><p class="msg" role="status"></p>${painelNick()}`;
+    cg.querySelector('.ini-cabeca h1')?.focus({ preventScroll: true });
   }
   function escolherInicialLocal() { desenharEscolhaExclusiva('comecar-local', setaTutorial()); }
   function entrarLocal() {

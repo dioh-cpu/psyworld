@@ -1,4 +1,5 @@
 import { POCOES } from './regiao1-progressao.js';
+import { CAMPANHA_PRINCIPAL_ATIVA } from './regiao1-acesso-campanha.js';
 import { garantirEstiloOvos, renderIconeOvo, visualOvo } from './regiao1-ovo-ui.js';
 import { CSS_RESULTADO_XP, renderXpDaBatalha } from './regiao1-resultado-xp.js';
 // Tela de resultado de batalha compartilhada (Campanha Mini, Torres, Calabouços e Regiões)
@@ -323,10 +324,13 @@ export function mostrarResultadoBatalha(op = {}) {
       ${op.origem === 'campanha-mini' && op.dicaPrimeiraDerrota ? `<p data-rb-primeira-derrota style="margin:4px 0 8px">${esc(op.dicaPrimeiraDerrota)}</p>` : ''}
       ${tempoEsgotado ? '<div data-rb-tempo="1" style="color:#fff3e7"><b>⏱️ Tempo esgotado</b> — o limite de rodadas acabou antes de vencer. Traga mais dano ou um time mais forte.</div>' : ''}
       ${op.dicaPrimeiraDerrota ? '' : `<div style="margin-top:4px">🎫 Invocações grátis: ${gratis} · Tickets Permanentes: ${tickets} <button class="rb-btn" data-rb-ir="oniricos">${gratis > 0 || tickets > 0 ? 'Invocar' : 'Ver Invocação'}</button></div>
-      <div style="margin-top:4px">⚔️ Ligue o Auto ou deixe no AFK para subir de nível <button class="rb-btn" data-rb-ir="afk">Auto / AFK</button></div>
+      ${CAMPANHA_PRINCIPAL_ATIVA
+        ? '<div style="margin-top:4px">⚔️ Ligue o Auto ou deixe no AFK para subir de nível <button class="rb-btn" data-rb-ir="afk">Auto / AFK</button></div>'
+        : '<div style="margin-top:4px">⚔️ Treine mesmo fora do jogo <button class="rb-btn" data-rb-ir="afk">Caçadas AFK</button></div>'}
       <div style="margin-top:4px">💎 Evolua ou equipe relíquias <button class="rb-btn" data-rb-ir="equipe">Equipe</button> <button class="rb-btn" data-rb-ir="reliquias">Relíquias</button></div>`}
     </div>`;
-  const autoAtivo = !op.suspenderAutoProxima && typeof localStorage !== 'undefined' && localStorage.getItem('cw_auto_prox') === '1';
+  const podeAutoProxima = venceu && Boolean(op.podeProxima);
+  const autoAtivo = podeAutoProxima && !op.suspenderAutoProxima && typeof localStorage !== 'undefined' && localStorage.getItem('cw_auto_prox') === '1';
   const el = document.createElement('div');
   el.id = 'res-batalha-overlay';
   if (rotuloModoGlobal) el.dataset.rbOrigem = op.origem;
@@ -369,7 +373,7 @@ export function mostrarResultadoBatalha(op = {}) {
     ${op.ocultarRecompensas ? '' : recompensasHtml}
     </div>`}
     <div class="rb-rodape">
-    ${op.podeProxima ? `<div id="rb-auto-box" style="display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;font-size:11.5px">
+    ${podeAutoProxima ? `<div id="rb-auto-box" style="display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;font-size:11.5px">
       <button class="rb-btn ${autoAtivo ? 'pri' : ''}" data-rb-toggle-auto="1">${autoAtivo ? '⚡ Batalha automática: ATIVA' : '⚡ Habilitar batalha automática'}</button>
       <span id="rb-auto-timer" style="color:#fde047;font-weight:700"></span>
       <button type="button" class="rb-btn" data-rb-cancelar-auto="1" ${autoAtivo ? '' : 'hidden'}>✕ Cancelar</button>
@@ -401,7 +405,7 @@ export function mostrarResultadoBatalha(op = {}) {
   };
   const iniciarTimer = () => {
     pararTimer();
-    if (!op.podeProxima || !venceu) return;
+    if (!podeAutoProxima) return;
     op.aoIniciarAutoProxima?.();
     segRestantes = 3;
     const tEl = el.querySelector('#rb-auto-timer');
@@ -418,7 +422,7 @@ export function mostrarResultadoBatalha(op = {}) {
       }
     }, 1000);
   };
-  if (autoAtivo && op.podeProxima && venceu) iniciarTimer();
+  if (autoAtivo) iniciarTimer();
 
   el.addEventListener('click', (e) => {
     const b = e.target.closest('button');
@@ -462,7 +466,11 @@ export function mostrarResultadoBatalha(op = {}) {
     }
     if (b.dataset.rbIr) {
       const alvo = b.dataset.rbIr; fecharResultadoBatalha(); op.onVoltar?.();
-      setTimeout(() => { if (alvo === 'afk') document.getElementById('btn-autocaca-cfg')?.click(); else window.regiaoExp?.abrir?.(alvo); }, 60);
+      setTimeout(() => {
+        if (alvo !== 'afk') window.regiaoExp?.abrir?.(alvo);
+        else if (CAMPANHA_PRINCIPAL_ATIVA) document.getElementById('btn-autocaca-cfg')?.click();
+        else window.regiaoIdleTempoReal?.escolherArea?.();
+      }, 60);
       return;
     }
     if (b.dataset.rbProx) { fecharResultadoBatalha(); op.onProxima?.(); }

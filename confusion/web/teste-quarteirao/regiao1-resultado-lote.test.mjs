@@ -309,3 +309,41 @@ test('recompensa Mini distingue tickets permanentes de semanais', () => {
   assert.match(innerHTML, /Tickets Permanentes ×20/);
   assert.match(innerHTML, /Tickets Semanais ×10/);
 });
+
+test('derrota mantém avanço manual sem prometer avanço automático', () => {
+  const { innerHTML } = mostrarResultadoBatalha({
+    origem: 'campanha-mini', venceu: false, podeProxima: true,
+    save: saveComFormacao(),
+  });
+  assert.match(innerHTML, /data-rb-prox="1"/);
+  assert.doesNotMatch(innerHTML, /data-rb-toggle-auto|data-rb-cancelar-auto/);
+});
+
+test('atalho de treino do resultado abre as Caçadas AFK no fluxo atual', async () => {
+  const doc = globalThis.document;
+  const antes = globalThis.window.regiaoIdleTempoReal;
+  let clicar, voltou = false;
+  let abriu;
+  const abrir = new Promise(resolve => { abriu = resolve; });
+  globalThis.document = { ...doc, createElement: () => ({
+    dataset: {}, addEventListener: (nome, fn) => { if (nome === 'click') clicar = fn; },
+    querySelector: () => ({ focus() {} }),
+  }) };
+  globalThis.window.regiaoIdleTempoReal = { escolherArea: () => abriu(voltou) };
+  try {
+    const el = mostrarResultadoBatalha({
+      origem: 'campanha-mini', venceu: false, save: saveComFormacao(),
+      onVoltar() { voltou = true; },
+    });
+    assert.match(el.innerHTML, /data-rb-ir="afk">Caçadas AFK/);
+    clicar({ target: { closest: () => ({ dataset: { rbIr: 'afk' } }) } });
+    let timer;
+    try {
+      const resultado = await Promise.race([abrir, new Promise(resolve => { timer = setTimeout(resolve, 1000, false); })]);
+      assert.equal(resultado, true);
+    } finally { clearTimeout(timer); }
+  } finally {
+    globalThis.document = doc;
+    globalThis.window.regiaoIdleTempoReal = antes;
+  }
+});
