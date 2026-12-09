@@ -310,6 +310,9 @@ export function renderizarPainelCalaboucos(save, st) {
   const rapidaOk = podeBatalhaRapidaCalabouco(save, cal.id, nvSel);
   reliquiasDe(save);
   const gateVagas = verificarVagasReliquias(save);
+  const requisitoAcao = bloqueioLocal || (!desbl ? `Vença o andar ${nvSel - 1} para liberar este andar.`
+    : !gateVagas.ok ? gateVagas.motivo
+      : !rapidaOk ? 'Vença este andar com todos vivos para liberar a batalha rápida.' : '');
   const textoPecas = gateVagas.ok
     ? `1 garantida · ${pct(chanceSegundaReliquiaCalabouco(save))} de chance de uma segunda`
     : gateVagas.livres === 0 ? 'Bolsa cheia · libere espaço para receber relíquias.'
@@ -363,7 +366,7 @@ export function renderizarPainelCalaboucos(save, st) {
           ${desbl && !bloqueioLocal && maior >= nvSel ? `<button type="button" class="btn-sec cal-dg-antes-repetir" data-cal-repetir-antes="${cal.id}:${nvSel}" aria-label="Repetição automática" aria-pressed="${repeticaoCal.preparada(`${cal.id}:${nvSel}`, save)}" title="Só começa ao tocar em Lutar. Recomeça este andar após cada vitória.">${textoRepeticaoAntes(repeticaoCal.preparada(`${cal.id}:${nvSel}`, save))}</button>` : ''}
           ${typeof regrasExpansao.autoFormarParaFase === 'function' ? `<button type="button" class="btn-sec" data-cal-auto-formar="${cal.id}:${nvSel}" ${bloqueioLocal ? 'disabled' : ''}>✨ Auto formar</button>` : ''}
         </div>
-        ${bloqueioLocal ? `<p>${esc(bloqueioLocal)}</p>` : !gateVagas.ok ? `<p role="status">${esc(gateVagas.motivo)}</p>` : rapidaOk ? '' : '<p>Vença este andar com todos vivos para liberar a batalha rápida.</p>'}
+        ${requisitoAcao ? `<p role="status" data-cal-requisito-acao>${esc(requisitoAcao)}</p>` : ''}
       </article>
     </div>
     ${renderizarAltarAmetista(save, st, cal)}

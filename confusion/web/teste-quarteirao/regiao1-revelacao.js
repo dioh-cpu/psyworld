@@ -269,12 +269,12 @@ export function revelarInvocacao({ edicao = 'padrao', titulo, cartas = [], revel
 // ovo: { nome ('Ovo de Dinossauro'), tier 1–5 } — mostrado primeiro, com a origem no título ('Passe · Nível N').
 // recompensa (só se houver eclosão): o Onírico que nasce, { especie, nome?, tier, arte, nivel (1), estrelas (dado real), elemento? }.
 // Nível 100 + ovo T5 recebe a apresentação máxima.
-export function revelarOvo({ edicao = 'padrao', ovo: ovoDado, recompensa = null, nivel = 1, aberto = false, aoRevelar, raiz = '../../../' } = {}) {
+export function revelarOvo({ edicao = 'padrao', ovo: ovoDado, recompensa = null, nivel = 1, titulo = null, aberto = false, aoRevelar, raiz = '../../../' } = {}) {
   return new Promise((fim) => {
     const od = ovoDado || { nome: 'Ovo', tier: recompensa?.tier || 1 };
     const t = Math.max(1, Math.min(5, od.tier || 1)), maximo = t === 5 && nivel >= 100, pal = paleta(edicao, recompensa || {}), T = TIER[t];
     if (recompensa) recompensa = { nivel: 1, ...recompensa };
-    const P = criarPalco({ titulo: `Passe · Nível ${nivel}`, ed: edicao, raiz }); P.aoRevelar = aoRevelar;
+    const P = criarPalco({ titulo: titulo || `Passe · Nível ${nivel}`, ed: edicao, raiz }); P.aoRevelar = aoRevelar;
     P.el.toggleAttribute('data-rv-shiny-reduzir', pref.reduzir);
     P.avisarBrilhante = criarAvisoBrilhanteRevelacao(P.el);
     const w = Math.round(Math.min(innerHeight * 0.36, innerWidth * 0.3));
@@ -286,8 +286,10 @@ export function revelarOvo({ edicao = 'padrao', ovo: ovoDado, recompensa = null,
     const rot = document.createElement('div'); rot.className = 'rv-rotulo'; rot.style.setProperty('--tc', T.cor); rot.textContent = `${od.nome} · T${t}${v.elemento ? ` · ${v.nomeElemento}` : ''}${v.shiny ? ' · Brilhante' : ''}`; P.el.append(rot);
     rot.animate([{ opacity: 0, transform: 'translateY(-8px)' }, { opacity: 1, transform: 'none' }], { duration: pref.reduzir ? 1 : 380, fill: 'backwards' });
     const bFim = document.createElement('button'); bFim.className = 'pri'; bFim.textContent = 'Continuar'; bFim.dataset.fim = '1';
-    let feito = false;
+    let feito = false, cartaMostrada = false, veu = null;
     const mostrarCarta = (comEfeito) => {
+      if (cartaMostrada) return;
+      cartaMostrada = true;
       const grade = document.createElement('div'); grade.className = 'rv-grade'; grade.style.cssText = `--cols:1;--w:${Math.round(Math.min(w * 1.35, (innerHeight - 110) / 1.25))}px`; grade.innerHTML = htmlCarta(P, recompensa, 0, edicao);
       ovo.replaceWith(grade); rot.textContent = `${recompensa.nome || recompensa.especie} · Nível ${recompensa.nivel}`; const el = grade.querySelector('.rv-carta'); el.classList.add('aberta'); marcarMolduraShiny(el, recompensa);
       if (!aberto) P.avisarBrilhante(recompensa, { som: comEfeito });
@@ -299,16 +301,19 @@ export function revelarOvo({ edicao = 'padrao', ovo: ovoDado, recompensa = null,
       if (feito || !recompensa) return; feito = true; const M = P.M(), c = centro(P, ovo);
       if (pref.reduzir) { mostrarCarta(true); return; }
       const golpes = maximo ? 4 : Math.max(1, Math.ceil(t / 2));
-      if (maximo) { const veu = document.createElement('i'); veu.style.cssText = 'position:absolute;inset:0;background:#000;opacity:0;z-index:2;pointer-events:none'; P.el.append(veu); veu.animate([{ opacity: 0 }, { opacity: 0.85, offset: 0.2 }, { opacity: 0.85, offset: 0.85 }, { opacity: 0 }], { duration: 3600, fill: 'forwards' }); setTimeout(() => veu.remove(), 3700);
+      if (maximo) { veu = document.createElement('i'); veu.style.cssText = 'position:absolute;inset:0;background:#000;opacity:0;z-index:2;pointer-events:none'; P.el.append(veu); veu.animate([{ opacity: 0 }, { opacity: 0.85, offset: 0.2 }, { opacity: 0.85, offset: 0.85 }, { opacity: 0 }], { duration: 3600, fill: 'forwards' }); setTimeout(() => veu.remove(), 3700);
         ovo.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(-18px) scale(1.06)' }], { duration: 700, fill: 'forwards', easing: 'ease-out' }); raiosLuz(M, c.x, c.y, { cor: '#fbbf24', raio: c.h * 1.6, vida: 3.2, n: 16, giro: 0.8, forca: 0.55 }); convergir(M, c.x, c.y, { cor: '#fde68a', raio: c.w * 2, n: 40, vida: 1.2, espalhaT: 1 }); tocar('carga', 5); await ESP(700); }
+      if (cartaMostrada) return;
       for (let k = 0; k < golpes; k++) {
         const ang = k % 2 ? -1 : 1, f = maximo ? 9 + k * 3 : 6 + t;
         await ovo.animate([{ rotate: '0deg' }, { rotate: `${ang * f}deg` }, { rotate: `${-ang * f * 0.7}deg` }, { rotate: '0deg' }], { duration: maximo ? 380 : 260, composite: 'add' }).finished.catch(() => {});
+        if (cartaMostrada) return;
         tocar('rachar'); const p = trincas[Math.min(trincas.length - 1, Math.floor(((k + 1) / golpes) * trincas.length) - 1)];
         trincas.slice(0, Math.ceil(((k + 1) / golpes) * trincas.length)).forEach((pp) => pp.animate([{ strokeDashoffset: getComputedStyle(pp).strokeDashoffset }, { strokeDashoffset: 0 }], { duration: 220, fill: 'forwards' })); void p;
         luz(M, c.x, c.y, { cor: pal.c2, raio: c.w * (0.6 + k * 0.25), vida: 0.45, chao: false, forca: 0.7 }); rajada(M, c.x, c.y, { n: 6 + k * 3, forma: 'faisca', cor: T.cor, tam: 3, v: 220, vida: 0.4 });
         if (maximo) { tremerPalco(P, 4 + k * 3, 300); flashPalco(P, '#fbbf24', 140, 0.2 + k * 0.08); }
         await ESP(maximo ? 260 : 110);
+        if (cartaMostrada) return;
       }
       // a casca estoura
       flashPalco(P, maximo ? '#fffbeb' : T.cor, maximo ? 420 : 180, maximo ? 0.95 : 0.4);
@@ -317,7 +322,15 @@ export function revelarOvo({ edicao = 'padrao', ovo: ovoDado, recompensa = null,
     }
     P.el.addEventListener('click', (e) => {
       if (e.target.closest('[data-fim]')) { P.el.remove(); fim({ revelado: true }); return; }
-      if (e.target.closest('[data-pular]')) { if (!feito && recompensa) { feito = true; mostrarCarta(false); } return; }
+      if (e.target.closest('[data-pular]')) {
+        if (!cartaMostrada && recompensa) {
+          feito = true;
+          veu?.remove();
+          for (const animacao of (ovo.getAnimations?.({ subtree: true }) || [])) animacao.cancel();
+          mostrarCarta(false);
+        }
+        return;
+      }
       if (e.target.closest('.rv-ovo')) chocar();
     });
     // flutua devagar enquanto espera

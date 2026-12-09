@@ -52,8 +52,11 @@ export function renderTorreEstrelas(save, st) {
   const andarSel = Math.max(1, Math.min(torre.totalAndares, Number(st.tesAndar) || Math.min(torre.totalAndares, maior + 1)));
   const andarDef = torre.andares[andarSel - 1];
   const liberada = torreEstrelasLiberada(save, tier);
+  const andarLiberado = andarTorreEstrelasDesbloqueado(save, tier, andarSel);
   const tent = tentativasRestantesTorreEstrelas(save, tier);
   const gateVagas = verificarVagasReliquias(save);
+  const motivoLuta = !andarLiberado ? `Vença o andar ${andarSel - 1} para liberar este andar.`
+    : tent === 0 ? `Limite de ${TORRE_ESTRELAS_CFG.tentativasPorDia} vitórias de hoje atingido no T${tier}.` : '';
   const abasTier = TORRE_ESTRELAS_CATALOGO.map((t) => {
     const lib = torreEstrelasLiberada(save, t.tier);
     return `<button class="${t.tier === tier ? 'btn-pri' : 'btn-sec'}" data-tes-tier="${t.tier}" aria-pressed="${t.tier === tier}" style="padding:5px 10px;font-size:11.5px">⭐ T${t.tier}${lib ? ` · ${Number(est.maiorAndar[t.tier]) || 0}/${t.totalAndares}` : ` 🔒 Cap. ${t.liberaEmCapitulo}`}</button>`;
@@ -68,11 +71,12 @@ export function renderTorreEstrelas(save, st) {
         <div style="flex:1;min-width:200px">
           <h4 style="margin:0 0 4px;color:#fde68a">${esc(torre.nome)} · Andar ${andarSel}/${torre.totalAndares}${andarDef.chefe ? ' · 👑 Chefe' : ''}</h4>
           <div style="font-size:12px">Nível recomendado <b>${andarDef.nivel}</b> · Chance de Fragmento Mítico T${tier}: <b>${pct(chanceFragmentoTorreEstrelas(save, andarSel))}</b> por vitória</div>
-          ${renderInimigosTorre(andarDef.inimigos, 1, andarTorreEstrelasDesbloqueado(save, tier, andarSel))}
+          ${renderInimigosTorre(andarDef.inimigos, 1, andarLiberado)}
         </div>
         <div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end">
           <span class="tag">Vitórias restantes hoje: <b>${tent}/${TORRE_ESTRELAS_CFG.tentativasPorDia}</b></span>
-          <button class="btn-pri" data-tes-lutar="${tier}:${andarSel}" ${andarTorreEstrelasDesbloqueado(save, tier, andarSel) && tent > 0 && gateVagas.ok ? '' : 'disabled'}>⚔️ Lutar</button>
+          <button class="btn-pri" data-tes-lutar="${tier}:${andarSel}" ${andarLiberado && tent > 0 && gateVagas.ok ? '' : 'disabled'}${motivoLuta ? ' aria-describedby="tes-motivo-luta"' : ''}>⚔️ Lutar</button>
+          ${motivoLuta ? `<p id="tes-motivo-luta" role="status">${esc(motivoLuta)}</p>` : ''}
           ${!gateVagas.ok ? `<button class="btn-sec" data-tes-liberar-vagas>🎒 Bolsa de Relíquias · ${gateVagas.livres}/5 livres</button><p role="status">${esc(gateVagas.motivo)}</p>` : ''}
         </div>
       </div>`

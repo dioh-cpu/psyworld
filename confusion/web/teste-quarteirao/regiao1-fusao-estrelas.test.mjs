@@ -339,3 +339,21 @@ test('Torre de Estrelas: tocar de novo no tier atual conserva o andar selecionad
   assert.equal(renders, 2);
   assert.match(renderTorreEstrelas(save, st), /data-tes-tier="2" aria-pressed="true"/);
 });
+
+test('Torre de Estrelas explica o bloqueio por andar e por limite diário separadamente', () => {
+  const save = novoSave();
+  const st = { tesTier: 1, tesAndar: 3 };
+  let html = renderTorreEstrelas(save, st);
+  assert.match(html, /data-tes-lutar="1:3" disabled aria-describedby="tes-motivo-luta"/);
+  assert.match(html, /id="tes-motivo-luta" role="status">Vença o andar 2 para liberar este andar/);
+  save.idle.torreEstrelas.maiorAndar[1] = 2;
+  html = renderTorreEstrelas(save, st);
+  assert.doesNotMatch(html, /data-tes-lutar="1:3" disabled|id="tes-motivo-luta"/);
+
+  const usados = save.idle.torreEstrelas.tentativas.usadas;
+  usados[1] = TORRE_ESTRELAS_CFG.tentativasPorDia;
+  html = renderTorreEstrelas(save, st);
+  assert.match(html, /data-tes-lutar="1:3" disabled aria-describedby="tes-motivo-luta"/);
+  assert.match(html, new RegExp(`Limite de ${TORRE_ESTRELAS_CFG.tentativasPorDia} vitórias de hoje atingido no T1`));
+  assert.equal(usados[1], TORRE_ESTRELAS_CFG.tentativasPorDia);
+});

@@ -294,7 +294,7 @@ function renderOpcoes({ presets, elementos, esc }) {
       <div class="formacao-linha"><label>Time salvo<select data-form-preset><option value="">Escolha um time</option>${presets.map(({ nome }) => `<option value="${esc(nome)}">${esc(nome)}</option>`).join('')}</select></label>
         <button type="button" class="btn-sec" data-form-aplicar="1" ${presets.length ? '' : 'disabled'}>Aplicar</button>
         <button type="button" class="btn-sec" data-form-pedir-exclusao="1" ${presets.length ? '' : 'disabled'}>Excluir</button></div>
-      <p data-form-excluir-painel hidden><span data-form-excluir-texto></span> <button type="button" class="btn-sec" data-form-excluir="1">Confirmar exclusão</button></p>
+      <p data-form-excluir-painel hidden><span data-form-excluir-texto></span> <button type="button" class="btn-sec" data-form-excluir="1">Confirmar exclusão</button> <button type="button" class="btn-sec" data-form-cancelar-exclusao="1">Cancelar</button></p>
       <div class="formacao-linha"><label>Nome do novo time<input data-form-nome-preset maxlength="28" autocomplete="off" placeholder="Ex.: Missão Fogo e Planta"></label>
         <button type="button" class="btn-sec" data-form-salvar-preset="1">Salvar novo</button></div>
     </div></details>

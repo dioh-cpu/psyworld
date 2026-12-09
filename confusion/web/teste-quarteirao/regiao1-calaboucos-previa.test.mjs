@@ -265,3 +265,21 @@ test('Concluir no Altar devolve foco ao botão de invocar ou ao saldo quando ele
     }
   }
 });
+
+test('Calabouços: indica o andar anterior quando bloqueado antes de explicar a Rápida', () => {
+  const save = criarEstadoInicial();
+  const st = { calId: 'forja-rubra', nivel: 3, elementoFiltro: 'todos' };
+  let html = renderizarPainelCalaboucos(save, st);
+  assert.match(html, /data-cal-requisito-acao>Vença o andar 2 para liberar este andar/);
+  assert.doesNotMatch(html, /Vença este andar com todos vivos/);
+  assert.match(html, /data-cal-lutar="forja-rubra:3" disabled/);
+
+  calaboucosDe(save).maiorNivel['forja-rubra'] = 2;
+  html = renderizarPainelCalaboucos(save, st);
+  assert.match(html, /data-cal-requisito-acao>Vença este andar com todos vivos para liberar a batalha rápida/);
+  assert.doesNotMatch(html, /data-cal-lutar="forja-rubra:3" disabled/);
+
+  html = renderizarPainelCalaboucos(save, { calId: 'templo-alvorecer', nivel: 3 });
+  assert.match(html, /data-cal-requisito-acao>Conclua o capítulo 8 da Campanha Mini/);
+  assert.doesNotMatch(html, /Vença este andar com todos vivos/);
+});

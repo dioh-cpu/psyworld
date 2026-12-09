@@ -200,3 +200,17 @@ test('Selo de Halloween (N4): invocar no banner de Halloween desbloqueia o ícon
   assert.equal(iconePerfilDesbloqueado(s2, 'icone-halloween'), true);
   assert.equal(equiparIconePerfil(s2, 'icone-halloween').ok, true);
 });
+
+test('Refúgio e Domador resolvem o mesmo retrato sem trocar o perfil ou aceitar prévias', async () => {
+  const { imagemAtivaPerfil, AVATAR_PADRAO } = await import('./regiao1-perfil-retrato.js');
+  const vazio = {};
+  assert.equal(imagemAtivaPerfil(vazio), AVATAR_PADRAO);
+  assert.deepEqual(vazio, {});
+  const perfil = { icone:'icone-tiranox', foto:{ status:'pendente', url:'/qa/foto.png' } };
+  const save = { idle:{ jogador:{ perfil } } };
+  assert.match(imagemAtivaPerfil(save), /tiranox\.png$/);
+  perfil.foto.status = 'aprovada';
+  assert.equal(imagemAtivaPerfil(save), '/qa/foto.png');
+  perfil.retrato = 'icone';
+  assert.match(imagemAtivaPerfil(save), /tiranox\.png$/);
+});
