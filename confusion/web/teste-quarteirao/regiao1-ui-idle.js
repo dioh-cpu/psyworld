@@ -1877,7 +1877,9 @@ export function criarControladorIdleUI(ctx) {
     if (cabecalho) cabecalho.inert = visivel;
   }
 
-  function abrirLogin7dSobrePasse() {
+  let loginPelasDiarias = false;
+  function abrirLogin7dSobrePasse(pelasDiarias = false) {
+    loginPelasDiarias = pelasDiarias;
     const trilhaEl = $('temp-trilha');
     if (trilhaEl) trilhaScrollSalvo = trilhaEl.scrollLeft;
     renderizarPainelLogin7d();
@@ -1890,6 +1892,8 @@ export function criarControladorIdleUI(ctx) {
   }
 
   function fecharLogin7dParaTrilha() {
+    const voltarAsDiarias = loginPelasDiarias;
+    loginPelasDiarias = false;
     const calendarioAberto = $('temp-resumo')?.querySelector('details.passe-info')?.open;
     mostrarLoginSobrePasse(false);
     abrirTemporada(true);
@@ -1898,7 +1902,11 @@ export function criarControladorIdleUI(ctx) {
     if (calendario && calendarioAberto) calendario.open = true;
     const trilhaEl = $('temp-trilha');
     if (trilhaEl) trilhaEl.scrollLeft = trilhaScrollSalvo;
-    $('btn-login-diario')?.focus({ preventScroll: true });
+    const diario = voltarAsDiarias ? $('temp-diarias') : null;
+    const origem = diario?.querySelector('[data-ir-painel="login-diario"]') ||
+      diario?.querySelector('[data-temp-login-titulo]');
+    if (origem) origem.focus();
+    else $('btn-login-diario')?.focus({ preventScroll: true });
   }
 
   function abrirTemporada(preservarPosicao = false) {
@@ -1965,7 +1973,7 @@ export function criarControladorIdleUI(ctx) {
       ${idle.diarias.itens.filter((m) => m && typeof m === 'object').map((m) => `
         <div class="card-row">
           <div>
-            <b>${escMochila(m.titulo)}</b> (${escMochila(m.progresso)}/${m.meta})
+            <b${m.painel === 'login-diario' ? ' data-temp-login-titulo tabindex="-1"' : ''}>${escMochila(m.titulo)}</b> (${escMochila(m.progresso)}/${m.meta})
             <div class="sub">${reputacao ? '+20 pontos de reputação' : `Recompensa: +${escMochila(m.gold)}g · +${escMochila(m.xpPasse)} XP Passe`}</div>
           </div>
           <div style="display:flex;gap:5px">
@@ -2000,7 +2008,7 @@ export function criarControladorIdleUI(ctx) {
     $('temp-diarias').querySelectorAll('[data-ir-painel]').forEach((b) => {
       b.onclick = () => {
         const [painel, aba] = String(b.dataset.irPainel).split(':');
-        if (painel === 'login-diario') { abrirLogin7dSobrePasse(); return; }
+        if (painel === 'login-diario') { abrirLogin7dSobrePasse(true); return; }
         fechar('modal-temporada');
         if (painel === 'idle') escolherAreaTempoReal();
         else if (painel === 'mochila-ovos') abrirMochila('ovos');
@@ -2081,7 +2089,7 @@ export function criarControladorIdleUI(ctx) {
     }
   });
 
-  $('btn-login-diario')?.addEventListener('click', abrirLogin7dSobrePasse);
+  $('btn-login-diario')?.addEventListener('click', () => abrirLogin7dSobrePasse());
   $('btn-login-7d-fechar')?.addEventListener('click', fecharLogin7dParaTrilha);
   $('btn-login-7d-voltar')?.addEventListener('click', fecharLogin7dParaTrilha);
   $('painel-login-7d')?.addEventListener('keydown', e => {
@@ -2127,8 +2135,7 @@ export function criarControladorIdleUI(ctx) {
         if (ctx.getSave() !== save) return;
         const permanente = p.tipo === 'ovoT5Permanente';
         await revelarOvo({ edicao: permanente ? 'padrao' : temaRevelacao,
-          ovo: { nome: p.texto, tier: 5 }, nivel: permanente ? 50 : 100,
-          aoRevelar: tinhaFoco ? () => document.querySelector('.rv [data-fim]')?.focus({ preventScroll: true }) : undefined });
+          ovo: { nome: p.texto, tier: 5 }, nivel: permanente ? 50 : 100, modal: true });
       }
       if (ctx.getSave() !== save) return;
       if (comuns.length) mostrarRecompensas(limitarChipsPremiosPasse(comuns.map((p) => {
@@ -2199,7 +2206,9 @@ export function criarControladorIdleUI(ctx) {
   });
 
   // ---- Configurações (Idioma, Escala HUD, FPS, PWA, Exportar Save) ----
+  let versaoExportacaoManual = 0;
   function limparExportacaoManual() {
+    versaoExportacaoManual++;
     const campo = $('cfg-save-json');
     if (campo) campo.value = '';
     const area = $('cfg-save-manual');
@@ -2248,10 +2257,15 @@ export function criarControladorIdleUI(ctx) {
     const save = ctx.getSave();
     const txt = ctx.exportarSaveJson();
     limparExportacaoManual();
-    try { await navigator.clipboard.writeText(txt); ctx.mostrarToast('Código do Save copiado para a área de transferência!', 2600); }
-    catch {
+    const versao = versaoExportacaoManual;
+    const aindaAtual = () => versao === versaoExportacaoManual && ctx.getSave() === save &&
+      $('modal-config')?.classList.contains('aberto');
+    try {
+      await navigator.clipboard.writeText(txt);
+      if (aindaAtual()) ctx.mostrarToast('Código do Save copiado para a área de transferência!', 2600);
+    } catch {
       const area = $('cfg-save-manual'), campo = $('cfg-save-json');
-      if (ctx.getSave() !== save || !$('modal-config')?.classList.contains('aberto') || !area || !campo) return;
+      if (!aindaAtual() || !area || !campo) return;
       campo.value = txt;
       area.hidden = false;
       campo.focus();

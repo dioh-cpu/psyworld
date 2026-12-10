@@ -26,6 +26,7 @@ test('voltar do Login 7d preserva a ajuda do calendário e a rolagem da trilha',
         trilha.scrollLeft = 0;
       },
       trilhaScrollSalvo: 1100,
+      loginPelasDiarias: false,
     });
     assert.deepEqual(acoes, [false, true, 'foco']);
     assert.equal(trilha.scrollLeft, 1100);
@@ -45,4 +46,25 @@ test('uma abertura nova seleciona a faixa atual sem herdar rolagem de outra faix
   };
   assert.deepEqual(posicao(false), [0, 0]);
   assert.deepEqual(posicao(true), [3, 975]);
+});
+
+test('voltar do Login aberto pelas Diárias restaura a ação ou o título da missão após a coleta', () => {
+  const corpo = fonte.match(/function fecharLogin7dParaTrilha\(\) \{([\s\S]*?)\n  \}/)?.[1];
+  assert.ok(corpo);
+  for (const coletou of [false, true]) {
+    const acoes = [];
+    const retorno = { focus() { acoes.push('ação'); } };
+    const titulo = { focus() { acoes.push('título'); } };
+    const nodes = {
+      'temp-diarias': { querySelector: sel => sel === '[data-temp-login-titulo]' ? titulo : coletou ? null : retorno },
+      'btn-login-diario': { focus: () => assert.fail('não saltar para o cabeçalho') },
+    };
+    const ctx = {
+      loginPelasDiarias: true, $: id => nodes[id],
+      mostrarLoginSobrePasse: () => {}, abrirTemporada: () => {},
+    };
+    runInNewContext(`(() => {${corpo}})()`, ctx);
+    assert.deepEqual(acoes, [coletou ? 'título' : 'ação']);
+    assert.equal(ctx.loginPelasDiarias, false);
+  }
 });

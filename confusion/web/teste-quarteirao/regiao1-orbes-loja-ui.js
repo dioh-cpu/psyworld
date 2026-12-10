@@ -74,7 +74,16 @@ export function abrirLojaOrbes({ save, getSave, salvar, render, categoriaInicial
       pintar();
     }
   });
-  dlg.addEventListener('keydown', event => { if (event.key === 'Escape') event.stopPropagation(); });
+  dlg.addEventListener('keydown', event => {
+    if (event.key === 'Escape') { event.stopPropagation(); return; }
+    if (event.key !== 'Tab' || event.defaultPrevented) return;
+    const botoes = [...dlg.querySelectorAll('button:enabled')].filter(el => el.getClientRects().length);
+    const i = botoes.indexOf(document.activeElement);
+    if (botoes.length && (i < 0 || (event.shiftKey ? i === 0 : i === botoes.length - 1))) {
+      event.preventDefault();
+      (event.shiftKey ? botoes.at(-1) : botoes[0]).focus();
+    }
+  });
   dlg.addEventListener('close', () => {
     dlg.remove();
     (foco?.isConnected ? foco : document.querySelector('[data-inv-loja-orbes]'))?.focus({ preventScroll: true });

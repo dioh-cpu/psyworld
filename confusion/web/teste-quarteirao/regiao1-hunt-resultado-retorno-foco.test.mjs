@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { readFileSync } from 'node:fs';
+import { runInNewContext } from 'node:vm';
 import { focarRetornoResultadoHunt } from './regiao1-idle-hunts-ui.js';
 
 test('retorno seleciona a ação da Hunt, com fallback ao filtro e respeito à Config sobreposta', () => {
@@ -52,4 +54,36 @@ test('Tab da última ação refoca o filtro, sem interceptar Shift+Tab', (t) => 
   tab(evento);
   assert.equal(foco, 'filtro');
   assert.equal(prevencoes, 1);
+});
+
+test('lista de caçadas volta ao início só ao trocar capítulo ou elemento', () => {
+  const fonte = readFileSync(new URL('./regiao1-idle-hunts-ui.js', import.meta.url), 'utf8');
+  const i = fonte.indexOf('  function render()');
+  const fim = fonte.indexOf('  async function iniciarHunt', i);
+  assert.ok(i >= 0 && fim > i);
+  const trilha = { scrollLeft: 35, querySelectorAll: () => [] };
+  const lista = { scrollTop: 180 };
+  const corpo = {
+    dataset: { cap: '2', elemento: 'voador' },
+    querySelectorAll: () => [],
+    querySelector: sel => ({ '.ih-fases': lista, '.ih-els': trilha, '.ih-info': {} })[sel],
+  };
+  const render = runInNewContext(`(capAtual, elAtual) => { ${fonte.slice(i, fim)}; render() }`, {
+    modal: { querySelector: () => corpo }, getSave: () => ({}),
+    garantirElementoDoCap: () => [], listarHuntsDoCapitulo: () => [],
+    capitulosLiberadosMini: () => [], esc: x => x,
+    atualizarTrecho(no, html) { no.innerHTML = html; },
+  });
+  render(2, 'voador');
+  assert.equal(lista.scrollTop, 180);
+  render(2, 'fogo');
+  assert.equal(lista.scrollTop, 0);
+  assert.equal(trilha.scrollLeft, 35);
+  lista.scrollTop = 240;
+  render(2, 'fogo');
+  assert.equal(lista.scrollTop, 240);
+  render(3, 'fogo');
+  assert.equal(lista.scrollTop, 0);
+  assert.equal(trilha.scrollLeft, 0);
+  assert.equal(corpo.dataset.elemento, 'fogo');
 });

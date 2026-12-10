@@ -39,3 +39,31 @@ test('Marcos, Secundárias e Campanha também refocam a aba ativa de Missões', 
 test('alternar Oníricos e Domadores conserva o foco na aba ativa da Equipe', () => {
   for (const aba of [0, 1]) assert.deepEqual(eventosAoMudarAba('equipe', aba), comFoco);
 });
+
+test('Relíquias e Essências do Refúgio recebem foco e voltam ao mesmo atalho por X ou Escape', () => {
+  assert.match(fonte, /const veioDoAtalhoReliquias = dest === 'reliquias' && painel === 'descanso' && t\.matches\('button\.ref-dock\[data-desc-ir="reliquias"\]'\)/);
+  assert.match(fonte, /if \(veioDoAtalhoReliquias\) historicoExp\.push\(\{ painel, aba, fichaUid, voltarReliquiasRefugio: true \}\)/);
+  assert.match(fonte, /if \(veioDoAtalhoReliquias \|\|[^\n]+\) \$\('#exp-fechar'\)\?\.focus/);
+  const cond = fonte.match(/const voltaReliquiasRefugio = ([^;]+);/)?.[1];
+  assert.ok(cond);
+  const volta = new Function('painel','origem','refugioEmPrimeiroPlano','tela','document', 'return Boolean(' + cond + ');');
+  const origem = { voltarReliquiasRefugio: true };
+  const tab = (sobreposto = false) => ({ querySelector: () => sobreposto ? {} : null });
+  const tela = (aberta = false) => ({ aberta: () => aberta });
+  assert.ok(volta('reliquias', origem, () => true, tela(), tab()));
+  assert.ok(!volta('reliquias', origem, () => false, tela(), tab()));
+  assert.ok(!volta('reliquias', origem, () => true, tela(), tab(true)));
+  assert.ok(!volta('reliquias', origem, () => true, tela(true), tab()));
+  assert.ok(!volta('reliquias', { voltarAlertaLotacaoTorre: true }, () => true, tela(), tab()));
+  assert.match(fonte, /if \(!\(voltaReliquiasRefugio \|\|[^\n]+\)\) return;/);
+  const restaurar = fonte.match(/else if \(ant\.voltarReliquiasRefugio\) \{([\s\S]*?)\n        \}/)?.[1];
+  assert.ok(restaurar);
+  for (const visivel of [true, false]) {
+    let focou = false;
+    new Function('modal', restaurar)({ querySelector(sel) {
+      assert.equal(sel, 'button.ref-dock[data-desc-ir="reliquias"]:enabled');
+      return { getClientRects: () => visivel ? [{}] : [], focus: (op) => { assert.equal(op.preventScroll, true); focou = true; } };
+    } });
+    assert.equal(focou, visivel);
+  }
+});

@@ -290,7 +290,9 @@ export function iniciarIdleHunts({
 
     const trilha = corpo.querySelector('.ih-els');
     const mudouCapitulo = Number(corpo.dataset.cap) !== capAtual;
+    const mudouLista = mudouCapitulo || corpo.dataset.elemento !== elAtual;
     if (mudouCapitulo) corpo.dataset.cap = String(capAtual);
+    if (mudouLista) corpo.dataset.elemento = elAtual;
     const scrollTrilha = mudouCapitulo ? 0 : trilha.scrollLeft;
     atualizarTrecho(trilha, elsHtml);
     for (const botao of trilha.querySelectorAll('[data-ih-el]')) {
@@ -304,7 +306,10 @@ export function iniciarIdleHunts({
     atualizarTrecho(corpo.querySelector('.ih-info'), `
         <b>Somente ${esc(elInfo?.nome || '')} (Cap. ${capAtual}):</b> ${elencoResumo}
       `);
-    atualizarTrecho(corpo.querySelector('.ih-fases'), fasesHtml);
+    const listaFases = corpo.querySelector('.ih-fases');
+    atualizarTrecho(listaFases, fasesHtml);
+    // A posição da lista pertence ao capítulo e elemento vistos, não ao próximo filtro.
+    if (mudouLista && listaFases.scrollTop) listaFases.scrollTop = 0;
   }
 
   async function iniciarHunt(huntId, ondaInicio = null) {
