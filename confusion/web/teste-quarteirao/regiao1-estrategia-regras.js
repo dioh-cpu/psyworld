@@ -4,7 +4,7 @@ import { permiteHabilidadeAuto } from './regiao1-auto-habilidades.js';
 import { melhorarKitPelaForma, resolverTecnicaEvoluida } from './regiao1-habilidades-formas.js';
 import { adiantarSupremaMini, INDICE_SUPREMA_MINI, configurarSupremaMini, estadoSupremaMini, concluirTurnoSupremaMini } from './regiao1-mini-suprema.js';
 import { SET_ZENITH_FAIRY_QUEEN } from './regiao1-banner-semanal-nebulimperatriz-dados.js';
-import { temVisualOriginalNebulimperatriz, visualNebulimperatriz } from './regiao1-nebulimperatriz-arena.js';
+import { ID_VEU_DA_RAINHA, temVisualOriginalNebulimperatriz, visualNebulimperatriz } from './regiao1-nebulimperatriz-arena.js';
 // Regras do modo Estratégia (sem DOM, testáveis em Node). Genérico: rotas, inimigos, obras e papéis vêm dos dados da região.
 //  - Combate por turnos 6 contra 6, com papéis: ataque (dano), defesa (atrai golpes e resiste), suporte (cura aliados).
 //  - Expedição: rota com fases progressivas; cada vitória paga material UMA vez e pode liberar um Onírico novo.
@@ -678,7 +678,7 @@ export function executar(b, acao, rng) {
       if (pct) { const c = Math.min(a.hpMax - a.hp, Math.round(curaBase * multiplicadorCuraLuz * (1 + bCura))); a.hp += c; r.valor = c; registrarEstatistica(b, u.id, 'cura', c); registrarEstatistica(b, u.id, 'hpRecuperado', c); }
       if (hab.limpa) r.limpos = limpar(a);
       else if (armaDe(u, idx, 'purificar_aliados')) { const id = Object.keys(a.efeitos || {}).find((k) => EFEITOS[k]?.debuff); if (id) { delete a.efeitos[id]; r.limpos.push(id); } }
-      if (hab.escudo && (!hab.escudoSoConjurador || a === u)) { const multiplicadorEscudoLuz = u.elemento === 'luz' ? 1.5 : 1; const valorEscudo = Math.round(a.hpMax * hab.escudo * multiplicadorEscudoLuz * (1 + bCura)); a.efeitos ||= {}; a.efeitos.escudo = { turnos: (hab.escudoTurnos || 3) + (b.fila.includes(a.id) ? 1 : 0), valor: valorEscudo, fonte: u.id, ...(hab.escudoSoConjurador ? { habilidade: hab.id } : {}) }; registrarEstatistica(b, u.id, 'escudo', valorEscudo); r.efeitos.push('escudo'); }
+      if (hab.escudo && (!hab.escudoSoConjurador || a === u)) { const multiplicadorEscudoLuz = u.elemento === 'luz' ? 1.5 : 1; const valorEscudo = Math.round(a.hpMax * hab.escudo * multiplicadorEscudoLuz * (1 + bCura)); a.efeitos ||= {}; a.efeitos.escudo = { turnos: (hab.escudoTurnos || 3) + (b.fila.includes(a.id) ? 1 : 0), valor: valorEscudo, fonte: u.id, ...((hab.escudoSoConjurador || (u.especie === 'Nebulimperatriz' && hab.id === ID_VEU_DA_RAINHA)) ? { habilidade: hab.id } : {}) }; registrarEstatistica(b, u.id, 'escudo', valorEscudo); r.efeitos.push('escudo'); }
       // N385 — efeito defensivo em aliado que ainda vai agir nesta rodada ganha +1 turno:
       // o fimDoTurno dele o decrementaria antes da primeira fase inimiga. O conjurador
       // já ganha +1 dentro de aplicarEfeito; DoT, regeneração e ataque_alto não entram.

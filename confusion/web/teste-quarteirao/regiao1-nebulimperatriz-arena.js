@@ -1,5 +1,9 @@
 // Assets de batalha do visual original. Não confundir com o vídeo de cenário do Refúgio.
 const BASE = 'assets/confusion/interface/vfx/nebulimperatriz';
+export const ID_VEU_DA_RAINHA = 'veu_da_rainha';
+export const BOLHA_VEU_DA_RAINHA = `${BASE}/habilidades/veu-da-rainha-bolha.webm`;
+export const temBolhaVeuDaRainha = (u, valorVisivel = u?.efeitos?.escudo?.valor) =>
+  u?.hp > 0 && Number(valorVisivel) > 0 && u.efeitos?.escudo?.habilidade === ID_VEU_DA_RAINHA;
 export const ID_VEU_ESTELAR = 'mini_suprema_nebulimperatriz';
 export const ARTE_VEU_ESTELAR = Object.freeze({
   clip: `${BASE}/veu-estelar-arena.webm`, cinema: true, transparente: true, ult: true,
@@ -39,6 +43,8 @@ export function visualNebulimperatriz(u) {
 }
 export const dadosVisualNebulimperatriz = (v) => VISUAIS_NEBULIMPERATRIZ[visualNebulimperatriz({ visualNebulimperatriz: v })];
 
+export const IDLE_SHINY_NEBULIMPERATRIZ = `${VIS}/shiny/idle-arena.webm`;
+
 // Habilidades H1–H3 da Imperatriz: cinemática com fundo transparente (VP9 alfa,
 // 512×288, som do próprio clipe). Cada visual aponta para a pasta dele; enquanto
 // o visual não tiver clipes próprios, usa os da forma original (sem duplicar arquivos).
@@ -51,7 +57,16 @@ export const HABILIDADES_NEBULIMPERATRIZ = Object.freeze({
 // Visuais que já têm clipes próprios em habilidades/visual-N/ (preencher ao subir).
 export const VISUAIS_COM_HABILIDADES = new Set([]);
 export function arteHabilidadeNebulimperatriz(especie, habId, visual = 0) {
-  if (especie !== 'Nebulimperatriz' || visual === null) return null; // Brilhante: efeito genérico sobre a arte com filtro
+  if (especie !== 'Nebulimperatriz') return null;
+  if (visual === null) {
+    const v = {
+      polen_errante: ['h1', 7936], veu_da_rainha: ['h2', 10027],
+      enxame_venenoso: ['h3', 7936], [ID_VEU_ESTELAR]: ['suprema', 10000],
+    }[habId];
+    if (!v) return null;
+    return { clip: `${HAB}/shiny/${v[0]}-arena.webm`, cinema: true, transparente: true,
+      ult: habId === ID_VEU_ESTELAR, duracaoMs: v[1], impactoMs: v[1] - 200 };
+  }
   const h = HABILIDADES_NEBULIMPERATRIZ[habId];
   if (!h) return null;
   const v = visualNebulimperatriz({ visualNebulimperatriz: visual });

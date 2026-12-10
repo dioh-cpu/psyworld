@@ -16,8 +16,8 @@ import { criarCtx, tocarEvento, tocarEventoDomador, duracaoEstimada, entradaChef
 import { ARTE_DA_ESPECIE, ARTE_PENDENTE_ONIRICO, LINHAS } from '../species.js';
 import { pref, proximaVelocidade } from './regiao1-sfx.js';
 import { arteDaFormaNoCatalogo, resolverEncontroCatalogo, SUBSTITUTO_R1 } from './regiao1-encontros-regras.js';
-import { temEscudoVisualNebulimperatriz, temVisualOriginalNebulimperatriz, visualNebulimperatriz } from './regiao1-nebulimperatriz-arena.js';
-import { arteAtaque, criarPose, criarLoopAnimacao } from './regiao1-poses.js';
+import { BOLHA_VEU_DA_RAINHA, temBolhaVeuDaRainha, temEscudoVisualNebulimperatriz, temVisualOriginalNebulimperatriz, visualNebulimperatriz } from './regiao1-nebulimperatriz-arena.js';
+import { arteAtaque, criarPose, criarLoopAnimacao, temFundoTransparente } from './regiao1-poses.js';
 import { ehBrilhante, marcarBrilhante, attrsBrilhante, previaBrilhanteAtiva } from './regiao1-brilhante.js';
 import { bonusInimigoShiny, sortearInimigosShiny } from './regiao1-mutacao-regras.js';
 import { NOME_ELEMENTO } from '../core.js';
@@ -150,6 +150,11 @@ const OLHA = {
   esquerda: ['Vaelith', 'Fanalino', 'Tatuveludo', 'Calquélon', 'Melifalcão', 'Vesprata', 'Ignavor', 'Penacrista', 'Grifonivo', 'Pedrapica', 'Peninha', 'Penarubra', 'Grifinho', 'Grifoneve', 'Rocacrista'],
 };
 // Aura contínua no sprite pelo efeito mais importante ativo
+function limparBolhasH2(raiz) {
+  raiz.querySelectorAll('video[data-bolha-veu-da-rainha]').forEach((v) => {
+    v.pause(); v.removeAttribute('src'); v.load(); v.remove();
+  });
+}
 const AURA = ['invencivel', 'panico', 'congelamento', 'queimadura', 'veneno', 'sangramento', 'escudo', 'sono', 'atordoamento', 'veloz', 'provocacao', 'regeneracao'];
 // --cw-brilho: filtro do Visual Brilhante (regiao1-brilhante.js), vazio na forma normal.
 const SOMBRA = 'var(--cw-brilho,) drop-shadow(0 4px 3px rgba(0,0,0,.55))';
@@ -753,6 +758,27 @@ export function criarArena(host, { artes = {} } = {}) {
         else n.el._anim.definirAcao(ativo ? 'idle-escudo' : 'idle', undefined, { fallbackEstatico: true });
       }
     }
+    const bolha = temBolhaVeuDaRainha(u, escudo) &&
+      !globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (bolha && !n.bolhaH2) {
+      const v = document.createElement('video');
+      v.dataset.bolhaVeuDaRainha = '';
+      v.src = `../../../${BOLHA_VEU_DA_RAINHA}`;
+      v.muted = true; v.loop = true; v.playsInline = true;
+      v.setAttribute('aria-hidden', 'true');
+      v.style.cssText = 'position:absolute;inset:-9%;width:118%;height:118%;object-fit:contain;pointer-events:none;z-index:2;visibility:hidden';
+      n.bolhaH2 = v;
+      n.el.querySelector('.un-fig').append(v);
+      v.addEventListener('loadeddata', () => {
+        if (temFundoTransparente(v)) v.style.visibility = '';
+        else limparBolhasH2(n.el);
+      }, { once: true });
+      v.addEventListener('error', () => limparBolhasH2(n.el), { once: true });
+      v.play().catch(() => { if (v.isConnected) limparBolhasH2(n.el); });
+    } else if (!bolha && n.bolhaH2) {
+      limparBolhasH2(n.el);
+      n.bolhaH2 = null;
+    }
     const morto = u.hp <= 0 && !pend.has(u.id); n.el.classList.toggle('morto', morto);
     n.el.tabIndex = morto ? -1 : 0;
     const aura = AURA.find((id) => u.efeitos?.[id]) || ''; if (n.el.dataset.aura !== aura) n.el.dataset.aura = aura;
@@ -760,6 +786,7 @@ export function criarArena(host, { artes = {} } = {}) {
   function montar(nova) {
     removerEnxamesOrfaos(campo, b === nova && !nova.fim ? nova.campos : []);
     if (b !== nova) ultimoAliadoHud = null;
+    limparBolhasH2(campo);
     b = nova; campo.querySelectorAll('.un').forEach((e) => { e._anim?.destruir?.(); e.remove(); }); nos = new Map(); hpVis = new Map(); pend = new Set(); alvoSel = null; animacao = null;
     rolagemOndas?.cancel(); rolagemOndas = null;
     host.querySelectorAll('.tb-onda').forEach((faixa) => faixa.remove());
@@ -1398,13 +1425,13 @@ export function criarTelaBatalha({ getSaveAtivo, aoReceberXpFuga } = {}) {
       ? pagarXpFuga(saveDaLuta, b, b.aliados, cfg.xpFugaMultiplicador) : null;
     if (xpFuga) resumo.xpFuga = xpFuga;
     window.__cwFimMotivo = b?.motivoFim || null;
-    el.style.display = 'none'; el._observarFaixasArena?.disconnect(); el.innerHTML = ''; liberarVideosBatalha();
+    el.style.display = 'none'; el._observarFaixasArena?.disconnect(); limparBolhasH2(el); el.innerHTML = ''; liberarVideosBatalha();
     const f = cfg?.onFim; b = null;
     // O modo encerra o checkpoint antes do salvamento final do XP da fuga.
     try { f?.(venceu, frac, eraMinimizada, resumo); }
     finally { if (xpFuga && saveDaLuta === getSaveAtivo?.()) aoReceberXpFuga?.(xpFuga); }
   }
-  function encerrarSilencioso() { clearTimeout(timer); minimizada = false; ind.style.display = 'none'; el.style.display = 'none'; el._observarFaixasArena?.disconnect(); el.innerHTML = ''; liberarVideosBatalha(); b = null; }
+  function encerrarSilencioso() { clearTimeout(timer); minimizada = false; ind.style.display = 'none'; el.style.display = 'none'; el._observarFaixasArena?.disconnect(); limparBolhasH2(el); el.innerHTML = ''; liberarVideosBatalha(); b = null; }
   el.addEventListener('click', (e) => {
     const t = e.target.closest('button'); if (!t || !b) return;
     if (t.dataset.min) { minimizar(document.activeElement === t); return; }

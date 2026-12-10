@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { atorAtual, criarBatalha, criarUnidade, executar } from './regiao1-estrategia-regras.js';
-import { ID_VEU_ESTELAR, ARTE_VEU_ESTELAR, temEscudoVisualNebulimperatriz, VISUAIS_NEBULIMPERATRIZ, visualNebulimperatriz } from './regiao1-nebulimperatriz-arena.js';
+import { ID_VEU_DA_RAINHA, BOLHA_VEU_DA_RAINHA, temBolhaVeuDaRainha, ID_VEU_ESTELAR, ARTE_VEU_ESTELAR, temEscudoVisualNebulimperatriz, VISUAIS_NEBULIMPERATRIZ, visualNebulimperatriz } from './regiao1-nebulimperatriz-arena.js';
 import { resolverAnimacaoArena } from './regiao1-poses.js';
 import { duracaoEstimada } from './regiao1-vfx.js';
 
@@ -57,7 +57,7 @@ test('loop não fica ligado se o escudo quebra, vem de outro Onírico ou a unida
   assert.match(r.url,/idle-escudo-arena\.webm$/);
   assert.equal(resolverAnimacaoArena('Nebulimperatriz','idle-escudo','esquerda',5).espelhar,true);
   assert.match(resolverAnimacaoArena('Nebulimperatriz','idle','direita',5).url,/visuais\/original\/idle-arena\.webm$/);
-  assert.equal(resolverAnimacaoArena('Nebulimperatriz','idle','direita',5,null),null, 'Brilhante fica na arte parada');
+  assert.match(resolverAnimacaoArena('Nebulimperatriz','idle','direita',5,null).url,/visuais\/shiny\/idle-arena\.webm$/);
 });
 
 test('cada visual da Nebulimperatriz tem idle próprio sem escudo e idle com escudo', async () => {
@@ -103,14 +103,40 @@ test('H2 cura e dá escudo de 10% por 3 turnos; H3 acerta todos com 100% da vida
   assert.ok(hp[0]>b.inimigos[0].hp && hp[1]>b.inimigos[1].hp);
 });
 
-test('clipes das habilidades: visual sem clipe próprio usa o original; Brilhante e outras espécies ficam sem', async () => {
+test('clipes das habilidades: visual sem clipe próprio usa o original; Brilhante usa os próprios', async () => {
   const { arteHabilidadeNebulimperatriz } = await import('./regiao1-nebulimperatriz-arena.js');
   for (const v of [0,1,2,3,4,5,6]) {
     const c=arteHabilidadeNebulimperatriz('Nebulimperatriz','enxame_venenoso',v);
     assert.equal(c.cinema,true); assert.equal(c.transparente,true);
     assert.match(c.clip,/habilidades\/original\/h3-arena\.webm$/);
   }
-  assert.equal(arteHabilidadeNebulimperatriz('Nebulimperatriz','enxame_venenoso',null),null);
+  const ids = ['polen_errante', ID_VEU_DA_RAINHA, 'enxame_venenoso', ID_VEU_ESTELAR];
+  const clips = ['h1', 'h2', 'h3', 'suprema'];
+  const { existsSync } = await import('node:fs');
+  for (const [i,id] of ids.entries()) {
+    const cfg = arteHabilidadeNebulimperatriz('Nebulimperatriz',id,null);
+    assert.ok(cfg.clip.endsWith(`/shiny/${clips[i]}-arena.webm`));
+    assert.ok(existsSync(new URL('../../../' + cfg.clip,import.meta.url)));
+  }
+  assert.ok(existsSync(new URL('../../../' + BOLHA_VEU_DA_RAINHA,import.meta.url)));
   assert.equal(arteHabilidadeNebulimperatriz('Gotalume','enxame_venenoso',0),null);
   assert.equal(arteHabilidadeNebulimperatriz('Nebulimperatriz','mini_suprema_nebulimperatriz',0),null);
+});
+
+for (const brilhante of [false, true]) test(`H2 de ${brilhante ? 'Shiny' : 'Normal'} marca escudo individual nos quatro vivos`, () => {
+  const n = Object.assign(make('a','Nebulimperatriz','a',6), { brilhante });
+  const p = [1,2,3].map(i => make('p'+i,'Gotalume','a',1));
+  const b = criarBatalha([n,...p],[make('i','Brasinha','i',1)],{ campanhaMini:true });
+  turno(b,'a');
+  executar(b,{ tipo:'habilidade', idx:1 },rng);
+  assert.equal(b.evento.visualAtor, brilhante ? null : 0);
+  assert.equal(b.evento.alvos.length,4);
+  for (const a of b.aliados) {
+    assert.equal(a.efeitos.escudo.habilidade, ID_VEU_DA_RAINHA);
+    assert.equal(temBolhaVeuDaRainha(a), true);
+    assert.equal(temBolhaVeuDaRainha(a,0), false);
+    assert.equal(temBolhaVeuDaRainha({...a,hp:0}), false);
+    assert.equal(temBolhaVeuDaRainha({...a,efeitos:{escudo:{...a.efeitos.escudo,habilidade:ID_VEU_ESTELAR}}}), false);
+  }
+  assert.equal(temBolhaVeuDaRainha(b.inimigos[0]), false);
 });
