@@ -1,12 +1,3 @@
-// Abertura do Banner de Halloween: clipe do Abyssar (máscara, adaga e asas) em tela cheia
-// assim que o banner abre. Toca uma vez por sessão; depois só pelo botão "Ver abertura". Um toque pula.
-export const ABERTURA_BANNER_HW = {
-  clip: '../../../assets/confusion/interface/eventos/halloween/abertura/abyssar-abertura-banner.mp4',
-  duracaoMs: 10000,
-  saidaMs: 600, // dissolve para o banner
-  limiteMs: 11500, // trava de segurança: se o vídeo travar, o banner aparece mesmo assim
-};
-
 // Abertura aprovada: Nebulimperatriz no galho, vídeo horizontal completo.
 export const ABERTURA_BANNER_NEBULIMPERATRIZ = {
   clip: new URL('../../../assets/confusion/interface/eventos/semanais/nebulimperatriz/abertura/nebulimperatriz-abertura-banner.mp4?v=galho-1', import.meta.url).href,
@@ -29,11 +20,6 @@ export const HABILIDADES_BANNER_NEBULIMPERATRIZ = {
   limiteMs: 32000, // trava de segurança: se o vídeo travar, o banner aparece mesmo assim
 };
 
-// Decide se a abertura toca ao abrir o modal.
-export function deveTocarAbertura({ aba, liberado, jaVista, rapido = false }) {
-  return aba === 0 && Boolean(liberado) && !jaVista && !rapido;
-}
-
 let estilo = null;
 function injetarEstilo() {
   if (estilo || typeof document === 'undefined') return;
@@ -51,7 +37,7 @@ function injetarEstilo() {
 }
 
 // Toca o clipe por cima de tudo e resolve quando termina, é pulado ou falha.
-export function tocarAberturaBanner(cfg = ABERTURA_BANNER_HW, { focoAoFechar } = {}) {
+export function tocarAberturaBanner(cfg, { focoAoFechar } = {}) {
   if (typeof document === 'undefined') return Promise.resolve('sem-dom');
   injetarEstilo();
   document.getElementById('abertura-hw')?.remove();

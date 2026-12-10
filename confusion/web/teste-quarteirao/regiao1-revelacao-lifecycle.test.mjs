@@ -23,7 +23,7 @@ test('invocação e eclosão pelo botão de continuar usam a mesma saída do pal
   const fonte = readFileSync(new URL('./regiao1-revelacao.js', import.meta.url), 'utf8');
   assert.match(fonte, /const remover = \(\) => removerPalcoRevelacao\(el, campo\)/);
   const [invocacao, ovo] = fonte.split('export function revelarOvo(');
-  assert.match(invocacao, /function fechar\(fichaIndice = null\) \{\s*teclasModal\?\.abort\(\);\s*if \(modal && P\.el\.open\) P\.el\.close\(\);\s*resize\.disconnect\(\);\s*P\.remover\(\);\s*fim\(/);
+  assert.match(invocacao, /function fechar\(fichaIndice = null, novoLote = false\) \{\s*if \(encerrado\) return;\s*encerrado = true;\s*teclasModal\?\.abort\(\);\s*if \(modal && P\.el\.open\) P\.el\.close\(\);\s*resize\.disconnect\(\);\s*P\.remover\(\);\s*fim\(/);
   assert.match(ovo, /closest\('\[data-fim\]'\)[^\n]*fechar\(\)/);
   const fecharOvo = ovo.match(/const fechar = \(\) => \{([\s\S]*?)\n    \};/)[1];
   assert.match(fecharOvo, /teclasModal\?\.abort\(\);[\s\S]*P\.remover\(\);\s*fim\(\{ revelado: true \}\)/);
@@ -48,6 +48,16 @@ test('só o Permanente normal habilita o diálogo de revelação, sem engolir a 
   assert.match(inv, /if \(modal\) \{[\s\S]*?P\.el\.showModal\(\)/);
   assert.match(inv, /if \(!faltam\(\)\.length\) \{ fechar\(\); return; \}\s*pular\(\);/);
   assert.match(inv, /fechar\(Number\(ficha\.dataset\.rvFicha\)\)/);
-  assert.match(expansao, /revelarInvocacao\(\{ titulo: 'Banner de Oníricos', cartas, tutorial: premio, fichas: !premio, modal: !premio \}\)/);
+  assert.match(expansao, /revelarInvocacao\(\{ titulo: 'Banner de Oníricos', cartas, tutorial: premio, fichas: !premio, modal: !premio,\s*repetirDez: !premio && qtd === 10 \? cotacao : null,\s*\}\)/);
   assert.doesNotMatch(halloween, /revelarInvocacao\(\{[^\n]*modal:/);
+});
+
+test('Repetir ×10 exige confirmação atual e usa o mesmo caminho do Permanente, sem tutorial', () => {
+  const diretorio = new URL('.', import.meta.url);
+  const inv = readFileSync(new URL('regiao1-revelacao.js', diretorio), 'utf8');
+  const exp = readFileSync(new URL('regiao1-expansao.js', diretorio), 'utf8');
+  assert.match(inv, /n === 10 && !tutorial && typeof repetirDez === 'function'/);
+  assert.match(inv, /data-rv-confirmar-repetir.*mostrarCotacao\(\).*fechar\(null, true\)/);
+  assert.match(inv, /repetirDez: novoLote/);
+  assert.match(exp, /if \(repetirDez && emPermanente\(\) && cotacao\(\)\?\.pode\) \{\s*invocarPermanente\(10, false\)/);
 });

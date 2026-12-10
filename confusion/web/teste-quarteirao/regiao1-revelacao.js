@@ -17,6 +17,7 @@ export const ART_BANNER = 'assets/confusion/interface/banner';
 // Paletas por edição: c1 (fundo), c2 (brilho), c3 (acento)
 export const EDICOES = {
   padrao: { nome: 'Banner', c1: '#3b1d4a', c2: '#f3a458', c3: '#c084fc' },
+  semanal: { nome: 'Semanal', c1: '#26184b', c2: '#c9a1ff', c3: '#a8ffe5' },
   halloween: { nome: 'Halloween', c1: '#450a0a', c2: '#f97316', c3: '#a855f7' }, // paleta do Abyssar: sangue, abóbora e violeta
   dinossauros: { nome: 'Dinossauros', c1: '#451a03', c2: '#f59e0b', c3: '#fde68a' }, // âmbar
   adventurer: { nome: 'Adventurer', c1: '#431407', c2: '#fbbf24', c3: '#ea580c' }, // dourado de outono
@@ -45,6 +46,12 @@ dialog.rv:not([open]){display:none}
 .rv-ovo[role="button"]:focus-visible,.rv-grade-invocacao .rv-carta[role="button"]:focus-visible{outline:2px solid #ffe6a5;outline-offset:6px}
 .rv-topo{position:relative;z-index:5;display:flex;align-items:center;gap:8px;padding:8px 12px}
 .rv-topo b{flex:1;font-size:15px;letter-spacing:.04em;text-shadow:0 0 12px var(--c2)}
+.rv-topo:has([data-rv-repetir]){flex-wrap:wrap}
+.rv-topo [data-rv-repetir],.rv-repetir-acoes button{white-space:nowrap}
+.rv-repetir-acoes{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:6px;max-width:100%}
+.rv-repetir-acoes[hidden]{display:none}
+.rv-repetir-acoes span{font-size:12px;text-align:right}
+.rv-repetir-acoes button:disabled{opacity:.5;cursor:not-allowed}
 .rv button{font:inherit;color:#fff7ed;background:rgba(20,10,30,.75);border:1px solid rgba(255,255,255,.28);border-radius:8px;padding:6px 10px;cursor:pointer;min-height:34px}
 .rv button.pri{background:linear-gradient(#f3a458,#c2410c);border-color:#fde68a;color:#1b0b05;font-weight:800}
 .rv-mesa{position:relative;flex:1;display:flex;align-items:center;justify-content:center;z-index:3}
@@ -95,7 +102,22 @@ dialog.rv:not([open]){display:none}
 .rv-rapida{position:fixed;left:50%;top:18%;translate:-50% 0;z-index:141;display:flex;gap:8px;flex-wrap:wrap;justify-content:center;pointer-events:auto}
 .rv-chip{display:flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;background:rgba(20,10,30,.92);border:1px solid #f3a458;color:#fff7ed;font:700 14px system-ui;box-shadow:0 0 14px rgba(243,164,88,.45)}
 .rv-chip img{width:26px;height:26px;object-fit:contain}
-@media (prefers-reduced-motion: reduce){.rv-ovo svg path{transition:none}}`;
+.rv[data-rv-edicao="semanal"]{background:radial-gradient(ellipse at 50% 70%,#22483f51,transparent 70%),radial-gradient(ellipse at 50% 35%,#43286b,#100c22 70%,#080915)}
+.rv[data-rv-edicao="semanal"] .rv-topo{border-bottom:1px solid #ab89d23f;background:#17132b}
+.rv[data-rv-edicao="semanal"] .rv-topo b{color:#f4e4ff;text-shadow:none}
+.rv[data-rv-edicao="semanal"] button.pri{background:linear-gradient(135deg,#dfc0ff,#b1f2df);border-color:#e5cdfb;color:#22163c}
+.rv[data-rv-edicao="semanal"] .rv-verso{display:grid;place-items:center;border:1px solid #c7a2ff;background:radial-gradient(ellipse at 48% 38%,#614b8d,#2d214a 64%,#18182d);box-shadow:inset 0 0 0 3px #211a37,inset 0 0 0 4px #b9a0e063}
+.rv[data-rv-edicao="semanal"] .rv-verso::before{content:"";position:absolute;inset:12%;border:1px solid #d9b7ff62;border-radius:46% 46% 38% 38%;background:repeating-conic-gradient(from 30deg at 50% 55%,transparent 0deg 20deg,#bcefe621 25deg 30deg)}
+.rv[data-rv-edicao="semanal"] .rv-verso::after{content:"✦";position:relative;color:#bcffe7;font-size:calc(var(--w)*.50);text-shadow:0 0 12px #cd9efc}
+.rv[data-rv-edicao="semanal"] .rv-arte{top:17%;height:59%}
+.rv[data-rv-edicao="semanal"] .rv-semanal-item .rv-arte{left:23%;width:54%;top:17%;height:50%}
+.rv[data-rv-edicao="semanal"] .rv-nome{z-index:4;left:11%;right:11%;bottom:6%;min-height:19%;font-size:clamp(9px,calc(var(--w)*.105),22px);background:linear-gradient(#382950,#151226)}
+.rv[data-rv-edicao="semanal"] .rv-semanal-destaque .rv-tier{border-color:#a8ffe5;color:#c6ffe9}
+.rv[data-rv-edicao="semanal"] .rv-semanal-destaque .rv-frente{box-shadow:inset 0 0 0 2px #a8ffe5}
+.rv[data-rv-edicao="semanal"] .rv-semanal-aura{position:absolute;inset:-14%;border:3px solid #a8ffe5;border-radius:35%;box-shadow:0 0 9px #c9a1ff;opacity:0;pointer-events:none;z-index:4;animation:rv-semanal-pulso .43s ease-out}
+.rv[data-rv-edicao="semanal"] .rv-semanal-destaque .rv-semanal-aura{animation-duration:.78s;border-width:4px}
+@keyframes rv-semanal-pulso{0%{transform:scale(.72) rotate(-9deg);opacity:.82}100%{transform:scale(1.42) rotate(10deg);opacity:0}}
+@media (prefers-reduced-motion: reduce){.rv-ovo svg path{transition:none}.rv .rv-semanal-aura{animation:none}}`;
 const injetar = () => { if (cssOk) return; cssOk = true; const s = document.createElement('style'); s.textContent = CSS; document.head.append(s); };
 
 // ---------- estrutura comum ----------
@@ -111,6 +133,7 @@ function criarPalco({ titulo, ed, raiz, modal = false }) {
   const E = EDICOES[ed] || EDICOES.padrao, base = E.porElemento ? EDICOES.padrao : ed === 'dragoes' ? E.luz : E;
   const el = document.createElement(modal ? 'dialog' : 'div'); el.className = 'rv'; el.style.setProperty('--c1', base.c1); el.style.setProperty('--c2', base.c2);
   el.innerHTML = `<div class="rv-topo"><b>${esc(titulo)}</b><button data-vol="1" title="Volume">${iconeVolume()}</button><button data-pular="1">Pular</button></div><div class="rv-mesa"></div><div class="rv-campo"></div><div class="rv-dica"></div>`;
+  if (ed === 'semanal') el.dataset.rvEdicao = ed;
   if (modal) el.setAttribute('aria-label', titulo);
   document.body.append(el);
   const campo = el.querySelector('.rv-campo');
@@ -130,8 +153,10 @@ const estrelas = (n) => (n > 6 ? `★×${n}` : '★'.repeat(n));
 // Frente da carta (Onírico, tier, moldura e, no Adventurer, a carta extra)
 function htmlCarta(P, carta, i, ed) {
   const t = Math.max(1, Math.min(5, carta.tier || 1)), pal = paleta(ed, carta), tc = TIER[t].cor, r = P.raiz;
-  return `<div class="rv-carta t${t}" data-i="${i}" style="--tc:${tc}"><div class="rv-gira"><div class="rv-face rv-verso" style="background-image:url('${r}${ART_BANNER}/verso.png')"></div>
-    <div class="rv-face rv-frente"><div class="rv-fundo" style="background:radial-gradient(circle at 50% 45%, #fff6 0, ${pal.c2}dd 22%, ${pal.c1} 66%, #07040c 100%)"></div>${carta.arte ? `<img class="rv-arte" src="${r}${esc(carta.arte)}"${ehBrilhanteRevelado(carta) ? attrsBrilhante({ especie: carta.especie, shiny: true }) : ''} alt="">` : `<div class="rv-arte" style="display:grid;place-items:center;font-size:calc(var(--w)*.42)">${esc(carta.icone || '✨')}</div>`}<img class="rv-moldura" src="${r}${ART_BANNER}/moldura-${t}.png" alt="">${carta.estrelas > 0 || carta.nivel ? `<div class="rv-tier">${carta.nivel ? `Nv. ${carta.nivel}` : ''}${carta.nivel && carta.estrelas > 0 ? ' · ' : ''}${carta.estrelas > 0 ? estrelas(carta.estrelas) : ''}</div>` : ''}<div class="rv-nome">${ehBrilhanteRevelado(carta) ? '✨ ' : ''}${esc(carta.nome || carta.especie)}${ehBrilhanteRevelado(carta) ? ' · Shiny' : ''}</div></div></div>
+  const semanal = ed === 'semanal';
+  const destaqueSemanal = semanal && carta.tier === 6;
+  return `<div class="rv-carta t${t}${destaqueSemanal ? ' rv-semanal-destaque' : semanal && !carta.especie ? ' rv-semanal-item' : ''}" data-i="${i}" style="--tc:${destaqueSemanal ? '#a8ffe5' : tc}"><div class="rv-gira"><div class="rv-face rv-verso"${semanal ? '' : ` style="background-image:url('${r}${ART_BANNER}/verso.png')"`}></div>
+    <div class="rv-face rv-frente"><div class="rv-fundo" style="background:radial-gradient(circle at 50% 45%, #fff6 0, ${pal.c2}dd 22%, ${pal.c1} 66%, #07040c 100%)"></div>${carta.arte ? `<img class="rv-arte" src="${r}${esc(carta.arte)}"${ehBrilhanteRevelado(carta) ? attrsBrilhante({ especie: carta.especie, shiny: true }) : ''} alt="">` : `<div class="rv-arte" style="display:grid;place-items:center;font-size:calc(var(--w)*.42)">${esc(carta.icone || '✨')}</div>`}<img class="rv-moldura" src="${r}${ART_BANNER}/moldura-${t}.png" alt="">${destaqueSemanal ? '<div class="rv-tier">T6 · Exclusivo</div>' : carta.estrelas > 0 || carta.nivel ? `<div class="rv-tier">${carta.nivel ? `Nv. ${carta.nivel}` : ''}${carta.nivel && carta.estrelas > 0 ? ' · ' : ''}${carta.estrelas > 0 ? estrelas(carta.estrelas) : ''}</div>` : ''}<div class="rv-nome">${ehBrilhanteRevelado(carta) ? '✨ ' : ''}${esc(carta.nome || carta.especie)}${ehBrilhanteRevelado(carta) ? ' · Shiny' : ''}</div></div></div>
     ${carta.extra ? `<div class="rv-extra">${carta.arte ? `<img src="${r}${esc(carta.arte)}" alt="">` : ''}<i>+ ${esc(carta.extra.nome || 'Extra')}</i></div>` : ''}</div>`;
 }
 // Partículas próprias da edição
@@ -185,8 +210,34 @@ async function preparar(P, M, el, t, pal, loteCompacto = false) {
   }
   await ESP(ms);
 }
+// O Semanal usa só transform/opacity por carta: sem canvas, flash global ou vídeo.
+async function virarCartaSemanal(P, el, carta, i, rapido) {
+  if (pref.reduzir) { abrirSemEfeito(el, carta, P, i, false); return; }
+  const destaque = carta.tier === 6;
+  const gira = el.querySelector('.rv-gira');
+  tocar('carga', destaque ? 5 : 1);
+  const elevacao = el.animate([{ transform:'translateY(0)' }, { transform:'translateY(-5px)' }], {
+    duration: destaque ? 350 : rapido ? 80 : 155, fill:'forwards', easing:'ease-out',
+  });
+  await elevacao.finished.catch(() => {});
+  if (el.classList.contains('aberta') || !el.isConnected) return;
+  tocar('virar');
+  await gira.animate([{ transform:'rotateY(0)' }, { transform:'rotateY(180deg)' }], {
+    duration: destaque ? 365 : rapido ? 180 : 260, easing:'cubic-bezier(.5,0,.3,1)',
+  }).finished.catch(() => {});
+  if (el.classList.contains('aberta') || !el.isConnected) return;
+  abrirSemEfeito(el, carta, P, i, false);
+  elevacao.cancel();
+  tocar('impacto', destaque ? 5 : Math.max(1, Math.min(5, carta.tier || 1)));
+  const aura = document.createElement('i');
+  aura.className = 'rv-semanal-aura';
+  aura.setAttribute('aria-hidden', 'true');
+  aura.addEventListener('animationend', () => aura.remove(), { once:true });
+  el.append(aura);
+}
 async function virar(P, el, carta, ed, i, rapido = false, loteCompacto = false) {
   if (!el.isConnected || el.classList.contains('aberta')) return;
+  if (ed === 'semanal') return virarCartaSemanal(P, el, carta, i, rapido || loteCompacto);
   const t = Math.max(1, Math.min(5, carta.tier || 1)), pal = paleta(ed, carta), M = P.M();
   await preparar(P, M, el, rapido ? 1 : t, pal, loteCompacto);
   if (el.classList.contains('aberta') || !el.isConnected) return;
@@ -224,7 +275,7 @@ function ajustarGradeInvocacao(P, grade, total) {
 }
 
 // cartas: [{ especie, nome?, tier 1–5, arte, elemento?, lado? ('luz'|'sombra'), extra?: { nome, arte } }]
-export function revelarInvocacao({ edicao = 'padrao', titulo, cartas = [], revelados = [], aoRevelar, tutorial = false, fichas = false, modal = false, raiz = '../../../' } = {}) {
+export function revelarInvocacao({ edicao = 'padrao', titulo, cartas = [], revelados = [], aoRevelar, tutorial = false, fichas = false, modal = false, repetirDez, raiz = '../../../' } = {}) {
   return new Promise((fim) => {
     const P = criarPalco({ titulo: titulo || `Invocação · ${(EDICOES[edicao] || EDICOES.padrao).nome}`, ed: edicao, raiz, modal }); P.aoRevelar = aoRevelar;
     P.el.toggleAttribute('data-rv-shiny-reduzir', pref.reduzir);
@@ -251,6 +302,24 @@ export function revelarInvocacao({ edicao = 'padrao', titulo, cartas = [], revel
     const topo = P.el.querySelector('.rv-topo');
     const bTudo = document.createElement('button'); bTudo.className = 'pri'; bTudo.textContent = 'Revelar tudo'; bTudo.dataset.tudo = '1'; if (n > 1) topo.insertBefore(bTudo, topo.querySelector('[data-vol]'));
     const bFim = document.createElement('button'); bFim.className = 'pri'; bFim.textContent = fichas ? 'Ver resultado' : 'Continuar'; bFim.dataset.fim = '1';
+    const habilitaRepetir = n === 10 && !tutorial && typeof repetirDez === 'function';
+    const bRepetir = document.createElement('button');
+    bRepetir.type = 'button'; bRepetir.dataset.rvRepetir = '1'; bRepetir.textContent = 'Invocar novamente ×10';
+    const confirmar = document.createElement('div');
+    confirmar.className = 'rv-repetir-acoes'; confirmar.hidden = true;
+    confirmar.innerHTML = '<span role="status" data-rv-cotacao></span><button type="button" data-rv-cancelar-repetir>Cancelar</button><button type="button" class="pri" data-rv-confirmar-repetir>Confirmar ×10</button>';
+    const bConfirmar = confirmar.querySelector('[data-rv-confirmar-repetir]');
+    const bCancelar = confirmar.querySelector('[data-rv-cancelar-repetir]');
+    function mostrarCotacao() {
+      const atual = repetirDez();
+      confirmar.querySelector('[data-rv-cotacao]').textContent = atual?.texto || 'Este banner não está mais disponível.';
+      bConfirmar.disabled = !atual?.pode;
+      return !bConfirmar.disabled;
+    }
+    function cancelarRepeticao() {
+      confirmar.hidden = true; bRepetir.hidden = false; bFim.hidden = false;
+      bRepetir.focus({ preventScroll: true });
+    }
     if (tutorial) { bTudo.setAttribute(setaTutorial(), ''); bFim.setAttribute(setaTutorial(), ''); }
     let ocupado = false;
     const faltam = () => els.filter((e) => !e.classList.contains('aberta'));
@@ -274,6 +343,7 @@ export function revelarInvocacao({ edicao = 'padrao', titulo, cartas = [], revel
       bTudo.remove();
       P.el.querySelector('[data-pular]')?.remove();
       if (!bFim.isConnected) topo.append(bFim);
+      if (habilitaRepetir && !bRepetir.isConnected) topo.append(bRepetir, confirmar);
       if (fichas) for (const [i, el] of els.entries()) {
         if (el.querySelector('[data-rv-ficha]')) continue;
         const botao = document.createElement('button');
@@ -286,12 +356,15 @@ export function revelarInvocacao({ edicao = 'padrao', titulo, cartas = [], revel
       }
       if (acabouControle) bFim.focus({ preventScroll: true });
     };
-    function fechar(fichaIndice = null) {
+    let encerrado = false;
+    function fechar(fichaIndice = null, novoLote = false) {
+      if (encerrado) return;
+      encerrado = true;
       teclasModal?.abort();
       if (modal && P.el.open) P.el.close();
       resize.disconnect();
       P.remover();
-      fim({ revelados: els.map(x => x.classList.contains('aberta')), fichaIndice });
+      fim({ revelados: els.map(x => x.classList.contains('aberta')), fichaIndice, repetirDez: novoLote });
     }
     async function tudo() {
       if (ocupado) return; ocupado = true;
@@ -319,6 +392,18 @@ export function revelarInvocacao({ edicao = 'padrao', titulo, cartas = [], revel
       atualizar();
     };
     P.el.addEventListener('click', async (e) => {
+      if (encerrado) return;
+      if (!confirmar.hidden) {
+        if (e.target.closest('[data-rv-cancelar-repetir]')) cancelarRepeticao();
+        if (e.target.closest('[data-rv-confirmar-repetir]') && mostrarCotacao()) fechar(null, true);
+        return;
+      }
+      if (e.target.closest('[data-rv-repetir]') && habilitaRepetir && !faltam().length) {
+        confirmar.hidden = false; bRepetir.hidden = true; bFim.hidden = true;
+        mostrarCotacao();
+        bCancelar.focus({ preventScroll: true });
+        return;
+      }
       if (e.target.closest('[data-fim]')) { fechar(); return; }
       const ficha = e.target.closest('[data-rv-ficha]');
       if (fichas && ficha && !ocupado && !faltam().length) { fechar(Number(ficha.dataset.rvFicha)); return; }
@@ -331,6 +416,7 @@ export function revelarInvocacao({ edicao = 'padrao', titulo, cartas = [], revel
     atualizar();
     if (modal) {
       const sairOuRevelar = () => {
+        if (!confirmar.hidden) { cancelarRepeticao(); return; }
         if (!faltam().length) { fechar(); return; }
         pular();
         bFim.focus({ preventScroll: true });
@@ -342,7 +428,8 @@ export function revelarInvocacao({ edicao = 'padrao', titulo, cartas = [], revel
           e.preventDefault(); e.stopPropagation();
           if (!e.repeat) sairOuRevelar();
         } else if (e.key === 'Tab') {
-          const botoes = [...P.el.querySelectorAll('button:enabled, [role="button"][tabindex="0"]')];
+          const limite = confirmar.hidden ? P.el : confirmar;
+          const botoes = [...limite.querySelectorAll('button:enabled, [role="button"][tabindex="0"]')].filter(b => !b.closest('[hidden]'));
           const i = botoes.indexOf(document.activeElement);
           if (botoes.length && (i < 0 || (e.shiftKey ? i === 0 : i === botoes.length - 1))) {
             e.preventDefault();

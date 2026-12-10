@@ -7,6 +7,7 @@ import {
 } from './regiao1-banner-semanal-nebulimperatriz-dados.js';
 import {
   sortearBannerSemanalNebulimperatriz,
+  sortearLinhaBannerSemanal,
   invocarSemanalNebulimperatriz,
   concederPremioBannerSemanal,
   garantiaSemanalNebulimperatriz,
@@ -29,6 +30,46 @@ test('tabela do banner semanal soma exatamente 100% em 23 linhas', () => {
   assert.equal(TABELA_BANNER_SEMANAL_NEBULIMPERATRIZ.length, 23);
   const soma = TABELA_BANNER_SEMANAL_NEBULIMPERATRIZ.reduce((a, l) => a + l.pct, 0);
   assert.ok(Math.abs(soma - 100) < 1e-9, `soma ${soma}`);
+});
+
+test('Ovo Shiny da Nebulimperatriz é 0,10% absoluto e os 0,27 p.p. restantes vão para o ovo normal', () => {
+  const observado = {};
+  for (let i = 0; i < 10_000; i++) {
+    const { id } = sortearLinhaBannerSemanal(rngFixo((i + .5) / 10_000));
+    observado[id] = (observado[id] || 0) + 1;
+  }
+  assert.deepEqual(observado, {
+    destaque: 100, reliquia_epica: 614, set_exclusivo: 200, arma_exclusiva: 37,
+    tickets_permanentes_10: 368, tickets_permanentes_5: 614, tickets_permanentes_3: 1228,
+    diamantes_250: 1228, diamantes_500: 614, diamantes_2000: 123,
+    ovo_aleatorio: 641, ovo_shiny: 10, tickets_semanais_5: 246, tickets_semanais_10: 123,
+    ouro_100k: 1227, pocoes_grandes_10: 982, reliquia_comum_incomum: 614,
+    fragmentos_miticos_t1: 295, fragmentos_miticos_t2: 246, fragmentos_miticos_t3: 196,
+    fragmentos_miticos_t4: 147, fragmentos_miticos_t5: 98, fragmentos_miticos_t6: 49,
+  });
+});
+
+test('prêmio semanal de ovo Shiny não sorteia espécie e coexiste com o Orbe independente', () => {
+  const s = novo();
+  s.idle.exp = { ticketsSemanais: 1 };
+  const faixa = TABELA_BANNER_SEMANAL_NEBULIMPERATRIZ.slice(0,
+    TABELA_BANNER_SEMANAL_NEBULIMPERATRIZ.indexOf(linha('ovo_shiny')))
+    .reduce((a, l) => a + l.pct, 0);
+  let chamadas = 0;
+  const rng = () => {
+    assert.equal(++chamadas, 1, 'somente o sorteio da linha usa este RNG');
+    return (faixa + 0.05) / 100;
+  };
+  const r = invocarSemanalNebulimperatriz(s, 1, rng, 10, rngFixo(0.005));
+  assert.equal(r.resultados[0].id, 'ovo_shiny');
+  assert.equal(r.resultados[0].semDestaque, 1);
+  assert.equal(r.orbesGanhos, 1);
+  assert.equal(saldoTicketsBanner(s, 'semanal'), 0);
+  assert.equal(s.idle.equipe?.length || 0, 0);
+  assert.equal(s.idle.mochila.ovos.length, 1);
+  assert.equal(s.idle.mochila.ovos[0].especie, NEBULIMPERATRIZ);
+  assert.equal(s.idle.mochila.ovos[0].tier, 6);
+  assert.equal(s.idle.mochila.ovos[0].shiny, true);
 });
 
 test('pity: 199 sem destaque → a 200ª é destaque garantido e o contador zera', () => {
@@ -110,12 +151,13 @@ test('cada prémio cai no sítio certo', () => {
   concederPremioBannerSemanal(s, linha('ovo_aleatorio'), rngFixo(0.5));
   assert.equal(typeof s.idle.mochila.ovos[1].especie, 'string');
   assert.equal(s.idle.mochila.ovos[1].shiny, false);
-  // Ovo brilhante: 1% dela, resto brilhante do permanente.
+  // Ovo Shiny semanal: sempre a própria Nebulimperatriz.
   concederPremioBannerSemanal(s, linha('ovo_shiny'), rngFixo(0.005));
   assert.equal(s.idle.mochila.ovos[2].especie, NEBULIMPERATRIZ);
   assert.equal(s.idle.mochila.ovos[2].shiny, true);
   concederPremioBannerSemanal(s, linha('ovo_shiny'), rngFixo(0.5));
   assert.equal(s.idle.mochila.ovos[3].shiny, true);
+  assert.equal(s.idle.mochila.ovos[3].especie, NEBULIMPERATRIZ);
 });
 
 test('invocar semanal gasta tickets semanais e recusa sem saldo, sem mutação', () => {
@@ -216,7 +258,7 @@ test('palco semanal mostra pity, saldo e botões (sem DOM, só HTML)', () => {
   assert.match(html, /<b>3<\/b> tickets semanais/);
   assert.match(html, /200 diamantes por ticket/);
   assert.match(html, /Chance do destaque<\/dt><dd>1%/);
-  assert.match(html, /Ovo brilhante<\/dt><dd>0,37%/);
+  assert.match(html, /Ovo Brilhante Nebula<\/dt><dd>0,10%/);
   assert.match(html, /data-invocar-semanal="10" disabled/);
   assert.doesNotMatch(html, /data-invocar-semanal="1" disabled/);
   // NOVO 2: idle animado do jogo no palco + botão de assistir as habilidades.
@@ -235,7 +277,7 @@ test('aba Chances do semanal lista as 23 linhas da tabela (set 2%, destaque 1%)'
   const com = renderPalcoSemanalNebulimperatriz({ save: s, mostrarChances: true });
   assert.match(com, /Peça do set Zenith of the Fairy Queen<\/td><td>2%/);
   assert.match(com, /Nebulimperatriz F5 · T6<\/td><td>1%/);
-  assert.match(com, /Ovo brilhante<\/td><td>0,37%/);
+  assert.match(com, /Ovo Shiny da Nebulimperatriz<\/td><td>0,1(?:0)?%/);
   assert.match(com, /Destaque garantido na 200ª invocação sem destaque/);
   assert.equal((com.match(/<tr>/g) || []).length, 23);
   const sem = renderPalcoSemanalNebulimperatriz({ save: s, mostrarChances: false });
@@ -275,7 +317,7 @@ test('os ovos do Semanal mantêm tier e Shiny da concessão à Incubadora e à r
   for (const exemplo of [
     { id: 'ovo_aleatorio', rng: 0.0005, destaque: true, shiny: false },
     { id: 'ovo_shiny', rng: 0.005, destaque: true, shiny: true },
-    { id: 'ovo_shiny', rng: 0.5, destaque: false, shiny: true },
+    { id: 'ovo_shiny', rng: 0.5, destaque: true, shiny: true },
     { id: 'ovo_aleatorio', rng: 0.5, destaque: false, shiny: false },
   ]) for (const legado of [false, true]) {
     let s = novo();

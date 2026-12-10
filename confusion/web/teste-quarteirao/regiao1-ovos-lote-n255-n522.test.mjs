@@ -4,8 +4,7 @@
 // mochila.ovos). N255 — o ovo do banner semanal carrega o tier da entrada
 // do pool (o mesmo tier que o banner daria à espécie invocada direto).
 // N71 fora deste lote: sem fonte confiável espécie→tier no HEAD (ver log
-// fix-lote-ovos-n71-n255-n522.md) — segue aberto. Sem mudar chances, tiers
-// de espécies, economia ou a Nebulimperatriz (sub-caso dela intacto).
+// fix-lote-ovos-n71-n255-n522.md) — segue aberto.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { criarEstadoInicial } from './regiao1-estado.js';
@@ -29,8 +28,8 @@ const saveComOvos = (ovos) => {
   s.idle.mochila.ovos = ovos;
   return s;
 };
-// rngFixo(0.5): 1ª chamada evita a Nebulimperatriz (0,1%/1%); 2ª escolhe a
-// entrada do pool no índice floor(0.5 * len) — a mesma nos dois casos.
+// No ovo aleatório normal do Semanal, a 1ª chamada evita a Nebulimperatriz
+// e a 2ª escolhe a espécie do pool Permanente no índice floor(0.5 * len).
 const entradaPoolRng05 = () => {
   const pool = poolBanner();
   return pool[Math.floor(0.5 * pool.length) % pool.length];
@@ -63,7 +62,7 @@ test('N522: ovo de banner choca na hora (regressão)', () => {
   assert.equal(s.idle.mochila.ovos.length, 0, 'ovo sai da mochila');
 });
 
-test('N255: ovo_aleatorio do Permanente carrega o tier da entrada do pool', () => {
+test('N255: ovo aleatório normal do Semanal mantém o tier da espécie sorteada do pool Permanente', () => {
   const s = { idle: {}, recompensas: { diamantes: 10000, gold: 0 } };
   concederPremioBannerSemanal(s, linha('ovo_aleatorio'), rngFixo(0.5));
   const ovo = s.idle.mochila.ovos[0];
@@ -74,15 +73,14 @@ test('N255: ovo_aleatorio do Permanente carrega o tier da entrada do pool', () =
   assert.equal(tierDoOvo(ovo), entrada.tier, 'choca no tier do pool');
 });
 
-test('N255: ovo_shiny do Permanente carrega o tier da entrada do pool', () => {
+test('Ovo Shiny do Semanal é sempre da Nebulimperatriz e mantém o T6', () => {
   const s = { idle: {}, recompensas: { diamantes: 10000, gold: 0 } };
-  concederPremioBannerSemanal(s, linha('ovo_shiny'), rngFixo(0.5));
+  concederPremioBannerSemanal(s, linha('ovo_shiny'), () => assert.fail('não há sorteio interno da espécie'));
   const ovo = s.idle.mochila.ovos[0];
-  const entrada = entradaPoolRng05();
-  assert.equal(ovo.especie, entrada.especie, 'espécie sorteada do pool');
+  assert.equal(ovo.especie, NEBULIMPERATRIZ);
   assert.equal(ovo.shiny, true);
-  assert.equal(ovo.tier, entrada.tier, 'tier carimbado do pool, não o fallback 2');
-  assert.equal(tierDoOvo(ovo), entrada.tier, 'choca no tier do pool');
+  assert.equal(ovo.tier, NEBULIMPERATRIZ_TIER);
+  assert.equal(tierDoOvo(ovo), NEBULIMPERATRIZ_TIER);
 });
 
 test('N255: ovo da Nebulimperatriz segue T6 pela origem (regressão, fora da varredura)', () => {

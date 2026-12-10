@@ -85,8 +85,8 @@ export const TABELA_BANNER_SEMANAL_NEBULIMPERATRIZ = Object.freeze([
   { id: 'diamantes_250', pct: 12.28, titulo: '250 diamantes' },
   { id: 'diamantes_500', pct: 6.14, titulo: '500 diamantes' },
   { id: 'diamantes_2000', pct: 1.23, titulo: '2000 diamantes' },
-  { id: 'ovo_aleatorio', pct: 6.14, titulo: 'Ovo aleatório' },
-  { id: 'ovo_shiny', pct: 0.37, titulo: 'Ovo brilhante' },
+  { id: 'ovo_aleatorio', pct: 6.41, titulo: 'Ovo aleatório' },
+  { id: 'ovo_shiny', pct: 0.10, titulo: 'Ovo Shiny da Nebulimperatriz' },
   { id: 'tickets_semanais_5', pct: 2.46, titulo: '5x tickets semanais' },
   { id: 'tickets_semanais_10', pct: 1.23, titulo: '10x tickets semanais' },
   { id: 'ouro_100k', pct: 12.27, titulo: '100.000 ouro' },
@@ -100,9 +100,8 @@ export const TABELA_BANNER_SEMANAL_NEBULIMPERATRIZ = Object.freeze([
   { id: 'fragmentos_miticos_t6', pct: 0.49, titulo: 'Fragmento mítico T6' },
 ]);
 
-// Ovos: 0,1% de vir ela (F5) no ovo aleatório; 1% de vir ela (F5) no ovo brilhante.
-// O resto do ovo brilhante são outras espécies brilhantes do pool permanente.
+// Só o ovo normal mantém o sub-sorteio preexistente de 0,1% de vir ela.
+// O ovo Shiny dela tem sua própria linha no sorteio semanal.
 export const OVO_BANNER_SEMANAL = Object.freeze({
   chanceElaNoOvoAleatorio: 0.001,
-  chanceElaNoOvoShiny: 0.01,
 });
