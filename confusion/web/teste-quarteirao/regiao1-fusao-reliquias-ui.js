@@ -168,6 +168,10 @@ export function abrirFusaoReliquias({ save, salvar, render, getSave = () => save
   const dlg = document.createElement('dialog');
   dlg.id = 'rel-fusao-dialog';
   dlg.setAttribute('aria-labelledby', 'rel-fusao-titulo');
+  // Deixa o navegador fechar só o diálogo; o Escape não chega ao painel atrás.
+  dlg.addEventListener('keydown', (evento) => {
+    if (evento.key === 'Escape') evento.stopPropagation();
+  });
   dlg.innerHTML = `<style>
     #rel-fusao-dialog{width:min(1050px,calc(100vw - 24px));max-height:calc(100dvh - 20px);box-sizing:border-box;border:1px solid #985c41;border-radius:20px;background:#190f17;color:#fff1df;padding:0;font:14px/1.4 system-ui;overflow:auto;overscroll-behavior:contain;box-shadow:0 18px 68px #000b;color-scheme:dark}
     #rel-fusao-dialog [hidden]{display:none!important}

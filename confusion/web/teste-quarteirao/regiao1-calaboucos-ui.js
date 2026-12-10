@@ -414,7 +414,7 @@ function avisarBolsaCheiaCalabouco(ctx) {
   abrirExpansaoBolsaReliquias({
     save, salvar, render, mostrarToast,
     minimoLivre: 5,
-    abrirBolsa: () => globalThis.regiaoExp?.abrir?.('reliquias', 0, 'calaboucos'),
+    abrirBolsa: () => globalThis.regiaoExp?.abrir?.('reliquias', 0, 'calaboucos', { voltarAlertaLotacaoCalabouco: true }),
     abrirFusao: () => abrirFusaoReliquias({ save, salvar, render, getSave: () => globalThis.regiao1?.save?.() || save }),
   });
 }
@@ -429,6 +429,14 @@ export function acoesResultadoCalabouco(save, cid, nv, { venceu = false, rapida 
       : nivelCalaboucoDesbloqueado(save, cid, nv))),
     aviso: vagas.ok ? '' : vagas.motivo,
   };
+}
+
+export function focarRetornoResultadoCalabouco() {
+  const painel = globalThis.document?.querySelector('#modal-exp.aberto[data-tela="calaboucos"]');
+  const alvo = painel?.querySelector('[data-cal-nv][aria-pressed="true"]:enabled')
+    ?? painel?.querySelector('[data-cal-liberar-vagas]:enabled')
+    ?? painel?.querySelector('#exp-fechar');
+  alvo?.focus();
 }
 
 export function tratarCliqueCalaboucos(d, ctx) {
@@ -521,6 +529,7 @@ export function tratarCliqueCalaboucos(d, ctx) {
         podeRepetir: acoes.repetir,
         onRepetir: () => tratarCliqueCalaboucos({ calRapida: `${cid}:${nv}` }, ctx),
         rotuloVoltar: '🏰 Voltar',
+        onVoltar: focarRetornoResultadoCalabouco,
       });
     } else if (r.lotada) avisarBolsaCheiaCalabouco(ctx);
     else mostrarToast(r.motivo || 'Batalha rápida indisponível.');
@@ -681,7 +690,10 @@ function mostrarResultadoCalabouco({ ctx, cal, cid, nv, res, minimizada, estatis
     podeRepetir: acoes.repetir,
     onRepetir: () => iniciarLutaCalabouco(chave, ctx),
     rotuloVoltar: '🏰 Voltar',
-    onVoltar: () => repeticaoCal.parar(),
+    onVoltar: () => {
+      repeticaoCal.parar();
+      focarRetornoResultadoCalabouco();
+    },
   });
   if (liberarRepeticao) repeticaoCal.montarNoResultado(overlay, { chave, rotulo: `Andar ${nv}`, save, suspenderAutoProxima });
   return overlay;

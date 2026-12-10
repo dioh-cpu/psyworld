@@ -466,6 +466,24 @@ export function premiosVisiveisCampanhaMini(premios) {
   return { ...premios, extras: [...(premios.extras || []), aviso] };
 }
 
+export function rotularOndaPreviaEndless(painel, fase) {
+  if (!fase?.escondida || !fase.endless?.inicio) return;
+  const titulo = painel.querySelector('.cm-previa-onda summary b');
+  if (titulo) titulo.textContent = `Onda ${fase.endless.inicio}`;
+}
+
+export function explicarElencoPreviaEndless(painel, fase) {
+  if (!fase?.escondida) return;
+  const previa = painel.querySelector('.cm-previa-fase');
+  const titulo = previa?.querySelector('h5');
+  if (!titulo) return;
+  titulo.textContent = 'Exemplos de inimigos';
+  const aviso = previa.ownerDocument.createElement('p');
+  aviso.setAttribute('data-cm-endless-exemplo', '');
+  aviso.textContent = 'O elenco é sorteado ao entrar. Retratos e vantagens são exemplos.';
+  titulo.after(aviso);
+}
+
 export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal, fecharModal, tela, batalhaBloqueando, atualizarHud: atualizarHudGeral }) {
   garantirEstilo();
   const modal = garantirModal();
@@ -650,7 +668,8 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
       ondas.forEach((item,i)=>{
         const sum=item.querySelector('summary'), b=document.createElement('button');
         const qtd=sum.querySelector('span')?.textContent;
-        b.type='button'; b.textContent=`Onda ${i+1} · ${qtd}`;
+        const titulo = sum.querySelector('b')?.textContent || `Onda ${i+1}`;
+        b.type='button'; b.textContent=`${titulo} · ${qtd}`;
         b.setAttribute('aria-pressed',String(item.open));
         b.addEventListener('click',()=>{ ondas.forEach((o,j)=>{o.open=j===i;}); [...nav.children].forEach((c,j)=>c.setAttribute('aria-pressed',String(j===i))); });
         nav.appendChild(b);
@@ -801,6 +820,8 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
       </div>
       ${renderEquipePreviaMini(slots, feedback, save, painelAprovado)}
     </div>`;
+    rotularOndaPreviaEndless(body, faseSel);
+    explicarElencoPreviaEndless(body, faseSel);
     if (painelAprovado) montarPainelAprovado(save, st, faseSel, faseAtualId);
     const viewport = body.querySelector('.cm-mapa-viewport');
     if (viewport) {

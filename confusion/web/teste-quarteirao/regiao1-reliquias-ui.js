@@ -235,6 +235,65 @@ export function limparFiltrosBolsaReliquias(st, { abrirGeral = false } = {}) {
   Object.assign(st, { parte:null, raridade:null, elemento:'todos', limite:0, focoReforco:null });
 }
 
+function nomeReliquiaParaDesmontagem(item) {
+  const parte = PARTES_RELIQUIA[item.parte]?.nome || item.parte;
+  return `${parte} +${item.reforco || 0} · ${NOME_RAR[item.raridade] || item.raridade} · ${NOME_ELEMENTO[item.elemento] || item.elemento}`;
+}
+
+function confirmarDesmontagemReliquia(item, { origem, validarPartida, desmontar, aoDesmontar }) {
+  const doc = origem?.ownerDocument || globalThis.document;
+  if (!doc || doc.querySelector('dialog[data-rel-confirma-desmonte]')) return;
+  const modal = origem?.closest('#modal-exp');
+  const cartao = origem?.closest('[data-rel-item]');
+  const adjacentes = [cartao?.nextElementSibling?.dataset.relItem, cartao?.previousElementSibling?.dataset.relItem].filter(Boolean);
+  const dlg = doc.createElement('dialog');
+  dlg.dataset.relConfirmaDesmonte = '';
+  dlg.setAttribute('aria-labelledby', 'rel-desmonte-titulo');
+  dlg.setAttribute('aria-describedby', 'rel-desmonte-aviso');
+  dlg.style.cssText = 'box-sizing:border-box;width:min(450px,calc(100vw - 24px));max-height:90dvh;overflow:auto;background:#22172e;color:#fff1db;border:1px solid #ddad69;border-radius:12px;padding:14px';
+  const nome = nomeReliquiaParaDesmontagem(item);
+  dlg.innerHTML = `
+    <h3 id="rel-desmonte-titulo">Desmontar relíquia?</h3>
+    <p><strong>${esc(nome)}</strong></p>
+    <p id="rel-desmonte-aviso">Você recebe ouro em troca. A peça sai da Bolsa e dos conjuntos salvos que a usam. Esta ação não pode ser desfeita.</p>
+    <p role="status" data-rel-desmonte-status hidden></p>
+    <div style="display:flex;flex-wrap:wrap;gap:8px">
+      <button type="button" class="btn-sec" style="min-height:44px" data-rel-desmonte-cancelar autofocus>Cancelar</button>
+      <button type="button" class="btn-pri" style="min-height:44px" data-rel-desmonte-confirmar>Desmontar</button>
+    </div>`;
+  const cancelar = dlg.querySelector('[data-rel-desmonte-cancelar]');
+  const confirmar = dlg.querySelector('[data-rel-desmonte-confirmar]');
+  let desmontada = false;
+  cancelar.onclick = () => dlg.close();
+  dlg.addEventListener('keydown', e => { if (e.key === 'Escape') e.stopPropagation(); });
+  confirmar.onclick = () => {
+    if (!dlg.open || confirmar.disabled) return;
+    confirmar.disabled = true;
+    const r = validarPartida() ? desmontar() : { ok: false, motivo: 'A partida mudou. Abra a Bolsa novamente.' };
+    if (!r.ok) {
+      const status = dlg.querySelector('[data-rel-desmonte-status]');
+      status.hidden = false;
+      status.textContent = r.motivo || 'Não foi possível desmontar.';
+      cancelar.focus();
+      return;
+    }
+    desmontada = true;
+    dlg.close();
+    aoDesmontar(r);
+  };
+  dlg.addEventListener('close', () => {
+    dlg.remove();
+    const aindaOrigem = !desmontada && origem?.isConnected && !origem.disabled;
+    const vizinhos = [...(modal?.querySelectorAll('[data-rel-item]') || [])];
+    const seguinte = adjacentes.map(id => vizinhos.find(el => el.dataset.relItem === id)).find(Boolean);
+    const filtro = modal?.querySelector('select[data-rel-filtro="relFparte"]');
+    if (aindaOrigem) origem.focus({ preventScroll: true });
+    else (seguinte || filtro || modal?.querySelector('#exp-fechar'))?.focus();
+  }, { once: true });
+  doc.body.append(dlg);
+  dlg.showModal();
+}
+
 export function renderizarPainelReliquias(save, aba, st, { tutorialHtml = '', arteDoOnirico = null } = {}) {
   if (aba === 1) {
     const ess = essenciasDe(save);
@@ -391,7 +450,7 @@ export function renderizarPainelReliquias(save, aba, st, { tutorialHtml = '', ar
         <button class="btn-pri" data-rel-eq="${esc(it.id)}" ${podeEq ? '' : 'disabled'} title="${equipadaNoAtual ? 'Já equipada neste Onírico' : podeEq ? 'Equipar no Onírico selecionado' : 'Só equipa em Onírico do mesmo elemento'}">${equipadaNoAtual ? '✓ Equipada' : contexto && donoUid && podeEq ? 'Transferir' : 'Equipar'}</button>
         <button type="button" class="btn-sec" data-rel-melhorar="${esc(it.id)}" aria-label="Melhorar ${esc(PARTES_RELIQUIA[it.parte]?.nome || it.parte)} na Forja Escarlate">Melhorar</button>
         <button class="btn-sec" data-rel-trancar="${esc(it.id)}">${it.trancada ? '🔒' : '🔓'}</button>
-        <button class="btn-sec" data-rel-desm="${esc(it.id)}" ${it.trancada || donoUid ? 'disabled' : ''}>🗑️</button>
+        <button type="button" class="btn-sec" data-rel-desm="${esc(it.id)}" aria-label="Desmontar ${esc(nomeReliquiaParaDesmontagem(it))}" title="Desmontar relíquia" ${it.trancada || donoUid ? 'disabled' : ''}><span aria-hidden="true">🗑️</span></button>
       </div>
       ${renderTravasSecundariosReliquia(save, it, fmtAttr)}
       ${efeitosConjunto ? `<details class="rel-efeitos-conjunto"><summary>Prévia do conjunto: ${esc(defConjunto.nome)}</summary><small>Não é um bônus desta peça isolada. Só se aplica ao equipar ${requisitosConjunto} peças desse conjunto no mesmo Onírico.</small>${efeitosConjunto}</details>` : ''}
@@ -763,9 +822,14 @@ export function tratarCliqueReliquias(d, { save, salvar, mostrarToast, render, s
     return true;
   }
   if (d.relDesm) {
-    const r = desmontarReliquia(save, d.relDesm);
-    if (r.ok) { salvar(); mostrarToast(`🗑️ Desmontada! +${r.ouroGanho || 0} ouro.`); render(); }
-    else mostrarToast(r.motivo || 'Não foi possível desmontar.');
+    const item = save?.idle?.reliquias?.bolsa?.find(x => x.id === d.relDesm);
+    if (!item || origem?.disabled) return true;
+    confirmarDesmontagemReliquia(item, {
+      origem,
+      validarPartida: () => !getSave || getSave() === save,
+      desmontar: () => desmontarReliquia(save, item.id),
+      aoDesmontar: r => { salvar(); mostrarToast(`🗑️ Desmontada! +${r.ouroGanho || 0} ouro.`); render(); },
+    });
     return true;
   }
   if (d.relCriarArma) {
