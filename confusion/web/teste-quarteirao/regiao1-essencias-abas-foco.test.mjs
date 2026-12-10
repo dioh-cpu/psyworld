@@ -9,6 +9,7 @@ const trecho = fonte.slice(inicio, fonte.indexOf("    if (painel === 'descanso'"
 const mudarAba = new Function('d', 'painel', 'PAINEIS', 'render', 'modal',
   `let aba = 0, revendo = null, hvEstado = null; ${trecho}`);
 const paineis = {
+  equipe: { abas: ['Oníricos', 'Domadores'] },
   reliquias: { abas: ['Relíquias', 'Essências'] },
   missoes: { abas: ['Marcos', 'Secundárias', 'Principais'] },
   torres: { abas: ['Elementais', 'Únicas', 'Estrelas', 'Fusão'] },
@@ -33,4 +34,8 @@ test('alternar Elementais, Únicas e Estrelas conserva o foco na aba de destino'
 
 test('Marcos, Secundárias e Campanha também refocam a aba ativa de Missões', () => {
   for (const aba of [0, 1, 2]) assert.deepEqual(eventosAoMudarAba('missoes', aba), comFoco);
+});
+
+test('alternar Oníricos e Domadores conserva o foco na aba ativa da Equipe', () => {
+  for (const aba of [0, 1]) assert.deepEqual(eventosAoMudarAba('equipe', aba), comFoco);
 });

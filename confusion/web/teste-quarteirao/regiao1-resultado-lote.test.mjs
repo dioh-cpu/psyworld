@@ -122,6 +122,32 @@ test('N52: derrota no mapa com o resumo também mostra os números reais', () =>
   assert.match(innerHTML, /⚔️ Mais dano: Brasinha \(129\)/);
 });
 
+test('Hunt encerrada sem dano conserva o quadro, mas não elege destaque com zero', () => {
+  const estatisticas = [{ nome: 'Sementil', elemento: 'planta', dano: 0 }];
+  const { innerHTML } = mostrarResultadoBatalha({
+    origem: 'idle-hunt', venceu: false, motivo: 'fuga', estatisticas,
+    onVoltar() {}, rotuloVoltar: '← Hunts',
+  });
+  assert.match(innerHTML, /Desempenho da Batalha/);
+  assert.match(innerHTML, /Sementil/);
+  assert.match(innerHTML, /data-rb-voltar/);
+  assert.doesNotMatch(innerHTML, /Mais dano:/);
+});
+
+test('Hunt com dano positivo mantém destaque, e zero de outros modos não muda', () => {
+  for (const venceu of [true, false]) {
+    const hunt = mostrarResultadoBatalha({
+      origem: 'idle-hunt', venceu,
+      estatisticas: [{ nome: 'Sementil', dano: 0 }, { nome: 'Brasinha', dano: 5 }],
+    });
+    assert.match(hunt.innerHTML, /Mais dano: Brasinha \(5\)/);
+  }
+  const outro = mostrarResultadoBatalha({
+    origem: 'torre', venceu: false, estatisticas: [{ nome: 'Sementil', dano: 0 }],
+  });
+  assert.match(outro.innerHTML, /Mais dano: Sementil \(0\)/);
+});
+
 test('N148/N240: moedas do Abismo aparecem separadas do ouro no resultado', () => {
   const { innerHTML } = mostrarResultadoBatalha({
     venceu: true, origem: 'torre', premios: { ouro: 100, moedasCalabouco: 20 },

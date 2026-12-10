@@ -163,6 +163,8 @@ export function renderizarPainelTorres(save, aba, st, { agora = new Date() } = {
     const desbl = andarTorreElementalDesbloqueado(save, torre.id, andarSel);
     const pago = Boolean(t.elementais[torre.id]?.pagas?.[String(andarSel)]);
     const treinos = usosRestantesTreinoTorre(save);
+    const motivoTreino = andarSel > maior ? 'Vença este andar primeiro' : treinos <= 0 ? 'Limite de hoje atingido' : '';
+    const resumoTreino = `Essência · Grátis · ${treinos}/${TORRES_CFG.treinosDiariosMax}/dia`;
 
     const filtrosEl = `<button class="${elFiltro === 'todos' ? 'btn-pri' : 'btn-sec'}" data-tor-filtro-el="todos" aria-pressed="${elFiltro === 'todos'}" style="padding:3px 7px;font-size:10.5px">Todos (${TORRES_ELEMENTAIS_CATALOGO.length})</button>`
       + ELEMENTOS_18.map((el) => {
@@ -236,7 +238,7 @@ export function renderizarPainelTorres(save, aba, st, { agora = new Date() } = {
           </div>
         </div>
         <div class="torre-acoes" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
-          <button class="btn-sec" data-tor-treino="${esc(torre.id)}:${andarSel}" ${andarSel <= maior && treinos > 0 ? '' : 'disabled'} title="Custo: Grátis · Recompensa: Essência do elemento · Limite: ${treinos}/${TORRES_CFG.treinosDiariosMax} hoje">💠 Treino (Essência · Grátis · ${treinos}/${TORRES_CFG.treinosDiariosMax}/dia)</button>
+          <button class="btn-sec" data-tor-treino="${esc(torre.id)}:${andarSel}" ${motivoTreino ? 'disabled' : ''} title="${motivoTreino || resumoTreino}">💠 Treino · ${motivoTreino || resumoTreino}</button>
           ${botaoAutoFormar('el', torre.id, andarSel)}
         <button class="btn-pri" data-tor-lutar-el="${esc(torre.id)}:${andarSel}" ${podeLutarElemental(save, torre.id, andarSel) && gateVagas.ok ? '' : 'disabled'}${!desbl ? ' aria-describedby="tor-el-motivo-luta"' : ''}>${rotuloLuta}</button>
         ${!gateVagas.ok ? `<button class="btn-sec" data-tor-liberar-vagas>🎒 Bolsa de Relíquias · ${gateVagas.livres}/5 livres</button>` : ''}

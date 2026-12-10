@@ -821,7 +821,7 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
         ${alertaSobrevivencia && !feedback?.risco ? `<p class="cm-box mut" data-cm-alerta-sobrevivencia>${esc(alertaSobrevivencia)}</p>` : ''}
         <div class="cm-acoes">
           <button class="cm-btn" data-cm-formacao="1">🛡️ Formação</button>
-          ${!faseSel.escondida ? `<button class="cm-btn" data-cm-rapida="${faseSel.id}" ${podeRapida && gateVagas.ok ? '' : 'disabled'} title="${!gateVagas.ok ? 'Mantenha 5 vagas livres na Bolsa de Relíquias' : podeRapida ? 'Usa 1 Ticket de Batalha Rápida' : 'Libera ao atingir 3★ nesta fase'}">${podeRapida && !saldoRapida ? 'Comprar tickets' : `⏩ Batalha rápida${podeRapida ? ` (${saldoRapida})` : ''}`}</button>` : ""}
+          ${!faseSel.escondida ? `<button class="cm-btn" data-cm-rapida="${faseSel.id}" ${podeRapida && gateVagas.ok ? '' : 'disabled'} title="${!gateVagas.ok ? 'Mantenha 5 vagas livres na Bolsa de Relíquias' : podeRapida ? (saldoRapida ? 'Usa 1 Ticket de Batalha Rápida' : 'Compre tickets para usar nesta fase') : 'Libera ao atingir 3★ nesta fase'}">${podeRapida && !saldoRapida ? 'Comprar tickets' : `⏩ Batalha rápida${podeRapida ? ` (${saldoRapida})` : ' · Requer 3★'}`}</button>` : ""}
           ${typeof regrasExpansao.autoFormarParaFase === 'function' ? `<button class="cm-btn" data-cm-auto-formar="${faseSel.id}" ${avisoComposicao ? 'aria-describedby="cm-aviso-composicao"' : ''} aria-label="Auto formar para a fase, sem mínimos da Formação" title="Seleciona Oníricos para esta fase. Não usa os mínimos da Formação.">✨ Auto formar fase</button>` : ''}
           ${podeRapida && saldoRapida ? `<button type="button" class="cm-btn" data-cm-comprar-rapida="1">Comprar tickets</button>` : ''}
           <button class="cm-btn pri full" data-cm-lutar="${faseSel.id}" ${faseSel.desbloqueada && gateVagas.ok ? '' : 'disabled'}>${faseSel.escondida ? `⚔️ Entrar na onda ${faseSel.endless.inicio}` : "⚔️ Lutar"}</button>
@@ -908,8 +908,10 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
     const form = caixa.querySelector('form'), input = form.elements.qtd;
     const aviso = caixa.querySelector('[data-rapida-total]');
     const atualizar = () => {
-      const total = input.valueAsNumber * PRECO_TICKET_RAPIDA_MINI;
-      aviso.textContent = `Saldo: ${saldoTicketsRapidaMini(estado)} tickets · Total: ${Number.isSafeInteger(total) && total > 0 ? total : '—'} diamantes`;
+      const quantidade = input.valueAsNumber;
+      const total = quantidade * PRECO_TICKET_RAPIDA_MINI;
+      const cotacaoValida = Number.isSafeInteger(quantidade) && quantidade > 0 && Number.isSafeInteger(total);
+      aviso.textContent = `Saldo: ${saldoTicketsRapidaMini(estado)} tickets · Total: ${cotacaoValida ? total : '—'} diamantes${cotacaoValida ? '' : ' · Digite uma quantidade inteira válida.'}`;
     };
     caixa.addEventListener('keydown', e => { if (e.key === 'Escape') e.stopPropagation(); });
     caixa.addEventListener('close', () => caixa.remove(), { once: true });

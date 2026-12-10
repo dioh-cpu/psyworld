@@ -445,6 +445,14 @@ export function iniciarHalloween({ getSave, salvar, mostrarToast, abrirModal, fe
     const cartas = ultimos.map((r) => { const lin = LINHAGENS_HW.find((l) => l.especie === r.especie); return { especie: r.especie, nome: formaExibidaDoIndividuo(r)?.nome, tier: r.tier, arte: lin ? lin.arte[formaDoTier(r.tier)] : '', elemento: lin?.elemento, shiny: r.shiny === true }; });
     revelarInvocacao({ edicao: 'halloween', titulo: `${EDICAO.nome} · ${cartas.length > 1 ? `lote de ${cartas.length}` : 'invocação'}`, cartas, revelados: reveladosHW, aoRevelar: (i) => { reveladosHW[i] = true; } }).then(() => render());
   }
+  modal.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || e.defaultPrevented || !confirmar || aba !== 3 || !modal.classList.contains('aberto')) return;
+    const cancelar = modal.querySelector('[data-cancelar]');
+    if (!cancelar) return;
+    e.preventDefault();
+    e.stopPropagation();
+    cancelar.click();
+  });
   modal.addEventListener('click', (e) => {
     if (e.target.closest('.btn-voltar-refugio, [data-hw-refugio], [data-hw-adventurer]')) cancelarRetornoBanner();
   }, true);

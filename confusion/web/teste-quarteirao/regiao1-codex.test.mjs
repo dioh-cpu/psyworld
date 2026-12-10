@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { ESPECIES } from '../species.js';
 import { CATALOGO_DINOSSAUROS } from './regiao1-dinossauros-dados.js';
 import { bonusCodex } from './regiao1-idle.js';
-import { entradasCodex, filtrarEntradasCodex } from './regiao1-codex-ui.js';
+import { avancoPaginaCodex, entradasCodex, filtrarEntradasCodex } from './regiao1-codex-ui.js';
 
 const dezembro = new Date(2026, 11, 2);
 test('catálogo lista todo registro público e o elenco realmente liberado, sem protótipos', () => {
@@ -55,4 +55,13 @@ test('nome sem acentos, status e elemento filtram juntos; arte inválida não é
   assert.equal(sel[0].arte, 'assets/monsters/coroa-solar/sprite-front.png');
   assert.ok(filtrarEntradasCodex(todas, { busca:'titA de cinza', estado:'desconhecido', elemento:'fogo' }).length);
   assert.equal(filtrarEntradasCodex(todas, { busca:'titA de cinza', estado:'visto' }).length, 0);
+});
+
+test('paginação do Códex não pula conteúdo em grades baixas', () => {
+  for (const altura of [1, 8, 18, 61, 101, 188, 453]) {
+    assert.ok(avancoPaginaCodex(altura) > 0);
+    assert.ok(avancoPaginaCodex(altura) <= altura);
+  }
+  assert.equal(avancoPaginaCodex(61), 51);
+  assert.equal(avancoPaginaCodex(453), 443);
 });

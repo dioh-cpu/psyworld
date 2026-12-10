@@ -1177,10 +1177,17 @@ export function criarControladorIdleUI(ctx) {
       </section>
     `;
 
-    $('btn-dom-pers-fechar')?.addEventListener('click', () => {
+    const fecharPersonalizacao = () => {
       persAberto = false;
       renderizarCardDomador(save, st);
       $('btn-dom-personalizar')?.focus();
+    };
+    $('btn-dom-pers-fechar')?.addEventListener('click', fecharPersonalizacao);
+    persEl.querySelector('.dom-pers-painel')?.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape' || e.defaultPrevented || document.querySelector('dialog[open]')) return;
+      e.preventDefault();
+      e.stopPropagation();
+      fecharPersonalizacao();
     });
     persEl.querySelectorAll('[data-moldura-id]').forEach((b) => {
       b.onclick = () => {
