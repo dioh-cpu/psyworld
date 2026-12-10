@@ -42,3 +42,16 @@ test('N354: após trocar de aliado, um clique na carta anterior não é válido'
   assert.equal(cartaPertenceAoAtor(painelAnterior, segundo), false);
   assert.equal(cartaPertenceAoAtor({ dataset: { dono: segundo.id } }, segundo), true);
 });
+
+test('Mini mostra o próximo aliado, mas aguarda ação/onda antes de habilitar comandos', () => {
+  const agora = { id: 'a1', lado: 'a', hp: 45 };
+  const anterior = { id: 'a0', lado: 'a', hp: 30 };
+  const aliados = [anterior, agora];
+  const durante = estadoPainelHabilidades(agora, aliados, anterior, { campanhaMini: true, auto: false, bloqueioAnimacao: true });
+  assert.equal(durante.controlador, agora);
+  assert.equal(durante.dono, agora);
+  assert.equal(durante.manual, false);
+  assert.equal(estadoPainelHabilidades(agora, aliados, anterior, { campanhaMini: true, auto: false }).manual, true);
+  assert.equal(estadoPainelHabilidades(agora, aliados, anterior, { campanhaMini: true, auto: true }).manual, false);
+  assert.equal(estadoPainelHabilidades(agora, aliados, anterior, { bloqueioAnimacao: true }).manual, true);
+});

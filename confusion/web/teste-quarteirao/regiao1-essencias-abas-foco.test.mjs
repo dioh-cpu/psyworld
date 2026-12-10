@@ -31,7 +31,6 @@ test('alternar Elementais, Únicas e Estrelas conserva o foco na aba de destino'
   for (const aba of [0, 1, 2]) assert.deepEqual(eventosAoMudarAba('torres', aba), comFoco);
 });
 
-test('o foco especial de Missões principais não é aplicado às outras abas de Missões', () => {
-  assert.deepEqual(eventosAoMudarAba('missoes', 2), comFoco);
-  assert.deepEqual(eventosAoMudarAba('missoes', 1), [['render', true]]);
+test('Marcos, Secundárias e Campanha também refocam a aba ativa de Missões', () => {
+  for (const aba of [0, 1, 2]) assert.deepEqual(eventosAoMudarAba('missoes', aba), comFoco);
 });

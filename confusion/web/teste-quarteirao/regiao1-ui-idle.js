@@ -991,7 +991,17 @@ export function criarControladorIdleUI(ctx) {
       const atributo = alvo.hasAttribute('data-coletar') ? 'data-coletar' : alvo.hasAttribute('data-melhorar') ? 'data-melhorar' : alvo.hasAttribute('data-fazenda-designar') ? 'data-fazenda-designar' : null;
       const correspondente = atributo && [...painel.querySelectorAll(`button[${atributo}]`)]
         .find((b) => b.getAttribute(atributo) === alvo.getAttribute(atributo));
-      (correspondente || $('btn-mini-fazenda'))?.focus({ preventScroll: true });
+      if (correspondente) correspondente.focus({ preventScroll: true });
+      else if (dados.melhorar) {
+        // A obra substitui Melhorar e seu contador ao concluir. Use um alvo estável do mesmo posto.
+        const posto = [...painel.querySelectorAll('[data-fazenda-local]')]
+          .find(card => card.dataset.fazendaLocal === dados.melhorar);
+        const titulo = posto?.querySelector('h5');
+        if (titulo) titulo.tabIndex = -1;
+        const destino = posto?.querySelector('button[data-fazenda-designar]') || titulo || $('btn-mini-fazenda');
+        destino?.scrollIntoView({ block: 'nearest' });
+        destino?.focus({ preventScroll: true });
+      } else $('btn-mini-fazenda')?.focus({ preventScroll: true });
     });
   });
 
@@ -1543,7 +1553,9 @@ export function criarControladorIdleUI(ctx) {
         abrirMochila();
         if (corpo) corpo.scrollTop = topo;
         const novo = id && domEl.querySelector(`[data-add-attr="${id}"]:not(:disabled)`);
-        (novo || $('domador-secao'))?.focus({ preventScroll:true });
+        // O último +1 desativa todos os botões. Deixe o navegador levar
+        // a seção para dentro da rolagem quando o foco muda para seu título.
+        (novo || $('domador-secao'))?.focus({ preventScroll: !id || Boolean(novo) });
       };
       domEl.querySelectorAll('[data-add-attr]').forEach((b) => {
         b.onclick = () => {
@@ -1965,6 +1977,45 @@ export function criarControladorIdleUI(ctx) {
     abrir('modal-temporada');
   }
 
+  function abrirDiarias() {
+    const origem = document.querySelector('#modal-exp.aberto [data-mis-abrir="diarias"]');
+    const destino = $('modal-temporada');
+    const estavaAberto = destino?.classList.contains('aberto');
+    abrirTemporada();
+    $('temp-diarias')?.scrollIntoView({ block: 'start' });
+    if (!origem || estavaAberto || !destino?.classList.contains('aberto')) return;
+
+    const visivel = el => el?.isConnected && el.getClientRects().length &&
+      getComputedStyle(el).visibility === 'visible';
+    const noTopo = el => visivel(el) && !document.querySelector('dialog[open], #res-batalha-overlay') &&
+      ![...document.querySelectorAll('.modal-bg.aberto')].some(outro =>
+        outro !== el && Number(outro.style.zIndex) > Number(el.style.zIndex));
+    const aoTab = e => {
+      if (e.key !== 'Tab' || e.defaultPrevented || !noTopo(destino)) return;
+      const controles = [...destino.querySelectorAll('button, a[href], input, select, textarea, summary, [tabindex]')]
+        .filter(el => el.tabIndex >= 0 && !el.matches(':disabled') &&
+          !el.closest('[hidden], [inert], [aria-hidden="true"]') && visivel(el));
+      const ativo = document.activeElement;
+      if (!controles.length || (destino.contains(ativo) && ativo !== (e.shiftKey ? controles[0] : controles.at(-1)))) return;
+      e.preventDefault();
+      (e.shiftKey ? controles.at(-1) : controles[0]).focus();
+    };
+    document.addEventListener('keydown', aoTab, true);
+    const observer = new MutationObserver(() => {
+      if (destino.classList.contains('aberto')) return;
+      observer.disconnect();
+      document.removeEventListener('keydown', aoTab, true);
+      if (visivel(origem) && noTopo(origem.closest('.modal-bg'))) origem.focus({ preventScroll: true });
+    });
+    observer.observe(destino, { attributes: true, attributeFilter: ['class'] });
+    const titulo = destino.querySelector('.passe-diarias .sec-tit');
+    if (titulo && noTopo(destino)) {
+      titulo.tabIndex = -1;
+      titulo.scrollIntoView({ block: 'nearest' });
+      titulo.focus({ preventScroll: true });
+    }
+  }
+
   $('btn-passe-premium')?.addEventListener('click', () => {
     const save = ctx.getSave();
     const agora = Date.now();
@@ -2320,7 +2371,7 @@ export function criarControladorIdleUI(ctx) {
       $('btn-mini-fazenda')?.focus();
     },
     abrirTemporada,
-    abrirDiarias: () => { abrirTemporada(); $('temp-diarias')?.scrollIntoView({ block: 'start' }); },
+    abrirDiarias,
     abrirConfigAutoCaca,
     abrirConfig,
     abrirDiario: () => ctx.abrirDiario?.(),

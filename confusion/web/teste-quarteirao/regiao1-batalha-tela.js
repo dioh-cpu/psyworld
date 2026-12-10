@@ -532,10 +532,10 @@ export const cartaPertenceAoAtor = (painel, ator) =>
   Boolean(ator && (!painel || painel.dataset.dono === ator.id));
 
 // Política de interação independe da disposição visual escolhida no Lab.
-export function estadoPainelHabilidades(atual, aliados, ultimoAliado, { campanhaMini = false, auto = false } = {}) {
+export function estadoPainelHabilidades(atual, aliados, ultimoAliado, { campanhaMini = false, auto = false, bloqueioAnimacao = false } = {}) {
   const dono = donoPainelHabilidades(atual, aliados, ultimoAliado, campanhaMini);
   const controlador = dono?.lado === 'a' ? dono : null;
-  return { dono, controlador, manual: Boolean(controlador && atual?.lado === 'a' && !auto) };
+  return { dono, controlador, manual: Boolean(controlador && atual?.lado === 'a' && !auto && !(campanhaMini && bloqueioAnimacao)) };
 }
 
 export function sincronizarBotaoAutoArena(botao, auto) {
@@ -839,11 +839,13 @@ export function criarArena(host, { artes = {} } = {}) {
     }
     const atual = b.fim ? null : atorAtualSemEfeito(b);
     for (const n of nos.values()) { if (!pend.has(n.u.id)) { hpVis.set(n.u.id, n.u.hp); n.escudo = escudoRestante(n.u); } pintar(n); n.el.classList.toggle('vez', Boolean(atual) && n.u === atual); pintarAlvo(n); }
-    desenharTopo(op); desenharDomador(op); desenharBase(op, atual);
+    const iniciarFx = ev || (!animacao && reforcosPendentes().length);
+    desenharTopo(op); desenharDomador(op);
+    desenharBase(op, atual, b.campanhaMini && Boolean(animacao || iniciarFx));
     const rapido = Boolean(op.auto);
     if (ev && !ev.arteAtor) ev.arteAtor = nos.get(ev.ator)?.el.querySelector('.un-fig img')?.getAttribute('src') || ''; // forma do atacante (clipes por forma)
     const duracao = ev ? duracaoEstimada(ev, rapido) : 0;
-    if (ev || (!animacao && reforcosPendentes().length)) tocar(ev, rapido, duracao);
+    if (iniciarFx) tocar(ev, rapido, duracao);
     return duracao;
   }
 
@@ -1016,14 +1018,14 @@ export function criarArena(host, { artes = {} } = {}) {
       base.insertBefore(node, anterior);
     }
   }
-  function desenharBase(op, atual) {
+  function desenharBase(op, atual, bloqueioAnimacao = false) {
     const base = q('.tb-base'); const pintar = html => pintarBaseHabilidades(base, html);
     if (b.fim) { pintar(''); return; }
     if (!atual) { pintar('<span class="tb-aguarde">Preparando o próximo turno…</span>'); return; }
     const hudNovo = host.hasAttribute('data-previa-hud-mini-302');
     if (atual.lado === 'a') ultimoAliadoHud = atual;
     const { dono, controlador: u, manual } = estadoPainelHabilidades(atual, b.aliados, ultimoAliadoHud, {
-      campanhaMini: b.campanhaMini, auto: op.auto,
+      campanhaMini: b.campanhaMini, auto: op.auto, bloqueioAnimacao,
     });
     if (!dono) { pintar('<span class="tb-aguarde">Turno do inimigo…</span>'); return; }
     const nome = esc(dono.especie);
@@ -1036,7 +1038,7 @@ export function criarArena(host, { artes = {} } = {}) {
       ? `<div class="tb-ativo ${dono.lado}"><span class="tb-ativo-ret"><img src="${caminhoU(dono, opArt)}"${attrsBrilhante(dono.brilhante ? dono : null)} alt=""></span><div class="tb-ativo-info"><b title="${nome}">${marcasDono}<span>${nome}</span></b><div class="tb-ativo-linha"><em>HP</em><span class="tb-ativo-hp" aria-hidden="true"><i style="width:${pctHp}%"></i></span><small>${hp} / ${dono.hpMax}</small></div></div></div>`
       : `<div class="tb-ativo ${dono.lado}"><img src="${caminhoU(dono, opArt)}"${attrsBrilhante(dono.brilhante ? dono : null)} alt=""><div class="tb-ativo-info"><b title="${nome}">${nome}</b><span class="tb-ativo-hp" aria-hidden="true"><i style="width:${pctHp}%"></i></span><small>${hp} / ${dono.hpMax} HP</small></div></div>`;
     if (!u) { pintar(ativo + (hudNovo ? '<span class="tb-hab-sep" aria-hidden="true"></span>' : '') + `<span class="tb-aguarde">${atual.lado === 'i' ? 'Turno do inimigo…' : 'Atacando automaticamente…'}</span>`); return; }
-    if (hudNovo) { pintar(ativo + painelHabilidadesMini(u, manual)); return; }
+    if (hudNovo) { pintar(ativo + painelHabilidadesMini(u, manual, bloqueioAnimacao)); return; }
     const glifo = (h) => {
       const ic = ARTE_ACAO_BASICA[h.id] || iconeHabilidade(h, u.elemento);
       const classe = 'style="display:inline-block;width:32px;height:32px;line-height:0" aria-hidden="true"';
@@ -1076,7 +1078,7 @@ export function criarArena(host, { artes = {} } = {}) {
   }
   // Painel de habilidades do HUD da Mini: placa com ícone exclusivo (regiao1-habilidade-icones.js), nome curto embaixo
   // e o estado (recarga, suprema carregando, silêncio) desenhado sobre a placa. O texto completo fica no aria-label/title.
-  function painelHabilidadesMini(u, manual) {
+  function painelHabilidadesMini(u, manual, bloqueioAnimacao) {
     const silenciado = Object.keys(u.efeitos || {}).includes('silencio');
     const placa = (hab, elemento, sobre = '') => {
       const ic = ARTE_ACAO_BASICA[hab.id] || iconeHabilidade(hab, elemento);
@@ -1085,7 +1087,7 @@ export function criarArena(host, { artes = {} } = {}) {
       return `<span class="tb-hab-placa${caminho ? ' com-arte' : ''}" aria-hidden="true" style="--hab-acento:${ic.luz}">${arte}${sobre}</span>`;
     };
     const botao = ({ attrs, classe, hab, nome, status, sobre = '', desativado }) => `<button type="button" ${attrs} class="tb-hab-btn ${classe}" ${desativado ? 'disabled' : ''} title="${esc(nome)} · ${esc(status)}" aria-label="${esc(nome)}. ${esc(status)}">${placa(hab, u.elemento, sobre)}<span class="tb-hab-nome">${esc(nome)}</span></button>`;
-    const simples = (acao, nome, id) => botao({ attrs: `data-acao="${acao}"`, classe: 'basico', hab: { id, nome }, nome, status: 'Sem recarga', desativado: !manual });
+    const simples = (acao, nome, id) => botao({ attrs: `data-acao="${acao}"`, classe: 'basico', hab: { id, nome }, nome, status: bloqueioAnimacao ? 'Aguarde a ação anterior' : 'Sem recarga', desativado: !manual });
     const hab = (h, i) => {
       const sup = h.supremaMini ? estadoSupremaMini(u) : null;
       const rc = sup?.recarga ?? (u.cd?.[i] || 0);

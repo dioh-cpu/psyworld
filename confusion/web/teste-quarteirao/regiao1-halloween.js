@@ -362,9 +362,26 @@ export function iniciarHalloween({ getSave, salvar, mostrarToast, abrirModal, fe
     $('#hw-corpo').innerHTML = (aba === 0 && ultimos.length && H.halloweenCapitulo8Concluido(save()) ? `<div class="ln"><button class="btn-pri" data-rever-hw="1">🃏 ${reveladosHW.length && reveladosHW.every(Boolean) ? 'Rever cartas' : 'Revelar cartas'}</button></div>` : '') + [abaBanner, abaColecao, abaTorre, abaLoja][aba]();
     if (zerarScroll) $('#hw-corpo').scrollTop = 0;
   }
-  function abrir(a = aba) {
+  let retornoBanner = null;
+  function cancelarRetornoBanner() {
+    retornoBanner?.disconnect();
+    retornoBanner = null;
+  }
+  function abrir(a = aba, { devolverFoco } = {}) {
     if (emTorre && tela.ativa() && tela.minimizada()) { tela.restaurar(); return; } // voltar à Torre reabre a arena da luta em segundo plano
     if (batalhaBloqueando() || tela.aberta()) return; aba = Number.isInteger(a) && a >= 0 && a < ABAS.length ? a : 0; confirmar = null; verCapaHW = true; render(true); abrirModal('modal-hw');
+    cancelarRetornoBanner();
+    if (devolverFoco && modal.classList.contains('aberto')) {
+      // Escape fecha pela pilha global; o botão de origem é recriado nesse fechamento.
+      retornoBanner = new MutationObserver(() => {
+        if (modal.classList.contains('aberto')) return;
+        cancelarRetornoBanner();
+        if (tela.aberta() || document.querySelector('dialog[open], #res-batalha-overlay, #abertura-hw')) return;
+        const origem = devolverFoco();
+        if (origem?.getClientRects().length) origem.focus({ preventScroll: true });
+      });
+      retornoBanner.observe(modal, { attributes: true, attributeFilter: ['class'] });
+    }
     // abertura do Abyssar: toca na primeira vez que o banner abre nesta sessão, mesmo antes do capítulo 8
     if (deveTocarAbertura({ aba, liberado: liberado(), jaVista: aberturaVista })) { aberturaVista = true; tocarAberturaBanner(); }
   }
@@ -373,6 +390,7 @@ export function iniciarHalloween({ getSave, salvar, mostrarToast, abrirModal, fe
   const espera = (ms) => new Promise((r) => setTimeout(r, ms));
   async function entrarAndar(d, n) {
     if (!torreAberta()) { mostrarToast(AVISO_TORRE_HALLOWEEN, 3200); return; }
+    cancelarRetornoBanner();
     fecharModal('modal-hw');
     const tr = document.getElementById('reinos-trans');
     if (tr) { tr.innerHTML = `<div style="font-size:20px">🎃 Torre de Halloween</div><div>Dificuldade ${d} · andar ${n}</div><div class="barra"><i style="width:0"></i></div>`; tr.classList.add('vis'); await espera(30); tr.classList.add('opaco'); await espera(250); const i = tr.querySelector('.barra i'); for (const v of [40, 80, 100]) { if (i) i.style.width = `${v}%`; await espera(180); } }
@@ -427,6 +445,9 @@ export function iniciarHalloween({ getSave, salvar, mostrarToast, abrirModal, fe
     const cartas = ultimos.map((r) => { const lin = LINHAGENS_HW.find((l) => l.especie === r.especie); return { especie: r.especie, nome: formaExibidaDoIndividuo(r)?.nome, tier: r.tier, arte: lin ? lin.arte[formaDoTier(r.tier)] : '', elemento: lin?.elemento, shiny: r.shiny === true }; });
     revelarInvocacao({ edicao: 'halloween', titulo: `${EDICAO.nome} · ${cartas.length > 1 ? `lote de ${cartas.length}` : 'invocação'}`, cartas, revelados: reveladosHW, aoRevelar: (i) => { reveladosHW[i] = true; } }).then(() => render());
   }
+  modal.addEventListener('click', (e) => {
+    if (e.target.closest('.btn-voltar-refugio, [data-hw-refugio], [data-hw-adventurer]')) cancelarRetornoBanner();
+  }, true);
   modal.addEventListener('click', (e) => {
     const t = e.target.closest('button, input'); if (!t) return; const d = t.dataset;
     if (t.id === 'hw-fechar') { fecharModal('modal-hw'); return; }
