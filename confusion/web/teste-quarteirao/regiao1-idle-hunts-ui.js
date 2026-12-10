@@ -116,11 +116,31 @@ export function registrarAbateParaDiariaHunt(save, momento, agora = Date.now()) 
   return avancarDiaria(save.idle, 'abates');
 }
 
+export function resumirMateriaisHunt(anterior, ganhos) {
+  const resumo = {};
+  const quantidade = (n) => {
+    if (typeof n !== 'number' && typeof n !== 'string') return 0;
+    const v = Math.trunc(Number(n));
+    return Number.isSafeInteger(v) && v > 0 ? v : 0;
+  };
+  for (const id of ['fibra', 'cristal']) {
+    const soma = quantidade(anterior?.[id]) + quantidade(ganhos?.[id]);
+    if (soma > 0) resumo[id] = Math.min(Number.MAX_SAFE_INTEGER, soma);
+  }
+  return resumo;
+}
+
 export function medirXpResultadoHunt(save, antesXp) {
   const registros = Array.isArray(antesXp) ? antesXp.filter((a) => a
     && typeof a.uid === 'string' && Number.isFinite(a.xp)
     && Number.isFinite(a.nivel) && Number.isFinite(a.progresso)) : [];
   return medirXpDaBatalha(save, registros);
+}
+
+export function classificarEncerramentoHunt(resumo) {
+  const motivo = resumo?.motivoFim;
+  const estado = motivo === 'fuga' ? 'Encerrada' : resumo?.derrota ? 'Equipe derrotada' : 'Concluída';
+  return { estado, motivo };
 }
 
 export function iniciarIdleHunts({
@@ -338,6 +358,9 @@ export function iniciarIdleHunts({
   function abrirSessao(save, hunt, s, retomada) {
     const aliados = s.aliados;
     s.premios = compactarPremiosHunt(s.premios || criarPremiosHuntVazio());
+    if (s.premios.materiais != null) {
+      s.premios.materiais = resumirMateriaisHunt(s.premios.materiais);
+    }
     reterShiniesNaoPagosHunt(s.combate, s);
     sessaoAberta = s;
     let sujo = false, ultimoSave = 0;
@@ -364,7 +387,12 @@ export function iniciarIdleHunts({
         if (!valido()) return;
         const missao = registrarAbateParaDiariaHunt(save, momento);
         const ganhos = emFundo ? {} : creditarMateriaisPatrulha(save);
-        sujo ||= missao || Object.keys(ganhos).length > 0;
+        const recebeuMateriais = Object.keys(ganhos).length > 0;
+        if (recebeuMateriais) {
+          // Os itens já entraram no estoque. Guardar apenas o recibo da sessão.
+          s.premios.materiais = resumirMateriaisHunt(s.premios.materiais, ganhos);
+        }
+        sujo ||= missao || recebeuMateriais;
       },
       autoContinuar: (b) => Boolean(b.fim) && !tela.minimizada(),
       aoVencer: (numero, resumo) => {
@@ -406,9 +434,10 @@ export function iniciarIdleHunts({
         render();
         const xpFuga = resumo?.xpFuga?.xpPorOnirico || 0;
         const xpTotal = (s.premios.xpFormacao || 0) + xpFuga;
-        const estado = resumo?.motivoFim === 'fuga' ? 'Encerrada' : resumo?.derrota ? 'Equipe derrotada' : 'Concluída';
+        const { estado, motivo } = classificarEncerramentoHunt(resumo);
         mostrarResultadoBatalha({
           origem: 'idle-hunt',
+          motivo,
           venceu: s.ondasVencidas > 0,
           titulo: `Idle AFK · ${hunt.nome}`,
           subtitulo: `${estado} · ${s.ondasVencidas} onda(s) vencida(s) · ${s.ciclosConcluidos} ciclo(s) de recompensas`,
