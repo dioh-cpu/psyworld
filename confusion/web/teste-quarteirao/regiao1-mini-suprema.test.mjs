@@ -201,3 +201,58 @@ test('Death Time provoca todos os inimigos, aplica os bônus próprios e adianta
   vez('aby'); executar(b, defesa, () => .99);
   assert.equal(estado(atual).recarga, 1, 'o bônus não reaplica em outro turno');
 });
+
+test('Golpe Decisivo do Brasinha F1 atinge uma vez cada inimigo vivo em campo e ignora alvo escolhido', () => {
+  for (const quantidade of [1, 3]) {
+    const a = criarUnidade({ id: 'brasinha', especie: 'Brasinha', nivel: 5, lado: 'a', formaFase: 1, tier: 4 });
+    const aliado = unidade('aliado', 'a');
+    const vivos = Array.from({ length: quantidade }, (_, i) => unidade('inimigo-' + i, 'i'));
+    const morto = unidade('morto', 'i');
+    morto.hp = 0;
+    const reforco = unidade('reforco', 'i');
+    const kitBase = a.kit;
+    const b = criarBatalha([a, aliado], [...vivos, morto], { campanhaMini: true, ondas: [[reforco]] });
+    const h = a.kit[SUP];
+    assert.deepEqual(a.kit.slice(0, SUP), kitBase);
+    assert.equal(h.id, 'mini_suprema_guerreiro');
+    assert.equal(h.nome, 'Golpe Decisivo');
+    assert.equal(h.tipo, 'dano');
+    assert.equal(h.alvo, 'todos');
+    assert.equal(h.mult, 1.65);
+    assert.equal(h.cd, 4);
+    assert.equal(h.arteSuprema?.clip, 'assets/confusion/interface/vfx/flow-lote-10/fogo-plasma.mp4');
+    assert.equal(h.arteSuprema?.impactoMs, 1600);
+    assert.equal(estado(a).faltamAtaques, 2);
+    irAte(b, a.id);
+    a.supremaMini.ataques = 2;
+    const antes = [a.hp, aliado.hp, reforco.hp];
+    // O clique em um alvo específico não pode estreitar o ataque em área.
+    executar(b, { ...usar(), alvo: vivos.at(-1).id }, rng);
+    assert.deepEqual(b.evento.alvos.map(x => x.id), vivos.map(x => x.id));
+    assert.equal(b.evento.area, quantidade > 1);
+    assert.ok(vivos.every(x => x.hp < x.hpMax));
+    assert.equal(morto.hp, 0);
+    assert.deepEqual([a.hp, aliado.hp, reforco.hp], antes);
+    assert.equal(estado(a).recarga, 4);
+    assert.equal(resumoBatalha(b).supremasUsadas, 1);
+  }
+});
+
+test('a Suprema em área independe da paleta do Brasinha; outras espécies, formas e técnicas permanecem como antes', () => {
+  const alvo = unidade('inimigo', 'i');
+  const habilidade = (especie, formaFase, brilhante = false) => {
+    const u = criarUnidade({ id: 'atual', especie, nivel: 5, lado: 'a', tier: 4, formaFase });
+    u.brilhante = brilhante;
+    criarBatalha([u], [alvo], { campanhaMini: true });
+    return u.kit[SUP];
+  };
+  assert.deepEqual(habilidade('Brasinha', 1, true), habilidade('Brasinha', 1));
+  for (const [especie, forma] of [['Brasinha', 2], ['Brasinha', 3], ['Ignavor', 2], ['Ignaraz', 3], ['Olarinho', 1]]) {
+    const h = habilidade(especie, forma);
+    assert.equal(h.id, 'mini_suprema_guerreiro', especie + '/' + forma);
+    assert.equal(h.alvo, 'um', especie + '/' + forma);
+  }
+  const outro = habilidade('Tatuveludo', 1);
+  assert.equal(outro.id, 'mini_suprema_tanque');
+  assert.equal(outro.alvo, 'aliados');
+});

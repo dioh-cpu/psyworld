@@ -34,7 +34,10 @@ export function configurarSupremaMini(u) {
   // Visual pelo elemento (T1–T4): clipe e ícone das artes do usuário; Abyssar mantém uma Suprema própria.
   const arte = temVisualOriginalNebulimperatriz(u) ? ARTE_VEU_ESTELAR : arteSupremaElemental({ especie: u.especie, elemento: u.elemento, classe, tier: u.tier, tipo: hab.tipo });
   const poder = u.especie === 'Abyssar' ? hab : melhorarKitPelaForma([hab], { forma: u.formaFase, classe })[0];
-  u.kit = [...kit, { ...comum, ...poder, ...(arte ? { arteSuprema: arte } : {}) }];
+  // O Brasinha F1 mantém o Golpe Decisivo e seu clipe, mas acerta a formação
+  // inimiga inteira. A paleta (normal ou brilhante) não altera a mecânica.
+  const alvoBrasinhaF1 = u.especie === 'Brasinha' && u.formaFase === 1 && poder.id === 'mini_suprema_guerreiro';
+  u.kit = [...kit, { ...comum, ...poder, ...(alvoBrasinhaF1 ? { alvo: 'todos' } : {}), ...(arte ? { arteSuprema: arte } : {}) }];
   u.supremaMini = { ataques: 0, recarga: 0 };
 }
 
