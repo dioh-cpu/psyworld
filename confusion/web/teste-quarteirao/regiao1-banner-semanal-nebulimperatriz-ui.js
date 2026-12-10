@@ -171,7 +171,7 @@ export const CSS_VITRINE_SEMANAL = `
   #modal-exp .sem-cenario {position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center}
   #modal-exp .sem-variantes {position:absolute;z-index:2;inset:0;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
   #modal-exp .sem-variante {position:relative;isolation:isolate;overflow:hidden;padding:9px 6px clamp(84px,15%,112px);min-width:0;min-height:0;display:grid;grid-template-rows:minmax(0,1fr) auto;text-align:center}
-  #modal-exp .sem-variante + .sem-variante {border-left:1px solid #f0d4ae5e;padding-inline:0}
+  #modal-exp .sem-variante + .sem-variante {border-left:1px solid #f0d4ae5e;padding-inline:0;margin-inline-start:-4%}
   #modal-exp .sem-variante-arte {position:relative;z-index:1;min-width:0;min-height:0;display:grid;place-items:center;container-type:size}
   #modal-exp .sem-retrato,#modal-exp .sem-idle {position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:center;border:0;border-radius:0;background:transparent;filter:drop-shadow(0 5px 8px #0a0717a0)}
   /* Coordenadas da silhueta ao longo dos loops oficiais: Normal 14–83% x 6–91%;
@@ -183,7 +183,7 @@ export const CSS_VITRINE_SEMANAL = `
     transform:translate(-50%,-50%);
   }
   #modal-exp .sem-variante + .sem-variante .sem-idle {
-    --sem-video-largura:min(118cqw,171cqh); --sem-video-centro:47%;
+    --sem-video-largura:min(119cqw,174cqh); --sem-video-centro:46.85%;
   }
   #modal-exp .sem-idle:not([data-quadro]):not([data-tocando]) {visibility:hidden}
   #modal-exp .sem-variante-arte:has(.sem-idle:is([data-quadro],[data-tocando])) :is(.sem-retrato,.sem-midia-indisponivel) {visibility:hidden}
