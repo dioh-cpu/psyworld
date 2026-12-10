@@ -647,7 +647,14 @@ export function criarArena(host, { artes = {} } = {}) {
       <dl>${dados.linhas.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
       ${dados.efeitos.length ? `<p><b>Efeitos:</b> ${esc(dados.efeitos.join(' · '))}</p>` : ''}
       <button type="button" data-tb-ficha-fechar autofocus>Fechar</button>`;
-    dlg.querySelector('button').addEventListener('click', e => { e.stopPropagation(); dlg.close(); });
+    const fecharFicha = dlg.querySelector('[data-tb-ficha-fechar]');
+    fecharFicha.addEventListener('click', e => { e.stopPropagation(); dlg.close(); });
+    dlg.addEventListener('keydown', (e) => {
+      if (e.key !== 'Tab' || e.defaultPrevented) return;
+      // O diálogo tem um único controle: Tab e Shift+Tab não saem para a arena.
+      e.preventDefault();
+      fecharFicha.focus({ preventScroll: true });
+    });
     dlg.addEventListener('close', () => {
       dlg.remove();
       const cartas = [...baseHabilidades.querySelectorAll('[data-hab-info]')];

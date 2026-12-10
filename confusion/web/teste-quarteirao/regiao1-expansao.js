@@ -1849,7 +1849,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     for (const c of CONTRATOS) {
       const st = R.estadoContrato(save(), c); if (st === 'bloqueado') { h += `<div class="bl mut"><h4>🔒 ${esc(c.titulo)}</h4><p>Conclua o contrato anterior.</p></div>`; continue; }
       const pode = R.podeEntregar(save(), c);
-      h += `<div class="bl"><h4>${icoC} ${esc(c.titulo)} ${st === 'entregue' ? '<span class="ok">✓ entregue</span>' : ''}</h4><p>${esc(c.texto)}</p><p>Pede: ${matTxt(c.pede)} · Recompensa: ${recTxt(c.recompensa)}</p>${st === 'disponivel' ? '<div class="ln"><button class="btn-pri" data-aceitar="' + c.id + '">Aceitar</button></div>' : st === 'ativo' ? `${progresso(c)}<div class="ln"><button class="btn-pri" data-entregar="${c.id}" ${pode ? '' : 'disabled'}>Entregar</button>${pode ? '' : '<span class="mut">Faltam itens (veja Idle, Fazenda e Oficina)</span>'}</div>` : `<p class="ok">${esc(c.fim)}</p>`}</div>`;
+      h += `<div class="bl"><h4 data-guilda-contrato="${esc(c.id)}" tabindex="-1">${icoC} ${esc(c.titulo)} ${st === 'entregue' ? '<span class="ok">✓ entregue</span>' : ''}</h4><p>${esc(c.texto)}</p><p>Pede: ${matTxt(c.pede)} · Recompensa: ${recTxt(c.recompensa)}</p>${st === 'disponivel' ? '<div class="ln"><button class="btn-pri" data-aceitar="' + c.id + '">Aceitar</button></div>' : st === 'ativo' ? `${progresso(c)}<div class="ln"><button class="btn-pri" data-entregar="${c.id}" ${pode ? '' : 'disabled'}>Entregar</button>${pode ? '' : '<span class="mut">Faltam itens (veja Idle, Fazenda e Oficina)</span>'}</div>` : `<p class="ok">${esc(c.fim)}</p>`}</div>`;
     }
     const diarios = R.contratosDiariosEstado(save());
     if (!diarios.liberado) {
@@ -1859,7 +1859,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     h += `<div class="bl cw-guilda-diarios" data-guilda-dia="${esc(diarios.data)}" style="border-color:#f3a458"><h4>📅 Contratos Diários (${esc(diarios.data)} · renovam à meia-noite)</h4><p class="mut">Três encomendas sorteadas por dia com materiais da Fazenda e itens da Oficina. Cada contrato paga ouro, diamantes e Tickets uma vez por dia.</p></div>`;
     for (const c of diarios.lista) {
       const st = c.estado, pode = R.podeEntregar(save(), c);
-      h += `<div class="bl"><h4>${icoC} ${esc(c.titulo)} ${st === 'entregue' ? '<span class="ok">✓ entregue hoje</span>' : ''}</h4><p>${esc(c.texto)}</p><p>Pede: ${matTxt(c.pede)} · Recompensa: <b>${recTxt(c.recompensa)}</b></p>${st === 'disponivel' ? `<div class="ln"><button class="btn-pri" data-aceitar="${c.id}" data-contrato-dia="${esc(diarios.data)}">Aceitar</button></div>` : st === 'ativo' ? `${progresso(c)}<div class="ln"><button class="btn-pri" data-entregar="${c.id}" data-contrato-dia="${esc(diarios.data)}" ${pode ? '' : 'disabled'}>Entregar</button>${pode ? '' : '<span class="mut">faltam materiais ou itens da Oficina</span>'}</div>` : `<p class="ok">${esc(c.fim)}</p>`}</div>`;
+      h += `<div class="bl"><h4 data-guilda-contrato="${esc(c.id)}" tabindex="-1">${icoC} ${esc(c.titulo)} ${st === 'entregue' ? '<span class="ok">✓ entregue hoje</span>' : ''}</h4><p>${esc(c.texto)}</p><p>Pede: ${matTxt(c.pede)} · Recompensa: <b>${recTxt(c.recompensa)}</b></p>${st === 'disponivel' ? `<div class="ln"><button class="btn-pri" data-aceitar="${c.id}" data-contrato-dia="${esc(diarios.data)}">Aceitar</button></div>` : st === 'ativo' ? `${progresso(c)}<div class="ln"><button class="btn-pri" data-entregar="${c.id}" data-contrato-dia="${esc(diarios.data)}" ${pode ? '' : 'disabled'}>Entregar</button>${pode ? '' : '<span class="mut">faltam materiais ou itens da Oficina</span>'}</div>` : `<p class="ok">${esc(c.fim)}</p>`}</div>`;
     }
     return h;
   }
@@ -2004,7 +2004,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
 
   function abaOficina() {
     if (!exp().oficina) return '<div class="bl"><h4>🔒 Oficina</h4><p>Conclua o contrato "Leite fresco" na Guilda.</p></div>';
-    const s = fab(), g = gestaoDe(s), agora = Date.now(), pocoesMochila = hwDe(save()).pocoes || {}; let h = resumoHtml(resumosOficina.get(save()));
+    const s = fab(), g = gestaoDe(s), agora = Date.now(), pocoesMochila = hwDe(save()).pocoes || {}; let h = resumoHtml(resumosOficina.get(save()), { oficina: true });
     if (!FAB.gestao.receitas.some((r) => r.id === loteRec)) loteRec = FAB.gestao.receitas[0].id;
     const pv = previsaoLote(s, FAB, loteRec, loteQtd);
     const filaCheia = g.fabricacao.length >= FAB.gestao.filaFabricacao;
@@ -2027,7 +2027,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     const ok = R.aberto(save(), 'reinos');
     return `<div class="bl"><h4>👑 Reinos</h4><p>${ok ? 'A Guilda abriu o acesso aos Reinos: escolha um reino, toque em Ir e administre-o em tela cheia.' : 'Conclua "Recuperação do canteiro" (cidade C1) para liberar os Reinos.'}</p><div class="ln"><button class="btn-pri" data-reinos="1" ${ok ? '' : 'disabled'}>Abrir Reinos</button></div></div>`;
   }
-  const resumoHtml = resumo => (resumo ? `<div class="bl" style="border-color:#f3a458"><h4>Resumo: ${esc(resumo.t)}</h4>${resumo.p.map((x) => `<p>• ${esc(x)}</p>`).join('')}</div>` : '');
+  const resumoHtml = (resumo, { oficina = false } = {}) => (resumo ? `<div class="bl" style="border-color:#f3a458"><h4${oficina ? ' data-oficina-resumo tabindex="-1"' : ''}>Resumo: ${esc(resumo.t)}</h4>${resumo.p.map((x) => `<p>• ${esc(x)}</p>`).join('')}</div>` : '');
 
   // ---------- Crônicas: Herói × Vilão ----------
   function abaHV() {
@@ -2446,7 +2446,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
   let origemPainelExp = 'campanha', fichaDiretaMini = false;
   const historicoExp = [];
   function abaCrise() { const c = R.criseDe(save()); return `<div class="bl"><h4>🧟 ${esc(CRISE.cidade)}: ${esc(CRISE.nomes[c.estado])}</h4><p>Uma crise completa numa só cidade: saudável → contaminada → tomada → purificada → reconstruída. As mudanças aparecem no mapa, com zumbis nas ruas durante o surto. Estado próprio: não altera a Campanha nem os Reinos.</p><div class="ln"><button class="btn-pri" data-crise-abrir="1">Visitar a cidade</button></div></div>`; }
-  function abrir(p, a = 0, origem = 'campanha', { fichaUid: abrirFichaUid, voltarAlertaLotacaoCalabouco = false, voltarAlertaLotacaoEstrelas = false, voltarAlertaLotacaoTorre = false, focarBannerPermanente = false } = {}) {
+  function abrir(p, a = 0, origem = 'campanha', { fichaUid: abrirFichaUid, voltarAlertaLotacaoCalabouco = false, voltarAlertaLotacaoEstrelas = false, voltarAlertaLotacaoTorre = false, focarBannerPermanente = false, voltarGuiaMissoes = null } = {}) {
     if (!destinoCampanhaAtivo(p)) return;
     if (batalhaBloqueando() || tela.aberta()) return;
     if (p === 'campanhaMini' && window.regiaoCampanhaMini?.abrir) {
@@ -2464,6 +2464,9 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
         passo.voltarAlertaLotacaoEstrelas = true;
       } else if (voltarAlertaLotacaoTorre && painel === 'torres' && (aba === 0 || aba === 1) && p === 'reliquias' && origem === 'torres') {
         passo.voltarAlertaLotacaoTorre = true;
+      } else if (painel === 'descanso' && descPop === 'missoes' && p === 'missoes' && origem === 'descanso' &&
+          ['0', '1', '2'].includes(voltarGuiaMissoes)) {
+        passo.voltarGuiaMissoes = voltarGuiaMissoes;
       }
       historicoExp.push(passo);
       if (historicoExp.length > 20) historicoExp.shift();
@@ -2596,6 +2599,8 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
   modal.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape' || e.defaultPrevented || !modal.classList.contains('aberto')) return;
     const origem = historicoExp.at(-1);
+    const voltaGuiaMissoes = painel === 'missoes' && origem?.voltarGuiaMissoes != null &&
+      refugioEmPrimeiroPlano() && !tela.aberta() && !document.querySelector('dialog[open], #res-batalha-overlay');
     const voltaReliquiasRefugio = painel === 'reliquias' && origem?.voltarReliquiasRefugio &&
       refugioEmPrimeiroPlano() && !tela.aberta() && !document.querySelector('dialog[open], #res-batalha-overlay');
     const voltaBolsaTorre = painel === 'reliquias' && (origem?.voltarAlertaLotacaoEstrelas || origem?.voltarAlertaLotacaoTorre) &&
@@ -2633,7 +2638,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     }
     const voltaGuilda = painel === 'guilda' && origem?.voltarGuildaRefugio &&
       refugioEmPrimeiroPlano() && !tela.aberta() && !document.querySelector('dialog[open], #res-batalha-overlay');
-    if (!(voltaReliquiasRefugio || voltaTorres || voltaCalaboucos || voltaFormacao || voltaBolsaTorre || voltaEquipe || voltaGuilda)) return;
+    if (!(voltaReliquiasRefugio || voltaGuiaMissoes || voltaTorres || voltaCalaboucos || voltaFormacao || voltaBolsaTorre || voltaEquipe || voltaGuilda)) return;
     e.preventDefault();
     e.stopPropagation();
     $('#exp-fechar')?.click();
@@ -2750,7 +2755,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       if (historicoExp.length) {
         const ant = historicoExp.pop();
         if (ant.filtrosAntes) { Object.assign(filtrosEquipe, ant.filtrosAntes); uidEquipeFoco = ant.uidEquipeFoco; }
-        painel = ant.painel; aba = ant.aba || 0; fichaUid = ant.fichaUid || null; selEq = null; descPop = null; verCapaInv = false; verSemanal = false; verChancesSemanal = false; verChancesPermanente = false;
+        painel = ant.painel; aba = ant.aba || 0; fichaUid = ant.fichaUid || null; selEq = null; descPop = ant.voltarGuiaMissoes != null ? 'missoes' : null; verCapaInv = false; verSemanal = false; verChancesSemanal = false; verChancesPermanente = false;
         render(true);
         if (ant.formacaoDetalhesUid) {
           const lista = modal.querySelector('.formacao-lista');
@@ -2758,6 +2763,8 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
           const detalhes = [...modal.querySelectorAll('[data-form-detalhes]')]
             .find(btn => btn.dataset.formDetalhes === ant.formacaoDetalhesUid);
           (detalhes || modal.querySelector(`[data-form-vaga="${vagaFormacao}"]`))?.focus({ preventScroll: true });
+        } else if (ant.voltarGuiaMissoes != null) {
+          modal.querySelector(`.ref-guia-missoes [data-desc-missoes="${ant.voltarGuiaMissoes}"]`)?.focus({ preventScroll: true });
         } else if (ant.voltarFonteEssencias) {
           (modal.querySelector('#ficha-onirico [data-desc-ir="torres"]') ??
             modal.querySelector('#ficha-onirico [data-evo-forma]:enabled') ??
@@ -2825,7 +2832,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       return;
     }
     if (painel === 'descanso' && ['0', '1', '2'].includes(d.descMissoes)) {
-      abrir('missoes', Number(d.descMissoes), 'descanso');
+      abrir('missoes', Number(d.descMissoes), 'descanso', { voltarGuiaMissoes: d.descMissoes });
       modal.querySelector('[data-aba][aria-selected="true"]')?.focus({ preventScroll: true });
       return;
     }
@@ -3081,7 +3088,6 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       const qtd = Number(d.invocar) === 10 ? 10 : 1;
       const premio = d.invocarPremio === '11' && qtd === 10;
       if ((etapa === 'invocacao_11') !== premio) return;
-      const origem = origemPainelExp === 'campanhaMini' ? 'campanhaMini' : 'descanso';
       const r = premio ? R.invocarPremioTutorial11(save()) : R.invocarMultiplo(save(), qtd);
       if (r.ok) {
         const contaInvocada = save();
@@ -3096,15 +3102,13 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
           if (save() !== contaInvocada) return;
           const ativo = Number.isInteger(fichaIndice) ? r.resultados[fichaIndice]?.uid || null : null;
           resultadosPermanente.set(contaInvocada, { lote: r.resultados, ativo });
-          if (premio && etapaTutorialInterativo(save()) === 'pocao') {
+          if (premio) {
             const diamantes = totalDiamantesCodex(r.resultados);
             const recibo = diamantes > 0 ? ` 💎 +${diamantes.toLocaleString('pt-BR')} diamantes do Códex.` : '';
-            mostrarToast(`Você recebeu os 10 Oníricos!${recibo} Agora use a poção de XP da primeira vitória.`);
-            abrir('equipe', 0, origem);
-          } else {
-            render();
-            if (painel === 'oniricos') focarResultadoPermanente(ativo ? '[data-inv-resultado-voltar]' : '[data-inv-resultado-uid]');
+            mostrarToast(`Você recebeu os 10 Oníricos!${recibo}`);
           }
+          render();
+          if (painel === 'oniricos') focarResultadoPermanente(ativo ? '[data-inv-resultado-voltar]' : '[data-inv-resultado-uid]');
         });
       } else {
         mostrarToast(r.motivo, 2800);
@@ -3170,15 +3174,22 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     }
     if (d.aceitar || d.entregar) {
       const agora = new Date();
-      if (d.contratoDia && d.contratoDia !== R.contratosDiariosDoDia(agora)[0].data) {
+      const tinhaFoco = document.activeElement === t;
+      const contratoId = d.aceitar || d.entregar;
+      const voltarAoContrato = () => {
         render();
+        if (tinhaFoco) (modal.querySelector(`[data-guilda-contrato="${CSS.escape(contratoId)}"]`) ||
+          modal.querySelector('#exp-abas [data-aba="0"][aria-selected="true"]'))?.focus();
+      };
+      if (d.contratoDia && d.contratoDia !== R.contratosDiariosDoDia(agora)[0].data) {
+        voltarAoContrato();
         mostrarToast('Os contratos diários mudaram. Confira a nova lista.', 3600);
         return;
       }
-      if (d.aceitar) { R.aceitarContrato(save(), d.aceitar, agora); salvar(); render(); return; }
+      if (d.aceitar) { R.aceitarContrato(save(), d.aceitar, agora); salvar(); voltarAoContrato(); return; }
       const r = R.entregarContrato(save(), d.entregar, agora);
       if (r.ok) { mostrarToast(`Contrato entregue! ${r.contrato.fim}`, 4200); salvar(); } else mostrarToast(r.motivo, 2800);
-      render(); return;
+      voltarAoContrato(); return;
     }
     if (d.rec) {
       const manterFoco = document.activeElement === t;
@@ -3198,7 +3209,20 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
         || modal.querySelector(`[data-qtd="${-passo}"]:not(:disabled)`))?.focus({ preventScroll: true });
       return;
     }
-    if (d.fabricar || d.repetir) { processar(false); const r = d.repetir ? repetirUltimoLote(fab(), FAB) : fabricarLote(fab(), FAB, loteRec, loteQtd); if (r.ok) ganharXpPasse(save(), 'fabricacao'); resumosOficina.set(save(), r.ok ? { t: 'Fabricação', p: [`lote na fila: ${Object.entries(r.previsao.saida).map(([k, v]) => `${v} ${FAB.gestao.itens[k].nome}`).join(', ')} (usou ${Object.entries(r.previsao.insumos).map(([k, v]) => `${v} ${FAB.materiais[k].nome}`).join(', ')})`] } : { t: 'Fabricação', p: [r.motivo] }); salvar(); render(); return; }
+    if (d.fabricar || d.repetir) {
+      const manterFoco = document.activeElement === t;
+      processar(false);
+      const r = d.repetir ? repetirUltimoLote(fab(), FAB) : fabricarLote(fab(), FAB, loteRec, loteQtd);
+      if (r.ok) ganharXpPasse(save(), 'fabricacao');
+      resumosOficina.set(save(), r.ok ? { t: 'Fabricação', p: [`lote na fila: ${Object.entries(r.previsao.saida).map(([k, v]) => `${v}× ${FAB.gestao.itens[k].nome}`).join(', ')} (usou ${Object.entries(r.previsao.insumos).map(([k, v]) => `${v} ${FAB.materiais[k].nome}`).join(', ')})`] } : { t: 'Fabricação', p: [r.motivo] });
+      salvar();
+      render();
+      if (manterFoco) {
+        const seletor = d.repetir ? '[data-repetir]:enabled' : '[data-fabricar]:enabled';
+        (modal.querySelector(seletor) || modal.querySelector('[data-oficina-resumo]'))?.focus();
+      }
+      return;
+    }
     if (d.reinos) { fecharModal('modal-exp'); window.regiaoReinos?.abrirSeletor(); return; }
     if (d.criseAbrir) { fecharModal('modal-exp'); desenharCrise(); return; }
     if (d.cap) { cap = d.cap; render(true); return; }

@@ -27,6 +27,15 @@ export function renderizarAbaHalloweenComFoco(modal, origem, indice, render) {
   if (focado) modal.querySelector(`#hw-abas [data-aba="${indice}"]`)?.focus({ preventScroll: true });
 }
 
+export function listarColecaoHalloween({ equipe, banco } = {}) {
+  const vistos = new Set();
+  return [...(Array.isArray(equipe) ? equipe : []), ...(Array.isArray(banco) ? banco : [])].filter(m => {
+    if (!H.ehHW(m) || (m.uid && vistos.has(m.uid))) return false;
+    if (m.uid) vistos.add(m.uid);
+    return true;
+  });
+}
+
 const FORMA = ['base', 'segunda', 'final'];
 const COR = { 1: '#9ca3af', 2: '#60a5fa', 3: '#c084fc', 4: '#fbbf24', 5: '#f43f5e', 6: '#e9d5ff' };
 const fmtBonus = (b) => `vida +${Math.round((b.hp || 0) * 100)}%, ataque +${Math.round((b.atk || 0) * 100)}%, defesa +${Math.round((b.def || 0) * 100)}%`;
@@ -282,8 +291,7 @@ export function iniciarHalloween({ getSave, salvar, mostrarToast, abrirModal, fe
     return s;
   }
   function abaColecao() {
-    const eq = save().idle.equipe || [], h = hw();
-    const lista = eq.filter(H.ehHW);
+    const h = hw(), lista = listarColecaoHalloween(save().idle);
     let s = `<section class="hw-galeria-pintada" aria-label="Coleção de Halloween"><header class="hw-vitrine-topo"><div><small>Halloween · Coleção</small><h4>Oníricos da edição</h4></div><p>${I(ARTES_HW.doce)} Doces de Halloween: ${h.doces}</p></header><div class="bl"><p class="mut">O tier de origem é fixo. O nível sobe com XP e as estrelas sobem pela Ficha. Use Doces de Halloween na Loja da Torre.</p></div>`;
     if (!lista.length) return s + '<div class="bl"><p>Nenhum Onírico de Halloween ainda. Invoque no Banner.</p></div></section>';
     s += '<div class="hw-colecao-grade">';

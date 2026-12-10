@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { listarColecaoHalloween } from './regiao1-halloween.js';
 import { test } from 'node:test';
 import { criarEstadoInicial, serializarEstado, desserializarEstado } from './regiao1-estado.js';
 import { migrarHW } from './regiao1-halloween-regras.js';
@@ -38,4 +39,19 @@ test('N232: não recria IDs existentes e nova vaga da Equipe não pega UID do Ba
   assert.equal(s.idle.banco[0].uid, 'o0');
   assert.equal(s.idle.banco[0].tier, undefined);
   assert.equal(s.idle.banco[0].estrelas, undefined);
+});
+
+test('Coleção do evento recupera o Banco sem duplicar o mesmo UID', () => {
+  const a = { uid: 'a', especie: 'Abobrisco', nivel: 12, tierHW: 1 };
+  const b = { ...a, uid: 'b' };
+  const semId = { ...a, uid: undefined };
+  const estado = {
+    equipe: [a, { uid: 'regular', especie: 'Sementil' }],
+    banco: [{ ...a, nivel: 3 }, b, semId, null],
+  };
+  const antes = structuredClone(estado);
+  assert.deepEqual(listarColecaoHalloween(estado), [a, b, semId]);
+  assert.deepEqual(estado, antes);
+  assert.deepEqual(listarColecaoHalloween({ banco: [b] }), [b]);
+  assert.deepEqual(listarColecaoHalloween({ banco: 'legado-inválido' }), []);
 });
