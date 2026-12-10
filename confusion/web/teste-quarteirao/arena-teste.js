@@ -54,6 +54,7 @@ const filtrar = () => {
   select.replaceChildren(...itens.map(e => new Option(
     `${e.nome} · F${e.forma}${e.prototipo ? ' · Novo' : ' · ' + elemento(e)}`, e.chave)));
   if (itens.some(e=>e.chave===antes)) select.value=antes;
+  select.disabled = itens.length === 0;
   q('#contagem').textContent = `${itens.length} de ${catalogo.length} opções`;
   marcar();
 };

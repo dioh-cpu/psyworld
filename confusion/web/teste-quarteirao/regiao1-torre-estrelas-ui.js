@@ -280,7 +280,7 @@ function renderFusaoComFoco(render, seletor, uid = null) {
 export function tratarCliqueTorreEstrelas(d, { save, salvar, mostrarToast, render, tela, batalhaBloqueando, aliadosDoSave, st, onVoltarResultado }) {
   if (d.tesLiberarVagas !== undefined) {
     abrirExpansaoBolsaReliquias({ save, salvar, render, mostrarToast, minimoLivre: 5,
-      abrirBolsa: () => globalThis.regiaoExp?.abrir?.('reliquias', 0, 'torres'),
+      abrirBolsa: () => globalThis.regiaoExp?.abrir?.('reliquias', 0, 'torres', { voltarAlertaLotacaoEstrelas: true }),
       abrirFusao: () => abrirFusaoReliquias({ save, salvar, render, getSave: () => globalThis.regiao1?.save?.() || save }),
     });
     return true;
@@ -357,7 +357,7 @@ export function tratarCliqueTorreEstrelas(d, { save, salvar, mostrarToast, rende
     const ini = iniciarAndarTorreEstrelas(save, tier, andarNum);
     if (!ini.ok) {
       if (ini.lotada) abrirExpansaoBolsaReliquias({ save, salvar, render, mostrarToast, minimoLivre: 5,
-        abrirBolsa: () => globalThis.regiaoExp?.abrir?.('reliquias', 0, 'torres'),
+        abrirBolsa: () => globalThis.regiaoExp?.abrir?.('reliquias', 0, 'torres', { voltarAlertaLotacaoEstrelas: true }),
         abrirFusao: () => abrirFusaoReliquias({ save, salvar, render, getSave: () => globalThis.regiao1?.save?.() || save }),
       });
       else mostrarToast(ini.motivo);

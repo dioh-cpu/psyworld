@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import {
   DRAGOES_SEMANA_MS, CHANCE_OVO_NEBULIMPERATRIZ_EVENTO, tierChefeFaseDragoes,
@@ -104,4 +105,40 @@ test('prévia exige dois flags, mantém atalhos e não oferece botão de batalha
   assert.match(html,/data-ev-passe/);
   assert.equal((html.match(/Chefe T/g)||[]).length,10);
   assert.doesNotMatch(html,/data-ev-lutar/);
+});
+
+test('atalho Eventos entrega foco ao painel disponível e reencontra o botão recriado no Refúgio', () => {
+  const fonte = readFileSync(new URL('./regiao1-expansao.js', import.meta.url), 'utf8');
+  const inicio = fonte.indexOf("      if (dest === 'eventos') {");
+  const fim = fonte.indexOf("      if (dest === 'loja')", inicio);
+  const clicar = new Function('dest', 'window', 'painel', 'modal', 'refugioEmPrimeiroPlano',
+    'abrirModalPeloRefugio', 'modoEventosDragoesQA', 'abrirEventosDragoesQA', fonte.slice(inicio, fim));
+  for (const qa of [false, true]) {
+    for (const sazonal of [false, true]) {
+      const chamadas = [];
+      let frente = true;
+      const seletor = '.ref-lado button[data-desc-ir="eventos"]';
+      const destino = sazonal ? '#modal-hw' : '#modal-temporada';
+      const alvo = sazonal ? '#hw-fechar' : '.passe-cabecalho .btn-fechar';
+      const browser = {
+        location: { search: '?testeLocal=1' },
+        regiaoHW: { liberado: () => sazonal, abrir: aba => chamadas.push(['halloween', aba]) },
+        regiao1: { idleUI: { abrirTemporada: () => chamadas.push(['passe']) } },
+      };
+      let focoAtual = {};
+      clicar('eventos', browser, 'descanso', { querySelector: atual => atual === seletor ? focoAtual : null },
+        () => frente, rota => {
+          chamadas.push([rota.seletor, rota.focoInicial, rota.retorno]);
+          rota.abrirDestino();
+        }, () => qa, ({ temHalloween, abrirHalloween, abrirPasse, devolverFoco }) => {
+          assert.equal(temHalloween, sazonal);
+          focoAtual = { recriado: true };
+          assert.equal(devolverFoco(), focoAtual);
+          frente = false; assert.equal(devolverFoco(), null);
+          (sazonal ? abrirHalloween : abrirPasse)();
+          return true;
+        });
+      assert.deepEqual(chamadas, [[destino, alvo, seletor], sazonal ? ['halloween', 0] : ['passe']]);
+    }
+  }
 });

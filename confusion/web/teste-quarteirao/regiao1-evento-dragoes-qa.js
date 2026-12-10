@@ -58,7 +58,7 @@ export function renderEventosDragoesQA({ capitulo = 1, temHalloween = false } = 
   <nav class="ev-legado" aria-label="Outros eventos">${temHalloween ? '<button type="button" data-ev-halloween>Halloween</button>' : ''}<button type="button" data-ev-passe>Passe</button></nav>`;
 }
 
-export function abrirEventosDragoesQA({ temHalloween, abrirHalloween, abrirPasse } = {}) {
+export function abrirEventosDragoesQA({ temHalloween, abrirHalloween, abrirPasse, devolverFoco } = {}) {
   const id = 'cw-eventos-dragoes';
   if (typeof document === 'undefined') return false;
   const anterior = document.getElementById(id);
@@ -90,7 +90,12 @@ export function abrirEventosDragoesQA({ temHalloween, abrirHalloween, abrirPasse
     if (b.hasAttribute('data-ev-halloween')) { navegou = true; dialog.close(); abrirHalloween?.(); return; }
     if (b.hasAttribute('data-ev-passe')) { navegou = true; dialog.close(); abrirPasse?.(); }
   });
-  dialog.addEventListener('close',()=>{dialog.remove(); if (!navegou) foco?.focus?.({preventScroll:true});}, {once:true});
+  dialog.addEventListener('close', () => {
+    dialog.remove();
+    if (navegou) return;
+    const origem = devolverFoco ? devolverFoco() : foco;
+    if (origem?.getClientRects().length) origem.focus({ preventScroll: true });
+  }, { once: true });
   render(1);
   document.body.append(dialog);
   dialog.showModal();

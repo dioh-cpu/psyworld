@@ -2446,7 +2446,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
   let origemPainelExp = 'campanha', fichaDiretaMini = false;
   const historicoExp = [];
   function abaCrise() { const c = R.criseDe(save()); return `<div class="bl"><h4>🧟 ${esc(CRISE.cidade)}: ${esc(CRISE.nomes[c.estado])}</h4><p>Uma crise completa numa só cidade: saudável → contaminada → tomada → purificada → reconstruída. As mudanças aparecem no mapa, com zumbis nas ruas durante o surto. Estado próprio: não altera a Campanha nem os Reinos.</p><div class="ln"><button class="btn-pri" data-crise-abrir="1">Visitar a cidade</button></div></div>`; }
-  function abrir(p, a = 0, origem = 'campanha', { fichaUid: abrirFichaUid, voltarAlertaLotacaoCalabouco = false } = {}) {
+  function abrir(p, a = 0, origem = 'campanha', { fichaUid: abrirFichaUid, voltarAlertaLotacaoCalabouco = false, voltarAlertaLotacaoEstrelas = false } = {}) {
     if (!destinoCampanhaAtivo(p)) return;
     if (batalhaBloqueando() || tela.aberta()) return;
     if (p === 'campanhaMini' && window.regiaoCampanhaMini?.abrir) {
@@ -2460,6 +2460,8 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       const passo = { painel, aba, fichaUid };
       if (voltarAlertaLotacaoCalabouco && painel === 'calaboucos' && p === 'reliquias' && origem === 'calaboucos') {
         passo.voltarAlertaLotacaoCalabouco = true;
+      } else if (voltarAlertaLotacaoEstrelas && painel === 'torres' && aba === 2 && p === 'reliquias' && origem === 'torres') {
+        passo.voltarAlertaLotacaoEstrelas = true;
       }
       historicoExp.push(passo);
       if (historicoExp.length > 20) historicoExp.shift();
@@ -2588,6 +2590,8 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
   modal.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape' || e.defaultPrevented || !modal.classList.contains('aberto')) return;
     const origem = historicoExp.at(-1);
+    const voltaBolsaEstrelas = painel === 'reliquias' && origem?.voltarAlertaLotacaoEstrelas &&
+      refugioEmPrimeiroPlano() && !tela.aberta() && !document.querySelector('dialog[open], #res-batalha-overlay');
     const voltaTorres = painel === 'torres' && (origem?.voltarFonteEssencias || origem?.voltarTorresRefugio);
     const voltaCalaboucos = painel === 'calaboucos' && origem?.voltarCalaboucosRefugio &&
       refugioEmPrimeiroPlano() && !tela.aberta() && !document.querySelector('dialog[open], #res-batalha-overlay');
@@ -2603,7 +2607,23 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       return;
     }
     const voltaFormacao = formacaoNoTopo && origem?.voltarFormacaoRefugio;
-    if (!(voltaTorres || voltaCalaboucos || voltaFormacao)) return;
+    const voltaEquipe = painel === 'equipe' && origem?.voltarEquipeRefugio &&
+      refugioEmPrimeiroPlano() && !tela.aberta() && !document.querySelector('dialog[open], #res-batalha-overlay');
+    if (voltaEquipe) {
+      const fecharFicha = modal.querySelector('#ficha-onirico [data-ficha-fechar]');
+      const filtrosAbertos = modal.querySelector('.eq-filtros-menu[open]');
+      if (fecharFicha?.getClientRects().length || filtrosAbertos?.getClientRects().length) {
+        e.preventDefault();
+        e.stopPropagation();
+        if (fecharFicha?.getClientRects().length) fecharFicha.click();
+        else {
+          filtrosAbertos.open = false;
+          filtrosAbertos.querySelector('summary')?.focus({ preventScroll: true });
+        }
+        return;
+      }
+    }
+    if (!(voltaTorres || voltaCalaboucos || voltaFormacao || voltaBolsaEstrelas || voltaEquipe)) return;
     e.preventDefault();
     e.stopPropagation();
     $('#exp-fechar')?.click();
@@ -2741,10 +2761,16 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
         } else if (ant.voltarFormacaoRefugio) {
           const atalho = modal.querySelector('button.ref-dock[data-desc-ir="formacao"]:enabled');
           if (atalho?.getClientRects().length) atalho.focus({ preventScroll: true });
+        } else if (ant.voltarEquipeRefugio) {
+          const atalho = modal.querySelector('button.ref-dock[data-desc-ir="equipe"]:enabled');
+          if (atalho?.getClientRects().length) atalho.focus({ preventScroll: true });
         } else if (ant.voltarAlertaLotacaoCalabouco) {
           // Se o jogador liberou as vagas, o atalho some. Nesse caso, volta ao andar.
           (modal.querySelector('[data-cal-liberar-vagas]:enabled') ??
             modal.querySelector('[data-cal-nv][aria-pressed="true"]'))?.focus();
+        } else if (ant.voltarAlertaLotacaoEstrelas) {
+          (modal.querySelector('[data-tes-liberar-vagas]:enabled') ??
+            modal.querySelector('[data-tes-andar][aria-pressed="true"]'))?.focus();
         }
         return;
       }
@@ -2886,13 +2912,23 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
         return;
       }
       if (dest === 'eventos') {
+        const seletorOrigem = '.ref-lado button[data-desc-ir="eventos"]';
+        const abrirHalloween = () => abrirModalPeloRefugio({
+          seletor: '#modal-hw', focoInicial: '#hw-fechar', retorno: seletorOrigem,
+          abrirDestino: () => window.regiaoHW?.abrir?.(0),
+        });
+        const abrirPasse = () => abrirModalPeloRefugio({
+          seletor: '#modal-temporada', focoInicial: '.passe-cabecalho .btn-fechar', retorno: seletorOrigem,
+          abrirDestino: () => window.regiao1?.idleUI?.abrirTemporada?.(),
+        });
+        const temHalloween = Boolean(window.regiaoHW?.liberado?.());
         if (modoEventosDragoesQA(window.location.search) && abrirEventosDragoesQA({
-          temHalloween: Boolean(window.regiaoHW?.liberado?.()),
-          abrirHalloween: () => window.regiaoHW?.abrir?.(0),
-          abrirPasse: () => window.regiao1?.idleUI?.abrirTemporada?.(),
+          temHalloween, abrirHalloween, abrirPasse,
+          devolverFoco: () => painel === 'descanso' && refugioEmPrimeiroPlano()
+            ? modal.querySelector(seletorOrigem) : null,
         })) return;
-        if (window.regiaoHW?.liberado?.()) window.regiaoHW.abrir(0);
-        else window.regiao1?.idleUI?.abrirTemporada?.();
+        if (temHalloween) abrirHalloween();
+        else abrirPasse();
         return;
       }
       if (dest === 'loja') {
@@ -2944,17 +2980,19 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
         const veioDasEssencias = dest === 'torres' && painel === 'equipe' && fichaUid && t.closest('#ficha-onirico');
         const veioDoAtalhoTorres = dest === 'torres' && painel === 'descanso' && t.closest('.ref-lado');
         const veioDoAtalhoCalaboucos = dest === 'calaboucos' && painel === 'descanso' && t.closest('.ref-lado');
+        const veioDoAtalhoEquipe = dest === 'equipe' && painel === 'descanso' && t.matches('button.ref-dock[data-desc-ir="equipe"]');
         if (veioDasEssencias) {
           historicoExp.push({ painel, aba, fichaUid, voltarFonteEssencias: true });
           const membro = save()?.idle?.equipe?.find((o) => o.uid === fichaUid);
           selecionarTorreDaEssencia(save(), torresUi, consultarEvolucaoForma(save(), membro).parEssencia);
         } else if (veioDoAtalhoTorres) historicoExp.push({ painel, aba, fichaUid, voltarTorresRefugio: true });
         else if (veioDoAtalhoCalaboucos) historicoExp.push({ painel, aba, fichaUid, voltarCalaboucosRefugio: true });
+        else if (veioDoAtalhoEquipe) historicoExp.push({ painel, aba, fichaUid, voltarEquipeRefugio: true });
         if (dest === 'reliquias') limparFiltrosBolsaReliquias(reliquiasUi, { abrirGeral:true });
         if (painel === 'descanso' && dest !== 'descanso') origemPainelExp = 'descanso';
         painel = dest; aba = 0; fichaUid = null; selEq = null; verCapaInv = false; verSemanal = false; verChancesSemanal = false; verChancesPermanente = false;
         render(true);
-        if (veioDasEssencias || veioDoAtalhoTorres || veioDoAtalhoCalaboucos) $('#exp-fechar')?.focus({ preventScroll: true });
+        if (veioDasEssencias || veioDoAtalhoTorres || veioDoAtalhoCalaboucos || veioDoAtalhoEquipe) $('#exp-fechar')?.focus({ preventScroll: true });
         return;
       }
     }

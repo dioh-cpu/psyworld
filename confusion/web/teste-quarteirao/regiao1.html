@@ -656,7 +656,7 @@
     <div id="painel-login-7d" role="dialog" aria-modal="true" aria-labelledby="login-7d-titulo" style="display:none;position:absolute;inset:0;border-radius:inherit;padding:12px;overflow-y:auto;z-index:10">
       <div class="modal-head modal-head-fixo"><h3 id="login-7d-titulo">🎁 Login de 7 Dias</h3><button class="btn-sec" id="btn-login-7d-fechar">Voltar à trilha</button></div>
       <div id="login-7d-resumo" class="card-row" style="display:block;line-height:1.45;margin-bottom:8px"></div>
-      <div id="login-7d-grade" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:6px;margin-bottom:10px"></div>
+      <div id="login-7d-grade" role="region" aria-label="Recompensas dos 7 dias" tabindex="0" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:6px;margin-bottom:10px"></div>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
         <button class="btn-pri" id="btn-login-7d-coletar">🎁 Coletar Recompensa de Hoje</button>
         <button class="btn-sec" id="btn-login-7d-voltar">Fechar</button>
@@ -709,8 +709,8 @@
 
 <!-- Modal Recompensa Offline -->
 <div id="modal-offline" class="modal-bg">
-  <div class="modal-card">
-    <div class="modal-head"><h3>Recompensas Offline</h3><button class="btn-fechar" data-fechar="modal-offline" aria-label="Fechar">✕</button></div>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="afk-titulo" aria-describedby="afk-detalhe">
+    <div class="modal-head"><h3 id="afk-titulo">Recompensas Offline</h3><button class="btn-fechar" data-fechar="modal-offline" aria-label="Fechar">✕</button></div>
     <div id="afk-detalhe" style="font-size:13px;line-height:1.6;margin-bottom:12px"></div>
     <button class="btn-pri" id="btn-coletar-afk" style="width:100%">Coletar Tudo</button>
   </div>

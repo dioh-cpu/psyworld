@@ -51,6 +51,15 @@ function prepararArena() {
   };
   return {
     pressionar,
+    buscar(valor) {
+      const campo = documento.querySelector('#busca');
+      campo.value = valor;
+      campo.input();
+      return {
+        seletorDesativado: documento.querySelector('#onirico').disabled,
+        inicioDesativado: documento.querySelector('#iniciar').disabled,
+      };
+    },
     abrirFicha: () => { dialogoAberto = true; },
     fecharFichaNativa: () => { dialogoAberto = false; },
     trocaPorBotao: () => opcoes.onBotao({ trocarOnirico: '1' }, {}),
@@ -75,4 +84,11 @@ test('Arena não intercepta evento já tratado; Selecionar outros ainda retorna 
   assert.equal(arena.pressionar('Enter'), false);
   assert.equal(arena.trocaPorBotao(), true);
   assert.deepEqual(arena.obter(), { ativa: false, fechamentos: 1, foco: '#busca', menuInerte: false });
+});
+
+test('Arena deixa a seleção fora da navegação ao não encontrar nenhum Onírico', () => {
+  const arena = prepararArena();
+  arena.trocaPorBotao();
+  assert.deepEqual(arena.buscar('sem correspondência'), { seletorDesativado: true, inicioDesativado: true });
+  assert.deepEqual(arena.buscar('brasinha'), { seletorDesativado: false, inicioDesativado: false });
 });
