@@ -714,6 +714,8 @@ function atualizarHudEstado() {
 // Pilha unificada de modais: cada menu abre sobre a tela de onde foi chamado e volta para ela ao fechar
 const pilhaModais = [];
 let retornoFocoConfiguracoes = null;
+let retornoFocoOffline = null;
+let retornoFocoHunts = null;
 const MODAIS_SEM_REFUGIO = new Set(['modal-dialogo', 'modal-batalha', 'modal-teleporte', 'modal-tutorial', 'modal-offline']);
 
 function voltarAoRefugioDeQualquerMenu() {
@@ -786,9 +788,12 @@ function abrirModal(id) {
   if (!modalCampanhaAtivo(id)) return;
   const el = document.getElementById(id);
   if (!el) return;
-  if (id === 'modal-config' && !el.classList.contains('aberto')) {
+  if ((id === 'modal-config' || id === 'modal-offline' || id === 'modal-idle-hunts') && !el.classList.contains('aberto')) {
     const ativo = document.activeElement;
-    retornoFocoConfiguracoes = ativo instanceof HTMLElement && ativo !== document.body ? ativo : null;
+    const origem = ativo instanceof HTMLElement && ativo !== document.body ? ativo : null;
+    if (id === 'modal-config') retornoFocoConfiguracoes = origem;
+    else if (id === 'modal-offline') retornoFocoOffline = origem;
+    else retornoFocoHunts = origem;
   }
   const idx = pilhaModais.indexOf(id);
   if (idx >= 0) pilhaModais.splice(idx, 1);
@@ -803,8 +808,22 @@ function abrirModal(id) {
     const tutorial = document.getElementById('modal-tutorial');
     if (tutorial) tutorial.style.zIndex = String(40 + pilhaModais.length * 2);
   }
-  if (id === 'modal-config' && pilhaModais.at(-1) === id) {
+  if ((id === 'modal-config' || id === 'modal-idle-hunts') && pilhaModais.at(-1) === id) {
     el.querySelector('.btn-fechar')?.focus({ preventScroll: true });
+  }
+  // O aviso pode abrir ainda no portão. Entrar no Refúgio não pode empurrá-lo para trás.
+  const offline = document.getElementById('modal-offline');
+  if (id === 'modal-exp' && !pilhaModais.includes('modal-tutorial') && offline.classList.contains('aberto') &&
+      !document.querySelector('#conta-gate.vis')) {
+    const pos = pilhaModais.indexOf('modal-offline');
+    if (pos >= 0) pilhaModais.splice(pos, 1);
+    pilhaModais.push('modal-offline');
+    el.style.zIndex = String(42 + pilhaModais.indexOf(id) * 2);
+    offline.style.zIndex = String(40 + pilhaModais.length * 2);
+  }
+  if ((id === 'modal-exp' || id === 'modal-offline') && pilhaModais.at(-1) === 'modal-offline' &&
+      !document.querySelector('#conta-gate.vis')) {
+    offline.querySelector('#btn-coletar-afk')?.focus({ preventScroll: true });
   }
 }
 
@@ -814,7 +833,7 @@ function fecharModal(id) {
   if (!CAMPANHA_PRINCIPAL_ATIVA && id === 'modal-exp' && document.querySelector('#modal-exp.aberto [data-refugio="1"]')) return;
   const el = document.getElementById(id);
   const idx = pilhaModais.indexOf(id);
-  const voltarFoco = id === 'modal-config' && idx >= 0 && idx === pilhaModais.length - 1;
+  const voltarFoco = idx >= 0 && idx === pilhaModais.length - 1;
   if (idx >= 0) pilhaModais.splice(idx, 1);
   if (el) {
     el.classList.remove('aberto');
@@ -829,6 +848,24 @@ function fecharModal(id) {
     if (voltarFoco) {
       const retorno = origem?.isConnected && origem.getClientRects().length
         ? origem : document.querySelector('#modal-exp.aberto .ref-config');
+      retorno?.focus({ preventScroll: true });
+    }
+  }
+  if (id === 'modal-offline') {
+    const origem = retornoFocoOffline;
+    retornoFocoOffline = null;
+    if (voltarFoco) {
+      const retorno = origem?.isConnected && origem.getClientRects().length
+        ? origem : document.querySelector('#modal-exp.aberto [data-ref-menu-idle]');
+      retorno?.focus({ preventScroll: true });
+    }
+  }
+  if (id === 'modal-idle-hunts') {
+    const origem = retornoFocoHunts;
+    retornoFocoHunts = null;
+    if (voltarFoco && !telaBatalha.aberta()) {
+      const retorno = [origem, ...document.querySelectorAll('#modal-exp.aberto [data-desc-ir="idle"], #modal-exp.aberto [data-ref-menu-idle]')]
+        .find(botao => botao?.isConnected && botao.getClientRects().length);
       retorno?.focus({ preventScroll: true });
     }
   }
@@ -2107,12 +2144,23 @@ canvas.addEventListener('pointercancel', gestoSolto);
 canvas.addEventListener('lostpointercapture', (e) => { if (gesto && e.pointerId === gesto.id) gestoFim(); });
 window.addEventListener('pointerup', () => { arrastandoClique = false; });
 
+// O portão inicial também trata Escape. Se o aviso está na frente, feche só o aviso.
+window.addEventListener('keydown', (e) => {
+  if (e.defaultPrevented || e.key !== 'Escape' || pilhaModais.at(-1) !== 'modal-offline' ||
+      document.querySelector('#conta-gate.vis, dialog[open], #res-batalha-overlay')) return;
+  e.preventDefault();
+  e.stopPropagation();
+  if (!e.repeat) fecharModal('modal-offline');
+}, { capture: true });
+
 const teclas = new Set();
 window.addEventListener('keydown', (e) => {
-  if (!e.defaultPrevented && e.key === 'Tab' && pilhaModais.at(-1) === 'modal-config') {
-    // Um resultado (como o de uma caçada) pode estar acima de Configurações.
-    if (document.getElementById('res-batalha-overlay')?.getClientRects().length) return;
-    const mod = document.getElementById('modal-config');
+  const modalNoTopo = pilhaModais.at(-1);
+  if (!e.defaultPrevented && e.key === 'Tab' && (modalNoTopo === 'modal-config' || modalNoTopo === 'modal-offline' || modalNoTopo === 'modal-idle-hunts')) {
+    // Um resultado de batalha pode estar acima do modal.
+    if (document.getElementById('res-batalha-overlay')?.getClientRects().length ||
+        (modalNoTopo !== 'modal-config' && document.querySelector('dialog[open]'))) return;
+    const mod = document.getElementById(modalNoTopo);
     const controles = [...mod.querySelectorAll('button, input, select, textarea')]
       .filter((controle) => !controle.disabled && controle.tabIndex >= 0 && controle.getClientRects().length);
     const i = controles.indexOf(document.activeElement);

@@ -344,3 +344,25 @@ test('salto nas Elementais e Únicas mantém o andar focado visível sem mexer n
     else globalThis.document = anterior;
   }
 });
+
+test('Bolsa aberta pelo alerta da Torre de Estrelas volta ao mesmo painel e refoca o aviso ou o andar', () => {
+  const ler = (arq) => readFileSync(new URL(arq, import.meta.url), 'utf8');
+  const estrelas = ler('./regiao1-torre-estrelas-ui.js');
+  const fonte = ler('./regiao1-expansao.js');
+  assert.equal([...estrelas.matchAll(/abrirBolsa: .*\('reliquias', 0, 'torres', \{ voltarAlertaLotacaoEstrelas: true \}\)/g)].length, 2);
+  assert.match(fonte, /voltarAlertaLotacaoEstrelas && painel === 'torres' && aba === 2 && p === 'reliquias' && origem === 'torres'/);
+  assert.match(fonte, /const voltaBolsaEstrelas = painel === 'reliquias' && origem\?\.voltarAlertaLotacaoEstrelas &&\s+refugioEmPrimeiroPlano\(\) && !tela\.aberta\(\)/);
+  assert.match(fonte, /voltaFormacao \|\| voltaBolsaEstrelas(?: \|\| voltaEquipe)?\)\) return;/);
+  const corpo = fonte.match(/else if \(ant\.voltarAlertaLotacaoEstrelas\) \{([^}]+)\}/)?.[1];
+  assert.ok(corpo);
+  const restaurar = new Function('modal', corpo);
+  for (const aviso of [true, false]) {
+    let foco = '';
+    restaurar({ querySelector(seletor) {
+      if (seletor === '[data-tes-liberar-vagas]:enabled') return aviso ? { focus: () => { foco = 'aviso'; } } : null;
+      assert.equal(seletor, '[data-tes-andar][aria-pressed="true"]');
+      return { focus: () => { foco = 'andar'; } };
+    } });
+    assert.equal(foco, aviso ? 'aviso' : 'andar');
+  }
+});

@@ -1897,7 +1897,10 @@ export function criarControladorIdleUI(ctx) {
     const nivelMaximo = info.nivel >= info.niveis;
     const trilhaEl = $('temp-trilha');
     if (preservarPosicao && trilhaEl) trilhaScrollSalvo = trilhaEl.scrollLeft;
-    else if (!preservarPosicao) trilhaFaixa = Math.min(3, Math.floor(Math.max(0, info.nivel) / 25));
+    else if (!preservarPosicao) {
+      trilhaFaixa = Math.min(3, Math.floor(Math.max(0, info.nivel) / 25));
+      trilhaScrollSalvo = 0;
+    }
 
     const proxTxt = info.proximo
       ? `<small>Próxima recompensa grátis · Nível ${info.proximo.nivel}</small><strong>${info.proximo.premio.texto}</strong><small>${info.proximo.liberado ? `Faltam ${Math.max(0, info.xpPorNivel - info.xpNoNivel).toLocaleString('pt-BR')} XP para subir` : `Calendário: libera dia ${info.proximo.dia} · ${info.proximo.data}`}</small>`
@@ -2006,8 +2009,11 @@ export function criarControladorIdleUI(ctx) {
       btnPrem.textContent = ativoPrem ? 'Passe Premium Ativo' : `Ativar Premium (${(PASSE_CFG.precoPremium).toLocaleString('pt-BR')} 💎)`;
     }
     const tempCorpo = $('temp-corpo');
-    if (!preservarPosicao && tempCorpo) tempCorpo.scrollTop = 0;
     abrir('modal-temporada');
+    if (!preservarPosicao) {
+      if (tempCorpo) tempCorpo.scrollTop = 0;
+      if (trilhaEl) trilhaEl.scrollLeft = 0;
+    }
   }
 
   function abrirDiarias() {

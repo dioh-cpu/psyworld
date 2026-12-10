@@ -32,3 +32,17 @@ test('voltar do Login 7d preserva a ajuda do calendário e a rolagem da trilha',
     assert.equal(calendario.open, aberto);
   }
 });
+
+test('uma abertura nova seleciona a faixa atual sem herdar rolagem de outra faixa', () => {
+  const abrir = fonte.split('  function abrirTemporada(preservarPosicao = false) {')[1];
+  assert.ok(abrir);
+  const bloco = abrir.match(/if \(preservarPosicao && trilhaEl\)[\s\S]*?(?=\n\n    const proxTxt)/)?.[0];
+  assert.ok(bloco);
+  const posicao = (preservarPosicao) => {
+    const ctx = { preservarPosicao, trilhaEl: { scrollLeft: 975 }, trilhaFaixa: 3, trilhaScrollSalvo: 1010, info: { nivel: 2 } };
+    runInNewContext(bloco, ctx);
+    return [ctx.trilhaFaixa, ctx.trilhaScrollSalvo];
+  };
+  assert.deepEqual(posicao(false), [0, 0]);
+  assert.deepEqual(posicao(true), [3, 975]);
+});

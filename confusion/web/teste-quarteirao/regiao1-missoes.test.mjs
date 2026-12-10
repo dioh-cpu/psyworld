@@ -802,3 +802,37 @@ test('resgatar últimas secundárias principais avisa título e enfeite realment
   assert.ok(avisos[2].includes(missoes[2].enfeiteCapitulo.nome));
   assert.match(avisos[2], /Enfeite do Refúgio/);
 });
+
+test('selecionar missão secundária conserva rolagem do painel e da lista antes de restaurar o foco', () => {
+  const docAnterior = globalThis.document;
+  const antesCorpo = { scrollTop: 284 }, antesLista = { scrollTop: 510 };
+  const depoisCorpo = { scrollTop: 0 }, depoisLista = { scrollTop: 0 };
+  let atualizou = false, focou = false;
+  const botao = {
+    dataset: { misParSel: 'par_1_20' },
+    focus(opcoes) {
+      focou = true;
+      assert.equal(depoisCorpo.scrollTop, 284);
+      assert.equal(depoisLista.scrollTop, 510);
+      assert.deepEqual(opcoes, { preventScroll: true });
+    },
+  };
+  depoisLista.querySelectorAll = () => [{ dataset: { misParSel: 'par_1_1' } }, botao];
+  globalThis.document = { querySelector(seletor) {
+    if (seletor === '#modal-exp #exp-corpo') return atualizou ? depoisCorpo : antesCorpo;
+    if (seletor === '#modal-exp .mis-par-lista') return atualizou ? depoisLista : antesLista;
+    return null;
+  } };
+  try {
+    const st = {};
+    assert.equal(tratarCliqueMissoes({ misParSel: 'par_1_20' }, { st, render(zerarScroll) {
+      assert.notEqual(zerarScroll, true);
+      assert.equal(st.selId, 'par_1_20');
+      atualizou = true;
+    } }), true);
+    assert.ok(focou);
+  } finally {
+    if (docAnterior === undefined) delete globalThis.document;
+    else globalThis.document = docAnterior;
+  }
+});

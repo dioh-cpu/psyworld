@@ -14,3 +14,12 @@ test('resgates movem o foco apenas de um botão focado que não poderá ser usad
   assert.match(login, /const tinhaFoco = document.activeElement === ev.currentTarget/);
   assert.match(login, /renderizarPainelLogin7d\(\);\s*if \(r\.ok && tinhaFoco\) \{\s*\(\$\('btn-login-7d-voltar'\)/);
 });
+
+test('a grade rolável do Login 7 Dias faz parte da ordem de Tab do Passe', () => {
+  const html = readFileSync(new URL('./regiao1.html', import.meta.url), 'utf8');
+  const grade = html.match(/<div id="login-7d-grade"[^>]*>/)?.[0];
+  assert.ok(grade);
+  assert.match(grade, /\btabindex="0"/);
+  assert.match(grade, /\brole="region"/);
+  assert.match(grade, /\baria-label="[^"]+"/);
+});

@@ -355,12 +355,16 @@ export function tratarCliqueMissoes(d, contexto) {
     return true;
   }
   if (d.misParSel) {
+    const corpo = document.querySelector('#modal-exp #exp-corpo');
     const lista = document.querySelector('#modal-exp .mis-par-lista');
-    const topo = lista?.scrollTop;
+    const topoCorpo = corpo?.scrollTop;
+    const topoLista = lista?.scrollTop;
     st.selId = d.misParSel;
-    render(true);
+    render();
+    const novoCorpo = document.querySelector('#modal-exp #exp-corpo');
     const nova = document.querySelector('#modal-exp .mis-par-lista');
-    if (nova && topo != null) nova.scrollTop = topo;
+    if (novoCorpo && topoCorpo != null) novoCorpo.scrollTop = topoCorpo;
+    if (nova && topoLista != null) nova.scrollTop = topoLista;
     [...(nova?.querySelectorAll('[data-mis-par-sel]') || [])]
       .find((botao) => botao.dataset.misParSel === d.misParSel)?.focus({ preventScroll: true });
     return true;

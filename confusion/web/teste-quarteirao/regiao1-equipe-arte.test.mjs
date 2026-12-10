@@ -38,3 +38,21 @@ test('Equipe: manifesto só substitui cenários por artes publicáveis de elemen
   }
   assert.match(temaDeEquipe('noturno').cenario, /observatorio\.webp$/);
 });
+
+test('Equipe pelo Refúgio registra o atalho e devolve foco ao sair', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const js = await readFile(new URL('./regiao1-expansao.js', import.meta.url), 'utf8');
+  assert.match(js, /veioDoAtalhoEquipe = dest === 'equipe' && painel === 'descanso' && t\.matches\('button\.ref-dock\[data-desc-ir="equipe"\]'\)/);
+  assert.match(js, /if \(veioDoAtalhoEquipe\) historicoExp\.push\(\{ painel, aba, fichaUid, voltarEquipeRefugio: true \}\)/);
+  assert.match(js, /veioDoAtalhoEquipe\) \$\('#exp-fechar'\)\?\.focus\(/);
+  assert.match(js, /if \(ant\.voltarEquipeRefugio\) \{\s*const atalho = modal\.querySelector\('button\.ref-dock\[data-desc-ir="equipe"\]:enabled'\);\s*if \(atalho\?\.getClientRects\(\)\.length\) atalho\.focus\(/);
+});
+
+test('Escape da Equipe fecha a ficha ou os filtros antes de sair', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const js = await readFile(new URL('./regiao1-expansao.js', import.meta.url), 'utf8');
+  const trecho = js.slice(js.indexOf("const voltaEquipe = painel === 'equipe'"), js.indexOf("if (!(voltaTorres || voltaCalaboucos || voltaFormacao || voltaBolsaEstrelas || voltaEquipe))"));
+  assert.match(trecho, /origem\?\.voltarEquipeRefugio\s*&&\s*refugioEmPrimeiroPlano\(\) && !tela\.aberta\(\) && !document\.querySelector\('dialog\[open\], #res-batalha-overlay'\)/);
+  assert.match(trecho, /if \(fecharFicha\?\.getClientRects\(\)\.length\) fecharFicha\.click\(\)/);
+  assert.match(trecho, /filtrosAbertos\.open = false;\s*filtrosAbertos\.querySelector\('summary'\)\?\.focus\(/);
+});
