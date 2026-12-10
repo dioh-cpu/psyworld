@@ -21,43 +21,27 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           ref: ${{ github.sha }}
-          fetch-depth: 2
-          path: control
           persist-credentials: false
-      - name: Resolve frozen source and verify release-envelope parent
-        id: source
-        env:
-          EVENT_SHA: ${{ github.sha }}
-          RECIPE: control/ops/pages-release
-        shell: bash
-        run: |
-          set -euo pipefail
-          pin="$(python3 "$RECIPE/check-envelope.py" control "$EVENT_SHA")"
-          printf 'pin=%s\n' "$pin" >>"$GITHUB_OUTPUT"
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
-        with:
-          ref: ${{ steps.source.outputs.pin }}
-          path: source
-          persist-credentials: false
-      - name: Validate and assemble the selected pinned package locally
+      - name: Validate code and rebuild newest Lab against approved media
         id: package
         shell: bash
         env:
-          PACKAGE: candidate # Recovery is a separate reviewed controller edit; never automatic.
-          EVENT_REF: ${{ github.ref }}
-          SOURCE_SHA: ${{ steps.source.outputs.pin }}
+          PACKAGE: candidate
           EVENT_SHA: ${{ github.sha }}
-          RECIPE: control/ops/pages-release
+          MEDIA_BASE: 2ccbfb8ef3afb52ca7a58be31926ac35a110e4b1
         run: |
           set -euo pipefail
           current_head() {
-            git ls-remote --exit-code https://github.com/dioh-cpu/psyworld.git "$EVENT_REF" | cut -f1
+            git ls-remote --exit-code https://github.com/dioh-cpu/psyworld.git refs/heads/lab | cut -f1
           }
           [[ "$(current_head)" == "$EVENT_SHA" ]]
-          [[ "$(git -C source rev-parse HEAD)" == "$SOURCE_SHA" ]]
+          git fetch --no-tags --depth=1 https://github.com/dioh-cpu/psyworld.git "$MEDIA_BASE"
           umask 022
           output="${RUNNER_TEMP}/psyworld-pages-site"
-          python3 "${RECIPE}/build-pages.py" --mode "$PACKAGE" --source source --lab-head "$SOURCE_SHA" --output "$output"
+          python3 ops/pages-release/build-lab-pages.py --source . --event "$EVENT_SHA" --output "$output"
+          [[ "$(current_head)" == "$EVENT_SHA" ]]
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm test
           raw_bytes="$(find "$output" -type f -printf '%s\n' | awk '{s+=$1} END {printf "%.0f\n", s}')"
           file_count="$(find "$output" -type f -printf '.' | wc -c)"
           archive="${RUNNER_TEMP}/psyworld-review-${PACKAGE}.tar"
@@ -72,7 +56,7 @@ jobs:
           esac
           [[ "$file_count" -gt 0 && "$raw_bytes" -le "$raw_limit" && "$tar_bytes" -le "$tar_limit" && "$tar_bytes" -lt 1000000000 ]]
           [[ "$(current_head)" == "$EVENT_SHA" ]]
-          # The receipt checks sit before artifact upload, with exact validated file manifests.
+          # Upload only this run's locally validated package.
           printf 'pages_artifact=psyworld-pages-%s-%s-%s\n' "$PACKAGE" "$EVENT_SHA" "${GITHUB_RUN_ATTEMPT}" >>"$GITHUB_OUTPUT"
           printf 'Reviewed %s: files=%s raw=%s tar=%s sha256=%s\n' "$PACKAGE" "$file_count" "$raw_bytes" "$tar_bytes" "$archive_sha" >> "$GITHUB_STEP_SUMMARY"
       - name: Upload selected Pages artifact

@@ -1,0 +1,144 @@
+"""Publish the newest Lab code against exactly one previously reviewed media inventory."""
+import argparse
+import base64
+import gzip
+import hashlib
+import json
+from pathlib import Path
+import re
+import subprocess
+
+BASE = '2ccbfb8ef3afb52ca7a58be31926ac35a110e4b1'
+MANIFEST = 'e39e05fb1c31d857bd2b414de031789f1e622f1654dc21823946701babe564f8'
+EVIDENCE = '80cc05cf2641f8ca0810f12c05e0b8b9846c73c2025293a67da37c6d6cb3f497'
+TRANSPORT = '40114433539739cbc1a143c75d4ce4089dd56b77f6a0f4ad978072b96d2dc985'
+CONTROL = {
+    '.github/workflows/pages-release.yml',
+    'ops/pages-release/build-pages.py',
+    'ops/pages-release/candidate-files.json.gz.b64',
+    'ops/pages-release/check-envelope.py',
+    'ops/pages-release/overlays/candidate/confusion/web/teste-quarteirao/regiao1-midia-mount.generated.js',
+    'ops/pages-release/overlays/candidate/confusion/web/teste-quarteirao/regiao1-midia-r2-preview.js',
+    'ops/pages-release/overlays/candidate/confusion/web/teste-quarteirao/regiao1-perf-mobile.js',
+    'ops/pages-release/overlays/candidate/confusion/web/teste-quarteirao/regiao1-poses.js',
+    'ops/pages-release/overlays/candidate/confusion/web/teste-quarteirao/regiao1-torres-menu.css',
+    'ops/pages-release/overlays/candidate/confusion/web/teste-quarteirao/regiao1-torres-ui.js',
+    'ops/pages-release/overlays/candidate/confusion/web/teste-quarteirao/regiao1-vfx.js',
+    'ops/pages-release/overlays/recovery/confusion/web/teste-quarteirao/regiao1-midia-r2-preview.js',
+    'ops/pages-release/overlays/recovery/confusion/web/teste-quarteirao/regiao1-midia-recovery.generated.js',
+    'ops/pages-release/overlays/recovery/confusion/web/teste-quarteirao/regiao1-midia-recovery.js',
+    'ops/pages-release/overlays/recovery/confusion/web/teste-quarteirao/regiao1-perf-mobile.js',
+    'ops/pages-release/overlays/recovery/confusion/web/teste-quarteirao/regiao1-poses.js',
+    'ops/pages-release/overlays/recovery/confusion/web/teste-quarteirao/regiao1-torres-menu.css',
+    'ops/pages-release/overlays/recovery/confusion/web/teste-quarteirao/regiao1-torres-ui.js',
+    'ops/pages-release/overlays/recovery/confusion/web/teste-quarteirao/regiao1-vfx.js',
+    'ops/pages-release/recovery-files.json.gz.b64',
+    'ops/pages-release/release-lock.json',
+    'ops/pages-release/build-lab-pages.py',
+}
+DEV = {'package.json','package-lock.json'}
+CODE = {'.js','.mjs','.css','.html','.json'}
+ROOT = Path(__file__).resolve().parent
+def sha(data):
+    return hashlib.sha256(data).hexdigest()
+def require(ok, message):
+    if not ok:
+        raise SystemExit('STOP: ' + message)
+def dev_only(path):
+    return path in DEV or path.startswith('tests/') or path.startswith('scripts/') or path.endswith('.test.mjs')
+def allowed_code(path):
+    p=Path(path)
+    return (
+      (path in {'index.html','piloto.html'} or path.startswith('confusion/web/'))
+      and p.suffix in CODE
+      and all(not q.startswith('.') for q in p.parts)
+      and not p.is_absolute()
+    )
+def build(source, event, output):
+    def git(*args):
+        return subprocess.check_output(['git','-C',str(source),*args])
+    require(bool(re.fullmatch('[0-9a-f]{40}', event)), 'invalid event SHA')
+    require(git('rev-parse','HEAD').decode().strip()==event, 'checkout is not event SHA')
+    lock=json.loads((ROOT/'release-lock.json').read_bytes())
+    require(lock['source_sha']==BASE and lock['final_candidate_review_evidence_sha256']==EVIDENCE,'baseline/evidence changed')
+    transport=(ROOT/'candidate-files.json.gz.b64').read_bytes()
+    require(sha(transport)==TRANSPORT,'candidate transport differs from reviewed asset pin')
+    raw=gzip.decompress(base64.b64decode(transport.strip(),validate=True))
+    require(sha(raw)==MANIFEST,'candidate manifest differs from reviewed asset pin')
+    rows={r['path']:r for r in json.loads(raw)}
+    require(len(rows)==2688,'unexpected baseline count')
+
+    # Compare trees, not working files. All existing omissions remain identical; any known
+    # copied/replaced media, omitted legacy media, or an unclassified path stops the build.
+    tokens=git('diff','--name-status','--no-renames','-z',BASE,event).split(b'\0')
+    require(tokens.pop()==b'' and len(tokens)%2==0, 'unexpected diff format')
+    changed=set()
+    for status, name in zip(tokens[::2],tokens[1::2]):
+        path=name.decode()
+        if path in CONTROL:
+            continue
+        if path in rows:
+            require('overlay' not in rows[path],f'overlay source changed; rebase and review: {path}')
+            require(status==b'M' and allowed_code(path),f'packaged media/path deletion changed: {path}')
+            changed.add(path)
+            continue
+        if dev_only(path):
+            continue
+        # Existing omitted paths cannot newly enter; unknown new source requires explicit classification.
+        require(status==b'A' and allowed_code(path),f'new media or existing exclusion changed: {path}')
+        # Only allow code modules/CSS as implicit new runtime sources, never SVG/media/JSON.
+        require(Path(path).suffix in {'.js','.mjs','.css'},f'new content requires review: {path}')
+        rows[path]={'path':path}
+        changed.add(path)
+    # Avoid accidentally letting runtime JS become an unmanaged URL resolver: flag newly
+    # introduced literal external media URLs; full representative runtime tests still matter.
+    url=re.compile(rb'https?://[^\s\x27"<>]+\.(?:png|jpe?g|webp|svg|webm|mp4|ogg|mp3)(?:[?#][^\s\x27"<>]*)?',re.I)
+    for path in sorted(changed):
+        diff=git('diff','--no-ext-diff','--unified=0',BASE,event,'--',path)
+        require(not any(url.search(line[1:]) for line in diff.splitlines() if line.startswith(b'+') and not line.startswith(b'+++')),f'new external media reference requires review: {path}')
+    if output:
+        output.mkdir()
+    byte_count=0
+    identity=[]
+    proc=subprocess.Popen(['git','-C',str(source),'cat-file','--batch'],stdin=subprocess.PIPE,stdout=subprocess.PIPE)
+    with proc:
+        for path,row in sorted(rows.items()):
+            p=Path(path)
+            require(not p.is_absolute() and all(not n.startswith('.') for n in p.parts),f'unsafe path: {path}')
+            if 'overlay' in row:
+                ov=ROOT/row['overlay']
+                data=ov.read_bytes()
+                require(not ov.is_symlink(),f'overlay symlink: {path}')
+            else:
+                # Verify mode to avoid materializing symlinks, even if blob contents hash.
+                mode=git('ls-tree',event,'--',path).split(b' ',1)[0] if path in changed else b'100644'
+                require(mode in {b'100644',b'100755'},f'unsupported object mode: {path}')
+                proc.stdin.write(f'{event}:{path}\n'.encode());proc.stdin.flush()
+                oid,kind,n=proc.stdout.readline().decode().split()
+                require(kind=='blob',f'not a blob: {path}')
+                data=proc.stdout.read(int(n))
+                require(proc.stdout.read(1)==b'\n',f'truncated Git blob: {path}')
+                if path not in changed:
+                    require(oid==row['git_blob_sha1'],f'baseline blob changed: {path}')
+            h=sha(data)
+            if path not in changed:
+                require(len(data)==row['bytes'] and h==row['sha256'],f'baseline bytes changed: {path}')
+            identity.append([path,len(data),h])
+            byte_count+=len(data)
+            if output:
+                f=output/p
+                f.parent.mkdir(parents=True,exist_ok=True)
+                with f.open('xb') as o:o.write(data)
+        proc.stdin.close()
+        require(proc.wait()==0,'git blob reader failed')
+    require(byte_count<=950_000_000,'raw candidate budget exceeded')
+    print(json.dumps({'source':event,'media_baseline':BASE,'files':len(rows),'bytes':byte_count,'changed_code':sorted(changed),'inventory_sha256':sha(json.dumps(identity,separators=(',',':')).encode())}))
+def main():
+    p=argparse.ArgumentParser()
+    p.add_argument('--source',type=Path,required=True)
+    p.add_argument('--event',required=True)
+    p.add_argument('--output',type=Path)
+    a=p.parse_args()
+    build(a.source,a.event,a.output)
+if __name__=='__main__':
+    main()
