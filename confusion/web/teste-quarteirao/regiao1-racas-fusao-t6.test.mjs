@@ -40,7 +40,7 @@ test('raça é o padrão da Lab, com ou sem parâmetros, e não muda a produçã
 });
 
 test('fusões por raça atravessam elementos, mas não misturam raças', () => {
-  const eq = [copia('Sementil', 1, 'a'), copia('Brasinha', 1, 'b'), copia('Gotalume', 1, 'c'), copia('Vaelith', 1, 'd')];
+  const eq = [copia('Sementil', 1, 'a'), copia('Brasinha', 1, 'b'), copia('Gotalume', 1, 'c'), copia('Sementil', 1, 'd')];
   const s = saveCom(copia('Ignavor', 1, 'ativo'), ...eq);
   s.idle.formacao[0] = 'ativo';
   assert.equal(planoFusao(eq), null);
@@ -64,7 +64,7 @@ test('Lab normal confirma a fusão entre elementos e bloqueia ingredientes de ou
   t.after(() => original ? Object.defineProperty(globalThis, 'location', original) : delete globalThis.location);
   globalThis.location = new URL(urlLab+'?mapa=C0');
   const s = saveCom(...[
-    ['Ignavor','ativo'], ['Sementil','a'], ['Brasinha','b'], ['Gotalume','c'], ['Vaelith','d'], ['Tiranox','e'], ['Abyssar','f'], ['Brasinha','g'], ['Gotalume','t6'],
+    ['Ignavor','ativo'], ['Sementil','a'], ['Brasinha','b'], ['Gotalume','c'], ['Sementil','d'], ['Tiranox','e'], ['Abyssar','f'], ['Brasinha','g'], ['Gotalume','t6'],
   ].map(([n,u])=>copia(n,u==='g'?2:u==='t6'?6:1,u)));
   s.idle.formacao[0]='ativo';
   const st={};
@@ -172,7 +172,7 @@ test('T6 legado a 12★ usa a tabela até 30★ sem débito retroativo e sem exi
   assert.equal(evoluirEstrela(s,0).ok, false);
 });
 
-const quatroDaFauna = (tier) => ['Sementil','Brasinha','Gotalume','Vaelith'].map((n,i) => copia(n,tier,`m${i}`));
+const quatroDaFauna = (tier) => ['Sementil','Brasinha','Gotalume','Sementil'].map((n,i) => copia(n,tier,`m${i}`));
 const saveGrupo = (grupo) => {
   const s = saveCom(copia('Ignavor',1,'ativo'), ...grupo);
   s.idle.formacao[0] = 'ativo';
