@@ -290,8 +290,12 @@ test('aba Chances do sazonal: botão, estado e tabela com T6 1% e T5 4%', async 
   assert.match(src, /data-hw-chances="1"/);
   assert.match(src, /d\.hwChances !== undefined/);
   assert.match(src, /else verChancesHW = !verChancesHW;\s*render\(\);/);
-  assert.match(src, /if \(focado\) modal\.querySelector\(d\.hwCapa \? '\[data-hw-capa\]' : '\[data-hw-chances\]'\)\?\.focus/);
-  assert.match(src, /verChancesHW \? `<div class="bl"><h4>Chances e regras<\/h4>/);
+  assert.match(src, /if \(focado\) controle\?\.focus\(\{ preventScroll: true \}\)/);
+  assert.match(src, /verChancesHW \? `<h4>Chances e regras<\/h4>/);
+  assert.match(src, /data-hw-chances="1" aria-controls="hw-chances-painel"/);
+  assert.match(src, /id="hw-chances-painel"\${verChancesHW \? '' : ' hidden'}/);
+  assert.match(src, /verChancesHW \? modal\.querySelector\('#hw-chances-painel table'\) : controle;\s*revelar\?\.scrollIntoView\(\{ block: 'nearest' \}\)/);
+  assert.ok(src.indexOf('id="hw-chances-painel"') < src.indexOf('Oníricos exclusivos da edição'));
   assert.match(src, /\[1, 2, 3, 4, 5, 6\]\.map\(\(t\) => `<th>T\$\{t\}<\/th>`\)/);
   assert.match(src, /Nebulimperatriz \(T6\): \$\{Math\.round\(BANNER_HW\.chances\[6\] \* 100\)\}% por invocação normal/);
   assert.equal(BANNER_HW.chances[6], 0.01);

@@ -1,4 +1,4 @@
-import { instalarFocoMochila } from './regiao1-mochila-foco.js';
+import { destinoTabMochila, instalarFocoMochila } from './regiao1-mochila-foco.js';
 import { AVATAR_PADRAO, imagemAtivaPerfil, srcIconePerfil, temFotoAprovada, usaFotoAprovada } from './regiao1-perfil-retrato.js';
 import { itensExclusivosChefeMochila } from './regiao1-mochila-chefes.js';
 import { acaoProximoOvoMochila, contextoRevelacaoOvoMochila, indiceOvoSelecionadoMochila } from './regiao1-mochila-ovo-fila.js';
@@ -365,11 +365,38 @@ export function criarControladorIdleUI(ctx) {
   });
 
   // ---- Menu Unificado (Drawer) ----
-  function renderizarMenu() {
+  const modalMenu = $('modal-menu');
+  let retornoFocoMenu = null;
+  const visivelMenu = el => el?.isConnected && el.getClientRects().length && getComputedStyle(el).visibility === 'visible';
+  modalMenu?.addEventListener('keydown', (e) => {
+    if (!retornoFocoMenu || !modalMenu.classList.contains('aberto') || e.key !== 'Tab'
+        || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
+    const controles = [...modalMenu.querySelectorAll('button,input,select,textarea,a[href],summary,[tabindex]')]
+      .filter(el => el.tabIndex >= 0 && !el.matches(':disabled') && visivelMenu(el));
+    const destino = destinoTabMochila(controles, document.activeElement, e.shiftKey);
+    if (!destino) return;
+    e.preventDefault();
+    destino.focus();
+  });
+  if (modalMenu && typeof MutationObserver === 'function') new MutationObserver(() => {
+    if (modalMenu.classList.contains('aberto') || !retornoFocoMenu) return;
+    const destino = retornoFocoMenu();
+    retornoFocoMenu = null;
+    if ((document.activeElement === document.body || modalMenu.contains(document.activeElement))
+        && visivelMenu(destino)) destino.focus({ preventScroll: true });
+  }).observe(modalMenu, { attributes: true, attributeFilter: ['class'] });
+
+  function renderizarMenu({ devolverFoco } = {}) {
+    const primeiraAbertura = !modalMenu?.classList.contains('aberto');
+    if (primeiraAbertura) retornoFocoMenu = typeof devolverFoco === 'function' ? devolverFoco : null;
     const idle = garantirEstadoIdle(ctx.getSave());
     $('chk-hud-clean').checked = Boolean(idle.config.hudClean);
     $('chk-economia').checked = Boolean(idle.config.economiaEnergia);
     abrir('modal-menu');
+    if (primeiraAbertura && retornoFocoMenu) {
+      const fecharMenu = modalMenu?.querySelector('[data-fechar="modal-menu"]');
+      if (visivelMenu(fecharMenu)) fecharMenu.focus({ preventScroll: true });
+    }
   }
   $('btn-menu-geral')?.addEventListener('click', renderizarMenu);
   $('chk-hud-clean')?.addEventListener('change', (e) => {
@@ -380,6 +407,7 @@ export function criarControladorIdleUI(ctx) {
   $('chk-economia')?.addEventListener('change', (e) => {
     garantirEstadoIdle(ctx.getSave()).config.economiaEnergia = e.target.checked;
     ctx.salvar();
+    retornoFocoMenu = null;
     fechar('modal-menu');
     atualizarHudIdle();
   });
@@ -398,7 +426,7 @@ export function criarControladorIdleUI(ctx) {
       $(id)?.setAttribute('aria-label', 'Abrir Caçadas AFK');
     }
   }
-  const abrirDoMenu = (fn) => { fechar('modal-menu'); fn(); };
+  const abrirDoMenu = (fn) => { retornoFocoMenu = null; fechar('modal-menu'); fn(); };
   $('m-descanso')?.addEventListener('click', () => abrirDoMenu(() => window.regiaoExp?.abrir('descanso')));
   $('m-formacao')?.addEventListener('click', () => abrirDoMenu(() => window.regiaoExp?.abrir?.('formacao')));
   $('m-diario')?.addEventListener('click', () => abrirDoMenu(() => ctx.abrirDiario()));
