@@ -265,13 +265,14 @@ export function mostrarResultadoBatalha(op = {}) {
       elementoSecundario: ESPECIES[m.especie]?.elementoSecundario, dano: m.danoCausado || 0, cura: m.curaFeita || 0, escudo: m.escudoDado || 0 }));
   const maxDano = Math.max(1, ...listaStats.map((s) => Number(s.dano) || 0));
   const topDano = [...listaStats].sort((a, b) => (b.dano || 0) - (a.dano || 0))[0];
+  const temDestaqueDano = topDano && (op.origem !== 'idle-hunt' || Number(topDano.dano || 0) !== 0);
   const topCura = [...listaStats].sort((a, b) => (b.cura || 0) - (a.cura || 0))[0];
   const topEscudo = [...listaStats].sort((a, b) => (b.escudo || 0) - (a.escudo || 0))[0];
   const statsHtml = listaStats.length
     ? `<div class="rb-sec">
         <div class="rb-sec-tit">📊 Desempenho da Batalha</div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px;font-size:11px">
-          ${topDano ? `<span class="rb-chip">⚔️ Mais dano: ${esc(topDano.nome)} (${topDano.dano || 0})</span>` : ''}
+          ${temDestaqueDano ? `<span class="rb-chip">⚔️ Mais dano: ${esc(topDano.nome)} (${topDano.dano || 0})</span>` : ''}
           ${topCura && topCura.cura > 0 ? `<span class="rb-chip">💚 Mais cura: ${esc(topCura.nome)} (${topCura.cura})</span>` : ''}
           ${topEscudo && topEscudo.escudo > 0 ? `<span class="rb-chip">🛡️ Mais escudo: ${esc(topEscudo.nome)} (${topEscudo.escudo})</span>` : ''}
         </div>

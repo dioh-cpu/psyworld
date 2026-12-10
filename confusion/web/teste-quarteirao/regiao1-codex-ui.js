@@ -245,6 +245,14 @@ const CSS_CODEX = `
   #modal-codex .cx-interface { gap:3px; }
   #modal-codex .cx-rodape { padding-block:2px; }
 }
+@media (max-width:520px) and (max-height:335px) and (orientation:landscape) {
+  #modal-codex .modal-head { flex-wrap:nowrap; gap:3px; }
+  #modal-codex .modal-head h3 { min-width:0; font-size:16px; }
+  #modal-codex .modal-head .modal-recursos { min-width:0; flex:0 1 auto; gap:2px 3px; }
+  #modal-codex .modal-head .btn-fechar { flex:none; min-width:44px; }
+  #modal-codex #codex-resumo { width:100%; line-height:1.15!important; padding-block:2px; }
+  #modal-codex .cx-arte { min-height:40px; height:16dvh; padding-top:12px; }
+}
 @media (max-width:550px) and (orientation:portrait) {
   #modal-codex .cx-controles { grid-template-columns:1fr 1fr; }
   #modal-codex .cx-controles label:first-child { grid-column:1 / -1; }
@@ -303,6 +311,9 @@ function cardCodex(e, indiceForma, mostrarFormas) {
     </div>
   </article>`;
 }
+
+// Mantém sobreposição entre páginas mesmo quando a área rolável é muito baixa.
+export const avancoPaginaCodex = altura => Math.max(1, altura - 10);
 
 const montagens = new WeakMap();
 
@@ -382,7 +393,7 @@ export function montarCodex(modal, idle, { bonus, areas, chefes }) {
   mais.addEventListener('click', () => {
     const behavior = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth';
     if (mais.dataset.cxTopo === 'true') grade.scrollTo({ top: 0, behavior });
-    else grade.scrollBy({ top: Math.max(90, grade.clientHeight - 10), behavior });
+    else grade.scrollBy({ top: avancoPaginaCodex(grade.clientHeight), behavior });
   });
   grade.addEventListener('change', (ev) => {
     const select = ev.target.closest('[data-cx-forma-select]');

@@ -352,7 +352,7 @@ test('Bolsa aberta pelo alerta da Torre de Estrelas volta ao mesmo painel e refo
   assert.equal([...estrelas.matchAll(/abrirBolsa: .*\('reliquias', 0, 'torres', \{ voltarAlertaLotacaoEstrelas: true \}\)/g)].length, 2);
   assert.match(fonte, /voltarAlertaLotacaoEstrelas && painel === 'torres' && aba === 2 && p === 'reliquias' && origem === 'torres'/);
   assert.match(fonte, /const voltaBolsaEstrelas = painel === 'reliquias' && origem\?\.voltarAlertaLotacaoEstrelas &&\s+refugioEmPrimeiroPlano\(\) && !tela\.aberta\(\)/);
-  assert.match(fonte, /voltaFormacao \|\| voltaBolsaEstrelas(?: \|\| voltaEquipe)?\)\) return;/);
+  assert.match(fonte, /voltaFormacao \|\| voltaBolsaEstrelas \|\| voltaEquipe \|\| voltaGuilda\)\) return;/);
   const corpo = fonte.match(/else if \(ant\.voltarAlertaLotacaoEstrelas\) \{([^}]+)\}/)?.[1];
   assert.ok(corpo);
   const restaurar = new Function('modal', corpo);

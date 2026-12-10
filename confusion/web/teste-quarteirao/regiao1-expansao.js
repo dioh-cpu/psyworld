@@ -2012,7 +2012,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     const txt = (c) => Object.entries(c).map(([k, v]) => { const d = FAB.materiais[k] || FAB.gestao.itens[k]; return `${icoItem(d)} ${v} ${esc(d.nome)}`; }).join(' · ');
     const qtdItem = (k) => (k.startsWith('pocao_xp') ? (g.itens[k] || 0) + (pocoesMochila[k] || 0) : (g.itens[k] || 0));
     h += `<div class="bl"><h4>🛠️ Oficina (${g.fabricacao.length}/${FAB.gestao.filaFabricacao} lotes)</h4><p class="mut">Estoque: ${Object.entries(FAB.materiais).map(([k, m]) => `${m.icone} ${s.materiais[k] || 0}`).join(' · ')} · Itens: ${Object.entries(FAB.gestao.itens).map(([k, m]) => `${icoItem(m)} ${qtdItem(k)}`).join(' · ')}</p>
-      <div class="ln">${FAB.gestao.receitas.map((r) => { const nv = bonusProfissao(s.profissoes[r.profissao] || 0).nivel, tranc = (r.nivelMin || 1) > nv; return `<button class="${r.id === loteRec ? 'btn-pri' : 'btn-sec'}" data-rec="${r.id}">${icoItem(r)} ${esc(r.nome)}${tranc ? ` 🔒nv.${r.nivelMin}` : (r.nivelMin > 1 ? ` (nv.${r.nivelMin})` : '')}</button>`; }).join('')}</div>
+      <div class="ln">${FAB.gestao.receitas.map((r) => { const nv = bonusProfissao(s.profissoes[r.profissao] || 0).nivel, tranc = (r.nivelMin || 1) > nv; return `<button class="${r.id === loteRec ? 'btn-pri' : 'btn-sec'}" data-rec="${r.id}" aria-pressed="${r.id === loteRec}">${icoItem(r)} ${esc(r.nome)}${tranc ? ` 🔒nv.${r.nivelMin}` : (r.nivelMin > 1 ? ` (nv.${r.nivelMin})` : '')}</button>`; }).join('')}</div>
       <p class="mut">${esc(pv.rec.uso)} · Profissão: ${PROFISSOES[pv.rec.profissao].nome} (nv.${pv.nivelProfissao}${pv.reducaoTempo ? ` · −${Math.round(pv.reducaoTempo * 100)}% tempo` : ''}${pv.extra ? ` · +${pv.extra} un./lote` : ''})</p>
       <p>Quantidade: <button class="btn-sec" data-qtd="-1" aria-label="Diminuir quantidade" ${loteQtd <= 1 ? 'disabled' : ''}>−</button> <b>${loteQtd}</b> <button class="btn-sec" data-qtd="1" aria-label="Aumentar quantidade" ${loteQtd >= 30 ? 'disabled' : ''}>+</button></p><p>Produzirá <b>${txt(pv.saida)}</b>${pv.extra ? ` <span class="ok">(inclui +${pv.extra} bônus)</span>` : ''} usando ${txt(pv.insumos)} · ⏱️ ${dur(pv.duracao)}</p>
       ${!pv.nivelOk ? `<p class="ruim">Requer ${PROFISSOES[pv.rec.profissao].nome} nível ${pv.nivelMin} (atual: ${pv.nivelProfissao}).</p>` : pv.ok ? '' : `<p class="ruim">Faltam ${txt(pv.falta)}.</p>`}
@@ -2623,7 +2623,9 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
         return;
       }
     }
-    if (!(voltaTorres || voltaCalaboucos || voltaFormacao || voltaBolsaEstrelas || voltaEquipe)) return;
+    const voltaGuilda = painel === 'guilda' && origem?.voltarGuildaRefugio &&
+      refugioEmPrimeiroPlano() && !tela.aberta() && !document.querySelector('dialog[open], #res-batalha-overlay');
+    if (!(voltaTorres || voltaCalaboucos || voltaFormacao || voltaBolsaEstrelas || voltaEquipe || voltaGuilda)) return;
     e.preventDefault();
     e.stopPropagation();
     $('#exp-fechar')?.click();
@@ -2764,6 +2766,9 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
         } else if (ant.voltarEquipeRefugio) {
           const atalho = modal.querySelector('button.ref-dock[data-desc-ir="equipe"]:enabled');
           if (atalho?.getClientRects().length) atalho.focus({ preventScroll: true });
+        } else if (ant.voltarGuildaRefugio) {
+          const atalho = modal.querySelector('button.ref-dock[data-desc-ir="guilda"]:enabled');
+          if (atalho?.getClientRects().length) atalho.focus({ preventScroll: true });
         } else if (ant.voltarAlertaLotacaoCalabouco) {
           // Se o jogador liberou as vagas, o atalho some. Nesse caso, volta ao andar.
           (modal.querySelector('[data-cal-liberar-vagas]:enabled') ??
@@ -2799,7 +2804,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       const novaAba = Number(d.aba);
       if (!PAINEIS[painel]?.abas[novaAba]) return;
       aba = novaAba; revendo = null; hvEstado = null; render(true);
-      if (painel === 'reliquias' || painel === 'torres' || painel === 'missoes') {
+      if (painel === 'reliquias' || painel === 'torres' || painel === 'missoes' || painel === 'guilda' || painel === 'equipe') {
         modal.querySelector('#exp-abas [data-aba][aria-selected="true"]')?.focus({ preventScroll: true });
       }
       return;
@@ -2874,8 +2879,10 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
         return;
       }
       if (dest === 'guilda' && !R.aberto(save(), 'guilda')) {
+        const tinhaFoco = document.activeElement === t && t.matches('.ref-dock');
         mostrarToast('🔒 Vença a fase 1-1 da Campanha Mini para abrir a Guilda.', 3000);
         render();
+        if (tinhaFoco) modal.querySelector('.ref-dock[data-desc-ir="guilda"]')?.focus({ preventScroll: true });
         return;
       }
       // Menus abertos a partir do Refúgio abrem SOBRE o Refúgio e, ao fechar, voltam ao Refúgio (nunca caem na Campanha)
@@ -2980,6 +2987,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
         const veioDasEssencias = dest === 'torres' && painel === 'equipe' && fichaUid && t.closest('#ficha-onirico');
         const veioDoAtalhoTorres = dest === 'torres' && painel === 'descanso' && t.closest('.ref-lado');
         const veioDoAtalhoCalaboucos = dest === 'calaboucos' && painel === 'descanso' && t.closest('.ref-lado');
+        const veioDoAtalhoGuilda = dest === 'guilda' && painel === 'descanso' && t.matches('.ref-dock');
         const veioDoAtalhoEquipe = dest === 'equipe' && painel === 'descanso' && t.matches('button.ref-dock[data-desc-ir="equipe"]');
         if (veioDasEssencias) {
           historicoExp.push({ painel, aba, fichaUid, voltarFonteEssencias: true });
@@ -2987,12 +2995,14 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
           selecionarTorreDaEssencia(save(), torresUi, consultarEvolucaoForma(save(), membro).parEssencia);
         } else if (veioDoAtalhoTorres) historicoExp.push({ painel, aba, fichaUid, voltarTorresRefugio: true });
         else if (veioDoAtalhoCalaboucos) historicoExp.push({ painel, aba, fichaUid, voltarCalaboucosRefugio: true });
+        else if (veioDoAtalhoGuilda) historicoExp.push({ painel, aba, fichaUid, voltarGuildaRefugio: true });
         else if (veioDoAtalhoEquipe) historicoExp.push({ painel, aba, fichaUid, voltarEquipeRefugio: true });
         if (dest === 'reliquias') limparFiltrosBolsaReliquias(reliquiasUi, { abrirGeral:true });
         if (painel === 'descanso' && dest !== 'descanso') origemPainelExp = 'descanso';
         painel = dest; aba = 0; fichaUid = null; selEq = null; verCapaInv = false; verSemanal = false; verChancesSemanal = false; verChancesPermanente = false;
         render(true);
         if (veioDasEssencias || veioDoAtalhoTorres || veioDoAtalhoCalaboucos || veioDoAtalhoEquipe) $('#exp-fechar')?.focus({ preventScroll: true });
+        if (veioDoAtalhoGuilda) modal.querySelector('#exp-abas [data-aba="0"]')?.focus({ preventScroll: true });
         return;
       }
     }
@@ -3151,7 +3161,13 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       if (r.ok) { mostrarToast(`Contrato entregue! ${r.contrato.fim}`, 4200); salvar(); } else mostrarToast(r.motivo, 2800);
       render(); return;
     }
-    if (d.rec) { loteRec = d.rec; render(); return; }
+    if (d.rec) {
+      const manterFoco = document.activeElement === t;
+      loteRec = d.rec;
+      render();
+      if (manterFoco) modal.querySelector(`button[data-rec="${CSS.escape(d.rec)}"]`)?.focus({ preventScroll: true });
+      return;
+    }
     if (d.qtd) {
       const passo = Number(d.qtd);
       const novaQtd = Math.max(1, Math.min(30, loteQtd + passo));

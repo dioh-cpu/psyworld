@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { renderizarAbaHalloweenComFoco } from './regiao1-halloween.js';
 
@@ -27,4 +28,35 @@ test('trocar seção de Halloween mantém foco no botão recriado, mas não o ca
   ownerDocument.activeElement = { id: 'body' };
   renderizarAbaHalloweenComFoco(modal, origem, 2, render);
   assert.ok(renderizado && !recebeuFoco);
+});
+
+test('Escape cancela somente a confirmação de compra ativa na Loja de Halloween', () => {
+  const fonte = readFileSync(new URL('./regiao1-halloween.js', import.meta.url), 'utf8');
+  const handler = fonte.match(/modal\.addEventListener\('keydown', \(e\) => \{([\s\S]*?)\n  \}\);/)?.[1];
+  assert.ok(handler);
+  const tecla = new Function('e', 'confirmar', 'aba', 'modal', handler);
+  for (const [key, defaultPrevented, confirmar, aba, aberto, encontrou, esperado] of [
+    ['Escape', false, 'ovo', 3, true, true, true],
+    ['Escape', false, null, 3, true, true, false],
+    ['Escape', false, 'ovo', 1, true, true, false],
+    ['Escape', false, 'ovo', 3, false, true, false],
+    ['Escape', false, 'ovo', 3, true, false, false],
+    ['Escape', true, 'ovo', 3, true, true, false],
+    ['Enter', false, 'ovo', 3, true, true, false],
+  ]) {
+    const efeitos = [];
+    const e = {
+      key, defaultPrevented, preventDefault() { efeitos.push('prevenir'); },
+      stopPropagation() { efeitos.push('parar'); },
+    };
+    const modal = {
+      classList: { contains: classe => classe === 'aberto' && aberto },
+      querySelector(seletor) {
+        assert.equal(seletor, '[data-cancelar]');
+        if (encontrou) return { click() { efeitos.push('cancelar'); } };
+      },
+    };
+    tecla(e, confirmar, aba, modal);
+    assert.deepEqual(efeitos, esperado ? ['prevenir', 'parar', 'cancelar'] : []);
+  }
 });
