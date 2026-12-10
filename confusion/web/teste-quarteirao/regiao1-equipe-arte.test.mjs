@@ -52,7 +52,7 @@ test('Escape da Equipe fecha a ficha ou os filtros antes de sair', async () => {
   const { readFile } = await import('node:fs/promises');
   const js = await readFile(new URL('./regiao1-expansao.js', import.meta.url), 'utf8');
   const trecho = js.slice(js.indexOf("const voltaEquipe = painel === 'equipe'"), js.indexOf("if (!(voltaTorres || voltaCalaboucos || voltaFormacao || voltaBolsaEstrelas || voltaEquipe))"));
-  assert.match(trecho, /origem\?\.voltarEquipeRefugio\s*&&\s*refugioEmPrimeiroPlano\(\) && !tela\.aberta\(\) && !document\.querySelector\('dialog\[open\], #res-batalha-overlay'\)/);
+  assert.match(trecho, /\(origem\?\.voltarEquipeRefugio \|\| origem\?\.formacaoDetalhesUid\)\s*&&\s*refugioEmPrimeiroPlano\(\) && !tela\.aberta\(\) && !document\.querySelector\('dialog\[open\], #res-batalha-overlay'\)/);
   assert.match(trecho, /if \(fecharFicha\?\.getClientRects\(\)\.length\) fecharFicha\.click\(\)/);
   assert.match(trecho, /filtrosAbertos\.open = false;\s*filtrosAbertos\.querySelector\('summary'\)\?\.focus\(/);
 });

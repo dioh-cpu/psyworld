@@ -79,3 +79,19 @@ test('trocar dificuldade da Torre de Halloween anuncia a seleção e restaura ap
     assert.deepEqual(eventos, tinhaFoco ? ['render', 'foco'] : ['render']);
   }
 });
+
+test('atalho Adventurer informa ao Permanente se deve continuar navegação pelo teclado', () => {
+  const src = readFileSync(new URL('./regiao1-halloween.js', import.meta.url), 'utf8');
+  const trecho = src.match(/if \(d\.hwAdventurer\) \{([\s\S]*?)\n    \}/)?.[1];
+  assert.ok(trecho);
+  const abrir = new Function('t', 'document', 'fecharModal', 'window', trecho);
+  for (const focado of [false, true]) {
+    const t = {}, acoes = [];
+    abrir(t, { activeElement: focado ? t : null }, id => acoes.push(id), {
+      regiaoExp: { abrir: (painel, aba, origem, opcoes) => acoes.push([painel, aba, origem, opcoes]) },
+    });
+    assert.deepEqual(acoes, ['modal-hw', ['oniricos', 0, 'campanha', { focarBannerPermanente: focado }]]);
+  }
+  const expansao = readFileSync(new URL('./regiao1-expansao.js', import.meta.url), 'utf8');
+  assert.match(expansao, /if \(p === 'oniricos' && focarBannerPermanente\) \{\s*modal\.querySelector\('\.inv-rail \[data-inv-banner-semanal="0"\]:enabled'\)\?\.focus\(\{ preventScroll: true \}\)/);
+});

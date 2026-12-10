@@ -288,7 +288,7 @@ function painelFormasCodex(e, indice, aberto) {
   </details>`;
 }
 
-function cardCodex(e, indiceForma, mostrarFormas) {
+function cardCodex(e, indiceForma, mostrarFormas, mostrarFicha) {
   const el = apresentacaoElemento(e.elemento);
   const rotuloElementos = marcaElementos(e.elemento, e.elementoSecundario) || marcaElemento(e.elemento);
   const base = atributosBaseCodex(e.nomeCanonico ? { ...e, nome:e.nomeCanonico } : e, e.formas.length ? indiceForma : null);
@@ -301,7 +301,7 @@ function cardCodex(e, indiceForma, mostrarFormas) {
       <span class="cx-sem-arte"><b aria-hidden="true">✧</b>Arte indisponível</span></div>
     <div class="cx-card-corpo"><h4>${esc(e.nome)}</h4>${e.nomeCanonico ? `<small>${esc(ETAPAS_FORMAS_HW[e.formaOrigem - 1])} · ${esc(e.nomeCanonico)}</small>` : ''}
       <div class="cx-card-tags"><span class="cx-elemento">${rotuloElementos}</span><span class="cx-status">${rotulos[e.estado]}</span>${e.variantesNaColecao?.includes('brilhante') ? '<span class="cx-status" title="Você tem um exemplar Brilhante na coleção">✦ Brilhante na coleção</span>' : ''}</div>
-      <details><summary>Ficha do Códex</summary>
+      <details data-cx-ficha${mostrarFicha ? ' open' : ''}><summary>Ficha do Códex</summary>
         <div data-cx-atributos>${fichaAtributosBase(base, e)}</div>
         ${e.nomeCanonico && e.formaOrigem > 1 ? '<p>Histórico de descoberta contado na linhagem.</p>' : e.estado !== 'desconhecido' ? `<p>Abates: ${pt.format(e.abates)} · Capturas: ${pt.format(e.capturas)}</p>` : '<p>Sem registro de descoberta nesta conta.</p>'}
         ${e.habilidades.length ? `<p>Habilidades: ${esc(e.habilidades.slice(0, 3).join(' · '))}</p>` : ''}
@@ -317,11 +317,15 @@ export const avancoPaginaCodex = altura => Math.max(1, altura - 10);
 
 const montagens = new WeakMap();
 
-export function guardarEstadoDasFormas(grade, estado) {
-  for (const painel of grade.querySelectorAll('[data-cx-formas]')) {
+function guardarEstadoDoPainel(grade, seletor, estado) {
+  for (const painel of grade.querySelectorAll(seletor)) {
     const nome = painel.closest('[data-cx-nome]')?.dataset.cxNome;
     if (nome) estado.set(nome, painel.open);
   }
+}
+export function guardarEstadoDasFormas(grade, estado, fichas) {
+  guardarEstadoDoPainel(grade, '[data-cx-formas]', estado);
+  if (fichas) guardarEstadoDoPainel(grade, '[data-cx-ficha]', fichas);
 }
 
 export function montarCodex(modal, idle, { bonus, areas, chefes }) {
@@ -370,9 +374,10 @@ export function montarCodex(modal, idle, { bonus, areas, chefes }) {
   const porNome = new Map(entradas.map((e) => [e.nome, e]));
   const selecoesFormas = new Map();
   const estadosFormas = new Map();
-  function render(preservarFormas = false) {
-    if (preservarFormas) guardarEstadoDasFormas(grade, estadosFormas);
-    else estadosFormas.clear();
+  const estadosFichas = new Map();
+  function render(preservarPaineis = false) {
+    if (preservarPaineis) guardarEstadoDasFormas(grade, estadosFormas, estadosFichas);
+    else { estadosFormas.clear(); estadosFichas.clear(); }
     const visiveis = filtrarEntradasCodex(entradas, { busca: busca.value, estado: estado.value, elemento: elemento.value, shiny: shiny.value });
     const termo = texto(busca.value).trim();
     grade.innerHTML = visiveis.length ? visiveis.map((e) => {
@@ -380,7 +385,7 @@ export function montarCodex(modal, idle, { bonus, areas, chefes }) {
         ? e.formas.find((f) => f.nome && texto(f.nome).includes(termo)) : null;
       const escolha = selecoesFormas.get(e.nome);
       const indice = escolha?.termo === termo ? escolha.indice : (achada?.indice ?? escolha?.indice ?? e.formaPreferida);
-      return cardCodex(e, indice, estadosFormas.get(e.nome) ?? Boolean(achada));
+      return cardCodex(e, indice, estadosFormas.get(e.nome) ?? Boolean(achada), estadosFichas.get(e.nome));
     }).join('') : '<p>Nenhum Onírico corresponde à busca e aos filtros.</p>';
     grade.scrollTop = 0;
     contagem.textContent = `${pt.format(visiveis.length)} de ${pt.format(entradas.length)} Oníricos listados`;

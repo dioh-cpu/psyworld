@@ -460,7 +460,12 @@ export function iniciarHalloween({ getSave, salvar, mostrarToast, abrirModal, fe
     const t = e.target.closest('button, input'); if (!t) return; const d = t.dataset;
     if (t.id === 'hw-fechar') { fecharModal('modal-hw'); return; }
     if (d.hwRefugio) { fecharModal('modal-hw'); window.regiaoExp?.abrir?.('descanso'); return; }
-    if (d.hwAdventurer) { fecharModal('modal-hw'); window.regiaoExp?.abrir?.('oniricos'); return; }
+    if (d.hwAdventurer) {
+      const focarBannerPermanente = document.activeElement === t;
+      fecharModal('modal-hw');
+      window.regiaoExp?.abrir?.('oniricos', 0, 'campanha', { focarBannerPermanente });
+      return;
+    }
     if ((d.hwCapa || d.inv || d.reverHw || d.pacote || d.pacoteOk) && !H.halloweenCapitulo8Concluido(save())) {
       confirmar = null; mostrarToast(H.AVISO_BANNER_HALLOWEEN, 2800); return;
     }

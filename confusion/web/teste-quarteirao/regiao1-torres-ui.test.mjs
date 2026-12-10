@@ -245,13 +245,14 @@ test('retorno das Torres distingue o atalho do Refúgio da Ficha e só foca o at
     ['torres', 'equipe', '#ficha-onirico', { voltarFonteEssencias: true }],
     ['torres', 'descanso', '#outro-atalho', null],
     ['reliquias', 'descanso', '.ref-lado', null],
+    ['reliquias', 'descanso', 'button.ref-dock[data-desc-ir="reliquias"]', { voltarReliquiasRefugio: true }],
   ];
   for (const [dest, painel, ancestral, retorno] of entradas) {
     const historico = [];
     const fichaUid = painel === 'equipe' ? 'abc' : null;
     const membro = { uid: 'abc' }, partida = { idle: { equipe: [membro] } }, torresUi = {};
     const chamadas = [];
-    abrir(dest, painel, 0, fichaUid, { closest: (seletor) => seletor === ancestral }, historico,
+    abrir(dest, painel, 0, fichaUid, { closest: (seletor) => seletor === ancestral, matches: (seletor) => seletor === ancestral }, historico,
       () => partida, torresUi, (s, o) => { assert.equal(s, partida); assert.equal(o, membro); return { parEssencia: 'verde' }; },
       (s, st, par) => { assert.equal(s, partida); assert.equal(st, torresUi); chamadas.push(par); });
     assert.deepEqual(chamadas, retorno?.voltarFonteEssencias ? ['verde'] : []);

@@ -33,3 +33,43 @@ test('o trap de Tab de Configurações cede ao resultado da Hunt acima dele', ()
   tecla({ ...tab, shiftKey: true });
   assert.equal(foco, ultimo);
 });
+
+test('uma cópia atrasada não abre campo nem rouba foco ao reabrir Configurações', async () => {
+  const fonte = readFileSync(new URL('./regiao1-ui-idle.js', import.meta.url), 'utf8');
+  const inicio = fonte.indexOf('  let versaoExportacaoManual');
+  const abrir = fonte.indexOf('  function abrirConfig()', inicio);
+  const exportar = fonte.indexOf("  $('btn-exportar-save')?.addEventListener", abrir);
+  const fim = fonte.indexOf('  // ---- Modal de Recompensa Offline', exportar);
+  assert.ok(inicio >= 0 && abrir > inicio && exportar > abrir && fim > exportar);
+  const fila = [], avisos = [];
+  let copiar, focos = 0;
+  const campo = { value:'', focus() { focos++; }, select() {} };
+  const area = { hidden: true };
+  const elementos = {
+    'modal-config': { classList: { contains: () => true } },
+    'cfg-save-manual': area,
+    'cfg-save-json': campo,
+    'btn-exportar-save': { addEventListener(_nome, fn) { copiar = fn; } },
+  };
+  const fixture = {}, retorno = vm.runInNewContext(`(() => {
+    ${fonte.slice(inicio, abrir)}${fonte.slice(exportar, fim)}
+    return limparExportacaoManual;
+  })()`, {
+    $: id => elementos[id],
+    ctx: { getSave: () => fixture, exportarSaveJson: () => '{"teste":true}', mostrarToast: msg => avisos.push(msg) },
+    navigator: { clipboard: { writeText: () => new Promise((resolve, reject) => fila.push({ resolve, reject })) } },
+  });
+  const atrasada = copiar();
+  retorno();
+  fila.shift().reject();
+  await atrasada;
+  assert.equal(area.hidden, true);
+  assert.equal(focos, 0);
+  const atual = copiar();
+  fila.shift().reject();
+  await atual;
+  assert.equal(area.hidden, false);
+  assert.equal(campo.value, '{"teste":true}');
+  assert.equal(focos, 1);
+  assert.equal(avisos.length, 1);
+});

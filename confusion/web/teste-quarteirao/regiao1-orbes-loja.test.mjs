@@ -1,4 +1,5 @@
 import { test } from 'node:test';
+import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { criarEstadoInicial, serializarEstado, desserializarEstado } from './regiao1-estado.js';
 import { saldoOrbeBanner } from './regiao1-orbes-banner.js';
@@ -72,4 +73,24 @@ test('painel mostra contadores separados, origem da edição e estado vazio sem 
   const html = renderOfertasLojaOrbes(s, 'sazonal', listarCatalogoOrbes(agora(), historico));
   assert.match(html, /Origem: Halloween de QA/);
   assert.match(html, /Resgatar · 1 Orbe Sazonal/);
+});
+
+test('Tab circula entre controles da Loja de Orbes e Escape não chega ao painel atrás', () => {
+  const fonte = readFileSync(new URL('./regiao1-orbes-loja-ui.js', import.meta.url), 'utf8');
+  const corpo = fonte.match(/dlg\.addEventListener\('keydown', event => \{([\s\S]*?)\n  \}\);/)?.[1];
+  assert.ok(corpo);
+  const tecla = new Function('event', 'dlg', 'document', corpo);
+  for (const [key, shiftKey, indice, esperado] of [
+    ['Tab', false, 2, ['prevenir', 0]], ['Tab', true, 0, ['prevenir', 2]],
+    ['Tab', false, 1, []], ['Escape', false, 1, ['parar']], ['Enter', false, 1, []],
+  ]) {
+    const efeitos = [];
+    const botoes = [0, 1, 2, 3].map(i => ({
+      getClientRects: () => i === 3 ? [] : [true],
+      focus: () => efeitos.push(i),
+    }));
+    const event = { key, shiftKey, preventDefault: () => efeitos.push('prevenir'), stopPropagation: () => efeitos.push('parar') };
+    tecla(event, { querySelectorAll: () => botoes }, { activeElement: botoes[indice] });
+    assert.deepEqual(efeitos, esperado);
+  }
 });

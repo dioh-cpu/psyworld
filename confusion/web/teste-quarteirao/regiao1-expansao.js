@@ -2446,7 +2446,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
   let origemPainelExp = 'campanha', fichaDiretaMini = false;
   const historicoExp = [];
   function abaCrise() { const c = R.criseDe(save()); return `<div class="bl"><h4>🧟 ${esc(CRISE.cidade)}: ${esc(CRISE.nomes[c.estado])}</h4><p>Uma crise completa numa só cidade: saudável → contaminada → tomada → purificada → reconstruída. As mudanças aparecem no mapa, com zumbis nas ruas durante o surto. Estado próprio: não altera a Campanha nem os Reinos.</p><div class="ln"><button class="btn-pri" data-crise-abrir="1">Visitar a cidade</button></div></div>`; }
-  function abrir(p, a = 0, origem = 'campanha', { fichaUid: abrirFichaUid, voltarAlertaLotacaoCalabouco = false, voltarAlertaLotacaoEstrelas = false, voltarAlertaLotacaoTorre = false } = {}) {
+  function abrir(p, a = 0, origem = 'campanha', { fichaUid: abrirFichaUid, voltarAlertaLotacaoCalabouco = false, voltarAlertaLotacaoEstrelas = false, voltarAlertaLotacaoTorre = false, focarBannerPermanente = false } = {}) {
     if (!destinoCampanhaAtivo(p)) return;
     if (batalhaBloqueando() || tela.aberta()) return;
     if (p === 'campanhaMini' && window.regiaoCampanhaMini?.abrir) {
@@ -2484,6 +2484,9 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       modal.querySelector('.formacao-slots [data-form-vaga][aria-pressed="true"]')?.focus({ preventScroll: true });
     }
     if (fichaDiretaMini) modal.querySelector('#ficha-onirico [data-ficha-fechar]')?.focus({ preventScroll: true });
+    if (p === 'oniricos' && focarBannerPermanente) {
+      modal.querySelector('.inv-rail [data-inv-banner-semanal="0"]:enabled')?.focus({ preventScroll: true });
+    }
   }
 
   function mudarFiltroFusao(campo) {
@@ -2593,6 +2596,8 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
   modal.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape' || e.defaultPrevented || !modal.classList.contains('aberto')) return;
     const origem = historicoExp.at(-1);
+    const voltaReliquiasRefugio = painel === 'reliquias' && origem?.voltarReliquiasRefugio &&
+      refugioEmPrimeiroPlano() && !tela.aberta() && !document.querySelector('dialog[open], #res-batalha-overlay');
     const voltaBolsaTorre = painel === 'reliquias' && (origem?.voltarAlertaLotacaoEstrelas || origem?.voltarAlertaLotacaoTorre) &&
       refugioEmPrimeiroPlano() && !tela.aberta() && !document.querySelector('dialog[open], #res-batalha-overlay');
     const voltaTorres = painel === 'torres' && (origem?.voltarFonteEssencias || origem?.voltarTorresRefugio);
@@ -2610,7 +2615,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       return;
     }
     const voltaFormacao = formacaoNoTopo && origem?.voltarFormacaoRefugio;
-    const voltaEquipe = painel === 'equipe' && origem?.voltarEquipeRefugio &&
+    const voltaEquipe = painel === 'equipe' && (origem?.voltarEquipeRefugio || origem?.formacaoDetalhesUid) &&
       refugioEmPrimeiroPlano() && !tela.aberta() && !document.querySelector('dialog[open], #res-batalha-overlay');
     if (voltaEquipe) {
       const fecharFicha = modal.querySelector('#ficha-onirico [data-ficha-fechar]');
@@ -2628,7 +2633,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     }
     const voltaGuilda = painel === 'guilda' && origem?.voltarGuildaRefugio &&
       refugioEmPrimeiroPlano() && !tela.aberta() && !document.querySelector('dialog[open], #res-batalha-overlay');
-    if (!(voltaTorres || voltaCalaboucos || voltaFormacao || voltaBolsaTorre || voltaEquipe || voltaGuilda)) return;
+    if (!(voltaReliquiasRefugio || voltaTorres || voltaCalaboucos || voltaFormacao || voltaBolsaTorre || voltaEquipe || voltaGuilda)) return;
     e.preventDefault();
     e.stopPropagation();
     $('#exp-fechar')?.click();
@@ -2783,6 +2788,9 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
           const atributo = ant.aba === 1 ? 'data-tor-andar-un' : 'data-tor-andar-el';
           (modal.querySelector('[data-tor-liberar-vagas]:enabled') ??
             modal.querySelector(`[${atributo}][aria-pressed="true"]`))?.focus();
+        } else if (ant.voltarReliquiasRefugio) {
+          const atalho = modal.querySelector('button.ref-dock[data-desc-ir="reliquias"]:enabled');
+          if (atalho?.getClientRects().length) atalho.focus({ preventScroll: true });
         }
         return;
       }
@@ -2997,6 +3005,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
         const veioDoAtalhoTorres = dest === 'torres' && painel === 'descanso' && t.closest('.ref-lado');
         const veioDoAtalhoCalaboucos = dest === 'calaboucos' && painel === 'descanso' && t.closest('.ref-lado');
         const veioDoAtalhoGuilda = dest === 'guilda' && painel === 'descanso' && t.matches('.ref-dock');
+        const veioDoAtalhoReliquias = dest === 'reliquias' && painel === 'descanso' && t.matches('button.ref-dock[data-desc-ir="reliquias"]');
         const veioDoAtalhoEquipe = dest === 'equipe' && painel === 'descanso' && t.matches('button.ref-dock[data-desc-ir="equipe"]');
         if (veioDasEssencias) {
           historicoExp.push({ painel, aba, fichaUid, voltarFonteEssencias: true });
@@ -3006,11 +3015,12 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
         else if (veioDoAtalhoCalaboucos) historicoExp.push({ painel, aba, fichaUid, voltarCalaboucosRefugio: true });
         else if (veioDoAtalhoGuilda) historicoExp.push({ painel, aba, fichaUid, voltarGuildaRefugio: true });
         else if (veioDoAtalhoEquipe) historicoExp.push({ painel, aba, fichaUid, voltarEquipeRefugio: true });
+        else if (veioDoAtalhoReliquias) historicoExp.push({ painel, aba, fichaUid, voltarReliquiasRefugio: true });
         if (dest === 'reliquias') limparFiltrosBolsaReliquias(reliquiasUi, { abrirGeral:true });
         if (painel === 'descanso' && dest !== 'descanso') origemPainelExp = 'descanso';
         painel = dest; aba = 0; fichaUid = null; selEq = null; verCapaInv = false; verSemanal = false; verChancesSemanal = false; verChancesPermanente = false;
         render(true);
-        if (veioDasEssencias || veioDoAtalhoTorres || veioDoAtalhoCalaboucos || veioDoAtalhoEquipe) $('#exp-fechar')?.focus({ preventScroll: true });
+        if (veioDoAtalhoReliquias || veioDasEssencias || veioDoAtalhoTorres || veioDoAtalhoCalaboucos || veioDoAtalhoEquipe) $('#exp-fechar')?.focus({ preventScroll: true });
         if (veioDoAtalhoGuilda) modal.querySelector('#exp-abas [data-aba="0"]')?.focus({ preventScroll: true });
         return;
       }

@@ -52,3 +52,22 @@ test('Filtros do Códex preservam Formas abertas, fechadas e temporariamente ocu
   guardarEstadoDasFormas({ querySelectorAll: () => [painel('Abobrisco', false)] }, estado);
   assert.equal(estado.get('Abobrisco'), false, 'respeita fechamento manual antes do próximo filtro');
 });
+
+test('filtros guardam Ficha e Formas independentemente, inclusive de espécie ocultada', async () => {
+  const { guardarEstadoDasFormas } = await import('./regiao1-codex-ui.js');
+  const formas = new Map([['Mortálio', true]]);
+  const fichas = new Map([['Mortálio', false]]);
+  const painel = (nome, open) => ({ open, closest: () => ({ dataset: { cxNome: nome } }) });
+  const grade = {
+    querySelectorAll(seletor) {
+      if (seletor === '[data-cx-formas]') return [painel('Velalume', true)];
+      assert.equal(seletor, '[data-cx-ficha]');
+      return [painel('Velalume', false), painel('Sementil', true)];
+    },
+  };
+  guardarEstadoDasFormas(grade, formas, fichas);
+  assert.deepEqual([...formas], [['Mortálio', true], ['Velalume', true]]);
+  assert.deepEqual([...fichas], [['Mortálio', false], ['Velalume', false], ['Sementil', true]]);
+  guardarEstadoDasFormas({ querySelectorAll: () => [] }, formas, fichas);
+  assert.equal(fichas.get('Sementil'), true);
+});
