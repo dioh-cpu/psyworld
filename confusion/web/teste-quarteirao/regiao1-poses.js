@@ -181,7 +181,7 @@ export function resolverAnimacaoArena(especie, acao, direcao, forma, visual = 0,
   if (especie === 'Nebulimperatriz' && ['idle', 'idle-escudo'].includes(acao) && ['direita', 'esquerda'].includes(direcao)) {
     if (visual === null) return {
       url: `../../../${IDLE_SHINY_NEBULIMPERATRIZ}`, espelhar: direcao === 'esquerda',
-      exigirAlfa: true, caixaAlfa: 'inset(5% 18% 7% 15%)',
+      exigirAlfa: true, caixaAlfa: 'inset(5% 18% 7% 15%)', paletaShinyPropria: true,
     };
     const v = dadosVisualNebulimperatriz(visual);
     const escudo = acao === 'idle-escudo';
@@ -351,6 +351,7 @@ export function criarLoopAnimacao({ fig, base, especie, lado = 'a', forma = null
       });
       fig.append(vid);
     }
+    vid.toggleAttribute('data-paleta-shiny-propria', Boolean(res.paletaShinyPropria));
     aplicarTransform(res.espelhar, res.escala);
     vid.style.setProperty('--escala-loop', res.escala || 1);
     if (res.pilotoVale) vid.dataset.pilotoVale = '1';

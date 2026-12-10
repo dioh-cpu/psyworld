@@ -57,7 +57,9 @@ test('loop não fica ligado se o escudo quebra, vem de outro Onírico ou a unida
   assert.match(r.url,/idle-escudo-arena\.webm$/);
   assert.equal(resolverAnimacaoArena('Nebulimperatriz','idle-escudo','esquerda',5).espelhar,true);
   assert.match(resolverAnimacaoArena('Nebulimperatriz','idle','direita',5).url,/visuais\/original\/idle-arena\.webm$/);
-  assert.match(resolverAnimacaoArena('Nebulimperatriz','idle','direita',5,null).url,/visuais\/shiny\/idle-arena\.webm$/);
+  const shiny = resolverAnimacaoArena('Nebulimperatriz','idle','direita',5,null);
+  assert.match(shiny.url,/visuais\/shiny\/idle-arena\.webm$/);
+  assert.equal(shiny.paletaShinyPropria,true);
 });
 
 test('cada visual da Nebulimperatriz tem idle próprio sem escudo e idle com escudo', async () => {
