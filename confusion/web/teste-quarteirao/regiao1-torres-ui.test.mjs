@@ -426,3 +426,25 @@ test('fuga da Torre de Estrelas devolve foco ao andar apenas com a mesma aba em 
     else globalThis.document = docAnterior;
   }
 });
+
+test('o painel de Torre acompanha o andar iniciado pelo resultado sem trocar a seleção se a entrada falhar', () => {
+  for (const [chave, id, seletor] of [
+    ['torLutarEl','chama','andarEl'], ['torLutarUn','ascensao','andarUn'], ['tesLutar','2','tesAndar'],
+  ]) {
+    const save = saveComCapitulos(4, 8, 10);
+    const st = { [seletor]: 2 };
+    const aberto = [], renderizado = [], avisos = [];
+    const ctx = { save, st, salvar: () => {}, render: () => renderizado.push(st[seletor]),
+      mostrarToast: t => avisos.push(t), aliadosDoSave: () => [],
+      tela: { abrir: ({ titulo }) => aberto.push(titulo) },
+    };
+    assert.equal(tratarCliqueTorres({ [chave]: `${id}:3` }, ctx), true);
+    assert.equal(st[seletor], 2, 'não seleciona o andar bloqueado');
+    assert.equal(aberto.length, 0);
+    assert.equal(avisos.length, 1);
+    assert.equal(tratarCliqueTorres({ [chave]: `${id}:1` }, ctx), true);
+    assert.equal(st[seletor], 1, 'retoma o andar da batalha, não o selecionado pela vitória anterior');
+    assert.equal(renderizado.at(-1), 1, 'seleção atualiza antes de montar o painel');
+    assert.match(aberto[0], /Andar 1$/);
+  }
+});

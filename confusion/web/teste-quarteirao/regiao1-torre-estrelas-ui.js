@@ -374,6 +374,7 @@ export function tratarCliqueTorreEstrelas(d, { save, salvar, mostrarToast, rende
       else mostrarToast(ini.motivo);
       render(); return true;
     }
+    st.tesAndar = andarNum;
     salvar();
     render();
     const aliados = aliadosDoSave();

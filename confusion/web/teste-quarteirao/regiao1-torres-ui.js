@@ -531,6 +531,7 @@ export function tratarCliqueTorres(d, { save, salvar, mostrarToast, render, tela
     const andarNum = Number(aStr);
     const ini = iniciarAndarTorreElemental(save, tid, andarNum);
     if (!ini.ok) { if (ini.lotada) abrirAvisoVagasTorres(ctx); else mostrarToast(ini.motivo || 'Não foi possível iniciar o andar.'); render(); return true; }
+    st.andarEl = andarNum;
     salvar();
     render();
     const aliados = aliadosDoSave();
@@ -583,6 +584,7 @@ export function tratarCliqueTorres(d, { save, salvar, mostrarToast, render, tela
     const andarNum = Number(aStr);
     const ini = iniciarAndarTorreUnica(save, tid, andarNum);
     if (!ini.ok) { if (ini.lotada) abrirAvisoVagasTorres(ctx); else mostrarToast(ini.motivo || 'Não foi possível iniciar o andar.'); render(); return true; }
+    st.andarUn = andarNum;
     salvar();
     render();
     const aliados = aliadosDoSave();

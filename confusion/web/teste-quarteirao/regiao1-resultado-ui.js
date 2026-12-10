@@ -23,6 +23,21 @@ export const LAYOUT_RESULTADO_GLOBAL = Object.freeze({
 
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
+// Preferência da próxima fase: a arena ainda funciona quando o navegador
+// bloqueia armazenamento local. Nesse caso, a escolha vale nesta aba.
+const CHAVE_AUTO_PROXIMA = 'cw_auto_prox';
+let autoProximaSessao = null;
+function lerAutoProxima() {
+  if (autoProximaSessao !== null) return autoProximaSessao;
+  try { return localStorage.getItem(CHAVE_AUTO_PROXIMA) === '1'; } catch { return false; }
+}
+function guardarAutoProxima(ativa) {
+  try {
+    localStorage.setItem(CHAVE_AUTO_PROXIMA, ativa ? '1' : '0');
+    autoProximaSessao = null;
+  } catch { autoProximaSessao = ativa; }
+}
+
 const COR_RAR = {
   comum: '#cbd5e1',
   incomum: '#4ade80',
@@ -332,7 +347,7 @@ export function mostrarResultadoBatalha(op = {}) {
       <div style="margin-top:4px">💎 Evolua ou equipe relíquias <button class="rb-btn" data-rb-ir="equipe">Equipe</button> <button class="rb-btn" data-rb-ir="reliquias">Relíquias</button></div>`}
     </div>`;
   const podeAutoProxima = venceu && Boolean(op.podeProxima);
-  const autoAtivo = podeAutoProxima && !op.suspenderAutoProxima && typeof localStorage !== 'undefined' && localStorage.getItem('cw_auto_prox') === '1';
+  const autoAtivo = podeAutoProxima && !op.suspenderAutoProxima && lerAutoProxima();
   const el = document.createElement('div');
   el.id = 'res-batalha-overlay';
   if (rotuloModoGlobal) el.dataset.rbOrigem = op.origem;
@@ -433,8 +448,8 @@ export function mostrarResultadoBatalha(op = {}) {
     const b = e.target.closest('button');
     if (!b) return;
     if (b.dataset.rbToggleAuto) {
-      const novo = op.aoIniciarAutoProxima ? !b.classList.contains('pri') : !(typeof localStorage !== 'undefined' && localStorage.getItem('cw_auto_prox') === '1');
-      try { localStorage.setItem('cw_auto_prox', novo ? '1' : '0'); } catch {}
+      const novo = op.aoIniciarAutoProxima ? !b.classList.contains('pri') : !lerAutoProxima();
+      guardarAutoProxima(novo);
       b.textContent = novo ? '⚡ Batalha automática: ATIVA' : '⚡ Habilitar batalha automática';
       b.classList.toggle('pri', novo);
       exibirCancelarAuto(novo);
@@ -443,7 +458,7 @@ export function mostrarResultadoBatalha(op = {}) {
     }
     if (b.dataset.rbCancelarAuto) {
       pararTimer();
-      try { localStorage.setItem('cw_auto_prox', '0'); } catch {}
+      guardarAutoProxima(false);
       const tog = el.querySelector('[data-rb-toggle-auto]');
       if (tog) { tog.textContent = '⚡ Habilitar batalha automática'; tog.classList.remove('pri'); }
       exibirCancelarAuto(false, true);

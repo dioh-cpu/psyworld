@@ -85,3 +85,26 @@ test('Escape em ficha do Permanente retorna ao resultado só se a ficha estiver 
     assert.deepEqual(efeitos, esperado ? ['prevenir', 'parar', 'voltar'] : []);
   }
 });
+
+test('ficha do Permanente deixa o controle focado abaixo do cabeçalho sobreposto', () => {
+  const src = readFileSync(new URL('./regiao1-expansao.js', import.meta.url), 'utf8');
+  const ini = src.indexOf('  function focarResultadoPermanente(');
+  const fim = src.indexOf('  function abaBanner()', ini);
+  assert.ok(ini >= 0 && fim > ini);
+  const fn = new Function('$', 'modal', src.slice(ini, fim) + 'return focarResultadoPermanente;');
+  for (const [alvoTop, alvoLeft, deslocamento] of [[0, 400, 48], [64, 400, 0], [0, 20, 0]]) {
+    const efeitos = [];
+    const corpo = { scrollTop: 200 };
+    const card = {
+      dataset: { invResultadoUid: 'correto' },
+      getBoundingClientRect: () => ({ top: alvoTop, bottom: alvoTop + 44, left: alvoLeft, right: alvoLeft + 160 }),
+      scrollIntoView: opcoes => efeitos.push(opcoes.block),
+      focus: opcoes => efeitos.push(opcoes.preventScroll),
+    };
+    const modal = { querySelectorAll: () => [{ dataset: {} }, card],
+      querySelector: () => ({ getBoundingClientRect: () => ({ top: 9, bottom: 42, left: 380, right: 550 }) }) };
+    fn(() => corpo, modal)('[data-inv-resultado-uid]', 'correto');
+    assert.equal(corpo.scrollTop, 200 - deslocamento);
+    assert.deepEqual(efeitos, ['nearest', true]);
+  }
+});

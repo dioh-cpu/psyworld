@@ -121,3 +121,15 @@ test('N242: aviso soma apenas os drops efetivamente coletados', () => {
   assert.match(textoAvisoAfk(avisos), /\+2 ovos · \+6 doces · \+4 Fragmentos de Sonho · \+2 XP Passe/);
   assert.doesNotMatch(textoAvisoAfk(acumularAvisoAfk(null, { gold: 2, abates: 1 })), /ovos|doces|Fragmentos|XP Passe/);
 });
+
+
+test('o recibo AFK separa XP do Domador, dos Oníricos efetivamente pagos e do Passe', () => {
+  const r1 = { gold: 8, abates: 2, xp: 10, xpOniricos: 20, oniricosXp: [{ uid: 'a' }, { uid: 'b' }], xpPasseGanho: 1 };
+  const r2 = { gold: 4, abates: 1, xp: 3, xpOniricos: 15, oniricosXp: [{ uid: 'a' }] };
+  const aviso = acumularAvisoAfk(acumularAvisoAfk(null, r1), r2);
+  acumularAvisoAfk(aviso, { ...r2, jaPago: true });
+  assert.match(textoAvisoAfk(aviso), /\+13 XP Domador · \+55 XP dos Oníricos \(total\) · \+1 XP Passe/);
+  const semFormacao = acumularAvisoAfk(null, { gold: 2, abates: 1, xp: 4, xpOniricos: 10, oniricosXp: [] });
+  assert.match(textoAvisoAfk(semFormacao), /\+4 XP Domador/);
+  assert.doesNotMatch(textoAvisoAfk(semFormacao), /XP dos Oníricos/);
+});

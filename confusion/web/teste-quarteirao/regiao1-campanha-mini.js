@@ -784,7 +784,7 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
         </div>
         </div>
         <div class="cm-baus">
-          <span style="font-size:11.5px;color:#fde68a;font-weight:700">Baús do Capítulo (★ ${st.estrelas}/30):</span>
+          <span style="font-size:11.5px;color:#fde68a;font-weight:700">Baús do Capítulo (★ ${st.estrelas}/${st.estrelasMax}):</span>
           ${bausHtml}
         </div>
       </div>

@@ -78,3 +78,17 @@ test('recibo de coleta parcial devolve foco ao botão de coleta visível; coleta
     assert.equal(foco, esperado);
   }
 });
+
+test('Baús da Mini mostram o total de estrelas do capítulo, sem alterar marcos de resgate', () => {
+  const ui = readFileSync(new URL('./regiao1-campanha-mini.js', import.meta.url), 'utf8');
+  const linha = ui.split('\n').find(l => l.includes('Baús do Capítulo (★'));
+  assert.match(linha, /\$\{st\.estrelas\}\/\$\{st\.estrelasMax\}/);
+  const s = criarEstadoInicial();
+  for (const [cap, n] of [[1, 10], [2, 13], [4, 20]]) {
+    fases(s, cap, n);
+    const st = statusCapitulo(s, cap);
+    assert.equal(st.estrelas, n * 3);
+    assert.equal(st.estrelasMax, n * 3);
+    assert.deepEqual(st.baus.map(b => b.marco), [10, 20, 30]);
+  }
+});

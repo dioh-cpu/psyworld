@@ -102,7 +102,7 @@ export function mostrarBauMini({ titulo, itens = [], novo, aoFechar, emLote = fa
   </div><form method="dialog"><button type="submit" autofocus>Continuar</button></form>`;
   modal.addEventListener('close', () => aoFechar?.(), { once: true });
   modal.showModal();
-  if (!marcos && modal.scrollHeight > modal.clientHeight + 1) {
+  if (modal.scrollHeight > modal.clientHeight + 1) {
     // Em recibos altos, o autofocus do botão final pula os primeiros itens.
     const cabecalho = modal.querySelector('#cm-bau-titulo');
     if (cabecalho) {

@@ -63,3 +63,27 @@ test('Bolsa extensa preserva formato decimal de atributos sem formatar tudo com 
   assert.equal((html.match(/data-rel-item=/g)||[]).length,80);
   assert.match(html,/ATQ \+4,2\b/);
 });
+
+test('Mochila mostra o saldo de Tickets de Batalha Rápida da Campanha Mini', async () => {
+  const { saldoTicketsRapidaMini } = await import('./regiao1-campanha-mini-regras.js');
+  const codigo = readFileSync(new URL('./regiao1-ui-idle.js', import.meta.url), 'utf8');
+  const render = codigo.slice(codigo.indexOf('  function renderItensMochila('), codigo.indexOf('  // ---- Temporada'));
+  const painel = { querySelectorAll: () => [], innerHTML: '' };
+  const renderizar = runInNewContext(`${render}\nrenderItensMochila`, {
+    $: id => id === 'mochila-itens' ? painel : null,
+    garantirEstadoIdle: save => save.idle,
+    escMochila: String,
+    mochilaArte: String,
+    saldoTicketsBanner: () => 0,
+    saldoTicketsRapidaMini,
+    itensFazendaOficinaMochila: () => [],
+    itensPocoesXpParaMochila: () => [],
+  });
+  const save = { idle: { campanhaMini: { ticketsBatalhaRapida: 7 } } };
+  renderizar(save);
+  assert.match(painel.innerHTML, /data-item-nome="Tickets de Batalha Rápida" data-item-cat="Campanha Mini" data-item-qtd="7"/);
+  assert.equal(saldoTicketsRapidaMini(save), 7);
+  save.idle.campanhaMini.ticketsBatalhaRapida = 4;
+  renderizar(save);
+  assert.match(painel.innerHTML, /data-item-nome="Tickets de Batalha Rápida" data-item-cat="Campanha Mini" data-item-qtd="4"/);
+});

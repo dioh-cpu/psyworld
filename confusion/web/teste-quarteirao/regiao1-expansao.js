@@ -1099,8 +1099,17 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
   const resultadosSemanal = new WeakMap(); // recibos do Banner Semanal, por conta.
   function focarResultadoPermanente(seletor, uid = null) {
     const alvo = Array.from(modal.querySelectorAll(seletor)).find((node) => !uid || node.dataset.invResultadoUid === uid);
-    alvo?.scrollIntoView({ block: 'nearest' });
-    alvo?.focus({ preventScroll: true });
+    if (!alvo) return;
+    alvo.scrollIntoView({ block: 'nearest' });
+    // O cabeçalho flutua por cima da Invocação, não ocupa espaço no scroll.
+    const corpo = $('#exp-corpo'), cabecalho = modal.querySelector('.modal-head');
+    if (corpo && cabecalho) {
+      const rect = alvo.getBoundingClientRect(), topo = cabecalho.getBoundingClientRect();
+      if (rect.top < topo.bottom && rect.bottom > topo.top && rect.left < topo.right && rect.right > topo.left) {
+        corpo.scrollTop -= Math.ceil(topo.bottom - rect.top) + 6;
+      }
+    }
+    alvo.focus({ preventScroll: true });
   }
 
   function abaBanner() {
@@ -1549,6 +1558,18 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     render();
     const foco = d.formUid ? Array.from(modal.querySelectorAll('[data-form-uid]')).find((b) => b.dataset.formUid === d.formUid) : modal.querySelector(`[data-form-vaga="${vagaFormacao}"]`);
     foco?.focus({ preventScroll: true });
+  }
+  function voltarDaBolsaEquipe() {
+    if (painel !== 'reliquias' || !reliquiasUi.contextoEquipe) return false;
+    const uid = reliquiasUi.uid, parte = reliquiasUi.voltaParte, fichaOrigem = reliquiasUi.voltaFichaUid;
+    if ((save()?.idle?.equipe || []).some((m) => m.uid === uid)) uidEquipeFoco = uid;
+    reliquiasUi.contextoEquipe = false; painel = 'equipe'; aba = 0; fichaUid = fichaOrigem;
+    reliquiasUi.voltaFichaUid = reliquiasUi.voltaParte = reliquiasUi.focoReforco = null;
+    render(true);
+    const entrada = [...modal.querySelectorAll('[data-eq-reliquias-uid]')].find((el) =>
+      el.dataset.eqReliquiasUid === (fichaOrigem || uid) && (el.dataset.eqReliquiasParte || null) === parte);
+    (entrada || modal.querySelector('#exp-fechar'))?.focus();
+    return true;
   }
   function tocarEquipe(d, botao) {
     const idle = save().idle;
@@ -2628,6 +2649,9 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     const origem = historicoExp.at(-1);
     const voltaGuiaMissoes = painel === 'missoes' && origem?.voltarGuiaMissoes != null &&
       refugioEmPrimeiroPlano() && !tela.aberta() && !document.querySelector('dialog[open], #res-batalha-overlay');
+    const voltaReliquiasEquipe = painel === 'reliquias' && reliquiasUi.contextoEquipe &&
+      !tela.aberta() && !document.querySelector('dialog[open], #res-batalha-overlay') &&
+      refugioEmPrimeiroPlano({ ignorarMiniSuspensa: origemPainelExp === 'campanhaMini' });
     const voltaReliquiasRefugio = painel === 'reliquias' && origem?.voltarReliquiasRefugio &&
       refugioEmPrimeiroPlano() && !tela.aberta() && !document.querySelector('dialog[open], #res-batalha-overlay');
     const voltaBolsaTorre = painel === 'reliquias' && (origem?.voltarAlertaLotacaoEstrelas || origem?.voltarAlertaLotacaoTorre) &&
@@ -2678,7 +2702,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     }
     const voltaGuilda = painel === 'guilda' && origem?.voltarGuildaRefugio &&
       refugioEmPrimeiroPlano() && !tela.aberta() && !document.querySelector('dialog[open], #res-batalha-overlay');
-    if (!(voltaReliquiasRefugio || voltaGuiaMissoes || voltaTorres || voltaCalaboucos || voltaFormacao || voltaBolsaTorre || voltaEquipe || voltaGuilda)) return;
+    if (!(voltaReliquiasRefugio || voltaReliquiasEquipe || voltaGuiaMissoes || voltaTorres || voltaCalaboucos || voltaFormacao || voltaBolsaTorre || voltaEquipe || voltaGuilda)) return;
     e.preventDefault();
     e.stopPropagation();
     $('#exp-fechar')?.click();
@@ -2754,17 +2778,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       save: save(), salvar, mostrarToast, render, tela, batalhaBloqueando,
       aliadosDoSave: aliadosAtuais, st: calaboucosUi,
     })) return;
-    if (d.relVoltarEquipe && painel === 'reliquias' && reliquiasUi.contextoEquipe) {
-      const uid = reliquiasUi.uid, parte = reliquiasUi.voltaParte, fichaOrigem = reliquiasUi.voltaFichaUid;
-      if ((save()?.idle?.equipe || []).some((m) => m.uid === uid)) uidEquipeFoco = uid;
-      reliquiasUi.contextoEquipe = false; painel = 'equipe'; aba = 0; fichaUid = fichaOrigem;
-      reliquiasUi.voltaFichaUid = reliquiasUi.voltaParte = reliquiasUi.focoReforco = null;
-      render(true);
-      const entrada = [...modal.querySelectorAll('[data-eq-reliquias-uid]')].find((el) =>
-        el.dataset.eqReliquiasUid === (fichaOrigem || uid) && (el.dataset.eqReliquiasParte || null) === parte);
-      if (entrada) entrada.focus();
-      return;
-    }
+    if (d.relVoltarEquipe && voltarDaBolsaEquipe()) return;
     if (tratarCliqueReliquias(d, {
       save: save(), salvar, mostrarToast, render, st: reliquiasUi, getSave, origem: t,
       focarItem: (id) => modal.querySelector(`button[data-rel-eq="${CSS.escape(id)}"]`)?.focus(),
@@ -2791,6 +2805,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       })) return;
     }
     if (t.id === 'exp-fechar') {
+      if (voltarDaBolsaEquipe()) return;
       if (!CAMPANHA_PRINCIPAL_ATIVA && painel === 'descanso') return;
       if (historicoExp.length) {
         const ant = historicoExp.pop();
