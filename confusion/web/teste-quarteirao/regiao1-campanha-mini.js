@@ -1217,7 +1217,13 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
             subtitulo: `${ondasEndlessVencidas} onda(s) vencida(s) nesta tentativa · próxima entrada: onda ${inicio}`,
             save, premios: premiosVisiveisCampanhaMini(premiosEndless), xpParticipantes: xpEndless,
             estatisticas: resumo?.estatisticas,
-            rotuloVoltar: '🗺️ Mapa', onVoltar: renderMapa,
+            rotuloVoltar: '🗺️ Mapa',
+            onVoltar: () => {
+              renderMapa();
+              if (!modal.inert && modal.classList.contains('aberto')) {
+                body.querySelector('[data-cm-fase][aria-pressed="true"]')?.focus();
+              }
+            },
           });
           return;
         }
@@ -1352,7 +1358,11 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
         novo: coletados.length > 0,
         falhas,
         emLote: true,
-        aoFechar: () => (coletarBausBtn.disabled ? voltarBtn : coletarBausBtn).focus({ preventScroll: true }),
+        aoFechar: () => {
+          const atalho = modal.querySelector('.cm-atalho-baus');
+          const destino = [atalho, coletarBausBtn].find(botao => botao && !botao.disabled && botao.getClientRects().length);
+          (destino || voltarBtn).focus({ preventScroll: true });
+        },
       });
       return;
     }

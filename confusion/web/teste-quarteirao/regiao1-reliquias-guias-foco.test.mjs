@@ -62,3 +62,11 @@ test('troca rápida e filtro por espaço restauram foco ao botão recriado', () 
   assert.equal(st.limite, 0);
   assert.deepEqual(focos, [uid, 'coroa']);
 });
+
+test('guia Onde conseguir deixa as colunas caberem na Bolsa estreita', () => {
+  const save = prepararContaNova(criarEstadoInicial(), { inicial:'Sementil', agora:1_000 });
+  const html = renderizarPainelReliquias(save, 0, { ferramentasAbertas: true, fontesAberto: true });
+  const guia = html.match(/<section id="rel-fontes">([\s\S]+?)<\/section>/)?.[1];
+  assert.ok(guia);
+  assert.match(guia, /grid-template-columns:repeat\(auto-fit,minmax\(min\(100%,210px\),1fr\)\)/);
+});

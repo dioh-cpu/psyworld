@@ -2004,6 +2004,22 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     if (focado) modal.querySelector(seletor)?.focus({ preventScroll: true });
   }
 
+  function renderChancesBanner(origem, seletorControle, seletorChance, mostrar) {
+    renderComFocoBanner(origem, seletorControle);
+    const controle = $(seletorControle);
+    if (!mostrar) { controle?.scrollIntoView({ block: 'nearest' }); return; }
+    // Revele o começo da tabela sem tirar o botão de fechar da área visível.
+    const primeiraChance = $(seletorChance), corpo = $('#exp-corpo');
+    if (!(controle && primeiraChance && corpo)) return;
+    const b = controle.getBoundingClientRect(), c = primeiraChance.getBoundingClientRect();
+    const area = corpo.getBoundingClientRect(), margem = 8;
+    const topo = Math.max(0, area.top) + margem;
+    const base = Math.min(window.innerHeight, area.bottom) - margem;
+    const inicio = Math.min(b.top, c.top), fim = Math.max(b.bottom, c.bottom);
+    if (fim > base) corpo.scrollTop += Math.max(0, Math.min(fim - base, inicio - topo));
+    else if (inicio < topo) corpo.scrollTop -= Math.max(0, Math.min(topo - inicio, base - fim));
+  }
+
   function abaOficina() {
     if (!exp().oficina) return '<div class="bl"><h4>🔒 Oficina</h4><p>Conclua o contrato "Leite fresco" na Guilda.</p></div>';
     const s = fab(), g = gestaoDe(s), agora = Date.now(), pocoesMochila = hwDe(save()).pocoes || {}; let h = resumoHtml(resumosOficina.get(save()), { oficina: true });
@@ -2553,14 +2569,14 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       const campo = e.target.dataset.relFiltro;
       if (['relFel', 'relFparte', 'relFrar'].includes(campo)) {
         tratarCliqueReliquias({ [campo]: e.target.value }, { save: save(), salvar, mostrarToast, render, st: reliquiasUi });
-        modal.querySelector(`select[data-rel-filtro="${campo}"]`)?.focus({ preventScroll: true });
+        modal.querySelector(`select[data-rel-filtro="${campo}"]`)?.focus();
       }
       return;
     }
     if (painel === 'reliquias' && e.target.matches?.('select[data-rel-alvo]')) {
       reliquiasUi.elemento = null;
       tratarCliqueReliquias({ relUid: e.target.value }, { save: save(), salvar, mostrarToast, render, st: reliquiasUi });
-      modal.querySelector('select[data-rel-alvo]')?.focus({ preventScroll: true });
+      modal.querySelector('select[data-rel-alvo]')?.focus();
       return;
     }
     const filtro = e.target.closest?.('select[data-eq-filtro]');
@@ -2650,6 +2666,15 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
         }
         return;
       }
+    }
+    const voltarResultado = painel === 'oniricos' && refugioEmPrimeiroPlano() && !tela.aberta() &&
+      !document.querySelector('dialog[open], #res-batalha-overlay') &&
+      modal.querySelector('[data-inv-resultado-voltar]');
+    if (voltarResultado && voltarResultado.getClientRects().length) {
+      e.preventDefault();
+      e.stopPropagation();
+      voltarResultado.click();
+      return;
     }
     const voltaGuilda = painel === 'guilda' && origem?.voltarGuildaRefugio &&
       refugioEmPrimeiroPlano() && !tela.aberta() && !document.querySelector('dialog[open], #res-batalha-overlay');
@@ -2746,7 +2771,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     })) {
       if (d.relLimparFiltros && painel === 'reliquias') {
         const partes = modal.querySelector('select[data-rel-filtro="relFparte"]:enabled');
-        (partes || modal.querySelector('#exp-abas [data-aba="0"][aria-selected="true"]'))?.focus({ preventScroll: true });
+        (partes || modal.querySelector('#exp-abas [data-aba="0"][aria-selected="true"]'))?.focus();
       }
       return;
     }
@@ -2877,26 +2902,14 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       return;
     }
     if (d.invCapa !== undefined) { verCapaInv = !verCapaInv; renderComFocoBanner(t, '[data-inv-capa]'); return; }
-    if (d.invChancesSemanal !== undefined) { verChancesSemanal = !verChancesSemanal; renderComFocoBanner(t, '[data-inv-chances-semanal]'); return; }
+    if (d.invChancesSemanal !== undefined) {
+      verChancesSemanal = !verChancesSemanal;
+      renderChancesBanner(t, '[data-inv-chances-semanal]', '.sem-chances-tabela tr', verChancesSemanal);
+      return;
+    }
     if (d.invChancesPermanente !== undefined) {
       verChancesPermanente = !verChancesPermanente;
-      renderComFocoBanner(t, '[data-inv-chances-permanente]');
-      const controle = $('[data-inv-chances-permanente]');
-      if (verChancesPermanente) {
-        // No celular estreito, o elenco fica entre o botão e as chances.
-        // Revele o começo da lista sem tirar o foco do botão que a fecha.
-        const primeiraChance = $('.adv-chances li');
-        const corpo = $('#exp-corpo');
-        if (controle && primeiraChance && corpo) {
-          const b = controle.getBoundingClientRect(), c = primeiraChance.getBoundingClientRect();
-          const area = corpo.getBoundingClientRect(), margem = 8;
-          const topo = Math.max(0, area.top) + margem;
-          const base = Math.min(window.innerHeight, area.bottom) - margem;
-          const inicio = Math.min(b.top, c.top), fim = Math.max(b.bottom, c.bottom);
-          if (fim > base) corpo.scrollTop += Math.max(0, Math.min(fim - base, inicio - topo));
-          else if (inicio < topo) corpo.scrollTop -= Math.max(0, Math.min(topo - inicio, base - fim));
-        }
-      } else controle?.scrollIntoView({ block: 'nearest' });
+      renderChancesBanner(t, '[data-inv-chances-permanente]', '.adv-chances li', verChancesPermanente);
       return;
     }
     if (d.descFicha) { if (painel) historicoExp.push({ painel, aba, fichaUid }); origemPainelExp = 'descanso'; painel = 'equipe'; aba = 0; fichaUid = d.descFicha; selEq = null; descPop = null; render(true); return; }

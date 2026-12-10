@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { criarEstadoInicial } from './regiao1-estado.js';
 import { garantirEstadoIdle } from './regiao1-idle.js';
@@ -59,4 +60,28 @@ test('N244: recibo do Permanente mostra apenas os diamantes creditados pelo Cód
   const render = lote => renderResultadoPermanente({ save, lote, arteCarta: () => '' });
   assert.ok(render(lote).includes('+' + valor.toLocaleString('pt-BR') + ' diamantes do Códex'));
   assert.doesNotMatch(render(lote.map(item => ({ ...item, codexDiamantes: 0 }))), /diamantes do Códex/);
+});
+
+test('Escape em ficha do Permanente retorna ao resultado só se a ficha estiver na frente', () => {
+  const src = readFileSync(new URL('./regiao1-expansao.js', import.meta.url), 'utf8');
+  const ini = src.indexOf('    const voltarResultado =');
+  const fim = src.indexOf('    const voltaGuilda =', ini);
+  assert.ok(ini >= 0 && fim > ini);
+  const tratar = new Function('painel', 'refugioEmPrimeiroPlano', 'tela', 'document', 'modal', 'e', src.slice(ini, fim));
+  for (const [painel, frente, arena, dialogo, visivel, esperado] of [
+    ['oniricos', true, false, false, true, true],
+    ['oniricos', true, false, false, false, false],
+    ['oniricos', false, false, false, true, false],
+    ['oniricos', true, true, false, true, false],
+    ['oniricos', true, false, true, true, false],
+    ['equipe', true, false, false, true, false],
+  ]) {
+    const efeitos = [];
+    const botao = { getClientRects: () => visivel ? [{}] : [], click: () => efeitos.push('voltar') };
+    tratar(painel, () => frente, { aberta: () => arena }, { querySelector: () => dialogo },
+      { querySelector: () => botao }, {
+        preventDefault: () => efeitos.push('prevenir'), stopPropagation: () => efeitos.push('parar'),
+      });
+    assert.deepEqual(efeitos, esperado ? ['prevenir', 'parar', 'voltar'] : []);
+  }
 });

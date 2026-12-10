@@ -10,7 +10,10 @@ function reabrir(id, habilitado) {
   const corpo = { scrollTop: 300 };
   const chamadas = [];
   const botao = { focus: ({ preventScroll }) => chamadas.push(['atributo', preventScroll]) };
-  const secao = { focus: ({ preventScroll }) => chamadas.push(['titulo', preventScroll]) };
+  const secao = {
+    focus: ({ preventScroll }) => chamadas.push(['titulo', preventScroll]),
+    scrollIntoView: ({ block }) => chamadas.push(['rolar titulo', block]),
+  };
   const domEl = { querySelector: (seletor) => {
     assert.equal(seletor, '[data-add-attr="sor"]:not(:disabled)');
     return habilitado ? botao : null;
@@ -24,8 +27,8 @@ function reabrir(id, habilitado) {
   return chamadas;
 }
 
-test('o último ponto do Domador leva foco visível ao título, sem rolar nos pontos intermediários ou ao redistribuir', () => {
+test('o último ponto do Domador leva foco visível ao título, preserva rolagem nas ações intermediárias e revela o título ao redistribuir', () => {
   assert.deepEqual(reabrir('sor', true), [['atributo', true]]);
   assert.deepEqual(reabrir('sor', false), [['titulo', false]]);
-  assert.deepEqual(reabrir(null, false), [['titulo', true]]);
+  assert.deepEqual(reabrir(null, false), [['titulo', true], ['rolar titulo', 'nearest']]);
 });
