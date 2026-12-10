@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "source_sha": "2ccbfb8ef3afb52ca7a58be31926ac35a110e4b1",
+  "live_lab_head_at_draft": "2ccbfb8ef3afb52ca7a58be31926ac35a110e4b1",
+  "deploy_enabled": false,
+  "modes": {
+    "candidate": {
+      "file_count": 2688,
+      "raw_bytes": 902264510,
+      "manifest_sha256": "e39e05fb1c31d857bd2b414de031789f1e622f1654dc21823946701babe564f8",
+      "overlay_count": 7,
+      "transport_sha256": "40114433539739cbc1a143c75d4ce4089dd56b77f6a0f4ad978072b96d2dc985"
+    },
+    "recovery": {
+      "file_count": 2777,
+      "raw_bytes": 960618205,
+      "manifest_sha256": "cf7c2cc22c24659dce71498b18c954a03a682b5095308cd5c9600fb068c69625",
+      "overlay_count": 8,
+      "transport_sha256": "5855a3fd83b769ecb8086c866418239623dee8463f5daddd753bf556547cf9c2"
+    }
+  },
+  "final_candidate_review_evidence_sha256": "80cc05cf2641f8ca0810f12c05e0b8b9846c73c2025293a67da37c6d6cb3f497"
+}

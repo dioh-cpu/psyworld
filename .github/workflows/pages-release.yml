@@ -1,0 +1,107 @@
+name: Publish reviewed Psyworld Lab Pages
+on:
+  push:
+    branches: [lab]
+
+permissions: {}
+concurrency:
+  group: psyworld-pages-live
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.repository == 'dioh-cpu/psyworld' && github.event_name == 'push' && github.ref == 'refs/heads/lab'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    outputs:
+      pages_artifact: ${{ steps.package.outputs.pages_artifact }}
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 2
+          path: control
+          persist-credentials: false
+      - name: Resolve frozen source and verify release-envelope parent
+        id: source
+        env:
+          EVENT_SHA: ${{ github.sha }}
+          RECIPE: control/ops/pages-release
+        shell: bash
+        run: |
+          set -euo pipefail
+          pin="$(python3 "$RECIPE/check-envelope.py" control "$EVENT_SHA")"
+          printf 'pin=%s\n' "$pin" >>"$GITHUB_OUTPUT"
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: ${{ steps.source.outputs.pin }}
+          path: source
+          persist-credentials: false
+      - name: Validate and assemble the selected pinned package locally
+        id: package
+        shell: bash
+        env:
+          PACKAGE: candidate # Recovery is a separate reviewed controller edit; never automatic.
+          EVENT_REF: ${{ github.ref }}
+          SOURCE_SHA: ${{ steps.source.outputs.pin }}
+          EVENT_SHA: ${{ github.sha }}
+          RECIPE: control/ops/pages-release
+        run: |
+          set -euo pipefail
+          current_head() {
+            git ls-remote --exit-code https://github.com/dioh-cpu/psyworld.git "$EVENT_REF" | cut -f1
+          }
+          [[ "$(current_head)" == "$EVENT_SHA" ]]
+          [[ "$(git -C source rev-parse HEAD)" == "$SOURCE_SHA" ]]
+          umask 022
+          output="${RUNNER_TEMP}/psyworld-pages-site"
+          python3 "${RECIPE}/build-pages.py" --mode "$PACKAGE" --source source --lab-head "$SOURCE_SHA" --output "$output"
+          raw_bytes="$(find "$output" -type f -printf '%s\n' | awk '{s+=$1} END {printf "%.0f\n", s}')"
+          file_count="$(find "$output" -type f -printf '.' | wc -c)"
+          archive="${RUNNER_TEMP}/psyworld-review-${PACKAGE}.tar"
+          tar --sort=name --mtime='UTC 1970-01-01' --owner=0 --group=0 --numeric-owner --format=gnu -C "$output" -cf "$archive" .
+          tar_bytes="$(stat -c %s "$archive")"
+          archive_sha="$(sha256sum "$archive" | cut -d' ' -f1)"
+          [[ "$(find "$output" \( -type l -o -type f -links +1 \) -print | wc -l)" -eq 0 ]]
+          case "$PACKAGE" in
+            candidate) raw_limit=950000000 ; tar_limit=975000000 ;;
+            recovery)  raw_limit=980000000 ; tar_limit=980000000 ;;
+            *) exit 1 ;;
+          esac
+          [[ "$file_count" -gt 0 && "$raw_bytes" -le "$raw_limit" && "$tar_bytes" -le "$tar_limit" && "$tar_bytes" -lt 1000000000 ]]
+          [[ "$(current_head)" == "$EVENT_SHA" ]]
+          # The receipt checks sit before artifact upload, with exact validated file manifests.
+          printf 'pages_artifact=psyworld-pages-%s-%s-%s\n' "$PACKAGE" "$EVENT_SHA" "${GITHUB_RUN_ATTEMPT}" >>"$GITHUB_OUTPUT"
+          printf 'Reviewed %s: files=%s raw=%s tar=%s sha256=%s\n' "$PACKAGE" "$file_count" "$raw_bytes" "$tar_bytes" "$archive_sha" >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload selected Pages artifact
+        uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3.0.1
+        with:
+          name: ${{ steps.package.outputs.pages_artifact }}
+          path: ${{ runner.temp }}/psyworld-pages-site
+          retention-days: 1
+
+  deploy:
+    needs: [build]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Reject superseded Lab commits after environment approval
+        shell: bash
+        env:
+          EVENT_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          [[ "$(git ls-remote --exit-code https://github.com/dioh-cpu/psyworld.git refs/heads/lab | cut -f1)" == "$EVENT_SHA" ]]
+      - name: Deploy approved package to the existing Pages site
+        id: deployment
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4.0.5
+        with:
+          artifact_name: ${{ needs.build.outputs.pages_artifact }}
