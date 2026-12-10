@@ -2653,7 +2653,9 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       const novaAba = Number(d.aba);
       if (!PAINEIS[painel]?.abas[novaAba]) return;
       aba = novaAba; revendo = null; hvEstado = null; render(true);
-      if (painel === 'missoes' && aba === 2) modal.querySelector('[data-aba="2"]')?.focus({ preventScroll: true });
+      if (painel === 'reliquias' || (painel === 'missoes' && aba === 2)) {
+        modal.querySelector('#exp-abas [data-aba][aria-selected="true"]')?.focus({ preventScroll: true });
+      }
       return;
     }
     if (painel === 'descanso' && ['0', '1', '2'].includes(d.descMissoes)) {
@@ -2720,7 +2722,12 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
         return;
       }
       if (dest === 'passe') { window.regiao1?.idleUI?.abrirTemporada?.(); return; }
-      if (dest === 'codex') { window.regiao1?.idleUI?.abrirCodex?.(); return; }
+      if (dest === 'codex') {
+        window.regiao1?.idleUI?.abrirCodex?.({
+          devolverFoco: () => modal.querySelector('.ref-dock[data-desc-ir="codex"]'),
+        });
+        return;
+      }
       if (dest === 'atlas') { window.regiao1?.idleUI?.abrirAtlas?.(); return; }
       if (dest === 'regioes') { window.regiaoRegioes?.abrir?.(); return; }
       if (dest === 'config') { window.regiao1?.idleUI?.abrirConfig?.(); return; }

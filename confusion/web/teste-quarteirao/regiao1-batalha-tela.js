@@ -532,6 +532,13 @@ export function estadoPainelHabilidades(atual, aliados, ultimoAliado, { campanha
   return { dono, controlador, manual: Boolean(controlador && atual?.lado === 'a' && !auto) };
 }
 
+export function sincronizarBotaoAutoArena(botao, auto) {
+  const ligado = Boolean(auto);
+  const estado = String(ligado);
+  botao.classList.toggle('on', ligado);
+  if (botao.getAttribute('aria-pressed') !== estado) botao.setAttribute('aria-pressed', estado);
+}
+
 const TIPO_FICHA_HAB = { dano:'Ataque', cura:'Cura', apoio:'Apoio' };
 const ALVO_FICHA_HAB = { um:'Um inimigo', todos:'Todos os inimigos', aleatorio:'Inimigos aleatórios', si:'Si mesmo', aliado:'Um aliado', aliados:'Todos os aliados' };
 const turnosFicha = n => `${n} ${n === 1 ? 'turno' : 'turnos'}`;
@@ -905,7 +912,7 @@ export function criarArena(host, { artes = {} } = {}) {
     const fator = fatorTransicaoMini();
     host.style.setProperty('--tempo-entrada-un', `${700 / fator}ms`);
     host.style.setProperty('--tempo-saida-un', `${500 / fator}ms`);
-    autoBtn.classList.toggle('on', Boolean(op.auto));
+    sincronizarBotaoAutoArena(autoBtn, op.auto);
     const totalRetratos = host.id === 'tela-batalha' ? 8 : 5;
     const prox = (b.fim ? [] : b.fila).map((id) => b.ordem.find((x) => x.id === id)).filter((u) => u && nos.has(u.id) && u.hp > 0).slice(0, totalRetratos);
     const ordemVisivel = hudMini

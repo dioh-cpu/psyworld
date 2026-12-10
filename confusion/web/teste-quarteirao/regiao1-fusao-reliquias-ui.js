@@ -134,8 +134,37 @@ function montarReforcoNaForja(dlg, { save, salvar, render, getSave, reforco }) {
   dlg.showModal();
 }
 
+const PAINEIS_ORIGEM_FORJA = '#modal-exp, #modal-campanha-mini';
+const ATALHOS_FOCO_FORJA = [
+  '[data-rel-fundir]', '[data-cal-liberar-vagas]', '[data-tor-liberar-vagas]',
+  '[data-tes-liberar-vagas]', '[data-cm-liberar-vagas]',
+];
+const ACOES_FOCO_FORJA = [
+  '[data-cal-lutar]', '[data-tor-lutar-el]', '[data-tor-lutar-un]',
+  '[data-tes-lutar]', '[data-cm-lutar]', '#exp-fechar', '[data-cm-voltar]',
+];
+const focoDisponivel = el => Boolean(el?.isConnected && !el.disabled
+  && !el.closest('[inert], [hidden], [aria-hidden="true"]') && el.getClientRects().length);
+
+export function destinoFocoFusao(origem, painel) {
+  if (painel?.contains(origem) && focoDisponivel(origem)) return origem;
+  if (!painel?.isConnected) return null;
+  // Se a fusão abriu vagas suficientes, o atalho de Bolsa cheia desaparece.
+  // Nesse caso volte à ação habilitada do mesmo painel, nunca a um botão oculto.
+  const atalhoOriginal = ATALHOS_FOCO_FORJA.find(seletor => origem?.matches(seletor));
+  const seletorPrioritario = atalhoOriginal ? [atalhoOriginal] : ATALHOS_FOCO_FORJA;
+  for (const seletor of [...seletorPrioritario, ...ACOES_FOCO_FORJA]) {
+    const novo = [...painel.querySelectorAll(seletor)].find(focoDisponivel);
+    if (novo) return novo;
+  }
+  return null;
+}
+
 export function abrirFusaoReliquias({ save, salvar, render, getSave = () => save, reforco = null }) {
   if (document.querySelector('#rel-fusao-dialog')) return;
+  const origem = document.activeElement;
+  const painelOrigem = origem?.closest(PAINEIS_ORIGEM_FORJA)
+    || [...document.querySelectorAll(PAINEIS_ORIGEM_FORJA)].filter(focoDisponivel).at(-1);
   const dlg = document.createElement('dialog');
   dlg.id = 'rel-fusao-dialog';
   dlg.setAttribute('aria-labelledby', 'rel-fusao-titulo');
@@ -344,7 +373,11 @@ export function abrirFusaoReliquias({ save, salvar, render, getSave = () => save
     executar();
   });
   fechar.addEventListener('click', () => dlg.close());
-  dlg.addEventListener('close', () => { dlg.remove(); if (alterado) render?.(); }, { once: true });
+  dlg.addEventListener('close', () => {
+    dlg.remove();
+    if (alterado) render?.();
+    destinoFocoFusao(origem, painelOrigem)?.focus({ preventScroll: true });
+  }, { once: true });
   preencher();
   document.body.append(dlg);
   dlg.showModal();

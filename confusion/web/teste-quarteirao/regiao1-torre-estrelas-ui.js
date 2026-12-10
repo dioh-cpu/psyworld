@@ -277,7 +277,7 @@ function renderFusaoComFoco(render, seletor, uid = null) {
   alvo?.focus({ preventScroll:true });
 }
 
-export function tratarCliqueTorreEstrelas(d, { save, salvar, mostrarToast, render, tela, batalhaBloqueando, aliadosDoSave, st }) {
+export function tratarCliqueTorreEstrelas(d, { save, salvar, mostrarToast, render, tela, batalhaBloqueando, aliadosDoSave, st, onVoltarResultado }) {
   if (d.tesLiberarVagas !== undefined) {
     abrirExpansaoBolsaReliquias({ save, salvar, render, mostrarToast, minimoLivre: 5,
       abrirBolsa: () => globalThis.regiaoExp?.abrir?.('reliquias', 0, 'torres'),
@@ -397,10 +397,11 @@ export function tratarCliqueTorreEstrelas(d, { save, salvar, mostrarToast, rende
           xpParticipantes,
           podeProxima: Boolean(res.venceu && andarNum < TORRE_ESTRELAS_CFG.andares && tentativasRestantesTorreEstrelas(save, tier) > 0),
           rotuloProxima: `Andar ${andarNum + 1} →`,
-          onProxima: () => tratarCliqueTorreEstrelas({ tesLutar: `${tier}:${andarNum + 1}` }, { save, salvar, mostrarToast, render, tela, batalhaBloqueando, aliadosDoSave, st }),
+          onProxima: () => tratarCliqueTorreEstrelas({ tesLutar: `${tier}:${andarNum + 1}` }, { save, salvar, mostrarToast, render, tela, batalhaBloqueando, aliadosDoSave, st, onVoltarResultado }),
           podeRepetir: tentativasRestantesTorreEstrelas(save, tier) > 0,
-          onRepetir: () => tratarCliqueTorreEstrelas({ tesLutar: `${tier}:${andarNum}` }, { save, salvar, mostrarToast, render, tela, batalhaBloqueando, aliadosDoSave, st }),
+          onRepetir: () => tratarCliqueTorreEstrelas({ tesLutar: `${tier}:${andarNum}` }, { save, salvar, mostrarToast, render, tela, batalhaBloqueando, aliadosDoSave, st, onVoltarResultado }),
           rotuloVoltar: '⭐ Voltar à Torre de Estrelas',
+          onVoltar: onVoltarResultado,
         });
       },
     });
