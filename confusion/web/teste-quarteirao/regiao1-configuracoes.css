@@ -83,3 +83,6 @@
 /* A cópia manual deve caber inteira, inclusive na grade compacta. */
 #modal-config #cfg-save-manual { grid-column:1 / -1; min-width:0; }
 #modal-config #cfg-save-json { display:block; box-sizing:border-box; width:100%; resize:vertical; }
+
+/* Opções do HUD antigo não têm efeito no Refúgio nem nos menus atuais. */
+body.cw-campanha-legada-desativada #modal-config [data-cfg-legado] { display:none; }

@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { focarRetornoResultadoCalabouco } from './regiao1-calaboucos-ui.js';
+import { focarRetornoResultadoCalabouco, tratarCliqueCalaboucos } from './regiao1-calaboucos-ui.js';
+import { criarEstadoInicial } from './regiao1-estado.js';
+import { calaboucosDe } from './regiao1-calaboucos-regras.js';
 
 test('ao voltar do resultado, o foco segue o andar realmente selecionado no painel ativo', (t) => {
   const doc = globalThis.document;
@@ -27,4 +29,25 @@ test('ao voltar do resultado, o foco segue o andar realmente selecionado no pain
   destino = '';
   focarRetornoResultadoCalabouco();
   assert.equal(destino, '');
+});
+
+test('só uma luta realmente iniciada sincroniza o andar selecionado para voltar após fugir', () => {
+  const save = criarEstadoInicial();
+  calaboucosDe(save).maiorNivel['forja-rubra'] = 1;
+  const st = { calId: 'forja-rubra', nivel: 2 };
+  const renders = [];
+  let luta = null;
+  const ctx = {
+    save, st, salvar() {}, mostrarToast() {}, render: () => renders.push(st.nivel),
+    aliadosDoSave: () => [], tela: { abrir: (config) => { luta = config; } },
+  };
+  assert.equal(tratarCliqueCalaboucos({ calLutar: 'forja-rubra:3' }, ctx), true);
+  assert.equal(st.nivel, 2);
+  assert.equal(luta, null);
+
+  assert.equal(tratarCliqueCalaboucos({ calLutar: 'forja-rubra:1' }, ctx), 'iniciou');
+  assert.match(luta.titulo, /Nv\.1$/);
+  assert.equal(st.nivel, 1);
+  luta.onFim(false, null, false, { motivoFim: 'fuga' });
+  assert.deepEqual(renders, [2, 1, 1]);
 });

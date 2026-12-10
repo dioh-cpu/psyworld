@@ -259,7 +259,7 @@ export function renderizarPainelMissoes(save, aba, { capParalela = 1, st = {} } 
 
   const detalheHtml = sel ? `<article class="mis-par-detalhe" aria-labelledby="mis-par-titulo">
     <div class="mis-selo" data-estado="${statusDe(sel)}">${rotuloDe(sel)}</div>
-    <h4 id="mis-par-titulo">${esc(sel.titulo)}</h4>
+    <h4 id="mis-par-titulo" data-mis-par-titulo="${esc(sel.id)}" tabindex="-1">${esc(sel.titulo)}</h4>
     <progress aria-label="Etapas concluídas" value="${sel.concluida || sel.premioPronto ? (sel.etapas?.length || 1) : sel.etapaIdx || 0}" max="${sel.etapas?.length || 1}"></progress>
     ${sel.npc ? `<div class="sub" style="margin-bottom:4px">NPC: <b>${esc(sel.npc)}</b></div>` : ''}
     <div style="font-size:12px;margin-bottom:6px">${sel.concluida
@@ -330,6 +330,15 @@ function proximaBatalhaParalela(save, anterior, etapaAnterior) {
 function refocarSeletorMissoes(atributo, valor) {
   const botoes = globalThis.document?.querySelectorAll(`#modal-exp [${atributo}]`) || [];
   [...botoes].find(botao => botao.getAttribute(atributo) === String(valor))?.focus({ preventScroll: true });
+}
+
+function refocarAposResgateSecundaria(id, filtro) {
+  const painel = globalThis.document?.querySelector('#modal-exp');
+  const titulo = painel?.querySelector('#mis-par-titulo');
+  const destino = titulo?.dataset.misParTitulo === id ? titulo
+    : [...(painel?.querySelectorAll('[data-mis-filtro]') || [])].find(botao => botao.dataset.misFiltro === filtro);
+  destino?.scrollIntoView({ block: 'nearest' });
+  destino?.focus({ preventScroll: true });
 }
 
 export function tratarCliqueMissoes(d, contexto) {
@@ -452,6 +461,7 @@ export function tratarCliqueMissoes(d, contexto) {
     ].filter(Boolean);
     mostrarToast([recebido, ...extras].join(' · '), extras.length ? 5000 : undefined);
     render();
+    refocarAposResgateSecundaria(d.misParResgatar, st.filtro || 'todas');
     return true;
   }
   if (d.misParLutar) {

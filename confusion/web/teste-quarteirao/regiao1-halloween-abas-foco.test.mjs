@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { renderizarAbaHalloweenComFoco } from './regiao1-halloween.js';
+import { renderizarAbaHalloweenComFoco, rotuloCompraLojaHalloween } from './regiao1-halloween.js';
 
 test('trocar seção de Halloween mantém foco no botão recriado, mas não o captura de outro controle', () => {
   const ownerDocument = { activeElement: null };
@@ -118,4 +118,16 @@ test('Sazonal aberto pela Invocação mantém ciclo de Tab só enquanto estiver 
     tecla({ key:'Tab', shiftKey, preventDefault: () => efeitos.push('prevenir') }, retorno, modal, doc);
     assert.deepEqual(efeitos, esperado);
   }
+});
+
+test('controle da Loja de Halloween anuncia bloqueio em vez de oferecer compra indisponível', () => {
+  const item = { nome: 'Ovo do evento', custo: 400, moeda: 'doces', saldo: 500 };
+  const nome = dados => rotuloCompraLojaHalloween({ ...item, ...dados });
+  assert.equal(nome({ jaTem: true }), 'Já adquirido: Ovo do evento');
+  assert.equal(nome({ limiteConta: true, saldo: 0 }), 'Limite da conta atingido: Ovo do evento');
+  assert.equal(nome({ limiteDiario: true }), 'Limite diário atingido: Ovo do evento');
+  assert.equal(nome({ saldo: 399 }), 'Saldo insuficiente para Ovo do evento: custa 400 doces');
+  assert.match(nome({ semEstoque: true }), /^Ovo do evento: /);
+  assert.equal(nome({ confirmando: true }), 'Confirmar compra de Ovo do evento por 400 doces');
+  assert.equal(nome({ saldo: 400 }), 'Comprar Ovo do evento por 400 doces');
 });
