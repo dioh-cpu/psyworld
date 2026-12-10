@@ -376,6 +376,16 @@ function renderNavegacaoTorres(render, chave, valor, manterFaixa = false) {
     ? raiz.querySelector('.torre-filtro-painel > summary')
     : Array.from(raiz.querySelectorAll('button')).find((b) => b.dataset[chave] === valor && b.getAttribute('aria-pressed') === 'true');
   alvo?.focus({ preventScroll: true });
+  // O salto redesenha retratos e paginação. Reposicione só a rolagem
+  // vertical do painel se o botão que recebeu foco ficou cortado.
+  if (alvo && (chave === 'torAndarEl' || chave === 'torAndarUn')) {
+    const corpo = raiz.querySelector('#exp-corpo');
+    if (!corpo) return;
+    const area = corpo.getBoundingClientRect();
+    const botao = alvo.getBoundingClientRect();
+    if (botao.top < area.top) corpo.scrollTop += botao.top - area.top - 4;
+    else if (botao.bottom > area.bottom) corpo.scrollTop += botao.bottom - area.bottom + 4;
+  }
 }
 
 export function destinoFocoAposTreinoTorre(painel, idAndar) {

@@ -314,3 +314,33 @@ test('Elementais explicam o pré-requisito do andar, sem confundir outros bloque
   assert.doesNotMatch(repeticaoSemTicket, /tor-el-motivo-luta/);
   assert.doesNotMatch(renderNo(2), /tor-el-motivo-luta/);
 });
+
+test('salto nas Elementais e Únicas mantém o andar focado visível sem mexer na faixa horizontal', () => {
+  const anterior = globalThis.document;
+  try {
+    for (const chave of ['torAndarEl', 'torAndarUn']) {
+      for (const [top, bottom, deslocamento] of [[15, 55, -89], [130, 170, 0], [215, 255, 19]]) {
+        const faixa = { scrollLeft: 72 };
+        const corpo = { scrollTop: 100, getBoundingClientRect: () => ({ top: 100, bottom: 240 }) };
+        let focou = false;
+        const novo = {
+          dataset: { [chave]: '11' }, getAttribute: () => 'true',
+          getBoundingClientRect: () => ({ top, bottom }),
+          focus: ({ preventScroll }) => { focou = preventScroll; },
+        };
+        const raiz = {
+          querySelector: (s) => s === '#exp-corpo' ? corpo : faixa,
+          querySelectorAll: () => [novo],
+        };
+        globalThis.document = { activeElement: { dataset: { [chave]: '11' } }, querySelector: () => raiz };
+        tratarCliqueTorres({ [chave]: '11' }, { save: saveComCapitulos(4, 10), st: {}, render() { faixa.scrollLeft = 0; } });
+        assert.equal(focou, true);
+        assert.equal(corpo.scrollTop, 100 + deslocamento);
+        assert.equal(faixa.scrollLeft, 72);
+      }
+    }
+  } finally {
+    if (anterior === undefined) delete globalThis.document;
+    else globalThis.document = anterior;
+  }
+});

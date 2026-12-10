@@ -3,6 +3,7 @@ export function instalarArrasteFormacao(modal, { soltar }) {
   let arraste = null;
   let bloquearClique = false;
   let limparBloqueio;
+  const escapeNoArraste = () => Boolean(arraste?.fantasma || arraste?.cancelado);
   const zona = (e) => {
     const ponto = document.elementFromPoint(e.clientX, e.clientY);
     if (!ponto || !modal.contains(ponto)) return null;
@@ -62,7 +63,7 @@ export function instalarArrasteFormacao(modal, { soltar }) {
     if (arraste?.id === e.pointerId) limpar();
   });
   document.addEventListener('keydown', (e) => {
-    if (e.key !== 'Escape' || (!arraste?.fantasma && !arraste?.cancelado)) return;
+    if (e.key !== 'Escape' || !escapeNoArraste()) return;
     e.preventDefault();
     e.stopPropagation();
     arraste.fantasma?.remove();
@@ -77,4 +78,5 @@ export function instalarArrasteFormacao(modal, { soltar }) {
     e.preventDefault();
     e.stopImmediatePropagation();
   }, true);
+  return escapeNoArraste;
 }

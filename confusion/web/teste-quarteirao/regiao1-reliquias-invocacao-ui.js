@@ -74,6 +74,10 @@ export function abrirInvocacoesReliquias({ save, salvar, mostrarToast, render, s
       aoRevelar: () => dlg.querySelector('.cal-dg-revelacao')?.scrollIntoView({ block: 'nearest' }),
     });
   });
+  // Deixa o navegador fechar só este diálogo, sem fechar a Bolsa por trás.
+  dlg.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') event.stopPropagation();
+  });
   dlg.addEventListener('close', () => {
     dlg.remove();
     (origem?.isConnected ? origem : document.querySelector('#modal-exp [data-rel-invocar-abrir]'))?.focus({ preventScroll: true });

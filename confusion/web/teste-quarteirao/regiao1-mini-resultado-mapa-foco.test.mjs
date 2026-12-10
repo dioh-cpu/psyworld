@@ -8,3 +8,14 @@ test('Voltar do resultado refoca a fase selecionada sem interromper o tutorial',
   assert.match(evento, /pararRepeticao\(\);\s*if \(!abrirPendenciaTutorial\(\{ atalhoEquipe:true \}\)\) \{\s*renderMapa\(\);/);
   assert.match(evento, /if \(!mostrarLicaoDomadorMini\(getSave\(\), salvar\) && modal.classList.contains\('aberto'\)\) \{\s*body.querySelector\('\[data-cm-fase\]\[aria-pressed="true"\]'\)\?\.focus\(\)/);
 });
+
+test('Equipe aberta pelo resultado recebe foco e devolve para a fase que ficou no mapa', () => {
+  const mini = readFileSync(new URL('./regiao1-campanha-mini.js', import.meta.url), 'utf8');
+  const equipe = mini.slice(mini.indexOf('      onEquipeMini: !pendencia'), mini.indexOf('      podeProxima: !res.primeiraDerrota'));
+  assert.match(equipe, /pararRepeticao\(\);\s*window\.regiaoExp\?\.abrir\('equipe', 0, 'campanhaMini'\);/);
+  assert.match(equipe, /if \(equipe && modal\.inert && modal\.classList\.contains\('aberto'\)\)/);
+  assert.match(equipe, /focoEquipeResultadoMini = true;\s*equipe\.querySelector\('#exp-fechar'\)\?\.focus/);
+  const retorno = mini.slice(mini.indexOf('  function suspenderParaEquipe('));
+  assert.match(retorno, /focoEquipeResultadoMini \? \(body\.querySelector\('\[data-cm-fase\]\[aria-pressed="true"\]'\) \|\| voltarBtn\)/);
+  assert.match(retorno, /if \(!ativo\) \{[^}]*focoEquipeResultadoMini = false;/);
+});

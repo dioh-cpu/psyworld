@@ -134,7 +134,8 @@ export function abrirVisitaFazenda({ membros, postos }, origem) {
     });
     observador.observe(modalMochila,{attributes:true,attributeFilter:['class']});
   }
-  dialog.append(cena,cab,detalhes);
+  // O botão com foco inicial vem antes dos postos na ordem de Tab.
+  dialog.append(cab,cena,detalhes);
   document.body.append(dialog);
   try { dialog.showModal(); } catch { fechar(); return; }
   sincronizar();
