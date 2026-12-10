@@ -121,6 +121,15 @@ function selecionarTorreElemental(save, st, anterior, proxima) {
   st.andarEl = Math.min(proxima.totalAndares, maior + 1);
 }
 
+export function selecionarTorreDaEssencia(save, st, parEssencia) {
+  const proxima = TORRES_ELEMENTAIS_CATALOGO.find(torre => torre.parEssencia === parEssencia);
+  if (!proxima) return false;
+  const anterior = torreElementalSelecionada(st, torresNoFiltro(st.elementoFiltro));
+  if (!proxima.elementos.includes(st.elementoFiltro)) st.elementoFiltro = 'todos';
+  selecionarTorreElemental(save, st, anterior, proxima);
+  return true;
+}
+
 export function renderizarPainelTorres(save, aba, st, { agora = new Date() } = {}) {
   instalarCssTorres();
   if (aba === 2) return renderTorreEstrelas(save, st);
@@ -368,6 +377,15 @@ function renderNavegacaoTorres(render, chave, valor, manterFaixa = false) {
   alvo?.focus({ preventScroll: true });
 }
 
+export function destinoFocoAposTreinoTorre(painel, idAndar) {
+  const [, andar] = idAndar.split(':');
+  return Array.from(painel.querySelectorAll('button[data-tor-treino]:enabled'))
+    .find(botao => botao.dataset.torTreino === idAndar)
+    ?? Array.from(painel.querySelectorAll('button[data-tor-andar-el][aria-pressed="true"]:enabled'))
+      .find(botao => botao.dataset.torAndarEl === andar)
+    ?? painel.querySelector('#exp-abas [data-aba="0"][aria-selected="true"], #exp-fechar:not([hidden])');
+}
+
 export function focarRetornoResultadoTorre(aba, lutar, andar) {
   const painel = globalThis.document?.querySelector('#modal-exp.aberto[data-tela="torres"]');
   const tab = painel?.querySelector(`#exp-abas [data-aba="${aba}"][aria-selected="true"]`);
@@ -461,6 +479,8 @@ export function tratarCliqueTorres(d, { save, salvar, mostrarToast, render, tela
       salvar();
       mostrarToast(`💠 Treino concluído! ${textoEssencia(r.premios.essencia)} (${r.usosRestantes} restantes hoje).`);
       render();
+      const painel = globalThis.document?.querySelector('#modal-exp.aberto[data-tela="torres"]');
+      if (painel) destinoFocoAposTreinoTorre(painel, d.torTreino)?.focus();
     } else mostrarToast(r.motivo || 'Treino indisponível.');
     return true;
   }

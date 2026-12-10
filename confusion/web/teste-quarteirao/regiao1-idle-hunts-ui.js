@@ -80,6 +80,35 @@ const CSS_IDLE_HUNTS = `
 }
 `;
 
+export function focarRetornoResultadoHunt(modal, id, inicio, documento = globalThis.document) {
+  if (!modal?.classList.contains('aberto') || !modal.getClientRects().length) return;
+  if (documento?.querySelector('dialog[open], #res-batalha-overlay')) return;
+  const config = documento?.querySelector('#modal-config.aberto');
+  if (config?.getClientRects().length && Number(config.style.zIndex) >= Number(modal.style.zIndex)) return;
+  const acoes = [...modal.querySelectorAll('[data-ih-iniciar]:enabled')]
+    .filter(botao => botao.dataset.ihIniciar === id && botao.getClientRects().length);
+  const filtro = modal.querySelector('[data-ih-el][aria-pressed="true"]');
+  const capitulo = modal.querySelector('[data-ih-cap][aria-pressed="true"]');
+  const alvo = acoes.find(botao => Number(botao.dataset.ihOnda) === inicio) ?? acoes[0] ?? filtro ?? capitulo;
+  if (!alvo) return;
+  alvo.focus();
+  // A única caçada disponível pode ser a última ação da janela. Nesse caso
+  // dê continuidade ao teclado no filtro, em vez de sair para o jogo atrás.
+  const aoTab = evento => {
+    if (evento.key !== 'Tab' || evento.shiftKey || evento.altKey || evento.metaKey || evento.ctrlKey) return;
+    const seguintes = [...modal.querySelectorAll('button:enabled, summary, [tabindex="0"]')]
+      .some(botao => botao.tabIndex >= 0 && botao.getClientRects().length &&
+        (alvo.compareDocumentPosition(botao) & Node.DOCUMENT_POSITION_FOLLOWING));
+    const proximo = modal.querySelector('[data-ih-el][aria-pressed="true"]') ?? modal.querySelector('[data-ih-cap][aria-pressed="true"]');
+    if (!seguintes && proximo && proximo !== alvo) {
+      evento.preventDefault();
+      proximo.focus();
+    }
+  };
+  alvo.addEventListener('keydown', aoTab);
+  alvo.addEventListener('blur', () => alvo.removeEventListener('keydown', aoTab), { once: true });
+}
+
 export function registrarAbateParaDiariaHunt(save, momento, agora = Date.now()) {
   const dia = ms => Math.floor(ms / 86400000);
   if (dia(momento) !== dia(agora)) return false;
@@ -391,7 +420,10 @@ export function iniciarIdleHunts({
           podeRepetir: true,
           onRepetir: () => iniciarHunt(hunt.id, s.inicio),
           rotuloVoltar: '← Hunts',
-          onVoltar: () => abrir(hunt.capitulo, hunt.elemento),
+          onVoltar: () => {
+            abrir(hunt.capitulo, hunt.elemento);
+            focarRetornoResultadoHunt(modal, hunt.id, s.inicio);
+          },
         });
       },
     });

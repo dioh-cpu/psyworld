@@ -238,7 +238,8 @@ test('retorno das Torres distingue o atalho do Refúgio da Ficha e só foca o at
   const fonte = readFileSync(new URL('./regiao1-expansao.js', import.meta.url), 'utf8');
   const inicio = fonte.indexOf('        const veioDasEssencias =');
   const fim = fonte.indexOf("        if (dest === 'reliquias')", inicio);
-  const abrir = new Function('dest', 'painel', 'aba', 'fichaUid', 't', 'historicoExp', fonte.slice(inicio, fim));
+  const abrir = new Function('dest', 'painel', 'aba', 'fichaUid', 't', 'historicoExp',
+    'save', 'torresUi', 'consultarEvolucaoForma', 'selecionarTorreDaEssencia', fonte.slice(inicio, fim));
   const entradas = [
     ['torres', 'descanso', '.ref-lado', { voltarTorresRefugio: true }],
     ['torres', 'equipe', '#ficha-onirico', { voltarFonteEssencias: true }],
@@ -248,7 +249,12 @@ test('retorno das Torres distingue o atalho do Refúgio da Ficha e só foca o at
   for (const [dest, painel, ancestral, retorno] of entradas) {
     const historico = [];
     const fichaUid = painel === 'equipe' ? 'abc' : null;
-    abrir(dest, painel, 0, fichaUid, { closest: (seletor) => seletor === ancestral }, historico);
+    const membro = { uid: 'abc' }, partida = { idle: { equipe: [membro] } }, torresUi = {};
+    const chamadas = [];
+    abrir(dest, painel, 0, fichaUid, { closest: (seletor) => seletor === ancestral }, historico,
+      () => partida, torresUi, (s, o) => { assert.equal(s, partida); assert.equal(o, membro); return { parEssencia: 'verde' }; },
+      (s, st, par) => { assert.equal(s, partida); assert.equal(st, torresUi); chamadas.push(par); });
+    assert.deepEqual(chamadas, retorno?.voltarFonteEssencias ? ['verde'] : []);
     assert.deepEqual(historico, retorno ? [{ painel, aba: 0, fichaUid, ...retorno }] : []);
   }
 

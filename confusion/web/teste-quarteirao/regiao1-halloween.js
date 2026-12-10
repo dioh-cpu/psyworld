@@ -21,6 +21,12 @@ const AVISO_TORRE_HALLOWEEN = 'Conclua o capítulo 8 da Campanha Mini para liber
 
 
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+export function renderizarAbaHalloweenComFoco(modal, origem, indice, render) {
+  const focado = origem === origem.ownerDocument.activeElement;
+  render(true);
+  if (focado) modal.querySelector(`#hw-abas [data-aba="${indice}"]`)?.focus({ preventScroll: true });
+}
+
 const FORMA = ['base', 'segunda', 'final'];
 const COR = { 1: '#9ca3af', 2: '#60a5fa', 3: '#c084fc', 4: '#fbbf24', 5: '#f43f5e', 6: '#e9d5ff' };
 const fmtBonus = (b) => `vida +${Math.round((b.hp || 0) * 100)}%, ataque +${Math.round((b.atk || 0) * 100)}%, defesa +${Math.round((b.def || 0) * 100)}%`;
@@ -221,6 +227,7 @@ export function iniciarHalloween({ getSave, salvar, mostrarToast, abrirModal, fe
     // Ordem real do elenco da edição com Abyssar (T5) centralizado
     const ordemHW = ['abobrisco', 'velalume', 'abyssar', 'mortalio', 'vitrarco'];
     const elencoHW = ordemHW.map((sl) => LINHAGENS_HW.find((l) => l.slug === sl)).filter(Boolean);
+    const chances = verChancesHW ? `<h4>Chances e regras</h4><table><tr><th>Tier</th>${[1, 2, 3, 4, 5, 6].map((t) => `<th>T${t}</th>`).join('')}</tr><tr><td>Normal</td>${[1, 2, 3, 4, 5, 6].map((t) => `<td>${(BANNER_HW.chances[t] * 100).toFixed(0)}%</td>`).join('')}</tr><tr><td>A cada 10</td><td>–</td><td>–</td><td>${BANNER_HW.garantia10[3] * 100}%</td><td>${BANNER_HW.garantia10[4] * 100}%</td><td>–</td><td>–</td></tr><tr><td>A cada 50</td><td colspan="3"></td><td>100%</td><td></td><td></td></tr><tr><td>Na ${BANNER_HW.garantiaT5}ª sem T5</td><td colspan="4"></td><td>100%</td><td></td></tr></table><p class="mut" style="margin-top:4px">A garantia de T5 tem prioridade sobre as demais. As garantias usam a contagem desde o último T5; tickets e contador ficam guardados se a edição voltar. T6 só sai no roll normal (1%), sem garantia própria.</p>` : '';
     let s = `<div class="hw-hero">
       <div class="hw-topo">
         <div class="hw-pills">
@@ -262,16 +269,16 @@ export function iniciarHalloween({ getSave, salvar, mostrarToast, abrirModal, fe
               <button class="btn-sec" data-inv="1" ${h.tickets >= 1 ? '' : 'disabled'}>Invocar ×1</button>
               <button class="btn-pri" data-inv="10" ${h.tickets >= 10 ? '' : 'disabled'}>Invocar ×10</button>
               <button type="button" class="btn-sec" data-hw-comprar-ticket="1">Comprar tickets</button>
-              <button type="button" class="btn-sec" data-hw-chances="1" aria-pressed="${verChancesHW}">${verChancesHW ? 'Ocultar chances' : 'Chances'}</button>
+              <button type="button" class="btn-sec" data-hw-chances="1" aria-controls="hw-chances-painel" aria-pressed="${verChancesHW}">${verChancesHW ? 'Ocultar chances' : 'Chances'}</button>
             </div>
           </div>
+          <div class="bl" id="hw-chances-painel"${verChancesHW ? '' : ' hidden'}>${chances}</div>
         </div>
       </div>
     </div>`;
     if (ultimos.some(ehBrilhanteRevelado)) garantirEstiloMolduraShiny();
     if (ultimos.length) s += `<div class="bl"><h4>Resultado (${ultimos.length})</h4><div class="res">${ultimos.map((r) => { const lin = LINHAGENS_HW.find((l) => l.especie === r.especie); const nome = formaExibidaDoIndividuo(r)?.nome || r.especie; const sp = lin ? lin.arte[formaDoTier(r.tier)] : ''; const cls = infoClasse(lin?.classe || r.especie); return `<div class="res-card" style="color:${COR[r.tier]}"><div class="res-mold ${r.tier >= 5 ? 'm5' : ''}"${ehBrilhanteRevelado(r) ? ' data-cw-moldura-shiny' : ''} style="--cor-m:${COR[r.tier]}">${sp ? `<img class="sp" src="../../../${sp}" alt="${esc(r.especie)}">` : ''}<img class="ov" src="../../../assets/confusion/interface/banner/moldura-${r.tier}.png" alt="" onerror="this.style.display='none'"></div><b>#${r.pos} ${esc(nome)}${ehBrilhanteRevelado(r) ? ' · Shiny' : ''}</b><br>T${r.tier} · ${r.estrelas || 1}★ · ${esc(cls.nome)}${r.garantia ? `<br>gar.${r.garantia}` : ''}</div>`; }).join('')}</div></div>`;
     s += `<div class="bl"><h4>Oníricos exclusivos da edição</h4><div class="grade">${LINHAGENS_HW.map((l) => { const cls = infoClasse(l.classe || l.especie); return `<div class="lin">${ph(l, 0)}<b style="color:${COR[l.tier]}">T${l.tier} · ${esc(l.especie)}</b><br><span class="mut">${cls.icone} ${esc(cls.nome)} · ${esc(l.elemento)}</span><p>${esc(l.resumo)}</p>${(KITS[l.especie] || []).map((k) => `<div>${k.icone} ${esc(k.nome)} <span class="mut">⟳${k.cd}</span></div>`).join('')}</div>`; }).join('')}</div></div>`;
-    s += verChancesHW ? `<div class="bl"><h4>Chances e regras</h4><table><tr><th>Tier</th>${[1, 2, 3, 4, 5, 6].map((t) => `<th>T${t}</th>`).join('')}</tr><tr><td>Normal</td>${[1, 2, 3, 4, 5, 6].map((t) => `<td>${(BANNER_HW.chances[t] * 100).toFixed(0)}%</td>`).join('')}</tr><tr><td>A cada 10</td><td>–</td><td>–</td><td>${BANNER_HW.garantia10[3] * 100}%</td><td>${BANNER_HW.garantia10[4] * 100}%</td><td>–</td><td>–</td></tr><tr><td>A cada 50</td><td colspan="3"></td><td>100%</td><td></td><td></td></tr><tr><td>Na ${BANNER_HW.garantiaT5}ª sem T5</td><td colspan="4"></td><td>100%</td><td></td></tr></table><p class="mut" style="margin-top:4px">A garantia de T5 tem prioridade sobre as demais. As garantias usam a contagem desde o último T5; tickets e contador ficam guardados se a edição voltar. T6 só sai no roll normal (1%), sem garantia própria.</p></div>` : '';
     return s;
   }
   function abaColecao() {
@@ -434,10 +441,23 @@ export function iniciarHalloween({ getSave, salvar, mostrarToast, abrirModal, fe
       if (d.hwCapa) verCapaHW = !verCapaHW;
       else verChancesHW = !verChancesHW;
       render();
-      if (focado) modal.querySelector(d.hwCapa ? '[data-hw-capa]' : '[data-hw-chances]')?.focus({ preventScroll: true });
+      const controle = modal.querySelector(d.hwCapa ? '[data-hw-capa]' : '[data-hw-chances]');
+      if (focado) controle?.focus({ preventScroll: true });
+      if (!d.hwCapa) {
+        const revelar = verChancesHW ? modal.querySelector('#hw-chances-painel table') : controle;
+        revelar?.scrollIntoView({ block: 'nearest' });
+      }
       return;
     }
-    if (d.aba !== undefined) { const i = Number(d.aba); if (Number.isInteger(i) && i >= 0 && i < ABAS.length) { aba = i; confirmar = null; render(true); } return; }
+    if (d.aba !== undefined) {
+      const i = Number(d.aba);
+      if (Number.isInteger(i) && i >= 0 && i < ABAS.length) {
+        aba = i;
+        confirmar = null;
+        renderizarAbaHalloweenComFoco(modal, t, i, render);
+      }
+      return;
+    }
     if (d.cancelar) { confirmar = null; render(); return; }
     if (d.inv) {
       const r = H.invocarHW(save(), Number(d.inv));

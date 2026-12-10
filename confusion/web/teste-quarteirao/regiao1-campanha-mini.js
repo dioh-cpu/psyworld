@@ -1227,7 +1227,20 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
         }
         const antesXp = capturarXpDaBatalha(save, aliados);
         const res = concluirFaseCampanhaMini(save, fase.id, resumoFinal, { batalhaId: ini.batalhaId, previa });
-        if (res.fugiu) { pararRepeticao(); atualizarHud?.(); renderMapa(); return; }
+        if (res.fugiu) {
+          pararRepeticao();
+          atualizarHud?.();
+          renderMapa();
+          if (modal.classList.contains('aberto') && !document.querySelector('dialog[open], #res-batalha-overlay')) {
+            // O Refúgio permanece aberto abaixo da Mini. Só bloqueie o foco
+            // se houver outro modal visível na frente do mapa.
+            const zMapa = Number(getComputedStyle(modal).zIndex) || 0;
+            const modalNaFrente = [...document.querySelectorAll('.modal-bg.aberto:not(#modal-campanha-mini)')]
+              .some((el) => el.getClientRects().length && (Number(getComputedStyle(el).zIndex) || 0) >= zMapa);
+            if (!modalNaFrente) body.querySelector(`[data-cm-lutar="${CSS.escape(fase.id)}"]:enabled`)?.focus({ preventScroll: true });
+          }
+          return;
+        }
         if (res.jaPago) {
           pararRepeticao();
           atualizarHud?.();

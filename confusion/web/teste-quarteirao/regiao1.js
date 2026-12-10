@@ -2110,6 +2110,8 @@ window.addEventListener('pointerup', () => { arrastandoClique = false; });
 const teclas = new Set();
 window.addEventListener('keydown', (e) => {
   if (!e.defaultPrevented && e.key === 'Tab' && pilhaModais.at(-1) === 'modal-config') {
+    // Um resultado (como o de uma caçada) pode estar acima de Configurações.
+    if (document.getElementById('res-batalha-overlay')?.getClientRects().length) return;
     const mod = document.getElementById('modal-config');
     const controles = [...mod.querySelectorAll('button, input, select, textarea')]
       .filter((controle) => !controle.disabled && controle.tabIndex >= 0 && controle.getClientRects().length);
