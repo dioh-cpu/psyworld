@@ -385,6 +385,16 @@ body.cw-mini-arena-aberta #modal-exp:has([data-refugio="1"]){display:none!import
  #modal-campanha-mini .cm-painel-objetivo .cm-acoes .cm-btn{min-height:35px;padding:2px 4px;font-size:9px}
  #modal-campanha-mini .cm-painel-dock button{font-size:10px;padding-inline:4px}
 }
+/* No celular baixo, um aviso de time pode consumir toda a altura flexível
+   da prévia. Nessa situação só a coluna da fase rola, preservando Lutar. */
+@media(orientation:landscape) and (max-height:350px){
+ #modal-campanha-mini .cm-painel-aprovado .cm-ficha:has(> :is(#cm-aviso-composicao,[data-cm-alerta-sobrevivencia])){
+  overflow-y:auto;overscroll-behavior:contain
+ }
+ #modal-campanha-mini .cm-painel-aprovado .cm-ficha:has(> :is(#cm-aviso-composicao,[data-cm-alerta-sobrevivencia])) > .cm-ficha-scroll{
+  flex:none;overflow:visible
+ }
+}
 @media(orientation:portrait) and (max-width:660px){
  #modal-campanha-mini .cm-painel-aprovado{grid-template-columns:1fr;grid-template-rows:auto auto auto;flex:none;overflow:visible}
  #modal-campanha-mini .cm-rail-cap>div{display:flex;overflow:auto}
@@ -1324,10 +1334,12 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
       const st = statusCapitulo(getSave(), num);
       if (!st?.desbloqueado) { mostrarToast?.(`Vença o Capítulo ${num - 1} para desbloquear.`); return; }
       if (visao === 'mapa' && capAtual === num) return;
+      const focoVeioDoCapitulo = document.activeElement === t;
       capAtual = num;
       faseSelId = proximaFaseDoMapa(st);
       visao = 'mapa';
       renderMapa();
+      if (focoVeioDoCapitulo) body.querySelector('[data-cm-fase][aria-pressed="true"]')?.focus({ preventScroll: true });
       return;
     }
     if (t.dataset.cmFase) {

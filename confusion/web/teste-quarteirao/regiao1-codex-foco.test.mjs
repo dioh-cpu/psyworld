@@ -14,7 +14,7 @@ test('Códex foca o fechamento na entrada e devolve foco à origem ainda visíve
     focus() { focado = nome; },
   });
   const fechar = alvo('Fechar'), colecao = alvo('Coleção renovada'), outraOrigem = alvo('Outro menu');
-  const modal = { classList: { contains: () => aberto }, querySelector: () => fechar };
+  const modal = { classList: { contains: () => aberto }, querySelector: () => fechar, addEventListener() {} };
   const doc = { activeElement: outraOrigem, querySelector: () => colecao };
   const abrirCodex = configurar(() => modal, doc, class {
     constructor(cb) { observar = cb; }

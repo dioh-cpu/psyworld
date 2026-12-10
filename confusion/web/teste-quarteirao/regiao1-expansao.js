@@ -1760,7 +1760,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
         <img src="${IMG(def.arte)}" alt="${esc(def.nome)}">
         <div>
           <h4>${esc(def.nome)} · Nv.${infoBoss?.nivel || 12} · ${esc(def.elemento)}</h4>
-          <p><span data-rev-status="${esc(bossId)}">${rotuloRevancheChefe(st)}</span> · <img class="exp-ico" src="${MV1('chefes/fragmento.png')}" alt="">Fragmentos: <b>${st.saldoFragmentos}/${st.custoCraft}</b></p>
+          <p><span data-rev-status="${esc(bossId)}" tabindex="-1">${rotuloRevancheChefe(st)}</span> · <img class="exp-ico" src="${MV1('chefes/fragmento.png')}" alt="">Fragmentos: <b>${st.saldoFragmentos}/${st.custoCraft}</b></p>
           <p class="mut">Vitória garante +${def.fragmentosGarantidos || 1} fragmento · Drops exclusivos: ${dropsTxt || 'nenhum'}</p>
           <div class="mv1-receita">
             <p class="mut" style="margin:0">${esc(prev.avisoRegra)}</p>
@@ -1786,6 +1786,8 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       ...(r.reforcos || []).map((rf) => [rf.especie, rf.nivel, rf.elemento, { forma: rf.forma, arte: rf.arteForma }]), // forma do catálogo
     ];
     const artes = { [r.chefe.nome]: r.chefe.arte };
+    const topoChefes = $('#exp-corpo').scrollTop;
+    const saveDaRevanche = save();
     fecharModal('modal-exp');
     tela.abrir({
       titulo: `Revanche · ${r.chefe.nome}`,
@@ -1812,6 +1814,15 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
           mostrarToast('Derrota na revanche. Recarga de 10 min iniciada.', 3000);
         }
         render();
+        if (save() === saveDaRevanche && painel === 'cacadas' && aba === 2 && modal.classList.contains('aberto')) {
+          $('#exp-corpo').scrollTop = topoChefes;
+          if (refugioEmPrimeiroPlano() && !document.querySelector('dialog[open], #res-batalha-overlay')) {
+            // Revanche fica indisponível durante a recarga: foque o estado desse chefe.
+            const estadoChefe = modal.querySelector(`[data-rev-status="${bossId}"]`);
+            estadoChefe?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+            estadoChefe?.focus({ preventScroll: true });
+          }
+        }
       },
     });
   }
@@ -2779,7 +2790,27 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     }
     if (d.invCapa !== undefined) { verCapaInv = !verCapaInv; renderComFocoBanner(t, '[data-inv-capa]'); return; }
     if (d.invChancesSemanal !== undefined) { verChancesSemanal = !verChancesSemanal; renderComFocoBanner(t, '[data-inv-chances-semanal]'); return; }
-    if (d.invChancesPermanente !== undefined) { verChancesPermanente = !verChancesPermanente; renderComFocoBanner(t, '[data-inv-chances-permanente]'); return; }
+    if (d.invChancesPermanente !== undefined) {
+      verChancesPermanente = !verChancesPermanente;
+      renderComFocoBanner(t, '[data-inv-chances-permanente]');
+      const controle = $('[data-inv-chances-permanente]');
+      if (verChancesPermanente) {
+        // No celular estreito, o elenco fica entre o botão e as chances.
+        // Revele o começo da lista sem tirar o foco do botão que a fecha.
+        const primeiraChance = $('.adv-chances li');
+        const corpo = $('#exp-corpo');
+        if (controle && primeiraChance && corpo) {
+          const b = controle.getBoundingClientRect(), c = primeiraChance.getBoundingClientRect();
+          const area = corpo.getBoundingClientRect(), margem = 8;
+          const topo = Math.max(0, area.top) + margem;
+          const base = Math.min(window.innerHeight, area.bottom) - margem;
+          const inicio = Math.min(b.top, c.top), fim = Math.max(b.bottom, c.bottom);
+          if (fim > base) corpo.scrollTop += Math.max(0, Math.min(fim - base, inicio - topo));
+          else if (inicio < topo) corpo.scrollTop -= Math.max(0, Math.min(topo - inicio, base - fim));
+        }
+      } else controle?.scrollIntoView({ block: 'nearest' });
+      return;
+    }
     if (d.descFicha) { if (painel) historicoExp.push({ painel, aba, fichaUid }); origemPainelExp = 'descanso'; painel = 'equipe'; aba = 0; fichaUid = d.descFicha; selEq = null; descPop = null; render(true); return; }
     if (d.descIr) {
       const dest = d.descIr;
@@ -2814,7 +2845,14 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
         window.regiao1?.idleUI?.abrirMochila?.('domador', { devolverFoco: () => modal.querySelector(seletor) });
         return;
       }
-      if (dest === 'passe') { window.regiao1?.idleUI?.abrirTemporada?.(); return; }
+      if (dest === 'passe') {
+        abrirModalPeloRefugio({
+          seletor: '#modal-temporada', focoInicial: '.passe-cabecalho .btn-fechar',
+          retorno: '.ref-dock[data-desc-ir="passe"]',
+          abrirDestino: () => window.regiao1?.idleUI?.abrirTemporada?.(),
+        });
+        return;
+      }
       if (dest === 'codex') {
         window.regiao1?.idleUI?.abrirCodex?.({
           devolverFoco: () => modal.querySelector('.ref-dock[data-desc-ir="codex"]'),

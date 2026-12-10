@@ -898,6 +898,27 @@ export function criarControladorIdleUI(ctx) {
 
   // ---- Codex Onírico ----
   const modalCodex = $('modal-codex');
+  modalCodex?.addEventListener('keydown', evento => {
+    if (evento.key !== 'Tab' || evento.defaultPrevented || evento.ctrlKey || evento.altKey || evento.metaKey ||
+        !modalCodex.classList.contains('aberto') || document.querySelector('dialog[open], #res-batalha-overlay')) return;
+    const camada = Number(modalCodex.style.zIndex);
+    if ([...document.querySelectorAll('.modal-bg.aberto')].some(
+      outro => outro !== modalCodex && Number(outro.style.zIndex) > camada
+    )) return;
+    const controles = [...modalCodex.querySelectorAll('button, a[href], input, select, textarea, summary, [tabindex]')]
+      .filter(el => {
+        if (el.tabIndex < 0 || el.matches(':disabled') || el.closest('[inert], [hidden], [aria-hidden="true"]') ||
+            !el.getClientRects().length || getComputedStyle(el).visibility !== 'visible') return false;
+        // Um select de Forma dentro de um details recolhido não recebe Tab.
+        for (let fechado = el.closest('details:not([open])'); fechado; fechado = fechado.parentElement?.closest('details:not([open])')) {
+          if (!fechado.querySelector(':scope > summary')?.contains(el)) return false;
+        }
+        return true;
+      });
+    if (!controles.length || document.activeElement !== (evento.shiftKey ? controles[0] : controles.at(-1))) return;
+    evento.preventDefault();
+    (evento.shiftKey ? controles.at(-1) : controles[0]).focus();
+  });
   let devolverFocoCodex = null;
   if (modalCodex && typeof MutationObserver === 'function') new MutationObserver(() => {
     if (modalCodex.classList.contains('aberto') || !devolverFocoCodex) return;
@@ -937,9 +958,14 @@ export function criarControladorIdleUI(ctx) {
     incubadora: ['btn-incubadora-ovos', 'mochila-incubadora'],
     fazenda: ['btn-mini-fazenda', 'mochila-mini-fazenda'],
   };
-  function selecionarAbaOvos(aba = 'ovos') {
+  function limparSelecaoOvoMochila() {
     selecaoOvoMochila = null;
-    $('mochila-ovos')?.querySelector('.mv1-slot.ativo')?.classList.remove('ativo');
+    const ativo = $('mochila-ovos')?.querySelector('.mv1-slot.ativo');
+    ativo?.classList.remove('ativo');
+    ativo?.setAttribute('aria-pressed', 'false');
+  }
+  function selecionarAbaOvos(aba = 'ovos') {
+    limparSelecaoOvoMochila();
     for (const [chave, [botao, painel]] of Object.entries(abasOvos)) {
       const selecionada = chave === aba;
       $(painel).hidden = !selecionada;
@@ -1007,7 +1033,7 @@ export function criarControladorIdleUI(ctx) {
 
   function selecionarCatMochila(cat, abaOvos = 'ovos') {
     mochilaCat = cat || 'domador';
-    if (mochilaCat !== 'ovos') selecaoOvoMochila = null;
+    if (mochilaCat !== 'ovos') limparSelecaoOvoMochila();
     if (mochilaCat === 'ovos') {
       selecionarAbaOvos(abaOvos);
       atualizarIncubadora({ redesenharOvos: false });
@@ -1374,7 +1400,9 @@ export function criarControladorIdleUI(ctx) {
     const ativo = ovosEl.querySelector('.mv1-slot.ativo');
     if (ativo !== btn) {
       ativo?.classList.remove('ativo');
+      ativo?.setAttribute('aria-pressed', 'false');
       btn.classList.add('ativo');
+      btn.setAttribute('aria-pressed', 'true');
     }
     selecaoOvoMochila = { save, ovo };
     mostrarDetalheMochila({
@@ -1497,7 +1525,7 @@ export function criarControladorIdleUI(ctx) {
             const nome = ovoDeCombate ? `Ovo Shiny de ${o.especie}` : o.nome || o.especie || 'Ovo Onírico';
             const origem = ovoDeCombate ? 'Onírico Shiny derrotado' : o.origem === 'reproducao' ? 'Reprodução' : o.origem;
             const desc = `Ovo T${t} · ${v.nomeElemento}${v.shiny ? ' · Brilhante' : ''} (${o.forma || 'natural'})${o.temporada ? ` · Temporada ${o.temporada}` : ''}${origem ? ` · Origem: ${origem}` : ''}.`;
-            return `<button type="button" class="mv1-slot${idx === idxSelecionado ? ' ativo' : ''}" data-ovo-idx="${idx}" data-item-nome="${escMochila(nome)}" data-item-cat="Ovo T${t}" data-item-qtd="1" data-item-desc="${escMochila(desc)}">
+            return `<button type="button" class="mv1-slot${idx === idxSelecionado ? ' ativo' : ''}" data-ovo-idx="${idx}" aria-pressed="${idx === idxSelecionado}" data-item-nome="${escMochila(nome)}" data-item-cat="Ovo T${t}" data-item-qtd="1" data-item-desc="${escMochila(desc)}">
               ${renderIconeOvo(o, { decorativo: true })}
               <b>${escMochila(nome)}</b>
               <span style="color:#fbbf24">T${t}</span>
@@ -1847,8 +1875,12 @@ export function criarControladorIdleUI(ctx) {
   }
 
   function fecharLogin7dParaTrilha() {
+    const calendarioAberto = $('temp-resumo')?.querySelector('details.passe-info')?.open;
     mostrarLoginSobrePasse(false);
     abrirTemporada(true);
+    // Voltar ao Passe mantém a ajuda que estava aberta antes do Login.
+    const calendario = $('temp-resumo')?.querySelector('details.passe-info');
+    if (calendario && calendarioAberto) calendario.open = true;
     const trilhaEl = $('temp-trilha');
     if (trilhaEl) trilhaEl.scrollLeft = trilhaScrollSalvo;
     $('btn-login-diario')?.focus({ preventScroll: true });

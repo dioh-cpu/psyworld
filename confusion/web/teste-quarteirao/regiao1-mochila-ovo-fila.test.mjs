@@ -63,3 +63,16 @@ test('repintura após eclosão programada preserva foco do card e da fila, sem m
   assert.ok(trecho.includes('if (focoNoCard || focoNaFila)'));
   assert.ok(trecho.includes("?.focus({ preventScroll: true })"));
 });
+
+test('a seleção do ovo é exposta no primeiro render, ao trocar e ao sair da tela', () => {
+  const tela = readFileSync(new URL('./regiao1-ui-idle.js', import.meta.url), 'utf8');
+  const render = tela.slice(tela.indexOf('  function renderOvosMochila('), tela.indexOf('  function abrirMochila('));
+  assert.ok(render.includes('aria-pressed="${idx === idxSelecionado}"'));
+  const clique = tela.slice(tela.indexOf('  let saveOvosMochilaRenderizados;'), tela.indexOf('  function incubarOvoSelecionadoMochila('));
+  assert.ok(clique.includes("ativo?.setAttribute('aria-pressed', 'false')"));
+  assert.ok(clique.includes("btn.setAttribute('aria-pressed', 'true')"));
+  const limpar = tela.slice(tela.indexOf('  function limparSelecaoOvoMochila('), tela.indexOf('  function selecionarAbaOvos('));
+  assert.ok(limpar.includes("ativo?.setAttribute('aria-pressed', 'false')"));
+  assert.match(tela, /function selecionarAbaOvos[^\n]+\n\s+limparSelecaoOvoMochila\(\)/);
+  assert.match(tela, /mochilaCat !== 'ovos'\) limparSelecaoOvoMochila\(\)/);
+});
