@@ -48,7 +48,7 @@ import { CHEFES_REVANCHE_CATALOGO, statusRevancheChefe, iniciarRevancheChefe, co
 import { essenciasDe, ESSENCIAS_PARES } from './regiao1-campanha-mini-regras.js';
 import { consultarEvolucaoForma } from './regiao1-regras-sonho.js';
 import { conectarAvisosParalelas, renderizarPainelMissoes, tratarCliqueMissoes } from './regiao1-missoes-ui.js';
-import { CSS_MISSOES_NORMAIS, renderizarMissoesNormais, planoMissoesNormais } from './regiao1-missoes-normais-ui.js';
+import { CSS_MISSOES_NORMAIS, renderizarMissoesNormais, planoMissoesNormais, mostrarSelecaoMissoesNormais } from './regiao1-missoes-normais-ui.js';
 import { renderizarPainelTorres, selecionarTorreDaEssencia, tratarCliqueTorres } from './regiao1-torres-ui.js';
 import { renderResultadoPermanente, totalDiamantesCodex } from './regiao1-invocacao-resultado-ui.js';
 import { renderizarPainelCalaboucos, tratarCliqueCalaboucos, focarRetornoResultadoCalabouco } from './regiao1-calaboucos-ui.js';
@@ -2456,6 +2456,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     const btnVoltarRef = modal.querySelector('.btn-voltar-refugio');
     if (btnVoltarRef) btnVoltarRef.hidden = (painel === 'descanso');
     if (zerarScroll) $('#exp-corpo').scrollTop = 0;
+    if (painel === 'missoes' && aba === 2) mostrarSelecaoMissoesNormais(modal);
     if (scrollReliquias) paineisReliquias.forEach((sel, i) => {
       const painelRel = modal.querySelector(sel);
       if (painelRel) painelRel.scrollTop = scrollReliquias[i];
@@ -2469,6 +2470,31 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       leituraEquipe = null;
     }
     if (emEquipe && etapaTutorial === 'pocao') assegurarFichaTutorialVisivel();
+  }
+
+  function atualizarColecaoAposNascimento() {
+    if (painel !== 'equipe' || aba !== 0 || fichaUid || !modal.classList.contains('aberto')) return;
+    const menu = '.eq-filtros-menu';
+    const aberto = modal.querySelector(menu)?.open;
+    const seletores = ['#exp-corpo', '.eq-sheet-left', '.eq-sheet-roster-list', '.eq-filtros'];
+    const rolagens = seletores.map((s) => {
+      const el = modal.querySelector(s);
+      return [el?.scrollLeft ?? 0, el?.scrollTop ?? 0];
+    });
+    const ativo = document.activeElement;
+    const atributos = ['data-eq-foco', 'data-ficha-abrir', 'data-eq-filtro', 'data-eq-reliquias-parte', 'data-eq-auto-equipar', 'data-aba'];
+    const chave = modal.contains(ativo) && atributos.find((a) => ativo.hasAttribute(a));
+    const valor = chave && ativo.getAttribute(chave);
+    const seletorFoco = chave ? `[${chave}="${CSS.escape(valor)}"]`
+      : ativo?.matches(`${menu} > summary`) ? `${menu} > summary` : null;
+    render();
+    const filtro = modal.querySelector(menu);
+    if (filtro && aberto) filtro.open = true;
+    seletores.forEach((s, i) => {
+      const alvo = modal.querySelector(s);
+      if (alvo) [alvo.scrollLeft, alvo.scrollTop] = rolagens[i];
+    });
+    if (seletorFoco) modal.querySelector(seletorFoco)?.focus({ preventScroll: true });
   }
 
   modal.addEventListener('toggle', (e) => {
@@ -2527,6 +2553,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     if (p === 'formacao') { vagaFormacao = 0; buscaFormacao = ''; filtrosFormacao = novosFiltrosFormacao(); detalhesFormacao = false; }
     render(true);
     abrirModal('modal-exp');
+    if (p === 'missoes' && aba === 2) mostrarSelecaoMissoesNormais(modal);
     if (origem === 'campanhaMini') window.regiaoCampanhaMini?.suspenderParaEquipe(true);
     if (p === 'formacao' && origem === 'campanhaMini') {
       modal.querySelector('.formacao-slots [data-form-vaga][aria-pressed="true"]')?.focus({ preventScroll: true });
@@ -2654,6 +2681,8 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       refugioEmPrimeiroPlano({ ignorarMiniSuspensa: origemPainelExp === 'campanhaMini' });
     const voltaReliquiasRefugio = painel === 'reliquias' && origem?.voltarReliquiasRefugio &&
       refugioEmPrimeiroPlano() && !tela.aberta() && !document.querySelector('dialog[open], #res-batalha-overlay');
+    const voltaBolsaCalabouco = painel === 'reliquias' && origem?.voltarAlertaLotacaoCalabouco &&
+      refugioEmPrimeiroPlano() && !tela.aberta() && !document.querySelector('dialog[open], #res-batalha-overlay');
     const voltaBolsaTorre = painel === 'reliquias' && (origem?.voltarAlertaLotacaoEstrelas || origem?.voltarAlertaLotacaoTorre) &&
       refugioEmPrimeiroPlano() && !tela.aberta() && !document.querySelector('dialog[open], #res-batalha-overlay');
     const voltaTorres = painel === 'torres' && (origem?.voltarFonteEssencias || origem?.voltarTorresRefugio);
@@ -2702,7 +2731,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     }
     const voltaGuilda = painel === 'guilda' && origem?.voltarGuildaRefugio &&
       refugioEmPrimeiroPlano() && !tela.aberta() && !document.querySelector('dialog[open], #res-batalha-overlay');
-    if (!(voltaReliquiasRefugio || voltaReliquiasEquipe || voltaGuiaMissoes || voltaTorres || voltaCalaboucos || voltaFormacao || voltaBolsaTorre || voltaEquipe || voltaGuilda)) return;
+    if (!(voltaReliquiasRefugio || voltaReliquiasEquipe || voltaGuiaMissoes || voltaTorres || voltaCalaboucos || voltaBolsaCalabouco || voltaFormacao || voltaBolsaTorre || voltaEquipe || voltaGuilda)) return;
     e.preventDefault();
     e.stopPropagation();
     $('#exp-fechar')?.click();
@@ -3181,8 +3210,15 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     }
     if (tocarEquipe(d, t)) {
       render();
-      if (d.evoForma !== undefined) (modal.querySelector('#ficha-onirico [data-evo-forma]:not(:disabled)')
-        || modal.querySelector('#ficha-onirico [data-ficha-fechar]'))?.focus({ preventScroll: true });
+      if (d.evoForma !== undefined) {
+        const etapaAtual = modal.querySelector('#ficha-onirico .cw-evo-formas [aria-current="step"]');
+        // O botão anterior pode ficar desabilitado após a evolução. Mostre e
+        // anuncie a forma atual em vez de focar "Voltar" fora da área visível.
+        const destino = etapaAtual || modal.querySelector('#ficha-onirico [data-ficha-fechar]');
+        if (etapaAtual) etapaAtual.tabIndex = -1;
+        destino?.scrollIntoView({ block: 'nearest' });
+        destino?.focus({ preventScroll: true });
+      }
       else if (d.fichaAbrir) modal.querySelector('#ficha-onirico [data-ficha-fechar]')?.focus({ preventScroll: true });
       else if (d.fichaFechar) modal.querySelector('.eq-col.em-foco .eq-col-ficha')?.focus({ preventScroll: true });
       return;
@@ -3396,5 +3432,5 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
   }, 1500);
   processar(false); atualizarNav();
 
-  return { abrir, renderMiniFazenda, acaoMiniFazenda, atualizarColetaMiniFazenda, dadosVisitaFazenda, aoAbater, entrarCacada, sairCacada, desenharCrise, tela, estado: exp, fab, processar, atualizarNav, atualizarGuildaAberta: () => { if (painel === 'guilda' && modal.classList.contains('aberto')) render(); }, atualizarAvisosAcoes: () => { if (['descanso','oniricos'].includes(painel) && modal.classList.contains('aberto')) render(); }, abrirCrise: desenharCrise, sair };
+  return { abrir, atualizarColecaoAposNascimento, renderMiniFazenda, acaoMiniFazenda, atualizarColetaMiniFazenda, dadosVisitaFazenda, aoAbater, entrarCacada, sairCacada, desenharCrise, tela, estado: exp, fab, processar, atualizarNav, atualizarGuildaAberta: () => { if (painel === 'guilda' && modal.classList.contains('aberto')) render(); }, atualizarAvisosAcoes: () => { if (['descanso','oniricos'].includes(painel) && modal.classList.contains('aberto')) render(); }, abrirCrise: desenharCrise, sair };
 }

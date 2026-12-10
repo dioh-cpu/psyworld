@@ -440,6 +440,9 @@ export function iniciarIdleHunts({
         const xpFuga = resumo?.xpFuga?.xpPorOnirico || 0;
         const xpTotal = (s.premios.xpFormacao || 0) + xpFuga;
         const { estado, motivo } = classificarEncerramentoHunt(resumo);
+        // Se a caçada partiu de um checkpoint, continue do checkpoint que
+        // ainda está disponível. Uma partida iniciada da onda 1 repete da 1.
+        const ondaRepetir = s.inicio === 1 ? 1 : progressoHuntIdle(save, hunt.id).inicio;
         mostrarResultadoBatalha({
           origem: 'idle-hunt',
           motivo,
@@ -452,11 +455,11 @@ export function iniciarIdleHunts({
           xpParticipantes,
           estatisticas,
           podeRepetir: true,
-          onRepetir: () => iniciarHunt(hunt.id, s.inicio),
+          onRepetir: () => iniciarHunt(hunt.id, ondaRepetir),
           rotuloVoltar: '← Hunts',
           onVoltar: () => {
             abrir(hunt.capitulo, hunt.elemento);
-            focarRetornoResultadoHunt(modal, hunt.id, s.inicio);
+            focarRetornoResultadoHunt(modal, hunt.id, ondaRepetir);
           },
         });
       },

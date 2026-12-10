@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { runInNewContext } from 'node:vm';
 import { modeloFormas, renderTrilhaEvolucao, renderEssenciasEvolucao } from './regiao1-ficha-evolucao-ui.js';
 
 const arv = { indiceAtual: 0, formas: [{ especie:'Base', arte:'base.png', atual:true }, { especie:'Segunda', arte:'segunda.png' }, { especie:'Final', arte:'final.png' }] };
@@ -39,4 +41,19 @@ test('essências exibem apenas requisitos reais, arte por tamanho e cor do par',
   assert.doesNotMatch(html, /essencia-maior.png/);
   const mares = renderEssenciasEvolucao({...opt,parEssencia:'mares'}, String, String);
   assert.match(mares, /--cw-evo-essencia-cor:#73d5f1/);
+});
+
+test('o pós-evolução põe a forma atual em vista antes do foco', () => {
+  const fonte = readFileSync(new URL('./regiao1-expansao.js', import.meta.url), 'utf8');
+  const trecho = fonte.slice(fonte.indexOf('if (tocarEquipe(d, t))')).match(/if \(d\.evoForma !== undefined\) \{[\s\S]*?(?=\n      else if \(d\.fichaAbrir\))/)?.[0];
+  assert.ok(trecho);
+  const chamadas = [];
+  const atual = {
+    scrollIntoView({ block }) { chamadas.push(['scroll', block]); },
+    focus({ preventScroll }) { chamadas.push(['foco', preventScroll]); },
+  };
+  const modal = { querySelector(s) { return s.includes('[aria-current="step"]') ? atual : null; } };
+  runInNewContext(trecho, { d:{ evoForma:'0' }, modal });
+  assert.equal(atual.tabIndex, -1);
+  assert.deepEqual(chamadas, [['scroll','nearest'], ['foco',true]]);
 });

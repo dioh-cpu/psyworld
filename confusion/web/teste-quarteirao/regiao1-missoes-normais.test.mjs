@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { planoMissoesNormais, renderizarMissoesNormais } from './regiao1-missoes-normais-ui.js';
+import { planoMissoesNormais, renderizarMissoesNormais, mostrarSelecaoMissoesNormais } from './regiao1-missoes-normais-ui.js';
 
 test('guia lê saves antigos sem adicionar estado nem mexer nos prêmios', () => {
   const save = { idle: { campanhaMini: { fases: { '1-1': { vencida: true, estrelas: 2 } } } }, recompensas: { diamantes: 9 } };
@@ -35,4 +35,19 @@ test('fases bloqueadas podem ser consultadas, mas não têm botão para burlar o
   assert.match(html, / data-mis-normal-ir="1-1"/);
   assert.doesNotMatch(html, / data-mis-normal-ir="2-3"/);
   assert.deepEqual(save, {});
+});
+
+test('mostra a fase ativa dentro da lista sem rolar o modal ou mover o foco', () => {
+  let posicao = { top: 450, bottom: 494 };
+  const fase = { getBoundingClientRect: () => posicao };
+  const lista = { scrollTop: 0, clientTop: 1, clientHeight: 145, getBoundingClientRect: () => ({ top: 100 }), querySelector: () => fase };
+  const modal = { querySelector: () => lista };
+  mostrarSelecaoMissoesNormais(modal);
+  assert.equal(lista.scrollTop, 248);
+  posicao = { top: 150, bottom: 194 };
+  mostrarSelecaoMissoesNormais(modal);
+  assert.equal(lista.scrollTop, 248);
+  posicao = { top: 80, bottom: 124 };
+  mostrarSelecaoMissoesNormais(modal);
+  assert.equal(lista.scrollTop, 227);
 });

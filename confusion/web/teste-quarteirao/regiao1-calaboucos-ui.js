@@ -621,6 +621,7 @@ function iniciarLutaCalabouco(chave, ctx, { repetirAuto = false } = {}) {
     return true;
   }
   ctxRepeticao = ctx;
+  st.nivel = nv; // Repetir pelo resultado pode iniciar o andar anterior ao selecionado.
   salvar();
   render();
   const aliados = aliadosDoSave();
@@ -664,7 +665,7 @@ function iniciarLutaCalabouco(chave, ctx, { repetirAuto = false } = {}) {
 }
 
 function mostrarResultadoCalabouco({ ctx, cal, cid, nv, res, minimizada, estatisticas, xpParticipantes }) {
-  const { save, render, st } = ctx;
+  const { save } = ctx;
   const chave = `${cid}:${nv}`;
   const venceu = Boolean(res.venceu);
   const acoes = acoesResultadoCalabouco(save, cid, nv, { venceu });
@@ -695,11 +696,7 @@ function mostrarResultadoCalabouco({ ctx, cal, cid, nv, res, minimizada, estatis
     aoIniciarAutoProxima: () => repeticaoCal.parar(),
     aoPrepararSuspensaoAutoProxima: (suspender) => { suspenderAutoProxima = suspender; },
     rotuloProxima: `Andar ${nv + 1} →`,
-    onProxima: () => {
-      st.nivel = nv + 1;
-      render();
-      iniciarLutaCalabouco(`${cid}:${nv + 1}`, ctx);
-    },
+    onProxima: () => iniciarLutaCalabouco(`${cid}:${nv + 1}`, ctx),
     podeRepetir: acoes.repetir,
     onRepetir: () => iniciarLutaCalabouco(chave, ctx),
     rotuloVoltar: '🏰 Voltar',

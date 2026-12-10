@@ -14,3 +14,9 @@ test('voltar da Bolsa refoca só o alerta de vagas aberto pelo Calabouço', () =
   assert.match(mini, /abrirBolsa: .*\('reliquias', 0, 'campanhaMini'\)/);
   assert.doesNotMatch(mini, /voltarAlertaLotacaoCalabouco/);
 });
+
+test('Escape da Bolsa aberta pelo alerta de vagas usa a mesma volta contextual do X', () => {
+  const exp = ler('./regiao1-expansao.js');
+  assert.match(exp, /const voltaBolsaCalabouco = painel === 'reliquias' && origem\?\.voltarAlertaLotacaoCalabouco &&\s+refugioEmPrimeiroPlano\(\) && !tela\.aberta\(\) && !document\.querySelector\('dialog\[open\], #res-batalha-overlay'\)/);
+  assert.match(exp, /voltaCalaboucos \|\| voltaBolsaCalabouco \|\| voltaFormacao/);
+});

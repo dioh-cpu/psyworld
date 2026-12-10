@@ -105,3 +105,24 @@ test('recarregar com Hunt minimizada não impede o Refúgio, sem liberar outros 
   assert.equal(permite('equipe', true, true, false, true), undefined);
   assert.equal(permite('descanso', false, false, false, false), true);
 });
+
+test('resultado repete e refoca o checkpoint atual, preservando partida iniciada da onda 1', () => {
+  const fonte = readFileSync(new URL('./regiao1-idle-hunts-ui.js', import.meta.url), 'utf8');
+  const inicio = fonte.indexOf('const ondaRepetir =');
+  const fim = fonte.indexOf('\n      },\n', inicio);
+  assert.ok(inicio >= 0 && fim > inicio);
+  for (const [partida, atual, esperado] of [[1, 21, 1], [11, 11, 11], [11, 21, 21]]) {
+    const acoes = [];
+    runInNewContext(fonte.slice(inicio, fim), {
+      s: { inicio: partida, ondasVencidas: 10, ciclosConcluidos: 1, premios: {} },
+      hunt: { id: 'hunt', nome: 'Terra', capitulo: 1, elemento: 'terra' },
+      save: {}, progressoHuntIdle: () => ({ inicio: atual }),
+      estado: 'Encerrada', motivo: 'fuga', xpTotal: 0, xpParticipantes: [], estatisticas: [],
+      premiosVisiveisCampanhaMini: () => ({}), modal: {}, abrir() {},
+      mostrarResultadoBatalha(op) { op.onRepetir(); op.onVoltar(); },
+      iniciarHunt: (id, onda) => acoes.push(['repetir', id, onda]),
+      focarRetornoResultadoHunt: (_modal, id, onda) => acoes.push(['foco', id, onda]),
+    });
+    assert.deepEqual(acoes, [['repetir', 'hunt', esperado], ['foco', 'hunt', esperado]]);
+  }
+});

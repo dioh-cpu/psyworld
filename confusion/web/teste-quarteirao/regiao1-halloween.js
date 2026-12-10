@@ -36,6 +36,15 @@ export function listarColecaoHalloween({ equipe, banco } = {}) {
   });
 }
 
+export function rotuloCompraLojaHalloween({ nome, custo, moeda, saldo, semEstoque, jaTem, limiteConta, limiteDiario, confirmando }) {
+  if (semEstoque) return `${nome}: ${H.MOTIVO_CAIXA_MATERIAIS_HW}`;
+  if (jaTem) return `Já adquirido: ${nome}`;
+  if (limiteConta) return `Limite da conta atingido: ${nome}`;
+  if (limiteDiario) return `Limite diário atingido: ${nome}`;
+  if (saldo < custo) return `Saldo insuficiente para ${nome}: custa ${custo} ${moeda}`;
+  return `${confirmando ? 'Confirmar compra de' : 'Comprar'} ${nome} por ${custo} ${moeda}`;
+}
+
 const FORMA = ['base', 'segunda', 'final'];
 const COR = { 1: '#9ca3af', 2: '#60a5fa', 3: '#c084fc', 4: '#fbbf24', 5: '#f43f5e', 6: '#e9d5ff' };
 const fmtBonus = (b) => `vida +${Math.round((b.hp || 0) * 100)}%, ataque +${Math.round((b.atk || 0) * 100)}%, defesa +${Math.round((b.def || 0) * 100)}%`;
@@ -342,15 +351,19 @@ export function iniciarHalloween({ getSave, salvar, mostrarToast, abrirModal, fe
       const comprados = Number(h.loja[it.id]) || 0, hoje = h.lojaDiaria?.[it.id]?.dia === dia ? h.lojaDiaria[it.id].qtd : 0;
       const jaTem = it.tipo === 'cosmetico' && Boolean(h.cosmeticos?.[it.id]);
       const semEstoque = it.tipo === 'materiais' && !H.caixaMateriaisLojaDisponivel(save());
-      const esgotado = (it.limiteConta && comprados >= it.limiteConta) || (it.limiteDiario && hoje >= it.limiteDiario) || jaTem;
+      const limiteConta = it.limiteConta && comprados >= it.limiteConta;
+      const limiteDiario = it.limiteDiario && hoje >= it.limiteDiario;
+      const esgotado = limiteConta || limiteDiario || jaTem;
       const confirmando = confirmar === it.id;
       const selo = it.tier ? `T${it.tier}` : it.tipo === 'buff' ? `+${it.bonusPct}%` : it.tipo === 'pocao' ? 'XP' : it.qtd >= 1000 ? `${it.qtd / 1000}k` : '';
       const limite = it.limiteConta ? `${comprados}/${it.limiteConta}` : it.limiteDiario ? `${hoje}/${it.limiteDiario} hoje` : '';
       const moedaIco = diamante ? '<span aria-hidden="true">💎</span>' : `<img src="../../../${ARTES_HW.doce}" alt="">`;
       const arte = arteItemLoja(it.id);
+      const rotulo = rotuloCompraLojaHalloween({ ...it, moeda: diamante ? 'diamantes' : 'doces',
+        saldo, semEstoque, jaTem, limiteConta, limiteDiario, confirmando });
       return `<div class="hw-item${esgotado ? ' esgotado' : ''}" title="${esc(it.nome)}">
         <div class="hw-item-card" style="--glow:${GLOW[it.id] || '#fb923c44'}">${arte ? `<img class="arte" src="../../../${arte}" alt="" loading="lazy">` : ''}<img class="moldura" src="../../../${LOJA_VISUAL.card}" alt=""><span class="selo">${selo || '✦'}</span>${limite ? `<span class="limite">${limite}</span>` : ''}<span class="nome">${esc(LOJA_VISUAL.curto?.[it.id] || it.nome)}</span></div>
-        <button class="hw-item-comprar${confirmando ? ' confirmando' : ''}" data-loja="${it.id}" ${!semEstoque && !esgotado && saldo >= it.custo ? '' : 'disabled'} aria-label="${semEstoque ? esc(H.MOTIVO_CAIXA_MATERIAIS_HW) : confirmando ? `Confirmar compra de ${esc(it.nome)} por ${it.custo} ${diamante ? 'diamantes' : 'doces'}` : `Comprar ${esc(it.nome)} por ${it.custo} ${diamante ? 'diamantes' : 'doces'}`}">${semEstoque ? 'Indisponível' : jaTem ? 'Comprado ✓' : esgotado ? 'Esgotado' : confirmando ? `✓ Confirmar ${moedaIco}${it.custo.toLocaleString('pt-BR')}` : `${moedaIco}${it.custo.toLocaleString('pt-BR')}`}</button>
+        <button class="hw-item-comprar${confirmando ? ' confirmando' : ''}" data-loja="${it.id}" ${!semEstoque && !esgotado && saldo >= it.custo ? '' : 'disabled'} aria-label="${esc(rotulo)}">${semEstoque ? 'Indisponível' : jaTem ? 'Comprado ✓' : esgotado ? 'Esgotado' : confirmando ? `✓ Confirmar ${moedaIco}${it.custo.toLocaleString('pt-BR')}` : `${moedaIco}${it.custo.toLocaleString('pt-BR')}`}</button>
         ${confirmando ? `<button class="hw-item-cancelar" data-cancelar="1" aria-label="Cancelar compra">✕ Cancelar</button>` : ''}
         ${semEstoque ? `<small data-hw-estoque-legado>${esc(H.MOTIVO_CAIXA_MATERIAIS_HW)}</small>` : ''}
       </div>`;

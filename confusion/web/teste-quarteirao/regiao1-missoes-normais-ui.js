@@ -22,6 +22,20 @@ export function planoMissoesNormais(save, selecao = {}) {
   return { caps, cap, fases, fase, proxima, premioRecebido: Boolean(cm.primeiraVitoriaPagas[fase.id]) };
 }
 
+// Ajusta só a lista aninhada; scrollIntoView moveria também o corpo do
+// modal e poderia tirar o filtro ou o atalho do objetivo da tela.
+export function mostrarSelecaoMissoesNormais(modal) {
+  const lista = modal.querySelector('[data-mis-normal-lista]');
+  const atual = lista?.querySelector('[data-mis-normal-fase][aria-pressed="true"]');
+  if (!atual || !lista.clientHeight) return;
+  const { top } = lista.getBoundingClientRect();
+  const { top: cima, bottom: baixo } = atual.getBoundingClientRect();
+  const inicio = top + lista.clientTop;
+  const fim = inicio + lista.clientHeight;
+  if (cima < inicio) lista.scrollTop += cima - inicio;
+  else if (baixo > fim) lista.scrollTop += baixo - fim;
+}
+
 export const CSS_MISSOES_NORMAIS = `
 #modal-exp .mc-normais { box-sizing:border-box; min-width:0; min-height:0; max-width:1320px; width:100%; margin:0 auto;
   display:grid; grid-template-rows:auto minmax(0,1fr); gap:8px; color:#f6ede0; }

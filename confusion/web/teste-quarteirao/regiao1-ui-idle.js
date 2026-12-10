@@ -347,6 +347,8 @@ export function criarControladorIdleUI(ctx) {
     }
   }
   function renderizarMiniLog(seguir = false) {
+    // O registro no save continua; o HUD legado não monta uma lista oculta.
+    if (!CAMPANHA_PRINCIPAL_ATIVA) return;
     const corpo = $('minilog-corpo');
     if (!corpo) return;
     const scroll = corpo.scrollTop;
@@ -1396,6 +1398,7 @@ export function criarControladorIdleUI(ctx) {
     registrarLogIdle(save.idle, `🥚 Incubadora: ${nomes.join(', ')}.`, 'farm');
     ctx.salvar();
     atualizarHudIdle();
+    window.regiaoExp?.atualizarColecaoAposNascimento?.();
     let aviso = $('nascimento-incubadora');
     if (!aviso) {
       aviso = document.createElement('div');

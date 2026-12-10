@@ -843,3 +843,27 @@ test('Secundárias não anunciam missões de NPC da campanha desativada', () => 
   assert.match(html, /data-mis-cosmeticos/);
   assert.doesNotMatch(html, /Missões de NPC da Campanha|mis-par-npcs/);
 });
+
+test('Resgate secundário refoca o título preservado ou o filtro quando a missão sai da lista', t => {
+  for (const filtro of ['todas', 'disponiveis']) {
+    const save = novoSave();
+    for (let i = 1; i <= 10; i++) save.idle.campanhaMini.fases[`1-${i}`] = { vencida: true, estrelas: 3, concluidas: 1 };
+    iniciarParalela(save, 'par_1_1');
+    assert.equal(concluirBatalhaParalela(save, 'par_1_1', 'b1', { fim: 'vitoria' }).ok, true);
+    assert.equal(concluirBatalhaParalela(save, 'par_1_1', 'b2', { fim: 'vitoria' }).premioPronto, true);
+    const passos = [];
+    const no = (nome, dataset) => ({ dataset, scrollIntoView: () => passos.push(`rolar:${nome}`), focus: () => passos.push(`focar:${nome}`) });
+    const titulo = no('titulo', { misParTitulo: filtro === 'todas' ? 'par_1_1' : 'par_1_2' });
+    const disponiveis = no('filtro', { misFiltro: 'disponiveis' });
+    const painel = { querySelector: () => titulo, querySelectorAll: () => [disponiveis] };
+    const anterior = globalThis.document;
+    globalThis.document = { querySelector: () => painel };
+    t.after(() => { if (anterior === undefined) delete globalThis.document; else globalThis.document = anterior; });
+    const ctx = { save, st: { filtro }, salvar: () => passos.push('salvar'), mostrarToast: () => {}, render: () => passos.push('render') };
+    assert.equal(tratarCliqueMissoes({ misParResgatar: 'par_1_1' }, ctx), true);
+    const esperado = filtro === 'todas' ? 'titulo' : 'filtro';
+    assert.deepEqual(passos, ['salvar', 'render', `rolar:${esperado}`, `focar:${esperado}`]);
+    assert.equal(listarParalelasCapitulo(save, 1)[0].concluida, true);
+    if (anterior === undefined) delete globalThis.document; else globalThis.document = anterior;
+  }
+});
