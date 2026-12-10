@@ -21,5 +21,7 @@ export const CHANCE_T6_BANNER_PCT = Object.freeze({
   sazonal: 1,
 });
 
+export const CHANCE_OVO_BRILHANTE_PERMANENTE = 0.0037;
+
 export const rotuloChanceBrilhanteBanner = () =>
   `${(MUTACAO_CFG.chancesShiny.banner * 100).toLocaleString('pt-BR', { maximumFractionDigits: 4 })}% por invocação de vir Brilhante · chance independente do tier`;

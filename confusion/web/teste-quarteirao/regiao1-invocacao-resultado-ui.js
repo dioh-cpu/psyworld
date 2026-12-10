@@ -109,5 +109,7 @@ export function renderResultadoPermanente({ save, lote, ativo, arteCarta, arteIn
       }).join('')}</ol>`;
   const diamantes = totalDiamantesCodex(lote);
   const recibo = !carta && diamantes > 0 ? `<p class="inv-lote-codex">💎 +${fmt(diamantes)} diamantes do Códex</p>` : '';
-  return `<style>${CSS}</style><section class="inv-lote" aria-labelledby="inv-lote-titulo">${recibo}${conteudo}</section>`;
+  const ovos = lote.flatMap((r) => r.ovoBrilhanteBonus ? [r.ovoBrilhanteBonus] : []);
+  const bonus = !carta && ovos.length ? `<p class="inv-lote-ovos" data-inv-resultado-ovos>✦ Ovo Brilhante na Mochila: ${ovos.map((ovo) => `${esc(ovo.especie)} · T${tierSeguro(ovo.tier)}`).join(' · ')}.</p>` : '';
+  return `<style>${CSS}</style><section class="inv-lote" aria-labelledby="inv-lote-titulo">${recibo}${bonus}${conteudo}</section>`;
 }

@@ -3,6 +3,9 @@ import { NEBULIMPERATRIZ, NEBULIMPERATRIZ_TIER } from './regiao1-banner-semanal-
 import { linhaDaEspecie, faseDaEspecie } from '../species.js';
 import { LINHAGENS_HW } from './regiao1-halloween-dados.js';
 
+export const ORIGEM_OVO_BRILHANTE_PERMANENTE = 'banner-permanente-ovo-brilhante';
+export const ehOvoBrilhantePermanente = (ovo) => ovo?.origem === ORIGEM_OVO_BRILHANTE_PERMANENTE && ovo.shiny === true;
+
 export const ORIGEM_OVO_SEMANAL = 'banner-semanal-nebulimperatriz';
 export const ORIGEM_OVO_BRILHANTE_SEMANAL = 'banner-semanal-nebulimperatriz-shiny';
 export const ehOvoImperatrizSemanal = (ovo) => ovo?.especie === NEBULIMPERATRIZ

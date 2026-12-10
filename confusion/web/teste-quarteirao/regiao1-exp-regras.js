@@ -1,7 +1,8 @@
 import { objetivoComposicaoMini } from './regiao1-mini-objetivo-time.js';
 import { capituloMiniConcluido } from './regiao1-mini-capitulos.js';
 import { bonusCodex, pagarDiamantesCodex } from './regiao1-codex-bonus.js';
-import { CHANCE_T5_BANNER_PCT, CHANCE_T6_BANNER_PCT } from './regiao1-banner-chances.js';
+import { ORIGEM_OVO_BRILHANTE_PERMANENTE, sortearOvo } from './regiao1-ovos-regras.js';
+import { CHANCE_T5_BANNER_PCT, CHANCE_T6_BANNER_PCT, CHANCE_OVO_BRILHANTE_PERMANENTE } from './regiao1-banner-chances.js';
 import { BANNER_HW } from './regiao1-halloween-dados.js';
 // Regras puras da Expansão 1: banner/tickets, contratos da Guilda, Calabouço com Sanidade, Crise da cidade e Herói × Vilão.
 // O estado fica em save.idle.exp. Cada recompensa é paga uma única vez (marcadores em exp.concedidos / contratos / hv).
@@ -306,7 +307,7 @@ export function invocacoesGratisDe(save, agora = Date.now(), cfg = INVOCACOES_GR
   const proximaVirada = (hoje + 1) * DIA_INVOCACAO_MS;
   return { saldo: g.saldo, max: cfg.max, porDia: cfg.porDia, proximaEmMs: g.saldo >= cfg.max ? null : proximaVirada - agora };
 }
-export function invocar(save, rng = Math.random, agora = Date.now()) {
+export function invocar(save, rng = Math.random, agora = Date.now(), { rngOvo = Math.random } = {}) {
   const e = expDe(save), g = invocacoesGratisDe(save, agora);
   if (g.saldo < 1 && e.tickets < 1) return { ok: false, motivo: 'Sem invocações grátis nem tickets. Amanhã chegam mais 10 grátis.' };
   // N514 — sortear ANTES de debitar: sortearPermanente pode lançar (ex.:
@@ -317,6 +318,17 @@ export function invocar(save, rng = Math.random, agora = Date.now()) {
   const gratis = g.saldo >= 1;
   const r = sortearPermanente(save, e, rng, gratis);
   if (gratis) e.gratis.saldo -= 1; else e.tickets -= 1;
+  // Sorteio independente, só após uma invocação comum bem-sucedida. Usa a espécie
+  // e o tier elegíveis já sorteados: bônus não cria um segundo pool nem altera o pity.
+  if (sortearOvo(rngOvo, CHANCE_OVO_BRILHANTE_PERMANENTE)) {
+    const idle = save.idle;
+    const mochila = ehMapa(idle.mochila) ? idle.mochila : (idle.mochila = {});
+    if (!Array.isArray(mochila.ovos)) mochila.ovos = [];
+    const ovo = { especie: r.especie, tier: r.tier, forma: 'natural', shiny: true,
+      origem: ORIGEM_OVO_BRILHANTE_PERMANENTE, obtidoEm: agora };
+    mochila.ovos.push(ovo);
+    return { ...r, ovoBrilhanteBonus: { ...ovo } };
+  }
   return r;
 }
 
@@ -341,7 +353,7 @@ function sortearPermanente(save, e, rng, gratis) {
   const nivel = 1, estrelas = estrelasIniciais('banner'), idle = save.idle;
   const equipe = idle.equipe ||= [];
   const uid = `b${e.pulls}_${equipe.length}`;
-  // Ovo shiny do banner: 0,3% por invocação, da espécie sorteada (sorteio feito por último).
+  // O Onírico direto conserva o roll Brilhante de 0,30%; o ovo bônus tem outro roll.
   const shiny = sortearShiny('banner', rng);
   const novo = { especie: sorteado.especie, nivel, xp: 0, tier, raridade: tier, estrelas, forma: 'natural', origem: 'banner', fonteBanner: BANNER_PERMANENTE_ID, uid };
   if (shiny) novo.shiny = true;
@@ -360,13 +372,13 @@ function sortearPermanente(save, e, rng, gratis) {
   _ganchoMarcoInvocacao?.(save, 'invocacao');
   return { ok: true, ...sorteado, uid, tier, estrelas, gratis, shiny, codexDiamantes };
 }
-export function invocarMultiplo(save, qtd = 10, rng = Math.random) {
+export function invocarMultiplo(save, qtd = 10, rng = Math.random, { rngOvo = Math.random, agora = Date.now() } = {}) {
   const n = qtd === 10 ? 10 : 1;
-  const e = expDe(save), g = invocacoesGratisDe(save);
+  const e = expDe(save), g = invocacoesGratisDe(save, agora);
   if (g.saldo + e.tickets < n) return { ok: false, motivo: `Precisa de ${n} invocações (grátis ${g.saldo} + tickets ${e.tickets}).` };
   const resultados = [];
   for (let i = 0; i < n; i++) {
-    const r = invocar(save, rng);
+    const r = invocar(save, rng, agora, { rngOvo });
     if (!r.ok) break;
     resultados.push(r);
   }

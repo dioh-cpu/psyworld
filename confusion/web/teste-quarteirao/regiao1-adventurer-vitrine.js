@@ -1,7 +1,7 @@
 import { NOME_ELEMENTO } from '../core.js';
 import { CATALOGO_BANNERS, CHANCES_BANNER_PERMANENTE_PCT, GARANTIAS_BANNER, T5_BANNER } from './regiao1-exp-regras.js';
 import { setaTutorial } from './regiao1-tutoriais-modos.js';
-import { rotuloChanceBrilhanteBanner } from './regiao1-banner-chances.js';
+import { CHANCE_OVO_BRILHANTE_PERMANENTE, rotuloChanceBrilhanteBanner } from './regiao1-banner-chances.js';
 
 const ARTE = '../../../assets/confusion/interface/invocacao-adventurer/';
 const PORTRAITS = {
@@ -52,7 +52,8 @@ export function renderVitrineAdventurer({ pool, progresso, saldoGratis, verCapa,
         <span class="adv-chapeu">Regras do Permanente</span>
         <h4>Chances por invocação</h4><ul class="adv-chances">${rows}</ul>
         <div class="adv-garantias" aria-label="Invocações restantes até a garantia">${garantias}<span class="adv-chip">Total: <b>${fmt(progresso.pulls || 0)}</b></span></div>
-        <p class="adv-brilhante" data-inv-chance-brilhante>✦ Brilhante: ${esc(rotuloChanceBrilhanteBanner())}</p>
+        <p class="adv-brilhante" data-inv-chance-brilhante>✦ Onírico Brilhante direto: ${esc(rotuloChanceBrilhanteBanner())}</p>
+        <p class="adv-brilhante" data-inv-chance-ovo-brilhante><strong>Ovo Brilhante: ${fmt(CHANCE_OVO_BRILHANTE_PERMANENTE * 100)}%</strong> por invocação. Bônus independente do prêmio principal: vem na Mochila, da mesma espécie e tier sorteados. Válido em invocações diárias grátis ou com ticket; não inclui o prêmio do tutorial.</p>
       </section>` : ''}
       ${invocacaoTutorial ? '' : `<section class="adv-painel adv-compra" aria-label="Tickets permanentes"><div>
         <span class="adv-chapeu">Ticket permanente</span><h4>${fmt(CATALOGO_BANNERS.permanente.custoUnitario)} diamantes por ticket</h4>

@@ -53,7 +53,7 @@ import {
   abrirOvoPasse,
 } from './regiao1-passe-regras.js';
 import { NEBULIMPERATRIZ_ARTE, NEBULIMPERATRIZ_CLASSE } from './regiao1-banner-semanal-nebulimperatriz-dados.js';
-import { OVOS_DROP_CFG, sortearOvo, tentarOvoBrilhanteDerrotado, ehOvoBrilhanteCombate, ehOvoBrilhanteSemanal, ehOvoImperatrizSemanal, tierDoOvo } from './regiao1-ovos-regras.js';
+import { OVOS_DROP_CFG, sortearOvo, tentarOvoBrilhanteDerrotado, ehOvoBrilhanteCombate, ehOvoBrilhanteSemanal, ehOvoBrilhantePermanente, ehOvoImperatrizSemanal, tierDoOvo } from './regiao1-ovos-regras.js';
 import { adicionarFragmentoSonho } from './regiao1-criacao-regras.js';
 import { darPocao } from './regiao1-halloween-regras.js';
 import { ESPECIES, ELEMENTO_DA_ESPECIE, HABILIDADES_DA_ESPECIE } from '../species.js';
@@ -906,7 +906,7 @@ export function chocarOvo(save, ovo, rng = Math.random) {
       };
   // Ovo da Reprodução já vem rolado; os demais rolam a chance de ovo ao chocar.
   if (ovo.origem === 'reproducao') aplicarMutacao(novo, { mutacao: mutacaoDe(ovo), shiny: ovo.shiny === true });
-  else if (ehOvoBrilhanteCombate(ovo) || ehOvoBrilhanteSemanal(ovo)) aplicarMutacao(novo, { shiny: true });
+  else if (ehOvoBrilhanteCombate(ovo) || ehOvoBrilhanteSemanal(ovo) || ehOvoBrilhantePermanente(ovo)) aplicarMutacao(novo, { shiny: true });
   else aplicarMutacao(novo, rolarMutacao('ovo', rng));
   // N23 — toda unidade precisa nascer com uid (formação e relíquias buscam
   // por uid). Contador monotônico no save + índice na equipe: único por save,
