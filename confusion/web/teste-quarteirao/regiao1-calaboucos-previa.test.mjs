@@ -362,3 +362,34 @@ test('Calabouços: Lutar fica logo após os andares e antes da prévia de recomp
   assert.ok(html.indexOf('data-cal-lutar="forja-rubra:1"') < html.indexOf('Elementos, conjuntos e chances por raridade'));
   assert.ok(html.indexOf('data-cal-nv="13"') < html.indexOf('data-cal-lutar="forja-rubra:1"'));
 });
+
+test('Calabouços: Auto formar preserva o foco e mantém as chances abertas', async () => {
+  const { prepararInicialLocal } = await import('./regiao1-conta.js');
+  const save = prepararInicialLocal(criarEstadoInicial(), 'Sementil');
+  const st = { calId: 'forja-rubra', nivel: 1 };
+  const docAnterior = globalThis.document;
+  const avisos = [];
+  let salvo = 0, versao = 0, focos = 0;
+  let chances = { open: true };
+  globalThis.document = { querySelector: (sel) => {
+    if (sel === '.cal-dg .cal-dg-chances') return chances;
+    if (sel === '.cal-dg [data-cal-auto-formar="forja-rubra:1"]') {
+      assert.equal(versao, 1, 'seleciona o botão novo depois do render');
+      return { focus: (op) => { assert.deepEqual(op, { preventScroll: true }); focos++; } };
+    }
+    return null;
+  } };
+  try {
+    assert.equal(tratarCliqueCalaboucos({ calAutoFormar: 'forja-rubra:1' }, {
+      save, st, salvar: () => salvo++, mostrarToast: msg => avisos.push(msg),
+      render: () => { versao++; chances = { open: false }; },
+    }), true);
+    assert.equal(salvo, 1);
+    assert.deepEqual(avisos, ['Formação ajustada para este nível.']);
+    assert.equal(focos, 1);
+    assert.equal(chances.open, true);
+  } finally {
+    if (docAnterior === undefined) delete globalThis.document;
+    else globalThis.document = docAnterior;
+  }
+});

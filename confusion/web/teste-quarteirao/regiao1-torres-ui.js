@@ -367,6 +367,16 @@ function renderNavegacaoTorres(render, chave, valor, manterFaixa = false) {
   alvo?.focus({ preventScroll: true });
 }
 
+export function focarRetornoResultadoTorre(aba, lutar, andar) {
+  const painel = globalThis.document?.querySelector('#modal-exp.aberto[data-tela="torres"]');
+  const tab = painel?.querySelector(`#exp-abas [data-aba="${aba}"][aria-selected="true"]`);
+  if (!tab) return;
+  const alvo = painel.querySelector(`button[${andar}][aria-pressed="true"]:enabled`)
+    ?? painel.querySelector(`button[${lutar}]:enabled`)
+    ?? tab;
+  alvo.focus();
+}
+
 function abrirAvisoVagasTorres({ save, salvar, mostrarToast, render }) {
   abrirExpansaoBolsaReliquias({ save, salvar, render, mostrarToast, minimoLivre: 5,
     abrirBolsa: () => globalThis.regiaoExp?.abrir?.('reliquias', 0, 'torres'),
@@ -381,8 +391,12 @@ export function tratarCliqueTorres(d, { save, salvar, mostrarToast, render, tela
     return true;
   }
   const chaveEstrelas = d.tesTier ? 'tesTier' : d.tesAndar ? 'tesAndar' : null;
-  if (tratarCliqueTorreEstrelas(d, chaveEstrelas
-    ? { ...ctx, render: () => renderNavegacaoTorres(render, chaveEstrelas, d[chaveEstrelas]) } : ctx)) return true;
+  const ctxEstrelas = {
+    ...ctx,
+    onVoltarResultado: () => focarRetornoResultadoTorre(2, 'data-tes-lutar', 'data-tes-andar'),
+  };
+  if (chaveEstrelas) ctxEstrelas.render = () => renderNavegacaoTorres(render, chaveEstrelas, d[chaveEstrelas]);
+  if (tratarCliqueTorreEstrelas(d, ctxEstrelas)) return true;
   if (d.torAutoFormar) {
     const [tipo, id, numero] = d.torAutoFormar.split(':');
     const andar = Number(numero);
@@ -523,6 +537,7 @@ export function tratarCliqueTorres(d, { save, salvar, mostrarToast, render, tela
           podeRepetir: podeLutarElemental(save, tid, andarNum),
           onRepetir: () => tratarCliqueTorres({ torLutarEl: `${tid}:${andarNum}` }, { save, salvar, mostrarToast, render, tela, batalhaBloqueando, aliadosDoSave, st }),
           rotuloVoltar: '🗼 Voltar às Torres',
+          onVoltar: () => focarRetornoResultadoTorre(0, 'data-tor-lutar-el', 'data-tor-andar-el'),
         });
       },
     });
@@ -576,6 +591,7 @@ export function tratarCliqueTorres(d, { save, salvar, mostrarToast, render, tela
           podeRepetir: podeLutarUnica(save, tid, andarNum),
           onRepetir: () => tratarCliqueTorres({ torLutarUn: `${tid}:${andarNum}` }, { save, salvar, mostrarToast, render, tela, batalhaBloqueando, aliadosDoSave, st }),
           rotuloVoltar: '⚔️ Voltar às Torres',
+          onVoltar: () => focarRetornoResultadoTorre(1, 'data-tor-lutar-un', 'data-tor-andar-un'),
         });
       },
     });

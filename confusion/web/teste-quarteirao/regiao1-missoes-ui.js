@@ -195,7 +195,9 @@ function renderMarcos(save) {
       ${[...itens].sort((a, b) => rank(a) - rank(b)).map((m) => {
         const estado = m.coletado ? 'coletado' : m.pronto ? 'pronto' : m.atual > 0 ? 'andamento' : 'novo';
         const rotulo = { coletado: 'Resgatado', pronto: 'Disponível', andamento: 'Em andamento', novo: 'Não iniciado' }[estado];
-        return `<article class="mis-marco" data-estado="${estado}">
+        const chaveFoco = m.categoria === 'Invocações' ? 'invocacoes-permanentes' : m.id;
+        return `<article class="mis-marco" data-estado="${estado}" data-mis-marco-chave="${esc(chaveFoco)}"
+          aria-label="${esc(`${m.titulo}: ${rotulo}`)}" tabindex="-1">
           <div class="mis-titulo-card"><strong>${esc(m.titulo)}</strong><span class="mis-selo">${rotulo}</span></div>
           <progress max="${m.meta}" value="${Math.min(m.atual, m.meta)}" aria-label="${esc(m.titulo)}"></progress>
           <div class="mis-rodape-card"><span>${m.atual}/${m.meta} · ${esc(textoPremioMarco(m.premio))}</span>
@@ -369,7 +371,34 @@ export function tratarCliqueMissoes(d, contexto) {
       salvar();
       const detalhes = textoPremioMarco(r.premio);
       mostrarToast(`🎁 Marco coletado: ${r.marco.titulo}${detalhes ? ` · ${detalhes}` : ''}`);
+      const documento = globalThis.document;
+      const focado = documento?.activeElement;
+      const cartao = focado?.dataset?.misColetar === d.misColetar ? focado.closest('[data-mis-marco-chave]') : null;
+      const chave = cartao?.dataset.misMarcoChave;
+      const posicao = cartao?.getBoundingClientRect().top;
       render();
+      if (chave) {
+        const atual = [...documento.querySelectorAll('#modal-exp [data-mis-marco-chave]')]
+          .find(el => el.dataset.misMarcoChave === chave);
+        if (atual) {
+          // O card pode mudar de ordem após a coleta, e o marco de invocações
+          // já mostra a próxima meta. Mantém a referência na mesma posição visível.
+          const corpo = atual.closest('#exp-corpo');
+          if (corpo) corpo.scrollTop += atual.getBoundingClientRect().top - posicao;
+          atual.focus({ preventScroll: true });
+          atual.addEventListener('keydown', (evento) => {
+            if (evento.key !== 'Tab' || evento.shiftKey || evento.altKey || evento.ctrlKey || evento.metaKey) return;
+            const acoes = [...(atual.closest('.mis-marcos')?.querySelectorAll('button:not([disabled])') || [])];
+            if (acoes.some(acao => atual.compareDocumentPosition(acao) & Node.DOCUMENT_POSITION_FOLLOWING)) return;
+            // Sem outra ação abaixo, Tab volta ao cabeçalho do painel,
+            // em vez de perder o foco no documento por trás do modal.
+            if (acoes.length) {
+              evento.preventDefault();
+              acoes[0].focus();
+            }
+          });
+        }
+      }
     }
     else mostrarToast(r.motivo || 'Não disponível.');
     return true;

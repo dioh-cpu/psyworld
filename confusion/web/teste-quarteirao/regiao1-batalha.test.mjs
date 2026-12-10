@@ -390,3 +390,27 @@ test('o HUD lê o primeiro ator vivo e não inventa turno em rodada vazia ou fin
   assert.equal(atorAtualSemEfeito({...combate, fila:[]}),null);
   assert.equal(atorAtualSemEfeito({...combate, fim:'vitoria'}),null);
 });
+
+test('Auto da Arena sincroniza o estado acessível e não reescreve o atributo sem mudança', async () => {
+  const { sincronizarBotaoAutoArena } = await import('./regiao1-batalha-tela.js');
+  const attrs = new Map();
+  const classes = new Set();
+  const escritas = [];
+  const botao = {
+    classList: { toggle: (classe, ativa) => ativa ? classes.add(classe) : classes.delete(classe) },
+    getAttribute: nome => attrs.get(nome) ?? null,
+    setAttribute: (nome, valor) => { attrs.set(nome, valor); escritas.push(valor); },
+  };
+  sincronizarBotaoAutoArena(botao, true);
+  assert.equal(attrs.get('aria-pressed'), 'true');
+  assert.ok(classes.has('on'));
+  sincronizarBotaoAutoArena(botao, true);
+  sincronizarBotaoAutoArena(botao, false);
+  assert.equal(attrs.get('aria-pressed'), 'false');
+  assert.ok(!classes.has('on'));
+  sincronizarBotaoAutoArena(botao, false);
+  assert.deepEqual(escritas, ['true', 'false']);
+  attrs.clear();
+  sincronizarBotaoAutoArena(botao, false);
+  assert.equal(attrs.get('aria-pressed'), 'false');
+});

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { renderizarPainelTorres, tratarCliqueTorres } from './regiao1-torres-ui.js';
+import { focarRetornoResultadoTorre, renderizarPainelTorres, tratarCliqueTorres } from './regiao1-torres-ui.js';
 
 const saveComCapitulos = (...capitulos) => ({
   idle: { campanhaMini: { capitulosConcluidos: Object.fromEntries(capitulos.map((n) => [n, true])) } },
@@ -197,6 +197,35 @@ test('Torre de Estrelas mantém o foco ao selecionar outro tier ou andar', () =>
       assert.equal(tratarCliqueTorres({ [chave]: '2' }, { save, st, render }), true);
       assert.equal(st[chave], 2);
       assert.equal(foco, chave);
+    }
+  } finally {
+    if (docAnterior === undefined) delete globalThis.document;
+    else globalThis.document = docAnterior;
+  }
+});
+
+test('Voltar de um resultado de Torre foca o andar selecionado ou a ação atual, nunca outra aba', () => {
+  const docAnterior = globalThis.document;
+  try {
+    for (const [aba, lutar, andar] of [[0, 'data-tor-lutar-el', 'data-tor-andar-el'], [1, 'data-tor-lutar-un', 'data-tor-andar-un'], [2, 'data-tes-lutar', 'data-tes-andar']]) {
+      const focados = [];
+      for (const [abaAtiva, podeLutar, temAndar, esperado] of [
+        [true, true, true, 'Andar'], [true, true, false, 'Lutar'], [true, false, true, 'Andar'],
+        [true, false, false, 'Aba'], [false, true, true, null],
+      ]) {
+        const alvo = (nome) => ({ focus: () => focados.push(nome) });
+        const controles = {
+          [`#exp-abas [data-aba="${aba}"][aria-selected="true"]`]: abaAtiva ? alvo('Aba') : null,
+          [`button[${lutar}]:enabled`]: podeLutar ? alvo('Lutar') : null,
+          [`button[${andar}][aria-pressed="true"]:enabled`]: temAndar ? alvo('Andar') : null,
+        };
+        globalThis.document = {
+          querySelector: (seletor) => seletor === '#modal-exp.aberto[data-tela="torres"]'
+            ? { querySelector: (busca) => controles[busca] } : null,
+        };
+        focarRetornoResultadoTorre(aba, lutar, andar);
+        assert.equal(focados.pop() ?? null, esperado);
+      }
     }
   } finally {
     if (docAnterior === undefined) delete globalThis.document;

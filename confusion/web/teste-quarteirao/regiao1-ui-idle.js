@@ -170,6 +170,14 @@ export function itensPocoesXpParaMochila(pocoes = {}) {
   });
 }
 
+// O recibo rápido mantém no máximo seis chips, inclusive o contador.
+export function limitarChipsPremiosPasse(itens) {
+  const limite = 6;
+  if (itens.length <= limite) return itens;
+  const visiveis = itens.slice(0, limite - 1);
+  return [...visiveis, { nome: `+${itens.length - visiveis.length} recompensas` }];
+}
+
 export function rotuloPassePremium(agora = Date.now()) {
   return `Passe Premium ${edicaoDe(agora).tema.nome}`;
 }
@@ -861,14 +869,34 @@ export function criarControladorIdleUI(ctx) {
   };
 
   // ---- Codex Onírico ----
-  function abrirCodex() {
+  const modalCodex = $('modal-codex');
+  let devolverFocoCodex = null;
+  if (modalCodex && typeof MutationObserver === 'function') new MutationObserver(() => {
+    if (modalCodex.classList.contains('aberto') || !devolverFocoCodex) return;
+    const origem = devolverFocoCodex();
+    devolverFocoCodex = null;
+    const visivel = origem?.isConnected && origem !== document.body && origem !== document.documentElement
+      && origem.getClientRects().length && getComputedStyle(origem).visibility === 'visible';
+    (visivel ? origem : document.querySelector('#modal-exp.aberto .ref-dock[data-desc-ir="codex"]'))
+      ?.focus({ preventScroll: true });
+  }).observe(modalCodex, { attributes: true, attributeFilter: ['class'] });
+
+  function abrirCodex({ devolverFoco } = {}) {
+    if (!modalCodex) return;
+    const primeiraAbertura = !modalCodex.classList.contains('aberto');
+    if (primeiraAbertura) {
+      const origem = document.activeElement;
+      devolverFocoCodex = typeof devolverFoco === 'function' ? devolverFoco : () => origem;
+    }
     const idle = ctx.getSave()?.idle;
-    montarCodex($('modal-codex'), idle, {
+    montarCodex(modalCodex, idle, {
       bonus: bonusCodex({ codex: idle?.codex || {}, equipe: idle?.equipe || [] }),
       areas: ORDEM_MAPAS.length,
       chefes: ENTIDADES_BOSS.length,
     });
     abrir('modal-codex');
+    // Não focar a busca, para não abrir o teclado virtual na entrada.
+    if (primeiraAbertura) modalCodex.querySelector('[data-fechar="modal-codex"]')?.focus({ preventScroll: true });
   }
 
   // ---- Mochila, Atributos do Domador, Fragmentos, Chefes, Ovos & Itens por categoria ----
@@ -1799,6 +1827,8 @@ export function criarControladorIdleUI(ctx) {
       <b>Calendário (dia ${info.dia}/${info.dias}):</b> cota ${info.liberada.toLocaleString('pt-BR')} XP (Nv.${info.nivelLiberado} · +${info.cotaDia}/dia) · ${info.noTeto ? '<b>Cota atingida</b> (ouro, XP normal e Idle continuam)' : `Recuperável: <b>${info.recuperavel.toLocaleString('pt-BR')} XP</b>`}${faixaTxt}
       </details>
     `;
+    const btnColetar = $('btn-passe-coletar');
+    if (btnColetar) btnColetar.disabled = info.aResgatar <= 0 && info.aResgatarPremium <= 0;
     const btnComprar = $('btn-passe-comprar');
     if (btnComprar) {
       btnComprar.disabled = !info.proximo || !info.proximo.liberado;
@@ -1926,7 +1956,11 @@ export function criarControladorIdleUI(ctx) {
     const loginInfo = infoLogin7Dias(save);
     if (btnLogin) btnLogin.textContent = loginInfo.jaColetouHoje ? `🎁 Login 7d (${loginInfo.coletados}/7)` : `🎁 Login 7d (Dia ${loginInfo.diaDisponivel} pronto!)`;
   });
-  $('btn-passe-coletar')?.addEventListener('click', () => {
+  $('btn-passe-coletar')?.addEventListener('click', (evento) => {
+    const botao = evento.currentTarget;
+    if (botao.disabled) return;
+    const tinhaFoco = document.activeElement === botao;
+    botao.disabled = true;
     const save = ctx.getSave();
     const r = resgatarTudoPasse(save);
     const pagos = [...r.pagos, ...r.pagosPremium];
@@ -1944,14 +1978,18 @@ export function criarControladorIdleUI(ctx) {
         if (ctx.getSave() !== save) return;
         const permanente = p.tipo === 'ovoT5Permanente';
         await revelarOvo({ edicao: permanente ? 'padrao' : temaRevelacao,
-          ovo: { nome: p.texto, tier: 5 }, nivel: permanente ? 50 : 100 });
+          ovo: { nome: p.texto, tier: 5 }, nivel: permanente ? 50 : 100,
+          aoRevelar: tinhaFoco ? () => document.querySelector('.rv [data-fim]')?.focus({ preventScroll: true }) : undefined });
       }
       if (ctx.getSave() !== save) return;
-      if (comuns.length) mostrarRecompensas(comuns.slice(0, 6).map((p) => {
+      if (comuns.length) mostrarRecompensas(limitarChipsPremiosPasse(comuns.map((p) => {
         const d = descPremioPasse(p, r.pagosPremium.includes(p));
         return { nome: d.nome, arte: d.ic?.replace(/^\.\.\/\.\.\/\.\.\//, ''), qtd: d.qtd };
-      }));
+      })));
       abrirTemporada(true);
+      if (tinhaFoco && (document.activeElement === botao || document.activeElement === document.body)) {
+        (botao.disabled ? $('btn-login-diario') : botao)?.focus({ preventScroll: true });
+      }
     };
     void apresentar();
   });

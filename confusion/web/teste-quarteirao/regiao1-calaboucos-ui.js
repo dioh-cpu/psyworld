@@ -533,7 +533,7 @@ export function tratarCliqueCalaboucos(d, ctx) {
     const resultado = regrasExpansao.autoFormarParaFase(save, nivel);
     if (resultado.ok) { salvar(); mostrarToast('Formação ajustada para este nível.'); }
     else mostrarToast(resultado.motivo || 'Não foi possível formar a equipe.');
-    render();
+    renderSelecao('data-cal-auto-formar', `${cid}:${Number(nvStr)}`);
     return true;
   }
   if (d.calLutar) return iniciarLutaCalabouco(d.calLutar, ctx, { repetirAuto: repeticaoCal.preparada(d.calLutar, save) });
