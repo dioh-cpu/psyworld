@@ -15,7 +15,10 @@ const novo = (quests = {}) => ({ quests, desbloqueios: {}, recompensas: { gold: 
 const semGratis = { saldo: 0, dia: 999999 }; // dia futuro: sem recarga, saldo 0
 const rngMeio = () => 0.5; // sorteio determinístico: raridade comum, mesmo índice do pool
 const fabCom = (materiais, itens = {}) => ({ materiais: { ...FAB.inicial, ...materiais }, estruturas: {}, trabalho: {}, profissoes: {}, gestao: { itens: { ...itens }, obras: [], producao: {}, fabricacao: [], log: [], seq: 0, ts: Date.now() } });
-const hojeOrd = (() => { const d = new Date(); return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000); })();
+// A recarga do Permanente segue meia-noite UTC (21h em Fortaleza).
+// Use duas horas da mesma data local, mas em lados opostos da virada do jogo.
+const horariosN458 = [Date.UTC(2026, 11, 9, 23, 59), Date.UTC(2026, 11, 10, 0, 1)];
+const hojeOrd = Math.floor(horariosN458[0] / 86400000);
 // Data em que o grupo 3 sorteia "Foco para os recrutas" (pocao_xp_p:1, mel:2) como d3.
 const dataFoco = (() => {
   for (let d = 1; d <= 31; d++) {
@@ -93,16 +96,18 @@ test('N458: expDe valida os sub-campos de gratis como números inteiros >= 0', (
 });
 
 test('N458: com saldo corrompido, invocar e invocarMultiplo recusam em vez de dar grátis permanentes', () => {
-  for (const saldo of ['x', Infinity, NaN]) {
-    const s = novo();
-    s.idle.exp = { tickets: 0, gratis: { saldo, dia: hojeOrd } };
-    assert.deepEqual(R.invocar(s, rngMeio, Date.now()), { ok: false, motivo: 'Sem invocações grátis nem tickets. Amanhã chegam mais 10 grátis.' });
-    assert.equal(s.idle.exp.tickets, 0);
-    assert.equal(typeof s.idle.exp.gratis.saldo, 'number');
-    assert.equal(s.idle.exp.gratis.saldo, 0);
+  for (const agora of horariosN458) {
+    for (const saldo of ['x', Infinity, NaN]) {
+      const s = novo();
+      s.idle.exp = { tickets: 0, gratis: { saldo, dia: Math.floor(agora / 86400000) } };
+      assert.deepEqual(R.invocar(s, rngMeio, agora), { ok: false, motivo: 'Sem invocações grátis nem tickets. Amanhã chegam mais 10 grátis.' });
+      assert.equal(s.idle.exp.tickets, 0);
+      assert.equal(typeof s.idle.exp.gratis.saldo, 'number');
+      assert.equal(s.idle.exp.gratis.saldo, 0);
+    }
   }
   const s2 = novo();
-  s2.idle.exp = { tickets: 0, gratis: { saldo: 'x', dia: hojeOrd } };
+  s2.idle.exp = { tickets: 0, gratis: { ...semGratis, saldo: 'x' } };
   assert.equal(R.invocarMultiplo(s2, 10, rngMeio).ok, false);
   assert.equal(s2.idle.exp.tickets, 0);
 });
@@ -110,7 +115,7 @@ test('N458: com saldo corrompido, invocar e invocarMultiplo recusam em vez de da
 test('N458: controle — saldo válido continua gastando grátis antes dos tickets', () => {
   const s = novo();
   s.idle.exp = { tickets: 2, gratis: { saldo: 3, dia: hojeOrd } };
-  assert.equal(R.invocar(s, rngMeio, Date.now()).ok, true);
+  assert.equal(R.invocar(s, rngMeio, horariosN458[0]).ok, true);
   assert.equal(s.idle.exp.gratis.saldo, 2);
   assert.equal(s.idle.exp.tickets, 2);
 });

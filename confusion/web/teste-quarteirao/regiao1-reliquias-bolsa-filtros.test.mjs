@@ -26,8 +26,8 @@ test('Gotalume novo: recompensa real de 1-1 cai na Bolsa antes de sair, mantém 
   assert.equal(drop.principal.attr,'vida_pct');
   assert.deepEqual(save.idle.reliquias.bolsa,[drop]);
   const reload = desserializarEstado(serializarEstado(save));
-  const { ouroReforcoPago, ...persistido } = drop;
-  assert.deepEqual(reload.idle.reliquias.bolsa,[persistido]);
+  assert.equal(drop.ouroReforcoPago, 0);
+  assert.deepEqual(reload.idle.reliquias.bolsa, [drop]);
   const html = renderizarPainelReliquias(reload,0,{uid});
   assert.match(html,/Atributos ao equipar/);
   assert.match(html,/Prévia do conjunto: Muralha/);

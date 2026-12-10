@@ -73,13 +73,16 @@ test('Já pago, derrota e rápida não concedem drop extra', () => {
   assert.equal(reliquiasDe(save).bolsa.length, 1);
 });
 
-test('Bolsa cheia não credita nem inclui relíquia no resultado', () => {
+test('Bolsa que lota após a entrada não inclui relíquia não creditada no resultado', () => {
   const save = novo();
+  const inicio = iniciarFaseCampanhaMini(save, '1-1', { agoraMs, batalhaId: 'lotou-no-resultado' });
+  assert.equal(inicio.ok, true);
   const bolsa = reliquiasDe(save);
   bolsa.bolsa = Array.from({ length: bolsa.capacidade }, (_, i) => ({ id: `item-${i}` }));
   const antes = bolsa.bolsa.length;
-  const res = jogar(save, '1-1', fila(0.99, 0));
+  const res = concluirFaseCampanhaMini(save, '1-1', vitoria, { agoraMs, batalhaId: inicio.batalhaId, rng: fila(0.99, 0) });
   assert.equal(res.venceu, true);
   assert.equal(drops(res).length, 0);
+  assert.deepEqual(res.premios.reliquiasSemVaga, { comum: 1 });
   assert.equal(reliquiasDe(save).bolsa.length, antes);
 });

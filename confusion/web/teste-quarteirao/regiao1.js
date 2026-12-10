@@ -2129,13 +2129,14 @@ window.addEventListener('keydown', (e) => {
   teclas.add(e.code);
   if (e.code === 'KeyE' || e.code === 'Enter') executarInteracao();
   if (e.code === 'Escape') {
-    const topo = [...pilhaModais].reverse().find((id) => id !== 'modal-batalha');
-    if (topo) fecharModal(topo);
-    else {
-      const abertos = [...document.querySelectorAll('.modal-bg.aberto')].filter((m) => m.id !== 'modal-batalha');
-      const ult = abertos.at(-1);
-      if (ult) fecharModal(ult.id);
-    }
+    const arenaMini = document.body.classList.contains('cw-mini-arena-aberta');
+    // Quando há uma ficha modal na Arena, o próprio navegador trata Escape.
+    if (arenaMini && (e.defaultPrevented || alvo?.closest('dialog[open]'))) return;
+    const topo = [...pilhaModais].reverse().find((id) => id !== 'modal-batalha')
+      ?? [...document.querySelectorAll('.modal-bg.aberto:not(#modal-batalha)')].at(-1)?.id;
+    // O mapa fica oculto durante a luta, mas continua sendo a origem do
+    // resultado e da repetição automática. Escape não pode fechá-lo por baixo.
+    if (topo && !(arenaMini && topo === 'modal-campanha-mini')) fecharModal(topo);
   }
 });
 window.addEventListener('keyup', (e) => teclas.delete(e.code));

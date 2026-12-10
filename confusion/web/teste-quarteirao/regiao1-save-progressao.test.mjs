@@ -16,6 +16,7 @@ import {
 } from './regiao1-torres-regras.js';
 import { concluirCalaboucoNivel } from './regiao1-calaboucos-regras.js';
 import {
+  comprarEspacoBolsaReliquias,
   concederReliquia,
   reforcarReliquia,
   equiparReliquia,
@@ -333,4 +334,28 @@ test('N295: flags só são ativadas por booleano verdadeiro, com preferências v
   assert.equal(cfg.idioma, 'en');
   assert.equal(cfg.hudEscala, 110);
   assert.equal(cfg.fpsLimite, 30);
+});
+
+test('reload preserva relíquias equipadas e presets de um Banco válido além dos limites legados', () => {
+  const s = criarEstadoInicial();
+  garantirEstadoIdle(s);
+  s.recompensas.gold = 10_000;
+  assert.equal(comprarEspacoBolsaReliquias(s).capacidade, 205);
+  s.idle.banco = Array.from({ length: 201 }, (_, i) => ({
+    uid: `banco_${i + 1}`, especie: 'Sementil', elemento: 'planta', nivel: 1, estrelas: 1,
+  }));
+  for (const { uid } of s.idle.banco) {
+    const r = concederReliquia(s, { parte: 'coroa', elemento: 'planta', rng: () => 0.1 });
+    assert.equal(r.ok, true);
+    assert.equal(equiparReliquia(s, uid, r.reliquia.id).ok, true);
+    assert.equal(salvarPredefinicaoReliquias(s, uid).ok, true);
+  }
+  const texto = serializarEstado(s);
+  assert.ok(Buffer.byteLength(texto) < MAX_SAVE_BYTES);
+  const rec = desserializarEstado(texto);
+  assert.equal(rec.idle.reliquias.bolsa.length, 201);
+  assert.equal(rec.idle.reliquias.capacidade, 205);
+  assert.deepEqual(rec.idle.reliquias.equipadas, s.idle.reliquias.equipadas);
+  assert.deepEqual(rec.idle.reliquias.predefinicoes, s.idle.reliquias.predefinicoes);
+  assert.deepEqual(desserializarEstado(serializarEstado(rec)).idle.reliquias, rec.idle.reliquias);
 });

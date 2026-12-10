@@ -1,3 +1,4 @@
+import { criarEstadoInicial, desserializarEstado, serializarEstado } from './regiao1-estado.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
@@ -32,11 +33,19 @@ function bolsaCheia(save) {
   return save.idle.reliquias;
 }
 
+// O guard das 5 vagas é pré-entrada. Isole o comportamento do pós-batalha
+// quando o estoque fica cheio entre iniciar e creditar os prêmios.
+function vencerComBolsaLotadaNoResultado(save, id, rng) {
+  const inicio = iniciarFaseCampanhaMini(save, id, { agoraMs, batalhaId: id });
+  assert.equal(inicio.ok, true);
+  bolsaCheia(save);
+  return concluirFaseCampanhaMini(save, id, vitoria, { agoraMs, batalhaId: inicio.batalhaId, rng });
+}
+
 // ---- N199: drop de relíquia some em silêncio com a bolsa cheia ----
 test('N199: vitória 1-1 com bolsa cheia registra a relíquia perdida (não some em silêncio)', () => {
   const save = novo();
-  bolsaCheia(save);
-  const res = jogar(save, '1-1', fila(0.99, 0));
+  const res = vencerComBolsaLotadaNoResultado(save, '1-1', fila(0.99, 0));
   assert.equal(res.venceu, true);
   assert.equal(res.premios.reliquias.length, 0);
   assert.deepEqual(res.premios.reliquiasSemVaga, { comum: 1 });
@@ -46,8 +55,7 @@ test('N199: vitória 1-1 com bolsa cheia registra a relíquia perdida (não some
 test('N199: 1ª vitória elite com bolsa cheia registra a garantida e o drop', () => {
   const save = novo();
   liberar(save);
-  bolsaCheia(save);
-  const res = jogar(save, '1-5', fila(0.99, 0.5));
+  const res = vencerComBolsaLotadaNoResultado(save, '1-5', fila(0.99, 0.5));
   assert.equal(res.venceu, true);
   assert.equal(res.premios.reliquias.length, 0);
   assert.deepEqual(res.premios.reliquiasSemVaga, { comum: 1, incomum: 1 });
@@ -130,23 +138,21 @@ test('N425: fallback pula vários ids ocupados em sequência', () => {
   assert.equal(r.reliquia.id, 'rel_4');
 });
 
-// ---- N480: concluir fase credita antes de marcar o batalhaId ----
-test('N480: throw no darPocao marca o batalhaId; retry não re-paga', () => {
-  const save = novo();
-  save.idle.hw = { pocoes: 'x' }; // vetor r136: darPocao lança após creditar
-  const res1 = (() => {
-    try {
-      jogar(save, '1-1', () => 0, 'b480');
-      return null;
-    } catch (e) { return e; }
-  })();
-  assert.ok(res1 instanceof TypeError, `esperava TypeError, veio ${res1}`);
-  assert.equal(save.recompensas.gold, 1000); // 1ª chamada creditou antes de lançar
+// ---- N480: um mesmo resultado não credita a fase duas vezes ----
+test('N480: repetir a conclusão após recarregar não duplica a recompensa', () => {
+  const save = criarEstadoInicial();
+  const primeira = jogar(save, '1-1', () => 0, 'b480');
+  assert.equal(primeira.venceu, true);
+  assert.equal(save.recompensas.gold, 1000);
   assert.equal(campanhaMiniDe(save).batalhasPagas.b480, true);
-  save.idle.hw.pocoes = {};
-  const retry = concluirFaseCampanhaMini(save, '1-1', vitoria, { batalhaId: 'b480', agoraMs, rng: () => 0 });
+
+  const rec = desserializarEstado(serializarEstado(save));
+  const premiosAntes = structuredClone(rec.recompensas);
+  const retry = concluirFaseCampanhaMini(rec, '1-1', vitoria, {
+    batalhaId: 'b480', agoraMs, rng: () => assert.fail('O resultado já foi pago'),
+  });
   assert.equal(retry.jaPago, true);
-  assert.equal(save.recompensas.gold, 1000); // não soma os 500 da repetição
+  assert.deepEqual(rec.recompensas, premiosAntes);
 });
 
 test('N480/controle: vitória sem falha marca e paga uma vez', () => {

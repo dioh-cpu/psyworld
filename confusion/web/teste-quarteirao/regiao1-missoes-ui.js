@@ -324,6 +324,11 @@ function proximaBatalhaParalela(save, anterior, etapaAnterior) {
   return null;
 }
 
+function refocarSeletorMissoes(atributo, valor) {
+  const botoes = globalThis.document?.querySelectorAll(`#modal-exp [${atributo}]`) || [];
+  [...botoes].find(botao => botao.getAttribute(atributo) === String(valor))?.focus({ preventScroll: true });
+}
+
 export function tratarCliqueMissoes(d, contexto) {
   const { save, salvar, mostrarToast, render, tela, batalhaBloqueando, aliadosDoSave, setCapParalela, capParalela, getSave, st = {} } = contexto;
   if (d.misAbrir === 'diarias') {
@@ -337,12 +342,14 @@ export function tratarCliqueMissoes(d, contexto) {
   if (d.misCap) {
     setCapParalela(Number(d.misCap));
     render(true);
+    refocarSeletorMissoes('data-mis-cap', d.misCap);
     return true;
   }
   if (d.misFiltro) {
     st.filtro = d.misFiltro;
     st.selId = null;
     render();
+    refocarSeletorMissoes('data-mis-filtro', d.misFiltro);
     return true;
   }
   if (d.misParSel) {

@@ -201,15 +201,14 @@ const CSS = `
  .cal-dg .cal-dg-local-hero h4{font-size:11px}
  .cal-dg .cal-dg-local-hero div>div{font-size:9px}
  .cal-dg .cal-dg-niveis{margin:3px 0}
- .cal-dg .cal-dg-nv{min-height:19px;font-size:9px}
+ .cal-dg .cal-dg-nv{min-height:28px;font-size:9px}
  .cal-dg .cal-dg-inimigos h4,.cal-dg .cal-dg-andar h5{font-size:10px}
  .cal-dg .cal-dg-grade-inimigos{gap:3px;margin:2px 0 4px}
  .cal-dg .cal-dg-inimigo-info>b,.cal-dg .cal-dg-inimigo-info>small{font-size:8px;line-height:1.1}
  .cal-dg .cal-dg-premios>div{padding:3px}
  .cal-dg :is(dt,dd){font-size:8px}
  .cal-dg .cal-dg-andar{display:flex;flex-direction:column}
- .cal-dg .cal-dg-andar .cal-dg-acoes{order:1;margin:3px 0;gap:3px}
- .cal-dg .cal-dg-andar > :is(h5,.cal-dg-premios,.cal-dg-chances,p){order:2}
+ .cal-dg .cal-dg-andar .cal-dg-acoes{margin:3px 0;gap:3px}
  .cal-dg .cal-dg-arte-inimigo{max-height:35px}
  .cal-dg .cal-dg-inimigo{grid-template-columns:clamp(24px,4vw,38px) minmax(0,1fr)}
  .cal-dg .cal-dg-inimigo-info .icone-elemento{width:9px;height:9px}
@@ -352,6 +351,13 @@ export function renderizarPainelCalaboucos(save, st) {
           const rapido = podeBatalhaRapidaCalabouco(save, cal.id, n.nivel);
           return `<button type="button" class="cal-dg-nv ${n.nivel === nvSel ? 'btn-pri' : 'btn-sec'}" data-cal-nv="${n.nivel}" aria-pressed="${n.nivel === nvSel}" aria-label="Andar ${n.nivel}${!aberto ? ', bloqueado' : rapido ? ', batalha rápida disponível' : ''}" ${aberto ? '' : 'data-bloqueado'}>${n.nivel}${rapido ? ' ⏩' : aberto ? '' : ' 🔒'}</button>`;
         }).join('')}</div>
+        <div class="cal-dg-acoes">
+          <button type="button" class="btn-pri" data-cal-lutar="${cal.id}:${nvSel}" ${desbl && gateVagas.ok ? '' : 'disabled'}>⚔️ Lutar · Andar ${nvSel}</button>
+          <button type="button" class="btn-sec" data-cal-rapida="${cal.id}:${nvSel}" ${rapidaOk && gateVagas.ok ? '' : 'disabled'}>⏩ Rápida</button>
+          ${!gateVagas.ok ? `<button type="button" class="btn-sec" data-cal-liberar-vagas>🎒 Liberar espaço (${gateVagas.livres}/5 livres)</button>` : ''}
+          ${desbl && !bloqueioLocal && maior >= nvSel ? `<button type="button" class="btn-sec cal-dg-antes-repetir" data-cal-repetir-antes="${cal.id}:${nvSel}" aria-label="Repetição automática" aria-pressed="${repeticaoCal.preparada(`${cal.id}:${nvSel}`, save)}" title="Só começa ao tocar em Lutar. Recomeça este andar após cada vitória.">${textoRepeticaoAntes(repeticaoCal.preparada(`${cal.id}:${nvSel}`, save))}</button>` : ''}
+          ${typeof regrasExpansao.autoFormarParaFase === 'function' ? `<button type="button" class="btn-sec" data-cal-auto-formar="${cal.id}:${nvSel}" ${bloqueioLocal ? 'disabled' : ''}>✨ Auto formar</button>` : ''}
+        </div>
       <section class="cal-dg-inimigos" aria-label="Inimigos deste andar">
         <h4>Inimigos do andar · ${nvSel}</h4>
         ${desbl ? `<ul class="cal-dg-grade-inimigos">${previaInimigosCalabouco(nvDef.inimigos).map((i) => {
@@ -373,13 +379,6 @@ export function renderizarPainelCalaboucos(save, st) {
           <div><dt>Mítica</dt><dd>${pct(CALABOUCOS_CFG.chanceMiticaVitoria)}<small>Só na vitória jogada · +${nivelMaximoReliquia('mitica')}</small></dd></div></dl>
         <p>Na Batalha Rápida, as chances das outras raridades são proporcionais, sem Mítica. Ovos Shiny só podem cair em batalhas jogadas.</p>
         </details>
-        <div class="cal-dg-acoes">
-          <button type="button" class="btn-pri" data-cal-lutar="${cal.id}:${nvSel}" ${desbl && gateVagas.ok ? '' : 'disabled'}>⚔️ Lutar · Andar ${nvSel}</button>
-          <button type="button" class="btn-sec" data-cal-rapida="${cal.id}:${nvSel}" ${rapidaOk && gateVagas.ok ? '' : 'disabled'}>⏩ Rápida</button>
-          ${!gateVagas.ok ? `<button type="button" class="btn-sec" data-cal-liberar-vagas>🎒 Liberar espaço (${gateVagas.livres}/5 livres)</button>` : ''}
-          ${desbl && !bloqueioLocal && maior >= nvSel ? `<button type="button" class="btn-sec cal-dg-antes-repetir" data-cal-repetir-antes="${cal.id}:${nvSel}" aria-label="Repetição automática" aria-pressed="${repeticaoCal.preparada(`${cal.id}:${nvSel}`, save)}" title="Só começa ao tocar em Lutar. Recomeça este andar após cada vitória.">${textoRepeticaoAntes(repeticaoCal.preparada(`${cal.id}:${nvSel}`, save))}</button>` : ''}
-          ${typeof regrasExpansao.autoFormarParaFase === 'function' ? `<button type="button" class="btn-sec" data-cal-auto-formar="${cal.id}:${nvSel}" ${bloqueioLocal ? 'disabled' : ''}>✨ Auto formar</button>` : ''}
-        </div>
         ${requisitoAcao ? `<p role="status" data-cal-requisito-acao>${esc(requisitoAcao)}</p>` : ''}
       </article>
     </div>
