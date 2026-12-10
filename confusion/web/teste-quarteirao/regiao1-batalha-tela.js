@@ -943,7 +943,12 @@ export function criarArena(host, { artes = {} } = {}) {
       extraTopoHtml = null;
     }
     const novoExtra = op.extraTopo || '';
-    if (extraTopoHtml !== novoExtra) { extra.innerHTML = novoExtra; extraTopoHtml = novoExtra; }
+    if (extraTopoHtml !== novoExtra) {
+      const focoAvancoSazonal = document.activeElement === extra.querySelector('[data-hw-auto]');
+      extra.innerHTML = novoExtra;
+      extraTopoHtml = novoExtra;
+      if (focoAvancoSazonal) extra.querySelector('[data-hw-auto]:enabled')?.focus({ preventScroll: true });
+    }
     const textoVelocidade = `×${pref.velocidade}`;
     if (velocidade.textContent !== textoVelocidade) velocidade.textContent = textoVelocidade;
     const fator = fatorTransicaoMini();

@@ -68,3 +68,21 @@ test('voltar do Login aberto pelas Diárias restaura a ação ou o título da mi
     assert.equal(ctx.loginPelasDiarias, false);
   }
 });
+
+test('atualizar o Passe para mostrar novos prêmios mantém o calendário aberto, mas abrir de novo não', () => {
+  const abrir = fonte.split('  function abrirTemporada(preservarPosicao = false) {')[1];
+  assert.ok(abrir);
+  const antes = abrir.match(/    const calendarioAberto = preservarPosicao[^\n]+/)?.[0];
+  const depois = abrir.match(/    const calendario = calendarioAberto[^\n]+\n    if \(calendario\) calendario.open = true;/)?.[0];
+  assert.ok(antes && depois);
+  assert.ok(abrir.indexOf(antes) < abrir.indexOf("$('temp-resumo').innerHTML") && abrir.indexOf("$('temp-resumo').innerHTML") < abrir.indexOf(depois));
+  for (const preservarPosicao of [true, false]) {
+    let calendario = {open: true};
+    const ctx = {preservarPosicao, $: () => ({querySelector: () => calendario}),
+      redesenhar() { calendario = {open:false}; }};
+    runInNewContext(`${antes}
+redesenhar();
+${depois}`, ctx);
+    assert.equal(calendario.open, preservarPosicao);
+  }
+});

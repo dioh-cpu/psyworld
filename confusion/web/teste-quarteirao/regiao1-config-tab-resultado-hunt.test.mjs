@@ -8,19 +8,26 @@ test('o trap de Tab de Configurações cede ao resultado da Hunt acima dele', ()
   const inicio = fonte.indexOf('  const modalNoTopo = pilhaModais.at(-1);');
   const fim = fonte.indexOf('  const alvo = e.target instanceof Element', inicio);
   assert.ok(inicio >= 0 && fim > inicio);
-  let resultadoVisivel = true, foco, impedido = false;
+  let resultadoVisivel = true, hunt = false, arenaVisivel = false, dialogo = false, foco, impedido = false;
   const botao = () => ({ tabIndex: 0, getClientRects: () => [{}], focus() { foco = this; } });
   const primeiro = botao(), ultimo = botao();
+  const primeiroArena = botao(), ultimoArena = botao();
+  const config = { style: { zIndex: '46' }, querySelectorAll: () => [primeiro, ultimo] };
+  const arena = { style: { zIndex: '58' }, querySelectorAll: () => [primeiroArena, ultimoArena] };
   const document = {
     get activeElement() { return foco; },
     getElementById(id) {
-      if (id === 'modal-config') return { querySelectorAll: () => [primeiro, ultimo] };
+      if (id === 'modal-config') return config;
+      if (id === 'tela-batalha') return arena;
       if (id === 'res-batalha-overlay') return { getClientRects: () => resultadoVisivel ? [{}] : [] };
       return null;
     },
-    querySelector: () => null,
+    querySelector: () => dialogo ? {} : null,
   };
-  const tecla = vm.runInNewContext(`(e) => { ${fonte.slice(inicio, fim)} }`, { document, pilhaModais: ['modal-config'] });
+  const tecla = vm.runInNewContext(`(e) => { ${fonte.slice(inicio, fim)} }`, {
+    document, pilhaModais: ['modal-config'],
+    window: { regiaoIdleHunts: { emAndamento: () => hunt } }, telaBatalha: { aberta: () => arenaVisivel },
+  });
   const tab = { key: 'Tab', preventDefault() { impedido = true; } };
   foco = ultimo;
   tecla(tab);
@@ -32,6 +39,22 @@ test('o trap de Tab de Configurações cede ao resultado da Hunt acima dele', ()
   assert.equal(foco, primeiro);
   tecla({ ...tab, shiftKey: true });
   assert.equal(foco, ultimo);
+  // Caçada minimizada não bloqueia navegação em Configurações.
+  hunt = true;
+  tecla(tab);
+  assert.equal(foco, primeiro);
+  // Arena restaurada passa a reter Tab; um diálogo nativo acima dela tem prioridade.
+  arenaVisivel = true;
+  foco = ultimoArena;
+  tecla(tab);
+  assert.equal(foco, primeiroArena);
+  tecla({ ...tab, shiftKey: true });
+  assert.equal(foco, ultimoArena);
+  dialogo = true;
+  impedido = false;
+  tecla(tab);
+  assert.equal(foco, ultimoArena);
+  assert.equal(impedido, false);
 });
 
 test('uma cópia atrasada não abre campo nem rouba foco ao reabrir Configurações', async () => {

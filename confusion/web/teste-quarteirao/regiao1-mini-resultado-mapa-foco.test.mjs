@@ -19,3 +19,23 @@ test('Equipe aberta pelo resultado recebe foco e devolve para a fase que ficou n
   assert.match(retorno, /focoEquipeResultadoMini \? \(body\.querySelector\('\[data-cm-fase\]\[aria-pressed="true"\]'\) \|\| voltarBtn\)/);
   assert.match(retorno, /if \(!ativo\) \{[^}]*focoEquipeResultadoMini = false;/);
 });
+
+test('resultado da Endless recoloca o foco no mapa sem puxar uma camada suspensa', () => {
+  const fonte = readFileSync(new URL('./regiao1-campanha-mini.js', import.meta.url), 'utf8');
+  const inicio = fonte.indexOf("origem: 'endless-mini'");
+  const fim = fonte.indexOf('          });', inicio);
+  const callback = fonte.slice(inicio, fim).match(/onVoltar: \(\) => \{([\s\S]+)\n            \},/)?.[1];
+  assert.ok(callback);
+  const voltar = new Function('renderMapa', 'modal', 'body', callback);
+  for (const [inert, aberto, focado] of [[false, true, true], [true, true, false], [false, false, false]]) {
+    let rendeu = 0, focou = false;
+    voltar(() => rendeu++, { inert, classList: { contains: () => aberto } }, {
+      querySelector(seletor) {
+        assert.equal(seletor, '[data-cm-fase][aria-pressed="true"]');
+        return { focus() { focou = true; } };
+      },
+    });
+    assert.equal(rendeu, 1);
+    assert.equal(focou, focado);
+  }
+});

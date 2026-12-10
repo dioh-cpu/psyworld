@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { bausDisponiveisCampanhaMini, campanhaMiniDe, coletarBausDisponiveisCampanhaMini, statusCapitulo, ultimaFaseDoCapitulo } from './regiao1-campanha-mini-regras.js';
@@ -56,4 +57,24 @@ test('30★ com bolsa cheia não é marcada paga; outro marco do lote segue resg
   rel.bolsa.pop();
   assert.equal(coletarBausDisponiveisCampanhaMini(s,1).coletados[0].chave,'cap:1:30');
   assert.equal(cm.bausCapituloPagos['1:30'],true);
+});
+
+test('recibo de coleta parcial devolve foco ao botão de coleta visível; coleta completa volta a Capítulos', () => {
+  const ui = readFileSync(new URL('./regiao1-campanha-mini.js', import.meta.url), 'utf8');
+  const i = ui.indexOf("if (t.hasAttribute('data-cm-coletar-baus'))");
+  const c = ui.slice(i, ui.indexOf('if (t.dataset.cmBauCap', i));
+  const corpo = c.match(/aoFechar: \(\) => \{([\s\S]*?)\n        \},/)?.[1];
+  assert.ok(corpo);
+  const fechar = new Function('modal','coletarBausBtn','voltarBtn',corpo);
+  for (const [mobile, pendente, esperado] of [[true,true,'atalho'], [false,true,'coleta'], [true,false,'voltar'], [false,false,'voltar']]) {
+    let foco;
+    const caixa = (id, visivel, ligado) => ({
+      disabled: !ligado,
+      getClientRects: () => visivel ? [{}] : [],
+      focus(op) { foco = id; assert.equal(op.preventScroll,true); },
+    });
+    fechar({ querySelector(s) { assert.equal(s,'.cm-atalho-baus'); return caixa('atalho',mobile,pendente); } },
+      caixa('coleta',!mobile,pendente), caixa('voltar',true,true));
+    assert.equal(foco, esperado);
+  }
 });

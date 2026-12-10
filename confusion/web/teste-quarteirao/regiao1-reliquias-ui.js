@@ -194,7 +194,7 @@ function painelOndeConseguirHtml(elMembro) {
       <b style="color:#7dd3fc;font-size:13px">🗺️ Onde conseguir Relíquias, Armas Únicas e moedas de Calabouço</b>
       <button class="btn-sec" data-rel-toggle-fontes="1" style="padding:2px 8px;font-size:11px">Fechar</button>
     </div>
-    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px;font-size:11.5px;color:#f1e7dd;line-height:1.45">
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:8px;font-size:11.5px;color:#f1e7dd;line-height:1.45">
       <div style="background:rgba(10,6,20,.78);border:1px solid rgba(255,255,255,.14);border-radius:8px;padding:7px 9px">
         <b style="color:#fde68a">🏺 Relíquias (${esc(nomeEl)})</b><br>
         ${renderListaFontes(fontesRel)}

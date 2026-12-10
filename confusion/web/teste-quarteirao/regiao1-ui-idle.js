@@ -1612,7 +1612,10 @@ export function criarControladorIdleUI(ctx) {
         const novo = id && domEl.querySelector(`[data-add-attr="${id}"]:not(:disabled)`);
         // O último +1 desativa todos os botões. Deixe o navegador levar
         // a seção para dentro da rolagem quando o foco muda para seu título.
-        (novo || $('domador-secao'))?.focus({ preventScroll: !id || Boolean(novo) });
+        const destino = novo || $('domador-secao');
+        destino?.focus({ preventScroll: !id || Boolean(novo) });
+        // Redistribuir pode estar visível mesmo quando o título já ficou acima da rolagem.
+        if (!id) destino?.scrollIntoView({ block: 'nearest' });
       };
       domEl.querySelectorAll('[data-add-attr]').forEach((b) => {
         b.onclick = () => {
@@ -1933,6 +1936,7 @@ export function criarControladorIdleUI(ctx) {
     const info = infoPasse(save, agora);
     const nomeOvoFinal = escMochila(premioNivel(info.niveis, edicaoDe(agora).tema).texto);
     const nivelMaximo = info.nivel >= info.niveis;
+    const calendarioAberto = preservarPosicao && $('temp-resumo')?.querySelector('details.passe-info')?.open;
     const trilhaEl = $('temp-trilha');
     if (preservarPosicao && trilhaEl) trilhaScrollSalvo = trilhaEl.scrollLeft;
     else if (!preservarPosicao) {
@@ -1958,6 +1962,8 @@ export function criarControladorIdleUI(ctx) {
       <b>Calendário (dia ${info.dia}/${info.dias}):</b> cota ${info.liberada.toLocaleString('pt-BR')} XP (Nv.${info.nivelLiberado} · +${info.cotaDia}/dia) · ${info.noTeto ? '<b>Cota atingida</b> (ouro, XP normal e Idle continuam)' : `Recuperável: <b>${info.recuperavel.toLocaleString('pt-BR')} XP</b>`}${faixaTxt}
       </details>
     `;
+    const calendario = calendarioAberto ? $('temp-resumo')?.querySelector('details.passe-info') : null;
+    if (calendario) calendario.open = true;
     const btnColetar = $('btn-passe-coletar');
     if (btnColetar) btnColetar.disabled = info.aResgatar <= 0 && info.aResgatarPremium <= 0;
     const btnComprar = $('btn-passe-comprar');

@@ -170,3 +170,13 @@ test('slot da Equipe usa htmlIconeSlotReliquia; o ícone fixo -base.png saiu do 
   assert.doesNotMatch(linha, /icones-loot\/\$\{p\.id\}-base\.png/);
   assert.match(src, /htmlIconeSlotReliquia.*from '\.\/regiao1-reliquias-ui\.js'/);
 });
+
+test('seletores da Bolsa deixam o navegador rolar ao restaurar o foco', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const js = await readFile(new URL('./regiao1-expansao.js', import.meta.url), 'utf8');
+  const filtros = js.slice(js.indexOf("if (painel === 'reliquias' && e.target.matches?.('select[data-rel-filtro]'))"),
+    js.indexOf("const filtro = e.target.closest?.('select[data-eq-filtro]')"));
+  assert.match(filtros, /tratarCliqueReliquias\([\s\S]*select\[data-rel-filtro="\$\{campo\}"\]`\)\?\.focus\(\)/);
+  assert.match(filtros, /select\[data-rel-alvo\]'\)\?\.focus\(\)/);
+  assert.match(js, /if \(d\.relLimparFiltros && painel === 'reliquias'\) \{[^}]+\?\.focus\(\)/);
+});

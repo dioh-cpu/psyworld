@@ -2156,12 +2156,20 @@ window.addEventListener('keydown', (e) => {
 const teclas = new Set();
 window.addEventListener('keydown', (e) => {
   const modalNoTopo = pilhaModais.at(-1);
+  const arenaHunt = modalNoTopo === 'modal-config' &&
+    window.regiaoIdleHunts?.emAndamento?.() && telaBatalha.aberta()
+    ? document.getElementById('tela-batalha') : null;
+  const huntSobreConfig = arenaHunt &&
+    Number(arenaHunt.style.zIndex) > Number(document.getElementById('modal-config')?.style.zIndex);
+  // Se o jogador reabriu a Hunt pelo indicador, não descarte a Configuração que ficou embaixo.
+  if (huntSobreConfig && e.key === 'Escape') return;
   if (!e.defaultPrevented && e.key === 'Tab' && (modalNoTopo === 'modal-config' || modalNoTopo === 'modal-offline' || modalNoTopo === 'modal-idle-hunts')) {
-    // Um resultado de batalha pode estar acima do modal.
+    // O resultado e os diálogos nativos de batalha conservam seu próprio teclado.
     if (document.getElementById('res-batalha-overlay')?.getClientRects().length ||
-        (modalNoTopo !== 'modal-config' && document.querySelector('dialog[open]'))) return;
-    const mod = document.getElementById(modalNoTopo);
-    const controles = [...mod.querySelectorAll('button, input, select, textarea')]
+        ((modalNoTopo !== 'modal-config' || huntSobreConfig) && document.querySelector('dialog[open]'))) return;
+    const mod = huntSobreConfig ? arenaHunt : document.getElementById(modalNoTopo);
+    const controles = [...mod.querySelectorAll(huntSobreConfig
+      ? 'button, a[href], input, select, textarea, summary, [tabindex]' : 'button, input, select, textarea')]
       .filter((controle) => !controle.disabled && controle.tabIndex >= 0 && controle.getClientRects().length);
     const i = controles.indexOf(document.activeElement);
     if (controles.length && (i < 0 || (e.shiftKey ? i === 0 : i === controles.length - 1))) {
