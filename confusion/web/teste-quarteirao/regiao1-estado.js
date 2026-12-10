@@ -952,25 +952,34 @@ export function sanitizarIdleProgressao(idle) {
           fonte: String(x.fonte || '').slice(0, 40),
         }))
       : [];
+    // O Banco não tem o antigo teto de 120/200 membros. Preserve os vínculos
+    // dos Oníricos existentes e mantenha o orçamento legado para UIDs órfãos.
+    const plantel = new Set([...(out.equipe || []), ...(out.banco || [])].map(on => on?.uid).filter(uid => typeof uid === 'string'));
+    const deOniricos = (registros, limiteLegado) => {
+      const entradas = isObj(registros) ? Object.entries(registros) : [];
+      return [
+        ...entradas.filter(([uid]) => plantel.has(uid)),
+        ...entradas.slice(0, limiteLegado).filter(([uid]) => !plantel.has(uid)),
+      ];
+    };
     const equipadas = {};
-    if (r.equipadas && typeof r.equipadas === 'object') {
-      for (const [uid, eq] of Object.entries(r.equipadas).slice(0, 200)) {
-        if (eq && typeof eq === 'object') {
-          equipadas[String(uid).slice(0, 64)] = sanitizarMapaSeguro(eq, 8, 'str');
-        }
-      }
+    let vinculos = 0;
+    for (const [uid, eq] of deOniricos(r.equipadas, 200)) {
+      if (vinculos >= cap) break;
+      if (!isObj(eq)) continue;
+      const slots = sanitizarMapaSeguro(eq, 8, 'str');
+      if (!Object.keys(slots).length) continue;
+      equipadas[String(uid).slice(0, 64)] = slots;
+      vinculos += 1;
     }
     const predefinicoes = {};
-    if (r.predefinicoes && typeof r.predefinicoes === 'object') {
-      for (const [uid, sets] of Object.entries(r.predefinicoes).slice(0, 120)) {
-        if (sets && typeof sets === 'object') {
-          const clean = {};
-          for (const [nome, slots] of Object.entries(sets).slice(0, 8)) {
-            if (slots && typeof slots === 'object') clean[String(nome).slice(0, 32)] = sanitizarMapaSeguro(slots, 6, 'str');
-          }
-          predefinicoes[String(uid).slice(0, 64)] = clean;
-        }
+    for (const [uid, sets] of deOniricos(r.predefinicoes, 120)) {
+      if (!isObj(sets)) continue;
+      const clean = {};
+      for (const [nome, slots] of Object.entries(sets).slice(0, 8)) {
+        if (isObj(slots)) clean[String(nome).slice(0, 32)] = sanitizarMapaSeguro(slots, 6, 'str');
       }
+      predefinicoes[String(uid).slice(0, 64)] = clean;
     }
     out.reliquias = {
       bolsa,

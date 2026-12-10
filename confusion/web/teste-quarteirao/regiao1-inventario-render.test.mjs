@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import { runInNewContext } from 'node:vm';
 import { criarEstadoInicial } from './regiao1-estado.js';
 import { prepararContaNova } from './regiao1-conta.js';
 import { concederReliquia } from './regiao1-reliquias-regras.js';
@@ -10,8 +11,38 @@ test('Mochila monta a lista de ovos só na categoria solicitada e evita repintar
   const codigo = readFileSync(new URL('./regiao1-ui-idle.js',import.meta.url),'utf8');
   const abrir = codigo.slice(codigo.indexOf('  function abrirMochila('),codigo.indexOf('  function renderItensMochila('));
   assert.doesNotMatch(abrir,/renderOvosMochila\(/);
-  assert.match(codigo,/atualizarIncubadora\(\{ redesenharOvos: false \}\);\s*renderOvosMochila\(ctx\.getSave\(\)\);/);
+  assert.match(codigo,/atualizarIncubadora\(\{ redesenharOvos: false \}\);\s*if \(abaOvos === 'ovos'\) renderOvosMochila\(ctx\.getSave\(\)\);/);
   assert.match(codigo,/if \(redesenharOvos && mochilaCat === 'ovos'/);
+});
+
+test('Atalho da Mini Fazenda abre o destino sem montar a grade de ovos e entrega o foco', () => {
+  const codigo = readFileSync(new URL('./regiao1-ui-idle.js', import.meta.url), 'utf8');
+  const trecho = (de, ate) => codigo.slice(codigo.indexOf(de), codigo.indexOf(ate));
+  const selecionar = trecho('  function selecionarCatMochila(', '  function mostrarDetalheMochila(');
+  const abrir = trecho('  function abrirMochila(', '  function renderDomadorMochila(');
+  const atalho = trecho('    abrirMiniFazenda: () => {', '    abrirTemporada,');
+  const etapas = [];
+  const urn = {idle:{mochila:{ovos:Array(300).fill({especie:'Sementil'})}}};
+  const botoes = { 'btn-mini-fazenda': { focus() { etapas.push('foco fazenda'); } } };
+  const context = {
+    $: (id) => botoes[id],
+    mochilaCat: 'domador',
+    selecaoOvoMochila: null,
+    ctx: { getSave: () => urn },
+    selecionarAbaOvos: aba => etapas.push(aba),
+    atualizarIncubadora: () => etapas.push('incubação'),
+    renderOvosMochila: save => etapas.push(`grade ${save.idle.mochila.ovos.length}`),
+    antesDeAbrirMochila: () => () => {},
+    abrir: id => etapas.push(id),
+  };
+  const api = runInNewContext(`${selecionar}
+${abrir}
+({ abrirMochila, ${atalho} })`, context);
+  api.abrirMiniFazenda();
+  assert.deepEqual(etapas, ['fazenda', 'incubação', 'modal-mochila', 'foco fazenda']);
+  etapas.length = 0;
+  api.abrirMochila('ovos');
+  assert.deepEqual(etapas, ['ovos', 'incubação', 'grade 300', 'modal-mochila']);
 });
 
 test('Bolsa extensa preserva formato decimal de atributos sem formatar tudo com Number.toLocaleString repetidamente', () => {

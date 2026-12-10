@@ -1572,7 +1572,6 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       }
       return false;
     }
-    if (d.eqPocoesToggle !== undefined) { pocoesAbertas = !pocoesAbertas; return true; }
     if (d.eqPocao) {
       const alvo = String(d.eqPocaoAlvo || fichaUid || '');
       const idx = (idle.equipe || []).findIndex((m) => m.uid === alvo);
@@ -1603,7 +1602,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       return true;
     }
     if (d.fichaFechar) { uidEquipeFoco = fichaUid || uidEquipeFoco; fichaUid = null; $('#exp-corpo').scrollTop = 0; return true; }
-    if (d.fichaAbrir) { fichaUid = d.fichaAbrir; $('#exp-corpo').scrollTop = 0; return true; }
+    if (d.fichaAbrir) { fichaUid = d.fichaAbrir; pocoesAbertas = false; $('#exp-corpo').scrollTop = 0; return true; }
     if (d.fichaEscalar) { abrirFormacao(); buscaFormacao = idle.equipe?.find((m) => m.uid === d.fichaEscalar)?.especie || ''; return true; }
     if (d.evoForma !== undefined) {
       const r = evoluirFormaOnirico(save(), Number(d.evoForma));
@@ -2403,7 +2402,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     painel = p; aba = PAINEIS[p]?.abas[a] ? a : 0; revendo = null; hvEstado = null; fichaUid = null; selEq = null; descPop = null; verCapaInv = false; verSemanal = false; verChancesSemanal = false; verChancesPermanente = false;
     fichaDiretaMini = p === 'equipe' && origem === 'campanhaMini' && Boolean(abrirFichaUid &&
       save().idle?.equipe?.some(m => m.uid === abrirFichaUid));
-    if (fichaDiretaMini) fichaUid = abrirFichaUid;
+    if (fichaDiretaMini) { fichaUid = abrirFichaUid; pocoesAbertas = false; }
     if (p === 'formacao') { vagaFormacao = 0; buscaFormacao = ''; filtrosFormacao = novosFiltrosFormacao(); detalhesFormacao = false; }
     render(true);
     abrirModal('modal-exp');
@@ -2858,6 +2857,14 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
         abrirForjaReforco(id, { save: estado, salvar, render, getSave, uid: d.eqReliquiasUid, origem: t });
         return;
       }
+    }
+    if (d.eqPocoesToggle !== undefined) {
+      const menu = t.closest('.eq-sheet-controls')?.querySelector('.eq-level-menu');
+      if (!menu) return;
+      pocoesAbertas = !pocoesAbertas;
+      menu.hidden = !pocoesAbertas;
+      t.setAttribute('aria-expanded', String(pocoesAbertas));
+      return;
     }
     if (tocarEquipe(d, t)) {
       render();

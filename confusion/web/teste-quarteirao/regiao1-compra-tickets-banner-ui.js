@@ -35,11 +35,26 @@ if (typeof document !== 'undefined') {
   document.head.append(estilo);
 }
 
+// Escape pertence ao diálogo de compra, inclusive se o navegador tirou o foco
+// do botão de confirmação enquanto o saldo era atualizado.
+export function instalarEscapeCompraTickets(dlg, documento = document) {
+  const vinculo = new AbortController();
+  documento.addEventListener('keydown', (event) => {
+    if (!dlg.open || event.key !== 'Escape') return;
+    event.preventDefault();
+    event.stopPropagation();
+    dlg.close();
+  }, { capture: true, signal: vinculo.signal });
+  dlg.addEventListener('close', () => vinculo.abort(), { once: true });
+}
+
 export function abrirCompraTicketsBanner({ save, saldoAtual, salvar, render, atualizarHud, tipo = 'permanente' }) {
   if (document.querySelector('#comprar-tickets-banner[open]')) return;
   const entrada = Object.hasOwn(TIPOS_POR_ENTRADA, tipo) ? tipo : 'permanente';
   const permitidos = TIPOS_POR_ENTRADA[entrada];
-  const origem = document.activeElement;
+  const seletorOrigem = entrada === 'tematico' ? '[data-hw-comprar-ticket]'
+    : entrada === 'semanal' ? '[data-inv-comprar-ticket="semanal"]' : '[data-inv-comprar-ticket="1"]';
+  const origem = document.activeElement?.matches(seletorOrigem) ? document.activeElement : null;
   const dlg = document.createElement('dialog');
   dlg.id = 'comprar-tickets-banner';
   dlg.setAttribute('aria-labelledby', 'compra-ticket-titulo');
@@ -247,12 +262,11 @@ export function abrirCompraTicketsBanner({ save, saldoAtual, salvar, render, atu
   dlg.addEventListener('cancel', (event) => { event.preventDefault(); dlg.close(); });
   dlg.addEventListener('close', () => {
     dlg.remove();
-    const seletor = entrada === 'tematico' ? '[data-hw-comprar-ticket]'
-      : entrada === 'semanal' ? '[data-inv-comprar-ticket="semanal"]' : '[data-inv-comprar-ticket="1"]';
-    (origem?.isConnected ? origem : document.querySelector(seletor))?.focus({ preventScroll: true });
+    (origem?.isConnected ? origem : document.querySelector(seletorOrigem))?.focus({ preventScroll: true });
   }, { once: true });
 
   mudarBanner(selecionado);
   document.body.append(dlg);
   dlg.showModal();
+  instalarEscapeCompraTickets(dlg);
 }

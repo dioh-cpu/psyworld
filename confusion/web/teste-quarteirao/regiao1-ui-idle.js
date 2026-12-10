@@ -170,6 +170,10 @@ export function itensPocoesXpParaMochila(pocoes = {}) {
   });
 }
 
+export function rotuloPassePremium(agora = Date.now()) {
+  return `Passe Premium ${edicaoDe(agora).tema.nome}`;
+}
+
 export function criarControladorIdleUI(ctx) {
   let promptPwa = null;
   window.addEventListener('beforeinstallprompt', (e) => {
@@ -935,13 +939,13 @@ export function criarControladorIdleUI(ctx) {
     });
   });
 
-  function selecionarCatMochila(cat) {
+  function selecionarCatMochila(cat, abaOvos = 'ovos') {
     mochilaCat = cat || 'domador';
     if (mochilaCat !== 'ovos') selecaoOvoMochila = null;
     if (mochilaCat === 'ovos') {
-      selecionarAbaOvos('ovos');
+      selecionarAbaOvos(abaOvos);
       atualizarIncubadora({ redesenharOvos: false });
-      renderOvosMochila(ctx.getSave());
+      if (abaOvos === 'ovos') renderOvosMochila(ctx.getSave());
     }
     if (mochilaCat === 'domador') renderDomadorMochila(ctx.getSave());
     if (mochilaCat === 'fragmentos') renderFragmentosMochila(ctx.getSave());
@@ -1429,10 +1433,10 @@ export function criarControladorIdleUI(ctx) {
 
   }
 
-  function abrirMochila(catInicial = null, { devolverFoco } = {}) {
+  function abrirMochila(catInicial = null, { devolverFoco, abaOvos } = {}) {
     const focarAoAbrir = antesDeAbrirMochila(devolverFoco);
     if (typeof catInicial === 'string') mochilaCat = catInicial;
-    selecionarCatMochila(mochilaCat);
+    selecionarCatMochila(mochilaCat, abaOvos);
     abrir('modal-mochila');
     focarAoAbrir();
   }
@@ -1644,7 +1648,8 @@ export function criarControladorIdleUI(ctx) {
   }
 
   function renderizarTrilhaPasse(save) {
-    const itens = trilhaPasse(save);
+    const agora = Date.now();
+    const itens = trilhaPasse(save, agora);
     const navEl = $('temp-trilha-nav');
     const trilhaEl = $('temp-trilha');
     if (!navEl || !trilhaEl) return;
@@ -1681,7 +1686,9 @@ export function criarControladorIdleUI(ctx) {
       if (it.premio?.diamantes) return `💎 ${it.premio.diamantes * 2} (2×)`;
       return '💎 2× + Materiais';
     };
-    const nivelAtual = infoPasse(save).nivel;
+    const infoTrilha = infoPasse(save, agora);
+    const nivelAtual = infoTrilha.nivel;
+    const tituloPremium = `${rotuloPassePremium(agora)} (${infoTrilha.precoPremium.toLocaleString('pt-BR')} 💎)`;
     trilhaEl.innerHTML = itens.slice(ini - 1, fim).map((it) => {
       const estPrem = premiumAtivo ? it.estadoPremium : 'premium-inativo';
       const atual = it.nivel === nivelAtual + 1;
@@ -1692,7 +1699,7 @@ export function criarControladorIdleUI(ctx) {
           ${htmlPremioPasse(it.premio, false, it.premio.texto)}
           <span class="passe-premio-status" style="color:${corEst[it.estado] || '#cbd5e1'}">${statusPasse(it, it.estado)}</span>
         </div>
-        <div class="mv1-passe-card premium ${premiumAtivo ? '' : 'bloq'}" data-passe-estado="${estPrem}" title="${premiumAtivo ? 'Trilha Premium ativa' : 'Passe Premium Dinossauros (5.000 💎)'}">
+        <div class="mv1-passe-card premium ${premiumAtivo ? '' : 'bloq'}" data-passe-estado="${estPrem}" title="${escMochila(premiumAtivo ? 'Trilha Premium ativa' : tituloPremium)}">
           <i class="passe-canto" aria-hidden="true"></i><i class="passe-canto d" aria-hidden="true"></i>
           <span class="mv1-passe-tag prem"><img src="${ORN_P('coroa-premium.svg')}" alt=""> Premium</span>
           ${htmlPremioPasse(it.premioPremium, true, premioPremiumTexto(it))}
@@ -1811,7 +1818,7 @@ export function criarControladorIdleUI(ctx) {
     const reputacao = infoReputacaoDiaria(idle);
     $('temp-diarias').innerHTML = `
       ${reputacao ? `<section aria-label="Reputação diária" class="reputacao-diaria">
-        <b>Reputação diária · ${reputacao.pontos}/100</b>
+        <b data-temp-reputacao-titulo tabindex="-1">Reputação diária · ${reputacao.pontos}/100</b>
         <progress aria-label="Pontos de reputação diária" max="100" value="${reputacao.pontos}"></progress>
         <p class="sub">Conclua 5 atividades à sua escolha. Cada uma vale 20 pontos; não é preciso fazer todas.</p>
         <div class="reputacao-marcos">${reputacao.marcos.map(m =>
@@ -1835,10 +1842,16 @@ export function criarControladorIdleUI(ctx) {
     `;
     $('temp-diarias').querySelectorAll('[data-marco-diario]').forEach(b => {
       b.onclick = () => {
+        const tinhaFoco = document.activeElement === b;
         const r = resgatarMarcoDiario(save, Number(b.dataset.marcoDiario));
         if (!r) return;
         ctx.mostrarToast(`+${r.gold}g · +${r.xpPasse} XP do Passe`, 2400);
         ctx.salvar(); atualizarHudIdle(); abrirTemporada(true);
+        if (tinhaFoco) {
+          const diarias = $('temp-diarias');
+          (diarias.querySelector('[data-marco-diario]:not(:disabled)') ||
+            diarias.querySelector('[data-temp-reputacao-titulo]'))?.focus({ preventScroll: true });
+        }
       };
     });
     $('temp-diarias').querySelectorAll('[data-resg-dm]').forEach((b) => {
@@ -1879,8 +1892,9 @@ export function criarControladorIdleUI(ctx) {
 
   $('btn-passe-premium')?.addEventListener('click', () => {
     const save = ctx.getSave();
-    const r = comprarPassePremium(save);
-    ctx.mostrarToast(r.ok ? `👑 Passe Premium Dinossauros ativado (-${r.custo}💎)!` : (r.motivo || 'Diamantes insuficientes.'), 3200);
+    const agora = Date.now();
+    const r = comprarPassePremium(save, agora);
+    ctx.mostrarToast(r.ok ? `👑 ${rotuloPassePremium(agora)} ativado (-${r.custo}💎)!` : (r.motivo || 'Diamantes insuficientes.'), 3200);
     if (r.ok) {
       ctx.salvar();
       atualizarHudIdle();
@@ -1897,13 +1911,17 @@ export function criarControladorIdleUI(ctx) {
     e.stopPropagation();
     fecharLogin7dParaTrilha();
   });
-  $('btn-login-7d-coletar')?.addEventListener('click', () => {
+  $('btn-login-7d-coletar')?.addEventListener('click', (ev) => {
+    const tinhaFoco = document.activeElement === ev.currentTarget;
     const save = ctx.getSave();
     const r = resgatarLoginDiario(save);
     ctx.mostrarToast(r.ok ? `🎁 Login Dia ${r.dia}/7: ${r.recompensa.texto}!` : r.motivo, 2800);
     ctx.salvar();
     atualizarHudIdle();
     renderizarPainelLogin7d();
+    if (r.ok && tinhaFoco) {
+      ($('btn-login-7d-voltar') || $('btn-login-7d-fechar'))?.focus({ preventScroll: true });
+    }
     const btnLogin = $('btn-login-diario');
     const loginInfo = infoLogin7Dias(save);
     if (btnLogin) btnLogin.textContent = loginInfo.jaColetouHoje ? `🎁 Login 7d (${loginInfo.coletados}/7)` : `🎁 Login 7d (Dia ${loginInfo.diaDisponivel} pronto!)`;
@@ -2215,8 +2233,7 @@ export function criarControladorIdleUI(ctx) {
     abrirCodex,
     abrirMochila,
     abrirMiniFazenda: () => {
-      abrirMochila('ovos');
-      selecionarAbaOvos('fazenda');
+      abrirMochila('ovos', { abaOvos: 'fazenda' });
       $('btn-mini-fazenda')?.focus();
     },
     abrirTemporada,

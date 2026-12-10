@@ -16,18 +16,34 @@ test('janela de compra separa Permanente e exibe somente Semanal e Sazonal nos e
   }
 });
 
-test('cada banner aceita de 1 a 10 tickets pelo preço unitário e credita a carteira visível', () => {
-  const custos = {permanente:100,semanal:200,quinzenal:200,mensal:200,tematico:250};
+test('cada banner ativo aceita de 1 a 10 tickets pelo preço unitário e credita a carteira visível', () => {
+  const custos = {permanente:100,semanal:200,tematico:250};
   for(const [i,[tipo,preco]] of Object.entries(custos).entries()) for(const n of [1,2,7,10]) {
     const s = novo();
     assert.equal(CATALOGO_BANNERS[tipo].custoUnitario,preco);
     assert.equal(comprarPacoteBanner(s,tipo,n).ticketsGanhos,n);
     assert.equal(s.recompensas.diamantes,10000-n*preco);
     assert.equal(saldoTicketsBanner(s,tipo),n);
-    assert.deepEqual(saldosTicketsHud(s).invocacao.map(x=>x[1]),[0,1,2,3,4].map(k=>k===i?n:0));
+    assert.deepEqual(saldosTicketsHud(s).invocacao.map(x=>x[1]),[0,1,2].map(k=>k===i?n:0));
     assert.equal(s.idle.exp?.pulls || 0,0);
     assert.equal(s.idle.hw?.total || 0,0);
     assert.equal(s.idle.torres,undefined);
+  }
+});
+
+test('banners encerrados recusam a compra e preservam os tickets legados', () => {
+  const s = novo();
+  s.idle.exp = {
+    ticketsQuinzenais: 13,
+    ticketsMensais: 14,
+    ticketsPorBanner: { quinzenal: 3, mensal: 4 },
+  };
+  const anterior = structuredClone(s);
+  for (const [tipo, saldo] of [['quinzenal',16],['mensal',18]]) {
+    assert.deepEqual(comprarPacoteBanner(s, tipo, 10),
+      { ok: false, motivo: 'Este banner foi encerrado.' });
+    assert.equal(saldoTicketsBanner(s, tipo), saldo);
+    assert.deepEqual(s, anterior);
   }
 });
 

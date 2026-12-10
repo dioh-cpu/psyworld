@@ -348,9 +348,17 @@ test('Calabouços: folhas de estilo são instaladas uma vez e na ordem certa, me
     }
     assert.deepEqual(folhas.map((f) => f.id), ['estilo-calaboucos', 'estilo-altar-ametista']);
     assert.match(folhas[0].textContent, /cal-dg-niveis/);
+    assert.match(folhas[0].textContent, /\.cal-dg-nv\{min-height:28px/);
     assert.match(folhas[1].textContent, /altar-ametista-otimizado\.webp/);
   } finally {
     if (docAnterior === undefined) delete globalThis.document;
     else globalThis.document = docAnterior;
   }
+});
+
+test('Calabouços: Lutar fica logo após os andares e antes da prévia de recompensas na ordem DOM', () => {
+  const save = criarEstadoInicial();
+  const html = renderizarPainelCalaboucos(save, { calId: 'forja-rubra', nivel: 1 });
+  assert.ok(html.indexOf('data-cal-lutar="forja-rubra:1"') < html.indexOf('Elementos, conjuntos e chances por raridade'));
+  assert.ok(html.indexOf('data-cal-nv="13"') < html.indexOf('data-cal-lutar="forja-rubra:1"'));
 });
