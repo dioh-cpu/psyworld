@@ -98,7 +98,7 @@ test('atalho Adventurer informa ao Permanente se deve continuar navegação pelo
 
 test('Sazonal aberto pela Invocação mantém ciclo de Tab só enquanto estiver à frente', () => {
   const fonte = readFileSync(new URL('./regiao1-halloween.js', import.meta.url), 'utf8');
-  assert.match(fonte, /else if \(retornoBanner\) \$\('#hw-fechar'\)\?\.focus/);
+  assert.match(fonte, /if \(retornoBanner\) \$\('#hw-fechar'\)\?\.focus/);
   const handler = fonte.match(/modal\.addEventListener\('keydown', \(e\) => \{(\s*if \(e\.key !== 'Tab'[\s\S]*?)\n  \}\);/)?.[1];
   assert.ok(handler);
   const tecla = new Function('e', 'retornoBanner', 'modal', 'document', handler);

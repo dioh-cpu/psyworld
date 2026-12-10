@@ -9,10 +9,36 @@ import {
   TABELA_BANNER_SEMANAL_NEBULIMPERATRIZ,
 } from './regiao1-banner-semanal-nebulimperatriz-dados.js';
 import { resumoBannerSemanalNebulimperatriz } from './regiao1-banner-semanal-nebulimperatriz-regras.js';
+import { CHANCE_ORBE_BANNER } from './regiao1-orbes-banner.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const fmt = (n) => Number(n).toLocaleString('pt-BR');
-const chanceSemanal = (id) => fmt(TABELA_BANNER_SEMANAL_NEBULIMPERATRIZ.find((linha) => linha.id === id)?.pct ?? 0);
+const formatarChanceSemanal = (id, pct) => Number(pct).toLocaleString('pt-BR', { minimumFractionDigits: id === 'ovo_shiny' ? 2 : 0, maximumFractionDigits: 2 });
+const chanceSemanal = (id) => formatarChanceSemanal(id, TABELA_BANNER_SEMANAL_NEBULIMPERATRIZ.find((linha) => linha.id === id)?.pct ?? 0);
+
+const pastaArte = 'assets/confusion/interface/';
+const ARTE_PREMIO = [
+  [/^diamantes_/, 'kit-v2/recursos/diamante.png', 1],
+  [/^tickets_/, 'mochila-v2/ticket-invocacao.webp', 1],
+  [/^ouro_/, 'kit-v2/recursos/ouro.png', 1],
+  [/^pocoes_/, 'mochila-v2/pocao-media.webp', 1],
+  [/^ovo_/, 'mochila-v2/ovo-agua.webp', 2],
+  [/^reliquia_comum_/, 'feedback-rodada/icones-loot/thumbs/raridades/coroa-comum.webp', 1],
+  [/^reliquia_epica$/, 'feedback-rodada/icones-loot/thumbs/raridades/coroa-epica.webp', 4],
+  [/^set_exclusivo$/, 'feedback-rodada/icones-loot/thumbs/raridades/coroa-mitica.webp', 5],
+  [/^(?:fragmentos_miticos_|arma_exclusiva)/, 'mochila-v2/fragmentos.webp', 3],
+];
+
+// Apenas converte o recibo já lançado no save. O tier de itens não é
+// recalculado: o terceiro campo é somente a intensidade visual da carta.
+export function cartasDoReciboSemanal(resultados) {
+  return resultados.map(r => {
+    if (r.id === 'destaque') return { nome: r.especie || NEBULIMPERATRIZ, especie: r.especie || NEBULIMPERATRIZ,
+      tier: NEBULIMPERATRIZ_TIER, arte: NEBULIMPERATRIZ_ARTE.transparente };
+    const [, arte, tier] = ARTE_PREMIO.find(([regex]) => regex.test(r.id)) || [];
+    return { nome: r.titulo, tier: tier || 1, arte: arte ? pastaArte + arte : '', icone: '✦' };
+  });
+}
 
 export function renderReciboSemanalNebulimperatriz(resultados) {
   if (!Array.isArray(resultados) || !resultados.length) return '';
@@ -20,26 +46,39 @@ export function renderReciboSemanalNebulimperatriz(resultados) {
     const destaque = r.id === 'destaque';
     return `<li class="inv-sem-recibo-linha${destaque ? ' destaque' : ''}"><b>${i + 1}.</b> ${destaque ? '🌟 ' : ''}${esc(r.titulo)}${r.detalhe ? ` <small>${esc(r.detalhe)}</small>` : ''}</li>`;
   }).join('');
-  return `<section class="inv-sem-recibo" aria-label="Resultado do Banner Semanal"><h4>Resultado (${resultados.length})</h4><ol>${linhas}</ol><p><small>Os Oníricos recebidos estão na Equipe · as relíquias, na Bolsa · os ovos, na Mochila.</small></p></section>`;
+  return `<section class="inv-sem-recibo" aria-label="Resultado do Banner Semanal"><h4 tabindex="-1" data-inv-semanal-recibo>Resultado (${resultados.length})</h4><ol>${linhas}</ol><p><small>Os Oníricos recebidos estão na Equipe · as relíquias, na Bolsa · os ovos, na Mochila.</small></p></section>`;
 }
 
 export function renderVitrineSemanal({ destaque, arteUrl, progresso, chanceDestaque, chanceOvoBrilhante, precoTicket, recibo = '', mostrarChances = false }) {
   const nome = esc(destaque.nome);
   const meta = esc(destaque.meta);
   const img = (arquivo, classe, alt) => arquivo ? `<img class="${classe}" src="${esc(arteUrl(arquivo))}" alt="${alt}" onerror="this.remove()">` : '';
-  // Idle animado do jogo no palco; se o vídeo falhar, ele some e fica o retrato estático.
-  const videoIdle = destaque.idle ? `<video class="sem-idle" src="${esc(arteUrl(destaque.idle))}" autoplay loop muted playsinline aria-label="Idle animado de ${nome}" onerror="this.remove()"></video>` : '';
+  const variante = (rotulo, idle, retrato, cenario) => `<div class="sem-variante" role="group" aria-label="${rotulo}">
+    ${img(cenario, 'sem-cenario', '')}
+    <div class="sem-variante-arte">
+      ${img(retrato, 'sem-retrato', nome)}
+      ${idle ? `<video class="sem-idle" src="${esc(arteUrl(idle))}" autoplay loop muted playsinline aria-label="Idle ${rotulo} de ${nome}" onloadeddata="this.dataset.quadro='sim'" onplaying="this.dataset.tocando='sim'" onerror="this.remove()"></video>` : ''}
+      ${!retrato ? '<small class="sem-midia-indisponivel" role="status">Prévia indisponível</small>' : ''}
+    </div>
+    <b class="sem-variante-rotulo">${rotulo}</b>
+  </div>`;
+  const chanceOrbe = fmt(CHANCE_ORBE_BANNER * 100);
   const linhasChances = TABELA_BANNER_SEMANAL_NEBULIMPERATRIZ.map((linha) =>
-    `<tr><td>${esc(linha.titulo || linha.id)}</td><td>${Number(linha.pct).toLocaleString('pt-BR', { maximumFractionDigits: 2 })}%</td></tr>`).join('');
-  const tabelaChances = mostrarChances ? `<div class="sem-chances-tabela" aria-label="Chances do Banner Semanal"><table><caption>Chances por invocação</caption><tbody>${linhasChances}</tbody></table><p>Destaque garantido na ${fmt(BANNER_SEMANAL_NEBULIMPERATRIZ_GARANTIA)}ª invocação sem destaque · Ovo brilhante ${esc(chanceOvoBrilhante)}% (chance independente do prêmio).</p></div>` : '';
+    `<tr><td>${esc(linha.titulo || linha.id)}</td><td>${formatarChanceSemanal(linha.id, linha.pct)}%</td></tr>`).join('');
+  const tabelaChances = mostrarChances ? `<div class="sem-chances-tabela" aria-label="Chances do Banner Semanal">
+    <div class="sem-chances-bonus"><strong>Orbe Semanal · ${chanceOrbe}% por invocação</strong>
+      <p>Bônus independente: sorteado além do prêmio principal e fora dos 100% da tabela. Consulte o saldo na Loja de Orbes.</p></div>
+    <table><caption>Chances do prêmio principal por invocação</caption><tbody>${linhasChances}</tbody></table>
+    <p>Destaque garantido na ${fmt(BANNER_SEMANAL_NEBULIMPERATRIZ_GARANTIA)}ª invocação sem destaque.</p></div>` : '';
   return `<section class="sem-vitrine" aria-label="Banner Semanal">
     <div class="sem-clausura">
       <section class="sem-controles" aria-label="Controles e chances do Banner Semanal">
         <header><span class="sem-chapeu">Invocação por tickets</span><h3>Banner Semanal</h3></header>
         <dl class="sem-chances">
           <div><dt>Chance do destaque</dt><dd>${esc(chanceDestaque)}%</dd></div>
-          <div><dt>Ovo brilhante</dt><dd>${esc(chanceOvoBrilhante)}%</dd></div>
-          <div><dt>Orbe Semanal · bônus</dt><dd>1% por invocação</dd></div>
+          <div><dt>Garantia do destaque</dt><dd>${fmt(progresso.garantia)} invocações</dd></div>
+          <div><dt>Orbe Semanal · bônus</dt><dd>${chanceOrbe}% por invocação</dd></div>
+          <div><dt>Ovo Brilhante Nebula</dt><dd>${esc(chanceOvoBrilhante)}%</dd></div>
         </dl>
         <button type="button" class="btn-sec" data-inv-chances-semanal="1" aria-pressed="${mostrarChances}">${mostrarChances ? 'Ocultar chances' : 'Chances'}</button>
         ${tabelaChances}
@@ -59,9 +98,10 @@ export function renderVitrineSemanal({ destaque, arteUrl, progresso, chanceDesta
         <p class="sem-abertura-aviso" data-inv-abertura-aviso role="status"></p>
       </section>
       <figure class="sem-palco" aria-label="Onírico exclusivo do Banner Semanal">
-        ${img(destaque.cenario, 'sem-cenario', '')}
-        ${img(destaque.retrato, 'sem-retrato', nome)}
-        ${videoIdle}
+        <div class="sem-variantes" aria-label="Comparação Normal e Shiny">
+          ${variante('Normal', destaque.idle, destaque.retrato, destaque.cenario)}
+          ${destaque.idleShiny ? variante('Shiny', destaque.idleShiny, null, destaque.cenarioShiny || destaque.cenario) : ''}
+        </div>
         <figcaption><span class="sem-chapeu">Destaque exclusivo</span><h3>${nome}</h3><p>${meta}</p></figcaption>
       </figure>
     </div>
@@ -77,6 +117,8 @@ export function renderPalcoSemanalNebulimperatriz({ save, resultados = null, art
       cenario: NEBULIMPERATRIZ_ARTE.cenario || NEBULIMPERATRIZ_ARTE.capa,
       retrato: NEBULIMPERATRIZ_ARTE.transparente,
       idle: NEBULIMPERATRIZ_IDLE_ARENA,
+      cenarioShiny: 'assets/confusion/interface/eventos/dragoes/nebulimperatriz-santuario-lunar.webp',
+      idleShiny: 'assets/confusion/interface/vfx/nebulimperatriz/visuais/shiny/idle-arena.webm',
     },
     arteUrl,
     progresso: resumoBannerSemanalNebulimperatriz(save),
@@ -127,9 +169,17 @@ export const CSS_VITRINE_SEMANAL = `
   #modal-exp .sem-palco::before {content:'';position:absolute;z-index:1;inset:0;background:linear-gradient(180deg,#15172815 5%,transparent 52%,#151728ce 100%);pointer-events:none}
   #modal-exp .sem-palco::after {content:'';position:absolute;z-index:3;inset:6px;border:1px solid #f0d4ae5e;border-radius:6px;pointer-events:none}
   #modal-exp .sem-cenario {position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center}
-  #modal-exp .sem-retrato {position:absolute;z-index:2;inset:3% 4% 19%;width:92%;height:78%;object-fit:contain;object-position:center;filter:drop-shadow(0 6px 10px #0a0717c9)}
-  #modal-exp .sem-idle {position:absolute;z-index:2;inset:3% 4% 19%;width:92%;height:78%;object-fit:contain;object-position:center;border:1px solid #f0d4ae5e;border-radius:10px;background:#787878}
+  #modal-exp .sem-variantes {position:absolute;z-index:2;inset:0;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
+  #modal-exp .sem-variante {position:relative;isolation:isolate;overflow:hidden;padding:9px 6px clamp(84px,15%,112px);min-width:0;min-height:0;display:grid;grid-template-rows:minmax(0,1fr) auto;text-align:center}
+  #modal-exp .sem-variante + .sem-variante {border-left:1px solid #f0d4ae5e}
+  #modal-exp .sem-variante-arte {position:relative;z-index:1;min-width:0;min-height:0;display:grid;place-items:center}
+  #modal-exp .sem-retrato,#modal-exp .sem-idle {position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:center;border:0;border-radius:0;background:transparent;filter:drop-shadow(0 5px 8px #0a0717a0)}
+  #modal-exp .sem-idle:not([data-quadro]):not([data-tocando]) {visibility:hidden}
+  #modal-exp .sem-variante-arte:has(.sem-idle:is([data-quadro],[data-tocando])) :is(.sem-retrato,.sem-midia-indisponivel) {visibility:hidden}
+  #modal-exp .sem-midia-indisponivel {color:#fff4e8;text-shadow:0 1px 5px #09051a}
+  #modal-exp .sem-variante-rotulo {position:relative;justify-self:center;margin:3px 0;color:#fff1dd;font-size:clamp(11px,1.2vw,16px);text-shadow:0 1px 4px #09051a;padding:3px 10px;border-radius:99px;background:#171526b8}
   #modal-exp .sem-chances-tabela {border:1px solid #b8adcc60;border-radius:8px;background:#1518289c;padding:6px 7px;max-height:220px;overflow:auto}
+  #modal-exp .sem-chances-bonus {padding:5px 6px;margin:0 0 6px;border:1px solid #b8adcc60;border-radius:6px;background:#292344;color:#ffe6b9;font-size:clamp(11px,1vw,14px)}
   #modal-exp .sem-chances-tabela table {width:100%;border-collapse:collapse;font-size:clamp(11px,1vw,14px)}
   #modal-exp .sem-chances-tabela caption {text-align:left;color:#ffe6b9;font-weight:800;padding-bottom:4px}
   #modal-exp .sem-chances-tabela td {padding:2px 3px;border-bottom:1px solid #b8adcc33}
@@ -144,7 +194,8 @@ export const CSS_VITRINE_SEMANAL = `
     #modal-exp .sem-clausura {grid-template-columns:minmax(228px, 1fr) minmax(0, 1.75fr)}
     #modal-exp .sem-controles {padding:7px 9px;gap:4px}
     #modal-exp .sem-controles h3 {font-size:20px}
-    #modal-exp .sem-palco {min-height:231px}
+    #modal-exp .sem-palco {min-height:231px;align-self:start;height:clamp(231px,76dvh,330px)}
+    #modal-exp .sem-variante {padding-bottom:69px}
     #modal-exp .sem-palco h3 {font-size:clamp(22px,3.4vw,31px)}
     #modal-exp .sem-palco figcaption {padding:9px 12px}
     #modal-exp .sem-acoes button {font-size:12px}

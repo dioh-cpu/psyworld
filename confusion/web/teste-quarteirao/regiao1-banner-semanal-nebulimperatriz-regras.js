@@ -163,15 +163,9 @@ export function concederPremioBannerSemanal(save, linha, rng = Math.random, agor
       return detalhe(especie === NEBULIMPERATRIZ ? 'Veio ela no ovo! 🥚✨' : `Ovo de ${especie}.`);
     }
     case 'ovo_shiny': {
-      const sorteada = rng() < OVO_BANNER_SEMANAL.chanceElaNoOvoShiny
-        ? null
-        : especieAleatoriaDoPermanente(rng);
-      const especie = sorteada?.especie || NEBULIMPERATRIZ;
-      const ovo = { especie, forma: 'natural', shiny: true, origem: ORIGEM_OVO_BRILHANTE_SEMANAL, obtidoEm: agoraMs };
-      // N255 — mesmo carimbo de tier do caso ovo_aleatorio (ver acima).
-      const tier = especie === NEBULIMPERATRIZ ? tierDoOvo(ovo) : (sorteada?.tier ?? tierDoOvo(ovo));
-      mochilaOvos(save).push({ ...ovo, tier });
-      return detalhe(especie === NEBULIMPERATRIZ ? 'Ovo brilhante dela! 🥚✨' : `Ovo brilhante de ${especie}.`);
+      const ovo = { especie: NEBULIMPERATRIZ, forma: 'natural', shiny: true, origem: ORIGEM_OVO_BRILHANTE_SEMANAL, obtidoEm: agoraMs };
+      mochilaOvos(save).push({ ...ovo, tier: NEBULIMPERATRIZ_TIER });
+      return detalhe('Ovo Shiny da Nebulimperatriz! 🥚✨');
     }
     case 'tickets_semanais_5':
     case 'tickets_semanais_10': {

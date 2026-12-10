@@ -7,7 +7,7 @@ import { abrirCompraTicketsBanner } from './regiao1-compra-tickets-banner-ui.js'
 import { formaExibidaDoIndividuo } from './regiao1-nomes-formas.js';
 import { prepararArteBanner } from './regiao1-banner-enquadramento.js';
 import { CSS_ADVENTURER, renderVitrineAdventurer } from './regiao1-adventurer-vitrine.js';
-import { CSS_VITRINE_SEMANAL, renderPalcoSemanalNebulimperatriz } from './regiao1-banner-semanal-nebulimperatriz-ui.js';
+import { CSS_VITRINE_SEMANAL, cartasDoReciboSemanal, renderPalcoSemanalNebulimperatriz } from './regiao1-banner-semanal-nebulimperatriz-ui.js';
 import { invocarSemanalNebulimperatriz } from './regiao1-banner-semanal-nebulimperatriz-regras.js';
 import { ABERTURA_BANNER_NEBULIMPERATRIZ, HABILIDADES_BANNER_NEBULIMPERATRIZ, tocarAberturaBanner } from './regiao1-abertura-banner.js';
 import { NEBULIMPERATRIZ_ARTE } from './regiao1-banner-semanal-nebulimperatriz-dados.js';
@@ -204,6 +204,31 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       border-radius: 0;
       background-color: rgba(20,12,32,.72);
       animation: moldura-reflexo 8s ease-in-out infinite;
+    }
+    /* Aviso é uma nota curta, não uma moldura do Banner. */
+    #modal-exp[data-tela="invocacao"] .exp-corpo > .bl.tut-banner {
+      box-sizing: border-box;
+      width: min(100%, 700px);
+      margin: 0 auto 8px;
+      border: 1px solid #806989;
+      border-image: none;
+      border-radius: 10px;
+      background: #21192d;
+      padding: 8px 12px;
+      animation: none;
+      text-shadow: none;
+    }
+    #modal-exp[data-tela="invocacao"] .tut-banner h4 {
+      color: #ffe2af;
+      text-shadow: none;
+    }
+    #modal-exp[data-tela="invocacao"] .tut-banner .ln { margin-top: 4px; }
+    #modal-exp[data-tela="invocacao"] .tut-banner [data-tutok="banner"] { min-height: 44px; }
+    @media (orientation: landscape) and (max-height: 500px) {
+      #modal-exp[data-tela="invocacao"] .exp-corpo > .bl.tut-banner {
+        width: min(calc(100% - 144px), 700px);
+        margin-inline: 8px auto;
+      }
     }
     /* Menus sem moldura de imagem: a superfície, os espaçamentos e estados
        dos controles são os mesmos; o fundo artístico permanece. */
@@ -937,7 +962,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
   function cartaoTut(id) {
     const t = TUTS[id]; if (!t) return '';
     const visto = exp().tut[id]; if (visto && revendo !== id) return '';
-    return `<div class="bl tut"><h4>📘 ${esc(t.titulo)}</h4>${t.passos.map((p, i) => `<p>${i + 1}. ${esc(p)}</p>`).join('')}<div class="ln"><button class="btn-pri" data-tutok="${id}" ${setaTutorial()}>Entendi</button></div></div>`;
+    return `<div class="bl tut${id === 'banner' ? ' tut-banner' : ''}"${id === 'banner' ? ' role="note"' : ''}><h4>📘 ${esc(t.titulo)}</h4>${t.passos.map((p, i) => `<p>${i + 1}. ${esc(p)}</p>`).join('')}<div class="ln"><button class="btn-pri" data-tutok="${id}" ${setaTutorial()}>Entendi</button></div></div>`;
   }
   const destacar = (id) => { const t = TUTS[id]; const vis = t && (!exp().tut[id] || revendo === id); if (!vis || !t.destaque) return; for (const sel of t.destaque.split(',')) { const e = $('#exp-corpo').querySelector(sel.trim()); if (e) { e.classList.add('tut-destaque'); marcarAlvoTutorial(modal, sel.trim()); break; } } };
   const fabD = () => FAB;
@@ -1097,6 +1122,54 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
   }
   const resultadosPermanente = new WeakMap(); // isola lotes de contas abertas na mesma sessão.
   const resultadosSemanal = new WeakMap(); // recibos do Banner Semanal, por conta.
+  function invocarPermanente(qtd, premio) {
+    const etapa = etapaTutorialInterativo(save());
+    if ((etapa === 'invocacao_11') !== premio) return;
+    const r = premio ? R.invocarPremioTutorial11(save()) : R.invocarMultiplo(save(), qtd);
+    if (r.ok) {
+      const contaInvocada = save();
+      resultadosPermanente.delete(contaInvocada);
+      salvar();
+      const cartas = r.resultados.map((c) => {
+        const forma = formaExibidaDoIndividuo(c);
+        return { especie: c.especie, nome: forma?.nome, tier: MOLDURAS_BANNER[c.raridade] || c.tier || 1,
+          arte: forma?.arte || ARTE_DA_ESPECIE[c.especie] || '', elemento: c.elemento, shiny: c.shiny === true };
+      });
+      const emPermanente = () => save() === contaInvocada && painel === 'oniricos'
+        && !verSemanal && modal.classList.contains('aberto') && etapaTutorialInterativo(contaInvocada) !== 'invocacao_11';
+      const cotacao = () => {
+        if (!emPermanente()) return null;
+        const gratis = Math.min(qtd, R.invocacoesGratisDe(contaInvocada).saldo);
+        const tickets = qtd - gratis;
+        const saldo = R.expDe(contaInvocada).tickets;
+        return { pode: saldo >= tickets, texto: saldo >= tickets
+          ? `Permanente: ${gratis} grátis + ${tickets} tickets.`
+          : `Permanente: precisa de ${tickets} tickets; saldo ${saldo} (${gratis} grátis).` };
+      };
+      revelarInvocacao({ titulo: 'Banner de Oníricos', cartas, tutorial: premio, fichas: !premio, modal: !premio,
+        repetirDez: !premio && qtd === 10 ? cotacao : null,
+      }).then(({ fichaIndice, repetirDez }) => {
+        if (save() !== contaInvocada) return;
+        const ativo = Number.isInteger(fichaIndice) ? r.resultados[fichaIndice]?.uid || null : null;
+        resultadosPermanente.set(contaInvocada, { lote: r.resultados, ativo });
+        if (premio) {
+          const diamantes = totalDiamantesCodex(r.resultados);
+          const recibo = diamantes > 0 ? ` 💎 +${diamantes.toLocaleString('pt-BR')} diamantes do Códex.` : '';
+          mostrarToast(`Você recebeu os 10 Oníricos!${recibo}`);
+        }
+        if (repetirDez && emPermanente() && cotacao()?.pode) {
+          invocarPermanente(10, false);
+          return;
+        }
+        render();
+        if (painel === 'oniricos') focarResultadoPermanente(ativo ? '[data-inv-resultado-voltar]' : '[data-inv-resultado-uid]');
+      });
+    } else {
+      mostrarToast(r.motivo, 2800);
+    }
+    render();
+  }
+
   function focarResultadoPermanente(seletor, uid = null) {
     const alvo = Array.from(modal.querySelectorAll(seletor)).find((node) => !uid || node.dataset.invResultadoUid === uid);
     if (!alvo) return;
@@ -3147,47 +3220,45 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       return;
     }
     if (d.invocarSemanal) {
-      const qtd = Number(d.invocarSemanal) === 10 ? 10 : 1;
-      const r = invocarSemanalNebulimperatriz(save(), qtd);
-      if (r.ok) {
-        resultadosSemanal.set(save(), r.resultados);
+      const contaInvocada = save();
+      const emSemanal = () => save() === contaInvocada && painel === 'oniricos' && verSemanal && modal.classList.contains('aberto');
+      const cotacao = () => {
+        if (!emSemanal()) return null;
+        const saldo = R.saldoTicketsBanner(contaInvocada, 'semanal');
+        return { pode: saldo >= 10, texto: saldo >= 10 ? `Semanal: 10 tickets semanais. Saldo: ${saldo}.`
+          : `Semanal: precisa de 10 tickets semanais. Saldo: ${saldo}.` };
+      };
+      const invocarLoteSemanal = (qtd) => {
+        if (!emSemanal() || document.querySelector('dialog.rv[open]')) return;
+        const r = invocarSemanalNebulimperatriz(contaInvocada, qtd);
+        if (!r.ok) { mostrarToast(r.motivo, 2800); render(); return; }
+
+        // Salva antes da animação. Sem modal ou se ele não carregar,
+        // o mesmo lote já estará no recibo textual do Semanal.
+        resultadosSemanal.set(contaInvocada, r.resultados);
         salvar();
-        if (r.orbesGanhos) mostrarToast(`+${r.orbesGanhos} · ${r.orbesGanhos === 1 ? 'Orbe Semanal' : 'Orbes Semanais'}`, 4200);
-      } else {
-        mostrarToast(r.motivo, 2800);
-      }
-      render(); return;
+        render();
+        const finalizar = ({ repetirDez } = {}) => {
+          if (!emSemanal()) return;
+          if (r.orbesGanhos) mostrarToast(`+${r.orbesGanhos} · ${r.orbesGanhos === 1 ? 'Orbe Semanal' : 'Orbes Semanais'}`, 4200);
+          if (repetirDez && cotacao()?.pode) { invocarLoteSemanal(10); return; }
+          $('[data-inv-semanal-recibo]')?.focus();
+        };
+        if (typeof globalThis.HTMLDialogElement?.prototype.showModal !== 'function') { finalizar(); return; }
+        revelarInvocacao({ edicao: 'semanal', titulo: 'Invocação · Banner Semanal',
+          cartas: cartasDoReciboSemanal(r.resultados), modal: true, repetirDez: qtd === 10 ? cotacao : null })
+          .then(finalizar, () => {
+            document.querySelector('dialog.rv[data-rv-edicao="semanal"]')?.remove();
+            finalizar();
+          });
+      };
+      invocarLoteSemanal(Number(d.invocarSemanal) === 10 ? 10 : 1);
+      return;
     }
     if (d.invocar) {
       const qtd = Number(d.invocar) === 10 ? 10 : 1;
-      const premio = d.invocarPremio === '11' && qtd === 10;
-      if ((etapa === 'invocacao_11') !== premio) return;
-      const r = premio ? R.invocarPremioTutorial11(save()) : R.invocarMultiplo(save(), qtd);
-      if (r.ok) {
-        const contaInvocada = save();
-        resultadosPermanente.delete(contaInvocada);
-        salvar();
-        const cartas = r.resultados.map((c) => {
-          const forma = formaExibidaDoIndividuo(c);
-          return { especie: c.especie, nome: forma?.nome, tier: MOLDURAS_BANNER[c.raridade] || c.tier || 1,
-            arte: forma?.arte || ARTE_DA_ESPECIE[c.especie] || '', elemento: c.elemento, shiny: c.shiny === true };
-        });
-        revelarInvocacao({ titulo: 'Banner de Oníricos', cartas, tutorial: premio, fichas: !premio, modal: !premio }).then(({ fichaIndice }) => {
-          if (save() !== contaInvocada) return;
-          const ativo = Number.isInteger(fichaIndice) ? r.resultados[fichaIndice]?.uid || null : null;
-          resultadosPermanente.set(contaInvocada, { lote: r.resultados, ativo });
-          if (premio) {
-            const diamantes = totalDiamantesCodex(r.resultados);
-            const recibo = diamantes > 0 ? ` 💎 +${diamantes.toLocaleString('pt-BR')} diamantes do Códex.` : '';
-            mostrarToast(`Você recebeu os 10 Oníricos!${recibo}`);
-          }
-          render();
-          if (painel === 'oniricos') focarResultadoPermanente(ativo ? '[data-inv-resultado-voltar]' : '[data-inv-resultado-uid]');
-        });
-      } else {
-        mostrarToast(r.motivo, 2800);
-      }
-      render(); return;
+      invocarPermanente(qtd, d.invocarPremio === '11' && qtd === 10);
+      return;
     }
     if (Date.now() - (window.__eqArrastou || 0) < 300 && d.eqVaga !== undefined) return;
     const qtdPocao = d.eqPocao && t.closest('.eq-pocao-lote')?.querySelector('[data-eq-pocao-qtd]');
