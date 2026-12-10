@@ -304,7 +304,7 @@ export function iniciarHalloween({ getSave, salvar, mostrarToast, abrirModal, fe
     const h = hw(), t = h.torre;
     const topo = '<header class="hw-vitrine-topo"><div><small>Halloween · Provação</small><h4>Torre de Halloween</h4></div></header>';
     if (!torreAberta()) return `<section class="hw-galeria-pintada">${topo}<div class="bl"><p>🔒 ${AVISO_TORRE_HALLOWEEN}</p></div></section>`;
-    let s = `<section class="hw-galeria-pintada" aria-label="Torre de Halloween">${topo}<div class="hw-torre-painel"><div class="hw-lado"><div class="bl"><p>Quatro dificuldades de 100 andares. A primeira vitória em cada múltiplo de 10 dá <b>3 Tickets de Halloween</b> (30 por dificuldade, 120 no total). Vencer o andar 100 libera a próxima dificuldade.</p><div class="ln">${TORRE.dificuldades.map((d, k) => `<button class="${dif === k + 1 ? 'btn-pri' : 'btn-sec'}" data-dif="${k + 1}" ${k + 1 <= t.liberada ? '' : 'disabled'}>${k + 1 <= t.liberada ? '' : '🔒 '}Dificuldade ${k + 1} (nv. ${d.nivel[0]}–${d.nivel[1]})</button>`).join('')}</div></div></div><div class="hw-lado">`;
+    let s = `<section class="hw-galeria-pintada" aria-label="Torre de Halloween">${topo}<div class="hw-torre-painel"><div class="hw-lado"><div class="bl"><p>Quatro dificuldades de 100 andares. A primeira vitória em cada múltiplo de 10 dá <b>3 Tickets de Halloween</b> (30 por dificuldade, 120 no total). Vencer o andar 100 libera a próxima dificuldade.</p><div class="ln">${TORRE.dificuldades.map((d, k) => `<button class="${dif === k + 1 ? 'btn-pri' : 'btn-sec'}" data-dif="${k + 1}" aria-pressed="${dif === k + 1}" ${k + 1 <= t.liberada ? '' : 'disabled'}>${k + 1 <= t.liberada ? '' : '🔒 '}Dificuldade ${k + 1} (nv. ${d.nivel[0]}–${d.nivel[1]})</button>`).join('')}</div></div></div><div class="hw-lado">`;
     const maior = t.maior[dif] || 0, prox = Math.min(100, maior + 1), a = H.andar(dif, prox), rec = H.proximaRecompensa(save(), dif);
     const nvEq = Math.max(0, ...equipeTorre().map((m) => m.nivel));
     const chanceDoce = (modo) => H.chanceDropDoce({ modo }).toLocaleString('pt-BR', { style: 'percent' });
@@ -383,7 +383,7 @@ export function iniciarHalloween({ getSave, salvar, mostrarToast, abrirModal, fe
       retornoBanner.observe(modal, { attributes: true, attributeFilter: ['class'] });
     }
     // abertura do Abyssar: toca na primeira vez que o banner abre nesta sessão, mesmo antes do capítulo 8
-    if (deveTocarAbertura({ aba, liberado: liberado(), jaVista: aberturaVista })) { aberturaVista = true; tocarAberturaBanner(); }
+    if (deveTocarAbertura({ aba, liberado: liberado(), jaVista: aberturaVista })) { aberturaVista = true; tocarAberturaBanner(undefined, { focoAoFechar: () => modal.classList.contains('aberto') ? $('#hw-fechar') : null }); }
   }
 
   // ---------- Torre: entrar com carregamento e arena em tela inteira ----------
@@ -464,7 +464,11 @@ export function iniciarHalloween({ getSave, salvar, mostrarToast, abrirModal, fe
     if ((d.hwCapa || d.inv || d.reverHw || d.pacote || d.pacoteOk) && !H.halloweenCapitulo8Concluido(save())) {
       confirmar = null; mostrarToast(H.AVISO_BANNER_HALLOWEEN, 2800); return;
     }
-    if (d.hwAbertura) { aberturaVista = true; tocarAberturaBanner(); return; }
+    if (d.hwAbertura) {
+      aberturaVista = true;
+      tocarAberturaBanner(undefined, { focoAoFechar: () => modal.classList.contains('aberto') ? $('[data-hw-abertura]') : null });
+      return;
+    }
     if (d.hwCapa || d.hwChances !== undefined) {
       const focado = document.activeElement === t;
       if (d.hwCapa) verCapaHW = !verCapaHW;
@@ -516,7 +520,13 @@ export function iniciarHalloween({ getSave, salvar, mostrarToast, abrirModal, fe
       }
       return;
     }
-    if (d.dif) { dif = Number(d.dif); render(); return; }
+    if (d.dif) {
+      const focado = document.activeElement === t;
+      dif = Number(d.dif);
+      render();
+      if (focado) modal.querySelector(`[data-dif="${dif}"]:enabled`)?.focus({ preventScroll: true });
+      return;
+    }
     if (t.id === 'hw-auto') { autoAvancar = t.checked; return; }
     if (d.hwRapida) {
       if (batalhaBloqueando?.() || emTorre) { mostrarToast('Já existe uma batalha em andamento.'); return; }

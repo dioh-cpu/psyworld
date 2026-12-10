@@ -1,3 +1,4 @@
+import { CAMPANHA_PRINCIPAL_ATIVA } from './regiao1-acesso-campanha.js';
 import { ESSENCIAS_PARES } from './regiao1-regras-sonho.js';
 import { CSS_BAU_MINI, itensDoBau, mostrarBauMini, somarItensDoBau } from './regiao1-bau-mini-ui.js';
 import { capturarXpDaBatalha, medirXpDaBatalha } from './regiao1-resultado-xp.js';
@@ -294,10 +295,10 @@ export function renderizarPainelMissoes(save, aba, { capParalela = 1, st = {} } 
     <h4>Títulos de perfil</h4>${listaConquistas([...titulos])}
     <h4>Enfeites do Refúgio</h4>${listaConquistas([...enfeites.values()])}
   </details>`;
-  const npcsHtml = `<details class="mis-par-npcs">
+  const npcsHtml = CAMPANHA_PRINCIPAL_ATIVA ? `<details class="mis-par-npcs">
     <summary>Missões de NPC da Campanha (${MISSOES_CAMPANHA_NPC_CATALOGO.length})</summary>
     <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">${MISSOES_CAMPANHA_NPC_CATALOGO.slice(0, 6).map((n) => `<span class="tag">${esc(n.npc || n.titulo)} · ${esc(n.tipoAcao || n.acao || 'contato')}</span>`).join('')}</div>
-  </details>`;
+  </details>` : '';
 
   return `<section class="mis-trilha mis-paralelas">
     <header class="mis-cabecalho"><div><small>ATIVIDADES DO CAPÍTULO</small><h3>Missões Secundárias · Capítulo ${capParalela}</h3>
@@ -434,6 +435,7 @@ export function tratarCliqueMissoes(d, contexto) {
     if (save.idle?.campanhaMini?.tutorialSecundariasPendente) {
       save.idle.campanhaMini.tutorialSecundariasPendente = false;
       salvar(); render(true);
+      refocarSeletorMissoes('data-mis-filtro', 'disponiveis');
     }
     return true;
   }

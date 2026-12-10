@@ -24,3 +24,41 @@ test('guias da Bolsa restauram foco aos respectivos controles ao abrir e fechar'
   }
   assert.deepEqual(focos,['[aria-controls="rel-guia"]','[aria-controls="rel-guia"]','[aria-controls="rel-fontes"]','[aria-controls="rel-fontes"]']);
 });
+
+test('troca rápida e filtro por espaço restauram foco ao botão recriado', () => {
+  const save = prepararContaNova(criarEstadoInicial(), { inicial: 'Sementil', agora: 1_000 });
+  const uid = save.idle.equipe[0].uid;
+  const st = { elemento: 'planta', limite: 50 };
+  const focos = [];
+  const seletorFormacao = '[data-rel-mudar-onirico]';
+  const seletorSlot = '.rel-destino-slot button[data-rel-fparte]';
+  let renderizou = false;
+  const modal = { querySelectorAll(seletor) {
+    assert.ok(renderizou, 'consulta os botões novos, após a renderização');
+    if (seletor === seletorFormacao) {
+      return [{ dataset: { relUid: 'outra-vaga' } },
+        { dataset: { relUid: uid }, focus: () => focos.push(uid) }];
+    }
+    assert.equal(seletor, seletorSlot);
+    return [{ dataset: { relFparte: 'anel' } },
+      { dataset: { relFparte: 'coroa' }, focus: () => focos.push('coroa') }];
+  } };
+  const origem = {
+    closest: seletor => seletor === '#modal-exp' ? modal : null,
+    matches: seletor => seletor === seletorSlot,
+  };
+  const acionar = d => {
+    renderizou = false;
+    assert.ok(tratarCliqueReliquias(d, {
+      save, st, origem, render: () => { renderizou = true; },
+      salvar: () => assert.fail('seleção na Bolsa não deve salvar alterações'),
+    }));
+  };
+  acionar({ relUid: uid, relMudarOnirico: '1' });
+  assert.equal(st.uid, uid);
+  assert.equal(st.elemento, null);
+  acionar({ relFparte: 'coroa' });
+  assert.equal(st.parte, 'coroa');
+  assert.equal(st.limite, 0);
+  assert.deepEqual(focos, [uid, 'coroa']);
+});

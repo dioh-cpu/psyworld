@@ -60,3 +60,22 @@ test('Escape cancela somente a confirmação de compra ativa na Loja de Hallowee
     assert.deepEqual(efeitos, esperado ? ['prevenir', 'parar', 'cancelar'] : []);
   }
 });
+
+test('trocar dificuldade da Torre de Halloween anuncia a seleção e restaura apenas o foco de origem', () => {
+  const fonte = readFileSync(new URL('./regiao1-halloween.js', import.meta.url), 'utf8');
+  assert.match(fonte, /data-dif="\${k \+ 1}" aria-pressed="\${dif === k \+ 1}"/);
+  const handler = fonte.match(/if \(d\.dif\) \{([\s\S]*?)\n    \}/)?.[1];
+  assert.ok(handler);
+  const selecionar = new Function('d', 't', 'document', 'modal', 'render',
+    'let dif = 1; (() => {' + handler + '})(); return dif;');
+  for (const tinhaFoco of [true, false]) {
+    const eventos = [], origem = {};
+    const document = { activeElement: tinhaFoco ? origem : {} };
+    const modal = { querySelector(seletor) {
+      assert.equal(seletor, '[data-dif="2"]:enabled');
+      return { focus: opcoes => { assert.deepEqual(opcoes, { preventScroll: true }); eventos.push('foco'); } };
+    } };
+    assert.equal(selecionar({ dif: '2' }, origem, document, modal, () => eventos.push('render')), 2);
+    assert.deepEqual(eventos, tinhaFoco ? ['render', 'foco'] : ['render']);
+  }
+});

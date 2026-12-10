@@ -439,6 +439,16 @@ export function focarRetornoResultadoCalabouco() {
   alvo?.focus();
 }
 
+function renderPreservandoChancesCalabouco(render) {
+  const seletorChances = '.cal-dg .cal-dg-chances';
+  const chancesAbertas = globalThis.document?.querySelector(seletorChances)?.open;
+  render();
+  if (chancesAbertas) {
+    const chances = globalThis.document?.querySelector(seletorChances);
+    if (chances) chances.open = true;
+  }
+}
+
 export function tratarCliqueCalaboucos(d, ctx) {
   const { save, salvar, mostrarToast, render, tela, batalhaBloqueando, aliadosDoSave, st } = ctx;
   if (d.calRepetirAntes) {
@@ -452,13 +462,7 @@ export function tratarCliqueCalaboucos(d, ctx) {
   if (!d.calLutar) repeticaoCal.parar();
   if (d.calLiberarVagas !== undefined) { avisarBolsaCheiaCalabouco(ctx); return true; }
   function renderSelecao(atributo, valor) {
-    const seletorChances = '.cal-dg .cal-dg-chances';
-    const chancesAbertas = globalThis.document?.querySelector(seletorChances)?.open;
-    render();
-    if (chancesAbertas) {
-      const chances = globalThis.document?.querySelector(seletorChances);
-      if (chances) chances.open = true;
-    }
+    renderPreservandoChancesCalabouco(render);
     const campo = globalThis.document?.querySelector(`.cal-dg [${atributo}="${valor}"]`);
     if (atributo === 'data-cal-invocar' && (!campo || campo.disabled)) {
       globalThis.document?.querySelector('.cal-dg [data-cal-saldo-altar]')?.focus();
@@ -515,7 +519,7 @@ export function tratarCliqueCalaboucos(d, ctx) {
     const xpParticipantes = medirXpDaBatalha(save, antesXp);
     if (r.ok) {
       salvar();
-      render();
+      renderPreservandoChancesCalabouco(render);
       const acoes = acoesResultadoCalabouco(save, cid, nv, { venceu: true, rapida: true });
       mostrarResultadoBatalha({
         titulo: `⚡ ${cal?.nome || 'Calabouço'} · Nv.${nv}`,

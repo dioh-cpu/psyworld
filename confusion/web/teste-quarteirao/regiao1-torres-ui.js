@@ -411,7 +411,7 @@ export function focarRetornoResultadoTorre(aba, lutar, andar) {
 
 function abrirAvisoVagasTorres({ save, salvar, mostrarToast, render }) {
   abrirExpansaoBolsaReliquias({ save, salvar, render, mostrarToast, minimoLivre: 5,
-    abrirBolsa: () => globalThis.regiaoExp?.abrir?.('reliquias', 0, 'torres'),
+    abrirBolsa: () => globalThis.regiaoExp?.abrir?.('reliquias', 0, 'torres', { voltarAlertaLotacaoTorre: true }),
     abrirFusao: () => abrirFusaoReliquias({ save, salvar, render, getSave: () => globalThis.regiao1?.save?.() || save }),
   });
 }

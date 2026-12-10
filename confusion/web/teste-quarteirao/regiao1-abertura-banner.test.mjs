@@ -27,7 +27,8 @@ test('banner de Halloween liga a abertura ao abrir e no botão Ver abertura', ()
   assert.match(src, /from '\.\/regiao1-abertura-banner\.js'/);
   assert.match(src, /deveTocarAbertura\(\{ aba, liberado: liberado\(\), jaVista: aberturaVista \}\)/);
   assert.equal((src.match(/data-hw-abertura="1"/g) || []).length, 2, 'botão no banner liberado e no bloqueado');
-  assert.match(src, /d\.hwAbertura\) \{ aberturaVista = true; tocarAberturaBanner\(\)/);
+  assert.match(src, /deveTocarAbertura[^\n]+tocarAberturaBanner\(undefined, \{ focoAoFechar: [^\n]+#hw-fechar/);
+  assert.match(src, /d\.hwAbertura\) \{\s+aberturaVista = true;\s+tocarAberturaBanner\(undefined, \{ focoAoFechar: [^\n]+data-hw-abertura/);
 });
 
 test('sem DOM, a abertura resolve sem travar', async () => {

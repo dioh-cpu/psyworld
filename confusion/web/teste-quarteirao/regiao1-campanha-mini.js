@@ -893,6 +893,8 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
   function abrirCompraRapida() {
     if (document.getElementById('cm-compra-rapida')?.open) return;
     const estado = getSave();
+    const faseDaCompra = faseSelId;
+    let compraConfirmada = false;
     const caixa = document.createElement('dialog');
     caixa.id = 'cm-compra-rapida';
     caixa.className = 'cm-tutorial-pocao';
@@ -914,7 +916,15 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
       aviso.textContent = `Saldo: ${saldoTicketsRapidaMini(estado)} tickets · Total: ${cotacaoValida ? total : '—'} diamantes${cotacaoValida ? '' : ' · Digite uma quantidade inteira válida.'}`;
     };
     caixa.addEventListener('keydown', e => { if (e.key === 'Escape') e.stopPropagation(); });
-    caixa.addEventListener('close', () => caixa.remove(), { once: true });
+    caixa.addEventListener('close', () => {
+      caixa.remove();
+      // A atualização do mapa substitui o botão original depois da compra.
+      if (!compraConfirmada || getSave() !== estado || visao !== 'mapa' || faseSelId !== faseDaCompra ||
+          document.activeElement !== document.body || !modal.classList.contains('aberto') || modal.inert ||
+          document.querySelector('dialog[open], #res-batalha-overlay')) return;
+      (body.querySelector('[data-cm-comprar-rapida]:enabled') ??
+        body.querySelector('[data-cm-rapida]:enabled'))?.focus();
+    }, { once: true });
     caixa.querySelector('[data-rapida-cancelar]').onclick = () => caixa.close();
     input.addEventListener('input', atualizar);
     form.addEventListener('submit', e => {
@@ -922,6 +932,7 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
       if (getSave() !== estado) { caixa.close(); return; }
       const r = comprarTicketsRapidaMini(estado, input.valueAsNumber);
       if (!r.ok) { aviso.textContent = r.motivo; return; }
+      compraConfirmada = true;
       salvar?.();
       atualizarHud?.();
       renderMapa();
