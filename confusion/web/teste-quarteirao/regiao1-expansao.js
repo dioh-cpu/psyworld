@@ -1051,7 +1051,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
         { acao: 'config', ico: 'atalhos.png', tit: 'Configurações' },
         { acao: 'menu', ico: 'casa.png', tit: 'Menu Principal' },
       ];
-      popHtml = `<div class="ref-pop topo"><h5><span>Atalhos do Refúgio</span><button class="btn-sec" aria-label="Fechar atalhos" data-desc-pop="" style="padding:2px 7px;font-size:11px">✕</button></h5>
+      popHtml = `<div id="ref-atalhos-menu" class="ref-pop topo"><h5><span>Atalhos do Refúgio</span><button class="btn-sec" aria-label="Fechar atalhos" data-desc-pop="" style="padding:2px 7px;font-size:11px">✕</button></h5>
         <div class="ref-pop-grid">${extras.map((b) => `<button class="ref-pop-btn" data-desc-ir="${b.acao}"><img src="${DESCANSO_V1(`icones/${b.ico}`)}" alt=""><span>${esc(b.tit)}</span></button>`).join('')}</div></div>`;
     }
 
@@ -1066,7 +1066,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
         <div class="ref-moedas">
           <div class="modal-recursos">${renderRecursosHud(s)}</div>
           <button type="button" class="ref-btn-ico ref-config" data-desc-ir="config" title="Configurações" aria-label="Configurações"><span aria-hidden="true">⚙</span></button>
-          <button class="ref-btn-ico" data-desc-pop="${descPop === 'atalhos' ? '' : 'atalhos'}" title="Atalhos" aria-label="Atalhos"><img src="${DESCANSO_V1('icones/atalhos.png')}" alt=""></button>
+          <button class="ref-btn-ico" data-desc-pop="${descPop === 'atalhos' ? '' : 'atalhos'}" title="Atalhos" aria-label="Atalhos" data-ref-atalhos aria-expanded="${descPop === 'atalhos'}"><img src="${DESCANSO_V1('icones/atalhos.png')}" alt=""></button>
         </div>
       </div>
       <div class="ref-titulo"><small>${esc(mapaAtual)}</small><h4>Refúgio do Farol</h4></div>
@@ -2446,7 +2446,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
   let origemPainelExp = 'campanha', fichaDiretaMini = false;
   const historicoExp = [];
   function abaCrise() { const c = R.criseDe(save()); return `<div class="bl"><h4>🧟 ${esc(CRISE.cidade)}: ${esc(CRISE.nomes[c.estado])}</h4><p>Uma crise completa numa só cidade: saudável → contaminada → tomada → purificada → reconstruída. As mudanças aparecem no mapa, com zumbis nas ruas durante o surto. Estado próprio: não altera a Campanha nem os Reinos.</p><div class="ln"><button class="btn-pri" data-crise-abrir="1">Visitar a cidade</button></div></div>`; }
-  function abrir(p, a = 0, origem = 'campanha', { fichaUid: abrirFichaUid, voltarAlertaLotacaoCalabouco = false, voltarAlertaLotacaoEstrelas = false } = {}) {
+  function abrir(p, a = 0, origem = 'campanha', { fichaUid: abrirFichaUid, voltarAlertaLotacaoCalabouco = false, voltarAlertaLotacaoEstrelas = false, voltarAlertaLotacaoTorre = false } = {}) {
     if (!destinoCampanhaAtivo(p)) return;
     if (batalhaBloqueando() || tela.aberta()) return;
     if (p === 'campanhaMini' && window.regiaoCampanhaMini?.abrir) {
@@ -2462,6 +2462,8 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
         passo.voltarAlertaLotacaoCalabouco = true;
       } else if (voltarAlertaLotacaoEstrelas && painel === 'torres' && aba === 2 && p === 'reliquias' && origem === 'torres') {
         passo.voltarAlertaLotacaoEstrelas = true;
+      } else if (voltarAlertaLotacaoTorre && painel === 'torres' && (aba === 0 || aba === 1) && p === 'reliquias' && origem === 'torres') {
+        passo.voltarAlertaLotacaoTorre = true;
       }
       historicoExp.push(passo);
       if (historicoExp.length > 20) historicoExp.shift();
@@ -2578,9 +2580,10 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       descPop = null;
       render();
       $('[data-ref-menu-idle]')?.focus({ preventScroll: true });
-    } else if (descPop === 'missoes' && !e.defaultPrevented && refugioEmPrimeiroPlano() && !tela.aberta() &&
+    } else if ((descPop === 'missoes' || descPop === 'atalhos') &&
+        !e.defaultPrevented && refugioEmPrimeiroPlano() && !tela.aberta() &&
         !document.querySelector('dialog[open], #res-batalha-overlay')) {
-      const fechar = $('.ref-guia-missoes [data-desc-pop=""]');
+      const fechar = $(descPop === 'atalhos' ? '#ref-atalhos-menu [data-desc-pop=""]' : '.ref-guia-missoes [data-desc-pop=""]');
       if (!fechar?.getClientRects().length) return;
       e.preventDefault();
       e.stopPropagation();
@@ -2590,7 +2593,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
   modal.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape' || e.defaultPrevented || !modal.classList.contains('aberto')) return;
     const origem = historicoExp.at(-1);
-    const voltaBolsaEstrelas = painel === 'reliquias' && origem?.voltarAlertaLotacaoEstrelas &&
+    const voltaBolsaTorre = painel === 'reliquias' && (origem?.voltarAlertaLotacaoEstrelas || origem?.voltarAlertaLotacaoTorre) &&
       refugioEmPrimeiroPlano() && !tela.aberta() && !document.querySelector('dialog[open], #res-batalha-overlay');
     const voltaTorres = painel === 'torres' && (origem?.voltarFonteEssencias || origem?.voltarTorresRefugio);
     const voltaCalaboucos = painel === 'calaboucos' && origem?.voltarCalaboucosRefugio &&
@@ -2625,7 +2628,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     }
     const voltaGuilda = painel === 'guilda' && origem?.voltarGuildaRefugio &&
       refugioEmPrimeiroPlano() && !tela.aberta() && !document.querySelector('dialog[open], #res-batalha-overlay');
-    if (!(voltaTorres || voltaCalaboucos || voltaFormacao || voltaBolsaEstrelas || voltaEquipe || voltaGuilda)) return;
+    if (!(voltaTorres || voltaCalaboucos || voltaFormacao || voltaBolsaTorre || voltaEquipe || voltaGuilda)) return;
     e.preventDefault();
     e.stopPropagation();
     $('#exp-fechar')?.click();
@@ -2776,6 +2779,10 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
         } else if (ant.voltarAlertaLotacaoEstrelas) {
           (modal.querySelector('[data-tes-liberar-vagas]:enabled') ??
             modal.querySelector('[data-tes-andar][aria-pressed="true"]'))?.focus();
+        } else if (ant.voltarAlertaLotacaoTorre) {
+          const atributo = ant.aba === 1 ? 'data-tor-andar-un' : 'data-tor-andar-el';
+          (modal.querySelector('[data-tor-liberar-vagas]:enabled') ??
+            modal.querySelector(`[${atributo}][aria-pressed="true"]`))?.focus();
         }
         return;
       }
@@ -2817,10 +2824,12 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     if (d.descPop !== undefined) {
       const guiaMissoes = descPop === 'missoes' || d.descPop === 'missoes';
       const menuIdle = descPop === 'idle' || d.descPop === 'idle';
+      const menuAtalhos = d.descPop === 'atalhos' || (descPop === 'atalhos' && !d.descPop);
       descPop = d.descPop || null;
       render();
       if (guiaMissoes) modal.querySelector(descPop === 'missoes' ? '[data-desc-missoes="2"]' : '[data-ref-guia-missoes]')?.focus({ preventScroll: true });
       if (menuIdle) modal.querySelector(descPop === 'idle' ? '.ref-pop [data-desc-ir="idle"]' : '[data-ref-menu-idle]')?.focus({ preventScroll: true });
+      if (menuAtalhos) modal.querySelector(descPop === 'atalhos' ? '#ref-atalhos-menu [data-desc-pop=""]' : '[data-ref-atalhos]')?.focus({ preventScroll: true });
       return;
     }
     if (d.invLojaOrbes !== undefined) {

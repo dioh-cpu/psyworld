@@ -351,8 +351,8 @@ test('Bolsa aberta pelo alerta da Torre de Estrelas volta ao mesmo painel e refo
   const fonte = ler('./regiao1-expansao.js');
   assert.equal([...estrelas.matchAll(/abrirBolsa: .*\('reliquias', 0, 'torres', \{ voltarAlertaLotacaoEstrelas: true \}\)/g)].length, 2);
   assert.match(fonte, /voltarAlertaLotacaoEstrelas && painel === 'torres' && aba === 2 && p === 'reliquias' && origem === 'torres'/);
-  assert.match(fonte, /const voltaBolsaEstrelas = painel === 'reliquias' && origem\?\.voltarAlertaLotacaoEstrelas &&\s+refugioEmPrimeiroPlano\(\) && !tela\.aberta\(\)/);
-  assert.match(fonte, /voltaFormacao \|\| voltaBolsaEstrelas \|\| voltaEquipe \|\| voltaGuilda\)\) return;/);
+  assert.match(fonte, /const voltaBolsaTorre = painel === 'reliquias' && \(origem\?\.voltarAlertaLotacaoEstrelas \|\| origem\?\.voltarAlertaLotacaoTorre\) &&\s+refugioEmPrimeiroPlano\(\) && !tela\.aberta\(\)/);
+  assert.match(fonte, /voltaFormacao \|\| voltaBolsaTorre \|\| voltaEquipe \|\| voltaGuilda\)\) return;/);
   const corpo = fonte.match(/else if \(ant\.voltarAlertaLotacaoEstrelas\) \{([^}]+)\}/)?.[1];
   assert.ok(corpo);
   const restaurar = new Function('modal', corpo);
@@ -364,5 +364,27 @@ test('Bolsa aberta pelo alerta da Torre de Estrelas volta ao mesmo painel e refo
       return { focus: () => { foco = 'andar'; } };
     } });
     assert.equal(foco, aviso ? 'aviso' : 'andar');
+  }
+});
+
+test('Bolsa aberta pelo alerta de vagas das Elementais e Única refoca o aviso ou o andar da aba original', () => {
+  const ler = arq => readFileSync(new URL(arq, import.meta.url), 'utf8');
+  const torres = ler('./regiao1-torres-ui.js');
+  const exp = ler('./regiao1-expansao.js');
+  assert.match(torres, /abrirBolsa: .*\('reliquias', 0, 'torres', \{ voltarAlertaLotacaoTorre: true \}\)/);
+  assert.match(exp, /voltarAlertaLotacaoTorre && painel === 'torres' && \(aba === 0 \|\| aba === 1\) && p === 'reliquias' && origem === 'torres'/);
+  const bloco = exp.match(/else if \(ant\.voltarAlertaLotacaoTorre\) \{([\s\S]*?)\n        \}/)?.[1];
+  assert.ok(bloco);
+  const restaurar = new Function('modal', 'ant', bloco);
+  for (const [aba, nave] of [[0, 'el'], [1, 'un']]) {
+    for (const aviso of [true, false]) {
+      let foco;
+      restaurar({ querySelector(s) {
+        if (s === '[data-tor-liberar-vagas]:enabled') return aviso ? { focus: () => { foco = 'aviso'; } } : null;
+        assert.equal(s, `[data-tor-andar-${nave}][aria-pressed="true"]`);
+        return { focus: () => { foco = 'andar'; } };
+      } }, { aba });
+      assert.equal(foco, aviso ? 'aviso' : 'andar');
+    }
   }
 });

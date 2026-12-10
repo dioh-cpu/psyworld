@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { criarEstadoInicial } from './regiao1-estado.js';
@@ -391,5 +392,24 @@ test('Calabouços: Auto formar preserva o foco e mantém as chances abertas', as
   } finally {
     if (docAnterior === undefined) delete globalThis.document;
     else globalThis.document = docAnterior;
+  }
+});
+
+test('Calabouços: Rápida e Repetir mantêm a seção de chances no estado escolhido', () => {
+  const fonte = readFileSync(new URL('./regiao1-calaboucos-ui.js', import.meta.url), 'utf8');
+  const helper = fonte.match(/function renderPreservandoChancesCalabouco\(render\) \{([\s\S]*?)\n\}/)?.[1];
+  assert.ok(helper);
+  const branch = fonte.slice(fonte.indexOf('  if (d.calRapida)'), fonte.indexOf('  if (d.calAutoFormar)'));
+  assert.match(branch, /if \(r\.ok\) \{\s*salvar\(\);\s*renderPreservandoChancesCalabouco\(render\);/);
+  assert.match(branch, /onRepetir: \(\) => tratarCliqueCalaboucos\(\{ calRapida:/);
+  const renderizar = new Function('globalThis', 'render', helper);
+  for (const open of [true, false]) {
+    let detalhes = { open };
+    const fakeGlobal = { document: { querySelector: s => s === '.cal-dg .cal-dg-chances' ? detalhes : null } };
+    const render = () => { detalhes = { open: false }; };
+    renderizar(fakeGlobal, render);
+    assert.equal(detalhes.open, open);
+    renderizar(fakeGlobal, render);
+    assert.equal(detalhes.open, open);
   }
 });

@@ -707,12 +707,30 @@ export function tratarCliqueReliquias(d, { save, salvar, mostrarToast, render, s
     // O atalho nasce numa peça visível da Bolsa geral. Preservar seus
     // filtros/página garante que a peça continue visível para receber foco.
     if (d.relMudarOnirico) st.elemento = null;
+    const modal = d.relMudarOnirico ? origem?.closest('#modal-exp') : null;
     render(!d.relFoco);
     if (d.relFoco) focarItem?.(d.relFoco);
+    else if (modal) {
+      const selecionado = [...modal.querySelectorAll('[data-rel-mudar-onirico]')]
+        .find((botao) => botao.dataset.relUid === d.relUid);
+      selecionado?.focus();
+    }
     return true;
   }
   if (d.relFel !== undefined) { st.focoReforco = null; st.elemento = d.relFel || null; st.limite = 0; render(true); return true; }
-  if (d.relFparte !== undefined) { st.focoReforco = null; st.parte = d.relFparte || null; st.limite = 0; render(true); return true; }
+  if (d.relFparte !== undefined) {
+    const modal = origem?.matches('.rel-destino-slot button[data-rel-fparte]') ? origem.closest('#modal-exp') : null;
+    st.focoReforco = null;
+    st.parte = d.relFparte || null;
+    st.limite = 0;
+    render(true);
+    if (modal) {
+      const slot = [...modal.querySelectorAll('.rel-destino-slot button[data-rel-fparte]')]
+        .find((botao) => botao.dataset.relFparte === d.relFparte);
+      slot?.focus();
+    }
+    return true;
+  }
   if (d.relFrar !== undefined) { st.focoReforco = null; st.raridade = d.relFrar || null; st.limite = 0; render(true); return true; }
   if (d.relMais) {
     const limiteAnterior = Math.max(ABA_RELIQUIAS_TAMANHO, st.limite || 0);

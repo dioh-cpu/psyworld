@@ -76,3 +76,25 @@ test('Escape do guia de Missões aciona apenas o fechar visível quando o Refúg
     assert.deepEqual(eventos, esperado, JSON.stringify(mudanca));
   }
 });
+
+test('Entendi nas Secundárias leva ao filtro Disponíveis sem mudar a seleção', () => {
+  const anterior = globalThis.document;
+  try {
+    const eventos = [];
+    const save = { idle:{ campanhaMini:{ tutorialSecundariasPendente:true } } };
+    const st = { filtro:'todas' };
+    globalThis.document = { querySelectorAll(seletor) {
+      assert.equal(seletor, '#modal-exp [data-mis-filtro]');
+      return [{ getAttribute:() => 'disponiveis', focus:() => eventos.push('disponiveis') }];
+    } };
+    assert.equal(tratarCliqueMissoes({ misGuiaSecundariasOk:'1' }, {
+      save, st, salvar:() => eventos.push('salvar'), render:() => eventos.push('render'),
+    }), true);
+    assert.equal(save.idle.campanhaMini.tutorialSecundariasPendente, false);
+    assert.equal(st.filtro, 'todas');
+    assert.deepEqual(eventos, ['salvar','render','disponiveis']);
+  } finally {
+    if (anterior === undefined) delete globalThis.document;
+    else globalThis.document = anterior;
+  }
+});

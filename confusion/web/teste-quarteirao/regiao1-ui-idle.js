@@ -1381,8 +1381,15 @@ export function criarControladorIdleUI(ctx) {
       aviso.id = 'nascimento-incubadora';
       aviso.setAttribute('role', 'status');
     }
-    const destinoAviso = document.querySelector('#cw-fazenda-visita[open]') || document.body;
-    if (aviso.parentNode !== destinoAviso) destinoAviso.append(aviso);
+    const revelacaoOvo = document.querySelector('dialog.rv:modal');
+    const destinoAviso = revelacaoOvo || document.querySelector('#cw-fazenda-visita[open]') || document.body;
+    if (aviso.parentNode !== destinoAviso) {
+      destinoAviso.append(aviso);
+      // O diálogo nativo fica acima do BODY; preserve o aviso também na volta à Mochila.
+      revelacaoOvo?.addEventListener('close', () => {
+        if (aviso.parentNode === revelacaoOvo) document.body.append(aviso);
+      }, { once: true });
+    }
     aviso.textContent = nomes.length === 1 ? `🥚 Nasceu ${nomes[0]}! Veja em Ovos → Incubadora.`
       : `🥚 Nasceram: ${nomes.join(', ')}! Veja em Ovos → Incubadora.`;
     clearTimeout(avisoNascimentoTimer);

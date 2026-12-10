@@ -41,6 +41,8 @@ function injetarEstilo() {
   estilo.textContent = `
     #abertura-hw { position: fixed; inset: 0; z-index: 9999; background: #000; display: flex; align-items: center; justify-content: center; opacity: 0; transition: opacity .25s ease; cursor: pointer; }
     #abertura-hw.on { opacity: 1; }
+    dialog#abertura-hw { width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; border: 0; padding: 0; }
+    dialog#abertura-hw::backdrop { background: transparent; }
     #abertura-hw video { width: 100%; height: 100%; object-fit: contain; background: #000; }
     #abertura-hw .pular { position: absolute; right: max(14px, env(safe-area-inset-right)); bottom: max(14px, env(safe-area-inset-bottom)); background: rgba(20,10,28,.72); color: #fff7ed; border: 1px solid rgba(251,146,60,.55); border-radius: 999px; padding: 7px 14px; font: 600 13px system-ui, sans-serif; cursor: pointer; }
     #abertura-hw .som { position: absolute; left: max(14px, env(safe-area-inset-left)); bottom: max(14px, env(safe-area-inset-bottom)); background: rgba(20,10,28,.72); color: #fff7ed; border: 1px solid rgba(251,146,60,.4); border-radius: 999px; padding: 7px 12px; font: 600 13px system-ui, sans-serif; cursor: pointer; display: none; }
@@ -49,11 +51,12 @@ function injetarEstilo() {
 }
 
 // Toca o clipe por cima de tudo e resolve quando termina, é pulado ou falha.
-export function tocarAberturaBanner(cfg = ABERTURA_BANNER_HW) {
+export function tocarAberturaBanner(cfg = ABERTURA_BANNER_HW, { focoAoFechar } = {}) {
   if (typeof document === 'undefined') return Promise.resolve('sem-dom');
   injetarEstilo();
   document.getElementById('abertura-hw')?.remove();
-  const el = document.createElement('div');
+  const modal = typeof focoAoFechar === 'function' && typeof globalThis.HTMLDialogElement?.prototype?.showModal === 'function';
+  const el = document.createElement(modal ? 'dialog' : 'div');
   el.id = 'abertura-hw'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', cfg.rotulo || 'Abertura do Banner de Halloween');
   el.innerHTML = `<video playsinline preload="auto" src="${cfg.clip}"></video><button class="som" type="button">🔊 Ativar som</button><button class="pular" type="button">Pular ⏭</button>`;
   document.body.append(el);
@@ -63,12 +66,43 @@ export function tocarAberturaBanner(cfg = ABERTURA_BANNER_HW) {
     const sair = (motivo) => {
       if (fim) return; fim = true; clearTimeout(trava);
       el.classList.remove('on');
-      setTimeout(() => { try { v.pause(); } catch { /* sem vídeo */ } el.remove(); resolve(motivo); }, motivo === 'pulou' ? 200 : cfg.saidaMs);
+      setTimeout(() => {
+        try { v.pause(); } catch { /* sem vídeo */ }
+        if (modal && el.open) {
+          el.close();
+          const origem = focoAoFechar();
+          if (origem?.getClientRects().length) origem.focus({ preventScroll: true });
+        }
+        el.remove(); resolve(motivo);
+      }, motivo === 'pulou' ? 200 : cfg.saidaMs);
     };
     el.addEventListener('click', (e) => {
-      if (e.target === som) { v.muted = false; som.style.display = 'none'; v.play().catch(() => {}); return; }
+      if (e.target === som) {
+        v.muted = false; som.style.display = 'none';
+        if (modal) el.querySelector('.pular').focus({ preventScroll: true });
+        v.play().catch(() => {}); return;
+      }
       sair('pulou');
     });
+    if (modal) {
+      el.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          e.stopPropagation();
+          sair('pulou');
+        } else if (e.key === 'Tab') {
+          const botoes = [...el.querySelectorAll('button')].filter(b => b.getClientRects().length);
+          const i = botoes.indexOf(document.activeElement);
+          if (botoes.length && (i < 0 || (e.shiftKey ? i === 0 : i === botoes.length - 1))) {
+            e.preventDefault();
+            (e.shiftKey ? botoes.at(-1) : botoes[0]).focus({ preventScroll: true });
+          }
+        }
+      });
+      el.addEventListener('cancel', (e) => { e.preventDefault(); sair('pulou'); });
+      el.showModal();
+      el.querySelector('.pular').focus({ preventScroll: true });
+    }
     v.addEventListener('ended', () => sair('terminou'));
     v.addEventListener('error', () => sair('erro'));
     v.addEventListener('timeupdate', () => { if (v.duration && v.currentTime >= v.duration - cfg.saidaMs / 1000) el.classList.remove('on'); });

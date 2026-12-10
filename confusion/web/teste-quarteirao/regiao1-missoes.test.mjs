@@ -836,3 +836,10 @@ test('selecionar missão secundária conserva rolagem do painel e da lista antes
     else globalThis.document = docAnterior;
   }
 });
+
+test('Secundárias não anunciam missões de NPC da campanha desativada', () => {
+  const html = renderizarPainelMissoes(novoSave(), 1, { capParalela: 2 });
+  assert.match(html, /Missões Secundárias · Capítulo 2/);
+  assert.match(html, /data-mis-cosmeticos/);
+  assert.doesNotMatch(html, /Missões de NPC da Campanha|mis-par-npcs/);
+});
