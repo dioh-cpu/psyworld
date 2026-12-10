@@ -113,7 +113,7 @@ test('Torre Elemental distingue luta inédita, repetição com Ticket e falta de
   assert.match(painel(), /data-tor-lutar-el="chama:1"\s*>⚔️ Repetir · 1 Ticket na vitória</);
   assert.equal(save.idle.torres.tickets.chama, 2, 'renderizar não cobra');
   st.andarEl = 3;
-  assert.match(painel(), /data-tor-lutar-el="chama:3" disabled>🔒 Bloqueado</);
+  assert.match(painel(), /data-tor-lutar-el="chama:3" disabled aria-describedby="tor-el-motivo-luta">🔒 Bloqueado</);
 });
 
 test('paginação das Elementais e Únicas só oferece saltos reais nos extremos', () => {
@@ -289,4 +289,28 @@ test('Torres Únicas explicam o andar anterior exigido, só enquanto o andar est
     assert.match(liberado, new RegExp(`data-tor-lutar-un="${torreUnId}:2" *>⚔️ Lutar Andar 2`));
     assert.doesNotMatch(liberado, /tor-un-motivo-luta/);
   }
+});
+
+test('Elementais explicam o pré-requisito do andar, sem confundir outros bloqueios', () => {
+  const progresso = { maiorAndar: 0, pagas: {} };
+  const save = {
+    idle: { campanhaMini: { capitulosConcluidos: {} }, torres: { elementais: { raiz: progresso } } },
+    recompensas: { diamantes: 0 },
+  };
+  const renderNo = (andarEl) => renderizarPainelTorres(save, 0, { torreElId: 'raiz', andarEl });
+  const semCapitulo = renderNo(2);
+  assert.match(semCapitulo, /Conclua o Capítulo 4/);
+  assert.doesNotMatch(semCapitulo, /tor-el-motivo-luta/);
+  save.idle.campanhaMini.capitulosConcluidos[4] = true;
+  const bloqueado = renderNo(2);
+  assert.match(bloqueado, /data-tor-lutar-el="raiz:2" disabled aria-describedby="tor-el-motivo-luta"/);
+  assert.match(bloqueado, /id="tor-el-motivo-luta" role="status">Vença o andar 1 para liberar este andar/);
+  assert.match(renderNo(3), /Vença o andar 2 para liberar este andar/);
+  assert.doesNotMatch(renderNo(1), /tor-el-motivo-luta/);
+  progresso.maiorAndar = 1;
+  progresso.pagas['1'] = true;
+  const repeticaoSemTicket = renderNo(1);
+  assert.match(repeticaoSemTicket, /Andar vencido · Sem Tickets/);
+  assert.doesNotMatch(repeticaoSemTicket, /tor-el-motivo-luta/);
+  assert.doesNotMatch(renderNo(2), /tor-el-motivo-luta/);
 });

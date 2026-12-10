@@ -199,11 +199,17 @@ test('N180: fugir da Revanche não exibe derrota e não paga XP do Passe', async
   const trecho = src.slice(src.indexOf('  function iniciarRevancheBatalha('));
   const corpo = trecho.match(/onFim: \(venceu, _frac, _mini, resumo\) => \{([\s\S]*?)\n      \},/)[1];
   const montar = new Function('concluirRevancheChefe', 'save', 'r', 'ganharXpPasse', 'salvar', 'abrirModal',
-    'mostrarToast', 'render', 'previsaoCraftChefe', 'bossId', 'return (venceu, _frac, _mini, resumo) => {' + corpo + '}');
-  const saidas = [], fontes = [], vitorias = [];
+    'mostrarToast', 'render', 'previsaoCraftChefe', 'bossId', 'saveDaRevanche', 'painel', 'aba', 'modal', '$',
+    'topoChefes', 'refugioEmPrimeiroPlano', 'document', 'return (venceu, _frac, _mini, resumo) => {' + corpo + '}');
+  const saidas = [], fontes = [], vitorias = [], focos = [];
+  const saveTeste = {}, caixa = { scrollTop: 0 };
   const fn = montar((_save, cfg) => { vitorias.push(cfg.vitoria); return { ok:true, fragmentosGanhos:1, saldoFragmentos:2 }; },
-    ()=>({}), { batalha:{ batalhaId:'fixture' } }, (_s, fonte) => { fontes.push(fonte); return { ganho:3 }; },
-    ()=>{}, ()=>{}, texto => saidas.push(texto), ()=>{}, ()=>({ custoFragmentos:5 }), 'chefe-fixture');
+    ()=>saveTeste, { batalha:{ batalhaId:'fixture' } }, (_s, fonte) => { fontes.push(fonte); return { ganho:3 }; },
+    ()=>{}, ()=>{}, texto => saidas.push(texto), ()=>{}, ()=>({ custoFragmentos:5 }), 'chefe-fixture',
+    saveTeste, 'cacadas', 2, { classList:{ contains: cls => cls === 'aberto' }, querySelector(sel) {
+      assert.equal(sel, '[data-rev-status="chefe-fixture"]');
+      return { scrollIntoView() {}, focus: op => focos.push(op.preventScroll) };
+    } }, () => caixa, 101, () => true, { querySelector: () => null });
   fn(false, 0, false, { motivoFim:'fuga' });
   assert.match(saidas[0], /Você fugiu.*Recarga de 10 min/);
   assert.doesNotMatch(saidas[0], /Derrota/);
@@ -214,6 +220,8 @@ test('N180: fugir da Revanche não exibe derrota e não paga XP do Passe', async
   assert.match(saidas[2], /Revanche vencida/);
   assert.deepEqual(fontes, ['derrota','batalhaChefe']);
   assert.deepEqual(vitorias, [false,false,true]);
+  assert.deepEqual(focos, [true,true,true]);
+  assert.equal(caixa.scrollTop, 101);
 });
 
 test('resultado compacto de derrota segura o foco e Esc aciona Voltar em vez do menu abaixo', () => {

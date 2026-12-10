@@ -479,7 +479,14 @@ export function iniciarHalloween({ getSave, salvar, mostrarToast, abrirModal, fe
       }
       return;
     }
-    if (d.cancelar) { confirmar = null; render(); return; }
+    if (d.cancelar) {
+      const item = confirmar;
+      confirmar = null;
+      render();
+      const compra = [...modal.querySelectorAll('[data-loja]:enabled')].find((botao) => botao.dataset.loja === item);
+      (compra || $('#hw-abas [data-aba="3"]'))?.focus();
+      return;
+    }
     if (d.inv) {
       const r = H.invocarHW(save(), Number(d.inv));
       if (!r.ok) mostrarToast(r.motivo, 2800);
@@ -529,7 +536,13 @@ export function iniciarHalloween({ getSave, salvar, mostrarToast, abrirModal, fe
     if (d.loja) {
       if (confirmar !== d.loja) {
         const previa = H.comprarLoja(save(), d.loja, undefined, { confirmado: false });
-        if (previa.precisaConfirmar) { confirmar = d.loja; render(); return; }
+        if (previa.precisaConfirmar) {
+          confirmar = d.loja;
+          render();
+          // Começa pela saída segura, nunca pelo botão que efetiva a compra.
+          $('[data-cancelar]')?.focus();
+          return;
+        }
         mostrarToast(previa.motivo, 2600); render(); return;
       }
       confirmar = null;
