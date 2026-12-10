@@ -31,7 +31,7 @@ test('Atalho da Mini Fazenda abre o destino sem montar a grade de ovos e entrega
     ctx: { getSave: () => urn },
     selecionarAbaOvos: aba => etapas.push(aba),
     atualizarIncubadora: () => etapas.push('incubação'),
-    renderOvosMochila: save => etapas.push(`grade ${save.idle.mochila.ovos.length}`),
+    renderOvosMochila: (save, aba) => etapas.push(aba === 'incubadora' ? 'só incubadora' : `grade ${save.idle.mochila.ovos.length}`),
     antesDeAbrirMochila: () => () => {},
     abrir: id => etapas.push(id),
   };
@@ -43,6 +43,9 @@ ${abrir}
   etapas.length = 0;
   api.abrirMochila('ovos');
   assert.deepEqual(etapas, ['ovos', 'incubação', 'grade 300', 'modal-mochila']);
+  etapas.length = 0;
+  api.abrirMochila('ovos', { abaOvos: 'incubadora' });
+  assert.deepEqual(etapas, ['incubadora', 'incubação', 'só incubadora', 'modal-mochila']);
 });
 
 test('Bolsa extensa preserva formato decimal de atributos sem formatar tudo com Number.toLocaleString repetidamente', () => {

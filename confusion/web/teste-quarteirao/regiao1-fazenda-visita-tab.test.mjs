@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import { runInNewContext } from 'node:vm';
 
 const ler = nome => readFileSync(new URL(nome, import.meta.url), 'utf8');
 
@@ -10,4 +11,21 @@ test('a ordem de navegação da visita começa em Voltar e segue aos postos, sem
   assert.match(js, /dialog\.append\(cab,cena,detalhes\)/);
   assert.match(ler('./regiao1-mochila-arte.css'), /\.cw-fv-cab\{[^}]*z-index:1/);
   assert.match(js, /origem\.focus\(\{preventScroll:true\}\)/);
+});
+
+test('abrir outro posto usa a atualização mais recente da visita, mesmo sem detalhe aberto', () => {
+  const js = ler('./regiao1-fazenda-visita.js');
+  const corpo = js.slice(js.indexOf('const textoPosto ='), js.indexOf('export function abrirVisitaFazenda'))
+    .replace('export function', 'function');
+  const { atualizarPostoVisitaFazenda, textoAtualDoPosto } = runInNewContext(
+    `${corpo}
+({ atualizarPostoVisitaFazenda, textoAtualDoPosto })`, { POS_POSTOS: { cur:[], api:[] } },
+  );
+  const dialog = { open: true, querySelector() { return null; } };
+  const curral = { loc:'cur', nome:'Curral', material:'Leite', nivel:1, qtd:0 };
+  const apiario = { loc:'api', nome:'Apiário', material:'Mel', nivel:1, qtd:3 };
+  assert.equal(textoAtualDoPosto(dialog, curral), 'Curral · Nv.1 · 0 leite para coletar');
+  atualizarPostoVisitaFazenda(dialog, {cur:{qtd:7}}, {cur:{nivel:2}, api:{nivel:1}});
+  assert.equal(textoAtualDoPosto(dialog, apiario), 'Apiário · Nv.1 · 0 mel para coletar');
+  assert.equal(textoAtualDoPosto(dialog, curral), 'Curral · Nv.2 · 7 leite para coletar');
 });

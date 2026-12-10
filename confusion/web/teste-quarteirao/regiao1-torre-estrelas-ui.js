@@ -308,7 +308,18 @@ export function tratarCliqueTorreEstrelas(d, { save, salvar, mostrarToast, rende
     st.fusLimite = 0; render(); return true;
   }
   if (d.fusFiltrosMais) { st.fusMaisFiltros = !st.fusMaisFiltros; renderFusaoComFoco(render, '.fus-painel [data-fus-filtros-mais]'); return true; }
-  if (d.fusMais) { st.fusLimite = Math.max(48, Number(st.fusLimite) || 0) + 48; render(); return true; }
+  if (d.fusMais) {
+    const limiteAnterior = Math.max(48, Number(st.fusLimite) || 0);
+    const documento = globalThis.document;
+    const tinhaFoco = documento?.activeElement?.matches('.fus-painel [data-fus-mais]');
+    st.fusLimite = limiteAnterior + 48;
+    render();
+    if (tinhaFoco) {
+      const cards = documento.querySelectorAll('.fus-painel .fus-inventario [data-fus-item]');
+      (cards[limiteAnterior] || documento.querySelector('.fus-painel [data-fus-filtro="busca"]'))?.focus();
+    }
+    return true;
+  }
   if (d.fusItem) {
     const escolhidos = escolhaFusao(save, st, opcoesFusao);
     const ids = escolhidos.map((m) => m.uid);

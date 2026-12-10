@@ -1038,6 +1038,7 @@ export function criarControladorIdleUI(ctx) {
       selecionarAbaOvos(abaOvos);
       atualizarIncubadora({ redesenharOvos: false });
       if (abaOvos === 'ovos') renderOvosMochila(ctx.getSave());
+      else if (abaOvos === 'incubadora') renderOvosMochila(ctx.getSave(), 'incubadora');
     }
     if (mochilaCat === 'domador') renderDomadorMochila(ctx.getSave());
     if (mochilaCat === 'fragmentos') renderFragmentosMochila(ctx.getSave());
@@ -1995,7 +1996,7 @@ export function criarControladorIdleUI(ctx) {
             ${m.resgatada || (reputacao && m.progresso >= m.meta) ? '<span class="tag" style="color:#4ade80">✓ Feita</span>'
               : m.progresso >= m.meta
                 ? `<button class="btn-pri" data-resg-dm="${escMochila(m.id)}">Resgatar</button>`
-                : `<button class="btn-sec" ${m.painel ? `data-ir-painel="${escMochila(m.painel)}"` : `data-ir-dm="${escMochila(m.mapaSugerido)}"`}>${escMochila(m.acaoRotulo || 'Ir caçar')}</button>`}
+                : `<button class="btn-sec" ${m.painel ? `data-ir-painel="${escMochila(m.painel === 'mochila-ovos' && m.tipo === 'nascimento' ? 'mochila-ovos:incubadora' : m.painel)}"` : `data-ir-dm="${escMochila(m.mapaSugerido)}"`}>${escMochila(m.acaoRotulo || 'Ir caçar')}</button>`}
           </div>
         </div>
       `).join('')}
@@ -2040,7 +2041,7 @@ export function criarControladorIdleUI(ctx) {
         }
         fechar('modal-temporada');
         if (painel === 'idle') escolherAreaTempoReal();
-        else if (painel === 'mochila-ovos') abrirMochila('ovos');
+        else if (painel === 'mochila-ovos') abrirMochila('ovos', { abaOvos: aba === 'incubadora' ? aba : 'ovos' });
         else window.regiaoExp?.abrir(painel, Number(aba) || 0);
       };
     });

@@ -51,8 +51,33 @@ test('Equipe pelo Refúgio registra o atalho e devolve foco ao sair', async () =
 test('Escape da Equipe fecha a ficha ou os filtros antes de sair', async () => {
   const { readFile } = await import('node:fs/promises');
   const js = await readFile(new URL('./regiao1-expansao.js', import.meta.url), 'utf8');
-  const trecho = js.slice(js.indexOf("const voltaEquipe = painel === 'equipe'"), js.indexOf("if (!(voltaTorres || voltaCalaboucos || voltaFormacao || voltaBolsaEstrelas || voltaEquipe))"));
-  assert.match(trecho, /\(origem\?\.voltarEquipeRefugio \|\| origem\?\.formacaoDetalhesUid\)\s*&&\s*refugioEmPrimeiroPlano\(\) && !tela\.aberta\(\) && !document\.querySelector\('dialog\[open\], #res-batalha-overlay'\)/);
+  const inicio = js.indexOf("const equipeNoTopo = painel === 'equipe'");
+  const trecho = js.slice(inicio, js.indexOf('const voltaGuilda', inicio));
+  assert.match(trecho, /!tela\.aberta\(\) &&\s*!document\.querySelector\('dialog\[open\], #res-batalha-overlay'\)/);
+  assert.match(trecho, /refugioEmPrimeiroPlano\(\{ ignorarMiniSuspensa: origemPainelExp === 'campanhaMini' \}\)/);
+  assert.match(js, /ignorarMiniSuspensa && outro\.id === 'modal-campanha-mini' && outro\.inert/);
+  assert.match(trecho, /equipeNoTopo && \(origem\?\.voltarEquipeRefugio \|\| origem\?\.formacaoDetalhesUid \|\| origem\?\.voltarEquipeResultadoCalabouco\)/);
+  assert.match(trecho, /equipeNoTopo && origemPainelExp === 'campanhaMini' && !fichaDiretaMini/);
   assert.match(trecho, /if \(fecharFicha\?\.getClientRects\(\)\.length\) fecharFicha\.click\(\)/);
   assert.match(trecho, /filtrosAbertos\.open = false;\s*filtrosAbertos\.querySelector\('summary'\)\?\.focus\(/);
+});
+
+test('Equipe aberta no resultado do Calabouço refoca o andar ao voltar pelo histórico', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const ler = arq => readFile(new URL(arq, import.meta.url), 'utf8');
+  const exp = await ler('./regiao1-expansao.js');
+  const cal = await ler('./regiao1-calaboucos-ui.js');
+  assert.match(cal, /onEquipeMini: \(\) => \{\s*repeticaoCal\.parar\(\);\s*globalThis\.regiaoExp\?\.abrir\?\.\('equipe', 0, 'calaboucos', \{ voltarEquipeResultadoCalabouco: true \}\)/);
+  assert.match(exp, /voltarEquipeResultadoCalabouco && painel === 'calaboucos' && p === 'equipe' && origem === 'calaboucos'/);
+  assert.match(exp, /passo\.voltarEquipeResultadoCalabouco = true/);
+  assert.match(exp, /p === 'equipe' && historicoExp\.at\(-1\)\?\.voltarEquipeResultadoCalabouco\) \{\s*modal\.querySelector\('#exp-fechar'\)\?\.focus/);
+  assert.match(exp, /else if \(ant\.voltarEquipeResultadoCalabouco\) \{\s*focarRetornoResultadoCalabouco\(\)/);
+});
+
+test('detalhes pela Formação deixam o foco rolar até o cartão da Equipe', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const js = await readFile(new URL('./regiao1-expansao.js', import.meta.url), 'utf8');
+  const trecho = js.slice(js.indexOf('function abrirDetalhesFormacao'), js.indexOf('function limparConfirmacaoPreset'));
+  assert.match(trecho, /formacaoDetalhesUid:\s*uid, scrollFormacaoAntes:/);
+  assert.match(trecho, /render\(true\);[\s\S]*querySelector\('\.eq-col\.em-foco \[data-eq-foco\]'\)\?\.focus\(\)/);
 });

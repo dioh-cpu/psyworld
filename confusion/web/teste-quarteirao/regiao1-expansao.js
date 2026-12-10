@@ -51,7 +51,7 @@ import { conectarAvisosParalelas, renderizarPainelMissoes, tratarCliqueMissoes }
 import { CSS_MISSOES_NORMAIS, renderizarMissoesNormais, planoMissoesNormais } from './regiao1-missoes-normais-ui.js';
 import { renderizarPainelTorres, selecionarTorreDaEssencia, tratarCliqueTorres } from './regiao1-torres-ui.js';
 import { renderResultadoPermanente, totalDiamantesCodex } from './regiao1-invocacao-resultado-ui.js';
-import { renderizarPainelCalaboucos, tratarCliqueCalaboucos } from './regiao1-calaboucos-ui.js';
+import { renderizarPainelCalaboucos, tratarCliqueCalaboucos, focarRetornoResultadoCalabouco } from './regiao1-calaboucos-ui.js';
 import { abrirForjaReforco, htmlIconeSlotReliquia, limparFiltrosBolsaReliquias, renderizarPainelReliquias, tratarCliqueReliquias } from './regiao1-reliquias-ui.js';
 import { resumoDomadorAtivoHtml, renderizarPainelDomadores, tratarCliqueDomadores } from './regiao1-domadores-ui.js';
 import { renderBalaoTutorialModo, renderGuiaJogadorNovo, tratarCliqueTutorialModo, marcarAlvoTutorial, setaTutorial } from './regiao1-tutoriais-modos.js';
@@ -1437,7 +1437,9 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       if (chave !== 'ordem') filtrosEquipe[chave] = '';
     }
     render(true);
-    modal.querySelector('.eq-col.em-foco [data-eq-foco]')?.focus({ preventScroll: true });
+    // A Equipe acabou de abrir no topo da coleção. O cartão selecionado
+    // pode estar longe na lista; permita que o foco o traga à vista.
+    modal.querySelector('.eq-col.em-foco [data-eq-foco]')?.focus();
   }
   function limparConfirmacaoPreset(opcoes) {
     const painel = opcoes?.querySelector('[data-form-excluir-painel]');
@@ -2136,10 +2138,11 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     botao.hidden = !videoRefugio.parentElement?.classList.contains('ref-cinematica-pronta');
   }
 
-  function refugioEmPrimeiroPlano() {
+  function refugioEmPrimeiroPlano({ ignorarMiniSuspensa = false } = {}) {
     const camada = Number(modal.style.zIndex);
     return !document.hidden && !Array.from(document.querySelectorAll('.modal-bg.aberto')).some((outro) =>
-      outro !== modal && Number(outro.style.zIndex) >= camada);
+      outro !== modal && Number(outro.style.zIndex) >= camada &&
+      !(ignorarMiniSuspensa && outro.id === 'modal-campanha-mini' && outro.inert));
   }
 
   // Só os modais abertos por estes atalhos recebem foco/retorno ao Refúgio.
@@ -2446,9 +2449,12 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
   let origemPainelExp = 'campanha', fichaDiretaMini = false;
   const historicoExp = [];
   function abaCrise() { const c = R.criseDe(save()); return `<div class="bl"><h4>🧟 ${esc(CRISE.cidade)}: ${esc(CRISE.nomes[c.estado])}</h4><p>Uma crise completa numa só cidade: saudável → contaminada → tomada → purificada → reconstruída. As mudanças aparecem no mapa, com zumbis nas ruas durante o surto. Estado próprio: não altera a Campanha nem os Reinos.</p><div class="ln"><button class="btn-pri" data-crise-abrir="1">Visitar a cidade</button></div></div>`; }
-  function abrir(p, a = 0, origem = 'campanha', { fichaUid: abrirFichaUid, voltarAlertaLotacaoCalabouco = false, voltarAlertaLotacaoEstrelas = false, voltarAlertaLotacaoTorre = false, focarBannerPermanente = false, voltarGuiaMissoes = null } = {}) {
+  function abrir(p, a = 0, origem = 'campanha', { fichaUid: abrirFichaUid, voltarAlertaLotacaoCalabouco = false, voltarAlertaLotacaoEstrelas = false, voltarAlertaLotacaoTorre = false, focarBannerPermanente = false, voltarGuiaMissoes = null, voltarEquipeResultadoCalabouco = false } = {}) {
     if (!destinoCampanhaAtivo(p)) return;
-    if (batalhaBloqueando() || tela.aberta()) return;
+    // Após recarregar, a Hunt pode ser retomada antes do Refúgio inicial.
+    const refugioComHuntMinimizada = p === 'descanso' && tela.minimizada?.() &&
+      window.regiaoIdleHunts?.emAndamento?.();
+    if (tela.aberta() || (batalhaBloqueando() && !refugioComHuntMinimizada)) return;
     if (p === 'campanhaMini' && window.regiaoCampanhaMini?.abrir) {
       window.regiaoCampanhaMini.abrir();
       return;
@@ -2467,6 +2473,8 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       } else if (painel === 'descanso' && descPop === 'missoes' && p === 'missoes' && origem === 'descanso' &&
           ['0', '1', '2'].includes(voltarGuiaMissoes)) {
         passo.voltarGuiaMissoes = voltarGuiaMissoes;
+      } else if (voltarEquipeResultadoCalabouco && painel === 'calaboucos' && p === 'equipe' && origem === 'calaboucos') {
+        passo.voltarEquipeResultadoCalabouco = true;
       }
       historicoExp.push(passo);
       if (historicoExp.length > 20) historicoExp.shift();
@@ -2487,6 +2495,9 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       modal.querySelector('.formacao-slots [data-form-vaga][aria-pressed="true"]')?.focus({ preventScroll: true });
     }
     if (fichaDiretaMini) modal.querySelector('#ficha-onirico [data-ficha-fechar]')?.focus({ preventScroll: true });
+    if (p === 'equipe' && historicoExp.at(-1)?.voltarEquipeResultadoCalabouco) {
+      modal.querySelector('#exp-fechar')?.focus({ preventScroll: true });
+    }
     if (p === 'oniricos' && focarBannerPermanente) {
       modal.querySelector('.inv-rail [data-inv-banner-semanal="0"]:enabled')?.focus({ preventScroll: true });
     }
@@ -2620,9 +2631,13 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       return;
     }
     const voltaFormacao = formacaoNoTopo && origem?.voltarFormacaoRefugio;
-    const voltaEquipe = painel === 'equipe' && (origem?.voltarEquipeRefugio || origem?.formacaoDetalhesUid) &&
-      refugioEmPrimeiroPlano() && !tela.aberta() && !document.querySelector('dialog[open], #res-batalha-overlay');
-    if (voltaEquipe) {
+    const equipeNoTopo = painel === 'equipe' && !tela.aberta() &&
+      !document.querySelector('dialog[open], #res-batalha-overlay') &&
+      refugioEmPrimeiroPlano({ ignorarMiniSuspensa: origemPainelExp === 'campanhaMini' });
+    const voltaEquipe = equipeNoTopo && (origem?.voltarEquipeRefugio || origem?.formacaoDetalhesUid || origem?.voltarEquipeResultadoCalabouco);
+    // Da Equipe aberta pelo resultado, saia primeiro da ficha ou dos filtros.
+    // A ficha direta da prévia, porém, retorna à Mini de uma vez.
+    if (voltaEquipe || (equipeNoTopo && origemPainelExp === 'campanhaMini' && !fichaDiretaMini)) {
       const fecharFicha = modal.querySelector('#ficha-onirico [data-ficha-fechar]');
       const filtrosAbertos = modal.querySelector('.eq-filtros-menu[open]');
       if (fecharFicha?.getClientRects().length || filtrosAbertos?.getClientRects().length) {
@@ -2763,6 +2778,8 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
           const detalhes = [...modal.querySelectorAll('[data-form-detalhes]')]
             .find(btn => btn.dataset.formDetalhes === ant.formacaoDetalhesUid);
           (detalhes || modal.querySelector(`[data-form-vaga="${vagaFormacao}"]`))?.focus({ preventScroll: true });
+        } else if (ant.voltarEquipeResultadoCalabouco) {
+          focarRetornoResultadoCalabouco();
         } else if (ant.voltarGuiaMissoes != null) {
           modal.querySelector(`.ref-guia-missoes [data-desc-missoes="${ant.voltarGuiaMissoes}"]`)?.focus({ preventScroll: true });
         } else if (ant.voltarFonteEssencias) {
@@ -3098,7 +3115,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
           return { especie: c.especie, nome: forma?.nome, tier: MOLDURAS_BANNER[c.raridade] || c.tier || 1,
             arte: forma?.arte || ARTE_DA_ESPECIE[c.especie] || '', elemento: c.elemento, shiny: c.shiny === true };
         });
-        revelarInvocacao({ titulo: 'Banner de Oníricos', cartas, tutorial: premio, fichas: !premio }).then(({ fichaIndice }) => {
+        revelarInvocacao({ titulo: 'Banner de Oníricos', cartas, tutorial: premio, fichas: !premio, modal: !premio }).then(({ fichaIndice }) => {
           if (save() !== contaInvocada) return;
           const ativo = Number.isInteger(fichaIndice) ? r.resultados[fichaIndice]?.uid || null : null;
           resultadosPermanente.set(contaInvocada, { lote: r.resultados, ativo });

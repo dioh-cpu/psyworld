@@ -688,7 +688,7 @@ function mostrarResultadoCalabouco({ ctx, cal, cid, nv, res, minimizada, estatis
     xpParticipantes,
     onEquipeMini: () => {
       repeticaoCal.parar();
-      globalThis.regiaoExp?.abrir?.('equipe', 0, 'calaboucos');
+      globalThis.regiaoExp?.abrir?.('equipe', 0, 'calaboucos', { voltarEquipeResultadoCalabouco: true });
     },
     podeProxima: acoes.proxima,
     suspenderAutoProxima: Boolean(repeticaoCal.ativa) || Boolean(globalThis.document?.hidden),

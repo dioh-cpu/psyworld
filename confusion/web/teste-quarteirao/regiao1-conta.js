@@ -509,7 +509,18 @@ export function iniciarConta({ getSave, salvar, mostrarToast, chaveSave, resetar
     campo.value = nickEscolhido;
     campo.removeAttribute('aria-invalid');
     painel.querySelector('.ini-nick-erro').textContent = '';
-    painel.addEventListener('close', () => botao.focus(), { once: true });
+    painel.onkeydown = (e) => {
+      if (e.key !== 'Tab' || e.defaultPrevented || !painel.open) return;
+      const controles = [...painel.querySelectorAll('input:enabled, button:enabled')];
+      const atual = controles.indexOf(document.activeElement);
+      if (!controles.length || (atual >= 0 && atual !== (e.shiftKey ? 0 : controles.length - 1))) return;
+      e.preventDefault();
+      (e.shiftKey ? controles.at(-1) : controles[0]).focus();
+    };
+    painel.addEventListener('close', () => {
+      painel.onkeydown = null;
+      botao.focus();
+    }, { once: true });
     painel.showModal();
     campo.focus();
     campo.select();

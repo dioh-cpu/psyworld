@@ -15,12 +15,22 @@ const tag = (nome, classe, texto) => {
 const textoPosto = (nome, nivel, qtd, material) =>
   `${nome} · Nv.${nivel} · ${qtd} ${material.toLocaleLowerCase('pt-BR')} para coletar`;
 
+const estadoPostosVisita = new WeakMap();
+function textoAtualDoPosto(dialog, p) {
+  const dados = estadoPostosVisita.get(dialog);
+  const nivel = dados ? dados.estruturas[p.loc]?.nivel || 0 : p.nivel;
+  const qtd = dados ? dados.pronto[p.loc]?.qtd || 0 : p.qtd;
+  return textoPosto(p.nome, nivel, qtd, p.material);
+}
+
 export function atualizarPostoVisitaFazenda(dialog, pronto, estruturas) {
-  const linha = dialog?.open ? dialog.querySelector('.cw-fv-posto-dado[data-posto]') : null;
+  if (!dialog?.open) return;
+  estadoPostosVisita.set(dialog, { pronto, estruturas });
+  const linha = dialog.querySelector('.cw-fv-posto-dado[data-posto]');
   if (!linha) return;
   const { posto, nome, material } = linha.dataset;
   if (!Object.hasOwn(POS_POSTOS, posto)) return;
-  const texto = textoPosto(nome, estruturas[posto]?.nivel || 0, pronto[posto]?.qtd || 0, material);
+  const texto = textoAtualDoPosto(dialog, { loc: posto, nome, material });
   if (linha.textContent !== texto) linha.textContent = texto;
 }
 
@@ -58,7 +68,7 @@ export function abrirVisitaFazenda({ membros, postos }, origem) {
       detalhes.querySelector('.cw-fv-posto-dado')?.remove();
       if (!ativo) {
         b.setAttribute('aria-pressed','true');
-        const linha = tag('p','cw-fv-posto-dado',textoPosto(p.nome, p.nivel, p.qtd, p.material));
+        const linha = tag('p','cw-fv-posto-dado',textoAtualDoPosto(dialog, p));
         Object.assign(linha.dataset, { posto: p.loc, nome: p.nome, material: p.material });
         detalhes.prepend(linha);
       }

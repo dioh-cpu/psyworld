@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { INICIAIS, destaqueDaEscolhaInicial, habilidadesDaEscolhaInicial, prepararInicialLocal, prepararContaNova } from './regiao1-conta.js';
@@ -68,4 +69,26 @@ test('nick é salvo com o inicial e não altera contas/nomes existentes ao vincu
   const contaNova = criarEstadoInicial();
   prepararContaNova(contaNova, { userId: 'novo-uid', inicial: 'Gotalume', nick: 'Névoa', agora: 100 });
   assert.equal(desserializarEstado(serializarEstado(contaNova)).conta.nome, 'Névoa');
+});
+
+
+test('Tab circula pelo painel do nick sem interferir no Escape', () => {
+  const fonte = readFileSync(new URL('./regiao1-conta.js', import.meta.url), 'utf8');
+  const a = fonte.indexOf('    painel.onkeydown = (e) => {', fonte.indexOf('function abrirPainelNick'));
+  const b = fonte.indexOf("    painel.addEventListener('close'", a);
+  assert.ok(a >= 0 && b > a);
+  let ativo = null, bloqueado = false;
+  const controles = Array.from({ length:4 }, () => ({ focus() { ativo = this; } }));
+  const painel = { open:true, querySelectorAll:() => controles };
+  const documento = { get activeElement() { return ativo; } };
+  new Function('painel','document',fonte.slice(a,b))(painel,documento);
+  for (const [key,shiftKey,inicio,espera,prevenir] of [
+    ['Tab',false,3,0,true], ['Tab',true,0,3,true],
+    ['Tab',false,1,1,false], ['Escape',false,0,0,false],
+  ]) {
+    ativo = controles[inicio]; bloqueado = false;
+    painel.onkeydown({ key, shiftKey, preventDefault:() => { bloqueado = true; } });
+    assert.equal(ativo, controles[espera]);
+    assert.equal(bloqueado, prevenir);
+  }
 });

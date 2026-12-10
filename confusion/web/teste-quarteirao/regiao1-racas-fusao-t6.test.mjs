@@ -212,3 +212,33 @@ test('apenas quatro T4 têm a rolagem T5 da mesma raça; Shiny continua independ
     assert.equal(racaDaEspecie(r.onirico.especie), 'fauna');
   }
 });
+
+test('Mostrar mais na Fusão foca o primeiro cartão acrescentado inclusive na última página', () => {
+  const anterior = globalThis.document;
+  const st = {};
+  const focos = [];
+  let tinhaFoco = true, renderizou = false;
+  globalThis.document = {
+    activeElement: { matches: (seletor) => tinhaFoco && seletor === '.fus-painel [data-fus-mais]' },
+    querySelectorAll: () => {
+      assert.ok(renderizou, 'consulta o inventário depois de redesenhá-lo');
+      return Array.from({length: Math.min(st.fusLimite, 103)}, (_, i) => ({ focus: () => focos.push(i) }));
+    },
+  };
+  try {
+    const mostrarMais = () => {
+      renderizou = false;
+      assert.ok(tratarCliqueTorreEstrelas({ fusMais: '1' }, { save: {}, st, render: () => { renderizou = true; } }));
+    };
+    mostrarMais();
+    assert.equal(st.fusLimite, 96);
+    mostrarMais();
+    assert.equal(st.fusLimite, 144);
+    tinhaFoco = false;
+    mostrarMais();
+    assert.deepEqual(focos, [48, 96], 'não rouba foco sem acionamento pelo controle');
+  } finally {
+    if (anterior === undefined) delete globalThis.document;
+    else globalThis.document = anterior;
+  }
+});

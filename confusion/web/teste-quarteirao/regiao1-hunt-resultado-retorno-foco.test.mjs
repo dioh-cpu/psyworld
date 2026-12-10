@@ -87,3 +87,21 @@ test('lista de caçadas volta ao início só ao trocar capítulo ou elemento', (
   assert.equal(trilha.scrollLeft, 0);
   assert.equal(corpo.dataset.elemento, 'fogo');
 });
+test('recarregar com Hunt minimizada não impede o Refúgio, sem liberar outros painéis', () => {
+  const fonte = readFileSync(new URL('./regiao1-expansao.js', import.meta.url), 'utf8');
+  const i = fonte.indexOf('    const refugioComHuntMinimizada');
+  const fim = fonte.indexOf("    if (p === 'campanhaMini'", i);
+  assert.ok(i >= 0 && fim > i);
+  const permite = runInNewContext(`(p, ativa, minimizada, visivel, bloqueada) => {
+    const tela = { minimizada: () => minimizada, aberta: () => visivel };
+    const window = { regiaoIdleHunts: { emAndamento: () => ativa } };
+    const batalhaBloqueando = () => bloqueada;
+    ${fonte.slice(i, fim)}
+    return true;
+  }`);
+  assert.equal(permite('descanso', true, true, false, true), true);
+  assert.equal(permite('descanso', false, true, false, true), undefined);
+  assert.equal(permite('descanso', true, false, true, true), undefined);
+  assert.equal(permite('equipe', true, true, false, true), undefined);
+  assert.equal(permite('descanso', false, false, false, false), true);
+});

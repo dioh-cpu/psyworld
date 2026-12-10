@@ -42,7 +42,7 @@ const CSS = `
 .rv{position:fixed;inset:0;z-index:140;display:flex;flex-direction:column;background:radial-gradient(ellipse at 50% 45%,var(--c1,#1d1028) 0,#07040c 75%);color:#fff7ed;font:13px system-ui,sans-serif;user-select:none;-webkit-user-select:none;overflow:hidden;padding:env(safe-area-inset-top,0) env(safe-area-inset-right,0) env(safe-area-inset-bottom,0) env(safe-area-inset-left,0)}
 dialog.rv{width:100%;height:100%;max-width:none;max-height:none;margin:0;border:0;box-sizing:border-box}
 dialog.rv:not([open]){display:none}
-.rv-ovo[role="button"]:focus-visible{outline:2px solid #ffe6a5;outline-offset:6px}
+.rv-ovo[role="button"]:focus-visible,.rv-grade-invocacao .rv-carta[role="button"]:focus-visible{outline:2px solid #ffe6a5;outline-offset:6px}
 .rv-topo{position:relative;z-index:5;display:flex;align-items:center;gap:8px;padding:8px 12px}
 .rv-topo b{flex:1;font-size:15px;letter-spacing:.04em;text-shadow:0 0 12px var(--c2)}
 .rv button{font:inherit;color:#fff7ed;background:rgba(20,10,30,.75);border:1px solid rgba(255,255,255,.28);border-radius:8px;padding:6px 10px;cursor:pointer;min-height:34px}
@@ -224,9 +224,9 @@ function ajustarGradeInvocacao(P, grade, total) {
 }
 
 // cartas: [{ especie, nome?, tier 1–5, arte, elemento?, lado? ('luz'|'sombra'), extra?: { nome, arte } }]
-export function revelarInvocacao({ edicao = 'padrao', titulo, cartas = [], revelados = [], aoRevelar, tutorial = false, fichas = false, raiz = '../../../' } = {}) {
+export function revelarInvocacao({ edicao = 'padrao', titulo, cartas = [], revelados = [], aoRevelar, tutorial = false, fichas = false, modal = false, raiz = '../../../' } = {}) {
   return new Promise((fim) => {
-    const P = criarPalco({ titulo: titulo || `Invocação · ${(EDICOES[edicao] || EDICOES.padrao).nome}`, ed: edicao, raiz }); P.aoRevelar = aoRevelar;
+    const P = criarPalco({ titulo: titulo || `Invocação · ${(EDICOES[edicao] || EDICOES.padrao).nome}`, ed: edicao, raiz, modal }); P.aoRevelar = aoRevelar;
     P.el.toggleAttribute('data-rv-shiny-reduzir', pref.reduzir);
     P.avisarBrilhante = criarAvisoBrilhanteRevelacao(P.el);
     const n = cartas.length;
@@ -236,6 +236,17 @@ export function revelarInvocacao({ edicao = 'padrao', titulo, cartas = [], revel
     const ajustarGrade = () => ajustarGradeInvocacao(P, grade, n);
     const resize = new ResizeObserver(ajustarGrade);
     const els = [...P.mesa.querySelectorAll('.rv-carta')];
+    const teclasModal = modal ? new AbortController() : null;
+    if (modal) for (const [i, el] of els.entries()) {
+      el.tabIndex = 0;
+      el.setAttribute('role', 'button');
+      el.setAttribute('aria-label', `Revelar carta ${i + 1}`);
+      el.addEventListener('keydown', (e) => {
+        if (e.target !== el || (e.key !== 'Enter' && e.key !== ' ')) return;
+        e.preventDefault();
+        el.click();
+      });
+    }
     revelados.forEach((v, i) => { if (v && els[i]) abrirSemEfeito(els[i], cartas[i], { aoRevelar: null }, i); });
     const topo = P.el.querySelector('.rv-topo');
     const bTudo = document.createElement('button'); bTudo.className = 'pri'; bTudo.textContent = 'Revelar tudo'; bTudo.dataset.tudo = '1'; if (n > 1) topo.insertBefore(bTudo, topo.querySelector('[data-vol]'));
@@ -245,10 +256,21 @@ export function revelarInvocacao({ edicao = 'padrao', titulo, cartas = [], revel
     const faltam = () => els.filter((e) => !e.classList.contains('aberta'));
     const atualizar = () => {
       if (!P.el.isConnected) return;
-      const f = faltam().length;
+      const pendentes = faltam(), f = pendentes.length;
       P.dica.textContent = f ? (n > 1 ? `Toque numa carta para revelar (${f} restantes)` : 'Toque na carta para revelar')
         : fichas ? 'Abra a ficha de uma carta ou veja o resultado completo.' : '';
-      if (f) return;
+      const ativo = document.activeElement;
+      const acabouControle = modal && (els.some(el => el === ativo && el.classList.contains('aberta'))
+        || (!f && (ativo === bTudo || ativo?.matches?.('[data-pular]'))));
+      if (modal) for (const carta of els) if (carta.classList.contains('aberta')) {
+        carta.removeAttribute('tabindex');
+        carta.removeAttribute('role');
+        carta.removeAttribute('aria-label');
+      }
+      if (f) {
+        if (acabouControle) pendentes[0].focus({ preventScroll: true });
+        return;
+      }
       bTudo.remove();
       P.el.querySelector('[data-pular]')?.remove();
       if (!bFim.isConnected) topo.append(bFim);
@@ -262,8 +284,11 @@ export function revelarInvocacao({ edicao = 'padrao', titulo, cartas = [], revel
         botao.innerHTML = '<span>Ver ficha</span>';
         el.append(botao);
       }
+      if (acabouControle) bFim.focus({ preventScroll: true });
     };
     function fechar(fichaIndice = null) {
+      teclasModal?.abort();
+      if (modal && P.el.open) P.el.close();
       resize.disconnect();
       P.remover();
       fim({ revelados: els.map(x => x.classList.contains('aberta')), fichaIndice });
@@ -284,26 +309,50 @@ export function revelarInvocacao({ edicao = 'padrao', titulo, cartas = [], revel
       }
       ocupado = false; atualizar();
     }
+    const pular = () => {
+      P.pulou = true;
+      ocupado = false;
+      els.forEach((x, i) => {
+        x.getAnimations({ subtree:true }).forEach((a) => a.cancel());
+        abrirSemEfeito(x, cartas[i], P, i, true);
+      });
+      atualizar();
+    };
     P.el.addEventListener('click', async (e) => {
       if (e.target.closest('[data-fim]')) { fechar(); return; }
       const ficha = e.target.closest('[data-rv-ficha]');
       if (fichas && ficha && !ocupado && !faltam().length) { fechar(Number(ficha.dataset.rvFicha)); return; }
-      if (e.target.closest('[data-pular]')) {
-        P.pulou = true;
-        ocupado = false;
-        els.forEach((x, i) => {
-          x.getAnimations({ subtree:true }).forEach((a) => a.cancel());
-          abrirSemEfeito(x, cartas[i], P, i, true);
-        });
-        atualizar();
-        return;
-      }
+      if (e.target.closest('[data-pular]')) { pular(); return; }
       if (e.target.closest('[data-tudo]')) { tudo(); return; }
       const c = e.target.closest('.rv-carta'); if (!c || ocupado || c.classList.contains('aberta')) return;
       ocupado = true; await virar(P, c, cartas[c.dataset.i], edicao, Number(c.dataset.i)); ocupado = false; atualizar();
     });
     if (pref.pular && !tutorial) els.forEach((x, i) => abrirSemEfeito(x, cartas[i], P, i, false));
     atualizar();
+    if (modal) {
+      const sairOuRevelar = () => {
+        if (!faltam().length) { fechar(); return; }
+        pular();
+        bFim.focus({ preventScroll: true });
+      };
+      P.el.addEventListener('cancel', e => { e.preventDefault(); sairOuRevelar(); });
+      document.addEventListener('keydown', e => {
+        if (!P.el.open) return;
+        if (e.key === 'Escape') {
+          e.preventDefault(); e.stopPropagation();
+          if (!e.repeat) sairOuRevelar();
+        } else if (e.key === 'Tab') {
+          const botoes = [...P.el.querySelectorAll('button:enabled, [role="button"][tabindex="0"]')];
+          const i = botoes.indexOf(document.activeElement);
+          if (botoes.length && (i < 0 || (e.shiftKey ? i === 0 : i === botoes.length - 1))) {
+            e.preventDefault();
+            (e.shiftKey ? botoes.at(-1) : botoes[0]).focus();
+          }
+        }
+      }, { capture: true, signal: teclasModal.signal });
+      P.el.showModal();
+      (bFim.isConnected ? bFim : els[0] || P.el.querySelector('[data-pular]')).focus({ preventScroll: true });
+    }
     ajustarGrade();
     resize.observe(P.mesa, { box: 'border-box' });
   });
