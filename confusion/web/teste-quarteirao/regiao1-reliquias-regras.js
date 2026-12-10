@@ -10,6 +10,9 @@ import { ELEMENTO_DA_ESPECIE, ESPECIES } from '../species.js';
 import { CLASSE_DA_ESPECIE } from './regiao1-progressao.js';
 import { LINHAGENS_REINOS } from './regiao1-kits-reinos.js';
 
+import { nivelMaximoReliquia, RARIDADES_ORDEM } from './regiao1-reliquias-raridades.js';
+export { TETO_NIVEL_RELIQUIA_POR_RARIDADE, nivelMaximoReliquia, RARIDADES_ORDEM } from './regiao1-reliquias-raridades.js';
+
 export const RELIQUIAS_CFG = {
   capacidadeBase: 200,
   capacidadeMax: 500,
@@ -40,20 +43,6 @@ export function comprarEspacoBolsaReliquias(save) {
   return { ok: true, custo: e.custo, vagas: e.vagas, capacidade: e.capacidade + e.vagas };
 }
 
-export const TETO_NIVEL_RELIQUIA_POR_RARIDADE = {
-  comum: 10,
-  incomum: 20,
-  rara: 30,
-  epica: 50,
-  lendaria: 80,
-  mitica: 200,
-};
-
-export function nivelMaximoReliquia(raridade = 'comum') {
-  return TETO_NIVEL_RELIQUIA_POR_RARIDADE[raridade] || TETO_NIVEL_RELIQUIA_POR_RARIDADE.comum;
-}
-
-export const RARIDADES_ORDEM = ['comum', 'incomum', 'rara', 'epica', 'lendaria', 'mitica'];
 export const SECUNDARIOS_POR_RARIDADE = { comum: 2, incomum: 3, rara: 4, epica: 6, lendaria: 8, mitica: 10 };
 const ESCALA_LEGADA = { comum: 0.28, incomum: 0.38, rara: 0.48, epica: 0.72, lendaria: 1, mitica: 1.12 };
 export const GANHO_REFORCO_RELIQUIA = 0.02;
@@ -430,6 +419,8 @@ export function reforcarReliquia(save, relId, { rng = Math.random } = {}) {
   return { ok: true, reliquia: rel, custo };
 }
 
+export const CUSTO_RECALIBRAR_RELIQUIA = 1200;
+
 export function recalibrarReliquia(save, relId, idxSecundario, uidOuNivelOnirico, { rng = Math.random } = {}) {
   const nivelOnirico = typeof uidOuNivelOnirico === 'number'
     ? uidOuNivelOnirico
@@ -437,14 +428,14 @@ export function recalibrarReliquia(save, relId, idxSecundario, uidOuNivelOnirico
   if (nivelOnirico < RELIQUIAS_CFG.nivelRecalibrarMin) {
     return { ok: false, motivo: `Recalibração exige Onírico nível ${RELIQUIAS_CFG.nivelRecalibrarMin}+.` };
   }
-  const r = reliquiasDe(save);
   const rel = acharReliquia(save, relId);
   if (!rel) return { ok: false, motivo: 'Relíquia não encontrada.' };
+  if (rel.trancada) return { ok: false, motivo: 'Destrave a peça antes de recalibrar.' };
   const secAtual = rel.secundarios?.[idxSecundario];
   if (!secAtual) return { ok: false, motivo: 'Atributo secundário inválido.' };
   if (secAtual.trancado === true) return { ok: false, motivo: 'Destrave este atributo secundário antes de recalibrar.' };
 
-  const custoOuro = 1200;
+  const custoOuro = CUSTO_RECALIBRAR_RELIQUIA;
   save.recompensas = save.recompensas || { gold: 0, diamantes: 0, xp: 0 };
   if ((save.recompensas.gold || 0) < custoOuro) return { ok: false, motivo: 'Ouro insuficiente para recalibrar.' };
 

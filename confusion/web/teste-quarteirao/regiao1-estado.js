@@ -1,4 +1,5 @@
 import { normalizarOrbesBanner } from './regiao1-orbes-banner.js';
+import { nivelMaximoReliquia, RARIDADES_ORDEM } from './regiao1-reliquias-raridades.js';
 import { validarNickRegiao1 } from './regiao1-nick.js';
 import { reconciliarCapitulosMini } from './regiao1-mini-capitulos.js';
 // Estado jogável, quests, rede de teleportes, progressão do trem e persistência da Região 1.
@@ -586,8 +587,8 @@ function sanitizarMapaSeguro(src, limite = 200, tipo = 'bool') {
   if (!src || typeof src !== 'object' || Array.isArray(src)) return out;
   for (const [k, v] of Object.entries(src).slice(0, limite)) {
     const key = String(k).slice(0, 64);
-    if (tipo === 'bool') {
-      if (v) out[key] = true;
+    if (tipo === 'bool' || tipo === 'boolLegado') {
+      if (v === true || (tipo === 'boolLegado' && v === 1)) out[key] = true;
     } else if (tipo === 'int' || tipo === 'int0') {
       const n = Math.floor(Number(v));
       if (Number.isFinite(n) && n >= (tipo === 'int0' ? 0 : 1)) out[key] = n;
@@ -691,6 +692,7 @@ function sanitizarFab(src) {
 export function sanitizarIdleProgressao(idle) {
   if (!isObj(idle)) return {};
   const out = { ...idle };
+  if ('codexDiamantesPagos' in idle) out.codexDiamantesPagos = sanitizarMapaSeguro(idle.codexDiamantesPagos, 500);
   if ('config' in idle || idle._pronto === true) {
     const cfg = isObj(idle.config) ? idle.config : {};
     const escala = Number(cfg.hudEscala);
@@ -855,7 +857,7 @@ export function sanitizarIdleProgressao(idle) {
   if (isObj(idle.derrotasPagas)) {
     const dp = idle.derrotasPagas;
     out.derrotasPagas = {
-      ids: sanitizarMapaSeguro(dp.ids, 500, 'bool'),
+      ids: sanitizarMapaSeguro(dp.ids, 500, 'boolLegado'),
       ordem: Array.isArray(dp.ordem) ? dp.ordem.filter((x) => typeof x === 'string').map((x) => x.slice(0, 64)).slice(0, 500) : [],
     };
   } else if ('derrotasPagas' in out) {
@@ -897,7 +899,7 @@ export function sanitizarIdleProgressao(idle) {
       for (const [k, v] of Object.entries(cm.fases).filter(([id]) => !id.startsWith('hunt:')).slice(0, 512)) {
         if (v && typeof v === 'object') {
           fases[String(k).slice(0, 32)] = {
-            vencida: Boolean(v.vencida),
+            vencida: v.vencida === true,
             estrelas: Math.max(0, Math.min(3, Math.floor(Number(v.estrelas) || 0))),
             concluidas: Math.max(0, Math.floor(Number(v.concluidas) || 0)),
             ...(/^([1-9]|1[0-2])-escondida$/.test(k) ? Object.fromEntries(
@@ -910,6 +912,7 @@ export function sanitizarIdleProgressao(idle) {
     out.campanhaMini = reconciliarCapitulosMini({
       fases,
       primeiraVitoriaPagas: sanitizarMapaSeguro(cm.primeiraVitoriaPagas, 256, 'bool'),
+      ...(cm.reliquiasPendentes ? { reliquiasPendentes: sanitizarMapaSeguro(cm.reliquiasPendentes, 256, 'bool') } : {}),
       ...(Number.isSafeInteger(cm.ticketsBatalhaRapida) && cm.ticketsBatalhaRapida > 0
         ? { ticketsBatalhaRapida: cm.ticketsBatalhaRapida } : {}),
       bausFasePagos: sanitizarMapaSeguro(cm.bausFasePagos, 256, 'bool'),
@@ -934,8 +937,8 @@ export function sanitizarIdleProgressao(idle) {
           parte: String(x.parte || 'coroa').slice(0, 16),
           conjunto: String(x.conjunto || 'cacador').slice(0, 24),
           elemento: String(x.elemento || 'planta').slice(0, 16),
-          raridade: String(x.raridade || 'comum').slice(0, 16),
-          reforco: Math.max(0, Math.min(x.raridade === 'mitica' ? 200 : 100, Math.floor(Number(x.reforco) || 0))),
+          raridade: RARIDADES_ORDEM.includes(x.raridade) ? x.raridade : 'comum',
+          reforco: Math.max(0, Math.min(nivelMaximoReliquia(x.raridade), Math.floor(Number(x.reforco) || 0))),
           ...(Number.isSafeInteger(x.ouroReforcoPago) && x.ouroReforcoPago >= 0 ? { ouroReforcoPago: x.ouroReforcoPago } : {}),
           ...(x.versaoAtributos === 2 ? { versaoAtributos: 2 } : {}),
           principal: x.principal && typeof x.principal === 'object'

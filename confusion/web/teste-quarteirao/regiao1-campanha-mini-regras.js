@@ -805,6 +805,7 @@ function statusCapituloNoEstado(cm, cap) {
       desbloqueada: escondidaAberta,
       vencida: Boolean(cm.fases[cap.faseEscondida.id]?.vencida),
       estrelas: Number(cm.fases[cap.faseEscondida.id]?.estrelas) || 0,
+      bauColetado: cm.bausFasePagos[cap.faseEscondida.id] === true,
     },
   };
 }
@@ -975,13 +976,26 @@ function registrarReliquiaSemVaga(premios, raridade) {
   mapa[raridade] = (mapa[raridade] || 0) + 1;
 }
 
+export function resgatarReliquiaPrimeiraVitoriaMini(save, faseId, rng = Math.random) {
+  const fase = FASES_CAMPANHA_POR_ID[faseId];
+  const cm = campanhaMiniDe(save);
+  if (!fase || cm.reliquiasPendentes?.[faseId] !== true) return { ok: false, motivo: 'Nenhuma relíquia pendente nesta fase.' };
+  const raridade = fase.tipo === 'elite' ? 'comum' : fase.tipo === 'escondida' ? 'rara' : null;
+  if (!raridade) return { ok: false, motivo: 'Esta fase não tem relíquia de primeira vitória.' };
+  const elemento = CAPITULOS_CAMPANHA_MINI[fase.capitulo - 1].elemento;
+  const resgate = concederReliquiaCampanha(save, { elemento, raridade, fonte: `cm:${faseId}`, rng });
+  if (resgate.ok) delete cm.reliquiasPendentes[faseId];
+  return resgate;
+}
+
 export function concluirFaseCampanhaMini(save, faseId, batalhaOuResumo, { batalhaId = null, agoraMs = Date.now(), rng = Math.random, previa = false } = {}) {
   const fase = FASES_CAMPANHA_POR_ID[faseId];
   if (!fase) return { ok: false, motivo: 'Fase não encontrada.' };
   if (!faseDesbloqueada(save, faseId)) return { ok: false, motivo: 'Fase bloqueada.' };
   const cm = campanhaMiniDe(save);
   if (batalhaId && cm.batalhasPagas[batalhaId]) {
-    return { ok: true, jaPago: true, venceu: false, estrelas: 0, premios: {} };
+    const aval = avaliarEstrelasFase(fase, batalhaOuResumo);
+    return { ok: true, jaPago: true, venceu: aval.estrela1, estrelas: aval.total, premios: {} };
   }
 
   const aval = avaliarEstrelasFase(fase, batalhaOuResumo);
@@ -1048,7 +1062,7 @@ export function concluirFaseCampanhaMini(save, faseId, batalhaOuResumo, { batalh
       premios.pocoes.pocao_xp_p = 2;
       const r = concederReliquiaCampanha(save, { elemento: cap.elemento, raridade: 'comum', fonte: `cm:${fase.id}`, rng });
       if (r.ok) premios.reliquias.push(r.reliquia);
-      else if (r.lotada) registrarReliquiaSemVaga(premios, 'comum');
+      else if (r.lotada) { (cm.reliquiasPendentes ||= {})[fase.id] = true; premios.reliquiaPendente = true; }
     } else if (fase.tipo === 'chefe') {
       premios.diamantes = 30;
       premios.pocoes[pocaoMediaOuPequenaMini(fase.capitulo)] = 1;
@@ -1058,7 +1072,7 @@ export function concluirFaseCampanhaMini(save, faseId, batalhaOuResumo, { batalh
       premios.pocoes[pocaoMediaOuPequenaMini(fase.capitulo)] = 1;
       const r = concederReliquiaCampanha(save, { elemento: cap.elemento, raridade: 'rara', fonte: `cm:${fase.id}`, rng });
       if (r.ok) premios.reliquias.push(r.reliquia);
-      else if (r.lotada) registrarReliquiaSemVaga(premios, 'rara');
+      else if (r.lotada) { (cm.reliquiasPendentes ||= {})[fase.id] = true; premios.reliquiaPendente = true; }
     }
     premios.xpFormacao = xpVitoriaMini(fase, true);
   } else {
@@ -1313,7 +1327,7 @@ export function bausDeFaseDisponiveisCampanhaMini(save) {
   for (const { capitulo } of CAPITULOS_CAMPANHA_MINI) {
     const estado = statusCapitulo(save, capitulo);
     if (!estado?.desbloqueado) continue;
-    for (const { id, desbloqueada, estrelas, bauColetado } of estado.fasesStatus) {
+    for (const { id, desbloqueada, estrelas, bauColetado } of [...estado.fasesStatus, estado.escondidaStatus]) {
       if (desbloqueada && estrelas >= 3 && !bauColetado)
         candidatos.push({ faseId: id, chave: `fase:${id}`, titulo: `Fase ${id} · 3★` });
     }

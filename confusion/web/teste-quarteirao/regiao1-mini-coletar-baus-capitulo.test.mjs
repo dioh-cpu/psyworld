@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { bausDisponiveisCampanhaMini, campanhaMiniDe, coletarBausDisponiveisCampanhaMini, statusCapitulo, ultimaFaseDoCapitulo } from './regiao1-campanha-mini-regras.js';
+import { bausDisponiveisCampanhaMini, campanhaMiniDe, coletarBausDisponiveisCampanhaMini, resgatarReliquiaPrimeiraVitoriaMini, statusCapitulo, ultimaFaseDoCapitulo } from './regiao1-campanha-mini-regras.js';
 import { criarEstadoInicial, serializarEstado, desserializarEstado } from './regiao1-estado.js';
 import { concederReliquia, reliquiasDe } from './regiao1-reliquias-regras.js';
 
@@ -56,4 +56,29 @@ test('30★ com bolsa cheia não é marcada paga; outro marco do lote segue resg
   rel.bolsa.pop();
   assert.equal(coletarBausDisponiveisCampanhaMini(s,1).coletados[0].chave,'cap:1:30');
   assert.equal(cm.bausCapituloPagos['1:30'],true);
+});
+
+test('baú da fase escondida aparece para coleta e paga uma única vez', () => {
+  const s = criarEstadoInicial();
+  const cm = fases(s, 1, ultimaFaseDoCapitulo(1));
+  cm.fases['1-escondida'] = { vencida: true, estrelas: 3, concluidas: 1 };
+  assert.equal(bausDisponiveisCampanhaMini(s)[0].faseId, '1-escondida');
+  assert.equal(coletarBausDisponiveisCampanhaMini(s).coletados[0].premios.diamantes, 20);
+  assert.equal(coletarBausDisponiveisCampanhaMini(s).coletados.length, 0);
+});
+
+test('a relíquia da primeira vitória pendente sobrevive ao save e só é entregue uma vez', () => {
+  const s = criarEstadoInicial();
+  campanhaMiniDe(s).reliquiasPendentes = { '1-5': true };
+  const recarregado = desserializarEstado(serializarEstado(s));
+  assert.equal(resgatarReliquiaPrimeiraVitoriaMini(recarregado, '1-5', () => 0.5).reliquia.raridade, 'comum');
+  assert.equal(resgatarReliquiaPrimeiraVitoriaMini(recarregado, '1-5').ok, false);
+  assert.equal(reliquiasDe(recarregado).bolsa.length, 1);
+});
+
+test('o histórico de um baú da fase 20 volta após recarregar', () => {
+  const s = criarEstadoInicial();
+  const itens = [{ tipo: 'diamantes', nome: 'Diamantes', qtd: 20, detalhe: '' }];
+  campanhaMiniDe(s).recibosBau = { 'fase:12-20': itens };
+  assert.deepEqual(desserializarEstado(serializarEstado(s)).idle.campanhaMini.recibosBau['fase:12-20'], itens);
 });

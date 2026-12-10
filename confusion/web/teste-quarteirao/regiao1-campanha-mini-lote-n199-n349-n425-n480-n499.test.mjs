@@ -52,13 +52,15 @@ test('N199: vitória 1-1 com bolsa cheia registra a relíquia perdida (não some
   assert.equal(save.idle.reliquias.bolsa.length, 200);
 });
 
-test('N199: 1ª vitória elite com bolsa cheia registra a garantida e o drop', () => {
+test('N15: a relíquia garantida fica pendente quando a bolsa enche durante a luta', () => {
   const save = novo();
   liberar(save);
   const res = vencerComBolsaLotadaNoResultado(save, '1-5', fila(0.99, 0.5));
   assert.equal(res.venceu, true);
   assert.equal(res.premios.reliquias.length, 0);
-  assert.deepEqual(res.premios.reliquiasSemVaga, { comum: 1, incomum: 1 });
+  assert.equal(res.premios.reliquiaPendente, true);
+  assert.equal(save.idle.campanhaMini.reliquiasPendentes['1-5'], true);
+  assert.deepEqual(res.premios.reliquiasSemVaga, { incomum: 1 });
 });
 
 test('N199: repetição (concederDropsRepeticaoMini) com bolsa cheia registra a perda', () => {

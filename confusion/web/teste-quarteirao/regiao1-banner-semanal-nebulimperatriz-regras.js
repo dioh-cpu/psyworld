@@ -231,7 +231,8 @@ export function invocarSemanalNebulimperatriz(save, qtd = 1, rng = Math.random, 
   if (saldo < n) {
     return { ok: false, motivo: `Precisa de ${n} ticket(s) semanal(is) (saldo ${saldo}). Compre tickets por 200💎 cada.` };
   }
-  const e = expDe(save);
+  const rascunho = structuredClone(save);
+  const e = expDe(rascunho);
   let resto = n;
   const daCarteira = Math.min(Number(e.ticketsSemanais) || 0, resto);
   e.ticketsSemanais = (Number(e.ticketsSemanais) || 0) - daCarteira;
@@ -241,7 +242,14 @@ export function invocarSemanalNebulimperatriz(save, qtd = 1, rng = Math.random, 
     resto = 0;
   }
   const resultados = [];
-  for (let i = 0; i < n; i++) resultados.push(sortearBannerSemanalNebulimperatriz(save, rng, agoraMs));
-  const orbesGanhos = registrarOrbesDaInvocacao(save, 'semanal', resultados, rngOrbe);
+  let orbesGanhos;
+  try {
+    for (let i = 0; i < n; i++) resultados.push(sortearBannerSemanalNebulimperatriz(rascunho, rng, agoraMs));
+    orbesGanhos = registrarOrbesDaInvocacao(rascunho, 'semanal', resultados, rngOrbe);
+  } catch (erro) {
+    console.error('Falha ao entregar a invocação semanal.', erro);
+    return { ok: false, motivo: 'A invocação falhou. Seus tickets foram preservados.' };
+  }
+  Object.assign(save, rascunho);
   return { ok: true, qtd: resultados.length, resultados, orbesGanhos, resumo: resumoBannerSemanalNebulimperatriz(save) };
 }

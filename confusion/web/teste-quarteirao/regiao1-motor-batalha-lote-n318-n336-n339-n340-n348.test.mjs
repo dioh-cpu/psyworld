@@ -235,16 +235,19 @@ test('N348 auto-Suprema aliada de cura/apoio não dispara com provocado', () => 
   const i = un('i', 'i', 'Ignavor', 1);
   const b = M.criarBatalha([a], [i], { campanhaMini: true });
   a.supremaMini = { ataques: 2, recarga: 0 }; // Suprema liberada (suporte: Pulso Restaurador, cura)
+  a.hp = Math.floor(a.hpMax / 2);
   a.efeitos.provocado = { turnos: 2, fonte: 'i' };
   const dec = M.decidir(b, a, rng0);
   assert.ok(dec.idx !== 3, `decisao=${JSON.stringify(dec)}`);
   assert.ok(dec.tipo === 'atacar' || a.kit[dec.idx]?.tipo === 'dano');
 });
-test('N348 controle: sem provocado, a auto-Suprema aliada liberada dispara', () => {
+test('N201: a auto-Suprema de cura espera um aliado ferido e dispara quando há HP a recuperar', () => {
   const a = M.criarUnidade({ id: 'a', especie: 'Ignavor', nivel: 20, lado: 'a', classe: 'suporte' });
   const i = un('i', 'i', 'Ignavor', 1);
   const b = M.criarBatalha([a], [i], { campanhaMini: true });
   a.supremaMini = { ataques: 2, recarga: 0 };
+  assert.notEqual(M.decidir(b, a, rng0).idx, 3);
+  a.hp = Math.floor(a.hpMax / 2);
   assert.deepEqual(M.decidir(b, a, rng0), { tipo: 'habilidade', idx: 3, alvo: 'a' });
 });
 
