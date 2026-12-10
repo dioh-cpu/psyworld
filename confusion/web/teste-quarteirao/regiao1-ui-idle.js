@@ -1448,6 +1448,7 @@ export function criarControladorIdleUI(ctx) {
         const contexto = contextoRevelacaoOvoMochila(r.ovo);
         revelarOvo({
           ...contexto,
+          modal: true,
           ovo: { ...contexto.ovo, shiny: visualOvo(r.ovo).shiny },
           recompensa: { especie: on.especie, tier: on.tier || 5, nivel: on.nivel || 1, estrelas: on.estrelas || 1, arte: ARTE_DA_ESPECIE[on.especie] || '', shiny: on.shiny === true || on.brilhante === true },
         }).then(voltarAosOvos);

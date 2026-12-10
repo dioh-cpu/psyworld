@@ -40,6 +40,9 @@ function paleta(ed, carta) {
 let cssOk = false;
 const CSS = `
 .rv{position:fixed;inset:0;z-index:140;display:flex;flex-direction:column;background:radial-gradient(ellipse at 50% 45%,var(--c1,#1d1028) 0,#07040c 75%);color:#fff7ed;font:13px system-ui,sans-serif;user-select:none;-webkit-user-select:none;overflow:hidden;padding:env(safe-area-inset-top,0) env(safe-area-inset-right,0) env(safe-area-inset-bottom,0) env(safe-area-inset-left,0)}
+dialog.rv{width:100%;height:100%;max-width:none;max-height:none;margin:0;border:0;box-sizing:border-box}
+dialog.rv:not([open]){display:none}
+.rv-ovo[role="button"]:focus-visible{outline:2px solid #ffe6a5;outline-offset:6px}
 .rv-topo{position:relative;z-index:5;display:flex;align-items:center;gap:8px;padding:8px 12px}
 .rv-topo b{flex:1;font-size:15px;letter-spacing:.04em;text-shadow:0 0 12px var(--c2)}
 .rv button{font:inherit;color:#fff7ed;background:rgba(20,10,30,.75);border:1px solid rgba(255,255,255,.28);border-radius:8px;padding:6px 10px;cursor:pointer;min-height:34px}
@@ -103,11 +106,12 @@ export function removerPalcoRevelacao(el, campo) {
   el.remove();
 }
 
-function criarPalco({ titulo, ed, raiz }) {
+function criarPalco({ titulo, ed, raiz, modal = false }) {
   injetar();
   const E = EDICOES[ed] || EDICOES.padrao, base = E.porElemento ? EDICOES.padrao : ed === 'dragoes' ? E.luz : E;
-  const el = document.createElement('div'); el.className = 'rv'; el.style.setProperty('--c1', base.c1); el.style.setProperty('--c2', base.c2);
+  const el = document.createElement(modal ? 'dialog' : 'div'); el.className = 'rv'; el.style.setProperty('--c1', base.c1); el.style.setProperty('--c2', base.c2);
   el.innerHTML = `<div class="rv-topo"><b>${esc(titulo)}</b><button data-vol="1" title="Volume">${iconeVolume()}</button><button data-pular="1">Pular</button></div><div class="rv-mesa"></div><div class="rv-campo"></div><div class="rv-dica"></div>`;
+  if (modal) el.setAttribute('aria-label', titulo);
   document.body.append(el);
   const campo = el.querySelector('.rv-campo');
   const mobile = matchMedia('(pointer: coarse)').matches;
@@ -309,12 +313,12 @@ export function revelarInvocacao({ edicao = 'padrao', titulo, cartas = [], revel
 // ovo: { nome ('Ovo de Dinossauro'), tier 1–5 } — mostrado primeiro, com a origem no título ('Passe · Nível N').
 // recompensa (só se houver eclosão): o Onírico que nasce, { especie, nome?, tier, arte, nivel (1), estrelas (dado real), elemento? }.
 // Nível 100 + ovo T5 recebe a apresentação máxima.
-export function revelarOvo({ edicao = 'padrao', ovo: ovoDado, recompensa = null, nivel = 1, titulo = null, aberto = false, aoRevelar, raiz = '../../../' } = {}) {
+export function revelarOvo({ edicao = 'padrao', ovo: ovoDado, recompensa = null, nivel = 1, titulo = null, aberto = false, modal = false, aoRevelar, raiz = '../../../' } = {}) {
   return new Promise((fim) => {
     const od = ovoDado || { nome: 'Ovo', tier: recompensa?.tier || 1 };
     const t = Math.max(1, Math.min(5, od.tier || 1)), maximo = t === 5 && nivel >= 100, pal = paleta(edicao, recompensa || {}), T = TIER[t];
     if (recompensa) recompensa = { nivel: 1, ...recompensa };
-    const P = criarPalco({ titulo: titulo || `Passe · Nível ${nivel}`, ed: edicao, raiz }); P.aoRevelar = aoRevelar;
+    const P = criarPalco({ titulo: titulo || `Passe · Nível ${nivel}`, ed: edicao, raiz, modal }); P.aoRevelar = aoRevelar;
     P.el.toggleAttribute('data-rv-shiny-reduzir', pref.reduzir);
     P.avisarBrilhante = criarAvisoBrilhanteRevelacao(P.el);
     const w = Math.round(Math.min(innerHeight * 0.36, innerWidth * 0.3));
@@ -327,6 +331,13 @@ export function revelarOvo({ edicao = 'padrao', ovo: ovoDado, recompensa = null,
     rot.animate([{ opacity: 0, transform: 'translateY(-8px)' }, { opacity: 1, transform: 'none' }], { duration: pref.reduzir ? 1 : 380, fill: 'backwards' });
     const bFim = document.createElement('button'); bFim.className = 'pri'; bFim.textContent = 'Continuar'; bFim.dataset.fim = '1';
     let feito = false, cartaMostrada = false, veu = null;
+    const teclasModal = modal ? new AbortController() : null;
+    const fechar = () => {
+      teclasModal?.abort();
+      if (modal && P.el.open) P.el.close();
+      P.remover();
+      fim({ revelado: true });
+    };
     const mostrarCarta = (comEfeito) => {
       if (cartaMostrada) return;
       cartaMostrada = true;
@@ -335,7 +346,7 @@ export function revelarOvo({ edicao = 'padrao', ovo: ovoDado, recompensa = null,
       if (!aberto) P.avisarBrilhante(recompensa, { som: comEfeito });
       if (recompensa.extra) { const x = el.querySelector('.rv-extra'); x.style.opacity = '1'; x.style.transform = 'scale(1) rotate(4deg)'; }
       if (comEfeito) { const M = P.M(), c = centro(P, el); impactoTier(P, M, c, t, edicao, pal, recompensa); el.animate([{ transform: 'scale(.3)', opacity: 0 }, { transform: 'scale(1.1)', opacity: 1, offset: 0.6 }, { transform: 'scale(1)' }], { duration: pref.reduzir ? 1 : 420 }); if (maximo && !pref.reduzir) faixa(P, `${String(recompensa.nome || recompensa.especie).toUpperCase()} · NÍVEL ${recompensa.nivel}`, pal.c2, 1800); }
-      P.dica.textContent = ''; P.el.querySelector('[data-pular]')?.remove(); P.el.querySelector('.rv-topo').append(bFim); P.aoRevelar?.(0);
+      P.dica.textContent = ''; P.el.querySelector('[data-pular]')?.remove(); P.el.querySelector('.rv-topo').append(bFim); if (modal && P.el.open) bFim.focus(); P.aoRevelar?.(0);
     };
     async function chocar() {
       if (feito || !recompensa) return; feito = true; const M = P.M(), c = centro(P, ovo);
@@ -360,24 +371,58 @@ export function revelarOvo({ edicao = 'padrao', ovo: ovoDado, recompensa = null,
       rajada(M, c.x, c.y, { n: maximo ? 26 : 12, forma: 'caco', cor: T.cor, cor2: '#fff8dc', tam: 10, v: 380, grav: 700, sobe: 120, achata: 1, vida: 1, atrito: 0.4 });
       mostrarCarta(true);
     }
+    const pular = () => {
+      if (cartaMostrada || !recompensa) return;
+      feito = true;
+      veu?.remove();
+      for (const animacao of (ovo.getAnimations?.({ subtree: true }) || [])) animacao.cancel();
+      mostrarCarta(false);
+    };
     P.el.addEventListener('click', (e) => {
-      if (e.target.closest('[data-fim]')) { P.remover(); fim({ revelado: true }); return; }
-      if (e.target.closest('[data-pular]')) {
-        if (!cartaMostrada && recompensa) {
-          feito = true;
-          veu?.remove();
-          for (const animacao of (ovo.getAnimations?.({ subtree: true }) || [])) animacao.cancel();
-          mostrarCarta(false);
-        }
-        return;
-      }
+      if (e.target.closest('[data-fim]')) { fechar(); return; }
+      if (e.target.closest('[data-pular]')) { pular(); return; }
       if (e.target.closest('.rv-ovo')) chocar();
     });
+    if (modal) {
+      ovo.tabIndex = 0;
+      ovo.setAttribute('role', 'button');
+      ovo.setAttribute('aria-label', `Chocar ${od.nome}`);
+      ovo.addEventListener('keydown', (e) => {
+        if (e.key !== 'Enter' && e.key !== ' ') return;
+        e.preventDefault();
+        chocar();
+      });
+      const sairOuRevelar = () => {
+        // Primeiro Escape pula a animação; a recompensa já registrada continua visível.
+        if (cartaMostrada || !recompensa) fechar(); else pular();
+      };
+      P.el.addEventListener('cancel', (e) => { e.preventDefault(); sairOuRevelar(); });
+      document.addEventListener('keydown', (e) => {
+        if (!P.el.open) return;
+        if (e.key === 'Escape') {
+          e.preventDefault(); e.stopPropagation();
+          if (!e.repeat) sairOuRevelar();
+        } else if (e.key === 'Tab') {
+          const controles = [...P.el.querySelectorAll('button:not(:disabled), [role="button"][tabindex="0"]')];
+          const i = controles.indexOf(document.activeElement);
+          if (controles.length && (i < 0 || (e.shiftKey ? i === 0 : i === controles.length - 1))) {
+            e.preventDefault();
+            (e.shiftKey ? controles.at(-1) : controles[0]).focus();
+          }
+        }
+      }, { capture: true, signal: teclasModal.signal });
+    }
+    const abrirModalOvo = () => {
+      if (!modal) return;
+      P.el.showModal();
+      (bFim.isConnected ? bFim : ovo).focus();
+    };
     // flutua devagar enquanto espera
     if (!pref.reduzir) ovo.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(-6px)' }, { transform: 'translateY(0)' }], { duration: 1800, iterations: Infinity, easing: 'ease-in-out' });
-    if (!recompensa) { P.avisarBrilhante(ovoDado, { ovo: true, som: !aberto && !pref.pular }); P.dica.textContent = 'Ovo guardado: choca na incubadora.'; P.el.querySelector('[data-pular]')?.remove(); P.el.querySelector('.rv-topo').append(bFim); if (!pref.reduzir) { const M = P.M(), c = centro(P, ovo); impactoTier(P, M, c, t, edicao, pal, {}); } P.aoRevelar?.(0); return; }
+    if (!recompensa) { P.avisarBrilhante(ovoDado, { ovo: true, som: !aberto && !pref.pular }); P.dica.textContent = 'Ovo guardado: choca na incubadora.'; P.el.querySelector('[data-pular]')?.remove(); P.el.querySelector('.rv-topo').append(bFim); if (!pref.reduzir) { const M = P.M(), c = centro(P, ovo); impactoTier(P, M, c, t, edicao, pal, {}); } P.aoRevelar?.(0); abrirModalOvo(); return; }
     P.dica.textContent = maximo ? 'O ovo lendário do nível 100 pulsa… toque para chocar' : 'Toque no ovo para chocar';
     if (aberto || pref.pular) { feito = true; mostrarCarta(false); }
+    abrirModalOvo();
   });
 }
 // Recompensas comuns do Passe: aparecem rápido, sem bloquear (somem sozinhas ou ao tocar)

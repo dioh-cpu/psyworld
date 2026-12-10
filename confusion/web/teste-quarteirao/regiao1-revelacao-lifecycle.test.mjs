@@ -24,5 +24,17 @@ test('invocação e eclosão pelo botão de continuar usam a mesma saída do pal
   assert.match(fonte, /const remover = \(\) => removerPalcoRevelacao\(el, campo\)/);
   const [invocacao, ovo] = fonte.split('export function revelarOvo(');
   assert.match(invocacao, /function fechar\(fichaIndice = null\) \{\s*resize\.disconnect\(\);\s*P\.remover\(\)/);
-  assert.match(ovo, /closest\('\[data-fim\]'\)\) \{ P\.remover\(\); fim\(\{ revelado: true \}\)/);
+  assert.match(ovo, /closest\('\[data-fim\]'\)[^\n]*fechar\(\)/);
+  const fecharOvo = ovo.match(/const fechar = \(\) => \{([\s\S]*?)\n    \};/)[1];
+  assert.match(fecharOvo, /teclasModal\?\.abort\(\);[\s\S]*P\.remover\(\);\s*fim\(\{ revelado: true \}\)/);
+});
+
+test('revelação de ovo é modal somente quando o chamador pede', () => {
+  const fonte = readFileSync(new URL('./regiao1-revelacao.js', import.meta.url), 'utf8');
+  const [invocacao, ovo] = fonte.split('export function revelarOvo(');
+  assert.match(ovo, /^[^\n]*modal = false/);
+  assert.match(ovo, /criarPalco\(\{[^\n]*modal \}\)/);
+  assert.match(invocacao, /createElement\(modal \? 'dialog' : 'div'\)/);
+  assert.match(ovo, /if \(!modal\) return;\s*P\.el\.showModal\(\)/);
+  assert.match(ovo, /if \(cartaMostrada \|\| !recompensa\) fechar\(\); else pular\(\)/);
 });

@@ -28,7 +28,10 @@ test('eclosão de ovo temático de evento não inventa nível do Passe nem tema 
 test('Pular também encerra a animação de ovo em andamento, sem repetir a carta', () => {
   const arquivo = readFileSync(new URL('./regiao1-revelacao.js',import.meta.url),'utf8');
   const revela = arquivo.slice(arquivo.indexOf('export function revelarOvo('));
-  assert.match(revela,/data-pular[^\n]+\n\s*if \(!cartaMostrada/);
+  assert.match(revela, /closest\('\[data-pular\]'\)[^\n]*pular\(\)/);
+  const pular = revela.match(/const pular = \(\) => \{([\s\S]*?)\n    \};/)[1];
+  assert.match(pular, /if \(cartaMostrada \|\| !recompensa\) return;/);
+  assert.match(pular, /feito = true;[\s\S]*animacao\.cancel\(\);[\s\S]*mostrarCarta\(false\)/);
   assert.match(revela,/const mostrarCarta = \(comEfeito\) => \{\s*if \(cartaMostrada\) return;\s*cartaMostrada = true/);
   assert.match(revela,/finished.catch\(\(\) => \{\}\);\s*if \(cartaMostrada\) return;/);
 });

@@ -996,8 +996,10 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
         if (segundos > 0) { pintar(segundos); return; }
         parar();
         removeuParaRepetir = true;
+        const focoDoResultado = overlay.contains(document.activeElement);
         fecharResultadoBatalha();
         if (!iniciarLuta(fase.id, { repetirAuto: true })) pararRepeticao();
+        else if (focoDoResultado) focarControlesDaArenaMini();
       }, 500);
     }
     botao.addEventListener('click', () => { if (timer) pararRepeticao(); else armar(); });
@@ -1105,16 +1107,21 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
       onEquipeMini: !pendencia ? () => {
         pararRepeticao();
         window.regiaoExp?.abrir('equipe', 0, 'campanhaMini');
+        const equipe = document.querySelector('#modal-exp.aberto[data-tela="equipe"]');
+        if (equipe && modal.inert && modal.classList.contains('aberto')) {
+          focoEquipeResultadoMini = true;
+          equipe.querySelector('#exp-fechar')?.focus({ preventScroll: true });
+        }
       } : null,
       podeProxima: !res.primeiraDerrota && proxDesbl && !pendencia,
       suspenderAutoProxima: Boolean(repeticao) || document.hidden,
       aoIniciarAutoProxima: pararRepeticao,
       aoPrepararSuspensaoAutoProxima: (suspender) => { suspenderAutoProxima = suspender; },
       rotuloProxima: 'Próxima fase →',
-      onProxima: ({ manual = false } = {}) => {
+      onProxima: ({ manual = false, focoDoResultado = false } = {}) => {
         faseSelId = proxId;
         if (!iniciarLuta(proxId)) renderMapa();
-        else if (manual) focarControlesDaArenaMini();
+        else if (manual || focoDoResultado) focarControlesDaArenaMini();
       },
       podeRepetir: !res.primeiraDerrota && !pendencia,
       onRepetir: () => {
@@ -1457,7 +1464,7 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
     return true;
   }
 
-  let focoFichaMini = null, focoFormacaoMini = false;
+  let focoFichaMini = null, focoFormacaoMini = false, focoEquipeResultadoMini = false;
   function suspenderParaEquipe(ativo) {
     if (ativo) pararRepeticao();
     if (!ativo && voltarOrigem && !modal.classList.contains('aberto')) {
@@ -1472,11 +1479,13 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
       render();
       const alvo = focoFichaMini
         ? [...body.querySelectorAll('[data-cm-ficha-uid]')].find(b => b.dataset.cmFichaUid === focoFichaMini)
-        : focoFormacaoMini ? body.querySelector('[data-cm-formacao]') : null;
+        : focoFormacaoMini ? body.querySelector('[data-cm-formacao]')
+        : focoEquipeResultadoMini ? (body.querySelector('[data-cm-fase][aria-pressed="true"]') || voltarBtn)
+        : null;
       alvo?.focus({ preventScroll: true });
       alvo?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     }
-    if (!ativo) { focoFichaMini = null; focoFormacaoMini = false; }
+    if (!ativo) { focoFichaMini = null; focoFormacaoMini = false; focoEquipeResultadoMini = false; }
   }
   return { abrir, render, fecharResultado, suspenderParaEquipe, descartarRetornoOrigem: () => { voltarOrigem = null; } };
 }

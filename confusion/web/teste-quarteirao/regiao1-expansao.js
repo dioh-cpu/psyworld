@@ -1405,14 +1405,15 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
   }
   let vagaFormacao = 0, buscaFormacao = '', detalhesFormacao = false;
   let filtrosFormacao = novosFiltrosFormacao();
-  function abrirFormacao() {
+  function abrirFormacao({ voltarFormacaoRefugio = false } = {}) {
     if (painel && painel !== 'formacao') {
-      historicoExp.push({ painel, aba, fichaUid });
+      historicoExp.push({ painel, aba, fichaUid, voltarFormacaoRefugio });
       if (historicoExp.length > 20) historicoExp.shift();
     }
     if (painel === 'descanso') origemPainelExp = 'descanso';
     painel = 'formacao'; aba = 0; fichaUid = null; selEq = null;
     vagaFormacao = 0; buscaFormacao = ''; filtrosFormacao = novosFiltrosFormacao(); detalhesFormacao = false; render(true);
+    if (voltarFormacaoRefugio) modal.querySelector('[data-form-vaga="0"]')?.focus({ preventScroll: true });
   }
   function atualizarBuscaFormacao() {
     atualizarColecaoFormacao(modal.querySelector('[data-form-colecao]'), buscaFormacao, filtrosFormacao);
@@ -1526,7 +1527,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     salvar(); render();
     modal.querySelector(`[data-form-vaga="${vagaFormacao}"]`)?.focus({ preventScroll: true });
   }
-  instalarArrasteFormacao(modal, { soltar: soltarFormacao });
+  const escapeNoArrasteFormacao = instalarArrasteFormacao(modal, { soltar: soltarFormacao });
   function tocarFormacao(d) {
     const idle = save().idle;
     if (d.formVaga !== undefined) {
@@ -1991,7 +1992,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       atualizar();
       return true;
     }
-    if (d.coletar) { const eventos = processar(false); const r = coletarTudo(fab(), FAB); if (Object.keys(r.recebido).length) ganharXpPasse(save(), 'coleta'); const f = (o) => Object.entries(o).map(([k, v]) => `${v} ${FAB.materiais[k].nome}`).join(' · '); resumosFazenda.set(save(), { t: 'Coleta', p: [Object.keys(r.recebido).length ? `recebido ${f(r.recebido)}` : 'nada pronto', ...(Object.keys(r.pendente).length ? [`pendente (estoque cheio): ${f(r.pendente)}`] : [])] }); salvar(); atualizar({ somenteColeta: !eventos.concluidas.length }); return true; }
+    if (d.coletar) { const eventos = processar(false); const r = coletarTudo(fab(), FAB); if (Object.keys(r.recebido).length) ganharXpPasse(save(), 'coleta'); const f = (o) => Object.entries(o).map(([k, v]) => `${v} ${FAB.materiais[k].nome}`).join(' · '); resumosFazenda.set(save(), { t: 'Coleta', p: [Object.keys(r.recebido).length ? `recebido ${f(r.recebido)}` : (Object.keys(r.pendente).length ? 'nada coletado' : 'nada pronto'), ...(Object.keys(r.pendente).length ? [`pendente (estoque cheio): ${f(r.pendente)}`] : [])] }); salvar(); atualizar({ somenteColeta: !eventos.concluidas.length }); return true; }
     if (d.melhorar) { processar(false); const r = enfileirarObras(fab(), FAB, [d.melhorar]); resumosFazenda.set(save(), { t: 'Melhoria', p: r.entraram.length ? ['obra iniciada'] : r.pendentes.map((p) => `${p.motivo}${p.falta ? ' ' + Object.entries(p.falta).map(([k, v]) => `${v} ${k}`).join(' ') : ''}`) }); salvar(); atualizar(); return true; }
     return false;
   }
@@ -2590,7 +2591,19 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     const voltaTorres = painel === 'torres' && (origem?.voltarFonteEssencias || origem?.voltarTorresRefugio);
     const voltaCalaboucos = painel === 'calaboucos' && origem?.voltarCalaboucosRefugio &&
       refugioEmPrimeiroPlano() && !tela.aberta() && !document.querySelector('dialog[open], #res-batalha-overlay');
-    if (!(voltaTorres || voltaCalaboucos)) return;
+    // O Escape durante o arraste continua chegando ao cancelamento do gesto no document.
+    const formacaoNoTopo = painel === 'formacao' && !escapeNoArrasteFormacao() &&
+      refugioEmPrimeiroPlano() && !tela.aberta() && !document.querySelector('dialog[open], #res-batalha-overlay');
+    const fecharOpcoesFormacao = formacaoNoTopo &&
+      modal.querySelector('.formacao-opcoes details[open] button[data-form-fechar-opcoes]');
+    if (fecharOpcoesFormacao && fecharOpcoesFormacao.getClientRects().length) {
+      e.preventDefault();
+      e.stopPropagation();
+      fecharOpcoesFormacao.click();
+      return;
+    }
+    const voltaFormacao = formacaoNoTopo && origem?.voltarFormacaoRefugio;
+    if (!(voltaTorres || voltaCalaboucos || voltaFormacao)) return;
     e.preventDefault();
     e.stopPropagation();
     $('#exp-fechar')?.click();
@@ -2724,6 +2737,9 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
           if (atalho?.getClientRects().length) atalho.focus();
         } else if (ant.voltarCalaboucosRefugio) {
           const atalho = modal.querySelector('.ref-lado button[data-desc-ir="calaboucos"]:enabled');
+          if (atalho?.getClientRects().length) atalho.focus({ preventScroll: true });
+        } else if (ant.voltarFormacaoRefugio) {
+          const atalho = modal.querySelector('button.ref-dock[data-desc-ir="formacao"]:enabled');
           if (atalho?.getClientRects().length) atalho.focus({ preventScroll: true });
         } else if (ant.voltarAlertaLotacaoCalabouco) {
           // Se o jogador liberou as vagas, o atalho some. Nesse caso, volta ao andar.
@@ -2920,7 +2936,10 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
         }
         return;
       }
-      if (dest === 'formacao') { abrirFormacao(); return; }
+      if (dest === 'formacao') {
+        abrirFormacao({ voltarFormacaoRefugio: painel === 'descanso' && t.matches('button.ref-dock[data-desc-ir="formacao"]') });
+        return;
+      }
       if (PAINEIS[dest]) {
         const veioDasEssencias = dest === 'torres' && painel === 'equipe' && fichaUid && t.closest('#ficha-onirico');
         const veioDoAtalhoTorres = dest === 'torres' && painel === 'descanso' && t.closest('.ref-lado');

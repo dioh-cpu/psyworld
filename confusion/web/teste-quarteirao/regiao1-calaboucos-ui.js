@@ -637,7 +637,16 @@ function iniciarLutaCalabouco(chave, ctx, { repetirAuto = false } = {}) {
     onFim: (venceu, _f, eraMin, resumo) => {
       const saveAtual = globalThis.regiao1?.save?.();
       if ((saveAtual && saveAtual !== save) || save.conta?.uid !== contaUidDaLuta) { repeticaoCal.parar(); return; }
-      if (resumo?.motivoFim === 'fuga') { repeticaoCal.parar(); render(); return; }
+      if (resumo?.motivoFim === 'fuga') {
+        repeticaoCal.parar();
+        render();
+        const doc = globalThis.document;
+        const painel = doc?.querySelector('#modal-exp.aberto[data-tela="calaboucos"]');
+        if (painel && !painel.inert && !doc.hidden && !doc.querySelector('#conta-gate.vis, #modal-config.aberto, dialog[open], #res-batalha-overlay')) {
+          focarRetornoResultadoCalabouco();
+        }
+        return;
+      }
       const antesXp = capturarXpDaBatalha(save, aliados);
       const res = concluirCalaboucoNivel(save, cid, nv, resumo || { venceu: Boolean(venceu), todosVivos: false }, { batalhaId: ini.batalhaId });
       salvar();

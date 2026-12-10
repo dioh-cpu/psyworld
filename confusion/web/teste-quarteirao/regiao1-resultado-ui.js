@@ -415,9 +415,12 @@ export function mostrarResultadoBatalha(op = {}) {
       if (!el.isConnected) { pararTimer(); return; }
       segRestantes -= 1;
       if (segRestantes <= 0) {
+        const opMini = op.origem === 'campanha-mini';
+        const focoDoResultado = opMini && el.contains(document.activeElement);
         pararTimer();
         fecharResultadoBatalha();
-        op.onProxima?.();
+        if (opMini) op.onProxima?.({ focoDoResultado });
+        else op.onProxima?.();
       } else if (tEl) {
         tEl.textContent = `Próxima fase em ${segRestantes}s...`;
       }
