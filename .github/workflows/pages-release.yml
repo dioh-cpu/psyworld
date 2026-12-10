@@ -1,89 +1,31 @@
-name: Review Psyworld Pages packages (no deployment)
+name: Review reusable Lab builder without publishing
 on:
   push:
-    branches: [lab-pages-preflight, lab]
-
-permissions: {}
-concurrency:
-  group: psyworld-pages-bootstrap
-  cancel-in-progress: false
-
+    branches: [lab-pages-preflight]
+permissions:
+  contents: read
 jobs:
-  build:
-    if: github.repository == 'dioh-cpu/psyworld' && github.event_name == 'push' && (github.ref == 'refs/heads/lab' || github.ref == 'refs/heads/lab-pages-preflight')
-    strategy:
-      fail-fast: false
-      matrix:
-        package: [candidate, recovery]
+  verify:
+    if: github.repository == 'dioh-cpu/psyworld' && github.ref == 'refs/heads/lab-pages-preflight'
     runs-on: ubuntu-24.04
     timeout-minutes: 25
-    permissions:
-      contents: read
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: ${{ github.sha }}
-          fetch-depth: 2
           path: control
           persist-credentials: false
-      - name: Resolve frozen source and verify release-envelope parent
-        id: source
-        env:
-          EVENT_SHA: ${{ github.sha }}
-          RECIPE: control/ops/pages-release
-        shell: bash
-        run: |
-          set -euo pipefail
-          pin="$(python3 "$RECIPE/check-envelope.py" control "$EVENT_SHA")"
-          printf 'pin=%s\n' "$pin" >>"$GITHUB_OUTPUT"
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: ${{ steps.source.outputs.pin }}
           path: source
+          ref: 70cfd523f453e5c7d3a1e71f6c50338141bb531e
           persist-credentials: false
-      - name: Validate and assemble the selected pinned package locally
-        id: package
+      - name: Verify baseline build and run the complete test suite
         shell: bash
-        env:
-          PACKAGE: ${{ matrix.package }}
-          EVENT_REF: ${{ github.ref }}
-          SOURCE_SHA: ${{ steps.source.outputs.pin }}
-          EVENT_SHA: ${{ github.sha }}
-          RECIPE: control/ops/pages-release
         run: |
           set -euo pipefail
-          current_head() {
-            git ls-remote --exit-code https://github.com/dioh-cpu/psyworld.git "$EVENT_REF" | cut -f1
-          }
-          [[ "$(current_head)" == "$EVENT_SHA" ]]
-          [[ "$(git -C source rev-parse HEAD)" == "$SOURCE_SHA" ]]
-          umask 022
-          output="${RUNNER_TEMP}/psyworld-pages-site"
-          python3 "${RECIPE}/build-pages.py" --mode "$PACKAGE" --source source --lab-head "$SOURCE_SHA" --output "$output"
-          raw_bytes="$(find "$output" -type f -printf '%s\n' | awk '{s+=$1} END {printf "%.0f\n", s}')"
-          file_count="$(find "$output" -type f -printf '.' | wc -c)"
-          archive="${RUNNER_TEMP}/psyworld-review-${PACKAGE}.tar"
-          tar --sort=name --mtime='UTC 1970-01-01' --owner=0 --group=0 --numeric-owner --format=gnu -C "$output" -cf "$archive" .
-          tar_bytes="$(stat -c %s "$archive")"
-          archive_sha="$(sha256sum "$archive" | cut -d' ' -f1)"
-          [[ "$(find "$output" \( -type l -o -type f -links +1 \) -print | wc -l)" -eq 0 ]]
-          case "$PACKAGE" in
-            candidate) raw_limit=950000000 ; tar_limit=975000000 ;;
-            recovery)  raw_limit=980000000 ; tar_limit=980000000 ;;
-            *) exit 1 ;;
-          esac
-          [[ "$file_count" -gt 0 && "$raw_bytes" -le "$raw_limit" && "$tar_bytes" -le "$tar_limit" && "$tar_bytes" -lt 1000000000 ]]
-          [[ "$(current_head)" == "$EVENT_SHA" ]]
-          evidence="${RUNNER_TEMP}/psyworld-${PACKAGE}-review"
-          mkdir -p "$evidence"
-          manifest_sha="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["modes"][sys.argv[2]]["manifest_sha256"])' "${RECIPE}/release-lock.json" "$PACKAGE")"
-          printf '{"mode":"%s","source":"%s","controller":"%s","files":%s,"raw_bytes":%s,"tar_bytes":%s,"tar_sha256":"%s","manifest_sha256":"%s","pages_deployed":false}\n' \
-            "$PACKAGE" "$SOURCE_SHA" "$EVENT_SHA" "$file_count" "$raw_bytes" "$tar_bytes" "$archive_sha" "$manifest_sha" > "$evidence/build-receipt.json"
-          cat "$evidence/build-receipt.json" >> "$GITHUB_STEP_SUMMARY"
-      - name: Upload build receipt only (not a Pages artifact)
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        with:
-          name: psyworld-${{ matrix.package }}-review-${{ github.sha }}
-          path: ${{ runner.temp }}/psyworld-${{ matrix.package }}-review/build-receipt.json
-          if-no-files-found: error
-          retention-days: 1
+          git -C source fetch --no-tags --depth=1 https://github.com/dioh-cpu/psyworld.git 2ccbfb8ef3afb52ca7a58be31926ac35a110e4b1
+          python3 control/ops/pages-release/build-lab-pages.py --source source --event 70cfd523f453e5c7d3a1e71f6c50338141bb531e > "$RUNNER_TEMP/receipt.json"
+          python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); assert (d["files"],d["bytes"],d["changed_code"]) == (2688,902264510,[]); print(d)' "$RUNNER_TEMP/receipt.json"
+          cd source
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm test
