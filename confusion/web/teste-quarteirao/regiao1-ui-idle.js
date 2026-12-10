@@ -1351,6 +1351,7 @@ export function criarControladorIdleUI(ctx) {
 
   function incubarOvoSelecionadoMochila(save, idx) {
     if (ctx.getSave() !== save) return;
+    const focoNoDetalhe = document.activeElement?.matches('[data-chocar-agora]');
     const idle = garantirEstadoIdle(save);
     const r = incubarOvo(save, idx, Date.now());
     if (!r.ok) { ctx.mostrarToast(r.motivo, 2600); return; }
@@ -1369,15 +1370,23 @@ export function criarControladorIdleUI(ctx) {
       registrarLogIdle(idle, `🥚 Ovo chocado: ${on.especie} (T${on.tier || 2} · Nv.${on.nivel || 1})!`, 'farm');
       ctx.salvar();
       atualizarHudIdle();
+      function voltarAosOvos() {
+        abrirMochila('ovos');
+        const vizinho = Math.min(idx, idle.mochila.ovos.length - 1);
+        const card = focoNoDetalhe && vizinho >= 0
+          ? $('mochila-ovos')?.querySelector(`button[data-ovo-idx="${vizinho}"]`) : null;
+        (card || $('mochila-lista-ovos')?.querySelector('#btn-chocar-ovo:not(:disabled)')
+          || $('btn-mochila-ovos'))?.focus({ preventScroll: !card });
+      }
       if (r.ovo.tipo === 'ovoT5' || r.ovo.temporada) {
         const contexto = contextoRevelacaoOvoMochila(r.ovo);
         revelarOvo({
           ...contexto,
           ovo: { ...contexto.ovo, shiny: visualOvo(r.ovo).shiny },
           recompensa: { especie: on.especie, tier: on.tier || 5, nivel: on.nivel || 1, estrelas: on.estrelas || 1, arte: ARTE_DA_ESPECIE[on.especie] || '', shiny: on.shiny === true || on.brilhante === true },
-        }).then(() => abrirMochila('ovos'));
+        }).then(voltarAosOvos);
       } else {
-        abrirMochila('ovos');
+        voltarAosOvos();
       }
     }
   }
@@ -1428,7 +1437,11 @@ export function criarControladorIdleUI(ctx) {
       const acaoFila = acaoProximoOvoMochila(idle.mochila.ovos[0], inc.livres);
       const selecao = selecaoOvoMochila;
       const idxSelecionado = indiceOvoSelecionadoMochila(idle.mochila.ovos, selecao?.save === save ? selecao.ovo : null);
-      const focoNaSelecao = document.activeElement?.matches?.('button.mv1-slot.ativo[data-ovo-idx]') && ovosEl.contains(document.activeElement);
+      const ativo = document.activeElement;
+      const focoNaGrade = ovosEl.contains(ativo);
+      const focoNoCard = focoNaGrade && ativo.matches('button.mv1-slot[data-ovo-idx]');
+      const focoNaFila = focoNaGrade && ativo.id === 'btn-chocar-ovo';
+      const idxFoco = focoNoCard ? (ativo.classList.contains('ativo') ? idxSelecionado : Number(ativo.dataset.ovoIdx)) : -1;
       if (selecao && idxSelecionado < 0) {
         selecaoOvoMochila = null;
         const det = $('mochila-detalhe');
@@ -1454,7 +1467,11 @@ export function criarControladorIdleUI(ctx) {
             </button>`;
           }).join('')}</div>`
         : '<div class="sub">Nenhum ovo na mochila ainda. Avance no Passe ou jogue o AFK Farm para obter ovos.</div>');
-      if (focoNaSelecao && idxSelecionado >= 0) ovosEl.querySelector(`[data-ovo-idx="${idxSelecionado}"]`)?.focus({ preventScroll: true });
+      if (focoNoCard || focoNaFila) {
+        const destino = focoNaFila ? ovosEl.querySelector('#btn-chocar-ovo:not(:disabled)')
+          : ovosEl.querySelector(`button[data-ovo-idx="${idxFoco}"]`);
+        (destino || $('btn-mochila-ovos'))?.focus({ preventScroll: true });
+      }
       saveOvosMochilaRenderizados = save;
       $('btn-chocar-ovo')?.addEventListener('click', () => incubarOvoSelecionadoMochila(save, 0));
     }

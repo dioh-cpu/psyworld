@@ -44,3 +44,22 @@ test('a grade usa clique delegado e troca só a seleção anterior', () => {
   assert.match(grade, /ovosEl\.querySelector\('\.mv1-slot\.ativo'\)/);
   assert.doesNotMatch(grade, /ovosEl\.querySelectorAll|btn\.onclick/);
 });
+
+test('eclosão imediata restaura foco na grade ou atalho da fila, mesmo após revelação', () => {
+  const tela = readFileSync(new URL('./regiao1-ui-idle.js', import.meta.url), 'utf8');
+  const trecho = tela.slice(tela.indexOf('  function incubarOvoSelecionadoMochila('), tela.indexOf('  function renderOvosMochila('));
+  assert.match(trecho, /activeElement\?\.matches\('\[data-chocar-agora\]'\)/);
+  assert.match(trecho, /Math\.min\(idx, idle\.mochila\.ovos\.length - 1\)/);
+  assert.match(trecho, /#btn-chocar-ovo:not\(:disabled\)'\)[\s\S]*btn-mochila-ovos'\)\)\?\.focus/);
+  assert.match(trecho, /\.then\(voltarAosOvos\);\s*\} else \{\s*voltarAosOvos\(\);/);
+});
+
+test('repintura após eclosão programada preserva foco do card e da fila, sem movê-lo de outra tela', () => {
+  const tela = readFileSync(new URL('./regiao1-ui-idle.js', import.meta.url), 'utf8');
+  const trecho = tela.slice(tela.indexOf('  function renderOvosMochila('), tela.indexOf('  function abrirMochila('));
+  assert.ok(trecho.includes('const focoNaGrade = ovosEl.contains(ativo)'));
+  assert.ok(trecho.includes("const focoNoCard = focoNaGrade && ativo.matches('button.mv1-slot[data-ovo-idx]')"));
+  assert.ok(trecho.includes("const focoNaFila = focoNaGrade && ativo.id === 'btn-chocar-ovo'"));
+  assert.ok(trecho.includes('if (focoNoCard || focoNaFila)'));
+  assert.ok(trecho.includes("?.focus({ preventScroll: true })"));
+});

@@ -2381,7 +2381,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
   let origemPainelExp = 'campanha', fichaDiretaMini = false;
   const historicoExp = [];
   function abaCrise() { const c = R.criseDe(save()); return `<div class="bl"><h4>🧟 ${esc(CRISE.cidade)}: ${esc(CRISE.nomes[c.estado])}</h4><p>Uma crise completa numa só cidade: saudável → contaminada → tomada → purificada → reconstruída. As mudanças aparecem no mapa, com zumbis nas ruas durante o surto. Estado próprio: não altera a Campanha nem os Reinos.</p><div class="ln"><button class="btn-pri" data-crise-abrir="1">Visitar a cidade</button></div></div>`; }
-  function abrir(p, a = 0, origem = 'campanha', { fichaUid: abrirFichaUid } = {}) {
+  function abrir(p, a = 0, origem = 'campanha', { fichaUid: abrirFichaUid, voltarAlertaLotacaoCalabouco = false } = {}) {
     if (!destinoCampanhaAtivo(p)) return;
     if (batalhaBloqueando() || tela.aberta()) return;
     if (p === 'campanhaMini' && window.regiaoCampanhaMini?.abrir) {
@@ -2392,7 +2392,11 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     if (origem === 'campanhaMini') {
       historicoExp.length = 0;
     } else if (modal.classList.contains('aberto') && painel && painel !== p) {
-      historicoExp.push({ painel, aba, fichaUid });
+      const passo = { painel, aba, fichaUid };
+      if (voltarAlertaLotacaoCalabouco && painel === 'calaboucos' && p === 'reliquias' && origem === 'calaboucos') {
+        passo.voltarAlertaLotacaoCalabouco = true;
+      }
+      historicoExp.push(passo);
       if (historicoExp.length > 20) historicoExp.shift();
     } else if (!modal.classList.contains('aberto')) {
       historicoExp.length = 0;
@@ -2632,6 +2636,10 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
           (detalhes || modal.querySelector(`[data-form-vaga="${vagaFormacao}"]`))?.focus({ preventScroll: true });
         } else if (ant.voltarFonteEssencias) {
           modal.querySelector('#ficha-onirico [data-desc-ir="torres"]')?.focus();
+        } else if (ant.voltarAlertaLotacaoCalabouco) {
+          // Se o jogador liberou as vagas, o atalho some. Nesse caso, volta ao andar.
+          (modal.querySelector('[data-cal-liberar-vagas]:enabled') ??
+            modal.querySelector('[data-cal-nv][aria-pressed="true"]'))?.focus();
         }
         return;
       }
@@ -2653,7 +2661,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       const novaAba = Number(d.aba);
       if (!PAINEIS[painel]?.abas[novaAba]) return;
       aba = novaAba; revendo = null; hvEstado = null; render(true);
-      if (painel === 'reliquias' || (painel === 'missoes' && aba === 2)) {
+      if (painel === 'reliquias' || painel === 'torres' || (painel === 'missoes' && aba === 2)) {
         modal.querySelector('#exp-abas [data-aba][aria-selected="true"]')?.focus({ preventScroll: true });
       }
       return;

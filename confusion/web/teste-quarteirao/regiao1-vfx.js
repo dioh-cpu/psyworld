@@ -1328,9 +1328,39 @@ async function furiaChefe(ctx, M, f) {
   numero(ctx, B, '👑 Fúria!', '#fca5a5', { grande: true });
   await ESP(620 * ctx.k);
 }
+// canplay não garante que play() termine: o navegador pode ficar esperando
+// reprodução ao trocar de aba ou quando o vídeo para de receber quadros.
+export async function iniciarClipeVfxComPrazo(video, limiteMs = 1500) {
+  let prazo, expirou = false;
+  const limite = new Promise(resolve => {
+    prazo = setTimeout(() => { expirou = true; resolve('tempo'); }, limiteMs);
+  });
+  const iniciar = async () => {
+    try { await video.play(); return 'tocando'; }
+    catch {
+      // Autoplay pode bloquear o som, mas permitir o mesmo clipe mudo.
+      if (expirou || video.muted) return 'falhou';
+      video.muted = true;
+      try { await video.play(); return 'tocando'; } catch { return 'falhou'; }
+    }
+  };
+  try { return await Promise.race([iniciar(), limite]); }
+  finally { clearTimeout(prazo); }
+}
+
 // Clipe do Flow: toca o vídeo sobre o alvo (ou no centro dos alvos, em habilidades de grupo) e aplica o resultado no impactoMs.
 // Devolve false se o vídeo não carregar, para a coreografia procedural assumir.
 const clipesFalhos = new Set(); // não tenta de novo um clipe que não carregou nesta sessão
+// Um atraso de reprodução só vale na arena em curso: outra luta pode tocar
+// o mesmo arquivo depois de a conexão/aba voltar ao normal.
+const brotoAtrasadoNaArena = new WeakSet();
+
+export function usaPrazoBrotoFertilMini(ctx, src, ev, ator, alvos = []) {
+  return ctx.campanhaMini === true && src === CLIPES_FLOW.broto_fertil.clip && ev.hab?.id === 'broto_fertil'
+    && ev.especieAtor !== 'Nebulimperatriz'
+    && ![ator, ...alvos].some(no => no?.dataset?.especie === 'Nebulimperatriz')
+    && !ctx.campo.querySelector('.un[data-especie="Nebulimperatriz"]');
+}
 // Bordas suaves em todo clipe: o desvanecer termina na borda do próprio vídeo ou na beira da tela, o que vier antes, para o efeito
 // nunca acabar numa linha reta (nem quando o clipe passa da arena). Coordenadas no espaço do vídeo; espelhado inverte esquerda/direita.
 function mascaraClipe(ctx, left, top, w, h, espelhado, margem = 0.12) {
@@ -1363,6 +1393,8 @@ export function limitarLarguraVfxMini(larg, prop, caixa, W, H, emArea) {
 async function tocarClipe(ctx, M, cfg, ev, src, A = null) {
   if (clipesFalhos.has(src)) return false;
   const els = alvosDe(ctx, ev).map((x) => x.el), base = els.length ? els : [ctx.no(ev.alvo) || ctx.no(ev.ator)].filter(Boolean); if (!base.length) return false;
+  const brotoComPrazo = usaPrazoBrotoFertilMini(ctx, src, ev, A, base);
+  if (brotoComPrazo && brotoAtrasadoNaArena.has(ctx.campo)) return false;
   const v = await carregarVideo(src); if (!v) return false;
   // ancora: o chão do efeito nos pés do alvo (grupo: no centro da formação, largura cobrindo todos). porAlvo: um clipe em cada alvo.
   const grupos = cfg.porAlvo ? [...new Set(base)].map((e) => [e]) : [base];
@@ -1423,18 +1455,23 @@ async function tocarClipe(ctx, M, cfg, ev, src, A = null) {
   const figAtor = cfg.ocultarAtor && A ? A.querySelector('.un-fig') : null; if (figAtor) figAtor.style.visibility = 'hidden';
   ligarAudio(ctx, v); // o som sai só do primeiro clipe
   for (const pc of pecas) { ctx.campo.append(pc.el); if (pc.el !== pc.v) { pc.v.style.display = 'none'; ctx.campo.append(pc.v); pc.el._iniciarChroma(); } pc.el.animate([{ opacity: 0 }, { opacity: opacidade }], { duration: 120, fill: 'forwards' }); }
-  const iniciou = await Promise.all(pecas.map(async ({ v: video }) => {
-    try { await video.play(); return true; }
-    catch {
-      // Reprodução com som pode ser bloqueada no turno automático: preserve o vídeo mudo.
-      if (video.muted) return false;
-      video.muted = true;
-      try { await video.play(); return true; } catch { return false; }
-    }
-  }));
-  if (!iniciou[0]) {
+  const iniciou = brotoComPrazo ? await Promise.all(pecas.map(({ v: video }) => iniciarClipeVfxComPrazo(video)))
+    : await Promise.all(pecas.map(async ({ v: video }) => {
+      try { await video.play(); return true; }
+      catch {
+        // Reprodução com som pode ser bloqueada no turno automático: preserve o vídeo mudo.
+        if (video.muted) return false;
+        video.muted = true;
+        try { await video.play(); return true; } catch { return false; }
+      }
+    }));
+  const expirou = brotoComPrazo && iniciou.includes('tempo');
+  if (brotoComPrazo ? expirou || iniciou[0] !== 'tocando' : !iniciou[0]) {
+    if (expirou) brotoAtrasadoNaArena.add(ctx.campo);
     for (const pc of pecas) {
-      pc.v.pause(); pc.v.remove();
+      pc.v.pause();
+      if (expirou) { pc.v.removeAttribute('src'); pc.v.load(); }
+      pc.v.remove();
       if (pc.el !== pc.v) { pc.el._pararChroma?.(); pc.el.remove(); }
     }
     if (figAtor) figAtor.style.visibility = '';
