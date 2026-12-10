@@ -1,7 +1,7 @@
 // Poses de ataque na arena. Cada Onírico ilustrado tem `ataque-0N.png` ao lado da arte da forma N (mesmo quadro e mesma escala;
 // todas viradas para a DIREITA). A arena troca para a pose no momento do golpe e volta ao repouso sem piscar: a pose é uma
 // segunda imagem, já decodificada, sobreposta à de repouso e alinhada pelo mesmo ponto dos pés; só a visibilidade muda.
-import { dadosVisualNebulimperatriz } from './regiao1-nebulimperatriz-arena.js';
+import { dadosVisualNebulimperatriz, IDLE_SHINY_NEBULIMPERATRIZ } from './regiao1-nebulimperatriz-arena.js';
 import { LINHAS } from '../species.js';
 import { CAIXAS_ANIMACOES } from './regiao1-animacoes-caixas.js';
 
@@ -179,7 +179,10 @@ export function resolverAnimacaoArena(especie, acao, direcao, forma, visual = 0,
     };
   }
   if (especie === 'Nebulimperatriz' && ['idle', 'idle-escudo'].includes(acao) && ['direita', 'esquerda'].includes(direcao)) {
-    if (visual === null) return null; // Brilhante usa a arte parada com filtro
+    if (visual === null) return {
+      url: `../../../${IDLE_SHINY_NEBULIMPERATRIZ}`, espelhar: direcao === 'esquerda',
+      exigirAlfa: true, caixaAlfa: 'inset(5% 18% 7% 15%)', paletaShinyPropria: true,
+    };
     const v = dadosVisualNebulimperatriz(visual);
     const escudo = acao === 'idle-escudo';
     return { url: `../../../${escudo ? v.idleEscudo : v.idle}`, espelhar: direcao === 'esquerda',
@@ -348,6 +351,7 @@ export function criarLoopAnimacao({ fig, base, especie, lado = 'a', forma = null
       });
       fig.append(vid);
     }
+    vid.toggleAttribute('data-paleta-shiny-propria', Boolean(res.paletaShinyPropria));
     aplicarTransform(res.espelhar, res.escala);
     vid.style.setProperty('--escala-loop', res.escala || 1);
     if (res.pilotoVale) vid.dataset.pilotoVale = '1';

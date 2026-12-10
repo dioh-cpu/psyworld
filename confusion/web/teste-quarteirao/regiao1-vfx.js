@@ -5,7 +5,7 @@
 import * as HAB from './regiao1-batalha-habilidades.js';
 import { temFundoTransparente } from './regiao1-poses.js';
 import { caixaDoClipe } from './regiao1-vfx-caixas.js';
-import { arteHabilidadeNebulimperatriz } from './regiao1-nebulimperatriz-arena.js';
+import { arteHabilidadeNebulimperatriz, ID_VEU_DA_RAINHA } from './regiao1-nebulimperatriz-arena.js';
 import { pref, tocar } from './regiao1-sfx.js';
 const { EFEITOS } = HAB;
 import { camada, particula, rajada, convergir, onda, luz, corte, feixe, relampago, linhasFoco, circulo, coluna, raiosLuz, rachadura, projetil, livre, R, recorte, precarregarRecortes } from './regiao1-vfx-motor.js';
@@ -439,7 +439,9 @@ function aplicar(ctx, M, el, r, o = {}) {
   if (ctx.som && !ctx._somT) { tocar(o.cura ? 'cura' : 'golpe', o.forte ? 3 : 1); ctx._somT = setTimeout(() => { ctx._somT = 0; }, 70); }
   ctx.aplicarHp(r.id);
   if (r.morreu) morteFx(ctx, M, c, o.cor);
-  (r.efeitos || []).forEach((id, i) => statusFx(ctx, M, el, id, i));
+  (r.efeitos || []).forEach((id, i) => {
+    if (id !== 'escudo' || !o.bolhaIndividual) statusFx(ctx, M, el, id, i);
+  });
   if (r.limpos?.length) purificarFx(ctx, M, el);
 }
 const alvosDe = (ctx, ev) => (ev.alvos || []).map((r) => ({ r, el: ctx.no(r.id) })).filter((x) => x.el);
@@ -1177,7 +1179,7 @@ export async function tocarEvento(ctx, ev) {
   }
   if (ev.antes?.length) await ESP(560 * ctx.k);
   const A = ctx.no(ev.ator); if (!A) return;
-  const hab = ev.hab, cfg = hab && (hab.arteSuprema || arteHabilidadeNebulimperatriz(ev.especieAtor, hab.id, ev.visualAtor) || FX_HABILIDADES[hab.id]), elem = hab?.elemento || 'neutro'; // arteSuprema: suprema por elemento (regiao1-supremas-elementais.js)
+  const hab = ev.hab, cfg = hab && (arteHabilidadeNebulimperatriz(ev.especieAtor, hab.id, ev.visualAtor) || hab.arteSuprema || FX_HABILIDADES[hab.id]), elem = hab?.elemento || 'neutro'; // arteSuprema: suprema por elemento (regiao1-supremas-elementais.js)
   const especie = ev.especieAtor || A.dataset.especie;
   const arte = ev.arteAtor || A.querySelector('.un-fig img')?.getAttribute('src');
   const varForma = hab && (CLIPES_POR_ESPECIE[especie]?.[hab.id] || clipeFormaAbyssar(especie, arte, hab.id));
@@ -1674,7 +1676,9 @@ async function tocarSupremaCinematica(ctx, M, ev, cfg, A) {
   finally { v.pause(); v.remove(); }
   if (!tocou) return false;
   const cura = ev.hab.tipo !== 'dano';
-  for (const a of alvosDe(ctx, ev)) aplicar(ctx, M, a.el, a.r, { cura, cor: '#fff', forte: true });
+  const bolhaIndividual = ev.especieAtor === 'Nebulimperatriz' && ev.hab.id === ID_VEU_DA_RAINHA &&
+    !globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  for (const a of alvosDe(ctx, ev)) aplicar(ctx, M, a.el, a.r, { cura, cor: '#fff', forte: true, bolhaIndividual });
   if (cfg.auraDepoisMs && A?.isConnected) auraFinalAbyssar(ctx, M, A, cfg.auraDepoisMs / 1000);
   await ESP((cfg.auraDepoisMs || 240) * ctx.k);
   return true;
@@ -1689,7 +1693,7 @@ async function cinemaMeteoros(ctx) {
 }
 // Duração aproximada (para o ritmo do automático). Precisa cobrir a coreografia inteira.
 export const duracaoEstimada = (ev, rapido = false, velocidade = pref.velocidade) => {
-  if (!ev) return 0; const k = 1 / velocidade, hab = ev.hab, cfg = hab && (hab.arteSuprema || arteHabilidadeNebulimperatriz(ev.especieAtor, hab.id, ev.visualAtor) || FX_HABILIDADES[hab.id]), n = ev.alvos?.length || 0;
+  if (!ev) return 0; const k = 1 / velocidade, hab = ev.hab, cfg = hab && (arteHabilidadeNebulimperatriz(ev.especieAtor, hab.id, ev.visualAtor) || hab.arteSuprema || FX_HABILIDADES[hab.id]), n = ev.alvos?.length || 0;
   const formaFinal = hab && clipeFormaAbyssar(ev.especieAtor, ev.arteAtor, hab.id);
   const antesMs = (ev.antes?.length ? 560 : 0) + (ev.antes || []).filter(x => x.tipo === 'furia').length * 620;
   // Preserva a duração do Véu Estelar nesta rodada; os demais não têm mais cut-in.
