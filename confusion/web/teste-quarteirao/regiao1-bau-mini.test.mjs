@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { itensDoBau } from './regiao1-bau-mini-ui.js';
+import { itensDoBau, mostrarBauMini } from './regiao1-bau-mini-ui.js';
 import { campanhaMiniDe, coletarBauCapitulo } from './regiao1-campanha-mini-regras.js';
 import { sanitizarIdleProgressao } from './regiao1-estado.js';
 
@@ -58,4 +58,28 @@ test('N31: carregamento preserva recibos de todos os baús regulares e dos marco
   assert.deepEqual(salvo.recibosBau['fase:12-20'], recibo);
   assert.equal(salvo.recibosBau['fase:1-11'], undefined);
   assert.equal(salvo.bausFasePagos['12-20'], true);
+});
+
+test('histórico longo de baú da Mini abre do começo, mantendo o foco padrão nos recibos curtos', () => {
+  const anterior = globalThis.document;
+  try {
+    for (const [origem, altura, esperado] of [['bau',550,true],['bau',219,false],['marcos',550,false]]) {
+      let foco = 0;
+      const h = { tabIndex: 0, focus(op) { assert.equal(op.preventScroll, true); foco++; } };
+      const dlg = {
+        open: false, clientHeight: 220, scrollHeight: altura, scrollTop: 0,
+        classList: { toggle() {} }, addEventListener() {},
+        showModal() { this.open = true; this.scrollTop = Math.max(0, altura - this.clientHeight); },
+        querySelector(s) { assert.equal(s, '#cm-bau-titulo'); return h; },
+      };
+      globalThis.document = { getElementById: () => dlg };
+      mostrarBauMini({ titulo: 'Histórico', origem });
+      assert.equal(foco, esperado ? 1 : 0);
+      assert.equal(h.tabIndex, esperado ? -1 : 0);
+      assert.equal(dlg.scrollTop, esperado ? 0 : Math.max(0, altura - dlg.clientHeight));
+    }
+  } finally {
+    if (anterior === undefined) delete globalThis.document;
+    else globalThis.document = anterior;
+  }
 });
