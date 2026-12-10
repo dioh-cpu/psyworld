@@ -474,7 +474,7 @@ export function mostrarResultadoBatalha(op = {}) {
       }, 60);
       return;
     }
-    if (b.dataset.rbProx) { fecharResultadoBatalha(); op.onProxima?.(); }
+    if (b.dataset.rbProx) { fecharResultadoBatalha(); op.onProxima?.({ manual: true }); }
     else if (b.dataset.rbRep) { fecharResultadoBatalha(); op.onRepetir?.(); }
     else if (b.dataset.rbVoltar) { fecharResultadoBatalha(); op.onVoltar?.(); }
   });

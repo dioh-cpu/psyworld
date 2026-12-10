@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { focarRetornoResultadoTorre, renderizarPainelTorres, tratarCliqueTorres } from './regiao1-torres-ui.js';
 
 const saveComCapitulos = (...capitulos) => ({
@@ -230,5 +231,56 @@ test('Voltar de um resultado de Torre foca o andar selecionado ou a ação atual
   } finally {
     if (docAnterior === undefined) delete globalThis.document;
     else globalThis.document = docAnterior;
+  }
+});
+
+test('retorno das Torres distingue o atalho do Refúgio da Ficha e só foca o atalho visível', () => {
+  const fonte = readFileSync(new URL('./regiao1-expansao.js', import.meta.url), 'utf8');
+  const inicio = fonte.indexOf('        const veioDasEssencias =');
+  const fim = fonte.indexOf("        if (dest === 'reliquias')", inicio);
+  const abrir = new Function('dest', 'painel', 'aba', 'fichaUid', 't', 'historicoExp', fonte.slice(inicio, fim));
+  const entradas = [
+    ['torres', 'descanso', '.ref-lado', { voltarTorresRefugio: true }],
+    ['torres', 'equipe', '#ficha-onirico', { voltarFonteEssencias: true }],
+    ['torres', 'descanso', '#outro-atalho', null],
+    ['reliquias', 'descanso', '.ref-lado', null],
+  ];
+  for (const [dest, painel, ancestral, retorno] of entradas) {
+    const historico = [];
+    const fichaUid = painel === 'equipe' ? 'abc' : null;
+    abrir(dest, painel, 0, fichaUid, { closest: (seletor) => seletor === ancestral }, historico);
+    assert.deepEqual(historico, retorno ? [{ painel, aba: 0, fichaUid, ...retorno }] : []);
+  }
+
+  const marcador = 'if (ant.voltarTorresRefugio) {';
+  const volta = fonte.indexOf(marcador);
+  const ate = fonte.indexOf('        } else if (ant.voltarAlertaLotacaoCalabouco)', volta);
+  assert.ok(volta >= 0 && ate > volta);
+  const restaurar = new Function('ant', 'modal', `${fonte.slice(volta, ate)} }`);
+  const esperado = '.ref-lado button[data-desc-ir="torres"]:enabled';
+  for (const visivel of [true, false]) {
+    let focou = false;
+    restaurar({ voltarTorresRefugio: true }, {
+      querySelector(seletor) {
+        assert.equal(seletor, esperado);
+        return { getClientRects: () => visivel ? [{}] : [], focus: () => { focou = true; } };
+      },
+    });
+    assert.equal(focou, visivel);
+  }
+});
+
+test('Torres Únicas explicam o andar anterior exigido, só enquanto o andar está bloqueado', () => {
+  const save = saveComCapitulos(10);
+  for (const torreUnId of ['ascensao', 'abismo', 'eclipse']) {
+    const renderNo = andarUn => renderizarPainelTorres(save, 1, { torreUnId, andarUn });
+    const bloqueado = renderNo(2);
+    assert.match(bloqueado, new RegExp(`data-tor-lutar-un="${torreUnId}:2" disabled aria-describedby="tor-un-motivo-luta"`));
+    assert.match(bloqueado, /id="tor-un-motivo-luta" role="status">Vença o andar 1 para liberar este andar/);
+    assert.match(renderNo(3), /Vença o andar 2 para liberar este andar/);
+    save.idle.torres.unicas[torreUnId] = { maiorAndar: 1 };
+    const liberado = renderNo(2);
+    assert.match(liberado, new RegExp(`data-tor-lutar-un="${torreUnId}:2" *>⚔️ Lutar Andar 2`));
+    assert.doesNotMatch(liberado, /tor-un-motivo-luta/);
   }
 });

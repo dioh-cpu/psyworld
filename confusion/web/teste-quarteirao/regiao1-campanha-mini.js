@@ -1037,6 +1037,16 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
     return { fase: fase.id, pronto: (estado.fases[fase.id]?.estrelas || 0) >= 3, coletado: Boolean(estado.bausFasePagos[fase.id]) };
   }
 
+  function focarControlesDaArenaMini() {
+    // Um diálogo eventualmente aberto durante a transição mantém seu foco.
+    if (document.querySelector('dialog[open], #res-batalha-overlay')) return;
+    const atual = document.activeElement;
+    if (atual !== document.body && atual?.closest('.modal-bg.aberto')) return;
+    const arena = document.getElementById('tela-batalha');
+    (arena?.querySelector('[data-auto]:enabled') ?? arena?.querySelector('[data-vel]:enabled'))
+      ?.focus({ preventScroll: true });
+  }
+
   function mostrarResultado(fase, res, minimizada = false, estatisticas, xpParticipantes) {
     const proxId = proximaFaseAposVitoriaMini(fase);
     const stCap = statusCapitulo(getSave(), fase.capitulo);
@@ -1091,19 +1101,24 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
       aoIniciarAutoProxima: pararRepeticao,
       aoPrepararSuspensaoAutoProxima: (suspender) => { suspenderAutoProxima = suspender; },
       rotuloProxima: 'Próxima fase →',
-      onProxima: () => {
+      onProxima: ({ manual = false } = {}) => {
         faseSelId = proxId;
         if (!iniciarLuta(proxId)) renderMapa();
+        else if (manual) focarControlesDaArenaMini();
       },
       podeRepetir: !res.primeiraDerrota && !pendencia,
-      onRepetir: () => iniciarLuta(fase.id),
+      onRepetir: () => {
+        if (iniciarLuta(fase.id)) focarControlesDaArenaMini();
+      },
       rotuloVoltar: res.primeiraDerrota ? 'Entendi' : pendencia ? (ensinarInvocacao ? 'Resgatar 10 invocações grátis' : 'Abrir Equipe') : '🗺️ Mapa',
       destaqueVoltar: pendencia,
       onVoltar: () => {
         pararRepeticao();
         if (!abrirPendenciaTutorial({ atalhoEquipe:true })) {
           renderMapa();
-          mostrarLicaoDomadorMini(getSave(), salvar);
+          if (!mostrarLicaoDomadorMini(getSave(), salvar) && modal.classList.contains('aberto')) {
+            body.querySelector('[data-cm-fase][aria-pressed="true"]')?.focus();
+          }
         }
       },
     });

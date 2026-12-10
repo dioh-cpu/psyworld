@@ -128,6 +128,19 @@ const TUTS = {
   hv: { titulo: 'Herói × Vilão', passos: ['Escolha o capítulo e depois a missão. Cada missão tem diálogo e uma batalha em tela inteira.', 'Na missão 5 você faz uma escolha que muda os objetivos seguintes e o desfecho.'], destaque: '[data-missao]' },
 };
 
+export function abrirConfirmacaoExclusaoPreset(painel, nome) {
+  const aviso = painel.querySelector('[data-form-excluir-texto]');
+  const confirmar = painel.querySelector('[data-form-excluir]');
+  const cancelar = painel.querySelector('[data-form-cancelar-exclusao]');
+  aviso.id = 'formacao-confirmar-exclusao-texto';
+  aviso.textContent = `Excluir “${nome}”?`;
+  confirmar.setAttribute('aria-describedby', aviso.id);
+  cancelar.setAttribute('aria-describedby', aviso.id);
+  painel.dataset.nome = nome;
+  painel.hidden = false;
+  cancelar.focus();
+}
+
 export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fecharModal, MAPAS, MONSTROS, regiao1, irParaMapa, getMapaId, getPosPx, voltarAoPonto, batalhaBloqueando, tela }) {
   const save = () => getSave();
   const exp = () => R.expDe(save());
@@ -447,6 +460,10 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
 
     #modal-exp .ref-pop { position: absolute; right: 12px; bottom: 72px; z-index: 15; width: min(310px, calc(100% - 24px)); background: rgba(24,13,34,.96); border: 1.5px solid #f3a458; border-radius: 12px; padding: 9px; box-shadow: 0 8px 24px rgba(0,0,0,.72); }
     #modal-exp .ref-pop.topo { bottom: auto; top: 54px; }
+    @media (orientation: landscape) and (max-width: 576px) {
+      /* O topo pode quebrar em duas linhas nestas telas; libere os Atalhos. */
+      #modal-exp .ref-pop.topo:has([data-desc-ir="idle"]) { top: 76px; }
+    }
     /* O botão global de tela cheia pode ocupar a ponta direita dos Atalhos. */
     #modal-exp .ref-pop.topo h5 { padding-inline-end: 42px; }
     #modal-exp .ref-pop h5 { margin: 0 0 6px; color: #fde68a; font-size: 12.5px; display: flex; justify-content: space-between; align-items: center; }
@@ -1442,10 +1459,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       const nome = ler('[data-form-preset]');
       if (!nome) { mostrarToast('Escolha qual time salvo quer excluir.', 2600); return; }
       const painelExcluir = opcoes.querySelector('[data-form-excluir-painel]');
-      painelExcluir.dataset.nome = nome;
-      painelExcluir.querySelector('[data-form-excluir-texto]').textContent = `Excluir “${nome}”?`;
-      painelExcluir.hidden = false;
-      painelExcluir.querySelector('button')?.focus();
+      abrirConfirmacaoExclusaoPreset(painelExcluir, nome);
       return;
     }
     let r, aviso;
@@ -2511,11 +2525,19 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       descPop = null;
       render();
       $('[data-ref-menu-idle]')?.focus({ preventScroll: true });
+    } else if (descPop === 'missoes' && !e.defaultPrevented && refugioEmPrimeiroPlano() && !tela.aberta() &&
+        !document.querySelector('dialog[open], #res-batalha-overlay')) {
+      const fechar = $('.ref-guia-missoes [data-desc-pop=""]');
+      if (!fechar?.getClientRects().length) return;
+      e.preventDefault();
+      e.stopPropagation();
+      fechar.click();
     }
   }, true);
   modal.addEventListener('keydown', (e) => {
+    const origem = historicoExp.at(-1);
     if (e.key !== 'Escape' || e.defaultPrevented || painel !== 'torres' ||
-        !historicoExp.at(-1)?.voltarFonteEssencias || !modal.classList.contains('aberto')) return;
+        !(origem?.voltarFonteEssencias || origem?.voltarTorresRefugio) || !modal.classList.contains('aberto')) return;
     e.preventDefault();
     e.stopPropagation();
     $('#exp-fechar')?.click();
@@ -2636,6 +2658,9 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
           (detalhes || modal.querySelector(`[data-form-vaga="${vagaFormacao}"]`))?.focus({ preventScroll: true });
         } else if (ant.voltarFonteEssencias) {
           modal.querySelector('#ficha-onirico [data-desc-ir="torres"]')?.focus();
+        } else if (ant.voltarTorresRefugio) {
+          const atalho = modal.querySelector('.ref-lado button[data-desc-ir="torres"]:enabled');
+          if (atalho?.getClientRects().length) atalho.focus();
         } else if (ant.voltarAlertaLotacaoCalabouco) {
           // Se o jogador liberou as vagas, o atalho some. Nesse caso, volta ao andar.
           (modal.querySelector('[data-cal-liberar-vagas]:enabled') ??
@@ -2656,7 +2681,12 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     }
     if (t.id === 'exp-rever') { revendo = d.tut; render(true); return; }
     if (d.tutok) { exp().tut[d.tutok] = true; revendo = null; salvar(); render(); return; }
-    if (tratarCliqueTutorialModo(d, { save: save(), salvar, aoFechar: () => render() })) return;
+    if (tratarCliqueTutorialModo(d, { save: save(), salvar, aoFechar: () => {
+      render();
+      if (d.tutModoOk === 'torres' && painel === 'torres' && historicoExp.at(-1)?.voltarTorresRefugio) {
+        modal.querySelector('#exp-abas [aria-selected="true"]')?.focus({ preventScroll: true });
+      }
+    } })) return;
     if (d.aba !== undefined) {
       const novaAba = Number(d.aba);
       if (!PAINEIS[painel]?.abas[novaAba]) return;
@@ -2767,12 +2797,14 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       if (dest === 'formacao') { abrirFormacao(); return; }
       if (PAINEIS[dest]) {
         const veioDasEssencias = dest === 'torres' && painel === 'equipe' && fichaUid && t.closest('#ficha-onirico');
+        const veioDoAtalhoTorres = dest === 'torres' && painel === 'descanso' && t.closest('.ref-lado');
         if (veioDasEssencias) historicoExp.push({ painel, aba, fichaUid, voltarFonteEssencias: true });
+        else if (veioDoAtalhoTorres) historicoExp.push({ painel, aba, fichaUid, voltarTorresRefugio: true });
         if (dest === 'reliquias') limparFiltrosBolsaReliquias(reliquiasUi, { abrirGeral:true });
         if (painel === 'descanso' && dest !== 'descanso') origemPainelExp = 'descanso';
         painel = dest; aba = 0; fichaUid = null; selEq = null; verCapaInv = false; verSemanal = false; verChancesSemanal = false; verChancesPermanente = false;
         render(true);
-        if (veioDasEssencias) $('#exp-fechar')?.focus({ preventScroll: true });
+        if (veioDasEssencias || veioDoAtalhoTorres) $('#exp-fechar')?.focus({ preventScroll: true });
         return;
       }
     }

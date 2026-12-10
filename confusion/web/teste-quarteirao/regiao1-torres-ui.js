@@ -317,7 +317,7 @@ export function renderizarPainelTorres(save, aba, st, { agora = new Date() } = {
         <div data-tor-premios-unica style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;font-size:11.5px"><b>${primeiraUnica ? 'Recompensas da 1ª vitória' : 'Recompensas da repetição'}</b> ${chipsPremios(premiosUnica)}</div>
       </div>
       ${botaoAutoFormar('un', torre.id, andarSel)}
-        <button class="btn-pri" data-tor-lutar-un="${esc(torre.id)}:${andarSel}" ${desbl && (podeHoje || tickets > 0) && gateVagas.ok ? '' : 'disabled'}>${!desbl ? '🔒 Bloqueado' : podeHoje ? `⚔️ Lutar Andar ${andarSel}` : tickets > 0 ? `⚔️ Repetir · 1 Ticket (saldo: ${tickets})` : '✓ Feito hoje · Sem Tickets'}</button>
+        <button class="btn-pri" data-tor-lutar-un="${esc(torre.id)}:${andarSel}" ${desbl && (podeHoje || tickets > 0) && gateVagas.ok ? '' : 'disabled'}${!desbl ? ' aria-describedby="tor-un-motivo-luta"' : ''}>${!desbl ? '🔒 Bloqueado' : podeHoje ? `⚔️ Lutar Andar ${andarSel}` : tickets > 0 ? `⚔️ Repetir · 1 Ticket (saldo: ${tickets})` : '✓ Feito hoje · Sem Tickets'}</button>
         ${!gateVagas.ok ? `<button class="btn-sec" data-tor-liberar-vagas>🎒 Bolsa de Relíquias · ${gateVagas.livres}/5 livres</button>` : ''}
         <button class="btn-sec" data-tor-comprar-ticket="un:${esc(torre.id)}" ${diamantes >= TORRES_CFG.precoTicketDiamantes ? '' : 'disabled'} title="Comprar 1 Ticket desta torre · Limite: ${TORRES_CFG.ticketsDiariosLimite}/dia">🎟️ Comprar Ticket · ${TORRES_CFG.precoTicketDiamantes}💎 (saldo: ${tickets})</button>
     </div>
@@ -327,6 +327,7 @@ export function renderizarPainelTorres(save, aba, st, { agora = new Date() } = {
       ${andaresBtns.join('')}
       ${botaoSaltoAndar('un', andarSel, torre.totalAndares, 10)}
     </div>
+    ${!desbl ? `<p id="tor-un-motivo-luta" role="status">Vença o andar ${andarSel - 1} para liberar este andar.</p>` : ''}
   </div>
   <div class="bl">
     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
