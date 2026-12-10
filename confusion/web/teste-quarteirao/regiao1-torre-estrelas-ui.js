@@ -378,7 +378,15 @@ export function tratarCliqueTorreEstrelas(d, { save, salvar, mostrarToast, rende
       resultadoDireto: true,
       autoContinuar: (b) => Boolean(b.fim) && !tela.minimizada?.(),
       onFim: (venceu, _f, _m, resumo) => {
-        if (resumo?.motivoFim === 'fuga') { render(); return; }
+        if (resumo?.motivoFim === 'fuga') {
+          render();
+          const doc = globalThis.document;
+          const painel = doc?.querySelector('#modal-exp.aberto[data-tela="torres"]');
+          if (painel && !painel.inert && !doc.hidden && !doc.querySelector('#conta-gate.vis, #modal-config.aberto, dialog[open], #res-batalha-overlay')) {
+            onVoltarResultado?.();
+          }
+          return;
+        }
         const antesXp = capturarXpDaBatalha(save, aliados);
         const res = concluirAndarTorreEstrelas(save, tier, andarNum, resumo || { venceu: Boolean(venceu) }, { batalhaId: ini.batalhaId });
         if (!res.ok) { mostrarToast(res.motivo); render(); return; }

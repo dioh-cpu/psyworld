@@ -389,3 +389,40 @@ test('Bolsa aberta pelo alerta de vagas das Elementais e Única refoca o aviso o
     }
   }
 });
+
+test('fuga da Torre de Estrelas devolve foco ao andar apenas com a mesma aba em primeiro plano', () => {
+  const docAnterior = globalThis.document;
+  try {
+    for (const [painelPresente, abaAtiva, inert, hidden, sobreposto, esperado] of [
+      [true, true, false, false, false, 1],
+      [true, false, false, false, false, 0],
+      [true, true, true, false, false, 0],
+      [true, true, false, true, false, 0],
+      [true, true, false, false, true, 0],
+      [false, true, false, false, false, 0],
+    ]) {
+      const save = saveComCapitulos(4);
+      let inicio, renderizou = 0, focou = 0;
+      const painel = { inert, querySelector(s) {
+        return s.includes('data-aba="2"') ? (abaAtiva ? {} : null) :
+          s.includes('data-tes-andar') ? { focus: () => focou++ } : null;
+      } };
+      globalThis.document = { hidden, querySelector(s) {
+        if (s === '#modal-exp.aberto[data-tela="torres"]') return painelPresente ? painel : null;
+        return sobreposto ? {} : null;
+      } };
+      const ctx = { save, salvar: () => {}, aliadosDoSave: () => [], st: {},
+        tela: { abrir(opcoes) { inicio = opcoes; } }, render: () => renderizou++ };
+      assert.equal(tratarCliqueTorres({ tesLutar: '2:1' }, ctx), true);
+      assert.ok(inicio);
+      const antes = JSON.stringify(save);
+      inicio.onFim(false, null, false, { motivoFim: 'fuga' });
+      assert.equal(focou, esperado);
+      assert.equal(renderizou, 2);
+      assert.equal(JSON.stringify(save), antes, 'fuga não registra vitória, consumo nem prêmios');
+    }
+  } finally {
+    if (docAnterior === undefined) delete globalThis.document;
+    else globalThis.document = docAnterior;
+  }
+});

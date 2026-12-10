@@ -90,6 +90,13 @@ for (const evento of ['pointerup', 'pointercancel', 'lostpointercapture']) {
   arena.campo.addEventListener(evento, encerrarArraste);
 }
 
+// A ativação nativa do botão (Enter/Espaço) seleciona sem mover a unidade.
+arena.campo.addEventListener('click', evento => {
+  const no = evento.target.closest('[data-un]');
+  const unidade = unidades.get(no?.dataset.un);
+  if (unidade && unidade !== selecionada) selecionar(unidade);
+});
+
 const setas = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
 arena.campo.addEventListener('keydown', evento => {
   const no = evento.target.closest('[data-un]');

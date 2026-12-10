@@ -1,18 +1,17 @@
 // Trilha de primeira entrada. Contas que já concluíram não são inscritas de novo.
 import { mapaTutoriaisDe, setaTutorial } from './regiao1-tutoriais-modos.js';
-import { POCOES } from './regiao1-progressao.js';
 
 const ETAPAS = {
   campanha_11: {
     destino: 'campanhaMini',
     titulo: 'Sua primeira batalha',
-    texto: 'Vença a fase 1-1 da Campanha Mini para ganhar 10 invocações grátis e uma poção de XP.',
+    texto: 'Vença a fase 1-1 da Campanha Mini para ganhar 10 invocações grátis.',
     botao: 'Abrir Campanha Mini',
   },
   campanha: {
     destino: 'campanhaMini',
     titulo: 'Sua primeira batalha',
-    texto: 'Vença a fase 1-1 da Campanha Mini para ganhar sua primeira poção de XP.',
+    texto: 'Vença a fase 1-1 para continuar na Campanha Mini.',
     botao: 'Abrir Campanha Mini',
   },
   invocacao_11: {
@@ -21,12 +20,7 @@ const ETAPAS = {
     texto: 'Use as 10 invocações da primeira vitória no Banner Permanente, sem gastar tickets, diamantes ou invocações diárias.',
     botao: 'Abrir Invocação',
   },
-  pocao: {
-    destino: 'equipe',
-    titulo: 'Fortaleça um Onírico',
-    texto: 'Você recebeu uma poção de XP! Abra Equipe, escolha um Onírico e use a poção nele. A escolha é sua.',
-    botao: 'Abrir Equipe',
-  },
+
 };
 
 export function iniciarTutorialInterativo(save) {
@@ -42,10 +36,8 @@ export function etapaTutorialInterativo(save) {
   if (etapa === 'campanha_11' || etapa === 'invocacao' || etapa === 'invocacao_11') {
     return venceu11 ? 'invocacao_11' : 'campanha_11';
   }
-  if (etapa === 'campanha' && venceu11) return 'pocao';
-  if (etapa === 'pocao' && !Object.keys(POCOES).some((id) => save.idle.hw?.pocoes?.[id] > 0)) {
-    return venceu11 ? null : 'campanha';
-  }
+  // Saves antigos que já invocaram não precisam mais usar um item para seguir.
+  if (etapa === 'campanha' || etapa === 'pocao') return venceu11 ? null : 'campanha';
   if (Object.hasOwn(ETAPAS, etapa)) return etapa;
   // N505 — etapa salva inválida (ex.: 5): volta ao início da trilha. Não
   // reescreve 'concluido' (terminal legítimo) nem a ausência (trilha nunca
@@ -58,8 +50,10 @@ export function definirVitoriaTutorial11(save, fase) {
   if (fase !== '1-1' || !save?.idle?.campanhaMini?.fases?.['1-1']?.vencida) return;
   const atual = etapaTutorialInterativo(save);
   const raw = save?.idle?.exp?.tut?.trilha_interativa;
-  if (atual === 'invocacao_11' || (atual === 'pocao' && raw === 'campanha')) {
+  if (atual === 'invocacao_11') {
     mapaTutoriaisDe(save).trilha_interativa = atual;
+  } else if (raw === 'campanha' || raw === 'pocao') {
+    mapaTutoriaisDe(save).trilha_interativa = 'concluido';
   }
 }
 
@@ -67,11 +61,6 @@ export function avancarTutorialInterativo(save, etapa) {
   const tut = save?.idle?.exp?.tut;
   if (!tut) return false;
   if (etapa === 'invocacao_11' && etapaTutorialInterativo(save) === etapa) {
-    tut.trilha_interativa = 'pocao';
-    return true;
-  }
-  // O chamador já aplicou a poção, inclusive se ela era a última do inventário.
-  if (etapa === 'pocao' && (tut.trilha_interativa === 'pocao' || etapaTutorialInterativo(save) === 'pocao')) {
     tut.trilha_interativa = 'concluido';
     return true;
   }

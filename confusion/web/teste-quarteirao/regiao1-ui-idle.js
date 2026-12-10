@@ -1068,6 +1068,19 @@ export function criarControladorIdleUI(ctx) {
     </div>${chocarAgora ? '<button type="button" class="btn-pri" data-chocar-agora>Chocar agora</button>' : ''}`;
     if (chocarAgora) det.querySelector('[data-chocar-agora]').addEventListener('click', chocarAgora);
   }
+  function manterItemMochilaVisivel(botao) {
+    const corpo = $('mochila-corpo');
+    const ficha = $('mochila-detalhe');
+    if (!corpo || !ficha?.getClientRects().length) return;
+    const moldura = corpo.getBoundingClientRect();
+    const topoUtil = Math.max(moldura.top, ficha.getBoundingClientRect().bottom);
+    const fimUtil = Math.min(moldura.bottom, moldura.top + corpo.clientHeight);
+    const item = botao.getBoundingClientRect();
+    // A ficha sticky permanece acima do cartão. O scroll nativo não
+    // considera esse recorte ao manter um botão focado visível.
+    if (item.top < topoUtil || item.height > fimUtil - topoUtil) corpo.scrollTop += item.top - topoUtil;
+    else if (item.bottom > fimUtil) corpo.scrollTop += item.bottom - fimUtil;
+  }
   $('hud-card-domador')?.addEventListener('click', () => abrirMochila('domador'));
   $('modal-mochila')?.querySelectorAll('[data-mochila-cat]').forEach((botao) => {
     botao.addEventListener('click', () => selecionarCatMochila(botao.dataset.mochilaCat));
@@ -1652,6 +1665,7 @@ export function criarControladorIdleUI(ctx) {
           fragEl.querySelectorAll('.mv1-slot').forEach((x) => x.classList.remove('ativo'));
           btn.classList.add('ativo');
           mostrarDetalheMochila({ nome: btn.dataset.itemNome, categoria: btn.dataset.itemCat, qtd: btn.dataset.itemQtd, desc: btn.dataset.itemDesc, icone: btn.dataset.itemIc });
+          manterItemMochilaVisivel(btn);
         };
       });
     }
@@ -1709,6 +1723,7 @@ export function criarControladorIdleUI(ctx) {
           itensEl.querySelectorAll('.mv1-slot').forEach((x) => x.classList.remove('ativo'));
           btn.classList.add('ativo');
           mostrarDetalheMochila({ nome: btn.dataset.itemNome, categoria: btn.dataset.itemCat, qtd: btn.dataset.itemQtd, desc: btn.dataset.itemDesc, icone: btn.dataset.itemIc, iconeAlvo: btn.dataset.itemIconeAlvo });
+          manterItemMochilaVisivel(btn);
         };
       });
     }
@@ -2009,6 +2024,20 @@ export function criarControladorIdleUI(ctx) {
       b.onclick = () => {
         const [painel, aba] = String(b.dataset.irPainel).split(':');
         if (painel === 'login-diario') { abrirLogin7dSobrePasse(true); return; }
+        if (painel === 'idle' && !CAMPANHA_PRINCIPAL_ATIVA && window.regiaoIdleHunts?.abrir) {
+          const seletor = $('modal-idle-hunts');
+          b.focus({ preventScroll: true });
+          escolherAreaTempoReal();
+          if (!seletor?.classList.contains('aberto')) { fechar('modal-temporada'); return; }
+          // Cancelar só fecha a escolha. O Passe sai apenas quando uma caçada começa.
+          const observador = new MutationObserver(() => {
+            if (seletor.classList.contains('aberto')) return;
+            observador.disconnect();
+            if (ctx.tela.ativa?.()) fechar('modal-temporada');
+          });
+          observador.observe(seletor, { attributes: true, attributeFilter: ['class'] });
+          return;
+        }
         fechar('modal-temporada');
         if (painel === 'idle') escolherAreaTempoReal();
         else if (painel === 'mochila-ovos') abrirMochila('ovos');

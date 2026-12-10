@@ -847,47 +847,14 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
     const etapa = etapaTutorialInterativo(save);
     const mostrar = etapa === 'campanha_11' || etapa === 'campanha';
     guiaEl.hidden = !mostrar;
-    guiaEl.textContent = mostrar ? `${instrucao} ${etapa === 'campanha_11' ? 'A primeira vitória rende 10 invocações grátis e uma poção de XP.' : 'A primeira vitória rende uma poção de XP.'}` : '';
+    guiaEl.textContent = mostrar ? `${instrucao} ${etapa === 'campanha_11' ? 'A primeira vitória rende 10 invocações grátis.' : 'Vença para continuar.'}` : '';
     return mostrar;
   }
 
-  function abrirPendenciaTutorial({ luta = false, atalhoEquipe = false } = {}) {
-    const etapa = etapaTutorialInterativo(getSave());
-    if (etapa === 'invocacao_11') {
-      window.regiaoExp?.abrir('oniricos', 0, 'campanhaMini');
-      return true;
-    }
-    if (etapa !== 'pocao') return false;
-    if (atalhoEquipe) {
-      window.regiaoExp?.abrir('equipe', 0, 'campanhaMini');
-      return true;
-    }
-    if (!luta) return false;
-    mostrarTutorialPocao();
+  function abrirPendenciaTutorial() {
+    if (etapaTutorialInterativo(getSave()) !== 'invocacao_11') return false;
+    window.regiaoExp?.abrir('oniricos', 0, 'campanhaMini');
     return true;
-  }
-
-  function mostrarTutorialPocao() {
-    if (document.getElementById('cm-tutorial-pocao')?.open) return;
-    const caixa = document.createElement('dialog');
-    caixa.id = 'cm-tutorial-pocao';
-    caixa.className = 'cm-tutorial-pocao';
-    caixa.setAttribute('aria-labelledby', 'cm-tutorial-pocao-titulo');
-    caixa.setAttribute('aria-describedby', 'cm-tutorial-pocao-texto');
-    caixa.innerHTML = `<h2 id="cm-tutorial-pocao-titulo">🧪 Use sua primeira poção de XP</h2>
-      <p id="cm-tutorial-pocao-texto">Antes de lutar de novo, abra a Equipe, escolha um Onírico e use a poção de XP que você ganhou na primeira vitória. A Campanha Mini fica aberta no mesmo lugar.</p>
-      <form method="dialog">
-        <button type="submit" class="cm-btn" value="voltar">Voltar ao mapa</button>
-        <button type="submit" class="cm-btn pri" value="equipe" autofocus>Abrir Equipe</button>
-      </form>`;
-    caixa.addEventListener('keydown', (e) => { if (e.key === 'Escape') e.stopPropagation(); });
-    caixa.addEventListener('close', () => {
-      const escolha = caixa.returnValue;
-      caixa.remove();
-      if (escolha === 'equipe') abrirPendenciaTutorial({ atalhoEquipe:true });
-    }, { once:true });
-    document.body.append(caixa);
-    caixa.showModal();
   }
 
   function abrirCompraRapida() {
@@ -1076,8 +1043,7 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
     const proxId = proximaFaseAposVitoriaMini(fase);
     const stCap = statusCapitulo(getSave(), fase.capitulo);
     const proxDesbl = Boolean(proxId && stCap?.fasesStatus?.some((f) => f.id === proxId && f.desbloqueada));
-    const pendencia = ['invocacao_11', 'pocao'].includes(etapaTutorialInterativo(getSave()));
-    const ensinarInvocacao = etapaTutorialInterativo(getSave()) === 'invocacao_11';
+    const pendencia = etapaTutorialInterativo(getSave()) === 'invocacao_11';
     const estrelas = res.rapida ? 3 : (res.estrelas || 0);
     const estrelasMaximasFase = res.estrelasMaximasFase
       ?? getSave().idle?.campanhaMini?.fases?.[fase.id]?.estrelas ?? estrelas;
@@ -1100,7 +1066,7 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
       condicaoEstrela3Texto: fase.condicaoEstrela3?.texto || '',
       destaqueBanner,
       dicaPrimeiraDerrota: res.primeiraDerrota === true
-        ? 'Não desanime, você pode repetir quantas vezes quiser as batalhas anteriores, pegar relíquias, equipar, e então passar novas fases! Verifique se você tem invocações ou poções para utilizar! Bom jogo <3'
+        ? 'Não desanime, você pode repetir quantas vezes quiser as batalhas anteriores, pegar relíquias, equipar, e então passar novas fases! Verifique se você tem invocações disponíveis! Bom jogo <3'
         : '',
       onDomadorMini: res.primeiraDerrota === true ? () => {
         pararRepeticao();
@@ -1140,11 +1106,11 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
       onRepetir: () => {
         if (iniciarLuta(fase.id)) focarControlesDaArenaMini();
       },
-      rotuloVoltar: res.primeiraDerrota ? 'Entendi' : pendencia ? (ensinarInvocacao ? 'Resgatar 10 invocações grátis' : 'Abrir Equipe') : '🗺️ Mapa',
+      rotuloVoltar: res.primeiraDerrota ? 'Entendi' : pendencia ? 'Resgatar 10 invocações grátis' : '🗺️ Mapa',
       destaqueVoltar: pendencia,
       onVoltar: () => {
         pararRepeticao();
-        if (!abrirPendenciaTutorial({ atalhoEquipe:true })) {
+        if (!abrirPendenciaTutorial()) {
           renderMapa();
           if (!mostrarLicaoDomadorMini(getSave(), salvar) && modal.classList.contains('aberto')) {
             body.querySelector('[data-cm-fase][aria-pressed="true"]')?.focus();
@@ -1162,7 +1128,7 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
 
   function iniciarLuta(faseId, { repetirAuto = false } = {}) {
     if (!repetirAuto) pararRepeticao();
-    if (abrirPendenciaTutorial({ luta:true }) || mostrarLicaoDomadorMini(getSave(), salvar)) return;
+    if (abrirPendenciaTutorial() || mostrarLicaoDomadorMini(getSave(), salvar)) return;
     if (batalhaBloqueando?.()) { mostrarToast?.('Já existe uma batalha em andamento.'); return; }
     const save = getSave();
     // Chefe shiny só na repetição de fase já vencida (DESIGN_SHINY.md).
@@ -1433,7 +1399,7 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
     if (t.dataset.cmComprarRapida) { abrirCompraRapida(); return; }
     if (t.dataset.cmLiberarVagas !== undefined) { avisarVagasReliquias(); return; }
     if (t.dataset.cmRapida) {
-      if (abrirPendenciaTutorial({ luta:true }) || mostrarLicaoDomadorMini(getSave(), salvar)) return;
+      if (abrirPendenciaTutorial() || mostrarLicaoDomadorMini(getSave(), salvar)) return;
       const fase = FASES_CAMPANHA_POR_ID[t.dataset.cmRapida];
       const estado = getSave();
       if (!saldoTicketsRapidaMini(estado)) { abrirCompraRapida(); return; }

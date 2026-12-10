@@ -98,3 +98,27 @@ test('Entendi nas Secundárias leva ao filtro Disponíveis sem mudar a seleção
     else globalThis.document = anterior;
   }
 });
+
+test('voltar de Missões abertas pelo Guia restaura o popover e o atalho que a abriu', () => {
+  const fonte = readFileSync(new URL('./regiao1-expansao.js', import.meta.url), 'utf8');
+  assert.match(fonte, /painel === 'descanso' && descPop === 'missoes' && p === 'missoes' && origem === 'descanso' &&\s+\['0', '1', '2'\].includes\(voltarGuiaMissoes\)/);
+  assert.match(fonte, /abrir\('missoes', Number\(d.descMissoes\), 'descanso', \{ voltarGuiaMissoes: d.descMissoes \}\)/);
+  assert.match(fonte, /descPop = ant.voltarGuiaMissoes != null \? 'missoes' : null;/);
+  const escVoltar = fonte.match(/const voltaGuiaMissoes = ([^;]+);/)?.[1];
+  assert.ok(escVoltar);
+  const voltar = new Function('painel','origem','refugioEmPrimeiroPlano','tela','document','return Boolean(' + escVoltar + ');');
+  const retornar = fonte.match(/else if \(ant.voltarGuiaMissoes != null\) \{([\s\S]*?)\n        \}/)?.[1];
+  assert.ok(retornar);
+  for (const aba of ['0','1','2']) {
+    const ant = { voltarGuiaMissoes: aba };
+    for (const [topo, arena, sobreposto, esperado] of [[true,false,false,true],[false,false,false,false],[true,true,false,false],[true,false,true,false]]) {
+      assert.equal(voltar('missoes', ant, () => topo, { aberta: () => arena }, { querySelector: () => sobreposto }), esperado);
+    }
+    let focou = false;
+    new Function('modal','ant', retornar)({ querySelector(sel) {
+      assert.equal(sel, `.ref-guia-missoes [data-desc-missoes="${aba}"]`);
+      return { focus(op) { assert.equal(op.preventScroll, true); focou = true; } };
+    } }, ant);
+    assert.ok(focou);
+  }
+});

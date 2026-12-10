@@ -308,7 +308,7 @@ test('invocações grátis: +10 por dia, acumulam até 100 e são usadas antes d
 });
 
 test('primeira vitória 1-1: lote permanente do tutorial dá dez, não gasta recursos e não repete no save', async () => {
-  const { iniciarTutorialInterativo, etapaTutorialInterativo, definirVitoriaTutorial11, avancarTutorialInterativo } = await import('./regiao1-tutorial-interativo.js');
+  const { iniciarTutorialInterativo, etapaTutorialInterativo, definirVitoriaTutorial11 } = await import('./regiao1-tutorial-interativo.js');
   const s = criarEstadoInicial();
   garantirEstadoIdle(s);
   iniciarTutorialInterativo(s);
@@ -329,11 +329,10 @@ test('primeira vitória 1-1: lote permanente do tutorial dá dez, não gasta rec
   assert.equal(s.idle.equipe.length, antes + 10);
   assert.equal(R.expDe(s).pulls, 10);
   const rec = desserializarEstado(serializarEstado(s));
-  assert.equal(etapaTutorialInterativo(rec), 'pocao');
-  assert.equal(R.invocarPremioTutorial11(rec).ok, false);
-  hwDe(rec).pocoes.pocao_xp_p = 0;
-  assert.equal(avancarTutorialInterativo(rec, 'pocao'), true);
   assert.equal(etapaTutorialInterativo(rec), null);
+  assert.equal(R.expDe(rec).tut.trilha_interativa, 'concluido');
+  assert.equal(R.invocarPremioTutorial11(rec).ok, false);
+  assert.equal(hwDe(rec).pocoes.pocao_xp_p, 1, 'o tutorial não consome o item legado');
 });
 
 test('contas antigas não repetem a trilha nem o lote se já invocaram antes da primeira batalha', async () => {
@@ -346,7 +345,11 @@ test('contas antigas não repetem a trilha nem o lote se já invocaram antes da 
   e.pulls = 10;
   for (const status of ['campanha', 'pocao', 'concluido']) {
     e.tut.trilha_interativa = status;
+    hwDe(s).pocoes.pocao_xp_p = 1;
+    assert.equal(etapaTutorialInterativo(s), null, status);
     definirVitoriaTutorial11(s, '1-1');
+    assert.equal(e.tut.trilha_interativa, 'concluido', status);
+    assert.equal(hwDe(s).pocoes.pocao_xp_p, 1);
     assert.equal(R.invocarPremioTutorial11(s).ok, false, status);
   }
   e.tut.trilha_interativa = 'invocacao';
@@ -374,11 +377,10 @@ test('N490: falha no meio do lote do tutorial não consome as 10 invocações �
   assert.equal(e.pulls, 2); // o contador sobe no início de cada sorteio, antes do throw do 2º
   assert.equal(e.tut.trilha_interativa, 'invocacao_11');
   assert.equal(etapaTutorialInterativo(s), 'invocacao_11');
-  hwDe(s).pocoes.pocao_xp_p = 1; // sem poção, a etapa 'pocao' se encerra sozinha (null)
   const r = R.invocarPremioTutorial11(s, rngSeq(.1, .1));
   assert.equal(r.ok, true);
   assert.equal(r.qtd, 10);
-  assert.equal(etapaTutorialInterativo(s), 'pocao');
+  assert.equal(etapaTutorialInterativo(s), null);
 });
 
 test('N505: etapa salva inválida da trilha cai para o início em vez de sumir', async () => {
@@ -389,11 +391,10 @@ test('N505: etapa salva inválida da trilha cai para o início em vez de sumir',
   assert.equal(etapaTutorialInterativo(s), 'campanha_11');
   s.idle.campanhaMini = { fases: { '1-1': { vencida: true } } };
   assert.equal(etapaTutorialInterativo(s), 'invocacao_11');
-  hwDe(s).pocoes.pocao_xp_p = 1; // sem poção, a etapa 'pocao' se encerra sozinha (null)
   const r = R.invocarPremioTutorial11(s, rngSeq(.1, .1));
   assert.equal(r.ok, true);
   assert.equal(r.qtd, 10);
-  assert.equal(etapaTutorialInterativo(s), 'pocao');
+  assert.equal(etapaTutorialInterativo(s), null);
   // controles: terminal e ausência não são reescritos
   const t = criarEstadoInicial();
   garantirEstadoIdle(t);
