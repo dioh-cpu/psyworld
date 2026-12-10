@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { tratarCliqueMissoes } from './regiao1-missoes-ui.js';
@@ -33,5 +34,45 @@ test('filtro e capítulo de missões devolvem foco ao mesmo seletor após remont
   } finally {
     if (documentoAnterior === undefined) delete globalThis.document;
     else globalThis.document = documentoAnterior;
+  }
+});
+
+test('Escape do guia de Missões aciona apenas o fechar visível quando o Refúgio está em primeiro plano', () => {
+  const fonte = readFileSync(new URL('./regiao1-expansao.js', import.meta.url), 'utf8');
+  const marca = "window.addEventListener('keydown', (e) => {\n    if (e.key !== 'Escape' || painel !== 'descanso'";
+  const inicio = fonte.indexOf(marca);
+  assert.notEqual(inicio, -1);
+  const corpo = fonte.slice(inicio + "window.addEventListener('keydown', (e) => {".length, fonte.indexOf('  }, true);', inicio));
+  const tecla = new Function('e', 'painel', 'modal', 'descPop', 'refugioEmPrimeiroPlano', 'tela', 'document', '$', 'alternarHudRefugio', corpo);
+
+  for (const [mudanca, esperado] of [
+    [{}, ['prevent', 'stop', 'fechar']],
+    [{ key: 'Tab' }, []],
+    [{ defaultPrevented: true }, []],
+    [{ emPrimeiroPlano: false }, []],
+    [{ arena: true }, []],
+    [{ porCima: true }, []],
+    [{ visivel: false }, []],
+    [{ painel: 'torres' }, []],
+    [{ aberto: false }, []],
+    [{ hudOculto: true }, ['prevent', 'stop', 'mostrar HUD']],
+  ]) {
+    const opcoes = { key: 'Escape', painel: 'descanso', aberto: true, emPrimeiroPlano: true, visivel: true, ...mudanca };
+    const eventos = [];
+    tecla({
+      key: opcoes.key, defaultPrevented: opcoes.defaultPrevented,
+      preventDefault: () => eventos.push('prevent'),
+      stopPropagation: () => eventos.push('stop'),
+    }, opcoes.painel, {
+      classList: { contains: (classe) => classe === 'aberto' ? opcoes.aberto : Boolean(opcoes.hudOculto) },
+    }, 'missoes', () => opcoes.emPrimeiroPlano, { aberta: () => opcoes.arena },
+    { querySelector(seletor) {
+      assert.equal(seletor, 'dialog[open], #res-batalha-overlay');
+      return opcoes.porCima;
+    } }, (seletor) => {
+      assert.equal(seletor, '.ref-guia-missoes [data-desc-pop=""]');
+      return { getClientRects: () => opcoes.visivel ? [{}] : [], click: () => eventos.push('fechar') };
+    }, () => eventos.push('mostrar HUD'));
+    assert.deepEqual(eventos, esperado, JSON.stringify(mudanca));
   }
 });

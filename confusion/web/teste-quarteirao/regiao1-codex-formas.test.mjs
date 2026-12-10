@@ -42,3 +42,13 @@ test('nome de forma é alias de busca, não espécie nova nem descoberta nova', 
   assert.deepEqual(idle, antes);
   assert.deepEqual(bonusCodex(idle), bonusAntes);
 });
+
+test('Filtros do Códex preservam Formas abertas, fechadas e temporariamente ocultas', async () => {
+  const { guardarEstadoDasFormas } = await import('./regiao1-codex-ui.js');
+  const estado = new Map([['Ausente pelo filtro', true], ['Abobrisco', false]]);
+  const painel = (nome, open) => ({ open, closest: () => ({ dataset: { cxNome: nome } }) });
+  guardarEstadoDasFormas({ querySelectorAll: () => [painel('Abobrisco', true), painel('Velalume', false)] }, estado);
+  assert.deepEqual([...estado], [['Ausente pelo filtro', true], ['Abobrisco', true], ['Velalume', false]]);
+  guardarEstadoDasFormas({ querySelectorAll: () => [painel('Abobrisco', false)] }, estado);
+  assert.equal(estado.get('Abobrisco'), false, 'respeita fechamento manual antes do próximo filtro');
+});

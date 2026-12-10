@@ -306,6 +306,13 @@ function cardCodex(e, indiceForma, mostrarFormas) {
 
 const montagens = new WeakMap();
 
+export function guardarEstadoDasFormas(grade, estado) {
+  for (const painel of grade.querySelectorAll('[data-cx-formas]')) {
+    const nome = painel.closest('[data-cx-nome]')?.dataset.cxNome;
+    if (nome) estado.set(nome, painel.open);
+  }
+}
+
 export function montarCodex(modal, idle, { bonus, areas, chefes }) {
   if (!document.getElementById('cw-codex-css')) {
     const s = document.createElement('style');
@@ -351,7 +358,10 @@ export function montarCodex(modal, idle, { bonus, areas, chefes }) {
   };
   const porNome = new Map(entradas.map((e) => [e.nome, e]));
   const selecoesFormas = new Map();
-  function render() {
+  const estadosFormas = new Map();
+  function render(preservarFormas = false) {
+    if (preservarFormas) guardarEstadoDasFormas(grade, estadosFormas);
+    else estadosFormas.clear();
     const visiveis = filtrarEntradasCodex(entradas, { busca: busca.value, estado: estado.value, elemento: elemento.value, shiny: shiny.value });
     const termo = texto(busca.value).trim();
     grade.innerHTML = visiveis.length ? visiveis.map((e) => {
@@ -359,17 +369,15 @@ export function montarCodex(modal, idle, { bonus, areas, chefes }) {
         ? e.formas.find((f) => f.nome && texto(f.nome).includes(termo)) : null;
       const escolha = selecoesFormas.get(e.nome);
       const indice = escolha?.termo === termo ? escolha.indice : (achada?.indice ?? escolha?.indice ?? e.formaPreferida);
-      return cardCodex(e, indice, Boolean(achada));
+      return cardCodex(e, indice, estadosFormas.get(e.nome) ?? Boolean(achada));
     }).join('') : '<p>Nenhum Onírico corresponde à busca e aos filtros.</p>';
     grade.scrollTop = 0;
     contagem.textContent = `${pt.format(visiveis.length)} de ${pt.format(entradas.length)} Oníricos listados`;
     limpar.disabled = !busca.value && !estado.value && !elemento.value && !shiny.value;
     requestAnimationFrame(atualizarRolagem);
   }
-  busca.addEventListener('input', render);
-  estado.addEventListener('change', render);
-  elemento.addEventListener('change', render);
-  shiny.addEventListener('change', render);
+  busca.addEventListener('input', () => render());
+  for (const filtro of [estado, elemento, shiny]) filtro.addEventListener('change', () => render(true));
   limpar.addEventListener('click', () => { busca.value = estado.value = elemento.value = shiny.value = ''; render(); busca.focus(); });
   mais.addEventListener('click', () => {
     const behavior = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth';

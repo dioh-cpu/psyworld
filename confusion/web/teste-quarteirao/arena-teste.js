@@ -29,7 +29,9 @@ function voltarAoSeletor() {
   tela.fechar(false);
 }
 document.addEventListener('keydown', (ev) => {
-  if (ev.key !== 'Escape' || !tela.ativa()) return;
+  if (ev.key !== 'Escape' || ev.defaultPrevented || !tela.ativa()) return;
+  // O primeiro Escape pertence ao dialog nativo, não à Arena.
+  if (q('#tela-batalha dialog[open]')) return;
   ev.preventDefault();
   voltarAoSeletor();
 });

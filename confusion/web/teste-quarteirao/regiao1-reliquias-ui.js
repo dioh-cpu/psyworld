@@ -393,6 +393,7 @@ export function renderizarPainelReliquias(save, aba, st, { tutorialHtml = '', ar
           <button class="btn-pri" data-rel-eq-arma="${esc(membro.uid)}:${esc(membro.especie)}" ${armaEquipada ? 'disabled' : ''}>${armaEquipada ? '✓ Equipada' : outroDono ? 'Transferir arma' : 'Equipar Arma'}</button>
         `}
       </div>
+      <p data-rel-arma-oficina-aviso role="status" tabindex="-1" style="flex-basis:100%;color:#a7f3d0" hidden></p>
     </div>` : '';
 
   }
@@ -832,16 +833,23 @@ export function tratarCliqueReliquias(d, { save, salvar, mostrarToast, render, s
     });
     return true;
   }
-  if (d.relCriarArma) {
-    const r = criarArmaUnica(save, d.relCriarArma);
-    if (r.ok) { salvar(); mostrarToast('⚔️ Arma Única forjada!'); render(); }
-    else mostrarToast(r.motivo || 'Fragmentos insuficientes.');
-    return true;
-  }
-  if (d.relRefArma) {
-    const r = reforcarArmaUnica(save, d.relRefArma);
-    if (r.ok) { salvar(); mostrarToast('⬆️ Arma Única reforçada!'); render(); }
-    else mostrarToast(r.motivo || 'Recursos insuficientes.');
+  if (d.relCriarArma || d.relRefArma) {
+    const criar = Boolean(d.relCriarArma);
+    const modal = origem?.closest('#modal-exp');
+    const r = criar ? criarArmaUnica(save, d.relCriarArma) : reforcarArmaUnica(save, d.relRefArma);
+    const texto = r.ok
+      ? criar ? '⚔️ Arma Única forjada!' : `⬆️ Arma Única reforçada para +${r.reforco}!`
+      : r.motivo || 'Fragmentos insuficientes.';
+    if (r.ok) { salvar(); render(); }
+    const opcoes = modal?.querySelector('details.rel-opcoes');
+    const aviso = opcoes?.querySelector('[data-rel-arma-oficina-aviso]');
+    if (aviso) {
+      opcoes.open = true;
+      aviso.hidden = false;
+      aviso.textContent = texto;
+      const continuar = r.ok && !criar && opcoes.querySelector('[data-rel-ref-arma]:not(:disabled)');
+      (continuar || aviso).focus();
+    } else mostrarToast(texto);
     return true;
   }
   if (d.relEqArma) {

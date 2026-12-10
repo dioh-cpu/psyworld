@@ -48,3 +48,8 @@ test('Códex: o contorno é parte do card e não sobrepõe arte, número ou a fi
   assert.match(codex, /--cx-card-tier:\$\{corBorda\}/);
   assert.doesNotMatch(codex, /data-moldura-tier/);
 });
+
+test('Refúgio: só o popover Idle desce no modo paisagem estreito para não cobrir Atalhos', () => {
+  assert.match(expansao, /\.ref-pop\.topo \{ bottom: auto; top: 54px; \}/);
+  assert.match(expansao, /@media \(orientation: landscape\) and \(max-width: 576px\) \{\s*\/\*[^*]*\*\/\s*#modal-exp \.ref-pop\.topo:has\(\[data-desc-ir="idle"\]\) \{ top: 76px; \}\s*\}/);
+});
