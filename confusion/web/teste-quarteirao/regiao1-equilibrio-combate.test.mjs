@@ -9,7 +9,7 @@ import { bonusPassivoDomadorAtivo } from './regiao1-domadores-regras.js';
 import { criarEstadoInicial } from './regiao1-estado.js';
 import { garantirEstadoIdle } from './regiao1-idle.js';
 
-test('Contrato de Equilíbrio para o Claude: 14 conjuntos, perfilCombateEquipamento e simulações todas <= +70%', () => {
+test('Contrato de equipamento: 14 conjuntos, métricas informativas e atributos integrais', () => {
   assert.equal(Object.keys(CONJUNTOS_RELIQUIAS).length, 14);
 
   const tabela = simularTabelaEquilibrioReliquias();
@@ -22,9 +22,11 @@ test('Contrato de Equilíbrio para o Claude: 14 conjuntos, perfilCombateEquipame
   // Caçador (farm) entrega significativamente menos poder de combate que conjuntos ofensivos
   assert.ok(mapa.lendaria_15_cacador_farm.ganhoPoderFinal < mapa.lendaria_15_furia_arma5.ganhoPoderFinal);
 
-  // Todas as simulações respeitam o teto de +70%
+  // A métrica de poder nunca reduz os bônus da relíquia, arma ou conjunto.
   for (const row of tabela) {
-    assert.ok(row.ganhoPoderFinal <= 0.70001, `Simulação ${row.build} passou do teto: ${row.ganhoPoderFinal}`);
+    assert.equal(row.ganhoPoderFinal, row.ganhoPoderBruto);
+    assert.equal(row.fatorTetoAplicado, false);
+    assert.equal(row.perfil.fatorTeto, 1);
   }
 
   // Campos especiais esperados pelo motor
@@ -44,4 +46,54 @@ test('Contrato de Equilíbrio para o Claude: 14 conjuntos, perfilCombateEquipame
   const pass = bonusPassivoDomadorAtivo(s);
   assert.equal(vazio.ganhoPoderFinal, 0);
   assert.ok(pass.vidaPct >= 0.06 && pass.ataquePct >= 0.04);
+});
+
+test('Talismã de Florível +30→+40 nunca reduz atributos com Vigor 4/4, inclusive no Nv.300', async () => {
+  const { concederReliquia, equiparReliquia, desequiparTodasReliquias } = await import('./regiao1-reliquias-regras.js');
+  const { reforcarReliquiaLote } = await import('./regiao1-reforco-lote.js');
+  const { statsDoNivel } = await import('./regiao1-estrategia-regras.js');
+  const { previaEquipamentoMini } = await import('./regiao1-ficha-equip-mini.js');
+  const { prepararEquipeDaMini } = await import('./regiao1-campanha-mini-equipe.js');
+  const { prepararAliadoDaArena } = await import('./regiao1-batalha-tela.js');
+  for (const nivel of [1, 300]) {
+    let seed = 3;
+    const rng = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296);
+    const m = { uid:'flo', especie:'Florivel', elemento:'planta', formaFase:3, tier:5, nivel, estrelas:6 };
+    const save = { idle:{ equipe:[m] }, recompensas:{ gold:4000000 } };
+    const ids = [];
+    for (const parte of ['coroa','amuleto','anel','talisma']) {
+      const rel = concederReliquia(save, { parte, raridade:'epica', elemento:'planta', conjunto:'vigor', rng }).reliquia;
+      ids.push(rel.id);
+      assert.equal(equiparReliquia(save, m.uid, rel.id).ok, true);
+    }
+    for (let j = 0; j < 3; j++) assert.equal(reforcarReliquiaLote(save, ids[3], 10).ok, true);
+    const perfil = () => perfilCombateEquipamento(save, m, statsDoNivel(nivel));
+    const arena = () => prepararAliadoDaArena(prepararEquipeDaMini(m), 0, { save, campanhaMini:true });
+    const a = perfil(), hist = previaEquipamentoMini(save, m);
+    const reforco = reforcarReliquiaLote(save, ids[3], 10);
+    assert.equal(reforco.antes.nivel, 30);
+    assert.equal(reforco.depois.nivel, 40);
+    const b = perfil(), atual = previaEquipamentoMini(save, m), real = arena();
+    const vigor = b.conjuntosAtivos.find(set => set.conjunto === 'vigor');
+    assert.equal(vigor.pecas, 4);
+    assert.equal(vigor.bonus.vida_pct, 0.35);
+    assert.ok(b.vidaPct >= 0.35);
+    for (const chave of ['vidaFlat','ataqueFlat','vidaPct','ataquePct','defesaPct','velocidadeFlat','velocidadePct','critico','danoCritico','rouboVida','precisaoEfeito','resistenciaEfeito','bonusCuraEscudo']) {
+      assert.ok(b[chave] >= a[chave], `Nv.${nivel}: atributo ${chave} regrediu`);
+    }
+    assert.ok(b.ganhoPoderFinal > a.ganhoPoderFinal);
+    assert.equal(b.ganhoPoderFinal, b.ganhoPoderBruto);
+    assert.ok(b.ganhoPoderFinal > 0.7);
+    assert.deepEqual([atual.hp.total,atual.atk.total,atual.def.total], [real.hpMax,real.atk,real.def]);
+    for (const k of ['hp','atk','def']) assert.ok(atual[k].total >= hist[k].total);
+    assert.equal(m.nivel, nivel);
+    assert.equal(m.tier, 5);
+    assert.equal(m.estrelas, 6);
+    desequiparTodasReliquias(save, m.uid);
+    assert.equal(perfil().ganhoPoderFinal, 0);
+    assert.equal(perfil().conjuntosAtivos.length, 0);
+    assert.deepEqual(save.idle.reliquias.bolsa.map(r => r.id), ids);
+    for (const id of ids) assert.equal(equiparReliquia(save, m.uid, id).ok, true);
+    assert.deepEqual(perfil(), b);
+  }
 });

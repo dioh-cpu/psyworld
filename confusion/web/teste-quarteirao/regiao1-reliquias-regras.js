@@ -1,5 +1,5 @@
 // Relíquias (reforço por raridade, recalibração nv.100, 14 conjuntos), Bolsa 200 vagas e Armas Únicas (5º espaço).
-// Regras 100% puras (sem DOM). Teto testado de +70% de poder sobre o Onírico.
+// Regras 100% puras (sem DOM). O poder é uma métrica, não um limitador do equipamento.
 import { registrarGeradorReliquiaCampanha, parEssenciaDoElemento } from './regiao1-campanha-mini-regras.js';
 import { SET_ZENITH_FAIRY_QUEEN } from './regiao1-banner-semanal-nebulimperatriz-dados.js';
 import { CACADOR_POR_PECAS } from './regiao1-reliquias-farm.js';
@@ -15,7 +15,6 @@ export const RELIQUIAS_CFG = {
   capacidadeMax: 500,
   reforcoMax: 200, // teto absoluto (mítica); cada raridade respeita TETO_NIVEL_RELIQUIA_POR_RARIDADE
   nivelRecalibrarMin: 100,
-  tetoPoderTotal: 0.70,
 };
 
 export const EXPANSAO_BOLSA_RELIQUIAS = Object.freeze({ vagas: 5, custoInicial: 10_000, aumento: 1.2 });
@@ -94,9 +93,10 @@ function faixaSecundario(attr, raridade) {
   const f = FAIXAS_SECUNDARIOS[raridade] || FAIXAS_SECUNDARIOS.comum;
   return attr === 'dano_critico' ? f.danoCritico : f.geral;
 }
-function aplicarNivelSecundario(attr, valor, raridade, fator) {
-  const teto = attr === 'dano_critico' ? faixaSecundario(attr, raridade)[1] : POOL_SECUNDARIOS.includes(attr) ? 0.20 : Infinity;
-  return precisao(Math.min(teto, valor * fator));
+// A faixa da raridade limita só o valor sorteado na origem, não o reforço.
+function aplicarNivelSecundario(valor, fator) {
+  const reforcado = Number(valor) * fator;
+  return Number.isFinite(reforcado) ? precisao(reforcado) : 0;
 }
 
 // 14 conjuntos como dados puros (Claude aplica em combate)
@@ -289,7 +289,7 @@ function sortearValorSecundario(attr, raridade, rng) {
 // outro espaço (ou o principal) já tiver o mesmo atributo.
 function adicionarSecundario(secundarios, raridade, nivel, rng) {
   const attr = POOL_SECUNDARIOS[Math.floor(rng() * POOL_SECUNDARIOS.length) % POOL_SECUNDARIOS.length];
-  secundarios.push({ attr, valor: aplicarNivelSecundario(attr, sortearValorSecundario(attr, raridade, rng), raridade, multReforco(nivel || 0)) });
+  secundarios.push({ attr, valor: aplicarNivelSecundario(sortearValorSecundario(attr, raridade, rng), multReforco(nivel || 0)) });
 }
 
 export function gerarReliquia({
@@ -425,7 +425,7 @@ export function reforcarReliquia(save, relId, { rng = Math.random } = {}) {
 
   rel.secundarios ||= [];
   const fatorNivel = multReforco(rel.reforco) / multReforco(rel.reforco - 1);
-  for (const sec of rel.secundarios) sec.valor = aplicarNivelSecundario(sec.attr, sec.valor, rel.raridade, fatorNivel);
+  for (const sec of rel.secundarios) sec.valor = aplicarNivelSecundario(sec.valor, fatorNivel);
   registrarMarco(save, 'reliquia_reforco', { nivel: rel.reforco });
   return { ok: true, reliquia: rel, custo };
 }
@@ -454,7 +454,7 @@ export function recalibrarReliquia(save, relId, idxSecundario, uidOuNivelOnirico
   save.recompensas.gold -= custoOuro;
   const novoAttr = pool[Math.floor(rng() * pool.length) % pool.length];
   const anterior = { ...secAtual };
-  rel.secundarios[idxSecundario] = { attr: novoAttr, valor: aplicarNivelSecundario(novoAttr, sortearValorSecundario(novoAttr, rel.raridade, rng), rel.raridade, multReforco(rel.reforco)) };
+  rel.secundarios[idxSecundario] = { attr: novoAttr, valor: aplicarNivelSecundario(sortearValorSecundario(novoAttr, rel.raridade, rng), multReforco(rel.reforco)) };
   return { ok: true, anterior, novo: { ...rel.secundarios[idxSecundario] }, reliquia: rel };
 }
 
@@ -848,7 +848,7 @@ export function equiparArmaUnica(save, uid, especieOuLinhagem = null) {
   return { ok: true, uid, linhagem: slug, arma: armaUnicaDaLinhagem(slug), reforco: a.possuidas[slug].reforco, desequipadaDe };
 }
 
-// ---- Agregação de bônus e garantia de teto <= +70% de poder ----
+// ---- Agregação de bônus e medição de poder ----
 const REF_STATS_NV100 = { hp: 1358, atk: 333, def: 144, vel: 100 };
 
 export function calcularBonusEquipamentoOnirico(save, unidadeOuUid, statsBase = REF_STATS_NV100) {
@@ -918,8 +918,8 @@ export function calcularBonusEquipamentoOnirico(save, unidadeOuUid, statsBase = 
   mods.vida_flat = Math.round(mods.vida_flat * fatorHpFlat);
   mods.ataque_flat = Math.round(pisoAtaqueAmuleto + (mods.ataque_flat - pisoAtaqueAmuleto) * fatorAtkFlat);
 
-  // Poder relativo em combate: soma valor esperado do crítico ao ataque, pesa ataque ×1,6 (dano líquido pós-defesa)
-  // e mantém todas as builds dentro do teto estrito de +70%.
+  // Métrica de comparação: soma valor esperado do crítico e pesa ataque ×1,6.
+  // Nenhum resultado desta estimativa reduz os atributos aplicados no combate.
   const poderRelativoDe = (m) => {
     const multHp = 1 + m.vida_pct + m.vida_flat / hpBase;
     const multAtk = 1 + m.ataque_pct + m.ataque_flat / atkBase;
@@ -932,36 +932,18 @@ export function calcularBonusEquipamentoOnirico(save, unidadeOuUid, statsBase = 
     return hpEfetivo * 0.48 + atkEfetivo * (0.38 * 1.6) + defEfetiva * 0.34 + velEfetiva * 0.25 + sustEfetiva * 0.22;
   };
 
-  let ganhoBruto = poderRelativoDe(mods);
-  let fatorTeto = 1;
-  if (ganhoBruto > RELIQUIAS_CFG.tetoPoderTotal) {
-    // Busca fator escalar entre 0 e 1 para manter ganhoPoder <= +70% preservando proporção dos atributos
-    let lo = 0;
-    let hi = 1;
-    for (let i = 0; i < 24; i++) {
-      const mid = (lo + hi) / 2;
-      const escalado = Object.fromEntries(Object.entries(mods).map(([k, v]) => [k, v * mid]));
-      if (poderRelativoDe(escalado) <= RELIQUIAS_CFG.tetoPoderTotal) lo = mid;
-      else hi = mid;
-    }
-    fatorTeto = Number(lo.toFixed(4));
-    for (const k of Object.keys(mods)) {
-      const v = mods[k] * fatorTeto;
-      mods[k] = k === 'vida_flat' || k === 'ataque_flat' || k === 'velocidade' ? Math.round(v) : Number(v.toFixed(4));
-    }
-  }
-
-  const ganhoFinal = Math.min(RELIQUIAS_CFG.tetoPoderTotal, Number(poderRelativoDe(mods).toFixed(4)));
+  const ganhoPoder = Number(poderRelativoDe(mods).toFixed(4));
   void defBase;
   return {
     atributos: mods,
     conjuntosAtivos,
     efeitosEspeciais,
     armaUnica: armaUnicaInfo,
-    ganhoPoderBruto: Number(ganhoBruto.toFixed(4)),
-    ganhoPoderFinal: ganhoFinal,
-    fatorTetoAplicado: fatorTeto < 1,
-    fatorTeto,
+    // Nomes do contrato legado, agora sempre com o mesmo valor.
+    ganhoPoderBruto: ganhoPoder,
+    ganhoPoderFinal: ganhoPoder,
+    fatorTetoAplicado: false,
+    fatorTeto: 1,
   };
 }
 

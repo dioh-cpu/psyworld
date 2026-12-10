@@ -1,12 +1,12 @@
 # Contrato de Equilíbrio e Combate (`asutaroto291` → Claude)
 
-Valores finais travados para aplicação no motor (`regiao1-estrategia-regras.js`), mantendo o teto estrito de **+70% de poder** sobre a progressão de tier/estrelas (`statsBase` Nv.100 ataque: `hp=1358, atk=333, def=144, vel=100`).
+O motor (`regiao1-estrategia-regras.js`) aplica os atributos do equipamento sem redutor global de poder. A métrica de comparação continua com a referência de Nv.100 (`hp=1358, atk=333, def=144, vel=100` para ataque), mas não limita bônus nem altera tier ou estrelas.
 
 ## 1. Leitura Única do Equipamento do Onírico
 
 Use `perfilCombateEquipamento(save, unidadeOuUid, statsBase)` de `regiao1-reliquias-regras.js`:
 
-- **Atributos numéricos já limitados pelo teto `+70%`:**
+- **Atributos numéricos calculados pela peça, conjunto e arma:**
   - `vidaFlat`, `ataqueFlat`, `vidaPct`, `ataquePct`, `defesaPct`
   - `velocidadeFlat`, `velocidadePct`
   - `critico`, `danoCritico`, `rouboVida`
@@ -20,7 +20,7 @@ Use `perfilCombateEquipamento(save, unidadeOuUid, statsBase)` de `regiao1-reliqu
   - `farmBonus`: `{ xpMult, ouroMult, dropRaroExtra }` (`Caçador` 2p/4p)
 - **Arma Única equipada (5º espaço):**
   - `armaUnica`: `null` ou `{ linhagem, nome, elemento, classe, attr, reforco, valorAtributo, efeitoHabilidade }`
-  - `+0 → +5`: `+10%` até `+15%` no atributo assinatura (já somado em `perfil.atributos` dentro do teto de `+70%`) + `efeitoHabilidade` para o motor aplicar na técnica ou suprema.
+  - `+0 → +5`: `+10%` até `+15%` no atributo assinatura (já somado no perfil de equipamento) + `efeitoHabilidade` para o motor aplicar na técnica ou suprema.
 
 ## 2. Conjuntos (`CONJUNTOS_RELIQUIAS`, 13 conjuntos)
 
@@ -53,7 +53,7 @@ Use `perfilCombateEquipamento(save, unidadeOuUid, statsBase)` de `regiao1-reliqu
   - Secundários e escala de raridades (`rara = 0,48`, `epica = 0,72`, `lendaria = 1,00`) calibrados nas simulações reais contra `regiao1-estrategia-regras.js`:
     - `midgame_rara_9`: **+22%** de nível equivalente em Nv.50 (61) e **+22%** em Nv.100 (122) — meta `≈ +20%`.
     - `lendaria_15_furia_arma5`: **+52%** em Nv.50 (76) e **+48%** em Nv.100 (148) — meta `≈ +50%`.
-    - Todas as 14 builds testadas ficam `ganhoPoderFinal <= 0.70` e nenhuma excede `+65%` de nível equivalente real.
+    - `ganhoPoderFinal` é igual a `ganhoPoderBruto`: ambos são métricas, não limitadores. O teto de 70% não se aplica mais.
 
 ## 3.1 Pontos do Domador na Campanha Mini (`regiao1-estrategia-regras.js`)
 

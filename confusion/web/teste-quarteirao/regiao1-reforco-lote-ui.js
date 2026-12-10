@@ -45,23 +45,23 @@ export function exibirReforcoReliquia(r, fmtAttr, devolverFoco) {
   progresso.max = r.passos.length; progresso.value = 0;
   const reduz = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const bases = [r.antes.principal, ...r.antes.secundarios];
-  // Último valor exibido por atributo (para a contagem não voltar atrás entre passos).
+  // Último valor exibido por slot (para a contagem não voltar atrás entre passos).
   const exibidos = new Map();
-  function animarValor(li, attr, de, para) {
+  function animarValor(li, indice, attr, de, para) {
     if (reduz || de === para || !Number.isFinite(de) || !Number.isFinite(para)) {
       li.textContent = fmtAttr(attr, para);
-      exibidos.set(attr, para);
+      exibidos.set(indice, para);
       return;
     }
     const inicio = performance.now(), dur = 150;
     const passo = (t) => {
-      if (!dlg.open) return;
+      if (!dlg.open || !li.isConnected) return;
       const k = (t - inicio) / dur;
       const v = interpolarContagem(de, para, k);
       li.textContent = fmtAttr(attr, v);
-      exibidos.set(attr, v);
+      exibidos.set(indice, v);
       if (k < 1) requestAnimationFrame(passo);
-      else { li.textContent = fmtAttr(attr, para); exibidos.set(attr, para); }
+      else { li.textContent = fmtAttr(attr, para); exibidos.set(indice, para); }
     };
     requestAnimationFrame(passo);
   }
@@ -72,8 +72,8 @@ export function exibirReforcoReliquia(r, fmtAttr, devolverFoco) {
     lista.replaceChildren(...[p.principal, ...p.secundarios].map((a, indice) => {
       const li = document.createElement('li');
       const antes = bases[indice]?.attr === a.attr ? bases[indice].valor : undefined;
-      const de = exibidos.has(a.attr) ? exibidos.get(a.attr) : (antes ?? 0);
-      animarValor(li, a.attr, de, a.valor);
+      const de = exibidos.has(indice) ? exibidos.get(indice) : (antes ?? 0);
+      animarValor(li, indice, a.attr, de, a.valor);
       return li;
     }));
     if (final) { ocupada = false; fechar.disabled = false; fechar.focus(); }
