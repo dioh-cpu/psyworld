@@ -60,10 +60,10 @@ test('N31: carregamento preserva recibos de todos os baús regulares e dos marco
   assert.equal(salvo.bausFasePagos['12-20'], true);
 });
 
-test('histórico longo de baú da Mini abre do começo, mantendo o foco padrão nos recibos curtos', () => {
+test('recibos longos da Mini e dos Marcos abrem do começo, mantendo o foco padrão nos curtos', () => {
   const anterior = globalThis.document;
   try {
-    for (const [origem, altura, esperado] of [['bau',550,true],['bau',219,false],['marcos',550,false]]) {
+    for (const [origem, altura, esperado] of [['bau',550,true],['bau',219,false],['marcos',550,true],['marcos',219,false]]) {
       let foco = 0;
       const h = { tabIndex: 0, focus(op) { assert.equal(op.preventScroll, true); foco++; } };
       const dlg = {

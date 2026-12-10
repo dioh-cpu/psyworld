@@ -32,7 +32,7 @@ test('trocar seção de Halloween mantém foco no botão recriado, mas não o ca
 
 test('Escape cancela somente a confirmação de compra ativa na Loja de Halloween', () => {
   const fonte = readFileSync(new URL('./regiao1-halloween.js', import.meta.url), 'utf8');
-  const handler = fonte.match(/modal\.addEventListener\('keydown', \(e\) => \{([\s\S]*?)\n  \}\);/)?.[1];
+  const handler = fonte.match(/modal\.addEventListener\('keydown', \(e\) => \{(\s*if \(e\.key !== 'Escape'[\s\S]*?)\n  \}\);/)?.[1];
   assert.ok(handler);
   const tecla = new Function('e', 'confirmar', 'aba', 'modal', handler);
   for (const [key, defaultPrevented, confirmar, aba, aberto, encontrou, esperado] of [
@@ -94,4 +94,28 @@ test('atalho Adventurer informa ao Permanente se deve continuar navegação pelo
   }
   const expansao = readFileSync(new URL('./regiao1-expansao.js', import.meta.url), 'utf8');
   assert.match(expansao, /if \(p === 'oniricos' && focarBannerPermanente\) \{\s*modal\.querySelector\('\.inv-rail \[data-inv-banner-semanal="0"\]:enabled'\)\?\.focus\(\{ preventScroll: true \}\)/);
+});
+
+test('Sazonal aberto pela Invocação mantém ciclo de Tab só enquanto estiver à frente', () => {
+  const fonte = readFileSync(new URL('./regiao1-halloween.js', import.meta.url), 'utf8');
+  assert.match(fonte, /else if \(retornoBanner\) \$\('#hw-fechar'\)\?\.focus/);
+  const handler = fonte.match(/modal\.addEventListener\('keydown', \(e\) => \{(\s*if \(e\.key !== 'Tab'[\s\S]*?)\n  \}\);/)?.[1];
+  assert.ok(handler);
+  const tecla = new Function('e', 'retornoBanner', 'modal', 'document', handler);
+  for (const [shiftKey, indice, retorno, sobreposto, esperado] of [
+    [false, 2, true, false, ['prevenir', 0]],
+    [true, 0, true, false, ['prevenir', 2]],
+    [false, 1, true, false, []],
+    [false, 2, false, false, []],
+    [false, 2, true, true, []],
+  ]) {
+    const efeitos = [], botoes = [0,1,2].map(i => ({
+      tabIndex: 0, getClientRects: () => [{}], closest: () => null, focus: () => efeitos.push(i),
+    }));
+    const modal = { classList: { contains: () => true }, style: { zIndex: '10' }, querySelectorAll: () => botoes };
+    const doc = { activeElement: botoes[indice], querySelector: () => false,
+      querySelectorAll: () => sobreposto ? [modal, { style: { zIndex: '11' } }] : [modal] };
+    tecla({ key:'Tab', shiftKey, preventDefault: () => efeitos.push('prevenir') }, retorno, modal, doc);
+    assert.deepEqual(efeitos, esperado);
+  }
 });

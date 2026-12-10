@@ -75,6 +75,7 @@ import {
   elementosDoCapituloMini,
   formasDoCapituloMini,
   caminhoPanoramaCapitulo,
+  saldoTicketsRapidaMini,
 } from './regiao1-campanha-mini-regras.js';
 import { estoqueDaFab, membrosFormacao, saldoTicketsBanner } from './regiao1-exp-regras.js';
 import { arteDoIndividuo } from './regiao1-halloween-dados.js';
@@ -96,6 +97,9 @@ export function acumularAvisoAfk(anterior, res) {
   aviso.ouro += res.gold + 4 * (res.colheitaFazenda || 0);
   aviso.abates += res.abates;
   aviso.brilhantes += res.shinies || 0;
+  aviso.xpDomador = (aviso.xpDomador || 0) + Math.max(0, Number(res.xp) || 0);
+  aviso.xpOniricosTotal = (aviso.xpOniricosTotal || 0) +
+    Math.max(0, Number(res.xpOniricos) || 0) * (res.oniricosXp?.length || 0);
   for (const [tipo, total] of [
     ['ovos', res.ovos], ['doces', res.doces], ['fragmentos', res.fragmentosSonho?.totalDropado],
     ['xpPasse', res.xpPasseGanho],
@@ -117,7 +121,10 @@ export function textoAvisoAfk(aviso, origem = 'Segundo plano') {
   const ups = [...aviso.niveis.values()];
   const niveis = ups.slice(0, 2).map(up => `${up.especie} Nv.${up.antes}→${up.depois}`);
   if (ups.length > 2) niveis.push(`+${ups.length - 2} na equipe`);
-  return `⏱️ ${origem}: +${aviso.ouro.toLocaleString('pt-BR')} ouro · ${aviso.abates} ${aviso.abates === 1 ? 'abate' : 'abates'}${niveis.length ? ` · ${niveis.join(' · ')}` : ''}${aviso.brilhantes ? ` · ✨ ${aviso.brilhantes}` : ''}${textoPremiosAfk(aviso)}`;
+  const xp = [
+    [aviso.xpDomador, 'XP Domador'], [aviso.xpOniricosTotal, 'XP dos Oníricos (total)'],
+  ].filter(([qtd]) => qtd > 0).map(([qtd, nome]) => ` · +${qtd.toLocaleString('pt-BR')} ${nome}`).join('');
+  return `⏱️ ${origem}: +${aviso.ouro.toLocaleString('pt-BR')} ouro · ${aviso.abates} ${aviso.abates === 1 ? 'abate' : 'abates'}${niveis.length ? ` · ${niveis.join(' · ')}` : ''}${aviso.brilhantes ? ` · ✨ ${aviso.brilhantes}` : ''}${xp}${textoPremiosAfk(aviso)}`;
 }
 
 // Lote ganho offline (N47/N248/N290): fonte única de verdade dos guardas do
@@ -1707,6 +1714,7 @@ export function criarControladorIdleUI(ctx) {
       const tickets = [
         { nome: 'Tickets de Invocação', cat: 'Banner', qtd: idle.exp?.tickets || 0, desc: 'Usados no Banner de Invocação (×1 ou ×10).', ic: mochilaArte('ticket-invocacao') },
         { nome: 'Tickets Semanais', cat: 'Banner', qtd: saldoTicketsBanner(save, 'semanal'), desc: 'Usados no banner semanal.', ic: mochilaArte('ticket-invocacao') },
+        { nome: 'Tickets de Batalha Rápida', cat: 'Campanha Mini', qtd: saldoTicketsRapidaMini(save), desc: 'Usados na Campanha Mini. Cada Batalha Rápida em uma fase com 3★ usa 1 ticket.', ic: mochilaArte('ticket-invocacao') },
         ...(Number(idle.exp?.ticketsQuinzenais) > 0 ? [{ nome: 'Tickets Quinzenais', cat: 'Legado', qtd: idle.exp.ticketsQuinzenais, desc: 'Saldo preservado; o antigo banner quinzenal não está disponível.', ic: mochilaArte('ticket-invocacao') }] : []),
         ...(Number(idle.exp?.ticketsMensais) > 0 ? [{ nome: 'Tickets Mensais', cat: 'Legado', qtd: idle.exp.ticketsMensais, desc: 'Saldo preservado; o antigo banner mensal não está disponível.', ic: mochilaArte('ticket-invocacao') }] : []),
         { nome: 'Tickets de Halloween', cat: 'Evento', qtd: idle.hw?.tickets || 0, desc: 'Saldo separado usado no Banner Sazonal de Halloween.', ic: '../../../assets/confusion/interface/eventos/halloween/itens/ticket.webp' },
@@ -1983,6 +1991,7 @@ export function criarControladorIdleUI(ctx) {
     renderizarTrilhaPasse(save);
 
     const reputacao = infoReputacaoDiaria(idle);
+    const diaDasDiarias = idle.diarias.dia;
     $('temp-diarias').innerHTML = `
       ${reputacao ? `<section aria-label="Reputação diária" class="reputacao-diaria">
         <b data-temp-reputacao-titulo tabindex="-1">Reputação diária · ${reputacao.pontos}/100</b>
@@ -2010,10 +2019,16 @@ export function criarControladorIdleUI(ctx) {
     $('temp-diarias').querySelectorAll('[data-marco-diario]').forEach(b => {
       b.onclick = () => {
         const tinhaFoco = document.activeElement === b;
-        const r = resgatarMarcoDiario(save, Number(b.dataset.marcoDiario));
-        if (!r) return;
-        ctx.mostrarToast(`+${r.gold}g · +${r.xpPasse} XP do Passe`, 2400);
-        ctx.salvar(); atualizarHudIdle(); abrirTemporada(true);
+        const agoraResgate = Date.now();
+        const virouDia = garantirEstadoIdle(save, agoraResgate).diarias.dia !== diaDasDiarias;
+        const r = virouDia ? null : resgatarMarcoDiario(save, Number(b.dataset.marcoDiario), agoraResgate);
+        if (r) {
+          ctx.mostrarToast(`+${r.gold}g · +${r.xpPasse} XP do Passe`, 2400);
+          ctx.salvar(); atualizarHudIdle();
+        } else {
+          ctx.mostrarToast(virouDia ? 'As missões diárias viraram. Confira a lista de hoje.' : 'Este marco não está mais disponível.', 2400);
+        }
+        abrirTemporada(true);
         if (tinhaFoco) {
           const diarias = $('temp-diarias');
           (diarias.querySelector('[data-marco-diario]:not(:disabled)') ||
@@ -2348,10 +2363,13 @@ export function criarControladorIdleUI(ctx) {
     if (!resumo && !forcar) return;
     if (!resumo) return;
     ganhoOfflinePendente = { resumo, especie };
+    const xpFormacao = save.idle?.equipe?.length
+      ? ` · <b>+${resumo.xpOniricos}</b> XP por Onírico da formação` : '';
     $('afk-detalhe').innerHTML = `
       <b>Tempo fora:</b> ${Math.floor(resumo.minutos / 60)}h ${resumo.minutos % 60}m<br>
       ⚔️ Abates estimados: <b>${resumo.abates}</b> · 🎟️ Passe: <b>+${resumo.xpPasseBruto ?? resumo.abates} XP</b> (1 XP/abate, sujeito à cota)<br>
-      🪙 Gold: <b>+${resumo.gold}g</b> · ⭐ XP: <b>+${resumo.xp}</b><br>
+      🪙 Gold: <b>+${resumo.gold}g</b><br>
+      ⭐ <b>+${resumo.xp}</b> XP Domador${xpFormacao}<br>
       🥚 Ovos encontrados: <b>${resumo.ovos}</b> ${resumo.colheitaFazenda ? `· 🌱 Fazenda: +${resumo.colheitaFazenda * 4}g` : ''}
     `;
     abrir('modal-offline');

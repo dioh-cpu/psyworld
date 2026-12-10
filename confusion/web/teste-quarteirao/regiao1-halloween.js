@@ -392,6 +392,7 @@ export function iniciarHalloween({ getSave, salvar, mostrarToast, abrirModal, fe
     }
     // abertura do Abyssar: toca na primeira vez que o banner abre nesta sessão, mesmo antes do capítulo 8
     if (deveTocarAbertura({ aba, liberado: liberado(), jaVista: aberturaVista })) { aberturaVista = true; tocarAberturaBanner(undefined, { focoAoFechar: () => modal.classList.contains('aberto') ? $('#hw-fechar') : null }); }
+    else if (retornoBanner) $('#hw-fechar')?.focus({ preventScroll: true });
   }
 
   // ---------- Torre: entrar com carregamento e arena em tela inteira ----------
@@ -453,6 +454,19 @@ export function iniciarHalloween({ getSave, salvar, mostrarToast, abrirModal, fe
     const cartas = ultimos.map((r) => { const lin = LINHAGENS_HW.find((l) => l.especie === r.especie); return { especie: r.especie, nome: formaExibidaDoIndividuo(r)?.nome, tier: r.tier, arte: lin ? lin.arte[formaDoTier(r.tier)] : '', elemento: lin?.elemento, shiny: r.shiny === true }; });
     revelarInvocacao({ edicao: 'halloween', titulo: `${EDICAO.nome} · ${cartas.length > 1 ? `lote de ${cartas.length}` : 'invocação'}`, cartas, revelados: reveladosHW, aoRevelar: (i) => { reveladosHW[i] = true; } }).then(() => render());
   }
+  modal.addEventListener('keydown', (e) => {
+    if (e.key !== 'Tab' || e.defaultPrevented || !retornoBanner || !modal.classList.contains('aberto') ||
+        document.querySelector('dialog[open], #res-batalha-overlay, #abertura-hw')) return;
+    const camada = Number(modal.style.zIndex);
+    if ([...document.querySelectorAll('.modal-bg.aberto')].some(outro => outro !== modal && Number(outro.style.zIndex) > camada)) return;
+    const botoes = [...modal.querySelectorAll('button:enabled, input:enabled, select:enabled, a[href], [tabindex="0"]')]
+      .filter(el => el.tabIndex >= 0 && el.getClientRects().length && !el.closest('[inert], [hidden], [aria-hidden="true"]'));
+    const i = botoes.indexOf(document.activeElement);
+    if (botoes.length && (i < 0 || (e.shiftKey ? i === 0 : i === botoes.length - 1))) {
+      e.preventDefault();
+      (e.shiftKey ? botoes.at(-1) : botoes[0]).focus();
+    }
+  });
   modal.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape' || e.defaultPrevented || !confirmar || aba !== 3 || !modal.classList.contains('aberto')) return;
     const cancelar = modal.querySelector('[data-cancelar]');

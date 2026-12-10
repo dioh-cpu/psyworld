@@ -180,3 +180,16 @@ test('seletores da Bolsa deixam o navegador rolar ao restaurar o foco', async ()
   assert.match(filtros, /select\[data-rel-alvo\]'\)\?\.focus\(\)/);
   assert.match(js, /if \(d\.relLimparFiltros && painel === 'reliquias'\) \{[^}]+\?\.focus\(\)/);
 });
+
+test('Bolsa contextual da Equipe usa o mesmo retorno em Voltar, X e Escape', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const js = await readFile(new URL('./regiao1-expansao.js', import.meta.url), 'utf8');
+  const helper = js.slice(js.indexOf('function voltarDaBolsaEquipe()'), js.indexOf('function tocarEquipe('));
+  assert.match(helper, /painel !== 'reliquias' \|\| !reliquiasUi\.contextoEquipe\) return false/);
+  assert.match(helper, /painel = 'equipe'; aba = 0; fichaUid = fichaOrigem/);
+  assert.match(helper, /\(entrada \|\| modal\.querySelector\('#exp-fechar'\)\)\?\.focus\(\)/);
+  assert.match(js, /d\.relVoltarEquipe && voltarDaBolsaEquipe\(\)\) return/);
+  assert.match(js, /if \(t\.id === 'exp-fechar'\) \{\s*if \(voltarDaBolsaEquipe\(\)\) return/);
+  assert.match(js, /const voltaReliquiasEquipe = painel === 'reliquias' && reliquiasUi\.contextoEquipe\s*&&\s*!tela\.aberta\(\) && !document\.querySelector\('dialog\[open\], #res-batalha-overlay'\)/);
+  assert.match(js, /if \(!\(voltaReliquiasRefugio \|\| voltaReliquiasEquipe/);
+});
