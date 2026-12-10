@@ -393,7 +393,7 @@ export function renderizarPainelReliquias(save, aba, st, { tutorialHtml = '', ar
         <button class="btn-sec" data-rel-trancar="${esc(it.id)}">${it.trancada ? '🔒' : '🔓'}</button>
         <button class="btn-sec" data-rel-desm="${esc(it.id)}" ${it.trancada || donoUid ? 'disabled' : ''}>🗑️</button>
       </div>
-      ${renderTravasSecundariosReliquia(save, it, fmtAttr)}
+      ${renderTravasSecundariosReliquia(save, it, fmtAttr, col.find(m => m.uid === donoUid) || membro)}
       ${efeitosConjunto ? `<details class="rel-efeitos-conjunto"><summary>Prévia do conjunto: ${esc(defConjunto.nome)}</summary><small>Não é um bônus desta peça isolada. Só se aplica ao equipar ${requisitosConjunto} peças desse conjunto no mesmo Onírico.</small>${efeitosConjunto}</details>` : ''}
     </div>`;
   }).join('');

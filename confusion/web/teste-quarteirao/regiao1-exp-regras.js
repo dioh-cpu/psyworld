@@ -40,6 +40,12 @@ export function expDe(save) {
   // tickets de história em concederTickets (:145, 'x'+2 = 'x2'). Só validação
   // de tipo, NUNCA muda valores, taxas ou economia.
   e.tickets = numIntOu(e.tickets, 0);
+  e.pulls = numIntOu(e.pulls, 0);
+  if (e.garantias !== undefined) {
+    const garantias = ehMapa(e.garantias) ? e.garantias : {};
+    e.garantias = garantias;
+    for (const raridade of ['rara', 'epica', 'lendaria']) garantias[raridade] = numIntOu(garantias[raridade], 0);
+  }
   // N323 — gratis precisa ser mapa {saldo, dia}: string/número é truthy e
   // sobrevive a `e.gratis || ...` em invocacoesGratisDe, onde g.saldo = ...
   // lança TypeError em strict mode e quebra a aba Invocação. Corrompido volta

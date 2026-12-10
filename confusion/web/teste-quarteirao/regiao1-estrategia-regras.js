@@ -256,6 +256,10 @@ function registrarEstatistica(b, fonteId, chave, valor) {
   if (!stat) return;
   stat[chave] = Math.max(0, Number(stat[chave]) || 0) + Math.max(0, Math.round(Number(valor) || 0));
 }
+function registrarCura(b, fonte, cura) {
+  registrarEstatistica(b, fonte, 'cura', cura);
+  registrarEstatistica(b, fonte, 'hpRecuperado', cura);
+}
 function registrarDano(b, fonteId, resultado) {
   if (!resultado || resultado.invencivel) return;
   // Conta dano à vida e dano absorvido por escudo, sem contar excesso ou golpes anulados.
@@ -312,9 +316,9 @@ function tickCampos(b) {
       const r = receberDano(b, a, dano(b, fonte, a, c.mult, rng, { elemento: c.elemento })); registrarDano(b, fonte.id, r); posDano(b, a, r.perdido, null, null); const ok = r.perdido && a.hp > 0 ? aplicarEfeito(a, fonte, { id: 'veneno', turnos: 3, chance: c.chance }, rng) : null;
       antes(b, { tipo: 'dot', efeito: 'enxame', alvo: a.id, valor: r.perdido, veneno: Boolean(ok), morreu: a.hp <= 0 });
     }
-    if (alvos.length) b.log.push(`${c.nome} pica ${alvos.length} alvo(s).`);
+    if (fonte && alvos.length) b.log.push(`${c.nome} pica ${alvos.length} alvo(s).`);
     c.turnos -= 1;
-    if (c.turnos <= 0 || !alvos.length) { b.campos = b.campos.filter((x) => x !== c); antes(b, { tipo: 'enxameFim', id: c.id }); }
+    if (!fonte || c.turnos <= 0 || !alvos.length) { b.campos = b.campos.filter((x) => x !== c); antes(b, { tipo: 'enxameFim', id: c.id }); }
   }
 }
 const antes = (b, e) => { (b.antes ||= []).push(e); };
@@ -335,7 +339,7 @@ function receberDano(b, alvo, d) {
   // ainda recebe o bônus (dano() já foi calculado antes, com a postura ativa).
   if (perdido > 0) alvo.defendendo = false;
   if (hpAntes > 0 && alvo.hp <= 0 && registrarAbateXpFuga(b, alvo)) b.endless?.aoAbater?.();
-  if (perdido > 0 && alvo.efeitos?.sono) delete alvo.efeitos.sono;
+  if (d > 0 && alvo.efeitos?.sono && EFEITOS.sono.quebraAoDano) delete alvo.efeitos.sono;
   return { perdido, abs, efetivo: Math.min(perdido, hpAntes) };
 }
 // Aplica um efeito (com chance). Devolve o id aplicado, ou null.
@@ -383,7 +387,7 @@ function iniciarTurno(b, u) {
   for (const [id, e] of Object.entries(u.efeitos || {})) {
     if (u.hp <= 0) break; // Cura periódica não é ressurreição.
     if (EFEITOS[id]?.dot) { const r = receberDano(b, u, e.valor); registrarDano(b, e.fonte, r); posDano(b, u, r.perdido, null, null); antes(b, { tipo: 'dot', efeito: id, alvo: u.id, valor: r.perdido }); b.log.push(`${u.especie} sofre ${EFEITOS[id].nome.toLowerCase()} (−${r.perdido}).`); }
-    else if (id === 'regeneracao') { const c = Math.min(e.valor, u.hpMax - u.hp); u.hp += c; registrarEstatistica(b, e.fonte, 'cura', c); registrarEstatistica(b, e.fonte, 'hpRecuperado', c); if (c) antes(b, { tipo: 'regen', alvo: u.id, valor: c }); }
+    else if (id === 'regeneracao') { const c = Math.min(e.valor, u.hpMax - u.hp); u.hp += c; registrarCura(b, e.fonte, c); if (c) antes(b, { tipo: 'regen', alvo: u.id, valor: c }); }
   }
 }
 function fimDoTurno(u, acaoMini) {
@@ -665,7 +669,7 @@ export function executar(b, acao, rng) {
     const caido = hab.reviver ? aliadosDe(b, u).find((x) => x.hp <= 0 && !x.substituido) : null;
     if (caido) {
       caido.hp = Math.max(1, Math.round(caido.hpMax * hab.reviver)); caido.efeitos = {}; caido.cd = [0, 0, 0];
-      registrarEstatistica(b, u.id, 'hpRecuperado', caido.hp);
+      registrarCura(b, u.id, caido.hp);
       ev.tipo = 'reviver'; ev.alvos.push({ id: caido.id, valor: caido.hp, efeitos: [], limpos: [], revivido: true }); ev.alvo = caido.id; ev.valor = caido.hp;
       b.log.push(`${u.especie} usou ${hab.nome}: ${caido.especie} volta à luta (+${caido.hp}).`);
     }
@@ -675,7 +679,7 @@ export function executar(b, acao, rng) {
       const pct = hab.tipo === 'cura' ? hab.mult : (hab.cura || 0);
       const multiplicadorCuraLuz = u.elemento === 'luz' && (hab.tipo === 'cura' || (hab.tipo === 'apoio' && hab.cura > 0)) ? 1.5 : 1;
       const curaBase = a.hpMax * pct + u.atk * 0.6;
-      if (pct) { const c = Math.min(a.hpMax - a.hp, Math.round(curaBase * multiplicadorCuraLuz * (1 + bCura))); a.hp += c; r.valor = c; registrarEstatistica(b, u.id, 'cura', c); registrarEstatistica(b, u.id, 'hpRecuperado', c); }
+      if (pct) { const c = Math.min(a.hpMax - a.hp, Math.round(curaBase * multiplicadorCuraLuz * (1 + bCura))); a.hp += c; r.valor = c; registrarCura(b, u.id, c); }
       if (hab.limpa) r.limpos = limpar(a);
       else if (armaDe(u, idx, 'purificar_aliados')) { const id = Object.keys(a.efeitos || {}).find((k) => EFEITOS[k]?.debuff); if (id) { delete a.efeitos[id]; r.limpos.push(id); } }
       if (hab.escudo && (!hab.escudoSoConjurador || a === u)) { const multiplicadorEscudoLuz = u.elemento === 'luz' ? 1.5 : 1; const valorEscudo = Math.round(a.hpMax * hab.escudo * multiplicadorEscudoLuz * (1 + bCura)); a.efeitos ||= {}; a.efeitos.escudo = { turnos: (hab.escudoTurnos || 3) + (b.fila.includes(a.id) ? 1 : 0), valor: valorEscudo, fonte: u.id, ...(hab.escudoSoConjurador ? { habilidade: hab.id } : {}) }; registrarEstatistica(b, u.id, 'escudo', valorEscudo); r.efeitos.push('escudo'); }
@@ -722,19 +726,19 @@ export function executar(b, acao, rng) {
       if (r.invencivel) { ev.alvos.push(rr); return rr; }
       if (a.hp > 0) for (const e of hab?.efeitos || []) { const ok = aplicarEfeito(a, u, e, rng); if (ok) { rr.efeitos.push(ok); if (ok === 'queimadura' && armaDe(u, idx, 'queimadura_extra')) a.efeitos.queimadura.valor = Math.round(a.efeitos.queimadura.valor * 1.5); } }
       // Roubo de vida do equipamento
-      if (u.equip?.rouboVida && r.perdido > 0) { const c = Math.min(u.hpMax - u.hp, Math.round(r.perdido * u.equip.rouboVida)); u.hp += c; ev.roubo += c; registrarEstatistica(b, u.id, 'hpRecuperado', c); }
+      if (u.equip?.rouboVida && r.perdido > 0) { const c = Math.min(u.hpMax - u.hp, Math.round(r.perdido * u.equip.rouboVida)); u.hp += c; ev.roubo += c; registrarCura(b, u.id, c); }
       if (rr.morreu && armaDe(u, idx, 'recarga_abate')) u.cd[idx] = Math.max(0, u.cd[idx] - 1);
       posDano(b, a, r.perdido, rr, ev);
       // Contra-ataque (4p): golpe simples de volta, sem encadear
       if (a.hp > 0 && u.hp > 0 && a.equip?.contraAtaque && !ev.contraDe?.includes(a.id) && rng() < a.equip.contraAtaque) {
         const rc = receberDano(b, u, dano(b, a, u, 0.6, rng)); (ev.contraDe ||= []).push(a.id);
-        if (!rc.invencivel) registrarEstatistica(b, a.id, 'danoHp', rc.efetivo);
+        registrarDano(b, a.id, rc);
         (ev.contras ||= []).push({ de: a.id, em: u.id, valor: rc.perdido, morreu: u.hp <= 0 }); posDano(b, u, rc.perdido, null, ev);
         b.log.push(`${a.especie} contra-ataca (−${rc.perdido}).`);
       }
       const pan = u.hp > 0 && u.efeitos?.panico && EFEITOS.panico;
       if (pan) {
-        const c = hab?.curaDanoEfetivo || u.efeitos.panico.rouboVida != null ? 0 : Math.min(u.hpMax - u.hp, Math.round(r.perdido * pan.rouboVida)); u.hp += c; ev.roubo += c; registrarEstatistica(b, u.id, 'hpRecuperado', c);
+        const c = hab?.curaDanoEfetivo || u.efeitos.panico.rouboVida != null ? 0 : Math.min(u.hpMax - u.hp, Math.round(r.perdido * pan.rouboVida)); u.hp += c; ev.roubo += c; registrarCura(b, u.id, c);
         if (a.hp > 0 && !hab?.efeitos?.some((e) => e.chanceFixa && e.id === 'sangramento')) { const ok = aplicarEfeito(a, u, { id: 'sangramento', ...pan.sangraNoGolpe }, rng); if (ok && !rr.efeitos.includes(ok)) rr.efeitos.push(ok); }
       }
       ev.alvos.push(rr); return rr;
@@ -778,7 +782,7 @@ export function executar(b, acao, rng) {
       const c = Math.min(u.hpMax - u.hp, Math.round(danoEfetivoTotal * rouboFixo));
       if (c > 0) {
         u.hp += c; ev.roubo += c;
-        registrarEstatistica(b, u.id, 'hpRecuperado', c);
+        registrarCura(b, u.id, c);
       }
     }
     for (const e of hab?.efeitosSi || []) aplicarEfeito(u, u, e, rng);
@@ -851,7 +855,8 @@ export function decidir(b, u, rng) {
     !provocador && !inim.some((a) => temEfeito(a, 'provocacao'));
   const chanceTatica = 0.1; // evitar foco perfeito de toda a onda e preservar o ritmo inicial.
   const autoAliadoMini = b.campanhaMini && u.lado === 'a';
-  const pode = (h, i) => (!autoAliadoMini || permiteHabilidadeAuto(u, h)) && (h.supremaMini ? estadoSupremaMini(u)?.liberada : (u.cd?.[i] || 0) === 0) && !temEfeito(u, 'silencio');
+  const feridos = vivosA.some(a => a.hp < a.hpMax);
+  const pode = (h, i) => (!h.supremaMini || h.tipo !== 'cura' || feridos) && (!autoAliadoMini || permiteHabilidadeAuto(u, h)) && (h.supremaMini ? estadoSupremaMini(u)?.liberada : (u.cd?.[i] || 0) === 0) && !temEfeito(u, 'silencio');
   if (autoAliadoMini) {
     const idx = u.kit.findIndex((h, i) => h.supremaMini && pode(h, i) && (!provocador || h.tipo === 'dano'));
     if (idx >= 0) {

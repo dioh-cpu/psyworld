@@ -23,6 +23,7 @@ import {
   coletarBauCapitulo,
   bausDisponiveisCampanhaMini,
   coletarBausDisponiveisCampanhaMini,
+  resgatarReliquiaPrimeiraVitoriaMini,
   chancesPocaoVitoriaMini,
   progressoEndlessMini, registrarOndaEndlessMini, gerarOndaEndlessMini, caminhoPanoramaCapitulo,
   ESSENCIAS_PARES,
@@ -460,6 +461,7 @@ const RARIDADE_MINI = { comum: 'Comum', incomum: 'Incomum', rara: 'Rara', epica:
 // (mesmo padrão de premiosVisiveisCalabouco).
 export function premiosVisiveisCampanhaMini(premios) {
   const semVaga = Object.entries(premios?.reliquiasSemVaga || {});
+  if (premios?.reliquiaPendente) premios = { ...premios, extras: [...(premios.extras || []), 'Relíquia de primeira vitória guardada. Libere uma vaga na bolsa e resgate no mapa da fase.'] };
   if (!semVaga.length) return premios;
   const detalhes = semVaga.map(([raridade, qtd]) => `${qtd}× ${RARIDADE_MINI[raridade] || raridade}`).join(' · ');
   const aviso = `Bolsa de Relíquias cheia: não recebidas (${detalhes}). Libere espaço antes da próxima vitória.`;
@@ -783,7 +785,8 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
             </div>
             ${faseSel.vencida && !faseSel.escondida ? `<div class="mut">Ouro ao repetir: ${ouroPrev('repetir')}${podeRapida ? ` · rápida: ${ouroPrev('rapida')}` : ''}</div>` : ''}
             ${ovoLuzTrevas ? `<div class="mut" data-cm-ovo-luz-trevas="${ovoLuzTrevas}">🥚 Ovo único de Luz/Trevas · Penumbrio ou Solinho · ${ovoLuzTrevas === 'recebido' ? 'Já recebido' : 'Ao vencer a batalha jogada'}</div>` : ''}
-            ${!faseSel.escondida ? `<div style="margin-top:6px">${botaoBauMini({ fase: faseSel.id, pronto: faseSel.estrelas >= 3, coletado: faseSel.bauColetado })}</div>` : ''}
+            ${save.idle?.campanhaMini?.reliquiasPendentes?.[faseSel.id] === true ? `<button class="cm-btn" data-cm-resgatar-reliquia="${esc(faseSel.id)}">💠 Resgatar relíquia da primeira vitória</button>` : ''}
+            ${!faseSel.escondida || faseSel.estrelas >= 3 ? `<div style="margin-top:6px">${botaoBauMini({ fase: faseSel.id, pronto: faseSel.estrelas >= 3, coletado: faseSel.bauColetado })}</div>` : ''}
           </div>
         </div>
         ${!faseSel.escondida && faseSel.vencida && faseSel.desbloqueada && !ensino
@@ -1191,7 +1194,7 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
         }
         const antesXp = capturarXpDaBatalha(save, aliados);
         const res = concluirFaseCampanhaMini(save, fase.id, resumoFinal, { batalhaId: ini.batalhaId, previa });
-        if (res.fugiu) { pararRepeticao(); atualizarHud?.(); renderMapa(); return; }
+        if (res.fugiu || res.jaPago) { pararRepeticao(); atualizarHud?.(); renderMapa(); return; }
         if (res.jaPago) {
           pararRepeticao();
           atualizarHud?.();
@@ -1307,6 +1310,13 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
         emLote: true,
         aoFechar: () => (coletarBausBtn.disabled ? voltarBtn : coletarBausBtn).focus({ preventScroll: true }),
       });
+      return;
+    }
+    if (t.dataset.cmResgatarReliquia) {
+      const r = resgatarReliquiaPrimeiraVitoriaMini(getSave(), t.dataset.cmResgatarReliquia);
+      if (!r.ok) { mostrarToast?.(r.motivo); return; }
+      salvar?.(); renderMapa();
+      mostrarToast?.('Relíquia da primeira vitória enviada para a bolsa.');
       return;
     }
     if (t.dataset.cmBauCap || t.dataset.cmBauFase) {

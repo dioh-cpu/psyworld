@@ -8,10 +8,11 @@ export function normalizarItensRecibo(itens) {
     .map(({ tipo, nome, qtd, detalhe }) => ({ tipo, nome: nome.slice(0, 100), qtd: Math.min(999999, Math.floor(qtd)), detalhe: typeof detalhe === 'string' ? detalhe.slice(0, 120) : '' }))
     .filter((i) => i.qtd > 0);
 }
-const MAX_RECIBOS_BAU = Array.from({ length: 12 }, (_, i) => fasesDoCapitulo(i + 1) + 3)
+const MAX_RECIBOS_BAU = Array.from({ length: 12 }, (_, i) => fasesDoCapitulo(i + 1) + 4)
   .reduce((total, n) => total + n, 0);
 function chaveReciboValida(chave) {
   if (/^cap:(?:[1-9]|1[0-2]):(?:10|20|30)$/.test(chave)) return true;
+  if (/^fase:(?:[1-9]|1[0-2])-escondida$/.test(chave)) return true;
   const fase = /^fase:([1-9]|1[0-2])-([1-9]|1[0-9]|20)$/.exec(chave);
   return !!fase && Number(fase[2]) <= fasesDoCapitulo(fase[1]);
 }

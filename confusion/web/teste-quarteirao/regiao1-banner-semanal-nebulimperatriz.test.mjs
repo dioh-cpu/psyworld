@@ -315,3 +315,16 @@ test('os ovos do Semanal mantêm tier e Shiny da concessão à Incubadora e à r
     assert.equal(s.recompensas.diamantes, 10000);
   }
 });
+
+test('o banner semanal preserva saldo e garantia quando uma invocação do lote falha', () => {
+  const s = novo();
+  s.idle.exp = { ticketsSemanais: 10, garantiaSemanalNebulimperatriz: { semDestaque: 57, total: 70 } };
+  const antes = structuredClone(s);
+  let rolagens = 0;
+  const r = invocarSemanalNebulimperatriz(s, 10, () => {
+    if (++rolagens > 3) throw new Error('Falha simulada no lote');
+    return 0.5;
+  });
+  assert.equal(r.ok, false);
+  assert.deepEqual(s, antes);
+});

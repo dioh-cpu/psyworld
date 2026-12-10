@@ -79,27 +79,21 @@ test('N502: encerrarCalabouco com metade dos ganhos na derrota e sem pagar duas 
   assert.equal(s.recompensas.gold, goldDepois); // retry não paga de novo
 });
 
-test('N514: invocar com garantias corrompida lança mas NÃO debita o ticket', () => {
+test('N514: falha no sorteio permanente preserva o ticket', () => {
   const s = novo();
-  s.idle.exp = { tickets: 1, gratis: { ...semGratis }, garantias: 'x' };
-  assert.throws(() => R.invocar(s, rngMeio, Date.now()), TypeError);
+  s.idle.exp = { tickets: 1, gratis: { ...semGratis } };
+  assert.throws(() => R.invocar(s, () => { throw new Error('Sorteio indisponível'); }), /Sorteio indisponível/);
   assert.equal(R.expDe(s).tickets, 1);
-  assert.equal(s.idle.equipe.length, 1); // nada entregue, nada perdido
-  assert.equal(R.expDe(s).pulls, 1); // o contador sobe no início do sorteio (mesmo comportamento do N490)
-  // Retry depois de reparar as garantias entrega o pull com o mesmo ticket.
-  delete s.idle.exp.garantias;
-  const r = R.invocar(s, rngMeio, Date.now());
-  assert.equal(r.ok, true);
-  assert.equal(R.expDe(s).tickets, 0);
-  assert.equal(s.idle.equipe.length, 2);
+  assert.equal(s.idle.equipe.length, 1);
 });
 
-test('N514: invocarMultiplo com garantias corrompida lança sem debitar nenhum ticket', () => {
+test('N316: invocação múltipla recupera garantia inválida e entrega cada prêmio cobrado', () => {
   const s = novo();
-  s.idle.exp = { tickets: 10, gratis: { ...semGratis }, garantias: 'x' };
-  assert.throws(() => R.invocarMultiplo(s, 10, rngMeio), TypeError);
-  assert.equal(R.expDe(s).tickets, 10);
-  assert.equal(s.idle.equipe.length, 1);
+  s.idle.exp = { tickets: 10, pulls: '5', gratis: { ...semGratis }, garantias: 'x' };
+  assert.equal(R.invocarMultiplo(s, 10, rngMeio).resultados.length, 10);
+  assert.equal(R.expDe(s).tickets, 0);
+  assert.equal(R.expDe(s).pulls, 15);
+  assert.equal(s.idle.equipe.length, 11);
 });
 
 test('N514: invocar normal debita depois do sorteio (controle)', () => {
