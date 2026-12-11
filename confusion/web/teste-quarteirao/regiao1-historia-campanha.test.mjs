@@ -34,3 +34,17 @@ test('as histórias exigem endereço de loopback, rota da Mini e duas flags, sem
   }
   assert.ok(!historiaMiniAtiva('url-inválida'));
 });
+
+test('revisão provisória: nove pré-cenas no roteiro e só o epílogo do chefe', async () => {
+  const { cenaProvisoriaC1, historiaProvisoriaC1Ativa } = await import('./regiao1-historia-mini-ui.js');
+  for (let numero = 2; numero <= 10; numero++) assert.equal(cenaProvisoriaC1(`mini:1-${numero}:pre`), true);
+  assert.equal(cenaProvisoriaC1('mini:1-10:epilogo'), true);
+  for (const id of ['mini:1-1:pre', 'mini:1-1:epilogo', 'mini:1-escondida:pre', 'extra:C1:pre', 'mini:2-1:pre', 'mini:1-9:epilogo']) {
+    assert.equal(cenaProvisoriaC1(id), false, id);
+  }
+  const path = '/psyworld/confusion/web/teste-quarteirao/regiao1.html';
+  const qs = '?testeLocal=1&historiaProvisoriaC1=1';
+  assert.equal(historiaProvisoriaC1Ativa('http://127.0.0.1:8000'+path+qs),true);
+  assert.equal(historiaProvisoriaC1Ativa('https://dioh-cpu.github.io'+path+qs),false);
+  assert.equal(historiaProvisoriaC1Ativa('http://localhost'+path+'?historiaProvisoriaC1=1'),false);
+});

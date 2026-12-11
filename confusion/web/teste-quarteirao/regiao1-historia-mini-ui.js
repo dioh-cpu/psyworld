@@ -28,7 +28,7 @@ const NOMES_FORMA_INICIAL = {
   solinho: 'Solinho', solarin: 'Solinho', helissio: 'Solinho',
 };
 const params = () => new URLSearchParams(globalThis.location?.search || '');
-export function historiaMiniAtiva(href = globalThis.location?.href) {
+function pilotoLocal(href, flag) {
   try {
     const u = new URL(href);
     const caminho = '/confusion/web/teste-quarteirao/regiao1.html';
@@ -36,8 +36,22 @@ export function historiaMiniAtiva(href = globalThis.location?.href) {
       ['127.0.0.1', 'localhost', '[::1]'].includes(u.hostname) &&
       [caminho, '/psyworld' + caminho].includes(u.pathname) &&
       u.searchParams.get('testeLocal') === '1' &&
-      u.searchParams.get('historiaMini') === '1';
+      u.searchParams.get(flag) === '1';
   } catch { return false; }
+}
+
+export function historiaMiniAtiva(href = globalThis.location?.href) {
+  return pilotoLocal(href, 'historiaMini');
+}
+
+export function historiaProvisoriaC1Ativa(href = globalThis.location?.href) {
+  return pilotoLocal(href, 'historiaProvisoriaC1');
+}
+
+// O roteiro provisório nunca intercepta 1-1, outras regiões ou rotas opcionais.
+const somenteProvisoria = () => historiaProvisoriaC1Ativa() && !historiaMiniAtiva();
+export function cenaProvisoriaC1(id) {
+  return typeof id === 'string' && /^mini:1-(?:[2-9]|10):pre$|^mini:1-10:epilogo$/.test(id);
 }
 
 export function capituloHistoriaAtivo(cap) {
@@ -48,7 +62,7 @@ export function capituloHistoriaAtivo(cap) {
 
 function cenaHabilitada(id) {
   const s = typeof id === 'string' && Object.hasOwn(D.scenes, id) ? D.scenes[id] : null;
-  return Boolean(s && capituloHistoriaAtivo(s.cap || 1));
+  return Boolean(s && (capituloHistoriaAtivo(s.cap || 1) || (somenteProvisoria() && cenaProvisoriaC1(id))));
 }
 
 // Dados do próprio jogo; não aceita fontes externas nem escreve no save.
@@ -179,6 +193,22 @@ dialog[data-historia-mini] [hidden] {display:none!important}
  dialog[data-historia-mini] .hm-portrait[data-ativo="false"] {display:none}
  dialog[data-historia-mini] .hm-top {gap:.38rem}
 }
+dialog[data-hm-provisoria] { overflow:hidden }
+dialog[data-hm-provisoria] .hm-shell { display:flex;flex-direction:column;max-height:calc(100dvh - 1.125rem) }
+dialog[data-hm-provisoria] .hm-top, dialog[data-hm-provisoria] .hm-buttons { flex:none }
+dialog[data-hm-provisoria] .hm-top > div { flex:1;min-width:0 }
+dialog[data-hm-provisoria] .hm-body { overflow:auto }
+dialog[data-hm-provisoria] .hm-caption { cursor:pointer; -webkit-tap-highlight-color:transparent }
+dialog[data-hm-provisoria] .hm-portrait { position:relative }
+dialog[data-hm-provisoria] .hm-portrait img { position:absolute;inset:0;object-fit:contain }
+dialog[data-hm-provisoria] [data-hm-pular] { font-weight:700 }
+dialog[data-hm-provisoria] .hm-sr {
+ position:absolute;inline-size:1px;block-size:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap
+}
+@media(max-height:420px) {
+ dialog[data-hm-provisoria] .hm-shell{padding:.5rem}
+ dialog[data-hm-provisoria] .hm-top, dialog[data-hm-provisoria] .hm-buttons{margin-block:.2rem}
+}
 @media(prefers-reduced-motion:reduce) {
  dialog[data-historia-mini],dialog[data-historia-mini] * {transition:none!important;animation:none!important}
 }
@@ -195,6 +225,7 @@ function garantirEstilo() {
 function fechar(ctx, { reporFoco = true } = {}) {
   if (aberto !== ctx) return;
   aberto = null;
+  ctx.pararRevelacao?.();
   if (ctx.dialog.open) ctx.dialog.close();
   ctx.dialog.remove();
   if (reporFoco) {
@@ -262,7 +293,7 @@ function montarCasca(ctx, titulo, sobrelinha, fecharLabel = 'Fechar') {
 }
 
 function retrato(speaker, ctx) {
-  if (speaker === 'Domador') return ctx.retratoDomador;
+  if (speaker === 'Domador') return ctx.retratoDomador || (ctx.provisoria ? arteDoCatalogo(D.portraits[speaker]) : null);
   if (speaker === ctx.inicial?.nome) return ctx.inicial.portrait;
   return arteDoCatalogo(D.portraits[speaker]);
 }
@@ -275,7 +306,18 @@ function miniRetrato(speaker, ativo, ctx) {
   const img = no('img');
   img.alt = '';
   img.decoding = 'async';
-  const placeholder = () => tile.replaceChildren(no('span', 'hm-portrait-fallback', speaker));
+  const placeholder = () => {
+    if (!ctx.provisoria) return tile.replaceChildren(no('span', 'hm-portrait-fallback', speaker));
+    const avatar = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    avatar.setAttribute('viewBox', '0 0 32 32');
+    avatar.setAttribute('width', '32');
+    avatar.setAttribute('height', '32');
+    const silhueta = document.createElementNS(avatar.namespaceURI, 'path');
+    silhueta.setAttribute('fill', 'currentColor');
+    silhueta.setAttribute('d', 'M16 5a6 6 0 1 1 0 12 6 6 0 0 1 0-12ZM5 28a11 9 0 0 1 22 0Z');
+    avatar.append(silhueta);
+    tile.replaceChildren(avatar);
+  };
   img.addEventListener('error', () => {
     if (fallback && img.src !== fallback) img.src = fallback;
     else placeholder();
@@ -340,6 +382,7 @@ function tentarIniciar(ctx, id, pulou) {
 
 function mostrarCena(ctx, id, modo) {
   const scene = D.scenes[id];
+  const provisoria = ctx.provisoria = somenteProvisoria() && cenaProvisoriaC1(id);
   ctx.cap = scene.cap || 1;
   const { data, options } = ctx;
   const inicial = modo === 'diario'
@@ -354,12 +397,14 @@ function mostrarCena(ctx, id, modo) {
     (modo === 'diario' ? 'Diário' : 'História em teste') +
     ` · ${scene.kind} ${scene.label}`,
     modo === 'batalha' ? 'Voltar' : 'Fechar');
+  if (provisoria) ctx.dialog.dataset.hmProvisoria = '1';
   const body = no('section', 'hm-body');
   const arts = no('div', 'hm-art');
   const caption = no('div', 'hm-caption');
   const leitura = no('div');
-  leitura.setAttribute('aria-live', 'polite');
-  leitura.setAttribute('aria-atomic', 'true');
+  const vozLeitor = provisoria ? no('p', 'hm-sr') : leitura;
+  vozLeitor.setAttribute('aria-live', 'polite');
+  vozLeitor.setAttribute('aria-atomic', 'true');
   const speaker = no('p', 'hm-speaker');
   const text = no('p', 'hm-text');
   const progress = no('span', 'hm-progress');
@@ -368,18 +413,36 @@ function mostrarCena(ctx, id, modo) {
   const progressLine = no('p', 'hm-overline');
   progressLine.append(progress);
   leitura.append(speaker, text, progressLine, cue);
+  if (provisoria) {
+    leitura.setAttribute('aria-hidden', 'true');
+    caption.append(vozLeitor);
+  }
   caption.append(leitura);
   body.append(arts, caption);
   shell.append(body);
   const botoes = no('footer', 'hm-buttons');
   if (modo === 'diario') botoes.append(botao('Diário', () => mostrarDiario(ctx)));
-  if (modo === 'batalha') {
-    const pular = botao('Pular', () => tentarIniciar(ctx, id, true));
+  if (modo === 'batalha' || (provisoria && modo === 'epilogo')) {
+    const pular = botao('Pular', () => {
+      if (modo === 'batalha') tentarIniciar(ctx, id, true);
+      else fechar(ctx);
+    });
     pular.dataset.hmPular = '1';
-    botoes.append(pular);
+    if (provisoria) shell.querySelector('.hm-top').append(pular);
+    else botoes.append(pular);
+  }
+  let quadro = 0;
+  let revelando = false;
+  ctx.pararRevelacao = () => { cancelAnimationFrame(quadro); revelando = false; };
+  function revelarTudo() {
+    ctx.pararRevelacao();
+    text.textContent = lines[i].text;
+    next.textContent = i < lines.length - 1 ? 'Avançar'
+      : modo === 'batalha' ? 'Iniciar batalha' : 'Concluir leitura';
   }
   const next = botao('Avançar', () => {
     if (aberto !== ctx) return;
+    if (revelando) { revelarTudo(); return; }
     if (i < lines.length - 1) {
       i++;
       desenhar();
@@ -390,10 +453,13 @@ function mostrarCena(ctx, id, modo) {
       fechar(ctx);
     }
   }, 'hm-next');
+  if (provisoria) {
+    caption.addEventListener('click', () => next.click());
+  }
   botoes.append(next);
   shell.append(botoes);
   function desenhar() {
-      const entry = lines[i];
+    const entry = lines[i];
     speaker.textContent = entry.speaker;
     text.textContent = entry.text;
     progress.textContent = `Fala ${i + 1} de ${lines.length}`;
@@ -403,6 +469,29 @@ function mostrarCena(ctx, id, modo) {
       lines.find((l) => l.speaker !== entry.speaker)?.speaker;
     arts.replaceChildren(miniRetrato(entry.speaker, true, ctx));
     if (outro) arts.append(miniRetrato(outro, false, ctx));
+    if (provisoria) {
+      vozLeitor.textContent = `${entry.speaker}: ${entry.text} ${progress.textContent}.`;
+      if (globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+        revelarTudo();
+        return;
+      }
+      const letras = typeof Intl.Segmenter === 'function'
+        ? Array.from(new Intl.Segmenter('pt-BR', { granularity: 'grapheme' }).segment(entry.text), x => x.segment)
+        : Array.from(entry.text);
+      text.textContent = letras[0] || '';
+      revelando = true;
+      const inicio = performance.now();
+      next.textContent = 'Completar fala';
+      const passo = (tempo) => {
+        if (!revelando || aberto !== ctx) return;
+        const quantidade = 1 + Math.floor((tempo - inicio) / 26);
+        if (quantidade >= letras.length) return revelarTudo();
+        text.textContent = letras.slice(0, Math.max(1, quantidade)).join('');
+        quadro = requestAnimationFrame(passo);
+      };
+      quadro = requestAnimationFrame(passo);
+      return;
+    }
     if (i === lines.length - 1) {
       const texto = modo === 'batalha' ? 'Iniciar batalha' : 'Concluir leitura';
       next.textContent = texto;
