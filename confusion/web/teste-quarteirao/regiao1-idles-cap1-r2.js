@@ -1,30 +1,43 @@
-// Cinco clipes F1 confirmados no catálogo, apenas para a arena do Capítulo 1.
+// Idles F1 por contexto: cinco para a Mini C1 e cinco para a Arena de Teste.
 // Não derive URLs do nome da espécie: isso procuraria clipes de formas não entregues.
 const SITE = 'https://dioh-cpu.github.io';
 const PAGINA = '/psyworld/confusion/web/teste-quarteirao/regiao1.html';
 const ORIGEM = 'https://confusion-waves-lab-assets.pages.dev';
+const PAGINA_ARENA = '/psyworld/confusion/web/teste-quarteirao/arena-teste.html';
+const ORIGEM_ARENA = 'https://confusion-waves-salinho-lab.pages.dev';
+const IDS_ARENA = Object.freeze({
+  Salinho:'salinho', Tatuveludo:'tatuveludo', Olarinho:'olarinho', Pexinho:'pexinho', Peninha:'peninha',
+});
+const caminhoArena = id => `/arena/${id}-f1-idle.webm`;
+const CAMINHOS_ARENA = new Set(Object.values(IDS_ARENA).map(caminhoArena));
+export const temIdleArenaF1 = (especie, forma) => forma === 1 && Object.hasOwn(IDS_ARENA, especie);
 
-// União de 192 quadros por clipe, folga de 4px. Formato x0,y0,x1,y1 em 640×360.
+// União dos quadros com folga. Formato x0,y0,x1,y1[,largura,altura]; padrão 640×360.
 const CAIXAS = Object.freeze({
   cindrapo:[70,6,547,353], coralico:[49,79,472,302], barropardo:[136,29,459,345],
   brasastim:[134,38,508,287], fendaz:[72,6,589,354],
+  salinho:[161,14,615,388,768,432], tatuveludo:[181,30,600,404,768,432],
+  olarinho:[160,148,612,391,768,432], pexinho:[122,64,629,387,768,432],
+  peninha:[93,24,608,398,768,432],
 });
-const caixa = ([x0,y0,x1,y1]) => ({
-  inset: `inset(${100*y0/360}% ${100*(640-x1)/640}% ${100*(360-y1)/360}% ${100*x0/640}%)`,
+const caixa = ([x0,y0,x1,y1,w=640,h=360]) => ({
+  inset: `inset(${100*y0/h}% ${100*(w-x1)/w}% ${100*(h-y1)/h}% ${100*x0/w}%)`,
   proporcao: (x1-x0)/(y1-y0),
 });
 const CLIPES_CAP1 = Object.freeze(Object.fromEntries(Object.entries({
-  Cindrinha:'cindrapo', Coralito:'coralico', Barrinho:'barropardo', Brasito:'brasastim', Fendita:'fendaz',
+  Cindrinha:'cindrapo', Coralito:'coralico', Barrinho:'barropardo', Brasito:'brasastim', Fendita:'fendaz', ...IDS_ARENA,
 }).map(([especie, id]) => [especie, {
-  direita: `${ORIGEM}/assets/confusion/animacoes/capitulo-1/${id}-f1-idle.webm`,
+  direita: Object.hasOwn(IDS_ARENA, especie) ? ORIGEM_ARENA + caminhoArena(id) : `${ORIGEM}/assets/confusion/animacoes/capitulo-1/${id}-f1-idle.webm`,
   espelhoAprovado: true, caixa: { direita: caixa(CAIXAS[id]) },
 }])));
 
-function urlAprovada(valor) {
+function urlAprovada(valor, paraArena) {
   if (typeof valor !== 'string') return null;
   let url;
   try { url = new URL(valor); } catch { return null; }
-  return url.origin === ORIGEM && !url.username && !url.password && !url.hash && !url.search
+  if (url.username || url.password || url.hash || url.search) return null;
+  if (paraArena) return url.origin === ORIGEM_ARENA && CAMINHOS_ARENA.has(url.pathname) ? url.href : null;
+  return url.origin === ORIGEM
     && /^\/assets\/confusion\/animacoes\/capitulo-1\/(?:cindrapo|coralico|barropardo|brasastim|fendaz)-f1-idle\.webm$/.test(url.pathname)
     ? url.href : null;
 }
@@ -33,14 +46,17 @@ export function idleCap1R2({ especie, forma, lado, miniCap1, brilhante = false }
   loc = globalThis.location, reduzirMovimento = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches,
   clipes = CLIPES_CAP1,
 } = {}) {
-  if (loc?.origin !== SITE || loc.pathname !== PAGINA || miniCap1 !== true ||
+  // Os cinco idles novos ficam só na Arena de Teste. A Mini mantém as cinco rotas existentes.
+  const paraArena = Object.hasOwn(IDS_ARENA, especie);
+  const pagina = paraArena ? PAGINA_ARENA : PAGINA;
+  if (loc?.origin !== SITE || loc.pathname !== pagina || miniCap1 !== true ||
       forma !== 1 || brilhante || reduzirMovimento || !['a', 'i'].includes(lado) || !Object.hasOwn(clipes, especie)) return null;
   const clip = clipes[especie];
   const alvo = lado === 'a' ? 'direita' : 'esquerda';
   const outro = alvo === 'direita' ? 'esquerda' : 'direita';
-  const nativo = urlAprovada(clip[alvo]);
+  const nativo = urlAprovada(clip[alvo], paraArena);
   if (nativo) return { url: nativo, espelhar: false, caixa: clip.caixa?.[alvo] };
-  const simetrico = clip.espelhoAprovado === true && urlAprovada(clip[outro]);
+  const simetrico = clip.espelhoAprovado === true && urlAprovada(clip[outro], paraArena);
   return simetrico ? { url: simetrico, espelhar: true, caixa: clip.caixa?.[outro] } : null;
 }
 

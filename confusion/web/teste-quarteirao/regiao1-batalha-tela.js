@@ -221,6 +221,9 @@ const CSS = `
 @keyframes tb-entra { from { opacity: 0; transform: translateX(var(--deslocamento-entrada, 70px)); } to { opacity: 1; transform: translateX(0); } }
 .arena .un-hud { position: relative; order: 1; display: flex; flex-direction: column; align-items: center; gap: 1px; width: 68%; min-width: 74px; margin-bottom: 2px; pointer-events: none; z-index: 3; }
 .arena .un-nome { display: block; max-width: 100%; box-sizing: border-box; padding: 1px 5px; border: 1px solid #67a4d3; border-radius: 5px; background: #10192bf5; color: #eff9ff; font: 800 clamp(9px, 1.95dvh, 13px)/1.25 system-ui, sans-serif; text-align: center; overflow-wrap: anywhere; text-shadow: 0 1px 2px #000; }
+.arena[data-arena-de-teste] .un[data-especie="Nebulimperatriz"] .un-nome { inline-size: max-content; max-inline-size: none; white-space: nowrap; overflow-wrap: normal; }
+.arena[data-arena-de-teste] .un[data-especie="Nebulimperatriz"] .un-fig { scale: var(--escala-nebula-teste, 1); transform-origin: 50% 100%; pointer-events: none; }
+.arena[data-arena-de-teste] .un[data-especie="Nebulimperatriz"] .un-hud { translate: 0 calc((1 - var(--escala-nebula-teste, 1) * var(--zoom-sprite, 1)) * var(--largura-sprite) / var(--proporcao-sprite, 1)); }
 .arena .un.i .un-nome { border-color: #fb91a8; background: #2b1225f5; color: #fff4f7; }
 .arena .un-boss-capitulo { display: block; padding: 1px 7px; border: 1px solid #f8c476; border-radius: 5px; background: #35101aed; color: #ffe2ac; font: 900 clamp(9px, 2.6dvh, 12px)/1.15 system-ui, sans-serif; letter-spacing: .08em; text-align: center; white-space: nowrap; }
 .arena .un-lin { display: flex; align-items: center; gap: 3px; width: 100%; } .arena .un-nv { flex: 0 0 auto; min-width: 22px; padding: 1px 3px; text-align: center; font-weight: 800; font-size: 11px; background: rgba(20,12,30,.85); border: 1px solid #c8b08a; border-radius: 4px; }
@@ -711,6 +714,11 @@ export function criarArena(host, { artes = {}, miniCap1 = false } = {}) {
       el.dataset.vaga = String(vaga); // preserva vagas vazias e a posição dos reforços
     }
     el.style.setProperty('--escala-evolucao', ESCALA_EVOLUCAO[(sprite.forma || 1) - 1]);
+    if (host.hasAttribute('data-arena-de-teste') && u.especie === 'Nebulimperatriz') {
+      // F5 só nesta prévia: cerca de 8% acima da referência F3, sem redimensionar o botão-alvo.
+      const escalaAtual = ESCALA_EVOLUCAO[(sprite.forma || 1) - 1] ?? 1;
+      el.style.setProperty('--escala-nebula-teste', (ESCALA_EVOLUCAO[2] * 1.08) / escalaAtual);
+    }
     if (sprite.escalaAltura !== 1) el.style.setProperty('--escala-altura-sprite', sprite.escalaAltura);
     if (sprite.zoom !== 1) el.style.setProperty('--zoom-sprite', sprite.zoom); // o HUD sobe junto com a arte ampliada (não cobre o rosto)
     const imgStyle = sprite.escalaX === 1 && sprite.zoom === 1 ? '' : `style="transform:scale(${sprite.escalaX * sprite.zoom}, ${sprite.zoom});transform-origin:50% 100%"`;
@@ -1332,6 +1340,7 @@ export function criarTelaBatalha({ getSaveAtivo, aoReceberXpFuga } = {}) {
     arena.fim(`<b>${b.fim === 'vitoria' ? '🏆 Vitória!' : '💀 Derrota'}</b><button class="btn-pri" data-continuar="1">Continuar</button>`);
   }
   function abrir(c) {
+    el.toggleAttribute('data-arena-de-teste', c.arenaDeTeste === true);
     el.toggleAttribute('data-previa-hud-mini-302', Boolean(c.previaHudMini302));
     nivelDomadorJogador = c.campanhaMini && c.save ? progressoDoDomador(c.save).nivel : null;
     cfg = c; auto = c.auto !== false; minimizada = Boolean(c.iniciarMinimizada); fechado = false; emFundoAntes = false; avisadoFim = false; restauracaoHuntPendente = false; if (c.semente != null) rng = criarRng(c.semente); el.style.display = minimizada ? 'none' : 'block'; desenharInd(); arena = criarArena(el, { artes: c.artes, miniCap1: c.campanhaMini === true && c.regiao === 1 });

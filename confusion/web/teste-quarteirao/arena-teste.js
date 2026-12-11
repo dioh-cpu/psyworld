@@ -1,4 +1,5 @@
 import { criarTelaBatalha } from './regiao1-batalha-tela.js';
+import { temIdleArenaF1 } from './regiao1-idles-cap1-r2.js';
 import { entradasCodex, entradasCodexComEvolucoes } from './regiao1-codex-ui.js';
 import { resolverAnimacaoArena } from './regiao1-poses.js';
 import { formaEfetiva } from './regiao1-progressao.js';
@@ -21,6 +22,7 @@ const catalogo = [...novidades, ...entradasCodexComEvolucoes(canonico).flatMap((
 )].map((e, i) => ({ ...e, chave: String(i), forma: e.formaOrigem ?? formaEfetiva(e.nomeCanonico || e.nome) }));
 const q = (s) => document.querySelector(s);
 const busca = q('#busca'), select = q('#onirico'), sprite = q('#sprite'), iniciar = q('#iniciar'), estado = q('#estado');
+const opcaoBrilhante = q('#opcao-brilhante'), brilho = q('#brilhante');
 const tela = criarTelaBatalha();
 const menu = q('main');
 function voltarAoSeletor() {
@@ -38,9 +40,12 @@ document.addEventListener('keydown', (ev) => {
 const norm = (s) => s.toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu, '').trim();
 const elemento = (e) => NOME_ELEMENTO[e.elemento] || 'Normal';
 const atual = () => select.value === '' ? null : catalogo[Number(select.value)];
+const permiteBrilhante = (e) => (e?.nomeCanonico || e?.nome) === 'Nebulimperatriz';
 const marcar = () => {
   const e = atual();
   iniciar.disabled = !e;
+  opcaoBrilhante.hidden = !permiteBrilhante(e);
+  brilho.disabled = !permiteBrilhante(e);
   q('#nome').textContent = e ? `${e.nome} · F${e.forma}` : '';
   q('#nota').textContent = e ? (e.prototipo ? 'Arte nova · atributos e golpes provisórios' :
     e.arte ? elemento(e) : `${elemento(e)} · Sem sprite oficial; teste apenas o combate.`) : '';
@@ -67,16 +72,20 @@ iniciar.addEventListener('click', () => {
   if (!e || tela.ativa()) return;
   marcha = false;
   troca = false;
-  const especie = e.nomeCanonico || e.nome;
+  // O Códex pode usar o nome da linhagem. Mantenha o alias F1 do clipe aprovado.
+  const usaIdleArena = temIdleArenaF1(e.nome, e.forma);
+  const especie = usaIdleArena ? e.nome : (e.nomeCanonico || e.nome);
   const temMarcha = Boolean(resolverAnimacaoArena(especie, 'andar', 'direita', e.forma));
   estado.textContent = '';
   const nv = Math.min(200, Math.max(1, Math.trunc(Number(q('#nivel').value) || 22)));
   q('#nivel').value = nv;
-  const inimigos = [['Xistolim', 8, 'terra'], ['Tatuveludo', 9, 'terra'], ['Brasinha', 9, 'fogo'], ['Gotalume', 10, 'agua']];
+  const inimigoTerra = especie === 'Tatuveludo' ? 'Olarinho' : 'Tatuveludo';
+  const inimigos = [['Xistolim', 8, 'terra'], [inimigoTerra, 9, 'terra'], ['Brasinha', 9, 'fogo'], ['Gotalume', 10, 'agua']];
   tela.abrir({
     titulo: 'Arena de Teste · 1×4', sub: e.nome + (e.prototipo ? ' · Kit provisório' : ''),
-    aliados: [{ especie, nivel: nv, formaFase: e.forma, arte: e.arte || undefined }],
-    inimigos, campanhaMini: true, previaHudMini302: true, arenaDeTeste: true, auto: false, semente: 421, semShiny: true,
+    aliados: [{ especie, nivel: nv, formaFase: e.forma, arte: e.arte || undefined,
+      ...(permiteBrilhante(e) && brilho.checked ? { brilhante: true } : {}) }],
+    inimigos, regiao: usaIdleArena ? 1 : undefined, campanhaMini: true, previaHudMini302: true, arenaDeTeste: true, auto: false, semente: 421, semShiny: true,
     resultadoDireto: true, autoContinuar: () => true,
     arena: 'assets/confusion/interface/estrategia/reinos/01/arena-chefe.webp',
     extraTopo: () => `<button type="button" data-ver-marcha="1" aria-pressed="${marcha}" ${temMarcha ? '' : 'disabled'}>${temMarcha ? (marcha ? 'Ver Idle' : 'Ver caminhada') : 'Sem caminhada'}</button><button type="button" data-trocar-onirico="1">Selecionar outros Oníricos</button>`,
@@ -100,5 +109,7 @@ iniciar.addEventListener('click', () => {
   menu.inert = true;
   q('[data-trocar-onirico]')?.focus({ preventScroll: true });
 });
-busca.value = new URLSearchParams(location.search).get('onirico') || '';
+const parametros = new URLSearchParams(location.search);
+busca.value = parametros.get('onirico') || '';
+brilho.checked = parametros.getAll('shiny').join(',') === '1';
 filtrar();
