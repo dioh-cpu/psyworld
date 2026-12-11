@@ -151,3 +151,47 @@ test('Incubar todos não choca ovo instantâneo quando é o único disponível',
   assert.equal(ovos.length, 1);
   assert.equal(estadoIncubadora(s).livres, 4);
 });
+
+test('volta após alguns vencimentos: lotação, eclosões agrupadas e histórico cronológico', async () => {
+  const { serializarEstado, desserializarEstado } = await import('./regiao1-estado.js');
+  const s = novo();
+  const inicio = 10_000;
+  const agora = inicio + 23 * MIN;
+  s.idle.mochila.ovos = [
+    { especie: 'Brasinha', tier: 1 },
+    { especie: 'Sementil', tier: 2 },
+    { especie: 'Gotalume', tier: 3 },
+    { especie: 'Cervomusgo', tier: 4 },
+    { especie: 'Vaelirion', tier: 5, origem: 'banner-permanente' },
+    { especie: 'Ignaraz', tier: 5 },
+  ];
+  assert.deepEqual(incubarOvosComuns(s,inicio),{ok:true,quantidade:4});
+  assert.equal(estadoIncubadora(s,inicio).livres,0);
+  assert.match(incubarOvo(s,1,inicio,()=>.9).motivo,/ocupadas/);
+  // Ao voltar ao jogo, a ação instantânea pode ocorrer antes da rodada do temporizador.
+  assert.equal(incubarOvo(s,0,agora,()=>.9).naHora,true);
+  assert.equal(estadoIncubadora(s,agora).livres,0);
+  const eclodidos=chocarProntos(s,agora,()=>.9);
+  assert.deepEqual(eclodidos.map(x=>x.onirico.especie),['Brasinha','Sementil','Gotalume']);
+  assert.equal(new Set(eclodidos.map(x=>x.onirico.uid)).size,3);
+  assert.equal(estadoIncubadora(s,agora).livres,3);
+  const r=desserializarEstado(serializarEstado(s));
+  const e=estadoIncubadora(r,agora);
+  assert.deepEqual(e.historico.map(x=>[x.especie,x.quando]),[
+    ['Vaelirion',agora],['Gotalume',inicio+20*MIN],['Sementil',inicio+10*MIN],['Brasinha',inicio+5*MIN],
+  ]);
+  assert.deepEqual(e.chocando.map(x=>x.ovo.especie),['Cervomusgo']);
+  assert.deepEqual(r.idle.mochila.ovos.map(x=>x.especie),['Ignaraz']);
+  assert.deepEqual(chocarProntos(r,agora,()=>.9),[]);
+  assert.equal(chocarProntos(r,inicio+25*MIN,()=>.9)[0].onirico.especie,'Cervomusgo');
+  assert.equal(estadoIncubadora(r,inicio+25*MIN).livres,4);
+});
+
+test('a lista de um save antigo aparece ordenada sem gravar alterações no histórico', () => {
+  const s = novo();
+  const maisAntigo = { especie: 'Brasinha', quando: 10 };
+  const maisNovo = { especie: 'Sementil', quando: 20 };
+  s.idle.incubadora = { historico: [maisAntigo, maisNovo] };
+  assert.deepEqual(estadoIncubadora(s).historico, [maisNovo, maisAntigo]);
+  assert.deepEqual(s.idle.incubadora.historico, [maisAntigo, maisNovo]);
+});

@@ -23,6 +23,11 @@ export const INCUBADORA_CFG = Object.freeze({
 const MIN = 60_000;
 export const LIMITE_HISTORICO_INCUBADORA = 100;
 
+function ordenarHistorico(historico) {
+  return historico.sort((a, b) => (Number(b?.quando) || 0) - (Number(a?.quando) || 0))
+    .slice(0, LIMITE_HISTORICO_INCUBADORA);
+}
+
 function registrarNascimento(inc, resultado, quando) {
   const on = resultado?.onirico;
   if (!resultado?.ok || !on?.especie) return resultado;
@@ -30,7 +35,7 @@ function registrarNascimento(inc, resultado, quando) {
     especie: on.especie, tier: tierDe(on), nivel: on.nivel || 1, quando,
     brilhante: on.brilhante === true || on.shiny === true,
   };
-  inc.historico = [registro, ...(Array.isArray(inc.historico) ? inc.historico : [])].slice(0, LIMITE_HISTORICO_INCUBADORA);
+  inc.historico = ordenarHistorico([registro, ...(Array.isArray(inc.historico) ? inc.historico : [])]);
   return resultado;
 }
 export { tierDoOvo };
@@ -63,7 +68,7 @@ export function estadoIncubadora(save, agoraMs = Date.now(), cfg = INCUBADORA_CF
   return {
     vagas,
     livres: Math.max(0, vagas - inc.chocando.length),
-    historico: Array.isArray(inc.historico) ? inc.historico : [],
+    historico: ordenarHistorico(Array.isArray(inc.historico) ? [...inc.historico] : []),
     custoProximaVaga: proximo,
     custoProximaVagaMateriais: proximoMat,
     chocando: inc.chocando.map((x) => ({ ...x, restanteMs: Math.max(0, x.fim - agoraMs), pronto: agoraMs >= x.fim })),
