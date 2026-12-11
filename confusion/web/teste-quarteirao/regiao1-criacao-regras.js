@@ -91,14 +91,14 @@ export function uidsProtegidosCopiaT6(save) {
   return motivos;
 }
 
-export function preverSubirEstrela(equipe, idxPrincipal, idxsCopias = null, cfg = ESTRELAS_CFG, bloqueadas = new Map(), saldoFragmentosT6 = 0) {
+export function preverSubirEstrela(equipe, idxPrincipal, idxsCopias = null, cfg = ESTRELAS_CFG, bloqueadas = new Map(), saldoFragmentosT6 = 0, totalOvos = 0) {
   const principal = equipe?.[idxPrincipal];
   if (!principal) return { ok: false, motivo: 'Onírico principal não encontrado.' };
   const de = estrelasDaUnidade(principal, cfg);
   if (de >= cfg.max) return { ok: false, motivo: 'Estrelas já estão no máximo.' };
   const t6 = tierDe(principal) === 6;
   if (t6 && de >= T6_INICIO_FRAGMENTOS) {
-    const custoT6 = custoEvoluirEstrelaT6(de);
+    const custoT6 = custoEvoluirEstrelaT6(de, undefined, principal);
     if (!custoT6) return { ok: false, motivo: 'Estrelas já estão no máximo.' };
     const saldo = Math.max(0, Math.floor(Number(saldoFragmentosT6) || 0));
     const fragmentosT6 = custoT6.fragmentos;
@@ -118,6 +118,7 @@ export function preverSubirEstrela(equipe, idxPrincipal, idxsCopias = null, cfg 
     if (bloqueadas instanceof Set) return bloqueadas.has(u.uid) ? 'A cópia está na formação ativa ou tem equipamento.' : null;
     return null;
   };
+  const totalCopias = Math.max(0, custo - totalOvos);
   const candidatas = [];
   const uidsVistos = new Set(principal.uid ? [principal.uid] : []);
   for (let i = 0; i < equipe.length; i++) {
@@ -135,7 +136,7 @@ export function preverSubirEstrela(equipe, idxPrincipal, idxsCopias = null, cfg 
   }
   const livres = candidatas.filter((c) => !c.bloqueio);
   let escolhidas = [];
-  if (custo > 0) {
+  if (totalCopias > 0) {
     if (Array.isArray(idxsCopias)) {
       const vistos = new Set();
       for (const i of idxsCopias) {
@@ -146,14 +147,14 @@ export function preverSubirEstrela(equipe, idxPrincipal, idxsCopias = null, cfg 
         vistos.add(i);
         escolhidas.push(cand);
       }
-      if (escolhidas.length !== custo) return { ok: false, motivo: `Selecione exatamente ${custo} cópia(s) de ${principal.especie}.` };
+      if (escolhidas.length !== totalCopias) return { ok: false, motivo: `Selecione exatamente ${totalCopias} cópia(s) de ${principal.especie}.` };
     } else {
       // Prefere a forma menos evoluída; os demais critérios desempatarão dentro da mesma forma.
       livres.sort((a, b) => a.formaFase - b.formaFase || a.nivel - b.nivel || a.estrelas - b.estrelas || a.tier - b.tier || a.idx - b.idx);
-      if (livres.length < custo) {
-        return { ok: false, motivo: `Faltam cópias de ${principal.especie}${t6 ? ' T6 livres' : ''}: precisa de ${custo}, tem ${livres.length}.`, custo, disponiveis: livres.length };
+      if (livres.length < totalCopias) {
+        return { ok: false, motivo: `Faltam cópias de ${principal.especie}${t6 ? ' T6 livres' : ''}: precisa de ${totalCopias}, tem ${livres.length}.`, custo, disponiveis: livres.length };
       }
-      escolhidas = livres.slice(0, custo);
+      escolhidas = livres.slice(0, totalCopias);
     }
   }
   return { ok: true, de, para: de + 1, custo, copias: escolhidas, disponiveis: livres.length };
@@ -173,6 +174,11 @@ export function subirEstrela(save, idxPrincipal, idxsCopias = null, cfg = ESTREL
   }
   const prev = preverSubirEstrela(equipe, idxPrincipal, idxsCopias, cfg, uidsProtegidosCopiaT6(save));
   if (!prev.ok) return prev;
+  return liquidarSubidaEstrela(save, idxPrincipal, prev);
+}
+
+function liquidarSubidaEstrela(save, idxPrincipal, prev) {
+  const equipe = save.idle.equipe;
   const principal = normalizarUnidade(equipe[idxPrincipal]);
   const remover = prev.copias.map((c) => c.idx).sort((a, b) => b - a);
   const consumidos = new Set(prev.copias.map((c) => c.uid).filter(Boolean));
@@ -187,6 +193,68 @@ export function subirEstrela(save, idxPrincipal, idxsCopias = null, cfg = ESTREL
   for (const uid of consumidos) if (armas?.equipadas?.[uid]) delete armas.equipadas[uid];
   principal.estrelas = prev.para;
   return { ok: true, unidade: principal, de: prev.de, para: prev.para, consumidas: prev.copias };
+}
+
+// Só ovos de espécie resolvida presentes na Mochila, nunca da fila.
+function ovoEquivaleCopia(ovo, alvo) {
+  if (!ovo || typeof ovo !== 'object' || Array.isArray(ovo) ||
+      !Object.hasOwn(ESPECIES, ovo.especie) ||
+      ehShiny(ovo) || /shiny|brilhante/i.test(String(ovo.origem || '')) ||
+      Array.isArray(ovo.elenco) || ovo.tipo === 'ovoT5' || ovo.temporada) return false;
+  if (ovo.especie !== alvo.especie) {
+    const familia = linhaDaEspecie(alvo.especie);
+    if (!familia || tierDe(alvo) === 6 || linhaDaEspecie(ovo.especie) !== familia) return false;
+  }
+  const tier = Number(ovo.tier);
+  const informado = ovo.tier !== undefined && ovo.tier !== null;
+  // A origem canônica da Nebulimperatriz resolve também o ovo normal antigo sem tier explícito.
+  if (!informado && !ehOvoImperatrizSemanal(ovo)) return false;
+  if (informado && (!Number.isInteger(tier) || tier < 1 || tier > 6 || tier !== tierDoOvo(ovo))) return false;
+  return tierDoOvo(ovo) === tierDe(alvo);
+}
+
+export function planejarSubirEstrelaComOvos(save, idxPrincipal, cfg = ESTRELAS_CFG) {
+  const equipe = save?.idle?.equipe;
+  const principal = equipe?.[idxPrincipal];
+  const ovos = save?.idle?.mochila?.ovos;
+  const falha = motivo => ({ ok: false, motivo });
+  if (!principal || !Array.isArray(ovos)) return falha('Nenhum ovo compatível na Mochila.');
+  const bloqueadas = uidsProtegidosCopiaT6(save);
+  const previo = preverSubirEstrela(equipe, idxPrincipal, null, cfg, bloqueadas);
+  if (!Number.isInteger(previo.custo) || previo.custo <= 0) return falha('Esta estrela não usa cópias.');
+  const incubando = save.idle.incubadora?.chocando;
+  const emFila = new Set(Array.isArray(incubando) ? incubando.map(x => x?.ovo) : []);
+  const escolhidos = [];
+  for (const ovo of ovos) {
+    if (!emFila.has(ovo) && ovoEquivaleCopia(ovo, principal) && ovos.indexOf(ovo) === ovos.lastIndexOf(ovo)) {
+      escolhidos.push(ovo);
+      if (escolhidos.length === previo.custo) break;
+    }
+  }
+  if (!escolhidos.length) return falha('Nenhum ovo compatível na Mochila.');
+  const prev = preverSubirEstrela(equipe, idxPrincipal, null, cfg, bloqueadas, 0, escolhidos.length);
+  if (!prev.ok) return prev;
+  return { ...prev, principal, ovos: escolhidos, referenciasCopias: prev.copias.map(c => equipe[c.idx]) };
+}
+
+export function subirEstrelaComOvos(save, plano, cfg = ESTRELAS_CFG) {
+  const equipe = save?.idle?.equipe, ovos = save?.idle?.mochila?.ovos;
+  if (!Array.isArray(equipe) || !Array.isArray(ovos) || !plano?.ok ||
+      !Array.isArray(plano.ovos) || !Array.isArray(plano.referenciasCopias)) {
+    return { ok: false, motivo: 'Confirmação de ovos inválida.' };
+  }
+  const idxPrincipal = equipe.indexOf(plano.principal);
+  const atual = planejarSubirEstrelaComOvos(save, idxPrincipal, cfg);
+  const mesmasReferencias = (a, b) => a.length === b.length && a.every((x,i) => x === b[i]);
+  if (idxPrincipal < 0 || !atual.ok || atual.de !== plano.de || atual.custo !== plano.custo ||
+      !mesmasReferencias(atual.ovos, plano.ovos) || !mesmasReferencias(atual.referenciasCopias, plano.referenciasCopias) ||
+      Object.isFrozen(atual.principal) || Object.isSealed(ovos) || (atual.copias.length > 0 && Object.isSealed(equipe))) {
+    return { ok: false, motivo: 'Os materiais mudaram. Abra a confirmação novamente.' };
+  }
+  const indicesOvos = atual.ovos.map(ovo => ovos.indexOf(ovo)).sort((a,b) => b-a);
+  const resultado = liquidarSubidaEstrela(save, idxPrincipal, atual);
+  for (const idx of indicesOvos) ovos.splice(idx, 1);
+  return { ...resultado, ovosConsumidos: indicesOvos.length };
 }
 
 // Endpoint legado: tier pertence ao Onírico desde a obtenção e não é
@@ -266,7 +334,7 @@ export function tentarReproduzir(save, idxA, idxB, rng = Math.random, agoraMs = 
 
 // ---- Evolução por Fragmentos de Sonho elementais (#59), Iniciais (T4→T4→T5) e Ficha unificada (#57 + #58 + #59) ----
 import { dinossauroDoPasse } from './regiao1-dinossauros-dados.js';
-import { LINHAS, linhaDaEspecie, ELEMENTO_DA_ESPECIE, ARTE_DA_ESPECIE } from '../species.js';
+import { LINHAS, linhaDaEspecie, ELEMENTO_DA_ESPECIE, ARTE_DA_ESPECIE, ESPECIES } from '../species.js';
 import { REINOS } from '../reinos.js';
 import { bonusAtributosDomadorMini, criarUnidade } from './regiao1-estrategia-regras.js';
 import { EFEITOS } from './regiao1-batalha-habilidades.js';
@@ -455,3 +523,5 @@ export function fichaOnirico(u, save = null, { baseClasseMini = true } = {}) {
 }
 
 
+
+import { ehOvoImperatrizSemanal, tierDoOvo } from './regiao1-ovos-regras.js';

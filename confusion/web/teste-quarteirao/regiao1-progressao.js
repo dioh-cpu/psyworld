@@ -1,3 +1,5 @@
+import { ehShiny } from './regiao1-mutacao-regras.js';
+
 // Progressão sem teto (Domador e Oníricos). Até o nível 20 a curva é idêntica à do núcleo (saves antigos no mesmo nível).
 // A partir do nível 21 cresce de forma quadrática (+8*(n-20)^2) para evitar saltos rápidos (50 níveis em 10 min) e manter 150+ lento.
 export const xpPara = (n) => {
@@ -355,19 +357,21 @@ export function bonusCombateIndividuo(m, cfgEstrelas = ESTRELAS_CFG, cfgTier = T
   };
 }
 
-export function custoEvoluirEstrela(estrelasAtuais = 1, cfg = ESTRELAS_CFG) {
+export function custoEvoluirEstrela(estrelasAtuais = 1, cfg = ESTRELAS_CFG, unidade = null) {
   const atual = clampInt(estrelasAtuais, cfg.min, cfg.max);
   if (atual >= cfg.max) return null;
   const prox = atual + 1, faixa = faixaEstrela(prox);
   const c = cfg.custosPorFaixa?.[faixa.id] || { fragmentos: 1, gold: 0 };
-  return { de: atual, para: prox, faixa, fragmentos: c.fragmentos || 0, gold: c.gold || 0 };
+  const base = c.fragmentos || 0;
+  const fragmentos = ehShiny(unidade) ? Math.ceil(base * 1.5) : base;
+  return { de: atual, para: prox, faixa, fragmentos, gold: c.gold || 0 };
 }
 
 export const T6_INICIO_FRAGMENTOS = 5;
 
-export function custoEvoluirEstrelaT6(estrelasAtuais, cfg = ESTRELAS_CFG) {
+export function custoEvoluirEstrelaT6(estrelasAtuais, cfg = ESTRELAS_CFG, unidade = null) {
   if (estrelasAtuais < T6_INICIO_FRAGMENTOS) return null;
-  const custo = custoEvoluirEstrela(estrelasAtuais, cfg);
+  const custo = custoEvoluirEstrela(estrelasAtuais, cfg, unidade);
   return custo ? { ...custo, gold: 0 } : null;
 }
 
@@ -387,7 +391,7 @@ export function evoluirEstrela(save, idx, cfg = ESTRELAS_CFG) {
   if (tier === 6 && estrelas < T6_INICIO_FRAGMENTOS) {
     return { ok: false, motivo: 'Até 5★, use uma cópia T6 livre da mesma espécie na Ficha.' };
   }
-  const custo = tier === 6 ? custoEvoluirEstrelaT6(estrelas, cfg) : custoEvoluirEstrela(estrelas, cfg);
+  const custo = tier === 6 ? custoEvoluirEstrelaT6(estrelas, cfg, m) : custoEvoluirEstrela(estrelas, cfg, m);
   if (!custo) return { ok: false, motivo: 'Estrelas no máximo (30★).' };
   const frags = fragmentosMiticosDe(save), gold = save.recompensas?.gold || 0;
   if (frags[tier] < custo.fragmentos) return { ok: false, motivo: `Faltam Fragmentos Míticos T${tier} (${frags[tier]}/${custo.fragmentos}).` };

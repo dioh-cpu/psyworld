@@ -41,7 +41,7 @@ import { hwDe, bonusDoMembro, usarPocao, halloweenCapitulo8Concluido } from './r
 import { tierDe, estrelasDe, faixaEstrela, bonusTier, bonusEstrelas, infoClasse, progressoDoDomador, POCOES, xpEfetivoPocaoOnirico, rotuloXpPocaoOnirico, xpPara, xpTotal, formaEfetiva } from './regiao1-progressao.js';
 import { medirSilhuetaDaArte, POSICOES, spriteNoCampo, arteDaFormaAliado } from './regiao1-batalha-tela.js';
 import { ganharXpPasse } from './regiao1-passe-regras.js';
-import { fichaOnirico, evoluirFormaOnirico, tierDaUnidade, estrelasDaUnidade, raridadeRotulo, molduraDoTier, subirEstrela, preverSubirEstrela, uidsProtegidosCopiaT6, ESTRELAS_CFG } from './regiao1-criacao-regras.js';
+import { fichaOnirico, evoluirFormaOnirico, tierDaUnidade, estrelasDaUnidade, raridadeRotulo, molduraDoTier, subirEstrela, preverSubirEstrela, planejarSubirEstrelaComOvos, subirEstrelaComOvos, uidsProtegidosCopiaT6, ESTRELAS_CFG } from './regiao1-criacao-regras.js';
 import { revelarInvocacao } from './regiao1-revelacao.js';
 import { BOSSES_REGIAO1 } from './regiao1-estado.js';
 import { CHEFES_REVANCHE_CATALOGO, statusRevancheChefe, iniciarRevancheChefe, concluirRevancheChefe, previsaoCraftChefe, craftarChefe, bonusCategoriaPoder } from './regiao1-revanche-regras.js';
@@ -1367,6 +1367,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     const previewEstrela = preverSubirEstrela(eq, idx, null, ESTRELAS_CFG, uidsProtegidosCopiaT6(save()), save()?.idle?.fragmentosMiticos?.[6]);
     const copiasDisponiveis = previewEstrela.disponiveis ?? eq.filter((u) => u.uid !== m.uid && u.especie === m.especie).length;
     const custoEstrela = previewEstrela.custo;
+    const planoOvos = planejarSubirEstrelaComOvos(save(), idx);
     const resumoEstrela = estrelasDaUnidade(m) >= ESTRELAS_CFG.max
       ? `Máximo ${ESTRELAS_CFG.max}★`
       : previewEstrela.fragmentosT6
@@ -1382,6 +1383,8 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       <div class="eq-sheet-action">
         <button type="button" data-eq-star-up="${esc(m.uid)}" title="${esc(previewEstrela.motivo || resumoEstrela)}">Star Up · ${estrelasDaUnidade(m)}★</button>
         <small>${esc(t6 && custoEstrela != null ? `Cópias T6 idênticas: ${copiasDisponiveis}/${custoEstrela}` : resumoEstrela)}</small>
+        ${planoOvos.ok ? `<button type="button" data-eq-star-ovo="${esc(m.uid)}">Subir estrela com ovo</button>
+          <small>${planoOvos.ovos.length} ovo(s) compatível(is) da Mochila${planoOvos.copias.length ? ' + ' + planoOvos.copias.length + ' cópia(s) livre(s)' : ''}</small>` : ''}
       </div>
       <div class="eq-level-menu" ${pocoesAbertas ? '' : 'hidden'}><b>Escolha a poção e a quantidade para ${esc(m.especie)}</b><div class="eq-level-potions">
         ${Object.entries(POCOES).map(([id, p]) => renderPocaoEmLote(m, id, p, estoquePocoes)).join('')}
@@ -1709,6 +1712,50 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
         if (avancarTutorialInterativo(save(), 'pocao')) mostrarToast('Pronto! Seu Onírico recebeu XP. Continue sua aventura.', 3500);
         salvar();
       }
+      return true;
+    }
+    if (d.eqStarOvo) {
+      if (document.getElementById('eq-star-ovo-confirmacao')?.open) return true;
+      const conta = save();
+      const idx = (idle.equipe || []).findIndex(m => m.uid === d.eqStarOvo);
+      const plano = planejarSubirEstrelaComOvos(conta, idx);
+      if (!plano.ok) { mostrarToast(plano.motivo, 3000); return true; }
+      const dlg = document.createElement('dialog');
+      dlg.id = 'eq-star-ovo-confirmacao';
+      dlg.setAttribute('aria-labelledby', 'eq-star-ovo-titulo');
+      dlg.style.cssText = 'box-sizing:border-box;max-width:min(90vw,28rem);max-height:86dvh;overflow:auto;border-radius:12px;padding:16px;background:#231a37;color:#fff3df;border:1px solid #b48fe3';
+      const lista = plano.copias.map(c => `${c.especie} · T${c.tier} · Nv. ${c.nivel} · ${c.estrelas}★`).map(x => `<li>${esc(x)}</li>`).join('');
+      const nomesOvos = plano.ovos.map(o => esc(o.especie)).join(', ');
+      dlg.innerHTML = `<h3 id="eq-star-ovo-titulo">Usar ovos para aumentar a estrela?</h3>
+        <p>${esc(plano.principal.especie)} · ${plano.de}★ → ${plano.para}★.</p>
+        <p>Consumir ${plano.ovos.length} ovo(s) normal(is) T${tierDe(plano.principal)} da Mochila, sem chocar: ${nomesOvos}.${lista ? ' Também consumirá as cópias abaixo:' : ''}</p>
+        ${lista ? '<ul>' + lista + '</ul>' : ''}
+        <button type="button" class="btn-sec" data-eq-star-ovo-cancelar autofocus>Cancelar</button>
+        <button type="button" class="btn-pri" data-eq-star-ovo-confirmar>Consumir e aumentar estrela</button>`;
+      const cancelar = dlg.querySelector('[data-eq-star-ovo-cancelar]');
+      const confirmar = dlg.querySelector('[data-eq-star-ovo-confirmar]');
+      cancelar.addEventListener('click', () => dlg.close());
+      dlg.addEventListener('keydown', e => { if (e.key === 'Escape') e.stopPropagation(); });
+      dlg.addEventListener('close', () => {
+        dlg.remove();
+        if (botao?.isConnected) botao.focus({ preventScroll: true });
+      }, { once: true });
+      confirmar.addEventListener('click', () => {
+        if (confirmar.disabled) return;
+        confirmar.disabled = true;
+        const atual = save() === conta
+          ? subirEstrelaComOvos(conta, plano) : { ok: false, motivo: 'A conta mudou. Abra a confirmação novamente.' };
+        dlg.close();
+        if (atual.ok) {
+          salvar();
+          render();
+          modal.querySelector('[data-eq-star-up]')?.focus({ preventScroll: true });
+          mostrarToast(`${atual.unidade.especie}: ${atual.de}★ → ${atual.para}★ · ${atual.ovosConsumidos} ovo(s) e ${atual.consumidas.length} cópia(s) consumida(s)`, 3400);
+        } else mostrarToast(atual.motivo, 3200);
+      });
+      document.body.append(dlg);
+      dlg.showModal();
+      cancelar.focus();
       return true;
     }
     if (d.eqStarUp) {

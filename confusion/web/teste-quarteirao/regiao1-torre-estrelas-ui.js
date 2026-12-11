@@ -89,7 +89,7 @@ export function renderTorreEstrelas(save, st) {
   const linhas = doTier.length ? doTier.map((m) => {
     const estrelas = estrelasDe(m);
     const t6PorCopia = tier === 6 && estrelas < T6_INICIO_FRAGMENTOS;
-    const c = tier === 6 ? custoEvoluirEstrelaT6(estrelas) : custoEvoluirEstrela(estrelas);
+    const c = tier === 6 ? custoEvoluirEstrelaT6(estrelas, undefined, m) : custoEvoluirEstrela(estrelas, undefined, m);
     const pode = c && frags >= c.fragmentos && (tier === 6 || (save.recompensas?.gold || 0) >= c.gold);
     return `<div class="tes-linha" style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:5px 0;border-top:1px solid rgba(243,194,122,.15);flex-wrap:wrap">
       <span><b>${esc(m.especie)}</b> Nv.${m.nivel || 1} · <span style="color:${corEstrela(estrelasDe(m))}">${esc(textoEstrelas(estrelasDe(m)))}</span>${SELO_MUT(m)}</span>
@@ -101,7 +101,7 @@ export function renderTorreEstrelas(save, st) {
       <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center">
         <b style="color:#fde68a">⭐ Torre de Estrelas</b><span style="display:flex;gap:4px;flex-wrap:wrap">${chipsFragmentos(save)}</span>
       </div>
-      <p style="margin:6px 0;font-size:12px">T1 a T5 podem usar Fragmentos Míticos do próprio tier. T6 usa uma cópia T6 da mesma espécie por estrela até 5★, na Ficha. Da 6ª à 30ª estrela, usa só Fragmentos Míticos T6. Cada torre tem ${TORRE_ESTRELAS_CFG.andares} andares. Você pode registrar até ${TORRE_ESTRELAS_CFG.tentativasPorDia} vitórias por dia por tier.</p>
+      <p style="margin:6px 0;font-size:12px">T1 a T5 podem usar Fragmentos Míticos do próprio tier. T6 usa uma cópia T6 da mesma espécie por estrela até 5★, na Ficha. Da 6ª à 30ª estrela, usa só Fragmentos Míticos T6. Brilhantes gastam 50% a mais de fragmentos, arredondando para cima. Cada torre tem ${TORRE_ESTRELAS_CFG.andares} andares. Você pode registrar até ${TORRE_ESTRELAS_CFG.tentativasPorDia} vitórias por dia por tier.</p>
       <div style="display:flex;gap:6px;flex-wrap:wrap">${abasTier}</div>
       ${corpoTorre}
     </div>
