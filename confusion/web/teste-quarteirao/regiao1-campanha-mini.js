@@ -1,3 +1,4 @@
+import { confirmarGastoDiamantes } from './regiao1-confirmar-diamantes.js';
 import { bonusDropRaroCacador } from './regiao1-reliquias-farm.js';
 import { verificarVagasReliquias } from './regiao1-bloqueio-vagas-reliquias.js';
 import { abrirExpansaoBolsaReliquias } from './regiao1-capacidade-reliquias-ui.js';
@@ -897,13 +898,34 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
     form.addEventListener('submit', e => {
       e.preventDefault();
       if (getSave() !== estado) { caixa.close(); return; }
-      const r = comprarTicketsRapidaMini(estado, input.valueAsNumber);
-      if (!r.ok) { aviso.textContent = r.motivo; return; }
-      compraConfirmada = true;
-      salvar?.();
-      atualizarHud?.();
-      renderMapa();
-      atualizar();
+      if (compraConfirmada) return;
+      const quantidade = input.valueAsNumber;
+      const custo = quantidade * PRECO_TICKET_RAPIDA_MINI;
+      const saldo = Number(estado.recompensas?.diamantes ?? 0);
+      if (!Number.isSafeInteger(quantidade) || quantidade < 1 || !Number.isSafeInteger(custo)) {
+        atualizar(); return;
+      }
+      if (!Number.isSafeInteger(saldo) || saldo < custo) {
+        aviso.textContent = 'Diamantes insuficientes para essa quantidade.';
+        return;
+      }
+      confirmarGastoDiamantes({
+        titulo: 'Comprar tickets de Batalha Rápida?',
+        descricao: `Quantidade: ${quantidade} ticket(s).`,
+        custo, saldo, botaoOrigem: e.submitter || input,
+        validar: () => !compraConfirmada && caixa.open && getSave() === estado &&
+          faseSelId === faseDaCompra && modal.classList.contains('aberto') && !modal.inert &&
+          input.valueAsNumber === quantidade && Number(estado.recompensas?.diamantes ?? 0) === saldo,
+        aoConfirmar: () => {
+          const r = comprarTicketsRapidaMini(estado, quantidade);
+          if (!r.ok) { aviso.textContent = r.motivo; return; }
+          compraConfirmada = true;
+          salvar?.();
+          atualizarHud?.();
+          renderMapa();
+          caixa.close();
+        },
+      });
     });
     atualizar();
     document.body.append(caixa);
