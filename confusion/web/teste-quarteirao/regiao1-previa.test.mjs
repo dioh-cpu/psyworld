@@ -187,12 +187,13 @@ test('Interfaces da Prévia: controles de Esferas/Captura/Relíquias removidos, 
   }
   assert.equal(html.includes('id="mochila-fragmentos"'), true);
   assert.equal(html.includes('menus-v1/mochila/fundo.webp'), true);
-  assert.equal(html.includes('menus-v1/passe/fundo.webp'), true);
-  assert.equal(html.includes('menus-v1/login/fundo.webp'), true);
+  const passeVisual = fs.readFileSync(path.join(DIR, 'regiao1-passe-trilha.css'), 'utf8');
+  assert.ok(passeVisual.includes('menus-v1/equipe/fundos/dragao.webp'));
+  assert.ok(passeVisual.includes('eventos/dragoes/nebulimperatriz-santuario-lunar.webp'));
   assert.equal(uiIdle.includes('comprarEsferaIdle'), false);
   assert.equal(uiIdle.includes('comprarOuEquiparReliquia'), false);
-  assert.equal(uiIdle.includes('passe/ticket-dinossauros.png'), true);
-  assert.equal(uiIdle.includes('login/dia-hoje.png'), true);
+  assert.equal(uiIdle.includes('kit-v2/recursos/ticket.png'), true);
+  assert.equal(uiIdle.includes('data-login-estado'), true);
   assert.equal(expansao.includes('data-rev-lutar'), true);
   assert.equal(expansao.includes('data-rev-craft'), true);
   assert.equal(expansao.includes('equipe/fundo-ficha-16x9.webp'), true);

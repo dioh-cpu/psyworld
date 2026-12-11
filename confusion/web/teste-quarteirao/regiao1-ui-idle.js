@@ -80,6 +80,7 @@ import {
 } from './regiao1-campanha-mini-regras.js';
 import { estoqueDaFab, membrosFormacao, saldoTicketsBanner } from './regiao1-exp-regras.js';
 import { arteDoIndividuo } from './regiao1-halloween-dados.js';
+import { eventoAtivo } from './regiao1-halloween-regras.js';
 import { prepararEquipeDaMini } from './regiao1-campanha-mini-equipe.js';
 import { mostrarResultadoBatalha } from './regiao1-resultado-ui.js';
 import { capturarXpDaBatalha, medirXpDaBatalha } from './regiao1-resultado-xp.js';
@@ -1794,8 +1795,8 @@ export function criarControladorIdleUI(ctx) {
     const tier = Math.max(1, Math.min(5, Number(premio.tier) || 2));
     switch (premio.tipo) {
       case 'diamantes': return { ic: ASSET_P('kit-v2/recursos/diamante.png'), qtd: q, nome: 'Diamantes' };
-      case 'tickets': return { ic: MV1_P('passe/ticket-dinossauros.png'), qtd: q, nome: plural(q, 'Ticket de Invocação', 'Tickets de Invocação') };
-      case 'ticketsEvento': return { ic: ASSET_P('eventos/halloween/itens/ticket.webp'), qtd: q, nome: plural(q, 'Ticket de Halloween', 'Tickets de Halloween') };
+      case 'tickets': return { ic: ASSET_P('kit-v2/recursos/ticket.png'), qtd: q, nome: plural(q, 'Ticket de Invocação', 'Tickets de Invocação') };
+      case 'ticketsEvento': return { ic: ASSET_P('eventos/halloween/itens/ticket.webp'), qtd: q, nome: plural(q, 'Ticket Sazonal · Halloween', 'Tickets Sazonais · Halloween') };
       case 'ticketsMensais': return { ic: ASSET_P('invocacao-v1/tickets/mensal.png'), qtd: q, nome: plural(q, 'Ticket Mensal', 'Tickets Mensais') };
       case 'ticketsQuinzenais': return { ic: ASSET_P('invocacao-v1/tickets/quinzenal.png'), qtd: q, nome: plural(q, 'Ticket Quinzenal', 'Tickets Quinzenais') };
       case 'fragmentosSonho': return { ic: ASSET_P('kit-v2/recursos/fragmento-de-sonho.png'), qtd: q, nome: 'Fragmentos de Sonho' };
@@ -1870,7 +1871,8 @@ export function criarControladorIdleUI(ctx) {
     const nivelAtual = infoTrilha.nivel;
     const tituloPremium = `${rotuloPassePremium(agora)} (${infoTrilha.precoPremium.toLocaleString('pt-BR')} 💎)`;
     trilhaEl.innerHTML = itens.slice(ini - 1, fim).map((it) => {
-      const estPrem = premiumAtivo ? it.estadoPremium : 'premium-inativo';
+      const eventoInativo = it.premioPremium?.tipo === 'ticketsEvento' && !eventoAtivo(agora);
+      const estPrem = eventoInativo ? 'evento-inativo' : premiumAtivo ? it.estadoPremium : 'premium-inativo';
       const atual = it.nivel === nivelAtual + 1;
       return `<div class="passe-col-dupla${atual ? ' atual' : ''}${it.nivel <= nivelAtual ? ' alcancado' : ''}">
         <b class="passe-nivel"><span>${it.nivel}</span>${atual ? '<i>Próximo</i>' : ''}</b>
@@ -1880,10 +1882,9 @@ export function criarControladorIdleUI(ctx) {
           <span class="passe-premio-status" style="color:${corEst[it.estado] || '#cbd5e1'}">${statusPasse(it, it.estado)}</span>
         </div>
         <div class="mv1-passe-card premium ${premiumAtivo ? '' : 'bloq'}" data-passe-estado="${estPrem}" title="${escMochila(premiumAtivo ? 'Trilha Premium ativa' : tituloPremium)}">
-          <i class="passe-canto" aria-hidden="true"></i><i class="passe-canto d" aria-hidden="true"></i>
           <span class="mv1-passe-tag prem"><img src="${ORN_P('coroa-premium.svg')}" alt=""> Premium</span>
           ${htmlPremioPasse(it.premioPremium, true, premioPremiumTexto(it))}
-          <span class="passe-premio-status" style="color:${premiumAtivo ? (corEst[it.estadoPremium] || '#fde68a') : '#e9d5a1'}">${premiumAtivo ? statusPasse(it, it.estadoPremium) : `<img class="mv1-ico" src="${ORN_P('cadeado-dourado.svg')}" alt=""> Premium não ativado`}</span>
+          <span class="passe-premio-status" style="color:${premiumAtivo ? (corEst[it.estadoPremium] || '#fde68a') : '#e9d5a1'}">${eventoInativo ? 'Evento inativo · ticket indisponível' : premiumAtivo ? statusPasse(it, estPrem) : `<img class="mv1-ico" src="${ORN_P('cadeado-dourado.svg')}" alt=""> Premium não ativado`}</span>
         </div>
       </div>`;
     }).join('');
@@ -1901,17 +1902,19 @@ export function criarControladorIdleUI(ctx) {
       ? `<b>Login de hoje já coletado!</b> (${info.coletados}/7 dias concluídos) · Próximo prêmio (Dia ${info.proximoDia}): <b>${info.proximoPremio.icone} ${info.proximoPremio.texto}</b>`
       : `<b>Dia ${info.diaDisponivel}/7 disponível agora!</b> · Coletados: ${info.coletados}/7 · Prêmio de hoje: <b>${info.proximoPremio.icone} ${info.proximoPremio.texto}</b>`;
     gradeEl.innerHTML = info.dias.map((d) => {
-      const bg = d.estado === 'disponivel' ? MV1_P('login/dia-hoje.png') : d.estado === 'coletado' ? MV1_P('login/dia-recebido.png') : MV1_P('login/dia-futuro.png');
-      const tag = d.estado === 'disponivel'
-        ? '<b style="color:#fbbf24">★ Disponível</b>'
-        : d.estado === 'coletado'
-          ? `<span style="color:#4ade80"><img class="mv1-ico" src="${MV1_P('comum/icone-resgatado.png')}" alt=""> Coletado</span>`
-          : `<span class="sub">Dia ${d.dia}</span>`;
-      return `<div class="mv1-login-card" style="background-image:url('${bg}')">
-        <div><b>Dia ${d.dia}</b></div>
-        <img src="${MV1_P('login/icone-presente.png')}" alt="" style="width:28px;height:28px;object-fit:contain">
-        <div style="min-height:28px">${d.icone} ${d.texto}</div>
-        <div>${tag}</div>
+      const icone = {
+        diamantes: 'kit-v2/recursos/diamante.png',
+        tickets: 'kit-v2/recursos/ticket.png',
+        fragmentos: 'kit-v2/recursos/fragmento-de-sonho.png',
+        pocao: 'mochila-v2/pocao-media.webp',
+        ovo: 'menus-v1/passe/ovo-t4.png',
+      }[d.tipo] || 'menus-v1/login/icone-presente.png';
+      const tag = d.estado === 'disponivel' ? 'Disponível' : d.estado === 'coletado' ? 'Coletado' : 'Em breve';
+      return `<div class="mv1-login-card" data-login-estado="${d.estado}">
+        <b>Dia ${d.dia}</b>
+        <img class="passe-login-icone" src="${ASSET_P(icone)}" alt="" width="34" height="34">
+        <span>${escMochila(d.texto)}</span>
+        <strong class="passe-login-estado">${tag}</strong>
       </div>`;
     }).join('');
     if (btnCol) {
