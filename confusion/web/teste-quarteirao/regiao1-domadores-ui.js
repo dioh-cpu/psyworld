@@ -1,6 +1,9 @@
+import { confirmarGastoDiamantes } from './regiao1-confirmar-diamantes.js';
 // Interface de Domadores Auxiliares (4 Oníricos + 1 Domador de Apoio sem ocupar vaga)
 import {
   DOMADORES_CFG,
+  DOMADORES_POR_ID,
+  domadorDesbloqueavelPorProgresso,
   listarDomadores,
   desbloquearDomador,
   selecionarDomadorAtivo,
@@ -113,7 +116,7 @@ export function renderizarPainelDomadores(save) {
   return `<style>${CSS_DOMADORES_PAINEL}</style><section class="dom-aux" aria-labelledby="dom-aux-titulo">${topo}<div class="dom-aux-lista">${cards}</div></section>`;
 }
 
-export function tratarCliqueDomadores(d, { save, salvar, mostrarToast, render }) {
+export function tratarCliqueDomadores(d, { save, salvar, mostrarToast, render, getSave = () => globalThis.regiao1?.save?.() ?? save, origem = globalThis.document?.activeElement }) {
   if (d.domSel) {
     const r = selecionarDomadorAtivo(save, d.domSel);
     if (r.ok) { salvar(); mostrarToast(`🛡️ ${r.domador.nome} selecionado como Domador de apoio!`); render(); }
@@ -122,9 +125,27 @@ export function tratarCliqueDomadores(d, { save, salvar, mostrarToast, render })
   }
   if (d.domDesbl) {
     const [id, pagarStr] = d.domDesbl.split(':');
-    const r = desbloquearDomador(save, id, { pagarDiamantes: pagarStr === '1' });
-    if (r.ok) { salvar(); mostrarToast(`🔓 ${r.domador.nome} desbloqueado!`); render(); }
-    else mostrarToast(r.motivo || 'Requisitos não atendidos.');
+    const concluir = (pagarDiamantes) => {
+      const r = desbloquearDomador(save, id, { pagarDiamantes });
+      if (r.ok) { salvar(); mostrarToast(`🔓 ${r.domador.nome} desbloqueado!`); render(); }
+      else mostrarToast(r.motivo || 'Requisitos não atendidos.');
+    };
+    const def = Object.hasOwn(DOMADORES_POR_ID, id) ? DOMADORES_POR_ID[id] : null;
+    const custo = def?.obtencao?.custoDiamantes;
+    if (pagarStr !== '1' || !custo || domadorDesbloqueavelPorProgresso(save, id) ||
+        save?.idle?.domadores?.desbloqueados?.[id]) {
+      concluir(false);
+      return true;
+    }
+    confirmarGastoDiamantes({
+      titulo: 'Desbloquear Domador',
+      descricao: def.nome,
+      custo,
+      saldo: Number(save?.recompensas?.diamantes) || 0,
+      botaoOrigem: origem,
+      validar: () => getSave() === save && Number(save?.recompensas?.diamantes) >= custo,
+      aoConfirmar: () => concluir(true),
+    });
     return true;
   }
   if (d.domXp) {

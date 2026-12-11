@@ -1,3 +1,4 @@
+import { confirmarGastoDiamantes } from './regiao1-confirmar-diamantes.js';
 import { renderInimigosTorre } from './regiao1-torre-encontros.js';
 import { capturarXpDaBatalha, medirXpDaBatalha } from './regiao1-resultado-xp.js';
 // Interface de Torres Elementais, Únicas, Sazonais, de Estrelas e Fusão.
@@ -416,7 +417,7 @@ function abrirAvisoVagasTorres({ save, salvar, mostrarToast, render }) {
   });
 }
 
-export function tratarCliqueTorres(d, { save, salvar, mostrarToast, render, tela, batalhaBloqueando, aliadosDoSave, st }) {
+export function tratarCliqueTorres(d, { save, salvar, mostrarToast, render, tela, batalhaBloqueando, aliadosDoSave, st, getSave = () => globalThis.regiao1?.save?.() ?? save, origem = globalThis.document?.activeElement }) {
   const ctx = { save, salvar, mostrarToast, render, tela, batalhaBloqueando, aliadosDoSave, st };
   if (d.torLiberarVagas !== undefined) {
     abrirAvisoVagasTorres({ save, salvar, mostrarToast, render });
@@ -507,10 +508,23 @@ export function tratarCliqueTorres(d, { save, salvar, mostrarToast, render, tela
     // (N90) Compra 1 Ticket da torre (100💎, limite 10/dia — contrato em
     // TORRES_CFG, aplicado por comprarTicketTorre).
     const [tipo, tid] = String(d.torComprarTicket).split(':');
-    const nome = (tipo === 'el' ? TORRES_ELEMENTAIS_POR_ID[tid]?.nome : TORRES_UNICAS_POR_ID[tid]?.nome) || tid;
-    const r = comprarTicketTorre(save, tid, 1);
-    if (r.ok) { salvar(); mostrarToast(`🎟️ +1 Ticket ${nome} (saldo: ${r.saldo} · ${r.restantesHoje} restantes hoje).`); render(); }
-    else mostrarToast(r.motivo || 'Não foi possível comprar o ticket.');
+    const catalogo = tipo === 'el' ? TORRES_ELEMENTAIS_POR_ID : tipo === 'un' ? TORRES_UNICAS_POR_ID : {};
+    if (!Object.hasOwn(catalogo, tid)) return true;
+    const nome = catalogo[tid].nome;
+    const custo = TORRES_CFG.precoTicketDiamantes;
+    confirmarGastoDiamantes({
+      titulo: 'Comprar Ticket de Torre',
+      descricao: `1 Ticket · ${nome}`,
+      custo,
+      saldo: Number(save?.recompensas?.diamantes) || 0,
+      botaoOrigem: origem,
+      validar: () => getSave() === save && Number(save?.recompensas?.diamantes) >= custo,
+      aoConfirmar: () => {
+        const r = comprarTicketTorre(save, tid, 1);
+        if (r.ok) { salvar(); mostrarToast(`🎟️ +1 Ticket ${nome} (saldo: ${r.saldo} · ${r.restantesHoje} restantes hoje).`); render(); }
+        else mostrarToast(r.motivo || 'Não foi possível comprar o ticket.');
+      },
+    });
     return true;
   }
   if (d.torTrocarPo) {

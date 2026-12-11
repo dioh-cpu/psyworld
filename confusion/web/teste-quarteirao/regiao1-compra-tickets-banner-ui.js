@@ -139,7 +139,7 @@ export function abrirCompraTicketsBanner({ save, saldoAtual, salvar, render, atu
       #comprar-tickets-banner footer { margin-top:5px; }
     }
   </style>
-  <header><h3 id="compra-ticket-titulo">Comprar tickets</h3><button type="button" class="btn-sec" data-ct-fechar aria-label="Fechar compra de tickets">✕</button></header>
+  <header><h3 id="compra-ticket-titulo">Comprar tickets</h3><button type="button" class="btn-sec" data-ct-fechar aria-label="Cancelar compra de tickets">✕</button></header>
   <p class="ct-intro" id="compra-ticket-resumo">${entrada === 'permanente' ? 'Banner Permanente.' : 'Escolha um banner de evento.'} A compra não faz invocação.</p>
   <div class="ct-banners" data-ct-banners style="--ct-opcoes:${permitidos.length}" role="group" aria-label="Escolha do banner">
     ${permitidos.map((id) => { const cfg = CATALOGO_BANNERS[id]; return `<button type="button" class="ct-banner" data-ct-id="${id}" aria-pressed="false" aria-label="${cfg.nome}">
@@ -160,12 +160,12 @@ export function abrirCompraTicketsBanner({ save, saldoAtual, salvar, render, atu
   </div>
   <p data-ct-aviso aria-live="polite"></p>
   <p data-ct-status aria-live="polite"></p>
-  <footer><b class="ct-total" data-ct-total></b><button type="button" class="btn-pri" data-ct-confirmar>Comprar tickets</button></footer>`;
+  <footer><b class="ct-total" data-ct-total></b><button type="button" class="btn-pri" data-ct-confirmar>Confirmar compra</button></footer>`;
 
   const get = (tag) => dlg.querySelector(`[data-ct-${tag}]`);
   const qtd = get('qtd'), confirmar = get('confirmar');
   const cards = [...dlg.querySelectorAll('[data-ct-id]')];
-  let estado = save, comprando = false, ultimaCompra = -Infinity;
+  let estado = save, comprando = false, ultimaCompra = -Infinity, cotacao;
   let selecionado = permitidos.includes(tipo) ? tipo : permitidos[0];
 
 
@@ -199,12 +199,11 @@ export function abrirCompraTicketsBanner({ save, saldoAtual, salvar, render, atu
   }
 
   function atualizar() {
-    const current = saldoAtual?.() || estado;
-    if (current) estado = current;
+    if (saldoAtual) estado = saldoAtual();
     const cfg = CATALOGO_BANNERS[selecionado];
     const seasonal = selecionado === TEMATICO;
-    const bloqueado = seasonal && !halloweenCapitulo8Concluido(estado);
-    const comprados = seasonal ? ticketsCompradosHojeHW(estado) : 0;
+    const bloqueado = seasonal && (!estado || !halloweenCapitulo8Concluido(estado));
+    const comprados = seasonal && estado ? ticketsCompradosHojeHW(estado) : 0;
     const restantes = seasonal ? Math.max(0, LIMITE_TICKETS_SAZONAIS_DIA - comprados) : 10;
     const quantidade = atualizarOpcoesQtd(bloqueado ? 0 : restantes);
     const preco = cfg.custoUnitario;
@@ -212,7 +211,7 @@ export function abrirCompraTicketsBanner({ save, saldoAtual, salvar, render, atu
     const saldoDiamantes = Math.max(0, Number(estado?.recompensas?.diamantes) || 0);
 
     get('preco').textContent = `${fmt.format(preco)} 💎 por ticket`;
-    get('saldo').textContent = fmt.format(saldoTicketsBanner(estado, selecionado));
+    get('saldo').textContent = fmt.format(estado ? saldoTicketsBanner(estado, selecionado) : 0);
     get('diamantes').textContent = `${fmt.format(saldoDiamantes)} 💎`;
     get('limite-label').hidden = !seasonal;
     get('limite').hidden = !seasonal;
@@ -221,7 +220,9 @@ export function abrirCompraTicketsBanner({ save, saldoAtual, salvar, render, atu
     get('aviso').textContent = bloqueado ? 'Conclua o Capítulo 8 da Campanha Mini para liberar o sazonal.'
       : seasonal && !restantes ? `Limite de ${LIMITE_TICKETS_SAZONAIS_DIA} tickets sazonais hoje atingido.`
         : saldoDiamantes < total ? 'Diamantes insuficientes.' : '';
-    confirmar.disabled = bloqueado || !quantidade || !restantes && seasonal || saldoDiamantes < total || comprando;
+    cotacao = { estado, selecionado, quantidade, preco, total, saldoDiamantes, bloqueado, restantes };
+    confirmar.disabled = !estado || bloqueado || !quantidade || !restantes && seasonal || saldoDiamantes < total || comprando;
+    confirmar.setAttribute('aria-label', `Confirmar compra de ${quantidade} ticket(s) por ${fmt.format(total)} diamantes`);
     confirmar.setAttribute('aria-busy', String(comprando));
   }
 
@@ -231,19 +232,17 @@ export function abrirCompraTicketsBanner({ save, saldoAtual, salvar, render, atu
     if (confirmar.disabled || comprando) return;
     const agora = Date.now();
     if (agora - ultimaCompra < 450) return;
-    ultimaCompra = agora;
-    comprando = true;
+    const anterior = cotacao;
     atualizar();
-    const atual = saldoAtual?.() || estado;
-    if (atual !== estado) {
-      estado = atual;
-      comprando = false;
-      atualizar();
-      get('status').textContent = 'O saldo foi atualizado. Confira a compra novamente.';
+    if (!anterior || confirmar.disabled || Object.keys(anterior).some((k) => anterior[k] !== cotacao[k])) {
+      get('status').textContent = 'A oferta ou o saldo mudou. Confira a compra novamente.';
       return;
     }
-    const quantidade = Number(qtd.value);
-    const r = comprarPacoteBanner(estado, selecionado, quantidade);
+    ultimaCompra = agora;
+    comprando = true;
+    confirmar.disabled = true;
+    confirmar.setAttribute('aria-busy', 'true');
+    const r = comprarPacoteBanner(cotacao.estado, cotacao.selecionado, cotacao.quantidade);
     if (!r.ok) {
       comprando = false;
       atualizar();
@@ -252,7 +251,7 @@ export function abrirCompraTicketsBanner({ save, saldoAtual, salvar, render, atu
     }
     salvar?.();
     atualizarHud?.();
-    estado = saldoAtual?.() || estado;
+    if (saldoAtual) estado = saldoAtual();
     get('status').textContent = `Adicionados ${fmt.format(r.ticketsGanhos)} tickets. Nenhuma invocação foi feita.`;
     render?.();
     // Refresh after the parent redraw, which keeps this dialog mounted on <body>.

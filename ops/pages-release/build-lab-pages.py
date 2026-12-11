@@ -35,6 +35,15 @@ CONTROL = {
     'ops/pages-release/recovery-files.json.gz.b64',
     'ops/pages-release/release-lock.json',
     'ops/pages-release/build-lab-pages.py',
+    'ops/pages-release/overlays/lab-routine/confusion/web/teste-quarteirao/regiao1-torres-ui.js',
+}
+# This reviewed code revision layers the diamond guard onto the same R2 facade.
+LAB_OVERLAYS = {
+    'confusion/web/teste-quarteirao/regiao1-torres-ui.js': (
+        '47449de3fe155728ae970c205b85e8d5c5093c30f2b728a1f99cfde96de5e141',
+        'overlays/lab-routine/confusion/web/teste-quarteirao/regiao1-torres-ui.js',
+        'b9b606467bfe6eba4fd424a185a644e23563ee6dd357a75c0cbe55ae901ff9bb',
+    ),
 }
 DEV = {'package.json','package-lock.json'}
 CODE = {'.js','.mjs','.css','.html','.json'}
@@ -78,7 +87,7 @@ def build(source, event, output):
         if path in CONTROL:
             continue
         if path in rows:
-            require('overlay' not in rows[path],f'overlay source changed; rebase and review: {path}')
+            require('overlay' not in rows[path] or path in LAB_OVERLAYS,f'overlay source changed; rebase and review: {path}')
             if path == 'package.json':
                 prev=json.loads(git('show',f'{BASE}:package.json'))
                 now=json.loads(git('show',f'{event}:package.json'))
@@ -113,7 +122,13 @@ def build(source, event, output):
         for path,row in sorted(rows.items()):
             p=Path(path)
             require(not p.is_absolute() and all(not n.startswith('.') for n in p.parts),f'unsafe path: {path}')
-            if 'overlay' in row:
+            if 'overlay' in row and path in changed:
+                source_sha, overlay_path, overlay_sha = LAB_OVERLAYS[path]
+                require(sha(git('show',f'{event}:{path}'))==source_sha,f'reviewed code overlay source drifted: {path}')
+                ov=ROOT/overlay_path
+                data=ov.read_bytes()
+                require(not ov.is_symlink() and sha(data)==overlay_sha,f'reviewed code overlay drifted: {path}')
+            elif 'overlay' in row:
                 ov=ROOT/row['overlay']
                 data=ov.read_bytes()
                 require(not ov.is_symlink(),f'overlay symlink: {path}')

@@ -408,10 +408,10 @@ const estadoTxt = (exp) => ({ preparando: 'pronta para a próxima fase', batalha
     const cands = candidatasObra(s, D);
     h += `<div class="est-bloco"><h4>🏗️ Obras (${g.obras.length}/${D.gestao.vagasObra} vagas)</h4>`;
     for (const o of g.obras) {
-      const est = estrDe(o.tipo), ac = confAcel === o.id;
+      const est = estrDe(o.tipo), ac = confAcel?.id === o.id;
       const vipGratis = getSave().conta?.vipAte > agora && o.fimEm - agora <= 600000; // VIP: obras com até 10 min restantes terminam de graça
       if (vipGratis) { h += `<p>⏳ ${esc(est.nome)} nv.${o.nivel}: ${dur(o.fimEm - agora)} restantes <button class="btn-pri" data-vip-obra="${o.id}">👑 Concluir grátis (VIP)</button></p>`; continue; }
-      h += `<p>⏳ ${esc(est.nome)} nv.${o.nivel}: ${dur(o.fimEm - agora)} restantes ${ac ? `<button class="btn-pri" data-acel-ok="${o.id}">Gastar ${custoAceleracao(o, agora)}💎</button><button class="btn-sec" data-acel-no="1">Cancelar</button>` : `<button class="btn-sec" data-acel="${o.id}">Acelerar</button>`}</p>`;
+      h += `<p>⏳ ${esc(est.nome)} nv.${o.nivel}: ${dur(o.fimEm - agora)} restantes ${ac ? `<button class="btn-pri" data-acel-ok="${o.id}">Gastar ${confAcel.custo}💎</button><button class="btn-sec" data-acel-no="1">Cancelar</button>` : `<button class="btn-sec" data-acel="${o.id}">Acelerar</button>`}</p>`;
     }
     const total = {};
     for (const c of cands) {
@@ -600,7 +600,12 @@ const estadoTxt = (exp) => ({ preparando: 'pronta para a próxima fase', batalha
     if (t.dataset.rec) { loteRec = t.dataset.rec; desenharPainel(); return; }
     if (t.dataset.qtd) { loteQtd = Math.max(1, Math.min(99, loteQtd + Number(t.dataset.qtd))); desenharPainel(); return; }
     if (t.dataset.selobra) { if (t.checked) selObras.add(t.dataset.selobra); else selObras.delete(t.dataset.selobra); desenharPainel(); return; }
-    if (t.dataset.acel) { confAcel = t.dataset.acel; desenharPainel(); return; }
+    if (t.dataset.acel) {
+      const agora = Date.now();
+      const save = getSave(), o = gestaoDe(s, agora).obras.find(x => x.id === t.dataset.acel);
+      confAcel = o && o.fimEm > agora ? { id: o.id, save, regiao: D, fimEm: o.fimEm, custo: custoAceleracao(o, agora) } : null;
+      desenharPainel(); return;
+    }
     if (t.dataset.acelNo) { confAcel = null; desenharPainel(); return; }
     if (t.dataset.vipObra) {
       const o = gestaoDe(s).obras.find((x) => x.id === t.dataset.vipObra);
@@ -608,7 +613,17 @@ const estadoTxt = (exp) => ({ preparando: 'pronta para a próxima fase', batalha
       desenhar(); return;
     }
     if (t.dataset.acelOk) {
-      const r = acelerarObra(s, D, t.dataset.acelOk, diamantes); confAcel = null;
+      const confirmacao = confAcel;
+      confAcel = null;
+      const agora = Date.now(), save = getSave();
+      const o = gestaoDe(s, agora).obras.find(x => x.id === t.dataset.acelOk);
+      if (!confirmacao || !o || confirmacao.id !== o.id || confirmacao.save !== save || confirmacao.regiao !== D ||
+          o.fimEm !== confirmacao.fimEm || o.fimEm <= agora ||
+          (save.conta?.vipAte > agora && o.fimEm - agora <= 600000) || custoAceleracao(o, agora) !== confirmacao.custo) {
+        mostrarToast('A obra ou a cotação mudou. Confira novamente antes de gastar diamantes.', 2800);
+        desenharPainel(); return;
+      }
+      const r = acelerarObra(s, D, o.id, diamantes, agora);
       if (!r.ok) mostrarToast(r.motivo, 2800); else { r.concluidas.forEach((o) => aoConcluirObra(D, o)); mostrarToast(`⚡ Obra acelerada por ${r.custo}💎.`, 2800); salvar(); atualizarHud?.(); }
       desenhar(); return;
     }

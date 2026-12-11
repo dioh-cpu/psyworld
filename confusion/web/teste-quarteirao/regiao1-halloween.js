@@ -1,3 +1,4 @@
+import { confirmarGastoDiamantes } from './regiao1-confirmar-diamantes.js';
 import { passeDe } from './regiao1-passe-regras.js';
 import { renderInimigosTorre } from './regiao1-torre-encontros.js';
 import { marcaElementos } from './regiao1-icone-elemento.js';
@@ -583,6 +584,30 @@ export function iniciarHalloween({ getSave, salvar, mostrarToast, abrirModal, fe
     }
     if (d.entrar) { entrarAndar(dif, Number(d.entrar)); return; }
     if (d.loja) {
+      const item = LOJA_TORRE.find((it) => it.id === d.loja);
+      if (item?.moeda === 'diamantes') {
+        const cotado = save(), custo = item.custo;
+        const saldo = Number(cotado?.recompensas?.diamantes) || 0;
+        confirmarGastoDiamantes({
+          titulo: 'Confirmar compra na Loja da Torre',
+          descricao: item.nome,
+          custo,
+          saldo,
+          botaoOrigem: t,
+          validar: () => save() === cotado && modal.classList.contains('aberto') && aba === 3 &&
+            t.isConnected && !t.disabled && item.custo === custo &&
+            (Number(cotado?.recompensas?.diamantes) || 0) === saldo && saldo >= custo,
+          aoConfirmar: () => {
+            const r = H.comprarLoja(cotado, item.id, undefined, { confirmado: true });
+            mostrarToast(r.ok ? `Comprado: ${r.item.nome}` : r.motivo, 2600);
+            if (r.ok) { salvar(); atualizarHud(); }
+            render();
+            [...modal.querySelectorAll('[data-loja]:enabled')].find((b) => b.dataset.loja === item.id)
+              ?.focus({ preventScroll: true });
+          },
+        });
+        return;
+      }
       if (confirmar !== d.loja) {
         const previa = H.comprarLoja(save(), d.loja, undefined, { confirmado: false });
         if (previa.precisaConfirmar) {

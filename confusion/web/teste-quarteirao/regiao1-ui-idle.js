@@ -23,6 +23,7 @@ import { MAPAS, ORDEM_MAPAS } from './regiao1-mapas.js';
 import { MONSTROS_SELVAGENS, MONSTROS_SELVAGENS_R2, ENTIDADES_BOSS } from './regiao1-entidades.js';
 import { QUESTS_DEFINICOES } from './regiao1-estado.js';
 import { regiaoDesbloqueada } from './regiao1-regioes-regras.js';
+import { confirmarGastoDiamantes } from './regiao1-confirmar-diamantes.js';
 import { comprarPassePremium, edicaoDe, PASSE_CFG, premioNivel } from './regiao1-passe-regras.js';
 import {
   listarMoldurasPerfil,
@@ -187,6 +188,27 @@ export function limitarChipsPremiosPasse(itens) {
 
 export function rotuloPassePremium(agora = Date.now()) {
   return `Passe Premium ${edicaoDe(agora).tema.nome}`;
+}
+
+// infoPasse normaliza o passe recebido; passe uma cópia para cotar sem tocar no save.
+export function cotacaoGastoPasse(save, tipo, agora = Date.now()) {
+  if (!save?.idle || (tipo !== 'premium' && tipo !== 'nivel')) return null;
+  const info = infoPasse({ idle: { passe: { ...save.idle.passe } } }, agora);
+  const saldo = Number(save.recompensas?.diamantes ?? 0);
+  if (!Number.isSafeInteger(saldo) || saldo < 0) return null;
+  if (tipo === 'premium') {
+    if (info.premium) return null;
+    return { edicao: info.edicao, nivel: null, custo: info.precoPremium, saldo, item: rotuloPassePremium(agora) };
+  }
+  if (!info.proximo?.liberado) return null;
+  return { edicao: info.edicao, nivel: info.proximo.nivel, custo: info.proximo.preco, saldo,
+    item: `Nível ${info.proximo.nivel} do Passe ${info.tema}` };
+}
+
+export function conferirCotacaoPasse(inicial, atual) {
+  return Boolean(inicial && atual && Number.isSafeInteger(inicial.custo) && inicial.custo > 0 &&
+    atual.edicao === inicial.edicao && atual.nivel === inicial.nivel &&
+    atual.custo === inicial.custo && atual.item === inicial.item && atual.saldo === inicial.saldo && atual.saldo >= atual.custo);
 }
 
 export function criarControladorIdleUI(ctx) {
@@ -2131,17 +2153,53 @@ export function criarControladorIdleUI(ctx) {
     }
   }
 
-  $('btn-passe-premium')?.addEventListener('click', () => {
+  function confirmarCompraPasse(tipo, botaoOrigem) {
     const save = ctx.getSave();
-    const agora = Date.now();
-    const r = comprarPassePremium(save, agora);
-    ctx.mostrarToast(r.ok ? `👑 ${rotuloPassePremium(agora)} ativado (-${r.custo}💎)!` : (r.motivo || 'Diamantes insuficientes.'), 3200);
-    if (r.ok) {
-      ctx.salvar();
-      atualizarHudIdle();
-      abrirTemporada(true);
+    const inicial = cotacaoGastoPasse(save, tipo);
+    if (!inicial) {
+      ctx.mostrarToast('Esta compra do Passe não está disponível.', 2800);
+      return;
     }
-  });
+    if (inicial.saldo < inicial.custo) {
+      ctx.mostrarToast(`Precisa de ${inicial.custo.toLocaleString('pt-BR')} 💎.`, 2800);
+      return;
+    }
+    let agoraValidado;
+    confirmarGastoDiamantes({
+      titulo: tipo === 'premium' ? 'Ativar Passe Premium?' : 'Comprar nível do Passe?',
+      descricao: inicial.item,
+      custo: inicial.custo,
+      saldo: inicial.saldo,
+      botaoOrigem,
+      validar: () => {
+        const agora = Date.now();
+        const atual = ctx.getSave() === save && $('modal-temporada')?.classList.contains('aberto')
+          ? cotacaoGastoPasse(save, tipo, agora) : null;
+        if (!conferirCotacaoPasse(inicial, atual)) {
+          ctx.mostrarToast('A compra mudou ou ficou indisponível. Confira o Passe e tente de novo.', 3200);
+          return false;
+        }
+        agoraValidado = agora;
+        return true;
+      },
+      aoConfirmar: () => {
+        if (agoraValidado === undefined || ctx.getSave() !== save) return;
+        const agora = agoraValidado;
+        agoraValidado = undefined; // a cotação só pode ser usada uma vez
+        const r = tipo === 'premium' ? comprarPassePremium(save, agora) : comprarNivelPasse(save, agora);
+        if (!r.ok) {
+          ctx.mostrarToast(r.motivo || 'Compra do Passe indisponível.', 3200);
+          return;
+        }
+        ctx.salvar();
+        ctx.mostrarToast(`${inicial.item} ${tipo === 'premium' ? 'ativado' : 'desbloqueado'} (-${r.custo.toLocaleString('pt-BR')}💎)!`, 3200);
+        atualizarHudIdle();
+        abrirTemporada(true);
+      },
+    });
+  }
+
+  $('btn-passe-premium')?.addEventListener('click', e => confirmarCompraPasse('premium', e.currentTarget));
 
   $('btn-login-diario')?.addEventListener('click', () => abrirLogin7dSobrePasse());
   $('btn-login-7d-fechar')?.addEventListener('click', fecharLogin7dParaTrilha);
@@ -2203,14 +2261,7 @@ export function criarControladorIdleUI(ctx) {
     };
     void apresentar();
   });
-  $('btn-passe-comprar')?.addEventListener('click', () => {
-    const save = ctx.getSave();
-    const r = comprarNivelPasse(save);
-    ctx.mostrarToast(r.ok ? `Nível ${r.nivel} desbloqueado (-${r.custo}💎)!` : r.motivo, 2800);
-    ctx.salvar();
-    atualizarHudIdle();
-    abrirTemporada(true);
-  });
+  $('btn-passe-comprar')?.addEventListener('click', e => confirmarCompraPasse('nivel', e.currentTarget));
 
   // ---- Vote & Ganhe (TopIdle / IdleRank) ----
   function atualizarPainelVoto() {
