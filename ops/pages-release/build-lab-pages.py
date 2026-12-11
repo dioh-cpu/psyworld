@@ -79,7 +79,15 @@ def build(source, event, output):
             continue
         if path in rows:
             require('overlay' not in rows[path],f'overlay source changed; rebase and review: {path}')
-            require(status==b'M' and allowed_code(path),f'packaged media/path deletion changed: {path}')
+            if path == 'package.json':
+                prev=json.loads(git('show',f'{BASE}:package.json'))
+                now=json.loads(git('show',f'{event}:package.json'))
+                prev_test=prev['scripts'].pop('test',None)
+                now_test=now['scripts'].pop('test',None)
+                require(status==b'M' and isinstance(prev_test,str) and isinstance(now_test,str)
+                        and prev==now,'packaged package.json change is not confined to the test command')
+            else:
+                require(status==b'M' and allowed_code(path),f'packaged media/path deletion changed: {path}')
             changed.add(path)
             continue
         if dev_only(path):
