@@ -2225,12 +2225,32 @@ export function criarControladorIdleUI(ctx) {
         if (agoraValidado === undefined || ctx.getSave() !== save) return;
         const agora = agoraValidado;
         agoraValidado = undefined; // a cotação só pode ser usada uma vez
+        const anterior = save.idle.passe;
+        const tinhaPasse = Object.hasOwn(save.idle, 'passe');
+        const campos = tipo === 'premium' ? ['premium', 'premiumPagoEm'] : ['xp', 'comprados'];
+        const antes = campos.map(chave => [chave, anterior?.[chave], anterior != null && Object.hasOwn(anterior, chave)]);
+        const diamantes = save.recompensas.diamantes;
         const r = tipo === 'premium' ? comprarPassePremium(save, agora) : comprarNivelPasse(save, agora);
         if (!r.ok) {
           ctx.mostrarToast(r.motivo || 'Compra do Passe indisponível.', 3200);
           return;
         }
-        ctx.salvar();
+        let persistido;
+        try { persistido = ctx.salvar(); } catch { persistido = false; }
+        if (persistido === false) {
+          save.recompensas.diamantes = diamantes;
+          // A troca de edição pode ter criado um passe novo. Os objetos
+          // antigos, resgates e demais atributos nunca são substituídos.
+          if (save.idle.passe === anterior) {
+            for (const [chave, valor, existia] of antes) {
+              if (existia) anterior[chave] = valor; else delete anterior[chave];
+            }
+          } else if (tinhaPasse) save.idle.passe = anterior;
+          else delete save.idle.passe;
+          ctx.mostrarToast('Não foi possível salvar a compra do Passe. Nenhum diamante foi cobrado.', 4200);
+          atualizarHudIdle();
+          return;
+        }
         ctx.mostrarToast(`${inicial.item} ${tipo === 'premium' ? 'ativado' : 'desbloqueado'} (-${r.custo.toLocaleString('pt-BR')}💎)!`, 3200);
         atualizarHudIdle();
         abrirTemporada(true);

@@ -337,7 +337,11 @@ export function montarCodex(modal, idle, { bonus, areas, chefes }) {
   }
   const lista = modal.querySelector('#codex-lista');
   const resumo = modal.querySelector('#codex-resumo');
-  montagens.get(lista)?.disconnect();
+  const anterior = montagens.get(lista);
+  // A lista é redesenhada ao abrir (dados da coleção podem ter mudado).
+  // Preserve apenas a apresentação da própria sessão, nunca de outro save.
+  const memoria = anterior && anterior.idle === idle ? anterior.capturar() : null;
+  anterior?.observer.disconnect();
   const entradas = entradasCodexComEvolucoes(entradasCodex(idle));
   const elementos = [...new Set(entradas.flatMap(e => chavesElementos(e.elemento, e.elementoSecundario)))].sort((a, b) =>
     locale.compare(NOME_ELEMENTO[a] || a, NOME_ELEMENTO[b] || b));
@@ -372,12 +376,17 @@ export function montarCodex(modal, idle, { bonus, areas, chefes }) {
     mais.dataset.cxTopo = String(fim);
   };
   const porNome = new Map(entradas.map((e) => [e.nome, e]));
-  const selecoesFormas = new Map();
-  const estadosFormas = new Map();
-  const estadosFichas = new Map();
-  function render(preservarPaineis = false) {
+  const selecoesFormas = memoria?.selecoesFormas ?? new Map();
+  const estadosFormas = memoria?.estadosFormas ?? new Map();
+  const estadosFichas = memoria?.estadosFichas ?? new Map();
+  const campos = [busca, estado, elemento, shiny];
+  memoria?.filtros.forEach((valor, i) => {
+    const campo = campos[i];
+    if (i === 0 || Array.from(campo.options).some(opcao => opcao.value === valor)) campo.value = valor;
+  });
+  function render(preservarPaineis = false, restaurar = false) {
     if (preservarPaineis) guardarEstadoDasFormas(grade, estadosFormas, estadosFichas);
-    else { estadosFormas.clear(); estadosFichas.clear(); }
+    else if (!restaurar) { estadosFormas.clear(); estadosFichas.clear(); }
     const visiveis = filtrarEntradasCodex(entradas, { busca: busca.value, estado: estado.value, elemento: elemento.value, shiny: shiny.value });
     const termo = texto(busca.value).trim();
     grade.innerHTML = visiveis.length ? visiveis.map((e) => {
@@ -420,6 +429,9 @@ export function montarCodex(modal, idle, { bonus, areas, chefes }) {
   grade.addEventListener('toggle', atualizarRolagem, true);
   const observer = new ResizeObserver(atualizarRolagem);
   observer.observe(grade);
-  montagens.set(lista, observer);
-  render();
+  montagens.set(lista, { idle, observer, capturar() {
+    guardarEstadoDasFormas(grade, estadosFormas, estadosFichas);
+    return { filtros: campos.map(campo => campo.value), selecoesFormas, estadosFormas, estadosFichas };
+  } });
+  render(false, Boolean(memoria));
 }
