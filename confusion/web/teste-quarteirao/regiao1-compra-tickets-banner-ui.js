@@ -192,6 +192,19 @@ export function abrirCompraTicketsBanner({ save, saldoAtual, salvar, render, atu
   const cards = [...dlg.querySelectorAll('[data-ct-id]')];
   let estado = save, comprando = false, ultimaCompra = -Infinity, cotacao;
   let selecionado = permitidos.includes(tipo) ? tipo : permitidos[0];
+  let relogioEsgotado = null;
+  function pararRelogioEsgotado() {
+    if (relogioEsgotado === null) return;
+    clearInterval(relogioEsgotado);
+    relogioEsgotado = null;
+  }
+  function atualizarCotaEsgotada() {
+    if (!dlg.isConnected || !dlg.open || selecionado !== TEMATICO
+        || !cotacao || cotacao.restantes !== 0) return pararRelogioEsgotado();
+    const atual = saldoAtual ? saldoAtual() : estado;
+    if (atual && ticketsCompradosHojeHW(atual) < LIMITE_TICKETS_SAZONAIS_DIA) atualizar();
+  }
+
 
 
   function mudarBanner(id) {
@@ -249,6 +262,11 @@ export function abrirCompraTicketsBanner({ save, saldoAtual, salvar, render, atu
     confirmar.disabled = !estado || bloqueado || !quantidade || !restantes && seasonal || saldoDiamantes < total || comprando;
     confirmar.setAttribute('aria-label', `Confirmar compra de ${quantidade} ticket(s) por ${fmt.format(total)} diamantes`);
     confirmar.setAttribute('aria-busy', String(comprando));
+    // Só uma cota já esgotada é atualizada sozinha: não havia oferta que o
+    // jogador pudesse aceitar. Uma cotação ativa ainda passa pela reconfirmação.
+    if (seasonal && !bloqueado && !restantes) {
+      if (relogioEsgotado === null) relogioEsgotado = setInterval(atualizarCotaEsgotada, 1500);
+    } else pararRelogioEsgotado();
   }
 
   for (const card of cards) card.setAttribute('aria-pressed', String(card.dataset.ctId === selecionado));
@@ -296,6 +314,7 @@ export function abrirCompraTicketsBanner({ save, saldoAtual, salvar, render, atu
   get('fechar').addEventListener('click', () => dlg.close());
   dlg.addEventListener('cancel', (event) => { event.preventDefault(); dlg.close(); });
   dlg.addEventListener('close', () => {
+    pararRelogioEsgotado();
     dlg.remove();
     (origem?.isConnected ? origem : document.querySelector(seletorOrigem))?.focus({ preventScroll: true });
   }, { once: true });
