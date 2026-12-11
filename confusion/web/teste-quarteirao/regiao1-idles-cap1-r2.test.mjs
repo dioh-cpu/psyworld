@@ -26,7 +26,7 @@ function dom(){
   let removido=false;
   const base={style:{visibility:'visible'}};
   const v=new EventTarget();
-  Object.assign(v,{style:{setProperty(){}},classList:{add(){}},setAttribute(){},pause(){},load(){},removeAttribute(){},remove(){removido=true},play(){assert.equal(this.crossOrigin,'anonymous');return Promise.resolve()}});
+  Object.assign(v,{style:{setProperty(){}},setAttribute(){},pause(){},load(){},removeAttribute(){},remove(){removido=true},play(){assert.equal(this.crossOrigin,'anonymous');return Promise.resolve()}});
   const fig={dataset:{},ownerDocument:{createElement:()=>v},append(){},querySelectorAll:()=>[base]};
   return {fig,base,v,removido:()=>removido};
 }
@@ -49,7 +49,7 @@ test('os cinco IDs confirmados apontam exatamente ao próprio clip e espelham o 
   for(const [especie,id] of Object.entries({Cindrinha:'cindrapo',Coralito:'coralico',Barrinho:'barropardo',Brasito:'brasastim',Fendita:'fendaz'})){
     const item = {...req, especie};
     const direita = idleCap1R2(item,{loc});
-    assert((direita.fallbackOriginal || direita.url).endsWith(`/capitulo-1/${id}-f1-idle.webm`));
+    assert(direita.url.endsWith(`/capitulo-1/${id}-f1-idle.webm`));
     assert.equal(direita.espelhar,false);
     assert.deepEqual(idleCap1R2({...item,lado:'i'},{loc}),{...direita,espelhar:true});
   }
@@ -93,30 +93,4 @@ test('8 idles F1 só na Arena de Teste; origens da Mini não cruzam',()=>{
  assert.equal(idleCap1R2({...req,especie:'Salinho'},{loc:locArena}).caixa.proporcao,454/374);
  assert.equal(temIdleArenaF1('Saligarra',1),false);
  assert.equal(temIdleArenaF1('Olarinto',1),false);
-});
-
-test('Brasito matte same-origin; fallback original conserva caixa, espelho e devolve PNG em falha dupla', () => {
-  for (const lado of ['a', 'i']) {
-    const clip = idleCap1R2({...req, especie:'Brasito', lado}, {loc});
-    assert.equal(new URL(clip.url).origin, loc.origin);
-    assert(clip.url.endsWith('/brasastim-f1-idle-matte-20261211.webm'));
-    assert.equal(clip.espelhar, lado === 'i');
-    assert.equal(clip.caixa.proporcao, 374/249);
-    assert.equal(new URL(clip.fallbackOriginal).origin,'https://confusion-waves-lab-assets.pages.dev');
-    for (const tipo of ['error','playing']) {
-      const d = dom();
-      const motor = criarIdleCap1R2({...d, clip, validarAlfa:(vid)=>vid.src === clip.fallbackOriginal});
-      motor.definirAcao('idle');
-      assert.equal(d.v.src,clip.url);
-      d.v.dispatchEvent(new Event(tipo));
-      assert.equal(motor.ativo(),false);
-      assert.equal(d.base.style.visibility,'visible');
-      assert.equal(d.v.src,clip.fallbackOriginal);
-      d.v.dispatchEvent(new Event('playing'));
-      assert.equal(motor.ativo(),true);
-      d.v.dispatchEvent(new Event('error'));
-      assert.equal(motor.ativo(),false);
-      assert.equal(d.base.style.visibility,'visible');
-    }
-  }
 });

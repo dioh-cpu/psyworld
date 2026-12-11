@@ -202,11 +202,8 @@ export function resolverAnimacaoArena(especie, acao, direcao, forma, visual = 0,
   const vale = LOOPS_VALE_ARENA.get(especie);
   if (vale) {
     if (forma !== 1 || !['direita', 'esquerda'].includes(direcao) || !['idle', 'andar'].includes(acao) || !Object.hasOwn(vale, acao)) return null;
-    const original = `../../../assets/confusion/animacoes/${slugAnim(especie)}/${acao}-direita.webm`;
-    const matte = acao === 'idle' && (especie === 'Hortinha' || especie === 'Manguito');
     return {
-      url: matte ? original.replace('.webm', '-matte-20261211.webm') : original,
-      ...(matte ? { fallbackOriginal: original } : {}),
+      url: `../../../assets/confusion/animacoes/${slugAnim(especie)}/${acao}-direita.webm`,
       espelhar: direcao === 'esquerda', fallbackSimetrico: null, exigirAlfa: true,
       caixaAlfa: vale[acao], escala: vale.escala, pilotoVale: true,
     };
@@ -252,7 +249,7 @@ export function caixaDoClipe(url) {
     return { inset: 'inset(4.0179% 2.5% 3.5714% 2.3438%)', proporcao: 1.471,
       ajusteChao: '0 5.7971%' };
   }
-  const m = /animacoes\/([^/]+)\/(?:idle|andar)-([a-z]+)(?:-matte-20261211)?\.webm(?:[?#].*)?$/.exec(url || '');
+  const m = /animacoes\/([^/]+)\/(?:idle|andar)-([a-z]+)\.webm(?:[?#].*)?$/.exec(url || '');
   const c = m && CAIXAS_ANIMACOES[`${m[1]}/${m[2]}`];
   if (!c) return null;
   const [w, h, x0, y0, x1, y1] = c;
@@ -312,8 +309,7 @@ export function criarLoopAnimacao({ fig, base, especie, lado = 'a', forma = null
       if (fallbackEstatico || vid?.dataset?.pilotoVale === '1') destruir();
       return false;
     }
-    if (acaoAtual === `${acao}:${direcao}` && vid && (ativo ||
-      (res.fallbackOriginal && vid.getAttribute('src') === res.fallbackOriginal))) return true;
+    if (acaoAtual === `${acao}:${direcao}` && vid && ativo) return true;
     acaoAtual = `${acao}:${direcao}`;
     tentouFallback = false;
     if (!vid) {
@@ -326,23 +322,13 @@ export function criarLoopAnimacao({ fig, base, especie, lado = 'a', forma = null
       vid.playsInline = true;
       // Mesma escala e linha dos pés entre idle e caminhada
       vid.style.cssText = 'position:absolute;left:50%;bottom:0;height:100%;width:auto;max-width:100%;object-fit:contain;object-position:center bottom;pointer-events:none;transform:translateX(-50%);display:none;visibility:hidden;z-index:2';
-      const tentarOriginal = () => {
-        if (!vid?.dataset.fallbackOriginal) return false;
-        const original = vid.dataset.fallbackOriginal;
-        delete vid.dataset.fallbackOriginal;
-        sincronizarVisibilidade(false);
-        alfaDecodificado = null;
-        vid.setAttribute('src', original);
-        vid.load();
-        return true;
-      };
       const aoPronto = () => {
         if (!vid) return;
         if (vid.dataset.exigirAlfa === '1') {
           alfaDecodificado ??= temFundoTransparente(vid);
           if (alfaDecodificado !== true) {
             sincronizarVisibilidade(false);
-            if (alfaDecodificado === false && !tentarOriginal()) vid.pause();
+            if (alfaDecodificado === false) vid.pause();
             return;
           }
         }
@@ -352,7 +338,6 @@ export function criarLoopAnimacao({ fig, base, especie, lado = 'a', forma = null
       vid.addEventListener('canplay', aoPronto);
       vid.addEventListener('playing', aoPronto);
       vid.addEventListener('error', () => {
-        if (tentarOriginal()) return;
         if (vid && !tentouFallback && vid.dataset.fallbackSimetrico) {
           tentouFallback = true;
           const fb = vid.dataset.fallbackSimetrico;
@@ -392,8 +377,6 @@ export function criarLoopAnimacao({ fig, base, especie, lado = 'a', forma = null
       alfaDecodificado = null;
       // Não descubra um quadro vazio ou sem alfa durante a troca dos clipes.
       if (fallbackEstatico || res.pilotoVale) sincronizarVisibilidade(false);
-      if (res.fallbackOriginal) vid.dataset.fallbackOriginal = res.fallbackOriginal;
-      else delete vid.dataset.fallbackOriginal;
       vid.setAttribute('src', res.url);
       vid.load();
     }

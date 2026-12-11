@@ -3,7 +3,6 @@
 const SITE = 'https://dioh-cpu.github.io';
 const PAGINA = '/psyworld/confusion/web/teste-quarteirao/regiao1.html';
 const ORIGEM = 'https://confusion-waves-lab-assets.pages.dev';
-const NOVO_BRASITO = '/psyworld/assets/confusion/animacoes/capitulo-1/brasastim-f1-idle-matte-20261211.webm';
 const PAGINA_ARENA = '/psyworld/confusion/web/teste-quarteirao/arena-teste.html';
 const ORIGEM_ARENA = 'https://confusion-waves-salinho-lab.pages.dev';
 const IDS_ARENA = Object.freeze({
@@ -59,12 +58,9 @@ export function idleCap1R2({ especie, forma, lado, miniCap1, brilhante = false }
   const alvo = lado === 'a' ? 'direita' : 'esquerda';
   const outro = alvo === 'direita' ? 'esquerda' : 'direita';
   const nativo = urlAprovada(clip[alvo], paraArena);
-  const escolher = (url, espelhar, caixa) => !paraArena && clipes === CLIPES_CAP1 && especie === 'Brasito'
-    ? { url: SITE + NOVO_BRASITO, fallbackOriginal: url, espelhar, caixa }
-    : { url, espelhar, caixa };
-  if (nativo) return escolher(nativo, false, clip.caixa?.[alvo]);
+  if (nativo) return { url: nativo, espelhar: false, caixa: clip.caixa?.[alvo] };
   const simetrico = clip.espelhoAprovado === true && urlAprovada(clip[outro], paraArena);
-  return simetrico ? escolher(simetrico, true, clip.caixa?.[outro]) : null;
+  return simetrico ? { url: simetrico, espelhar: true, caixa: clip.caixa?.[outro] } : null;
 }
 
 export function criarIdleCap1R2({ fig, base, clip, validarAlfa, prazoMs = 3500 }) {
@@ -101,31 +97,8 @@ export function criarIdleCap1R2({ fig, base, clip, validarAlfa, prazoMs = 3500 }
       v.style.setProperty('object-view-box', clip.caixa.inset);
       v.style.setProperty('--proporcao-video', clip.caixa.proporcao);
     }
-    let fonte = clip.url, tentativa = 0;
-    function tocar() {
-      const atual = ++tentativa;
-      clearTimeout(timer);
-      timer = setTimeout(() => falha(atual), prazoMs);
-      v.src = fonte;
-      v.play().catch(() => falha(atual));
-    }
-    function falha(atual = tentativa) {
-      if (video !== v || atual !== tentativa) return;
-      if (fonte === clip.url && clip.fallbackOriginal && clip.fallbackOriginal !== fonte) {
-        if (ativo) {
-          delete fig.dataset.animAtivo;
-          base.style.visibility = 'visible';
-          v.style.display = 'none';
-          ativo = false;
-        }
-        fonte = clip.fallbackOriginal;
-        tocar();
-        return;
-      }
-      falhou = true;
-      remover();
-    }
-    v.addEventListener('error', () => falha());
+    const falha = () => { if (video === v) { falhou = true; remover(); } };
+    v.addEventListener('error', falha);
     v.addEventListener('playing', () => {
       if (video !== v || ativo) return;
       if (validarAlfa(v) !== true) { falha(); return; }
@@ -137,7 +110,9 @@ export function criarIdleCap1R2({ fig, base, clip, validarAlfa, prazoMs = 3500 }
       v.style.display = 'block';
     });
     fig.append(v);
-    tocar();
+    timer = setTimeout(falha, prazoMs);
+    v.src = clip.url;
+    v.play().catch(falha);
     return true;
   }
   return { definirAcao, destruir: remover, ativo: () => ativo };
