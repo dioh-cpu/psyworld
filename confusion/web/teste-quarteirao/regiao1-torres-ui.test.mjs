@@ -1,7 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { focarRetornoResultadoTorre, renderizarPainelTorres, tratarCliqueTorres } from './regiao1-torres-ui.js';
+import { focarRetornoResultadoTorre, renderizarPainelTorres, tratarCliqueTorres, podeLutarElemental, podeLutarUnica } from './regiao1-torres-ui.js';
+
+import { TORRES_ELEMENTAIS_CATALOGO, iniciarAndarTorreElemental, concluirAndarTorreElemental,
+  iniciarAndarTorreUnica, concluirAndarTorreUnica, podeFazerTorreUnicaHoje, saldoTicketTorre } from './regiao1-torres-regras.js';
+import { podeLutarTorreEstrelas } from './regiao1-torre-estrelas-ui.js';
 
 const saveComCapitulos = (...capitulos) => ({
   idle: { campanhaMini: { capitulosConcluidos: Object.fromEntries(capitulos.map((n) => [n, true])) } },
@@ -446,5 +450,79 @@ test('o painel de Torre acompanha o andar iniciado pelo resultado sem trocar a s
     assert.equal(st[seletor], 1, 'retoma o andar da batalha, não o selecionado pela vitória anterior');
     assert.equal(renderizado.at(-1), 1, 'seleção atualiza antes de montar o painel');
     assert.match(aberto[0], /Andar 1$/);
+  }
+});
+
+test('Torres: resultado só oferece próximo andar ou repetir com cinco vagas livres', () => {
+  const s = saveComCapitulos(4, 10);
+  s.idle.torres = {
+    elementais: { chama: { maiorAndar: 1, pagas: { 1: true } } },
+    unicas: { 'armas-iniciais': { maiorAndar: 1, pagas: { 1: true } } },
+    tickets: { chama: 1, 'armas-iniciais': 1 },
+  };
+  s.idle.torreEstrelas = { maiorAndar: { 1: 1 } };
+  s.idle.reliquias = { capacidade: 200, bolsa: Array.from({ length: 196 }, (_, id) => ({id})) };
+  const anterior = globalThis.location;
+  globalThis.location = new URL('https://dioh-cpu.github.io/psyworld/confusion/web/teste-quarteirao/regiao1.html?mapa=C0');
+  try {
+    const acoes = andar => [podeLutarElemental(s, 'chama', andar),
+      podeLutarUnica(s, 'armas-iniciais', andar), podeLutarTorreEstrelas(s, 1, andar)];
+    assert.deepEqual(acoes(1), [false, false, false]);
+    assert.deepEqual(acoes(2), [false, false, false]);
+    s.idle.reliquias.bolsa.pop();
+    assert.deepEqual(acoes(1), [true, true, true]);
+    assert.deepEqual(acoes(2), [true, true, true]);
+    assert.deepEqual(acoes(3), [false, false, false]);
+  } finally {
+    if (anterior === undefined) delete globalThis.location;
+    else globalThis.location = anterior;
+  }
+});
+
+test('URL pública da Lab: Cap. 4 abre todas Elementais sem reexibir Torres Únicas aposentadas', () => {
+  const anterior = globalThis.location;
+  globalThis.location = new URL('https://dioh-cpu.github.io/psyworld/confusion/web/teste-quarteirao/regiao1.html?mapa=C0');
+  try {
+    assert.equal(TORRES_ELEMENTAIS_CATALOGO.length, 9);
+    for (const { id } of TORRES_ELEMENTAIS_CATALOGO) {
+      const op = { agoraMs: Date.UTC(2026, 11, 11), batalhaId: 'el-' + id, rng: () => 0.999 };
+      assert.equal(iniciarAndarTorreElemental(saveComCapitulos(), id, 1, op).ok, false);
+      const s = saveComCapitulos(4, 10);
+      assert.equal(iniciarAndarTorreElemental(s, id, 2, op).ok, false);
+      assert.equal(iniciarAndarTorreElemental(s, id, 1, op).ok, true, id);
+      assert.equal(concluirAndarTorreElemental(s, id, 1, { venceu: true }, op).venceu, true, id);
+      assert.equal(podeLutarElemental(s, id, 2), true, id);
+      assert.equal(iniciarAndarTorreUnica(s, 'ascensao', 1, op).ok, false);
+    }
+  } finally {
+    if (anterior === undefined) delete globalThis.location;
+    else globalThis.location = anterior;
+  }
+});
+
+test('URL pública da Lab: Torre Única mantém a vitória diária e só consome ticket de repetição ao vencer', () => {
+  const anterior = globalThis.location;
+  globalThis.location = new URL('https://dioh-cpu.github.io/psyworld/confusion/web/teste-quarteirao/regiao1.html?mapa=C0');
+  const agoraMs = Date.UTC(2026, 11, 11);
+  const id = 'armas-iniciais';
+  const op = batalhaId => ({ agoraMs, batalhaId, rng: () => 0.001 });
+  const s = saveComCapitulos(4, 10);
+  s.idle.torres = { tickets: { [id]: 1 } };
+  try {
+    assert.equal(iniciarAndarTorreUnica(saveComCapitulos(4), id, 1, op('sem-C10')).ok, false);
+    assert.equal(iniciarAndarTorreUnica(s, id, 1, op('primeira')).usaTicket, false);
+    assert.equal(concluirAndarTorreUnica(s, id, 1, { venceu: true }, op('primeira')).premios.fragmentosUniversais, 1);
+    assert.equal(podeFazerTorreUnicaHoje(s, id, 1, agoraMs), false);
+    assert.equal(iniciarAndarTorreUnica(s, id, 1, op('derrota')).usaTicket, true);
+    assert.equal(concluirAndarTorreUnica(s, id, 1, { venceu: false }, op('derrota')).premios.xpFormacao, 0);
+    assert.equal(saldoTicketTorre(s, id), 1);
+    assert.equal(iniciarAndarTorreUnica(s, id, 1, op('repeticao')).usaTicket, true);
+    assert.equal(concluirAndarTorreUnica(s, id, 1, { venceu: true }, op('repeticao')).premios.fragmentosUniversais, 1);
+    assert.equal(saldoTicketTorre(s, id), 0);
+    assert.equal(iniciarAndarTorreUnica(s, id, 1, op('esgotado')).precisaTicket, true);
+    assert.equal(iniciarAndarTorreUnica(s, id, 1, { ...op('amanha'), agoraMs: agoraMs + 86400000 }).usaTicket, false);
+  } finally {
+    if (anterior === undefined) delete globalThis.location;
+    else globalThis.location = anterior;
   }
 });

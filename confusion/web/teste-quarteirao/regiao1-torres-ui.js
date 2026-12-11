@@ -109,13 +109,13 @@ function renderizarFeriados(save) {
   </section>`;
 }
 
-function podeLutarElemental(save, torreId, andar) {
-  return andarTorreElementalDesbloqueado(save, torreId, andar)
+export function podeLutarElemental(save, torreId, andar) {
+  return verificarVagasReliquias(save).ok && andarTorreElementalDesbloqueado(save, torreId, andar)
     && (!save.idle?.torres?.elementais?.[torreId]?.pagas?.[String(andar)] || saldoTicketTorre(save, torreId) > 0);
 }
 
-function podeLutarUnica(save, torreId, andar) {
-  return andarTorreUnicaDesbloqueado(save, torreId, andar)
+export function podeLutarUnica(save, torreId, andar) {
+  return verificarVagasReliquias(save).ok && andarTorreUnicaDesbloqueado(save, torreId, andar)
     && (podeFazerTorreUnicaHoje(save, torreId, andar) || saldoTicketTorre(save, torreId) > 0);
 }
 
@@ -625,9 +625,10 @@ export function tratarCliqueTorres(d, { save, salvar, mostrarToast, render, tela
         salvar();
         if (res.venceu) st.andarEl = Math.min(TORRES_CFG.maxAndaresElemental, andarNum + 1);
         render();
+        const vagas = verificarVagasReliquias(save);
         mostrarResultadoBatalha({
           titulo: res.venceu ? `🏆 ${ini.torre.nome} · Andar ${andarNum}` : `💀 Derrota no Andar ${andarNum}`,
-          subtitulo: res.jaPago ? (res.venceu ? 'Vitória já registrada — sem prêmios.' : 'Resultado já registrado — sem prêmios.') : (res.primeiraVitoria ? 'Primeira vitória neste andar!' : ini.torre.nome),
+          subtitulo: vagas.motivo || (res.jaPago ? (res.venceu ? 'Vitória já registrada — sem prêmios.' : 'Resultado já registrado — sem prêmios.') : (res.primeiraVitoria ? 'Primeira vitória neste andar!' : ini.torre.nome)),
           venceu: Boolean(res.venceu),
           save,
           premios: res.premios,
@@ -678,11 +679,12 @@ export function tratarCliqueTorres(d, { save, salvar, mostrarToast, render, tela
         salvar();
         if (res.venceu) st.andarUn = Math.min(ini.torre.totalAndares, andarNum + 1);
         render();
+        const vagas = verificarVagasReliquias(save);
         mostrarResultadoBatalha({
           titulo: res.venceu ? `🏆 ${ini.torre.nome} · Andar ${andarNum}` : `💀 Derrota no Andar ${andarNum}`,
           // (N215) Vitória já paga não some em silêncio: mostra a tela com o
           // aviso, igual à Elemental (N214).
-          subtitulo: res.jaPago ? (res.venceu ? 'Vitória já registrada — sem prêmios.' : 'Resultado já registrado — sem prêmios.') : (res.venceu ? (ini.usaTicket ? 'Repetição com Ticket concluída' : 'Vitória gratuita do dia concluída') : ini.torre.nome),
+          subtitulo: vagas.motivo || (res.jaPago ? (res.venceu ? 'Vitória já registrada — sem prêmios.' : 'Resultado já registrado — sem prêmios.') : (res.venceu ? (ini.usaTicket ? 'Repetição com Ticket concluída' : 'Vitória gratuita do dia concluída') : ini.torre.nome)),
           venceu: Boolean(res.venceu),
           save,
           premios: res.premios,

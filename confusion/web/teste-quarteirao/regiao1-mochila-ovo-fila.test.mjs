@@ -1,22 +1,25 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { acaoProximoOvoMochila, indiceOvoSelecionadoMochila } from './regiao1-mochila-ovo-fila.js';
+import { criarEstadoInicial } from './regiao1-estado.js';
+import { garantirEstadoIdle } from './regiao1-idle.js';
+import { incubarOvo, estadoIncubadora } from './regiao1-incubadora-regras.js';
+import { acaoOvoSelecionadoMochila, indiceOvoSelecionadoMochila } from './regiao1-mochila-ovo-fila.js';
 
 test('o atalho anuncia corretamente eclosão imediata, incubação normal e falta de vaga', () => {
   const ovo = { especie: 'Sementil' };
-  assert.equal(acaoProximoOvoMochila(null, 1), null);
-  assert.deepEqual(acaoProximoOvoMochila({ ...ovo, origem: 'banner-semanal' }, 0), {
-    rotulo: 'Chocar próximo agora',
-    descricao: 'O primeiro ovo choca na hora e não ocupa vaga na Incubadora.',
+  assert.equal(acaoOvoSelecionadoMochila(null, 1).habilitado, false);
+  assert.deepEqual(acaoOvoSelecionadoMochila({ ...ovo, origem: 'banner-semanal' }, 0), {
+    rotulo: 'Chocar ovo selecionado agora',
+    descricao: 'O ovo selecionado choca na hora e não ocupa vaga na Incubadora.',
     habilitado: true,
   });
-  assert.equal(acaoProximoOvoMochila({ ...ovo, evento: 'sazonal' }, 0).habilitado, true);
-  assert.equal(acaoProximoOvoMochila({ ...ovo, origem: 'passe-tema' }, 0).rotulo, 'Chocar próximo agora');
-  const normal = acaoProximoOvoMochila(ovo, 1);
-  assert.equal(normal.rotulo, 'Incubar próximo');
+  assert.equal(acaoOvoSelecionadoMochila({ ...ovo, evento: 'sazonal' }, 0).habilitado, true);
+  assert.equal(acaoOvoSelecionadoMochila({ ...ovo, origem: 'passe-tema' }, 0).rotulo, 'Chocar ovo selecionado agora');
+  const normal = acaoOvoSelecionadoMochila(ovo, 1);
+  assert.equal(normal.rotulo, 'Incubar ovo selecionado');
   assert.equal(normal.habilitado, true);
-  const lotada = acaoProximoOvoMochila(ovo, 0);
+  const lotada = acaoOvoSelecionadoMochila(ovo, 0);
   assert.equal(lotada.habilitado, false);
   assert.match(lotada.descricao, /Incubadora cheia/);
 });
@@ -30,9 +33,10 @@ test('identidade do ovo, e não índice, conserva seleção ao redesenhar', () =
 
 test('fila real da Mochila consome rótulo e estado derivados, sem reordenar a ação', () => {
   const tela = readFileSync(new URL('./regiao1-ui-idle.js', import.meta.url), 'utf8');
-  assert.match(tela, /acaoProximoOvoMochila\(idle\.mochila\.ovos\[0\], inc\.livres\)/);
+  assert.match(tela, /acaoOvoSelecionadoMochila\(idle\.mochila\.ovos\[idxSelecionado\], inc\.livres\)/);
   assert.match(tela, /aria-describedby="mochila-proximo-ovo-info"[^\n]*escMochila\(acaoFila\.rotulo\)/);
-  assert.match(tela, /btn-chocar-ovo'\)\?\.addEventListener\('click', \(\) => incubarOvoSelecionadoMochila\(save, 0\)\)/);
+  assert.match(tela, /incubarOvoSelecionadoMochila\(save, idx\)/);
+  assert.doesNotMatch(tela, /incubarOvoSelecionadoMochila\(save, 0\)/);
   assert.match(tela, /idxSelecionado \? ' ativo' : ''/);
 });
 
@@ -75,4 +79,24 @@ test('a seleção do ovo é exposta no primeiro render, ao trocar e ao sair da t
   assert.ok(limpar.includes("ativo?.setAttribute('aria-pressed', 'false')"));
   assert.match(tela, /function selecionarAbaOvos[^\n]+\n\s+limparSelecaoOvoMochila\(\)/);
   assert.match(tela, /mochilaCat !== 'ovos'\) limparSelecaoOvoMochila\(\)/);
+});
+
+test('seleção após mudança de posição incuba apenas o ovo escolhido; repetir não usa o seguinte', () => {
+  const save = criarEstadoInicial(), idle = garantirEstadoIdle(save);
+  const normal = { especie:'Sementil', tier:1, origem:'reproducao' };
+  const gemeo = { ...normal };
+  const banner = { especie:'Vaelirion', tier:5, origem:'banner-permanente' };
+  idle.mochila.ovos = [normal, gemeo, banner];
+  idle.mochila.ovos.unshift({ especie:'Brasinha', tier:1, origem:'reproducao' });
+  const idx = indiceOvoSelecionadoMochila(idle.mochila.ovos, gemeo);
+  assert.equal(idx, 2);
+  const r = incubarOvo(save, idx, 5000, () => .9);
+  assert.equal(r.incubado.ovo, gemeo);
+  assert.equal(indiceOvoSelecionadoMochila(idle.mochila.ovos, gemeo),-1);
+  assert.equal(idle.mochila.ovos[1],normal);
+  const antes = estadoIncubadora(save,5000).chocando.length;
+  const rBanner = incubarOvo(save,indiceOvoSelecionadoMochila(idle.mochila.ovos,banner),5000,()=>.9);
+  assert.equal(rBanner.naHora,true);
+  assert.equal(estadoIncubadora(save,5000).chocando.length,antes);
+  assert.equal(idle.mochila.ovos[1],normal);
 });

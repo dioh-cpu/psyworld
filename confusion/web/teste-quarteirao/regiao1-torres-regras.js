@@ -480,7 +480,7 @@ const ingressosTorreElemental = new WeakMap();
 
 export function andarTorreElementalDesbloqueado(save, torreId, andar) {
   const torre = TORRES_ELEMENTAIS_POR_ID[torreId];
-  if (!torre || !torreUnicaDisponivel(torreId) || andar < 1 || andar > torre.totalAndares) return false;
+  if (!torre || andar < 1 || andar > torre.totalAndares) return false;
   if (andar === 1) return true;
   const maior = Number(torresDe(save).elementais[torreId]?.maiorAndar) || 0;
   return andar <= maior + 1;

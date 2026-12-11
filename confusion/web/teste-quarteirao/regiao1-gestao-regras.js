@@ -91,27 +91,35 @@ export function avancar(s, D, agora = Date.now()) {
   const capH = D.gestao?.capProducaoHoras ?? 8;
   const taxaCfg = D.id === 'fab' ? multiplicadoresFazenda.get(s) : undefined;
   const taxa = Number.isFinite(taxaCfg) && taxaCfg >= 1 ? taxaCfg : 1;
-  for (const [loc, at] of Object.entries(s.estruturas)) {
-    if (!at || typeof at !== 'object') continue;
-    const est = D.estruturas.find((e) => e.id === at.tipo); if (!est?.producao) continue;
-    const p = g.producao[loc] || (g.producao[loc] = { desde: agora, acum: 0 });
+  const produzirAte = (loc, at, ate) => {
+    if (!at || typeof at !== 'object') return;
+    const est = D.estruturas.find((e) => e.id === at.tipo); if (!est?.producao) return;
+    const p = g.producao[loc] || (g.producao[loc] = { desde: ate, acum: 0 });
     const ph = producaoPorHora(est, at.nivel, !!s.trabalho?.[loc]) * taxa;
-    const dt = Math.max(0, agora - p.desde);
-    // Na Fazenda, nunca volte o relógio já processado nem destrua o estoque
-    // pendente de quando a taxa anterior era maior.
-    p.desde = taxaCfg != null ? Math.max(p.desde, agora) : agora;
+    const dt = Math.max(0, ate - p.desde);
+    // Na Fazenda, não volte o relógio nem descarte produção pendente.
+    p.desde = taxaCfg != null ? Math.max(p.desde, ate) : ate;
     const limite = taxaCfg != null ? Math.max(p.acum, ph * capH) : ph * capH;
     p.acum = Math.min(limite, p.acum + (ph * dt) / HORA);
+  };
+  const fazenda = D.id === 'fab';
+  if (!fazenda) {
+    for (const [loc, at] of Object.entries(s.estruturas)) produzirAte(loc, at, agora);
   }
-  // obras que terminaram (a produção do nível novo começa na conclusão)
+  // Na Fazenda, a mudança da taxa acontece no horário da obra, mesmo
+  // se o jogador só abrir a tela depois. Outros reinos mantêm sua regra.
   for (const o of [...g.obras].sort((a, b) => a.fimEm - b.fimEm)) {
     if (o.fimEm > agora) continue;
+    if (fazenda) produzirAte(o.loc, s.estruturas[o.loc], o.fimEm);
     g.obras = g.obras.filter((x) => x.id !== o.id);
     s.estruturas[o.loc] = { tipo: o.tipo, nivel: o.nivel }; g.concluidas += 1;
     const est = D.estruturas.find((e) => e.id === o.tipo);
     if (est?.producao && !g.producao[o.loc]) g.producao[o.loc] = { desde: o.fimEm, acum: 0 };
     registrar(g, `Obra concluída: ${est?.nome || o.tipo} nv.${o.nivel}.`, agora);
     ev.concluidas.push(o);
+  }
+  if (fazenda) {
+    for (const [loc, at] of Object.entries(s.estruturas)) produzirAte(loc, at, agora);
   }
   // fabricação: lotes em sequência; cada lote usa seg e extra gravados ao enfileirar
   let cursor = g.fabricacao.length ? (g.fabricacao[0].inicio ?? agora) : agora;
@@ -151,6 +159,13 @@ export function marcarPeriodoComoLiquidado(s, D, desdeMs, ateMs) {
     const p = g.producao[loc];
     if (!p) continue;
     p.desde = Math.max(Number(p.desde) || 0, fim);
+  }
+  // Um posto construído durante o intervalo também deve pular o tempo já
+  // liquidado: ele ainda não tem estado de produção em s.estruturas.
+  if (D.id === 'fab') for (const o of g.obras) {
+    if (o.fimEm > fim || g.producao[o.loc]) continue;
+    const est = D.estruturas.find(e => e.id === o.tipo);
+    if (est?.producao) g.producao[o.loc] = { desde: fim, acum: 0 };
   }
 }
 export function prontoParaColetar(s, D) {

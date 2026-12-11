@@ -1,7 +1,7 @@
 import { destinoTabMochila, instalarFocoMochila } from './regiao1-mochila-foco.js';
 import { AVATAR_PADRAO, imagemAtivaPerfil, srcIconePerfil, temFotoAprovada, usaFotoAprovada } from './regiao1-perfil-retrato.js';
 import { itensExclusivosChefeMochila } from './regiao1-mochila-chefes.js';
-import { acaoProximoOvoMochila, contextoRevelacaoOvoMochila, indiceOvoSelecionadoMochila } from './regiao1-mochila-ovo-fila.js';
+import { acaoOvoSelecionadoMochila, contextoRevelacaoOvoMochila, indiceOvoSelecionadoMochila } from './regiao1-mochila-ovo-fila.js';
 import { itensFazendaOficinaMochila } from './regiao1-mochila-estoque-fab.js';
 import { pref as preferenciasFx } from './regiao1-sfx.js';
 import { abrirVisitaFazenda } from './regiao1-fazenda-visita.js';
@@ -1466,6 +1466,7 @@ export function criarControladorIdleUI(ctx) {
       btn.setAttribute('aria-pressed', 'true');
     }
     selecaoOvoMochila = { save, ovo };
+    atualizarAcaoOvoSelecionado(save);
     mostrarDetalheMochila({
       nome: btn.dataset.itemNome, categoria: btn.dataset.itemCat, qtd: btn.dataset.itemQtd, desc: btn.dataset.itemDesc, ovo,
       chocarAgora: ovoChocaNaHora(ovo) ? () => {
@@ -1475,6 +1476,18 @@ export function criarControladorIdleUI(ctx) {
       } : null,
     });
   });
+
+  function atualizarAcaoOvoSelecionado(save) {
+    const botao = $('btn-chocar-ovo'), info = $('mochila-proximo-ovo-info');
+    if (!botao || !info) return;
+    const ovos = save.idle.mochila.ovos;
+    const selecao = selecaoOvoMochila;
+    const idx = indiceOvoSelecionadoMochila(ovos, selecao?.save === save ? selecao.ovo : null);
+    const acao = acaoOvoSelecionadoMochila(ovos[idx], estadoIncubadora(save).livres);
+    botao.textContent = `🥚 ${acao.rotulo}`;
+    botao.disabled = !acao.habilitado;
+    info.textContent = acao.descricao;
+  }
 
   function incubarOvoSelecionadoMochila(save, idx) {
     if (ctx.getSave() !== save) return;
@@ -1579,9 +1592,9 @@ export function criarControladorIdleUI(ctx) {
         (incEl.querySelector(`button[data-moeda="${btn.dataset.moeda}"]`) || $('btn-incubadora-ovos'))?.focus({ preventScroll: true });
       }));
     } else {
-      const acaoFila = acaoProximoOvoMochila(idle.mochila.ovos[0], inc.livres);
       const selecao = selecaoOvoMochila;
       const idxSelecionado = indiceOvoSelecionadoMochila(idle.mochila.ovos, selecao?.save === save ? selecao.ovo : null);
+      const acaoFila = acaoOvoSelecionadoMochila(idle.mochila.ovos[idxSelecionado], inc.livres);
       const ativo = document.activeElement;
       const focoNaGrade = ovosEl.contains(ativo);
       const focoNoCard = focoNaGrade && ativo.matches('button.mv1-slot[data-ovo-idx]');
@@ -1592,7 +1605,7 @@ export function criarControladorIdleUI(ctx) {
         const det = $('mochila-detalhe');
         if (det) det.style.display = 'none';
       }
-      ovosEl.innerHTML = (acaoFila
+      ovosEl.innerHTML = (idle.mochila.ovos.length
         ? `<div class="card-row" style="border-color:#fbbf2466;margin-bottom:6px">
             <div><b>Ovos disponíveis: ${idle.mochila.ovos.length}</b><div class="sub" id="mochila-proximo-ovo-info">${escMochila(acaoFila.descricao)}</div></div>
             <button class="btn-pri" id="btn-chocar-ovo" aria-describedby="mochila-proximo-ovo-info" ${acaoFila.habilitado ? '' : 'disabled'}>🥚 ${escMochila(acaoFila.rotulo)}</button>
@@ -1618,7 +1631,13 @@ export function criarControladorIdleUI(ctx) {
         (destino || $('btn-mochila-ovos'))?.focus({ preventScroll: true });
       }
       saveOvosMochilaRenderizados = save;
-      $('btn-chocar-ovo')?.addEventListener('click', () => incubarOvoSelecionadoMochila(save, 0));
+      $('btn-chocar-ovo')?.addEventListener('click', () => {
+        if (ctx.getSave() !== save) return;
+        const selecao = selecaoOvoMochila;
+        const idx = indiceOvoSelecionadoMochila(idle.mochila.ovos, selecao?.save === save ? selecao.ovo : null);
+        if (idx < 0) { atualizarAcaoOvoSelecionado(save); return; }
+        incubarOvoSelecionadoMochila(save, idx);
+      });
     }
 
   }

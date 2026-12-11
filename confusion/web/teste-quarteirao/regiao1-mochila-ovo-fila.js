@@ -1,19 +1,23 @@
 import { ovoChocaNaHora, tierDoOvo } from './regiao1-incubadora-regras.js';
 
-// A descrição do atalho segue o ovo que ele realmente vai processar.
-export function acaoProximoOvoMochila(ovo, vagasLivres) {
-  if (!ovo) return null;
+// O atalho opera sobre a seleção, mesmo se outros ovos chegarem ou mudarem de posição.
+export function acaoOvoSelecionadoMochila(ovo, vagasLivres) {
+  if (!ovo) return {
+    rotulo: 'Incubar ovo selecionado',
+    descricao: 'Selecione um ovo na lista.',
+    habilitado: false,
+  };
   if (ovoChocaNaHora(ovo)) return {
-    rotulo: 'Chocar próximo agora',
-    descricao: 'O primeiro ovo choca na hora e não ocupa vaga na Incubadora.',
+    rotulo: 'Chocar ovo selecionado agora',
+    descricao: 'O ovo selecionado choca na hora e não ocupa vaga na Incubadora.',
     habilitado: true,
   };
   const habilitado = Number(vagasLivres) > 0;
   return {
-    rotulo: 'Incubar próximo',
+    rotulo: 'Incubar ovo selecionado',
     descricao: habilitado
-      ? 'Coloca o primeiro ovo na Incubadora. Para chocar um ovo de banner ou evento na hora, selecione-o na lista.'
-      : 'Incubadora cheia. Aguarde liberar uma vaga ou selecione um ovo de banner ou evento para chocar na hora.',
+      ? 'Coloca o ovo selecionado na Incubadora.'
+      : 'Incubadora cheia. Aguarde uma vaga ou selecione um ovo que choca na hora.',
     habilitado,
   };
 }
