@@ -332,7 +332,7 @@ function refocarSeletorMissoes(atributo, valor) {
   [...botoes].find(botao => botao.getAttribute(atributo) === String(valor))?.focus({ preventScroll: true });
 }
 
-function refocarAposResgateSecundaria(id, filtro) {
+function refocarMissaoSecundaria(id, filtro) {
   const painel = globalThis.document?.querySelector('#modal-exp');
   const titulo = painel?.querySelector('#mis-par-titulo');
   const destino = titulo?.dataset.misParTitulo === id ? titulo
@@ -461,7 +461,7 @@ export function tratarCliqueMissoes(d, contexto) {
     ].filter(Boolean);
     mostrarToast([recebido, ...extras].join(' · '), extras.length ? 5000 : undefined);
     render();
-    refocarAposResgateSecundaria(d.misParResgatar, st.filtro || 'todas');
+    refocarMissaoSecundaria(d.misParResgatar, st.filtro || 'todas');
     return true;
   }
   if (d.misParLutar) {
@@ -505,6 +505,7 @@ export function tratarCliqueMissoes(d, contexto) {
           venceu, motivo: resumo?.motivoFim, save, premios: r?.premios, estatisticas: resumo?.estatisticas, xpParticipantes,
           ocultarRecompensas: !venceu,
           rotuloVoltar: 'Voltar às Missões Secundárias',
+          onVoltar: () => refocarMissaoSecundaria(p.id, st.filtro || 'todas'),
         });
         const rodape = resultado.querySelector('.rb-bts');
         if (!proxima || !rodape) return;

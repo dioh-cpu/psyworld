@@ -145,7 +145,7 @@ export function mostrarResultadoBatalha(op = {}) {
     lootCards.push(`<div class="rb-loot-card" title="${esc(nome)} ×${n}">${icon}<b>×${n}</b><small>${esc(nome)}</small></div>`);
   };
   const qtdDoLoot = (item) => item && typeof item === 'object' ? (item.qtd ?? item.quantidade ?? 1) : item;
-  if (premios.xpPasse) addLoot('XP do Passe', premios.xpPasse, null, '🎟️');
+  if (premios.xpPasse) addLoot('XP do Passe', premios.xpPasse, 'descanso-v1/icones/passe.png');
   if (premios.diamantes) addLoot('Diamantes', premios.diamantes, 'kit-v2/recursos/diamante.png');
   if (premios.moedas && op.origem !== 'calabouco') addLoot('Moedas', premios.moedas, 'kit-v2/recursos/ouro.png');
   const moedasCalabouco = premios.moedasCalabouco ?? (op.origem === 'calabouco' ? premios.moedas : 0);
@@ -222,7 +222,9 @@ export function mostrarResultadoBatalha(op = {}) {
   }
   if (premios.pocoes) {
     for (const [id, q] of Object.entries(premios.pocoes)) {
-      if (q > 0) addLoot(POCOES[id]?.nome || id.replace('pocao_xp_', 'Poção XP '), q, `eventos/halloween/itens/${id}.webp`);
+      const pocaoPequenaMini = id === 'pocao_xp_p' && ['campanha-mini', 'endless-mini'].includes(op.origem);
+      if (q > 0) addLoot(POCOES[id]?.nome || id.replace('pocao_xp_', 'Poção XP '), q,
+        pocaoPequenaMini ? 'mochila-v2/pocao-pequena.webp' : `eventos/halloween/itens/${id}.webp`);
     }
   }
   const extrasHtml = Array.isArray(premios.extras) ? premios.extras.filter(Boolean).map((txt) => `<span class="rb-chip">${esc(txt)}</span>`).join('') : '';

@@ -3075,7 +3075,14 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       return;
     }
     if (t.id === 'exp-rever') { revendo = d.tut; render(true); return; }
-    if (d.tutok) { exp().tut[d.tutok] = true; revendo = null; salvar(); render(); return; }
+    if (d.tutok) {
+      const voltaBanner = d.tutok === 'banner' && painel === 'oniricos' && document.activeElement === t;
+      exp().tut[d.tutok] = true; revendo = null; salvar(); render();
+      if (voltaBanner) {
+        modal.querySelector('[data-inv-banner-semanal][aria-current="true"]:enabled')?.focus({ preventScroll: true });
+      }
+      return;
+    }
     if (tratarCliqueTutorialModo(d, { save: save(), salvar, aoFechar: () => {
       render();
       if (d.tutModoOk === 'torres' && painel === 'torres' && historicoExp.at(-1)?.voltarTorresRefugio) {
