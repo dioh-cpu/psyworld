@@ -1,3 +1,7 @@
+import { perfilCombateEquipamento } from './regiao1-reliquias-regras.js';
+import { bonusAtributosDomadorMini, statsDoNivel } from './regiao1-estrategia-regras.js';
+import { criarEstadoDomadorBatalha } from './regiao1-domadores-regras.js';
+import { progressoDoDomador } from './regiao1-progressao.js';
 import { criarExtrasMini } from './regiao1-mini-historias-extras.js';
 import { historiaMiniAtiva, capituloHistoriaAtivo, acrescentarDesfechoHistoria, prepararCenaHistoria, abrirDiarioHistoria, mostrarEpilogoHistoria, registrarCenasExtrasMini } from './regiao1-historia-mini-ui.js';
 import { contextoHistoriaMini } from './regiao1-historia-mini-contexto.js';
@@ -44,6 +48,23 @@ import { etapaTutorialInterativo, definirVitoriaTutorial11 } from './regiao1-tut
 import { renderPreviaFase, CSS_PREVIA_FASE, enquadrarRetratoPrevia } from './regiao1-campanha-mini-previa.js';
 
 import { avisoComposicaoPreviaMini, CSS_EQUIPE_PREVIA_MINI, equipeDaPreviaMini, idsDaPreviaMini, prepararEquipeDaMini, renderEquipePreviaMini, vagasMudadasPreviaMini } from './regiao1-campanha-mini-equipe.js';
+
+// Calcula o mesmo perfil das fases regulares, mas entrega à arena apenas
+// dados de combate descartáveis (sem save vivo, UIDs ou persistência).
+export function prepararCombateExtraMini(save) {
+  const snapshot = { idle: structuredClone(save.idle) };
+  const aliados = membrosFormacao(snapshot.idle).map(({ m, vaga }) => {
+    const { uid, ...aliado } = prepararEquipeDaMini(m);
+    const equip = perfilCombateEquipamento(snapshot, uid, statsDoNivel(aliado.nivel));
+    return { ...aliado, equip, vaga, arte: arteDoIndividuo(m), brilhante: m.brilhante === true || m.shiny === true };
+  });
+  return {
+    aliados,
+    domador: criarEstadoDomadorBatalha(snapshot),
+    atributosDomadorMini: bonusAtributosDomadorMini(snapshot),
+    nivelDomadorJogador: progressoDoDomador(save).nivel,
+  };
+}
 
 const EXTRAS_HISTORIA = criarExtrasMini(FASES_CAMPANHA_POR_ID, caminhoPanoramaCapitulo);
 registrarCenasExtrasMini(EXTRAS_HISTORIA);
@@ -1172,13 +1193,8 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
     const contexto = contextoHistoriaMini(save);
     const abrirArena = () => {
       if (!pode()) return false;
-      // A formação é apenas um retrato. Não passamos o save, UID, XP de fuga,
-      // hooks de prêmio, nem persistência de preferências à arena do extra.
-      const aliados = membrosFormacao(structuredClone(save.idle)).map(({ m, vaga }) => {
-        const { uid: _uid, ...aliado } = prepararEquipeDaMini(m);
-        return { ...aliado, vaga, arte: arteDoIndividuo(m), brilhante: m.brilhante === true || m.shiny === true };
-      });
-      if (!aliados.length) { mostrarToast?.('Prepare uma formação antes de entrar.'); return false; }
+      const combate = prepararCombateExtraMini(save);
+      if (!combate.aliados.length) { mostrarToast?.('Prepare uma formação antes de entrar.'); return false; }
       pararRepeticao();
       batalhaMiniEmCurso = true;
       const ondas = structuredClone(extra.ondas);
@@ -1186,7 +1202,7 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
         titulo: 'Campanha Mini · Rota opcional', sub: extra.nome,
         regiao: extra.capitulo, campanhaMini: true, previaHudMini302,
         arena: extra.arena, arenaPanorama: extra.arena,
-        aliados, inimigos: ondas[0], ondas: ondas.slice(1),
+        ...combate, inimigos: ondas[0], ondas: ondas.slice(1),
         semShiny: true, xpFuga: false, ritmo: 420, auto: false,
         onBotao: (dados) => dados.habAuto !== undefined,
         resultadoDireto: true, autoContinuar: (b) => Boolean(b.fim) && !tela.minimizada(),

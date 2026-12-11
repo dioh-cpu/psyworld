@@ -66,3 +66,34 @@ test('cenas têm ação acessível, variação por inicial e desfecho; entradas 
   assert.deepEqual(criarExtrasMini({},panorama),{});
   assert.deepEqual(criarExtrasMini(catalogo,()=>null),{});
 });
+
+test('rota opcional aplica a mesma vida, defesa e ataque da Mini sem carregar save ou UID', async () => {
+  const { prepararCombateExtraMini } = await import('./regiao1-campanha-mini.js');
+  const { prepararAliadoDaArena } = await import('./regiao1-batalha-tela.js');
+  const { prepararEquipeDaMini } = await import('./regiao1-campanha-mini-equipe.js');
+  const { concederReliquia, equiparReliquia } = await import('./regiao1-reliquias-regras.js');
+  const { domadoresDe } = await import('./regiao1-domadores-regras.js');
+  const m = { uid:'a-test', especie:'Brasinha', nivel:50, elemento:'fogo' };
+  const save = { idle:{ equipe:[m], formacao:[null,m.uid,null,null], jogador:{ xp:4500, atributos:{ vit:8, for:5 } } } };
+  const { reliquia } = concederReliquia(save,{ parte:'coroa', conjunto:'vigor', elemento:'fogo', raridade:'rara', rng:()=>.5 });
+  assert.equal(equiparReliquia(save,m.uid,reliquia.id).ok,true);
+  const d = domadoresDe(save);
+  d.desbloqueados.manipulador = true;
+  d.ativo = 'manipulador';
+  const antes = structuredClone(save);
+  const c = prepararCombateExtraMini(save);
+  assert.deepEqual(save,antes);
+  assert.equal(c.domador.id,'manipulador');
+  assert.ok(c.nivelDomadorJogador > 1);
+  assert.equal(c.aliados[0].vaga,1);
+  assert.ok(c.aliados[0].equip.vidaFlat > 0);
+  assert.ok(!Object.hasOwn(c,'save') && !Object.hasOwn(c.aliados[0],'uid'));
+  const isolada = prepararAliadoDaArena(c.aliados[0],0,{...c,campanhaMini:true});
+  const normal = prepararAliadoDaArena(prepararEquipeDaMini(m),0,{save:structuredClone(save),campanhaMini:true});
+  const antiga = prepararAliadoDaArena(prepararEquipeDaMini(m),0,{campanhaMini:true});
+  assert.deepEqual([isolada.hpMax,isolada.atk,isolada.def],[normal.hpMax,normal.atk,normal.def]);
+  assert.ok(isolada.hpMax > antiga.hpMax);
+  c.domador.recargas[0] = 8;
+  c.aliados[0].equip.vidaFlat = 0;
+  assert.deepEqual(save,antes);
+});

@@ -1139,7 +1139,7 @@ function armazenamentoAutoHabilidades() {
 }
 // A prévia de equipe usa a mesma preparação que a arena, sem iniciar uma luta.
 export function prepararAliadoDaArena(m, i, c, papeis = c.papeis || {},
-  atributosDomadorMini = c.campanhaMini ? bonusAtributosDomadorMini(c.save) : null) {
+  atributosDomadorMini = c.campanhaMini ? (c.atributosDomadorMini ?? bonusAtributosDomadorMini(c.save)) : null) {
   const equip = m.equip || (c.save && m.uid ? perfilCombateEquipamento(c.save, m.uid, statsDoNivel(m.nivel || 1, papeis[m.especie])) : null);
   // N99 — repassar o elemento e o papel declarados do membro (chefes
   // craftados: craftarChefe grava elemento/papel). criarUnidade já aceita
@@ -1309,7 +1309,7 @@ export function criarTelaBatalha({ getSaveAtivo, aoReceberXpFuga } = {}) {
   }
   function abrir(c) {
     el.toggleAttribute('data-previa-hud-mini-302', Boolean(c.previaHudMini302));
-    nivelDomadorJogador = c.campanhaMini && c.save ? progressoDoDomador(c.save).nivel : null;
+    nivelDomadorJogador = c.campanhaMini ? (c.nivelDomadorJogador ?? (c.save ? progressoDoDomador(c.save).nivel : null)) : null;
     cfg = c; auto = c.auto !== false; minimizada = Boolean(c.iniciarMinimizada); fechado = false; emFundoAntes = false; avisadoFim = false; restauracaoHuntPendente = false; if (c.semente != null) rng = criarRng(c.semente); el.style.display = minimizada ? 'none' : 'block'; desenharInd(); arena = criarArena(el, { artes: c.artes });
     const cont = c.continuacaoHunt;
     const huntFixa = c.inimigosFixosHunt === true;
@@ -1321,7 +1321,7 @@ export function criarTelaBatalha({ getSaveAtivo, aoReceberXpFuga } = {}) {
     const papeis = c.papeis || {};
     for (const m of c.aliados) if (m.arte) c.artes = { ...(c.artes || {}), [m.especie]: m.arte }; // arte conforme o tier do indivíduo
     if (arena && c.artes) arena = criarArena(el, { artes: c.artes });
-    const atributosDomadorMini = c.campanhaMini ? bonusAtributosDomadorMini(c.save) : null;
+    const atributosDomadorMini = c.campanhaMini ? (c.atributosDomadorMini ?? bonusAtributosDomadorMini(c.save)) : null;
     const al = c.aliados.slice(0, LIMITE_ALIADOS).map((m, i) => {
       const u = prepararAliadoDaArena(m, i, c, papeis, atributosDomadorMini);
       if (c.fracaoHpInicial != null) u.hp = Math.max(1, Math.round(u.hpMax * c.fracaoHpInicial));
