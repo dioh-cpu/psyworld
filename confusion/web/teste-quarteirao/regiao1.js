@@ -2823,7 +2823,7 @@ window.regiaoExp = iniciarExpansao({
   getSave: () => save, salvar: salvarEstado, mostrarToast, abrirModal, fecharModal, MAPAS, MONSTROS: MONSTROS_SELVAGENS,
   irParaMapa: (id) => entrarNoMapa(id, null, false), getMapaId: () => (mapaAtual ? mapaAtual.id : null), getPosPx: () => W2P(estado.x, estado.z),
   voltarAoPonto, batalhaBloqueando, tela: telaBatalha,
-  podeProcessarFazenda: () => afkInicialVerificado && !idleUI?.temGanhoOfflinePendente?.(),
+  podeProcessarFazenda: () => afkInicialVerificado && !document.hidden && !idleUI?.temGanhoOfflinePendente?.(),
 });
 window.regiaoCampanhaMini = iniciarCampanhaMini({
   getSave: () => save, salvar: salvarEstado, mostrarToast, abrirModal, fecharModal,
