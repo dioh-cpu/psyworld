@@ -57,7 +57,26 @@ test('Repetir ×10 exige confirmação atual e usa o mesmo caminho do Permanente
   const inv = readFileSync(new URL('regiao1-revelacao.js', diretorio), 'utf8');
   const exp = readFileSync(new URL('regiao1-expansao.js', diretorio), 'utf8');
   assert.match(inv, /n === 10 && !tutorial && typeof repetirDez === 'function'/);
-  assert.match(inv, /data-rv-confirmar-repetir.*mostrarCotacao\(\).*fechar\(null, true\)/);
+  const bloco = inv.split("if (e.target.closest('[data-rv-confirmar-repetir]')) {")[1]?.split("\n        }\n        return;")[0];
+  assert.ok(bloco, 'O clique de confirmação precisa revalidar a cotação.');
+  const confirmar = new Function('textoCotacao', 'mostrarCotacao', 'bConfirmar', 'fechar', bloco);
+  const texto = { textContent: 'Permanente: 3 grátis + 7 tickets.' };
+  const botao = { textContent: 'Confirmar ×10' };
+  const fechamentos = [];
+  let novaCotacao = 'Permanente: 0 grátis + 10 tickets.', pode = true;
+  const clicar = () => confirmar(texto, () => { texto.textContent = novaCotacao; return pode; },
+    botao, (...dados) => fechamentos.push(dados));
+  clicar();
+  assert.equal(texto.textContent, novaCotacao);
+  assert.match(botao.textContent, /nova cotação/);
+  assert.deepEqual(fechamentos, [], 'Cotação alterada não pode disparar outro lote.');
+  clicar();
+  assert.deepEqual(fechamentos, [[null, true]], 'A nova cotação precisa de nova confirmação.');
+  pode = false;
+  novaCotacao = 'Sem saldo suficiente.';
+  clicar();
+  assert.equal(texto.textContent, novaCotacao);
+  assert.equal(fechamentos.length, 1, 'Saldo insuficiente não dispara lote.');
   assert.match(inv, /repetirDez: novoLote/);
   assert.match(exp, /if \(repetirDez && emPermanente\(\) && cotacao\(\)\?\.pode\) \{\s*invocarPermanente\(10, false\)/);
 });
