@@ -575,6 +575,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     #modal-exp .eq-palco-ficha .eq-sheet-art { min-height:0; overflow:hidden; align-self:stretch; }
     #modal-exp[data-tela="equipe"] .eq-palco-ficha .eq-sheet-art > :is(img,video) { position:absolute; inset:auto; left:0; bottom:0; width:100%; height:100%; max-height:none; max-width:none; transform:none; object-fit:contain; object-position:center bottom; }
     #modal-exp .eq-palco-ficha .eq-sheet-art > video { visibility:hidden; }
+    #modal-exp .eq-palco-ficha .eq-sheet-art > [hidden] { display:none !important; }
     #modal-exp .eq-palco-ficha .eq-sheet-art[data-eq-animando="1"] > img { visibility:hidden; }
     #modal-exp .eq-palco-ficha .eq-sheet-art[data-eq-animando="1"] > video { visibility:visible; }
     #modal-exp .eq-palco-ficha .eq-gear { width:100%; }
@@ -1442,8 +1443,10 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     }).join('');
     const ff = emFoco ? fichaOnirico(emFoco, save()) : null;
     const xpNoNivel = ff ? Math.max(0, Math.min(xpPara(ff.nivel), ff.xp - xpTotal(ff.nivel))) : 0;
+    const arteFoco = emFoco ? arteCatalogoEquipe(emFoco) : null;
     const ladoFoco = !emFoco ? null : sementilF1(emFoco)
-      ? { src: perfilSementilF1(true), espelhar: false } : arteLadoEquipe(emFoco, arteCatalogoEquipe(emFoco));
+      ? { src: perfilSementilF1(true), espelhar: false } : arteLadoEquipe(emFoco, arteFoco);
+    const retratoReserva = arteFoco && arteFoco !== ladoFoco?.src ? arteFoco : null;
     const tema = temaDeEquipe(ff?.elemento);
     const rel = emFoco ? save()?.idle?.reliquias : null;
     const pecas = emFoco ? Object.values(PARTES_RELIQUIA).map((p) => {
@@ -1489,7 +1492,8 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       <section class="eq-sheet-panel eq-sheet-stage" aria-label="Retrato de corpo inteiro e equipamentos do Onírico">
         <p class="eq-palco-label" aria-hidden="true">Onírico selecionado</p>
         <div class="eq-gear-col">${pecas.slice(0,2).join('')}</div>
-        <div class="eq-sheet-art" data-eq-enquadrar="1"${emFoco ? attrsPalcoBrilhante(emFoco) : ''}>${emFoco ? `<img src="${esc(ladoFoco.src)}" alt="${esc(emFoco.especie)}" loading="eager" data-eq-lado${marcaIdleSementilF1(emFoco)}${ladoFoco.espelhar ? ' data-ref-espelhar="1"' : ''}>` : '<span>Selecione um Onírico</span>'}</div>
+        <div class="eq-sheet-art" data-eq-enquadrar="1"${emFoco ? attrsPalcoBrilhante(emFoco) : ''}>${emFoco ? `<img src="${esc(ladoFoco.src)}" alt="${esc(emFoco.especie)}" loading="eager" data-eq-lado${marcaIdleSementilF1(emFoco)}${ladoFoco.espelhar ? ' data-ref-espelhar="1"' : ''}${retratoReserva ? ` data-eq-reserva="${esc(retratoReserva)}"` : ''}
+          onerror="const reserva=this.dataset.eqReserva;if(reserva){delete this.dataset.eqReserva;this.removeAttribute('data-ref-espelhar');this.removeAttribute('data-idle-sementil');this.src=reserva;}else{this.hidden=true;this.nextElementSibling.hidden=false;}"><span role="status" hidden>Retrato indisponível</span>` : '<span>Selecione um Onírico</span>'}</div>
         <div class="eq-gear-col">${pecas.slice(2).join('')}</div>
         ${emFoco ? '<p class="eq-palco-legenda">Relíquias · Selecione um espaço para equipar</p>' : ''}
       </section>
@@ -1717,7 +1721,10 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     if (d.eqStarOvo) {
       if (document.getElementById('eq-star-ovo-confirmacao')?.open) return true;
       const conta = save();
-      const idx = (idle.equipe || []).findIndex(m => m.uid === d.eqStarOvo);
+      const uid = d.eqStarOvo;
+      const fichaAberta = () => painel === 'equipe' && fichaUid === uid && modal.classList.contains('aberto');
+      if (!fichaAberta()) return true;
+      const idx = (idle.equipe || []).findIndex(m => m.uid === uid);
       const plano = planejarSubirEstrelaComOvos(conta, idx);
       if (!plano.ok) { mostrarToast(plano.motivo, 3000); return true; }
       const dlg = document.createElement('dialog');
@@ -1734,22 +1741,29 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
         <button type="button" class="btn-pri" data-eq-star-ovo-confirmar>Consumir e aumentar estrela</button>`;
       const cancelar = dlg.querySelector('[data-eq-star-ovo-cancelar]');
       const confirmar = dlg.querySelector('[data-eq-star-ovo-confirmar]');
+      let aplicada = false;
       cancelar.addEventListener('click', () => dlg.close());
       dlg.addEventListener('keydown', e => { if (e.key === 'Escape') e.stopPropagation(); });
       dlg.addEventListener('close', () => {
         dlg.remove();
-        if (botao?.isConnected) botao.focus({ preventScroll: true });
+        if (save() !== conta || !fichaAberta()) return;
+        const origem = aplicada ? modal.querySelector('[data-eq-star-up]')
+          : (botao?.isConnected ? botao
+            : Array.from(modal.querySelectorAll('[data-eq-star-ovo]')).find(el => el.dataset.eqStarOvo === uid))
+            || modal.querySelector('[data-eq-star-up]');
+        origem?.focus({ preventScroll: true });
       }, { once: true });
       confirmar.addEventListener('click', () => {
         if (confirmar.disabled) return;
         confirmar.disabled = true;
-        const atual = save() === conta
-          ? subirEstrelaComOvos(conta, plano) : { ok: false, motivo: 'A conta mudou. Abra a confirmação novamente.' };
+        const atual = save() !== conta ? { ok: false, motivo: 'A conta mudou. Abra a confirmação novamente.' }
+          : !fichaAberta() ? { ok: false, motivo: 'A ficha mudou. Abra a confirmação novamente.' }
+            : subirEstrelaComOvos(conta, plano);
+        aplicada = atual.ok;
         dlg.close();
-        if (atual.ok) {
+        if (aplicada) {
           salvar();
           render();
-          modal.querySelector('[data-eq-star-up]')?.focus({ preventScroll: true });
           mostrarToast(`${atual.unidade.especie}: ${atual.de}★ → ${atual.para}★ · ${atual.ovosConsumidos} ovo(s) e ${atual.consumidas.length} cópia(s) consumida(s)`, 3400);
         } else mostrarToast(atual.motivo, 3200);
       });

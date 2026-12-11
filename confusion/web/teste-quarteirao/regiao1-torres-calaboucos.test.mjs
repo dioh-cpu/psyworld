@@ -33,7 +33,7 @@ import {
   calaboucosDe,
   invocarReliquiaCalabouco,
 } from './regiao1-calaboucos-regras.js';
-import { acoesResultadoCalabouco, renderizarPainelCalaboucos } from './regiao1-calaboucos-ui.js';
+import { andarAposResultadoCalabouco, focarRetornoResultadoCalabouco, acoesResultadoCalabouco, renderizarPainelCalaboucos } from './regiao1-calaboucos-ui.js';
 import { renderizarPainelTorres } from './regiao1-torres-ui.js';
 import { iniciarAndarTorreEstrelas } from './regiao1-torre-estrelas-regras.js';
 import { mostrarResultadoBatalha } from './regiao1-resultado-ui.js';
@@ -746,7 +746,10 @@ test('N414/N416/N417: resultado do calabouço bloqueia próximo andar e repetiç
   assert.equal(manual.repetir, false);
   assert.equal(rapida.repetir, false);
   assert.match(manual.aviso, /cinco|5/);
+  assert.equal(andarAposResultadoCalabouco(s, 1, true), 1);
   inv.bolsa.pop();
+  assert.equal(andarAposResultadoCalabouco(s, 1, true), 2);
+  assert.equal(andarAposResultadoCalabouco(s, 1, false), 1);
   assert.equal(acoesResultadoCalabouco(s, id, 1, { venceu: true }).proxima, true);
   assert.equal(acoesResultadoCalabouco(s, id, 1, { venceu: true }).repetir, true);
   assert.equal(acoesResultadoCalabouco(s, id, 1, { venceu: true, rapida: true }).repetir, true);
@@ -768,4 +771,25 @@ test('N415: com menos de cinco vagas, painel de Calabouço oferece liberar espa�
   const liberado = renderizarPainelCalaboucos(s, st);
   assert.doesNotMatch(liberado, /data-cal-(?:lutar|rapida)="[^"]+" disabled/);
   assert.doesNotMatch(liberado, /data-cal-liberar-vagas/);
+});
+
+test('resultado do Calabouço foca a Bolsa se faltam vagas, ou o andar selecionado', () => {
+  const anterior = globalThis.document;
+  let escolhido;
+  const andar = { focus() { escolhido = 'andar'; } };
+  const bolsa = { focus() { escolhido = 'bolsa'; } };
+  let temAlerta = true;
+  globalThis.document = { querySelector: () => ({ querySelector: seletor =>
+    seletor.startsWith('[data-cal-liberar-vagas]') ? (temAlerta ? bolsa : null) : andar,
+  }) };
+  try {
+    focarRetornoResultadoCalabouco();
+    assert.equal(escolhido, 'bolsa');
+    temAlerta = false;
+    focarRetornoResultadoCalabouco();
+    assert.equal(escolhido, 'andar');
+  } finally {
+    if (anterior === undefined) delete globalThis.document;
+    else globalThis.document = anterior;
+  }
 });

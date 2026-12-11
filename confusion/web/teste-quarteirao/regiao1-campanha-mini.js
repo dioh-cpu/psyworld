@@ -388,7 +388,7 @@ body.cw-mini-arena-aberta #modal-exp:has([data-refugio="1"]){display:none!import
 }
 /* No celular baixo, um aviso de time pode consumir toda a altura flexível
    da prévia. Nessa situação só a coluna da fase rola, preservando Lutar. */
-@media(orientation:landscape) and (max-height:350px){
+@media(orientation:landscape) and (max-height:400px){
  #modal-campanha-mini .cm-painel-aprovado .cm-ficha:has(> :is(#cm-aviso-composicao,[data-cm-alerta-sobrevivencia])){
   overflow-y:auto;overscroll-behavior:contain
  }

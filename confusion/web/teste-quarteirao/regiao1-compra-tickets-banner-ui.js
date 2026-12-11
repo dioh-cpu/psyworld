@@ -48,6 +48,31 @@ export function instalarEscapeCompraTickets(dlg, documento = document) {
   dlg.addEventListener('close', () => vinculo.abort(), { once: true });
 }
 
+// Só desfaz as folhas financeiras da compra síncrona. Não substitui save,
+// carteira, progresso, nem normalizações já feitas pelos provedores.
+function desfazerFinanceiroCompra(save, banner) {
+  const caminhos = [['recompensas', 'diamantes'], ...(
+    banner === TEMATICO ? [
+      ['idle', 'hw', 'tickets'], ['idle', 'hw', 'comprasTicketsDia'], ['idle', 'exp', 'ticketsEvento'],
+    ] : banner === 'semanal' ? [
+      ['idle', 'exp', 'ticketsSemanais'], ['idle', 'exp', 'ticketsPorBanner', 'semanal'],
+    ] : [['idle', 'exp', 'tickets']]
+  )];
+  const folhas = caminhos.map((caminho) => {
+    const chave = caminho.at(-1), pai = caminho.slice(0, -1);
+    const buscar = () => pai.reduce((o, k) => o?.[k], save);
+    const o = buscar();
+    return { chave, buscar, existe: o != null && Object.hasOwn(o, chave), valor: o?.[chave] };
+  });
+  return () => {
+    for (const {chave, buscar, existe, valor} of folhas) {
+      const o = buscar();
+      if (!o || typeof o !== 'object') continue;
+      if (existe) o[chave] = valor; else delete o[chave];
+    }
+  };
+}
+
 export function abrirCompraTicketsBanner({ save, saldoAtual, salvar, render, atualizarHud, tipo = 'permanente' }) {
   if (document.querySelector('#comprar-tickets-banner[open]')) return;
   const entrada = Object.hasOwn(TIPOS_POR_ENTRADA, tipo) ? tipo : 'permanente';
@@ -242,6 +267,7 @@ export function abrirCompraTicketsBanner({ save, saldoAtual, salvar, render, atu
     comprando = true;
     confirmar.disabled = true;
     confirmar.setAttribute('aria-busy', 'true');
+    const desfazer = desfazerFinanceiroCompra(cotacao.estado, cotacao.selecionado);
     const r = comprarPacoteBanner(cotacao.estado, cotacao.selecionado, cotacao.quantidade);
     if (!r.ok) {
       comprando = false;
@@ -249,7 +275,17 @@ export function abrirCompraTicketsBanner({ save, saldoAtual, salvar, render, atu
       get('status').textContent = r.motivo || 'Não foi possível concluir a compra.';
       return;
     }
-    salvar?.();
+    let persistido;
+    try { persistido = salvar?.(); } catch { persistido = false; }
+    // Os dois chamadores reais recebem o retorno síncrono de salvarEstado.
+    if (persistido === false) {
+      desfazer();
+      comprando = false;
+      atualizar();
+      atualizarHud?.();
+      get('status').textContent = 'Não foi possível salvar a compra. Nenhum diamante foi cobrado.';
+      return;
+    }
     atualizarHud?.();
     if (saldoAtual) estado = saldoAtual();
     get('status').textContent = `Adicionados ${fmt.format(r.ticketsGanhos)} tickets. Nenhuma invocação foi feita.`;

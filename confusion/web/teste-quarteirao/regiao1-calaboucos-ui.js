@@ -431,10 +431,15 @@ export function acoesResultadoCalabouco(save, cid, nv, { venceu = false, rapida 
   };
 }
 
+export function andarAposResultadoCalabouco(save, nv, venceu) {
+  // O loot pode preencher as vagas exigidas para entrar no próximo andar.
+  return venceu && verificarVagasReliquias(save).ok ? Math.min(CALABOUCOS_CFG.maxNiveis, nv + 1) : nv;
+}
+
 export function focarRetornoResultadoCalabouco() {
   const painel = globalThis.document?.querySelector('#modal-exp.aberto[data-tela="calaboucos"]');
-  const alvo = painel?.querySelector('[data-cal-nv][aria-pressed="true"]:enabled')
-    ?? painel?.querySelector('[data-cal-liberar-vagas]:enabled')
+  const alvo = painel?.querySelector('[data-cal-liberar-vagas]:enabled')
+    ?? painel?.querySelector('[data-cal-nv][aria-pressed="true"]:enabled')
     ?? painel?.querySelector('#exp-fechar');
   alvo?.focus();
 }
@@ -656,7 +661,7 @@ function iniciarLutaCalabouco(chave, ctx, { repetirAuto = false } = {}) {
       const res = concluirCalaboucoNivel(save, cid, nv, resumo || { venceu: Boolean(venceu), todosVivos: false }, { batalhaId: ini.batalhaId });
       salvar();
       const xpParticipantes = medirXpDaBatalha(save, antesXp);
-      if (res.venceu) st.nivel = Math.min(CALABOUCOS_CFG.maxNiveis, nv + 1);
+      if (res.venceu) st.nivel = andarAposResultadoCalabouco(save, nv, res.venceu);
       render();
       mostrarResultadoCalabouco({ ctx, cal: ini.calabouco, cid, nv, res, minimizada: eraMin, estatisticas: estatisticasComArte(resumo, aliados), xpParticipantes });
     },
