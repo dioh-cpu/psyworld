@@ -390,6 +390,7 @@ export function renderizarPainelReliquias(save, aba, st, { tutorialHtml = '', ar
       <div>
         <b style="color:#fde68a">⚔️ Arma Única (5º espaço exclusivo):</b> <b style="color:#fff3e7">${esc(armaDef.nome)}</b> ${armaPos ? `<span class="tag">+${armaPos.reforco || 0}</span>` : '<span style="color:#f1e7dd">(não forjada)</span>'}
         <div style="font-size:11px;color:#f1e7dd;margin-top:2px">Fragmentos: <b style="color:#fff3e7">${frags}${armaPos ? '' : `/${custoCriacao}`}</b> · Obtidos nas Torres Únicas</div>
+        ${[armaDef.efeitoHabilidade?.desc, armaDef.efeitoPassivo?.desc].filter(Boolean).map(d => `<div class="rel-arma-efeito">${esc(d)}</div>`).join('')}
         ${armaPos ? `<div id="rel-arma-reforco-status">${esc(statusReforco)}</div>` : ''}
         ${armaPos && !armaEquipada && outroDono ? `<div>Equipada em ${esc(nomeOutroDono)}.</div>` : ''}
       </div>

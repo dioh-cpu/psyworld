@@ -192,6 +192,7 @@ export function criarUnidade({ id, especie, nivel, lado, papeis = {}, bonus = {}
         contraAtaque: q.contraAtaque || 0, ecoRecarga: q.ecoRecarga || 0, imunidadeTurnos: q.imunidadeTurnos || 0,
         panicoContido: q.panicoContido ? { ...q.panicoContido, usos: 0 } : null,
         arma: q.armaUnica?.efeitoHabilidade ? { ...q.armaUnica.efeitoHabilidade } : null,
+        ...(q.armaUnica?.efeitoPassivo ? { passivaArma: { ...q.armaUnica.efeitoPassivo } } : {}),
       },
       turnosJogados: 0,
     };
@@ -318,7 +319,114 @@ function tickCampos(b) {
   }
 }
 const antes = (b, e) => { (b.antes ||= []).push(e); };
+function reviverUnidade(b, alvo, fonte, fracaoHp) {
+  alvo.hp = Math.max(1, Math.round(alvo.hpMax * fracaoHp));
+  alvo.efeitos = {}; alvo.cd = [0, 0, 0];
+  registrarEstatistica(b, fonte.id, 'hpRecuperado', alvo.hp);
+  return alvo.hp;
+}
+function reviverPelaRegeneracaoFlorivel(b, alvo) {
+  const regen = alvo.efeitos?.regeneracao;
+  if (!regen || !(regen.turnos > 0) || alvo.substituido ||
+      b.revividosRegeneracaoFlorivel?.includes(alvo.id)) return false;
+  // Candidata: a Regeneração ativa precisa vir da própria Florivel F3
+  // equipada. Não permite auto-ressurreição. O vínculo não exige que a
+  // fonte ainda esteja viva quando um segundo aliado cai no mesmo golpe.
+  const fonte = b.ordem.find(u => u.id === regen.fonte && u.id !== alvo.id && u.lado === alvo.lado &&
+    u.especie === 'Florivel' && u.formaFase === 3);
+  const regra = fonte?.equip?.arma?.reviverRegeneracaoFlorivel;
+  if (!regra || !Number.isFinite(regra.vida) || !(regra.vida > 0 && regra.vida <= 1)) return false;
+  (b.revividosRegeneracaoFlorivel ||= []).push(alvo.id);
+  const hp = reviverUnidade(b, alvo, fonte, regra.vida);
+  const valor = Math.round(alvo.hpMax * regra.escudo);
+  if (valor > 0) {
+    // Mesma duração padrão da Espora Verde. Preserva o turno restante
+    // caso o alvo ainda esteja na fila desta rodada.
+    alvo.efeitos.escudo = {
+      valor, turnos: regra.escudoTurnos + (b.fila.includes(alvo.id) ? 1 : 0), fonte: fonte.id,
+    };
+    registrarEstatistica(b, fonte.id, 'escudo', valor);
+  }
+  b.log.push(`Égide do Bosque Vivo: ${alvo.especie} volta à luta (+${hp}).`);
+  return true;
+}
+// Garras da Forja Solar: enfileira mortes reais e explode pela ordem de
+// resolução; só transfere depois de terminar todo o lote de explosões.
+function fonteGarrasSolares(u) {
+  return u?.lado === 'a' && u.especie === 'Ignaraz' && u.formaFase === 3 &&
+    u.equip?.arma?.tipo === 'espalhar_queimadura_abate' ? u.equip.arma : null;
+}
+function enfileirarExplosaoIgnaraz(b, derrotado) {
+  const queimadura = derrotado.efeitos?.queimadura;
+  if (!queimadura || !Number.isFinite(queimadura.valor) || queimadura.valor <= 0) return;
+  const fonte = b.ordem.find(u => u.id === queimadura.fonte);
+  const arma = fonteGarrasSolares(fonte);
+  if (!arma || fonte.lado === derrotado.lado || !inimigosDe(b, fonte).includes(derrotado)) return;
+  (b.explosoesIgnaraz ||= []).push({ fonte, derrotado, queimadura: { ...queimadura }, arma });
+}
+function liquidarExplosoesIgnaraz(b) {
+  if (b.deferirExplosoesIgnaraz || !b.explosoesIgnaraz?.length) return;
+  b.deferirExplosoesIgnaraz = true;
+  const transferencias = [];
+  try {
+    while (b.explosoesIgnaraz.length) {
+      const item = b.explosoesIgnaraz.shift();
+      const { fonte, derrotado, arma } = item;
+      if (!inimigosDe(b, fonte).includes(derrotado)) continue;
+      const impactos = [];
+      for (const alvo of vivos(inimigosDe(b, fonte))) {
+        const r = receberDano(b, alvo, dano(b, fonte, alvo, arma.explosaoMult, () => 0.5, { elemento: 'fogo', semCritico: true }));
+        registrarDano(b, fonte.id, r);
+        posDano(b, alvo, r.perdido, null, null);
+        impactos.push({ id: alvo.id, valor: r.perdido, absorvido: r.abs, morreu: alvo.hp <= 0 });
+      }
+      if (impactos.length) {
+        antes(b, { tipo: 'explosaoIgnaraz', fonte: fonte.id, origem: derrotado.id, alvos: impactos });
+        b.log.push(`A queimadura de ${derrotado.especie} explodiu sobre ${impactos.length} inimigo(s).`);
+      }
+      transferencias.push(item);
+    }
+    for (const { fonte, derrotado, queimadura } of transferencias) {
+      const linha = inimigosDe(b, fonte);
+      const i = linha.indexOf(derrotado);
+      if (i < 0) continue;
+      const alvo = [...linha.slice(i + 1), ...linha.slice(0, i)].find(u =>
+        u.hp > 0 && (!u.efeitos?.queimadura || u.efeitos.queimadura.fonte === fonte.id) &&
+        !u.efeitos?.invencivel && !(u.equip?.imunidadeTurnos && (u.turnosJogados || 0) < u.equip.imunidadeTurnos));
+      if (!alvo) continue;
+      const turnos = queimadura.duracaoOriginal || 3;
+      // Transferir não é reaplicar um golpe: não acumula nem reduz uma queimadura mais longa.
+      if ((alvo.efeitos?.queimadura?.turnos || 0) <= turnos) (alvo.efeitos ||= {}).queimadura = { ...queimadura, turnos };
+      b.log.push(`A queimadura de ${fonte.especie} se espalhou para ${alvo.especie}.`);
+    }
+  } finally { b.deferirExplosoesIgnaraz = false; }
+}
 // Dano direto: o escudo absorve primeiro. Sono acaba ao apanhar.
+const armaSolarDe = u => u.lado === 'a' && u.especie === 'Helíssio' && u.formaFase === 3 &&
+  u.equip?.passivaArma?.tipo === 'escudo_e_renascimento_solar' ? u.equip.passivaArma : null;
+function escudarGrupoHelissio(b, fonte, valor, turnos, emSeuAtaque = false) {
+  const protegidos = [];
+  if (valor <= 0) return protegidos;
+  for (const alvo of vivos(aliadosDe(b, fonte))) {
+    if ((alvo.efeitos?.escudo?.valor || 0) >= valor) continue;
+    (alvo.efeitos ||= {}).escudo = { turnos: turnos + (emSeuAtaque && alvo === fonte ? 1 : 0), valor, fonte: fonte.id, habilidade: 'arma_alvorada' };
+    registrarEstatistica(b, fonte.id, 'escudo', valor);
+    protegidos.push(alvo.id);
+  }
+  return protegidos;
+}
+function renascerHelissio(b, alvo) {
+  const arma = armaSolarDe(alvo);
+  if (!arma || !arma.renascerPiloto || b.renascimentosHelissio?.has(alvo.id)) return false;
+  (b.renascimentosHelissio ||= new Set()).add(alvo.id);
+  alvo.hp = alvo.hpMax;
+  registrarEstatistica(b, alvo.id, 'cura', alvo.hpMax);
+  registrarEstatistica(b, alvo.id, 'hpRecuperado', alvo.hpMax);
+  const protegidos = escudarGrupoHelissio(b, alvo, alvo.hpMax, arma.turnos);
+  antes(b, { tipo: 'renascerHelissio', alvo: alvo.id, hp: alvo.hpMax, protegidos });
+  b.log.push(`${alvo.especie} renasceu com vida cheia e protegeu ${protegidos.length} aliado(s).`);
+  return true;
+}
 function receberDano(b, alvo, d) {
   if (alvo.efeitos?.invencivel) return { perdido: 0, abs: d, invencivel: true }; // invencibilidade anula o golpe e o dano por turno
   const hpAntes = alvo.hp;
@@ -334,9 +442,15 @@ function receberDano(b, alvo, d) {
   // N340 — a postura de defesa dura até ser atingido: o golpe que a consome
   // ainda recebe o bônus (dano() já foi calculado antes, com a postura ativa).
   if (perdido > 0) alvo.defendendo = false;
-  if (hpAntes > 0 && alvo.hp <= 0 && registrarAbateXpFuga(b, alvo)) b.endless?.aoAbater?.();
+  const renasceuHelissio = hpAntes > 0 && alvo.hp <= 0 && renascerHelissio(b, alvo);
+  const revividoRegeneracao = !renasceuHelissio && hpAntes > 0 && alvo.hp <= 0 && reviverPelaRegeneracaoFlorivel(b, alvo);
+  if (!revividoRegeneracao && hpAntes > 0 && alvo.hp <= 0) {
+    enfileirarExplosaoIgnaraz(b, alvo);
+    if (registrarAbateXpFuga(b, alvo)) b.endless?.aoAbater?.();
+    liquidarExplosoesIgnaraz(b);
+  }
   if (perdido > 0 && alvo.efeitos?.sono) delete alvo.efeitos.sono;
-  return { perdido, abs, efetivo: Math.min(perdido, hpAntes) };
+  return { perdido, abs, efetivo: Math.min(perdido, hpAntes), ...(revividoRegeneracao ? { revividoRegeneracao: true } : {}) };
 }
 // Aplica um efeito (com chance). Devolve o id aplicado, ou null.
 function aplicarEfeito(alvo, fonte, e, rng) {
@@ -356,8 +470,11 @@ function aplicarEfeito(alvo, fonte, e, rng) {
   // conjurador é de luz, mais o bônus de cura dele. Sem este ramo o escudo
   // nascia com valor 0 e ainda apagava um escudo real do alvo.
   else if (e.id === 'escudo') valor = Math.round(alvo.hpMax * (e.pct || 0.1) * (fonte.elemento === 'luz' ? 1.5 : 1) * (1 + ((fonte.equip?.bonusCura || 0) + (fonte.curaMutacao || 0))));
+  const turnosBase = e.turnos || 2;
+  const queimaAntiga = e.id === 'queimadura' && fonteGarrasSolares(fonte) ? alvo.efeitos?.queimadura : null;
+  const extensao = queimaAntiga?.fonte === fonte.id ? Math.max(0, Number(queimaAntiga.turnos) || 0) : 0;
   // efeito em si mesmo ganha +1 porque o turno de quem usou termina logo em seguida
-  (alvo.efeitos ||= {})[e.id] = { turnos: (e.turnos || 2) + (alvo === fonte ? 1 : 0), valor, fonte: fonte.id, ...(e.fatorForma == null ? {} : { fatorForma: e.fatorForma }) };
+  (alvo.efeitos ||= {})[e.id] = { turnos: turnosBase + extensao + (alvo === fonte ? 1 : 0), valor, fonte: fonte.id, ...(e.id === 'queimadura' ? { duracaoOriginal: e.turnos || 2 } : {}), ...(e.fatorForma == null ? {} : { fatorForma: e.fatorForma }) };
   // Velocidade = redução de recarga na hora: a cada 50% tira 1 turno das habilidades em recarga do alvo (100% = 2 turnos).
   // A habilidade que está sendo usada agora não conta (senão o próprio buff se recarregaria).
   const velocidade = e.velocidade ?? def.velocidade;
@@ -382,7 +499,7 @@ function iniciarTurno(b, u) {
   u.defendendo = false;
   for (const [id, e] of Object.entries(u.efeitos || {})) {
     if (u.hp <= 0) break; // Cura periódica não é ressurreição.
-    if (EFEITOS[id]?.dot) { const r = receberDano(b, u, e.valor); registrarDano(b, e.fonte, r); posDano(b, u, r.perdido, null, null); antes(b, { tipo: 'dot', efeito: id, alvo: u.id, valor: r.perdido }); b.log.push(`${u.especie} sofre ${EFEITOS[id].nome.toLowerCase()} (−${r.perdido}).`); }
+    if (EFEITOS[id]?.dot) { const r = receberDano(b, u, e.valor); registrarDano(b, e.fonte, r); posDano(b, u, r.perdido, null, null); antes(b, { tipo: 'dot', efeito: id, alvo: u.id, valor: r.perdido }); b.log.push(`${u.especie} sofre ${EFEITOS[id].nome.toLowerCase()} (−${r.perdido}).`); if (r.revividoRegeneracao) break; }
     else if (id === 'regeneracao') { const c = Math.min(e.valor, u.hpMax - u.hp); u.hp += c; registrarEstatistica(b, e.fonte, 'cura', c); registrarEstatistica(b, e.fonte, 'hpRecuperado', c); if (c) antes(b, { tipo: 'regen', alvo: u.id, valor: c }); }
   }
 }
@@ -543,7 +660,7 @@ function dano(b, u, alvo, mult, rng, opc = {}) {
   // O dano extra e a rolagem por impacto permanecem os mesmos.
   const bonusCritico = (u.equip?.critico || 0) + (u.efeitos?.panico?.critico || 0) + (u.criticoDomador || 0);
   const critico = b.campanhaMini ? chanceCriticoCampanhaMini(u.classe, bonusCritico) : Math.min(1, bonusCritico);
-  if (critico && rng() < critico) { base *= 1.5 + (u.equip?.danoCritico || 0); if (opc.info) opc.info.critico = true; }
+  if (!opc.semCritico && critico && rng() < critico) { base *= 1.5 + (u.equip?.danoCritico || 0); if (opc.info) opc.info.critico = true; }
   const reduz = efetivo(alvo, 'def') * (alvo.defendendo ? 1.1 : 0.55) * (1 - (opc.ignorarDef || 0));
   return Math.max(2, Math.round(base - reduz));
 }
@@ -630,6 +747,33 @@ function agirDomador(b, rng) {
   b.eventoDomador = ev; verificarFim(b, b.evento);
 }
 // acao: { tipo: 'atacar'|'habilidade'|'defender'|'esperar', idx?: 0..3, alvo?: id }. Cada ação gera b.evento (que a tela toca uma vez).
+// Passiva separada: sem multiplicador aprovado não sorteia nem mexe na batalha.
+function talvezBuracoNegro(b, fonte, ev, rng) {
+  const arma = fonte.equip?.passivaArma;
+  if (fonte.lado !== 'a' || fonte.hp <= 0 || fonte.especie !== 'Noctarion' ||
+      fonte.formaFase !== 3 || arma?.tipo !== 'buraco_negro_ataque' ||
+      !Number.isFinite(arma.multDano) || arma.multDano <= 0 || !ev.alvos.length) return;
+  const alvos = vivos(inimigosDe(b, fonte));
+  if (!alvos.length || rng() >= 0.10) return;
+  const impactos = [];
+  for (const alvo of alvos) {
+    const r = receberDano(b, alvo, dano(b, fonte, alvo, arma.multDano, rng, { elemento: 'trevas' }));
+    registrarDano(b, fonte.id, r);
+    const rr = { id: alvo.id, valor: r.perdido, absorvido: r.abs, morreu: alvo.hp <= 0, efeitos: [] };
+    if (!r.invencivel && alvo.hp > 0) {
+      const turnosAntigos = alvo.efeitos?.atordoamento?.turnos || 0;
+      const status = aplicarEfeito(alvo, fonte, { id: 'atordoamento', turnos: 1, chance: 0.5, chanceFixa: true }, rng);
+      if (status) {
+        alvo.efeitos.atordoamento.turnos = Math.max(turnosAntigos, 1);
+        rr.efeitos.push(status);
+      }
+    }
+    posDano(b, alvo, r.perdido, rr, ev);
+    impactos.push(rr);
+  }
+  ev.buracoNegro = { ator: fonte.id, alvos: impactos };
+  b.log.push(`${fonte.especie} abriu um Buraco Negro contra ${impactos.length} inimigo(s).`);
+}
 export function executar(b, acao, rng) {
   const u = atorAtual(b); if (!u) return b;
   const alvoPorId = (id, lista) => lista.find((x) => x.id === id && x.hp > 0);
@@ -664,8 +808,7 @@ export function executar(b, acao, rng) {
     // Ressurreição: volta um aliado caído na vaga dele (se ninguém tomou o lugar), com vida parcial
     const caido = hab.reviver ? aliadosDe(b, u).find((x) => x.hp <= 0 && !x.substituido) : null;
     if (caido) {
-      caido.hp = Math.max(1, Math.round(caido.hpMax * hab.reviver)); caido.efeitos = {}; caido.cd = [0, 0, 0];
-      registrarEstatistica(b, u.id, 'hpRecuperado', caido.hp);
+      reviverUnidade(b, caido, u, hab.reviver);
       ev.tipo = 'reviver'; ev.alvos.push({ id: caido.id, valor: caido.hp, efeitos: [], limpos: [], revivido: true }); ev.alvo = caido.id; ev.valor = caido.hp;
       b.log.push(`${u.especie} usou ${hab.nome}: ${caido.especie} volta à luta (+${caido.hp}).`);
     }
@@ -707,6 +850,8 @@ export function executar(b, acao, rng) {
     const atkElemental = b.campanhaMini && u.lado === 'a' && hab?.tipo === 'dano'
       && elementoHab && elementoHab !== 'neutro' ? u.atkElementalMini : 0;
     let danoEfetivoTotal = 0;
+    b.deferirExplosoesIgnaraz = true;
+    let primeiroHpAlvoEscudoSolar = null;
     const golpear = (a, mult) => {
       const info = {};
       mult *= (1 + (armaAmp?.valor || 0) + (armaArea?.valor || 0) + (armaPerf && a.efeitos?.escudo ? armaPerf.valor : 0));
@@ -716,11 +861,12 @@ export function executar(b, acao, rng) {
       const r = receberDano(b, a, d);
       registrarDano(b, u.id, r);
       danoEfetivoTotal += r.efetivo || 0;
-      const rr = { id: a.id, valor: r.perdido, absorvido: r.abs, morreu: a.hp <= 0, chefe: Boolean(a.chefe), efeitos: [], limpos: [], ...(info.critico ? { critico: true } : {}) };
+      const rr = { id: a.id, valor: r.perdido, absorvido: r.abs, morreu: a.hp <= 0, chefe: Boolean(a.chefe), efeitos: [], limpos: [], ...(r.revividoRegeneracao ? { revividoRegeneracao: true } : {}), ...(info.critico ? { critico: true } : {}) };
       // N318 — invencibilidade anula o golpe: sem efeitos no alvo, sem
       // contra-ataque e sem sangramento de pânico (o evento registra o golpe anulado).
       if (r.invencivel) { ev.alvos.push(rr); return rr; }
-      if (a.hp > 0) for (const e of hab?.efeitos || []) { const ok = aplicarEfeito(a, u, e, rng); if (ok) { rr.efeitos.push(ok); if (ok === 'queimadura' && armaDe(u, idx, 'queimadura_extra')) a.efeitos.queimadura.valor = Math.round(a.efeitos.queimadura.valor * 1.5); } }
+      primeiroHpAlvoEscudoSolar ??= a.hpMax;
+      if (a.hp > 0) for (const e of hab?.efeitos || []) { const ok = aplicarEfeito(a, u, e, rng); if (ok) { rr.efeitos.push(ok); } }
       // Roubo de vida do equipamento
       if (u.equip?.rouboVida && r.perdido > 0) { const c = Math.min(u.hpMax - u.hp, Math.round(r.perdido * u.equip.rouboVida)); u.hp += c; ev.roubo += c; registrarEstatistica(b, u.id, 'hpRecuperado', c); }
       if (rr.morreu && armaDe(u, idx, 'recarga_abate')) u.cd[idx] = Math.max(0, u.cd[idx] - 1);
@@ -739,38 +885,55 @@ export function executar(b, acao, rng) {
       }
       ev.alvos.push(rr); return rr;
     };
-    if (hab?.alvo === 'aleatorio') {
-      // Perseguição: N impactos em inimigos vivos sorteados; +X% por vaga inimiga vazia; ao derrotar alguém, reinicia com metade do dano
-      // Sorteia o grupo uma vez, sem reposição; os reinícios não alcançam um quarto inimigo.
-      const grupo = hab.maxAlvos ? [] : null;
-      if (grupo) {
-        const candidatos = provocador ? [provocador] : [...inimigos];
-        while (candidatos.length && grupo.length < hab.maxAlvos) {
-          grupo.push(candidatos.splice(Math.floor(rng() * candidatos.length) % candidatos.length, 1)[0]);
+    const executarImpactos = (alvosDoUso, alvoPrincipal, provocador) => {
+      if (hab?.alvo === 'aleatorio') {
+        // Perseguição: N impactos em inimigos vivos sorteados; +X% por vaga inimiga vazia; ao derrotar alguém, reinicia com metade do dano
+        // Sorteia o grupo uma vez, sem reposição; os reinícios não alcançam um quarto inimigo.
+        const grupo = hab.maxAlvos ? [] : null;
+        if (grupo) {
+          const candidatos = provocador ? [provocador] : [...alvosDoUso];
+          while (candidatos.length && grupo.length < hab.maxAlvos) {
+            grupo.push(candidatos.splice(Math.floor(rng() * candidatos.length) % candidatos.length, 1)[0]);
+          }
+        }
+        let fator = 1, rep = 0;
+        do {
+          let derrotou = false;
+          for (let g = 0; g < (hab.golpes || 1) && u.hp > 0; g++) {
+            const vivosI = vivos(alvosDoUso); if (!vivosI.length) break;
+            const vazias = Math.min(3, Math.max(0, 4 - vivosI.length));
+            const elegiveis = grupo ? vivos(grupo) : provocador?.hp > 0 ? [provocador] : vivosI;
+            if (!elegiveis.length) break;
+            const a = (grupo && !rep && grupo[g]?.hp > 0 ? grupo[g] : null)
+              || elegiveis[Math.floor(rng() * elegiveis.length) % elegiveis.length];
+            if (golpear(a, hab.mult * fator * (1 + (hab.bonusVagaVazia || 0) * vazias)).morreu) derrotou = true;
+          }
+          if (u.hp <= 0 || !derrotou || !hab.reinicia || rep >= hab.reinicia.max || !(grupo ? vivos(grupo) : vivos(alvosDoUso)).length) break;
+          rep += 1; fator *= hab.reinicia.fator; b.log.push(`${u.especie} reinicia a ${hab.nome} (${Math.round(fator * 100)}% do dano).`);
+        } while (true);
+        ev.repeticoes = (ev.repeticoes || 0) + rep; ev.area = true;
+      } else {
+        const alvos = hab && hab.alvo === 'todos' ? alvosDoUso : [alvoPrincipal];
+        ev.area ||= alvos.length > 1;
+        for (const a of alvos) {
+          if (u.hp <= 0) break; // Contra-ataque letal encerra os próximos impactos.
+          golpear(a, hab ? hab.mult : 1);
         }
       }
-      let fator = 1, rep = 0;
-      do {
-        let derrotou = false;
-        for (let g = 0; g < (hab.golpes || 1) && u.hp > 0; g++) {
-          const vivosI = vivos(inimigosDe(b, u)); if (!vivosI.length) break;
-          const vazias = Math.min(3, Math.max(0, 4 - vivosI.length));
-          const elegiveis = grupo ? vivos(grupo) : provocador?.hp > 0 ? [provocador] : vivosI;
-          if (!elegiveis.length) break;
-          const a = (grupo && !rep && grupo[g]?.hp > 0 ? grupo[g] : null)
-            || elegiveis[Math.floor(rng() * elegiveis.length) % elegiveis.length];
-          if (golpear(a, hab.mult * fator * (1 + (hab.bonusVagaVazia || 0) * vazias)).morreu) derrotou = true;
-        }
-        if (u.hp <= 0 || !derrotou || !hab.reinicia || rep >= hab.reinicia.max || !(grupo ? vivos(grupo) : vivos(inimigosDe(b, u))).length) break;
-        rep += 1; fator *= hab.reinicia.fator; b.log.push(`${u.especie} reinicia a ${hab.nome} (${Math.round(fator * 100)}% do dano).`);
-      } while (true);
-      ev.repeticoes = rep; ev.area = true;
-    } else {
-      const alvos = hab && hab.alvo === 'todos' ? inimigos : [principal];
-      ev.area = alvos.length > 1;
-      for (const a of alvos) {
-        if (u.hp <= 0) break; // Contra-ataque letal encerra os próximos impactos.
-        golpear(a, hab ? hab.mult : 1);
+    };
+    executarImpactos(inimigos, principal, provocador);
+    // Cajado da Correnteza (Vaelirion F3): um único lançamento extra pelo
+    // abate direto deste uso. Sem voltar a executar() ou avançar a onda.
+    if (hab?.tipo === 'dano' && u.especie === 'Vaelirion' && u.formaFase === 3 &&
+        u.equip?.arma?.repetirHabilidadeAoAbaterVaelirion === true && u.hp > 0 &&
+        ev.alvos.some(x => x.morreu && !x.revividoRegeneracao)) {
+      const vivosAinda = vivos(inimigosDe(b, u)).filter(x => !temEfeito(x, 'invencivel'));
+      if (vivosAinda.length) {
+        const provocadorNovo = alvoProvocador(u, vivosAinda);
+        const alvoNovo = provocadorNovo || alvoPorId(principal?.id, vivosAinda) || vivosAinda[0];
+        ev.recasteVaelirion = { idx, inicioAlvos: ev.alvos.length };
+        executarImpactos(vivosAinda, alvoNovo, provocadorNovo);
+        b.log.push(`${u.especie} volta a usar ${hab.nome} após o abate.`);
       }
     }
     const rouboFixo = hab?.curaDanoEfetivo ?? u.efeitos?.panico?.rouboVida ?? 0;
@@ -789,6 +952,18 @@ export function executar(b, acao, rng) {
     ev.alvo = ev.alvos[0]?.id || principal.id; ev.valor = ev.alvos[0]?.valor || 0; ev.morreu = ev.alvos[0]?.morreu;
     b.log.push(`${u.especie} ${hab ? `usou ${hab.nome} em` : 'atacou'} ${ev.alvos.length > 1 ? `${ev.alvos.length} golpes` : principal.especie} (−${ev.alvos.map((x) => x.valor).join('/−')})${ev.alvos.some((x) => x.morreu) ? ' e derrotou' : ''}${ev.roubo ? `, roubando ${ev.roubo} de vida` : ''}.`);
     if (ev.alvos.some((x) => x.efeitos.length)) b.log.push(`Efeitos: ${ev.alvos.flatMap((x) => x.efeitos).map((id) => EFEITOS[id].nome).join(', ')}.`);
+    const armaSolar = armaSolarDe(u);
+    if (armaSolar && u.hp > 0 && primeiroHpAlvoEscudoSolar !== null) {
+      const valor = Math.round(primeiroHpAlvoEscudoSolar * armaSolar.escudoPct);
+      const protegidos = escudarGrupoHelissio(b, u, valor, armaSolar.turnos, true);
+      if (protegidos.length) {
+        ev.escudoAlvorada = { protegidos, valor, fonte: u.id };
+        b.log.push(`${u.especie} protegeu ${protegidos.length} aliado(s) com a Alvorada.`);
+      }
+    }
+    talvezBuracoNegro(b, u, ev, rng);
+    b.deferirExplosoesIgnaraz = false;
+    liquidarExplosoesIgnaraz(b);
   }
   b.evento = ev;
   fimDoTurno(u, { ataque: (ev.tipo === 'atacar' || ev.tipo === 'habilidade') && ev.alvos.length > 0, usou: Boolean(hab?.supremaMini) });

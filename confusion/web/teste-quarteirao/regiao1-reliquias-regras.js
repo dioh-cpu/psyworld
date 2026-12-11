@@ -704,11 +704,18 @@ export const ARMAS_UNICAS_CFG = {
 };
 
 const ARMAS_UNICAS_ESPECIFICAS = {
-  noctarn: { nome: 'Adaga do Eclipse Lunar', elemento: 'trevas', attr: 'critico', efeitoHabilidade: { alvo: 'suprema', tipo: 'ignorar_defesa', valor: 0.25, desc: '+25% penetração de defesa na suprema' } },
-  ignavor: { nome: 'Garras da Forja Solar', elemento: 'fogo', attr: 'ataque_pct', efeitoHabilidade: { alvo: 'tecnica', tipo: 'queimadura_extra', valor: 1, desc: 'Aplica 1 acúmulo extra de queimadura' } },
-  vaelith: { nome: 'Cajado da Correnteza', elemento: 'agua', attr: 'ataque_pct', efeitoHabilidade: { alvo: 'suprema', tipo: 'espalhar_dano', valor: 0.20, desc: '+20% de dano em área' } },
-  brotavel: { nome: 'Égide do Bosque Vivo', elemento: 'planta', attr: 'vida_pct', efeitoHabilidade: { alvo: 'tecnica', tipo: 'escudo_proprio', valor: 0.15, desc: 'Ganha escudo de 15% da vida máxima' } },
-  solarin: { nome: 'Candelabro da Alvorada', elemento: 'luz', attr: 'bonus_cura', efeitoHabilidade: { alvo: 'suprema', tipo: 'purificar_aliados', valor: 1, desc: 'Remove 1 efeito negativo ao curar' } },
+  noctarn: { nome: 'Adaga do Eclipse Lunar', elemento: 'trevas', attr: 'critico', efeitoHabilidade: { alvo: 'suprema', tipo: 'ignorar_defesa', valor: 0.25, desc: '+25% penetração de defesa na suprema' }, efeitoPassivo: { tipo: 'buraco_negro_ataque', multDano: 0.5, desc: 'Ataques de Noctarion têm 10% de chance de abrir um Buraco Negro (0,5× ATQ em cada inimigo vivo; 50% de chance de atordoar cada alvo por 1 turno).' } },
+  ignavor: { nome: 'Garras da Forja Solar', elemento: 'fogo', attr: 'ataque_pct', efeitoHabilidade: { alvo: 'passiva', tipo: 'espalhar_queimadura_abate', valor: 1, explosaoMult: 0.30, desc: 'Reaplicar sua queimadura soma a duração da habilidade. Ao morrer queimado, o inimigo explode (0,30× ATQ de Fogo) e passa a queimadura ao próximo inimigo elegível com a duração base.' } },
+  vaelith: { nome: 'Cajado da Correnteza', elemento: 'agua', attr: 'ataque_pct', efeitoHabilidade: {
+    alvo: 'suprema', tipo: 'espalhar_dano', valor: 0.20, desc: 'Vaelirion repete uma habilidade uma vez após abater um inimigo com ela. A Suprema mantém +20% de dano em área.',
+    repetirHabilidadeAoAbaterVaelirion: true,
+  } },
+  brotavel: { nome: 'Égide do Bosque Vivo', elemento: 'planta', attr: 'vida_pct', efeitoHabilidade: {
+    alvo: 'tecnica', tipo: 'escudo_proprio', valor: 0.15,
+    desc: 'Florivel: aliados que caírem sob sua Regeneração voltam uma vez por batalha com 25% de vida e escudo de 10% por 3 turnos. A técnica mantém o escudo próprio de 15%.',
+    reviverRegeneracaoFlorivel: Object.freeze({ vida: .25, escudo: .10, escudoTurnos: 3 }),
+  } },
+  solarin: { nome: 'Candelabro da Alvorada', elemento: 'luz', attr: 'bonus_cura', efeitoHabilidade: { alvo: 'suprema', tipo: 'purificar_aliados', valor: 1, desc: 'Remove 1 efeito negativo ao curar' }, efeitoPassivo: { tipo: 'escudo_e_renascimento_solar', escudoPct: 0.15, turnos: 3, renascerPiloto: true, desc: 'Ao atacar, protege os aliados vivos com 15% da vida máxima do primeiro alvo atingido. Renasce uma vez por batalha e protege o grupo com 100% da própria vida máxima.' } },
   abobrisco: { nome: 'Lanterna da Colheita Oca', elemento: 'planta', attr: 'defesa_pct', efeitoHabilidade: { alvo: 'tecnica', tipo: 'provocar_duracao', valor: 1, desc: 'Estende proteção ao time' } },
   velalume: { nome: 'Turíbulo da Luz Calma', elemento: 'luz', attr: 'bonus_cura', efeitoHabilidade: { alvo: 'suprema', tipo: 'regeneracao_extra', valor: 1, desc: '+1 turno de regeneração' } },
   mortalio: { nome: 'Grimório do Véu Violeta', elemento: 'fantasma', attr: 'ataque_pct', efeitoHabilidade: { alvo: 'tecnica', tipo: 'prolongar_buff', valor: 1, desc: '+1 turno em efeitos de suporte' } },
@@ -739,6 +746,7 @@ export const CATALOGO_ARMAS_UNICAS = Object.fromEntries(
       valorBase: ARMAS_UNICAS_CFG.bonusBase,
       incrementoPorReforco: ARMAS_UNICAS_CFG.bonusPorReforco,
       icone: `assets/confusion/interface/armas-unicas/${slug}.png`,
+      ...(esp?.efeitoPassivo ? { efeitoPassivo: Object.freeze({ ...esp.efeitoPassivo }) } : {}),
       efeitoHabilidade: esp?.efeitoHabilidade || { alvo: 'suprema', tipo: 'amplificar_suprema', valor: 0.15, desc: '+15% potência na habilidade suprema' },
     }];
   }),
