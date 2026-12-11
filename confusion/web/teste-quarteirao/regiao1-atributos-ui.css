@@ -122,3 +122,15 @@
   #modal-mochila .dom-pers-foto-linha { grid-template-columns:minmax(0,1fr); }
   #modal-mochila .dom-pers-foto-linha .dom-retrato-wrap { max-width:80px; }
 }
+
+/* O vídeo ocupa a mesma abertura quadrada do poster, nunca a moldura toda. */
+#modal-mochila [data-icone-id] .dom-pers-quadro { position:relative; }
+#modal-mochila :is(.dom-retrato-foto,.dom-pers-quadro) > .dom-retrato-animado {
+  position:absolute; inset:0; width:100%; height:100%; object-fit:cover;
+  object-position:center; border-radius:inherit; pointer-events:none;
+}
+#modal-mochila :is(.dom-retrato-foto,.dom-pers-quadro) > .dom-retrato-animado[hidden] { display:none; }
+@media (prefers-reduced-motion:reduce) {
+  #modal-mochila :is(.dom-retrato-foto,.dom-pers-quadro) > .dom-retrato-animado { display:none; }
+  #modal-mochila :is(.dom-retrato-foto,.dom-pers-quadro):has(> .dom-retrato-animado) > img { visibility:visible !important; }
+}

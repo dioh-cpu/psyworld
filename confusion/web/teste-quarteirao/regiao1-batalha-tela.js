@@ -729,7 +729,8 @@ export function criarArena(host, { artes = {}, miniCap1 = false } = {}) {
     const imagem = el.querySelector('.un-fig img');
     imagem.addEventListener('load', () => recortar(imagem));
     // pose de ataque da forma em uso (voltada para a direita; inimigos espelhados), pronta para o momento do golpe
-    const manterRepouso = sprite.idleSementil || (u.especie === 'Tatuveludo' && sprite.forma === 1);
+    const clipCap1 = idleCap1R2({ especie: u.especie, forma: sprite.forma, lado: u.lado, miniCap1: miniCap1 && b.campanhaMini === true, brilhante: u.brilhante });
+    const manterRepouso = Boolean(clipCap1) || sprite.idleSementil || (u.especie === 'Tatuveludo' && sprite.forma === 1);
     const srcAtaque = manterRepouso ? null : arteAtaque(u.especie, u.arte || arteRaiz(u.especie, opArt));
     if (srcAtaque) { el._pose = criarPose({ fig: el.querySelector('.un-fig'), base: imagem, src: srcAtaque, lado: u.lado, escalaX: sprite.escalaX, zoom: sprite.zoom, bbox: () => bboxCache.get(imagem.currentSrc || imagem.src), especie: u.especie }); imagem.addEventListener('load', () => el._pose.preparar(), { once: true }); }
     // forma da evolução em uso (1/2/3): pelo save ou pela arte (…/0N.png) — cada forma toca o próprio loop
@@ -740,7 +741,6 @@ export function criarArena(host, { artes = {}, miniCap1 = false } = {}) {
       const brasinhaNormal = u.especie === 'Brasinha' && sprite.forma === 1 && !u.brilhante
         && (u.arte || arteRaiz(u.especie, opArt)) === ARTE_DA_ESPECIE.Brasinha;
       const fig = el.querySelector('.un-fig');
-      const clipCap1 = idleCap1R2({ especie: u.especie, forma: sprite.forma, lado: u.lado, miniCap1: miniCap1 && b.campanhaMini === true, brilhante: u.brilhante });
       const legado = criarLoopAnimacao({ fig, base: imagem, especie: u.especie, lado: u.lado, forma: sprite.forma, visual, brasinhaNormal });
       el._anim = legado;
       if (clipCap1) {

@@ -14,7 +14,16 @@ export const MOLDURAS_PERFIL_CATALOGO = [
   { id: 'vulcao-adormecido', nome: 'Vulcão Adormecido', arq: 'assets/confusion/interface/kit-v2/perfil/vulcao-adormecido.png', fonte: 'passe-dinossauros', nivelPasse: 90, req: 'Passe Dinossauros Nv.90 (Premium) ou Nv.100' },
 ];
 
+const EMOTES_BRASINHA = [
+  ['normal', 'Normal'], ['roxinho', 'Roxinho'], ['shiny-azul', 'Shiny Azul'],
+].flatMap(([variante, nome]) => Array.from({ length: 5 }, (_, i) => {
+  const n = String(i + 1).padStart(2, '0'), midiaPerfil = `${variante}-${n}`;
+  return { id: `icone-brasinha-${midiaPerfil}`, nome: `Brasinha ${nome} · ${n}`,
+    midiaPerfil, fonte: 'visual-lab', req: 'Disponível no Domador da Lab' };
+}));
+
 export const ICONES_PERFIL_CATALOGO = [
+  ...EMOTES_BRASINHA,
   { id: 'padrao', nome: 'Azazel', arq: 'assets/regiao1/azazel.webp', fonte: 'padrao', req: 'Padrão do Domador' },
   { id: 'icone-tiranox', nome: 'Tiranox Primevo', arq: 'assets/confusion/interface/kit-v2/perfil/vulcao-adormecido.png', fonte: 'passe-dinossauros', nivelPasse: 20, premium: true, req: 'Passe Premium Dinossauros Nv.20' },
   { id: 'icone-tricerax', nome: 'Tricerax Blindado', arq: 'assets/confusion/interface/kit-v2/perfil/ossada-antiga.png', fonte: 'passe-dinossauros', nivelPasse: 40, premium: true, req: 'Passe Premium Dinossauros Nv.40' },
@@ -75,7 +84,7 @@ export function iconePerfilDesbloqueado(save, iconeId, agora = Date.now()) {
   const pf = perfilDomadorDe(save);
   if (pf.iconesDesbloqueados.includes(def.id)) return true;
   if (save?.idle?.colecao?.icones?.includes(def.id)) return true;
-  if (def.fonte === 'padrao') return true;
+  if (def.fonte === 'padrao' || def.fonte === 'visual-lab') return true;
   if (def.id === 'icone-campeao-cap1') return capituloMiniConcluido(save, 1);
   if (def.id === 'icone-halloween') return Boolean((save?.idle?.hw?.total || 0) > 0 || Object.keys(save?.idle?.hw?.invocacoes || {}).length > 0 || (save?.idle?.hw?.totalInvocacoes || 0) > 0);
   if (def.fonte === 'passe-dinossauros') {
@@ -110,7 +119,7 @@ export function sincronizarDesbloqueiosPerfil(save, agora = Date.now()) {
     }
   }
   for (const ic of ICONES_PERFIL_CATALOGO) {
-    if (iconePerfilDesbloqueado(save, ic.id, agora) && !pf.iconesDesbloqueados.includes(ic.id)) {
+    if (ic.fonte !== 'visual-lab' && iconePerfilDesbloqueado(save, ic.id, agora) && !pf.iconesDesbloqueados.includes(ic.id)) {
       pf.iconesDesbloqueados.push(ic.id);
     }
   }
@@ -132,7 +141,7 @@ export function equiparIconePerfil(save, iconeId, agora = Date.now()) {
   if (!def) return { ok: false, motivo: 'Ícone não encontrado.' };
   if (!iconePerfilDesbloqueado(save, iconeId, agora)) return { ok: false, bloqueado: true, motivo: `Bloqueado: ${def.req}` };
   const pf = perfilDomadorDe(save);
-  if (!pf.iconesDesbloqueados.includes(iconeId)) pf.iconesDesbloqueados.push(iconeId);
+  if (def.fonte !== 'visual-lab' && !pf.iconesDesbloqueados.includes(iconeId)) pf.iconesDesbloqueados.push(iconeId);
   pf.icone = iconeId;
   return { ok: true, icone: def };
 }

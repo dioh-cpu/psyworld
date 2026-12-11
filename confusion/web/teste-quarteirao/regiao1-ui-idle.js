@@ -1,5 +1,5 @@
 import { destinoTabMochila, instalarFocoMochila } from './regiao1-mochila-foco.js';
-import { AVATAR_PADRAO, imagemAtivaPerfil, srcIconePerfil, temFotoAprovada, usaFotoAprovada } from './regiao1-perfil-retrato.js';
+import { AVATAR_PADRAO, animacaoAtivaPerfil, montarAnimacaoPerfil, observarIconesPerfil, imagemAtivaPerfil, srcIconePerfil, temFotoAprovada, usaFotoAprovada } from './regiao1-perfil-retrato.js';
 import { itensExclusivosChefeMochila } from './regiao1-mochila-chefes.js';
 import { acaoOvoSelecionadoMochila, contextoRevelacaoOvoMochila, indiceOvoSelecionadoMochila } from './regiao1-mochila-ovo-fila.js';
 import { itensFazendaOficinaMochila } from './regiao1-mochila-estoque-fab.js';
@@ -1120,7 +1120,7 @@ export function criarControladorIdleUI(ctx) {
   });
 
   const srcMolduraPerfil = (m) => (m.arq ? `../../../${m.arq}` : '../../../assets/confusion/interface/kit-v2/perfil/farol.png');
-  let persAberto = false;
+  let persAberto = false, limparIconesAnimados = () => {};
   let previaFotoLocal = null, saveDaPreviaFoto = null, versaoPreviaFoto = 0;
 
   function renderizarCardDomador(save, st) {
@@ -1161,6 +1161,7 @@ export function criarControladorIdleUI(ctx) {
         </div>
         <button type="button" class="btn-sec" id="btn-dom-personalizar" aria-controls="domador-personalizar" aria-expanded="${persAberto}">${persAberto ? 'Fechar personalização' : '🎨 Personalizar'}</button>
       `;
+      montarAnimacaoPerfil(cardEl.querySelector('.dom-retrato-foto img'), animacaoAtivaPerfil(save));
       $('btn-dom-personalizar')?.addEventListener('click', () => {
         persAberto = !persAberto;
         renderizarCardDomador(save, st);
@@ -1171,6 +1172,8 @@ export function criarControladorIdleUI(ctx) {
 
     const persEl = $('domador-personalizar');
     if (!persEl) return;
+    limparIconesAnimados();
+    limparIconesAnimados = () => {};
     persEl.hidden = !persAberto;
     if (!persAberto) { persEl.innerHTML = ''; return; }
 
@@ -1205,7 +1208,7 @@ export function criarControladorIdleUI(ctx) {
           <h5 id="dom-pers-foto">Foto da galeria <span>Moderação obrigatória</span></h5>
           <div class="dom-pers-foto-linha">
             <div class="dom-retrato-wrap">
-              <div class="dom-retrato-foto"><img id="dom-previa-foto" src="${escMochila(previaSrc)}" alt="Prévia do retrato"></div>
+              <div class="dom-retrato-foto"><img id="dom-previa-foto" src="${escMochila(previaSrc)}" alt="Prévia do retrato" onerror="this.onerror=null;this.src='${AVATAR_PADRAO}'"></div>
               <img class="dom-retrato-moldura" src="${escMochila(srcMolduraPerfil(moldDef))}" alt="Moldura ${escMochila(moldDef.nome)}">
             </div>
             <div>
@@ -1222,6 +1225,8 @@ export function criarControladorIdleUI(ctx) {
         </section>
       </section>
     `;
+
+    limparIconesAnimados = observarIconesPerfil(persEl);
 
     const fecharPersonalizacao = () => {
       persAberto = false;
