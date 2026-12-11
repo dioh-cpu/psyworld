@@ -9,6 +9,22 @@ const pt = new Intl.NumberFormat('pt-BR');
 const TAMANHOS = ['menor', 'media', 'maior'];
 let arteSeq = 0;
 
+// Use somente recursos já presentes no jogo. Um recibo com categorias
+// sem arte própria continua mostrando todos os nomes e as quantidades.
+const RECURSOS_MARCO = new URL('../../../assets/confusion/interface/kit-v2/recursos/', import.meta.url);
+const IMAGEM_MARCO = {
+  'Ouro': 'ouro.png', 'Diamantes': 'diamante.png', 'Tickets Permanentes': 'ticket.png',
+  'Essência menor': 'essencia-menor.png', 'Essência média': 'essencia-media.png',
+  'Essência maior': 'essencia-maior.png',
+};
+
+function artePremiosMarcos(itens) {
+  const imagens = [...new Set(itens.map(({ nome }) => Object.hasOwn(IMAGEM_MARCO, nome) ? IMAGEM_MARCO[nome] : null).filter(Boolean))].slice(0, 4);
+  if (!imagens.length) return '';
+  return `<div class="cm-bau-palco cm-marcos-premios" aria-hidden="true">${imagens.map(arq =>
+    `<img src="${esc(new URL(arq, RECURSOS_MARCO).href)}" alt="" width="64" height="64" decoding="async">`).join('')}</div>`;
+}
+
 export function itensDoBau(premios = {}) {
   const itens = [];
   const por = (tipo, nome, qtd, detalhe = '') => { if (qtd > 0) itens.push({ tipo, nome, qtd, detalhe }); };
@@ -89,9 +105,10 @@ export function mostrarBauMini({ titulo, itens = [], novo, aoFechar, emLote = fa
   }
   if (modal.open) return;
   const marcos = origem === 'marcos';
+  const arteMarcos = marcos ? artePremiosMarcos(itens) : '';
   modal.classList.toggle('novo', Boolean(novo));
-  modal.innerHTML = `<div class="cm-bau-recibo-grid">
-    <div class="cm-bau-palco">${marcos ? '<div class="cm-marcos-presente" aria-hidden="true">🎁</div>' : arteBau(true)}</div>
+  modal.innerHTML = `<div class="cm-bau-recibo-grid${marcos && !arteMarcos ? ' cm-sem-arte-marcos' : ''}">
+    ${marcos ? arteMarcos : `<div class="cm-bau-palco">${arteBau(true)}</div>`}
     <div class="cm-bau-painel"><p class="cm-bau-chamada">${marcos ? 'MARCOS DE PROGRESSÃO' : emLote ? 'COLETA EM LOTE' : novo ? 'RESGATE CONCLUÍDO' : 'HISTÓRICO DO BAÚ'}</p>
     <h2 id="cm-bau-titulo">${esc(titulo)}</h2>
     <p id="cm-bau-desc">${itens.length ? 'Recompensas recebidas:' : emLote ? 'Nenhuma recompensa foi recebida.' : novo ? 'Nenhum item foi entregue por este baú.' : 'Resgatado anteriormente. Este baú não tem um recibo registrado.'}</p>
@@ -131,7 +148,9 @@ export const CSS_BAU_MINI = `
 .cm-bau-recibo{border:1px solid #e5ac58;border-radius:15px;width:min(620px, calc(100vw - 30px));max-height:calc(100dvh - 24px);box-sizing:border-box;overflow:auto;padding:clamp(12px,3vw,23px);background:radial-gradient(ellipse at 19% 30%,#3d2a35 0,transparent 50%),#151122;color:#fff3e7;box-shadow:0 22px 80px #000b}
 .cm-bau-recibo::backdrop{background:#080610bc}
 .cm-bau-recibo-grid{display:grid;grid-template-columns:minmax(84px,1fr) minmax(0,1.7fr);gap:clamp(9px,3vw,24px);align-items:center}
-.cm-marcos-presente{text-align:center;font-size:clamp(38px,12vw,84px)}
+.cm-bau-recibo-grid.cm-sem-arte-marcos{grid-template-columns:minmax(0,1fr)}
+.cm-marcos-premios{display:flex;justify-content:center;align-content:center;flex-wrap:wrap;gap:7px}
+.cm-marcos-premios img{width:clamp(30px,9vw,64px);height:auto;aspect-ratio:1;object-fit:contain;background:#302039;border:1px solid #dbad6445;border-radius:9px;box-sizing:border-box;padding:3px}
 .cm-bau-palco .cm-bau-arte{display:block;width:100%;max-height:160px}
 .cm-bau-chamada{letter-spacing:.16em;font-size:10px;font-weight:800;color:#ecc16e}
 .cm-bau-recibo h2{font-size:clamp(17px,3.5vw,26px);line-height:1.12;margin:.15em 0 .32em}
