@@ -2,11 +2,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
+import { temIdleArenaF1 } from './regiao1-idles-cap1-r2.js';
 
 const moduloArena = readFileSync(new URL('./arena-teste.js', import.meta.url), 'utf8')
   .replace(/^import .*;$/gm, '');
 
-function prepararArena() {
+function prepararArena(busca = '?onirico=Brasinha&testeLocal=1') {
   const campos = new Map();
   const ouvintes = {};
   let dialogoAberto = false;
@@ -37,10 +38,16 @@ function prepararArena() {
   };
   botaoTroca = documento.querySelector('#botao-troca');
   runInNewContext(moduloArena, {
-    document: documento, location: { search: '?onirico=Brasinha&testeLocal=1' },
+    document: documento, location: { search: busca },
     URLSearchParams, Option: function(text, value) { this.value = value; },
     criarTelaBatalha: () => tela, entradasCodex: () => [],
-    entradasCodexComEvolucoes: () => [{ nome: 'Brasinha', elemento: 'fogo' }],
+    entradasCodexComEvolucoes: () => [
+      { nome: 'Brasinha', elemento: 'fogo' },
+      { nome: 'Tatuveludo', elemento: 'terra' },
+      { nome: 'Saligarra', formas: [{ nome: 'Salinho', indice: 0 }, { nome: 'Saligarra', indice: 1 }] },
+      { nome: 'Nebulimperatriz', formaOrigem: 5, elemento: 'fada' },
+    ],
+    temIdleArenaF1,
     resolverAnimacaoArena: () => null, formaEfetiva: () => 1, NOME_ELEMENTO: { fogo: 'Fogo' },
   });
   documento.querySelector('#iniciar').click();
@@ -51,6 +58,7 @@ function prepararArena() {
   };
   return {
     pressionar,
+    configuracao: () => opcoes,
     buscar(valor) {
       const campo = documento.querySelector('#busca');
       campo.value = valor;
@@ -91,4 +99,24 @@ test('Arena deixa a seleção fora da navegação ao não encontrar nenhum Onír
   arena.trocaPorBotao();
   assert.deepEqual(arena.buscar('sem correspondência'), { seletorDesativado: true, inicioDesativado: true });
   assert.deepEqual(arena.buscar('brasinha'), { seletorDesativado: false, inicioDesativado: false });
+});
+
+test('Arena abre Salinho F1 isolado e não repete Tatuveludo entre os adversários', () => {
+  const a = prepararArena('?onirico=Salinho').configuracao();
+  assert.equal(a.aliados[0].especie, 'Salinho');
+  assert.equal(a.aliados[0].formaFase, 1);
+  assert.equal(a.arenaDeTeste, true);
+  assert.equal(a.save, undefined);
+  const ini = prepararArena('?onirico=Tatuveludo').configuracao().inimigos;
+  assert.equal(ini.length, 4);
+  assert.ok(!ini.some(([especie]) => especie === 'Tatuveludo'));
+});
+
+test('Arena permite escolher somente a Nebulimperatriz Brilhante sem sortear inimigos', () => {
+  const neb = prepararArena('?onirico=Nebulimperatriz&shiny=1').configuracao();
+  assert.equal(neb.aliados[0].brilhante, true);
+  assert.equal(neb.aliados[0].formaFase, 5);
+  assert.equal(neb.semShiny, true);
+  const outra = prepararArena('?onirico=Salinho&shiny=1').configuracao();
+  assert.notEqual(outra.aliados[0].brilhante, true);
 });

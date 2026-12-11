@@ -71,11 +71,11 @@ test('a marcha é legada e a pose pode ocultar o idle e retornar sem encadear',(
   assert.deepEqual(calls,['retira novo','legado:andar','retira legado','novo:idle','retira novo','pose:true','pose:false','retira legado','novo:idle','retira novo','retira legado']);
 });
 
-test('5 novos idles F1 só na Arena de Teste; origens da Mini não cruzam',()=>{
+test('8 idles F1 só na Arena de Teste; origens da Mini não cruzam',()=>{
  const locArena = new URL('https://dioh-cpu.github.io/psyworld/confusion/web/teste-quarteirao/arena-teste.html?onirico=Salinho');
  assert.equal(idleCap1R2({...req,especie:'Cindrinha'},{loc:locArena}),null);
  assert.equal(temIdleArenaF1('Carvalhópio',3),false);
- const ids={Salinho:'salinho',Tatuveludo:'tatuveludo',Olarinho:'olarinho',Pexinho:'pexinho',Peninha:'peninha'};
+ const ids={Salinho:'salinho',Tatuveludo:'tatuveludo',Olarinho:'olarinho',Pexinho:'pexinho',Peninha:'peninha',Nacarito:'nacarito',Mantinha:'mantinha',Magmita:'magmita'};
  for(const [especie,id] of Object.entries(ids)){
   assert.equal(temIdleArenaF1(especie,1),true);
   const r={...req,especie};

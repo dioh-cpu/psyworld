@@ -1,4 +1,4 @@
-// Idles F1 por contexto: cinco para a Mini C1 e cinco para a Arena de Teste.
+// Idles F1 por contexto: cinco para a Mini C1 e oito para a Arena de Teste.
 // Não derive URLs do nome da espécie: isso procuraria clipes de formas não entregues.
 const SITE = 'https://dioh-cpu.github.io';
 const PAGINA = '/psyworld/confusion/web/teste-quarteirao/regiao1.html';
@@ -7,6 +7,7 @@ const PAGINA_ARENA = '/psyworld/confusion/web/teste-quarteirao/arena-teste.html'
 const ORIGEM_ARENA = 'https://confusion-waves-salinho-lab.pages.dev';
 const IDS_ARENA = Object.freeze({
   Salinho:'salinho', Tatuveludo:'tatuveludo', Olarinho:'olarinho', Pexinho:'pexinho', Peninha:'peninha',
+  Nacarito:'nacarito', Mantinha:'mantinha', Magmita:'magmita',
 });
 const caminhoArena = id => `/arena/${id}-f1-idle.webm`;
 const CAMINHOS_ARENA = new Set(Object.values(IDS_ARENA).map(caminhoArena));
@@ -19,6 +20,8 @@ const CAIXAS = Object.freeze({
   salinho:[161,14,615,388,768,432], tatuveludo:[181,30,600,404,768,432],
   olarinho:[160,148,612,391,768,432], pexinho:[122,64,629,387,768,432],
   peninha:[93,24,608,398,768,432],
+  nacarito:[236,87,535,387,768,432], mantinha:[38,0,730,432,768,432],
+  magmita:[37,34,726,413,768,432],
 });
 const caixa = ([x0,y0,x1,y1,w=640,h=360]) => ({
   inset: `inset(${100*y0/h}% ${100*(w-x1)/w}% ${100*(h-y1)/h}% ${100*x0/w}%)`,
@@ -46,7 +49,7 @@ export function idleCap1R2({ especie, forma, lado, miniCap1, brilhante = false }
   loc = globalThis.location, reduzirMovimento = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches,
   clipes = CLIPES_CAP1,
 } = {}) {
-  // Os cinco idles novos ficam só na Arena de Teste. A Mini mantém as cinco rotas existentes.
+  // Os idles de prévia ficam só na Arena de Teste. A Mini mantém as cinco rotas existentes.
   const paraArena = Object.hasOwn(IDS_ARENA, especie);
   const pagina = paraArena ? PAGINA_ARENA : PAGINA;
   if (loc?.origin !== SITE || loc.pathname !== pagina || miniCap1 !== true ||
