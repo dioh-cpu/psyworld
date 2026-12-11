@@ -2301,14 +2301,26 @@ export function criarControladorIdleUI(ctx) {
     const revelacoes = pagos.filter(p => ['ovoT5', 'ovoT5Permanente', 'ovoT5Temporada'].includes(p.tipo));
     const comuns = pagos.filter(p => !revelacoes.includes(p));
     const temaRevelacao = edicaoDe().tema.id;
+    const modal = $('modal-temporada');
+    let saiu = false;
+    const vigiarSaida = new MutationObserver((mudancas) => {
+      if (!modal.classList.contains('aberto') ||
+          mudancas.some(m => !m.oldValue?.split(/\s+/).includes('aberto'))) saiu = true;
+    });
+    if (modal) vigiarSaida.observe(modal, { attributes: true, attributeFilter: ['class'], attributeOldValue: true });
+    const podeApresentar = () => !saiu && ctx.getSave() === save &&
+      modal?.classList.contains('aberto') && !$('temp-corpo')?.inert &&
+      !document.querySelector('dialog[open], #res-batalha-overlay') &&
+      ![...document.querySelectorAll('.modal-bg.aberto')].some(outro =>
+        outro !== modal && Number(outro.style.zIndex) > Number(modal.style.zIndex));
     const apresentar = async () => {
       for (const p of revelacoes) {
-        if (ctx.getSave() !== save) return;
+        if (!podeApresentar()) return;
         const permanente = p.tipo === 'ovoT5Permanente';
         await revelarOvo({ edicao: permanente ? 'padrao' : temaRevelacao,
           ovo: { nome: p.texto, tier: 5 }, nivel: permanente ? 50 : 100, modal: true });
       }
-      if (ctx.getSave() !== save) return;
+      if (!podeApresentar()) return;
       if (comuns.length) mostrarRecompensas(limitarChipsPremiosPasse(comuns.map((p) => {
         const d = descPremioPasse(p, r.pagosPremium.includes(p));
         return { nome: d.nome, arte: d.ic?.replace(/^\.\.\/\.\.\/\.\.\//, ''), qtd: d.qtd };
@@ -2318,7 +2330,7 @@ export function criarControladorIdleUI(ctx) {
         (botao.disabled ? $('btn-login-diario') : botao)?.focus({ preventScroll: true });
       }
     };
-    void apresentar();
+    void apresentar().finally(() => vigiarSaida.disconnect());
   });
   $('btn-passe-comprar')?.addEventListener('click', e => confirmarCompraPasse('nivel', e.currentTarget));
 

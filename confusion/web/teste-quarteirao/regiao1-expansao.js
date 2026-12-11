@@ -3514,6 +3514,12 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
   }
   function processar(avisar = true) {
     const ev = R.avancarFab(save());
+    if (ev.fabricados.length) {
+      resumosOficina.set(save(), {
+        t: 'Fabricação concluída',
+        p: ev.fabricados.map(l => `${l.qtd}× ${FAB.gestao.receitas.find(r => r.id === l.receita).nome}${l.extra ? ` (+${l.extra} bônus)` : ''}`),
+      });
+    }
     if (ev.concluidas.length || ev.fabricados.length || ev.pocoesMovidas) {
       salvar();
       if (avisar) {
@@ -3588,8 +3594,11 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
         const valor = chave && ativo.getAttribute(chave);
         render();
         corpo.scrollTop = topo;
-        if (chave) [...modal.querySelectorAll(`button[${chave}]:not(:disabled)`)]
-          .find(b => b.getAttribute(chave) === valor)?.focus({ preventScroll: true });
+        if (chave) {
+          const controle = [...modal.querySelectorAll(`button[${chave}]:not(:disabled)`)]
+            .find(b => b.getAttribute(chave) === valor);
+          (controle || modal.querySelector('[data-oficina-resumo]'))?.focus({ preventScroll: true });
+        }
       } else if (aba === 2) {
         const agora = Date.now();
         for (const tempo of modal.querySelectorAll('[data-oficina-lote-fim]')) {

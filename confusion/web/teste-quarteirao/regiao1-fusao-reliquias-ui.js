@@ -345,7 +345,11 @@ export function abrirFusaoReliquias({ save, salvar, render, getSave = () => save
     preencher();
     seletor.focus({ preventScroll: true });
   });
-  voltar.addEventListener('click', () => { confirmando = false; avisar(); seletor.focus(); });
+  voltar.addEventListener('click', () => {
+    confirmando = false;
+    avisar();
+    (botao.disabled ? seletor : botao).focus({ preventScroll: true });
+  });
   const executar = () => {
     if (finalizado || botao.disabled) return;
     if (getSave() !== save) { preencher('A partida mudou. Feche a fusão e abra novamente.'); return; }
