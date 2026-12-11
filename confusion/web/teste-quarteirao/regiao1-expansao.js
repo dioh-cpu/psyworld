@@ -1943,22 +1943,49 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       .concat(Object.entries(c.itens || {}).map(([k, v]) => `${icoItem(FAB.gestao.itens[k])} ${v} ${esc(FAB.gestao.itens[k].nome)}`)).join(' · ');
   }
   const recTxt = (r) => [`${r.gold || 0}g`, r.diamantes ? `${r.diamantes}💎` : '', r.tickets ? `🎫 ${r.tickets} ticket${r.tickets > 1 ? 's' : ''}` : ''].filter(Boolean).join(', ');
+  // A patrulha escreve direto no estoque, inclusive enquanto a Guilda está aberta.
+  // Sincronize o conteúdo sem reconstruir os cards (mantém foco e rolagem).
+  function atualizarMateriaisGuilda() {
+    const { mat } = R.estoqueDaFab(save());
+    for (const campo of modal.querySelectorAll('[data-guilda-estoque]')) {
+      const valor = String(mat[campo.dataset.guildaEstoque] || 0);
+      if (campo.textContent !== valor) campo.textContent = valor;
+    }
+    for (const botao of modal.querySelectorAll('[data-entregar]')) {
+      const c = CONTRATOS.find(c => c.id === botao.dataset.entregar)
+        || R.contratosDiariosEstado(save()).lista.find(c => c.id === botao.dataset.entregar);
+      if (!c) continue;
+      const card = botao.closest('.bl');
+      for (const campo of card.querySelectorAll('[data-guilda-requisito]')) {
+        const [tipo, id, qtd] = campo.dataset.guildaRequisito.split(':');
+        const tem = tipo === 'mat' ? mat[id] || 0 : R.qtdItemDisponivel(save(), id);
+        const contador = campo.querySelector('b');
+        const valor = `${tem}/${qtd}`;
+        if (contador.textContent !== valor) contador.textContent = valor;
+        campo.classList.toggle('ok', tem >= Number(qtd));
+        campo.classList.toggle('ruim', tem < Number(qtd));
+      }
+      botao.disabled = !R.podeEntregar(save(), c);
+      const falta = card.querySelector('[data-guilda-falta]');
+      if (falta) falta.hidden = !botao.disabled;
+    }
+  }
   function abaContratos() {
     processar(false); // liquida a fabricação concluída antes de desenhar os contratos
     const { mat } = R.estoqueDaFab(save());
     const progresso = c => {
       const requisitos = [
-        ...Object.entries(c.pede.mat || {}).map(([id, qtd]) => [FAB.materiais[id]?.nome || id, mat[id] || 0, qtd]),
-        ...Object.entries(c.pede.itens || {}).map(([id, qtd]) => [FAB.gestao.itens[id]?.nome || id, R.qtdItemDisponivel(save(), id), qtd]),
+        ...Object.entries(c.pede.mat || {}).map(([id, qtd]) => ['mat', id, FAB.materiais[id]?.nome || id, mat[id] || 0, qtd]),
+        ...Object.entries(c.pede.itens || {}).map(([id, qtd]) => ['item', id, FAB.gestao.itens[id]?.nome || id, R.qtdItemDisponivel(save(), id), qtd]),
       ];
-      return requisitos.length ? `<p data-guilda-progresso>Para entregar: ${requisitos.map(([nome, tem, qtd]) => `<span class="${tem >= qtd ? 'ok' : 'ruim'}">${esc(nome)} <b>${tem}/${qtd}</b></span>`).join(' · ')}</p>` : '';
+      return requisitos.length ? `<p data-guilda-progresso>Para entregar: ${requisitos.map(([tipo, id, nome, tem, qtd]) => `<span data-guilda-requisito="${esc(`${tipo}:${id}:${qtd}`)}" class="${tem >= qtd ? 'ok' : 'ruim'}">${esc(nome)} <b>${tem}/${qtd}</b></span>`).join(' · ')}</p>` : '';
     };
-    let h = `<div class="bl cw-guilda-patrulha"><h4>🌿 Materiais da patrulha</h4><p>No Idle, a patrulha ativa entrega ${TEXTO_MATERIAIS_PATRULHA}. Os materiais vão direto para o estoque: 🌿 <b>${mat.fibra}</b> · 💠 <b>${mat.cristal}</b>.</p><button class="btn-pri" data-desc-ir="idle">Ir para o Idle</button></div>`;
+    let h = `<div class="bl cw-guilda-patrulha"><h4>🌿 Materiais da patrulha</h4><p>No Idle, a patrulha ativa entrega ${TEXTO_MATERIAIS_PATRULHA}. Os materiais vão direto para o estoque: 🌿 <b data-guilda-estoque="fibra">${mat.fibra}</b> · 💠 <b data-guilda-estoque="cristal">${mat.cristal}</b>.</p><button class="btn-pri" data-desc-ir="idle">Ir para o Idle</button></div>`;
     const icoC = icoItem({ arte: ICONE_CONTRATO, icone: '📜' }, '📜');
     for (const c of CONTRATOS) {
       const st = R.estadoContrato(save(), c); if (st === 'bloqueado') { h += `<div class="bl mut"><h4>🔒 ${esc(c.titulo)}</h4><p>Conclua o contrato anterior.</p></div>`; continue; }
       const pode = R.podeEntregar(save(), c);
-      h += `<div class="bl"><h4 data-guilda-contrato="${esc(c.id)}" tabindex="-1">${icoC} ${esc(c.titulo)} ${st === 'entregue' ? '<span class="ok">✓ entregue</span>' : ''}</h4><p>${esc(c.texto)}</p><p>Pede: ${matTxt(c.pede)} · Recompensa: ${recTxt(c.recompensa)}</p>${st === 'disponivel' ? '<div class="ln"><button class="btn-pri" data-aceitar="' + c.id + '">Aceitar</button></div>' : st === 'ativo' ? `${progresso(c)}<div class="ln"><button class="btn-pri" data-entregar="${c.id}" ${pode ? '' : 'disabled'}>Entregar</button>${pode ? '' : '<span class="mut">Faltam itens (veja Idle, Fazenda e Oficina)</span>'}</div>` : `<p class="ok">${esc(c.fim)}</p>`}</div>`;
+      h += `<div class="bl"><h4 data-guilda-contrato="${esc(c.id)}" tabindex="-1">${icoC} ${esc(c.titulo)} ${st === 'entregue' ? '<span class="ok">✓ entregue</span>' : ''}</h4><p>${esc(c.texto)}</p><p>Pede: ${matTxt(c.pede)} · Recompensa: ${recTxt(c.recompensa)}</p>${st === 'disponivel' ? '<div class="ln"><button class="btn-pri" data-aceitar="' + c.id + '">Aceitar</button></div>' : st === 'ativo' ? `${progresso(c)}<div class="ln"><button class="btn-pri" data-entregar="${c.id}" ${pode ? '' : 'disabled'}>Entregar</button><span class="mut" data-guilda-falta ${pode ? 'hidden' : ''}>Faltam itens (veja Idle, Fazenda e Oficina)</span></div>` : `<p class="ok">${esc(c.fim)}</p>`}</div>`;
     }
     const diarios = R.contratosDiariosEstado(save());
     if (!diarios.liberado) {
@@ -1968,7 +1995,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     h += `<div class="bl cw-guilda-diarios" data-guilda-dia="${esc(diarios.data)}" style="border-color:#f3a458"><h4>📅 Contratos Diários (${esc(diarios.data)} · renovam à meia-noite)</h4><p class="mut">Três encomendas sorteadas por dia com materiais da Fazenda e itens da Oficina. Cada contrato paga ouro, diamantes e Tickets uma vez por dia.</p></div>`;
     for (const c of diarios.lista) {
       const st = c.estado, pode = R.podeEntregar(save(), c);
-      h += `<div class="bl"><h4 data-guilda-contrato="${esc(c.id)}" tabindex="-1">${icoC} ${esc(c.titulo)} ${st === 'entregue' ? '<span class="ok">✓ entregue hoje</span>' : ''}</h4><p>${esc(c.texto)}</p><p>Pede: ${matTxt(c.pede)} · Recompensa: <b>${recTxt(c.recompensa)}</b></p>${st === 'disponivel' ? `<div class="ln"><button class="btn-pri" data-aceitar="${c.id}" data-contrato-dia="${esc(diarios.data)}">Aceitar</button></div>` : st === 'ativo' ? `${progresso(c)}<div class="ln"><button class="btn-pri" data-entregar="${c.id}" data-contrato-dia="${esc(diarios.data)}" ${pode ? '' : 'disabled'}>Entregar</button>${pode ? '' : '<span class="mut">faltam materiais ou itens da Oficina</span>'}</div>` : `<p class="ok">${esc(c.fim)}</p>`}</div>`;
+      h += `<div class="bl"><h4 data-guilda-contrato="${esc(c.id)}" tabindex="-1">${icoC} ${esc(c.titulo)} ${st === 'entregue' ? '<span class="ok">✓ entregue hoje</span>' : ''}</h4><p>${esc(c.texto)}</p><p>Pede: ${matTxt(c.pede)} · Recompensa: <b>${recTxt(c.recompensa)}</b></p>${st === 'disponivel' ? `<div class="ln"><button class="btn-pri" data-aceitar="${c.id}" data-contrato-dia="${esc(diarios.data)}">Aceitar</button></div>` : st === 'ativo' ? `${progresso(c)}<div class="ln"><button class="btn-pri" data-entregar="${c.id}" data-contrato-dia="${esc(diarios.data)}" ${pode ? '' : 'disabled'}>Entregar</button><span class="mut" data-guilda-falta ${pode ? 'hidden' : ''}>faltam materiais ou itens da Oficina</span></div>` : `<p class="ok">${esc(c.fim)}</p>`}</div>`;
     }
     return h;
   }
@@ -3488,7 +3515,8 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     if (painel === 'guilda' && modal.classList.contains('aberto')) {
       if (aba === 0) {
         const dia = modal.querySelector('[data-guilda-dia]')?.dataset.guildaDia;
-        if (eventos.fabricados.length || (dia && dia !== R.contratosDiariosDoDia()[0].data)) render();
+        if (dia && dia !== R.contratosDiariosDoDia()[0].data) render();
+        else atualizarMateriaisGuilda();
       }
       if (aba === 2 && (eventos.fabricados.length || eventos.pocoesMovidas)) {
         const corpo = $('#exp-corpo');

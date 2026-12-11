@@ -8,7 +8,7 @@ import { abrirVisitaFazenda } from './regiao1-fazenda-visita.js';
 import { temSessaoHuntSalva } from './regiao1-idle-hunts-continuacao.js';
 import { garantirEstiloOvos, renderIconeOvo, visualOvo } from './regiao1-ovo-ui.js';
 import { ehOvoBrilhanteCombate, tierDoOvo } from './regiao1-ovos-regras.js';
-import { incubarOvo, chocarProntos as chocarProntosIncubadora, estadoIncubadora, comprarVagaIncubadora, ovoChocaNaHora } from './regiao1-incubadora-regras.js';
+import { incubarOvo, incubarOvosComuns, chocarProntos as chocarProntosIncubadora, estadoIncubadora, comprarVagaIncubadora, ovoChocaNaHora } from './regiao1-incubadora-regras.js';
 import { apresentacaoElemento } from './regiao1-icone-elemento.js';
 import { montarCodex } from './regiao1-codex-ui.js';
 import { setaTutorial } from './regiao1-tutoriais-modos.js';
@@ -1527,6 +1527,9 @@ export function criarControladorIdleUI(ctx) {
     garantirEstiloOvos();
     const inc = estadoIncubadora(save);
     if (aba === 'incubadora') {
+      const avisoLote = !inc.livres ? 'Incubadora cheia.'
+        : !idle.mochila.ovos.some(ovo => ovo && !ovoChocaNaHora(ovo)) ? 'Nenhum ovo comum na mochila.'
+          : 'Preenche as vagas livres com ovos comuns.';
       const vagasHtml = Array.from({ length: inc.vagas }, (_, i) => {
         const x = inc.chocando[i];
         if (!x) return `<div class="cw-ovo-vaga livre"><span class="cw-vaga-num">Vaga ${i + 1}</span><i aria-hidden="true"></i><b>Disponível</b></div>`;
@@ -1537,7 +1540,11 @@ export function criarControladorIdleUI(ctx) {
       const incHtml = `<header class="cw-ovos-hero cw-inc-cena"><div>
             <img src="../../../assets/confusion/interface/mochila-v2/incubadora.webp" alt="">
             <div><h4>Incubadora</h4><p>Ovos de banner e evento chocam na hora.</p></div>
-          </div><span class="cw-ovos-badge">${inc.chocando.length}/${inc.vagas} vagas ocupadas</span></header>
+          </div><div class="cw-inc-acoes">
+            <span class="cw-ovos-badge">${inc.chocando.length}/${inc.vagas} vagas ocupadas</span>
+            <button type="button" class="btn-pri" id="btn-incubar-todos" aria-describedby="inc-aviso-lote">Incubar todos</button>
+            <small id="inc-aviso-lote">${avisoLote}</small>
+          </div></header>
           <div class="cw-ovos-painel"><div class="cw-inc-vagas">${vagasHtml}</div>
             <div class="cw-inc-rodape"><p class="sub">T1 · 5 min &nbsp; T2 · 10 min &nbsp; T3 · 20 min &nbsp; T4 · 25 min &nbsp; T5 · 50 min</p>
             ${inc.custoProximaVaga ? `<div class="cw-inc-ampliar">
@@ -1552,6 +1559,16 @@ export function criarControladorIdleUI(ctx) {
         ? `<ul class="cw-nascimentos">${inc.historico.map((o) => `<li><b>${escMochila(o.especie)}</b> · T${escMochila(o.tier)} · Nv.${escMochila(o.nivel)}${o.brilhante ? ' · Brilhante' : ''} · <span class="sub">${escMochila(new Date(o.quando).toLocaleString('pt-BR'))}</span></li>`).join('')}</ul>`
         : '<p class="sub">Nenhum nascimento registrado ainda.</p>'}</section>`;
       atualizarAmpliacaoIncubadora(save, incEl);
+      const btnLote = incEl.querySelector('#btn-incubar-todos');
+      if (ativoInc?.id === 'btn-incubar-todos') btnLote.focus({ preventScroll: true });
+      btnLote.addEventListener('click', () => {
+        if (ctx.getSave() !== save) return;
+        const r = incubarOvosComuns(save);
+        if (!r.ok) { ctx.mostrarToast(r.motivo, 2600); return; }
+        ctx.salvar();
+        ctx.mostrarToast(r.quantidade === 1 ? '🥚 1 ovo colocado na Incubadora.' : `🥚 ${r.quantidade} ovos colocados na Incubadora.`, 3000);
+        renderOvosMochila(save, 'incubadora');
+      });
       if (focoMoeda) (Array.from(incEl.querySelectorAll('button[data-moeda]:not(:disabled)')).find(b => b.dataset.moeda === focoMoeda)
         || incEl.querySelector('button[data-moeda]:not(:disabled)') || $('btn-incubadora-ovos'))?.focus({ preventScroll: true });
       incEl.querySelectorAll('[data-moeda]').forEach((btn) => btn.addEventListener('click', () => {

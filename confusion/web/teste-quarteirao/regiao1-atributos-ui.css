@@ -24,7 +24,6 @@
 #modal-mochila [data-cat-pane="domador"] .dom-retrato-simples {
   margin:0; width:min(100%,132px); border-radius:8px; overflow:hidden;
 }
-#modal-mochila [data-cat-pane="domador"] .dom-retrato-simples .dom-retrato-foto { inset:0; border-radius:0; }
 #modal-mochila [data-cat-pane="domador"] .dom-perfil-info { min-width:0; overflow-wrap:anywhere; }
 #modal-mochila [data-cat-pane="domador"] .dom-perfil-info > b { color:#f7e0a8; font-size:16px; }
 #modal-mochila [data-cat-pane="domador"] :is(#btn-dom-personalizar,#btn-dom-pers-fechar) {

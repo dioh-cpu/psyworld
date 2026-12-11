@@ -335,3 +335,12 @@
   overscroll-behavior:contain;
   background:#1f203a!important;
 }
+
+/* Lote no cabeçalho, sem empurrar a lista de vagas para fora do painel. */
+#modal-mochila #mochila-corpo .cw-ovos-hero > .cw-inc-acoes{
+  flex:none;display:grid;justify-items:end;gap:4px;text-align:right
+}
+#modal-mochila #mochila-corpo .cw-inc-acoes small{
+  max-width:min(32vw,14rem);font-size:clamp(10px,1.5vw,12px);color:#e6dcfa
+}
+#modal-mochila #mochila-corpo .cw-inc-acoes button{min-height:36px}

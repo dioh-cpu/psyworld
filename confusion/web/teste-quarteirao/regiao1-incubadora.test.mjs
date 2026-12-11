@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { criarEstadoInicial } from './regiao1-estado.js';
 import { garantirEstadoIdle } from './regiao1-idle.js';
 import {
-  INCUBADORA_CFG, tempoChocarMs, ovoChocaNaHora, incubarOvo, chocarProntos, estadoIncubadora, comprarVagaIncubadora, vagasIncubadora,
+  INCUBADORA_CFG, tempoChocarMs, ovoChocaNaHora, incubarOvo, incubarOvosComuns, chocarProntos, estadoIncubadora, comprarVagaIncubadora, vagasIncubadora,
 } from './regiao1-incubadora-regras.js';
 
 const MIN = 60_000;
@@ -112,4 +112,42 @@ test('N523: eclosão instantânea com falha mantém o ovo selecionado na mochila
   assert.deepEqual(s.idle.mochila.ovos, [invalido, valido]);
   assert.equal(incubarOvo(s, 1, 0, () => 0.99).ok, true);
   assert.deepEqual(s.idle.mochila.ovos, [invalido]);
+});
+
+test('Incubar todos conserva instantâneos, ordem dos comuns, temporizadores e saldo', () => {
+  const s = novo();
+  const t0 = 100_000;
+  const ovos = s.idle.mochila.ovos;
+  ovos.push(
+    { especie: 'Brasinha', tier: 1 },
+    { especie: 'Brasinha', tier: 5, origem: 'banner' },
+    { especie: 'Sementil', tier: 2 },
+    { especie: 'Sementil', tier: 5, origem: 'passe' },
+    { especie: 'Gotalume', tier: 3 },
+    { especie: 'Gotalume', tier: 4 },
+    { especie: 'Gotalume', tier: 5 },
+  );
+  incubarOvo(s, 0, t0 - 10);
+  const resto = [ovos[0], ovos[2], ovos[5]];
+  const recompensas = structuredClone(s.recompensas);
+  const equipe = structuredClone(s.idle.equipe);
+  assert.deepEqual(incubarOvosComuns(s, t0), { ok: true, quantidade: 3 });
+  assert.deepEqual(ovos, resto);
+  assert.deepEqual(s.recompensas, recompensas);
+  assert.deepEqual(s.idle.equipe, equipe);
+  const ocupadas = estadoIncubadora(s, t0).chocando;
+  assert.deepEqual(ocupadas.map(x => [x.ovo.tier, x.inicio, (x.fim - x.inicio) / MIN]), [
+    [1, t0 - 10, 5], [2, t0, 10], [3, t0, 20], [4, t0, 25],
+  ]);
+  assert.match(incubarOvosComuns(s, t0).motivo, /ocupadas/);
+  assert.deepEqual(ovos, resto);
+});
+
+test('Incubar todos não choca ovo instantâneo quando é o único disponível', () => {
+  const s = novo();
+  const ovos = s.idle.mochila.ovos;
+  ovos.push({ especie: 'Sementil', tier: 5, origem: 'evento' });
+  assert.match(incubarOvosComuns(s).motivo, /Nenhum ovo comum/);
+  assert.equal(ovos.length, 1);
+  assert.equal(estadoIncubadora(s).livres, 4);
 });

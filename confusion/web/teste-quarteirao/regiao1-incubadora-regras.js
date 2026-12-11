@@ -102,6 +102,24 @@ export function incubarOvo(save, idx = 0, agoraMs = Date.now(), rng = Math.rando
   return { ok: true, naHora: false, incubado: item };
 }
 
+// Preenche somente vagas livres e ignora ovos que exigem revelação individual.
+export function incubarOvosComuns(save, agoraMs = Date.now(), cfg = INCUBADORA_CFG) {
+  const idle = garantirEstadoIdle(save, agoraMs);
+  const ovos = mochilaOvosIdle(idle);
+  let livres = estadoIncubadora(save, agoraMs, cfg).livres;
+  if (!livres) return { ok: false, quantidade: 0, motivo: 'Todas as vagas da Incubadora estão ocupadas.' };
+  let quantidade = 0;
+  for (let idx = 0; idx < ovos.length && livres;) {
+    if (!ovos[idx] || ovoChocaNaHora(ovos[idx])) { idx++; continue; }
+    const r = incubarOvo(save, idx, agoraMs, Math.random, cfg);
+    if (!r.ok) return { ok: quantidade > 0, quantidade, motivo: r.motivo };
+    quantidade++;
+    livres--;
+  }
+  return quantidade ? { ok: true, quantidade }
+    : { ok: false, quantidade: 0, motivo: 'Nenhum ovo comum na mochila.' };
+}
+
 // Choca todos os ovos cujo tempo acabou. Devolve a lista de resultados (mesmo formato de chocarOvo).
 export function chocarProntos(save, agoraMs = Date.now(), rng = Math.random, cfg = INCUBADORA_CFG) {
   const inc = incubadoraDe(save, cfg);
