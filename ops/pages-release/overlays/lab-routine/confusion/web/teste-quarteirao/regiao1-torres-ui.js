@@ -300,7 +300,7 @@ export function renderizarPainelTorres(save, aba, st, { agora = new Date() } = {
     </button>`;
   }).join('');
 
-  const iniIdx = Math.max(1, andarSel - 4);
+  const iniIdx = provaUniversal ? 1 : Math.max(1, andarSel - 4);
   const fimIdx = Math.min(torre.totalAndares, iniIdx + 9);
   const andaresBtns = [];
   for (let a = iniIdx; a <= fimIdx; a++) {
@@ -361,9 +361,9 @@ export function renderizarPainelTorres(save, aba, st, { agora = new Date() } = {
     </div>
         ${renderInimigosTorre(andarDef.inimigos, 2, desbl)}
     <div class="torre-paginacao" aria-label="Navegar andares">
-      ${botaoSaltoAndar('un', andarSel, torre.totalAndares, -10)}
+      ${provaUniversal ? '' : botaoSaltoAndar('un', andarSel, torre.totalAndares, -10)}
       ${andaresBtns.join('')}
-      ${botaoSaltoAndar('un', andarSel, torre.totalAndares, 10)}
+      ${provaUniversal ? '' : botaoSaltoAndar('un', andarSel, torre.totalAndares, 10)}
     </div>
     ${!desbl ? `<p id="tor-un-motivo-luta" role="status">Vença o andar ${andarSel - 1} para liberar este andar.</p>` : ''}
   </div>
