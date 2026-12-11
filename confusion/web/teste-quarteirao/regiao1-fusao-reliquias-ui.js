@@ -100,9 +100,12 @@ function montarReforcoNaForja(dlg, { save, salvar, render, getSave, reforco }) {
       const delta = previaLoteReforcoNaMini(save, membro, id, plano, efetivo);
       return htmlLoteReforcoForja(n, plano, delta);
     }).join('');
+    const secundarios = (Array.isArray(item.secundarios) ? item.secundarios : [])
+      .filter(s => s?.attr && s.valor != null);
     opcoes.innerHTML = `
       <h3>Melhorar ${esc(nome)}</h3>
       <p data-rf-ref-atual>Atributo atual: ${esc(fmtAttr(attr, valorPrincipalReliquia(item)))}</p>
+      ${secundarios.length ? `<p data-rf-ref-secundarios><b>Atributos secundários:</b> ${secundarios.map(s => `${s.trancado === true ? '🔒 ' : ''}${esc(fmtAttr(s.attr, s.valor))}`).join(' · ')}</p>` : ''}
       <p data-rf-ref-previa>${esc(proximo)}</p>
       <p data-rf-ref-saldo>Saldo: ${(Number(save.recompensas?.gold) || 0).toLocaleString('pt-BR')} ouro</p>
       ${efetivo ? `<p data-rf-ref-onirico>Na Mini, ${esc(membro.especie)}: HP ${efetivo.hp.total} · ATQ ${efetivo.atk.total} · DEF ${efetivo.def.total}</p>` : '<p>Equipe esta peça para ver o impacto no Onírico.</p>'}

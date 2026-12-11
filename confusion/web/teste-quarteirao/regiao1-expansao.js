@@ -52,7 +52,7 @@ import { CSS_MISSOES_NORMAIS, renderizarMissoesNormais, planoMissoesNormais, mos
 import { renderizarPainelTorres, selecionarTorreDaEssencia, tratarCliqueTorres } from './regiao1-torres-ui.js';
 import { renderResultadoPermanente, totalDiamantesCodex } from './regiao1-invocacao-resultado-ui.js';
 import { renderizarPainelCalaboucos, tratarCliqueCalaboucos, focarRetornoResultadoCalabouco } from './regiao1-calaboucos-ui.js';
-import { abrirForjaReforco, htmlIconeSlotReliquia, limparFiltrosBolsaReliquias, renderizarPainelReliquias, tratarCliqueReliquias } from './regiao1-reliquias-ui.js';
+import { abrirForjaReforco, htmlIconeSlotReliquia, limparFiltrosBolsaReliquias, renderizarPainelReliquias, resumoAtributosSecundariosReliquia, tratarCliqueReliquias } from './regiao1-reliquias-ui.js';
 import { resumoDomadorAtivoHtml, renderizarPainelDomadores, tratarCliqueDomadores } from './regiao1-domadores-ui.js';
 import { renderBalaoTutorialModo, renderGuiaJogadorNovo, tratarCliqueTutorialModo, marcarAlvoTutorial, setaTutorial } from './regiao1-tutoriais-modos.js';
 import { avancarTutorialInterativo, etapaTutorialInterativo, renderTutorialInterativo, instrucaoTutorialInterativo } from './regiao1-tutorial-interativo.js';
@@ -1275,6 +1275,16 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     return lado.src.includes('/batalha/poses/') || lado.escalaX < 0
       ? { src: lado.src, espelhar: lado.escalaX < 0 } : { src: arte, espelhar: false };
   }
+  function renderSecundariosEquipados(estado, uid, contexto) {
+    const rel = estado.idle?.reliquias;
+    const pecas = rel?.equipadas?.[uid] || {};
+    const itens = Object.values(PARTES_RELIQUIA).flatMap(parte => {
+      const equipada = rel?.bolsa?.find(item => item?.id === pecas[parte.id]);
+      const resumo = resumoAtributosSecundariosReliquia(equipada);
+      return resumo ? [`<li><b>${esc(parte.nome)}:</b> ${esc(resumo)}</li>`] : [];
+    });
+    return itens.length ? `<details open data-eq-secundarios-reliquias="${contexto}"><summary>Atributos secundários das relíquias</summary><ul style="padding-inline-start:1.2em;margin-block:.35em;overflow-wrap:anywhere">${itens.join('')}</ul></details>` : '';
+  }
   function renderFichaOnirico(eq, uid, acoesFicha) {
     const idx = eq.findIndex((o) => o.uid === uid);
     if (idx < 0) return '';
@@ -1302,6 +1312,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
         <h4>${esc(f.especie)} <small class="ficha-nivel" style="font-size:.82em;color:#fde68a;white-space:nowrap"><span data-cw-nivel-uid="${esc(m.uid)}">Nv.${f.nivel}</span> · T${f.tier ?? tierDaUnidade(m)} · ${estrelasDaUnidade(m)}★</small></h4>
         <button class="btn-sec" data-ficha-fechar="1">← ${fichaDiretaMini ? 'Voltar à Campanha Mini' : 'Voltar à Equipe'}</button>
       </div>
+      ${renderSecundariosEquipados(atual, m.uid, "ficha")}
       ${arvoreHtml}
     </div>`;
   }
@@ -1434,7 +1445,8 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     const rel = emFoco ? save()?.idle?.reliquias : null;
     const pecas = emFoco ? Object.values(PARTES_RELIQUIA).map((p) => {
       const equipada = (Array.isArray(rel?.bolsa) ? rel.bolsa : []).find(item => item && item.id === rel?.equipadas?.[emFoco.uid]?.[p.id]);
-      const texto = equipada ? `${p.nome} · ${equipada.conjunto} +${equipada.reforco || 0}` : `${p.nome} · Vazio`;
+      const secundarios = resumoAtributosSecundariosReliquia(equipada);
+      const texto = equipada ? `${p.nome} · ${equipada.conjunto} +${equipada.reforco || 0}${secundarios ? ' · ' + secundarios : ''}` : `${p.nome} · Vazio`;
       // Botões NÃO aninhados no <button class="eq-gear"> (HTML inválido e o clique cairia na Forja):
       // o wrapper carrega o slot + Trocar/Desequipar quando há peça equipada.
       return `<span class="eq-gear-wrap"><button type="button" class="eq-gear" data-eq-reliquias-uid="${esc(emFoco.uid)}" data-eq-reliquias-parte="${p.id}" data-vazio="${!equipada}" aria-label="${esc(texto)}" title="${esc(texto)}">${htmlIconeSlotReliquia(p.id, equipada)}<span class="eq-gear-label" aria-hidden="true">${esc(p.nome)}</span></button>${equipada ? `<span class="eq-gear-mini-acoes"><button type="button" class="btn-sec eq-gear-mini" data-eq-trocar-reliquia="${esc(emFoco.uid)}:${esc(p.id)}" aria-label="Trocar ${esc(p.nome)}">Trocar</button><button type="button" class="btn-sec eq-gear-mini" data-rel-deseq="${esc(emFoco.uid)}:${esc(p.id)}" aria-label="Desequipar ${esc(p.nome)}">Tirar</button></span>` : ''}</span>`;
@@ -1463,6 +1475,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
           ${conjuntosAtributos.map(([icone,nome,valor,sufixo = '']) => `<div class="eq-sheet-stat"><span><i aria-hidden="true">${icone}</i> ${nome}</span><b>${Number(valor).toLocaleString('pt-BR')}${sufixo}</b></div>`).join('')}
           ${ff.ataqueElementalMini ? '<small>Só em habilidades que causam dano elemental; não aumenta o ataque simples.</small>' : ''}
           ${renderComparacaoMini(statusExibido.equipamento)}
+          ${renderSecundariosEquipados(save(), emFoco.uid, "formacao")}
           <h4>Habilidades</h4>
           <ul class="eq-hab-lista">${ff.kitCombate.map((hb) => {
             const arte = arteHabilidadeEquipe(hb, ff.elemento);

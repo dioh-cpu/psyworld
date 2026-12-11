@@ -212,6 +212,12 @@ function painelOndeConseguirHtml(elMembro) {
 }
 
 // Mantém a seleção do Onírico e aponta o reforço para a peça da Bolsa.
+export function resumoAtributosSecundariosReliquia(item) {
+  return (Array.isArray(item?.secundarios) ? item.secundarios : [])
+    .filter(s => s?.attr && s.valor != null)
+    .map((s) => `${s.trancado === true ? '🔒 ' : ''}${fmtAttr(s.attr, s.valor)}`).join(' · ');
+}
+
 export function prepararAtalhoReforco(save, st, id) {
   const rel = save?.idle?.reliquias;
   const item = rel?.bolsa?.find(x => x.id === id);
@@ -435,7 +441,7 @@ export function renderizarPainelReliquias(save, aba, st, { tutorialHtml = '', ar
     const infoElemento = precisaOutro
       ? `<div data-rel-requer-elemento="${esc(it.elemento)}" style="color:#ffe1ac;font-weight:700;margin-top:4px">Só equipa em Oníricos de ${esc(nomeElemento(it.elemento))}.${alvoCompativel ? '' : ' Nenhum compatível na sua coleção.'}</div>`
       : '';
-    const secs = (it.secundarios || []).map((s) => `${s.trancado === true ? '🔒 ' : ''}${fmtAttr(s.attr, s.valor)}`).join(' · ');
+    const secs = resumoAtributosSecundariosReliquia(it);
     const cor = corRar(it.raridade);
     return `<div data-rel-item="${esc(it.id)}" data-rel-raridade="${esc(it.raridade)}" tabindex="-1"${it === focoReforco ? ' data-rel-foco-reforco' : ''} style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;margin-top:6px;border-radius:9px;background:rgba(12,8,24,.86);border:1px solid rgba(255,255,255,.14);border-left:4px solid ${cor};flex-wrap:wrap">
       <div style="font-size:11.5px;min-width:180px;flex:1">
@@ -443,7 +449,7 @@ export function renderizarPainelReliquias(save, aba, st, { tutorialHtml = '', ar
         · <span class="tag" style="color:${cor};border-color:${cor}">${esc(NOME_RAR[it.raridade] || it.raridade)}</span>
         · <span class="tag">${esc(NOME_ELEMENTO[it.elemento] || it.elemento)}</span>
         · <span style="color:#f1e7dd">${esc(CONJUNTOS_RELIQUIAS[it.conjunto]?.nome || it.conjunto)}</span>${donoUid ? ` · <span style="color:#4ade80;font-weight:700">✓ ${contexto && !equipadaNoAtual ? esc(col.find((m) => m.uid === donoUid)?.especie || 'Outro Onírico') : 'Equipada'}</span>` : ''}
-        <div style="color:#fde68a;font-weight:700;margin-top:3px"><small>${donoUid ? 'Atributos da peça equipada' : 'Atributos ao equipar'}:</small> ${esc(fmtAttr(it.principal?.attr, valorPrincipalReliquia(it)))}${secs ? ` <span class="rel-bonus-sec-inline" style="color:#f1e7dd;font-weight:400">| ${esc(secs)}</span>` : ''}</div>
+        <div style="color:#fde68a;font-weight:700;margin-top:3px"><small>${donoUid ? 'Atributos da peça equipada' : 'Atributos ao equipar'}:</small> ${esc(fmtAttr(it.principal?.attr, valorPrincipalReliquia(it)))}${secs ? ` <small class="rel-bonus-sec-inline" style="display:block;color:#f1e7dd;font-weight:400;overflow-wrap:anywhere"><b>Secundários:</b> ${esc(secs)}</small>` : ''}</div>
         ${infoElemento}
       </div>
       <div style="display:flex;gap:5px;flex-wrap:wrap">
@@ -556,7 +562,6 @@ export function renderizarPainelReliquias(save, aba, st, { tutorialHtml = '', ar
         .rel-bolsa-lista [data-rel-item]>div:first-child>b img{display:block;margin:0 auto 3px;width:44px!important;height:44px!important}
         .rel-bolsa-lista [data-rel-item] button{padding-inline:5px}
         .rel-bolsa-lista [data-rel-item]>details{flex:0 0 auto!important;width:100%;min-width:0;overflow-wrap:anywhere}
-        .rel-bolsa-lista .rel-bonus-sec-inline{display:none}
         .rel-bolsa-lista [data-rel-item] button{min-height:33px}
       }
       #modal-exp[data-tela="reliquias"] .rel-escolha-equipe button:focus-visible,#modal-exp[data-tela="reliquias"] .rel-escolha-equipe select:focus-visible{outline:2px solid #ffe3ae;outline-offset:-2px}

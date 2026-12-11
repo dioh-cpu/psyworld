@@ -97,3 +97,18 @@ test('Caçador anuncia os mesmos marcos que a prévia e ativa o bônus na tercei
   for (const peca of pecas) assert.ok(equiparReliquia(save,membro.uid,peca.id).ok);
   assert.match(ficha(save,membro.uid), /data-rel-bonus-conjunto-ativo="cacador"><b>Ativo · 3 peças/);
 });
+
+test('bônus secundários mostram cada espaço, inclusive repetições, sem depender das travas', async () => {
+  const {save,membro}=init();
+  const item=gerar(save,'coroa');
+  item.secundarios=[
+    {attr:'def_pct',valor:.05},
+    {attr:'def_pct',valor:.07,trancado:true},
+  ];
+  const {resumoAtributosSecundariosReliquia}=await import('./regiao1-reliquias-ui.js');
+  assert.equal(resumoAtributosSecundariosReliquia(item),'DEF +5% · 🔒 DEF +7%');
+  assert.equal(resumoAtributosSecundariosReliquia(null),'');
+  const html=ficha(save,membro.uid);
+  assert.match(html,/<b>Secundários:<\/b> DEF \+5% · 🔒 DEF \+7%/);
+  assert.doesNotMatch(html,/\.rel-bonus-sec-inline\s*\{\s*display:\s*none/);
+});
