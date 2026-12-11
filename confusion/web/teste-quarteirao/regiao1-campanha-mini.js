@@ -1,3 +1,10 @@
+import { perfilCombateEquipamento } from './regiao1-reliquias-regras.js';
+import { bonusAtributosDomadorMini, statsDoNivel } from './regiao1-estrategia-regras.js';
+import { criarEstadoDomadorBatalha } from './regiao1-domadores-regras.js';
+import { progressoDoDomador } from './regiao1-progressao.js';
+import { criarExtrasMini } from './regiao1-mini-historias-extras.js';
+import { historiaMiniAtiva, capituloHistoriaAtivo, acrescentarDesfechoHistoria, prepararCenaHistoria, abrirDiarioHistoria, mostrarEpilogoHistoria, registrarCenasExtrasMini } from './regiao1-historia-mini-ui.js';
+import { contextoHistoriaMini } from './regiao1-historia-mini-contexto.js';
 import { bonusDropRaroCacador } from './regiao1-reliquias-farm.js';
 import { verificarVagasReliquias } from './regiao1-bloqueio-vagas-reliquias.js';
 import { abrirExpansaoBolsaReliquias } from './regiao1-capacidade-reliquias-ui.js';
@@ -41,6 +48,26 @@ import { etapaTutorialInterativo, definirVitoriaTutorial11 } from './regiao1-tut
 import { renderPreviaFase, CSS_PREVIA_FASE, enquadrarRetratoPrevia } from './regiao1-campanha-mini-previa.js';
 
 import { avisoComposicaoPreviaMini, CSS_EQUIPE_PREVIA_MINI, equipeDaPreviaMini, idsDaPreviaMini, prepararEquipeDaMini, renderEquipePreviaMini, vagasMudadasPreviaMini } from './regiao1-campanha-mini-equipe.js';
+
+// Calcula o mesmo perfil das fases regulares, mas entrega à arena apenas
+// dados de combate descartáveis (sem save vivo, UIDs ou persistência).
+export function prepararCombateExtraMini(save) {
+  const snapshot = { idle: structuredClone(save.idle) };
+  const aliados = membrosFormacao(snapshot.idle).map(({ m, vaga }) => {
+    const { uid, ...aliado } = prepararEquipeDaMini(m);
+    const equip = perfilCombateEquipamento(snapshot, uid, statsDoNivel(aliado.nivel));
+    return { ...aliado, equip, vaga, arte: arteDoIndividuo(m), brilhante: m.brilhante === true || m.shiny === true };
+  });
+  return {
+    aliados,
+    domador: criarEstadoDomadorBatalha(snapshot),
+    atributosDomadorMini: bonusAtributosDomadorMini(snapshot),
+    nivelDomadorJogador: progressoDoDomador(save).nivel,
+  };
+}
+
+const EXTRAS_HISTORIA = criarExtrasMini(FASES_CAMPANHA_POR_ID, caminhoPanoramaCapitulo);
+registrarCenasExtrasMini(EXTRAS_HISTORIA);
 
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const pad2 = (n) => String(n).padStart(2, '0');
@@ -425,6 +452,7 @@ function garantirModal() {
       <button class="cm-btn" data-cm-voltar="1">← Refúgio</button>
       <div style="min-width:0"><h3 id="cm-titulo">Campanha Mini</h3><div class="cm-sub" id="cm-sub"></div></div>
       <div class="cm-dir">
+        ${historiaMiniAtiva() ? '<button class="cm-btn" type="button" data-cm-diario>Diário da história</button>' : ''}
         <div id="cm-recursos" class="modal-recursos"></div>
       </div>
     </div>
@@ -714,6 +742,9 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
     const faseSel = todasFases.find((f) => f.id === faseSelId) || st.fasesStatus[0];
     const gateVagas = verificarVagasReliquias(save);
 
+    const extra = capituloHistoriaAtivo(st.capitulo) ? EXTRAS_HISTORIA[`extra:C${st.capitulo}`] : null;
+    const extraAberta = extra && save?.idle?.campanhaMini?.fases?.[extra.aposFase]?.vencida === true;
+
     const valeOutono = st.capitulo === 1;
     const anterior = body.querySelector(`.cm-mapa-viewport[data-capitulo="${st.capitulo}"]`);
     const scroll = anterior && [anterior.scrollLeft, anterior.scrollTop];
@@ -794,6 +825,10 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
           <span class="cm-cap-estrelas">${estrelasTxt(faseSel.estrelas)}</span>
         </h4>
         <div class="cm-ficha-scroll">
+          ${extra ? `<div class="cm-box" data-cm-extra-ficha><b>Rota opcional · ${esc(extra.nome)}</b>
+            <p class="mut">Duas ondas. Não gasta energia, não dá prêmios e não altera o progresso.</p>
+            <button type="button" class="cm-btn" data-cm-extra="${esc(extra.id)}" ${extraAberta ? '' : 'disabled'}>${extraAberta ? 'Jogar rota opcional' : `Libera após ${esc(extra.aposFase)}`}</button>
+          </div>` : ''}
           ${renderPreviaFase(faseSel.escondida ? { ...faseSel, ondas: [gerarOndaEndlessMini(faseSel, faseSel.endless.inicio)] } : faseSel)}
           ${faseSel.escondida ? `<div class="cm-box" data-cm-endless><b>Ondas infinitas · Recorde: ${faseSel.endless.recorde}</b><div class="mut">Ondas cada vez mais fortes, na mesma batalha. Próxima entrada: onda ${faseSel.endless.inicio}. O jogo salva a cada 10 ondas vencidas.</div></div>` : `<div class="cm-box">
             <b>Condições das 3 Estrelas:</b>
@@ -1039,7 +1074,7 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
       ?.focus({ preventScroll: true });
   }
 
-  function mostrarResultado(fase, res, minimizada = false, estatisticas, xpParticipantes) {
+  function mostrarResultado(fase, res, minimizada = false, estatisticas, xpParticipantes, primeiraVitoria = false) {
     const proxId = proximaFaseAposVitoriaMini(fase);
     const stCap = statusCapitulo(getSave(), fase.capitulo);
     const proxDesbl = Boolean(proxId && stCap?.fasesStatus?.some((f) => f.id === proxId && f.desbloqueada));
@@ -1099,6 +1134,10 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
       rotuloProxima: 'Próxima fase →',
       onProxima: ({ manual = false, focoDoResultado = false } = {}) => {
         faseSelId = proxId;
+        if (manual && capituloHistoriaAtivo(FASES_CAMPANHA_POR_ID[proxId]?.capitulo)) {
+          renderMapa();
+          if (iniciarComHistoria(proxId, body.querySelector('[data-cm-lutar]'))) return;
+        }
         if (!iniciarLuta(proxId)) renderMapa();
         else if (manual || focoDoResultado) focarControlesDaArenaMini();
       },
@@ -1118,12 +1157,68 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
         }
       },
     });
+    if (primeiraVitoria && res.venceu && !res.rapida) acrescentarDesfechoHistoria(overlay, `mini:${fase.id}:pre`);
     if (liberarRepeticao) montarRepeticaoNoResultado(overlay, fase, save, suspenderAutoProxima);
   }
 
   function fecharResultado() {
     pararRepeticao();
     fecharResultadoBatalha();
+  }
+
+  // A leitura não prepara batalhas nem grava progresso. A arena segue pelo fluxo oficial.
+  function iniciarComHistoria(faseId, focoRetorno) {
+    const fase = FASES_CAMPANHA_POR_ID[faseId];
+    if (!fase || fase.escondida || !capituloHistoriaAtivo(fase.capitulo)) return false;
+    const save = getSave();
+    const estado = save?.idle?.campanhaMini?.fases;
+    if (estado?.[faseId]?.vencida || batalhaBloqueando?.()) return false;
+    const anterior = fase.numero > 1 ? `${fase.capitulo}-${fase.numero - 1}`
+      : CAPITULOS_CAMPANHA_MINI[fase.capitulo - 2]?.fases.at(-1)?.id;
+    if (anterior && estado?.[anterior]?.vencida !== true) return false;
+    return prepararCenaHistoria({
+      id: `mini:${faseId}:pre`, ...contextoHistoriaMini(save), getSave, focoRetorno,
+      iniciar: () => getSave() === save && modal.classList.contains('aberto') && Boolean(iniciarLuta(faseId) && tela.ativa()),
+      onErro: () => mostrarToast?.('A batalha não abriu. Volte ao mapa para tentar novamente.'),
+    });
+  }
+
+  function iniciarExtraHistoria(id, focoRetorno) {
+    const extra = EXTRAS_HISTORIA[id];
+    const save = getSave();
+    const pode = () => extra && extra.capitulo === capAtual && capituloHistoriaAtivo(extra.capitulo) &&
+      getSave() === save && modal.classList.contains('aberto') && !tela.ativa() && !batalhaBloqueando?.() &&
+      save?.idle?.campanhaMini?.fases?.[extra.aposFase]?.vencida === true;
+    if (!pode()) return;
+    const contexto = contextoHistoriaMini(save);
+    const abrirArena = () => {
+      if (!pode()) return false;
+      const combate = prepararCombateExtraMini(save);
+      if (!combate.aliados.length) { mostrarToast?.('Prepare uma formação antes de entrar.'); return false; }
+      pararRepeticao();
+      batalhaMiniEmCurso = true;
+      const ondas = structuredClone(extra.ondas);
+      tela.abrir({
+        titulo: 'Campanha Mini · Rota opcional', sub: extra.nome,
+        regiao: extra.capitulo, campanhaMini: true, previaHudMini302,
+        arena: extra.arena, arenaPanorama: extra.arena,
+        ...combate, inimigos: ondas[0], ondas: ondas.slice(1),
+        semShiny: true, xpFuga: false, ritmo: 420, auto: false,
+        onBotao: (dados) => dados.habAuto !== undefined,
+        resultadoDireto: true, autoContinuar: (b) => Boolean(b.fim) && !tela.minimizada(),
+        onFim: (venceu) => {
+          sincronizarCamadaArena();
+          if (getSave() !== save || !modal.classList.contains('aberto')) return;
+          const retorno = body.querySelector('[data-cm-extra]:enabled');
+          if (venceu && mostrarEpilogoHistoria({ id: `${id}:epilogo`, ...contexto, getSave, focoRetorno: retorno })) return;
+          mostrarToast?.(venceu ? 'Rota concluída, sem alterar seu progresso.' : 'Rota encerrada, sem alterar seu progresso.');
+          retorno?.focus({ preventScroll: true });
+        },
+      });
+      sincronizarCamadaArena();
+      return tela.ativa();
+    };
+    if (!prepararCenaHistoria({ id: `${id}:pre`, ...contexto, getSave, focoRetorno, iniciar: abrirArena })) abrirArena();
   }
 
   function iniciarLuta(faseId, { repetirAuto = false } = {}) {
@@ -1261,7 +1356,10 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
           const arte = entrada?.arte || ARTE_DA_ESPECIE[stat.nome] || (stat.nome ? `assets/monsters/${stat.nome.toLowerCase()}/sprite-front.png` : '');
           return { ...stat, arte: arte ? `../../../${arte}` : '' };
         });
-        mostrarResultado(fase, res, _eraMin, estatisticas, xpParticipantes);
+        mostrarResultado(fase, res, _eraMin, estatisticas, xpParticipantes, !faseJaVencida);
+        if (res.venceu && !faseJaVencida && !_eraMin && fase.tipo === 'chefe') {
+          mostrarEpilogoHistoria({ id: `mini:${fase.id}:epilogo`, ...contextoHistoriaMini(save), getSave, focoRetorno: document.activeElement });
+        }
       },
     });
     sincronizarCamadaArena();
@@ -1286,6 +1384,11 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
   modal.addEventListener('click', (e) => {
     const t = e.target.closest('button, [data-cm-cap]');
     if (!t) return;
+    if (t.hasAttribute('data-cm-diario')) {
+      abrirDiarioHistoria({ ...contextoHistoriaMini(getSave()), getSave, focoRetorno: t });
+      return;
+    }
+    if (t.dataset.cmExtra) { iniciarExtraHistoria(t.dataset.cmExtra, t); return; }
     if (t.dataset.cmRepetirAntes) {
       const faseId = t.dataset.cmRepetirAntes;
       const save = getSave();
@@ -1300,6 +1403,7 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
       const faseId = t.dataset.cmLutar;
       const save = getSave();
       const repetirAuto = repeticaoPreparada(faseId, save) && repeticaoPodeContinuar(save, save.conta?.uid);
+      if (!repetirAuto && iniciarComHistoria(faseId, t)) return;
       if (!iniciarLuta(faseId, { repetirAuto })) pararRepeticao();
       return;
     }
