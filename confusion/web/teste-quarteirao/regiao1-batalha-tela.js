@@ -18,6 +18,7 @@ import { pref, proximaVelocidade } from './regiao1-sfx.js';
 import { arteDaFormaNoCatalogo, resolverEncontroCatalogo, SUBSTITUTO_R1 } from './regiao1-encontros-regras.js';
 import { BOLHA_VEU_DA_RAINHA, temBolhaVeuDaRainha, temEscudoVisualNebulimperatriz, temVisualOriginalNebulimperatriz, visualNebulimperatriz } from './regiao1-nebulimperatriz-arena.js';
 import { arteAtaque, criarPose, criarLoopAnimacao, temFundoTransparente } from './regiao1-poses.js';
+import { idleCap1R2, criarIdleCap1R2, combinarIdleCap1 } from './regiao1-idles-cap1-r2.js';
 import { ehBrilhante, marcarBrilhante, attrsBrilhante, previaBrilhanteAtiva } from './regiao1-brilhante.js';
 import { bonusInimigoShiny, sortearInimigosShiny } from './regiao1-mutacao-regras.js';
 import { NOME_ELEMENTO } from '../core.js';
@@ -597,7 +598,7 @@ export function atorAtualSemEfeito(bt) {
   return null;
 }
 
-export function criarArena(host, { artes = {} } = {}) {
+export function criarArena(host, { artes = {}, miniCap1 = false } = {}) {
   injetar(); host.classList.add('arena');
   host.innerHTML = '<div class="tb-campo"></div><div class="tb-topo"><div class="tb-tit"></div><div class="tb-ordem"></div><div class="tb-btns"></div></div><div class="tb-domador" hidden></div><div class="tb-fila"></div><div class="tb-base"></div><div class="tb-sobre"></div>';
   const campo = host.querySelector('.tb-campo'), q = (s) => host.querySelector(s);
@@ -730,7 +731,16 @@ export function criarArena(host, { artes = {} } = {}) {
       const visual = u.especie !== 'Nebulimperatriz' ? 0 : temVisualOriginalNebulimperatriz(u) ? visualNebulimperatriz(u) : null;
       const brasinhaNormal = u.especie === 'Brasinha' && sprite.forma === 1 && !u.brilhante
         && (u.arte || arteRaiz(u.especie, opArt)) === ARTE_DA_ESPECIE.Brasinha;
-      el._anim = criarLoopAnimacao({ fig: el.querySelector('.un-fig'), base: imagem, especie: u.especie, lado: u.lado, forma: sprite.forma, visual, brasinhaNormal });
+      const fig = el.querySelector('.un-fig');
+      const clipCap1 = idleCap1R2({ especie: u.especie, forma: sprite.forma, lado: u.lado, miniCap1: miniCap1 && b.campanhaMini === true, brilhante: u.brilhante });
+      const legado = criarLoopAnimacao({ fig, base: imagem, especie: u.especie, lado: u.lado, forma: sprite.forma, visual, brasinhaNormal });
+      el._anim = legado;
+      if (clipCap1) {
+        const idle = criarIdleCap1R2({ fig, base: imagem, clip: clipCap1, validarAlfa: temFundoTransparente });
+        el._anim = combinarIdleCap1({ idle, legado, pose: el._pose });
+        if (el._anim.pose) el._pose = el._anim.pose;
+        el.dataset.idleCap1R2 = '1';
+      }
       if (entrando && !entradaOnda) el._anim.definirAcao('andar');
       else if (!semIdleBrasinha) el._anim.definirAcao('idle');
     }
@@ -1227,6 +1237,7 @@ export function criarTelaBatalha({ getSaveAtivo, aoReceberXpFuga } = {}) {
   document.addEventListener('visibilitychange', () => {
     if (!b) return;
     if (document.hidden) {
+      limparIdlesCap1();
       if (!emFundoAntes) { emFundoAntes = true; marca = Date.now(); if (hunt()) gravarHunt({ forcar: true }); }
       agendar(400);
     } else {
@@ -1254,9 +1265,13 @@ export function criarTelaBatalha({ getSaveAtivo, aoReceberXpFuga } = {}) {
     const acao = b.fim ? 'Ver resultado' : 'Abrir';
     if (abrir.textContent !== acao) abrir.textContent = acao;
   }
+  function limparIdlesCap1() {
+    el.querySelectorAll('[data-idle-cap1-r2]').forEach(n => n._anim?.destruir());
+  }
   function minimizar(moverFoco = false) {
     if (!b) return;
     if (hunt()) { if (!emFundoAntes) gravarHunt({ forcar: true }); emFundoAntes = true; }
+    limparIdlesCap1();
     minimizada = true; el.style.display = 'none'; desenharInd();
     if (moverFoco) ind.querySelector('[data-ind-abrir]')?.focus({ preventScroll: true });
     agendar(200);
@@ -1267,7 +1282,7 @@ export function criarTelaBatalha({ getSaveAtivo, aoReceberXpFuga } = {}) {
     avancarFundo();
     if (!b || hunt()?.pendente) { if (b) { restauracaoHuntPendente = true; agendar(16); } return; }
     restauracaoHuntPendente = false; emFundoAntes = false; minimizada = false;
-    el.style.display = 'block'; arena = criarArena(el, { artes: cfg.artes }); arena.montar(b); render();
+    el.style.display = 'block'; arena = criarArena(el, { artes: cfg.artes, miniCap1: cfg.campanhaMini === true && cfg.regiao === 1 }); arena.montar(b); render();
     desenharInd();
     if (b.fim) {
       terminar();
@@ -1319,7 +1334,7 @@ export function criarTelaBatalha({ getSaveAtivo, aoReceberXpFuga } = {}) {
   function abrir(c) {
     el.toggleAttribute('data-previa-hud-mini-302', Boolean(c.previaHudMini302));
     nivelDomadorJogador = c.campanhaMini && c.save ? progressoDoDomador(c.save).nivel : null;
-    cfg = c; auto = c.auto !== false; minimizada = Boolean(c.iniciarMinimizada); fechado = false; emFundoAntes = false; avisadoFim = false; restauracaoHuntPendente = false; if (c.semente != null) rng = criarRng(c.semente); el.style.display = minimizada ? 'none' : 'block'; desenharInd(); arena = criarArena(el, { artes: c.artes });
+    cfg = c; auto = c.auto !== false; minimizada = Boolean(c.iniciarMinimizada); fechado = false; emFundoAntes = false; avisadoFim = false; restauracaoHuntPendente = false; if (c.semente != null) rng = criarRng(c.semente); el.style.display = minimizada ? 'none' : 'block'; desenharInd(); arena = criarArena(el, { artes: c.artes, miniCap1: c.campanhaMini === true && c.regiao === 1 });
     const cont = c.continuacaoHunt;
     const huntFixa = c.inimigosFixosHunt === true;
     if (cont) {
@@ -1329,7 +1344,7 @@ export function criarTelaBatalha({ getSaveAtivo, aoReceberXpFuga } = {}) {
     }
     const papeis = c.papeis || {};
     for (const m of c.aliados) if (m.arte) c.artes = { ...(c.artes || {}), [m.especie]: m.arte }; // arte conforme o tier do indivíduo
-    if (arena && c.artes) arena = criarArena(el, { artes: c.artes });
+    if (arena && c.artes) arena = criarArena(el, { artes: c.artes, miniCap1: c.campanhaMini === true && c.regiao === 1 });
     const atributosDomadorMini = c.campanhaMini ? bonusAtributosDomadorMini(c.save) : null;
     const al = c.aliados.slice(0, LIMITE_ALIADOS).map((m, i) => {
       const u = prepararAliadoDaArena(m, i, c, papeis, atributosDomadorMini);
@@ -1449,13 +1464,13 @@ export function criarTelaBatalha({ getSaveAtivo, aoReceberXpFuga } = {}) {
       ? pagarXpFuga(saveDaLuta, b, b.aliados, cfg.xpFugaMultiplicador) : null;
     if (xpFuga) resumo.xpFuga = xpFuga;
     window.__cwFimMotivo = b?.motivoFim || null;
-    el.style.display = 'none'; el._observarFaixasArena?.disconnect(); limparBolhasH2(el); el.innerHTML = ''; liberarVideosBatalha();
+    el.style.display = 'none'; el._observarFaixasArena?.disconnect(); limparBolhasH2(el); limparIdlesCap1(); el.innerHTML = ''; liberarVideosBatalha();
     const f = cfg?.onFim; b = null;
     // O modo encerra o checkpoint antes do salvamento final do XP da fuga.
     try { f?.(venceu, frac, eraMinimizada, resumo); }
     finally { if (xpFuga && saveDaLuta === getSaveAtivo?.()) aoReceberXpFuga?.(xpFuga); }
   }
-  function encerrarSilencioso() { clearTimeout(timer); minimizada = false; ind.style.display = 'none'; el.style.display = 'none'; el._observarFaixasArena?.disconnect(); limparBolhasH2(el); el.innerHTML = ''; liberarVideosBatalha(); b = null; }
+  function encerrarSilencioso() { clearTimeout(timer); minimizada = false; ind.style.display = 'none'; el.style.display = 'none'; el._observarFaixasArena?.disconnect(); limparBolhasH2(el); limparIdlesCap1(); el.innerHTML = ''; liberarVideosBatalha(); b = null; }
   el.addEventListener('click', (e) => {
     const t = e.target.closest('button'); if (!t || !b) return;
     if (t.dataset.min) { minimizar(document.activeElement === t); return; }
