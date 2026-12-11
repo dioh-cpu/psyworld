@@ -1853,12 +1853,18 @@ export function criarControladorIdleUI(ctx) {
       default: return { ic: premium ? PASSE_V2_P('brasao-premium.png') : MV1_P('login/icone-presente.png'), qtd: q, nome: premio.texto || 'Recompensa' };
     }
   }
-  function htmlPremioPasse(premio, premium, textoFallback) {
+  function htmlPremioPasse(premio, premium, textoFallback, temaId) {
     const d = descPremioPasse(premio, premium);
     const nome = d.nome || textoFallback || '';
     const alt = `${premium ? 'Recompensa Premium' : 'Recompensa grátis'}: ${premio?.texto || nome}`;
+    // Fora da edição Dinossauros, use o ícone canônico da espécie do ovo.
+    // Caso uma edição futura misture espécies, exiba o modelo neutro.
+    const ovoDeOutroTema = temaId !== 'dinossauros' && ['ovoT5', 'ovoT5Temporada'].includes(premio?.tipo);
+    if (ovoDeOutroTema) garantirEstiloOvos();
+    const marcaOvo = ovoDeOutroTema
+      ? renderIconeOvo({ especie: premio.elenco?.length > 1 ? undefined : premio.especie }, { tamanho: 38, decorativo: true }) : '';
     return `<div class="passe-premio-ico${d.moldura ? ' moldura' : ''}${d.destaque ? ' destaque' : ''}">
-          ${d.ic ? `<img class="prem${d.moldura ? ' moldura' : ''}" src="${d.ic}" alt="${alt}" loading="lazy" onerror="this.style.visibility='hidden'">` : ''}
+          ${marcaOvo || (d.ic ? `<img class="prem${d.moldura ? ' moldura' : ''}" src="${d.ic}" alt="${alt}" loading="lazy" onerror="this.style.visibility='hidden'">` : '')}
           ${d.qtd ? `<b class="passe-premio-qtd">×${d.qtd}</b>` : ''}
         </div>
         <div class="passe-premio-nome">${d.tipoTxt ? `<small>${d.tipoTxt}</small>` : ''}${nome}</div>`;
@@ -1867,6 +1873,7 @@ export function criarControladorIdleUI(ctx) {
   function renderizarTrilhaPasse(save) {
     const agora = Date.now();
     const itens = trilhaPasse(save, agora);
+    const temaId = edicaoDe(agora).tema.id;
     const navEl = $('temp-trilha-nav');
     const trilhaEl = $('temp-trilha');
     if (!navEl || !trilhaEl) return;
@@ -1914,12 +1921,12 @@ export function criarControladorIdleUI(ctx) {
         <b class="passe-nivel"><span>${it.nivel}</span>${atual ? '<i>Próximo</i>' : ''}</b>
         <div class="mv1-passe-card" data-passe-estado="${it.estado}">
           <span class="mv1-passe-tag gratis">Grátis</span>
-          ${htmlPremioPasse(it.premio, false, it.premio.texto)}
+          ${htmlPremioPasse(it.premio, false, it.premio.texto, temaId)}
           <span class="passe-premio-status" style="color:${corEst[it.estado] || '#cbd5e1'}">${statusPasse(it, it.estado)}</span>
         </div>
         <div class="mv1-passe-card premium ${premiumAtivo ? '' : 'bloq'}" data-passe-estado="${estPrem}" title="${escMochila(premiumAtivo ? 'Trilha Premium ativa' : tituloPremium)}">
           <span class="mv1-passe-tag prem"><img src="${ORN_P('coroa-premium.svg')}" alt=""> Premium</span>
-          ${htmlPremioPasse(it.premioPremium, true, premioPremiumTexto(it))}
+          ${htmlPremioPasse(it.premioPremium, true, premioPremiumTexto(it), temaId)}
           <span class="passe-premio-status" style="color:${premiumAtivo ? (corEst[it.estadoPremium] || '#fde68a') : '#e9d5a1'}">${eventoInativo ? 'Evento inativo · ticket indisponível' : premiumAtivo ? statusPasse(it, estPrem) : `<img class="mv1-ico" src="${ORN_P('cadeado-dourado.svg')}" alt=""> Premium não ativado`}</span>
         </div>
       </div>`;

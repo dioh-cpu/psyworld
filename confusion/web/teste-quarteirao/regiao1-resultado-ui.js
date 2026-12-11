@@ -398,7 +398,8 @@ export function mostrarResultadoBatalha(op = {}) {
     </div>` : ''}
     <div class="rb-bts">
       ${op.podeProxima ? `<button class="rb-btn pri" data-rb-prox="1">${esc(op.rotuloProxima || 'Próxima fase agora →')}</button>` : ''}
-      ${op.podeRepetir ? `<button class="rb-btn" data-rb-rep="1">🔁 Repetir</button>` : ''}
+      ${op.podeRepetir ? `<button class="rb-btn" data-rb-rep="1">${esc(op.rotuloRepetir || '🔁 Repetir')}</button>` : ''}
+      ${op.avisoRepetir ? `<span class="rb-chip" role="status">${esc(op.avisoRepetir)}</span>` : ''}
       ${vitoriaMini && op.onEquipeMini ? '<button class="rb-btn" data-rb-equipe="1">Equipe</button>' : ''}
       ${irAoDomadorMini ? '<button type="button" class="rb-btn pri" data-rb-domador-mini="1" style="min-height:44px">Ir ao Domador</button>' : ''}
       <button class="rb-btn ${op.podeProxima || irAoDomadorMini ? '' : 'pri'}" data-rb-voltar="1" ${op.destaqueVoltar ? setaTutorial() : ''}>${esc(op.rotuloVoltar || '🏠 Voltar ao Refúgio')}</button>

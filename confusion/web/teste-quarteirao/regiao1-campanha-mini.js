@@ -854,6 +854,7 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
 
   function abrirPendenciaTutorial() {
     if (etapaTutorialInterativo(getSave()) !== 'invocacao_11') return false;
+    focoInvocacaoTutorialMini = modal.classList.contains('aberto');
     window.regiaoExp?.abrir('oniricos', 0, 'campanhaMini');
     return true;
   }
@@ -1061,6 +1062,22 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
       ?.focus({ preventScroll: true });
   }
 
+  function executarRapida(faseId) {
+    if (abrirPendenciaTutorial() || mostrarLicaoDomadorMini(getSave(), salvar)) return;
+    const fase = FASES_CAMPANHA_POR_ID[faseId];
+    const estado = getSave();
+    if (!saldoTicketsRapidaMini(estado)) { abrirCompraRapida(); return; }
+    const antesXp = capturarXpDaBatalha(estado);
+    const r = batalhaRapidaCampanhaMini(estado, faseId);
+    const xpParticipantes = medirXpDaBatalha(estado, antesXp);
+    if (!r.ok) { if (r.lotada) avisarVagasReliquias(); else mostrarToast?.(r.motivo || 'Batalha rápida indisponível.'); atualizarRecursosTop(); return; }
+    definirVitoriaTutorial11(getSave(), fase.id);
+    salvar?.();
+    atualizarHud?.();
+    renderMapa();
+    mostrarResultado(fase, { ...r, venceu: true }, false, undefined, xpParticipantes);
+  }
+
   function mostrarResultado(fase, res, minimizada = false, estatisticas, xpParticipantes) {
     const proxId = proximaFaseAposVitoriaMini(fase);
     const stCap = statusCapitulo(getSave(), fase.capitulo);
@@ -1075,6 +1092,7 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
     const save = getSave();
     const liberarRepeticao = res.venceu === true && !res.rapida && !pendencia;
     if (!liberarRepeticao || minimizada || repeticao?.save !== save || repeticao?.fase !== fase.id) pararRepeticao();
+    const saldoRapida = res.rapida ? saldoTicketsRapidaMini(save) : null;
     let suspenderAutoProxima;
     const overlay = mostrarResultadoBatalha({
       origem: 'campanha-mini',
@@ -1124,9 +1142,12 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
         if (!iniciarLuta(proxId)) renderMapa();
         else if (manual || focoDoResultado) focarControlesDaArenaMini();
       },
-      podeRepetir: !res.primeiraDerrota && !pendencia,
+      podeRepetir: !res.primeiraDerrota && !pendencia && (!res.rapida || saldoRapida > 0),
+      rotuloRepetir: res.rapida ? `⏩ Repetir rápida (${saldoRapida})` : null,
+      avisoRepetir: res.rapida && !saldoRapida ? 'Sem tickets de Batalha Rápida. Compre mais pelo Mapa.' : null,
       onRepetir: () => {
-        if (iniciarLuta(fase.id)) focarControlesDaArenaMini();
+        if (res.rapida) executarRapida(fase.id);
+        else if (iniciarLuta(fase.id)) focarControlesDaArenaMini();
       },
       rotuloVoltar: res.primeiraDerrota ? 'Entendi' : pendencia ? 'Resgatar 10 invocações grátis' : '🗺️ Mapa',
       destaqueVoltar: pendencia,
@@ -1431,19 +1452,7 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
     if (t.dataset.cmComprarRapida) { abrirCompraRapida(); return; }
     if (t.dataset.cmLiberarVagas !== undefined) { avisarVagasReliquias(); return; }
     if (t.dataset.cmRapida) {
-      if (abrirPendenciaTutorial() || mostrarLicaoDomadorMini(getSave(), salvar)) return;
-      const fase = FASES_CAMPANHA_POR_ID[t.dataset.cmRapida];
-      const estado = getSave();
-      if (!saldoTicketsRapidaMini(estado)) { abrirCompraRapida(); return; }
-      const antesXp = capturarXpDaBatalha(estado);
-      const r = batalhaRapidaCampanhaMini(estado, t.dataset.cmRapida);
-      const xpParticipantes = medirXpDaBatalha(estado, antesXp);
-      if (!r.ok) { if (r.lotada) avisarVagasReliquias(); else mostrarToast?.(r.motivo || 'Batalha rápida indisponível.'); atualizarRecursosTop(); return; }
-      definirVitoriaTutorial11(getSave(), fase.id);
-      salvar?.();
-      atualizarHud?.();
-      renderMapa();
-      mostrarResultado(fase, { ...r, venceu: true }, false, undefined, xpParticipantes);
+      executarRapida(t.dataset.cmRapida);
     }
   });
 
@@ -1476,6 +1485,7 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
   }
 
   let focoFichaMini = null, focoFormacaoMini = false, focoEquipeResultadoMini = false;
+  let focoInvocacaoTutorialMini = false;
   function suspenderParaEquipe(ativo) {
     if (ativo) pararRepeticao();
     if (!ativo && voltarOrigem && !modal.classList.contains('aberto')) {
@@ -1491,12 +1501,12 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
       const alvo = focoFichaMini
         ? [...body.querySelectorAll('[data-cm-ficha-uid]')].find(b => b.dataset.cmFichaUid === focoFichaMini)
         : focoFormacaoMini ? body.querySelector('[data-cm-formacao]')
-        : focoEquipeResultadoMini ? (body.querySelector('[data-cm-fase][aria-pressed="true"]') || voltarBtn)
+        : (focoEquipeResultadoMini || focoInvocacaoTutorialMini) ? (body.querySelector('[data-cm-fase][aria-pressed="true"]') || voltarBtn)
         : null;
       alvo?.focus({ preventScroll: true });
       alvo?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     }
-    if (!ativo) { focoFichaMini = null; focoFormacaoMini = false; focoEquipeResultadoMini = false; }
+    if (!ativo) { focoFichaMini = null; focoFormacaoMini = false; focoEquipeResultadoMini = false; focoInvocacaoTutorialMini = false; }
   }
   return { abrir, render, fecharResultado, suspenderParaEquipe, descartarRetornoOrigem: () => { voltarOrigem = null; } };
 }

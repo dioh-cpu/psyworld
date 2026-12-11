@@ -724,18 +724,27 @@ export function criarArena(host, { artes = {} } = {}) {
     const srcAtaque = manterRepouso ? null : arteAtaque(u.especie, u.arte || arteRaiz(u.especie, opArt));
     if (srcAtaque) { el._pose = criarPose({ fig: el.querySelector('.un-fig'), base: imagem, src: srcAtaque, lado: u.lado, escalaX: sprite.escalaX, zoom: sprite.zoom, bbox: () => bboxCache.get(imagem.currentSrc || imagem.src), especie: u.especie }); imagem.addEventListener('load', () => el._pose.preparar(), { once: true }); }
     // forma da evolução em uso (1/2/3): pelo save ou pela arte (…/0N.png) — cada forma toca o próprio loop
+    const semIdleBrasinha = u.especie === 'Brasinha' && sprite.forma === 1 &&
+      globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     if (!sprite.idleSementil) {
       const visual = u.especie !== 'Nebulimperatriz' ? 0 : temVisualOriginalNebulimperatriz(u) ? visualNebulimperatriz(u) : null;
       const brasinhaNormal = u.especie === 'Brasinha' && sprite.forma === 1 && !u.brilhante
         && (u.arte || arteRaiz(u.especie, opArt)) === ARTE_DA_ESPECIE.Brasinha;
       el._anim = criarLoopAnimacao({ fig: el.querySelector('.un-fig'), base: imagem, especie: u.especie, lado: u.lado, forma: sprite.forma, visual, brasinhaNormal });
-      el._anim.definirAcao(entrando && !entradaOnda ? 'andar' : 'idle');
+      if (entrando && !entradaOnda) el._anim.definirAcao('andar');
+      else if (!semIdleBrasinha) el._anim.definirAcao('idle');
     }
     imagem.addEventListener('error', () => { imagem.title = 'Arte pendente'; imagem.src = `../../../${ARTE_PENDENTE_ONIRICO}`; }, { once: true });
     pintarAlvo({ el, u });
     campo.append(el); nos.set(u.id, { el, u, vaga, escudo: escudoRestante(u) }); hpVis.set(u.id, u.hp);
     avisarEntradaBrilhante(host, b, u);
-    if (entrando) setTimeout(() => { el.classList.remove('entrando'); if (!entradaOnda) el._anim?.definirAcao('idle'); }, 800 / fatorTransicaoMini());
+    if (entrando) setTimeout(() => {
+      el.classList.remove('entrando');
+      if (!entradaOnda) {
+        if (semIdleBrasinha) el._anim?.destruir();
+        else el._anim?.definirAcao('idle');
+      }
+    }, 800 / fatorTransicaoMini());
     return el;
   }
   const escudoRestante = (u) => {

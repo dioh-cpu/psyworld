@@ -16,8 +16,8 @@ test('Equipe aberta pelo resultado recebe foco e devolve para a fase que ficou n
   assert.match(equipe, /if \(equipe && modal\.inert && modal\.classList\.contains\('aberto'\)\)/);
   assert.match(equipe, /focoEquipeResultadoMini = true;\s*equipe\.querySelector\('#exp-fechar'\)\?\.focus/);
   const retorno = mini.slice(mini.indexOf('  function suspenderParaEquipe('));
-  assert.match(retorno, /focoEquipeResultadoMini \? \(body\.querySelector\('\[data-cm-fase\]\[aria-pressed="true"\]'\) \|\| voltarBtn\)/);
-  assert.match(retorno, /if \(!ativo\) \{[^}]*focoEquipeResultadoMini = false;/);
+  assert.match(retorno, /\(focoEquipeResultadoMini \|\| focoInvocacaoTutorialMini\) \? \(body\.querySelector\('\[data-cm-fase\]\[aria-pressed="true"\]'\) \|\| voltarBtn\)/);
+  assert.match(retorno, /if \(!ativo\) \{[^}]*focoEquipeResultadoMini = false;\s*focoInvocacaoTutorialMini = false;/);
 });
 
 test('resultado da Endless recoloca o foco no mapa sem puxar uma camada suspensa', () => {
