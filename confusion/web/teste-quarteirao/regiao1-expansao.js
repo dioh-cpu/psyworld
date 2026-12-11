@@ -2736,7 +2736,9 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     if (p === 'equipe' && historicoExp.at(-1)?.voltarEquipeResultadoCalabouco) {
       modal.querySelector('#exp-fechar')?.focus({ preventScroll: true });
     }
-    if (p === 'oniricos' && focarBannerPermanente) {
+    if (p === 'oniricos' && etapaTutorialInterativo(save()) === 'invocacao_11') {
+      modal.querySelector('[data-invocar-premio="11"]')?.focus();
+    } else if (p === 'oniricos' && focarBannerPermanente) {
       modal.querySelector('.inv-rail [data-inv-banner-semanal="0"]:enabled')?.focus({ preventScroll: true });
     }
   }
@@ -3272,11 +3274,16 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
         else if (veioDoAtalhoEquipe) historicoExp.push({ painel, aba, fichaUid, voltarEquipeRefugio: true });
         else if (veioDoAtalhoReliquias) historicoExp.push({ painel, aba, fichaUid, voltarReliquiasRefugio: true });
         if (dest === 'reliquias') limparFiltrosBolsaReliquias(reliquiasUi, { abrirGeral:true });
+        const navegandoInvocacaoTutorial = etapa === 'invocacao_11' &&
+          painel === 'descanso' && dest === 'oniricos';
         if (painel === 'descanso' && dest !== 'descanso') origemPainelExp = 'descanso';
         painel = dest; aba = 0; fichaUid = null; selEq = null; verCapaInv = false; verSemanal = false; verChancesSemanal = false; verChancesPermanente = false;
         render(true);
         if (veioDoAtalhoReliquias || veioDasEssencias || veioDoAtalhoTorres || veioDoAtalhoCalaboucos || veioDoAtalhoEquipe) $('#exp-fechar')?.focus({ preventScroll: true });
         if (veioDoAtalhoGuilda) modal.querySelector('#exp-abas [data-aba="0"]')?.focus({ preventScroll: true });
+        if (navegandoInvocacaoTutorial) {
+          modal.querySelector('[data-invocar-premio="11"]')?.focus();
+        }
         return;
       }
     }
@@ -3382,7 +3389,11 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     }
     if (tocarEquipe(d, t)) {
       render();
-      if (d.evoForma !== undefined) {
+      if (d.eqPocao) {
+        const botaoPocao = [...modal.querySelectorAll('[data-eq-pocao]:enabled')].find(el =>
+          el.dataset.eqPocao === d.eqPocao && el.dataset.eqPocaoAlvo === d.eqPocaoAlvo);
+        (botaoPocao || modal.querySelector('#ficha-onirico [data-eq-pocoes-toggle]'))?.focus({ preventScroll: true });
+      } else if (d.evoForma !== undefined) {
         const etapaAtual = modal.querySelector('#ficha-onirico .cw-evo-formas [aria-current="step"]');
         // O botão anterior pode ficar desabilitado após a evolução. Mostre e
         // anuncie a forma atual em vez de focar "Voltar" fora da área visível.

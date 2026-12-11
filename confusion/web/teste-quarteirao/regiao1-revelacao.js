@@ -310,9 +310,10 @@ export function revelarInvocacao({ edicao = 'padrao', titulo, cartas = [], revel
     confirmar.innerHTML = '<span role="status" data-rv-cotacao></span><button type="button" data-rv-cancelar-repetir>Cancelar</button><button type="button" class="pri" data-rv-confirmar-repetir>Confirmar ×10</button>';
     const bConfirmar = confirmar.querySelector('[data-rv-confirmar-repetir]');
     const bCancelar = confirmar.querySelector('[data-rv-cancelar-repetir]');
+    const textoCotacao = confirmar.querySelector('[data-rv-cotacao]');
     function mostrarCotacao() {
       const atual = repetirDez();
-      confirmar.querySelector('[data-rv-cotacao]').textContent = atual?.texto || 'Este banner não está mais disponível.';
+      textoCotacao.textContent = atual?.texto || 'Este banner não está mais disponível.';
       bConfirmar.disabled = !atual?.pode;
       return !bConfirmar.disabled;
     }
@@ -395,11 +396,20 @@ export function revelarInvocacao({ edicao = 'padrao', titulo, cartas = [], revel
       if (encerrado) return;
       if (!confirmar.hidden) {
         if (e.target.closest('[data-rv-cancelar-repetir]')) cancelarRepeticao();
-        if (e.target.closest('[data-rv-confirmar-repetir]') && mostrarCotacao()) fechar(null, true);
+        if (e.target.closest('[data-rv-confirmar-repetir]')) {
+          const cotacaoVista = textoCotacao.textContent;
+          if (!mostrarCotacao()) return;
+          if (textoCotacao.textContent !== cotacaoVista) {
+            bConfirmar.textContent = 'Confirmar nova cotação ×10';
+            return;
+          }
+          fechar(null, true);
+        }
         return;
       }
       if (e.target.closest('[data-rv-repetir]') && habilitaRepetir && !faltam().length) {
         confirmar.hidden = false; bRepetir.hidden = true; bFim.hidden = true;
+        bConfirmar.textContent = 'Confirmar ×10';
         mostrarCotacao();
         bCancelar.focus({ preventScroll: true });
         return;
