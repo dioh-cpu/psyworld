@@ -74,7 +74,9 @@ export function detalhesHabilidadeEquipe(h, ficha) {
     if (h.reviver) detalhes.push(['Ressurreição', `Se houver um aliado caído que ainda não foi substituído, traz esse aliado de volta com ${pct(h.reviver)} do HP máximo em vez de curar um aliado vivo.`]);
     if (cura) detalhes.push(['Cura', `Recupera ${pct(cura)} do HP máximo do alvo + 60% do Ataque de quem usa${luz ? ', com bônus de 50% por ser de Luz' : ''}, antes de equipamentos. Limitada ao HP perdido.`]);
     if (h.limpa) detalhes.push(['Purificação', 'Remove os efeitos negativos do alvo.']);
-    if (h.escudo) detalhes.push(['Escudo', `Absorve dano equivalente a ${pct(h.escudo)} do HP máximo do alvo${luz ? ', com bônus de 50% por ser de Luz' : ''}, antes de equipamentos. Dura ${unidade(h.escudoTurnos || 3, 'turno')}.`]);
+    if (h.escudo && h.escudoAtk != null) detalhes.push(['Escudo', `Só em quem usa: absorve ${pct(h.escudo)} do HP máximo + ${pct(h.escudoAtk)} do Ataque efetivo de quem usa. Dura ${unidade(h.escudoTurnos || 3, 'turno')} próprios.`]);
+    else if (h.escudo) detalhes.push(['Escudo', `Absorve dano equivalente a ${pct(h.escudo)} do HP máximo do alvo${luz ? ', com bônus de 50% por ser de Luz' : ''}, antes de equipamentos. Dura ${unidade(h.escudoTurnos || 3, 'turno')}.`]);
+    if (h.venenoAoAbsorver) detalhes.push(['Veneno no escudo', `Enquanto o escudo absorve um golpe direto, ${pct(h.venenoAoAbsorver.chance)} de chance de envenenar quem acertou, por ${unidade(h.venenoAoAbsorver.turnos, 'turno')}.`]);
   }
   if (h.provocaInimigos) detalhes.push(['Provocação', `Por ${unidade(h.provocaInimigos, 'turno')}, inimigos vivos miram o Abyssar nos golpes que escolhem alvo. Ataques em área continuam em área.`]);
   if (h.adiantaSuprema) detalhes.push(['Suprema', 'Adianta a carga ou a recarga em um turno, uma vez por uso.']);
