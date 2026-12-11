@@ -17,7 +17,7 @@ function turno(b, id) {
   assert.fail('turno não encontrado');
 }
 
-test('Véu Estelar usa a cinemática própria e protege apenas a Imperatriz por dois turnos', () => {
+test('Véu Estelar usa a cinemática própria e protege apenas a Imperatriz por três turnos próprios', () => {
   const a=make('a', 'Nebulimperatriz','a',6), p=make('parceiro','Gotalume','a',1), i=make('i','Brasinha','i',1);
   const kit = a.kit.slice();
   const b=criarBatalha([a,p],[i],{campanhaMini:true});
@@ -32,11 +32,13 @@ test('Véu Estelar usa a cinemática própria e protege apenas a Imperatriz por 
   executar(b,{tipo:'habilidade',idx:3},rng);
   assert.ok(parceiro.hp>8000, 'cura padrão da Suprema de suporte continua');
   assert.equal(parceiro.efeitos.escudo,undefined);
-  assert.equal(n.efeitos.escudo.turnos,2);
-  assert.ok(n.efeitos.escudo.valor>=1400);
+  assert.equal(n.efeitos.escudo.turnos,3);
+  assert.equal(n.efeitos.escudo.valor, Math.round(n.hpMax*0.10 + n.atk*0.60), '10% do HP máximo + 60% do ATQ efetivo');
   assert.equal(temEscudoVisualNebulimperatriz(n),true);
   assert.ok(Number.isFinite(duracaoEstimada(b.evento,false,3)));
   assert.ok(duracaoEstimada(b.evento,false,3)>2450);
+  turno(b,'a'); executar(b,defesa,rng);
+  assert.equal(n.efeitos.escudo.turnos,2);
   turno(b,'a'); executar(b,defesa,rng);
   assert.equal(n.efeitos.escudo.turnos,1);
   turno(b,'a'); executar(b,defesa,rng);
@@ -141,4 +143,61 @@ for (const brilhante of [false, true]) test(`H2 de ${brilhante ? 'Shiny' : 'Norm
     assert.equal(temBolhaVeuDaRainha({...a,efeitos:{escudo:{...a.efeitos.escudo,habilidade:ID_VEU_ESTELAR}}}), false);
   }
   assert.equal(temBolhaVeuDaRainha(b.inimigos[0]), false);
+});
+
+function suprema(brilhante, extra = {}) {
+  const a = Object.assign(make('a','Nebulimperatriz','a',6), { brilhante, atk: 500 }, extra);
+  const i = Object.assign(make('i','Brasinha','i',1), { atk: 50 });
+  const b = criarBatalha([a, make('p','Gotalume','a',1)], [i], { campanhaMini: true });
+  const n = b.aliados[0];
+  for (let k=0;k<2;k++){turno(b,'a');executar(b,{tipo:'atacar'},rng);}
+  turno(b,'a');
+  executar(b,{tipo:'habilidade',idx:3},rng);
+  return { b, n, i: b.inimigos[0] };
+}
+
+for (const brilhante of [false, true]) {
+  const nome = brilhante ? 'Shiny' : 'Normal';
+  test(`Véu Estelar (${nome}): escudo de 10% HP + 60% ATQ efetivo, só nela, sem mexer na H2 nem na cura`, () => {
+    const { b, n } = suprema(brilhante, { efeitos: { ataque_alto: { turnos: 9, valor: .3 } } });
+    const atkEfetivo = n.atk * 1.3;
+    assert.equal(n.efeitos.escudo.valor, Math.round(n.hpMax*0.10 + atkEfetivo*0.60));
+    assert.equal(n.efeitos.escudo.turnos, 3);
+    assert.equal(n.efeitos.escudo.habilidade, ID_VEU_ESTELAR);
+    assert.equal(b.aliados[1].efeitos?.escudo, undefined, 'parceiro não ganha escudo');
+    assert.equal(b.evento.visualAtor, brilhante ? null : 0);
+    const h2 = n.kit[1];
+    assert.equal(h2.id, ID_VEU_DA_RAINHA); assert.equal(h2.escudo, 0.10); assert.equal(h2.escudoAtk, undefined); assert.equal(h2.venenoAoAbsorver, undefined);
+    assert.equal(n.kit[3].mult, 0.10, 'cura do grupo da Suprema preservada');
+  });
+
+  test(`Véu Estelar (${nome}): golpe direto absorvido envenena o atacante com 50%`, () => {
+    for (const [sorteio, envenena] of [[.4, true], [.9, false]]) {
+      const { b, n, i } = suprema(brilhante);
+      const antes = n.efeitos.escudo.valor;
+      turno(b,'i');
+      executar(b,{tipo:'atacar',alvo:'a'},() => sorteio);
+      assert.ok(n.efeitos.escudo.valor < antes, 'o escudo absorveu');
+      assert.equal(Boolean(i.efeitos?.veneno), envenena, `sorteio ${sorteio}`);
+      if (envenena) {
+        assert.equal(i.efeitos.veneno.turnos, 3, 'veneno por 3 turnos do atacante');
+        assert.deepEqual(b.evento.venenoEscudo, [{ de: 'a', em: 'i', efeito: 'veneno' }]);
+      }
+    }
+  });
+}
+
+test('Véu Estelar: sem escudo, com escudo de outro Onírico ou com o escudo da H2 não envenena', () => {
+  const { b, n, i } = suprema(false);
+  delete n.efeitos.escudo;
+  turno(b,'i'); executar(b,{tipo:'atacar',alvo:'a'},() => .1);
+  assert.equal(i.efeitos?.veneno, undefined, 'sem escudo, sem veneno');
+  const r2 = suprema(false);
+  r2.n.efeitos.escudo = { ...r2.n.efeitos.escudo, fonte: 'p' };
+  turno(r2.b,'i'); executar(r2.b,{tipo:'atacar',alvo:'a'},() => .1);
+  assert.equal(r2.i.efeitos?.veneno, undefined, 'escudo vindo de outro Onírico não envenena');
+  const h2 = criarBatalha([make('x','Nebulimperatriz','a',6)],[make('y','Brasinha','i',1)],{campanhaMini:true});
+  turno(h2,'x'); executar(h2,{tipo:'habilidade',idx:1},rng);
+  turno(h2,'y'); executar(h2,{tipo:'atacar',alvo:'x'},() => .1);
+  assert.equal(h2.inimigos[0].efeitos?.veneno, undefined, 'escudo da H2 não envenena');
 });

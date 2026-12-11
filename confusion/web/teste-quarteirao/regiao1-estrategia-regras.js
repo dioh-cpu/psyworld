@@ -452,6 +452,19 @@ function receberDano(b, alvo, d) {
   if (perdido > 0 && alvo.efeitos?.sono) delete alvo.efeitos.sono;
   return { perdido, abs, efetivo: Math.min(perdido, hpAntes), ...(revividoRegeneracao ? { revividoRegeneracao: true } : {}) };
 }
+// Véu Estelar: enquanto o escudo da própria Imperatriz absorve um golpe direto,
+// quem a acertou tem 50% de chance de ser envenenado. Dano por turno não conta.
+function venenoDoEscudo(b, alvo, atacante, escudoAntes, r, rng, ev, noTurnoDoAtacante = false) {
+  const e = escudoAntes?.venenoAoAbsorver;
+  if (!e || r?.invencivel || !(r?.abs > 0) || escudoAntes.fonte !== alvo.id || !atacante || atacante.hp <= 0 || atacante === alvo) return null;
+  const ok = aplicarEfeito(atacante, alvo, e, rng);
+  if (!ok) return null;
+  // Aplicado no turno do atacante: o fim desse turno não deve consumir um dos turnos do veneno.
+  if (noTurnoDoAtacante && atacante.efeitos?.[ok]) atacante.efeitos[ok].turnos += 1;
+  (ev.venenoEscudo ||= []).push({ de: alvo.id, em: atacante.id, efeito: ok });
+  b.log.push(`O Véu Estelar de ${alvo.especie} envenenou ${atacante.especie}.`);
+  return ok;
+}
 // Aplica um efeito (com chance). Devolve o id aplicado, ou null.
 function aplicarEfeito(alvo, fonte, e, rng) {
   if (alvo.hp <= 0) return null;
@@ -821,7 +834,7 @@ export function executar(b, acao, rng) {
       if (pct) { const c = Math.min(a.hpMax - a.hp, Math.round(curaBase * multiplicadorCuraLuz * (1 + bCura))); a.hp += c; r.valor = c; registrarEstatistica(b, u.id, 'cura', c); registrarEstatistica(b, u.id, 'hpRecuperado', c); }
       if (hab.limpa) r.limpos = limpar(a);
       else if (armaDe(u, idx, 'purificar_aliados')) { const id = Object.keys(a.efeitos || {}).find((k) => EFEITOS[k]?.debuff); if (id) { delete a.efeitos[id]; r.limpos.push(id); } }
-      if (hab.escudo && (!hab.escudoSoConjurador || a === u)) { const multiplicadorEscudoLuz = u.elemento === 'luz' ? 1.5 : 1; const valorEscudo = Math.round(a.hpMax * hab.escudo * multiplicadorEscudoLuz * (1 + bCura)); a.efeitos ||= {}; a.efeitos.escudo = { turnos: (hab.escudoTurnos || 3) + (b.fila.includes(a.id) ? 1 : 0), valor: valorEscudo, fonte: u.id, ...((hab.escudoSoConjurador || (u.especie === 'Nebulimperatriz' && hab.id === ID_VEU_DA_RAINHA)) ? { habilidade: hab.id } : {}) }; registrarEstatistica(b, u.id, 'escudo', valorEscudo); r.efeitos.push('escudo'); }
+      if (hab.escudo && (!hab.escudoSoConjurador || a === u)) { const multiplicadorEscudoLuz = u.elemento === 'luz' ? 1.5 : 1; const valorEscudo = hab.escudoAtk != null ? Math.round(a.hpMax * hab.escudo + efetivo(u, 'atk') * hab.escudoAtk) : Math.round(a.hpMax * hab.escudo * multiplicadorEscudoLuz * (1 + bCura)); a.efeitos ||= {}; a.efeitos.escudo = { turnos: (hab.escudoTurnos || 3) + (b.fila.includes(a.id) ? 1 : 0), valor: valorEscudo, fonte: u.id, ...((hab.escudoSoConjurador || (u.especie === 'Nebulimperatriz' && hab.id === ID_VEU_DA_RAINHA)) ? { habilidade: hab.id } : {}), ...(hab.venenoAoAbsorver && a === u ? { venenoAoAbsorver: hab.venenoAoAbsorver } : {}) }; registrarEstatistica(b, u.id, 'escudo', valorEscudo); r.efeitos.push('escudo'); }
       // N385 — efeito defensivo em aliado que ainda vai agir nesta rodada ganha +1 turno:
       // o fimDoTurno dele o decrementaria antes da primeira fase inimiga. O conjurador
       // já ganha +1 dentro de aplicarEfeito; DoT, regeneração e ataque_alto não entram.
@@ -858,7 +871,9 @@ export function executar(b, acao, rng) {
       let d = dano(b, u, a, mult, rng, { info, ignorarDef: armaPen?.valor || 0, atkElemental, elemento: hab?.elemento });
       if (hab?.danoVidaMaxConjurador) d = Math.round(u.hpMax * hab.danoVidaMaxConjurador * (info.critico ? 1.5 : 1)); // dano fixo pela vida máxima do conjurador
       if (hab?.pctVidaMax) { let extra = Math.round(a.hpMax * hab.pctVidaMax); if (a.chefe) extra = Math.min(extra, Math.round(u.atk * (hab.limiteChefe || 4))); d += extra; }
+      const escudoAntes = a.efeitos?.escudo;
       const r = receberDano(b, a, d);
+      venenoDoEscudo(b, a, u, escudoAntes, r, rng, ev, true);
       registrarDano(b, u.id, r);
       danoEfetivoTotal += r.efetivo || 0;
       const rr = { id: a.id, valor: r.perdido, absorvido: r.abs, morreu: a.hp <= 0, chefe: Boolean(a.chefe), efeitos: [], limpos: [], ...(r.revividoRegeneracao ? { revividoRegeneracao: true } : {}), ...(info.critico ? { critico: true } : {}) };
@@ -873,7 +888,9 @@ export function executar(b, acao, rng) {
       posDano(b, a, r.perdido, rr, ev);
       // Contra-ataque (4p): golpe simples de volta, sem encadear
       if (a.hp > 0 && u.hp > 0 && a.equip?.contraAtaque && !ev.contraDe?.includes(a.id) && rng() < a.equip.contraAtaque) {
+        const escudoAntesContra = u.efeitos?.escudo;
         const rc = receberDano(b, u, dano(b, a, u, 0.6, rng)); (ev.contraDe ||= []).push(a.id);
+        venenoDoEscudo(b, u, a, escudoAntesContra, rc, rng, ev);
         if (!rc.invencivel) registrarEstatistica(b, a.id, 'danoHp', rc.efetivo);
         (ev.contras ||= []).push({ de: a.id, em: u.id, valor: rc.perdido, morreu: u.hp <= 0 }); posDano(b, u, rc.perdido, null, ev);
         b.log.push(`${a.especie} contra-ataca (−${rc.perdido}).`);

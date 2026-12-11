@@ -28,8 +28,11 @@ export function configurarSupremaMini(u) {
     ].map(([id, turnos]) => ({ id, turnos, chance: 0.5, chanceFixa: true })),
   } : u.especie === 'Nebulimperatriz' ? {
     ...deClasse.suporte, id: ID_VEU_ESTELAR, nome: 'Véu Estelar da Imperatriz',
-    // Conserva a cura familiar e usa o escudo-base de referência, só no próprio conjurador.
-    escudo: deClasse.tanque.escudo, escudoTurnos: 2, escudoSoConjurador: true,
+    // Conserva a cura familiar do grupo. O escudo é só dela, por 3 turnos próprios:
+    // 10% do HP máximo dela + 60% do ATQ efetivo (decisão do usuário, 11/12/2026).
+    // Enquanto absorve um golpe direto, 50% de chance de envenenar quem a acertou.
+    escudo: 0.10, escudoAtk: 0.60, escudoTurnos: 3, escudoSoConjurador: true,
+    venenoAoAbsorver: Object.freeze({ id: 'veneno', turnos: 3, chance: 0.5, chanceFixa: true }),
   } : deClasse[classe];
   // Visual pelo elemento (T1–T4): clipe e ícone das artes do usuário; Abyssar mantém uma Suprema própria.
   const arte = temVisualOriginalNebulimperatriz(u) ? ARTE_VEU_ESTELAR : arteSupremaElemental({ especie: u.especie, elemento: u.elemento, classe, tier: u.tier, tipo: hab.tipo });

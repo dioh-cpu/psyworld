@@ -572,7 +572,9 @@ export function detalhesHabilidadeBatalha(u, h, indice, { auto = false, turnoIni
   if (h.reviver) linhas.push(['Ressurreição', `Se houver um aliado caído ainda não substituído, revive com ${numFichaHab.format(h.reviver * 100)}% do HP máximo em vez de curar um aliado vivo.`]);
   const cura = h.tipo === 'cura' ? h.mult : h.cura;
   if (cura > 0) linhas.push(['Cura base', `${numFichaHab.format(cura * 100)}% do HP máximo do alvo + 60% do Ataque de quem usa${u.elemento === 'luz' ? ', com bônus de 50% por ser de Luz' : ''}, antes de equipamentos. Limitada ao HP perdido.`]);
-  if (h.escudo) efeitos.push(`Escudo base: ${numFichaHab.format(h.escudo * 100)}% do HP máximo do alvo`);
+  if (h.escudo && h.escudoAtk != null) efeitos.push(`Escudo só em quem usa: ${numFichaHab.format(h.escudo * 100)}% do HP máximo + ${numFichaHab.format(h.escudoAtk * 100)}% do Ataque efetivo, por ${turnosFicha(h.escudoTurnos || 3)}`);
+  else if (h.escudo) efeitos.push(`Escudo base: ${numFichaHab.format(h.escudo * 100)}% do HP máximo do alvo`);
+  if (h.venenoAoAbsorver) efeitos.push(`${numFichaHab.format(h.venenoAoAbsorver.chance * 100)}% de chance de envenenar quem acertar o escudo com um golpe direto`);
   if (h.tipo === 'dano' && Number.isFinite(h.mult)) linhas.push(['Multiplicador base', `×${numFichaHab.format(h.mult)}`]);
   const estado = rc > 0 ? `Recarga: ${turnosFicha(rc)}`
     : falta > 0 ? `Suprema: ${falta === 1 ? 'falta 1 ataque' : `faltam ${falta} ataques`}`
