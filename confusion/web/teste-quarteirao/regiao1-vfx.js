@@ -216,7 +216,9 @@ const CSS = `
 .fx-num[data-fx-estado]{padding:2px 5px;border:1px solid currentColor;border-radius:5px;background:#170f24f0;font-size:clamp(10px,1.7vw,13px);letter-spacing:0}
 .fx-combo{position:absolute;pointer-events:none;z-index:93;font:italic 900 30px/1 system-ui,sans-serif;color:#fff;-webkit-text-stroke:1.5px #b91c1c;text-shadow:0 0 14px #ef4444,3px 3px 0 #000;white-space:nowrap}
 .fx-combo small{font-size:.5em;margin-left:4px;-webkit-text-stroke:0;color:#fecaca}
-.fx-veu{position:absolute;inset:0;pointer-events:none;z-index:3}`;
+.fx-veu{position:absolute;inset:0;pointer-events:none;z-index:3}
+.un-fig[data-clipe-no-lugar]>:not(.fx-clipe-no-lugar){opacity:0!important}
+.fx-clipe-no-lugar{position:absolute;display:block;max-width:none!important;max-height:none!important;object-fit:fill;pointer-events:none;z-index:3;transform-origin:50% 50%;filter:drop-shadow(0 4px 3px rgba(0,0,0,.55))}`;
 const injetar = () => {
   if (cssOk) return;
   cssOk = true;
@@ -1185,12 +1187,14 @@ export async function tocarEvento(ctx, ev) {
   const varForma = hab && (CLIPES_POR_ESPECIE[especie]?.[hab.id] || clipeFormaAbyssar(especie, arte, hab.id));
   const cfgClip = varForma ? { ...(cfg || {}), ...varForma } : cfg || clipeElemental(hab);
   const E = ELEM[elem] || ELEM.neutro, ult = cfgClip?.ult || hab?.id === 'mini_suprema_abyssar' || (hab && hab.cd >= 5);
-  if (ult && hab) await cutIn(ctx, A, hab, cfg?.cut?.[0] || E.cor, cfg?.cut?.[1] || E.cor2);
+  // O clipe no lugar do idle não abre faixa de corte: nada de tela cheia antes dele.
+  if (ult && hab && !cfgClip?.noLugar) await cutIn(ctx, A, hab, cfg?.cut?.[0] || E.cor, cfg?.cut?.[1] || E.cor2);
   const clip = cfgClip?.clip || hab?.clip; // o clipe publicado tem prioridade sobre o caminho previsto no kit
   const enx = Boolean(hab?.enxame && ev.enxame) && await enxameInicio(ctx, M, A, ev); // abelhas em loop sobre o time alvo
   if (!enx && clip && !cfgClip?.cinema && hab?.tipo === 'dano' && !clipesFalhos.has(clip)) await preparo(ctx, M, A, E.cor, { ms: 220 }); // o atacante se prepara antes do clipe no alvo
   if (enx) { /* enxame já aplicou o golpe */ }
-  else if (cfgClip?.cinema && await tocarSupremaCinematica(ctx, M, ev, cfgClip, A)) { /* golpe após a cinemática */ }
+  else if (cfgClip?.noLugar && await tocarClipeNoLugar(ctx, M, ev, cfgClip, A, E.cor)) { /* clipe no lugar do idle */ }
+  else if (cfgClip?.cinema && !cfgClip.noLugar && await tocarSupremaCinematica(ctx, M, ev, cfgClip, A)) { /* golpe após a cinemática */ }
   else if (clip && !cfgClip?.cinema && await tocarClipe(ctx, M, { ...(cfgClip || {}), ult }, ev, clip, A)) { /* clipe tocou */ }
   else if (cfg?.fx && FX[cfg.fx]) await FX[cfg.fx](ctx, M, A, ev, hab);
   else if (ev.tipo === 'reviver') await FX.retornoAlma(ctx, M, A, ev, hab);
@@ -1217,6 +1221,11 @@ export async function tocarEvento(ctx, ev) {
     onda(M, ca.x, ca.y, { cor: '#38bdf8', r1: ca.w * 1.25, vida: 0.45 });
     numero(ctx, elAlvo, ctx.mostrarDano === false ? '⚔️ Contra-ataque' : `⚔️ Contra-ataque −${caEv.valor}`, '#7dd3fc', { grande: true, rotulo: true, dy: -20 });
     ctx.aplicarHp(caEv.em);
+  }
+  for (const x of ev.venenoEscudo || []) {
+    const el = ctx.no(x.em); if (!el) continue;
+    statusFx(ctx, M, el, x.efeito, 0);
+    numero(ctx, el, '🛡️ Véu Estelar', '#c4b5fd', { pequeno: true, dy: -40 });
   }
   for (const id of ev.panicos || []) {
     const el = ctx.no(id); if (!el) continue;
@@ -1683,6 +1692,111 @@ async function tocarSupremaCinematica(ctx, M, ev, cfg, A) {
   await ESP((cfg.auraDepoisMs || 240) * ctx.k);
   return true;
 }
+// Clipe que substitui o idle no próprio quadro (Nebulimperatriz). O vídeo da
+// habilidade usa o mesmo enquadramento 16:9 do idle, então ocupa o quadro inteiro
+// que o idle ocuparia: mesmo tamanho visível, mesma linha dos pés, mesmo espelho.
+// O deslocamento até o alvo é só visual (transform); o motor já decidiu tudo.
+function caixaViewBox(vid) {
+  const bruto = globalThis.CSS?.supports?.('object-view-box', 'inset(0%)')
+    ? getComputedStyle(vid).getPropertyValue('object-view-box') : '';
+  const m = /inset\(([^)]*)\)/.exec(bruto || '');
+  const v = m ? m[1].trim().split(/\s+/).map((x) => (parseFloat(x) || 0) / 100) : [0];
+  const [t, r = t, b = t, l = r] = v;
+  return { t, r, b, l };
+}
+export function quadroDoIdle(idle, figRect, escala = 1) {
+  const W = idle.videoWidth, H = idle.videoHeight, R = idle.getBoundingClientRect();
+  if (!W || !H || !R.width || !R.height) return null;
+  const { t, r, b, l } = caixaViewBox(idle);
+  const vw = W * (1 - l - r), vh = H * (1 - t - b), s = Math.min(R.width / vw, R.height / vh);
+  const cl = R.left + (R.width - vw * s) / 2, ct = R.top + R.height - vh * s; // object-position: center bottom
+  let x = cl - l * W * s; const y = ct - t * H * s, w = W * s, h = H * s;
+  const espelhado = /scaleX\(-1\)|scale\(-/.test(idle.style.transform || '');
+  if (espelhado) x = R.left + R.right - (x + w);
+  return { x: (x - figRect.left) / escala, y: (y - figRect.top) / escala, w: w / escala, h: h / escala, espelhado };
+}
+function destinoClipeNoLugar(ctx, ev, A) {
+  const hab = ev.hab, alvos = alvosDe(ctx, ev).filter((x) => x.el !== A), a = corpo(ctx, A);
+  if (!hab || hab.alvo === 'si' || !alvos.length) return null;
+  const cs = alvos.map((x) => corpo(ctx, x.el));
+  if (hab.tipo !== 'dano') { // cura/apoio em grupo: até o centro dos aliados
+    const todos = [...cs, ...(alvosDe(ctx, ev).some((x) => x.el === A) ? [a] : [])];
+    const cx = todos.reduce((t, c) => t + c.x, 0) / todos.length, pe = todos.reduce((t, c) => t + c.pe, 0) / todos.length;
+    return { dx: cx - a.x, dy: pe - a.pe };
+  }
+  // H1: perto do inimigo selecionado; área: perto do centro dos inimigos atingidos.
+  const grupo = hab.alvo === 'um' || cs.length === 1 ? [cs[0]] : cs;
+  const cx = grupo.reduce((t, c) => t + c.x, 0) / grupo.length, pe = grupo.reduce((t, c) => t + c.pe, 0) / grupo.length;
+  const w = grupo.reduce((t, c) => t + c.w, 0) / grupo.length, dir = cx > a.x ? 1 : -1;
+  let dx = cx - a.x - dir * (a.w * 0.5 + w * 0.3);
+  if (dx * dir < 0) dx = 0;
+  return { dx, dy: (pe - a.pe) * (Math.abs(dx) / Math.max(1, Math.abs(cx - a.x))) };
+}
+async function deslocarAtor(ctx, A, de, para, cor, rastro = true) {
+  if (!de && !para) return;
+  const kf = [de || { dx: 0, dy: 0 }, para || { dx: 0, dy: 0 }].map((p) => ({ transform: `translate(${p.dx}px,${p.dy}px)` }));
+  const tr = rastro ? setInterval(() => fantasma(ctx, A, cor), 55 * ctx.k) : 0;
+  try { await anim(A, kf, { duration: 300 * ctx.k, easing: 'cubic-bezier(.45,0,.35,1)' }); } finally { clearInterval(tr); }
+}
+async function tocarClipeNoLugar(ctx, M, ev, cfg, A, cor) {
+  const F = fig(A);
+  // O idle pode estar trocando de loop (ex.: com/sem escudo): espera ele ficar pronto.
+  for (let t = 0; t < 30 && !(A._anim?.ativo?.() && F.querySelector(':scope > video.anim-loop')?.readyState >= 2); t++) await ESP(50);
+  const idle = F.querySelector(':scope > video.anim-loop');
+  if (!idle || !A._anim?.ativo?.() || idle.style.display === 'none') return false;
+  const v = await carregarVideo(cfg.clip);
+  if (!v) return false;
+  if (cfg.transparente && !temFundoTransparente(v)) { v.removeAttribute('src'); v.load(); return false; }
+  const ini = cfg.corteInicioS || 0, fimCorte = cfg.corteFimS || 0;
+  if (ini) { v.currentTime = ini; await new Promise((ok) => { v.addEventListener('seeked', ok, { once: true }); setTimeout(ok, 600); }); }
+  const reduzido = Boolean(globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+  const destino = reduzido ? null : destinoClipeNoLugar(ctx, ev, A);
+  const posicionar = () => {
+    const fr = F.getBoundingClientRect(), q = quadroDoIdle(idle, fr, fr.width / (F.offsetWidth || fr.width) || 1);
+    if (!q) return false;
+    v.style.cssText = `left:${q.x}px;top:${q.y}px;width:${q.w}px;height:${q.h}px;${q.espelhado ? 'transform:scaleX(-1);' : ''}`;
+    return true;
+  };
+  v.className = 'fx-clipe-no-lugar';
+  v.dataset.clipeHabilidade = ev.hab?.id || '';
+  ligarAudio(ctx, v);
+  let tocou = false, trocou = false;
+  try {
+    await deslocarAtor(ctx, A, null, destino, cor);
+    if (!posicionar()) return false;
+    F.append(v);
+    try { await v.play(); } catch { if (v.muted) throw new Error('sem play'); v.muted = true; await v.play(); }
+    // Troca no mesmo quadro de pintura: o clipe aparece e o idle some juntos.
+    await new Promise((ok) => requestAnimationFrame(ok));
+    F.dataset.clipeNoLugar = '1'; trocou = true;
+    const total = (v.duration || cfg.duracaoMs / 1000 + ini + fimCorte) - fimCorte;
+    let limite, quadro;
+    tocou = await new Promise((fim) => {
+      const ver = () => { if (v.currentTime >= total - 0.02 || v.ended) fim(true); else quadro = requestAnimationFrame(ver); };
+      quadro = requestAnimationFrame(ver);
+      v.addEventListener('ended', () => fim(true), { once: true });
+      v.addEventListener('error', () => fim(false), { once: true });
+      limite = setTimeout(() => fim(v.currentTime >= total - 0.3), cfg.duracaoMs * ctx.k + 900);
+    });
+    clearTimeout(limite); cancelAnimationFrame(quadro);
+    v.pause(); // segura o último quadro opaco enquanto os números entram
+  } catch { tocou = false; }
+  if (tocou) {
+    const cura = ev.hab.tipo !== 'dano';
+    const bolhaIndividual = ev.hab.id === ID_VEU_DA_RAINHA && !reduzido;
+    for (const a of alvosDe(ctx, ev)) aplicar(ctx, M, a.el, a.r, { cura, cor: '#fff', forte: true, bolhaIndividual });
+    // Se o idle mudou (ex.: loop com escudo), espera o novo quadro ficar pronto antes de devolver.
+    for (let t = 0; t < 12 && !A._anim?.ativo?.(); t++) await ESP(50);
+  }
+  await new Promise((ok) => requestAnimationFrame(ok));
+  if (trocou) delete F.dataset.clipeNoLugar;
+  v.remove(); try { v.removeAttribute('src'); v.load(); } catch {}
+  await deslocarAtor(ctx, A, destino, null, cor);
+  A.getAnimations().forEach((x) => x.cancel());
+  if (!tocou) return trocou; // já mostrou parte do clipe: não repete a habilidade em outro formato
+  await ESP((cfg.auraDepoisMs || 240) * ctx.k);
+  return true;
+}
 // Tomada cinematográfica dos meteoros (tela inteira, composição normal por causa do cenário)
 async function cinemaMeteoros(ctx) {
   const c = METEOROS_CINEMA, v = await carregarVideo(c.clip, c.inicio); if (!v) return null;
@@ -1697,7 +1811,7 @@ export const duracaoEstimada = (ev, rapido = false, velocidade = pref.velocidade
   const formaFinal = hab && clipeFormaAbyssar(ev.especieAtor, ev.arteAtor, hab.id);
   const antesMs = (ev.antes?.length ? 560 : 0) + (ev.antes || []).filter(x => x.tipo === 'furia').length * 620;
   // Preserva a duração do Véu Estelar nesta rodada; os demais não têm mais cut-in.
-  if (cfg?.cinema && !formaFinal) return (cfg.duracaoMs + (cfg.auraDepoisMs || 240) + (hab.id === 'mini_suprema_nebulimperatriz' && cfg.ult ? 820 : 0) + antesMs) * k;
+  if (cfg?.cinema && !formaFinal) return (cfg.duracaoMs + (cfg.auraDepoisMs || 240) + (cfg.noLugar ? 760 : 0) + (hab.id === 'mini_suprema_nebulimperatriz' && cfg.ult ? 820 : 0) + antesMs) * k;
   if (formaFinal?.cinema) return (formaFinal.duracaoMs + (formaFinal.auraDepoisMs || 240) + antesMs) * k;
   if (formaFinal?.auraFinalEmMs != null) return (formaFinal.duracaoMs + antesMs) * k;
   if (formaFinal) return (formaFinal.impactoMs + 220 + (formaFinal.posMs ?? Math.min(1000, Math.max(400, formaFinal.duracaoMs - formaFinal.impactoMs))) + 240 + antesMs) * k;
