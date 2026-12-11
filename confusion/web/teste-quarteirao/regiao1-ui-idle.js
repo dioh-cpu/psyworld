@@ -1,5 +1,5 @@
 import { destinoTabMochila, instalarFocoMochila } from './regiao1-mochila-foco.js';
-import { AVATAR_PADRAO, animacaoAtivaPerfil, montarAnimacaoPerfil, observarIconesPerfil, imagemAtivaPerfil, srcIconePerfil, temFotoAprovada, usaFotoAprovada } from './regiao1-perfil-retrato.js';
+import { AVATAR_PADRAO, animacaoAtivaPerfil, montarAnimacaoPerfil, retratoTemAlfa, observarIconesPerfil, imagemAtivaPerfil, srcIconePerfil, temFotoAprovada, usaFotoAprovada } from './regiao1-perfil-retrato.js';
 import { itensExclusivosChefeMochila } from './regiao1-mochila-chefes.js';
 import { acaoOvoSelecionadoMochila, contextoRevelacaoOvoMochila, indiceOvoSelecionadoMochila } from './regiao1-mochila-ovo-fila.js';
 import { itensFazendaOficinaMochila } from './regiao1-mochila-estoque-fab.js';
@@ -1151,7 +1151,7 @@ export function criarControladorIdleUI(ctx) {
     if (cardEl) {
       cardEl.innerHTML = `
         <div class="dom-retrato-wrap dom-retrato-simples">
-          <div class="dom-retrato-foto"><img src="${escMochila(fotoAtiva)}" alt="" onerror="this.onerror=null;this.src='${AVATAR_PADRAO}'"></div>
+          <div class="dom-retrato-foto"${retratoTemAlfa(save) ? ' data-alfa' : ''}><img src="${escMochila(fotoAtiva)}" alt="" onerror="this.onerror=null;this.src='${AVATAR_PADRAO}'"></div>
           <img class="dom-retrato-moldura" src="${escMochila(srcMolduraPerfil(moldDef))}" alt="Moldura ${escMochila(moldDef.nome)}">
         </div>
         <div class="dom-perfil-info">
@@ -1208,7 +1208,7 @@ export function criarControladorIdleUI(ctx) {
           <h5 id="dom-pers-foto">Foto da galeria <span>Moderação obrigatória</span></h5>
           <div class="dom-pers-foto-linha">
             <div class="dom-retrato-wrap">
-              <div class="dom-retrato-foto"><img id="dom-previa-foto" src="${escMochila(previaSrc)}" alt="Prévia do retrato" onerror="this.onerror=null;this.src='${AVATAR_PADRAO}'"></div>
+              <div class="dom-retrato-foto"${!previaFotoLocal && retratoTemAlfa(save) ? ' data-alfa' : ''}><img id="dom-previa-foto" src="${escMochila(previaSrc)}" alt="Prévia do retrato" onerror="this.onerror=null;this.src='${AVATAR_PADRAO}'"></div>
               <img class="dom-retrato-moldura" src="${escMochila(srcMolduraPerfil(moldDef))}" alt="Moldura ${escMochila(moldDef.nome)}">
             </div>
             <div>
@@ -1279,6 +1279,7 @@ export function criarControladorIdleUI(ctx) {
         const enviar = $('btn-dom-enviar-foto');
         const mensagem = $('dom-foto-msg');
         if (imagem) imagem.src = previaFotoLocal || imagemAtivaPerfil(save);
+        imagem?.parentElement?.toggleAttribute('data-alfa', !previaFotoLocal && retratoTemAlfa(save));
         if (enviar) enviar.disabled = !previaFotoLocal;
         if (mensagem) {
           mensagem.style.color = erro ? '#fca5a5' : '#fde68a';
