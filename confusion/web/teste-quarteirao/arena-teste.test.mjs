@@ -4,6 +4,9 @@ import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { temIdleArenaF1 } from './regiao1-idles-cap1-r2.js';
 
+const substitutoR1 = { Brasinha: 'Cobrabúfalo', Gotalume: 'Tatuveludo' };
+const formaDoEncontro = (especie) => ({ especie: substitutoR1[especie] ?? especie });
+
 const moduloArena = readFileSync(new URL('./arena-teste.js', import.meta.url), 'utf8')
   .replace(/^import .*;$/gm, '');
 
@@ -47,7 +50,7 @@ function prepararArena(busca = '?onirico=Brasinha&testeLocal=1') {
       { nome: 'Saligarra', formas: [{ nome: 'Salinho', indice: 0 }, { nome: 'Saligarra', indice: 1 }] },
       { nome: 'Nebulimperatriz', formaOrigem: 5, elemento: 'fada' },
     ],
-    temIdleArenaF1,
+    temIdleArenaF1, formaDoEncontro,
     resolverAnimacaoArena: () => null, formaEfetiva: () => 1, NOME_ELEMENTO: { fogo: 'Fogo' },
   });
   documento.querySelector('#iniciar').click();
@@ -109,7 +112,9 @@ test('Arena abre Salinho F1 isolado e não repete Tatuveludo entre os adversári
   assert.equal(a.save, undefined);
   const ini = prepararArena('?onirico=Tatuveludo').configuracao().inimigos;
   assert.equal(ini.length, 4);
-  assert.ok(!ini.some(([especie]) => especie === 'Tatuveludo'));
+  const resolvidas = Array.from(ini, ([especie]) => formaDoEncontro(especie).especie);
+  assert.deepEqual(resolvidas, ['Xistolim', 'Olarinho', 'Cobrabúfalo', 'Peninha']);
+  assert.equal(new Set(resolvidas).size, 4);
 });
 
 test('Arena permite escolher somente a Nebulimperatriz Brilhante sem sortear inimigos', () => {
