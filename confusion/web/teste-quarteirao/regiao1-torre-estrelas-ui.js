@@ -341,12 +341,16 @@ export function tratarCliqueTorreEstrelas(d, { save, salvar, mostrarToast, rende
     st.fusIds = ids; st.fusConfirmar = null;
     renderFusaoComFoco(render, '.fus-painel .fus-inventario [data-fus-item]', d.fusItem); return true;
   }
-  if (d.fusLimpar) { st.fusIds = []; st.fusConfirmar = null; render(); return true; }
+  if (d.fusLimpar) {
+    st.fusIds = []; st.fusConfirmar = null;
+    renderFusaoComFoco(render, '.fus-painel [data-fus-filtro="busca"]'); return true;
+  }
   if (d.fusFundir) {
     const membros = escolhaFusao(save, st, opcoesFusao);
     if (membros.length !== FUSAO_CFG.copias || (save.recompensas?.gold || 0) < planoFusao(membros, opcoesFusao).custo) return true;
     st.fusConfirmar = JSON.stringify(membros.map((m) => m.uid));
-    renderFusaoComFoco(render, '.fus-painel [data-fus-confirmar]'); return true;
+    // Revisar não é consentir: o próximo Enter nunca deve consumir as cópias.
+    renderFusaoComFoco(render, '.fus-painel [data-fus-cancelar]'); return true;
   }
   if (d.fusCancelar) { st.fusConfirmar = null; renderFusaoComFoco(render, '.fus-painel [data-fus-fundir]'); return true; }
   if (d.fusConfirmar) {
