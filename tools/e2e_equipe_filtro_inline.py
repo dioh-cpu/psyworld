@@ -40,6 +40,9 @@ def verificar(browser, width, height):
       regiaoExp.abrir('descanso');
     }""")
     page.locator('[data-desc-ir="equipe"]').first.click()
+    # Celular deitado: a lista fica na aba "Oníricos".
+    if page.locator('.cel-eq-abas').is_visible():
+        page.locator('[data-cel-eq-aba="lista"]').click()
     menu = page.locator('.eq-filtros-menu')
     lista = page.locator('.eq-sheet-roster-list')
     primeiro = lista.locator('.eq-col').first

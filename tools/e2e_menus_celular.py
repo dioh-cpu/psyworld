@@ -1,0 +1,148 @@
+"""Menus no celular deitado: Equipe em abas, 4 vagas da Formação à vista,
+filtros atrás de um botão e o botão de tela cheia só no Refúgio.
+
+Roda num navegador descartável com save local. Exemplo:
+  PLAYWRIGHT_CHROMIUM_EXECUTABLE=/caminho/chromium python3 tools/e2e_menus_celular.py
+"""
+import os
+import re
+
+from playwright.sync_api import expect, sync_playwright
+from e2e_jogador_novo import GAME_PATH, REPO_ROOT, start_static_server
+
+# (largura, altura, compacto). 914x411 é um Android comum deitado.
+TAMANHOS = ((568, 320, True), (740, 360, True), (914, 411, True), (1280, 800, False))
+TELA_CHEIA = '#btn-tela-cheia-global'
+
+
+def dentro(page, locator, nome):
+    """Falha se o elemento sair da tela (corte)."""
+    vw, vh = page.viewport_size['width'], page.viewport_size['height']
+    b = locator.bounding_box()
+    assert b, f'{nome}: sem caixa (oculto?)'
+    assert b['x'] >= -1 and b['y'] >= -1 and b['x'] + b['width'] <= vw + 1 and b['y'] + b['height'] <= vh + 1, (nome, b)
+    return b
+
+
+def sobrepoe(a, b):
+    return not (a['x'] + a['width'] <= b['x'] or b['x'] + b['width'] <= a['x']
+                or a['y'] + a['height'] <= b['y'] or b['y'] + b['height'] <= a['y'])
+
+
+def verificar(browser, base, w, h, compacto):
+    page = browser.new_page(viewport={'width': w, 'height': h}, is_mobile=compacto, has_touch=compacto)
+    page.set_default_timeout(12000)
+    erros = []
+    page.on('pageerror', lambda e: erros.append(str(e)))
+    page.route('https://**/*', lambda r: r.abort())
+    page.route('**/api/confusion-config', lambda r: r.fulfill(json={'configured': False}))
+    page.route(re.compile(r'\.(?:mp4|webm|mp3|ogg)(?:\?.*)?$'), lambda r: r.abort())
+    page.goto(base + GAME_PATH + '?mapa=C0', wait_until='domcontentloaded')
+    for seletor in ('[data-acao="local"]', '[data-ini="Brasinha"]', '[data-acao="comecar-local"]'):
+        page.locator(f'#conta-gate {seletor}').first.click()
+    page.locator('#modal-exp.aberto [data-refugio="1"]').wait_for()
+    page.evaluate("""() => {
+      const s = regiao1.save(), o = s.idle.equipe[0];
+      for (let i = 0; i < 30; i++) s.idle.equipe.push({...o, uid: 'qa-cel-' + i, nivel: 6 + i});
+      s.idle.formacao = [o.uid, 'qa-cel-0', 'qa-cel-1', 'qa-cel-2'];
+      s.idle.exp.tut.trilha_interativa = 'concluido';
+      regiao1.salvar();
+    }""")
+
+    # Refúgio: o botão de tela cheia continua disponível.
+    page.evaluate("regiaoExp.abrir('descanso')")
+    page.locator('#modal-exp.aberto .exp-card.modo-refugio').wait_for()
+    expect(page.locator(TELA_CHEIA)).to_be_visible()
+
+    # Equipe
+    page.evaluate("regiaoExp.abrir('equipe')")
+    sheet = page.locator('#modal-exp[data-tela="equipe"] .eq-sheet.eq-palco-leitura')
+    sheet.wait_for()
+    expect(page.locator(TELA_CHEIA)).to_be_hidden()
+    abas = page.locator('.cel-eq-abas')
+    if compacto:
+        expect(abas).to_be_visible()
+        dentro(page, page.locator('[data-cel-eq-aba="ficha"]'), 'aba Atributos')
+        dentro(page, page.locator('[data-cel-eq-aba="lista"]'), 'aba Oníricos')
+        # A <img> tem margem transparente; o que precisa caber é o palco que a recorta.
+        palco = dentro(page, page.locator('.eq-sheet-stage'), 'palco do Onírico')
+        b = page.locator('.eq-sheet-stage img').first.bounding_box()
+        cx, cy = b['x'] + b['width'] / 2, b['y'] + b['height'] / 2
+        assert palco['x'] <= cx <= palco['x'] + palco['width'] and palco['y'] <= cy <= palco['y'] + palco['height'], ('Onírico fora do palco', b, palco)
+        assert palco['width'] >= w * 0.4, ('palco estreito demais', palco, w)
+        assert b['height'] >= 120, ('Onírico pequeno demais', b)
+        expect(page.locator('.eq-sheet-left')).to_be_visible()
+        expect(page.locator('.eq-sheet-roster')).to_be_hidden()
+        page.locator('[data-cel-eq-aba="lista"]').click()
+        expect(page.locator('[data-cel-eq-aba="lista"]')).to_have_attribute('aria-selected', 'true')
+        expect(page.locator('.eq-sheet-roster')).to_be_visible()
+        expect(page.locator('.eq-sheet-left')).to_be_hidden()
+        dentro(page, page.locator('.eq-sheet-roster-list .eq-col').first, 'primeiro card da lista')
+        # Tocar num Onírico da lista e voltar aos atributos.
+        page.locator('[data-cel-eq-aba="ficha"]').click()
+        expect(page.locator('.eq-sheet-left')).to_be_visible()
+    else:
+        expect(abas).to_be_hidden()
+        expect(page.locator('.eq-sheet-left')).to_be_visible()
+        expect(page.locator('.eq-sheet-roster')).to_be_visible()
+
+    # Formação
+    page.evaluate("regiaoExp.abrir('formacao')")
+    page.locator('#modal-exp[data-tela="formacao"] [data-form-colecao]').wait_for()
+    expect(page.locator(TELA_CHEIA)).to_be_hidden()
+    vagas = page.locator('#modal-exp [data-form-vaga]')
+    expect(vagas).to_have_count(4)
+    for i in range(4):
+        dentro(page, vagas.nth(i), f'vaga {i + 1}')
+    campos = page.locator('.formacao-colecao-campos')
+    botao = page.locator('.cel-form-filtros')
+    if compacto:
+        expect(campos).to_be_hidden()
+        expect(botao).to_have_attribute('aria-expanded', 'false')
+        botao.click()
+        expect(botao).to_have_attribute('aria-expanded', 'true')
+        expect(campos).to_be_visible()
+        nivel = page.locator('select[data-form-filtro]').first
+        dentro(page, nivel, 'primeiro filtro')
+        nivel.select_option(index=1)
+        expect(botao).to_contain_text('Filtros (1)')
+        botao.click()
+        expect(campos).to_be_hidden()
+    else:
+        expect(botao).to_be_hidden()
+        expect(campos).to_be_visible()
+
+    # Invocação: "Comprar tickets" à vista e sem nada por cima.
+    page.evaluate("regiaoExp.abrir('oniricos')")
+    comprar = page.locator('#modal-exp [data-inv-comprar-ticket]:visible').first
+    comprar.wait_for()
+    expect(page.locator(TELA_CHEIA)).to_be_hidden()
+    comprar.scroll_into_view_if_needed()
+    bc = dentro(page, comprar, 'Comprar tickets')
+    cx, cy = bc['x'] + bc['width'] / 2, bc['y'] + bc['height'] / 2
+    no_ponto = page.evaluate("([x, y]) => { const e = document.elementFromPoint(x, y); return !!e && !!e.closest('[data-inv-comprar-ticket]'); }", [cx, cy])
+    assert no_ponto, 'algo cobre o Comprar tickets'
+
+    # De volta ao Refúgio, o botão reaparece.
+    page.evaluate("regiaoExp.abrir('descanso')")
+    page.locator('#modal-exp.aberto .exp-card.modo-refugio').wait_for()
+    expect(page.locator(TELA_CHEIA)).to_be_visible()
+
+    assert not erros, erros
+    if pasta := os.getenv('QA_MENUS_CAPTURA_DIR'):
+        page.screenshot(path=f'{pasta}/refugio-{w}x{h}.png')
+    print(f'{w}x{h}: abas da Equipe, 4 vagas, filtros e tela cheia só no Refúgio', flush=True)
+    page.close()
+
+
+if __name__ == '__main__':
+    server, base = start_static_server(REPO_ROOT)
+    try:
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch(executable_path=os.getenv('PLAYWRIGHT_CHROMIUM_EXECUTABLE') or None,
+                                         args=['--no-sandbox', '--disable-dev-shm-usage', '--disable-gpu'])
+            for tamanho in TAMANHOS:
+                verificar(browser, base, *tamanho)
+            browser.close()
+    finally:
+        server.shutdown()

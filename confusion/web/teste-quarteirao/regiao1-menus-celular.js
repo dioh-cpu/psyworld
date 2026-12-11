@@ -9,52 +9,52 @@ const compacto = matchMedia(PAISAGEM_BAIXA);
 
 const CSS = `
   .cel-eq-abas, .cel-form-filtros { display:none; }
+  /* O atalho de tela cheia fica no Refúgio; nos menus ele cobria botões. */
+  body:has(#modal-exp.aberto .exp-card:not(.modo-refugio)) :is(#btn-tela-cheia-global, #estado-tela-cheia) { display:none !important; }
   @media ${PAISAGEM_BAIXA} {
     /* Equipe: palco + painel único com abas. */
-    #modal-exp[data-tela="equipe"] .eq-sheet.eq-palco-leitura.cel-dividido {
+    html body #modal-exp[data-tela="equipe"] .eq-sheet.eq-palco-leitura.cel-dividido {
       grid-template-columns:minmax(0,1fr) clamp(230px,43vw,380px);
       grid-template-rows:auto minmax(0,1fr);
       grid-template-areas:"palco abas" "palco painel";
       gap:4px 8px;
       padding:0 calc(6px + env(safe-area-inset-right,0px)) calc(4px + env(safe-area-inset-bottom,0px)) calc(6px + env(safe-area-inset-left,0px));
     }
-    #modal-exp .eq-sheet.cel-dividido > .eq-sheet-stage { grid-area:palco; }
-    #modal-exp .eq-sheet.cel-dividido > :is(.eq-sheet-left,.eq-sheet-roster) { grid-area:painel; min-height:0; }
-    #modal-exp .eq-sheet.cel-dividido > .eq-sheet-left { overflow:auto; overscroll-behavior:contain; }
-    #modal-exp[data-cel-eq="lista"] .eq-sheet.cel-dividido > .eq-sheet-left,
-    #modal-exp:not([data-cel-eq="lista"]) .eq-sheet.cel-dividido > .eq-sheet-roster { display:none; }
-    #modal-exp .eq-sheet.cel-dividido > .cel-eq-abas {
+    html body #modal-exp .eq-sheet.cel-dividido > .eq-sheet-stage { grid-area:palco; }
+    html body #modal-exp .eq-sheet.cel-dividido > :is(.eq-sheet-left,.eq-sheet-roster) { grid-area:painel; min-height:0; }
+    html body #modal-exp .eq-sheet.cel-dividido > .eq-sheet-left { overflow:auto; overscroll-behavior:contain; }
+    html body #modal-exp[data-cel-eq="lista"] .eq-sheet.cel-dividido > .eq-sheet-left,
+    html body #modal-exp:not([data-cel-eq="lista"]) .eq-sheet.cel-dividido > .eq-sheet-roster { display:none; }
+    html body #modal-exp .eq-sheet.cel-dividido > .cel-eq-abas {
       grid-area:abas; display:grid; grid-template-columns:1fr 1fr; gap:4px; min-width:0;
     }
-    #modal-exp .cel-eq-abas > button {
+    html body #modal-exp .cel-eq-abas > button {
       min-height:32px; padding:2px 6px; border:1px solid #b8956380; border-radius:8px;
       background:#0c101bd9; color:#e7d4c0; font:600 13px/1 Georgia,serif; cursor:pointer;
       white-space:nowrap; overflow:hidden; text-overflow:ellipsis; touch-action:manipulation;
     }
-    #modal-exp .cel-eq-abas > button[aria-selected="true"] {
+    html body #modal-exp .cel-eq-abas > button[aria-selected="true"] {
       background:linear-gradient(180deg,#2a2234,#141826); border-color:#e8c082; color:#ffe5a9;
       box-shadow:inset 0 -2px #dabe84;
     }
-    #modal-exp .cel-eq-abas > button:focus-visible { outline:2px solid #8bd7ff; outline-offset:-2px; }
+    html body #modal-exp .cel-eq-abas > button:focus-visible { outline:2px solid #8bd7ff; outline-offset:-2px; }
     /* Com o palco mais largo, a arte não precisa ser ampliada além da área. */
-    #modal-exp[data-tela="equipe"] .cel-dividido .eq-sheet-art img:not([data-idle-sementil]) { transform:scale(1.12); }
-    #modal-exp .eq-sheet.cel-dividido .eq-sheet-stage .eq-gear { width:min(100%,52px); }
+    html body #modal-exp[data-tela="equipe"] .cel-dividido .eq-sheet-art img:not([data-idle-sementil]) { transform:scale(1.12); }
+    html body #modal-exp .eq-sheet.cel-dividido .eq-sheet-stage .eq-gear { width:min(100%,52px); }
     /* Textos do painel legíveis: o painel agora tem a largura de duas colunas. */
-    #modal-exp .eq-sheet.cel-dividido .eq-sheet-stat { font-size:12px; padding:2px 1px; }
-    #modal-exp .eq-sheet.cel-dividido .eq-sheet-left h3 { font-size:21px; }
-    #modal-exp .eq-sheet.cel-dividido .eq-roster-top h4 { font-size:14px; margin-bottom:4px; }
-    #modal-exp .eq-sheet.cel-dividido .eq-sheet-roster-list {
+    html body #modal-exp .eq-sheet.cel-dividido .eq-sheet-stat { font-size:12px; padding:2px 1px; }
+    html body #modal-exp .eq-sheet.cel-dividido .eq-sheet-left h3 { font-size:21px; }
+    html body #modal-exp .eq-sheet.cel-dividido .eq-roster-top h4 { font-size:14px; margin-bottom:4px; }
+    html body #modal-exp .eq-sheet.cel-dividido .eq-sheet-roster-list {
       display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); align-content:start; gap:4px;
     }
-    #modal-exp .eq-sheet.cel-dividido .eq-roster-info > b { font-size:13px; }
+    html body #modal-exp .eq-sheet.cel-dividido .eq-roster-info > b { font-size:13px; }
 
     /* Formação: filtros recolhidos; a lista ganha a altura toda. */
-    #modal-exp[data-tela="formacao"] .formacao-colecao-busca:has(.cel-form-filtros) { grid-template-columns:minmax(0,1fr) auto auto; }
-    #modal-exp[data-tela="formacao"] .cel-form-filtros { display:inline-block; }
-    #modal-exp[data-tela="formacao"]:not([data-cel-form-filtros="1"]) .formacao-colecao-campos { display:none; }
+    html body #modal-exp[data-tela="formacao"] .formacao-colecao-busca:has(.cel-form-filtros) { grid-template-columns:minmax(0,1fr) auto auto; }
+    html body #modal-exp[data-tela="formacao"] .cel-form-filtros { display:inline-block; }
+    html body #modal-exp[data-tela="formacao"]:not([data-cel-form-filtros="1"]) .formacao-colecao-campos { display:none; }
 
-    /* O atalho de tela cheia fica no Refúgio; nos menus ele cobria botões. */
-    body:has(#modal-exp.aberto .exp-card:not(.modo-refugio)) :is(#btn-tela-cheia-global, #estado-tela-cheia) { display:none !important; }
 
     /* Aviso de rolagem discreto, sem cobrir a última linha. */
     [data-cw-scroll-hint][data-cw-scroll-down="true"]::after {
@@ -69,7 +69,8 @@ function instalarEstilo() {
   const estilo = document.createElement('style');
   estilo.id = 'cel-menus-estilo';
   estilo.textContent = CSS;
-  // No fim do <head>: vence empates com os estilos injetados antes.
+  // Seletores com "html body" vencem as regras de tema da Equipe,
+  // que são injetadas depois deste estilo.
   document.head.append(estilo);
 }
 
@@ -116,8 +117,10 @@ function atualizarBotaoFiltros(m) {
   if (!botao) return;
   const n = contarFiltrosFormacao(m);
   const aberto = m.dataset.celFormFiltros === '1';
-  botao.textContent = n ? `Filtros (${n})` : 'Filtros';
-  botao.setAttribute('aria-expanded', String(aberto));
+  const texto = n ? `Filtros (${n})` : 'Filtros';
+  // Só escreve se mudou: trocar o texto gera mutação e o observador chamaria de novo.
+  if (botao.textContent !== texto) botao.textContent = texto;
+  if (botao.getAttribute('aria-expanded') !== String(aberto)) botao.setAttribute('aria-expanded', String(aberto));
 }
 
 function prepararFormacao(m) {
