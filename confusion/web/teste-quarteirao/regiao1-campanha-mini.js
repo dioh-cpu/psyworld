@@ -1,5 +1,5 @@
 import { criarExtrasMini } from './regiao1-mini-historias-extras.js';
-import { historiaMiniAtiva, capituloHistoriaAtivo, acrescentarDesfechoHistoria, prepararCenaHistoria, abrirDiarioHistoria, mostrarEpilogoHistoria, registrarCenasExtrasMini } from './regiao1-historia-mini-ui.js';
+import { historiaMiniAtiva, capituloHistoriaAtivo, historiaProvisoriaC1Ativa, cenaProvisoriaC1, acrescentarDesfechoHistoria, prepararCenaHistoria, abrirDiarioHistoria, mostrarEpilogoHistoria, registrarCenasExtrasMini } from './regiao1-historia-mini-ui.js';
 import { contextoHistoriaMini } from './regiao1-historia-mini-contexto.js';
 import { bonusDropRaroCacador } from './regiao1-reliquias-farm.js';
 import { verificarVagasReliquias } from './regiao1-bloqueio-vagas-reliquias.js';
@@ -1113,7 +1113,8 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
       rotuloProxima: 'Próxima fase →',
       onProxima: ({ manual = false, focoDoResultado = false } = {}) => {
         faseSelId = proxId;
-        if (manual && capituloHistoriaAtivo(FASES_CAMPANHA_POR_ID[proxId]?.capitulo)) {
+        if (manual && (capituloHistoriaAtivo(FASES_CAMPANHA_POR_ID[proxId]?.capitulo) ||
+            (historiaProvisoriaC1Ativa() && cenaProvisoriaC1(`mini:${proxId}:pre`)))) {
           renderMapa();
           if (iniciarComHistoria(proxId, body.querySelector('[data-cm-lutar]'))) return;
         }
@@ -1148,7 +1149,8 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
   // A leitura não prepara batalhas nem grava progresso. A arena segue pelo fluxo oficial.
   function iniciarComHistoria(faseId, focoRetorno) {
     const fase = FASES_CAMPANHA_POR_ID[faseId];
-    if (!fase || fase.escondida || !capituloHistoriaAtivo(fase.capitulo)) return false;
+    if (!fase || fase.escondida || !(capituloHistoriaAtivo(fase.capitulo) ||
+      (historiaProvisoriaC1Ativa() && cenaProvisoriaC1(`mini:${faseId}:pre`)))) return false;
     const save = getSave();
     const estado = save?.idle?.campanhaMini?.fases;
     if (estado?.[faseId]?.vencida || batalhaBloqueando?.()) return false;
