@@ -77,7 +77,7 @@ function quadro(arte, tier, shiny = null) {
   </span>`;
 }
 
-export function renderResultadoPermanente({ save, lote, ativo, arteCarta, arteIndividuo }) {
+export function renderResultadoPermanente({ save, lote, ativo, arteCarta, arteIndividuo, mostrarPagamento = false }) {
   if (!lote?.length) return '';
   prepararRetratos();
   garantirEstiloMolduraShiny();
@@ -107,9 +107,12 @@ export function renderResultadoPermanente({ save, lote, ativo, arteCarta, arteIn
           <b>${ehBrilhanteRevelado(r) ? '✨ ' : ''}${esc(nome)}${ehBrilhanteRevelado(r) ? ' · Shiny' : ''}</b><span class="inv-lote-meta">T${tier} · ${esc(raridadeRotulo(tier))}<br>${esc(classe.nome)} · Ver ficha</span>
         </button></li>`;
       }).join('')}</ol>`;
+  const gratis = lote.filter(item => item.gratis === true).length;
+  const tickets = lote.length - gratis;
+  const pagamento = !carta && mostrarPagamento ? `<p data-inv-resultado-pagamento>Usadas: ${fmt(gratis)} grátis · ${fmt(tickets)} ${tickets === 1 ? 'ticket' : 'tickets'}.</p>` : '';
   const diamantes = totalDiamantesCodex(lote);
   const recibo = !carta && diamantes > 0 ? `<p class="inv-lote-codex">💎 +${fmt(diamantes)} diamantes do Códex</p>` : '';
   const ovos = lote.flatMap((r) => r.ovoBrilhanteBonus ? [r.ovoBrilhanteBonus] : []);
   const bonus = !carta && ovos.length ? `<p class="inv-lote-ovos" data-inv-resultado-ovos>✦ Ovo Brilhante na Mochila: ${ovos.map((ovo) => `${esc(ovo.especie)} · T${tierSeguro(ovo.tier)}`).join(' · ')}.</p>` : '';
-  return `<style>${CSS}</style><section class="inv-lote" aria-labelledby="inv-lote-titulo">${recibo}${bonus}${conteudo}</section>`;
+  return `<style>${CSS}</style><section class="inv-lote" aria-labelledby="inv-lote-titulo">${pagamento}${recibo}${bonus}${conteudo}</section>`;
 }

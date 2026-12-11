@@ -18,6 +18,7 @@ test('o recibo da Fazenda distingue falta de produção de prontas que não cabe
     let xp = 0, atualizou = false;
     const executar = runInNewContext(`(${acao})`, {
       exp: () => ({ fazenda: true }),
+      podeProcessarFazenda: () => true,
       save: () => ficha,
       processar: () => ({ concluidas: [] }),
       fab: () => ({}),
@@ -32,4 +33,22 @@ test('o recibo da Fazenda distingue falta de produção de prontas que não cabe
     assert.equal(atualizou, true);
     assert.deepEqual(Array.from(resumosFazenda.get(ficha).p), esperado);
   }
+});
+
+test('a Fazenda espera o recibo offline antes de coletar materiais', () => {
+  assert.ok(acao);
+  let avisos = 0;
+  const executar = runInNewContext(`(${acao})`, {
+    exp: () => ({ fazenda: true }),
+    podeProcessarFazenda: () => false,
+    mostrarToast: (mensagem) => {
+      assert.match(mensagem, /ganhos offline/);
+      avisos++;
+    },
+    processar: () => assert.fail('não deve avançar a produção'),
+    coletarTudo: () => assert.fail('não deve creditar materiais'),
+    salvar: () => assert.fail('não deve salvar antes do recibo'),
+  });
+  assert.equal(executar({ coletar: '1' }, () => assert.fail('não deve atualizar a coleta')), true);
+  assert.equal(avisos, 1);
 });

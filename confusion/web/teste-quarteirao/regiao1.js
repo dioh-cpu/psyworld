@@ -228,7 +228,7 @@ function salvarEstado() {
   try {
     const idle = garantirEstadoIdle(save);
     // Em segundo plano o relógio do AFK só anda pela liquidação (liquidarSegundoPlano); salvar não pode zerá-lo
-    if (afkInicialVerificado && !document.hidden) idle.ultimoTickMs = Date.now();
+    if (afkInicialVerificado && !document.hidden && !idleUI?.temGanhoOfflinePendente?.()) idle.ultimoTickMs = Date.now();
     save.mapaAtual = mapaAtual ? mapaAtual.id : save.mapaAtual;
     save.posicaoPx = W2P(estado.x, estado.z);
     const novo = serializarEstado(save);
@@ -2823,6 +2823,7 @@ window.regiaoExp = iniciarExpansao({
   getSave: () => save, salvar: salvarEstado, mostrarToast, abrirModal, fecharModal, MAPAS, MONSTROS: MONSTROS_SELVAGENS,
   irParaMapa: (id) => entrarNoMapa(id, null, false), getMapaId: () => (mapaAtual ? mapaAtual.id : null), getPosPx: () => W2P(estado.x, estado.z),
   voltarAoPonto, batalhaBloqueando, tela: telaBatalha,
+  podeProcessarFazenda: () => afkInicialVerificado && !idleUI?.temGanhoOfflinePendente?.(),
 });
 window.regiaoCampanhaMini = iniciarCampanhaMini({
   getSave: () => save, salvar: salvarEstado, mostrarToast, abrirModal, fecharModal,
@@ -2900,7 +2901,9 @@ cargaInicial.then(() => {
 document.addEventListener('visibilitychange', () => {
   if (!afkInicialVerificado) return;
   if (document.hidden) {
-    const idle = garantirEstadoIdle(save); idle.ultimoTickMs = Date.now(); // marca a saída
+    const idle = garantirEstadoIdle(save);
+    // O início do recibo ainda não coletado é necessário para retomar após recarregar.
+    if (!idleUI?.temGanhoOfflinePendente?.()) idle.ultimoTickMs = Date.now(); // marca a saída
     salvarEstado();
   } else {
     idleUI?.liquidarSegundoPlano?.({ avisar: true });

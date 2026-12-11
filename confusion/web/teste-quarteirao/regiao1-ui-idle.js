@@ -2613,6 +2613,7 @@ export function criarControladorIdleUI(ctx) {
     atualizarMinimapa,
     spawnFlutuante,
     verificarGanhoOffline,
+    temGanhoOfflinePendente: () => Boolean(ganhoOfflinePendente),
     liquidarSegundoPlano,
     coletarGanhoOfflinePendente,
     iniciarTutorial,

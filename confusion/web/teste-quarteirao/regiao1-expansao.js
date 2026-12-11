@@ -141,7 +141,7 @@ export function abrirConfirmacaoExclusaoPreset(painel, nome) {
   cancelar.focus();
 }
 
-export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fecharModal, MAPAS, MONSTROS, regiao1, irParaMapa, getMapaId, getPosPx, voltarAoPonto, batalhaBloqueando, tela }) {
+export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fecharModal, MAPAS, MONSTROS, regiao1, irParaMapa, getMapaId, getPosPx, voltarAoPonto, batalhaBloqueando, tela, podeProcessarFazenda = () => true }) {
   const save = () => getSave();
   const exp = () => R.expDe(save());
   const fab = () => R.fabEstado(save());
@@ -1152,7 +1152,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       }).then(({ fichaIndice, repetirDez }) => {
         if (save() !== contaInvocada) return;
         const ativo = Number.isInteger(fichaIndice) ? r.resultados[fichaIndice]?.uid || null : null;
-        resultadosPermanente.set(contaInvocada, { lote: r.resultados, ativo });
+        resultadosPermanente.set(contaInvocada, { lote: r.resultados, ativo, mostrarPagamento: !premio });
         if (premio) {
           const diamantes = totalDiamantesCodex(r.resultados);
           const recibo = diamantes > 0 ? ` 💎 +${diamantes.toLocaleString('pt-BR')} diamantes do Códex.` : '';
@@ -1186,6 +1186,28 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     alvo.focus({ preventScroll: true });
   }
 
+  function textoGratuitasBanner(g) {
+    return `🎁 ${g.saldo}/${g.max}${g.proximaEmMs != null ? ` · +${g.porDia} em ${Math.floor(g.proximaEmMs / 3600000)}h${String(Math.floor(g.proximaEmMs / 60000) % 60).padStart(2, '0')}` : ' · cheio'}`;
+  }
+
+  function atualizarGratuitasBanner() {
+    if (painel !== 'oniricos' || verSemanal || !modal.classList.contains('aberto') ||
+        etapaTutorialInterativo(save()) === 'invocacao_11') return;
+    const saldo = modal.querySelector('[data-inv-gratis]');
+    if (!saldo) return;
+    const g = R.invocacoesGratisDe(save());
+    const texto = textoGratuitasBanner(g);
+    if (saldo.textContent !== texto) saldo.textContent = texto;
+    const disponiveis = g.saldo + R.saldoTicketsBanner(save(), 'permanente');
+    for (const qtd of [1, 10]) {
+      const controle = modal.querySelector(`[data-invocar="${qtd}"]`);
+      if (!controle) continue;
+      controle.disabled = disponiveis < qtd;
+      const rotulo = `Invocar ×${qtd}${g.saldo >= qtd ? ' (grátis)' : ''}`;
+      if (controle.textContent !== rotulo) controle.textContent = rotulo;
+    }
+  }
+
   function abaBanner() {
     prepararArteBanner();
     const s = save(), e = exp(), pool = R.poolBanner(), gInv = R.invocacoesGratisDe(s);
@@ -1203,7 +1225,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
         </div>
         <div class="ref-moedas">
           <div class="modal-recursos">${renderRecursosHud(s)}</div>
-          ${invocacaoTutorial ? '' : `<span class="ref-pill" title="Invocações grátis: +${gInv.porDia} às 21h (UTC−3), acumulam até ${gInv.max}">🎁 ${gInv.saldo}/${gInv.max}${gInv.proximaEmMs != null ? ` · +${gInv.porDia} em ${Math.floor(gInv.proximaEmMs / 3600000)}h${String(Math.floor(gInv.proximaEmMs / 60000) % 60).padStart(2, '0')}` : ' · cheio'}</span>`}
+          ${invocacaoTutorial ? '' : `<span class="ref-pill" data-inv-gratis title="Invocações grátis: +${gInv.porDia} às 21h (UTC−3), acumulam até ${gInv.max}">${textoGratuitasBanner(gInv)}</span>`}
         </div>
       </div>
       <div class="inv-grid">
@@ -1221,7 +1243,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     h += '<div class="inv-extra">';
     const resultado = resultadosPermanente.get(s);
     if (resultado) h += renderResultadoPermanente({
-      save: s, lote: resultado.lote, ativo: resultado.ativo,
+      save: s, lote: resultado.lote, ativo: resultado.ativo, mostrarPagamento: resultado.mostrarPagamento,
       arteCarta: arteElencoInv, arteIndividuo: (m) => arteDe(m),
     });
     h += `<div class="bl"><h4>Elenco completo no Banner (${pool.length}) · Comum ${R.CHANCES_BANNER_PERMANENTE_PCT.comum}% · Rara (T3) ${R.CHANCES_BANNER_PERMANENTE_PCT.rara}% · Épica (T4) ${R.CHANCES_BANNER_PERMANENTE_PCT.epica}% · Lendária (T5) ${R.CHANCES_BANNER_PERMANENTE_PCT.lendaria}% · garantias ${Object.values(R.GARANTIAS_BANNER).join("/")}</h4><div class="grade">${pool.map((p) => {
@@ -2182,6 +2204,10 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
   function acaoMiniFazenda(d, atualizar) {
     if (!exp().fazenda) return false;
     if (d.tutok === 'fazenda') { exp().tut.fazenda = true; salvar(); atualizar(); return true; }
+    if (!podeProcessarFazenda() && (d.fazendaDesignar !== undefined || d.coletar || d.melhorar)) {
+      mostrarToast('Conclua o recibo de ganhos offline para continuar na Fazenda.', 2500);
+      return true;
+    }
     if (d.fazendaDesignar !== undefined) {
       const r = R.definirTrabalhadorMiniFazenda(save(), d.fazendaDesignar, d.fazendaUid);
       if (!r.ok) { mostrarToast(r.motivo, 2500); return true; }
@@ -3531,6 +3557,9 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     if (exp().cacadas.abates % 5 === 0) { salvar(); const t = Object.entries(acumulado).map(([k, v]) => `+${v} ${FAB.materiais[k].icone}`).join(' '); if (t) mostrarToast(`Caçada: ${t}`, 1800); for (const k of Object.keys(acumulado)) delete acumulado[k]; }
   }
   function processar(avisar = true) {
+    // O recibo AFK é a autoridade sobre o intervalo anterior à abertura.
+    // Avançar antes de liquidá-lo faria o mesmo tempo pagar ouro e materiais.
+    if (!podeProcessarFazenda()) return { concluidas: [], fabricados: [], pocoesMovidas: 0 };
     const ev = R.avancarFab(save());
     if (ev.fabricados.length) {
       resumosOficina.set(save(), {
@@ -3585,6 +3614,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
   let jaAvisou = {};
   setInterval(() => {
     const eventos = processar(true); atualizarNav();
+    atualizarGratuitasBanner();
     const fazenda = document.querySelector('#modal-mochila.aberto #mochila-mini-fazenda:not([hidden])');
     const visita = document.querySelector('#cw-fazenda-visita[open]');
     const painelVisivel = fazenda?.getClientRects().length;

@@ -108,3 +108,19 @@ test('ficha do Permanente deixa o controle focado abaixo do cabeçalho sobrepost
     assert.deepEqual(efeitos, ['nearest', true]);
   }
 });
+
+test('recibo diário do Permanente distingue as grátis e os tickets, sem rotular prêmio do tutorial', () => {
+  const save = criarEstadoInicial();
+  garantirEstadoIdle(save);
+  const dia = Date.parse('2026-12-10T21:00:00-03:00');
+  const e = expDe(save);
+  e.gratis = { saldo: 3, dia: Math.floor(dia / 86400000) };
+  e.tickets = 7;
+  const { resultados:lote } = invocarMultiplo(save, 10, () => .42, { agora:dia, rngOvo:() => .9 });
+  assert.equal(lote.length,10);
+  assert.equal(e.gratis.saldo,0);
+  assert.equal(e.tickets,0);
+  const op = { save, lote, arteCarta:() => '' };
+  assert.match(renderResultadoPermanente({ ...op, mostrarPagamento:true }), /Usadas: 3 grátis · 7 tickets/);
+  assert.doesNotMatch(renderResultadoPermanente(op), /data-inv-resultado-pagamento/);
+});
