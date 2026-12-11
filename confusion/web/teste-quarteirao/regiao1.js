@@ -240,8 +240,10 @@ function salvarEstado() {
       ultimoBackupMs = agora;
     }
     guardarSave().setItem(chaveDeSave, novo);
+    return true;
   } catch (e) {
     if (!avisouFalhaSave) { avisouFalhaSave = true; setTimeout(() => mostrarToast?.('⚠️ Não foi possível salvar (armazenamento cheio ou bloqueado). Exporte seu save em Configurações.', 6000), 0); }
+    return false;
   }
 }
 

@@ -186,6 +186,7 @@ export function mostrarResultadoBatalha(op = {}) {
   }
   if (premios.doces) addLoot('Doces de evento', premios.doces, 'eventos/halloween/itens/doce.webp');
   if (premios.fragmentos) addLoot(`Fragmento ${premios.linhagemSorteada || 'Único'}`, premios.fragmentos, 'feedback-rodada/icones-loot/fragmento-base.png');
+  if (premios.fragmentosUniversais) addLoot('Fragmento Universal de Arma', premios.fragmentosUniversais, 'feedback-rodada/icones-loot/fragmento-base.png');
   if (premios.fragmentosMiticos) {
     const tier = Number(premios.tier);
     const rotulo = Number.isInteger(tier) && tier >= 1 && tier <= 6 ? `Fragmento Mítico T${tier}` : 'Fragmento Mítico';

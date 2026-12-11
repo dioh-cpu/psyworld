@@ -9,8 +9,7 @@ import {
   xpAndarTorre,
   TORRES_ELEMENTAIS_CATALOGO,
   TORRES_ELEMENTAIS_POR_ID,
-  TORRES_UNICAS_CATALOGO,
-  TORRES_UNICAS_POR_ID,
+  catalogoTorresUnicasAtivas,
   torresDe,
   andarTorreElementalDesbloqueado,
   iniciarAndarTorreElemental,
@@ -36,6 +35,26 @@ import { renderTorreEstrelas, renderFusao, tratarCliqueTorreEstrelas } from './r
 import { verificarVagasReliquias } from './regiao1-bloqueio-vagas-reliquias.js';
 import { abrirExpansaoBolsaReliquias } from './regiao1-capacidade-reliquias-ui.js';
 import { abrirFusaoReliquias } from './regiao1-fusao-reliquias-ui.js';
+import { ARMAS_FINAIS_FRAGMENTOS_UNIVERSAIS, saldoFragmentosArmaUniversais } from './regiao1-fragmentos-armas-universais.js';
+import { CUSTO_PROVISORIO_ARMA_UNIVERSAL, dadosAndarProvaUniversal, resgatarArmaProvaUniversal } from './regiao1-torre-prova-universal.js';
+import { armaUnicaDaLinhagem } from './regiao1-reliquias-regras.js';
+
+const TORRE_INICIAIS = 'armas-iniciais';
+const unicaVisivel = id => catalogoTorresUnicasAtivas().find(t => t.id === id);
+const podeTrocarFormaFinal = (save, especie) => [save?.idle?.equipe,save?.idle?.banco].some(e =>
+  Array.isArray(e) && e.some(u => u?.especie === especie && (u.formaFase == null || Number(u.formaFase) === 3)));
+const saldoUniversal = save => saldoFragmentosArmaUniversais(save);
+const ofertasArmasIniciais = save => `<div class="bl" data-tor-troca-universal>
+  <b>⚔️ Armas das cinco formas finais</b>
+  <p>Saldo: <b>${num(saldoUniversal(save))}</b> fragmentos universais · Cada arma custa ${CUSTO_PROVISORIO_ARMA_UNIVERSAL}.</p>
+  <p>Vença fases da Torre para ter chance de ganhar um fragmento universal.</p>
+  <div style="display:flex;flex-wrap:wrap;gap:8px">${Object.entries(ARMAS_FINAIS_FRAGMENTOS_UNIVERSAIS).map(([esp, lg]) => {
+    const tem = Boolean(save?.idle?.armasUnicas?.possuidas?.[lg]);
+    const liberar = podeTrocarFormaFinal(save, esp);
+    const disponivel = !tem && liberar && saldoUniversal(save) >= CUSTO_PROVISORIO_ARMA_UNIVERSAL;
+    return `<div><strong>${esc(armaUnicaDaLinhagem(lg).nome)}</strong><br><small>${esc(esp)}</small><br>
+      <button class="btn-sec" type="button" data-tor-resgatar-universal="${esc(esp)}" ${disponivel ? '' : 'disabled'}>${tem ? 'Já possui' : !liberar ? 'Requer a forma final' : 'Resgatar por ' + CUSTO_PROVISORIO_ARMA_UNIVERSAL}</button></div>`;
+  }).join('')}</div></div>`;
 
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const ARENA_FALLBACK = 'assets/confusion/interface/estrategia/reinos/01/arena-chefe.webp';
@@ -256,8 +275,9 @@ export function renderizarPainelTorres(save, aba, st, { agora = new Date() } = {
     </div>`;
   }
 
-  const torreId = st.torreUnId && TORRES_UNICAS_POR_ID[st.torreUnId] ? st.torreUnId : TORRES_UNICAS_CATALOGO[0].id;
-  const torre = TORRES_UNICAS_POR_ID[torreId];
+  const unicasAtivas = catalogoTorresUnicasAtivas();
+  const torre = unicaVisivel(st.torreUnId) || unicasAtivas[0];
+  const provaUniversal = torre.id === TORRE_INICIAIS;
   const maior = Number(t.unicas[torre.id]?.maiorAndar) || 0;
   const pct = Math.min(100, Math.round((maior / Math.max(1, torre.totalAndares)) * 100));
   const proxAndar = Math.min(torre.totalAndares, maior + 1);
@@ -267,7 +287,7 @@ export function renderizarPainelTorres(save, aba, st, { agora = new Date() } = {
   const podeHoje = podeFazerTorreUnicaHoje(save, torre.id, andarSel);
   const tickets = saldoTicketTorre(save, torre.id);
 
-  const seletores = TORRES_UNICAS_CATALOGO.map((x) => {
+  const seletores = unicasAtivas.map((x) => {
     const m = Number(t.unicas[x.id]?.maiorAndar) || 0;
     const pCard = Math.min(100, Math.round((m / Math.max(1, x.totalAndares)) * 100));
     const ativo = x.id === torre.id;
@@ -288,8 +308,9 @@ export function renderizarPainelTorres(save, aba, st, { agora = new Date() } = {
 
   // (N115) A troca de Pó e a Escolha Livre usam a linhagem selecionada aqui;
   // sem seleção, o padrão é a 1ª do pool (comportamento anterior).
-  const linhagemAlvo = torre.poolLinhagens.includes(st.linhagemTroca) ? st.linhagemTroca : (torre.poolLinhagens[0] || 'brasinha');
-  const botoesLinhagem = torre.poolLinhagens.map((lg) => `<button class="${lg === linhagemAlvo ? 'btn-pri' : 'btn-sec'}" data-tor-linhagem-troca="${esc(lg)}" aria-pressed="${lg === linhagemAlvo}" style="padding:3px 7px;font-size:10.5px">${esc(lg)}</button>`).join('');
+  const poolLinhagens = torre.poolLinhagens || [];
+  const linhagemAlvo = poolLinhagens.includes(st.linhagemTroca) ? st.linhagemTroca : (poolLinhagens[0] || 'brasinha');
+  const botoesLinhagem = poolLinhagens.map((lg) => `<button class="${lg === linhagemAlvo ? 'btn-pri' : 'btn-sec'}" data-tor-linhagem-troca="${esc(lg)}" aria-pressed="${lg === linhagemAlvo}" style="padding:3px 7px;font-size:10.5px">${esc(lg)}</button>`).join('');
   const diamantes = Number(save?.recompensas?.diamantes) || 0;
   const fragEntradas = Object.entries(armas.fragmentos || {}).filter(([, q]) => q > 0);
   const fragLista = fragEntradas.slice(0, 8).map(([k, q]) => `<span class="tag">${esc(k)}: ${q}</span>`).join(' ');
@@ -299,7 +320,8 @@ export function renderizarPainelTorres(save, aba, st, { agora = new Date() } = {
   const rp = torre.recompensaPropria || { nome: 'Pó Único', ouroBase: 400 };
   const primeiraUnica = !t.unicas[torre.id]?.pagas?.[String(andarSel)];
   const diamantesAndar = (rp.diamantes || 0) + (primeiraUnica ? TORRES_CFG.diamantesPorAndar : 0);
-  const premiosUnica = [
+  const dadosProva = provaUniversal ? dadosAndarProvaUniversal(andarSel) : null;
+  const premiosUnica = dadosProva ? [`${(dadosProva.chance * 100).toLocaleString('pt-BR')}% de chance de 1 Fragmento Universal por vitória`] : [
     `${num((rp.ouroBase || 400) + andarSel * 35)} ouro`,
     `${xpAndarTorre(andarSel)} XP de formação`,
     `1× ${rp.nome}`,
@@ -313,12 +335,12 @@ export function renderizarPainelTorres(save, aba, st, { agora = new Date() } = {
 
   return `${subAbasHtml}<div class="bl torres-unicas-lista">
     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">
-      <b style="color:#fde68a">⚔️ Torres Únicas (${TORRES_UNICAS_CATALOGO.length} × ${torre.totalAndares} andares · Nv. ${torre.andares[0].nivel}–${torre.andares.at(-1).nivel} · 1 vitória grátis/dia por andar)</b>
-      <span class="tag">✨ Pó Único: ${armas.poUnico || 0}${armas.escolhasPendentes ? ` · 🎁 Escolhas: ${armas.escolhasPendentes}` : ''}</span>
+      <b style="color:#fde68a">⚔️ Torres Únicas (${unicasAtivas.length} × ${torre.totalAndares} andares · Nv. ${torre.andares[0].nivel}–${torre.andares.at(-1).nivel} · 1 vitória grátis/dia por andar)</b>
+      ${provaUniversal ? `<span class="tag">Fragmentos universais: ${num(saldoUniversal(save))}</span>` : `<span class="tag">✨ Pó Único: ${armas.poUnico || 0}${armas.escolhasPendentes ? ` · 🎁 Escolhas: ${armas.escolhasPendentes}` : ''}</span>`}
     </div>
     <div class="torre-seletores">${seletores}</div>
   </div>
-  <div class="bl torre-capa torres-unicas-detalhe" ${CAPA_TORRE(torre.id, 'un')}>
+  <div class="bl torre-capa torres-unicas-detalhe" ${CAPA_TORRE(provaUniversal ? 'ascensao' : torre.id, 'un')}>
     <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap">
       <div style="flex:1;min-width:210px">
         <h4 style="margin:0;font-size:15px;color:#fde68a;text-shadow:0 1px 3px rgba(0,0,0,.9)">⚔️ ${esc(torre.nome)} · Andar ${andarSel}/${torre.totalAndares} ${andarDef.chefe ? '👑 Chefe' : ''}</h4>
@@ -342,7 +364,7 @@ export function renderizarPainelTorres(save, aba, st, { agora = new Date() } = {
     </div>
     ${!desbl ? `<p id="tor-un-motivo-luta" role="status">Vença o andar ${andarSel - 1} para liberar este andar.</p>` : ''}
   </div>
-  <div class="bl">
+  ${provaUniversal ? ofertasArmasIniciais(save) : `<div class="bl">
     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
       <div>
         <b style="color:#fff3e7">✨ Troca de Pó Único (${TORRES_CFG.custoPoPorFragmento}:1)</b>
@@ -357,7 +379,7 @@ export function renderizarPainelTorres(save, aba, st, { agora = new Date() } = {
         ${(armas.escolhasPendentes || 0) > 0 ? `<button class="btn-pri" data-tor-resgatar-escolha="${esc(linhagemAlvo)}">🎁 Resgatar Escolha (${esc(linhagemAlvo)})</button>` : ''}
       </div>
     </div>
-  </div>`;
+  </div>`}`;
 }
 
 // Depois de trocar a seleção, mantenha focalizável o controle equivalente do novo HTML.
@@ -434,7 +456,7 @@ export function tratarCliqueTorres(d, { save, salvar, mostrarToast, render, tela
     const [tipo, id, numero] = d.torAutoFormar.split(':');
     const andar = Number(numero);
     const fase = tipo === 'el' ? TORRES_ELEMENTAIS_POR_ID[id]?.andares?.[andar - 1]
-      : tipo === 'un' ? TORRES_UNICAS_POR_ID[id]?.andares?.[andar - 1] : null;
+      : tipo === 'un' ? unicaVisivel(id)?.andares?.[andar - 1] : null;
     if (!fase || typeof regrasExpansao.autoFormarParaFase !== 'function') return true;
     const resultado = regrasExpansao.autoFormarParaFase(save, fase);
     if (resultado.ok) { salvar(); mostrarToast('Formação ajustada para este andar.'); }
@@ -470,9 +492,9 @@ export function tratarCliqueTorres(d, { save, salvar, mostrarToast, render, tela
     return true;
   }
   if (d.torUn) {
-    const torre = TORRES_UNICAS_POR_ID[d.torUn];
+    const torre = unicaVisivel(d.torUn);
     if (!torre) return true;
-    const anterior = TORRES_UNICAS_POR_ID[st.torreUnId] || TORRES_UNICAS_CATALOGO[0];
+    const anterior = unicaVisivel(st.torreUnId) || catalogoTorresUnicasAtivas()[0];
     st.torreUnId = torre.id;
     if (anterior.id !== torre.id) {
       const maior = Number(torresDe(save).unicas[torre.id]?.maiorAndar) || 0;
@@ -508,9 +530,9 @@ export function tratarCliqueTorres(d, { save, salvar, mostrarToast, render, tela
     // (N90) Compra 1 Ticket da torre (100💎, limite 10/dia — contrato em
     // TORRES_CFG, aplicado por comprarTicketTorre).
     const [tipo, tid] = String(d.torComprarTicket).split(':');
-    const catalogo = tipo === 'el' ? TORRES_ELEMENTAIS_POR_ID : tipo === 'un' ? TORRES_UNICAS_POR_ID : {};
-    if (!Object.hasOwn(catalogo, tid)) return true;
-    const nome = catalogo[tid].nome;
+    const torre = tipo === 'el' && Object.hasOwn(TORRES_ELEMENTAIS_POR_ID, tid) ? TORRES_ELEMENTAIS_POR_ID[tid] : tipo === 'un' ? unicaVisivel(tid) : null;
+    if (!torre) return true;
+    const nome = torre.nome;
     const custo = TORRES_CFG.precoTicketDiamantes;
     confirmarGastoDiamantes({
       titulo: 'Comprar Ticket de Torre',
@@ -527,13 +549,48 @@ export function tratarCliqueTorres(d, { save, salvar, mostrarToast, render, tela
     });
     return true;
   }
+  if (d.torResgatarUniversal) {
+    if (!unicaVisivel(TORRE_INICIAIS) || typeof document === 'undefined') return true;
+    if (document.getElementById('tor-frag-confirmacao')?.open) return true;
+    const esp = d.torResgatarUniversal;
+    if (!Object.hasOwn(ARMAS_FINAIS_FRAGMENTOS_UNIVERSAIS, esp)) return true;
+    const nome = armaUnicaDaLinhagem(ARMAS_FINAIS_FRAGMENTOS_UNIVERSAIS[esp]).nome;
+    const dlg = document.createElement('dialog');
+    dlg.id = 'tor-frag-confirmacao';
+    dlg.setAttribute('aria-labelledby','tor-frag-titulo');
+    dlg.style.cssText = 'max-width:min(85vw,26rem);color:#fff3df;background:#231a37;border:1px solid #b48fe3;border-radius:12px';
+    dlg.innerHTML = `<h3 id="tor-frag-titulo">Resgatar ${esc(nome)}?</h3><p>Você vai gastar ${CUSTO_PROVISORIO_ARMA_UNIVERSAL} fragmentos universais. Saldo: ${num(saldoUniversal(save))}.</p><button class="btn-sec" type="button" autofocus>Cancelar</button> <button class="btn-pri" type="button">Confirmar resgate</button>`;
+    const [cancelar,confirmar] = dlg.querySelectorAll('button');
+    cancelar.addEventListener('click', () => dlg.close());
+    dlg.addEventListener('close', () => { dlg.remove(); if (origem?.isConnected) origem.focus({preventScroll:true}); }, {once:true});
+    confirmar.addEventListener('click', () => {
+      if (confirmar.disabled) return;
+      confirmar.disabled = true;
+      const antigo = structuredClone(save?.idle?.armasUnicas);
+      const res = getSave() === save ? resgatarArmaProvaUniversal(save, esp, {piloto:Boolean(unicaVisivel(TORRE_INICIAIS))})
+        : {ok:false,motivo:'A partida mudou. Abra a confirmação novamente.'};
+      dlg.close();
+      if (!res.ok) { mostrarToast(res.motivo); return; }
+      if (salvar() === false) {
+        save.idle.armasUnicas = antigo;
+        mostrarToast('Não foi possível salvar o resgate. Os fragmentos não foram gastos.');
+      } else mostrarToast(`⚔️ ${nome} resgatada.`);
+      render();
+    });
+    document.body.append(dlg);
+    dlg.showModal();
+    cancelar.focus();
+    return true;
+  }
   if (d.torTrocarPo) {
+    if (unicaVisivel(TORRE_INICIAIS)) return true;
     const r = trocarPoUnicoPorFragmento(save, d.torTrocarPo, 1);
     if (r.ok) { salvar(); mostrarToast(`⚔️ +1 Fragmento de ${r.linhagem} (Pó restante: ${r.poRestante}).`); render(); }
     else mostrarToast(r.motivo || 'Pó insuficiente.');
     return true;
   }
   if (d.torResgatarEscolha) {
+    if (unicaVisivel(TORRE_INICIAIS)) return true;
     const r = resgatarEscolhaFragmentoUnico(save, d.torResgatarEscolha);
     if (r.ok) { salvar(); mostrarToast(`🎁 +1 Fragmento de ${r.linhagem} resgatado!`); render(); }
     else mostrarToast(r.motivo || 'Sem escolhas pendentes.');
@@ -619,7 +676,7 @@ export function tratarCliqueTorres(d, { save, salvar, mostrarToast, render, tela
         if (!res.ok) { mostrarToast(res.motivo || 'Não foi possível registrar o resultado.'); render(); return; }
         const xpParticipantes = medirXpDaBatalha(save, antesXp);
         salvar();
-        if (res.venceu) st.andarUn = Math.min(TORRES_CFG.maxAndaresUnica, andarNum + 1);
+        if (res.venceu) st.andarUn = Math.min(ini.torre.totalAndares, andarNum + 1);
         render();
         mostrarResultadoBatalha({
           titulo: res.venceu ? `🏆 ${ini.torre.nome} · Andar ${andarNum}` : `💀 Derrota no Andar ${andarNum}`,

@@ -1,3 +1,4 @@
+import { ANDARES_PROVA_UNIVERSAL, sortearFragmentoVitoriaProvaUniversal } from './regiao1-torre-prova-universal.js';
 import { verificarVagasReliquias } from './regiao1-bloqueio-vagas-reliquias.js';
 import { premiarOvosBrilhantesDaVitoria } from './regiao1-ovos-regras.js';
 // Torres Elementais (9 × 100 andares) e Torres Únicas (3 × 100 andares).
@@ -354,6 +355,41 @@ export const TORRES_UNICAS_CATALOGO = DEF_UNICAS.map((def) => {
 
 export const TORRES_UNICAS_POR_ID = Object.fromEntries(TORRES_UNICAS_CATALOGO.map((t) => [t.id, t]));
 
+export const ID_TORRE_ARMAS_INICIAIS = 'armas-iniciais';
+// Publica a rota revisada no URL da Lab, sem alterar outros hosts ou modos.
+function torreArmasIniciaisNaLab(loc = globalThis.location) {
+  return loc?.origin === 'https://dioh-cpu.github.io' &&
+    loc.pathname === '/psyworld/confusion/web/teste-quarteirao/regiao1.html';
+}
+
+const arteProva = TORRES_UNICAS_CATALOGO[0];
+export const TORRE_UNICA_ARMAS_INICIAIS = {
+  id: ID_TORRE_ARMAS_INICIAIS,
+  nome: 'Torre das Armas Iniciais',
+  desc: 'Prova de 10 andares com chance de Fragmento Universal de Arma.',
+  elementos: arteProva.elementos,
+  fachada: arteProva.fachada,
+  arena: arteProva.arena,
+  icone: arteProva.icone,
+  totalAndares: ANDARES_PROVA_UNIVERSAL.length,
+  recompensaPropria: { resumo: 'Chance de 1 Fragmento Universal de Arma por vitória.' },
+  andares: ANDARES_PROVA_UNIVERSAL.map(({andar, nivel, chefe, chance}) => ({
+    andar, nivel, chefe, chanceFragmentoUniversal: chance,
+    energia: TORRES_CFG.energiaTorreUnica,
+    inimigos: arteProva.andares[andar - 1].inimigos.map(([esp, nv, el, regras]) => [
+      esp, regras.chefe ? nivel : nivel + nv - arteProva.andares[andar - 1].nivel, el,
+      regras.chefe ? { ...regras, nome: 'Soberano das Armas Iniciais' } : regras,
+    ]),
+  })),
+};
+TORRES_UNICAS_POR_ID[ID_TORRE_ARMAS_INICIAIS] = TORRE_UNICA_ARMAS_INICIAIS;
+export function catalogoTorresUnicasAtivas(loc = globalThis.location) {
+  return torreArmasIniciaisNaLab(loc) ? [TORRE_UNICA_ARMAS_INICIAIS] : TORRES_UNICAS_CATALOGO;
+}
+function torreUnicaDisponivel(id) {
+  return torreArmasIniciaisNaLab() ? id === ID_TORRE_ARMAS_INICIAIS : id !== ID_TORRE_ARMAS_INICIAIS;
+}
+
 export function torresDe(save) {
   const idle = save?.idle || (save ? (save.idle = {}) : {});
   if (!idle.torres || typeof idle.torres !== 'object') idle.torres = {};
@@ -377,7 +413,7 @@ export function saldoTicketTorre(save, torreId) {
 export function comprarTicketTorre(save, torreId, qtd = 1, { agoraMs = Date.now() } = {}) {
   const n = Math.max(1, Math.floor(Number(qtd) || 1));
   if (TORRES_LEGADAS.has(torreId)) return torreLegadaIndisponivel();
-  if (!Object.hasOwn(TORRES_ELEMENTAIS_POR_ID, torreId) && !Object.hasOwn(TORRES_UNICAS_POR_ID, torreId)) {
+  if (!Object.hasOwn(TORRES_ELEMENTAIS_POR_ID, torreId) && !(Object.hasOwn(TORRES_UNICAS_POR_ID, torreId) && torreUnicaDisponivel(torreId))) {
     return { ok: false, motivo: 'Torre inválida.' };
   }
   const t = torresDe(save);
@@ -444,7 +480,7 @@ const ingressosTorreElemental = new WeakMap();
 
 export function andarTorreElementalDesbloqueado(save, torreId, andar) {
   const torre = TORRES_ELEMENTAIS_POR_ID[torreId];
-  if (!torre || andar < 1 || andar > torre.totalAndares) return false;
+  if (!torre || !torreUnicaDisponivel(torreId) || andar < 1 || andar > torre.totalAndares) return false;
   if (andar === 1) return true;
   const maior = Number(torresDe(save).elementais[torreId]?.maiorAndar) || 0;
   return andar <= maior + 1;
@@ -587,7 +623,7 @@ export function usosRestantesTreinoTorre(save, agoraMs = Date.now()) {
 
 export function concluirTreinoDiarioTorre(save, torreId, andar, { agoraMs = Date.now(), batalhaId = null } = {}) {
   const torre = TORRES_ELEMENTAIS_POR_ID[torreId];
-  if (!torre || andar < 1 || andar > torre.totalAndares) return { ok: false, motivo: 'Andar inválido.' };
+  if (!torre || !torreUnicaDisponivel(torreId) || andar < 1 || andar > torre.totalAndares) return { ok: false, motivo: 'Andar inválido.' };
   const bloqueio = bloqueioTorre(save, 'elemental');
   if (bloqueio) return bloqueio;
   const t = torresDe(save);
@@ -620,7 +656,7 @@ export function concluirTreinoDiarioTorre(save, torreId, andar, { agoraMs = Date
 // ---- Torres Únicas & Fragmentos de Arma Única ----
 export function andarTorreUnicaDesbloqueado(save, torreId, andar) {
   const torre = TORRES_UNICAS_POR_ID[torreId];
-  if (!torre || andar < 1 || andar > torre.totalAndares) return false;
+  if (!torre || !torreUnicaDisponivel(torreId) || andar < 1 || andar > torre.totalAndares) return false;
   if (andar === 1) return true;
   const maior = Number(torresDe(save).unicas[torreId]?.maiorAndar) || 0;
   return andar <= maior + 1;
@@ -694,6 +730,25 @@ export function concluirAndarTorreUnica(save, torreId, andar, resultado = { venc
 
   if (entrada.usaTicket && saldoTicketTorre(save, torreId) < 1) {
     return { ok: false, precisaTicket: true, motivo: 'Repetir andar já vencido exige 1 Ticket desta torre.' };
+  }
+
+  if (torreId === ID_TORRE_ARMAS_INICIAIS) {
+    const sorteio = sortearFragmentoVitoriaProvaUniversal(save, andar, {
+      piloto: true, venceu: true, rng,
+    });
+    if (!sorteio.ok) return sorteio;
+    const est = (t.unicas[torreId] ||= { maiorAndar: 0, pagas: {} });
+    est.pagas ||= {};
+    est.pagas[String(andar)] = true;
+    est.maiorAndar = Math.max(Number(est.maiorAndar) || 0, andar);
+    if (entrada.usaTicket) t.tickets[torreId] = saldoTicketTorre(save, torreId) - 1;
+    else (t.unicasDiarias[torreId] ||= {})[String(andar)] = Math.floor(agoraMs / TORRES_CFG.diaMs);
+    ingressosTorreUnica.delete(save);
+    marcarBatalhaTorrePaga(t, batalhaId);
+    return {
+      ok: true, venceu: true, jaPago: false,
+      premios: sorteio.quantidade ? { fragmentosUniversais: sorteio.quantidade } : {},
+    };
   }
 
   const xpBase = xpAndarTorre(andar);

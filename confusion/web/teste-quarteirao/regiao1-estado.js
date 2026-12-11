@@ -1039,6 +1039,8 @@ export function sanitizarIdleProgressao(idle) {
       possuidas,
       equipadas: sanitizarMapaSeguro(a.equipadas, 200, 'str'),
       poUnico: Math.max(0, Math.floor(Number(a.poUnico) || 0)),
+      ...(Number.isSafeInteger(a.fragmentosUniversais) && a.fragmentosUniversais >= 0
+        ? { fragmentosUniversais: a.fragmentosUniversais } : {}),
       escolhasPendentes: Math.max(0, Math.floor(Number(a.escolhasPendentes) || 0)),
       liberadasPorNivel100: sanitizarMapaSeguro(a.liberadasPorNivel100, 120, 'bool'),
     };
