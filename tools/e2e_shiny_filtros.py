@@ -45,9 +45,6 @@ def verificar(browser, width, height):
     esperados = {'qa-shiny','qa-brilhante'}
 
     abrir('equipe')
-    # Celular deitado: a lista fica na aba "Oníricos" e os filtros da Formação atrás de um botão.
-    if page.locator('.cel-eq-abas').is_visible():
-        page.locator('[data-cel-eq-aba="lista"]').click()
     page.locator('.eq-filtros-menu summary').click()
     shiny = page.locator('select[data-eq-filtro="shiny"]')
     shiny.select_option('brilhante')
@@ -58,8 +55,6 @@ def verificar(browser, width, height):
     assert len(uids('.eq-sheet-roster-list [data-eq-foco]', 'data-eq-foco')) == 4
 
     abrir('formacao')
-    if page.locator('.cel-form-filtros').is_visible():
-        page.locator('.cel-form-filtros').click()
     shiny = page.locator('select[data-form-filtro="shiny"]')
     shiny.select_option('brilhante')
     assert uids('[data-form-colecao] [data-form-uid]:visible','data-form-uid') == esperados
