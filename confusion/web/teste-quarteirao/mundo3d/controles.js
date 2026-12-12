@@ -17,7 +17,13 @@ export function controles(raiz, girar) {
   });
   addEventListener('keyup', e => teclas.delete(e.code));
   for (const botao of raiz.querySelectorAll('button')) {
-    botao.onclick = () => girar(Number(botao.dataset.giro));
+    const acionar = () => girar(Number(botao.dataset.giro));
+    botao.onclick = acionar;
+    // Com o joystick pressionado, o segundo dedo pode soltar sem gerar click.
+    botao.addEventListener('pointerup', e => {
+      if (e.pointerType !== 'touch' || e.isPrimary) return;
+      if (botao.contains(raiz.elementFromPoint(e.clientX, e.clientY))) acionar();
+    });
   }
   addEventListener('wheel', e => e.preventDefault(), { passive: false });
   addEventListener('gesturestart', e => e.preventDefault(), { passive: false });

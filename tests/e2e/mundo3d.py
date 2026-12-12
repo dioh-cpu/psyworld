@@ -44,13 +44,27 @@ def conferir(browser, base, largura, altura, mapa):
         expect(vista).to_have_text('Vista 2 de 4')
         if celular:
             botoes.first.tap()
+            expect(vista).to_have_text('Vista 1 de 4')
+            for n in (2, 3, 4, 1):
+                botoes.last.tap()
+                expect(vista).to_have_text(f'Vista {n} de 4')
             cdp = page.context.new_cdp_session(page)
             def tocar(tipo, pontos):
                 cdp.send('Input.dispatchTouchEvent', dict(type='touch'+tipo, touchPoints=pontos))
-            tocar('Start', [dict(x=80, y=230)])
-            tocar('Move', [dict(x=80, y=180)])
-            expect(page.locator('#mundo3d .base.ativa')).to_be_visible()
+            tocar('Start', [dict(x=80, y=230, id=0)])
+            joystick = dict(x=80, y=205, id=0)
+            tocar('Move', [joystick])
+            ativo = page.locator('#mundo3d .base.ativa')
+            expect(ativo).to_be_visible()
+            caixa = botoes.first.bounding_box()
+            giro = dict(x=caixa['x'] + caixa['width']/2, y=caixa['y'] + caixa['height']/2, id=1)
+            for n in (4, 3, 2, 1):
+                tocar('Start', [joystick, giro])
+                tocar('End', [giro])  # Solta apenas o segundo dedo.
+                expect(vista).to_have_text(f'Vista {n} de 4')
+                expect(ativo).to_be_visible()
             tocar('End', [])
+            expect(ativo).to_have_count(0)
             tocar('Start', [dict(x=90, y=120), dict(x=220, y=120)])
             tocar('Move', [dict(x=40, y=120), dict(x=270, y=120)])
             tocar('End', [])
