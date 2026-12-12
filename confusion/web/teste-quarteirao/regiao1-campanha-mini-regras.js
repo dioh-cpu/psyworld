@@ -342,7 +342,7 @@ function montarInimigosFase(cap, faseNum, nivel, tipo, elementoRegiao) {
     const a = ESPECIES_R1_SELVAGENS[(faseNum - 1) % ESPECIES_R1_SELVAGENS.length];
     const b = ESPECIES_R1_SELVAGENS[faseNum % ESPECIES_R1_SELVAGENS.length];
     const c = ESPECIES_R1_SELVAGENS[(faseNum + 2) % ESPECIES_R1_SELVAGENS.length];
-    const forma = faseNum >= 9 ? 2 : 1;
+    const forma = 1;
     if (tipo === 'elite' || tipo === 'escondida') {
       return [
         resolverEncontroCatalogo({ especie: a, nivel: nivel + 1, formaCadastrada: forma }, { regiao: 1 }),
@@ -426,8 +426,8 @@ function aplicarCalibracaoCap2a12(ondas, cap, faseNum, tipo) {
 function montarOndasFase(cap, faseNum, nivel, tipo, elementoRegiao) {
   if (cap === 1 && tipo !== 'escondida' && CALIBRACAO_ONDAS_CAP1[faseNum]) {
     const cfg = CALIBRACAO_ONDAS_CAP1[faseNum];
-    // Formas base na trilha inicial; a batalha de chefe mantém o roster aprovado.
-    const forma = faseNum === 10 ? 2 : 1;
+    // O Capítulo 1 usa formas base; o Guardião mantém a entrada própria.
+    const forma = 1;
     return cfg.qtds.map((qtd, w) => {
       const nv = cfg.nvs[w];
       const ehFinal = w === cfg.qtds.length - 1;
@@ -452,7 +452,7 @@ function montarOndasFase(cap, faseNum, nivel, tipo, elementoRegiao) {
     : cap === 2
       ? ESPECIES_CAPITULO_2
       : LINHAGENS_REINOS.filter((l) => l.reino === cap).map((l) => l.nome);
-  const formaBase = cap === 1 ? (faseNum >= 9 ? 2 : 1) : (nivel <= 40 ? 1 : nivel <= 80 ? 2 : 3);
+  const formaBase = cap === 1 ? 1 : (nivel <= 40 ? 1 : nivel <= 80 ? 2 : 3);
   const criarMob = (offset, deltaNv) => {
     const raw = poolCap[(faseNum * 3 + offset) % poolCap.length] || 'Fanalino';
     const nome = cap >= 3 ? nomeFormaDoReino(raw, formaBase) : raw;

@@ -1,4 +1,4 @@
-// Idles F1 por contexto: cinco para a Mini C1 e oito para a Arena de Teste.
+// Idles F1 por contexto: treze para a Mini C1, incluindo os oito da Arena de Teste.
 // Não derive URLs do nome da espécie: isso procuraria clipes de formas não entregues.
 const SITE = 'https://dioh-cpu.github.io';
 const PAGINA = '/psyworld/confusion/web/teste-quarteirao/regiao1.html';
@@ -34,12 +34,13 @@ const CLIPES_CAP1 = Object.freeze(Object.fromEntries(Object.entries({
   espelhoAprovado: true, caixa: { direita: caixa(CAIXAS[id]) },
 }])));
 
-function urlAprovada(valor, paraArena) {
+function urlAprovada(valor, idArena) {
   if (typeof valor !== 'string') return null;
   let url;
   try { url = new URL(valor); } catch { return null; }
   if (url.username || url.password || url.hash || url.search) return null;
-  if (paraArena) return url.origin === ORIGEM_ARENA && CAMINHOS_ARENA.has(url.pathname) ? url.href : null;
+  if (idArena) return url.origin === ORIGEM_ARENA && CAMINHOS_ARENA.has(url.pathname)
+    && url.pathname === caminhoArena(idArena) ? url.href : null;
   return url.origin === ORIGEM
     && /^\/assets\/confusion\/animacoes\/capitulo-1\/(?:cindrapo|coralico|barropardo|brasastim|fendaz)-f1-idle\.webm$/.test(url.pathname)
     ? url.href : null;
@@ -49,17 +50,17 @@ export function idleCap1R2({ especie, forma, lado, miniCap1, brilhante = false }
   loc = globalThis.location, reduzirMovimento = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches,
   clipes = CLIPES_CAP1,
 } = {}) {
-  // Os idles de prévia ficam só na Arena de Teste. A Mini mantém as cinco rotas existentes.
-  const paraArena = Object.hasOwn(IDS_ARENA, especie);
-  const pagina = paraArena ? PAGINA_ARENA : PAGINA;
-  if (loc?.origin !== SITE || loc.pathname !== pagina || miniCap1 !== true ||
+  // Na Mini C1, reutiliza os mesmos oito clipes já aprovados na Arena.
+  const idArena = Object.hasOwn(IDS_ARENA, especie) ? IDS_ARENA[especie] : null;
+  const paginaValida = loc?.pathname === PAGINA || (idArena && loc?.pathname === PAGINA_ARENA);
+  if (loc?.origin !== SITE || !paginaValida || miniCap1 !== true ||
       forma !== 1 || brilhante || reduzirMovimento || !['a', 'i'].includes(lado) || !Object.hasOwn(clipes, especie)) return null;
   const clip = clipes[especie];
   const alvo = lado === 'a' ? 'direita' : 'esquerda';
   const outro = alvo === 'direita' ? 'esquerda' : 'direita';
-  const nativo = urlAprovada(clip[alvo], paraArena);
+  const nativo = urlAprovada(clip[alvo], idArena);
   if (nativo) return { url: nativo, espelhar: false, caixa: clip.caixa?.[alvo] };
-  const simetrico = clip.espelhoAprovado === true && urlAprovada(clip[outro], paraArena);
+  const simetrico = clip.espelhoAprovado === true && urlAprovada(clip[outro], idArena);
   return simetrico ? { url: simetrico, espelhar: true, caixa: clip.caixa?.[outro] } : null;
 }
 
