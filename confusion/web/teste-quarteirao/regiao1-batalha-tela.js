@@ -241,7 +241,7 @@ const CSS = `
 /* Nebulimperatriz (normal e Brilhante): 20% maior na batalha, sem mexer na prévia da Arena de Teste. */
 .arena:not([data-arena-de-teste]) .un[data-especie="Nebulimperatriz"] { --largura-un: calc(var(--largura-vaga) * var(--escala-evolucao, 1) * 1.2); --altura-sprite: calc(var(--altura-base-sprite) * var(--escala-altura-sprite, 1) * var(--escala-evolucao, 1) * 1.2); }
 @media (orientation: landscape) and (min-height: 300px) {
-  #tela-batalha[data-previa-hud-mini-302]:not([data-arena-de-teste]) .tb-campo > .un[data-especie="Nebulimperatriz"] { --largura-un: min(26.4vw, calc(var(--mini-w, clamp(60px, 11vw, 180px)) * 1.2)); --altura-sprite: min(calc(var(--mini-h, 15dvh) * 1.2), var(--mini-teto, 100dvh)); }
+  #tela-batalha[data-previa-hud-mini-302]:not([data-arena-de-teste]) .tb-campo > .un[data-especie="Nebulimperatriz"] { --largura-un: min(26.4vw, clamp(88px, 21vw, 340px)); --altura-sprite: min(max(calc(15dvh * 1.2), calc(var(--mini-h, 15dvh) * 1.2)), var(--mini-teto, 100dvh)); }
 }
 .arena .un.i .un-nome { border-color: #fb91a8; background: #2b1225f5; color: #fff4f7; }
 .arena .un-boss-capitulo { display: block; padding: 1px 7px; border: 1px solid #f8c476; border-radius: 5px; background: #35101aed; color: #ffe2ac; font: 900 clamp(9px, 2.6dvh, 12px)/1.15 system-ui, sans-serif; letter-spacing: .08em; text-align: center; white-space: nowrap; }

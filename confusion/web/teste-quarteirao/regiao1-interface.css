@@ -1167,6 +1167,26 @@ body.cw-mini-arena-aberta #tela-batalha:not([data-previa-hud-mini-302]) .un.a[da
   }
 }
 
+/* Campo 2×2 da Mini deitado: as duas fileiras dividem o espaço entre o topo e o
+   painel de baixo, cada uma com a faixa do nome e a faixa do corpo. A altura do
+   corpo sai da forma (F1 < F2 < F3) sobre a mesma faixa nas duas fileiras, os
+   pés ficam na linha da vaga e o nome da frente não cobre quem está atrás. */
+@media (orientation:landscape) and (min-height:300px) {
+  #tela-batalha[data-previa-hud-mini-302] .tb-campo:not([data-formacao-4x4]) {
+    --mini-rotulo:43px;
+    --mini-faixa:max(28px,min(28dvh,calc((100dvh - var(--mini-hud-superior,56px) - max(var(--mini-hud-inferior,72px),72px) - env(safe-area-inset-bottom,0px) - 2 * var(--mini-rotulo) - 10px) / 2)));
+    --mini-recuo:calc(var(--mini-hud-superior,56px) + var(--mini-rotulo) + var(--mini-faixa));
+    --mini-frente:calc(var(--mini-recuo) + 6px + var(--mini-rotulo) + var(--mini-faixa));
+  }
+  #tela-batalha[data-previa-hud-mini-302] .tb-campo:not([data-formacao-4x4]) > .un:not([data-formacao-solo]) {
+    --mini-fator-forma:.7;
+    --mini-h:calc(var(--mini-faixa) * var(--mini-fator-forma));
+    --mini-teto:var(--mini-faixa);
+  }
+  #tela-batalha[data-previa-hud-mini-302] .tb-campo:not([data-formacao-4x4]) > .un[data-forma-fase="2"] {--mini-fator-forma:.85;}
+  #tela-batalha[data-previa-hud-mini-302] .tb-campo:not([data-formacao-4x4]) > .un[data-forma-fase="3"] {--mini-fator-forma:1;}
+}
+
 /* Equipe > Domadores Auxiliares: mantém a arte do salão e libera espaço para os cards. */
 #modal-exp[data-tela="equipe"] .exp-card:has(> .exp-corpo > .dom-aux) {
   width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh;
