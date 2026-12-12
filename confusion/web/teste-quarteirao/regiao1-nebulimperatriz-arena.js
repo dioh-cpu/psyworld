@@ -57,21 +57,6 @@ export const HABILIDADES_NEBULIMPERATRIZ = Object.freeze({
   veu_da_rainha: { arquivo: 'h2-arena.webm', duracaoMs: 7100 },
   enxame_venenoso: { arquivo: 'h3-arena.webm', duracaoMs: 7600 },
 });
-// Recortes dos clipes H1 e H3 (frações do quadro, medidas nos próprios vídeos).
-// Ela fica no lugar do idle; o efeito sai do quadro e vai até o alvo:
-// raio: o feixe se estica da boca até o alvo e a explosão nasce no alvo;
-// area: o furacão nasce na frente dela e viaja até o meio do time atingido.
-// efeitoS: instante do clipe em que o efeito aparece (antes disso só ela).
-export const PARTES_NEBULIMPERATRIZ = Object.freeze({
-  original: {
-    polen_errante: { tipo: 'raio', boca: [0.5, 0.47], impacto: [0.86, 0.5], impactoIni: 0.7, efeitoS: 2.9 },
-    enxame_venenoso: { tipo: 'area', corte: 0.47, base: [0.66, 0.88], efeitoS: 3.0, viagemMs: 1000 },
-  },
-  shiny: {
-    polen_errante: { tipo: 'raio', boca: [0.63, 0.48], impacto: [0.8, 0.49], impactoIni: 0.68, efeitoS: 1.1 },
-    enxame_venenoso: { tipo: 'area', corte: 0.48, base: [0.73, 0.9], efeitoS: 2.7, viagemMs: 1000 },
-  },
-});
 // Visuais que já têm clipes próprios em habilidades/visual-N/ (preencher ao subir).
 export const VISUAIS_COM_HABILIDADES = new Set([]);
 export function arteHabilidadeNebulimperatriz(especie, habId, visual = 0) {
@@ -84,9 +69,8 @@ export function arteHabilidadeNebulimperatriz(especie, habId, visual = 0) {
     if (!v) return null;
     // A suprema é a única que toca na tela; H1, H2 e H3 tocam no lugar do idle.
     const suprema = habId === ID_VEU_ESTELAR;
-    const partes = PARTES_NEBULIMPERATRIZ.shiny[habId];
     return { clip: `${HAB}/shiny/${v[0]}-arena.webm`, cinema: true, transparente: true,
-      ...(suprema ? {} : { noLugar: true }), ...(partes ? { partes } : {}), ult: suprema, duracaoMs: v[1], impactoMs: v[1] - 200 };
+      ...(suprema ? {} : { noLugar: true }), ult: suprema, duracaoMs: v[1], impactoMs: v[1] - 200 };
   }
   const h = HABILIDADES_NEBULIMPERATRIZ[habId];
   if (!h) return null;
@@ -94,7 +78,6 @@ export function arteHabilidadeNebulimperatriz(especie, habId, visual = 0) {
   const pasta = v && VISUAIS_COM_HABILIDADES.has(v) ? `visual-${v}` : 'original';
   // Os clipes da forma original entram e saem com 4–6 quadros de esmaecimento.
   // Tocamos só o trecho opaco para a troca com o idle não piscar.
-  const partes = pasta === 'original' ? PARTES_NEBULIMPERATRIZ.original[habId] : null;
-  return { clip: `${HAB}/${pasta}/${h.arquivo}`, cinema: true, transparente: true, noLugar: true, ...(partes ? { partes } : {}),
+  return { clip: `${HAB}/${pasta}/${h.arquivo}`, cinema: true, transparente: true, noLugar: true,
     corteInicioS: 0.21, corteFimS: 0.3, duracaoMs: h.duracaoMs - 510, impactoMs: h.duracaoMs - 710 };
 }
