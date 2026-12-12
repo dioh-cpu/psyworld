@@ -201,3 +201,49 @@ test('Véu Estelar: sem escudo, com escudo de outro Onírico ou com o escudo da 
   turno(h2,'y'); executar(h2,{tipo:'atacar',alvo:'x'},() => .1);
   assert.equal(h2.inimigos[0].efeitos?.veneno, undefined, 'escudo da H2 não envenena');
 });
+
+test('H1, H2 e H3 tocam no lugar do idle; só a suprema toca na tela (Normal e Shiny)', async () => {
+  const { arteHabilidadeNebulimperatriz, ARTE_VEU_ESTELAR } = await import('./regiao1-nebulimperatriz-arena.js');
+  for (const visual of [0, null]) for (const id of ['polen_errante', ID_VEU_DA_RAINHA, 'enxame_venenoso']) {
+    const c = arteHabilidadeNebulimperatriz('Nebulimperatriz', id, visual);
+    assert.equal(c.noLugar, true, `${id} ${visual}`);
+    assert.equal(c.transparente, true);
+    assert.notEqual(c.ult, true);
+    if (visual === 0) {
+      // Os clipes originais abrem e fecham com fade de alfa: o corte evita a piscada.
+      assert.ok(c.corteInicioS > 0 && c.corteFimS > 0);
+      assert.ok(c.impactoMs < c.duracaoMs);
+    }
+  }
+  // Suprema: cinemática na tela, nunca no lugar do idle.
+  for (const c of [ARTE_VEU_ESTELAR, arteHabilidadeNebulimperatriz('Nebulimperatriz', ID_VEU_ESTELAR, null)]) {
+    assert.equal(c.cinema, true); assert.equal(c.ult, true); assert.notEqual(c.noLugar, true);
+  }
+});
+
+test('quadroDoIdle mapeia o quadro inteiro do clipe sobre o idle recortado (mesma base e escala)', async () => {
+  globalThis.document ??= { createElement: () => ({ style: {} }), head: { append() {} } };
+  const { quadroDoIdle } = await import('./regiao1-vfx.js');
+  const W = 432, H = 244;
+  // Idle 100×80 na tela, sem view-box (CSS.supports ausente no Node): conteúdo = quadro inteiro.
+  const idle = { videoWidth: W, videoHeight: H, style: { transform: 'translateX(-50%)' },
+    getBoundingClientRect: () => ({ left: 10, top: 20, right: 110, bottom: 100, width: 100, height: 80 }) };
+  const q = quadroDoIdle(idle, { left: 0, top: 0 });
+  assert.ok(Math.abs(q.w / q.h - W / H) < 1e-9);
+  assert.ok(Math.abs(q.y + q.h - 100) < 1e-9, 'base do clipe na base do idle');
+  assert.ok(Math.abs(q.x + q.w / 2 - 60) < 1e-9, 'centrado no idle');
+  idle.style.transform = 'translateX(-50%) scaleX(-1)';
+  const e = quadroDoIdle(idle, { left: 0, top: 0 });
+  assert.equal(e.espelhado, true); assert.ok(Math.abs(e.x - q.x) < 1e-9);
+  // Com o recorte do alfa (object-view-box), o quadro inteiro do clipe fica maior que a caixa do idle.
+  const css0 = globalThis.CSS, gcs0 = globalThis.getComputedStyle;
+  globalThis.CSS = { supports: () => true };
+  globalThis.getComputedStyle = () => ({ getPropertyValue: () => 'inset(5% 18% 7% 15%)' });
+  try {
+    idle.style.transform = 'translateX(-50%)';
+    const c = quadroDoIdle(idle, { left: 0, top: 0 });
+    const s = Math.min(100 / (W * (1 - .18 - .15)), 80 / (H * (1 - .05 - .07)));
+    assert.ok(Math.abs(c.w - W * s) < 1e-9 && c.w > 100);
+    assert.ok(Math.abs(c.y + c.h * (1 - .07) - 100) < 1e-9, 'pé do recorte na base do idle');
+  } finally { globalThis.CSS = css0; globalThis.getComputedStyle = gcs0; }
+});
