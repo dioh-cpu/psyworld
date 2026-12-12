@@ -125,7 +125,7 @@ export const CSS_FORMACAO = `
   #modal-exp .formacao-status span { white-space:nowrap; }
   #modal-exp .formacao-status strong { font-size:.83em; color:#c1d4ec; }
   #modal-exp .formacao-acoes { flex-wrap:wrap; }
-  @media(min-width:476px) and (max-height:410px) {
+  @media(min-width:476px) and (orientation:landscape) and (max-height:500px) {
     #modal-exp[data-tela="formacao"] .formacao-pane { min-height:267px; height:auto; }
     #modal-exp[data-tela="formacao"] .formacao-vagas { max-height:calc(100dvh - 96px); }
     #modal-exp[data-tela="formacao"] .formacao-slots button { min-height:146px; padding:5px; }
@@ -200,7 +200,7 @@ export const CSS_FORMACAO = `
     #modal-exp .formacao-lista .formacao-ident b { font-size:10px; }
     #modal-exp .formacao-lista .formacao-ident small { font-size:8px; line-height:1.05; }
   }
-  @media (min-width:476px) and (max-height:410px) {
+  @media (min-width:476px) and (orientation:landscape) and (max-height:500px) {
     #modal-exp[data-tela="formacao"] .exp-card { height:100dvh; max-height:100dvh; padding-block:3px; }
     #modal-exp[data-tela="formacao"] .modal-head #exp-fechar { margin-inline-end:24px; }
     #modal-exp[data-tela="formacao"] #exp-recursos { display:none !important; }
