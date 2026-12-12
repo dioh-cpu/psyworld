@@ -663,13 +663,13 @@ function iniciarLutaCalabouco(chave, ctx, { repetirAuto = false } = {}) {
       const xpParticipantes = medirXpDaBatalha(save, antesXp);
       if (res.venceu) st.nivel = andarAposResultadoCalabouco(save, nv, res.venceu);
       render();
-      mostrarResultadoCalabouco({ ctx, cal: ini.calabouco, cid, nv, res, minimizada: eraMin, estatisticas: estatisticasComArte(resumo, aliados), xpParticipantes });
+      mostrarResultadoCalabouco({ ctx, cal: ini.calabouco, cid, nv, res, minimizada: eraMin, estatisticas: estatisticasComArte(resumo, aliados), estatisticasInimigos: resumo?.estatisticasInimigos, xpParticipantes });
     },
   });
   return 'iniciou';
 }
 
-function mostrarResultadoCalabouco({ ctx, cal, cid, nv, res, minimizada, estatisticas, xpParticipantes }) {
+function mostrarResultadoCalabouco({ ctx, cal, cid, nv, res, minimizada, estatisticas, estatisticasInimigos, xpParticipantes }) {
   const { save } = ctx;
   const chave = `${cid}:${nv}`;
   const venceu = Boolean(res.venceu);
@@ -691,6 +691,7 @@ function mostrarResultadoCalabouco({ ctx, cal, cid, nv, res, minimizada, estatis
     save,
     premios: premiosVisiveisCalabouco(res.premios),
     estatisticas,
+    estatisticasInimigos,
     xpParticipantes,
     onEquipeMini: () => {
       repeticaoCal.parar();

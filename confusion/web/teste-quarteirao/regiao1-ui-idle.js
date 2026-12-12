@@ -796,7 +796,7 @@ export function criarControladorIdleUI(ctx) {
               ...(Object.keys(acumulado.patrulha).length ? { materiais: acumulado.patrulha } : {}),
             },
             xpParticipantes,
-            estatisticas: resumo?.estatisticas,
+            estatisticas: resumo?.estatisticas, estatisticasInimigos: resumo?.estatisticasInimigos,
             rotuloRepetir: '↻ Continuar Idle',
             onRepetir: () => abrirIdleEndless(capNum),
             rotuloVoltar: '🗺️ Capítulos',

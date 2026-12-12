@@ -435,6 +435,7 @@ export function iniciarIdleHunts({
           const arte = entrada?.arte || ARTE_DA_ESPECIE[stat.nome] || (stat.nome ? `assets/monsters/${stat.nome.toLowerCase()}/sprite-front.png` : '');
           return { ...stat, arte: arte ? `../../../${arte}` : '' };
         });
+        const estatisticasInimigos = resumo?.estatisticasInimigos;
         atualizarHud?.();
         render();
         const xpFuga = resumo?.xpFuga?.xpPorOnirico || 0;
@@ -454,6 +455,7 @@ export function iniciarIdleHunts({
           premios: premiosVisiveisCampanhaMini({ ...s.premios, xpFormacao: xpTotal }),
           xpParticipantes,
           estatisticas,
+          estatisticasInimigos,
           podeRepetir: true,
           onRepetir: () => iniciarHunt(hunt.id, ondaRepetir),
           rotuloVoltar: '← Hunts',
