@@ -14,10 +14,11 @@ import { progressoDoDomador } from './regiao1-progressao.js';
 import { criarEstadoDomadorBatalha } from './regiao1-domadores-regras.js';
 import { criarCtx, tocarEvento, tocarEventoDomador, duracaoEstimada, entradaChefe } from './regiao1-vfx.js';
 import { ARTE_DA_ESPECIE, ARTE_PENDENTE_ONIRICO, LINHAS } from '../species.js';
+import { CAIXAS_IDLE } from './regiao1-animacoes-caixas.js';
 import { pref, proximaVelocidade } from './regiao1-sfx.js';
 import { arteDaFormaNoCatalogo, resolverEncontroCatalogo, SUBSTITUTO_R1 } from './regiao1-encontros-regras.js';
 import { BOLHA_VEU_DA_RAINHA, temBolhaVeuDaRainha, temEscudoVisualNebulimperatriz, temVisualOriginalNebulimperatriz, visualNebulimperatriz } from './regiao1-nebulimperatriz-arena.js';
-import { criarLoopAnimacao, temFundoTransparente } from './regiao1-poses.js';
+import { criarLoopAnimacao, resolverAnimacaoArena, temFundoTransparente } from './regiao1-poses.js';
 import { idleCap1R2, criarIdleCap1R2, combinarIdleCap1 } from './regiao1-idles-cap1-r2.js';
 import { ehBrilhante, marcarBrilhante, attrsBrilhante, previaBrilhanteAtiva } from './regiao1-brilhante.js';
 import { bonusInimigoShiny, sortearInimigosShiny } from './regiao1-mutacao-regras.js';
@@ -237,6 +238,11 @@ const CSS = `
 .arena[data-arena-de-teste] .un[data-especie="Nebulimperatriz"] .un-nome { inline-size: max-content; max-inline-size: none; white-space: nowrap; overflow-wrap: normal; }
 .arena[data-arena-de-teste] .un[data-especie="Nebulimperatriz"] .un-fig { scale: var(--escala-nebula-teste, 1); transform-origin: 50% 100%; pointer-events: none; }
 .arena[data-arena-de-teste] .un[data-especie="Nebulimperatriz"] .un-hud { translate: 0 calc((1 - var(--escala-nebula-teste, 1) * var(--zoom-sprite, 1)) * var(--largura-sprite) / var(--proporcao-sprite, 1)); }
+/* Nebulimperatriz (normal e Brilhante): 20% maior na batalha, sem mexer na prévia da Arena de Teste. */
+.arena:not([data-arena-de-teste]) .un[data-especie="Nebulimperatriz"] { --largura-un: calc(var(--largura-vaga) * var(--escala-evolucao, 1) * 1.2); --altura-sprite: calc(var(--altura-base-sprite) * var(--escala-altura-sprite, 1) * var(--escala-evolucao, 1) * 1.2); }
+@media (orientation: landscape) and (min-height: 300px) {
+  #tela-batalha[data-previa-hud-mini-302]:not([data-arena-de-teste]) .tb-campo > .un[data-especie="Nebulimperatriz"] { --largura-un: min(26.4vw, calc(var(--mini-w, clamp(60px, 11vw, 180px)) * 1.2)); --altura-sprite: min(calc(var(--mini-h, 15dvh) * 1.2), var(--mini-teto, 100dvh)); }
+}
 .arena .un.i .un-nome { border-color: #fb91a8; background: #2b1225f5; color: #fff4f7; }
 .arena .un-boss-capitulo { display: block; padding: 1px 7px; border: 1px solid #f8c476; border-radius: 5px; background: #35101aed; color: #ffe2ac; font: 900 clamp(9px, 2.6dvh, 12px)/1.15 system-ui, sans-serif; letter-spacing: .08em; text-align: center; white-space: nowrap; }
 .arena .un-lin { display: flex; align-items: center; gap: 3px; width: 100%; } .arena .un-nv { flex: 0 0 auto; min-width: 22px; padding: 1px 3px; text-align: center; font-weight: 800; font-size: 11px; background: rgba(20,12,30,.85); border: 1px solid #c8b08a; border-radius: 4px; }
@@ -528,6 +534,11 @@ const DIRECAO_SPRITE_ARENA = new Map([
   ['assets/confusion/interface/estrategia/reinos/12/oniricos/perolumo/02.png', 'direita'],
 ]);
 
+// Nas cinco linhas iniciais o nome já diz a forma (Sementil, Brotavel, Florivel…).
+// Um Florível vindo de banner pode ter formaFase 1 salva; o visual segue o nome.
+const FORMA_PELO_NOME = new Map(LINHAS.flatMap((l) => [[l.inicial, 1], [l.atual, 2], [l.evolucao, 3]]));
+export const formaVisualPeloNome = (especie) => FORMA_PELO_NOME.get(especie) ?? null;
+
 export function spriteNoCampo(u, artes) {
   const original = u.arte || arteRaiz(u.especie, artes);
   const perfil = PERFIS_NO_CAMPO[original];
@@ -538,7 +549,7 @@ export function spriteNoCampo(u, artes) {
   const sentido = direcao !== 'frente' && direcao !== desejada ? -1 : 1;
   // A altura de referência cresce por evolução, não por raridade. As
   // proporções da arte e os perfis especiais continuam distintos por espécie.
-  const forma = u.formaVisual ?? ([1, 2, 3].includes(Number(u.formaFase)) ? Number(u.formaFase) :
+  const forma = u.formaVisual ?? formaVisualPeloNome(u.especie) ?? ([1, 2, 3].includes(Number(u.formaFase)) ? Number(u.formaFase) :
     Number(/(?:\/0([123])(?:-[^/]*)?\.(?:png|webp)$|-f([123])\/)/.exec(original)?.slice(1).find(Boolean)) || null);
   return {
     src: `../../../${arquivo}`,
@@ -558,6 +569,31 @@ export function spriteVisualArena(u, artes, { reduzirMovimento = globalThis.matc
   const midia = reduzirMovimento ? 'arena-idle-rest.webp' : 'arena-idle-loop.webp';
   return { ...sprite, forma: 1, src: `../../../assets/confusion/animacoes/sementil-f1/${midia}`, srcRetrato: null,
     escalaX: u.lado === 'i' ? -1 : 1, escalaAltura: sprite.escalaAltura * 1.23, idleSementil: true };
+}
+
+// Clipes cujo idle foi enquadrado menor que o andar: a caixa unida (idle+andar)
+// encolhia o Onírico parado. No idle usa-se a caixa do próprio idle; os pés
+// continuam na mesma linha (mesmo y1) e o tamanho do corpo fica igual ao do andar.
+const IDLE_COM_CAIXA_PROPRIA = new Set(['florivel-f3/direita', 'voltabelha-f2/direita']);
+export function caixaIdlePropria(url) {
+  const m = /animacoes\/([^/]+)\/idle-([a-z]+)\.webm(?:[?#].*)?$/.exec(url || '');
+  const chave = m && `${m[1]}/${m[2]}`;
+  const c = chave && IDLE_COM_CAIXA_PROPRIA.has(chave) ? CAIXAS_IDLE[chave] : null;
+  if (!c) return null;
+  const [w, h, x0, y0, x1, y1] = c;
+  const pct = (v) => `${+(v * 100).toFixed(4)}%`;
+  return { inset: `inset(${pct(y0 / h)} ${pct(1 - x1 / w)} ${pct(1 - y1 / h)} ${pct(x0 / w)})`, proporcao: +((x1 - x0) / (y1 - y0)).toFixed(4) };
+}
+function comCaixaIdlePropria(anim, { fig, especie, lado, forma, visual, brasinhaNormal }) {
+  const padrao = lado === 'i' ? 'esquerda' : 'direita';
+  return { ...anim, definirAcao(acao = 'idle', direcao = padrao, op) {
+    const ok = anim.definirAcao(acao, direcao, op);
+    const res = ok ? resolverAnimacaoArena(especie, acao, direcao, forma, visual, { brasinhaNormal }) : null;
+    const caixa = res && caixaIdlePropria(res.url);
+    const vid = caixa && fig.querySelector('video.anim-loop.com-caixa');
+    if (vid) { vid.style.setProperty('object-view-box', caixa.inset); vid.style.setProperty('--proporcao-video', caixa.proporcao); }
+    return ok;
+  } };
 }
 
 // O cabeçalho descreve o mesmo aliado cujas cartas aparecem no painel.
@@ -776,7 +812,8 @@ export function criarArena(host, { artes = {}, miniCap1 = false } = {}) {
       const brasinhaNormal = u.especie === 'Brasinha' && sprite.forma === 1 && !u.brilhante
         && (u.arte || arteRaiz(u.especie, opArt)) === ARTE_DA_ESPECIE.Brasinha;
       const fig = el.querySelector('.un-fig');
-      const legado = criarLoopAnimacao({ fig, base: imagem, especie: u.especie, lado: u.lado, forma: sprite.forma, visual, brasinhaNormal });
+      const legado = comCaixaIdlePropria(criarLoopAnimacao({ fig, base: imagem, especie: u.especie, lado: u.lado, forma: sprite.forma, visual, brasinhaNormal }),
+        { fig, especie: u.especie, lado: u.lado, forma: sprite.forma, visual, brasinhaNormal });
       el._anim = legado;
       if (clipCap1) {
         const idle = criarIdleCap1R2({ fig, base: imagem, clip: clipCap1, validarAlfa: temFundoTransparente });
