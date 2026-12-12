@@ -789,9 +789,9 @@ export function criarArena(host, { artes = {}, miniCap1 = false } = {}) {
     }
     el.style.setProperty('--escala-evolucao', ESCALA_EVOLUCAO[(sprite.forma || 1) - 1]);
     if (host.hasAttribute('data-arena-de-teste') && u.especie === 'Nebulimperatriz') {
-      // F5 só nesta prévia: cerca de 8% acima da referência F3, sem redimensionar o botão-alvo.
+      // F5 só nesta prévia: compensa a transparência dentro do vídeo, sem ampliar o botão-alvo.
       const escalaAtual = ESCALA_EVOLUCAO[(sprite.forma || 1) - 1] ?? 1;
-      el.style.setProperty('--escala-nebula-teste', (ESCALA_EVOLUCAO[2] * 1.08) / escalaAtual);
+      el.style.setProperty('--escala-nebula-teste', (ESCALA_EVOLUCAO[2] * 1.22) / escalaAtual);
     }
     if (sprite.escalaAltura !== 1) el.style.setProperty('--escala-altura-sprite', sprite.escalaAltura);
     if (sprite.zoom !== 1) el.style.setProperty('--zoom-sprite', sprite.zoom); // o HUD sobe junto com a arte ampliada (não cobre o rosto)
@@ -962,6 +962,13 @@ export function criarArena(host, { artes = {}, miniCap1 = false } = {}) {
       mostrarDano: ultimaOp.mostrarDano !== false,
       no: id => animacao === atual ? no(id) : null,
       aplicarHp: id => { if (animacao === atual) aplicarHp(id); },
+      hpVisivel: id => hpVis.get(id),
+      reduzirHpVisivel: (id, hp) => {
+        const n = nos.get(id);
+        if (animacao !== atual || !n || !Number.isFinite(hp)) return;
+        hpVis.set(id, Math.min(n.u.hpMax, Math.max(0, hp)));
+        pintar(n);
+      },
     });
     if (ev) {
       marcarConjurador(ev, id => animacao === atual ? no(id) : null, rapido);
