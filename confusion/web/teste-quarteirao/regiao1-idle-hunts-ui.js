@@ -258,7 +258,7 @@ export function iniciarIdleHunts({
     const elsHtml = els.map((e) => {
       const formasTxt = e.formas.map((f) => `F${f}`).join('/');
       return `<button type="button" class="ih-el" data-ih-el="${esc(e.elemento)}" aria-pressed="false">
-        <img src="../../../assets/confusion/interface/feedback-rodada/elementos-glamour/individuais/${esc(e.elemento === 'sombra' ? 'trevas' : e.elemento)}.png" alt="" onerror="this.hidden=true">
+        <img src="../../../assets/confusion/interface/feedback-rodada/elementos-glamour/leves/${esc(e.elemento === 'sombra' ? 'trevas' : e.elemento)}.webp" alt="" onerror="this.hidden=true">
         ${esc(e.nome)} (${e.especies.length} · ${formasTxt})
       </button>`;
     }).join('');

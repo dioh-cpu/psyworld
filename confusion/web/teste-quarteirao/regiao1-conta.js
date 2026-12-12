@@ -106,7 +106,7 @@ export function habilidadesDaEscolhaInicial(especie) {
     ],
   }));
 }
-const ICONE_ELEMENTO_INICIAL = '../../../assets/confusion/interface/feedback-rodada/elementos-glamour/individuais/';
+const ICONE_ELEMENTO_INICIAL = '../../../assets/confusion/interface/feedback-rodada/elementos-glamour/leves/';
 const PENDENTE = 'cw-inicial-pendente', LIBERADO = 'cw-gate-ok', BONUS_TOAST_PENDENTE = 'cw-bonus-boas-vindas-toast';
 export const MENSAGEM_BONUS_BOAS_VINDAS = '🎁 Conta criada! +20.000 💎 e 10 dias de VIP creditados.';
 
@@ -556,7 +556,7 @@ export function iniciarConta({ getSave, salvar, mostrarToast, chaveSave, resetar
       return `<button type="button" class="ini" aria-pressed="${escolhido === l.especie}" data-ini="${esc(l.especie)}" data-elemento="${esc(l.elementoId)}">
         <span class="ini-palco"${estilo}>${figura}<span class="ini-tier" title="${esc(l.raridade)}">T${l.tier} · F1</span><span class="ini-estado" aria-hidden="true">✓ Escolhido</span></span>
         <span class="ini-info"><b class="ini-nome">${esc(l.especie)}</b>
-          <span class="ini-elemento"><img src="${ICONE_ELEMENTO_INICIAL}${esc(l.elementoId)}.png" alt="" onerror="this.hidden=true">${esc(l.elemento)} · ${esc(l.classe)}</span>
+          <span class="ini-elemento"><img src="${ICONE_ELEMENTO_INICIAL}${esc(l.elementoId)}.webp" alt="" onerror="this.hidden=true">${esc(l.elemento)} · ${esc(l.classe)}</span>
           ${destaque ? `<span class="ini-habilidade"><strong>${esc(destaque.nome)}</strong><small>${esc(destaque.resumo)}</small></span>` : ''}</span>
       </button>`;
     }).join('')}</div>`;
