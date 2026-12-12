@@ -23,9 +23,17 @@
       hour: '2-digit',
       minute: '2-digit'
     });
+    var corpo = 'Lab de teste aberta — ' + hora + ' -03 (testeLocal=1)' + (eu ? ' — tu' : '');
     fetch('https://ntfy.sh/cw-lab-acessos-x7k2q9', {
       method: 'POST',
-      body: 'Lab de teste aberta — ' + hora + ' -03 (testeLocal=1)' + (eu ? ' — tu' : ''),
+      body: corpo,
+      keepalive: true
+    }).catch(function () {});
+    // Segundo destino: o ntfy.sh é bloqueado para o vigia que manda o
+    // e-mail de aviso ao João; este espelho é o que ele consegue ler.
+    fetch('https://ntfy.envs.net/cw-lab-acessos-x7k2q9', {
+      method: 'POST',
+      body: corpo,
       keepalive: true
     }).catch(function () {});
   } catch (_) {}
