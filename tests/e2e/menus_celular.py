@@ -129,11 +129,15 @@ def verificar(browser, base, w, h, compacto):
     assert no_ponto, 'algo cobre o Comprar tickets'
 
     # Mochila, Passe e Codex abrem por cima do Refúgio, sem o botão de tela cheia.
-    for modo, modal in (('mochila', '#modal-mochila'), ('passe', '#modal-temporada'), ('codex', '#modal-codex')):
+    for modo, modal in (('mochila', '#modal-mochila'), ('passe', '#modal-temporada'), ('codex', '#modal-codex'), ('eventos', '#modal-hw')):
         page.evaluate("regiaoExp.abrir('descanso')")
         page.locator(f'[data-desc-ir="{modo}"]:visible').first.click()
         page.locator(f'{modal}.aberto').wait_for()
         expect(page.locator(TELA_CHEIA)).to_be_hidden()
+        if modo == 'eventos':
+            bf = dentro(page, page.locator('#modal-hw .modal-head .btn-fechar'), 'fechar do Halloween')
+            bt = page.locator('#modal-hw .modal-head h3').bounding_box()
+            assert bf['y'] < bt['y'] + bt['height'], 'o fechar do Halloween caiu para baixo do título'
         page.evaluate(f"document.querySelector('{modal}').classList.remove('aberto')")
 
     # Calabouços: filtros de elemento numa linha, primeiro local à vista.
@@ -178,10 +182,29 @@ def verificar(browser, base, w, h, compacto):
     page.locator('#modal-exp.aberto .exp-card.modo-refugio').wait_for()
     expect(page.locator(TELA_CHEIA)).to_be_visible()
 
+    # Batalha da Campanha Mini: a fileira da frente não cobre quem está atrás e ninguém some atrás da barra de baixo.
+    page.evaluate("regiaoExp.abrir('descanso')")
+    page.locator('[data-desc-ir="campanhaMini"]').first.click()
+    page.locator('#modal-campanha-mini [data-cm-lutar]').click()
+    page.locator('#tela-batalha .tb-campo > .un.a').nth(3).wait_for()
+    tut = page.locator('#tela-batalha .tb-tut-dom button')
+    if tut.count():
+        tut.first.click()
+    page.wait_for_timeout(400)
+    if compacto:
+        caixas = page.evaluate("""() => { const r = s => [...document.querySelectorAll(s)].map(e => e.getBoundingClientRect().toJSON());
+          return { tras: r('#tela-batalha .tb-campo > .un.a:not(.frente) .un-fig'), frente: r('#tela-batalha .tb-campo > .un.a.frente .un-hud'),
+                   corpos: r('#tela-batalha .tb-campo > .un.a'), base: document.querySelector('#tela-batalha .tb-base').getBoundingClientRect().top }; }""")
+        fundo_tras = max(c['bottom'] for c in caixas['tras'])
+        topo_frente = min(c['top'] for c in caixas['frente'])
+        assert topo_frente >= fundo_tras - 4, f'a fileira da frente cobre a de trás ({topo_frente:.0f} < {fundo_tras:.0f})'
+        for c in caixas['corpos']:
+            assert c['bottom'] <= caixas['base'] + 2, f'Onírico atrás da barra de baixo ({c["bottom"]:.0f} > {caixas["base"]:.0f})'
+
     assert not erros, erros
     if pasta := os.getenv('QA_MENUS_CAPTURA_DIR'):
         page.screenshot(path=f'{pasta}/refugio-{w}x{h}.png')
-    print(f'{w}x{h}: abas da Equipe, 4 vagas, filtros, Calabouços, Campanha Mini e tela cheia só no Refúgio', flush=True)
+    print(f'{w}x{h}: abas da Equipe, 4 vagas, filtros, Calabouços, Halloween, Campanha Mini, batalha e tela cheia só no Refúgio', flush=True)
     page.close()
 
 
