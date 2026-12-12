@@ -10,7 +10,8 @@ const compacto = matchMedia(PAISAGEM_BAIXA);
 const CSS = `
   .cel-eq-abas, .cel-form-filtros { display:none; }
   /* O atalho de tela cheia fica no Refúgio; nos menus ele cobria botões. */
-  body:has(#modal-exp.aberto .exp-card:not(.modo-refugio)) :is(#btn-tela-cheia-global, #estado-tela-cheia) { display:none !important; }
+  body:has(#modal-exp.aberto .exp-card:not(.modo-refugio)) :is(#btn-tela-cheia-global, #estado-tela-cheia),
+  body:has(#modal-campanha-mini.aberto) :is(#btn-tela-cheia-global, #estado-tela-cheia) { display:none !important; }
   @media ${PAISAGEM_BAIXA} {
     /* Equipe: palco + painel único com abas. */
     html body #modal-exp[data-tela="equipe"] .eq-sheet.eq-palco-leitura.cel-dividido {
@@ -55,6 +56,65 @@ const CSS = `
     html body #modal-exp[data-tela="formacao"] .cel-form-filtros { display:inline-block; }
     html body #modal-exp[data-tela="formacao"]:not([data-cel-form-filtros="1"]) .formacao-colecao-campos { display:none; }
 
+
+    /* Campanha Mini: capítulos numa trilha estreita, fase e time lado a lado,
+       textos maiores e barra de atalhos baixa. */
+    html body #modal-campanha-mini .cm-painel-aprovado {
+      grid-template-columns:46px minmax(0,1.08fr) minmax(0,1fr); gap:6px;
+      padding-inline:calc(4px + env(safe-area-inset-left,0px)) calc(4px + env(safe-area-inset-right,0px));
+    }
+    html body #modal-campanha-mini .cm-painel-aprovado .cm-rail-cap { padding:4px 3px; gap:3px; }
+    html body #modal-campanha-mini .cm-painel-aprovado .cm-rail-cap h4 { display:none; }
+    html body #modal-campanha-mini .cm-painel-aprovado .cm-rail-cap button {
+      min-height:36px; padding:2px; justify-content:center; font-size:15px;
+    }
+    html body #modal-campanha-mini .cm-painel-aprovado .cm-rail-cap button > span,
+    html body #modal-campanha-mini .cm-painel-aprovado .cm-rail-cap button small { display:none; }
+    html body #modal-campanha-mini .cm-painel-aprovado .cm-rail-cap button.cm-atalho-baus {
+      display:grid; min-height:36px; font-size:10px; line-height:1.05; white-space:normal; text-align:center;
+    }
+    html body #modal-campanha-mini .cm-painel-titulo h4 { font-size:17px; }
+    html body #modal-campanha-mini .cm-painel-titulo .cm-cap-elementos {
+      flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; gap:3px;
+    }
+    html body #modal-campanha-mini .cm-painel-titulo .cm-cap-elementos .cm-tag { flex:none; font-size:11px; }
+    html body #modal-campanha-mini .cm-painel-aprovado .cm-mapa-canvas button { min-height:38px; font-size:12px; }
+    html body #modal-campanha-mini .cm-painel-aprovado .cm-previa-fase :is(.cm-previa-meta,h5) { font-size:12px; }
+    html body #modal-campanha-mini .cm-painel-ondas button { font-size:12px; padding:3px 7px; }
+    /* Time em grade 2×2 de cartões de uma linha: os 4 cabem sem rolar. */
+    html body #modal-campanha-mini .cm-painel-direito { gap:5px; }
+    html body #modal-campanha-mini .cm-painel-direito .cm-equipe-pre { flex:1 1 auto; min-height:0; padding:5px; gap:4px; }
+    html body #modal-campanha-mini .cm-painel-direito .cm-equipe-pre ol { grid-template-columns:1fr 1fr; gap:4px; }
+    html body #modal-campanha-mini .cm-painel-direito .cm-equipe-pre li {
+      grid-template-columns:26px minmax(0,1fr) auto; grid-template-rows:auto; align-items:center;
+      min-height:0; padding:3px 4px; gap:0 5px;
+    }
+    html body #modal-campanha-mini .cm-painel-direito .cm-equipe-pre li > :first-child { width:26px; height:26px; grid-row:1; }
+    html body #modal-campanha-mini .cm-painel-direito .cm-eq-texto { grid-row:1; display:flex; flex-wrap:wrap; align-items:baseline; gap:0 4px; }
+    html body #modal-campanha-mini .cm-painel-direito .cm-eq-texto b { font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%; }
+    html body #modal-campanha-mini .cm-painel-direito .cm-eq-texto small[data-cw-nivel-uid] { display:inline; font-size:11px; margin:0; }
+    html body #modal-campanha-mini .cm-painel-direito :is(.cm-eq-tipo,.cm-eq-stats) { display:none; }
+    html body #modal-campanha-mini .cm-painel-direito .cm-eq-ficha {
+      grid-column:3; grid-row:1; min-height:26px; padding:0 6px; font-size:11px;
+    }
+    /* Objetivo: sem rótulo, botões numa linha; Lutar fica sempre à vista. */
+    html body #modal-campanha-mini .cm-painel-objetivo { flex:none; padding:4px; }
+    html body #modal-campanha-mini .cm-painel-objetivo > div:first-child:not(.cm-acoes) { display:none; }
+    html body #modal-campanha-mini .cm-painel-objetivo .cm-acoes { flex-wrap:nowrap; width:100%; }
+    html body #modal-campanha-mini .cm-painel-objetivo .cm-acoes .cm-btn {
+      flex:1 1 auto; min-width:0; min-height:38px; font-size:12px; padding:2px 6px; white-space:normal; line-height:1.1;
+    }
+    html body #modal-campanha-mini .cm-painel-objetivo [data-cm-lutar] { flex:1.4 1 auto; font-size:14px; }
+    html body #modal-campanha-mini .cm-painel-dock { padding:2px 6px; min-height:0; }
+    html body #modal-campanha-mini .cm-painel-dock :is(button,span) { min-height:26px; padding:1px 8px; font-size:12px; }
+
+    /* Coluna do time estreita (celular pequeno): um Onírico por linha. */
+    @media (max-width:700px) {
+      html body #modal-campanha-mini .cm-painel-direito .cm-equipe-pre ol { grid-template-columns:1fr; gap:3px; }
+      html body #modal-campanha-mini .cm-painel-direito .cm-equipe-pre li { padding:2px 4px; }
+      html body #modal-campanha-mini .cm-painel-direito .cm-eq-ficha { min-height:24px; }
+      html body #modal-campanha-mini .cm-painel-objetivo .cm-acoes .cm-btn { font-size:11px; padding:2px 4px; }
+    }
 
     /* Aviso de rolagem discreto, sem cobrir a última linha. */
     [data-cw-scroll-hint][data-cw-scroll-down="true"]::after {

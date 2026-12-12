@@ -2,12 +2,17 @@
 filtros atrás de um botão e o botão de tela cheia só no Refúgio.
 
 Roda num navegador descartável com save local. Exemplo:
-  PLAYWRIGHT_CHROMIUM_EXECUTABLE=/caminho/chromium python3 tools/e2e_menus_celular.py
+  PLAYWRIGHT_CHROMIUM_EXECUTABLE=/caminho/chromium python3 tests/e2e/menus_celular.py
 """
 import os
 import re
+import sys
+from pathlib import Path
 
 from playwright.sync_api import expect, sync_playwright
+
+# Fica em tests/ porque a publicação da Lab só aceita mudanças de desenvolvimento ali.
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'tools'))
 from e2e_jogador_novo import GAME_PATH, REPO_ROOT, start_static_server
 
 # (largura, altura, compacto). 914x411 é um Android comum deitado.
@@ -123,6 +128,33 @@ def verificar(browser, base, w, h, compacto):
     no_ponto = page.evaluate("([x, y]) => { const e = document.elementFromPoint(x, y); return !!e && !!e.closest('[data-inv-comprar-ticket]'); }", [cx, cy])
     assert no_ponto, 'algo cobre o Comprar tickets'
 
+    # Campanha Mini: os 4 do time e o Lutar dentro da tela, sem o botão de tela cheia.
+    page.evaluate("regiaoExp.abrir('descanso')")
+    page.locator('[data-desc-ir="campanhaMini"]').first.click()
+    page.locator('#modal-campanha-mini.aberto .cm-painel-aprovado').wait_for()
+    expect(page.locator(TELA_CHEIA)).to_be_hidden()
+    time = page.locator('#modal-campanha-mini .cm-equipe-pre li')
+    expect(time).to_have_count(4)
+    for i in range(4):
+        dentro(page, time.nth(i), f'Onírico {i + 1} do time na Campanha Mini')
+        if compacto:
+            nome = time.nth(i).locator('.cm-eq-texto b')
+            assert nome.evaluate('e => e.scrollWidth <= e.clientWidth + 1'), f'nome cortado no Onírico {i + 1}'
+    lutar = page.locator('#modal-campanha-mini [data-cm-lutar]')
+    dentro(page, lutar, 'Lutar')
+    bl = lutar.bounding_box()
+    assert page.evaluate("([x, y]) => !!document.elementFromPoint(x, y)?.closest('[data-cm-lutar]')",
+                         [bl['x'] + bl['width'] / 2, bl['y'] + bl['height'] / 2]), 'algo cobre o Lutar'
+    dentro(page, page.locator('#modal-campanha-mini .cm-mapa-canvas button').first, 'primeira fase')
+    voltar = page.locator('#modal-campanha-mini [data-cm-voltar]')
+    dentro(page, voltar, 'Voltar ao Refúgio')
+    for _ in range(3):  # mapa -> capítulos -> Refúgio
+        if not page.locator('#modal-campanha-mini.aberto').count():
+            break
+        voltar.click()
+        page.wait_for_timeout(150)
+    expect(page.locator('#modal-campanha-mini.aberto')).to_have_count(0)
+
     # De volta ao Refúgio, o botão reaparece.
     page.evaluate("regiaoExp.abrir('descanso')")
     page.locator('#modal-exp.aberto .exp-card.modo-refugio').wait_for()
@@ -131,7 +163,7 @@ def verificar(browser, base, w, h, compacto):
     assert not erros, erros
     if pasta := os.getenv('QA_MENUS_CAPTURA_DIR'):
         page.screenshot(path=f'{pasta}/refugio-{w}x{h}.png')
-    print(f'{w}x{h}: abas da Equipe, 4 vagas, filtros e tela cheia só no Refúgio', flush=True)
+    print(f'{w}x{h}: abas da Equipe, 4 vagas, filtros, Campanha Mini e tela cheia só no Refúgio', flush=True)
     page.close()
 
 
