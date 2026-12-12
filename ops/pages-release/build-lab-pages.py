@@ -36,6 +36,7 @@ CONTROL = {
     'ops/pages-release/release-lock.json',
     'ops/pages-release/build-lab-pages.py',
     'ops/pages-release/overlays/lab-routine/confusion/web/teste-quarteirao/regiao1-torres-ui.js',
+    'ops/pages-release/overlays/lab-routine/confusion/web/teste-quarteirao/regiao1-vfx.js',
 }
 # This reviewed code revision layers the diamond guard onto the same R2 facade.
 LAB_OVERLAYS = {
@@ -43,6 +44,12 @@ LAB_OVERLAYS = {
         '081268c87dd7824ef1e0c5024cce89897836d65d839a74d15b35a5674e531c4c',
         'overlays/lab-routine/confusion/web/teste-quarteirao/regiao1-torres-ui.js',
         '6022a79cdc1612e76afcabec368715efa65bf6cbe67d4a5ec7a48201a644b16b',
+    ),
+    # Nebulimperatriz: H1-H3 no lugar do idle, suprema na tela (PR 695). Mesma camada R2 da cópia candidata.
+    'confusion/web/teste-quarteirao/regiao1-vfx.js': (
+        '70ec29639ea67041e763fec096b779eeeaf4eb44a624f281b24226f9ae1824e8',
+        'overlays/lab-routine/confusion/web/teste-quarteirao/regiao1-vfx.js',
+        '85020a606953aec95689cb2e94970ba2ec17d87ae30fadffd603f25515709329',
     ),
 }
 DEV = {'package.json','package-lock.json'}
