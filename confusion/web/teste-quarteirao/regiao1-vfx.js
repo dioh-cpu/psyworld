@@ -258,9 +258,9 @@ export function composicaoClipeHabilidade(src, { chroma = false } = {}) {
 }
 
 // Velocidade ×1/×2/×3 (preferência do jogador): divide todas as durações. Dano, recarga e resultado não dependem dela.
-export function criarCtx({ arena, campo, no, aplicarHp, rapido = false, campanhaMini = false, mostrarDano = true, mobile, velocidade = pref.velocidade }) {
+export function criarCtx({ arena, campo, no, aplicarHp, hpVisivel, reduzirHpVisivel, rapido = false, campanhaMini = false, mostrarDano = true, mobile, velocidade = pref.velocidade }) {
   const m = mobile ?? (typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches);
-  return { arena, campo, no, aplicarHp, rapido, campanhaMini, mostrarDano, k: 1 / velocidade, dens: m ? 0.5 : 1, blur: !m, som: !(typeof document !== 'undefined' && document.hidden) };
+  return { arena, campo, no, aplicarHp, hpVisivel, reduzirHpVisivel, rapido, campanhaMini, mostrarDano, k: 1 / velocidade, dens: m ? 0.5 : 1, blur: !m, som: !(typeof document !== 'undefined' && document.hidden) };
 }
 const caixa = (ctx, el) => {
   const a = ctx.campo.getBoundingClientRect(), r = el.getBoundingClientRect();
@@ -439,7 +439,7 @@ function aplicar(ctx, M, el, r, o = {}) {
     if (r.absorvido) numero(ctx, el, `🔰 ${r.absorvido}`, '#7dd3fc', { pequeno: true, dy: -22, atraso: 120 });
   }
   if (ctx.som && !ctx._somT) { tocar(o.cura ? 'cura' : 'golpe', o.forte ? 3 : 1); ctx._somT = setTimeout(() => { ctx._somT = 0; }, 70); }
-  ctx.aplicarHp(r.id);
+  if (!o.adiarHp) ctx.aplicarHp(r.id);
   if (r.morreu) morteFx(ctx, M, c, o.cor);
   (r.efeitos || []).forEach((id, i) => {
     if (id !== 'escudo' || !o.bolhaIndividual) statusFx(ctx, M, el, id, i);
@@ -1802,14 +1802,39 @@ async function tocarClipeNoLugar(ctx, M, ev, cfg, A, cor) {
   } catch { tocou = false; }
   // O golpe entra uma vez só: se o clipe já apareceu (inteiro ou não), o impacto é aplicado
   // aqui e a habilidade não é repetida em outro formato; se nem apareceu, quem chamou usa o VFX padrão.
-  const impacto = () => {
+  const impacto = async () => {
     const cura = ev.hab.tipo !== 'dano';
     const bolhaIndividual = ev.hab.id === ID_VEU_DA_RAINHA && !reduzido;
-    for (const a of alvosDe(ctx, ev)) aplicar(ctx, M, a.el, a.r, { cura, cor: '#fff', forte: true, bolhaIndividual });
+    const alvos = alvosDe(ctx, ev), op = { cura, cor: '#fff', forte: true, bolhaIndividual };
+    const triplo = ev.especieAtor === 'Nebulimperatriz' && ev.hab.id === 'polen_errante'
+      && alvos.length === 1 && ctx.hpVisivel && ctx.reduzirHpVisivel;
+    if (!triplo) {
+      for (const a of alvos) aplicar(ctx, M, a.el, a.r, op);
+      return;
+    }
+    const { r, el } = alvos[0], hpInicial = ctx.hpVisivel(r.id);
+    if (!Number.isFinite(hpInicial)) { aplicar(ctx, M, el, r, op); return; }
+    const valor = Math.max(0, r.valor || 0), absorvido = Math.max(0, r.absorvido || 0);
+    const corte = (n, i) => Math.floor(n * i / 3);
+    for (let i = 1; i <= 3; i++) {
+      if (ctx.no(r.id) !== el || !el.isConnected) return;
+      const ultimo = i === 3;
+      const impactoVisual = { ...r, valor: corte(valor, i) - corte(valor, i - 1),
+        absorvido: corte(absorvido, i) - corte(absorvido, i - 1),
+        morreu: ultimo && r.morreu, efeitos: ultimo ? r.efeitos : [], limpos: ultimo ? r.limpos : [] };
+      const c = corpo(ctx, el);
+      luz(M, c.x, c.y, { cor, raio: 45, vida: 0.24, chao: false, forca: 0.8, nucleo: '#fff' });
+      aplicar(ctx, M, el, impactoVisual, { ...op, adiarHp: !ultimo, dx: (i - 2) * 14 });
+      if (!ultimo) {
+        // O motor já calculou a ação; estes dois degraus são só de apresentação.
+        ctx.reduzirHpVisivel(r.id, Math.max(r.morreu ? 1 : 0, hpInicial - corte(valor, i)));
+        await ESP(175 * ctx.k);
+      }
+    }
   };
   try {
     if (tocou) {
-      impacto();
+      await impacto();
       // Se o idle mudou (ex.: loop com escudo), espera o novo quadro ficar pronto antes de devolver.
       for (let t = 0; t < 12 && !A._anim?.ativo?.(); t++) await ESP(50);
     }
@@ -1817,7 +1842,7 @@ async function tocarClipeNoLugar(ctx, M, ev, cfg, A, cor) {
     await devolver();
   }
   if (!trocou) return false;
-  if (!tocou) impacto();
+  if (!tocou) await impacto();
   await ESP((cfg.auraDepoisMs || 240) * ctx.k);
   return true;
 }
@@ -1835,7 +1860,7 @@ export const duracaoEstimada = (ev, rapido = false, velocidade = pref.velocidade
   const formaFinal = hab && clipeFormaAbyssar(ev.especieAtor, ev.arteAtor, hab.id);
   const antesMs = (ev.antes?.length ? 560 : 0) + (ev.antes || []).filter(x => x.tipo === 'furia').length * 620;
   // Preserva a duração do Véu Estelar nesta rodada; os demais não têm mais cut-in.
-  if (cfg?.cinema && !formaFinal) return (cfg.duracaoMs + (cfg.auraDepoisMs || 240) + (cfg.noLugar ? 760 : 0) + (hab.id === 'mini_suprema_nebulimperatriz' && cfg.ult ? 820 : 0) + antesMs) * k;
+  if (cfg?.cinema && !formaFinal) return (cfg.duracaoMs + (cfg.auraDepoisMs || 240)  + (cfg.noLugar ? 760 : 0) + (ev.especieAtor === 'Nebulimperatriz' && hab.id === 'polen_errante' ? 350 : 0) + (hab.id === 'mini_suprema_nebulimperatriz' && cfg.ult ? 820 : 0) + antesMs) * k;
   if (formaFinal?.cinema) return (formaFinal.duracaoMs + (formaFinal.auraDepoisMs || 240) + antesMs) * k;
   if (formaFinal?.auraFinalEmMs != null) return (formaFinal.duracaoMs + antesMs) * k;
   if (formaFinal) return (formaFinal.impactoMs + 220 + (formaFinal.posMs ?? Math.min(1000, Math.max(400, formaFinal.duracaoMs - formaFinal.impactoMs))) + 240 + antesMs) * k;
