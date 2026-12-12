@@ -128,6 +128,24 @@ def verificar(browser, base, w, h, compacto):
     no_ponto = page.evaluate("([x, y]) => { const e = document.elementFromPoint(x, y); return !!e && !!e.closest('[data-inv-comprar-ticket]'); }", [cx, cy])
     assert no_ponto, 'algo cobre o Comprar tickets'
 
+    # Mochila, Passe e Codex abrem por cima do Refúgio, sem o botão de tela cheia.
+    for modo, modal in (('mochila', '#modal-mochila'), ('passe', '#modal-temporada'), ('codex', '#modal-codex')):
+        page.evaluate("regiaoExp.abrir('descanso')")
+        page.locator(f'[data-desc-ir="{modo}"]:visible').first.click()
+        page.locator(f'{modal}.aberto').wait_for()
+        expect(page.locator(TELA_CHEIA)).to_be_hidden()
+        page.evaluate(f"document.querySelector('{modal}').classList.remove('aberto')")
+
+    # Calabouços: filtros de elemento numa linha, primeiro local à vista.
+    page.evaluate("regiaoExp.abrir('descanso')")
+    page.locator('[data-desc-ir="calaboucos"]:visible').first.click()
+    filtros = page.locator('#modal-exp .cal-dg-filtros')
+    filtros.wait_for()
+    if compacto:
+        altura = filtros.bounding_box()['height']
+        assert altura <= 48, f'filtros dos Calabouços ocupam {altura:.0f}px'
+        dentro(page, page.locator('#modal-exp .cal-dg-local').first, 'primeiro local dos Calabouços')
+
     # Campanha Mini: os 4 do time e o Lutar dentro da tela, sem o botão de tela cheia.
     page.evaluate("regiaoExp.abrir('descanso')")
     page.locator('[data-desc-ir="campanhaMini"]').first.click()
@@ -163,7 +181,7 @@ def verificar(browser, base, w, h, compacto):
     assert not erros, erros
     if pasta := os.getenv('QA_MENUS_CAPTURA_DIR'):
         page.screenshot(path=f'{pasta}/refugio-{w}x{h}.png')
-    print(f'{w}x{h}: abas da Equipe, 4 vagas, filtros, Campanha Mini e tela cheia só no Refúgio', flush=True)
+    print(f'{w}x{h}: abas da Equipe, 4 vagas, filtros, Calabouços, Campanha Mini e tela cheia só no Refúgio', flush=True)
     page.close()
 
 
