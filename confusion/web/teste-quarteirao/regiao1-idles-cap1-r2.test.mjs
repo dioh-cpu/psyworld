@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { idleCap1R2, criarIdleCap1R2, combinarIdleCap1, temIdleArenaF1 } from './regiao1-idles-cap1-r2.js';
+import { idleCap1R2, criarIdleCap1R2, combinarIdleCap1, temIdleArenaF1, estiloIdleF1 } from './regiao1-idles-cap1-r2.js';
 const loc = new URL('https://dioh-cpu.github.io/psyworld/confusion/web/teste-quarteirao/regiao1.html');
 const req = { especie: 'Fixture', forma: 1, lado: 'a', miniCap1: true };
 const url = 'https://confusion-waves-lab-assets.pages.dev/assets/confusion/animacoes/capitulo-1/cindrapo-f1-idle.webm';
@@ -102,4 +102,29 @@ test('8 idles F1 na Arena de Teste e Mini C1 com a mesma mídia exata',()=>{
  assert.equal(idleCap1R2({...req,especie:'Salinho'},{loc:locArena}).caixa.proporcao,454/374);
  assert.equal(temIdleArenaF1('Saligarra',1),false);
  assert.equal(temIdleArenaF1('Olarinto',1),false);
+});
+
+test('os 13 F1 têm referência fixa, escala uniforme e quadro inteiro em três tipos de vaga', () => {
+  const nomes = ['Cindrinha','Coralito','Barrinho','Brasito','Fendita','Salinho','Tatuveludo','Olarinho','Pexinho','Peninha','Nacarito','Mantinha','Magmita'];
+  for (const especie of nomes) {
+    const a=idleCap1R2({...req,especie},{loc});
+    const i=idleCap1R2({...req,especie,lado:'i'},{loc});
+    assert.deepEqual(a.encaixe,i.encaixe,especie);
+    const [w,h,core,pes,x0,y0,x1,y1]=a.encaixe;
+    assert.ok(core>0 && x0>=0 && x1<=w && y0>=0 && y1<=h && pes<=h && pes>y0,especie);
+    const est=a.encaixe && estiloIdleF1(a.encaixe);
+    const mir=estiloIdleF1(a.encaixe,true);
+    assert.equal(mir.transform,est.transform+' scaleX(-1)');
+    assert.equal(mir.transformOrigin,est.transformOrigin);
+    const b=[...est.width.matchAll(/var\(--(altura-sprite|largura-un)\) \* ([\d.]+)/g)];
+    assert.equal(b.length,4);
+    for (const [vaga,altura] of [[70,65],[110,105],[155,125]]) {
+      const W=Math.min(...b.map(([,k,n])=>Number(n)*(k==='altura-sprite'?altura:vaga)));
+      const e=W/w;
+      assert.ok((x1-x0)*e<=vaga*1.18+0.001,especie);
+      assert.ok((pes-y0)*e<=altura*1.08+0.001,especie);
+      assert.ok(core*e<=Math.min(altura*294/414,vaga*294/609)+0.001,especie);
+      assert.ok(est.height.startsWith('calc(var(--cw-idle-f1-w) * '));
+    }
+  }
 });
