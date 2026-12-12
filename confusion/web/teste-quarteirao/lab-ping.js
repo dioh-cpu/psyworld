@@ -23,7 +23,28 @@
       hour: '2-digit',
       minute: '2-digit'
     });
-    var corpo = 'Jogo aberto — ' + hora + ' -03' + (teste ? ' (link de teste)' : '') + (eu ? ' — tu' : '');
+    var nick = '';
+    try {
+      var chaves = ['psyworld_regiao1_save_v1', 'cw-partida-teste-local'];
+      for (var i = 0; i < chaves.length && !nick; i++) {
+        var bruto = localStorage.getItem(chaves[i]);
+        if (!bruto) continue;
+        var save = JSON.parse(bruto);
+        if (save && save.conta && save.conta.nome) nick = String(save.conta.nome).slice(0, 24);
+      }
+    } catch (_) {}
+    var jogador = '';
+    try {
+      jogador = localStorage.getItem('cw-jogador-id') || '';
+      if (!jogador) {
+        jogador = Math.random().toString(36).slice(2, 8).toUpperCase();
+        localStorage.setItem('cw-jogador-id', jogador);
+      }
+    } catch (_) {}
+    var sessao = Math.random().toString(36).slice(2, 8).toUpperCase();
+    var corpo = 'Jogo aberto — ' + hora + ' -03 · nick: ' + (nick || '(ainda sem nick)') +
+      ' · sessão: ' + sessao + (jogador ? ' · jogador: ' + jogador : '') +
+      (teste ? ' (link de teste)' : '') + (eu ? ' — tu' : '');
     fetch('https://ntfy.sh/cw-lab-acessos-x7k2q9', {
       method: 'POST',
       body: corpo,
