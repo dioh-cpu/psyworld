@@ -1751,49 +1751,73 @@ async function tocarClipeNoLugar(ctx, M, ev, cfg, A, cor) {
   if (ini) { v.currentTime = ini; await new Promise((ok) => { v.addEventListener('seeked', ok, { once: true }); setTimeout(ok, 600); }); }
   const reduzido = Boolean(globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
   const destino = reduzido ? null : destinoClipeNoLugar(ctx, ev, A);
+  // Recalcula o quadro do idle a cada pintura: acompanha giro de tela e redimensionamento.
+  // Se o idle sumir ou perder as medidas, o clipe para e a Nébula volta ao normal.
   const posicionar = () => {
+    if (!F.isConnected || !idle.isConnected || idle.style.display === 'none') return false;
     const fr = F.getBoundingClientRect(), q = quadroDoIdle(idle, fr, fr.width / (F.offsetWidth || fr.width) || 1);
-    if (!q) return false;
+    if (!q || !(q.w > 0 && q.h > 0)) return false;
     v.style.cssText = `left:${q.x}px;top:${q.y}px;width:${q.w}px;height:${q.h}px;${q.espelhado ? 'transform:scaleX(-1);' : ''}`;
     return true;
   };
   v.className = 'fx-clipe-no-lugar';
   v.dataset.clipeHabilidade = ev.hab?.id || '';
   ligarAudio(ctx, v);
-  let tocou = false, trocou = false;
-  try {
-    await deslocarAtor(ctx, A, null, destino, cor);
-    if (!posicionar()) return false;
-    F.append(v);
-    try { await v.play(); } catch { if (v.muted) throw new Error('sem play'); v.muted = true; await v.play(); }
-    // Troca no mesmo quadro de pintura: o clipe aparece e o idle some juntos.
+  let tocou = false, trocou = false, saiu = false;
+  const devolver = async () => { // sempre roda: idle de volta e Nébula na posição original
     await new Promise((ok) => requestAnimationFrame(ok));
-    F.dataset.clipeNoLugar = '1'; trocou = true;
-    const total = (v.duration || cfg.duracaoMs / 1000 + ini + fimCorte) - fimCorte;
-    let limite, quadro;
-    tocou = await new Promise((fim) => {
-      const ver = () => { if (v.currentTime >= total - 0.02 || v.ended) fim(true); else quadro = requestAnimationFrame(ver); };
-      quadro = requestAnimationFrame(ver);
-      v.addEventListener('ended', () => fim(true), { once: true });
-      v.addEventListener('error', () => fim(false), { once: true });
-      limite = setTimeout(() => fim(v.currentTime >= total - 0.3), cfg.duracaoMs * ctx.k + 900);
-    });
-    clearTimeout(limite); cancelAnimationFrame(quadro);
-    v.pause(); // segura o último quadro opaco enquanto os números entram
+    delete F.dataset.clipeNoLugar;
+    v.pause(); v.remove(); try { v.removeAttribute('src'); v.load(); } catch {}
+    if (saiu) await deslocarAtor(ctx, A, destino, null, cor);
+    A.getAnimations().forEach((x) => x.cancel());
+  };
+  try {
+    if (posicionar()) { // só sai do lugar se o enquadramento do idle estiver válido
+      saiu = Boolean(destino);
+      await deslocarAtor(ctx, A, null, destino, cor);
+      if (posicionar()) {
+        F.append(v);
+        try { await v.play(); } catch { if (v.muted) throw new Error('sem play'); v.muted = true; await v.play(); }
+        // Troca no mesmo quadro de pintura: o clipe aparece e o idle some juntos.
+        await new Promise((ok) => requestAnimationFrame(ok));
+        if (!posicionar()) throw new Error('sem enquadramento');
+        F.dataset.clipeNoLugar = '1'; trocou = true;
+        const total = (v.duration || cfg.duracaoMs / 1000 + ini + fimCorte) - fimCorte;
+        let limite, quadro;
+        tocou = await new Promise((fim) => {
+          const ver = () => {
+            if (!posicionar()) fim(false);
+            else if (v.currentTime >= total - 0.02 || v.ended) fim(true);
+            else quadro = requestAnimationFrame(ver);
+          };
+          quadro = requestAnimationFrame(ver);
+          v.addEventListener('ended', () => fim(true), { once: true });
+          v.addEventListener('error', () => fim(false), { once: true });
+          limite = setTimeout(() => fim(v.currentTime >= total - 0.3), cfg.duracaoMs * ctx.k + 900);
+        });
+        clearTimeout(limite); cancelAnimationFrame(quadro);
+        v.pause(); // segura o último quadro opaco enquanto os números entram
+      }
+    }
   } catch { tocou = false; }
-  if (tocou) {
+  // O golpe entra uma vez só: se o clipe já apareceu (inteiro ou não), o impacto é aplicado
+  // aqui e a habilidade não é repetida em outro formato; se nem apareceu, quem chamou usa o VFX padrão.
+  const impacto = () => {
     const cura = ev.hab.tipo !== 'dano';
     const bolhaIndividual = ev.hab.id === ID_VEU_DA_RAINHA && !reduzido;
     for (const a of alvosDe(ctx, ev)) aplicar(ctx, M, a.el, a.r, { cura, cor: '#fff', forte: true, bolhaIndividual });
-    // Se o idle mudou (ex.: loop com escudo), espera o novo quadro ficar pronto antes de devolver.
-    for (let t = 0; t < 12 && !A._anim?.ativo?.(); t++) await ESP(50);
+  };
+  try {
+    if (tocou) {
+      impacto();
+      // Se o idle mudou (ex.: loop com escudo), espera o novo quadro ficar pronto antes de devolver.
+      for (let t = 0; t < 12 && !A._anim?.ativo?.(); t++) await ESP(50);
+    }
+  } finally {
+    await devolver();
   }
-  await new Promise((ok) => requestAnimationFrame(ok));
-  if (trocou) delete F.dataset.clipeNoLugar;
-  v.remove(); try { v.removeAttribute('src'); v.load(); } catch {}
-  await deslocarAtor(ctx, A, destino, null, cor);
-  A.getAnimations().forEach((x) => x.cancel());
-  if (!tocou) return trocou; // já mostrou parte do clipe: não repete a habilidade em outro formato
+  if (!trocou) return false;
+  if (!tocou) impacto();
   await ESP((cfg.auraDepoisMs || 240) * ctx.k);
   return true;
 }

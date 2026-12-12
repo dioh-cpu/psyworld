@@ -2,10 +2,10 @@
 o escudo da Suprema fica só nela. Desktop 1280×720 e celular 844×390. Navegador: PLAYWRIGHT_CHROMIUM_EXECUTABLE."""
 import os, sys, json, re
 from pathlib import Path
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'tools'))
 from playwright.sync_api import sync_playwright
 from e2e_jogador_novo import REPO_ROOT, start_static_server
-src=(Path(__file__).resolve().parent/'e2e_nebulimperatriz_clipes_arena.py').read_text()
+src=(Path(__file__).resolve().parent/'nebulimperatriz_clipes_arena.e2e.py').read_text()
 MON=re.search(r'MON = r"""(.*?)"""',src,re.S).group(1).replace('#tela-batalha','#e2e-neb')
 ARGS=['--no-sandbox','--no-zygote','--disable-setuid-sandbox','--use-gl=angle','--use-angle=swiftshader','--in-process-gpu','--autoplay-policy=no-user-gesture-required']
 MONTAR = """async ({brilhante}) => {

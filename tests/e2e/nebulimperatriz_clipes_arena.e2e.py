@@ -3,7 +3,7 @@
 Desktop 1280×720 e celular 844×390. Navegador: PLAYWRIGHT_CHROMIUM_EXECUTABLE."""
 import os, sys, json
 from pathlib import Path
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'tools'))
 from playwright.sync_api import sync_playwright
 from e2e_jogador_novo import REPO_ROOT, start_static_server
 ARGS=['--no-sandbox','--no-zygote','--disable-setuid-sandbox','--use-gl=angle','--use-angle=swiftshader','--in-process-gpu','--autoplay-policy=no-user-gesture-required']
