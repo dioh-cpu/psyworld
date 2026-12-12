@@ -6,9 +6,10 @@ export const temBolhaVeuDaRainha = (u, valorVisivel = u?.efeitos?.escudo?.valor)
   u?.hp > 0 && Number(valorVisivel) > 0 && u.efeitos?.escudo?.habilidade === ID_VEU_DA_RAINHA;
 export const ID_VEU_ESTELAR = 'mini_suprema_nebulimperatriz';
 // noLugar: o clipe substitui o idle no mesmo quadro (mesmo tamanho visível e base),
-// sem tela cheia. Os clipes da arena usam o mesmo enquadramento 16:9 dos idles.
+// sem tela cheia. Vale para H1, H2 e H3. A suprema (Véu Estelar) é a única que toca
+// na tela, como cinemática.
 export const ARTE_VEU_ESTELAR = Object.freeze({
-  clip: `${BASE}/veu-estelar-arena.webm`, cinema: true, transparente: true, ult: true, noLugar: true,
+  clip: `${BASE}/veu-estelar-arena.webm`, cinema: true, transparente: true, ult: true,
   duracaoMs: 7380, impactoMs: 7350,
 });
 export const IDLE_ESCUDO_NEBULIMPERATRIZ = `${BASE}/idle-escudo-arena.webm`;
@@ -66,8 +67,10 @@ export function arteHabilidadeNebulimperatriz(especie, habId, visual = 0) {
       enxame_venenoso: ['h3', 7936], [ID_VEU_ESTELAR]: ['suprema', 10000],
     }[habId];
     if (!v) return null;
-    return { clip: `${HAB}/shiny/${v[0]}-arena.webm`, cinema: true, transparente: true, noLugar: true,
-      ult: habId === ID_VEU_ESTELAR, duracaoMs: v[1], impactoMs: v[1] - 200 };
+    // A suprema é a única que toca na tela; H1, H2 e H3 tocam no lugar do idle.
+    const suprema = habId === ID_VEU_ESTELAR;
+    return { clip: `${HAB}/shiny/${v[0]}-arena.webm`, cinema: true, transparente: true,
+      ...(suprema ? {} : { noLugar: true }), ult: suprema, duracaoMs: v[1], impactoMs: v[1] - 200 };
   }
   const h = HABILIDADES_NEBULIMPERATRIZ[habId];
   if (!h) return null;

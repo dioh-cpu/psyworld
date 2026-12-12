@@ -202,19 +202,22 @@ test('Véu Estelar: sem escudo, com escudo de outro Onírico ou com o escudo da 
   assert.equal(h2.inimigos[0].efeitos?.veneno, undefined, 'escudo da H2 não envenena');
 });
 
-test('clipes das habilidades tocam no lugar do idle (Normal e Shiny), sem cinemática em tela cheia', async () => {
+test('H1, H2 e H3 tocam no lugar do idle; só a suprema toca na tela (Normal e Shiny)', async () => {
   const { arteHabilidadeNebulimperatriz, ARTE_VEU_ESTELAR } = await import('./regiao1-nebulimperatriz-arena.js');
-  const ids = ['polen_errante', ID_VEU_DA_RAINHA, 'enxame_venenoso', ID_VEU_ESTELAR];
-  for (const visual of [0, null]) for (const id of ids) {
-    // A Suprema original vem pela arteSuprema (Véu Estelar); a Shiny, pelos clipes próprios.
-    const c = visual === 0 && id === ID_VEU_ESTELAR ? ARTE_VEU_ESTELAR : arteHabilidadeNebulimperatriz('Nebulimperatriz', id, visual);
+  for (const visual of [0, null]) for (const id of ['polen_errante', ID_VEU_DA_RAINHA, 'enxame_venenoso']) {
+    const c = arteHabilidadeNebulimperatriz('Nebulimperatriz', id, visual);
     assert.equal(c.noLugar, true, `${id} ${visual}`);
     assert.equal(c.transparente, true);
-    if (visual === 0 && id !== ID_VEU_ESTELAR) {
+    assert.notEqual(c.ult, true);
+    if (visual === 0) {
       // Os clipes originais abrem e fecham com fade de alfa: o corte evita a piscada.
       assert.ok(c.corteInicioS > 0 && c.corteFimS > 0);
       assert.ok(c.impactoMs < c.duracaoMs);
     }
+  }
+  // Suprema: cinemática na tela, nunca no lugar do idle.
+  for (const c of [ARTE_VEU_ESTELAR, arteHabilidadeNebulimperatriz('Nebulimperatriz', ID_VEU_ESTELAR, null)]) {
+    assert.equal(c.cinema, true); assert.equal(c.ult, true); assert.notEqual(c.noLugar, true);
   }
 });
 
