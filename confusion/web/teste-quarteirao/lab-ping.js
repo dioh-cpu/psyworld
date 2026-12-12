@@ -1,6 +1,6 @@
 // Ping de acesso ao link de teste da lab (ntfy).
-// Dispara UMA vez por carregamento da página de teste, somente quando a URL
-// tem ?testeLocal=1 (o link de teste). Todos os acessos contam, inclusive os
+// Dispara UMA vez por carregamento da página, em qualquer link do jogo
+// (normal ou de teste). Todos os acessos contam, inclusive os
 // do João — o próprio F5 dele é o teste vivo de que o ping funciona.
 // O link do João leva &eu=1 no fim e o ping dele sai marcado com "(tu)";
 // sem o &eu=1, o ping sai sem marca — é assim que se conta quem entrou
@@ -14,8 +14,8 @@
 (function () {
   try {
     var params = new URLSearchParams(window.location.search || '');
-    if (params.get('testeLocal') !== '1') return;
     var eu = params.get('eu') === '1';
+    var teste = params.get('testeLocal') === '1';
     var hora = new Date().toLocaleString('pt-BR', {
       timeZone: 'America/Fortaleza',
       day: '2-digit',
@@ -23,7 +23,7 @@
       hour: '2-digit',
       minute: '2-digit'
     });
-    var corpo = 'Lab de teste aberta — ' + hora + ' -03 (testeLocal=1)' + (eu ? ' — tu' : '');
+    var corpo = 'Jogo aberto — ' + hora + ' -03' + (teste ? ' (link de teste)' : '') + (eu ? ' — tu' : '');
     fetch('https://ntfy.sh/cw-lab-acessos-x7k2q9', {
       method: 'POST',
       body: corpo,
