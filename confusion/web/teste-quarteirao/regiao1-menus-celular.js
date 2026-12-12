@@ -11,7 +11,7 @@ const CSS = `
   .cel-eq-abas, .cel-form-filtros { display:none; }
   /* O atalho de tela cheia fica no Refúgio; nos menus ele cobria botões. */
   body:has(#modal-exp.aberto .exp-card:not(.modo-refugio)) :is(#btn-tela-cheia-global, #estado-tela-cheia),
-  body:has(#modal-campanha-mini.aberto) :is(#btn-tela-cheia-global, #estado-tela-cheia) { display:none !important; }
+  body:has(:is(#modal-campanha-mini, #modal-mochila, #modal-temporada, #modal-hw, #modal-codex, #modal-config).aberto) :is(#btn-tela-cheia-global, #estado-tela-cheia) { display:none !important; }
   @media ${PAISAGEM_BAIXA} {
     /* Equipe: palco + painel único com abas. */
     html body #modal-exp[data-tela="equipe"] .eq-sheet.eq-palco-leitura.cel-dividido {
@@ -115,6 +115,16 @@ const CSS = `
       html body #modal-campanha-mini .cm-painel-direito .cm-eq-ficha { min-height:24px; }
       html body #modal-campanha-mini .cm-painel-objetivo .cm-acoes .cm-btn { font-size:11px; padding:2px 4px; }
     }
+
+    /* Calabouços: filtros de elemento numa linha que rola de lado, sobra espaço para locais e andares. */
+    html body .cal-dg .cal-dg-banner p, html body .cal-dg .cal-dg-catalogo > p { display:none; }
+    html body .cal-dg .cal-dg-banner { padding:0 2px 3px; }
+    html body .cal-dg .cal-dg-banner h3 { font-size:15px; margin:0; }
+    html body .cal-dg .cal-dg-catalogo > h4 { margin:0; font-size:13px; }
+    html body .cal-dg .cal-dg-filtros { flex-wrap:nowrap; overflow-x:auto; overflow-y:hidden; scrollbar-width:none; margin-top:4px; padding-bottom:3px; }
+    html body .cal-dg .cal-dg-filtros::-webkit-scrollbar { display:none; }
+    html body .cal-dg .cal-dg-filtros button { flex:none; min-height:30px; white-space:nowrap; }
+    html body .cal-dg .cal-dg-local:is(.btn-sec,.btn-pri) { min-height:64px; }
 
     /* Aviso de rolagem discreto, sem cobrir a última linha. */
     [data-cw-scroll-hint][data-cw-scroll-down="true"]::after {
