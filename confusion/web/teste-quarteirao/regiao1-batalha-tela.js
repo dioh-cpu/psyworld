@@ -17,7 +17,7 @@ import { ARTE_DA_ESPECIE, ARTE_PENDENTE_ONIRICO, LINHAS } from '../species.js';
 import { pref, proximaVelocidade } from './regiao1-sfx.js';
 import { arteDaFormaNoCatalogo, resolverEncontroCatalogo, SUBSTITUTO_R1 } from './regiao1-encontros-regras.js';
 import { BOLHA_VEU_DA_RAINHA, temBolhaVeuDaRainha, temEscudoVisualNebulimperatriz, temVisualOriginalNebulimperatriz, visualNebulimperatriz } from './regiao1-nebulimperatriz-arena.js';
-import { arteAtaque, criarPose, criarLoopAnimacao, temFundoTransparente } from './regiao1-poses.js';
+import { criarLoopAnimacao, temFundoTransparente } from './regiao1-poses.js';
 import { idleCap1R2, criarIdleCap1R2, combinarIdleCap1 } from './regiao1-idles-cap1-r2.js';
 import { ehBrilhante, marcarBrilhante, attrsBrilhante, previaBrilhanteAtiva } from './regiao1-brilhante.js';
 import { bonusInimigoShiny, sortearInimigosShiny } from './regiao1-mutacao-regras.js';
@@ -205,15 +205,28 @@ const CSS = `
 .arena .un.frente { z-index: 79; --altura-base-sprite: clamp(58px, 24vh, 170px); }
 .arena .un-fig { position: relative; display: flex; justify-content: center; align-items: flex-end; width: 100%; order: 2; } .arena .un-fig picture { display: flex; justify-content: center; align-items: flex-end; width: 100%; } .arena .un-fig img { width: var(--largura-sprite); height: calc(var(--largura-sprite) / var(--proporcao-sprite, 1)); object-fit: contain; visibility: hidden; filter: var(--cw-brilho,) drop-shadow(0 4px 3px rgba(0,0,0,.55)); }
 .arena .un[data-idle-sementil="1"] .un-fig { filter: brightness(1.24); }
-.arena .un-fig img.pose-ataque { position: absolute; left: 0; bottom: 0; }
 /* Loop em vídeo recortado pela caixa do alfa: mesmo encaixe da arte parada (altura de referência, limite da vaga, pés embaixo). */
 .arena .un-fig > video.anim-loop.com-caixa { --largura-video: min(var(--largura-un), calc(var(--altura-sprite) * var(--proporcao-video, 1))); width: var(--largura-video) !important; height: calc(var(--largura-video) / var(--proporcao-video, 1)) !important; max-width: none !important; object-fit: contain !important; object-position: center bottom !important; filter: var(--cw-brilho,) drop-shadow(0 4px 3px rgba(0,0,0,.55)); }
 .arena .un[data-brilhante] .un-fig > video.anim-loop:not(.com-caixa) { filter: var(--cw-brilho); }
 .arena .un[data-brilhante] .un-fig > video.anim-loop[data-paleta-shiny-propria] { filter: drop-shadow(0 4px 3px rgba(0,0,0,.55)); }
 @media (orientation: portrait) { .arena .un[data-pose-retrato="1"] .un-fig img { transform: scale(var(--zoom-sprite, 1)) !important; transform-origin: 50% 100% !important; } }
 .arena .un-fig[data-anim-ativo="1"] img { visibility: hidden !important; opacity: 0 !important; }
-.arena .un-fig[data-pose-ativa="1"] img:not(.pose-ataque), .arena .un-fig[data-pose-ativa="1"] > video.anim-loop { visibility: hidden !important; opacity: 0 !important; }
 .arena .un-sombra { position: absolute; left: 50%; bottom: -3%; width: calc(var(--largura-sprite) * .76); height: 9%; transform: translateX(-50%); border-radius: 50%; background: radial-gradient(closest-side, rgba(0,0,0,.55), transparent); }
+/* Um anel breve no conjurador, sem modificar o vídeo, a sombra original ou a área clicável. */
+.arena .un.cw-caster-pulse .un-sombra::after {
+  content: ""; position: absolute; inset: -77% -26%; border-radius: 50%;
+  border: 2px solid #a8f3ff; box-shadow: 0 0 0 1px #081825, inset 0 0 6px #a8f3ff, 0 0 13px #80e6ff;
+  pointer-events: none; animation: cw-caster-ring var(--cw-caster-ms, 480ms) ease-out both;
+}
+@keyframes cw-caster-ring {
+  0% { opacity: .35; transform:scale(.75); }
+  24% { opacity: 1; transform:scale(.98); }
+  68% { opacity: .8; }
+  100% { opacity: 0; transform:scale(1.22); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .arena .un.cw-caster-pulse .un-sombra::after { animation: none; opacity: .9; }
+}
 .arena .un.vez .un-sombra { background: radial-gradient(closest-side, rgba(255,214,140,.0) 60%, #ffd58c 64%, transparent 70%); border: 2px solid #ffd58c; box-shadow: 0 0 10px #ffd58c88; }
 .arena .un.alvo .un-sombra { border: 2px solid #fb7185; background: radial-gradient(closest-side, transparent 60%, #fb7185 64%, transparent 70%); }
 .arena .un.morto { opacity: 0; pointer-events: none; } .arena .un.entrando { animation: tb-entra var(--tempo-entrada-un, .7s) ease-out; }
@@ -332,6 +345,29 @@ const CSS = `
   .arena .tb-tut-dom .cw-tut-balao { padding: 4px 7px; font-size: 10px; }
 }`;
 let cssOk = false;
+// Use apenas o evento confirmado do motor, não a carta clicada nem o alvo.
+const pulsosConjurador = new WeakMap();
+function marcarConjurador(evento, resolverNo, rapido = false) {
+  if (evento?.tipo !== 'atacar' || !evento.hab || !Number.isInteger(evento.idx) || evento.idx < 0) return;
+  const el = resolverNo(evento.ator);
+  if (!el?.isConnected) return;
+  const anterior = pulsosConjurador.get(el);
+  if (anterior != null) {
+    clearTimeout(anterior);
+    el.classList.remove('cw-caster-pulse');
+    el.getBoundingClientRect(); // reinicia só quando a mesma unidade conjura duas vezes seguidas
+  }
+  const ms = rapido ? 380 : 480;
+  el.style.setProperty('--cw-caster-ms', ms + 'ms');
+  el.classList.add('cw-caster-pulse');
+  const timer = setTimeout(() => {
+    if (pulsosConjurador.get(el) !== timer) return;
+    el.classList.remove('cw-caster-pulse');
+    el.style.removeProperty('--cw-caster-ms');
+    pulsosConjurador.delete(el);
+  }, ms);
+  pulsosConjurador.set(el, timer);
+}
 const injetar = () => { if (cssOk) return; cssOk = true; const s = document.createElement('style'); s.textContent = CSS + CSS_AURA + CSS_ALERTA_BRILHANTE; document.head.append(s); };
 export const ARTE_ANIMACOES_V2 = {
   // Artes de formas confirmadas que ainda não constam no catálogo geral.
@@ -730,11 +766,8 @@ export function criarArena(host, { artes = {}, miniCap1 = false } = {}) {
     el.innerHTML = `<span class="un-sombra"></span><span class="un-fig">${picture}</span><span class="un-hud">${seloBoss}<b class="un-nome" title="${esc(u.especie)}">${esc(u.especie)}</b><span class="un-lin"><b class="un-nv">${u.nivel}</b><span class="un-pv"><span class="un-hp"><i style="width:100%"></i></span><span class="un-escudo" role="img" hidden><i></i></span></span>${u.brilhante ? '<span class="un-shiny" role="img" aria-label="Brilhante" title="Brilhante">★</span>' : ''}</span><span class="un-elemento" style="--cor-elemento:${COR_ELEMENTO[elemento]}">${esc(nomeTipos)}</span><span class="un-efs"></span></span>`;
     const imagem = el.querySelector('.un-fig img');
     imagem.addEventListener('load', () => recortar(imagem));
-    // pose de ataque da forma em uso (voltada para a direita; inimigos espelhados), pronta para o momento do golpe
+    // Não trocar o idle por poses PNG: os vídeos de ação seguem no VFX.
     const clipCap1 = idleCap1R2({ especie: u.especie, forma: sprite.forma, lado: u.lado, miniCap1: miniCap1 && b.campanhaMini === true, brilhante: u.brilhante });
-    const manterRepouso = Boolean(clipCap1) || sprite.idleSementil || (u.especie === 'Tatuveludo' && sprite.forma === 1);
-    const srcAtaque = manterRepouso ? null : arteAtaque(u.especie, u.arte || arteRaiz(u.especie, opArt));
-    if (srcAtaque) { el._pose = criarPose({ fig: el.querySelector('.un-fig'), base: imagem, src: srcAtaque, lado: u.lado, escalaX: sprite.escalaX, zoom: sprite.zoom, bbox: () => bboxCache.get(imagem.currentSrc || imagem.src), especie: u.especie }); imagem.addEventListener('load', () => el._pose.preparar(), { once: true }); }
     // forma da evolução em uso (1/2/3): pelo save ou pela arte (…/0N.png) — cada forma toca o próprio loop
     const semIdleBrasinha = u.especie === 'Brasinha' && sprite.forma === 1 &&
       globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -747,8 +780,7 @@ export function criarArena(host, { artes = {}, miniCap1 = false } = {}) {
       el._anim = legado;
       if (clipCap1) {
         const idle = criarIdleCap1R2({ fig, base: imagem, clip: clipCap1, validarAlfa: temFundoTransparente });
-        el._anim = combinarIdleCap1({ idle, legado, pose: el._pose });
-        if (el._anim.pose) el._pose = el._anim.pose;
+        el._anim = combinarIdleCap1({ idle, legado });
         el.dataset.idleCap1R2 = '1';
       }
       if (entrando && !entradaOnda) el._anim.definirAcao('andar');
@@ -895,6 +927,7 @@ export function criarArena(host, { artes = {}, miniCap1 = false } = {}) {
       aplicarHp: id => { if (animacao === atual) aplicarHp(id); },
     });
     if (ev) {
+      marcarConjurador(ev, id => animacao === atual ? no(id) : null, rapido);
       try { await tocarEvento(ctx, ev); } catch (e) { console.warn('vfx', e); }
     }
     if (animacao !== atual || !campo.isConnected) return;
