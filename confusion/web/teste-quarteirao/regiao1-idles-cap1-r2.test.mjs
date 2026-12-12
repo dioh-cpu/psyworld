@@ -71,7 +71,7 @@ test('a marcha é legada e a pose pode ocultar o idle e retornar sem encadear',(
   assert.deepEqual(calls,['retira novo','legado:andar','retira legado','novo:idle','retira novo','pose:true','pose:false','retira legado','novo:idle','retira novo','retira legado']);
 });
 
-test('8 idles F1 só na Arena de Teste; origens da Mini não cruzam',()=>{
+test('8 idles F1 na Arena de Teste e Mini C1 com a mesma mídia exata',()=>{
  const locArena = new URL('https://dioh-cpu.github.io/psyworld/confusion/web/teste-quarteirao/arena-teste.html?onirico=Salinho');
  assert.equal(idleCap1R2({...req,especie:'Cindrinha'},{loc:locArena}),null);
  assert.equal(temIdleArenaF1('Carvalhópio',3),false);
@@ -83,7 +83,16 @@ test('8 idles F1 só na Arena de Teste; origens da Mini não cruzam',()=>{
   assert.equal(clipe.url,`https://confusion-waves-salinho-lab.pages.dev/arena/${id}-f1-idle.webm`);
   assert.equal(clipe.espelhar,false);
   assert.deepEqual(idleCap1R2({...r,lado:'i'},{loc:locArena}),{...clipe,espelhar:true});
-  assert.equal(idleCap1R2(r,{loc}),null);
+  assert.deepEqual(idleCap1R2(r,{loc}),clipe);
+  assert.deepEqual(idleCap1R2({...r,lado:'i'},{loc}),{...clipe,espelhar:true});
+  assert.equal(idleCap1R2({...r,forma:2},{loc}),null);
+  assert.equal(idleCap1R2({...r,miniCap1:false},{loc}),null);
+  assert.equal(idleCap1R2({...r,brilhante:true},{loc}),null);
+  assert.equal(idleCap1R2(r,{loc,reduzirMovimento:true}),null);
+  assert.equal(idleCap1R2(r,{loc:new URL('https://example.com'+loc.pathname)}),null);
+  assert.equal(idleCap1R2(r,{loc,clipes:{[especie]:{direita:url}}}),null);
+  const clipeTrocado = clipe.url.replace(id, id === 'salinho' ? 'tatuveludo' : 'salinho');
+  assert.equal(idleCap1R2(r,{loc,clipes:{[especie]:{direita:clipeTrocado}}}),null);
   assert.equal(idleCap1R2(r,{loc:locArena,clipes:{[especie]:{direita:url}}}),null);
   assert.equal(idleCap1R2({...r,forma:2},{loc:locArena}),null);
   assert.equal(idleCap1R2({...r,forma:3},{loc:locArena}),null);
