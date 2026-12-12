@@ -33,7 +33,7 @@ import {
   sincronizarDesbloqueiosPerfil,
   perfilDomadorDe,
 } from './regiao1-perfil-regras.js';
-import { aplicarFundoTelaSobDemanda } from './regiao1-perf-mobile.js';
+import { aplicarFundoTelaSobDemanda } from './regiao1-perf-mobile.js?v=auditoria-20261206';
 import { sincronizarSaldosENiveisHud } from './regiao1-recursos-hud.js';
 import { criarTelaIdleTempoReal } from './regiao1-idle-tempo-real-tela.mjs';
 import { PASSO_MS, COOLDOWNS } from './regiao1-tempo-real-ia.mjs';

@@ -36,7 +36,7 @@ import { arteDoIndividuo } from './regiao1-halloween-dados.js';
 import { ARTE_DA_ESPECIE } from '../species.js';
 import { mostrarResultadoBatalha, fecharResultadoBatalha } from './regiao1-resultado-ui.js';
 import { marcarAlvoTutorial, renderBalaoTutorialModo, tratarCliqueTutorialModo } from './regiao1-tutoriais-modos.js';
-import { aplicarFundoTelaSobDemanda } from './regiao1-perf-mobile.js';
+import { aplicarFundoTelaSobDemanda } from './regiao1-perf-mobile.js?v=auditoria-20261206';
 import { etapaTutorialInterativo, definirVitoriaTutorial11 } from './regiao1-tutorial-interativo.js';
 
 import { renderPreviaFase, CSS_PREVIA_FASE, enquadrarRetratoPrevia } from './regiao1-campanha-mini-previa.js';
