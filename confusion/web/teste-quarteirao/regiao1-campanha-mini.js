@@ -1078,7 +1078,7 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
     mostrarResultado(fase, { ...r, venceu: true }, false, undefined, xpParticipantes);
   }
 
-  function mostrarResultado(fase, res, minimizada = false, estatisticas, xpParticipantes) {
+  function mostrarResultado(fase, res, minimizada = false, estatisticas, xpParticipantes, estatisticasInimigos) {
     const proxId = proximaFaseAposVitoriaMini(fase);
     const stCap = statusCapitulo(getSave(), fase.capitulo);
     const proxDesbl = Boolean(proxId && stCap?.fasesStatus?.some((f) => f.id === proxId && f.desbloqueada));
@@ -1117,6 +1117,7 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
       xpPorOnirico: res.premios?.xpFormacao || 0,
       premios: premiosVisiveisCampanhaMini(res.premios),
       estatisticas,
+      estatisticasInimigos,
       xpParticipantes,
       lerBauMini: res.venceu && !fase.escondida ? () => lerBauVitoria(fase) : null,
       onBauMini: (aoFechar) => {
@@ -1260,6 +1261,7 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
             subtitulo: `${ondasEndlessVencidas} onda(s) vencida(s) nesta tentativa · próxima entrada: onda ${inicio}`,
             save, premios: premiosVisiveisCampanhaMini(premiosEndless), xpParticipantes: xpEndless,
             estatisticas: resumo?.estatisticas,
+            estatisticasInimigos: resumo?.estatisticasInimigos,
             rotuloVoltar: '🗺️ Mapa',
             onVoltar: () => {
               renderMapa();
@@ -1304,7 +1306,7 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
           const arte = entrada?.arte || ARTE_DA_ESPECIE[stat.nome] || (stat.nome ? `assets/monsters/${stat.nome.toLowerCase()}/sprite-front.png` : '');
           return { ...stat, arte: arte ? `../../../${arte}` : '' };
         });
-        mostrarResultado(fase, res, _eraMin, estatisticas, xpParticipantes);
+        mostrarResultado(fase, res, _eraMin, estatisticas, xpParticipantes, resumo?.estatisticasInimigos);
       },
     });
     sincronizarCamadaArena();
