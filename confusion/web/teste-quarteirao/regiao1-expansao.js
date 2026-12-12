@@ -56,7 +56,7 @@ import { abrirForjaReforco, htmlIconeSlotReliquia, limparFiltrosBolsaReliquias, 
 import { resumoDomadorAtivoHtml, renderizarPainelDomadores, tratarCliqueDomadores } from './regiao1-domadores-ui.js';
 import { renderBalaoTutorialModo, renderGuiaJogadorNovo, tratarCliqueTutorialModo, marcarAlvoTutorial, setaTutorial } from './regiao1-tutoriais-modos.js';
 import { avancarTutorialInterativo, etapaTutorialInterativo, renderTutorialInterativo, instrucaoTutorialInterativo } from './regiao1-tutorial-interativo.js';
-import { aplicarFundoTelaSobDemanda } from './regiao1-perf-mobile.js';
+import { aplicarFundoTelaSobDemanda } from './regiao1-perf-mobile.js?v=auditoria-20261206';
 import { aplicarCamadasTela } from './regiao1-skins-v2.js';
 import { arteSementilF1 } from './regiao1-sementil-arte.js';
 import { enquadrarMediaRefugio } from './regiao1-refugio-enquadramento.js';
