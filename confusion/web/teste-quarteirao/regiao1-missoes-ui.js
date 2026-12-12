@@ -502,7 +502,7 @@ export function tratarCliqueMissoes(d, contexto) {
           subtitulo: venceu
             ? `${p.titulo} · ${r.premioPronto ? 'Prêmio pronto para resgatar em Missões Secundárias.' : 'Etapa concluída.'}`
             : `${p.titulo} · Esta etapa continua disponível.`,
-          venceu, motivo: resumo?.motivoFim, save, premios: r?.premios, estatisticas: resumo?.estatisticas, xpParticipantes,
+          venceu, motivo: resumo?.motivoFim, save, premios: r?.premios, estatisticas: resumo?.estatisticas, estatisticasInimigos: resumo?.estatisticasInimigos, xpParticipantes,
           ocultarRecompensas: !venceu,
           rotuloVoltar: 'Voltar às Missões Secundárias',
           onVoltar: () => refocarMissaoSecundaria(p.id, st.filtro || 'todas'),

@@ -252,8 +252,23 @@ export function criarBatalha(aliados, inimigos, { ativos = LIMITE_ALIADOS, domad
     .filter((u) => u.brilhanteReal === true && u.especieOvoBrilhante);
   return { aliados: emCampoA, inimigos: emCampoI, ...(campanhaMini ? { campanhaMini: true, ...(atributosDomadorMini?.atk ? { atkDomadorMini: atributosDomadorMini.atk } : {}) } : {}), esperaI: inimigos.slice(vagas, vagas + 2), rodada: 1, maxRodadas: Math.max(1, Math.floor(Number(maxRodadas) || LIMITE_RODADAS_BATALHA)), fila: [], log: [], shiniesReais, fim: null, motivoFim: null, ordem: [...emCampoA, ...emCampoI], turnos: 0, estatisticas, ...(domador ? { domador: prepararDomador(domador, emCampoA) } : {}), onda: endless?.inicio || 1, totalOndas: 1 + ondas.length, ...(endless ? { endless, ondasVencidas: 0 } : {}), ondasRestantes: ondas.map((o) => o.slice(0, vagas)) };
 }
+// Os inimigos ganham o mesmo placar dos aliados só para a tela de resultado.
+// A chave junta onda e id porque ondas novas reaproveitam i0, i1...
+const LIMITE_ESTATISTICAS_INIMIGAS = 40;
+function estatisticaInimiga(b, fonteId) {
+  if (fonteId == null) return null;
+  const u = b.ordem?.find((x) => x.id === fonteId && x.lado === 'i');
+  if (!u) return null;
+  const chave = `${b.onda || 1}:${fonteId}`;
+  b.estatisticasInimigos ||= {};
+  if (b.estatisticasInimigos[chave]) return b.estatisticasInimigos[chave];
+  if (Object.keys(b.estatisticasInimigos).length >= LIMITE_ESTATISTICAS_INIMIGAS) return null;
+  return (b.estatisticasInimigos[chave] = { id: chave, unidade: u.id, nome: u.especie, onda: b.onda || 1, elemento: u.elemento,
+    ...(u.elementoSecundario && u.elementoSecundario !== u.elemento ? { elementoSecundario: u.elementoSecundario } : {}),
+    ...(u.chefe ? { chefe: true } : {}), nivel: u.nivel, dano: 0, cura: 0, escudo: 0, danoHp: 0, hpRecuperado: 0, escudoAbsorvido: 0 });
+}
 function registrarEstatistica(b, fonteId, chave, valor) {
-  const stat = b.estatisticas?.[fonteId];
+  const stat = b.estatisticas?.[fonteId] || estatisticaInimiga(b, fonteId);
   if (!stat) return;
   stat[chave] = Math.max(0, Number(stat[chave]) || 0) + Math.max(0, Math.round(Number(valor) || 0));
 }
@@ -590,6 +605,10 @@ export function resumoBatalha(b) {
       ...(u.elementoSecundario && u.elementoSecundario !== u.elemento ? { elementoSecundario: u.elementoSecundario } : {}),
       brilhante: u.brilhante === true, derrotadoNoFim: u.hp <= 0,
     })),
+    estatisticasInimigos: Object.values(b.estatisticasInimigos || {}).map((s) => {
+      const u = s.onda === (b.onda || 1) ? b.ordem?.find((x) => x.id === s.unidade && x.lado === 'i') : null;
+      return { ...s, derrotadoNoFim: u ? u.hp <= 0 : true };
+    }),
     shiniesDerrotados: (b.shiniesReais || []).filter((u) => u.hp <= 0)
       .map((u) => ({ id: u.id, especie: u.especieOvoBrilhante })),
     supremasUsadas: b.supremas?.a || 0, supremasInimigas: b.supremas?.i || 0,

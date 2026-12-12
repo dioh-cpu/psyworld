@@ -20,6 +20,18 @@ TAMANHOS = ((568, 320, True), (740, 360, True), (914, 411, True), (1280, 800, Fa
 TELA_CHEIA = '#btn-tela-cheia-global'
 
 
+# Resultado de batalha com números fixos, para medir o layout sem depender da sorte da luta.
+RESULTADO_JS = """async (origem) => {
+  const R = await import('./regiao1-resultado-ui.js');
+  const s = regiao1.save();
+  const est = [254, 180, 96, 40].map((d, i) => ({ id: 'a' + i, nome: 'Brasinha', classe: 'guerreiro', elemento: 'fogo', dano: d, danoHp: d, hpRecuperado: 0, escudoAbsorvido: 0 }));
+  const ini = [55, 112, 11, 382, 137, 55, 20].map((d, i) => ({ id: '1:i' + i, nome: 'Sementil', elemento: 'planta', danoHp: d, chefe: i === 3, derrotadoNoFim: i !== 4 }));
+  R.mostrarResultadoBatalha({ origem, titulo: 'Vitória', subtitulo: 'Fase 1-1', venceu: true, estrelas: 2, save: s, xpPorOnirico: 78,
+    premios: { xpFormacao: 78, xpDomador: 8, ouro: 1000 }, estatisticas: est, estatisticasInimigos: ini,
+    podeProxima: true, podeRepetir: true, onEquipeMini: () => {}, rotuloVoltar: 'Mapa' });
+}"""
+
+
 def dentro(page, locator, nome):
     """Falha se o elemento sair da tela (corte)."""
     vw, vh = page.viewport_size['width'], page.viewport_size['height']
@@ -129,11 +141,15 @@ def verificar(browser, base, w, h, compacto):
     assert no_ponto, 'algo cobre o Comprar tickets'
 
     # Mochila, Passe e Codex abrem por cima do Refúgio, sem o botão de tela cheia.
-    for modo, modal in (('mochila', '#modal-mochila'), ('passe', '#modal-temporada'), ('codex', '#modal-codex')):
+    for modo, modal in (('mochila', '#modal-mochila'), ('passe', '#modal-temporada'), ('codex', '#modal-codex'), ('eventos', '#modal-hw')):
         page.evaluate("regiaoExp.abrir('descanso')")
         page.locator(f'[data-desc-ir="{modo}"]:visible').first.click()
         page.locator(f'{modal}.aberto').wait_for()
         expect(page.locator(TELA_CHEIA)).to_be_hidden()
+        if modo == 'eventos':
+            bf = dentro(page, page.locator('#modal-hw .modal-head .btn-fechar'), 'fechar do Halloween')
+            bt = page.locator('#modal-hw .modal-head h3').bounding_box()
+            assert bf['y'] < bt['y'] + bt['height'], 'o fechar do Halloween caiu para baixo do título'
         page.evaluate(f"document.querySelector('{modal}').classList.remove('aberto')")
 
     # Calabouços: filtros de elemento numa linha, primeiro local à vista.
@@ -178,10 +194,49 @@ def verificar(browser, base, w, h, compacto):
     page.locator('#modal-exp.aberto .exp-card.modo-refugio').wait_for()
     expect(page.locator(TELA_CHEIA)).to_be_visible()
 
+    # Pós-batalha: dano dos inimigos nos dois layouts; no celular, os 4 Oníricos cabem sem rolar e a tela cheia some.
+    for origem in ('campanha-mini', 'torre'):
+        page.evaluate(RESULTADO_JS, origem)
+        page.locator('#res-batalha-overlay [data-rb-inimigos] [data-rb-inimigo]').first.wait_for()
+        assert page.locator('#res-batalha-overlay [data-rb-inimigo]').count() == 6, 'mostra os 6 inimigos que mais bateram'
+        expect(page.locator(TELA_CHEIA)).to_be_hidden()
+        if compacto:
+            for i in range(page.locator('#res-batalha-overlay .rb-rodape .rb-btn:visible').count()):
+                dentro(page, page.locator('#res-batalha-overlay .rb-rodape .rb-btn:visible').nth(i), f'{origem}: botão do resultado')
+            caixas = page.evaluate("""() => { const o = document.getElementById('res-batalha-overlay');
+              const corpo = o.querySelector('[data-rb-scroll]').getBoundingClientRect();
+              return { fundo: corpo.bottom, membros: [...o.querySelectorAll('.rb-mini-membro')].map(e => e.getBoundingClientRect().bottom),
+                       sec: o.querySelector('.rb-corpo > .rb-sec, .rb-mini-corpo .rb-sec').getBoundingClientRect().top }; }""")
+            if origem == 'campanha-mini':
+                assert len(caixas['membros']) == 4 and max(caixas['membros']) <= caixas['fundo'] + 1, \
+                    f'os 4 Oníricos do resultado não cabem sem rolar ({max(caixas["membros"]):.0f} > {caixas["fundo"]:.0f})'
+            else:
+                assert caixas['sec'] + 60 <= caixas['fundo'], f'o resultado começa abaixo da dobra ({caixas["sec"]:.0f})'
+        page.evaluate("document.getElementById('res-batalha-overlay').remove()")
+
+    # Batalha da Campanha Mini: a fileira da frente não cobre quem está atrás e ninguém some atrás da barra de baixo.
+    page.evaluate("regiaoExp.abrir('descanso')")
+    page.locator('[data-desc-ir="campanhaMini"]').first.click()
+    page.locator('#modal-campanha-mini [data-cm-lutar]').click()
+    page.locator('#tela-batalha .tb-campo > .un.a').nth(3).wait_for()
+    tut = page.locator('#tela-batalha .tb-tut-dom button')
+    if tut.count():
+        tut.first.click()
+    page.wait_for_timeout(400)
+    if compacto:
+        caixas = page.evaluate("""() => { const r = s => [...document.querySelectorAll(s)].map(e => e.getBoundingClientRect().toJSON());
+          return { tras: r('#tela-batalha .tb-campo > .un.a:not(.frente) .un-fig'), frente: r('#tela-batalha .tb-campo > .un.a.frente .un-hud'),
+                   corpos: r('#tela-batalha .tb-campo > .un.a'), base: document.querySelector('#tela-batalha .tb-base').getBoundingClientRect().top }; }""")
+        fundo_tras = max(c['bottom'] for c in caixas['tras'])
+        topo_frente = min(c['top'] for c in caixas['frente'])
+        assert topo_frente >= fundo_tras - 4, f'a fileira da frente cobre a de trás ({topo_frente:.0f} < {fundo_tras:.0f})'
+        for c in caixas['corpos']:
+            assert c['bottom'] <= caixas['base'] + 2, f'Onírico atrás da barra de baixo ({c["bottom"]:.0f} > {caixas["base"]:.0f})'
+
     assert not erros, erros
     if pasta := os.getenv('QA_MENUS_CAPTURA_DIR'):
         page.screenshot(path=f'{pasta}/refugio-{w}x{h}.png')
-    print(f'{w}x{h}: abas da Equipe, 4 vagas, filtros, Calabouços, Campanha Mini e tela cheia só no Refúgio', flush=True)
+    print(f'{w}x{h}: abas da Equipe, 4 vagas, filtros, Calabouços, Halloween, Campanha Mini, pós-batalha, batalha e tela cheia só no Refúgio', flush=True)
     page.close()
 
 

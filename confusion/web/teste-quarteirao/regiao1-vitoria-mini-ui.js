@@ -41,6 +41,20 @@ export const CSS_VITORIA_MINI = `
 .rb-mini-metrica b { font-size:clamp(12px,1.6vw,19px); font-variant-numeric:tabular-nums; }
 .rb-mini-metrica i { height:3px; background:#0d1723; border-radius:999px; }
 .rb-mini-metrica i::before { display:block; content:""; height:100%; width:var(--rb-progresso); background:currentColor; border-radius:inherit; }
+.rb-inimigos .rb-sec-tit small { margin-left:6px; color:#d6dbe4; font-weight:600; text-transform:none; letter-spacing:0; }
+.rb-ini-lista { list-style:none; margin:0; padding:0; display:grid; gap:4px; }
+.rb-ini-membro { display:grid; grid-template-columns:minmax(0,1.3fr) minmax(40px,1fr) auto; align-items:center; gap:8px;
+  padding:3px 6px; border-radius:8px; background:#3a222baa; border:1px solid #f8717133; text-align:left; }
+.rb-ini-membro.caido { opacity:.72; }
+.rb-ini-nome { min-width:0; display:flex; align-items:center; gap:6px; color:#ffe8e8; font-size:12px; }
+.rb-ini-nome > span { min-width:0; display:grid; }
+.rb-ini-nome b { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.rb-ini-nome small { font-size:10px; line-height:1.1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.rb-ini-nome img { width:30px; height:30px; object-fit:contain; flex:none; }
+.rb-ini-chefe { color:#fca5a5; font-weight:800; text-transform:uppercase; letter-spacing:.05em; }
+.rb-ini-barra { height:6px; border-radius:999px; background:#170b10; overflow:hidden; }
+.rb-ini-barra i { display:block; height:100%; border-radius:inherit; background:linear-gradient(90deg,#ef4444,#fb923c); }
+.rb-ini-valor { min-width:38px; text-align:right; color:#fecaca; font-size:12px; font-variant-numeric:tabular-nums; }
 .rb-mini-aviso { display:block; margin:6px 0 0; color:#d8dae3; font-size:11px; line-height:1.35; }
 .rb-mini-col .rb-top-rewards { width:100%; margin:0; gap:5px; }
 .rb-mini-col .rb-top-reward { min-height:0; justify-content:flex-start; padding:4px 6px; }
@@ -129,6 +143,36 @@ export function renderParticipantesMini({ estatisticas, rapida, venceu, esc }) {
       ${metrica(s, 'danoHp', 'Dano (HP)')}${metrica(s, 'hpRecuperado', 'Cura efetiva', 'cura')}${metrica(s, 'escudoAbsorvido', 'Escudo')}
     </li>`;
   }).join('')}</ul>${dica}</section>`;
+}
+
+// Placar dos inimigos: quanto HP cada um tirou do seu time. Mostra os que
+// mais bateram primeiro e resume o resto numa linha.
+const LIMITE_INIMIGOS_VISIVEIS = 6;
+export function renderInimigosBatalha({ estatisticas, esc, arteDe = () => '' }) {
+  if (!Array.isArray(estatisticas) || !estatisticas.length) return '';
+  const danoDe = (s) => registrado(s.danoHp) ? s.danoHp : 0;
+  const ordenados = estatisticas.map((s, posicao) => ({ s, posicao }))
+    .sort((a, b) => danoDe(b.s) - danoDe(a.s) || a.posicao - b.posicao).map(({ s }) => s);
+  const visiveis = ordenados.slice(0, LIMITE_INIMIGOS_VISIVEIS);
+  const resto = ordenados.slice(LIMITE_INIMIGOS_VISIVEIS);
+  const max = Math.max(1, ...ordenados.map(danoDe));
+  const total = ordenados.reduce((soma, s) => soma + danoDe(s), 0);
+  const linha = (s) => {
+    const tipos = apresentacoesElementos(s.elemento, s.elementoSecundario);
+    const arte = arteDe(s);
+    const pct = Math.round(100 * danoDe(s) / max);
+    return `<li class="rb-ini-membro${s.derrotadoNoFim ? ' caido' : ''}" data-rb-inimigo="${esc(s.id)}">
+      <span class="rb-ini-nome">${arte ? `<img src="${esc(arte)}" alt="" onerror="this.remove()">` : ''}<span><b>${esc(s.nome)}</b>${s.chefe || tipos[0] ? `<small>${s.chefe ? '<span class="rb-ini-chefe">Chefe</span>' : ''}${s.chefe && tipos[0] ? ' · ' : ''}${tipos[0] ? `<span style="color:${esc(tipos[0].cor)}">${esc(tipos.map((t) => t.nome).join(' / '))}</span>` : ''}</small>` : ''}</span></span>
+      <span class="rb-ini-barra" aria-hidden="true"><i style="width:${pct}%"></i></span>
+      <b class="rb-ini-valor" data-rb-dano-inimigo>${num.format(danoDe(s))}</b>
+    </li>`;
+  };
+  const somaResto = resto.reduce((soma, s) => soma + danoDe(s), 0);
+  return `<section class="rb-sec rb-inimigos" aria-label="Dano dos inimigos" data-rb-inimigos>
+    <div class="rb-sec-tit">Dano dos inimigos <small>${num.format(total)} HP no total</small></div>
+    <ul class="rb-ini-lista">${visiveis.map(linha).join('')}</ul>
+    ${resto.length ? `<p class="rb-mini-aviso" data-rb-inimigos-resto>Mais ${resto.length} inimigo(s): ${num.format(somaResto)} HP.</p>` : ''}
+  </section>`;
 }
 
 export function renderBauVitoriaMini(bau) {
