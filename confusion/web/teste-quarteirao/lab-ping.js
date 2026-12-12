@@ -65,6 +65,11 @@
         ' · sessão: ' + sessao + (jogador ? ' · jogador: ' + jogador : '') +
         (teste ? ' (link de teste)' : '') + (eu ? ' — tu' : '');
     }
+    // O mapa isolado não abre conta nem consulta os saves para identificar o acesso.
+    if (params.get('visual') === 'mundo3d') {
+      enviar(montar('Jogo aberto', ''));
+      return;
+    }
     var nickInicial = lerNick();
     enviar(montar('Jogo aberto', nickInicial));
     // Segundo ping: quando a pessoa entra de fato no jogo depois de
