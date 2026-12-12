@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { resolverAnimacaoArena, resolverAnimacaoOnirico, caixaDoClipe } from './regiao1-poses.js';
-import { spriteNoCampo } from './regiao1-batalha-tela.js';
+import { spriteNoCampo, caixaIdlePropria } from './regiao1-batalha-tela.js';
 
 test('arena corrige apenas o arquivo lateral comprovado, por espécie, forma e ação', () => {
   const clips = [
@@ -67,4 +67,22 @@ test('Corujalva tem as três artes viradas para o oponente dos dois lados', () =
       assert.equal(Math.sign(sprite.escalaX), sinal);
     }
   }
+});
+
+test('Florível de banner (formaFase 1 salva) aparece no porte de forma 3; Reinos seguem a formaFase', () => {
+  assert.equal(spriteNoCampo({ especie: 'Florivel', formaFase: 1, lado: 'a' }).forma, 3);
+  assert.equal(spriteNoCampo({ especie: 'Brotavel', formaFase: 1, lado: 'a' }).forma, 2);
+  assert.equal(spriteNoCampo({ especie: 'Sementil', formaFase: 1, lado: 'a' }).forma, 1);
+  assert.equal(spriteNoCampo({ especie: 'Florivel', formaFase: 1, formaVisual: 1, lado: 'i' }).forma, 1);
+});
+
+test('idle enquadrado menor que o andar usa a própria caixa, com os pés na mesma linha', () => {
+  const idle = resolverAnimacaoArena('Florivel', 'idle', 'direita', 3);
+  const andar = resolverAnimacaoArena('Florivel', 'andar', 'direita', 3);
+  const propria = caixaIdlePropria(idle.url);
+  assert.ok(propria && propria.proporcao > 1.2);
+  assert.equal(caixaIdlePropria(andar.url), null);
+  assert.equal(propria.inset.split(' ')[2], caixaDoClipe(andar.url).inset.split(' ')[2]);
+  assert.ok(caixaIdlePropria(resolverAnimacaoArena('Voltabelha', 'idle', 'esquerda', 2).url));
+  assert.equal(caixaIdlePropria(resolverAnimacaoArena('Vaelirion', 'idle', 'direita', 3).url), null);
 });
