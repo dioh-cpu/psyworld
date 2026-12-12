@@ -241,7 +241,11 @@ const CSS = `
 /* Nebulimperatriz (normal e Brilhante): 20% maior na batalha, sem mexer na prévia da Arena de Teste. */
 .arena:not([data-arena-de-teste]) .un[data-especie="Nebulimperatriz"] { --largura-un: calc(var(--largura-vaga) * var(--escala-evolucao, 1) * 1.2); --altura-sprite: calc(var(--altura-base-sprite) * var(--escala-altura-sprite, 1) * var(--escala-evolucao, 1) * 1.2); }
 @media (orientation: landscape) and (min-height: 300px) {
-  #tela-batalha[data-previa-hud-mini-302]:not([data-arena-de-teste]) .tb-campo > .un[data-especie="Nebulimperatriz"] { --largura-un: min(26.4vw, clamp(88px, 21vw, 340px)); --altura-sprite: min(max(calc(15dvh * 1.2), calc(var(--mini-h, 15dvh) * 1.2)), var(--mini-teto, 100dvh)); }
+  #tela-batalha[data-previa-hud-mini-302]:not([data-arena-de-teste]) .tb-campo > .un[data-especie="Nebulimperatriz"] { --largura-un: min(26.4vw, clamp(88px, 21vw, 340px)); --altura-sprite: min(max(calc(15dvh * 1.2), calc(var(--mini-h, 15dvh) * 1.2)), var(--mini-teto, 100dvh)); }  /* Campo 2×2 deitado: a mesma caixa de um F3 e a arte ampliada a partir dos pés,
+     ~10% acima da altura visível dos F3. O HUD fica na faixa do nome, então ela
+     não empurra o nome para baixo do topo nem invade a fileira vizinha. */
+  #tela-batalha[data-previa-hud-mini-302]:not([data-arena-de-teste]) .tb-campo:not([data-formacao-4x4]) > .un[data-especie="Nebulimperatriz"]:not([data-formacao-solo]) { --altura-sprite: min(var(--mini-faixa, 28dvh), var(--mini-teto, 100dvh)); }
+  #tela-batalha[data-previa-hud-mini-302]:not([data-arena-de-teste]) .tb-campo:not([data-formacao-4x4]) > .un[data-especie="Nebulimperatriz"]:not([data-formacao-solo]) .un-fig { scale: var(--escala-nebula-mini, 1.15); transform-origin: 50% 100%; }
 }
 .arena .un.i .un-nome { border-color: #fb91a8; background: #2b1225f5; color: #fff4f7; }
 .arena .un-boss-capitulo { display: block; padding: 1px 7px; border: 1px solid #f8c476; border-radius: 5px; background: #35101aed; color: #ffe2ac; font: 900 clamp(9px, 2.6dvh, 12px)/1.15 system-ui, sans-serif; letter-spacing: .08em; text-align: center; white-space: nowrap; }

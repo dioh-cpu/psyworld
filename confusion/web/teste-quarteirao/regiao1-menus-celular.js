@@ -82,22 +82,27 @@ const CSS = `
     html body #modal-campanha-mini .cm-painel-aprovado .cm-mapa-canvas button { min-height:38px; font-size:12px; }
     html body #modal-campanha-mini .cm-painel-aprovado .cm-previa-fase :is(.cm-previa-meta,h5) { font-size:12px; }
     html body #modal-campanha-mini .cm-painel-ondas button { font-size:12px; padding:3px 7px; }
-    /* Time em grade 2×2 de cartões de uma linha: os 4 cabem sem rolar. */
+    /* Time em grade 2×2 que ocupa a coluna toda: retrato maior, nome inteiro,
+       tipo com a Ficha ao lado e, se houver altura, os atributos. Cabe sem rolar. */
     html body #modal-campanha-mini .cm-painel-direito { gap:5px; }
-    html body #modal-campanha-mini .cm-painel-direito .cm-equipe-pre { flex:1 1 auto; min-height:0; padding:5px; gap:4px; }
-    html body #modal-campanha-mini .cm-painel-direito .cm-equipe-pre ol { grid-template-columns:1fr 1fr; gap:4px; }
+    html body #modal-campanha-mini .cm-painel-direito .cm-equipe-pre { flex:1 1 auto; min-height:0; padding:5px; gap:4px; display:flex; flex-direction:column; }
+    html body #modal-campanha-mini .cm-painel-direito .cm-equipe-pre ol { flex:1 1 auto; min-height:0; grid-template-columns:1fr 1fr; grid-auto-rows:minmax(min-content,1fr); gap:5px; }
     html body #modal-campanha-mini .cm-painel-direito .cm-equipe-pre li {
-      grid-template-columns:26px minmax(0,1fr) auto; grid-template-rows:auto; align-items:center;
-      min-height:0; padding:3px 4px; gap:0 5px;
+      --cm-ret:clamp(30px,11.5dvh,54px);
+      grid-template-columns:var(--cm-ret) minmax(0,1fr) auto; grid-template-rows:auto auto auto auto;
+      align-items:center; align-content:center; min-height:0; padding:3px 6px; gap:1px 6px;
     }
-    html body #modal-campanha-mini .cm-painel-direito .cm-equipe-pre li > :first-child { width:26px; height:26px; grid-row:1; }
-    html body #modal-campanha-mini .cm-painel-direito .cm-eq-texto { grid-row:1; display:flex; flex-wrap:wrap; align-items:baseline; gap:0 4px; }
-    html body #modal-campanha-mini .cm-painel-direito .cm-eq-texto b { font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%; }
-    html body #modal-campanha-mini .cm-painel-direito .cm-eq-texto small[data-cw-nivel-uid] { display:inline; font-size:11px; margin:0; }
-    html body #modal-campanha-mini .cm-painel-direito :is(.cm-eq-tipo,.cm-eq-stats) { display:none; }
-    html body #modal-campanha-mini .cm-painel-direito .cm-eq-ficha {
-      grid-column:3; grid-row:1; min-height:26px; padding:0 6px; font-size:11px;
-    }
+    html body #modal-campanha-mini .cm-painel-direito .cm-equipe-pre li > :first-child { width:var(--cm-ret); height:var(--cm-ret); grid-column:1; grid-row:1 / 4; }
+    html body #modal-campanha-mini .cm-painel-direito .cm-eq-texto { display:contents; }
+    html body #modal-campanha-mini .cm-painel-direito .cm-eq-texto b { grid-column:2 / -1; grid-row:1; font-size:clamp(13px,4.1dvh,18px); line-height:1.05; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0; }
+    html body #modal-campanha-mini .cm-painel-direito .cm-eq-texto small[data-cw-nivel-uid] { display:block; grid-column:2; grid-row:2; font-size:clamp(11px,2.9dvh,13px); line-height:1.15; margin:0; }
+    html body #modal-campanha-mini .cm-painel-direito .cm-eq-tipo { display:block; grid-column:2; grid-row:3; font-size:clamp(10px,2.7dvh,12px); line-height:1.15; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0; }
+    html body #modal-campanha-mini .cm-painel-direito .cm-eq-ficha { grid-column:3; grid-row:2 / 4; align-self:center; min-height:26px; padding:0 8px; font-size:12px; }
+    html body #modal-campanha-mini .cm-painel-direito .cm-eq-stats { display:grid; grid-column:1 / -1; grid-row:4; grid-template-columns:repeat(2,minmax(0,1fr)); gap:0 10px; margin:1px 0 0; }
+    html body #modal-campanha-mini .cm-painel-direito .cm-eq-stats div { display:flex; justify-content:space-between; align-items:baseline; gap:3px; min-width:0; padding:0; border:0; background:none; line-height:1.1; }
+    html body #modal-campanha-mini .cm-painel-direito .cm-eq-stats dt { font-size:clamp(9px,2.4dvh,11px); opacity:.8; }
+    html body #modal-campanha-mini .cm-painel-direito .cm-eq-stats dd { margin:0; font-size:clamp(10px,2.8dvh,13px); font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    @media (max-height:380px) { html body #modal-campanha-mini .cm-painel-direito .cm-eq-stats { display:none; } }
     /* Objetivo: sem rótulo, botões numa linha; Lutar fica sempre à vista. */
     html body #modal-campanha-mini .cm-painel-objetivo { flex:none; padding:4px; }
     html body #modal-campanha-mini .cm-painel-objetivo > div:first-child:not(.cm-acoes) { display:none; }
@@ -112,9 +117,14 @@ const CSS = `
     /* Coluna do time estreita (celular pequeno): um Onírico por linha. */
     @media (max-width:700px) {
       html body .rb-xp-membros { grid-template-columns:minmax(0,1fr); }
-      html body #modal-campanha-mini .cm-painel-direito .cm-equipe-pre ol { grid-template-columns:1fr; gap:3px; }
-      html body #modal-campanha-mini .cm-painel-direito .cm-equipe-pre li { padding:2px 4px; }
-      html body #modal-campanha-mini .cm-painel-direito .cm-eq-ficha { min-height:24px; }
+      /* Coluna estreita: um por linha, numa linha só, como antes (rola se faltar altura). */
+      html body #modal-campanha-mini .cm-painel-direito .cm-equipe-pre { overflow:auto; }
+      html body #modal-campanha-mini .cm-painel-direito .cm-equipe-pre ol { flex:none; grid-template-columns:1fr; grid-auto-rows:auto; gap:3px; }
+      html body #modal-campanha-mini .cm-painel-direito .cm-equipe-pre li { grid-template-columns:26px minmax(0,1fr) auto; grid-template-rows:auto; padding:2px 4px; gap:0 5px; }
+      html body #modal-campanha-mini .cm-painel-direito .cm-equipe-pre li > :first-child { width:26px; height:26px; grid-row:1; }
+      html body #modal-campanha-mini .cm-painel-direito .cm-eq-texto b { font-size:13px; }
+      html body #modal-campanha-mini .cm-painel-direito :is(.cm-eq-tipo,.cm-eq-stats) { display:none; }
+      html body #modal-campanha-mini .cm-painel-direito .cm-eq-ficha { grid-column:3; grid-row:1; min-height:24px; padding:0 6px; font-size:11px; }
       html body #modal-campanha-mini .cm-painel-objetivo .cm-acoes .cm-btn { font-size:11px; padding:2px 4px; }
     }
 

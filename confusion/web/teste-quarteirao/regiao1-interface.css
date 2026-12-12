@@ -1173,7 +1173,8 @@ body.cw-mini-arena-aberta #tela-batalha:not([data-previa-hud-mini-302]) .un.a[da
    pés ficam na linha da vaga e o nome da frente não cobre quem está atrás. */
 @media (orientation:landscape) and (min-height:300px) {
   #tela-batalha[data-previa-hud-mini-302] .tb-campo:not([data-formacao-4x4]) {
-    --mini-rotulo:43px;
+    /* Telas altas (PC) usam letras maiores no HUD (~55px): a faixa do nome cresce junto. */
+    --mini-rotulo:clamp(43px,8.1dvh,60px);
     --mini-faixa:max(28px,min(28dvh,calc((100dvh - var(--mini-hud-superior,56px) - max(var(--mini-hud-inferior,72px),72px) - env(safe-area-inset-bottom,0px) - 2 * var(--mini-rotulo) - 10px) / 2)));
     --mini-recuo:calc(var(--mini-hud-superior,56px) + var(--mini-rotulo) + var(--mini-faixa));
     --mini-frente:calc(var(--mini-recuo) + 6px + var(--mini-rotulo) + var(--mini-faixa));
@@ -1185,6 +1186,15 @@ body.cw-mini-arena-aberta #tela-batalha:not([data-previa-hud-mini-302]) .un.a[da
   }
   #tela-batalha[data-previa-hud-mini-302] .tb-campo:not([data-formacao-4x4]) > .un[data-forma-fase="2"] {--mini-fator-forma:.85;}
   #tela-batalha[data-previa-hud-mini-302] .tb-campo:not([data-formacao-4x4]) > .un[data-forma-fase="3"] {--mini-fator-forma:1;}
+  /* Efeitos (⚔3 🔥3) na mesma linha do elemento: o rótulo não cresce para cima
+     durante a luta e o nome de quem está atrás não entra embaixo do topo. */
+  #tela-batalha[data-previa-hud-mini-302] .tb-campo:not([data-formacao-4x4]) > .un:not([data-formacao-solo]) .un-hud {
+    display:grid;grid-template-columns:auto auto;justify-content:center;justify-items:center;align-items:center;column-gap:3px;
+  }
+  #tela-batalha[data-previa-hud-mini-302] .tb-campo:not([data-formacao-4x4]) > .un:not([data-formacao-solo]) .un-hud > :not(.un-elemento):not(.un-efs),
+  #tela-batalha[data-previa-hud-mini-302] .tb-campo:not([data-formacao-4x4]) > .un:not([data-formacao-solo]) .un-hud:has(> .un-efs:empty) > .un-elemento {grid-column:1 / -1}
+  /* Selo de chefe acrescenta uma linha: as duas fileiras reservam esse espaço. */
+  #tela-batalha[data-previa-hud-mini-302] .tb-campo:not([data-formacao-4x4]):has(> .un .un-boss-capitulo) {--mini-rotulo:clamp(58px,10.6dvh,76px);}
 }
 
 /* Equipe > Domadores Auxiliares: mantém a arte do salão e libera espaço para os cards. */
