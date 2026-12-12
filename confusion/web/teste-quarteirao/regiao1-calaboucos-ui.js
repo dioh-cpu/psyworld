@@ -37,7 +37,7 @@ const ARTE_VITRINE = '../../../assets/confusion/interface/calaboucos/vitrine/';
 const arteLocal = (id) => `${ARTE_VITRINE}${esc(id)}.webp`;
 const ARENA_FALLBACK = 'assets/confusion/interface/estrategia/reinos/01/arena-chefe.webp';
 const ELEMENTOS = [...new Set(CALABOUCOS_CATALOGO.flatMap((c) => c.elementos))];
-const icoEl = (el) => `../../../assets/confusion/interface/feedback-rodada/elementos-glamour/individuais/${el === 'sombra' ? 'trevas' : el}.png`;
+const icoEl = (el) => `../../../assets/confusion/interface/feedback-rodada/elementos-glamour/leves/${el === 'sombra' ? 'trevas' : el}.webp`;
 const nomeEl = (el) => NOME_ELEMENTO[el] || el;
 const nomeConjunto = (id) => CONJUNTOS_RELIQUIAS[id]?.nome || id;
 const fmtPct = new Intl.NumberFormat('pt-BR', { style: 'percent', maximumFractionDigits: 1 });
