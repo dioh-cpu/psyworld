@@ -8,10 +8,10 @@ import { membrosFormacao, invocacoesGratisDe, expDe } from './regiao1-exp-regras
 import { PARTES_RELIQUIA, fontesDeReliquia, ONDE_CONSEGUIR_RELIQUIAS } from './regiao1-reliquias-regras.js';
 import { ONDE_CONSEGUIR_ESSENCIAS, ONDE_CONSEGUIR_FRAGMENTOS } from './regiao1-regras-sonho.js';
 import { NOME_ELEMENTO } from '../core.js';
-import { ELEMENTO_DA_ESPECIE, ESPECIES } from '../species.js';
+import { ARTE_DA_ESPECIE, ELEMENTO_DA_ESPECIE, ESPECIES } from '../species.js';
 import { apresentacoesElementos } from './regiao1-icone-elemento.js';
 import { setaTutorial } from './regiao1-tutoriais-modos.js';
-import { CSS_VITORIA_MINI, renderBauVitoriaMini, renderParticipantesMini } from './regiao1-vitoria-mini-ui.js';
+import { CSS_VITORIA_MINI, renderBauVitoriaMini, renderInimigosBatalha, renderParticipantesMini } from './regiao1-vitoria-mini-ui.js';
 
 // Modos que usam o layout global de vitória (o da Campanha Mini), cada um com
 // o próprio rótulo no cabeçalho. Os demais seguem no cartão compacto.
@@ -228,7 +228,7 @@ export function mostrarResultadoBatalha(op = {}) {
     }
   }
   const extrasHtml = Array.isArray(premios.extras) ? premios.extras.filter(Boolean).map((txt) => `<span class="rb-chip">${esc(txt)}</span>`).join('') : '';
-  const lootHtml = lootCards.length || extrasHtml ? `${lootCards.join('')}${extrasHtml}` : '<span style="font-size:11.5px;color:#d6dbe4">Sem recompensas extras.</span>';
+  const lootHtml = lootCards.length || extrasHtml ? `${lootCards.join('')}${extrasHtml}` : '<span style="grid-column:1 / -1;font-size:11.5px;color:#d6dbe4">Sem recompensas extras.</span>';
 
   const reliquias = Array.isArray(premios.reliquiasAgrupadas) ? premios.reliquiasAgrupadas
     : Array.isArray(premios.reliquias) ? premios.reliquias : [];
@@ -309,6 +309,13 @@ export function mostrarResultadoBatalha(op = {}) {
       ? `<div class="rb-sec"><div class="rb-sec-tit">📊 Desempenho da Batalha</div><p class="rb-mini-aviso" data-rb-sem-stats>A Batalha Rápida não simula golpes nem curas.</p></div>`
       : '');
 
+  const statsInimigos = op.rapida ? [] : (op.estatisticasInimigos || op.resumo?.estatisticasInimigos || []);
+  const arteInimigo = (s) => {
+    const arte = ARTE_DA_ESPECIE[s.nome] || (s.nome ? `assets/monsters/${String(s.nome).toLowerCase()}/sprite-front.png` : '');
+    return arte ? `../../../${arte}` : '';
+  };
+  const inimigosHtml = renderInimigosBatalha({ estatisticas: statsInimigos, esc, arteDe: arteInimigo });
+
   const mostraRecorde = op.origem === 'campanha-mini' && typeof op.estrelasMaximasFase === 'number'
     && op.estrelasMaximasFase > op.estrelas;
   const estrelasExibidas = mostraRecorde ? op.estrelasMaximasFase : op.estrelas;
@@ -369,6 +376,7 @@ export function mostrarResultadoBatalha(op = {}) {
     <div class="rb-mini-corpo" data-rb-scroll role="region" aria-label="Detalhes e recompensas da batalha" tabindex="-1">
       <div class="rb-mini-col">
         ${renderParticipantesMini({ estatisticas: op.estatisticas, rapida: op.rapida, venceu: op.venceu !== false, esc })}
+        ${inimigosHtml}
         ${condsHtml}
       </div>
       <div class="rb-mini-col">
@@ -390,6 +398,7 @@ export function mostrarResultadoBatalha(op = {}) {
     ${dicasHtml}
     ${xpHtml}
     ${statsHtml}
+    ${inimigosHtml}
     ${op.ocultarRecompensas ? '' : recompensasHtml}
     </div>`}
     <div class="rb-rodape">

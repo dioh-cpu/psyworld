@@ -25,7 +25,7 @@ import { NOME_ELEMENTO } from '../core.js';
 import { REINOS } from '../reinos.js';
 import { LINHAGENS_HW } from './regiao1-halloween-dados.js';
 import { CHEFES_REINOS } from './regiao1-kits-reinos.js';
-import { precarregarVideosBatalha, liberarVideosBatalha } from './regiao1-perf-mobile.js';
+import { precarregarVideosBatalha, liberarVideosBatalha } from './regiao1-perf-mobile.js?v=auditoria-20261206';
 import { renderBalaoTutorialModo, tratarCliqueTutorialModo } from './regiao1-tutoriais-modos.js';
 
 const ARTE_CHEFE_REINO = {

@@ -381,3 +381,37 @@ test('atalho de treino do resultado abre as Caçadas AFK no fluxo atual', async 
     globalThis.window.regiaoIdleTempoReal = antes;
   }
 });
+
+// Pós-batalha mostra também quanto HP cada inimigo tirou do time.
+test('motor registra o dano dos inimigos sem mudar o placar dos aliados', () => {
+  const a = u('a0', 'Brasinha'), i = u('i0', 'Sementil', 'i');
+  const jogo = b([a], [i]);
+  i.atk = 30;
+  agir(jogo, i, { tipo: 'atacar', alvo: a.id });
+  const resumo = resumoBatalha(jogo);
+  assert.deepEqual(resumo.estatisticas.map((s) => s.id), ['a0']);
+  const [ini] = resumo.estatisticasInimigos;
+  assert.equal(ini.id, '1:i0');
+  assert.equal(ini.nome, 'Sementil');
+  assert.ok(ini.danoHp > 0, 'o golpe do inimigo entra no placar');
+  assert.equal(ini.derrotadoNoFim, false);
+});
+
+test('resultado mostra o dano dos inimigos nos dois layouts, maiores primeiro', () => {
+  const estatisticasInimigos = [
+    { id: '1:i0', nome: 'Sementil', elemento: 'planta', danoHp: 40 },
+    { id: '1:i1', nome: 'Brasinha', elemento: 'fogo', danoHp: 120, chefe: true, derrotadoNoFim: true },
+  ];
+  for (const origem of ['campanha-mini', undefined]) {
+    const { innerHTML } = mostrarResultadoBatalha({
+      venceu: true, origem, save: saveComFormacao(), premios: {},
+      estatisticas: [{ id: 'a0', nome: 'Brasinha', dano: 9, danoHp: 9 }], estatisticasInimigos,
+    });
+    assert.match(innerHTML, /data-rb-inimigos/);
+    assert.match(innerHTML, /160 HP no total/);
+    assert.ok(innerHTML.indexOf('data-rb-inimigo="1:i1"') < innerHTML.indexOf('data-rb-inimigo="1:i0"'));
+    assert.match(innerHTML, /rb-ini-chefe/);
+  }
+  const rapida = mostrarResultadoBatalha({ venceu: true, rapida: true, save: saveComFormacao(), premios: {}, estatisticasInimigos });
+  assert.doesNotMatch(rapida.innerHTML, /data-rb-inimigos/);
+});

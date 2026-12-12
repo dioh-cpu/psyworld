@@ -117,7 +117,7 @@ test('resultado repete e refoca o checkpoint atual, preservando partida iniciada
       s: { inicio: partida, ondasVencidas: 10, ciclosConcluidos: 1, premios: {} },
       hunt: { id: 'hunt', nome: 'Terra', capitulo: 1, elemento: 'terra' },
       save: {}, progressoHuntIdle: () => ({ inicio: atual }),
-      estado: 'Encerrada', motivo: 'fuga', xpTotal: 0, xpParticipantes: [], estatisticas: [],
+      estado: 'Encerrada', motivo: 'fuga', xpTotal: 0, xpParticipantes: [], estatisticas: [], estatisticasInimigos: [],
       premiosVisiveisCampanhaMini: () => ({}), modal: {}, abrir() {},
       mostrarResultadoBatalha(op) { op.onRepetir(); op.onVoltar(); },
       iniciarHunt: (id, onda) => acoes.push(['repetir', id, onda]),
