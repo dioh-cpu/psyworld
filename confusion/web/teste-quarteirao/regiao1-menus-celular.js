@@ -110,6 +110,7 @@ const CSS = `
 
     /* Coluna do time estreita (celular pequeno): um Onírico por linha. */
     @media (max-width:700px) {
+      html body .rb-xp-membros { grid-template-columns:minmax(0,1fr); }
       html body #modal-campanha-mini .cm-painel-direito .cm-equipe-pre ol { grid-template-columns:1fr; gap:3px; }
       html body #modal-campanha-mini .cm-painel-direito .cm-equipe-pre li { padding:2px 4px; }
       html body #modal-campanha-mini .cm-painel-direito .cm-eq-ficha { min-height:24px; }
@@ -125,6 +126,22 @@ const CSS = `
     html body .cal-dg .cal-dg-filtros::-webkit-scrollbar { display:none; }
     html body .cal-dg .cal-dg-filtros button { flex:none; min-height:30px; white-space:nowrap; }
     html body .cal-dg .cal-dg-local:is(.btn-sec,.btn-pri) { min-height:64px; }
+
+    /* Batalha: fileiras mais afastadas e HUD mais baixo, para a frente não cobrir quem está atrás. */
+    html body #tela-batalha.arena .tb-campo > .un.frente:not([data-formacao-solo]) { top:min(var(--posicao-y), calc(100% - var(--altura-botao, 44px) - 34px)); }
+    html body #tela-batalha.arena .tb-campo > .un .un-hud { gap:0; margin-bottom:1px; }
+    html body #tela-batalha.arena .tb-campo > .un .un-nome { font-size:10px; line-height:1.1; padding:0 4px; }
+    html body #tela-batalha.arena .tb-campo > .un .un-elemento { font-size:8px; line-height:1.05; padding-inline:4px; }
+    html body #tela-batalha.arena .tb-fila { left:auto; right:8px; transform:none; top:calc(var(--altura-topo-campo) + 2px); }
+
+    /* Halloween: título, recursos, Refúgio e fechar na mesma linha. */
+    html body #modal-hw .modal-head { flex-wrap:nowrap; gap:6px; }
+    html body #modal-hw .modal-head h3 { min-width:0; font-size:15px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    html body #modal-hw .modal-head > :not(h3) { flex:none; }
+
+    /* Resultado da batalha: nome do Onírico numa linha só no XP. */
+    html body .rb-xp-identidade { min-width:0; }
+    html body .rb-xp-identidade b { display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; word-break:normal; overflow-wrap:normal; }
 
     /* Aviso de rolagem discreto, sem cobrir a última linha. */
     [data-cw-scroll-hint][data-cw-scroll-down="true"]::after {
