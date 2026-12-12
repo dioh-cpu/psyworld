@@ -1738,6 +1738,70 @@ async function deslocarAtor(ctx, A, de, para, cor, rastro = true) {
   const tr = rastro ? setInterval(() => fantasma(ctx, A, cor), 55 * ctx.k) : 0;
   try { await anim(A, kf, { duration: 300 * ctx.k, easing: 'cubic-bezier(.45,0,.35,1)' }); } finally { clearInterval(tr); }
 }
+// Máscara com bordas esmaecidas (frações do quadro): sem borda reta de vídeo.
+const pct = (x) => `${(Math.max(0, Math.min(1, x)) * 100).toFixed(1)}%`;
+function mascaraFaixa(x0, x1, f0 = 0.03, f1 = 0.03, topo = 0.05, base = 0.03) {
+  const h = `linear-gradient(90deg,transparent ${pct(x0 - f0)},#000 ${pct(x0 + f0)},#000 ${pct(x1 - f1)},transparent ${pct(x1 + f1)})`;
+  const v = `linear-gradient(180deg,transparent 0%,#000 ${pct(topo)},#000 ${pct(1 - base)},transparent 100%)`;
+  return `-webkit-mask-image:${h},${v};mask-image:${h},${v};-webkit-mask-composite:source-in;mask-composite:intersect;-webkit-mask-size:100% 100%;mask-size:100% 100%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;`;
+}
+// Parte dela no lugar do idle: corta onde o efeito começa (o efeito vira outra camada).
+function mascaraDela(partes) {
+  if (!partes) return '';
+  const corte = partes.tipo === 'raio' ? partes.boca[0] + 0.02 : partes.corte;
+  return mascaraFaixa(0.03, corte, 0.03, 0.025, 0.02, 0);
+}
+// Camadas do efeito (o mesmo clipe, sincronizado), soltas no campo: o furacão viaja até o
+// meio dos alvos; no raio o feixe se estica da boca até o alvo e a explosão nasce no alvo.
+function montarPartes(ctx, v, ev, A, partes) {
+  const alvos = alvosDe(ctx, ev).filter((x) => x.el !== A).map((x) => corpo(ctx, x.el));
+  if (!alvos.length) return null;
+  const q = caixa(ctx, v), L = q.x - q.w / 2, T = q.topo, W = q.w, H = q.h;
+  const esp = /scaleX\(-1\)/.test(v.style.transform || '');
+  const fx = (x) => (esp ? 1 - x : x), ponto = ([x, y]) => ({ x: L + fx(x) * W, y: T + y * H });
+  const camadas = [];
+  const nova = (mascara, transf, origem = '50% 50%') => {
+    const caixaEl = document.createElement('div');
+    caixaEl.className = 'fx-parte-neb';
+    caixaEl.style.cssText = `position:absolute;left:${L}px;top:${T}px;width:${W}px;height:${H}px;pointer-events:none;z-index:86;opacity:0;transform-origin:${origem};transform:${transf}`;
+    const c = document.createElement('video');
+    c.src = v.currentSrc || v.src; c.muted = true; c.playsInline = true; c.preload = 'auto';
+    c.playbackRate = v.playbackRate; c.currentTime = v.currentTime;
+    c.style.cssText = `position:absolute;inset:0;width:100%;height:100%;object-fit:fill;filter:drop-shadow(0 4px 3px rgba(0,0,0,.45));${esp ? 'transform:scaleX(-1);' : ''}${mascara}`;
+    caixaEl.append(c); ctx.campo.append(caixaEl); c.play().catch(() => {});
+    camadas.push({ caixaEl, c }); return caixaEl;
+  };
+  const cx = alvos.reduce((t, a) => t + a.x, 0) / alvos.length;
+  let viagem = null;
+  if (partes.tipo === 'area') {
+    const pe = alvos.reduce((t, a) => t + a.pe, 0) / alvos.length, b = ponto(partes.base);
+    const el = nova(mascaraFaixa(partes.corte, 1, 0.025, 0.05, 0.06, 0.04), 'translate(0px,0px)');
+    viagem = { el, dx: cx - b.x, dy: pe - b.y };
+  } else {
+    const t = alvos[0], m = ponto(partes.boca), i = ponto(partes.impacto);
+    const ang = Math.atan2(t.y - m.y, t.x - m.x) - Math.atan2(i.y - m.y, i.x - m.x);
+    const k = Math.max(0.3, Math.min(8, Math.hypot(t.x - m.x, t.y - m.y) / Math.max(1, Math.hypot(i.x - m.x, i.y - m.y))));
+    const xi = partes.impactoIni;
+    // Feixe: gira e estica da boca até o ponto do impacto (a escala vale no eixo do feixe).
+    nova(mascaraFaixa(partes.boca[0], partes.impacto[0], 0.015, 0.05, 0.1, 0.1), `rotate(${ang}rad) scale(${k},1)`, `${m.x - L}px ${m.y - T}px`);
+    // Explosão no alvo, no tamanho do clipe dela.
+    nova(mascaraFaixa(xi, 1, 0.04, 0.05, 0.05, 0.05), `translate(${t.x - i.x}px,${t.y - i.y}px)`);
+  }
+  let apareceu = false;
+  return {
+    atualizar() {
+      for (const { c } of camadas) if (Math.abs(c.currentTime - v.currentTime) > 0.15 && c.readyState >= 2) c.currentTime = v.currentTime;
+      if (!apareceu && v.currentTime >= partes.efeitoS) {
+        apareceu = true;
+        for (const { caixaEl } of camadas) caixaEl.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220 * ctx.k, fill: 'forwards' });
+        if (viagem) viagem.el.animate([{ transform: 'translate(0px,0px)' }, { transform: `translate(${viagem.dx}px,${viagem.dy}px)` }],
+          { duration: (partes.viagemMs || 1000) * ctx.k, easing: 'cubic-bezier(.4,0,.3,1)', fill: 'forwards' });
+      }
+    },
+    pausar() { for (const { c } of camadas) c.pause(); },
+    remover() { for (const { caixaEl, c } of camadas) { c.pause(); caixaEl.remove(); try { c.removeAttribute('src'); c.load(); } catch {} } },
+  };
+}
 async function tocarClipeNoLugar(ctx, M, ev, cfg, A, cor) {
   const F = fig(A);
   // O idle pode estar trocando de loop (ex.: com/sem escudo): espera ele ficar pronto.
@@ -1750,14 +1814,18 @@ async function tocarClipeNoLugar(ctx, M, ev, cfg, A, cor) {
   const ini = cfg.corteInicioS || 0, fimCorte = cfg.corteFimS || 0;
   if (ini) { v.currentTime = ini; await new Promise((ok) => { v.addEventListener('seeked', ok, { once: true }); setTimeout(ok, 600); }); }
   const reduzido = Boolean(globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
-  const destino = reduzido ? null : destinoClipeNoLugar(ctx, ev, A);
+  // Com recorte, ela não sai do lugar: só o efeito vai até os alvos.
+  const usarPartes = Boolean(cfg.partes) && !reduzido && alvosDe(ctx, ev).some((x) => x.el !== A);
+  const destino = reduzido || usarPartes ? null : destinoClipeNoLugar(ctx, ev, A);
+  const mascara = usarPartes ? mascaraDela(cfg.partes) : '';
+  let partes = null;
   // Recalcula o quadro do idle a cada pintura: acompanha giro de tela e redimensionamento.
   // Se o idle sumir ou perder as medidas, o clipe para e a Nébula volta ao normal.
   const posicionar = () => {
     if (!F.isConnected || !idle.isConnected || idle.style.display === 'none') return false;
     const fr = F.getBoundingClientRect(), q = quadroDoIdle(idle, fr, fr.width / (F.offsetWidth || fr.width) || 1);
     if (!q || !(q.w > 0 && q.h > 0)) return false;
-    v.style.cssText = `left:${q.x}px;top:${q.y}px;width:${q.w}px;height:${q.h}px;${q.espelhado ? 'transform:scaleX(-1);' : ''}`;
+    v.style.cssText = `left:${q.x}px;top:${q.y}px;width:${q.w}px;height:${q.h}px;${q.espelhado ? 'transform:scaleX(-1);' : ''}${mascara}`;
     return true;
   };
   v.className = 'fx-clipe-no-lugar';
@@ -1768,6 +1836,7 @@ async function tocarClipeNoLugar(ctx, M, ev, cfg, A, cor) {
     await new Promise((ok) => requestAnimationFrame(ok));
     delete F.dataset.clipeNoLugar;
     v.pause(); v.remove(); try { v.removeAttribute('src'); v.load(); } catch {}
+    partes?.remover(); partes = null;
     if (saiu) await deslocarAtor(ctx, A, destino, null, cor);
     A.getAnimations().forEach((x) => x.cancel());
   };
@@ -1782,13 +1851,14 @@ async function tocarClipeNoLugar(ctx, M, ev, cfg, A, cor) {
         await new Promise((ok) => requestAnimationFrame(ok));
         if (!posicionar()) throw new Error('sem enquadramento');
         F.dataset.clipeNoLugar = '1'; trocou = true;
+        if (usarPartes) partes = montarPartes(ctx, v, ev, A, cfg.partes);
         const total = (v.duration || cfg.duracaoMs / 1000 + ini + fimCorte) - fimCorte;
         let limite, quadro;
         tocou = await new Promise((fim) => {
           const ver = () => {
             if (!posicionar()) fim(false);
             else if (v.currentTime >= total - 0.02 || v.ended) fim(true);
-            else quadro = requestAnimationFrame(ver);
+            else { partes?.atualizar(); quadro = requestAnimationFrame(ver); }
           };
           quadro = requestAnimationFrame(ver);
           v.addEventListener('ended', () => fim(true), { once: true });
@@ -1796,7 +1866,7 @@ async function tocarClipeNoLugar(ctx, M, ev, cfg, A, cor) {
           limite = setTimeout(() => fim(v.currentTime >= total - 0.3), cfg.duracaoMs * ctx.k + 900);
         });
         clearTimeout(limite); cancelAnimationFrame(quadro);
-        v.pause(); // segura o último quadro opaco enquanto os números entram
+        v.pause(); partes?.pausar(); // segura o último quadro opaco enquanto os números entram
       }
     }
   } catch { tocou = false; }
