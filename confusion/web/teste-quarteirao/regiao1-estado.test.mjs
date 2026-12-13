@@ -210,6 +210,19 @@ test('Save/Load com idle corrompido (N275/N276/N355/N261/N264): desserializar no
   assert.equal(rec.idle.ultimoTickMs, 0);
 });
 
+test('N464: mapa bool do sanitizador só aceita true ou 1 legado (truthy corrompido não marca pago)', () => {
+  const cm = sanitizarIdleProgressao({
+    campanhaMini: {
+      primeiraVitoriaPagas: { '1-1': 'x', '1-2': {}, '1-3': true, '1-4': 1 },
+      bausFasePagos: { '1-1': 'sim', '1-2': true },
+      batalhasPagas: { b1: 'x', b2: true },
+    },
+  }).campanhaMini;
+  assert.deepEqual(cm.primeiraVitoriaPagas, { '1-3': true, '1-4': true });
+  assert.deepEqual(cm.bausFasePagos, { '1-2': true });
+  assert.deepEqual(cm.batalhasPagas, { b2: true });
+});
+
 test('N466: vencida truthy corrompida não marca fase da Mini como vencida nem conclui o capítulo', () => {
   const cm = sanitizarIdleProgressao({
     campanhaMini: {
