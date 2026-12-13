@@ -275,7 +275,7 @@ export function kitDe(especie, papel, elemento, nomes = []) {
   // Nebulimperatriz (F5, T6): H2 cura a equipe e dá escudo de 10% da vida máxima por 3 turnos;
   // H3 acerta todos com dano igual a 100% da vida máxima dela e 50% de chance de envenenar (decisão do usuário, 07/12/2026).
   if (especie === 'Nebulimperatriz') return [
-    mk(0, { icone: '⚔️', tipo: 'dano', alvo: 'um', mult: 1.2, cd: 1, efeitos: [ef(E.dot, 3, 0.7)] }),
+    mk(0, { icone: '⚔️', tipo: 'dano', alvo: 'um', mult: 1.2, acertos: 3, cd: 1, efeitos: [ef(E.dot, 3, 0.7)] }), // 3 raios; se o alvo cair, os restantes vão ao próximo vivo
     mk(1, { icone: '🛡️', tipo: 'cura', alvo: 'aliados', mult: 0.2, cd: 3, escudo: 0.10, escudoTurnos: 3, efeitos: [] }),
     mk(2, { icone: '🦋', tipo: 'dano', alvo: 'todos', mult: 1, cd: 5, distancia: true, danoVidaMaxConjurador: 1, efeitos: [ef('veneno', 3, 0.5)] }),
   ];
@@ -290,7 +290,7 @@ export function kitDe(especie, papel, elemento, nomes = []) {
     mk(2, { icone: '✨', tipo: 'apoio', alvo: 'aliados', cd: 5, limpa: true, cura: 0.14, efeitos: [ef(E.buff === 'regeneracao' ? 'ataque_alto' : E.buff, 3)] }),
   ];
   return [
-    mk(0, { icone: '⚔️', tipo: 'dano', alvo: 'um', mult: 1.2, cd: 1, efeitos: [ef(E.dot, 3, 0.7)] }),
+    mk(0, { icone: '⚔️', tipo: 'dano', alvo: 'um', mult: 1.2, acertos: 3, cd: 1, efeitos: [ef(E.dot, 3, 0.7)] }), // 3 raios; se o alvo cair, os restantes vão ao próximo vivo
     mk(1, { icone: '🌪️', tipo: 'dano', alvo: 'todos', mult: 1.05, cd: 3, distancia: true, efeitos: [ef(E.debuff, 2, 0.6)] }),
     mk(2, { icone: '💢', tipo: 'dano', alvo: 'um', mult: 2.9, cd: 5, distancia: true, efeitos: [ef(E.cc, 1, 0.6)] }),
   ];
