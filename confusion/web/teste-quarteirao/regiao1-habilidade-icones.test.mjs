@@ -28,6 +28,14 @@ test('toda habilidade do catálogo tem ícone com assinatura única', () => {
   }
 });
 
+test('N525: Pólen Feérico (Silfélia) não repete o ícone do Pólen Errante (Nebulimperatriz)', () => {
+  const errante = kitDe('Nebulimperatriz', 'suporte', 'fada', HABILIDADES_DA_ESPECIE.Nebulimperatriz).find((h) => h.nome === 'Pólen Errante');
+  const feerico = kitDe('Silfélia', 'suporte', 'fada', HABILIDADES_DA_ESPECIE.Silfélia).find((h) => h.nome === 'Pólen Feérico');
+  assert.ok(errante && feerico);
+  assert.equal(composicaoHabilidade(feerico).secundario, 'brilho');
+  assert.notEqual(assinaturaIcone(composicaoHabilidade(feerico)), assinaturaIcone(composicaoHabilidade(errante)));
+});
+
 test('ícone é SVG válido, com motivo desenhado e cor do elemento', () => {
   for (const h of catalogo()) {
     const { svg, luz, composicao } = iconeHabilidade(h);
