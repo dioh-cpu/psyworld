@@ -5,9 +5,10 @@ export const BOLHA_VEU_DA_RAINHA = `${BASE}/habilidades/veu-da-rainha-bolha.webm
 export const temBolhaVeuDaRainha = (u, valorVisivel = u?.efeitos?.escudo?.valor) =>
   u?.hp > 0 && Number(valorVisivel) > 0 && u.efeitos?.escudo?.habilidade === ID_VEU_DA_RAINHA;
 export const ID_VEU_ESTELAR = 'mini_suprema_nebulimperatriz';
-// O idle continua visível. Os clipes fornecem o áudio para os efeitos do campo.
+// Suprema é cinemática em vídeo (personagem visível no clipe); só H1–H3 são
+// efeito no campo com o idle visível e o clipe fornecendo o áudio.
 export const ARTE_VEU_ESTELAR = Object.freeze({
-  clip: `${BASE}/veu-estelar-arena.webm`, cinema: true, transparente: true, efeitoNoCampo: true, ult: true,
+  clip: `${BASE}/veu-estelar-arena.webm`, cinema: true, transparente: true, ult: true,
   duracaoMs: 7380, impactoMs: 7350,
 });
 export const IDLE_ESCUDO_NEBULIMPERATRIZ = `${BASE}/idle-escudo-arena.webm`;
@@ -76,7 +77,8 @@ export function arteHabilidadeNebulimperatriz(especie, habId, visual = 0) {
     }[habId];
     if (!v) return null;
     const h = HABILIDADES_NEBULIMPERATRIZ[habId];
-    return { clip: `${HAB}/shiny/${v[0]}-arena.webm`, cinema: true, transparente: true, efeitoNoCampo: true,
+    return { clip: `${HAB}/shiny/${v[0]}-arena.webm`, cinema: true, transparente: true,
+      ...(habId === ID_VEU_ESTELAR ? {} : { efeitoNoCampo: true }),
       ult: habId === ID_VEU_ESTELAR, duracaoMs: v[1], impactoMs: h?.impactoMs ?? v[1] - 200,
       impactosMs: h?.impactosMs };
   }
