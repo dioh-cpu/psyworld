@@ -182,7 +182,10 @@ function liquidarSubidaEstrela(save, idxPrincipal, prev) {
   const principal = normalizarUnidade(equipe[idxPrincipal]);
   const remover = prev.copias.map((c) => c.idx).sort((a, b) => b - a);
   const consumidos = new Set(prev.copias.map((c) => c.uid).filter(Boolean));
+  // (N496) equipeCombate guarda índices: remapear pelos uids após o splice.
+  const combateUids = Array.isArray(save.idle.equipeCombate) ? save.idle.equipeCombate.map((i) => equipe[i]?.uid) : null;
   for (const idx of remover) equipe.splice(idx, 1);
+  if (combateUids) save.idle.equipeCombate = combateUids.map((u) => equipe.findIndex((m) => m.uid === u)).filter((i) => i >= 0);
   // (N202) A cópia consumida sai da formação, como a fusão faz (o slot vira null).
   if (Array.isArray(save.idle.formacao)) save.idle.formacao = save.idle.formacao.map((u) => (consumidos.has(u) ? null : u));
   // (N30/N495) As relíquias da cópia consumida voltam à bolsa: só o vínculo some, como na fusão.

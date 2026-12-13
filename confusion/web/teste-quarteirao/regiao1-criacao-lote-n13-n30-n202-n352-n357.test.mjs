@@ -187,3 +187,13 @@ test('N476: Arma Única da cópia consumida não deixa vínculo órfão', () => 
   assert.equal(subirEstrela(s2, 0).ok, false);
   assert.deepEqual(s2.idle.armasUnicas.equipadas, { a1: 'noctarn' });
 });
+
+test('N496 subirEstrela remapeia equipeCombate (índices) para as mesmas unidades', () => {
+  const s = saveCom(
+    [principal('u0'), copia('u1'), { uid: 'u2', especie: 'Gotalume', nivel: 5, tier: 1, raridade: 1, estrelas: 1 }],
+    { equipeCombate: [0, 2], formacao: ['u0', 'u2', null, null] },
+  );
+  const r = subirEstrela(s, 0);
+  assert.equal(r.ok, true, r.motivo);
+  assert.deepEqual(s.idle.equipeCombate.map((i) => s.idle.equipe[i]?.uid), ['u0', 'u2']);
+});

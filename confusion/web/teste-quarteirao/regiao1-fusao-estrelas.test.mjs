@@ -357,3 +357,14 @@ test('Torre de Estrelas explica o bloqueio por andar e por limite diário separa
   assert.match(html, new RegExp(`Limite de ${TORRE_ESTRELAS_CFG.tentativasPorDia} vitórias de hoje atingido no T1`));
   assert.equal(usados[1], TORRE_ESTRELAS_CFG.tentativasPorDia);
 });
+
+test('N496 fusão remapeia equipeCombate (índices) para as mesmas unidades', () => {
+  const s = novoSave(); s.recompensas.gold = 999999;
+  s.idle.equipe = [copia('Sementil', 1, 0), copia('Brasinha', 1, 1), copia('Brasinha', 1, 2), copia('Brasinha', 1, 3), copia('Brasinha', 1, 4), copia('Gotalume', 1, 5)];
+  s.idle.equipe.forEach((m, i) => { m.uid = `u${i}`; });
+  s.idle.equipeCombate = [0, 5, 1]; // u1 é ingrediente: sai; u0/u5 ficam
+  s.idle.formacao = ['u0', 'u5', null, null];
+  const r = fundir(s, ['u1', 'u2', 'u3', 'u4'], seq(0.99));
+  assert.equal(r.ok, true, r.motivo);
+  assert.deepEqual(s.idle.equipeCombate.map((i) => s.idle.equipe[i]?.uid), ['u0', 'u5']);
+});
