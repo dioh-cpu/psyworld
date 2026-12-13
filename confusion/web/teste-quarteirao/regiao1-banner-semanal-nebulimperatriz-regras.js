@@ -24,6 +24,7 @@ import { darFragmentoArmaUnica } from './regiao1-torres-regras.js';
 import { darPocao } from './regiao1-halloween-regras.js';
 import { ORIGEM_OVO_SEMANAL, ORIGEM_OVO_BRILHANTE_SEMANAL, tierDoOvo } from './regiao1-ovos-regras.js';
 import { pagarDiamantesCodex } from './regiao1-codex-bonus.js';
+import { verificarVagasReliquias } from './regiao1-bloqueio-vagas-reliquias.js';
 
 const GARANTIA = BANNER_SEMANAL_NEBULIMPERATRIZ_GARANTIA;
 
@@ -224,6 +225,14 @@ export function invocarSemanalNebulimperatriz(save, qtd = 1, rng = Math.random, 
   const saldo = saldoTicketsBanner(save, 'semanal');
   if (saldo < n) {
     return { ok: false, motivo: `Precisa de ${n} ticket(s) semanal(is) (saldo ${saldo}). Compre tickets por 200💎 cada.` };
+  }
+  // N165 — três prêmios da tabela são relíquias: sem vaga na bolsa o ticket
+  // era debitado e o prêmio se perdia ("prémio perdido"). Recusa antes do
+  // débito, exigindo vaga para o pior caso do lote (×1/×10), como o gate
+  // de vagas das torres/calabouços. Não muda chances nem prêmios.
+  const vagas = verificarVagasReliquias(save, n);
+  if (!vagas.ok) {
+    return { ok: false, lotada: true, motivo: `Bolsa de Relíquias sem espaço para os prêmios: libere ${vagas.faltam} vaga(s) antes de invocar (×${n} pode dar até ${n} relíquia(s).).` };
   }
   const e = expDe(save);
   let resto = n;
