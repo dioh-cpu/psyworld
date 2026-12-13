@@ -58,7 +58,7 @@ jobs:
           payload = json.dumps(rows, ensure_ascii=False, separators=(',', ':')).encode()
           manifest = hashlib.sha256(payload).hexdigest()
           gz = gzip.compress(payload, mtime=0)
-          cand_p.write_text(base64.encodebytes(gz).decode())
+          cand_p.write_text(base64.b64encode(gz).decode() + chr(10))
           transport = hashlib.sha256(cand_p.read_bytes()).hexdigest()
           evidence = hashlib.sha256((new_base + manifest).encode()).hexdigest()
           before = re.findall(r"'source_sha': '[0-9a-f]{64}'", build)
