@@ -11,6 +11,7 @@ import {
   iniciarAndarTorreEstrelas,
   concluirAndarTorreEstrelas,
   chanceFragmentoTorreEstrelas,
+  previaPremiosTorreEstrelas,
 } from './regiao1-torre-estrelas-regras.js';
 import { FUSAO_CFG, temIngredientesFusao, fundir, planoFusao, motivoBloqueioIngrediente, categoriasFusao, categoriasEmComum } from './regiao1-fusao-regras.js';
 import { fragmentosMiticosDe, tierDe, estrelasDe, textoEstrelas, custoEvoluirEstrela, custoEvoluirEstrelaT6, T6_INICIO_FRAGMENTOS, evoluirEstrela, corEstrela } from './regiao1-progressao.js';
@@ -76,6 +77,7 @@ export function renderTorreEstrelas(save, st) {
         <div style="flex:1;min-width:200px">
           <h4 style="margin:0 0 4px;color:#fde68a">${esc(torre.nome)} · Andar ${andarSel}/${torre.totalAndares}${andarDef.chefe ? ' · 👑 Chefe' : ''}</h4>
           <div style="font-size:12px">Nível recomendado <b>${andarDef.nivel}</b> · Chance de Fragmento Mítico T${tier}: <b>${pct(chanceFragmentoTorreEstrelas(save, andarSel))}</b> por vitória</div>
+          ${(() => { const pv = previaPremiosTorreEstrelas(save, tier, andarSel); return pv ? `<div style="font-size:12px" data-tes-previa>Recompensas da ${pv.primeira ? '1ª vitória' : 'repetição'}: <b>${num(pv.ouro)} ouro</b> · <b>${num(pv.xpFormacao)} XP de formação</b></div>` : ''; })()}
           ${renderInimigosTorre(andarDef.inimigos, 1, andarLiberado)}
         </div>
         <div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end">

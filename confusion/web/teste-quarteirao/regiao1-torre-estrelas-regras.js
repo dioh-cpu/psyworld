@@ -151,6 +151,21 @@ function creditarXp(save, xp) {
   return xp;
 }
 
+// N335 — prévia dos prêmios da vitória (ouro + XP de formação), mesma conta do
+// concluirAndarTorreEstrelas, para o painel anunciar exatamente o que paga.
+export function previaPremiosTorreEstrelas(save, tier, andar) {
+  const t = clampTier(tier);
+  const andarDef = TORRE_ESTRELAS_CATALOGO[t - 1].andares[Math.floor(Number(andar) || 0) - 1];
+  if (!andarDef) return null;
+  const primeira = !torreEstrelasDe(save).pagas[`${t}:${andarDef.andar}`];
+  const xpBase = Math.round(10 + andarDef.nivel * 0.6);
+  return {
+    primeira,
+    ouro: primeira ? TORRE_ESTRELAS_CFG.ouroPrimeiraVitoria(t, andarDef.andar) : TORRE_ESTRELAS_CFG.ouroRepeticao(t),
+    xpFormacao: primeira ? xpBase : Math.round(xpBase * 0.5),
+  };
+}
+
 export function concluirAndarTorreEstrelas(save, tier, andar, resultado = { venceu: true }, { agoraMs = Date.now(), batalhaId = null, rng = Math.random } = {}) {
   const t = clampTier(tier);
   const torre = TORRE_ESTRELAS_CATALOGO[t - 1];
@@ -174,17 +189,16 @@ export function concluirAndarTorreEstrelas(save, tier, andar, resultado = { venc
   }
   if (!venceu) return { ok: true, venceu: false, premios: { xpFormacao: 0 } };
 
-  const xpBase = Math.round(10 + andarDef.nivel * 0.6);
   usadas[t] = anteriores + 1;
 
   save.recompensas = save.recompensas || { gold: 0, diamantes: 0, xp: 0 };
   est.maiorAndar[t] = Math.max(Number(est.maiorAndar[t]) || 0, andarDef.andar);
-  const chave = `${t}:${andarDef.andar}`;
-  const primeira = !est.pagas[chave];
-  est.pagas[chave] = true;
-  const ouro = primeira ? TORRE_ESTRELAS_CFG.ouroPrimeiraVitoria(t, andarDef.andar) : TORRE_ESTRELAS_CFG.ouroRepeticao(t);
+  const previa = previaPremiosTorreEstrelas(save, t, andarDef.andar);
+  const primeira = previa.primeira;
+  est.pagas[`${t}:${andarDef.andar}`] = true;
+  const ouro = previa.ouro;
   save.recompensas.gold = (save.recompensas.gold || 0) + ouro;
-  const premios = { ouro, fragmentosMiticos: 0, tier: t, xpFormacao: creditarXp(save, primeira ? xpBase : Math.round(xpBase * 0.5)) };
+  const premios = { ouro, fragmentosMiticos: 0, tier: t, xpFormacao: creditarXp(save, previa.xpFormacao) };
   if (rng() < chanceFragmentoTorreEstrelas(save, andarDef.andar)) {
     fragmentosMiticosDe(save)[t] += 1;
     premios.fragmentosMiticos = 1;
