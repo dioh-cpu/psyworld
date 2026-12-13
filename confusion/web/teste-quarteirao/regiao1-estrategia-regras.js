@@ -1075,7 +1075,11 @@ export function decidir(b, u, rng) {
   const autoAliadoMini = b.campanhaMini && u.lado === 'a';
   const pode = (h, i) => (!autoAliadoMini || permiteHabilidadeAuto(u, h)) && (h.supremaMini ? estadoSupremaMini(u)?.liberada : (u.cd?.[i] || 0) === 0) && !temEfeito(u, 'silencio');
   if (autoAliadoMini) {
-    const idx = u.kit.findIndex((h, i) => h.supremaMini && pode(h, i) && (!provocador || h.tipo === 'dano'));
+    // N201 — Suprema de cura sem escudo não dispara com o time saudável:
+    // curaria 0 e entraria em recarga. Mesmo limiar das curas comuns abaixo.
+    const feridaSup = vivosA.reduce((m, a) => Math.min(m, a.hp / a.hpMax), 1);
+    const idx = u.kit.findIndex((h, i) => h.supremaMini && pode(h, i) && (!provocador || h.tipo === 'dano')
+      && !(h.tipo === 'cura' && !h.escudo && feridaSup >= 0.7));
     if (idx >= 0) {
       const h = u.kit[idx];
       const alvos = h.tipo === 'dano' ? alvosAtacaveis(inim) : vivosA;
