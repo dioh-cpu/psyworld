@@ -1768,6 +1768,29 @@ export function etapasPolenErrante(hpInicial, r) {
     } };
   });
 }
+// Mantém a leitura de layout fora do loop de vídeo; mudanças reais invalidam a caixa.
+export function cacheEnquadramentoClipe(medir, aplicar) {
+  let sujo = true, anterior;
+  return {
+    invalidar() { sujo = true; },
+    atualizar() {
+      if (!sujo) return true;
+      const valor = medir();
+      if (!valor) return false;
+      sujo = false;
+      if (valor !== anterior) { aplicar(valor); anterior = valor; }
+      return true;
+    },
+  };
+}
+function proximaPinturaClipe() {
+  if (globalThis.document?.hidden || typeof requestAnimationFrame !== 'function') return Promise.resolve();
+  return new Promise((ok) => {
+    let t;
+    const f = requestAnimationFrame(() => { clearTimeout(t); ok(); });
+    t = setTimeout(() => { cancelAnimationFrame(f); ok(); }, 90);
+  });
+}
 async function tocarClipeNoLugar(ctx, M, ev, cfg, A, cor) {
   const F = fig(A);
   // O idle pode estar trocando de loop (ex.: com/sem escudo): espera ele ficar pronto.
@@ -1781,21 +1804,28 @@ async function tocarClipeNoLugar(ctx, M, ev, cfg, A, cor) {
   if (ini) { v.currentTime = ini; await new Promise((ok) => { v.addEventListener('seeked', ok, { once: true }); setTimeout(ok, 600); }); }
   const reduzido = Boolean(globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
   const destino = reduzido ? null : destinoClipeNoLugar(ctx, ev, A);
-  // Recalcula o quadro do idle a cada pintura: acompanha giro de tela e redimensionamento.
-  // Se o idle sumir ou perder as medidas, o clipe para e a Nébula volta ao normal.
+  const encaixe = cacheEnquadramentoClipe(() => {
+    const fr = F.getBoundingClientRect(), q = quadroDoIdle(idle, fr, fr.width / (F.offsetWidth || fr.width) || 1);
+    if (!q || !(q.w > 0 && q.h > 0)) return null;
+    return `left:${q.x}px;top:${q.y}px;width:${q.w}px;height:${q.h}px;${q.espelhado ? 'transform:scaleX(-1);' : ''}`;
+  }, estilo => { v.style.cssText = estilo; });
+  const redimensionou = () => encaixe.invalidar();
+  const observador = typeof ResizeObserver === 'function' ? new ResizeObserver(redimensionou) : null;
+  let assinaturaIdle = '';
   const posicionar = () => {
     if (!F.isConnected || !idle.isConnected || idle.style.display === 'none') return false;
-    const fr = F.getBoundingClientRect(), q = quadroDoIdle(idle, fr, fr.width / (F.offsetWidth || fr.width) || 1);
-    if (!q || !(q.w > 0 && q.h > 0)) return false;
-    v.style.cssText = `left:${q.x}px;top:${q.y}px;width:${q.w}px;height:${q.h}px;${q.espelhado ? 'transform:scaleX(-1);' : ''}`;
-    return true;
+    const assinatura = idle.style.transform;
+    if (assinatura !== assinaturaIdle) { assinaturaIdle = assinatura; encaixe.invalidar(); }
+    return encaixe.atualizar();
   };
   v.className = 'fx-clipe-no-lugar';
   v.dataset.clipeHabilidade = ev.hab?.id || '';
   ligarAudio(ctx, v);
   let tocou = false, trocou = false, saiu = false;
   const devolver = async () => { // sempre roda: idle de volta e Nébula na posição original
-    await new Promise((ok) => requestAnimationFrame(ok));
+    observador?.disconnect();
+    globalThis.window?.removeEventListener('resize', redimensionou);
+    await proximaPinturaClipe();
     delete F.dataset.clipeNoLugar;
     v.pause(); v.remove(); try { v.removeAttribute('src'); v.load(); } catch {}
     if (saiu) await deslocarAtor(ctx, A, destino, null, cor);
@@ -1829,14 +1859,18 @@ async function tocarClipeNoLugar(ctx, M, ev, cfg, A, cor) {
     else for (const a of alvos) aplicar(ctx, M, a.el, a.r, op);
   };
   try {
+    observador?.observe(F);
+    observador?.observe(idle);
+    globalThis.window?.addEventListener('resize', redimensionou);
     if (posicionar()) { // só sai do lugar se o enquadramento do idle estiver válido
       saiu = Boolean(destino);
       await deslocarAtor(ctx, A, null, destino, cor);
+      encaixe.invalidar(); // confirma depois do avanço, antes de abrir o clipe
       if (posicionar()) {
         F.append(v);
-        try { await v.play(); } catch { if (v.muted) throw new Error('sem play'); v.muted = true; await v.play(); }
+        if (await iniciarClipeVfxComPrazo(v) !== 'tocando') throw new Error('clipe não iniciou no prazo');
         // Troca no mesmo quadro de pintura: o clipe aparece e o idle some juntos.
-        await new Promise((ok) => requestAnimationFrame(ok));
+        await proximaPinturaClipe();
         if (!posicionar()) throw new Error('sem enquadramento');
         F.dataset.clipeNoLugar = '1'; trocou = true;
         const total = (v.duration || cfg.duracaoMs / 1000 + ini + fimCorte) - fimCorte;
