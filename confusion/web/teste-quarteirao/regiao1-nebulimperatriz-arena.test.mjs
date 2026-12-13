@@ -101,9 +101,11 @@ test('H2 cura e dá escudo de 10% por 3 turnos; H3 acerta todos com 100% da vida
   turno(b,'a'); n.cd=[0,0,0];
   const hp=[b.inimigos[0].hp,b.inimigos[1].hp];
   executar(b,{tipo:'habilidade',idx:2},rng);
-  const perdas=b.evento.alvos.map((r)=>r.valor);
-  assert.equal(b.evento.alvos.length,2,'acerta todos');
-  for (const v of perdas) assert.ok(v>=Math.min(n.hpMax, 10000)*0.9, `dano pela vida máxima dela (${v})`);
+  assert.equal(b.evento.alvos.length,16,'multi-hit: 8 frações em todos');
+  for (const id of ['i1','i2']) {
+    const total=b.evento.alvos.filter((r)=>r.id===id).reduce((soma,r)=>soma+r.valor,0);
+    assert.ok(total>=Math.min(n.hpMax, 10000)*0.9, `dano total pela vida máxima dela em ${id} (${total})`);
+  }
   assert.ok(hp[0]>b.inimigos[0].hp && hp[1]>b.inimigos[1].hp);
 });
 
@@ -224,20 +226,21 @@ test('Normal e Shiny: H1–H3 mantêm o idle; Suprema volta a ser cinemática em
     assert.equal(suprema.ult, true);
     assert.ok(suprema.clip.endsWith(visual === null ? 'shiny/suprema-arena.webm' : 'veu-estelar-arena.webm'));
     assert.ok(suprema.impactoMs <= suprema.duracaoMs);
-    assert.equal(cfg('polen_errante').efeitoVideo, visual === null ? undefined : true, 'H1 normal usa o vídeo do efeito; shiny não');
-    assert.equal(cfg('enxame_venenoso').efeitoVideo, visual === null ? undefined : true, 'H3 normal usa o vídeo do efeito; shiny não');
-    assert.deepEqual(cfg('polen_errante').impactosMs, [3050, 4450, 5850]);
-    assert.equal(cfg('enxame_venenoso').impactoMs, 3700);
+    assert.equal(cfg('polen_errante').efeitoVideo, true, 'H1 normal e shiny usam o vídeo do efeito');
+    assert.equal(cfg('enxame_venenoso').efeitoVideo, true, 'H3 normal e shiny usam o vídeo do efeito');
+    assert.equal(cfg('enxame_venenoso').escalaEfeito, 1.12, 'furacão ampliado na arena');
+    assert.deepEqual(cfg('polen_errante').impactosMs, visual === null ? [3500, 4000, 4500, 5000, 5500, 6200] : [3200, 3900, 4600, 5300, 6000, 6700]);
+    assert.deepEqual(cfg('enxame_venenoso').impactosMs, visual === null ? [3500, 4500, 5500, 6000, 6300, 6600, 6900, 7200] : [3800, 4800, 5800, 6300, 6550, 6800, 7050, 7300]);
   }
 });
 
-test('Pólen Errante resolve três raios e redireciona os dois restantes após KO', () => {
+test('Pólen Errante multi-hit redireciona os hits restantes após KO e explode em área', () => {
   const b = criarBatalha([make('a','Nebulimperatriz','a',6)],
     [make('i','Brasinha','i',1), make('j','Gotalume','i',1)], { campanhaMini: true });
   turno(b, 'a');
   b.inimigos[0].hp = 1;
   executar(b, { tipo: 'habilidade', idx: 0, alvo: 'i' }, rng);
-  assert.deepEqual(b.evento.alvos.map(r => r.id), ['i', 'j', 'j']);
+  assert.deepEqual(b.evento.alvos.map(r => r.id), ['i', 'j', 'j', 'j', 'j', 'j']);
   assert.equal(b.evento.alvos[0].morreu, true);
 });
 
@@ -268,7 +271,7 @@ test('quadroDoIdle mapeia o quadro inteiro do clipe sobre o idle recortado (mesm
   } finally { globalThis.CSS = css0; globalThis.getComputedStyle = gcs0; }
 });
 
-test('Pólen Errante: 3 raios e os restantes vão ao próximo vivo após o KO', () => {
+test('Pólen Errante multi-hit: 5 hits, restantes ao próximo vivo após o KO e explosão em área', () => {
   const a = make('a', 'Nebulimperatriz', 'a', 6);
   const i = make('i', 'Brasinha', 'i', 1), j = make('j', 'Gotalume', 'i', 1);
   const b = criarBatalha([a], [i, j], { campanhaMini: true });
@@ -280,9 +283,30 @@ test('Pólen Errante: 3 raios e os restantes vão ao próximo vivo após o KO', 
   turno(b, 'a');
   executar(b, { tipo: 'habilidade', idx: 0, alvo: 'i' }, rng);
   const alvos = b.evento.alvos;
-  assert.equal(alvos.length, 3, 'três acertos registrados');
+  // 1 hit mata 'i'; 4 hits restantes em 'j'; explosão em área só alcança 'j' vivo.
+  assert.equal(alvos.length, 6, '5 hits + explosão registrados');
   assert.equal(alvos[0].id, 'i');
   assert.equal(alvos[0].morreu, true);
-  assert.deepEqual(alvos.slice(1).map((x) => x.id), ['j', 'j'], 'raios restantes no próximo vivo');
+  assert.deepEqual(alvos.slice(1).map((x) => x.id), ['j', 'j', 'j', 'j', 'j'], 'hits restantes e explosão no próximo vivo');
+  assert.deepEqual(alvos.map((x) => x.acerto), [0, 1, 2, 3, 4, 5], 'índice de acerto p/ tempos do VFX');
   assert.ok(proximo.hp < 100000, 'próximo vivo perdeu HP de verdade');
+});
+
+test('Enxame Venenoso multi-hit em área: 3 hits do furacão + 5 da dispersão em todos, dano total inalterado', () => {
+  const a = make('a', 'Nebulimperatriz', 'a', 6);
+  const i = make('i', 'Brasinha', 'i', 1), j = make('j', 'Gotalume', 'i', 1);
+  const b = criarBatalha([a], [i, j], { campanhaMini: true });
+  const n = b.aliados[0];
+  Object.assign(n, { hp: 10000, hpMax: 10000 });
+  for (const alvo of b.inimigos) Object.assign(alvo, { hp: 1000000, hpMax: 1000000, def: 0 });
+  turno(b, 'a');
+  executar(b, { tipo: 'habilidade', idx: 2 }, rng);
+  const alvos = b.evento.alvos;
+  assert.equal(alvos.length, 16, '8 frações x 2 inimigos');
+  assert.deepEqual([...new Set(alvos.map((x) => x.acerto))], [0, 1, 2, 3, 4, 5, 6, 7]);
+  for (const id of ['i', 'j']) {
+    const total = alvos.filter((x) => x.id === id).reduce((soma, x) => soma + x.valor, 0);
+    // 100% da vida máxima dela por alvo (sem crítico com rng fixo), como antes do multi-hit.
+    assert.ok(Math.abs(total - 10000) <= 8, `dano total em ${id} ~10000, veio ${total}`);
+  }
 });
