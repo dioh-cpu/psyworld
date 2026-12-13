@@ -321,3 +321,24 @@ test('N503: premium truthy não libera a trilha paga e resgatado tem teto de 100
   save.idle.passe.premium = true;
   assert.equal(passeDe(save, t).premium, true);
 });
+
+test('N473: lastDay string não burla o já-coletou-hoje e streak negativo não gera dia inválido', () => {
+  const t = dia(2026, 12, 13).getTime();
+  const save = criarEstadoInicial();
+  const idle = garantirEstadoIdle(save, t);
+  const hoje = infoLogin7Dias(save, t).hoje;
+  // Coletou hoje (dia 3), mas o save gravou lastDay como string.
+  idle.login = { streak: 3, lastDay: String(hoje) };
+  const info = infoLogin7Dias(save, t);
+  assert.equal(info.jaColetouHoje, true, 'lastDay string de hoje conta como coletado');
+  assert.equal(info.diaDisponivel, null);
+  assert.equal(info.coletados, 3, 'streak não reseta para o dia 1');
+  assert.equal(resgatarLoginDiario(save, t).ok, false, 'não paga o dia 1 de novo');
+  // Streak negativo com coleta ontem: dia disponível dentro do catálogo.
+  idle.login = { streak: -5, lastDay: hoje - 1 };
+  const diaDisp = infoLogin7Dias(save, t).diaDisponivel;
+  assert.ok(diaDisp >= 1 && diaDisp <= 7, `diaDisponivel válido (veio ${diaDisp})`);
+  // Controle: fluxo normal segue igual (ontem dia 2 -> hoje dia 3).
+  idle.login = { streak: 2, lastDay: hoje - 1 };
+  assert.equal(infoLogin7Dias(save, t).diaDisponivel, 3);
+});
