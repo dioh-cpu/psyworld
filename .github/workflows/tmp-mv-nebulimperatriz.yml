@@ -22,3 +22,4 @@ jobs:
           git config user.email "284055897+dioh-cpu@users.noreply.github.com"
           git commit -m "assets(nebulimperatriz): h1/h3-arena.webm passam a ser os videos do efeito"
           git push origin HEAD:vassago/nebulimperatriz-h1-h3-efeito-video
+          
