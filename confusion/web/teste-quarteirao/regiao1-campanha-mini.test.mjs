@@ -772,7 +772,11 @@ test('Mini C1 separa os quatro elementos nas fases, sem mudá-los na 1-10', () =
     [[['Xistolim',23],['Cervomusgo',23]],[['Cervomusgo',24],['Fanalino',24],['Xistolim',24]],
       [['Guardião do Sino',24],['Xistolim',24],['Cervomusgo',24]]]);
   assert.equal(fases[9].inimigos[0][3].chefe,true);
-  assert.equal(fases[9].inimigos[1][3].forma,2);
+  for (const onda of fases[9].ondas) {
+    for (const [especie, , , op] of onda) {
+      if (!op.chefe) assert.equal(op.forma, 1, `${especie} deve ser F1 na 1-10`);
+    }
+  }
 });
 const ELemOk = (sp,el,op) => ELEMENTO_DA_ESPECIE[sp] === el && op.forma === 1;
 
