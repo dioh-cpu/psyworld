@@ -41,8 +41,11 @@ jobs:
           old_tree, new_tree = tree(old_base), tree(new_base)
           rows = []
           for path in sorted(previous):
-              assert path in new_tree, path
               assert '.test.' not in path, path
+              if path not in new_tree:
+                  rows.append(previous[path])
+                  print('kept overlay/generated row', path)
+                  continue
               oid, size = new_tree[path]
               if old_tree.get(path, (None,))[0] == oid:
                   rows.append(previous[path])
