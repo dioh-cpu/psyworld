@@ -286,3 +286,26 @@ test('N326: snapshot com elemento null nos arrays retorna null em vez de lançar
     assert.equal(restaurarCombateHunt(foto, null), null, campo);
   }
 });
+
+test('N382: snapshot após reforço restaura (caído substituído não invalida a sessão)', () => {
+  const u = (id, especie, lado, nivel) => criarUnidade({ id, especie, nivel, lado });
+  const aliados = [0, 1, 2, 3].map(i => u(`a${i}`, 'Noctarn', 'a', 40));
+  const inimigos = [0, 1, 2, 3, 4, 5].map(i => u(`i${i}`, 'Brotavel', 'i', 3));
+  const b = criarBatalha(aliados, inimigos);
+  assert.equal(atorAtual(b).id, 'a0');
+  inimigos[0].hp = 1;
+  executar(b, { tipo: 'atacar', alvo: 'i0' }, () => 0.5);
+  assert.equal(b.evento?.reforco?.entra, 'i4');
+  const foto = fotografarCombateHunt(b);
+  assert.ok(!foto.ordem.includes('i0'), 'id do caído substituído não vai para o snapshot');
+  const retomada = restaurarCombateHunt(structuredClone(foto), null);
+  assert.ok(retomada, 'sessão com reforço precisa restaurar, não retornar null');
+  assert.deepEqual(retomada.ordem.map(x => x.id), foto.ordem);
+  assert.equal(retomada.inimigos[0].id, 'i4');
+  // Snapshot antigo (antes do fix) com o id órfão em ordem também restaura.
+  const antiga = structuredClone(foto);
+  antiga.ordem.splice(4, 0, 'i0');
+  const resgatada = restaurarCombateHunt(antiga, null);
+  assert.ok(resgatada);
+  assert.ok(!resgatada.ordem.some(x => x.id === 'i0'));
+});
