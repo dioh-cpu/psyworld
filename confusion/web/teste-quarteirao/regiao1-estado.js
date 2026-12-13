@@ -587,7 +587,9 @@ function sanitizarMapaSeguro(src, limite = 200, tipo = 'bool') {
   for (const [k, v] of Object.entries(src).slice(0, limite)) {
     const key = String(k).slice(0, 64);
     if (tipo === 'bool') {
-      if (v) out[key] = true;
+      // N464 — só true (ou o 1 legado) marca pago/coletado/concluído:
+      // truthy corrompido ('x', {}) não pode apagar prêmio nem baú.
+      if (v === true || v === 1) out[key] = true;
     } else if (tipo === 'int' || tipo === 'int0') {
       const n = Math.floor(Number(v));
       if (Number.isFinite(n) && n >= (tipo === 'int0' ? 0 : 1)) out[key] = n;
