@@ -248,6 +248,9 @@ export function criarBatalha(aliados, inimigos, { ativos = LIMITE_ALIADOS, domad
   }
   for (const u of [...inimigos, ...aliados]) if (u.chefe && CHEFE_POR_NOME[u.especie] && u.furia == null) u.furia = CHEFE_POR_NOME[u.especie].furia;
   const estatisticas = Object.fromEntries(emCampoA.map((u) => [u.id, { id: u.id, nome: u.especie, dano: 0, cura: 0, escudo: 0, danoHp: 0, hpRecuperado: 0, escudoAbsorvido: 0 }]));
+  // N257 — o Domador também entra no placar: sem a chave dom_<id>, dano/cura/
+  // escudo dele (e o DoT/regen com fonte dom_*) eram descartados em silêncio.
+  if (domador) estatisticas[`dom_${domador.id}`] = { id: `dom_${domador.id}`, nome: domador.nome || 'Domador', domador: true, dano: 0, cura: 0, escudo: 0, danoHp: 0, hpRecuperado: 0, escudoAbsorvido: 0 };
   const shiniesReais = [...inimigos.slice(0, vagas + 2), ...ondas.flatMap((o) => o.slice(0, vagas))]
     .filter((u) => u.brilhanteReal === true && u.especieOvoBrilhante);
   return { aliados: emCampoA, inimigos: emCampoI, ...(campanhaMini ? { campanhaMini: true, ...(atributosDomadorMini?.atk ? { atkDomadorMini: atributosDomadorMini.atk } : {}) } : {}), esperaI: inimigos.slice(vagas, vagas + 2), rodada: 1, maxRodadas: Math.max(1, Math.floor(Number(maxRodadas) || LIMITE_RODADAS_BATALHA)), fila: [], log: [], shiniesReais, fim: null, motivoFim: null, ordem: [...emCampoA, ...emCampoI], turnos: 0, estatisticas, ...(domador ? { domador: prepararDomador(domador, emCampoA) } : {}), onda: endless?.inicio || 1, totalOndas: 1 + ondas.length, ...(endless ? { endless, ondasVencidas: 0 } : {}), ondasRestantes: ondas.map((o) => o.slice(0, vagas)) };
@@ -618,7 +621,9 @@ export function resumoBatalha(b) {
       classe: u.classe, elemento: u.elemento,
       ...(u.elementoSecundario && u.elementoSecundario !== u.elemento ? { elementoSecundario: u.elementoSecundario } : {}),
       brilhante: u.brilhante === true, derrotadoNoFim: u.hp <= 0,
-    })),
+    })).concat(b.domador && b.estatisticas?.[`dom_${b.domador.id}`]
+      ? [{ ...b.estatisticas[`dom_${b.domador.id}`], elemento: b.domador.elemento || 'neutro', brilhante: false, derrotadoNoFim: false }]
+      : []),
     estatisticasInimigos: Object.values(b.estatisticasInimigos || {}).map((s) => {
       const u = s.onda === (b.onda || 1) ? b.ordem?.find((x) => x.id === s.unidade && x.lado === 'i') : null;
       return { ...s, derrotadoNoFim: u ? u.hp <= 0 : true };
@@ -771,9 +776,10 @@ function agirDomador(b, rng) {
     const inim = vivos(b.inimigos); const alvos = h.alvo === 'todos' ? inim : [escolherAlvo(b, { ...fonte, lado: 'a' }, rng) || inim[0]].filter(Boolean);
     for (const a of alvos) {
       const r = receberDano(b, a, dano(b, fonte, a, h.mult || 1, rng)); const rr = { id: a.id, valor: r.perdido, morreu: a.hp <= 0, efeitos: [] };
+      registrarDano(b, fonte.id, r); // N257
       posDano(b, a, r.perdido, rr, ev);
       // N318 — invencibilidade anula o golpe: sem efeitos no alvo.
-      if (a.hp > 0 && !r.invencivel) for (const e of h.efeitos || []) { const ok = aplicarEfeito(a, fonte, e, rng); if (ok) rr.efeitos.push(ok); }
+      if (a.hp > 0 && !r.invencivel) for (const e of h.efeitos || []) { const ok = aplicarEfeito(a, fonte, e, rng, b); if (ok) rr.efeitos.push(ok); }
       ev.alvos.push(rr);
     }
   } else {
@@ -781,12 +787,12 @@ function agirDomador(b, rng) {
     const focoBuff = [...vivos(b.aliados)].sort((x, y) => efetivo(y, 'atk') - efetivo(x, 'atk'))[0];
     for (const a of vivos(b.aliados)) {
       const rr = { id: a.id, valor: 0, efeitos: [] };
-      if (h.cura) { const c = Math.min(a.hpMax - a.hp, Math.round(a.hpMax * h.cura * poder * DOMADOR_BALANCO.apoio)); a.hp += c; rr.valor = c; }
+      if (h.cura) { const c = Math.min(a.hpMax - a.hp, Math.round(a.hpMax * h.cura * poder * DOMADOR_BALANCO.apoio)); a.hp += c; rr.valor = c; registrarEstatistica(b, fonte.id, 'cura', c); registrarEstatistica(b, fonte.id, 'hpRecuperado', c); }
       for (const e of h.efeitos || []) {
         // N386 — o escudo do Domador também perde 1 turno quando o aliado ainda vai agir
         // nesta rodada (agirDomador roda após o turno aliado, com a fila já sem o atuante).
-        if (e.id === 'escudo') { if (aplicarEscudo(a, { turnos: (e.turnos || 2) + (b.fila.includes(a.id) ? 1 : 0), valor: Math.round(a.hpMax * (e.pct || 0.1) * poder * DOMADOR_BALANCO.apoio), fonte: fonte.id })) rr.efeitos.push('escudo'); }
-        else { const ok = aplicarEfeito(a, fonte, { ...e, chance: a === focoBuff ? e.chance : 0 }, rng); if (ok) rr.efeitos.push(ok); }
+        if (e.id === 'escudo') { const valorEscudo = Math.round(a.hpMax * (e.pct || 0.1) * poder * DOMADOR_BALANCO.apoio); if (aplicarEscudo(a, { turnos: (e.turnos || 2) + (b.fila.includes(a.id) ? 1 : 0), valor: valorEscudo, fonte: fonte.id })) { registrarEstatistica(b, fonte.id, 'escudo', valorEscudo); rr.efeitos.push('escudo'); } }
+        else { const ok = aplicarEfeito(a, fonte, { ...e, chance: a === focoBuff ? e.chance : 0 }, rng, b); if (ok) rr.efeitos.push(ok); }
       }
       ev.alvos.push(rr);
     }

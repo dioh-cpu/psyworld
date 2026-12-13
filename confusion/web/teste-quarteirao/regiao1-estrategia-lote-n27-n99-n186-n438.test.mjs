@@ -144,3 +144,41 @@ test('N438: nível string não gera stats NaN', () => {
      M.criarUnidade({ id: 'a2', especie: 'Penumbrio', nivel: 5, lado: 'a' }).atk,
      M.criarUnidade({ id: 'a2', especie: 'Penumbrio', nivel: 5, lado: 'a' }).def]);
 });
+
+test('N257: dano, cura e escudo do Domador entram nas estatísticas e no resumo', () => {
+  const domBase = { id: 'azazel', nome: 'Azazel', elemento: 'trevas', stats: { atk: 50, poderApoio: 1 } };
+  const agirAliado = (b) => {
+    M.atorAtual(b);
+    b.fila = ['a0', ...b.fila.filter((x) => x !== 'a0')];
+    b.iniciado = `${b.rodada}:a0`;
+    M.executar(b, { tipo: 'defender' }, M.criarRng(7));
+  };
+  // Dano
+  const b1 = M.criarBatalha(
+    [M.criarUnidade({ id: 'a0', especie: 'Noctarn', nivel: 30, lado: 'a' })],
+    [M.criarUnidade({ id: 'i0', especie: 'Brotavel', nivel: 30, lado: 'i' })],
+    { domador: { ...domBase, habilidades: [{ id: 'golpe', nome: 'Golpe', tipo: 'dano', mult: 1, cd: 1, elemento: 'trevas' }] } });
+  b1.domador.recargas = [0];
+  const hpAntes = b1.inimigos[0].hp;
+  agirAliado(b1);
+  assert.ok(b1.eventoDomador);
+  const perdido = hpAntes - b1.inimigos[0].hp;
+  assert.ok(perdido > 0);
+  assert.equal(b1.estatisticas.dom_azazel.danoHp, perdido);
+  assert.equal(b1.estatisticas.dom_azazel.dano, perdido);
+  const noResumo = M.resumoBatalha(b1).estatisticas.find((s) => s.id === 'dom_azazel');
+  assert.equal(noResumo?.nome, 'Azazel');
+  assert.equal(noResumo?.danoHp, perdido);
+  // Cura + escudo de apoio
+  const b2 = M.criarBatalha(
+    [M.criarUnidade({ id: 'a0', especie: 'Noctarn', nivel: 30, lado: 'a' })],
+    [M.criarUnidade({ id: 'i0', especie: 'Brotavel', nivel: 30, lado: 'i' })],
+    { domador: { ...domBase, habilidades: [{ id: 'apoio', nome: 'Apoio', tipo: 'apoio', cura: 0.5, cd: 1, efeitos: [{ id: 'escudo', turnos: 2, pct: 0.1 }] }] } });
+  b2.aliados[0].hp = 1;
+  b2.domador.recargas = [0];
+  agirAliado(b2);
+  assert.ok(b2.eventoDomador);
+  assert.ok(b2.estatisticas.dom_azazel.cura > 0);
+  assert.equal(b2.estatisticas.dom_azazel.hpRecuperado, b2.estatisticas.dom_azazel.cura);
+  assert.ok(b2.estatisticas.dom_azazel.escudo > 0);
+});
