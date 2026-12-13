@@ -21,9 +21,13 @@ export function criarRngHunt(sessao, campo, semente) {
 
 export function fotografarCombateHunt(b) {
   const { endless: _endless, rngCampo: _rng, ordem, aliados, inimigos, esperaI, shiniesReais, log, evento: _evento, eventoDomador: _domadorFx, antes: _antes, ...resto } = b;
+    // N382 — b.ordem acumula o caído substituído pelo reforço, mas ele já saiu
+    // de inimigos/esperaI: fotografar o id órfão fazia restaurarCombateHunt
+    // invalidar a sessão inteira (null) e a Hunt retomada era descartada.
+    const presentes = new Set([...aliados, ...inimigos, ...esperaI].map(u => u.id));
   return JSON.parse(JSON.stringify({
     ...resto,
-    ordem: ordem.map(u => u.id),
+    ordem: ordem.filter(u => presentes.has(u.id)).map(u => u.id),
     aliados, inimigos, esperaI,
     shiniesReais,
     log: log.slice(-120),
@@ -41,9 +45,10 @@ export function restaurarCombateHunt(foto, endless) {
   const b = structuredClone(foto);
   const unidades = new Map([...b.aliados, ...b.inimigos, ...b.esperaI].map(u => [u.id, u]));
   if (unidades.size !== b.aliados.length + b.inimigos.length + b.esperaI.length
-    || [...unidades.values()].some(u => !u.id || !Array.isArray(u.kit) || !Number.isFinite(u.hpMax))
-    || b.ordem.some(id => !unidades.has(id))) return null;
-  b.ordem = b.ordem.map(id => unidades.get(id));
+    || [...unidades.values()].some(u => !u.id || !Array.isArray(u.kit) || !Number.isFinite(u.hpMax))) return null;
+    // N382 — snapshots antigos trazem o caído substituído em ordem; descartar
+    // só o id órfão em vez de invalidar a sessão inteira.
+  b.ordem = b.ordem.filter(id => unidades.has(id)).map(id => unidades.get(id));
   b.shiniesReais = b.shiniesReais.map(u => unidades.get(u.id) || u);
   for (const u of b.aliados) u.autoHabilidadesBloqueadas = new Set(u.autoHabilidadesBloqueadas || []);
   b.endless = endless;
