@@ -1802,7 +1802,7 @@ async function tocarClipeNoLugar(ctx, M, ev, cfg, A, cor) {
   const ini = cfg.corteInicioS || 0, fimCorte = cfg.corteFimS || 0;
   if (ini) { v.currentTime = ini; await new Promise((ok) => { v.addEventListener('seeked', ok, { once: true }); setTimeout(ok, 600); }); }
   const reduzido = Boolean(globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
-  const destino = reduzido ? null : destinoClipeNoLugar(ctx, ev, A);
+  const destino = reduzido || cfg.viajaAteCentro ? null : destinoClipeNoLugar(ctx, ev, A);
   const encaixe = cacheEnquadramentoClipe(() => {
     const fr = F.getBoundingClientRect(), q = quadroDoIdle(idle, fr, fr.width / (F.offsetWidth || fr.width) || 1);
     if (!q || !(q.w > 0 && q.h > 0)) return null;
@@ -1873,6 +1873,21 @@ async function tocarClipeNoLugar(ctx, M, ev, cfg, A, cor) {
       if (posicionar()) {
         F.append(v);
         if (await iniciarClipeVfxComPrazo(v) !== 'tocando') throw new Error('clipe não iniciou no prazo');
+        if (cfg.viajaAteCentro && !reduzido) {
+          // O furacão segue reto até o centro das 4 posições inimigas: o clipe
+          // desliza nessa direção enquanto toca, sem ela sair do lugar dela.
+          const cs = alvosDe(ctx, ev).filter((x) => x.el !== A).map((x) => corpo(ctx, x.el));
+          if (cs.length) {
+            const cx = cs.reduce((t, c) => t + c.x, 0) / cs.length;
+            const dx = Math.max(-420, Math.min(420, (cx - corpo(ctx, A).x) * 0.62));
+            const esp = /scaleX\(-1\)/.test(v.style.transform || '') ? ' scaleX(-1)' : '';
+            v.animate([{ transform: `translateX(0px)${esp}`, offset: 0 },
+                       { transform: `translateX(0px)${esp}`, offset: 0.36 },
+                       { transform: `translateX(${dx}px)${esp}`, offset: 0.62 },
+                       { transform: `translateX(${dx}px)${esp}`, offset: 1 }],
+                      { duration: cfg.duracaoMs * ctx.k, easing: 'cubic-bezier(.45,0,.35,1)', fill: 'forwards' });
+            }
+        }
         // Troca no mesmo quadro de pintura: o clipe aparece e o idle some juntos.
         await proximaPinturaClipe();
         if (!posicionar()) throw new Error('sem enquadramento');
