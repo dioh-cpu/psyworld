@@ -307,3 +307,17 @@ test('N28: login do dia 3 anuncia a quantidade real e os cinco elementos pagos',
     .filter(([,n]) => n > 0).sort();
   assert.deepEqual(pagos, [['agua',10],['fogo',10],['luz',10],['planta',10],['trevas',10]]);
 });
+
+test('N503: premium truthy não libera a trilha paga e resgatado tem teto de 100', () => {
+  const t = dia(2026, 12, 13).getTime();
+  const save = criarEstadoInicial();
+  garantirEstadoIdle(save, t);
+  save.idle.passe = { v: 2, edicao: edicaoDe(t).id, xp: 100000, resgatado: 999, resgatadoPremium: 999, premium: 'x' };
+  const p = passeDe(save, t);
+  assert.equal(p.premium, false, 'premium string não é compra');
+  assert.equal(p.resgatado, 100);
+  assert.equal(p.resgatadoPremium, 100);
+  // Controle: premium booleano de verdade (compra) continua valendo.
+  save.idle.passe.premium = true;
+  assert.equal(passeDe(save, t).premium, true);
+});
