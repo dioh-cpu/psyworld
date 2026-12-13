@@ -490,7 +490,7 @@ function aplicarEscudo(alvo, escudo) {
   return true;
 }
 // Aplica um efeito (com chance). Devolve o id aplicado, ou null.
-function aplicarEfeito(alvo, fonte, e, rng) {
+function aplicarEfeito(alvo, fonte, e, rng, b = null) {
   if (alvo.hp <= 0) return null;
   const def = EFEITOS[e.id]; if (!def) return null;
   if (def.debuff && alvo !== fonte) {
@@ -515,6 +515,10 @@ function aplicarEfeito(alvo, fonte, e, rng) {
   (alvo.efeitos ||= {})[e.id] = { turnos: turnosBase + extensao + (alvo === fonte ? 1 : 0), valor, fonte: fonte.id, ...(e.id === 'queimadura' ? { duracaoOriginal: e.turnos || 2 } : {}), ...(e.fatorForma == null ? {} : { fatorForma: e.fatorForma }) };
   // Velocidade = redução de recarga na hora: a cada 50% tira 1 turno das habilidades em recarga do alvo (100% = 2 turnos).
   // A habilidade que está sendo usada agora não conta (senão o próprio buff se recarregaria).
+  // N524 — escudo por efeito (Despertar Jurássico, efeitosSi de luz) também
+  // entra nas estatísticas, como o hab.escudo direto; sem isso o gráfico de
+  // resultado mostrava escudo 0 para quem só escudava por efeito.
+  if (b && e.id === 'escudo' && valor > 0) registrarEstatistica(b, fonte.id, 'escudo', valor);
   const velocidade = e.velocidade ?? def.velocidade;
   if (e.id === 'panico') Object.assign(alvo.efeitos[e.id], { critico: e.critico, rouboVida: e.rouboVida });
   if (velocidade && alvo.cd) {
@@ -869,7 +873,7 @@ export function executar(b, acao, rng) {
       // N385 — efeito defensivo em aliado que ainda vai agir nesta rodada ganha +1 turno:
       // o fimDoTurno dele o decrementaria antes da primeira fase inimiga. O conjurador
       // já ganha +1 dentro de aplicarEfeito; DoT, regeneração e ataque_alto não entram.
-      for (const e of hab.efeitos || []) { const ok = aplicarEfeito(a, u, e, rng); if (ok) { r.efeitos.push(ok); estender(a, ok); if (a !== u && (ok === 'defesa_alta' || ok === 'invencivel') && b.fila.includes(a.id)) a.efeitos[ok].turnos += 1; } }
+      for (const e of hab.efeitos || []) { const ok = aplicarEfeito(a, u, e, rng, b); if (ok) { r.efeitos.push(ok); estender(a, ok); if (a !== u && (ok === 'defesa_alta' || ok === 'invencivel') && b.fila.includes(a.id)) a.efeitos[ok].turnos += 1; } }
       ev.alvos.push(r);
     }
     if (hab.provocaInimigos) {
@@ -912,7 +916,7 @@ export function executar(b, acao, rng) {
       // contra-ataque e sem sangramento de pânico (o evento registra o golpe anulado).
       if (r.invencivel) { ev.alvos.push(rr); return rr; }
       primeiroHpAlvoEscudoSolar ??= a.hpMax;
-      if (a.hp > 0 && !opcGolpe.semEfeitos) for (const e of hab?.efeitos || []) { const ok = aplicarEfeito(a, u, e, rng); if (ok) { rr.efeitos.push(ok); } }
+      if (a.hp > 0 && !opcGolpe.semEfeitos) for (const e of hab?.efeitos || []) { const ok = aplicarEfeito(a, u, e, rng, b); if (ok) { rr.efeitos.push(ok); } }
       // Roubo de vida do equipamento
       if (u.equip?.rouboVida && r.perdido > 0) { const c = Math.min(u.hpMax - u.hp, Math.round(r.perdido * u.equip.rouboVida)); u.hp += c; ev.roubo += c; registrarEstatistica(b, u.id, 'cura', c); registrarEstatistica(b, u.id, 'hpRecuperado', c); }
       if (rr.morreu && armaDe(u, idx, 'recarga_abate')) u.cd[idx] = Math.max(0, u.cd[idx] - 1);
@@ -1004,7 +1008,7 @@ export function executar(b, acao, rng) {
         registrarEstatistica(b, u.id, 'cura', c); registrarEstatistica(b, u.id, 'hpRecuperado', c);
       }
     }
-    for (const e of hab?.efeitosSi || []) aplicarEfeito(u, u, e, rng);
+    for (const e of hab?.efeitosSi || []) aplicarEfeito(u, u, e, rng, b);
     // N225 — escudo próprio de 3 turnos nasce no próprio turno: +1 de
     // compensação, senão o fimDoTurno logo em seguida o deixa com 2.
     const esc = armaDe(u, idx, 'escudo_proprio'); if (esc && u.hp > 0) { const valorEscudo = Math.round(u.hpMax * esc.valor * (1 + (u.equip?.bonusCura || 0) + (u.curaMutacao || 0))); if (aplicarEscudo(u, { turnos: 4, valor: valorEscudo, fonte: u.id })) { registrarEstatistica(b, u.id, 'escudo', valorEscudo); ev.escudoProprio = true; } }

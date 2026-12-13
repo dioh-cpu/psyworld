@@ -36,6 +36,9 @@ test('N27: Despertar Jurássico cria escudo com valor (espelho de hab.escudo)', 
   const esperado = Math.round(aliado.hpMax * 0.16);
   assert.equal(aliado.efeitos.escudo?.valor, esperado);
   assert.equal(aliado2.efeitos.escudo?.valor, 50); // N170: mantém o maior
+  // N524: o escudo por efeito entra nas estatísticas (o do aliado2, barrado
+  // pelo N170, não conta).
+  assert.equal(b.estatisticas.a0.escudo, esperado);
 });
 
 test('N27: escudo por efeito usa o 1.5× do conjurador de luz (espelho de hab.escudo)', () => {
@@ -48,6 +51,7 @@ test('N27: escudo por efeito usa o 1.5× do conjurador de luz (espelho de hab.es
   while (!b.fim && M.atorAtual(b)?.id !== 'a0' && giros++ < 50) M.executar(b, M.decidir(b, M.atorAtual(b), rng), rng);
   M.executar(b, { tipo: 'habilidade', idx: 2 }, rng);
   assert.equal(aliado.efeitos.escudo?.valor, Math.round(aliado.hpMax * 0.16 * 1.5));
+  assert.equal(b.estatisticas.a0.escudo, Math.round(aliado.hpMax * 0.16 * 1.5)); // N524
 });
 
 test('N27: efeito escudo em efeitosSi (S1 de luz) também ganha valor', () => {
@@ -64,6 +68,7 @@ test('N27: efeito escudo em efeitosSi (S1 de luz) também ganha valor', () => {
   M.executar(b, { tipo: 'habilidade', idx: 0 }, rng);
   // Sem pct declarado: o fallback 0.1 é o mesmo do caminho do Domador.
   assert.equal(u.efeitos.escudo?.valor, Math.round(u.hpMax * 0.1 * 1.5));
+  assert.equal(b.estatisticas.a0.escudo, Math.round(u.hpMax * 0.1 * 1.5)); // N524
 });
 
 test('N99: chefes craftados lutam com o elemento e o papel declarados', () => {
