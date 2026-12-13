@@ -21,7 +21,8 @@ test('N27: Despertar Jurássico cria escudo com valor (espelho de hab.escudo)', 
   const inimigo = M.criarUnidade({ id: 'i0', especie: 'Tatuveludo', nivel: 3, lado: 'i' });
   aliado.kit[2] = { ...s3 }; aliado.cd = [0, 0, 0];
   // Escudo real pré-existente no segundo aliado: o S3 atinge 'aliados',
-  // então ele é substituído por um escudo real novo — nunca zerado.
+  // mas o escudo novo (30) é menor que o ativo (50) — N170 mantém o maior,
+  // nunca zerado nem rebaixado.
   aliado2.efeitos.escudo = { turnos: 3, valor: 50, fonte: 'a1' };
   const b = M.criarBatalha([aliado, aliado2], [inimigo]);
   let giros = 0;
@@ -34,7 +35,7 @@ test('N27: Despertar Jurássico cria escudo com valor (espelho de hab.escudo)', 
   // com o conjurador de luz explícito.
   const esperado = Math.round(aliado.hpMax * 0.16);
   assert.equal(aliado.efeitos.escudo?.valor, esperado);
-  assert.equal(aliado2.efeitos.escudo?.valor, Math.round(aliado2.hpMax * 0.16));
+  assert.equal(aliado2.efeitos.escudo?.valor, 50); // N170: mantém o maior
 });
 
 test('N27: escudo por efeito usa o 1.5× do conjurador de luz (espelho de hab.escudo)', () => {
