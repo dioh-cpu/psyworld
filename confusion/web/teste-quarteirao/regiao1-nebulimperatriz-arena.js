@@ -57,6 +57,16 @@ export const HABILIDADES_NEBULIMPERATRIZ = Object.freeze({
 });
 // Visuais que já têm clipes próprios em habilidades/visual-N/ (preencher ao subir).
 export const VISUAIS_COM_HABILIDADES = new Set([]);
+// Cores dos efeitos isolados nos WebM, independentes da cor do corpo.
+const PALETAS = {
+  polen_errante: [['#cca1ff', '#ffe2ff'], ['#ffbccc', '#b4fff2', '#fff0bb']],
+  veu_da_rainha: [['#78ebba', '#d7ffef'], ['#a3f4ef', '#efceff']],
+  enxame_venenoso: [['#65c877', '#ceafff', '#d3ffdf'], ['#ffbcca', '#a1efdb', '#d7bfff', '#ffe5ad']],
+  [ID_VEU_ESTELAR]: [['#bd83ff', '#88ffea'], ['#eedbff', '#fff3f8']],
+};
+export function coresNebulimperatriz(id, visual) {
+  return PALETAS[id][visual === null ? 1 : 0];
+}
 export function arteHabilidadeNebulimperatriz(especie, habId, visual = 0) {
   if (especie !== 'Nebulimperatriz') return null;
   if (visual === null) {

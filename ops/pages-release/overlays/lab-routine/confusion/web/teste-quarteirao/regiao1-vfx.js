@@ -6,7 +6,7 @@ import { midiaR2SemDuplicataPreview, origensMidiaR2 } from './regiao1-midia-r2-p
 import * as HAB from './regiao1-batalha-habilidades.js';
 import { temFundoTransparente } from './regiao1-poses.js';
 import { caixaDoClipe } from './regiao1-vfx-caixas.js';
-import { arteHabilidadeNebulimperatriz, ID_VEU_DA_RAINHA } from './regiao1-nebulimperatriz-arena.js';
+import { coresNebulimperatriz, arteHabilidadeNebulimperatriz, ID_VEU_DA_RAINHA } from './regiao1-nebulimperatriz-arena.js';
 import { pref, tocar } from './regiao1-sfx.js';
 const { EFEITOS } = HAB;
 import { camada, particula, rajada, convergir, onda, luz, corte, feixe, relampago, linhasFoco, circulo, coluna, raiosLuz, rachadura, projetil, livre, R, recorte, precarregarRecortes } from './regiao1-vfx-motor.js';
@@ -1770,8 +1770,8 @@ export function cacheEnquadramentoClipe(medir, aplicar) {
 }
 // Um único corpo: o idle permanece na formação. O WebM fornece só o som.
 // As coordenadas já estão no espaço do campo, inclusive para o lado inimigo.
-function furacaoPolen(M, de, ate, raio, cor, cor2, vida) {
-  M.add({ vida, draw(g, u) {
+function furacaoPolen(M, de, ate, raio, cores, vida) {
+  M.add({ vida, blend: 'source-over', draw(g, u) {
     g.translate(de.x + (ate.x - de.x) * u, de.y + (ate.y - de.y) * u);
     g.lineCap = 'round';
     const tamanho = raio * (0.35 + 0.65 * u);
@@ -1780,17 +1780,26 @@ function furacaoPolen(M, de, ate, raio, cor, cor2, vida) {
       const y = tamanho * (1 - 2 * t), a = u * 32 + i * 2.4;
       g.beginPath();
       g.ellipse(0, y, r, r * 0.28, -0.12, a, a + 4.5);
-      g.strokeStyle = i % 3 ? cor : cor2;
-      g.globalAlpha = Math.sin(Math.PI * t) * 0.28;
+      g.strokeStyle = cores[i % cores.length];
+      g.globalAlpha = Math.sin(Math.PI * t) * 0.42;
       g.lineWidth = tamanho * 0.22;
       g.stroke();
       g.globalAlpha = Math.sin(Math.PI * t);
       g.lineWidth = Math.max(1, tamanho * 0.045);
       g.stroke();
-      g.fillStyle = '#fff';
-      g.beginPath();
-      g.arc(Math.cos(a) * r, y + Math.sin(a) * r * 0.28, 1.6, 0, Math.PI * 2);
-      g.fill();
+      // Duas asas em órbita, com abertura alternada.
+      const asa = tamanho * 0.09;
+      g.save();
+      g.translate(Math.cos(a) * r * 1.24, y + Math.sin(a) * r * 0.28);
+      g.rotate(Math.sin(a));
+      g.scale(0.7 + 0.3 * Math.cos(56 * u + i), 1);
+      g.fillStyle = cores[(i + 1) % cores.length];
+      for (const lado of [-1, 1]) {
+        g.beginPath();
+        g.ellipse(lado * asa * 0.58, 0, asa * 0.48, asa, lado * 0.68, 0, Math.PI * 2);
+        g.fill();
+      }
+      g.restore();
     }
   } });
 }
@@ -1799,8 +1808,8 @@ async function tocarNebulimperatriz(ctx, M, ev, cfg, A) {
   const alvos = alvosDe(ctx, ev);
   if (!alvos.length) return;
   const reduzido = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-  const cor = ev.visualAtor === null ? '#ffb347' : '#bd83ff';
-  const cor2 = ev.visualAtor === null ? '#fff6ab' : '#88ffea';
+  const cores = coresNebulimperatriz(ev.hab.id, ev.visualAtor);
+  const [cor, cor2] = cores;
   const cura = ev.hab.tipo !== 'dano';
   const op = { cura, cor, forte: true, bolhaIndividual: ev.hab.id === ID_VEU_DA_RAINHA && !reduzido };
   const audio = ctx.som && pref.volume > 0 ? await carregarVideo(cfg.clip) : null;
@@ -1830,7 +1839,7 @@ async function tocarNebulimperatriz(ctx, M, ev, cfg, A) {
         feixe(M, de.x, de.y, c.x + dx * extra, c.y + dy * extra,
           { cor, cor2, larg: reduzido ? 4 : 11, vida: 0.68 });
         await ate(ms);
-        if (!reduzido) rajada(M, c.x, c.y, { cor: cor2, forma: 'petala', v: 110 });
+        if (!reduzido) rajada(M, c.x, c.y, { cor: cores[2] || cor2, forma: 'petala', v: 110 });
         const adiarHp = alvos.slice(i + 1).some(x => x.r.id === r.id);
         aplicar(ctx, M, el, r, { ...op, adiarHp, dx: (i - 1) * 14 });
         if (adiarHp) {
@@ -1845,7 +1854,7 @@ async function tocarNebulimperatriz(ctx, M, ev, cfg, A) {
         const media = k => cs.reduce((s, c) => s + c[k], 0) / cs.length;
         const centro = { x: media('x'), y: media('y') };
         await ate(1300);
-        furacaoPolen(M, a.boca(Math.sign(centro.x - a.x)), centro, raio, cor, cor2, (cfg.impactoMs - 1300) / 1000);
+        furacaoPolen(M, a.boca(Math.sign(centro.x - a.x)), centro, raio, cores, (cfg.impactoMs - 1300) / 1000);
       } else if (!reduzido) {
         for (const { el } of alvos) {
           const c = corpo(ctx, el);

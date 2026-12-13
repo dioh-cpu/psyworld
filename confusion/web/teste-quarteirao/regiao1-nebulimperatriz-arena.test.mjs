@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { atorAtual, criarBatalha, criarUnidade, executar } from './regiao1-estrategia-regras.js';
-import { ID_VEU_DA_RAINHA, BOLHA_VEU_DA_RAINHA, temBolhaVeuDaRainha, ID_VEU_ESTELAR, ARTE_VEU_ESTELAR, temEscudoVisualNebulimperatriz, VISUAIS_NEBULIMPERATRIZ, visualNebulimperatriz } from './regiao1-nebulimperatriz-arena.js';
+import { coresNebulimperatriz, ID_VEU_DA_RAINHA, BOLHA_VEU_DA_RAINHA, temBolhaVeuDaRainha, ID_VEU_ESTELAR, ARTE_VEU_ESTELAR, temEscudoVisualNebulimperatriz, VISUAIS_NEBULIMPERATRIZ, visualNebulimperatriz } from './regiao1-nebulimperatriz-arena.js';
 import { resolverAnimacaoArena } from './regiao1-poses.js';
 import { duracaoEstimada } from './regiao1-vfx.js';
 
@@ -200,6 +200,11 @@ test('Véu Estelar: sem escudo, com escudo de outro Onírico ou com o escudo da 
   turno(h2,'x'); executar(h2,{tipo:'habilidade',idx:1},rng);
   turno(h2,'y'); executar(h2,{tipo:'atacar',alvo:'x'},() => .1);
   assert.equal(h2.inimigos[0].efeitos?.veneno, undefined, 'escudo da H2 não envenena');
+});
+
+test('Enxame preserva verde e lilás no original e as quatro cores pastel da Shiny', () => {
+  assert.deepEqual(coresNebulimperatriz('enxame_venenoso', 0), ['#65c877', '#ceafff', '#d3ffdf']);
+  assert.deepEqual(coresNebulimperatriz('enxame_venenoso', null), ['#ffbcca', '#a1efdb', '#d7bfff', '#ffe5ad']);
 });
 
 test('Normal e Shiny mantêm o idle nas quatro habilidades e usam as marcas dos impactos', async () => {
