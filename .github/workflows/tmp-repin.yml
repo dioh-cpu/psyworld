@@ -47,7 +47,7 @@ jobs:
                   print('kept overlay/generated row', path)
                   continue
               oid, size = new_tree[path]
-              if old_tree.get(path, (None,))[0] == oid:
+              if 'overlay' in previous[path] or old_tree.get(path, (None,))[0] == oid:
                   rows.append(previous[path])
                   continue
               data = git('cat-file', 'blob', oid)
