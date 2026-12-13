@@ -201,3 +201,14 @@ test('Death Time provoca todos os inimigos, aplica os bônus próprios e adianta
   vez('aby'); executar(b, defesa, () => .99);
   assert.equal(estado(atual).recarga, 1, 'o bônus não reaplica em outro turno');
 });
+
+test('N201: Auto segura a Suprema de cura com o time saudável e usa com aliado ferido', () => {
+  const sup = unidade('s', 'a'); sup.classe = 'suporte';
+  const b = criarBatalha([sup, unidade('b', 'a')], [unidade('i', 'i')], { campanhaMini: true });
+  const a = b.aliados[0];
+  assert.equal(a.kit[SUP].nome, 'Pulso Restaurador');
+  a.supremaMini.ataques = 2;
+  assert.notEqual(decidir(b, a, autoRng).idx, SUP, 'time cheio: não desperdiça a cura');
+  b.aliados[1].hp = Math.floor(b.aliados[1].hpMax * 0.5);
+  assert.equal(decidir(b, a, autoRng).idx, SUP, 'aliado a 50%: dispara');
+});
