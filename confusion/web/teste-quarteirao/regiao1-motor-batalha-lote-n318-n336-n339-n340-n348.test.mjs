@@ -293,3 +293,31 @@ test('N170 escudo_proprio da Arma Única menor mantém o escudo maior', () => {
   assert.equal(a.efeitos.escudo.valor, 9999);
   assert.equal(b.evento.escudoProprio, undefined);
 });
+
+// ---------- N225: duração anunciada não perde 1 turno no próprio turno ----------
+test('N225 escudo_proprio da Arma Única dura os 3 turnos após o próprio turno', () => {
+  const a = un('a', 'a', 'Ignavor', 20, { armaUnica: { efeitoHabilidade: { alvo: 'tecnica', tipo: 'escudo_proprio', valor: 0.15 } } });
+  a.kit[1] = { id: 'h', nome: 'H', tipo: 'dano', alvo: 'um', mult: 1, cd: 1, efeitos: [] };
+  const b = M.criarBatalha([a], [un('i', 'i', 'Ignavor', 1)]);
+  ateLado(b, 'a');
+  M.executar(b, { tipo: 'habilidade', idx: 1, alvo: 'i' }, rng0);
+  assert.equal(a.efeitos.escudo.turnos, 3, `escudo=${JSON.stringify(a.efeitos.escudo)}`);
+});
+test('N225 Pânico Contido por contra-ataque no próprio turno dura os 2 turnos anunciados', () => {
+  const panico = { limiarHp: 0.3, ataque_pct: 0.2, turnos: 2, usosPorBatalha: 1 };
+  const a = un('a', 'a', 'Ignavor', 20, { panicoContido: { ...panico } });
+  a.hp = Math.floor(a.hpMax * 0.3) + 1;
+  const b = M.criarBatalha([a], [un('i', 'i', 'Ignavor', 20, { contraAtaque: 1 })]);
+  ateLado(b, 'a');
+  M.executar(b, { tipo: 'atacar', alvo: 'i' }, rng0);
+  assert.equal(a.efeitos.ataque_alto.turnos, 2, `ataque_alto=${JSON.stringify(a.efeitos.ataque_alto)}`);
+});
+test('N225 controle: Pânico Contido por golpe direto continua com 2 turnos', () => {
+  const panico = { limiarHp: 0.3, ataque_pct: 0.2, turnos: 2, usosPorBatalha: 1 };
+  const i = un('i', 'i', 'Ignavor', 20, { panicoContido: { ...panico } });
+  i.hp = Math.floor(i.hpMax * 0.3) + 1;
+  const b = M.criarBatalha([un('a', 'a', 'Ignavor', 1)], [i]);
+  ateLado(b, 'a');
+  M.executar(b, { tipo: 'atacar', alvo: 'i' }, rng0);
+  assert.equal(i.efeitos.ataque_alto.turnos, 2, `ataque_alto=${JSON.stringify(i.efeitos.ataque_alto)}`);
+});
