@@ -1814,17 +1814,24 @@ async function tocarClipeNoLugar(ctx, M, ev, cfg, A, cor) {
   const ini = cfg.corteInicioS || 0, fimCorte = cfg.corteFimS || 0;
   if (ini) { v.currentTime = ini; await new Promise((ok) => { v.addEventListener('seeked', ok, { once: true }); setTimeout(ok, 600); }); }
   const reduzido = Boolean(globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
-  const destino = reduzido || cfg.viajaAteCentro ? null : destinoClipeNoLugar(ctx, ev, A);
+  // Ela fica na área dos aliados: no máximo sobe/desce para alinhar com a
+  // fileira do alvo. Quem atravessa a arena é o efeito (camada estendida).
+  const destino = (() => {
+    if (reduzido || ev.hab.tipo !== 'dano') return null;
+    const cs = alvosDe(ctx, ev).filter((x) => x.el !== A).map((x) => corpo(ctx, x.el));
+    if (!cs.length) return null;
+    const pe = cs.reduce((t, c) => t + c.pe, 0) / cs.length;
+    const dy = Math.max(-90, Math.min(90, pe - corpo(ctx, A).pe));
+    return Math.abs(dy) > 6 ? { dx: 0, dy } : null;
+  })();
   const encaixe = cacheEnquadramentoClipe(() => {
     const fr = F.getBoundingClientRect(), q = quadroDoIdle(idle, fr, fr.width / (F.offsetWidth || fr.width) || 1);
     if (!q || !(q.w > 0 && q.h > 0)) return null;
-    // Extensão: o clipe cresce 45% ancorado nos pés para a habilidade atravessar
-    // o alvo em vez de morrer na borda do quadro; máscara esmaece as bordas
-    // para nunca aparecer o retângulo do vídeo.
-    const ext = 1.45, w = q.w * ext, h = q.h * ext;
-    const mascara = '-webkit-mask-image:linear-gradient(90deg,transparent,#000 24%,#000 76%,transparent),linear-gradient(180deg,transparent,#000 22%,#000 88%,transparent);-webkit-mask-composite:source-in;mask-image:linear-gradient(90deg,transparent,#000 24%,#000 76%,transparent),linear-gradient(180deg,transparent,#000 22%,#000 88%,transparent);mask-composite:intersect;';
-    return `left:${q.x}px;top:${q.y + q.h - h}px;width:${w}px;height:${h}px;${mascara}${q.espelhado ? 'transform:scaleX(-1);' : ''}`;
-  }, estilo => { v.style.cssText = estilo; });
+    // Mesmo quadro do idle: trocar idle->habilidade não muda tamanho nem pés.
+    // A máscara só esmaece as bordas para nunca aparecer o retângulo do vídeo.
+    const mascara = '-webkit-mask-image:linear-gradient(90deg,transparent,#000 10%,#000 90%,transparent),linear-gradient(180deg,transparent,#000 8%,#000 94%,transparent);-webkit-mask-composite:source-in;mask-image:linear-gradient(90deg,transparent,#000 10%,#000 90%,transparent),linear-gradient(180deg,transparent,#000 8%,#000 94%,transparent);mask-composite:intersect;';
+    return { base: `left:${q.x}px;top:${q.y}px;width:${q.w}px;height:${q.h}px;${mascara}${q.espelhado ? 'transform:scaleX(-1);' : ''}`, q };
+  }, ({ base, q }) => { v.style.cssText = base; posicionarEfeito(q); });
   const redimensionou = () => encaixe.invalidar();
   const observador = typeof ResizeObserver === 'function' ? new ResizeObserver(redimensionou) : null;
   let assinaturaIdle = '';
@@ -1836,6 +1843,26 @@ async function tocarClipeNoLugar(ctx, M, ev, cfg, A, cor) {
   };
   v.className = 'fx-clipe-no-lugar';
   v.dataset.clipeHabilidade = ev.hab?.id || '';
+  // Camada do efeito: o mesmo clipe por cima, mascarado para mostrar só a
+  // metade do raio/furacão e esticado horizontalmente a partir do corpo dela
+  // até o alvo. O corpo fica na camada base, sem deformar.
+  const vFx = document.createElement('video');
+  vFx.className = 'fx-clipe-no-lugar fx-clipe-efeito';
+  vFx.muted = true; vFx.playsInline = true; vFx.preload = 'auto';
+  vFx.setAttribute('aria-hidden', 'true');
+  const posicionarEfeito = (q) => {
+    if (ev.hab.tipo !== 'dano' || reduzido) { vFx.style.display = 'none'; return; }
+    const cs = alvosDe(ctx, ev).filter((x) => x.el !== A).map((x) => corpo(ctx, x.el));
+    if (!cs.length) { vFx.style.display = 'none'; return; }
+    const cx = cs.reduce((t, c) => t + c.x, 0) / cs.length;
+    const dist = Math.abs(cx - corpo(ctx, A).x);
+    const k = Math.max(1, Math.min(2.4, dist / Math.max(1, q.w * 0.72)));
+    const dir = q.espelhado ? -1 : 1;
+    const mascaraFx = dir > 0
+      ? '-webkit-mask-image:linear-gradient(90deg,transparent 30%,#000 48%,#000 94%,transparent);mask-image:linear-gradient(90deg,transparent 30%,#000 48%,#000 94%,transparent);'
+      : '-webkit-mask-image:linear-gradient(90deg,transparent,#000 6%,#000 52%,transparent 70%);mask-image:linear-gradient(90deg,transparent,#000 6%,#000 52%,transparent 70%);';
+    vFx.style.cssText = `left:${q.x}px;top:${q.y}px;width:${q.w}px;height:${q.h}px;${mascaraFx}transform-origin:${dir > 0 ? '32%' : '68%'} 85%;transform:scaleX(${dir * k});z-index:4;`;
+  };
   ligarAudio(ctx, v);
   let tocou = false, trocou = false, saiu = false;
   const devolver = async () => { // sempre roda: idle de volta e Nébula na posição original
@@ -1843,35 +1870,40 @@ async function tocarClipeNoLugar(ctx, M, ev, cfg, A, cor) {
     globalThis.window?.removeEventListener('resize', redimensionou);
     await proximaPinturaClipe();
     delete F.dataset.clipeNoLugar;
-    v.pause(); v.remove(); try { v.removeAttribute('src'); v.load(); } catch {}
+    v.pause(); v.remove(); vFx.pause(); vFx.remove(); try { v.removeAttribute('src'); v.load(); } catch {}
     if (saiu) await deslocarAtor(ctx, A, destino, null, cor);
     A.getAnimations().forEach((x) => x.cancel());
   };
   const cura = ev.hab.tipo !== 'dano';
   const bolhaIndividual = ev.hab.id === ID_VEU_DA_RAINHA && !reduzido;
   const alvos = alvosDe(ctx, ev), op = { cura, cor: '#fff', forte: true, bolhaIndividual };
-  const triplo = ev.especieAtor === 'Nebulimperatriz' && ev.hab.id === 'polen_errante'
-    && alvos.length === 1 && ctx.hpVisivel && ctx.reduzirHpVisivel;
-  const alvo = triplo ? alvos[0] : null;
-  const hpInicial = alvo ? ctx.hpVisivel(alvo.r.id) : NaN;
-  const etapas = Number.isFinite(hpInicial) ? etapasPolenErrante(hpInicial, alvo.r) : null;
-  const posImpacto = etapas ? corpo(ctx, alvo.el) : null;
+  // Pólen Errante: o motor já resolveu os 3 raios em sequência (se o alvo
+  // caiu, os restantes foram para o próximo vivo). Aqui só apresentamos cada
+  // acerto no seu tempo, no corpo certo.
+  const sequencial = ev.especieAtor === 'Nebulimperatriz' && ev.hab.id === 'polen_errante'
+    && alvos.length > 1 && ctx.hpVisivel && ctx.reduzirHpVisivel;
+  const hpMostrado = new Map();
   let proximoImpacto = 0;
   const baterAte = (quantos) => {
-    if (!etapas) return;
-    while (proximoImpacto < quantos) {
+    if (!sequencial) return;
+    while (proximoImpacto < Math.min(quantos, alvos.length)) {
       const i = proximoImpacto++;
-      const passo = etapas[i];
-      const { r, el } = alvo;
+      const { r, el } = alvos[i];
       if (ctx.no(r.id) !== el || !el.isConnected) continue;
-      if (!passo) continue; // após KO, o vídeo continua, mas o corpo não recebe mais hits
-      luz(M, posImpacto.x, posImpacto.y, { cor, raio: 45, vida: 0.24, chao: false, forca: 0.8, nucleo: '#fff' });
-      aplicar(ctx, M, el, { ...r, ...passo.resultado }, { ...op, adiarHp: !passo.final, dx: (i - 1) * 14 });
-      if (!passo.final) ctx.reduzirHpVisivel(r.id, passo.hp);
+      const pos = corpo(ctx, el);
+      luz(M, pos.x, pos.y, { cor, raio: 45, vida: 0.24, chao: false, forca: 0.8, nucleo: '#fff' });
+      const ultimoNoAlvo = !alvos.slice(i + 1).some((a) => a.r.id === r.id);
+      aplicar(ctx, M, el, r, { ...op, adiarHp: !ultimoNoAlvo, dx: (i - 1) * 14 });
+      if (!ultimoNoAlvo) {
+        const antes = hpMostrado.has(r.id) ? hpMostrado.get(r.id) : ctx.hpVisivel(r.id);
+        const depois = Math.max(0, antes - (r.valor || 0));
+        hpMostrado.set(r.id, depois);
+        ctx.reduzirHpVisivel(r.id, depois);
+      }
     }
   };
   const impacto = () => {
-    if (etapas) baterAte(3);
+    if (sequencial) baterAte(alvos.length);
     else for (const a of alvos) aplicar(ctx, M, a.el, a.r, op);
   };
   try {
@@ -1885,20 +1917,11 @@ async function tocarClipeNoLugar(ctx, M, ev, cfg, A, cor) {
       if (posicionar()) {
         F.append(v);
         if (await iniciarClipeVfxComPrazo(v) !== 'tocando') throw new Error('clipe não iniciou no prazo');
-        if (cfg.viajaAteCentro && !reduzido) {
-          // O furacão segue reto até o centro das 4 posições inimigas: o clipe
-          // desliza nessa direção enquanto toca, sem ela sair do lugar dela.
-          const cs = alvosDe(ctx, ev).filter((x) => x.el !== A).map((x) => corpo(ctx, x.el));
-          if (cs.length) {
-            const cx = cs.reduce((t, c) => t + c.x, 0) / cs.length;
-            const dx = Math.max(-280, Math.min(280, (cx - corpo(ctx, A).x) * 0.4));
-            const esp = /scaleX\(-1\)/.test(v.style.transform || '') ? ' scaleX(-1)' : '';
-            v.animate([{ transform: `translateX(0px)${esp}`, offset: 0 },
-                       { transform: `translateX(0px)${esp}`, offset: 0.36 },
-                       { transform: `translateX(${dx}px)${esp}`, offset: 0.62 },
-                       { transform: `translateX(${dx}px)${esp}`, offset: 1 }],
-                      { duration: cfg.duracaoMs * ctx.k, easing: 'cubic-bezier(.45,0,.35,1)', fill: 'forwards' });
-            }
+        if (ev.hab.tipo === 'dano' && !reduzido) {
+          vFx.src = v.currentSrc || v.src;
+          F.append(vFx);
+          vFx.currentTime = v.currentTime;
+          vFx.play().catch(() => {});
         }
         // Troca no mesmo quadro de pintura: o clipe aparece e o idle some juntos.
         await proximaPinturaClipe();
@@ -1912,7 +1935,7 @@ async function tocarClipeNoLugar(ctx, M, ev, cfg, A, cor) {
           const ver = () => {
             if (!posicionar()) fim(false);
             else {
-              if (etapas) baterAte(marcas.filter(s => v.currentTime >= s).length);
+              if (sequencial) baterAte(marcas.filter(s => v.currentTime >= s).length);
               if (v.currentTime >= total - 0.02 || v.ended) fim(true);
               else quadro = requestAnimationFrame(ver);
             }

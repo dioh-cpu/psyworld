@@ -884,7 +884,7 @@ export function executar(b, acao, rng) {
     let danoEfetivoTotal = 0;
     b.deferirExplosoesIgnaraz = true;
     let primeiroHpAlvoEscudoSolar = null;
-    const golpear = (a, mult) => {
+    const golpear = (a, mult, opcGolpe = {}) => {
       const info = {};
       mult *= (1 + (armaAmp?.valor || 0) + (armaArea?.valor || 0) + (armaPerf && a.efeitos?.escudo ? armaPerf.valor : 0));
       let d = dano(b, u, a, mult, rng, { info, ignorarDef: armaPen?.valor || 0, atkElemental, elemento: hab?.elemento });
@@ -900,7 +900,7 @@ export function executar(b, acao, rng) {
       // contra-ataque e sem sangramento de pânico (o evento registra o golpe anulado).
       if (r.invencivel) { ev.alvos.push(rr); return rr; }
       primeiroHpAlvoEscudoSolar ??= a.hpMax;
-      if (a.hp > 0) for (const e of hab?.efeitos || []) { const ok = aplicarEfeito(a, u, e, rng); if (ok) { rr.efeitos.push(ok); } }
+      if (a.hp > 0 && !opcGolpe.semEfeitos) for (const e of hab?.efeitos || []) { const ok = aplicarEfeito(a, u, e, rng); if (ok) { rr.efeitos.push(ok); } }
       // Roubo de vida do equipamento
       if (u.equip?.rouboVida && r.perdido > 0) { const c = Math.min(u.hpMax - u.hp, Math.round(r.perdido * u.equip.rouboVida)); u.hp += c; ev.roubo += c; registrarEstatistica(b, u.id, 'hpRecuperado', c); }
       if (rr.morreu && armaDe(u, idx, 'recarga_abate')) u.cd[idx] = Math.max(0, u.cd[idx] - 1);
@@ -948,6 +948,17 @@ export function executar(b, acao, rng) {
           rep += 1; fator *= hab.reinicia.fator; b.log.push(`${u.especie} reinicia a ${hab.nome} (${Math.round(fator * 100)}% do dano).`);
         } while (true);
         ev.repeticoes = (ev.repeticoes || 0) + rep; ev.area = true;
+      } else if (hab?.acertos > 1 && hab.alvo === 'um') {
+        // Acertos sequenciais (Pólen Errante): o multiplicador total é dividido
+        // entre os raios; se o alvo cair, os raios restantes vão para o próximo
+        // inimigo vivo. Efeitos só no último acerto que acertar alguém vivo.
+        let atual = alvoPrincipal;
+        for (let g = 0; g < hab.acertos && u.hp > 0; g++) {
+          if (!atual || atual.hp <= 0) atual = vivos(alvosDoUso)[0] || null;
+          if (!atual) break;
+          const ultimo = g === hab.acertos - 1;
+          golpear(atual, hab.mult / hab.acertos, { semEfeitos: !ultimo });
+        }
       } else {
         const alvos = hab && hab.alvo === 'todos' ? alvosDoUso : [alvoPrincipal];
         ev.area ||= alvos.length > 1;
