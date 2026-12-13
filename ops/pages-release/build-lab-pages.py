@@ -35,11 +35,17 @@ CONTROL = {
     'ops/pages-release/recovery-files.json.gz.b64',
     'ops/pages-release/release-lock.json',
     'ops/pages-release/build-lab-pages.py',
+    'ops/pages-release/overlays/lab-routine/confusion/web/teste-quarteirao/regiao1-perf-mobile.js',
     'ops/pages-release/overlays/lab-routine/confusion/web/teste-quarteirao/regiao1-torres-ui.js',
     'ops/pages-release/overlays/lab-routine/confusion/web/teste-quarteirao/regiao1-vfx.js',
 }
 # This reviewed code revision layers the diamond guard onto the same R2 facade.
 LAB_OVERLAYS = {
+    'confusion/web/teste-quarteirao/regiao1-perf-mobile.js': (
+        'e55239be4787dfc266736da3ccb72536e9fb9f4bb81da92658cadf7ae3e50c59',
+        'overlays/lab-routine/confusion/web/teste-quarteirao/regiao1-perf-mobile.js',
+        '11624efde33422d891ea2ad97900d9fd19b9435822b00a2b700b8faa16507756',
+    ),
     'confusion/web/teste-quarteirao/regiao1-torres-ui.js': (
         '081268c87dd7824ef1e0c5024cce89897836d65d839a74d15b35a5674e531c4c',
         'overlays/lab-routine/confusion/web/teste-quarteirao/regiao1-torres-ui.js',
