@@ -83,6 +83,9 @@ test('contra-ataque aliado credita ao contra-atacante apenas o HP efetivo', () =
   agir(jogo, i, { tipo: 'atacar', alvo: a.id });
   assert.equal(i.hp, 0);
   assert.equal(stat(jogo, a.id).danoHp, 2);
+  // N258 — o gráfico genérico lê 'dano': o contra-ataque precisa registrar
+  // as duas chaves, como registrarDano faz nos demais golpes.
+  assert.equal(stat(jogo, a.id).dano, 2);
 });
 
 test('resultado e cards compactos mostram a dupla tipagem sem inventar duplicatas nem mudar objetivos', () => {
