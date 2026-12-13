@@ -284,11 +284,12 @@ export function ganharXpDomador(save, domadorId, xp, { eventoId = null } = {}) {
   const st = domadoresDe(save);
   if (eventoId && st.eventosPagos[eventoId]) {
     const p = st.progresso[domadorId];
-    return { ok: true, jaPago: true, nivel: p.nivel, xp: p.xp, subiu: 0 };
+    return { ok: true, jaPago: true, nivel: p.nivel, xp: p.xp, xpGanho: 0, subiu: 0 };
   }
   const ganho = Math.max(0, Math.floor(Number(xp) || 0));
   const p = st.progresso[domadorId];
   const antes = p.nivel;
+  const xpAntes = p.xp;
   const maxXp = xpTotalDomadorAuxiliar(DOMADORES_CFG.nivelMax);
   p.xp = Math.min(maxXp, p.xp + ganho);
   p.nivel = Math.max(antes, nivelDomadorAuxiliarDe(p.xp));
@@ -299,7 +300,9 @@ export function ganharXpDomador(save, domadorId, xp, { eventoId = null } = {}) {
       for (const k of keys.slice(0, keys.length - 300)) delete st.eventosPagos[k];
     }
   }
-  return { ok: true, jaPago: false, antes, nivel: p.nivel, xp: p.xp, subiu: p.nivel - antes };
+  // N64: xpGanho é o XP realmente creditado (já com o teto) — o toast da
+  // poção de XP lê esse campo e mostrava "+undefined XP" sem ele.
+  return { ok: true, jaPago: false, antes, nivel: p.nivel, xp: p.xp, xpGanho: p.xp - xpAntes, subiu: p.nivel - antes };
 }
 
 // A potência das poções no auxiliar é independente da curva/tetos aplicados aos Oníricos.
