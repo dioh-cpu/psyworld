@@ -920,7 +920,8 @@ export function executar(b, acao, rng) {
         const escudoAntesContra = u.efeitos?.escudo;
         const rc = receberDano(b, u, dano(b, a, u, 0.6, rng)); (ev.contraDe ||= []).push(a.id);
         venenoDoEscudo(b, u, a, escudoAntesContra, rc, rng, ev);
-        if (!rc.invencivel) registrarEstatistica(b, a.id, 'danoHp', rc.efetivo);
+        // N258 — registrarDano grava 'dano' e 'danoHp'; só danoHp sumia do gráfico genérico.
+        registrarDano(b, a.id, rc);
         (ev.contras ||= []).push({ de: a.id, em: u.id, valor: rc.perdido, morreu: u.hp <= 0 }); posDano(b, u, rc.perdido, null, ev, true);
         b.log.push(`${a.especie} contra-ataca (−${rc.perdido}).`);
       }
