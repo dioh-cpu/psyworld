@@ -214,3 +214,18 @@ test('N260: Enxame continua picando na onda seguinte, mesmo com a fonte fora de 
   assert.ok(aliado.hp < hpAntes, 'o dano do enxame entra no HP');
   assert.equal(b.campos.length, 0);
 });
+
+test('N169: sono quebra com dano totalmente absorvido pelo escudo', () => {
+  const rngN169 = M.criarRng(7);
+  const aliado = M.criarUnidade({ id: 'a0', especie: 'Brasinha', nivel: 10, lado: 'a' });
+  const inimigo = M.criarUnidade({ id: 'i0', especie: 'Tatuveludo', nivel: 10, lado: 'i' });
+  aliado.efeitos.sono = { turnos: 3, fonte: 'i0' };
+  aliado.efeitos.escudo = { turnos: 3, valor: 99999, fonte: 'a0' };
+  const hpAntes = aliado.hp;
+  const b = M.criarBatalha([aliado], [inimigo]);
+  b.ordem = [inimigo, aliado]; b.turno = 0;
+  M.executar(b, { tipo: 'habilidade', idx: 0, alvo: 'a0' }, rngN169);
+  assert.equal(aliado.hp, hpAntes, 'o escudo absorveu tudo');
+  assert.ok(aliado.efeitos.escudo.valor < 99999, 'o golpe chegou no escudo');
+  assert.equal(aliado.efeitos.sono, undefined, 'quebraAoDano acorda mesmo sem perder HP');
+});
