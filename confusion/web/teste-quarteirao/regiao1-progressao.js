@@ -30,8 +30,12 @@ export function nivelDe(xp) {                                               // i
 }
 // Soma XP preservando o excedente: sobe quantos níveis couberem e guarda o resto
 export function aplicarXp(obj, xp) {
-  const antes = obj.nivel || nivelDe(obj.xp || 0);
-  obj.xp = Math.max(obj.xp || 0, xpTotal(antes)) + Math.max(0, Math.round(xp));
+  // N456 — nivel/xp corrompidos no save ('x', negativo, fracionário) geravam
+  // subiu NaN/negativo/fantasma e podiam derrubar o nível; coage antes de somar.
+  const xpAtual = Math.max(0, Number(obj.xp) || 0);
+  const nivelSalvo = Math.floor(Number(obj.nivel));
+  const antes = nivelSalvo >= 1 ? nivelSalvo : nivelDe(xpAtual);
+  obj.xp = Math.max(xpAtual, xpTotal(antes)) + Math.max(0, Math.round(Number(xp) || 0));
   obj.nivel = nivelDe(obj.xp);
   return { antes, depois: obj.nivel, subiu: obj.nivel - antes, sobra: obj.xp - xpTotal(obj.nivel), proximo: xpPara(obj.nivel) };
 }
