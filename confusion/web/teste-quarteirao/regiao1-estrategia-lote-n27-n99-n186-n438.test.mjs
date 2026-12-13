@@ -182,3 +182,35 @@ test('N257: dano, cura e escudo do Domador entram nas estatísticas e no resumo'
   assert.equal(b2.estatisticas.dom_azazel.hpRecuperado, b2.estatisticas.dom_azazel.cura);
   assert.ok(b2.estatisticas.dom_azazel.escudo > 0);
 });
+
+test('N260: Enxame continua picando na onda seguinte, mesmo com a fonte fora de b.ordem', () => {
+  const rngN260 = M.criarRng(7);
+  const aliado = M.criarUnidade({ id: 'a0', especie: 'Ignavor', nivel: 40, lado: 'a' });
+  aliado.hpMax *= 50; aliado.hp = aliado.hpMax;
+  const rainha = M.criarUnidade({ id: 'i0', especie: 'Rainha da Colmeia Dourada', nivel: 40, lado: 'i', elemento: 'aco' });
+  assert.equal(rainha.kit[1].nome, 'Enxame Dourado');
+  const reserva = M.criarUnidade({ id: 'i1', especie: 'Brotavel', nivel: 40, lado: 'i' });
+  reserva.hpMax *= 50; reserva.hp = reserva.hpMax;
+  const b = M.criarBatalha([aliado], [rainha], { ondas: [[reserva]] });
+  M.atorAtual(b);
+  b.fila = ['i0', ...b.fila.filter((id) => id !== 'i0')]; b.iniciado = `${b.rodada}:i0`;
+  M.executar(b, { tipo: 'habilidade', idx: 1 }, rngN260);
+  assert.equal(b.campos.length, 1);
+  rainha.hp = 0; // a onda vira e a fonte sai de b.ordem
+  let guard = 0;
+  while (b.onda === 1 && guard++ < 50) { const at = M.atorAtual(b); if (!at) break; M.executar(b, M.decidir(b, at, rngN260), rngN260); }
+  assert.equal(b.onda, 2);
+  assert.ok(!b.ordem.some((x) => x.id === 'i0'));
+  const hpAntes = aliado.hp;
+  let picadas = 0;
+  guard = 0;
+  while (b.campos.length && guard++ < 100) {
+    const at = M.atorAtual(b); if (!at) break;
+    for (const e of b.antes || []) if (e.efeito === 'enxame') picadas++;
+    b.antes = [];
+    M.executar(b, M.decidir(b, at, rngN260), rngN260);
+  }
+  assert.ok(picadas > 0, 'o campo pica na onda seguinte');
+  assert.ok(aliado.hp < hpAntes, 'o dano do enxame entra no HP');
+  assert.equal(b.campos.length, 0);
+});
