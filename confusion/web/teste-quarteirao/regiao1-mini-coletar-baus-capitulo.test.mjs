@@ -92,3 +92,22 @@ test('Baús da Mini mostram o total de estrelas do capítulo, sem alterar marcos
     assert.deepEqual(st.baus.map(b => b.marco), [10, 20, 30]);
   }
 });
+
+test('N319: baú 3★ da fase escondida (Endless) é coletável e o recibo sobrevive ao save', () => {
+  const s = criarEstadoInicial();
+  const cm = fases(s, 1, ultimaFaseDoCapitulo(1)); // todas 3★, baús de fase pagos
+  cm.bausCapituloPagos = { '1:10': true, '1:20': true, '1:30': true };
+  cm.fases['1-escondida'] = { vencida: true, estrelas: 3, concluidas: 1 };
+  assert.equal(statusCapitulo(s, 1).escondidaStatus.bauColetado, false);
+  assert.deepEqual(bausDisponiveisCampanhaMini(s, 1).map(x => x.chave), ['fase:1-escondida']);
+  const antes = s.recompensas.diamantes;
+  const r = coletarBausDisponiveisCampanhaMini(s, 1);
+  assert.equal(r.coletados.length, 1);
+  assert.equal(r.coletados[0].premios.diamantes, 20);
+  assert.equal(s.recompensas.diamantes, antes + 20);
+  assert.equal(cm.bausFasePagos['1-escondida'], true);
+  cm.recibosBau = { 'fase:1-escondida': [{ tipo: 'diamantes', nome: 'Diamantes', qtd: 20 }] };
+  const salvo = desserializarEstado(serializarEstado(s));
+  assert.deepEqual(coletarBausDisponiveisCampanhaMini(salvo, 1), { coletados: [], falhas: [] });
+  assert.equal(salvo.idle.campanhaMini.recibosBau['fase:1-escondida']?.[0]?.qtd, 20);
+});
