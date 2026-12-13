@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { CLIPES_FLOW, iniciarClipeVfxComPrazo, usaPrazoBrotoFertilMini } from './regiao1-vfx.js';
+import { cacheEnquadramentoClipe, CLIPES_FLOW, iniciarClipeVfxComPrazo, usaPrazoBrotoFertilMini } from './regiao1-vfx.js';
 
 test('VFX mantém a reprodução normal com áudio', async () => {
   const som = [];
@@ -45,4 +45,23 @@ test('prazo só do arquivo oficial Broto Fértil na Mini, sem alcançar Nebulimp
   assert.equal(usaPrazoBrotoFertilMini(contexto, clip, { ...ev, especieAtor: 'Nebulimperatriz' }, ator, [alvo]), false);
   assert.equal(usaPrazoBrotoFertilMini(contexto, clip, ev, ator, [alvo, alvejada]), false);
   assert.equal(usaPrazoBrotoFertilMini({ ...contexto, campo: { querySelector: () => alvejada } }, clip, ev, ator, [alvo]), false);
+});
+
+test('VFX só mede e escreve enquadramento se ele mudar', () => {
+  let mediu = 0, estilo = 'caixa-a';
+  const escritas = [];
+  const cache = cacheEnquadramentoClipe(() => { mediu++; return estilo; }, s => escritas.push(s));
+  for (let i = 0; i < 120; i++) assert.equal(cache.atualizar(), true);
+  assert.equal(mediu, 1);
+  assert.deepEqual(escritas, ['caixa-a']);
+  cache.invalidar();
+  assert.equal(cache.atualizar(), true);
+  assert.equal(mediu, 2);
+  assert.deepEqual(escritas, ['caixa-a']);
+  cache.invalidar();
+  estilo = null;
+  assert.equal(cache.atualizar(), false);
+  estilo = 'caixa-b';
+  assert.equal(cache.atualizar(), true);
+  assert.deepEqual(escritas, ['caixa-a', 'caixa-b']);
 });

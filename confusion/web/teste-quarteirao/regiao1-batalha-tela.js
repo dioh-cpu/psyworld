@@ -1345,7 +1345,8 @@ export function criarTelaBatalha({ getSaveAtivo, aoReceberXpFuga } = {}) {
   document.addEventListener('visibilitychange', () => {
     if (!b) return;
     if (document.hidden) {
-      limparIdlesCap1();
+      liberarIdlesArena();
+      liberarVideosBatalha();
       if (!emFundoAntes) { emFundoAntes = true; marca = Date.now(); if (hunt()) gravarHunt({ forcar: true }); }
       agendar(400);
     } else {
@@ -1373,13 +1374,14 @@ export function criarTelaBatalha({ getSaveAtivo, aoReceberXpFuga } = {}) {
     const acao = b.fim ? 'Ver resultado' : 'Abrir';
     if (abrir.textContent !== acao) abrir.textContent = acao;
   }
-  function limparIdlesCap1() {
-    el.querySelectorAll('[data-idle-cap1-r2]').forEach(n => n._anim?.destruir());
+  function liberarIdlesArena() {
+    el.querySelectorAll('.un').forEach(n => n._anim?.destruir());
   }
   function minimizar(moverFoco = false) {
     if (!b) return;
     if (hunt()) { if (!emFundoAntes) gravarHunt({ forcar: true }); emFundoAntes = true; }
-    limparIdlesCap1();
+    liberarIdlesArena();
+    liberarVideosBatalha();
     minimizada = true; el.style.display = 'none'; desenharInd();
     if (moverFoco) ind.querySelector('[data-ind-abrir]')?.focus({ preventScroll: true });
     agendar(200);
@@ -1574,13 +1576,13 @@ export function criarTelaBatalha({ getSaveAtivo, aoReceberXpFuga } = {}) {
       ? pagarXpFuga(saveDaLuta, b, b.aliados, cfg.xpFugaMultiplicador) : null;
     if (xpFuga) resumo.xpFuga = xpFuga;
     window.__cwFimMotivo = b?.motivoFim || null;
-    el.style.display = 'none'; el._observarFaixasArena?.disconnect(); limparBolhasH2(el); limparIdlesCap1(); el.innerHTML = ''; liberarVideosBatalha();
+    el.style.display = 'none'; el._observarFaixasArena?.disconnect(); limparBolhasH2(el); liberarIdlesArena(); el.innerHTML = ''; liberarVideosBatalha();
     const f = cfg?.onFim; b = null;
     // O modo encerra o checkpoint antes do salvamento final do XP da fuga.
     try { f?.(venceu, frac, eraMinimizada, resumo); }
     finally { if (xpFuga && saveDaLuta === getSaveAtivo?.()) aoReceberXpFuga?.(xpFuga); }
   }
-  function encerrarSilencioso() { clearTimeout(timer); minimizada = false; ind.style.display = 'none'; el.style.display = 'none'; el._observarFaixasArena?.disconnect(); limparBolhasH2(el); limparIdlesCap1(); el.innerHTML = ''; liberarVideosBatalha(); b = null; }
+  function encerrarSilencioso() { clearTimeout(timer); minimizada = false; ind.style.display = 'none'; el.style.display = 'none'; el._observarFaixasArena?.disconnect(); limparBolhasH2(el); liberarIdlesArena(); el.innerHTML = ''; liberarVideosBatalha(); b = null; }
   el.addEventListener('click', (e) => {
     const t = e.target.closest('button'); if (!t || !b) return;
     if (t.dataset.min) { minimizar(document.activeElement === t); return; }
