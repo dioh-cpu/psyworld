@@ -53,7 +53,7 @@ export const IDLE_SHINY_NEBULIMPERATRIZ = `${VIS}/shiny/idle-arena.webm`;
 // o visual não tiver clipes próprios, usa os da forma original (sem duplicar arquivos).
 const HAB = `${BASE}/habilidades`;
 export const HABILIDADES_NEBULIMPERATRIZ = Object.freeze({
-  polen_errante: { arquivo: 'h1-arena.webm', duracaoMs: 8000 },
+  polen_errante: { arquivo: 'h1-arena.webm', duracaoMs: 8000, impactosMs: [3050, 4450, 5850] }, // 3 acertos medidos no clipe (áudio+imagem), não no fim
   veu_da_rainha: { arquivo: 'h2-arena.webm', duracaoMs: 7100 },
   enxame_venenoso: { arquivo: 'h3-arena.webm', duracaoMs: 7600 },
 });
@@ -79,5 +79,6 @@ export function arteHabilidadeNebulimperatriz(especie, habId, visual = 0) {
   // Os clipes da forma original entram e saem com 4–6 quadros de esmaecimento.
   // Tocamos só o trecho opaco para a troca com o idle não piscar.
   return { clip: `${HAB}/${pasta}/${h.arquivo}`, cinema: true, transparente: true, noLugar: true,
-    corteInicioS: 0.21, corteFimS: 0.3, duracaoMs: h.duracaoMs - 510, impactoMs: h.duracaoMs - 710 };
+    corteInicioS: 0.21, corteFimS: 0.3, duracaoMs: h.duracaoMs - 510, impactoMs: h.duracaoMs - 710,
+    ...(h.impactosMs ? { impactosMs: h.impactosMs } : {}) };
 }
