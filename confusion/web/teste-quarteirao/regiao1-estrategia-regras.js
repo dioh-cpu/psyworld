@@ -480,6 +480,13 @@ function venenoDoEscudo(b, alvo, atacante, escudoAntes, r, rng, ev, noTurnoDoAta
   b.log.push(`O Véu Estelar de ${alvo.especie} envenenou ${atacante.especie}.`);
   return ok;
 }
+// N170 — escudo novo menor não apaga um escudo maior já ativo (mesma regra
+// do escudarGrupoHelissio): só substitui se o valor novo for maior.
+function aplicarEscudo(alvo, escudo) {
+  if ((alvo.efeitos?.escudo?.valor || 0) >= escudo.valor) return false;
+  (alvo.efeitos ||= {}).escudo = escudo;
+  return true;
+}
 // Aplica um efeito (com chance). Devolve o id aplicado, ou null.
 function aplicarEfeito(alvo, fonte, e, rng) {
   if (alvo.hp <= 0) return null;
@@ -498,6 +505,7 @@ function aplicarEfeito(alvo, fonte, e, rng) {
   // conjurador é de luz, mais o bônus de cura dele. Sem este ramo o escudo
   // nascia com valor 0 e ainda apagava um escudo real do alvo.
   else if (e.id === 'escudo') valor = Math.round(alvo.hpMax * (e.pct || 0.1) * (fonte.elemento === 'luz' ? 1.5 : 1) * (1 + ((fonte.equip?.bonusCura || 0) + (fonte.curaMutacao || 0))));
+  if (e.id === 'escudo' && (alvo.efeitos?.escudo?.valor || 0) >= valor) return null; // N170
   const turnosBase = e.turnos || 2;
   const queimaAntiga = e.id === 'queimadura' && fonteGarrasSolares(fonte) ? alvo.efeitos?.queimadura : null;
   const extensao = queimaAntiga?.fonte === fonte.id ? Math.max(0, Number(queimaAntiga.turnos) || 0) : 0;
@@ -769,7 +777,7 @@ function agirDomador(b, rng) {
       for (const e of h.efeitos || []) {
         // N386 — o escudo do Domador também perde 1 turno quando o aliado ainda vai agir
         // nesta rodada (agirDomador roda após o turno aliado, com a fila já sem o atuante).
-        if (e.id === 'escudo') { (a.efeitos ||= {}).escudo = { turnos: (e.turnos || 2) + (b.fila.includes(a.id) ? 1 : 0), valor: Math.round(a.hpMax * (e.pct || 0.1) * poder * DOMADOR_BALANCO.apoio), fonte: fonte.id }; rr.efeitos.push('escudo'); }
+        if (e.id === 'escudo') { if (aplicarEscudo(a, { turnos: (e.turnos || 2) + (b.fila.includes(a.id) ? 1 : 0), valor: Math.round(a.hpMax * (e.pct || 0.1) * poder * DOMADOR_BALANCO.apoio), fonte: fonte.id })) rr.efeitos.push('escudo'); }
         else { const ok = aplicarEfeito(a, fonte, { ...e, chance: a === focoBuff ? e.chance : 0 }, rng); if (ok) rr.efeitos.push(ok); }
       }
       ev.alvos.push(rr);
@@ -853,7 +861,7 @@ export function executar(b, acao, rng) {
       if (pct) { const c = Math.min(a.hpMax - a.hp, Math.round(curaBase * multiplicadorCuraLuz * (1 + bCura))); a.hp += c; r.valor = c; registrarEstatistica(b, u.id, 'cura', c); registrarEstatistica(b, u.id, 'hpRecuperado', c); }
       if (hab.limpa) r.limpos = limpar(a);
       else if (armaDe(u, idx, 'purificar_aliados')) { const id = Object.keys(a.efeitos || {}).find((k) => EFEITOS[k]?.debuff); if (id) { delete a.efeitos[id]; r.limpos.push(id); } }
-      if (hab.escudo && (!hab.escudoSoConjurador || a === u)) { const multiplicadorEscudoLuz = u.elemento === 'luz' ? 1.5 : 1; const valorEscudo = hab.escudoAtk != null ? Math.round(a.hpMax * hab.escudo + efetivo(u, 'atk') * hab.escudoAtk) : Math.round(a.hpMax * hab.escudo * multiplicadorEscudoLuz * (1 + bCura)); a.efeitos ||= {}; a.efeitos.escudo = { turnos: (hab.escudoTurnos || 3) + (b.fila.includes(a.id) ? 1 : 0), valor: valorEscudo, fonte: u.id, ...((hab.escudoSoConjurador || (u.especie === 'Nebulimperatriz' && hab.id === ID_VEU_DA_RAINHA)) ? { habilidade: hab.id } : {}), ...(hab.venenoAoAbsorver && a === u ? { venenoAoAbsorver: hab.venenoAoAbsorver } : {}) }; registrarEstatistica(b, u.id, 'escudo', valorEscudo); r.efeitos.push('escudo'); }
+      if (hab.escudo && (!hab.escudoSoConjurador || a === u)) { const multiplicadorEscudoLuz = u.elemento === 'luz' ? 1.5 : 1; const valorEscudo = hab.escudoAtk != null ? Math.round(a.hpMax * hab.escudo + efetivo(u, 'atk') * hab.escudoAtk) : Math.round(a.hpMax * hab.escudo * multiplicadorEscudoLuz * (1 + bCura)); if (aplicarEscudo(a, { turnos: (hab.escudoTurnos || 3) + (b.fila.includes(a.id) ? 1 : 0), valor: valorEscudo, fonte: u.id, ...((hab.escudoSoConjurador || (u.especie === 'Nebulimperatriz' && hab.id === ID_VEU_DA_RAINHA)) ? { habilidade: hab.id } : {}), ...(hab.venenoAoAbsorver && a === u ? { venenoAoAbsorver: hab.venenoAoAbsorver } : {}) })) { registrarEstatistica(b, u.id, 'escudo', valorEscudo); r.efeitos.push('escudo'); } }
       // N385 — efeito defensivo em aliado que ainda vai agir nesta rodada ganha +1 turno:
       // o fimDoTurno dele o decrementaria antes da primeira fase inimiga. O conjurador
       // já ganha +1 dentro de aplicarEfeito; DoT, regeneração e ataque_alto não entram.
@@ -992,7 +1000,7 @@ export function executar(b, acao, rng) {
       }
     }
     for (const e of hab?.efeitosSi || []) aplicarEfeito(u, u, e, rng);
-    const esc = armaDe(u, idx, 'escudo_proprio'); if (esc && u.hp > 0) { const valorEscudo = Math.round(u.hpMax * esc.valor * (1 + (u.equip?.bonusCura || 0) + (u.curaMutacao || 0))); u.efeitos.escudo = { turnos: 3, valor: valorEscudo, fonte: u.id }; registrarEstatistica(b, u.id, 'escudo', valorEscudo); ev.escudoProprio = true; }
+    const esc = armaDe(u, idx, 'escudo_proprio'); if (esc && u.hp > 0) { const valorEscudo = Math.round(u.hpMax * esc.valor * (1 + (u.equip?.bonusCura || 0) + (u.curaMutacao || 0))); if (aplicarEscudo(u, { turnos: 3, valor: valorEscudo, fonte: u.id })) { registrarEstatistica(b, u.id, 'escudo', valorEscudo); ev.escudoProprio = true; } }
     // Enxame: fica sobre o time alvo e causa dano em todos no começo de cada rodada seguinte, com chance de veneno
     // N103: sem a guarda, um atacante derrubado no meio da habilidade (ex.: por contra-ataque) ainda deixava o campo.
     if (hab?.enxame && u.hp > 0) { const id = `enx${b.turnos}_${u.id}`; (b.campos ||= []).push({ id, lado: u.lado === 'a' ? 'i' : 'a', fonte: u.id, turnos: hab.enxame.turnos, mult: hab.enxame.mult, elemento: hab.elemento, chance: hab.enxame.chance, nome: hab.nome }); ev.enxame = { id, lado: u.lado === 'a' ? 'i' : 'a' }; }
