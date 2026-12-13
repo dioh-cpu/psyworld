@@ -52,7 +52,7 @@ jobs:
                   continue
               data = git('cat-file', 'blob', oid)
               assert len(data) == size
-              rows.append({'path': path, 'bytes': size, 'sha256': hashlib.sha256(data).hexdigest()})
+              rows.append({**previous[path], 'bytes': size, 'sha256': hashlib.sha256(data).hexdigest(), 'git_blob_sha1': oid})
               print('changed row', path, size)
           print('rows', len(rows))
           payload = json.dumps(rows, ensure_ascii=False, separators=(',', ':')).encode()
