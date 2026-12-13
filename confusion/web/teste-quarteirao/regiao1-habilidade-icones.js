@@ -108,7 +108,7 @@ const PALAVRAS = [
   [/^(sol|solar|halo|coroado|juba)$/, 'sol'],
   [/^(aurora|alvorada|amanhecer|boreal)$/, 'aurora'],
   [/^(farol|sentinela|lume)$/, 'farol'],
-  [/^(brilho|clarao|reflexo|estelar|luminosa|feixe|prateado|luz)$/, 'brilho'],
+  [/^(brilho|clarao|reflexo|estelar|luminosa|feixe|prateado|luz|feerico|feerica)$/, 'brilho'],
   [/^(lua|lunar|noite|noturna|noturno|eclipse|umbral|sombrio|sombria|negras|violeta)$/, 'lua'],
   [/^(gelo|gelado|gelida|gelido|glacial|nevada|nevasca|inverno|congelante|polar|branca)$/, 'gelo'],
   [/^(pedra|rocha|rochosa|cascalho|desmoronamento|desabamento|avalanche|pisao|sismico|rachadura|ruptura|fenda|tijolo|argila|barro|terracota|mineral)$/, 'rocha'],
