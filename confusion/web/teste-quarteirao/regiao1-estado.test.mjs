@@ -209,3 +209,24 @@ test('Save/Load com idle corrompido (N275/N276/N355/N261/N264): desserializar no
   assert.deepEqual(rec.idle.derrotasPagas, { ids: {}, ordem: [] });
   assert.equal(rec.idle.ultimoTickMs, 0);
 });
+
+test('N466: vencida truthy corrompida não marca fase da Mini como vencida nem conclui o capítulo', () => {
+  const cm = sanitizarIdleProgressao({
+    campanhaMini: {
+      fases: {
+        '1-10': { vencida: 'x', estrelas: 0, concluidas: 0 },
+        '1-2': { vencida: 1, estrelas: 0, concluidas: 0 },
+      },
+    },
+  }).campanhaMini;
+  assert.equal(cm.fases['1-10'].vencida, false);
+  assert.equal(cm.fases['1-2'].vencida, false);
+  assert.equal(cm.capitulosConcluidos['1'], undefined);
+
+  // Controle: vencida booleana de verdade continua vencida e conclui o capítulo.
+  const ok = sanitizarIdleProgressao({
+    campanhaMini: { fases: { '1-10': { vencida: true, estrelas: 3, concluidas: 1 } } },
+  }).campanhaMini;
+  assert.equal(ok.fases['1-10'].vencida, true);
+  assert.equal(ok.capitulosConcluidos['1'], true);
+});
