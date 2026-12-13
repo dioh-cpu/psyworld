@@ -27,6 +27,24 @@ test('reforço: 4 em campo, até 2 na fila; entra na vaga e a vitória só vem c
   let reforcos = 0; for (let i = 0; i < 200 && !b.fim; i++) { M.executar(b, M.decidir(b, M.atorAtual(b), rng), rng); if (b.evento?.reforco) reforcos++; }
   assert.equal(b.fim, 'vitoria'); assert.equal(b.esperaI.length, 0); assert.ok(reforcos >= 2); assert.equal(b.ordem.filter((x) => x.lado === 'i' && x.hp <= 0).length, 6);
 });
+test('N376: reforço herda a vaga do caído na fila e age ainda nesta rodada', () => {
+  const al = [0, 1, 2, 3].map((i) => u(`a${i}`, 'Noctarn', 'a', 40)), ini = [0, 1, 2, 3, 4, 5].map((i) => u(`i${i}`, 'Brotavel', 'i', 3));
+  const b = M.criarBatalha(al, ini);
+  assert.equal(M.atorAtual(b).id, 'a0'); // aliados (Nv.40) agem antes dos inimigos (Nv.3)
+  ini[0].hp = 1;
+  M.executar(b, { tipo: 'atacar', alvo: 'i0' }, () => 0.5);
+  assert.equal(b.evento?.reforco?.entra, 'i4');
+  assert.ok(b.fila.includes('i4'), 'reforço precisa entrar na fila da rodada');
+  assert.ok(!b.fila.includes('i0'), 'id do caído não fica na fila');
+  // E ele de fato age nesta rodada (antes do fim da fila).
+  const atores = [];
+  for (let i = 0; i < 20 && b.rodada === 1 && !b.fim; i++) {
+    const ator = M.atorAtual(b); if (!ator) break;
+    atores.push(ator.id);
+    M.executar(b, { tipo: 'esperar' }, () => 0.5);
+  }
+  assert.ok(atores.includes('i4'), `i4 deveria agir na rodada 1: ${atores}`);
+});
 test('o save mantém os seis Oníricos, mas só quatro entram e os aliados não têm reforço', () => {
   const equipe = Array.from({ length: 6 }, (_, i) => ({ especie: 'Noctarn', nivel: i + 1 }));
   const idle = { equipe, equipeCombate: [5, 3, 5, 4, 2, 1, 0, 9] };
