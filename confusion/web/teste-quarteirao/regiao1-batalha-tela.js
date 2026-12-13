@@ -189,6 +189,9 @@ const olhaDe = (esp) => (OLHA.direita.includes(esp) ? 'direita' : OLHA.esquerda.
 const CSS = `
 .arena { position: absolute; inset: 0; overflow: hidden; background: #1a0f22; color: #fff3e7; font: 12px system-ui, sans-serif; user-select: none; -webkit-user-select: none; --altura-botao: clamp(44px, 12vh, 62px); --espaco-rodape: calc(var(--altura-botao) + 16px + env(safe-area-inset-bottom, 0px)); }
 .arena .tb-campo { position: absolute; inset: 0; background: center bottom / cover no-repeat #24162b; will-change: transform; }
+.arena[data-missao-secundaria] .tb-cenario-secundaria { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:center; pointer-events:none; }
+.arena[data-missao-secundaria] .tb-campo { background-color:transparent; }
+.arena[data-missao-secundaria] .tb-topo { padding-top:max(8px,env(safe-area-inset-top,0px)); }
 .arena .tb-onda { position: absolute; left: 50%; top: 32%; translate: -50% 0; z-index: 60; pointer-events: none; padding: 8px 26px; border-radius: 10px; background: linear-gradient(90deg, transparent, rgba(14,10,26,.85) 20%, rgba(14,10,26,.85) 80%, transparent); animation: tb-onda var(--tb-onda-ms, 1.3s) ease-out both; }
 .arena .tb-onda b { font: 800 clamp(20px, 5vh, 34px) Georgia, serif; color: #fde68a; text-shadow: 0 2px 6px #000, 0 0 14px #f59e0b88; letter-spacing: .04em; }
 @media (prefers-reduced-motion: reduce) { .arena .tb-onda { animation: none; } }
@@ -680,6 +683,16 @@ export function criarArena(host, { artes = {}, miniCap1 = false } = {}) {
   injetar(); host.classList.add('arena');
   host.innerHTML = '<div class="tb-campo"></div><div class="tb-topo"><div class="tb-tit"></div><div class="tb-ordem"></div><div class="tb-btns"></div></div><div class="tb-domador" hidden></div><div class="tb-fila"></div><div class="tb-base"></div><div class="tb-sobre"></div>';
   const campo = host.querySelector('.tb-campo'), q = (s) => host.querySelector(s);
+  const missaoSecundaria = host.hasAttribute('data-missao-secundaria');
+  let cenarioSecundaria = null;
+  if (missaoSecundaria) {
+    cenarioSecundaria = document.createElement('img');
+    cenarioSecundaria.className = 'tb-cenario-secundaria';
+    cenarioSecundaria.alt = '';
+    cenarioSecundaria.draggable = false;
+    cenarioSecundaria.setAttribute('aria-hidden', 'true');
+    host.prepend(cenarioSecundaria);
+  }
   host._observarFaixasArena?.disconnect();
   if (host.hasAttribute('data-previa-hud-mini-302') && typeof ResizeObserver === 'function') {
     const observar = new ResizeObserver((entradas) => {
@@ -758,7 +771,7 @@ export function criarArena(host, { artes = {}, miniCap1 = false } = {}) {
     // Formação de um não usa as coordenadas de uma fileira 4×4: a vaga
     // real permanece a mesma, mas o único corpo ocupa o centro do seu lado.
     const lista = u.lado === 'a' ? b.aliados : b.inimigos;
-    const solo = b.campanhaMini && lista.length === 1 && (u.lado === 'a' || !b.esperaI.length);
+    const solo = (b.campanhaMini || missaoSecundaria) && lista.length === 1 && (u.lado === 'a' || !b.esperaI.length);
     const xSolo = u.lado === 'a' ? 32 : 68;
     const [x, altura] = solo ? [xSolo, 68] : POSICOES[u.lado][vaga];
     const [xDesktop, alturaDesktop] = solo ? [xSolo, 68] : POSICOES_DESKTOP[u.lado][vaga];
@@ -935,6 +948,10 @@ export function criarArena(host, { artes = {}, miniCap1 = false } = {}) {
       host.style.backgroundImage = op.arenaPanorama
         ? `url('../../../${op.arenaPanorama}'), ${fundo}`
         : fundo;
+      if (cenarioSecundaria && op.arena) {
+        const src = `../../../${op.arena}`;
+        if (cenarioSecundaria.getAttribute('src') !== src) cenarioSecundaria.setAttribute('src', src);
+      }
       if (fundoOndas) fundoOndas.style.backgroundImage = host.style.backgroundImage;
       campo.style.backgroundImage = 'none';
     } else if (op.arena) campo.style.backgroundImage = `url('../../../${op.arena}')`;
@@ -1424,6 +1441,7 @@ export function criarTelaBatalha({ getSaveAtivo, aoReceberXpFuga } = {}) {
   }
   function abrir(c) {
     el.toggleAttribute('data-arena-de-teste', c.arenaDeTeste === true);
+    el.toggleAttribute('data-missao-secundaria', c.missaoSecundaria === true);
     el.toggleAttribute('data-previa-hud-mini-302', Boolean(c.previaHudMini302));
     nivelDomadorJogador = c.campanhaMini && c.save ? progressoDoDomador(c.save).nivel : null;
     cfg = c; auto = c.auto !== false; minimizada = Boolean(c.iniciarMinimizada); fechado = false; emFundoAntes = false; avisadoFim = false; restauracaoHuntPendente = false; if (c.semente != null) rng = criarRng(c.semente); el.style.display = minimizada ? 'none' : 'block'; desenharInd(); arena = criarArena(el, { artes: c.artes, miniCap1: c.campanhaMini === true && c.regiao === 1 });
