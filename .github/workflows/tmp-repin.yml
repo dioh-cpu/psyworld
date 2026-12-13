@@ -173,7 +173,7 @@ jobs:
           PY
       - name: Valida build do pacote
         run: |
-          python3 ops/pages-release/build-lab-pages.py --source . --event HEAD --output /tmp/site
+          python3 ops/pages-release/build-lab-pages.py --source . --event $(git rev-parse HEAD) --output /tmp/site
           ls -l /tmp/site/assets/confusion/interface/vfx/nebulimperatriz/habilidades/original/h1-arena.webm /tmp/site/assets/confusion/interface/vfx/nebulimperatriz/habilidades/original/h3-arena.webm /tmp/site/assets/confusion/interface/vfx/nebulimperatriz/habilidades/shiny/h1-arena.webm /tmp/site/assets/confusion/interface/vfx/nebulimperatriz/habilidades/shiny/h3-arena.webm
           test "$(stat -c%s /tmp/site/assets/confusion/interface/vfx/nebulimperatriz/habilidades/original/h1-arena.webm)" = "3044872"
           test "$(stat -c%s /tmp/site/assets/confusion/interface/vfx/nebulimperatriz/habilidades/original/h3-arena.webm)" = "2587532"
