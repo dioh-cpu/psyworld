@@ -84,11 +84,64 @@ const COR_ELEMENTO = {
   fantasma: '#cab1f4', eletrico: '#ffe276', gelo: '#a2e7ec', dragao: '#cab7ff',
   aco: '#bacddd', fada: '#ffc3ea',
 };
+// Medidas de Canvas das artes paradas da arena, na mesma amostra de 96 px.
+// [largura natural, altura natural, x0, y0, x1 exclusivo, y1 exclusivo].
+// Conferência e atualização em tests/e2e/perfil_batalha/silhuetas.py.
+const raizArtes = new URL('../../../assets/confusion/interface/', import.meta.url).href;
+const silhuetasArena = {
+  'batalha/poses/ambarasa/horizontal.png': [1536, 864, 23, 6, 73, 48],
+  'batalha/poses/bronzelo/horizontal.png': [1536, 864, 23, 6, 73, 48],
+  'batalha/poses/calquelon/horizontal.png': [1536, 864, 25, 7, 71, 47],
+  'batalha/poses/cobrabufalo/horizontal.png': [1536, 864, 25, 7, 71, 47],
+  'batalha/poses/colmeiro/horizontal.png': [1536, 864, 15, 6, 81, 48],
+  'batalha/poses/falesario/horizontal.png': [1536, 864, 30, 6, 66, 48],
+  'batalha/poses/florivel/horizontal.png': [1536, 864, 24, 7, 71, 47],
+  'batalha/poses/gotalume/horizontal.png': [1536, 864, 28, 6, 68, 48],
+  'batalha/poses/ignaraz/horizontal.png': [1536, 864, 18, 6, 78, 48],
+  'batalha/poses/ignavor/horizontal.png': [510, 520, 1, 1, 95, 97],
+  'batalha/poses/latonhorn/horizontal.png': [1536, 864, 24, 6, 72, 48],
+  'batalha/poses/lavandria/horizontal.png': [1536, 864, 21, 7, 75, 47],
+  'batalha/poses/melifalcao/horizontal.png': [1536, 864, 24, 7, 72, 46],
+  'batalha/poses/tatuveludo/horizontal.png': [1536, 864, 17, 6, 79, 48],
+  'batalha/poses/trovoresta/horizontal.png': [1536, 864, 26, 6, 70, 48],
+  'batalha/poses/vaelirion/horizontal.png': [1536, 864, 24, 6, 71, 48],
+  'batalha/poses/ventassol/horizontal.png': [1536, 864, 24, 6, 72, 47],
+  'batalha/poses/vesprata/horizontal.png': [1536, 864, 12, 6, 86, 47],
+  'batalha/poses/voltabelha/horizontal.png': [1536, 864, 24, 6, 72, 47],
+  'batalha/poses/zunifaisca/horizontal.png': [1536, 864, 33, 6, 63, 48],
+  'estrategia/reinos/01/oniricos/cervomusgo/01.png': [1536, 864, 32, 6, 64, 48],
+  'estrategia/reinos/01/oniricos/cervomusgo/02.png': [1536, 864, 33, 7, 63, 48],
+  'estrategia/reinos/01/oniricos/cervomusgo/03.png': [1536, 864, 26, 6, 70, 48],
+  'estrategia/reinos/01/oniricos/cobrabufalo/01.png': [1536, 864, 26, 8, 70, 47],
+  'estrategia/reinos/01/oniricos/cobrabufalo/02.png': [1536, 864, 25, 7, 71, 47],
+  'estrategia/reinos/01/oniricos/cobrabufalo/03.png': [1536, 864, 28, 8, 68, 47],
+  'estrategia/reinos/01/oniricos/fanalino/01.png': [1536, 864, 24, 8, 72, 47],
+  'estrategia/reinos/01/oniricos/fanalino/02.png': [1536, 864, 23, 7, 72, 47],
+  'estrategia/reinos/01/oniricos/fanalino/03.png': [1536, 864, 28, 7, 68, 47],
+  'estrategia/reinos/01/oniricos/tatuveludo/01.png': [1536, 864, 33, 6, 63, 48],
+  'estrategia/reinos/01/oniricos/tatuveludo/02.png': [1536, 864, 17, 6, 79, 48],
+  'estrategia/reinos/01/oniricos/tatuveludo/03.png': [1536, 864, 23, 6, 73, 48],
+  'estrategia/reinos/01/oniricos/xistolim/01.png': [1536, 864, 21, 7, 75, 47],
+  'estrategia/reinos/01/oniricos/xistolim/02.png': [1536, 864, 21, 7, 76, 47],
+  'estrategia/reinos/01/oniricos/xistolim/03.png': [1536, 864, 23, 7, 73, 47],
+  'eventos/semanais/nebulimperatriz/oniricos/nebulimperatriz-f5-banner-transparente.webp': [1200, 675, 4, 0, 92, 54],
+};
+
+function silhuetaPronta(img, src) {
+  if (!src?.startsWith(raizArtes)) return;
+  const caixa = silhuetasArena[src.slice(raizArtes.length)];
+  if (!caixa || caixa[0] !== img.naturalWidth || caixa[1] !== img.naturalHeight) return;
+  const [largura, altura, x0, y0, x1, y1] = caixa;
+  const h = Math.max(8, Math.round(96 * altura / largura));
+  const r = ((x1 - x0) * largura / 96) / ((y1 - y0) * altura / h);
+  return { x0: x0 / 96, y0: y0 / h, x1: x1 / 96, y1: y1 / h, r };
+}
+
 // Mede a silhueta visível para encaixá-la na vaga com a proporção da arte.
 const bboxCache = new Map();
-export function medirSilhuetaDaArte(img) {
+export function medirSilhuetaDaArte(img, naArena = false) {
   const src = img.currentSrc || img.src;
-  let b = bboxCache.get(src);
+  let b = bboxCache.get(src) || (naArena && silhuetaPronta(img, src));
   if (!b) {
     const { naturalWidth, naturalHeight } = img;
     if (!naturalWidth || !naturalHeight) return;
@@ -126,7 +179,7 @@ function recortar(img) {
     fig.closest('.un').style.setProperty('--proporcao-sprite', img.naturalWidth / img.naturalHeight);
     return;
   }
-  const b = medirSilhuetaDaArte(img);
+  const b = medirSilhuetaDaArte(img, true);
   if (!b) return;
   img.closest('.un')?.style.setProperty('--proporcao-sprite', b.r);
 }
@@ -679,10 +732,37 @@ export function atorAtualSemEfeito(bt) {
   return null;
 }
 
+// Não descarte o quadro do idle. A habilidade usa a caixa dele, e a
+// ressurreição precisa mostrar a mesma figura sem recarregar o arquivo.
+const idlesSuspensos = new WeakSet();
+function sincronizarIdleOculto(video) {
+  if (!video?.isConnected || !video.matches('video.anim-loop')) return;
+  if (video.closest('.un.morto, .un-fig[data-clipe-no-lugar]')) {
+    if (video.paused) return;
+    idlesSuspensos.add(video);
+    video.pause();
+  } else if (idlesSuspensos.delete(video) && video.paused && video.getAttribute('src')) {
+    video.play().catch(() => {});
+  }
+}
+
+function observarIdles(campo) {
+  // O canplay pode chegar depois da derrota ou de uma troca de escudo.
+  campo.addEventListener('playing', e => sincronizarIdleOculto(e.target), true);
+  // O VFX coloca e retira o atributo na troca de quadro, inclusive na falha.
+  // Não ler layout nem verificar os oito vídeos em todo requestAnimationFrame.
+  if (typeof MutationObserver !== 'function') return;
+  const observador = new MutationObserver(mudancas => {
+    for (const { target } of mudancas) sincronizarIdleOculto(target.querySelector('video.anim-loop'));
+  });
+  observador.observe(campo, { subtree: true, attributes: true, attributeFilter: ['data-clipe-no-lugar'] });
+}
+
 export function criarArena(host, { artes = {}, miniCap1 = false } = {}) {
   injetar(); host.classList.add('arena');
   host.innerHTML = '<div class="tb-campo"></div><div class="tb-topo"><div class="tb-tit"></div><div class="tb-ordem"></div><div class="tb-btns"></div></div><div class="tb-domador" hidden></div><div class="tb-fila"></div><div class="tb-base"></div><div class="tb-sobre"></div>';
   const campo = host.querySelector('.tb-campo'), q = (s) => host.querySelector(s);
+  observarIdles(campo);
   const missaoSecundaria = host.hasAttribute('data-missao-secundaria');
   let cenarioSecundaria = null;
   if (missaoSecundaria) {
@@ -811,7 +891,7 @@ export function criarArena(host, { artes = {}, miniCap1 = false } = {}) {
     if (sprite.escalaLimiteCorpo !== 1) el.style.setProperty('--escala-limite-corpo', sprite.escalaLimiteCorpo);
     if (sprite.zoom !== 1) el.style.setProperty('--zoom-sprite', sprite.zoom); // o HUD sobe junto com a arte ampliada (não cobre o rosto)
     const imgStyle = sprite.escalaX === 1 && sprite.zoom === 1 ? '' : `style="transform:scale(${sprite.escalaX * sprite.zoom}, ${sprite.zoom});transform-origin:50% 100%"`;
-    const imgMarkup = `<img src="${sprite.src}" ${imgStyle} alt="${esc(u.especie)}">`;
+    const imgMarkup = `<img decoding="async" src="${sprite.src}" ${imgStyle} alt="${esc(u.especie)}">`;
     const picture = sprite.srcRetrato ? `<picture><source media="(orientation: portrait)" srcset="${sprite.srcRetrato}">${imgMarkup}</picture>` : imgMarkup;
     const seloBoss = u.lado === 'i' && u.chefe && u.bossCapituloMini ? '<span class="un-boss-capitulo">BOSS</span>' : '';
     el.innerHTML = `<span class="un-sombra"></span><span class="un-fig">${picture}</span><span class="un-hud">${seloBoss}<b class="un-nome" title="${esc(u.especie)}">${esc(u.especie)}</b><span class="un-lin"><b class="un-nv">${u.nivel}</b><span class="un-pv"><span class="un-hp"><i style="width:100%"></i></span><span class="un-escudo" role="img" hidden><i></i></span></span>${u.brilhante ? '<span class="un-shiny" role="img" aria-label="Brilhante" title="Brilhante">★</span>' : ''}</span><span class="un-elemento" style="--cor-elemento:${COR_ELEMENTO[elemento]}">${esc(nomeTipos)}</span><span class="un-efs"></span></span>`;
@@ -902,7 +982,11 @@ export function criarArena(host, { artes = {}, miniCap1 = false } = {}) {
       limparBolhasH2(n.el);
       n.bolhaH2 = null;
     }
-    const morto = u.hp <= 0 && !pend.has(u.id); n.el.classList.toggle('morto', morto);
+    const morto = u.hp <= 0 && !pend.has(u.id);
+    if (n.el.classList.contains('morto') !== morto) {
+      n.el.classList.toggle('morto', morto);
+      sincronizarIdleOculto(n.el.querySelector('video.anim-loop'));
+    }
     n.el.tabIndex = morto ? -1 : 0;
     const aura = AURA.find((id) => u.efeitos?.[id]) || ''; if (n.el.dataset.aura !== aura) n.el.dataset.aura = aura;
   }
