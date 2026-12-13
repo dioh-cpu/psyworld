@@ -103,3 +103,22 @@ test('N406: avancarDiariaPasse tolera item null/corrompido em diarias.itens', as
   avancarDiariaPasse(idle, 'fusao', 1);
   assert.equal(diaria.progresso, 2);
 });
+
+test('N26: vitória já paga da Torre de Estrelas volta como vitória (sem prêmios), derrota já paga segue derrota', () => {
+  const s = novo(), id = iniciar(s, 'n26-vit');
+  assert.equal(concluir(s, id).venceu, true);
+  const gold = s.recompensas.gold;
+  const repetida = concluir(s, id);
+  assert.equal(repetida.jaPago, true);
+  assert.equal(repetida.venceu, true);
+  assert.deepEqual(repetida.premios, {});
+  assert.equal(s.recompensas.gold, gold);
+  assert.equal(restantes(s), 9);
+
+  const s2 = novo(), id2 = iniciar(s2, 'n26-derrota');
+  assert.equal(concluir(s2, id2, { fim: 'derrota', derrota: true }).venceu, false);
+  const repetida2 = concluir(s2, id2, { fim: 'derrota', derrota: true });
+  assert.equal(repetida2.jaPago, true);
+  assert.equal(repetida2.venceu, false);
+  assert.deepEqual(repetida2.premios, {});
+});
