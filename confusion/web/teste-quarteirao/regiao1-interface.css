@@ -806,9 +806,9 @@ input:not([type="checkbox"]):not([type="range"]), select {
 #tela-batalha.arena .tb-campo > .un {
   top: var(--posicao-y);
   --largura-vaga: calc(var(--largura-base-campo) * .1328125);
-  --altura-base-sprite: calc(var(--largura-base-campo) * .121875);
+  --altura-base-sprite: calc(var(--largura-base-campo) * .135);
 }
-#tela-batalha.arena .tb-campo > .un.frente { --altura-base-sprite: calc(var(--largura-base-campo) * .1328125); }
+#tela-batalha.arena .tb-campo > .un.frente { --altura-base-sprite: calc(var(--largura-base-campo) * .145); }
 #tela-batalha.arena .tb-campo > .un .un-hud { min-width: clamp(44px, 5.78125cqw, 74px); }
 #tela-batalha.arena .tb-campo > .un .un-nv { font-size: clamp(8px, .859375cqw, 11px); }
 #tela-batalha.arena .tb-campo > .un .un-hp { height: clamp(4px, .546875cqw, 7px); }
@@ -860,10 +860,10 @@ input:not([type="checkbox"]):not([type="range"]), select {
     left: var(--posicao-x-desktop, var(--posicao-x));
     top: var(--posicao-y-desktop, var(--posicao-y));
     --largura-vaga: calc(var(--largura-base-campo) * .1328125 * var(--escala-sprite-desktop));
-    --altura-base-sprite: calc(var(--largura-base-campo) * .121875 * var(--escala-sprite-desktop));
+    --altura-base-sprite: calc(var(--largura-base-campo) * .135 * var(--escala-sprite-desktop));
   }
   #tela-batalha.arena .tb-campo > .un.frente {
-    --altura-base-sprite: calc(var(--largura-base-campo) * .1328125 * var(--escala-sprite-desktop));
+    --altura-base-sprite: calc(var(--largura-base-campo) * .145 * var(--escala-sprite-desktop));
   }
 }
 
@@ -874,9 +874,9 @@ input:not([type="checkbox"]):not([type="range"]), select {
   #tela-batalha.arena .tb-campo { width: max(var(--largura-base-campo), min(86vw, calc(100vw - 48px))); }
   #tela-batalha.arena .tb-campo > .un {
     --largura-vaga: calc(var(--largura-base-campo) * .1328125 * var(--escala-sprite-mobile));
-    --altura-base-sprite: calc(var(--largura-base-campo) * .121875 * var(--escala-sprite-mobile));
+    --altura-base-sprite: calc(var(--largura-base-campo) * .135 * var(--escala-sprite-mobile));
   }
-  #tela-batalha.arena .tb-campo > .un.frente { --altura-base-sprite: calc(var(--largura-base-campo) * .1328125 * var(--escala-sprite-mobile)); }
+  #tela-batalha.arena .tb-campo > .un.frente { --altura-base-sprite: calc(var(--largura-base-campo) * .145 * var(--escala-sprite-mobile)); }
   #tela-batalha.arena .tb-base { gap: clamp(6px, 2vw, 20px); }
   #tela-batalha.arena .tb-ativo { flex-basis: clamp(112px, 23vw, 220px); }
   #tela-batalha.arena .tb-hab { min-width: 0; }
@@ -1087,7 +1087,7 @@ body.cw-mini-arena-aberta #tela-batalha:not([data-previa-hud-mini-302]) .un.a[da
     left:var(--mini-x);top:var(--mini-recuo);
     --largura-un:min(22vw,var(--mini-w,clamp(60px,11vw,180px)));
     --altura-sprite:min(var(--mini-h,15dvh),var(--mini-teto,100dvh));
-    --largura-sprite:calc(min(var(--largura-un),calc(var(--altura-sprite) * var(--proporcao-sprite,1))) / var(--zoom-sprite,1));
+    --largura-sprite:calc(min(calc(var(--largura-un) * clamp(1, calc(var(--proporcao-sprite,1) / 1.15), 1.9)),calc(var(--altura-sprite) * var(--proporcao-sprite,1))) / var(--zoom-sprite,1));
   }
   #tela-batalha[data-previa-hud-mini-302] .un[data-idle-sementil="1"] {--mini-h:20.5dvh;}
   #tela-batalha[data-previa-hud-mini-302] .un.a[data-especie="Gotalume"] {
