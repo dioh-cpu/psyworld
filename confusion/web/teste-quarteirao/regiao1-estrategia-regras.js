@@ -473,7 +473,9 @@ function receberDano(b, alvo, d) {
     if (registrarAbateXpFuga(b, alvo)) b.endless?.aoAbater?.();
     liquidarExplosoesIgnaraz(b);
   }
-  if (perdido > 0 && alvo.efeitos?.sono) delete alvo.efeitos.sono;
+// N169 — sono tem quebraAoDano no catálogo: golpe absorvido pelo escudo
+  // também acorda (o dano chegou, só não entrou no HP).
+  if ((perdido > 0 || abs > 0) && EFEITOS.sono.quebraAoDano && alvo.efeitos?.sono) delete alvo.efeitos.sono;
   return { perdido, abs, efetivo: Math.min(perdido, hpAntes), ...(revividoRegeneracao ? { revividoRegeneracao: true } : {}) };
 }
 // Véu Estelar: enquanto o escudo da própria Imperatriz absorve um golpe direto,
