@@ -1,5 +1,6 @@
 import { NOME_ELEMENTO } from '../core.js';
 import { ELEMENTO_DA_ESPECIE } from '../species.js';
+import { dinossauroDoPasse } from './regiao1-dinossauros-dados.js';
 import { pref } from './regiao1-sfx.js';
 
 const PALETAS = Object.freeze({
@@ -18,7 +19,10 @@ export function visualOvo(ovo) {
     const k = String(v ?? '').toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu, '');
     return k === 'sombra' || k === 'noturno' ? 'trevas' : k === 'diurno' ? 'luz' : k === 'normal' ? 'neutro' : k;
   };
-  const canonico = Object.hasOwn(ELEMENTO_DA_ESPECIE, ovo?.especie) ? ELEMENTO_DA_ESPECIE[ovo.especie] : null;
+  // N151 — os dinossauros do ovo do Passe não estão em ELEMENTO_DA_ESPECIE;
+  // sem o fallback do catálogo do Passe o ovo mostrava "Elemento desconhecido".
+  const canonico = Object.hasOwn(ELEMENTO_DA_ESPECIE, ovo?.especie) ? ELEMENTO_DA_ESPECIE[ovo.especie]
+      : dinossauroDoPasse(ovo?.especie)?.elemento || null;
   const explicito = normalizar(ovo?.elemento);
   const elemento = tem(canonico) ? canonico : tem(explicito) ? explicito : null;
   const shiny = ovo?.shiny === true || ovo?.brilhante === true;

@@ -27,3 +27,13 @@ test('aro Brilhante só com flag real, sem depender de origem, raridade ou falso
     assert.doesNotMatch(renderIconeOvo(normal), /data-cw-ovo-shiny/);
   }
 });
+
+test('N151: ovo dos dinossauros do Passe mostra o elemento real, não "desconhecido"', () => {
+  // Os 4 dinossauros do ovo do Passe não estão em ELEMENTO_DA_ESPECIE;
+  // o elemento vem do catálogo do Passe (mesmo fallback de criarUnidade).
+  assert.equal(visualOvo({ especie: 'Tiranox' }).elemento, 'fogo');
+  assert.equal(visualOvo({ especie: 'Tricerax' }).elemento, 'terra');
+  assert.equal(visualOvo({ especie: 'Veloxar' }).elemento, 'eletrico');
+  assert.equal(visualOvo({ especie: 'Pteronox' }).elemento, 'voador');
+  assert.equal(visualOvo({ especie: 'Tiranox' }).nomeElemento, 'Fogo');
+});
