@@ -172,7 +172,9 @@ export function concluirAndarTorreEstrelas(save, tier, andar, resultado = { venc
   const andarDef = torre.andares[Math.floor(Number(andar) || 0) - 1];
   if (!andarDef) return { ok: false, motivo: 'Andar inválido.' };
   const est = torreEstrelasDe(save);
-  if (batalhaId && est.batalhasPagas[batalhaId]) return { ok: true, jaPago: true, venceu: false, premios: {} };
+  // N26 (resíduo Torre de Estrelas) — vitória já paga volta como vitória (sem
+  // prêmios), não como derrota: duplo onFim não pode mostrar Derrota (espelho N214/N215/N252).
+  if (batalhaId && est.batalhasPagas[batalhaId]) return { ok: true, jaPago: true, venceu: Boolean(resultado?.venceu || resultado?.fim === 'vitoria'), premios: {} };
   if (!andarTorreEstrelasDesbloqueado(save, t, andarDef.andar)) return { ok: false, motivo: 'Andar ainda bloqueado.' };
   const venceu = Boolean(resultado?.venceu || resultado?.fim === 'vitoria');
   // Liquida no dia da vitória: abrir/fugir/recarregar nunca reserva uma vaga.
