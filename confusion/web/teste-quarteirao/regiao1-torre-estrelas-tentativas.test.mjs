@@ -95,3 +95,11 @@ test('save antigo esgotado recupera cinco vitórias no mesmo dia sem alterar os 
   assert.equal(restantes(r, agora + DIA), 10);
   assert.equal(tentativasRestantesTorreEstrelas(r, 2, agora + DIA), 10);
 });
+
+test('N406: avancarDiariaPasse tolera item null/corrompido em diarias.itens', async () => {
+  const { avancarDiariaPasse } = await import('./regiao1-torre-estrelas-regras.js');
+  const diaria = { tipo: 'fusao', meta: 3, progresso: 1 };
+  const idle = { diarias: { itens: [null, 'corrompido', diaria] } };
+  avancarDiariaPasse(idle, 'fusao', 1);
+  assert.equal(diaria.progresso, 2);
+});
