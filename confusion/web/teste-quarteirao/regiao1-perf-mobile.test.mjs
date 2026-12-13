@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { medirSilhuetaDaArte } from './regiao1-batalha-tela.js';
+import { recortarChroma } from './regiao1-vfx.js';
 import {
   LIMITE_VIDEOS_MOBILE,
   LIMITE_VIDEOS_DESKTOP,
@@ -85,4 +87,45 @@ test('oito Oníricos em campo entram na reserva antes dos segundos clipes e das 
   assert.deepEqual(urls.slice(0, 8), ativos.map((_, i) => `../../../onirico-${i}-a.mp4`));
   assert.ok(!urls.some(url => url.includes('onirico-99')));
   assert.equal(urls.at(-1), '../../../onirico-100-b.mp4');
+});
+
+test('arena usa a caixa conhecida sem Canvas e volta a medir outra versão da imagem', (t) => {
+  const src = new URL('../../../assets/confusion/interface/batalha/poses/bronzelo/horizontal.png', import.meta.url).href;
+  const img = { currentSrc: src, naturalWidth: 1536, naturalHeight: 864, style: {} };
+  const caixa = medirSilhuetaDaArte(img, true);
+  assert.equal(caixa.x0, 23 / 96);
+  assert.equal(caixa.x1, 73 / 96);
+  assert.equal(caixa.r, 50 / 42);
+  assert.match(img.style.objectViewBox, /^inset\(/);
+  // No Node não há Canvas. Um contexto indisponível simula o mesmo fallback do jogo.
+  const anterior = globalThis.document;
+  t.after(() => {
+    if (anterior === undefined) delete globalThis.document;
+    else globalThis.document = anterior;
+  });
+  let leituras = 0;
+  globalThis.document = { createElement() { leituras++; return { getContext: () => null }; } };
+  assert.equal(medirSilhuetaDaArte({ ...img, currentSrc: src + '?v=outra' }, true), undefined);
+  assert.equal(medirSilhuetaDaArte({ ...img, naturalWidth: 1024 }, true), undefined);
+  assert.equal(medirSilhuetaDaArte(img), undefined);
+  assert.equal(leituras, 3);
+});
+
+test('Aço e Pedra mantêm cada valor de alfa, cor e remoção de verde do recorte anterior', () => {
+  const dados = new Uint8ClampedArray(256 * 256 * 8);
+  const referencia = new Uint8ClampedArray(dados.length);
+  let i = 0;
+  for (let m = 0; m < 256; m++) {
+    for (let verde = 0; verde < 256; verde++) {
+      for (const [r, b] of [[m, 0], [0, m]]) {
+        const k = verde - m;
+        dados.set([r, verde, b, 173], i);
+        const alfa = k > 0 ? Math.round(255 * Math.max(0, Math.min(1, 1 - (k - 28) / 60))) : 173;
+        referencia.set([r, k > 0 ? m + Math.min(k, 12) : verde, b, alfa], i);
+        i += 4;
+      }
+    }
+  }
+  recortarChroma(dados);
+  assert.deepEqual(dados, referencia);
 });

@@ -1542,6 +1542,20 @@ function dissolverClipe(ctx, el, v = el) {
   const a = el.animate([{ opacity: o0, filter: filtro + 'brightness(1)', scale: '1' }, { opacity: o0 * 0.55, filter: filtro + 'brightness(.8)', scale: '1.02', offset: 0.45 }, { opacity: 0, filter: filtro + 'brightness(.55)', scale: '1.05' }], { duration: ms, easing: 'ease-in', fill: 'forwards' });
   a.finished.catch(() => {}).then(() => { el._pararChroma?.(); v.pause(); v.remove(); el.remove(); });
 }
+// Aço e Pedra usam o mesmo fundo verde. Apenas 255 excessos positivos
+// são possíveis. Guarde o alfa exato da borda suave antes do primeiro quadro.
+const alfaChroma = Uint8Array.from({ length: 256 }, (_, k) =>
+  Math.round(255 * Math.max(0, Math.min(1, 1 - (k - 28) / 60))));
+
+export function recortarChroma(p) {
+  for (let i = 0; i < p.length; i += 4) {
+    const m = Math.max(p[i], p[i + 2]), k = p[i + 1] - m;
+    if (k <= 0) continue;
+    p[i + 3] = alfaChroma[k];
+    if (k > 12) p[i + 1] = m + 12;
+  }
+}
+
 // Fundo verde chapado: cada quadro do vídeo vai para um canvas com o verde virando transparência (borda suave) e sem respingo verde
 // no efeito. O laço para quando o canvas sai da página.
 function telaChroma(v) {
@@ -1559,10 +1573,7 @@ function telaChroma(v) {
     if (v.readyState >= 2 && chave !== ultimoQuadro) {
       ultimoQuadro = chave;
       g.drawImage(v, 0, 0, c.width, c.height); const d = g.getImageData(0, 0, c.width, c.height), p = d.data;
-      for (let i = 0; i < p.length; i += 4) {
-        const m = Math.max(p[i], p[i + 2]), k = p[i + 1] - m; if (k <= 0) continue;
-        p[i + 3] = Math.round(255 * Math.max(0, Math.min(1, 1 - (k - 28) / 60))); p[i + 1] = m + Math.min(k, 12); // alfa pelo excesso de verde; despill
-      }
+      recortarChroma(p);
       g.putImageData(d, 0, 0);
     }
     if (!v.ended) quadro = viaVideo ? v.requestVideoFrameCallback(passo) : requestAnimationFrame(passo);
