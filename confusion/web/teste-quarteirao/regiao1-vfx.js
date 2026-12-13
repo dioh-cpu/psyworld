@@ -1673,7 +1673,7 @@ async function tocarSupremaCinematica(ctx, M, ev, cfg, A) {
     return false;
   }
   v.dataset.supremaCinematica = ev.hab.id;
-  v.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000;z-index:89;pointer-events:none';
+  v.style.cssText = 'position:absolute;left:50%;top:50%;translate:-50% -50%;width:min(100%,1200px);height:auto;aspect-ratio:16/9;object-fit:contain;background:#000;z-index:89;pointer-events:none;filter:contrast(1.05) saturate(1.08)'; // sem esticar o clipe 640px pra tela toda
   if (cfg.transparente) v.style.background = 'rgba(17, 11, 37, .62)';
   ligarAudio(ctx, v);
   ctx.arena.append(v);
@@ -1810,7 +1810,7 @@ async function tocarClipeNoLugar(ctx, M, ev, cfg, A, cor) {
     // o alvo em vez de morrer na borda do quadro; máscara esmaece as bordas
     // para nunca aparecer o retângulo do vídeo.
     const ext = 1.45, w = q.w * ext, h = q.h * ext;
-    const mascara = '-webkit-mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent),linear-gradient(180deg,transparent,#000 14%,#000 92%,transparent);-webkit-mask-composite:source-in;mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent),linear-gradient(180deg,transparent,#000 14%,#000 92%,transparent);mask-composite:intersect;';
+    const mascara = '-webkit-mask-image:linear-gradient(90deg,transparent,#000 24%,#000 76%,transparent),linear-gradient(180deg,transparent,#000 22%,#000 88%,transparent);-webkit-mask-composite:source-in;mask-image:linear-gradient(90deg,transparent,#000 24%,#000 76%,transparent),linear-gradient(180deg,transparent,#000 22%,#000 88%,transparent);mask-composite:intersect;';
     return `left:${q.x}px;top:${q.y + q.h - h}px;width:${w}px;height:${h}px;${mascara}${q.espelhado ? 'transform:scaleX(-1);' : ''}`;
   }, estilo => { v.style.cssText = estilo; });
   const redimensionou = () => encaixe.invalidar();
@@ -1879,7 +1879,7 @@ async function tocarClipeNoLugar(ctx, M, ev, cfg, A, cor) {
           const cs = alvosDe(ctx, ev).filter((x) => x.el !== A).map((x) => corpo(ctx, x.el));
           if (cs.length) {
             const cx = cs.reduce((t, c) => t + c.x, 0) / cs.length;
-            const dx = Math.max(-420, Math.min(420, (cx - corpo(ctx, A).x) * 0.62));
+            const dx = Math.max(-280, Math.min(280, (cx - corpo(ctx, A).x) * 0.4));
             const esp = /scaleX\(-1\)/.test(v.style.transform || '') ? ' scaleX(-1)' : '';
             v.animate([{ transform: `translateX(0px)${esp}`, offset: 0 },
                        { transform: `translateX(0px)${esp}`, offset: 0.36 },
