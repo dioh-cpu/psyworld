@@ -202,23 +202,29 @@ test('Véu Estelar: sem escudo, com escudo de outro Onírico ou com o escudo da 
   assert.equal(h2.inimigos[0].efeitos?.veneno, undefined, 'escudo da H2 não envenena');
 });
 
-test('H1, H2 e H3 tocam no lugar do idle; só a suprema toca na tela (Normal e Shiny)', async () => {
-  const { arteHabilidadeNebulimperatriz, ARTE_VEU_ESTELAR } = await import('./regiao1-nebulimperatriz-arena.js');
-  for (const visual of [0, null]) for (const id of ['polen_errante', ID_VEU_DA_RAINHA, 'enxame_venenoso']) {
-    const c = arteHabilidadeNebulimperatriz('Nebulimperatriz', id, visual);
-    assert.equal(c.noLugar, true, `${id} ${visual}`);
-    assert.equal(c.transparente, true);
-    assert.notEqual(c.ult, true);
-    if (visual === 0) {
-      // Os clipes originais abrem e fecham com fade de alfa: o corte evita a piscada.
-      assert.ok(c.corteInicioS > 0 && c.corteFimS > 0);
+test('Normal e Shiny mantêm o idle nas quatro habilidades e usam as marcas dos impactos', async () => {
+  const { arteHabilidadeNebulimperatriz } = await import('./regiao1-nebulimperatriz-arena.js');
+  for (const visual of [0, null]) {
+    const cfg = id => arteHabilidadeNebulimperatriz('Nebulimperatriz', id, visual);
+    for (const id of ['polen_errante', ID_VEU_DA_RAINHA, 'enxame_venenoso', ID_VEU_ESTELAR]) {
+      const c = cfg(id) || ARTE_VEU_ESTELAR;
+      assert.equal(c.efeitoNoCampo, true);
+      assert.equal(c.noLugar, undefined);
       assert.ok(c.impactoMs < c.duracaoMs);
     }
+    assert.deepEqual(cfg('polen_errante').impactosMs, [3050, 4450, 5850]);
+    assert.equal(cfg('enxame_venenoso').impactoMs, 3700);
   }
-  // Suprema: cinemática na tela, nunca no lugar do idle.
-  for (const c of [ARTE_VEU_ESTELAR, arteHabilidadeNebulimperatriz('Nebulimperatriz', ID_VEU_ESTELAR, null)]) {
-    assert.equal(c.cinema, true); assert.equal(c.ult, true); assert.notEqual(c.noLugar, true);
-  }
+});
+
+test('Pólen Errante resolve três raios e redireciona os dois restantes após KO', () => {
+  const b = criarBatalha([make('a','Nebulimperatriz','a',6)],
+    [make('i','Brasinha','i',1), make('j','Gotalume','i',1)], { campanhaMini: true });
+  turno(b, 'a');
+  b.inimigos[0].hp = 1;
+  executar(b, { tipo: 'habilidade', idx: 0, alvo: 'i' }, rng);
+  assert.deepEqual(b.evento.alvos.map(r => r.id), ['i', 'j', 'j']);
+  assert.equal(b.evento.alvos[0].morreu, true);
 });
 
 test('quadroDoIdle mapeia o quadro inteiro do clipe sobre o idle recortado (mesma base e escala)', async () => {

@@ -5,11 +5,9 @@ export const BOLHA_VEU_DA_RAINHA = `${BASE}/habilidades/veu-da-rainha-bolha.webm
 export const temBolhaVeuDaRainha = (u, valorVisivel = u?.efeitos?.escudo?.valor) =>
   u?.hp > 0 && Number(valorVisivel) > 0 && u.efeitos?.escudo?.habilidade === ID_VEU_DA_RAINHA;
 export const ID_VEU_ESTELAR = 'mini_suprema_nebulimperatriz';
-// noLugar: o clipe substitui o idle no mesmo quadro (mesmo tamanho visível e base),
-// sem tela cheia. Vale para H1, H2 e H3. A suprema (Véu Estelar) é a única que toca
-// na tela, como cinemática.
+// O idle continua visível. Os clipes fornecem o áudio para os efeitos do campo.
 export const ARTE_VEU_ESTELAR = Object.freeze({
-  clip: `${BASE}/veu-estelar-arena.webm`, cinema: true, transparente: true, ult: true,
+  clip: `${BASE}/veu-estelar-arena.webm`, cinema: true, transparente: true, efeitoNoCampo: true, ult: true,
   duracaoMs: 7380, impactoMs: 7350,
 });
 export const IDLE_ESCUDO_NEBULIMPERATRIZ = `${BASE}/idle-escudo-arena.webm`;
@@ -67,18 +65,15 @@ export function arteHabilidadeNebulimperatriz(especie, habId, visual = 0) {
       enxame_venenoso: ['h3', 7936], [ID_VEU_ESTELAR]: ['suprema', 10000],
     }[habId];
     if (!v) return null;
-    // A suprema é a única que toca na tela; H1, H2 e H3 tocam no lugar do idle.
-    const suprema = habId === ID_VEU_ESTELAR;
-    return { clip: `${HAB}/shiny/${v[0]}-arena.webm`, cinema: true, transparente: true,
-      ...(suprema ? {} : { noLugar: true }), ult: suprema, duracaoMs: v[1], impactoMs: v[1] - 200 };
+    const h = HABILIDADES_NEBULIMPERATRIZ[habId];
+    return { clip: `${HAB}/shiny/${v[0]}-arena.webm`, cinema: true, transparente: true, efeitoNoCampo: true,
+      ult: habId === ID_VEU_ESTELAR, duracaoMs: v[1], impactoMs: h?.impactoMs ?? v[1] - 200,
+      impactosMs: h?.impactosMs };
   }
   const h = HABILIDADES_NEBULIMPERATRIZ[habId];
   if (!h) return null;
   const v = visualNebulimperatriz({ visualNebulimperatriz: visual });
   const pasta = v && VISUAIS_COM_HABILIDADES.has(v) ? `visual-${v}` : 'original';
-  // Os clipes da forma original entram e saem com 4–6 quadros de esmaecimento.
-  // Tocamos só o trecho opaco para a troca com o idle não piscar.
-  return { clip: `${HAB}/${pasta}/${h.arquivo}`, cinema: true, transparente: true, noLugar: true,
-    corteInicioS: 0.21, corteFimS: 0.3, duracaoMs: h.duracaoMs - 510, impactoMs: h.impactoMs ?? h.duracaoMs - 710,
-          ...(h.impactosMs ? { impactosMs: h.impactosMs } : {}) };
+  return { clip: `${HAB}/${pasta}/${h.arquivo}`, cinema: true, transparente: true, efeitoNoCampo: true,
+    duracaoMs: h.duracaoMs, impactoMs: h.impactoMs ?? h.duracaoMs - 200, impactosMs: h.impactosMs };
 }
