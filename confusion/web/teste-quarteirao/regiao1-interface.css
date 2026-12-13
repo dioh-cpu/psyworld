@@ -1087,7 +1087,7 @@ body.cw-mini-arena-aberta #tela-batalha:not([data-previa-hud-mini-302]) .un.a[da
     left:var(--mini-x);top:var(--mini-recuo);
     --largura-un:min(22vw,var(--mini-w,clamp(60px,11vw,180px)));
     --altura-sprite:min(var(--mini-h,15dvh),var(--mini-teto,100dvh));
-    --largura-sprite:calc(min(calc(var(--largura-un) * clamp(1, calc(var(--proporcao-sprite,1) / 1.15), 1.9)),calc(var(--altura-sprite) * var(--proporcao-sprite,1))) / var(--zoom-sprite,1));
+    --largura-sprite:calc(min(calc(var(--largura-un) * var(--comp-largura, clamp(1, calc(var(--proporcao-sprite,1) / 1.15), 1.9))),calc(var(--altura-sprite) * var(--proporcao-sprite,1))) / var(--zoom-sprite,1));
   }
   #tela-batalha[data-previa-hud-mini-302] .un[data-idle-sementil="1"] {--mini-h:20.5dvh;}
   #tela-batalha[data-previa-hud-mini-302] .un.a[data-especie="Gotalume"] {
