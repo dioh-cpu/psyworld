@@ -976,3 +976,32 @@ test('lista de campanhas compartilha estado normalizado e preserva os status ind
   assert.deepEqual(atual, esperado);
   assert.equal(leituras, 3);
 });
+
+test('N252: vitória já paga da Mini volta como vitória (sem prêmios), derrota já paga segue derrota', () => {
+  const s = novoSave();
+  assert.equal(iniciarFaseCampanhaMini(s, '1-1', { agoraMs: 10_000_000, batalhaId: 'b_n252' }).ok, true);
+  const resumo = { venceu: true, todosVivos: true, classes: {}, elementos: {}, supremasUsadas: 0 };
+  const r1 = concluirFaseCampanhaMini(s, '1-1', resumo, { batalhaId: 'b_n252', agoraMs: 10_001_000, rng: () => 0.99 });
+  assert.equal(r1.venceu, true);
+  const ouro = s.recompensas.gold;
+  const r2 = concluirFaseCampanhaMini(s, '1-1', resumo, { batalhaId: 'b_n252', agoraMs: 10_002_000, rng: () => 0.99 });
+  assert.equal(r2.jaPago, true);
+  assert.equal(r2.venceu, true);
+  assert.equal(r2.estrelas, r1.estrelas);
+  assert.deepEqual(r2.premios, {});
+  assert.equal(s.recompensas.gold, ouro);
+  const fase = FASES_CAMPANHA_POR_ID['1-1'];
+  concederDropsRepeticaoMini(s, fase, resumo, { batalhaId: 'b_n252_drop', agoraMs: 10_003_000, rng: () => 0.99 });
+  const d2 = concederDropsRepeticaoMini(s, fase, resumo, { batalhaId: 'b_n252_drop', agoraMs: 10_004_000, rng: () => 0.99 });
+  assert.equal(d2.jaPago, true);
+  assert.equal(d2.venceu, true);
+  assert.deepEqual(d2.premios, {});
+
+  const s2 = novoSave();
+  iniciarFaseCampanhaMini(s2, '1-1', { agoraMs: 10_000_000, batalhaId: 'b_n252_derrota' });
+  concluirFaseCampanhaMini(s2, '1-1', { fim: 'derrota', derrota: true }, { batalhaId: 'b_n252_derrota' });
+  const rd = concluirFaseCampanhaMini(s2, '1-1', { fim: 'derrota', derrota: true }, { batalhaId: 'b_n252_derrota' });
+  assert.equal(rd.jaPago, true);
+  assert.equal(rd.venceu, false);
+  assert.equal(rd.estrelas, 0);
+});
