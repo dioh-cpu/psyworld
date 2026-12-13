@@ -56,7 +56,12 @@ export function perfilDomadorDe(save) {
 function temEspecie(save, especie) {
   const eq = save?.idle?.equipe || [];
   const bn = save?.idle?.banco || [];
-  return eq.some((m) => m?.especie === especie) || bn.some((m) => m?.especie === especie) || Boolean(save?.idle?.codex?.[especie]);
+  // N80 — o Códex vive em idle.codex.especies (registrarCodexEspecie/
+  // registrarCodexEquipe); "na coleção" é obtido/capturado, não só visto
+  // (mesmo critério de bonusCodex e da tela do Códex).
+  const registro = save?.idle?.codex?.especies?.[especie];
+  const obtido = Boolean(registro?.obtido) || (Number(registro?.capturas) || 0) > 0;
+  return eq.some((m) => m?.especie === especie) || bn.some((m) => m?.especie === especie) || obtido;
 }
 
 export function molduraPerfilDesbloqueada(save, molduraId, agora = Date.now()) {
