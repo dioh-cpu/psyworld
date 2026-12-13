@@ -34,6 +34,10 @@ export function restaurarCombateHunt(foto, endless) {
   if (!foto || !Array.isArray(foto.aliados) || !foto.aliados.length || foto.aliados.length > 4
     || !Array.isArray(foto.inimigos) || !Array.isArray(foto.esperaI) || !Array.isArray(foto.ordem)
     || !Array.isArray(foto.shiniesReais) || !Array.isArray(foto.fila)) return null;
+// N326: elemento null/corrompido nos arrays lançava TypeError em u.id
+  // (abaixo) em vez de invalidar o snapshot; quem chama já trata null.
+  if ([...foto.aliados, ...foto.inimigos, ...foto.esperaI, ...foto.shiniesReais]
+    .some(u => !u || typeof u !== 'object')) return null;
   const b = structuredClone(foto);
   const unidades = new Map([...b.aliados, ...b.inimigos, ...b.esperaI].map(u => [u.id, u]));
   if (unidades.size !== b.aliados.length + b.inimigos.length + b.esperaI.length

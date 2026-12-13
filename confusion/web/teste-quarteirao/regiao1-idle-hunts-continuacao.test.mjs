@@ -277,3 +277,12 @@ test('encerrar batalha minimizada em silêncio retira o indicador e não chama o
     if (docAntes === undefined) delete globalThis.document; else globalThis.document = docAntes;
   }
 });
+
+test('N326: snapshot com elemento null nos arrays retorna null em vez de lançar', () => {
+  const base = { aliados:[{id:'a0',kit:[],hpMax:10}], inimigos:[], esperaI:[], ordem:['a0'], shiniesReais:[], fila:[] };
+  assert.ok(restaurarCombateHunt(structuredClone(base), null));
+  for (const campo of ['aliados','inimigos','esperaI','shiniesReais']) {
+    const foto = structuredClone(base); foto[campo] = [null];
+    assert.equal(restaurarCombateHunt(foto, null), null, campo);
+  }
+});
