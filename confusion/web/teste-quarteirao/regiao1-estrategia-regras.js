@@ -326,14 +326,18 @@ function tickCampos(b) {
   if (!b.campos?.length) return;
   const rng = b.rngCampo || Math.random;
   for (const c of [...b.campos]) {
-    const fonte = b.ordem.find((x) => x.id === c.fonte), alvos = vivos(c.lado === 'a' ? b.aliados : b.inimigos);
+    // N260 — na virada de onda a fonte inimiga sai de b.ordem; o campo
+    // colocado com ela viva continua picando (regra do N103) usando o
+    // retrato da fonte guardado na criação, em vez de silenciar contando
+    // turnos e mentir no log.
+    const fonte = b.ordem.find((x) => x.id === c.fonte) || c.fonteDados, alvos = vivos(c.lado === 'a' ? b.aliados : b.inimigos);
     if (fonte) for (const a of alvos) {
       const r = receberDano(b, a, dano(b, fonte, a, c.mult, rng, { elemento: c.elemento })); registrarDano(b, fonte.id, r); posDano(b, a, r.perdido, null, null); const ok = r.perdido && a.hp > 0 ? aplicarEfeito(a, fonte, { id: 'veneno', turnos: 3, chance: c.chance }, rng) : null;
       antes(b, { tipo: 'dot', efeito: 'enxame', alvo: a.id, valor: r.perdido, veneno: Boolean(ok), morreu: a.hp <= 0 });
     }
-    if (alvos.length) b.log.push(`${c.nome} pica ${alvos.length} alvo(s).`);
+    if (fonte && alvos.length) b.log.push(`${c.nome} pica ${alvos.length} alvo(s).`);
     c.turnos -= 1;
-    if (c.turnos <= 0 || !alvos.length) { b.campos = b.campos.filter((x) => x !== c); antes(b, { tipo: 'enxameFim', id: c.id }); }
+    if (c.turnos <= 0 || !alvos.length || !fonte) { b.campos = b.campos.filter((x) => x !== c); antes(b, { tipo: 'enxameFim', id: c.id }); }
   }
 }
 const antes = (b, e) => { (b.antes ||= []).push(e); };
@@ -1020,7 +1024,7 @@ export function executar(b, acao, rng) {
     const esc = armaDe(u, idx, 'escudo_proprio'); if (esc && u.hp > 0) { const valorEscudo = Math.round(u.hpMax * esc.valor * (1 + (u.equip?.bonusCura || 0) + (u.curaMutacao || 0))); if (aplicarEscudo(u, { turnos: 4, valor: valorEscudo, fonte: u.id })) { registrarEstatistica(b, u.id, 'escudo', valorEscudo); ev.escudoProprio = true; } }
     // Enxame: fica sobre o time alvo e causa dano em todos no começo de cada rodada seguinte, com chance de veneno
     // N103: sem a guarda, um atacante derrubado no meio da habilidade (ex.: por contra-ataque) ainda deixava o campo.
-    if (hab?.enxame && u.hp > 0) { const id = `enx${b.turnos}_${u.id}`; (b.campos ||= []).push({ id, lado: u.lado === 'a' ? 'i' : 'a', fonte: u.id, turnos: hab.enxame.turnos, mult: hab.enxame.mult, elemento: hab.elemento, chance: hab.enxame.chance, nome: hab.nome }); ev.enxame = { id, lado: u.lado === 'a' ? 'i' : 'a' }; }
+    if (hab?.enxame && u.hp > 0) { const id = `enx${b.turnos}_${u.id}`; (b.campos ||= []).push({ id, lado: u.lado === 'a' ? 'i' : 'a', fonte: u.id, fonteDados: { id: u.id, atk: u.atk, elemento: u.elemento, classe: u.classe, equip: u.equip, efeitos: { ...(u.efeitos || {}) }, criticoDomador: u.criticoDomador }, turnos: hab.enxame.turnos, mult: hab.enxame.mult, elemento: hab.elemento, chance: hab.enxame.chance, nome: hab.nome }); ev.enxame = { id, lado: u.lado === 'a' ? 'i' : 'a' }; }
     ev.alvo = ev.alvos[0]?.id || principal.id; ev.valor = ev.alvos[0]?.valor || 0; ev.morreu = ev.alvos[0]?.morreu;
     b.log.push(`${u.especie} ${hab ? `usou ${hab.nome} em` : 'atacou'} ${ev.alvos.length > 1 ? `${ev.alvos.length} golpes` : principal.especie} (−${ev.alvos.map((x) => x.valor).join('/−')})${ev.alvos.some((x) => x.morreu) ? ' e derrotou' : ''}${ev.roubo ? `, roubando ${ev.roubo} de vida` : ''}.`);
     if (ev.alvos.some((x) => x.efeitos.length)) b.log.push(`Efeitos: ${ev.alvos.flatMap((x) => x.efeitos).map((id) => EFEITOS[id].nome).join(', ')}.`);
