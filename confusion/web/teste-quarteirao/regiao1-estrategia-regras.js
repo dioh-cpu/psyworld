@@ -1060,6 +1060,11 @@ function reforcar(b, evento = null) {
     const novo = b.esperaI.shift();
     b.inimigos[i] = novo;
     b.ordem.push(novo);
+    // N376 — o reforço herda também a vaga do caído na fila da rodada: sem
+    // isto, o id morto era pulado e o reforço só agia na rodada seguinte.
+    // Se o caído já agiu (não está na fila), o reforço espera a próxima.
+    const posFila = b.fila.indexOf(caido.id);
+    if (posFila >= 0) b.fila[posFila] = novo.id;
     novo.entrouNaVaga = i;
     b.log.push(`Reforço: ${novo.especie} entra no lugar de ${caido.especie}.`);
     const reforco = { sai: caido.id, entra: novo.id, lado: 'inimigo', vaga: i };
