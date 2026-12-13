@@ -161,7 +161,13 @@ const ESPECIES_NATIVAS_ELEMENTOS = {
   'Silfélia': { origem: 'linha', pureza: 'luz',   elemento: 'fada',     classe: 'suporte',   aptidoes: { plantar: 2, cozinhar: 2 },  habilidades: ['Pólen Feérico', 'Brisa Encantada', 'Véu de Fada', 'Canto Silvestre'] },
 };
 for (const [nome, def] of Object.entries(ESPECIES_NATIVAS_ELEMENTOS)) {
-  if (!ESPECIES[nome]) ESPECIES[nome] = def;
+  if (!ESPECIES[nome]) {
+    ESPECIES[nome] = def;
+    // N102: HABILIDADES/APTIDOES foram montados antes destas espécies
+    // entrarem no catálogo; sem isto elas lutavam só com 'Golpe'.
+    HABILIDADES_DA_ESPECIE[nome] = def.habilidades;
+    APTIDOES_DA_ESPECIE[nome] = def.aptidoes || {};
+  }
 }
 // Tipagem primária e secundária específica de cada forma.
 for (const [especie, elemento, elementoSecundario] of [

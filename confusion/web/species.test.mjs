@@ -32,3 +32,14 @@ test('catálogo: sistemas leem a mesma pureza e as mesmas listas', () => {
   assert.deepEqual(Y.BASE_SPECIES, E.ESPECIES_BASE);
   assert.equal(Y.EVENT_SPECIES.Lumivela.purity, 'luz');
 });
+
+test('N102: toda espécie do catálogo tem habilidades e aptidões nas listas derivadas', () => {
+  for (const [nome, e] of Object.entries(E.ESPECIES)) {
+    assert.deepEqual(E.HABILIDADES_DA_ESPECIE[nome], e.habilidades, nome);
+    assert.deepEqual(E.APTIDOES_DA_ESPECIE[nome], e.aptidoes || {}, nome);
+  }
+  // As 5 nativas de elemento entravam depois da montagem das listas.
+  for (const nome of ['Pugilume', 'Peçonhito', 'Mentálio', 'Dracovelo', 'Silfélia']) {
+    assert.equal(E.HABILIDADES_DA_ESPECIE[nome].length, 4, nome);
+  }
+});
