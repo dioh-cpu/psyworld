@@ -72,6 +72,17 @@ test('criarPoolVideos aplica limite LRU de vídeos em memória e libera buffers 
   // Ao sair da batalha no celular, libera todos os decoders
   pool.liberarTodos(0);
   assert.equal(pool.estatisticas().ativos, 0);
-  assert.equal(LIMITE_VIDEOS_MOBILE, 6);
+  assert.equal(LIMITE_VIDEOS_MOBILE, 8);
   assert.equal(LIMITE_VIDEOS_DESKTOP, 10);
+});
+
+test('oito Oníricos em campo entram na reserva antes dos segundos clipes e das ondas futuras', () => {
+  const unidade = (i) => ({ especie: 'Fixture', hp: 100,
+    kit: [{ clip: `onirico-${i}-a.mp4` }, { clip: `onirico-${i}-b.mp4` }] });
+  const ativos = Array.from({ length: 8 }, (_, i) => unidade(i));
+  const b = { aliados: ativos.slice(0, 4), inimigos: [...ativos.slice(4), { ...unidade(99), hp: 0 }], esperaI: [unidade(100)] };
+  const urls = coletarClipesBatalha(b);
+  assert.deepEqual(urls.slice(0, 8), ativos.map((_, i) => `../../../onirico-${i}-a.mp4`));
+  assert.ok(!urls.some(url => url.includes('onirico-99')));
+  assert.equal(urls.at(-1), '../../../onirico-100-b.mp4');
 });

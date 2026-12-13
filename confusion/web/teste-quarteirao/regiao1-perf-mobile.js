@@ -1,12 +1,12 @@
 // Otimizações de desempenho no celular:
 // 1. Pré-carregamento sob demanda apenas dos vídeos de habilidade do time aliado e dos inimigos da batalha atual.
-// 2. Pool LRU com limite de vídeos simultâneos em memória (6 no celular, 10 no desktop) e liberação explícita de buffers/decoders.
+// 2. Pool LRU com limite de vídeos simultâneos em memória (8 no celular, 10 no desktop) e liberação explícita de buffers/decoders.
 // 3. Agendamento ocioso para recursos não críticos na abertura e telemetria leve (window.regiaoPerf).
 // Não altera regiao1-vfx.js (consome apenas seus mapas exportados em modo somente leitura).
 import { resolverAnimacaoOnirico } from './regiao1-poses.js?v=vistas-validas-20261206';
 import { FX_HABILIDADES, CLIPES_POR_ESPECIE, clipeFormaAbyssar, clipeElemental } from './regiao1-vfx.js';
 
-export const LIMITE_VIDEOS_MOBILE = 6;
+export const LIMITE_VIDEOS_MOBILE = 8;
 export const LIMITE_VIDEOS_DESKTOP = 10;
 
 export function ehAmbienteMobile() {
@@ -24,30 +24,33 @@ export function normalizarUrlClipe(src) {
   return `../../../${src}`;
 }
 
-// Extrai apenas as URLs únicas de clipes MP4 das habilidades das unidades presentes na batalha atual.
+// Cada rodada dá a cada Onírico visível sua vez antes de pré-carregar outro clipe do mesmo kit.
 export function coletarClipesBatalha(b) {
   if (!b) return [];
-  const unidades = [
+  const emCampo = [
     ...(Array.isArray(b.aliados) ? b.aliados : []),
     ...(Array.isArray(b.inimigos) ? b.inimigos : []),
-    ...(Array.isArray(b.esperaI) ? b.esperaI : []),
-  ];
+  ].filter(u => u && !(u.hp <= 0));
+  const reserva = Array.isArray(b.esperaI) ? b.esperaI.filter(Boolean) : [];
   const vistos = new Set();
   const urls = [];
-  for (const u of unidades) {
-    if (!u) continue;
-    const esp = u.especie || '';
-    const kit = Array.isArray(u.kit) ? u.kit : [];
-    for (const hab of kit) {
-      if (!hab) continue;
-      const cfg = hab.arteSuprema || (hab.id ? FX_HABILIDADES[hab.id] : null);
-      const varForma = hab.id && (CLIPES_POR_ESPECIE[esp]?.[hab.id] || clipeFormaAbyssar(esp, u.arte, hab.id));
-      const cfgClip = varForma ? { ...(cfg || {}), ...varForma } : cfg || clipeElemental(hab);
-      const src = cfgClip?.clip || hab.clip || null;
-      const url = normalizarUrlClipe(src);
-      if (url && !vistos.has(url)) {
-        vistos.add(url);
-        urls.push(url);
+  for (const grupo of [emCampo, reserva]) {
+    const porUnidade = grupo.map(u => {
+      const esp = u.especie || '';
+      const kit = Array.isArray(u.kit) ? u.kit : [];
+      return [...new Set(kit.filter(Boolean).map(hab => {
+        const cfg = hab.arteSuprema || (hab.id ? FX_HABILIDADES[hab.id] : null);
+        const varForma = hab.id && (CLIPES_POR_ESPECIE[esp]?.[hab.id] || clipeFormaAbyssar(esp, u.arte, hab.id));
+        const cfgClip = varForma ? { ...(cfg || {}), ...varForma } : cfg || clipeElemental(hab);
+        return normalizarUrlClipe(cfgClip?.clip || hab.clip || null);
+      }).filter(Boolean))];
+    });
+    const max = Math.max(0, ...porUnidade.map(fila => fila.length));
+    for (let i = 0; i < max; i++) {
+      for (const fila of porUnidade) {
+        const url = fila[i];
+        if (!url || vistos.has(url)) continue;
+        vistos.add(url); urls.push(url);
       }
     }
   }
@@ -149,17 +152,24 @@ function garantirPool() {
   return poolGlobal;
 }
 
+let cancelarPrecarregamento = () => {};
 export function precarregarVideosBatalha(b) {
   if (typeof document === 'undefined') return [];
-  const pool = garantirPool();
-  // Agenda no próximo quadro ocioso para não competir com o render inicial da arena
-  const urls = coletarClipesBatalha(b);
-  if (!urls.length) return [];
-  agendarOcioso(() => pool.precarregarUrls(urls), 120);
+  cancelarPrecarregamento();
+  const pool = garantirPool(), urls = coletarClipesBatalha(b);
+  const mobile = ehAmbienteMobile();
+  const fila = urls.slice(0, mobile ? LIMITE_VIDEOS_MOBILE : LIMITE_VIDEOS_DESKTOP);
+  const lote = mobile ? 2 : LIMITE_VIDEOS_DESKTOP;
+  const avancar = () => {
+    pool.precarregarUrls(fila.splice(0, lote));
+    if (fila.length) cancelarPrecarregamento = agendarOcioso(avancar, 120);
+  };
+  if (fila.length) cancelarPrecarregamento = agendarOcioso(avancar, 120);
   return urls;
 }
 
 export function liberarVideosBatalha() {
+  cancelarPrecarregamento();
   if (!poolGlobal) return;
   // No celular libera tudo ao sair da arena; no desktop mantém até 2 mais recentes
   poolGlobal.liberarTodos(ehAmbienteMobile() ? 0 : 2);
