@@ -165,8 +165,6 @@ export function renderBalaoTutorialModo(save, modoId) {
 
 // Trilha guiada passo a passo do jogador novo (sem repetir e sem cobrir botões):
 // 1. Escolher inicial -> 2. 1ª batalha -> 3. Evoluir -> 4. Invocar
-const FORMAS_BASE_INICIAIS = new Set(['Penumbrio', 'Brasinha', 'Gotalume', 'Sementil', 'Solinho']);
-
 export const GUIA_JOGADOR_NOVO_PASSOS = [
   { id: 'inicial', num: 1, titulo: 'Escolher inicial', desc: 'Escolha seu primeiro Onírico.', acao: 'equipe', rotulo: 'Ver Equipe' },
   { id: 'batalha', num: 2, titulo: 'Vencer 1ª batalha', desc: 'Lute na Campanha ou Campanha Mini 1-1.', acao: 'campanhaMini', rotulo: 'Ir lutar →' },
@@ -187,7 +185,9 @@ export function progressoGuiaJogadorNovo(save) {
   // só contam os sinais reais de batalha vencida (Mini, torre, calabouço, contador).
   const venceuCamp = (save?.idle?.estatisticas?.batalhasVencidas || 0) > 0;
   const fezBatalha = temInicial && (venceuCm || venceuTorre || venceuCal || venceuCamp);
-  const evoluiu = equipe.some((m) => (m?.formaFase || 1) >= 2 || (m?.especie && !FORMAS_BASE_INICIAIS.has(m.especie) && m.origem !== 'banner'));
+  // N74 — ter espécie não inicial na equipe (ovo chocado, captura) não é evoluir:
+  // só conta a forma evoluída de verdade (formaFase >= 2, gravada na evolução).
+  const evoluiu = equipe.some((m) => (m?.formaFase || 1) >= 2);
   const invocou = (save?.idle?.exp?.pulls || 0) > 0;
 
   const feitos = { inicial: temInicial, batalha: fezBatalha, evoluir: evoluiu, invocar: invocou };
