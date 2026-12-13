@@ -102,9 +102,12 @@ export function passeDe(alvo, agora = Date.now(), cfg = PASSE_CFG) {
   if (p.v !== 2 || p.edicao !== ed.id) {
     idle.passe = { v: 2, edicao: ed.id, xp: 0, resgatado: 0, resgatadoPremium: 0, premium: false, premiumPagoEm: null, comprados: 0, descartado: 0, t5Pagos, t5PremiumPagos };
   } else {
-    p.xp = Math.max(0, Number(p.xp) || 0); p.resgatado = Math.max(0, Number(p.resgatado) || 0);
-    p.resgatadoPremium = Math.max(0, Number(p.resgatadoPremium) || 0);
-    p.premium = Boolean(p.premium);
+    p.xp = Math.max(0, Number(p.xp) || 0);
+    // N503 — premium só vale como booleano estrito (truthy de save corrompido não libera a
+    // trilha paga) e resgates têm teto no nº de níveis do Passe.
+    p.resgatado = Math.min(cfg.niveis, Math.max(0, Math.floor(Number(p.resgatado) || 0)));
+    p.resgatadoPremium = Math.min(cfg.niveis, Math.max(0, Math.floor(Number(p.resgatadoPremium) || 0)));
+    p.premium = p.premium === true;
     p.premiumPagoEm = p.premiumPagoEm ? Number(p.premiumPagoEm) : null;
     p.comprados = Number(p.comprados) || 0; p.descartado = Number(p.descartado) || 0;
     p.t5Pagos = t5Pagos; p.t5PremiumPagos = t5PremiumPagos;
