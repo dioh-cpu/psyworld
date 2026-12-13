@@ -245,6 +245,7 @@ test('N348 controle: sem provocado, a auto-Suprema aliada liberada dispara', () 
   const i = un('i', 'i', 'Ignavor', 1);
   const b = M.criarBatalha([a], [i], { campanhaMini: true });
   a.supremaMini = { ataques: 2, recarga: 0 };
+  a.hp = Math.floor(a.hpMax * 0.5); // N201: Suprema de cura só dispara com alguém ferido
   assert.deepEqual(M.decidir(b, a, rng0), { tipo: 'habilidade', idx: 3, alvo: 'a' });
 });
 
