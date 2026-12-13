@@ -183,7 +183,9 @@ export function progressoGuiaJogadorNovo(save) {
   const venceuCm = Object.values(cmFases).some((f) => f && (f.vencida || (f.estrelas || 0) > 0));
   const venceuTorre = Object.values(save?.idle?.torres?.elementais || {}).some((v) => (typeof v === 'object' ? (v?.maiorAndar || 0) : (v || 0)) > 0);
   const venceuCal = Object.values(save?.idle?.calaboucos?.maiorNivel || {}).some((v) => (v || 0) > 0);
-  const venceuCamp = (save?.idle?.estatisticas?.batalhasVencidas || 0) > 0 || (save?.recompensas?.xp || 0) > 0 || (save?.recompensas?.gold || 0) > 0;
+// N73 — ouro/XP de qualquer origem (login, offline, prêmio) não provam vitória:
+  // só contam os sinais reais de batalha vencida (Mini, torre, calabouço, contador).
+  const venceuCamp = (save?.idle?.estatisticas?.batalhasVencidas || 0) > 0;
   const fezBatalha = temInicial && (venceuCm || venceuTorre || venceuCal || venceuCamp);
   const evoluiu = equipe.some((m) => (m?.formaFase || 1) >= 2 || (m?.especie && !FORMAS_BASE_INICIAIS.has(m.especie) && m.origem !== 'banner'));
   const invocou = (save?.idle?.exp?.pulls || 0) > 0;

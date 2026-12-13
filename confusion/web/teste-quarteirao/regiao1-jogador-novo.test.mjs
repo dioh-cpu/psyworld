@@ -196,6 +196,11 @@ test('guia passo a passo do jogador novo acompanha inicial -> 1a batalha -> evol
   assert.equal(progressoGuiaJogadorNovo(save).atual.id, 'batalha');
   assert.ok(renderGuiaJogadorNovo(save).includes('data-guia-novo="batalha"'));
 
+  // N73: ouro/XP sem batalha (login, offline, prêmio) não concluem o passo 2
+  save.recompensas = { xp: 10, gold: 500, diamantes: 0 };
+  assert.equal(progressoGuiaJogadorNovo(save).atual.id, 'batalha');
+  assert.equal(progressoGuiaJogadorNovo(save).feitos.batalha, false);
+
   // Passo 3: venceu 1ª batalha -> pede evoluir
   save.idle.campanhaMini = { fases: { '1-1': { vencida: true, estrelas: 2 } } };
   assert.equal(progressoGuiaJogadorNovo(save).atual.id, 'evoluir');
