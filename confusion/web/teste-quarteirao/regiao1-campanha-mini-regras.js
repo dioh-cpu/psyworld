@@ -805,6 +805,7 @@ function statusCapituloNoEstado(cm, cap) {
       desbloqueada: escondidaAberta,
       vencida: Boolean(cm.fases[cap.faseEscondida.id]?.vencida),
       estrelas: Number(cm.fases[cap.faseEscondida.id]?.estrelas) || 0,
+      bauColetado: Boolean(cm.bausFasePagos[cap.faseEscondida.id]),
     },
   };
 }
@@ -1317,6 +1318,11 @@ export function bausDeFaseDisponiveisCampanhaMini(save) {
       if (desbloqueada && estrelas >= 3 && !bauColetado)
         candidatos.push({ faseId: id, chave: `fase:${id}`, titulo: `Fase ${id} · 3★` });
     }
+    // N319 — a fase escondida (Endless Zone) também grava estrelas e tem baú
+    // de 3★ devedor (coletarBauFase paga); sem isto ele era inalcançável.
+    const esc = estado.escondidaStatus;
+    if (esc?.desbloqueada && esc.estrelas >= 3 && !esc.bauColetado)
+      candidatos.push({ faseId: esc.id, chave: `fase:${esc.id}`, titulo: `Endless Zone ${capitulo} · 3★` });
   }
   return candidatos;
 }

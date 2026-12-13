@@ -13,7 +13,9 @@ const MAX_RECIBOS_BAU = Array.from({ length: 12 }, (_, i) => fasesDoCapitulo(i +
 function chaveReciboValida(chave) {
   if (/^cap:(?:[1-9]|1[0-2]):(?:10|20|30)$/.test(chave)) return true;
   const fase = /^fase:([1-9]|1[0-2])-([1-9]|1[0-9]|20)$/.exec(chave);
-  return !!fase && Number(fase[2]) <= fasesDoCapitulo(fase[1]);
+  if (fase) return Number(fase[2]) <= fasesDoCapitulo(fase[1]);
+  // N319 — recibo do baú 3★ da fase escondida (Endless Zone).
+  return /^fase:(?:[1-9]|1[0-2])-escondida$/.test(chave);
 }
 export function sanitizarRecibosBauMini(recibos) {
   if (!recibos || typeof recibos !== 'object' || Array.isArray(recibos)) return {};
