@@ -705,11 +705,13 @@ function dano(b, u, alvo, mult, rng, opc = {}) {
   return Math.max(2, Math.round(base - reduz));
 }
 // Depois de perder vida: Pânico Contido (uma vez, abaixo do limiar ganha ataque) e barra do domador quando um aliado apanha
-function posDano(b, a, perdido, rr, evento) {
+function posDano(b, a, perdido, rr, evento, proprioTurno = false) {
   if (perdido <= 0) return;
   const pc = a.equip?.panicoContido;
   if (pc && a.hp > 0 && a.hp / a.hpMax < pc.limiarHp && pc.usos < (pc.usosPorBatalha || 1)) {
-    pc.usos += 1; (a.efeitos ||= {}).ataque_alto = { turnos: pc.turnos || 2, valor: Number(pc.ataque_pct) || 0.2, fonte: a.id };
+    // N225 — dano sofrido no próprio turno (contra-ataque): o fimDoTurno logo
+    // em seguida comeria 1 turno do buff; compensa +1, como aplicarEfeito.
+    pc.usos += 1; (a.efeitos ||= {}).ataque_alto = { turnos: (pc.turnos || 2) + (proprioTurno ? 1 : 0), valor: Number(pc.ataque_pct) || 0.2, fonte: a.id };
     if (rr) rr.panicoContido = true; if (evento) (evento.panicos ||= []).push(a.id); b.log.push(`${a.especie} entra em Pânico Contido!`);
   }
 }
@@ -919,7 +921,7 @@ export function executar(b, acao, rng) {
         const rc = receberDano(b, u, dano(b, a, u, 0.6, rng)); (ev.contraDe ||= []).push(a.id);
         venenoDoEscudo(b, u, a, escudoAntesContra, rc, rng, ev);
         if (!rc.invencivel) registrarEstatistica(b, a.id, 'danoHp', rc.efetivo);
-        (ev.contras ||= []).push({ de: a.id, em: u.id, valor: rc.perdido, morreu: u.hp <= 0 }); posDano(b, u, rc.perdido, null, ev);
+        (ev.contras ||= []).push({ de: a.id, em: u.id, valor: rc.perdido, morreu: u.hp <= 0 }); posDano(b, u, rc.perdido, null, ev, true);
         b.log.push(`${a.especie} contra-ataca (−${rc.perdido}).`);
       }
       const pan = u.hp > 0 && u.efeitos?.panico && EFEITOS.panico;
@@ -1000,7 +1002,9 @@ export function executar(b, acao, rng) {
       }
     }
     for (const e of hab?.efeitosSi || []) aplicarEfeito(u, u, e, rng);
-    const esc = armaDe(u, idx, 'escudo_proprio'); if (esc && u.hp > 0) { const valorEscudo = Math.round(u.hpMax * esc.valor * (1 + (u.equip?.bonusCura || 0) + (u.curaMutacao || 0))); if (aplicarEscudo(u, { turnos: 3, valor: valorEscudo, fonte: u.id })) { registrarEstatistica(b, u.id, 'escudo', valorEscudo); ev.escudoProprio = true; } }
+    // N225 — escudo próprio de 3 turnos nasce no próprio turno: +1 de
+    // compensação, senão o fimDoTurno logo em seguida o deixa com 2.
+    const esc = armaDe(u, idx, 'escudo_proprio'); if (esc && u.hp > 0) { const valorEscudo = Math.round(u.hpMax * esc.valor * (1 + (u.equip?.bonusCura || 0) + (u.curaMutacao || 0))); if (aplicarEscudo(u, { turnos: 4, valor: valorEscudo, fonte: u.id })) { registrarEstatistica(b, u.id, 'escudo', valorEscudo); ev.escudoProprio = true; } }
     // Enxame: fica sobre o time alvo e causa dano em todos no começo de cada rodada seguinte, com chance de veneno
     // N103: sem a guarda, um atacante derrubado no meio da habilidade (ex.: por contra-ataque) ainda deixava o campo.
     if (hab?.enxame && u.hp > 0) { const id = `enx${b.turnos}_${u.id}`; (b.campos ||= []).push({ id, lado: u.lado === 'a' ? 'i' : 'a', fonte: u.id, turnos: hab.enxame.turnos, mult: hab.enxame.mult, elemento: hab.elemento, chance: hab.enxame.chance, nome: hab.nome }); ev.enxame = { id, lado: u.lado === 'a' ? 'i' : 'a' }; }
