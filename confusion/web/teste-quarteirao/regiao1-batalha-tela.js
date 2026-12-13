@@ -820,7 +820,9 @@ export function criarArena(host, { artes = {}, miniCap1 = false } = {}) {
         el._anim = combinarIdleCap1({ idle, legado });
         el.dataset.idleCap1R2 = '1';
       }
-      if (entrando && !entradaOnda) el._anim.definirAcao('andar');
+      // O lateral novo deve ser o primeiro clipe do Brasinha normal. A entrada
+      // continua pelo movimento da arena, sem puxar o andar do visual anterior.
+      if (entrando && !entradaOnda && !brasinhaNormal) el._anim.definirAcao('andar');
       else if (!semIdleBrasinha) el._anim.definirAcao('idle');
     }
     imagem.addEventListener('error', () => { imagem.title = 'Arte pendente'; imagem.src = `../../../${ARTE_PENDENTE_ONIRICO}`; }, { once: true });
