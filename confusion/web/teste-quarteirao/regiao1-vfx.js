@@ -218,7 +218,7 @@ const CSS = `
 .fx-combo small{font-size:.5em;margin-left:4px;-webkit-text-stroke:0;color:#fecaca}
 .fx-veu{position:absolute;inset:0;pointer-events:none;z-index:3}
 .un-fig[data-clipe-no-lugar]>:not(.fx-clipe-no-lugar){opacity:0!important}
-.fx-clipe-no-lugar{position:absolute;display:block;max-width:none!important;max-height:none!important;object-fit:fill;pointer-events:none;z-index:3;transform-origin:50% 50%;filter:drop-shadow(0 4px 3px rgba(0,0,0,.55))}`;
+.fx-clipe-no-lugar{position:absolute;display:block;max-width:none!important;max-height:none!important;object-fit:fill;pointer-events:none;z-index:3;transform-origin:50% 50%}`;
 const injetar = () => {
   if (cssOk) return;
   cssOk = true;
@@ -1806,7 +1806,12 @@ async function tocarClipeNoLugar(ctx, M, ev, cfg, A, cor) {
   const encaixe = cacheEnquadramentoClipe(() => {
     const fr = F.getBoundingClientRect(), q = quadroDoIdle(idle, fr, fr.width / (F.offsetWidth || fr.width) || 1);
     if (!q || !(q.w > 0 && q.h > 0)) return null;
-    return `left:${q.x}px;top:${q.y}px;width:${q.w}px;height:${q.h}px;${q.espelhado ? 'transform:scaleX(-1);' : ''}`;
+    // Extensão: o clipe cresce 45% ancorado nos pés para a habilidade atravessar
+    // o alvo em vez de morrer na borda do quadro; máscara esmaece as bordas
+    // para nunca aparecer o retângulo do vídeo.
+    const ext = 1.45, w = q.w * ext, h = q.h * ext;
+    const mascara = '-webkit-mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent),linear-gradient(180deg,transparent,#000 14%,#000 92%,transparent);-webkit-mask-composite:source-in;mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent),linear-gradient(180deg,transparent,#000 14%,#000 92%,transparent);mask-composite:intersect;';
+    return `left:${q.x}px;top:${q.y + q.h - h}px;width:${w}px;height:${h}px;${mascara}${q.espelhado ? 'transform:scaleX(-1);' : ''}`;
   }, estilo => { v.style.cssText = estilo; });
   const redimensionou = () => encaixe.invalidar();
   const observador = typeof ResizeObserver === 'function' ? new ResizeObserver(redimensionou) : null;
@@ -1874,7 +1879,7 @@ async function tocarClipeNoLugar(ctx, M, ev, cfg, A, cor) {
         F.dataset.clipeNoLugar = '1'; trocou = true;
         const total = (v.duration || cfg.duracaoMs / 1000 + ini + fimCorte) - fimCorte;
         const ultimoImpacto = Math.min(total - 0.03, ini + (cfg.impactoMs ?? cfg.duracaoMs) / 1000);
-        const marcas = [0.35, 0.175, 0].map(atraso => Math.max(ini, ultimoImpacto - atraso));
+        const marcas = cfg.impactosMs?.length ? cfg.impactosMs.map(ms => ms / 1000) : [0.35, 0.175, 0].map(atraso => Math.max(ini, ultimoImpacto - atraso));
         let limite, quadro;
         tocou = await new Promise((fim) => {
           const ver = () => {
