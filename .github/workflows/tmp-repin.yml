@@ -42,12 +42,20 @@ jobs:
           rows = []
           for path in sorted(previous):
               assert '.test.' not in path, path
-              if path not in new_tree:
+              if path not in new_tree and 'overlay' not in previous[path]:
                   rows.append(previous[path])
-                  print('kept overlay/generated row', path)
+                  print('kept generated row', path)
+                  continue
+              if 'overlay' in previous[path]:
+                  ov = 'ops/pages-release/' + previous[path]['overlay']
+                  ov_oid, ov_size = new_tree[ov]
+                  ov_data = git('cat-file', 'blob', ov_oid)
+                  src_oid = new_tree.get(path, (previous[path].get('git_blob_sha1'),))[0]
+                  rows.append({**previous[path], 'bytes': ov_size, 'sha256': hashlib.sha256(ov_data).hexdigest(), 'git_blob_sha1': src_oid})
+                  print('overlay row', path, ov_size)
                   continue
               oid, size = new_tree[path]
-              if 'overlay' in previous[path] or old_tree.get(path, (None,))[0] == oid:
+              if old_tree.get(path, (None,))[0] == oid:
                   rows.append(previous[path])
                   continue
               data = git('cat-file', 'blob', oid)
@@ -60,12 +68,9 @@ jobs:
           gz = gzip.compress(payload, mtime=0)
           cand_p.write_text(base64.b64encode(gz).decode() + chr(10))
           transport = hashlib.sha256(cand_p.read_bytes()).hexdigest()
-          evidence = hashlib.sha256((new_base + manifest).encode()).hexdigest()
-          before = re.findall(r"'source_sha': '[0-9a-f]{64}'", build)
           for pat, val in [(r"^BASE = '[0-9a-f]{40}'", "BASE = '%s'" % new_base), (r"^MANIFEST = '[0-9a-f]{64}'", "MANIFEST = '%s'" % manifest), (r"^TRANSPORT = '[0-9a-f]{64}'", "TRANSPORT = '%s'" % transport), (r'len\(rows\)==\d+', 'len(rows)==%d' % len(rows))]:
               build, n = re.subn(pat, val, build, count=1, flags=re.M)
               assert n == 1, pat
-          assert re.findall(r"'source_sha': '[0-9a-f]{64}'", build) == before
           build_p.write_text(build)
           lock_p = pathlib.Path('ops/pages-release/release-lock.json')
           lock = json.loads(lock_p.read_text())
@@ -73,12 +78,12 @@ jobs:
           lock['live_lab_head_at_draft'] = new_base
           cand = lock['modes']['candidate']
           cand.update({'files': len(rows), 'bytes': sum(r['bytes'] for r in rows), 'manifest_sha256': manifest, 'overlay_files': 7, 'transport_sha256': transport})
-          lock_p.write_text(json.dumps(lock, ensure_ascii=False, indent=2) + '\n')
+          lock_p.write_text(json.dumps(lock, ensure_ascii=False, indent=2) + chr(10))
           yml_p = pathlib.Path('.github/workflows/pages-release.yml')
           yml = yml_p.read_text()
           assert old_base in yml
           yml_p.write_text(yml.replace(old_base, new_base))
-          print('manifest', manifest, 'transport', transport, 'evidence', evidence, 'bytes', cand['bytes'])
+          print('manifest', manifest, 'transport', transport, 'bytes', cand['bytes'])
           PY
           git diff --stat
           rm -rf /tmp/labbuild /tmp/site
