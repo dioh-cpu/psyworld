@@ -155,7 +155,7 @@ export function decidirEntradaConta({ remoto = null, local = null, userId = null
 }
 
 // Aplica o inicial e o bônus numa conta (nova ou antiga ainda sem bônus), uma única vez.
-export function prepararContaNova(save, { userId, inicial, nick, agora = Date.now(), novo = true }) {
+export function prepararContaNova(save, { userId, inicial, nick, nickExplicito = false, agora = Date.now(), novo = true }) {
   // Uma escolha removida só vale quando o próprio save registra a escolha e ainda contém o inicial.
   // Metadados de login ou uma escolha pendente não comprovam posse.
   const legado = linhagemInicialLegada(save.conta?.inicial);
@@ -170,11 +170,13 @@ export function prepararContaNova(save, { userId, inicial, nick, agora = Date.no
   const primeiraEscolha = novo && !save.conta?.uid && !save.conta?.bonusEm && saveNovo(save);
   const lin = INICIAIS.find((l) => l.especie === inicial || l.linha === inicial || l.id === inicial) || INICIAIS[0];
   aplicarInicialContaNova(save, { userId, inicial: lin.especie, agora, novo });
-  // O nick escolhido vale sempre, não só na primeira escolha: quem já tem
-  // save/bônus e digita o nick na tela de conta espera que ele fique salvo
-  // (sem isso o ping de entrada nunca enxerga o nome).
+  // N526: o nick digitado na tela de conta vale sempre (quem já tem
+  // save/bônus e digita o nick espera que ele fique salvo; sem isso o ping
+  // de entrada nunca enxerga o nome). Já o nick vindo dos metadados da
+  // conta (cw_nick) só preenche quando ainda não há nome válido — vincular
+  // progresso não sobrescreve o nick já escolhido no save.
   const nome = validarNickRegiao1(nick);
-  if (nome) save.conta.nome = nome;
+  if (nome && (nickExplicito || !validarNickRegiao1(save.conta?.nome))) save.conta.nome = nome;
   if (primeiraEscolha) {
     darPocao(save, 'pocao_xp_p', 10);
   }
@@ -195,7 +197,7 @@ export function saveNovo(s) {
 // Entrada sem conta: grava o inicial escolhido e garante o bônus único de 20.000💎 + 10d VIP para todos
 export function prepararInicialLocal(s, inicial, agora = Date.now(), nick) {
   const conta = { ...(s.conta || {}) };
-  prepararContaNova(s, { userId: null, inicial, nick, agora, novo: true });
+  prepararContaNova(s, { userId: null, inicial, nick, nickExplicito: true, agora, novo: true });
   s.conta.uid = conta.uid ?? null;
   garantirBonusBoasVindasTodos(s, agora);
   return s;
@@ -716,7 +718,7 @@ export function iniciarConta({ getSave, salvar, mostrarToast, chaveSave, resetar
       if (dec.resetarLocal) resetarSave();
       const primeiraEntrada = Boolean(dec.novo && saveNovo(getSave()));
       const tinhaBonus = Boolean(getSave().conta?.bonusEm);
-      const s = prepararContaNova(getSave(), { userId: u.id, inicial, nick: nickConfirmado ?? u.user_metadata?.cw_nick, novo: dec.novo });
+      const s = prepararContaNova(getSave(), { userId: u.id, inicial, nick: nickConfirmado ?? u.user_metadata?.cw_nick, nickExplicito: Boolean(validarNickRegiao1(nickConfirmado)), novo: dec.novo });
       if (primeiraEntrada) iniciarTutorialInterativo(s);
       if (!tinhaBonus && s.conta?.bonusEm) {
         try { sessionStorage.setItem(BONUS_TOAST_PENDENTE, '1'); } catch {}

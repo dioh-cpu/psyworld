@@ -69,6 +69,18 @@ test('nick é salvo com o inicial e não altera contas/nomes existentes ao vincu
   const contaNova = criarEstadoInicial();
   prepararContaNova(contaNova, { userId: 'novo-uid', inicial: 'Gotalume', nick: 'Névoa', agora: 100 });
   assert.equal(desserializarEstado(serializarEstado(contaNova)).conta.nome, 'Névoa');
+
+  // N526: save antigo com bônus e sem nick ganha o nick digitado mesmo com
+  // novo=false; nick explícito troca o nome, metadado não sobrescreve.
+  const antiga = criarEstadoInicial();
+  prepararContaNova(antiga, { userId: 'antiga-uid', inicial: 'Brasinha', agora: 100, novo: false });
+  assert.equal(antiga.conta.nome, undefined);
+  prepararContaNova(antiga, { userId: 'antiga-uid', inicial: 'Brasinha', nick: 'Digitado', nickExplicito: true, agora: 200, novo: false });
+  assert.equal(antiga.conta.nome, 'Digitado');
+  prepararContaNova(antiga, { userId: 'antiga-uid', inicial: 'Brasinha', nick: 'Metadado', agora: 300, novo: false });
+  assert.equal(antiga.conta.nome, 'Digitado');
+  prepararContaNova(antiga, { userId: 'antiga-uid', inicial: 'Brasinha', nick: 'Trocado', nickExplicito: true, agora: 400, novo: false });
+  assert.equal(antiga.conta.nome, 'Trocado');
 });
 
 
