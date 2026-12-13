@@ -645,7 +645,9 @@ export function aplicarInicialContaNova(save, { userId, inicial, agora = Date.no
   save.conta.inicial = inicialExistente ? (save.conta.inicial || inicialExistente.especie) : unidade.especie;
 
   const padrao = idle.equipe.findIndex((m) => m?.origem === 'inicial-padrao');
-  if (!inicialExistente && novo && padrao >= 0) {
+  // N372 — o provisório sai mesmo com novo=false (bônus já creditado):
+  // a escolha do jogador entra na equipe; só o bônus segue gated por novo.
+  if (!inicialExistente && padrao >= 0) {
     const uid = idle.equipe[padrao].uid || 'ini0';
     unidade.uid = uid;
     idle.equipe[padrao] = unidade;
