@@ -1812,18 +1812,29 @@ async function tocarNebulimperatriz(ctx, M, ev, cfg, A) {
   const [cor, cor2] = cores;
   const cura = ev.hab.tipo !== 'dano';
   const op = { cura, cor, forte: true, bolhaIndividual: ev.hab.id === ID_VEU_DA_RAINHA && !reduzido };
-  const audio = ctx.som && pref.volume > 0 ? await carregarVideo(cfg.clip) : null;
+  const audio = cfg.efeitoVideo || (ctx.som && pref.volume > 0) ? await carregarVideo(cfg.clip) : null;
+  let efeitoVideo = false;
   try {
     if (audio) {
       ligarAudio(ctx, audio);
-      if (await iniciarClipeVfxComPrazo(audio) !== 'tocando') audio.pause();
+      const tocando = await iniciarClipeVfxComPrazo(audio) === 'tocando';
+      if (!tocando) audio.pause();
+      // H1/H3 normal: o efeito é o próprio vídeo com alfa sobre o campo
+      // (origem nos aliados, explosão nos inimigos); Canvas só como reserva.
+      efeitoVideo = Boolean(cfg.efeitoVideo && !reduzido && tocando);
+      if (efeitoVideo) {
+        const a0 = corpo(ctx, A), alvo0 = corpo(ctx, alvos[0].el);
+        const espelho = alvo0.x < a0.x ? 'transform:scaleX(-1);' : '';
+        audio.style.cssText = `position:absolute;inset:0;width:100%;height:100%;object-fit:contain;z-index:87;pointer-events:none;${espelho}`;
+        ctx.campo.append(audio);
+      }
     }
     // Marcas absolutas: atrasos de um quadro não se acumulam e áudio bloqueado
     // ou interrompido nunca impede o próximo impacto.
     const inicio = performance.now();
     const ate = ms => ESP(Math.max(0, inicio + ms * ctx.k - performance.now()));
     const a = corpo(ctx, A), raio = Math.max(32, a.h * 0.55);
-    if (!reduzido) {
+    if (!reduzido && !efeitoVideo) {
       circulo(M, a.x, a.pe, { raio, cor, cor2, vida: cfg.duracaoMs / 1000 });
       convergir(M, a.x, a.y, { raio, cor, vida: 1.3, espalhaT: 1.2 });
     }
@@ -1836,10 +1847,10 @@ async function tocarNebulimperatriz(ctx, M, ev, cfg, A) {
         const c = corpo(ctx, el), de = a.boca(Math.sign(c.x - a.x));
         const dx = c.x - de.x, dy = c.y - de.y;
         const extra = c.w * 0.65 / Math.max(1, Math.hypot(dx, dy));
-        feixe(M, de.x, de.y, c.x + dx * extra, c.y + dy * extra,
+        if (!efeitoVideo) feixe(M, de.x, de.y, c.x + dx * extra, c.y + dy * extra,
           { cor, cor2, larg: reduzido ? 4 : 11, vida: 0.68 });
         await ate(ms);
-        if (!reduzido) rajada(M, c.x, c.y, { cor: cores[2] || cor2, forma: 'petala', v: 110 });
+        if (!reduzido && !efeitoVideo) rajada(M, c.x, c.y, { cor: cores[2] || cor2, forma: 'petala', v: 110 });
         const adiarHp = alvos.slice(i + 1).some(x => x.r.id === r.id);
         aplicar(ctx, M, el, r, { ...op, adiarHp, dx: (i - 1) * 14 });
         if (adiarHp) {
@@ -1849,13 +1860,13 @@ async function tocarNebulimperatriz(ctx, M, ev, cfg, A) {
         }
       }
     } else {
-      if (!reduzido && !cura) {
+      if (!reduzido && !efeitoVideo && !cura) {
         const cs = alvos.map(x => corpo(ctx, x.el));
         const media = k => cs.reduce((s, c) => s + c[k], 0) / cs.length;
         const centro = { x: media('x'), y: media('y') };
         await ate(1300);
         furacaoPolen(M, a.boca(Math.sign(centro.x - a.x)), centro, raio, cores, (cfg.impactoMs - 1300) / 1000);
-      } else if (!reduzido) {
+      } else if (!reduzido && !efeitoVideo) {
         for (const { el } of alvos) {
           const c = corpo(ctx, el);
           circulo(M, c.x, c.y, { raio: c.h * 0.65, cor, cor2, lados: cfg.ult ? 5 : 6,
@@ -1866,7 +1877,7 @@ async function tocarNebulimperatriz(ctx, M, ev, cfg, A) {
       await ate(cfg.impactoMs);
       for (const { el, r } of alvos) {
         const c = corpo(ctx, el);
-        if (!reduzido) {
+        if (!reduzido && !efeitoVideo) {
           onda(M, c.x, c.y, { cor, r1: c.w, chao: false, achata: 1 });
           rajada(M, c.x, c.y, { cor: cor2, n: 24, v: 145, vida: 1.2 });
         }
@@ -1875,7 +1886,7 @@ async function tocarNebulimperatriz(ctx, M, ev, cfg, A) {
     }
     await ate(cfg.duracaoMs);
   } finally {
-    if (audio) { audio.pause(); audio.removeAttribute('src'); audio.load(); }
+    if (audio) { audio.pause(); audio.remove(); audio.removeAttribute('src'); audio.load(); }
   }
   await ESP(240 * ctx.k);
 }
