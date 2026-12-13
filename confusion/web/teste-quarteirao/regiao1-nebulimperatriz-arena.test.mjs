@@ -247,3 +247,22 @@ test('quadroDoIdle mapeia o quadro inteiro do clipe sobre o idle recortado (mesm
     assert.ok(Math.abs(c.y + c.h * (1 - .07) - 100) < 1e-9, 'pé do recorte na base do idle');
   } finally { globalThis.CSS = css0; globalThis.getComputedStyle = gcs0; }
 });
+
+test('Pólen Errante: 3 raios e os restantes vão ao próximo vivo após o KO', () => {
+  const a = make('a', 'Nebulimperatriz', 'a', 6);
+  const i = make('i', 'Brasinha', 'i', 1), j = make('j', 'Gotalume', 'i', 1);
+  const b = criarBatalha([a], [i, j], { campanhaMini: true });
+  const n = b.aliados[0];
+  Object.assign(n, { atk: 1000 });
+  const alvo = b.inimigos[0], proximo = b.inimigos[1];
+  Object.assign(alvo, { hp: 10, hpMax: 10, def: 0 });
+  Object.assign(proximo, { hp: 100000, hpMax: 100000, def: 0 });
+  turno(b, 'a');
+  executar(b, { tipo: 'habilidade', idx: 0, alvo: 'i' }, rng);
+  const alvos = b.evento.alvos;
+  assert.equal(alvos.length, 3, 'três acertos registrados');
+  assert.equal(alvos[0].id, 'i');
+  assert.equal(alvos[0].morreu, true);
+  assert.deepEqual(alvos.slice(1).map((x) => x.id), ['j', 'j'], 'raios restantes no próximo vivo');
+  assert.ok(proximo.hp < 100000, 'próximo vivo perdeu HP de verdade');
+});
