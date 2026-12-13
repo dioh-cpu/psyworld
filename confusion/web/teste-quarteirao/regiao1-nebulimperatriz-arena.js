@@ -52,9 +52,16 @@ export const IDLE_SHINY_NEBULIMPERATRIZ = `${VIS}/shiny/idle-arena.webm`;
 // o visual não tiver clipes próprios, usa os da forma original (sem duplicar arquivos).
 const HAB = `${BASE}/habilidades`;
 export const HABILIDADES_NEBULIMPERATRIZ = Object.freeze({
-  polen_errante: { arquivo: 'h1-arena.webm', duracaoMs: 8000, impactosMs: [3050, 4450, 5850], efeitoVideo: true }, // efeito em vídeo (Gemini, fundo preto -> alfa); 3 acertos medidos no clipe
+  // H1 multi-hit: 5 hits durante o efeito + explosão em área (último tempo).
+  polen_errante: { arquivo: 'h1-arena.webm', duracaoMs: 8000, efeitoVideo: true,
+    impactosMs: [3200, 3900, 4600, 5300, 6000, 6700],
+    impactosMsShiny: [3500, 4000, 4500, 5000, 5500, 6200], duracaoMsShiny: 7858 },
   veu_da_rainha: { arquivo: 'h2-arena.webm', duracaoMs: 7100 },
-  enxame_venenoso: { arquivo: 'h3-arena.webm', duracaoMs: 7600, impactoMs: 3700, efeitoVideo: true }, // furacão em vídeo (Gemini, fundo preto -> alfa) explode ~3,7 s; ela fica no lugar, o efeito se estende
+  // H3 multi-hit em área: furacão 3 hits de 1 em 1 s + dispersão das borboletas
+  // (5 hits curtos). Furacão ampliado na arena (escalaEfeito).
+  enxame_venenoso: { arquivo: 'h3-arena.webm', duracaoMs: 7600, efeitoVideo: true, escalaEfeito: 1.12,
+    impactosMs: [3800, 4800, 5800, 6300, 6550, 6800, 7050, 7300],
+    impactosMsShiny: [3500, 4500, 5500, 6000, 6300, 6600, 6900, 7200], duracaoMsShiny: 8000 },
 });
 // Visuais que já têm clipes próprios em habilidades/visual-N/ (preencher ao subir).
 export const VISUAIS_COM_HABILIDADES = new Set([]);
@@ -79,14 +86,16 @@ export function arteHabilidadeNebulimperatriz(especie, habId, visual = 0) {
     const h = HABILIDADES_NEBULIMPERATRIZ[habId];
     return { clip: `${HAB}/shiny/${v[0]}-arena.webm`, cinema: true, transparente: true,
       ...(habId === ID_VEU_ESTELAR ? {} : { efeitoNoCampo: true }),
-      ult: habId === ID_VEU_ESTELAR, duracaoMs: v[1], impactoMs: h?.impactoMs ?? v[1] - 200,
-      impactosMs: h?.impactosMs };
+      efeitoVideo: Boolean(h?.efeitoVideo), escalaEfeito: h?.escalaEfeito,
+      ult: habId === ID_VEU_ESTELAR, duracaoMs: h?.duracaoMsShiny ?? v[1],
+      impactoMs: h?.impactoMs ?? v[1] - 200,
+      impactosMs: h?.impactosMsShiny ?? h?.impactosMs };
   }
   const h = HABILIDADES_NEBULIMPERATRIZ[habId];
   if (!h) return null;
   const v = visualNebulimperatriz({ visualNebulimperatriz: visual });
   const pasta = v && VISUAIS_COM_HABILIDADES.has(v) ? `visual-${v}` : 'original';
   return { clip: `${HAB}/${pasta}/${h.arquivo}`, cinema: true, transparente: true, efeitoNoCampo: true,
-    efeitoVideo: Boolean(h.efeitoVideo),
+    efeitoVideo: Boolean(h.efeitoVideo), escalaEfeito: h.escalaEfeito,
     duracaoMs: h.duracaoMs, impactoMs: h.impactoMs ?? h.duracaoMs - 200, impactosMs: h.impactosMs };
 }

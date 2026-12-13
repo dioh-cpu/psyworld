@@ -1813,7 +1813,8 @@ async function tocarNebulimperatriz(ctx, M, ev, cfg, A) {
       if (efeitoVideo) {
         const a0 = corpo(ctx, A), alvo0 = corpo(ctx, alvos[0].el);
         const espelho = alvo0.x < a0.x ? 'transform:scaleX(-1);' : '';
-        audio.style.cssText = `position:absolute;inset:0;width:100%;height:100%;object-fit:contain;z-index:87;pointer-events:none;${espelho}`;
+        const extra = Math.max(0, ((cfg.escalaEfeito || 1) - 1) / 2 * 100);
+        audio.style.cssText = `position:absolute;inset:-${extra}%;width:${100 + extra * 2}%;height:${100 + extra * 2}%;object-fit:contain;z-index:87;pointer-events:none;${espelho}`;
         ctx.campo.append(audio);
       }
     }
@@ -1830,7 +1831,7 @@ async function tocarNebulimperatriz(ctx, M, ev, cfg, A) {
       // Cada resultado já contém o alvo escolhido pelo motor após o KO anterior.
       const hp = new Map();
       for (const [i, { el, r }] of alvos.entries()) {
-        const ms = cfg.impactosMs[i] ?? cfg.impactosMs.at(-1);
+        const ms = cfg.impactosMs[r.acerto ?? i] ?? cfg.impactosMs.at(-1); // multi-hit: tempo pelo índice do acerto
         await ate(ms - 110);
         const c = corpo(ctx, el), de = a.boca(Math.sign(c.x - a.x));
         const dx = c.x - de.x, dy = c.y - de.y;
@@ -1840,7 +1841,7 @@ async function tocarNebulimperatriz(ctx, M, ev, cfg, A) {
         await ate(ms);
         if (!reduzido && !efeitoVideo) rajada(M, c.x, c.y, { cor: cores[2] || cor2, forma: 'petala', v: 110 });
         const adiarHp = alvos.slice(i + 1).some(x => x.r.id === r.id);
-        aplicar(ctx, M, el, r, { ...op, adiarHp, dx: (i - 1) * 14 });
+        aplicar(ctx, M, el, r, { ...op, adiarHp, dx: ((i % 5) - 2) * 14 });
         if (adiarHp) {
           const depois = Math.max(0, (hp.get(r.id) ?? ctx.hpVisivel(r.id)) - (r.valor || 0));
           hp.set(r.id, depois);

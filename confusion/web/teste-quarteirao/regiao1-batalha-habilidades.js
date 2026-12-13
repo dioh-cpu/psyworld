@@ -275,9 +275,13 @@ export function kitDe(especie, papel, elemento, nomes = []) {
   // Nebulimperatriz (F5, T6): H2 cura a equipe e dá escudo de 10% da vida máxima por 3 turnos;
   // H3 acerta todos com dano igual a 100% da vida máxima dela e 50% de chance de envenenar (decisão do usuário, 07/12/2026).
   if (especie === 'Nebulimperatriz') return [
-    mk(0, { icone: '⚔️', tipo: 'dano', alvo: 'um', mult: 1.2, acertos: 3, cd: 1, efeitos: [ef(E.dot, 3, 0.7)] }), // 3 raios; se o alvo cair, os restantes vão ao próximo vivo
+    // H1 multi-hit (João, 13/12): 5 hits de 15% no alvo (restantes vão ao próximo
+    // vivo se ele cair) + explosão final em área de 25% em todos = 100% no alvo.
+    mk(0, { icone: '⚔️', tipo: 'dano', alvo: 'um', mult: 1.2, acertos: 5, fracaoAcerto: 0.15, explosaoArea: 0.25, cd: 1, efeitos: [ef(E.dot, 3, 0.7)] }),
     mk(1, { icone: '🛡️', tipo: 'cura', alvo: 'aliados', mult: 0.2, cd: 3, escudo: 0.10, escudoTurnos: 3, efeitos: [] }),
-    mk(2, { icone: '🦋', tipo: 'dano', alvo: 'todos', mult: 1, cd: 5, distancia: true, danoVidaMaxConjurador: 1, efeitos: [ef('veneno', 3, 0.5)] }),
+    // H3 multi-hit em área (João, 13/12): furacão 3 hits de 25% (1/s) em todos +
+    // dispersão das borboletas 5 hits de 5% em todos = 100% do dano atual por alvo.
+    mk(2, { icone: '🦋', tipo: 'dano', alvo: 'todos', mult: 1, cd: 5, distancia: true, danoVidaMaxConjurador: 1, acertosArea: [0.25, 0.25, 0.25, 0.05, 0.05, 0.05, 0.05, 0.05], efeitos: [ef('veneno', 3, 0.5)] }),
   ];
   if (papel === 'defesa') return [
     mk(0, { icone: '🛡️', tipo: 'dano', alvo: 'um', mult: 1.1, cd: 1, efeitos: [ef('provocado', 2)] }),

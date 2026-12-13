@@ -916,14 +916,14 @@ export function executar(b, acao, rng) {
       const info = {};
       mult *= (1 + (armaAmp?.valor || 0) + (armaArea?.valor || 0) + (armaPerf && a.efeitos?.escudo ? armaPerf.valor : 0));
       let d = dano(b, u, a, mult, rng, { info, ignorarDef: armaPen?.valor || 0, atkElemental, elemento: hab?.elemento });
-      if (hab?.danoVidaMaxConjurador) d = Math.round(u.hpMax * hab.danoVidaMaxConjurador * (info.critico ? 1.5 : 1)); // dano fixo pela vida máxima do conjurador
+      if (hab?.danoVidaMaxConjurador) d = Math.round(u.hpMax * hab.danoVidaMaxConjurador * (opcGolpe.fracao ?? 1) * (info.critico ? 1.5 : 1)); // dano fixo pela vida máxima do conjurador (fração no multi-hit)
       if (hab?.pctVidaMax) { let extra = Math.round(a.hpMax * hab.pctVidaMax); if (a.chefe) extra = Math.min(extra, Math.round(u.atk * (hab.limiteChefe || 4))); d += extra; }
       const escudoAntes = a.efeitos?.escudo;
       const r = receberDano(b, a, d);
       venenoDoEscudo(b, a, u, escudoAntes, r, rng, ev, true);
       registrarDano(b, u.id, r);
       danoEfetivoTotal += r.efetivo || 0;
-      const rr = { id: a.id, valor: r.perdido, absorvido: r.abs, morreu: a.hp <= 0, chefe: Boolean(a.chefe), efeitos: [], limpos: [], ...(r.revividoRegeneracao ? { revividoRegeneracao: true } : {}), ...(info.critico ? { critico: true } : {}) };
+      const rr = { id: a.id, ...(opcGolpe.acerto != null ? { acerto: opcGolpe.acerto } : {}), valor: r.perdido, absorvido: r.abs, morreu: a.hp <= 0, chefe: Boolean(a.chefe), efeitos: [], limpos: [], ...(r.revividoRegeneracao ? { revividoRegeneracao: true } : {}), ...(info.critico ? { critico: true } : {}) };
       // N318 — invencibilidade anula o golpe: sem efeitos no alvo, sem
       // contra-ataque e sem sangramento de pânico (o evento registra o golpe anulado).
       if (r.invencivel) { ev.alvos.push(rr); return rr; }
@@ -977,16 +977,35 @@ export function executar(b, acao, rng) {
           rep += 1; fator *= hab.reinicia.fator; b.log.push(`${u.especie} reinicia a ${hab.nome} (${Math.round(fator * 100)}% do dano).`);
         } while (true);
         ev.repeticoes = (ev.repeticoes || 0) + rep; ev.area = true;
+      } else if (hab?.acertosArea?.length && hab.alvo === 'todos') {
+        // Multi-hit em área (Enxame Venenoso): cada fração acerta todos os vivos;
+        // as frações somam 100% do dano atual por alvo. Efeitos só na última fração.
+        ev.area = true;
+        hab.acertosArea.forEach((fracao, g) => {
+          for (const a of vivos(alvosDoUso)) {
+            if (u.hp <= 0) break;
+            golpear(a, hab.mult * fracao, { fracao, acerto: g, semEfeitos: g < hab.acertosArea.length - 1 });
+          }
+        });
       } else if (hab?.acertos > 1 && hab.alvo === 'um') {
-        // Acertos sequenciais (Pólen Errante): o multiplicador total é dividido
-        // entre os raios; se o alvo cair, os raios restantes vão para o próximo
-        // inimigo vivo. Efeitos só no último acerto que acertar alguém vivo.
+        // Acertos sequenciais (Pólen Errante): fração por acerto (ou divisão igual);
+        // se o alvo cair, os restantes vão para o próximo vivo. Explosão final
+        // opcional em área (explosaoArea) acerta todos os vivos no fim.
         let atual = alvoPrincipal;
+        const fracao = hab.fracaoAcerto ?? 1 / hab.acertos;
         for (let g = 0; g < hab.acertos && u.hp > 0; g++) {
           if (!atual || atual.hp <= 0) atual = vivos(alvosDoUso)[0] || null;
           if (!atual) break;
           const ultimo = g === hab.acertos - 1;
-          golpear(atual, hab.mult / hab.acertos, { semEfeitos: !ultimo });
+          golpear(atual, hab.mult * fracao, { fracao, acerto: g, semEfeitos: Boolean(hab.explosaoArea) || !ultimo });
+        }
+        if (hab.explosaoArea && u.hp > 0) {
+          const vivosExplosao = vivos(alvosDoUso);
+          if (vivosExplosao.length > 1) ev.area = true;
+          for (const a of vivosExplosao) {
+            if (u.hp <= 0) break;
+            golpear(a, hab.mult * hab.explosaoArea, { fracao: hab.explosaoArea, acerto: hab.acertos });
+          }
         }
       } else {
         const alvos = hab && hab.alvo === 'todos' ? alvosDoUso : [alvoPrincipal];
