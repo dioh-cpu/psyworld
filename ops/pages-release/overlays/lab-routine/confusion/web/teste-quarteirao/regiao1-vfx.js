@@ -1750,6 +1750,24 @@ async function deslocarAtor(ctx, A, de, para, cor, rastro = true) {
   const tr = rastro ? setInterval(() => fantasma(ctx, A, cor), 55 * ctx.k) : 0;
   try { await anim(A, kf, { duration: 300 * ctx.k, easing: 'cubic-bezier(.45,0,.35,1)' }); } finally { clearInterval(tr); }
 }
+// O motor resolve o dano uma vez. A apresentação encerra os impactos no primeiro KO.
+export function etapasPolenErrante(hpInicial, r) {
+  const valor = Math.max(0, r.valor || 0), absorvido = Math.max(0, r.absorvido || 0);
+  const corte = (n, i) => Math.floor(n * i / 3);
+  let acabou = false;
+  return [1, 2, 3].map(i => {
+    if (acabou) return null;
+    const hp = Math.max(0, hpInicial - corte(valor, i));
+    const morreu = Boolean(r.morreu && (hp === 0 || i === 3));
+    const final = morreu || i === 3;
+    acabou = final;
+    return { hp: morreu ? 0 : hp, final, resultado: {
+      valor: corte(valor, i) - corte(valor, i - 1),
+      absorvido: corte(absorvido, i) - corte(absorvido, i - 1),
+      morreu, efeitos: final ? r.efeitos : [], limpos: final ? r.limpos : [],
+    } };
+  });
+}
 async function tocarClipeNoLugar(ctx, M, ev, cfg, A, cor) {
   const F = fig(A);
   // O idle pode estar trocando de loop (ex.: com/sem escudo): espera ele ficar pronto.
@@ -1783,6 +1801,33 @@ async function tocarClipeNoLugar(ctx, M, ev, cfg, A, cor) {
     if (saiu) await deslocarAtor(ctx, A, destino, null, cor);
     A.getAnimations().forEach((x) => x.cancel());
   };
+  const cura = ev.hab.tipo !== 'dano';
+  const bolhaIndividual = ev.hab.id === ID_VEU_DA_RAINHA && !reduzido;
+  const alvos = alvosDe(ctx, ev), op = { cura, cor: '#fff', forte: true, bolhaIndividual };
+  const triplo = ev.especieAtor === 'Nebulimperatriz' && ev.hab.id === 'polen_errante'
+    && alvos.length === 1 && ctx.hpVisivel && ctx.reduzirHpVisivel;
+  const alvo = triplo ? alvos[0] : null;
+  const hpInicial = alvo ? ctx.hpVisivel(alvo.r.id) : NaN;
+  const etapas = Number.isFinite(hpInicial) ? etapasPolenErrante(hpInicial, alvo.r) : null;
+  const posImpacto = etapas ? corpo(ctx, alvo.el) : null;
+  let proximoImpacto = 0;
+  const baterAte = (quantos) => {
+    if (!etapas) return;
+    while (proximoImpacto < quantos) {
+      const i = proximoImpacto++;
+      const passo = etapas[i];
+      const { r, el } = alvo;
+      if (ctx.no(r.id) !== el || !el.isConnected) continue;
+      if (!passo) continue; // após KO, o vídeo continua, mas o corpo não recebe mais hits
+      luz(M, posImpacto.x, posImpacto.y, { cor, raio: 45, vida: 0.24, chao: false, forca: 0.8, nucleo: '#fff' });
+      aplicar(ctx, M, el, { ...r, ...passo.resultado }, { ...op, adiarHp: !passo.final, dx: (i - 1) * 14 });
+      if (!passo.final) ctx.reduzirHpVisivel(r.id, passo.hp);
+    }
+  };
+  const impacto = () => {
+    if (etapas) baterAte(3);
+    else for (const a of alvos) aplicar(ctx, M, a.el, a.r, op);
+  };
   try {
     if (posicionar()) { // só sai do lugar se o enquadramento do idle estiver válido
       saiu = Boolean(destino);
@@ -1795,12 +1840,17 @@ async function tocarClipeNoLugar(ctx, M, ev, cfg, A, cor) {
         if (!posicionar()) throw new Error('sem enquadramento');
         F.dataset.clipeNoLugar = '1'; trocou = true;
         const total = (v.duration || cfg.duracaoMs / 1000 + ini + fimCorte) - fimCorte;
+        const ultimoImpacto = Math.min(total - 0.03, ini + (cfg.impactoMs ?? cfg.duracaoMs) / 1000);
+        const marcas = [0.35, 0.175, 0].map(atraso => Math.max(ini, ultimoImpacto - atraso));
         let limite, quadro;
         tocou = await new Promise((fim) => {
           const ver = () => {
             if (!posicionar()) fim(false);
-            else if (v.currentTime >= total - 0.02 || v.ended) fim(true);
-            else quadro = requestAnimationFrame(ver);
+            else {
+              if (etapas) baterAte(marcas.filter(s => v.currentTime >= s).length);
+              if (v.currentTime >= total - 0.02 || v.ended) fim(true);
+              else quadro = requestAnimationFrame(ver);
+            }
           };
           quadro = requestAnimationFrame(ver);
           v.addEventListener('ended', () => fim(true), { once: true });
@@ -1814,39 +1864,9 @@ async function tocarClipeNoLugar(ctx, M, ev, cfg, A, cor) {
   } catch { tocou = false; }
   // O golpe entra uma vez só: se o clipe já apareceu (inteiro ou não), o impacto é aplicado
   // aqui e a habilidade não é repetida em outro formato; se nem apareceu, quem chamou usa o VFX padrão.
-  const impacto = async () => {
-    const cura = ev.hab.tipo !== 'dano';
-    const bolhaIndividual = ev.hab.id === ID_VEU_DA_RAINHA && !reduzido;
-    const alvos = alvosDe(ctx, ev), op = { cura, cor: '#fff', forte: true, bolhaIndividual };
-    const triplo = ev.especieAtor === 'Nebulimperatriz' && ev.hab.id === 'polen_errante'
-      && alvos.length === 1 && ctx.hpVisivel && ctx.reduzirHpVisivel;
-    if (!triplo) {
-      for (const a of alvos) aplicar(ctx, M, a.el, a.r, op);
-      return;
-    }
-    const { r, el } = alvos[0], hpInicial = ctx.hpVisivel(r.id);
-    if (!Number.isFinite(hpInicial)) { aplicar(ctx, M, el, r, op); return; }
-    const valor = Math.max(0, r.valor || 0), absorvido = Math.max(0, r.absorvido || 0);
-    const corte = (n, i) => Math.floor(n * i / 3);
-    for (let i = 1; i <= 3; i++) {
-      if (ctx.no(r.id) !== el || !el.isConnected) return;
-      const ultimo = i === 3;
-      const impactoVisual = { ...r, valor: corte(valor, i) - corte(valor, i - 1),
-        absorvido: corte(absorvido, i) - corte(absorvido, i - 1),
-        morreu: ultimo && r.morreu, efeitos: ultimo ? r.efeitos : [], limpos: ultimo ? r.limpos : [] };
-      const c = corpo(ctx, el);
-      luz(M, c.x, c.y, { cor, raio: 45, vida: 0.24, chao: false, forca: 0.8, nucleo: '#fff' });
-      aplicar(ctx, M, el, impactoVisual, { ...op, adiarHp: !ultimo, dx: (i - 2) * 14 });
-      if (!ultimo) {
-        // O motor já calculou a ação; estes dois degraus são só de apresentação.
-        ctx.reduzirHpVisivel(r.id, Math.max(r.morreu ? 1 : 0, hpInicial - corte(valor, i)));
-        await ESP(175 * ctx.k);
-      }
-    }
-  };
   try {
     if (tocou) {
-      await impacto();
+      impacto();
       // Se o idle mudou (ex.: loop com escudo), espera o novo quadro ficar pronto antes de devolver.
       for (let t = 0; t < 12 && !A._anim?.ativo?.(); t++) await ESP(50);
     }
@@ -1854,7 +1874,7 @@ async function tocarClipeNoLugar(ctx, M, ev, cfg, A, cor) {
     await devolver();
   }
   if (!trocou) return false;
-  if (!tocou) await impacto();
+  if (!tocou) impacto();
   await ESP((cfg.auraDepoisMs || 240) * ctx.k);
   return true;
 }

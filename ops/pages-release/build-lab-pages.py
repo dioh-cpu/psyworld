@@ -47,9 +47,9 @@ LAB_OVERLAYS = {
     ),
     # Nebulimperatriz: H1-H3 no lugar do idle, suprema na tela (PR 695). Mesma camada R2 da cópia candidata.
     'confusion/web/teste-quarteirao/regiao1-vfx.js': (
-        '703d5a450fd54a68c23148f7642340695fbcc71857abe490775abde7d508e3b7',
+        '871f4685baf91f64d98f54598e712c9daf915ea51ba6992ea50bd3cce86f9c49',
         'overlays/lab-routine/confusion/web/teste-quarteirao/regiao1-vfx.js',
-        'c6b0f99a4003b8df0f664671f7623ecfbbcb0175e931acebc7fefa449605bea6',
+        '7fe9981effb9d9be5a833dcaddbf8ea0efd51eb4712994e2d5b4fa8d3a62a59e',
     ),
 }
 DEV = {'package.json','package-lock.json'}
