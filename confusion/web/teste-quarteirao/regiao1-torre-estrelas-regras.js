@@ -37,7 +37,9 @@ export function chanceFragmentoTorreEstrelas(save, andar) {
 
 // Mesmo efeito de avancarDiaria (regiao1-idle.js), sem importar o módulo do Idle.
 export function avancarDiariaPasse(idle, tipo, qtd = 1) {
-  for (const m of idle?.diarias?.itens || []) if (m.tipo === tipo && !m.resgatada) m.progresso = Math.min(m.meta, (m.progresso || 0) + qtd);
+  for (const m of idle?.diarias?.itens || []) {
+    if (!m || typeof m !== 'object') continue; // N406 — item null/corrompido não trava o avanço (mesma guarda do N421)
+    if (m.tipo === tipo && !m.resgatada) m.progresso = Math.min(m.meta, (m.progresso || 0) + qtd);
 }
 
 const clampTier = (t) => Math.max(TIER_MIN, Math.min(TIER_MAX, Math.floor(Number(t) || TIER_MIN)));
