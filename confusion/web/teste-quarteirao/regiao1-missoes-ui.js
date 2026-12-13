@@ -477,6 +477,8 @@ export function tratarCliqueMissoes(d, contexto) {
       titulo: `Missão · ${p.titulo}`,
       sub: etapa.texto || 'Batalha de missão secundária',
       arena: p.capitulo === 1 ? 'assets/confusion/interface/feedback-rodada/cenario-missao-capitulo1.png' : `assets/confusion/interface/estrategia/reinos/${capPad}/arena-chefe.webp`,
+      missaoSecundaria: true,
+      previaHudMini302: true,
       aliados,
       inimigos: inimigosBatalhaParalela(p, etapa),
       ritmo: 420,
