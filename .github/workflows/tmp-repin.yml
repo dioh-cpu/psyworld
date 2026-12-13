@@ -1,0 +1,191 @@
+name: tmp-repin
+on:
+  push:
+    branches: [vassago/pages-repin-nebulimperatriz]
+    paths: [.github/workflows/tmp-repin.yml]
+permissions:
+  contents: write
+jobs:
+  repin:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: vassago/pages-repin-nebulimperatriz
+          fetch-depth: 0
+      - name: Repin unico do pacote aprovado para ed50652
+        run: |
+          git fetch --no-tags origin lab
+          python3 - <<'PY'
+          import base64, gzip, hashlib, json, pathlib, re, subprocess
+          def git(*a):
+              return subprocess.check_output(['git', *a])
+          def show(ref, path):
+              if path.startswith('overlays/'):
+                  path = 'ops/pages-release/' + path
+              try:
+                  return git('show', ref + ':' + path)
+              except subprocess.CalledProcessError:
+                  return None
+          def blob(ref, path):
+              try:
+                  return git('rev-parse', ref + ':' + path).decode().strip()
+              except subprocess.CalledProcessError:
+                  return None
+          def sha(data):
+              return hashlib.sha256(data).hexdigest()
+          new_base = git('rev-parse', 'origin/lab').decode().strip()
+          print('lab head', new_base)
+          assert new_base.startswith('ed50652'), new_base
+          root = pathlib.Path('ops/pages-release')
+          script_path = root / 'build-lab-pages.py'
+          script = script_path.read_text()
+          old_base = re.search(r"BASE = '([0-9a-f]{40})'", script).group(1)
+          print('old base', old_base)
+          lab_overlays = {}
+          for m in re.finditer(r"'([^']+)': \{\s*'overlay': '([^']+)',\s*'source_sha': '([0-9a-f]{64})',\s*'overlay_sha': '([0-9a-f]{64})'", script):
+              lab_overlays[m.group(1)] = m.group(2)
+          print('lab overlays', lab_overlays)
+          transport_path = root / 'candidate-files.json.gz.b64'
+          raw = gzip.decompress(base64.b64decode(transport_path.read_bytes().strip(), validate=True))
+          rows = json.loads(raw)
+          print('rows', len(rows), 'keys', list(rows[0].keys()))
+          diff = git('diff', '--name-status', '-z', old_base, new_base).decode().split('\0')
+          entries = []
+          i = 0
+          while i < len(diff):
+              if not diff[i]:
+                  i += 1
+                  continue
+              status = diff[i]
+              if status[0] in 'RC':
+                  entries.append((status, diff[i+1], diff[i+2]))
+                  i += 3
+              else:
+                  entries.append((status, diff[i+1], diff[i+1]))
+                  i += 2
+          print('diff entries', len(entries))
+          for e in entries:
+              print('diff', e)
+          code_suffixes = {'.html', '.css', '.js', '.mjs', '.json', '.md', '.txt', '.xml', '.svg'}
+          def is_test(path):
+              return '.test.' in path or '/tests/' in path or path.startswith('tests/')
+          def allowed_code(path):
+              return (pathlib.PurePosixPath(path).suffix.lower() in code_suffixes or path.endswith('/favicon.ico') or path == 'favicon.ico') and not is_test(path)
+          template_keys = list(next(r for r in rows if 'overlay' not in r).keys())
+          new_rows = []
+          for row in rows:
+              path = row['path']
+              if path in lab_overlays:
+                  row['overlay'] = lab_overlays[path]
+              if 'overlay' in row:
+                  data = show(new_base, row['overlay'])
+                  assert data is not None, row
+                  row['bytes'] = len(data)
+                  row['sha256'] = sha(data)
+                  b = blob(new_base, path)
+                  if b:
+                      row['git_blob_sha1'] = b
+                  else:
+                      print('keep overlay row without source', path)
+                  new_rows.append(row)
+                  continue
+              data = show(new_base, path)
+              if data is None:
+                  print('drop deleted row', path)
+                  continue
+              row['bytes'] = len(data)
+              row['sha256'] = sha(data)
+              row['git_blob_sha1'] = blob(new_base, path)
+              new_rows.append(row)
+          have = {r['path'] for r in new_rows}
+          for status, old_path, new_path in entries:
+              if status[0] not in 'ARC':
+                  continue
+              path = new_path
+              if path in have or path.startswith('ops/') or path.startswith('.github/') or is_test(path):
+                  print('skip added', path)
+                  continue
+              if not (allowed_code(path) or path.startswith('assets/') or path.startswith('confusion/')):
+                  print('skip added outside package', path)
+                  continue
+              data = show(new_base, path)
+              if data is None:
+                  continue
+              row = {}
+              for k in template_keys:
+                  if k == 'path':
+                      row[k] = path
+                  elif k == 'bytes':
+                      row[k] = len(data)
+                  elif k == 'sha256':
+                      row[k] = sha(data)
+                  elif k == 'git_blob_sha1':
+                      row[k] = blob(new_base, path)
+                  else:
+                      raise SystemExit('unknown template key ' + k)
+              if path in lab_overlays:
+                  ov = show(new_base, lab_overlays[path])
+                  assert ov is not None
+                  row['overlay'] = lab_overlays[path]
+                  row['bytes'] = len(ov)
+                  row['sha256'] = sha(ov)
+              print('add row', row)
+              new_rows.append(row)
+              have.add(path)
+          new_rows.sort(key=lambda r: r['path'])
+          total = sum(r['bytes'] for r in new_rows)
+          overlays = sum(1 for r in new_rows if 'overlay' in r)
+          print('new rows', len(new_rows), 'total bytes', total, 'overlays', overlays)
+          payload = json.dumps(new_rows, ensure_ascii=False, separators=(',', ':')).encode()
+          transport = base64.b64encode(gzip.compress(payload, compresslevel=9, mtime=0)) + b'\n'
+          transport_path.write_bytes(transport)
+          script = script.replace(old_base, new_base)
+          script = re.sub(r"MANIFEST = '[0-9a-f]{64}'", "MANIFEST = '" + sha(payload) + "'", script)
+          script = re.sub(r"TRANSPORT = '[0-9a-f]{64}'", "TRANSPORT = '" + sha(transport) + "'", script)
+          script, n = re.subn(r'len\(rows\)==\d+', 'len(rows)==' + str(len(new_rows)), script)
+          print('count replacements', n)
+          assert n >= 1
+          for m in list(re.finditer(r"'([^']+)': \{\s*'overlay': '([^']+)',\s*'source_sha': '([0-9a-f]{64})',\s*'overlay_sha': '([0-9a-f]{64})'", script)):
+              src, overlay = m.group(1), m.group(2)
+              src_data = show(new_base, src)
+              ov_data = show(new_base, overlay)
+              print('overlay pin', src, src_data is not None, ov_data is not None)
+              assert ov_data is not None
+              if src_data is not None:
+                  script = script.replace(m.group(3), sha(src_data))
+              script = script.replace(m.group(4), sha(ov_data))
+          script_path.write_text(script)
+          lock_path = root / 'release-lock.json'
+          lock = json.loads(lock_path.read_text())
+          lock['source_sha'] = new_base
+          if 'live_lab_head_at_draft' in lock:
+              lock['live_lab_head_at_draft'] = new_base
+          cand = lock['modes']['candidate']
+          cand['file_count'] = len(new_rows)
+          cand['raw_bytes'] = total
+          cand['manifest_sha256'] = sha(payload)
+          cand['overlay_count'] = overlays
+          cand['transport_sha256'] = sha(transport)
+          lock_path.write_text(json.dumps(lock, ensure_ascii=False, indent=2) + '\n')
+          print('repin done')
+          PY
+      - name: Valida build do pacote
+        run: |
+          python3 ops/pages-release/build-lab-pages.py --source . --event HEAD --output /tmp/site
+          ls -l /tmp/site/assets/confusion/interface/vfx/nebulimperatriz/habilidades/original/h1-arena.webm /tmp/site/assets/confusion/interface/vfx/nebulimperatriz/habilidades/original/h3-arena.webm /tmp/site/assets/confusion/interface/vfx/nebulimperatriz/habilidades/shiny/h1-arena.webm /tmp/site/assets/confusion/interface/vfx/nebulimperatriz/habilidades/shiny/h3-arena.webm
+          test "$(stat -c%s /tmp/site/assets/confusion/interface/vfx/nebulimperatriz/habilidades/original/h1-arena.webm)" = "3044872"
+          test "$(stat -c%s /tmp/site/assets/confusion/interface/vfx/nebulimperatriz/habilidades/original/h3-arena.webm)" = "2587532"
+          test "$(stat -c%s /tmp/site/assets/confusion/interface/vfx/nebulimperatriz/habilidades/shiny/h1-arena.webm)" = "3169589"
+          test "$(stat -c%s /tmp/site/assets/confusion/interface/vfx/nebulimperatriz/habilidades/shiny/h3-arena.webm)" = "3768538"
+          grep -c efeitoVideo /tmp/site/confusion/web/teste-quarteirao/regiao1-vfx.js
+          grep -rc acertosArea /tmp/site/confusion/web/teste-quarteirao/ | head
+      - name: Commita repin
+        run: |
+          git config user.name "dioh-cpu"
+          git config user.email "284055897+dioh-cpu@users.noreply.github.com"
+          git add ops/pages-release/build-lab-pages.py ops/pages-release/candidate-files.json.gz.b64 ops/pages-release/release-lock.json
+          git status --short
+          git commit -m "ops(pages): repin do pacote aprovado para ed50652 (normal+shiny)"
+          git push origin HEAD:vassago/pages-repin-nebulimperatriz
