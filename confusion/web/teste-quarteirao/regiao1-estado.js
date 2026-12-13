@@ -897,7 +897,9 @@ export function sanitizarIdleProgressao(idle) {
       for (const [k, v] of Object.entries(cm.fases).filter(([id]) => !id.startsWith('hunt:')).slice(0, 512)) {
         if (v && typeof v === 'object') {
           fases[String(k).slice(0, 32)] = {
-            vencida: Boolean(v.vencida),
+            // N466 — truthy corrompido ('x', 1) não pode marcar a fase como
+            // vencida (concluía o capítulo no reconciliarCapitulosMini).
+            vencida: v.vencida === true,
             estrelas: Math.max(0, Math.min(3, Math.floor(Number(v.estrelas) || 0))),
             concluidas: Math.max(0, Math.floor(Number(v.concluidas) || 0)),
             ...(/^([1-9]|1[0-2])-escondida$/.test(k) ? Object.fromEntries(
