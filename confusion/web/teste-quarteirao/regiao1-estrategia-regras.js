@@ -337,6 +337,8 @@ const antes = (b, e) => { (b.antes ||= []).push(e); };
 function reviverUnidade(b, alvo, fonte, fracaoHp) {
   alvo.hp = Math.max(1, Math.round(alvo.hpMax * fracaoHp));
   alvo.efeitos = {}; alvo.cd = [0, 0, 0];
+  // N262 — 'cura' e 'hpRecuperado', como a cura direta: só hpRecuperado sumia do gráfico genérico.
+  registrarEstatistica(b, fonte.id, 'cura', alvo.hp);
   registrarEstatistica(b, fonte.id, 'hpRecuperado', alvo.hp);
   return alvo.hp;
 }
@@ -912,7 +914,7 @@ export function executar(b, acao, rng) {
       primeiroHpAlvoEscudoSolar ??= a.hpMax;
       if (a.hp > 0 && !opcGolpe.semEfeitos) for (const e of hab?.efeitos || []) { const ok = aplicarEfeito(a, u, e, rng); if (ok) { rr.efeitos.push(ok); } }
       // Roubo de vida do equipamento
-      if (u.equip?.rouboVida && r.perdido > 0) { const c = Math.min(u.hpMax - u.hp, Math.round(r.perdido * u.equip.rouboVida)); u.hp += c; ev.roubo += c; registrarEstatistica(b, u.id, 'hpRecuperado', c); }
+      if (u.equip?.rouboVida && r.perdido > 0) { const c = Math.min(u.hpMax - u.hp, Math.round(r.perdido * u.equip.rouboVida)); u.hp += c; ev.roubo += c; registrarEstatistica(b, u.id, 'cura', c); registrarEstatistica(b, u.id, 'hpRecuperado', c); }
       if (rr.morreu && armaDe(u, idx, 'recarga_abate')) u.cd[idx] = Math.max(0, u.cd[idx] - 1);
       posDano(b, a, r.perdido, rr, ev);
       // Contra-ataque (4p): golpe simples de volta, sem encadear
@@ -927,7 +929,7 @@ export function executar(b, acao, rng) {
       }
       const pan = u.hp > 0 && u.efeitos?.panico && EFEITOS.panico;
       if (pan) {
-        const c = hab?.curaDanoEfetivo || u.efeitos.panico.rouboVida != null ? 0 : Math.min(u.hpMax - u.hp, Math.round(r.perdido * pan.rouboVida)); u.hp += c; ev.roubo += c; registrarEstatistica(b, u.id, 'hpRecuperado', c);
+        const c = hab?.curaDanoEfetivo || u.efeitos.panico.rouboVida != null ? 0 : Math.min(u.hpMax - u.hp, Math.round(r.perdido * pan.rouboVida)); u.hp += c; ev.roubo += c; registrarEstatistica(b, u.id, 'cura', c); registrarEstatistica(b, u.id, 'hpRecuperado', c);
         if (a.hp > 0 && !hab?.efeitos?.some((e) => e.chanceFixa && e.id === 'sangramento')) { const ok = aplicarEfeito(a, u, { id: 'sangramento', ...pan.sangraNoGolpe }, rng); if (ok && !rr.efeitos.includes(ok)) rr.efeitos.push(ok); }
       }
       ev.alvos.push(rr); return rr;
@@ -999,7 +1001,7 @@ export function executar(b, acao, rng) {
       const c = Math.min(u.hpMax - u.hp, Math.round(danoEfetivoTotal * rouboFixo));
       if (c > 0) {
         u.hp += c; ev.roubo += c;
-        registrarEstatistica(b, u.id, 'hpRecuperado', c);
+        registrarEstatistica(b, u.id, 'cura', c); registrarEstatistica(b, u.id, 'hpRecuperado', c);
       }
     }
     for (const e of hab?.efeitosSi || []) aplicarEfeito(u, u, e, rng);
