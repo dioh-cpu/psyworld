@@ -59,7 +59,7 @@ jobs:
           manifest = hashlib.sha256(payload).hexdigest()
           gz = gzip.compress(payload, mtime=0)
           cand_p.write_text(base64.encodebytes(gz).decode())
-          transport = hashlib.sha256(gz).hexdigest()
+          transport = hashlib.sha256(cand_p.read_bytes()).hexdigest()
           evidence = hashlib.sha256((new_base + manifest).encode()).hexdigest()
           before = re.findall(r"'source_sha': '[0-9a-f]{64}'", build)
           for pat, val in [(r"^BASE = '[0-9a-f]{40}'", "BASE = '%s'" % new_base), (r"^MANIFEST = '[0-9a-f]{64}'", "MANIFEST = '%s'" % manifest), (r"^TRANSPORT = '[0-9a-f]{64}'", "TRANSPORT = '%s'" % transport), (r'len\(rows\)==\d+', 'len(rows)==%d' % len(rows))]:
