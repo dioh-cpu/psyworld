@@ -357,3 +357,28 @@ test('os ovos do Semanal mantêm tier e Shiny da concessão à Incubadora e à r
     assert.equal(s.recompensas.diamantes, 10000);
   }
 });
+
+test('N165: bolsa sem vaga recusa a invocação antes de debitar o ticket', () => {
+  const cheia = (livres) => {
+        const s = novo();
+        s.idle.exp = { ticketsSemanais: 10 };
+        s.idle.reliquias = { capacidade: 200, bolsa: Array.from({ length: 200 - livres }, (_, i) => ({ id: i })) };
+        return s;
+        };
+        // rng 0.02 cairia em reliquia_epica: antes, ticket debitado e prêmio perdido.
+        const s1 = cheia(0);
+        const r1 = invocarSemanalNebulimperatriz(s1, 1, rngFixo(0.02));
+        assert.equal(r1.ok, false);
+        assert.equal(r1.lotada, true);
+        assert.match(r1.motivo, /Bolsa de Relíquias sem espaço/);
+        assert.equal(s1.idle.exp.ticketsSemanais, 10, 'ticket não pode ser debitado');
+        assert.equal(s1.idle.reliquias.bolsa.length, 200);
+        // ×10 com só 9 vagas também recusa sem debitar; com 10 vagas invoca.
+        const s9 = cheia(9);
+        assert.equal(invocarSemanalNebulimperatriz(s9, 10, rngFixo(0.02)).ok, false);
+        assert.equal(s9.idle.exp.ticketsSemanais, 10);
+        const s10 = cheia(10);
+        const r10 = invocarSemanalNebulimperatriz(s10, 10, rngFixo(0.02));
+        assert.equal(r10.ok, true);
+      assert.ok(r10.resultados.every((r) => !/prémio perdido/.test(r.detalhe)));
+});
