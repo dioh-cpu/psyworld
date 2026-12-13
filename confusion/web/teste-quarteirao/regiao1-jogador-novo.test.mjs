@@ -303,3 +303,20 @@ test('N249: falhas de sincronização têm avisos distintos sem expor a resposta
   assert.match(motivoFalhaEnvioSave(422), /não aceitou/);
   assert.doesNotMatch(motivoFalhaEnvioSave('resposta-privada'), /resposta-privada/);
 });
+
+test('N372: inicial escolhido substitui o provisório mesmo com novo=false, sem repetir o bônus', () => {
+  const s = {
+    conta: { bonusEm: 123 },
+    idle: {
+      equipe: [{ especie: 'Penumbrio', uid: 'ini0', inicial: true, origem: 'inicial-padrao', nivel: 5 }],
+      formacao: ['ini0', null, null, null],
+    },
+    recompensas: { gold: 0, diamantes: 0 },
+  };
+  prepararContaNova(s, { userId: 'u1', inicial: 'Brasinha', nick: 'Teste', novo: false });
+  assert.equal(s.conta.inicial, 'Brasinha');
+  assert.deepEqual(s.idle.equipe.map((m) => m.especie), ['Brasinha']);
+  assert.equal(s.idle.equipe[0].origem, 'inicial');
+  assert.equal(s.idle.formacao[0], 'ini0');
+  assert.equal(s.recompensas.diamantes, 0, 'bônus de conta nova não repete');
+});
