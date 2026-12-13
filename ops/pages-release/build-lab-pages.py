@@ -8,10 +8,10 @@ from pathlib import Path
 import re
 import subprocess
 
-BASE = 'ed506528d0c29102269c86dde7ed028a9216dbf1'
-MANIFEST = '2291d14f594673302b299ff0cc0d8ad1f4da773c249d5e03744c38bb1cd9e483'
+BASE = 'e7a387d41ee00f8c438592544a01171d88dbe581'
+MANIFEST = '6560bd6eb5cb93fcebb4687b27163f79b260b88d6afec8e7e7b47952c130c9ec'
 EVIDENCE = '80cc05cf2641f8ca0810f12c05e0b8b9846c73c2025293a67da37c6d6cb3f497'
-TRANSPORT = 'd8e76d88bc27e232a33ff52fe2a340d6f5bb39ad27596f5c06d268a1ec7c73df'
+TRANSPORT = '9b005085846bfbf91e9bfabd1a4187820bb47c3e1fad3b5249c0ccd0bdbb8ea6'
 CONTROL = {
     '.github/workflows/pages-release.yml',
     'ops/pages-release/build-pages.py',
