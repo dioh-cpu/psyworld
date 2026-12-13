@@ -813,7 +813,7 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
             </div>
             ${faseSel.vencida && !faseSel.escondida ? `<div class="mut">Ouro ao repetir: ${ouroPrev('repetir')}${podeRapida ? ` · rápida: ${ouroPrev('rapida')}` : ''}</div>` : ''}
             ${ovoLuzTrevas ? `<div class="mut" data-cm-ovo-luz-trevas="${ovoLuzTrevas}">🥚 Ovo único de Luz/Trevas · Penumbrio ou Solinho · ${ovoLuzTrevas === 'recebido' ? 'Já recebido' : 'Ao vencer a batalha jogada'}</div>` : ''}
-            ${!faseSel.escondida ? `<div style="margin-top:6px">${botaoBauMini({ fase: faseSel.id, pronto: faseSel.estrelas >= 3, coletado: faseSel.bauColetado })}</div>` : ''}
+            <div style="margin-top:6px">${botaoBauMini({ fase: faseSel.id, pronto: faseSel.estrelas >= 3, coletado: faseSel.bauColetado })}</div>
           </div>
         </div>
         ${!faseSel.escondida && faseSel.vencida && faseSel.desbloqueada && !ensino

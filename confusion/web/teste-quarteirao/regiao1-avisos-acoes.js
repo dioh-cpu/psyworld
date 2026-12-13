@@ -24,7 +24,8 @@ export function avisosAcoes(save, agora = Date.now()) {
   const baus = CAPITULOS_CAMPANHA_MINI.some(({ capitulo }) => {
     const s = statusCapitulo(leitura, capitulo);
     return s.desbloqueado && (s.baus.some(x => x.atingido && !x.coletado) ||
-      s.fasesStatus.some(x => x.desbloqueada && x.estrelas >= 3 && !x.bauColetado));
+      s.fasesStatus.some(x => x.desbloqueada && x.estrelas >= 3 && !x.bauColetado) ||
+      (s.escondidaStatus.desbloqueada && s.escondidaStatus.estrelas >= 3 && !s.escondidaStatus.bauColetado));
   });
   return { passe, permanente, halloween, baus, marcos, secundarias, equipe: etapa === 'pocao' };
 }
