@@ -55,7 +55,7 @@ const HAB = `${BASE}/habilidades`;
 export const HABILIDADES_NEBULIMPERATRIZ = Object.freeze({
   polen_errante: { arquivo: 'h1-arena.webm', duracaoMs: 8000, impactosMs: [3050, 4450, 5850] }, // 3 acertos medidos no clipe (áudio+imagem), não no fim
   veu_da_rainha: { arquivo: 'h2-arena.webm', duracaoMs: 7100 },
-  enxame_venenoso: { arquivo: 'h3-arena.webm', duracaoMs: 7600 },
+  enxame_venenoso: { arquivo: 'h3-arena.webm', duracaoMs: 7600, impactoMs: 3700, viajaAteCentro: true }, // furacão explode ~3,7 s e viaja até o centro inimigo
 });
 // Visuais que já têm clipes próprios em habilidades/visual-N/ (preencher ao subir).
 export const VISUAIS_COM_HABILIDADES = new Set([]);
@@ -79,6 +79,7 @@ export function arteHabilidadeNebulimperatriz(especie, habId, visual = 0) {
   // Os clipes da forma original entram e saem com 4–6 quadros de esmaecimento.
   // Tocamos só o trecho opaco para a troca com o idle não piscar.
   return { clip: `${HAB}/${pasta}/${h.arquivo}`, cinema: true, transparente: true, noLugar: true,
-    corteInicioS: 0.21, corteFimS: 0.3, duracaoMs: h.duracaoMs - 510, impactoMs: h.duracaoMs - 710,
+    corteInicioS: 0.21, corteFimS: 0.3, duracaoMs: h.duracaoMs - 510, impactoMs: h.impactoMs ?? h.duracaoMs - 710,
+          ...(h.viajaAteCentro ? { viajaAteCentro: true } : {}),
     ...(h.impactosMs ? { impactosMs: h.impactosMs } : {}) };
 }
