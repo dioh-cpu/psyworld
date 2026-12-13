@@ -1,0 +1,28 @@
+name: tmp-mv-shiny
+on:
+  push:
+    branches: [vassago/nebulimperatriz-multihit]
+    paths: [.github/workflows/tmp-mv-shiny.yml]
+permissions:
+  contents: write
+jobs:
+  mv:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: vassago/nebulimperatriz-multihit
+      - name: Renomeia videos shiny
+        run: |
+          cd assets/confusion/interface/vfx/nebulimperatriz/habilidades/shiny
+          ls -l
+          git rm -q h1-arena.webm h3-arena.webm
+          git mv nebulimperatriz-h1-efeito-shiny.webm h1-arena.webm
+          git mv nebulimperatriz-h3-efeito-shiny.webm h3-arena.webm
+          ls -l h1-arena.webm h3-arena.webm
+          test "$(stat -c%s h1-arena.webm)" = "3169589"
+          test "$(stat -c%s h3-arena.webm)" = "3768538"
+          git config user.name "dioh-cpu"
+          git config user.email "284055897+dioh-cpu@users.noreply.github.com"
+          git commit -m "assets(nebulimperatriz): shiny h1/h3-arena.webm passam a ser os videos do efeito"
+          git push origin HEAD:vassago/nebulimperatriz-multihit
