@@ -33,3 +33,19 @@ test('zero XP preserva as porcentagens e não desenha avanço azul', () => {
   assert.doesNotMatch(html, /data-rb-xp-avanco/);
   assert.equal(renderXpDaBatalha([]), '');
 });
+
+test('N456: aplicarXp coage nivel/xp corrompidos sem subiu NaN nem queda de nível', () => {
+  const a = { nivel: 'x', xp: xpTotal(5) };
+  const ra = aplicarXp(a, 10);
+  assert.deepEqual([ra.antes, ra.depois, ra.subiu], [5, 5, 0]);
+  assert.equal(a.xp, xpTotal(5) + 10);
+  const b = { nivel: -3, xp: 0 };
+  assert.deepEqual(((r) => [r.antes, r.depois, r.subiu])(aplicarXp(b, 10)), [1, 1, 0]);
+  const c = { nivel: 5, xp: 'x' };
+  const rc = aplicarXp(c, 10);
+  assert.deepEqual([rc.antes, rc.depois, rc.subiu], [5, 5, 0]);
+  assert.equal(c.xp, xpTotal(5) + 10);
+  const d = { nivel: 5, xp: xpTotal(5) };
+  assert.equal(aplicarXp(d, 'x').subiu, 0);
+  assert.equal(d.nivel, 5);
+});
