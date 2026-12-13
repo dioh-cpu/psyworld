@@ -52,9 +52,9 @@ export const IDLE_SHINY_NEBULIMPERATRIZ = `${VIS}/shiny/idle-arena.webm`;
 // o visual não tiver clipes próprios, usa os da forma original (sem duplicar arquivos).
 const HAB = `${BASE}/habilidades`;
 export const HABILIDADES_NEBULIMPERATRIZ = Object.freeze({
-  polen_errante: { arquivo: 'h1-arena.webm', duracaoMs: 8000, impactosMs: [3050, 4450, 5850] }, // 3 acertos medidos no clipe (áudio+imagem), não no fim
+  polen_errante: { arquivo: 'h1-arena.webm', duracaoMs: 8000, impactosMs: [3050, 4450, 5850], efeitoVideo: true }, // efeito em vídeo (Gemini, fundo preto -> alfa); 3 acertos medidos no clipe
   veu_da_rainha: { arquivo: 'h2-arena.webm', duracaoMs: 7100 },
-  enxame_venenoso: { arquivo: 'h3-arena.webm', duracaoMs: 7600, impactoMs: 3700 }, // furacão explode ~3,7 s; ela fica no lugar, o efeito se estende
+  enxame_venenoso: { arquivo: 'h3-arena.webm', duracaoMs: 7600, impactoMs: 3700, efeitoVideo: true }, // furacão em vídeo (Gemini, fundo preto -> alfa) explode ~3,7 s; ela fica no lugar, o efeito se estende
 });
 // Visuais que já têm clipes próprios em habilidades/visual-N/ (preencher ao subir).
 export const VISUAIS_COM_HABILIDADES = new Set([]);
@@ -87,5 +87,6 @@ export function arteHabilidadeNebulimperatriz(especie, habId, visual = 0) {
   const v = visualNebulimperatriz({ visualNebulimperatriz: visual });
   const pasta = v && VISUAIS_COM_HABILIDADES.has(v) ? `visual-${v}` : 'original';
   return { clip: `${HAB}/${pasta}/${h.arquivo}`, cinema: true, transparente: true, efeitoNoCampo: true,
+    efeitoVideo: Boolean(h.efeitoVideo),
     duracaoMs: h.duracaoMs, impactoMs: h.impactoMs ?? h.duracaoMs - 200, impactosMs: h.impactosMs };
 }

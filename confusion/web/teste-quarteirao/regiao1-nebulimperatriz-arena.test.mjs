@@ -224,6 +224,8 @@ test('Normal e Shiny: H1–H3 mantêm o idle; Suprema volta a ser cinemática em
     assert.equal(suprema.ult, true);
     assert.ok(suprema.clip.endsWith(visual === null ? 'shiny/suprema-arena.webm' : 'veu-estelar-arena.webm'));
     assert.ok(suprema.impactoMs <= suprema.duracaoMs);
+    assert.equal(cfg('polen_errante').efeitoVideo, visual === null ? undefined : true, 'H1 normal usa o vídeo do efeito; shiny não');
+    assert.equal(cfg('enxame_venenoso').efeitoVideo, visual === null ? undefined : true, 'H3 normal usa o vídeo do efeito; shiny não');
     assert.deepEqual(cfg('polen_errante').impactosMs, [3050, 4450, 5850]);
     assert.equal(cfg('enxame_venenoso').impactoMs, 3700);
   }
