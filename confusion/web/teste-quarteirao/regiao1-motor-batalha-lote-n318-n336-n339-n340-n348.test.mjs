@@ -261,3 +261,35 @@ test('N453: IA não mira o adversário invencível quando há alvo vulnerável',
   livre.efeitos.invencivel = { turnos: 2 };
   assert.equal(M.decidir(b, inimigo, () => 0.2).alvo, imune.id);
 });
+
+// ---------- N170: escudo novo menor não apaga escudo maior ativo ----------
+test('N170 habilidade de escudo menor mantém o escudo maior já ativo', () => {
+  const a = un('a', 'a');
+  a.kit[1] = { id: 'h', nome: 'Casca', tipo: 'apoio', alvo: 'si', mult: 0, cd: 1, escudo: 0.15, escudoTurnos: 3, efeitos: [] };
+  a.efeitos.escudo = { valor: 9999, turnos: 3, fonte: 'x' };
+  const b = M.criarBatalha([a], [un('i', 'i', 'Ignavor', 1)]);
+  ateLado(b, 'a');
+  M.executar(b, { tipo: 'habilidade', idx: 1, alvo: 'a' }, rng0);
+  assert.equal(a.efeitos.escudo.valor, 9999);
+  assert.equal(a.efeitos.escudo.fonte, 'x');
+});
+test('N170 controle: escudo novo maior substitui o menor', () => {
+  const a = un('a', 'a');
+  a.kit[1] = { id: 'h', nome: 'Muralha', tipo: 'apoio', alvo: 'si', mult: 0, cd: 1, escudo: 0.4, escudoTurnos: 3, efeitos: [] };
+  a.efeitos.escudo = { valor: 10, turnos: 3, fonte: 'x' };
+  const b = M.criarBatalha([a], [un('i', 'i', 'Ignavor', 1)]);
+  ateLado(b, 'a');
+  M.executar(b, { tipo: 'habilidade', idx: 1, alvo: 'a' }, rng0);
+  assert.ok(a.efeitos.escudo.valor > 10, `escudo=${JSON.stringify(a.efeitos.escudo)}`);
+  assert.equal(a.efeitos.escudo.fonte, 'a');
+});
+test('N170 escudo_proprio da Arma Única menor mantém o escudo maior', () => {
+  const a = un('a', 'a', 'Ignavor', 20, { armaUnica: { efeitoHabilidade: { alvo: 'tecnica', tipo: 'escudo_proprio', valor: 0.15 } } });
+  a.kit[1] = { id: 'h', nome: 'H', tipo: 'dano', alvo: 'um', mult: 1, cd: 1, efeitos: [] };
+  a.efeitos.escudo = { valor: 9999, turnos: 3, fonte: 'x' };
+  const b = M.criarBatalha([a], [un('i', 'i', 'Ignavor', 1)]);
+  ateLado(b, 'a');
+  M.executar(b, { tipo: 'habilidade', idx: 1, alvo: 'i' }, rng0);
+  assert.equal(a.efeitos.escudo.valor, 9999);
+  assert.equal(b.evento.escudoProprio, undefined);
+});
