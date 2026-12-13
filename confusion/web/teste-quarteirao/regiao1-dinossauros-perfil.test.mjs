@@ -21,6 +21,7 @@ import {
   equiparMolduraPerfil,
   equiparIconePerfil,
   iconePerfilDesbloqueado,
+  molduraPerfilDesbloqueada,
   desbloquearMolduraPerfil,
   desbloquearIconePerfil,
   listarMoldurasPerfil,
@@ -213,4 +214,17 @@ test('Refúgio e Domador resolvem o mesmo retrato sem trocar o perfil ou aceitar
   assert.equal(imagemAtivaPerfil(save), '/qa/foto.png');
   perfil.retrato = 'icone';
   assert.match(imagemAtivaPerfil(save), /tiranox\.png$/);
+});
+
+test('N80: moldura de conquista desbloqueia pelo Códex (obtido), não só pela equipe', () => {
+  const s = novoSave();
+  s.idle.equipe = s.idle.equipe.filter((m) => m?.especie !== 'Ignaraz');
+  // Já teve Ignaraz (obtido no Códex), mas ele não está mais na equipe.
+  s.idle.codex.especies.Ignaraz = { visto: true, abates: 0, capturas: 1, obtido: true };
+  assert.equal(molduraPerfilDesbloqueada(s, 'ignaraz'), true);
+  // Só visto/abatido no Idle não é "ter na coleção": não desbloqueia.
+  s.idle.codex.especies.Vaelirion = { visto: true, abates: 5, capturas: 0 };
+  assert.equal(molduraPerfilDesbloqueada(s, 'vaelirion'), false);
+  // Sem registro nenhum, continua bloqueada.
+  assert.equal(molduraPerfilDesbloqueada(s, 'florivel'), false);
 });
