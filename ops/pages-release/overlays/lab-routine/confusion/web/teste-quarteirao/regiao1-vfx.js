@@ -219,7 +219,7 @@ const CSS = `
 .fx-combo small{font-size:.5em;margin-left:4px;-webkit-text-stroke:0;color:#fecaca}
 .fx-veu{position:absolute;inset:0;pointer-events:none;z-index:3}
 .un-fig[data-clipe-no-lugar]>:not(.fx-clipe-no-lugar){opacity:0!important}
-.fx-clipe-no-lugar{position:absolute;display:block;max-width:none!important;max-height:none!important;object-fit:fill;pointer-events:none;z-index:3;transform-origin:50% 50%;filter:drop-shadow(0 4px 3px rgba(0,0,0,.55))}`;
+.fx-clipe-no-lugar{position:absolute;display:block;max-width:none!important;max-height:none!important;object-fit:fill;pointer-events:none;z-index:3;transform-origin:50% 50%}`;
 const injetar = () => {
   if (cssOk) return;
   cssOk = true;
@@ -1814,11 +1814,16 @@ async function tocarClipeNoLugar(ctx, M, ev, cfg, A, cor) {
   const ini = cfg.corteInicioS || 0, fimCorte = cfg.corteFimS || 0;
   if (ini) { v.currentTime = ini; await new Promise((ok) => { v.addEventListener('seeked', ok, { once: true }); setTimeout(ok, 600); }); }
   const reduzido = Boolean(globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
-  const destino = reduzido ? null : destinoClipeNoLugar(ctx, ev, A);
+  const destino = reduzido || cfg.viajaAteCentro ? null : destinoClipeNoLugar(ctx, ev, A);
   const encaixe = cacheEnquadramentoClipe(() => {
     const fr = F.getBoundingClientRect(), q = quadroDoIdle(idle, fr, fr.width / (F.offsetWidth || fr.width) || 1);
     if (!q || !(q.w > 0 && q.h > 0)) return null;
-    return `left:${q.x}px;top:${q.y}px;width:${q.w}px;height:${q.h}px;${q.espelhado ? 'transform:scaleX(-1);' : ''}`;
+    // Extensão: o clipe cresce 45% ancorado nos pés para a habilidade atravessar
+    // o alvo em vez de morrer na borda do quadro; máscara esmaece as bordas
+    // para nunca aparecer o retângulo do vídeo.
+    const ext = 1.45, w = q.w * ext, h = q.h * ext;
+    const mascara = '-webkit-mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent),linear-gradient(180deg,transparent,#000 14%,#000 92%,transparent);-webkit-mask-composite:source-in;mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent),linear-gradient(180deg,transparent,#000 14%,#000 92%,transparent);mask-composite:intersect;';
+    return `left:${q.x}px;top:${q.y + q.h - h}px;width:${w}px;height:${h}px;${mascara}${q.espelhado ? 'transform:scaleX(-1);' : ''}`;
   }, estilo => { v.style.cssText = estilo; });
   const redimensionou = () => encaixe.invalidar();
   const observador = typeof ResizeObserver === 'function' ? new ResizeObserver(redimensionou) : null;
@@ -1880,13 +1885,28 @@ async function tocarClipeNoLugar(ctx, M, ev, cfg, A, cor) {
       if (posicionar()) {
         F.append(v);
         if (await iniciarClipeVfxComPrazo(v) !== 'tocando') throw new Error('clipe não iniciou no prazo');
+        if (cfg.viajaAteCentro && !reduzido) {
+          // O furacão segue reto até o centro das 4 posições inimigas: o clipe
+          // desliza nessa direção enquanto toca, sem ela sair do lugar dela.
+          const cs = alvosDe(ctx, ev).filter((x) => x.el !== A).map((x) => corpo(ctx, x.el));
+          if (cs.length) {
+            const cx = cs.reduce((t, c) => t + c.x, 0) / cs.length;
+            const dx = Math.max(-420, Math.min(420, (cx - corpo(ctx, A).x) * 0.62));
+            const esp = /scaleX\(-1\)/.test(v.style.transform || '') ? ' scaleX(-1)' : '';
+            v.animate([{ transform: `translateX(0px)${esp}`, offset: 0 },
+                       { transform: `translateX(0px)${esp}`, offset: 0.36 },
+                       { transform: `translateX(${dx}px)${esp}`, offset: 0.62 },
+                       { transform: `translateX(${dx}px)${esp}`, offset: 1 }],
+                      { duration: cfg.duracaoMs * ctx.k, easing: 'cubic-bezier(.45,0,.35,1)', fill: 'forwards' });
+            }
+        }
         // Troca no mesmo quadro de pintura: o clipe aparece e o idle some juntos.
         await proximaPinturaClipe();
         if (!posicionar()) throw new Error('sem enquadramento');
         F.dataset.clipeNoLugar = '1'; trocou = true;
         const total = (v.duration || cfg.duracaoMs / 1000 + ini + fimCorte) - fimCorte;
         const ultimoImpacto = Math.min(total - 0.03, ini + (cfg.impactoMs ?? cfg.duracaoMs) / 1000);
-        const marcas = [0.35, 0.175, 0].map(atraso => Math.max(ini, ultimoImpacto - atraso));
+        const marcas = cfg.impactosMs?.length ? cfg.impactosMs.map(ms => ms / 1000) : [0.35, 0.175, 0].map(atraso => Math.max(ini, ultimoImpacto - atraso));
         let limite, quadro;
         tocou = await new Promise((fim) => {
           const ver = () => {
