@@ -1826,7 +1826,9 @@ async function tocarNebulimperatriz(ctx, M, ev, cfg, A) {
         const a0 = corpo(ctx, A), alvo0 = corpo(ctx, alvos[0].el);
         const espelho = alvo0.x < a0.x ? 'transform:scaleX(-1);' : '';
         const extra = Math.max(0, ((cfg.escalaEfeito || 1) - 1) / 2 * 100);
-        audio.style.cssText = `position:absolute;inset:-${extra}%;width:${100 + extra * 2}%;height:${100 + extra * 2}%;object-fit:contain;z-index:87;pointer-events:none;${espelho}`;
+        // Fade nas bordas do quadro: o efeito nunca termina numa linha reta (limite do Canvas visível).
+        const fade = 'linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent),linear-gradient(180deg,transparent,#000 10%,#000 90%,transparent)';
+        audio.style.cssText = `position:absolute;inset:-${extra}%;width:${100 + extra * 2}%;height:${100 + extra * 2}%;object-fit:contain;z-index:87;pointer-events:none;-webkit-mask-image:${fade};-webkit-mask-composite:source-in;mask-image:${fade};mask-composite:intersect;${espelho}`;
         ctx.campo.append(audio);
       }
     }
