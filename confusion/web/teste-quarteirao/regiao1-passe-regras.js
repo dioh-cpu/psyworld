@@ -416,10 +416,15 @@ export function infoLogin7Dias(alvo, agoraMs = Date.now(), catalogo = LOGIN_7D_C
   const idle = idleDe(alvo) || {};
   const login = idle.login && typeof idle.login === 'object' ? idle.login : { streak: 0, lastDay: -1 };
   const hoje = diaBr(agoraMs);
-  const jaColetouHoje = login.lastDay === hoje;
+  // N473 — lastDay/streak corrompidos (string, negativo) não podem burlar o
+  // 'já coletou hoje' nem gerar dia disponível fora do catálogo: normalizar
+  // para número antes de comparar (o sanitizador não valida idle.login).
+  const lastDay = Number.isFinite(Number(login.lastDay)) ? Math.floor(Number(login.lastDay)) : -1;
+  const streak = Math.min(catalogo.length, Math.max(0, Math.floor(Number(login.streak) || 0)));
+  const jaColetouHoje = lastDay === hoje;
   const streakBase = jaColetouHoje
-    ? Math.max(1, Number(login.streak) || 1)
-    : (login.lastDay === hoje - 1 ? ((Number(login.streak) || 0) % catalogo.length) + 1 : 1);
+    ? Math.max(1, streak || 1)
+    : (lastDay === hoje - 1 ? (streak % catalogo.length) + 1 : 1);
   const diaDisponivel = jaColetouHoje ? null : streakBase;
   const coletados = jaColetouHoje ? streakBase : streakBase - 1;
   const proximoDia = jaColetouHoje ? (streakBase % catalogo.length) + 1 : streakBase;
