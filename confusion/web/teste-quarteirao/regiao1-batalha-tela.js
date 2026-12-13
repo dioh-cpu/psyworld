@@ -295,7 +295,7 @@ const CSS = `
 .arena[data-arena-de-teste] .un[data-especie="Nebulimperatriz"] .un-fig { scale: var(--escala-nebula-teste, 1); transform-origin: 50% 100%; pointer-events: none; }
 .arena[data-arena-de-teste] .un[data-especie="Nebulimperatriz"] .un-hud { translate: 0 calc((1 - var(--escala-nebula-teste, 1) * var(--zoom-sprite, 1)) * var(--largura-sprite) / var(--proporcao-sprite, 1)); }
 /* Nebulimperatriz (normal e Brilhante): 20% maior na batalha, sem mexer na prévia da Arena de Teste. */
-.arena:not([data-arena-de-teste]) .un[data-especie="Nebulimperatriz"] { --largura-un: calc(var(--largura-vaga) * var(--escala-evolucao, 1) * 1.2); --altura-sprite: calc(var(--altura-base-sprite) * var(--escala-altura-sprite, 1) * var(--escala-evolucao, 1) * 1.2); }
+.arena:not([data-arena-de-teste]) .un[data-especie="Nebulimperatriz"] { --largura-un: calc(var(--largura-vaga) * var(--escala-evolucao, 1) * 1.5); --altura-sprite: calc(var(--altura-base-sprite) * var(--escala-altura-sprite, 1) * var(--escala-evolucao, 1) * 1.5); }
 @media (orientation: landscape) and (min-height: 300px) {
   #tela-batalha[data-previa-hud-mini-302]:not([data-arena-de-teste]) .tb-campo > .un[data-especie="Nebulimperatriz"] { --largura-un: min(26.4vw, clamp(88px, 21vw, 340px)); --altura-sprite: min(max(calc(15dvh * 1.2), calc(var(--mini-h, 15dvh) * 1.2)), var(--mini-teto, 100dvh)); }
 }
@@ -885,7 +885,7 @@ export function criarArena(host, { artes = {}, miniCap1 = false } = {}) {
     if (host.hasAttribute('data-arena-de-teste') && u.especie === 'Nebulimperatriz') {
       // F5 só nesta prévia: compensa a transparência dentro do vídeo, sem ampliar o botão-alvo.
       const escalaAtual = ESCALA_EVOLUCAO[(sprite.forma || 1) - 1] ?? 1;
-      el.style.setProperty('--escala-nebula-teste', (ESCALA_EVOLUCAO[2] * 1.22) / escalaAtual);
+      el.style.setProperty('--escala-nebula-teste', (ESCALA_EVOLUCAO[2] * 1.65) / escalaAtual);
     }
     if (sprite.escalaAltura !== 1) el.style.setProperty('--escala-altura-sprite', sprite.escalaAltura);
     if (sprite.escalaLimiteCorpo !== 1) el.style.setProperty('--escala-limite-corpo', sprite.escalaLimiteCorpo);
