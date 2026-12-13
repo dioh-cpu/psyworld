@@ -205,6 +205,12 @@ test('guia passo a passo do jogador novo acompanha inicial -> 1a batalha -> evol
   save.idle.campanhaMini = { fases: { '1-1': { vencida: true, estrelas: 2 } } };
   assert.equal(progressoGuiaJogadorNovo(save).atual.id, 'evoluir');
 
+  // N74: chocar ovo de espécie não inicial não conclui o passo de evoluir
+  save.idle.equipe.push({ uid: 'ovo_1', especie: 'Musguito', nivel: 1, formaFase: 1, origem: 'combate' });
+  assert.equal(progressoGuiaJogadorNovo(save).atual.id, 'evoluir');
+  assert.equal(progressoGuiaJogadorNovo(save).feitos.evoluir, false);
+  save.idle.equipe.pop();
+
   // Passo 4: evoluiu -> pede invocar
   save.idle.equipe[0].especie = 'Ignavor';
   save.idle.equipe[0].formaFase = 2;
