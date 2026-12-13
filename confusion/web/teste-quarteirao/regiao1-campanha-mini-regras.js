@@ -982,7 +982,11 @@ export function concluirFaseCampanhaMini(save, faseId, batalhaOuResumo, { batalh
   if (!faseDesbloqueada(save, faseId)) return { ok: false, motivo: 'Fase bloqueada.' };
   const cm = campanhaMiniDe(save);
   if (batalhaId && cm.batalhasPagas[batalhaId]) {
-    return { ok: true, jaPago: true, venceu: false, estrelas: 0, premios: {} };
+    // N252 — vitória já paga volta como vitória (sem prêmios), não como
+    // derrota: duplo onFim não pode mostrar Derrota (espelho N214/N215).
+    const avalPaga = avaliarEstrelasFase(fase, batalhaOuResumo);
+    const venceuPaga = batalhaOuResumo?.motivoFim !== 'fuga' && avalPaga.estrela1;
+    return { ok: true, jaPago: true, venceu: venceuPaga, estrelas: venceuPaga ? avalPaga.total : 0, premios: {} };
   }
 
   const aval = avaliarEstrelasFase(fase, batalhaOuResumo);
@@ -1158,7 +1162,9 @@ export function concederDropsRepeticaoMini(
   if (!fase) return { ok: false, motivo: 'Fase não encontrada.' };
   const cm = campanhaMiniDe(save);
   if (batalhaId && cm.batalhasPagas[batalhaId]) {
-    return { ok: true, jaPago: true, venceu: false, premios: {} };
+    // N252 — drops de repetição só são concedidos em vitória; a repetição
+    // já paga volta como vitória (sem prêmios), não como derrota.
+    return { ok: true, jaPago: true, venceu: true, premios: {} };
   }
   // N349: crédito atômico com a marcação — marcar antes de creditar, para um
   // throw no meio do crédito não permitir re-pagamento integral do ciclo.
