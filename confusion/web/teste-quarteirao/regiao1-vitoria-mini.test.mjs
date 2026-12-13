@@ -66,6 +66,8 @@ test('ressurreição e roubo de vida creditam o que realmente entrou no HP', () 
   agir(jogo, a, { tipo: 'habilidade', idx: 2 });
   assert.ok(folha.hp > 0);
   assert.equal(stat(jogo, a.id).hpRecuperado, folha.hp);
+  // N262 — o gráfico genérico lê 'cura': reviver e roubo de vida registram as duas chaves.
+  assert.equal(stat(jogo, a.id).cura, folha.hp);
   assert.equal(stat(jogo, folha.id).hpRecuperado, 0);
   folha.hp = folha.hpMax - 3;
   folha.equip = { rouboVida: 1 };
@@ -73,6 +75,7 @@ test('ressurreição e roubo de vida creditam o que realmente entrou no HP', () 
   agir(jogo, folha, { tipo: 'atacar', alvo: i.id });
   assert.equal(folha.hp, folha.hpMax);
   assert.equal(stat(jogo, folha.id).hpRecuperado, 3);
+  assert.equal(stat(jogo, folha.id).cura, 3);
 });
 
 test('contra-ataque aliado credita ao contra-atacante apenas o HP efetivo', () => {
