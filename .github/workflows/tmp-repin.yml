@@ -44,8 +44,8 @@ jobs:
           old_base = re.search(r"BASE = '([0-9a-f]{40})'", script).group(1)
           print('old base', old_base)
           lab_overlays = {}
-          for m in re.finditer(r"'([^']+)': \{\s*'overlay': '([^']+)',\s*'source_sha': '([0-9a-f]{64})',\s*'overlay_sha': '([0-9a-f]{64})'", script):
-              lab_overlays[m.group(1)] = m.group(2)
+          for m in re.finditer(r"'([^']+)': \(\s*'([0-9a-f]{64})',\s*'(overlays/lab-routine/[^']+)',\s*'([0-9a-f]{64})'", script):
+              lab_overlays[m.group(1)] = m.group(3)
           print('lab overlays', lab_overlays)
           transport_path = root / 'candidate-files.json.gz.b64'
           raw = gzip.decompress(base64.b64decode(transport_path.read_bytes().strip(), validate=True))
@@ -107,7 +107,7 @@ jobs:
               if path in have or path.startswith('ops/') or path.startswith('.github/') or is_test(path):
                   print('skip added', path)
                   continue
-              if not (allowed_code(path) or path.startswith('assets/') or path.startswith('confusion/')):
+              if not ((path.startswith('confusion/web/') or path in ('index.html', 'piloto.html')) and pathlib.PurePosixPath(path).suffix.lower() in {'.js', '.mjs', '.css', '.html'}):
                   print('skip added outside package', path)
                   continue
               data = show(new_base, path)
@@ -147,14 +147,14 @@ jobs:
           script, n = re.subn(r'len\(rows\)==\d+', 'len(rows)==' + str(len(new_rows)), script)
           print('count replacements', n)
           assert n >= 1
-          for m in list(re.finditer(r"'([^']+)': \{\s*'overlay': '([^']+)',\s*'source_sha': '([0-9a-f]{64})',\s*'overlay_sha': '([0-9a-f]{64})'", script)):
-              src, overlay = m.group(1), m.group(2)
+          for m in list(re.finditer(r"'([^']+)': \(\s*'([0-9a-f]{64})',\s*'(overlays/lab-routine/[^']+)',\s*'([0-9a-f]{64})'", script)):
+              src, overlay = m.group(1), m.group(3)
               src_data = show(new_base, src)
               ov_data = show(new_base, overlay)
               print('overlay pin', src, src_data is not None, ov_data is not None)
               assert ov_data is not None
               if src_data is not None:
-                  script = script.replace(m.group(3), sha(src_data))
+                  script = script.replace(m.group(2), sha(src_data))
               script = script.replace(m.group(4), sha(ov_data))
           script_path.write_text(script)
           lock_path = root / 'release-lock.json'
