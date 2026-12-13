@@ -6,6 +6,7 @@ import { garantirEstadoIdle } from './regiao1-idle.js';
 import { invocarMultiplo, invocarPremioTutorial11, expDe } from './regiao1-exp-regras.js';
 import { iniciarTutorialInterativo, definirVitoriaTutorial11 } from './regiao1-tutorial-interativo.js';
 import { membroResultadoPermanente, renderResultadoPermanente, totalDiamantesCodex } from './regiao1-invocacao-resultado-ui.js';
+import { fichaOnirico } from './regiao1-criacao-regras.js';
 
 test('Permanente ×10: cada resultado aponta para o seu UID, mesmo nas duplicatas', () => {
   const save = criarEstadoInicial();
@@ -123,4 +124,19 @@ test('recibo diário do Permanente distingue as grátis e os tickets, sem rotula
   const op = { save, lote, arteCarta:() => '' };
   assert.match(renderResultadoPermanente({ ...op, mostrarPagamento:true }), /Usadas: 3 grátis · 7 tickets/);
   assert.doesNotMatch(renderResultadoPermanente(op), /data-inv-resultado-pagamento/);
+});
+
+test('N122: ficha do resultado mostra HP e ATQ com o bônus do Códex, igual à ficha da coleção', () => {
+  const save = criarEstadoInicial();
+  garantirEstadoIdle(save);
+  save.idle.codex = { especies: {}, areasVisitadas: {}, bosses: {} };
+  for (let i = 0; i < 60; i++) save.idle.codex.especies['Esp' + i] = { obtido: true, capturas: 1 };
+  const { resultados } = invocarMultiplo(save, 10, () => .01);
+  const a = resultados[0];
+  const real = fichaOnirico(membroResultadoPermanente(save, a.uid), save);
+  const previo = JSON.stringify(save);
+  const html = renderResultadoPermanente({ save, lote: resultados, ativo: a.uid, arteCarta: () => '', arteIndividuo: () => '' });
+  assert.ok(html.includes(`<dt>HP</dt><dd>${real.hp.toLocaleString('pt-BR')}</dd>`), 'HP com bônus do Códex');
+  assert.ok(html.includes(`<dt>ATQ</dt><dd>${real.ataque.toLocaleString('pt-BR')}</dd>`), 'ATQ com bônus do Códex');
+  assert.equal(JSON.stringify(save), previo, 'renderizar a ficha não escreve no save');
 });

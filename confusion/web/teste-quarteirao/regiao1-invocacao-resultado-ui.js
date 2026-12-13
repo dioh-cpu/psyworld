@@ -84,8 +84,12 @@ export function renderResultadoPermanente({ save, lote, ativo, arteCarta, arteIn
   const carta = lote.find((r) => r.uid === ativo);
   const alvo = carta && membroResultadoPermanente(save, carta.uid);
   // A ficha normal também normaliza o inventário usado pela evolução. Esta
-  // consulta não exibe evolução e não deve escrever nele.
-  const ficha = alvo && fichaOnirico(alvo, { idle: { jogador: save?.idle?.jogador } });
+  // consulta não exibe evolução e não deve escrever nele — mas precisa do
+  // Códex e da equipe para o bônus de HP/ATQ bater com a ficha da coleção
+  // (N122); sem eles, bonusCodex via 0 espécies e zerava o bônus.
+  const ficha = alvo && fichaOnirico(alvo, { idle: {
+    jogador: save?.idle?.jogador, codex: save?.idle?.codex, equipe: save?.idle?.equipe,
+  } });
   const formaFicha = formaExibidaDoIndividuo(alvo || carta);
   const conteudo = carta ? `<div class="inv-lote-topo">
       <h4 id="inv-lote-titulo">${esc(formaFicha?.nome || ficha?.especie || carta.especie)}</h4>
