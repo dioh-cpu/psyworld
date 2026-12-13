@@ -84,7 +84,7 @@ jobs:
           rm -rf /tmp/labbuild /tmp/site
           git worktree add --detach /tmp/labbuild origin/lab
           cp ops/pages-release/build-lab-pages.py ops/pages-release/release-lock.json ops/pages-release/candidate-files.json.gz.b64 /tmp/labbuild/ops/pages-release/
-          python3 /tmp/labbuild/ops/pages-release/build-lab-pages.py --source /tmp/labbuild --event origin/lab --out /tmp/site
+          python3 /tmp/labbuild/ops/pages-release/build-lab-pages.py --source /tmp/labbuild --event "$(git rev-parse origin/lab)" --output /tmp/site
           B=/tmp/site/assets/confusion/interface/vfx/nebulimperatriz/habilidades
           test "$(stat -c%s $B/original/h1-arena.webm)" = 2946122
           test "$(stat -c%s $B/original/h3-arena.webm)" = 2490113
