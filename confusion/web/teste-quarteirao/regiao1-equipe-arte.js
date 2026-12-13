@@ -74,7 +74,7 @@ export function arteHabilidadeEquipe(hab, elemento) {
           : /escudo|prote|defesa|barreira/.test(id + ' ' + efeitos) ? 'guarda' : null;
   const tema = temaDeEquipe(elemento);
   if (!tipo && ARTE_ELEMENTAL.has(tema.id)) return {
-    caminho: RAIZ + 'feedback-rodada/elementos-glamour/individuais/' + tema.id + '.png', luz: tema.brilho,
+    caminho: RAIZ + 'feedback-rodada/elementos-glamour/leves/' + tema.id + '.webp', luz: tema.brilho,
   };
   tipo ||= hab.tipo === 'dano' ? 'corte' : 'marca';
   const [luz, corpo] = GLIFOS[tipo];

@@ -24,7 +24,7 @@ test('Equipe: retratos oficiais quando disponíveis; arte de habilidade é semâ
   const icones = ['facada', 'perseguicao', 'hora_terror'].map((id) => arteHabilidadeEquipe({ id }, 'trevas'));
   assert.equal(new Set(icones.map((i) => i.svg)).size, 3);
   const arte = arteHabilidadeEquipe({ id: 'jato' }, 'agua').caminho;
-  assert.match(arte, /agua\.png$/);
+  assert.match(arte, /elementos-glamour\/leves\/agua\.webp$/);
   assert.ok(existsSync(new URL(`../../../${arte}`, import.meta.url)));
 });
 

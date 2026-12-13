@@ -17,7 +17,7 @@ export function apresentacaoElemento(elemento) {
   const k = chaveElemento(elemento) || 'neutro';
   return { nome: NOME_ELEMENTO[k], cor: UI_ELEMENTOS[k], icone: BASE + (k === 'neutro'
     ? 'menus-v1/ficha/sonho-neutro.png'
-    : `feedback-rodada/elementos-glamour/individuais/${k}.png`) };
+    : `feedback-rodada/elementos-glamour/leves/${k}.webp`) };
 }
 
 export function chavesElementos(principal, secundario) {
