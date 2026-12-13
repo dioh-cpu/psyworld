@@ -49,3 +49,19 @@ test('N272: a Elemental separa fragmento garantido, drop e recompensas sazonais'
   assert.match(rep, /100 ouro/);
   assert.doesNotMatch(rep, /Tickets de Evento|doces de Halloween/);
 });
+
+import { renderTorreEstrelas } from './regiao1-torre-estrelas-ui.js';
+import { concluirAndarTorreEstrelas } from './regiao1-torre-estrelas-regras.js';
+
+test('N335: o painel da Torre de Estrelas anuncia o ouro e o XP de formação da vitória', () => {
+  const save = saveNovo();
+  const html = renderTorreEstrelas(save, { tesTier: 1, tesAndar: 1 });
+  const { premios } = concluirAndarTorreEstrelas(save, 1, 1, vitoria, { rng: () => 0.99, batalhaId: 'n335-1' });
+  assert.ok(html.includes(`${premios.ouro} ouro`), 'prévia sem o ouro da 1ª vitória');
+  assert.ok(html.includes(`${premios.xpFormacao} XP de formação`), 'prévia sem o XP de formação da 1ª vitória');
+  // Repetição: a prévia passa a anunciar os valores menores da repetição.
+  const rep = renderTorreEstrelas(save, { tesTier: 1, tesAndar: 1 });
+  const r2 = concluirAndarTorreEstrelas(save, 1, 1, vitoria, { rng: () => 0.99, batalhaId: 'n335-2' });
+  assert.ok(rep.includes(`${r2.premios.ouro} ouro`), 'prévia sem o ouro da repetição');
+  assert.ok(rep.includes(`${r2.premios.xpFormacao} XP de formação`), 'prévia sem o XP de formação da repetição');
+});
