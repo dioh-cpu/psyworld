@@ -170,9 +170,12 @@ export function prepararContaNova(save, { userId, inicial, nick, agora = Date.no
   const primeiraEscolha = novo && !save.conta?.uid && !save.conta?.bonusEm && saveNovo(save);
   const lin = INICIAIS.find((l) => l.especie === inicial || l.linha === inicial || l.id === inicial) || INICIAIS[0];
   aplicarInicialContaNova(save, { userId, inicial: lin.especie, agora, novo });
+  // O nick escolhido vale sempre, não só na primeira escolha: quem já tem
+  // save/bônus e digita o nick na tela de conta espera que ele fique salvo
+  // (sem isso o ping de entrada nunca enxerga o nome).
+  const nome = validarNickRegiao1(nick);
+  if (nome) save.conta.nome = nome;
   if (primeiraEscolha) {
-    const nome = validarNickRegiao1(nick);
-    if (nome) save.conta.nome = nome;
     darPocao(save, 'pocao_xp_p', 10);
   }
   garantirBonusBoasVindasTodos(save, agora);
