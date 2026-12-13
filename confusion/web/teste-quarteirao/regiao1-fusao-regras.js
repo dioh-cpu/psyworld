@@ -131,7 +131,11 @@ export function fundir(save, uids, rng = Math.random, agoraMs = Date.now(), opco
   for (const u of lista) if (rel?.equipadas?.[u]) delete rel.equipadas[u];
   const armas = idle.armasUnicas;
   for (const u of lista) if (armas?.equipadas?.[u]) delete armas.equipadas[u];
+  // (N496) equipeCombate guarda índices: remapear pelos uids, senão os
+  // índices passam a apontar para outras unidades (ou para fora da equipe).
+  const combateUids = Array.isArray(idle.equipeCombate) ? idle.equipeCombate.map((i) => equipe[i]?.uid) : null;
   idle.equipe = equipe.filter((m) => !lista.includes(m.uid));
+  if (combateUids) idle.equipeCombate = combateUids.map((u) => idle.equipe.findIndex((m) => m.uid === u)).filter((i) => i >= 0);
   if (Array.isArray(idle.formacao)) idle.formacao = idle.formacao.map((u) => (lista.includes(u) ? null : u));
 
   idle.fusoes = (Number(idle.fusoes) || 0) + 1;
