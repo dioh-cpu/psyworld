@@ -33,6 +33,6 @@ python3 tests/e2e/perfil_batalha/silhuetas.py
 python3 tests/e2e/perfil_batalha/conferir.py
 ```
 
-A conferência de silhuetas refaz o cálculo com Canvas e compara a geometria de cada arte com a tabela da arena. Ao trocar uma arte, use `--listar` para obter as medidas atualizadas. A regressão de batalha confere o Pólen com três impactos e com KO no primeiro, sem troca de alvo, além de pausa, retorno, ressurreição e restauração da janela.
+A conferência de silhuetas refaz o cálculo com Canvas e compara a geometria de cada arte com a tabela da arena. Ao trocar uma arte, use `--listar` para obter as medidas atualizadas. A regressão de batalha confere o Pólen com três impactos e com KO no primeiro, com redirecionamento dos raios restantes, estabilidade do idle, ressurreição e restauração da janela.
 
 Com FFmpeg disponível, `node tests/e2e/perfil_batalha/chroma.mjs` decodifica os dois MP4 originais em memória, compara cada byte RGBA após o recorte e mede o tempo do cálculo em nove passagens alternadas. Esse tempo exclui a decodificação e a leitura e escrita do Canvas.
