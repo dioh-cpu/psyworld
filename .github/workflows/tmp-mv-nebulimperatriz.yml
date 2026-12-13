@@ -1,0 +1,37 @@
+name: tmp-mv-nebulimperatriz
+on:
+  push:
+    branches: [vassago/nebulimperatriz-sem-canvas]
+    paths: ['.github/workflows/tmp-mv-nebulimperatriz.yml']
+permissions:
+  contents: write
+jobs:
+  mv:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: vassago/nebulimperatriz-sem-canvas
+          fetch-depth: 0
+      - name: git mv e conferir tamanhos exatos
+        run: |
+          set -eux
+          B=assets/confusion/interface/vfx/nebulimperatriz/habilidades
+          check() { test "$(stat -c%s "$1")" = "$2"; echo "OK $2 $1"; }
+          check $B/original/nebulimperatriz-h1-efeito-normal-sem-canvas.webm 2946122
+          check $B/original/nebulimperatriz-h3-efeito-normal-sem-canvas.webm 2490113
+          check $B/original/nebulimperatriz-h1-efeito-shiny-sem-canvas.webm 3033630
+          check $B/original/nebulimperatriz-h3-efeito-shiny-sem-canvas.webm 3512133
+          git mv -f $B/original/nebulimperatriz-h1-efeito-normal-sem-canvas.webm $B/original/h1-arena.webm
+          git mv -f $B/original/nebulimperatriz-h3-efeito-normal-sem-canvas.webm $B/original/h3-arena.webm
+          git mv -f $B/original/nebulimperatriz-h1-efeito-shiny-sem-canvas.webm $B/shiny/h1-arena.webm
+          git mv -f $B/original/nebulimperatriz-h3-efeito-shiny-sem-canvas.webm $B/shiny/h3-arena.webm
+          check $B/original/h1-arena.webm 2946122
+          check $B/original/h3-arena.webm 2490113
+          check $B/shiny/h1-arena.webm 3033630
+          check $B/shiny/h3-arena.webm 3512133
+          git status --short
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'assets(nebulimperatriz): webm H1/H3 sem canvas normal+shiny nos nomes finais'
+          git push origin HEAD:vassago/nebulimperatriz-sem-canvas
