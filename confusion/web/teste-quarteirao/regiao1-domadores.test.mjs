@@ -78,12 +78,17 @@ test('Domadores auxiliares: XP próprio (idempotente + poção), passiva crescen
   const xp1 = ganharXpDomador(s, 'manipulador', 500, { eventoId: 'ev_xp_1' });
   assert.equal(xp1.ok, true);
   assert.ok(xp1.nivel >= 3);
-  assert.equal(ganharXpDomador(s, 'manipulador', 500, { eventoId: 'ev_xp_1' }).jaPago, true);
+  // N64: o toast da poção lê r.xpGanho — precisa vir o ganho real, não undefined
+  assert.equal(xp1.xpGanho, 500);
+  const xpRepetido = ganharXpDomador(s, 'manipulador', 500, { eventoId: 'ev_xp_1' });
+  assert.equal(xpRepetido.jaPago, true);
+  assert.equal(xpRepetido.xpGanho, 0);
 
   hwDe(s);
   darPocao(s, 'pocao_xp_p', 2);
   const xpPoc = usarPocaoXpDomador(s, 'manipulador', 'pocao_xp_p', 2);
   assert.equal(xpPoc.ok, true);
+  assert.equal(xpPoc.xpGanho, 160); // 2 poções pequenas de 80 XP (N64)
   assert.ok(xpPoc.nivel > xp1.nivel);
 
   // Barra de energia em batalha: +25 por turno aliado -> dispara no 4º turno, usando S3 primeiro
