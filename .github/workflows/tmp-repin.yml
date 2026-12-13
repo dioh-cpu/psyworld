@@ -1,0 +1,98 @@
+name: tmp-repin
+on:
+  push:
+    branches: [vassago/pages-repin-e7a387d]
+    paths: ['.github/workflows/tmp-repin.yml']
+permissions:
+  contents: write
+jobs:
+  repin:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: vassago/pages-repin-e7a387d
+          fetch-depth: 0
+      - name: repin e validar build
+        run: |
+          set -eux
+          git fetch origin lab
+          python3 - <<'PY'
+          import base64, gzip, hashlib, json, re, subprocess, pathlib
+          def git(*a):
+              return subprocess.check_output(['git', *a])
+          new_base = git('rev-parse', 'origin/lab').decode().strip()
+          assert new_base.startswith('e7a387d'), new_base
+          build_p = pathlib.Path('ops/pages-release/build-lab-pages.py')
+          build = build_p.read_text()
+          old_base = re.search(r"^BASE = '([0-9a-f]{40})'", build, re.M).group(1)
+          print('old_base', old_base, 'new_base', new_base)
+          cand_p = pathlib.Path('ops/pages-release/candidate-files.json.gz.b64')
+          previous = {r['path']: r for r in json.loads(gzip.decompress(base64.b64decode(cand_p.read_text())))}
+          def tree(ref):
+              out = {}
+              for entry in git('ls-tree', '-r', '-l', '-z', ref).split(b'\0'):
+                  if not entry:
+                      continue
+                  meta, path = entry.split(b'\t', 1)
+                  parts = meta.split()
+                  out[path.decode()] = (parts[2].decode(), int(parts[3]))
+              return out
+          old_tree, new_tree = tree(old_base), tree(new_base)
+          rows = []
+          for path in sorted(previous):
+              assert path in new_tree, path
+              assert '.test.' not in path, path
+              oid, size = new_tree[path]
+              if old_tree.get(path, (None,))[0] == oid:
+                  rows.append(previous[path])
+                  continue
+              data = git('cat-file', 'blob', oid)
+              assert len(data) == size
+              rows.append({'path': path, 'bytes': size, 'sha256': hashlib.sha256(data).hexdigest()})
+              print('changed row', path, size)
+          print('rows', len(rows))
+          payload = json.dumps(rows, ensure_ascii=False, separators=(',', ':')).encode()
+          manifest = hashlib.sha256(payload).hexdigest()
+          gz = gzip.compress(payload, mtime=0)
+          cand_p.write_text(base64.encodebytes(gz).decode())
+          transport = hashlib.sha256(gz).hexdigest()
+          evidence = hashlib.sha256((new_base + manifest).encode()).hexdigest()
+          before = re.findall(r"'source_sha': '[0-9a-f]{64}'", build)
+          for pat, val in [(r"^BASE = '[0-9a-f]{40}'", "BASE = '%s'" % new_base), (r"^MANIFEST = '[0-9a-f]{64}'", "MANIFEST = '%s'" % manifest), (r"^TRANSPORT = '[0-9a-f]{64}'", "TRANSPORT = '%s'" % transport), (r"^EVIDENCE = '[0-9a-f]{64}'", "EVIDENCE = '%s'" % evidence), (r'len\(rows\) != \d+', 'len(rows) != %d' % len(rows))]:
+              build, n = re.subn(pat, val, build, count=1, flags=re.M)
+              assert n == 1, pat
+          assert re.findall(r"'source_sha': '[0-9a-f]{64}'", build) == before
+          build_p.write_text(build)
+          lock_p = pathlib.Path('ops/pages-release/release-lock.json')
+          lock = json.loads(lock_p.read_text())
+          lock['source_sha'] = new_base
+          lock['live_lab_head_at_draft'] = new_base
+          cand = lock['modes']['candidate']
+          cand.update({'files': len(rows), 'bytes': sum(r['bytes'] for r in rows), 'manifest_sha256': manifest, 'overlay_files': 7, 'transport_sha256': transport})
+          lock_p.write_text(json.dumps(lock, ensure_ascii=False, indent=2) + '\n')
+          yml_p = pathlib.Path('.github/workflows/pages-release.yml')
+          yml = yml_p.read_text()
+          assert old_base in yml
+          yml_p.write_text(yml.replace(old_base, new_base))
+          print('manifest', manifest, 'transport', transport, 'evidence', evidence, 'bytes', cand['bytes'])
+          PY
+          git diff --stat
+          rm -rf /tmp/labbuild /tmp/site
+          git worktree add --detach /tmp/labbuild origin/lab
+          cp ops/pages-release/build-lab-pages.py ops/pages-release/release-lock.json ops/pages-release/candidate-files.json.gz.b64 /tmp/labbuild/ops/pages-release/
+          python3 /tmp/labbuild/ops/pages-release/build-lab-pages.py --source /tmp/labbuild --event origin/lab --out /tmp/site
+          B=/tmp/site/assets/confusion/interface/vfx/nebulimperatriz/habilidades
+          test "$(stat -c%s $B/original/h1-arena.webm)" = 2946122
+          test "$(stat -c%s $B/original/h3-arena.webm)" = 2490113
+          test "$(stat -c%s $B/shiny/h1-arena.webm)" = 3033630
+          test "$(stat -c%s $B/shiny/h3-arena.webm)" = 3512133
+          grep -rl 'webkit-mask-image' /tmp/site/confusion --include='regiao1-vfx.js'
+          grep -rc 'Fade nas bordas' /tmp/site/confusion --include='regiao1-vfx.js' | grep -v ':0$'
+          test -z "$(find /tmp/site -name '*.test.mjs' -print -quit)"
+          ls -l $B/original/h1-arena.webm $B/original/h3-arena.webm $B/shiny/h1-arena.webm $B/shiny/h3-arena.webm
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add ops/pages-release/build-lab-pages.py ops/pages-release/release-lock.json ops/pages-release/candidate-files.json.gz.b64 .github/workflows/pages-release.yml
+          git commit -m 'ops(pages): repin do pacote aprovado para e7a387d (sem canvas)'
+          git push origin HEAD:vassago/pages-repin-e7a387d
