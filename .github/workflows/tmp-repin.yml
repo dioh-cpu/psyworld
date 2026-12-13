@@ -101,6 +101,6 @@ jobs:
           ls -l $B/original/h1-arena.webm $B/original/h3-arena.webm $B/shiny/h1-arena.webm $B/shiny/h3-arena.webm
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add ops/pages-release/build-lab-pages.py ops/pages-release/release-lock.json ops/pages-release/candidate-files.json.gz.b64 .github/workflows/pages-release.yml
+          git add ops/pages-release/build-lab-pages.py ops/pages-release/release-lock.json ops/pages-release/candidate-files.json.gz.b64
           git commit -m 'ops(pages): repin do pacote aprovado para e7a387d (sem canvas)'
           git push origin HEAD:vassago/pages-repin-e7a387d
