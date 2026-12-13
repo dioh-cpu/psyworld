@@ -500,6 +500,7 @@ export function fichaOnirico(u, save = null, { baseClasseMini = true } = {}) {
     nivel,
     xp: Math.max(0, Number(u.xp) || 0),
     elemento,
+    elementoSecundario: ESPECIES[esp]?.elementoSecundario || u.elementoSecundario || null,
     classe: clsInfo.nome,
     classeInfo: clsInfo,
     papel: unidadeCombate.papel,
