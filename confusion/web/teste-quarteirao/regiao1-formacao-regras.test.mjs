@@ -17,6 +17,25 @@ test('Autoformar atende dois mínimos e não escolhe a mesma unidade duas vezes'
   autoFormarEquipe(idle);
   assert.deepEqual(idle.formacao, ['a1','f1','f2','p1']);
 });
+test('N129: Autoformar conta o elemento secundário na cota, sem reusar a mesma unidade', () => {
+  const idle = {
+    equipe: [
+      { uid: 'dual', elemento: 'agua', elementoSecundario: 'dragao', nivel: 30, tier: 2 },
+      { uid: 'f1', elemento: 'fogo', nivel: 20, tier: 2 },
+      { uid: 'a1', elemento: 'agua', nivel: 10, tier: 2 },
+    ],
+    formacao: [null, null, null, null],
+  };
+  // Só o dual tem dragão (secundário): a cota precisa ser atendida por ele.
+  const r = autoFormarEquipe(idle, [{ elemento: 'dragao', quantidade: 1 }]);
+  assert.equal(r.ok, true);
+  assert.equal(idle.formacao[0], 'dual');
+  // Dual não conta duas vezes: água + dragão exigem duas unidades distintas.
+  const idle2 = { equipe: idle.equipe, formacao: [null, null, null, null] };
+  const r2 = autoFormarEquipe(idle2, [{ elemento: 'agua', quantidade: 1 }, { elemento: 'dragao', quantidade: 1 }]);
+  assert.equal(r2.ok, true);
+  assert.deepEqual(idle2.formacao.slice(0, 2).sort(), ['a1', 'dual']);
+});
 test('Autoformar com mínimo impossível ou acima do limite não altera a formação', () => {
   const idle = estado();
   const f = [...idle.formacao];
