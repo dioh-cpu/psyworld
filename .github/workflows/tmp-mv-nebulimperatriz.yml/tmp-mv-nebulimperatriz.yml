@@ -1,0 +1,24 @@
+name: tmp-mv-nebulimperatriz
+on:
+  push:
+    branches: [vassago/nebulimperatriz-h1-h3-efeito-video]
+    paths: [.github/workflows/tmp-mv-nebulimperatriz.yml]
+permissions:
+  contents: write
+jobs:
+  mv:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: vassago/nebulimperatriz-h1-h3-efeito-video
+      - name: Renomeia videos de efeito
+        run: |
+          cd assets/confusion/interface/vfx/nebulimperatriz/habilidades/original
+          git mv nebulimperatriz-h1-efeito-normal.webm h1-arena.webm
+          git mv nebulimperatriz-h3-efeito-normal.webm h3-arena.webm
+          ls -l h1-arena.webm h3-arena.webm
+          git config user.name "dioh-cpu"
+          git config user.email "284055897+dioh-cpu@users.noreply.github.com"
+          git commit -m "assets(nebulimperatriz): h1/h3-arena.webm passam a ser os videos do efeito"
+          git push origin HEAD:vassago/nebulimperatriz-h1-h3-efeito-video
