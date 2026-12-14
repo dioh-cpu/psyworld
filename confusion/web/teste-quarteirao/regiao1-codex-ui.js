@@ -11,6 +11,7 @@ import { CHEFES_REVANCHE_CATALOGO } from './regiao1-revanche-regras.js';
 import { apresentacaoElemento, chavesElementos, condizComElemento, marcaElementos, marcaElemento } from './regiao1-icone-elemento.js';
 import { atributosBaseCodex, confirmarTierCodex } from './regiao1-codex-base.js';
 import { LINHAGENS_HW, formaDoTier } from './regiao1-halloween-dados.js';
+import { arteVisualInicial } from './regiao1-iniciais-visuais.js';
 
 const raiz = '../../../';
 const locale = new Intl.Collator('pt-BR', { sensitivity: 'base', numeric: true });
@@ -100,7 +101,7 @@ export function entradasCodex(idle, agora = Date.now()) {
     const abates = Math.max(0, Number(registro?.abates) || 0);
     const visto = Boolean(registro || (e.bossId && idle?.codex?.bosses?.[e.bossId]));
     const estado = membro || capturas > 0 || registro?.obtido ? 'obtido' : visto ? 'visto' : 'desconhecido';
-    const arteIndividual = arteLocal(membro?.arte);
+    const arteIndividual = arteLocal(arteVisualInicial(membro) || membro?.arte);
     const formas = formasHalloweenCodex(e.nome);
     const formaPreferida = formas.find((f) => f.arte === arteIndividual)?.indice
       ?? formaDoTier(membro?.tierHW ?? membro?.tier ?? 1);

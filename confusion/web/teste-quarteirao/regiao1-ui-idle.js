@@ -704,7 +704,7 @@ export function criarControladorIdleUI(ctx) {
       ...prepararEquipeDaMini(m),
       vaga,
       arte: arteDoIndividuo(m),
-      brilhante: m.brilhante === true || m.shiny === true,
+      brilhante: m.brilhante === true || m.shiny === true, visualInicial: m.visualInicial,
     }));
     const antesXp = capturarXpDaBatalha(save, aliados);
     const ondasGeradas = new Map();

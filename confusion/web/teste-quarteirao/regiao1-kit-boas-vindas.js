@@ -1,6 +1,7 @@
 // Catálogo demonstrativo: sem serviços externos, dados da conta ou alteração do jogo.
 import { LINHAS } from '../species.js';
 import { resolverAnimacaoOnirico } from './regiao1-poses.js';
+import { previaVisualInicial } from './regiao1-iniciais-visuais.js';
 
 export const PRECO_REFERENCIA_KIT = 'R$ 4,99';
 export const INICIAIS_KIT = Object.freeze({ brasinha: 'Brasinha', gotalume: 'Gotalume', sementil: 'Sementil' });
@@ -14,10 +15,13 @@ export function formasDoInicialKit(inicial) {
   if (!linha) return [];
   return [linha.inicial, linha.atual, linha.evolucao].map((nome, i) => {
     const forma = i + 1;
-    const clip = resolverAnimacaoOnirico(nome, 'idle', 'direita', forma)?.url ?? null;
+    const previaNovo = forma === 1 ? previaVisualInicial(nome, 'normal') : null;
+    const clip = previaNovo?.idle ? `../../../${previaNovo.idle}`
+      : resolverAnimacaoOnirico(nome, 'idle', 'direita', forma)?.url ?? null;
     const pasta = clip?.split('/').at(-2);
     const oficialF2 = forma === 2 && Object.hasOwn(QUADROS_F2, nome) ? QUADROS_F2[nome] : null;
-    const quadro = QUADROS_OFICIAIS.has(pasta) ? `${ARTE_KIT}${pasta}-parado.webp`
+    const quadro = previaNovo?.arte ? `../../../${previaNovo.arte}`
+      : QUADROS_OFICIAIS.has(pasta) ? `${ARTE_KIT}${pasta}-parado.webp`
       : oficialF2 ? `../../../assets/monsters/${oficialF2}/sprite-front.png` : null;
     return { nome, forma, clip, quadro };
   });

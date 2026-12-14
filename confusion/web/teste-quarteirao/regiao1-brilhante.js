@@ -6,7 +6,8 @@ import { inicialDaEspecie } from '../species.js';
 
 // Tons do mais escuro ao mais claro. 'brasa' é a paleta original do Brasinha do Kit (Dot).
 export const RAMPAS_BRILHANTE = Object.freeze({
-  brasa: ['#060306', '#59061c', '#b81a29', '#f56e2e', '#fff2a1'],
+  // Shiny novo do Brasinha é azul-ciano com armadura dourada.
+  brasa: ['#04101f', '#0b3a6e', '#1286c9', '#5fd4f2', '#fff3c4'],
   aurora: ['#061a2e', '#0b5e8a', '#19c3e6', '#8ff5ff', '#f4ffff'],
   neon: ['#1f0626', '#7a1060', '#e8309a', '#ff9ad5', '#fff0fa'],
   ouro: ['#2a1204', '#8a4a06', '#f2b411', '#ffe680', '#fffbe6'],

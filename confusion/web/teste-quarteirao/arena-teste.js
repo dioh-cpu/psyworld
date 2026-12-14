@@ -40,12 +40,14 @@ document.addEventListener('keydown', (ev) => {
 const norm = (s) => s.toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu, '').trim();
 const elemento = (e) => NOME_ELEMENTO[e.elemento] || 'Normal';
 const atual = () => select.value === '' ? null : catalogo[Number(select.value)];
-const permiteBrilhante = (e) => (e?.nomeCanonico || e?.nome) === 'Nebulimperatriz';
+const permiteBrilhante = (e) => ['Nebulimperatriz', 'Brasinha'].includes(e?.nomeCanonico || e?.nome);
+const permiteVisualInicial = (e) => (e?.nomeCanonico || e?.nome) === 'Brasinha' && e.forma === 1;
 const marcar = () => {
   const e = atual();
   iniciar.disabled = !e;
   opcaoBrilhante.hidden = !permiteBrilhante(e);
   brilho.disabled = !permiteBrilhante(e);
+  q('#opcao-visual-inicial').hidden = !permiteVisualInicial(e);
   q('#nome').textContent = e ? `${e.nome} · F${e.forma}` : '';
   q('#nota').textContent = e ? (e.prototipo ? 'Arte nova · atributos e golpes provisórios' :
     e.arte ? elemento(e) : `${elemento(e)} · Sem sprite oficial; teste apenas o combate.`) : '';
@@ -94,7 +96,8 @@ iniciar.addEventListener('click', () => {
   tela.abrir({
     titulo: 'Arena de Teste · 1×4', sub: e.nome + (e.prototipo ? ' · Kit provisório' : ''),
     aliados: [{ especie, nivel: nv, formaFase: e.forma, arte: e.arte || undefined,
-      ...(permiteBrilhante(e) && brilho.checked ? { brilhante: true } : {}) }],
+      ...(permiteBrilhante(e) && brilho.checked ? { brilhante: true } : {}),
+      ...(permiteVisualInicial(e) ? { visualInicial: q('#visual-inicial').value } : {}) }],
     inimigos, regiao, campanhaMini: true, previaHudMini302: true, arenaDeTeste: true, auto: false, semente: 421, semShiny: true,
     resultadoDireto: true, autoContinuar: () => true,
     arena: 'assets/confusion/interface/estrategia/reinos/01/arena-chefe.webp',

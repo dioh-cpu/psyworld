@@ -5,6 +5,7 @@ import { origensMidiaR2, midiaR2SemDuplicataPreview, midiaR2Preview, aplicarMidi
 import { dadosVisualNebulimperatriz, IDLE_SHINY_NEBULIMPERATRIZ } from './regiao1-nebulimperatriz-arena.js';
 import { LINHAS } from '../species.js';
 import { CAIXAS_ANIMACOES } from './regiao1-animacoes-caixas.js';
+import { idleVisualInicial } from './regiao1-iniciais-visuais.js';
 
 // Caminho da pose de ataque a partir da arte da forma em uso (ou da espécie, nas linhas iniciais). null = sem pose cadastrada.
 // Poses com enquadramento diferente da arte de repouso (o corpo encolhe na troca): ficam desligadas até a arte ser refeita
@@ -188,13 +189,14 @@ const LOOPS_VALE_ARENA = new Map([
 
 const BRASINHA_NORMAL_LATERAL = 'brasinha-f1/idle-normal-lateral-20261209.webm';
 
-export function resolverAnimacaoArena(especie, acao, direcao, forma, visual = 0, { brasinhaNormal = false } = {}) {
-  // Seleção opt-in pelo corpo normal na arena; o catálogo antigo (incluindo
-  // as vistas e filtros Brilhantes) continua disponível para outros usos.
-  if (especie === 'Brasinha' && forma === 1 && acao === 'idle' && brasinhaNormal
+export function resolverAnimacaoArena(especie, acao, direcao, forma, visual = 0, { visualInicial = 'normal', shiny = false } = {}) {
+  // Brasinha F1: idle lateral novo (normal ou roupa grátis roxa) em toda a
+  // arena; shiny sem idle próprio usa o idle da roupa com filtro azul.
+  if (especie === 'Brasinha' && forma === 1 && acao === 'idle'
       && ['direita', 'esquerda'].includes(direcao)) {
-    return {
-      url: `../../../assets/confusion/animacoes/${BRASINHA_NORMAL_LATERAL}`,
+    const idle = idleVisualInicial({ especie, formaFase: 1, visualInicial, shiny });
+    if (idle) return {
+      url: `../../../${idle}`,
       espelhar: direcao === 'esquerda', fallbackSimetrico: null, exigirAlfa: true, pilotoVale: true,
     };
   }
@@ -263,6 +265,10 @@ export function resolverAnimacaoArena(especie, acao, direcao, forma, visual = 0,
 
 // Caixa do alfa do clipe (tools/medir_caixas_animacoes.py), em inset CSS e proporção largura/altura.
 export function caixaDoClipe(url) {
+  if ((url || '').split(/[?#]/, 1)[0].endsWith('/animacoes/brasinha-f1/idle-gratis-lateral.webm')) {
+    // 640×360, alfa do recorte chroma; corpo ocupa quase todo o quadro.
+    return { inset: 'inset(0.6% 4.2% 0.3% 14.7%)', proporcao: 1.46, ajusteChao: '0 1%' };
+  }
   if ((url || '').split(/[?#]/, 1)[0].endsWith(`/animacoes/${BRASINHA_NORMAL_LATERAL}`)) {
     // 640×448, união do alfa >=16 [15,18,624,432]. As patas do corpo
     // ancoram em y=408; manter as faíscas abaixo delas sem elevar o corpo.
@@ -322,7 +328,7 @@ export function criarFalhasLoopAnimacao({ max = MAX_FALHAS_LOOP_ANIMACAO, prazoM
   };
 }
 
-export function criarLoopAnimacao({ fig, base, especie, lado = 'a', forma = null, visual = 0, brasinhaNormal = false }) {
+export function criarLoopAnimacao({ fig, base, especie, lado = 'a', forma = null, visual = 0, visualInicial = 'normal', shiny = false }) {
   let rotaMidia = null, origemLogica = null;
   let vid = null, acaoAtual = null, ativo = false, tentouFallback = false, alfaDecodificado = null;
   // Falha de rede num clipe (idle/idle-escudo da Nebulimperatriz) não pode
@@ -377,7 +383,7 @@ export function criarLoopAnimacao({ fig, base, especie, lado = 'a', forma = null
   }
 
   function definirAcao(acao = 'idle', direcao = direcaoPadrao, { fallbackEstatico = false } = {}) {
-    const res = resolverAnimacaoArena(especie, acao, direcao, forma, visual, { brasinhaNormal });
+    const res = resolverAnimacaoArena(especie, acao, direcao, forma, visual, { visualInicial, shiny });
     if (!res) {
       // Uma ação ainda sem clipe aprovado volta à arte parada. Assim o
       // repouso não substitui a marcha, nem a marcha substitui o repouso.

@@ -59,6 +59,7 @@ import { avancarTutorialInterativo, etapaTutorialInterativo, renderTutorialInter
 import { aplicarFundoTelaSobDemanda } from './regiao1-perf-mobile.js?v=auditoria-20261206';
 import { aplicarCamadasTela } from './regiao1-skins-v2.js';
 import { arteSementilF1 } from './regiao1-sementil-arte.js';
+import { arteVisualInicial, definirVisualInicial, ehInicialF1, visualInicialDe } from './regiao1-iniciais-visuais.js';
 import { enquadrarMediaRefugio } from './regiao1-refugio-enquadramento.js';
 import { PARTES_RELIQUIA, armaUnicaDaLinhagem, armasUnicasDe, perfilCombateEquipamento } from './regiao1-reliquias-regras.js';
 
@@ -989,6 +990,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
   const perfilSementilF1 = (animar = false) => IMG(arteSementilF1({ animar }));
   const marcaIdleSementilF1 = (m) => sementilF1(m) ? ' data-idle-sementil' : '';
   function arteRepouso(m) {
+    if (arteVisualInicial(m)) return IMG(arteVisualInicial(m));
     if (sementilF1(m)) return perfilSementilF1();
     const sl = slugArt(m?.especie);
     if (sl === 'abyssar') return IMG('assets/confusion/interface/eventos/halloween/oniricos/abyssar/03-capa.png');
@@ -1004,6 +1006,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     return arteDe(m);
   }
   function arteFrontalDoRefugio(m) {
+    if (arteVisualInicial(m)) return IMG(arteVisualInicial(m));
     if (sementilF1(m)) return perfilSementilF1();
     const sl = slugArt(m.especie);
     // As formas sazonais incluídas no indivíduo já escolhem uma ilustração
@@ -1289,7 +1292,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
   }
   // Linhagens dos Reinos 1 e 2 têm um nome só para as três formas: a arte segue a forma do indivíduo (como na batalha).
   const arteFormaReino = (m) => (m && !m.arte && !arteDoIndividuo(m) ? arteDaFormaAliado(m.especie, formaEfetiva(m.especie, m.formaFase)) : null);
-  const arteDe = (m) => (m?.arte ? IMG(m.arte) : arteDoIndividuo(m) ? `../../../${arteDoIndividuo(m)}` : arteFormaReino(m) ? IMG(arteFormaReino(m)) : artePequena(m.especie));
+  const arteDe = (m) => (arteVisualInicial(m) ? IMG(arteVisualInicial(m)) : m?.arte ? IMG(m.arte) : arteDoIndividuo(m) ? `../../../${arteDoIndividuo(m)}` : arteFormaReino(m) ? IMG(arteFormaReino(m)) : artePequena(m.especie));
   // Card da Equipe: frame parado, de lado e virado para a direita (pose lateral da arena quando existe).
   function arteLadoEquipe(m, arte = arteDe(m)) {
     const rel = /assets\/.+$/.exec(arte)?.[0];
@@ -1327,7 +1330,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
         ${!evo.temEssencias ? '<button class="btn-sec" data-desc-ir="torres">Onde conseguir essências</button>' : ''}
         ${renderBalaoTutorialModo(save(), 'evolucao_essencias')}
       </div>` : `<p class="cw-evo-requisitos">${arv.possuiArvore ? 'Forma final alcançada.' : 'Esta espécie não tem outra forma cadastrada.'}</p>`;
-    const arteAtual = sementilF1(m) ? arteSementilF1() : null;
+    const arteAtual = arteVisualInicial(m) || (sementilF1(m) ? arteSementilF1() : null);
     const arvoreHtml = renderTrilhaEvolucao({ u:m, arv, evo, esc, img:IMG, requisitosNormal, acoesFicha, arteAtual });
     const temaFicha = temaDeEquipe(f.elemento);
     return `<div class="bl mv1-ficha cw-ficha-evo" id="ficha-onirico" data-tema-evolucao="${temaFicha.id}" style="--evo-cenario:url('${IMG(temaFicha.cenario)}');--evo-acento:${temaFicha.brilho};--evo-cor:${temaFicha.fundo}">
@@ -1336,6 +1339,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
         <button class="btn-sec" data-ficha-fechar="1">← ${fichaDiretaMini ? 'Voltar à Campanha Mini' : 'Voltar à Equipe'}</button>
       </div>
       ${renderSecundariosEquipados(atual, m.uid, "ficha")}
+      ${ehInicialF1(m) ? `<div class="ln" role="group" aria-label="Visual do ${esc(m.especie)}"><small>Visual:</small>${[['normal', 'Normal'], ['gratis', 'Grátis']].map(([v, rotulo]) => `<button type="button" class="btn-sec" data-visual-inicial="${esc(m.uid)}:${v}" aria-pressed="${visualInicialDe(m) === v}">${rotulo}</button>`).join('')}${m.shiny || m.brilhante ? '<small>✦ Shiny</small>' : ''}</div>` : ''}
       ${arvoreHtml}
     </div>`;
   }
@@ -1458,7 +1462,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       const tier = tierDe(m), est = estrelasDaUnidade(m);
       return `<div class="mini eq-col${sel ? ' em-foco' : ''}" style="--eq-card-tier:${corMolduraDoTier(tier)}">
         <button class="eq-col-focus" data-eq-foco="${esc(m.uid)}" aria-label="Selecionar ${esc(m.especie)}" aria-pressed="${sel ? 'true' : 'false'}">
-        <div class="eq-retrato" data-eq-centro${attrsPalcoBrilhante(m)}><img src="${esc(sementilF1(m) || formaCatalogoEquipe(m) ? arteCatalogoEquipe(m) : (retratoEquipe(m.especie) ? IMG(retratoEquipe(m.especie)) : arteCatalogoEquipe(m)))}" alt="" loading="lazy"${marcaIdleSementilF1(m)}></div>
+        <div class="eq-retrato" data-eq-centro${attrsPalcoBrilhante(m)}><img src="${esc(arteVisualInicial(m) || sementilF1(m) || formaCatalogoEquipe(m) ? arteCatalogoEquipe(m) : (retratoEquipe(m.especie) ? IMG(retratoEquipe(m.especie)) : arteCatalogoEquipe(m)))}" alt="" loading="lazy"${marcaIdleSementilF1(m)}></div>
         <span class="eq-roster-info"><b style="color:${apresentacaoElemento(m.elemento || ELEMENTO_DA_ESPECIE[m.especie]).cor}">${esc(m.especie)}</b><small>${marcaElementos(m.elemento || ELEMENTO_DA_ESPECIE[m.especie] || 'neutro', ESPECIES[m.especie]?.elementoSecundario)}</small><small><span data-cw-nivel-uid="${esc(m.uid)}">Nv.${m.nivel || 1}</span> · <span style="color:${COR_TIER[tier] || '#cbd5e1'}">T${tier}</span> · ${badgeEstrelas(est, true)}</small></span>
         </button><button class="btn-sec eq-col-ficha" data-ficha-abrir="${m.uid}" aria-label="Abrir ficha de ${esc(m.especie)}">Ficha</button>
       </div>`;
@@ -1810,6 +1814,12 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     }
     if (d.fichaFechar) { uidEquipeFoco = fichaUid || uidEquipeFoco; fichaUid = null; $('#exp-corpo').scrollTop = 0; return true; }
     if (d.fichaAbrir) { fichaUid = d.fichaAbrir; pocoesAbertas = false; $('#exp-corpo').scrollTop = 0; return true; }
+    if (d.visualInicial) {
+      const [uid, visual] = String(d.visualInicial).split(':');
+      const membro = (save().idle.equipe || []).find((o) => o.uid === uid);
+      if (membro && definirVisualInicial(membro, visual)) salvar();
+      return true;
+    }
     if (d.fichaEscalar) { abrirFormacao(); buscaFormacao = idle.equipe?.find((m) => m.uid === d.fichaEscalar)?.especie || ''; return true; }
     if (d.evoForma !== undefined) {
       const r = evoluirFormaOnirico(save(), Number(d.evoForma));
@@ -1888,7 +1898,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     const idle = save().idle, run = exp().calabouco.run;
     if (!run || !luta) return;
     const membros = R.membrosFormacao(idle);
-    const eq = membros.map(({ m: x, vaga }) => ({ uid: x.uid, especie: x.especie, nivel: x.nivel || 1, vaga, arte: arteDoIndividuo(x), bonus: bonusDoMembro(x), brilhante: x.brilhante === true || x.shiny === true }));
+    const eq = membros.map(({ m: x, vaga }) => ({ uid: x.uid, especie: x.especie, nivel: x.nivel || 1, vaga, arte: arteDoIndividuo(x), bonus: bonusDoMembro(x), brilhante: x.brilhante === true || x.shiny === true, visualInicial: x.visualInicial }));
     const arena = await resolverArte(luta.arena, luta.arenaFallback);
     const artes = {};
     if (luta.chefe) artes[luta.chefe.nome] = await resolverArte(luta.chefe.arte, luta.chefe.arteFallback);
@@ -1972,7 +1982,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     if (!r.ok) { mostrarToast(r.motivo, 2800); render(); return; }
     salvar();
     const idle = save().idle;
-    const eq = R.membrosFormacao(idle).map(({ m: x, vaga }) => ({ uid: x.uid, especie: x.especie, nivel: x.nivel || 1, vaga, arte: x.arte || arteDoIndividuo(x), bonus: bonusCombateMembro(x), brilhante: x.brilhante === true || x.shiny === true }));
+    const eq = R.membrosFormacao(idle).map(({ m: x, vaga }) => ({ uid: x.uid, especie: x.especie, nivel: x.nivel || 1, vaga, arte: x.arte || arteDoIndividuo(x), bonus: bonusCombateMembro(x), brilhante: x.brilhante === true || x.shiny === true, visualInicial: x.visualInicial }));
     const nivelChefe = BOSSES_REGIAO1[bossId]?.nivel || 12;
     const inimigos = [
       [r.chefe.nome, nivelChefe, r.chefe.elemento, { chefe: true, nome: r.chefe.nome }],
@@ -2288,7 +2298,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
   }
   function iniciarHVBatalha() {
     const m = R.missaoResolvida(save(), cap, hvEstado.n), idle = save().idle;
-    const eq = R.membrosFormacao(idle).map(({ m: x, vaga }) => ({ uid: x.uid, especie: x.especie, nivel: x.nivel || 1, vaga, arte: arteDoIndividuo(x), bonus: bonusDoMembro(x), brilhante: x.brilhante === true || x.shiny === true }));
+    const eq = R.membrosFormacao(idle).map(({ m: x, vaga }) => ({ uid: x.uid, especie: x.especie, nivel: x.nivel || 1, vaga, arte: arteDoIndividuo(x), bonus: bonusDoMembro(x), brilhante: x.brilhante === true || x.shiny === true, visualInicial: x.visualInicial }));
     const artes = { Maregor: HV.chefes.Maregor.arte };
     fecharModal('modal-exp');
     tela.abrir({ titulo: `Herói × Vilão · ${m.titulo}`, arena: m.arena, aliados: eq, inimigos: m.inimigos, artes, save: save(), onFim: (venceu) => {
@@ -2967,7 +2977,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       }
     }
     const aliadosAtuais = () => R.membrosFormacao(save().idle).map(({ m: x, vaga }) => ({
-      uid: x.uid, especie: x.especie, nivel: x.nivel || 1, vaga, arte: x.arte || arteDoIndividuo(x), bonus: bonusCombateMembro(x), brilhante: x.brilhante === true || x.shiny === true,
+      uid: x.uid, especie: x.especie, nivel: x.nivel || 1, vaga, arte: x.arte || arteDoIndividuo(x), bonus: bonusCombateMembro(x), brilhante: x.brilhante === true || x.shiny === true, visualInicial: x.visualInicial,
     }));
     if (painel === 'missoes' && aba === 2 && (d.misNormalFase || d.misNormalIr)) {
       if (d.misNormalFase) {

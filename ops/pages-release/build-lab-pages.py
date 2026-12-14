@@ -54,9 +54,9 @@ LAB_OVERLAYS = {
     ),
     # Nebulimperatriz: teto de falhas do idle expira e tenta de novo. Mesma camada R2 da cópia candidata.
     'confusion/web/teste-quarteirao/regiao1-poses.js': (
-        '0c7d509c206b76faa6faedddd33c72530c3acbe553685529c89639eb79c14030',
+        '4c14c17c52caca0b14dc58e9c1f933669ea6f1ef28c236c9c5fd95cb5252688c',
         'overlays/lab-routine/confusion/web/teste-quarteirao/regiao1-poses.js',
-        'db60cab4288d01fb593006443aaeda07cf674982fdb59f1ae0226aa27e3aabca',
+        'c5b2c3699b36a9f05c8677b6a4e3e32e7efc0c160dc389e18e42be571e5f3c2c',
     ),
     # Nebulimperatriz: máscaras da H1, H2 e Suprema no quadro da arena. Mesma camada R2 da cópia candidata.
     'confusion/web/teste-quarteirao/regiao1-vfx.js': (

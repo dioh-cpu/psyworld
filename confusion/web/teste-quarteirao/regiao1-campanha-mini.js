@@ -1192,7 +1192,7 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
       ...prepararEquipeDaMini(m),
       vaga,
       arte: arteDoIndividuo(m),
-      brilhante: m.brilhante === true || m.shiny === true,
+      brilhante: m.brilhante === true || m.shiny === true, visualInicial: m.visualInicial,
     }));
     const arenaUrl = fase.arena || `assets/confusion/interface/estrategia/reinos/${pad2(fase.capitulo)}/arena-chefe.webp`;
     // Os panoramas da Mini colocam as duas fileiras no chão da pintura, no
