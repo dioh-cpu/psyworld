@@ -272,6 +272,12 @@ export function temFundoTransparente(video) {
   } catch { return false; }
 }
 
+// Carregamento travado (sem error e sem canplay: rede/decodificador) também
+// é falha do loop: sem prazo, o src ficava igual, o retry do pintar() não
+// recarregava e a arte parada durava o resto da batalha. Mesmo prazo da
+// bolha do Véu da Rainha e do carregarVideo no VFX.
+export const PRAZO_LOOP_ANIMACAO_MS = 2500;
+
 export function criarLoopAnimacao({ fig, base, especie, lado = 'a', forma = null, visual = 0, brasinhaNormal = false }) {
   let vid = null, acaoAtual = null, ativo = false, tentouFallback = false, alfaDecodificado = null;
   // Falha de rede num clipe (idle/idle-escudo da Nebulimperatriz) não pode
@@ -280,6 +286,19 @@ export function criarLoopAnimacao({ fig, base, especie, lado = 'a', forma = null
   // do Véu da Rainha) para não insistir num arquivo realmente quebrado.
   const falhasPorUrl = new Map();
   const MAX_FALHAS_LOOP = 3;
+  let prazoCarregamento = null;
+  const limparPrazoCarregamento = () => { clearTimeout(prazoCarregamento); prazoCarregamento = null; };
+  function armarPrazoCarregamento(url) {
+    limparPrazoCarregamento();
+    prazoCarregamento = setTimeout(() => {
+      prazoCarregamento = null;
+      if (!vid || ativo || vid.getAttribute('src') !== url) return;
+      falhasPorUrl.set(url, (falhasPorUrl.get(url) || 0) + 1);
+      vid.removeAttribute('src');
+      acaoAtual = null;
+      sincronizarVisibilidade(false);
+    }, PRAZO_LOOP_ANIMACAO_MS);
+  }
   const direcaoPadrao = lado === 'i' ? 'esquerda' : 'direita';
 
   function aplicarTransform(espelhar, escala = 1) {
@@ -330,6 +349,7 @@ export function criarLoopAnimacao({ fig, base, especie, lado = 'a', forma = null
       vid.style.cssText = 'position:absolute;left:50%;bottom:0;height:100%;width:auto;max-width:100%;object-fit:contain;object-position:center bottom;pointer-events:none;transform:translateX(-50%);display:none;visibility:hidden;z-index:2';
       const aoPronto = () => {
         if (!vid) return;
+        limparPrazoCarregamento();
         if (vid.dataset.exigirAlfa === '1') {
           alfaDecodificado ??= temFundoTransparente(vid);
           if (alfaDecodificado !== true) {
@@ -345,6 +365,7 @@ export function criarLoopAnimacao({ fig, base, especie, lado = 'a', forma = null
       vid.addEventListener('canplay', aoPronto);
       vid.addEventListener('playing', aoPronto);
       vid.addEventListener('error', () => {
+        limparPrazoCarregamento();
         if (vid && !tentouFallback && vid.dataset.fallbackSimetrico) {
           tentouFallback = true;
           const fb = vid.dataset.fallbackSimetrico;
@@ -352,6 +373,7 @@ export function criarLoopAnimacao({ fig, base, especie, lado = 'a', forma = null
           aplicarTransform(true);
           vid.setAttribute('src', fb);
           vid.load();
+          armarPrazoCarregamento(fb);
           return;
         }
         const url = vid.getAttribute('src');
@@ -391,6 +413,7 @@ export function criarLoopAnimacao({ fig, base, especie, lado = 'a', forma = null
     if ((falhasPorUrl.get(res.url) || 0) >= MAX_FALHAS_LOOP) {
       // Arte parada, sem insistir no arquivo quebrado; limpa src/ação para a
       // volta à outra ação (ex.: idle-escudo) recarregar em vez de ficar oculta.
+      limparPrazoCarregamento();
       vid.removeAttribute('src');
       acaoAtual = null;
       sincronizarVisibilidade(false);
@@ -402,12 +425,14 @@ export function criarLoopAnimacao({ fig, base, especie, lado = 'a', forma = null
       if (fallbackEstatico || res.pilotoVale) sincronizarVisibilidade(false);
       vid.setAttribute('src', res.url);
       vid.load();
+      armarPrazoCarregamento(res.url);
     }
     return true;
   }
 
   function destruir() {
     if (!vid) return;
+    limparPrazoCarregamento();
     sincronizarVisibilidade(false);
     try { vid.pause(); vid.removeAttribute('src'); vid.load(); } catch {}
     vid.remove();
