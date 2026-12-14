@@ -681,3 +681,34 @@ test('cinema da Nebulimperatriz: estimativa cobre fase e derrota do chefe depois
       `${hab.id} visual ${visualAtor} velocidade 2`);
   }
 });
+
+test('H2/Suprema sem idle pronto/visível: estimativa é a da reserva, sem esperar o cinema', () => {
+  // O cinema da H2/Suprema toca no quadro do idle: idle oculto (falhou e
+  // está no teto de tentativas) ou ainda carregando faz
+  // tocarSupremaCinematica devolver false e a apresentação cair no
+  // genApoio (~1,2 s + 90 ms/alvo), como no movimento reduzido. A tela
+  // passa semIdleAtor e a estimativa não pode cobrar os 7–10 s do cinema
+  // a cada conjuração enquanto o idle não volta.
+  const alvos = [{ id: 'a' }, { id: 'b' }, { id: 'c' }, { id: 'd' }];
+  for (const [hab, visualAtor] of [
+    [{ id: ID_VEU_DA_RAINHA, tipo: 'cura' }, 0],
+    [{ id: ID_VEU_DA_RAINHA, tipo: 'cura' }, null],
+    [{ id: ID_VEU_ESTELAR, tipo: 'cura', arteSuprema: ARTE_VEU_ESTELAR }, 0],
+    [{ id: ID_VEU_ESTELAR, tipo: 'cura' }, null],
+  ]) {
+    const ev = { especieAtor: 'Nebulimperatriz', visualAtor, hab, alvos, tipo: 'cura' };
+    assert.ok(duracaoEstimada(ev, false, 1, new Set(), false, false) > 7000,
+      `${hab.id} visual ${visualAtor}: cinema com idle`);
+    assert.equal(duracaoEstimada(ev, false, 1, new Set(), false, true), 1250 + alvos.length * 90,
+      `${hab.id} visual ${visualAtor}: reserva sem idle`);
+    assert.equal(duracaoEstimada(ev, false, 2, new Set(), false, true), (1250 + alvos.length * 90) / 2);
+  }
+  // H1/H3 não dependem do idle (efeito no campo): semIdleAtor não encurta.
+  for (const [habId, visualAtor] of [['polen_errante', 0], ['enxame_venenoso', null]]) {
+    const cfg = arteHabilidadeNebulimperatriz('Nebulimperatriz', habId, visualAtor);
+    const ev = { especieAtor: 'Nebulimperatriz', visualAtor,
+      hab: { id: habId, tipo: 'dano' }, alvos, tipo: 'habilidade' };
+    assert.equal(duracaoEstimada(ev, false, 1, new Set(), false, true), cfg.duracaoMs + 240,
+      `${habId} visual ${visualAtor}: inteira sem idle`);
+  }
+});
