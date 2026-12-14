@@ -8,8 +8,15 @@ export const temBolhaVeuDaRainha = (u, valorVisivel = u?.efeitos?.escudo?.valor)
 // não pode matar a bolha pelo resto do escudo: o estado é limpo e pintar tenta
 // de novo, até um teto por escudo para não insistir num decodificador sem alfa.
 export const MAX_TENTATIVAS_BOLHA_VEU_DA_RAINHA = 3;
-export const podeCriarBolhaVeuDaRainha = (n) =>
-  !n?.bolhaH2 && (n?.bolhaH2Tentativas || 0) < MAX_TENTATIVAS_BOLHA_VEU_DA_RAINHA;
+// O teto expira: três timeouts transitórios no começo (rede lenta, troca de
+// aba) não podem deixar a bolha invisível pelo resto do escudo, que dura até
+// ser quebrado. Expirado o prazo da última falha, pintar tenta de novo com o
+// contador zerado; falhar de novo renova. Mesmo prazo do idle e dos clipes.
+export const PRAZO_TENTATIVAS_BOLHA_VEU_DA_RAINHA_MS = 60000;
+export const podeCriarBolhaVeuDaRainha = (n, agora = Date.now()) =>
+  !n?.bolhaH2 && ((n?.bolhaH2Tentativas || 0) < MAX_TENTATIVAS_BOLHA_VEU_DA_RAINHA ||
+    (n?.bolhaH2UltimaFalhaEm != null &&
+      agora - n.bolhaH2UltimaFalhaEm >= PRAZO_TENTATIVAS_BOLHA_VEU_DA_RAINHA_MS));
 // Carregamento travado (sem error, sem loadeddata, play() pendente) também
 // é falha: sem prazo, n.bolhaH2 ficava ocupado e a bolha invisível pelo
 // resto do escudo. Mesmo prazo de carregarVideo no VFX.
