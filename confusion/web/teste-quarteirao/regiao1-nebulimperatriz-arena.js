@@ -62,6 +62,14 @@ export function visualNebulimperatriz(u) {
 }
 export const dadosVisualNebulimperatriz = (v) => VISUAIS_NEBULIMPERATRIZ[visualNebulimperatriz({ visualNebulimperatriz: v })];
 
+// O pintar() sincroniza o idle quando o escudo da Suprema liga/desliga
+// (só visual original tem idle-escudo) OU quando o loop caiu — e o loop
+// caído vale também para a shiny: sem isso, uma falha transitória no idle
+// shiny deixava a arte parada pelo resto da batalha, sem retry.
+export const deveSincronizarIdleNebulimperatriz = ({ especie, original, escudoAtivo, escudoAnterior, loopAtivo } = {}) =>
+  especie === 'Nebulimperatriz' &&
+  ((original && escudoAtivo !== Boolean(escudoAnterior)) || !loopAtivo);
+
 export const IDLE_SHINY_NEBULIMPERATRIZ = `${VIS}/shiny/idle-arena.webm`;
 
 // Habilidades H1–H3 da Imperatriz: cinemática com fundo transparente (VP9 alfa,
