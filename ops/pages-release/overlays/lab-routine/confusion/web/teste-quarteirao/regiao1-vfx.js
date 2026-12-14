@@ -1604,7 +1604,7 @@ async function clipeNoCorpo(ctx, el, arq, { ms = 2000, chao = true, escala = 1.2
   const { left, top, larg, alt, opacidade } = medirClipeNoCorpo(ctx, corpo(ctx, el), caixaDoClipe(src), v.videoHeight / v.videoWidth || 9 / 16, chao, escala);
   v.style.cssText = `position:absolute;left:${left}px;top:${top}px;width:${larg}px;height:${alt}px;mix-blend-mode:plus-lighter;filter:${filtroClipe};z-index:87;pointer-events:none;opacity:0${mascaraClipe(ctx, left, top, larg, alt, false)}`;
   ligarAudio(ctx, v); ctx.campo.append(v); v.animate([{ opacity: 0 }, { opacity: opacidade }], { duration: 160, fill: 'forwards' });
-  await v.play().catch(() => {}); await ESP(ms * ctx.k); dissolverClipe(ctx, v);
+  await iniciarClipeVfxComPrazo(v); await ESP(ms * ctx.k); dissolverClipe(ctx, v);
 }
 export async function entradaChefe(ctx) {
   injetar(); const chefes = [...ctx.campo.querySelectorAll('.un[data-chefe]')]; if (!chefes.length) return 0;
@@ -1628,7 +1628,7 @@ async function enxameInicio(ctx, M, A, ev) {
   v.dataset.enxame = ev.enxame.id; v.loop = true;
   v.style.cssText = `position:absolute;left:${left}px;top:${top}px;width:${larg}px;height:${alt}px;mix-blend-mode:screen;filter:${filtroClipe};z-index:86;pointer-events:none;opacity:0${mascaraClipe(ctx, left, top, larg, alt, false)}`;
   ctx.campo.append(v); v.animate([{ opacity: 0 }, { opacity: 0.95 }], { duration: 380 * ctx.k, fill: 'forwards' });
-  await v.play().catch(() => {});
+  await iniciarClipeVfxComPrazo(v); // play() pendente não trava a batalha
   if (A) await preparo(ctx, M, A, '#facc15', { ms: 220 });
   await ESP(380 * ctx.k);
   for (const a of alvosDe(ctx, ev)) aplicar(ctx, M, a.el, a.r, { cor: '#facc15' });
@@ -2075,7 +2075,7 @@ async function cinemaMeteoros(ctx) {
   const c = METEOROS_CINEMA, v = await carregarVideo(c.clip, c.inicio); if (!v) return null;
   v.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:89;pointer-events:none;opacity:0';
   ligarAudio(ctx, v); ctx.arena.append(v); v.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160 * ctx.k, fill: 'forwards' });
-  await v.play().catch(() => {}); await ESP(c.impactoMs * ctx.k);
+  await iniciarClipeVfxComPrazo(v); await ESP(c.impactoMs * ctx.k);
   return { fim: async () => { await ESP(Math.max(0, c.duracaoMs - c.impactoMs - 900) * ctx.k); await v.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 420 * ctx.k, fill: 'forwards' }).finished.catch(() => {}); v.pause(); v.remove(); }, comSom: !v.muted };
 }
 // Duração aproximada (para o ritmo do automático). Precisa cobrir a coreografia inteira.
