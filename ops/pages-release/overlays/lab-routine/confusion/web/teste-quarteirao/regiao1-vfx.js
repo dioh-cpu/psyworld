@@ -1722,7 +1722,10 @@ async function tocarSupremaCinematica(ctx, M, ev, cfg, A) {
   try {
     // Com prazo, como H1/H3: play() pendente (troca de aba/decodificador)
     // travava a batalha para sempre; sem tocar, a coreografia reserva assume.
-    if (await iniciarClipeVfxComPrazo(v) !== 'tocando') return false;
+    // Bloqueia o clipe pelo prazo dos falhos (como o alfa não decodificado):
+    // sem isso cada conjuração cai na reserva e a estimativa do automático
+    // cobra o cinema inteiro (7–10 s) esperando por nada.
+    if (await iniciarClipeVfxComPrazo(v) !== 'tocando') { clipesFalhos.add(cfg.clip); return false; }
     if (noIdle) {
       visibilidadeIdle = idle.style.visibility;
       idle.style.visibility = 'hidden';
@@ -1737,7 +1740,7 @@ async function tocarSupremaCinematica(ctx, M, ev, cfg, A) {
         limite = setTimeout(() => fim(v.currentTime >= (v.duration || cfg.duracaoMs / 1000) - 0.25), cfg.duracaoMs * ctx.k + 500);
       });
     } finally { clearTimeout(limite); }
-  } catch { return false; }
+  } catch { clipesFalhos.add(cfg.clip); return false; }
   finally {
     if (noIdle && visibilidadeIdle !== undefined) {
       idle.style.visibility = visibilidadeIdle;
@@ -1745,7 +1748,7 @@ async function tocarSupremaCinematica(ctx, M, ev, cfg, A) {
     }
     v.pause(); v.remove();
   }
-  if (!tocou) return false;
+  if (!tocou) { clipesFalhos.add(cfg.clip); return false; }
   const cura = ev.hab.tipo !== 'dano';
   const bolhaIndividual = ev.especieAtor === 'Nebulimperatriz' && ev.hab.id === ID_VEU_DA_RAINHA &&
     !globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;

@@ -152,3 +152,23 @@ test('clipe que falhou uma vez volta a ser tentado depois do prazo, não só no 
   bloqueio.delete('h1-arena.webm');
   assert.equal(bloqueio.has('h1-arena.webm'), false);
 });
+
+test('cinema H2/Suprema que não toca bloqueia o clipe, sem cobrar o cinema na estimativa', async () => {
+    const { readFileSync } = await import('node:fs');
+    // Play recusado/pendente, erro no meio ou prazo estourado devolvia false
+    // sem bloquear o clipe: a apresentação caía na reserva (~1,2 s), mas a
+    // estimativa do automático cobrava o cinema inteiro (7–10 s) a cada
+    // conjuração, como já acontecia com o alfa não decodificado. Bloqueado
+    // por 60 s, a estimativa segue a reserva e depois tenta de novo.
+    for (const caminho of ['./regiao1-vfx.js',
+      '../../../ops/pages-release/overlays/lab-routine/confusion/web/teste-quarteirao/regiao1-vfx.js']) {
+      const fonte = readFileSync(new URL(caminho, import.meta.url), 'utf8');
+      const inicio = fonte.indexOf('async function tocarSupremaCinematica');
+      const fim = fonte.indexOf('// Clipe que substitui o idle', inicio);
+      assert.ok(inicio >= 0 && fim > inicio, caminho);
+      const trecho = fonte.slice(inicio, fim);
+      assert.match(trecho, /iniciarClipeVfxComPrazo\(v\) !== 'tocando'\) \{ clipesFalhos\.add\(cfg\.clip\); return false; \}/, caminho);
+      assert.match(trecho, /catch \{ clipesFalhos\.add\(cfg\.clip\); return false; \}/, caminho);
+      assert.match(trecho, /if \(!tocou\) \{ clipesFalhos\.add\(cfg\.clip\); return false; \}/, caminho);
+    }
+});
