@@ -1804,6 +1804,29 @@ function furacaoPolen(M, de, ate, raio, cores, vida) {
   } });
 }
 
+// Caixa do vídeo de efeito da Nebulimperatriz (H1/H3), em escala do idle.
+// Âncoras medidas nos clipes: o efeito nasce em ~30% da largura do quadro e
+// o impacto (explosão/furacão) centra em ~82%, ambos a ~50% da altura. Uma
+// caixa estática em escala do idle não alcança origem e alvo ao mesmo tempo
+// (a trajetória do clipe cobre só ~52% do quadro), então a caixa viaja:
+// começa com a âncora de origem sobre ela e termina com a âncora de impacto
+// exatamente sobre o alvo. Proporção 16:9 sempre, sem esticar e sem zoom
+// fullscreen da arena.
+export function caixaEfeitoVideo({ origem, alvo, idleH, campoW = 0, campoH = 0, espelhado = false, escala = 1 }) {
+  const fxOrigem = espelhado ? 0.70 : 0.30, fxImpacto = espelhado ? 0.18 : 0.82, fy = 0.50;
+  const tetoW = campoW > 0 ? campoW * 0.78 : Infinity;
+  const tetoH = campoH > 0 ? campoH * 0.92 : Infinity;
+  const largura = base => Math.max(120, Math.min(base * escala, tetoW, tetoH * 16 / 9));
+  const caixa = (larg, ancora, fx) => {
+    const height = larg * 9 / 16;
+    return { left: ancora.x - fx * larg, top: ancora.y - fy * height, width: larg, height };
+  };
+  return {
+    inicio: caixa(largura(idleH * 3.4), origem, fxOrigem),
+    fim: caixa(largura(idleH * 3.8), alvo, fxImpacto),
+  };
+}
+
 async function tocarNebulimperatriz(ctx, M, ev, cfg, A) {
   const alvos = alvosDe(ctx, ev);
   if (!alvos.length) return;
@@ -1823,13 +1846,26 @@ async function tocarNebulimperatriz(ctx, M, ev, cfg, A) {
       // (origem nos aliados, explosão nos inimigos); Canvas só como reserva.
       efeitoVideo = Boolean(cfg.efeitoVideo && !reduzido && tocando);
       if (efeitoVideo) {
-        const a0 = corpo(ctx, A), alvo0 = corpo(ctx, alvos[0].el);
-        const espelho = alvo0.x < a0.x ? 'transform:scaleX(-1);' : '';
-        const extra = Math.max(0, ((cfg.escalaEfeito || 1) - 1) / 2 * 100);
-        // Fade nas bordas do quadro: o efeito nunca termina numa linha reta (limite do Canvas visível).
+        // Caixa em escala do idle (nunca o campo inteiro): nasce ancorada nela
+        // e viaja até o ponto de impacto cair exatamente no alvo/grupo.
+        const a0 = corpo(ctx, A);
+        const cs = alvos.map(x => corpo(ctx, x.el));
+        const alvo0 = cfg.impactosMs && alvos.length > 1 && ev.hab.id === 'enxame_venenoso'
+          ? { x: cs.reduce((s, c) => s + c.x, 0) / cs.length, y: cs.reduce((s, c) => s + c.y, 0) / cs.length }
+          : cs[0];
+        const espelhado = alvo0.x < a0.x;
+        const origem = { x: a0.boca(espelhado ? -1 : 1).x, y: a0.y };
+        const caixa = caixaEfeitoVideo({ origem, alvo: alvo0, idleH: a0.h,
+          campoW: ctx.campo.clientWidth || 0, campoH: ctx.campo.clientHeight || 0,
+          espelhado, escala: cfg.escalaEfeito || 1 });
         const fade = 'linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent),linear-gradient(180deg,transparent,#000 10%,#000 90%,transparent)';
-        audio.style.cssText = `position:absolute;inset:-${extra}%;width:${100 + extra * 2}%;height:${100 + extra * 2}%;object-fit:contain;z-index:87;pointer-events:none;-webkit-mask-image:${fade};-webkit-mask-composite:source-in;mask-image:${fade};mask-composite:intersect;${espelho}`;
+        const px = b => `left:${b.left}px;top:${b.top}px;width:${b.width}px;height:${b.height}px;`;
+        audio.style.cssText = `position:absolute;${px(caixa.inicio)}object-fit:contain;z-index:87;pointer-events:none;-webkit-mask-image:${fade};-webkit-mask-composite:source-in;mask-image:${fade};mask-composite:intersect;${espelhado ? 'transform:scaleX(-1);' : ''}`;
         ctx.campo.append(audio);
+        const chegada = Math.min(0.85, Math.max(0.15, (cfg.impactosMs?.[0] ?? cfg.impactoMs ?? cfg.duracaoMs / 2) / cfg.duracaoMs));
+        const kf = b => ({ left: `${b.left}px`, top: `${b.top}px`, width: `${b.width}px`, height: `${b.height}px` });
+        audio.animate([kf(caixa.inicio), { ...kf(caixa.fim), offset: chegada }, kf(caixa.fim)],
+          { duration: cfg.duracaoMs * ctx.k, easing: 'ease-in-out', fill: 'forwards' });
       }
     }
     // Marcas absolutas: atrasos de um quadro não se acumulam e áudio bloqueado
