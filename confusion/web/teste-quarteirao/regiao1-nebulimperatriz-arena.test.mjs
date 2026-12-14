@@ -209,16 +209,22 @@ test('Enxame preserva verde e lilás no original e as quatro cores pastel da Shi
   assert.deepEqual(coresNebulimperatriz('enxame_venenoso', null), ['#ffbcca', '#a1efdb', '#d7bfff', '#ffe5ad']);
 });
 
-test('Normal e Shiny: H1–H3 mantêm o idle; Suprema volta a ser cinemática em vídeo', async () => {
+test('Normal e Shiny: H1/H3 mantêm o idle; H2 e Suprema tocam o vídeo dela', async () => {
   const { arteHabilidadeNebulimperatriz } = await import('./regiao1-nebulimperatriz-arena.js');
   for (const visual of [0, null]) {
     const cfg = id => arteHabilidadeNebulimperatriz('Nebulimperatriz', id, visual);
-    for (const id of ['polen_errante', ID_VEU_DA_RAINHA, 'enxame_venenoso']) {
+    for (const id of ['polen_errante', 'enxame_venenoso']) {
       const c = cfg(id);
       assert.equal(c.efeitoNoCampo, true);
       assert.equal(c.noLugar, undefined);
       assert.ok(c.impactoMs < c.duracaoMs);
     }
+    const h2 = cfg(ID_VEU_DA_RAINHA);
+    assert.equal(h2.efeitoNoCampo, undefined, 'H2 toca o vídeo dela, sem efeito Canvas por cima');
+    assert.equal(h2.cinema, true);
+    assert.equal(h2.transparente, true);
+    assert.ok(h2.clip.endsWith(visual === null ? 'shiny/h2-arena.webm' : 'original/h2-arena.webm'));
+    assert.ok(h2.impactoMs < h2.duracaoMs);
     const suprema = cfg(ID_VEU_ESTELAR) || ARTE_VEU_ESTELAR;
     assert.equal(suprema.efeitoNoCampo, undefined, 'Suprema toca o vídeo, sem efeito Canvas por cima');
     assert.equal(suprema.cinema, true);

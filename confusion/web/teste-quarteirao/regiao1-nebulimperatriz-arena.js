@@ -5,8 +5,9 @@ export const BOLHA_VEU_DA_RAINHA = `${BASE}/habilidades/veu-da-rainha-bolha.webm
 export const temBolhaVeuDaRainha = (u, valorVisivel = u?.efeitos?.escudo?.valor) =>
   u?.hp > 0 && Number(valorVisivel) > 0 && u.efeitos?.escudo?.habilidade === ID_VEU_DA_RAINHA;
 export const ID_VEU_ESTELAR = 'mini_suprema_nebulimperatriz';
-// Suprema é cinemática em vídeo (personagem visível no clipe); só H1–H3 são
-// efeito no campo com o idle visível e o clipe fornecendo o áudio.
+// Suprema e H2 são vídeo dela mesma (personagem visível no clipe, sem sair do
+// lugar e sem efeito Canvas por cima); só H1 e H3 são efeito no campo com o
+// idle visível.
 export const ARTE_VEU_ESTELAR = Object.freeze({
   clip: `${BASE}/veu-estelar-arena.webm`, cinema: true, transparente: true, ult: true,
   duracaoMs: 7380, impactoMs: 7350,
@@ -85,7 +86,7 @@ export function arteHabilidadeNebulimperatriz(especie, habId, visual = 0) {
     if (!v) return null;
     const h = HABILIDADES_NEBULIMPERATRIZ[habId];
     return { clip: `${HAB}/shiny/${v[0]}-arena.webm`, cinema: true, transparente: true,
-      ...(habId === ID_VEU_ESTELAR ? {} : { efeitoNoCampo: true }),
+      ...(habId === ID_VEU_ESTELAR || habId === ID_VEU_DA_RAINHA ? {} : { efeitoNoCampo: true }),
       efeitoVideo: Boolean(h?.efeitoVideo), escalaEfeito: h?.escalaEfeito,
       ult: habId === ID_VEU_ESTELAR, duracaoMs: h?.duracaoMsShiny ?? v[1],
       impactoMs: h?.impactoMs ?? v[1] - 200,
@@ -95,7 +96,8 @@ export function arteHabilidadeNebulimperatriz(especie, habId, visual = 0) {
   if (!h) return null;
   const v = visualNebulimperatriz({ visualNebulimperatriz: visual });
   const pasta = v && VISUAIS_COM_HABILIDADES.has(v) ? `visual-${v}` : 'original';
-  return { clip: `${HAB}/${pasta}/${h.arquivo}`, cinema: true, transparente: true, efeitoNoCampo: true,
+  return { clip: `${HAB}/${pasta}/${h.arquivo}`, cinema: true, transparente: true,
+    ...(habId === ID_VEU_DA_RAINHA ? {} : { efeitoNoCampo: true }),
     efeitoVideo: Boolean(h.efeitoVideo), escalaEfeito: h.escalaEfeito,
     duracaoMs: h.duracaoMs, impactoMs: h.impactoMs ?? h.duracaoMs - 200, impactosMs: h.impactosMs };
 }
