@@ -274,6 +274,12 @@ export function temFundoTransparente(video) {
 
 export function criarLoopAnimacao({ fig, base, especie, lado = 'a', forma = null, visual = 0, brasinhaNormal = false }) {
   let vid = null, acaoAtual = null, ativo = false, tentouFallback = false, alfaDecodificado = null;
+  // Falha de rede num clipe (idle/idle-escudo da Nebulimperatriz) não pode
+  // matar o loop pelo resto da batalha: o erro limpa o src e a próxima
+  // chamada da mesma ação recarrega, até um teto por arquivo (como a bolha
+  // do Véu da Rainha) para não insistir num arquivo realmente quebrado.
+  const falhasPorUrl = new Map();
+  const MAX_FALHAS_LOOP = 3;
   const direcaoPadrao = lado === 'i' ? 'esquerda' : 'direita';
 
   function aplicarTransform(espelhar, escala = 1) {
@@ -332,6 +338,7 @@ export function criarLoopAnimacao({ fig, base, especie, lado = 'a', forma = null
             return;
           }
         }
+        falhasPorUrl.delete(vid.getAttribute('src'));
         sincronizarVisibilidade(true);
         vid.play().catch(() => {});
       };
@@ -346,6 +353,14 @@ export function criarLoopAnimacao({ fig, base, especie, lado = 'a', forma = null
           vid.setAttribute('src', fb);
           vid.load();
           return;
+        }
+        const url = vid.getAttribute('src');
+        if (url) {
+          falhasPorUrl.set(url, (falhasPorUrl.get(url) || 0) + 1);
+          // Sem limpar, definirAcao da mesma ação via o src igual e nunca
+          // recarregava: a arte parada ficava até o escudo cair e voltar.
+          vid.removeAttribute('src');
+          acaoAtual = null;
         }
         sincronizarVisibilidade(false);
       });
@@ -373,6 +388,10 @@ export function criarLoopAnimacao({ fig, base, especie, lado = 'a', forma = null
     else delete vid.dataset.exigirAlfa;
     if (res.fallbackSimetrico) vid.dataset.fallbackSimetrico = res.fallbackSimetrico;
     else delete vid.dataset.fallbackSimetrico;
+    if ((falhasPorUrl.get(res.url) || 0) >= MAX_FALHAS_LOOP) {
+      sincronizarVisibilidade(false); // arte parada, sem insistir no arquivo quebrado
+      return false;
+    }
     if (vid.getAttribute('src') !== res.url) {
       alfaDecodificado = null;
       // Não descubra um quadro vazio ou sem alfa durante a troca dos clipes.

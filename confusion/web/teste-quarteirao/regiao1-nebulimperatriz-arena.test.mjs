@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { atorAtual, criarBatalha, criarUnidade, executar } from './regiao1-estrategia-regras.js';
 import { coresNebulimperatriz, ID_VEU_DA_RAINHA, BOLHA_VEU_DA_RAINHA, temBolhaVeuDaRainha, podeCriarBolhaVeuDaRainha, MAX_TENTATIVAS_BOLHA_VEU_DA_RAINHA, ID_VEU_ESTELAR, ARTE_VEU_ESTELAR, temEscudoVisualNebulimperatriz, VISUAIS_NEBULIMPERATRIZ, visualNebulimperatriz } from './regiao1-nebulimperatriz-arena.js';
-import { resolverAnimacaoArena } from './regiao1-poses.js';
+import { resolverAnimacaoArena, criarLoopAnimacao } from './regiao1-poses.js';
 import { duracaoEstimada } from './regiao1-vfx.js';
 
 const make = (id, especie, lado, tier) =>
@@ -405,4 +405,55 @@ test('corteFeixeNoAlvo limita o feixe à borda do alvo; paradasFuracao ordena a 
   assert.deepEqual(caixaNoIdle({ x: 10, y: 20, w: 118, h: 67, espelhado: true }),
     { left: 10, top: 20, width: 118, height: 67, espelhado: true });
   assert.equal(caixaNoIdle(null), null);
+});
+
+test('idle/idle-escudo que falha ao carregar tenta de novo na mesma ação, com teto', () => {
+  class El {
+    constructor() {
+      this.dataset = {}; this.attrs = {}; this.listeners = {}; this.loads = 0;
+      this.style = { setProperty() {}, removeProperty() {} };
+      this.classList = { add() {}, remove() {} };
+    }
+    addEventListener(t, f) { (this.listeners[t] ??= []).push(f); }
+    emit(t) { (this.listeners[t] || []).forEach((f) => f()); }
+    setAttribute(k, v) { this.attrs[k] = v; }
+    getAttribute(k) { return this.attrs[k] ?? null; }
+    removeAttribute(k) { delete this.attrs[k]; }
+    toggleAttribute() {}
+    load() { this.loads++; }
+    pause() {}
+    play() { return Promise.resolve(); }
+    append(c) { this.child = c; }
+    querySelectorAll() { return []; }
+    remove() {}
+  }
+  const anterior = globalThis.document;
+  globalThis.document = { createElement: () => new El() };
+  try {
+    const fig = new El();
+    const anim = criarLoopAnimacao({ fig, base: new El(), especie: 'Nebulimperatriz', lado: 'a', forma: 5, visual: 0 });
+    anim.definirAcao('idle-escudo', undefined, { fallbackEstatico: true });
+    const vid = fig.child;
+    assert.match(vid.getAttribute('src'), /idle-escudo-arena\.webm$/);
+    assert.equal(vid.loads, 1);
+    // Falha de rede: a próxima chamada da mesma ação (pintar) recarrega.
+    vid.emit('error');
+    assert.equal(anim.ativo(), false);
+    anim.definirAcao('idle-escudo', undefined, { fallbackEstatico: true });
+    assert.equal(vid.loads, 2, 'retry da mesma ação recarrega o clipe');
+    // Teto de 3 falhas por arquivo: depois disso fica a arte parada.
+    vid.emit('error');
+    anim.definirAcao('idle-escudo', undefined, { fallbackEstatico: true });
+    assert.equal(vid.loads, 3);
+    vid.emit('error');
+    assert.equal(anim.definirAcao('idle-escudo', undefined, { fallbackEstatico: true }), false);
+    assert.equal(vid.loads, 3, 'sem insistir no arquivo quebrado');
+    // Outro arquivo (idle sem escudo) continua tentando normalmente.
+    anim.definirAcao('idle');
+    assert.match(vid.getAttribute('src'), /idle-arena\.webm$/);
+    assert.equal(vid.loads, 4);
+  } finally {
+    if (anterior === undefined) delete globalThis.document;
+    else globalThis.document = anterior;
+  }
 });
