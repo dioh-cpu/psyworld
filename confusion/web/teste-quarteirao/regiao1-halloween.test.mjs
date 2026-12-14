@@ -4,7 +4,7 @@ import * as P from './regiao1-progressao.js';
 import * as M from './regiao1-estrategia-regras.js';
 import { BANNER_HW, LINHAGENS_HW, EDICAO } from './regiao1-halloween-dados.js';
 import { xpDoNivel } from '../core.js';
-import { proximoAndarAutomatico, medirLiquidacaoPasseHalloween } from './regiao1-halloween.js';
+import { proximoAndarAutomatico, medirLiquidacaoPasseHalloween, renderResultadoInvocacaoHW } from './regiao1-halloween.js';
 const novo = () => ({ quests: {}, recompensas: { gold: 0, diamantes: 5000 }, idle: { campanhaMini: { capitulosConcluidos: { 8: true } }, equipe: [{ especie: 'Noctarn', nivel: 5, xp: 0 }], jogador: { xp: 0 } } });
 test('Torre de Halloween: vitória com avanço automático inicia o próximo andar imediatamente; derrota, pausa e andar 100 encerram a sequência', () => {
   assert.equal(proximoAndarAutomatico(true, true, 1), 2);
@@ -420,4 +420,16 @@ test('N379: a diária do Halloween progride apenas pelos Oníricos entregues', (
   assert.equal(H.invocarHW(s, 1, () => .99, EDICAO, () => .99).resultados.length, 1);
   assert.equal(H.invocarHW(s, 10, () => .99, EDICAO, () => .99).resultados.length, 10);
   assert.deepEqual(prog(), [1,12,1]);
+});
+
+test('Resultado do Halloween: shiny recebe o filtro brilhante na arte (cor não some no card)', () => {
+  const html = renderResultadoInvocacaoHW([
+    { pos: 1, especie: 'Abyssar', tier: 5, estrelas: 1, shiny: true },
+    { pos: 2, especie: 'Abyssar', tier: 5, estrelas: 1 },
+  ]);
+  const imgs = [...html.matchAll(/<img class="sp"[^>]*>/g)].map((m) => m[0]);
+  assert.equal(imgs.length, 2);
+  assert.match(imgs[0], /data-brilhante=/); // shiny: arte normal + filtro, como na revelação
+  assert.doesNotMatch(imgs[1], /data-brilhante=/); // normal sem filtro
+  assert.match(html, /· Shiny/);
 });
