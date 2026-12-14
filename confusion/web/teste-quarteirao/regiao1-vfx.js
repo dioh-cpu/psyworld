@@ -2095,7 +2095,7 @@ async function cinemaMeteoros(ctx) {
   return { fim: async () => { await ESP(Math.max(0, c.duracaoMs - c.impactoMs - 900) * ctx.k); await v.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 420 * ctx.k, fill: 'forwards' }).finished.catch(() => {}); v.pause(); v.remove(); }, comSom: !v.muted };
 }
 // Duração aproximada (para o ritmo do automático). Precisa cobrir a coreografia inteira.
-export const duracaoEstimada = (ev, rapido = false, velocidade = pref.velocidade, bloqueados = clipesFalhos, reduzido = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches) => {
+export const duracaoEstimada = (ev, rapido = false, velocidade = pref.velocidade, bloqueados = clipesFalhos, reduzido = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches, semIdleAtor = false) => {
   if (!ev) return 0; const k = 1 / velocidade, hab = ev.hab, cfg = hab && (arteHabilidadeNebulimperatriz(ev.especieAtor, hab.id, ev.visualAtor) || hab.arteSuprema || FX_HABILIDADES[hab.id]), n = ev.alvos?.length || 0;
   const formaFinal = hab && clipeFormaAbyssar(ev.especieAtor, ev.arteAtor, hab.id);
   const antesMs = (ev.antes?.length ? 560 : 0) + (ev.antes || []).filter(x => x.tipo === 'furia').length * 620;
@@ -2109,7 +2109,11 @@ export const duracaoEstimada = (ev, rapido = false, velocidade = pref.velocidade
   // Movimento reduzido: o pintar() destrói o idle dela e o cinema da
   // H2/Suprema (que toca no quadro do idle) devolve false sem idle, caindo
   // na mesma reserva do clipe bloqueado — a estimativa segue a reserva.
-  const semIdle = reduzido && ev.especieAtor === 'Nebulimperatriz' &&
+  // Idem quando o idle existe mas não está pronto/visível (falhou e está
+  // oculto, ou ainda carregando): tocarSupremaCinematica devolve false do
+  // mesmo jeito, e sem semIdleAtor a estimativa cobrava os 7–10 s do
+  // cinema a cada conjuração enquanto o idle não voltava.
+  const semIdle = (reduzido || semIdleAtor) && ev.especieAtor === 'Nebulimperatriz' &&
     (hab?.id === ID_VEU_DA_RAINHA || hab?.id === 'mini_suprema_nebulimperatriz');
   const bloqueado = (c) => Boolean(c?.clip && (bloqueados.has(c.clip) || (semIdle && c === cfg)));
   // Depois do golpe, tocarEvento ainda roda furiaChefe por fase e

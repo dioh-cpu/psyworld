@@ -17,7 +17,7 @@ import { ARTE_DA_ESPECIE, ARTE_PENDENTE_ONIRICO, LINHAS } from '../species.js';
 import { CAIXAS_IDLE } from './regiao1-animacoes-caixas.js';
 import { pref, proximaVelocidade } from './regiao1-sfx.js';
 import { arteDaFormaNoCatalogo, resolverEncontroCatalogo, SUBSTITUTO_R1 } from './regiao1-encontros-regras.js';
-import { BOLHA_VEU_DA_RAINHA, MAX_TENTATIVAS_BOLHA_VEU_DA_RAINHA, podeCriarBolhaVeuDaRainha, PRAZO_BOLHA_VEU_DA_RAINHA_MS, temBolhaVeuDaRainha, temEscudoVisualNebulimperatriz, temVisualOriginalNebulimperatriz, visualNebulimperatriz, deveSincronizarIdleNebulimperatriz } from './regiao1-nebulimperatriz-arena.js';
+import { BOLHA_VEU_DA_RAINHA, ID_VEU_DA_RAINHA, MAX_TENTATIVAS_BOLHA_VEU_DA_RAINHA, podeCriarBolhaVeuDaRainha, PRAZO_BOLHA_VEU_DA_RAINHA_MS, temBolhaVeuDaRainha, temEscudoVisualNebulimperatriz, temVisualOriginalNebulimperatriz, visualNebulimperatriz, deveSincronizarIdleNebulimperatriz } from './regiao1-nebulimperatriz-arena.js';
 import { criarLoopAnimacao, resolverAnimacaoArena, temFundoTransparente } from './regiao1-poses.js';
 import { idleCap1R2, criarIdleCap1R2, combinarIdleCap1 } from './regiao1-idles-cap1-r2.js';
 import { ehBrilhante, marcarBrilhante, attrsBrilhante, previaBrilhanteAtiva } from './regiao1-brilhante.js';
@@ -1113,7 +1113,17 @@ export function criarArena(host, { artes = {}, miniCap1 = false } = {}) {
     desenharBase(op, atual, b.campanhaMini && Boolean(animacao || iniciarFx));
     const rapido = Boolean(op.auto);
     if (ev && !ev.arteAtor) ev.arteAtor = nos.get(ev.ator)?.el.querySelector('.un-fig img')?.getAttribute('src') || ''; // forma do atacante (clipes por forma)
-    const duracao = ev ? duracaoEstimada(ev, rapido) : 0;
+    // H2/Suprema da Nebulimperatriz tocam no quadro do idle: sem idle
+    // pronto/visível o cinema devolve false e cai na reserva, então a
+    // estimativa do automático segue a reserva (mesma guarda do VFX).
+    const idleAtor = ev?.especieAtor === 'Nebulimperatriz'
+      && (ev.hab?.id === ID_VEU_DA_RAINHA || ev.hab?.id === 'mini_suprema_nebulimperatriz')
+      ? nos.get(ev.ator)?.el.querySelector('.un-fig > video.anim-loop') : null;
+    const semIdleAtor = Boolean(ev?.especieAtor === 'Nebulimperatriz'
+      && (ev.hab?.id === ID_VEU_DA_RAINHA || ev.hab?.id === 'mini_suprema_nebulimperatriz')
+      && (!idleAtor || idleAtor.readyState < 2
+        || getComputedStyle(idleAtor).display === 'none'));
+    const duracao = ev ? duracaoEstimada(ev, rapido, undefined, undefined, undefined, semIdleAtor) : 0;
     if (iniciarFx) tocar(ev, rapido, duracao);
     return duracao;
   }
