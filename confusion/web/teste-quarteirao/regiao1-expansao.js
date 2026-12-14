@@ -59,7 +59,7 @@ import { avancarTutorialInterativo, etapaTutorialInterativo, renderTutorialInter
 import { aplicarFundoTelaSobDemanda } from './regiao1-perf-mobile.js?v=auditoria-20261206';
 import { aplicarCamadasTela } from './regiao1-skins-v2.js';
 import { arteSementilF1 } from './regiao1-sementil-arte.js';
-import { arteVisualInicial, definirVisualInicial, ehInicialF1, visualInicialDe } from './regiao1-iniciais-visuais.js';
+import { arteVisualInicial, definirVisualInicial, ehInicialF1, shinyInicialComArtePropria, visualInicialDe } from './regiao1-iniciais-visuais.js';
 import { enquadrarMediaRefugio } from './regiao1-refugio-enquadramento.js';
 import { PARTES_RELIQUIA, armaUnicaDaLinhagem, armasUnicasDe, perfilCombateEquipamento } from './regiao1-reliquias-regras.js';
 
@@ -989,6 +989,8 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
   const sementilF1 = (m) => slugArt(m?.especie) === 'sementil' && formaEfetiva(m.especie, m.formaFase) === 1;
   const perfilSementilF1 = (animar = false) => IMG(arteSementilF1({ animar }));
   const marcaIdleSementilF1 = (m) => sementilF1(m) ? ' data-idle-sementil' : '';
+  // Inicial shiny F1 já mostra a arte shiny colorida: sem filtro brilhante por cima (senão a cor dobra).
+  const palcoBrilhanteEquipe = (m) => shinyInicialComArtePropria(m) ? '' : attrsPalcoBrilhante(m);
   function arteRepouso(m) {
     if (arteVisualInicial(m)) return IMG(arteVisualInicial(m));
     if (sementilF1(m)) return perfilSementilF1();
@@ -1463,7 +1465,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       const tier = tierDe(m), est = estrelasDaUnidade(m);
       return `<div class="mini eq-col${sel ? ' em-foco' : ''}" style="--eq-card-tier:${corMolduraDoTier(tier)}">
         <button class="eq-col-focus" data-eq-foco="${esc(m.uid)}" aria-label="Selecionar ${esc(m.especie)}" aria-pressed="${sel ? 'true' : 'false'}">
-        <div class="eq-retrato" data-eq-centro${attrsPalcoBrilhante(m)}><img src="${esc(arteVisualInicial(m) || sementilF1(m) || formaCatalogoEquipe(m) ? arteCatalogoEquipe(m) : (retratoEquipe(m.especie) ? IMG(retratoEquipe(m.especie)) : arteCatalogoEquipe(m)))}" alt="" loading="lazy"${marcaIdleSementilF1(m)}></div>
+        <div class="eq-retrato" data-eq-centro${palcoBrilhanteEquipe(m)}><img src="${esc(arteVisualInicial(m) || sementilF1(m) || formaCatalogoEquipe(m) ? arteCatalogoEquipe(m) : (retratoEquipe(m.especie) ? IMG(retratoEquipe(m.especie)) : arteCatalogoEquipe(m)))}" alt="" loading="lazy"${marcaIdleSementilF1(m)}></div>
         <span class="eq-roster-info"><b style="color:${apresentacaoElemento(m.elemento || ELEMENTO_DA_ESPECIE[m.especie]).cor}">${esc(m.especie)}</b><small>${marcaElementos(m.elemento || ELEMENTO_DA_ESPECIE[m.especie] || 'neutro', ESPECIES[m.especie]?.elementoSecundario)}</small><small><span data-cw-nivel-uid="${esc(m.uid)}">Nv.${m.nivel || 1}</span> · <span style="color:${COR_TIER[tier] || '#cbd5e1'}">T${tier}</span> · ${badgeEstrelas(est, true)}</small></span>
         </button><button class="btn-sec eq-col-ficha" data-ficha-abrir="${m.uid}" aria-label="Abrir ficha de ${esc(m.especie)}">Ficha</button>
       </div>`;
@@ -1521,7 +1523,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       <section class="eq-sheet-panel eq-sheet-stage" aria-label="Retrato de corpo inteiro e equipamentos do Onírico">
         <p class="eq-palco-label" aria-hidden="true">Onírico selecionado</p>
         <div class="eq-gear-col">${pecas.slice(0,2).join('')}</div>
-        <div class="eq-sheet-art" data-eq-enquadrar="1"${emFoco ? attrsPalcoBrilhante(emFoco) : ''}>${emFoco ? `<img src="${esc(ladoFoco.src)}" alt="${esc(emFoco.especie)}" loading="eager" data-eq-lado${marcaIdleSementilF1(emFoco)}${ladoFoco.espelhar ? ' data-ref-espelhar="1"' : ''}${retratoReserva ? ` data-eq-reserva="${esc(retratoReserva)}"` : ''}
+        <div class="eq-sheet-art" data-eq-enquadrar="1"${emFoco ? palcoBrilhanteEquipe(emFoco) : ''}>${emFoco ? `<img src="${esc(ladoFoco.src)}" alt="${esc(emFoco.especie)}" loading="eager" data-eq-lado${marcaIdleSementilF1(emFoco)}${ladoFoco.espelhar ? ' data-ref-espelhar="1"' : ''}${retratoReserva ? ` data-eq-reserva="${esc(retratoReserva)}"` : ''}
           onerror="const reserva=this.dataset.eqReserva;if(reserva){delete this.dataset.eqReserva;this.removeAttribute('data-ref-espelhar');this.removeAttribute('data-idle-sementil');this.src=reserva;}else{this.hidden=true;this.nextElementSibling.hidden=false;}"><span role="status" hidden>Retrato indisponível</span>` : '<span>Selecione um Onírico</span>'}</div>
         <div class="eq-gear-col">${pecas.slice(2).join('')}</div>
         ${emFoco ? '<p class="eq-palco-legenda">Relíquias · Selecione um espaço para equipar</p>' : ''}

@@ -65,6 +65,13 @@ export function visualInicialDe(u) {
 
 export const ehShinyInicial = (u) => Boolean(u?.shiny === true || u?.brilhante === true);
 
+// Shiny com arte própria já tem a cor certa na arte parada: superfícies que
+// mostram essa arte não aplicam o filtro de cor do brilhante por cima.
+export function shinyInicialComArtePropria(u) {
+  return ehInicialF1(u) && ehShinyInicial(u)
+    && Boolean(VISUAIS_INICIAIS[u.especie].shiny?.arte);
+}
+
 // Shiny com idle próprio não recebe o filtro de cor do brilhante.
 export function shinyInicialComAssetProprio(u) {
   return ehInicialF1(u) && ehShinyInicial(u)
