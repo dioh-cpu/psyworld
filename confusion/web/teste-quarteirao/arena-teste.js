@@ -40,8 +40,8 @@ document.addEventListener('keydown', (ev) => {
 const norm = (s) => s.toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu, '').trim();
 const elemento = (e) => NOME_ELEMENTO[e.elemento] || 'Normal';
 const atual = () => select.value === '' ? null : catalogo[Number(select.value)];
-const permiteBrilhante = (e) => ['Nebulimperatriz', 'Brasinha', 'Sementil'].includes(e?.nomeCanonico || e?.nome);
-const permiteVisualInicial = (e) => ['Brasinha', 'Sementil'].includes(e?.nomeCanonico || e?.nome) && e.forma === 1;
+const permiteBrilhante = (e) => ['Nebulimperatriz', 'Brasinha', 'Sementil', 'Gotalume'].includes(e?.nomeCanonico || e?.nome);
+const permiteVisualInicial = (e) => ['Brasinha', 'Sementil', 'Gotalume'].includes(e?.nomeCanonico || e?.nome) && e.forma === 1;
 const marcar = () => {
   const e = atual();
   iniciar.disabled = !e;
