@@ -1,15 +1,15 @@
 {
   "schema": 1,
-  "source_sha": "8f038a45145eb2bdb182f4f2c8c5acac8b899443",
-  "live_lab_head_at_draft": "8f038a45145eb2bdb182f4f2c8c5acac8b899443",
+  "source_sha": "a2e287c62db51e4c0330461359f7b264cb815ffe",
+  "live_lab_head_at_draft": "a2e287c62db51e4c0330461359f7b264cb815ffe",
   "deploy_enabled": false,
   "modes": {
     "candidate": {
-      "file_count": 2698,
-      "raw_bytes": 912478147,
-      "manifest_sha256": "c0164177f6c74cfa229d99f3b4e36ad8cdc1f2867aab6d331505e90bb26074a5",
+      "file_count": 2704,
+      "raw_bytes": 914054261,
+      "manifest_sha256": "000959ddf47047d681a2d077153467415be48e83ff6d3476f8d4f987ec38d819",
       "overlay_count": 7,
-      "transport_sha256": "c97cbddd6ac52841986c97951aa5318ab41eba2b788ec7f90bda7696e40d4707",
+      "transport_sha256": "00afd39b0cfc4d5027fbc284ab3f11d6579600c4a9cab98eee83fb4b3975248b",
       "files": 2693,
       "bytes": 910206424,
       "overlay_files": 7
