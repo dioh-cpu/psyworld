@@ -65,3 +65,16 @@ test('VFX só mede e escreve enquadramento se ele mudar', () => {
   assert.equal(cache.atualizar(), true);
   assert.deepEqual(escritas, ['caixa-a', 'caixa-b']);
 });
+
+test('cinemática da H2/Suprema da Nebulimperatriz inicia com prazo, sem play cru', async () => {
+    const { readFileSync } = await import('node:fs');
+    const fonte = readFileSync(new URL('./regiao1-vfx.js', import.meta.url), 'utf8');
+    const inicio = fonte.indexOf('async function tocarSupremaCinematica');
+    const fim = fonte.indexOf('// Clipe que substitui o idle', inicio);
+    assert.ok(inicio >= 0 && fim > inicio);
+    const trecho = fonte.slice(inicio, fim);
+    // play() pendente (troca de aba/decodificador) travava a batalha para
+    // sempre: H1/H3 já usam o prazo; H2/Suprema caem na coreografia reserva.
+    assert.match(trecho, /iniciarClipeVfxComPrazo\(v\)/);
+    assert.doesNotMatch(trecho, /await v\.play\(\)/);
+});
