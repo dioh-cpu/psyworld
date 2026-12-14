@@ -169,3 +169,17 @@ test('Nebulimperatriz: pré-carrega H1/H2/H3, Suprema, bolha e idle-escudo (norm
     `${base}/habilidades/veu-da-rainha-bolha.webm`,
   ]);
 });
+
+test('reforço/onda nova pré-carrega os clipes de quem entra (Nebulimperatriz não conjura a frio)', async () => {
+  // precarregarVideosBatalha só rodava no montar(): inimigo de onda/endless
+  // (ondasRestantes/gerar) ou reforço que entra no meio da luta conjurava a
+  // frio — timeout de 2,5 s no carregarVideo marca o clipe como falho por
+  // 60 s (ex.: H1/H2 da Nebulimperatriz caindo na reserva sem necessidade).
+  const { readFileSync } = await import('node:fs');
+  const fonte = readFileSync(new URL('./regiao1-batalha-tela.js', import.meta.url), 'utf8');
+  const bloco = fonte.slice(fonte.indexOf('const reforcos = reforcosPendentes();'));
+  const entradas = bloco.indexOf('const entradas = reforcos.map');
+  const precarga = bloco.indexOf('precarregarVideosBatalha({ aliados: [], inimigos: reforcos');
+  assert.ok(entradas >= 0 && precarga > entradas,
+    'entrada de reforço/onda precisa disparar a pré-carga dos clipes de quem entra');
+});
