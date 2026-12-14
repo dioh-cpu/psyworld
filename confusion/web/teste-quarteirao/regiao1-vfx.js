@@ -2102,7 +2102,7 @@ export const duracaoEstimada = (ev, rapido = false, velocidade = pref.velocidade
   // H1/H3 (efeitoNoCampo) rodam a coreografia inteira mesmo sem o vídeo
   // (impactos nos tempos do cfg, Canvas no lugar), então a estimativa
   // delas não encurta — senão o próximo turno atropela os hits.
-// Movimento reduzido: o pintar() destrói o idle dela e o cinema da
+  // Movimento reduzido: o pintar() destrói o idle dela e o cinema da
   // H2/Suprema (que toca no quadro do idle) devolve false sem idle, caindo
   // na mesma reserva do clipe bloqueado — a estimativa segue a reserva.
   const semIdle = reduzido && ev.especieAtor === 'Nebulimperatriz' &&
