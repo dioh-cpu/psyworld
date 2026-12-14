@@ -1867,9 +1867,13 @@ export function corteFeixeNoAlvo(caixa, alvo, espelhado = false) {
 // Paradas do furacão da H3: um ponto por inimigo, na ordem da passagem
 // (do mais perto dela pro mais longe), com o instante de cada hit do furacão.
 export function paradasFuracao(inimigos, impactosMs, duracaoMs, espelhado = false) {
-  const ordenados = [...inimigos].sort((p, q) => espelhado ? q.x - p.x : p.x - q.x);
+  // O multi-hit em área repete cada inimigo por acerto em evento.alvos, então
+  // a lista de corpos chega duplicada: uma parada por inimigo, não por acerto.
+  const unicos = inimigos.filter((p, i) => inimigos.findIndex(q => q.x === p.x && q.y === p.y) === i);
+  const ordenados = unicos.sort((p, q) => espelhado ? q.x - p.x : p.x - q.x);
   return ordenados.map((alvo, i) => ({
-    alvo, offset: Math.min(0.92, Math.max(0.05, (impactosMs?.[Math.min(i, 2)] ?? duracaoMs * 0.5) / duracaoMs)),
+    alvo, offset: Math.min(0.92, Math.max(0.05,
+      (impactosMs?.[Math.min(i, impactosMs.length - 1)] ?? duracaoMs * 0.5) / duracaoMs)),
   }));
 }
 // Caixa fixa da H2/Suprema: exatamente o quadro do idle (mesmo tamanho e
@@ -1928,7 +1932,9 @@ async function tocarNebulimperatriz(ctx, M, ev, cfg, A) {
             kf(caixaEfeitoVideo({ origem, alvo: paradas.at(-1).alvo, idleH: a0.h,
               campoW: ctx.campo.clientWidth || 0, campoH: ctx.campo.clientHeight || 0,
               espelhado, escala: cfg.escalaEfeito || 1 }).fim)];
-          audio.animate(quadros, { duration: cfg.duracaoMs * ctx.k, easing: 'ease-in-out', fill: 'forwards' });
+          // Linear: o easing do efeito inteiro deslocaria as paradas dos
+          // instantes de dano; assim cada parada cai no hit dela.
+          audio.animate(quadros, { duration: cfg.duracaoMs * ctx.k, easing: 'linear', fill: 'forwards' });
         } else {
           // H1: feixe limitado ao alvo selecionado (clip-path até a borda dele).
           const corte = cfg.corteFeixe ? corteFeixeNoAlvo(caixa.fim, cs[0], espelhado) : '';
