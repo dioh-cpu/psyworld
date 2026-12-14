@@ -10,6 +10,12 @@ export const temBolhaVeuDaRainha = (u, valorVisivel = u?.efeitos?.escudo?.valor)
 export const MAX_TENTATIVAS_BOLHA_VEU_DA_RAINHA = 3;
 export const podeCriarBolhaVeuDaRainha = (n) =>
   !n?.bolhaH2 && (n?.bolhaH2Tentativas || 0) < MAX_TENTATIVAS_BOLHA_VEU_DA_RAINHA;
+// H1/H3 são WebM com alfa sobre o campo: decodificador que descarta o alfa
+// mostraria um retângulo preto viajando pela arena. Sem alfa confirmado, o
+// efeito cai na coreografia Canvas (o som do clipe continua), como já fazem
+// H2/Suprema, o idle e a bolha do Véu da Rainha.
+export const podeMostrarEfeitoVideoNebulimperatriz = ({ efeitoVideo, reduzido, tocando, fundoTransparente } = {}) =>
+  Boolean(efeitoVideo && !reduzido && tocando && fundoTransparente);
 export const ID_VEU_ESTELAR = 'mini_suprema_nebulimperatriz';
 // Suprema e H2 são vídeo dela mesma (personagem visível no clipe, sem sair do
 // lugar e sem efeito Canvas por cima); só H1 e H3 são efeito no campo com o
