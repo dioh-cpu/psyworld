@@ -6,6 +6,7 @@ import { apresentacaoElemento, marcaElementos } from './regiao1-icone-elemento.j
 import { bonusDoMembro } from './regiao1-halloween-regras.js';
 import { classeDaEspecie, formaEfetiva, infoClasse } from './regiao1-progressao.js';
 import { objetivoComposicaoMini } from './regiao1-mini-objetivo-time.js';
+import { arteVisualInicial, idleVisualInicial } from './regiao1-iniciais-visuais.js';
 
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
@@ -49,12 +50,23 @@ export function avisoComposicaoPreviaMini(fase, slots, equipe) {
 
 function artePrevia(m, estatico = false) {
   const forma = formaEfetiva(m.especie, m.formaFase);
-  const arte = [m.arteForma, m.arte, arteDoIndividuo(m), arteDaFormaAliado(m.especie, forma), ARTE_DA_ESPECIE[m.especie]]
+  // Inicial F1 com visual novo: a arte/idle da variante (normal, grátis ou
+  // shiny) vence a arte antiga persistida, como nas outras superfícies.
+  const arteNova = forma === 1 ? arteVisualInicial(m) : null;
+  const arte = arteNova || [m.arteForma, m.arte, arteDoIndividuo(m), arteDaFormaAliado(m.especie, forma), ARTE_DA_ESPECIE[m.especie]]
     .find(x => typeof x === 'string' && x.startsWith('assets/')) || null;
   if (!arte) return '';
-  if (estatico) return `<img src="../../../${esc(arte)}" alt="" decoding="async" onerror="this.remove()">`;
+  const marcaSementil = m.especie === 'Sementil' && forma === 1 ? ' data-cm-idle-sementil' : '';
+  if (estatico) return `<img src="../../../${esc(arte)}" alt="" decoding="async"${marcaSementil} onerror="this.remove()">`;
+  // Idle novo é vídeo WebM: a prévia toca o idle real da variante em vez da
+  // arte parada. Com movimento reduzido, fica a arte parada da variante.
+  const idle = forma === 1 ? idleVisualInicial(m) : null;
+  const reduzirMovimento = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  if (idle && !reduzirMovimento) {
+    return `<video src="../../../${esc(idle)}" poster="../../../${esc(arte)}" autoplay muted loop playsinline preload="auto"${marcaSementil} onerror="this.remove()"></video>`;
+  }
   const lado = spriteVisualArena({ ...m, arte, lado:'a', formaVisual: forma });
-  return `<img src="${esc(lado.src)}" alt=""${lado.escalaX < 0 ? ' data-cm-espelha' : ''}${lado.idleSementil ? ' data-cm-idle-sementil' : ''} onerror="this.remove()">`;
+  return `<img src="${esc(lado.src)}" alt=""${lado.escalaX < 0 ? ' data-cm-espelha' : ''}${marcaSementil || (lado.idleSementil ? ' data-cm-idle-sementil' : '')} onerror="this.remove()">`;
 }
 
 export function prepararEquipeDaMini(m) {
@@ -125,11 +137,11 @@ export const CSS_EQUIPE_PREVIA_MINI = `
 .cm-equipe-pre li:not([data-cm-vaga-ocupada]){border-style:dashed;background:#201a28}
 .cm-equipe-pre li[data-cm-vaga-alterada]{border-color:#a9dfdc;background:#203740}
 .cm-eq-retrato{display:grid;place-items:center;aspect-ratio:1;background:radial-gradient(ellipse,#4a3a44,#242232);border-radius:5px;overflow:hidden;color:#d3bcb2;font-size:16px}
-.cm-eq-retrato img{display:block;width:100%;height:100%;max-height:63px;object-fit:contain}
+.cm-eq-retrato img,.cm-eq-retrato video{display:block;width:100%;height:100%;max-height:63px;object-fit:contain}
 .cm-eq-retrato img[data-cm-espelha]{transform:scaleX(-1)}
 /* A cauda e a respiração do idle quase desaparecem no retrato de 24 px. */
 .cm-equipe-pre li:has([data-cm-idle-sementil]){grid-template-columns:clamp(46px,4.9vw,63px) minmax(0,1fr)}
-.cm-eq-retrato:has(img) span{display:none}
+.cm-eq-retrato:has(img) span,.cm-eq-retrato:has(video) span{display:none}
 .cm-eq-texto>b,.cm-eq-texto>small{display:block;overflow-wrap:anywhere}
 .cm-eq-texto>b{font-size:clamp(11px,1.4vw,16px);line-height:1.17}
 .cm-eq-texto>small,.cm-eq-retorno{color:#e7d6c8;font-size:11px;line-height:1.18}
