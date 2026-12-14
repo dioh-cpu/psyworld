@@ -7,6 +7,7 @@ import {
   LIMITE_VIDEOS_DESKTOP,
   coletarClipesBatalha,
   criarPoolVideos,
+  mesclarFilaPrecarregamento,
 } from './regiao1-perf-mobile.js';
 
 function fakeVideoFactory() {
@@ -182,4 +183,17 @@ test('reforço/onda nova pré-carrega os clipes de quem entra (Nebulimperatriz n
   const precarga = bloco.indexOf('precarregarVideosBatalha({ aliados: [], inimigos: reforcos');
   assert.ok(entradas >= 0 && precarga > entradas,
     'entrada de reforço/onda precisa disparar a pré-carga dos clipes de quem entra');
+});
+test('pré-carga do reforço não cancela a fila pendente: quem entra vai na frente e o resto fica', () => {
+  // precarregarVideosBatalha cancelava o agendamento anterior: no celular
+  // (lotes de 2 em idle) a fila do montar()/do reforço anterior ainda
+  // pendente era descartada e os clipes de quem já estava em campo
+  // conjuravam a frio (timeout de 2,5 s = clipe falho por 60 s).
+  assert.deepEqual(
+    mesclarFilaPrecarregamento(['neb-h1.webm', 'neb-h2.webm'], ['aliado-h1.mp4', 'neb-h1.webm', 'inimigo-h1.mp4'], 8),
+    ['neb-h1.webm', 'neb-h2.webm', 'aliado-h1.mp4', 'inimigo-h1.mp4']);
+  // Teto do pool continua valendo: o reforço ocupa a frente e o excedente cai.
+  assert.deepEqual(
+    mesclarFilaPrecarregamento(['a', 'b'], ['c', 'd', 'e'], 3),
+    ['a', 'b', 'c']);
 });
