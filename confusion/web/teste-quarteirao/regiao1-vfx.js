@@ -1701,7 +1701,7 @@ async function tocarSupremaCinematica(ctx, M, ev, cfg, A) {
     v.dataset.clipeHabilidade = ev.hab.id;
     // O brilho chega às quatro bordas. A máscara afeta só o alfa, mantendo
     // o quadro, o espelho e a proporção do idle inclusive nos clipes shiny.
-    const fade = 'radial-gradient(ellipse closest-side,#000 65%,rgba(0,0,0,.92) 75%,rgba(0,0,0,.32) 89%,transparent 99%)';
+    const fade = 'radial-gradient(ellipse closest-side,#000 78%,rgba(0,0,0,.9) 87%,rgba(0,0,0,.3) 95%,transparent 99%)';
     v.style.cssText = `position:absolute;left:${q.x}px;top:${q.y}px;width:${q.w}px;height:${q.h}px;object-fit:contain;pointer-events:none;z-index:2;visibility:hidden;-webkit-mask-image:${fade};mask-image:${fade};${q.espelhado ? 'transform:scaleX(-1);' : ''}`;
   } else {
     v.dataset.supremaCinematica = ev.hab.id;
@@ -1967,10 +1967,14 @@ async function tocarNebulimperatriz(ctx, M, ev, cfg, A) {
           campoW: ctx.campo.clientWidth || 0, campoH: ctx.campo.clientHeight || 0,
           espelhado, escala: cfg.escalaEfeito || 1 });
         const fade = cfg.corteFeixe
-          ? 'linear-gradient(90deg,transparent,#000 8%,#000 82%,rgba(0,0,0,.88) 88%,rgba(0,0,0,.12) 97%,transparent),linear-gradient(180deg,transparent,#000 10%,#000 90%,transparent)'
+          ? 'linear-gradient(90deg,transparent,#000 5%,#000 88%,rgba(0,0,0,.9) 94%,rgba(0,0,0,.25) 98%,transparent),linear-gradient(180deg,transparent,#000 6%,#000 94%,transparent)'
           : 'linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent),linear-gradient(180deg,transparent,#000 10%,#000 90%,transparent)';
         const px = b => `left:${b.left}px;top:${b.top}px;width:${b.width}px;height:${b.height}px;`;
-        audio.style.cssText = `position:absolute;${px(caixa.inicio)}object-fit:contain;z-index:87;pointer-events:none;-webkit-mask-image:${fade};-webkit-mask-composite:source-in;mask-image:${fade};mask-composite:intersect;${espelhado ? 'transform:scaleX(-1);' : ''}`;
+        // H1 com a mesma composição aditiva das outras habilidades: sem
+        // plus-lighter o brilho roxo sobre a arena clara vira fantasma.
+        // A máscara segue escondendo só as bordas do canvas. H3 intocada.
+        const composicaoFeixe = cfg.corteFeixe ? 'mix-blend-mode:plus-lighter;filter:contrast(1.15) saturate(1.3);' : '';
+        audio.style.cssText = `position:absolute;${px(caixa.inicio)}object-fit:contain;z-index:87;pointer-events:none;${composicaoFeixe}-webkit-mask-image:${fade};-webkit-mask-composite:source-in;mask-image:${fade};mask-composite:intersect;${espelhado ? 'transform:scaleX(-1);' : ''}`;
         if (cfg.corteFeixe) audio.style.maskRepeat = 'no-repeat';
         ctx.campo.append(audio);
         const chegada = Math.min(0.85, Math.max(0.15, (cfg.impactosMs?.[0] ?? cfg.impactoMs ?? cfg.duracaoMs / 2) / cfg.duracaoMs));
