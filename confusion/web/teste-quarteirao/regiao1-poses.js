@@ -389,7 +389,11 @@ export function criarLoopAnimacao({ fig, base, especie, lado = 'a', forma = null
     if (res.fallbackSimetrico) vid.dataset.fallbackSimetrico = res.fallbackSimetrico;
     else delete vid.dataset.fallbackSimetrico;
     if ((falhasPorUrl.get(res.url) || 0) >= MAX_FALHAS_LOOP) {
-      sincronizarVisibilidade(false); // arte parada, sem insistir no arquivo quebrado
+      // Arte parada, sem insistir no arquivo quebrado; limpa src/ação para a
+      // volta à outra ação (ex.: idle-escudo) recarregar em vez de ficar oculta.
+      vid.removeAttribute('src');
+      acaoAtual = null;
+      sincronizarVisibilidade(false);
       return false;
     }
     if (vid.getAttribute('src') !== res.url) {
