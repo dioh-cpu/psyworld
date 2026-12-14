@@ -17,7 +17,7 @@ import { ARTE_DA_ESPECIE, ARTE_PENDENTE_ONIRICO, LINHAS } from '../species.js';
 import { CAIXAS_IDLE } from './regiao1-animacoes-caixas.js';
 import { pref, proximaVelocidade } from './regiao1-sfx.js';
 import { arteDaFormaNoCatalogo, resolverEncontroCatalogo, SUBSTITUTO_R1 } from './regiao1-encontros-regras.js';
-import { BOLHA_VEU_DA_RAINHA, temBolhaVeuDaRainha, temEscudoVisualNebulimperatriz, temVisualOriginalNebulimperatriz, visualNebulimperatriz } from './regiao1-nebulimperatriz-arena.js';
+import { BOLHA_VEU_DA_RAINHA, podeCriarBolhaVeuDaRainha, temBolhaVeuDaRainha, temEscudoVisualNebulimperatriz, temVisualOriginalNebulimperatriz, visualNebulimperatriz } from './regiao1-nebulimperatriz-arena.js';
 import { criarLoopAnimacao, resolverAnimacaoArena, temFundoTransparente } from './regiao1-poses.js';
 import { idleCap1R2, criarIdleCap1R2, combinarIdleCap1 } from './regiao1-idles-cap1-r2.js';
 import { ehBrilhante, marcarBrilhante, attrsBrilhante, previaBrilhanteAtiva } from './regiao1-brilhante.js';
@@ -965,7 +965,7 @@ export function criarArena(host, { artes = {}, miniCap1 = false } = {}) {
     }
     const bolha = temBolhaVeuDaRainha(u, escudo) &&
       !globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    if (bolha && !n.bolhaH2) {
+    if (bolha && podeCriarBolhaVeuDaRainha(n)) {
       const v = document.createElement('video');
       v.dataset.bolhaVeuDaRainha = '';
       v.src = `../../../${BOLHA_VEU_DA_RAINHA}`;
@@ -974,15 +974,24 @@ export function criarArena(host, { artes = {}, miniCap1 = false } = {}) {
       v.style.cssText = 'position:absolute;inset:-9%;width:118%;height:118%;object-fit:contain;pointer-events:none;z-index:2;visibility:hidden';
       n.bolhaH2 = v;
       n.el.querySelector('.un-fig').append(v);
+      // Limpa o estado junto com o vídeo: sem isso n.bolhaH2 apontava para o
+      // vídeo removido e a bolha nunca voltava enquanto o escudo durasse.
+      const falhar = () => {
+        if (n.bolhaH2 !== v) return;
+        n.bolhaH2 = null;
+        n.bolhaH2Tentativas = (n.bolhaH2Tentativas || 0) + 1;
+        limparBolhasH2(n.el);
+      };
       v.addEventListener('loadeddata', () => {
         if (temFundoTransparente(v)) v.style.visibility = '';
-        else limparBolhasH2(n.el);
+        else falhar();
       }, { once: true });
-      v.addEventListener('error', () => limparBolhasH2(n.el), { once: true });
-      v.play().catch(() => { if (v.isConnected) limparBolhasH2(n.el); });
-    } else if (!bolha && n.bolhaH2) {
+      v.addEventListener('error', falhar, { once: true });
+      v.play().catch(() => { if (v.isConnected) falhar(); });
+    } else if (!bolha && (n.bolhaH2 || n.bolhaH2Tentativas)) {
       limparBolhasH2(n.el);
       n.bolhaH2 = null;
+      n.bolhaH2Tentativas = 0;
     }
     const morto = u.hp <= 0 && !pend.has(u.id);
     if (n.el.classList.contains('morto') !== morto) {
