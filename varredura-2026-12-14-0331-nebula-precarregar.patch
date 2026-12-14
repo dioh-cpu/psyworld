@@ -1,0 +1,133 @@
+diff --git a/confusion/web/teste-quarteirao/regiao1-perf-mobile.js b/confusion/web/teste-quarteirao/regiao1-perf-mobile.js
+index 2a0abbb..da4ad2d 100644
+--- a/confusion/web/teste-quarteirao/regiao1-perf-mobile.js
++++ b/confusion/web/teste-quarteirao/regiao1-perf-mobile.js
+@@ -5,6 +5,7 @@
+ // Não altera regiao1-vfx.js (consome apenas seus mapas exportados em modo somente leitura).
+ import { resolverAnimacaoOnirico } from './regiao1-poses.js?v=vistas-validas-20261206';
+ import { FX_HABILIDADES, CLIPES_POR_ESPECIE, clipeFormaAbyssar, clipeElemental } from './regiao1-vfx.js';
++import { arteHabilidadeNebulimperatriz, temVisualOriginalNebulimperatriz, visualNebulimperatriz, BOLHA_VEU_DA_RAINHA } from './regiao1-nebulimperatriz-arena.js';
+ 
+ export const LIMITE_VIDEOS_MOBILE = 8;
+ export const LIMITE_VIDEOS_DESKTOP = 10;
+@@ -38,12 +39,23 @@ export function coletarClipesBatalha(b) {
+     const porUnidade = grupo.map(u => {
+       const esp = u.especie || '';
+       const kit = Array.isArray(u.kit) ? u.kit : [];
+-      return [...new Set(kit.filter(Boolean).map(hab => {
+-        const cfg = hab.arteSuprema || (hab.id ? FX_HABILIDADES[hab.id] : null);
++      // Mesma resolução do VFX (tocarEvento): os clipes H1–H3 da
++      // Nebulimperatriz (e a Suprema Brilhante) vêm de
++      // arteHabilidadeNebulimperatriz, não de FX_HABILIDADES/arteSuprema —
++      // sem isso eles carregavam a frio na hora de conjurar e um timeout de
++      // 2,5 s marcava o clipe como falho pelo resto da sessão.
++      const visual = esp === 'Nebulimperatriz'
++        ? (temVisualOriginalNebulimperatriz(u) ? visualNebulimperatriz(u) : null) : 0;
++      const urlsKit = kit.filter(Boolean).map(hab => {
++        const cfg = (hab.id && arteHabilidadeNebulimperatriz(esp, hab.id, visual))
++          || hab.arteSuprema || (hab.id ? FX_HABILIDADES[hab.id] : null);
+         const varForma = hab.id && (CLIPES_POR_ESPECIE[esp]?.[hab.id] || clipeFormaAbyssar(esp, u.arte, hab.id));
+         const cfgClip = varForma ? { ...(cfg || {}), ...varForma } : cfg || clipeElemental(hab);
+         return normalizarUrlClipe(cfgClip?.clip || hab.clip || null);
+-      }).filter(Boolean))];
++      }).filter(Boolean);
++      // A bolha do Véu da Rainha também nasce a frio no pintar() da H2.
++      if (esp === 'Nebulimperatriz') urlsKit.push(normalizarUrlClipe(BOLHA_VEU_DA_RAINHA));
++      return [...new Set(urlsKit)];
+     });
+     const max = Math.max(0, ...porUnidade.map(fila => fila.length));
+     for (let i = 0; i < max; i++) {
+diff --git a/confusion/web/teste-quarteirao/regiao1-perf-mobile.test.mjs b/confusion/web/teste-quarteirao/regiao1-perf-mobile.test.mjs
+index cc3a361..f9524f7 100644
+--- a/confusion/web/teste-quarteirao/regiao1-perf-mobile.test.mjs
++++ b/confusion/web/teste-quarteirao/regiao1-perf-mobile.test.mjs
+@@ -129,3 +129,34 @@ test('Aço e Pedra mantêm cada valor de alfa, cor e remoção de verde do recor
+   recortarChroma(dados);
+   assert.deepEqual(dados, referencia);
+ });
++
++test('Nebulimperatriz: pré-carrega H1/H2/H3, Suprema e bolha (normal e Brilhante)', () => {
++  const kit = (clipSuprema) => [
++    { id: 'polen_errante' }, { id: 'veu_da_rainha' }, { id: 'enxame_venenoso' },
++    { id: 'mini_suprema_nebulimperatriz', arteSuprema: { clip: clipSuprema } },
++  ];
++  const base = '../../../assets/confusion/interface/vfx/nebulimperatriz';
++  const normal = coletarClipesBatalha({
++    aliados: [{ especie: 'Nebulimperatriz', hp: 100, kit: kit('assets/confusion/interface/vfx/nebulimperatriz/veu-estelar-arena.webm') }],
++    inimigos: [], esperaI: [],
++  });
++  assert.deepEqual(normal, [
++    `${base}/habilidades/original/h1-arena.webm`,
++    `${base}/habilidades/original/h2-arena.webm`,
++    `${base}/habilidades/original/h3-arena.webm`,
++    `${base}/veu-estelar-arena.webm`,
++    `${base}/habilidades/veu-da-rainha-bolha.webm`,
++  ]);
++  // Brilhante: clipes próprios dela, inclusive a Suprema (não a elemental).
++  const brilhante = coletarClipesBatalha({
++    aliados: [], esperaI: [],
++    inimigos: [{ especie: 'Nebulimperatriz', hp: 100, brilhante: true, kit: kit('assets/elemental.webm') }],
++  });
++  assert.deepEqual(brilhante, [
++    `${base}/habilidades/shiny/h1-arena.webm`,
++    `${base}/habilidades/shiny/h2-arena.webm`,
++    `${base}/habilidades/shiny/h3-arena.webm`,
++    `${base}/habilidades/shiny/suprema-arena.webm`,
++    `${base}/habilidades/veu-da-rainha-bolha.webm`,
++  ]);
++});
+diff --git a/ops/pages-release/build-lab-pages.py b/ops/pages-release/build-lab-pages.py
+index c769616..60c292a 100644
+--- a/ops/pages-release/build-lab-pages.py
++++ b/ops/pages-release/build-lab-pages.py
+@@ -42,9 +42,9 @@ CONTROL = {
+ # This reviewed code revision layers the diamond guard onto the same R2 facade.
+ LAB_OVERLAYS = {
+     'confusion/web/teste-quarteirao/regiao1-perf-mobile.js': (
+-        'e55239be4787dfc266736da3ccb72536e9fb9f4bb81da92658cadf7ae3e50c59',
++        'd1a1606b61d652b7e07729ca5310c22dc4b4d75a8c5a251d0c2ca50ed979eb45',
+         'overlays/lab-routine/confusion/web/teste-quarteirao/regiao1-perf-mobile.js',
+-        '11624efde33422d891ea2ad97900d9fd19b9435822b00a2b700b8faa16507756',
++        '72cc986e3d0f69b24283c0dc1a7971a91693c08625bd9ff52809a650ff8c195c',
+     ),
+     'confusion/web/teste-quarteirao/regiao1-torres-ui.js': (
+         '081268c87dd7824ef1e0c5024cce89897836d65d839a74d15b35a5674e531c4c',
+diff --git a/ops/pages-release/overlays/lab-routine/confusion/web/teste-quarteirao/regiao1-perf-mobile.js b/ops/pages-release/overlays/lab-routine/confusion/web/teste-quarteirao/regiao1-perf-mobile.js
+index 3a97644..341f9aa 100644
+--- a/ops/pages-release/overlays/lab-routine/confusion/web/teste-quarteirao/regiao1-perf-mobile.js
++++ b/ops/pages-release/overlays/lab-routine/confusion/web/teste-quarteirao/regiao1-perf-mobile.js
+@@ -6,6 +6,7 @@ import { midiaR2DeslocadaPreview } from './regiao1-midia-r2-preview.js';
+ // Não altera regiao1-vfx.js (consome apenas seus mapas exportados em modo somente leitura).
+ import { resolverAnimacaoOnirico } from './regiao1-poses.js?v=vistas-validas-20261206';
+ import { FX_HABILIDADES, CLIPES_POR_ESPECIE, clipeFormaAbyssar, clipeElemental } from './regiao1-vfx.js';
++import { arteHabilidadeNebulimperatriz, temVisualOriginalNebulimperatriz, visualNebulimperatriz, BOLHA_VEU_DA_RAINHA } from './regiao1-nebulimperatriz-arena.js';
+ 
+ export const LIMITE_VIDEOS_MOBILE = 8;
+ export const LIMITE_VIDEOS_DESKTOP = 10;
+@@ -39,12 +40,23 @@ export function coletarClipesBatalha(b) {
+     const porUnidade = grupo.map(u => {
+       const esp = u.especie || '';
+       const kit = Array.isArray(u.kit) ? u.kit : [];
+-      return [...new Set(kit.filter(Boolean).map(hab => {
+-        const cfg = hab.arteSuprema || (hab.id ? FX_HABILIDADES[hab.id] : null);
++      // Mesma resolução do VFX (tocarEvento): os clipes H1–H3 da
++      // Nebulimperatriz (e a Suprema Brilhante) vêm de
++      // arteHabilidadeNebulimperatriz, não de FX_HABILIDADES/arteSuprema —
++      // sem isso eles carregavam a frio na hora de conjurar e um timeout de
++      // 2,5 s marcava o clipe como falho pelo resto da sessão.
++      const visual = esp === 'Nebulimperatriz'
++        ? (temVisualOriginalNebulimperatriz(u) ? visualNebulimperatriz(u) : null) : 0;
++      const urlsKit = kit.filter(Boolean).map(hab => {
++        const cfg = (hab.id && arteHabilidadeNebulimperatriz(esp, hab.id, visual))
++          || hab.arteSuprema || (hab.id ? FX_HABILIDADES[hab.id] : null);
+         const varForma = hab.id && (CLIPES_POR_ESPECIE[esp]?.[hab.id] || clipeFormaAbyssar(esp, u.arte, hab.id));
+         const cfgClip = varForma ? { ...(cfg || {}), ...varForma } : cfg || clipeElemental(hab);
+         return normalizarUrlClipe(cfgClip?.clip || hab.clip || null);
+-      }).filter(Boolean))];
++      }).filter(Boolean);
++      // A bolha do Véu da Rainha também nasce a frio no pintar() da H2.
++      if (esp === 'Nebulimperatriz') urlsKit.push(normalizarUrlClipe(BOLHA_VEU_DA_RAINHA));
++      return [...new Set(urlsKit)];
+     });
+     const max = Math.max(0, ...porUnidade.map(fila => fila.length));
+     for (let i = 0; i < max; i++) {
