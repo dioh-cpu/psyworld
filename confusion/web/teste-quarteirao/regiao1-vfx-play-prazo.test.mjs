@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { cacheEnquadramentoClipe, CLIPES_FLOW, iniciarClipeVfxComPrazo, usaPrazoBrotoFertilMini } from './regiao1-vfx.js';
+import { cacheEnquadramentoClipe, CLIPES_FLOW, criarBloqueioClipesVfx, iniciarClipeVfxComPrazo, usaPrazoBrotoFertilMini } from './regiao1-vfx.js';
 
 test('VFX mantém a reprodução normal com áudio', async () => {
   const som = [];
@@ -131,4 +131,24 @@ test('fetch do clipe com início tem prazo na fonte e no overlay da lab', async 
       const trechoOverlay = overlay.slice(b, overlay.indexOf('// Áudio do clipe', b));
       assert.match(trechoOverlay, /fetch\(url, \{ ?signal: AbortSignal\.timeout\(2400\) ?\}\)/);
       assert.doesNotMatch(trechoOverlay, /remoto \? \{ ?signal/);
+});
+
+test('clipe que falhou uma vez volta a ser tentado depois do prazo, não só no F5', () => {
+  // Timeout transitório (rede lenta/troca de aba) marcava o clipe como falho
+  // pela sessão inteira: H1/H3 da Nebulimperatriz (normal e shiny) caíam na
+  // coreografia Canvas até recarregar a página, mesmo com a rede de volta.
+  let agora = 1000;
+  const bloqueio = criarBloqueioClipesVfx({ prazoMs: 60000, agora: () => agora });
+  assert.equal(bloqueio.has('h1-arena.webm'), false);
+  bloqueio.add('h1-arena.webm');
+  assert.equal(bloqueio.has('h1-arena.webm'), true);
+  agora += 59999;
+  assert.equal(bloqueio.has('h1-arena.webm'), true);
+  agora += 1;
+  assert.equal(bloqueio.has('h1-arena.webm'), false);
+  // Falhar de novo renova o prazo; carregar limpa o registro.
+  bloqueio.add('h1-arena.webm');
+  agora += 30000;
+  bloqueio.delete('h1-arena.webm');
+  assert.equal(bloqueio.has('h1-arena.webm'), false);
 });
