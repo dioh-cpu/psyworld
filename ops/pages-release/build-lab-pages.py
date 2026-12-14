@@ -8,10 +8,10 @@ from pathlib import Path
 import re
 import subprocess
 
-BASE = '8f038a45145eb2bdb182f4f2c8c5acac8b899443'
-MANIFEST = 'c0164177f6c74cfa229d99f3b4e36ad8cdc1f2867aab6d331505e90bb26074a5'
+BASE = 'a2e287c62db51e4c0330461359f7b264cb815ffe'
+MANIFEST = '000959ddf47047d681a2d077153467415be48e83ff6d3476f8d4f987ec38d819'
 EVIDENCE = '80cc05cf2641f8ca0810f12c05e0b8b9846c73c2025293a67da37c6d6cb3f497'
-TRANSPORT = 'c97cbddd6ac52841986c97951aa5318ab41eba2b788ec7f90bda7696e40d4707'
+TRANSPORT = '00afd39b0cfc4d5027fbc284ab3f11d6579600c4a9cab98eee83fb4b3975248b'
 CONTROL = {
     '.github/workflows/pages-release.yml',
     'ops/pages-release/build-pages.py',
@@ -95,7 +95,7 @@ def build(source, event, output):
     raw=gzip.decompress(base64.b64decode(transport.strip(),validate=True))
     require(sha(raw)==MANIFEST,'candidate manifest differs from reviewed asset pin')
     rows={r['path']:r for r in json.loads(raw)}
-    require(len(rows)==2698,'unexpected baseline count')
+    require(len(rows)==2704,'unexpected baseline count')
 
     # Compare trees, not working files. All existing omissions remain identical; any known
     # copied/replaced media, omitted legacy media, or an unclassified path stops the build.

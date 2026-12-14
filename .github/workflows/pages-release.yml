@@ -28,7 +28,7 @@ jobs:
         env:
           PACKAGE: candidate
           EVENT_SHA: ${{ github.sha }}
-          MEDIA_BASE: 8f038a45145eb2bdb182f4f2c8c5acac8b899443
+          MEDIA_BASE: a2e287c62db51e4c0330461359f7b264cb815ffe
         run: |
           set -euo pipefail
           current_head() {
