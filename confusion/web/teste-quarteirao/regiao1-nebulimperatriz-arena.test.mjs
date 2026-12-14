@@ -345,7 +345,7 @@ test('H1 corteFeixe e H3 percorreInimigos (normal e shiny)', async () => {
 
 test('corteFeixeNoAlvo limita o feixe à borda do alvo; paradasFuracao ordena a passagem', async () => {
   globalThis.document ??= { createElement: () => ({ style: {} }), head: { append() {} } };
-  const { corteFeixeNoAlvo, paradasFuracao, caixaNoIdle } = await import('./regiao1-vfx.js');
+  const { corteFeixeNoAlvo, paradasFuracao, paradasFeixe, caixaNoIdle } = await import('./regiao1-vfx.js');
   const caixa = { left: 400, top: 100, width: 400, height: 225 };
   assert.equal(corteFeixeNoAlvo(caixa, { x: 700, w: 100 }), 'inset(0 25% 0 0)');
   // Espelhado: scaleX(-1) inverte o clip-path, então o corte além do alvo
@@ -362,6 +362,18 @@ test('corteFeixeNoAlvo limita o feixe à borda do alvo; paradasFuracao ordena a 
   const passagem = paradasFuracao(duplicados, [3800, 4800, 5800, 6300, 6550, 6800, 7050, 7300], 7600);
   assert.deepEqual(passagem.map(p => p.alvo.x), [620, 660, 710, 800]);
   assert.ok(passagem.every((p, i, arr) => i === 0 || p.offset > arr[i - 1].offset));
+  // H1: se o alvo cair no meio dos acertos, o feixe retargeta pro próximo
+  // vivo (motor: acertos sequenciais) — parada por alvo na ordem dos hits,
+  // segurando até o último hit nele; a explosão final em área (mesmo acerto
+  // em vários) não vira parada.
+  const hits = [
+    { x: 640, y: 150, acerto: 0 }, { x: 640, y: 150, acerto: 1 },
+    { x: 786, y: 180, acerto: 2 }, { x: 786, y: 180, acerto: 3 }, { x: 786, y: 180, acerto: 4 },
+    { x: 786, y: 180, acerto: 5 }, { x: 713, y: 120, acerto: 5 }, { x: 567, y: 210, acerto: 5 },
+  ];
+  const feixe = paradasFeixe(hits, [3200, 3900, 4600, 5300, 6000, 6700], 8000);
+  assert.deepEqual(feixe.map(p => [p.alvo.x, p.offset, p.ate]), [[640, 0.4, 0.4875], [786, 0.575, 0.75]]);
+
   assert.deepEqual(caixaNoIdle({ x: 10, y: 20, w: 118, h: 67, espelhado: true }),
     { left: 10, top: 20, width: 118, height: 67, espelhado: true });
   assert.equal(caixaNoIdle(null), null);

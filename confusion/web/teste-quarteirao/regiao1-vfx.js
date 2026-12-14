@@ -1866,6 +1866,30 @@ export function paradasFuracao(inimigos, impactosMs, duracaoMs, espelhado = fals
       (impactosMs?.[Math.min(i, impactosMs.length - 1)] ?? duracaoMs * 0.5) / duracaoMs)),
   }));
 }
+// Paradas do feixe da H1: uma por alvo dos acertos sequenciais, na ordem dos
+// hits. Se o alvo cair, o motor manda os acertos restantes pro próximo vivo
+// (retarget) e o feixe acompanha; a explosão final em área repete o mesmo
+// acerto em vários alvos e não vira parada. `ate` = último hit naquele alvo
+// (o feixe segura nele até lá, só então viaja pro próximo).
+export function paradasFeixe(hits, impactosMs, duracaoMs) {
+  const porAcerto = new Map();
+  hits.forEach((h, i) => {
+    const g = h.acerto ?? i;
+    porAcerto.set(g, (porAcerto.get(g) || 0) + 1);
+  });
+  const off = g => Math.min(0.92, Math.max(0.05,
+    (impactosMs?.[Math.min(g, (impactosMs?.length || 1) - 1)] ?? duracaoMs * 0.5) / duracaoMs));
+  const paradas = [];
+  hits.forEach((h, i) => {
+    const g = h.acerto ?? i;
+    if (porAcerto.get(g) > 1) return; // explosão em área: feixe fica onde está
+    const ultima = paradas.at(-1);
+    if (ultima && ultima.alvo.x === h.x && ultima.alvo.y === h.y) ultima.ate = off(g);
+    else paradas.push({ alvo: h, offset: off(g), ate: off(g) });
+  });
+  return paradas;
+}
+
 // Caixa fixa da H2/Suprema: exatamente o quadro do idle (mesmo tamanho e
 // lugar onde ela está), derivada do idle real — aliada e inimiga iguais.
 export function caixaNoIdle(quadro) {
@@ -1926,11 +1950,31 @@ async function tocarNebulimperatriz(ctx, M, ev, cfg, A) {
           // instantes de dano; assim cada parada cai no hit dela.
           audio.animate(quadros, { duration: cfg.duracaoMs * ctx.k, easing: 'linear', fill: 'forwards' });
         } else {
-          // H1: feixe limitado ao alvo selecionado (clip-path até a borda dele).
-          const corte = cfg.corteFeixe ? corteFeixeNoAlvo(caixa.fim, cs[0], espelhado) : '';
-          audio.animate([kf(caixa.inicio), { ...kf(caixa.fim), ...(corte ? { clipPath: corte } : {}), offset: chegada },
-            { ...kf(caixa.fim), ...(corte ? { clipPath: corte } : {}) }],
-            { duration: cfg.duracaoMs * ctx.k, easing: 'ease-in-out', fill: 'forwards' });
+          // H1: feixe limitado ao alvo selecionado (clip-path até a borda
+          // dele), retargetando pro próximo vivo se o alvo cair no meio dos
+          // acertos — uma parada por alvo, no instante do hit dele.
+          const paradas = cfg.corteFeixe
+            ? paradasFeixe(cs.map((c, i) => ({ ...c, acerto: alvos[i].r.acerto ?? i })), cfg.impactosMs, cfg.duracaoMs)
+            : [];
+          if (paradas.length > 1) {
+            const quadros = [kf(caixa.inicio)];
+            for (const { alvo, offset, ate } of paradas) {
+              const fim = caixaEfeitoVideo({ origem, alvo, idleH: a0.h,
+                campoW: ctx.campo.clientWidth || 0, campoH: ctx.campo.clientHeight || 0,
+                espelhado, escala: cfg.escalaEfeito || 1 }).fim;
+              const quadro = { ...kf(fim), clipPath: corteFeixeNoAlvo(fim, alvo, espelhado) };
+              quadros.push({ ...quadro, offset });
+              if (ate > offset) quadros.push({ ...quadro, offset: ate });
+            }
+            quadros.push({ ...quadros.at(-1), offset: 1 });
+            // Linear: cada parada cai no hit dela, como no furacão da H3.
+            audio.animate(quadros, { duration: cfg.duracaoMs * ctx.k, easing: 'linear', fill: 'forwards' });
+          } else {
+            const corte = cfg.corteFeixe ? corteFeixeNoAlvo(caixa.fim, cs[0], espelhado) : '';
+            audio.animate([kf(caixa.inicio), { ...kf(caixa.fim), ...(corte ? { clipPath: corte } : {}), offset: chegada },
+              { ...kf(caixa.fim), ...(corte ? { clipPath: corte } : {}) }],
+              { duration: cfg.duracaoMs * ctx.k, easing: 'ease-in-out', fill: 'forwards' });
+          }
         }
       }
     }
