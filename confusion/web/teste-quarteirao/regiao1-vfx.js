@@ -5,7 +5,7 @@
 import * as HAB from './regiao1-batalha-habilidades.js';
 import { temFundoTransparente } from './regiao1-poses.js';
 import { caixaDoClipe } from './regiao1-vfx-caixas.js';
-import { coresNebulimperatriz, arteHabilidadeNebulimperatriz, ID_VEU_DA_RAINHA } from './regiao1-nebulimperatriz-arena.js';
+import { coresNebulimperatriz, arteHabilidadeNebulimperatriz, ID_VEU_DA_RAINHA, podeMostrarEfeitoVideoNebulimperatriz } from './regiao1-nebulimperatriz-arena.js';
 import { pref, tocar } from './regiao1-sfx.js';
 const { EFEITOS } = HAB;
 import { camada, particula, rajada, convergir, onda, luz, corte, feixe, relampago, linhasFoco, circulo, coluna, raiosLuz, rachadura, projetil, livre, R, recorte, precarregarRecortes } from './regiao1-vfx-motor.js';
@@ -1934,7 +1934,8 @@ async function tocarNebulimperatriz(ctx, M, ev, cfg, A) {
       if (!tocando) audio.pause();
       // H1/H3 normal: o efeito é o próprio vídeo com alfa sobre o campo
       // (origem nos aliados, explosão nos inimigos); Canvas só como reserva.
-      efeitoVideo = Boolean(cfg.efeitoVideo && !reduzido && tocando);
+      efeitoVideo = podeMostrarEfeitoVideoNebulimperatriz({ efeitoVideo: cfg.efeitoVideo, reduzido, tocando,
+        fundoTransparente: !cfg.transparente || temFundoTransparente(audio) });
       if (efeitoVideo) {
         // Caixa em escala do idle (nunca o campo inteiro): nasce ancorada nela
         // e viaja até o ponto de impacto cair exatamente no alvo/grupo.
