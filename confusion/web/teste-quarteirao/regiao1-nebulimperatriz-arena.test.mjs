@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { atorAtual, criarBatalha, criarUnidade, executar } from './regiao1-estrategia-regras.js';
-import { coresNebulimperatriz, ID_VEU_DA_RAINHA, BOLHA_VEU_DA_RAINHA, temBolhaVeuDaRainha, podeCriarBolhaVeuDaRainha, MAX_TENTATIVAS_BOLHA_VEU_DA_RAINHA, ID_VEU_ESTELAR, ARTE_VEU_ESTELAR, temEscudoVisualNebulimperatriz, VISUAIS_NEBULIMPERATRIZ, visualNebulimperatriz, podeMostrarEfeitoVideoNebulimperatriz } from './regiao1-nebulimperatriz-arena.js';
+import { coresNebulimperatriz, ID_VEU_DA_RAINHA, BOLHA_VEU_DA_RAINHA, temBolhaVeuDaRainha, podeCriarBolhaVeuDaRainha, MAX_TENTATIVAS_BOLHA_VEU_DA_RAINHA, PRAZO_BOLHA_VEU_DA_RAINHA_MS, ID_VEU_ESTELAR, ARTE_VEU_ESTELAR, temEscudoVisualNebulimperatriz, VISUAIS_NEBULIMPERATRIZ, visualNebulimperatriz, podeMostrarEfeitoVideoNebulimperatriz } from './regiao1-nebulimperatriz-arena.js';
 import { resolverAnimacaoArena, criarLoopAnimacao } from './regiao1-poses.js';
 import { duracaoEstimada } from './regiao1-vfx.js';
 
@@ -155,6 +155,22 @@ test('bolha do Véu da Rainha tenta de novo após falha, com teto por escudo', (
   assert.equal(podeCriarBolhaVeuDaRainha({ bolhaH2: null, bolhaH2Tentativas: 1 }), true);
   assert.equal(podeCriarBolhaVeuDaRainha(
     { bolhaH2: null, bolhaH2Tentativas: MAX_TENTATIVAS_BOLHA_VEU_DA_RAINHA }), false);
+});
+
+test('bolha do Véu da Rainha que trava carregando expira e tenta de novo', async () => {
+  // Sem prazo, um carregamento travado (sem error, sem loadeddata e com o
+  // play() pendente) deixava n.bolhaH2 ocupado e a bolha invisível pelo
+  // resto do escudo: pintar nunca recriava. O prazo cai no mesmo falhar()
+  // das outras falhas, respeitando o teto por escudo.
+  assert.equal(PRAZO_BOLHA_VEU_DA_RAINHA_MS, 2500);
+  const { readFileSync } = await import('node:fs');
+  const fonte = readFileSync(new URL('./regiao1-batalha-tela.js', import.meta.url), 'utf8');
+  const inicio = fonte.indexOf('if (bolha && podeCriarBolhaVeuDaRainha(n))');
+  const fim = fonte.indexOf('} else if (!bolha', inicio);
+  assert.ok(inicio >= 0 && fim > inicio);
+  const trecho = fonte.slice(inicio, fim);
+  assert.match(trecho, /setTimeout\(\(\) => \{ if \(!tocou\) falhar\(\); \}, PRAZO_BOLHA_VEU_DA_RAINHA_MS\)/);
+  assert.match(trecho, /addEventListener\('playing'/);
 });
 
 function suprema(brilhante, extra = {}) {

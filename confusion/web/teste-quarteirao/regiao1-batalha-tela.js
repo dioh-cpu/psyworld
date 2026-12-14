@@ -17,7 +17,7 @@ import { ARTE_DA_ESPECIE, ARTE_PENDENTE_ONIRICO, LINHAS } from '../species.js';
 import { CAIXAS_IDLE } from './regiao1-animacoes-caixas.js';
 import { pref, proximaVelocidade } from './regiao1-sfx.js';
 import { arteDaFormaNoCatalogo, resolverEncontroCatalogo, SUBSTITUTO_R1 } from './regiao1-encontros-regras.js';
-import { BOLHA_VEU_DA_RAINHA, podeCriarBolhaVeuDaRainha, temBolhaVeuDaRainha, temEscudoVisualNebulimperatriz, temVisualOriginalNebulimperatriz, visualNebulimperatriz } from './regiao1-nebulimperatriz-arena.js';
+import { BOLHA_VEU_DA_RAINHA, podeCriarBolhaVeuDaRainha, PRAZO_BOLHA_VEU_DA_RAINHA_MS, temBolhaVeuDaRainha, temEscudoVisualNebulimperatriz, temVisualOriginalNebulimperatriz, visualNebulimperatriz } from './regiao1-nebulimperatriz-arena.js';
 import { criarLoopAnimacao, resolverAnimacaoArena, temFundoTransparente } from './regiao1-poses.js';
 import { idleCap1R2, criarIdleCap1R2, combinarIdleCap1 } from './regiao1-idles-cap1-r2.js';
 import { ehBrilhante, marcarBrilhante, attrsBrilhante, previaBrilhanteAtiva } from './regiao1-brilhante.js';
@@ -981,7 +981,9 @@ export function criarArena(host, { artes = {}, miniCap1 = false } = {}) {
       n.el.querySelector('.un-fig').append(v);
       // Limpa o estado junto com o vídeo: sem isso n.bolhaH2 apontava para o
       // vídeo removido e a bolha nunca voltava enquanto o escudo durasse.
+      let tocou = false, prazoBolha;
       const falhar = () => {
+        clearTimeout(prazoBolha);
         if (n.bolhaH2 !== v) return;
         n.bolhaH2 = null;
         n.bolhaH2Tentativas = (n.bolhaH2Tentativas || 0) + 1;
@@ -991,8 +993,12 @@ export function criarArena(host, { artes = {}, miniCap1 = false } = {}) {
         if (temFundoTransparente(v)) v.style.visibility = '';
         else falhar();
       }, { once: true });
+      v.addEventListener('playing', () => { tocou = true; clearTimeout(prazoBolha); }, { once: true });
       v.addEventListener('error', falhar, { once: true });
       v.play().catch(() => { if (v.isConnected) falhar(); });
+      // Travada carregando/tocando: expira no mesmo falhar() e pintar tenta
+      // de novo enquanto o escudo dura (teto por escudo continua valendo).
+      prazoBolha = setTimeout(() => { if (!tocou) falhar(); }, PRAZO_BOLHA_VEU_DA_RAINHA_MS);
     } else if (!bolha && (n.bolhaH2 || n.bolhaH2Tentativas)) {
       limparBolhasH2(n.el);
       n.bolhaH2 = null;

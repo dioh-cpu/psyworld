@@ -10,6 +10,10 @@ export const temBolhaVeuDaRainha = (u, valorVisivel = u?.efeitos?.escudo?.valor)
 export const MAX_TENTATIVAS_BOLHA_VEU_DA_RAINHA = 3;
 export const podeCriarBolhaVeuDaRainha = (n) =>
   !n?.bolhaH2 && (n?.bolhaH2Tentativas || 0) < MAX_TENTATIVAS_BOLHA_VEU_DA_RAINHA;
+// Carregamento travado (sem error, sem loadeddata, play() pendente) também
+// é falha: sem prazo, n.bolhaH2 ficava ocupado e a bolha invisível pelo
+// resto do escudo. Mesmo prazo de carregarVideo no VFX.
+export const PRAZO_BOLHA_VEU_DA_RAINHA_MS = 2500;
 // H1/H3 são WebM com alfa sobre o campo: decodificador que descarta o alfa
 // mostraria um retângulo preto viajando pela arena. Sem alfa confirmado, o
 // efeito cai na coreografia Canvas (o som do clipe continua), como já fazem
