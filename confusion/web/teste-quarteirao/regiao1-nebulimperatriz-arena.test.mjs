@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { atorAtual, criarBatalha, criarUnidade, executar } from './regiao1-estrategia-regras.js';
-import { coresNebulimperatriz, ID_VEU_DA_RAINHA, BOLHA_VEU_DA_RAINHA, temBolhaVeuDaRainha, podeCriarBolhaVeuDaRainha, MAX_TENTATIVAS_BOLHA_VEU_DA_RAINHA, PRAZO_BOLHA_VEU_DA_RAINHA_MS, PRAZO_TENTATIVAS_BOLHA_VEU_DA_RAINHA_MS, ID_VEU_ESTELAR, ARTE_VEU_ESTELAR, temEscudoVisualNebulimperatriz, VISUAIS_NEBULIMPERATRIZ, visualNebulimperatriz, podeMostrarEfeitoVideoNebulimperatriz, deveSincronizarIdleNebulimperatriz } from './regiao1-nebulimperatriz-arena.js';
+import { coresNebulimperatriz, ID_VEU_DA_RAINHA, BOLHA_VEU_DA_RAINHA, temBolhaVeuDaRainha, podeCriarBolhaVeuDaRainha, MAX_TENTATIVAS_BOLHA_VEU_DA_RAINHA, PRAZO_BOLHA_VEU_DA_RAINHA_MS, PRAZO_TENTATIVAS_BOLHA_VEU_DA_RAINHA_MS, ID_VEU_ESTELAR, ARTE_VEU_ESTELAR, temEscudoVisualNebulimperatriz, VISUAIS_NEBULIMPERATRIZ, visualNebulimperatriz, podeMostrarEfeitoVideoNebulimperatriz, deveSincronizarIdleNebulimperatriz, arteHabilidadeNebulimperatriz } from './regiao1-nebulimperatriz-arena.js';
 import { resolverAnimacaoArena, criarLoopAnimacao, PRAZO_LOOP_ANIMACAO_MS } from './regiao1-poses.js';
 import { duracaoEstimada } from './regiao1-vfx.js';
 
@@ -568,4 +568,26 @@ test('idle da Nebulimperatriz shiny também tenta de novo quando o loop cai', ()
     escudoAtivo: false, escudoAnterior: false, loopAtivo: true }), false);
   assert.equal(deveSincronizarIdleNebulimperatriz({ especie: 'Brasinha', original: false,
     escudoAtivo: false, escudoAnterior: false, loopAtivo: false }), false);
+});
+
+test('H2/Suprema com clipe bloqueado: estimativa é a da coreografia reserva, sem esperar o cinema', () => {
+  // Clipe que falhou fica bloqueado por 60 s (clipesFalhos) e a apresentação
+  // cai no genApoio (~1,2 s + 90 ms/alvo). A estimativa que agenda o próximo
+  // turno do automático não pode continuar cobrando os 7–10 s do cinema:
+  // a batalha ficava parada olhando para nada a cada conjuração no bloqueio.
+  const alvos = [{ id: 'a' }, { id: 'b' }, { id: 'c' }, { id: 'd' }];
+  for (const [hab, visualAtor] of [
+    [{ id: ID_VEU_DA_RAINHA, tipo: 'cura' }, 0],
+    [{ id: ID_VEU_DA_RAINHA, tipo: 'cura' }, null],
+    [{ id: ID_VEU_ESTELAR, tipo: 'cura', arteSuprema: ARTE_VEU_ESTELAR }, 0],
+    [{ id: ID_VEU_ESTELAR, tipo: 'cura' }, null],
+  ]) {
+    const ev = { especieAtor: 'Nebulimperatriz', visualAtor, hab, alvos, tipo: 'cura' };
+    const clip = (arteHabilidadeNebulimperatriz('Nebulimperatriz', hab.id, visualAtor) || hab.arteSuprema).clip;
+    assert.ok(duracaoEstimada(ev, false, 1) > 7000, `${hab.id} visual ${visualAtor}: cinema`);
+    const bloqueados = new Set([clip]);
+    assert.equal(duracaoEstimada(ev, false, 1, bloqueados), 1250 + alvos.length * 90,
+      `${hab.id} visual ${visualAtor}: reserva`);
+    assert.equal(duracaoEstimada(ev, false, 2, bloqueados), (1250 + alvos.length * 90) / 2);
+  }
 });

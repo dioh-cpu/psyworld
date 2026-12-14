@@ -1683,7 +1683,12 @@ async function tocarSupremaCinematica(ctx, M, ev, cfg, A) {
   if (noIdle && (!idle || idle.readyState < 2 || getComputedStyle(idle).display === 'none')) return false;
   const v = await carregarVideo(cfg.clip);
   if (!v) return false;
-  if (cfg.transparente && !temFundoTransparente(v)) {
+  const alfa = cfg.transparente ? temFundoTransparente(v) : true;
+  if (!alfa) {
+    // Decodificador sem alfa não ganha alfa na próxima conjuração: bloqueia
+    // o clipe pelo prazo dos falhos, senão cada H2/Suprema recarrega o vídeo,
+    // cai na coreografia reserva e a estimativa cobra o cinema inteiro.
+    if (alfa === false) clipesFalhos.add(cfg.clip);
     v.removeAttribute('src'); v.load();
     return false;
   }
@@ -2086,21 +2091,27 @@ async function cinemaMeteoros(ctx) {
   return { fim: async () => { await ESP(Math.max(0, c.duracaoMs - c.impactoMs - 900) * ctx.k); await v.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 420 * ctx.k, fill: 'forwards' }).finished.catch(() => {}); v.pause(); v.remove(); }, comSom: !v.muted };
 }
 // Duração aproximada (para o ritmo do automático). Precisa cobrir a coreografia inteira.
-export const duracaoEstimada = (ev, rapido = false, velocidade = pref.velocidade) => {
+export const duracaoEstimada = (ev, rapido = false, velocidade = pref.velocidade, bloqueados = clipesFalhos) => {
   if (!ev) return 0; const k = 1 / velocidade, hab = ev.hab, cfg = hab && (arteHabilidadeNebulimperatriz(ev.especieAtor, hab.id, ev.visualAtor) || hab.arteSuprema || FX_HABILIDADES[hab.id]), n = ev.alvos?.length || 0;
   const formaFinal = hab && clipeFormaAbyssar(ev.especieAtor, ev.arteAtor, hab.id);
   const antesMs = (ev.antes?.length ? 560 : 0) + (ev.antes || []).filter(x => x.tipo === 'furia').length * 620;
-  if (cfg?.cinema && !formaFinal) return (cfg.duracaoMs + (cfg.auraDepoisMs || 240) + antesMs) * k;
-  if (formaFinal?.cinema) return (formaFinal.duracaoMs + (formaFinal.auraDepoisMs || 240) + antesMs) * k;
-  if (formaFinal?.auraFinalEmMs != null) return (formaFinal.duracaoMs + antesMs) * k;
-  if (formaFinal) return (formaFinal.impactoMs + 220 + (formaFinal.posMs ?? Math.min(1000, Math.max(400, formaFinal.duracaoMs - formaFinal.impactoMs))) + 240 + antesMs) * k;
+  // Clipe bloqueado (falhou há menos de 60 s, ex.: H2/Suprema da
+  // Nebulimperatriz) não toca: a apresentação cai na coreografia reserva
+  // (~1,2 s), então a estimativa que agenda o automático não pode cobrar
+  // os 7–10 s do cinema a cada conjuração durante o bloqueio.
+  const bloqueado = (c) => Boolean(c?.clip && bloqueados.has(c.clip));
+  if (cfg?.cinema && !formaFinal && !bloqueado(cfg)) return (cfg.duracaoMs + (cfg.auraDepoisMs || 240) + antesMs) * k;
+  if (formaFinal?.cinema && !bloqueado(formaFinal)) return (formaFinal.duracaoMs + (formaFinal.auraDepoisMs || 240) + antesMs) * k;
+  if (formaFinal?.auraFinalEmMs != null && !bloqueado(formaFinal)) return (formaFinal.duracaoMs + antesMs) * k;
+  if (formaFinal && !bloqueado(formaFinal)) return (formaFinal.impactoMs + 220 + (formaFinal.posMs ?? Math.min(1000, Math.max(400, formaFinal.duracaoMs - formaFinal.impactoMs))) + 240 + antesMs) * k;
   if (!ev.ator && ev.antes?.length) return antesMs * k;
   let base;
   if (cfg?.fx === 'perseguicao') base = Math.max(700 + n * 215 + (ev.repeticoes || 0) * 160, 2200);
   else if (hab?.enxame && ev.enxame) base = 1450;
-  else if (cfg?.clip) base = cfg.impactoMs + (cfg.posMs ?? Math.min(1000, Math.max(400, (cfg.duracaoMs || 3000) - cfg.impactoMs))) + 200 + (hab.tipo === 'dano' ? 220 : 0); // clipe: impacto, tempo depois e saída
-  else if (cfg) base = cfg.ms + Math.max(0, n - 1) * 130;
-  else if (clipeElemental(hab)) { const c = clipeElemental(hab); base = c.impactoMs + Math.min(1000, Math.max(400, c.duracaoMs - c.impactoMs)) + 240 + (hab.tipo === 'dano' ? 220 : 0); }
+  else if (cfg?.clip && !bloqueado(cfg)) base = cfg.impactoMs + (cfg.posMs ?? Math.min(1000, Math.max(400, (cfg.duracaoMs || 3000) - cfg.impactoMs))) + 200 + (hab.tipo === 'dano' ? 220 : 0); // clipe: impacto, tempo depois e saída
+  else if (cfg && Number.isFinite(cfg.ms)) base = cfg.ms + Math.max(0, n - 1) * 130;
+  // Elemental só sem cfg, como no tocarEvento: cinema bloqueado cai na reserva.
+  else if (!cfg && clipeElemental(hab)) { const c = clipeElemental(hab); base = c.impactoMs + Math.min(1000, Math.max(400, c.duracaoMs - c.impactoMs)) + 240 + (hab.tipo === 'dano' ? 220 : 0); }
   else if (ev.tipo === 'atacar') base = 1250;
   else if (ev.tipo === 'habilidade' && ev.area) { const el = hab?.elemento; base = el === 'terra' || el === 'pedra' ? 1950 : el === 'agua' ? 1800 : el === 'fogo' ? 1250 + n * 170 : el === 'planta' ? 1400 + n * 120 : 1150 + n * 110; }
   else if (ev.tipo === 'habilidade') base = hab?.distancia ? 1400 : 1300;
