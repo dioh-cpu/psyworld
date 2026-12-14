@@ -412,7 +412,12 @@ let cssOk = false;
 // Use apenas o evento confirmado do motor, não a carta clicada nem o alvo.
 const pulsosConjurador = new WeakMap();
 function marcarConjurador(evento, resolverNo, rapido = false) {
-  if (evento?.tipo !== 'atacar' || !evento.hab || !Number.isInteger(evento.idx) || evento.idx < 0) return;
+  // O motor marca habilidade de dano como 'habilidade' e cura/apoio pelo
+  // tipo da carta ('cura'/'apoio'/'reviver'); 'atacar' é só o golpe básico,
+  // sem hab. Exigir 'atacar' aqui matava o anel em toda conjuração real —
+  // ex.: H1/H2/H3 da Nebulimperatriz. Domador tem hab/idx, mas não é unidade.
+  if (!evento?.hab || evento.tipo === 'domador' ||
+      !Number.isInteger(evento.idx) || evento.idx < 0) return;
   const el = resolverNo(evento.ator);
   if (!el?.isConnected) return;
   const anterior = pulsosConjurador.get(el);
