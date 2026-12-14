@@ -47,6 +47,24 @@ export const VISUAIS_INICIAIS = Object.freeze({
       idle: `${ANIM}/sementil-f1/idle-shiny-lateral.webm`,
     }),
   }),
+  Gotalume: Object.freeze({
+    normal: Object.freeze({
+      rotulo: 'Normal',
+      arte: `${ARTE}/gotalume-normal.webp`,
+      idle: `${ANIM}/gotalume-f1/idle-normal-lateral.webm`,
+    }),
+    gratis: Object.freeze({
+      rotulo: 'Grátis · Fogo',
+      arte: `${ARTE}/gotalume-gratis.webp`,
+      idle: `${ANIM}/gotalume-f1/idle-gratis-lateral.webm`,
+    }),
+    // Shiny roxo tem arte e idle próprios: vence a roupa, sem filtro.
+    shiny: Object.freeze({
+      rotulo: 'Shiny roxo',
+      arte: `${ARTE}/gotalume-shiny.webp`,
+      idle: `${ANIM}/gotalume-f1/idle-shiny-lateral.webm`,
+    }),
+  }),
 });
 
 export const ehInicialComVisualNovo = (especie) => Object.hasOwn(VISUAIS_INICIAIS, especie || '');

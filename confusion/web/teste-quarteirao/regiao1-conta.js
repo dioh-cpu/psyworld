@@ -309,7 +309,6 @@ export function iniciarConta({ getSave, salvar, mostrarToast, chaveSave, resetar
     #conta-gate .ini-visuais button { min-height:36px;padding:4px 10px;border-radius:99px;border:1px solid #837690;background:#29233d;color:#f3e9f6;font:700 12px system-ui,sans-serif;cursor:pointer; }
     #conta-gate .ini-visuais button[aria-pressed="true"] { background:#423448;border-color:#f3dba4;color:#fff3dc; }
     #conta-gate .ini-visuais small { color:#ded2e6;font-size:11px; }
-    #conta-gate [data-ini="Gotalume"] .ini-palco :is(video,img) { object-view-box:inset(24% 0 3% 0); }
     #conta-gate [data-ini="Sementil"] .ini-palco img { object-position:center;box-sizing:border-box;padding:4px 3px;filter:brightness(1.08) drop-shadow(0 5px 8px #10091b95); }
     #conta-gate .ini-palco [hidden] { display:none !important; }
     #conta-gate .ini-tier,#conta-gate .ini-estado {
