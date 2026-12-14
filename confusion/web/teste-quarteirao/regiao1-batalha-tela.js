@@ -298,14 +298,17 @@ const CSS = `
 .arena[data-arena-de-teste] .un[data-especie="Nebulimperatriz"] .un-nome { inline-size: max-content; max-inline-size: none; white-space: nowrap; overflow-wrap: normal; }
 .arena[data-arena-de-teste] .un[data-especie="Nebulimperatriz"] .un-fig { scale: var(--escala-nebula-teste, 1); transform-origin: 50% 100%; pointer-events: none; }
 .arena[data-arena-de-teste] .un[data-especie="Nebulimperatriz"] .un-hud { translate: 0 calc((1 - var(--escala-nebula-teste, 1) * var(--zoom-sprite, 1)) * var(--largura-sprite) / var(--proporcao-sprite, 1)); }
-/* A forma grande em duelo ocupa quase toda a altura. Na prévia solo
-   mantenha nome e barras ao lado das asas, fora do menu superior. */
+/* Em formação solo, mantenha nome e barras ao lado das asas. Na Mini
+   o espaço de cima também precisa acomodar os ícones de efeitos ativos. */
 @media (orientation: landscape) and (min-height: 300px) {
-  .arena[data-arena-de-teste] .un[data-especie="Nebulimperatriz"][data-formacao-solo] .un-hud {
-    translate: clamp(-22vw, -43dvh, -16vw) 0;
+  .arena:is([data-arena-de-teste], [data-previa-hud-mini-302]) .un[data-especie="Nebulimperatriz"][data-formacao-solo] .un-hud {
+    translate: clamp(-22vw, -43dvh, -16vw) var(--recuo-hud-nebula, 0px);
   }
-  .arena[data-arena-de-teste] .un.i[data-especie="Nebulimperatriz"][data-formacao-solo] .un-hud {
-    translate: clamp(16vw, 43dvh, 22vw) 0;
+  .arena:is([data-arena-de-teste], [data-previa-hud-mini-302]) .un.i[data-especie="Nebulimperatriz"][data-formacao-solo] .un-hud {
+    translate: clamp(16vw, 43dvh, 22vw) var(--recuo-hud-nebula, 0px);
+  }
+  .arena[data-previa-hud-mini-302]:not([data-arena-de-teste]) .un[data-especie="Nebulimperatriz"][data-formacao-solo] {
+    --recuo-hud-nebula: clamp(36px, 10dvh, 60px);
   }
 }
 /* Nebulimperatriz (normal e Brilhante): 20% maior na batalha, sem mexer na prévia da Arena de Teste. */
