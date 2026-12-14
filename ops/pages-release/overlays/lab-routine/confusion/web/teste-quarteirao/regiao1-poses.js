@@ -292,6 +292,12 @@ export function temFundoTransparente(video) {
   } catch { return false; }
 }
 
+// Carregamento travado (sem error e sem canplay: rede/decodificador) também
+// é falha do loop: sem prazo, a origem ficava igual, o retry do pintar() não
+// recarregava e a arte parada durava o resto da batalha. Mesmo prazo da
+// bolha do Véu da Rainha e do carregarVideo no VFX.
+export const PRAZO_LOOP_ANIMACAO_MS = 2500;
+
 export function criarLoopAnimacao({ fig, base, especie, lado = 'a', forma = null, visual = 0, brasinhaNormal = false }) {
   let rotaMidia = null, origemLogica = null;
   let vid = null, acaoAtual = null, ativo = false, tentouFallback = false, alfaDecodificado = null;
@@ -301,6 +307,25 @@ export function criarLoopAnimacao({ fig, base, especie, lado = 'a', forma = null
   // por arquivo (como a bolha do Véu da Rainha).
   const falhasPorUrl = new Map();
   const MAX_FALHAS_LOOP = 3;
+  let prazoCarregamento = null;
+  const limparPrazoCarregamento = () => { clearTimeout(prazoCarregamento); prazoCarregamento = null; };
+  function armarPrazoCarregamento(origem) {
+    limparPrazoCarregamento();
+    prazoCarregamento = setTimeout(() => {
+      prazoCarregamento = null;
+      if (!vid || ativo || origemLogica !== origem) return;
+      // Travou na rota remota: a reserva local ganha o próprio prazo antes
+      // de contar como falha do arquivo.
+      if (rotaMidia?.tentarReserva()) { armarPrazoCarregamento(origem); return; }
+      falhasPorUrl.set(origem, (falhasPorUrl.get(origem) || 0) + 1);
+      origemLogica = null;
+      rotaMidia?.cancelar();
+      rotaMidia = null;
+      vid.removeAttribute('src');
+      acaoAtual = null;
+      sincronizarVisibilidade(false);
+    }, PRAZO_LOOP_ANIMACAO_MS);
+  }
   const direcaoPadrao = lado === 'i' ? 'esquerda' : 'direita';
 
   function aplicarTransform(espelhar, escala = 1) {
@@ -351,10 +376,14 @@ export function criarLoopAnimacao({ fig, base, especie, lado = 'a', forma = null
       vid.style.cssText = 'position:absolute;left:50%;bottom:0;height:100%;width:auto;max-width:100%;object-fit:contain;object-position:center bottom;pointer-events:none;transform:translateX(-50%);display:none;visibility:hidden;z-index:2';
       const aoPronto = () => {
         if (!vid) return;
+        limparPrazoCarregamento();
         if (vid.dataset.exigirAlfa === '1') {
           alfaDecodificado ??= temFundoTransparente(vid);
           if (alfaDecodificado !== true) {
-            if (alfaDecodificado === false && rotaMidia?.tentarReserva()) return;
+            if (alfaDecodificado === false && rotaMidia?.tentarReserva()) {
+              armarPrazoCarregamento(origemLogica);
+              return;
+            }
             sincronizarVisibilidade(false);
             if (alfaDecodificado === false) vid.pause();
             return;
@@ -367,7 +396,8 @@ export function criarLoopAnimacao({ fig, base, especie, lado = 'a', forma = null
       vid.addEventListener('canplay', aoPronto);
       vid.addEventListener('playing', aoPronto);
       vid.addEventListener('error', () => {
-        if (rotaMidia?.tentarReserva()) return;
+        limparPrazoCarregamento();
+        if (rotaMidia?.tentarReserva()) { armarPrazoCarregamento(origemLogica); return; }
         if (vid && !tentouFallback && vid.dataset.fallbackSimetrico) {
           tentouFallback = true;
           const fb = vid.dataset.fallbackSimetrico;
@@ -375,6 +405,7 @@ export function criarLoopAnimacao({ fig, base, especie, lado = 'a', forma = null
           aplicarTransform(true);
           vid.setAttribute('src', fb);
           vid.load();
+          armarPrazoCarregamento(origemLogica);
           return;
         }
         if (origemLogica) {
@@ -416,6 +447,7 @@ export function criarLoopAnimacao({ fig, base, especie, lado = 'a', forma = null
     if ((falhasPorUrl.get(res.url) || 0) >= MAX_FALHAS_LOOP) {
       // Arte parada, sem insistir no arquivo quebrado; limpa origem/ação para
       // a volta à outra ação (ex.: idle-escudo) recarregar em vez de ficar oculta.
+      limparPrazoCarregamento();
       origemLogica = null;
       rotaMidia?.cancelar();
       rotaMidia = null;
@@ -433,12 +465,14 @@ export function criarLoopAnimacao({ fig, base, especie, lado = 'a', forma = null
       rotaMidia = aplicarMidiaComReserva(vid, {
         remota: midiaR2Preview(res.url), local: res.url, aoFallback: () => { alfaDecodificado = null; },
       });
+      armarPrazoCarregamento(res.url);
     }
     return true;
   }
 
   function destruir() {
     if (!vid) return;
+    limparPrazoCarregamento();
     sincronizarVisibilidade(false);
     rotaMidia?.cancelar();
     rotaMidia = null;

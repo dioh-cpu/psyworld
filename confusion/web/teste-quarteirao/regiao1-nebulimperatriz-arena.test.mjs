@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { atorAtual, criarBatalha, criarUnidade, executar } from './regiao1-estrategia-regras.js';
 import { coresNebulimperatriz, ID_VEU_DA_RAINHA, BOLHA_VEU_DA_RAINHA, temBolhaVeuDaRainha, podeCriarBolhaVeuDaRainha, MAX_TENTATIVAS_BOLHA_VEU_DA_RAINHA, PRAZO_BOLHA_VEU_DA_RAINHA_MS, ID_VEU_ESTELAR, ARTE_VEU_ESTELAR, temEscudoVisualNebulimperatriz, VISUAIS_NEBULIMPERATRIZ, visualNebulimperatriz, podeMostrarEfeitoVideoNebulimperatriz } from './regiao1-nebulimperatriz-arena.js';
-import { resolverAnimacaoArena, criarLoopAnimacao } from './regiao1-poses.js';
+import { resolverAnimacaoArena, criarLoopAnimacao, PRAZO_LOOP_ANIMACAO_MS } from './regiao1-poses.js';
 import { duracaoEstimada } from './regiao1-vfx.js';
 
 const make = (id, especie, lado, tier) =>
@@ -468,6 +468,59 @@ test('idle/idle-escudo que falha ao carregar tenta de novo na mesma ação, com 
     anim.definirAcao('idle');
     assert.match(vid.getAttribute('src'), /idle-arena\.webm$/);
     assert.equal(vid.loads, 4);
+  } finally {
+    if (anterior === undefined) delete globalThis.document;
+    else globalThis.document = anterior;
+  }
+});
+
+test('idle travado carregando (sem error nem canplay) expira no prazo e tenta de novo', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  class El {
+    constructor() {
+      this.dataset = {}; this.attrs = {}; this.listeners = {}; this.loads = 0;
+      this.style = { setProperty() {}, removeProperty() {} };
+      this.classList = { add() {}, remove() {} };
+    }
+    addEventListener(tipo, f) { (this.listeners[tipo] ??= []).push(f); }
+    emit(tipo) { (this.listeners[tipo] || []).forEach((f) => f()); }
+    setAttribute(k, v) { this.attrs[k] = v; }
+    getAttribute(k) { return this.attrs[k] ?? null; }
+    removeAttribute(k) { delete this.attrs[k]; }
+    toggleAttribute() {}
+    load() { this.loads++; }
+    pause() {}
+    play() { return Promise.resolve(); }
+    append(c) { this.child = c; }
+    querySelectorAll() { return []; }
+    remove() {}
+  }
+  const anterior = globalThis.document;
+  globalThis.document = { createElement: () => new El() };
+  try {
+    const fig = new El();
+    const anim = criarLoopAnimacao({ fig, base: new El(), especie: 'Nebulimperatriz', lado: 'a', forma: 5, visual: 0 });
+    anim.definirAcao('idle', undefined, { fallbackEstatico: true });
+    const vid = fig.child;
+    assert.equal(vid.loads, 1);
+    // Antes do prazo, o retry do pintar() não recarrega (src igual).
+    t.mock.timers.tick(PRAZO_LOOP_ANIMACAO_MS - 1);
+    anim.definirAcao('idle', undefined, { fallbackEstatico: true });
+    assert.equal(vid.loads, 1);
+    // Travado: sem error e sem canplay, o prazo limpa o src e o próximo
+    // pintar() recarrega, em vez de arte parada pelo resto da batalha.
+    t.mock.timers.tick(1);
+    assert.equal(vid.getAttribute('src'), null);
+    assert.equal(anim.ativo(), false);
+    anim.definirAcao('idle', undefined, { fallbackEstatico: true });
+    assert.equal(vid.loads, 2, 'retry após o prazo recarrega o idle');
+    // canplay antes do prazo cancela a expiração (sem alfa confirmado aqui,
+    // o vídeo fica oculto, mas não conta como falha de carregamento).
+    vid.readyState = 4;
+    vid.emit('canplay');
+    t.mock.timers.tick(PRAZO_LOOP_ANIMACAO_MS * 2);
+    assert.match(vid.getAttribute('src'), /idle-arena\.webm$/);
+    assert.equal(vid.loads, 2);
   } finally {
     if (anterior === undefined) delete globalThis.document;
     else globalThis.document = anterior;
