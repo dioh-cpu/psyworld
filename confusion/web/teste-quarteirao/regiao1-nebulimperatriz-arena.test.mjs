@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { atorAtual, criarBatalha, criarUnidade, executar } from './regiao1-estrategia-regras.js';
-import { coresNebulimperatriz, ID_VEU_DA_RAINHA, BOLHA_VEU_DA_RAINHA, temBolhaVeuDaRainha, podeCriarBolhaVeuDaRainha, MAX_TENTATIVAS_BOLHA_VEU_DA_RAINHA, PRAZO_BOLHA_VEU_DA_RAINHA_MS, ID_VEU_ESTELAR, ARTE_VEU_ESTELAR, temEscudoVisualNebulimperatriz, VISUAIS_NEBULIMPERATRIZ, visualNebulimperatriz, podeMostrarEfeitoVideoNebulimperatriz } from './regiao1-nebulimperatriz-arena.js';
+import { coresNebulimperatriz, ID_VEU_DA_RAINHA, BOLHA_VEU_DA_RAINHA, temBolhaVeuDaRainha, podeCriarBolhaVeuDaRainha, MAX_TENTATIVAS_BOLHA_VEU_DA_RAINHA, PRAZO_BOLHA_VEU_DA_RAINHA_MS, ID_VEU_ESTELAR, ARTE_VEU_ESTELAR, temEscudoVisualNebulimperatriz, VISUAIS_NEBULIMPERATRIZ, visualNebulimperatriz, podeMostrarEfeitoVideoNebulimperatriz, deveSincronizarIdleNebulimperatriz } from './regiao1-nebulimperatriz-arena.js';
 import { resolverAnimacaoArena, criarLoopAnimacao, PRAZO_LOOP_ANIMACAO_MS } from './regiao1-poses.js';
 import { duracaoEstimada } from './regiao1-vfx.js';
 
@@ -536,4 +536,21 @@ test('H1/H3: sem alfa confirmado o vídeo do efeito não entra (Canvas assume, s
   assert.equal(podeMostrarEfeitoVideoNebulimperatriz({ ...base, reduzido: true }), false);
   assert.equal(podeMostrarEfeitoVideoNebulimperatriz({ ...base, tocando: false }), false);
   assert.equal(podeMostrarEfeitoVideoNebulimperatriz({ ...base, efeitoVideo: false }), false);
+});
+
+test('idle da Nebulimperatriz shiny também tenta de novo quando o loop cai', () => {
+  // Normal: troca idle/idle-escudo ou loop caído sincroniza no pintar().
+  assert.equal(deveSincronizarIdleNebulimperatriz({ especie: 'Nebulimperatriz', original: true,
+    escudoAtivo: true, escudoAnterior: false, loopAtivo: true }), true);
+  assert.equal(deveSincronizarIdleNebulimperatriz({ especie: 'Nebulimperatriz', original: true,
+    escudoAtivo: false, escudoAnterior: false, loopAtivo: true }), false);
+  // Shiny não tem idle-escudo próprio, mas o idle dela também não pode
+  // ficar na arte parada o resto da batalha após uma falha transitória:
+  // loop caído sincroniza (retry), loop tocando não mexe.
+  assert.equal(deveSincronizarIdleNebulimperatriz({ especie: 'Nebulimperatriz', original: false,
+    escudoAtivo: false, escudoAnterior: false, loopAtivo: false }), true);
+  assert.equal(deveSincronizarIdleNebulimperatriz({ especie: 'Nebulimperatriz', original: false,
+    escudoAtivo: false, escudoAnterior: false, loopAtivo: true }), false);
+  assert.equal(deveSincronizarIdleNebulimperatriz({ especie: 'Brasinha', original: false,
+    escudoAtivo: false, escudoAnterior: false, loopAtivo: false }), false);
 });
