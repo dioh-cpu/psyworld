@@ -1691,11 +1691,9 @@ async function tocarSupremaCinematica(ctx, M, ev, cfg, A) {
   (F || ctx.arena).append(v);
   let tocou = false;
   try {
-    try { await v.play(); } catch {
-      if (v.muted) return false;
-      v.muted = true;
-      await v.play();
-    }
+    // Com prazo, como H1/H3: play() pendente (troca de aba/decodificador)
+    // travava a batalha para sempre; sem tocar, a coreografia reserva assume.
+    if (await iniciarClipeVfxComPrazo(v) !== 'tocando') return false;
     if (noIdle) {
       visibilidadeIdle = idle.style.visibility;
       idle.style.visibility = 'hidden';
