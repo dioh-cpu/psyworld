@@ -36,6 +36,7 @@ CONTROL = {
     'ops/pages-release/release-lock.json',
     'ops/pages-release/build-lab-pages.py',
     'ops/pages-release/overlays/lab-routine/confusion/web/teste-quarteirao/regiao1-perf-mobile.js',
+    'ops/pages-release/overlays/lab-routine/confusion/web/teste-quarteirao/regiao1-poses.js',
     'ops/pages-release/overlays/lab-routine/confusion/web/teste-quarteirao/regiao1-torres-ui.js',
     'ops/pages-release/overlays/lab-routine/confusion/web/teste-quarteirao/regiao1-vfx.js',
 }
@@ -50,6 +51,12 @@ LAB_OVERLAYS = {
         '081268c87dd7824ef1e0c5024cce89897836d65d839a74d15b35a5674e531c4c',
         'overlays/lab-routine/confusion/web/teste-quarteirao/regiao1-torres-ui.js',
         '6022a79cdc1612e76afcabec368715efa65bf6cbe67d4a5ec7a48201a644b16b',
+    ),
+    # Nebulimperatriz: idle/idle-escudo tenta de novo após falha (PR 788). Mesma camada R2 da cópia candidata.
+    'confusion/web/teste-quarteirao/regiao1-poses.js': (
+        '53bb0032635d6225d6c9d14d114b42971f3e289ec6181b3e8dc7a8019b4ef391',
+        'overlays/lab-routine/confusion/web/teste-quarteirao/regiao1-poses.js',
+        'dbad290cdd701eac93c2cad5bc6fb9cdf3de01df8714e738530a74843399559f',
     ),
     # Nebulimperatriz: H1-H3 no lugar do idle, suprema na tela (PR 695). Mesma camada R2 da cópia candidata.
     'confusion/web/teste-quarteirao/regiao1-vfx.js': (
