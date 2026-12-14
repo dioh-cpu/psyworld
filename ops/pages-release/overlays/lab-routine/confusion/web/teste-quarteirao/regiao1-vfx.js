@@ -2114,10 +2114,15 @@ export const duracaoEstimada = (ev, rapido = false, velocidade = pref.velocidade
   // (impactos nos tempos do cfg, Canvas no lugar), então a estimativa
   // delas não encurta — senão o próximo turno atropela os hits.
   const bloqueado = (c) => Boolean(c?.clip && bloqueados.has(c.clip));
-  if (cfg?.cinema && !formaFinal && (!bloqueado(cfg) || cfg.efeitoNoCampo)) return (cfg.duracaoMs + (cfg.auraDepoisMs || 240) + antesMs) * k;
-  if (formaFinal?.cinema && !bloqueado(formaFinal)) return (formaFinal.duracaoMs + (formaFinal.auraDepoisMs || 240) + antesMs) * k;
-  if (formaFinal?.auraFinalEmMs != null && !bloqueado(formaFinal)) return (formaFinal.duracaoMs + antesMs) * k;
-  if (formaFinal && !bloqueado(formaFinal)) return (formaFinal.impactoMs + 220 + (formaFinal.posMs ?? Math.min(1000, Math.max(400, formaFinal.duracaoMs - formaFinal.impactoMs))) + 240 + antesMs) * k;
+  // Depois do golpe, tocarEvento ainda roda furiaChefe por fase e
+  // derrotaChefe por chefe morto: os retornos antecipados de cinema
+  // precisam somar isso, como o ramo base já faz, senão o automático
+  // começa o próximo turno por cima da derrota do chefe.
+  const depoisMs = (ev.fases?.length || 0) * 620 + (ev.alvos || []).filter((r) => r.morreu && r.chefe).length * DURACAO_DERROTA_CHEFE;
+  if (cfg?.cinema && !formaFinal && (!bloqueado(cfg) || cfg.efeitoNoCampo)) return (cfg.duracaoMs + (cfg.auraDepoisMs || 240) + antesMs + depoisMs) * k;
+  if (formaFinal?.cinema && !bloqueado(formaFinal)) return (formaFinal.duracaoMs + (formaFinal.auraDepoisMs || 240) + antesMs + depoisMs) * k;
+  if (formaFinal?.auraFinalEmMs != null && !bloqueado(formaFinal)) return (formaFinal.duracaoMs + antesMs + depoisMs) * k;
+  if (formaFinal && !bloqueado(formaFinal)) return (formaFinal.impactoMs + 220 + (formaFinal.posMs ?? Math.min(1000, Math.max(400, formaFinal.duracaoMs - formaFinal.impactoMs))) + 240 + antesMs + depoisMs) * k;
   if (!ev.ator && ev.antes?.length) return antesMs * k;
   let base;
   if (cfg?.fx === 'perseguicao') base = Math.max(700 + n * 215 + (ev.repeticoes || 0) * 160, 2200);
@@ -2132,5 +2137,5 @@ export const duracaoEstimada = (ev, rapido = false, velocidade = pref.velocidade
   else if (ev.tipo === 'reviver') base = FX_HABILIDADES.retorno_alma.ms;
   else if (ev.tipo === 'defender') base = 650;
   else base = 1250 + n * 90;
-  return (base + antesMs + (ev.fases?.length || 0) * 620 + (ev.alvos || []).filter((r) => r.morreu && r.chefe).length * DURACAO_DERROTA_CHEFE) * k;
+  return (base + antesMs + depoisMs) * k;
 };
