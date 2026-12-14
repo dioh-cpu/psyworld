@@ -1170,6 +1170,12 @@ export function criarArena(host, { artes = {}, miniCap1 = false } = {}) {
       if (animacao !== atual || !campo.isConnected) return;
       for (const { el, u } of derrotados) { el._anim?.destruir?.(); el.remove(); nos.delete(u.id); hpVis.delete(u.id); }
       const entradas = reforcos.map(u => criarNo(u, true, Boolean(ondaEv)));
+      // Quem entra agora (reforço da espera ou onda nova/endless) não estava
+      // no montar(): sem pré-carga aqui, a primeira conjuração carrega a frio
+      // e um timeout de 2,5 s marca o clipe como falho por 60 s — ex.:
+      // H1/H2 da Nebulimperatriz caindo na reserva. Só os que entram (e a
+      // espera seguinte), para os clipes deles irem na frente da fila.
+      precarregarVideosBatalha({ aliados: [], inimigos: reforcos, esperaI: b.esperaI });
       desenharTopo(ultimaOp);
       await Promise.allSettled(entradas.flatMap(el => el.getAnimations()
         .filter(a => a.animationName === 'tb-entra').map(a => a.finished)));
