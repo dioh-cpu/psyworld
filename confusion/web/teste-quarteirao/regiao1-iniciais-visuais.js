@@ -69,6 +69,37 @@ export const VISUAIS_INICIAIS = Object.freeze({
 
 export const ehInicialComVisualNovo = (especie) => Object.hasOwn(VISUAIS_INICIAIS, especie || '');
 
+// Linhagem completa de cada inicial (F1 -> F2 -> F3). O seletor de visual
+// aparece em qualquer forma da linhagem e a escolha fica guardada no
+// indivíduo; a roupinha só é APLICADA onde existe asset próprio (hoje, a
+// F1). Forma evoluída sem arte da roupinha mantém a arte própria dela —
+// nunca inventar asset nem mostrar a arte da F1 no lugar da evoluída.
+export const LINHAGEM_INICIAL = Object.freeze({
+  Brasinha: 'Brasinha', Ignavor: 'Brasinha', Ignaraz: 'Brasinha',
+  Sementil: 'Sementil', Brotavel: 'Sementil', Florivel: 'Sementil',
+  Gotalume: 'Gotalume', Vaelith: 'Gotalume', Vaelirion: 'Gotalume',
+});
+
+// Visuais alternativos das formas evoluídas (F2/F3): estrutura pronta para
+// receber arte/idle quando o João entregar as animações. Enquanto o slot
+// estiver null, a forma mantém a arte/idle próprios dela e só a escolha
+// fica guardada. Para ligar um asset, basta preencher arte/idle aqui.
+export const VISUAIS_FORMAS_EVOLUIDAS = Object.freeze({
+  Ignavor: Object.freeze({ normal: null, gratis: null }),
+  Ignaraz: Object.freeze({ normal: null, gratis: null }),
+  Brotavel: Object.freeze({ normal: null, gratis: null }),
+  Florivel: Object.freeze({ normal: null, gratis: null }),
+  Vaelith: Object.freeze({ normal: null, gratis: null }),
+  Vaelirion: Object.freeze({ normal: null, gratis: null }),
+});
+
+export const dadosVisualFormaEvoluida = (especie, variante) =>
+  VISUAIS_FORMAS_EVOLUIDAS[especie]?.[variante] || null;
+
+export const inicialDaLinhagem = (especie) => LINHAGEM_INICIAL[especie || ''] || null;
+
+export const ehLinhagemInicial = (u) => Boolean(u && inicialDaLinhagem(u.especie));
+
 // Forma efetiva simples p/ F1: formaFase ausente/1 = F1. Evoluções (F2/F3)
 // mantêm a arte própria e não usam o visual do inicial.
 export function ehInicialF1(u) {
@@ -111,13 +142,21 @@ export function dadosVarianteInicial(especie, variante) {
 // resolvedor antigo da superfície.
 export function arteVisualInicial(u) {
   const variante = varianteInicialDe(u);
-  return variante ? dadosVarianteInicial(u.especie, variante)?.arte || null : null;
+  if (variante) return dadosVarianteInicial(u.especie, variante)?.arte || null;
+  // F2/F3: só troca a arte quando o asset alternativo da forma existir.
+  if (ehLinhagemInicial(u)) return dadosVisualFormaEvoluida(u.especie, visualInicialDe(u))?.arte || null;
+  return null;
 }
 
 // Idle lateral do indivíduo. Shiny sem idle próprio cai para o idle da roupa
 // (o filtro azul é aplicado pela superfície, como nos demais brilhantes).
 export function idleVisualInicial(u) {
-  if (!ehInicialF1(u)) return null;
+  if (!ehInicialF1(u)) {
+    // F2/F3: idle alternativo só quando a animação for entregue.
+    return ehLinhagemInicial(u)
+      ? dadosVisualFormaEvoluida(u.especie, visualInicialDe(u))?.idle || null
+      : null;
+  }
   const dados = dadosVarianteInicial(u.especie, varianteInicialDe(u));
   if (dados?.idle) return dados.idle;
   return dadosVarianteInicial(u.especie, visualInicialDe(u))?.idle || null;
@@ -131,10 +170,13 @@ export function previaVisualInicial(especie, variante = 'normal') {
   return { ...dados, variante, idle, filtroAzul: variante === 'shiny' && !dados.idle };
 }
 
-// Troca a roupa do indivíduo. Só aceita variante conhecida da espécie.
+// Troca a roupa do indivíduo. Aceita qualquer forma da linhagem inicial
+// (F1, F2 ou F3): a escolha persiste no save e é aplicada onde houver
+// asset da roupinha (F1); na forma evoluída sem asset próprio ela fica
+// guardada, sem trocar a arte da evolução.
 export function definirVisualInicial(u, visual) {
-  if (!ehInicialF1(u) || !['normal', 'gratis'].includes(visual)) return false;
-  if (!dadosVarianteInicial(u.especie, visual)) return false;
+  if (!ehLinhagemInicial(u) || !['normal', 'gratis'].includes(visual)) return false;
+  if (!dadosVarianteInicial(inicialDaLinhagem(u.especie), visual)) return false;
   u.visualInicial = visual;
   return true;
 }

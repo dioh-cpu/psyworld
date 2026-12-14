@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  arteVisualInicial, definirVisualInicial, idleVisualInicial,
-  previaVisualInicial, shinyInicialComArtePropria, varianteInicialDe, visualInicialDe,
+  arteVisualInicial, definirVisualInicial, ehLinhagemInicial, idleVisualInicial,
+  inicialDaLinhagem, previaVisualInicial, shinyInicialComArtePropria, varianteInicialDe, visualInicialDe,
 } from './regiao1-iniciais-visuais.js';
 
 test('save antigo sem visualInicial cai para normal; inválido também', () => {
@@ -85,4 +85,24 @@ test('Gotalume nova: normal azul, fogo grátis e shiny roxo com idle próprio', 
   assert.match(arteVisualInicial(shiny), /gotalume-shiny\.webp$/);
   assert.match(idleVisualInicial(shiny), /idle-shiny-lateral\.webm$/);
   assert.equal(previaVisualInicial('Gotalume', 'shiny').filtroAzul, false);
+});
+
+test('seletor de visual vale para formas evoluídas da linhagem inicial', async () => {
+  for (const [especie, base] of [['Ignavor', 'Brasinha'], ['Ignaraz', 'Brasinha'], ['Brotavel', 'Sementil'], ['Florivel', 'Sementil'], ['Vaelith', 'Gotalume'], ['Vaelirion', 'Gotalume']]) {
+    const u = { especie, formaFase: 3 };
+    assert.equal(ehLinhagemInicial(u), true, especie);
+    assert.equal(inicialDaLinhagem(especie), base);
+    assert.equal(definirVisualInicial(u, 'gratis'), true, especie);
+    assert.equal(u.visualInicial, 'gratis');
+    assert.equal(visualInicialDe(u), 'gratis');
+    // Sem asset da roupinha na forma evoluída: não inventa arte/idle da F1.
+    assert.equal(arteVisualInicial(u), null, especie);
+    assert.equal(idleVisualInicial(u), null, especie);
+    assert.equal(definirVisualInicial(u, 'normal'), true);
+  }
+  assert.equal(ehLinhagemInicial({ especie: 'Penumbrio' }), false);
+  assert.equal(inicialDaLinhagem('Penumbrio'), null);
+  const { readFile } = await import('node:fs/promises');
+  const expansao = await readFile(new URL('./regiao1-expansao.js', import.meta.url), 'utf8');
+  assert.match(expansao, /ehLinhagemInicial\(m\) \? `<div class="ln" role="group" aria-label="Visual do/);
 });
