@@ -5,6 +5,7 @@
 // Não altera regiao1-vfx.js (consome apenas seus mapas exportados em modo somente leitura).
 import { resolverAnimacaoOnirico } from './regiao1-poses.js?v=vistas-validas-20261206';
 import { FX_HABILIDADES, CLIPES_POR_ESPECIE, clipeFormaAbyssar, clipeElemental } from './regiao1-vfx.js';
+import { arteHabilidadeNebulimperatriz, temVisualOriginalNebulimperatriz, visualNebulimperatriz, BOLHA_VEU_DA_RAINHA } from './regiao1-nebulimperatriz-arena.js';
 
 export const LIMITE_VIDEOS_MOBILE = 8;
 export const LIMITE_VIDEOS_DESKTOP = 10;
@@ -38,12 +39,23 @@ export function coletarClipesBatalha(b) {
     const porUnidade = grupo.map(u => {
       const esp = u.especie || '';
       const kit = Array.isArray(u.kit) ? u.kit : [];
-      return [...new Set(kit.filter(Boolean).map(hab => {
-        const cfg = hab.arteSuprema || (hab.id ? FX_HABILIDADES[hab.id] : null);
+      // Mesma resolução do VFX (tocarEvento): os clipes H1–H3 da
+      // Nebulimperatriz (e a Suprema Brilhante) vêm de
+      // arteHabilidadeNebulimperatriz, não de FX_HABILIDADES/arteSuprema —
+      // sem isso eles carregavam a frio na hora de conjurar e um timeout de
+      // 2,5 s marcava o clipe como falho pelo resto da sessão.
+      const visual = esp === 'Nebulimperatriz'
+        ? (temVisualOriginalNebulimperatriz(u) ? visualNebulimperatriz(u) : null) : 0;
+      const urlsKit = kit.filter(Boolean).map(hab => {
+        const cfg = (hab.id && arteHabilidadeNebulimperatriz(esp, hab.id, visual))
+          || hab.arteSuprema || (hab.id ? FX_HABILIDADES[hab.id] : null);
         const varForma = hab.id && (CLIPES_POR_ESPECIE[esp]?.[hab.id] || clipeFormaAbyssar(esp, u.arte, hab.id));
         const cfgClip = varForma ? { ...(cfg || {}), ...varForma } : cfg || clipeElemental(hab);
         return normalizarUrlClipe(cfgClip?.clip || hab.clip || null);
-      }).filter(Boolean))];
+      }).filter(Boolean);
+      // A bolha do Véu da Rainha também nasce a frio no pintar() da H2.
+      if (esp === 'Nebulimperatriz') urlsKit.push(normalizarUrlClipe(BOLHA_VEU_DA_RAINHA));
+      return [...new Set(urlsKit)];
     });
     const max = Math.max(0, ...porUnidade.map(fila => fila.length));
     for (let i = 0; i < max; i++) {
