@@ -13,7 +13,7 @@ jobs:
         with:
           ref: vassago/pages-repin-55fabdd
           fetch-depth: 0
-      - name: regenerar pacote aprovado e repinar
+      - name: repin do pacote aprovado para o HEAD da lab
         run: |
           set -eux
           git fetch origin lab
@@ -25,30 +25,26 @@ jobs:
               return out if binary else out.decode().strip()
           new_base = git('rev-parse', 'origin/lab')
           assert new_base.startswith('55fabdd'), new_base
-          build_path = Path('ops/pages-release/build-lab-pages.py')
-          build_text = build_path.read_text()
-          old_base = re.search(r"^BASE = '([0-9a-f]{40})'", build_text, re.M).group(1)
+          build = Path('ops/pages-release/build-lab-pages.py')
+          text = build.read_text()
+          old_base = re.search(r"^BASE = '([0-9a-f]{40})'", text, re.M).group(1)
           manifest_path = Path('ops/pages-release/candidate-files.json.gz.b64')
-          previous = {row['path']: row for row in json.loads(gzip.decompress(base64.b64decode(manifest_path.read_text())))}
-          assert all('.test.' not in path for path in previous)
-          lock_path = Path('ops/pages-release/release-lock.json')
-          lock = json.loads(lock_path.read_text())
-          assert lock['source_sha'] == old_base
+          rows_prev = json.loads(gzip.decompress(base64.b64decode(manifest_path.read_text())))
+          previous = {r['path']: r for r in rows_prev}
+          assert all('.test.' not in p for p in previous)
           overlays = {}
-          for item in lock['overlay_files']:
-              target = item['target']
-              assert target in previous, target
-              overlays[target] = item
-          assert len(overlays) == 7
+          for src, dst in re.findall(r"\('([^']+)', '([^']+)'\)", re.search(r'LAB_OVERLAYS = \((.*?)\)', text, re.S).group(1)):
+              overlays[dst] = src
+          assert len(overlays) == 7, overlays
           changed = git('diff', '--name-only', old_base, new_base).splitlines()
           print('changed since approved base:', changed)
           rows = []
           for path in sorted(previous):
               if path in overlays:
-                  source = overlays[path]['source']
-                  data = Path(source).read_bytes()
-                  src_oid = git('rev-parse', f'HEAD:{source}')
-                  rows.append({**previous[path], 'bytes': len(data), 'sha256': hashlib.sha256(data).hexdigest(), 'git_blob_sha1': src_oid})
+                  src = overlays[path]
+                  data = Path(src).read_bytes()
+                  oid = git('rev-parse', f'HEAD:{src}')
+                  rows.append({**previous[path], 'bytes': len(data), 'sha256': hashlib.sha256(data).hexdigest(), 'git_blob_sha1': oid})
                   continue
               oid = git('rev-parse', f'{new_base}:{path}')
               if path in changed:
@@ -61,26 +57,29 @@ jobs:
           manifest = hashlib.sha256(payload).hexdigest()
           transport = base64.b64encode(gzip.compress(payload, compresslevel=9, mtime=0))
           manifest_path.write_bytes(transport + b'\n')
-          for pattern, value in [
-              (r"^BASE = '[0-9a-f]{40}'", "BASE = '%s'" % new_base),
-              (r"^MANIFEST = '[0-9a-f]{64}'", "MANIFEST = '%s'" % manifest),
-              (r"^TRANSPORT = '[0-9a-f]{64}'", "TRANSPORT = '%s'" % hashlib.sha256(transport + b'\n').hexdigest()),
-              (r'len\(rows\)==\d+', 'len(rows)==%d' % len(rows)),
-          ]:
-              build_text, count = re.subn(pattern, value, build_text, count=1, flags=re.M)
-              assert count == 1, pattern
-          build_path.write_text(build_text)
+          for pat, val in [(r"^BASE = '[0-9a-f]{40}'", "BASE = '%s'" % new_base), (r"^MANIFEST = '[0-9a-f]{64}'", "MANIFEST = '%s'" % manifest), (r"^TRANSPORT = '[0-9a-f]{64}'", "TRANSPORT = '%s'" % hashlib.sha256(transport + b'\n').hexdigest()), (r'len\(rows\)==\d+', 'len(rows)==%d' % len(rows))]:
+              text, n = re.subn(pat, val, text, count=1, flags=re.M)
+              assert n == 1, pat
+          build.write_text(text)
+          lock_path = Path('ops/pages-release/release-lock.json')
+          lock = json.loads(lock_path.read_text())
+          assert lock['source_sha'] == old_base
           lock['source_sha'] = new_base
-          lock['modes']['candidate']['source_sha'] = new_base
-          lock['modes']['approved']['source_sha'] = new_base
+          lock['live_lab_head_at_draft'] = new_base
+          cand = lock['modes']['candidate']
+          cand.update({'files': len(rows), 'bytes': sum(r['bytes'] for r in rows), 'manifest_sha256': manifest, 'overlay_files': len(overlays), 'transport_sha256': hashlib.sha256(transport + b'\n').hexdigest()})
           lock_path.write_text(json.dumps(lock, ensure_ascii=False, indent=2) + '\n')
+          yml = Path('.github/workflows/pages-release.yml')
+          yml.write_text(yml.read_text().replace(old_base, new_base))
           print('new_base', new_base)
           print('rows', len(rows), 'manifest', manifest)
           PY
           git diff --stat
-          python3 ops/pages-release/build-lab-pages.py --mode candidate --source origin/lab --out /tmp/site
-          python3 ops/pages-release/build-lab-pages.py --mode approved --source origin/lab --out /tmp/site-approved
-          B=/tmp/site/confusion/interface/vfx/nebulimperatriz/habilidades
+          git worktree add /tmp/labbuild origin/lab
+          cp ops/pages-release/candidate-files.json.gz.b64 ops/pages-release/build-lab-pages.py ops/pages-release/release-lock.json /tmp/labbuild/ops/pages-release/
+          cd /tmp/labbuild
+          python3 ops/pages-release/build-lab-pages.py --source /tmp/labbuild --event "$(git rev-parse origin/lab)" --output /tmp/site
+          B=/tmp/site/assets/confusion/interface/vfx/nebulimperatriz/habilidades
           test "$(stat -c%s $B/original/h1-arena.webm)" = 2946122
           test "$(stat -c%s $B/shiny/h1-arena.webm)" = 3033630
           test "$(stat -c%s $B/original/h3-arena.webm)" = 3346542
@@ -89,6 +88,7 @@ jobs:
           grep -rq 'Fade' /tmp/site/confusion --include='regiao1-vfx.js'
           find /tmp/site -name 'regiao1-nebulimperatriz-arena.js' | grep -q .
           ! grep -rq 'efeitoNoCampo' /tmp/site/confusion --include='regiao1-nebulimperatriz-arena.js'
+          cd $GITHUB_WORKSPACE
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add ops/pages-release/candidate-files.json.gz.b64 ops/pages-release/build-lab-pages.py ops/pages-release/release-lock.json
