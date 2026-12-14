@@ -592,6 +592,37 @@ test('H2/Suprema com clipe bloqueado: estimativa é a da coreografia reserva, se
   }
 });
 
+test('H2/Suprema com movimento reduzido: estimativa é a da reserva, sem idle para o cinema', () => {
+  // Com prefers-reduced-motion o pintar() destrói o idle dela e
+  // tocarSupremaCinematica devolve false sem idle (o vídeo da H2/Suprema
+  // toca no quadro do idle): a apresentação cai no genApoio (~1,2 s +
+  // 90 ms/alvo). A estimativa não pode cobrar os 7–10 s do cinema que
+  // nunca toca, senão o automático fica parado a cada conjuração.
+  const alvos = [{ id: 'a' }, { id: 'b' }, { id: 'c' }, { id: 'd' }];
+  for (const [hab, visualAtor] of [
+    [{ id: ID_VEU_DA_RAINHA, tipo: 'cura' }, 0],
+    [{ id: ID_VEU_DA_RAINHA, tipo: 'cura' }, null],
+    [{ id: ID_VEU_ESTELAR, tipo: 'cura', arteSuprema: ARTE_VEU_ESTELAR }, 0],
+    [{ id: ID_VEU_ESTELAR, tipo: 'cura' }, null],
+  ]) {
+    const ev = { especieAtor: 'Nebulimperatriz', visualAtor, hab, alvos, tipo: 'cura' };
+    assert.ok(duracaoEstimada(ev, false, 1, new Set(), false) > 7000,
+      `${hab.id} visual ${visualAtor}: cinema sem redução`);
+    assert.equal(duracaoEstimada(ev, false, 1, new Set(), true), 1250 + alvos.length * 90,
+      `${hab.id} visual ${visualAtor}: reserva com redução`);
+    assert.equal(duracaoEstimada(ev, false, 2, new Set(), true), (1250 + alvos.length * 90) / 2);
+  }
+  // H1/H3 com redução rodam a coreografia inteira (Canvas nos tempos do
+  // cfg): a estimativa delas não encurta.
+  for (const [habId, visualAtor] of [['polen_errante', 0], ['enxame_venenoso', null]]) {
+    const cfg = arteHabilidadeNebulimperatriz('Nebulimperatriz', habId, visualAtor);
+    const ev = { especieAtor: 'Nebulimperatriz', visualAtor,
+      hab: { id: habId, tipo: 'dano' }, alvos, tipo: 'habilidade' };
+    assert.equal(duracaoEstimada(ev, false, 1, new Set(), true), cfg.duracaoMs + 240,
+      `${habId} visual ${visualAtor}: inteira com redução`);
+  }
+});
+
 test('H1/H3 com clipe bloqueado: estimativa segue a coreografia inteira, sem atropelar os hits', () => {
   // Diferente da H2/Suprema, H1/H3 (efeitoNoCampo) não caem numa reserva
   // curta quando o clipe está bloqueado: tocarNebulimperatriz roda os
