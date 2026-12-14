@@ -1642,7 +1642,7 @@ function guardarBlob(url, fonte) {
 }
 async function carregarFonteVideo(url, inicio, remoto) {
   let fonte = url; if (inicio) { try { if (blobs.has(url)) fonte = blobs.get(url);
-    else { const resposta = await fetch(url, remoto ? {signal: AbortSignal.timeout(2400)} : {}); if (!resposta.ok) return null; fonte = URL.createObjectURL(await resposta.blob()); } guardarBlob(url, fonte); } catch { return null; } } // em memória, a busca do ponto de início funciona em qualquer servidor
+    else { const resposta = await fetch(url, { signal: AbortSignal.timeout(2400) }); if (!resposta.ok) return null; fonte = URL.createObjectURL(await resposta.blob()); } guardarBlob(url, fonte); } catch { return null; } } // em memória, a busca do ponto de início funciona em qualquer servidor
   const v = document.createElement('video'); if (remoto && fonte === url) v.crossOrigin = 'anonymous'; v.src = fonte; v.playsInline = true; v.preload = 'auto'; v.muted = true;
   const ok = await new Promise((fim) => { const t = setTimeout(() => fim(false), 2500); v.addEventListener('canplay', () => { clearTimeout(t); fim(true); }, { once: true }); v.addEventListener('error', () => { clearTimeout(t); fim(false); }, { once: true }); v.load(); });
   if (!ok) { v.removeAttribute('src'); v.load(); return null; }
