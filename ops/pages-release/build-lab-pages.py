@@ -58,11 +58,11 @@ LAB_OVERLAYS = {
         'overlays/lab-routine/confusion/web/teste-quarteirao/regiao1-poses.js',
         'db60cab4288d01fb593006443aaeda07cf674982fdb59f1ae0226aa27e3aabca',
     ),
-    # Nebulimperatriz: H1-H3 no lugar do idle, suprema na tela (PR 695). Mesma camada R2 da cópia candidata.
+    # Nebulimperatriz: máscaras da H1, H2 e Suprema no quadro da arena. Mesma camada R2 da cópia candidata.
     'confusion/web/teste-quarteirao/regiao1-vfx.js': (
-        '5b5ddbf79b0fb92c1c78164df2593698c909fa105d317515f440c906518645e1',
+        '0faa7d0d72d097db898bf6ee97c3494a2e9a5ff10555ddca3d8109be808f20c1',
         'overlays/lab-routine/confusion/web/teste-quarteirao/regiao1-vfx.js',
-        '5864f20786fe3e8c2cc99804f0f0641ec9af7954c8bf6110d4d54c234bcdb5bb',
+        '8942b0ff7eaa98263562a754dd378de4bb780175cc33b829e6467fdc6844ac93',
     ),
 }
 DEV = {'package.json','package-lock.json'}

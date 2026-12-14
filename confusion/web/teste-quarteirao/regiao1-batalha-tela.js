@@ -268,6 +268,10 @@ const CSS = `
 .arena .un[data-brilhante] .un-fig > video.anim-loop[data-paleta-shiny-propria] { filter: drop-shadow(0 4px 3px rgba(0,0,0,.55)); }
 @media (orientation: portrait) { .arena .un[data-pose-retrato="1"] .un-fig img { transform: scale(var(--zoom-sprite, 1)) !important; transform-origin: 50% 100% !important; } }
 .arena .un-fig[data-anim-ativo="1"] img { visibility: hidden !important; opacity: 0 !important; }
+/* Um canplay tardio do idle não pode revelar outro corpo sob o clipe. */
+.arena .un-fig[data-clipe-no-lugar] > video.anim-loop,
+.arena .un-fig[data-clipe-no-lugar] > video[data-bolha-veu-da-rainha],
+.arena .un-fig[data-clipe-no-lugar] img { visibility: hidden !important; }
 .arena .un-sombra { position: absolute; left: 50%; bottom: -3%; width: calc(var(--largura-sprite) * .76); height: 9%; transform: translateX(-50%); border-radius: 50%; background: radial-gradient(closest-side, rgba(0,0,0,.55), transparent); }
 /* Um anel breve no conjurador, sem modificar o vídeo, a sombra original ou a área clicável. */
 .arena .un.cw-caster-pulse .un-sombra::after {
@@ -294,6 +298,19 @@ const CSS = `
 .arena[data-arena-de-teste] .un[data-especie="Nebulimperatriz"] .un-nome { inline-size: max-content; max-inline-size: none; white-space: nowrap; overflow-wrap: normal; }
 .arena[data-arena-de-teste] .un[data-especie="Nebulimperatriz"] .un-fig { scale: var(--escala-nebula-teste, 1); transform-origin: 50% 100%; pointer-events: none; }
 .arena[data-arena-de-teste] .un[data-especie="Nebulimperatriz"] .un-hud { translate: 0 calc((1 - var(--escala-nebula-teste, 1) * var(--zoom-sprite, 1)) * var(--largura-sprite) / var(--proporcao-sprite, 1)); }
+/* Em formação solo, mantenha nome e barras ao lado das asas. Na Mini
+   o espaço de cima também precisa acomodar os ícones de efeitos ativos. */
+@media (orientation: landscape) and (min-height: 300px) {
+  .arena:is([data-arena-de-teste], [data-previa-hud-mini-302]) .un[data-especie="Nebulimperatriz"][data-formacao-solo] .un-hud {
+    translate: clamp(-22vw, -43dvh, -16vw) var(--recuo-hud-nebula, 0px);
+  }
+  .arena:is([data-arena-de-teste], [data-previa-hud-mini-302]) .un.i[data-especie="Nebulimperatriz"][data-formacao-solo] .un-hud {
+    translate: clamp(16vw, 43dvh, 22vw) var(--recuo-hud-nebula, 0px);
+  }
+  .arena[data-previa-hud-mini-302]:not([data-arena-de-teste]) .un[data-especie="Nebulimperatriz"][data-formacao-solo] {
+    --recuo-hud-nebula: clamp(36px, 10dvh, 60px);
+  }
+}
 /* Nebulimperatriz (normal e Brilhante): 20% maior na batalha, sem mexer na prévia da Arena de Teste. */
 /* Tamanho único e estável: sem compensação por proporção (ela já tem regra própria). */
 .arena .un[data-especie="Nebulimperatriz"] { --comp-largura: 1; }
@@ -627,6 +644,8 @@ export function spriteNoCampo(u, artes) {
 
 export function spriteVisualArena(u, artes, { reduzirMovimento = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches } = {}) {
   const sprite = spriteNoCampo(u, artes);
+  // A arte é única. A forma do encontro e a do save podem divergir.
+  if (u.especie === 'Nebulimperatriz') return { ...sprite, forma: 3 };
   if (u.especie !== 'Sementil' || (sprite.forma != null && Number(sprite.forma) !== 1)) return sprite;
   // O idle lateral remasterizado olha à direita. O WebP preserva o alfa
   // também nos navegadores que não o decodificam em vídeo.
@@ -935,7 +954,7 @@ export function criarArena(host, { artes = {}, miniCap1 = false } = {}) {
       el.classList.remove('entrando');
       if (!entradaOnda) {
         if (semIdleBrasinha) el._anim?.destruir();
-        else el._anim?.definirAcao('idle');
+        else el._anim?.definirAcao(nos.get(u.id)?.escudoNebulimperatriz ? 'idle-escudo' : 'idle');
       }
     }, 800 / fatorTransicaoMini());
     return el;
