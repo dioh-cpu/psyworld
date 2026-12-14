@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { atorAtual, criarBatalha, criarUnidade, executar } from './regiao1-estrategia-regras.js';
-import { coresNebulimperatriz, ID_VEU_DA_RAINHA, BOLHA_VEU_DA_RAINHA, temBolhaVeuDaRainha, ID_VEU_ESTELAR, ARTE_VEU_ESTELAR, temEscudoVisualNebulimperatriz, VISUAIS_NEBULIMPERATRIZ, visualNebulimperatriz } from './regiao1-nebulimperatriz-arena.js';
+import { coresNebulimperatriz, ID_VEU_DA_RAINHA, BOLHA_VEU_DA_RAINHA, temBolhaVeuDaRainha, podeCriarBolhaVeuDaRainha, MAX_TENTATIVAS_BOLHA_VEU_DA_RAINHA, ID_VEU_ESTELAR, ARTE_VEU_ESTELAR, temEscudoVisualNebulimperatriz, VISUAIS_NEBULIMPERATRIZ, visualNebulimperatriz } from './regiao1-nebulimperatriz-arena.js';
 import { resolverAnimacaoArena } from './regiao1-poses.js';
 import { duracaoEstimada } from './regiao1-vfx.js';
 
@@ -145,6 +145,16 @@ for (const brilhante of [false, true]) test(`H2 de ${brilhante ? 'Shiny' : 'Norm
     assert.equal(temBolhaVeuDaRainha({...a,efeitos:{escudo:{...a.efeitos.escudo,habilidade:ID_VEU_ESTELAR}}}), false);
   }
   assert.equal(temBolhaVeuDaRainha(b.inimigos[0]), false);
+});
+
+test('bolha do Véu da Rainha tenta de novo após falha, com teto por escudo', () => {
+  // Falha transitória (error/play/sem alfa) limpa n.bolhaH2: pintar recria a
+  // bolha enquanto o escudo dura, sem insistir para sempre sem alfa.
+  assert.equal(podeCriarBolhaVeuDaRainha({}), true);
+  assert.equal(podeCriarBolhaVeuDaRainha({ bolhaH2: {} }), false);
+  assert.equal(podeCriarBolhaVeuDaRainha({ bolhaH2: null, bolhaH2Tentativas: 1 }), true);
+  assert.equal(podeCriarBolhaVeuDaRainha(
+    { bolhaH2: null, bolhaH2Tentativas: MAX_TENTATIVAS_BOLHA_VEU_DA_RAINHA }), false);
 });
 
 function suprema(brilhante, extra = {}) {
