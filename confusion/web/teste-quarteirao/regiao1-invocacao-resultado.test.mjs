@@ -7,6 +7,7 @@ import { invocarMultiplo, invocarPremioTutorial11, expDe } from './regiao1-exp-r
 import { iniciarTutorialInterativo, definirVitoriaTutorial11 } from './regiao1-tutorial-interativo.js';
 import { membroResultadoPermanente, renderResultadoPermanente, totalDiamantesCodex } from './regiao1-invocacao-resultado-ui.js';
 import { fichaOnirico } from './regiao1-criacao-regras.js';
+import { arteVisualInicial } from './regiao1-iniciais-visuais.js';
 
 test('Permanente ×10: cada resultado aponta para o seu UID, mesmo nas duplicatas', () => {
   const save = criarEstadoInicial();
@@ -139,4 +140,21 @@ test('N122: ficha do resultado mostra HP e ATQ com o bônus do Códex, igual à 
   assert.ok(html.includes(`<dt>HP</dt><dd>${real.hp.toLocaleString('pt-BR')}</dd>`), 'HP com bônus do Códex');
   assert.ok(html.includes(`<dt>ATQ</dt><dd>${real.ataque.toLocaleString('pt-BR')}</dd>`), 'ATQ com bônus do Códex');
   assert.equal(JSON.stringify(save), previo, 'renderizar a ficha não escreve no save');
+});
+
+test('Ficha do resultado: inicial shiny F1 com arte própria não recebe filtro brilhante por cima', () => {
+  const alvo = { uid: 'u-shiny', especie: 'Brasinha', shiny: true, formaFase: 1, nivel: 1, tier: 3, estrelas: 0, elemento: 'fogo', classe: 'guerreiro' };
+  const save = { idle: { equipe: [alvo], banco: [], jogador: {}, codex: {} } };
+  const lote = [{ uid: 'u-shiny', especie: 'Brasinha', shiny: true, tier: 3 }];
+  const base = { save, lote, arteCarta: () => 'arte-normal.webp', arteIndividuo: (m) => arteVisualInicial(m) };
+  const ficha = renderResultadoPermanente({ ...base, ativo: 'u-shiny' });
+  const imgFicha = ficha.match(/<img class="inv-lote-arte"[^>]*>/)?.[0] || '';
+  assert.match(imgFicha, /brasinha-shiny\.webp/);
+  assert.doesNotMatch(imgFicha, /data-brilhante/);
+  assert.match(ficha, /data-cw-moldura-shiny/);
+  // Na grade a arte é a normal do elenco: o filtro continua necessário.
+  const grade = renderResultadoPermanente({ ...base, ativo: null });
+  const imgGrade = grade.match(/<img class="inv-lote-arte"[^>]*>/)?.[0] || '';
+  assert.match(imgGrade, /arte-normal\.webp/);
+  assert.match(imgGrade, /data-brilhante/);
 });
