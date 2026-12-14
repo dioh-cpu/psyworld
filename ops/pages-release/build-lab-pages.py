@@ -42,9 +42,9 @@ CONTROL = {
 # This reviewed code revision layers the diamond guard onto the same R2 facade.
 LAB_OVERLAYS = {
     'confusion/web/teste-quarteirao/regiao1-perf-mobile.js': (
-        'd1a1606b61d652b7e07729ca5310c22dc4b4d75a8c5a251d0c2ca50ed979eb45',
+        '8b498d8a924d506c350ee79a9a07d731f1210098ac729fddbd03ad5ff53915b7',
         'overlays/lab-routine/confusion/web/teste-quarteirao/regiao1-perf-mobile.js',
-        '72cc986e3d0f69b24283c0dc1a7971a91693c08625bd9ff52809a650ff8c195c',
+        '023198b836503d47f08be51b867d0a93b7f709f6e27bef45477c3ab82954b610',
     ),
     'confusion/web/teste-quarteirao/regiao1-torres-ui.js': (
         '081268c87dd7824ef1e0c5024cce89897836d65d839a74d15b35a5674e531c4c',
