@@ -1663,23 +1663,44 @@ async function carregarVideo(src, inicio = 0) {
 function ligarAudio(ctx, v) { v.playbackRate = 1 / ctx.k; v.muted = !ctx.som || pref.volume <= 0; v.volume = Math.min(1, pref.volume); v.preservesPitch = true; }
 // A quarta habilidade usa um filme com cenário próprio, não uma camada aditiva presa aos alvos.
 async function tocarSupremaCinematica(ctx, M, ev, cfg, A) {
+  const noIdle = ev.especieAtor === 'Nebulimperatriz' &&
+    (ev.hab.id === ID_VEU_DA_RAINHA || ev.hab.id === 'mini_suprema_nebulimperatriz');
+  const F = noIdle ? fig(A) : null;
+  const idle = F?.querySelector(':scope > video.anim-loop');
+  if (noIdle && (!idle || idle.readyState < 2 || getComputedStyle(idle).display === 'none')) return false;
   const v = await carregarVideo(cfg.clip);
   if (!v) return false;
   if (cfg.transparente && !temFundoTransparente(v)) {
     v.removeAttribute('src'); v.load();
     return false;
   }
-  v.dataset.supremaCinematica = ev.hab.id;
-  v.style.cssText = 'position:absolute;left:50%;top:50%;translate:-50% -50%;width:min(100%,1200px);height:auto;aspect-ratio:16/9;object-fit:contain;background:#000;z-index:89;pointer-events:none;filter:contrast(1.05) saturate(1.08)'; // sem esticar o clipe 640px pra tela toda
-  if (cfg.transparente) v.style.background = 'rgba(17, 11, 37, .62)';
+  let visibilidadeIdle;
+  if (noIdle) {
+    const fr = F.getBoundingClientRect();
+    const q = quadroDoIdle(idle, fr, fr.width / (F.offsetWidth || fr.width) || 1);
+    if (!q) { v.removeAttribute('src'); v.load(); return false; }
+    v.className = 'fx-clipe-no-lugar';
+    v.dataset.clipeHabilidade = ev.hab.id;
+    v.style.cssText = `position:absolute;left:${q.x}px;top:${q.y}px;width:${q.w}px;height:${q.h}px;object-fit:contain;pointer-events:none;z-index:2;visibility:hidden;${q.espelhado ? 'transform:scaleX(-1);' : ''}`;
+  } else {
+    v.dataset.supremaCinematica = ev.hab.id;
+    v.style.cssText = 'position:absolute;left:50%;top:50%;translate:-50% -50%;width:min(100%,1200px);height:auto;aspect-ratio:16/9;object-fit:contain;background:#000;z-index:89;pointer-events:none;filter:contrast(1.05) saturate(1.08)';
+    if (cfg.transparente) v.style.background = 'rgba(17, 11, 37, .62)';
+  }
   ligarAudio(ctx, v);
-  ctx.arena.append(v);
+  (F || ctx.arena).append(v);
   let tocou = false;
   try {
     try { await v.play(); } catch {
       if (v.muted) return false;
       v.muted = true;
       await v.play();
+    }
+    if (noIdle) {
+      visibilidadeIdle = idle.style.visibility;
+      idle.style.visibility = 'hidden';
+      F.dataset.clipeNoLugar = '1';
+      v.style.visibility = 'visible';
     }
     let limite;
     try {
@@ -1690,7 +1711,13 @@ async function tocarSupremaCinematica(ctx, M, ev, cfg, A) {
       });
     } finally { clearTimeout(limite); }
   } catch { return false; }
-  finally { v.pause(); v.remove(); }
+  finally {
+    if (noIdle && visibilidadeIdle !== undefined) {
+      idle.style.visibility = visibilidadeIdle;
+      delete F.dataset.clipeNoLugar;
+    }
+    v.pause(); v.remove();
+  }
   if (!tocou) return false;
   const cura = ev.hab.tipo !== 'dano';
   const bolhaIndividual = ev.especieAtor === 'Nebulimperatriz' && ev.hab.id === ID_VEU_DA_RAINHA &&
