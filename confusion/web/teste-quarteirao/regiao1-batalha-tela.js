@@ -21,7 +21,7 @@ import { BOLHA_VEU_DA_RAINHA, ID_VEU_DA_RAINHA, MAX_TENTATIVAS_BOLHA_VEU_DA_RAIN
 import { criarLoopAnimacao, resolverAnimacaoArena, temFundoTransparente } from './regiao1-poses.js';
 import { idleCap1R2, criarIdleCap1R2, combinarIdleCap1 } from './regiao1-idles-cap1-r2.js';
 import { ehBrilhante, marcarBrilhante, attrsBrilhante, previaBrilhanteAtiva } from './regiao1-brilhante.js';
-import { arteVisualInicial, visualInicialDe } from './regiao1-iniciais-visuais.js';
+import { arteVisualInicial, ehInicialComVisualNovo, shinyInicialComAssetProprio, visualInicialDe } from './regiao1-iniciais-visuais.js';
 import { bonusInimigoShiny, sortearInimigosShiny } from './regiao1-mutacao-regras.js';
 import { NOME_ELEMENTO } from '../core.js';
 import { REINOS } from '../reinos.js';
@@ -621,9 +621,11 @@ const FORMA_PELO_NOME = new Map(LINHAS.flatMap((l) => [[l.inicial, 1], [l.atual,
 export const formaVisualPeloNome = (especie) => FORMA_PELO_NOME.get(especie) ?? null;
 
 export function spriteNoCampo(u, artes) {
-  // Inicial F1 com visual novo: arte da roupa vence a arte antiga persistida;
-  // shiny usa a arte da roupa como base (filtro azul por cima, sem fundo preto).
-  const arteNovo = arteVisualInicial(ehBrilhante(u) ? { ...u, shiny: false, brilhante: false } : u);
+  // Inicial F1 com visual novo: arte da roupa vence a arte antiga persistida.
+  // Shiny sem asset próprio usa a arte da roupa como base (filtro de cor por
+  // cima); shiny com arte/idle próprios usa a arte shiny, sem filtro.
+  const arteNovo = arteVisualInicial(ehBrilhante(u) && !shinyInicialComAssetProprio(u)
+    ? { ...u, shiny: false, brilhante: false } : u);
   const original = arteNovo || u.arte || arteRaiz(u.especie, artes);
   const perfil = PERFIS_NO_CAMPO[original];
   const pose = POSES_BATALHA[original];
@@ -651,11 +653,11 @@ export function spriteVisualArena(u, artes, { reduzirMovimento = globalThis.matc
   // A arte é única. A forma do encontro e a do save podem divergir.
   if (u.especie === 'Nebulimperatriz') return { ...sprite, forma: 3 };
   if (u.especie !== 'Sementil' || (sprite.forma != null && Number(sprite.forma) !== 1)) return sprite;
-  // O idle lateral remasterizado olha à direita. O WebP preserva o alfa
-  // também nos navegadores que não o decodificam em vídeo.
-  const midia = reduzirMovimento ? 'arena-idle-rest.webp' : 'arena-idle-loop.webp';
-  return { ...sprite, forma: 1, src: `../../../assets/confusion/animacoes/sementil-f1/${midia}`, srcRetrato: null,
-    escalaX: u.lado === 'i' ? -1 : 1, escalaAltura: sprite.escalaAltura * 1.23, idleSementil: true };
+  // Sementil F1 com visual novo: arte da variante (normal/outono/shiny) e
+  // idle lateral novo pelo loop de animação, como o Brasinha. Sem movimento
+  // (reduced motion) fica a arte parada da variante.
+  return { ...sprite, forma: 1, srcRetrato: null,
+    escalaX: u.lado === 'i' ? -1 : 1, escalaAltura: sprite.escalaAltura * 1.23 };
 }
 
 // Clipes cujo idle foi enquadrado menor que o andar: a caixa unida (idle+andar)
@@ -895,7 +897,7 @@ export function criarArena(host, { artes = {}, miniCap1 = false } = {}) {
     const el = document.createElement('button'); el.className = `un ${u.lado}${frente ? ' frente' : ''}${entrando ? ' entrando' : ''}`; el.dataset.un = u.id; el.dataset.especie = u.especie; if (sprite.srcRetrato) el.dataset.poseRetrato = '1'; if (u.chefe) { el.dataset.chefe = '1'; el.dataset.elemento = elemento; }
     if (entradaOnda) el.dataset.entradaOnda = '1';
     if (sprite.idleSementil) el.dataset.idleSementil = '1';
-    if (u.brilhante) marcarBrilhante(el, u.especie); // mesmo quadro-chave e caixa; só a paleta muda
+    if (u.brilhante && !shinyInicialComAssetProprio(u)) marcarBrilhante(el, u.especie); // shiny com asset próprio já tem a cor certa
     el.style.setProperty('--posicao-x', `${x.toFixed(1)}%`);
     el.style.setProperty('--posicao-x-retrato', `${xRetrato}%`);
     el.style.setProperty('--posicao-y-retrato', `${alturaRetrato}%`);
@@ -930,7 +932,7 @@ export function criarArena(host, { artes = {}, miniCap1 = false } = {}) {
     // Não trocar o idle por poses PNG: os vídeos de ação seguem no VFX.
     const clipCap1 = idleCap1R2({ especie: u.especie, forma: sprite.forma, lado: u.lado, miniCap1: miniCap1 && b.campanhaMini === true, brilhante: u.brilhante });
     // forma da evolução em uso (1/2/3): pelo save ou pela arte (…/0N.png) — cada forma toca o próprio loop
-    const semIdleBrasinha = u.especie === 'Brasinha' && sprite.forma === 1 &&
+    const semIdleBrasinha = ehInicialComVisualNovo(u.especie) && sprite.forma === 1 &&
       globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     if (!sprite.idleSementil) {
       const visual = u.especie !== 'Nebulimperatriz' ? 0 : temVisualOriginalNebulimperatriz(u) ? visualNebulimperatriz(u) : null;
@@ -946,7 +948,7 @@ export function criarArena(host, { artes = {}, miniCap1 = false } = {}) {
       }
       // O lateral novo deve ser o primeiro clipe do Brasinha normal. A entrada
       // continua pelo movimento da arena, sem puxar o andar do visual anterior.
-      if (entrando && !entradaOnda && !(u.especie === 'Brasinha' && sprite.forma === 1)) el._anim.definirAcao('idle'); // andar tinha outro tamanho: pulava pro idle
+      if (entrando && !entradaOnda && !(ehInicialComVisualNovo(u.especie) && sprite.forma === 1)) el._anim.definirAcao('idle'); // andar tinha outro tamanho: pulava pro idle
       else if (!semIdleBrasinha) el._anim.definirAcao('idle');
     }
     imagem.addEventListener('error', () => { imagem.title = 'Arte pendente'; imagem.src = `../../../${ARTE_PENDENTE_ONIRICO}`; }, { once: true });

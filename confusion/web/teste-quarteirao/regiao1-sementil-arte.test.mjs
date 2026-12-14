@@ -22,7 +22,7 @@ test('Equipe usa o idle F1; Refúgio cinematográfico não exibe o Onírico', ()
   assert.doesNotMatch(exp, /const repouso = sementilF1/);
   assert.match(exp, /ref-cinematica-pronta/);
   assert.match(exp, /\{ src: perfilSementilF1\(true\), espelhar: false \}/);
-  assert.match(exp, /const arteCatalogoEquipe = \(m\) => \{\n +if \(sementilF1\(m\)\) return perfilSementilF1\(\);/);
+  assert.match(exp, /const arteCatalogoEquipe = \(m\) => \{\n +if \(arteVisualInicial\(m\)\) return IMG\(arteVisualInicial\(m\)\);/);
   assert.match(exp, /\[data-idle-sementil\] \{ width:100%; max-width:100%; object-position:center;/);
   assert.match(exp, /!imagem.hasAttribute\('data-idle-sementil'\)\) enquadrarMediaRefugio/);
 });
@@ -55,27 +55,25 @@ test('a ficha anima apenas o Sementil F1 atual e não toca nas artes das evoluç
   assert.match(exp,/arteVisualInicial\(m\) \|\| \(sementilF1\(m\) \? arteSementilF1\(\) : null\)/);
 });
 
-test('Arena usa o idle remasterizado ou o mesmo quadro sem movimento, em ambos os lados', () => {
+test('Arena usa o visual novo do Sementil (normal/outono/shiny) em ambos os lados', () => {
   for (const lado of ['a','i']) {
     const u={especie:'Sementil',formaFase:1,lado};
     const sprite=spriteVisualArena(u);
-    assert.ok(sprite.src.endsWith('arena-idle-loop.webp'));
+    assert.ok(sprite.src.endsWith('iniciais-novos/sementil-normal.webp'));
     assert.equal(sprite.escalaX,lado==='i'?-1:1);
     assert.equal(sprite.escalaAltura,1.23);
-    assert.equal(sprite.idleSementil,true);
-    assert.ok(spriteVisualArena(u,undefined,{reduzirMovimento:true}).src.endsWith('arena-idle-rest.webp'));
     assert.equal(sprite.forma,1);
-    assert.notEqual(spriteNoCampo(u).src,sprite.src); // sem mexer em telas que usam o helper comum
+    assert.ok(spriteVisualArena({...u,visualInicial:'gratis'}).src.endsWith('sementil-gratis.webp'));
+    assert.ok(spriteVisualArena({...u,visualInicial:'gratis',brilhante:true}).src.endsWith('sementil-shiny.webp'));
   }
   const f2={especie:'Brotavel',formaFase:2,lado:'a'};
   assert.deepEqual(spriteVisualArena(f2),spriteNoCampo(f2));
   for (const lado of ['direita','esquerda']) for (const acao of ['idle','andar']) {
     assert.ok(resolverAnimacaoOnirico('Sementil',acao,lado,1));
     const anim = resolverAnimacaoArena('Sementil',acao,lado,1);
-    assert.match(anim.url, /-direita\.webm\?v=remaster-f1$/);
+    if (acao === 'idle') assert.match(anim.url, /sementil-f1\/idle-normal-lateral\.webm$/);
     assert.equal(anim.espelhar,lado==='esquerda');
     assert.equal(anim.exigirAlfa,true);
-    assert.equal(caixaDoClipe(anim.url).proporcao,0.7732);
     if (acao === 'idle') assert.match(resolverAnimacaoArena('Brasinha',acao,lado,1).url,/idle-normal-lateral/); else assert.deepEqual(resolverAnimacaoArena('Brasinha',acao,lado,1),resolverAnimacaoOnirico('Brasinha',acao,lado,1));
   }
 });
