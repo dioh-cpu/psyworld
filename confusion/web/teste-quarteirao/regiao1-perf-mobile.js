@@ -171,24 +171,37 @@ function garantirPool() {
   return poolGlobal;
 }
 
+// Quem entra no meio da luta vai na frente da fila, mas a fila pendente
+// (montar()/reforço anterior, ainda drenando em lotes ociosos no celular)
+// não pode ser descartada: sem isso os clipes de quem já está em campo
+// conjuram a frio e um timeout de 2,5 s marca o clipe como falho por 60 s.
+export function mesclarFilaPrecarregamento(novas, pendentes, limite) {
+  return [...new Set([...(novas || []), ...(pendentes || [])])].slice(0, limite);
+}
+
 let cancelarPrecarregamento = () => {};
-export function precarregarVideosBatalha(b) {
+let filaPrecarregamento = [];
+export function precarregarVideosBatalha(b, { substituir = false } = {}) {
   if (typeof document === 'undefined') return [];
   cancelarPrecarregamento();
   const pool = garantirPool(), urls = coletarClipesBatalha(b);
   const mobile = ehAmbienteMobile();
-  const fila = urls.slice(0, mobile ? LIMITE_VIDEOS_MOBILE : LIMITE_VIDEOS_DESKTOP);
+  const limite = mobile ? LIMITE_VIDEOS_MOBILE : LIMITE_VIDEOS_DESKTOP;
+  // Batalha nova substitui a fila da anterior; reforço/onda mescla na frente.
+  filaPrecarregamento = mesclarFilaPrecarregamento(
+    urls.slice(0, limite), substituir ? [] : filaPrecarregamento, limite);
   const lote = mobile ? 2 : LIMITE_VIDEOS_DESKTOP;
   const avancar = () => {
-    pool.precarregarUrls(fila.splice(0, lote));
-    if (fila.length) cancelarPrecarregamento = agendarOcioso(avancar, 120);
+    pool.precarregarUrls(filaPrecarregamento.splice(0, lote));
+    if (filaPrecarregamento.length) cancelarPrecarregamento = agendarOcioso(avancar, 120);
   };
-  if (fila.length) cancelarPrecarregamento = agendarOcioso(avancar, 120);
+  if (filaPrecarregamento.length) cancelarPrecarregamento = agendarOcioso(avancar, 120);
   return urls;
 }
 
 export function liberarVideosBatalha() {
   cancelarPrecarregamento();
+  filaPrecarregamento = [];
   if (!poolGlobal) return;
   // No celular libera tudo ao sair da arena; no desktop mantém até 2 mais recentes
   poolGlobal.liberarTodos(ehAmbienteMobile() ? 0 : 2);
