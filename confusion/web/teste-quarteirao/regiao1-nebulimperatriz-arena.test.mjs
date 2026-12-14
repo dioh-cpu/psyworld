@@ -316,3 +316,21 @@ test('Enxame Venenoso multi-hit em área: 3 hits do furacão + 5 da dispersão e
     assert.ok(Math.abs(total - 10000) <= 8, `dano total em ${id} ~10000, veio ${total}`);
   }
 });
+
+test('caixaEfeitoVideo: escala do idle, origem nela e impacto exatamente no alvo', async () => {
+  globalThis.document ??= { createElement: () => ({ style: {} }), head: { append() {} } };
+  const { caixaEfeitoVideo } = await import('./regiao1-vfx.js');
+  // Arena 914×411: ela à esquerda, inimigo à direita, idle de 110px.
+  const origem = { x: 240, y: 200 }, alvo = { x: 700, y: 190 };
+  const c = caixaEfeitoVideo({ origem, alvo, idleH: 110, campoW: 914, campoH: 411 });
+  assert.ok(Math.abs(c.inicio.left + 0.30 * c.inicio.width - origem.x) < 1e-9, 'origem sobre ela');
+  assert.ok(Math.abs(c.inicio.top + 0.50 * c.inicio.height - origem.y) < 1e-9);
+  assert.ok(Math.abs(c.fim.left + 0.82 * c.fim.width - alvo.x) < 1e-9, 'impacto exatamente no inimigo');
+  assert.ok(Math.abs(c.fim.top + 0.50 * c.fim.height - alvo.y) < 1e-9);
+  assert.ok(c.fim.width < 914 * 0.8 && c.fim.height < 411 * 0.92, 'sem zoom fullscreen da arena');
+  assert.ok(Math.abs(c.fim.width / c.fim.height - 16 / 9) < 1e-9, 'proporção do clipe preservada');
+  // Espelhado (ela no lado inimigo): âncoras invertidas.
+  const e = caixaEfeitoVideo({ origem: alvo, alvo: origem, idleH: 110, campoW: 914, campoH: 411, espelhado: true });
+  assert.ok(Math.abs(e.inicio.left + 0.70 * e.inicio.width - alvo.x) < 1e-9);
+  assert.ok(Math.abs(e.fim.left + 0.18 * e.fim.width - origem.x) < 1e-9);
+});
