@@ -92,3 +92,23 @@ test('clipe genérico de habilidade inicia com prazo, sem play cru', async () =>
     assert.match(trecho, /iniciarClipeVfxComPrazo\(video\)/);
     assert.doesNotMatch(trecho, /await video\.play\(\)/);
 });
+
+test('chefe, enxame e meteoros iniciam com prazo, sem play cru aguardado', async () => {
+    const { readFileSync } = await import('node:fs');
+    const fonte = readFileSync(new URL('./regiao1-vfx.js', import.meta.url), 'utf8');
+    // Últimos play() crus aguardados do VFX: derrota do chefe (aguardada no
+    // fim do evento), enxame (antes de aplicar o golpe) e cinema de
+    // meteoros. Pendente (troca de aba/decodificador) travava a batalha
+    // para sempre; com prazo, o fluxo segue e o clipe dissolve/aplica.
+    for (const [ini, fim] of [
+      ['async function clipeNoCorpo', 'export async function entradaChefe'],
+      ['async function enxameInicio', 'const blobs = new Map'],
+      ['async function cinemaMeteoros', '// Duração aproximada'],
+    ]) {
+      const a = fonte.indexOf(ini), b = fonte.indexOf(fim, a);
+      assert.ok(a >= 0 && b > a, ini);
+      const trecho = fonte.slice(a, b);
+      assert.match(trecho, /iniciarClipeVfxComPrazo\(v\)/, ini);
+      assert.doesNotMatch(trecho, /await v\.play\(\)/, ini);
+    }
+});
