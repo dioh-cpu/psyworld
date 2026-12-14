@@ -345,12 +345,20 @@ test('H1 corteFeixe e H3 percorreInimigos (normal e shiny)', async () => {
 
 test('corteFeixeNoAlvo limita o feixe à borda do alvo; paradasFuracao ordena a passagem', async () => {
   globalThis.document ??= { createElement: () => ({ style: {} }), head: { append() {} } };
-  const { corteFeixeNoAlvo, paradasFuracao, paradasFeixe, caixaNoIdle } = await import('./regiao1-vfx.js');
+  const { corteFeixeNoAlvo, quadroFeixe, paradasFuracao, paradasFeixe, caixaNoIdle } = await import('./regiao1-vfx.js');
   const caixa = { left: 400, top: 100, width: 400, height: 225 };
   assert.equal(corteFeixeNoAlvo(caixa, { x: 700, w: 100 }), 'inset(0 25% 0 0)');
   // Espelhado: scaleX(-1) inverte o clip-path, então o corte além do alvo
   // (esquerda visual) sai como inset direito local — senão corta o lado dela.
   assert.equal(corteFeixeNoAlvo(caixa, { x: 500, w: 100 }, true), 'inset(0 25% 0 0)');
+  // O quadro inicial do feixe também leva clipPath (0% antes de alcançar o
+  // alvo): sem ele o WAAPI troca none->inset de repente no meio da viagem
+  // e, com easing no efeito inteiro, a âncora chegava depois do 1º hit.
+  assert.equal(quadroFeixe({ left: 137, top: 90, width: 377, height: 212 }, { x: 640 }).clipPath,
+    'inset(0 0% 0 0)');
+  assert.equal(quadroFeixe(caixa, { x: 700 }).clipPath, 'inset(0 25% 0 0)');
+  assert.equal(quadroFeixe({ left: 400, top: 90, width: 377, height: 212 }, { x: 274 }, true).clipPath,
+    'inset(0 0% 0 0)');
   const inimigos = [{ x: 800, y: 150 }, { x: 620, y: 210 }, { x: 710, y: 120 }, { x: 660, y: 260 }];
   const paradas = paradasFuracao(inimigos, [3800, 4800, 5800], 7600);
   assert.deepEqual(paradas.map(p => p.alvo.x), [620, 660, 710, 800]);
