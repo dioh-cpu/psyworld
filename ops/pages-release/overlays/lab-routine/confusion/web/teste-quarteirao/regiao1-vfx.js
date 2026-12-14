@@ -1464,19 +1464,13 @@ async function tocarClipe(ctx, M, cfg, ev, src, A = null) {
   const figAtor = cfg.ocultarAtor && A ? A.querySelector('.un-fig') : null; if (figAtor) figAtor.style.visibility = 'hidden';
   ligarAudio(ctx, v); // o som sai só do primeiro clipe
   for (const pc of pecas) { ctx.campo.append(pc.el); if (pc.el !== pc.v) { pc.v.style.display = 'none'; ctx.campo.append(pc.v); pc.el._iniciarChroma(); } pc.el.animate([{ opacity: 0 }, { opacity: opacidade }], { duration: 120, fill: 'forwards' }); }
-  const iniciou = brotoComPrazo ? await Promise.all(pecas.map(({ v: video }) => iniciarClipeVfxComPrazo(video)))
-    : await Promise.all(pecas.map(async ({ v: video }) => {
-      try { await video.play(); return true; }
-      catch {
-        // Reprodução com som pode ser bloqueada no turno automático: preserve o vídeo mudo.
-        if (video.muted) return false;
-        video.muted = true;
-        try { await video.play(); return true; } catch { return false; }
-      }
-    }));
-  const expirou = brotoComPrazo && iniciou.includes('tempo');
-  if (brotoComPrazo ? expirou || iniciou[0] !== 'tocando' : !iniciou[0]) {
-    if (expirou) brotoAtrasadoNaArena.add(ctx.campo);
+  // Todo clipe inicia com prazo (como H1/H3/H2/Suprema da Nebulimperatriz):
+  // play() pendente ao trocar de aba/decodificador travava o evento para
+  // sempre; expirado, retorna false e a coreografia procedural assume.
+  const iniciou = await Promise.all(pecas.map(({ v: video }) => iniciarClipeVfxComPrazo(video)));
+  const expirou = iniciou.includes('tempo');
+  if (expirou || iniciou[0] !== 'tocando') {
+    if (brotoComPrazo && expirou) brotoAtrasadoNaArena.add(ctx.campo);
     for (const pc of pecas) {
       pc.v.pause();
       if (expirou) { pc.v.removeAttribute('src'); pc.v.load(); }
