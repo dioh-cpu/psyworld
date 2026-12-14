@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   arteVisualInicial, definirVisualInicial, idleVisualInicial,
-  previaVisualInicial, varianteInicialDe, visualInicialDe,
+  previaVisualInicial, shinyInicialComArtePropria, varianteInicialDe, visualInicialDe,
 } from './regiao1-iniciais-visuais.js';
 
 test('save antigo sem visualInicial cai para normal; inválido também', () => {
@@ -59,4 +59,16 @@ test('Sementil novo: normal, outono grátis e shiny roxinho com idle próprio', 
   assert.equal(previaVisualInicial('Sementil', 'shiny').filtroAzul, false);
   const u = { especie: 'Sementil', formaFase: 1 };
   assert.equal(definirVisualInicial(u, 'gratis'), true);
+});
+
+test('shiny inicial com arte própria não recebe filtro brilhante por cima na Equipe', async () => {
+  assert.equal(shinyInicialComArtePropria({ especie: 'Brasinha', formaFase: 1, shiny: true }), true);
+  assert.equal(shinyInicialComArtePropria({ especie: 'Sementil', formaFase: 1, brilhante: true }), true);
+  assert.equal(shinyInicialComArtePropria({ especie: 'Brasinha', formaFase: 1 }), false);
+  assert.equal(shinyInicialComArtePropria({ especie: 'Brasinha', formaFase: 2, shiny: true }), false);
+  assert.equal(shinyInicialComArtePropria({ especie: 'Gotalume', formaFase: 1, shiny: true }), false);
+  const { readFile } = await import('node:fs/promises');
+  const expansao = await readFile(new URL('./regiao1-expansao.js', import.meta.url), 'utf8');
+  assert.match(expansao, /palcoBrilhanteEquipe = \(m\) => shinyInicialComArtePropria\(m\) \? '' : attrsPalcoBrilhante\(m\)/);
+  assert.equal((expansao.match(/palcoBrilhanteEquipe\(/g) || []).length, 2);
 });
