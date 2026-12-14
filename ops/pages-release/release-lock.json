@@ -1,17 +1,17 @@
 {
   "schema": 1,
-  "source_sha": "e7a387d41ee00f8c438592544a01171d88dbe581",
-  "live_lab_head_at_draft": "e7a387d41ee00f8c438592544a01171d88dbe581",
+  "source_sha": "55fabddb43efd4e234d9d1679a40841bc1002c84",
+  "live_lab_head_at_draft": "55fabddb43efd4e234d9d1679a40841bc1002c84",
   "deploy_enabled": false,
   "modes": {
     "candidate": {
       "file_count": 2693,
       "raw_bytes": 908806947,
-      "manifest_sha256": "6560bd6eb5cb93fcebb4687b27163f79b260b88d6afec8e7e7b47952c130c9ec",
+      "manifest_sha256": "ca659bee31b008b52845337ccdc53757755f638e8cb3f99954df094cab5ccc30",
       "overlay_count": 7,
-      "transport_sha256": "9b005085846bfbf91e9bfabd1a4187820bb47c3e1fad3b5249c0ccd0bdbb8ea6",
+      "transport_sha256": "210c8415e2e7c5c7c0d95d38d8aab12a1b98bd30ef8f9a635fd9a3c9bffb1420",
       "files": 2693,
-      "bytes": 908218778,
+      "bytes": 910206424,
       "overlay_files": 7
     },
     "recovery": {
