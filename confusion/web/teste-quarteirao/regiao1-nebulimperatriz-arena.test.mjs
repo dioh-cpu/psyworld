@@ -345,7 +345,7 @@ test('H1 corteFeixe e H3 percorreInimigos (normal e shiny)', async () => {
 
 test('corteFeixeNoAlvo limita o feixe à borda do alvo; paradasFuracao ordena a passagem', async () => {
   globalThis.document ??= { createElement: () => ({ style: {} }), head: { append() {} } };
-  const { corteFeixeNoAlvo, quadroFeixe, paradasFuracao, paradasFeixe, caixaNoIdle } = await import('./regiao1-vfx.js');
+  const { corteFeixeNoAlvo, quadroFeixe, paradasFuracao, paradasFeixe, caixaNoIdle, chegadaEfeitoVideo } = await import('./regiao1-vfx.js');
   const caixa = { left: 400, top: 100, width: 400, height: 225 };
   assert.equal(corteFeixeNoAlvo(caixa, { x: 700, w: 100 }), 'inset(0 25% 0 0)');
   // Espelhado: scaleX(-1) inverte o clip-path, então o corte além do alvo
@@ -381,6 +381,16 @@ test('corteFeixeNoAlvo limita o feixe à borda do alvo; paradasFuracao ordena a 
   ];
   const feixe = paradasFeixe(hits, [3200, 3900, 4600, 5300, 6000, 6700], 8000);
   assert.deepEqual(feixe.map(p => [p.alvo.x, p.offset, p.ate]), [[640, 0.4, 0.4875], [786, 0.575, 0.75]]);
+
+  // H3 com um alvo só no evento (o único inimigo cai na 1ª fração): a
+  // chegada da caixa é linear, senão o ease-in-out do efeito inteiro deixa
+  // a âncora de impacto aquém do alvo no hit (shiny: 3500/8000).
+  const chegada = chegadaEfeitoVideo(
+    { inicio: { left: 100, top: 50, width: 400, height: 225 },
+      fim: { left: 300, top: 60, width: 440, height: 248 } }, 3500 / 8000);
+  assert.equal(chegada.easing, 'linear');
+  assert.deepEqual(chegada.quadros.map(q => q.offset), [undefined, 3500 / 8000, undefined]);
+  assert.equal(chegada.quadros[1].left, '300px');
 
   assert.deepEqual(caixaNoIdle({ x: 10, y: 20, w: 118, h: 67, espelhado: true }),
     { left: 10, top: 20, width: 118, height: 67, espelhado: true });
