@@ -1866,6 +1866,15 @@ export function corteFeixeNoAlvo(caixa, alvo, espelhado = false) {
   // o corte além do alvo (lado esquerdo visual) é inset direito local.
   return `inset(0 ${pct}% 0 0)`;
 }
+// Quadro do feixe da H1 já com o corte: o quadro inicial também leva
+// clipPath (0% enquanto a caixa ainda não alcança o alvo), senão o WAAPI
+// trata none->inset como troca discreta e o corte entra de repente no
+// meio da viagem, truncando o feixe antes do primeiro hit.
+export function quadroFeixe(caixa, alvo, espelhado = false) {
+  return { left: `${caixa.left}px`, top: `${caixa.top}px`,
+    width: `${caixa.width}px`, height: `${caixa.height}px`,
+    clipPath: corteFeixeNoAlvo(caixa, alvo, espelhado) };
+}
 // Paradas do furacão da H3: um ponto por inimigo, na ordem da passagem
 // (do mais perto dela pro mais longe), com o instante de cada hit do furacão.
 export function paradasFuracao(inimigos, impactosMs, duracaoMs, espelhado = false) {
@@ -1968,22 +1977,28 @@ async function tocarNebulimperatriz(ctx, M, ev, cfg, A) {
             ? paradasFeixe(cs.map((c, i) => ({ ...c, acerto: alvos[i].r.acerto ?? i })), cfg.impactosMs, cfg.duracaoMs)
             : [];
           if (paradas.length > 1) {
-            const quadros = [kf(caixa.inicio)];
+            const quadros = [quadroFeixe(caixa.inicio, paradas[0].alvo, espelhado)];
             for (const { alvo, offset, ate } of paradas) {
               const fim = caixaEfeitoVideo({ origem, alvo, idleH: a0.h,
                 campoW: ctx.campo.clientWidth || 0, campoH: ctx.campo.clientHeight || 0,
                 espelhado, escala: cfg.escalaEfeito || 1 }).fim;
-              const quadro = { ...kf(fim), clipPath: corteFeixeNoAlvo(fim, alvo, espelhado) };
+              const quadro = quadroFeixe(fim, alvo, espelhado);
               quadros.push({ ...quadro, offset });
               if (ate > offset) quadros.push({ ...quadro, offset: ate });
             }
             quadros.push({ ...quadros.at(-1), offset: 1 });
             // Linear: cada parada cai no hit dela, como no furacão da H3.
             audio.animate(quadros, { duration: cfg.duracaoMs * ctx.k, easing: 'linear', fill: 'forwards' });
+          } else if (cfg.corteFeixe) {
+            // Linear, como no retarget e na H3: com ease-in-out o easing do
+            // efeito inteiro desloca a chegada e a âncora de impacto fica
+            // aquém do alvo no instante do primeiro hit.
+            audio.animate([quadroFeixe(caixa.inicio, cs[0], espelhado),
+              { ...quadroFeixe(caixa.fim, cs[0], espelhado), offset: chegada },
+              quadroFeixe(caixa.fim, cs[0], espelhado)],
+              { duration: cfg.duracaoMs * ctx.k, easing: 'linear', fill: 'forwards' });
           } else {
-            const corte = cfg.corteFeixe ? corteFeixeNoAlvo(caixa.fim, cs[0], espelhado) : '';
-            audio.animate([kf(caixa.inicio), { ...kf(caixa.fim), ...(corte ? { clipPath: corte } : {}), offset: chegada },
-              { ...kf(caixa.fim), ...(corte ? { clipPath: corte } : {}) }],
+            audio.animate([kf(caixa.inicio), { ...kf(caixa.fim), offset: chegada }, kf(caixa.fim)],
               { duration: cfg.duracaoMs * ctx.k, easing: 'ease-in-out', fill: 'forwards' });
           }
         }
