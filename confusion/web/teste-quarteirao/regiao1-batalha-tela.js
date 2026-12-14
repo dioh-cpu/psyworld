@@ -17,7 +17,7 @@ import { ARTE_DA_ESPECIE, ARTE_PENDENTE_ONIRICO, LINHAS } from '../species.js';
 import { CAIXAS_IDLE } from './regiao1-animacoes-caixas.js';
 import { pref, proximaVelocidade } from './regiao1-sfx.js';
 import { arteDaFormaNoCatalogo, resolverEncontroCatalogo, SUBSTITUTO_R1 } from './regiao1-encontros-regras.js';
-import { BOLHA_VEU_DA_RAINHA, podeCriarBolhaVeuDaRainha, PRAZO_BOLHA_VEU_DA_RAINHA_MS, temBolhaVeuDaRainha, temEscudoVisualNebulimperatriz, temVisualOriginalNebulimperatriz, visualNebulimperatriz, deveSincronizarIdleNebulimperatriz } from './regiao1-nebulimperatriz-arena.js';
+import { BOLHA_VEU_DA_RAINHA, MAX_TENTATIVAS_BOLHA_VEU_DA_RAINHA, podeCriarBolhaVeuDaRainha, PRAZO_BOLHA_VEU_DA_RAINHA_MS, temBolhaVeuDaRainha, temEscudoVisualNebulimperatriz, temVisualOriginalNebulimperatriz, visualNebulimperatriz, deveSincronizarIdleNebulimperatriz } from './regiao1-nebulimperatriz-arena.js';
 import { criarLoopAnimacao, resolverAnimacaoArena, temFundoTransparente } from './regiao1-poses.js';
 import { idleCap1R2, criarIdleCap1R2, combinarIdleCap1 } from './regiao1-idles-cap1-r2.js';
 import { ehBrilhante, marcarBrilhante, attrsBrilhante, previaBrilhanteAtiva } from './regiao1-brilhante.js';
@@ -973,6 +973,12 @@ export function criarArena(host, { artes = {}, miniCap1 = false } = {}) {
     const bolha = temBolhaVeuDaRainha(u, escudo) &&
       !globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     if (bolha && podeCriarBolhaVeuDaRainha(n)) {
+      // Teto expirado: ciclo novo de tentativas, senão uma única falha
+      // renovava o bloqueio por mais um prazo inteiro.
+      if ((n.bolhaH2Tentativas || 0) >= MAX_TENTATIVAS_BOLHA_VEU_DA_RAINHA) {
+        n.bolhaH2Tentativas = 0;
+        n.bolhaH2UltimaFalhaEm = null;
+      }
       const v = document.createElement('video');
       v.dataset.bolhaVeuDaRainha = '';
       v.src = `../../../${BOLHA_VEU_DA_RAINHA}`;
@@ -989,6 +995,7 @@ export function criarArena(host, { artes = {}, miniCap1 = false } = {}) {
         if (n.bolhaH2 !== v) return;
         n.bolhaH2 = null;
         n.bolhaH2Tentativas = (n.bolhaH2Tentativas || 0) + 1;
+        n.bolhaH2UltimaFalhaEm = Date.now();
         limparBolhasH2(n.el);
       };
       v.addEventListener('loadeddata', () => {
@@ -1005,6 +1012,7 @@ export function criarArena(host, { artes = {}, miniCap1 = false } = {}) {
       limparBolhasH2(n.el);
       n.bolhaH2 = null;
       n.bolhaH2Tentativas = 0;
+      n.bolhaH2UltimaFalhaEm = null;
     }
     const morto = u.hp <= 0 && !pend.has(u.id);
     if (n.el.classList.contains('morto') !== morto) {
