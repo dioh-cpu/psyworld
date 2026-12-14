@@ -1359,7 +1359,25 @@ export async function iniciarClipeVfxComPrazo(video, limiteMs = 1500) {
 
 // Clipe do Flow: toca o vídeo sobre o alvo (ou no centro dos alvos, em habilidades de grupo) e aplica o resultado no impactoMs.
 // Devolve false se o vídeo não carregar, para a coreografia procedural assumir.
-const clipesFalhos = new Set(); // não tenta de novo um clipe que não carregou nesta sessão
+// Clipe que não carregou fica de fora só por um prazo: timeout transitório
+// (rede lenta, troca de aba) não pode matar o vídeo da habilidade — ex.:
+// H1/H3 da Nebulimperatriz — pela sessão inteira até o F5. Expirado, a
+// próxima conjuração tenta de novo; falhar de novo renova o prazo.
+export const PRAZO_CLIPE_FALHO_VFX_MS = 60000;
+export function criarBloqueioClipesVfx({ prazoMs = PRAZO_CLIPE_FALHO_VFX_MS, agora = () => Date.now() } = {}) {
+  const falhas = new Map();
+  return {
+    has(src) {
+      const em = falhas.get(src);
+      if (em == null) return false;
+      if (agora() - em >= prazoMs) { falhas.delete(src); return false; }
+      return true;
+    },
+    add(src) { falhas.set(src, agora()); },
+    delete(src) { falhas.delete(src); },
+  };
+}
+const clipesFalhos = criarBloqueioClipesVfx();
 // Um atraso de reprodução só vale na arena em curso: outra luta pode tocar
 // o mesmo arquivo depois de a conexão/aba voltar ao normal.
 const brotoAtrasadoNaArena = new WeakSet();
@@ -1662,7 +1680,7 @@ async function carregarVideo(src, inicio = 0) {
     if (clipe) break;
   }
   if (!clipe && !midiaR2SemDuplicataPreview(src)) clipe = await carregarFonteVideo(local, inicio, false);
-  if (!clipe) clipesFalhos.add(src);
+  if (!clipe) clipesFalhos.add(src); else clipesFalhos.delete(src);
   return clipe;
 }
 // Áudio do clipe: volume da preferência, mudo com a aba oculta ou volume zero; ×2/×3 aceleram o clipe junto com o resto
