@@ -1453,6 +1453,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     // Fora da forma 2, a arte da forma atual vence o retrato padrão da espécie (que é a forma 2).
     const formaCatalogoEquipe = (m) => { const a = arteFormaReino(m); return a && !/\/02\.png$/.test(a) ? { arte: a } : null; };
     const arteCatalogoEquipe = (m) => {
+      if (arteVisualInicial(m)) return IMG(arteVisualInicial(m));
       if (sementilF1(m)) return perfilSementilF1();
       const forma = formaCatalogoEquipe(m);
       return forma ? IMG(forma.arte) : arteDe(m);
@@ -1470,7 +1471,9 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     const ff = emFoco ? fichaOnirico(emFoco, save()) : null;
     const xpNoNivel = ff ? Math.max(0, Math.min(xpPara(ff.nivel), ff.xp - xpTotal(ff.nivel))) : 0;
     const arteFoco = emFoco ? arteCatalogoEquipe(emFoco) : null;
-    const ladoFoco = !emFoco ? null : sementilF1(emFoco)
+    const ladoFoco = !emFoco ? null : arteVisualInicial(emFoco)
+      ? { src: IMG(arteVisualInicial(emFoco)), espelhar: false }
+      : sementilF1(emFoco)
       ? { src: perfilSementilF1(true), espelhar: false } : arteLadoEquipe(emFoco, arteFoco);
     const retratoReserva = arteFoco && arteFoco !== ladoFoco?.src ? arteFoco : null;
     const tema = temaDeEquipe(ff?.elemento);
@@ -2102,7 +2105,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     return {
       membros: (elenco.length ? elenco : eq).slice(0,4).map(m=>({
         especie:m.especie, forma:formaEfetiva(m.especie,m.formaFase), arte:arteRepouso(m),
-        idleImagem:sementilF1(m) ? perfilSementilF1(true) : null,
+        idleImagem:arteVisualInicial(m) ? IMG(arteVisualInicial(m)) : sementilF1(m) ? perfilSementilF1(true) : null,
       })),
       postos: FAB.locais.map(l=>{
         const e = FAB.estruturas.find(e=>e.categoria===l.categoria);
