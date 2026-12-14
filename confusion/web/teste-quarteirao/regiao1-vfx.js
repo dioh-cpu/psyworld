@@ -2091,7 +2091,7 @@ async function cinemaMeteoros(ctx) {
   return { fim: async () => { await ESP(Math.max(0, c.duracaoMs - c.impactoMs - 900) * ctx.k); await v.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 420 * ctx.k, fill: 'forwards' }).finished.catch(() => {}); v.pause(); v.remove(); }, comSom: !v.muted };
 }
 // Duração aproximada (para o ritmo do automático). Precisa cobrir a coreografia inteira.
-export const duracaoEstimada = (ev, rapido = false, velocidade = pref.velocidade, bloqueados = clipesFalhos) => {
+export const duracaoEstimada = (ev, rapido = false, velocidade = pref.velocidade, bloqueados = clipesFalhos, reduzido = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches) => {
   if (!ev) return 0; const k = 1 / velocidade, hab = ev.hab, cfg = hab && (arteHabilidadeNebulimperatriz(ev.especieAtor, hab.id, ev.visualAtor) || hab.arteSuprema || FX_HABILIDADES[hab.id]), n = ev.alvos?.length || 0;
   const formaFinal = hab && clipeFormaAbyssar(ev.especieAtor, ev.arteAtor, hab.id);
   const antesMs = (ev.antes?.length ? 560 : 0) + (ev.antes || []).filter(x => x.tipo === 'furia').length * 620;
@@ -2102,7 +2102,12 @@ export const duracaoEstimada = (ev, rapido = false, velocidade = pref.velocidade
   // H1/H3 (efeitoNoCampo) rodam a coreografia inteira mesmo sem o vídeo
   // (impactos nos tempos do cfg, Canvas no lugar), então a estimativa
   // delas não encurta — senão o próximo turno atropela os hits.
-  const bloqueado = (c) => Boolean(c?.clip && bloqueados.has(c.clip));
+// Movimento reduzido: o pintar() destrói o idle dela e o cinema da
+  // H2/Suprema (que toca no quadro do idle) devolve false sem idle, caindo
+  // na mesma reserva do clipe bloqueado — a estimativa segue a reserva.
+  const semIdle = reduzido && ev.especieAtor === 'Nebulimperatriz' &&
+    (hab?.id === ID_VEU_DA_RAINHA || hab?.id === 'mini_suprema_nebulimperatriz');
+  const bloqueado = (c) => Boolean(c?.clip && (bloqueados.has(c.clip) || (semIdle && c === cfg)));
   // Depois do golpe, tocarEvento ainda roda furiaChefe por fase e
   // derrotaChefe por chefe morto: os retornos antecipados de cinema
   // precisam somar isso, como o ramo base já faz, senão o automático
