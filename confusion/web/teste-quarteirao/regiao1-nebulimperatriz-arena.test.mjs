@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { atorAtual, criarBatalha, criarUnidade, executar } from './regiao1-estrategia-regras.js';
-import { coresNebulimperatriz, ID_VEU_DA_RAINHA, BOLHA_VEU_DA_RAINHA, temBolhaVeuDaRainha, podeCriarBolhaVeuDaRainha, MAX_TENTATIVAS_BOLHA_VEU_DA_RAINHA, PRAZO_BOLHA_VEU_DA_RAINHA_MS, ID_VEU_ESTELAR, ARTE_VEU_ESTELAR, temEscudoVisualNebulimperatriz, VISUAIS_NEBULIMPERATRIZ, visualNebulimperatriz, podeMostrarEfeitoVideoNebulimperatriz, deveSincronizarIdleNebulimperatriz } from './regiao1-nebulimperatriz-arena.js';
+import { coresNebulimperatriz, ID_VEU_DA_RAINHA, BOLHA_VEU_DA_RAINHA, temBolhaVeuDaRainha, podeCriarBolhaVeuDaRainha, MAX_TENTATIVAS_BOLHA_VEU_DA_RAINHA, PRAZO_BOLHA_VEU_DA_RAINHA_MS, PRAZO_TENTATIVAS_BOLHA_VEU_DA_RAINHA_MS, ID_VEU_ESTELAR, ARTE_VEU_ESTELAR, temEscudoVisualNebulimperatriz, VISUAIS_NEBULIMPERATRIZ, visualNebulimperatriz, podeMostrarEfeitoVideoNebulimperatriz, deveSincronizarIdleNebulimperatriz } from './regiao1-nebulimperatriz-arena.js';
 import { resolverAnimacaoArena, criarLoopAnimacao, PRAZO_LOOP_ANIMACAO_MS } from './regiao1-poses.js';
 import { duracaoEstimada } from './regiao1-vfx.js';
 
@@ -155,6 +155,21 @@ test('bolha do Véu da Rainha tenta de novo após falha, com teto por escudo', (
   assert.equal(podeCriarBolhaVeuDaRainha({ bolhaH2: null, bolhaH2Tentativas: 1 }), true);
   assert.equal(podeCriarBolhaVeuDaRainha(
     { bolhaH2: null, bolhaH2Tentativas: MAX_TENTATIVAS_BOLHA_VEU_DA_RAINHA }), false);
+});
+
+test('teto de tentativas da bolha expira: falha transitória não mata a bolha pelo resto do escudo', async () => {
+  // Três timeouts de 2,5 s no começo (rede lenta/troca de aba) esgotavam o
+  // teto e a bolha nunca mais voltava enquanto o escudo durasse, mesmo com
+  // a rede de volta minutos depois. Expirado o prazo da última falha,
+  // pintar tenta de novo (mesmo prazo do idle e dos clipes do VFX).
+  assert.equal(PRAZO_TENTATIVAS_BOLHA_VEU_DA_RAINHA_MS, 60000);
+  const base = { bolhaH2: null, bolhaH2Tentativas: MAX_TENTATIVAS_BOLHA_VEU_DA_RAINHA, bolhaH2UltimaFalhaEm: 1000 };
+  assert.equal(podeCriarBolhaVeuDaRainha(base, 1000 + PRAZO_TENTATIVAS_BOLHA_VEU_DA_RAINHA_MS - 1), false);
+  assert.equal(podeCriarBolhaVeuDaRainha(base, 1000 + PRAZO_TENTATIVAS_BOLHA_VEU_DA_RAINHA_MS), true);
+  assert.equal(podeCriarBolhaVeuDaRainha({ ...base, bolhaH2: {} }, 1000 + PRAZO_TENTATIVAS_BOLHA_VEU_DA_RAINHA_MS), false);
+  const { readFileSync } = await import('node:fs');
+  const fonte = readFileSync(new URL('./regiao1-batalha-tela.js', import.meta.url), 'utf8');
+  assert.match(fonte, /bolhaH2UltimaFalhaEm = Date\.now\(\)/);
 });
 
 test('bolha do Véu da Rainha que trava carregando expira e tenta de novo', async () => {
