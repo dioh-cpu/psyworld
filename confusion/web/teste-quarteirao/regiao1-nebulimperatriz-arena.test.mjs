@@ -353,6 +353,13 @@ test('corteFeixeNoAlvo limita o feixe à borda do alvo; paradasFuracao ordena a 
   const paradas = paradasFuracao(inimigos, [3800, 4800, 5800], 7600);
   assert.deepEqual(paradas.map(p => p.alvo.x), [620, 660, 710, 800]);
   assert.ok(paradas.every((p, i, arr) => i === 0 || p.offset >= arr[i - 1].offset));
+  // Multi-hit em área: evento.alvos repete cada inimigo por acerto (8x) e a
+  // lista de corpos chega duplicada — o furacão para uma vez em cada inimigo,
+  // em sequência, com offsets estritamente crescentes.
+  const duplicados = Array.from({ length: 8 }, () => inimigos).flat();
+  const passagem = paradasFuracao(duplicados, [3800, 4800, 5800, 6300, 6550, 6800, 7050, 7300], 7600);
+  assert.deepEqual(passagem.map(p => p.alvo.x), [620, 660, 710, 800]);
+  assert.ok(passagem.every((p, i, arr) => i === 0 || p.offset > arr[i - 1].offset));
   assert.deepEqual(caixaNoIdle({ x: 10, y: 20, w: 118, h: 67, espelhado: true }),
     { left: 10, top: 20, width: 118, height: 67, espelhado: true });
   assert.equal(caixaNoIdle(null), null);
