@@ -54,13 +54,13 @@ export const IDLE_SHINY_NEBULIMPERATRIZ = `${VIS}/shiny/idle-arena.webm`;
 const HAB = `${BASE}/habilidades`;
 export const HABILIDADES_NEBULIMPERATRIZ = Object.freeze({
   // H1 multi-hit: 5 hits durante o efeito + explosão em área (último tempo).
-  polen_errante: { arquivo: 'h1-arena.webm', duracaoMs: 8000, efeitoVideo: true,
+  polen_errante: { arquivo: 'h1-arena.webm', duracaoMs: 8000, efeitoVideo: true, corteFeixe: true,
     impactosMs: [3200, 3900, 4600, 5300, 6000, 6700],
     impactosMsShiny: [3500, 4000, 4500, 5000, 5500, 6200], duracaoMsShiny: 7858 },
   veu_da_rainha: { arquivo: 'h2-arena.webm', duracaoMs: 7100 },
   // H3 multi-hit em área: furacão 3 hits de 1 em 1 s + dispersão das borboletas
   // (5 hits curtos). Furacão ampliado na arena (escalaEfeito).
-  enxame_venenoso: { arquivo: 'h3-arena.webm', duracaoMs: 7600, efeitoVideo: true, escalaEfeito: 1.12,
+  enxame_venenoso: { arquivo: 'h3-arena.webm', duracaoMs: 7600, efeitoVideo: true, escalaEfeito: 1.12, percorreInimigos: true,
     impactosMs: [3800, 4800, 5800, 6300, 6550, 6800, 7050, 7300],
     impactosMsShiny: [3500, 4500, 5500, 6000, 6300, 6600, 6900, 7200], duracaoMsShiny: 8000 },
 });
@@ -88,6 +88,7 @@ export function arteHabilidadeNebulimperatriz(especie, habId, visual = 0) {
     return { clip: `${HAB}/shiny/${v[0]}-arena.webm`, cinema: true, transparente: true,
       ...(habId === ID_VEU_ESTELAR || habId === ID_VEU_DA_RAINHA ? {} : { efeitoNoCampo: true }),
       efeitoVideo: Boolean(h?.efeitoVideo), escalaEfeito: h?.escalaEfeito,
+      corteFeixe: Boolean(h?.corteFeixe), percorreInimigos: Boolean(h?.percorreInimigos),
       ult: habId === ID_VEU_ESTELAR, duracaoMs: h?.duracaoMsShiny ?? v[1],
       impactoMs: h?.impactoMs ?? v[1] - 200,
       impactosMs: h?.impactosMsShiny ?? h?.impactosMs };
@@ -99,5 +100,6 @@ export function arteHabilidadeNebulimperatriz(especie, habId, visual = 0) {
   return { clip: `${HAB}/${pasta}/${h.arquivo}`, cinema: true, transparente: true,
     ...(habId === ID_VEU_DA_RAINHA ? {} : { efeitoNoCampo: true }),
     efeitoVideo: Boolean(h.efeitoVideo), escalaEfeito: h.escalaEfeito,
+    corteFeixe: Boolean(h.corteFeixe), percorreInimigos: Boolean(h.percorreInimigos),
     duracaoMs: h.duracaoMs, impactoMs: h.impactoMs ?? h.duracaoMs - 200, impactosMs: h.impactosMs };
 }

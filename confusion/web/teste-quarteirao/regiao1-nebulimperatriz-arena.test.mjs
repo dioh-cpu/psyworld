@@ -334,3 +334,26 @@ test('caixaEfeitoVideo: escala do idle, origem nela e impacto exatamente no alvo
   assert.ok(Math.abs(e.inicio.left + 0.70 * e.inicio.width - alvo.x) < 1e-9);
   assert.ok(Math.abs(e.fim.left + 0.18 * e.fim.width - origem.x) < 1e-9);
 });
+
+test('H1 corteFeixe e H3 percorreInimigos (normal e shiny)', async () => {
+  const { arteHabilidadeNebulimperatriz, ID_VEU_ESTELAR } = await import('./regiao1-nebulimperatriz-arena.js');
+  for (const visual of [0, null]) {
+    assert.equal(arteHabilidadeNebulimperatriz('Nebulimperatriz', 'polen_errante', visual).corteFeixe, true);
+    assert.equal(arteHabilidadeNebulimperatriz('Nebulimperatriz', 'enxame_venenoso', visual).percorreInimigos, true);
+  }
+});
+
+test('corteFeixeNoAlvo limita o feixe à borda do alvo; paradasFuracao ordena a passagem', async () => {
+  globalThis.document ??= { createElement: () => ({ style: {} }), head: { append() {} } };
+  const { corteFeixeNoAlvo, paradasFuracao, caixaNoIdle } = await import('./regiao1-vfx.js');
+  const caixa = { left: 400, top: 100, width: 400, height: 225 };
+  assert.equal(corteFeixeNoAlvo(caixa, { x: 700, w: 100 }), 'inset(0 25% 0 0)');
+  assert.equal(corteFeixeNoAlvo(caixa, { x: 500, w: 100 }, true), 'inset(0 0 0 25%)');
+  const inimigos = [{ x: 800, y: 150 }, { x: 620, y: 210 }, { x: 710, y: 120 }, { x: 660, y: 260 }];
+  const paradas = paradasFuracao(inimigos, [3800, 4800, 5800], 7600);
+  assert.deepEqual(paradas.map(p => p.alvo.x), [620, 660, 710, 800]);
+  assert.ok(paradas.every((p, i, arr) => i === 0 || p.offset >= arr[i - 1].offset));
+  assert.deepEqual(caixaNoIdle({ x: 10, y: 20, w: 118, h: 67, espelhado: true }),
+    { left: 10, top: 20, width: 118, height: 67, espelhado: true });
+  assert.equal(caixaNoIdle(null), null);
+});
