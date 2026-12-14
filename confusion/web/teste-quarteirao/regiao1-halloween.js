@@ -4,6 +4,7 @@ import { renderInimigosTorre } from './regiao1-torre-encontros.js';
 import { marcaElementos } from './regiao1-icone-elemento.js';
 import { abrirCompraTicketsBanner } from './regiao1-compra-tickets-banner-ui.js';
 import { ehBrilhanteRevelado, garantirEstiloMolduraShiny } from './regiao1-revelacao-brilhante.js';
+import { attrsBrilhante } from './regiao1-brilhante.js';
 import { formaExibidaDoIndividuo } from './regiao1-nomes-formas.js';
 import { rotuloChanceBrilhanteBanner } from './regiao1-banner-chances.js';
 import { mostrarResultadoBatalha } from './regiao1-resultado-ui.js';
@@ -47,6 +48,11 @@ export function rotuloCompraLojaHalloween({ nome, custo, moeda, saldo, semEstoqu
 
 const FORMA = ['base', 'segunda', 'final'];
 const COR = { 1: '#9ca3af', 2: '#60a5fa', 3: '#c084fc', 4: '#fbbf24', 5: '#f43f5e', 6: '#e9d5ff' };
+// Cards do último lote invocado. Shiny usa a arte normal da linhagem, então
+// recebe o filtro brilhante (como na revelação); sem ele a cor some no card.
+export function renderResultadoInvocacaoHW(ultimos) {
+  return `<div class="bl"><h4>Resultado (${ultimos.length})</h4><div class="res">${ultimos.map((r) => { const lin = LINHAGENS_HW.find((l) => l.especie === r.especie); const nome = formaExibidaDoIndividuo(r)?.nome || r.especie; const sp = lin ? lin.arte[formaDoTier(r.tier)] : ''; const cls = infoClasse(lin?.classe || r.especie); return `<div class="res-card" style="color:${COR[r.tier]}"><div class="res-mold ${r.tier >= 5 ? 'm5' : ''}"${ehBrilhanteRevelado(r) ? ' data-cw-moldura-shiny' : ''} style="--cor-m:${COR[r.tier]}">${sp ? `<img class="sp" src="../../../${sp}" alt="${esc(r.especie)}"${ehBrilhanteRevelado(r) ? attrsBrilhante({ especie: r.especie, shiny: true }) : ''}>` : ''}<img class="ov" src="../../../assets/confusion/interface/banner/moldura-${r.tier}.png" alt="" onerror="this.style.display='none'"></div><b>#${r.pos} ${esc(nome)}${ehBrilhanteRevelado(r) ? ' · Shiny' : ''}</b><br>T${r.tier} · ${r.estrelas || 1}★ · ${esc(cls.nome)}${r.garantia ? `<br>gar.${r.garantia}` : ''}</div>`; }).join('')}</div></div>`;
+}
 const fmtBonus = (b) => `vida +${Math.round((b.hp || 0) * 100)}%, ataque +${Math.round((b.atk || 0) * 100)}%, defesa +${Math.round((b.def || 0) * 100)}%`;
 const htmlEstrelas = (n) => {
   const f = faixaEstrela(n);
@@ -294,7 +300,7 @@ export function iniciarHalloween({ getSave, salvar, mostrarToast, abrirModal, fe
       </div>
     </div>`;
     if (ultimos.some(ehBrilhanteRevelado)) garantirEstiloMolduraShiny();
-    if (ultimos.length) s += `<div class="bl"><h4>Resultado (${ultimos.length})</h4><div class="res">${ultimos.map((r) => { const lin = LINHAGENS_HW.find((l) => l.especie === r.especie); const nome = formaExibidaDoIndividuo(r)?.nome || r.especie; const sp = lin ? lin.arte[formaDoTier(r.tier)] : ''; const cls = infoClasse(lin?.classe || r.especie); return `<div class="res-card" style="color:${COR[r.tier]}"><div class="res-mold ${r.tier >= 5 ? 'm5' : ''}"${ehBrilhanteRevelado(r) ? ' data-cw-moldura-shiny' : ''} style="--cor-m:${COR[r.tier]}">${sp ? `<img class="sp" src="../../../${sp}" alt="${esc(r.especie)}">` : ''}<img class="ov" src="../../../assets/confusion/interface/banner/moldura-${r.tier}.png" alt="" onerror="this.style.display='none'"></div><b>#${r.pos} ${esc(nome)}${ehBrilhanteRevelado(r) ? ' · Shiny' : ''}</b><br>T${r.tier} · ${r.estrelas || 1}★ · ${esc(cls.nome)}${r.garantia ? `<br>gar.${r.garantia}` : ''}</div>`; }).join('')}</div></div>`;
+if (ultimos.length) s += renderResultadoInvocacaoHW(ultimos);
     s += `<div class="bl"><h4>Oníricos exclusivos da edição</h4><div class="grade">${LINHAGENS_HW.map((l) => { const cls = infoClasse(l.classe || l.especie); return `<div class="lin">${ph(l, 0)}<b style="color:${COR[l.tier]}">T${l.tier} · ${esc(l.especie)}</b><br><span class="mut">${cls.icone} ${esc(cls.nome)} · ${esc(l.elemento)}</span><p>${esc(l.resumo)}</p>${(KITS[l.especie] || []).map((k) => `<div>${k.icone} ${esc(k.nome)} <span class="mut">⟳${k.cd}</span></div>`).join('')}</div>`; }).join('')}</div></div>`;
     return s;
   }
