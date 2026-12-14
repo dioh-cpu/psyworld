@@ -60,9 +60,9 @@ LAB_OVERLAYS = {
     ),
     # Nebulimperatriz: máscaras da H1, H2 e Suprema no quadro da arena. Mesma camada R2 da cópia candidata.
     'confusion/web/teste-quarteirao/regiao1-vfx.js': (
-        '81788f9052558b9aabbbba6996eb594ecf6c5c7e48ea407828fd8a3b14d8eee3',
+        '2f1da87b8eb106068a0d9eac1d2a2d9cff49db1e228192a301fcb494c90e82eb',
         'overlays/lab-routine/confusion/web/teste-quarteirao/regiao1-vfx.js',
-        '37533d52d074d38e08dab9f17a617041dd7a768d6218735c335c8fa8e3bd27f6',
+        '31fc53b29123282d89985bb2245e4e980b6af90580861a21a21d2a71de45816b',
     ),
 }
 DEV = {'package.json','package-lock.json'}
