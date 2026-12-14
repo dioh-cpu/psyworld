@@ -1854,6 +1854,32 @@ export function caixaEfeitoVideo({ origem, alvo, idleH, campoW = 0, campoH = 0, 
   };
 }
 
+// Corte do feixe da H1 no alvo: clip-path que limita o vídeo até a borda do
+// alvo selecionado (o feixe não passa dele nem cobre o meio da arena).
+export function corteFeixeNoAlvo(caixa, alvo, espelhado = false) {
+  if (!caixa?.width) return '';
+  const limite = alvo.x; // feixe termina no centro do alvo selecionado
+  const pct = espelhado
+    ? Math.max(0, Math.min(100, (limite - caixa.left) / caixa.width * 100))
+    : Math.max(0, Math.min(100, (caixa.left + caixa.width - limite) / caixa.width * 100));
+  return espelhado ? `inset(0 0 0 ${pct}%)` : `inset(0 ${pct}% 0 0)`;
+}
+// Paradas do furacão da H3: um ponto por inimigo, na ordem da passagem
+// (do mais perto dela pro mais longe), com o instante de cada hit do furacão.
+export function paradasFuracao(inimigos, impactosMs, duracaoMs, espelhado = false) {
+  const ordenados = [...inimigos].sort((p, q) => espelhado ? q.x - p.x : p.x - q.x);
+  return ordenados.map((alvo, i) => ({
+    alvo, offset: Math.min(0.92, Math.max(0.05, (impactosMs?.[Math.min(i, 2)] ?? duracaoMs * 0.5) / duracaoMs)),
+  }));
+}
+// Caixa fixa da H2/Suprema: exatamente o quadro do idle (mesmo tamanho e
+// lugar onde ela está), derivada do idle real — aliada e inimiga iguais.
+export function caixaNoIdle(quadro) {
+  if (!quadro?.w || !quadro?.h) return null;
+  return { left: quadro.x, top: quadro.y, width: quadro.w, height: quadro.h, espelhado: Boolean(quadro.espelhado) };
+}
+
+
 async function tocarNebulimperatriz(ctx, M, ev, cfg, A) {
   const alvos = alvosDe(ctx, ev);
   if (!alvos.length) return;
@@ -1891,8 +1917,25 @@ async function tocarNebulimperatriz(ctx, M, ev, cfg, A) {
         ctx.campo.append(audio);
         const chegada = Math.min(0.85, Math.max(0.15, (cfg.impactosMs?.[0] ?? cfg.impactoMs ?? cfg.duracaoMs / 2) / cfg.duracaoMs));
         const kf = b => ({ left: `${b.left}px`, top: `${b.top}px`, width: `${b.width}px`, height: `${b.height}px` });
-        audio.animate([kf(caixa.inicio), { ...kf(caixa.fim), offset: chegada }, kf(caixa.fim)],
-          { duration: cfg.duracaoMs * ctx.k, easing: 'ease-in-out', fill: 'forwards' });
+        if (cfg.percorreInimigos && cs.length > 1) {
+          // H3: o furacão percorre os inimigos em sequência pelo meio da
+          // arena, parando em cada um no instante do hit dele.
+          const paradas = paradasFuracao(cs, cfg.impactosMs, cfg.duracaoMs, espelhado);
+          const quadros = [kf(caixa.inicio), ...paradas.map(({ alvo, offset }) => ({
+            ...kf(caixaEfeitoVideo({ origem, alvo, idleH: a0.h,
+              campoW: ctx.campo.clientWidth || 0, campoH: ctx.campo.clientHeight || 0,
+              espelhado, escala: cfg.escalaEfeito || 1 }).fim), offset })),
+            kf(caixaEfeitoVideo({ origem, alvo: paradas.at(-1).alvo, idleH: a0.h,
+              campoW: ctx.campo.clientWidth || 0, campoH: ctx.campo.clientHeight || 0,
+              espelhado, escala: cfg.escalaEfeito || 1 }).fim)];
+          audio.animate(quadros, { duration: cfg.duracaoMs * ctx.k, easing: 'ease-in-out', fill: 'forwards' });
+        } else {
+          // H1: feixe limitado ao alvo selecionado (clip-path até a borda dele).
+          const corte = cfg.corteFeixe ? corteFeixeNoAlvo(caixa.fim, cs[0], espelhado) : '';
+          audio.animate([kf(caixa.inicio), { ...kf(caixa.fim), ...(corte ? { clipPath: corte } : {}), offset: chegada },
+            { ...kf(caixa.fim), ...(corte ? { clipPath: corte } : {}) }],
+            { duration: cfg.duracaoMs * ctx.k, easing: 'ease-in-out', fill: 'forwards' });
+        }
       }
     }
     // Marcas absolutas: atrasos de um quadro não se acumulam e áudio bloqueado
