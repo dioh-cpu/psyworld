@@ -112,3 +112,23 @@ test('chefe, enxame e meteoros iniciam com prazo, sem play cru aguardado', async
       assert.doesNotMatch(trecho, /await v\.play\(\)/, ini);
     }
 });
+
+test('fetch do clipe com início tem prazo na fonte e no overlay da lab', async () => {
+    const { readFileSync } = await import('node:fs');
+    // carregarVideo com início (cinema de meteoros) baixa o arquivo inteiro
+    // via fetch antes de aplicar o golpe: conexão travada sem prazo segurava
+    // a batalha para sempre. O overlay já limitava a origem remota (R2), mas
+    // a local ia sem prazo; a fonte não tinha prazo nenhum.
+      const fonte = readFileSync(new URL('./regiao1-vfx.js', import.meta.url), 'utf8');
+      const a = fonte.indexOf('async function carregarVideo');
+      const trecho = fonte.slice(a, fonte.indexOf('// Áudio do clipe', a));
+      assert.match(trecho, /fetch\(url, \{ ?signal: AbortSignal\.timeout\(2400\) ?\}\)/);
+      assert.doesNotMatch(trecho, /fetch\(url\)/);
+      const overlay = readFileSync(new URL(
+            '../../../ops/pages-release/overlays/lab-routine/confusion/web/teste-quarteirao/regiao1-vfx.js',
+            import.meta.url), 'utf8');
+      const b = overlay.indexOf('async function carregarFonteVideo');
+      const trechoOverlay = overlay.slice(b, overlay.indexOf('// Áudio do clipe', b));
+      assert.match(trechoOverlay, /fetch\(url, \{ ?signal: AbortSignal\.timeout\(2400\) ?\}\)/);
+      assert.doesNotMatch(trechoOverlay, /remoto \? \{ ?signal/);
+});
