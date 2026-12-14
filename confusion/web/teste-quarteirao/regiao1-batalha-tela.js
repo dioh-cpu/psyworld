@@ -1069,7 +1069,7 @@ export function criarArena(host, { artes = {}, miniCap1 = false } = {}) {
     } else if (fundoOndas) { fundoOndas.remove(); fundoOndas = null; }
     campo.toggleAttribute('data-formacao-4x4', b.aliados.length === 4 && b.inimigos.length === 4);
     [...b.aliados, ...b.inimigos].forEach((u) => criarNo(u, false)); if (b.evento) b.evento.mostrado = true;
-    precarregarVideosBatalha(b);
+        precarregarVideosBatalha(b, { substituir: true }); // batalha nova: fila da anterior não vaza
   }
   function proximoEfeito() {
     if (animacao) return null;
