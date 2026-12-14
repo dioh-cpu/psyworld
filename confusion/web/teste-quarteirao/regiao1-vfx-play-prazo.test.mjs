@@ -78,3 +78,17 @@ test('cinemática da H2/Suprema da Nebulimperatriz inicia com prazo, sem play cr
     assert.match(trecho, /iniciarClipeVfxComPrazo\(v\)/);
     assert.doesNotMatch(trecho, /await v\.play\(\)/);
 });
+
+test('clipe genérico de habilidade inicia com prazo, sem play cru', async () => {
+    const { readFileSync } = await import('node:fs');
+    const fonte = readFileSync(new URL('./regiao1-vfx.js', import.meta.url), 'utf8');
+    const inicio = fonte.indexOf('async function tocarClipe');
+    const fim = fonte.indexOf('let quadroVoo;', inicio);
+    assert.ok(inicio >= 0 && fim > inicio);
+    const trecho = fonte.slice(inicio, fim);
+    // play() pendente (troca de aba/decodificador) travava o evento para
+    // sempre em qualquer clipe fora do Broto Fértil: com prazo, o retorno
+    // false deixa a coreografia procedural assumir, como na Nebulimperatriz.
+    assert.match(trecho, /iniciarClipeVfxComPrazo\(video\)/);
+    assert.doesNotMatch(trecho, /await video\.play\(\)/);
+});
