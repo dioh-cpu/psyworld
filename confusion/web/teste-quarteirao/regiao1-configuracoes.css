@@ -53,8 +53,11 @@
 #modal-config :is(.modal-head,.cfg-rodape) { flex:none; }
 #modal-exp .ref-topo:has(.cw-tickets-hud[open]) { z-index:18; }
 .cw-tickets-painel[data-cw-scroll-hint]::after { content:none; }
-@media (max-height:430px) and (orientation:landscape) {
-  #modal-exp .inv-topo .cw-tickets-painel { top:auto; bottom:calc(100% + 5px); }
+/* Celular deitado: o painel de tickets abre para BAIXO, dentro da tela.
+   Abrir para cima (bottom:100%) jogava os saldos para fora da viewport,
+   porque o topo da Invocação já fica colado no alto da tela. */
+@media (max-height:500px) and (orientation:landscape) {
+  .cw-tickets-painel { top:calc(100% + 5px); bottom:auto; max-height:min(285px,calc(100dvh - 64px)); }
 }
 
 @media (max-height:480px) and (orientation:landscape) {
