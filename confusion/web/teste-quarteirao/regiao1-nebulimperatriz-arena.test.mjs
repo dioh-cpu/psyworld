@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { atorAtual, criarBatalha, criarUnidade, executar } from './regiao1-estrategia-regras.js';
-import { coresNebulimperatriz, ID_VEU_DA_RAINHA, BOLHA_VEU_DA_RAINHA, temBolhaVeuDaRainha, podeCriarBolhaVeuDaRainha, MAX_TENTATIVAS_BOLHA_VEU_DA_RAINHA, ID_VEU_ESTELAR, ARTE_VEU_ESTELAR, temEscudoVisualNebulimperatriz, VISUAIS_NEBULIMPERATRIZ, visualNebulimperatriz } from './regiao1-nebulimperatriz-arena.js';
+import { coresNebulimperatriz, ID_VEU_DA_RAINHA, BOLHA_VEU_DA_RAINHA, temBolhaVeuDaRainha, podeCriarBolhaVeuDaRainha, MAX_TENTATIVAS_BOLHA_VEU_DA_RAINHA, ID_VEU_ESTELAR, ARTE_VEU_ESTELAR, temEscudoVisualNebulimperatriz, VISUAIS_NEBULIMPERATRIZ, visualNebulimperatriz, podeMostrarEfeitoVideoNebulimperatriz } from './regiao1-nebulimperatriz-arena.js';
 import { resolverAnimacaoArena, criarLoopAnimacao } from './regiao1-poses.js';
 import { duracaoEstimada } from './regiao1-vfx.js';
 
@@ -456,4 +456,15 @@ test('idle/idle-escudo que falha ao carregar tenta de novo na mesma ação, com 
     if (anterior === undefined) delete globalThis.document;
     else globalThis.document = anterior;
   }
+});
+
+test('H1/H3: sem alfa confirmado o vídeo do efeito não entra (Canvas assume, sem retângulo preto)', () => {
+  const base = { efeitoVideo: true, reduzido: false, tocando: true, fundoTransparente: true };
+  assert.equal(podeMostrarEfeitoVideoNebulimperatriz(base), true);
+  // Decodificador sem alfa (false) ou quadro ainda não conferível (null).
+  assert.equal(podeMostrarEfeitoVideoNebulimperatriz({ ...base, fundoTransparente: false }), false);
+  assert.equal(podeMostrarEfeitoVideoNebulimperatriz({ ...base, fundoTransparente: null }), false);
+  assert.equal(podeMostrarEfeitoVideoNebulimperatriz({ ...base, reduzido: true }), false);
+  assert.equal(podeMostrarEfeitoVideoNebulimperatriz({ ...base, tocando: false }), false);
+  assert.equal(podeMostrarEfeitoVideoNebulimperatriz({ ...base, efeitoVideo: false }), false);
 });
