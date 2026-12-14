@@ -591,3 +591,26 @@ test('H2/Suprema com clipe bloqueado: estimativa é a da coreografia reserva, se
     assert.equal(duracaoEstimada(ev, false, 2, bloqueados), (1250 + alvos.length * 90) / 2);
   }
 });
+
+test('H1/H3 com clipe bloqueado: estimativa segue a coreografia inteira, sem atropelar os hits', () => {
+  // Diferente da H2/Suprema, H1/H3 (efeitoNoCampo) não caem numa reserva
+  // curta quando o clipe está bloqueado: tocarNebulimperatriz roda os
+  // impactos nos tempos do cfg e só termina em duracaoMs + 240, com Canvas
+  // no lugar do vídeo. A estimativa do automático não pode encurtar para
+  // ~1,3 s, senão o próximo turno começa no meio dos hits.
+  const alvos = [{ id: 'a' }, { id: 'b' }, { id: 'c' }, { id: 'd' }];
+  for (const [habId, visualAtor] of [
+    ['polen_errante', 0], ['polen_errante', null],
+    ['enxame_venenoso', 0], ['enxame_venenoso', null],
+  ]) {
+    const cfg = arteHabilidadeNebulimperatriz('Nebulimperatriz', habId, visualAtor);
+    const ev = { especieAtor: 'Nebulimperatriz', visualAtor,
+      hab: { id: habId, tipo: 'dano', area: habId === 'enxame_venenoso' },
+      alvos, tipo: 'habilidade', area: habId === 'enxame_venenoso' };
+    const esperado = cfg.duracaoMs + 240;
+    assert.equal(duracaoEstimada(ev, false, 1), esperado, `${habId} visual ${visualAtor}: livre`);
+    assert.equal(duracaoEstimada(ev, false, 1, new Set([cfg.clip])), esperado,
+      `${habId} visual ${visualAtor}: bloqueado`);
+    assert.equal(duracaoEstimada(ev, false, 2, new Set([cfg.clip])), esperado / 2);
+  }
+});
