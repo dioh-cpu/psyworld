@@ -6,6 +6,7 @@ import { infoClasse } from './regiao1-progressao.js';
 import { medirSilhuetaDaArte } from './regiao1-batalha-tela.js';
 import { corMolduraDoTier, molduraUnicaDoTier } from './regiao1-molduras-tier.js';
 import { attrsBrilhante } from './regiao1-brilhante.js';
+import { shinyInicialComArtePropria } from './regiao1-iniciais-visuais.js';
 
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 export const totalDiamantesCodex = (lote = []) =>
@@ -69,10 +70,10 @@ export function membroResultadoPermanente(save, uid) {
 
 const tierSeguro = (n) => Math.max(1, Math.min(5, Number(n) || 1));
 
-function quadro(arte, tier, shiny = null) {
+function quadro(arte, tier, shiny = null, semFiltro = false) {
   return `<span class="inv-lote-quadro"${shiny ? ' data-cw-moldura-shiny' : ''} aria-hidden="true">
     <span class="inv-lote-fallback">✦</span>
-    ${arte ? `<img class="inv-lote-arte" data-inv-retrato src="${esc(arte)}"${shiny ? attrsBrilhante(shiny) : ''} alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ''}
+    ${arte ? `<img class="inv-lote-arte" data-inv-retrato src="${esc(arte)}"${shiny && !semFiltro ? attrsBrilhante(shiny) : ''} alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ''}
     <img class="inv-lote-moldura" src="../../../${molduraUnicaDoTier(tier)}" alt="" loading="lazy" onerror="this.remove()">
   </span>`;
 }
@@ -96,7 +97,7 @@ export function renderResultadoPermanente({ save, lote, ativo, arteCarta, arteIn
       <button type="button" class="btn-sec" data-inv-resultado-voltar="1">← Voltar ao resultado</button>
     </div>
     ${ficha ? `<div class="inv-lote-ficha" data-inv-ficha-uid="${esc(ficha.uid)}">
-      <div class="inv-lote-ficha-foto">${quadro(formaFicha && !alvo.arte ? `../../../${formaFicha.arte}` : arteIndividuo(alvo), tierSeguro(ficha.tier), ehBrilhanteRevelado(alvo) ? alvo : null)}</div>
+      <div class="inv-lote-ficha-foto">${quadro(formaFicha && !alvo.arte ? `../../../${formaFicha.arte}` : arteIndividuo(alvo), tierSeguro(ficha.tier), ehBrilhanteRevelado(alvo) ? alvo : null, !(formaFicha && !alvo.arte) && shinyInicialComArtePropria(alvo))}</div>
       <div><p>Nível ${fmt(ficha.nivel)} · T${ficha.tier} · ${fmt(ficha.estrelas)} ★ · ${esc(NOME_ELEMENTO[ficha.elemento] || ficha.elemento)} · ${esc(ficha.classe)}</p>
         <dl class="inv-lote-stats">${[['HP',ficha.hp],['ATQ',ficha.ataque],['DEF',ficha.defesa],['VEL',ficha.velocidade]].map(([rotulo, valor]) => `<div><dt>${rotulo}</dt><dd>${fmt(valor)}</dd></div>`).join('')}</dl>
         <h5 class="inv-lote-label-hab">Habilidades</h5><ul class="inv-lote-habilidades">${ficha.habilidades.map((h) => `<li><b>${esc(h.icone)} ${esc(h.nome)}</b><small>Recarga: ${fmt(h.recarga)} ${h.recarga === 1 ? 'turno' : 'turnos'}</small></li>`).join('')}</ul>
