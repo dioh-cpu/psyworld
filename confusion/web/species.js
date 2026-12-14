@@ -111,6 +111,9 @@ for (const [esp, arq] of Object.entries({ Penumbrio: 'noctarn/01-penumbrio', Noc
 // Brasinha F1 usa o visual novo (normal) em todo o catálogo; roupa grátis e
 // shiny são resolvidos por indivíduo em regiao1-iniciais-visuais.js.
 if (ESPECIES.Brasinha) ESPECIES.Brasinha.arte = 'assets/confusion/interface/iniciais-novos/brasinha-normal.webp';
+// Sementil F1 idem: visual novo (normal) no catálogo; outono grátis e shiny
+// roxinho resolvidos por indivíduo em regiao1-iniciais-visuais.js.
+if (ESPECIES.Sementil) ESPECIES.Sementil.arte = 'assets/confusion/interface/iniciais-novos/sementil-normal.webp';
 // Exclusivos do Banner Mensal de Halloween (origem 'evento': fora de encontro, ovo comum e invocação base). Habilidades = kit + passiva.
 for (const l of LINHAGENS_HW) {
   if (ESPECIES[l.especie]) { ESPECIES[l.especie].arte = l.arte[0]; ESPECIES[l.especie].elemento ??= l.elemento; continue; } // Abyssar já existia: ganha a arte nova

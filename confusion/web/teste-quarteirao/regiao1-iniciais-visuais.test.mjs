@@ -31,8 +31,8 @@ test('shiny vence a roupa na arte; sem idle próprio usa o idle da roupa', () =>
 test('evolução e espécie sem visual novo não usam o resolvedor', () => {
   assert.equal(arteVisualInicial({ especie: 'Brasinha', formaFase: 2 }), null);
   assert.equal(idleVisualInicial({ especie: 'Ignavor', formaFase: 2 }), null);
-  assert.equal(arteVisualInicial({ especie: 'Sementil', formaFase: 1 }), null);
-  assert.equal(previaVisualInicial('Sementil', 'normal'), null);
+  assert.equal(arteVisualInicial({ especie: 'Gotalume', formaFase: 1 }), null);
+  assert.equal(previaVisualInicial('Gotalume', 'normal'), null);
 });
 
 test('prévia e troca de roupa validam a variante', () => {
@@ -42,5 +42,21 @@ test('prévia e troca de roupa validam a variante', () => {
   assert.equal(definirVisualInicial(u, 'gratis'), true);
   assert.equal(u.visualInicial, 'gratis');
   assert.equal(definirVisualInicial(u, 'shiny'), false);
-  assert.equal(definirVisualInicial({ especie: 'Sementil' }, 'gratis'), false);
+  assert.equal(definirVisualInicial({ especie: 'Gotalume' }, 'gratis'), false);
+});
+
+test('Sementil novo: normal, outono grátis e shiny roxinho com idle próprio', () => {
+  const normal = { especie: 'Sementil', formaFase: 1 };
+  assert.match(arteVisualInicial(normal), /sementil-normal\.webp$/);
+  assert.match(idleVisualInicial(normal), /sementil-f1\/idle-normal-lateral\.webm$/);
+  const gratis = { ...normal, visualInicial: 'gratis' };
+  assert.match(arteVisualInicial(gratis), /sementil-gratis\.webp$/);
+  assert.match(idleVisualInicial(gratis), /idle-gratis-lateral\.webm$/);
+  const shiny = { ...gratis, shiny: true };
+  assert.equal(varianteInicialDe(shiny), 'shiny');
+  assert.match(arteVisualInicial(shiny), /sementil-shiny\.webp$/);
+  assert.match(idleVisualInicial(shiny), /idle-shiny-lateral\.webm$/);
+  assert.equal(previaVisualInicial('Sementil', 'shiny').filtroAzul, false);
+  const u = { especie: 'Sementil', formaFase: 1 };
+  assert.equal(definirVisualInicial(u, 'gratis'), true);
 });

@@ -4,7 +4,7 @@
 import { dadosVisualNebulimperatriz, IDLE_SHINY_NEBULIMPERATRIZ } from './regiao1-nebulimperatriz-arena.js';
 import { LINHAS } from '../species.js';
 import { CAIXAS_ANIMACOES } from './regiao1-animacoes-caixas.js';
-import { idleVisualInicial } from './regiao1-iniciais-visuais.js';
+import { ehInicialComVisualNovo, idleVisualInicial } from './regiao1-iniciais-visuais.js';
 
 // Caminho da pose de ataque a partir da arte da forma em uso (ou da espécie, nas linhas iniciais). null = sem pose cadastrada.
 // Poses com enquadramento diferente da arte de repouso (o corpo encolhe na troca): ficam desligadas até a arte ser refeita
@@ -170,9 +170,10 @@ const LOOPS_VALE_ARENA = new Map([
 const BRASINHA_NORMAL_LATERAL = 'brasinha-f1/idle-normal-lateral-20261209.webm';
 
 export function resolverAnimacaoArena(especie, acao, direcao, forma, visual = 0, { visualInicial = 'normal', shiny = false } = {}) {
-  // Brasinha F1: idle lateral novo (normal ou roupa grátis roxa) em toda a
-  // arena; shiny sem idle próprio usa o idle da roupa com filtro azul.
-  if (especie === 'Brasinha' && forma === 1 && acao === 'idle'
+  // Inicial F1 com visual novo: idle lateral (normal, roupa grátis ou shiny
+  // com asset próprio) em toda a arena; shiny sem idle próprio usa o idle
+  // da roupa com o filtro de cor do brilhante.
+  if (ehInicialComVisualNovo(especie) && forma === 1 && acao === 'idle'
       && ['direita', 'esquerda'].includes(direcao)) {
     const idle = idleVisualInicial({ especie, formaFase: 1, visualInicial, shiny });
     if (idle) return {
