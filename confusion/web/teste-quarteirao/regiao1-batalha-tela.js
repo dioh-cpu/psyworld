@@ -17,7 +17,7 @@ import { ARTE_DA_ESPECIE, ARTE_PENDENTE_ONIRICO, LINHAS } from '../species.js';
 import { CAIXAS_IDLE } from './regiao1-animacoes-caixas.js';
 import { pref, proximaVelocidade } from './regiao1-sfx.js';
 import { arteDaFormaNoCatalogo, resolverEncontroCatalogo, SUBSTITUTO_R1 } from './regiao1-encontros-regras.js';
-import { BOLHA_VEU_DA_RAINHA, podeCriarBolhaVeuDaRainha, PRAZO_BOLHA_VEU_DA_RAINHA_MS, temBolhaVeuDaRainha, temEscudoVisualNebulimperatriz, temVisualOriginalNebulimperatriz, visualNebulimperatriz } from './regiao1-nebulimperatriz-arena.js';
+import { BOLHA_VEU_DA_RAINHA, podeCriarBolhaVeuDaRainha, PRAZO_BOLHA_VEU_DA_RAINHA_MS, temBolhaVeuDaRainha, temEscudoVisualNebulimperatriz, temVisualOriginalNebulimperatriz, visualNebulimperatriz, deveSincronizarIdleNebulimperatriz } from './regiao1-nebulimperatriz-arena.js';
 import { criarLoopAnimacao, resolverAnimacaoArena, temFundoTransparente } from './regiao1-poses.js';
 import { idleCap1R2, criarIdleCap1R2, combinarIdleCap1 } from './regiao1-idles-cap1-r2.js';
 import { ehBrilhante, marcarBrilhante, attrsBrilhante, previaBrilhanteAtiva } from './regiao1-brilhante.js';
@@ -955,14 +955,16 @@ export function criarArena(host, { artes = {}, miniCap1 = false } = {}) {
       barra.removeAttribute('title'); barra.removeAttribute('aria-label');
     }
     atualizarMarkup(n.el.querySelector('.un-efs'), Object.entries(u.efeitos || {}).map(([id, e]) => `<span title="${esc(EFEITOS[id]?.nome || id)}">${(EFEITOS[id]?.icone || '').slice(0, 2)}<small>${e.turnos}</small></span>`).join(''));
-    if (temVisualOriginalNebulimperatriz(u) && n.el._anim) {
+    if (u.especie === 'Nebulimperatriz' && n.el._anim) {
       const ativo = temEscudoVisualNebulimperatriz(u, escudo);
       // Também tenta de novo quando o loop caiu (falha de rede no idle ou no
       // idle-escudo): sem isso a flag já marcada impedia qualquer retry e a
       // arte parada ficava até o escudo cair e voltar. Durante o carregamento
       // definirAcao da mesma ação não recarrega (src igual); o teto de falhas
       // por arquivo fica em criarLoopAnimacao.
-      if (ativo !== Boolean(n.escudoNebulimperatriz) || !n.el._anim.ativo()) {
+      if (deveSincronizarIdleNebulimperatriz({ especie: u.especie,
+        original: temVisualOriginalNebulimperatriz(u), escudoAtivo: ativo,
+        escudoAnterior: n.escudoNebulimperatriz, loopAtivo: n.el._anim.ativo() })) {
         n.escudoNebulimperatriz = ativo;
         if (globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches) n.el._anim.destruir();
         else n.el._anim.definirAcao(ativo ? 'idle-escudo' : 'idle', undefined, { fallbackEstatico: true });
