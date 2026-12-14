@@ -19,7 +19,12 @@ function cenario() {
   const a = unidade(), i = unidade(), no = id => ({ a, i })[id];
   return { marcar, fitas, a, i, no };
 }
-const habilidade = (ator, idx=0, tipo='dano') => ({ tipo:'atacar', ator, idx, hab:{ tipo }, alvos:[{ id: ator==='a' ? 'i' : 'a' }] });
+// Tipos reais do motor (executar): dano vira 'habilidade'; cura/apoio
+// mantêm o tipo da carta. 'atacar' é só o golpe básico, sem hab — a
+// fixture antiga usava 'atacar' com hab e escondia o anel morto no jogo.
+const habilidade = (ator, idx=0, tipo='dano') => ({
+  tipo: tipo === 'dano' ? 'habilidade' : tipo, ator, idx, hab:{ tipo },
+  alvos:[{ id: ator==='a' ? 'i' : 'a' }] });
 test('habilidade real assinala só o conjurador em ambos os lados; cura e apoio também', () => {
   const {marcar, a, i, no, fitas} = cenario();
   marcar(habilidade('a'), no);
@@ -35,7 +40,9 @@ test('habilidade real assinala só o conjurador em ambos os lados; cura e apoio 
 test('ataque básico, ação sem habilidade, pré-evento e unidade removida não assinalam', () => {
   const {marcar, a, no, fitas} = cenario();
   for (const ev of [null,{antes:[{}]}, {tipo:'atacar',ator:'a',idx:-1,hab:null},
-     {tipo:'atacar',ator:'a',idx:0,hab:null}, {...habilidade('a'),tipo:'domador'}, habilidade('ausente')]) marcar(ev,no);
+     {tipo:'atacar',ator:'a',idx:0,hab:null}, {tipo:'defender',ator:'a',idx:-1,hab:null},
+     {tipo:'esperar',ator:'a',idx:-1,hab:null},
+     {...habilidade('a'),tipo:'domador'}, habilidade('ausente')]) marcar(ev,no);
   a.isConnected=false; marcar(habilidade('a'),no);
   assert.equal(a.classes.size,0); assert.equal(fitas.size,0);
 });
