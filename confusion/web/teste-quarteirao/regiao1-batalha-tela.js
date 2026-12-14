@@ -957,7 +957,12 @@ export function criarArena(host, { artes = {}, miniCap1 = false } = {}) {
     atualizarMarkup(n.el.querySelector('.un-efs'), Object.entries(u.efeitos || {}).map(([id, e]) => `<span title="${esc(EFEITOS[id]?.nome || id)}">${(EFEITOS[id]?.icone || '').slice(0, 2)}<small>${e.turnos}</small></span>`).join(''));
     if (temVisualOriginalNebulimperatriz(u) && n.el._anim) {
       const ativo = temEscudoVisualNebulimperatriz(u, escudo);
-      if (ativo !== Boolean(n.escudoNebulimperatriz)) {
+      // Também tenta de novo quando o loop caiu (falha de rede no idle ou no
+      // idle-escudo): sem isso a flag já marcada impedia qualquer retry e a
+      // arte parada ficava até o escudo cair e voltar. Durante o carregamento
+      // definirAcao da mesma ação não recarrega (src igual); o teto de falhas
+      // por arquivo fica em criarLoopAnimacao.
+      if (ativo !== Boolean(n.escudoNebulimperatriz) || !n.el._anim.ativo()) {
         n.escudoNebulimperatriz = ativo;
         if (globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches) n.el._anim.destruir();
         else n.el._anim.definirAcao(ativo ? 'idle-escudo' : 'idle', undefined, { fallbackEstatico: true });
