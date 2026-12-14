@@ -104,3 +104,47 @@ test('Tab circula pelo painel do nick sem interferir no Escape', () => {
     assert.equal(bloqueado, prevenir);
   }
 });
+
+test('prévia Shiny do Brasinha: filtro azul só no idle em vídeo, nunca na arte shiny parada', async () => {
+  const { previaVisualInicial } = await import('./regiao1-iniciais-visuais.js');
+  const fonte = readFileSync(new URL('./regiao1-conta.js', import.meta.url), 'utf8');
+  const a = fonte.indexOf('  function mostrarVisualInicial(variante) {');
+  const b = fonte.indexOf('\n  function mostrarPreviaHabilidade', a);
+  assert.ok(a >= 0 && b > a);
+  const trecho = fonte.slice(a, b);
+  // Roda a função real com DOM mínimo: com movimento reduzido a figura é
+  // <img> da arte shiny (cor já certa); sem redução é o <video> do idle
+  // normal, que precisa do filtro azul.
+  const rodar = (reduzir) => {
+    const marcados = [];
+    let html = '';
+    const video = { tipo: 'video' };
+    const img = { tipo: 'img' };
+    const cartao = {
+      querySelectorAll: () => [],
+      insertAdjacentHTML: (_pos, h) => { html = h; },
+      querySelector: (sel) => {
+        if (sel === 'video.sp') return reduzir ? null : video;
+        if (sel.includes('img')) return reduzir ? img : video;
+        return null;
+      },
+    };
+    const gate = {
+      querySelectorAll: () => [],
+      querySelector: () => cartao,
+    };
+    const esc = (s) => String(s);
+    const marcarBrilhante = (el, especie) => marcados.push([el.tipo, especie]);
+    const janela = { matchMedia: () => ({ matches: reduzir }) };
+    new Function('previaVisualInicial', 'escolhido', 'gate', 'esc', 'marcarBrilhante', 'window', 'ligarVideosIniciais',
+      `${trecho}\nmostrarVisualInicial('shiny');`)(
+      previaVisualInicial, 'Brasinha', gate, esc, marcarBrilhante, janela, () => {});
+    return { marcados, html };
+  };
+  const reduzido = rodar(true);
+  assert.match(reduzido.html, /brasinha-shiny\.webp/);
+  assert.deepEqual(reduzido.marcados, [], 'arte shiny parada não recebe filtro por cima');
+  const normal = rodar(false);
+  assert.match(normal.html, /<video/);
+  assert.deepEqual(normal.marcados, [['video', 'Brasinha']], 'idle normal em vídeo recebe o filtro azul');
+});

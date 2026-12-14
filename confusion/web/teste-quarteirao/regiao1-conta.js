@@ -620,7 +620,9 @@ export function iniciarConta({ getSave, salvar, mostrarToast, chaveSave, resetar
     cartao.querySelectorAll(':is(video,img).sp').forEach((el) => el.remove());
     cartao.insertAdjacentHTML('afterbegin', figura);
     if (previa.filtroAzul) {
-      const midia = cartao.querySelector(':is(video,img).sp');
+      // O filtro azul é só para o idle normal em vídeo; com movimento
+      // reduzido a figura é a arte shiny parada, que já tem a cor certa.
+      const midia = cartao.querySelector('video.sp');
       if (midia) marcarBrilhante(midia, escolhido);
     }
     ligarVideosIniciais();
