@@ -278,14 +278,37 @@ export function temFundoTransparente(video) {
 // bolha do Véu da Rainha e do carregarVideo no VFX.
 export const PRAZO_LOOP_ANIMACAO_MS = 2500;
 
+// O teto de falhas do loop expira: três timeouts transitórios no começo da
+// batalha (rede lenta, troca de aba) não podem deixar a arte parada até o
+// fim — ex.: idle normal e shiny da Nebulimperatriz. Expirado o prazo, o
+// pintar() tenta de novo; falhar de novo renova, carregar limpa. Mesmo
+// prazo do bloqueio de clipes do VFX (criarBloqueioClipesVfx).
+export const MAX_FALHAS_LOOP_ANIMACAO = 3;
+export const PRAZO_FALHAS_LOOP_ANIMACAO_MS = 60000;
+export function criarFalhasLoopAnimacao({ max = MAX_FALHAS_LOOP_ANIMACAO, prazoMs = PRAZO_FALHAS_LOOP_ANIMACAO_MS, agora = () => Date.now() } = {}) {
+  const falhas = new Map();
+  return {
+    registrar(url) {
+      const e = falhas.get(url);
+      falhas.set(url, { n: (e?.n || 0) + 1, ultima: agora() });
+    },
+    bloqueado(url) {
+      const e = falhas.get(url);
+      if (!e || e.n < max) return false;
+      if (agora() - e.ultima >= prazoMs) { falhas.delete(url); return false; }
+      return true;
+    },
+    limpar(url) { falhas.delete(url); },
+  };
+}
+
 export function criarLoopAnimacao({ fig, base, especie, lado = 'a', forma = null, visual = 0, brasinhaNormal = false }) {
   let vid = null, acaoAtual = null, ativo = false, tentouFallback = false, alfaDecodificado = null;
   // Falha de rede num clipe (idle/idle-escudo da Nebulimperatriz) não pode
   // matar o loop pelo resto da batalha: o erro limpa o src e a próxima
   // chamada da mesma ação recarrega, até um teto por arquivo (como a bolha
   // do Véu da Rainha) para não insistir num arquivo realmente quebrado.
-  const falhasPorUrl = new Map();
-  const MAX_FALHAS_LOOP = 3;
+  const falhasPorUrl = criarFalhasLoopAnimacao();
   let prazoCarregamento = null;
   const limparPrazoCarregamento = () => { clearTimeout(prazoCarregamento); prazoCarregamento = null; };
   function armarPrazoCarregamento(url) {
@@ -293,7 +316,7 @@ export function criarLoopAnimacao({ fig, base, especie, lado = 'a', forma = null
     prazoCarregamento = setTimeout(() => {
       prazoCarregamento = null;
       if (!vid || ativo || vid.getAttribute('src') !== url) return;
-      falhasPorUrl.set(url, (falhasPorUrl.get(url) || 0) + 1);
+      falhasPorUrl.registrar(url);
       vid.removeAttribute('src');
       acaoAtual = null;
       sincronizarVisibilidade(false);
@@ -358,7 +381,7 @@ export function criarLoopAnimacao({ fig, base, especie, lado = 'a', forma = null
             return;
           }
         }
-        falhasPorUrl.delete(vid.getAttribute('src'));
+        falhasPorUrl.limpar(vid.getAttribute('src'));
         sincronizarVisibilidade(true);
         vid.play().catch(() => {});
       };
@@ -378,7 +401,7 @@ export function criarLoopAnimacao({ fig, base, especie, lado = 'a', forma = null
         }
         const url = vid.getAttribute('src');
         if (url) {
-          falhasPorUrl.set(url, (falhasPorUrl.get(url) || 0) + 1);
+          falhasPorUrl.registrar(url);
           // Sem limpar, definirAcao da mesma ação via o src igual e nunca
           // recarregava: a arte parada ficava até o escudo cair e voltar.
           vid.removeAttribute('src');
@@ -410,7 +433,7 @@ export function criarLoopAnimacao({ fig, base, especie, lado = 'a', forma = null
     else delete vid.dataset.exigirAlfa;
     if (res.fallbackSimetrico) vid.dataset.fallbackSimetrico = res.fallbackSimetrico;
     else delete vid.dataset.fallbackSimetrico;
-    if ((falhasPorUrl.get(res.url) || 0) >= MAX_FALHAS_LOOP) {
+    if (falhasPorUrl.bloqueado(res.url)) {
       // Arte parada, sem insistir no arquivo quebrado; limpa src/ação para a
       // volta à outra ação (ex.: idle-escudo) recarregar em vez de ficar oculta.
       limparPrazoCarregamento();

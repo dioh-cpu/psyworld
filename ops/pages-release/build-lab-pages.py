@@ -52,11 +52,11 @@ LAB_OVERLAYS = {
         'overlays/lab-routine/confusion/web/teste-quarteirao/regiao1-torres-ui.js',
         '6022a79cdc1612e76afcabec368715efa65bf6cbe67d4a5ec7a48201a644b16b',
     ),
-    # Nebulimperatriz: idle/idle-escudo tenta de novo após falha (PR 788). Mesma camada R2 da cópia candidata.
+    # Nebulimperatriz: teto de falhas do idle expira e tenta de novo. Mesma camada R2 da cópia candidata.
     'confusion/web/teste-quarteirao/regiao1-poses.js': (
-        '08976f95b59cf7436fe0cb12d99b1be4aabe51a1977d64332dfbd963992c39d4',
+        '0c7d509c206b76faa6faedddd33c72530c3acbe553685529c89639eb79c14030',
         'overlays/lab-routine/confusion/web/teste-quarteirao/regiao1-poses.js',
-        '6220ac560503367094f2eaf3cb396c5c3d45712bda1878588df1dd69584bc24c',
+        'db60cab4288d01fb593006443aaeda07cf674982fdb59f1ae0226aa27e3aabca',
     ),
     # Nebulimperatriz: H1-H3 no lugar do idle, suprema na tela (PR 695). Mesma camada R2 da cópia candidata.
     'confusion/web/teste-quarteirao/regiao1-vfx.js': (
