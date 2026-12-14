@@ -38,3 +38,10 @@ test('HUD mostra os doces de Halloween ao lado de ouro e diamantes', () => {
   assert.match(html, /data-cw-saldo="doce"/);
   assert.match(html, /doce\.webp/);
 });
+
+test('painel de tickets abre para baixo no celular deitado, nunca para fora da tela', async () => {
+  const { readFileSync } = await import('node:fs');
+  const css = readFileSync(new URL('./regiao1-configuracoes.css', import.meta.url), 'utf8');
+  assert.doesNotMatch(css, /\.cw-tickets-painel\s*\{[^}]*bottom:\s*calc\(100%/);
+  assert.match(css, /@media \(max-height:500px\) and \(orientation:landscape\) \{\s*\.cw-tickets-painel \{ top:calc\(100% \+ 5px\); bottom:auto; max-height:min\(285px,calc\(100dvh - 64px\)\); \}/);
+});

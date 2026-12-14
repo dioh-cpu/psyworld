@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { criarEstadoInicial } from './regiao1-estado.js';
 import { garantirEstadoIdle } from './regiao1-idle.js';
 import {
-  INCUBADORA_CFG, tempoChocarMs, ovoChocaNaHora, incubarOvo, incubarOvosComuns, chocarProntos, estadoIncubadora, comprarVagaIncubadora, vagasIncubadora,
+  INCUBADORA_CFG, tempoChocarMs, ovoChocaNaHora, incubarOvo, incubarOvosComuns, chocarProntos, chocarTodos, estadoIncubadora, comprarVagaIncubadora, vagasIncubadora,
 } from './regiao1-incubadora-regras.js';
 
 const MIN = 60_000;
@@ -194,4 +194,42 @@ test('a lista de um save antigo aparece ordenada sem gravar alterações no hist
   s.idle.incubadora = { historico: [maisAntigo, maisNovo] };
   assert.deepEqual(estadoIncubadora(s).historico, [maisNovo, maisAntigo]);
   assert.deepEqual(s.idle.incubadora.historico, [maisAntigo, maisNovo]);
+});
+
+test('Chocar todos: prontos e na-hora nascem, comuns preenchem vagas, revelação e excedente ficam', () => {
+  const s = novo(); const idle = s.idle; const antes = idle.equipe.length;
+  const t0 = 20_000_000;
+  idle.mochila.ovos = [
+    { especie: 'Brasinha', tier: 1, origem: 'reproducao' },
+    { especie: 'Mortalio', tier: 3, evento: 'hw-2026' },
+    { especie: 'Vaelirion', tier: 5, tipo: 'ovoT5', temporada: '2026-12' },
+    { especie: 'Sementil', tier: 2, origem: 'reproducao' },
+    { especie: 'Gotalume', tier: 3, origem: 'reproducao' },
+    { especie: 'Cervomusgo', tier: 4, origem: 'reproducao' },
+    { especie: 'Ignaraz', tier: 5, origem: 'reproducao' },
+  ];
+  incubarOvo(s, 0, t0, () => 0.9); // Brasinha T1 na incubadora, pronto em t0+5min
+  const r = chocarTodos(s, t0 + 5 * MIN, () => 0.9);
+  assert.equal(r.ok, true);
+  assert.deepEqual(r.chocados.map((x) => x.onirico.especie), ['Brasinha', 'Mortalio']);
+  assert.equal(r.incubados, 4);
+  assert.equal(r.pendentesRevelacao, 1);
+  assert.equal(r.restantes, 1);
+  assert.deepEqual(idle.mochila.ovos.map((o) => o.especie), ['Vaelirion']);
+  assert.equal(idle.equipe.length, antes + 2);
+  assert.equal(estadoIncubadora(s, t0 + 5 * MIN).livres, 0);
+});
+
+test('Chocar todos sem vaga e sem pronto: mensagem clara e nenhum ovo perdido', () => {
+  const s = novo(); const idle = s.idle; const t0 = 30_000_000;
+  idle.mochila.ovos = [1, 2, 3, 4, 5].map((t) => ({ especie: 'Brasinha', tier: t, origem: 'reproducao' }));
+  for (let i = 0; i < 4; i++) incubarOvo(s, 0, t0, () => 0.9);
+  const r = chocarTodos(s, t0, () => 0.9);
+  assert.equal(r.ok, false);
+  assert.match(r.motivo, /Incubadora cheia/);
+  assert.equal(idle.mochila.ovos.length, 1);
+  assert.equal(estadoIncubadora(s, t0).chocando.length, 4);
+  const vazio = chocarTodos(novo(), t0, () => 0.9);
+  assert.equal(vazio.ok, false);
+  assert.match(vazio.motivo, /Nenhum ovo/);
 });

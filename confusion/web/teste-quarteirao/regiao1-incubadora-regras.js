@@ -147,6 +147,37 @@ export function chocarProntos(save, agoraMs = Date.now(), rng = Math.random, cfg
   return resultados;
 }
 
+// "Chocar todos" do menu de ovos: choca os prontos da Incubadora e os ovos
+// que chocam na hora, e preenche as vagas livres com ovos comuns. Ovos com
+// revelação individual (T5 do Passe/temporada) ficam na mochila para o toque
+// um a um; ovo comum sem vaga também fica, sem perder nada.
+export function chocarTodos(save, agoraMs = Date.now(), rng = Math.random, cfg = INCUBADORA_CFG) {
+  const idle = garantirEstadoIdle(save, agoraMs);
+  const ovos = mochilaOvosIdle(idle);
+  const chocados = chocarProntos(save, agoraMs, rng, cfg).filter((r) => r.ok);
+  let pendentesRevelacao = 0;
+  for (let idx = 0; idx < ovos.length;) {
+    const ovo = ovos[idx];
+    if (!ovo || !ovoChocaNaHora(ovo)) { idx++; continue; }
+    if (ovo.tipo === 'ovoT5' || ovo.temporada) { pendentesRevelacao++; idx++; continue; }
+    const r = incubarOvo(save, idx, agoraMs, rng, cfg);
+    if (!r.ok) { idx++; continue; }
+    chocados.push(r);
+  }
+  const lote = incubarOvosComuns(save, agoraMs, cfg);
+  const incubados = lote.ok ? lote.quantidade : 0;
+  const restantes = ovos.length;
+  if (!chocados.length && !incubados) {
+    const motivo = pendentesRevelacao
+      ? 'Só há ovos de revelação individual: toque em cada um para chocar.'
+      : restantes
+        ? 'Incubadora cheia: aguarde uma vaga para chocar os ovos restantes.'
+        : 'Nenhum ovo para chocar.';
+    return { ok: false, chocados, incubados, restantes, pendentesRevelacao, motivo };
+  }
+  return { ok: true, chocados, incubados, restantes, pendentesRevelacao };
+}
+
 // Abre a próxima vaga pagando em ouro ou em materiais da Fazenda, à escolha do jogador.
 // Nunca dinheiro real: monetização é só cosmética.
 export function comprarVagaIncubadora(save, moeda = 'ouro', cfg = INCUBADORA_CFG) {

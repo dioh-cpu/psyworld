@@ -8,7 +8,7 @@ import { abrirVisitaFazenda } from './regiao1-fazenda-visita.js';
 import { temSessaoHuntSalva } from './regiao1-idle-hunts-continuacao.js';
 import { garantirEstiloOvos, renderIconeOvo, visualOvo } from './regiao1-ovo-ui.js';
 import { ehOvoBrilhanteCombate, tierDoOvo } from './regiao1-ovos-regras.js';
-import { incubarOvo, incubarOvosComuns, chocarProntos as chocarProntosIncubadora, estadoIncubadora, comprarVagaIncubadora, ovoChocaNaHora } from './regiao1-incubadora-regras.js';
+import { incubarOvo, incubarOvosComuns, chocarTodos, chocarProntos as chocarProntosIncubadora, estadoIncubadora, comprarVagaIncubadora, ovoChocaNaHora } from './regiao1-incubadora-regras.js';
 import { apresentacaoElemento } from './regiao1-icone-elemento.js';
 import { montarCodex } from './regiao1-codex-ui.js';
 import { setaTutorial } from './regiao1-tutoriais-modos.js';
@@ -1537,6 +1537,25 @@ export function criarControladorIdleUI(ctx) {
     }
   }
 
+  function chocarTodosMochila(save, aba) {
+    if (ctx.getSave() !== save) return;
+    const r = chocarTodos(save, Date.now());
+    if (!r.ok) { ctx.mostrarToast(r.motivo, 3000); return; }
+    const nomes = r.chocados.map((x) => x.onirico?.especie).filter(Boolean);
+    if (nomes.length) registrarLogIdle(garantirEstadoIdle(save), `🥚 Chocar todos: ${nomes.join(', ')}.`, 'farm');
+    ctx.salvar();
+    atualizarHudIdle();
+    window.regiaoExp?.atualizarColecaoAposNascimento?.();
+    const partes = [];
+    if (nomes.length) partes.push(nomes.length === 1 ? `Nasceu ${nomes[0]}!` : `Nasceram: ${nomes.join(', ')}!`);
+    if (r.incubados) partes.push(r.incubados === 1 ? '1 ovo na Incubadora.' : `${r.incubados} ovos na Incubadora.`);
+    if (r.restantes) partes.push(`${r.restantes} ovo(s) ficaram na mochila${r.pendentesRevelacao ? ' (revelação individual ou sem vaga)' : ' (sem vaga)'}.`);
+    ctx.mostrarToast(`🥚 ${partes.join(' ')}`, 4200);
+    selecaoOvoMochila = null;
+    renderOvosMochila(save, aba);
+    $(aba === 'incubadora' ? 'btn-chocar-todos-inc' : 'btn-chocar-todos')?.focus({ preventScroll: true });
+  }
+
   function renderOvosMochila(save, aba = 'ovos') {
     const idle = garantirEstadoIdle(save);
     const incEl = $('mochila-incubadora');
@@ -1560,6 +1579,7 @@ export function criarControladorIdleUI(ctx) {
             <div><h4>Incubadora</h4><p>Ovos de banner e evento chocam na hora.</p></div>
           </div><div class="cw-inc-acoes">
             <span class="cw-ovos-badge">${inc.chocando.length}/${inc.vagas} vagas ocupadas</span>
+            <button type="button" class="btn-pri" id="btn-chocar-todos-inc">🥚 Chocar todos</button>
             <button type="button" class="btn-pri" id="btn-incubar-todos" aria-describedby="inc-aviso-lote">Incubar todos</button>
             <small id="inc-aviso-lote">${avisoLote}</small>
           </div></header>
@@ -1577,6 +1597,7 @@ export function criarControladorIdleUI(ctx) {
         ? `<ul class="cw-nascimentos">${inc.historico.map((o) => `<li><b>${escMochila(o.especie)}</b> · T${escMochila(o.tier)} · Nv.${escMochila(o.nivel)}${o.brilhante ? ' · Brilhante' : ''} · <span class="sub">${escMochila(new Date(o.quando).toLocaleString('pt-BR'))}</span></li>`).join('')}</ul>`
         : '<p class="sub">Nenhum nascimento registrado ainda.</p>'}</section>`;
       atualizarAmpliacaoIncubadora(save, incEl);
+      incEl.querySelector('#btn-chocar-todos-inc')?.addEventListener('click', () => chocarTodosMochila(save, 'incubadora'));
       const btnLote = incEl.querySelector('#btn-incubar-todos');
       if (ativoInc?.id === 'btn-incubar-todos') btnLote.focus({ preventScroll: true });
       btnLote.addEventListener('click', () => {
@@ -1614,6 +1635,7 @@ export function criarControladorIdleUI(ctx) {
         ? `<div class="card-row" style="border-color:#fbbf2466;margin-bottom:6px">
             <div><b>Ovos disponíveis: ${idle.mochila.ovos.length}</b><div class="sub" id="mochila-proximo-ovo-info">${escMochila(acaoFila.descricao)}</div></div>
             <button class="btn-pri" id="btn-chocar-ovo" aria-describedby="mochila-proximo-ovo-info" ${acaoFila.habilitado ? '' : 'disabled'}>🥚 ${escMochila(acaoFila.rotulo)}</button>
+            <button type="button" class="btn-pri" id="btn-chocar-todos">🥚 Chocar todos</button>
           </div>
           <div class="mv1-grade">${idle.mochila.ovos.map((o, idx) => {
             const t = tierDoOvo(o);
@@ -1629,13 +1651,15 @@ export function criarControladorIdleUI(ctx) {
               <span style="color:${v.cor}">${escMochila(v.nomeElemento)}${v.shiny ? ' · Brilhante' : ''}</span>
             </button>`;
           }).join('')}</div>`
-        : '<div class="sub">Nenhum ovo na mochila ainda. Avance no Passe ou jogue o AFK Farm para obter ovos.</div>');
+        : `<div class="sub">Nenhum ovo na mochila ainda. Avance no Passe ou jogue o AFK Farm para obter ovos.</div>
+          ${inc.chocando.some((x) => x.pronto) ? '<button type="button" class="btn-pri" id="btn-chocar-todos">🥚 Chocar todos</button>' : ''}`);
       if (focoNoCard || focoNaFila) {
         const destino = focoNaFila ? ovosEl.querySelector('#btn-chocar-ovo:not(:disabled)')
           : ovosEl.querySelector(`button[data-ovo-idx="${idxFoco}"]`);
         (destino || $('btn-mochila-ovos'))?.focus({ preventScroll: true });
       }
       saveOvosMochilaRenderizados = save;
+      $('btn-chocar-todos')?.addEventListener('click', () => chocarTodosMochila(save, 'ovos'));
       $('btn-chocar-ovo')?.addEventListener('click', () => {
         if (ctx.getSave() !== save) return;
         const selecao = selecaoOvoMochila;
