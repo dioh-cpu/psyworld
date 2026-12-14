@@ -1,19 +1,18 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { resolverAnimacaoArena, resolverAnimacaoOnirico, caixaDoClipe } from './regiao1-poses.js';
-const escolhe = { brasinhaNormal: true };
+const escolhe = { visualInicial: 'normal' };
 const alias = /brasinha-f1\/idle-normal-lateral-20261209\.webm$/;
-test('idle de Brasinha normal F1 só troca na arena quando explicitamente selecionado',()=>{
+test('idle novo do Brasinha F1 vale em toda a arena; grátis e shiny têm caminho próprio',()=>{
  for(const lado of ['esquerda','direita']){
    const normal=resolverAnimacaoArena('Brasinha','idle',lado,1,0,escolhe);
    assert.match(normal.url,alias);
    assert.equal(normal.espelhar,lado==='esquerda');
    assert.equal(normal.exigirAlfa,true);
    assert.equal(normal.pilotoVale,true);
-   assert.deepEqual(
-     resolverAnimacaoArena('Brasinha','idle',lado,1,0,{brasinhaNormal:false}),
-     resolverAnimacaoOnirico('Brasinha','idle',lado,1)
-   );
+   assert.match(resolverAnimacaoArena('Brasinha','idle',lado,1).url,alias);
+   assert.match(resolverAnimacaoArena('Brasinha','idle',lado,1,0,{visualInicial:'gratis'}).url,/idle-gratis-lateral\.webm$/);
+   assert.match(resolverAnimacaoArena('Brasinha','idle',lado,1,0,{visualInicial:'gratis',shiny:true}).url,/idle-gratis-lateral\.webm$/);
    assert.notEqual(resolverAnimacaoOnirico('Brasinha','idle',lado,1).url,normal.url);
    assert.deepEqual(resolverAnimacaoArena('Brasinha','andar',lado,1,0,escolhe),resolverAnimacaoOnirico('Brasinha','andar',lado,1));
  }

@@ -21,6 +21,7 @@ import { BOLHA_VEU_DA_RAINHA, MAX_TENTATIVAS_BOLHA_VEU_DA_RAINHA, podeCriarBolha
 import { criarLoopAnimacao, resolverAnimacaoArena, temFundoTransparente } from './regiao1-poses.js';
 import { idleCap1R2, criarIdleCap1R2, combinarIdleCap1 } from './regiao1-idles-cap1-r2.js';
 import { ehBrilhante, marcarBrilhante, attrsBrilhante, previaBrilhanteAtiva } from './regiao1-brilhante.js';
+import { arteVisualInicial, visualInicialDe } from './regiao1-iniciais-visuais.js';
 import { bonusInimigoShiny, sortearInimigosShiny } from './regiao1-mutacao-regras.js';
 import { NOME_ELEMENTO } from '../core.js';
 import { REINOS } from '../reinos.js';
@@ -620,7 +621,10 @@ const FORMA_PELO_NOME = new Map(LINHAS.flatMap((l) => [[l.inicial, 1], [l.atual,
 export const formaVisualPeloNome = (especie) => FORMA_PELO_NOME.get(especie) ?? null;
 
 export function spriteNoCampo(u, artes) {
-  const original = u.arte || arteRaiz(u.especie, artes);
+  // Inicial F1 com visual novo: arte da roupa vence a arte antiga persistida;
+  // shiny usa a arte da roupa como base (filtro azul por cima, sem fundo preto).
+  const arteNovo = arteVisualInicial(ehBrilhante(u) ? { ...u, shiny: false, brilhante: false } : u);
+  const original = arteNovo || u.arte || arteRaiz(u.especie, artes);
   const perfil = PERFIS_NO_CAMPO[original];
   const pose = POSES_BATALHA[original];
   const arquivo = pose?.horizontal ?? perfil?.arquivo ?? original;
@@ -667,11 +671,11 @@ export function caixaIdlePropria(url) {
   const pct = (v) => `${+(v * 100).toFixed(4)}%`;
   return { inset: `inset(${pct(y0 / h)} ${pct(1 - x1 / w)} ${pct(1 - y1 / h)} ${pct(x0 / w)})`, proporcao: +((x1 - x0) / (y1 - y0)).toFixed(4) };
 }
-function comCaixaIdlePropria(anim, { fig, especie, lado, forma, visual, brasinhaNormal }) {
+function comCaixaIdlePropria(anim, { fig, especie, lado, forma, visual, visualInicial, shiny }) {
   const padrao = lado === 'i' ? 'esquerda' : 'direita';
   return { ...anim, definirAcao(acao = 'idle', direcao = padrao, op) {
     const ok = anim.definirAcao(acao, direcao, op);
-    const res = ok ? resolverAnimacaoArena(especie, acao, direcao, forma, visual, { brasinhaNormal }) : null;
+    const res = ok ? resolverAnimacaoArena(especie, acao, direcao, forma, visual, { visualInicial, shiny }) : null;
     const caixa = res && caixaIdlePropria(res.url);
     const vid = caixa && fig.querySelector('video.anim-loop.com-caixa');
     if (vid) { vid.style.setProperty('object-view-box', caixa.inset); vid.style.setProperty('--proporcao-video', caixa.proporcao); }
@@ -930,11 +934,10 @@ export function criarArena(host, { artes = {}, miniCap1 = false } = {}) {
       globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     if (!sprite.idleSementil) {
       const visual = u.especie !== 'Nebulimperatriz' ? 0 : temVisualOriginalNebulimperatriz(u) ? visualNebulimperatriz(u) : null;
-      const brasinhaNormal = u.especie === 'Brasinha' && sprite.forma === 1 && !u.brilhante
-        && (u.arte || arteRaiz(u.especie, opArt)) === ARTE_DA_ESPECIE.Brasinha;
+      const visualInicial = visualInicialDe(u);
       const fig = el.querySelector('.un-fig');
-      const legado = comCaixaIdlePropria(criarLoopAnimacao({ fig, base: imagem, especie: u.especie, lado: u.lado, forma: sprite.forma, visual, brasinhaNormal }),
-        { fig, especie: u.especie, lado: u.lado, forma: sprite.forma, visual, brasinhaNormal });
+      const legado = comCaixaIdlePropria(criarLoopAnimacao({ fig, base: imagem, especie: u.especie, lado: u.lado, forma: sprite.forma, visual, visualInicial, shiny: ehBrilhante(u) }),
+        { fig, especie: u.especie, lado: u.lado, forma: sprite.forma, visual, visualInicial, shiny: ehBrilhante(u) });
       el._anim = legado;
       if (clipCap1) {
         const idle = criarIdleCap1R2({ fig, base: imagem, clip: clipCap1, validarAlfa: temFundoTransparente });
@@ -943,7 +946,7 @@ export function criarArena(host, { artes = {}, miniCap1 = false } = {}) {
       }
       // O lateral novo deve ser o primeiro clipe do Brasinha normal. A entrada
       // continua pelo movimento da arena, sem puxar o andar do visual anterior.
-      if (entrando && !entradaOnda && !brasinhaNormal) el._anim.definirAcao('idle'); // andar tinha outro tamanho: pulava pro idle
+      if (entrando && !entradaOnda && !(u.especie === 'Brasinha' && sprite.forma === 1)) el._anim.definirAcao('idle'); // andar tinha outro tamanho: pulava pro idle
       else if (!semIdleBrasinha) el._anim.definirAcao('idle');
     }
     imagem.addEventListener('error', () => { imagem.title = 'Arte pendente'; imagem.src = `../../../${ARTE_PENDENTE_ONIRICO}`; }, { once: true });
@@ -1605,6 +1608,7 @@ export function criarTelaBatalha({ getSaveAtivo, aoReceberXpFuga } = {}) {
       // A Arena de Teste pode exibir uma F4 provisória sem alterar o cálculo ou o save.
       if (c.arenaDeTeste === true && m.formaFase === 4) u.formaVisual = 4;
       if (ehBrilhante(m)) u.brilhante = true;
+      if (m.visualInicial) u.visualInicial = m.visualInicial;
       if (Number.isInteger(m.vaga)) u.vaga = m.vaga;
       if (c.campanhaMini) {
         u.chaveAutoHabilidades = chaveAutoHabilidades(c.save?.conta?.uid, m.uid);

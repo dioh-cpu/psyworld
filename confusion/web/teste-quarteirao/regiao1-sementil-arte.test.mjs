@@ -52,7 +52,7 @@ test('a ficha anima apenas o Sementil F1 atual e não toca nas artes das evoluç
   assert.match(html,/src="f2.webp"/);
   assert.match(html,/src="f3.webp"/);
   const exp = ler('regiao1-expansao.js');
-  assert.match(exp,/const arteAtual = sementilF1\(m\) \? arteSementilF1\(\) : null/);
+  assert.match(exp,/arteVisualInicial\(m\) \|\| \(sementilF1\(m\) \? arteSementilF1\(\) : null\)/);
 });
 
 test('Arena usa o idle remasterizado ou o mesmo quadro sem movimento, em ambos os lados', () => {
@@ -76,6 +76,6 @@ test('Arena usa o idle remasterizado ou o mesmo quadro sem movimento, em ambos o
     assert.equal(anim.espelhar,lado==='esquerda');
     assert.equal(anim.exigirAlfa,true);
     assert.equal(caixaDoClipe(anim.url).proporcao,0.7732);
-    assert.deepEqual(resolverAnimacaoArena('Brasinha',acao,lado,1),resolverAnimacaoOnirico('Brasinha',acao,lado,1));
+    if (acao === 'idle') assert.match(resolverAnimacaoArena('Brasinha',acao,lado,1).url,/idle-normal-lateral/); else assert.deepEqual(resolverAnimacaoArena('Brasinha',acao,lado,1),resolverAnimacaoOnirico('Brasinha',acao,lado,1));
   }
 });

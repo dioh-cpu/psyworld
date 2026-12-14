@@ -1,0 +1,46 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  arteVisualInicial, definirVisualInicial, idleVisualInicial,
+  previaVisualInicial, varianteInicialDe, visualInicialDe,
+} from './regiao1-iniciais-visuais.js';
+
+test('save antigo sem visualInicial cai para normal; inválido também', () => {
+  assert.equal(visualInicialDe({ especie: 'Brasinha' }), 'normal');
+  assert.equal(visualInicialDe({ especie: 'Brasinha', visualInicial: 'xpto' }), 'normal');
+  assert.equal(visualInicialDe(null), 'normal');
+  assert.match(arteVisualInicial({ especie: 'Brasinha', formaFase: 1 }), /brasinha-normal\.webp$/);
+  assert.match(idleVisualInicial({ especie: 'Brasinha' }), /idle-normal-lateral-20261209\.webm$/);
+});
+
+test('roupa grátis do Brasinha tem arte e idle próprios', () => {
+  const u = { especie: 'Brasinha', formaFase: 1, visualInicial: 'gratis' };
+  assert.equal(varianteInicialDe(u), 'gratis');
+  assert.match(arteVisualInicial(u), /brasinha-gratis\.webp$/);
+  assert.match(idleVisualInicial(u), /idle-gratis-lateral\.webm$/);
+});
+
+test('shiny vence a roupa na arte; sem idle próprio usa o idle da roupa', () => {
+  const u = { especie: 'Brasinha', formaFase: 1, visualInicial: 'gratis', shiny: true };
+  assert.equal(varianteInicialDe(u), 'shiny');
+  assert.match(arteVisualInicial(u), /brasinha-shiny\.webp$/);
+  assert.match(idleVisualInicial(u), /idle-gratis-lateral\.webm$/);
+  assert.equal(varianteInicialDe({ especie: 'Brasinha', brilhante: true }), 'shiny');
+});
+
+test('evolução e espécie sem visual novo não usam o resolvedor', () => {
+  assert.equal(arteVisualInicial({ especie: 'Brasinha', formaFase: 2 }), null);
+  assert.equal(idleVisualInicial({ especie: 'Ignavor', formaFase: 2 }), null);
+  assert.equal(arteVisualInicial({ especie: 'Sementil', formaFase: 1 }), null);
+  assert.equal(previaVisualInicial('Sementil', 'normal'), null);
+});
+
+test('prévia e troca de roupa validam a variante', () => {
+  assert.match(previaVisualInicial('Brasinha', 'gratis').idle, /idle-gratis-lateral\.webm$/);
+  assert.equal(previaVisualInicial('Brasinha', 'shiny').filtroAzul, true);
+  const u = { especie: 'Brasinha', formaFase: 1 };
+  assert.equal(definirVisualInicial(u, 'gratis'), true);
+  assert.equal(u.visualInicial, 'gratis');
+  assert.equal(definirVisualInicial(u, 'shiny'), false);
+  assert.equal(definirVisualInicial({ especie: 'Sementil' }, 'gratis'), false);
+});

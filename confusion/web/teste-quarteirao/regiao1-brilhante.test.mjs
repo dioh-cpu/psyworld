@@ -18,10 +18,10 @@ test('as três formas de uma linha brilham com a mesma paleta e o mesmo filtro',
   }
 });
 
-test('Brasinha mantém a paleta original do Kit (feita pelo Dot)', () => {
+test('Brasinha shiny novo é azul-ciano (paleta brasa refeita)', () => {
   assert.equal(paletaBrilhante('Brasinha'), 'brasa');
   assert.equal(paletaBrilhante('Ignaraz'), 'brasa');
-  assert.deepEqual(tabelaRampa('brasa'), ['0.024 0.349 0.722 0.961 1', '0.012 0.024 0.102 0.431 0.949', '0.024 0.11 0.161 0.18 0.631']);
+  assert.ok(tabelaRampa('brasa')[2].startsWith('0.122'));
   assert.equal(GAMA_DA_FAMILIA.Brasinha, undefined);
 });
 

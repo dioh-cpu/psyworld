@@ -3,6 +3,7 @@ import { membrosFormacao } from './regiao1-exp-regras.js';
 import { arteDoIndividuo } from './regiao1-halloween-dados.js';
 import { formaExibidaDoIndividuo } from './regiao1-nomes-formas.js';
 import { ARTE_DA_ESPECIE } from '../species.js';
+import { arteVisualInicial } from './regiao1-iniciais-visuais.js';
 
 function estadoXp(m) {
   const nivel = Math.max(1, Math.floor(Number(m.nivel) || 1));
@@ -22,7 +23,7 @@ export function capturarXpDaBatalha(save, aliados = null) {
     const m = equipe.find(m => m.uid === a.uid);
     if (!m) return [];
     const forma = formaExibidaDoIndividuo(m);
-    return [{ uid: m.uid, nome: forma?.nome || m.especie, arte: m.arte || forma?.arte || a.arte || arteDoIndividuo(m) || ARTE_DA_ESPECIE[m.especie], ...estadoXp(m) }];
+    return [{ uid: m.uid, nome: forma?.nome || m.especie, arte: arteVisualInicial(m) || m.arte || forma?.arte || a.arte || arteDoIndividuo(m) || ARTE_DA_ESPECIE[m.especie], ...estadoXp(m) }];
   });
 }
 

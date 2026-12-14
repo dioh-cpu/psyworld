@@ -13,6 +13,8 @@ import { FRAGMENTOS_SONHO_CFG, aplicarInicialContaNova, linhagemInicialLegada } 
 import { molduraDoTier, raridadeRotulo } from './regiao1-criacao-regras.js';
 import { resolverAnimacaoOnirico } from './regiao1-poses.js';
 import { arteSementilF1 } from './regiao1-sementil-arte.js';
+import { previaVisualInicial } from './regiao1-iniciais-visuais.js';
+import { marcarBrilhante } from './regiao1-brilhante.js';
 import { criarUnidade, EFEITOS } from './regiao1-estrategia-regras.js';
 import { configurarSupremaMini, estadoSupremaMini } from './regiao1-mini-suprema.js';
 import { CLIPES_FLOW } from './regiao1-vfx.js';
@@ -302,7 +304,11 @@ export function iniciarConta({ getSave, salvar, mostrarToast, chaveSave, resetar
     }
     #conta-gate .ini-palco :is(video,img) { position:absolute;inset:4%;display:block;max-width:92%;width:92%;height:92%;object-fit:contain;object-position:center bottom;filter:drop-shadow(0 5px 8px #10091b95); }
     /* Recorta somente margem transparente; bounds dos 45/46 quadros oficiais mais folga. */
-    #conta-gate [data-ini="Brasinha"] .ini-palco :is(video,img) { object-view-box:inset(43% 0 3% 30%); }
+    #conta-gate .ini-palco :is(video,img)[data-brilhante] { filter:var(--cw-brilho) drop-shadow(0 5px 8px #10091b95); }
+    #conta-gate .ini-visuais { display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;align-items:center; }
+    #conta-gate .ini-visuais button { min-height:36px;padding:4px 10px;border-radius:99px;border:1px solid #837690;background:#29233d;color:#f3e9f6;font:700 12px system-ui,sans-serif;cursor:pointer; }
+    #conta-gate .ini-visuais button[aria-pressed="true"] { background:#423448;border-color:#f3dba4;color:#fff3dc; }
+    #conta-gate .ini-visuais small { color:#ded2e6;font-size:11px; }
     #conta-gate [data-ini="Gotalume"] .ini-palco :is(video,img) { object-view-box:inset(24% 0 3% 0); }
     #conta-gate [data-ini="Sementil"] .ini-palco img { object-position:center;box-sizing:border-box;padding:4px 3px;filter:brightness(1.08) drop-shadow(0 5px 8px #10091b95); }
     #conta-gate .ini-palco [hidden] { display:none !important; }
@@ -549,13 +555,16 @@ export function iniciarConta({ getSave, salvar, mostrarToast, chaveSave, resetar
     const reduzir = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     return `<div class="iniciais" role="group" aria-label="Oníricos iniciais">${INICIAIS.map((l) => {
       // Sementil usa o WebP animado com alfa, sem depender do suporte a vídeo transparente.
-      const clip = l.especie === 'Sementil' ? null : resolverAnimacaoOnirico(l.especie, 'idle', 'direita', 1)?.url;
-      const quadro = l.especie === 'Sementil' ? `../../../${arteSementilF1({ reduzirMovimento: reduzir })}`
+      const previaNovo = previaVisualInicial(l.especie, 'normal');
+      const clip = previaNovo?.idle ? `../../../${previaNovo.idle}`
+        : l.especie === 'Sementil' ? null : resolverAnimacaoOnirico(l.especie, 'idle', 'direita', 1)?.url;
+      const quadro = previaNovo?.arte ? `../../../${previaNovo.arte}`
+        : l.especie === 'Sementil' ? `../../../${arteSementilF1({ reduzirMovimento: reduzir })}`
         : QUADRO_IDLE_INICIAL[l.especie] ? PASTA_QUADROS_INICIAIS + QUADRO_IDLE_INICIAL[l.especie] : null;
       const fundo = PAISAGENS_INICIAIS[l.elementoId];
       const estilo = fundo ? ` style="--ini-arte:url('../../../${esc(fundo)}')"` : '';
       const figura = clip && quadro && !reduzir
-        ? `<video class="sp" autoplay muted loop playsinline preload="metadata" src="${esc(clip)}" poster="${esc(quadro)}" aria-hidden="true"></video><img class="sp" hidden alt="">`
+        ? `<video class="sp" autoplay muted loop playsinline preload="auto" src="${esc(clip)}" poster="${esc(quadro)}" aria-hidden="true"></video><img class="sp" hidden alt="">`
         : quadro ? `<img class="sp" src="${esc(quadro)}" alt="">` : '';
       const destaque = destaqueDaEscolhaInicial(l.especie);
       return `<button type="button" class="ini" aria-pressed="${escolhido === l.especie}" data-ini="${esc(l.especie)}" data-elemento="${esc(l.elementoId)}">
@@ -566,12 +575,29 @@ export function iniciarConta({ getSave, salvar, mostrarToast, chaveSave, resetar
       </button>`;
     }).join('')}</div>`;
   }
+  function ligarVideosIniciais() {
+    gate.querySelectorAll('.ini-palco video').forEach((v) => {
+      const tocar = () => { if (!document.hidden) v.play?.().catch(() => {}); };
+      tocar();
+      v.addEventListener('canplay', tocar, { once: true });
+      setTimeout(() => {
+        if (v.isConnected && v.readyState < 2 && !v.error) {
+          const quadro = v.nextElementSibling;
+          v.hidden = true;
+          if (quadro instanceof HTMLImageElement && v.poster) { quadro.src = v.poster; quadro.hidden = false; }
+        }
+      }, 4000);
+    });
+  }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) ligarVideosIniciais(); });
   function desenharPreviaInicial() {
     const previa = gate.querySelector('.ini-previa');
     if (!previa) return;
     const habs = habilidadesDaEscolhaInicial(escolhido);
     previa.hidden = !habs.length;
-    previa.innerHTML = habs.length ? `<div class="ini-previa-topo"><h2>Habilidades de ${esc(escolhido)}</h2><p>Toque numa habilidade para conferir.</p></div>
+    const visuais = previaVisualInicial(escolhido, 'normal')
+      ? `<div class="ini-visuais" role="group" aria-label="Visuais de ${esc(escolhido)}"><small>Visual:</small>${[['normal', 'Normal'], ['gratis', 'Grátis'], ['shiny', 'Shiny']].map(([v, rotulo]) => `<button type="button" data-ini-visual="${v}" aria-pressed="${v === 'normal'}">${rotulo}</button>`).join('')}<small>Prévia — shiny é raro e não vem na escolha.</small></div>` : '';
+    previa.innerHTML = habs.length ? `<div class="ini-previa-topo"><h2>Habilidades de ${esc(escolhido)}</h2><p>Toque numa habilidade para conferir.</p></div>${visuais}
       <div class="ini-lista-habilidades" role="group" aria-label="Habilidades iniciais">${habs.map((h) => {
         const icon = h.icone?.caminho ? `<img src="../../../${esc(h.icone.caminho)}" alt="" onerror="this.hidden=true">` : h.icone?.svg || '';
         return `<button type="button" class="ini-hab-acao" data-ini-habilidade="${esc(h.id)}" aria-pressed="false">
@@ -581,6 +607,23 @@ export function iniciarConta({ getSave, salvar, mostrarToast, chaveSave, resetar
   function revelarPreviaSePreciso(painel) {
     const miolo = painel?.closest('.ini-miolo');
     if (miolo && miolo.scrollHeight > miolo.clientHeight) painel.scrollIntoView({ block: 'nearest' });
+  }
+  function mostrarVisualInicial(variante) {
+    const previa = previaVisualInicial(escolhido, variante);
+    const cartao = gate.querySelector(`[data-ini="${escolhido}"] .ini-palco`);
+    if (!previa || !cartao) return;
+    gate.querySelectorAll('[data-ini-visual]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.iniVisual === variante)));
+    const reduzir = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const figura = previa.idle && !reduzir
+      ? `<video class="sp" autoplay muted loop playsinline preload="auto" src="../../../${esc(previa.idle)}" poster="../../../${esc(previa.arte)}" aria-hidden="true"></video><img class="sp" hidden alt="">`
+      : `<img class="sp" src="../../../${esc(previa.arte)}" alt="">`;
+    cartao.querySelectorAll(':is(video,img).sp').forEach((el) => el.remove());
+    cartao.insertAdjacentHTML('afterbegin', figura);
+    if (previa.filtroAzul) {
+      const midia = cartao.querySelector(':is(video,img).sp');
+      if (midia) marcarBrilhante(midia, escolhido);
+    }
+    ligarVideosIniciais();
   }
   function mostrarPreviaHabilidade(id) {
     const h = habilidadesDaEscolhaInicial(escolhido).find((h) => h.id === id);
@@ -638,6 +681,7 @@ export function iniciarConta({ getSave, salvar, mostrarToast, chaveSave, resetar
       ? '<p class="sub" role="status" data-cw-sem-webgl>Gráficos 3D indisponíveis neste navegador. O Refúgio e a Campanha Mini abrem em 2D.</p>' : '';
     gate.innerHTML = `<div class="cg"><h1>Confusion Waves: Double Perspective</h1><p class="sub">Idle Game · ${CAMPANHA_PRINCIPAL_ATIVA ? 'a campanha começa na Praia Inicial.' : 'comece pelo Refúgio do Farol.'}</p>${avisoGrafico}${corpo}<p class="msg"></p></div>`;
     desenharPreviaInicial();
+    ligarVideosIniciais();
   }
   // Primeira entrada sem conta: escolha do inicial → Refúgio com o inicial em repouso; a Praia só abre pelo botão Campanha
   function desenharEscolhaExclusiva(acao, indicador = '') {
@@ -652,6 +696,7 @@ export function iniciarConta({ getSave, salvar, mostrarToast, chaveSave, resetar
       <div class="ini-rodape"><p class="ini-resumo" role="status">Selecione um Onírico para liberar a confirmação.</p>
         ${botaoNick()}<button class="btn-pri" data-acao="${esc(acao)}" data-confirmar-escolha ${indicador} disabled>Começar jornada</button></div><p class="msg" role="status"></p>${painelNick()}`;
     cg.querySelector('.ini-cabeca h1')?.focus({ preventScroll: true });
+    ligarVideosIniciais();
   }
   function escolherInicialLocal() { desenharEscolhaExclusiva('comecar-local', setaTutorial()); }
   function entrarLocal() {
@@ -786,6 +831,7 @@ export function iniciarConta({ getSave, salvar, mostrarToast, chaveSave, resetar
       if (v) { v.currentTime = 0; v.play().catch(() => {}); }
       return;
     }
+    if (t.dataset.iniVisual) { mostrarVisualInicial(t.dataset.iniVisual); return; }
     if (t.dataset.iniHabilidade) { mostrarPreviaHabilidade(t.dataset.iniHabilidade); return; }
     if (t.dataset.ini) {
       const l = INICIAIS.find((i) => i.especie === t.dataset.ini);

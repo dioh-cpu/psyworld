@@ -107,7 +107,10 @@ for (const lin of LINHAGENS_REINOS) {
 
 // Formas base e finais das cinco linhas iniciais (artes em estrategia/reinos/existentes)
 const EXIST = 'assets/confusion/interface/estrategia/reinos/existentes';
-for (const [esp, arq] of Object.entries({ Penumbrio: 'noctarn/01-penumbrio', Noctarion: 'noctarn/03-noctarion', Brasinha: 'ignavor/01-brasinha', Ignaraz: 'ignavor/03-ignaraz', Gotalume: 'vaelith/01-gotalume', Vaelirion: 'vaelith/03-vaelirion', Sementil: 'brotavel/01-sementil', Florivel: 'brotavel/03-florivel', Solinho: 'solarin/01-solinho', 'Helíssio': 'solarin/03-helissio' })) if (ESPECIES[esp] && !ESPECIES[esp].arte) ESPECIES[esp].arte = `${EXIST}/${arq}.png`;
+for (const [esp, arq] of Object.entries({ Penumbrio: 'noctarn/01-penumbrio', Noctarion: 'noctarn/03-noctarion', Ignaraz: 'ignavor/03-ignaraz', Gotalume: 'vaelith/01-gotalume', Vaelirion: 'vaelith/03-vaelirion', Sementil: 'brotavel/01-sementil', Florivel: 'brotavel/03-florivel', Solinho: 'solarin/01-solinho', 'Helíssio': 'solarin/03-helissio' })) if (ESPECIES[esp] && !ESPECIES[esp].arte) ESPECIES[esp].arte = `${EXIST}/${arq}.png`;
+// Brasinha F1 usa o visual novo (normal) em todo o catálogo; roupa grátis e
+// shiny são resolvidos por indivíduo em regiao1-iniciais-visuais.js.
+if (ESPECIES.Brasinha) ESPECIES.Brasinha.arte = 'assets/confusion/interface/iniciais-novos/brasinha-normal.webp';
 // Exclusivos do Banner Mensal de Halloween (origem 'evento': fora de encontro, ovo comum e invocação base). Habilidades = kit + passiva.
 for (const l of LINHAGENS_HW) {
   if (ESPECIES[l.especie]) { ESPECIES[l.especie].arte = l.arte[0]; ESPECIES[l.especie].elemento ??= l.elemento; continue; } // Abyssar já existia: ganha a arte nova
