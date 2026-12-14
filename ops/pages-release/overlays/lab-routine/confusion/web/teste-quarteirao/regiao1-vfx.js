@@ -1862,7 +1862,9 @@ export function corteFeixeNoAlvo(caixa, alvo, espelhado = false) {
   const pct = espelhado
     ? Math.max(0, Math.min(100, (limite - caixa.left) / caixa.width * 100))
     : Math.max(0, Math.min(100, (caixa.left + caixa.width - limite) / caixa.width * 100));
-  return espelhado ? `inset(0 0 0 ${pct}%)` : `inset(0 ${pct}% 0 0)`;
+  // Espelhado o vídeo leva scaleX(-1), que inverte também o clip-path:
+  // o corte além do alvo (lado esquerdo visual) é inset direito local.
+  return `inset(0 ${pct}% 0 0)`;
 }
 // Paradas do furacão da H3: um ponto por inimigo, na ordem da passagem
 // (do mais perto dela pro mais longe), com o instante de cada hit do furacão.
