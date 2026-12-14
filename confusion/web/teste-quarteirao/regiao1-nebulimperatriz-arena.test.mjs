@@ -614,3 +614,28 @@ test('H1/H3 com clipe bloqueado: estimativa segue a coreografia inteira, sem atr
     assert.equal(duracaoEstimada(ev, false, 2, new Set([cfg.clip])), esperado / 2);
   }
 });
+
+test('cinema da Nebulimperatriz: estimativa cobre fase e derrota do chefe depois do golpe', () => {
+  // tocarEvento roda, depois da habilidade, furiaChefe por fase (620 ms) e
+  // derrotaChefe por chefe morto (DURACAO_DERROTA_CHEFE). O ramo base da
+  // estimativa já soma os dois, mas os retornos antecipados de cinema não:
+  // o automático começava o próximo turno por cima da derrota do chefe.
+  for (const [hab, visualAtor] of [
+    [{ id: 'polen_errante', tipo: 'dano' }, 0],
+    [{ id: 'polen_errante', tipo: 'dano' }, null],
+    [{ id: ID_VEU_DA_RAINHA, tipo: 'cura' }, 0],
+    [{ id: ID_VEU_DA_RAINHA, tipo: 'cura' }, null],
+    [{ id: 'enxame_venenoso', tipo: 'dano', area: true }, 0],
+    [{ id: 'enxame_venenoso', tipo: 'dano', area: true }, null],
+    [{ id: ID_VEU_ESTELAR, tipo: 'cura', arteSuprema: ARTE_VEU_ESTELAR }, 0],
+    [{ id: ID_VEU_ESTELAR, tipo: 'cura' }, null],
+  ]) {
+    const ev = { especieAtor: 'Nebulimperatriz', visualAtor, hab, tipo: 'habilidade',
+      alvos: [{ id: 'chefe', morreu: true, chefe: true }], fases: [{ id: 'chefe' }] };
+    const semDepois = { ...ev, alvos: [{ id: 'chefe' }], fases: [] };
+    assert.equal(duracaoEstimada(ev, false, 1) - duracaoEstimada(semDepois, false, 1), 620 + 1700,
+      `${hab.id} visual ${visualAtor}`);
+    assert.equal(duracaoEstimada(ev, false, 2) - duracaoEstimada(semDepois, false, 2), (620 + 1700) / 2,
+      `${hab.id} visual ${visualAtor} velocidade 2`);
+  }
+});
