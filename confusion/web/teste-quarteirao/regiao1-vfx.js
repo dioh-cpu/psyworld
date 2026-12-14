@@ -1863,6 +1863,17 @@ export function quadroFeixe(caixa, alvo, espelhado = false) {
     width: `${caixa.width}px`, height: `${caixa.height}px`,
     clipPath: corteFeixeNoAlvo(caixa, alvo, espelhado) };
 }
+// Chegada única da caixa do efeito (H3 com um alvo só no evento — ex.: o
+// único inimigo cai na primeira fração e sobra uma entrada em alvos):
+// linear, como nas paradas da H3 e no feixe da H1. Com ease-in-out o easing
+// do efeito inteiro desloca a chegada e a âncora de impacto fica aquém do
+// alvo no instante do hit (shiny: chegada em 3500/8000).
+export function chegadaEfeitoVideo(caixa, chegada) {
+  const kf = b => ({ left: `${b.left}px`, top: `${b.top}px`,
+    width: `${b.width}px`, height: `${b.height}px` });
+  return { quadros: [kf(caixa.inicio), { ...kf(caixa.fim), offset: chegada }, kf(caixa.fim)],
+    easing: 'linear' };
+}
 // Paradas do furacão da H3: um ponto por inimigo, na ordem da passagem
 // (do mais perto dela pro mais longe), com o instante de cada hit do furacão.
 export function paradasFuracao(inimigos, impactosMs, duracaoMs, espelhado = false) {
@@ -1986,8 +1997,9 @@ async function tocarNebulimperatriz(ctx, M, ev, cfg, A) {
               quadroFeixe(caixa.fim, cs[0], espelhado)],
               { duration: cfg.duracaoMs * ctx.k, easing: 'linear', fill: 'forwards' });
           } else {
-            audio.animate([kf(caixa.inicio), { ...kf(caixa.fim), offset: chegada }, kf(caixa.fim)],
-              { duration: cfg.duracaoMs * ctx.k, easing: 'ease-in-out', fill: 'forwards' });
+            const { quadros, easing } = chegadaEfeitoVideo(caixa, chegada);
+            audio.animate(quadros,
+              { duration: cfg.duracaoMs * ctx.k, easing, fill: 'forwards' });
           }
         }
       }
