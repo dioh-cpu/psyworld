@@ -3,7 +3,8 @@ import { membrosFormacao } from './regiao1-exp-regras.js';
 import { arteDoIndividuo } from './regiao1-halloween-dados.js';
 import { formaExibidaDoIndividuo } from './regiao1-nomes-formas.js';
 import { ARTE_DA_ESPECIE } from '../species.js';
-import { arteVisualInicial } from './regiao1-iniciais-visuais.js';
+import { arteVisualInicial, shinyInicialComArtePropria } from './regiao1-iniciais-visuais.js';
+import { attrsBrilhante } from './regiao1-brilhante.js';
 
 function estadoXp(m) {
   const nivel = Math.max(1, Math.floor(Number(m.nivel) || 1));
@@ -23,7 +24,10 @@ export function capturarXpDaBatalha(save, aliados = null) {
     const m = equipe.find(m => m.uid === a.uid);
     if (!m) return [];
     const forma = formaExibidaDoIndividuo(m);
-    return [{ uid: m.uid, nome: forma?.nome || m.especie, arte: arteVisualInicial(m) || m.arte || forma?.arte || a.arte || arteDoIndividuo(m) || ARTE_DA_ESPECIE[m.especie], ...estadoXp(m) }];
+    // Shiny sem arte própria mostra a arte normal: o retrato precisa do filtro
+    // brilhante (inicial F1 shiny já vem com a arte shiny colorida, sem filtro).
+    const brilhante = (m.shiny === true || m.brilhante === true) && !shinyInicialComArtePropria(m);
+    return [{ uid: m.uid, nome: forma?.nome || m.especie, especie: m.especie, brilhante, arte: arteVisualInicial(m) || m.arte || forma?.arte || a.arte || arteDoIndividuo(m) || ARTE_DA_ESPECIE[m.especie], ...estadoXp(m) }];
   });
 }
 
@@ -33,7 +37,7 @@ export function medirXpDaBatalha(save, antes) {
     const m = equipe.find(m => m.uid === a.uid);
     if (!m) return [];
     const depois = estadoXp(m);
-    return [{ uid: a.uid, nome: a.nome, arte: a.arte, antes: a, depois, ganho: Math.max(0, depois.xp - a.xp) }];
+    return [{ uid: a.uid, nome: a.nome, especie: a.especie, brilhante: a.brilhante === true, arte: a.arte, antes: a, depois, ganho: Math.max(0, depois.xp - a.xp) }];
   });
 }
 
@@ -58,12 +62,12 @@ function barra(anterior, atual) {
 
 export function renderXpDaBatalha(dados) {
   if (!Array.isArray(dados) || !dados.length) return '';
-  return `<section class="rb-sec" aria-label="XP dos Oníricos" data-rb-xp-real><div class="rb-sec-tit">XP dos Oníricos</div><ul class="rb-xp-membros">${dados.map(({ uid, arte, nome, antes, depois, ganho }) => {
+  return `<section class="rb-sec" aria-label="XP dos Oníricos" data-rb-xp-real><div class="rb-sec-tit">XP dos Oníricos</div><ul class="rb-xp-membros">${dados.map(({ uid, arte, nome, especie, brilhante, antes, depois, ganho }) => {
     const subiu = antes.nivel < depois.nivel;
     const a = antes.progresso, d = depois.progresso;
     const src = arte && (/^(?:https?:\/\/|\.\.\/)/.test(arte) ? arte : `../../../${arte}`);
     return `<li class="rb-xp-membro" data-rb-xp-uid="${esc(uid)}" data-rb-xp-ganho="${ganho}">
-      ${src ? `<img src="${esc(src)}" alt="" onerror="this.remove()">` : ''}
+      ${src ? `<img src="${esc(src)}"${brilhante ? attrsBrilhante({ especie: especie || nome, shiny: true }) : ''} alt="" onerror="this.remove()">` : ''}
       <div class="rb-xp-identidade"><b>${esc(nome)}</b><small>Nv. ${antes.nivel}${subiu ? ` → ${depois.nivel}` : ''} · ${ganho > 0 ? '+' : ''}${num.format(ganho)} XP</small></div>
       <div class="rb-xp-faixas">${subiu
         ? `<div>Antes · Nv. ${antes.nivel} · ${pct(a)}%${barra(a, ganho > 0 ? 100 : a)}</div><div>Agora · Nv. ${depois.nivel} · ${pct(d)}%${ganho > 0 ? barra(0, d) : barra(d, d)}</div>`
