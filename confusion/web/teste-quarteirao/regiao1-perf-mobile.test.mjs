@@ -129,3 +129,34 @@ test('Aço e Pedra mantêm cada valor de alfa, cor e remoção de verde do recor
   recortarChroma(dados);
   assert.deepEqual(dados, referencia);
 });
+
+test('Nebulimperatriz: pré-carrega H1/H2/H3, Suprema e bolha (normal e Brilhante)', () => {
+  const kit = (clipSuprema) => [
+    { id: 'polen_errante' }, { id: 'veu_da_rainha' }, { id: 'enxame_venenoso' },
+    { id: 'mini_suprema_nebulimperatriz', arteSuprema: { clip: clipSuprema } },
+  ];
+  const base = '../../../assets/confusion/interface/vfx/nebulimperatriz';
+  const normal = coletarClipesBatalha({
+    aliados: [{ especie: 'Nebulimperatriz', hp: 100, kit: kit('assets/confusion/interface/vfx/nebulimperatriz/veu-estelar-arena.webm') }],
+    inimigos: [], esperaI: [],
+  });
+  assert.deepEqual(normal, [
+    `${base}/habilidades/original/h1-arena.webm`,
+    `${base}/habilidades/original/h2-arena.webm`,
+    `${base}/habilidades/original/h3-arena.webm`,
+    `${base}/veu-estelar-arena.webm`,
+    `${base}/habilidades/veu-da-rainha-bolha.webm`,
+  ]);
+  // Brilhante: clipes próprios dela, inclusive a Suprema (não a elemental).
+  const brilhante = coletarClipesBatalha({
+    aliados: [], esperaI: [],
+    inimigos: [{ especie: 'Nebulimperatriz', hp: 100, brilhante: true, kit: kit('assets/elemental.webm') }],
+  });
+  assert.deepEqual(brilhante, [
+    `${base}/habilidades/shiny/h1-arena.webm`,
+    `${base}/habilidades/shiny/h2-arena.webm`,
+    `${base}/habilidades/shiny/h3-arena.webm`,
+    `${base}/habilidades/shiny/suprema-arena.webm`,
+    `${base}/habilidades/veu-da-rainha-bolha.webm`,
+  ]);
+});
