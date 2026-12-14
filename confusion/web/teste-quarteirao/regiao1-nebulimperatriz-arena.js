@@ -3,7 +3,9 @@ const BASE = 'assets/confusion/interface/vfx/nebulimperatriz';
 export const ID_VEU_DA_RAINHA = 'veu_da_rainha';
 export const BOLHA_VEU_DA_RAINHA = `${BASE}/habilidades/veu-da-rainha-bolha.webm`;
 export const temBolhaVeuDaRainha = (u, valorVisivel = u?.efeitos?.escudo?.valor) =>
-  u?.hp > 0 && Number(valorVisivel) > 0 && u.efeitos?.escudo?.habilidade === ID_VEU_DA_RAINHA;
+  u?.hp > 0 && Number(valorVisivel) > 0 && (u.especie === 'Nebulimperatriz'
+    ? !temVisualOriginalNebulimperatriz(u)
+    : u.efeitos?.escudo?.habilidade === ID_VEU_DA_RAINHA);
 // Falha ao carregar/tocar a bolha (rede, play recusado, alfa não decodificado)
 // não pode matar a bolha pelo resto do escudo: o estado é limpo e pintar tenta
 // de novo, até um teto por escudo para não insistir num decodificador sem alfa.
@@ -38,9 +40,10 @@ export const ARTE_VEU_ESTELAR = Object.freeze({
 export const IDLE_ESCUDO_NEBULIMPERATRIZ = `${BASE}/idle-escudo-arena.webm`;
 export const temVisualOriginalNebulimperatriz = (u) =>
   u?.especie === 'Nebulimperatriz' && !u.brilhante && !u.shiny;
+// A barra visível já inclui absorção e substituição do escudo. A original
+// usa um único idle com escudo e a shiny mantém sua paleta sob a bolha.
 export const temEscudoVisualNebulimperatriz = (u, valorVisivel = u?.efeitos?.escudo?.valor) =>
-  temVisualOriginalNebulimperatriz(u) && u.hp > 0 && Number(valorVisivel) > 0 &&
-  u.efeitos?.escudo?.habilidade === ID_VEU_ESTELAR && u.efeitos.escudo.fonte === u.id;
+  temVisualOriginalNebulimperatriz(u) && u.hp > 0 && Number(valorVisivel) > 0;
 
 // Visuais da Nebulimperatriz (só aparência; não mudam atributos nem kit).
 // 0 = forma base; 1–6 = visuais extras. Cada um tem idle sem escudo e, nos
@@ -69,7 +72,7 @@ export function visualNebulimperatriz(u) {
 }
 export const dadosVisualNebulimperatriz = (v) => VISUAIS_NEBULIMPERATRIZ[visualNebulimperatriz({ visualNebulimperatriz: v })];
 
-// O pintar() sincroniza o idle quando o escudo da Suprema liga/desliga
+// O pintar() sincroniza o idle quando o escudo liga/desliga
 // (só visual original tem idle-escudo) OU quando o loop caiu — e o loop
 // caído vale também para a shiny: sem isso, uma falha transitória no idle
 // shiny deixava a arte parada pelo resto da batalha, sem retry.

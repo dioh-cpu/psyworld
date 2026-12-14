@@ -1710,7 +1710,10 @@ async function tocarSupremaCinematica(ctx, M, ev, cfg, A) {
     if (!q) { v.removeAttribute('src'); v.load(); return false; }
     v.className = 'fx-clipe-no-lugar';
     v.dataset.clipeHabilidade = ev.hab.id;
-    v.style.cssText = `position:absolute;left:${q.x}px;top:${q.y}px;width:${q.w}px;height:${q.h}px;object-fit:contain;pointer-events:none;z-index:2;visibility:hidden;${q.espelhado ? 'transform:scaleX(-1);' : ''}`;
+    // O brilho chega às quatro bordas. A máscara afeta só o alfa, mantendo
+    // o quadro, o espelho e a proporção do idle inclusive nos clipes shiny.
+    const fade = 'radial-gradient(ellipse closest-side,#000 65%,rgba(0,0,0,.92) 75%,rgba(0,0,0,.32) 89%,transparent 99%)';
+    v.style.cssText = `position:absolute;left:${q.x}px;top:${q.y}px;width:${q.w}px;height:${q.h}px;object-fit:contain;pointer-events:none;z-index:2;visibility:hidden;-webkit-mask-image:${fade};mask-image:${fade};${q.espelhado ? 'transform:scaleX(-1);' : ''}`;
   } else {
     v.dataset.supremaCinematica = ev.hab.id;
     v.style.cssText = 'position:absolute;left:50%;top:50%;translate:-50% -50%;width:min(100%,1200px);height:auto;aspect-ratio:16/9;object-fit:contain;background:#000;z-index:89;pointer-events:none;filter:contrast(1.05) saturate(1.08)';
@@ -1872,26 +1875,21 @@ export function caixaEfeitoVideo({ origem, alvo, idleH, campoW = 0, campoH = 0, 
   };
 }
 
-// Corte do feixe da H1 no alvo: clip-path que limita o vídeo até a borda do
-// alvo selecionado (o feixe não passa dele nem cobre o meio da arena).
-export function corteFeixeNoAlvo(caixa, alvo, espelhado = false) {
-  if (!caixa?.width) return '';
-  const limite = alvo.x; // feixe termina no centro do alvo selecionado
-  const pct = espelhado
-    ? Math.max(0, Math.min(100, (limite - caixa.left) / caixa.width * 100))
-    : Math.max(0, Math.min(100, (caixa.left + caixa.width - limite) / caixa.width * 100));
-  // Espelhado o vídeo leva scaleX(-1), que inverte também o clip-path:
-  // o corte além do alvo (lado esquerdo visual) é inset direito local.
-  return `inset(0 ${pct}% 0 0)`;
+// A máscara horizontal da H1 acompanha o alvo antes do scaleX(-1).
+// A faixa final se dissolve sobre ele: o núcleo ainda ilumina o centro,
+// mas o brilho acaba no máximo 10% do quadro depois, sem um corte reto.
+export function larguraMascaraFeixe(caixa, alvo, espelhado = false) {
+  const x = (alvo.x - caixa.left) / caixa.width;
+  const centro = espelhado ? 1 - x : x;
+  return Math.max(0, Math.min(100, centro * 100 + 10));
 }
-// Quadro do feixe da H1 já com o corte: o quadro inicial também leva
-// clipPath (0% enquanto a caixa ainda não alcança o alvo), senão o WAAPI
-// trata none->inset como troca discreta e o corte entra de repente no
-// meio da viagem, truncando o feixe antes do primeiro hit.
 export function quadroFeixe(caixa, alvo, espelhado = false) {
+  // WAAPI interpola o tamanho da primeira máscara durante a viagem e
+  // o retarget. A segunda protege sempre o topo e a base do vídeo.
+  const largura = larguraMascaraFeixe(caixa, alvo, espelhado);
   return { left: `${caixa.left}px`, top: `${caixa.top}px`,
     width: `${caixa.width}px`, height: `${caixa.height}px`,
-    clipPath: corteFeixeNoAlvo(caixa, alvo, espelhado) };
+    maskSize: `${largura}% 100%, 100% 100%` };
 }
 // Chegada única da caixa do efeito (H3 com um alvo só no evento — ex.: o
 // único inimigo cai na primeira fração e sobra uma entrada em alvos):
@@ -1979,9 +1977,12 @@ async function tocarNebulimperatriz(ctx, M, ev, cfg, A) {
         const caixa = caixaEfeitoVideo({ origem, alvo: alvo0, idleH: a0.h,
           campoW: ctx.campo.clientWidth || 0, campoH: ctx.campo.clientHeight || 0,
           espelhado, escala: cfg.escalaEfeito || 1 });
-        const fade = 'linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent),linear-gradient(180deg,transparent,#000 10%,#000 90%,transparent)';
+        const fade = cfg.corteFeixe
+          ? 'linear-gradient(90deg,transparent,#000 8%,#000 82%,rgba(0,0,0,.88) 88%,rgba(0,0,0,.12) 97%,transparent),linear-gradient(180deg,transparent,#000 10%,#000 90%,transparent)'
+          : 'linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent),linear-gradient(180deg,transparent,#000 10%,#000 90%,transparent)';
         const px = b => `left:${b.left}px;top:${b.top}px;width:${b.width}px;height:${b.height}px;`;
         audio.style.cssText = `position:absolute;${px(caixa.inicio)}object-fit:contain;z-index:87;pointer-events:none;-webkit-mask-image:${fade};-webkit-mask-composite:source-in;mask-image:${fade};mask-composite:intersect;${espelhado ? 'transform:scaleX(-1);' : ''}`;
+        if (cfg.corteFeixe) audio.style.maskRepeat = 'no-repeat';
         ctx.campo.append(audio);
         const chegada = Math.min(0.85, Math.max(0.15, (cfg.impactosMs?.[0] ?? cfg.impactoMs ?? cfg.duracaoMs / 2) / cfg.duracaoMs));
         const kf = b => ({ left: `${b.left}px`, top: `${b.top}px`, width: `${b.width}px`, height: `${b.height}px` });
@@ -2000,8 +2001,8 @@ async function tocarNebulimperatriz(ctx, M, ev, cfg, A) {
           // instantes de dano; assim cada parada cai no hit dela.
           audio.animate(quadros, { duration: cfg.duracaoMs * ctx.k, easing: 'linear', fill: 'forwards' });
         } else {
-          // H1: feixe limitado ao alvo selecionado (clip-path até a borda
-          // dele), retargetando pro próximo vivo se o alvo cair no meio dos
+          // H1: feixe com queda suave de brilho no alvo selecionado,
+          // retargetando pro próximo vivo se o alvo cair no meio dos
           // acertos — uma parada por alvo, no instante do hit dele.
           const paradas = cfg.corteFeixe
             ? paradasFeixe(cs.map((c, i) => ({ ...c, acerto: alvos[i].r.acerto ?? i })), cfg.impactosMs, cfg.duracaoMs)

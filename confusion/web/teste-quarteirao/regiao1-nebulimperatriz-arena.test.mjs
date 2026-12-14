@@ -46,14 +46,25 @@ test('Véu Estelar usa a cinemática própria e protege apenas a Imperatriz por 
   assert.equal(temEscudoVisualNebulimperatriz(n),false);
 });
 
-test('loop não fica ligado se o escudo quebra, vem de outro Onírico ou a unidade cai', () => {
+test('idle protegido acompanha o valor restante mesmo se a fonte do escudo mudar', () => {
   const u={especie:'Nebulimperatriz',hp:100,id:'a',efeitos:{escudo:{valor:30,fonte:'a',habilidade:ID_VEU_ESTELAR}}};
   assert.equal(temEscudoVisualNebulimperatriz(u),true);
   assert.equal(temEscudoVisualNebulimperatriz(u,0),false);
   assert.equal(temEscudoVisualNebulimperatriz({...u,hp:0}),false);
   assert.equal(temEscudoVisualNebulimperatriz({...u,brilhante:true}),false);
-  u.efeitos.escudo.fonte='parceiro';
-  assert.equal(temEscudoVisualNebulimperatriz(u),false);
+  for (const variante of [{}, {brilhante:true}, {shiny:true}]) {
+    const unidade = {...u, ...variante};
+    const shiny = Boolean(unidade.brilhante || unidade.shiny);
+    for (const habilidade of [ID_VEU_DA_RAINHA, ID_VEU_ESTELAR, undefined]) {
+      unidade.efeitos = {escudo:{fonte:'parceiro', valor:1, habilidade}};
+      assert.equal(temEscudoVisualNebulimperatriz(unidade), !shiny);
+      assert.equal(temBolhaVeuDaRainha(unidade), shiny);
+      for (const fim of [{...unidade,hp:0}, {...unidade,efeitos:{}}, {...unidade,efeitos:{escudo:{valor:0}}}]) {
+        assert.equal(temEscudoVisualNebulimperatriz(fim), false);
+        assert.equal(temBolhaVeuDaRainha(fim), false);
+      }
+    }
+  }
   const r=resolverAnimacaoArena('Nebulimperatriz','idle-escudo','direita',5);
   assert.equal(r.exigirAlfa,true);
   assert.match(r.url,/idle-escudo-arena\.webm$/);
@@ -139,10 +150,12 @@ for (const brilhante of [false, true]) test(`H2 de ${brilhante ? 'Shiny' : 'Norm
   assert.equal(b.evento.alvos.length,4);
   for (const a of b.aliados) {
     assert.equal(a.efeitos.escudo.habilidade, ID_VEU_DA_RAINHA);
-    assert.equal(temBolhaVeuDaRainha(a), true);
+    const idleProtegido = a.especie === 'Nebulimperatriz' && !brilhante;
+    assert.equal(temBolhaVeuDaRainha(a), !idleProtegido);
+    assert.equal(temEscudoVisualNebulimperatriz(a), idleProtegido);
     assert.equal(temBolhaVeuDaRainha(a,0), false);
     assert.equal(temBolhaVeuDaRainha({...a,hp:0}), false);
-    assert.equal(temBolhaVeuDaRainha({...a,efeitos:{escudo:{...a.efeitos.escudo,habilidade:ID_VEU_ESTELAR}}}), false);
+    assert.equal(temBolhaVeuDaRainha({...a,efeitos:{escudo:{...a.efeitos.escudo,habilidade:ID_VEU_ESTELAR}}}), a.especie === 'Nebulimperatriz' && brilhante);
   }
   assert.equal(temBolhaVeuDaRainha(b.inimigos[0]), false);
 });
@@ -384,22 +397,20 @@ test('H1 corteFeixe e H3 percorreInimigos (normal e shiny)', async () => {
   }
 });
 
-test('corteFeixeNoAlvo limita o feixe à borda do alvo; paradasFuracao ordena a passagem', async () => {
-  globalThis.document ??= { createElement: () => ({ style: {} }), head: { append() {} } };
-  const { corteFeixeNoAlvo, quadroFeixe, paradasFuracao, paradasFeixe, caixaNoIdle, chegadaEfeitoVideo } = await import('./regiao1-vfx.js');
+test('H1 interpola o fim da máscara nos dois sentidos e preserva o brilho no centro do alvo', async () => {
+  const { quadroFeixe } = await import('./regiao1-vfx.js');
   const caixa = { left: 400, top: 100, width: 400, height: 225 };
-  assert.equal(corteFeixeNoAlvo(caixa, { x: 700, w: 100 }), 'inset(0 25% 0 0)');
-  // Espelhado: scaleX(-1) inverte o clip-path, então o corte além do alvo
-  // (esquerda visual) sai como inset direito local — senão corta o lado dela.
-  assert.equal(corteFeixeNoAlvo(caixa, { x: 500, w: 100 }, true), 'inset(0 25% 0 0)');
-  // O quadro inicial do feixe também leva clipPath (0% antes de alcançar o
-  // alvo): sem ele o WAAPI troca none->inset de repente no meio da viagem
-  // e, com easing no efeito inteiro, a âncora chegava depois do 1º hit.
-  assert.equal(quadroFeixe({ left: 137, top: 90, width: 377, height: 212 }, { x: 640 }).clipPath,
-    'inset(0 0% 0 0)');
-  assert.equal(quadroFeixe(caixa, { x: 700 }).clipPath, 'inset(0 25% 0 0)');
-  assert.equal(quadroFeixe({ left: 400, top: 90, width: 377, height: 212 }, { x: 274 }, true).clipPath,
-    'inset(0 0% 0 0)');
+  for (const espelho of [false, true]) {
+    const inicio = quadroFeixe(caixa, { x: espelho ? 300 : 900 }, espelho);
+    assert.equal(inicio.maskSize, '100% 100%, 100% 100%');
+    const impacto = quadroFeixe(caixa, { x: espelho ? 500 : 700 }, espelho);
+    assert.equal(impacto.maskSize, '85% 100%, 100% 100%');
+    assert.ok(!('clipPath' in inicio) && !('clipPath' in impacto));
+  }
+});
+
+test('paradas do furacão, retarget do feixe e caixa fixa do idle', async () => {
+  const { paradasFuracao, paradasFeixe, caixaNoIdle, chegadaEfeitoVideo } = await import('./regiao1-vfx.js');
   const inimigos = [{ x: 800, y: 150 }, { x: 620, y: 210 }, { x: 710, y: 120 }, { x: 660, y: 260 }];
   const paradas = paradasFuracao(inimigos, [3800, 4800, 5800], 7600);
   assert.deepEqual(paradas.map(p => p.alvo.x), [620, 660, 710, 800]);
