@@ -2098,9 +2098,12 @@ export const duracaoEstimada = (ev, rapido = false, velocidade = pref.velocidade
   // Clipe bloqueado (falhou há menos de 60 s, ex.: H2/Suprema da
   // Nebulimperatriz) não toca: a apresentação cai na coreografia reserva
   // (~1,2 s), então a estimativa que agenda o automático não pode cobrar
-  // os 7–10 s do cinema a cada conjuração durante o bloqueio.
+  // os 7–10 s do cinema a cada conjuração durante o bloqueio. Exceção:
+  // H1/H3 (efeitoNoCampo) rodam a coreografia inteira mesmo sem o vídeo
+  // (impactos nos tempos do cfg, Canvas no lugar), então a estimativa
+  // delas não encurta — senão o próximo turno atropela os hits.
   const bloqueado = (c) => Boolean(c?.clip && bloqueados.has(c.clip));
-  if (cfg?.cinema && !formaFinal && !bloqueado(cfg)) return (cfg.duracaoMs + (cfg.auraDepoisMs || 240) + antesMs) * k;
+  if (cfg?.cinema && !formaFinal && (!bloqueado(cfg) || cfg.efeitoNoCampo)) return (cfg.duracaoMs + (cfg.auraDepoisMs || 240) + antesMs) * k;
   if (formaFinal?.cinema && !bloqueado(formaFinal)) return (formaFinal.duracaoMs + (formaFinal.auraDepoisMs || 240) + antesMs) * k;
   if (formaFinal?.auraFinalEmMs != null && !bloqueado(formaFinal)) return (formaFinal.duracaoMs + antesMs) * k;
   if (formaFinal && !bloqueado(formaFinal)) return (formaFinal.impactoMs + 220 + (formaFinal.posMs ?? Math.min(1000, Math.max(400, formaFinal.duracaoMs - formaFinal.impactoMs))) + 240 + antesMs) * k;
