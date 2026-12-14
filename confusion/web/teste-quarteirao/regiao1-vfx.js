@@ -1889,7 +1889,6 @@ export function paradasFeixe(hits, impactosMs, duracaoMs) {
   });
   return paradas;
 }
-
 // Caixa fixa da H2/Suprema: exatamente o quadro do idle (mesmo tamanho e
 // lugar onde ela está), derivada do idle real — aliada e inimiga iguais.
 export function caixaNoIdle(quadro) {
