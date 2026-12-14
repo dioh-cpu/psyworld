@@ -4,6 +4,12 @@ export const ID_VEU_DA_RAINHA = 'veu_da_rainha';
 export const BOLHA_VEU_DA_RAINHA = `${BASE}/habilidades/veu-da-rainha-bolha.webm`;
 export const temBolhaVeuDaRainha = (u, valorVisivel = u?.efeitos?.escudo?.valor) =>
   u?.hp > 0 && Number(valorVisivel) > 0 && u.efeitos?.escudo?.habilidade === ID_VEU_DA_RAINHA;
+// Falha ao carregar/tocar a bolha (rede, play recusado, alfa não decodificado)
+// não pode matar a bolha pelo resto do escudo: o estado é limpo e pintar tenta
+// de novo, até um teto por escudo para não insistir num decodificador sem alfa.
+export const MAX_TENTATIVAS_BOLHA_VEU_DA_RAINHA = 3;
+export const podeCriarBolhaVeuDaRainha = (n) =>
+  !n?.bolhaH2 && (n?.bolhaH2Tentativas || 0) < MAX_TENTATIVAS_BOLHA_VEU_DA_RAINHA;
 export const ID_VEU_ESTELAR = 'mini_suprema_nebulimperatriz';
 // Suprema e H2 são vídeo dela mesma (personagem visível no clipe, sem sair do
 // lugar e sem efeito Canvas por cima); só H1 e H3 são efeito no campo com o
