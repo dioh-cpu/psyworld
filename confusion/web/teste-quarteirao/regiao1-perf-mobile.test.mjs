@@ -130,7 +130,7 @@ test('Aço e Pedra mantêm cada valor de alfa, cor e remoção de verde do recor
   assert.deepEqual(dados, referencia);
 });
 
-test('Nebulimperatriz: pré-carrega H1/H2/H3, Suprema e bolha (normal e Brilhante)', () => {
+test('Nebulimperatriz: pré-carrega H1/H2/H3, Suprema, bolha e idle-escudo (normal e Brilhante)', () => {
   const kit = (clipSuprema) => [
     { id: 'polen_errante' }, { id: 'veu_da_rainha' }, { id: 'enxame_venenoso' },
     { id: 'mini_suprema_nebulimperatriz', arteSuprema: { clip: clipSuprema } },
@@ -146,7 +146,16 @@ test('Nebulimperatriz: pré-carrega H1/H2/H3, Suprema e bolha (normal e Brilhant
     `${base}/habilidades/original/h3-arena.webm`,
     `${base}/veu-estelar-arena.webm`,
     `${base}/habilidades/veu-da-rainha-bolha.webm`,
+    // O idle com escudo da Suprema só é pedido quando o escudo entra no
+    // pintar(): sem pré-carga ele carregava a frio no meio da batalha.
+    `${base}/idle-escudo-arena.webm`,
   ]);
+  // Visual escolhido: o idle-escudo pré-carregado é o do visual dela.
+  const visual3 = coletarClipesBatalha({
+    aliados: [{ especie: 'Nebulimperatriz', hp: 100, visualNebulimperatriz: 3, kit: kit('assets/confusion/interface/vfx/nebulimperatriz/veu-estelar-arena.webm') }],
+    inimigos: [], esperaI: [],
+  });
+  assert.equal(visual3.at(-1), `${base}/visuais/visual-3/idle-escudo-arena.webm`);
   // Brilhante: clipes próprios dela, inclusive a Suprema (não a elemental).
   const brilhante = coletarClipesBatalha({
     aliados: [], esperaI: [],

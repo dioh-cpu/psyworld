@@ -5,7 +5,7 @@
 // Não altera regiao1-vfx.js (consome apenas seus mapas exportados em modo somente leitura).
 import { resolverAnimacaoOnirico } from './regiao1-poses.js?v=vistas-validas-20261206';
 import { FX_HABILIDADES, CLIPES_POR_ESPECIE, clipeFormaAbyssar, clipeElemental } from './regiao1-vfx.js';
-import { arteHabilidadeNebulimperatriz, temVisualOriginalNebulimperatriz, visualNebulimperatriz, BOLHA_VEU_DA_RAINHA } from './regiao1-nebulimperatriz-arena.js';
+import { arteHabilidadeNebulimperatriz, dadosVisualNebulimperatriz, temVisualOriginalNebulimperatriz, visualNebulimperatriz, BOLHA_VEU_DA_RAINHA } from './regiao1-nebulimperatriz-arena.js';
 
 export const LIMITE_VIDEOS_MOBILE = 8;
 export const LIMITE_VIDEOS_DESKTOP = 10;
@@ -53,8 +53,15 @@ export function coletarClipesBatalha(b) {
         const cfgClip = varForma ? { ...(cfg || {}), ...varForma } : cfg || clipeElemental(hab);
         return normalizarUrlClipe(cfgClip?.clip || hab.clip || null);
       }).filter(Boolean);
-      // A bolha do Véu da Rainha também nasce a frio no pintar() da H2.
-      if (esp === 'Nebulimperatriz') urlsKit.push(normalizarUrlClipe(BOLHA_VEU_DA_RAINHA));
+      // A bolha do Véu da Rainha também nasce a frio no pintar() da H2, e o
+      // idle com escudo da Suprema só é pedido quando o escudo entra: sem
+      // pré-carga ele carrega a frio no meio da batalha (e uma falha de rede
+      // ali deixa a arte parada até o escudo cair e voltar). Brilhante não
+      // tem idle-escudo próprio, então só o visual normal entra na fila.
+      if (esp === 'Nebulimperatriz') {
+        urlsKit.push(normalizarUrlClipe(BOLHA_VEU_DA_RAINHA));
+        if (visual !== null) urlsKit.push(normalizarUrlClipe(dadosVisualNebulimperatriz(visual).idleEscudo));
+      }
       return [...new Set(urlsKit)];
     });
     const max = Math.max(0, ...porUnidade.map(fila => fila.length));
