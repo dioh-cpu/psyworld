@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { criarEstadoInicial, serializarEstado, desserializarEstado } from './regiao1-estado.js';
 import { garantirEstadoIdle } from './regiao1-idle.js';
@@ -6,7 +7,7 @@ import { adicionarEssencia } from './regiao1-regras-sonho.js';
 import {
   ESTRELAS_CFG, TIER_CFG, REPRODUCAO_CFG, EVOLUCAO_CFG,
   custoCopiasEstrela, normalizarUnidade, preverSubirEstrela, subirEstrela, subirTierUnidade,
-  podeReproduzir, tentarReproduzir, adicionarFragmentoSonho, arvoreEvolucaoDe, evoluirFormaOnirico, fichaOnirico,
+  podeReproduzir, tentarReproduzir, adicionarFragmentoSonho, arvoreEvolucaoDe, evoluirFormaOnirico, fichaOnirico, criarTravaAcaoRepetida,
 } from './regiao1-criacao-regras.js';
 import { INICIAIS, prepararContaNova } from './regiao1-conta.js';
 import { aberto, expDe, invocarMultiplo, membrosFormacao, iniciarCalabouco, prepararLutaCalabouco } from './regiao1-exp-regras.js';
@@ -254,4 +255,20 @@ test('N263: subir estrela automático prefere consumir a F1 mesmo se a F3 tiver 
   assert.deepEqual(preverSubirEstrela(idle.equipe, 0).copias.map(u => u.uid), ['f1']);
   assert.equal(subirEstrela(s, 0).ok, true);
   assert.deepEqual(idle.equipe.map(u => u.uid), ['main', 'f3']);
+});
+
+test('N367: duplo clique em Evoluir/Star Up não consome duas vezes', () => {
+  const pode = criarTravaAcaoRepetida(800);
+  // 1º clique executa; o 2º do duplo clique (mesma ação+uid) é barrado.
+  assert.equal(pode('star:main', 10_000), true);
+  assert.equal(pode('star:main', 10_150), false);
+  assert.equal(pode('star:main', 10_799), false);
+  // Outra ação ou outro Onírico não é afetado; depois da janela, libera.
+  assert.equal(pode('evo:main', 10_150), true);
+  assert.equal(pode('star:outro', 10_150), true);
+  assert.equal(pode('star:main', 10_800), true);
+  // Fiação: os dois handlers da ficha passam pela trava antes de consumir.
+  const fonte = readFileSync(new URL('./regiao1-expansao.js', import.meta.url), 'utf8');
+  assert.match(fonte, /if \(d\.eqStarUp\) \{[\s\S]{0,400}?travaConsumoFicha\(`star:\$\{d\.eqStarUp\}`\)/);
+  assert.match(fonte, /if \(d\.evoForma !== undefined\) \{[\s\S]{0,400}?travaConsumoFicha\(`evo:/);
 });
