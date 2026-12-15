@@ -1,4 +1,6 @@
 import { LINHAGENS_HW, formaDoTier } from './regiao1-halloween-dados.js';
+import { attrsBrilhante } from './regiao1-brilhante.js';
+import { shinyInicialComArtePropria } from './regiao1-iniciais-visuais.js';
 
 export function modeloFormas(u, arv, evo) {
   const sazonal = u.tierHW && LINHAGENS_HW.find((linha) => linha.especie === u.especie);
@@ -47,9 +49,13 @@ export function renderTrilhaEvolucao({ u, arv, evo, esc, img, requisitosNormal, 
         i === m.proxima && m.pode ? 'elegivel' : 'bloqueada';
       const rotulo = { indisponivel:'Indisponível', atual:'Atual', distinta:'Forma distinta · desbloqueio indisponível', evoluida:'Já evoluída', elegivel:'Pronta para evoluir', bloqueada:'Bloqueada' }[estado];
       const arte = estado === 'atual' && arteAtual ? arteAtual : no?.arte;
+      // Shiny sem arte própria (ex.: Nebulimperatriz) recebe o filtro brilhante;
+      // a forma atual do inicial F1 shiny já usa a arte shiny própria, sem filtro por cima.
+      const filtro = (u?.shiny === true || u?.brilhante === true) && !(estado === 'atual' && shinyInicialComArtePropria(u))
+        ? attrsBrilhante({ especie: no?.especie || u.especie, shiny: true }) : '';
       return `<li data-evo-estado="${estado}"${estado === 'atual' ? ' aria-current="step"' : ''}>
         <small>${i + 1}ª forma</small>
-        <div class="cw-evo-arte">${arte ? `<img src="${esc(img(arte))}" alt="" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span hidden>Arte indisponível</span>` :
+        <div class="cw-evo-arte">${arte ? `<img src="${esc(img(arte))}" alt=""${filtro} onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span hidden>Arte indisponível</span>` :
           `<span>${no ? 'Arte indisponível' : 'Sem forma cadastrada'}</span>`}</div>
         ${no ? `<strong>${esc(no.especie)}</strong>` : ''}<span class="cw-evo-estado">${rotulo}</span>
       </li>`;
@@ -82,6 +88,7 @@ export const CSS_FICHA_EVOLUCAO = `
 #modal-exp .cw-evo-arte img { width:100%; height:100%; max-height:clamp(64px,32dvh,220px); object-fit:contain; }
 #modal-exp .cw-evo-formas li:is([data-evo-estado="bloqueada"],[data-evo-estado="distinta"]) img { filter:grayscale(1) brightness(.7); }
 #modal-exp .cw-evo-formas li[data-evo-estado="elegivel"] img { filter:drop-shadow(0 0 8px #86efac); animation:cw-evo-disponivel 1.8s ease-in-out infinite alternate; }
+#modal-exp .cw-evo-formas li[data-evo-estado="elegivel"] img[data-brilhante] { filter:var(--cw-brilho) drop-shadow(0 0 8px #86efac); animation:none; }
 #modal-exp .cw-evo-estado { color:#dbe5f4; font-size:clamp(10px,1.4vw,14px); }
 #modal-exp [data-evo-estado="elegivel"] .cw-evo-estado { color:#a7f3bb; font-weight:700; }
 #modal-exp .cw-evo-nota { margin:0 0 4px;color:#dbe5f4;font-size:.85em; }
@@ -115,4 +122,4 @@ export const CSS_FICHA_EVOLUCAO = `
   #modal-exp .cw-evo-arte img { max-height:clamp(48px,18dvh,80px); }
 }
 @media (prefers-reduced-motion:reduce) { #modal-exp .cw-evo-formas li[data-evo-estado="elegivel"] img { animation:none; } }
-`;
+`; 
