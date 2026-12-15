@@ -73,3 +73,15 @@ test('coleta sem foco no botão não toma o foco de outro controle', (t) => {
   assert.equal(tratarCliqueMissoes({ misColetar: id }, contexto), true);
   assert.equal(save.idle.exp.tickets, 15);
 });
+
+test('N369: contador de marcos fecha nos finitos, sem o recorrente de invocações', async () => {
+  const { CATALOGO_MARCOS, coletarMarco } = await import('./regiao1-missoes-regras.js');
+  const save = { idle: { exp: { pulls: 50, tickets: 0 },
+    missoes: { marcosColetados: Object.fromEntries(CATALOGO_MARCOS.map((m) => [m.id, true])) } } };
+  assert.equal(coletarMarco(save, id).ok, true);
+  const html = renderizarPainelMissoes(save, 0);
+  assert.match(html, new RegExp(`${CATALOGO_MARCOS.length} de ${CATALOGO_MARCOS.length} resgatados`));
+  assert.match(html, new RegExp(`<progress max="${CATALOGO_MARCOS.length}" value="${CATALOGO_MARCOS.length}" aria-label="Marcos resgatados">`));
+  // O recorrente segue visível como próximo objetivo (meta 100).
+  assert.match(html, /Realize 100 invocações no Banner Permanente/);
+});
