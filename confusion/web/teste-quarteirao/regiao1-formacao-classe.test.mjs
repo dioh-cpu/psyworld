@@ -85,3 +85,21 @@ test('Digitar na Formação reusa a busca normalizada e só altera cards cuja vi
   assert.deepEqual([leituras, escritas, contagem.textContent], [4, 3, '1 de 2']);
   assert.deepEqual(itens.map(i => i.hidden), [true, false]);
 });
+
+test('Formação: retrato shiny sem arte própria recebe o filtro brilhante na vaga e na coleção', () => {
+  const equipe = [
+    { uid: 'n1', especie: 'Nebulimperatriz', nivel: 50, shiny: true },
+    { uid: 'b1', especie: 'Brasinha', nivel: 10, shiny: true, formaFase: 1 },
+    { uid: 'p1', especie: 'Penumbrio', nivel: 10 },
+  ];
+  const html = renderFormacao({ equipe, formacao: ['n1', 'b1', 'p1', null], vaga: 0,
+    arteDe: (m) => (m.especie === 'Brasinha' ? 'brasinha-shiny.webp' : `${m.especie}.png`),
+    esc: String, presets: [], elementos: [],
+    atributos: (m) => ({ tier: 6, estrelas: 1, classe: 'Suporte', elemento: 'dragao', shiny: m.shiny ? 'brilhante' : 'normal' }) });
+  // Nebulimperatriz shiny: arte normal + filtro nas duas superfícies.
+  assert.equal((html.match(/src="Nebulimperatriz\.png" data-brilhante="galaxia"/g) || []).length, 2);
+  // Inicial F1 shiny já mostra a arte shiny colorida: sem filtro por cima.
+  assert.doesNotMatch(html, /brasinha-shiny\.webp" data-brilhante/);
+  // Normal segue sem filtro.
+  assert.doesNotMatch(html, /Penumbrio\.png" data-brilhante/);
+});
