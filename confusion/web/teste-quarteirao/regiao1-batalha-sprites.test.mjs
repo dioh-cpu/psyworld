@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { formaDoEncontro, spriteVisualArena } from './regiao1-batalha-tela.js';
+import { caminhoRetratoUnidade, filtroRetratoUnidade, formaDoEncontro, spriteVisualArena } from './regiao1-batalha-tela.js';
 import { resolverEncontroCatalogo } from './regiao1-encontros-regras.js';
 import { resolverAnimacaoArena } from './regiao1-poses.js';
 import { FASES_CAMPANHA_POR_ID } from './regiao1-campanha-mini-regras.js';
@@ -44,4 +44,26 @@ test('Salinho e Nacarito F1 da Mini 1-7 encaram o outro lado da arena', () => {
       assert.equal(sprite.forma, 1);
     }
   }
+});
+
+test('Retrato da batalha (ordem/reforços/ativo): inicial F1 usa a arte da variante, sem filtro duplicado', () => {
+  // Visual grátis: a roupinha aparece no retrato, como no campo.
+  const gratis = { especie: 'Gotalume', formaFase: 1, visualInicial: 'gratis' };
+  assert.ok(caminhoRetratoUnidade(gratis).endsWith('/gotalume-gratis.webp'));
+  assert.equal(filtroRetratoUnidade(gratis), '');
+  // Shiny com arte própria (inclusive Brasinha, sem idle shiny): arte shiny
+  // parada e nenhum filtro por cima.
+  for (const especie of ['Gotalume', 'Sementil', 'Brasinha']) {
+    const shiny = { especie, formaFase: 1, brilhante: true };
+    assert.ok(caminhoRetratoUnidade(shiny).endsWith(`/${especie.toLowerCase()}-shiny.webp`), especie);
+    assert.equal(filtroRetratoUnidade(shiny), '', especie);
+  }
+  // Brilhante sem arte própria mantém a arte do encontro e o filtro.
+  const nebula = { especie: 'Nebulimperatriz', brilhante: true, arte: 'assets/nebula.webp' };
+  assert.equal(caminhoRetratoUnidade(nebula), '../../../assets/nebula.webp');
+  assert.match(filtroRetratoUnidade(nebula), /data-brilhante=/);
+  // Sem visual novo, a arte do encontro continua valendo.
+  const tatu = { especie: 'Tatuveludo', arte: 'assets/tatu/01.png' };
+  assert.equal(caminhoRetratoUnidade(tatu), '../../../assets/tatu/01.png');
+  assert.equal(filtroRetratoUnidade(tatu), '');
 });

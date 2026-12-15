@@ -21,7 +21,7 @@ import { BOLHA_VEU_DA_RAINHA, ID_VEU_DA_RAINHA, MAX_TENTATIVAS_BOLHA_VEU_DA_RAIN
 import { criarLoopAnimacao, resolverAnimacaoArena, temFundoTransparente } from './regiao1-poses.js';
 import { idleCap1R2, criarIdleCap1R2, combinarIdleCap1 } from './regiao1-idles-cap1-r2.js';
 import { ehBrilhante, marcarBrilhante, attrsBrilhante, previaBrilhanteAtiva } from './regiao1-brilhante.js';
-import { arteVisualInicial, ehInicialComVisualNovo, shinyInicialComAssetProprio, visualInicialDe } from './regiao1-iniciais-visuais.js';
+import { arteVisualInicial, ehInicialComVisualNovo, shinyInicialComArtePropria, shinyInicialComAssetProprio, visualInicialDe } from './regiao1-iniciais-visuais.js';
 import { bonusInimigoShiny, sortearInimigosShiny } from './regiao1-mutacao-regras.js';
 import { NOME_ELEMENTO } from '../core.js';
 import { REINOS } from '../reinos.js';
@@ -476,7 +476,19 @@ export function arteDaFormaAliado(especie, forma) {
   return formas && f >= 1 && f <= 3 ? formas[f - 1] : null;
 }
 const caminho = (esp, arte) => `../../../${arteRaiz(esp, arte)}`;
-const caminhoU = (u, arte) => (u.arte ? `../../../${u.arte}` : caminho(u.especie, arte)); // a forma do encontro vale para sprite, retrato e ordem
+// Retrato parado (ordem de turnos, reforços e ficha do ativo): o inicial F1
+// mostra a arte da variante (normal, grátis ou shiny própria), como o sprite
+// no campo e a tela de resultado; sem isso ele voltava à arte normal do
+// catálogo. A forma do encontro segue valendo para os demais.
+export const caminhoRetratoUnidade = (u, arte) => {
+  const visual = arteVisualInicial(u);
+  return visual ? `../../../${visual}` : (u.arte ? `../../../${u.arte}` : caminho(u.especie, arte));
+};
+// Shiny com arte própria já tem a cor certa: sem filtro brilhante por cima
+// no retrato (senão a cor dobra); os demais brilhantes mantêm o filtro.
+export const filtroRetratoUnidade = (u) =>
+  (u.brilhante && !shinyInicialComArtePropria(u) ? attrsBrilhante(u) : '');
+const caminhoU = caminhoRetratoUnidade;
 
 // PR #245 guarda os fronts nos caminhos de forma; os lados antigos foram preservados em /batalha/poses.
 const POSES_BATALHA = Object.fromEntries([
@@ -1261,12 +1273,12 @@ export function criarArena(host, { artes = {}, miniCap1 = false } = {}) {
     const atual = atorAtualSemEfeito(b);
     atualizarMarkup(faixa, ordemVisivel.map(u => {
       const emTurno = u.id === atual?.id;
-      return `<span class="${u.lado === 'a' ? '' : 'i'} ${emTurno ? 'cur' : ''}"${emTurno ? ' aria-current="step"' : ''} title="${esc(emTurno ? `Na vez: ${u.especie}` : u.especie)}"><img src="${caminhoU(u, opArt)}"${attrsBrilhante(u.brilhante ? u : null)} alt="${esc(u.especie)}"></span>`;
+      return `<span class="${u.lado === 'a' ? '' : 'i'} ${emTurno ? 'cur' : ''}"${emTurno ? ' aria-current="step"' : ''} title="${esc(emTurno ? `Na vez: ${u.especie}` : u.especie)}"><img src="${caminhoU(u, opArt)}"${filtroRetratoUnidade(u)} alt="${esc(u.especie)}"></span>`;
     }).join(''));
     const fila = [...reforcosPendentes(), ...b.esperaI];
     const f = q('.tb-fila'); f.style.display = fila.length ? 'flex' : 'none'; f.title = 'Oníricos inimigos que entram quando uma vaga fica livre.';
     f.setAttribute('aria-label', `Reforços inimigos: ${fila.length}`);
-    atualizarMarkup(f, `Reforços: ${fila.length} ${fila.map((u) => `<img src="${caminhoU(u, opArt)}"${attrsBrilhante(u.brilhante ? u : null)} alt="${esc(u.especie)}">`).join('')}`);
+    atualizarMarkup(f, `Reforços: ${fila.length} ${fila.map((u) => `<img src="${caminhoU(u, opArt)}"${filtroRetratoUnidade(u)} alt="${esc(u.especie)}">`).join('')}`);
   }
   function desenharDomador(op) {
     const elDom = q('.tb-domador');
@@ -1343,8 +1355,8 @@ export function criarArena(host, { artes = {}, miniCap1 = false } = {}) {
       .filter(tipo => Object.hasOwn(NOME_ELEMENTO, tipo));
     const marcasDono = tiposDono.map(tipo => `<i class="tb-ativo-el" role="img" style="--el:${acentoDoElemento(tipo)}" title="${esc(NOME_ELEMENTO[tipo])}" aria-label="${esc(NOME_ELEMENTO[tipo])}"></i>`).join('');
     const ativo = hudNovo
-      ? `<div class="tb-ativo ${dono.lado}"><span class="tb-ativo-ret"><img src="${caminhoU(dono, opArt)}"${attrsBrilhante(dono.brilhante ? dono : null)} alt=""></span><div class="tb-ativo-info"><b title="${nome}">${marcasDono}<span>${nome}</span></b><div class="tb-ativo-linha"><em>HP</em><span class="tb-ativo-hp" aria-hidden="true"><i style="width:${pctHp}%"></i></span><small>${hp} / ${dono.hpMax}</small></div></div></div>`
-      : `<div class="tb-ativo ${dono.lado}"><img src="${caminhoU(dono, opArt)}"${attrsBrilhante(dono.brilhante ? dono : null)} alt=""><div class="tb-ativo-info"><b title="${nome}">${nome}</b><span class="tb-ativo-hp" aria-hidden="true"><i style="width:${pctHp}%"></i></span><small>${hp} / ${dono.hpMax} HP</small></div></div>`;
+      ? `<div class="tb-ativo ${dono.lado}"><span class="tb-ativo-ret"><img src="${caminhoU(dono, opArt)}"${filtroRetratoUnidade(dono)} alt=""></span><div class="tb-ativo-info"><b title="${nome}">${marcasDono}<span>${nome}</span></b><div class="tb-ativo-linha"><em>HP</em><span class="tb-ativo-hp" aria-hidden="true"><i style="width:${pctHp}%"></i></span><small>${hp} / ${dono.hpMax}</small></div></div></div>`
+      : `<div class="tb-ativo ${dono.lado}"><img src="${caminhoU(dono, opArt)}"${filtroRetratoUnidade(dono)} alt=""><div class="tb-ativo-info"><b title="${nome}">${nome}</b><span class="tb-ativo-hp" aria-hidden="true"><i style="width:${pctHp}%"></i></span><small>${hp} / ${dono.hpMax} HP</small></div></div>`;
     if (!u) { pintar(ativo + (hudNovo ? '<span class="tb-hab-sep" aria-hidden="true"></span>' : '') + `<span class="tb-aguarde">${atual.lado === 'i' ? 'Turno do inimigo…' : 'Atacando automaticamente…'}</span>`); return; }
     if (hudNovo) { pintar(ativo + painelHabilidadesMini(u, manual, bloqueioAnimacao)); return; }
     const glifo = (h) => {
