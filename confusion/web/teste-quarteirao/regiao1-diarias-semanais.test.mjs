@@ -120,3 +120,20 @@ test('N467: salvar e recarregar não interpreta recibo inválido como baú já r
   assert.equal(listarDiariasModos(rec, agora).bau.coletado, false);
   assert.equal(listarSemanaisModos(rec, agora).bau.coletado, true);
 });
+
+test('N507: missão que falha ao pagar não é marcada coletada e pode ser resgatada após a falha', () => {
+  const agora = Date.UTC(2026, 11, 15, 12);
+  const s = novoSave(agora);
+  registrarProgressoRotacao(s, 'torre', 1, agora);
+  const recompensas = s.recompensas;
+  s.recompensas = 'corrompido';
+  const falhou = coletarMissaoRotacao(s, 'diaria', 'dm_torre_1', agora);
+  assert.equal(falhou.ok, false);
+  assert.equal(s.idle.missoesRotacao.diaria.coletadas.dm_torre_1, undefined);
+  s.recompensas = recompensas;
+  const antes = s.recompensas.diamantes;
+  const pago = coletarMissaoRotacao(s, 'diaria', 'dm_torre_1', agora);
+  assert.equal(pago.ok, true);
+  assert.equal(s.recompensas.diamantes, antes + pago.premio.diamantes);
+  assert.equal(coletarMissaoRotacao(s, 'diaria', 'dm_torre_1', agora).jaColetada, true);
+});
