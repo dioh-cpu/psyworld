@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { removerPalcoRevelacao } from './regiao1-revelacao.js';
+import { confirmacaoRepetirDezPronta, removerPalcoRevelacao } from './regiao1-revelacao.js';
 
 test('fechar palco interrompe a fila local de partículas antes de retirar a revelação', () => {
   const campo = { _fx:{ itens:[{ vida:.8 }, { vida:1.3 }] } };
@@ -59,13 +59,15 @@ test('Repetir ×10 exige confirmação atual e usa o mesmo caminho do Permanente
   assert.match(inv, /n === 10 && !tutorial && typeof repetirDez === 'function'/);
   const bloco = inv.split("if (e.target.closest('[data-rv-confirmar-repetir]')) {")[1]?.split("\n        }\n        return;")[0];
   assert.ok(bloco, 'O clique de confirmação precisa revalidar a cotação.');
-  const confirmar = new Function('textoCotacao', 'mostrarCotacao', 'bConfirmar', 'fechar', bloco);
+  const confirmar = new Function('textoCotacao', 'mostrarCotacao', 'bConfirmar', 'fechar',
+    'confirmacaoRepetirDezPronta', 'confirmacaoArmadaEm', bloco);
   const texto = { textContent: 'Permanente: 3 grátis + 7 tickets.' };
   const botao = { textContent: 'Confirmar ×10' };
   const fechamentos = [];
   let novaCotacao = 'Permanente: 0 grátis + 10 tickets.', pode = true;
   const clicar = () => confirmar(texto, () => { texto.textContent = novaCotacao; return pode; },
-    botao, (...dados) => fechamentos.push(dados));
+    botao, (...dados) => fechamentos.push(dados),
+    confirmacaoRepetirDezPronta, Date.now() - 1000);
   clicar();
   assert.equal(texto.textContent, novaCotacao);
   assert.match(botao.textContent, /nova cotação/);
@@ -79,4 +81,12 @@ test('Repetir ×10 exige confirmação atual e usa o mesmo caminho do Permanente
   assert.equal(fechamentos.length, 1, 'Saldo insuficiente não dispara lote.');
   assert.match(inv, /repetirDez: novoLote/);
   assert.match(exp, /if \(repetirDez && emPermanente\(\) && cotacao\(\)\?\.pode\) \{\s*invocarPermanente\(10, false\)/);
+});
+
+test('duplo clique em Invocar novamente ×10 não confirma o gasto sem ver a cotação', () => {
+  const armadaEm = 1_000_000;
+  assert.equal(confirmacaoRepetirDezPronta(armadaEm, armadaEm + 120), false);
+  assert.equal(confirmacaoRepetirDezPronta(armadaEm, armadaEm + 799), false);
+  assert.equal(confirmacaoRepetirDezPronta(armadaEm, armadaEm + 800), true);
+  assert.equal(confirmacaoRepetirDezPronta(0, armadaEm + 5000), false);
 });
