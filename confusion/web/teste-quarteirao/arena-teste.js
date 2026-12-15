@@ -4,6 +4,7 @@ import { entradasCodex, entradasCodexComEvolucoes } from './regiao1-codex-ui.js'
 import { resolverAnimacaoArena } from './regiao1-poses.js';
 import { formaEfetiva } from './regiao1-progressao.js';
 import { marcarBrilhante } from './regiao1-brilhante.js';
+import { arteVisualInicial, shinyInicialComArtePropria } from './regiao1-iniciais-visuais.js';
 import { NOME_ELEMENTO } from '../core.js';
 
 const previa = (nome, slug, forma = 3) => ({
@@ -52,12 +53,19 @@ const marcar = () => {
   q('#nome').textContent = e ? `${e.nome} · F${e.forma}` : '';
   q('#nota').textContent = e ? (e.prototipo ? 'Arte nova · atributos e golpes provisórios' :
     e.arte ? elemento(e) : `${elemento(e)} · Sem sprite oficial; teste apenas o combate.`) : '';
-  sprite.hidden = !e?.arte;
-  if (e?.arte) sprite.src = `../../../${e.arte}`; else sprite.removeAttribute('src');
-  // A prévia acompanha a opção: Brilhante marcado mostra a cor shiny no
-  // sprite (a arte do catálogo é a normal), não só dentro da batalha.
+  // A prévia acompanha as opções: visual do inicial (normal/grátis) e
+  // Brilhante marcado mostram a cor escolhida no sprite, não só na batalha.
+  // Shiny de inicial com arte própria mostra essa arte, sem filtro por cima.
+  const brilhantePrevia = Boolean(e && permiteBrilhante(e) && brilho.checked);
+  const individuoPrevia = e && permiteVisualInicial(e)
+    ? { especie: e.nomeCanonico || e.nome, formaFase: e.forma,
+        visualInicial: q('#visual-inicial').value, brilhante: brilhantePrevia }
+    : null;
+  const artePrevia = (individuoPrevia && arteVisualInicial(individuoPrevia)) || e?.arte;
+  sprite.hidden = !artePrevia;
+  if (artePrevia) sprite.src = `../../../${artePrevia}`; else sprite.removeAttribute('src');
   marcarBrilhante(sprite, e?.nomeCanonico || e?.nome,
-    Boolean(e && permiteBrilhante(e) && brilho.checked));
+    brilhantePrevia && !(individuoPrevia && shinyInicialComArtePropria(individuoPrevia)));
 };
 const filtrar = () => {
   const termo = norm(busca.value);
@@ -74,6 +82,7 @@ sprite.addEventListener('error', () => { sprite.hidden = true; });
 busca.addEventListener('input', filtrar);
 select.addEventListener('change', marcar);
 brilho.addEventListener('change', marcar);
+q('#visual-inicial').addEventListener('change', marcar);
 let marcha = false, troca = false;
 iniciar.addEventListener('click', () => {
   const e = atual();
