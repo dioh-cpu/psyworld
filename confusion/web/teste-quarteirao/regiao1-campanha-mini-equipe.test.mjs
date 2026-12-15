@@ -123,3 +123,13 @@ test('prévia da Mini: Brasinha shiny sem idle próprio toca o idle da roupa com
     else delete globalThis.matchMedia;
   }
 });
+
+test('prévia da Mini: shiny sem arte própria (Nebulimperatriz) recebe o filtro na arte parada', () => {
+  const neb = { uid:'mini-neb', especie:'Nebulimperatriz', nivel:50, formaFase:1, shiny:true, brilhante:true };
+  // Caminho normal (img) e painel (img estática): os dois com o filtro.
+  assert.match(renderEquipePreviaMini([neb, null, null, null]), /<img[^>]*data-brilhante=/);
+  assert.match(renderEquipePreviaMini([neb, null, null, null], null, null, true), /<img[^>]*data-brilhante=/);
+  // Normal: sem filtro.
+  const normal = renderEquipePreviaMini([{ ...neb, shiny:false, brilhante:false }, null, null, null]);
+  assert.doesNotMatch(normal, /data-brilhante/);
+});
