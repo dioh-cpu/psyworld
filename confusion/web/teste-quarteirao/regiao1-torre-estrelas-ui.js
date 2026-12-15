@@ -24,6 +24,8 @@ import { mostrarResultadoBatalha } from './regiao1-resultado-ui.js';
 import { verificarVagasReliquias } from './regiao1-bloqueio-vagas-reliquias.js';
 import { abrirExpansaoBolsaReliquias } from './regiao1-capacidade-reliquias-ui.js';
 import { abrirFusaoReliquias } from './regiao1-fusao-reliquias-ui.js';
+import { attrsBrilhante } from './regiao1-brilhante.js';
+import { arteVisualInicial, shinyInicialComArtePropria } from './regiao1-iniciais-visuais.js';
 
 export function podeLutarTorreEstrelas(save, tier, andar) {
   return verificarVagasReliquias(save).ok && andarTorreEstrelasDesbloqueado(save, tier, andar)
@@ -167,8 +169,12 @@ const FUS_CSS = `
 `;
 
 const fusArte = (m) => {
-  const url = m.arteForma || arteDoIndividuo(m) || m.arte || ARTE_DA_ESPECIE[m.especie];
-  return (url ? `<img class="fus-arte" src="../../../${esc(url)}" alt="" loading="lazy" decoding="async" onerror="this.hidden=true">` : '') +
+  const url = arteVisualInicial(m) || m.arteForma || arteDoIndividuo(m) || m.arte || ARTE_DA_ESPECIE[m.especie];
+  // Shiny sem arte própria recebe o filtro brilhante no retrato (como nas
+  // demais superfícies); inicial F1 shiny já mostra a arte shiny colorida.
+  const filtro = (m.shiny === true || m.brilhante === true) && !shinyInicialComArtePropria(m)
+    ? attrsBrilhante({ especie: m.especie, shiny: true }) : '';
+  return (url ? `<img class="fus-arte" src="../../../${esc(url)}"${filtro} alt="" loading="lazy" decoding="async" onerror="this.hidden=true">` : '') +
     '<span class="fus-arte fus-vazio-arte" aria-hidden="true">✦</span>';
 };
 const motivoIncompativelFusao = (escolhidos, m, opcoes) => {
