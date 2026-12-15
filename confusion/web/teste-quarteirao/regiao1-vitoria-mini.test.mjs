@@ -161,3 +161,19 @@ test('placar dos inimigos: shiny carrega brilhante no resumo e recebe o filtro s
   assert.equal(imgs.length, 2);
   assert.equal(imgs.filter((img) => /data-brilhante=/.test(img)).length, 1);
 });
+
+test('participantes da Mini: inicial shiny com arte própria não recebe o filtro por cima', () => {
+  const esc = (s) => String(s);
+  const base = { arte: '../../../assets/confusion/interface/iniciais-novos/gotalume-shiny.webp', danoHp: 10, hpRecuperado: 0, escudoAbsorvido: 0, elemento: 'agua' };
+  const html = renderParticipantesMini({ estatisticas: [
+    { ...base, id: 'a0', nome: 'Gotalume', brilhante: true, artePropriaShiny: true },
+    { ...base, id: 'a1', nome: 'Gotalume', brilhante: true },
+  ], rapida: false, venceu: true, esc });
+  const imgs = html.match(/<img[^>]*>/g) || [];
+  assert.equal(imgs.length, 2);
+  assert.match(imgs[0], /gotalume-shiny\.webp/);
+  assert.doesNotMatch(imgs[0], /data-brilhante=/);
+  assert.match(imgs[1], /data-brilhante=/);
+  // O selo de Brilhante continua nos dois.
+  assert.equal((html.match(/rb-mini-brilhante/g) || []).length, 2);
+});
