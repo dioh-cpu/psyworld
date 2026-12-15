@@ -13,7 +13,7 @@ import {
   garantiaSemanalNebulimperatriz,
   resumoBannerSemanalNebulimperatriz,
 } from './regiao1-banner-semanal-nebulimperatriz-regras.js';
-import { renderPalcoSemanalNebulimperatriz, renderVitrineSemanal } from './regiao1-banner-semanal-nebulimperatriz-ui.js';
+import { cartasDoReciboSemanal, renderPalcoSemanalNebulimperatriz, renderVitrineSemanal } from './regiao1-banner-semanal-nebulimperatriz-ui.js';
 import { comprarPacoteBanner, saldoTicketsBanner, poolBanner } from './regiao1-exp-regras.js';
 import { pagarDiamantesCodex, DIAMANTES_CODEX_POR_TIER } from './regiao1-codex-bonus.js';
 import { confirmarTierCodex } from './regiao1-codex-base.js';
@@ -381,4 +381,16 @@ test('N165: bolsa sem vaga recusa a invocação antes de debitar o ticket', () =
         const r10 = invocarSemanalNebulimperatriz(s10, 10, rngFixo(0.02));
         assert.equal(r10.ok, true);
       assert.ok(r10.resultados.every((r) => !/prémio perdido/.test(r.detalhe)));
+});
+
+test('carta do Ovo Shiny entra na revelação marcada como brilhante', () => {
+  const [ovoShiny, ovoNormal] = cartasDoReciboSemanal([
+    { id: 'ovo_shiny', titulo: linha('ovo_shiny').titulo },
+    { id: 'ovo_aleatorio', titulo: linha('ovo_aleatorio').titulo },
+  ]);
+  assert.equal(ovoShiny.shiny, true);
+  assert.equal(ovoShiny.especie, NEBULIMPERATRIZ);
+  assert.equal(ovoShiny.item, true);
+  assert.equal(ovoNormal.shiny, undefined);
+  assert.equal(ovoNormal.especie, undefined);
 });

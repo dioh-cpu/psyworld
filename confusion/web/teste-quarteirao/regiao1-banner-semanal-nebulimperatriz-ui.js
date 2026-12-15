@@ -36,7 +36,11 @@ export function cartasDoReciboSemanal(resultados) {
     if (r.id === 'destaque') return { nome: r.especie || NEBULIMPERATRIZ, especie: r.especie || NEBULIMPERATRIZ,
       tier: NEBULIMPERATRIZ_TIER, arte: NEBULIMPERATRIZ_ARTE.transparente };
     const [, arte, tier] = ARTE_PREMIO.find(([regex]) => regex.test(r.id)) || [];
-    return { nome: r.titulo, tier: tier || 1, arte: arte ? pastaArte + arte : '', icone: '✦' };
+    // O Ovo Shiny é prêmio brilhante: sem a marca, a revelação não mostrava
+    // moldura arco-íris, aviso nem o filtro na arte do ovo.
+    const brilhante = r.id === 'ovo_shiny'
+      ? { especie: NEBULIMPERATRIZ, shiny: true, item: true } : {};
+    return { nome: r.titulo, tier: tier || 1, arte: arte ? pastaArte + arte : '', icone: '✦', ...brilhante };
   });
 }
 
