@@ -233,3 +233,17 @@ test('Chocar todos sem vaga e sem pronto: mensagem clara e nenhum ovo perdido', 
   assert.equal(vazio.ok, false);
   assert.match(vazio.motivo, /Nenhum ovo/);
 });
+
+test('duplo clique em comprar vaga da Incubadora não compra duas vagas', async () => {
+  const { criarTravaAcaoRepetida } = await import('./regiao1-criacao-regras.js');
+  const { readFileSync } = await import('node:fs');
+  const pode = criarTravaAcaoRepetida(800);
+  // 1º clique compra; o 2º do duplo clique (botão recriado na mesma posição) é barrado.
+  assert.equal(pode('vaga-incubadora', 10_000), true);
+  assert.equal(pode('vaga-incubadora', 10_150), false);
+  // Depois da janela, compra intencional da próxima vaga libera.
+  assert.equal(pode('vaga-incubadora', 10_800), true);
+  // Fiação: o handler [data-moeda] passa pela trava antes de comprar/cobrar.
+  const fonte = readFileSync(new URL('./regiao1-ui-idle.js', import.meta.url), 'utf8');
+  assert.match(fonte, /querySelectorAll\('\[data-moeda\]'\)[\s\S]{0,300}?travaVagaIncubadora\('vaga-incubadora'\)[\s\S]{0,200}?comprarVagaIncubadora/);
+});
