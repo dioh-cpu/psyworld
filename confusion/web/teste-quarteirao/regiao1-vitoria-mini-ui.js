@@ -1,6 +1,7 @@
 import { botaoBauMini } from './regiao1-bau-mini-ui.js';
 import { apresentacoesElementos } from './regiao1-icone-elemento.js';
 import { infoClasse } from './regiao1-progressao.js';
+import { attrsBrilhante } from './regiao1-brilhante.js';
 
 export const CSS_VITORIA_MINI = `
 #res-batalha-overlay[data-rb-vitoria-mini] { box-sizing:border-box; }
@@ -138,7 +139,7 @@ export function renderParticipantesMini({ estatisticas, rapida, venceu, esc }) {
     const caido = !rapida && s.derrotadoNoFim === true
       ? '<span class="rb-mini-caido" data-rb-caido title="Terminou a batalha sem HP">Caiu</span>' : '';
     return `<li class="rb-mini-membro" data-rb-participante="${esc(s.id)}">
-      <span class="rb-mini-nome">${s.arte ? `<img src="${esc(s.arte)}" alt="" onerror="this.remove()">` : ''}<span class="rb-mini-identidade">${selo}<b>${esc(s.nome)}</b>${classe ? `<small class="rb-mini-classe">${esc(classe)}</small>` : ''}${caido}</span></span>
+      <span class="rb-mini-nome">${s.arte ? `<img src="${esc(s.arte)}"${brilhante ? attrsBrilhante({ especie: s.nome, shiny: true }) : ''} alt="" onerror="this.remove()">` : ''}<span class="rb-mini-identidade">${selo}<b>${esc(s.nome)}</b>${classe ? `<small class="rb-mini-classe">${esc(classe)}</small>` : ''}${caido}</span></span>
       ${tipos.length || brilhante ? `<span class="rb-mini-elemento"${tipos[0] ? ` style="--rb-mini-elemento:${esc(tipos[0].cor)}"` : ''}><span>${rotuloTipos}</span>${brilhante ? '<span class="rb-mini-brilhante" role="img" aria-label="Brilhante" title="Brilhante">★</span>' : ''}</span>` : ''}
       ${metrica(s, 'danoHp', 'Dano (HP)')}${metrica(s, 'hpRecuperado', 'Cura efetiva', 'cura')}${metrica(s, 'escudoAbsorvido', 'Escudo')}
     </li>`;
