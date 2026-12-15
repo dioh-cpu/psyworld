@@ -1,6 +1,7 @@
 // Visita cenográfica da Mini Fazenda. Não grava save, não cria postos e não altera produção.
 import { criarLoopAnimacao } from './regiao1-poses.js';
 import { pref } from './regiao1-sfx.js';
+import { ehBrilhante, marcarBrilhante } from './regiao1-brilhante.js';
 
 const POS_ONIRICOS = [[24,76],[40,88],[14,88],[41,66]];
 const POS_POSTOS = { cur:[66,42], api:[70,60], gal:[84,83] };
@@ -87,6 +88,9 @@ export function abrirVisitaFazenda({ membros, postos }, origem) {
     const img = tag('img','cw-fv-frame');
     let imagemFalhou = false;
     img.alt = ''; img.src = m.arte;
+    // Shiny sem arte própria recebe o filtro brilhante (a cor não some na visita);
+    // inicial F1 shiny já mostra a arte shiny colorida, sem filtro por cima.
+    if (ehBrilhante(m) && !m.artePropriaShiny) marcarBrilhante(img, m.especie);
     img.addEventListener('error',()=>{
       if (m.idleImagem && img.getAttribute('src') === m.idleImagem) {
         imagemFalhou = true; img.setAttribute('src',m.arte);
