@@ -152,9 +152,18 @@ test('Ficha do resultado: inicial shiny F1 com arte própria não recebe filtro 
   assert.match(imgFicha, /brasinha-shiny\.webp/);
   assert.doesNotMatch(imgFicha, /data-brilhante/);
   assert.match(ficha, /data-cw-moldura-shiny/);
-  // Na grade a arte é a normal do elenco: o filtro continua necessário.
+  // Na grade vale o mesmo: arte shiny própria, sem filtro por cima.
   const grade = renderResultadoPermanente({ ...base, ativo: null });
   const imgGrade = grade.match(/<img class="inv-lote-arte"[^>]*>/)?.[0] || '';
-  assert.match(imgGrade, /arte-normal\.webp/);
-  assert.match(imgGrade, /data-brilhante/);
+  assert.match(imgGrade, /brasinha-shiny\.webp/);
+  assert.doesNotMatch(imgGrade, /data-brilhante/);
+  assert.match(grade, /data-cw-moldura-shiny/);
+});
+
+test('Revelação do Permanente: carta do inicial usa a arte do visual e marca arte própria shiny', () => {
+  const expansao = readFileSync(new URL('./regiao1-expansao.js', import.meta.url), 'utf8');
+  assert.match(expansao, /arte: arteVisualInicial\(c\) \|\| forma\?\.arte/);
+  assert.match(expansao, /artePropriaShiny: shinyInicialComArtePropria\(c\)/);
+  const revelacao = readFileSync(new URL('./regiao1-revelacao.js', import.meta.url), 'utf8');
+  assert.match(revelacao, /ehBrilhanteRevelado\(carta\) && !carta\.artePropriaShiny \? attrsBrilhante/);
 });
