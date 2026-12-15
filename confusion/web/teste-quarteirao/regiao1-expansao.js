@@ -2107,6 +2107,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     return {
       membros: (elenco.length ? elenco : eq).slice(0,4).map(m=>({
         especie:m.especie, forma:formaEfetiva(m.especie,m.formaFase), arte:arteRepouso(m),
+        brilhante:m.brilhante === true || m.shiny === true, artePropriaShiny:shinyInicialComArtePropria(m),
         idleImagem:arteVisualInicial(m) ? IMG(arteVisualInicial(m)) : sementilF1(m) ? perfilSementilF1(true) : null,
       })),
       postos: FAB.locais.map(l=>{
