@@ -300,7 +300,11 @@ export function concluirRevancheChefe(
     for (const d of def.dropsExclusivos || []) {
       if (rng() < d.chance) {
         const qtd = d.qtd || 1;
-        save.idle.mochila.itensExclusivosChefe[d.id] = (save.idle.mochila.itensExclusivosChefe[d.id] || 0) + qtd;
+        // N449 — saldo guardado como string concatenava ('5' + 1 = '51');
+        // normalizar como saldoFragmentosChefe antes de somar o drop.
+        const saldoAtual = Number(save.idle.mochila.itensExclusivosChefe[d.id]);
+        save.idle.mochila.itensExclusivosChefe[d.id] =
+          (Number.isFinite(saldoAtual) && saldoAtual > 0 ? Math.floor(saldoAtual) : 0) + qtd;
         drops.push({ id: d.id, nome: d.nome, qtd });
       }
     }
