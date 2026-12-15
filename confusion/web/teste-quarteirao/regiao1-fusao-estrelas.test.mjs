@@ -248,7 +248,16 @@ test('telas da Torre de Estrelas e da Fusão renderizam sem DOM', () => {
   assert.match(hf, /data-fus-fundir="1" disabled/);
   assert.equal((hf.match(/class="fus-slot" data-vazio/g) || []).length, 4);
   assert.match(hf, /mentauro\/01\.png/);
-  assert.match(renderFusao(novoSave(), {}), /data-fus-vazio/);
+    assert.match(renderFusao(novoSave(), {}), /data-fus-vazio/);
+});
+
+test('Fusão: retrato shiny sem arte própria recebe o filtro brilhante; inicial shiny usa a arte shiny', () => {
+  const s = novoSave();
+  s.idle.equipe.push(copia('Nebulimperatriz', 6, 9, { shiny: true }), copia('Brasinha', 1, 10, { shiny: true }));
+  const hf = renderFusao(s, {});
+  assert.match(hf, /nebulimperatriz-f5-banner-transparente\.webp" data-brilhante/);
+  assert.match(hf, /brasinha-shiny\.webp/);
+  assert.doesNotMatch(hf, /brasinha-shiny\.webp" data-brilhante/);
 });
 
 test('Torres → Fusão: bloqueia elemento incompatível e consome só os quatro UIDs confirmados', () => {
