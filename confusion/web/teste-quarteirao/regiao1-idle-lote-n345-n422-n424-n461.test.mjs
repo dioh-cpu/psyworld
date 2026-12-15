@@ -177,3 +177,34 @@ test('N461: registrarVotoPortal com saldo corrompido soma a partir de 0', () => 
   assert.equal(idle.votos.voteCash, 1, 'voto soma 1 a partir do saldo normalizado 0');
   assert.equal(typeof idle.votos.voteCash, 'number');
 });
+
+test('N432: resgatarLojaVoto credita antes de debitar — falha no crédito não consome Vote Cash', () => {
+  // Carteira congelada: o crédito lança e o débito não pode acontecer.
+  const s = criarEstadoInicial();
+  const idle = garantirEstadoIdle(s, T0);
+  idle.votos.voteCash = 5;
+  s.recompensas = Object.freeze({ gold: 0, diamantes: 10, xp: 0 });
+  const r1 = resgatarLojaVoto(s, 'diamantes');
+  assert.equal(r1.ok, false, 'crédito impossível recusa a compra');
+  assert.equal(idle.votos.voteCash, 5, 'Vote Cash intacto para o retry');
+  assert.equal(s.recompensas.diamantes, 10, 'nenhum diamante creditado');
+
+  // Mochila não-extensível: o ovo não entra e o débito não acontece.
+  const s2 = criarEstadoInicial();
+  const idle2 = garantirEstadoIdle(s2, T0);
+  idle2.votos.voteCash = 5;
+  idle2.mochila.ovos = Object.freeze([]);
+  const r2 = resgatarLojaVoto(s2, 'ovo_evento');
+  assert.equal(r2.ok, false, 'ovo impossível recusa a compra');
+  assert.equal(idle2.votos.voteCash, 5, 'Vote Cash intacto para o retry');
+
+  // Diamantes em string somam como número, sem concatenar ('5' + 40 ≠ '540').
+  const s3 = criarEstadoInicial();
+  const idle3 = garantirEstadoIdle(s3, T0);
+  idle3.votos.voteCash = 5;
+  s3.recompensas.diamantes = '5';
+  const r3 = resgatarLojaVoto(s3, 'diamantes');
+  assert.equal(r3.ok, true);
+  assert.equal(s3.recompensas.diamantes, 45, 'diamantes normalizados antes de creditar');
+  assert.equal(idle3.votos.voteCash, 3, 'débito único após o crédito');
+});
