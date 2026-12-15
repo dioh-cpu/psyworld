@@ -380,3 +380,18 @@ test('a recarga da UI de voto usa o intervalo de cada portal, sem votar', async 
   assert.deepEqual(PRECOS_LOJA_VOTO,{diamantes:2,ovo_evento:3});
   assert.deepEqual(votos,antes);
 });
+
+test('duplo clique na Loja de Voto não compra duas vezes', async () => {
+  const { criarTravaAcaoRepetida } = await import('./regiao1-criacao-regras.js');
+  const { readFileSync } = await import('node:fs');
+  const pode = criarTravaAcaoRepetida(800);
+  // 1º clique compra; o 2º do duplo clique (mesmo item) é barrado.
+  assert.equal(pode('ovo_evento', 10_000), true);
+  assert.equal(pode('ovo_evento', 10_150), false);
+  // Outro item não é afetado; depois da janela, libera.
+  assert.equal(pode('diamantes', 10_150), true);
+  assert.equal(pode('ovo_evento', 10_800), true);
+  // Fiação: o handler [data-voto-loja] passa pela trava antes de resgatar.
+  const fonte = readFileSync(new URL('./regiao1-ui-idle.js', import.meta.url), 'utf8');
+  assert.match(fonte, /querySelectorAll\('\[data-voto-loja\]'\)[\s\S]{0,300}?travaLojaVoto\(b\.dataset\.votoLoja\)[\s\S]{0,200}?resgatarLojaVoto/);
+});
