@@ -29,3 +29,13 @@ test('abrir outro posto usa a atualização mais recente da visita, mesmo sem de
   assert.equal(textoAtualDoPosto(dialog, apiario), 'Apiário · Nv.1 · 0 mel para coletar');
   assert.equal(textoAtualDoPosto(dialog, curral), 'Curral · Nv.2 · 7 leite para coletar');
 });
+
+test('Onírico brilhante sem arte própria recebe o filtro na visita à Fazenda', () => {
+  const exp = ler('./regiao1-expansao.js');
+  const dados = exp.slice(exp.indexOf('function dadosVisitaFazenda'), exp.indexOf('const resumosFazenda'));
+  assert.match(dados, /brilhante:m\.brilhante === true \|\| m\.shiny === true/);
+  assert.match(dados, /artePropriaShiny:shinyInicialComArtePropria\(m\)/);
+  const vis = ler('./regiao1-fazenda-visita.js');
+  assert.match(vis, /import \{ ehBrilhante, marcarBrilhante \} from '\.\/regiao1-brilhante\.js'/);
+  assert.match(vis, /if \(ehBrilhante\(m\) && !m\.artePropriaShiny\) marcarBrilhante\(img, m\.especie\)/);
+});
