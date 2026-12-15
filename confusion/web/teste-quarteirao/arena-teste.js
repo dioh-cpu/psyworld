@@ -3,6 +3,7 @@ import { temIdleArenaF1 } from './regiao1-idles-cap1-r2.js';
 import { entradasCodex, entradasCodexComEvolucoes } from './regiao1-codex-ui.js';
 import { resolverAnimacaoArena } from './regiao1-poses.js';
 import { formaEfetiva } from './regiao1-progressao.js';
+import { marcarBrilhante } from './regiao1-brilhante.js';
 import { NOME_ELEMENTO } from '../core.js';
 
 const previa = (nome, slug, forma = 3) => ({
@@ -53,6 +54,10 @@ const marcar = () => {
     e.arte ? elemento(e) : `${elemento(e)} · Sem sprite oficial; teste apenas o combate.`) : '';
   sprite.hidden = !e?.arte;
   if (e?.arte) sprite.src = `../../../${e.arte}`; else sprite.removeAttribute('src');
+  // A prévia acompanha a opção: Brilhante marcado mostra a cor shiny no
+  // sprite (a arte do catálogo é a normal), não só dentro da batalha.
+  marcarBrilhante(sprite, e?.nomeCanonico || e?.nome,
+    Boolean(e && permiteBrilhante(e) && brilho.checked));
 };
 const filtrar = () => {
   const termo = norm(busca.value);
@@ -68,6 +73,7 @@ const filtrar = () => {
 sprite.addEventListener('error', () => { sprite.hidden = true; });
 busca.addEventListener('input', filtrar);
 select.addEventListener('change', marcar);
+brilho.addEventListener('change', marcar);
 let marcha = false, troca = false;
 iniciar.addEventListener('click', () => {
   const e = atual();
