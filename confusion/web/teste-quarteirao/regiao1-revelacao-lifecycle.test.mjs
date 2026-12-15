@@ -35,7 +35,7 @@ test('revelação de ovo é modal somente quando o chamador pede', () => {
   assert.match(ovo, /^[^\n]*modal = false/);
   assert.match(ovo, /criarPalco\(\{[^\n]*modal \}\)/);
   assert.match(invocacao, /createElement\(modal \? 'dialog' : 'div'\)/);
-  assert.match(ovo, /if \(!modal\) return;\s*P\.el\.showModal\(\)/);
+  assert.match(ovo, /if \(!modal\) return;\s*try \{ P\.el\.showModal\(\); \} catch \{ fechar\(\); return; \}/);
   assert.match(ovo, /if \(cartaMostrada \|\| !recompensa\) fechar\(\); else pular\(\)/);
 });
 
