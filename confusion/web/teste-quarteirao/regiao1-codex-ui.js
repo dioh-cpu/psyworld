@@ -11,7 +11,8 @@ import { CHEFES_REVANCHE_CATALOGO } from './regiao1-revanche-regras.js';
 import { apresentacaoElemento, chavesElementos, condizComElemento, marcaElementos, marcaElemento } from './regiao1-icone-elemento.js';
 import { atributosBaseCodex, confirmarTierCodex } from './regiao1-codex-base.js';
 import { LINHAGENS_HW, formaDoTier } from './regiao1-halloween-dados.js';
-import { arteVisualInicial } from './regiao1-iniciais-visuais.js';
+import { arteVisualInicial, shinyInicialComArtePropria } from './regiao1-iniciais-visuais.js';
+import { attrsBrilhante } from './regiao1-brilhante.js';
 
 const raiz = '../../../';
 const locale = new Intl.Collator('pt-BR', { sensitivity: 'base', numeric: true });
@@ -114,6 +115,10 @@ export function entradasCodex(idle, agora = Date.now()) {
     const formaOrigem = formasPossuidas.length === 1 ? formasPossuidas[0] : null;
     const tiersConhecidos = tiers.filter(t => t != null).sort((a, b) => a - b);
     return { ...e, id: ids.get(e.nome), estado, abates, capturas, tierRetrato, tierOrigem, formaOrigem, tiersConhecidos, possesPorForma: formasLegadasComNome(e.nome).map(f => possesDaForma.get(`${e.nome}:${f.indice}`) || []), variantesNaColecao: [...(variantesDaColecao.get(e.nome) || [])], arte: arteIndividual || arteLocal(e.arte),
+      // A arte do card é a do exemplar exibido: shiny sem arte própria
+      // (ex.: Nebulimperatriz) recebe o filtro brilhante, como nas demais
+      // superfícies; inicial F1 shiny já mostra a arte shiny colorida.
+      arteBrilhante: Boolean(membro && ehShiny(membro) && !shinyInicialComArtePropria(membro)),
       retrato: !arteIndividual && e.retrato, formas, formaPreferida };
   }).sort((a, b) => a.id - b.id);
 }
@@ -134,6 +139,7 @@ export function entradasCodexComEvolucoes(entradas) {
         formas: [], formaPreferida: f.indice, tierRetrato: tierOrigem, tierOrigem,
         tiersConhecidos: tiers.filter(t=>t!=null).sort((a,b)=>a-b),
         variantesNaColecao: [...new Set(posses.map(m=>m.shiny?'brilhante':'normal'))],
+        arteBrilhante: posses.length > 0 && posses.every(m => m.shiny),
       };
     });
   });
@@ -283,7 +289,7 @@ function painelFormasCodex(e, indice, aberto) {
     <summary>Formas · ${e.formas.length}</summary>
     <label>Forma exibida<select data-cx-forma-select>${e.formas.map((f) =>
       `<option value="${f.indice}" ${atual.indice === f.indice ? 'selected' : ''}>${esc(f.rotulo)}</option>`).join('')}</select></label>
-    <figure><div class="cx-forma-retrato"><img data-cx-forma-arte src="${raiz + esc(atual.arte)}" alt="${esc(atual.nome || e.nome)} · ${esc(atual.etapa)}"
+    <figure><div class="cx-forma-retrato"><img data-cx-forma-arte src="${raiz + esc(atual.arte)}"${(e.possesPorForma?.[atual.indice]?.length && e.possesPorForma[atual.indice].every((m) => m.shiny)) ? attrsBrilhante({ especie: e.nome, shiny: true }) : ''} alt="${esc(atual.nome || e.nome)} · ${esc(atual.etapa)}"
       loading="lazy" decoding="async" onerror="this.hidden=true"><p class="cx-forma-sem-arte">Arte indisponível</p></div>
       <figcaption data-cx-forma-legenda>${esc(atual.rotulo)}</figcaption></figure>
   </details>`;
@@ -298,7 +304,7 @@ function cardCodex(e, indiceForma, mostrarFormas, mostrarFicha) {
   const numero = String(e.id).padStart(typeof e.id === 'number' && e.id <= 9 ? 2 : 3, '0');
   return `<article class="cx-card" data-cx-nome="${esc(e.nome)}" data-cx-estado="${e.estado}" style="--cx-cor:${el.cor}${corBorda ? `;--cx-card-tier:${corBorda}` : ''}">
     <div class="cx-arte"><span class="cx-id">#${numero}</span>
-      ${e.arte ? `<img src="${raiz + esc(e.arte)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ''}
+      ${e.arte ? `<img src="${raiz + esc(e.arte)}"${e.arteBrilhante ? attrsBrilhante({ especie: e.nomeCanonico || e.nome, shiny: true }) : ''} alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ''}
       <span class="cx-sem-arte"><b aria-hidden="true">✧</b>Arte indisponível</span></div>
     <div class="cx-card-corpo"><h4>${esc(e.nome)}</h4>${e.nomeCanonico ? `<small>${esc(ETAPAS_FORMAS_HW[e.formaOrigem - 1])} · ${esc(e.nomeCanonico)}</small>` : ''}
       <div class="cx-card-tags"><span class="cx-elemento">${rotuloElementos}</span><span class="cx-status">${rotulos[e.estado]}</span>${e.variantesNaColecao?.includes('brilhante') ? '<span class="cx-status" title="Você tem um exemplar Brilhante na coleção">✦ Brilhante na coleção</span>' : ''}</div>
