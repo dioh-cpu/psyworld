@@ -143,6 +143,18 @@ export function marcarBrilhante(el, especie, ativo = true) {
   return el;
 }
 
+// Marca um contêiner-palco já criado: o <img>/<video> filho direto recebe o
+// filtro pela regra [data-brilhante-palco] — cobre a troca arte parada → idle
+// em vídeo sem precisar marcar cada mídia que entra no palco.
+export function marcarPalcoBrilhante(el, especie, ativo = true) {
+  if (!el) return el;
+  if (!ativo) { delete el.dataset.brilhantePalco; el.style.removeProperty('--cw-brilho'); return el; }
+  garantirFiltroBrilhante(especie, el.ownerDocument);
+  el.dataset.brilhantePalco = paletaBrilhante(especie);
+  el.style.setProperty('--cw-brilho', filtroBrilhante(especie));
+  return el;
+}
+
 // Para HTML montado em texto: atributos prontos para colar num <img>/<video> (garante o filtro no documento).
 export function attrsBrilhante(onirico) {
   if (!ehBrilhante(onirico)) return '';
