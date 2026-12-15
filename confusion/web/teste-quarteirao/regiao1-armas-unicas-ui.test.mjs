@@ -58,3 +58,12 @@ test('Relíquias: retrato shiny sem arte própria recebe o filtro brilhante; ini
   assert.match(html, /brasinha-shiny\.webp/);
   assert.doesNotMatch(html, /brasinha-shiny\.webp" data-brilhante/);
 });
+
+test('Arma Única: duplo clique em Reforçar não consome fragmentos duas vezes', () => {
+  const { s, uid } = conta(0, 10);
+  const ctx = { save: s, st: { uid }, render: () => {}, salvar: () => {}, mostrarToast: () => {} };
+  tratarCliqueReliquias({ relRefArma: 'Sementil' }, ctx);
+  tratarCliqueReliquias({ relRefArma: 'Sementil' }, ctx);
+  assert.equal(s.idle.armasUnicas.possuidas.brotavel.reforco, 1);
+  assert.equal(s.idle.armasUnicas.fragmentos.brotavel, 9);
+});
