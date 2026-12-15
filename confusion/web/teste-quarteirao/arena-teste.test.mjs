@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { temIdleArenaF1 } from './regiao1-idles-cap1-r2.js';
+import { arteVisualInicial, shinyInicialComArtePropria } from './regiao1-iniciais-visuais.js';
 
 const substitutoR1 = { Brasinha: 'Cobrabúfalo', Gotalume: 'Tatuveludo' };
 const formaDoEncontro = (especie) => ({ especie: substitutoR1[especie] ?? especie });
@@ -52,7 +53,7 @@ function prepararArena(busca = '?onirico=Brasinha&testeLocal=1') {
       { nome: 'Saligarra', formas: [{ nome: 'Salinho', indice: 0 }, { nome: 'Saligarra', indice: 1 }] },
       { nome: 'Nebulimperatriz', formaOrigem: 5, elemento: 'fada' },
     ],
-    temIdleArenaF1, formaDoEncontro,
+    temIdleArenaF1, formaDoEncontro, arteVisualInicial, shinyInicialComArtePropria,
     resolverAnimacaoArena: () => null, formaEfetiva: () => 1, NOME_ELEMENTO: { fogo: 'Fogo' },
   });
   documento.querySelector('#iniciar').click();
@@ -77,6 +78,12 @@ function prepararArena(busca = '?onirico=Brasinha&testeLocal=1') {
     fecharFichaNativa: () => { dialogoAberto = false; },
     trocaPorBotao: () => opcoes.onBotao({ trocarOnirico: '1' }, {}),
     marcaPrevia: () => marcasBrilhante.at(-1),
+    spritePrevia: () => documento.querySelector('#sprite').src,
+    trocarVisualInicial(valor) {
+      const campo = documento.querySelector('#visual-inicial');
+      campo.value = valor;
+      campo.change();
+    },
     alternarBrilhante(checked) {
       const campo = documento.querySelector('#brilhante');
       campo.checked = checked;
@@ -145,4 +152,17 @@ test('Arena: prévia do sprite acompanha o Brilhante marcado (cor shiny antes da
   // Espécie sem opção Brilhante nunca marca a prévia, mesmo com shiny=1.
   const outra = prepararArena('?onirico=Salinho&shiny=1');
   assert.equal(outra.marcaPrevia().ativo, false);
+});
+
+test('Arena: prévia do inicial acompanha o visual escolhido e o shiny com arte própria', () => {
+  const arena = prepararArena('?onirico=Brasinha');
+  assert.match(arena.spritePrevia(), /brasinha-normal\.webp$/);
+  arena.trocarVisualInicial('gratis');
+  assert.match(arena.spritePrevia(), /brasinha-gratis\.webp$/);
+  // Shiny de inicial tem arte própria: a prévia mostra essa arte, sem filtro por cima.
+  arena.alternarBrilhante(true);
+  assert.match(arena.spritePrevia(), /brasinha-shiny\.webp$/);
+  assert.equal(arena.marcaPrevia().ativo, false);
+  arena.alternarBrilhante(false);
+  assert.match(arena.spritePrevia(), /brasinha-gratis\.webp$/);
 });
