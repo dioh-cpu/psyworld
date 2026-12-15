@@ -57,3 +57,17 @@ test('o pós-evolução põe a forma atual em vista antes do foco', () => {
   assert.equal(atual.tabIndex, -1);
   assert.deepEqual(chamadas, [['scroll','nearest'], ['foco',true]]);
 });
+
+test('shiny sem arte própria recebe o filtro brilhante na trilha; inicial F1 shiny não duplica', () => {
+  const nebula = renderTrilhaEvolucao({ u:{ especie:'Nebulimperatriz', shiny:true },
+    arv:{ indiceAtual:0, formas:[{ especie:'Nebulimperatriz', arte:'nebula.png', atual:true }] },
+    esc:String, img:String, requisitosNormal:'' });
+  assert.match(nebula, /<img src="nebula\.png" alt="" data-brilhante="galaxia"/);
+  const brasinha = renderTrilhaEvolucao({ u:{ especie:'Brasinha', shiny:true, formaFase:1 },
+    arv:{ indiceAtual:0, formas:[{ especie:'Brasinha', arte:'b.png', atual:true }, { especie:'Brasar', arte:'b2.png' }] },
+    esc:String, img:String, requisitosNormal:'', arteAtual:'brasinha-shiny.webp' });
+  assert.match(brasinha, /<img src="brasinha-shiny\.webp" alt="" onerror/);
+  assert.match(brasinha, /<img src="b2\.png" alt="" data-brilhante=/);
+  const normal = render({ especie:'Nebulimperatriz' });
+  assert.doesNotMatch(normal, /data-brilhante/);
+});
