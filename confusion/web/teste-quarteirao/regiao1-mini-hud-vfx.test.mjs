@@ -34,3 +34,10 @@ test('efeitos Mini grandes têm limite responsivo, pequeno continua no tamanho o
     assert.equal(limitarLarguraVfxMini(60,prop,box,w,h,false),60);
   }
 });
+
+test('Nebulimperatriz na Mini deitada é maior que uma F3 comum (teto da fileira não achata)', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const tela = await readFile(new URL('./regiao1-batalha-tela.js', import.meta.url), 'utf8');
+  // Sem a escala visual, --mini-teto limita a altura dela à de uma F3.
+  assert.match(tela, /#tela-batalha\[data-previa-hud-mini-302\]:not\(\[data-arena-de-teste\]\) \.tb-campo > \.un\[data-especie="Nebulimperatriz"\] \.un-fig \{ scale: 1\.45; transform-origin: 50% 100%; \}/);
+});
