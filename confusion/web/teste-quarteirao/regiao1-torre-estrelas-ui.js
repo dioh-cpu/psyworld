@@ -26,6 +26,7 @@ import { abrirExpansaoBolsaReliquias } from './regiao1-capacidade-reliquias-ui.j
 import { abrirFusaoReliquias } from './regiao1-fusao-reliquias-ui.js';
 import { attrsBrilhante } from './regiao1-brilhante.js';
 import { arteVisualInicial, shinyInicialComArtePropria } from './regiao1-iniciais-visuais.js';
+import { criarTravaAcaoRepetida } from './regiao1-criacao-regras.js';
 
 export function podeLutarTorreEstrelas(save, tier, andar) {
   return verificarVagasReliquias(save).ok && andarTorreEstrelasDesbloqueado(save, tier, andar)
@@ -358,6 +359,8 @@ export function tratarCliqueFusao(d, { save, salvar, mostrarToast, render, st })
   return false;
 }
 
+const travaEstrelaTorre = criarTravaAcaoRepetida();
+
 export function tratarCliqueTorreEstrelas(d, { save, salvar, mostrarToast, render, tela, batalhaBloqueando, aliadosDoSave, st, onVoltarResultado }) {
   if (d.tesLiberarVagas !== undefined) {
     abrirExpansaoBolsaReliquias({ save, salvar, render, mostrarToast, minimoLivre: 5,
@@ -376,6 +379,10 @@ export function tratarCliqueTorreEstrelas(d, { save, salvar, mostrarToast, rende
   }
   if (d.tesAndar) { st.tesAndar = Number(d.tesAndar); render(); return true; }
   if (d.tesEstrela) {
+    // Duplo clique (resíduo do N367): o botão recriado na mesma posição já
+    // oferece a estrela seguinte; sem trava, um gesto subia 2★ gastando
+    // Fragmentos Míticos e ouro duas vezes. Trava curta por Onírico.
+    if (!travaEstrelaTorre(`tesEstrela:${d.tesEstrela}`)) return true;
     const idx = (save.idle?.equipe || []).findIndex((m) => m.uid === d.tesEstrela);
     const r = evoluirEstrela(save, idx);
     if (r.ok) { salvar(); mostrarToast(`★ ${save.idle.equipe[idx].especie} subiu para ${r.para}★!`); } else mostrarToast(r.motivo);

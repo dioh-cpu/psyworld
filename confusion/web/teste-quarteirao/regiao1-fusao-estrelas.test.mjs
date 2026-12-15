@@ -377,3 +377,19 @@ test('N496 fusão remapeia equipeCombate (índices) para as mesmas unidades', ()
   assert.equal(r.ok, true, r.motivo);
   assert.deepEqual(s.idle.equipeCombate.map((i) => s.idle.equipe[i]?.uid), ['u0', 'u5']);
 });
+
+test('Torre de Estrelas: duplo clique em subir estrela não gasta duas vezes (resíduo N367)', () => {
+  const save = novoSave();
+  save.recompensas.gold = 1000000;
+  save.idle.equipe = [{ uid: 'tes-duplo-clique', especie: 'Brasinha', nivel: 1, tier: 1, estrelas: 1 }];
+  save.idle.fragmentosMiticos = { 1: 100 };
+  const ctx = { save, st: {}, salvar() {}, mostrarToast() {}, render() {} };
+  assert.equal(tratarCliqueTorres({ tesEstrela: 'tes-duplo-clique' }, ctx), true);
+  assert.equal(save.idle.equipe[0].estrelas, 2);
+  const frags = save.idle.fragmentosMiticos[1], gold = save.recompensas.gold;
+  // 2º clique imediato cai no botão recriado (já oferecendo 3★): não executa.
+  assert.equal(tratarCliqueTorres({ tesEstrela: 'tes-duplo-clique' }, ctx), true);
+  assert.equal(save.idle.equipe[0].estrelas, 2);
+  assert.equal(save.idle.fragmentosMiticos[1], frags);
+  assert.equal(save.recompensas.gold, gold);
+});
