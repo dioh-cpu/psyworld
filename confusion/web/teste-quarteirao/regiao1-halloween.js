@@ -53,6 +53,18 @@ const COR = { 1: '#9ca3af', 2: '#60a5fa', 3: '#c084fc', 4: '#fbbf24', 5: '#f43f5
 export function renderResultadoInvocacaoHW(ultimos) {
   return `<div class="bl"><h4>Resultado (${ultimos.length})</h4><div class="res">${ultimos.map((r) => { const lin = LINHAGENS_HW.find((l) => l.especie === r.especie); const nome = formaExibidaDoIndividuo(r)?.nome || r.especie; const sp = lin ? lin.arte[formaDoTier(r.tier)] : ''; const cls = infoClasse(lin?.classe || r.especie); return `<div class="res-card" style="color:${COR[r.tier]}"><div class="res-mold ${r.tier >= 5 ? 'm5' : ''}"${ehBrilhanteRevelado(r) ? ' data-cw-moldura-shiny' : ''} style="--cor-m:${COR[r.tier]}">${sp ? `<img class="sp" src="../../../${sp}" alt="${esc(r.especie)}"${ehBrilhanteRevelado(r) ? attrsBrilhante({ especie: r.especie, shiny: true }) : ''}>` : ''}<img class="ov" src="../../../assets/confusion/interface/banner/moldura-${r.tier}.png" alt="" onerror="this.style.display='none'"></div><b>#${r.pos} ${esc(nome)}${ehBrilhanteRevelado(r) ? ' · Shiny' : ''}</b><br>T${r.tier} · ${r.estrelas || 1}★ · ${esc(cls.nome)}${r.garantia ? `<br>gar.${r.garantia}` : ''}</div>`; }).join('')}</div></div>`;
 }
+
+// Card da Coleção: shiny usa a arte normal da linhagem, então recebe o
+// filtro brilhante (como no resultado); sem ele a cor some no card.
+export function renderColecionadoHalloween(m) {
+  const lin = LINHAGENS_HW.find((l) => l.especie === m.especie);
+  const t = tierDe(m), est = estrelasDe(m), cls = infoClasse(lin?.classe || m.especie);
+  const b0 = BONUS_TIER(t), bEst = bonusEstrelas(est);
+  return `<div class="bl hw-colecionado"><img class="ph" src="../../../${arteDoIndividuo(m)}" alt=""${ehBrilhanteRevelado(m) ? attrsBrilhante({ especie: m.especie, shiny: true }) : ''}><div><h4 style="color:${COR[t]}">${esc(m.especie)} · T${t} · forma ${FORMA[formaDoTier(t)]} · nv.${m.nivel || 1}</h4>
+        <p>${cls.icone} Classe: <b>${esc(cls.nome)}</b> · Elemento: <b>${marcaElementos(lin?.elemento || 'neutro')}</b> · Estrelas: ${htmlEstrelas(est)}</p>
+        <p class="mut">Bônus Tier T${t}: ${fmtBonus(b0)} · Bônus ${est}★: ${fmtBonus(bEst)}</p><p class="mut">Outras formas: desbloqueio indisponível.</p></div></div>`;
+}
+
 const fmtBonus = (b) => `vida +${Math.round((b.hp || 0) * 100)}%, ataque +${Math.round((b.atk || 0) * 100)}%, defesa +${Math.round((b.def || 0) * 100)}%`;
 const htmlEstrelas = (n) => {
   const f = faixaEstrela(n);
@@ -309,16 +321,7 @@ if (ultimos.length) s += renderResultadoInvocacaoHW(ultimos);
     let s = `<section class="hw-galeria-pintada" aria-label="Coleção de Halloween"><header class="hw-vitrine-topo"><div><small>Halloween · Coleção</small><h4>Oníricos da edição</h4></div><p>${I(ARTES_HW.doce)} Doces de Halloween: ${h.doces}</p></header><div class="bl"><p class="mut">O tier de origem é fixo. O nível sobe com XP e as estrelas sobem pela Ficha. Use Doces de Halloween na Loja da Torre.</p></div>`;
     if (!lista.length) return s + '<div class="bl"><p>Nenhum Onírico de Halloween ainda. Invoque no Banner.</p></div></section>';
     s += '<div class="hw-colecao-grade">';
-    for (const m of lista) {
-      const lin = LINHAGENS_HW.find((l) => l.especie === m.especie);
-      const t = tierDe(m), est = estrelasDe(m), cls = infoClasse(lin?.classe || m.especie);
-      const b0 = BONUS_TIER(t), bEst = bonusEstrelas(est);
-      s += `<div class="bl hw-colecionado"><img class="ph" src="../../../${arteDoIndividuo(m)}" alt=""><div><h4 style="color:${COR[t]}">${esc(m.especie)} · T${t} · forma ${FORMA[formaDoTier(t)]} · nv.${m.nivel || 1}</h4>
-        <p>${cls.icone} Classe: <b>${esc(cls.nome)}</b> · Elemento: <b>${marcaElementos(lin?.elemento || 'neutro')}</b> · Estrelas: ${htmlEstrelas(est)}</p>
-        <p class="mut">Bônus Tier T${t}: ${fmtBonus(b0)} · Bônus ${est}★: ${fmtBonus(bEst)}</p>`;
-      s += '<p class="mut">Outras formas: desbloqueio indisponível.</p>';
-      s += '</div></div>';
-    }
+    for (const m of lista) s += renderColecionadoHalloween(m);
     return s + '</div></section>';
   }
   function equipeTorre() { return membrosFormacao(save().idle).map(({ m, vaga }) => ({ uid: m.uid, especie: m.especie, nivel: m.nivel || 1, bonus: H.bonusDoMembro(m), vaga, arte: arteDoIndividuo(m), brilhante: m.brilhante === true || m.shiny === true })); }
