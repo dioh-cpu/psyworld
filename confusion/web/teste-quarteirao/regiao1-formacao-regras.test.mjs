@@ -36,6 +36,15 @@ test('N129: Autoformar conta o elemento secundário na cota, sem reusar a mesma 
   assert.equal(r2.ok, true);
   assert.deepEqual(idle2.formacao.slice(0, 2).sort(), ['a1', 'dual']);
 });
+test('Autoformar: ordem das vagas segue as cotas pedidas, não a cota mais escassa', () => {
+  const m = (uid, elemento, nivel, flags = {}) => ({ uid, elemento, nivel, tier: 2, ...flags });
+  const idle = { equipe: [m('fogo-normal', 'fogo', 99), m('fogo-brilhante', 'fogo', 12, { brilhante: true }),
+    m('agua-normal', 'agua', 8), m('terra-shiny', 'terra', 16, { shiny: true }), m('planta-normal', 'planta', 60)] };
+  // Água é a cota mais escassa (1 disponível) e é atendida primeiro por dentro,
+  // mas a vaga 1 continua sendo a da primeira cota pedida (fogo, Brilhante).
+  assert.ok(autoFormarEquipe(idle, [{ elemento: 'fogo', quantidade: 1 }, { elemento: 'agua', quantidade: 1 }]).ok);
+  assert.deepEqual(idle.formacao, ['fogo-brilhante', 'agua-normal', 'terra-shiny', 'fogo-normal']);
+});
 test('Autoformar com mínimo impossível ou acima do limite não altera a formação', () => {
   const idle = estado();
   const f = [...idle.formacao];

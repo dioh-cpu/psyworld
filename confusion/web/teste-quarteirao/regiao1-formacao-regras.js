@@ -81,6 +81,8 @@ export function autoFormarEquipe(idle, requisitos = [], lerAtributos) {
   // Cotas mais escassas primeiro: senão a cota comum consome o único dual que
   // atendia a cota rara (ex.: água pega o água+dragão e dragão fica sem ninguém).
   const pendentes = [...quotas].map(([elemento, quantidade]) => ({ elemento, quantidade }));
+  const ordemQuotas = pendentes.map((p) => p.elemento);
+  const escolhidosPorQuota = new Map();
   while (pendentes.length) {
     let melhor = null;
     for (const p of pendentes) {
@@ -88,14 +90,22 @@ export function autoFormarEquipe(idle, requisitos = [], lerAtributos) {
       if (!melhor || p.disponiveis.length < melhor.disponiveis.length) melhor = p;
     }
     if (melhor.disponiveis.length < melhor.quantidade) return { ok: false, falta: { elemento: melhor.elemento, quantidade: melhor.quantidade, disponiveis: melhor.disponiveis.length } };
-    for (const { uid } of melhor.disponiveis.slice(0, melhor.quantidade)) escolhidos.add(uid);
+    const picks = melhor.disponiveis.slice(0, melhor.quantidade).map((c) => c.uid);
+    escolhidosPorQuota.set(melhor.elemento, picks);
+    for (const uid of picks) escolhidos.add(uid);
     pendentes.splice(pendentes.indexOf(melhor), 1);
   }
   for (const { uid } of candidatos) {
     if (escolhidos.size >= VAGAS) break;
     escolhidos.add(uid);
   }
-  const arr = [...escolhidos];
+  // A ordem das vagas é a das cotas pedidas e depois a prioridade dos
+  // candidatos no preenchimento — não a ordem interna de atendimento das
+  // cotas (mais escassa primeiro, só para não consumir o dual da cota rara).
+  const arr = [
+    ...ordemQuotas.flatMap((elemento) => escolhidosPorQuota.get(elemento) || []),
+    ...candidatos.filter((c) => escolhidos.has(c.uid) && ![...escolhidosPorQuota.values()].flat().includes(c.uid)).map((c) => c.uid),
+  ];
   idle.formacao = Array.from({ length: VAGAS }, (_, i) => arr[i] ?? null);
   return { ok: true, ocupadas: arr.length };
 }
