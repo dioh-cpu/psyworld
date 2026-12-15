@@ -59,7 +59,7 @@ import { avancarTutorialInterativo, etapaTutorialInterativo, renderTutorialInter
 import { aplicarFundoTelaSobDemanda } from './regiao1-perf-mobile.js?v=auditoria-20261206';
 import { aplicarCamadasTela } from './regiao1-skins-v2.js';
 import { arteSementilF1 } from './regiao1-sementil-arte.js';
-import { arteVisualInicial, definirVisualInicial, ehInicialF1, shinyInicialComArtePropria, visualInicialDe } from './regiao1-iniciais-visuais.js';
+import { arteVisualInicial, definirVisualInicial, ehInicialF1, ehLinhagemInicial, inicialDaLinhagem, shinyInicialComArtePropria, visualInicialDe } from './regiao1-iniciais-visuais.js';
 import { enquadrarMediaRefugio } from './regiao1-refugio-enquadramento.js';
 import { PARTES_RELIQUIA, armaUnicaDaLinhagem, armasUnicasDe, perfilCombateEquipamento } from './regiao1-reliquias-regras.js';
 
@@ -1341,7 +1341,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
         <button class="btn-sec" data-ficha-fechar="1">← ${fichaDiretaMini ? 'Voltar à Campanha Mini' : 'Voltar à Equipe'}</button>
       </div>
       ${renderSecundariosEquipados(atual, m.uid, "ficha")}
-      ${ehInicialF1(m) ? `<div class="ln" role="group" aria-label="Visual do ${esc(m.especie)}"><small>Visual:</small>${[['normal', 'Normal'], ['gratis', 'Grátis']].map(([v, rotulo]) => `<button type="button" class="btn-sec" data-visual-inicial="${esc(m.uid)}:${v}" aria-pressed="${visualInicialDe(m) === v}">${rotulo}</button>`).join('')}${m.shiny || m.brilhante ? '<small>✦ Shiny</small>' : ''}</div>` : ''}
+      ${ehLinhagemInicial(m) ? `<div class="ln" role="group" aria-label="Visual do ${esc(m.especie)}"><small>Visual:</small>${[['normal', 'Normal'], ['gratis', 'Grátis']].map(([v, rotulo]) => `<button type="button" class="btn-sec" data-visual-inicial="${esc(m.uid)}:${v}" aria-pressed="${visualInicialDe(m) === v}">${rotulo}</button>`).join('')}${m.shiny || m.brilhante ? '<small>✦ Shiny</small>' : ''}${ehInicialF1(m) ? '' : `<small>visual do ${esc(inicialDaLinhagem(m.especie))} · arte desta forma em produção</small>`}</div>` : ''}
       ${arvoreHtml}
     </div>`;
   }
