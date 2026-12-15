@@ -499,6 +499,20 @@ export function resgatarPremioParalela(save, missaoId) {
     return { ok:false, motivo:'Conclua todas as etapas antes de resgatar o prêmio.' };
   }
 
+  // N33 — fora a Maré nas Redes (que guarda a relíquia pendente), a relíquia
+  // é concedida ANTES de marcar/pagar: com a bolsa cheia a coleta falha sem
+  // consumir a missão nem os diamantes, e o retry entrega tudo após liberar
+  // espaço (mesmo padrão do coletarMarco, N32/N346). Antes, a missão era
+  // marcada concluída e a relíquia rara se perdia para sempre.
+  let relRes = { reliquia: null };
+  if (def.recompensa.reliquiaRaridade && missaoId !== MARE_NAS_REDES_ID) {
+    relRes = concederReliquiaParalela(save, def);
+    if (!relRes.ok) {
+      return { ok: false, lotada: relRes.lotada === true,
+        motivo: relRes.motivo || 'Bolsa de relíquias cheia. Libere espaço e resgate de novo.' };
+    }
+  }
+
   // Prêmio único. O comprimento das etapas é o marcador persistido de prêmio pronto;
   // saves antigos já pagos mantêm o marcador de conclusão e nunca voltam a pagar.
   delete m.paralelasAtivas[missaoId];
@@ -507,9 +521,9 @@ export function resgatarPremioParalela(save, missaoId) {
   save.recompensas = save.recompensas || { gold: 0, diamantes: 0, xp: 0 };
   save.recompensas.diamantes += def.recompensa.diamantes || 0;
   if (def.recompensa.ouro) save.recompensas.gold += def.recompensa.ouro;
-  const relRes = def.recompensa.reliquiaRaridade
-    ? concederReliquiaParalela(save, def)
-    : { reliquia: null };
+  if (def.recompensa.reliquiaRaridade && missaoId === MARE_NAS_REDES_ID) {
+    relRes = concederReliquiaParalela(save, def);
+  }
   const reliquiaPendente = missaoId === MARE_NAS_REDES_ID && relRes.lotada === true;
   if (reliquiaPendente) m.reliquiaMareNasRedesPendente = true;
   if (def.recompensa.tituloPerfil) m.titulos[def.recompensa.tituloPerfil] = true;
