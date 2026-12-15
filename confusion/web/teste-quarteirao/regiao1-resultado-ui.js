@@ -311,7 +311,7 @@ export function mostrarResultadoBatalha(op = {}) {
 
   const statsInimigos = op.rapida ? [] : (op.estatisticasInimigos || op.resumo?.estatisticasInimigos || []);
   const arteInimigo = (s) => {
-    const arte = ARTE_DA_ESPECIE[s.nome] || (s.nome ? `assets/monsters/${String(s.nome).toLowerCase()}/sprite-front.png` : '');
+    const arte = s.arte || ARTE_DA_ESPECIE[s.nome] || (s.nome ? `assets/monsters/${String(s.nome).toLowerCase()}/sprite-front.png` : '');
     return arte ? `../../../${arte}` : '';
   };
   const inimigosHtml = renderInimigosBatalha({ estatisticas: statsInimigos, esc, arteDe: arteInimigo });

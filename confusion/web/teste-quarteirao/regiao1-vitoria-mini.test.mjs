@@ -162,6 +162,28 @@ test('placar dos inimigos: shiny carrega brilhante no resumo e recebe o filtro s
   assert.equal(imgs.filter((img) => /data-brilhante=/.test(img)).length, 1);
 });
 
+test('placar dos inimigos: inicial shiny mostra a arte shiny própria sem filtro; arte do encontro é preservada', () => {
+  const a = u('a0', 'Brasinha'), i = u('i0', 'Gotalume', 'i'), j = u('i1', 'Nebulimperatriz', 'i'), k = u('i2', 'Nebulimperatriz', 'i');
+  i.brilhante = true;
+  j.brilhante = true;
+  k.arte = 'assets/confusion/interface/encontro/nebulimperatriz-forma.webp';
+  const jogo = b([a], [i, j, k]);
+  for (const inimigo of [i, j, k]) agir(jogo, inimigo, { tipo: 'atacar', alvo: a.id });
+  const stats = resumoBatalha(jogo).estatisticasInimigos;
+  const gota = stats.find((s) => s.unidade === 'i0');
+  assert.match(gota.arte, /gotalume-shiny\.webp$/);
+  assert.equal(gota.artePropriaShiny, true);
+  assert.equal(stats.find((s) => s.unidade === 'i2').arte, 'assets/confusion/interface/encontro/nebulimperatriz-forma.webp');
+  const html = renderInimigosBatalha({ estatisticas: stats, esc: (s) => String(s),
+    arteDe: (s) => s.arte ? `../../../${s.arte}` : '../../../assets/x.png' });
+  const imgs = html.match(/<img[^>]*>/g) || [];
+  const imgGota = imgs.find((img) => img.includes('gotalume-shiny.webp'));
+  assert.ok(imgGota);
+  assert.doesNotMatch(imgGota, /data-brilhante=/);
+  // Nebulimperatriz brilhante (sem arte shiny própria) mantém o filtro.
+  assert.equal(imgs.filter((img) => /data-brilhante=/.test(img)).length, 1);
+});
+
 test('participantes da Mini: inicial shiny com arte própria não recebe o filtro por cima', () => {
   const esc = (s) => String(s);
   const base = { arte: '../../../assets/confusion/interface/iniciais-novos/gotalume-shiny.webp', danoHp: 10, hpRecuperado: 0, escudoAbsorvido: 0, elemento: 'agua' };

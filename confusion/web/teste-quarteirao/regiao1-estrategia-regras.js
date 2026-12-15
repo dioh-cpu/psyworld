@@ -16,6 +16,7 @@ import { dinossauroDoPasse } from './regiao1-dinossauros-dados.js';
 import { CHEFE_POR_NOME, PAPEL_DA_CLASSE } from './regiao1-kits-reinos.js';
 import { bonusCategoriaPoder } from './regiao1-revanche-regras.js';
 import { bonusTier, bonusEstrelas, bonusForma, formaEfetiva, classeDaEspecie, tierDe, estrelasDe, ESTRELAS_CFG, TIER_CFG } from './regiao1-progressao.js';
+import { arteVisualInicial, shinyInicialComArtePropria } from './regiao1-iniciais-visuais.js';
 export { KITS, kitDe, EFEITOS, temKitProprio, MORTALIO_VIOLETA_CFG, habilidadeVioletaMortalio, kitMortalio } from './regiao1-batalha-habilidades.js';
 
 const lcg = (s) => () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; };
@@ -266,9 +267,15 @@ function estatisticaInimiga(b, fonteId) {
   b.estatisticasInimigos ||= {};
   if (b.estatisticasInimigos[chave]) return b.estatisticasInimigos[chave];
   if (Object.keys(b.estatisticasInimigos).length >= LIMITE_ESTATISTICAS_INIMIGAS) return null;
+  // A arte do placar acompanha o campo: inicial F1 shiny mostra a arte shiny
+  // própria (sem filtro por cima no resultado) e a forma do encontro vale
+  // para os demais; sem isso o resultado caía na arte normal do catálogo.
+  const arte = arteVisualInicial(u) || u.arte || null;
   return (b.estatisticasInimigos[chave] = { id: chave, unidade: u.id, nome: u.especie, onda: b.onda || 1, elemento: u.elemento,
     ...(u.elementoSecundario && u.elementoSecundario !== u.elemento ? { elementoSecundario: u.elementoSecundario } : {}),
-    ...(u.chefe ? { chefe: true } : {}), ...(u.brilhante ? { brilhante: true } : {}), nivel: u.nivel, dano: 0, cura: 0, escudo: 0, danoHp: 0, hpRecuperado: 0, escudoAbsorvido: 0 });
+    ...(u.chefe ? { chefe: true } : {}), ...(u.brilhante ? { brilhante: true } : {}),
+    ...(arte ? { arte } : {}), ...(shinyInicialComArtePropria(u) ? { artePropriaShiny: true } : {}),
+    nivel: u.nivel, dano: 0, cura: 0, escudo: 0, danoHp: 0, hpRecuperado: 0, escudoAbsorvido: 0 });
 }
 function registrarEstatistica(b, fonteId, chave, valor) {
   const stat = b.estatisticas?.[fonteId] || estatisticaInimiga(b, fonteId);
