@@ -5,6 +5,7 @@ import { prepararInicialLocal } from './regiao1-conta.js';
 import { armaUnicaDaLinhagem, armasUnicasDe } from './regiao1-reliquias-regras.js';
 import { tratarCliqueReliquias } from './regiao1-reliquias-ui.js';
 
+let agoraGlobal = Date.now();
 function fixture(fragmentos) {
   const save = prepararInicialLocal(criarEstadoInicial(), 'Sementil', 1760000000000);
   const chave = armaUnicaDaLinhagem('Sementil').linhagem;
@@ -29,7 +30,10 @@ function fixture(fragmentos) {
   recriar();
   const origem = { closest: () => ({ querySelector: () => opcoes }) };
   const ctx = { save, origem, render: recriar, salvar: () => { salvos++; }, mostrarToast: () => assert.fail('já há aviso inline') };
-  const tocar = chaveAcao => tratarCliqueReliquias({ [chaveAcao]: 'Sementil' }, ctx);
+  // Cliques intencionais em sequência: avança o relógio além da trava de
+  // duplo clique (800 ms) entre um toque e outro.
+  Date.now = () => agoraGlobal;
+  const tocar = chaveAcao => { agoraGlobal += 1000; return tratarCliqueReliquias({ [chaveAcao]: 'Sementil' }, ctx); };
   return { tocar, armas, chave, get estado() { return { foco, salvos, open: opcoes.open, aviso: opcoes.aviso }; } };
 }
 
