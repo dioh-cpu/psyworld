@@ -205,8 +205,10 @@ export function prepararInicialLocal(s, inicial, agora = Date.now(), nick) {
   return s;
 }
 
-// A Lab do GitHub Pages não tem o serviço de contas. Um teste tem save de aba separado,
-// nunca autentica nem lê/escreve a partida principal. Não habilitar este fluxo em /jogar.
+// A Lab do GitHub Pages não tem o serviço de contas. Um teste tem save próprio e
+// persistente neste navegador (localStorage, chave separada): fechar a aba ou o
+// navegador não apaga o progresso do teste, e ele nunca lê/escreve a partida
+// principal. Só volta à conta principal pelo botão explícito. Não habilitar em /jogar.
 export function modoTesteLocalRegiao1(url) {
   const u = new URL(url);
   const lab = u.origin === 'https://dioh-cpu.github.io' && u.pathname === '/psyworld/confusion/web/teste-quarteirao/regiao1.html';
@@ -223,11 +225,29 @@ export function modoTesteLocalRegiao1(url) {
 export const CHAVE_SAVE_TESTE_LOCAL = 'cw-partida-teste-local';
 const CHAVE_REINICIAR_TESTE_LOCAL = 'cw-reiniciar-teste-local';
 
-export function consumirReinicioTesteLocal(armazenamento) {
-  if (armazenamento.getItem(CHAVE_REINICIAR_TESTE_LOCAL) !== '1') return false;
-  for (const sufixo of ['', '.backup', '.corrompido']) armazenamento.removeItem(CHAVE_SAVE_TESTE_LOCAL + sufixo);
-  armazenamento.removeItem(CHAVE_REINICIAR_TESTE_LOCAL);
+// O pedido de reinício fica na sessão (só vale para a navegação que o pediu),
+// mas o save do teste é persistente: só é apagado aqui, a pedido explícito de
+// recomeçar do zero. Sem esse pedido, nada apaga nem troca o save do teste.
+export function consumirReinicioTesteLocal(armazenamentoFlag, armazenamentoSave = armazenamentoFlag) {
+  if (armazenamentoFlag.getItem(CHAVE_REINICIAR_TESTE_LOCAL) !== '1') return false;
+  for (const sufixo of ['', '.backup', '.corrompido']) armazenamentoSave.removeItem(CHAVE_SAVE_TESTE_LOCAL + sufixo);
+  armazenamentoFlag.removeItem(CHAVE_REINICIAR_TESTE_LOCAL);
   return true;
+}
+
+// Resgate único do formato antigo: o save do teste vivia no sessionStorage e
+// sumia ao fechar a aba. Se ainda houver uma cópia na sessão atual e nada no
+// armazenamento persistente, ela é promovida em vez de se perder.
+export function migrarSaveTesteLocal(sessao, persistente) {
+  let migrou = false;
+  for (const sufixo of ['', '.backup']) {
+    const chave = CHAVE_SAVE_TESTE_LOCAL + sufixo;
+    if (!persistente.getItem(chave) && sessao.getItem(chave)) {
+      persistente.setItem(chave, sessao.getItem(chave));
+      migrou = true;
+    }
+  }
+  return migrou;
 }
 
 export function motivoFalhaEnvioSave(status) {
@@ -659,13 +679,14 @@ export function iniciarConta({ getSave, salvar, mostrarToast, chaveSave, resetar
     if (aba === 'criar' && convidado && !escolhido) escolhido = getSave().conta.inicial;
     let corpo = '';
     if (teste.lab && !A.isEnabled()) {
+      const temTesteSalvo = (() => { try { return Boolean(localStorage.getItem(CHAVE_SAVE_TESTE_LOCAL)); } catch { return false; } })();
       const texto = teste.ativo
-        ? 'Partida de teste. O progresso deste teste fica só nesta aba; sua partida principal está preservada.'
+        ? 'Partida de teste. O progresso deste teste fica salvo neste navegador, mesmo fechando a aba; sua conta principal está preservada e você só volta a ela pelo botão abaixo.'
         : 'A Lab não usa conta online. Continuar abre o progresso salvo neste navegador.';
       const acao = teste.ativo ? (saveNovo(getSave()) ? 'Escolher inicial' : 'Continuar teste') : 'Continuar jogo';
       corpo = `<p class="sub">${texto}</p><div class="ln"><button class="btn-pri" data-acao="local">${acao}</button>
-        <button class="btn-sec" data-acao="novo-teste">${teste.ativo ? 'Recomeçar este teste do zero' : 'Nova partida de teste'}</button>
-        ${teste.ativo ? '<button class="btn-sec" data-acao="partida-principal">Voltar à partida principal</button>' : ''}</div>`;
+        <button class="btn-sec" data-acao="novo-teste">${teste.ativo ? 'Recomeçar este teste do zero' : temTesteSalvo ? 'Continuar partida de teste salva' : 'Nova partida de teste'}</button>
+        ${teste.ativo ? '<button class="btn-sec" data-acao="partida-principal">Voltar à conta principal</button>' : ''}</div>`;
     } else if (!A.isEnabled()) corpo = vinculado
       ? '<p class="sub">Não foi possível conectar às contas. Entre novamente quando a conexão voltar para acessar a partida vinculada. Seu progresso foi preservado.</p><button class="btn-pri" data-acao="tentar-conexao">Tentar novamente</button>'
       : `<p class="sub">Contas indisponíveis no momento. Você pode jogar com o save deste aparelho.</p><div class="ln"><button class="btn-pri" data-acao="local">${CAMPANHA_PRINCIPAL_ATIVA ? 'Continuar campanha' : 'Continuar jogo'}</button></div>`;
@@ -722,7 +743,9 @@ export function iniciarConta({ getSave, salvar, mostrarToast, chaveSave, resetar
     document.body.classList.remove('cw-primeira-entrada');
   }, true);
   function liberarJogo() { gate.classList.remove('vis'); try { sessionStorage.setItem(LIBERADO, '1'); } catch {} limparUrl(); abrirRefugioPrimeiro(); }
-  function trocarSave(obj) { localStorage.setItem(chaveSave, typeof obj === 'string' ? obj : JSON.stringify(obj)); try { sessionStorage.setItem(LIBERADO, '1'); } catch {} location.replace(location.pathname.startsWith('/jogar') ? '/jogar' : location.pathname); }
+  // Preserva a query (mapa/testeLocal): recarregar sem ela trocava a conta em
+  // uso sozinho, caindo na principal e pedindo para criar de novo.
+  function trocarSave(obj) { localStorage.setItem(chaveSave, typeof obj === 'string' ? obj : JSON.stringify(obj)); try { sessionStorage.setItem(LIBERADO, '1'); } catch {} location.replace(location.pathname.startsWith('/jogar') ? '/jogar' : location.pathname + location.search); }
 
   // Decide o save ao entrar: nuvem (se mais recente ou de outro aparelho), save local da mesma conta, ou conta elegível ao bônus único
   async function sincronizarAoEntrar(nickConfirmado) {
@@ -854,9 +877,13 @@ export function iniciarConta({ getSave, salvar, mostrarToast, chaveSave, resetar
     if (teste.lab && !A.isEnabled() && (a === 'novo-teste' || (a === 'partida-principal' && teste.ativo))) {
       try {
         sessionStorage.removeItem(LIBERADO);
-        // A página que está saindo ainda pode autosalvar em pagehide. A nova
+        // Salva a conta em uso antes de trocar: nenhuma troca perde progresso.
+        salvar();
+        // Só apaga o save do teste no recomeço explícito de dentro dele. Entrar
+        // na partida de teste a partir da principal retoma o save salvo.
+        // A página que está saindo ainda pode autosalvar em pagehide; a nova
         // página de teste limpa apenas seu próprio save antes de o carregar.
-        if (a === 'novo-teste') sessionStorage.setItem(CHAVE_REINICIAR_TESTE_LOCAL, '1');
+        if (a === 'novo-teste' && teste.ativo) sessionStorage.setItem(CHAVE_REINICIAR_TESTE_LOCAL, '1');
       } catch { msg('Esta aba não permite criar uma partida de teste. Tente uma aba anônima.'); return; }
       location.assign(a === 'novo-teste' ? teste.partidaTeste : teste.partidaPrincipal);
       return;
@@ -909,7 +936,7 @@ export function iniciarConta({ getSave, salvar, mostrarToast, chaveSave, resetar
     if (!teste.ativo) await A.init();
     limparUrl();
     const botaoSair = document.getElementById('btn-sair-conta');
-    if (teste.lab && !A.isEnabled() && botaoSair) botaoSair.textContent = '🚪 Voltar à tela inicial';
+    if (teste.lab && !A.isEnabled() && botaoSair) botaoSair.textContent = teste.ativo ? '🚪 Voltar à conta principal' : '🚪 Voltar à tela inicial';
     const u = A.user();
     if (u && getSave().conta?.uid === u.id) { logado = true; try { const r = await A.pull(); versao = r.version || 0; cloudExtra = r.save ? { ...r.save } : {}; delete cloudExtra.regiao1; } catch {} }
     if (geracao !== geracaoEntrada) return;
@@ -937,6 +964,15 @@ export function iniciarConta({ getSave, salvar, mostrarToast, chaveSave, resetar
     desenhar(); gate.classList.add('vis');
   })();
   async function sairDaConta() {
+    // Na partida de teste, "Voltar à conta principal" só troca ao clicar:
+    // grava o progresso do teste (persistente) e navega para a principal,
+    // sem apagar nada. Dá para retomar o teste depois pelo botão dele.
+    if (teste.ativo) {
+      salvar();
+      try { sessionStorage.removeItem(LIBERADO); } catch {}
+      location.assign(teste.partidaPrincipal);
+      return true;
+    }
     if (saindo) return false;
     saindo = true;
     geracaoEntrada += 1;

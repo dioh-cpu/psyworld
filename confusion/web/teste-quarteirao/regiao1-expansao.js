@@ -3394,10 +3394,15 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
         resultadosSemanal.set(contaInvocada, r.resultados);
         salvar();
         render();
+        // Pausa os idles em vídeo da vitrine durante a revelação: em aparelho
+        // fraco, dois vídeos grandes + diálogo modal derrubavam a aba (tela
+        // preta) logo após invocar. O render do finalizar recria e retoma.
+        modal.querySelectorAll('video').forEach((v) => { try { v.pause(); } catch {} });
         const finalizar = ({ repetirDez } = {}) => {
           if (!emSemanal()) return;
           if (r.orbesGanhos) mostrarToast(`+${r.orbesGanhos} · ${r.orbesGanhos === 1 ? 'Orbe Semanal' : 'Orbes Semanais'}`, 4200);
           if (repetirDez && cotacao()?.pode) { invocarLoteSemanal(10); return; }
+          render();
           $('[data-inv-semanal-recibo]')?.focus();
         };
         if (typeof globalThis.HTMLDialogElement?.prototype.showModal !== 'function') { finalizar(); return; }

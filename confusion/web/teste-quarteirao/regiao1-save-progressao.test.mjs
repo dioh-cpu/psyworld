@@ -295,6 +295,42 @@ test('novo teste local só na Lab e nunca carrega o parâmetro legado de reset a
   assert.equal(modoTesteLocalRegiao1('https://dioh-cpu.github.io.example.invalid' + caminho + '?testeLocal=1').ativo, false);
 });
 
+test('save da partida de teste é persistente: fechar a aba não apaga nem troca de conta', async () => {
+  const { CHAVE_SAVE_TESTE_LOCAL, consumirReinicioTesteLocal, migrarSaveTesteLocal } = await import('./regiao1-conta.js');
+  const memoria = () => { const m = new Map(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k) }; };
+  const sessao = memoria(), persistente = memoria();
+  // Formato antigo: save só na sessão. A migração promove sem apagar a sessão.
+  sessao.setItem(CHAVE_SAVE_TESTE_LOCAL, '{"mapaAtual":"C0"}');
+  sessao.setItem(CHAVE_SAVE_TESTE_LOCAL + '.backup', '{"mapaAtual":"C0","backup":1}');
+  assert.equal(migrarSaveTesteLocal(sessao, persistente), true);
+  assert.equal(persistente.getItem(CHAVE_SAVE_TESTE_LOCAL), '{"mapaAtual":"C0"}');
+  assert.equal(persistente.getItem(CHAVE_SAVE_TESTE_LOCAL + '.backup'), '{"mapaAtual":"C0","backup":1}');
+  // Persistente mais novo nunca é sobrescrito pela sessão antiga.
+  persistente.setItem(CHAVE_SAVE_TESTE_LOCAL, '{"mapaAtual":"C1"}');
+  assert.equal(migrarSaveTesteLocal(sessao, persistente), false);
+  assert.equal(persistente.getItem(CHAVE_SAVE_TESTE_LOCAL), '{"mapaAtual":"C1"}');
+  // Sem pedido explícito de recomeço, nada é apagado.
+  assert.equal(consumirReinicioTesteLocal(sessao, persistente), false);
+  assert.equal(persistente.getItem(CHAVE_SAVE_TESTE_LOCAL), '{"mapaAtual":"C1"}');
+  // Recomeço explícito apaga só o save do teste (e consome o pedido).
+  sessao.setItem('cw-reiniciar-teste-local', '1');
+  assert.equal(consumirReinicioTesteLocal(sessao, persistente), true);
+  assert.equal(persistente.getItem(CHAVE_SAVE_TESTE_LOCAL), null);
+  assert.equal(persistente.getItem(CHAVE_SAVE_TESTE_LOCAL + '.backup'), null);
+  assert.equal(sessao.getItem('cw-reiniciar-teste-local'), null);
+});
+
+test('conta em uso grava sempre no localStorage e voltar à principal é botão explícito', async () => {
+  const { readFileSync } = await import('node:fs');
+  const regiao1 = readFileSync(new URL('./regiao1.js', import.meta.url), 'utf8');
+  const conta = readFileSync(new URL('./regiao1-conta.js', import.meta.url), 'utf8');
+  assert.match(regiao1, /const guardarSave = \(\) => localStorage;/);
+  assert.doesNotMatch(regiao1, /guardarSave = \(\) => partidaDeTeste \? sessionStorage/);
+  assert.match(conta, /Voltar à conta principal/);
+  assert.match(conta, /if \(a === 'novo-teste' && teste\.ativo\) sessionStorage\.setItem\(CHAVE_REINICIAR_TESTE_LOCAL/);
+  assert.match(conta, /location\.pathname \+ location\.search/);
+});
+
 test('N342: despesa real de reforço, inclusive zero, sobrevive ao save e não muda fallback legado', async () => {
   const { ouroInvestidoReforcoReliquia } = await import('./regiao1-reliquias-regras.js');
   const s = criarEstadoInicial();

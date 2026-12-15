@@ -447,7 +447,10 @@ export function revelarInvocacao({ edicao = 'padrao', titulo, cartas = [], revel
           }
         }
       }, { capture: true, signal: teclasModal.signal });
-      P.el.showModal();
+      // Se o diálogo modal não abrir (ex.: outro modal no topo em aparelho
+      // fraco), fecha e devolve o jogador ao banner com o recibo já salvo,
+      // em vez de deixar a tela preta/travada sobre o jogo.
+      try { P.el.showModal(); } catch { fechar(); return; }
       (bFim.isConnected ? bFim : els[0] || P.el.querySelector('[data-pular]')).focus({ preventScroll: true });
     }
     ajustarGrade();
@@ -560,7 +563,7 @@ export function revelarOvo({ edicao = 'padrao', ovo: ovoDado, recompensa = null,
     }
     const abrirModalOvo = () => {
       if (!modal) return;
-      P.el.showModal();
+      try { P.el.showModal(); } catch { fechar(); return; }
       (bFim.isConnected ? bFim : ovo).focus();
     };
     // flutua devagar enquanto espera

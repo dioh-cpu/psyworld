@@ -75,7 +75,7 @@ import { iniciarCampanhaMini } from './regiao1-campanha-mini.js';
 import { iniciarIdleHunts } from './regiao1-idle-hunts-ui.js';
 import { mostrarResultadoBatalha } from './regiao1-resultado-ui.js';
 import { iniciarHalloween } from './regiao1-halloween.js';
-import { CHAVE_SAVE_TESTE_LOCAL, consumirReinicioTesteLocal, iniciarConta, modoTesteLocalRegiao1 } from './regiao1-conta.js?v=teste-reset-20261203';
+import { CHAVE_SAVE_TESTE_LOCAL, consumirReinicioTesteLocal, iniciarConta, migrarSaveTesteLocal, modoTesteLocalRegiao1 } from './regiao1-conta.js?v=teste-reset-20261203';
 import { migrarHW } from './regiao1-halloween-regras.js';
 import { darPocao, bonusDoMembro } from './regiao1-halloween-regras.js';
 import { ESTRATEGIA_C1 } from './regiao1-estrategia-c1.js';
@@ -196,7 +196,11 @@ canvas.addEventListener('wheel', (e) => {
 // ---- Persistência (save compartilhado entre Modo Idle e Modo Campanha) ----
 const partidaDeTeste = modoTesteLocalRegiao1(location.href).ativo;
 const chaveDeSave = partidaDeTeste ? CHAVE_SAVE_TESTE_LOCAL : SAVE_KEY_REGIAO1;
-const guardarSave = () => partidaDeTeste ? sessionStorage : localStorage;
+// O save da conta em uso é sempre persistente (localStorage), inclusive o da
+// partida de teste/descartável: fechar a aba ou o navegador não pode apagar
+// o progresso nem fazer o jogo pedir para criar de novo. A chave separada do
+// teste continua isolando ele da conta principal.
+const guardarSave = () => localStorage;
 let save = criarEstadoInicial();
 { const pushOrig = MONSTROS_SELVAGENS.push.bind(MONSTROS_SELVAGENS); MONSTROS_SELVAGENS.push = (...xs) => { resolverEncontrosMapa(xs, 1); return pushOrig(...xs); }; } // encontros adicionados depois (Caçadas) também
 resolverEncontrosMapa(MONSTROS_SELVAGENS, 1); // encontro resolvido uma vez: mapa, idle e arena mostram a mesma entidade (sem iniciais inimigos na Região 1)
@@ -205,7 +209,12 @@ const CHAVE_CORROMPIDO = `${chaveDeSave}.corrompido`;
 let avisoSave = null; // mostrado como toast assim que a interface existir
 const saveLegivel = (txt) => { try { const o = JSON.parse(txt); return Boolean(o && typeof o === 'object' && o.mapaAtual); } catch { return false; } };
 try {
-  if (partidaDeTeste) consumirReinicioTesteLocal(sessionStorage);
+  if (partidaDeTeste) {
+    // Resgata o save do teste do formato antigo (sessionStorage) antes de
+    // qualquer limpeza, e só limpa no recomeço explícito pedido na sessão.
+    migrarSaveTesteLocal(sessionStorage, localStorage);
+    consumirReinicioTesteLocal(sessionStorage, localStorage);
+  }
   const raw = guardarSave().getItem(chaveDeSave);
   if (!params.get('novosave')) {
     if (raw && saveLegivel(raw)) save = desserializarEstado(raw);
