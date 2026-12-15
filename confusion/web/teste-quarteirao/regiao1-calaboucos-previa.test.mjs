@@ -28,7 +28,7 @@ test('Gruta das Marés 1: os dois guardas de Água mantêm o nome e o retrato da
     ['Vaelirion', 15, 'agua'],
   ]);
   assert.match(lista[0].retrato, /reinos\/04\/chefe\.png$/);
-  assert.match(lista[1].retrato, /gotalume[^/]*\.png$/i);
+  assert.match(lista[1].retrato, /gotalume[^/]*\.(png|webp)$/i);
   assert.match(lista[2].retrato, /vaelirion[^/]*\.png$/i);
   for (const [especie, nivel, , op] of configurados.slice(1)) {
     assert.equal(formaDoEncontro(especie, nivel, op, 1).especie, especie, 'mesmo resolvedor da arena');

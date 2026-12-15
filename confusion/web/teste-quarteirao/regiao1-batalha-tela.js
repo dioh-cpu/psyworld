@@ -590,6 +590,10 @@ const DIRECAO_SPRITE_ARENA = new Map([
   ['assets/confusion/interface/regioes/r2/chefe-sentinela.webp', 'direita'],
   ['assets/confusion/interface/regioes/r2/chefe-matriarca.webp', 'direita'],
   ['assets/confusion/interface/batalha/poses/gotalume/horizontal.png', 'direita'],
+  // Artes novas da Gotalume F1 (normal, fogo grátis e shiny roxo) olham para a direita.
+  ['assets/confusion/interface/iniciais-novos/gotalume-normal.webp', 'direita'],
+  ['assets/confusion/interface/iniciais-novos/gotalume-gratis.webp', 'direita'],
+  ['assets/confusion/interface/iniciais-novos/gotalume-shiny.webp', 'direita'],
   ['assets/confusion/interface/batalha/poses/vaelirion/horizontal.png', 'esquerda'],
   ['assets/confusion/interface/estrategia/reinos/01/oniricos/xistolim/03.png', 'esquerda'],
   ['assets/confusion/interface/estrategia/reinos/02/oniricos/zunifaisca/03.png', 'esquerda'],
