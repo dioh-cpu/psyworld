@@ -1402,7 +1402,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       : previewEstrela.fragmentosT6
       ? `Fragmentos Míticos T6: ${previewEstrela.saldoFragmentosT6}/${previewEstrela.fragmentosT6}`
       : previewEstrela.ok
-      ? (custoEstrela > 0 ? `Cópias: ${copiasDisponiveis}/${custoEstrela}` : 'Sem cópia até 5★')
+      ? `Cópias: ${copiasDisponiveis}/${custoEstrela}`
       : (custoEstrela != null ? `Cópias: ${copiasDisponiveis}/${custoEstrela}` : 'Custo em aberto');
     return `<div class="eq-sheet-controls">
       <div class="eq-sheet-action">

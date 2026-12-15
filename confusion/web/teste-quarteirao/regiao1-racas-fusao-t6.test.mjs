@@ -154,6 +154,8 @@ test('T6 usa a última cópia em 4★ → 5★ e a partir de 5★ consome soment
   assert.equal(s.idle.fragmentosMiticos[6], 0);
   assert.equal(s.recompensas.gold, 0);
   const legado = saveCom(copia('Gotalume',4,'legado',1));
+  assert.equal(subirEstrela(legado,0).ok, false); // 1★→2★ também custa 1 cópia
+  legado.idle.equipe.push(copia('Gotalume',4,'copia-legado',1));
   assert.equal(subirEstrela(legado,0).para, 2);
 });
 

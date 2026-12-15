@@ -15,9 +15,13 @@ import { FRAGMENTOS_SONHO_CFG as __CFG_SONHO } from './regiao1-regras-sonho.js';
 // Estes testes são anteriores à trava de nível 40 para a forma final dos iniciais (coberta em regiao1-banner-iniciais.test.mjs)
 __CFG_SONHO.nivelIniciaisPorFase = {};
 
-test('Estrelas: sequência 1, 2, 4, 8, 10, 15, 20 a partir de 5★→6★, 8º degrau em aberto, preview de cópias e preservação da principal', () => {
-  assert.deepEqual(ESTRELAS_CFG.custosCopias, [1, 2, 4, 8, 10, 15, 20]);
-  assert.equal(custoCopiasEstrela(4), 0);
+test('Estrelas: 1 cópia desde 1★→2★, curva 1,1,1,1,1,2,4,8,10,15,20 até 12★, além em aberto, preview de cópias e preservação da principal', () => {
+  assert.deepEqual(ESTRELAS_CFG.custosCopias, [1, 1, 1, 1, 1, 2, 4, 8, 10, 15, 20]);
+  // Regressão (14/12/2026): nenhuma subida é grátis, nem antes de 5★.
+  assert.equal(custoCopiasEstrela(1), 1);
+  assert.equal(custoCopiasEstrela(2), 1);
+  assert.equal(custoCopiasEstrela(3), 1);
+  assert.equal(custoCopiasEstrela(4), 1);
   assert.equal(custoCopiasEstrela(5), 1);
   assert.equal(custoCopiasEstrela(6), 2);
   assert.equal(custoCopiasEstrela(7), 4);
@@ -25,7 +29,7 @@ test('Estrelas: sequência 1, 2, 4, 8, 10, 15, 20 a partir de 5★→6★, 8º d
   assert.equal(custoCopiasEstrela(9), 10);
   assert.equal(custoCopiasEstrela(10), 15);
   assert.equal(custoCopiasEstrela(11), 20);
-  assert.equal(custoCopiasEstrela(12), null); // além do 7º degrau em aberto
+  assert.equal(custoCopiasEstrela(12), null); // além de 12★ em aberto
 
   const s = criarEstadoInicial();
   const idle = garantirEstadoIdle(s);
@@ -59,11 +63,28 @@ test('Estrelas: sequência 1, 2, 4, 8, 10, 15, 20 a partir de 5★→6★, 8º d
   // Sem cópias suficientes para 6★→7★ (precisa 2, só resta 1 Noctarn)
   assert.equal(subirEstrela(s, 0).ok, false);
 
-  // Além do 7º degrau (12★→13★) fica em aberto
+  // Além de 12★ (12★→13★) fica em aberto
   idle.equipe[0].estrelas = 12;
   const aberto = subirEstrela(s, 0);
   assert.equal(aberto.ok, false);
   assert.match(aberto.motivo, /em aberto/);
+});
+
+test('Estrelas: primeira subida 1★→2★ custa 1 cópia — sem cópia falha, com cópia consome', () => {
+  const s = criarEstadoInicial();
+  const idle = garantirEstadoIdle(s);
+  idle.equipe = [
+    { uid: 'main', especie: 'Noctarn', nivel: 10, xp: 0, tier: 4, raridade: 4, estrelas: 1 },
+  ];
+  const semCopia = subirEstrela(s, 0);
+  assert.equal(semCopia.ok, false);
+  assert.match(semCopia.motivo, /Faltam cópias/);
+  assert.equal(idle.equipe[0].estrelas, 1);
+  idle.equipe.push({ uid: 'c1', especie: 'Noctarn', nivel: 1, xp: 0, tier: 1, raridade: 1, estrelas: 1 });
+  const comCopia = subirEstrela(s, 0);
+  assert.equal(comCopia.ok, true);
+  assert.equal(comCopia.para, 2);
+  assert.equal(idle.equipe.length, 1); // cópia consumida
 });
 
 test('Tier fixo: item legado não é usado; estrelas avançam, persistem e não rebaixam T5 antigo', () => {
@@ -72,6 +93,7 @@ test('Tier fixo: item legado não é usado; estrelas avançam, persistem e não 
   idle.equipe = [
     { uid: 'antigo', especie: 'Vaelith', nivel: 18, xp: 1200, raridade: 3, estrelas: 4 },
     { uid: 'legadoT5', especie: 'Vaelirion', nivel: 85, xp: 99999, tier: 5, estrelas: 7 },
+    { uid: 'copia', especie: 'Vaelith', nivel: 1, xp: 0, tier: 1, raridade: 1, estrelas: 1 }, // 4★→5★ custa 1 cópia
   ];
   const itens = { [TIER_CFG.itensPorTier[3].id]: 3, [TIER_CFG.itensPorTier[4].id]: 2 };
   idle.mochila.itensTier = { ...itens };
