@@ -526,3 +526,22 @@ test('URL pública da Lab: Torre Única mantém a vitória diária e só consome
     else globalThis.location = anterior;
   }
 });
+
+test('duplo clique na troca de Pó Único / resgate de escolha não converte duas vezes', () => {
+  const save = { idle: { armasUnicas: { poUnico: 20, fragmentos: {}, escolhasPendentes: 2 } }, recompensas: {} };
+  const ctx = { save, salvar() {}, render() {}, mostrarToast() {}, st: {} };
+  // 1º clique troca; o 2º do duplo clique cai no botão recriado na mesma
+  // posição após o render e não pode gastar outros 5 de Pó.
+  tratarCliqueTorres({ torTrocarPo: 'ignavor' }, ctx);
+  tratarCliqueTorres({ torTrocarPo: 'ignavor' }, ctx);
+  assert.equal(save.idle.armasUnicas.poUnico, 15);
+  assert.equal(save.idle.armasUnicas.fragmentos.ignavor, 1);
+  // Outra linhagem é ação distinta e executa normalmente.
+  tratarCliqueTorres({ torTrocarPo: 'vaelirion' }, ctx);
+  assert.equal(save.idle.armasUnicas.poUnico, 10);
+  // Resgate de escolha pendente tem a mesma trava por linhagem.
+  tratarCliqueTorres({ torResgatarEscolha: 'ignavor' }, ctx);
+  tratarCliqueTorres({ torResgatarEscolha: 'ignavor' }, ctx);
+  assert.equal(save.idle.armasUnicas.escolhasPendentes, 1);
+  assert.equal(save.idle.armasUnicas.fragmentos.ignavor, 2);
+});

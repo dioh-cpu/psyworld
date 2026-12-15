@@ -38,8 +38,13 @@ import { abrirFusaoReliquias } from './regiao1-fusao-reliquias-ui.js';
 import { ARMAS_FINAIS_FRAGMENTOS_UNIVERSAIS, saldoFragmentosArmaUniversais } from './regiao1-fragmentos-armas-universais.js';
 import { CUSTO_PROVISORIO_ARMA_UNIVERSAL, dadosAndarProvaUniversal, resgatarArmaProvaUniversal } from './regiao1-torre-prova-universal.js';
 import { armaUnicaDaLinhagem } from './regiao1-reliquias-regras.js';
+import { criarTravaAcaoRepetida } from './regiao1-criacao-regras.js';
 
 const TORRE_INICIAIS = 'armas-iniciais';
+// Duplo clique na troca de Pó Único / resgate de escolha caía no botão
+// recriado na mesma posição após o render e convertia 2× (10 de Pó, ou 2
+// escolhas pendentes) num gesto só. Mesma trava do N367, por ação+linhagem.
+const travaFragmentoUnico = criarTravaAcaoRepetida();
 const unicaVisivel = id => catalogoTorresUnicasAtivas().find(t => t.id === id);
 const podeTrocarFormaFinal = (save, especie) => [save?.idle?.equipe,save?.idle?.banco].some(e =>
   Array.isArray(e) && e.some(u => u?.especie === especie && (u.formaFase == null || Number(u.formaFase) === 3)));
@@ -584,6 +589,7 @@ export function tratarCliqueTorres(d, { save, salvar, mostrarToast, render, tela
   }
   if (d.torTrocarPo) {
     if (unicaVisivel(TORRE_INICIAIS)) return true;
+    if (!travaFragmentoUnico(`trocar-po:${d.torTrocarPo}`)) return true;
     const r = trocarPoUnicoPorFragmento(save, d.torTrocarPo, 1);
     if (r.ok) { salvar(); mostrarToast(`⚔️ +1 Fragmento de ${r.linhagem} (Pó restante: ${r.poRestante}).`); render(); }
     else mostrarToast(r.motivo || 'Pó insuficiente.');
@@ -591,6 +597,7 @@ export function tratarCliqueTorres(d, { save, salvar, mostrarToast, render, tela
   }
   if (d.torResgatarEscolha) {
     if (unicaVisivel(TORRE_INICIAIS)) return true;
+    if (!travaFragmentoUnico(`resgatar-escolha:${d.torResgatarEscolha}`)) return true;
     const r = resgatarEscolhaFragmentoUnico(save, d.torResgatarEscolha);
     if (r.ok) { salvar(); mostrarToast(`🎁 +1 Fragmento de ${r.linhagem} resgatado!`); render(); }
     else mostrarToast(r.motivo || 'Sem escolhas pendentes.');
