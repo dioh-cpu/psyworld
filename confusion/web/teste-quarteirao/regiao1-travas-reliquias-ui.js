@@ -1,4 +1,5 @@
 import { custoTravaSecundario, definirTravaSecundarioReliquia, saldoMoedasTravaReliquia } from './regiao1-travas-reliquias.js';
+import { criarTravaAcaoRepetida } from './regiao1-criacao-regras.js';
 
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
@@ -21,8 +22,15 @@ export function renderTravasSecundariosReliquia(save, item, fmtAttr) {
   </details>`;
 }
 
+const travaDuploCliqueSecundario = criarTravaAcaoRepetida();
+
 export function tocarTravaSecundarioReliquia(d, { save, salvar, render, mostrarToast, focarItem }) {
   if (!d.relTravaSec) return false;
+  // Duplo clique: o botão recriado na mesma posição inverte a ação —
+  // Travar vira Destravar (moedas perdidas, sem devolução) e Destravar
+  // vira Travar (cobrança não intencional). Trava curta por peça+índice,
+  // independente do valor, como nas demais ações de consumo (N367).
+  if (!travaDuploCliqueSecundario(`travaSec:${d.relTravaSec}:${d.relTravaIndice}`)) return true;
   const indice = Number(d.relTravaIndice);
   if (!/^\d+$/.test(d.relTravaIndice || '') || !['0', '1'].includes(d.relTravaValor)) return true;
   const travar = d.relTravaValor === '1';
