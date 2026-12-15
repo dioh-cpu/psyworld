@@ -4,7 +4,7 @@ import * as P from './regiao1-progressao.js';
 import * as M from './regiao1-estrategia-regras.js';
 import { BANNER_HW, LINHAGENS_HW, EDICAO } from './regiao1-halloween-dados.js';
 import { xpDoNivel } from '../core.js';
-import { proximoAndarAutomatico, medirLiquidacaoPasseHalloween, renderResultadoInvocacaoHW } from './regiao1-halloween.js';
+import { proximoAndarAutomatico, medirLiquidacaoPasseHalloween, renderResultadoInvocacaoHW, renderColecionadoHalloween } from './regiao1-halloween.js';
 const novo = () => ({ quests: {}, recompensas: { gold: 0, diamantes: 5000 }, idle: { campanhaMini: { capitulosConcluidos: { 8: true } }, equipe: [{ especie: 'Noctarn', nivel: 5, xp: 0 }], jogador: { xp: 0 } } });
 test('Torre de Halloween: vitória com avanço automático inicia o próximo andar imediatamente; derrota, pausa e andar 100 encerram a sequência', () => {
   assert.equal(proximoAndarAutomatico(true, true, 1), 2);
@@ -432,4 +432,11 @@ test('Resultado do Halloween: shiny recebe o filtro brilhante na arte (cor não 
   assert.match(imgs[0], /data-brilhante=/); // shiny: arte normal + filtro, como na revelação
   assert.doesNotMatch(imgs[1], /data-brilhante=/); // normal sem filtro
   assert.match(html, /· Shiny/);
+});
+
+test('Coleção do Halloween: shiny recebe o filtro brilhante na arte (cor não some no card)', () => {
+  const shiny = renderColecionadoHalloween({ especie: 'Nebulimperatriz', tier: 6, tierHW: 6, nivel: 1, estrelas: 1, shiny: true });
+  const normal = renderColecionadoHalloween({ especie: 'Nebulimperatriz', tier: 6, tierHW: 6, nivel: 1, estrelas: 1 });
+  assert.match(shiny, /<img class="ph"[^>]*data-brilhante=/);
+  assert.doesNotMatch(normal, /data-brilhante=/);
 });
