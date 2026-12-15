@@ -1139,7 +1139,8 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       const cartas = r.resultados.map((c) => {
         const forma = formaExibidaDoIndividuo(c);
         return { especie: c.especie, nome: forma?.nome, tier: MOLDURAS_BANNER[c.raridade] || c.tier || 1,
-          arte: forma?.arte || ARTE_DA_ESPECIE[c.especie] || '', elemento: c.elemento, shiny: c.shiny === true };
+          arte: arteVisualInicial(c) || forma?.arte || ARTE_DA_ESPECIE[c.especie] || '', elemento: c.elemento,
+          shiny: c.shiny === true, artePropriaShiny: shinyInicialComArtePropria(c) };
       });
       const emPermanente = () => save() === contaInvocada && painel === 'oniricos'
         && !verSemanal && modal.classList.contains('aberto') && etapaTutorialInterativo(contaInvocada) !== 'invocacao_11';
