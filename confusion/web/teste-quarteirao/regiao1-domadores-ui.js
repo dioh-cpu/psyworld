@@ -13,6 +13,7 @@ import {
 } from './regiao1-domadores-regras.js';
 import { CSS_DOMADORES_PAINEL } from './regiao1-domadores-painel-css.js';
 import { hwDe } from './regiao1-halloween-regras.js';
+import { criarTravaAcaoRepetida } from './regiao1-criacao-regras.js';
 
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const IMG = (p) => `../../../${p}`;
@@ -116,6 +117,8 @@ export function renderizarPainelDomadores(save) {
   return `<style>${CSS_DOMADORES_PAINEL}</style><section class="dom-aux" aria-labelledby="dom-aux-titulo">${topo}<div class="dom-aux-lista">${cards}</div></section>`;
 }
 
+const travaPocaoDomador = criarTravaAcaoRepetida();
+
 export function tratarCliqueDomadores(d, { save, salvar, mostrarToast, render, getSave = () => globalThis.regiao1?.save?.() ?? save, origem = globalThis.document?.activeElement }) {
   if (d.domSel) {
     const r = selecionarDomadorAtivo(save, d.domSel);
@@ -149,6 +152,9 @@ export function tratarCliqueDomadores(d, { save, salvar, mostrarToast, render, g
     return true;
   }
   if (d.domXp) {
+    // Duplo clique usava a poção 2×: o botão recriado continua habilitado
+    // enquanto houver saldo e o Domador não estiver no nível máximo.
+    if (!travaPocaoDomador(`domXp:${d.domXp}`)) return true;
     const [id, pocId] = d.domXp.split(':');
     const r = usarPocaoXpDomador(save, id, pocId, 1);
     if (r.ok) { salvar(); mostrarToast(`✨ +${r.xpGanho} XP para o Domador (Nv.${r.nivel})!`); render(); }

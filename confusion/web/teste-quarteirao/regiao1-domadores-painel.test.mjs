@@ -29,3 +29,16 @@ test('controles da aba continuam usando XP e seleção do auxiliar, não do Doma
   assert.equal(save.idle.jogador.xp, 211);
   assert.equal(save.idle.hw.pocoes.pocao_xp_p, 0);
 });
+
+test('poção de XP do Domador: duplo clique não consome duas vezes', () => {
+  const save = { idle: { hw: { pocoes: { pocao_xp_p: 3, pocao_xp_m: 1 } } } };
+  const contexto = { save, salvar() {}, mostrarToast() {}, render() {} };
+  // 1º clique usa 1; o 2º do duplo clique cai no botão recriado, ainda
+  // habilitado (saldo cobre outra dose), e não pode consumir de novo.
+  assert.ok(tratarCliqueDomadores({ domXp: 'azazel:pocao_xp_p' }, contexto));
+  assert.ok(tratarCliqueDomadores({ domXp: 'azazel:pocao_xp_p' }, contexto));
+  assert.equal(save.idle.hw.pocoes.pocao_xp_p, 2);
+  // Outra poção no mesmo Domador não é afetada pela trava.
+  assert.ok(tratarCliqueDomadores({ domXp: 'azazel:pocao_xp_m' }, contexto));
+  assert.equal(save.idle.hw.pocoes.pocao_xp_m, 0);
+});
