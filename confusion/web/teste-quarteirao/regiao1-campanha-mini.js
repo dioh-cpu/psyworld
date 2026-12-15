@@ -1,4 +1,5 @@
 import { confirmarGastoDiamantes } from './regiao1-confirmar-diamantes.js';
+import { criarTravaAcaoRepetida } from './regiao1-criacao-regras.js';
 import { bonusDropRaroCacador } from './regiao1-reliquias-farm.js';
 import { verificarVagasReliquias } from './regiao1-bloqueio-vagas-reliquias.js';
 import { abrirExpansaoBolsaReliquias } from './regiao1-capacidade-reliquias-ui.js';
@@ -61,6 +62,11 @@ const PONTOS_TRILHA = [
   [60, 56], [69, 74], [78, 52], [86, 66], [92, 34],
 ];
 const PONTO_ESCONDIDA = [50, 78];
+
+// Duplo clique em "Repetir rápida" caía no botão do novo resultado, na
+// mesma posição, e gastava um segundo ticket num gesto só. A trava é por
+// fase: repetir de propósito depois de ver o resultado continua livre.
+export const travaBatalhaRapidaMini = criarTravaAcaoRepetida();
 
 // Cinco pinos por fileira em serpentina; a sexta coluna é reservada à fase escondida.
 export function coordenadasTrilhaMini(capitulo, total) {
@@ -1068,6 +1074,7 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
     const fase = FASES_CAMPANHA_POR_ID[faseId];
     const estado = getSave();
     if (!saldoTicketsRapidaMini(estado)) { abrirCompraRapida(); return; }
+    if (!travaBatalhaRapidaMini(`rapida-mini:${faseId}`)) return;
     const antesXp = capturarXpDaBatalha(estado);
     const r = batalhaRapidaCampanhaMini(estado, faseId);
     const xpParticipantes = medirXpDaBatalha(estado, antesXp);
