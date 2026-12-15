@@ -250,6 +250,31 @@ test('Maré nas Redes guarda só a relíquia com bolsa cheia, persiste e permite
   assert.equal(resgatarReliquiaMareNasRedes(antigo).ok,false);
 });
 
+test('N33: paralela com relíquia e bolsa cheia não consome a missão; retry após liberar espaço paga tudo uma vez', () => {
+  const s = novoSave();
+  const rel = reliquiasDe(s);
+  for (let i = 0; i < 200; i++) assert.ok(concederReliquia(s, { elemento: 'agua' }).ok);
+  s.idle.campanhaMini.fases['1-6'] = { vencida: true };
+  const p = listarParalelasCapitulo(s, 1).find(x => x.id === 'par_1_2');
+  iniciarParalela(s, p.id);
+  for (const etapa of p.etapas.filter(e => e.tipo === 'batalha')) assert.ok(avancarEtapaParalela(s,p.id,{venceu:true},{etapaEsperada:etapa.id}).ok);
+  const r = resgatarPremioParalela(s,p.id);
+  assert.equal(r.ok,false);
+  assert.equal(r.lotada,true);
+  assert.equal(s.recompensas.diamantes,0);
+  assert.equal(s.idle.missoes.paralelasConcluidas[p.id],undefined);
+  assert.equal(rel.bolsa.length,200);
+  rel.bolsa.pop();
+  const r2 = resgatarPremioParalela(s,p.id);
+  assert.equal(r2.ok,true);
+  assert.equal(r2.premios.diamantes,30);
+  assert.equal(r2.premios.reliquia.raridade,'rara');
+  assert.equal(r2.premios.reliquia.fonte,'par:par_1_2');
+  assert.equal(s.recompensas.diamantes,30);
+  assert.equal(resgatarPremioParalela(s,p.id).jaConcluida,true);
+  assert.equal(rel.bolsa.filter(it=>it.fonte==='par:par_1_2').length,1);
+});
+
 test('Marco de 30★ em um capítulo paga cinco tickets permanentes uma vez e não reabre resgates antigos', () => {
   const s = novoSave();
   const id = 'marco_est_30_1';
