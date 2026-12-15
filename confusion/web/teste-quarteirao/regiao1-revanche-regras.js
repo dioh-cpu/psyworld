@@ -209,6 +209,16 @@ export function statusRevancheChefe(save, bossId, agoraMs = Date.now(), cfg = RE
   const def = CHEFES_REVANCHE_CATALOGO[bossId];
   if (!def) return { ok: false, motivo: 'Chefe inválido.' };
   const rev = revancheDe(save);
+  // N78 — fechar a aba no meio da batalha deixava emAndamento gravado para
+  // sempre e a revanche nunca mais abria. Batalha abandonada expira após o
+  // próprio cooldown (10 min): sem prêmio e sem furar a recarga, pois o
+  // jogador já esperou o mesmo tempo que uma fuga custaria. Trava sem
+  // iniciadaEm válido (save legado/corrompido) também é abandonada.
+  if (rev.emAndamento) {
+    const iniciadaEm = Number(rev.emAndamento.iniciadaEm);
+    const limiteMs = Number(cfg.cooldownMs) > 0 ? Number(cfg.cooldownMs) : REVANCHE_CFG.cooldownMs;
+    if (!Number.isFinite(iniciadaEm) || agoraMs - iniciadaEm >= limiteMs) rev.emAndamento = null;
+  }
   const liberadoCampanha = !cfg.exigirDerrotaCampanha || Boolean(save?.bossesDerrotados?.[bossId]);
   const proximoDisponivelEm = Number(rev.cooldowns[bossId]) || 0;
   const restanteMs = Math.max(0, proximoDisponivelEm - agoraMs);
