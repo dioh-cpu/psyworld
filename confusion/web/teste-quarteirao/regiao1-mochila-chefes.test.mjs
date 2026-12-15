@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { criarEstadoInicial, desserializarEstado, serializarEstado } from './regiao1-estado.js';
+import { iniciarRevancheChefe, concluirRevancheChefe } from './regiao1-revanche-regras.js';
 
 test('Mochila de Chefes usa nomes do catálogo para drops guardados e preserva registros legados', async () => {
   const save = criarEstadoInicial();
@@ -22,4 +23,15 @@ test('Mochila de Chefes usa nomes do catálogo para drops guardados e preserva r
   ]);
   assert.deepEqual(itensExclusivosChefeMochila(), []);
   assert.deepEqual(reload, antes);
+});
+
+test('N449: drop da Revanche soma numericamente mesmo com saldo guardado como string', () => {
+  for (const [antes, esperado] of [['5', 6], [5, 6], ['x', 1], [-3, 1]]) {
+    const save = { bossesDerrotados: { BOSS_E: true }, idle: { mochila: {
+      fragmentosChefe: {}, itensExclusivosChefe: { seiva_ancestral_boss_e: antes },
+    }, revanches: { cooldowns: {}, emAndamento: null, concluidas: {}, craftsPagos: {} } } };
+    const ini = iniciarRevancheChefe(save, 'BOSS_E', { agoraMs: 1000000 });
+    concluirRevancheChefe(save, { batalhaId: ini.batalha.batalhaId, vitoria: true, agoraMs: 1001000, rng: () => 0 });
+    assert.equal(save.idle.mochila.itensExclusivosChefe.seiva_ancestral_boss_e, esperado);
+  }
 });
