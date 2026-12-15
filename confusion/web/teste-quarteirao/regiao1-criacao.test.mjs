@@ -272,3 +272,15 @@ test('N367: duplo clique em Evoluir/Star Up não consome duas vezes', () => {
   assert.match(fonte, /if \(d\.eqStarUp\) \{[\s\S]{0,400}?travaConsumoFicha\(`star:\$\{d\.eqStarUp\}`\)/);
   assert.match(fonte, /if \(d\.evoForma !== undefined\) \{[\s\S]{0,400}?travaConsumoFicha\(`evo:/);
 });
+
+test('N100: duplo clique no craft de chefe da Revanche não crafta duas vezes', () => {
+  const pode = criarTravaAcaoRepetida(800);
+  assert.equal(pode('revCraft:BOSS_E', 10_000), true);
+  assert.equal(pode('revCraft:BOSS_E', 10_150), false);
+  // Outro chefe não é afetado; depois da janela, craft intencional libera.
+     assert.equal(pode('revCraft:BOSS_D', 10_150), true);
+  assert.equal(pode('revCraft:BOSS_E', 10_800), true);
+  // Fiação: o handler revCraft passa pela trava antes de craftar/cobrar.
+     const fonte = readFileSync(new URL('./regiao1-expansao.js', import.meta.url), 'utf8');
+  assert.match(fonte, /if \(d\.revCraft\) \{[\s\S]{0,400}?travaConsumoFicha\(`revCraft:\$\{d\.revCraft\}`\)[\s\S]{0,200}?craftarChefe/);
+});
