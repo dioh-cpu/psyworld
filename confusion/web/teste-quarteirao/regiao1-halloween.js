@@ -17,11 +17,21 @@ import { POCOES, aplicarXp, tierDe, estrelasDe, faixaEstrela, bonusEstrelas, inf
 import { KITS } from './regiao1-batalha-habilidades.js';
 import { membrosFormacao } from './regiao1-exp-regras.js';
 import { revelarInvocacao } from './regiao1-revelacao.js';
+import { arteVisualInicial, shinyInicialComArtePropria } from './regiao1-iniciais-visuais.js';
 const AVISO_TORRE_HALLOWEEN = 'Conclua o capítulo 8 da Campanha Mini para liberar a Torre de Halloween.';
 
 
 
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+// Snapshot do aliado na Torre de Halloween: carrega o visual do inicial
+// (grátis/shiny própria) p/ o campo, como na Campanha Mini e na Hunt;
+// sem isso o inicial F1 com roupa grátis lutava com o idle normal.
+export function aliadoTorreHalloween(m, vaga) {
+  return { uid: m.uid, especie: m.especie, nivel: m.nivel || 1, bonus: H.bonusDoMembro(m), vaga,
+    arte: arteDoIndividuo(m), arteVisual: arteVisualInicial(m), artePropriaShiny: shinyInicialComArtePropria(m),
+    brilhante: m.brilhante === true || m.shiny === true, visualInicial: m.visualInicial };
+}
+
 export function renderizarAbaHalloweenComFoco(modal, origem, indice, render) {
   const focado = origem === origem.ownerDocument.activeElement;
   render(true);
@@ -324,7 +334,7 @@ if (ultimos.length) s += renderResultadoInvocacaoHW(ultimos);
     for (const m of lista) s += renderColecionadoHalloween(m);
     return s + '</div></section>';
   }
-  function equipeTorre() { return membrosFormacao(save().idle).map(({ m, vaga }) => ({ uid: m.uid, especie: m.especie, nivel: m.nivel || 1, bonus: H.bonusDoMembro(m), vaga, arte: arteDoIndividuo(m), brilhante: m.brilhante === true || m.shiny === true })); }
+  function equipeTorre() { return membrosFormacao(save().idle).map(({ m, vaga }) => aliadoTorreHalloween(m, vaga)); }
   function abaTorre() {
     const h = hw(), t = h.torre;
     const topo = '<header class="hw-vitrine-topo"><div><small>Halloween · Provação</small><h4>Torre de Halloween</h4></div></header>';
