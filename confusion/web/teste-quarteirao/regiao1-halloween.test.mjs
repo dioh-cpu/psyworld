@@ -4,7 +4,7 @@ import * as P from './regiao1-progressao.js';
 import * as M from './regiao1-estrategia-regras.js';
 import { BANNER_HW, LINHAGENS_HW, EDICAO } from './regiao1-halloween-dados.js';
 import { xpDoNivel } from '../core.js';
-import { proximoAndarAutomatico, medirLiquidacaoPasseHalloween, renderResultadoInvocacaoHW, renderColecionadoHalloween, aliadoTorreHalloween } from './regiao1-halloween.js';
+import { proximoAndarAutomatico, medirLiquidacaoPasseHalloween, renderResultadoInvocacaoHW, renderColecionadoHalloween, aliadoTorreHalloween, confirmacaoLojaHalloweenPronta } from './regiao1-halloween.js';
 const novo = () => ({ quests: {}, recompensas: { gold: 0, diamantes: 5000 }, idle: { campanhaMini: { capitulosConcluidos: { 8: true } }, equipe: [{ especie: 'Noctarn', nivel: 5, xp: 0 }], jogador: { xp: 0 } } });
 test('Torre de Halloween: vitória com avanço automático inicia o próximo andar imediatamente; derrota, pausa e andar 100 encerram a sequência', () => {
   assert.equal(proximoAndarAutomatico(true, true, 1), 2);
@@ -453,4 +453,15 @@ test('Torre de Halloween: aliado carrega o visual do inicial (grátis/shiny pró
   const nebula = aliadoTorreHalloween({ uid: 'c', especie: 'Nebulimperatriz', nivel: 10, brilhante: true }, 2);
   assert.equal(nebula.arteVisual, null);
   assert.equal(nebula.artePropriaShiny, false);
+});
+
+test('Loja de Halloween: duplo clique não confirma a compra em doces sem ver a confirmação', () => {
+  // O 1º clique arma a confirmação e o botão "Confirmar" nasce na mesma
+  // posição: o 2º clique do duplo clique (bem antes de 800 ms) é ignorado,
+  // mantendo a confirmação armada; depois da janela, confirmar funciona.
+  const armadaEm = 1_000_000;
+  assert.equal(confirmacaoLojaHalloweenPronta(armadaEm, armadaEm + 120), false);
+  assert.equal(confirmacaoLojaHalloweenPronta(armadaEm, armadaEm + 799), false);
+  assert.equal(confirmacaoLojaHalloweenPronta(armadaEm, armadaEm + 800), true);
+  assert.equal(confirmacaoLojaHalloweenPronta(0, armadaEm), false);
 });

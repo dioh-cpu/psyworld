@@ -47,6 +47,14 @@ export function listarColecaoHalloween({ equipe, banco } = {}) {
   });
 }
 
+// Janela mínima entre armar a confirmação da loja (doces) e aceitar o
+// clique em "Confirmar": o botão nasce na mesma posição do botão de compra,
+// então o 2º clique de um duplo clique confirmaria sem o jogador ver a
+// confirmação. Mesma janela das travas de duplo clique (N367).
+export const JANELA_CONFIRMACAO_LOJA_HW_MS = 800;
+export function confirmacaoLojaHalloweenPronta(armadaEm, agoraMs = Date.now()) {
+  return Number.isFinite(armadaEm) && armadaEm > 0 && agoraMs - armadaEm >= JANELA_CONFIRMACAO_LOJA_HW_MS;
+}
 export function rotuloCompraLojaHalloween({ nome, custo, moeda, saldo, semEstoque, jaTem, limiteConta, limiteDiario, confirmando }) {
   if (semEstoque) return `${nome}: ${H.MOTIVO_CAIXA_MATERIAIS_HW}`;
   if (jaTem) return `Já adquirido: ${nome}`;
@@ -249,7 +257,7 @@ export function iniciarHalloween({ getSave, salvar, mostrarToast, abrirModal, fe
   modal.innerHTML = '<div class="modal-card hw-card" role="dialog" aria-modal="true"><header class="modal-head"><h3>🎃 Halloween</h3><button class="btn-fechar" id="hw-fechar" aria-label="Fechar">✕</button></header><nav class="abas" id="hw-abas"></nav><div class="corpo" id="hw-corpo"></div></div>';
   document.body.append(modal); const $ = (q) => modal.querySelector(q);
   const ABAS = ['Banner', 'Coleção', 'Torre', 'Loja'];
-  let aba = 0, confirmar = null, ultimos = [], dif = 1, autoAvancar = false, emTorre = null, verCapaHW = true, verChancesHW = false;
+  let aba = 0, confirmar = null, confirmarDesde = 0, ultimos = [], dif = 1, autoAvancar = false, emTorre = null, verCapaHW = true, verChancesHW = false;
 
   // O banner continua condicionado apenas à edição; apenas Banner e Torre exigem o capítulo da Mini.
   let sequenciaRapida = 0;
@@ -631,6 +639,7 @@ if (ultimos.length) s += renderResultadoInvocacaoHW(ultimos);
         const previa = H.comprarLoja(save(), d.loja, undefined, { confirmado: false });
         if (previa.precisaConfirmar) {
           confirmar = d.loja;
+        confirmarDesde = Date.now();
           render();
           // Começa pela saída segura, nunca pelo botão que efetiva a compra.
           $('[data-cancelar]')?.focus();
@@ -638,6 +647,9 @@ if (ultimos.length) s += renderResultadoInvocacaoHW(ultimos);
         }
         mostrarToast(previa.motivo, 2600); render(); return;
       }
+      // Duplo clique: ignora o clique que cai no "Confirmar" recém-nascido
+      // na mesma posição; a confirmação continua armada para o clique real.
+      if (!confirmacaoLojaHalloweenPronta(confirmarDesde)) return;
       confirmar = null;
       const r = H.comprarLoja(save(), d.loja, undefined, { confirmado: true });
       mostrarToast(r.ok ? `Comprado: ${r.item.nome}` : r.motivo, 2600); salvar(); if (r.ok && (r.item.moeda === 'diamantes' || r.item.tipo === 'ouro')) atualizarHud(); render(); return;
