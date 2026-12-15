@@ -2984,6 +2984,9 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     }
     const aliadosAtuais = () => R.membrosFormacao(save().idle).map(({ m: x, vaga }) => ({
       uid: x.uid, especie: x.especie, nivel: x.nivel || 1, vaga, arte: x.arte || arteDoIndividuo(x), bonus: bonusCombateMembro(x), brilhante: x.brilhante === true || x.shiny === true, visualInicial: x.visualInicial,
+      // Arte do visual do inicial p/ o resultado do Calabouço (grátis/shiny
+      // própria), como na Mini (#853); sem isso o participante volta à normal.
+      arteVisual: arteVisualInicial(x), artePropriaShiny: shinyInicialComArtePropria(x),
     }));
     if (painel === 'missoes' && aba === 2 && (d.misNormalFase || d.misNormalIr)) {
       if (d.misNormalFase) {
