@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { criarEstadoInicial } from './regiao1-estado.js';
 import { calaboucosDe, CALABOUCOS_CATALOGO, CALABOUCOS_POR_ID } from './regiao1-calaboucos-regras.js';
 import { formaDoEncontro } from './regiao1-batalha-tela.js';
-import { enquadramentoRetratoCalabouco, previaInimigosCalabouco, renderizarAltarAmetista, renderizarPainelCalaboucos, repeticaoCal, tratarCliqueCalaboucos } from './regiao1-calaboucos-ui.js';
+import { enquadramentoRetratoCalabouco, previaInimigosCalabouco, renderizarAltarAmetista, renderizarPainelCalaboucos, repeticaoCal, tratarCliqueCalaboucos, estatisticasComArte } from './regiao1-calaboucos-ui.js';
 
 test('Forja Rubra andar 3: a prévia conserva nome, nível, elemento e arte reais do combate', () => {
   const dados = CALABOUCOS_POR_ID['forja-rubra'].niveis[2];
@@ -412,4 +412,20 @@ test('Calabouços: Rápida e Repetir mantêm a seção de chances no estado esco
     renderizar(fakeGlobal, render);
     assert.equal(detalhes.open, open);
   }
+});
+
+test('resultado do Calabouço: participante usa a arte do visual do inicial (grátis/shiny própria)', () => {
+  const resumo = { estatisticas: [
+    { id: 'a0', nome: 'Gotalume', brilhante: true, danoHp: 10 },
+    { id: 'a1', nome: 'Brasinha', danoHp: 5 },
+  ] };
+  const aliados = [
+    { arte: null, arteVisual: 'assets/confusion/interface/iniciais-novos/gotalume-shiny.webp', artePropriaShiny: true },
+    { arte: null, arteVisual: 'assets/confusion/interface/iniciais-novos/brasinha-gratis.webp', artePropriaShiny: false },
+  ];
+  const stats = estatisticasComArte(resumo, aliados);
+  assert.match(stats[0].arte, /gotalume-shiny\.webp$/);
+  assert.equal(stats[0].artePropriaShiny, true);
+  assert.match(stats[1].arte, /brasinha-gratis\.webp$/);
+  assert.equal(stats[1].artePropriaShiny, false);
 });

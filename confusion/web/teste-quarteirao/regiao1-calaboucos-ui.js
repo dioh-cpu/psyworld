@@ -599,12 +599,12 @@ export const repeticaoCal = criarRepeticaoAuto({
   aoMudar: pintarRepeticaoAntes,
 });
 
-function estatisticasComArte(resumo, aliados) {
+export function estatisticasComArte(resumo, aliados) {
   return resumo?.estatisticas?.map((stat) => {
     // O id de arena a0..a3 segue a ordem do snapshot da formação inicial.
     const entrada = aliados[Number(/^a(\d+)$/.exec(stat.id || '')?.[1])];
-    const arte = entrada?.arte || ARTE_DA_ESPECIE[stat.nome] || (stat.nome ? `assets/monsters/${String(stat.nome).toLowerCase()}/sprite-front.png` : '');
-    return { ...stat, arte: arte ? `../../../${arte}` : '' };
+    const arte = entrada?.arteVisual || entrada?.arte || ARTE_DA_ESPECIE[stat.nome] || (stat.nome ? `assets/monsters/${String(stat.nome).toLowerCase()}/sprite-front.png` : '');
+    return { ...stat, arte: arte ? `../../../${arte}` : '', artePropriaShiny: entrada?.artePropriaShiny === true };
   });
 }
 
