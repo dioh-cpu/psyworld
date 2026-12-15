@@ -41,7 +41,7 @@ import { hwDe, bonusDoMembro, usarPocao, halloweenCapitulo8Concluido } from './r
 import { tierDe, estrelasDe, faixaEstrela, bonusTier, bonusEstrelas, infoClasse, progressoDoDomador, POCOES, xpEfetivoPocaoOnirico, rotuloXpPocaoOnirico, xpPara, xpTotal, formaEfetiva } from './regiao1-progressao.js';
 import { medirSilhuetaDaArte, POSICOES, spriteNoCampo, arteDaFormaAliado } from './regiao1-batalha-tela.js';
 import { ganharXpPasse } from './regiao1-passe-regras.js';
-import { fichaOnirico, evoluirFormaOnirico, tierDaUnidade, estrelasDaUnidade, raridadeRotulo, molduraDoTier, subirEstrela, preverSubirEstrela, planejarSubirEstrelaComOvos, subirEstrelaComOvos, uidsProtegidosCopiaT6, ESTRELAS_CFG } from './regiao1-criacao-regras.js';
+import { fichaOnirico, evoluirFormaOnirico, tierDaUnidade, estrelasDaUnidade, raridadeRotulo, molduraDoTier, subirEstrela, criarTravaAcaoRepetida, preverSubirEstrela, planejarSubirEstrelaComOvos, subirEstrelaComOvos, uidsProtegidosCopiaT6, ESTRELAS_CFG } from './regiao1-criacao-regras.js';
 import { revelarInvocacao } from './regiao1-revelacao.js';
 import { BOSSES_REGIAO1 } from './regiao1-estado.js';
 import { CHEFES_REVANCHE_CATALOGO, statusRevancheChefe, iniciarRevancheChefe, concluirRevancheChefe, previsaoCraftChefe, craftarChefe, bonusCategoriaPoder } from './regiao1-revanche-regras.js';
@@ -1696,6 +1696,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     (entrada || modal.querySelector('#exp-fechar'))?.focus();
     return true;
   }
+  const travaConsumoFicha = criarTravaAcaoRepetida(); // N367
   function tocarEquipe(d, botao) {
     const idle = save().idle;
     if (d.eqFoco) {
@@ -1805,6 +1806,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       return true;
     }
     if (d.eqStarUp) {
+      if (!travaConsumoFicha(`star:${d.eqStarUp}`)) return true; // N367: duplo clique
       const idx = (idle.equipe || []).findIndex((m) => m.uid === d.eqStarUp);
       if (idx < 0) { mostrarToast('Onírico não encontrado.', 2600); return true; }
       const resultado = subirEstrela(save(), idx);
@@ -1828,6 +1830,8 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     }
     if (d.fichaEscalar) { abrirFormacao(); buscaFormacao = idle.equipe?.find((m) => m.uid === d.fichaEscalar)?.especie || ''; return true; }
     if (d.evoForma !== undefined) {
+      const uidEvo = idle.equipe?.[Number(d.evoForma)]?.uid ?? d.evoForma;
+      if (!travaConsumoFicha(`evo:${uidEvo}`)) return true; // N367: duplo clique
       const r = evoluirFormaOnirico(save(), Number(d.evoForma));
       mostrarToast(r.ok ? `${r.de} evoluiu para ${r.para}!` : r.motivo, 2800);
       if (r.ok) salvar();
