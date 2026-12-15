@@ -71,3 +71,18 @@ test('slots de Relíquia da Equipe iguais e legíveis deitado; revelação recor
   assert.match(rv, /<img class="rv-arte" data-arte-banner /);
   assert.match(rv, /prepararArteBanner\(\);/);
 });
+
+test('pés no anel: idles com folga embaixo descem a figura; protótipos da Arena seguem a forma', () => {
+  // Sementil/Gotalume (normal, grátis, shiny) têm folga transparente embaixo dos pés;
+  // sem ela a figura flutua acima do anel depois da escala (print 1-3 de 15/12).
+  for (const k of Object.keys(FRACAO_CORPO_IDLE).filter(k => /(sementil|gotalume)-f1\/idle-/.test(k)))
+    assert.ok(FRACAO_CORPO_IDLE[k][1] > 0.1, `${k} sem folga dos pés`);
+  assert.ok(fracaoCorpoDoClipe('assets/confusion/animacoes/carvalhopio-oracular-f4/idle-direita.webm')[1] > 0);
+  assert.equal(porteDe('Carvalhópio', 3), 'grande');
+  assert.equal(porteDe('Cascovera', 2), 'medio');
+  assert.equal(porteDe('Cortujim', 1), 'pequeno');
+  // A fileira da frente reserva a altura das fichas de Auto acima do painel.
+  const css = readFileSync(new URL('./regiao1-interface.css', import.meta.url), 'utf8');
+  assert.match(css, /:has\(\.tb-hab-auto\) \.tb-campo:not\(\[data-formacao-4x4\]\) \{--mini-hud-fichas:18px;\}/);
+  assert.match(css, /max\(var\(--mini-hud-inferior,72px\),72px\) - var\(--mini-hud-fichas,0px\)/);
+});

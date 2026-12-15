@@ -13,7 +13,7 @@
 //   colossal – chefes que ocupam a faixa inteira
 // Entradas marcadas com "?" em DUVIDAS ficam para o João revisar.
 // Espécie fora da tabela: inicial → pequeno, atual → médio, evolução →
-// grande; sem linha → médio.
+// grande; protótipo sem linha → pela forma (F1 pequeno, F2 médio, F3 grande).
 //
 // Nebulimperatriz fica de fora: segue a regra própria do PR #833 (1,45× na Mini).
 
@@ -107,33 +107,39 @@ export function porteDe(especie, forma = 1, fase = null) {
   const v = TABELA.get(especie);
   if (Array.isArray(v)) return v[Math.min(Math.max(Number(forma) || 1, 1), 3) - 1];
   if (v) return v;
-  return fase === 'inicial' ? 'pequeno' : fase === 'evolucao' ? 'grande' : 'medio';
+  if (fase === 'inicial') return 'pequeno';
+  if (fase === 'evolucao') return 'grande';
+  if (fase) return 'medio';
+  // Protótipo sem linha (Arena: corujas de casca, Corvessério...): sai da forma.
+  return LETRA['pmg'[Math.min(Math.max(Number(forma) || 1, 1), 3) - 1]];
 }
 
 export const tabelaDePortes = () => Object.fromEntries(TABELA);
 
 // Quanto do quadro do idle o corpo visível ocupa: [fração da altura, folga
-// embaixo dos pés], medido no Chromium com alfa > 100 (tools/medir: catálogo
-// de idles da arena). Sem entrada → 1 (arte parada já vem recortada).
+// transparente embaixo dos pés, ambas sobre a altura do quadro], medido no
+// Chromium com alfa > 100. A folga desce a figura para os pés pisarem no anel
+// (catálogo de idles da arena). Sem entrada → 1 (arte parada já vem recortada).
 // Os idles do Cap. 1 já encaixam o corpo sólido em 294/414 da altura; a
 // fração aqui é a altura total do quadro (corpo + efeitos) sobre a altura.
 export const FRACAO_CORPO_IDLE = Object.freeze({
-  'confusion/animacoes/sementil-f1/idle-normal-lateral.webm': [0.61, 0],
-  'confusion/animacoes/sementil-f1/idle-gratis-lateral.webm': [0.514, 0],
-  'confusion/animacoes/sementil-f1/idle-shiny-lateral.webm': [0.59, 0],
-  'confusion/animacoes/gotalume-f1/idle-normal-lateral.webm': [0.624, 0],
-  'confusion/animacoes/gotalume-f1/idle-gratis-lateral.webm': [0.511, 0],
-  'confusion/animacoes/gotalume-f1/idle-shiny-lateral.webm': [0.519, 0],
-  'confusion/animacoes/brasinha-f1/idle-normal-lateral-20261209.webm': [0.886, 0],
-  'confusion/animacoes/brasinha-f1/idle-gratis-lateral.webm': [0.771, 0],
-  'confusion/animacoes/hortinha/idle-direita.webm': [0.695, 0],
-  'confusion/animacoes/voltabelha-f2/idle-direita.webm': [0.435, 0],
-  'confusion/animacoes/ventassol-f2/idle-direita.webm': [0.762, 0],
-  'confusion/animacoes/ignaraz-f3/idle-direita.webm': [0.867, 0],
-  'confusion/animacoes/vesprata-f2/idle-direita.webm': [0.878, 0],
-  'confusion/animacoes/colmeiro-f2/idle-direita.webm': [0.898, 0],
-  'confusion/animacoes/lavandria-f2/idle-direita.webm': [0.905, 0],
-  'confusion/animacoes/tatuveludo-f2/idle-direita.webm': [0.925, 0],
+  'confusion/animacoes/sementil-f1/idle-normal-lateral.webm': [0.61, 0.171],
+  'confusion/animacoes/sementil-f1/idle-gratis-lateral.webm': [0.514, 0.276],
+  'confusion/animacoes/sementil-f1/idle-shiny-lateral.webm': [0.59, 0.162],
+  'confusion/animacoes/gotalume-f1/idle-normal-lateral.webm': [0.624, 0.165],
+  'confusion/animacoes/gotalume-f1/idle-gratis-lateral.webm': [0.511, 0.271],
+  'confusion/animacoes/gotalume-f1/idle-shiny-lateral.webm': [0.519, 0.271],
+  'confusion/animacoes/brasinha-f1/idle-normal-lateral-20261209.webm': [0.886, 0.067],
+  'confusion/animacoes/brasinha-f1/idle-gratis-lateral.webm': [0.771, 0.077],
+  'confusion/animacoes/hortinha/idle-direita.webm': [0.695, 0.01],
+  'confusion/animacoes/voltabelha-f2/idle-direita.webm': [0.435, 0.007],
+  'confusion/animacoes/ventassol-f2/idle-direita.webm': [0.762, 0.014],
+  'confusion/animacoes/ignaraz-f3/idle-direita.webm': [0.867, 0.01],
+  'confusion/animacoes/vesprata-f2/idle-direita.webm': [0.878, 0.054],
+  'confusion/animacoes/colmeiro-f2/idle-direita.webm': [0.898, 0.102],
+  'confusion/animacoes/lavandria-f2/idle-direita.webm': [0.905, 0.075],
+  'confusion/animacoes/tatuveludo-f2/idle-direita.webm': [0.925, 0.014],
+  'confusion/animacoes/carvalhopio-oracular-f4/idle-direita.webm': [0.79, 0.155],
   // Cap. 1 (encaixe por ENCAIXE_F1): (pés − topo) / corpo × 294/414, até 1,08.
   'arena/olarinho-f1-idle.webm': [0.948, 0],
   'arena/tatuveludo-f1-idle.webm': [0.893, 0],

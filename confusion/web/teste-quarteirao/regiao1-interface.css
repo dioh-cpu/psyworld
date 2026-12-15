@@ -1175,10 +1175,13 @@ body.cw-mini-arena-aberta #tela-batalha:not([data-previa-hud-mini-302]) .un.a[da
 @media (orientation:landscape) and (min-height:300px) {
   #tela-batalha[data-previa-hud-mini-302] .tb-campo:not([data-formacao-4x4]) {
     --mini-rotulo:43px;
-    --mini-faixa:max(28px,min(28dvh,calc((100dvh - var(--mini-hud-superior,56px) - max(var(--mini-hud-inferior,72px),72px) - env(safe-area-inset-bottom,0px) - 2 * var(--mini-rotulo) - 10px) / 2)));
+    --mini-faixa:max(28px,min(28dvh,calc((100dvh - var(--mini-hud-superior,56px) - max(var(--mini-hud-inferior,72px),72px) - var(--mini-hud-fichas,0px) - env(safe-area-inset-bottom,0px) - 2 * var(--mini-rotulo) - 10px) / 2)));
     --mini-recuo:calc(var(--mini-hud-superior,56px) + var(--mini-rotulo) + var(--mini-faixa));
     --mini-frente:calc(var(--mini-recuo) + 6px + var(--mini-rotulo) + var(--mini-faixa));
   }
+  /* As fichas de Auto (círculo/X) sobem ~20 px acima do painel de baixo: a
+     fileira da frente pisa acima delas, sem o corpo entrar atrás das fichas. */
+  #tela-batalha[data-previa-hud-mini-302]:has(.tb-hab-auto) .tb-campo:not([data-formacao-4x4]) {--mini-hud-fichas:18px;}
   #tela-batalha[data-previa-hud-mini-302] .tb-campo:not([data-formacao-4x4]) > .un:not([data-formacao-solo]) {
     --mini-fator-forma:.7;
     --mini-h:calc(var(--mini-faixa) * var(--mini-fator-forma));
