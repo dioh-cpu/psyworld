@@ -10,6 +10,7 @@ import { camada, particula, rajada, convergir, onda, luz, linhasFoco, coluna, ra
 import { ELEM } from './regiao1-vfx.js';
 import { pref, tocar, proximoVolume, iconeVolume } from './regiao1-sfx.js';
 import { garantirEstiloOvos, renderIconeOvo, visualOvo } from './regiao1-ovo-ui.js';
+import { prepararArteBanner } from './regiao1-banner-enquadramento.js';
 
 const ESP = (ms) => new Promise((r) => setTimeout(r, ms));
 // O "Confirmar ×10" nasce sobre a metade direita do "Invocar novamente ×10"
@@ -164,7 +165,7 @@ function htmlCarta(P, carta, i, ed) {
   const semanal = ed === 'semanal';
   const destaqueSemanal = semanal && carta.tier === 6;
   return `<div class="rv-carta t${t}${destaqueSemanal ? ' rv-semanal-destaque' : semanal && (!carta.especie || carta.item) ? ' rv-semanal-item' : ''}" data-i="${i}" style="--tc:${destaqueSemanal ? '#a8ffe5' : tc}"><div class="rv-gira"><div class="rv-face rv-verso"${semanal ? '' : ` style="background-image:url('${r}${ART_BANNER}/verso.png')"`}></div>
-    <div class="rv-face rv-frente"><div class="rv-fundo" style="background:radial-gradient(circle at 50% 45%, #fff6 0, ${pal.c2}dd 22%, ${pal.c1} 66%, #07040c 100%)"></div>${carta.arte ? `<img class="rv-arte" src="${r}${esc(carta.arte)}"${ehBrilhanteRevelado(carta) && !carta.artePropriaShiny ? attrsBrilhante({ especie: carta.especie, shiny: true }) : ''} alt="">` : `<div class="rv-arte" style="display:grid;place-items:center;font-size:calc(var(--w)*.42)">${esc(carta.icone || '✨')}</div>`}<img class="rv-moldura" src="${r}${ART_BANNER}/moldura-${t}.png" alt="">${destaqueSemanal ? '<div class="rv-tier">T6 · Exclusivo</div>' : carta.estrelas > 0 || carta.nivel ? `<div class="rv-tier">${carta.nivel ? `Nv. ${carta.nivel}` : ''}${carta.nivel && carta.estrelas > 0 ? ' · ' : ''}${carta.estrelas > 0 ? estrelas(carta.estrelas) : ''}</div>` : ''}<div class="rv-nome">${ehBrilhanteRevelado(carta) ? '✨ ' : ''}${esc(carta.nome || carta.especie)}${ehBrilhanteRevelado(carta) ? ' · Shiny' : ''}</div></div></div>
+    <div class="rv-face rv-frente"><div class="rv-fundo" style="background:radial-gradient(circle at 50% 45%, #fff6 0, ${pal.c2}dd 22%, ${pal.c1} 66%, #07040c 100%)"></div>${carta.arte ? `<img class="rv-arte" data-arte-banner src="${r}${esc(carta.arte)}"${ehBrilhanteRevelado(carta) && !carta.artePropriaShiny ? attrsBrilhante({ especie: carta.especie, shiny: true }) : ''} alt="">` : `<div class="rv-arte" style="display:grid;place-items:center;font-size:calc(var(--w)*.42)">${esc(carta.icone || '✨')}</div>`}<img class="rv-moldura" src="${r}${ART_BANNER}/moldura-${t}.png" alt="">${destaqueSemanal ? '<div class="rv-tier">T6 · Exclusivo</div>' : carta.estrelas > 0 || carta.nivel ? `<div class="rv-tier">${carta.nivel ? `Nv. ${carta.nivel}` : ''}${carta.nivel && carta.estrelas > 0 ? ' · ' : ''}${carta.estrelas > 0 ? estrelas(carta.estrelas) : ''}</div>` : ''}<div class="rv-nome">${ehBrilhanteRevelado(carta) ? '✨ ' : ''}${esc(carta.nome || carta.especie)}${ehBrilhanteRevelado(carta) ? ' · Shiny' : ''}</div></div></div>
     ${carta.extra ? `<div class="rv-extra">${carta.arte ? `<img src="${r}${esc(carta.arte)}" alt="">` : ''}<i>+ ${esc(carta.extra.nome || 'Extra')}</i></div>` : ''}</div>`;
 }
 // Partículas próprias da edição
@@ -284,6 +285,7 @@ function ajustarGradeInvocacao(P, grade, total) {
 
 // cartas: [{ especie, nome?, tier 1–5, arte, elemento?, lado? ('luz'|'sombra'), extra?: { nome, arte } }]
 export function revelarInvocacao({ edicao = 'padrao', titulo, cartas = [], revelados = [], aoRevelar, tutorial = false, fichas = false, modal = false, repetirDez, raiz = '../../../' } = {}) {
+  prepararArteBanner(); // corta só o transparente da arte: todas ocupam a carta igual, sem cortar asas e caudas
   return new Promise((fim) => {
     const P = criarPalco({ titulo: titulo || `Invocação · ${(EDICOES[edicao] || EDICOES.padrao).nome}`, ed: edicao, raiz, modal }); P.aoRevelar = aoRevelar;
     P.el.toggleAttribute('data-rv-shiny-reduzir', pref.reduzir);
