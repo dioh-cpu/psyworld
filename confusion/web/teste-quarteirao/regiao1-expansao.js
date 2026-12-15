@@ -1743,6 +1743,10 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       const campo = botao?.closest('.eq-pocao-lote')?.querySelector('[data-eq-pocao-qtd]');
       const qtd = campo ? campo.valueAsNumber : 1;
       if (!Number.isSafeInteger(qtd) || qtd < 1) return true;
+      // Duplo clique usava a poção 2×: o botão recriado continua habilitado
+      // (saldo cobre outra dose) e refocado na mesma posição. A chave não
+      // leva a quantidade — o render recria o campo com value=1.
+      if (!travaConsumoFicha(`pocao:${alvo}:${d.eqPocao}`)) return true;
       const resultado = usarPocao(save(), String(idx), d.eqPocao, qtd);
       mostrarToast(resultado.ok ? `${resultado.qtdUsada} ${resultado.qtdUsada === 1 ? 'poção' : 'poções'} · +${resultado.xpAplicado.toLocaleString('pt-BR')} XP · Nível ${resultado.antes} → ${resultado.depois}` : resultado.motivo, 3000);
       if (resultado.ok) {
