@@ -41,6 +41,12 @@ export function expDe(save) {
   // tickets de história em concederTickets (:145, 'x'+2 = 'x2'). Só validação
   // de tipo, NUNCA muda valores, taxas ou economia.
   e.tickets = numIntOu(e.tickets, 0);
+  // N267 (resíduo) — ticketsSemanais idem: os créditos vivos (diárias/
+  // semanais, missões e capítulo da Mini) fazem (e.ticketsSemanais || 0) + qtd
+  // sobre o valor cru do spread; string concatena ('5' + 1 = '51', 'x' + 1 =
+  // 'x1') e infla/destrói a carteira do banner semanal. Só valida se o campo
+  // existe, para não mudar o formato de saves sem a carteira.
+  if ('ticketsSemanais' in e) e.ticketsSemanais = numIntOu(e.ticketsSemanais, 0);
   // N323 — gratis precisa ser mapa {saldo, dia}: string/número é truthy e
   // sobrevive a `e.gratis || ...` em invocacoesGratisDe, onde g.saldo = ...
   // lança TypeError em strict mode e quebra a aba Invocação. Corrompido volta
