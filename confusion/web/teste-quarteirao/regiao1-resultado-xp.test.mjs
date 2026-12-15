@@ -51,15 +51,16 @@ test('N456: aplicarXp coage nivel/xp corrompidos sem subiu NaN nem queda de nív
 });
 
 test('resultado XP: shiny sem arte própria recebe filtro brilhante; inicial F1 shiny não dobra a cor', () => {
-  const a = { uid: 'a', especie: 'Gotalume', nivel: 5, xp: xpTotal(5), shiny: true };
+  const a = { uid: 'a', especie: 'Tatuveludo', nivel: 5, xp: xpTotal(5), shiny: true };
   const b = { uid: 'b', especie: 'Brasinha', nivel: 5, xp: xpTotal(5), shiny: true, formaFase: 1 };
-  const c = { uid: 'c', especie: 'Gotalume', nivel: 5, xp: xpTotal(5) };
+  const c = { uid: 'c', especie: 'Gotalume', nivel: 5, xp: xpTotal(5), shiny: true, formaFase: 1 };
   const save = { idle: { equipe: [a, b, c], formacao: ['a', 'b', 'c', null] } };
   const html = renderXpDaBatalha(medirXpDaBatalha(save, capturarXpDaBatalha(save)));
   const imgs = html.match(/<img[^>]*>/g) || [];
   assert.equal(imgs.length, 3);
-  assert.match(imgs[0], /data-brilhante=/); // Gotalume shiny: arte normal + filtro
+  assert.match(imgs[0], /data-brilhante=/); // shiny sem arte própria: arte normal + filtro
   assert.match(imgs[1], /brasinha-shiny\.webp/);
   assert.doesNotMatch(imgs[1], /data-brilhante=/); // arte shiny já colorida
-  assert.doesNotMatch(imgs[2], /data-brilhante=/); // normal sem filtro
+  assert.match(imgs[2], /gotalume-shiny\.webp/);
+  assert.doesNotMatch(imgs[2], /data-brilhante=/); // Gotalume shiny tem arte própria roxa
 });
