@@ -729,7 +729,7 @@ function listarMarcoInvocacoes(save, m) {
   const pronto = atingido > pago;
   const meta = pronto ? atingido : pago + PASSO_MARCO_INVOCACOES;
   const qtd = pronto ? (atingido - pago) / PASSO_MARCO_INVOCACOES : 1;
-  return { ...definirMarcoInvocacoes(meta, qtd), atual: Math.min(total, meta), coletado: false, pronto };
+  return { ...definirMarcoInvocacoes(meta, qtd), atual: Math.min(total, meta), coletado: false, pronto, recorrente: true };
 }
 
 function coletarMarcoInvocacoes(save, marcoId) {
