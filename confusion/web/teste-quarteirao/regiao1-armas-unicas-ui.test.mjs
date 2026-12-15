@@ -47,3 +47,14 @@ test('Arma Única equipada em outra unidade da linhagem informa o portador e a t
   assert.deepEqual(s.idle.armasUnicas.equipadas,{outro:'brotavel'});
   assert.match(html(),/data-rel-eq-arma="outro:Brotavel"[^>]*disabled[^>]*>✓ Equipada/);
 });
+
+test('Relíquias: retrato shiny sem arte própria recebe o filtro brilhante; inicial shiny usa a arte shiny', () => {
+  const s = prepararContaNova(criarEstadoInicial(), { inicial: 'Brasinha', agora: 1_000 });
+  const m = s.idle.equipe[0]; m.shiny = true;
+  s.idle.equipe.push({ ...m, uid: 'neb', especie: 'Nebulimperatriz', tier: 6, nivel: 50, shiny: true, arte: 'assets/nebulimperatriz-f5-banner-transparente.webp' });
+  s.idle.formacao = [m.uid, 'neb', null, null];
+  const html = renderizarPainelReliquias(s, 0, { uid: 'neb' });
+  assert.equal((html.match(/nebulimperatriz-f5-banner-transparente\.webp" data-brilhante/g) || []).length, 2);
+  assert.match(html, /brasinha-shiny\.webp/);
+  assert.doesNotMatch(html, /brasinha-shiny\.webp" data-brilhante/);
+});

@@ -44,6 +44,8 @@ import { fichaOnirico } from './regiao1-criacao-regras.js';
 import { formacaoDe } from './regiao1-exp-regras.js';
 import { formaEfetiva } from './regiao1-progressao.js';
 import { NEBULIMPERATRIZ } from './regiao1-banner-semanal-nebulimperatriz-dados.js';
+import { attrsBrilhante } from './regiao1-brilhante.js';
+import { arteVisualInicial, shinyInicialComArtePropria } from './regiao1-iniciais-visuais.js';
 
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const icoEl = (el) => `../../../assets/confusion/interface/feedback-rodada/elementos-glamour/individuais/${el === 'sombra' ? 'trevas' : el}.png`;
@@ -363,9 +365,13 @@ export function renderizarPainelReliquias(save, aba, st, { tutorialHtml = '', ar
   const retratoDe = (m) => {
     if (!m) return '';
     const frontal = arteDoOnirico?.(m);
-    const caminho = frontal || m.arte || arteDoIndividuo(m);
+    const caminho = arteVisualInicial(m) || m.arte || arteDoIndividuo(m);
     return frontal || (caminho ? IMG(caminho) : '');
   };
+// Shiny sem arte própria recebe o filtro brilhante no retrato (como nas
+  // demais superfícies); inicial F1 shiny já mostra a arte shiny colorida.
+  const filtroDe = (m) => (m?.shiny === true || m?.brilhante === true) && !shinyInicialComArtePropria(m)
+    ? attrsBrilhante({ especie: m.especie, shiny: true }) : '';
 
   let armaHtml = '';
   if (membro) {
@@ -496,7 +502,7 @@ export function renderizarPainelReliquias(save, aba, st, { tutorialHtml = '', ar
       const resumo = `Nv.${Number(o.nivel) || 1} · T${Number(o.tier) || 1} · ${nomeElemento(elementoMembro(o))}`;
       return `<button type="button" class="rel-forma-card" data-rel-uid="${esc(uid)}" data-rel-mudar-onirico="1" data-rel-formacao-vaga="${vaga + 1}" aria-pressed="${uid === membro.uid}" aria-label="Vaga ${vaga + 1} · ${esc(o.especie)} · ${esc(resumo)}">
         <b class="rel-forma-vaga" aria-hidden="true">${vaga + 1}</b>
-        <span class="rel-forma-arte">${arte ? `<img src="${esc(arte)}" alt="" decoding="async">` : ''}</span>
+        <span class="rel-forma-arte">${arte ? `<img src="${esc(arte)}"${filtroDe(o)} alt="" decoding="async">` : ''}</span>
         <strong>${esc(o.especie)}</strong><small><img class="rel-elemento-ico" src="${icoEl(elementoMembro(o))}" alt="" onerror="this.hidden=true">${esc(resumo)}</small></button>`;
     }).join('');
     // O filtro em uso continua explícito mesmo se a última peça dele sair da Bolsa.
@@ -643,7 +649,7 @@ export function renderizarPainelReliquias(save, aba, st, { tutorialHtml = '', ar
       <div class="rel-alvo-ident">${st.contextoEquipe ? `<div class="rel-alvo-escolha"><button type="button" class="btn-sec" data-rel-voltar-equipe="1">${st.voltaFichaUid ? '← Ficha' : '← Equipe'}</button></div>` : ''}
       <div class="rel-alvo-nome"><span class="rel-kicker">${emFormacao ? 'Em formação' : 'Reserva'} · Relíquias equipadas</span><h3>${esc(membro.especie)}</h3>${!formacao.includes(membro.uid) ? '<span class="rel-fora-indicador">Fora da formação</span>' : ''}<p>Nv.${ficha.nivel} · F${formaFicha} · T${ficha.tier} · ${ficha.estrelas}★ · ${esc(ficha.classe)} · <img class="rel-elemento-ico" src="${icoEl(elMembro)}" alt="" onerror="this.hidden=true">${esc(nomeElemento(elMembro))}</p>
       <div class="rel-alvo-stats" aria-label="Atributos do Onírico na Mini"><span data-rel-stat="hp">HP ${efetivoMini?.hp.total ?? ficha.hp}</span><span data-rel-stat="atk">ATQ ${efetivoMini?.atk.total ?? ficha.ataque}</span><span data-rel-stat="def">DEF ${efetivoMini?.def.total ?? ficha.defesa}</span><span>VEL base ${ficha.velocidade}</span></div></div></div>
-      <div class="rel-alvo-cena">${acoesEquipar}<div class="rel-alvo-portrait">${retrato ? `<img src="${esc(retrato)}" alt="${esc(membro.especie)}">` : ''}</div></div>
+      <div class="rel-alvo-cena">${acoesEquipar}<div class="rel-alvo-portrait">${retrato ? `<img src="${esc(retrato)}"${filtroDe(membro)} alt="${esc(membro.especie)}">` : ''}</div></div>
       <div class="rel-alvo-slots" role="group" aria-label="Relíquias equipadas">${slots}</div>
       <section class="rel-troca-rapida" aria-label="Troca rápida de Oníricos"><span class="rel-kicker">Troca rápida · Oníricos em formação</span>
         <div class="rel-formacao" role="group" aria-label="Oníricos na formação">${cardsFormacao}</div>
