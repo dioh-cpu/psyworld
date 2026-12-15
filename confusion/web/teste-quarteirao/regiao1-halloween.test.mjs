@@ -4,7 +4,7 @@ import * as P from './regiao1-progressao.js';
 import * as M from './regiao1-estrategia-regras.js';
 import { BANNER_HW, LINHAGENS_HW, EDICAO } from './regiao1-halloween-dados.js';
 import { xpDoNivel } from '../core.js';
-import { proximoAndarAutomatico, medirLiquidacaoPasseHalloween, renderResultadoInvocacaoHW, renderColecionadoHalloween } from './regiao1-halloween.js';
+import { proximoAndarAutomatico, medirLiquidacaoPasseHalloween, renderResultadoInvocacaoHW, renderColecionadoHalloween, aliadoTorreHalloween } from './regiao1-halloween.js';
 const novo = () => ({ quests: {}, recompensas: { gold: 0, diamantes: 5000 }, idle: { campanhaMini: { capitulosConcluidos: { 8: true } }, equipe: [{ especie: 'Noctarn', nivel: 5, xp: 0 }], jogador: { xp: 0 } } });
 test('Torre de Halloween: vitória com avanço automático inicia o próximo andar imediatamente; derrota, pausa e andar 100 encerram a sequência', () => {
   assert.equal(proximoAndarAutomatico(true, true, 1), 2);
@@ -439,4 +439,18 @@ test('Coleção do Halloween: shiny recebe o filtro brilhante na arte (cor não 
   const normal = renderColecionadoHalloween({ especie: 'Nebulimperatriz', tier: 6, tierHW: 6, nivel: 1, estrelas: 1 });
   assert.match(shiny, /<img class="ph"[^>]*data-brilhante=/);
   assert.doesNotMatch(normal, /data-brilhante=/);
+});
+
+test('Torre de Halloween: aliado carrega o visual do inicial (grátis/shiny própria) p/ o campo', () => {
+  const gratis = aliadoTorreHalloween({ uid: 'a', especie: 'Gotalume', nivel: 10, visualInicial: 'gratis' }, 0);
+  assert.equal(gratis.visualInicial, 'gratis');
+  assert.match(gratis.arteVisual, /gotalume-gratis\.webp$/);
+  assert.equal(gratis.artePropriaShiny, false);
+  const shiny = aliadoTorreHalloween({ uid: 'b', especie: 'Sementil', nivel: 10, shiny: true, visualInicial: 'gratis' }, 1);
+  assert.equal(shiny.brilhante, true);
+  assert.match(shiny.arteVisual, /sementil-shiny\.webp$/);
+  assert.equal(shiny.artePropriaShiny, true);
+  const nebula = aliadoTorreHalloween({ uid: 'c', especie: 'Nebulimperatriz', nivel: 10, brilhante: true }, 2);
+  assert.equal(nebula.arteVisual, null);
+  assert.equal(nebula.artePropriaShiny, false);
 });
