@@ -23,6 +23,16 @@ test('N397: expDe valida tickets como número inteiro >= 0; string numérica é 
   assert.equal(R.expDe(Object.assign(novo(), { idle: { equipe: [], exp: { tickets: 7 } } })).tickets, 7);
 });
 
+test('N267: expDe valida ticketsSemanais como número inteiro >= 0; crédito soma sem concatenar', () => {
+  const credito = (v) => { const s = novo(); s.idle.exp = { ticketsSemanais: v }; const e = R.expDe(s); e.ticketsSemanais = (e.ticketsSemanais || 0) + 1; return e.ticketsSemanais; };
+  assert.equal(credito('5'), 6);
+  assert.equal(credito('x'), 1);
+  assert.equal(credito(-3), 1);
+  assert.equal(credito(7), 8);
+  // Sem a carteira no save, expDe não inventa o campo.
+  assert.equal('ticketsSemanais' in R.expDe(novo()), false);
+});
+
 test('N397: com tickets corrompido e grátis esgotado, invocar e invocarMultiplo recusam em vez de dar invocações grátis permanentes', () => {
   const s = novo();
   s.idle.exp = { tickets: 'lixo', gratis: { ...semGratis } };
