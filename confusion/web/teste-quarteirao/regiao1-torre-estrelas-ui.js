@@ -1,6 +1,6 @@
 import { renderInimigosTorre } from './regiao1-torre-encontros.js';
 import { capturarXpDaBatalha, medirXpDaBatalha } from './regiao1-resultado-xp.js';
-// Abas "Torre de Estrelas" e "Fusão" do painel de Torres (02/12/2026).
+// Aba "Torre de Estrelas" das Torres e Fusão (desde 14/12/2026 na Mochila).
 import {
   TORRE_ESTRELAS_CFG,
   TORRE_ESTRELAS_CATALOGO,
@@ -290,30 +290,7 @@ function renderFusaoComFoco(render, seletor, uid = null) {
   alvo?.focus({ preventScroll:true });
 }
 
-export function tratarCliqueTorreEstrelas(d, { save, salvar, mostrarToast, render, tela, batalhaBloqueando, aliadosDoSave, st, onVoltarResultado }) {
-  if (d.tesLiberarVagas !== undefined) {
-    abrirExpansaoBolsaReliquias({ save, salvar, render, mostrarToast, minimoLivre: 5,
-      abrirBolsa: () => globalThis.regiaoExp?.abrir?.('reliquias', 0, 'torres', { voltarAlertaLotacaoEstrelas: true }),
-      abrirFusao: () => abrirFusaoReliquias({ save, salvar, render, getSave: () => globalThis.regiao1?.save?.() || save }),
-    });
-    return true;
-  }
-  if (d.tesTier) {
-    const tier = Number(d.tesTier);
-    if (tier === tierEstrelasSelecionado(st)) return true;
-    st.tesTier = tier;
-    st.tesAndar = null;
-    render();
-    return true;
-  }
-  if (d.tesAndar) { st.tesAndar = Number(d.tesAndar); render(); return true; }
-  if (d.tesEstrela) {
-    const idx = (save.idle?.equipe || []).findIndex((m) => m.uid === d.tesEstrela);
-    const r = evoluirEstrela(save, idx);
-    if (r.ok) { salvar(); mostrarToast(`★ ${save.idle.equipe[idx].especie} subiu para ${r.para}★!`); } else mostrarToast(r.motivo);
-    render();
-    return true;
-  }
+export function tratarCliqueFusao(d, { save, salvar, mostrarToast, render, st }) {
   const opcoesFusao = { porRaca: fusaoPorRacaNaLab() };
   if (d.fusFiltro) {
     if (!Object.hasOwn({ busca:1, tier:1, elemento:1, raca:1, shiny:1, estrelas:1, nivel:1, ordem:1, estado:1 }, d.fusFiltro)) return true;
@@ -378,6 +355,34 @@ export function tratarCliqueTorreEstrelas(d, { save, salvar, mostrarToast, rende
     render();
     return true;
   }
+  return false;
+}
+
+export function tratarCliqueTorreEstrelas(d, { save, salvar, mostrarToast, render, tela, batalhaBloqueando, aliadosDoSave, st, onVoltarResultado }) {
+  if (d.tesLiberarVagas !== undefined) {
+    abrirExpansaoBolsaReliquias({ save, salvar, render, mostrarToast, minimoLivre: 5,
+      abrirBolsa: () => globalThis.regiaoExp?.abrir?.('reliquias', 0, 'torres', { voltarAlertaLotacaoEstrelas: true }),
+      abrirFusao: () => abrirFusaoReliquias({ save, salvar, render, getSave: () => globalThis.regiao1?.save?.() || save }),
+    });
+    return true;
+  }
+  if (d.tesTier) {
+    const tier = Number(d.tesTier);
+    if (tier === tierEstrelasSelecionado(st)) return true;
+    st.tesTier = tier;
+    st.tesAndar = null;
+    render();
+    return true;
+  }
+  if (d.tesAndar) { st.tesAndar = Number(d.tesAndar); render(); return true; }
+  if (d.tesEstrela) {
+    const idx = (save.idle?.equipe || []).findIndex((m) => m.uid === d.tesEstrela);
+    const r = evoluirEstrela(save, idx);
+    if (r.ok) { salvar(); mostrarToast(`★ ${save.idle.equipe[idx].especie} subiu para ${r.para}★!`); } else mostrarToast(r.motivo);
+    render();
+    return true;
+  }
+  if (tratarCliqueFusao(d, { save, salvar, mostrarToast, render, st })) return true;
   if (d.tesLutar) {
     if (batalhaBloqueando?.()) { mostrarToast('Já existe uma batalha em andamento.'); return true; }
     const [tStr, aStr] = d.tesLutar.split(':');

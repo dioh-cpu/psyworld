@@ -86,6 +86,7 @@ import { mostrarResultadoBatalha } from './regiao1-resultado-ui.js';
 import { capturarXpDaBatalha, medirXpDaBatalha } from './regiao1-resultado-xp.js';
 import { fragmentosSonhoDe } from './regiao1-regras-sonho.js';
 import { guiaFragmentoMochila } from './regiao1-mochila-fragmentos-guia.js';
+import { renderFusao, tratarCliqueFusao } from './regiao1-torre-estrelas-ui.js';
 import { NOME_ELEMENTO } from '../core.js';
 import { CHEFES_REVANCHE_CATALOGO, saldoFragmentosChefe } from './regiao1-revanche-regras.js';
 import { revelarOvo, mostrarRecompensas } from './regiao1-revelacao.js';
@@ -983,6 +984,7 @@ export function criarControladorIdleUI(ctx) {
   // ---- Mochila, Atributos do Domador, Fragmentos, Chefes, Ovos & Itens por categoria ----
   const mochilaArte = (nome) => `../../../assets/confusion/interface/mochila-v2/${nome}.webp`;
   let mochilaCat = 'domador';
+  const fusaoUi = {};
   const antesDeAbrirMochila = instalarFocoMochila($('modal-mochila'));
   let selecaoOvoMochila = null;
   const abasOvos = {
@@ -1076,6 +1078,7 @@ export function criarControladorIdleUI(ctx) {
     if (mochilaCat === 'fragmentos') renderFragmentosMochila(ctx.getSave());
     if (mochilaCat === 'chefes') renderChefesMochila(ctx.getSave());
     if (mochilaCat === 'itens') renderItensMochila(ctx.getSave());
+    if (mochilaCat === 'fusao') renderFusaoMochila();
     $('modal-mochila')?.querySelectorAll('[data-mochila-cat]').forEach((b) => {
       b.setAttribute('aria-selected', String(b.dataset.mochilaCat === mochilaCat));
     });
@@ -1089,6 +1092,29 @@ export function criarControladorIdleUI(ctx) {
     const corpo = $('mochila-corpo');
     if (corpo) corpo.scrollTop = 0;
   }
+  function renderFusaoMochila() {
+    const el = $('mochila-fusao');
+    if (el) el.innerHTML = renderFusao(ctx.getSave(), fusaoUi);
+  }
+  function acaoFusaoMochila(d) {
+    return tratarCliqueFusao(d, { save: ctx.getSave(), salvar: ctx.salvar, mostrarToast: ctx.mostrarToast, render: renderFusaoMochila, st: fusaoUi });
+  }
+  $('mochila-fusao')?.addEventListener('click', (event) => {
+    const alvo = event.target.closest('button');
+    if (!alvo || alvo.disabled) return;
+    acaoFusaoMochila({ ...alvo.dataset });
+  });
+  const mudarFiltroFusaoMochila = (campo) => {
+    if (!campo.matches?.('.fus-painel [data-fus-filtro]')) return;
+    const filtro = campo.dataset.fusFiltro;
+    const pos = campo.tagName === 'INPUT' ? [campo.selectionStart, campo.selectionEnd] : null;
+    acaoFusaoMochila({ fusFiltro: filtro, fusValor: campo.value });
+    const novo = [...($('mochila-fusao')?.querySelectorAll('.fus-painel [data-fus-filtro]') || [])].find((el) => el.dataset.fusFiltro === filtro);
+    novo?.focus({ preventScroll: true });
+    if (pos && novo?.setSelectionRange) novo.setSelectionRange(...pos);
+  };
+  $('mochila-fusao')?.addEventListener('input', (e) => { if (!e.isComposing) mudarFiltroFusaoMochila(e.target); });
+  $('mochila-fusao')?.addEventListener('compositionend', (e) => mudarFiltroFusaoMochila(e.target));
   function mostrarDetalheMochila({ nome, categoria, qtd, desc, icone, iconeAlvo, ovo, chocarAgora }) {
     const det = $('mochila-detalhe');
     if (!det) return;
@@ -2163,6 +2189,7 @@ export function criarControladorIdleUI(ctx) {
         fechar('modal-temporada');
         if (painel === 'idle') escolherAreaTempoReal();
         else if (painel === 'mochila-ovos') abrirMochila('ovos', { abaOvos: aba === 'incubadora' ? aba : 'ovos' });
+        else if (painel === 'mochila-fusao' || (painel === 'torres' && aba === '3')) abrirMochila('fusao');
         else window.regiaoExp?.abrir(painel, Number(aba) || 0);
       };
     });

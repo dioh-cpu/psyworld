@@ -154,7 +154,7 @@ const POOL_MISSOES_DIARIAS = [
   { id: 'dm_areas_5', titulo: 'Vencer 2 vezes em Calabouços de Relíquias', tipo: 'calaboucos', meta: 2, xpPasse: 200, gold: 100, painel: 'calaboucos', acaoRotulo: 'Abrir Calabouços' },
   { id: 'dm_ovos_2', titulo: 'Obter ou chocar 2 ovos', tipo: 'ovos', meta: 2, xpPasse: 260, gold: 140, painel: 'mochila-ovos', acaoRotulo: 'Abrir Mochila de Ovos' },
   { id: 'dm_boss_1', titulo: 'Fortalecer 1 relíquia', tipo: 'fortalecerReliquia', meta: 1, xpPasse: 360, gold: 220, painel: 'reliquias', acaoRotulo: 'Abrir Relíquias' },
-  { id: 'dm_fusao_1', titulo: 'Fazer 1 fusão de Oníricos', tipo: 'fusao', meta: 1, xpPasse: 150, gold: 150, painel: 'torres:3', acaoRotulo: 'Ir à Fusão' },
+  { id: 'dm_fusao_1', titulo: 'Fazer 1 fusão de Oníricos', tipo: 'fusao', meta: 1, xpPasse: 150, gold: 150, painel: 'mochila-fusao', acaoRotulo: 'Ir à Fusão' },
   { id: 'dm_torre_estrelas_1', titulo: 'Vencer 1 andar da Torre de Estrelas', tipo: 'torreEstrelas', meta: 1, xpPasse: 150, gold: 150, painel: 'torres:2', acaoRotulo: 'Ir à Torre' },
   { id: 'dm_invocar_10', titulo: 'Fazer 10 invocações', tipo: 'invocacao', meta: 10, xpPasse: 150, gold: 100, painel: 'oniricos:0', acaoRotulo: 'Invocar' },
 ];
