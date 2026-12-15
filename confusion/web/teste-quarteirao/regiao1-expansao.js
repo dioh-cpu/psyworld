@@ -3480,6 +3480,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     if (d.entrar) { entrarCacada(d.entrar); return; }
     if (d.revLutar) { iniciarRevancheBatalha(d.revLutar); return; }
     if (d.revCraft) {
+      if (!travaConsumoFicha(`revCraft:${d.revCraft}`)) return; // N100: duplo clique craftava 2 chefes e cobrava 20 fragmentos
       const r = craftarChefe(save(), d.revCraft);
       if (r.ok) {
         salvar();
