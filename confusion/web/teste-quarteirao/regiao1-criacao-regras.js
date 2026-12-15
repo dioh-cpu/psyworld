@@ -4,10 +4,10 @@
 export const ESTRELAS_CFG = {
   min: 1,
   max: 30,
-  inicioCopias: 5, // a partir de 5★ → 6★ exige cópias da mesma espécie
-  // Configuração inicial para os 7 degraus a partir de 5★→6★ (5→6, 6→7, 7→8, 8→9, 9→10, 10→11, 11→12).
-  // Custos além do sétimo degrau ficam em aberto (null) até definição de balanceamento.
-  custosCopias: [1, 2, 4, 8, 10, 15, 20],
+  inicioCopias: 1, // desde 1★ → 2★ exige cópias da mesma espécie (decisão do João, 14/12/2026)
+  // 1 cópia em cada degrau até 5★→6★; daí em diante a curva anterior (6→7: 2, 7→8: 4,
+  // 8→9: 8, 9→10: 10, 10→11: 15, 11→12: 20). Além de 12★ o custo fica em aberto (null).
+  custosCopias: [1, 1, 1, 1, 1, 2, 4, 8, 10, 15, 20],
 };
 
 export const TIER_CFG = {
@@ -107,7 +107,7 @@ export function preverSubirEstrela(equipe, idxPrincipal, idxsCopias = null, cfg 
   }
   const custo = t6 ? 1 : custoCopiasEstrela(de, cfg);
   if (custo === null) {
-    return { ok: false, motivo: 'Custo de cópias além do 7º degrau ainda está em aberto.' };
+    return { ok: false, motivo: 'Custo de cópias além de 12★ ainda está em aberto.' };
   }
   // (N13) A proteção de cópias vale para todos os tiers, não só T6. Cada
   // candidata carrega `bloqueio` (null ou o motivo): o auto-pick só usa as
