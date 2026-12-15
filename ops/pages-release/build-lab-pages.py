@@ -48,9 +48,9 @@ LAB_OVERLAYS = {
         '7dbb0fac1e2dab019975e0ac5e7ea1fc558c8b567ef4746573bfecc02ef8e593',
     ),
     'confusion/web/teste-quarteirao/regiao1-torres-ui.js': (
-        '081268c87dd7824ef1e0c5024cce89897836d65d839a74d15b35a5674e531c4c',
+        '719f43934a1f90dde9fa15a22e654af6c319881f1f5a33ce9972c4bc997cd65b',
         'overlays/lab-routine/confusion/web/teste-quarteirao/regiao1-torres-ui.js',
-        '6022a79cdc1612e76afcabec368715efa65bf6cbe67d4a5ec7a48201a644b16b',
+        '4a78e29a6ac29d375ee8d342935319da95e46613b699bea530382792972815a5',
     ),
     # Nebulimperatriz: teto de falhas do idle expira e tenta de novo. Mesma camada R2 da cópia candidata.
     'confusion/web/teste-quarteirao/regiao1-poses.js': (
