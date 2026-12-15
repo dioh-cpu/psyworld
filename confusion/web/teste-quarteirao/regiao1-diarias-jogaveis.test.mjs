@@ -109,3 +109,37 @@ test('Migração preserva progresso proporcional e marcos Semanais antigos não 
   assert.equal(expDe(rec).tickets,6);
   assert.equal(coletarMarco(rec,'marco_6_estrelas').jaColetado,true);
 });
+
+test('N509/N431: marco diário que falha ao creditar não é marcado e o retry paga uma vez', () => {
+  const s = novo();
+  s.idle.diarias.itens[0].progresso = s.idle.diarias.itens[0].meta;
+  const recompensas = s.recompensas;
+  // Carteira que lança ao creditar (mesma premissa do N507): nada pode ser
+  // marcado como resgatado antes do crédito.
+  s.recompensas = { get gold() { throw new Error('carteira corrompida'); }, diamantes: 0, xp: 0 };
+  assert.equal(resgatarMarcoDiario(s, 20, quando), null);
+  assert.equal(infoReputacaoDiaria(s.idle).marcos[0].resgatado, false);
+  s.recompensas = recompensas;
+  const gold0 = s.recompensas.gold;
+  const r = resgatarMarcoDiario(s, 20, quando);
+  assert.equal(r.gold, 144);
+  assert.equal(s.recompensas.gold, gold0 + 144);
+  assert.equal(resgatarMarcoDiario(s, 20, quando), null);
+  assert.equal(s.recompensas.gold, gold0 + 144);
+});
+
+test('N509: diária legada que falha ao creditar não é marcada e o retry paga uma vez', () => {
+  const s = novo();
+  s.idle.diarias.itens = [{ id: 'dm_legado_n509', titulo: 'Legado', tipo: 'abates', meta: 1, progresso: 1, painel: '', acaoRotulo: 'Ir caçar', gold: 100, xpPasse: 10, resgatada: false }];
+  s.idle.diarias.modelo = undefined; // save legado: resgate direto (regra N312)
+  const recompensas = s.recompensas;
+  s.recompensas = { get gold() { throw new Error('carteira corrompida'); }, diamantes: 0, xp: 0 };
+  assert.equal(resgatarDiaria(s, 'dm_legado_n509', quando), null);
+  assert.equal(s.idle.diarias.itens[0].resgatada, false);
+  s.recompensas = recompensas;
+  const gold0 = s.recompensas.gold;
+  assert.ok(resgatarDiaria(s, 'dm_legado_n509', quando));
+  assert.equal(s.recompensas.gold, gold0 + 100);
+  assert.equal(resgatarDiaria(s, 'dm_legado_n509', quando), null);
+  assert.equal(s.recompensas.gold, gold0 + 100);
+});
