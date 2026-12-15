@@ -27,9 +27,9 @@ test('evoluir só muda o tamanho quando a espécie muda de porte', () => {
   assert.notEqual(porteDe('Sementil', 1), porteDe('Brotavel', 2));
   assert.equal(porteDe('Salinho', 1), porteDe('Saligarra', 2));
   assert.equal(porteDe('Tatuveludo', 1), porteDe('Tatuveludo', 2));
-  // Espécie desconhecida cai no padrão da fase da linha.
-  assert.equal(porteDe('Nova', 1, 'inicial'), 'pequeno');
-  assert.equal(porteDe('Nova', 3, 'evolucao'), 'grande');
+  // Espécie desconhecida fica no porte padrão (médio), sem olhar forma ou fase.
+  assert.equal(porteDe('Nova', 1, 'inicial'), 'medio');
+  assert.equal(porteDe('Nova', 3, 'evolucao'), 'medio');
   assert.equal(porteDe('Nova', 2), 'medio');
 });
 
@@ -72,15 +72,20 @@ test('slots de Relíquia da Equipe iguais e legíveis deitado; revelação recor
   assert.match(rv, /prepararArteBanner\(\);/);
 });
 
-test('pés no anel: idles com folga embaixo descem a figura; protótipos da Arena seguem a forma', () => {
+test('pés no anel: idles com folga embaixo descem a figura; protótipos da Arena estão na tabela por porte', () => {
   // Sementil/Gotalume (normal, grátis, shiny) têm folga transparente embaixo dos pés;
   // sem ela a figura flutua acima do anel depois da escala (print 1-3 de 15/12).
   for (const k of Object.keys(FRACAO_CORPO_IDLE).filter(k => /(sementil|gotalume)-f1\/idle-/.test(k)))
     assert.ok(FRACAO_CORPO_IDLE[k][1] > 0.1, `${k} sem folga dos pés`);
   assert.ok(fracaoCorpoDoClipe('assets/confusion/animacoes/carvalhopio-oracular-f4/idle-direita.webm')[1] > 0);
-  assert.equal(porteDe('Carvalhópio', 3), 'grande');
-  assert.equal(porteDe('Cascovera', 2), 'medio');
-  assert.equal(porteDe('Cortujim', 1), 'pequeno');
+  // Pela arte, não pela forma: a mesma resposta em qualquer forma.
+  for (const f of [1, 2, 3]) {
+    assert.equal(porteDe('Cortujim', f), 'pequeno');
+    assert.equal(porteDe('Cascovera', f), 'medio');
+    for (const n of ['Carvalhópio', 'Corvessério', 'Coffrimorde']) assert.equal(porteDe(n, f), 'grande');
+    // Sem linha na tabela: médio, nem forma nem fase decidem.
+    for (const fase of [null, 'inicial', 'evolucao']) assert.equal(porteDe('Onírico Novo Sem Tabela', f, fase), 'medio');
+  }
   // A fileira da frente reserva a altura das fichas de Auto acima do painel.
   const css = readFileSync(new URL('./regiao1-interface.css', import.meta.url), 'utf8');
   assert.match(css, /:has\(\.tb-hab-auto\) \.tb-campo:not\(\[data-formacao-4x4\]\) \{--mini-hud-fichas:18px;\}/);

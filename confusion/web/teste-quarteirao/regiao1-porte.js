@@ -12,8 +12,7 @@
 //   grande   – corpo largo/alto, montaria, árvore, fera adulta
 //   colossal – chefes que ocupam a faixa inteira
 // Entradas marcadas com "?" em DUVIDAS ficam para o João revisar.
-// Espécie fora da tabela: inicial → pequeno, atual → médio, evolução →
-// grande; protótipo sem linha → pela forma (F1 pequeno, F2 médio, F3 grande).
+// Espécie fora da tabela → médio (a forma nunca decide o tamanho).
 //
 // Nebulimperatriz fica de fora: segue a regra própria do PR #833 (1,45× na Mini).
 
@@ -87,12 +86,17 @@ const AVULSAS = {
   Cerifogo: 'm', Âmbarasa: 'm', Zunifaísca: 'p', Trovoresta: 'm', Voltabelha: 'p', Falesário: 'm',
   Ventassol: 'm', Bronzelo: 'p', Latonhorn: 'g', Abobrisco: 'm', Velalume: 'p', Mortálio: 'm',
   Vitrarco: 'g', Pugilume: 'm', Peçonhito: 'm', Mentálio: 'm', Dracovelo: 'm', Silfélia: 'm',
+  // Protótipos da Arena (arte nova), pelo corpo da arte: Cortujim é filhote de
+  // coruja, Cascovera coruja adulta, Carvalhópio grifo-coruja de asas largas,
+  // Corvessério grifo-corvo e Coffrimorde baú-fera de quatro patas.
+  Cortujim: 'p', Cascovera: 'm', Carvalhópio: 'g', Corvessério: 'g', Coffrimorde: 'g',
 };
 
 // Classificações em que a arte deixa dúvida (João revisa; não bloqueiam).
 export const DUVIDAS = Object.freeze([
   'Alvacoruja', 'Quenafúria', 'Hortigardo', 'Musgaral', 'Coralrecife', 'Nautifarol',
   'Cervomusgo', 'Rochember', 'Ignavor', 'Fanalino', 'Pugilume', 'Peçonhito', 'Mentálio', 'Dracovelo', 'Silfélia',
+  'Corvessério',
 ]);
 
 const TABELA = new Map();
@@ -101,17 +105,14 @@ for (const [nome, s] of Object.entries(AVULSAS)) TABELA.set(nome, s.length === 1
 
 export const ESPECIE_FORA_DO_PORTE = 'Nebulimperatriz';
 
-/** Porte da espécie na forma visual dada (1–3). `fase` é o fallback da linha. */
+/** Porte da espécie na forma visual dada (1–3). `fase` não decide (compatibilidade). */
 export function porteDe(especie, forma = 1, fase = null) {
   if (especie === ESPECIE_FORA_DO_PORTE) return null;
   const v = TABELA.get(especie);
   if (Array.isArray(v)) return v[Math.min(Math.max(Number(forma) || 1, 1), 3) - 1];
   if (v) return v;
-  if (fase === 'inicial') return 'pequeno';
-  if (fase === 'evolucao') return 'grande';
-  if (fase) return 'medio';
-  // Protótipo sem linha (Arena: corujas de casca, Corvessério...): sai da forma.
-  return LETRA['pmg'[Math.min(Math.max(Number(forma) || 1, 1), 3) - 1]];
+  // Sem linha na tabela: porte padrão médio. Nem a forma nem a fase decidem.
+  return 'medio';
 }
 
 export const tabelaDePortes = () => Object.fromEntries(TABELA);
