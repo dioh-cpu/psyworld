@@ -12,7 +12,7 @@ import { apresentacaoElemento, chavesElementos, condizComElemento, marcaElemento
 import { atributosBaseCodex, confirmarTierCodex } from './regiao1-codex-base.js';
 import { LINHAGENS_HW, formaDoTier } from './regiao1-halloween-dados.js';
 import { arteVisualInicial, shinyInicialComArtePropria } from './regiao1-iniciais-visuais.js';
-import { attrsBrilhante } from './regiao1-brilhante.js';
+import { attrsBrilhante, marcarBrilhante } from './regiao1-brilhante.js';
 
 const raiz = '../../../';
 const locale = new Intl.Collator('pt-BR', { sensitivity: 'base', numeric: true });
@@ -282,6 +282,13 @@ function fichaAtributosBase(base, entrada) {
   </section>`;
 }
 
+// A arte da forma exibida só recebe o filtro quando todos os exemplares
+// daquela forma são shiny (mesma regra do render inicial do painel).
+export function aplicarFiltroFormaCodex(img, entrada, indice) {
+  const posses = entrada?.possesPorForma?.[indice];
+  return marcarBrilhante(img, entrada?.nome, Boolean(posses?.length && posses.every((m) => m.shiny)));
+}
+
 function painelFormasCodex(e, indice, aberto) {
   if (e.formas.length < 2) return '';
   const atual = e.formas.find((f) => f.indice === indice) || e.formas[0];
@@ -428,6 +435,7 @@ export function montarCodex(modal, idle, { bonus, areas, chefes }) {
     img.hidden = false;
     img.alt = `${forma.nome || entrada.nome} · ${forma.etapa}`;
     img.src = raiz + forma.arte;
+    aplicarFiltroFormaCodex(img, entrada, forma.indice);
     painel.querySelector('[data-cx-forma-legenda]').textContent = forma.rotulo;
     const atributos = painel.closest('[data-cx-nome]')?.querySelector('[data-cx-atributos]');
     if (atributos) atributos.innerHTML = fichaAtributosBase(atributosBaseCodex(entrada, forma.indice), entrada);

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { ESPECIES } from '../species.js';
 import { CATALOGO_DINOSSAUROS } from './regiao1-dinossauros-dados.js';
 import { bonusCodex } from './regiao1-idle.js';
-import { avancoPaginaCodex, entradasCodex, filtrarEntradasCodex } from './regiao1-codex-ui.js';
+import { aplicarFiltroFormaCodex, avancoPaginaCodex, entradasCodex, filtrarEntradasCodex } from './regiao1-codex-ui.js';
 
 const dezembro = new Date(2026, 11, 2);
 test('catálogo lista todo registro público e o elenco realmente liberado, sem protótipos', () => {
@@ -79,4 +79,18 @@ test('Códex: arte do exemplar shiny sem arte própria recebe o filtro brilhante
   assert.match(bra.arte, /brasinha-shiny\.webp$/);
   assert.equal(bra.arteBrilhante, false);
   assert.equal(entradas.find((e) => e.nome === 'Gotalume').arteBrilhante, false);
+});
+
+test('Códex: trocar a forma exibida atualiza o filtro brilhante da arte', () => {
+  const props = new Map();
+  const img = { dataset: {}, style: { setProperty: (k, v) => props.set(k, v), removeProperty: (k) => props.delete(k) } };
+  const entrada = { nome: 'Nebulimperatriz', possesPorForma: [[{ shiny: true }], [{ shiny: false }], []] };
+  aplicarFiltroFormaCodex(img, entrada, 0);
+  assert.ok(img.dataset.brilhante);
+  assert.match(props.get('--cw-brilho'), /url\(#cw-brilho-/);
+  aplicarFiltroFormaCodex(img, entrada, 1);
+  assert.equal(img.dataset.brilhante, undefined);
+  assert.equal(props.has('--cw-brilho'), false);
+  aplicarFiltroFormaCodex(img, entrada, 2);
+  assert.equal(img.dataset.brilhante, undefined);
 });
