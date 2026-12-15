@@ -6,7 +6,7 @@ import { apresentacaoElemento, marcaElementos } from './regiao1-icone-elemento.j
 import { bonusDoMembro } from './regiao1-halloween-regras.js';
 import { classeDaEspecie, formaEfetiva, infoClasse } from './regiao1-progressao.js';
 import { objetivoComposicaoMini } from './regiao1-mini-objetivo-time.js';
-import { arteVisualInicial, ehShinyInicial, idleVisualInicial, shinyInicialComAssetProprio } from './regiao1-iniciais-visuais.js';
+import { arteVisualInicial, ehShinyInicial, idleVisualInicial, shinyInicialComArtePropria, shinyInicialComAssetProprio } from './regiao1-iniciais-visuais.js';
 import { attrsBrilhante } from './regiao1-brilhante.js';
 
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -58,7 +58,10 @@ function artePrevia(m, estatico = false) {
     .find(x => typeof x === 'string' && x.startsWith('assets/')) || null;
   if (!arte) return '';
   const marcaSementil = m.especie === 'Sementil' && forma === 1 ? ' data-cm-idle-sementil' : '';
-  if (estatico) return `<img src="../../../${esc(arte)}" alt="" decoding="async"${marcaSementil} onerror="this.remove()">`;
+  // Shiny sem arte própria (ex.: Nebulimperatriz) recebe o filtro brilhante
+  // também na arte parada; sem ele a prévia mostrava a cor normal.
+  const filtroArte = ehShinyInicial(m) && !shinyInicialComArtePropria(m) ? attrsBrilhante(m) : '';
+  if (estatico) return `<img src="../../../${esc(arte)}" alt="" decoding="async"${marcaSementil}${filtroArte} onerror="this.remove()">`;
   // Idle novo é vídeo WebM: a prévia toca o idle real da variante em vez da
   // arte parada. Com movimento reduzido, fica a arte parada da variante.
   const idle = forma === 1 ? idleVisualInicial(m) : null;
@@ -70,7 +73,7 @@ function artePrevia(m, estatico = false) {
           return `<video src="../../../${esc(idle)}" poster="../../../${esc(arte)}" autoplay muted loop playsinline preload="auto"${marcaSementil}${filtro} onerror="this.remove()"></video>`;
   }
   const lado = spriteVisualArena({ ...m, arte, lado:'a', formaVisual: forma });
-  return `<img src="${esc(lado.src)}" alt=""${lado.escalaX < 0 ? ' data-cm-espelha' : ''}${marcaSementil || (lado.idleSementil ? ' data-cm-idle-sementil' : '')} onerror="this.remove()">`;
+  return `<img src="${esc(lado.src)}" alt=""${lado.escalaX < 0 ? ' data-cm-espelha' : ''}${marcaSementil || (lado.idleSementil ? ' data-cm-idle-sementil' : '')}${filtroArte} onerror="this.remove()">`;
 }
 
 export function prepararEquipeDaMini(m) {
