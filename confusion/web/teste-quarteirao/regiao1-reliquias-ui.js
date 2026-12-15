@@ -40,7 +40,7 @@ import { CALABOUCOS_CATALOGO } from './regiao1-calaboucos-regras.js';
 import { arteDoIndividuo } from './regiao1-halloween-dados.js';
 import { ELEMENTO_DA_ESPECIE } from '../species.js';
 import { NOME_ELEMENTO } from '../core.js';
-import { fichaOnirico } from './regiao1-criacao-regras.js';
+import { fichaOnirico, criarTravaAcaoRepetida } from './regiao1-criacao-regras.js';
 import { formacaoDe } from './regiao1-exp-regras.js';
 import { formaEfetiva } from './regiao1-progressao.js';
 import { NEBULIMPERATRIZ } from './regiao1-banner-semanal-nebulimperatriz-dados.js';
@@ -684,6 +684,11 @@ export function renderizarPainelReliquias(save, aba, st, { tutorialHtml = '', ar
   </div>`;
 }
 
+// Duplo clique em Forjar/Reforçar Arma Única: o botão recriado continua
+// habilitado (fragmentos cobrem outro reforço) e refocado na mesma posição,
+// então o 2º clique consumia fragmentos de novo. Trava curta por espécie.
+const travaArmaUnica = criarTravaAcaoRepetida();
+
 export function tratarCliqueReliquias(d, { save, salvar, mostrarToast, render, st, focarItem, getSave, origem }) {
   if (d.relAmpliarBolsa) { abrirExpansaoBolsaReliquias({ save, salvar, render, mostrarToast }); return true; }
   if (d.relInvocarAbrir) {
@@ -864,6 +869,7 @@ export function tratarCliqueReliquias(d, { save, salvar, mostrarToast, render, s
     return true;
   }
   if (d.relCriarArma || d.relRefArma) {
+    if (!travaArmaUnica(`arma:${d.relCriarArma || d.relRefArma}`)) return true;
     const criar = Boolean(d.relCriarArma);
     const modal = origem?.closest('#modal-exp');
     const r = criar ? criarArmaUnica(save, d.relCriarArma) : reforcarArmaUnica(save, d.relRefArma);
