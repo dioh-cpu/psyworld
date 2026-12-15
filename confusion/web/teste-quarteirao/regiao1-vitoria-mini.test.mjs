@@ -133,3 +133,16 @@ test('resultado compacto das Torres também mostra os dois tipos sem alterar o v
   assert.match(innerHTML, /Vaelirion<small[^>]+>Água \/ Dragão<\/small>/);
   assert.match(innerHTML, /⚔️ Mais dano: Vaelirion \(45\)/);
 });
+
+test('participantes da Mini: retrato shiny recebe o filtro brilhante sobre a arte normal', () => {
+  const esc = (s) => String(s);
+  const base = { arte: '../../../assets/x.png', danoHp: 10, hpRecuperado: 0, escudoAbsorvido: 0, elemento: 'agua' };
+  const html = renderParticipantesMini({ estatisticas: [
+    { ...base, id: 'a0', nome: 'Gotalume', brilhante: true },
+    { ...base, id: 'a1', nome: 'Gotalume', brilhante: false },
+  ], rapida: false, venceu: true, esc });
+  const imgs = html.match(/<img[^>]*>/g) || [];
+  assert.equal(imgs.length, 2);
+  assert.match(imgs[0], /data-brilhante=/);
+  assert.doesNotMatch(imgs[1], /data-brilhante=/);
+});
