@@ -771,6 +771,30 @@ export function avancarDiaria(idle, tipo, qtd = 1) {
   return mudou;
 }
 
+// N509/N431 — mesmo padrão atômico do baú/missão de rotação (N463/N507):
+// credita gold + XP do Passe em cópias das carteiras e só troca pelas cópias
+// se o crédito inteiro der certo. Retorna o XP ganho ou null (nada creditado)
+// se alguma carteira lançar; quem chama só marca o resgate depois do crédito,
+// então a falha não consome o marco/diária e o retry paga uma vez.
+function creditarGoldXpPasseAtomico(save, idle, gold, xpPasse, agoraMs) {
+  let recompensas, teste, ganho;
+  try {
+    recompensas = structuredClone(save.recompensas);
+    teste = { passe: structuredClone(idle.passe) };
+    recompensas.gold += gold;
+    ganho = ganharXpPasse(teste, 'missao', xpPasse, agoraMs).ganho;
+  } catch {
+    return null;
+  }
+  // Aplica nas carteiras originais (quem guarda referência não fica com objeto
+  // velho); carteira congelada/corrompida é substituída pela cópia creditada.
+  try { save.recompensas.gold = recompensas.gold; } catch { save.recompensas = recompensas; }
+  if (idle.passe && typeof idle.passe === 'object' && teste.passe) {
+    try { Object.assign(idle.passe, teste.passe); } catch { idle.passe = teste.passe; }
+  } else idle.passe = teste.passe;
+  return ganho;
+}
+
 export function resgatarDiaria(save, id, agoraMs = Date.now()) {
   const idle = garantirEstadoIdle(save, agoraMs);
   // N312 — só o save legado (modelo ausente) resgata direto: qualquer modelo
@@ -780,10 +804,10 @@ export function resgatarDiaria(save, id, agoraMs = Date.now()) {
   if (idle.diarias.modelo !== undefined) return null;
   const m = idle.diarias.itens.find((x) => x?.id === id);
   if (!m || m.resgatada || m.progresso < m.meta) return null;
-  m.resgatada = true;
   const gold = Math.max(0, Math.floor(Number(m.gold) || 0));
-  save.recompensas.gold += gold;
-  const { ganho: xpPasse } = ganharXpPasse(idle, 'missao', m.xpPasse, agoraMs);
+  const xpPasse = creditarGoldXpPasseAtomico(save, idle, gold, m.xpPasse, agoraMs);
+  if (xpPasse === null) return null;
+  m.resgatada = true;
   return { ...m, gold, xpPasse };
 }
 
@@ -807,11 +831,11 @@ export function resgatarMarcoDiario(save, meta, agoraMs = Date.now()) {
   const idle = garantirEstadoIdle(save, agoraMs);
   const marco = infoReputacaoDiaria(idle)?.marcos.find(m => m.meta === meta);
   if (!marco?.pronto || marco.resgatado) return null;
+  const xpPasse = creditarGoldXpPasseAtomico(save, idle, marco.gold, marco.xpPasse, agoraMs);
+  if (xpPasse === null) return null;
   idle.diarias.marcosResgatados ||= {};
   idle.diarias.marcosResgatados[meta] = true;
-  save.recompensas.gold += marco.gold;
-  const xp = ganharXpPasse(idle, 'missao', marco.xpPasse, agoraMs);
-  return { gold: marco.gold, xpPasse: xp.ganho };
+  return { gold: marco.gold, xpPasse };
 }
 
 // API antiga fica inativa para não substituir nem resetar progresso em saves legados.
