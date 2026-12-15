@@ -284,3 +284,18 @@ test('N100: duplo clique no craft de chefe da Revanche não crafta duas vezes', 
      const fonte = readFileSync(new URL('./regiao1-expansao.js', import.meta.url), 'utf8');
   assert.match(fonte, /if \(d\.revCraft\) \{[\s\S]{0,400}?travaConsumoFicha\(`revCraft:\$\{d\.revCraft\}`\)[\s\S]{0,200}?craftarChefe/);
 });
+
+test('Poção de XP da ficha: duplo clique em Usar não consome duas vezes', () => {
+  const pode = criarTravaAcaoRepetida(800);
+  assert.equal(pode('pocao:u1:pocao_xp_p', 10_000), true);
+  assert.equal(pode('pocao:u1:pocao_xp_p', 10_150), false);
+  // Outra poção ou outro Onírico não é afetado; depois da janela, libera.
+  assert.equal(pode('pocao:u1:pocao_xp_m', 10_150), true);
+  assert.equal(pode('pocao:u2:pocao_xp_p', 10_150), true);
+  assert.equal(pode('pocao:u1:pocao_xp_p', 10_800), true);
+  // Fiação: o handler eqPocao passa pela trava antes de usarPocao. A chave
+  // não leva a quantidade: o render recria o campo com value=1, então o 2º
+  // clique chegaria com qtd diferente da escolhida no 1º.
+  const fonte = readFileSync(new URL('./regiao1-expansao.js', import.meta.url), 'utf8');
+  assert.match(fonte, /if \(d\.eqPocao\) \{[\s\S]{0,900}?travaConsumoFicha\(`pocao:\$\{alvo\}:\$\{d\.eqPocao\}`\)[\s\S]{0,200}?usarPocao/);
+});
