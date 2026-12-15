@@ -6,7 +6,7 @@ import { infoClasse } from './regiao1-progressao.js';
 import { medirSilhuetaDaArte } from './regiao1-batalha-tela.js';
 import { corMolduraDoTier, molduraUnicaDoTier } from './regiao1-molduras-tier.js';
 import { attrsBrilhante } from './regiao1-brilhante.js';
-import { shinyInicialComArtePropria } from './regiao1-iniciais-visuais.js';
+import { arteVisualInicial, shinyInicialComArtePropria } from './regiao1-iniciais-visuais.js';
 
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 export const totalDiamantesCodex = (lote = []) =>
@@ -108,7 +108,7 @@ export function renderResultadoPermanente({ save, lote, ativo, arteCarta, arteIn
         const tier = tierSeguro(r.tier), classe = infoClasse(r.especie);
         const forma = formaExibidaDoIndividuo(r), nome = forma?.nome || r.especie;
         return `<li><button type="button" class="inv-lote-carta" style="--inv-tier:${corMolduraDoTier(tier)}" data-inv-resultado-uid="${esc(r.uid)}" aria-label="Ver ficha de ${esc(nome)}, resultado ${idx + 1}">
-          ${quadro(forma ? `../../../${forma.arte}` : arteCarta(r.especie), tier, ehBrilhanteRevelado(r) ? { especie: r.especie, shiny: true } : null)}
+          ${quadro(arteVisualInicial(r) ? `../../../${arteVisualInicial(r)}` : forma ? `../../../${forma.arte}` : arteCarta(r.especie), tier, ehBrilhanteRevelado(r) ? { especie: r.especie, shiny: true } : null, shinyInicialComArtePropria(r))}
           <b>${ehBrilhanteRevelado(r) ? '✨ ' : ''}${esc(nome)}${ehBrilhanteRevelado(r) ? ' · Shiny' : ''}</b><span class="inv-lote-meta">T${tier} · ${esc(raridadeRotulo(tier))}<br>${esc(classe.nome)} · Ver ficha</span>
         </button></li>`;
       }).join('')}</ol>`;
