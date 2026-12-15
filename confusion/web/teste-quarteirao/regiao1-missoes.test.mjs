@@ -1,4 +1,4 @@
-import { renderizarPainelMissoes, tratarCliqueMissoes } from './regiao1-missoes-ui.js';
+import { renderizarPainelMissoes, tratarCliqueMissoes, estatisticasComArteMissao } from './regiao1-missoes-ui.js';
 import { avisosAcoes } from './regiao1-avisos-acoes.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -866,4 +866,23 @@ test('Resgate secundário refoca o título preservado ou o filtro quando a miss�
     assert.equal(listarParalelasCapitulo(save, 1)[0].concluida, true);
     if (anterior === undefined) delete globalThis.document; else globalThis.document = anterior;
   }
+});
+
+test('resultado da missão secundária: participante ganha arte (visual do inicial grátis/shiny própria)', () => {
+  const resumo = { estatisticas: [
+    { id: 'a0', nome: 'Gotalume', brilhante: true, danoHp: 10 },
+    { id: 'a1', nome: 'Brasinha', danoHp: 5 },
+    { id: 'a2', nome: 'Sementil', danoHp: 3 },
+  ] };
+  const aliados = [
+    { arte: null, arteVisual: 'assets/confusion/interface/iniciais-novos/gotalume-shiny.webp', artePropriaShiny: true },
+    { arte: null, arteVisual: 'assets/confusion/interface/iniciais-novos/brasinha-gratis.webp', artePropriaShiny: false },
+    { arte: 'assets/monsters/sementil/sprite-front.png', arteVisual: null, artePropriaShiny: false },
+  ];
+  const stats = estatisticasComArteMissao(resumo, aliados);
+  assert.match(stats[0].arte, /gotalume-shiny\.webp$/);
+  assert.equal(stats[0].artePropriaShiny, true);
+  assert.match(stats[1].arte, /brasinha-gratis\.webp$/);
+  assert.equal(stats[1].artePropriaShiny, false);
+  assert.match(stats[2].arte, /sementil\/sprite-front\.png$/);
 });
