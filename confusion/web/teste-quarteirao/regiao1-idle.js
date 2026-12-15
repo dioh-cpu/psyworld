@@ -849,11 +849,14 @@ export function resgatarLoginDiario(save, agoraMs = Date.now()) {
   if (info.jaColetouHoje || !info.diaDisponivel) return { ok: false, motivo: 'Login de hoje já resgatado!' };
   const item = LOGIN_7D_CATALOGO.find((x) => x.dia === info.diaDisponivel) || LOGIN_7D_CATALOGO[0];
   avancarDiaria(idle, 'login');
+  // Resíduo N441/N409 — saldo string concatenava em vez de somar
+  // ('5' + 100 = '5100' diamantes; '5' + 2 = '52' tickets): normalizar
+  // para número antes do crédito, mesmo padrão da Loja de Voto (N432).
   if (item.tipo === 'diamantes') {
-    save.recompensas.diamantes = (save.recompensas.diamantes || 0) + item.qtd;
+    save.recompensas.diamantes = Math.max(0, Math.floor(Number(save.recompensas.diamantes) || 0)) + item.qtd;
   } else if (item.tipo === 'tickets') {
     idle.exp = idle.exp || {};
-    idle.exp.tickets = (idle.exp.tickets || 0) + item.qtd;
+    idle.exp.tickets = Math.max(0, Math.floor(Number(idle.exp.tickets) || 0)) + item.qtd;
   } else if (item.tipo === 'fragmentos') {
     for (const el of ELEMENTOS_FRAGMENTOS_LOGIN) adicionarFragmentoSonho(save, el, item.qtd);
   } else if (item.tipo === 'pocao') {
