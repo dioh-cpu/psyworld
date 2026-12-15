@@ -36,6 +36,16 @@ test('Onírico brilhante sem arte própria recebe o filtro na visita à Fazenda'
   assert.match(dados, /brilhante:m\.brilhante === true \|\| m\.shiny === true/);
   assert.match(dados, /artePropriaShiny:shinyInicialComArtePropria\(m\)/);
   const vis = ler('./regiao1-fazenda-visita.js');
-  assert.match(vis, /import \{ ehBrilhante, marcarBrilhante \} from '\.\/regiao1-brilhante\.js'/);
-  assert.match(vis, /if \(ehBrilhante\(m\) && !m\.artePropriaShiny\) marcarBrilhante\(img, m\.especie\)/);
+  assert.match(vis, /import \{ ehBrilhante, marcarBrilhante, marcarPalcoBrilhante \} from '\.\/regiao1-brilhante\.js'/);
+  assert.match(vis, /if \(ehBrilhante\(m\) && !m\.artePropriaShiny\) \{ marcarBrilhante\(img, m\.especie\); marcarPalcoBrilhante\(sprite, m\.especie\); \}/);
+});
+
+test('idle em vídeo do brilhante na visita também recebe o filtro (palco do sprite)', () => {
+  const vis = ler('./regiao1-fazenda-visita.js');
+  // O loop de animação troca a arte parada por um <video> filho do sprite:
+  // marcar só o <img> fazia a cor shiny sumir quando o clipe começava.
+  assert.match(vis, /marcarPalcoBrilhante\(sprite, m\.especie\)/);
+  const bri = ler('./regiao1-brilhante.js');
+  assert.match(bri, /export function marcarPalcoBrilhante/);
+  assert.match(bri, /dataset\.brilhantePalco/);
 });
