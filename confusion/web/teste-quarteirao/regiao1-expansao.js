@@ -3537,6 +3537,9 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       return;
     }
     if (d.fabricar || d.repetir) {
+      // Duplo clique fabricava 2 lotes (insumos 2×, 2 vagas da fila): o botão
+      // recriado continua habilitado e refocado na mesma posição.
+      if (!travaConsumoFicha(d.repetir ? 'oficina:repetir' : `oficina:${loteRec}:${loteQtd}`)) return;
       const manterFoco = document.activeElement === t;
       processar(false);
       const r = d.repetir ? repetirUltimoLote(fab(), FAB) : fabricarLote(fab(), FAB, loteRec, loteQtd);
