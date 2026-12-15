@@ -29,6 +29,7 @@ import { prepararEquipeDaMini } from './regiao1-campanha-mini-equipe.js';
 import { premiosVisiveisCampanhaMini } from './regiao1-campanha-mini.js';
 import { capturarXpDaBatalha, medirXpDaBatalha } from './regiao1-resultado-xp.js';
 import { mostrarResultadoBatalha } from './regiao1-resultado-ui.js';
+import { arteVisualInicial, shinyInicialComArtePropria } from './regiao1-iniciais-visuais.js';
 
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
@@ -141,6 +142,14 @@ export function classificarEncerramentoHunt(resumo) {
   const motivo = resumo?.motivoFim;
   const estado = motivo === 'fuga' ? 'Encerrada' : resumo?.derrota ? 'Equipe derrotada' : 'Concluída';
   return { estado, motivo };
+}
+
+export function estatisticasComArteHunt(estatisticas, aliados) {
+  return estatisticas?.map((stat) => {
+    const entrada = aliados?.[Number(/^a(\d+)$/.exec(stat.id)?.[1])];
+    const arte = entrada?.arteVisual || entrada?.arte || ARTE_DA_ESPECIE[stat.nome] || (stat.nome ? `assets/monsters/${stat.nome.toLowerCase()}/sprite-front.png` : '');
+    return { ...stat, arte: arte ? `../../../${arte}` : '', artePropriaShiny: entrada?.artePropriaShiny === true };
+  });
 }
 
 export function iniciarIdleHunts({
@@ -331,7 +340,10 @@ export function iniciarIdleHunts({
       ...prepararEquipeDaMini(m),
       vaga,
       arte: arteDoIndividuo(m),
-      brilhante: m.brilhante === true || m.shiny === true,
+      // Visual do inicial (grátis/shiny própria) p/ campo e resultado, como
+      // na Campanha Mini; sem isso a Hunt volta à arte normal + filtro.
+      arteVisual: arteVisualInicial(m), artePropriaShiny: shinyInicialComArtePropria(m),
+      brilhante: m.brilhante === true || m.shiny === true, visualInicial: m.visualInicial,
     }));
     if (!aliados.length) {
       mostrarToast?.('Monte ao menos 1 Onírico na sua formação antes de iniciar a Hunt.');
@@ -430,11 +442,7 @@ export function iniciarIdleHunts({
         save.idle.ultimoTickMs = Date.now();
         salvar?.();
         const xpParticipantes = medirXpResultadoHunt(save, s.antesXp);
-        const estatisticas = resumo?.estatisticas?.map((stat) => {
-          const entrada = aliados[Number(/^a(\d+)$/.exec(stat.id)?.[1])];
-          const arte = entrada?.arte || ARTE_DA_ESPECIE[stat.nome] || (stat.nome ? `assets/monsters/${stat.nome.toLowerCase()}/sprite-front.png` : '');
-          return { ...stat, arte: arte ? `../../../${arte}` : '' };
-        });
+        const estatisticas = estatisticasComArteHunt(resumo?.estatisticas, aliados);
         const estatisticasInimigos = resumo?.estatisticasInimigos;
         atualizarHud?.();
         render();
