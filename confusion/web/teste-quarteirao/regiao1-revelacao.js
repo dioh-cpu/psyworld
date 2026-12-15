@@ -12,6 +12,14 @@ import { pref, tocar, proximoVolume, iconeVolume } from './regiao1-sfx.js';
 import { garantirEstiloOvos, renderIconeOvo, visualOvo } from './regiao1-ovo-ui.js';
 
 const ESP = (ms) => new Promise((r) => setTimeout(r, ms));
+// O "Confirmar ×10" nasce sobre a metade direita do "Invocar novamente ×10"
+// (medido: mesma faixa, alinhado à direita), então o 2º clique de um duplo
+// clique confirmaria o gasto sem o jogador ver a cotação. Mesma janela das
+// travas de duplo clique (N367) e da loja de Halloween.
+export const JANELA_CONFIRMACAO_REPETIR_DEZ_MS = 800;
+export function confirmacaoRepetirDezPronta(armadaEm, agoraMs = Date.now()) {
+  return Number.isFinite(armadaEm) && armadaEm > 0 && agoraMs - armadaEm >= JANELA_CONFIRMACAO_REPETIR_DEZ_MS;
+}
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 export const ART_BANNER = 'assets/confusion/interface/banner';
 // Paletas por edição: c1 (fundo), c2 (brilho), c3 (acento)
@@ -308,6 +316,7 @@ export function revelarInvocacao({ edicao = 'padrao', titulo, cartas = [], revel
     const confirmar = document.createElement('div');
     confirmar.className = 'rv-repetir-acoes'; confirmar.hidden = true;
     confirmar.innerHTML = '<span role="status" data-rv-cotacao></span><button type="button" data-rv-cancelar-repetir>Cancelar</button><button type="button" class="pri" data-rv-confirmar-repetir>Confirmar ×10</button>';
+    let confirmacaoArmadaEm = 0;
     const bConfirmar = confirmar.querySelector('[data-rv-confirmar-repetir]');
     const bCancelar = confirmar.querySelector('[data-rv-cancelar-repetir]');
     const textoCotacao = confirmar.querySelector('[data-rv-cotacao]');
@@ -397,6 +406,9 @@ export function revelarInvocacao({ edicao = 'padrao', titulo, cartas = [], revel
       if (!confirmar.hidden) {
         if (e.target.closest('[data-rv-cancelar-repetir]')) cancelarRepeticao();
         if (e.target.closest('[data-rv-confirmar-repetir]')) {
+          // Duplo clique: ignora o clique que cai no "Confirmar ×10"
+          // recém-nascido; a confirmação continua armada para o clique real.
+          if (!confirmacaoRepetirDezPronta(confirmacaoArmadaEm)) return;
           const cotacaoVista = textoCotacao.textContent;
           if (!mostrarCotacao()) return;
           if (textoCotacao.textContent !== cotacaoVista) {
@@ -409,6 +421,7 @@ export function revelarInvocacao({ edicao = 'padrao', titulo, cartas = [], revel
       }
       if (e.target.closest('[data-rv-repetir]') && habilitaRepetir && !faltam().length) {
         confirmar.hidden = false; bRepetir.hidden = true; bFim.hidden = true;
+        confirmacaoArmadaEm = Date.now();
         bConfirmar.textContent = 'Confirmar ×10';
         mostrarCotacao();
         bCancelar.focus({ preventScroll: true });
