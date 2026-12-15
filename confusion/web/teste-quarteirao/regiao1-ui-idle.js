@@ -158,6 +158,9 @@ const escMochila = (valor) => String(valor ?? '').replace(/[&<>"']/g, (c) => ({ 
 // Duplo clique em "+1 vaga" caía no botão recriado na mesma posição e
 // comprava 2 vagas cobrando 2× (50 mil + 150 mil de ouro) num gesto só.
 const travaVagaIncubadora = criarTravaAcaoRepetida();
+// Duplo clique na Loja de Voto comprava 2× (o botão só desabilita se o
+// saldo não cobre outra compra): 6 Vote Cash viravam 2 ovos num gesto só.
+const travaLojaVoto = criarTravaAcaoRepetida();
 const ICONE_ALVO_POCAO_XP = {
   onirico: '../../../assets/confusion/interface/descanso-v1/icones/equipe.png',
 };
@@ -2441,6 +2444,7 @@ export function criarControladorIdleUI(ctx) {
   });
   document.querySelectorAll('[data-voto-loja]').forEach((b) => {
     b.addEventListener('click', () => {
+      if (!travaLojaVoto(b.dataset.votoLoja)) return;
       const r = resgatarLojaVoto(ctx.getSave(), b.dataset.votoLoja);
       ctx.mostrarToast(r.ok ? '🎁 Recompensa de voto resgatada!' : r.motivo, 2400);
       ctx.salvar();
