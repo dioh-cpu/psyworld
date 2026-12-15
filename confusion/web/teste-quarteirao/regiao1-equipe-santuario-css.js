@@ -115,4 +115,21 @@ export const CSS_EQUIPE_SANTUARIO = `
   #modal-exp[data-equipe-elemento] .eq-palco-leitura .eq-classe-acoes .eq-gear-auto { justify-self:start; min-height:34px; }
   #modal-exp[data-equipe-elemento] .eq-palco-leitura .eq-sheet-stage .eq-gear-col { gap:9px; }
 }
+/* Slots de Relíquia (Coroa, Amuleto, Anel, Talismã): os quatro do mesmo
+   tamanho, largos o bastante para ícone + rótulo legíveis no celular deitado.
+   Antes o botão encolhia até o texto (23 a 38 px, rótulo de 7 a 8 px).
+   Só deitado (PC e celular); o retrato mantém a coluna estreita. */
+@media(orientation:landscape) {
+  html body #modal-exp .eq-sheet.eq-palco-leitura .eq-sheet-stage .eq-gear-wrap { width:100%; min-width:0; justify-items:center; }
+  html body #modal-exp .eq-sheet.eq-palco-leitura .eq-sheet-stage .eq-gear-mini-acoes { max-width:100%; flex-wrap:wrap; justify-content:center; gap:2px; }
+  html body #modal-exp .eq-sheet.eq-palco-leitura .eq-sheet-stage .eq-gear-mini { padding:1px 4px; }
+  html body #modal-exp .eq-sheet.eq-palco-leitura .eq-sheet-stage .eq-gear-wrap > .eq-gear { width:100%; max-width:none; }
+  html body #modal-exp .eq-sheet.eq-palco-leitura .eq-gear-label { font-size:clamp(11px,1.05vw,13px); line-height:1.1; }
+}
+@media(orientation:landscape) and (max-height:500px) {
+  html body #modal-exp .eq-sheet.eq-palco-leitura .eq-sheet-stage {
+    grid-template-columns:clamp(68px,8.5vw,87px) minmax(0,1fr) clamp(68px,8.5vw,87px);
+  }
+  html body #modal-exp .eq-sheet.eq-palco-leitura .eq-sheet-stage .eq-gear-col { gap:clamp(8px,6vh,40px); }
+}
 `;

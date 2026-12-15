@@ -13,7 +13,8 @@ import { caminhoIconeHabilidade, iconeHabilidade, acentoDoElemento } from './reg
 import { progressoDoDomador } from './regiao1-progressao.js';
 import { criarEstadoDomadorBatalha } from './regiao1-domadores-regras.js';
 import { criarCtx, tocarEvento, tocarEventoDomador, duracaoEstimada, entradaChefe } from './regiao1-vfx.js';
-import { ARTE_DA_ESPECIE, ARTE_PENDENTE_ONIRICO, LINHAS } from '../species.js';
+import { ARTE_DA_ESPECIE, ARTE_PENDENTE_ONIRICO, LINHAS, faseDaEspecie } from '../species.js';
+import { porteDe, instalarCorrecaoCorpo } from './regiao1-porte.js';
 import { CAIXAS_IDLE } from './regiao1-animacoes-caixas.js';
 import { pref, proximaVelocidade } from './regiao1-sfx.js';
 import { arteDaFormaNoCatalogo, resolverEncontroCatalogo, SUBSTITUTO_R1 } from './regiao1-encontros-regras.js';
@@ -932,6 +933,9 @@ export function criarArena(host, { artes = {}, miniCap1 = false } = {}) {
     if (host.hasAttribute('data-previa-hud-mini-302')) {
       el.dataset.formaFase = String(sprite.forma || 1);
       el.dataset.vaga = String(vaga); // preserva vagas vazias e a posição dos reforços
+      // Altura na Mini pelo porte corporal (regiao1-porte.js), não pela forma.
+      const porte = (sprite.forma || 1) <= 3 ? porteDe(u.especie, sprite.forma || 1, faseDaEspecie(u.especie)) : null;
+      if (porte) el.dataset.porte = porte;
     }
     el.style.setProperty('--escala-evolucao', ESCALA_EVOLUCAO[(sprite.forma || 1) - 1]);
     if (host.hasAttribute('data-arena-de-teste') && u.especie === 'Nebulimperatriz') {
@@ -1458,6 +1462,7 @@ export function prepararAliadoDaArena(m, i, c, papeis = c.papeis || {},
 
 export function criarTelaBatalha({ getSaveAtivo, aoReceberXpFuga } = {}) {
   const el = document.createElement('div'); el.id = 'tela-batalha'; el.style.cssText = 'position:fixed;inset:0;z-index:58;display:none'; document.body.append(el);
+  instalarCorrecaoCorpo(el);
   let rng = criarRng(Date.now() % 100000); let b = null, cfg = null, timer = null, auto = true, arena = null, minimizada = false;
   // Segundo plano: com a janela minimizada (ou a aba oculta/suspensa) a luta automática segue pelo tempo decorrido, sem animação.
   // Ao voltar, a arena é remontada no estado atual (ou mostra o resultado). onFim é chamado uma única vez.

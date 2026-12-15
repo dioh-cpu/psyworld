@@ -1,0 +1,73 @@
+// Escala na Mini pelo porte corporal (não pela forma) — 15/12, pente fino do João.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { ESPECIES } from '../species.js';
+import { porteDe, tabelaDePortes, PORTES, fracaoCorpoDoClipe, chaveDoClipe, FRACAO_CORPO_IDLE } from './regiao1-porte.js';
+
+const ler = (arq) => readFileSync(new URL(arq, import.meta.url), 'utf8');
+
+test('toda espécie com arte tem porte; a Nebulimperatriz fica com a regra própria', () => {
+  const tabela = tabelaDePortes();
+  for (const nome of Object.keys(ESPECIES)) {
+    if (nome === 'Nebulimperatriz') { assert.equal(porteDe(nome, 3), null); continue; }
+    assert.ok(Object.hasOwn(tabela, nome), `${nome} sem porte`);
+    for (const f of [1, 2, 3]) assert.ok(PORTES.includes(porteDe(nome, f)), `${nome} F${f}`);
+  }
+});
+
+test('os casos dos prints de 15/12 ficam no mesmo porte, aliado ou inimigo', () => {
+  for (const n of ['Sementil', 'Olarinho', 'Tatuveludo', 'Mentinho', 'Hortinha', 'Coralito', 'Gotalume', 'Brasinha'])
+    assert.equal(porteDe(n, 1), 'pequeno', n);
+  for (const n of ['Falesário', 'Náutiluz']) assert.equal(porteDe(n, 2), 'medio', n);
+  assert.equal(porteDe('Abyssar', 3), 'colossal');
+});
+
+test('evoluir só muda o tamanho quando a espécie muda de porte', () => {
+  assert.notEqual(porteDe('Sementil', 1), porteDe('Brotavel', 2));
+  assert.equal(porteDe('Salinho', 1), porteDe('Saligarra', 2));
+  assert.equal(porteDe('Tatuveludo', 1), porteDe('Tatuveludo', 2));
+  // Espécie desconhecida cai no padrão da fase da linha.
+  assert.equal(porteDe('Nova', 1, 'inicial'), 'pequeno');
+  assert.equal(porteDe('Nova', 3, 'evolucao'), 'grande');
+  assert.equal(porteDe('Nova', 2), 'medio');
+});
+
+test('fração do corpo no quadro: idle, andar, espelho e clipes do Cap. 1', () => {
+  assert.equal(chaveDoClipe('https://dioh-cpu.github.io/psyworld/assets/confusion/animacoes/hortinha/idle-direita.webm?v=2'), 'confusion/animacoes/hortinha/idle-direita.webm');
+  assert.deepEqual(fracaoCorpoDoClipe('../../../assets/confusion/animacoes/hortinha/idle-esquerda.webm'), FRACAO_CORPO_IDLE['confusion/animacoes/hortinha/idle-direita.webm']);
+  assert.deepEqual(fracaoCorpoDoClipe('../../../assets/confusion/animacoes/hortinha/andar-direita.webm'), FRACAO_CORPO_IDLE['confusion/animacoes/hortinha/idle-direita.webm']);
+  assert.ok(fracaoCorpoDoClipe('https://confusion-waves-salinho-lab.pages.dev/arena/olarinho-f1-idle.webm')[0] > 0.5);
+  assert.equal(fracaoCorpoDoClipe('../../../assets/confusion/animacoes/xyz/ataque.webm'), null);
+  for (const [k, [g, b]] of Object.entries(FRACAO_CORPO_IDLE)) assert.ok(g > 0.3 && g <= 1.1 && b >= 0 && b < 0.3, k);
+});
+
+test('a Mini aplica a altura pelo porte e corrige a margem do idle a partir dos pés', () => {
+  const css = ler('./regiao1-interface.css');
+  const bloco = css.slice(css.indexOf('/* Porte corporal (regiao1-porte.js)'));
+  const altura = (p) => Number(new RegExp(`data-porte${p ? `="${p}"` : ''}\\] \\{\\s*--mini-porte-h:([\\d.]+)dvh`).exec(bloco)?.[1]);
+  const alturas = [altura(''), altura('medio'), altura('grande'), altura('colossal')];
+  assert.ok(alturas.every(Number.isFinite), alturas);
+  assert.deepEqual([...alturas].sort((a, b) => a - b), alturas);
+  assert.match(bloco, /\.un\.un\[data-porte\]\[data-especie\] \{\s*--mini-h:var\(--mini-porte-h\)/);
+  assert.match(bloco, /:not\(\[data-formacao-4x4\]\) > \.un\.un\[data-porte\]\[data-especie\]:not\(\[data-formacao-solo\]\) \{\s*--mini-h:min\(var\(--mini-porte-h\),calc\(var\(--mini-faixa\) \* var\(--mini-porte-faixa\)\)\)/);
+  assert.match(bloco, /\.un-fig\[data-anim-ativo="1"\]:not\(\[data-clipe-no-lugar\]\) \{\s*scale:calc\(\.95 \/ var\(--fracao-corpo,\.95\)\)/);
+  assert.match(bloco, /transform-origin:50% 100%/);
+  assert.doesNotMatch(bloco, /Nebulimperatriz"\]/);
+  // A regra 1,45× da Nebulimperatriz (PR #833) continua intacta.
+  const tela = ler('./regiao1-batalha-tela.js');
+  assert.match(tela, /\.un\[data-especie="Nebulimperatriz"\] \.un-fig \{ scale: 1\.45; transform-origin: 50% 100%; \}/);
+  assert.match(tela, /const porte = \(sprite\.forma \|\| 1\) <= 3 \? porteDe\(u\.especie, sprite\.forma \|\| 1, faseDaEspecie\(u\.especie\)\) : null;/);
+  assert.match(tela, /instalarCorrecaoCorpo\(el\);/);
+  assert.match(ler('./regiao1.html'), /<link rel="modulepreload" href="\.\/regiao1-porte\.js">/);
+});
+
+test('slots de Relíquia da Equipe iguais e legíveis deitado; revelação recorta só o transparente', () => {
+  const css = ler('./regiao1-equipe-santuario-css.js');
+  assert.match(css, /\.eq-gear-wrap \{ width:100%; min-width:0; justify-items:center; \}/);
+  assert.match(css, /\.eq-gear-label \{ font-size:clamp\(11px,1\.05vw,13px\)/);
+  assert.match(css, /grid-template-columns:clamp\(68px,8\.5vw,87px\) minmax\(0,1fr\) clamp\(68px,8\.5vw,87px\)/);
+  const rv = ler('./regiao1-revelacao.js');
+  assert.match(rv, /<img class="rv-arte" data-arte-banner /);
+  assert.match(rv, /prepararArteBanner\(\);/);
+});
