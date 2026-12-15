@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { custoTravaSecundario, definirTravaSecundarioReliquia } from './regiao1-travas-reliquias.js';
+import { tocarTravaSecundarioReliquia } from './regiao1-travas-reliquias-ui.js';
 import { recalibrarReliquia } from './regiao1-reliquias-regras.js';
 import { criarEstadoInicial, serializarEstado, desserializarEstado } from './regiao1-estado.js';
 
@@ -52,4 +53,19 @@ test('saldo insuficiente e ação obsoleta não alteram moedas nem relíquias', 
   assert.equal(definirTravaSecundarioReliquia(s, 'rel_1', 4, true).ok, false);
   assert.equal(definirTravaSecundarioReliquia(s, 'rel_inexistente', 0, true).ok, false);
   assert.deepEqual(s, antes);
+});
+
+test('duplo clique em Travar não destrava nem perde as moedas', () => {
+  globalThis.document = { querySelectorAll: () => [] };
+  const { s, relic } = fixture('rara', 500);
+  const ctx = { save: s, salvar() {}, render() {}, mostrarToast() {}, focarItem() {} };
+  // 1º clique trava (valor=1); o 2º do duplo clique cai no botão recriado,
+  // que já mostra Destravar (valor=0) na mesma posição.
+  assert.ok(tocarTravaSecundarioReliquia({ relTravaSec: 'rel_1', relTravaIndice: '0', relTravaValor: '1' }, ctx));
+  assert.ok(tocarTravaSecundarioReliquia({ relTravaSec: 'rel_1', relTravaIndice: '0', relTravaValor: '0' }, ctx));
+  assert.equal(relic.secundarios[0].trancado, true);
+  assert.equal(s.idle.calaboucos.moedas, 480);
+  // Outro índice não é afetado pela trava.
+  assert.ok(tocarTravaSecundarioReliquia({ relTravaSec: 'rel_1', relTravaIndice: '1', relTravaValor: '1' }, ctx));
+  assert.equal(relic.secundarios[1].trancado, true);
 });
