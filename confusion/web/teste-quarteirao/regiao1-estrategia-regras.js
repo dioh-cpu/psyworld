@@ -268,7 +268,7 @@ function estatisticaInimiga(b, fonteId) {
   if (Object.keys(b.estatisticasInimigos).length >= LIMITE_ESTATISTICAS_INIMIGAS) return null;
   return (b.estatisticasInimigos[chave] = { id: chave, unidade: u.id, nome: u.especie, onda: b.onda || 1, elemento: u.elemento,
     ...(u.elementoSecundario && u.elementoSecundario !== u.elemento ? { elementoSecundario: u.elementoSecundario } : {}),
-    ...(u.chefe ? { chefe: true } : {}), nivel: u.nivel, dano: 0, cura: 0, escudo: 0, danoHp: 0, hpRecuperado: 0, escudoAbsorvido: 0 });
+    ...(u.chefe ? { chefe: true } : {}), ...(u.brilhante ? { brilhante: true } : {}), nivel: u.nivel, dano: 0, cura: 0, escudo: 0, danoHp: 0, hpRecuperado: 0, escudoAbsorvido: 0 });
 }
 function registrarEstatistica(b, fonteId, chave, valor) {
   const stat = b.estatisticas?.[fonteId] || estatisticaInimiga(b, fonteId);
