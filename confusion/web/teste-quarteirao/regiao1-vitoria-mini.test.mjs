@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { criarBatalha, criarUnidade, executar, resumoBatalha } from './regiao1-estrategia-regras.js';
-import { renderParticipantesMini } from './regiao1-vitoria-mini-ui.js';
+import { renderInimigosBatalha, renderParticipantesMini } from './regiao1-vitoria-mini-ui.js';
 import { marcaElementos } from './regiao1-icone-elemento.js';
 import { mostrarResultadoBatalha } from './regiao1-resultado-ui.js';
 
@@ -145,4 +145,19 @@ test('participantes da Mini: retrato shiny recebe o filtro brilhante sobre a art
   assert.equal(imgs.length, 2);
   assert.match(imgs[0], /data-brilhante=/);
   assert.doesNotMatch(imgs[1], /data-brilhante=/);
+});
+
+test('placar dos inimigos: shiny carrega brilhante no resumo e recebe o filtro sobre a arte normal', () => {
+  const a = u('a0', 'Brasinha'), i = u('i0', 'Nebulimperatriz', 'i'), j = u('i1', 'Nebulimperatriz', 'i');
+  i.brilhante = true;
+  const jogo = b([a], [i, j]);
+  agir(jogo, i, { tipo: 'atacar', alvo: a.id });
+  agir(jogo, j, { tipo: 'atacar', alvo: a.id });
+  const stats = resumoBatalha(jogo).estatisticasInimigos;
+  assert.equal(stats.find((s) => s.unidade === 'i0').brilhante, true);
+  assert.equal(stats.find((s) => s.unidade === 'i1').brilhante, undefined);
+  const html = renderInimigosBatalha({ estatisticas: stats, esc: (s) => String(s), arteDe: () => '../../../assets/x.png' });
+  const imgs = html.match(/<img[^>]*>/g) || [];
+  assert.equal(imgs.length, 2);
+  assert.equal(imgs.filter((img) => /data-brilhante=/.test(img)).length, 1);
 });

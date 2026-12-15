@@ -163,7 +163,7 @@ export function renderInimigosBatalha({ estatisticas, esc, arteDe = () => '' }) 
     const arte = arteDe(s);
     const pct = Math.round(100 * danoDe(s) / max);
     return `<li class="rb-ini-membro${s.derrotadoNoFim ? ' caido' : ''}" data-rb-inimigo="${esc(s.id)}">
-      <span class="rb-ini-nome">${arte ? `<img src="${esc(arte)}" alt="" onerror="this.remove()">` : ''}<span><b>${esc(s.nome)}</b>${s.chefe || tipos[0] ? `<small>${s.chefe ? '<span class="rb-ini-chefe">Chefe</span>' : ''}${s.chefe && tipos[0] ? ' · ' : ''}${tipos[0] ? `<span style="color:${esc(tipos[0].cor)}">${esc(tipos.map((t) => t.nome).join(' / '))}</span>` : ''}</small>` : ''}</span></span>
+      <span class="rb-ini-nome">${arte ? `<img src="${esc(arte)}"${s.brilhante ? attrsBrilhante({ especie: s.nome, shiny: true }) : ''} alt="" onerror="this.remove()">` : ''}<span><b>${esc(s.nome)}</b>${s.chefe || tipos[0] ? `<small>${s.chefe ? '<span class="rb-ini-chefe">Chefe</span>' : ''}${s.chefe && tipos[0] ? ' · ' : ''}${tipos[0] ? `<span style="color:${esc(tipos[0].cor)}">${esc(tipos.map((t) => t.nome).join(' / '))}</span>` : ''}</small>` : ''}</span></span>
       <span class="rb-ini-barra" aria-hidden="true"><i style="width:${pct}%"></i></span>
       <b class="rb-ini-valor" data-rb-dano-inimigo>${num.format(danoDe(s))}</b>
     </li>`;
