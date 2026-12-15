@@ -391,6 +391,27 @@ test('Revanche de chefe: cooldown 10 min reais independente de ×2/×3, sem conc
   assert.ok(CHEFES_REVANCHE_CATALOGO.BOSS_C);
 });
 
+test('Revanche (N78): fechar a aba no meio não trava para sempre — trava abandonada expira no cooldown', () => {
+  const s = novoSave();
+  s.bossesDerrotados.BOSS_E = true;
+  const t0 = 20_000_000;
+  assert.equal(iniciarRevancheChefe(s, 'BOSS_E', { agoraMs: t0, batalhaId: 'bat_abandonada' }).ok, true);
+  // Dentro do cooldown a batalha continua concorrente (sem furar a recarga).
+  assert.equal(statusRevancheChefe(s, 'BOSS_E', t0 + REVANCHE_CFG.cooldownMs - 1).batalhaConcorrente, true);
+  assert.equal(iniciarRevancheChefe(s, 'BOSS_E', { agoraMs: t0 + REVANCHE_CFG.cooldownMs - 1 }).ok, false);
+  // Depois do cooldown a trava abandonada expira e dá para desafiar de novo.
+  const st = statusRevancheChefe(s, 'BOSS_E', t0 + REVANCHE_CFG.cooldownMs);
+  assert.equal(st.batalhaConcorrente, false);
+  assert.equal(st.podeIniciar, true);
+  assert.equal(s.idle.revanches.emAndamento, null);
+  assert.equal(iniciarRevancheChefe(s, 'BOSS_E', { agoraMs: t0 + REVANCHE_CFG.cooldownMs, batalhaId: 'bat_nova' }).ok, true);
+  // Trava legada sem iniciadaEm válido também não bloqueia para sempre.
+  const legado = novoSave();
+  legado.bossesDerrotados.BOSS_E = true;
+  legado.idle.revanches = { cooldowns: {}, emAndamento: { batalhaId: 'rev_legada', bossId: 'BOSS_E' }, concluidas: {}, craftsPagos: {} };
+  assert.equal(statusRevancheChefe(legado, 'BOSS_E', t0).podeIniciar, true);
+});
+
 test('Comparação de poder: bônus de categoria soma ao tier, e exclusivo de evento prevalece sobre chefe recrutado', () => {
   const cmp = compararPoderEquivalente({ nivel: 40, forma: 2, estrelas: 5, papel: 'ataque' });
   const forma = { hp: 0.12, atk: 0.12, def: 0.10 };
