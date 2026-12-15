@@ -9,6 +9,7 @@ import { temSessaoHuntSalva } from './regiao1-idle-hunts-continuacao.js';
 import { garantirEstiloOvos, renderIconeOvo, visualOvo } from './regiao1-ovo-ui.js';
 import { ehOvoBrilhanteCombate, tierDoOvo } from './regiao1-ovos-regras.js';
 import { incubarOvo, incubarOvosComuns, chocarTodos, chocarProntos as chocarProntosIncubadora, estadoIncubadora, comprarVagaIncubadora, ovoChocaNaHora } from './regiao1-incubadora-regras.js';
+import { criarTravaAcaoRepetida } from './regiao1-criacao-regras.js';
 import { apresentacaoElemento } from './regiao1-icone-elemento.js';
 import { montarCodex } from './regiao1-codex-ui.js';
 import { setaTutorial } from './regiao1-tutoriais-modos.js';
@@ -154,6 +155,9 @@ export function podeAbrirPilotoIdleAgua(urlIdle) {
 
 const CAMINHOS_POCAO_XP = '../../../assets/confusion/interface/eventos/halloween/itens';
 const escMochila = (valor) => String(valor ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+// Duplo clique em "+1 vaga" caía no botão recriado na mesma posição e
+// comprava 2 vagas cobrando 2× (50 mil + 150 mil de ouro) num gesto só.
+const travaVagaIncubadora = criarTravaAcaoRepetida();
 const ICONE_ALVO_POCAO_XP = {
   onirico: '../../../assets/confusion/interface/descanso-v1/icones/equipe.png',
 };
@@ -1637,6 +1641,7 @@ export function criarControladorIdleUI(ctx) {
       if (focoMoeda) (Array.from(incEl.querySelectorAll('button[data-moeda]:not(:disabled)')).find(b => b.dataset.moeda === focoMoeda)
         || incEl.querySelector('button[data-moeda]:not(:disabled)') || $('btn-incubadora-ovos'))?.focus({ preventScroll: true });
       incEl.querySelectorAll('[data-moeda]').forEach((btn) => btn.addEventListener('click', () => {
+        if (!travaVagaIncubadora('vaga-incubadora')) return;
         const r = comprarVagaIncubadora(save, btn.dataset.moeda);
         ctx.mostrarToast(r.ok ? `Incubadora agora tem ${r.vagas} vagas.` : r.motivo, 2600);
         if (r.ok) { ctx.salvar(); atualizarHudIdle(); }
