@@ -978,10 +978,21 @@ export function resgatarLojaVoto(save, item) {
   const saldo = Math.max(0, Math.floor(Number(idle.votos.voteCash) || 0));
   idle.votos.voteCash = saldo;
   if (!custo || saldo < custo) return { ok: false, motivo: 'Vote Cash insuficiente.' };
+  // N432 — creditar ANTES de debitar (padrão N447/N463/N507/N509): carteira
+  // congelada ou mochila não-extensível lançava depois do débito e o Vote
+  // Cash se perdia sem recompensa. Diamantes também são normalizados para
+  // número (string concatenava: '5' + 40 = '540'). O débito fica por último;
+  // a normalização do saldo acima já provou que idle.votos é gravável.
+  try {
+    if (item === 'diamantes') {
+      save.recompensas.diamantes = Math.max(0, Math.floor(Number(save.recompensas.diamantes) || 0)) + 40;
+    }
+    // N101 — Solarin é T5 (espécie T5 do tema astral, PASSE_CFG.temas): o ovo vendido carrega o tier.
+    if (item === 'ovo_evento') mochilaOvosIdle(idle).push({ especie: 'Solarin', tier: 5, forma: 'abencoada', obtidoEm: Date.now() });
+  } catch {
+    return { ok: false, motivo: 'Não foi possível entregar a recompensa. Tente de novo.' };
+  }
   idle.votos.voteCash = saldo - custo;
-  if (item === 'diamantes') save.recompensas.diamantes += 40;
-  // N101 — Solarin é T5 (espécie T5 do tema astral, PASSE_CFG.temas): o ovo vendido carrega o tier.
-  if (item === 'ovo_evento') mochilaOvosIdle(idle).push({ especie: 'Solarin', tier: 5, forma: 'abencoada', obtidoEm: Date.now() });
   return { ok: true };
 }
 
