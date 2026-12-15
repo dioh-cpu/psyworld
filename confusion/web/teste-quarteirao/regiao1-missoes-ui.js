@@ -19,6 +19,7 @@ import {
   MISSOES_PARALELAS_CATALOGO,
 } from './regiao1-missoes-regras.js';
 import { CAPITULOS_CAMPANHA_MINI } from './regiao1-campanha-mini-regras.js';
+import { ARTE_DA_ESPECIE } from '../species.js';
 
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
@@ -327,6 +328,18 @@ function proximaBatalhaParalela(save, anterior, etapaAnterior) {
   return null;
 }
 
+// O resumo do motor não carrega arte; sem enriquecer aqui (como Mini #853 e
+// Calabouço #854), o participante da missão secundária fica sem imagem no
+// resultado — e o visual do inicial (grátis/shiny própria) nunca aparece.
+export function estatisticasComArteMissao(resumo, aliados) {
+  return resumo?.estatisticas?.map((stat) => {
+    // O id de arena a0..a3 segue a ordem do snapshot da formação inicial.
+    const entrada = aliados[Number(/^a(\d+)$/.exec(stat.id || '')?.[1])];
+    const arte = entrada?.arteVisual || entrada?.arte || ARTE_DA_ESPECIE[stat.nome] || (stat.nome ? `assets/monsters/${String(stat.nome).toLowerCase()}/sprite-front.png` : '');
+    return { ...stat, arte: arte ? `../../../${arte}` : '', artePropriaShiny: entrada?.artePropriaShiny === true };
+  });
+}
+
 function refocarSeletorMissoes(atributo, valor) {
   const botoes = globalThis.document?.querySelectorAll(`#modal-exp [${atributo}]`) || [];
   [...botoes].find(botao => botao.getAttribute(atributo) === String(valor))?.focus({ preventScroll: true });
@@ -504,7 +517,7 @@ export function tratarCliqueMissoes(d, contexto) {
           subtitulo: venceu
             ? `${p.titulo} · ${r.premioPronto ? 'Prêmio pronto para resgatar em Missões Secundárias.' : 'Etapa concluída.'}`
             : `${p.titulo} · Esta etapa continua disponível.`,
-          venceu, motivo: resumo?.motivoFim, save, premios: r?.premios, estatisticas: resumo?.estatisticas, estatisticasInimigos: resumo?.estatisticasInimigos, xpParticipantes,
+          venceu, motivo: resumo?.motivoFim, save, premios: r?.premios, estatisticas: estatisticasComArteMissao(resumo, aliados), estatisticasInimigos: resumo?.estatisticasInimigos, xpParticipantes,
           ocultarRecompensas: !venceu,
           rotuloVoltar: 'Voltar às Missões Secundárias',
           onVoltar: () => refocarMissaoSecundaria(p.id, st.filtro || 'todas'),
