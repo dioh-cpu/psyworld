@@ -7,6 +7,7 @@ import { marcaElemento } from './regiao1-icone-elemento.js';
 import { capturarXpDaBatalha, medirXpDaBatalha } from './regiao1-resultado-xp.js';
 import { abrirFichaDomadorMini, mostrarLicaoDomadorMini } from './regiao1-tutorial-domador-mini.js';
 import { previaBrilhanteAtiva } from './regiao1-brilhante.js';
+import { arteVisualInicial, shinyInicialComArtePropria } from './regiao1-iniciais-visuais.js';
 import { renderRecursosHud, sincronizarSaldosHud } from './regiao1-recursos-hud.js';
 // Campanha Mini — tela inteira do modo história (12 capítulos com 10 a 20 fases + fase escondida)
 // Conectada às regras puras em regiao1-campanha-mini-regras.js e à arena existente (telaBatalha).
@@ -1192,6 +1193,9 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
       ...prepararEquipeDaMini(m),
       vaga,
       arte: arteDoIndividuo(m),
+      // Arte do visual do inicial p/ o resultado (grátis/shiny própria),
+      // como já faz a seção de XP; sem isso o participante volta à arte normal.
+      arteVisual: arteVisualInicial(m), artePropriaShiny: shinyInicialComArtePropria(m),
       brilhante: m.brilhante === true || m.shiny === true, visualInicial: m.visualInicial,
     }));
     const arenaUrl = fase.arena || `assets/confusion/interface/estrategia/reinos/${pad2(fase.capitulo)}/arena-chefe.webp`;
@@ -1303,8 +1307,8 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
         const estatisticas = resumo?.estatisticas?.map((stat) => {
           // O id de arena a0..a3 é atribuído em ordem ao snapshot da formação inicial.
           const entrada = aliados[Number(/^a(\d+)$/.exec(stat.id)?.[1])];
-          const arte = entrada?.arte || ARTE_DA_ESPECIE[stat.nome] || (stat.nome ? `assets/monsters/${stat.nome.toLowerCase()}/sprite-front.png` : '');
-          return { ...stat, arte: arte ? `../../../${arte}` : '' };
+          const arte = entrada?.arteVisual || entrada?.arte || ARTE_DA_ESPECIE[stat.nome] || (stat.nome ? `assets/monsters/${stat.nome.toLowerCase()}/sprite-front.png` : '');
+          return { ...stat, arte: arte ? `../../../${arte}` : '', artePropriaShiny: entrada?.artePropriaShiny === true };
         });
         mostrarResultado(fase, res, _eraMin, estatisticas, xpParticipantes, resumo?.estatisticasInimigos);
       },
