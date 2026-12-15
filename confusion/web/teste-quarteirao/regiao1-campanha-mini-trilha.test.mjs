@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { coordenadasTrilhaMini, proximaFaseAposVitoriaMini } from './regiao1-campanha-mini.js';
+import { coordenadasTrilhaMini, proximaFaseAposVitoriaMini, travaBatalhaRapidaMini } from './regiao1-campanha-mini.js';
 import { CAPITULOS_CAMPANHA_MINI, FASES_CAMPANHA_POR_ID } from './regiao1-campanha-mini-regras.js';
 
 test('Vale: conserva as 10 coordenadas e a posição da fase escondida', () => {
@@ -29,4 +29,12 @@ test('pós-vitória segue até a última fase regular real, sem avançar à esco
   for (const [de, para] of [['2-10','2-11'],['2-11','2-12'],['2-12','2-13'],['2-13',null],['2-escondida',null],['3-14','3-15'],['4-19','4-20'],['1-10',null]]) {
     assert.equal(proximaFaseAposVitoriaMini(FASES_CAMPANHA_POR_ID[de]), para, de);
   }
+});
+
+test('Batalha Rápida da Mini: duplo clique na mesma fase não gasta o segundo ticket', () => {
+  const agora = 1_000_000;
+  assert.equal(travaBatalhaRapidaMini('rapida-mini:1-1', agora), true);
+  assert.equal(travaBatalhaRapidaMini('rapida-mini:1-1', agora + 120), false);
+  assert.equal(travaBatalhaRapidaMini('rapida-mini:1-2', agora + 120), true);
+  assert.equal(travaBatalhaRapidaMini('rapida-mini:1-1', agora + 800), true);
 });
