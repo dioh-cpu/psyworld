@@ -157,6 +157,32 @@ function pagarPremioRotacao(save, pr, agoraMs) {
   return entregue;
 }
 
+// Paga o prêmio primeiro em cópias das carteiras que ele altera; só troca
+// pelas cópias se o pagamento inteiro der certo. Retorna o prêmio entregue
+// ou null (nada consumido) se alguma carteira lançar ao creditar.
+function pagarPremioRotacaoAtomico(save, pr, agoraMs) {
+  const chaves = [
+    ...(pr.moedasCalabouco ? ['calaboucos'] : []),
+    ...(pr.ticketsPermanentes || pr.ticketsSemanais || pr.pocao_xp_p ? ['exp'] : []),
+    ...(pr.pocao_xp_p ? ['hw'] : []),
+    ...(pr.pocao_energia ? ['energia'] : []),
+    ...(pr.essencia ? ['essencias'] : []),
+    ...(pr.xpPasse ? ['passe'] : []),
+  ];
+  const teste = { recompensas: save.recompensas, idle: {} };
+  let premio;
+  try {
+    teste.recompensas = structuredClone(save.recompensas);
+    for (const chave of chaves) teste.idle[chave] = structuredClone(save.idle[chave]);
+    premio = pagarPremioRotacao(teste, pr, agoraMs);
+  } catch {
+    return null;
+  }
+  save.recompensas = teste.recompensas;
+  for (const chave of chaves) if (teste.idle[chave] !== undefined) save.idle[chave] = teste.idle[chave];
+  return premio;
+}
+
 export function coletarMissaoRotacao(save, escopo, missaoId, agoraMs = Date.now()) {
   const diaria = escopo === 'diaria';
   const def = diaria ? DIARIAS_POR_ID[missaoId] : SEMANAIS_POR_ID[missaoId];
@@ -167,8 +193,12 @@ export function coletarMissaoRotacao(save, escopo, missaoId, agoraMs = Date.now(
   const prog = Number(bloco.progresso[missaoId]) || 0;
   if (prog < def.meta) return { ok: false, motivo: `Progresso insuficiente (${prog}/${def.meta}).` };
 
+  // N507 — mesmo padrão atômico do baú (N463): paga em cópias das carteiras
+  // e só marca coletada depois do crédito; se pagar lançar, nada é consumido
+  // nem marcado, e a missão pode ser resgatada após a falha.
+  const premio = pagarPremioRotacaoAtomico(save, def.premio, agoraMs);
+  if (!premio) return { ok: false, motivo: 'Não foi possível creditar a missão. Nenhuma recompensa foi consumida.' };
   bloco.coletadas[missaoId] = true;
-  const premio = pagarPremioRotacao(save, def.premio, agoraMs);
   return { ok: true, escopo, missaoId, premio };
 }
 
@@ -183,21 +213,8 @@ export function coletarBauRotacao(save, escopo, agoraMs = Date.now()) {
   const concl = cat.filter((m) => Boolean(bloco.coletadas[m.id])).length;
   if (concl < bauDef.metaColetas) return { ok: false, motivo: `Faltam missões (${concl}/${bauDef.metaColetas}).` };
 
-  // Os baús só alteram estas carteiras; calcule primeiro em cópias,
-  // para não perder o baú nem repetir crédito parcial se uma delas falhar.
-  const dados = bauDef.premio;
-  const chaves = ['energia', ...(dados.pocao_xp_p ? ['hw', 'exp'] : []), ...(dados.ticketsSemanais ? ['exp'] : [])];
-  const teste = { recompensas: save.recompensas, idle: {} };
-  let premio;
-  try {
-    teste.recompensas = structuredClone(save.recompensas);
-    for (const chave of chaves) teste.idle[chave] = structuredClone(save.idle[chave]);
-    premio = pagarPremioRotacao(teste, dados, agoraMs);
-  } catch {
-    return { ok: false, motivo: 'Não foi possível creditar o baú. Nenhuma recompensa foi consumida.' };
-  }
-  save.recompensas = teste.recompensas;
-  for (const chave of chaves) if (teste.idle[chave] !== undefined) save.idle[chave] = teste.idle[chave];
+  const premio = pagarPremioRotacaoAtomico(save, bauDef.premio, agoraMs);
+  if (!premio) return { ok: false, motivo: 'Não foi possível creditar o baú. Nenhuma recompensa foi consumida.' };
   bloco.bauColetado = true;
   return { ok: true, escopo, premio };
 }
