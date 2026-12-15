@@ -40,7 +40,9 @@ function prepararArena(busca = '?onirico=Brasinha&testeLocal=1') {
     },
   };
   botaoTroca = documento.querySelector('#botao-troca');
+  const marcasBrilhante = [];
   runInNewContext(moduloArena, {
+    marcarBrilhante: (el, especie, ativo) => { marcasBrilhante.push({ el, especie, ativo }); },
     document: documento, location: { search: busca },
     URLSearchParams, Option: function(text, value) { this.value = value; },
     criarTelaBatalha: () => tela, entradasCodex: () => [],
@@ -74,6 +76,12 @@ function prepararArena(busca = '?onirico=Brasinha&testeLocal=1') {
     abrirFicha: () => { dialogoAberto = true; },
     fecharFichaNativa: () => { dialogoAberto = false; },
     trocaPorBotao: () => opcoes.onBotao({ trocarOnirico: '1' }, {}),
+    marcaPrevia: () => marcasBrilhante.at(-1),
+    alternarBrilhante(checked) {
+      const campo = documento.querySelector('#brilhante');
+      campo.checked = checked;
+      campo.change();
+    },
     obter: () => ({ ativa, fechamentos, foco, menuInerte: documento.querySelector('main').inert }),
   };
 }
@@ -124,4 +132,17 @@ test('Arena permite escolher somente a Nebulimperatriz Brilhante sem sortear ini
   assert.equal(neb.semShiny, true);
   const outra = prepararArena('?onirico=Salinho&shiny=1').configuracao();
   assert.notEqual(outra.aliados[0].brilhante, true);
+});
+
+test('Arena: prévia do sprite acompanha o Brilhante marcado (cor shiny antes da batalha)', () => {
+  const arena = prepararArena('?onirico=Nebulimperatriz&shiny=1');
+  assert.equal(arena.marcaPrevia().especie, 'Nebulimperatriz');
+  assert.equal(arena.marcaPrevia().ativo, true);
+  arena.alternarBrilhante(false);
+  assert.equal(arena.marcaPrevia().ativo, false);
+  arena.alternarBrilhante(true);
+  assert.equal(arena.marcaPrevia().ativo, true);
+  // Espécie sem opção Brilhante nunca marca a prévia, mesmo com shiny=1.
+  const outra = prepararArena('?onirico=Salinho&shiny=1');
+  assert.equal(outra.marcaPrevia().ativo, false);
 });
