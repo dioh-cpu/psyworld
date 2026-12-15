@@ -65,3 +65,18 @@ test('paginação do Códex não pula conteúdo em grades baixas', () => {
   assert.equal(avancoPaginaCodex(61), 51);
   assert.equal(avancoPaginaCodex(453), 443);
 });
+
+test('Códex: arte do exemplar shiny sem arte própria recebe o filtro brilhante; inicial shiny usa a arte shiny', () => {
+  const idle = { equipe: [
+    { especie: 'Nebulimperatriz', tier: 6, shiny: true, arte: 'assets/nebulimperatriz-f5-banner-transparente.webp' },
+    { especie: 'Brasinha', tier: 1, shiny: true },
+    { especie: 'Gotalume', tier: 1 },
+  ], codex: { especies: {} } };
+  const entradas = entradasCodex(idle, dezembro);
+  const neb = entradas.find((e) => e.nome === 'Nebulimperatriz');
+  assert.equal(neb.arteBrilhante, true);
+  const bra = entradas.find((e) => e.nome === 'Brasinha');
+  assert.match(bra.arte, /brasinha-shiny\.webp$/);
+  assert.equal(bra.arteBrilhante, false);
+  assert.equal(entradas.find((e) => e.nome === 'Gotalume').arteBrilhante, false);
+});
