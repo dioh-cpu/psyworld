@@ -174,7 +174,10 @@ function mostrarReciboMarcos(op) {
 function renderMarcos(save) {
   const todos = listarMarcos(save);
   const prontos = todos.filter((m) => m.pronto);
-  const feitos = todos.filter((m) => m.coletado).length;
+  // N369 — o marco de invocações é recorrente (nunca fica 'coletado'): fora
+  // do contador, senão o cabeçalho nunca fecha (49 de 50 para sempre).
+  const finitos = todos.filter((m) => !m.recorrente);
+  const feitos = finitos.filter((m) => m.coletado).length;
   const rank = (m) => m.pronto ? 0 : m.coletado ? 3 : m.atual > 0 ? 1 : 2;
   const ordenados = [...todos].sort((a, b) => rank(a) - rank(b));
   const proximo = prontos[0] || ordenados.find((m) => !m.coletado);
@@ -185,8 +188,8 @@ function renderMarcos(save) {
   }
   return `<section class="mis-trilha mis-marcos">
     <header class="mis-cabecalho"><div><small>RECOMPENSAS DE PROGRESSÃO</small><h3>Marcos de Progressão</h3>
-      <div>${feitos} de ${todos.length} resgatados · ${prontos.length} disponíveis</div>
-      <progress max="${todos.length || 1}" value="${feitos}" aria-label="Marcos resgatados"></progress>
+      <div>${feitos} de ${finitos.length} resgatados · ${prontos.length} disponíveis</div>
+      <progress max="${finitos.length || 1}" value="${feitos}" aria-label="Marcos resgatados"></progress>
       </div><div class="mis-acoes"><button type="button" class="btn-sec" data-mis-abrir="diarias">Missões Diárias</button>
       <button type="button" class="btn-sec" data-mis-abrir="diario">Diário Região 1</button>
       <button type="button" class="btn-pri" data-mis-coletar-tudo="1" ${prontos.length ? '' : 'disabled'}>Coletar tudo (${prontos.length})</button></div></header>
