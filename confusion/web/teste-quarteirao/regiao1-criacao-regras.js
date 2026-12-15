@@ -160,6 +160,21 @@ export function preverSubirEstrela(equipe, idxPrincipal, idxsCopias = null, cfg 
   return { ok: true, de, para: de + 1, custo, copias: escolhidas, disponiveis: livres.length };
 }
 
+// N367 — trava de duplo clique para ações de consumo da ficha (Evoluir e
+// Star Up): o 2º clique do duplo clique cai no botão recém-renderizado, na
+// mesma posição, e consumia Fragmentos/Essências/cópias de novo. A trava é
+// por ação+uid e só por uma janela curta; clique intencional depois dela
+// (ou em outro Onírico/ação) executa normalmente.
+export function criarTravaAcaoRepetida(janelaMs = 800) {
+  const ultimas = new Map();
+  return (chave, agoraMs = Date.now()) => {
+    const ultima = ultimas.get(chave);
+    if (Number.isFinite(ultima) && agoraMs - ultima < janelaMs) return false;
+    ultimas.set(chave, agoraMs);
+    return true;
+  };
+}
+
 // Sobe 1 estrela consumindo apenas as cópias selecionadas e preservando integralmente a unidade principal.
 export function subirEstrela(save, idxPrincipal, idxsCopias = null, cfg = ESTRELAS_CFG) {
   const equipe = save?.idle?.equipe;
