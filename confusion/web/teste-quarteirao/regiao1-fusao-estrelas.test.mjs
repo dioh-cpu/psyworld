@@ -103,11 +103,11 @@ test('fusão: quatro T5 não entram mais (alto-r16); espécie repetida de elemen
   assert.equal(bloqueado.ok, false);
   assert.match(bloqueado.motivo, /T5/);
   assert.equal(s.recompensas.gold, 200000);
-  const ingredientes = [0, 1, 2, 3].map((i) => copia('Solarin', 4, i + 10));
+  const ingredientes = [0, 1, 2, 3].map((i) => copia('Solinho', 4, i + 10));
   s.recompensas.gold = 100000;
   s.idle.equipe.push(...ingredientes);
   const r = fundir(s, ingredientes.map((m) => m.uid), seq(0.02, 0.5, 0.0099, 0.05));
-  assert.deepEqual([r.ok, r.onirico.especie, r.onirico.tier, r.mutacao, r.shiny], [true, 'Solarin', 4, 'corrupcao', true]);
+  assert.deepEqual([r.ok, r.onirico.especie, r.onirico.tier, r.mutacao, r.shiny], [true, 'Solinho', 4, 'corrupcao', true]);
 });
 
 test('fusão: falhas não consomem ouro, ingredientes nem sorteios', () => {
@@ -160,6 +160,11 @@ test('fusão (N344): cópia evoluída (formaFase > 1) não entra como ingredient
   assert.match(motivoBloqueioIngrediente(s, copia('Mentinho', 4, 1, { formaFase: 2 })), /evoluída/);
   assert.equal(motivoBloqueioIngrediente(s, copia('Mentinho', 4, 2, { formaFase: 1 })), null);
   assert.equal(motivoBloqueioIngrediente(s, copia('Mentinho', 4, 3)), null);
+  // A fase canônica é formaEfetiva: espécie F2/F3 sem formaFase gravada também é evoluída
+  // (invocar, chocar e breeding não gravam formaFase — só evoluirFormaPorFragmentos grava).
+  assert.match(motivoBloqueioIngrediente(s, copia('Penarubra', 4, 10)), /evoluída/);
+  assert.match(motivoBloqueioIngrediente(s, copia('Ignaraz', 4, 11)), /evoluída/);
+  assert.match(motivoBloqueioIngrediente(s, copia('Solarin', 4, 12)), /evoluída/);
 });
 
 test('fusão (N356): cópia Brilhante (shiny) não entra como ingrediente', () => {

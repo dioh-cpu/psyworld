@@ -1,7 +1,7 @@
 // Fusão: compatibilidade por raça e tier na Lab; outras rotas mantêm o modo por elemento.
 import { poolBanner, formacaoDe } from './regiao1-exp-regras.js';
 import { ELEMENTO_DA_ESPECIE, ESPECIES } from '../species.js';
-import { tierDe, estrelasDe } from './regiao1-progressao.js';
+import { tierDe, estrelasDe, formaEfetiva } from './regiao1-progressao.js';
 import { MUTACAO_CFG, rolarMutacao, aplicarMutacao, mutacaoDe, sortearShiny, ehShiny } from './regiao1-mutacao-regras.js';
 import { racaDaEspecie } from './regiao1-racas.js';
 import { CATALOGO_DINOSSAUROS } from './regiao1-dinossauros-dados.js';
@@ -29,7 +29,7 @@ export function motivoBloqueioIngrediente(save, m, { porRaca = false } = {}) {
   if (m.inicial || String(m.origem || '').startsWith('inicial')) return 'O Onírico inicial não entra na fusão.';
   if (ehExclusivoEvento(m)) return 'Oníricos de Halloween e do Passe não entram na fusão.';
   if (estrelasDe(m) > 1) return 'Cópias com estrelas acima de 1★ não entram na fusão.';
-  if (Number(m.formaFase) > 1) return 'Cópias evoluídas (F2/F3) não entram na fusão: a evolução se perderia.';
+  if (formaEfetiva(m.especie, m.formaFase) > 1) return 'Cópias evoluídas (F2/F3) não entram na fusão: a evolução se perderia.';
   if (ehShiny(m)) return 'Cópias Brilhantes (Shiny) não entram na fusão.';
   const formacao = save?.idle ? formacaoDe(save.idle) : [];
   if (m.uid && formacao.includes(m.uid)) return 'Tire o Onírico da formação ativa antes de fundir.';
