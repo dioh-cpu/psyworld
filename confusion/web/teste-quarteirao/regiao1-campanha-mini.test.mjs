@@ -1022,3 +1022,10 @@ test('lição do Domador após a primeira derrota sempre tem saída visível no 
   // O Esc que fecha a mochila não pode fechar junto a lição reaberta.
   assert.match(fonte, /setTimeout\(\(\) => mostrarLicaoDomadorMini\(save, salvar, \{ jaVisitou: true \}\)/);
 });
+
+test('placar do resultado da Mini usa o retrato do Domador, não um sprite de Onírico', async () => {
+  const { readFileSync } = await import('node:fs');
+  const fonte = readFileSync(new URL('./regiao1-campanha-mini.js', import.meta.url), 'utf8');
+  assert.match(fonte, /const arte = stat\.domador \? retratoDomadorResultado\(stat\.id\)/);
+  assert.match(fonte, /if \(id === 'azazel'\) return 'assets\/confusion\/interface\/descanso-v1\/avatar-azazel\.webp'/);
+});
