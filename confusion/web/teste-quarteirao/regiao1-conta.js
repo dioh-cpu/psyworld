@@ -20,6 +20,8 @@ import { configurarSupremaMini, estadoSupremaMini } from './regiao1-mini-suprema
 import { CLIPES_FLOW } from './regiao1-vfx.js';
 import { arteHabilidadeEquipe } from './regiao1-equipe-arte.js';
 import { LIMITE_NICK_REGIAO1, validarNickRegiao1 } from './regiao1-nick.js';
+import { filtroSkinHabilidades, paletaSkinHabilidades } from './regiao1-skin-habilidades.js';
+import { NOME_ELEMENTO } from '../core.js';
 
 export const BOAS_VINDAS = { diamantes: 20000, vipDias: 10 };
 const DIA = 86400000;
@@ -58,6 +60,22 @@ export const INICIAIS = LINHAS.filter((l) => INICIAIS_ESCOLHA_IDS.includes(l.id)
     arte: ARTE_DA_ESPECIE[l.inicial] || '',
   };
 });
+// Roupa vista na prévia da escolha: elemento e cor das habilidades seguem a
+// roupa, como na batalha (Brasinha shiny azul = Elétrico, habilidades em azul).
+// A roupa normal fica com o elemento natural e sem filtro.
+export function skinDaPreviaInicial(especie, variante = 'normal') {
+  const elementoBase = ELEMENTO_DA_ESPECIE[especie] || 'neutro';
+  const dados = previaVisualInicial(especie, variante);
+  const elementoId = (dados && dados.elemento) || elementoBase;
+  const u = { especie, formaFase: 1, visualInicial: variante, shiny: variante === 'shiny' };
+  const filtro = dados ? filtroSkinHabilidades(u, elementoBase) : '';
+  return {
+    elementoId,
+    elemento: ELEMENTO_ROTULO[elementoId] || NOME_ELEMENTO[elementoId] || elementoId,
+    filtro,
+    paleta: filtro ? paletaSkinHabilidades(u) : null,
+  };
+}
 // Mostra uma técnica real de cada forma base, sem duplicar seus nomes ou seus efeitos no layout.
 const VITRINE_INICIAL = Object.freeze({
   Brasinha: { tecnica: 'juba_flamejante', papel: 'Dano direto e Queimadura', resumo: 'Ataca todos os inimigos e pode causar Queimadura.' },
@@ -360,6 +378,7 @@ export function iniciarConta({ getSave, salvar, mostrarToast, chaveSave, resetar
     #conta-gate .ini-hab-acao[aria-pressed="true"] { background:#423448;border:1px solid #f3dba4;color:#fff3dc; }
     #conta-gate .ini-hab-icone { flex:none;display:grid;place-items:center;width:clamp(16px,2.75vw,28px);height:clamp(16px,2.75vw,28px);color:#e4d8fa; }
     #conta-gate .ini-hab-icone :is(img,svg) { display:block;width:100%;height:100%;object-fit:contain; }
+    #conta-gate :is(.ini-hab-icone[data-hab-skin] :is(img,svg), .ini-demonstracao[data-hab-skin] video) { filter:var(--hab-skin); }
     #conta-gate .ini-hab-ficha { display:flex;gap:6px 12px;flex-wrap:wrap;align-items:center; }
     #conta-gate .ini-hab-ficha:not(:empty) { margin-top:8px; }
     #conta-gate .ini-hab-ficha > div { flex:1 1 260px; }
@@ -570,7 +589,12 @@ export function iniciarConta({ getSave, salvar, mostrarToast, chaveSave, resetar
     painel.close();
   }
 
+  // Roupa escolhida na prévia, por espécie; zera quando os cartões são redesenhados.
+  const visualPrevia = {};
+  const skinPrevia = () => skinDaPreviaInicial(escolhido, visualPrevia[escolhido] || 'normal');
+  const attrsSkinPrevia = (skin) => skin.filtro ? ` style="--hab-skin:${esc(skin.filtro)}" data-hab-skin="${esc(skin.paleta)}"` : '';
   function cartoes() {
+    for (const k of Object.keys(visualPrevia)) delete visualPrevia[k];
     const reduzir = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     return `<div class="iniciais" role="group" aria-label="Oníricos iniciais">${INICIAIS.map((l) => {
       // Sementil usa o WebP animado com alfa, sem depender do suporte a vídeo transparente.
@@ -613,14 +637,16 @@ export function iniciarConta({ getSave, salvar, mostrarToast, chaveSave, resetar
     const previa = gate.querySelector('.ini-previa');
     if (!previa) return;
     const habs = habilidadesDaEscolhaInicial(escolhido);
+    const variante = visualPrevia[escolhido] || 'normal';
+    const skin = skinPrevia();
     previa.hidden = !habs.length;
     const visuais = previaVisualInicial(escolhido, 'normal')
-      ? `<div class="ini-visuais" role="group" aria-label="Visuais de ${esc(escolhido)}"><small>Visual:</small>${[['normal', 'Normal'], ['gratis', 'Grátis'], ['shiny', 'Shiny']].map(([v, rotulo]) => `<button type="button" data-ini-visual="${v}" aria-pressed="${v === 'normal'}">${rotulo}</button>`).join('')}<small>Prévia — shiny é raro e não vem na escolha.</small></div>` : '';
+      ? `<div class="ini-visuais" role="group" aria-label="Visuais de ${esc(escolhido)}"><small>Visual:</small>${[['normal', 'Normal'], ['gratis', 'Grátis'], ['shiny', 'Shiny']].map(([v, rotulo]) => `<button type="button" data-ini-visual="${v}" aria-pressed="${v === variante}">${rotulo}</button>`).join('')}<small>Prévia — shiny é raro e não vem na escolha.</small></div>` : '';
     previa.innerHTML = habs.length ? `<div class="ini-previa-topo"><h2>Habilidades de ${esc(escolhido)}</h2><p>Toque numa habilidade para conferir.</p></div>${visuais}
       <div class="ini-lista-habilidades" role="group" aria-label="Habilidades iniciais">${habs.map((h) => {
         const icon = h.icone?.caminho ? `<img src="../../../${esc(h.icone.caminho)}" alt="" onerror="this.hidden=true">` : h.icone?.svg || '';
         return `<button type="button" class="ini-hab-acao" data-ini-habilidade="${esc(h.id)}" aria-pressed="false">
-          ${icon ? `<span class="ini-hab-icone" aria-hidden="true">${icon}</span>` : ''}${esc(h.nome)}</button>`;
+          ${icon ? `<span class="ini-hab-icone" aria-hidden="true"${attrsSkinPrevia(skin)}>${icon}</span>` : ''}${esc(h.nome)}</button>`;
       }).join('')}</div><div class="ini-hab-ficha" aria-live="polite"></div>` : '';
   }
   function revelarPreviaSePreciso(painel) {
@@ -631,6 +657,25 @@ export function iniciarConta({ getSave, salvar, mostrarToast, chaveSave, resetar
     const previa = previaVisualInicial(escolhido, variante);
     const cartao = gate.querySelector(`[data-ini="${escolhido}"] .ini-palco`);
     if (!previa || !cartao) return;
+    visualPrevia[escolhido] = variante;
+    const skin = skinPrevia();
+    const rotulo = cartao.closest('.ini')?.querySelector('.ini-elemento');
+    const l = INICIAIS.find((i) => i.especie === escolhido);
+    if (rotulo && l) {
+      rotulo.innerHTML = `<img src="${ICONE_ELEMENTO_INICIAL}${esc(skin.elementoId)}.png" alt="" onerror="this.hidden=true">${esc(skin.elemento)} · ${esc(l.classe)}`;
+      rotulo.dataset.elementoRoupa = skin.elementoId;
+    }
+    const resumo = gate.querySelector('.ini-resumo');
+    if (resumo && l) resumo.textContent = `${l.especie} · ${skin.elemento} · ${l.classe}. ${destaqueDaEscolhaInicial(l.especie)?.papel || ''}`.trim();
+    gate.querySelectorAll('.ini-previa .ini-hab-icone').forEach((ic) => {
+      if (skin.filtro) { ic.style.setProperty('--hab-skin', skin.filtro); ic.dataset.habSkin = skin.paleta; }
+      else { ic.style.removeProperty('--hab-skin'); delete ic.dataset.habSkin; }
+    });
+    const demo = gate.querySelector('.ini-hab-ficha .ini-demonstracao');
+    if (demo) {
+      if (skin.filtro) { demo.style.setProperty('--hab-skin', skin.filtro); demo.dataset.habSkin = skin.paleta; }
+      else { demo.style.removeProperty('--hab-skin'); delete demo.dataset.habSkin; }
+    }
     gate.querySelectorAll('[data-ini-visual]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.iniVisual === variante)));
     const reduzir = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     const figura = previa.idle && !reduzir
@@ -654,7 +699,7 @@ export function iniciarConta({ getSave, salvar, mostrarToast, chaveSave, resetar
     gate.querySelectorAll('[data-ini-habilidade]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.iniHabilidade === id)));
     ficha.innerHTML = `<div><h3>${esc(h.nome)}</h3><p>${esc(h.tipo)} · ${esc(h.alvo)} · Recarga: ${esc(h.recarga)}</p>
       ${h.efeitos.length ? `<p>${h.efeitos.map(esc).join(' · ')}</p>` : ''}</div>${h.clip
-      ? `<figure class="ini-demonstracao"><video src="../../../${esc(h.clip)}" aria-label="Efeito visual de ${esc(h.nome)}" preload="metadata" muted playsinline ${reduzir ? '' : 'autoplay'}></video>
+      ? `<figure class="ini-demonstracao"${attrsSkinPrevia(skinPrevia())}><video src="../../../${esc(h.clip)}" aria-label="Efeito visual de ${esc(h.nome)}" preload="metadata" muted playsinline ${reduzir ? '' : 'autoplay'}></video>
         <button type="button" data-ini-rever aria-label="Reproduzir efeito" title="Reproduzir efeito"><span aria-hidden="true">► Rever</span></button></figure>` : ''}`;
     revelarPreviaSePreciso(ficha);
   }
@@ -871,7 +916,7 @@ export function iniciarConta({ getSave, salvar, mostrarToast, chaveSave, resetar
       const confirmar = gate.querySelector('[data-confirmar-escolha]');
       const resumo = gate.querySelector('.ini-resumo');
       if (confirmar) { confirmar.disabled = false; confirmar.textContent = `Começar com ${l.especie}`; }
-      if (resumo) resumo.textContent = `${l.especie} · ${l.elemento} · ${l.classe}. ${destaqueDaEscolhaInicial(l.especie)?.papel || ''}`.trim();
+      if (resumo) resumo.textContent = `${l.especie} · ${skinDaPreviaInicial(l.especie, visualPrevia[l.especie] || 'normal').elemento} · ${l.classe}. ${destaqueDaEscolhaInicial(l.especie)?.papel || ''}`.trim();
       desenharPreviaInicial();
       revelarPreviaSePreciso(gate.querySelector('.ini-miolo .ini-previa'));
       msg('');

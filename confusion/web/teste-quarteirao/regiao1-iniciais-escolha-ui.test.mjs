@@ -114,12 +114,21 @@ test('prévia Shiny do Brasinha: idle do R2 e arte parada sem filtro extra', asy
   const trecho = fonte.slice(a, b);
   // Roda a função real com DOM mínimo: com movimento reduzido a figura é
   // <img> da arte shiny; sem redução é o <video> azul enviado para o R2.
-  const rodar = (reduzir) => {
+  const { skinDaPreviaInicial, INICIAIS, destaqueDaEscolhaInicial } = await import('./regiao1-conta.js');
+  const rodar = (reduzir, variante = 'shiny') => {
     const marcados = [];
     let html = '';
+    const rotulo = { innerHTML: '', dataset: {} };
+    const icone = () => {
+      const props = {};
+      return { dataset: {}, style: { setProperty: (k, v) => { props[k] = v; }, removeProperty: (k) => { delete props[k]; } }, props };
+    };
+    const icones = [icone(), icone()];
+    const resumo = { textContent: '' };
     const video = { tipo: 'video' };
     const img = { tipo: 'img' };
     const cartao = {
+      closest: () => ({ querySelector: () => rotulo }),
       querySelectorAll: () => [],
       insertAdjacentHTML: (_pos, h) => { html = h; },
       querySelector: (sel) => {
@@ -129,16 +138,20 @@ test('prévia Shiny do Brasinha: idle do R2 e arte parada sem filtro extra', asy
       },
     };
     const gate = {
-      querySelectorAll: () => [],
-      querySelector: () => cartao,
+      querySelectorAll: (sel) => sel === '.ini-previa .ini-hab-icone' ? icones : [],
+      querySelector: (sel) => sel === '.ini-resumo' ? resumo : sel.includes('ini-demonstracao') ? null : cartao,
     };
     const esc = (s) => String(s);
     const marcarBrilhante = (el, especie) => marcados.push([el.tipo, especie]);
     const janela = { matchMedia: () => ({ matches: reduzir }) };
+    const visualPrevia = {};
+    const skinPrevia = () => skinDaPreviaInicial('Brasinha', visualPrevia.Brasinha || 'normal');
     new Function('estiloPreviaIdleInicial', 'previaVisualInicial', 'urlIdleVisualInicial', 'escolhido', 'gate', 'esc', 'marcarBrilhante', 'window', 'ligarVideosIniciais',
-      `${trecho}\nmostrarVisualInicial('shiny');`)(
-      estiloPreviaIdleInicial, previaVisualInicial, urlIdleVisualInicial, 'Brasinha', gate, esc, marcarBrilhante, janela, () => {});
-    return { marcados, html };
+      'visualPrevia', 'skinPrevia', 'INICIAIS', 'ICONE_ELEMENTO_INICIAL', 'destaqueDaEscolhaInicial',
+      `${trecho}\nmostrarVisualInicial(${JSON.stringify(variante)});`)(
+      estiloPreviaIdleInicial, previaVisualInicial, urlIdleVisualInicial, 'Brasinha', gate, esc, marcarBrilhante, janela, () => {},
+      visualPrevia, skinPrevia, INICIAIS, 'icones/', destaqueDaEscolhaInicial);
+    return { marcados, html, rotulo, icones, resumo };
   };
   const reduzido = rodar(true);
   assert.match(reduzido.html, /brasinha-shiny\.webp/);
@@ -148,4 +161,39 @@ test('prévia Shiny do Brasinha: idle do R2 e arte parada sem filtro extra', asy
   assert.ok(normal.html.includes('src="' + IDLE_SHINY_BRASINHA_R2 + '"'));
   assert.ok(normal.html.includes('style="object-view-box:inset(4.1667% 18.2813% 0% 4.6875%)"'), 'prévia recorta a margem do clipe do R2');
   assert.deepEqual(normal.marcados, [], 'idle próprio não recebe filtro azul por cima');
+  // A roupa shiny azul muda o elemento do cartão para Elétrico e pinta as habilidades de azul.
+  assert.match(normal.rotulo.innerHTML, /icones\/eletrico\.png/);
+  assert.match(normal.rotulo.innerHTML, /Elétrico · /);
+  assert.match(normal.resumo.textContent, /^Brasinha · Elétrico · /);
+  for (const ic of normal.icones) {
+    assert.equal(ic.dataset.habSkin, 'brasa');
+    assert.equal(ic.props['--hab-skin'], 'hue-rotate(178deg) saturate(1.15)');
+  }
+  // Voltar ao Normal devolve Fogo e tira o filtro; o Roxinho fica Noturno.
+  const deVolta = rodar(false, 'normal');
+  assert.match(deVolta.rotulo.innerHTML, /icones\/fogo\.png/);
+  assert.match(deVolta.rotulo.innerHTML, /Fogo · /);
+  for (const ic of deVolta.icones) { assert.equal(ic.dataset.habSkin, undefined); assert.equal(ic.props['--hab-skin'], undefined); }
+  const roxa = rodar(false, 'gratis');
+  assert.match(roxa.rotulo.innerHTML, /Noturno · /);
+  assert.equal(roxa.icones[0].dataset.habSkin, 'violeta');
+});
+
+test('skinDaPreviaInicial: elemento e cor das habilidades seguem a roupa de cada inicial', async () => {
+  const { skinDaPreviaInicial } = await import('./regiao1-conta.js');
+  const ver = (especie, v) => { const s = skinDaPreviaInicial(especie, v); return [s.elementoId, s.elemento, s.paleta]; };
+  assert.deepEqual(ver('Brasinha', 'normal'), ['fogo', 'Fogo', null]);
+  assert.deepEqual(ver('Brasinha', 'gratis'), ['trevas', 'Noturno', 'violeta']);
+  assert.deepEqual(ver('Brasinha', 'shiny'), ['eletrico', 'Elétrico', 'brasa']);
+  assert.equal(skinDaPreviaInicial('Brasinha', 'normal').filtro, '');
+  assert.equal(skinDaPreviaInicial('Brasinha', 'shiny').filtro, 'hue-rotate(178deg) saturate(1.15)');
+  // Os outros iniciais seguem o elemento da roupa definido no guarda-roupa.
+  const { VISUAIS_INICIAIS } = await import('./regiao1-iniciais-visuais.js');
+  for (const especie of ['Gotalume', 'Sementil']) {
+    for (const v of ['gratis', 'shiny']) {
+      const esperado = VISUAIS_INICIAIS[especie]?.[v]?.elemento;
+      if (esperado) assert.equal(skinDaPreviaInicial(especie, v).elementoId, esperado, `${especie} ${v}`);
+    }
+    assert.equal(skinDaPreviaInicial(especie, 'normal').filtro, '', `${especie} normal sem filtro`);
+  }
 });
