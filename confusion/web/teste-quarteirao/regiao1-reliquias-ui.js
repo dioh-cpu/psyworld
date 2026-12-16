@@ -45,7 +45,7 @@ import { formacaoDe } from './regiao1-exp-regras.js';
 import { formaEfetiva } from './regiao1-progressao.js';
 import { NEBULIMPERATRIZ } from './regiao1-banner-semanal-nebulimperatriz-dados.js';
 import { attrsBrilhante } from './regiao1-brilhante.js';
-import { arteVisualInicial, shinyInicialComArtePropria } from './regiao1-iniciais-visuais.js';
+import { arteVisualInicial, shinyInicialComArtePropria, elementoDaRoupaInicial } from './regiao1-iniciais-visuais.js';
 
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const icoEl = (el) => `../../../assets/confusion/interface/feedback-rodada/elementos-glamour/individuais/${el === 'sombra' ? 'trevas' : el}.png`;
@@ -94,7 +94,7 @@ const COR_RAR = {
 };
 const ABA_RELIQUIAS_TAMANHO = 40;
 const nomeElemento = (id) => NOME_ELEMENTO[id] || id;
-const elementoMembro = (m) => m?.elemento || ELEMENTO_DA_ESPECIE[m?.especie] || 'neutro';
+const elementoMembro = (m) => elementoDaRoupaInicial(m) || m?.elemento || ELEMENTO_DA_ESPECIE[m?.especie] || 'neutro';
 
 const NOME_RAR = {
   comum: 'Comum',

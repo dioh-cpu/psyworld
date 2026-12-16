@@ -9,6 +9,7 @@ import { linhagemArmaUnicaDe, LINHAGENS_ARMAS_UNICAS, TORRES_CFG } from './regia
 import { ELEMENTO_DA_ESPECIE, ESPECIES } from '../species.js';
 import { CLASSE_DA_ESPECIE } from './regiao1-progressao.js';
 import { LINHAGENS_REINOS } from './regiao1-kits-reinos.js';
+import { elementoDaRoupaInicial } from './regiao1-iniciais-visuais.js';
 
 export const RELIQUIAS_CFG = {
   capacidadeBase: 200,
@@ -369,8 +370,11 @@ function elementoDaUnidade(u) {
 // N269 (decisão do João 07/12 21:48): onírico de 2 elementos equipa relíquia
 // de QUALQUER um dos dois elementos (primário ou secundário). Ex.: Vaelirion
 // (água+dragão) equipa relíquia de água e de dragão.
+// Guarda-roupa (decisão do usuário 16/12): inicial F1 vestindo outra roupa
+// equipa relíquias do elemento natural E do elemento da roupa. Trocar de roupa
+// não desequipa nada.
 export function elementosDaUnidade(u) {
-  const els = [elementoDaUnidade(u), u?.elementoSecundario || ESPECIES[u?.especie]?.elementoSecundario].filter(Boolean);
+  const els = [elementoDaUnidade(u), u?.elementoSecundario || ESPECIES[u?.especie]?.elementoSecundario, elementoDaRoupaInicial(u)].filter(Boolean);
   return [...new Set(els)];
 }
 
