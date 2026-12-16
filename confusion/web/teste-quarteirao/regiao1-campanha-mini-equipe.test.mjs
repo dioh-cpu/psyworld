@@ -100,15 +100,15 @@ test('prévia da Mini preserva o idle real do Sementil F1 em uma miniatura legí
   }
 });
 
-test('prévia da Mini: Brasinha shiny sem idle próprio toca o idle da roupa com o filtro azul', () => {
+test('prévia da Mini: Brasinha shiny toca o próprio idle azul do R2, sem filtro por cima', () => {
   const anterior = globalThis.matchMedia;
   try {
     globalThis.matchMedia = () => ({ matches:false });
-    // Shiny azul do Brasinha só tem arte parada: o idle é o da roupa e
-    // precisa do filtro brilhante, senão a prévia mostra a cor normal.
+    // Shiny azul do Brasinha tem idle próprio no R2: sem o filtro brilhante.
     const brasinha = renderEquipePreviaMini([
       { uid:'mini-bs', especie:'Brasinha', nivel:6, formaFase:1, shiny:true }, null, null, null]);
-    assert.match(brasinha, /<video src="[^"]*brasinha-f1\/idle-normal-lateral-20261209\.webm"[^>]*data-brilhante=/);
+    assert.match(brasinha, /<video src="https:\/\/pub-98e0dfdeca0f44d699d9d565b0ee85c2\.r2\.dev\/brasinha-shiny-idle-20261216\.webm"/);
+    assert.doesNotMatch(brasinha, /data-brilhante/);
     // Sementil shiny tem idle próprio: sem filtro por cima.
     const sementil = renderEquipePreviaMini([
       { uid:'mini-ss', especie:'Sementil', nivel:6, formaFase:1, shiny:true }, null, null, null]);

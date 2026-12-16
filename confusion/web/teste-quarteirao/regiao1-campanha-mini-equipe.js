@@ -6,7 +6,7 @@ import { apresentacaoElemento, marcaElementos } from './regiao1-icone-elemento.j
 import { bonusDoMembro } from './regiao1-halloween-regras.js';
 import { classeDaEspecie, formaEfetiva, infoClasse } from './regiao1-progressao.js';
 import { objetivoComposicaoMini } from './regiao1-mini-objetivo-time.js';
-import { arteVisualInicial, ehShinyInicial, elementoDaRoupaInicial, idleVisualInicial, shinyInicialComArtePropria, shinyInicialComAssetProprio } from './regiao1-iniciais-visuais.js';
+import { arteVisualInicial, ehShinyInicial, elementoDaRoupaInicial, idleVisualInicial, shinyInicialComArtePropria, shinyInicialComAssetProprio, urlIdleVisualInicial } from './regiao1-iniciais-visuais.js';
 import { attrsBrilhante } from './regiao1-brilhante.js';
 
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -67,10 +67,10 @@ function artePrevia(m, estatico = false) {
   const idle = forma === 1 ? idleVisualInicial(m) : null;
   const reduzirMovimento = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   if (idle && !reduzirMovimento) {
-    // Shiny sem idle próprio (Brasinha azul) toca o idle da roupa: sem o
+    // Shiny sem idle próprio toca o idle normal: sem o
       // filtro brilhante a prévia mostrava a cor normal depois do poster.
         const filtro = ehShinyInicial(m) && !shinyInicialComAssetProprio(m) ? attrsBrilhante(m) : '';
-          return `<video src="../../../${esc(idle)}" poster="../../../${esc(arte)}" autoplay muted loop playsinline preload="auto"${marcaSementil}${filtro} onerror="this.remove()"></video>`;
+          return `<video src="${esc(urlIdleVisualInicial(idle))}" poster="../../../${esc(arte)}" autoplay muted loop playsinline preload="auto"${marcaSementil}${filtro} onerror="this.remove()"></video>`;
   }
   const lado = spriteVisualArena({ ...m, arte, lado:'a', formaVisual: forma });
   return `<img src="${esc(lado.src)}" alt=""${lado.escalaX < 0 ? ' data-cm-espelha' : ''}${marcaSementil || (lado.idleSementil ? ' data-cm-idle-sementil' : '')}${filtroArte} onerror="this.remove()">`;
