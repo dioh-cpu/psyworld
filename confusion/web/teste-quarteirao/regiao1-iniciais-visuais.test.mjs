@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   arteVisualInicial, definirVisualInicial, ehLinhagemInicial, idleVisualInicial,
-  inicialDaLinhagem, previaVisualInicial, shinyInicialComArtePropria, varianteInicialDe, visualInicialDe,
+  IDLE_SHINY_BRASINHA_R2, inicialDaLinhagem, previaVisualInicial, shinyInicialComArtePropria,
+  shinyInicialComAssetProprio, urlIdleVisualInicial, varianteInicialDe, visualInicialDe,
 } from './regiao1-iniciais-visuais.js';
 
 test('save antigo sem visualInicial cai para normal; inválido também', () => {
@@ -20,13 +21,15 @@ test('roupa grátis do Brasinha tem arte e idle próprios', () => {
   assert.match(idleVisualInicial(u), /idle-gratis-lateral\.webm$/);
 });
 
-test('Brasinha shiny respeita a roupa escolhida e usa o idle normal na falta do shiny', () => {
+test('Brasinha shiny respeita a roupa escolhida e tem idle azul próprio no R2', () => {
   const u = { especie: 'Brasinha', formaFase: 1, visualInicial: 'gratis', shiny: true };
   assert.equal(varianteInicialDe(u), 'gratis');
   assert.match(arteVisualInicial(u), /brasinha-gratis\.webp$/);
   const shiny = { ...u, visualInicial: 'shiny' };
   assert.match(arteVisualInicial(shiny), /brasinha-shiny\.webp$/);
-  assert.match(idleVisualInicial(shiny), /idle-normal-lateral-20261209\.webm$/);
+  assert.equal(idleVisualInicial(shiny), IDLE_SHINY_BRASINHA_R2);
+  assert.equal(urlIdleVisualInicial(idleVisualInicial(shiny)), IDLE_SHINY_BRASINHA_R2);
+  assert.equal(shinyInicialComAssetProprio(shiny), true);
   assert.match(idleVisualInicial(u), /idle-gratis-lateral\.webm$/);
   assert.equal(varianteInicialDe({ especie: 'Brasinha', brilhante: true }), 'shiny');
 });
@@ -40,7 +43,7 @@ test('evolução e espécie sem visual novo não usam o resolvedor', () => {
 
 test('prévia e troca de roupa validam a variante', () => {
   assert.match(previaVisualInicial('Brasinha', 'gratis').idle, /idle-gratis-lateral\.webm$/);
-  assert.equal(previaVisualInicial('Brasinha', 'shiny').filtroAzul, true);
+  assert.equal(previaVisualInicial('Brasinha', 'shiny').filtroAzul, false);
   const u = { especie: 'Brasinha', formaFase: 1 };
   assert.equal(definirVisualInicial(u, 'gratis'), true);
   assert.equal(u.visualInicial, 'gratis');
@@ -139,4 +142,15 @@ test('vitrine de gravação troca a arte sem conceder o elemento da roupa shiny'
     if (local === undefined) delete globalThis.location;
     else globalThis.location = local;
   }
+});
+
+test('arena usa o idle azul próprio sem recolorir nem alterar o Roxinho', async () => {
+  const { resolverAnimacaoArena } = await import('./regiao1-poses.js');
+  const azul = resolverAnimacaoArena('Brasinha', 'idle', 'direita', 1, 0, { shiny:true, visualInicial:'shiny' });
+  assert.deepEqual(azul, { url:IDLE_SHINY_BRASINHA_R2, espelhar:false, fallbackSimetrico:null,
+    exigirAlfa:true, pilotoVale:true, paletaShinyPropria:true });
+  assert.equal(resolverAnimacaoArena('Brasinha', 'idle', 'esquerda', 1, 0, { shiny:true, visualInicial:'shiny' }).espelhar, true);
+  const roxo = resolverAnimacaoArena('Brasinha', 'idle', 'direita', 1, 0, { shiny:true, visualInicial:'gratis' });
+  assert.equal(roxo.url, '../../../assets/confusion/animacoes/brasinha-f1/idle-gratis-lateral.webm');
+  assert.equal(roxo.paletaShinyPropria, undefined);
 });

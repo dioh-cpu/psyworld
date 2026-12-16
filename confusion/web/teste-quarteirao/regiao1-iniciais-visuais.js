@@ -9,6 +9,10 @@
 // continua sendo a propriedade rara: trocar a roupa não tira o shiny.
 const ARTE = 'assets/confusion/interface/iniciais-novos';
 const ANIM = 'assets/confusion/animacoes';
+// Objeto versionado no R2 da Lab; somente a roupa Shiny azul da F1 usa este clipe.
+export const IDLE_SHINY_BRASINHA_R2 = 'https://pub-98e0dfdeca0f44d699d9d565b0ee85c2.r2.dev/brasinha-shiny-idle-20261216.webm';
+export const urlIdleVisualInicial = idle => !idle ? null :
+  idle === IDLE_SHINY_BRASINHA_R2 ? idle : `../../../${idle}`;
 
 export const VISUAIS_INICIAIS = Object.freeze({
   Brasinha: Object.freeze({
@@ -23,14 +27,11 @@ export const VISUAIS_INICIAIS = Object.freeze({
       arte: `${ARTE}/brasinha-gratis.webp`,
       idle: `${ANIM}/brasinha-f1/idle-gratis-lateral.webm`,
     }),
-    // Shiny azul: só existe a arte parada aprovada; o idle shiny ainda não
-    // foi entregue. Na batalha ele usa o idle da roupa com a paleta azul do
-    // filtro brilhante até o idle próprio chegar (não inventar asset).
     shiny: Object.freeze({
       rotulo: 'Shiny azul',
       elemento: 'eletrico',
       arte: `${ARTE}/brasinha-shiny.webp`,
-      idle: null,
+      idle: IDLE_SHINY_BRASINHA_R2,
     }),
   }),
   Sementil: Object.freeze({
@@ -161,7 +162,7 @@ export function shinyInicialComArtePropria(u) {
 }
 
 // Shiny com idle próprio da roupa vestida não recebe o filtro do brilhante.
-// Vestindo a roupa shiny sem idle próprio (Brasinha), o idle da roupa normal
+// Se uma roupa shiny estiver sem idle próprio, o idle da roupa normal
 // recebe o filtro, como antes.
 export function shinyInicialComAssetProprio(u) {
   if (!ehInicialF1(u) || !ehShinyInicial(u)) return false;
