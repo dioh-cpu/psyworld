@@ -3,10 +3,13 @@ import argparse
 import base64
 import gzip
 import hashlib
+from http.client import HTTPException
 import json
 from pathlib import Path
 import re
 import subprocess
+from urllib.error import URLError
+from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 BASE = 'c891e22f0f7811af240b52d099b13d271d16cc8b'
 MANIFEST = 'cf9ec6abad0fa86dae1ddb281d98800bf875b24930d627abe94f11e62f4cceba'
@@ -65,6 +68,18 @@ LAB_OVERLAYS = {
         'd703958f40e45c9cab196cf585e00efda9eb12ad24e21ecab731b27899a952ad',
     ),
 }
+# Explicit release review of one versioned, content-pinned external object.
+# Uploading a new object does not grant it access. Review a new record before use.
+REVIEWED_EXTERNAL_MEDIA = {
+    ('confusion/web/teste-quarteirao/regiao1-iniciais-visuais.js',
+     b'https://pub-98e0dfdeca0f44d699d9d565b0ee85c2.r2.dev/brasinha-shiny-idle-20261216.webm'): (
+        b'export const IDLE_SHINY_BRASINHA_R2 = ',
+        5983735,
+        '433e67dbfa43376475325025ff1c71e76341af3cc35095d6fe0703e44d49c138',
+    ),
+}
+MEDIA_URL = re.compile(rb'https?://[^\s\x27"<>]+\.(?:png|jpe?g|webp|svg|webm|mp4|ogg|mp3)(?:[?#][^\s\x27"<>]*)?', re.I)
+PAGES_ORIGIN = 'https://dioh-cpu.github.io'
 DEV = {'package.json','package-lock.json'}
 CODE = {'.js','.mjs','.css','.html','.json'}
 ROOT = Path(__file__).resolve().parent
@@ -83,6 +98,38 @@ def allowed_code(path):
       and all(not q.startswith('.') for q in p.parts)
       and not p.is_absolute()
     )
+class NoMediaRedirect(HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+def approved_external_media(path, diff, reviewed):
+    for change in diff.splitlines():
+        if not change.startswith(b'+') or change.startswith(b'+++'):
+            continue
+        line = change[1:]
+        for url in MEDIA_URL.findall(line):
+            key = (path, url)
+            entry = REVIEWED_EXTERNAL_MEDIA.get(key)
+            require(entry and key not in reviewed and line == entry[0] + b"'" + url + b"';",
+                    f'new external media reference requires review: {path}')
+            reviewed.add(key)
+
+def verify_reviewed_media(path, url):
+    _, expected_size, expected_sha = REVIEWED_EXTERNAL_MEDIA[path, url]
+    req = Request(url.decode('ascii'), headers={'Origin': PAGES_ORIGIN, 'Accept-Encoding': 'identity'})
+    try:
+        with build_opener(NoMediaRedirect()).open(req, timeout=10) as response:
+            require(response.status == 200 and response.geturl() == req.full_url,
+                    f'reviewed external media response changed: {path}')
+            require(response.headers.get_content_type() == 'video/webm'
+                    and response.headers.get('Access-Control-Allow-Origin') in {PAGES_ORIGIN, '*'},
+                    f'reviewed external media type or CORS changed: {path}')
+            data = response.read(expected_size + 1)
+    except (OSError, URLError, HTTPException) as exc:
+        raise SystemExit(f'STOP: reviewed external media unavailable: {path} ({type(exc).__name__})') from exc
+    require(len(data) == expected_size and sha(data) == expected_sha,
+            f'reviewed external media bytes changed: {path}')
+
 def build(source, event, output):
     def git(*args):
         return subprocess.check_output(['git','-C',str(source),*args])
@@ -127,12 +174,15 @@ def build(source, event, output):
         require(Path(path).suffix in {'.js','.mjs','.css'},f'new content requires review: {path}')
         rows[path]={'path':path}
         changed.add(path)
-    # Avoid accidentally letting runtime JS become an unmanaged URL resolver: flag newly
-    # introduced literal external media URLs; full representative runtime tests still matter.
-    url=re.compile(rb'https?://[^\s\x27"<>]+\.(?:png|jpe?g|webp|svg|webm|mp4|ogg|mp3)(?:[?#][^\s\x27"<>]*)?',re.I)
+    # Scan the exact code diff. An unrelated URL, even at the same host or
+    # declaration, still requires review. If no approved reference is used,
+    # publishing is offline as before. A referenced object must match its pin.
+    reviewed_external = set()
     for path in sorted(changed):
-        diff=git('diff','--no-ext-diff','--unified=0',BASE,event,'--',path)
-        require(not any(url.search(line[1:]) for line in diff.splitlines() if line.startswith(b'+') and not line.startswith(b'+++')),f'new external media reference requires review: {path}')
+        diff = git('diff','--no-ext-diff','--unified=0',BASE,event,'--',path)
+        approved_external_media(path, diff, reviewed_external)
+    for path, url in sorted(reviewed_external):
+        verify_reviewed_media(path, url)
     if output:
         output.mkdir()
     byte_count=0
