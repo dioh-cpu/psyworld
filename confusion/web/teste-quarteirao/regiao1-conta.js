@@ -684,9 +684,15 @@ export function iniciarConta({ getSave, salvar, mostrarToast, chaveSave, resetar
         ? 'Partida de teste. O progresso deste teste fica salvo neste navegador, mesmo fechando a aba; sua conta principal está preservada e você só volta a ela pelo botão abaixo.'
         : 'A Lab não usa conta online. Continuar abre o progresso salvo neste navegador.';
       const acao = teste.ativo ? (saveNovo(getSave()) ? 'Escolher inicial' : 'Continuar teste') : 'Continuar jogo';
+      // Na principal, com um teste já salvo, aparecem as duas saídas: retomar o
+      // teste salvo ou começar um teste novo (pede confirmação antes de trocar).
+      const botoesTeste = teste.ativo
+        ? '<button class="btn-sec" data-acao="novo-teste">Recomeçar este teste do zero</button><button class="btn-sec" data-acao="partida-principal">Voltar à conta principal</button>'
+        : temTesteSalvo
+          ? '<button class="btn-sec" data-acao="novo-teste">Continuar partida de teste salva</button><button class="btn-sec" data-acao="nova-partida-teste">Nova partida de teste</button>'
+          : '<button class="btn-sec" data-acao="novo-teste">Nova partida de teste</button>';
       corpo = `<p class="sub">${texto}</p><div class="ln"><button class="btn-pri" data-acao="local">${acao}</button>
-        <button class="btn-sec" data-acao="novo-teste">${teste.ativo ? 'Recomeçar este teste do zero' : temTesteSalvo ? 'Continuar partida de teste salva' : 'Nova partida de teste'}</button>
-        ${teste.ativo ? '<button class="btn-sec" data-acao="partida-principal">Voltar à conta principal</button>' : ''}</div>`;
+        ${botoesTeste}</div>`;
     } else if (!A.isEnabled()) corpo = vinculado
       ? '<p class="sub">Não foi possível conectar às contas. Entre novamente quando a conexão voltar para acessar a partida vinculada. Seu progresso foi preservado.</p><button class="btn-pri" data-acao="tentar-conexao">Tentar novamente</button>'
       : `<p class="sub">Contas indisponíveis no momento. Você pode jogar com o save deste aparelho.</p><div class="ln"><button class="btn-pri" data-acao="local">${CAMPANHA_PRINCIPAL_ATIVA ? 'Continuar campanha' : 'Continuar jogo'}</button></div>`;
@@ -874,7 +880,8 @@ export function iniciarConta({ getSave, salvar, mostrarToast, chaveSave, resetar
     const a = t.dataset.acao;
     if (a === 'local') { entrarLocal(); return; }
     if (a === 'tentar-conexao') { location.reload(); return; }
-    if (teste.lab && !A.isEnabled() && (a === 'novo-teste' || (a === 'partida-principal' && teste.ativo))) {
+    if (teste.lab && !A.isEnabled() && (a === 'novo-teste' || (a === 'nova-partida-teste' && !teste.ativo) || (a === 'partida-principal' && teste.ativo))) {
+      if (a === 'nova-partida-teste' && !confirm('Começar uma partida de teste nova? A partida de teste salva neste navegador será substituída. Sua conta principal não muda.')) return;
       try {
         sessionStorage.removeItem(LIBERADO);
         // Salva a conta em uso antes de trocar: nenhuma troca perde progresso.
@@ -883,9 +890,9 @@ export function iniciarConta({ getSave, salvar, mostrarToast, chaveSave, resetar
         // na partida de teste a partir da principal retoma o save salvo.
         // A página que está saindo ainda pode autosalvar em pagehide; a nova
         // página de teste limpa apenas seu próprio save antes de o carregar.
-        if (a === 'novo-teste' && teste.ativo) sessionStorage.setItem(CHAVE_REINICIAR_TESTE_LOCAL, '1');
+        if ((a === 'novo-teste' && teste.ativo) || a === 'nova-partida-teste') sessionStorage.setItem(CHAVE_REINICIAR_TESTE_LOCAL, '1');
       } catch { msg('Esta aba não permite criar uma partida de teste. Tente uma aba anônima.'); return; }
-      location.assign(a === 'novo-teste' ? teste.partidaTeste : teste.partidaPrincipal);
+      location.assign(a === 'partida-principal' ? teste.partidaPrincipal : teste.partidaTeste);
       return;
     }
     if (a === 'comecar-local') {

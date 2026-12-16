@@ -327,7 +327,10 @@ test('conta em uso grava sempre no localStorage e voltar à principal é botão 
   assert.match(regiao1, /const guardarSave = \(\) => localStorage;/);
   assert.doesNotMatch(regiao1, /guardarSave = \(\) => partidaDeTeste \? sessionStorage/);
   assert.match(conta, /Voltar à conta principal/);
-  assert.match(conta, /if \(a === 'novo-teste' && teste\.ativo\) sessionStorage\.setItem\(CHAVE_REINICIAR_TESTE_LOCAL/);
+  assert.match(conta, /if \(\(a === 'novo-teste' && teste\.ativo\) \|\| a === 'nova-partida-teste'\) sessionStorage\.setItem\(CHAVE_REINICIAR_TESTE_LOCAL/);
+  // Com teste salvo, a principal oferece retomar E começar um teste novo (com confirmação).
+  assert.match(conta, /Continuar partida de teste salva<\/button><button class="btn-sec" data-acao="nova-partida-teste">Nova partida de teste/);
+  assert.match(conta, /a === 'nova-partida-teste' && !confirm\(/);
   assert.match(conta, /location\.pathname \+ location\.search/);
 });
 
