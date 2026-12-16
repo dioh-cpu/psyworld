@@ -45,7 +45,7 @@ import { formacaoDe } from './regiao1-exp-regras.js';
 import { formaEfetiva } from './regiao1-progressao.js';
 import { NEBULIMPERATRIZ } from './regiao1-banner-semanal-nebulimperatriz-dados.js';
 import { attrsBrilhante } from './regiao1-brilhante.js';
-import { arteVisualInicial, shinyInicialComArtePropria } from './regiao1-iniciais-visuais.js';
+import { arteVisualInicial, shinyInicialComArtePropria, elementoDaRoupaInicial } from './regiao1-iniciais-visuais.js';
 
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const icoEl = (el) => `../../../assets/confusion/interface/feedback-rodada/elementos-glamour/individuais/${el === 'sombra' ? 'trevas' : el}.png`;
@@ -94,7 +94,7 @@ const COR_RAR = {
 };
 const ABA_RELIQUIAS_TAMANHO = 40;
 const nomeElemento = (id) => NOME_ELEMENTO[id] || id;
-const elementoMembro = (m) => m?.elemento || ELEMENTO_DA_ESPECIE[m?.especie] || 'neutro';
+const elementoMembro = (m) => elementoDaRoupaInicial(m) || m?.elemento || ELEMENTO_DA_ESPECIE[m?.especie] || 'neutro';
 
 const NOME_RAR = {
   comum: 'Comum',
@@ -349,7 +349,7 @@ export function renderizarPainelReliquias(save, aba, st, { tutorialHtml = '', ar
   if (!st.uid || !col.some((m) => m.uid === st.uid)) st.uid = formacao.find(Boolean) || col[0]?.uid || null;
   const membro = col.find((m) => m.uid === st.uid) || null;
   const elMembro = membro ? elementoMembro(membro) : null;
-  // N269: o filtro padrão da bolsa cobre os DOIS elementos do membro.
+  // A bolsa da Equipe reúne todos os elementos aceitos pelo membro.
   const elsMembro = membro ? elementosDaUnidade(membro) : [];
   const chaveElsMembro = elsMembro.join('+');
   const contexto = Boolean(membro);
@@ -443,7 +443,7 @@ export function renderizarPainelReliquias(save, aba, st, { tutorialHtml = '', ar
     const donoUid = equipadasPorId.get(it.id) || null;
     const equipadaNoAtual = Boolean(membro && donoUid === membro.uid);
     const podeEq = Boolean(membro && elsMembro.includes(it.elemento) && !equipadaNoAtual);
-    const precisaOutro = Boolean(membro && !elsMembro.includes(it.elemento));
+    const precisaOutro = Boolean(membro && !equipadaNoAtual && !podeEq);
     const alvoCompativel = precisaOutro ? alvosPorElemento.get(it.elemento) : null;
     const infoElemento = precisaOutro
       ? `<div data-rel-requer-elemento="${esc(it.elemento)}" style="color:#ffe1ac;font-weight:700;margin-top:4px">Só equipa em Oníricos de ${esc(nomeElemento(it.elemento))}.${alvoCompativel ? '' : ' Nenhum compatível na sua coleção.'}</div>`

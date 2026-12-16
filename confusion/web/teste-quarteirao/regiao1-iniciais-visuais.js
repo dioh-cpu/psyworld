@@ -177,8 +177,9 @@ export function varianteInicialDe(u) {
 
 // Elemento que a roupa vestida dá à F1 (null = elemento natural da espécie).
 export function elementoDaRoupaInicial(u) {
-  const variante = varianteInicialDe(u);
-  return (variante && VISUAIS_INICIAIS[u.especie]?.[variante]?.elemento) || null;
+  // A vitrine da URL muda a arte para gravação, sem liberar elementos.
+  if (!ehInicialF1(u)) return null;
+  return VISUAIS_INICIAIS[u.especie][visualInicialDe(u)]?.elemento || null;
 }
 
 // Guarda-roupa da conta, por espécie inicial: normal e grátis de todos; a

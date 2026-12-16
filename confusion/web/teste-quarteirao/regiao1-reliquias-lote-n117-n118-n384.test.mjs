@@ -41,7 +41,9 @@ test('N118: guia "Como funciona" exibe as 6 regras, sem quadros vazios', () => {
   const html = renderizarPainelReliquias(save, 0, { uid: membro.uid, contextoEquipe: false, parte: 'coroa', ferramentasAbertas: true, guiaAberto: true });
   assert.match(html, /Como funciona/);
   assert.match(html, /Conjuntos ativam bônus nas quantidades indicadas na ficha/);
-  assert.match(html, /Relíquias só podem ser equipadas em Oníricos de um dos seus elementos \(primário ou secundário\)/);
+  assert.match(html, /Use Relíquias de um dos seus elementos \(primário ou secundário\)/);
+  assert.match(html, /iniciais também aceitam o elemento da roupa atual/);
+  assert.match(html, /Trocar de roupa mantém as peças equipadas/);
   assert.match(html, /Cada nível soma 2% sobre os atributos base/);
   assert.match(html, /Recalibração libera no nível 100/);
   assert.match(html, /Arma Única \(5º espaço\): desbloqueada com 10 fragmentos/);

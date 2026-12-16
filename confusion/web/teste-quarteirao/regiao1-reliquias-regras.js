@@ -9,6 +9,7 @@ import { linhagemArmaUnicaDe, LINHAGENS_ARMAS_UNICAS, TORRES_CFG } from './regia
 import { ELEMENTO_DA_ESPECIE, ESPECIES } from '../species.js';
 import { CLASSE_DA_ESPECIE } from './regiao1-progressao.js';
 import { LINHAGENS_REINOS } from './regiao1-kits-reinos.js';
+import { ehInicialF1, elementoDaRoupaInicial } from './regiao1-iniciais-visuais.js';
 
 export const RELIQUIAS_CFG = {
   capacidadeBase: 200,
@@ -362,16 +363,13 @@ function acharUnidade(save, uid) {
     || null;
 }
 
-function elementoDaUnidade(u) {
-  return u?.elemento || ELEMENTO_DA_ESPECIE[u?.especie] || 'neutro';
-}
-
-// N269 (decisão do João 07/12 21:48): onírico de 2 elementos equipa relíquia
-// de QUALQUER um dos dois elementos (primário ou secundário). Ex.: Vaelirion
-// (água+dragão) equipa relíquia de água e de dragão.
+// A roupa acrescenta uma opção para equipar, sem alterar os slots salvos.
+// Na F1 a ficha pode trazer em `elemento` a afinidade da roupa já aplicada.
 export function elementosDaUnidade(u) {
-  const els = [elementoDaUnidade(u), u?.elementoSecundario || ESPECIES[u?.especie]?.elementoSecundario].filter(Boolean);
-  return [...new Set(els)];
+  const natural = ELEMENTO_DA_ESPECIE[u?.especie];
+  const primario = ehInicialF1(u) ? natural : u?.elemento || natural || 'neutro';
+  const secundario = u?.elementoSecundario || ESPECIES[u?.especie]?.elementoSecundario;
+  return [...new Set([primario, secundario, elementoDaRoupaInicial(u)].filter(Boolean))];
 }
 
 function findEquippedOwner(r, relId) {
@@ -1058,10 +1056,10 @@ export const GUIA_SISTEMA_RELIQUIAS = {
   espacosReliquias: 4,
   espacosArmaUnica: 1,
   partes: ['Coroa (Vida fixa)', 'Amuleto (Ataque fixo)', 'Anel (Atributo variável)', 'Talismã (Atributo variável)'],
-  resumo: 'Cada Onírico equipa 4 Relíquias do próprio elemento (primário ou secundário) (Coroa, Amuleto, Anel e Talismã) + 1 Arma Única exclusiva da sua linhagem.',
+  resumo: 'Cada Onírico equipa 4 Relíquias (Coroa, Amuleto, Anel e Talismã) + 1 Arma Única exclusiva da sua linhagem.',
   regras: [
     'Conjuntos ativam bônus nas quantidades indicadas na ficha. Em geral vale o bônus da maior quantidade atingida; o Caçador acumula os de 2, 3 e 4 peças.',
-    'Relíquias só podem ser equipadas em Oníricos de um dos seus elementos (primário ou secundário).',
+    'Use Relíquias de um dos seus elementos (primário ou secundário). Na 1ª forma, os iniciais também aceitam o elemento da roupa atual. Trocar de roupa mantém as peças equipadas.',
     'Cada nível soma 2% sobre os atributos base. Ouro: 500 no +1 comum, +10% por nível e +20% por raridade. Mítica tem teto +200 e custa 3× o ouro da Lendária no mesmo nível. Só Ouro em todos os níveis. Espaços de atributos: 2, 3, 4, 6, 8 e 10, da Comum à Mítica; reforçar não troca os atributos.',
     'Recalibração libera no nível 100 do Onírico para trocar um atributo secundário.',
     'Arma Única (5º espaço): desbloqueada com 10 fragmentos da linhagem nas Torres Únicas ou grátis ao atingir Nv.100, reforçável até +5.',
