@@ -91,3 +91,14 @@ test('pés no anel: idles com folga embaixo descem a figura; protótipos da Aren
   assert.match(css, /:has\(\.tb-hab-auto\) \.tb-campo:not\(\[data-formacao-4x4\]\) \{--mini-hud-fichas:18px;\}/);
   assert.match(css, /max\(var\(--mini-hud-inferior,72px\),72px\) - var\(--mini-hud-fichas,0px\)/);
 });
+
+test('layout da Mini (porte corporal) vale em Torres, Calabouços e mapa, com saída de QA', async () => {
+  const { layoutMiniNaBatalha } = await import('./regiao1-batalha-tela.js');
+  assert.equal(layoutMiniNaBatalha({}, ''), true, 'Torre/Calabouço/mapa sem flag usam o layout da Mini');
+  assert.equal(layoutMiniNaBatalha({ campanhaMini: true, previaHudMini302: true }, ''), true);
+  assert.equal(layoutMiniNaBatalha({ previaHudMini302: false }, ''), false, 'pedido explícito do antigo');
+  assert.equal(layoutMiniNaBatalha({}, '?batalha-preview=antigo'), false);
+  assert.equal(layoutMiniNaBatalha({ previaHudMini302: true }, '?batalha-preview=antigo'), true);
+  const css = readFileSync(new URL('./regiao1-interface.css', import.meta.url), 'utf8');
+  assert.match(css, /:is\(\[data-layout-mini-novo\], \[data-missao-secundaria\]\) \.tb-campo\[data-formacao-4x4\]/, 'fração do porte no 4×4 sem mexer na Campanha Mini');
+});
