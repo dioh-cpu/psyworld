@@ -154,3 +154,15 @@ test('arena usa o idle azul próprio sem recolorir nem alterar o Roxinho', async
   assert.equal(roxo.url, '../../../assets/confusion/animacoes/brasinha-f1/idle-gratis-lateral.webm');
   assert.equal(roxo.paletaShinyPropria, undefined);
 });
+
+test('prévias do Shiny azul do R2 recortam a margem para o corpo ficar do tamanho do Normal', async () => {
+  const m = await import('./regiao1-iniciais-visuais.js');
+  assert.equal(m.caixaPreviaIdleInicial(m.IDLE_SHINY_BRASINHA_R2), 'inset(4.1667% 18.2813% 0% 4.6875%)');
+  assert.equal(m.estiloPreviaIdleInicial(m.IDLE_SHINY_BRASINHA_R2), ' style="object-view-box:inset(4.1667% 18.2813% 0% 4.6875%)"');
+  for (const variante of ['normal', 'gratis']) {
+    const idle = m.VISUAIS_INICIAIS.Brasinha[variante].idle;
+    assert.equal(m.caixaPreviaIdleInicial(idle), null);
+    assert.equal(m.estiloPreviaIdleInicial(idle), '');
+  }
+  assert.equal(m.caixaPreviaIdleInicial('https://pub-98e0dfdeca0f44d699d9d565b0ee85c2.r2.dev/outro.webm'), null);
+});
