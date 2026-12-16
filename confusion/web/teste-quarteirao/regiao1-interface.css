@@ -968,7 +968,10 @@ input:not([type="checkbox"]):not([type="range"]), select {
     --mini-hud-retrato:clamp(44px,10vh,76px);
   }
   #tela-batalha[data-previa-hud-mini-302] .tb-topo {
-    align-items:center; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);
+    /* Coluna dos botões nunca menor que eles: com botões extras (Torre de
+       Halloween, Arena de Teste) a fila de turnos cede espaço em vez de ficar
+       por baixo de ×1/Auto. Com os três de sempre, nada muda. */
+    align-items:center; grid-template-columns:minmax(0,1fr) auto minmax(min-content,1fr);
     box-sizing:border-box; padding:4px clamp(8px,1.3vw,18px);
     background:#12182bee; border-block-end:1px solid #9caae5a6;
   }
@@ -1217,6 +1220,12 @@ body.cw-mini-arena-aberta #tela-batalha:not([data-previa-hud-mini-302]) .un.a[da
   #tela-batalha[data-previa-hud-mini-302] .tb-campo:not([data-formacao-4x4]) > .un.un[data-porte][data-especie]:not([data-formacao-solo]) {
     --mini-h:min(var(--mini-porte-h),calc(var(--mini-faixa) * var(--mini-porte-faixa)));
   }
+  /* 4×4 de Torres, Calabouços, mapa e missões: em tela baixa o teto da fileira
+     corta todos os portes na mesma altura. A mesma fração do 2×2 sobre o teto
+     mantém pequeno < médio < grande. A Campanha Mini fica como está. */
+  #tela-batalha[data-previa-hud-mini-302]:is([data-layout-mini-novo], [data-missao-secundaria]) .tb-campo[data-formacao-4x4] > .un.un[data-porte][data-especie] {
+    --mini-h:min(var(--mini-porte-h),calc(var(--mini-teto,100dvh) * var(--mini-porte-faixa)));
+  }
   /* Cada idle deixa uma margem transparente diferente no quadro. A figura
      cresce a partir dos pés até o corpo visível ocupar 95% da altura do
      porte (como a arte parada recortada, deixando folga para o nome);
@@ -1304,7 +1313,7 @@ body.cw-mini-arena-aberta #tela-batalha:not([data-previa-hud-mini-302]) .un.a[da
     --mini-hud-pergaminho:Georgia, "Times New Roman", serif;
   }
   #tela-batalha[data-previa-hud-mini-302] .tb-topo {
-    grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);
+    grid-template-columns:minmax(0,1fr) auto minmax(min-content,1fr);
     background:linear-gradient(180deg,#28192e,#160f20);
     border-block-end:3px double var(--mini-hud-ouro);
     box-shadow:0 2px 5px #160d17b3;
@@ -1391,6 +1400,10 @@ body.cw-mini-arena-aberta #tela-batalha:not([data-previa-hud-mini-302]) .un.a[da
 }
 @media (orientation:landscape) and (max-width:690px) {
   #tela-batalha[data-previa-hud-mini-302] .tb-tit {flex-direction:column;align-items:start;gap:1px;}
+  /* Título longo (ex.: Torre de Halloween) quebra em duas linhas em vez de
+     passar por baixo da fila de turnos. */
+  #tela-batalha[data-previa-hud-mini-302] .tb-mini-fase {max-width:100%;white-space:normal;}
+  #tela-batalha[data-previa-hud-mini-302] .tb-mini-fase b {white-space:normal;line-height:1.05;}
   #tela-batalha[data-previa-hud-mini-302] .tb-ordem {gap:3px;padding-inline:0;}
 }
 /* O aviso de nascimento permanece legível também sobre os demais menus. */

@@ -904,7 +904,7 @@ export function criarArena(host, { artes = {}, miniCap1 = false } = {}) {
     // Formação de um não usa as coordenadas de uma fileira 4×4: a vaga
     // real permanece a mesma, mas o único corpo ocupa o centro do seu lado.
     const lista = u.lado === 'a' ? b.aliados : b.inimigos;
-    const solo = (b.campanhaMini || missaoSecundaria) && lista.length === 1 && (u.lado === 'a' || !b.esperaI.length);
+    const solo = (b.campanhaMini || missaoSecundaria || host.hasAttribute('data-previa-hud-mini-302')) && lista.length === 1 && (u.lado === 'a' || !b.esperaI.length);
     const xSolo = u.lado === 'a' ? 32 : 68;
     const [x, altura] = solo ? [xSolo, 68] : POSICOES[u.lado][vaga];
     const [xDesktop, alturaDesktop] = solo ? [xSolo, 68] : POSICOES_DESKTOP[u.lado][vaga];
@@ -1460,6 +1460,12 @@ export function prepararAliadoDaArena(m, i, c, papeis = c.papeis || {},
   return criarUnidade({ id: `a${i}`, especie: m.especie, nivel: m.nivel || 1, lado: 'a', papeis: papeisEfetivos, elemento: m.elemento, tier: m.tier ?? m.tierHW ?? m.raridade, estrelas: m.estrelas ?? m.stars ?? m.star, formaFase: m.formaFase, cadencia: m.cadencia, categoriaPoder: m.categoriaPoder, chefeRecrutado: m.chefeRecrutado, exclusivoBanner: m.exclusivoBanner, bonus: { ...(c.bonus || {}), ...(m.bonus || {}) }, equip, curvaNivelMiniPiloto: c.campanhaMini === true, baseClasseMini: c.campanhaMini === true, atributosDomadorMini });
 }
 
+/** Layout visual da batalha: o da Mini vale para todo modo, salvo pedido explícito do antigo. */
+export function layoutMiniNaBatalha(c = {}, busca = globalThis.location?.search || '') {
+  if (c.previaHudMini302 === false) return false;
+  if (new URLSearchParams(busca).get('batalha-preview') === 'antigo') return Boolean(c.previaHudMini302);
+  return true;
+}
 export function criarTelaBatalha({ getSaveAtivo, aoReceberXpFuga } = {}) {
   const el = document.createElement('div'); el.id = 'tela-batalha'; el.style.cssText = 'position:fixed;inset:0;z-index:58;display:none'; document.body.append(el);
   instalarCorrecaoCorpo(el);
@@ -1630,7 +1636,13 @@ export function criarTelaBatalha({ getSaveAtivo, aoReceberXpFuga } = {}) {
   function abrir(c) {
     el.toggleAttribute('data-arena-de-teste', c.arenaDeTeste === true);
     el.toggleAttribute('data-missao-secundaria', c.missaoSecundaria === true);
-    el.toggleAttribute('data-previa-hud-mini-302', Boolean(c.previaHudMini302));
+    // Layout de batalha da Mini (porte corporal, pés no anel, HUD colado ao corpo)
+    // em todos os modos: Torres, Calabouços, mapa e revanches também. Só a URL de
+    // QA ?batalha-preview=antigo, ou previaHudMini302: false explícito, volta ao antigo.
+    el.toggleAttribute('data-previa-hud-mini-302', layoutMiniNaBatalha(c));
+    // Modos que ganharam o layout agora (antes clássico): marca para ajustes que
+    // não devem mexer na Campanha Mini nem nos idles.
+    el.toggleAttribute('data-layout-mini-novo', layoutMiniNaBatalha(c) && !c.previaHudMini302);
     nivelDomadorJogador = c.campanhaMini && c.save ? progressoDoDomador(c.save).nivel : null;
     cfg = c; auto = c.auto !== false; minimizada = Boolean(c.iniciarMinimizada); fechado = false; emFundoAntes = false; avisadoFim = false; restauracaoHuntPendente = false; if (c.semente != null) rng = criarRng(c.semente); el.style.display = minimizada ? 'none' : 'block'; desenharInd(); arena = criarArena(el, { artes: c.artes, miniCap1: c.campanhaMini === true && c.regiao === 1 });
     const cont = c.continuacaoHunt;
