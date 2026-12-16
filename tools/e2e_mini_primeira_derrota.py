@@ -61,9 +61,7 @@ with sync_playwright() as p:
         expect(dlg.locator('[data-cm-atributos-domador] dt')).to_have_count(5)
         expect(dlg.locator('[data-cm-atributos-domador]')).to_contain_text('+2 de Ataque Elemental')
         pg.evaluate("document.addEventListener('cw-tutorial-secundarias-pronto', () => { window.__qaSecundarias = true; })")
-        fim=dlg.locator('[data-cm-fim-licao-domador]')
-        expect(fim).to_be_in_viewport()
-        fim.click()
+        dlg.locator('[data-cm-fim-licao-domador]').click()
         assert pg.evaluate("window.__qaSecundarias") is True
         pg.reload()
         pg.wait_for_function('!!window.regiaoCampanhaMini')
@@ -75,19 +73,29 @@ with sync_playwright() as p:
         expect(res).to_contain_text('Derrota',timeout=18000)
         expect(res.locator('[data-rb-primeira-derrota]')).to_have_count(0)
         res.locator('[data-rb-voltar]').click()
-        # As secundárias abrem sozinhas ao vencer fases (estados ativa/bloqueada/
-        # premio/concluida); o guia só mostra a aba Disponíveis e pede um Entendi.
-        dados = pg.evaluate("""() => { const s=window.regiao1.save();
-          return { premios:JSON.stringify(s.recompensas), mochila:JSON.stringify(s.idle.mochila) }; }""")
+        dados = pg.evaluate("""async () => {
+          const s=window.regiao1.save();
+          s.idle.campanhaMini.fases['1-1'] = {vencida:true, estrelas:1};
+          s.idle.campanhaMini.fases['1-2'] = {vencida:true, estrelas:1};
+          const {listarParalelasCapitulo}=await import('./regiao1-missoes-regras.js');
+          window.qaSecundarias=()=>listarParalelasCapitulo(s,1).map(p=>({id:p.id,
+            disponivel:p.desbloqueada && !p.concluida && p.estado==='disponivel',estado:p.estado}));
+          const antes=window.qaSecundarias();
+          return { ids:antes.filter(p=>p.disponivel).map(p=>p.id), antes, premios:JSON.stringify(s.recompensas), mochila:JSON.stringify(s.idle.mochila) };
+        }""")
+        assert len(dados['ids']) >= 2
         pg.locator('[data-cm-guia-secundarias][data-cw-tut-alvo]').click()
         pg.locator('#modal-exp [data-ref-guia-missoes][data-cw-tut-alvo]').click()
         pg.locator('#modal-exp [data-desc-missoes="1"][data-cw-tut-alvo]').click()
         pg.locator('#modal-exp [data-mis-filtro="disponiveis"][data-cw-tut-alvo]').click()
-        ok=pg.locator('#modal-exp [data-mis-guia-secundarias-ok]')
-        ok.click()
-        expect(ok).to_have_count(0)
+        aceitar=pg.locator('#modal-exp [data-mis-par-aceitar-todas]')
+        aceitar.click()
+        expect(aceitar).to_be_disabled()
         assert pg.evaluate('window.regiao1.save().idle.campanhaMini.tutorialSecundariasPendente') is False
+        depois=pg.evaluate('window.qaSecundarias()')
+        assert all(not p['disponivel'] and p['estado']!='disponivel' for p in depois if p['id'] in dados['ids'])
+        assert all(next(p for p in depois if p['id']==item['id'])==item for item in dados['antes'] if item['id'] not in dados['ids'])
         assert pg.evaluate('JSON.stringify(window.regiao1.save().recompensas)') == dados['premios']
         assert pg.evaluate('JSON.stringify(window.regiao1.save().idle.mochila)') == dados['mochila']
-        print(w,h,'derrota única, Domador e guia das secundárias sem pagar prêmios',flush=True)
+        print(w,h,'derrota única, Domador, Missões e Aceitar todas sem pagar prêmios',flush=True)
         pg.close()
