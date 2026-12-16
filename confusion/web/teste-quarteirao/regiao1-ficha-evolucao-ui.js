@@ -86,6 +86,10 @@ export const CSS_FICHA_EVOLUCAO = `
 #modal-exp .cw-evo-formas > li[data-evo-estado="elegivel"] { border-color:#9ee5a5; background:radial-gradient(ellipse at 50% 43%,#36533c,#17251fe8 74%); }
 #modal-exp .cw-evo-arte { display:grid; place-items:center; width:100%; height:clamp(64px,32dvh,220px); color:#cbd5e1; font-size:clamp(10px,1.4vw,15px); }
 #modal-exp .cw-evo-arte img { width:100%; height:100%; max-height:clamp(64px,32dvh,220px); object-fit:contain; }
+#modal-exp .eq-guarda-roupa { display:flex;flex-wrap:wrap;align-items:center;gap:6px; }
+#modal-exp .eq-guarda-roupa .eq-roupa { margin:0;min-height:38px; }
+#modal-exp .eq-guarda-roupa .eq-roupa[aria-pressed="true"] { border-color:#ffd477;box-shadow:inset 0 0 0 1px #ffd477,0 0 10px #ffd47766;color:#fff6d8; }
+#modal-exp .eq-guarda-roupa .eq-roupa:disabled { opacity:.55;cursor:not-allowed; }
 #modal-exp .cw-evo-arte[data-evo-enquadrado] { position:relative; overflow:hidden; }
 #modal-exp .cw-evo-arte[data-evo-enquadrado] > img { position:absolute; max-width:none; max-height:none; }
 #modal-exp .cw-evo-formas li:is([data-evo-estado="bloqueada"],[data-evo-estado="distinta"]) img { filter:grayscale(1) brightness(.7); }

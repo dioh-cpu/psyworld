@@ -65,7 +65,9 @@ test('Arena usa o visual novo do Sementil (normal/outono/shiny) em ambos os lado
     assert.equal(sprite.escalaAltura,1.23);
     assert.equal(sprite.forma,1);
     assert.ok(spriteVisualArena({...u,visualInicial:'gratis'}).src.endsWith('sementil-gratis.webp'));
-    assert.ok(spriteVisualArena({...u,visualInicial:'gratis',brilhante:true}).src.endsWith('sementil-shiny.webp'));
+    assert.ok(spriteVisualArena({...u,brilhante:true}).src.endsWith('sementil-shiny.webp'));
+    assert.ok(spriteVisualArena({...u,visualInicial:'shiny'}).src.endsWith('sementil-shiny.webp'));
+    assert.ok(spriteVisualArena({...u,visualInicial:'gratis',brilhante:true}).src.endsWith('sementil-gratis.webp'));
   }
   const f2={especie:'Brotavel',formaFase:2,lado:'a'};
   assert.deepEqual(spriteVisualArena(f2),spriteNoCampo(f2));

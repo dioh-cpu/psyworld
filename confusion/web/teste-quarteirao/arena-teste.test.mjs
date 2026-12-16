@@ -159,10 +159,12 @@ test('Arena: prévia do inicial acompanha o visual escolhido e o shiny com arte 
   assert.match(arena.spritePrevia(), /brasinha-normal\.webp$/);
   arena.trocarVisualInicial('gratis');
   assert.match(arena.spritePrevia(), /brasinha-gratis\.webp$/);
-  // Shiny de inicial tem arte própria: a prévia mostra essa arte, sem filtro por cima.
+  // Guarda-roupa: Brilhante marcado não troca a roupa escolhida (e roupa própria não leva filtro).
   arena.alternarBrilhante(true);
-  assert.match(arena.spritePrevia(), /brasinha-shiny\.webp$/);
-  assert.equal(arena.marcaPrevia().ativo, false);
-  arena.alternarBrilhante(false);
   assert.match(arena.spritePrevia(), /brasinha-gratis\.webp$/);
+  assert.equal(arena.marcaPrevia().ativo, false);
+  arena.trocarVisualInicial('shiny');
+  assert.match(arena.spritePrevia(), /brasinha-shiny\.webp$/);
+  arena.alternarBrilhante(false);
+  assert.match(arena.spritePrevia(), /brasinha-shiny\.webp$/);
 });

@@ -1,9 +1,12 @@
 // Visuais novos dos iniciais (F1): normal, roupa gratuita e shiny.
-// Só apresentação: não muda atributos, chances, kit nem balanceamento.
-// O indivíduo guarda a roupa em `visualInicial` ('normal' | 'gratis');
-// save antigo sem o campo (ou com valor inválido) cai para normal.
-// Shiny continua sendo a propriedade rara (`shiny`/`brilhante`): quando há
-// asset próprio ele vence a roupa e não recebe filtro de cor por cima.
+// Guarda-roupa (decisão do usuário, 16/12/2026): as roupas são skins da
+// mesma forma base. O indivíduo guarda a roupa em `visualInicial`
+// ('normal' | 'gratis' | 'shiny'); sem o campo, o shiny veste a roupa shiny
+// e o resto a normal. Normal e grátis são de todos; a roupa shiny entra no
+// guarda-roupa da espécie quando o jogador consegue um shiny dela.
+// Cada roupa define a cor das habilidades e o elemento da F1 (`elemento`;
+// a normal mantém o elemento natural). Ser shiny (`shiny`/`brilhante`)
+// continua sendo a propriedade rara: trocar a roupa não tira o shiny.
 const ARTE = 'assets/confusion/interface/iniciais-novos';
 const ANIM = 'assets/confusion/animacoes';
 
@@ -16,6 +19,7 @@ export const VISUAIS_INICIAIS = Object.freeze({
     }),
     gratis: Object.freeze({
       rotulo: 'Grátis · Alternativa roxa',
+      elemento: 'trevas',
       arte: `${ARTE}/brasinha-gratis.webp`,
       idle: `${ANIM}/brasinha-f1/idle-gratis-lateral.webm`,
     }),
@@ -24,6 +28,7 @@ export const VISUAIS_INICIAIS = Object.freeze({
     // filtro brilhante até o idle próprio chegar (não inventar asset).
     shiny: Object.freeze({
       rotulo: 'Shiny azul',
+      elemento: 'eletrico',
       arte: `${ARTE}/brasinha-shiny.webp`,
       idle: null,
     }),
@@ -36,6 +41,7 @@ export const VISUAIS_INICIAIS = Object.freeze({
     }),
     gratis: Object.freeze({
       rotulo: 'Grátis · Outono',
+      elemento: 'terra',
       arte: `${ARTE}/sementil-gratis.webp`,
       idle: `${ANIM}/sementil-f1/idle-gratis-lateral.webm`,
     }),
@@ -43,6 +49,7 @@ export const VISUAIS_INICIAIS = Object.freeze({
     // vence a roupa e não recebe filtro de cor por cima.
     shiny: Object.freeze({
       rotulo: 'Shiny roxinho',
+      elemento: 'fada',
       arte: `${ARTE}/sementil-shiny.webp`,
       idle: `${ANIM}/sementil-f1/idle-shiny-lateral.webm`,
     }),
@@ -55,12 +62,14 @@ export const VISUAIS_INICIAIS = Object.freeze({
     }),
     gratis: Object.freeze({
       rotulo: 'Grátis · Fogo',
+      elemento: 'fogo',
       arte: `${ARTE}/gotalume-gratis.webp`,
       idle: `${ANIM}/gotalume-f1/idle-gratis-lateral.webm`,
     }),
     // Shiny roxo tem arte e idle próprios: vence a roupa, sem filtro.
     shiny: Object.freeze({
       rotulo: 'Shiny roxo',
+      elemento: 'trevas',
       arte: `${ARTE}/gotalume-shiny.webp`,
       idle: `${ANIM}/gotalume-f1/idle-shiny-lateral.webm`,
     }),
@@ -108,8 +117,17 @@ export function ehInicialF1(u) {
   return !Number.isFinite(forma) || forma <= 1;
 }
 
+export const ROUPAS_INICIAIS = Object.freeze(['normal', 'gratis', 'shiny']);
+
+// Roupa escolhida do indivíduo (vale para a linhagem toda). Sem escolha, o
+// shiny veste a roupa shiny da linhagem e o resto veste a normal.
 export function visualInicialDe(u) {
-  return u?.visualInicial === 'gratis' ? 'gratis' : 'normal';
+  const v = u?.visualInicial;
+  if (v === 'normal' || v === 'gratis') return v;
+  const inicial = inicialDaLinhagem(u?.especie);
+  const temShiny = Boolean(inicial && VISUAIS_INICIAIS[inicial]?.shiny?.arte);
+  if (v === 'shiny') return temShiny ? 'shiny' : 'normal';
+  return temShiny && (u?.shiny === true || u?.brilhante === true) ? 'shiny' : 'normal';
 }
 
 // Vitrine de shiny, só para gravar vídeo e demonstrar: com
@@ -139,20 +157,59 @@ export const ehShinyInicial = (u) => Boolean(u?.shiny === true || u?.brilhante =
 // mostram essa arte não aplicam o filtro de cor do brilhante por cima.
 export function shinyInicialComArtePropria(u) {
   return ehInicialF1(u) && ehShinyInicial(u)
-    && Boolean(VISUAIS_INICIAIS[u.especie].shiny?.arte);
+    && Boolean(VISUAIS_INICIAIS[u.especie][varianteInicialDe(u)]?.arte);
 }
 
-// Shiny com idle próprio não recebe o filtro de cor do brilhante.
+// Shiny com idle próprio da roupa vestida não recebe o filtro do brilhante.
+// Vestindo a roupa shiny sem idle próprio (Brasinha), o idle da roupa normal
+// recebe o filtro, como antes.
 export function shinyInicialComAssetProprio(u) {
-  return ehInicialF1(u) && ehShinyInicial(u)
-    && Boolean(VISUAIS_INICIAIS[u.especie].shiny?.idle);
+  if (!ehInicialF1(u) || !ehShinyInicial(u)) return false;
+  return Boolean(VISUAIS_INICIAIS[u.especie][varianteInicialDe(u)]?.idle);
 }
 
-// Variante exibida: shiny vence a roupa quando tem arte própria.
+// Roupa exibida na F1: a escolhida (a vitrine de vídeo força o shiny).
 export function varianteInicialDe(u) {
   if (!ehInicialF1(u)) return null;
-  if (ehShinyInicial(u) && VISUAIS_INICIAIS[u.especie].shiny?.arte) return 'shiny';
+  if (naVitrineShiny(u)) return 'shiny';
   return visualInicialDe(u);
+}
+
+// Elemento que a roupa vestida dá à F1 (null = elemento natural da espécie).
+export function elementoDaRoupaInicial(u) {
+  const variante = varianteInicialDe(u);
+  return (variante && VISUAIS_INICIAIS[u.especie]?.[variante]?.elemento) || null;
+}
+
+// Guarda-roupa da conta, por espécie inicial: normal e grátis de todos; a
+// shiny depois que o jogador tiver um shiny da linhagem (fica registrada).
+export function guardaRoupaInicial(save, especie) {
+  const inicial = inicialDaLinhagem(especie);
+  if (!inicial) return [];
+  const registradas = save?.idle?.guardaRoupa?.[inicial];
+  const temShinyAgora = (save?.idle?.equipe || []).some((m) => inicialDaLinhagem(m?.especie) === inicial
+    && (m.shiny === true || m.brilhante === true));
+  return ROUPAS_INICIAIS.filter((v) => VISUAIS_INICIAIS[inicial][v]?.arte
+    && (v !== 'shiny' || temShinyAgora || (Array.isArray(registradas) && registradas.includes('shiny'))));
+}
+
+// Registra no save as roupas shiny conquistadas e converte o save antigo,
+// em que o shiny sempre aparecia de shiny mesmo com outra roupa marcada.
+export function normalizarGuardaRoupaInicial(save) {
+  const idle = save?.idle;
+  if (!idle || !Array.isArray(idle.equipe)) return false;
+  let mudou = false;
+  const legado = idle.guardaRoupaVersao !== 1;
+  for (const m of idle.equipe) {
+    const inicial = inicialDaLinhagem(m?.especie);
+    if (!inicial || !(m.shiny === true || m.brilhante === true) || !VISUAIS_INICIAIS[inicial].shiny?.arte) continue;
+    idle.guardaRoupa = idle.guardaRoupa && typeof idle.guardaRoupa === 'object' ? idle.guardaRoupa : {};
+    const lista = Array.isArray(idle.guardaRoupa[inicial]) ? idle.guardaRoupa[inicial] : (idle.guardaRoupa[inicial] = []);
+    if (!lista.includes('shiny')) { lista.push('shiny'); mudou = true; }
+    if (legado && m.visualInicial !== 'shiny' && m.visualInicial !== undefined) { m.visualInicial = 'shiny'; mudou = true; }
+  }
+  if (legado) { idle.guardaRoupaVersao = 1; mudou = true; }
+  return mudou;
 }
 
 export function dadosVarianteInicial(especie, variante) {
@@ -180,7 +237,7 @@ export function idleVisualInicial(u) {
   }
   const dados = dadosVarianteInicial(u.especie, varianteInicialDe(u));
   if (dados?.idle) return dados.idle;
-  return dadosVarianteInicial(u.especie, visualInicialDe(u))?.idle || null;
+  return dadosVarianteInicial(u.especie, 'normal')?.idle || null;
 }
 
 // Prévia da seleção/kit: variante pedida sem indivíduo (não concede shiny).
@@ -195,9 +252,11 @@ export function previaVisualInicial(especie, variante = 'normal') {
 // (F1, F2 ou F3): a escolha persiste no save e é aplicada onde houver
 // asset da roupinha (F1); na forma evoluída sem asset próprio ela fica
 // guardada, sem trocar a arte da evolução.
-export function definirVisualInicial(u, visual) {
-  if (!ehLinhagemInicial(u) || !['normal', 'gratis'].includes(visual)) return false;
+// Com o save, só aceita roupa liberada no guarda-roupa da espécie.
+export function definirVisualInicial(u, visual, save = null) {
+  if (!ehLinhagemInicial(u) || !ROUPAS_INICIAIS.includes(visual)) return false;
   if (!dadosVarianteInicial(inicialDaLinhagem(u.especie), visual)) return false;
+  if (visual === 'shiny' && !guardaRoupaInicial(save, u.especie).includes('shiny')) return false;
   u.visualInicial = visual;
   return true;
 }

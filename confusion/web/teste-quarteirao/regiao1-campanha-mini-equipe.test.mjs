@@ -85,7 +85,7 @@ test('prévia da Mini preserva o idle real do Sementil F1 em uma miniatura legí
     // Variante grátis e shiny respeitam o visual do indivíduo.
     const gratis = renderEquipePreviaMini([{ ...sementil, visualInicial:'gratis' }, null, null, null]);
     assert.match(gratis, /idle-gratis-lateral\.webm" poster="[^"]*sementil-gratis\.webp/);
-    const shiny = renderEquipePreviaMini([{ ...sementil, visualInicial:'gratis', shiny:true }, null, null, null]);
+    const shiny = renderEquipePreviaMini([{ ...sementil, shiny:true }, null, null, null]);
     assert.match(shiny, /idle-shiny-lateral\.webm" poster="[^"]*sementil-shiny\.webp/);
     globalThis.matchMedia = () => ({ matches:true });
     const semMovimento = renderEquipePreviaMini(slots);

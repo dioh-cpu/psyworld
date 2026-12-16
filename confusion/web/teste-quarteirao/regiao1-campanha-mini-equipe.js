@@ -6,7 +6,7 @@ import { apresentacaoElemento, marcaElementos } from './regiao1-icone-elemento.j
 import { bonusDoMembro } from './regiao1-halloween-regras.js';
 import { classeDaEspecie, formaEfetiva, infoClasse } from './regiao1-progressao.js';
 import { objetivoComposicaoMini } from './regiao1-mini-objetivo-time.js';
-import { arteVisualInicial, ehShinyInicial, idleVisualInicial, shinyInicialComArtePropria, shinyInicialComAssetProprio } from './regiao1-iniciais-visuais.js';
+import { arteVisualInicial, ehShinyInicial, elementoDaRoupaInicial, idleVisualInicial, shinyInicialComArtePropria, shinyInicialComAssetProprio } from './regiao1-iniciais-visuais.js';
 import { attrsBrilhante } from './regiao1-brilhante.js';
 
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -36,7 +36,7 @@ export function avisoComposicaoPreviaMini(fase, slots, equipe) {
   const confere = (m) => {
     if (!m?.especie) return false;
     if (objetivo.campo === 'classe') return classeDaEspecie(m.especie) === objetivo.valor;
-    const primario = m.elemento || ELEMENTO_DA_ESPECIE[m.especie] || 'neutro';
+    const primario = elementoDaRoupaInicial(m) || m.elemento || ELEMENTO_DA_ESPECIE[m.especie] || 'neutro';
     return primario === objetivo.valor || ESPECIES[m.especie]?.elementoSecundario === objetivo.valor;
   };
   const presentes = (slots || []).filter(confere).length;

@@ -9,6 +9,7 @@ import { PARTES_RELIQUIA, fontesDeReliquia, ONDE_CONSEGUIR_RELIQUIAS } from './r
 import { ONDE_CONSEGUIR_ESSENCIAS, ONDE_CONSEGUIR_FRAGMENTOS } from './regiao1-regras-sonho.js';
 import { NOME_ELEMENTO } from '../core.js';
 import { ARTE_DA_ESPECIE, ELEMENTO_DA_ESPECIE, ESPECIES } from '../species.js';
+import { elementoDaRoupaInicial } from './regiao1-iniciais-visuais.js';
 import { apresentacoesElementos } from './regiao1-icone-elemento.js';
 import { setaTutorial } from './regiao1-tutoriais-modos.js';
 import { CSS_VITORIA_MINI, renderBauVitoriaMini, renderInimigosBatalha, renderParticipantesMini } from './regiao1-vitoria-mini-ui.js';
@@ -279,7 +280,7 @@ export function mostrarResultadoBatalha(op = {}) {
   // Batalha rápida não simula golpes: sem estatísticas reais não há o que
   // desenhar — a nota abaixo substitui o gráfico zerado do fallback.
   const listaStats = vitoriaMini ? [] : temStatsReais ? stats
-    : op.rapida ? [] : formacao.map(({ m }) => ({ nome: m.especie, elemento: m.elemento || ELEMENTO_DA_ESPECIE[m.especie],
+    : op.rapida ? [] : formacao.map(({ m }) => ({ nome: m.especie, elemento: elementoDaRoupaInicial(m) || m.elemento || ELEMENTO_DA_ESPECIE[m.especie],
       elementoSecundario: ESPECIES[m.especie]?.elementoSecundario, dano: m.danoCausado || 0, cura: m.curaFeita || 0, escudo: m.escudoDado || 0 }));
   const maxDano = Math.max(1, ...listaStats.map((s) => Number(s.dano) || 0));
   const topDano = [...listaStats].sort((a, b) => (b.dano || 0) - (a.dano || 0))[0];
