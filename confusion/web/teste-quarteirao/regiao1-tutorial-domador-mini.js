@@ -28,7 +28,9 @@ export function abrirFichaDomadorMini(save, salvar) {
     if (mochila.classList.contains('aberto')) return;
     aoFechar.disconnect();
     if ((globalThis.window?.regiao1?.save?.() || save) !== save) return;
-    mostrarLicaoDomadorMini(save, salvar, { jaVisitou: true });
+    // Espera o Esc que fechou a mochila terminar; senão o navegador fecha
+    // também a lição recém-aberta e ela some até a próxima visita à Mini.
+    setTimeout(() => mostrarLicaoDomadorMini(save, salvar, { jaVisitou: true }), 80);
   });
   aoFechar.observe(mochila, { attributes: true, attributeFilter: ['class'] });
   return true;
@@ -50,10 +52,13 @@ export function mostrarLicaoDomadorMini(save, salvar, { jaVisitou = false } = {}
     #cm-licao-domador [data-cm-avatar-domador] img{width:40px;height:40px;object-fit:contain}
     #cm-licao-domador dd{margin:0 0 7px}
     #cm-licao-domador dt{font-weight:700;color:#fde68a}
-    #cm-licao-domador h2{margin:0;font-size:18px}</style>
+    #cm-licao-domador h2{margin:0;font-size:18px}
+    #cm-licao-domador [data-cm-licao-acoes]{position:sticky;bottom:-14px;margin:10px -18px -14px;padding:10px 18px 14px;background:#131e35;border-top:1px solid #334155;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+    #cm-licao-domador [data-cm-pular-licao-domador]{background:transparent;border-color:#64748b;color:#cbd5e1}</style>
     <h2 id="cm-licao-domador-titulo">Seu Domador ajuda na batalha</h2>
     <p>Abra a ficha do Domador para ver seus pontos e como eles ajudam sua equipe.</p>
-    <button type="button" data-cm-avatar-domador ${setaTutorial()} autofocus><span aria-hidden="true">👤</span> Ir ao Domador</button>`;
+    <div data-cm-licao-acoes><button type="button" data-cm-avatar-domador ${setaTutorial()} autofocus><span aria-hidden="true">👤</span> Ir ao Domador</button>
+    <button type="button" data-cm-pular-licao-domador>Pular lição</button></div>`;
   const avatar = document.querySelector('[data-refugio] .ref-perfil img') || document.querySelector('#jog-avatar');
   if (avatar?.getAttribute('src')) {
     const img = document.createElement('img');
@@ -66,18 +71,21 @@ export function mostrarLicaoDomadorMini(save, salvar, { jaVisitou = false } = {}
     botao.prepend(img);
   }
   dlg.addEventListener('close', () => dlg.remove(), { once: true });
+  // Conclui a lição (pelo fim ou pelo Pular): no celular não há Esc, então
+  // sempre existe uma saída visível que libera o mapa.
+  const concluir = () => {
+    save.idle.campanhaMini.licaoDomadorMiniPendente = false;
+    save.idle.campanhaMini.tutorialSecundariasPendente = true;
+    salvar?.();
+    dlg.close();
+    document.dispatchEvent(new Event('cw-tutorial-secundarias-pronto'));
+  };
+  dlg.querySelector('[data-cm-pular-licao-domador]').addEventListener('click', concluir, { once: true });
   const mostrarAtributos = () => {
     dlg.querySelector('p').outerHTML = '<p>Estes bônus valem na Campanha Mini. Ataque, Vida, Defesa e Ataque Elemental dos Oníricos crescem com o nível e a classe.</p>';
-    dlg.querySelector('[data-cm-avatar-domador]').outerHTML = `<dl data-cm-atributos-domador>${ATRIBUTOS_LICAO_DOMADOR_MINI.map(([nome, desc]) => `<dt>${nome}</dt><dd>${desc}</dd>`).join('')}</dl>
-      <button type="button" data-cm-fim-licao-domador>Entendi, voltar ao mapa</button>`;
-    const fechar = dlg.querySelector('[data-cm-fim-licao-domador]');
-    fechar.addEventListener('click', () => {
-      save.idle.campanhaMini.licaoDomadorMiniPendente = false;
-      save.idle.campanhaMini.tutorialSecundariasPendente = true;
-      salvar?.();
-      dlg.close();
-      document.dispatchEvent(new Event('cw-tutorial-secundarias-pronto'));
-    }, { once: true });
+    dlg.querySelector('[data-cm-licao-acoes]').outerHTML = `<dl data-cm-atributos-domador>${ATRIBUTOS_LICAO_DOMADOR_MINI.map(([nome, desc]) => `<dt>${nome}</dt><dd>${desc}</dd>`).join('')}</dl>
+      <div data-cm-licao-acoes><button type="button" data-cm-fim-licao-domador>Entendi, voltar ao mapa</button></div>`;
+    dlg.querySelector('[data-cm-fim-licao-domador]').addEventListener('click', concluir, { once: true });
     // Leitura começa pelo título, sem pular os primeiros itens em telas baixas.
     const titulo = dlg.querySelector('h2');
     titulo.tabIndex = -1;

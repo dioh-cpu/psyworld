@@ -1005,3 +1005,20 @@ test('N252: vitória já paga da Mini volta como vitória (sem prêmios), derrot
   assert.equal(rd.venceu, false);
   assert.equal(rd.estrelas, 0);
 });
+
+test('lição do Domador após a primeira derrota sempre tem saída visível no celular', async () => {
+  const { readFileSync } = await import('node:fs');
+  const fonte = readFileSync(new URL('./regiao1-tutorial-domador-mini.js', import.meta.url), 'utf8');
+  // Primeiro passo oferece pular, que conclui igual ao "Entendi".
+  assert.match(fonte, /data-cm-pular-licao-domador>Pular lição</);
+  assert.match(fonte, /\[data-cm-pular-licao-domador\]'\)\.addEventListener\('click', concluir/);
+  assert.match(fonte, /\[data-cm-fim-licao-domador\]'\)\.addEventListener\('click', concluir/);
+  const concluir = fonte.match(/const concluir = \(\) => \{[\s\S]*?\n  \};/)?.[0] || '';
+  assert.match(concluir, /licaoDomadorMiniPendente = false/);
+  assert.match(concluir, /tutorialSecundariasPendente = true/);
+  assert.match(concluir, /cw-tutorial-secundarias-pronto/);
+  // Botões presos no rodapé do diálogo: não somem abaixo da dobra em 568x320.
+  assert.match(fonte, /\[data-cm-licao-acoes\]\{position:sticky;bottom:/);
+  // O Esc que fecha a mochila não pode fechar junto a lição reaberta.
+  assert.match(fonte, /setTimeout\(\(\) => mostrarLicaoDomadorMini\(save, salvar, \{ jaVisitou: true \}\)/);
+});
