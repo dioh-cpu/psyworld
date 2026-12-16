@@ -112,7 +112,28 @@ export function visualInicialDe(u) {
   return u?.visualInicial === 'gratis' ? 'gratis' : 'normal';
 }
 
-export const ehShinyInicial = (u) => Boolean(u?.shiny === true || u?.brilhante === true);
+// Vitrine de shiny, só para gravar vídeo e demonstrar: com
+// ?vitrineShiny=Sementil,Gotalume na URL, esses iniciais F1 aparecem com a
+// arte e o idle shiny próprios em toda superfície (campanha incluída).
+// Só apresentação: não grava no save e não muda atributos nem chances.
+// Sem o parâmetro nada muda. "todos" liga para os iniciais com arte shiny.
+function lerVitrineShiny(busca) {
+  try {
+    const bruto = new URLSearchParams(busca || '').get('vitrineShiny');
+    if (!bruto) return new Set();
+    const pedidos = bruto.split(',').map((x) => x.trim().toLowerCase()).filter(Boolean);
+    const todos = pedidos.includes('todos');
+    return new Set(Object.keys(VISUAIS_INICIAIS).filter((especie) => VISUAIS_INICIAIS[especie].shiny?.arte
+      && (todos || pedidos.includes(especie.toLowerCase()))));
+  } catch {
+    return new Set();
+  }
+}
+const VITRINE_SHINY = lerVitrineShiny(globalThis.location?.search);
+export const vitrineShinyDe = lerVitrineShiny;
+const naVitrineShiny = (u) => Boolean(u && VITRINE_SHINY.has(u.especie));
+
+export const ehShinyInicial = (u) => Boolean(u?.shiny === true || u?.brilhante === true || naVitrineShiny(u));
 
 // Shiny com arte própria já tem a cor certa na arte parada: superfícies que
 // mostram essa arte não aplicam o filtro de cor do brilhante por cima.

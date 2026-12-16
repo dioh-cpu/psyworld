@@ -106,3 +106,17 @@ test('seletor de visual vale para formas evoluídas da linhagem inicial', async 
   const expansao = await readFile(new URL('./regiao1-expansao.js', import.meta.url), 'utf8');
   assert.match(expansao, /ehLinhagemInicial\(m\) \? `<div class="ln" role="group" aria-label="Visual do/);
 });
+
+test('vitrine de shiny: só pela URL, só iniciais com arte shiny, sem mexer no save', async () => {
+  const { vitrineShinyDe, ehShinyInicial } = await import('./regiao1-iniciais-visuais.js');
+  assert.deepEqual([...vitrineShinyDe('')], []);
+  assert.deepEqual([...vitrineShinyDe('?mapa=C0')], []);
+  assert.deepEqual([...vitrineShinyDe('?vitrineShiny=Sementil,gotalume')].sort(), ['Gotalume', 'Sementil']);
+  assert.deepEqual([...vitrineShinyDe('?vitrineShiny=todos')].sort(), ['Brasinha', 'Gotalume', 'Sementil']);
+  assert.deepEqual([...vitrineShinyDe('?vitrineShiny=Peninha')], []);
+  // No Node não há location: nada fica shiny sem a propriedade no indivíduo.
+  const u = { especie: 'Sementil', formaFase: 1 };
+  assert.equal(ehShinyInicial(u), false);
+  assert.equal(varianteInicialDe(u), 'normal');
+  assert.deepEqual(u, { especie: 'Sementil', formaFase: 1 });
+});
