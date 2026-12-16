@@ -21,6 +21,7 @@ import { previaEquipamentoMini, estadoEquipamentoParaPrevia } from './regiao1-fi
 import { CSS_FICHA_EVOLUCAO, renderEssenciasEvolucao, renderTrilhaEvolucao } from './regiao1-ficha-evolucao-ui.js';
 import { CSS_EQUIPE_SANTUARIO } from './regiao1-equipe-santuario-css.js';
 import { temaDeEquipe, retratoEquipe, arteHabilidadeEquipe } from './regiao1-equipe-arte.js';
+import { filtroSkinHabilidades, acentoSkinHabilidades, paletaSkinHabilidades } from './regiao1-skin-habilidades.js';
 import { CSS_HABILIDADES_EQUIPE, instalarDetalhesHabilidadesEquipe, renderHabilidadeEquipe } from './regiao1-equipe-habilidades-ui.js';
 import { atualizarColecaoFormacao, atualizarPedidoFormacao, CSS_FORMACAO, lerMinimosFormacao, novosFiltrosFormacao, renderFormacao } from './regiao1-formacao-ui.js';
 import { instalarArrasteFormacao } from './regiao1-formacao-gestos.js';
@@ -757,6 +758,8 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     #modal-exp .eq-palco-leitura .eq-hab-lista small { display:block; margin-top:1px; color:#d1c6bc; font-size:clamp(8px,.9vw,12px); }
     #modal-exp .eq-palco-leitura .eq-hab-icone { aspect-ratio:1; display:grid; place-items:center; border:1px solid #d0a769; border-radius:7px; background:radial-gradient(ellipse,color-mix(in srgb,var(--hab-luz) 34%,#120f19),#100c16 74%); box-shadow:inset 0 0 0 2px #d0a76938; color:var(--hab-luz); }
     #modal-exp .eq-palco-leitura .eq-hab-icone :is(img,svg) { width:86%; height:86%; object-fit:contain; filter:drop-shadow(0 0 5px currentColor); }
+    #modal-exp .eq-hab-icone[data-hab-skin] :is(img,svg) { filter:var(--hab-skin); }
+    #modal-exp .eq-palco-leitura .eq-hab-icone[data-hab-skin] :is(img,svg) { filter:var(--hab-skin) drop-shadow(0 0 5px currentColor); }
     #modal-exp .eq-palco-leitura .eq-roster-top { flex:0 0 auto; margin-bottom:4px; }
     #modal-exp .eq-palco-leitura .eq-sheet-roster-list { flex:1 1 auto; }
     #modal-exp .eq-palco-leitura .eq-roster-top h4 { color:#f3d5a7; font:600 clamp(12px,1.4vw,20px)/1 Georgia,serif; margin:0 0 6px; }
@@ -1518,7 +1521,8 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
           <h4>Habilidades</h4>
           <ul class="eq-hab-lista">${ff.kitCombate.map((hb) => {
             const arte = arteHabilidadeEquipe(hb, ff.elemento);
-            const icone = `<span class="eq-hab-icone" aria-hidden="true" style="--hab-luz:${arte.luz}">${arte.caminho ? `<img src="${IMG(arte.caminho)}" alt="">` : arte.svg}</span>`;
+            const skin = filtroSkinHabilidades(emFoco, ff.elemento);
+            const icone = `<span class="eq-hab-icone" aria-hidden="true" style="--hab-luz:${(skin && acentoSkinHabilidades(emFoco)) || arte.luz}${skin ? `;--hab-skin:${skin}" data-hab-skin="${paletaSkinHabilidades(emFoco)}` : ''}">${arte.caminho ? `<img src="${IMG(arte.caminho)}" alt="">` : arte.svg}</span>`;
             return renderHabilidadeEquipe(hb, ff, icone, esc);
           }).join('')}</ul>` : '<h3>Nenhum Onírico</h3><p>Nenhum Onírico corresponde aos filtros.</p>'}
       </section>
@@ -2353,7 +2357,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
   });
 
   // ---------- render do painel ----------
-  let observadorRefugio = null, observadorRetratosEquipe = null;
+  let observadorRefugio = null, observadorRetratosEquipe = null, observadorFormasEvo = null;
   let videoRefugio = null;
   let falhaVideoRefugio = false;
   let prefereSomRefugio = true;
@@ -2575,6 +2579,8 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     observadorRefugio = null;
     observadorRetratosEquipe?.disconnect();
     observadorRetratosEquipe = null;
+    observadorFormasEvo?.disconnect();
+    observadorFormasEvo = null;
     if (painel !== 'descanso') liberarVideoRefugio();
     $('#exp-corpo').innerHTML = h;
     const vagaVideo = $('[data-ref-video-vaga]');
@@ -2709,6 +2715,27 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
           else foto.addEventListener('load', () => ajustar(retrato), { once: true });
           resize?.observe(retrato);
         }
+      }
+    }
+    // Cards de "Formas e evolução": cada variação (normal, roupinha, shiny) é
+    // enquadrada pelo alfa, não pelo quadro transparente, para todas ocuparem
+    // o card do mesmo jeito sem cortar nada. Arte opaca fica no contain.
+    const artesFormas = [...modal.querySelectorAll('#ficha-onirico .cw-evo-arte')]
+      .filter((caixa) => caixa.querySelector(':scope > img'));
+    if (artesFormas.length) {
+      const encaixarForma = (caixa) => {
+        const img = caixa.querySelector(':scope > img');
+        if (!caixa.isConnected || !img || img.hidden || !img.naturalWidth) return;
+        const ok = enquadrarMediaRefugio(img, caixa, { centrar: true, margem: 0.94 });
+        if (ok && img.style.width) caixa.dataset.evoEnquadrado = '1';
+      };
+      observadorFormasEvo = typeof ResizeObserver === 'function'
+        ? new ResizeObserver((entradas) => entradas.forEach(({ target }) => encaixarForma(target))) : null;
+      for (const caixa of artesFormas) {
+        const img = caixa.querySelector(':scope > img');
+        observadorFormasEvo?.observe(caixa);
+        if (img.complete) encaixarForma(caixa);
+        else img.addEventListener('load', () => encaixarForma(caixa), { once: true });
       }
     }
     const btnVoltarRef = modal.querySelector('.btn-voltar-refugio');

@@ -336,3 +336,7 @@
 @media (max-width:690px) {
   #tela-batalha[data-previa-hud-mini-302] .tb-hab .tb-hab-slot {flex:1 1 0}
 }
+
+/* Skin do Onírico (shiny, roupinha): o ícone da habilidade segue a cor da arte. */
+.tb-hab-placa[data-hab-skin] > :is(svg, .tb-hab-arte) { filter: var(--hab-skin); }
+#tela-batalha[data-previa-hud-mini-302] .tb-hab-btn:is(.recarga, .carregando) .tb-hab-placa[data-hab-skin] > :is(svg, .tb-hab-arte) { filter: var(--hab-skin) saturate(.55); }
