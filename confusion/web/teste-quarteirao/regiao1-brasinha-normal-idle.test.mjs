@@ -29,3 +29,16 @@ test('caixa nova mantém a união de alfa e apoia patas acima das faíscas',()=>
  assert.equal(caixaDoClipe(resolverAnimacaoOnirico('Brasinha','idle','direita',1).url).ajusteChao,undefined);
  assert.equal(caixaDoClipe(url+'?cache=0').ajusteChao,'0 5.7971%');
 });
+test('Shiny azul do R2: caixa da união do alfa e fração do corpo do mesmo tamanho do Normal', async ()=>{
+ const { fracaoCorpoDoClipe } = await import('./regiao1-porte.js');
+ const shiny=resolverAnimacaoArena('Brasinha','idle','direita',1,0,{visualInicial:'shiny',shiny:true});
+ assert.equal(shiny.url,'https://pub-98e0dfdeca0f44d699d9d565b0ee85c2.r2.dev/brasinha-shiny-idle-20261216.webm');
+ assert.deepEqual(caixaDoClipe(shiny.url),{inset:'inset(0% 1.6406% 0% 5.9375%)',proporcao:1.6431,ajusteChao:'0 8.1944%'});
+ assert.deepEqual(fracaoCorpoDoClipe(shiny.url),[0.746,0.056]);
+ // Só a referência exata: outro objeto do bucket não herda a caixa.
+ assert.equal(caixaDoClipe('https://pub-98e0dfdeca0f44d699d9d565b0ee85c2.r2.dev/outro.webm'),null);
+ // Normal e Roxinho seguem como estavam.
+ const normal=resolverAnimacaoArena('Brasinha','idle','direita',1,0,escolhe).url;
+ assert.deepEqual(fracaoCorpoDoClipe(normal),[0.886,0.067]);
+ assert.deepEqual(fracaoCorpoDoClipe(resolverAnimacaoArena('Brasinha','idle','direita',1,0,{visualInicial:'gratis'}).url),[0.771,0.077]);
+});
