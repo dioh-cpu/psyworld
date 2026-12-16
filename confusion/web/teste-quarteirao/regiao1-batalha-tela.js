@@ -314,6 +314,21 @@ const CSS = `
     --recuo-hud-nebula: clamp(36px, 10dvh, 60px);
   }
 }
+/* A cauda dos dois idles ultrapassa as patas. Centralize somente o anel
+   sob as patas, na escala da figura, sem deslocar o alvo ou os clipes. */
+@media (orientation: landscape) and (min-height: 300px) {
+  #tela-batalha[data-previa-hud-mini-302] .un[data-especie="Nebulimperatriz"] {
+    --altura-nebula: calc(var(--altura-sprite) * var(--escala-nebula-teste, 1.45));
+    --patas-x: .22; --patas-y: .13; --sentido-anel: 1;
+  }
+  #tela-batalha[data-previa-hud-mini-302] .un.i[data-especie="Nebulimperatriz"] { --sentido-anel: -1; }
+  #tela-batalha[data-previa-hud-mini-302] .un[data-especie="Nebulimperatriz"][data-brilhante] {
+    --patas-x: .13; --patas-y: .24;
+  }
+  #tela-batalha[data-previa-hud-mini-302] .un[data-especie="Nebulimperatriz"]:has(.un-fig[data-anim-ativo="1"]) .un-sombra {
+    translate: calc(var(--sentido-anel) * var(--patas-x) * var(--altura-nebula)) calc(-1 * var(--patas-y) * var(--altura-nebula));
+  }
+}
 /* Nebulimperatriz (normal e Brilhante): 20% maior na batalha, sem mexer na prévia da Arena de Teste. */
 /* Tamanho único e estável: sem compensação por proporção (ela já tem regra própria). */
 .arena .un[data-especie="Nebulimperatriz"] { --comp-largura: 1; }

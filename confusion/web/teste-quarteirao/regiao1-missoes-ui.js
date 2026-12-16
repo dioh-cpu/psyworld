@@ -83,7 +83,7 @@ export function conectarAvisosParalelas(getSave) {
     aviso.setAttribute('aria-atomic', 'true');
     document.body.append(aviso);
   }
-  let limpar, pararAcompanhamento;
+  let cancelarAviso;
   registrarAvisosParalelas((dono, eventos) => {
     if (getSave() !== dono || !eventos.length) return;
     let mensagem;
@@ -97,15 +97,34 @@ export function conectarAvisosParalelas(getSave) {
       const resumo = [batalhas ? `${batalhas} batalha(s) disponível(is)` : '', premios ? `${premios} prêmio(s) pronto(s)` : ''].filter(Boolean);
       mensagem = `Missões Secundárias: ${resumo.join(' · ')}`;
     }
-    pararAcompanhamento?.();
-    pararAcompanhamento = acompanharTopoAvisoParalelas(aviso, document.getElementById('tela-batalha'));
-    aviso.textContent = mensagem;
-    clearTimeout(limpar);
-    limpar = setTimeout(() => {
-      aviso.textContent = '';
-      pararAcompanhamento();
+    cancelarAviso?.();
+    // O resultado pode abrir logo depois da recompensa. Aguarde o fechamento
+    // para dar ao jogador o tempo inteiro de leitura, sem cobrir o diálogo.
+    let limpar, pararAcompanhamento;
+    const atualizar = () => {
+      if (getSave() !== dono) return cancelarAviso();
+      if (document.getElementById('res-batalha-overlay')) {
+        pausar();
+      } else if (!pararAcompanhamento) {
+        pararAcompanhamento = acompanharTopoAvisoParalelas(aviso, document.getElementById('tela-batalha'));
+        aviso.textContent = mensagem;
+        limpar = setTimeout(cancelarAviso, DURACAO_AVISO_PARALELAS);
+      }
+    };
+    const pausar = () => {
+      clearTimeout(limpar);
+      pararAcompanhamento?.();
       pararAcompanhamento = null;
-    }, DURACAO_AVISO_PARALELAS);
+      aviso.textContent = '';
+    };
+    const observar = new MutationObserver(atualizar);
+    cancelarAviso = () => {
+      observar.disconnect();
+      pausar();
+      cancelarAviso = null;
+    };
+    observar.observe(document.body, { childList: true });
+    atualizar();
   });
 }
 

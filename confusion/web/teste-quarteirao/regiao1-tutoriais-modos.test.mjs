@@ -6,6 +6,7 @@ import {
   tutorialModoVisto,
   marcarTutorialModoVisto,
   renderBalaoTutorialModo,
+  renderDicaCapitulosMini,
   tratarCliqueTutorialModo,
 } from './regiao1-tutoriais-modos.js';
 import { CAPITULOS_CAMPANHA_MINI } from './regiao1-campanha-mini-regras.js';
@@ -66,4 +67,20 @@ test('tutorial da Mini distingue as fases regulares e exige todas as estrelas pa
   assert.match(texto, /12 capítulos.*10 fases no primeiro, 13 no segundo, 15 no terceiro e 20/);
   assert.match(texto, /3★ em todas as fases regulares.*Endless Zone/);
   assert.doesNotMatch(texto, /30★/);
+});
+
+test('Mini exibe uma dica por vez e prioriza a seta do capítulo ou das secundárias', () => {
+  const save = criarEstadoInicial();
+  const inicial = renderDicaCapitulosMini(save, true);
+  assert.match(inicial, /data-tut-modo-ok="campanha_mini"/);
+  assert.doesNotMatch(inicial, /data-cw-tut-alvo|data-tut-modo-ok="ondas"/);
+  marcarTutorialModoVisto(save, 'campanha_mini');
+  const ondas = renderDicaCapitulosMini(save, false);
+  assert.match(ondas, /data-tut-modo-ok="ondas"/);
+  assert.equal(ondas.match(/data-cw-tut-alvo/g)?.length, 1);
+  save.idle.campanhaMini = { tutorialSecundariasPendente: true };
+  assert.equal(renderDicaCapitulosMini(save, false), '');
+  save.idle.campanhaMini.tutorialSecundariasPendente = false;
+  marcarTutorialModoVisto(save, 'ondas');
+  assert.equal(renderDicaCapitulosMini(save, false), '');
 });

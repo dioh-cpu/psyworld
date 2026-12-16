@@ -37,7 +37,7 @@ import * as regrasExpansao from './regiao1-exp-regras.js';
 import { arteDoIndividuo } from './regiao1-halloween-dados.js';
 import { ARTE_DA_ESPECIE } from '../species.js';
 import { mostrarResultadoBatalha, fecharResultadoBatalha } from './regiao1-resultado-ui.js';
-import { marcarAlvoTutorial, renderBalaoTutorialModo, tratarCliqueTutorialModo } from './regiao1-tutoriais-modos.js';
+import { marcarAlvoTutorial, renderDicaCapitulosMini, tratarCliqueTutorialModo } from './regiao1-tutoriais-modos.js';
 import { aplicarFundoTelaSobDemanda } from './regiao1-perf-mobile.js?v=auditoria-20261206';
 import { etapaTutorialInterativo, definirVitoriaTutorial11 } from './regiao1-tutorial-interativo.js';
 
@@ -620,7 +620,7 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
         </span>
       </button>`;
     }).join('');
-    body.innerHTML = `${renderBalaoTutorialModo(save, 'campanha_mini')}${renderBalaoTutorialModo(save, 'ondas')}<div class="cm-caps">${cards}</div>`;
+    body.innerHTML = `${renderDicaCapitulosMini(save, ensino)}<div class="cm-caps">${cards}</div>`;
     if (ensino) marcarAlvoTutorial(body, '[data-cm-cap="1"]');
     inserirGuiaSecundarias();
   }
@@ -863,7 +863,7 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
 
   function orientarPrimeiraBatalha(save, instrucao) {
     const etapa = etapaTutorialInterativo(save);
-    const mostrar = etapa === 'campanha_11' || etapa === 'campanha';
+    const mostrar = !save.idle?.campanhaMini?.tutorialSecundariasPendente && (etapa === 'campanha_11' || etapa === 'campanha');
     guiaEl.hidden = !mostrar;
     guiaEl.textContent = mostrar ? `${instrucao} ${etapa === 'campanha_11' ? 'A primeira vitória rende 10 invocações grátis.' : 'Vença para continuar.'}` : '';
     return mostrar;

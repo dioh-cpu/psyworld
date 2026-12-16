@@ -162,7 +162,7 @@
     100% { opacity: 0; transform: translate(-50%, -150%) scale(.95); }
   }
 
-  #aviso-afk:not([hidden]) { position:fixed; z-index:160; top:max(7px,env(safe-area-inset-top)); left:50%; transform:translateX(-50%); width:max-content; max-width:calc(100vw - 24px); box-sizing:border-box; padding:5px 9px; border:1px solid #dfbf83aa; border-radius:7px; background:#181322f5; color:#fff1cf; font:700 clamp(11px,2vw,13px)/1.25 system-ui,sans-serif; text-align:center; pointer-events:none; }
+  #aviso-afk:not([hidden]) { position:fixed; z-index:160; top:max(7px,env(safe-area-inset-top)); left:50%; transform:translateX(-50%); width:max-content; max-width:min(760px,calc(100vw - 144px)); box-sizing:border-box; padding:5px 9px; border:1px solid #dfbf83aa; border-radius:7px; background:#181322f5; color:#fff1cf; font:700 clamp(11px,2vw,13px)/1.25 system-ui,sans-serif; text-align:center; pointer-events:none; }
   #aviso-saida {
     position: fixed; left: 50%; top: 62px; transform: translateX(-50%); z-index: 14;
     padding: 8px 14px; border-radius: 8px; background: rgba(9, 18, 36, .95);
