@@ -1,0 +1,64 @@
+name: Validate Brasinha Shiny idle (no deploy)
+on:
+  push:
+    branches: [validate/brasinha-shiny-901-902]
+permissions: {}
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Real Lab build of the preview fix (event = fix commit, no deploy)
+        shell: bash
+        env:
+          MEDIA_BASE: c891e22f0f7811af240b52d099b13d271d16cc8b
+        run: |
+          set -euo pipefail
+          event="$(git rev-parse HEAD^)"
+          echo "event=$event"
+          cp -r qa-validate "${RUNNER_TEMP}/qa-validate"
+          git checkout -q --detach "$event"
+          [[ "$(git rev-parse HEAD)" == "$event" ]]
+          git fetch --no-tags --depth=1 https://github.com/dioh-cpu/psyworld.git "$MEDIA_BASE"
+          umask 022
+          output="${RUNNER_TEMP}/psyworld-pages-site"
+          python3 ops/pages-release/build-lab-pages.py --source . --event "$event" --output "$output" | tail -c 400
+          echo "build OK" >> "$GITHUB_STEP_SUMMARY"
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm test
+          python3 -m unittest discover -s tests -p test_lab_external_media.py
+          node --test confusion/web/teste-quarteirao/regiao1-iniciais-escolha-ui.test.mjs confusion/web/teste-quarteirao/regiao1-brasinha-normal-idle.test.mjs confusion/web/teste-quarteirao/regiao1-porte.test.mjs
+      - name: Independent download check (size, hash, type, CORS)
+        shell: bash
+        run: |
+          set -euo pipefail
+          url='https://pub-98e0dfdeca0f44d699d9d565b0ee85c2.r2.dev/brasinha-shiny-idle-20261216.webm'
+          mkdir -p "$RUNNER_TEMP/media"
+          for i in 1 2 3; do
+            curl -sS --fail --max-redirs 0 -H 'Origin: https://dioh-cpu.github.io' -H 'Accept-Encoding: identity' \
+              -D "$RUNNER_TEMP/media/headers-$i.txt" -o "$RUNNER_TEMP/media/brasinha-shiny-idle-20261216.webm" "$url"
+            size=$(stat -c %s "$RUNNER_TEMP/media/brasinha-shiny-idle-20261216.webm")
+            hash=$(sha256sum "$RUNNER_TEMP/media/brasinha-shiny-idle-20261216.webm" | cut -d' ' -f1)
+            ctype=$(grep -i '^content-type:' "$RUNNER_TEMP/media/headers-$i.txt" | tr -d '\r')
+            acao=$(grep -i '^access-control-allow-origin:' "$RUNNER_TEMP/media/headers-$i.txt" | tr -d '\r')
+            echo "try $i: size=$size sha256=$hash $ctype $acao" | tee -a "$GITHUB_STEP_SUMMARY"
+            [[ "$size" == 5983735 && "$hash" == 433e67dbfa43376475325025ff1c71e76341af3cc35095d6fe0703e44d49c138 ]]
+            echo "$ctype" | grep -qi 'video/webm'
+            echo "$acao" | grep -Eqi 'access-control-allow-origin: (\*|https://dioh-cpu\.github\.io)$'
+          done
+      - name: Chromium e2e on the built Lab site with the real R2 clip
+        shell: bash
+        env:
+          PRINT_SHOTS: '1'
+        run: |
+          set -euo pipefail
+          python3 -m pip install -q -U playwright
+          python3 -m playwright install --with-deps chromium > /dev/null
+          python3 -m playwright --version; python3 "${RUNNER_TEMP}/qa-validate/brasinha_shiny_idle.e2e.py" "${RUNNER_TEMP}/psyworld-pages-site" "${RUNNER_TEMP}/e2e-shots"
