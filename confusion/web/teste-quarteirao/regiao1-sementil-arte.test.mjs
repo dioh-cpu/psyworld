@@ -24,7 +24,8 @@ test('Equipe usa o idle F1; Refúgio cinematográfico não exibe o Onírico', ()
   assert.match(exp, /\{ src: perfilSementilF1\(true\), espelhar: false \}/);
   assert.match(exp, /const arteCatalogoEquipe = \(m\) => \{\n +if \(arteVisualInicial\(m\)\) return IMG\(arteVisualInicial\(m\)\);/);
   assert.match(exp, /\[data-idle-sementil\] \{ width:100%; max-width:100%; object-position:center;/);
-  assert.match(exp, /!imagem.hasAttribute\('data-idle-sementil'\)\) enquadrarMediaRefugio/);
+  // O palco da Equipe enquadra toda arte, Sementil F1 incluído (antes ficava pequeno).
+  assert.match(exp, /if \(imagem && !imagem.hidden\) enquadrarPalcoEquipe\(imagem, palcoEquipe\)/);
 });
 
 test('Idle da arena é o WebP com quadros; redução de movimento e miniatura usam o mesmo quadro inicial', () => {
