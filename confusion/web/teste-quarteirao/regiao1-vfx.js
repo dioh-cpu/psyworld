@@ -1179,6 +1179,11 @@ export async function tocarEvento(ctx, ev) {
   }
   if (ev.antes?.length) await ESP(560 * ctx.k);
   const A = ctx.no(ev.ator); if (!A) return;
+  // Skin do atacante (shiny, roupinha): os efeitos deste golpe seguem a cor da arte.
+  ctx.filtroSkin = A.dataset?.habSkin || '';
+  const camadasFx = [M.chao, M.frente].filter(Boolean);
+  for (const cv of camadasFx) cv.style.filter = ctx.filtroSkin;
+  try {
   const hab = ev.hab, cfg = hab && (arteHabilidadeNebulimperatriz(ev.especieAtor, hab.id, ev.visualAtor) || hab.arteSuprema || FX_HABILIDADES[hab.id]), elem = hab?.elemento || 'neutro'; // arteSuprema: suprema por elemento (regiao1-supremas-elementais.js)
   const especie = ev.especieAtor || A.dataset.especie;
   const arte = ev.arteAtor || A.querySelector('.un-fig img')?.getAttribute('src');
@@ -1240,6 +1245,10 @@ export async function tocarEvento(ctx, ev) {
   for (const id of ev.provocados || []) { const el = ctx.no(id); if (el) statusFx(ctx, M, el, 'provocacao', 0); }
   A._pose?.mostrar(false); // garante o retorno ao repouso ao fim do evento
   return ev;
+  } finally {
+    ctx.filtroSkin = '';
+    for (const cv of camadasFx) cv.style.filter = '';
+  }
 }
 
 // Só a apresentação: o motor já decidiu os alvos e executou valores/efeitos.
@@ -1473,7 +1482,7 @@ async function tocarClipe(ctx, M, cfg, ev, src, A = null) {
   };
   const pecas = grupos.slice(0, vs.length).map((grupo, k) => {
     const vid = vs[k], el = cfg.chroma ? telaChroma(vid) : vid;
-    el.style.cssText = `position:absolute;mix-blend-mode:screen;mix-blend-mode:${composicao.mistura};filter:${composicao.filtro};z-index:${cfg.atras ? 3 : 87};pointer-events:none;opacity:0`;
+    el.style.cssText = `position:absolute;mix-blend-mode:screen;mix-blend-mode:${composicao.mistura};filter:${[composicao.filtro, ctx.filtroSkin].filter((f) => f && f !== 'none').join(' ') || 'none'};z-index:${cfg.atras ? 3 : 87};pointer-events:none;opacity:0`;
     const medirAtual = () => medir(grupo.map((e) => (e.dataset.un && ctx.no(e.dataset.un)) || e), vid);
     posicionar(el, medirAtual());
     return { el, v: vid, medirAtual };

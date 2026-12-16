@@ -10,6 +10,7 @@ import { pagarXpFuga } from './regiao1-xp-fuga.js';
 import { estadoSupremaMini } from './regiao1-mini-suprema.js';
 import { perfilCombateEquipamento } from './regiao1-reliquias-regras.js';
 import { caminhoIconeHabilidade, iconeHabilidade, acentoDoElemento } from './regiao1-habilidade-icones.js';
+import { filtroSkinHabilidades, acentoSkinHabilidades, paletaSkinHabilidades } from './regiao1-skin-habilidades.js';
 import { progressoDoDomador } from './regiao1-progressao.js';
 import { criarEstadoDomadorBatalha } from './regiao1-domadores-regras.js';
 import { criarCtx, tocarEvento, tocarEventoDomador, duracaoEstimada, entradaChefe } from './regiao1-vfx.js';
@@ -915,7 +916,7 @@ export function criarArena(host, { artes = {}, miniCap1 = false } = {}) {
     const tipoSecundario = u.elementoSecundario !== elemento && Object.hasOwn(NOME_ELEMENTO, u.elementoSecundario)
       ? u.elementoSecundario : null;
     const nomeTipos = [elemento, tipoSecundario].filter(Boolean).map(e => NOME_ELEMENTO[e]).join(' / ');
-    const el = document.createElement('button'); el.className = `un ${u.lado}${frente ? ' frente' : ''}${entrando ? ' entrando' : ''}`; el.dataset.un = u.id; el.dataset.especie = u.especie; if (sprite.srcRetrato) el.dataset.poseRetrato = '1'; if (u.chefe) { el.dataset.chefe = '1'; el.dataset.elemento = elemento; }
+    const el = document.createElement('button'); el.className = `un ${u.lado}${frente ? ' frente' : ''}${entrando ? ' entrando' : ''}`; el.dataset.un = u.id; el.dataset.especie = u.especie; { const skinHab = filtroSkinHabilidades(u); if (skinHab) el.dataset.habSkin = skinHab; } if (sprite.srcRetrato) el.dataset.poseRetrato = '1'; if (u.chefe) { el.dataset.chefe = '1'; el.dataset.elemento = elemento; }
     if (entradaOnda) el.dataset.entradaOnda = '1';
     if (sprite.idleSementil) el.dataset.idleSementil = '1';
     if (u.brilhante && !shinyInicialComAssetProprio(u)) marcarBrilhante(el, u.especie); // shiny com asset próprio já tem a cor certa
@@ -1408,7 +1409,10 @@ export function criarArena(host, { artes = {}, miniCap1 = false } = {}) {
       const ic = ARTE_ACAO_BASICA[hab.id] || iconeHabilidade(hab, elemento);
       const caminho = caminhoIconeHabilidade(hab);
       const arte = caminho ? `<img class="tb-hab-arte" src="../../../${esc(caminho)}" ${hab.arteSuprema?.icone ? '' : 'style="object-fit:contain"'} alt="" draggable="false">` : ic.svg;
-      return `<span class="tb-hab-placa${caminho ? ' com-arte' : ''}" aria-hidden="true" style="--hab-acento:${ic.luz}">${arte}${sobre}</span>`;
+      // Skin (shiny, roupinha): ícone e contorno seguem a cor da arte; ações básicas e skin normal ficam como estão.
+      const skin = !ARTE_ACAO_BASICA[hab.id] && filtroSkinHabilidades(u);
+      const estiloSkin = skin ? `;--hab-skin:${skin}" data-hab-skin="${paletaSkinHabilidades(u)}` : '';
+      return `<span class="tb-hab-placa${caminho ? ' com-arte' : ''}" aria-hidden="true" style="--hab-acento:${(skin && acentoSkinHabilidades(u)) || ic.luz}${estiloSkin}">${arte}${sobre}</span>`;
     };
     const botao = ({ attrs, classe, hab, nome, status, sobre = '', desativado }) => `<button type="button" ${attrs} class="tb-hab-btn ${classe}" ${desativado ? 'disabled' : ''} title="${esc(nome)} · ${esc(status)}" aria-label="${esc(nome)}. ${esc(status)}">${placa(hab, u.elemento, sobre)}<span class="tb-hab-nome">${esc(nome)}</span></button>`;
     const simples = (acao, nome, id) => botao({ attrs: `data-acao="${acao}"`, classe: 'basico', hab: { id, nome }, nome, status: bloqueioAnimacao ? 'Aguarde a ação anterior' : 'Sem recarga', desativado: !manual });
