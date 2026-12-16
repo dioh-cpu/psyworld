@@ -80,6 +80,9 @@ REVIEWED_EXTERNAL_MEDIA = {
 }
 MEDIA_URL = re.compile(rb'https?://[^\s\x27"<>]+\.(?:png|jpe?g|webp|svg|webm|mp4|ogg|mp3)(?:[?#][^\s\x27"<>]*)?', re.I)
 PAGES_ORIGIN = 'https://dioh-cpu.github.io'
+# Cloudflare R2 answers 403 to the default Python-urllib User-Agent, so the
+# release check names itself; the bytes, type, CORS and size checks stay the same.
+RELEASE_CHECK_UA = 'psyworld-lab-release-check/1'
 DEV = {'package.json','package-lock.json'}
 CODE = {'.js','.mjs','.css','.html','.json'}
 ROOT = Path(__file__).resolve().parent
@@ -116,7 +119,8 @@ def approved_external_media(path, diff, reviewed):
 
 def verify_reviewed_media(path, url):
     _, expected_size, expected_sha = REVIEWED_EXTERNAL_MEDIA[path, url]
-    req = Request(url.decode('ascii'), headers={'Origin': PAGES_ORIGIN, 'Accept-Encoding': 'identity'})
+    req = Request(url.decode('ascii'), headers={'Origin': PAGES_ORIGIN, 'Accept-Encoding': 'identity',
+                                             'User-Agent': RELEASE_CHECK_UA})
     try:
         with build_opener(NoMediaRedirect()).open(req, timeout=10) as response:
             require(response.status == 200 and response.geturl() == req.full_url,

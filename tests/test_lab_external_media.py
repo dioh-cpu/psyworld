@@ -71,6 +71,8 @@ class TestExternalMedia(unittest.TestCase):
                 request = opener.return_value.open.call_args.args[0]
                 self.assertEqual(request.full_url, URL.decode())
                 self.assertEqual(request.get_header('Origin'), guard.PAGES_ORIGIN)
+                self.assertEqual(request.get_header('User-agent'), guard.RELEASE_CHECK_UA)
+                self.assertNotIn('urllib', request.get_header('User-agent').lower())
                 self.assertEqual(opener.return_value.open.call_args.kwargs['timeout'], 10)
                 self.assertIsNone(opener.call_args.args[0].redirect_request(None, None, 302, None, None, 'https://else.example/'))
             for content in (b'alphb', b'alph', b'alpha-extra'):
