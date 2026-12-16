@@ -65,20 +65,27 @@ function medir(media) {
   return b;
 }
 
-export function enquadrarMediaRefugio(media, vaga, { centrar = false } = {}) {
+// Silhueta medida (fração do quadro ocupada pelo alfa), ou null se ainda não deu para medir.
+export const silhuetaMedia = (media) => medir(media);
+
+// `caixa` ({x, y, w, h}, relativa à vaga) encaixa a silhueta numa área livre
+// calculada por quem chama (ex.: palco da Equipe sem os espaços de Relíquia).
+export function enquadrarMediaRefugio(media, vaga, { centrar = false, caixa = null, margem: margemPedida = 0 } = {}) {
   const b = medir(media);
   if (!b || (centrar && b.opaco)) return false;
-  const w = vaga.clientWidth, h = vaga.clientHeight;
+  const w = caixa ? caixa.w : vaga.clientWidth, h = caixa ? caixa.h : vaga.clientHeight;
+  const cx = caixa ? caixa.x : 0, cy = caixa ? caixa.y : 0;
   if (!w || !h) return true; // ResizeObserver reencaixa quando a tela abre.
   // Folga para a respiração (scaleY 1.028) e para pontas de cauda/asa fora do percentil.
   const margem = centrar ? 0.90 : 0.92;
-  const altura = margem * Math.min(h / (b.y1 - b.y0), w / ((b.x1 - b.x0) * b.proporcao));
+  const fator = margemPedida > 0 && margemPedida <= 0.96 ? margemPedida : margem;
+  const altura = fator * Math.min(h / (b.y1 - b.y0), w / ((b.x1 - b.x0) * b.proporcao));
   const largura = altura * b.proporcao;
   Object.assign(media.style, {
     width: `${largura}px`, height: `${altura}px`,
-    left: `${(w - largura * (b.x0 + b.x1)) / 2}px`,
+    left: `${cx + (w - largura * (b.x0 + b.x1)) / 2}px`,
     bottom: centrar ? 'auto' : `${-altura * (1 - b.y1)}px`,
-    top: centrar ? `${(h - altura * (b.y0 + b.y1)) / 2}px` : 'auto',
+    top: centrar ? `${cy + (h - altura * (b.y0 + b.y1)) / 2}px` : 'auto',
     right: 'auto', objectFit: 'fill',
     transformOrigin: media.dataset.refEspelhar === '1'
       ? `${(b.x0 + b.x1) * 50}% ${b.y1 * 100}%` : `center ${b.y1 * 100}%`,

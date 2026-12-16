@@ -132,4 +132,19 @@ export const CSS_EQUIPE_SANTUARIO = `
   }
   html body #modal-exp .eq-sheet.eq-palco-leitura .eq-sheet-stage .eq-gear-col { gap:clamp(8px,6vh,40px); }
 }
+/* Palco da Equipe enquadrado (regiao1-equipe-palco-caixa.js): a arte pode usar
+   a faixa larga abaixo dos espaços de Relíquia; o painel corta o que passar.
+   Painel mais alto que largo (PC): os espaços sobem para o topo e liberam a
+   faixa de baixo para o Onírico crescer. */
+html body #modal-exp .eq-sheet.eq-palco-leitura .eq-sheet-stage { overflow:hidden; }
+html body #modal-exp .eq-sheet.eq-palco-leitura .eq-sheet-art[data-eq-enquadrado] { overflow:visible; }
+html body #modal-exp .eq-sheet.eq-palco-leitura .eq-sheet-art[data-eq-enquadrado] > img { pointer-events:none; transform:none !important; max-width:none; max-height:none; }
+html body #modal-exp .eq-sheet.eq-palco-leitura .eq-sheet-stage[data-eq-palco-alto] .eq-gear-col { align-self:start; margin-top:clamp(4px,2vh,18px); position:relative; z-index:2; }
+/* Celular 16:9 (568×320): espaços de Relíquia um pouco mais estreitos para a
+   coluna do Onírico não ficar apertada; rótulo segue legível. */
+@media(orientation:landscape) and (max-height:340px) {
+  html body #modal-exp .eq-sheet.eq-palco-leitura .eq-sheet-stage {
+    grid-template-columns:clamp(56px,8.5vw,87px) minmax(0,1fr) clamp(56px,8.5vw,87px);
+  }
+}
 `;

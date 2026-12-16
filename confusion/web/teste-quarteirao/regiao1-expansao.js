@@ -60,7 +60,8 @@ import { aplicarFundoTelaSobDemanda } from './regiao1-perf-mobile.js?v=auditoria
 import { aplicarCamadasTela } from './regiao1-skins-v2.js';
 import { arteSementilF1 } from './regiao1-sementil-arte.js';
 import { arteVisualInicial, definirVisualInicial, ehInicialF1, ehLinhagemInicial, inicialDaLinhagem, shinyInicialComArtePropria, visualInicialDe } from './regiao1-iniciais-visuais.js';
-import { enquadrarMediaRefugio } from './regiao1-refugio-enquadramento.js';
+import { enquadrarMediaRefugio, silhuetaMedia } from './regiao1-refugio-enquadramento.js';
+import { escolherCaixaPalco } from './regiao1-equipe-palco-caixa.js';
 import { PARTES_RELIQUIA, armaUnicaDaLinhagem, armasUnicasDe, perfilCombateEquipamento } from './regiao1-reliquias-regras.js';
 
 // Loops frontais de maior resolução, exclusivos do palco da ficha da Equipe.
@@ -2627,6 +2628,36 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       }
 
     }
+    // Palco da Equipe: a arte ocupa a maior área livre do painel (coluna do meio
+    // ou faixa larga acima/abaixo das Relíquias), em qualquer porte e com o
+    // Sementil incluído. O tamanho do menu não segue a escala de batalha.
+    const enquadrarPalcoEquipe = (imagem, arte) => {
+      const palco = arte.closest('.eq-sheet-stage');
+      if (!palco) return;
+      const alto = palco.clientHeight > palco.clientWidth * 1.05 ? '1' : '';
+      if ((palco.dataset.eqPalcoAlto || '') !== alto) {
+        if (alto) palco.dataset.eqPalcoAlto = '1'; else delete palco.dataset.eqPalcoAlto;
+      }
+      const silhueta = silhuetaMedia(imagem);
+      const r = palco.getBoundingClientRect(), a = arte.getBoundingClientRect();
+      if (!silhueta || !r.width || !r.height) return;
+      const estilo = getComputedStyle(palco);
+      const rotulo = palco.querySelector('.eq-palco-label')?.getBoundingClientRect();
+      const legenda = palco.querySelector('.eq-palco-legenda')?.getBoundingClientRect();
+      const util = {
+        x0: r.left + (parseFloat(estilo.paddingLeft) || 0),
+        x1: r.right - (parseFloat(estilo.paddingRight) || 0),
+        y0: rotulo?.height ? rotulo.bottom + 2 : r.top + (parseFloat(estilo.paddingTop) || 0),
+        y1: legenda?.height ? legenda.top - 2 : r.bottom - (parseFloat(estilo.paddingBottom) || 0),
+      };
+      const espacos = [...palco.querySelectorAll('.eq-gear-wrap, .eq-gear')]
+        .map((e) => e.getBoundingClientRect()).filter((e) => e.width && e.height);
+      const caixa = escolherCaixaPalco(util, espacos, silhueta, 6);
+      if (!caixa) return;
+      arte.dataset.eqEnquadrado = '1';
+      enquadrarMediaRefugio(imagem, arte, { centrar: true, margem: 0.96,
+        caixa: { x: caixa.x - a.left, y: caixa.y - a.top, w: caixa.w, h: caixa.h } });
+    };
     const palcoEquipe = modal.querySelector('[data-eq-enquadrar]');
     if (palcoEquipe) {
       const lista = modal.querySelector('.eq-sheet-roster-list');
@@ -2636,16 +2667,18 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       const ajustar = (vaga) => {
         if (!vaga.isConnected) return;
         if (vaga === palcoEquipe) {
-          if (imagem && !imagem.hasAttribute('data-idle-sementil')) enquadrarMediaRefugio(imagem, palcoEquipe, { centrar: true });
+          if (imagem && !imagem.hidden) enquadrarPalcoEquipe(imagem, palcoEquipe);
           return;
         }
         const foto = vaga.firstElementChild;
         if (foto && !foto.hasAttribute('data-idle-sementil')) enquadrarMediaRefugio(foto, vaga, { centrar: true });
       };
+      const palcoInteiro = palcoEquipe.closest('.eq-sheet-stage');
       const resize = typeof ResizeObserver === 'function' ? new ResizeObserver((entradas) =>
-        entradas.forEach(({ target }) => ajustar(target))) : null;
+        entradas.forEach(({ target }) => ajustar(target === palcoInteiro ? palcoEquipe : target))) : null;
       observadorRefugio = resize;
       resize?.observe(palcoEquipe);
+      if (palcoInteiro && resize) { resize.observe(palcoInteiro); }
       imagem?.addEventListener('load', () => ajustar(palcoEquipe), { once: true });
       ajustar(palcoEquipe);
       if (lista && typeof IntersectionObserver === 'function') {
