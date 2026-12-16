@@ -446,7 +446,7 @@ test('Torre de Halloween: aliado carrega o visual do inicial (grátis/shiny pró
   assert.equal(gratis.visualInicial, 'gratis');
   assert.match(gratis.arteVisual, /gotalume-gratis\.webp$/);
   assert.equal(gratis.artePropriaShiny, false);
-  const shiny = aliadoTorreHalloween({ uid: 'b', especie: 'Sementil', nivel: 10, shiny: true, visualInicial: 'gratis' }, 1);
+  const shiny = aliadoTorreHalloween({ uid: 'b', especie: 'Sementil', nivel: 10, shiny: true }, 1);
   assert.equal(shiny.brilhante, true);
   assert.match(shiny.arteVisual, /sementil-shiny\.webp$/);
   assert.equal(shiny.artePropriaShiny, true);

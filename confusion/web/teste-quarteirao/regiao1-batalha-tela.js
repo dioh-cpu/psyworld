@@ -23,7 +23,7 @@ import { BOLHA_VEU_DA_RAINHA, ID_VEU_DA_RAINHA, MAX_TENTATIVAS_BOLHA_VEU_DA_RAIN
 import { criarLoopAnimacao, resolverAnimacaoArena, temFundoTransparente } from './regiao1-poses.js';
 import { idleCap1R2, criarIdleCap1R2, combinarIdleCap1 } from './regiao1-idles-cap1-r2.js';
 import { ehBrilhante, marcarBrilhante, attrsBrilhante, previaBrilhanteAtiva } from './regiao1-brilhante.js';
-import { arteVisualInicial, ehInicialComVisualNovo, shinyInicialComArtePropria, shinyInicialComAssetProprio, visualInicialDe } from './regiao1-iniciais-visuais.js';
+import { arteVisualInicial, ehInicialComVisualNovo, elementoDaRoupaInicial, shinyInicialComArtePropria, shinyInicialComAssetProprio, visualInicialDe } from './regiao1-iniciais-visuais.js';
 import { bonusInimigoShiny, sortearInimigosShiny } from './regiao1-mutacao-regras.js';
 import { NOME_ELEMENTO } from '../core.js';
 import { REINOS } from '../reinos.js';
@@ -1461,7 +1461,7 @@ export function prepararAliadoDaArena(m, i, c, papeis = c.papeis || {},
   // craftados: craftarChefe grava elemento/papel). criarUnidade já aceita
   // `elemento` (undefined dispara o default); o papel vai pelo mapa papeis.
   const papeisEfetivos = m.papel ? { ...papeis, [m.especie]: m.papel } : papeis;
-  return criarUnidade({ id: `a${i}`, especie: m.especie, nivel: m.nivel || 1, lado: 'a', papeis: papeisEfetivos, elemento: m.elemento, tier: m.tier ?? m.tierHW ?? m.raridade, estrelas: m.estrelas ?? m.stars ?? m.star, formaFase: m.formaFase, cadencia: m.cadencia, categoriaPoder: m.categoriaPoder, chefeRecrutado: m.chefeRecrutado, exclusivoBanner: m.exclusivoBanner, bonus: { ...(c.bonus || {}), ...(m.bonus || {}) }, equip, curvaNivelMiniPiloto: c.campanhaMini === true, baseClasseMini: c.campanhaMini === true, atributosDomadorMini });
+  return criarUnidade({ id: `a${i}`, especie: m.especie, nivel: m.nivel || 1, lado: 'a', papeis: papeisEfetivos, elemento: elementoDaRoupaInicial(m) || m.elemento, tier: m.tier ?? m.tierHW ?? m.raridade, estrelas: m.estrelas ?? m.stars ?? m.star, formaFase: m.formaFase, cadencia: m.cadencia, categoriaPoder: m.categoriaPoder, chefeRecrutado: m.chefeRecrutado, exclusivoBanner: m.exclusivoBanner, bonus: { ...(c.bonus || {}), ...(m.bonus || {}) }, equip, curvaNivelMiniPiloto: c.campanhaMini === true, baseClasseMini: c.campanhaMini === true, atributosDomadorMini });
 }
 
 /** Layout visual da batalha: o da Mini vale para todo modo, salvo pedido explícito do antigo. */

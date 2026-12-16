@@ -1,7 +1,8 @@
 // Cor das habilidades conforme a skin (variação) do Onírico: ícones e efeitos
-// acompanham a cor da arte. Só apresentação: elemento, dano e regras não mudam.
-// A skin normal nunca recebe filtro.
-import { VISUAIS_INICIAIS, ehInicialF1, ehShinyInicial, visualInicialDe } from './regiao1-iniciais-visuais.js';
+// acompanham a cor da arte (o elemento da roupa fica em regiao1-iniciais-visuais.js).
+// A roupa normal nunca recebe filtro.
+import { ELEMENTO_DA_ESPECIE } from '../species.js';
+import { ehInicialF1, varianteInicialDe } from './regiao1-iniciais-visuais.js';
 import { RAMPAS_BRILHANTE, ehBrilhante, paletaBrilhante } from './regiao1-brilhante.js';
 import { acentoDoElemento } from './regiao1-habilidade-icones.js';
 
@@ -16,9 +17,9 @@ export const PALETA_HABILIDADES_VARIANTE = Object.freeze({
 export function paletaSkinHabilidades(u) {
   if (!u?.especie) return null;
   if (ehInicialF1(u)) {
+    // F1 com roupa: a paleta é a da roupa vestida (o shiny de roupa normal fica sem cor).
     const familia = PALETA_HABILIDADES_VARIANTE[u.especie] || {};
-    const variante = ehShinyInicial(u) && VISUAIS_INICIAIS[u.especie]?.shiny?.arte ? 'shiny' : visualInicialDe(u);
-    if (variante !== 'normal' && familia[variante]) return familia[variante];
+    return familia[varianteInicialDe(u)] || null;
   }
   // Demais shinies (todas as espécies e formas): mesma paleta do filtro da arte.
   return ehBrilhante(u) ? paletaBrilhante(u.especie) : null;
@@ -42,7 +43,7 @@ export function acentoSkinHabilidades(u) {
 
 // Filtro CSS barato (GPU) que leva a cor do elemento do Onírico para a cor da
 // skin. '' quando não há skin.
-export function filtroSkinHabilidades(u, elementoBase = u?.elemento) {
+export function filtroSkinHabilidades(u, elementoBase = ELEMENTO_DA_ESPECIE[u?.especie] || u?.elemento) {
   const paleta = paletaSkinHabilidades(u);
   if (!paleta) return '';
   const alvo = hsl((RAMPAS_BRILHANTE[paleta] || RAMPAS_BRILHANTE.aurora)[2]);

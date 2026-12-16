@@ -60,7 +60,7 @@ import { avancarTutorialInterativo, etapaTutorialInterativo, renderTutorialInter
 import { aplicarFundoTelaSobDemanda } from './regiao1-perf-mobile.js?v=auditoria-20261206';
 import { aplicarCamadasTela } from './regiao1-skins-v2.js';
 import { arteSementilF1 } from './regiao1-sementil-arte.js';
-import { arteVisualInicial, definirVisualInicial, ehInicialF1, ehLinhagemInicial, inicialDaLinhagem, shinyInicialComArtePropria, visualInicialDe } from './regiao1-iniciais-visuais.js';
+import { VISUAIS_INICIAIS, ROUPAS_INICIAIS, arteVisualInicial, definirVisualInicial, ehInicialF1, ehLinhagemInicial, elementoDaRoupaInicial, guardaRoupaInicial, inicialDaLinhagem, shinyInicialComArtePropria, visualInicialDe } from './regiao1-iniciais-visuais.js';
 import { enquadrarMediaRefugio, silhuetaMedia } from './regiao1-refugio-enquadramento.js';
 import { escolherCaixaPalco } from './regiao1-equipe-palco-caixa.js';
 import { PARTES_RELIQUIA, armaUnicaDaLinhagem, armasUnicasDe, perfilCombateEquipamento } from './regiao1-reliquias-regras.js';
@@ -1274,7 +1274,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
   const filtrosEquipe = { tier: '', elemento: '', classe: '', estrelas: '', shiny: '', ordem: 'nivel-desc' };
   const atributosFiltroEquipe = (m) => ({
     tier: String(tierDe(m)),
-    elemento: m.elemento || ELEMENTO_DA_ESPECIE[m.especie] || 'neutro',
+    elemento: elementoDaRoupaInicial(m) || m.elemento || ELEMENTO_DA_ESPECIE[m.especie] || 'neutro',
     classe: infoClasse(m.especie).nome,
     elementoSecundario: ESPECIES[m.especie]?.elementoSecundario,
     estrelas: String(estrelasDaUnidade(m)),
@@ -1346,11 +1346,27 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
         <button class="btn-sec" data-ficha-fechar="1">← ${fichaDiretaMini ? 'Voltar à Campanha Mini' : 'Voltar à Equipe'}</button>
       </div>
       ${renderSecundariosEquipados(atual, m.uid, "ficha")}
-      ${ehLinhagemInicial(m) ? `<div class="ln" role="group" aria-label="Visual do ${esc(m.especie)}"><small>Visual:</small>${[['normal', 'Normal'], ['gratis', 'Grátis']].map(([v, rotulo]) => `<button type="button" class="btn-sec" data-visual-inicial="${esc(m.uid)}:${v}" aria-pressed="${visualInicialDe(m) === v}">${rotulo}</button>`).join('')}${m.shiny || m.brilhante ? '<small>✦ Shiny</small>' : ''}${ehInicialF1(m) ? '' : `<small>visual do ${esc(inicialDaLinhagem(m.especie))} · arte desta forma em produção</small>`}</div>` : ''}
+      ${ehLinhagemInicial(m) ? guardaRoupaFicha(m) : ''}
       ${arvoreHtml}
     </div>`;
   }
   // A ficha e a Formação usam a mesma prévia, sem alterar a unidade nem o save.
+  // Guarda-roupa (16/12/2026): toda roupa liberada da espécie pode ser vestida
+  // a qualquer momento; a shiny só depois de conseguir um shiny dela.
+  function guardaRoupaFicha(m) {
+    const inicial = inicialDaLinhagem(m.especie);
+    const liberadas = guardaRoupaInicial(save(), m.especie);
+    const vestida = visualInicialDe(m);
+    const botoes = ROUPAS_INICIAIS.filter((v) => VISUAIS_INICIAIS[inicial]?.[v]?.arte).map((v) => {
+      const dados = VISUAIS_INICIAIS[inicial][v];
+      const nome = v === 'normal' ? 'Normal' : String(dados.rotulo).replace(/^Grátis · /, '');
+      const el = dados.elemento || ELEMENTO_DA_ESPECIE[inicial];
+      const elemento = ehInicialF1(m) && el ? ` · ${NOME_ELEMENTO[el] || el}` : '';
+      if (!liberadas.includes(v)) return `<button type="button" class="btn-sec eq-roupa" disabled aria-disabled="true" title="Consiga um ${esc(inicial)} shiny para liberar">🔒 ${esc(nome)}</button>`;
+      return `<button type="button" class="btn-sec eq-roupa" data-visual-inicial="${esc(m.uid)}:${v}" aria-pressed="${vestida === v}">${esc(nome)}${esc(elemento)}</button>`;
+    }).join('');
+    return `<div class="ln eq-guarda-roupa" role="group" aria-label="Guarda-roupa do ${esc(m.especie)}"><small>Roupa:</small>${botoes}${m.shiny || m.brilhante ? '<small>✦ Shiny</small>' : ''}${ehInicialF1(m) ? '' : `<small>roupa do ${esc(inicial)} · arte desta forma em produção</small>`}</div>`;
+  }
   function atributosExibidosNaEquipe(m, estado, ficha = fichaOnirico(m, estado)) {
     const equipamento = previaEquipamentoMini(estado, m);
     return { hp: equipamento?.hp.total ?? ficha.hp, atq: equipamento?.atk.total ?? ficha.ataque,
@@ -1471,7 +1487,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       return `<div class="mini eq-col${sel ? ' em-foco' : ''}" style="--eq-card-tier:${corMolduraDoTier(tier)}">
         <button class="eq-col-focus" data-eq-foco="${esc(m.uid)}" aria-label="Selecionar ${esc(m.especie)}" aria-pressed="${sel ? 'true' : 'false'}">
         <div class="eq-retrato" data-eq-centro${palcoBrilhanteEquipe(m)}><img src="${esc(arteVisualInicial(m) || sementilF1(m) || formaCatalogoEquipe(m) ? arteCatalogoEquipe(m) : (retratoEquipe(m.especie) ? IMG(retratoEquipe(m.especie)) : arteCatalogoEquipe(m)))}" alt="" loading="lazy"${marcaIdleSementilF1(m)}></div>
-        <span class="eq-roster-info"><b style="color:${apresentacaoElemento(m.elemento || ELEMENTO_DA_ESPECIE[m.especie]).cor}">${esc(m.especie)}</b><small>${marcaElementos(m.elemento || ELEMENTO_DA_ESPECIE[m.especie] || 'neutro', ESPECIES[m.especie]?.elementoSecundario)}</small><small><span data-cw-nivel-uid="${esc(m.uid)}">Nv.${m.nivel || 1}</span> · <span style="color:${COR_TIER[tier] || '#cbd5e1'}">T${tier}</span> · ${badgeEstrelas(est, true)}</small></span>
+        <span class="eq-roster-info"><b style="color:${apresentacaoElemento(elementoDaRoupaInicial(m) || m.elemento || ELEMENTO_DA_ESPECIE[m.especie]).cor}">${esc(m.especie)}</b><small>${marcaElementos(elementoDaRoupaInicial(m) || m.elemento || ELEMENTO_DA_ESPECIE[m.especie] || 'neutro', ESPECIES[m.especie]?.elementoSecundario)}</small><small><span data-cw-nivel-uid="${esc(m.uid)}">Nv.${m.nivel || 1}</span> · <span style="color:${COR_TIER[tier] || '#cbd5e1'}">T${tier}</span> · ${badgeEstrelas(est, true)}</small></span>
         </button><button class="btn-sec eq-col-ficha" data-ficha-abrir="${m.uid}" aria-label="Abrir ficha de ${esc(m.especie)}">Ficha</button>
       </div>`;
     }).join('');
@@ -1521,7 +1537,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
           <h4>Habilidades</h4>
           <ul class="eq-hab-lista">${ff.kitCombate.map((hb) => {
             const arte = arteHabilidadeEquipe(hb, ff.elemento);
-            const skin = filtroSkinHabilidades(emFoco, ff.elemento);
+            const skin = filtroSkinHabilidades(emFoco);
             const icone = `<span class="eq-hab-icone" aria-hidden="true" style="--hab-luz:${(skin && acentoSkinHabilidades(emFoco)) || arte.luz}${skin ? `;--hab-skin:${skin}" data-hab-skin="${paletaSkinHabilidades(emFoco)}` : ''}">${arte.caminho ? `<img src="${IMG(arte.caminho)}" alt="">` : arte.svg}</span>`;
             return renderHabilidadeEquipe(hb, ff, icone, esc);
           }).join('')}</ul>` : '<h3>Nenhum Onírico</h3><p>Nenhum Onírico corresponde aos filtros.</p>'}
@@ -1834,7 +1850,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     if (d.visualInicial) {
       const [uid, visual] = String(d.visualInicial).split(':');
       const membro = (save().idle.equipe || []).find((o) => o.uid === uid);
-      if (membro && definirVisualInicial(membro, visual)) salvar();
+      if (membro && definirVisualInicial(membro, visual, save())) salvar();
       return true;
     }
     if (d.fichaEscalar) { abrirFormacao(); buscaFormacao = idle.equipe?.find((m) => m.uid === d.fichaEscalar)?.especie || ''; return true; }

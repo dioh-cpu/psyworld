@@ -24,7 +24,7 @@ test('outono e shiny do Sementil saem do verde', () => {
 
 test('shiny de qualquer espécie segue a paleta da arte; neutro usa sépia', () => {
   assert.ok(paletaSkinHabilidades({ especie: 'Vermelita', elemento: 'fogo', shiny: true }));
-  assert.match(filtroSkinHabilidades({ especie: 'Vermelita', elemento: 'neutro', brilhante: true }), /^sepia/);
+  assert.match(filtroSkinHabilidades({ especie: 'Vermelita', brilhante: true }, 'neutro'), /^sepia/);
 });
 
 test('roupinha sem arte própria na forma evoluída não troca a cor', () => {

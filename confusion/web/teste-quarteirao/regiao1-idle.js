@@ -57,6 +57,7 @@ import { OVOS_DROP_CFG, sortearOvo, tentarOvoBrilhanteDerrotado, ehOvoBrilhanteC
 import { adicionarFragmentoSonho } from './regiao1-criacao-regras.js';
 import { darPocao } from './regiao1-halloween-regras.js';
 import { ESPECIES, ELEMENTO_DA_ESPECIE, HABILIDADES_DA_ESPECIE } from '../species.js';
+import { normalizarGuardaRoupaInicial } from './regiao1-iniciais-visuais.js';
 import {
   sortearDropFragmentoSonho,
   aplicarDropsOfflineFragmentos,
@@ -301,6 +302,8 @@ export function garantirEstadoIdle(save, agoraMs = Date.now()) {
       }
     }
   }
+  // Guarda-roupa dos iniciais: registra a roupa shiny conquistada e converte o save antigo.
+  normalizarGuardaRoupaInicial(save);
   if (save.idle && save.idle._pronto) {
     if (!save.idle.jogador.atributos) {
       save.idle.jogador.atributos = { for: 0, vit: 0, men: 0, vin: 0, sor: 0 };

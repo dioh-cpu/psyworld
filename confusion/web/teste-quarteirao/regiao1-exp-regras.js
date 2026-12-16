@@ -10,6 +10,7 @@ import { criarRng, criarUnidade, criarBatalha, atorAtual, executar, decidir, LIM
 import { MATERIAIS_PATRULHA, MARCOS, CONTRATOS, CONTRATOS_DIARIOS_GRUPOS, CALABOUCO, CRISE, HV, FAB } from './regiao1-exp-dados.js';
 import { REINOS } from '../reinos.js';
 import { ESPECIES, ELEMENTO_DA_ESPECIE, LINHAS, LINHAS_REINOS } from '../species.js';
+import { elementoDaRoupaInicial } from './regiao1-iniciais-visuais.js';
 import { gestaoDe, avancar as avancarGestao, marcarPeriodoComoLiquidado, configurarTaxaProducaoFazenda, capacidade } from './regiao1-gestao-regras.js';
 import { darPocao, hwDe, comprarPacote as comprarPacoteHalloween } from './regiao1-halloween-regras.js';
 import { aplicarXp, estrelasIniciais, classeDaEspecie } from './regiao1-progressao.js';
@@ -901,7 +902,7 @@ export function extrairElementosFase(faseOuInimigos) {
 }
 
 export function pontuarOniricoParaFase(m, elementosFase = []) {
-  const el = String(m?.elemento || ELEMENTO_DA_ESPECIE[m?.especie] || 'neutro').toLowerCase();
+  const el = String(elementoDaRoupaInicial(m) || m?.elemento || ELEMENTO_DA_ESPECIE[m?.especie] || 'neutro').toLowerCase();
   const nivel = Math.max(1, Math.floor(Number(m?.nivel) || 1));
   const tier = Math.max(1, Math.min(5, Math.floor(Number(m?.tier ?? m?.tierHW ?? m?.raridade) || 1)));
   const estrelas = Math.max(1, Math.min(30, Math.floor(Number(m?.estrelas) || 1)));
