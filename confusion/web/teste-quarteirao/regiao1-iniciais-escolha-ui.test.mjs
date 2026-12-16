@@ -106,7 +106,7 @@ test('Tab circula pelo painel do nick sem interferir no Escape', () => {
 });
 
 test('prévia Shiny do Brasinha: idle do R2 e arte parada sem filtro extra', async () => {
-  const { previaVisualInicial, urlIdleVisualInicial, IDLE_SHINY_BRASINHA_R2 } = await import('./regiao1-iniciais-visuais.js');
+  const { estiloPreviaIdleInicial, previaVisualInicial, urlIdleVisualInicial, IDLE_SHINY_BRASINHA_R2 } = await import('./regiao1-iniciais-visuais.js');
   const fonte = readFileSync(new URL('./regiao1-conta.js', import.meta.url), 'utf8');
   const a = fonte.indexOf('  function mostrarVisualInicial(variante) {');
   const b = fonte.indexOf('\n  function mostrarPreviaHabilidade', a);
@@ -135,9 +135,9 @@ test('prévia Shiny do Brasinha: idle do R2 e arte parada sem filtro extra', asy
     const esc = (s) => String(s);
     const marcarBrilhante = (el, especie) => marcados.push([el.tipo, especie]);
     const janela = { matchMedia: () => ({ matches: reduzir }) };
-    new Function('previaVisualInicial', 'urlIdleVisualInicial', 'escolhido', 'gate', 'esc', 'marcarBrilhante', 'window', 'ligarVideosIniciais',
+    new Function('estiloPreviaIdleInicial', 'previaVisualInicial', 'urlIdleVisualInicial', 'escolhido', 'gate', 'esc', 'marcarBrilhante', 'window', 'ligarVideosIniciais',
       `${trecho}\nmostrarVisualInicial('shiny');`)(
-      previaVisualInicial, urlIdleVisualInicial, 'Brasinha', gate, esc, marcarBrilhante, janela, () => {});
+      estiloPreviaIdleInicial, previaVisualInicial, urlIdleVisualInicial, 'Brasinha', gate, esc, marcarBrilhante, janela, () => {});
     return { marcados, html };
   };
   const reduzido = rodar(true);
@@ -146,5 +146,6 @@ test('prévia Shiny do Brasinha: idle do R2 e arte parada sem filtro extra', asy
   const normal = rodar(false);
   assert.match(normal.html, /<video/);
   assert.ok(normal.html.includes('src="' + IDLE_SHINY_BRASINHA_R2 + '"'));
+  assert.ok(normal.html.includes('style="object-view-box:inset(4.1667% 18.2813% 0% 4.6875%)"'), 'prévia recorta a margem do clipe do R2');
   assert.deepEqual(normal.marcados, [], 'idle próprio não recebe filtro azul por cima');
 });

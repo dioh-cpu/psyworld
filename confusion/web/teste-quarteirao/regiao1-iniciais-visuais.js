@@ -13,6 +13,16 @@ const ANIM = 'assets/confusion/animacoes';
 export const IDLE_SHINY_BRASINHA_R2 = 'https://pub-98e0dfdeca0f44d699d9d565b0ee85c2.r2.dev/brasinha-shiny-idle-20261216.webm';
 export const urlIdleVisualInicial = idle => !idle ? null :
   idle === IDLE_SHINY_BRASINHA_R2 ? idle : `../../../${idle}`;
+// Prévias sem a caixa da arena (escolha dos iniciais, retrato da Mini): o
+// clipe do R2 é 1280×720 com muita margem; este recorte dá a ele a mesma
+// proporção e a mesma altura de corpo do idle Normal (640×448) no mesmo
+// espaço. Só tira 30 px do topo e a margem vazia da direita.
+export const caixaPreviaIdleInicial = idle =>
+  idle === IDLE_SHINY_BRASINHA_R2 ? 'inset(4.1667% 18.2813% 0% 4.6875%)' : null;
+export const estiloPreviaIdleInicial = idle => {
+  const caixa = caixaPreviaIdleInicial(idle);
+  return caixa ? ` style="object-view-box:${caixa}"` : '';
+};
 
 export const VISUAIS_INICIAIS = Object.freeze({
   Brasinha: Object.freeze({

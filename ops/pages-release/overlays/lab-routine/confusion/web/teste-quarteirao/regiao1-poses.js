@@ -267,6 +267,13 @@ export function resolverAnimacaoArena(especie, acao, direcao, forma, visual = 0,
 
 // Caixa do alfa do clipe (tools/medir_caixas_animacoes.py), em inset CSS e proporção largura/altura.
 export function caixaDoClipe(url) {
+  if ((url || '') === IDLE_SHINY_BRASINHA_R2) {
+    // 1280×720, união do alfa >=16 [76,0,1259,720]: o arco do golpe toca o
+    // topo, então nada é cortado. O corpo (alfa >100 em metade dos quadros)
+    // vai de y=124 a 661; o ajuste põe as patas no pé do quadro, como o Normal.
+    return { inset: 'inset(0% 1.6406% 0% 5.9375%)', proporcao: 1.6431,
+      ajusteChao: '0 8.1944%' };
+  }
   if ((url || '').split(/[?#]/, 1)[0].endsWith('/animacoes/brasinha-f1/idle-gratis-lateral.webm')) {
     // 640×360, alfa do recorte chroma; corpo ocupa quase todo o quadro.
     return { inset: 'inset(0.6% 4.2% 0.3% 14.7%)', proporcao: 1.46, ajusteChao: '0 1%' };

@@ -13,7 +13,7 @@ import { FRAGMENTOS_SONHO_CFG, aplicarInicialContaNova, linhagemInicialLegada } 
 import { molduraDoTier, raridadeRotulo } from './regiao1-criacao-regras.js';
 import { resolverAnimacaoOnirico } from './regiao1-poses.js';
 import { arteSementilF1 } from './regiao1-sementil-arte.js';
-import { previaVisualInicial, urlIdleVisualInicial } from './regiao1-iniciais-visuais.js';
+import { estiloPreviaIdleInicial, previaVisualInicial, urlIdleVisualInicial } from './regiao1-iniciais-visuais.js';
 import { marcarBrilhante } from './regiao1-brilhante.js';
 import { criarUnidade, EFEITOS } from './regiao1-estrategia-regras.js';
 import { configurarSupremaMini, estadoSupremaMini } from './regiao1-mini-suprema.js';
@@ -634,7 +634,7 @@ export function iniciarConta({ getSave, salvar, mostrarToast, chaveSave, resetar
     gate.querySelectorAll('[data-ini-visual]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.iniVisual === variante)));
     const reduzir = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     const figura = previa.idle && !reduzir
-      ? `<video class="sp" autoplay muted loop playsinline preload="auto" src="${esc(urlIdleVisualInicial(previa.idle))}" poster="../../../${esc(previa.arte)}" aria-hidden="true"></video><img class="sp" hidden alt="">`
+      ? `<video class="sp" autoplay muted loop playsinline preload="auto" src="${esc(urlIdleVisualInicial(previa.idle))}" poster="../../../${esc(previa.arte)}"${estiloPreviaIdleInicial(previa.idle)} aria-hidden="true"></video><img class="sp" hidden alt="">`
       : `<img class="sp" src="../../../${esc(previa.arte)}" alt="">`;
     cartao.querySelectorAll(':is(video,img).sp').forEach((el) => el.remove());
     cartao.insertAdjacentHTML('afterbegin', figura);
