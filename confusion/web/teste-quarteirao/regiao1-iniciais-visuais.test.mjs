@@ -20,10 +20,13 @@ test('roupa grátis do Brasinha tem arte e idle próprios', () => {
   assert.match(idleVisualInicial(u), /idle-gratis-lateral\.webm$/);
 });
 
-test('shiny vence a roupa na arte; sem idle próprio usa o idle da roupa', () => {
+test('Brasinha shiny respeita a roupa escolhida e usa o idle normal na falta do shiny', () => {
   const u = { especie: 'Brasinha', formaFase: 1, visualInicial: 'gratis', shiny: true };
-  assert.equal(varianteInicialDe(u), 'shiny');
-  assert.match(arteVisualInicial(u), /brasinha-shiny\.webp$/);
+  assert.equal(varianteInicialDe(u), 'gratis');
+  assert.match(arteVisualInicial(u), /brasinha-gratis\.webp$/);
+  const shiny = { ...u, visualInicial: 'shiny' };
+  assert.match(arteVisualInicial(shiny), /brasinha-shiny\.webp$/);
+  assert.match(idleVisualInicial(shiny), /idle-normal-lateral-20261209\.webm$/);
   assert.match(idleVisualInicial(u), /idle-gratis-lateral\.webm$/);
   assert.equal(varianteInicialDe({ especie: 'Brasinha', brilhante: true }), 'shiny');
 });
@@ -52,7 +55,8 @@ test('Sementil novo: normal, outono grátis e shiny roxinho com idle próprio', 
   const gratis = { ...normal, visualInicial: 'gratis' };
   assert.match(arteVisualInicial(gratis), /sementil-gratis\.webp$/);
   assert.match(idleVisualInicial(gratis), /idle-gratis-lateral\.webm$/);
-  const shiny = { ...gratis, shiny: true };
+  assert.equal(varianteInicialDe({ ...gratis, shiny: true }), 'gratis');
+  const shiny = { ...normal, visualInicial: 'shiny', shiny: true };
   assert.equal(varianteInicialDe(shiny), 'shiny');
   assert.match(arteVisualInicial(shiny), /sementil-shiny\.webp$/);
   assert.match(idleVisualInicial(shiny), /idle-shiny-lateral\.webm$/);
@@ -80,7 +84,8 @@ test('Gotalume nova: normal azul, fogo grátis e shiny roxo com idle próprio', 
   const gratis = { ...normal, visualInicial: 'gratis' };
   assert.match(arteVisualInicial(gratis), /gotalume-gratis\.webp$/);
   assert.match(idleVisualInicial(gratis), /idle-gratis-lateral\.webm$/);
-  const shiny = { ...gratis, brilhante: true };
+  assert.equal(varianteInicialDe({ ...gratis, brilhante: true }), 'gratis');
+  const shiny = { ...normal, visualInicial: 'shiny', brilhante: true };
   assert.equal(varianteInicialDe(shiny), 'shiny');
   assert.match(arteVisualInicial(shiny), /gotalume-shiny\.webp$/);
   assert.match(idleVisualInicial(shiny), /idle-shiny-lateral\.webm$/);
@@ -104,7 +109,8 @@ test('seletor de visual vale para formas evoluídas da linhagem inicial', async 
   assert.equal(inicialDaLinhagem('Penumbrio'), null);
   const { readFile } = await import('node:fs/promises');
   const expansao = await readFile(new URL('./regiao1-expansao.js', import.meta.url), 'utf8');
-  assert.match(expansao, /ehLinhagemInicial\(m\) \? `<div class="ln" role="group" aria-label="Visual do/);
+  assert.match(expansao, /ehLinhagemInicial\(m\) \? guardaRoupaFicha\(m\)/);
+  assert.match(expansao, /aria-label="Guarda-roupa do/);
 });
 
 test('vitrine de shiny: só pela URL, só iniciais com arte shiny, sem mexer no save', async () => {
@@ -119,4 +125,18 @@ test('vitrine de shiny: só pela URL, só iniciais com arte shiny, sem mexer no 
   assert.equal(ehShinyInicial(u), false);
   assert.equal(varianteInicialDe(u), 'normal');
   assert.deepEqual(u, { especie: 'Sementil', formaFase: 1 });
+});
+
+test('vitrine de gravação troca a arte sem conceder o elemento da roupa shiny', async () => {
+  const local = globalThis.location;
+  try {
+    globalThis.location = { search: '?vitrineShiny=todos' };
+    const visuais = await import('./regiao1-iniciais-visuais.js?teste-vitrine');
+    const u = { especie: 'Gotalume', formaFase: 1, visualInicial: 'gratis' };
+    assert.equal(visuais.varianteInicialDe(u), 'shiny');
+    assert.equal(visuais.elementoDaRoupaInicial(u), 'fogo');
+  } finally {
+    if (local === undefined) delete globalThis.location;
+    else globalThis.location = local;
+  }
 });

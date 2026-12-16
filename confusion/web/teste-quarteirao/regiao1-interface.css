@@ -1194,6 +1194,29 @@ body.cw-mini-arena-aberta #tela-batalha:not([data-previa-hud-mini-302]) .un.a[da
   #tela-batalha[data-previa-hud-mini-302] .tb-campo:not([data-formacao-4x4]) > .un[data-forma-fase="3"] {--mini-fator-forma:1;}
 }
 
+/* Arena 1×4 baixa: nome e tipo dividem a linha, liberando altura para os
+   corpos. Reserve a terceira linha apenas quando há efeitos ativos. */
+@media (orientation:landscape) and (min-height:300px) and (max-height:360px) {
+  #tela-batalha[data-arena-de-teste] .tb-btns :is([data-ver-marcha],[data-trocar-onirico]) {
+    min-width:min-content; padding-inline:4px; font-size:11px; line-height:1.05;
+  }
+  #tela-batalha[data-arena-de-teste] .tb-campo:not([data-formacao-4x4]) {
+    --mini-rotulo:35px;
+  }
+  #tela-batalha[data-arena-de-teste] .tb-campo:not([data-formacao-4x4]):has(.un.i:not([data-formacao-solo]) .un-efs:not(:empty)) {
+    --mini-rotulo:45px;
+  }
+  #tela-batalha[data-arena-de-teste] .tb-campo > .un.i:not([data-formacao-solo]) .un-hud {
+    display:grid; grid-template-columns:minmax(0,1fr) auto;
+    align-items:center; width:20vw; max-width:110px; gap:1px 3px;
+  }
+  #tela-batalha[data-arena-de-teste].arena .tb-campo > .un.i:not([data-formacao-solo]) .un-nome {
+    justify-self:center; max-inline-size:100%; padding-inline:3px;
+  }
+  #tela-batalha[data-arena-de-teste] .un.i:not([data-formacao-solo]) .un-elemento {grid-area:1 / 2;}
+  #tela-batalha[data-arena-de-teste] .un.i:not([data-formacao-solo]) :is(.un-lin,.un-efs) {grid-column:1 / -1; justify-content:center;}
+}
+
 /* Porte corporal (regiao1-porte.js): a altura do CORPO sai do porte, igual
    para aliado e inimigo, vídeo e arte parada. Substitui a altura por forma
    (F1/F2/F3), a do Sementil e a do Gotalume. A Nebulimperatriz não recebe

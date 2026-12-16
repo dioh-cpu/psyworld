@@ -21,6 +21,14 @@ export function setaTutorial() {
         text-shadow:none; animation:cw-tut-aponta 1s ease-in-out infinite alternate;
       }
       [data-cm-cap][data-cw-tut-alvo]:not(:disabled):not([aria-disabled="true"])::after { top:7px; translate:0 0; animation-name:cw-tut-aponta-dentro }
+      /* No banner a seta ocupa espaço no botão, inclusive quando o prêmio
+         passa para a linha seguinte e há texto imediatamente acima. */
+      #modal-exp :is([data-invocar-premio], [data-tutok="banner"])[data-cw-tut-alvo] {
+        display:inline-flex; align-items:center; justify-content:center; gap:7px;
+      }
+      #modal-exp :is([data-invocar-premio], [data-tutok="banner"])[data-cw-tut-alvo]::after {
+        content:"←" / ""; position:static; flex:none; translate:none; animation:none;
+      }
       @keyframes cw-tut-aponta-dentro { to { translate:0 5px } }
       [data-cw-tut-alvo]:focus-visible { outline:3px solid #fff2ad; outline-offset:3px }
       @keyframes cw-tut-aponta { to { translate:0 -114% } }
@@ -68,7 +76,7 @@ export const TUTORIAIS_MODOS = {
     id: 'reliquias',
     icone: '💎',
     titulo: 'Relíquias & Conjuntos',
-    texto: 'Cada Onírico equipa 4 Relíquias (Coroa, Amuleto, Anel e Talismã) + 1 Arma Única do mesmo elemento. Combine peças do mesmo conjunto para ativar os bônus indicados na ficha. No Caçador, os bônus de 2, 3 e 4 peças se acumulam.',
+    texto: 'Cada Onírico equipa 4 Relíquias (Coroa, Amuleto, Anel e Talismã) + 1 Arma Única. Use relíquias dos elementos naturais ou do elemento da roupa. Trocar de roupa mantém as peças equipadas. Combine peças do mesmo conjunto para ativar os bônus indicados na ficha. No Caçador, os bônus de 2, 3 e 4 peças se acumulam.',
   },
   evolucao_essencias: {
     id: 'evolucao_essencias',
@@ -150,7 +158,7 @@ export function marcarTutorialModoVisto(save, modoId) {
   return true;
 }
 
-export function renderBalaoTutorialModo(save, modoId) {
+export function renderBalaoTutorialModo(save, modoId, { apontar = true } = {}) {
   const def = TUTORIAIS_MODOS[modoId];
   if (!def || tutorialModoVisto(save, modoId)) return '';
   garantirEstiloBalaoTutorial();
@@ -159,8 +167,16 @@ export function renderBalaoTutorialModo(save, modoId) {
       <div class="cw-tut-balao-tit"><span>${def.icone}</span><span>Dica · ${esc(def.titulo)}</span></div>
       <div>${esc(def.texto)}</div>
     </div>
-    <button type="button" class="cw-tut-balao-btn" data-tut-modo-ok="${esc(def.id)}" ${setaTutorial()}>Entendi ✓</button>
+    <button type="button" class="cw-tut-balao-btn" data-tut-modo-ok="${esc(def.id)}" ${apontar ? setaTutorial() : ''}>Entendi ✓</button>
   </div>`;
+}
+
+// Mostra as dicas em sequência, deixando espaço para o primeiro capítulo.
+// A seta da trilha interativa tem prioridade sobre os botões de dispensa.
+export function renderDicaCapitulosMini(save, ensino) {
+  if (save.idle?.campanhaMini?.tutorialSecundariasPendente) return '';
+  const op = { apontar: !ensino };
+  return renderBalaoTutorialModo(save, 'campanha_mini', op) || renderBalaoTutorialModo(save, 'ondas', op);
 }
 
 // Trilha guiada passo a passo do jogador novo (sem repetir e sem cobrir botões):
