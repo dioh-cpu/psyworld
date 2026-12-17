@@ -337,9 +337,15 @@ export function criarFalhasLoopAnimacao({ max = MAX_FALHAS_LOOP_ANIMACAO, prazoM
   };
 }
 
-export function criarLoopAnimacao({ fig, base, especie, lado = 'a', forma = null, visual = 0, visualInicial = 'normal', shiny = false }) {
+export function criarLoopAnimacao({ fig, base, especie, lado = 'a', forma = null, visual = 0, visualInicial = 'normal', shiny = false, ocultarBaseAteIdle = false }) {
   let rotaMidia = null, origemLogica = null;
   let vid = null, acaoAtual = null, ativo = false, tentouFallback = false, alfaDecodificado = null;
+  // Inicial com visual novo: até o idle novo tocar fica só a sombra. A arte
+  // parada é outra pose e parecia uma animação antiga trocando pela nova;
+  // ela só volta se o vídeo falhar de vez ou o loop for desfeito.
+  let mostrarBase = !ocultarBaseAteIdle;
+  if (!mostrarBase && base) base.style.visibility = 'hidden';
+  const liberarBase = () => { mostrarBase = true; };
   // Falha de rede num clipe (idle/idle-escudo da Nebulimperatriz) não pode
   // matar o loop pelo resto da batalha: esgotada a reserva R2, o erro limpa
   // a origem lógica e a próxima chamada da mesma ação recarrega, até um teto
@@ -355,6 +361,7 @@ export function criarLoopAnimacao({ fig, base, especie, lado = 'a', forma = null
       // Travou na rota remota: a reserva local ganha o próprio prazo antes
       // de contar como falha do arquivo.
       if (rotaMidia?.tentarReserva()) { armarPrazoCarregamento(origem); return; }
+      if (!mostrarBase) return; // rede lenta: segue carregando o idle novo, só a sombra
       falhasPorUrl.registrar(origem);
       origemLogica = null;
       rotaMidia?.cancelar();
@@ -387,7 +394,7 @@ export function criarLoopAnimacao({ fig, base, especie, lado = 'a', forma = null
     } else {
       if (fig?.dataset) delete fig.dataset.animAtivo;
       if (vid) { vid.style.display = 'none'; vid.style.visibility = 'hidden'; }
-      if (base && fig?.dataset?.poseAtiva !== '1') base.style.visibility = 'visible';
+      if (base && mostrarBase && fig?.dataset?.poseAtiva !== '1') base.style.visibility = 'visible';
     }
   }
 
@@ -397,6 +404,7 @@ export function criarLoopAnimacao({ fig, base, especie, lado = 'a', forma = null
       // Uma ação ainda sem clipe aprovado volta à arte parada. Assim o
       // repouso não substitui a marcha, nem a marcha substitui o repouso.
       if (fallbackEstatico || vid?.dataset?.pilotoVale === '1') destruir();
+      else if (!ativo && !mostrarBase) { liberarBase(); sincronizarVisibilidade(false); }
       return false;
     }
     if (acaoAtual === `${acao}:${direcao}` && vid && ativo) return true;
@@ -422,6 +430,7 @@ export function criarLoopAnimacao({ fig, base, especie, lado = 'a', forma = null
               armarPrazoCarregamento(origemLogica);
               return;
             }
+            if (alfaDecodificado === false) liberarBase();
             sincronizarVisibilidade(false);
             if (alfaDecodificado === false) vid.pause();
             return;
@@ -456,6 +465,7 @@ export function criarLoopAnimacao({ fig, base, especie, lado = 'a', forma = null
           vid.removeAttribute('src');
           acaoAtual = null;
         }
+        liberarBase();
         sincronizarVisibilidade(false);
       });
       fig.append(vid);
@@ -491,6 +501,7 @@ export function criarLoopAnimacao({ fig, base, especie, lado = 'a', forma = null
       rotaMidia = null;
       vid.removeAttribute('src');
       acaoAtual = null;
+      liberarBase();
       sincronizarVisibilidade(false);
       return false;
     }
@@ -518,6 +529,7 @@ export function criarLoopAnimacao({ fig, base, especie, lado = 'a', forma = null
   }
 
   function destruir() {
+    if (!mostrarBase) { liberarBase(); if (!vid) sincronizarVisibilidade(false); }
     if (!vid) return;
     limparPrazoCarregamento();
     sincronizarVisibilidade(false);

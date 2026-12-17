@@ -35,7 +35,8 @@ for(const alfa of [true,false]){
     const d=dom(), motor=criarIdleCap1R2({...d,clip:{url},validarAlfa:()=>alfa});
     assert.equal(motor.definirAcao('andar'),false);
     assert.equal(motor.definirAcao('idle'),true);
-    assert.equal(d.base.style.visibility,'visible');
+    // Carregando: só a sombra (a arte parada é outra pose e parecia clipe antigo).
+    assert.equal(d.base.style.visibility,'hidden');
     d.v.dispatchEvent(new Event('playing'));
     assert.equal(motor.ativo(),alfa);
     d.v.dispatchEvent(new Event('error'));

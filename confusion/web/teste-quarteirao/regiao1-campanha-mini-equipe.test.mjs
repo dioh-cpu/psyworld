@@ -79,14 +79,15 @@ test('prévia da Mini preserva o idle real do Sementil F1 em uma miniatura legí
   try {
     globalThis.matchMedia = () => ({ matches:false });
     const normal = renderEquipePreviaMini(slots);
-    // Idle novo é vídeo WebM da variante; poster é a arte nova normal.
-    assert.match(normal, /<video src="[^"]*animacoes\/sementil-f1\/idle-normal-lateral\.webm" poster="[^"]*iniciais-novos\/sementil-normal\.webp" autoplay muted loop playsinline preload="auto" data-cm-idle-sementil/);
+    // Idle novo é vídeo WebM da variante, sem capa (poster): só aparece com o primeiro quadro.
+    assert.match(normal, /<video src="[^"]*animacoes\/sementil-f1\/idle-normal-lateral\.webm" data-espera-idle autoplay muted loop playsinline preload="auto" data-cm-idle-sementil/);
+    assert.doesNotMatch(normal, /poster=/);
     assert.equal((normal.match(/data-cm-idle-sementil/g) || []).length, 1);
     // Variante grátis e shiny respeitam o visual do indivíduo.
     const gratis = renderEquipePreviaMini([{ ...sementil, visualInicial:'gratis' }, null, null, null]);
-    assert.match(gratis, /idle-gratis-lateral\.webm" poster="[^"]*sementil-gratis\.webp/);
+    assert.match(gratis, /idle-gratis-lateral\.webm" data-espera-idle /);
     const shiny = renderEquipePreviaMini([{ ...sementil, shiny:true }, null, null, null]);
-    assert.match(shiny, /idle-shiny-lateral\.webm" poster="[^"]*sementil-shiny\.webp/);
+    assert.match(shiny, /idle-shiny-lateral\.webm" data-espera-idle /);
     globalThis.matchMedia = () => ({ matches:true });
     const semMovimento = renderEquipePreviaMini(slots);
     // Movimento reduzido: arte parada nova, ainda legível.

@@ -349,6 +349,7 @@ export function iniciarConta({ getSave, salvar, mostrarToast, chaveSave, resetar
     #conta-gate .ini-visuais small { color:#ded2e6;font-size:11px; }
     #conta-gate [data-ini="Sementil"] .ini-palco img { object-position:center;box-sizing:border-box;padding:4px 3px;filter:brightness(1.08) drop-shadow(0 5px 8px #10091b95); }
     #conta-gate .ini-palco [hidden] { display:none !important; }
+    #conta-gate .ini-palco video[data-espera-idle] { opacity:0; }
     #conta-gate .ini-tier,#conta-gate .ini-estado {
       position:absolute;z-index:1;top:8px;padding:3px 7px;border-radius:6px;border:1px solid #e9decc65;
       font:bold clamp(9px,1.2vw,12px)/1.1 system-ui,sans-serif;background:#191624e8;color:#fff0d1;
@@ -607,7 +608,7 @@ export function iniciarConta({ getSave, salvar, mostrarToast, chaveSave, resetar
       const fundo = PAISAGENS_INICIAIS[l.elementoId];
       const estilo = fundo ? ` style="--ini-arte:url('../../../${esc(fundo)}')"` : '';
       const figura = clip && quadro && !reduzir
-        ? `<video class="sp" autoplay muted loop playsinline preload="auto" src="${esc(clip)}" poster="${esc(quadro)}" aria-hidden="true"></video><img class="sp" hidden alt="">`
+        ? `<video class="sp" data-espera-idle autoplay muted loop playsinline preload="auto" src="${esc(clip)}" data-quadro="${esc(quadro)}" aria-hidden="true"></video><img class="sp" hidden alt="">`
         : quadro ? `<img class="sp" src="${esc(quadro)}" alt="">` : '';
       const destaque = destaqueDaEscolhaInicial(l.especie);
       return `<button type="button" class="ini" aria-pressed="${escolhido === l.especie}" data-ini="${esc(l.especie)}" data-elemento="${esc(l.elementoId)}">
@@ -623,13 +624,12 @@ export function iniciarConta({ getSave, salvar, mostrarToast, chaveSave, resetar
       const tocar = () => { if (!document.hidden) v.play?.().catch(() => {}); };
       tocar();
       v.addEventListener('canplay', tocar, { once: true });
-      setTimeout(() => {
-        if (v.isConnected && v.readyState < 2 && !v.error) {
-          const quadro = v.nextElementSibling;
-          v.hidden = true;
-          if (quadro instanceof HTMLImageElement && v.poster) { quadro.src = v.poster; quadro.hidden = false; }
-        }
-      }, 4000);
+      // Sem capa: a arte parada é outra pose e parecia uma animação antiga
+      // trocando pela nova. Até o primeiro quadro fica só o fundo do cartão;
+      // rede lenta segue esperando, e só um erro troca pela arte (abaixo).
+      const revelar = () => v.toggleAttribute('data-espera-idle', false);
+      if (v.readyState >= 2) revelar();
+      else v.addEventListener('loadeddata', revelar, { once: true });
     });
   }
   document.addEventListener('visibilitychange', () => { if (!document.hidden) ligarVideosIniciais(); });
@@ -679,7 +679,7 @@ export function iniciarConta({ getSave, salvar, mostrarToast, chaveSave, resetar
     gate.querySelectorAll('[data-ini-visual]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.iniVisual === variante)));
     const reduzir = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     const figura = previa.idle && !reduzir
-      ? `<video class="sp" autoplay muted loop playsinline preload="auto" src="${esc(urlIdleVisualInicial(previa.idle))}" poster="../../../${esc(previa.arte)}"${estiloPreviaIdleInicial(previa.idle)} aria-hidden="true"></video><img class="sp" hidden alt="">`
+      ? `<video class="sp" data-espera-idle autoplay muted loop playsinline preload="auto" src="${esc(urlIdleVisualInicial(previa.idle))}" data-quadro="../../../${esc(previa.arte)}"${estiloPreviaIdleInicial(previa.idle)} aria-hidden="true"></video><img class="sp" hidden alt="">`
       : `<img class="sp" src="../../../${esc(previa.arte)}" alt="">`;
     cartao.querySelectorAll(':is(video,img).sp').forEach((el) => el.remove());
     cartao.insertAdjacentHTML('afterbegin', figura);
@@ -712,10 +712,10 @@ export function iniciarConta({ getSave, salvar, mostrarToast, chaveSave, resetar
       (video.closest('.ini-demonstracao') || video).replaceWith(aviso);
       return;
     }
-    if (!video.matches('.ini-palco video') || !video.poster) return;
+    if (!video.matches('.ini-palco video') || !video.dataset.quadro) return;
     const quadro = video.nextElementSibling;
     video.hidden = true;
-    if (quadro instanceof HTMLImageElement) { quadro.src = video.poster; quadro.hidden = false; }
+    if (quadro instanceof HTMLImageElement) { quadro.src = video.dataset.quadro; quadro.hidden = false; }
   }, true);
   function desenhar() {
     const email = A.email();

@@ -95,13 +95,14 @@ export function idleCap1R2({ especie, forma, lado, miniCap1, brilhante = false }
 }
 
 export function criarIdleCap1R2({ fig, base, clip, validarAlfa, prazoMs = 3500 }) {
-  let video = null, ativo = false, timer = null, falhou = false;
+  let video = null, ativo = false, timer = null, falhou = false, esperando = false;
   function remover() {
     clearTimeout(timer);
-    if (ativo) {
+    if (ativo || esperando) {
       delete fig.dataset.animAtivo;
       base.style.visibility = 'visible';
       ativo = false;
+      esperando = false;
     }
     const atual = video;
     video = null;
@@ -148,9 +149,14 @@ export function criarIdleCap1R2({ fig, base, clip, validarAlfa, prazoMs = 3500 }
       delete fig.dataset.poseAtiva;
       fig.querySelectorAll('img, .pose-ataque').forEach(im => { im.style.visibility = 'hidden'; });
       ativo = true;
+      esperando = false;
       v.style.display = 'block';
     });
     fig.append(v);
+    // Só a sombra enquanto o clipe novo carrega: a arte parada é outra pose e
+    // parecia uma animação antiga trocando pela nova. Volta só se falhar.
+    esperando = true;
+    base.style.visibility = 'hidden';
     timer = setTimeout(falha, prazoMs);
     v.src = clip.url;
     v.play().catch(falha);
