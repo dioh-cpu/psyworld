@@ -163,3 +163,26 @@ test('N498: voto com totalVotos corrompido soma a partir de 0 (guarda N461 esten
   assert.equal(idle.votos.voteCash, 1, 'voteCash soma 1 a partir do saldo normalizado 0');
   assert.equal(idle.votos.totalVotos, 1, 'totalVotos soma 1 a partir de 0');
 });
+
+test('resíduo N441/N409: login soma diamantes/tickets numericamente mesmo com saldo string', () => {
+  const s = criarEstadoInicial();
+  garantirEstadoIdle(s, T0);
+  s.recompensas.diamantes = '5';
+  const r1 = resgatarLoginDiario(s, T0);
+  assert.equal(r1.ok, true);
+  assert.equal(s.recompensas.diamantes, 105, "'5' + 100 soma 105, não concatena '5100'");
+
+  const s2 = criarEstadoInicial();
+  const idle2 = garantirEstadoIdle(s2, T0);
+  idle2.login = { streak: 1, lastDay: 20794 };
+  idle2.exp = { tickets: '5' };
+  const r2 = resgatarLoginDiario(s2, T0);
+  assert.equal(r2.ok, true);
+  assert.equal(idle2.exp.tickets, 7, "'5' + 2 soma 7, não concatena '52'");
+
+  const s3 = criarEstadoInicial();
+  garantirEstadoIdle(s3, T0);
+  s3.recompensas.diamantes = 'x';
+  assert.equal(resgatarLoginDiario(s3, T0).ok, true);
+  assert.equal(s3.recompensas.diamantes, 100, 'saldo não-numérico normaliza para 0 antes de somar');
+});
