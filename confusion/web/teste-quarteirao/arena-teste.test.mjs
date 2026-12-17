@@ -50,6 +50,7 @@ function prepararArena(busca = '?onirico=Brasinha&testeLocal=1') {
     criarTelaBatalha: () => tela, entradasCodex: () => [],
     entradasCodexComEvolucoes: () => [
       { nome: 'Brasinha', elemento: 'fogo' },
+      { nome: 'Gotalume', elemento: 'agua' },
       { nome: 'Tatuveludo', elemento: 'terra' },
       { nome: 'Saligarra', formas: [{ nome: 'Salinho', indice: 0 }, { nome: 'Saligarra', indice: 1 }] },
       { nome: 'Nebulimperatriz', formaOrigem: 5, elemento: 'fada' },
@@ -90,6 +91,7 @@ function prepararArena(busca = '?onirico=Brasinha&testeLocal=1') {
       campo.checked = checked;
       campo.change();
     },
+    iniciarDeNovo: () => { ativa = false; documento.querySelector('#iniciar').click(); return opcoes; },
     obter: () => ({ ativa, fechamentos, foco, menuInerte: documento.querySelector('main').inert }),
   };
 }
@@ -168,12 +170,25 @@ test('Arena: prévia do inicial acompanha o visual escolhido e o shiny com arte 
   assert.match(arena.spritePrevia(), /brasinha-normal\.webp$/);
   arena.trocarVisualInicial('gratis');
   assert.match(arena.spritePrevia(), /brasinha-gratis\.webp$/);
-  // Guarda-roupa: Brilhante marcado não troca a roupa escolhida (e roupa própria não leva filtro).
+  // Guarda-roupa: no inicial, Brilhante é a roupa Shiny (arte própria, sem filtro por cima).
   arena.alternarBrilhante(true);
-  assert.match(arena.spritePrevia(), /brasinha-gratis\.webp$/);
+  assert.match(arena.spritePrevia(), /brasinha-shiny\.webp$/);
   assert.equal(arena.marcaPrevia().ativo, false);
+  arena.trocarVisualInicial('gratis');
+  assert.match(arena.spritePrevia(), /brasinha-gratis\.webp$/);
   arena.trocarVisualInicial('shiny');
   assert.match(arena.spritePrevia(), /brasinha-shiny\.webp$/);
   arena.alternarBrilhante(false);
-  assert.match(arena.spritePrevia(), /brasinha-shiny\.webp$/);
+  assert.match(arena.spritePrevia(), /brasinha-normal\.webp$/);
+});
+
+test('Arena: Gotalume com Brilhante marcado luta com a roupa Shiny (Fantasma), não a azul de Água', () => {
+  // Pelo link (?shiny=1) e pela caixa marcada depois, com o visual ainda em Normal.
+  for (const arena of [prepararArena('?onirico=Gotalume&shiny=1'), (() => {
+    const a = prepararArena('?onirico=Gotalume'); a.alternarBrilhante(true); return a; })()]) {
+    assert.match(arena.spritePrevia(), /gotalume.*shiny/i);
+    const cfg = arena.iniciarDeNovo();
+    assert.equal(cfg.aliados[0].visualInicial, 'shiny');
+    assert.ok(!Array.from(cfg.inimigos).some(([e, , , op]) => e === 'Gotalume' && op?.visualInicial === 'shiny'));
+  }
 });
