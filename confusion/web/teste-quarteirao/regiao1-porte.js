@@ -135,6 +135,7 @@ export const FRACAO_CORPO_IDLE = Object.freeze({
   // Shiny azul no R2 (chave = caminho do objeto): corpo 537/720 do quadro
   // recortado e folga igual à do Normal na mesma altura (0,067 × 0,746/0,886).
   'brasinha-shiny-idle-20261216.webm': [0.746, 0.056],
+  'gotalume-shiny-idle-20261217.webm': [0.519, 0.271],
   'confusion/animacoes/hortinha/idle-direita.webm': [0.695, 0.01],
   'confusion/animacoes/voltabelha-f2/idle-direita.webm': [0.435, 0.007],
   'confusion/animacoes/ventassol-f2/idle-direita.webm': [0.762, 0.014],

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   arteVisualInicial, definirVisualInicial, ehLinhagemInicial, idleVisualInicial,
-  IDLE_SHINY_BRASINHA_R2, inicialDaLinhagem, previaVisualInicial, shinyInicialComArtePropria,
+  IDLE_SHINY_BRASINHA_R2, IDLE_SHINY_GOTALUME_R2, inicialDaLinhagem, previaVisualInicial, shinyInicialComArtePropria,
   shinyInicialComAssetProprio, urlIdleVisualInicial, varianteInicialDe, visualInicialDe,
 } from './regiao1-iniciais-visuais.js';
 
@@ -91,7 +91,8 @@ test('Gotalume nova: normal azul, fogo grátis e shiny roxo com idle próprio', 
   const shiny = { ...normal, visualInicial: 'shiny', brilhante: true };
   assert.equal(varianteInicialDe(shiny), 'shiny');
   assert.match(arteVisualInicial(shiny), /gotalume-shiny\.webp$/);
-  assert.match(idleVisualInicial(shiny), /idle-shiny-lateral\.webm$/);
+  assert.equal(idleVisualInicial(shiny), IDLE_SHINY_GOTALUME_R2);
+  assert.equal(urlIdleVisualInicial(idleVisualInicial(shiny)), IDLE_SHINY_GOTALUME_R2);
   assert.equal(previaVisualInicial('Gotalume', 'shiny').filtroAzul, false);
 });
 

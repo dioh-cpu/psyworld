@@ -5,7 +5,7 @@ import { origensMidiaR2, midiaR2SemDuplicataPreview, midiaR2Preview, aplicarMidi
 import { dadosVisualNebulimperatriz, IDLE_SHINY_NEBULIMPERATRIZ } from './regiao1-nebulimperatriz-arena.js';
 import { LINHAS } from '../species.js';
 import { CAIXAS_ANIMACOES } from './regiao1-animacoes-caixas.js';
-import { ehInicialComVisualNovo, idleVisualInicial, IDLE_SHINY_BRASINHA_R2, urlIdleVisualInicial } from './regiao1-iniciais-visuais.js';
+import { ehIdleR2, ehInicialComVisualNovo, idleVisualInicial, IDLE_SHINY_BRASINHA_R2, urlIdleVisualInicial } from './regiao1-iniciais-visuais.js';
 
 // Caminho da pose de ataque a partir da arte da forma em uso (ou da espécie, nas linhas iniciais). null = sem pose cadastrada.
 // Poses com enquadramento diferente da arte de repouso (o corpo encolhe na troca): ficam desligadas até a arte ser refeita
@@ -500,7 +500,7 @@ export function criarLoopAnimacao({ fig, base, especie, lado = 'a', forma = null
       alfaDecodificado = null;
       // Não descubra um quadro vazio ou sem alfa durante a troca dos clipes.
       if (fallbackEstatico || res.pilotoVale) sincronizarVisibilidade(false);
-      if (res.url === IDLE_SHINY_BRASINHA_R2) {
+      if (ehIdleR2(res.url)) {
         // Sem mídia duplicada no Pages: falha volta à arte da variante.
         // CORS vem antes de src para liberar a leitura do alfa via canvas.
         rotaMidia = null;

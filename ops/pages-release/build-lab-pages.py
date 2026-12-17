@@ -57,9 +57,9 @@ LAB_OVERLAYS = {
     ),
     # Nebulimperatriz: teto de falhas do idle expira e tenta de novo. Mesma camada R2 da cópia candidata.
     'confusion/web/teste-quarteirao/regiao1-poses.js': (
-        '7ef353760516cc93d024e032d16708d5916154b61e7116504cb7a165aa353ee4',
+        '130e45046fe1c8453f027a32e4a0efc1f6e5bb68e4a9f22fe19c2e0833c9b05a',
         'overlays/lab-routine/confusion/web/teste-quarteirao/regiao1-poses.js',
-        '2494d398cf4a53e21a560fece6eb5cf140dd451d802dd9ef10f5107cad6ce4fb',
+        '8fcc04354b648e79038362093170417022a2140a6db66dffb22e2615ead63a9b',
     ),
     # Nebulimperatriz: máscaras da H1, H2 e Suprema no quadro da arena. Mesma camada R2 da cópia candidata.
     'confusion/web/teste-quarteirao/regiao1-vfx.js': (
@@ -76,6 +76,13 @@ REVIEWED_EXTERNAL_MEDIA = {
         b'export const IDLE_SHINY_BRASINHA_R2 = ',
         5983735,
         '433e67dbfa43376475325025ff1c71e76341af3cc35095d6fe0703e44d49c138',
+    ),
+    # Gotalume Shiny F1: recorte sem o aro cinza nas chamas (17/12/2026).
+    ('confusion/web/teste-quarteirao/regiao1-iniciais-visuais.js',
+     b'https://pub-98e0dfdeca0f44d699d9d565b0ee85c2.r2.dev/gotalume-shiny-idle-20261217.webm'): (
+        b'export const IDLE_SHINY_GOTALUME_R2 = ',
+        822787,
+        '3633a1278d356d3d13ce5f31faccf6fe483bded24788dc2c2ea1f01a068c5093',
     ),
 }
 MEDIA_URL = re.compile(rb'https?://[^\s\x27"<>]+\.(?:png|jpe?g|webp|svg|webm|mp4|ogg|mp3)(?:[?#][^\s\x27"<>]*)?', re.I)

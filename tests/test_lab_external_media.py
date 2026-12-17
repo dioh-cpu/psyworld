@@ -13,7 +13,8 @@ spec = importlib.util.spec_from_file_location(
 )
 guard = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(guard)
-KEY, = guard.REVIEWED_EXTERNAL_MEDIA
+KEY = next(k for k in guard.REVIEWED_EXTERNAL_MEDIA if b'brasinha-shiny-idle' in k[1])
+GOTALUME = next(k for k in guard.REVIEWED_EXTERNAL_MEDIA if b'gotalume-shiny-idle' in k[1])
 SCOPE, URL = KEY
 DECLARATION, SIZE, DIGEST = guard.REVIEWED_EXTERNAL_MEDIA[KEY]
 LINE = b'+' + DECLARATION + b"'" + URL + b"';"
@@ -40,6 +41,17 @@ class TestExternalMedia(unittest.TestCase):
         self.assertEqual(reviewed, {KEY})
         self.assertEqual(SIZE, 5983735)
         self.assertEqual(DIGEST, '433e67dbfa43376475325025ff1c71e76341af3cc35095d6fe0703e44d49c138')
+
+    def test_gotalume_shiny_is_a_second_pinned_object(self):
+        self.assertEqual(len(guard.REVIEWED_EXTERNAL_MEDIA), 2)
+        scope, url = GOTALUME
+        declaration, size, digest = guard.REVIEWED_EXTERNAL_MEDIA[GOTALUME]
+        self.assertEqual(scope, SCOPE)
+        self.assertEqual(declaration, b'export const IDLE_SHINY_GOTALUME_R2 = ')
+        self.assertEqual((size, digest), (822787, '3633a1278d356d3d13ce5f31faccf6fe483bded24788dc2c2ea1f01a068c5093'))
+        reviewed = set()
+        guard.approved_external_media(scope, b'+' + declaration + b"'" + url + b"';", reviewed)
+        self.assertEqual(reviewed, {GOTALUME})
 
     def test_no_reference_needs_no_network(self):
         reviewed = set()

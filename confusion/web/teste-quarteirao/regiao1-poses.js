@@ -4,7 +4,7 @@
 import { dadosVisualNebulimperatriz, IDLE_SHINY_NEBULIMPERATRIZ } from './regiao1-nebulimperatriz-arena.js';
 import { LINHAS } from '../species.js';
 import { CAIXAS_ANIMACOES } from './regiao1-animacoes-caixas.js';
-import { ehInicialComVisualNovo, idleVisualInicial, IDLE_SHINY_BRASINHA_R2, urlIdleVisualInicial } from './regiao1-iniciais-visuais.js';
+import { ehIdleR2, ehInicialComVisualNovo, idleVisualInicial, IDLE_SHINY_BRASINHA_R2, urlIdleVisualInicial } from './regiao1-iniciais-visuais.js';
 
 // Caminho da pose de ataque a partir da arte da forma em uso (ou da espécie, nas linhas iniciais). null = sem pose cadastrada.
 // Poses com enquadramento diferente da arte de repouso (o corpo encolhe na troca): ficam desligadas até a arte ser refeita
@@ -461,7 +461,7 @@ export function criarLoopAnimacao({ fig, base, especie, lado = 'a', forma = null
       alfaDecodificado = null;
       // Não descubra um quadro vazio ou sem alfa durante a troca dos clipes.
       if (fallbackEstatico || res.pilotoVale) sincronizarVisibilidade(false);
-      if (res.url === IDLE_SHINY_BRASINHA_R2) vid.crossOrigin = 'anonymous';
+      if (ehIdleR2(res.url)) vid.crossOrigin = 'anonymous';
       else vid.removeAttribute('crossorigin');
       vid.setAttribute('src', res.url);
       vid.load();

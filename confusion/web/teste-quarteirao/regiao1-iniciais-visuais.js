@@ -11,8 +11,13 @@ const ARTE = 'assets/confusion/interface/iniciais-novos';
 const ANIM = 'assets/confusion/animacoes';
 // Objeto versionado no R2 da Lab; somente a roupa Shiny azul da F1 usa este clipe.
 export const IDLE_SHINY_BRASINHA_R2 = 'https://pub-98e0dfdeca0f44d699d9d565b0ee85c2.r2.dev/brasinha-shiny-idle-20261216.webm';
+// Objeto versionado no R2 da Lab; a roupa Shiny roxa da Gotalume F1 usa este
+// recorte (sem o aro cinza nas chamas), fora do Pages.
+export const IDLE_SHINY_GOTALUME_R2 = 'https://pub-98e0dfdeca0f44d699d9d565b0ee85c2.r2.dev/gotalume-shiny-idle-20261217.webm';
+const IDLES_R2 = new Set([IDLE_SHINY_BRASINHA_R2, IDLE_SHINY_GOTALUME_R2]);
+export const ehIdleR2 = idle => IDLES_R2.has(idle);
 export const urlIdleVisualInicial = idle => !idle ? null :
-  idle === IDLE_SHINY_BRASINHA_R2 ? idle : `../../../${idle}`;
+  ehIdleR2(idle) ? idle : `../../../${idle}`;
 // Prévias sem a caixa da arena (escolha dos iniciais, retrato da Mini): o
 // clipe do R2 é 1280×720 com muita margem; este recorte dá a ele a mesma
 // proporção e a mesma altura de corpo do idle Normal (640×448) no mesmo
@@ -82,7 +87,7 @@ export const VISUAIS_INICIAIS = Object.freeze({
       rotulo: 'Shiny roxo',
       elemento: 'fantasma',
       arte: `${ARTE}/gotalume-shiny.webp`,
-      idle: `${ANIM}/gotalume-f1/idle-shiny-lateral.webm`,
+      idle: IDLE_SHINY_GOTALUME_R2,
     }),
   }),
 });
