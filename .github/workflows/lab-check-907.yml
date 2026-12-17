@@ -6,42 +6,33 @@ jobs:
     timeout-minutes: 20
     strategy:
       matrix:
-        ref: [a54fffe9db293fd5e97ec2958e48432154f7a3db, d6f94eff2a14c7bd88a7631f22f7d38d6aab4454]
+        pw: ['1.49.1', 'latest']
     steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ matrix.ref }}
-          path: repo
       - uses: actions/setup-python@v5
-        with: { python-version: '3.12' }
-      - run: pip install playwright==1.49.1 && python -m playwright install --with-deps chromium
+        with:
+          python-version: '3.12'
+      - run: if [ "${{ matrix.pw }}" = latest ]; then pip install -U playwright; else pip install playwright==${{ matrix.pw }}; fi && python -m playwright install --with-deps chromium
       - run: |
           cat > c.py <<'PY'
-          import mimetypes, pathlib
           from playwright.sync_api import sync_playwright
-          REPO = pathlib.Path('repo').resolve()
-          PFX = 'https://dioh-cpu.github.io/psyworld/'
-          URL = PFX + 'confusion/web/teste-quarteirao/regiao1.html?mapa=C0&testeLocal=1'
-          def servir(route):
-              u = route.request.url
-              if not u.startswith(PFX): return route.abort()
-              f = REPO / u[len(PFX):].split('?')[0].split('#')[0]
-              if not f.is_file(): return route.fulfill(status=404, body='')
-              route.fulfill(status=200, body=f.read_bytes(), content_type=mimetypes.guess_type(str(f))[0] or 'application/octet-stream')
+          URL = 'https://dioh-cpu.github.io/psyworld/confusion/web/teste-quarteirao/regiao1.html?mapa=C0&testeLocal=1'
           with sync_playwright() as p:
               b = p.chromium.launch(); print('chrome', b.version)
-              for W,H,d,m,n in [(1280,720,1,False,'desktop'),(800,360,2,True,'motog34')]:
+              for W,H,d,m,n in [(1280,720,1,False,'desktop'),(800,360,2,True,'motog34'),(844,390,3,True,'844'),(568,320,2,True,'568')]:
                   pg = b.new_page(viewport={'width':W,'height':H}, device_scale_factor=d, is_mobile=m, has_touch=m)
-                  perr = []; pg.on('pageerror', lambda e: perr.append(str(e)[:200]))
-                  pg.route('**/*', servir)
+                  perr = []; e404 = []
+                  pg.on('pageerror', lambda e: perr.append(str(e)[:200])); pg.on('response', lambda r: r.status == 404 and e404.append(r.url))
                   pg.goto(URL, wait_until='domcontentloaded', timeout=60000)
                   try:
                       g = pg.locator('#conta-gate')
-                      g.locator('[data-acao=local]').click(timeout=30000); g.locator('[data-ini=Brasinha]').click(timeout=15000); g.locator('[data-acao=comecar-local]').click(timeout=15000)
-                      pg.wait_for_function('!!window.regiao1 && !!window.regiao1.save()', timeout=30000)
-                      r = 'JOGO ABRIU'
+                      g.locator('[data-acao=local]').click(timeout=45000); g.locator('[data-ini=Brasinha]').click(timeout=15000); g.locator('[data-acao=comecar-local]').click(timeout=15000)
+                      pg.wait_for_function('!!window.regiao1 && !!window.regiao1.save() && !!window.regiaoExp', timeout=45000)
+                      tel = pg.evaluate("()=>[...document.scripts].findIndex(s=>/telemetria-teste/.test(s.src)) > [...document.scripts].findIndex(s=>s.type==='importmap')")
+                      pg.evaluate("()=>{const s=window.regiao1.save(); s.idle.exp.tut.trilha_interativa='concluido'; document.body.classList.remove('cw-primeira-entrada'); window.regiao1.salvar();}")
+                      pg.evaluate("()=>window.regiaoExp.abrir('reliquias', 1, 'descanso')"); pg.wait_for_timeout(2500)
+                      info = pg.evaluate("()=>{const i=[...document.querySelectorAll('#modal-exp.aberto img')].find(i=>/neutro/.test(i.src)); return i ? [i.src.split('/').slice(-2).join('/'), i.naturalWidth] : null}")
+                      r = f'JOGO ABRIU importmap_antes={tel} essencias_neutro={info}'
                   except Exception as ex: r = 'NAO ABRIU ' + str(ex)[:80]
-                  pg.wait_for_timeout(1500); pg.screenshot(path=f'shot-{n}.png')
-                  print('RESULT', n, r, 'pageerror:', perr)
+                  print('RESULT', n, r, 'neutro404:', [u for u in e404 if 'neutro' in u], 'pageerror:', perr)
           PY
           python c.py
