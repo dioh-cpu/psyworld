@@ -1,0 +1,16 @@
+name: scratch r2 fetch
+on:
+  push:
+    branches: ['scratch/r2-brasinha-*']
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          curl -fsSL -A "Mozilla/5.0 psyworld-ci" -o brasinha-shiny-idle.webm https://pub-98e0dfdeca0f44d699d9d565b0ee85c2.r2.dev/brasinha-shiny-idle-20261216.webm
+          ls -l brasinha-shiny-idle.webm; sha256sum brasinha-shiny-idle.webm
+      - uses: actions/upload-artifact@v4
+        with:
+          name: brasinha-shiny-idle
+          path: brasinha-shiny-idle.webm
+          retention-days: 3
