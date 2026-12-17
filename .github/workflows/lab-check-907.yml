@@ -9,7 +9,9 @@ jobs:
         ref: [a54fffe9db293fd5e97ec2958e48432154f7a3db, d6f94eff2a14c7bd88a7631f22f7d38d6aab4454]
     steps:
       - uses: actions/checkout@v4
-        with: { ref: ${{ matrix.ref }}, path: repo }
+        with:
+          ref: ${{ matrix.ref }}
+          path: repo
       - uses: actions/setup-python@v5
         with: { python-version: '3.12' }
       - run: pip install playwright==1.49.1 && python -m playwright install --with-deps chromium
