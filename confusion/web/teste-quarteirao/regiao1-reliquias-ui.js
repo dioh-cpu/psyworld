@@ -40,6 +40,7 @@ import { CALABOUCOS_CATALOGO } from './regiao1-calaboucos-regras.js';
 import { arteDoIndividuo } from './regiao1-halloween-dados.js';
 import { ELEMENTO_DA_ESPECIE } from '../species.js';
 import { NOME_ELEMENTO } from '../core.js';
+import { apresentacaoElemento } from './regiao1-icone-elemento.js';
 import { fichaOnirico, criarTravaAcaoRepetida } from './regiao1-criacao-regras.js';
 import { formacaoDe } from './regiao1-exp-regras.js';
 import { formaEfetiva } from './regiao1-progressao.js';
@@ -48,7 +49,7 @@ import { attrsBrilhante } from './regiao1-brilhante.js';
 import { arteVisualInicial, shinyInicialComArtePropria, elementoDaRoupaInicial } from './regiao1-iniciais-visuais.js';
 
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-const icoEl = (el) => `../../../assets/confusion/interface/feedback-rodada/elementos-glamour/individuais/${el === 'sombra' ? 'trevas' : el}.png`;
+const icoEl = (el) => apresentacaoElemento(el).icone;
 const IMG = (p) => `../../../${p}`;
 
 const ICO_PARTE = { coroa: '👑', amuleto: '📿', anel: '💍', talisma: '🔮' };
