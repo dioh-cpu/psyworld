@@ -1640,7 +1640,7 @@ export function criarTelaBatalha({ getSaveAtivo, aoReceberXpFuga } = {}) {
     avancarFundo();
     if (!b || hunt()?.pendente) { if (b) { restauracaoHuntPendente = true; agendar(16); } return; }
     restauracaoHuntPendente = false; emFundoAntes = false; minimizada = false;
-    el.style.display = 'block'; arena = criarArena(el, { artes: cfg.artes, miniCap1: cfg.campanhaMini === true && cfg.regiao === 1 }); arena.montar(b); render();
+    el.style.display = 'block'; arena = criarArena(el, { artes: cfg.artes, miniCap1: cfg.campanhaMini === true && (cfg.regiao === 1 || cfg.arenaDeTeste === true) }); arena.montar(b); render();
     desenharInd();
     if (b.fim) {
       terminar();
@@ -1700,7 +1700,7 @@ export function criarTelaBatalha({ getSaveAtivo, aoReceberXpFuga } = {}) {
     // não devem mexer na Campanha Mini nem nos idles.
     el.toggleAttribute('data-layout-mini-novo', layoutMiniNaBatalha(c) && !c.previaHudMini302);
     nivelDomadorJogador = c.campanhaMini && c.save ? progressoDoDomador(c.save).nivel : null;
-    cfg = c; auto = c.auto !== false; minimizada = Boolean(c.iniciarMinimizada); fechado = false; emFundoAntes = false; avisadoFim = false; restauracaoHuntPendente = false; if (c.semente != null) rng = criarRng(c.semente); el.style.display = minimizada ? 'none' : 'block'; desenharInd(); arena = criarArena(el, { artes: c.artes, miniCap1: c.campanhaMini === true && c.regiao === 1 });
+    cfg = c; auto = c.auto !== false; minimizada = Boolean(c.iniciarMinimizada); fechado = false; emFundoAntes = false; avisadoFim = false; restauracaoHuntPendente = false; if (c.semente != null) rng = criarRng(c.semente); el.style.display = minimizada ? 'none' : 'block'; desenharInd(); arena = criarArena(el, { artes: c.artes, miniCap1: c.campanhaMini === true && (c.regiao === 1 || c.arenaDeTeste === true) });
     const cont = c.continuacaoHunt;
     const huntFixa = c.inimigosFixosHunt === true;
     if (cont) {
@@ -1710,7 +1710,7 @@ export function criarTelaBatalha({ getSaveAtivo, aoReceberXpFuga } = {}) {
     }
     const papeis = c.papeis || {};
     for (const m of c.aliados) if (m.arte) c.artes = { ...(c.artes || {}), [m.especie]: m.arte }; // arte conforme o tier do indivíduo
-    if (arena && c.artes) arena = criarArena(el, { artes: c.artes, miniCap1: c.campanhaMini === true && c.regiao === 1 });
+    if (arena && c.artes) arena = criarArena(el, { artes: c.artes, miniCap1: c.campanhaMini === true && (c.regiao === 1 || c.arenaDeTeste === true) });
     const atributosDomadorMini = c.campanhaMini ? bonusAtributosDomadorMini(c.save) : null;
     const al = c.aliados.slice(0, LIMITE_ALIADOS).map((m, i) => {
       const u = prepararAliadoDaArena(m, i, c, papeis, atributosDomadorMini);
