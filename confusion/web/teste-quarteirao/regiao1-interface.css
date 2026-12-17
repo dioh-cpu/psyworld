@@ -1194,6 +1194,24 @@ body.cw-mini-arena-aberta #tela-batalha:not([data-previa-hud-mini-302]) .un.a[da
   #tela-batalha[data-previa-hud-mini-302] .tb-campo:not([data-formacao-4x4]) > .un[data-forma-fase="3"] {--mini-fator-forma:1;}
 }
 
+/* Arena de Teste 1×4: o chão da arena-chefe começa perto de 45% da altura.
+   A fileira de trás pisa no chão (nunca na muralha ao fundo) e a da frente
+   fica acima do painel; só quando falta altura a faixa dos corpos encolhe.
+   As colunas andam na diagonal para ninguém encostar na borda direita. */
+@media (orientation:landscape) and (min-height:300px) {
+  #tela-batalha[data-arena-de-teste][data-previa-hud-mini-302] .tb-campo:not([data-formacao-4x4]) {
+    --mini-chao:calc(58dvh - 50px);
+    --mini-base:min(84dvh,calc(100dvh - max(var(--mini-hud-inferior,72px),72px) - var(--mini-hud-fichas,0px) - env(safe-area-inset-bottom,0px) - 4px));
+    --mini-faixa:max(28px,min(28dvh,calc((100dvh - var(--mini-hud-superior,56px) - max(var(--mini-hud-inferior,72px),72px) - var(--mini-hud-fichas,0px) - env(safe-area-inset-bottom,0px) - 2 * var(--mini-rotulo) - 10px) / 2),calc(var(--mini-base) - var(--mini-chao) - 6px - var(--mini-rotulo))));
+    --mini-recuo:max(calc(var(--mini-hud-superior,56px) + var(--mini-rotulo) + var(--mini-faixa)),var(--mini-chao));
+    --mini-frente:min(var(--mini-base),calc(var(--mini-recuo) + 6px + var(--mini-rotulo) + var(--mini-faixa)));
+  }
+  #tela-batalha[data-arena-de-teste][data-previa-hud-mini-302] .un.i[data-vaga="0"] {--mini-x:68%;}
+  #tela-batalha[data-arena-de-teste][data-previa-hud-mini-302] .un.i[data-vaga="1"] {--mini-x:61%;}
+  #tela-batalha[data-arena-de-teste][data-previa-hud-mini-302] .un.i[data-vaga="2"] {--mini-x:87%;}
+  #tela-batalha[data-arena-de-teste][data-previa-hud-mini-302] .un.i[data-vaga="3"] {--mini-x:81%;}
+}
+
 /* Arena 1×4 baixa: nome e tipo dividem a linha, liberando altura para os
    corpos. Reserve a terceira linha apenas quando há efeitos ativos. */
 @media (orientation:landscape) and (min-height:300px) and (max-height:360px) {

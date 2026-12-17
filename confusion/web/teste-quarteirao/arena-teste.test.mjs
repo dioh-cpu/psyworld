@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { temIdleArenaF1 } from './regiao1-idles-cap1-r2.js';
 import { arteVisualInicial, shinyInicialComArtePropria } from './regiao1-iniciais-visuais.js';
+import { inimigosAnimadosDaArena } from './arena-teste-inimigos.js';
 
 const substitutoR1 = { Brasinha: 'Cobrabúfalo', Gotalume: 'Tatuveludo' };
 const formaDoEncontro = (especie) => ({ especie: substitutoR1[especie] ?? especie });
@@ -53,7 +54,7 @@ function prepararArena(busca = '?onirico=Brasinha&testeLocal=1') {
       { nome: 'Saligarra', formas: [{ nome: 'Salinho', indice: 0 }, { nome: 'Saligarra', indice: 1 }] },
       { nome: 'Nebulimperatriz', formaOrigem: 5, elemento: 'fada' },
     ],
-    temIdleArenaF1, formaDoEncontro, arteVisualInicial, shinyInicialComArtePropria,
+    temIdleArenaF1, formaDoEncontro, arteVisualInicial, shinyInicialComArtePropria, inimigosAnimadosDaArena,
     resolverAnimacaoArena: () => null, formaEfetiva: () => 1, NOME_ELEMENTO: { fogo: 'Fogo' },
   });
   documento.querySelector('#iniciar').click();
@@ -119,7 +120,7 @@ test('Arena deixa a seleção fora da navegação ao não encontrar nenhum Onír
   assert.deepEqual(arena.buscar('brasinha'), { seletorDesativado: false, inicioDesativado: false });
 });
 
-test('Arena abre Salinho F1 isolado e não repete Tatuveludo entre os adversários', () => {
+test('Arena abre Salinho F1 isolado contra quatro inimigos animados', () => {
   const a = prepararArena('?onirico=Salinho').configuracao();
   assert.equal(a.aliados[0].especie, 'Salinho');
   assert.equal(a.aliados[0].formaFase, 1);
@@ -127,9 +128,17 @@ test('Arena abre Salinho F1 isolado e não repete Tatuveludo entre os adversári
   assert.equal(a.save, undefined);
   const ini = prepararArena('?onirico=Tatuveludo').configuracao().inimigos;
   assert.equal(ini.length, 4);
-  const resolvidas = Array.from(ini, ([especie]) => formaDoEncontro(especie).especie);
-  assert.deepEqual(resolvidas, ['Xistolim', 'Olarinho', 'Cobrabúfalo', 'Peninha']);
-  assert.equal(new Set(resolvidas).size, 4);
+  // Iniciais com roupa e sem a troca de espécie da Região 1 (Cobrabúfalo/Tatuveludo).
+  assert.deepEqual(Array.from(ini, ([especie, , , op]) => `${especie}:${op?.visualInicial || '-'}`),
+    ['Brasinha:gratis', 'Gotalume:gratis', 'Brasinha:shiny', 'Gotalume:shiny']);
+  assert.ok(Array.from(ini).every(([, , , op]) => op?.especieFixa === true));
+});
+
+test('Arena não repete o visual do aliado entre os inimigos e completa com o Peninha', () => {
+  assert.deepEqual(inimigosAnimadosDaArena('Brasinha', 'shiny').map(([e, , , op]) => `${e}:${op?.visualInicial || '-'}`),
+    ['Brasinha:gratis', 'Gotalume:gratis', 'Gotalume:shiny', 'Peninha:-']);
+  assert.deepEqual(inimigosAnimadosDaArena('Gotalume', 'shiny').map(([e, , , op]) => `${e}:${op?.visualInicial || '-'}`),
+    ['Brasinha:gratis', 'Gotalume:gratis', 'Brasinha:shiny', 'Peninha:-']);
 });
 
 test('Arena permite escolher somente a Nebulimperatriz Brilhante sem sortear inimigos', () => {

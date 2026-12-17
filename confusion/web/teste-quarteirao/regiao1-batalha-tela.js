@@ -1486,6 +1486,18 @@ export async function tocarEventoComRoupa(ctx, ev) {
 }
 // As habilidades do inicial F1 seguem o elemento da roupa vestida (dano e
 // efeitos de tipo); a força, a recarga e os efeitos continuam os do kit.
+export function vestirRoupaInimigo(u, visualInicial) {
+  u.visualInicial = visualInicial;
+  const roupa = elementoDaRoupaInicial(u);
+  if (roupa) {
+    u.elemento = roupa;
+    if (u.elementoSecundario === roupa) delete u.elementoSecundario;
+    u.kit = kitComElementoDaRoupa(u.kit, roupa);
+  }
+  const arte = arteVisualInicial(u);
+  if (arte) u.arte = arte;
+  return u;
+}
 export function kitComElementoDaRoupa(kit, elemento) {
   if (!elemento || !Array.isArray(kit)) return kit;
   return kit.map((h) => (h && h.elemento && h.elemento !== elemento ? { ...h, elemento } : h));
@@ -1736,6 +1748,9 @@ export function criarTelaBatalha({ getSaveAtivo, aoReceberXpFuga } = {}) {
       if (u.brilhanteReal) u.especieOvoBrilhante = f.especie;
       if (f.arte) u.arte = f.arte;
       if (f.forma) { u.forma = f.forma; u.formaFase = f.forma; }
+      // Inimigo inicial F1 vestindo uma roupa (Arena de Teste): arte, idle,
+      // elemento e cor das habilidades seguem a roupa, como no aliado.
+      if (op?.visualInicial) vestirRoupaInimigo(u, op.visualInicial);
       if (op?.chefe) {
         u.chefe = true; u.especie = op.nome || u.especie;
         if (c.campanhaMini === true && c.chefeCapituloMini === true) u.bossCapituloMini = true;

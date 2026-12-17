@@ -1,4 +1,5 @@
-import { criarTelaBatalha, formaDoEncontro } from './regiao1-batalha-tela.js';
+import { criarTelaBatalha } from './regiao1-batalha-tela.js';
+import { inimigosAnimadosDaArena } from './arena-teste-inimigos.js';
 import { temIdleArenaF1 } from './regiao1-idles-cap1-r2.js';
 import { entradasCodex, entradasCodexComEvolucoes } from './regiao1-codex-ui.js';
 import { resolverAnimacaoArena } from './regiao1-poses.js';
@@ -96,18 +97,9 @@ iniciar.addEventListener('click', () => {
   estado.textContent = '';
   const nv = Math.min(200, Math.max(1, Math.trunc(Number(q('#nivel').value) || 22)));
   q('#nivel').value = nv;
-  const inimigoTerra = especie === 'Tatuveludo' ? 'Olarinho' : 'Tatuveludo';
   const regiao = usaIdleArena ? 1 : undefined;
-  const fixos = [['Xistolim', 8, 'terra'], [inimigoTerra, 9, 'terra'], ['Brasinha', 9, 'fogo'], ['Gotalume', 10, 'agua']];
-  const reservas = ['Peninha', 'Salinho', 'Magmita', 'Mantinha'].map(nome => [nome, 10]);
-  const resolvida = ([nome, nivel, , op]) => formaDoEncontro(nome, nivel, op, regiao ?? 1).especie;
-  const usados = new Set([especie, e.nome, e.nomeCanonico]);
-  // Os iniciais podem virar outras espécies depois da substituição da Região 1.
-  const inimigos = fixos.map(tupla => {
-    const escolhida = (usados.has(resolvida(tupla)) ? reservas.find(t => !usados.has(resolvida(t))) : tupla) || tupla;
-    usados.add(resolvida(escolhida));
-    return escolhida;
-  });
+  const visualAliado = permiteVisualInicial(e) ? q('#visual-inicial').value : null;
+  const inimigos = inimigosAnimadosDaArena(especie, visualAliado);
   tela.abrir({
     titulo: 'Arena de Teste · 1×4', sub: e.nome + (e.prototipo ? ' · Kit provisório' : ''),
     aliados: [{ especie, nivel: nv, formaFase: e.forma, arte: e.arte || undefined,

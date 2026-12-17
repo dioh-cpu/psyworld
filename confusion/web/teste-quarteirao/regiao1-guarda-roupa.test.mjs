@@ -14,7 +14,7 @@ import {
   saldoEssencia, saldoFragmentoSonho,
 } from './regiao1-regras-sonho.js';
 import { fichaOnirico } from './regiao1-criacao-regras.js';
-import { prepararAliadoDaArena } from './regiao1-batalha-tela.js';
+import { prepararAliadoDaArena, vestirRoupaInimigo } from './regiao1-batalha-tela.js';
 
 test('guarda-roupa: normal e grátis de todos; shiny só depois de ter um shiny da espécie', () => {
   const save = { idle: { equipe: [{ uid: 'a', especie: 'Sementil', nivel: 5 }] } };
@@ -186,4 +186,18 @@ test('roupa shiny: Sementil vira Psíquico e Gotalume vira Fantasma, também nas
   }
   // Golpe básico não troca de efeito.
   assert.equal(eventoComFxRoupa({ tipo: 'atacar', ator: 'a0', hab: null }, 'psiquico'), null);
+});
+
+test('Inimigo inicial F1 com roupa usa elemento, cor das habilidades e arte da roupa', () => {
+  const kit = [{ nome: 'Brasa', elemento: 'fogo', tipo: 'dano' }, { nome: 'Guarda', tipo: 'apoio' }];
+  const roxo = vestirRoupaInimigo({ especie: 'Brasinha', formaFase: 1, elemento: 'fogo', kit }, 'gratis');
+  assert.equal(roxo.elemento, 'trevas');
+  assert.equal(roxo.kit[0].elemento, 'trevas');
+  assert.equal(roxo.kit[1].elemento, undefined);
+  assert.match(roxo.arte, /brasinha-gratis\.webp$/);
+  const azul = vestirRoupaInimigo({ especie: 'Brasinha', formaFase: 1, elemento: 'fogo', kit }, 'shiny');
+  assert.equal(azul.elemento, 'eletrico');
+  assert.equal(azul.visualInicial, 'shiny');
+  const normal = vestirRoupaInimigo({ especie: 'Gotalume', formaFase: 1, elemento: 'agua', kit }, 'normal');
+  assert.equal(normal.elemento, 'agua');
 });
