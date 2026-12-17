@@ -45,6 +45,10 @@ const elemento = (e) => NOME_ELEMENTO[e.elemento] || 'Normal';
 const atual = () => select.value === '' ? null : catalogo[Number(select.value)];
 const permiteBrilhante = (e) => ['Nebulimperatriz', 'Brasinha', 'Sementil', 'Gotalume'].includes(e?.nomeCanonico || e?.nome);
 const permiteVisualInicial = (e) => ['Brasinha', 'Sementil', 'Gotalume'].includes(e?.nomeCanonico || e?.nome) && e.forma === 1;
+// Nos iniciais, Brilhante é a roupa Shiny (Brasinha azul, Gotalume roxa
+// Fantasma, Sementil psíquico): marcar Brilhante veste o Shiny, e escolher
+// Normal ou Grátis no visual desmarca o Brilhante.
+const visualEscolhido = (e) => (permiteBrilhante(e) && brilho.checked ? 'shiny' : q('#visual-inicial').value);
 const marcar = () => {
   const e = atual();
   iniciar.disabled = !e;
@@ -60,7 +64,7 @@ const marcar = () => {
   const brilhantePrevia = Boolean(e && permiteBrilhante(e) && brilho.checked);
   const individuoPrevia = e && permiteVisualInicial(e)
     ? { especie: e.nomeCanonico || e.nome, formaFase: e.forma,
-        visualInicial: q('#visual-inicial').value, brilhante: brilhantePrevia }
+        visualInicial: visualEscolhido(e), brilhante: brilhantePrevia }
     : null;
   const artePrevia = (individuoPrevia && arteVisualInicial(individuoPrevia)) || e?.arte;
   sprite.hidden = !artePrevia;
@@ -82,8 +86,15 @@ const filtrar = () => {
 sprite.addEventListener('error', () => { sprite.hidden = true; });
 busca.addEventListener('input', filtrar);
 select.addEventListener('change', marcar);
-brilho.addEventListener('change', marcar);
-q('#visual-inicial').addEventListener('change', marcar);
+brilho.addEventListener('change', () => {
+  const e = atual(), visual = q('#visual-inicial');
+  if (permiteVisualInicial(e)) visual.value = brilho.checked ? 'shiny' : (visual.value === 'shiny' ? 'normal' : visual.value);
+  marcar();
+});
+q('#visual-inicial').addEventListener('change', () => {
+  if (permiteVisualInicial(atual()) && permiteBrilhante(atual())) brilho.checked = q('#visual-inicial').value === 'shiny';
+  marcar();
+});
 let marcha = false, troca = false;
 iniciar.addEventListener('click', () => {
   const e = atual();
@@ -98,13 +109,13 @@ iniciar.addEventListener('click', () => {
   const nv = Math.min(200, Math.max(1, Math.trunc(Number(q('#nivel').value) || 22)));
   q('#nivel').value = nv;
   const regiao = usaIdleArena ? 1 : undefined;
-  const visualAliado = permiteVisualInicial(e) ? q('#visual-inicial').value : null;
+  const visualAliado = permiteVisualInicial(e) ? visualEscolhido(e) : null;
   const inimigos = inimigosAnimadosDaArena(especie, visualAliado);
   tela.abrir({
     titulo: 'Arena de Teste · 1×4', sub: e.nome + (e.prototipo ? ' · Kit provisório' : ''),
     aliados: [{ especie, nivel: nv, formaFase: e.forma, arte: e.arte || undefined,
       ...(permiteBrilhante(e) && brilho.checked ? { brilhante: true } : {}),
-      ...(permiteVisualInicial(e) ? { visualInicial: q('#visual-inicial').value } : {}) }],
+      ...(permiteVisualInicial(e) ? { visualInicial: visualAliado } : {}) }],
     inimigos, regiao, campanhaMini: true, previaHudMini302: true, arenaDeTeste: true, auto: false, semente: 421, semShiny: true,
     resultadoDireto: true, autoContinuar: () => true,
     arena: 'assets/confusion/interface/estrategia/reinos/01/arena-chefe.webp',
@@ -133,3 +144,4 @@ const parametros = new URLSearchParams(location.search);
 busca.value = parametros.get('onirico') || '';
 brilho.checked = parametros.getAll('shiny').join(',') === '1';
 filtrar();
+if (brilho.checked && permiteVisualInicial(atual())) { q('#visual-inicial').value = 'shiny'; marcar(); }
