@@ -156,6 +156,15 @@ test('torre: marco de 10 paga 3 tickets uma única vez; andar 100 libera a próx
   h.torre.maior[1] = 99; const r = H.vencerAndar(s, 1, 100, () => 0.5); assert.equal(r.liberou, 2); assert.equal(h.torre.liberada, 2); assert.equal(h.tickets, 6);
   assert.ok(H.andar(1, 10).inimigos[0][3].chefe); assert.ok(H.andar(4, 100).inimigos.length >= 5);
 });
+test('torre: saldo string soma numericamente na vitória (diamantes, doces e tickets do marco)', () => {
+  const s = novo(); s.recompensas.diamantes = '5';
+  const h = H.hwDe(s); h.doces = '5'; h.tickets = '5'; h.torre.maior[1] = 9;
+  const r = H.vencerAndar(s, 1, 10, () => 0.99, new Date('2026-11-01T12:00:00Z'));
+  assert.equal(r.ok, true);
+  assert.equal(s.recompensas.diamantes, 15);
+  assert.equal(h.doces, 8);
+  assert.equal(h.tickets, 8);
+});
 test('total da torre: 120 tickets (30 por dificuldade) ficam abaixo da garantia de Tier 5', () => {
   assert.equal(4 * 10 * 3, 120); assert.ok(4 * 30 < BANNER_HW.garantiaT5);
 });

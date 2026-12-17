@@ -47,13 +47,15 @@ export function migrarHW(save) {
 export function hwDe(save) {
   const idle = save.idle || (save.idle = {});
   const h = idle.hw || (idle.hw = {});
-  h.tickets = h.tickets || 0;
+  // Saldo string ('5') concatenava nos créditos ('5' + 3 = '53' tickets/
+  // doces na vitória da torre); normaliza como número inteiro >= 0.
+  h.tickets = Math.max(0, Math.floor(Number(h.tickets) || 0));
   // N451/N398 — contador precisa ser objeto: string truthy sobrevive ao `||`
   // e `h.contador[ed.id] = pos` lança no meio do lote (com os tickets já
   // debitados). O sanitizador N309 já reconstrói o campo no load; aqui fica a
   // guarda para todo caminho direto (testes e chamadas sem loader).
   if (typeof h.contador !== 'object' || h.contador === null || Array.isArray(h.contador)) h.contador = {};
-  h.doces = h.doces || 0; h.loja = h.loja || {};
+  h.doces = Math.max(0, Math.floor(Number(h.doces) || 0)); h.loja = h.loja || {};
   if (!h.pocoes || typeof h.pocoes !== 'object' || Array.isArray(h.pocoes)) h.pocoes = {};
   h.torre = h.torre || { liberada: 1, maior: {}, pagos: {}, dif: 1, andar: 1 }; h.torre.maior ||= {}; h.torre.pagos ||= {};
   h.historico = h.historico || [];
@@ -460,7 +462,7 @@ export function vencerAndar(save, dif, n, rng = Math.random, agora = new Date(),
   if (primeiraVez) {
     t.andaresPagos[chaveAndar] = true;
     save.recompensas = save.recompensas || { gold: 0, diamantes: 0, xp: 0 };
-    save.recompensas.diamantes += TORRE.diamantesPorAndar;
+    save.recompensas.diamantes = Math.max(0, Math.floor(Number(save.recompensas.diamantes) || 0)) + TORRE.diamantesPorAndar;
     r.diamantes = TORRE.diamantesPorAndar;
     const docesAndar = docesGraduaisAndar(n, 100);
     h.doces += docesAndar;
