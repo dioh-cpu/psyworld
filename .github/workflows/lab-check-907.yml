@@ -7,7 +7,7 @@ jobs:
     steps:
       - uses: actions/setup-python@v5
         with: { python-version: '3.12' }
-      - run: pip install playwright==1.49.1 && python -m playwright install --with-deps chromium
+      - run: pip install -U playwright && python -m playwright install --with-deps chromium
       - run: |
           cat > c.py <<'PY'
           from playwright.sync_api import sync_playwright
@@ -19,6 +19,7 @@ jobs:
               for W,H,d,m,n in TELAS:
                   pg = b.new_page(viewport={'width':W,'height':H}, device_scale_factor=d, is_mobile=m, has_touch=m)
                   e404 = []; perr = []
+                  print('chrome', b.version)
                   pg.on('response', lambda r: r.status == 404 and e404.append(r.url))
                   pg.on('pageerror', lambda e: perr.append(str(e)[:200]))
                   pg.goto(URL, wait_until='domcontentloaded', timeout=60000)
