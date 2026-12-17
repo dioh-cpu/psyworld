@@ -60,7 +60,7 @@ export const VISUAIS_INICIAIS = Object.freeze({
     // vence a roupa e não recebe filtro de cor por cima.
     shiny: Object.freeze({
       rotulo: 'Shiny roxinho',
-      elemento: 'fada',
+      elemento: 'psiquico',
       arte: `${ARTE}/sementil-shiny.webp`,
       idle: `${ANIM}/sementil-f1/idle-shiny-lateral.webm`,
     }),
@@ -80,7 +80,7 @@ export const VISUAIS_INICIAIS = Object.freeze({
     // Shiny roxo tem arte e idle próprios: vence a roupa, sem filtro.
     shiny: Object.freeze({
       rotulo: 'Shiny roxo',
-      elemento: 'trevas',
+      elemento: 'fantasma',
       arte: `${ARTE}/gotalume-shiny.webp`,
       idle: `${ANIM}/gotalume-f1/idle-shiny-lateral.webm`,
     }),
