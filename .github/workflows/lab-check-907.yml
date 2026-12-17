@@ -22,9 +22,13 @@ jobs:
                   pg.on('response', lambda r: r.status == 404 and e404.append(r.url))
                   pg.on('pageerror', lambda e: perr.append(str(e)[:200]))
                   pg.goto(URL, wait_until='domcontentloaded', timeout=60000)
-                  pg.wait_for_selector('#conta-gate [data-acao=local]', timeout=60000)
-                  pg.click('#conta-gate [data-acao=local]'); pg.wait_for_timeout(800)
-                  pg.click('[data-ini=Brasinha]'); pg.click('[data-acao=comecar-local]')
+                  try:
+                      gate = pg.locator('#conta-gate')
+                      gate.locator('[data-acao=local]').click(timeout=60000)
+                      gate.locator('[data-ini=Brasinha]').click(timeout=30000)
+                      gate.locator('[data-acao=comecar-local]').click(timeout=30000)
+                  except Exception as ex:
+                      pg.screenshot(path=f'lab-{n}-erro.png'); print(n, 'GATE', str(ex)[:300], pg.url, pg.evaluate("()=>document.body.innerText.slice(0,400)"), 'perr', perr, '404', e404[:5]); ok = False; continue
                   pg.wait_for_function('!!window.regiao1 && !!window.regiao1.save() && !!window.regiaoExp', timeout=60000)
                   pg.evaluate("()=>{const s=window.regiao1.save(); s.idle.exp.tut.trilha_interativa='concluido'; document.body.classList.remove('cw-primeira-entrada'); window.regiao1.salvar();}")
                   pg.evaluate("()=>window.regiaoExp.abrir('reliquias', 1, 'descanso')"); pg.wait_for_timeout(2500)
