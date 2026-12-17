@@ -36,3 +36,10 @@ test('o mesmo módulo não é importado com dois ?v= diferentes (baixaria duas v
   const duplicados = [...porArquivo].filter(([arq, urls]) => urls.length > 1 && arq !== './regiao1-poses.js');
   assert.deepEqual(duplicados, []);
 });
+
+test('o importmap vem antes de qualquer <script type="module"> (Chrome < 133 ignora importmap tardio e o jogo não abre)', () => {
+  const im = html.indexOf('<script type="importmap">');
+  const primeiroModulo = html.search(/<script[^>]*type="module"/);
+  assert.ok(im > 0, 'regiao1.html sem importmap');
+  assert.ok(primeiroModulo < 0 || im < primeiroModulo, 'há <script type="module"> antes do importmap');
+});
