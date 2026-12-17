@@ -1,0 +1,25 @@
+name: check-909
+on: push
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    steps:
+      - run: npm i playwright@1 && npx playwright install --with-deps chromium
+      - name: Gotalume shiny na arena ao vivo
+        run: |
+          cat > c.mjs <<'JS'
+          import { chromium } from 'playwright';
+          const b = await chromium.launch();
+          const out = [];
+          for (const [w,h,d] of [[1280,720,1],[800,360,2],[568,320,2]]) {
+            const p = await (await b.newContext({ viewport:{width:w,height:h}, deviceScaleFactor:d })).newPage();
+            await p.goto('https://dioh-cpu.github.io/psyworld/confusion/web/teste-quarteirao/arena-teste.html?onirico=Gotalume&v=' + Date.now(), { waitUntil: 'networkidle' });
+            await p.check('#brilhante'); await p.click('#iniciar'); await p.waitForTimeout(4000);
+            const r = await p.evaluate(() => ({ a: document.querySelector('#tela-batalha .un.a')?.innerText.replace(/\s+/g,' '), i: [...document.querySelectorAll('#tela-batalha .un.i')].map(u => u.innerText.replace(/\s+/g,' ')).join(' | ') }));
+            out.push(`${w}x${h}: ${r.a} || ${r.i}`);
+          }
+          console.log(out.join('\n'));
+          for (const l of out) console.log(`::notice::${l}`);
+          if (!out.every(l => /Fantasma/.test(l.split('||')[0]))) process.exit(1);
+          JS
+          node c.mjs
