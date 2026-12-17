@@ -14,6 +14,7 @@ import { filtroSkinHabilidades, acentoSkinHabilidades, paletaSkinHabilidades } f
 import { progressoDoDomador } from './regiao1-progressao.js';
 import { criarEstadoDomadorBatalha } from './regiao1-domadores-regras.js';
 import { criarCtx, tocarEvento, tocarEventoDomador, duracaoEstimada, entradaChefe } from './regiao1-vfx.js';
+import { elementoFxRoupa, eventoComFxRoupa, tocarCamadaRoupaElemental } from './regiao1-vfx-roupa-elemental.js';
 import { ARTE_DA_ESPECIE, ARTE_PENDENTE_ONIRICO, LINHAS, faseDaEspecie } from '../species.js';
 import { porteDe, instalarCorrecaoCorpo } from './regiao1-porte.js';
 import { CAIXAS_IDLE } from './regiao1-animacoes-caixas.js';
@@ -931,7 +932,7 @@ export function criarArena(host, { artes = {}, miniCap1 = false } = {}) {
     const tipoSecundario = u.elementoSecundario !== elemento && Object.hasOwn(NOME_ELEMENTO, u.elementoSecundario)
       ? u.elementoSecundario : null;
     const nomeTipos = [elemento, tipoSecundario].filter(Boolean).map(e => NOME_ELEMENTO[e]).join(' / ');
-    const el = document.createElement('button'); el.className = `un ${u.lado}${frente ? ' frente' : ''}${entrando ? ' entrando' : ''}`; el.dataset.un = u.id; el.dataset.especie = u.especie; { const skinHab = filtroSkinHabilidades(u); if (skinHab) el.dataset.habSkin = skinHab; } if (sprite.srcRetrato) el.dataset.poseRetrato = '1'; if (u.chefe) { el.dataset.chefe = '1'; el.dataset.elemento = elemento; }
+    const el = document.createElement('button'); el.className = `un ${u.lado}${frente ? ' frente' : ''}${entrando ? ' entrando' : ''}`; el.dataset.un = u.id; el.dataset.especie = u.especie; { const skinHab = filtroSkinHabilidades(u); if (skinHab) el.dataset.habSkin = skinHab; } { const fxRoupa = elementoFxRoupa(u); if (fxRoupa) el.dataset.fxRoupa = fxRoupa; } if (sprite.srcRetrato) el.dataset.poseRetrato = '1'; if (u.chefe) { el.dataset.chefe = '1'; el.dataset.elemento = elemento; }
     if (entradaOnda) el.dataset.entradaOnda = '1';
     if (sprite.idleSementil) el.dataset.idleSementil = '1';
     if (u.brilhante && !shinyInicialComAssetProprio(u)) marcarBrilhante(el, u.especie); // shiny com asset próprio já tem a cor certa
@@ -1188,7 +1189,7 @@ export function criarArena(host, { artes = {}, miniCap1 = false } = {}) {
     });
     if (ev) {
       marcarConjurador(ev, id => animacao === atual ? no(id) : null, rapido);
-      try { await tocarEvento(ctx, ev); } catch (e) { console.warn('vfx', e); }
+      try { await tocarEventoComRoupa(ctx, ev); } catch (e) { console.warn('vfx', e); }
     }
     if (animacao !== atual || !campo.isConnected) return;
     if (b?.eventoDomador) {
@@ -1468,6 +1469,27 @@ function armazenamentoAutoHabilidades() {
     return new URLSearchParams(window.location.search).has('testeLocal') ? window.sessionStorage : window.localStorage;
   } catch { return null; }
 }
+// Roupa com elemento próprio (Psíquico, Fantasma): o golpe troca o clipe da
+// espécie pelo do elemento e ganha a camada desenhada por cima. A cor do clipe
+// vem do plano (o filtro da skin é para os clipes da espécie).
+export async function tocarEventoComRoupa(ctx, ev) {
+  const A = ev?.ator != null ? ctx.no?.(ev.ator) : null;
+  const elemento = A?.dataset?.fxRoupa;
+  const plano = elemento && eventoComFxRoupa(ev, elemento);
+  if (!plano) return tocarEvento(ctx, ev);
+  const skin = A.dataset.habSkin;
+  if (plano.filtro) A.dataset.habSkin = plano.filtro; else delete A.dataset.habSkin;
+  const camada = tocarCamadaRoupaElemental(ctx, plano.ev, elemento).catch(() => {});
+  try { await tocarEvento(ctx, plano.ev); }
+  finally { if (skin) A.dataset.habSkin = skin; else delete A.dataset.habSkin; }
+  await camada;
+}
+// As habilidades do inicial F1 seguem o elemento da roupa vestida (dano e
+// efeitos de tipo); a força, a recarga e os efeitos continuam os do kit.
+export function kitComElementoDaRoupa(kit, elemento) {
+  if (!elemento || !Array.isArray(kit)) return kit;
+  return kit.map((h) => (h && h.elemento && h.elemento !== elemento ? { ...h, elemento } : h));
+}
 // A prévia de equipe usa a mesma preparação que a arena, sem iniciar uma luta.
 export function prepararAliadoDaArena(m, i, c, papeis = c.papeis || {},
   atributosDomadorMini = c.campanhaMini ? bonusAtributosDomadorMini(c.save) : null) {
@@ -1476,7 +1498,10 @@ export function prepararAliadoDaArena(m, i, c, papeis = c.papeis || {},
   // craftados: craftarChefe grava elemento/papel). criarUnidade já aceita
   // `elemento` (undefined dispara o default); o papel vai pelo mapa papeis.
   const papeisEfetivos = m.papel ? { ...papeis, [m.especie]: m.papel } : papeis;
-  return criarUnidade({ id: `a${i}`, especie: m.especie, nivel: m.nivel || 1, lado: 'a', papeis: papeisEfetivos, elemento: elementoDaRoupaInicial(m) || m.elemento, tier: m.tier ?? m.tierHW ?? m.raridade, estrelas: m.estrelas ?? m.stars ?? m.star, formaFase: m.formaFase, cadencia: m.cadencia, categoriaPoder: m.categoriaPoder, chefeRecrutado: m.chefeRecrutado, exclusivoBanner: m.exclusivoBanner, bonus: { ...(c.bonus || {}), ...(m.bonus || {}) }, equip, curvaNivelMiniPiloto: c.campanhaMini === true, baseClasseMini: c.campanhaMini === true, atributosDomadorMini });
+  const roupa = elementoDaRoupaInicial(m);
+  const u = criarUnidade({ id: `a${i}`, especie: m.especie, nivel: m.nivel || 1, lado: 'a', papeis: papeisEfetivos, elemento: roupa || m.elemento, tier: m.tier ?? m.tierHW ?? m.raridade, estrelas: m.estrelas ?? m.stars ?? m.star, formaFase: m.formaFase, cadencia: m.cadencia, categoriaPoder: m.categoriaPoder, chefeRecrutado: m.chefeRecrutado, exclusivoBanner: m.exclusivoBanner, bonus: { ...(c.bonus || {}), ...(m.bonus || {}) }, equip, curvaNivelMiniPiloto: c.campanhaMini === true, baseClasseMini: c.campanhaMini === true, atributosDomadorMini });
+  if (roupa) u.kit = kitComElementoDaRoupa(u.kit, roupa);
+  return u;
 }
 
 /** Layout visual da batalha: o da Mini vale para todo modo, salvo pedido explícito do antigo. */

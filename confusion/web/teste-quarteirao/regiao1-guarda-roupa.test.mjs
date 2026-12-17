@@ -56,8 +56,8 @@ test('save antigo: shiny com roupa marcada continua aparecendo de shiny, uma vez
 test('a roupa define o elemento da F1 (lista aprovada em 16/12/2026)', () => {
   const casos = [
     ['Brasinha', 'gratis', 'trevas'], ['Brasinha', 'shiny', 'eletrico'],
-    ['Gotalume', 'gratis', 'fogo'], ['Gotalume', 'shiny', 'trevas'],
-    ['Sementil', 'gratis', 'terra'], ['Sementil', 'shiny', 'fada'],
+    ['Gotalume', 'gratis', 'fogo'], ['Gotalume', 'shiny', 'fantasma'],
+    ['Sementil', 'gratis', 'terra'], ['Sementil', 'shiny', 'psiquico'],
   ];
   for (const [especie, visualInicial, elemento] of casos) {
     const m = { uid: 'x', especie, nivel: 10, visualInicial };
@@ -84,8 +84,8 @@ function conta(inicial) {
 
 for (const [especie, natural, gratis, shiny] of [
   ['Brasinha', 'fogo', 'trevas', 'eletrico'],
-  ['Gotalume', 'agua', 'fogo', 'trevas'],
-  ['Sementil', 'planta', 'terra', 'fada'],
+  ['Gotalume', 'agua', 'fogo', 'fantasma'],
+  ['Sementil', 'planta', 'terra', 'psiquico'],
 ]) {
   test(especie + ' aceita as duas afinidades e mantém bônus e slots ao trocar de roupa e recarregar', () => {
     const { save, m, peca } = conta(especie);
@@ -163,4 +163,27 @@ test('auto equipar e conjuntos salvos usam o elemento da roupa vestida', () => {
   definirVisualInicial(m, 'gratis', save);
   assert.ok(aplicarPredefinicaoReliquias(save, m.uid).ok);
   assert.deepEqual(save.idle.reliquias.equipadas[m.uid], { coroa, anel });
+});
+
+test('roupa shiny: Sementil vira Psíquico e Gotalume vira Fantasma, também nas habilidades', async () => {
+  const { elementoFxRoupa, eventoComFxRoupa, FX_ROUPA_ELEMENTAL } = await import('./regiao1-vfx-roupa-elemental.js');
+  for (const [especie, elemento] of [['Sementil', 'psiquico'], ['Gotalume', 'fantasma']]) {
+    const m = { uid: especie, especie, nivel: 5, shiny: true, visualInicial: 'shiny' };
+    const u = prepararAliadoDaArena(m, 0, {});
+    assert.equal(u.elemento, elemento);
+    assert.ok(u.kit.every((h) => !h.elemento || h.elemento === elemento), especie + ': kit no elemento da roupa');
+    assert.equal(elementoFxRoupa(m), elemento);
+    for (const h of u.kit) {
+      const plano = eventoComFxRoupa({ tipo: 'habilidade', ator: 'a0', hab: h, alvos: [] }, elemento);
+      assert.ok(plano?.ev.hab.arteSuprema?.clip, especie + ' ' + h.id + ': clipe do elemento');
+      assert.equal(plano.ev.hab.id, h.id);
+      assert.deepEqual(plano.ev.hab.arteSuprema.cut, FX_ROUPA_ELEMENTAL[elemento].cut);
+    }
+    // Roupa normal: kit e efeitos da espécie.
+    const normal = prepararAliadoDaArena({ ...m, visualInicial: 'normal' }, 0, {});
+    assert.ok(normal.kit.some((h) => h.elemento && h.elemento !== elemento));
+    assert.equal(elementoFxRoupa({ ...m, visualInicial: 'normal' }), null);
+  }
+  // Golpe básico não troca de efeito.
+  assert.equal(eventoComFxRoupa({ tipo: 'atacar', ator: 'a0', hab: null }, 'psiquico'), null);
 });
