@@ -1,0 +1,42 @@
+name: lab-check-907
+on: push
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install playwright==1.49.1 && python -m playwright install --with-deps chromium
+      - run: |
+          cat > c.py <<'PY'
+          from playwright.sync_api import sync_playwright
+          URL = 'https://dioh-cpu.github.io/psyworld/confusion/web/teste-quarteirao/regiao1.html?mapa=C0&testeLocal=1'
+          TELAS = [(1280,720,1,False,'desktop'),(800,360,2,True,'motog34'),(844,390,3,True,'844'),(568,320,2,True,'568')]
+          ok = True
+          with sync_playwright() as p:
+              b = p.chromium.launch()
+              for W,H,d,m,n in TELAS:
+                  pg = b.new_page(viewport={'width':W,'height':H}, device_scale_factor=d, is_mobile=m, has_touch=m)
+                  e404 = []; perr = []
+                  pg.on('response', lambda r: r.status == 404 and e404.append(r.url))
+                  pg.on('pageerror', lambda e: perr.append(str(e)[:200]))
+                  pg.goto(URL, wait_until='domcontentloaded', timeout=60000)
+                  pg.wait_for_selector('#conta-gate [data-acao=local]', timeout=60000)
+                  pg.click('#conta-gate [data-acao=local]'); pg.wait_for_timeout(800)
+                  pg.click('[data-ini=Brasinha]'); pg.click('[data-acao=comecar-local]')
+                  pg.wait_for_function('!!window.regiao1 && !!window.regiao1.save() && !!window.regiaoExp', timeout=60000)
+                  pg.evaluate("()=>{const s=window.regiao1.save(); s.idle.exp.tut.trilha_interativa='concluido'; document.body.classList.remove('cw-primeira-entrada'); window.regiao1.salvar();}")
+                  pg.evaluate("()=>window.regiaoExp.abrir('reliquias', 1, 'descanso')"); pg.wait_for_timeout(2500)
+                  info = pg.evaluate("()=>{const i=[...document.querySelectorAll('#modal-exp.aberto img')].find(i=>/neutro/.test(i.src)); if(!i) return null; i.scrollIntoView({block:'center'}); return {src:i.src, w:i.naturalWidth}}")
+                  pg.wait_for_timeout(500)
+                  pg.screenshot(path=f'lab-{n}.png')
+                  neutro404 = [u for u in e404 if 'neutro' in u]
+                  print(n, info, 'neutro404:', neutro404, 'pageerror:', perr)
+                  ok = ok and bool(info) and info['w'] > 0 and 'sonho-neutro' in info['src'] and not neutro404 and not perr
+              print('RESULT', 'OK' if ok else 'FAIL')
+          PY
+          python c.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: lab-check-907, path: 'lab-*.png' }
