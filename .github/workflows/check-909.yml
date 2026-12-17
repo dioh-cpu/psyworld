@@ -6,15 +6,18 @@ jobs:
     steps:
       - run: npm i playwright@1 && npx playwright install --with-deps chromium
       - name: Gotalume shiny na arena ao vivo
+        timeout-minutes: 6
         run: |
           cat > c.mjs <<'JS'
           import { chromium } from 'playwright';
           const b = await chromium.launch();
+          process.on('unhandledRejection', e => { console.log('::error::' + String(e).slice(0, 300)); process.exit(1); });
           const out = [];
           for (const [w,h,d] of [[1280,720,1],[800,360,2],[568,320,2]]) {
             const p = await (await b.newContext({ viewport:{width:w,height:h}, deviceScaleFactor:d })).newPage();
-            await p.goto('https://dioh-cpu.github.io/psyworld/confusion/web/teste-quarteirao/arena-teste.html?onirico=Gotalume&v=' + Date.now(), { waitUntil: 'networkidle' });
-            await p.check('#brilhante'); await p.click('#iniciar'); await p.waitForTimeout(4000);
+            await p.goto('https://dioh-cpu.github.io/psyworld/confusion/web/teste-quarteirao/arena-teste.html?onirico=Gotalume&v=' + Date.now(), { waitUntil: 'load', timeout: 45000 });
+            await p.waitForSelector('#brilhante:not([disabled])', { state: 'attached', timeout: 30000 });
+            await p.check('#brilhante', { force: true, timeout: 15000 }); await p.click('#iniciar', { timeout: 15000 }); await p.waitForTimeout(4000);
             const r = await p.evaluate(() => ({ a: document.querySelector('#tela-batalha .un.a')?.innerText.replace(/\s+/g,' '), i: [...document.querySelectorAll('#tela-batalha .un.i')].map(u => u.innerText.replace(/\s+/g,' ')).join(' | ') }));
             out.push(`${w}x${h}: ${r.a} || ${r.i}`);
           }
