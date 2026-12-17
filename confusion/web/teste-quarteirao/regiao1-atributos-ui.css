@@ -123,6 +123,9 @@
   #modal-mochila .dom-pers-foto-linha .dom-retrato-wrap { max-width:80px; }
 }
 
+/* Ícone com alfa: sem o preenchimento #140b1e do retrato (era o "cinza"). */
+#modal-mochila .dom-retrato-foto[data-alfa] { background:transparent; }
+
 /* O vídeo ocupa a mesma abertura quadrada do poster, nunca a moldura toda. */
 #modal-mochila [data-icone-id] .dom-pers-quadro { position:relative; }
 #modal-mochila :is(.dom-retrato-foto,.dom-pers-quadro) > .dom-retrato-animado {
