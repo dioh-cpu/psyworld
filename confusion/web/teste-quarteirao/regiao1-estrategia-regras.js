@@ -506,6 +506,12 @@ function aplicarEscudo(alvo, escudo) {
   return true;
 }
 // Aplica um efeito (com chance). Devolve o id aplicado, ou null.
+// Sorteio provisório da perda de turno (paralisia/confusão): determinístico pelo estado da luta, sem mexer na semente principal.
+function sorteioCC(b, u, id) {
+  let h = 2166136261;
+  for (const ch of `${b.rodada}|${u.id}|${id}|${b.log?.length || 0}`) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); }
+  return ((h >>> 0) % 10000) / 10000;
+}
 function aplicarEfeito(alvo, fonte, e, rng, b = null) {
   if (alvo.hp <= 0) return null;
   const def = EFEITOS[e.id]; if (!def) return null;
@@ -515,7 +521,7 @@ function aplicarEfeito(alvo, fonte, e, rng, b = null) {
   } else if (rng() > (e.chance ?? 1)) return null;
   let valor = 0;
   if (e.id === 'sangramento') valor = Math.max(2, Math.round(fonte.atk * (e.valorMult || 0.45)));
-  else if (e.id === 'queimadura') valor = Math.max(3, Math.round(fonte.atk * 0.6));
+  else if (e.id === 'queimadura' || e.id === 'paralisia' || e.id === 'confusao') valor = Math.max(3, Math.round(fonte.atk * 0.6));
   else if (e.id === 'veneno') valor = Math.max(3, Math.round(alvo.hpMax * 0.05));
   else if (e.id === 'regeneracao') valor = Math.max(2, Math.round(alvo.hpMax * 0.07 * (e.fatorForma ?? 1)));
   // N27 — escudo por efeito (S3 'Despertar Jurássico', pct 0.16): espelha o
@@ -683,7 +689,7 @@ export function atorAtual(b, { pausarParaVisual = false } = {}) {
       b.iniciado = `${b.rodada}:${u.id}`; iniciarTurno(b, u); verificarFuria(b); reforcar(b); verificarFim(b);
       if (b.fim || (pausarParaVisual && b.antes?.some(x => x.tipo === 'onda'))) return null;
       if (u.hp <= 0) { b.fila.shift(); continue; }
-      const cc = Object.keys(u.efeitos || {}).find((id) => EFEITOS[id]?.cc);
+      const cc = Object.keys(u.efeitos || {}).find((id) => EFEITOS[id]?.cc && (EFEITOS[id].chanceCC == null || sorteioCC(b, u, id) < EFEITOS[id].chanceCC));
       if (cc) { antes(b, { tipo: 'pular', alvo: u.id, efeito: cc }); b.log.push(`${u.especie} perde o turno (${EFEITOS[cc].nome.toLowerCase()}).`); fimDoTurno(u); b.fila.shift(); continue; }
     }
     return u;

@@ -21,6 +21,8 @@ function efeitoTexto(e) {
     case 'ataque_baixo': return 'Reduz o Ataque em 30%.';
     case 'defesa_alta': return `Aumenta a Defesa em ${pct((Number(e.valor) > 0 ? Number(e.valor) : .3) * (e.fatorForma ?? 1))}.`;
     case 'defesa_baixa': return 'Reduz a Defesa em 30%.';
+    case 'paralisia': return 'A cada turno, 50% de chance de o alvo perder a vez.';
+    case 'confusao': return 'A cada turno, 50% de chance de o alvo se atrapalhar e perder a vez.';
     case 'atordoamento':
     case 'congelamento': return 'Impede o alvo de agir.';
     case 'sono': return 'Impede o alvo de agir; acaba se ele sofrer dano.';

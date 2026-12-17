@@ -11,6 +11,10 @@ export const EFEITOS = {
   queimadura: { nome: 'Queimadura', icone: '🔥', debuff: true, dot: true, cor: '#fb923c' },
   veneno: { nome: 'Veneno', icone: '☠️', debuff: true, dot: true, cor: '#84cc16' },
   atordoamento: { nome: 'Atordoamento', icone: '💫', debuff: true, cc: true, cor: '#fde047' },
+  // Provisórios do Brasinha Shiny elétrico (pedido do usuário, 17/12/2026): a cada turno, chance de perder a vez.
+  // Também dão choque por turno com o mesmo dano da queimadura que substituem.
+  paralisia: { nome: 'Paralisia', icone: '⚡', debuff: true, dot: true, cc: true, chanceCC: 0.5, cor: '#fde047' },
+  confusao: { nome: 'Confusão', icone: '🌀', debuff: true, dot: true, cc: true, chanceCC: 0.5, cor: '#c084fc' },
   congelamento: { nome: 'Congelamento', icone: '❄️', debuff: true, cc: true, cor: '#7dd3fc' },
   sono: { nome: 'Sono', icone: '💤', debuff: true, cc: true, quebraAoDano: true, cor: '#a5b4fc' },
   silencio: { nome: 'Silêncio', icone: '🔇', debuff: true, cor: '#94a3b8' },

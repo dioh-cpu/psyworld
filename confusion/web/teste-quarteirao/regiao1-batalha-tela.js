@@ -214,7 +214,7 @@ function limparBolhasH2(raiz) {
     v.pause(); v.removeAttribute('src'); v.load(); v.remove();
   });
 }
-const AURA = ['invencivel', 'panico', 'congelamento', 'queimadura', 'veneno', 'sangramento', 'escudo', 'sono', 'atordoamento', 'veloz', 'provocacao', 'regeneracao'];
+const AURA = ['invencivel', 'panico', 'congelamento', 'paralisia', 'confusao', 'queimadura', 'veneno', 'sangramento', 'escudo', 'sono', 'atordoamento', 'veloz', 'provocacao', 'regeneracao'];
 // --cw-brilho: filtro do Visual Brilhante (regiao1-brilhante.js), vazio na forma normal.
 const SOMBRA = 'var(--cw-brilho,) drop-shadow(0 4px 3px rgba(0,0,0,.55))';
 const CSS_AURA = `
@@ -241,6 +241,16 @@ const CSS_AURA = `
 .arena .un[data-aura="provocacao"] .un-fig img { animation: au-pro 1s ease-in-out infinite; }
 @keyframes au-pro { 0%,100% { filter: ${SOMBRA} drop-shadow(0 0 3px #f97316); } 50% { filter: ${SOMBRA} drop-shadow(0 0 10px #fb923c); } }
 .arena .un[data-aura="regeneracao"] .un-fig img { animation: au-reg 1.8s ease-in-out infinite; }
+/* Provisórios do elétrico: paralisia (choques) e confusão (giro) */
+.arena .un[data-aura="paralisia"] .un-fig :is(img, video) { animation: au-par .6s linear infinite; }
+@keyframes au-par { 0%,38%,64%,100% { filter: ${SOMBRA} drop-shadow(0 0 4px #facc15) brightness(1); } 42% { filter: ${SOMBRA} drop-shadow(0 0 10px #fef08a) drop-shadow(0 0 20px #60a5fa) brightness(1.7) saturate(.4); } 50% { filter: ${SOMBRA} drop-shadow(0 0 6px #fde047) brightness(1.05); } 56% { filter: ${SOMBRA} drop-shadow(0 0 12px #93c5fd) brightness(1.45) saturate(.6); } }
+.arena .un[data-aura="paralisia"] .un-fig::after, .arena .un[data-aura="confusao"] .un-fig::after { position: absolute; left: 50%; bottom: calc(var(--largura-sprite, 140px) * .62); translate: -50% 0; font-size: calc(var(--largura-sprite, 140px) * .2); line-height: 1; pointer-events: none; z-index: 5; }
+.arena .un[data-aura="paralisia"] .un-fig::after { content: '⚡'; filter: drop-shadow(0 0 6px #fde047) drop-shadow(0 0 2px #1e3a8a); animation: au-par-r .3s steps(2) infinite alternate; }
+@keyframes au-par-r { from { transform: rotate(-14deg) scale(.95); opacity: 1; } to { transform: rotate(12deg) scale(1.15); opacity: .7; } }
+.arena .un[data-aura="confusao"] .un-fig :is(img, video) { animation: au-conf 1.3s ease-in-out infinite; }
+@keyframes au-conf { 0%,100% { filter: ${SOMBRA} drop-shadow(0 0 5px #c084fc) hue-rotate(0deg); } 50% { filter: ${SOMBRA} drop-shadow(0 0 12px #a855f7) hue-rotate(30deg) brightness(1.1); } }
+.arena .un[data-aura="confusao"] .un-fig::after { content: '💫'; filter: drop-shadow(0 0 5px #c084fc); animation: au-conf-r 1s linear infinite; }
+@keyframes au-conf-r { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
 @keyframes au-reg { 0%,100% { filter: ${SOMBRA} drop-shadow(0 0 2px #4ade80); } 50% { filter: ${SOMBRA} drop-shadow(0 0 8px #86efac); } }`;
 const olhaDe = (esp) => (OLHA.direita.includes(esp) ? 'direita' : OLHA.esquerda.includes(esp) ? 'esquerda' : 'frente');
 const CSS = `
@@ -1498,9 +1508,17 @@ export function vestirRoupaInimigo(u, visualInicial) {
   if (arte) u.arte = arte;
   return u;
 }
+// Provisório (17/12/2026): na roupa elétrica, a queimadura do kit vira
+// paralisia no golpe de alvo único e confusão no golpe em área.
+const efeitoEletrico = (h, e) => (e?.id === 'queimadura' ? { ...e, id: h.alvo === 'todos' ? 'confusao' : 'paralisia' } : e);
 export function kitComElementoDaRoupa(kit, elemento) {
   if (!elemento || !Array.isArray(kit)) return kit;
-  return kit.map((h) => (h && h.elemento && h.elemento !== elemento ? { ...h, elemento } : h));
+  return kit.map((h) => {
+    if (!h) return h;
+    const n = h.elemento && h.elemento !== elemento ? { ...h, elemento } : h;
+    return elemento === 'eletrico' && Array.isArray(n.efeitos) && n.efeitos.some((e) => e?.id === 'queimadura')
+      ? { ...n, efeitos: n.efeitos.map((e) => efeitoEletrico(n, e)) } : n;
+  });
 }
 // A prévia de equipe usa a mesma preparação que a arena, sem iniciar uma luta.
 export function prepararAliadoDaArena(m, i, c, papeis = c.papeis || {},

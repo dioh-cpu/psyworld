@@ -37,7 +37,9 @@ export function configurarSupremaMini(u) {
   // Visual pelo elemento (T1–T4): clipe e ícone das artes do usuário; Abyssar mantém uma Suprema própria.
   const arte = temVisualOriginalNebulimperatriz(u) ? ARTE_VEU_ESTELAR : arteSupremaElemental({ especie: u.especie, elemento: u.elemento, classe, tier: u.tier, tipo: hab.tipo });
   const poder = u.especie === 'Abyssar' ? hab : melhorarKitPelaForma([hab], { forma: u.formaFase, classe })[0];
-  u.kit = [...kit, { ...comum, ...poder, ...(arte ? { arteSuprema: arte } : {}) }];
+  // Provisório (17/12/2026): no Brasinha elétrico, a suprema tem 50% de chance de atordoar por 1 turno.
+  const atordoa = u.especie === 'Brasinha' && u.elemento === 'eletrico' ? { efeitos: [{ id: 'atordoamento', turnos: 1, chance: 0.5 }] } : {};
+  u.kit = [...kit, { ...comum, ...poder, ...atordoa, ...(arte ? { arteSuprema: arte } : {}) }];
   u.supremaMini = { ataques: 0, recarga: 0 };
 }
 
