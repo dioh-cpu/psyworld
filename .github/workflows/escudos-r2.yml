@@ -18,3 +18,4 @@ jobs:
             dim=$(ffprobe -v error -select_streams v:0 -show_entries stream=codec_name,width,height,pix_fmt:stream_tags=alpha_mode:format=duration -of csv=p=0 $f 2>/dev/null | tr '\n' ' ')
             echo "::notice::$f | $st | $ct | $co | $(stat -c %s $f) | $(sha256sum $f | cut -c1-64) | $dim"
           done
+          for n in agua fada fogo luz noturno planta; do echo "B64INICIO escudo-$n.webm"; base64 -w 0 escudo-$n.webm; echo; echo "B64FIM"; done
