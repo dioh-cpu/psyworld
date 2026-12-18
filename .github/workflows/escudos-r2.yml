@@ -1,0 +1,20 @@
+name: escudos-r2
+on:
+  push:
+    branches: [scratch/escudos-r2]
+permissions:
+  contents: read
+jobs:
+  conferir:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Conferir tamanho, sha256, tipo e CORS dos escudos
+        run: |
+          B=https://pub-98e0dfdeca0f44d699d9d565b0ee85c2.r2.dev
+          for n in agua fada fogo luz noturno planta; do
+            f=escudo-$n.webm
+            curl -sS -D h.txt -A psyworld-lab-release-check/1 -H 'Origin: https://dioh-cpu.github.io' -o $f "$B/$f"
+            st=$(head -1 h.txt | tr -d '\r'); ct=$(grep -i '^content-type' h.txt | tr -d '\r'); co=$(grep -i '^access-control-allow-origin' h.txt | tr -d '\r')
+            dim=$(ffprobe -v error -select_streams v:0 -show_entries stream=codec_name,width,height,pix_fmt:stream_tags=alpha_mode:format=duration -of csv=p=0 $f 2>/dev/null | tr '\n' ' ')
+            echo "::notice::$f | $st | $ct | $co | $(stat -c %s $f) | $(sha256sum $f | cut -c1-64) | $dim"
+          done
