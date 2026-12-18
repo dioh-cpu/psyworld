@@ -1,0 +1,23 @@
+name: inv-preta
+on: push
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        caso: ['1280 720 d-fechar fechar 1', '1280 720 d-refugio refugio 1', '800 360 g-fechar fechar 2', '800 360 g-refugio refugio 2', '568 320 p-fechar fechar 2']
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: qa
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -U playwright && python -m playwright install --with-deps chromium
+      - run: python qa/live.py ${{ matrix.caso }} || true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: shots-${{ strategy.job-index }}
+          path: shots
