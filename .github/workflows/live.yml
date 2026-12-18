@@ -5,6 +5,5 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: |
-          curl -s -A "Mozilla/5.0 psyworld-ci" -D h.txt -o f.webp https://pub-98e0dfdeca0f44d699d9d565b0ee85c2.r2.dev/brasinha-shiny-recortado.webp
-          cat h.txt | sed 's/^/HDR /'
-          echo BEGIN64; base64 -w 0 f.webp; echo; echo END64
+          curl -s -A "Mozilla/5.0 psyworld-ci" -H "Origin: https://dioh-cpu.github.io" -D h.txt -o f.png https://pub-98e0dfdeca0f44d699d9d565b0ee85c2.r2.dev/brasinha-shiny-recortado-20261218.png
+          sed 's/^/HDR /' h.txt; echo "::notice::$(stat -c %s f.png) $(sha256sum f.png | cut -c1-64)"
