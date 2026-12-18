@@ -15,6 +15,39 @@ export const IDLE_SHINY_BRASINHA_R2 = 'https://pub-98e0dfdeca0f44d699d9d565b0ee8
 // recorte (sem o aro cinza nas chamas), fora do Pages.
 export const IDLE_SHINY_GOTALUME_R2 = 'https://pub-98e0dfdeca0f44d699d9d565b0ee85c2.r2.dev/gotalume-shiny-idle-20261217.webm';
 const IDLES_R2 = new Set([IDLE_SHINY_BRASINHA_R2, IDLE_SHINY_GOTALUME_R2]);
+// Objeto versionado no R2 da Lab: recorte transparente da arte do Brasinha
+// Shiny azul (a do repositório tem fundo preto). Fora do Pages e do mount.
+export const ARTE_SHINY_BRASINHA_R2 = 'https://pub-98e0dfdeca0f44d699d9d565b0ee85c2.r2.dev/05a6ffd6-e047-4e9c-9194-004dd31042f7.png';
+// A arte fica no mesmo caminho lógico em todo o jogo; só a imagem mostrada
+// troca para o R2, venha o caminho relativo, do site ou do mount.
+const ARTES_R2 = [['/iniciais-novos/brasinha-shiny.webp', ARTE_SHINY_BRASINHA_R2]];
+export const urlArteR2 = src => {
+  if (typeof src !== 'string' || !src) return null;
+  const limpo = src.split(/[?#]/)[0];
+  const par = ARTES_R2.find(([fim]) => limpo.endsWith(fim));
+  return par ? par[1] : null;
+};
+export function trocarArtesR2(raiz) {
+  for (const img of raiz?.querySelectorAll?.('img[src*="/iniciais-novos/"]') || []) {
+    const r2 = urlArteR2(img.getAttribute('src'));
+    if (r2) img.src = r2;
+  }
+}
+if (typeof document !== 'undefined' && typeof MutationObserver !== 'undefined') {
+  const vigiar = () => {
+    trocarArtesR2(document);
+    new MutationObserver(lista => {
+      for (const m of lista) {
+        if (m.type === 'attributes') { const r2 = urlArteR2(m.target.getAttribute('src')); if (r2) m.target.src = r2; continue; }
+        for (const n of m.addedNodes) if (n.nodeType === 1) {
+          if (n.tagName === 'IMG') { const r2 = urlArteR2(n.getAttribute('src')); if (r2) n.src = r2; }
+          else trocarArtesR2(n);
+        }
+      }
+    }).observe(document.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ['src'] });
+  };
+  if (document.documentElement) vigiar(); else document.addEventListener('DOMContentLoaded', vigiar, { once: true });
+}
 export const ehIdleR2 = idle => IDLES_R2.has(idle);
 export const urlIdleVisualInicial = idle => !idle ? null :
   ehIdleR2(idle) ? idle : `../../../${idle}`;
