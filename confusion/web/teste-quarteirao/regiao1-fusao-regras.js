@@ -1,4 +1,6 @@
-// Fusão: compatibilidade por raça e tier na Lab; outras rotas mantêm o modo por elemento.
+// Fusão: na Lab, 4 Oníricos do mesmo tier com um elemento em comum (decisão de
+// 18/12/2026; Onírico com 2 elementos conta para os dois). O modo por raça
+// continua disponível nas regras puras, mas nenhuma tela o usa.
 import { poolBanner, formacaoDe } from './regiao1-exp-regras.js';
 import { ELEMENTO_DA_ESPECIE, ESPECIES } from '../species.js';
 import { tierDe, estrelasDe } from './regiao1-progressao.js';
@@ -6,6 +8,12 @@ import { MUTACAO_CFG, rolarMutacao, aplicarMutacao, mutacaoDe, sortearShiny, ehS
 import { racaDaEspecie } from './regiao1-racas.js';
 import { CATALOGO_DINOSSAUROS } from './regiao1-dinossauros-dados.js';
 import { avancarDiariaPasse } from './regiao1-torre-estrelas-regras.js';
+
+// Lab pública: tier + elemento em comum. Outras rotas mantêm a regra publicada nelas.
+export function fusaoPorTierNaLab(local = globalThis.location) {
+  return local?.origin === 'https://dioh-cpu.github.io' &&
+    local?.pathname === '/psyworld/confusion/web/teste-quarteirao/regiao1.html' ? { mesmoTier: true } : {};
+}
 
 export const FUSAO_CFG = {
   copias: 4,
@@ -51,8 +59,11 @@ export function categoriasFusao(especie, { porRaca = false } = {}) {
   return porRaca ? [racaDaEspecie(especie)].filter(Boolean) : elementosFusao(especie);
 }
 
-export function categoriasEmComum(ingredientes, { porRaca = false } = {}) {
-  if (!porRaca) return elementosEmComum(ingredientes);
+export function categoriasEmComum(ingredientes, { porRaca = false, mesmoTier = false } = {}) {
+  if (!porRaca) {
+    if (mesmoTier && ingredientes.some((m) => tierDe(m) !== tierDe(ingredientes[0]))) return [];
+    return elementosEmComum(ingredientes);
+  }
   const raca = racaDaEspecie(ingredientes[0]?.especie);
   const tier = tierDe(ingredientes[0]);
   return tier <= 5 && raca && ingredientes.every((m) => racaDaEspecie(m.especie) === raca && tierDe(m) === tier) ? [raca] : [];
@@ -83,7 +94,7 @@ export function planoFusao(ingredientes, opcoes = {}) {
   if (!categoria) return null;
   const tierMaior = Math.max(...ingredientes.map((m) => tierDe(m)));
   const tierBase = Math.min(4, tierMaior);
-  const chanceT5 = !opcoes.porRaca || tierMaior === 4 ? FUSAO_CFG.chanceT5 : 0;
+  const chanceT5 = !(opcoes.porRaca || opcoes.mesmoTier) || tierMaior === 4 ? FUSAO_CFG.chanceT5 : 0;
   return { ...(opcoes.porRaca ? { raca: categoria } : { elemento: categoria }), tierBase, chanceT5, custo: custoFusao(tierMaior),
     candidatosBase: candidatosFusao(categoria, tierBase, ingredientes, opcoes),
     candidatosT5: chanceT5 ? candidatosFusao(categoria, 5, ingredientes, opcoes) : [] };
@@ -94,7 +105,7 @@ export function temIngredientesFusao(save, opcoes = {}) {
   for (const m of save?.idle?.equipe || []) {
     if (!m?.uid || motivoBloqueioIngrediente(save, m, opcoes)) continue;
     for (const el of categoriasFusao(m.especie, opcoes)) {
-      const grupo = opcoes.porRaca ? `${el}:${tierDe(m)}` : el;
+      const grupo = opcoes.porRaca || opcoes.mesmoTier ? `${el}:${tierDe(m)}` : el;
       if (!porElemento.has(grupo)) porElemento.set(grupo, new Set());
       const ids = porElemento.get(grupo);
       ids.add(m.uid);
@@ -113,7 +124,7 @@ export function fundir(save, uids, rng = Math.random, agoraMs = Date.now(), opco
   if (ingredientes.some((m) => !m)) return { ok: false, motivo: 'Uma das cópias não está mais na coleção.' };
   for (const m of ingredientes) { const motivo = motivoBloqueioIngrediente(save, m, opcoes); if (motivo) return { ok: false, motivo }; }
   const plano = planoFusao(ingredientes, opcoes);
-  if (!plano) return { ok: false, motivo: opcoes.porRaca ? 'Os 4 Oníricos precisam ser da mesma raça e do mesmo tier.' : 'Os 4 Oníricos precisam ter um elemento em comum.' };
+  if (!plano) return { ok: false, motivo: opcoes.porRaca ? 'Os 4 Oníricos precisam ser da mesma raça e do mesmo tier.' : opcoes.mesmoTier ? 'Os 4 Oníricos precisam ser do mesmo tier e ter um elemento em comum.' : 'Os 4 Oníricos precisam ter um elemento em comum.' };
   const { custo } = plano;
   if ((save.recompensas?.gold || 0) < custo) return { ok: false, motivo: `Falta ouro (${custo.toLocaleString('pt-BR')}).` };
 

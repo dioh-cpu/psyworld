@@ -13,12 +13,12 @@ import {
   chanceFragmentoTorreEstrelas,
   previaPremiosTorreEstrelas,
 } from './regiao1-torre-estrelas-regras.js';
-import { FUSAO_CFG, temIngredientesFusao, fundir, planoFusao, motivoBloqueioIngrediente, categoriasFusao, categoriasEmComum } from './regiao1-fusao-regras.js';
+import { FUSAO_CFG, temIngredientesFusao, fundir, planoFusao, motivoBloqueioIngrediente, categoriasFusao, categoriasEmComum, fusaoPorTierNaLab } from './regiao1-fusao-regras.js';
 import { fragmentosMiticosDe, tierDe, estrelasDe, textoEstrelas, custoEvoluirEstrela, custoEvoluirEstrelaT6, T6_INICIO_FRAGMENTOS, evoluirEstrela, corEstrela } from './regiao1-progressao.js';
 import { ehShiny, rotuloMutacao, mutacaoDe, MUTACAO_CFG, NOME_MUTACAO, DESCRICAO_MUTACAO } from './regiao1-mutacao-regras.js';
 import { ARTE_DA_ESPECIE } from '../species.js';
 import { arteDoIndividuo } from './regiao1-halloween-dados.js';
-import { NOMES_RACAS, fusaoPorRacaNaLab } from './regiao1-racas.js';
+import { NOMES_RACAS } from './regiao1-racas.js';
 import { NOME_ELEMENTO } from '../core.js';
 import { mostrarResultadoBatalha } from './regiao1-resultado-ui.js';
 import { verificarVagasReliquias } from './regiao1-bloqueio-vagas-reliquias.js';
@@ -180,6 +180,7 @@ const fusArte = (m) => {
 };
 const motivoIncompativelFusao = (escolhidos, m, opcoes) => {
   if (compativelFusao(escolhidos, m, opcoes)) return null;
+  if (opcoes.mesmoTier && escolhidos.length && tierDe(escolhidos[0]) !== tierDe(m)) return 'Tier diferente dos espaços preenchidos.';
   if (!opcoes.porRaca) return 'Sem elemento em comum com os espaços preenchidos.';
   const mesmaRaca = categoriasFusao(escolhidos[0]?.especie, opcoes)[0] === categoriasFusao(m.especie, opcoes)[0];
   return mesmaRaca ? 'Tier diferente dos espaços preenchidos.' : 'Raça diferente dos espaços preenchidos.';
@@ -196,11 +197,11 @@ const fusNormalizar = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\
 
 export function renderFusao(save, st) {
   const col = (save.idle?.equipe || []).filter((m) => m?.uid);
-  const porRaca = fusaoPorRacaNaLab();
-  const opcoes = { porRaca };
+  const opcoes = fusaoPorTierNaLab();
+  const porRaca = Boolean(opcoes.porRaca);
   const nomes = porRaca ? NOMES_RACAS : NOME_ELEMENTO;
   const rotuloFiltro = porRaca ? 'Raça' : 'Elemento';
-  const compativel = porRaca ? 'da mesma raça e do mesmo tier' : 'com um elemento em comum';
+  const compativel = porRaca ? 'da mesma raça e do mesmo tier' : opcoes.mesmoTier ? 'do mesmo tier e com um elemento em comum' : 'com um elemento em comum';
   const escolhidos = escolhaFusao(save, st, opcoes);
   const plano = planoFusao(escolhidos, opcoes);
   const chave = porRaca ? plano?.raca : plano?.elemento;
@@ -248,7 +249,7 @@ export function renderFusao(save, st) {
   }).join('');
   const temIngredientes = temIngredientesFusao(save, opcoes);
   return `<style>${FUS_CSS}</style><section class="fus-painel" aria-label="Fusão de Oníricos">
-    <header><h4>🔮 Fusão de Oníricos</h4><b>${num(ouro)} ouro</b><p>Escolha 4 Oníricos livres ${compativel}. ${porRaca ? 'O resultado é da mesma raça, mas pode ter outro elemento. Só quatro T4 têm 2% de chance de gerar um T5. T5 não entra na fusão. T6 não entra na fusão. A chance de Shiny é de 1%, em sorteio separado.' : 'Cada fusão tem 2% de chance de T5 e 1% de Shiny, em sorteios separados.'}</p></header>
+    <header><h4>🔮 Fusão de Oníricos</h4><b>${num(ouro)} ouro</b><p>Escolha 4 Oníricos livres ${compativel}. ${porRaca ? 'O resultado é da mesma raça, mas pode ter outro elemento. Só quatro T4 têm 2% de chance de gerar um T5. T5 não entra na fusão. T6 não entra na fusão. A chance de Shiny é de 1%, em sorteio separado.' : opcoes.mesmoTier ? 'O resultado sai do mesmo tier, com o elemento em comum. Onírico com 2 elementos conta para os dois. Só quatro T4 têm 2% de chance de gerar um T5. T5 não entra na fusão. T6 não entra na fusão. A chance de Shiny é de 1%, em sorteio separado.' : 'Cada fusão tem 2% de chance de T5 e 1% de Shiny, em sorteios separados.'}</p></header>
     ${resultado}
     <div class="fus-layout">
       <section class="fus-selecao" aria-label="Ingredientes da fusão">
@@ -292,7 +293,7 @@ function renderFusaoComFoco(render, seletor, uid = null) {
 }
 
 export function tratarCliqueFusao(d, { save, salvar, mostrarToast, render, st }) {
-  const opcoesFusao = { porRaca: fusaoPorRacaNaLab() };
+  const opcoesFusao = fusaoPorTierNaLab();
   if (d.fusFiltro) {
     if (!Object.hasOwn({ busca:1, tier:1, elemento:1, raca:1, shiny:1, estrelas:1, nivel:1, ordem:1, estado:1 }, d.fusFiltro)) return true;
     (st.fusFiltros ||= {})[d.fusFiltro] = String(d.fusValor || '');
