@@ -1,0 +1,43 @@
+name: live-922
+on: push
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    steps:
+      - run: npm i playwright@1 && npx playwright install --with-deps chromium
+      - name: PRs 920-922 ao vivo
+        timeout-minutes: 12
+        run: |
+          cat > c.mjs <<'JS'
+          import { chromium } from 'playwright';
+          const B = 'https://dioh-cpu.github.io/psyworld/confusion/web/teste-quarteirao/';
+          let falha = false;
+          const tem = async (f, s) => (await (await fetch(B + f + '?v=' + Date.now())).text()).includes(s);
+          const checks = [['regiao1-expansao.js','margin-inline-start:150px'],['regiao1.js','sincronizarSaldosENiveisHud(save)'],['regiao1-resultado-ui.js','prepararArteBanner()'],['regiao1-vitoria-mini-ui.js','data-arte-banner'],['regiao1-resultado-xp.js','data-arte-banner']];
+          for (const [f,s] of checks) { const ok = await tem(f,s); console.log(`::notice::${f} ${ok?'NOVO':'ANTIGO'}`); if (!ok) falha = true; }
+          const b = await chromium.launch();
+          for (const [w,h,d] of [[1280,720,1],[800,360,2],[568,320,2]]) {
+            const ctx = await b.newContext({ viewport:{width:w,height:h}, deviceScaleFactor:d, hasTouch: w < 1000, isMobile: w < 1000 });
+            const q = await ctx.newPage(); const e2 = []; q.on('pageerror', e => e2.push(String(e).slice(0,160)));
+            await q.goto(B + 'regiao1.html?mapa=C0&testeLocal=1&v=' + Date.now(), { waitUntil: 'domcontentloaded', timeout: 60000 });
+            await q.waitForTimeout(8000);
+            let r = 'ERR';
+            try {
+              await q.getByText('Escolher inicial').filter({ visible: true }).first().click({ timeout: 20000 }); await q.waitForTimeout(2500);
+              await q.locator('.iniciais > *').nth(0).click(); await q.waitForTimeout(1500);
+              await q.getByText('Começar com', { exact: false }).filter({ visible: true }).first().click(); await q.waitForTimeout(7000);
+              r = await q.evaluate(()=>{ const R=e=>{if(!e)return null;const b=e.getBoundingClientRect();return {x:Math.round(b.left),y:Math.round(b.top),r:Math.round(b.right),b:Math.round(b.bottom)}};
+                const h4=document.querySelector('#modal-exp .ref-titulo h4'); let rg=null; if(h4){const g=document.createRange(); g.selectNodeContents(h4); const b=g.getBoundingClientRect(); rg={x:Math.round(b.left),r:Math.round(b.right),y:Math.round(b.top),b:Math.round(b.bottom)};}
+                const card=document.querySelector('#modal-exp .trilha-interativa'); const btns=card?[...document.querySelectorAll('#modal-exp button')].filter(b=>b.offsetParent&&!card.contains(b)).map(b=>[b.textContent.trim().slice(0,18),R(b)]):[];
+                const hit=(a,c)=>a&&c&&a.x<c.r&&c.x<a.r&&a.y<c.b&&c.y<a.b;
+                return {tituloR:rg&&rg.r, cardX:R(card)&&R(card).x, cobreTitulo:hit(rg,R(card)), cobreBotao:btns.filter(([,b])=>hit(b,R(card))).map(([t])=>t)}; });
+              if (r.cobreTitulo || r.cobreBotao.length) falha = true;
+            } catch (e) { r = 'ERR ' + e.message.split('\n')[0].slice(0,100); falha = true; }
+            console.log(`::notice::Refúgio ${w}x${h}: ${JSON.stringify(r)} erros=${e2.length} ${e2.slice(0,2).join(' ; ')}`);
+            if (e2.length) falha = true;
+            await ctx.close();
+          }
+          await b.close();
+          if (falha) process.exit(1);
+          JS
+          node c.mjs
