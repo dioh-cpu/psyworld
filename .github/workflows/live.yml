@@ -1,4 +1,4 @@
-name: live-926
+name: live-927
 on: push
 jobs:
   live:
@@ -13,7 +13,7 @@ jobs:
           const B = 'https://dioh-cpu.github.io/psyworld/confusion/web/teste-quarteirao/';
           let falha = false;
           const tem = async (f, s) => (await (await fetch(B + f + '?v=' + Date.now())).text()).includes(s);
-          const checks = [['regiao1-conta.js','max-width:120px'],['regiao1-expansao.js','folga('],['regiao1-campanha-mini-equipe.js','data-arte-banner'],['regiao1-campanha-mini.js','cm-est-vazia'],['regiao1-expansao.js','calc(100vw - 270px)']];
+          const checks = [['regiao1-menus-celular.js','flex-wrap:wrap; align-items:baseline; gap:0 6px'],['regiao1-conta.js','max-width:120px'],['regiao1-expansao.js','folga('],['regiao1-campanha-mini-equipe.js','data-arte-banner'],['regiao1-campanha-mini.js','cm-est-vazia'],['regiao1-expansao.js','calc(100vw - 270px)']];
           for (const [f,s] of checks) { const ok = await tem(f,s); console.log(`::notice::${f} ${ok?'NOVO':'ANTIGO'}`); if (!ok) falha = true; }
           const b = await chromium.launch();
           for (const [w,h,d] of [[1280,720,1],[800,360,2],[568,320,2]]) {
