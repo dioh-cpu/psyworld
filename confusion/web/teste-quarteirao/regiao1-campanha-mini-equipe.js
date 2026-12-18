@@ -8,6 +8,7 @@ import { classeDaEspecie, formaEfetiva, infoClasse } from './regiao1-progressao.
 import { objetivoComposicaoMini } from './regiao1-mini-objetivo-time.js';
 import { arteVisualInicial, ehShinyInicial, elementoDaRoupaInicial, idleVisualInicial, shinyInicialComArtePropria, shinyInicialComAssetProprio, estiloPreviaIdleInicial, urlIdleVisualInicial } from './regiao1-iniciais-visuais.js';
 import { attrsBrilhante } from './regiao1-brilhante.js';
+import { prepararArteBanner } from './regiao1-banner-enquadramento.js';
 
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
@@ -61,7 +62,8 @@ function artePrevia(m, estatico = false) {
   // Shiny sem arte própria (ex.: Nebulimperatriz) recebe o filtro brilhante
   // também na arte parada; sem ele a prévia mostrava a cor normal.
   const filtroArte = ehShinyInicial(m) && !shinyInicialComArtePropria(m) ? attrsBrilhante(m) : '';
-  if (estatico) return `<img src="../../../${esc(arte)}" alt="" decoding="async"${marcaSementil}${filtroArte} onerror="this.remove()">`;
+  // data-arte-banner: corta só o transparente (no retrato de 24px a arte 16:9 virava um ponto).
+  if (estatico) return `<img src="../../../${esc(arte)}" alt="" decoding="async"${marcaSementil}${filtroArte} data-arte-banner onerror="this.remove()">`;
   // Idle novo é vídeo WebM: a prévia toca o idle real da variante em vez da
   // arte parada. Com movimento reduzido, fica a arte parada da variante.
   const idle = forma === 1 ? idleVisualInicial(m) : null;
@@ -74,7 +76,7 @@ function artePrevia(m, estatico = false) {
           return `<video src="${esc(urlIdleVisualInicial(idle))}" data-espera-idle${estiloPreviaIdleInicial(idle)} autoplay muted loop playsinline preload="auto"${marcaSementil}${filtro} onloadeddata="this.removeAttribute('data-espera-idle')" onerror="this.remove()"></video>`;
   }
   const lado = spriteVisualArena({ ...m, arte, lado:'a', formaVisual: forma });
-  return `<img src="${esc(lado.src)}" alt=""${lado.escalaX < 0 ? ' data-cm-espelha' : ''}${marcaSementil || (lado.idleSementil ? ' data-cm-idle-sementil' : '')}${filtroArte} onerror="this.remove()">`;
+  return `<img src="${esc(lado.src)}" alt=""${lado.escalaX < 0 ? ' data-cm-espelha' : ''}${marcaSementil || (lado.idleSementil ? ' data-cm-idle-sementil' : '')}${filtroArte} data-arte-banner onerror="this.remove()">`;
 }
 
 export function prepararEquipeDaMini(m) {
@@ -96,6 +98,7 @@ export function atributosPreviaMini(save, slots) {
 const numero = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 });
 
 export function renderEquipePreviaMini(slots, feedback = null, save = null, painel = false) {
+  prepararArteBanner();
   const atributos = atributosPreviaMini(save, slots);
   const ativos = slots.filter(Boolean).length;
   const mensagem = feedback?.erro ? feedback.erro
