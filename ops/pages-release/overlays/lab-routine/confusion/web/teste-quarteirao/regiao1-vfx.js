@@ -7,7 +7,7 @@ import * as HAB from './regiao1-batalha-habilidades.js';
 import { temFundoTransparente } from './regiao1-poses.js';
 import { caixaDoClipe } from './regiao1-vfx-caixas.js';
 import { criarAquecedorClipes } from './regiao1-vfx-aquecer.js';
-import { tocarEscudoAnimado } from './regiao1-vfx-escudos.js';
+import { sincronizarEscudoIdle, pulsarEscudoIdle } from './regiao1-vfx-escudos.js';
 import { coresNebulimperatriz, arteHabilidadeNebulimperatriz, ID_VEU_DA_RAINHA, podeMostrarEfeitoVideoNebulimperatriz } from './regiao1-nebulimperatriz-arena.js';
 import { pref, tocar } from './regiao1-sfx.js';
 const { EFEITOS } = HAB;
@@ -391,7 +391,7 @@ function statusFx(ctx, M, el, id, i = 0) {
   else if (id === 'ataque_baixo' || id === 'defesa_baixa') { for (let k = 0; k < M.n(8); k++) particula(M, { x: c.x + R(-c.w * 0.35, c.w * 0.35), y: c.topo + R(0, c.h * 0.3), vy: R(90, 160), vx: 0, atrito: 0.5, forma: 'faisca', cor: d.cor, tam: 5, compr: 26, vida: 0.6, atraso: at + R(0, 0.25) }); }
   else if (id === 'ataque_alto' || id === 'defesa_alta' || id === 'veloz') { for (let k = 0; k < M.n(12); k++) particula(M, { x: c.x + R(-c.w * 0.4, c.w * 0.4), y: c.pe - R(0, c.h * 0.3), vx: id === 'veloz' ? R(-260, -160) : 0, vy: id === 'veloz' ? R(-10, 10) : R(-260, -140), atrito: 0.8, forma: 'faisca', cor: d.cor, tam: 5, compr: 34, vida: 0.6, atraso: at + R(0, 0.3) }); onda(M, c.x, c.pe, { cor: d.cor, r1: c.w * 0.7, vida: 0.5, atraso: at }); }
   else if (id === 'regeneracao') { for (let k = 0; k < M.n(10); k++) particula(M, { x: c.x + R(-c.w * 0.35, c.w * 0.35), y: c.pe - R(0, c.h * 0.3), vx: R(-10, 10), vy: R(-90, -40), forma: k % 3 ? 'brilho' : 'folha', cor: '#4ade80', cor2: '#d9f99d', tam: R(4, 7), vida: R(0.8, 1.2), atraso: at + R(0, 0.4), atrito: 0.6 }); }
-  else if (id === 'escudo') { const elem = ctx.elemEscudo || ''; if (elem) el.dataset.escudoElem = elem; if (!tocarEscudoAnimado(ctx.campo, c, elem, { k: ctx.k })) bolhaEscudo(M, c, '#38bdf8', at); }
+  else if (id === 'escudo') { const elem = ctx.elemEscudo || ''; if (elem) el.dataset.escudoElem = elem; if (!sincronizarEscudoIdle(el, true, elem || el.dataset.elemRoupa || el.dataset.elemento)) bolhaEscudo(M, c, '#38bdf8', at); }
   else if (id === 'provocacao') { for (let k = 0; k < 3; k++) onda(M, c.x, c.pe, { cor: '#f97316', r1: c.w * 0.9, esp: 4, vida: 0.6, atraso: at + k * 0.16 }); mira(M, c.x, c.y, '#fb923c', c.w * 0.35, at); }
   else if (id === 'invencivel') redoma(M, c, at);
   else if (id === 'panico') { rajada(M, c.x, c.y, { n: 10, forma: 'fumaca', cor: '#450a0a', tam: 26, v: 80, vida: 1, atraso: at, blend: 'source-over' }); onda(M, c.x, c.pe, { cor: '#ef4444', r1: c.w * 1.2, esp: 7, vida: 0.7, atraso: at }); }
@@ -432,7 +432,7 @@ function aplicar(ctx, M, el, r, o = {}) {
     if (r.revivido) numero(ctx, el, 'DE VOLTA!', '#fde68a', { grande: true, dy: -26 });
   } else if (r.valor === 0 && r.absorvido > 0) {
     const inv = el.dataset.aura === 'invencivel';
-    if (inv) { redoma(M, c, 0, 0.6); numero(ctx, el, 'IMUNE', '#fde68a', { grande: true }); } else { if (!tocarEscudoAnimado(ctx.campo, c, el.dataset.escudoElem, { ms: 700, k: ctx.k })) bolhaEscudo(M, c, '#38bdf8', 0, 0.5); numero(ctx, el, `🔰 ${r.absorvido}`, '#7dd3fc'); }
+    if (inv) { redoma(M, c, 0, 0.6); numero(ctx, el, 'IMUNE', '#fde68a', { grande: true }); } else { if (!pulsarEscudoIdle(el)) bolhaEscudo(M, c, '#38bdf8', 0, 0.5); numero(ctx, el, `🔰 ${r.absorvido}`, '#7dd3fc'); }
     fig(el).animate([{ transform: 'translateX(0)' }, { transform: `translateX(${dir * 5}px)` }, { transform: 'translateX(0)' }], { duration: 200 * ctx.k });
   } else {
     reacao(ctx, el, dir, o.forca ?? 1, o.cor);

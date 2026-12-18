@@ -48,28 +48,53 @@ export function aquecerEscudos(elementos = []) {
   }
 }
 
-// Toca o escudo animado sobre o corpo c (caixa do Onírico no campo). Devolve
-// false quando o elemento não tem escudo ou o arquivo falhou, para quem chamou
-// usar a bolha desenhada.
-export function tocarEscudoAnimado(campo, c, elem, { ms = 1800, k = 1, escala = 1.2 } = {}) {
-  const e = escudoDoElemento(elem);
-  if (!e || !campo || !c || falhos.has(e.src) || typeof document === 'undefined') return false;
-  const diam = Math.max(c.w, c.h) * escala, h = diam / FRACAO_BOLHA, w = h * ASPECTO;
-  const v = document.createElement('video');
-  v.muted = true; v.playsInline = true; v.loop = true; v.autoplay = true;
-  v.style.cssText = `position:absolute;pointer-events:none;left:${c.x - w / 2}px;top:${c.y - h / 2}px;width:${w}px;height:${h}px;object-fit:contain;z-index:46;opacity:0;${e.filtro ? `filter:${e.filtro};` : ''}`;
-  v.addEventListener('error', () => { falhos.add(e.src); v.remove(); }, { once: true });
-  v.src = e.src;
-  v.playbackRate = 1 / (k || 1);
-  campo.append(v);
-  v.play?.()?.catch?.(() => {});
-  const dur = ms * (k || 1);
-  v.animate?.([
-    { opacity: 0, transform: 'scale(.55)' },
-    { opacity: 1, transform: 'scale(1)', offset: 0.18 },
-    { opacity: 1, transform: 'scale(1)', offset: 0.78 },
-    { opacity: 0, transform: 'scale(1.06)' },
-  ], { duration: dur, fill: 'forwards', easing: 'ease-out' });
-  setTimeout(() => { v.pause?.(); v.removeAttribute('src'); v.load?.(); v.remove(); }, dur + 80);
+// Escudo em loop sobre o Onírico enquanto o escudo durar (o arquivo é um
+// idle em loop): entra ao receber, pulsa ao segurar um golpe e some só quando
+// o escudo quebra ou acaba. Fica dentro de .un-fig para acompanhar o corpo.
+const ESPECIES_COM_ESCUDO_PROPRIO = new Set(['Nebulimperatriz']);
+function caixaDoCorpo(fig) {
+  const img = fig.querySelector('img');
+  const w = img?.offsetWidth || fig.offsetWidth || 0, h = img?.offsetHeight || fig.offsetHeight || 0;
+  return { x: (img ? img.offsetLeft : 0) + w / 2, y: (img ? img.offsetTop : 0) + h / 2, w, h };
+}
+function removerEscudo(v) {
+  if (!v || v._saindo) return;
+  v._saindo = true;
+  v.animate?.([{ opacity: 1 }, { opacity: 0, transform: 'translate(-50%,-50%) scale(1.08)' }], { duration: 380, fill: 'forwards' });
+  setTimeout(() => { v.pause?.(); v.removeAttribute('src'); v.load?.(); v.remove(); }, 420);
+}
+// Devolve true quando o escudo animado está (ou continua) sobre o Onírico.
+export function sincronizarEscudoIdle(unEl, ativo, elem, { escala = 1.2 } = {}) {
+  const fig = unEl?.querySelector?.('.un-fig');
+  if (!fig || typeof document === 'undefined') return false;
+  let v = fig.querySelector(':scope > video.un-escudo-idle');
+  const e = ativo && !ESPECIES_COM_ESCUDO_PROPRIO.has(unEl.dataset?.especie) ? escudoDoElemento(elem) : null;
+  if (!e || falhos.has(e.src)) { removerEscudo(v); return false; }
+  if (v && (v._src !== e.src || v._saindo)) { if (!v._saindo) v.remove(); v = null; }
+  const c = caixaDoCorpo(fig), diam = Math.max(c.w, c.h) * escala, h = diam / FRACAO_BOLHA, w = h * ASPECTO;
+  if (!v) {
+    v = document.createElement('video');
+    v.className = 'un-escudo-idle'; v._src = e.src;
+    v.muted = true; v.playsInline = true; v.loop = true; v.autoplay = true;
+    v.style.cssText = `position:absolute;pointer-events:none;z-index:3;object-fit:contain;transform:translate(-50%,-50%);${e.filtro ? `filter:${e.filtro};` : ''}`;
+    v.addEventListener('error', () => { falhos.add(e.src); v.remove(); }, { once: true });
+    v.src = e.src;
+    fig.append(v);
+    v.play?.()?.catch?.(() => {});
+    v.animate?.([
+      { opacity: 0, transform: 'translate(-50%,-50%) scale(.55)' },
+      { opacity: 1, transform: 'translate(-50%,-50%) scale(1.04)', offset: 0.7 },
+      { opacity: 1, transform: 'translate(-50%,-50%) scale(1)' },
+    ], { duration: 520, easing: 'ease-out' });
+  }
+  Object.assign(v.style, { left: `${c.x}px`, top: `${c.y}px`, width: `${w}px`, height: `${h}px` });
+  return true;
+}
+// Brilho rápido no escudo que está segurando um golpe. false se não há escudo animado.
+export function pulsarEscudoIdle(unEl) {
+  const v = unEl?.querySelector?.('.un-fig > video.un-escudo-idle');
+  if (!v || v._saindo) return false;
+  const base = v.style.filter || '';
+  v.animate?.([{ filter: `${base} brightness(1)` }, { filter: `${base} brightness(2)`, offset: 0.3 }, { filter: `${base} brightness(1)` }], { duration: 320 });
   return true;
 }

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { escudoDoElemento, tocarEscudoAnimado, ESCUDO_FADA_R2, ESCUDO_NOTURNO_R2, ESCUDO_FOGO_R2 } from './regiao1-vfx-escudos.js';
+import { escudoDoElemento, sincronizarEscudoIdle, pulsarEscudoIdle, ESCUDO_FADA_R2, ESCUDO_NOTURNO_R2, ESCUDO_FOGO_R2 } from './regiao1-vfx-escudos.js';
 
 test('cada elemento com escudo animado usa o arquivo certo do R2', () => {
   assert.equal(escudoDoElemento('fada').src, ESCUDO_FADA_R2);
@@ -20,5 +20,7 @@ test('Psíquico usa o escudo de fada em rosa neon e Fantasma o noturno desfocado
 test('elemento sem escudo próprio volta para a bolha desenhada', () => {
   assert.equal(escudoDoElemento('eletrico'), null);
   assert.equal(escudoDoElemento(''), null);
-  assert.equal(tocarEscudoAnimado({}, { x: 0, y: 0, w: 10, h: 10 }, 'eletrico'), false);
+  const un = { dataset: {}, querySelector: () => null };
+  assert.equal(sincronizarEscudoIdle(un, true, 'eletrico'), false);
+  assert.equal(pulsarEscudoIdle(un), false);
 });
