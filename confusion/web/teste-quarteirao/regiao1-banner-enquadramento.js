@@ -50,7 +50,7 @@ export function enquadrarArteBanner(img) {
 }
 
 export function prepararArteBanner() {
-  if (ouvindo || typeof document==='undefined') return;
+  if (ouvindo || typeof document==='undefined' || typeof document.addEventListener!=='function') return;
   ouvindo=true;
   // O primeiro render registra antes do innerHTML; a captura também alcança
   // imagens lazy na rolagem e as artes que forem trocadas por fallback.
