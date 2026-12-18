@@ -43,7 +43,7 @@ class TestExternalMedia(unittest.TestCase):
         self.assertEqual(DIGEST, '433e67dbfa43376475325025ff1c71e76341af3cc35095d6fe0703e44d49c138')
 
     def test_gotalume_shiny_is_a_second_pinned_object(self):
-        self.assertEqual(len(guard.REVIEWED_EXTERNAL_MEDIA), 2)
+        self.assertEqual(len(guard.REVIEWED_EXTERNAL_MEDIA), 3)
         scope, url = GOTALUME
         declaration, size, digest = guard.REVIEWED_EXTERNAL_MEDIA[GOTALUME]
         self.assertEqual(scope, SCOPE)
@@ -110,3 +110,15 @@ class TestExternalMedia(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class BrasinhaShinyArteTest(unittest.TestCase):
+    def test_recorte_png_is_a_third_pinned_object(self):
+        key = next(k for k in guard.REVIEWED_EXTERNAL_MEDIA if k[1].endswith(b'.png'))
+        declaration, size, digest = guard.REVIEWED_EXTERNAL_MEDIA[key]
+        self.assertEqual(key[0], SCOPE)
+        self.assertEqual(declaration, b'export const ARTE_SHINY_BRASINHA_R2 = ')
+        self.assertEqual((size, digest), (1180176, 'ab1a9d4e7e04d7ab4394d6024f45ef832ac9673a3bd1762b762e9248a3c3734e'))
+        reviewed = set()
+        guard.approved_external_media(key[0], b'+' + declaration + b"'" + key[1] + b"';", reviewed)
+        self.assertEqual(reviewed, {key})

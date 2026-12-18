@@ -85,6 +85,14 @@ REVIEWED_EXTERNAL_MEDIA = {
         822787,
         '3633a1278d356d3d13ce5f31faccf6fe483bded24788dc2c2ea1f01a068c5093',
     ),
+    # Brasinha Shiny azul: recorte transparente da arte da F1 (o arquivo do
+    # repositório tem fundo preto), escolhido pelo usuário em 18/12/2026.
+    ('confusion/web/teste-quarteirao/regiao1-iniciais-visuais.js',
+     b'https://pub-98e0dfdeca0f44d699d9d565b0ee85c2.r2.dev/05a6ffd6-e047-4e9c-9194-004dd31042f7.png'): (
+        b'export const ARTE_SHINY_BRASINHA_R2 = ',
+        1180176,
+        'ab1a9d4e7e04d7ab4394d6024f45ef832ac9673a3bd1762b762e9248a3c3734e',
+    ),
 }
 MEDIA_URL = re.compile(rb'https?://[^\s\x27"<>]+\.(?:png|jpe?g|webp|svg|webm|mp4|ogg|mp3)(?:[?#][^\s\x27"<>]*)?', re.I)
 PAGES_ORIGIN = 'https://dioh-cpu.github.io'
@@ -133,7 +141,8 @@ def verify_reviewed_media(path, url):
         with build_opener(NoMediaRedirect()).open(req, timeout=10) as response:
             require(response.status == 200 and response.geturl() == req.full_url,
                     f'reviewed external media response changed: {path}')
-            require(response.headers.get_content_type() == 'video/webm'
+            tipo = 'image/png' if url.lower().endswith(b'.png') else 'video/webm'
+            require(response.headers.get_content_type() == tipo
                     and response.headers.get('Access-Control-Allow-Origin') in {PAGES_ORIGIN, '*'},
                     f'reviewed external media type or CORS changed: {path}')
             data = response.read(expected_size + 1)
