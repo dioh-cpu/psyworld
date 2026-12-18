@@ -62,11 +62,12 @@ LAB_OVERLAYS = {
         'fb830e06d5e170dc21231a1e0c186aa9fbce55d8043cd782e2bc5d2ac2c7accc',
     ),
     # Nebulimperatriz: máscaras da H1, H2 e Suprema no quadro da arena. Mesma camada R2 da cópia candidata.
+    # Escudo recebido usa o escudo animado do elemento (regiao1-vfx-escudos.js), com a bolha desenhada de reserva.
     # Clipe de habilidade que estoura o prazo continua baixando e toca no próximo uso; os clipes deslocados da luta já começam a baixar no início dela (regiao1-vfx-aquecer.js).
     'confusion/web/teste-quarteirao/regiao1-vfx.js': (
-        'f99e0cca3e5d34441a5ac2e51b8204921b12c3b00232d3aecd8613424c8fbb60',
+        '2145a7bd3a1d02adc90f314132ed61bf3e15e54caed191d86e5c3fd98bc2c4b8',
         'overlays/lab-routine/confusion/web/teste-quarteirao/regiao1-vfx.js',
-        'e6748c3435d637baadc42941f4c7995cbf23928dcbe6bb86438e171bc5e577e3',
+        '4daca461e78b6bb4e1bd3c64ada21057799916d184a15b0318ed1548bef42744',
     ),
 }
 # Explicit release review of one versioned, content-pinned external object.
@@ -92,6 +93,43 @@ REVIEWED_EXTERNAL_MEDIA = {
         b'export const ARTE_SHINY_BRASINHA_R2 = ',
         1180176,
         'ab1a9d4e7e04d7ab4394d6024f45ef832ac9673a3bd1762b762e9248a3c3734e',
+    ),
+    # Escudos animados por elemento gerados pelo usuário (R2, 18/12/2026).
+    ('confusion/web/teste-quarteirao/regiao1-vfx-escudos.js',
+     b'https://pub-98e0dfdeca0f44d699d9d565b0ee85c2.r2.dev/escudo-agua.webm'): (
+        b'export const ESCUDO_AGUA_R2 = ',
+        219294,
+        'e6cb2382e9b145bce74a19f1fd5b60eb779e14eecac12135ac93ca5d4043e568',
+    ),
+    ('confusion/web/teste-quarteirao/regiao1-vfx-escudos.js',
+     b'https://pub-98e0dfdeca0f44d699d9d565b0ee85c2.r2.dev/escudo-fada.webm'): (
+        b'export const ESCUDO_FADA_R2 = ',
+        391220,
+        '1149d8bdb3b6e7b3552e9d957ca87fddf320b67a7faf530fe2e67c74ae635eb4',
+    ),
+    ('confusion/web/teste-quarteirao/regiao1-vfx-escudos.js',
+     b'https://pub-98e0dfdeca0f44d699d9d565b0ee85c2.r2.dev/escudo-fogo.webm'): (
+        b'export const ESCUDO_FOGO_R2 = ',
+        473894,
+        'bbf4023971c7e8811e66bd3a6f369a0768c7fbf940f94fc2df8a535991709e32',
+    ),
+    ('confusion/web/teste-quarteirao/regiao1-vfx-escudos.js',
+     b'https://pub-98e0dfdeca0f44d699d9d565b0ee85c2.r2.dev/escudo-luz.webm'): (
+        b'export const ESCUDO_LUZ_R2 = ',
+        489758,
+        'd83844feb85c90ccba362e5173f49dff4048bf40a5fc56ba25043b17b53ddcac',
+    ),
+    ('confusion/web/teste-quarteirao/regiao1-vfx-escudos.js',
+     b'https://pub-98e0dfdeca0f44d699d9d565b0ee85c2.r2.dev/escudo-noturno.webm'): (
+        b'export const ESCUDO_NOTURNO_R2 = ',
+        402278,
+        '59de8717750bee4f731e2b644e969f9b047dc17a7c15133ab0f847f64945a3d8',
+    ),
+    ('confusion/web/teste-quarteirao/regiao1-vfx-escudos.js',
+     b'https://pub-98e0dfdeca0f44d699d9d565b0ee85c2.r2.dev/escudo-planta.webm'): (
+        b'export const ESCUDO_PLANTA_R2 = ',
+        220245,
+        '725d13e6b0eb7b1971ab3680a7c52e482d4569c0c80a75d08cfc8ee748bddd3f',
     ),
 }
 MEDIA_URL = re.compile(rb'https?://[^\s\x27"<>]+\.(?:png|jpe?g|webp|svg|webm|mp4|ogg|mp3)(?:[?#][^\s\x27"<>]*)?', re.I)

@@ -1,0 +1,24 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { escudoDoElemento, tocarEscudoAnimado, ESCUDO_FADA_R2, ESCUDO_NOTURNO_R2, ESCUDO_FOGO_R2 } from './regiao1-vfx-escudos.js';
+
+test('cada elemento com escudo animado usa o arquivo certo do R2', () => {
+  assert.equal(escudoDoElemento('fada').src, ESCUDO_FADA_R2);
+  assert.equal(escudoDoElemento('fogo').src, ESCUDO_FOGO_R2);
+  assert.equal(escudoDoElemento('trevas').src, ESCUDO_NOTURNO_R2);
+  for (const e of ['agua', 'fada', 'fogo', 'luz', 'planta', 'trevas', 'psiquico', 'fantasma']) assert.match(escudoDoElemento(e).src, /^https:\/\/pub-[0-9a-f]+\.r2\.dev\/escudo-[a-z]+\.webm$/);
+});
+
+test('Psíquico usa o escudo de fada em rosa neon e Fantasma o noturno desfocado', () => {
+  const psi = escudoDoElemento('psiquico'), fan = escudoDoElemento('fantasma');
+  assert.equal(psi.src, ESCUDO_FADA_R2);
+  assert.match(psi.filtro, /hue-rotate\(-\d+deg\) saturate/);
+  assert.equal(fan.src, ESCUDO_NOTURNO_R2);
+  assert.match(fan.filtro, /^blur\(/);
+});
+
+test('elemento sem escudo próprio volta para a bolha desenhada', () => {
+  assert.equal(escudoDoElemento('eletrico'), null);
+  assert.equal(escudoDoElemento(''), null);
+  assert.equal(tocarEscudoAnimado({}, { x: 0, y: 0, w: 10, h: 10 }, 'eletrico'), false);
+});

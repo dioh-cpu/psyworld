@@ -43,7 +43,7 @@ class TestExternalMedia(unittest.TestCase):
         self.assertEqual(DIGEST, '433e67dbfa43376475325025ff1c71e76341af3cc35095d6fe0703e44d49c138')
 
     def test_gotalume_shiny_is_a_second_pinned_object(self):
-        self.assertEqual(len(guard.REVIEWED_EXTERNAL_MEDIA), 3)
+        self.assertEqual(len(guard.REVIEWED_EXTERNAL_MEDIA), 9)
         scope, url = GOTALUME
         declaration, size, digest = guard.REVIEWED_EXTERNAL_MEDIA[GOTALUME]
         self.assertEqual(scope, SCOPE)
@@ -122,3 +122,21 @@ class BrasinhaShinyArteTest(unittest.TestCase):
         reviewed = set()
         guard.approved_external_media(key[0], b'+' + declaration + b"'" + key[1] + b"';", reviewed)
         self.assertEqual(reviewed, {key})
+
+
+class TestEscudosR2(unittest.TestCase):
+    ESCOPO = 'confusion/web/teste-quarteirao/regiao1-vfx-escudos.js'
+
+    def test_seis_escudos_fixados_e_declarados_no_modulo(self):
+        fonte = (Path(__file__).resolve().parents[1] / self.ESCOPO).read_bytes()
+        chaves = [k for k in guard.REVIEWED_EXTERNAL_MEDIA if k[0] == self.ESCOPO]
+        self.assertEqual(len(chaves), 6)
+        for escopo, url in chaves:
+            declaracao, tamanho, digest = guard.REVIEWED_EXTERNAL_MEDIA[escopo, url]
+            linha = declaracao + b"'" + url + b"';"
+            self.assertIn(linha, fonte.splitlines())
+            self.assertTrue(url.endswith(b'.webm') and tamanho > 100000 and len(digest) == 64)
+            reviewed = set()
+            guard.approved_external_media(escopo, b'+' + linha, reviewed)
+            self.assertEqual(reviewed, {(escopo, url)})
+
