@@ -48,9 +48,9 @@ const CSS = `
     html body #modal-exp .eq-sheet.cel-dividido .eq-sheet-left h3 { font-size:21px; }
     html body #modal-exp .eq-sheet.cel-dividido .eq-roster-top h4 { font-size:14px; margin-bottom:4px; }
     html body #modal-exp .eq-sheet.cel-dividido .eq-sheet-roster-list {
-      display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); align-content:start; gap:4px;
+      display:grid; grid-template-columns:repeat(auto-fill,minmax(190px,1fr)); align-content:start; gap:4px;
     }
-    html body #modal-exp .eq-sheet.cel-dividido .eq-roster-info > b { font-size:13px; }
+    html body #modal-exp .eq-sheet.cel-dividido .eq-roster-info > b { display:block; font-size:13px; overflow-wrap:normal; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 
     /* Formação: filtros recolhidos; a lista ganha a altura toda. */
     html body #modal-exp[data-tela="formacao"] .formacao-colecao-busca:has(.cel-form-filtros) { grid-template-columns:minmax(0,1fr) auto auto; }
@@ -139,6 +139,12 @@ const CSS = `
     html body #modal-hw .modal-head { flex-wrap:nowrap; gap:6px; }
     html body #modal-hw .modal-head h3 { min-width:0; font-size:15px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
     html body #modal-hw .modal-head > :not(h3) { flex:none; }
+
+    /* Menus (Equipe, Relíquias, Mochila...): título, recursos, Refúgio e ✕ na mesma linha, ✕ no canto. */
+    html body #modal-exp .exp-card > .modal-head { flex-wrap:nowrap; gap:6px; }
+    html body #modal-exp .exp-card > .modal-head > h3 { min-width:0; font-size:15px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    html body #modal-exp .exp-card > .modal-head > :is(.btn-voltar-refugio,#exp-fechar) { flex:none; }
+    html body #modal-exp .exp-card > .modal-head > #exp-recursos { min-width:0; }
 
     /* Resultado da batalha: nome do Onírico numa linha só no XP. */
     html body .rb-xp-identidade { min-width:0; }
