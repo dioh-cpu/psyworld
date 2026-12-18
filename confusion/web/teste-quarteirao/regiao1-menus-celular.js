@@ -142,9 +142,10 @@ const CSS = `
 
     /* Menus (Equipe, Relíquias, Mochila...): título, recursos, Refúgio e ✕ na mesma linha, ✕ no canto. */
     html body #modal-exp .exp-card > .modal-head { flex-wrap:nowrap; gap:6px; }
-    html body #modal-exp .exp-card > .modal-head > h3 { min-width:0; font-size:15px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    html body #modal-exp .exp-card > .modal-head > h3 { min-width:84px; font-size:15px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
     html body #modal-exp .exp-card > .modal-head > :is(.btn-voltar-refugio,#exp-fechar) { flex:none; }
     html body #modal-exp .exp-card > .modal-head > #exp-recursos { min-width:0; }
+    html body #modal-exp .exp-card > .modal-head > #exp-rever { flex:none; white-space:nowrap; min-height:30px; padding:2px 7px; font-size:11px; }
 
     /* Resultado da batalha: nome do Onírico numa linha só no XP. */
     html body .rb-xp-identidade { min-width:0; }
