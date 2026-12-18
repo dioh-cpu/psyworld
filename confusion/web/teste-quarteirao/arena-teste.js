@@ -5,7 +5,7 @@ import { entradasCodex, entradasCodexComEvolucoes } from './regiao1-codex-ui.js'
 import { resolverAnimacaoArena } from './regiao1-poses.js';
 import { formaEfetiva } from './regiao1-progressao.js';
 import { marcarBrilhante } from './regiao1-brilhante.js';
-import { arteVisualInicial, shinyInicialComArtePropria } from './regiao1-iniciais-visuais.js';
+import { arteVisualInicial, shinyInicialComArtePropria, elementoDaRoupaInicial } from './regiao1-iniciais-visuais.js';
 import { NOME_ELEMENTO } from '../core.js';
 
 const previa = (nome, slug, forma = 3) => ({
@@ -56,8 +56,6 @@ const marcar = () => {
   brilho.disabled = !permiteBrilhante(e);
   q('#opcao-visual-inicial').hidden = !permiteVisualInicial(e);
   q('#nome').textContent = e ? `${e.nome} · F${e.forma}` : '';
-  q('#nota').textContent = e ? (e.prototipo ? 'Arte nova · atributos e golpes provisórios' :
-    e.arte ? elemento(e) : `${elemento(e)} · Sem sprite oficial; teste apenas o combate.`) : '';
   // A prévia acompanha as opções: visual do inicial (normal/grátis) e
   // Brilhante marcado mostram a cor escolhida no sprite, não só na batalha.
   // Shiny de inicial com arte própria mostra essa arte, sem filtro por cima.
@@ -66,6 +64,13 @@ const marcar = () => {
     ? { especie: e.nomeCanonico || e.nome, formaFase: e.forma,
         visualInicial: visualEscolhido(e), brilhante: brilhantePrevia }
     : null;
+  // A roupa do inicial define o elemento (Gotalume Shiny = Fantasma).
+  const roupa = individuoPrevia && elementoDaRoupaInicial(individuoPrevia);
+  const nomeElemento = roupa ? (NOME_ELEMENTO[roupa] || elemento(e)) : (e ? elemento(e) : '');
+  q('#nota').textContent = e ? (e.prototipo ? 'Arte nova · atributos e golpes provisórios' :
+    e.arte ? nomeElemento : `${nomeElemento} · Sem sprite oficial; teste apenas o combate.`) : '';
+  const opcaoAtual = select.selectedOptions?.[0];
+  if (e && opcaoAtual && !e.prototipo) opcaoAtual.textContent = `${e.nome} · F${e.forma} · ${nomeElemento}`;
   const artePrevia = (individuoPrevia && arteVisualInicial(individuoPrevia)) || e?.arte;
   sprite.hidden = !artePrevia;
   if (artePrevia) sprite.src = `../../../${artePrevia}`; else sprite.removeAttribute('src');

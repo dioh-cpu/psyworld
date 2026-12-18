@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { temIdleArenaF1 } from './regiao1-idles-cap1-r2.js';
-import { arteVisualInicial, shinyInicialComArtePropria } from './regiao1-iniciais-visuais.js';
+import { arteVisualInicial, shinyInicialComArtePropria, elementoDaRoupaInicial } from './regiao1-iniciais-visuais.js';
 import { inimigosAnimadosDaArena } from './arena-teste-inimigos.js';
 
 const substitutoR1 = { Brasinha: 'Cobrabúfalo', Gotalume: 'Tatuveludo' };
@@ -50,13 +50,13 @@ function prepararArena(busca = '?onirico=Brasinha&testeLocal=1') {
     criarTelaBatalha: () => tela, entradasCodex: () => [],
     entradasCodexComEvolucoes: () => [
       { nome: 'Brasinha', elemento: 'fogo' },
-      { nome: 'Gotalume', elemento: 'agua' },
+      { nome: 'Gotalume', elemento: 'agua', arte: 'gotalume.webp' },
       { nome: 'Tatuveludo', elemento: 'terra' },
       { nome: 'Saligarra', formas: [{ nome: 'Salinho', indice: 0 }, { nome: 'Saligarra', indice: 1 }] },
       { nome: 'Nebulimperatriz', formaOrigem: 5, elemento: 'fada' },
     ],
     temIdleArenaF1, formaDoEncontro, arteVisualInicial, shinyInicialComArtePropria, inimigosAnimadosDaArena,
-    resolverAnimacaoArena: () => null, formaEfetiva: () => 1, NOME_ELEMENTO: { fogo: 'Fogo' },
+    resolverAnimacaoArena: () => null, formaEfetiva: () => 1, NOME_ELEMENTO: { fogo: 'Fogo', agua: 'Água', fantasma: 'Fantasma' }, elementoDaRoupaInicial,
   });
   documento.querySelector('#iniciar').click();
   const pressionar = (key, defaultPrevented = false) => {
@@ -81,6 +81,7 @@ function prepararArena(busca = '?onirico=Brasinha&testeLocal=1') {
     trocaPorBotao: () => opcoes.onBotao({ trocarOnirico: '1' }, {}),
     marcaPrevia: () => marcasBrilhante.at(-1),
     spritePrevia: () => documento.querySelector('#sprite').src,
+    nota: () => documento.querySelector('#nota').textContent,
     trocarVisualInicial(valor) {
       const campo = documento.querySelector('#visual-inicial');
       campo.value = valor;
@@ -136,11 +137,28 @@ test('Arena abre Salinho F1 isolado contra quatro inimigos animados', () => {
   assert.ok(Array.from(ini).every(([, , , op]) => op?.especieFixa === true));
 });
 
-test('Arena não repete o visual do aliado entre os inimigos e completa com o Peninha', () => {
+test('Arena não repete o visual do aliado e completa com o Sementil de Outono (idle no próprio site), nunca o Peninha', () => {
   assert.deepEqual(inimigosAnimadosDaArena('Brasinha', 'shiny').map(([e, , , op]) => `${e}:${op?.visualInicial || '-'}`),
-    ['Brasinha:gratis', 'Gotalume:gratis', 'Gotalume:shiny', 'Peninha:-']);
+    ['Brasinha:gratis', 'Gotalume:gratis', 'Gotalume:shiny', 'Sementil:gratis']);
   assert.deepEqual(inimigosAnimadosDaArena('Gotalume', 'shiny').map(([e, , , op]) => `${e}:${op?.visualInicial || '-'}`),
-    ['Brasinha:gratis', 'Gotalume:gratis', 'Brasinha:shiny', 'Peninha:-']);
+    ['Brasinha:gratis', 'Gotalume:gratis', 'Brasinha:shiny', 'Sementil:gratis']);
+  for (const [esp, vis] of [['Brasinha', 'gratis'], ['Gotalume', 'gratis'], ['Brasinha', 'shiny'], ['Gotalume', 'shiny'], ['Sementil', 'gratis']]) {
+    const lista = inimigosAnimadosDaArena(esp, vis);
+    assert.equal(lista.length, 4);
+    assert.ok(lista.every(([e, , , op]) => op?.especieFixa === true && op?.visualInicial), `${esp} ${vis}`);
+  }
+});
+
+test('Arena: a nota do seletor mostra o elemento da roupa do inicial, não o natural', () => {
+  const arena = prepararArena('?onirico=Gotalume');
+  assert.equal(arena.nota(), 'Água');
+  arena.alternarBrilhante(true);
+  assert.equal(arena.nota(), 'Fantasma');
+  arena.alternarBrilhante(false);
+  arena.trocarVisualInicial('gratis');
+  assert.equal(arena.nota(), 'Fogo');
+  arena.trocarVisualInicial('normal');
+  assert.equal(arena.nota(), 'Água');
 });
 
 test('Arena permite escolher somente a Nebulimperatriz Brilhante sem sortear inimigos', () => {

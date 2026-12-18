@@ -6,7 +6,10 @@ const CANDIDATOS = Object.freeze([
   ['Gotalume', 10, 'gratis'],
   ['Brasinha', 9, 'shiny'],
   ['Gotalume', 10, 'shiny'],
-  ['Peninha', 10, null],
+  // Quinto só entra quando o aliado repete um dos quatro acima. O Sementil de
+  // Outono tem idle no próprio site (o do Peninha vem de outro domínio e
+  // aparecia parado quando não carregava).
+  ['Sementil', 10, 'gratis'],
 ]);
 
 export function inimigosAnimadosDaArena(especieAliado, visualAliado = null) {
