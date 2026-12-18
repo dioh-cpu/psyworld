@@ -107,8 +107,8 @@ const COR_EL = {
 const CSS_CM = `
 #modal-campanha-mini.modal-bg{padding:0!important;z-index:55}
 #modal-campanha-mini.cm-equipe-aberta,
-body.cw-mini-arena-aberta #modal-campanha-mini,
-body.cw-mini-arena-aberta #modal-exp:has([data-refugio="1"]){display:none!important}
+body.cw-mini-arena-aberta:has(#tela-batalha[style*="display: block"]) #modal-campanha-mini,
+body.cw-mini-arena-aberta:has(#tela-batalha[style*="display: block"]) #modal-exp:has([data-refugio="1"]){display:none!important}
 #modal-campanha-mini .cm-shell{width:100vw;height:100dvh;max-width:100vw;max-height:100dvh;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);box-sizing:border-box;background:linear-gradient(180deg,rgba(14,9,24,.84),rgba(8,6,18,.95));background-size:cover;background-position:center;color:#fff3e7;display:flex;flex-direction:column;overflow:hidden}
 .cm-top{display:flex;align-items:center;gap:8px;padding:7px 14px;background:linear-gradient(180deg,rgba(24,13,36,.92),rgba(12,7,22,.96)),url('../../../assets/confusion/interface/kit-v2/cabecalho.png') center / 100% 100% no-repeat;border-bottom:1px solid rgba(243,194,122,.38);flex-shrink:0}
 .cm-top h3{margin:0;font-size:15px;color:#fde68a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 3px rgba(0,0,0,.85)}
@@ -1532,5 +1532,5 @@ export function iniciarCampanhaMini({ getSave, salvar, mostrarToast, abrirModal,
     }
     if (!ativo) { focoFichaMini = null; focoFormacaoMini = false; focoEquipeResultadoMini = false; focoInvocacaoTutorialMini = false; }
   }
-  return { abrir, render, fecharResultado, suspenderParaEquipe, descartarRetornoOrigem: () => { voltarOrigem = null; } };
+  return { abrir, render, fecharResultado, suspenderParaEquipe, sincronizarCamadaArena, descartarRetornoOrigem: () => { voltarOrigem = null; } };
 }
