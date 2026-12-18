@@ -167,6 +167,7 @@ body.cw-mini-arena-aberta:has(#tela-batalha[style*="display: block"]) #modal-exp
 .cm-no.atual{animation:cmPulso 1.5s ease-in-out infinite;border-color:#fde047}
 @keyframes cmPulso{0%,100%{box-shadow:0 0 0 2px rgba(253,224,71,.65)}50%{box-shadow:0 0 0 9px rgba(253,224,71,.15)}}
 .cm-no-est{font-size:9.5px;color:#fde047;letter-spacing:-1px;margin-top:1px}
+.cm-est-vazia{opacity:.4;color:#cbd5e1}
 .cm-baus{display:flex;gap:6px;align-items:center;flex-wrap:wrap;background:rgba(16,10,28,.92);border:1px solid rgba(243,194,122,.32);border-radius:10px;padding:6px 10px;flex-shrink:0}
 .cm-bau{display:flex;align-items:center;gap:4px;padding:4px 9px;border-radius:8px;border:1px solid rgba(255,255,255,.22);background:rgba(24,18,40,.92);color:#fff3e7;font-size:11px;font-weight:700;cursor:pointer}
 .cm-bau.pronto{border-color:#fde047;background:rgba(180,83,9,.58);color:#fef08a}
@@ -459,7 +460,7 @@ function garantirModal() {
 
 function estrelasTxt(n) {
   const v = Math.max(0, Math.min(3, Number(n) || 0));
-  return '★'.repeat(v) + '☆'.repeat(3 - v);
+  return '★'.repeat(v) + (v < 3 ? `<span class="cm-est-vazia">${'☆'.repeat(3 - v)}</span>` : '');
 }
 
 const NOME_POCAO_MINI = { pocao_xp_p: 'Pequena', pocao_xp_m: 'Média', pocao_xp_g: 'Grande' };
