@@ -12,6 +12,7 @@ import { ARTE_DA_ESPECIE, ELEMENTO_DA_ESPECIE, ESPECIES } from '../species.js';
 import { elementoDaRoupaInicial } from './regiao1-iniciais-visuais.js';
 import { apresentacoesElementos } from './regiao1-icone-elemento.js';
 import { setaTutorial } from './regiao1-tutoriais-modos.js';
+import { prepararArteBanner } from './regiao1-banner-enquadramento.js';
 import { CSS_VITORIA_MINI, renderBauVitoriaMini, renderInimigosBatalha, renderParticipantesMini } from './regiao1-vitoria-mini-ui.js';
 
 // Modos que usam o layout global de vitória (o da Campanha Mini), cada um com
@@ -119,6 +120,7 @@ export function fecharResultadoBatalha() {
 }
 
 export function mostrarResultadoBatalha(op = {}) {
+  prepararArteBanner(); // retratos 16:9 cortam só o transparente, senão o bicho vira um ponto no ícone
   garantirCss();
   fecharResultadoBatalha();
 

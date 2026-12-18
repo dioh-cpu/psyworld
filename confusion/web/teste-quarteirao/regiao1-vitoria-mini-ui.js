@@ -139,7 +139,7 @@ export function renderParticipantesMini({ estatisticas, rapida, venceu, esc }) {
     const caido = !rapida && s.derrotadoNoFim === true
       ? '<span class="rb-mini-caido" data-rb-caido title="Terminou a batalha sem HP">Caiu</span>' : '';
     return `<li class="rb-mini-membro" data-rb-participante="${esc(s.id)}">
-      <span class="rb-mini-nome">${s.arte ? `<img src="${esc(s.arte)}"${brilhante && !s.artePropriaShiny ? attrsBrilhante({ especie: s.nome, shiny: true }) : ''} alt="" onerror="this.remove()">` : ''}<span class="rb-mini-identidade">${selo}<b>${esc(s.nome)}</b>${classe ? `<small class="rb-mini-classe">${esc(classe)}</small>` : ''}${caido}</span></span>
+      <span class="rb-mini-nome">${s.arte ? `<img src="${esc(s.arte)}" data-arte-banner${brilhante && !s.artePropriaShiny ? attrsBrilhante({ especie: s.nome, shiny: true }) : ''} alt="" onerror="this.remove()">` : ''}<span class="rb-mini-identidade">${selo}<b>${esc(s.nome)}</b>${classe ? `<small class="rb-mini-classe">${esc(classe)}</small>` : ''}${caido}</span></span>
       ${tipos.length || brilhante ? `<span class="rb-mini-elemento"${tipos[0] ? ` style="--rb-mini-elemento:${esc(tipos[0].cor)}"` : ''}><span>${rotuloTipos}</span>${brilhante ? '<span class="rb-mini-brilhante" role="img" aria-label="Brilhante" title="Brilhante">★</span>' : ''}</span>` : ''}
       ${metrica(s, 'danoHp', 'Dano (HP)')}${metrica(s, 'hpRecuperado', 'Cura efetiva', 'cura')}${metrica(s, 'escudoAbsorvido', 'Escudo')}
     </li>`;
@@ -163,7 +163,7 @@ export function renderInimigosBatalha({ estatisticas, esc, arteDe = () => '' }) 
     const arte = arteDe(s);
     const pct = Math.round(100 * danoDe(s) / max);
     return `<li class="rb-ini-membro${s.derrotadoNoFim ? ' caido' : ''}" data-rb-inimigo="${esc(s.id)}">
-      <span class="rb-ini-nome">${arte ? `<img src="${esc(arte)}"${s.brilhante && !s.artePropriaShiny ? attrsBrilhante({ especie: s.nome, shiny: true }) : ''} alt="" onerror="this.remove()">` : ''}<span><b>${esc(s.nome)}</b>${s.chefe || tipos[0] ? `<small>${s.chefe ? '<span class="rb-ini-chefe">Chefe</span>' : ''}${s.chefe && tipos[0] ? ' · ' : ''}${tipos[0] ? `<span style="color:${esc(tipos[0].cor)}">${esc(tipos.map((t) => t.nome).join(' / '))}</span>` : ''}</small>` : ''}</span></span>
+      <span class="rb-ini-nome">${arte ? `<img src="${esc(arte)}" data-arte-banner${s.brilhante && !s.artePropriaShiny ? attrsBrilhante({ especie: s.nome, shiny: true }) : ''} alt="" onerror="this.remove()">` : ''}<span><b>${esc(s.nome)}</b>${s.chefe || tipos[0] ? `<small>${s.chefe ? '<span class="rb-ini-chefe">Chefe</span>' : ''}${s.chefe && tipos[0] ? ' · ' : ''}${tipos[0] ? `<span style="color:${esc(tipos[0].cor)}">${esc(tipos.map((t) => t.nome).join(' / '))}</span>` : ''}</small>` : ''}</span></span>
       <span class="rb-ini-barra" aria-hidden="true"><i style="width:${pct}%"></i></span>
       <b class="rb-ini-valor" data-rb-dano-inimigo>${num.format(danoDe(s))}</b>
     </li>`;

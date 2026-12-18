@@ -67,7 +67,7 @@ export function renderXpDaBatalha(dados) {
     const a = antes.progresso, d = depois.progresso;
     const src = arte && (/^(?:https?:\/\/|\.\.\/)/.test(arte) ? arte : `../../../${arte}`);
     return `<li class="rb-xp-membro" data-rb-xp-uid="${esc(uid)}" data-rb-xp-ganho="${ganho}">
-      ${src ? `<img src="${esc(src)}"${brilhante ? attrsBrilhante({ especie: especie || nome, shiny: true }) : ''} alt="" onerror="this.remove()">` : ''}
+      ${src ? `<img src="${esc(src)}" data-arte-banner${brilhante ? attrsBrilhante({ especie: especie || nome, shiny: true }) : ''} alt="" onerror="this.remove()">` : ''}
       <div class="rb-xp-identidade"><b>${esc(nome)}</b><small>Nv. ${antes.nivel}${subiu ? ` → ${depois.nivel}` : ''} · ${ganho > 0 ? '+' : ''}${num.format(ganho)} XP</small></div>
       <div class="rb-xp-faixas">${subiu
         ? `<div>Antes · Nv. ${antes.nivel} · ${pct(a)}%${barra(a, ganho > 0 ? 100 : a)}</div><div>Agora · Nv. ${depois.nivel} · ${pct(d)}%${ganho > 0 ? barra(0, d) : barra(d, d)}</div>`
