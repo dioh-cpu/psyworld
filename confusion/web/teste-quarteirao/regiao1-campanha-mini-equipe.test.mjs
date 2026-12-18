@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { prepararAliadoDaArena } from './regiao1-batalha-tela.js';
 import { bonusDoMembro } from './regiao1-halloween-regras.js';
@@ -133,4 +134,18 @@ test('prévia da Mini: shiny sem arte própria (Nebulimperatriz) recebe o filtro
   // Normal: sem filtro.
   const normal = renderEquipePreviaMini([{ ...neb, shiny:false, brilhante:false }, null, null, null]);
   assert.doesNotMatch(normal, /data-brilhante/);
+});
+
+test('Equipe atual da Campanha Mini: retrato corta só o transparente da arte, senão o Onírico vira um ponto', () => {
+  // Em 800×360 o retrato tem 24px e fendaz/02.png (1536×864, bicho no meio) virava um pontinho.
+  const m = { uid:'f', especie:'Fendaz', formaFase:2, nivel:30 };
+  const equipe = equipeDaPreviaMini({ idle:{ equipe:[m], formacao:['f',null,null,null] } });
+  for (const painel of [false, true]) {
+    const html = renderEquipePreviaMini(equipe, null, null, painel);
+    assert.match(html, /<img [^>]*fendaz\/02\.png"[^>]*data-arte-banner/, `painel=${painel}`);
+  }
+  const src = readFileSync(new URL('./regiao1-campanha-mini-equipe.js', import.meta.url), 'utf8');
+  assert.match(src, /import \{ prepararArteBanner \} from '\.\/regiao1-banner-enquadramento\.js'/);
+  const corpo = src.slice(src.indexOf('export function renderEquipePreviaMini'));
+  assert.match(corpo.slice(0, 200), /prepararArteBanner\(\)/);
 });
