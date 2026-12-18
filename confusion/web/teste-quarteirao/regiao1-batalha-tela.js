@@ -15,6 +15,7 @@ import { progressoDoDomador } from './regiao1-progressao.js';
 import { criarEstadoDomadorBatalha } from './regiao1-domadores-regras.js';
 import { criarCtx, tocarEvento, tocarEventoDomador, duracaoEstimada, entradaChefe } from './regiao1-vfx.js';
 import { elementoFxRoupa, eventoComFxRoupa, tocarCamadaRoupaElemental } from './regiao1-vfx-roupa-elemental.js';
+import { aquecerEscudos } from './regiao1-vfx-escudos.js';
 import { ARTE_DA_ESPECIE, ARTE_PENDENTE_ONIRICO, LINHAS, faseDaEspecie } from '../species.js';
 import { porteDe, instalarCorrecaoCorpo } from './regiao1-porte.js';
 import { CAIXAS_IDLE } from './regiao1-animacoes-caixas.js';
@@ -925,7 +926,7 @@ export function criarArena(host, { artes = {}, miniCap1 = false } = {}) {
     const tipoSecundario = u.elementoSecundario !== elemento && Object.hasOwn(NOME_ELEMENTO, u.elementoSecundario)
       ? u.elementoSecundario : null;
     const nomeTipos = [elemento, tipoSecundario].filter(Boolean).map(e => NOME_ELEMENTO[e]).join(' / ');
-    const el = document.createElement('button'); el.className = `un ${u.lado}${frente ? ' frente' : ''}${entrando ? ' entrando' : ''}`; el.dataset.un = u.id; el.dataset.especie = u.especie; { const skinHab = filtroSkinHabilidades(u); if (skinHab) el.dataset.habSkin = skinHab; } { const fxRoupa = elementoFxRoupa(u); if (fxRoupa) el.dataset.fxRoupa = fxRoupa; } if (sprite.srcRetrato) el.dataset.poseRetrato = '1'; if (u.chefe) { el.dataset.chefe = '1'; el.dataset.elemento = elemento; }
+    const el = document.createElement('button'); el.className = `un ${u.lado}${frente ? ' frente' : ''}${entrando ? ' entrando' : ''}`; el.dataset.un = u.id; el.dataset.especie = u.especie; { const skinHab = filtroSkinHabilidades(u); if (skinHab) el.dataset.habSkin = skinHab; } { const fxRoupa = elementoFxRoupa(u); if (fxRoupa) el.dataset.fxRoupa = fxRoupa; } { const elemRoupa = elementoDaRoupaInicial(u); if (elemRoupa) el.dataset.elemRoupa = elemRoupa; aquecerEscudos([elemRoupa || elemento]); } if (sprite.srcRetrato) el.dataset.poseRetrato = '1'; if (u.chefe) { el.dataset.chefe = '1'; el.dataset.elemento = elemento; }
     if (entradaOnda) el.dataset.entradaOnda = '1';
     if (sprite.idleSementil) el.dataset.idleSementil = '1';
     if (u.brilhante && !shinyInicialComAssetProprio(u)) marcarBrilhante(el, u.especie); // shiny com asset próprio já tem a cor certa
