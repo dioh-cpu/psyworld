@@ -7,7 +7,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        caso: ['1280 720 d-fechar fechar 1', '1280 720 d-refugio refugio 1', '800 360 g-fechar fechar 2', '800 360 g-refugio refugio 2', '568 320 p-fechar fechar 2']
+        caso: ['live.py 1280 720 d-fechar fechar 1', 'live.py 1280 720 d-presa fechar 1 classe', 'live.py 800 360 g-presa refugio 2 classe', 'live.py 568 320 p-presa fechar 2 classe', 'live911.py 1280 720 1 a', 'live911.py 800 360 2 g', 'live911.py 568 320 2 p']
     steps:
       - uses: actions/checkout@v4
         with:
@@ -16,7 +16,7 @@ jobs:
         with:
           python-version: '3.12'
       - run: pip install -U playwright && python -m playwright install --with-deps chromium
-      - run: python qa/live.py ${{ matrix.caso }} || true
+      - run: python qa/${{ matrix.caso }} || true
       - uses: actions/upload-artifact@v4
         with:
           name: shots-${{ strategy.job-index }}

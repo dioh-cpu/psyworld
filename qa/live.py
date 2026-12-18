@@ -4,6 +4,15 @@ from playwright.sync_api import sync_playwright
 LAB='https://dioh-cpu.github.io/psyworld/confusion/web/teste-quarteirao/regiao1.html?mapa=C0&testeLocal=1'
 out = Path('shots'); out.mkdir(exist_ok=True); W, H = int(sys.argv[1]), int(sys.argv[2]); tag = sys.argv[3]; modo = sys.argv[4]
 dpr = float(sys.argv[5]) if len(sys.argv) > 5 else 1
+stuck = sys.argv[6] if len(sys.argv) > 6 else ''
+import urllib.request
+def baixar(u):
+    return urllib.request.urlopen(urllib.request.Request(u, headers={'User-Agent':'Mozilla/5.0 lab-check'})).read().decode('utf8','replace')
+BASE='https://dioh-cpu.github.io/psyworld/confusion/web/teste-quarteirao/'
+print('VERSAO regiao1.js garantirTelaComSaida:', 'garantirTelaComSaida' in baixar(BASE+'regiao1.js'))
+print('VERSAO saida-garantida existe:', 'telaSemSaida' in baixar(BASE+'regiao1-saida-garantida.js'))
+print('VERSAO css arena guard:', 'has(#tela-batalha[style*=' in baixar(BASE+'regiao1-campanha-mini.js'))
+print('VERSAO poses esperaIdle:', 'esperaIdle' in baixar(BASE+'regiao1-poses.js'))
 def topo(pg):
     return pg.evaluate("""() => { const pts=[[.5,.5],[.2,.3],[.8,.8]]; return pts.map(([x,y])=>{const e=document.elementFromPoint(innerWidth*x,innerHeight*y); if(!e) return null; const cs=getComputedStyle(e); return (e.id?'#'+e.id:'')+'.'+[...e.classList].join('.')+' <'+e.tagName+'> bg='+cs.backgroundColor;}); }""")
 def estado(pg, rot):
@@ -41,6 +50,7 @@ with sync_playwright() as p:
         pg.locator('.rv-topo [data-pular]').click()
         pg.locator('.rv-topo [data-fim]').click()
         estado(pg, '3-continuar')
+        if stuck == 'classe': pg.evaluate("document.body.classList.add('cw-mini-arena-aberta')"); print('   marca presa forcada')
         if modo == 'fechar':
             pg.locator('#exp-fechar:visible').first.click(); estado(pg, '4-fechou')
         elif modo == 'refugio':
