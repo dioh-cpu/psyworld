@@ -168,3 +168,14 @@ test('Equipe da Mini: prévia em vídeo sem capa da arte, revelada só com o pri
     assert.match(CSS_EQUIPE_PREVIA_MINI, /\.cm-eq-retrato video\[data-espera-idle\]\{opacity:0\}/);
   } finally { globalThis.matchMedia = anterior; }
 });
+
+test('o load da arte (recorte) não reexibe a capa antiga enquanto o idle novo carrega', () => {
+  const fig = new El('span'), base = new El('img');
+  comDocumento(() => criarLoopAnimacao({ fig, base, especie: 'Brasinha', forma: 1, ocultarBaseAteIdle: true }));
+  assert.equal(fig.dataset.esperaIdle, '1');
+  const tela = ler('./regiao1-batalha-tela.js');
+  assert.match(tela, /function recortar\(img\)[\s\S]{0,260}fig\.dataset\.esperaIdle !== '1'/);
+  for (const fonte of [ler('./regiao1-poses.js'), ler(OVERLAY)]) {
+    assert.match(fonte, /if \(base && fig\?\.dataset\?\.esperaIdle !== '1'\) base\.style\.visibility = 'visible';/);
+  }
+});

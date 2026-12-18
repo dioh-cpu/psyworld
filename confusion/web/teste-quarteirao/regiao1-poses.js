@@ -59,7 +59,7 @@ export function criarPose({ fig, base, src, lado, escalaX = 1, zoom = 1, bbox, e
     if (!ligar) {
       if (fig?.dataset) delete fig.dataset.poseAtiva;
       ov.style.visibility = 'hidden';
-      if (base) base.style.visibility = 'visible';
+      if (base && fig?.dataset?.esperaIdle !== '1') base.style.visibility = 'visible';
       return;
     }
     const b = bbox(), bw = base.offsetWidth, bh = base.offsetHeight, nw = base.naturalWidth, nh = base.naturalHeight;
@@ -323,8 +323,9 @@ export function criarLoopAnimacao({ fig, base, especie, lado = 'a', forma = null
   // parada é outra pose e parecia uma animação antiga trocando pela nova;
   // ela só volta se o vídeo falhar de vez ou o loop for desfeito.
   let mostrarBase = !ocultarBaseAteIdle;
-  if (!mostrarBase && base) base.style.visibility = 'hidden';
-  const liberarBase = () => { mostrarBase = true; };
+  // data-espera-idle impede que o load da arte (recorte) ou o fim de uma pose a reexibam.
+  if (!mostrarBase && base) { base.style.visibility = 'hidden'; if (fig?.dataset) fig.dataset.esperaIdle = '1'; }
+  const liberarBase = () => { mostrarBase = true; if (fig?.dataset) delete fig.dataset.esperaIdle; };
   // Falha de rede num clipe (idle/idle-escudo da Nebulimperatriz) não pode
   // matar o loop pelo resto da batalha: o erro limpa o src e a próxima
   // chamada da mesma ação recarrega, até um teto por arquivo (como a bolha

@@ -174,7 +174,7 @@ export function medirSilhuetaDaArte(img, naArena = false) {
 }
 function recortar(img) {
   const fig = img.closest?.('.un-fig');
-  if (!fig || (fig.dataset.animAtivo !== '1' && fig.dataset.poseAtiva !== '1')) {
+  if (!fig || (fig.dataset.animAtivo !== '1' && fig.dataset.poseAtiva !== '1' && fig.dataset.esperaIdle !== '1')) {
     img.style.visibility = 'visible';
   }
   if (fig?.closest('.un')?.dataset.idleSementil === '1' && img.naturalWidth && img.naturalHeight) {
