@@ -214,6 +214,16 @@ export function saveNovo(s) {
   if ((s.recompensas?.xp || 0) > 0 || (s.recompensas?.gold || 0) > 0) return false;
   return !Object.values(s.quests || {}).includes('concluida');
 }
+// Na lab, um save antigo que nunca teve o inicial escolhido (ainda com o
+// Penumbrio provisório) não é "novo" se ganhou algum ouro/xp, mas também não
+// tem inicial: a entrada tem de pedir a escolha e aplicá-la antes de entrar,
+// em vez de entrar com o time provisório desse save antigo.
+export function precisaEscolherInicialLab(s) {
+  if (saveNovo(s)) return true;
+  if (!s || s.conta?.inicial) return false;
+  const eq = s.idle?.equipe || [];
+  return eq.some((m) => m?.origem === 'inicial-padrao') && !eq.some((m) => m?.inicial && m.origem !== 'inicial-padrao');
+}
 // Entrada sem conta: grava o inicial escolhido e garante o bônus único de 20.000💎 + 10d VIP para todos
 export function prepararInicialLocal(s, inicial, agora = Date.now(), nick) {
   const conta = { ...(s.conta || {}) };
@@ -279,6 +289,8 @@ const AVISO_SYNC_PENDENTE = 'cw-aviso-sync';
 // ---------- interface ----------
 export function iniciarConta({ getSave, salvar, mostrarToast, chaveSave, resetarSave, serializar }) {
   const teste = modoTesteLocalRegiao1(location.href);
+  // Na lab, um save sem inicial escolhido (novo ou antigo com o provisório) passa pela escolha antes de entrar.
+  const precisaEscolher = (s) => (teste.lab ? precisaEscolherInicialLab(s) : saveNovo(s));
   const css = document.createElement('style');
   css.textContent = `
     #conta-gate { position: fixed; inset: 0; z-index: 90; display: none; align-items: center; justify-content: center; padding: 12px; background: radial-gradient(ellipse at 50% 30%, #3b1a46ee, #0d0713f5); color: #fff3e7; font: 14px system-ui, sans-serif; overflow-y: auto; }
@@ -728,7 +740,7 @@ export function iniciarConta({ getSave, salvar, mostrarToast, chaveSave, resetar
       const texto = teste.ativo
         ? 'Partida de teste. O progresso deste teste fica salvo neste navegador, mesmo fechando a aba; sua conta principal está preservada e você só volta a ela pelo botão abaixo.'
         : 'A Lab não usa conta online. Continuar abre o progresso salvo neste navegador.';
-      const acao = teste.ativo ? (saveNovo(getSave()) ? 'Escolher inicial' : 'Continuar teste') : 'Continuar jogo';
+      const acao = teste.ativo ? (precisaEscolher(getSave()) ? 'Escolher inicial' : 'Continuar teste') : 'Continuar jogo';
       // Na principal, com um teste já salvo, aparecem as duas saídas: retomar o
       // teste salvo ou começar um teste novo (pede confirmação antes de trocar).
       const botoesTeste = teste.ativo
@@ -774,7 +786,7 @@ export function iniciarConta({ getSave, salvar, mostrarToast, chaveSave, resetar
   function escolherInicialLocal() { desenharEscolhaExclusiva('comecar-local', setaTutorial()); }
   function entrarLocal() {
     if (!teste.lab && getSave().conta?.uid) { msg('Entre para acessar sua partida vinculada.'); return; }
-    if (saveNovo(getSave())) escolherInicialLocal(); else liberarJogo();
+    if (precisaEscolher(getSave())) escolherInicialLocal(); else liberarJogo();
   }
   function abrirRefugioPrimeiro() {
     const etapa = etapaTutorialInterativo(getSave());
@@ -942,7 +954,7 @@ export function iniciarConta({ getSave, salvar, mostrarToast, chaveSave, resetar
     }
     if (a === 'comecar-local') {
       if (!escolhido) { msg('Escolha um inicial.'); return; }
-      if (saveNovo(getSave())) { prepararInicialLocal(getSave(), escolhido, Date.now(), nickEscolhido); iniciarTutorialInterativo(getSave()); salvar(); }
+      if (precisaEscolher(getSave())) { prepararInicialLocal(getSave(), escolhido, Date.now(), nickEscolhido); iniciarTutorialInterativo(getSave()); salvar(); }
       liberarJogo(); return;
     }
     if (a === 'sair') { await sairDaConta(); return; }
@@ -992,7 +1004,7 @@ export function iniciarConta({ getSave, salvar, mostrarToast, chaveSave, resetar
     const u = A.user();
     if (u && getSave().conta?.uid === u.id) { logado = true; try { const r = await A.pull(); versao = r.version || 0; cloudExtra = r.save ? { ...r.save } : {}; delete cloudExtra.regiao1; } catch {} }
     if (geracao !== geracaoEntrada) return;
-    if (jaLiberado && (u ? logado : teste.lab || !getSave().conta?.uid) && (!teste.ativo || !saveNovo(getSave()))) {
+    if (jaLiberado && (u ? logado : teste.lab || !getSave().conta?.uid) && (!(teste.ativo || teste.lab) || !precisaEscolher(getSave()))) {
       if (consumirToastBonusBoasVindas(typeof sessionStorage !== 'undefined' ? sessionStorage : null)) {
         setTimeout(() => mostrarToast?.(MENSAGEM_BONUS_BOAS_VINDAS, 6000), 250);
       }
