@@ -57,9 +57,9 @@ LAB_OVERLAYS = {
     ),
     # Nebulimperatriz: teto de falhas do idle expira e tenta de novo. Mesma camada R2 da cópia candidata.
     'confusion/web/teste-quarteirao/regiao1-poses.js': (
-        '130e45046fe1c8453f027a32e4a0efc1f6e5bb68e4a9f22fe19c2e0833c9b05a',
+        '6be280c7a1f231c93ae7d145c75e919efbfd6706ac9b9652a5b0bcad322e7837',
         'overlays/lab-routine/confusion/web/teste-quarteirao/regiao1-poses.js',
-        '8fcc04354b648e79038362093170417022a2140a6db66dffb22e2615ead63a9b',
+        '0885888de131f3ef11c28e57d027b7e7e83d2f1650589d73c7ff949923096fd2',
     ),
     # Nebulimperatriz: máscaras da H1, H2 e Suprema no quadro da arena. Mesma camada R2 da cópia candidata.
     'confusion/web/teste-quarteirao/regiao1-vfx.js': (
@@ -83,6 +83,20 @@ REVIEWED_EXTERNAL_MEDIA = {
         b'export const IDLE_SHINY_GOTALUME_R2 = ',
         822787,
         '3633a1278d356d3d13ce5f31faccf6fe483bded24788dc2c2ea1f01a068c5093',
+    ),
+    # Manguito e Hortinha F1 (Vale): recorte do Vassago com a borda descontaminada,
+    # sem o fundo e o contorno cinza (18/12/2026).
+    ('confusion/web/teste-quarteirao/regiao1-iniciais-visuais.js',
+     b'https://pub-98e0dfdeca0f44d699d9d565b0ee85c2.r2.dev/manguito-idle-20261218.webm'): (
+        b'export const IDLE_MANGUITO_R2 = ',
+        362829,
+        '8592375bf8d1d2a5b068ae7d1f5d47063dc2278442b13900b6d25be175bdb1e3',
+    ),
+    ('confusion/web/teste-quarteirao/regiao1-iniciais-visuais.js',
+     b'https://pub-98e0dfdeca0f44d699d9d565b0ee85c2.r2.dev/hortinha-idle-20261218.webm'): (
+        b'export const IDLE_HORTINHA_R2 = ',
+        415984,
+        '74cbe9027a66752b31a14dd5f9e7025a8f5cce6cacc3e2bf0fd9674420e5c05f',
     ),
 }
 MEDIA_URL = re.compile(rb'https?://[^\s\x27"<>]+\.(?:png|jpe?g|webp|svg|webm|mp4|ogg|mp3)(?:[?#][^\s\x27"<>]*)?', re.I)

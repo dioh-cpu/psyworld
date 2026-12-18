@@ -137,6 +137,7 @@ export const FRACAO_CORPO_IDLE = Object.freeze({
   'brasinha-shiny-idle-20261216.webm': [0.746, 0.056],
   'gotalume-shiny-idle-20261217.webm': [0.519, 0.271],
   'confusion/animacoes/hortinha/idle-direita.webm': [0.695, 0.01],
+  'hortinha-idle-20261218.webm': [0.695, 0.01],
   'confusion/animacoes/voltabelha-f2/idle-direita.webm': [0.435, 0.007],
   'confusion/animacoes/ventassol-f2/idle-direita.webm': [0.762, 0.014],
   'confusion/animacoes/ignaraz-f3/idle-direita.webm': [0.867, 0.01],

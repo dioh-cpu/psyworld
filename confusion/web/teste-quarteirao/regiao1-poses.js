@@ -4,7 +4,7 @@
 import { dadosVisualNebulimperatriz, IDLE_SHINY_NEBULIMPERATRIZ } from './regiao1-nebulimperatriz-arena.js';
 import { LINHAS } from '../species.js';
 import { CAIXAS_ANIMACOES } from './regiao1-animacoes-caixas.js';
-import { ehIdleR2, ehInicialComVisualNovo, idleVisualInicial, IDLE_SHINY_BRASINHA_R2, urlIdleVisualInicial } from './regiao1-iniciais-visuais.js';
+import { ehIdleR2, ehInicialComVisualNovo, idleVisualInicial, IDLE_SHINY_BRASINHA_R2, IDLES_VALE_R2, urlIdleVisualInicial } from './regiao1-iniciais-visuais.js';
 
 // Caminho da pose de ataque a partir da arte da forma em uso (ou da espécie, nas linhas iniciais). null = sem pose cadastrada.
 // Poses com enquadramento diferente da arte de repouso (o corpo encolhe na troca): ficam desligadas até a arte ser refeita
@@ -207,7 +207,9 @@ export function resolverAnimacaoArena(especie, acao, direcao, forma, visual = 0,
   if (vale) {
     if (forma !== 1 || !['direita', 'esquerda'].includes(direcao) || !['idle', 'andar'].includes(acao) || !Object.hasOwn(vale, acao)) return null;
     return {
-      url: `../../../assets/confusion/animacoes/${slugAnim(especie)}/${acao}-direita.webm`,
+      // Idle limpo no R2 quando existe; o andar segue o arquivo do Pages.
+      url: (acao === 'idle' && IDLES_VALE_R2[especie])
+        || `../../../assets/confusion/animacoes/${slugAnim(especie)}/${acao}-direita.webm`,
       espelhar: direcao === 'esquerda', fallbackSimetrico: null, exigirAlfa: true,
       caixaAlfa: vale[acao], escala: vale.escala, pilotoVale: true,
     };
@@ -264,6 +266,9 @@ export function caixaDoClipe(url) {
     return { inset: 'inset(4.0179% 2.5% 3.5714% 2.3438%)', proporcao: 1.471,
       ajusteChao: '0 5.7971%' };
   }
+  // Idle do Vale no R2: mesmo quadro do clipe antigo, mesma caixa medida.
+  const valeR2 = Object.keys(IDLES_VALE_R2).find(e => IDLES_VALE_R2[e] === url);
+  if (valeR2) url = `animacoes/${slugAnim(valeR2)}/idle-direita.webm`;
   const m = /animacoes\/([^/]+)\/(?:idle|andar)-([a-z]+)\.webm(?:[?#].*)?$/.exec(url || '');
   const c = m && CAIXAS_ANIMACOES[`${m[1]}/${m[2]}`];
   if (!c) return null;
