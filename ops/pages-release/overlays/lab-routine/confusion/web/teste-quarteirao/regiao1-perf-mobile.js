@@ -5,7 +5,7 @@ import { midiaR2DeslocadaPreview } from './regiao1-midia-r2-preview.js';
 // 3. Agendamento ocioso para recursos não críticos na abertura e telemetria leve (window.regiaoPerf).
 // Não altera regiao1-vfx.js (consome apenas seus mapas exportados em modo somente leitura).
 import { resolverAnimacaoOnirico } from './regiao1-poses.js?v=vistas-validas-20261206';
-import { FX_HABILIDADES, CLIPES_POR_ESPECIE, clipeFormaAbyssar, clipeElemental } from './regiao1-vfx.js';
+import { FX_HABILIDADES, CLIPES_POR_ESPECIE, clipeFormaAbyssar, clipeElemental, aquecerClipesVfx } from './regiao1-vfx.js';
 import { arteHabilidadeNebulimperatriz, dadosVisualNebulimperatriz, temVisualOriginalNebulimperatriz, visualNebulimperatriz, BOLHA_VEU_DA_RAINHA } from './regiao1-nebulimperatriz-arena.js';
 
 export const LIMITE_VIDEOS_MOBILE = 8;
@@ -186,8 +186,13 @@ let filaPrecarregamento = [];
 export function precarregarVideosBatalha(b, { substituir = false } = {}) {
   if (typeof document === 'undefined') return [];
   cancelarPrecarregamento();
-  const pool = garantirPool(), urls = coletarClipesBatalha(b).filter(url => !midiaR2DeslocadaPreview(url));
+  const todas = coletarClipesBatalha(b);
+  const pool = garantirPool(), urls = todas.filter(url => !midiaR2DeslocadaPreview(url));
   const mobile = ehAmbienteMobile();
+  // A deslocada continua com um único dono de rede (o VFX), mas ele já começa a baixar no início da luta,
+  // primeiro as habilidades do meio do time do jogador (a IA usa cedo), depois o resto.
+  const doMeio = coletarClipesBatalha({ aliados: (Array.isArray(b.aliados) ? b.aliados : []).map(u => (u && Array.isArray(u.kit) && u.kit.length > 1 ? { ...u, kit: [...u.kit.slice(1), u.kit[0]] } : u)) });
+  aquecerClipesVfx([...doMeio, ...todas].filter(url => midiaR2DeslocadaPreview(url)), mobile ? 5 : 6);
   const limite = mobile ? LIMITE_VIDEOS_MOBILE : LIMITE_VIDEOS_DESKTOP;
   // Batalha nova substitui a fila da anterior; reforço/onda mescla na frente.
   filaPrecarregamento = mesclarFilaPrecarregamento(

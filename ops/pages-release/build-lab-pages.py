@@ -48,7 +48,7 @@ LAB_OVERLAYS = {
     'confusion/web/teste-quarteirao/regiao1-perf-mobile.js': (
         '1c756df21155b752e8f9c8bfdf5e437bc0045bc5c2e1739c49c00915b01be985',
         'overlays/lab-routine/confusion/web/teste-quarteirao/regiao1-perf-mobile.js',
-        '7dbb0fac1e2dab019975e0ac5e7ea1fc558c8b567ef4746573bfecc02ef8e593',
+        '0e91bc5836ba8de026ba43daf86359ee7ec14ce7076ef65e2c5586d69a5ea5ee',
     ),
     'confusion/web/teste-quarteirao/regiao1-torres-ui.js': (
         '719f43934a1f90dde9fa15a22e654af6c319881f1f5a33ce9972c4bc997cd65b',
@@ -62,10 +62,11 @@ LAB_OVERLAYS = {
         'fb830e06d5e170dc21231a1e0c186aa9fbce55d8043cd782e2bc5d2ac2c7accc',
     ),
     # Nebulimperatriz: máscaras da H1, H2 e Suprema no quadro da arena. Mesma camada R2 da cópia candidata.
+    # Clipe de habilidade que estoura o prazo continua baixando e toca no próximo uso; os clipes deslocados da luta já começam a baixar no início dela (regiao1-vfx-aquecer.js).
     'confusion/web/teste-quarteirao/regiao1-vfx.js': (
-        '600540c535672b5c6d6e91b30988e3a0b077be303618d550017eeedffa1ac697',
+        'f99e0cca3e5d34441a5ac2e51b8204921b12c3b00232d3aecd8613424c8fbb60',
         'overlays/lab-routine/confusion/web/teste-quarteirao/regiao1-vfx.js',
-        'd703958f40e45c9cab196cf585e00efda9eb12ad24e21ecab731b27899a952ad',
+        'e6748c3435d637baadc42941f4c7995cbf23928dcbe6bb86438e171bc5e577e3',
     ),
 }
 # Explicit release review of one versioned, content-pinned external object.
