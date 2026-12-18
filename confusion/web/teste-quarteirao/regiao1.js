@@ -84,6 +84,7 @@ import { ESTRATEGIA_R3_R12 } from './regiao1-estrategia-r3-r12.js';
 import { multVelocidade, montariaEquipada, montadoVisivel, apresentacaoMontaria, criarCarregadorMontaria } from './regiao1-montaria.js?v=auditoria-20261206';
 import { agendarOcioso, mapaCobertoNaAbertura, iniciarPerfMobile, aplicarFundoTelaSobDemanda } from './regiao1-perf-mobile.js?v=auditoria-20261206';
 import { criarDomadorMontado } from './domador-montado.js?v=auditoria-20261206';
+import { garantirTelaComSaida } from './regiao1-saida-garantida.js';
 
 // ---- Constantes de mundo, escala (+30% aplicado uma vez) e câmera calibrada ----
 const LARG = 106;
@@ -730,11 +731,13 @@ let retornoFocoHunts = null;
 const MODAIS_SEM_REFUGIO = new Set(['modal-dialogo', 'modal-batalha', 'modal-teleporte', 'modal-tutorial', 'modal-offline']);
 
 function voltarAoRefugioDeQualquerMenu() {
+  salvarEstado();
   window.regiaoCampanhaMini?.descartarRetornoOrigem?.();
   for (const id of [...pilhaModais]) {
     if (id !== 'modal-exp' && id !== 'modal-batalha') fecharModal(id);
   }
   window.regiaoExp?.abrir?.('descanso');
+  garantirRefugioSemCampanha();
 }
 
 const TELA_POR_MODAL = {
@@ -841,6 +844,8 @@ function abrirModal(id) {
 function fecharModal(id) {
   // N47: dispensar o modal de ganho offline (✕/Escape) coleta o ganho — nunca o perde.
   if (id === 'modal-offline') idleUI?.coletarGanhoOfflinePendente?.();
+  // Invocação e demais painéis: o save fica gravado antes de qualquer troca de tela.
+  if (id === 'modal-exp') salvarEstado();
   if (!CAMPANHA_PRINCIPAL_ATIVA && id === 'modal-exp' && document.querySelector('#modal-exp.aberto [data-refugio="1"]')) return;
   const el = document.getElementById(id);
   const idx = pilhaModais.indexOf(id);
@@ -888,8 +893,14 @@ function fecharModal(id) {
 function garantirRefugioSemCampanha() {
   if (CAMPANHA_PRINCIPAL_ATIVA) return;
   requestAnimationFrame(() => {
-    if (algumModalAberto() || telaBatalha.aberta() || document.querySelector('#conta-gate.vis')) return;
-    window.regiaoExp?.abrir?.('descanso');
+    if (!(algumModalAberto() || telaBatalha.aberta() || document.querySelector('#conta-gate.vis'))) {
+      window.regiaoExp?.abrir?.('descanso');
+    }
+    // Nunca deixar só o fundo escuro: sem tela com botão, recupera mapa/Refúgio.
+    garantirTelaComSaida({
+      sincronizarArena: () => window.regiaoCampanhaMini?.sincronizarCamadaArena?.(),
+      abrirRefugio: () => window.regiaoExp?.abrir?.('descanso'),
+    });
   });
 }
 function algumModalAberto() { return Boolean(document.querySelector('.modal-bg.aberto')); }
