@@ -5,6 +5,7 @@
 import * as HAB from './regiao1-batalha-habilidades.js';
 import { temFundoTransparente } from './regiao1-poses.js';
 import { caixaDoClipe } from './regiao1-vfx-caixas.js';
+import { criarAquecedorClipes } from './regiao1-vfx-aquecer.js';
 import { coresNebulimperatriz, arteHabilidadeNebulimperatriz, ID_VEU_DA_RAINHA, podeMostrarEfeitoVideoNebulimperatriz } from './regiao1-nebulimperatriz-arena.js';
 import { pref, tocar } from './regiao1-sfx.js';
 const { EFEITOS } = HAB;
@@ -1386,6 +1387,24 @@ export function criarBloqueioClipesVfx({ prazoMs = PRAZO_CLIPE_FALHO_VFX_MS, ago
   };
 }
 const clipesFalhos = criarBloqueioClipesVfx();
+// Clipe que estourou o prazo continua baixando; pronto, sai do bloqueio e toca no próximo uso (regiao1-vfx-aquecer.js).
+const aquecedorClipes = criarAquecedorClipes({ bloqueio: clipesFalhos });
+
+// A mídia deslocada da lab (só no endereço externo) não entra na pré-carga
+// comum; o próprio VFX, dono da rede dela, baixa em segundo plano os clipes
+// da luta assim que ela começa, para a H2/H3 já acharem o vídeo pronto.
+export function aquecerClipesVfx(urls = [], maximo = 4) {
+  const lista = [...new Set((urls || []).map((u) => (typeof u === 'string' ? u.replace(/^(?:\.\.\/){3}/, '') : '')))].filter(Boolean).slice(0, maximo);
+  let fila = Promise.resolve(); // um de cada vez: o primeiro da lista chega antes em rede lenta
+  for (const src of lista) {
+    fila = fila.then(() => (clipesFalhos.has(src) || !lancarAquecimento(src) ? null : aquecedorClipes.aguardar(src, 30000))).catch(() => {});
+  }
+  return fila;
+}
+function lancarAquecimento(src) {
+  const v = document.createElement('video'); v.src = /^(https?:|\/|\.\.\/|blob:|data:)/.test(src) ? src : `../../../${src}`; v.playsInline = true; v.preload = 'auto'; v.muted = true;
+  const ok = aquecedorClipes.aquecer(v, src); if (ok) v.load(); return ok;
+}
 // Um atraso de reprodução só vale na arena em curso: outra luta pode tocar
 // o mesmo arquivo depois de a conexão/aba voltar ao normal.
 const brotoAtrasadoNaArena = new WeakSet();
@@ -1667,12 +1686,13 @@ function guardarBlob(url, fonte) {
   while (blobs.size > BLOBS_MAX) { const [velho, f] = blobs.entries().next().value; blobs.delete(velho); try { URL.revokeObjectURL(f); } catch {} }
 }
 async function carregarVideo(src, inicio = 0) {
+  if (!inicio) { const pronto = await aquecedorClipes.esperar(src, 2500); if (pronto) return pronto; if (pronto === null) return null; } // ainda baixando em segundo plano: não baixa de novo, toca no próximo uso
   if (clipesFalhos.has(src)) return null;
   const url = /^(https?:|\/|\.\.\/|blob:|data:)/.test(src) ? src : `../../../${src}`;
   let fonte = url; if (inicio) { try { fonte = blobs.get(url) || URL.createObjectURL(await (await fetch(url, { signal: AbortSignal.timeout(2400) })).blob()); guardarBlob(url, fonte); } catch { clipesFalhos.add(src); return null; } } // em memória, a busca do ponto de início funciona em qualquer servidor
   const v = document.createElement('video'); v.src = fonte; v.playsInline = true; v.preload = 'auto'; v.muted = true;
-  const ok = await new Promise((fim) => { const t = setTimeout(() => fim(false), 2500); v.addEventListener('canplay', () => { clearTimeout(t); fim(true); }, { once: true }); v.addEventListener('error', () => { clearTimeout(t); fim(false); }, { once: true }); v.load(); });
-  if (!ok) { clipesFalhos.add(src); return null; }
+  const ok = await new Promise((fim) => { const t = setTimeout(() => fim('tempo'), 2500); v.addEventListener('canplay', () => { clearTimeout(t); fim(true); }, { once: true }); v.addEventListener('error', () => { clearTimeout(t); fim(false); }, { once: true }); v.load(); });
+  if (ok !== true) { clipesFalhos.add(src); if (ok === 'tempo' && !inicio) aquecedorClipes.aquecer(v, src); return null; }
   if (inicio) { // espera o trecho carregar (servidores sem Range só deixam buscar no que já baixou) e então busca o ponto de início
     for (let t = 0; t < 40 && !(v.buffered.length && v.buffered.end(v.buffered.length - 1) >= inicio + 0.3); t++) await ESP(50);
     v.currentTime = inicio; await new Promise((fim) => { v.addEventListener('seeked', fim, { once: true }); setTimeout(fim, 800); });
