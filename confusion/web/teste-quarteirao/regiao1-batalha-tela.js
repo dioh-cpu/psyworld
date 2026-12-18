@@ -31,7 +31,6 @@ import { REINOS } from '../reinos.js';
 import { LINHAGENS_HW } from './regiao1-halloween-dados.js';
 import { CHEFES_REINOS } from './regiao1-kits-reinos.js';
 import { precarregarVideosBatalha, liberarVideosBatalha } from './regiao1-perf-mobile.js?v=auditoria-20261206';
-import { renderBalaoTutorialModo, tratarCliqueTutorialModo } from './regiao1-tutoriais-modos.js';
 
 const ARTE_CHEFE_REINO = {
   ...Object.fromEntries(
@@ -372,6 +371,8 @@ const CSS = `
 .arena .tb-btns { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
 .arena .tb-btns button { min-height: 32px; padding: 3px 12px; font-size: 12px; font-weight: 700; border: 1px solid rgba(243,194,122,.48); border-radius: 7px; background: linear-gradient(180deg, rgba(33,19,46,.94), rgba(20,11,30,.96)), url('../../../assets/confusion/interface/kit-v2/botao-secundario-normal.png') center / 100% 100% no-repeat; background-color: #1e132c; color: #fff3e7; cursor: pointer; text-shadow: 0 1px 2px #000; }
 .arena .tb-btns button.on { background: linear-gradient(180deg, rgba(124,58,15,.94), rgba(78,34,7,.96)), url('../../../assets/confusion/interface/kit-v2/botao-principal-normal.png') center / 100% 100% no-repeat; background-color: #6b310a; border-color: #fde047; color: #fff7ed; box-shadow: 0 0 8px rgba(253,224,71,.35); }
+/* A batalha mostra só os Oníricos: o domador age (pontos e habilidades) sem cartão nem faixa na cena. */
+.arena [data-vfx-domador] { display: none !important; }
 .arena .tb-fila { position: absolute; left: 50%; transform: translateX(-50%); top: clamp(46px, 13vh, 64px); display: none; align-items: center; gap: 4px; padding: 3px 8px; background: rgba(20,12,30,.86); border: 1px solid rgba(243,194,122,.45); border-radius: 8px; z-index: 40; } .arena .tb-fila img { width: clamp(24px, 7vh, 38px); height: clamp(24px, 7vh, 38px); object-fit: contain; }
 .arena .tb-base { position: absolute; left: 0; right: 0; bottom: 0; display: flex; align-items: center; gap: 10px; padding: 6px 10px calc(6px + env(safe-area-inset-bottom, 0px)); min-height: var(--espaco-rodape); box-sizing: border-box; background: linear-gradient(transparent, rgba(14,8,22,.94) 38%), url('../../../assets/confusion/interface/kit-v2/cabecalho.png') center bottom / 100% 100% no-repeat; z-index: 40; }
 .arena .tb-ativo { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 0 1 28%; text-shadow: 0 1px 4px #000; }
@@ -408,42 +409,25 @@ const CSS = `
 .arena .tb-hab button .rc { position: absolute; top: 2px; right: 4px; padding: 1px 5px; border-radius: 999px; background: #4c0519; border: 1px solid #fda4af; font-size: 10px; font-weight: 800; color: #ffe4e6; text-shadow: none; }
 .arena .tb-aguarde { color: #d6dbe4; font-size: 12px; margin-left: auto; text-shadow: 0 1px 3px #000; }
 .arena .tb-fim { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; background: rgba(13,7,19,.82); font-size: 20px; z-index: 60; text-align: center; padding: 20px; }
-.arena .tb-domador { position: absolute; left: 10px; top: clamp(50px, 14vh, 72px); z-index: 42; display: flex; align-items: center; gap: 7px; padding: 4px 8px 4px 5px; border-radius: 10px; background: rgba(14, 10, 26, .9); border: 8px solid transparent; border-image: url('../../../assets/confusion/interface/kit-v2/painel-9slice.png') 28 fill stretch; box-shadow: 0 3px 12px rgba(0,0,0,.55); max-width: min(230px, 42vw); pointer-events: none; }
-.arena .tb-domador[hidden] { display: none; }
-.arena .tb-domador img { width: clamp(28px, 8vh, 42px); height: clamp(28px, 8vh, 42px); border-radius: 8px; object-fit: cover; border: 1.5px solid #ffd58c; flex: 0 0 auto; }
-.arena .tb-domador-info { min-width: 0; flex: 1; }
-.arena .tb-domador-tit { font-size: clamp(10px, 2.5vh, 12px); font-weight: 800; color: #fff3e7; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.arena .tb-domador-nv { color: #bce4ff; font-size: clamp(9px, 2.3vh, 11px); font-weight: 700; white-space: nowrap; }
-.arena .tb-domador-bar { height: 6px; margin-top: 3px; border-radius: 999px; background: rgba(255,255,255,.16); overflow: hidden; }
-.arena .tb-domador-bar i { display: block; height: 100%; background: linear-gradient(90deg, #38bdf8, #facc15); transition: width .28s ease; }
-.arena .tb-domador-hab { margin-top: 3px; font-size: clamp(9.5px, 2.2vh, 11px); font-weight: 700; color: #fde047; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .arena .un { left: var(--posicao-x); }
 .arena .tb-ordem { position: static; transform: none; margin-inline: auto; flex: none; }
 .arena .tb-tit { flex: 1 1 30%; }
 .arena .tb-btns { flex: 1 1 30%; }
-.arena .tb-tut-dom { position: absolute; left: 50%; bottom: calc(var(--espaco-rodape, 76px) + 10px); transform: translateX(-50%); z-index: 55; width: min(460px, 92vw); }
 @media (orientation: landscape) and (max-height: 500px) {
   .arena .un { --largura-vaga: clamp(65px, 13vw, 126px); }
   .arena .tb-topo { column-gap: 10px; }
   .arena .tb-ordem { gap: 4px; }
   .arena .tb-base { gap: 6px; }
   .arena .tb-ativo { flex-basis: 22%; }
-  .arena .tb-tut-dom { bottom: var(--espaco-rodape); width: min(760px, 94vw); }
-  .arena .tb-tut-dom .cw-tut-balao { padding: 3px 7px; margin: 0; font-size: 9px; line-height: 1.1; gap: 6px; }
-  .arena .tb-tut-dom .cw-tut-balao-tit { font-size: 10px; margin-bottom: 0; }
-  .arena .tb-tut-dom .cw-tut-balao-btn { padding: 3px 7px; font-size: 9px; }
 }
 @media (orientation: portrait) and (max-width: 600px) {
   .arena { --altura-botao: 44px; --espaco-rodape: calc(100px + env(safe-area-inset-bottom, 0px)); --espaco-dica: 0px; }
-  .arena:has(.tb-tut-dom) { --espaco-dica: 76px; }
   .arena .tb-topo { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px; padding: 6px 8px; }
   .arena .tb-tit b { font-size: 16px; }
   .arena .tb-btns { grid-column: 2; grid-row: 1; flex-wrap: nowrap; gap: 3px; }
   .arena .tb-btns button { min-height: 38px; padding-inline: 7px; font-size: 11px; }
   .arena .tb-ordem { grid-column: 1 / -1; grid-row: 2; gap: 8px; padding: 4px; }
   .arena .tb-ordem span { width: 26px; height: 26px; }
-  .arena .tb-domador { top: 95px; left: 8px; min-width: 0; padding: 3px; border-width: 5px; }
-  .arena .tb-domador img { width: 25px; height: 25px; }
   .arena .tb-fila { transform: none; left: auto; right: 8px; top: 95px; max-width: 46vw; }
   .arena .tb-fila img { width: 24px; height: 24px; }
   .arena .un { left: var(--posicao-x-retrato); top: min(var(--posicao-y-retrato), calc(100% - var(--espaco-rodape) - var(--espaco-dica) - 6px)); --largura-vaga: clamp(46px, 19vw, 100px); --altura-base-sprite: clamp(40px, 12vh, 96px); }
@@ -456,7 +440,6 @@ const CSS = `
   .arena .tb-hab-slot-legado { flex:1 1 0; }
   .arena .tb-hab button i { font-size: 14px; }
   .arena .tb-hab button small { font-size: 8px; }
-  .arena .tb-tut-dom .cw-tut-balao { padding: 4px 7px; font-size: 10px; }
 }`;
 let cssOk = false;
 // Use apenas o evento confirmado do motor, não a carta clicada nem o alvo.
@@ -840,7 +823,7 @@ function observarIdles(campo) {
 
 export function criarArena(host, { artes = {}, miniCap1 = false } = {}) {
   injetar(); host.classList.add('arena');
-  host.innerHTML = '<div class="tb-campo"></div><div class="tb-topo"><div class="tb-tit"></div><div class="tb-ordem"></div><div class="tb-btns"></div></div><div class="tb-domador" hidden></div><div class="tb-fila"></div><div class="tb-base"></div><div class="tb-sobre"></div>';
+  host.innerHTML = '<div class="tb-campo"></div><div class="tb-topo"><div class="tb-tit"></div><div class="tb-ordem"></div><div class="tb-btns"></div></div><div class="tb-fila"></div><div class="tb-base"></div><div class="tb-sobre"></div>';
   const campo = host.querySelector('.tb-campo'), q = (s) => host.querySelector(s);
   observarIdles(campo);
   const missaoSecundaria = host.hasAttribute('data-missao-secundaria');
@@ -1164,7 +1147,7 @@ export function criarArena(host, { artes = {}, miniCap1 = false } = {}) {
     const atual = b.fim ? null : atorAtualSemEfeito(b);
     for (const n of nos.values()) { if (!pend.has(n.u.id)) { hpVis.set(n.u.id, n.u.hp); n.escudo = escudoRestante(n.u); } pintar(n); n.el.classList.toggle('vez', Boolean(atual) && n.u === atual); pintarAlvo(n); }
     const iniciarFx = ev || (!animacao && reforcosPendentes().length);
-    desenharTopo(op); desenharDomador(op);
+    desenharTopo(op);
     desenharBase(op, atual, b.campanhaMini && Boolean(animacao || iniciarFx));
     const rapido = Boolean(op.auto);
     if (ev && !ev.arteAtor) ev.arteAtor = nos.get(ev.ator)?.el.querySelector('.un-fig img')?.getAttribute('src') || ''; // forma do atacante (clipes por forma)
@@ -1207,7 +1190,6 @@ export function criarArena(host, { artes = {}, miniCap1 = false } = {}) {
     if (b?.eventoDomador) {
       const evDom = b.eventoDomador;
       b.eventoDomador = null;
-      desenharDomador(ultimaOp);
       try { await tocarEventoDomador(ctx, evDom); } catch (e) { console.warn('vfx-domador', e); }
     }
     if (animacao !== atual || !campo.isConnected) return;
@@ -1312,28 +1294,6 @@ export function criarArena(host, { artes = {}, miniCap1 = false } = {}) {
     const f = q('.tb-fila'); f.style.display = fila.length ? 'flex' : 'none'; f.title = 'Oníricos inimigos que entram quando uma vaga fica livre.';
     f.setAttribute('aria-label', `Reforços inimigos: ${fila.length}`);
     atualizarMarkup(f, `Reforços: ${fila.length} ${fila.map((u) => `<img src="${caminhoU(u, opArt)}"${filtroRetratoUnidade(u)} alt="${esc(u.especie)}">`).join('')}`);
-  }
-  function desenharDomador(op) {
-    const elDom = q('.tb-domador');
-    if (!elDom) return;
-    const dom = b?.domador || op?.domador || null;
-    if (!dom) { elDom.hidden = true; return; }
-    elDom.hidden = false;
-    const retrato = dom.id === 'azazel'
-      ? '../../../assets/confusion/interface/descanso-v1/avatar-azazel.webp'
-      : `../../../${dom.arte?.retrato || dom.retrato || 'assets/confusion/interface/descanso-v1/avatar-azazel.webp'}`;
-    const maxB = Math.max(1, Number(dom.barraMax ?? dom.energiaMax ?? 100) || 100);
-    const atualB = Math.max(0, Math.min(maxB, Number(dom.barraEnergia ?? dom.barra ?? dom.energia ?? 0) || 0));
-    const pct = Math.round((atualB / maxB) * 100);
-    const habNome = (b?.evento?.ator === 'domador' && b.evento?.hab?.nome)
-      || b?.evento?.domador?.hab?.nome
-      || dom.habilidadeAtiva
-      || dom.ultimaHabilidade
-      || '';
-    const nivelJogador = op?.nivelDomadorJogador;
-    const nivelInfo = nivelJogador != null
-      ? `<div class="tb-domador-nv">Domador · Nv.${nivelJogador}</div>` : '';
-    atualizarMarkup(elDom, `<img src="${retrato}" alt="${esc(dom.nome || 'Domador')}"><div class="tb-domador-info"><div class="tb-domador-tit">${esc(dom.nome || 'Domador')} · Nv.${dom.nivel || 1}</div>${nivelInfo}<div class="tb-domador-bar" role="progressbar" aria-label="Próxima habilidade do Domador" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" title="Progresso da próxima habilidade do Domador"><i style="width:${pct}%"></i></div>${habNome ? `<div class="tb-domador-hab">✨ ${esc(habNome)}</div>` : ''}</div>`);
   }
   // O motor e o VFX podem atualizar entre o início e o fim de um toque.
   // Atualiza apenas o conteúdo do cartão, preservando seu botão e foco enquanto
@@ -1817,21 +1777,6 @@ export function criarTelaBatalha({ getSaveAtivo, aoReceberXpFuga } = {}) {
     }
     if (cont) b.rngCampo = rng;
     arena.montar(b); render();
-    if (c.save && domador && !minimizada) {
-      const tutHtml = renderBalaoTutorialModo(c.save, 'domador_batalha');
-      if (tutHtml) {
-        const box = document.createElement('div');
-        box.className = 'tb-tut-dom';
-        box.innerHTML = tutHtml;
-        box.addEventListener('click', (ev) => {
-          const btn = ev.target.closest('button');
-          if (btn && tratarCliqueTutorialModo(btn.dataset, { save: c.save, salvar: () => window.regiao1?.salvar?.(), aoFechar: () => box.remove() })) {
-            ev.stopPropagation();
-          }
-        });
-        el.append(box);
-      }
-    }
     // entrada do chefe: o primeiro turno espera o clipe (fora do modo minimizado)
     const temChefe = ini.some((u) => u.chefe) && !minimizada;
     if (temChefe) entradaChefe(criarCtx({ arena: el, campo: el.querySelector('.tb-campo') || el, no: (id) => el.querySelector(`[data-un="${id}"]`), aplicarHp: () => {}, campanhaMini: Boolean(b?.campanhaMini) })).catch(() => {});
