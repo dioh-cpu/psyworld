@@ -321,9 +321,10 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
       }
     }
     @media (orientation:landscape) and (max-height:390px) and (max-width:640px) {
-      /* Em 568×320 o cartão centralizado cobria o fim de "Refúgio do Farol": começa depois do título. */
+      /* Em 568×320 o cartão centralizado cobria o fim de "Refúgio do Farol": começa depois do título
+         e termina antes do botão "Som" no canto direito. */
       #modal-exp .ref-cena > .trilha-interativa:is([data-trilha-interativa="campanha_11"],[data-trilha-interativa="campanha"]) {
-        margin-inline-start:150px;
+        margin-inline-start:150px;max-width:min(360px,54vw,calc(100vw - 270px));
       }
     }
     #modal-exp .ref-dock.bloqueado { opacity: .55; }
