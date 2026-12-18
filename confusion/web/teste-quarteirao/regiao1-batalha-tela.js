@@ -15,7 +15,7 @@ import { progressoDoDomador } from './regiao1-progressao.js';
 import { criarEstadoDomadorBatalha } from './regiao1-domadores-regras.js';
 import { criarCtx, tocarEvento, tocarEventoDomador, duracaoEstimada, entradaChefe } from './regiao1-vfx.js';
 import { elementoFxRoupa, eventoComFxRoupa, tocarCamadaRoupaElemental } from './regiao1-vfx-roupa-elemental.js';
-import { aquecerEscudos } from './regiao1-vfx-escudos.js';
+import { aquecerEscudos, sincronizarEscudoIdle } from './regiao1-vfx-escudos.js';
 import { ARTE_DA_ESPECIE, ARTE_PENDENTE_ONIRICO, LINHAS, faseDaEspecie } from '../species.js';
 import { porteDe, instalarCorrecaoCorpo } from './regiao1-porte.js';
 import { CAIXAS_IDLE } from './regiao1-animacoes-caixas.js';
@@ -1013,6 +1013,7 @@ export function criarArena(host, { artes = {}, miniCap1 = false } = {}) {
     n.el.querySelector('.un-hp i').style.width = `${Math.max(0, Math.round(hp / u.hpMax * 100))}%`;
     const barra = n.el.querySelector('.un-escudo'), escudo = n.escudo;
     barra.hidden = !escudo;
+    sincronizarEscudoIdle(n.el, escudo > 0, n.el.dataset.escudoElem || n.el.dataset.elemRoupa || u.elemento); // escudo animado em loop enquanto durar
     barra.firstElementChild.style.width = `${Math.min(100, 100 * escudo / Math.max(1, u.hpMax))}%`;
     if (escudo) {
       const rotulo = `Escudo: ${escudo} HP restantes`;

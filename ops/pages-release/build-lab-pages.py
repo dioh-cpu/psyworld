@@ -62,12 +62,12 @@ LAB_OVERLAYS = {
         'fb830e06d5e170dc21231a1e0c186aa9fbce55d8043cd782e2bc5d2ac2c7accc',
     ),
     # Nebulimperatriz: máscaras da H1, H2 e Suprema no quadro da arena. Mesma camada R2 da cópia candidata.
-    # Escudo recebido usa o escudo animado do elemento (regiao1-vfx-escudos.js), com a bolha desenhada de reserva.
+    # Escudo recebido fica em loop sobre o Onírico enquanto durar (regiao1-vfx-escudos.js), com a bolha desenhada de reserva.
     # Clipe de habilidade que estoura o prazo continua baixando e toca no próximo uso; os clipes deslocados da luta já começam a baixar no início dela (regiao1-vfx-aquecer.js).
     'confusion/web/teste-quarteirao/regiao1-vfx.js': (
-        '2145a7bd3a1d02adc90f314132ed61bf3e15e54caed191d86e5c3fd98bc2c4b8',
+        '868db78e7e421d12521c9c7c24acff4f3722d7cdd3c16f57a3262081a9d076d1',
         'overlays/lab-routine/confusion/web/teste-quarteirao/regiao1-vfx.js',
-        '4daca461e78b6bb4e1bd3c64ada21057799916d184a15b0318ed1548bef42744',
+        '01b970dd7e5569d466a53b83997cb1b009628c83542f4d6768061f569109a490',
     ),
 }
 # Explicit release review of one versioned, content-pinned external object.
