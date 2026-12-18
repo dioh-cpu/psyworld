@@ -7,7 +7,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        caso: ['live914.py 1280 720 1 d', 'live914.py 800 360 2 g', 'live914.py 568 320 2 p', 'livevid.py Brasinha "" 150 40', 'livevid.py Gotalume "" 150 40', 'livevid.py Sementil "" 150 40']
+        caso: ['livesel.py 1280 720 1 d', 'livesel.py 800 360 2 g', 'livesel.py 568 320 2 p', 'livelento.py 800 360 2 40 4000', 'livelento.py 800 360 2 40 2000', 'livelento.py 1280 720 1 40 6000', 'livelento.py 800 360 2 30 0']
     steps:
       - uses: actions/checkout@v4
         with:
