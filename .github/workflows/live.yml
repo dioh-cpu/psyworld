@@ -5,6 +5,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: |
-          curl -s -A "Mozilla/5.0 psyworld-ci" -H "Origin: https://dioh-cpu.github.io" -D h.txt -o f.png "https://pub-98e0dfdeca0f44d699d9d565b0ee85c2.r2.dev/05a6ffd6-e047-4e9c-9194-004dd31042f7.png"
-          grep -i -E "^(HTTP|content-type|access-control-allow-origin)" h.txt | sed 's/^/HDR /'
-          echo BEGIN64; base64 -w 0 f.png; echo
+          sleep 30
+          curl -s "https://dioh-cpu.github.io/psyworld/confusion/web/teste-quarteirao/regiao1-iniciais-visuais.js?v=$RANDOM" -o v.js
+          echo "::notice::ao vivo: $(grep -c '05a6ffd6-e047-4e9c-9194-004dd31042f7.png' v.js) ref(s), observer $(grep -c 'MutationObserver' v.js)"
+          curl -s -A "Mozilla/5.0" -o f.png "https://pub-98e0dfdeca0f44d699d9d565b0ee85c2.r2.dev/05a6ffd6-e047-4e9c-9194-004dd31042f7.png"
+          echo "::notice::r2 $(stat -c %s f.png) $(sha256sum f.png | cut -c1-16)"
