@@ -174,7 +174,7 @@ export function medirSilhuetaDaArte(img, naArena = false) {
 }
 function recortar(img) {
   const fig = img.closest?.('.un-fig');
-  if (!fig || (fig.dataset.animAtivo !== '1' && fig.dataset.poseAtiva !== '1')) {
+  if (!fig || (fig.dataset.animAtivo !== '1' && fig.dataset.poseAtiva !== '1' && fig.dataset.esperaIdle !== '1')) {
     img.style.visibility = 'visible';
   }
   if (fig?.closest('.un')?.dataset.idleSementil === '1' && img.naturalWidth && img.naturalHeight) {
@@ -989,7 +989,9 @@ export function criarArena(host, { artes = {}, miniCap1 = false } = {}) {
       const visual = u.especie !== 'Nebulimperatriz' ? 0 : temVisualOriginalNebulimperatriz(u) ? visualNebulimperatriz(u) : null;
       const visualInicial = visualInicialDe(u);
       const fig = el.querySelector('.un-fig');
-      const legado = comCaixaIdlePropria(criarLoopAnimacao({ fig, base: imagem, especie: u.especie, lado: u.lado, forma: sprite.forma, visual, visualInicial, shiny: ehBrilhante(u) }),
+      // Inicial com visual novo: só a sombra até o idle novo tocar (a arte parada é outra pose).
+      const esperaIdleNovo = ehInicialComVisualNovo(u.especie) && sprite.forma === 1 && !semIdleBrasinha;
+      const legado = comCaixaIdlePropria(criarLoopAnimacao({ fig, base: imagem, especie: u.especie, lado: u.lado, forma: sprite.forma, visual, visualInicial, shiny: ehBrilhante(u), ocultarBaseAteIdle: esperaIdleNovo }),
         { fig, especie: u.especie, lado: u.lado, forma: sprite.forma, visual, visualInicial, shiny: ehBrilhante(u) });
       el._anim = legado;
       if (clipCap1) {

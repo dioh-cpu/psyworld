@@ -68,9 +68,10 @@ function artePrevia(m, estatico = false) {
   const reduzirMovimento = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   if (idle && !reduzirMovimento) {
     // Shiny sem idle próprio toca o idle normal: sem o
-      // filtro brilhante a prévia mostrava a cor normal depois do poster.
+      // filtro brilhante a prévia mostrava a cor normal. Sem capa (poster): a
+      // arte parada é outra pose; até o primeiro quadro fica só o fundo.
         const filtro = ehShinyInicial(m) && !shinyInicialComAssetProprio(m) ? attrsBrilhante(m) : '';
-          return `<video src="${esc(urlIdleVisualInicial(idle))}" poster="../../../${esc(arte)}"${estiloPreviaIdleInicial(idle)} autoplay muted loop playsinline preload="auto"${marcaSementil}${filtro} onerror="this.remove()"></video>`;
+          return `<video src="${esc(urlIdleVisualInicial(idle))}" data-espera-idle${estiloPreviaIdleInicial(idle)} autoplay muted loop playsinline preload="auto"${marcaSementil}${filtro} onloadeddata="this.removeAttribute('data-espera-idle')" onerror="this.remove()"></video>`;
   }
   const lado = spriteVisualArena({ ...m, arte, lado:'a', formaVisual: forma });
   return `<img src="${esc(lado.src)}" alt=""${lado.escalaX < 0 ? ' data-cm-espelha' : ''}${marcaSementil || (lado.idleSementil ? ' data-cm-idle-sementil' : '')}${filtroArte} onerror="this.remove()">`;
@@ -145,6 +146,7 @@ export const CSS_EQUIPE_PREVIA_MINI = `
 .cm-equipe-pre li[data-cm-vaga-alterada]{border-color:#a9dfdc;background:#203740}
 .cm-eq-retrato{display:grid;place-items:center;aspect-ratio:1;background:radial-gradient(ellipse,#4a3a44,#242232);border-radius:5px;overflow:hidden;color:#d3bcb2;font-size:16px}
 .cm-eq-retrato img,.cm-eq-retrato video{display:block;width:100%;height:100%;max-height:63px;object-fit:contain}
+.cm-eq-retrato video[data-espera-idle]{opacity:0}
 .cm-eq-retrato img[data-cm-espelha]{transform:scaleX(-1)}
 /* A cauda e a respiração do idle quase desaparecem no retrato de 24 px. */
 .cm-equipe-pre li:has([data-cm-idle-sementil]){grid-template-columns:clamp(46px,4.9vw,63px) minmax(0,1fr)}

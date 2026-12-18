@@ -59,7 +59,7 @@ export function criarPose({ fig, base, src, lado, escalaX = 1, zoom = 1, bbox, e
     if (!ligar) {
       if (fig?.dataset) delete fig.dataset.poseAtiva;
       ov.style.visibility = 'hidden';
-      if (base) base.style.visibility = 'visible';
+      if (base && fig?.dataset?.esperaIdle !== '1') base.style.visibility = 'visible';
       return;
     }
     const b = bbox(), bw = base.offsetWidth, bh = base.offsetHeight, nw = base.naturalWidth, nh = base.naturalHeight;
@@ -317,8 +317,15 @@ export function criarFalhasLoopAnimacao({ max = MAX_FALHAS_LOOP_ANIMACAO, prazoM
   };
 }
 
-export function criarLoopAnimacao({ fig, base, especie, lado = 'a', forma = null, visual = 0, visualInicial = 'normal', shiny = false }) {
+export function criarLoopAnimacao({ fig, base, especie, lado = 'a', forma = null, visual = 0, visualInicial = 'normal', shiny = false, ocultarBaseAteIdle = false }) {
   let vid = null, acaoAtual = null, ativo = false, tentouFallback = false, alfaDecodificado = null;
+  // Inicial com visual novo: até o idle novo tocar fica só a sombra. A arte
+  // parada é outra pose e parecia uma animação antiga trocando pela nova;
+  // ela só volta se o vídeo falhar de vez ou o loop for desfeito.
+  let mostrarBase = !ocultarBaseAteIdle;
+  // data-espera-idle impede que o load da arte (recorte) ou o fim de uma pose a reexibam.
+  if (!mostrarBase && base) { base.style.visibility = 'hidden'; if (fig?.dataset) fig.dataset.esperaIdle = '1'; }
+  const liberarBase = () => { mostrarBase = true; if (fig?.dataset) delete fig.dataset.esperaIdle; };
   // Falha de rede num clipe (idle/idle-escudo da Nebulimperatriz) não pode
   // matar o loop pelo resto da batalha: o erro limpa o src e a próxima
   // chamada da mesma ação recarrega, até um teto por arquivo (como a bolha
@@ -331,6 +338,7 @@ export function criarLoopAnimacao({ fig, base, especie, lado = 'a', forma = null
     prazoCarregamento = setTimeout(() => {
       prazoCarregamento = null;
       if (!vid || ativo || vid.getAttribute('src') !== url) return;
+      if (!mostrarBase) return; // rede lenta: segue carregando o idle novo, só a sombra
       falhasPorUrl.registrar(url);
       vid.removeAttribute('src');
       acaoAtual = null;
@@ -360,7 +368,7 @@ export function criarLoopAnimacao({ fig, base, especie, lado = 'a', forma = null
     } else {
       if (fig?.dataset) delete fig.dataset.animAtivo;
       if (vid) { vid.style.display = 'none'; vid.style.visibility = 'hidden'; }
-      if (base && fig?.dataset?.poseAtiva !== '1') base.style.visibility = 'visible';
+      if (base && mostrarBase && fig?.dataset?.poseAtiva !== '1') base.style.visibility = 'visible';
     }
   }
 
@@ -370,6 +378,7 @@ export function criarLoopAnimacao({ fig, base, especie, lado = 'a', forma = null
       // Uma ação ainda sem clipe aprovado volta à arte parada. Assim o
       // repouso não substitui a marcha, nem a marcha substitui o repouso.
       if (fallbackEstatico || vid?.dataset?.pilotoVale === '1') destruir();
+      else if (!ativo && !mostrarBase) { liberarBase(); sincronizarVisibilidade(false); }
       return false;
     }
     if (acaoAtual === `${acao}:${direcao}` && vid && ativo) return true;
@@ -391,6 +400,7 @@ export function criarLoopAnimacao({ fig, base, especie, lado = 'a', forma = null
         if (vid.dataset.exigirAlfa === '1') {
           alfaDecodificado ??= temFundoTransparente(vid);
           if (alfaDecodificado !== true) {
+            if (alfaDecodificado === false) liberarBase();
             sincronizarVisibilidade(false);
             if (alfaDecodificado === false) vid.pause();
             return;
@@ -422,6 +432,7 @@ export function criarLoopAnimacao({ fig, base, especie, lado = 'a', forma = null
           vid.removeAttribute('src');
           acaoAtual = null;
         }
+        liberarBase();
         sincronizarVisibilidade(false);
       });
       fig.append(vid);
@@ -454,6 +465,7 @@ export function criarLoopAnimacao({ fig, base, especie, lado = 'a', forma = null
       limparPrazoCarregamento();
       vid.removeAttribute('src');
       acaoAtual = null;
+      liberarBase();
       sincronizarVisibilidade(false);
       return false;
     }
@@ -471,6 +483,7 @@ export function criarLoopAnimacao({ fig, base, especie, lado = 'a', forma = null
   }
 
   function destruir() {
+    if (!mostrarBase) { liberarBase(); if (!vid) sincronizarVisibilidade(false); }
     if (!vid) return;
     limparPrazoCarregamento();
     sincronizarVisibilidade(false);
