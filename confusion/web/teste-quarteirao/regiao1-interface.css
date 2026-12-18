@@ -1192,6 +1192,13 @@ body.cw-mini-arena-aberta #tela-batalha:not([data-previa-hud-mini-302]) .un.a[da
   }
   #tela-batalha[data-previa-hud-mini-302] .tb-campo:not([data-formacao-4x4]) > .un[data-forma-fase="2"] {--mini-fator-forma:.85;}
   #tela-batalha[data-previa-hud-mini-302] .tb-campo:not([data-formacao-4x4]) > .un[data-forma-fase="3"] {--mini-fator-forma:1;}
+  /* Efeitos (queimadura, sangramento...) ficam logo abaixo da etiqueta, sobre o alto
+     do corpo, sem aumentar a etiqueta: com eles na mesma coluna, nome e HP da fileira
+     de trás subiam para baixo da barra de cima (800×360). */
+  #tela-batalha[data-previa-hud-mini-302]:not([data-arena-de-teste]) .tb-campo:not([data-formacao-4x4]) > .un:not([data-formacao-solo]) .un-efs {
+    position:absolute; top:100%; left:50%; translate:-50% 1px; z-index:1;
+    flex-wrap:nowrap; white-space:nowrap;
+  }
 }
 
 /* Arena de Teste 1×4: o chão da arena-chefe começa perto de 45% da altura.
