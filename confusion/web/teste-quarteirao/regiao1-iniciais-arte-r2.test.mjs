@@ -24,6 +24,9 @@ test('troca o src das imagens já na tela e das que entram depois', () => {
   const raiz = { querySelectorAll: () => imgs };
   trocarArtesR2(raiz);
   assert.equal(a._src, R2);
+  // O palco da Equipe mede o alfa num canvas: sem CORS a arte fica sem enquadramento.
+  assert.equal(a.crossOrigin, 'anonymous');
+  assert.equal(b.crossOrigin, undefined);
   assert.equal(b._src, '../../../assets/confusion/interface/iniciais-novos/gotalume-shiny.webp');
 });
 
@@ -32,4 +35,9 @@ test('o guarda da publicação revisa o recorte pelo tamanho e pelo conteúdo', 
   assert.match(guarda, /05a6ffd6-e047-4e9c-9194-004dd31042f7\.png/);
   assert.match(guarda, /export const ARTE_SHINY_BRASINHA_R2 = /);
   assert.match(guarda, /image\/png/);
+});
+
+test('no celular deitado o painel da direita da Equipe deixa mais palco para o Onírico', () => {
+  const css = readFileSync(new URL('./regiao1-menus-celular.js', import.meta.url), 'utf8');
+  assert.match(css, /grid-template-columns:minmax\(0,1fr\) clamp\(220px,38vw,340px\);/);
 });

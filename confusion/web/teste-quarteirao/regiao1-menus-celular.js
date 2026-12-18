@@ -16,7 +16,7 @@ const CSS = `
   @media ${PAISAGEM_BAIXA} {
     /* Equipe: palco + painel único com abas. */
     html body #modal-exp[data-tela="equipe"] .eq-sheet.eq-palco-leitura.cel-dividido {
-      grid-template-columns:minmax(0,1fr) clamp(230px,43vw,380px);
+      grid-template-columns:minmax(0,1fr) clamp(220px,38vw,340px);
       grid-template-rows:auto minmax(0,1fr);
       grid-template-areas:"palco abas" "palco painel";
       gap:4px 8px;

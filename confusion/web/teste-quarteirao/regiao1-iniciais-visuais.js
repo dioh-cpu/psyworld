@@ -27,10 +27,13 @@ export const urlArteR2 = src => {
   const par = ARTES_R2.find(([fim]) => limpo.endsWith(fim));
   return par ? par[1] : null;
 };
+// O palco da Equipe mede o alfa da arte num canvas; sem CORS a imagem do R2
+// sujaria o canvas e a arte ficaria sem enquadramento, por baixo das Relíquias.
+const usarArteR2 = (img, r2) => { img.crossOrigin = 'anonymous'; img.src = r2; };
 export function trocarArtesR2(raiz) {
   for (const img of raiz?.querySelectorAll?.('img[src*="/iniciais-novos/"]') || []) {
     const r2 = urlArteR2(img.getAttribute('src'));
-    if (r2) img.src = r2;
+    if (r2) usarArteR2(img, r2);
   }
 }
 if (typeof document !== 'undefined' && typeof MutationObserver !== 'undefined') {
@@ -38,9 +41,9 @@ if (typeof document !== 'undefined' && typeof MutationObserver !== 'undefined') 
     trocarArtesR2(document);
     new MutationObserver(lista => {
       for (const m of lista) {
-        if (m.type === 'attributes') { const r2 = urlArteR2(m.target.getAttribute('src')); if (r2) m.target.src = r2; continue; }
+        if (m.type === 'attributes') { const r2 = urlArteR2(m.target.getAttribute('src')); if (r2) usarArteR2(m.target, r2); continue; }
         for (const n of m.addedNodes) if (n.nodeType === 1) {
-          if (n.tagName === 'IMG') { const r2 = urlArteR2(n.getAttribute('src')); if (r2) n.src = r2; }
+          if (n.tagName === 'IMG') { const r2 = urlArteR2(n.getAttribute('src')); if (r2) usarArteR2(n, r2); }
           else trocarArtesR2(n);
         }
       }
