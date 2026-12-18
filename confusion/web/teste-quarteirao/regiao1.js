@@ -1,4 +1,4 @@
-import { renderRecursosHud } from './regiao1-recursos-hud.js';
+import { renderRecursosHud, sincronizarSaldosENiveisHud } from './regiao1-recursos-hud.js';
 import { CAMPANHA_PRINCIPAL_ATIVA, modalCampanhaAtivo } from './regiao1-acesso-campanha.js';
 // Confusion Waves — Explorador da Região 1
 import * as THREE from 'three';
@@ -719,6 +719,8 @@ function atualizarHudEstado() {
   window.regiaoReinos?.botao && (window.regiaoReinos.botao.style.display = save.desbloqueios.fazenda ? 'inline-flex' : 'none');
 
   idleUI?.atualizarHudIdle();
+  // Hunts, Endless e eventos pagam e chamam este HUD; o Refúgio mostrava o ouro antigo até renderizar de novo.
+  sincronizarSaldosENiveisHud(save);
 }
 
 
