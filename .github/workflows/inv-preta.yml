@@ -7,7 +7,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        caso: ['live.py 1280 720 d-fechar fechar 1', 'live.py 1280 720 d-presa fechar 1 classe', 'live.py 800 360 g-presa refugio 2 classe', 'live.py 568 320 p-presa fechar 2 classe', 'live911.py 1280 720 1 a', 'live911.py 800 360 2 g', 'live911.py 568 320 2 p']
+        caso: ['live913.py 1280 720 1', 'live913.py 800 360 2', 'live913.py 568 320 2']
     steps:
       - uses: actions/checkout@v4
         with:
