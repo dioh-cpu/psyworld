@@ -122,3 +122,9 @@ test('quem vai tocar espera o download que já está em andamento, sem baixar de
   w.disparar('canplay');
   assert.equal(aq.tomar('y.mp4'), w);
 });
+
+test('a pré-carga da fonte entrega ao VFX as habilidades do meio que ficaram fora do limite', () => {
+  const f = ler('regiao1-perf-mobile.js');
+  assert.match(f, /clipeElemental, aquecerClipesVfx \} from '\.\/regiao1-vfx\.js';/);
+  assert.match(f, /aquecerClipesVfx\(doMeio\.filter\(url => !naFila\.has\(url\)\), mobile \? 3 : 4\);/);
+});

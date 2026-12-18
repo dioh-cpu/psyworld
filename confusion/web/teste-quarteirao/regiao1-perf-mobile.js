@@ -4,7 +4,7 @@
 // 3. Agendamento ocioso para recursos não críticos na abertura e telemetria leve (window.regiaoPerf).
 // Não altera regiao1-vfx.js (consome apenas seus mapas exportados em modo somente leitura).
 import { resolverAnimacaoOnirico } from './regiao1-poses.js?v=vistas-validas-20261206';
-import { FX_HABILIDADES, CLIPES_POR_ESPECIE, clipeFormaAbyssar, clipeElemental } from './regiao1-vfx.js';
+import { FX_HABILIDADES, CLIPES_POR_ESPECIE, clipeFormaAbyssar, clipeElemental, aquecerClipesVfx } from './regiao1-vfx.js';
 import { arteHabilidadeNebulimperatriz, dadosVisualNebulimperatriz, temVisualOriginalNebulimperatriz, visualNebulimperatriz, BOLHA_VEU_DA_RAINHA } from './regiao1-nebulimperatriz-arena.js';
 
 export const LIMITE_VIDEOS_MOBILE = 8;
@@ -196,6 +196,10 @@ export function precarregarVideosBatalha(b, { substituir = false } = {}) {
     if (filaPrecarregamento.length) cancelarPrecarregamento = agendarOcioso(avancar, 120);
   };
   if (filaPrecarregamento.length) cancelarPrecarregamento = agendarOcioso(avancar, 120);
+  // Habilidades do meio do time (a IA usa cedo) que ficaram fora do limite da pré-carga: o VFX já começa a baixar.
+  const naFila = new Set(urls.slice(0, limite));
+  const doMeio = coletarClipesBatalha({ aliados: (Array.isArray(b?.aliados) ? b.aliados : []).map(u => (u && Array.isArray(u.kit) && u.kit.length > 1 ? { ...u, kit: [...u.kit.slice(1), u.kit[0]] } : u)) });
+  aquecerClipesVfx(doMeio.filter(url => !naFila.has(url)), mobile ? 3 : 4);
   return urls;
 }
 
