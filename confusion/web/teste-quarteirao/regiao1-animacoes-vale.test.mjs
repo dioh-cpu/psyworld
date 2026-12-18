@@ -1,7 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { resolverAnimacaoArena, resolverAnimacaoOnirico } from './regiao1-poses.js';
+import { caixaDoClipe, resolverAnimacaoArena, resolverAnimacaoOnirico } from './regiao1-poses.js';
+import { ehIdleR2, IDLES_VALE_R2 } from './regiao1-iniciais-visuais.js';
+import { fracaoCorpoDoClipe } from './regiao1-porte.js';
 
 const APROVADOS = [
   ['Hortinha', 'hortinha', ['idle']],
@@ -14,7 +16,8 @@ test('lote Flow toca apenas na lateral da forma base, sem duplicar o vídeo espe
   for (const [especie, slug, acoes] of APROVADOS) {
     for (const acao of acoes) {
       const dir = resolverAnimacaoArena(especie, acao, 'direita', 1);
-      assert.equal(dir?.url, `../../../assets/confusion/animacoes/${slug}/${acao}-direita.webm`);
+      const r2 = acao === 'idle' ? IDLES_VALE_R2[especie] : null;
+      assert.equal(dir?.url, r2 || `../../../assets/confusion/animacoes/${slug}/${acao}-direita.webm`);
       assert.equal(dir.espelhar, false);
       assert.equal(dir.exigirAlfa, true);
       assert.equal(dir.fallbackSimetrico, null);
@@ -43,9 +46,24 @@ test('cada URL cadastrada aponta a WebM real, com orçamento de 768 KiB por loop
   for (const [especie, , acoes] of APROVADOS) {
     for (const acao of acoes) {
       const { url } = resolverAnimacaoArena(especie, acao, 'direita', 1);
+      // Objeto do R2: tamanho e SHA-256 fixados na revisão da publicação.
+      if (ehIdleR2(url)) continue;
       const bytes = readFileSync(new URL(url, import.meta.url));
       assert.equal(bytes.subarray(0, 4).toString('hex'), '1a45dfa3', url);
       assert.ok(bytes.length > 1024 && bytes.length <= 768 * 1024, url);
     }
   }
+});
+
+test('idle do Manguito e da Hortinha vem do R2 limpo, com a mesma caixa e o mesmo porte do clipe antigo', () => {
+  for (const [especie, slug, objeto] of [['Manguito', 'manguito', 'manguito-idle-20261218.webm'], ['Hortinha', 'hortinha', 'hortinha-idle-20261218.webm']]) {
+    const url = IDLES_VALE_R2[especie];
+    assert.equal(url, `https://pub-98e0dfdeca0f44d699d9d565b0ee85c2.r2.dev/${objeto}`);
+    assert.equal(ehIdleR2(url), true);
+    const antigo = `../../../assets/confusion/animacoes/${slug}/idle-direita.webm`;
+    assert.deepEqual(caixaDoClipe(url), caixaDoClipe(antigo));
+    assert.ok(caixaDoClipe(url));
+    assert.deepEqual(fracaoCorpoDoClipe(url), fracaoCorpoDoClipe(antigo));
+  }
+  assert.equal(resolverAnimacaoArena('Manguito', 'andar', 'direita', 1).url, '../../../assets/confusion/animacoes/manguito/andar-direita.webm');
 });

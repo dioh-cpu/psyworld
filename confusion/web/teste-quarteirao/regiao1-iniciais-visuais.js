@@ -14,7 +14,13 @@ export const IDLE_SHINY_BRASINHA_R2 = 'https://pub-98e0dfdeca0f44d699d9d565b0ee8
 // Objeto versionado no R2 da Lab; a roupa Shiny roxa da Gotalume F1 usa este
 // recorte (sem o aro cinza nas chamas), fora do Pages.
 export const IDLE_SHINY_GOTALUME_R2 = 'https://pub-98e0dfdeca0f44d699d9d565b0ee85c2.r2.dev/gotalume-shiny-idle-20261217.webm';
-const IDLES_R2 = new Set([IDLE_SHINY_BRASINHA_R2, IDLE_SHINY_GOTALUME_R2]);
+// Objetos versionados no R2 da Lab: idle do Manguito e da Hortinha F1 (Vale)
+// recortados de novo, sem o fundo e o contorno cinza do clipe antigo do Pages.
+// Mesmo quadro e mesmo loop do arquivo antigo.
+export const IDLE_MANGUITO_R2 = 'https://pub-98e0dfdeca0f44d699d9d565b0ee85c2.r2.dev/manguito-idle-20261218.webm';
+export const IDLE_HORTINHA_R2 = 'https://pub-98e0dfdeca0f44d699d9d565b0ee85c2.r2.dev/hortinha-idle-20261218.webm';
+export const IDLES_VALE_R2 = Object.freeze({ Manguito: IDLE_MANGUITO_R2, Hortinha: IDLE_HORTINHA_R2 });
+const IDLES_R2 = new Set([IDLE_SHINY_BRASINHA_R2, IDLE_SHINY_GOTALUME_R2, IDLE_MANGUITO_R2, IDLE_HORTINHA_R2]);
 export const ehIdleR2 = idle => IDLES_R2.has(idle);
 export const urlIdleVisualInicial = idle => !idle ? null :
   ehIdleR2(idle) ? idle : `../../../${idle}`;

@@ -43,7 +43,7 @@ class TestExternalMedia(unittest.TestCase):
         self.assertEqual(DIGEST, '433e67dbfa43376475325025ff1c71e76341af3cc35095d6fe0703e44d49c138')
 
     def test_gotalume_shiny_is_a_second_pinned_object(self):
-        self.assertEqual(len(guard.REVIEWED_EXTERNAL_MEDIA), 2)
+        self.assertEqual(len(guard.REVIEWED_EXTERNAL_MEDIA), 4)
         scope, url = GOTALUME
         declaration, size, digest = guard.REVIEWED_EXTERNAL_MEDIA[GOTALUME]
         self.assertEqual(scope, SCOPE)
@@ -52,6 +52,21 @@ class TestExternalMedia(unittest.TestCase):
         reviewed = set()
         guard.approved_external_media(scope, b'+' + declaration + b"'" + url + b"';", reviewed)
         self.assertEqual(reviewed, {GOTALUME})
+
+    def test_vale_idles_are_pinned_objects(self):
+        esperado = {
+            b'manguito-idle-20261218': (b'export const IDLE_MANGUITO_R2 = ', 362829,
+                                        '8592375bf8d1d2a5b068ae7d1f5d47063dc2278442b13900b6d25be175bdb1e3'),
+            b'hortinha-idle-20261218': (b'export const IDLE_HORTINHA_R2 = ', 415984,
+                                        '74cbe9027a66752b31a14dd5f9e7025a8f5cce6cacc3e2bf0fd9674420e5c05f'),
+        }
+        for nome, entrada in esperado.items():
+            key = next(k for k in guard.REVIEWED_EXTERNAL_MEDIA if nome in k[1])
+            self.assertEqual(key[0], SCOPE)
+            self.assertEqual(guard.REVIEWED_EXTERNAL_MEDIA[key], entrada)
+            reviewed = set()
+            guard.approved_external_media(SCOPE, b'+' + entrada[0] + b"'" + key[1] + b"';", reviewed)
+            self.assertEqual(reviewed, {key})
 
     def test_no_reference_needs_no_network(self):
         reviewed = set()
