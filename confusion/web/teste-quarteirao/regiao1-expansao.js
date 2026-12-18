@@ -320,6 +320,12 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
         font-size:11px;line-height:1.2;
       }
     }
+    @media (orientation:landscape) and (max-height:390px) and (max-width:640px) {
+      /* Em 568×320 o cartão centralizado cobria o fim de "Refúgio do Farol": começa depois do título. */
+      #modal-exp .ref-cena > .trilha-interativa:is([data-trilha-interativa="campanha_11"],[data-trilha-interativa="campanha"]) {
+        margin-inline-start:150px;
+      }
+    }
     #modal-exp .ref-dock.bloqueado { opacity: .55; }
     #modal-exp .bl { background: rgba(20,12,32,.92); border: 1.5px solid rgba(243,194,122,.34); border-radius: 10px; padding: 9px 11px; margin-bottom: 8px; font-size: 12.5px; line-height: 1.45; color: #fff3e7; text-shadow: 0 1px 2px rgba(0,0,0,.78); } #modal-exp .bl h4 { margin: 0 0 4px; font-size: 13.5px; color: #fde68a; text-shadow: 0 1px 3px rgba(0,0,0,.85); } #modal-exp .bl p { margin: 2px 0; color: #f1e7dd; }
     #modal-exp[data-tela="guilda"] .exp-corpo > .bl:not(.cw-tut-balao) { border: 1px solid rgba(243,194,122,.58) !important; border-image: none !important; border-radius: 11px; padding: 13px 15px !important; background: linear-gradient(145deg, rgba(24,14,34,.97), rgba(38,23,49,.96)) !important; animation: none !important; box-shadow: 0 4px 14px rgba(0,0,0,.32); }
