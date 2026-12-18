@@ -186,7 +186,7 @@ const CSS = `
     html body #res-batalha-overlay .rb-xp-membros { gap:3px; }
     html body #res-batalha-overlay .rb-xp-membro { grid-template-columns:22px minmax(0,1fr); gap:1px 5px; padding:3px 6px; }
     html body #res-batalha-overlay .rb-xp-membro img { width:22px; height:22px; grid-row:1 / span 2; align-self:center; }
-    html body #res-batalha-overlay .rb-xp-identidade { flex-direction:row; align-items:baseline; gap:6px; font-size:10.5px; }
+    html body #res-batalha-overlay .rb-xp-identidade { flex-direction:row; flex-wrap:wrap; align-items:baseline; gap:0 6px; font-size:10.5px; }
     html body #res-batalha-overlay .rb-xp-identidade :is(small,span) { flex:none; white-space:nowrap; }
     html body #res-batalha-overlay .rb-xp-faixas { grid-column:2; font-size:9px; gap:1px; }
     html body #res-batalha-overlay .rb-xp-barra { height:4px; margin-top:1px; }
