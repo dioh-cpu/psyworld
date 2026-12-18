@@ -482,7 +482,7 @@ export function iniciarConta({ getSave, salvar, mostrarToast, chaveSave, resetar
         border:1px solid #a088b265;border-radius:10px;background:#171529b0;
       }
       #conta-gate .ini-rodape { margin-top:4px;padding-top:4px;column-gap:7px; }
-      #conta-gate .ini-nick { max-width:104px;padding-inline:6px; }
+      #conta-gate .ini-nick { max-width:120px;padding-inline:6px; }
       #conta-gate .ini-rodape .btn-pri { min-width:134px; }
     }
     @media (min-width:550px) and (max-width:900px) and (max-height:530px) and (orientation:landscape) {

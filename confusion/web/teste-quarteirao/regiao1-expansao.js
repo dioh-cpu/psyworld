@@ -1196,8 +1196,29 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     const corpo = $('#exp-corpo'), cabecalho = modal.querySelector('.modal-head');
     if (corpo && cabecalho) {
       const rect = alvo.getBoundingClientRect(), topo = cabecalho.getBoundingClientRect();
-      if (rect.top < topo.bottom && rect.bottom > topo.top && rect.left < topo.right && rect.right > topo.left) {
+      const sob = (r) => r.top < topo.bottom && r.bottom > topo.top && r.left < topo.right && r.right > topo.left;
+      if (sob(rect)) {
         corpo.scrollTop -= Math.ceil(topo.bottom - rect.top) + 6;
+      } else {
+        // Os botões de invocar ficam acima do resultado: nunca pela metade atrás do "← Refúgio".
+        const botoes = Array.from(corpo.querySelectorAll?.('button') || [])
+          .map((b) => b.getBoundingClientRect()).filter((r) => r.height);
+        const movido = (r, d) => ({ top: r.top + d, bottom: r.bottom + d, left: r.left, right: r.right });
+        const folga = (sentido) => {
+          let d = 0;
+          for (let i = 0; i < 6; i++) {
+            const cobertos = botoes.filter((r) => sob(movido(r, d)));
+            if (!cobertos.length) return d;
+            d += sentido > 0
+              ? Math.ceil(topo.bottom - Math.min(...cobertos.map((r) => r.top + d))) + 6
+              : -Math.ceil(Math.max(...cobertos.map((r) => r.bottom + d)) - (corpo.getBoundingClientRect?.().top ?? 0));
+          }
+          return null;
+        };
+        const fundo = corpo.getBoundingClientRect?.().bottom ?? Infinity;
+        const desce = folga(1), sobe = folga(-1);
+        if (desce && rect.top + desce + 44 <= fundo) corpo.scrollTop -= desce;
+        else if (sobe && rect.top + sobe >= topo.bottom) corpo.scrollTop -= sobe;
       }
     }
     alvo.focus({ preventScroll: true });

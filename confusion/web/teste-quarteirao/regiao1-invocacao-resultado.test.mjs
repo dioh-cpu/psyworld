@@ -111,6 +111,35 @@ test('ficha do Permanente deixa o controle focado abaixo do cabeçalho sobrepost
   }
 });
 
+test('resultado da Invocação em 800×360: os botões de invocar não ficam pela metade atrás do "← Refúgio"', () => {
+  const src = readFileSync(new URL('./regiao1-expansao.js', import.meta.url), 'utf8');
+  const ini = src.indexOf('  function focarResultadoPermanente(');
+  const fim = src.indexOf('  function abaBanner()', ini);
+  const fn = new Function('$', 'modal', src.slice(ini, fim) + 'return focarResultadoPermanente;');
+  // Medido no Chromium: cabeçalho 675..790 × 9..41; "Invocar ×10" ia para -6..38; ficha do resultado em 136.
+  // Ao descer, "Comprar tickets" (logo acima) também não pode parar atrás do cabeçalho.
+  for (const [cardTop, esperado] of [[136, 245 - 100], [300, 245 + 38]]) {
+    const corpo = {
+      scrollTop: 245,
+      getBoundingClientRect: () => ({ top: 0, bottom: 360 }),
+      querySelectorAll: () => [
+        { getBoundingClientRect: () => ({ top: -6, bottom: 38, left: 413, right: 585, height: 44 }) },
+        { getBoundingClientRect: () => ({ top: -6, bottom: 38, left: 591, right: 790, height: 44 }) },
+        { getBoundingClientRect: () => ({ top: -53, bottom: -18, left: 647, right: 780, height: 35 }) },
+      ],
+    };
+    const card = {
+      dataset: { invResultadoUid: 'u' },
+      getBoundingClientRect: () => ({ top: cardTop, bottom: cardTop + 220, left: 22, right: 166 }),
+      scrollIntoView() {}, focus() {},
+    };
+    const modal = { querySelectorAll: () => [card],
+      querySelector: () => ({ getBoundingClientRect: () => ({ top: 9, bottom: 41, left: 675, right: 790 }) }) };
+    fn(() => corpo, modal)('[data-inv-resultado-uid]', 'u');
+    assert.equal(corpo.scrollTop, esperado, `ficha em ${cardTop}`);
+  }
+});
+
 test('recibo diário do Permanente distingue as grátis e os tickets, sem rotular prêmio do tutorial', () => {
   const save = criarEstadoInicial();
   garantirEstadoIdle(save);
