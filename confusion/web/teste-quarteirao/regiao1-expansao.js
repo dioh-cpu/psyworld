@@ -723,6 +723,8 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     #modal-exp[data-tela="equipe"] .exp-abas > button[role="tab"] + button { border-left:1px solid #d7b47558 !important; }
     #modal-exp[data-tela="equipe"] .exp-abas > button[role="tab"][aria-selected="true"] { color:#ffe5a9; box-shadow:inset 0 -2px #dabe84; }
     #modal-exp[data-tela="equipe"] .exp-abas > button[role="tab"]:focus-visible { outline:2px solid #8bd7ff; outline-offset:-2px; }
+    /* Aba Domadores: o fundo do salão é claro e sem a faixa escura do Santuário; título e abas ganham sombra para continuarem legíveis. */
+    #modal-exp[data-tela="equipe"]:not([data-equipe-elemento]) :is(#exp-titulo, .exp-abas > button[role="tab"]) { text-shadow:0 1px 2px #000, 0 0 6px #000e, 0 0 14px #000c; }
     #modal-exp[data-equipe-elemento] > .exp-card > :is(.modal-head,.exp-abas) { background:#090d17d9; max-width:none; }
     #modal-exp[data-equipe-elemento] > .exp-card > .modal-head { margin:0; padding:5px clamp(8px,2vw,30px); border-bottom:1px solid #d3b58247; }
     #modal-exp[data-equipe-elemento] #exp-titulo { font:700 clamp(19px,2.8vw,37px)/1.12 Georgia,serif; color:#f5d69e; }

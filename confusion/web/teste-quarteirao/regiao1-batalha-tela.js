@@ -25,6 +25,8 @@ import { BOLHA_VEU_DA_RAINHA, ID_VEU_DA_RAINHA, MAX_TENTATIVAS_BOLHA_VEU_DA_RAIN
 import { criarLoopAnimacao, resolverAnimacaoArena, temFundoTransparente } from './regiao1-poses.js';
 import { idleCap1R2, criarIdleCap1R2, combinarIdleCap1 } from './regiao1-idles-cap1-r2.js';
 import { ehBrilhante, marcarBrilhante, attrsBrilhante, previaBrilhanteAtiva } from './regiao1-brilhante.js';
+import { kitComElementoDaRoupa } from './regiao1-kit-roupa.js';
+export { kitComElementoDaRoupa };
 import { arteVisualInicial, ehInicialComVisualNovo, elementoDaRoupaInicial, shinyInicialComArtePropria, shinyInicialComAssetProprio, visualInicialDe } from './regiao1-iniciais-visuais.js';
 import { bonusInimigoShiny, sortearInimigosShiny } from './regiao1-mutacao-regras.js';
 import { NOME_ELEMENTO } from '../core.js';
@@ -1471,27 +1473,6 @@ export function vestirRoupaInimigo(u, visualInicial) {
   const arte = arteVisualInicial(u);
   if (arte) u.arte = arte;
   return u;
-}
-// Efeitos de status que acompanham o elemento da roupa (mesma chance e duração):
-// - elétrica (provisório, 17/12/2026): queimadura vira paralisia no golpe de alvo
-//   único e confusão no golpe em área;
-// - fogo (pedido do usuário, 18/12/2026): congelamento vira queimadura;
-// - trevas (pedido do usuário, 18/12/2026): queimadura vira sangramento no golpe
-//   de alvo único.
-const TROCA_EFEITO_ROUPA = Object.freeze({
-  eletrico: (h, id) => (id === 'queimadura' ? (h.alvo === 'todos' ? 'confusao' : 'paralisia') : id),
-  fogo: (h, id) => (id === 'congelamento' ? 'queimadura' : id),
-  trevas: (h, id) => (id === 'queimadura' && h.alvo !== 'todos' ? 'sangramento' : id),
-});
-export function kitComElementoDaRoupa(kit, elemento) {
-  if (!elemento || !Array.isArray(kit)) return kit;
-  const troca = TROCA_EFEITO_ROUPA[elemento];
-  return kit.map((h) => {
-    if (!h) return h;
-    const n = h.elemento && h.elemento !== elemento ? { ...h, elemento } : h;
-    if (!troca || !Array.isArray(n.efeitos) || !n.efeitos.some((e) => e && troca(n, e.id) !== e.id)) return n;
-    return { ...n, efeitos: n.efeitos.map((e) => (e && troca(n, e.id) !== e.id ? { ...e, id: troca(n, e.id) } : e)) };
-  });
 }
 // A prévia de equipe usa a mesma preparação que a arena, sem iniciar uma luta.
 export function prepararAliadoDaArena(m, i, c, papeis = c.papeis || {},
