@@ -108,7 +108,7 @@ test('N186: resumoBatalha conta o elemento secundário (sem contar duas vezes)',
 });
 
 test('N186: fase 2-8 dá 3★ com Riscoar (fogo secundário) + Brasinha', () => {
-  assert.deepEqual(FASES_CAMPANHA_POR_ID['2-8'].condicaoEstrela3, { tipo: 'elemento', valor: 'fogo', minimo: 2, texto: 'Levar ao menos 2 Oníricos do elemento fogo' });
+  assert.deepEqual(FASES_CAMPANHA_POR_ID['2-8'].condicaoEstrela3, { tipo: 'elemento', valor: 'fogo', minimo: 2, texto: 'Levar ao menos 2 Oníricos do elemento Fogo' });
   const riscoar = M.criarUnidade({ id: 'a0', especie: 'Riscoar', nivel: 5, lado: 'a' });
   const brasinha = M.criarUnidade({ id: 'a1', especie: 'Brasinha', nivel: 5, lado: 'a' });
   const b = M.criarBatalha([riscoar, brasinha], []);

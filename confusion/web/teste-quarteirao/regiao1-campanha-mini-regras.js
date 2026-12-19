@@ -7,7 +7,7 @@ import { bonusFarmReliquias } from './regiao1-reliquias-farm.js';
 // Regras 100% puras (sem DOM). Reaproveita REGIOES, LINHAGENS_REINOS, specChefeReino, ENCONTROS_ALTOS_AMBAR e resumoBatalha.
 import { REGIOES, CLASSE_DA_ESPECIE, aplicarXp, aplicarXpDomador, multiplicadorXpDomador, multiplicadorOuroDomador } from './regiao1-progressao.js';
 import { ARTE_DA_ESPECIE, ELEMENTO_DA_ESPECIE, ESPECIES } from '../species.js';
-import { ELEMENTOS } from '../core.js';
+import { ELEMENTOS, NOME_ELEMENTO } from '../core.js';
 import { CATALOGO_REGIOES } from './regiao1-regioes-regras.js';
 import { LINHAGENS_REINOS, CHEFES_REINOS, CHEFES_REGIAO, specChefeReino } from './regiao1-kits-reinos.js';
 import { ENCONTROS_ALTOS_AMBAR, CHEFES_R2 } from './regiao2-altos-ambar.js';
@@ -258,7 +258,7 @@ function condicaoTerceiraEstrela(cap, faseNum, elementoRegiao) {
       ? elsCap2[faseNum % elsCap2.length]
       : (cap >= 3 && elsNovosReino.length ? elsNovosReino[faseNum % elsNovosReino.length] : elementoRegiao);
     if (cap === 1 && el === 'planta') return { tipo: 'elemento', valor: el, minimo: 1, texto: 'Levar pelo menos 1 Onírico do elemento Planta na equipe' };
-    return { tipo: 'elemento', valor: el, minimo: 2, texto: `Levar ao menos 2 Oníricos do elemento ${el}` };
+    return { tipo: 'elemento', valor: el, minimo: 2, texto: `Levar ao menos 2 Oníricos do elemento ${NOME_ELEMENTO[el] || el}` };
   }
   return { tipo: 'suprema', valor: 1, minimo: 1, texto: 'Usar a quarta habilidade (Suprema) pelo menos uma vez na batalha' };
 }
