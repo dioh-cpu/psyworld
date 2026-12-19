@@ -139,6 +139,9 @@ const CSS = `
     html body #modal-hw .modal-head { flex-wrap:nowrap; gap:6px; }
     html body #modal-hw .modal-head h3 { min-width:0; font-size:15px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
     html body #modal-hw .modal-head > :not(h3) { flex:none; }
+    /* Em 568px o título virava "Hal…": ele fica inteiro e só os recursos quebram em duas linhas. */
+    html body #modal-hw .modal-head > h3 { flex:none; }
+    html body #modal-hw .modal-head > .modal-recursos { flex:1 1 auto; min-width:0; flex-wrap:wrap; justify-content:flex-end; row-gap:3px; }
 
     /* Menus (Equipe, Relíquias, Mochila...): título, recursos, Refúgio e ✕ na mesma linha, ✕ no canto. */
     html body #modal-exp .exp-card > .modal-head { flex-wrap:nowrap; gap:6px; }
