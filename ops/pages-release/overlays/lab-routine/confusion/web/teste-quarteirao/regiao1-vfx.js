@@ -1196,6 +1196,8 @@ export async function tocarEvento(ctx, ev) {
   const arte = ev.arteAtor || A.querySelector('.un-fig img')?.getAttribute('src');
   const varForma = hab && (CLIPES_POR_ESPECIE[especie]?.[hab.id] || clipeFormaAbyssar(especie, arte, hab.id));
   const cfgClip = varForma ? { ...(cfg || {}), ...varForma } : cfg || clipeElemental(hab);
+  // Clipe escolhido pelo elemento (suprema por elemento ou clipe elemental) já vem na cor da roupa: usa o filtro calculado a partir dela.
+  if (hab && !varForma && !FX_HABILIDADES[hab.id] && A.dataset?.elemRoupa && !A.dataset.fxRoupa && hab.elemento === A.dataset.elemRoupa && A.dataset.habSkinRoupa != null) ctx.filtroSkin = A.dataset.habSkinRoupa;
   const E = ELEM[elem] || ELEM.neutro, ult = cfgClip?.ult || hab?.id === 'mini_suprema_abyssar' || (hab && hab.cd >= 5);
   if (ult && hab && !cfgClip?.efeitoNoCampo) await cutIn(ctx, A, hab, cfg?.cut?.[0] || E.cor, cfg?.cut?.[1] || E.cor2);
   const clip = cfgClip?.clip || hab?.clip; // o clipe publicado tem prioridade sobre o caminho previsto no kit
