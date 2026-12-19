@@ -275,8 +275,6 @@ export function iniciarHalloween({ getSave, salvar, mostrarToast, abrirModal, fe
       <h4>🔒 Banner de Halloween</h4><p>${H.AVISO_BANNER_HALLOWEEN}</p>
     </section>`;
     const sv = save(), h = hw(), n = h.contador[EDICAO.id] || 0, m = H.proximosMarcos(n), comuns = sv.idle.exp?.tickets || 0;
-    const gold = Number(sv.recompensas?.gold || 0).toLocaleString('pt-BR');
-    const diamantes = Number(sv.recompensas?.diamantes || 0).toLocaleString('pt-BR');
     // Ordem real do elenco da edição com Abyssar (T5) centralizado
     const ordemHW = ['abobrisco', 'velalume', 'abyssar', 'mortalio', 'vitrarco'];
     const elencoHW = ordemHW.map((sl) => LINHAGENS_HW.find((l) => l.slug === sl)).filter(Boolean);
@@ -284,9 +282,7 @@ export function iniciarHalloween({ getSave, salvar, mostrarToast, abrirModal, fe
     let s = `<div class="hw-hero">
       <div class="hw-topo">
         <div class="hw-pills">
-          <button class="btn-sec" data-hw-refugio="1" style="padding:4px 9px;font-size:11.5px">← Refúgio</button>
-          <span class="hw-pill">🪙 ${gold}</span>
-          <span class="hw-pill">💎 ${diamantes}</span>
+          <!-- ← Refúgio, ouro e diamantes já estão no cabeçalho do modal; aqui fica só o ticket da edição. -->
           <span class="hw-pill"><img class="ico" src="${INV_HW('tickets/halloween.png')}" alt="">HW: ${h.tickets} <span class="mut" style="font-weight:400">(comuns: ${comuns})</span></span>
         </div>
         <span class="hw-pills"><button class="btn-sec" data-hw-capa="1" style="padding:4px 9px;font-size:11px">${verCapaHW ? 'Ver Elenco' : 'Ver Capa'}</button></span>
