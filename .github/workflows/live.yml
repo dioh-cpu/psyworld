@@ -6,5 +6,5 @@ jobs:
     steps:
       - run: |
           B=https://dioh-cpu.github.io/psyworld/confusion/web/teste-quarteirao
-          for f in regiao1-kit-roupa.js regiao1-formacao-ui.js regiao1-expansao.js regiao1-criacao-regras.js; do curl -s "$B/$f?v=$RANDOM" -o $f; done
-          echo "::notice::kit-roupa $(grep -c TROCA_EFEITO_ROUPA regiao1-kit-roupa.js) formacao $(grep -c valorStatusFormacao regiao1-formacao-ui.js) dom $(grep -c 'Aba Domadores' regiao1-expansao.js) ficha $(grep -c 'kitComElementoDaRoupa(unidadeCombate' regiao1-criacao-regras.js)"
+          for f in regiao1-banner-reliquias-ouro-ui.js regiao1-adventurer-vitrine.js regiao1-codex-ui.js regiao1-mochila-arte.css; do curl -s "$B/$f?v=$RANDOM" -o $f; done
+          echo "::notice::ouro $(grep -c 'de ouro disponível' regiao1-banner-reliquias-ouro-ui.js) gold $(grep -c 'Gold' regiao1-banner-reliquias-ouro-ui.js) florivel $(grep -c "'Florivel'\]" regiao1-adventurer-vitrine.js) codex $(grep -c 'elemento: elementoDaRoupaInicial(membro)' regiao1-codex-ui.js) inc $(grep -c 'min(40vw,18rem)' regiao1-mochila-arte.css)"
