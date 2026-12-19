@@ -4,15 +4,15 @@
  * Usa o mesmo caminho da Campanha Mini (curvaNivelMiniPiloto + baseClasseMini), que o
  * tools/simular_iniciais_cap1.mjs não usa.
  *
- *   node tools/simular_balanco_defesa.mjs               # tabelas de atributos e dano
- *   node tools/simular_balanco_defesa.mjs --capitulos 40 # + vitórias por capítulo (40 lutas/fase)
- *   node tools/simular_balanco_defesa.mjs --json
+ *   node scripts/simular_balanco_defesa.mjs               # tabelas de atributos e dano
+ *   node scripts/simular_balanco_defesa.mjs --capitulos 40 # + vitórias por capítulo (40 lutas/fase)
+ *   node scripts/simular_balanco_defesa.mjs --json
  */
 import * as M from '../confusion/web/teste-quarteirao/regiao1-estrategia-regras.js';
 import * as P from '../confusion/web/teste-quarteirao/regiao1-progressao.js';
 import * as CM from '../confusion/web/teste-quarteirao/regiao1-campanha-mini-regras.js';
 import { criarEstadoDomadorBatalha } from '../confusion/web/teste-quarteirao/regiao1-domadores-regras.js';
-import { PERFIS_CAPITULOS_2_12, FORMAS_INICIAIS, INICIAIS } from './simular_iniciais_cap1.mjs';
+import { PERFIS_CAPITULOS_2_12, FORMAS_INICIAIS, INICIAIS } from '../tools/simular_iniciais_cap1.mjs';
 
 const CFG = M.BALANCO_DEFESA_CFG;
 const FORMA_V2 = structuredClone(P.BONUS_FORMA_CFG);

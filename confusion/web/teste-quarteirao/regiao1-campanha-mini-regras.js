@@ -389,7 +389,7 @@ export const CALIBRACAO_ONDAS_CAP1 = {
 };
 
 // Calibração dos Capítulos 2–12 refeita em dez/2026 para o balanço de defesa v2 (curva única de
-// atributos + defesa percentual), no motor real da Mini: tools/calibrar_capitulos_mini_v2.mjs.
+// atributos + defesa percentual), no motor real da Mini: scripts/calibrar_capitulos_mini_v2.mjs.
 // Alvo: o perfil ATRASADO (uma forma, um tier e uma estrela abaixo do perfil oficial, metade das
 // relíquias) bate as metas oficiais: fases 1–3 95%, 4–7 85%, 8–9 70%, chefe 70%. O perfil oficial
 // fica acima delas. Valores anteriores (curva por classe + defesa subtrativa) no histórico do git.

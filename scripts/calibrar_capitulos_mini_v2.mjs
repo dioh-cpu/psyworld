@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 // Procura, por capítulo e faixa, o bônus dos inimigos (CALIBRACAO_CAPITULOS_2_12) que deixa o perfil
 // "atrasado" nas metas oficiais (fases 1–3 95%, 4–7 85%, 8–9 70%, chefe 70%) no motor real da Mini v2.
-//   node tools/calibrar_capitulos_mini_v2.mjs [--lutas 24]
+//   node scripts/calibrar_capitulos_mini_v2.mjs [--lutas 24]
 import * as M from '../confusion/web/teste-quarteirao/regiao1-estrategia-regras.js';
 import * as P from '../confusion/web/teste-quarteirao/regiao1-progressao.js';
 import * as CM from '../confusion/web/teste-quarteirao/regiao1-campanha-mini-regras.js';
 import { criarEstadoDomadorBatalha } from '../confusion/web/teste-quarteirao/regiao1-domadores-regras.js';
-import { PERFIS_CAPITULOS_2_12, FORMAS_INICIAIS } from './simular_iniciais_cap1.mjs';
+import { PERFIS_CAPITULOS_2_12, FORMAS_INICIAIS } from '../tools/simular_iniciais_cap1.mjs';
 import { aliadoMini, inimigoMini, usarVersao } from './simular_balanco_defesa.mjs';
 
 usarVersao(2);
