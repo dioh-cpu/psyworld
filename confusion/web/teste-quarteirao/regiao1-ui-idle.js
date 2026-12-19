@@ -2565,9 +2565,9 @@ export function criarControladorIdleUI(ctx) {
     $('afk-detalhe').innerHTML = `
       <b>Tempo fora:</b> ${Math.floor(resumo.minutos / 60)}h ${resumo.minutos % 60}m<br>
       ⚔️ Abates estimados: <b>${resumo.abates}</b> · 🎟️ Passe: <b>+${resumo.xpPasseBruto ?? resumo.abates} XP</b> (1 XP/abate, sujeito à cota)<br>
-      🪙 Gold: <b>+${resumo.gold}g</b><br>
+      🪙 Ouro: <b>+${Number(resumo.gold || 0).toLocaleString('pt-BR')}</b><br>
       ⭐ <b>+${resumo.xp}</b> XP Domador${xpFormacao}<br>
-      🥚 Ovos encontrados: <b>${resumo.ovos}</b> ${resumo.colheitaFazenda ? `· 🌱 Fazenda: +${resumo.colheitaFazenda * 4}g` : ''}
+      🥚 Ovos encontrados: <b>${resumo.ovos}</b> ${resumo.colheitaFazenda ? `· 🌱 Fazenda: +${(resumo.colheitaFazenda * 4).toLocaleString('pt-BR')} de ouro` : ''}
     `;
     abrir('modal-offline');
   }
