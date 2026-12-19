@@ -30,6 +30,7 @@ import { premiosVisiveisCampanhaMini } from './regiao1-campanha-mini.js';
 import { capturarXpDaBatalha, medirXpDaBatalha } from './regiao1-resultado-xp.js';
 import { mostrarResultadoBatalha } from './regiao1-resultado-ui.js';
 import { arteVisualInicial, shinyInicialComArtePropria } from './regiao1-iniciais-visuais.js';
+import { retratoDomadorResultado } from './regiao1-domadores-regras.js';
 
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
@@ -147,7 +148,7 @@ export function classificarEncerramentoHunt(resumo) {
 export function estatisticasComArteHunt(estatisticas, aliados) {
   return estatisticas?.map((stat) => {
     const entrada = aliados?.[Number(/^a(\d+)$/.exec(stat.id)?.[1])];
-    const arte = entrada?.arteVisual || entrada?.arte || ARTE_DA_ESPECIE[stat.nome] || (stat.nome ? `assets/monsters/${stat.nome.toLowerCase()}/sprite-front.png` : '');
+    const arte = stat.domador ? retratoDomadorResultado(stat.id) : entrada?.arteVisual || entrada?.arte || ARTE_DA_ESPECIE[stat.nome] || (stat.nome ? `assets/monsters/${stat.nome.toLowerCase()}/sprite-front.png` : '');
     return { ...stat, arte: arte ? `../../../${arte}` : '', artePropriaShiny: entrada?.artePropriaShiny === true };
   });
 }

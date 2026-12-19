@@ -20,6 +20,7 @@ import {
 } from './regiao1-missoes-regras.js';
 import { CAPITULOS_CAMPANHA_MINI } from './regiao1-campanha-mini-regras.js';
 import { ARTE_DA_ESPECIE } from '../species.js';
+import { retratoDomadorResultado } from './regiao1-domadores-regras.js';
 
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
@@ -357,7 +358,7 @@ export function estatisticasComArteMissao(resumo, aliados) {
   return resumo?.estatisticas?.map((stat) => {
     // O id de arena a0..a3 segue a ordem do snapshot da formação inicial.
     const entrada = aliados[Number(/^a(\d+)$/.exec(stat.id || '')?.[1])];
-    const arte = entrada?.arteVisual || entrada?.arte || ARTE_DA_ESPECIE[stat.nome] || (stat.nome ? `assets/monsters/${String(stat.nome).toLowerCase()}/sprite-front.png` : '');
+    const arte = stat.domador ? retratoDomadorResultado(stat.id) : entrada?.arteVisual || entrada?.arte || ARTE_DA_ESPECIE[stat.nome] || (stat.nome ? `assets/monsters/${String(stat.nome).toLowerCase()}/sprite-front.png` : '');
     return { ...stat, arte: arte ? `../../../${arte}` : '', artePropriaShiny: entrada?.artePropriaShiny === true };
   });
 }

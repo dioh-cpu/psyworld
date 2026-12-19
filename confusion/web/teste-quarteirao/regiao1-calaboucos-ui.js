@@ -31,6 +31,7 @@ import { mostrarResultadoBatalha } from './regiao1-resultado-ui.js';
 import { criarRepeticaoAuto } from './regiao1-repeticao-auto.js';
 import { ARTE_DA_ESPECIE } from '../species.js';
 import * as regrasExpansao from './regiao1-exp-regras.js';
+import { retratoDomadorResultado } from './regiao1-domadores-regras.js';
 
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const ARTE_VITRINE = '../../../assets/confusion/interface/calaboucos/vitrine/';
@@ -603,7 +604,7 @@ export function estatisticasComArte(resumo, aliados) {
   return resumo?.estatisticas?.map((stat) => {
     // O id de arena a0..a3 segue a ordem do snapshot da formação inicial.
     const entrada = aliados[Number(/^a(\d+)$/.exec(stat.id || '')?.[1])];
-    const arte = entrada?.arteVisual || entrada?.arte || ARTE_DA_ESPECIE[stat.nome] || (stat.nome ? `assets/monsters/${String(stat.nome).toLowerCase()}/sprite-front.png` : '');
+    const arte = stat.domador ? retratoDomadorResultado(stat.id) : entrada?.arteVisual || entrada?.arte || ARTE_DA_ESPECIE[stat.nome] || (stat.nome ? `assets/monsters/${String(stat.nome).toLowerCase()}/sprite-front.png` : '');
     return { ...stat, arte: arte ? `../../../${arte}` : '', artePropriaShiny: entrada?.artePropriaShiny === true };
   });
 }

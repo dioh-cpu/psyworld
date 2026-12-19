@@ -44,16 +44,8 @@ import { etapaTutorialInterativo, definirVitoriaTutorial11 } from './regiao1-tut
 import { renderPreviaFase, CSS_PREVIA_FASE, enquadrarRetratoPrevia } from './regiao1-campanha-mini-previa.js';
 
 import { avisoComposicaoPreviaMini, CSS_EQUIPE_PREVIA_MINI, equipeDaPreviaMini, idsDaPreviaMini, prepararEquipeDaMini, renderEquipePreviaMini, vagasMudadasPreviaMini } from './regiao1-campanha-mini-equipe.js';
-import { DOMADORES_POR_ID } from './regiao1-domadores-regras.js';
+import { retratoDomadorResultado } from './regiao1-domadores-regras.js';
 
-// Mesmo retrato que a barra do Domador usa na batalha; sem ele, o placar
-// pedia assets/monsters/<nome>/sprite-front.png, que não existe.
-function retratoDomadorResultado(idStat) {
-  const id = String(idStat || '').replace(/^dom_/, '');
-  if (id === 'azazel') return 'assets/confusion/interface/descanso-v1/avatar-azazel.webp';
-  const dom = DOMADORES_POR_ID[id];
-  return dom?.arte?.retrato || dom?.retrato || 'assets/confusion/interface/descanso-v1/avatar-azazel.webp';
-}
 
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const pad2 = (n) => String(n).padStart(2, '0');
