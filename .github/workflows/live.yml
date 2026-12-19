@@ -6,7 +6,5 @@ jobs:
     steps:
       - run: |
           B=https://dioh-cpu.github.io/psyworld/confusion/web/teste-quarteirao
-          curl -s "$B/regiao1-iniciais-visuais.js?v=$RANDOM" -o v.js; curl -s "$B/regiao1-menus-celular.js?v=$RANDOM" -o m.js
-          echo "::notice::crossOrigin $(grep -c "crossOrigin = 'anonymous'" v.js) painel $(grep -c 'clamp(220px,38vw,340px)' m.js)"
-          curl -s -A "Mozilla/5.0" -H "Origin: https://dioh-cpu.github.io" -D h.txt -o /dev/null "https://pub-98e0dfdeca0f44d699d9d565b0ee85c2.r2.dev/05a6ffd6-e047-4e9c-9194-004dd31042f7.png"
-          echo "::notice::$(grep -i '^access-control-allow-origin' h.txt | tr -d '\r')"
+          for f in regiao1-kit-roupa.js regiao1-formacao-ui.js regiao1-expansao.js regiao1-criacao-regras.js; do curl -s "$B/$f?v=$RANDOM" -o $f; done
+          echo "::notice::kit-roupa $(grep -c TROCA_EFEITO_ROUPA regiao1-kit-roupa.js) formacao $(grep -c valorStatusFormacao regiao1-formacao-ui.js) dom $(grep -c 'Aba Domadores' regiao1-expansao.js) ficha $(grep -c 'kitComElementoDaRoupa(unidadeCombate' regiao1-criacao-regras.js)"
