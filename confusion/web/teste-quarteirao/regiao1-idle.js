@@ -177,7 +177,7 @@ export const ATRIBUTOS_DOMADOR = [
   { id: 'vit', sigla: 'VIT', nome: 'Vitalidade', desc: '+15 HP Máx e +1 DEF por ponto (mais resistência em áreas difíceis). Na Mini, cresce com a % de classe do Onírico a cada nível.' },
   { id: 'men', sigla: 'MEN', nome: 'Mente', desc: '+2 ATK Elemental e +1% proteção mental por ponto. Na Mini, cresce com a % de classe do Onírico a cada nível.' },
   { id: 'vin', sigla: 'VIN', nome: 'Vínculo', desc: '+3% XP ganho por ponto (fortalece o laço e acelera o progresso da equipe)' },
-  { id: 'sor', sigla: 'SOR', nome: 'Sorte', desc: '+3% Gold e +4% Fazenda por ponto' },
+  { id: 'sor', sigla: 'SOR', nome: 'Sorte', desc: '+3% Ouro e +4% Fazenda por ponto' },
 ];
 
 const HP_INICIAL_DOMADOR = 120;
@@ -527,9 +527,9 @@ export function calcularStatusDetalhado(save, agoraMs = Date.now()) {
       { nome: 'Defesa', total: def, detalhe: `Base Nv.${nivel} (${baseDef}) + VIT (${attrDef})` },
       {
         nome: temBonusFarm ? 'Multiplicadores (Domador e Relíquias)' : 'Multiplicadores (Domador)',
-        total: `XP ×${xpMult.toFixed(2)} · Gold ×${goldMult.toFixed(2)}`,
-        detalhe: `Domador: ${pct(xpDomador)} XP · ${pct(ouroDomador)} Gold` +
-          (temBonusFarm ? ` | Relíquias: ${pct(1 + farmRel.xp)} XP · ${pct(1 + farmRel.ouro)} Gold` : ''),
+        total: `XP ×${xpMult.toFixed(2)} · Ouro ×${goldMult.toFixed(2)}`,
+        detalhe: `Domador: ${pct(xpDomador)} XP · ${pct(ouroDomador)} Ouro` +
+          (temBonusFarm ? ` | Relíquias: ${pct(1 + farmRel.xp)} XP · ${pct(1 + farmRel.ouro)} Ouro` : ''),
       },
       { nome: 'Sanidade', total: `${idle.jogador.sanidade}/100`, detalhe: `Faixa atual: ${banda.name}` },
     ],
