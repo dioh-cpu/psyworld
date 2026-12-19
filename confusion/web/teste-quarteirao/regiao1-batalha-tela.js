@@ -540,6 +540,23 @@ POSES_BATALHA['assets/confusion/interface/estrategia/reinos/existentes/vaelith/0
 // na Região 2 a partir do nível 41 (abaixo disso, cai para a forma atual).
 const FASES = ['inicial', 'atual', 'evolucao'];
 export { SUBSTITUTO_R1 }; // mesma tabela do catálogo (#59)
+// Vida no painel do turno: até 999.999 como sempre foi; daí em diante em mi/bi/tri com uma casa.
+// Atual e máxima na mesma unidade dividem o sufixo ("60,5/62,3 mi") para caber no celular deitado.
+const UNIDADES_VIDA = [[1e12, 'tri'], [1e9, 'bi'], [1e6, 'mi']];
+const umaCasa = (n, d) => (Math.floor(n / d * 10) / 10).toLocaleString('pt-BR', { maximumFractionDigits: 1 });
+export function vidaCompactaHud(v, max = null) {
+  const n = Math.max(0, Math.round(Number(v) || 0));
+  const m = max == null ? null : Math.max(0, Math.round(Number(max) || 0));
+  const un = (x) => UNIDADES_VIDA.find(([d]) => x >= d);
+  if (m != null) {
+    const um = un(m);
+    if (!um) return `${n} / ${m}`;
+    const ua = un(n);
+    return ua?.[0] === um[0] ? `${umaCasa(n, um[0])}/${umaCasa(m, um[0])} ${um[1]}` : `${vidaCompactaHud(n)} / ${vidaCompactaHud(m)}`;
+  }
+  const u = un(n);
+  return u ? `${umaCasa(n, u[0])} ${u[1]}` : String(n);
+}
 export function formaDoEncontro(especie, nivel = 1, op = {}, regiao = 1) {
   const lin = LINHAS.find((l) => l.inicial === especie || l.atual === especie || l.evolucao === especie);
   if (lin) {
@@ -1348,12 +1365,14 @@ export function criarArena(host, { artes = {}, miniCap1 = false } = {}) {
     const nome = esc(dono.especie);
     const hp = hpVis.get(dono.id) ?? dono.hp;
     const pctHp = Math.max(0, Math.min(100, hp * 100 / (dono.hpMax || 1)));
+    // Vida em milhões vira "56,8 mi" para caber ao lado das habilidades no celular deitado.
+    const hpTxt = vidaCompactaHud(hp, dono.hpMax);
     const tiposDono = [...new Set([dono.elemento, dono.elementoSecundario])]
       .filter(tipo => Object.hasOwn(NOME_ELEMENTO, tipo));
     const marcasDono = tiposDono.map(tipo => `<i class="tb-ativo-el" role="img" style="--el:${acentoDoElemento(tipo)}" title="${esc(NOME_ELEMENTO[tipo])}" aria-label="${esc(NOME_ELEMENTO[tipo])}"></i>`).join('');
     const ativo = hudNovo
-      ? `<div class="tb-ativo ${dono.lado}"><span class="tb-ativo-ret"><img src="${caminhoU(dono, opArt)}"${filtroRetratoUnidade(dono)} alt=""></span><div class="tb-ativo-info"><b title="${nome}">${marcasDono}<span>${nome}</span></b><div class="tb-ativo-linha"><em>HP</em><span class="tb-ativo-hp" aria-hidden="true"><i style="width:${pctHp}%"></i></span><small>${hp} / ${dono.hpMax}</small></div></div></div>`
-      : `<div class="tb-ativo ${dono.lado}"><img src="${caminhoU(dono, opArt)}"${filtroRetratoUnidade(dono)} alt=""><div class="tb-ativo-info"><b title="${nome}">${nome}</b><span class="tb-ativo-hp" aria-hidden="true"><i style="width:${pctHp}%"></i></span><small>${hp} / ${dono.hpMax} HP</small></div></div>`;
+      ? `<div class="tb-ativo ${dono.lado}"><span class="tb-ativo-ret"><img src="${caminhoU(dono, opArt)}"${filtroRetratoUnidade(dono)} alt=""></span><div class="tb-ativo-info"><b title="${nome}">${marcasDono}<span>${nome}</span></b><div class="tb-ativo-linha"><em>HP</em><span class="tb-ativo-hp" aria-hidden="true"><i style="width:${pctHp}%"></i></span><small title="${hp} / ${dono.hpMax}">${hpTxt}</small></div></div></div>`
+      : `<div class="tb-ativo ${dono.lado}"><img src="${caminhoU(dono, opArt)}"${filtroRetratoUnidade(dono)} alt=""><div class="tb-ativo-info"><b title="${nome}">${nome}</b><span class="tb-ativo-hp" aria-hidden="true"><i style="width:${pctHp}%"></i></span><small title="${hp} / ${dono.hpMax}">${hpTxt} HP</small></div></div>`;
     if (!u) { pintar(ativo + (hudNovo ? '<span class="tb-hab-sep" aria-hidden="true"></span>' : '') + `<span class="tb-aguarde">${atual.lado === 'i' ? 'Turno do inimigo…' : 'Atacando automaticamente…'}</span>`); return; }
     if (hudNovo) { pintar(ativo + painelHabilidadesMini(u, manual, bloqueioAnimacao)); return; }
     const glifo = (h) => {

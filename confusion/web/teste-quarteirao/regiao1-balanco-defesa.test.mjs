@@ -70,3 +70,11 @@ test('ritmo de nível: igual até o Nv.100, mais lento depois, sem tirar nível 
   const r = P.aplicarXp(antigo, P.xpParaReal(340));
   assert.equal(r.depois, 341);
 });
+
+test('painel do turno mostra vida em milhões de forma compacta (cabe em 568×320)', async () => {
+  const { vidaCompactaHud } = await import('./regiao1-batalha-tela.js');
+  assert.equal(vidaCompactaHud(324371, 324371), '324371 / 324371');
+  assert.equal(vidaCompactaHud(56835535, 62380758), '56,8/62,3 mi');
+  assert.equal(vidaCompactaHud(900000, 62380758), '900000 / 62,3 mi');
+  assert.equal(vidaCompactaHud(1234567890), '1,2 bi');
+});
