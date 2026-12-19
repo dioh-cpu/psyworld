@@ -5,6 +5,8 @@ import { CATALOGO_DINOSSAUROS } from './regiao1-dinossauros-dados.js';
 import { FASES_CAMPANHA_POR_ID, avaliarEstrelasFase } from './regiao1-campanha-mini-regras.js';
 import { prepararAliadoDaArena } from './regiao1-batalha-tela.js';
 import { avisoComposicaoPreviaMini } from './regiao1-campanha-mini-equipe.js';
+// O Domador fica fora da batalha no jogo (DOMADOR_BALANCO.ageNaBatalha = false); aqui o mecanismo dormente segue testado.
+M.DOMADOR_BALANCO.ageNaBatalha = true;
 
 // Lote Motor de Batalha — N27 (escudo 0 do Despertar Jurássico), N99 (chefes
 // craftados neutro/ataque), N186 (3ª estrela ignora o secundário), N438

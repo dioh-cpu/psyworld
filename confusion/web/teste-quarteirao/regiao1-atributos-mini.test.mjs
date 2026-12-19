@@ -1,11 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { bonusAtributosDomadorMini, criarBatalha, criarUnidade, escalarAtributosDomadorMini, crescimentoTierMini, executar } from './regiao1-estrategia-regras.js';
+import { bonusAtributosDomadorMini, criarBatalha, criarUnidade, escalarAtributosDomadorMini, crescimentoTierMini, executar , DOMADOR_BALANCO } from './regiao1-estrategia-regras.js';
 import { fichaOnirico } from './regiao1-criacao-regras.js';
 import { previaEquipamentoMini } from './regiao1-ficha-equip-mini.js';
 import { criarEstadoInicial } from './regiao1-estado.js';
 import { garantirEstadoIdle, calcularStatusDetalhado } from './regiao1-idle.js';
 import { concederReliquia, equiparReliquia } from './regiao1-reliquias-regras.js';
+// O Domador fica fora da batalha no jogo (DOMADOR_BALANCO.ageNaBatalha = false); aqui o mecanismo dormente segue testado.
+DOMADOR_BALANCO.ageNaBatalha = true;
 
 const criarSave = (a = {}) => {
   const s = criarEstadoInicial();
