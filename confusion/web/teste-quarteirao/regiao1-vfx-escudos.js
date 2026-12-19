@@ -21,6 +21,9 @@ const POR_ELEMENTO = Object.freeze({
   planta: [ESCUDO_PLANTA_R2, ''],
   trevas: [ESCUDO_NOTURNO_R2, ''],
   fantasma: [ESCUDO_NOTURNO_R2, 'blur(1.6px)'],
+  // Terra (e Pedra): o escudo de luz, de raios e brilhos, puxado para bronze e âmbar de terra.
+  terra: [ESCUDO_LUZ_R2, 'sepia(.8) saturate(1.3) hue-rotate(-14deg) brightness(.72) contrast(1.3)'],
+  pedra: [ESCUDO_LUZ_R2, 'sepia(.8) saturate(1.3) hue-rotate(-14deg) brightness(.72) contrast(1.3)'],
 });
 // Parte do quadro ocupada pela bolha (medida nos seis arquivos): o vídeo é
 // esticado para a bolha cobrir o corpo inteiro do Onírico.
