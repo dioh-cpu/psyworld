@@ -79,7 +79,9 @@
 
 #modal-config > .cfg-cartao > .modal-head h3 { white-space:nowrap; }
 @media (max-height:380px) and (orientation:landscape) {
-  #modal-config > .cfg-cartao > .modal-head :is(.modal-recursos,.btn-fechar,.btn-sec) { flex-shrink:0; }
+  #modal-config > .cfg-cartao > .modal-head :is(.btn-fechar,.btn-sec) { flex-shrink:0; }
+  /* Em 568px os recursos não cabiam numa linha e empurravam o ✕ para fora da tela: agora quebram em duas linhas. */
+  #modal-config > .cfg-cartao > .modal-head .modal-recursos { flex:1 1 auto; min-width:0; flex-wrap:wrap; justify-content:flex-end; row-gap:3px; }
   #modal-config > .cfg-cartao > .modal-head .btn-fechar { min-width:44px; }
 }
 

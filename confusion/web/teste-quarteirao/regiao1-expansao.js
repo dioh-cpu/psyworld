@@ -434,7 +434,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
     #modal-exp .ref-perfil { display: flex; align-items: center; gap: 8px; background: rgba(24,14,34,.82); border: 1px solid rgba(243,194,122,.45); border-radius: 999px; padding: 3px 12px 3px 4px; color: #fff3e7; cursor: pointer; text-align: left; }
     #modal-exp .ref-perfil img { width: 36px; height: 36px; border-radius: 50%; object-fit: cover; border: 1.5px solid #f3c27a; background: #1e1129; }
     #modal-exp .ref-perfil b { display: block; font-size: 12.5px; line-height: 1.15; color: #fde68a; }
-    #modal-exp .ref-perfil small { display: block; font-size: 10.5px; opacity: .85; }
+    #modal-exp .ref-perfil small { display: block; font-size: 10.5px; opacity: .85; white-space: nowrap; }
     #modal-exp .ref-moedas { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
     #modal-exp .ref-pill { display: inline-flex; align-items: center; gap: 5px; background: rgba(24,14,34,.84); border: 1px solid rgba(243,194,122,.36); border-radius: 10px; padding: 5px 10px; font-size: 12px; font-weight: 700; color: #fff3e7; }
     #modal-exp .ref-btn-ico { width: 34px; height: 34px; display: inline-flex; align-items: center; justify-content: center; background: rgba(24,14,34,.86); border: 1.5px solid rgba(125,211,252,.55); border-radius: 10px; cursor: pointer; padding: 4px; }
