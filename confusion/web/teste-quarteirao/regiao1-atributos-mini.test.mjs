@@ -60,7 +60,7 @@ test('MEN só melhora dano de habilidades elementais, sem alterar básico, neutr
     const b = criarBatalha([u], [contrario()], { campanhaMini: mini });
     return golpe(b, tipo ? { tipo: 'habilidade', idx: 0 } : { tipo: 'atacar' });
   };
-  assert.equal(experimentar(3, 'dano', 'agua') - experimentar(0, 'dano', 'agua'), 18); // +6 ATQ ×1,48 (mago Nv. 25) = 9, ×2 Água/Pedra
+  assert.equal(experimentar(3, 'dano', 'agua') - experimentar(0, 'dano', 'agua'), 9); // +6 ATQ ×1,48 (mago Nv. 25) = 9, ×2 Água/Pedra, e a DEF percentual do alvo corta a mesma fração do ATQ extra
   assert.equal(experimentar(3, 'dano', 'neutro'), experimentar(0, 'dano', 'neutro'));
   assert.equal(experimentar(3, 'cura', 'agua'), experimentar(0, 'cura', 'agua'));
   assert.equal(experimentar(3, 'dano', 'agua', false), experimentar(0, 'dano', 'agua', false));

@@ -39,7 +39,7 @@ import { LIMITE_ALIADOS, criarUnidade, chanceCriticoCampanhaMini } from './regia
 import { arteDoIndividuo } from './regiao1-halloween-dados.js';
 import { attrsPalcoBrilhante } from './regiao1-brilhante.js';
 import { hwDe, bonusDoMembro, usarPocao, halloweenCapitulo8Concluido } from './regiao1-halloween-regras.js';
-import { tierDe, estrelasDe, faixaEstrela, bonusTier, bonusEstrelas, infoClasse, progressoDoDomador, POCOES, xpEfetivoPocaoOnirico, rotuloXpPocaoOnirico, xpPara, xpTotal, formaEfetiva } from './regiao1-progressao.js';
+import { tierDe, estrelasDe, faixaEstrela, bonusTier, bonusEstrelas, infoClasse, progressoDoDomador, POCOES, xpEfetivoPocaoOnirico, rotuloXpPocaoOnirico, xpPara, xpTotal, fatorRitmoXp, xpParaReal, formaEfetiva } from './regiao1-progressao.js';
 import { medirSilhuetaDaArte, POSICOES, spriteNoCampo, arteDaFormaAliado } from './regiao1-batalha-tela.js';
 import { ganharXpPasse } from './regiao1-passe-regras.js';
 import { fichaOnirico, evoluirFormaOnirico, tierDaUnidade, estrelasDaUnidade, raridadeRotulo, molduraDoTier, subirEstrela, criarTravaAcaoRepetida, preverSubirEstrela, planejarSubirEstrelaComOvos, subirEstrelaComOvos, uidsProtegidosCopiaT6, ESTRELAS_CFG } from './regiao1-criacao-regras.js';
@@ -1557,7 +1557,7 @@ export function iniciarExpansao({ getSave, salvar, mostrarToast, abrirModal, fec
         ${ff ? `<div class="eq-classe-acoes"><p class="eq-ident">${marcaElementos(ff.elemento, elementoSecundarioFicha)} · ${ff.classeInfo?.icone || ''} ${esc(ff.classe)}</p>
           <button type="button" class="btn-pri eq-gear-auto" data-eq-auto-equipar="1" data-rel-rec="${esc(emFoco.uid)}" title="Equipar as relíquias recomendadas neste Onírico">Auto equipar</button></div>
           <h3 style="color:${apresentacaoElemento(ff.elemento).cor}">${esc(emFoco.especie)}</h3><span class="eq-ident">Nv. ${ff.nivel} · T${ff.tier} · F${formaMostrada} · ${badgeEstrelas(ff.estrelas)}</span>
-          <progress class="eq-medidor-xp" value="${xpNoNivel}" max="${xpPara(ff.nivel)}" title="${xpNoNivel} / ${xpPara(ff.nivel)} XP" aria-label="Experiência para o próximo nível"></progress>
+          <progress class="eq-medidor-xp" value="${xpNoNivel}" max="${xpPara(ff.nivel)}" title="${Math.round(xpNoNivel * fatorRitmoXp(ff.nivel)).toLocaleString('pt-BR')} / ${xpParaReal(ff.nivel).toLocaleString('pt-BR')} XP" aria-label="Experiência para o próximo nível"></progress>
           <h4>Atributos</h4>
           ${bonusDaForma ? `<small class="eq-ident" data-eq-bonus-forma>F${formaMostrada} · +${bonusDaForma}% de HP, Ataque, Defesa e Velocidade em relação à F1</small>` : ''}
           ${conjuntosAtributos.map(([icone,nome,valor,sufixo = '']) => `<div class="eq-sheet-stat"><span><i aria-hidden="true">${icone}</i> ${nome}</span><b>${Number(valor).toLocaleString('pt-BR')}${sufixo}</b></div>`).join('')}

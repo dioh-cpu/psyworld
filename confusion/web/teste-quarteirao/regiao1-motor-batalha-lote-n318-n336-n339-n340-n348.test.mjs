@@ -173,7 +173,7 @@ test('N340 postura sobrevive à troca de onda', () => {
   // O campo só entra agora: se já estivesse ativo, limparia a onda 1 no início
   // da rodada 1 (antes do aliado defender) e a onda 2 no início da rodada 2.
   b.rngCampo = rng0;
-  b.campos = [{ id: 'c1', lado: 'i', fonte: 'a', turnos: 5, mult: 100, elemento: 'neutro', chance: 0, nome: 'Enxame' }];
+  b.campos = [{ id: 'c1', lado: 'i', fonte: 'a', turnos: 5, mult: 1000, elemento: 'neutro', chance: 0, nome: 'Enxame' }];
   const ator = M.atorAtual(b); // campo limpa a onda 1; onda 2 entra; inimigo rápido age primeiro
   assert.equal(b.onda, 2);
   assert.equal(ator?.id, 'i2');

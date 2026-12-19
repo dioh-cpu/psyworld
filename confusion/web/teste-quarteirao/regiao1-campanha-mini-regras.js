@@ -388,21 +388,23 @@ export const CALIBRACAO_ONDAS_CAP1 = {
   10: { qtds: [2, 3, 3], nvs: [23, 24, 24], especies: [['Xistolim', 'Cervomusgo'], ['Cervomusgo', 'Fanalino', 'Xistolim'], ['CHEFE', 'Xistolim', 'Cervomusgo']] },
 };
 
-// Calibração auditada para Capítulos 2–12 via fonte única tools/simular_iniciais_cap1.mjs --todos
-// (time realista de 4 Oníricos com invocações grátis acumuladas, evoluções T4/T5, relíquias e Azazel):
-// metas oficiais por capítulo: fases 1–3 ~95%, 4–7 ~85%, 8–10 ~70%.
+// Calibração dos Capítulos 2–12 refeita em dez/2026 para o balanço de defesa v2 (curva única de
+// atributos + defesa percentual), no motor real da Mini: tools/calibrar_capitulos_mini_v2.mjs.
+// Alvo: o perfil ATRASADO (uma forma, um tier e uma estrela abaixo do perfil oficial, metade das
+// relíquias) bate as metas oficiais: fases 1–3 95%, 4–7 85%, 8–9 70%, chefe 70%. O perfil oficial
+// fica acima delas. Valores anteriores (curva por classe + defesa subtrativa) no histórico do git.
 export const CALIBRACAO_CAPITULOS_2_12 = {
-  2:  { inicio: -0.13, meio: -0.13, fim: 0.49, chefe: 0.04 },
-  3:  { inicio:  0.68, meio:  0.54, fim: 0.77, chefe: 0.43 },
-  4:  { inicio:  1.72, meio:  1.05, fim: 1.53, chefe: 0.94 },
-  5:  { inicio:  1.95, meio:  0.99, fim: 1.25, chefe: 0.88 },
-  6:  { inicio:  2.93, meio:  1.84, fim: 2.06, chefe: 1.58 },
-  7:  { inicio:  2.09, meio:  1.70, fim: 1.92, chefe: 1.61 },
-  8:  { inicio:  1.86, meio:  1.58, fim: 1.81, chefe: 1.22 },
-  9:  { inicio:  2.76, meio:  2.06, fim: 2.17, chefe: 1.95 },
-  10: { inicio:  2.23, meio:  1.53, fim: 2.06, chefe: 1.39 },
-  11: { inicio:  2.57, meio:  1.78, fim: 2.12, chefe: 1.53 },
-  12: { inicio:  2.45, meio:  1.75, fim: 2.12, chefe: 1.53 },
+  2:  { inicio:  0.24, meio:  0.06, fim:  0.31, chefe:  0.62 },
+  3:  { inicio:  0.69, meio:  0.49, fim:  1.15, chefe:  1.15 },
+  4:  { inicio:  1.38, meio:  1.43, fim:  2.65, chefe:  2.93 },
+  5:  { inicio:  1.25, meio:  1.15, fim:  2.42, chefe:  2.95 },
+  6:  { inicio:  1.15, meio:  1.53, fim:  2.88, chefe:  3.89 },
+  7:  { inicio:  1.33, meio:  1.79, fim:  3.66, chefe:  4.63 },
+  8:  { inicio:  2.09, meio:  2.24, fim:  3.92, chefe:  5.14 },
+  9:  { inicio:  2.39, meio:  2.09, fim:  3.97, chefe:  4.55 },
+  10: { inicio:  1.58, meio:  1.66, fim:  3.28, chefe:  3.77 },
+  11: { inicio:  1.71, meio:  1.81, fim:  3.11, chefe:  3.59 },
+  12: { inicio:  1.91, meio:  1.73, fim:  3.00, chefe:  3.69 },
 };
 
 function aplicarCalibracaoCap2a12(ondas, cap, faseNum, tipo) {

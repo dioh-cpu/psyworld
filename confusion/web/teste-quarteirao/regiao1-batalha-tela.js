@@ -1702,12 +1702,12 @@ export function criarTelaBatalha({ getSaveAtivo, aoReceberXpFuga } = {}) {
     });
     const montarInimigos = (lista, pre) => lista.slice(0, 6).map(([esp, nv, elemento, op], i) => {
       const f = formaDoEncontro(esp, nv, op || {}, c.regiao ?? 1); // forma definida no encontro (e regra dos iniciais)
-      const u = criarUnidade({ id: `${pre}${i}`, especie: f.especie, nivel: nv, lado: 'i', papeis, elemento: f.substituido ? undefined : elemento, bonus: bonusInimigoShiny(op), curvaNivelMiniPiloto: c.campanhaMini === true });
+      const u = criarUnidade({ id: `${pre}${i}`, especie: f.especie, nivel: nv, lado: 'i', papeis, elemento: f.substituido ? undefined : elemento, bonus: bonusInimigoShiny(op), curvaNivelMiniPiloto: c.campanhaMini === true, ...(f.forma ? { formaFase: f.forma } : {}) });
       if (huntFixa && op?.referenciaHunt) {
         const [espRef, nvRef, elRef, opRef] = op.referenciaHunt;
         const refForma = formaDoEncontro(espRef, nvRef, opRef, c.regiao ?? 1);
         const ref = criarUnidade({ id: u.id, especie: refForma.especie, nivel: nvRef, lado: 'i', papeis,
-          elemento: refForma.substituido ? undefined : elRef, bonus: bonusInimigoShiny(opRef), curvaNivelMiniPiloto: true });
+          elemento: refForma.substituido ? undefined : elRef, bonus: bonusInimigoShiny(opRef), curvaNivelMiniPiloto: true, ...(refForma.forma ? { formaFase: refForma.forma } : {}) });
         for (const k of ['hp', 'hpMax', 'atk', 'def', 'velocidadeNivel', 'velMutacao']) {
           if (ref[k] == null) delete u[k]; else u[k] = ref[k];
         }

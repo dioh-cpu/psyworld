@@ -28,6 +28,20 @@ export function nivelDe(xp) {                                               // i
   }
   return lo;
 }
+// Ritmo de nível v2 (dez/2026): acima do Nv.100 cada nível custa mais XP ganho, para subir mais
+// devagar onde os números explodem. O XP guardado no save continua na unidade da tabela acima
+// (xpPara/xpTotal), então nenhum save precisa ser reescrito: o nível e a barra ficam como estão
+// e só o XP que entra daqui em diante rende menos. Custo real do nível n = xpPara(n) + 30 × (n − 100)².
+// Fica ×1,41 no Nv.140, ×2,15 no Nv.200, ×2,90 no Nv.300 e ×3,10 no Nv.340.
+export const RITMO_XP_CFG = { aPartirDe: 100, extraQuadratico: 30 };
+export function fatorRitmoXp(n) {
+  const lv = Math.max(1, Math.floor(Number(n) || 1));
+  const j = lv - RITMO_XP_CFG.aPartirDe;
+  return j > 0 ? 1 + (RITMO_XP_CFG.extraQuadratico * j * j) / xpPara(lv) : 1;
+}
+// XP de verdade que o nível n pede (o que a interface deve mostrar).
+export const xpParaReal = (n) => Math.round(xpPara(n) * fatorRitmoXp(n));
+
 // Soma XP preservando o excedente: sobe quantos níveis couberem e guarda o resto
 export function aplicarXp(obj, xp) {
   // N456 — nivel/xp corrompidos no save ('x', negativo, fracionário) geravam
@@ -35,9 +49,27 @@ export function aplicarXp(obj, xp) {
   const xpAtual = Math.max(0, Number(obj.xp) || 0);
   const nivelSalvo = Math.floor(Number(obj.nivel));
   const antes = nivelSalvo >= 1 ? nivelSalvo : nivelDe(xpAtual);
-  obj.xp = Math.max(xpAtual, xpTotal(antes)) + Math.max(0, Math.round(Number(xp) || 0));
+  let salvo = Math.max(xpAtual, xpTotal(antes));
+  let ganho = Math.max(0, Math.round(Number(xp) || 0));
+  let nivel = nivelDe(salvo);
+  const ultimoSemRitmo = RITMO_XP_CFG.aPartirDe;
+  while (ganho > 0) {
+    if (nivel <= ultimoSemRitmo) {
+      // Até o Nv.100 o custo é o da tabela: soma direta até a entrada do Nv.101.
+      const teto = xpTotal(ultimoSemRitmo + 1);
+      if (salvo + ganho <= teto) { salvo += ganho; ganho = 0; break; }
+      ganho -= teto - salvo; salvo = teto; nivel = ultimoSemRitmo + 1;
+      continue;
+    }
+    const f = fatorRitmoXp(nivel);
+    const falta = xpTotal(nivel + 1) - salvo;
+    if (ganho >= falta * f) { ganho -= falta * f; salvo += falta; nivel += 1; }
+    else { salvo += ganho / f; ganho = 0; }
+  }
+  obj.xp = Math.floor(salvo);
   obj.nivel = nivelDe(obj.xp);
-  return { antes, depois: obj.nivel, subiu: obj.nivel - antes, sobra: obj.xp - xpTotal(obj.nivel), proximo: xpPara(obj.nivel) };
+  const f = fatorRitmoXp(obj.nivel);
+  return { antes, depois: obj.nivel, subiu: obj.nivel - antes, sobra: Math.round((obj.xp - xpTotal(obj.nivel)) * f), proximo: xpParaReal(obj.nivel) };
 }
 export const previsaoXp = (obj, xp) => { const c = { nivel: obj.nivel, xp: obj.xp }; return aplicarXp(c, xp); };
 
@@ -223,8 +255,9 @@ export const TIER_CFG = {
 
 export const BONUS_FORMA_CFG = {
   1: { hp: 0.00, atk: 0.00, def: 0.00 },
-  2: { hp: 0.12, atk: 0.12, def: 0.10 }, // 2ª forma (Nv.41+)
-  3: { hp: 0.28, atk: 0.28, def: 0.22 }, // 3ª forma (Nv.81+)
+  // A DEF acompanha VIDA e ATQ na evolução (antes +10% e +22%, atrás dos +12% e +28%).
+  2: { hp: 0.12, atk: 0.12, def: 0.12 }, // 2ª forma (Nv.41+)
+  3: { hp: 0.28, atk: 0.28, def: 0.28 }, // 3ª forma (Nv.81+)
 };
 
 export function bonusForma(forma = 1) {
@@ -298,13 +331,14 @@ export const ESTRELAS_CFG = {
     laranja:     { fragmentos: 5, gold: 1000 },
     'arco-iris': { fragmentos: 8, gold: 2000 },
   },
-  // Ganho crescente e perceptível por estrela adicional (1★ = base +0%; cada estrela faz diferença real em combate)
+  // Ganho crescente e perceptível por estrela adicional (1★ = base +0%; cada estrela faz diferença real em combate).
+  // A DEF ganha o mesmo que VIDA e ATQ (antes ganhava 80%).
   ganhoPorFaixa: {
-    dourada:     { hp: 0.050, atk: 0.050, def: 0.040 }, // ★2..★6  (+25% em 6★)
-    vermelha:    { hp: 0.060, atk: 0.060, def: 0.048 }, // ★7..★12
-    roxa:        { hp: 0.070, atk: 0.070, def: 0.056 }, // ★13..★18
-    laranja:     { hp: 0.080, atk: 0.080, def: 0.064 }, // ★19..★24
-    'arco-iris': { hp: 0.100, atk: 0.100, def: 0.080 }, // ★25..★30
+    dourada:     { hp: 0.050, atk: 0.050, def: 0.050 }, // ★2..★6  (+25% em 6★)
+    vermelha:    { hp: 0.060, atk: 0.060, def: 0.060 }, // ★7..★12
+    roxa:        { hp: 0.070, atk: 0.070, def: 0.070 }, // ★13..★18
+    laranja:     { hp: 0.080, atk: 0.080, def: 0.080 }, // ★19..★24
+    'arco-iris': { hp: 0.100, atk: 0.100, def: 0.100 }, // ★25..★30
   },
 };
 

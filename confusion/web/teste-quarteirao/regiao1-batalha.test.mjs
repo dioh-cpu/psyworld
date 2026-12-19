@@ -234,12 +234,12 @@ const danoControlado = (especieA, especieD, lado, { elemento, idx } = {}) => {
 
 test('dano da Mini combina as duas defesas: cancela, acumula fraqueza ou acumula resistência dos dois lados', () => {
   for (const lado of ['a', 'i']) {
-    assert.equal(danoControlado('Brasinha', 'Hortigão', lado), 99); // Fogo 2 × 0,5
-    assert.equal(danoControlado('Brasinha', 'Sementil', lado), 199); // Fogo 2, mono
-    assert.equal(danoControlado('Tatuveludo', 'Riscoar', lado, { elemento: 'pedra' }), 399); // Pedra 2 × 2
-    assert.equal(danoControlado('Brasinha', 'Hortigardo', lado), 99); // Fogo ×2 em Planta, ×0,5 em Água
-    assert.equal(danoControlado('Gotalume', 'Vaelirion', lado), 24); // Água 0,5 × 0,5
-    assert.equal(danoControlado('Gotalume', 'Brasinha', lado), 199); // Água 2, mono
+    assert.equal(danoControlado('Brasinha', 'Hortigão', lado), 100); // Fogo 2 × 0,5 (DEF 0 não corta na defesa percentual)
+    assert.equal(danoControlado('Brasinha', 'Sementil', lado), 200); // Fogo 2, mono
+    assert.equal(danoControlado('Tatuveludo', 'Riscoar', lado, { elemento: 'pedra' }), 400); // Pedra 2 × 2
+    assert.equal(danoControlado('Brasinha', 'Hortigardo', lado), 100); // Fogo ×2 em Planta, ×0,5 em Água
+    assert.equal(danoControlado('Gotalume', 'Vaelirion', lado), 25); // Água 0,5 × 0,5
+    assert.equal(danoControlado('Gotalume', 'Brasinha', lado), 200); // Água 2, mono
     assert.equal(danoControlado('Tatuveludo', 'Lavândria', lado, { elemento: 'dragao' }), 2); // Fada zera multiplicador; piso existente do motor
     assert.equal(danoControlado('Tatuveludo', 'Riscoar', lado, { elemento: 'terra' }), 2); // Voador zera multiplicador
   }
@@ -252,11 +252,11 @@ test('habilidade existente de Hortinha usa Planta; ataques normais continuam Ág
   for (const lado of ['a', 'i']) {
     const hab = u('h', 'Hortinha', lado, 11).kit[0];
     assert.equal(hab.elemento, 'planta');
-    assert.equal(danoControlado('Hortinha', 'Gotalume', lado), 49);
-    assert.equal(danoControlado('Hortinha', 'Gotalume', lado, { idx: 0 }), Math.round(100 * hab.mult * 2 - 0.55));
+    assert.equal(danoControlado('Hortinha', 'Gotalume', lado), 50);
+    assert.equal(danoControlado('Hortinha', 'Gotalume', lado, { idx: 0 }), Math.round(100 * hab.mult * 2));
     const golpe = u('g', 'Uivaneve', lado, 11).kit[0];
     assert.equal(golpe.elemento, 'agua'); // O rótulo legado não altera a lógica mono anterior, de Gelo.
-    assert.equal(danoControlado('Uivaneve', 'Sementil', lado, { idx: 0 }), Math.round(100 * golpe.mult * 2 - 0.55));
+    assert.equal(danoControlado('Uivaneve', 'Sementil', lado, { idx: 0 }), Math.round(100 * golpe.mult * 2));
   }
 });
 
@@ -272,7 +272,7 @@ test('a IA tática da Mini prevê a mesma dupla tipagem aplicada no golpe real',
   const acao = M.decidir(b, inimigo, () => 0.05);
   assert.equal(acao.alvo, mono.id);
   M.executar(b, acao, () => 0.5);
-  assert.equal(mono.hp, 301);
+  assert.equal(mono.hp, 300);
   assert.equal(duplo.hp, 500);
 });
 
