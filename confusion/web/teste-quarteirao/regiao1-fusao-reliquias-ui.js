@@ -208,6 +208,8 @@ export function abrirFusaoReliquias({ save, salvar, render, getSave = () => save
     #rel-fusao-dialog .rf-slots img{width:36px;height:34px;object-fit:contain}
     #rel-fusao-dialog fieldset{min-width:0;margin:8px 0 0;padding:0;border:0}
     #rel-fusao-dialog legend{padding:0;font:700 20px/1.25 Georgia,serif;color:#ffe2b9}
+    /* A grade fica sob o rodapé fixo em 568px: o aviso "⌄" dela pousava em cima do "Fundir 5 peças". O aviso do próprio diálogo já indica a rolagem. */
+    #rel-fusao-dialog .rf-grid[data-cw-scroll-hint]::after{content:none}
     #rel-fusao-dialog .rf-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;padding:4px;max-height:min(41dvh,355px);overflow:auto;overscroll-behavior:contain}
     #rel-fusao-dialog .rf-empty{grid-column:1/-1;padding:14px 0;color:#e7ccbf}
     #rel-fusao-dialog .rf-card{position:relative;display:grid;justify-items:center;align-content:start;text-align:center;gap:2px;min-width:0;min-height:94px;box-sizing:border-box;padding:6px 3px;border:1px solid #80564d;border-radius:9px;background:linear-gradient(#482630,#251723);overflow-wrap:anywhere;cursor:pointer}
