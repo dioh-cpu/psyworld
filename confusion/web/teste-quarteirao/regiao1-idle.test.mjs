@@ -254,7 +254,7 @@ test('Idle: status nomeia relíquias só quando elas contribuem com XP/ouro, sem
   idle.reliquias.equipadas[membro.uid] = { anel: peca.id };
   const com = calcularStatusDetalhado(save);
   const fonte = com.fontes.find(f => f.nome === 'Multiplicadores (Domador e Relíquias)');
-  assert.match(fonte.detalhe, /Relíquias: \+12% XP · \+8% Gold/);
+  assert.match(fonte.detalhe, /Relíquias: \+12% XP · \+8% Ouro/);
   assert.equal(com.xpMult, sem.xpMult * 1.12);
   assert.equal(com.goldMult, sem.goldMult * 1.08);
 });
