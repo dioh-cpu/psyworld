@@ -104,6 +104,11 @@
 @media (max-height:480px) and (orientation:landscape) {
   #modal-temporada #temp-corpo { grid-template-columns:minmax(185px,33%) minmax(0,1fr);gap:6px; }
   #modal-temporada > .modal-card > .passe-cabecalho.modal-head { padding-block:5px; }
+  /* Celular deitado: o ✕ fica na mesma linha do título; os recursos quebram em duas linhas se faltar espaço. */
+  #modal-temporada > .modal-card > .passe-cabecalho.modal-head { flex-wrap:nowrap; align-items:center; gap:6px; }
+  #modal-temporada .passe-cabecalho h3 { flex:0 1 auto; min-width:0; font-size:clamp(15px,2.6vw,22px); }
+  #modal-temporada .passe-cabecalho .modal-recursos { flex:1 1 auto; min-width:0; flex-wrap:wrap; justify-content:flex-end; row-gap:3px; }
+  #modal-temporada .passe-cabecalho :is(.btn-voltar-refugio,.btn-fechar) { flex:none; }
   #modal-temporada #temp-corpo :is(.passe-painel,.passe-vitrine,.passe-diarias) { padding:6px; }
   #modal-temporada .passe-ajuda { margin-bottom:3px;font-size:10px; }
   #modal-temporada #temp-trilha .passe-col-dupla { grid-template-rows:20px repeat(2,minmax(72px,1fr));gap:3px; }

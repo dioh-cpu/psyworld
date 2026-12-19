@@ -129,6 +129,8 @@
     max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
 }
 #modal-tutorial.aberto { z-index: 200 !important; }
+/* A seta animada do "Próximo" sobe ~20px acima do botão: o texto ganha folga para ela não pousar na última linha. */
+#modal-tutorial #tut-texto { margin-bottom: 24px !important; }
 .modal-card {
   width: min(620px, 100%);
   max-width: 100%;
@@ -764,7 +766,8 @@ input:not([type="checkbox"]):not([type="range"]), select {
 }
 @media (orientation: landscape) and (max-height: 500px) {
   #modal-exp[data-tela="invocacao"] .inv-topo {
-    padding-right: 96px;
+    /* Reserva o "← Refúgio" e o ✕ do cabeçalho: com 96px o contador de invocações grátis ficava por baixo do Refúgio. */
+    padding-right: 130px;
   }
 }
 #modal-exp[data-tela="torres"] :is(.torre-filtros, .torres-subabas) {
