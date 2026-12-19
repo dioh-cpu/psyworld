@@ -6,5 +6,5 @@ jobs:
     steps:
       - run: |
           B=https://dioh-cpu.github.io/psyworld/confusion/web/teste-quarteirao
-          for f in regiao1-banner-reliquias-ouro-ui.js regiao1-adventurer-vitrine.js regiao1-codex-ui.js regiao1-mochila-arte.css; do curl -s "$B/$f?v=$RANDOM" -o $f; done
-          echo "::notice::ouro $(grep -c 'de ouro disponível' regiao1-banner-reliquias-ouro-ui.js) gold $(grep -c 'Gold' regiao1-banner-reliquias-ouro-ui.js) florivel $(grep -c "'Florivel'\]" regiao1-adventurer-vitrine.js) codex $(grep -c 'elemento: elementoDaRoupaInicial(membro)' regiao1-codex-ui.js) inc $(grep -c 'min(40vw,18rem)' regiao1-mochila-arte.css)"
+          for f in regiao1-configuracoes.css regiao1-interface.css regiao1-passe-trilha.css regiao1-expansao.js regiao1-vitoria-mini-ui.js regiao1-menus-celular.js regiao1-campanha-mini-regras.js; do curl -s "$B/$f?v=$RANDOM" -o $f; done
+          echo "::notice::cfg $(grep -c 'modal-head .modal-recursos { flex:1 1 auto' regiao1-configuracoes.css) tut $(grep -c 'tut-texto { margin-bottom: 24px' regiao1-interface.css) inv $(grep -c 'padding-right: 130px' regiao1-interface.css) passe $(grep -c 'passe-cabecalho.modal-head { flex-wrap:nowrap' regiao1-passe-trilha.css) chip $(grep -c 'ref-perfil small { display: block' regiao1-expansao.js) mi $(grep -c 'numeroMetrica' regiao1-vitoria-mini-ui.js) xp $(grep -c 'rb-mini-col .rb-xp-icon { display:none' regiao1-menus-celular.js) el $(grep -c 'NOME_ELEMENTO\[el\]' regiao1-campanha-mini-regras.js)"
