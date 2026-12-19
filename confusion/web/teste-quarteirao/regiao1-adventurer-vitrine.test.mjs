@@ -11,7 +11,7 @@ const render = (override = {}) => renderVitrineAdventurer({
 
 test('vitrine usa os T5 e as chances permanentes atuais sem mudar a seleção', () => {
   const html = render();
-  for (const nome of T5_BANNER) assert.match(html, new RegExp(nome === 'Florivel' ? 'Florível' : nome));
+  for (const nome of T5_BANNER) assert.match(html, new RegExp(nome));
   assert.equal((html.match(/class="adv-card"/g) || []).length, T5_BANNER.length);
   assert.match(html, /Água \/ Dragão/);
   for (const chance of Object.values(CHANCES_BANNER_PERMANENTE_PCT)) assert.ok(html.includes(`<strong>${chance}%</strong>`));

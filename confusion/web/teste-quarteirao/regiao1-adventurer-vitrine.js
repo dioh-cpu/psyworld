@@ -7,7 +7,7 @@ const ARTE = '../../../assets/confusion/interface/invocacao-adventurer/';
 const PORTRAITS = {
   Ignaraz: ['03-ignaraz.webp', 'Ignaraz'],
   Vaelirion: ['03-vaelirion.webp', 'Vaelirion'],
-  Florivel: ['03-florivel.webp', 'Florível'],
+  Florivel: ['03-florivel.webp', 'Florivel'],
 };
 const RARIDADES = [
   ['comum', 'Comum', '#bcc7d8'],

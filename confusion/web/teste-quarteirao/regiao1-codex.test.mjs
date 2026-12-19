@@ -94,3 +94,16 @@ test('Códex: trocar a forma exibida atualiza o filtro brilhante da arte', () =>
   aplicarFiltroFormaCodex(img, entrada, 2);
   assert.equal(img.dataset.brilhante, undefined);
 });
+
+test('Códex: o elemento do card segue a roupa do exemplar mostrado', () => {
+  const idle = { equipe: [
+    { especie: 'Brasinha', tier: 1, shiny: true, inicial: true, formaFase: 1 },
+    { especie: 'Gotalume', tier: 1 },
+  ], codex: { especies: {} } };
+  const entradas = entradasCodex(idle, dezembro);
+  const bra = entradas.find((e) => e.nome === 'Brasinha');
+  assert.match(bra.arte, /brasinha-shiny\.webp$/);
+  assert.equal(bra.elemento, 'eletrico');
+  assert.equal(entradas.find((e) => e.nome === 'Gotalume').elemento, 'agua');
+  assert.equal(entradas.find((e) => e.nome === 'Ignavor').elemento, 'fogo');
+});
