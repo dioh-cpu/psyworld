@@ -281,7 +281,7 @@ export function criarBatalha(aliados, inimigos, { ativos = LIMITE_ALIADOS, domad
   const estatisticas = Object.fromEntries(emCampoA.map((u) => [u.id, { id: u.id, nome: u.especie, dano: 0, cura: 0, escudo: 0, danoHp: 0, hpRecuperado: 0, escudoAbsorvido: 0 }]));
   // N257 — o Domador também entra no placar: sem a chave dom_<id>, dano/cura/
   // escudo dele (e o DoT/regen com fonte dom_*) eram descartados em silêncio.
-  if (domador) estatisticas[`dom_${domador.id}`] = { id: `dom_${domador.id}`, nome: domador.nome || 'Domador', domador: true, dano: 0, cura: 0, escudo: 0, danoHp: 0, hpRecuperado: 0, escudoAbsorvido: 0 };
+  if (domador && DOMADOR_BALANCO.ageNaBatalha) estatisticas[`dom_${domador.id}`] = { id: `dom_${domador.id}`, nome: domador.nome || 'Domador', domador: true, dano: 0, cura: 0, escudo: 0, danoHp: 0, hpRecuperado: 0, escudoAbsorvido: 0 };
   const shiniesReais = [...inimigos.slice(0, vagas + 2), ...ondas.flatMap((o) => o.slice(0, vagas))]
     .filter((u) => u.brilhanteReal === true && u.especieOvoBrilhante);
   return { aliados: emCampoA, inimigos: emCampoI, ...(campanhaMini ? { campanhaMini: true, ...(atributosDomadorMini?.atk ? { atkDomadorMini: atributosDomadorMini.atk } : {}) } : {}), esperaI: inimigos.slice(vagas, vagas + 2), rodada: 1, maxRodadas: Math.max(1, Math.floor(Number(maxRodadas) || LIMITE_RODADAS_BATALHA)), fila: [], log: [], shiniesReais, fim: null, motivoFim: null, ordem: [...emCampoA, ...emCampoI], turnos: 0, estatisticas, ...(domador ? { domador: prepararDomador(domador, emCampoA) } : {}), onda: endless?.inicio || 1, totalOndas: 1 + ondas.length, ...(endless ? { endless, ondasVencidas: 0 } : {}), ondasRestantes: ondas.map((o) => o.slice(0, vagas)) };
@@ -789,7 +789,9 @@ function posDano(b, a, perdido, rr, evento, proprioTurno = false) {
 // Domador: 5º aliado fora do campo (não ocupa vaga, não é alvo, não recebe dano). Sem barra: cada habilidade tem a própria
 // recarga, que já começa contando na entrada da batalha e desce 1 por rodada. Age logo após um turno aliado quando alguma está
 // pronta (prioridade Suprema → Técnica → Golpe). Gera b.eventoDomador para a tela tocar.
-export const DOMADOR_BALANCO = { dano: 0.2, apoio: 0.4 };
+// ageNaBatalha: false (dez/2026, pedido do jogador) — o Domador fica fora da luta: só os pontos dele
+// (atributosDomadorMini) e a passiva entram nos Oníricos. Sem comandos, sem dano e sem linha no resultado.
+export const DOMADOR_BALANCO = { dano: 0.2, apoio: 0.4, ageNaBatalha: false };
 function prepararDomador(d, aliados = []) {
   d.recargas = (d.habilidades || []).map((h) => Math.max(1, h.cd || 1));
   d.recargasMax = [...d.recargas]; atualizarBarraDomador(d);
@@ -1120,7 +1122,7 @@ export function executar(b, acao, rng) {
   fimDoTurno(u, { ataque: (ev.tipo === 'atacar' || ev.tipo === 'habilidade') && ev.alvos.length > 0, usou: Boolean(hab?.supremaMini) });
   if (hab?.adiantaSuprema) adiantarSupremaMini(u, hab.adiantaSuprema);
   b.fila.shift();
-  if (b.domador && u.lado === 'a') agirDomador(b, rng);
+  if (b.domador && u.lado === 'a' && DOMADOR_BALANCO.ageNaBatalha) agirDomador(b, rng);
   verificarFuria(b, ev); reforcar(b, ev); verificarFim(b, ev);
   if (b.log.length > 40) b.log = b.log.slice(-40);
   return b;

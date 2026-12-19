@@ -1,6 +1,8 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
 import * as M from './regiao1-estrategia-regras.js';
 import { criarEstadoDomadorBatalha } from './regiao1-domadores-regras.js';
+// O Domador fica fora da batalha no jogo (DOMADOR_BALANCO.ageNaBatalha = false); aqui o mecanismo dormente segue testado.
+M.DOMADOR_BALANCO.ageNaBatalha = true;
 const esp = 'Ignavor';
 const un = (id, lado, equip = null) => M.criarUnidade({ id, especie: esp, nivel: 20, lado, equip });
 const rodar = (b, rng, max = 400) => { for (let i = 0; i < max && !b.fim; i++) M.executar(b, M.decidir(b, M.atorAtual(b), rng), rng); };

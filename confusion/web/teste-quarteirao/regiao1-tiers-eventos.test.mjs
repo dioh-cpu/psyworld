@@ -7,6 +7,8 @@ import { BONUS_TIER as bonusTierHalloween, EDICAO, LINHAGENS_HW } from './regiao
 import { bonusDoMembro, invocarHW } from './regiao1-halloween-regras.js';
 import { PODER_EXCLUSIVO } from './regiao1-batalha-habilidades.js';
 import * as M from './regiao1-estrategia-regras.js';
+// O Domador fica fora da batalha no jogo (DOMADOR_BALANCO.ageNaBatalha = false); aqui o mecanismo dormente segue testado.
+M.DOMADOR_BALANCO.ageNaBatalha = true;
 
 test('tiers T1–T5 aplicam os percentuais aprovados igualmente a HP, ATQ e DEF', () => {
   const esperado = [0.10, 0.20, 0.30, 0.50, 0.80];

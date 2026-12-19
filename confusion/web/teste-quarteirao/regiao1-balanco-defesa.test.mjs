@@ -78,3 +78,20 @@ test('painel do turno mostra vida em milhões de forma compacta (cabe em 568×32
   assert.equal(vidaCompactaHud(900000, 62380758), '900000 / 62,3 mi');
   assert.equal(vidaCompactaHud(1234567890), '1,2 bi');
 });
+
+test('Domador fora da batalha: só a passiva e os pontos entram; ele não age nem aparece no resultado', async () => {
+  const { criarEstadoDomadorBatalha } = await import('./regiao1-domadores-regras.js');
+  assert.equal(M.DOMADOR_BALANCO.ageNaBatalha, false);
+  const dom = criarEstadoDomadorBatalha({ idle: { domadores: { equipado: 'azazel', colecao: { azazel: { nivel: 30, xp: 0 } } } } });
+  const a = M.criarUnidade({ id: 'a', especie: 'Brasinha', nivel: 30, lado: 'a' });
+  const semDom = M.criarUnidade({ id: 'a', especie: 'Brasinha', nivel: 30, lado: 'a' });
+  const i = M.criarUnidade({ id: 'i', especie: 'Tatuveludo', nivel: 30, lado: 'i' });
+  const b = M.criarBatalha([a], [i], { domador: dom, campanhaMini: true });
+  const p = b.domador.passivaAplicada || {};
+  if (p.ataquePct) assert.ok(a.atk > semDom.atk, 'passiva do Domador continua valendo');
+  const rng = M.criarRng(7);
+  for (let k = 0; k < 400 && !b.fim; k++) M.executar(b, M.decidir(b, M.atorAtual(b), rng), rng);
+  assert.equal(b.domador.acoesFeitas || 0, 0);
+  assert.equal(b.estatisticas[`dom_${dom.id}`], undefined);
+  assert.ok(!M.resumoBatalha(b).estatisticas.some((x) => x.domador));
+});

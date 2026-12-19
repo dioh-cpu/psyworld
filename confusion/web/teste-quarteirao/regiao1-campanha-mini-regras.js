@@ -392,19 +392,20 @@ export const CALIBRACAO_ONDAS_CAP1 = {
 // atributos + defesa percentual), no motor real da Mini: scripts/calibrar_capitulos_mini_v2.mjs.
 // Alvo: o perfil ATRASADO (uma forma, um tier e uma estrela abaixo do perfil oficial, metade das
 // relíquias) bate as metas oficiais: fases 1–3 95%, 4–7 85%, 8–9 70%, chefe 70%. O perfil oficial
-// fica acima delas. Valores anteriores (curva por classe + defesa subtrativa) no histórico do git.
+// fica acima delas. Refeita sem o golpe do Domador (ele só dá pontos e passiva, sem agir na luta).
+// Valores anteriores (curva por classe + defesa subtrativa) no histórico do git.
 export const CALIBRACAO_CAPITULOS_2_12 = {
-  2:  { inicio:  0.24, meio:  0.06, fim:  0.31, chefe:  0.62 },
-  3:  { inicio:  0.69, meio:  0.49, fim:  1.15, chefe:  1.15 },
-  4:  { inicio:  1.38, meio:  1.43, fim:  2.65, chefe:  2.93 },
-  5:  { inicio:  1.25, meio:  1.15, fim:  2.42, chefe:  2.95 },
-  6:  { inicio:  1.15, meio:  1.53, fim:  2.88, chefe:  3.89 },
-  7:  { inicio:  1.33, meio:  1.79, fim:  3.66, chefe:  4.63 },
-  8:  { inicio:  2.09, meio:  2.24, fim:  3.92, chefe:  5.14 },
-  9:  { inicio:  2.39, meio:  2.09, fim:  3.97, chefe:  4.55 },
-  10: { inicio:  1.58, meio:  1.66, fim:  3.28, chefe:  3.77 },
-  11: { inicio:  1.71, meio:  1.81, fim:  3.11, chefe:  3.59 },
-  12: { inicio:  1.91, meio:  1.73, fim:  3.00, chefe:  3.69 },
+  2:  { inicio:  0.19, meio:  0.01, fim:  0.24, chefe:  0.49 },
+  3:  { inicio:  0.57, meio:  0.41, fim:  0.97, chefe:  1.13 },
+  4:  { inicio:  1.28, meio:  1.33, fim:  2.47, chefe:  2.83 },
+  5:  { inicio:  1.13, meio:  1.05, fim:  2.22, chefe:  2.62 },
+  6:  { inicio:  0.95, meio:  1.30, fim:  2.75, chefe:  3.61 },
+  7:  { inicio:  1.23, meio:  1.51, fim:  3.49, chefe:  4.43 },
+  8:  { inicio:  1.91, meio:  2.17, fim:  3.97, chefe:  4.96 },
+  9:  { inicio:  2.22, meio:  1.94, fim:  3.79, chefe:  4.35 },
+  10: { inicio:  1.43, meio:  1.58, fim:  3.11, chefe:  3.51 },
+  11: { inicio:  1.61, meio:  1.68, fim:  2.98, chefe:  3.36 },
+  12: { inicio:  1.76, meio:  1.51, fim:  2.70, chefe:  3.44 },
 };
 
 function aplicarCalibracaoCap2a12(ondas, cap, faseNum, tipo) {

@@ -2,7 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ESPECIES } from '../species.js';
 import { fichaOnirico } from './regiao1-criacao-regras.js';
-import { bonusAtributosDomadorMini, criarBatalha, criarUnidade, executar } from './regiao1-estrategia-regras.js';
+import { bonusAtributosDomadorMini, criarBatalha, criarUnidade, executar , DOMADOR_BALANCO } from './regiao1-estrategia-regras.js';
+// O Domador fica fora da batalha no jogo (DOMADOR_BALANCO.ageNaBatalha = false); aqui o mecanismo dormente segue testado.
+DOMADOR_BALANCO.ageNaBatalha = true;
 
 const membro = { uid:'test-gota', especie:'Gotalume', nivel:40, tier:4, estrelas:1, formaFase:1 };
 function conta(pontuar, atributos = {}) {

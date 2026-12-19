@@ -1,6 +1,8 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
 import * as M from './regiao1-estrategia-regras.js';
 import { criarEstadoDomadorBatalha } from './regiao1-domadores-regras.js';
+// O Domador fica fora da batalha no jogo (DOMADOR_BALANCO.ageNaBatalha = false); aqui o mecanismo dormente segue testado.
+M.DOMADOR_BALANCO.ageNaBatalha = true;
 // Lote Motor de batalha (N318, N336, N339, N340, N348) — regiao1-estrategia-regras.js.
 // Cada teste falha no HEAD antes do fix e passa depois; os controles fixam o
 // comportamento que NÃO muda (efeito aplicado sem invencível, H2 com arma, etc.).

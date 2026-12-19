@@ -1,6 +1,8 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
 import * as M from './regiao1-estrategia-regras.js';
 import { criarEstadoDomadorBatalha } from './regiao1-domadores-regras.js';
+// O Domador fica fora da batalha no jogo (DOMADOR_BALANCO.ageNaBatalha = false); aqui o mecanismo dormente segue testado.
+M.DOMADOR_BALANCO.ageNaBatalha = true;
 // Lote Motor de Batalha / Estratégia (N207, N247, N385, N386) — regiao1-estrategia-regras.js.
 // N368 foi RETIRADO do lote (ver log fix-lote-estrategia-*.md): derivar o papel da
 // classe quebraria as 8 técnicas de evolução. Cada teste falha no HEAD antes do fix
