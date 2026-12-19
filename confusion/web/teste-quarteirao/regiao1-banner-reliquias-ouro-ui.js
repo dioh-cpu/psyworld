@@ -56,13 +56,13 @@ export function renderizarBannerReliquiasOuro(save, st) {
   const obtidas = st.bannerOuroObtidas;
   return `<style>${CSS}</style><section class="bl rel-ouro-banner" aria-label="${titulo}">
     <div class="rel-ouro-arte${obtidas ? ' aberto' : ''}" aria-hidden="true"></div>
-    <header><h3>${titulo}</h3><strong data-rel-ouro-saldo>${fmt(ouro)} Gold disponível</strong></header>
+    <header><h3>${titulo}</h3><strong data-rel-ouro-saldo>${fmt(ouro)} de ouro disponível</strong></header>
     <p>${Object.entries(chances).map(([rar, peso]) => `${peso}% ${nomeRar[rar]}`).join(' · ')} por peça.</p>
-    <p>Lote de ${quantidade} por ${fmt(preco)} Gold. Elementos variados, sem usar diamantes, tickets ou moedas de calabouço.</p>
+    <p>Lote de ${quantidade} por ${fmt(preco)} de ouro. Elementos variados, sem usar diamantes, tickets ou moedas de calabouço.</p>
     ${obtidas ? `<p role="status"><b>${obtidas.length} relíquias enviadas à bolsa</b></p><ul class="rel-ouro-itens" aria-label="Relíquias obtidas">${obtidas.map(card).join('')}</ul>` : ''}
     <div class="rel-ouro-acoes">
       ${obtidas ? '<button type="button" class="btn-sec" data-rel-ouro-fechar="1">Concluir</button>' :
-        `<button type="button" class="btn-pri" data-rel-ouro-invocar="1" ${motivo ? 'disabled' : ''}>Invocar ${quantidade} · ${fmt(preco)} Gold</button>`}
+        `<button type="button" class="btn-pri" data-rel-ouro-invocar="1" ${motivo ? 'disabled' : ''}>Invocar ${quantidade} · ${fmt(preco)} ouro</button>`}
       <small>${vagas} vagas livres. ${motivo || ''}</small>
     </div>
   </section>`;

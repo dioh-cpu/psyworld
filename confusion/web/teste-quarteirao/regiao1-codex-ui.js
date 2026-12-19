@@ -11,7 +11,7 @@ import { CHEFES_REVANCHE_CATALOGO } from './regiao1-revanche-regras.js';
 import { apresentacaoElemento, chavesElementos, condizComElemento, marcaElementos, marcaElemento } from './regiao1-icone-elemento.js';
 import { atributosBaseCodex, confirmarTierCodex } from './regiao1-codex-base.js';
 import { LINHAGENS_HW, formaDoTier } from './regiao1-halloween-dados.js';
-import { arteVisualInicial, shinyInicialComArtePropria } from './regiao1-iniciais-visuais.js';
+import { arteVisualInicial, elementoDaRoupaInicial, shinyInicialComArtePropria } from './regiao1-iniciais-visuais.js';
 import { attrsBrilhante, marcarBrilhante } from './regiao1-brilhante.js';
 
 const raiz = '../../../';
@@ -119,7 +119,9 @@ export function entradasCodex(idle, agora = Date.now()) {
       // (ex.: Nebulimperatriz) recebe o filtro brilhante, como nas demais
       // superfícies; inicial F1 shiny já mostra a arte shiny colorida.
       arteBrilhante: Boolean(membro && ehShiny(membro) && !shinyInicialComArtePropria(membro)),
-      retrato: !arteIndividual && e.retrato, formas, formaPreferida };
+      retrato: !arteIndividual && e.retrato, formas, formaPreferida,
+      // O card mostra o exemplar com a roupa vestida: o elemento acompanha a roupa.
+      ...(membro && elementoDaRoupaInicial(membro) ? { elemento: elementoDaRoupaInicial(membro) } : {}) };
   }).sort((a, b) => a.id - b.id);
 }
 

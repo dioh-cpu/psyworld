@@ -234,7 +234,7 @@
 #modal-mochila #mochila-corpo .cw-faz-local p{margin:3px 0;color:#e9ddf7;font-size:12px}
 #modal-mochila #mochila-corpo .cw-faz-custo{display:flex;align-items:center;gap:3px 5px;flex-wrap:wrap}
 @media(min-width:521px) and (max-height:385px){
-  #modal-mochila #mochila-corpo .cw-ovos-hero{min-height:48px;padding:3px 8px}
+  #modal-mochila #mochila-corpo .cw-ovos-hero{min-height:48px;padding:4px 8px 6px}
   #modal-mochila #mochila-corpo .cw-ovos-hero img{width:32px}
   #modal-mochila #mochila-corpo .cw-ovos-hero p{margin-top:2px}
   #modal-mochila #mochila-corpo .cw-faz-locais{gap:4px}
@@ -341,6 +341,6 @@
   flex:none;display:grid;justify-items:end;gap:4px;text-align:right
 }
 #modal-mochila #mochila-corpo .cw-inc-acoes small{
-  max-width:min(32vw,14rem);font-size:clamp(10px,1.5vw,12px);color:#e6dcfa
+  max-width:min(40vw,18rem);font-size:clamp(10px,1.5vw,12px);line-height:1.2;color:#e6dcfa
 }
 #modal-mochila #mochila-corpo .cw-inc-acoes button{min-height:36px}
