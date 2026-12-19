@@ -9,7 +9,7 @@ import { criarUnidade } from './regiao1-estrategia-regras.js';
 import { configurarSupremaMini, INDICE_SUPREMA_MINI } from './regiao1-mini-suprema.js';
 
 const tela = readFileSync(new URL('./regiao1-batalha-tela.js', import.meta.url), 'utf8');
-const ini = tela.indexOf('const efeitoEletrico');
+const ini = tela.indexOf('const TROCA_EFEITO_ROUPA');
 const fim = tela.indexOf('// A prévia de equipe usa');
 const ctx = {};
 runInNewContext(`${tela.slice(ini, fim).replace('export function', 'function')}\nthis.kitComElementoDaRoupa = kitComElementoDaRoupa;`, ctx);
@@ -40,10 +40,10 @@ test('roupa elétrica troca a queimadura: paralisia no alvo único e confusão n
 });
 
 test('outras roupas continuam com a queimadura do kit', () => {
-  const k = kitComElementoDaRoupa(KIT, 'trevas');
+  const k = kitComElementoDaRoupa(KIT, 'terra');
   assert.equal(k[0].efeitos[0].id, 'queimadura');
   assert.equal(k[1].efeitos[0].id, 'queimadura');
-  assert.equal(k[0].elemento, 'trevas');
+  assert.equal(k[0].elemento, 'terra');
 });
 
 test('suprema do Brasinha elétrico tem 50% de chance de atordoar; a de fogo não', () => {
@@ -53,4 +53,26 @@ test('suprema do Brasinha elétrico tem 50% de chance de atordoar; a de fogo nã
   const fogo = criarUnidade({ id: 'a1', especie: 'Brasinha', nivel: 32, lado: 'a', formaFase: 1 });
   configurarSupremaMini(fogo);
   assert.deepEqual(fogo.kit[INDICE_SUPREMA_MINI].efeitos || [], []);
+});
+
+test('roupa de fogo troca o congelamento por queimadura, mantendo turnos e chance', () => {
+  const kit = [{ id: 'fenda_estelar', alvo: 'todos', elemento: 'agua', efeitos: [{ id: 'congelamento', turnos: 1, chance: 0.45 }] },
+    { id: 'arco_ciano', alvo: 'um', elemento: 'agua', efeitos: [{ id: 'ataque_baixo', turnos: 2, chance: 0.6 }] }];
+  const k = kitComElementoDaRoupa(kit, 'fogo');
+  assert.deepEqual(k[0].efeitos, [{ id: 'queimadura', turnos: 1, chance: 0.45 }]);
+  assert.deepEqual(k[1].efeitos, kit[1].efeitos);
+  assert.ok(k.every((h) => h.elemento === 'fogo'));
+});
+
+test('roupa de trevas troca a queimadura por sangramento só no golpe de alvo único', () => {
+  const k = kitComElementoDaRoupa(KIT, 'trevas');
+  assert.deepEqual(k[0].efeitos, [{ id: 'sangramento', turnos: 3, chance: 0.7 }]);
+  assert.deepEqual(k[1].efeitos, KIT[1].efeitos);
+  assert.deepEqual(k[2].efeitos, KIT[2].efeitos);
+});
+
+test('roupa sem troca (terra) só muda o elemento', () => {
+  const k = kitComElementoDaRoupa(KIT, 'terra');
+  assert.deepEqual(k.map((h) => h.efeitos), KIT.map((h) => h.efeitos));
+  assert.ok(k.every((h) => h.elemento === 'terra'));
 });
