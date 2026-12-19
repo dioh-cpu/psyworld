@@ -6,5 +6,5 @@ jobs:
     steps:
       - run: |
           B=https://dioh-cpu.github.io/psyworld/confusion/web/teste-quarteirao
-          for f in regiao1-calaboucos-ui.js regiao1-domadores-regras.js regiao1-halloween.js regiao1-menus-celular.js regiao1-fusao-reliquias-ui.js regiao1-ui-idle.js; do curl -s "$B/$f?v=$RANDOM" -o $f; done
-          echo "::notice::dom $(grep -c 'stat.domador ? retratoDomadorResultado' regiao1-calaboucos-ui.js) regra $(grep -c 'export function retratoDomadorResultado' regiao1-domadores-regras.js) hwdup $(grep -c 'data-hw-refugio="1"' regiao1-halloween.js) hwh3 $(grep -c 'modal-hw .modal-head > h3 { flex:none' regiao1-menus-celular.js) forja $(grep -c 'rf-grid\[data-cw-scroll-hint\]::after{content:none}' regiao1-fusao-reliquias-ui.js) ouro $(grep -c '🪙 Ouro:' regiao1-ui-idle.js)"
+          for f in regiao1-resultado-xp.js; do curl -s "$B/$f?v=$RANDOM" -o $f; done
+          echo "::notice::xp $(grep -c 'ganho: xpGanhoReal(a.xp, depois.xp)' regiao1-resultado-xp.js)"
