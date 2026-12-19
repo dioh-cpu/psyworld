@@ -34,13 +34,38 @@ export function crescerAtributoNivelPiloto(inicial, passo, taxa, nivel) {
   const lineares = Math.min(n - 1, Math.max(0, Math.ceil((passo / taxa - inicial) / passo)));
   return (inicial + passo * lineares) * Math.pow(1 + taxa, n - 1 - lineares);
 }
+// Balanço da defesa (dez/2026). Na versão 1 (legada) cada classe tinha um atributo com juros
+// de 4% por nível e os outros com 2%: no Nv.340 o ATQ do guerreiro ficava ~340x maior que a
+// própria VIDA e DEF, relativo ao Nv.1, e nenhuma fórmula de defesa segurava. Na versão 2:
+//  - VIDA, ATQ e DEF de todas as classes crescem no mesmo ritmo (o ritmo do ATQ do guerreiro,
+//    então nenhum número cai); a identidade da classe fica nos multiplicadores fixos.
+//  - A defesa é percentual com retorno decrescente: dano × K / (K + DEF). K acompanha a DEF de
+//    referência do nível e do tier de quem ataca, então a mesma DEF relativa corta a mesma fração
+//    em qualquer nível. DEF = K corta 50%; um Onírico de referência no mesmo nível e tier corta ~29%.
+// `versao: 1` existe só para o simulador comparar antes e depois (tools/simular_balanco_defesa.mjs).
+export const BALANCO_DEFESA_CFG = {
+  versao: 2,
+  taxaNivelMini: 0.04,
+  kPorDefesaReferencia: 2.5,
+  multDefendendo: 2,
+};
+const taxaClasseLegada = (classe, alvo) => (classe === alvo ? 0.04 : 0.02);
 export function atributosBaseNivelPiloto(nivel, classe) {
+  const v2 = BALANCO_DEFESA_CFG.versao >= 2, t = BALANCO_DEFESA_CFG.taxaNivelMini;
   return {
-    hp: crescerAtributoNivelPiloto(71, 13, classe === 'suporte' ? 0.04 : 0.02, nivel),
-    atk: crescerAtributoNivelPiloto(11.8, 2.8, classe === 'guerreiro' ? 0.04 : 0.02, nivel),
-    def: crescerAtributoNivelPiloto(5.4, 1.4, classe === 'tanque' ? 0.04 : 0.02, nivel),
+    hp: crescerAtributoNivelPiloto(71, 13, v2 ? t : taxaClasseLegada(classe, 'suporte'), nivel),
+    atk: crescerAtributoNivelPiloto(11.8, 2.8, v2 ? t : taxaClasseLegada(classe, 'guerreiro'), nivel),
+    def: crescerAtributoNivelPiloto(5.4, 1.4, v2 ? t : taxaClasseLegada(classe, 'tanque'), nivel),
   };
 }
+// DEF de referência do nível (Onírico de ataque, F1, T1, sem equipamento) na curva usada pela unidade.
+export function defesaReferenciaNivel(nivel, curvaMini = false) {
+  const n = Math.max(1, Math.floor(Number(nivel) || 1));
+  return curvaMini ? atributosBaseNivelPiloto(n).def : 4 + n * 1.4;
+}
+// K da fórmula percentual para quem ataca neste nível e tier.
+export const kDefesaDoNivel = (nivel, curvaMini = false, fatorTier = 1) =>
+  BALANCO_DEFESA_CFG.kPorDefesaReferencia * defesaReferenciaNivel(nivel, curvaMini) * Math.max(0.1, Number(fatorTier) || 1);
 export function velocidadeNivelPiloto(nivel, classe, estrelas = 1) {
   const absoluto = { assassino: 120, suporte: 105, mago: 105, guerreiro: 100 }[classe] || 90;
   return crescerAtributoNivelPiloto(absoluto + 1.2, 1.2, classe === 'assassino' ? 0.04 : 0.02, nivel) + (estrelas - 1) * 1.5;
@@ -126,8 +151,10 @@ export function criarUnidade({ id, especie, nivel, lado, papeis = {}, bonus = {}
   const be = bonus._jaTemEstrelas ? { hp: 0, atk: 0, def: 0 } : bonusEstrelas(estEfetivas, cfgEstrelas);
   const formaEfetivaUnidade = formaEfetiva(especie, formaFase ?? bonus._formaFase);
   const aliadoMini = lado === 'a' && curvaNivelMiniPiloto && baseClasseMini;
-  const bf = bonusForma(aliadoMini ? 1 : formaEfetivaUnidade);
-  const fatorForma = aliadoMini ? FATOR_FORMA_ALIADA_MINI[formaEfetivaUnidade] : 1;
+  // v2: o inimigo da Mini evolui pela mesma regra do aliado (F2 ×1,30, F3 ×1,50 sobre a F1).
+  const formaComoAliadoMini = aliadoMini || (lado !== 'a' && curvaNivelMiniPiloto && BALANCO_DEFESA_CFG.versao >= 2);
+  const bf = bonusForma(formaComoAliadoMini ? 1 : formaEfetivaUnidade);
+  const fatorForma = formaComoAliadoMini ? FATOR_FORMA_ALIADA_MINI[formaEfetivaUnidade] : 1;
   const perfil = aliadoMini ? PERFIL_ALIADO_MINI[cls] : null;
   const fatorTier = aliadoMini ? crescimentoTierMini(tEfetivo, Math.max(1, Number(nivel) || 1)) : 1;
   const cadenciaEfetiva = cadencia || bonus._cadencia || null;
@@ -138,6 +165,9 @@ export function criarUnidade({ id, especie, nivel, lado, papeis = {}, bonus = {}
     def: (bonus.def || 0) + bt.def + be.def + bf.def + cat.def,
   };
   const s = statsDoNivel(nivel, papel, curvaNivelMiniPiloto ? cls : null, baseClasseMini && lado === 'a' ? cls : null, especie);
+  // K da defesa percentual: nível e tier de quem ataca (o tier entra como entra na própria DEF).
+  const tierK = aliadoMini ? fatorTier : 1 + (temTierInformado || bonus._jaTemTier ? bonusTier(tEfetivo, cfgTier).def : 0);
+  const kDef = kDefesaDoNivel(nivel, curvaNivelMiniPiloto, tierK);
   // Multiplica o resultado orgânico da F1; equipamento e pontos do Domador seguem depois.
   const org = (k) => s[k] * (perfil?.[k] ?? 1) * (1 + bTotal[k]) * fatorTier * fatorForma;
   const hpMax = Math.round(org('hp'));
@@ -154,7 +184,7 @@ export function criarUnidade({ id, especie, nivel, lado, papeis = {}, bonus = {}
     habilidades: nomesHabilidades,
     kit, cd: [0, 0, 0], efeitos: {},
     hpMax, hp: hpMax, atk: Math.round(org('atk')), def: Math.round(org('def')),
-    defendendo: false, recarga: 0,
+    defendendo: false, recarga: 0, kDef,
     ...(curvaNivelMiniPiloto ? { velocidadeNivel: velocidadeNivelPiloto(nivel, cls, estEfetivas) * fatorForma } : {}),
     ...(equip ? aplicarEquip(equip) : {}),
   };
@@ -731,8 +761,19 @@ function dano(b, u, alvo, mult, rng, opc = {}) {
   const bonusCritico = (u.equip?.critico || 0) + (u.efeitos?.panico?.critico || 0) + (u.criticoDomador || 0);
   const critico = b.campanhaMini ? chanceCriticoCampanhaMini(u.classe, bonusCritico) : Math.min(1, bonusCritico);
   if (!opc.semCritico && critico && rng() < critico) { base *= 1.5 + (u.equip?.danoCritico || 0); if (opc.info) opc.info.critico = true; }
-  const reduz = efetivo(alvo, 'def') * (alvo.defendendo ? 1.1 : 0.55) * (1 - (opc.ignorarDef || 0));
-  return Math.max(2, Math.round(base - reduz));
+  return Math.max(2, Math.round(aplicarDefesa(base, u, alvo, opc.ignorarDef || 0)));
+}
+// Dano depois da defesa do alvo. v2: percentual com retorno decrescente (nunca zera, nunca é
+// atropelada por ATQ alto). v1: subtrativa legada (DEF × 0,55; × 1,1 defendendo).
+export function aplicarDefesa(base, atacante, alvo, ignorarDef = 0) {
+  const pen = 1 - Math.min(1, Math.max(0, Number(ignorarDef) || 0));
+  if (BALANCO_DEFESA_CFG.versao < 2) return base - efetivo(alvo, 'def') * (alvo.defendendo ? 1.1 : 0.55) * pen;
+  // DEF zerada não corta nada (efetivo() tem piso 1, pensado para a conta subtrativa).
+  const defBase = Number(alvo?.def) > 0 ? efetivo(alvo, 'def') : 0;
+  const def = defBase * (alvo.defendendo ? BALANCO_DEFESA_CFG.multDefendendo : 1) * pen;
+  // Fontes sem nível próprio (golpe do Domador) usam o K do nível do alvo.
+  const k = atacante?.kDef || alvo?.kDef || kDefesaDoNivel(atacante?.nivel || alvo?.nivel || 1);
+  return base * k / (k + Math.max(0, def));
 }
 // Depois de perder vida: Pânico Contido (uma vez, abaixo do limiar ganha ataque) e barra do domador quando um aliado apanha
 function posDano(b, a, perdido, rr, evento, proprioTurno = false) {
@@ -1058,7 +1099,7 @@ export function executar(b, acao, rng) {
     const esc = armaDe(u, idx, 'escudo_proprio'); if (esc && u.hp > 0) { const valorEscudo = Math.round(u.hpMax * esc.valor * (1 + (u.equip?.bonusCura || 0) + (u.curaMutacao || 0))); if (aplicarEscudo(u, { turnos: 4, valor: valorEscudo, fonte: u.id })) { registrarEstatistica(b, u.id, 'escudo', valorEscudo); ev.escudoProprio = true; } }
     // Enxame: fica sobre o time alvo e causa dano em todos no começo de cada rodada seguinte, com chance de veneno
     // N103: sem a guarda, um atacante derrubado no meio da habilidade (ex.: por contra-ataque) ainda deixava o campo.
-    if (hab?.enxame && u.hp > 0) { const id = `enx${b.turnos}_${u.id}`; (b.campos ||= []).push({ id, lado: u.lado === 'a' ? 'i' : 'a', fonte: u.id, fonteDados: { id: u.id, atk: u.atk, elemento: u.elemento, classe: u.classe, equip: u.equip, efeitos: { ...(u.efeitos || {}) }, criticoDomador: u.criticoDomador }, turnos: hab.enxame.turnos, mult: hab.enxame.mult, elemento: hab.elemento, chance: hab.enxame.chance, nome: hab.nome }); ev.enxame = { id, lado: u.lado === 'a' ? 'i' : 'a' }; }
+    if (hab?.enxame && u.hp > 0) { const id = `enx${b.turnos}_${u.id}`; (b.campos ||= []).push({ id, lado: u.lado === 'a' ? 'i' : 'a', fonte: u.id, fonteDados: { id: u.id, atk: u.atk, kDef: u.kDef, nivel: u.nivel, elemento: u.elemento, classe: u.classe, equip: u.equip, efeitos: { ...(u.efeitos || {}) }, criticoDomador: u.criticoDomador }, turnos: hab.enxame.turnos, mult: hab.enxame.mult, elemento: hab.elemento, chance: hab.enxame.chance, nome: hab.nome }); ev.enxame = { id, lado: u.lado === 'a' ? 'i' : 'a' }; }
     ev.alvo = ev.alvos[0]?.id || principal.id; ev.valor = ev.alvos[0]?.valor || 0; ev.morreu = ev.alvos[0]?.morreu;
     b.log.push(`${u.especie} ${hab ? `usou ${hab.nome} em` : 'atacou'} ${ev.alvos.length > 1 ? `${ev.alvos.length} golpes` : principal.especie} (−${ev.alvos.map((x) => x.valor).join('/−')})${ev.alvos.some((x) => x.morreu) ? ' e derrotou' : ''}${ev.roubo ? `, roubando ${ev.roubo} de vida` : ''}.`);
     if (ev.alvos.some((x) => x.efeitos.length)) b.log.push(`Efeitos: ${ev.alvos.flatMap((x) => x.efeitos).map((id) => EFEITOS[id].nome).join(', ')}.`);
@@ -1116,10 +1157,9 @@ function alvoTaticoMini(u, alvos, hab = null, idx = -1) {
   const rank = candidatos.map((a) => {
     const elemento = multiplicadorElementalDeCombate(u, a, hab?.elemento);
     const base = efetivo(u, 'atk') * (hab?.mult ?? 1) * elemento * (fator + (a.efeitos?.escudo ? perf : 0));
-    const reducao = efetivo(a, 'def') * (a.defendendo ? 1.1 : 0.55) * (1 - pen);
     const extraMax = hab?.pctVidaMax ? Math.round(a.hpMax * hab.pctVidaMax) : 0;
     const extra = a.chefe ? Math.min(extraMax, Math.round(u.atk * (hab?.limiteChefe || 4))) : extraMax;
-    const estimado = Math.max(2, Math.round(base - reducao)) + extra;
+    const estimado = Math.max(2, Math.round(aplicarDefesa(base, u, a, pen))) + extra;
     const escudo = a.efeitos?.escudo?.valor || 0;
     // Usa o dano sem crítico próximo da média, não lê nem consome a rolagem futura.
     return { id: a.id, abate: estimado >= a.hp + escudo, elemento,

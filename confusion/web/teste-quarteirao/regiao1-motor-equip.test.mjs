@@ -155,10 +155,10 @@ test('Campanha Mini: relíquia soma só uma vez, preserva multiplicador e não a
   const equip = { critico: 0.12, danoCritico: 0.5 };
   assert.equal(M.chanceCriticoCampanhaMini('assassino', equip.critico), 0.27);
   assert.equal(M.chanceCriticoCampanhaMini('assassino', 1), 1);
-  assert.equal(golpeControlado({ ...base, rolagem: 0.1499 }).evento.valor, 139);
+  assert.equal(golpeControlado({ ...base, rolagem: 0.1499 }).evento.valor, 120); // 150 × K/(K+20), K = 2,5 × DEF de referência do Nv.20 = 80
   const acerto = golpeControlado({ ...base, rolagem: 0.2699, equip });
   assert.equal(acerto.evento.critico, true);
-  assert.equal(acerto.evento.valor, 189);
+  assert.equal(acerto.evento.valor, 160); // crítico ×2,0 antes da defesa: 200 × 0,8
   assert.equal(acerto.sorteios, 2);
   assert.equal(golpeControlado({ ...base, rolagem: 0.27, equip }).evento.critico, undefined);
   const legado = golpeControlado({ ...base, rolagem: 0, campanhaMini: false });

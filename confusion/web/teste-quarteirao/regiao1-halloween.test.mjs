@@ -65,7 +65,12 @@ test('Banner bloqueado não altera tickets, histórico, garantias ou diamantes n
 test('progressão sem teto: igual ao núcleo até 20, continua depois e preserva o excedente', () => {
   for (const n of [1, 2, 5, 12, 20]) assert.equal(P.xpTotal(n), xpDoNivel(n));
   assert.equal(P.nivelDe(P.xpTotal(301)), 301); assert.equal(P.nivelDe(P.xpTotal(301) - 1), 300);
-  const o = { nivel: 300, xp: P.xpTotal(300) + 10 }; const r = P.aplicarXp(o, 2500000); assert.ok(r.depois > 300 && r.subiu > 1); assert.equal(o.xp, P.xpTotal(300) + 10 + 2500000); assert.ok(r.sobra >= 0 && r.sobra < P.xpPara(r.depois));
+  // Até o Nv.100 o XP entra direto na tabela.
+  const baixo = { nivel: 50, xp: P.xpTotal(50) + 10 }; P.aplicarXp(baixo, 100000); assert.equal(baixo.xp, P.xpTotal(50) + 10 + 100000);
+  // Acima do Nv.100 cada nível custa xpParaReal (ritmo v2) e o excedente fica guardado.
+  const o = { nivel: 300, xp: P.xpTotal(300) };
+  const r = P.aplicarXp(o, P.xpParaReal(300) + P.xpParaReal(301) + 5000);
+  assert.equal(r.depois, 302); assert.equal(r.subiu, 2); assert.ok(r.sobra >= 4999 && r.sobra <= 5001 && r.sobra < P.xpParaReal(r.depois));
 });
 test('pacote de tickets pede confirmação e custa 2000💎; saldo separado dos tickets comuns', () => {
   const s = novo(); assert.equal(H.comprarPacote(s, false).precisaConfirmar, true);
