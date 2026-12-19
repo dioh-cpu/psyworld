@@ -190,6 +190,9 @@ const CSS = `
     html body #res-batalha-overlay :is(.rb-top-reward img,.rb-xp-icon) { width:18px; height:18px; }
     html body #res-batalha-overlay .rb-top-reward small { font-size:8px; letter-spacing:.2px; }
     html body #res-batalha-overlay .rb-top-reward b { font-size:12px; }
+    /* Três prêmios lado a lado: sem o ícone de XP o "+1333 XP" não invade o prêmio vizinho. */
+    html body #res-batalha-overlay .rb-mini-col .rb-xp-icon { display:none; }
+    html body #res-batalha-overlay .rb-mini-col .rb-top-reward span { min-width:0; }
     html body #res-batalha-overlay .rb-xp-membros { gap:3px; }
     html body #res-batalha-overlay .rb-xp-membro { grid-template-columns:22px minmax(0,1fr); gap:1px 5px; padding:3px 6px; }
     html body #res-batalha-overlay .rb-xp-membro img { width:22px; height:22px; grid-row:1 / span 2; align-self:center; }

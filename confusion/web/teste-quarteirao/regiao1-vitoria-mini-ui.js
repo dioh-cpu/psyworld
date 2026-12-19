@@ -106,6 +106,9 @@ export const CSS_VITORIA_MINI = `
 `;
 
 const num = new Intl.NumberFormat('pt-BR');
+// Acima de 1 milhão o número inteiro não cabe na coluna em celular deitado (568px): mostra "22,9 mi" e guarda o exato no title.
+const compacto = new Intl.NumberFormat('pt-BR', { notation: 'compact', maximumFractionDigits: 1 });
+export const numeroMetrica = (valor) => valor >= 1e6 ? compacto.format(valor) : num.format(valor);
 const registrado = (valor) => Number.isFinite(valor) && valor >= 0;
 export function renderParticipantesMini({ estatisticas, rapida, venceu, esc }) {
   const titulo = '<div class="rb-sec-tit">Oníricos da batalha</div>';
@@ -126,7 +129,7 @@ export function renderParticipantesMini({ estatisticas, rapida, venceu, esc }) {
   const metrica = (s, id, rotulo, classe = '') => {
     const valor = s[id];
     return `<span class="rb-mini-metrica ${classe}"><small>${rotulo}</small>
-      <b data-rb-metrica="${id}">${registrado(valor) ? num.format(valor) : '—'}</b>
+      <b data-rb-metrica="${id}"${registrado(valor) && valor >= 1e6 ? ` title="${num.format(valor)}"` : ''}>${registrado(valor) ? numeroMetrica(valor) : '—'}</b>
       <i aria-hidden="true" style="--rb-progresso:${registrado(valor) ? Math.round(100 * valor / max[id]) : 0}%"></i></span>`;
   };
   return `<section class="rb-sec" aria-label="Oníricos da batalha">${titulo}<ul class="rb-mini-lista">${participantes.map((participante) => {
