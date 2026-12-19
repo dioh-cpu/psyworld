@@ -1185,7 +1185,10 @@ export async function tocarEvento(ctx, ev) {
   ctx.filtroSkin = A.dataset?.habSkin || '';
   ctx.elemEscudo = A.dataset?.elemRoupa || ev.hab?.elemento || ''; // escudo animado do elemento da roupa (regiao1-vfx-escudos.js)
   const camadasFx = [M.chao, M.frente].filter(Boolean);
-  for (const cv of camadasFx) cv.style.filter = ctx.filtroSkin;
+  // Os efeitos desenhados já usam a cor do elemento da roupa (o kit veste o elemento): o filtro da skin, calculado a partir do
+  // elemento da espécie, giraria a cor duas vezes (verde no Brasinha roxo, ciano na Gotalume de fogo). Os clipes da espécie seguem com o filtro da skin.
+  const filtroCamadas = A.dataset?.elemRoupa && !A.dataset.fxRoupa && ev.hab?.elemento === A.dataset.elemRoupa && A.dataset.habSkinRoupa != null ? A.dataset.habSkinRoupa : ctx.filtroSkin;
+  for (const cv of camadasFx) cv.style.filter = filtroCamadas;
   try {
   const hab = ev.hab, cfg = hab && (arteHabilidadeNebulimperatriz(ev.especieAtor, hab.id, ev.visualAtor) || hab.arteSuprema || FX_HABILIDADES[hab.id]), elem = hab?.elemento || 'neutro'; // arteSuprema: suprema por elemento (regiao1-supremas-elementais.js)
   const especie = ev.especieAtor || A.dataset.especie;
