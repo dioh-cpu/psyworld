@@ -124,7 +124,7 @@ export const CSS_FORMACAO = `
   #modal-exp .formacao-ident { display:block; flex:1; min-width:0; }
   #modal-exp .formacao-ident .formacao-classificacao { display:flex; align-items:center; flex-wrap:wrap; gap:2px 6px; color:#dcecff; font-size:clamp(10px,1.3vw,13px); }
   #modal-exp .formacao-status { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:2px 7px; margin-top:3px; font-size:clamp(9px,1.2vw,12px); font-variant-numeric:tabular-nums; }
-  #modal-exp .formacao-status span { white-space:nowrap; }
+  #modal-exp .formacao-status span { white-space:nowrap; min-width:0; overflow:hidden; text-overflow:ellipsis; letter-spacing:-.05em; }
   #modal-exp .formacao-status strong { font-size:.83em; color:#c1d4ec; }
   #modal-exp .formacao-acoes { flex-wrap:wrap; }
   @media(min-width:476px) and (orientation:landscape) and (max-height:500px) {
@@ -374,6 +374,13 @@ const molduraFormacao = tier => `<img class="formacao-moldura-tier" data-moldura
 // demais superfícies); inicial F1 shiny já mostra a arte shiny colorida.
 const filtroRetratoFormacao = (m) => (m?.shiny === true || m?.brilhante === true) && !shinyInicialComArtePropria(m)
     ? attrsBrilhante({ especie: m.especie, shiny: true }) : '';
+// Cartões das vagas são estreitos: do Nv. alto em diante os atributos passam de
+// seis dígitos e invadiam a coluna ao lado. Valor completo fica no title.
+const COMPACTO_FORMACAO = new Intl.NumberFormat('pt-BR', { notation: 'compact', maximumSignificantDigits: 2 });
+export const valorStatusFormacao = (valor) => {
+  const n = Number(valor) || 0;
+  return Math.abs(n) >= 100000 ? COMPACTO_FORMACAO.format(n).replace(/\s/g, '\u00a0') : n.toLocaleString('pt-BR');
+};
 export function renderFormacao({ equipe, formacao, vaga, arteDe, esc, presets, elementos, mostrarDetalhes,
   busca = '', filtros = novosFiltrosFormacao(), atributos, lerStatus }) {
   const ocupadas = formacao.filter(Boolean).length;
@@ -389,7 +396,7 @@ export function renderFormacao({ equipe, formacao, vaga, arteDe, esc, presets, e
       <span class="formacao-ident">
       <b${elemento ? ` style="color:${elemento.cor}"` : ''}>${m ? esc(m.especie) : 'Vazia'}</b>
       ${a ? `<small class="formacao-classificacao">${esc(a.classe || '')} ${marcasFormacao(a.elemento, a.elementoSecundario)}</small>` : ''}
-      ${valores.length ? `<span class="formacao-status">${valores.map(([rotulo, valor]) => `<span><strong>${rotulo}</strong> ${Number(valor).toLocaleString('pt-BR')}</span>`).join('')}</span>` : ''}
+      ${valores.length ? `<span class="formacao-status">${valores.map(([rotulo, valor]) => `<span title="${rotulo} ${(Number(valor) || 0).toLocaleString('pt-BR')}"><strong>${rotulo}</strong>\u2009${valorStatusFormacao(valor)}</span>`).join('')}</span>` : ''}
       </span>${m ? puxador : ''}</button>`;
   }).join('');
   const dados = [...equipe].sort((a, b) => a.especie.localeCompare(b.especie, 'pt-BR')).map((m) => {
