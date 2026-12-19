@@ -42,7 +42,7 @@ export function crescerAtributoNivelPiloto(inicial, passo, taxa, nivel) {
 //  - A defesa é percentual com retorno decrescente: dano × K / (K + DEF). K acompanha a DEF de
 //    referência do nível e do tier de quem ataca, então a mesma DEF relativa corta a mesma fração
 //    em qualquer nível. DEF = K corta 50%; um Onírico de referência no mesmo nível e tier corta ~29%.
-// `versao: 1` existe só para o simulador comparar antes e depois (tools/simular_balanco_defesa.mjs).
+// `versao: 1` existe só para o simulador comparar antes e depois (scripts/simular_balanco_defesa.mjs).
 export const BALANCO_DEFESA_CFG = {
   versao: 2,
   taxaNivelMini: 0.04,
