@@ -1,4 +1,4 @@
-import { xpPara, xpTotal } from './regiao1-progressao.js';
+import { xpPara, xpTotal, fatorRitmoXp } from './regiao1-progressao.js';
 import { membrosFormacao } from './regiao1-exp-regras.js';
 import { arteDoIndividuo } from './regiao1-halloween-dados.js';
 import { formaExibidaDoIndividuo } from './regiao1-nomes-formas.js';
@@ -31,13 +31,31 @@ export function capturarXpDaBatalha(save, aliados = null) {
   });
 }
 
+// O save guarda XP na unidade da tabela; acima do Nv.100 cada ponto dessa unidade custa
+// fatorRitmoXp(n) pontos de XP ganho (ritmo v2). O placar mostra o XP ganho de verdade,
+// o mesmo número do prêmio "XP por Onírico", somando nível a nível.
+export function xpGanhoReal(xpAntes, xpDepois) {
+  let total = 0;
+  let x = Math.max(0, Number(xpAntes) || 0);
+  const fim = Math.max(x, Number(xpDepois) || 0);
+  let nivel = 1;
+  while (xpTotal(nivel + 1) <= x) nivel++;
+  while (x < fim) {
+    const limite = Math.min(fim, xpTotal(nivel + 1));
+    total += (limite - x) * fatorRitmoXp(nivel);
+    x = limite;
+    nivel++;
+  }
+  return Math.round(total);
+}
+
 export function medirXpDaBatalha(save, antes) {
   const equipe = save?.idle?.equipe || [];
   return antes.flatMap(a => {
     const m = equipe.find(m => m.uid === a.uid);
     if (!m) return [];
     const depois = estadoXp(m);
-    return [{ uid: a.uid, nome: a.nome, especie: a.especie, brilhante: a.brilhante === true, arte: a.arte, antes: a, depois, ganho: Math.max(0, depois.xp - a.xp) }];
+    return [{ uid: a.uid, nome: a.nome, especie: a.especie, brilhante: a.brilhante === true, arte: a.arte, antes: a, depois, ganho: xpGanhoReal(a.xp, depois.xp) }];
   });
 }
 
