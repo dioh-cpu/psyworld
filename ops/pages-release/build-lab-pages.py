@@ -65,9 +65,9 @@ LAB_OVERLAYS = {
     # Escudo recebido fica em loop sobre o Onírico enquanto durar (regiao1-vfx-escudos.js), com a bolha desenhada de reserva.
     # Clipe de habilidade que estoura o prazo continua baixando e toca no próximo uso; os clipes deslocados da luta já começam a baixar no início dela (regiao1-vfx-aquecer.js).
     'confusion/web/teste-quarteirao/regiao1-vfx.js': (
-        '209fcaded6a116bea1da55576a48bbdfce33cb01fe6537bd4853a0933d74e4ea',
+        '8217b3b27f49cf9582615b1fa04cce5652c7a602518e59195ffce1101a0be1fa',
         'overlays/lab-routine/confusion/web/teste-quarteirao/regiao1-vfx.js',
-        'f70ddbace037369f931ae050c3831c6aa7a8ffaa4a04773a370387e3a195517b',
+        'b3ae9ba7c6af70022226a9e521abb0f3b9b93a2e1e34c8f7cdc35eb5014bdd1f',
     ),
 }
 # Explicit release review of one versioned, content-pinned external object.
