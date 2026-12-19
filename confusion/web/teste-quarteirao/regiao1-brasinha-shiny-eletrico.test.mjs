@@ -57,10 +57,10 @@ test('roupa de fogo troca o congelamento por queimadura, mantendo turnos e chanc
   assert.ok(k.every((h) => h.elemento === 'fogo'));
 });
 
-test('roupa de trevas troca a queimadura por sangramento só no golpe de alvo único', () => {
+test('roupa de trevas troca a queimadura: sangramento no alvo único e silêncio na área', () => {
   const k = kitComElementoDaRoupa(KIT, 'trevas');
   assert.deepEqual(k[0].efeitos, [{ id: 'sangramento', turnos: 3, chance: 0.7 }]);
-  assert.deepEqual(k[1].efeitos, KIT[1].efeitos);
+  assert.deepEqual(k[1].efeitos, [{ id: 'silencio', turnos: 2, chance: 0.5 }]);
   assert.deepEqual(k[2].efeitos, KIT[2].efeitos);
 });
 

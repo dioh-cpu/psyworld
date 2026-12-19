@@ -6,11 +6,11 @@
 //   único e confusão no golpe em área;
 // - fogo (pedido do usuário, 18/12/2026): congelamento vira queimadura;
 // - trevas (pedido do usuário, 18/12/2026): queimadura vira sangramento no golpe
-//   de alvo único.
+//   de alvo único e silêncio no golpe em área.
 const TROCA_EFEITO_ROUPA = Object.freeze({
   eletrico: (h, id) => (id === 'queimadura' ? (h.alvo === 'todos' ? 'confusao' : 'paralisia') : id),
   fogo: (h, id) => (id === 'congelamento' ? 'queimadura' : id),
-  trevas: (h, id) => (id === 'queimadura' && h.alvo !== 'todos' ? 'sangramento' : id),
+  trevas: (h, id) => (id === 'queimadura' ? (h.alvo === 'todos' ? 'silencio' : 'sangramento') : id),
 });
 export function kitComElementoDaRoupa(kit, elemento) {
   if (!elemento || !Array.isArray(kit)) return kit;
