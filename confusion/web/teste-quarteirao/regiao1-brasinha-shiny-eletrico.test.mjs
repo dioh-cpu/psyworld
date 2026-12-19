@@ -1,20 +1,13 @@
 // Efeitos provisórios do Brasinha Shiny elétrico (pedido do usuário, 17/12/2026):
 // queimadura vira paralisia (alvo único) ou confusão (área); a suprema pode atordoar.
-import { readFileSync } from 'node:fs';
-import { runInNewContext } from 'node:vm';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { EFEITOS } from './regiao1-batalha-habilidades.js';
 import { criarUnidade } from './regiao1-estrategia-regras.js';
 import { configurarSupremaMini, INDICE_SUPREMA_MINI } from './regiao1-mini-suprema.js';
 
-const tela = readFileSync(new URL('./regiao1-batalha-tela.js', import.meta.url), 'utf8');
-const ini = tela.indexOf('const TROCA_EFEITO_ROUPA');
-const fim = tela.indexOf('// A prévia de equipe usa');
-const ctx = {};
-runInNewContext(`${tela.slice(ini, fim).replace('export function', 'function')}\nthis.kitComElementoDaRoupa = kitComElementoDaRoupa;`, ctx);
-// Objetos do vm têm outro Object.prototype: normaliza antes de comparar.
-const kitComElementoDaRoupa = (...a) => JSON.parse(JSON.stringify(ctx.kitComElementoDaRoupa(...a)));
+import { kitComElementoDaRoupa as kitDaRoupa } from './regiao1-kit-roupa.js';
+const kitComElementoDaRoupa = (...a) => JSON.parse(JSON.stringify(kitDaRoupa(...a)));
 
 const KIT = [
   { id: 'brasa_imperial', alvo: 'um', elemento: 'fogo', efeitos: [{ id: 'queimadura', turnos: 3, chance: 0.7 }] },

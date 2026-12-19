@@ -353,6 +353,7 @@ export function tentarReproduzir(save, idxA, idxB, rng = Math.random, agoraMs = 
 // ---- Evolução por Fragmentos de Sonho elementais (#59), Iniciais (T4→T4→T5) e Ficha unificada (#57 + #58 + #59) ----
 import { dinossauroDoPasse } from './regiao1-dinossauros-dados.js';
 import { elementoDaRoupaInicial } from './regiao1-iniciais-visuais.js';
+import { kitComElementoDaRoupa } from './regiao1-kit-roupa.js';
 import { LINHAS, linhaDaEspecie, ELEMENTO_DA_ESPECIE, ARTE_DA_ESPECIE, ESPECIES } from '../species.js';
 import { REINOS } from '../reinos.js';
 import { bonusAtributosDomadorMini, criarUnidade } from './regiao1-estrategia-regras.js';
@@ -499,6 +500,10 @@ export function fichaOnirico(u, save = null, { baseClasseMini = true } = {}) {
     chefeRecrutado: Boolean(u.chefeRecrutado),
     exclusivoBanner: Boolean(u.exclusivoBanner),
   });
+  // A ficha mostra o mesmo kit da batalha: com a roupa elemental vestida,
+  // elemento e efeitos de tipo das habilidades seguem a roupa.
+  const roupa = elementoDaRoupaInicial(u);
+  if (roupa) unidadeCombate.kit = kitComElementoDaRoupa(unidadeCombate.kit, roupa);
   const velocidade = unidadeCombate.velocidadeNivel == null
     ? velocidadeFichaOnirico(clsInfo.id, nivel, estrelas, baseClasseMini)
     : Math.round(unidadeCombate.velocidadeNivel);
