@@ -206,6 +206,15 @@ export const CATALOGO_DOMADORES = [
 
 export const DOMADORES_POR_ID = Object.fromEntries(CATALOGO_DOMADORES.map((d) => [d.id, d]));
 
+// Mesmo retrato que a barra do Domador usa na batalha; sem ele, os placares
+// (Mini, Calabouço, Caçadas e Missões) pediam assets/monsters/<nome>/sprite-front.png, que não existe.
+export function retratoDomadorResultado(idStat) {
+  const id = String(idStat || '').replace(/^dom_/, '');
+  if (id === 'azazel') return 'assets/confusion/interface/descanso-v1/avatar-azazel.webp';
+  const dom = DOMADORES_POR_ID[id];
+  return dom?.arte?.retrato || dom?.retrato || 'assets/confusion/interface/descanso-v1/avatar-azazel.webp';
+}
+
 export function domadoresDe(save) {
   const idle = save?.idle || (save ? (save.idle = {}) : {});
   if (!idle.domadores || typeof idle.domadores !== 'object' || Array.isArray(idle.domadores)) {

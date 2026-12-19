@@ -1027,5 +1027,6 @@ test('placar do resultado da Mini usa o retrato do Domador, não um sprite de On
   const { readFileSync } = await import('node:fs');
   const fonte = readFileSync(new URL('./regiao1-campanha-mini.js', import.meta.url), 'utf8');
   assert.match(fonte, /const arte = stat\.domador \? retratoDomadorResultado\(stat\.id\)/);
-  assert.match(fonte, /if \(id === 'azazel'\) return 'assets\/confusion\/interface\/descanso-v1\/avatar-azazel\.webp'/);
+  const regras = readFileSync(new URL('./regiao1-domadores-regras.js', import.meta.url), 'utf8');
+  assert.match(regras, /if \(id === 'azazel'\) return 'assets\/confusion\/interface\/descanso-v1\/avatar-azazel\.webp'/);
 });
