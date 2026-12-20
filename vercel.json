@@ -13,6 +13,16 @@
   "rewrites": [
     {
       "source": "/jogar",
+      "has": [{ "type": "query", "key": "visual", "value": "mapa3d" }],
+      "destination": "/core/mapa3d/index.html"
+    },
+    {
+      "source": "/jogar/",
+      "has": [{ "type": "query", "key": "visual", "value": "mapa3d" }],
+      "destination": "/core/mapa3d/index.html"
+    },
+    {
+      "source": "/jogar",
       "destination": "/confusion/web/teste-quarteirao/regiao1.html"
     },
     {

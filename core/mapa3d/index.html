@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<script>if (new URLSearchParams(location.search).get("visual") !== "mapa3d") location.replace("/jogar")</script>
+<title>PSYWORLD — mapa 3D</title>
+<style>
+html,body{margin:0;height:100%;background:#1a1530;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;font-family:system-ui,sans-serif}
+#app{position:fixed;inset:0}#app canvas{width:100%;height:100%;display:block;image-rendering:pixelated}
+#hud{position:fixed;left:8px;top:6px;color:#fff;font-size:12px;text-shadow:0 1px 2px #000;pointer-events:none}
+.rot{position:fixed;bottom:14px;width:52px;height:52px;border-radius:50%;border:2px solid #fff8;background:#0006;color:#fff;font-size:24px}
+#rotEsq{right:76px}#rotDir{right:14px}
+#stick{display:none;position:fixed;width:100px;height:100px;margin:-50px 0 0 -50px;border-radius:50%;background:#fff2;border:2px solid #fff5;pointer-events:none}
+#knob{position:absolute;left:30px;top:30px;width:40px;height:40px;border-radius:50%;background:#fff8}
+#ajuda{position:fixed;right:8px;top:6px;color:#fffc;font-size:11px;text-align:right;pointer-events:none}
+#hud,#ajuda{background:#16152bd9;border-radius:9px;padding:7px 11px;color:white;font-weight:500}
+.rot{background:#16152bdb;cursor:pointer}.rot:active{background:#276a75}
+@media(max-width:700px){#ajuda{display:none}}
+</style></head><body>
+<div id="app"></div><div id="hud"></div>
+<div id="ajuda">Andar: WASD / setas ou arraste à esquerda<br>Girar câmera: Q / E ou botões</div>
+<button class="rot" id="rotEsq" aria-label="Girar câmera para a esquerda">⟲</button>
+<button class="rot" id="rotDir" aria-label="Girar câmera para a direita">⟳</button>
+<div id="stick"><div id="knob"></div></div>
+<script type="module" src="/core/mapa3d/main.js"></script>
+</body></html>
