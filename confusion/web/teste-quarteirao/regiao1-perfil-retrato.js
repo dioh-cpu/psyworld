@@ -26,6 +26,13 @@ export function animacaoAtivaPerfil(save) {
   return usaFotoAprovada(pf) ? null : midiaEmote(iconeAtivo(save, pf), 'webm');
 }
 
+// Ícone animado do Brasinha (WebM/WebP com alfa): o retrato fica sem
+// preenchimento atrás para o recorte mostrar o fundo do card.
+export function retratoTemAlfa(save) {
+  const pf = save?.idle?.jogador?.perfil || {};
+  return !usaFotoAprovada(pf) && Boolean(midiaEmote(iconeAtivo(save, pf), 'webp'));
+}
+
 // Anima o retrato equipado ou o seletor visível. O poster
 // permanece no layout e volta imediatamente em erro/timeout.
 export function montarAnimacaoPerfil(img, url, reduzir = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches, aoFalhar) {
