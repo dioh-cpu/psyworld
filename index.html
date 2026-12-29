@@ -1,5 +1,7 @@
 <!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8"><title>Confusion Waves</title>
 <meta http-equiv="refresh" content="0; url=/jogar">
-<script>location.replace('/jogar' + location.search + location.hash);</script>
+<script>const destino = new URLSearchParams(location.search).get('visual') === 'mapa3d'
+  ? '/core/mapa3d/index.html' : '/jogar';
+location.replace(destino + location.search + location.hash);</script>
 </head><body style="background:#05070f;color:#fff;font-family:sans-serif"><a href="/jogar" style="color:#7dd3fc">Abrir Confusion Waves</a></body></html>
