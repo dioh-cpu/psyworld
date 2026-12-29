@@ -65,6 +65,14 @@ test('N298: hp não-numérico volta a 120; string numérica é coagida; negativo
   );
 });
 
+test('N527: jogador.xp string vira número (vitória manual soma, não concatena); sem xp o formato não muda', () => {
+  assert.equal(sanitizarIdleProgressao({ jogador: { xp: '5', hp: 120 } }).jogador.xp, 5);
+  assert.equal(sanitizarIdleProgressao({ jogador: { xp: 'x', hp: 120 } }).jogador.xp, 0);
+  assert.equal(sanitizarIdleProgressao({ jogador: { xp: -3, hp: 120 } }).jogador.xp, 0);
+  assert.equal(sanitizarIdleProgressao({ jogador: { xp: 42, hp: 120 } }).jogador.xp, 42);
+  assert.equal('xp' in sanitizarIdleProgressao({ jogador: { hp: 120 } }).jogador, false);
+});
+
 test('N298: após o load, hpAtual é o HP cheio (não 0), hpJog é finito e abatesTotais soma em vez de concatenar', () => {
   const rec = idleCorrompido((idle) => { idle.jogador.hp = 'x'; idle.jogador.abatesTotais = '5'; });
   const save = saveDe(rec.idle);

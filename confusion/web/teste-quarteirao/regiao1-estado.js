@@ -1401,8 +1401,11 @@ export function sanitizarIdleProgressao(idle) {
   // (regiao1.js:1187) e envenena a batalha manual; o descanso automático nunca
   // dispara com NaN. abatesTotais string concatena (:574, :690, '5'+1 = '51').
   // hp não-numérico volta a 120 (HP_INICIAL_DOMADOR, mesmo default do bloco
-  // N276); hp 0 é válido (o descanso restaura) e é preservado. jogador.xp é
-  // seguro (Number()||0 nos leitores) — não tocar. Só validação de tipo.
+  // N276); hp 0 é válido (o descanso restaura) e é preservado. Só validação
+  // de tipo. N527 — jogador.xp NÃO é seguro: a vitória manual e a quest
+  // somam direto (regiao1.js idle.jogador.xp += xpGanho), então xp string
+  // concatena ('5' + 25 = '525') e infla o nível do Domador. Normaliza só
+  // se o campo existe, sem mudar o formato de saves sem xp.
   if (isObj(out.jogador)) {
     const atr = out.jogador.atributos;
     const numAttr = (v) => (Number.isFinite(Number(v)) ? Math.max(0, Math.floor(Number(v))) : 0);
@@ -1412,6 +1415,7 @@ export function sanitizarIdleProgressao(idle) {
       abatesTotais: Math.max(0, Math.floor(Number(out.jogador.abatesTotais) || 0)),
       atributos: { for: numAttr(atr?.for), vit: numAttr(atr?.vit), men: numAttr(atr?.men), vin: numAttr(atr?.vin), sor: numAttr(atr?.sor) },
     };
+    if ('xp' in out.jogador) out.jogador.xp = Math.max(0, Math.floor(Number(out.jogador.xp) || 0));
   }
 
   return out;
