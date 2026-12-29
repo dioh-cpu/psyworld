@@ -79,27 +79,30 @@ test('N502: encerrarCalabouco com metade dos ganhos na derrota e sem pagar duas 
   assert.equal(s.recompensas.gold, goldDepois); // retry não paga de novo
 });
 
-test('N514: invocar com garantias corrompida lança mas NÃO debita o ticket', () => {
+test('N514+N528: invocar com garantias corrompida NÃO lança mais (expDe normaliza), debita 1 ticket e entrega', () => {
+  // N528 — expDe normaliza garantias/pulls na entrada, então a corrupção que
+  // o N514 só contornava (sortear antes de debitar) nem chega ao sorteio:
+  // sem throw, sem ticket perdido e sem pull engolido.
   const s = novo();
   s.idle.exp = { tickets: 1, gratis: { ...semGratis }, garantias: 'x' };
-  assert.throws(() => R.invocar(s, rngMeio, Date.now()), TypeError);
-  assert.equal(R.expDe(s).tickets, 1);
-  assert.equal(s.idle.equipe.length, 1); // nada entregue, nada perdido
-  assert.equal(R.expDe(s).pulls, 1); // o contador sobe no início do sorteio (mesmo comportamento do N490)
-  // Retry depois de reparar as garantias entrega o pull com o mesmo ticket.
-  delete s.idle.exp.garantias;
-  const r = R.invocar(s, rngMeio, Date.now());
+  let r;
+  assert.doesNotThrow(() => { r = R.invocar(s, rngMeio, Date.now()); });
   assert.equal(r.ok, true);
-  assert.equal(R.expDe(s).tickets, 0);
-  assert.equal(s.idle.equipe.length, 2);
+  assert.equal(R.expDe(s).tickets, 0); // debitado uma única vez, depois do sorteio (N514)
+  assert.equal(s.idle.equipe.length, 2); // pull entregue
+  assert.equal(R.expDe(s).pulls, 1);
+  assert.deepEqual(R.expDe(s).garantias, { rara: 1, epica: 1, lendaria: 1 }); // container reparado + 1 pull comum
 });
 
-test('N514: invocarMultiplo com garantias corrompida lança sem debitar nenhum ticket', () => {
+test('N514+N528: invocarMultiplo com garantias corrompida NÃO lança e debita só os pulls entregues', () => {
   const s = novo();
   s.idle.exp = { tickets: 10, gratis: { ...semGratis }, garantias: 'x' };
-  assert.throws(() => R.invocarMultiplo(s, 10, rngMeio), TypeError);
-  assert.equal(R.expDe(s).tickets, 10);
-  assert.equal(s.idle.equipe.length, 1);
+  let r;
+  assert.doesNotThrow(() => { r = R.invocarMultiplo(s, 10, rngMeio); });
+  assert.equal(r.ok, true);
+  assert.equal(r.qtd, 10);
+  assert.equal(R.expDe(s).tickets, 0);
+  assert.equal(s.idle.equipe.length, 11);
 });
 
 test('N514: invocar normal debita depois do sorteio (controle)', () => {
