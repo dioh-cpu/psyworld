@@ -28,6 +28,23 @@ test('garantias do banner: 10 → T3, 30 → T4, 50 → T5 (um dos 3 finais inic
   assert.ok(T5_BANNER.includes(s.idle.equipe[49].especie));
   assert.equal(tiers.filter((t) => t === 1).length, 45); // garantias nas invocações 10, 20, 30 (T4), 40 e 50 (T5)
 });
+test('N528: pulls/garantias corrompidos não quebram nem inflam o banner permanente', () => {
+  // garantias string lançava TypeError em sortearPermanente (gar.rara = ... sobre string)
+  const s1 = { idle: { equipe: [] } }; const e1 = expDe(s1); e1.tickets = 1; e1.gratis = { saldo: 0, dia: 1e9 }; s1.idle.exp.garantias = 'x';
+  assert.equal(invocar(s1, () => 0.01).ok, true);
+  assert.deepEqual(expDe(s1).garantias, { rara: 1, epica: 1, lendaria: 1 });
+  // lendaria '5' concatenava para '51' e garantia um T5 numa rolagem comum
+  const s2 = { idle: { equipe: [] } }; const e2 = expDe(s2); e2.tickets = 1; e2.gratis = { saldo: 0, dia: 1e9 }; s2.idle.exp.garantias = { rara: 0, epica: 0, lendaria: '5' };
+  assert.equal(invocar(s2, () => 0.01).tier, 1);
+  assert.equal(expDe(s2).garantias.lendaria, 6);
+  // pulls string concatenava ('5' + 1 = '51')
+  const s3 = { idle: { equipe: [] } }; const e3 = expDe(s3); e3.tickets = 1; e3.gratis = { saldo: 0, dia: 1e9 }; s3.idle.exp.pulls = '5';
+  invocar(s3, () => 0.01);
+  assert.equal(expDe(s3).pulls, 6);
+  // válido passa intacto
+  const s4 = { idle: { exp: { pulls: 7, garantias: { rara: 2, epica: 3, lendaria: 4 } }, equipe: [] } };
+  const e4 = expDe(s4); assert.equal(e4.pulls, 7); assert.deepEqual(e4.garantias, { rara: 2, epica: 3, lendaria: 4 });
+});
 test('taxas do Permanente: limiares 66/88/95, T5 a partir de 95% da rolagem, sem incluir pity', () => {
   for (const [rolagem, tier] of [[0, 1], [0.659999, 1], [0.66, 3], [0.879999, 3], [0.88, 4], [0.949999, 4], [0.95, 5], [0.999999, 5]]) {
     const s = { idle: { equipe: [] } }; const e = expDe(s); e.tickets = 1; e.gratis = { saldo: 0, dia: 1e9 };

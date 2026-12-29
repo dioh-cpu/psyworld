@@ -48,6 +48,23 @@ export function expDe(save) {
   // 'x1') e infla/destrói a carteira do banner semanal. Só valida se o campo
   // existe, para não mudar o formato de saves sem a carteira.
   if ('ticketsSemanais' in e) e.ticketsSemanais = numIntOu(e.ticketsSemanais, 0);
+  // N528 — pulls/garantias precisam ser números inteiros >= 0: pulls string
+  // concatena em sortearPermanente (e.pulls += 1: '5' + 1 = '51') e infla o
+  // total exibido na aba Invocação; garantias string truthy lança TypeError
+  // em sortearPermanente (gar.rara = ... sobre string, em strict — o N514 só
+  // reordenou o débito, não normalizou o campo) e campo string concatena na
+  // checagem do pity (gar.lendaria '5' + 1 = '51' >= 50 garante um T5 numa
+  // rolagem comum; 'x' + 1 = 'x1' nunca garante). Container corrompido volta
+  // ao default zerado; garantias ausente continua ausente (sortearPermanente
+  // cria o default). Só validação de tipo, NUNCA muda valores nem taxas.
+  e.pulls = numIntOu(e.pulls, 0);
+  if (e.garantias !== undefined) {
+    e.garantias = ehMapa(e.garantias) ? {
+      rara: numIntOu(e.garantias.rara, 0),
+      epica: numIntOu(e.garantias.epica, 0),
+      lendaria: numIntOu(e.garantias.lendaria, 0),
+    } : { rara: 0, epica: 0, lendaria: 0 };
+  }
   // N323 — gratis precisa ser mapa {saldo, dia}: string/número é truthy e
   // sobrevive a `e.gratis || ...` em invocacoesGratisDe, onde g.saldo = ...
   // lança TypeError em strict mode e quebra a aba Invocação. Corrompido volta
